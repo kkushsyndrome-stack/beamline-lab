@@ -5,7 +5,8 @@ imaging (DIMP) and health physics pathways: Monte Carlo and analytic simulators,
 and an exam-style question bank with worked solutions. It runs offline from a single file, and nothing a trainee does
 leaves the computer.
 
-Proprietary software: see [LICENSE](LICENSE). Educational use only; not for clinical use.
+Proprietary software, copyright © 2026 Marchant Van der Walt and Ariadne Brodmann; see [LICENSE](LICENSE) and
+[AUTHORS.md](AUTHORS.md). Educational use only; not for clinical use.
 
 ## Install on Windows
 
