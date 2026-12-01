@@ -1,0 +1,669 @@
+[
+ {
+  "id": "dnb-001",
+  "t": "nmquant",
+  "lv": 1,
+  "q": "What does the system sensitivity of a gamma camera express?",
+  "o": [
+   "The net count rate recorded per unit activity of a source, in cps/MBq, for a stated geometry, collimator and energy window",
+   "The smallest separation of two point sources that can be distinguished, in mm",
+   "The fraction of detected events that fall inside the photopeak window",
+   "The counts per pixel per second in a uniform flood image"
+  ],
+  "a": 0,
+  "x": "Sensitivity is count rate divided by activity (cps/MBq) and only has meaning with the geometry, collimator and window stated. The smallest resolvable separation is spatial resolution. The photopeak fraction describes the energy spectrum and scatter, and counts per pixel in a flood image describe uniformity and count density. Sensitivity is what converts counts to activity."
+ },
+ {
+  "id": "dnb-002",
+  "t": "nmquant",
+  "lv": 1,
+  "q": "In PET, the probability that both annihilation photons of a coincidence escape the patient along one line of response depends on which quantity?",
+  "o": [
+   "The distance from the annihilation to the nearer detector",
+   "The total attenuating path along the line, not the position of the annihilation on that line",
+   "The depth of the annihilation below the skin surface",
+   "The photon energy of the nearer photon only"
+  ],
+  "a": 1,
+  "x": "The two photons travel in opposite directions and together traverse the whole line, so the joint survival is e<sup>−μD</sup> for a path of total attenuating length D wherever the event occurred. This is why PET attenuation correction can be exact with a transmission or CT map, whereas in SPECT the survival of a single photon depends on source depth. Depth below the skin and the nearer detector distance matter for single-photon imaging, not for the pair."
+ },
+ {
+  "id": "dnb-003",
+  "t": "nmquant",
+  "lv": 1,
+  "q": "Why does Tc-99m macroaggregated albumin (MAA) show lung perfusion?",
+  "o": [
+   "It is actively transported across the alveolar membrane by a symporter",
+   "It is a gas that follows the distribution of ventilation",
+   "The particles are larger than the pulmonary capillaries and lodge there in proportion to regional blood flow",
+   "It binds to surfactant on the alveolar surface"
+  ],
+  "a": 2,
+  "x": "MAA particles are tens of micrometres across, larger than a capillary, so after intravenous injection they are trapped in the first capillary bed they meet, and their distribution follows regional pulmonary arterial flow. Ventilation is imaged with an inhaled aerosol or gas. Only a tiny fraction of capillaries is blocked, which is why the particle number is reduced in children and in right-to-left shunt."
+ },
+ {
+  "id": "dnb-004",
+  "t": "nmquant",
+  "lv": 1,
+  "q": "Which pair of DICOM attributes converts a stored PET pixel value to the real value?",
+  "o": [
+   "Window centre and window width: real value = centre × stored value ÷ width",
+   "Pixel spacing and slice thickness: real value = stored value × spacing",
+   "Bits stored and high bit: real value = stored value × 2 raised to bits stored",
+   "Rescale slope and rescale intercept: real value = stored value × slope + intercept"
+  ],
+  "a": 3,
+  "x": "Reconstructed PET and CT slices store integers and carry a rescale slope and intercept, which can differ between slices, so the real value (for example Bq/mL, given by the units attribute) is stored value × slope + intercept. Window centre and width only control the display. Pixel spacing and slice thickness give geometry, and bits stored describe the encoding, not the scale."
+ },
+ {
+  "id": "dnb-005",
+  "t": "nmquant",
+  "lv": 2,
+  "q": "Why does SUV normalised to body weight tend to increase with body fat for the same patient physiology?",
+  "o": [
+   "Fat takes up FDG avidly and raises the measured concentration in every region",
+   "FDG is taken up little by fat, so the same activity is spread over lean tissue while the weight in the denominator includes the fat",
+   "Scatter from fat adds counts to all organs and inflates the concentration",
+   "The injected activity is retained in the syringe in obese patients"
+  ],
+  "a": 1,
+  "x": "SUV divides concentration by the injected activity per gram of body weight. FDG goes mainly into lean tissues, so the concentration in a lesion depends on the activity and the lean mass, not on the fat. A heavier patient with more fat has a larger weight W, so A<sub>inj</sub>/W is smaller while the concentration is about the same, and SUV = C/(A<sub>inj</sub>/W) rises. Normalising to lean body mass (SUL) or surface area reduces this dependence. Fat is not an avid FDG consumer, and syringe residual is a separate error that is corrected by measuring it."
+ },
+ {
+  "id": "dnb-006",
+  "t": "nmquant",
+  "lv": 2,
+  "q": "A 6 mm lesion is imaged on a PET system of 6 mm FWHM resolution. What is the effect on its measured SUV?",
+  "o": [
+   "It is underestimated, because counts spread outside the lesion (partial volume), by a recovery coefficient below 1",
+   "It is accurate, because the lesion is larger than the voxel",
+   "It is overestimated, because the lesion has a higher density than background",
+   "It is unaffected, because SUV is a ratio and cancels the resolution"
+  ],
+  "a": 0,
+  "x": "An object smaller than about two to three times the FWHM is blurred so that its peak and mean values fall; the ratio of measured to true concentration is the recovery coefficient, below 1. Being larger than a voxel does not help, since the blur is set by the system resolution. SUV is a ratio of concentration to injected activity per kilogram, and the numerator itself is biased. Neighbouring hot structures can add spill-in."
+ },
+ {
+  "id": "dnb-007",
+  "t": "nmquant",
+  "lv": 2,
+  "q": "In a Patlak analysis of FDG data after steady state, what does the slope of the straight line represent?",
+  "o": [
+   "The apparent distribution volume of the free tracer in tissue",
+   "The washout rate constant k<sub>4</sub>",
+   "The net influx rate K<sub>i</sub> of the irreversibly trapped tracer",
+   "The plasma clearance of the tracer"
+  ],
+  "a": 2,
+  "x": "A Patlak plot has C<sub>t</sub>(t)/C<sub>p</sub>(t) on the vertical axis and ∫C<sub>p</sub>dt/C<sub>p</sub>(t) on the horizontal. For an irreversibly trapped tracer, the late points lie on a line whose slope is the net influx K<sub>i</sub> = K<sub>1</sub>k<sub>3</sub>/(k<sub>2</sub> + k<sub>3</sub>) and whose intercept is the apparent distribution volume of the reversible compartments. k<sub>4</sub> is assumed to be negligible, and plasma clearance is part of the input function."
+ },
+ {
+  "id": "dnb-008",
+  "t": "nmquant",
+  "lv": 3,
+  "q": "A lesion has a mean concentration of 6.0 kBq/mL. The injected activity, decayed to scan time, is 240 MBq and the patient weighs 60 kg. What is the SUV?",
+  "o": [
+   "0.67",
+   "0.15",
+   "15",
+   "1.5"
+  ],
+  "a": 3,
+  "x": "SUV = C/(A<sub>inj</sub>/W) = 6000 Bq/mL ÷ (240 × 10<sup>6</sup> Bq ÷ 60 000 g) = 6000 ÷ 4000 = 1.5. Inverting the ratio gives 0.67. A slip of a factor of ten in a unit conversion (kBq against MBq, g against kg) gives 15 or 0.15."
+ },
+ {
+  "id": "dnb-009",
+  "t": "nmquant",
+  "lv": 3,
+  "q": "A static PET scan is shortened from 3 min to 1.5 min per bed with the same administered activity and the same reconstruction. How does the image noise change?",
+  "o": [
+   "It rises by about 41%, because counts halve and noise scales as the inverse square root of counts",
+   "It doubles, because noise is inversely proportional to counts",
+   "It rises by 50%, because noise is proportional to time",
+   "It does not change, because the activity is the same"
+  ],
+  "a": 0,
+  "x": "Counts fall to one half, and Poisson noise scales as 1/√N, so noise rises by 1/√0.5 = 1.414, an increase of 41%. Doubling would follow if noise were inversely proportional to counts, which is the relation for variance, not for standard deviation. To restore the noise level, the activity (or time) would have to be doubled, which has a dose cost."
+ },
+ {
+  "id": "dnb-010",
+  "t": "nmquant",
+  "lv": 3,
+  "q": "A 300 MBq FDG injection was given at 09:00 and the scan starts at 10:00 (F-18 half-life 1.8289 h). What activity should be used in the SUV denominator?",
+  "o": [
+   "300 MBq",
+   "150 MBq",
+   "170 MBq",
+   "205 MBq"
+  ],
+  "a": 3,
+  "x": "The injected activity must be decayed to the time at which the image concentration is referenced. The fraction left after 60 min is 2<sup>−60/109.73</sup> = 0.6845, so 300 × 0.6845 = 205 MBq. Using 300 MBq ignores decay, 150 MBq treats the elapsed time as one half-life, and 170 MBq is the value for 90 min."
+ },
+ {
+  "id": "dnb-011",
+  "t": "nmtherapy",
+  "lv": 1,
+  "q": "Which emission gives the most localised, highest-LET energy deposition among the therapeutic radionuclides?",
+  "o": [
+   "Beta-minus particles, as from Y-90, with a range of millimetres to a centimetre",
+   "Gamma rays, as from I-131, with a range of tens of centimetres",
+   "Alpha particles, as from Ra-223, with a range of tens of micrometres",
+   "Positrons, as from F-18, with a range of a few millimetres"
+  ],
+  "a": 2,
+  "x": "Alpha particles lose their several MeV within a few cell diameters, which gives high LET and a very local dose, and the reason alpha emitters are attractive for micrometastases and bone surface disease. Beta particles have lower LET and cross-fire over millimetres. Gamma rays deposit little local dose and give imaging and exposure to others. F-18 is a diagnostic positron emitter, not a therapeutic one."
+ },
+ {
+  "id": "dnb-012",
+  "t": "nmtherapy",
+  "lv": 1,
+  "q": "How does the effective half-life T<sub>eff</sub> of a radiopharmaceutical in an organ compare with its physical half-life T<sub>p</sub> and biological half-life T<sub>b</sub>?",
+  "o": [
+   "It is the average of the two, (T<sub>p</sub> + T<sub>b</sub>)/2",
+   "It is shorter than both, since 1/T<sub>eff</sub> = 1/T<sub>p</sub> + 1/T<sub>b</sub>",
+   "It is the longer of the two, because the activity persists until both processes finish",
+   "It equals T<sub>p</sub>, because biological removal does not change decay"
+  ],
+  "a": 1,
+  "x": "Physical decay and biological removal are two parallel first-order processes, so the decay constants add: λ<sub>eff</sub> = λ<sub>p</sub> + λ<sub>b</sub>, which gives T<sub>eff</sub> = T<sub>p</sub>T<sub>b</sub>/(T<sub>p</sub> + T<sub>b</sub>), always shorter than either component. An average or a maximum is not the result of adding rates, and biological removal does remove activity from the organ even though the nuclide continues to decay elsewhere."
+ },
+ {
+  "id": "dnb-013",
+  "t": "nmtherapy",
+  "lv": 1,
+  "q": "Which organ is the main dose-limiting organ, with the bone marrow, in Lu-177 DOTATATE therapy?",
+  "o": [
+   "The thyroid, because of free iodide",
+   "The brain, because the agent crosses the blood-brain barrier",
+   "The kidneys, because the peptide is filtered and reabsorbed in the proximal tubules",
+   "The skin, because of beta emission from sweat"
+  ],
+  "a": 2,
+  "x": "Radiolabelled peptides are filtered by the glomerulus and reabsorbed and retained in the proximal tubule, so the kidney dose limits the number of cycles, and amino acid infusion is given to reduce reabsorption. The marrow is limiting through circulating activity. The thyroid is the target of radioiodine, not of Lu-177 peptides, and the agent does not cross the intact blood-brain barrier."
+ },
+ {
+  "id": "dnb-014",
+  "t": "nmtherapy",
+  "lv": 1,
+  "q": "In 10 CFR 35.75 (US Nuclear Regulatory Commission), what total effective dose equivalent to any other individual must not be likely to be exceeded for a patient to be released?",
+  "o": [
+   "1 mSv (0.1 rem)",
+   "0.5 mSv (0.05 rem)",
+   "20 mSv (2 rem)",
+   "5 mSv (0.5 rem)"
+  ],
+  "a": 3,
+  "x": "Section 35.75(a) allows release if the dose to any other individual is not likely to exceed 5 mSv. The 1 mSv figure appears in 35.75(b): written instructions are required if the dose is likely to exceed 1 mSv, and the instructions must cover interruption of breast-feeding if an infant could receive more than 1 mSv. The 20 mSv figure is an occupational annual limit and does not apply."
+ },
+ {
+  "id": "dnb-015",
+  "t": "nmtherapy",
+  "lv": 2,
+  "q": "A Ga-68 PSMA PET scan shows high uptake. Why does it not by itself give the absorbed dose that a Lu-177 PSMA therapy will deliver?",
+  "o": [
+   "The therapy has a different ligand amount, time course and emission, so uptake, retention and the energy deposited all differ",
+   "Ga-68 PET cannot measure uptake in lesions",
+   "The two nuclides bind to different receptors",
+   "Absorbed dose can only be measured in a phantom"
+  ],
+  "a": 0,
+  "x": "The PET scan shows that the target is expressed and the ligand reaches it, which selects patients. The dose of the therapy depends on the retention measured over days with the therapeutic agent, the mass of ligand administered (which can saturate the receptors) and the energy emitted per decay, none of which a 1 hour Ga-68 scan measures. The ligand and receptor are the same, and PET quantifies uptake well."
+ },
+ {
+  "id": "dnb-016",
+  "t": "nmtherapy",
+  "lv": 2,
+  "q": "Why is a high-energy collimator used for I-131 imaging?",
+  "o": [
+   "I-131 emits only beta particles that need a thick collimator",
+   "The 364 keV photons penetrate the septa of lower-energy collimators and add a blurred background",
+   "The camera crystal cannot detect photons below 364 keV",
+   "High-energy collimators increase sensitivity for all energies"
+  ],
+  "a": 1,
+  "x": "Septal thickness is chosen for an energy: at 364 keV, and with the higher-energy emissions of I-131, photons cross septa and reach the crystal from the wrong direction, which degrades contrast and quantitation. I-131 does emit gamma photons, the crystal detects a wide energy range, and a high-energy collimator has thicker septa and lower sensitivity, not higher."
+ },
+ {
+  "id": "dnb-017",
+  "t": "nmtherapy",
+  "lv": 2,
+  "q": "Why are a low-iodine diet and TSH stimulation used before I-131 therapy of thyroid cancer remnants?",
+  "o": [
+   "They reduce the physical half-life of I-131 in the gland",
+   "They increase the uptake of I-131 by raising the sodium-iodide symporter activity and removing stable iodine that competes with it",
+   "They shield the salivary glands from beta radiation",
+   "They convert the remnant tissue into a gamma emitter"
+  ],
+  "a": 1,
+  "x": "Thyroid cells take up iodide through the sodium-iodide symporter, which is upregulated by TSH. Stable iodine in the diet or contrast competes for uptake and dilutes the I-131, so a low-iodine diet and a high TSH (from thyroxine withdrawal or recombinant TSH) raise the fraction taken up. The physical half-life is a property of the nuclide and cannot be changed, and the salivary glands are protected by hydration and sialogogues instead."
+ },
+ {
+  "id": "dnb-018",
+  "t": "nmtherapy",
+  "lv": 3,
+  "q": "I-131 has a physical half-life of 8.0233 d and, in a patient, a biological half-life of 6.0 d. What is the effective half-life?",
+  "o": [
+   "7.0 d",
+   "14.0 d",
+   "1.7 d",
+   "3.43 d"
+  ],
+  "a": 3,
+  "x": "T<sub>eff</sub> = T<sub>p</sub>T<sub>b</sub>/(T<sub>p</sub> + T<sub>b</sub>) = 8.0233 × 6.0 ÷ 14.0233 = 3.43 d. The mean of the two is 7.0 d, and the sum is 14.0 d: both are wrong because rates add, not times. A value of 1.7 d comes from dividing by 2 again."
+ },
+ {
+  "id": "dnb-019",
+  "t": "nmtherapy",
+  "lv": 3,
+  "q": "A Y-90 radioembolisation of 2.0 GBq has a lung shunt fraction of 6%. Taking 49.7 Gy kg per GBq for complete decay of Y-90 in tissue and a lung mass of 1.0 kg, what is the lung dose?",
+  "o": [
+   "About 6.0 Gy",
+   "About 99 Gy",
+   "About 12 Gy",
+   "About 0.12 Gy"
+  ],
+  "a": 0,
+  "x": "The activity reaching the lungs is 2.0 × 0.06 = 0.12 GBq, and the dose is 0.12 × 49.7 ÷ 1.0 = 5.97 Gy, about 6.0 Gy. The figure of 99 Gy ignores the shunt fraction, 12 Gy comes from using half of the lung mass, and 0.12 is the activity in GBq, not the dose. Planning limits for lung dose from a single treatment are of the order of tens of Gy and are set locally."
+ },
+ {
+  "id": "dnb-020",
+  "t": "nmtherapy",
+  "lv": 3,
+  "q": "A patient is released with a measured dose rate of 40 μSv/h at 1 m. The effective half-life is 4 d and the partner's occupancy factor at 1 m is 0.25. What total dose to the partner results?",
+  "o": [
+   "5.54 mSv",
+   "0.96 mSv",
+   "1.39 mSv",
+   "2.78 mSv"
+  ],
+  "a": 2,
+  "x": "D = R<sub>0</sub> × 1.4427 × T<sub>eff</sub> × E = 40 μSv/h × 1.4427 × 96 h × 0.25 = 1385 μSv = 1.39 mSv. Omitting the occupancy gives 5.54 mSv, omitting the factor 1.4427 (so the integral of an exponential equals the rate times the mean life) gives 0.96 mSv, and using the 8.02 d physical half-life instead of the effective half-life gives 2.78 mSv, an overestimate that is conservative but not the answer asked for."
+ },
+ {
+  "id": "dnb-021",
+  "t": "nmprotection",
+  "lv": 1,
+  "q": "A vial of radioactive liquid breaks on a bench. What is the first sequence of action?",
+  "o": [
+   "Wipe the liquid quickly outward from the edges with paper towels",
+   "Flush the bench with large volumes of water into the sink",
+   "Leave the room immediately and lock the door without telling anyone",
+   "Warn others and keep them away, then contain the liquid with absorbent paper dropped over it"
+  ],
+  "a": 3,
+  "x": "The order is to warn, contain, protect yourself, decontaminate, monitor and report. Absorbent paper placed over the spill stops it spreading, whereas wiping outward spreads it, and flushing may breach waste limits and spread the contamination. Locking the door and saying nothing leaves other people to walk into it."
+ },
+ {
+  "id": "dnb-022",
+  "t": "nmprotection",
+  "lv": 1,
+  "q": "How is skin contaminated with a radionuclide decontaminated?",
+  "o": [
+   "Scrub with a stiff brush and hot water until the skin is red",
+   "Wash with lukewarm water and mild soap, without scrubbing, then monitor and repeat",
+   "Apply organic solvent to dissolve the activity",
+   "Leave it to decay, because skin dose is negligible"
+  ],
+  "a": 1,
+  "x": "Gentle washing removes most loose activity, and monitoring after each wash shows whether it is working. Abrasion, heat and solvents damage the skin barrier and drive activity into it, which increases the dose and the risk of absorption. Skin dose from beta emitters can be significant, so waiting is not an acceptable default, and the event is recorded."
+ },
+ {
+  "id": "dnb-023",
+  "t": "nmprotection",
+  "lv": 1,
+  "q": "Which instrument is most suitable for detecting low-level beta contamination on a bench surface?",
+  "o": [
+   "An ionisation-chamber dose-rate meter",
+   "A well counter",
+   "A thin end-window Geiger-Müller probe",
+   "A personal electronic dosimeter at the chest"
+  ],
+  "a": 2,
+  "x": "A thin window lets betas reach the tube and the Geiger-Müller counter responds to single events, which gives high sensitivity for surfaces. An ionisation-chamber survey meter suits high dose rates and is insensitive to low-level contamination. A well counter measures wipes and samples brought to it, and a personal dosimeter records dose and does not find contamination."
+ },
+ {
+  "id": "dnb-024",
+  "t": "nmprotection",
+  "lv": 2,
+  "q": "Why is a tungsten shield used on an F-18 syringe, while a plastic shield suffices for a pure beta emitter?",
+  "o": [
+   "The 511 keV annihilation photons penetrate plastic, whereas the beta particles of a pure beta emitter stop in a few millimetres",
+   "Tungsten stops positrons better than plastic, and betas are not stopped by plastic",
+   "Plastic produces bremsstrahlung and tungsten does not",
+   "The syringe must be heavy to remain stable on the bench"
+  ],
+  "a": 0,
+  "x": "A pure beta emitter's electrons are absorbed in a few millimetres of low-atomic-number plastic, so the shield is effective and makes little bremsstrahlung. F-18 produces 511 keV photons from annihilation, which penetrate plastic almost undiminished and need a dense, high-Z shield. Low-Z shields are preferred for betas precisely because they make less bremsstrahlung than tungsten would."
+ },
+ {
+  "id": "dnb-025",
+  "t": "nmprotection",
+  "lv": 2,
+  "q": "When designing the shielding for a PET uptake room, why is the effective time (1 − e<sup>−λt</sup>)/λ used instead of the clock time?",
+  "o": [
+   "The patient moves away from the wall during the stay",
+   "The activity in the patient decays during the stay, so the integrated dose is less than the initial dose rate multiplied by the time",
+   "The photon energy falls with time as the nuclide decays",
+   "The shielding material is activated during the stay"
+  ],
+  "a": 1,
+  "x": "The dose is the integral of the dose rate, which falls as e<sup>−λt</sup>, and for a 1 h stay of F-18 the integral is 0.832 h, 17% less than the clock time. The decay does not change the photon energy, which is fixed at 511 keV, the patient is assumed to stay at the design distance, and ordinary shielding is not activated by the PET photons."
+ },
+ {
+  "id": "dnb-026",
+  "t": "nmprotection",
+  "lv": 2,
+  "q": "Why does work with volatile radioiodine call for a higher laboratory grade than the same activity of a non-volatile nuclide?",
+  "o": [
+   "Volatile or aerosolised forms can be inhaled and spread through the air, so containment such as a fume cupboard is needed",
+   "Iodine emits alpha particles that need extra shielding",
+   "Iodine has a longer half-life than all other medical nuclides",
+   "Iodine cannot be assayed in a dose calibrator"
+  ],
+  "a": 0,
+  "x": "The grade depends on the radiotoxicity, activity and the type of operation, and volatile or dusty operations carry a high factor because the activity can reach the lungs and the thyroid. Radioiodine concentrates in the thyroid, so intake is the concern. I-131 is a beta and gamma emitter with a half-life of 8.0233 d, not alpha, and it is measured in a dose calibrator routinely."
+ },
+ {
+  "id": "dnb-027",
+  "t": "nmprotection",
+  "lv": 3,
+  "q": "A wipe of 100 cm<sup>2</sup> reads 600 cpm gross with 60 cpm background. The counter efficiency is 0.20 counts per decay and the removal fraction is 0.10. What is the surface contamination?",
+  "o": [
+   "270 Bq/cm<sup>2</sup>",
+   "45 Bq/cm<sup>2</sup>",
+   "4.5 Bq/cm<sup>2</sup>",
+   "0.45 Bq/cm<sup>2</sup>"
+  ],
+  "a": 2,
+  "x": "Net rate 540 cpm = 9.0 cps; 9.0 ÷ 0.20 = 45 Bq on the swab; ÷ 0.10 = 450 Bq on the surface; ÷ 100 cm<sup>2</sup> = 4.5 Bq/cm<sup>2</sup>. Using counts per minute as if they were per second gives 270, quoting the 45 Bq on the swab as if it were a concentration gives 45, and leaving out the removal fraction gives 0.45."
+ },
+ {
+  "id": "dnb-028",
+  "t": "nmprotection",
+  "lv": 3,
+  "q": "A bin holds 740 MBq of F-18 waste (half-life 1.8289 h). Local rules allow disposal when it has decayed to 1 MBq. What is the shortest hold time?",
+  "o": [
+   "18.3 h",
+   "9.5 h",
+   "74 h",
+   "17.4 h"
+  ],
+  "a": 3,
+  "x": "The activity must fall by a factor of 740, which is log<sub>2</sub> 740 = 9.53 half-lives, so 9.53 × 1.8289 h = 17.4 h. Ten half-lives (18.3 h) is a conservative rule of thumb and not the calculated time. Reading 9.53 as hours gives 9.5 h. The figure of 74 h has no physical basis (it is 740 divided by ten)."
+ },
+ {
+  "id": "dnb-029",
+  "t": "nmprotection",
+  "lv": 3,
+  "q": "A PET patient with 370 MBq of F-18 waits 1 h at 1 m from a point. Taking Γ = 0.143 μSv m<sup>2</sup> MBq<sup>−1</sup> h<sup>−1</sup> and F-18 half-life 1.8289 h, what dose is delivered over the hour?",
+  "o": [
+   "53 μSv",
+   "44 μSv",
+   "36 μSv",
+   "26 μSv"
+  ],
+  "a": 1,
+  "x": "Effective time = (1 − e<sup>−0.379</sup>)/0.379 = 0.832 h, so the dose is 0.143 × 370 × 0.832 = 44 μSv. Using 1 h without decay gives 53 μSv, using the activity left at the end of the hour for the whole hour gives 36 μSv, and using half the dose gives 26 μSv. The decay integral is the right method because the activity falls during the stay."
+ },
+ {
+  "id": "dnb-w01",
+  "t": "nmquant",
+  "kind": "sa",
+  "marks": 7,
+  "q": "Explain the main factors that limit quantitative accuracy in SPECT of a lesion, and state the correction or control for each.",
+  "points": [
+   "Attenuation reduces counts by an amount that depends on depth; corrected with a CT-derived attenuation map (SPECT/CT) in the reconstruction.",
+   "Scatter places events at the wrong position and adds a false background; estimated with additional energy windows or by model-based simulation and subtracted or modelled.",
+   "Finite resolution and partial volume make small structures read low and neighbours spill in; corrected with recovery coefficients or resolution modelling, and the lesion size must be known.",
+   "Septal penetration of photons above the collimator's design energy blurs the image and adds background; use a collimator suited to the photon energy.",
+   "Dead time at high count rates loses events; keep count rates within the range of the camera or correct for the measured dead time.",
+   "Calibration converts counts to activity concentration; made with a phantom filled from a traceable dose calibrator measurement, with the same collimator, window and reconstruction as the patient scan and repeated after service.",
+   "Any one other source, with its control: motion (immobilisation or motion correction), mis-registration of the CT map (registration check), decay during acquisition (decay correction) or reconstruction settings (fixed, documented protocol)."
+  ],
+  "x": "Quantitative accuracy in SPECT depends on how well each physical degradation is corrected and on the calibration. Photons are attenuated by tissue, so counts from deep sources are reduced, and a CT map is used to correct this in the reconstruction. Scatter adds false counts and is handled with extra energy windows or modelling. The finite resolution of the system causes partial volume, so small lesions read low and are corrected with recovery coefficients that depend on size. The collimator should suit the photon energy, since penetration of the septa blurs the image, and count rates should be below the point where dead time loses events. Finally the voxel values are converted to activity concentration by a calibration factor measured in a uniform phantom with the same acquisition and reconstruction, using activity assayed in a calibrated dose calibrator. Motion, misregistration and decay during the scan are controlled by protocol and by registration checks."
+ },
+ {
+  "id": "dnb-w02",
+  "t": "nmquant",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe the physiological basis of FDG PET imaging and the factors in patient preparation and measurement that affect the SUV of a lesion.",
+  "points": [
+   "FDG is a glucose analogue taken into cells by glucose transporters and phosphorylated by hexokinase to FDG-6-phosphate.",
+   "FDG-6-phosphate is not a substrate for further glycolysis and is dephosphorylated slowly in tumours, so it is trapped in proportion to glucose use.",
+   "Fasting for several hours and a controlled blood glucose are needed, because high glucose and insulin lower tumour uptake and raise muscle and fat uptake.",
+   "Uptake time matters: SUV rises with time after injection, so the interval must be standardised, typically about 60 minutes.",
+   "Errors in the dose term: residual left in the syringe or line, extravasation, clock mismatch between injection and scanner, and failure to decay-correct the injected activity to scan time.",
+   "Errors in the image term: partial volume in small lesions, the ROI method (SUV<sub>max</sub>, peak or mean), and the body weight used."
+  ],
+  "x": "FDG enters cells through the glucose transporters, and hexokinase phosphorylates it to FDG-6-phosphate. This product is not metabolised further by glycolysis and is only slowly dephosphorylated in most tumours, so the signal is proportional to glucose utilisation. Preparation is therefore important: fasting and a blood glucose within the local limit, rest and warmth to limit muscle and brown fat uptake. The SUV rises with the interval between injection and scan, so a standard interval, around 60 minutes, is used for comparison. In the measurement, the injected activity must be corrected for the residual in the syringe and for decay to the scan time, extravasation must be recognised, the clocks of injection and scanner must agree, and the body weight and ROI method must be stated. Small lesions have partial volume loss."
+ },
+ {
+  "id": "dnb-w03",
+  "t": "nmtherapy",
+  "kind": "sa",
+  "marks": 6,
+  "q": "A patient with Graves' disease is to be treated with I-131. Describe the mechanism of action, the preparation and counselling, and the radiation safety advice you would give.",
+  "points": [
+   "Iodide is concentrated by the sodium-iodide symporter and organified in the gland; the beta particles (range about a millimetre) irradiate the thyroid and destroy follicular cells, giving about 90% of the dose.",
+   "Pregnancy must be excluded by testing and breast-feeding stopped; both are contraindications.",
+   "Anti-thyroid drugs and iodine-containing agents or contrast are stopped for a defined period, with an iodine-restricted diet, so that uptake is high; uptake and gland size may be measured to choose the activity.",
+   "Common effects include a transient neck tenderness, sialadenitis and later hypothyroidism, which is expected and treated with thyroxine; patients are told this beforehand.",
+   "Release is decided against the regulatory dose criterion, using the measured dose rate or retained activity, the effective half-life and the contacts and circumstances at home.",
+   "Written instructions cover distance from others (especially children and pregnant women), sleeping apart, hygiene and flushing the toilet, travel and work, and the date when normal contact resumes."
+  ],
+  "x": "Iodide is trapped by the sodium-iodide symporter and organified, so I-131 accumulates in the overactive gland. Its beta particles, with a range of about a millimetre, deliver the dose locally, and the gamma ray is mainly relevant for protection. Before treatment, pregnancy is excluded and breast-feeding stopped, and interfering drugs and iodine are avoided so that uptake is high. The patient is warned of transient neck tenderness, salivary gland discomfort and eventual hypothyroidism. The physicist advises on release against the regulatory dose criterion, which uses the measured dose rate, the effective half-life and the contacts at home, and provides written instructions on distance from others, sleeping arrangements, hygiene, flushing the toilet, and avoiding young children and pregnant women until the time given."
+ },
+ {
+  "id": "dnb-w04",
+  "t": "nmtherapy",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe how patient-specific dosimetry of the kidneys would be carried out for Lu-177 peptide therapy using serial imaging.",
+  "points": [
+   "Acquire quantitative SPECT/CT at several times after administration, such as 4, 24, 72 and 168 hours, with a calibration made for Lu-177 using the same collimator and reconstruction.",
+   "Correct for attenuation, scatter, dead time and partial volume (a recovery coefficient for a small organ).",
+   "Outline the kidneys on the CT to get the activity in the organ at each time.",
+   "Fit a function to the activity against time and integrate it to get the time-integrated activity, with a physical tail where needed.",
+   "Calculate the dose with the MIRD method as time-integrated activity times the S value, scaled to the patient's kidney mass, or by a voxel-based method such as Monte Carlo.",
+   "Compare the dose with the accepted limit, such as the cumulative kidney dose used locally, state the uncertainty and use it to decide the number of cycles or the activity."
+  ],
+  "x": "Quantitative SPECT/CT scans are acquired at a number of times after administration spanning uptake and washout, using a calibration for Lu-177 made with the same collimator, energy window and reconstruction. Attenuation, scatter and dead time are corrected and the kidneys are outlined on the CT, with a recovery correction where the organ is small. The activity at each time is fitted with a mono- or bi-exponential function and integrated to give the time-integrated activity. The mean absorbed dose is the time-integrated activity multiplied by the S value for the kidney, scaled to the patient's kidney mass, or computed on the voxel level by dose-point kernels or Monte Carlo. The result is compared with the kidney limit used by the centre, the uncertainty is given, and the dose guides the number of cycles."
+ },
+ {
+  "id": "dnb-w05",
+  "t": "nmprotection",
+  "kind": "sa",
+  "marks": 7,
+  "q": "A 100 MBq spill of Tc-99m solution occurs on the floor of a radiopharmacy. Describe the procedure to be followed.",
+  "points": [
+   "Warn other people in the area and restrict access so nobody walks through the spill.",
+   "Contain the spill by placing absorbent paper over it, never wiping outward.",
+   "Put on protective clothing, double gloves and overshoes before cleaning.",
+   "Decontaminate from the outside toward the centre with detergent, without spreading, and place all waste in labelled radioactive bags.",
+   "Monitor the floor, the people and the equipment with a contamination meter, repeating cleaning until the level is below the action level, or covering a fixed spot to decay.",
+   "Decontaminate any person who was splashed with lukewarm water and mild soap, without scrubbing, and check again with the meter.",
+   "Report and record the event (activity, time, estimated dose to staff) and review why it happened."
+  ],
+  "x": "The first priority is to prevent spread and exposure. Other people are warned and kept away. The spill is covered with absorbent paper to stop it spreading and the person cleaning wears a gown, double gloves and overshoes. Cleaning starts at the outside of the area and moves inward with a detergent, and all materials go into labelled radioactive waste bags. After cleaning, the floor, the people and the shoes are monitored with a contamination meter, and cleaning is repeated until the reading is below the local action level. Because Tc-99m has a half-life of about 6 hours, a small fixed spot can be covered and left to decay. Any person who has been splashed washes with lukewarm water and mild soap without scrubbing. The incident is reported and recorded, with the activity, the estimate of dose and the cause."
+ },
+ {
+  "id": "dnb-w06",
+  "t": "nmprotection",
+  "kind": "sa",
+  "marks": 7,
+  "q": "Outline the principles you would apply to design the shielding of a PET/CT facility.",
+  "points": [
+   "Identify the sources: the patient after injection (511 keV photons from F-18 and decay during the stay), the hot lab, and the CT unit with its scattered and leakage radiation.",
+   "Divide the facility into rooms, such as the injection area, the uptake rooms, the scanner room, the toilet and the corridor, and assign each its workload of patients per week and activity per patient.",
+   "Use the dose-rate constant and the effective time that allows for decay in the patient during the stay, to find the unshielded dose per week at the barrier.",
+   "Choose the design constraint for the occupied area behind each barrier and the occupancy factor, and calculate the transmission needed at the distance from the source.",
+   "Convert the transmission to thickness with the tenth-value layer for 511 keV in lead or concrete.",
+   "Add the CT component (scatter and leakage) for the scanner room, since a hybrid room has both sources.",
+   "Check the design by a survey after construction, with attention to joints, doors and penetrations, and review it when workload or activity changes."
+  ],
+  "x": "The patient who has been injected is the main source in a PET facility, with 511 keV photons that need far more shielding than the 140 keV of Tc-99m. The design takes each room in turn with its workload, the number of patients per week and the activity injected, the dose-rate constant of F-18, and the time the patient spends in it, allowing for decay by using the effective time. The unshielded weekly dose at the occupied space behind the barrier is calculated at its actual distance. The transmission needed is the design constraint divided by that dose and the occupancy, and the thickness comes from the number of tenth-value layers for 511 keV in the chosen material. For a hybrid scanner the CT scatter and leakage are added. After construction a survey confirms the barriers and finds gaps at doors, joints and pipes."
+ },
+ {
+  "id": "dnb-p01",
+  "t": "nmquant",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A 78 kg patient has an FDG PET/CT. The syringe is assayed at 320 MBq at 08:50 and the injection is given at 09:00. The residual in the syringe is assayed at 14 MBq at 09:05. The scan starts at 10:00 and the reconstructed lesion mean concentration, decay-corrected to the scan start, is 12.4 kBq/mL. The half-life of F-18 is 1.8289 h (109.73 min). Calculate (a) the net activity injected, referenced to 09:00, (b) the activity at 10:00, (c) the SUV, and (d) the SUV found if the assay value of 320 MBq were used with no corrections.",
+  "steps": [
+   "Decay constant: λ = ln 2/109.73 min = 0.006317 min<sup>−1</sup>.",
+   "Syringe activity at the time of injection (decay back 10 min from the assay to 09:00): 320 × e<sup>−0.006317 × 10</sup> = 300.4 MBq.",
+   "Residual at 09:00 (the assay at 09:05 is 5 min after injection, so decay it back by 5 min): 14 × e<sup>+0.006317 × 5</sup> = 14.45 MBq.",
+   "(a) Net activity injected at 09:00 = 300.4 − 14.45 = 286.0 MBq.",
+   "(b) Activity at 10:00 (60 min later) = 286.0 × e<sup>−0.006317 × 60</sup> = 286.0 × 0.6845 = 195.8 MBq.",
+   "(c) SUV = C × W / A = 12.4 × 10<sup>3</sup> Bq/mL × 78 000 g / 195.8 × 10<sup>6</sup> Bq = 4.94.",
+   "(d) With 320 MBq and no corrections: 12.4 × 10<sup>3</sup> × 78 000 / 320 × 10<sup>6</sup> = 3.02, an underestimate of 39%."
+  ],
+  "ans": "SUV = 4.9 (net injected activity 286.0 MBq at 09:00; 195.8 MBq at 10:00); the uncorrected value of 3.0 is 39% too low",
+  "x": "Common mistakes: subtracting the residual without decaying it to the injection time, using the assay activity as the injected activity, and forgetting to decay the injected activity to the scan reference time. If only the residual correction were made (286.0 MBq, no decay to 10:00) the SUV would be 3.38."
+ },
+ {
+  "id": "dnb-p02",
+  "t": "nmquant",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A SPECT system is calibrated for Tc-99m. A syringe is assayed at 185.0 MBq at 13:00 and the residual after filling is assayed at 4.1 MBq at 13:15. The contents are mixed into a uniform phantom of 5.60 L. The scan starts at 14:30, and the reconstructed (all corrections applied) mean voxel value in the phantom is 0.135 cps per voxel, the voxel being a 0.50 cm cube. A tumour of 12.0 mL in a patient has a mean of 0.410 cps per voxel, with a recovery coefficient of 0.80 for that size. The half-life of Tc-99m is 6.0067 h. Find (a) the calibration factor in cps/MBq, and (b) the activity in the tumour.",
+  "steps": [
+   "λ = ln 2/(6.0067 × 60 min) = 0.001923 min<sup>−1</sup>.",
+   "Residual referenced to 13:00: 4.1 × e<sup>+0.001923 × 15</sup> = 4.22 MBq, so the net activity in the phantom at 13:00 is 185.0 − 4.22 = 180.78 MBq.",
+   "Decay to the scan start (90 min after 13:00): 180.78 × e<sup>−0.001923 × 90</sup> = 152.05 MBq.",
+   "Concentration: 152.05 MBq/5600 mL = 0.02715 MBq/mL. Voxel volume = 0.5<sup>3</sup> = 0.125 mL, so the phantom reads 0.135/0.125 = 1.080 cps/mL.",
+   "(a) Calibration factor = 1.080 cps/mL ÷ 0.02715 MBq/mL = 39.8 cps/MBq.",
+   "Tumour measured: 0.410/0.125 = 3.280 cps/mL, so 3.280 ÷ 39.8 = 0.0825 MBq/mL.",
+   "Recovery correction: 0.0825 ÷ 0.80 = 0.1031 MBq/mL (103 kBq/mL).",
+   "(b) Activity = 0.1031 MBq/mL × 12.0 mL = 1.24 MBq."
+  ],
+  "ans": "Calibration factor 39.8 cps/MBq; tumour activity 1.24 MBq (103 kBq/mL), at the scan start",
+  "x": "Common mistakes: not subtracting the decayed residual, using the volume of the phantom before mixing, forgetting the voxel volume, and leaving out the recovery correction, which would give 0.99 MBq. The factor holds only for the collimator, window and reconstruction used for the calibration."
+ },
+ {
+  "id": "dnb-p03",
+  "t": "nmquant",
+  "kind": "wp",
+  "marks": 6,
+  "q": "Dynamic FDG PET data of a brain tumour give the following Patlak plot values for the normalised time x = ∫C<sub>p</sub>dt/C<sub>p</sub> (min) and y = C<sub>t</sub>/C<sub>p</sub>: (1, 0.33), (3, 0.49), (10, 0.80), (20, 1.05), (30, 1.30), (40, 1.55). The first two points are before the linear phase. The plasma glucose is 5.4 mmol/L and the lumped constant is 0.80. Find K<sub>i</sub>, the intercept, and the glucose metabolic rate.",
+  "steps": [
+   "The linear phase starts after the plasma and free tissue pools have equilibrated, so the first two points (x = 1 and 3 min) are excluded from the fit.",
+   "Slope from the last four points: (1.55 − 0.80)/(40 − 10) = 0.75/30 = 0.0250 mL/min/mL. A check on the middle points: (1.30 − 1.05)/10 = 0.025.",
+   "K<sub>i</sub> = 0.025 mL/min/mL (per mL of tissue).",
+   "Intercept: 0.80 − 0.025 × 10 = 0.55 mL/mL, the apparent distribution volume of the reversible compartments.",
+   "MR<sub>glu</sub> = K<sub>i</sub> × [glucose]/LC = 0.025 × 5.4/0.80 = 0.169 μmol/min/mL (the glucose is 5.4 μmol/mL).",
+   "Per 100 g of tissue of unit density: 0.169 × 100 = 16.9 μmol/min/100 g."
+  ],
+  "ans": "K<sub>i</sub> = 0.025 mL/min/mL; intercept 0.55 mL/mL; MR<sub>glu</sub> = 0.169 μmol/min/mL (16.9 μmol/min/100 g)",
+  "x": "A common mistake is to include the early points, which lie below the line: a fit through all six points gives a slope of 0.030 and an intercept of 0.40, so K<sub>i</sub> is about 20% too high. Another is to forget that mmol/L equals μmol/mL when computing the metabolic rate."
+ },
+ {
+  "id": "dnb-p04",
+  "t": "nmtherapy",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A patient with a toxic goitre is to receive I-131 for a target dose of 120 Gy to a 25 g thyroid. The 24 h uptake is 55% of the administered activity, taken as reached instantly and not lost except by effective decay. The biological half-life in the gland is 6.0 d and the physical half-life is 8.0233 d. Assume that the mean beta energy of 0.182 MeV per decay is absorbed locally and neglect the gamma contribution. What activity should be given? How does it change if gamma rays add 10% to the dose per decay?",
+  "steps": [
+   "T<sub>eff</sub> = 8.0233 × 6.0/(8.0233 + 6.0) = 3.433 d.",
+   "Time-integrated activity per MBq administered: Ã = 1.4427 × T<sub>eff</sub> × U = 1.4427 × 3.433 × 0.55 = 2.724 MBq d per MBq given. In decays: 2.724 × 86 400 s × 10<sup>6</sup> = 2.353 × 10<sup>11</sup> decays per MBq.",
+   "Energy per decay: 0.182 MeV × 1.602 × 10<sup>−13</sup> J/MeV = 2.916 × 10<sup>−14</sup> J.",
+   "Energy absorbed per MBq: 2.353 × 10<sup>11</sup> × 2.916 × 10<sup>−14</sup> = 6.86 × 10<sup>−3</sup> J.",
+   "Dose per MBq in 0.025 kg: 6.86 × 10<sup>−3</sup>/0.025 = 0.2745 Gy/MBq.",
+   "Activity: A<sub>0</sub> = 120 Gy/0.2745 Gy/MBq = 437 MBq.",
+   "With gamma adding 10%: dose per MBq = 0.302 Gy/MBq, A<sub>0</sub> = 397 MBq."
+  ],
+  "ans": "About 437 MBq (0.44 GBq); about 397 MBq if gamma rays add 10%",
+  "x": "The assumptions of instant uptake and no early washout overestimate the integrated activity, so the true dose from 437 MBq is lower than the target in many patients; the gland mass uncertainty (ultrasound) is often 20% or more. A common mistake is to use the half-life in hours with decays in days, or to use T<sub>eff</sub> as T<sub>p</sub>."
+ },
+ {
+  "id": "dnb-p05",
+  "t": "nmtherapy",
+  "kind": "wp",
+  "marks": 10,
+  "q": "A patient receives 7400 MBq of Lu-177 DOTATATE. SPECT/CT quantification gives a total kidney activity of 2.0% of the administered activity at 24 h and 1.05% at 96 h. Assume mono-exponential behaviour from time zero. The kidney mass is 310 g and 0.147 MeV per decay is deposited locally. (a) Find the effective half-life. (b) Find the time-integrated activity. (c) Find the S value and the dose per cycle. (d) How many cycles are allowed within a cumulative 23 Gy?",
+  "steps": [
+   "Activities: A(24 h) = 0.020 × 7400 = 148 MBq; A(96 h) = 0.0105 × 7400 = 77.7 MBq.",
+   "(a) λ<sub>eff</sub> = ln(148/77.7)/72 h = 0.6444/72 = 0.008949 h<sup>−1</sup>, so T<sub>eff</sub> = ln 2/0.008949 = 77.5 h.",
+   "Back-extrapolate to time zero: A(0) = 148 × e<sup>0.008949 × 24</sup> = 183.5 MBq.",
+   "(b) Ã = A(0)/λ<sub>eff</sub> = 183.5/0.008949 = 20 500 MBq h.",
+   "(c) S = 0.147 MeV × 1.602 × 10<sup>−13</sup> J/MeV/0.310 kg = 7.60 × 10<sup>−14</sup> Gy per decay; per MBq h (× 10<sup>6</sup> × 3600) this is 0.2735 mGy/(MBq h).",
+   "Dose per cycle: D = 20 500 × 0.2735 × 10<sup>−3</sup> = 5.61 Gy.",
+   "(d) 23/5.61 = 4.1, so four cycles, with a cumulative dose of 4 × 5.61 = 22.4 Gy.",
+   "Comment: the effective half-life of 77.5 h is shorter than the physical half-life of about 160 h because of biological removal (a biological half-life of about 150 h)."
+  ],
+  "ans": "T<sub>eff</sub> = 77.5 h; Ã = 2.05 × 10<sup>4</sup> MBq h; S = 0.274 mGy/(MBq h); D = 5.6 Gy per cycle; four cycles (22.4 Gy)",
+  "x": "The result assumes instant uptake and ignores the dose from gamma photons and cross-dose from other organs, which are small for a beta-dominated kidney dose. The limit of 23 Gy is a commonly used constraint taken from external beam experience; radiobiological modelling (biologically effective dose) is often preferred because of the low dose rate."
+ },
+ {
+  "id": "dnb-p06",
+  "t": "nmtherapy",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A patient treated with I-131 has a measured dose rate of 30 μSv/h at 1 m at the time proposed for release. The effective half-life is 5 d. The partner is expected to spend a quarter of the time at 1 m (occupancy factor 0.25). Using the rule that the dose from release to complete decay is D = R<sub>0</sub> × 1.4427 T<sub>eff</sub> × E, (a) calculate the dose to the partner, (b) say whether release satisfies 10 CFR 35.75 and whether written instructions are required, (c) find the highest release dose rate that would keep the dose to 1 mSv, and (d) find the dose if the partner were at 1 m all the time.",
+  "steps": [
+   "T<sub>eff</sub> = 5 d = 120 h; 1.4427 × 120 = 173.1 h.",
+   "(a) D = 30 × 173.1 × 0.25 = 1298 μSv = 1.30 mSv.",
+   "(b) 1.30 mSv is below the 5 mSv of 35.75(a), so release is allowed. It exceeds the 1 mSv of 35.75(b), so written instructions on reducing exposure to others are required.",
+   "(c) R<sub>0</sub> = 1000 μSv/(173.1 × 0.25) = 23.1 μSv/h.",
+   "(d) With E = 1: D = 30 × 173.1 = 5194 μSv = 5.19 mSv, above 5 mSv, so release to a partner in constant close contact would not satisfy the criterion.",
+   "Note: using the 8.0233 d physical half-life would give 2.08 mSv for E = 0.25, a more conservative result."
+  ],
+  "ans": "(a) 1.30 mSv; (b) release is allowed and written instructions are required; (c) 23.1 μSv/h; (d) 5.19 mSv, which exceeds 5 mSv",
+  "x": "A common mistake is to omit the 1.4427 factor (the integral of the exponential), which underestimates the dose by 31%. The occupancy factor is an assumption that must be documented, and the instructions then restrict contact so that it holds."
+ },
+ {
+  "id": "dnb-p07",
+  "t": "nmprotection",
+  "kind": "wp",
+  "marks": 10,
+  "q": "A PET uptake room is to be shielded. Each patient is injected with 370 MBq of F-18 and rests for 1 h in the room. Twenty-five patients are scanned per week. The nearest occupied space beyond a wall is 2.0 m from the patient's chair and has an occupancy factor of 1 and a weekly design constraint of 0.02 mSv. Use Γ = 0.143 μSv m<sup>2</sup> MBq<sup>−1</sup> h<sup>−1</sup>, F-18 half-life 1.8289 h and a lead tenth-value layer of 17 mm for 511 keV (an illustrative value). Find the unshielded weekly dose, the required transmission, the number of tenth-value layers and the thickness of lead.",
+  "steps": [
+   "Decay constant λ = ln 2/1.8289 = 0.3790 h<sup>−1</sup>.",
+   "Effective time for a 1 h stay: (1 − e<sup>−0.3790</sup>)/0.3790 = 0.3154/0.3790 = 0.832 h.",
+   "Dose per patient at 2.0 m: 0.143 × 370 × 0.832/2.0<sup>2</sup> = 11.0 μSv.",
+   "Weekly unshielded dose: 25 × 11.0 = 275 μSv = 0.275 mSv.",
+   "Required transmission: B = P/(dose × occupancy) = 0.02/0.275 = 0.0727.",
+   "Number of tenth-value layers: n = log<sub>10</sub>(1/0.0727) = 1.139.",
+   "Thickness: 1.139 × 17 mm = 19.4 mm of lead.",
+   "Check without decay (1 h × 370 MBq): 25 × 0.143 × 370 × 1/4 = 331 μSv, 20% higher, which would give B = 0.0605 and 20.7 mm: the decay correction saves 1.3 mm here."
+  ],
+  "ans": "Unshielded 0.275 mSv per week; B = 0.073; 1.14 TVL; about 19 mm of lead",
+  "x": "Common mistakes: using the clock time (1 h) instead of the effective time, using the distance from the injection room instead of from the chair, forgetting that real designs include other sources (patients leaving, the toilet), and using the Tc-99m TVL for 511 keV."
+ },
+ {
+  "id": "dnb-p08",
+  "t": "nmprotection",
+  "kind": "wp",
+  "marks": 8,
+  "q": "An I-131 therapy room holds a patient given 3700 MBq. In the room the effective half-life is 60 h and the stay is 72 h. The dose-rate constant is 0.06 μSv m<sup>2</sup> MBq<sup>−1</sup> h<sup>−1</sup> and the patient is treated as a point source 2.5 m from the wall, beyond which a corridor is occupied. The design constraint is 300 μSv per admission with an occupancy of 1, and the concrete tenth-value layer is taken as 12 cm (illustrative; the narrow-beam value for 364 keV from published attenuation data is about 9.6 cm). Find the unshielded dose, the transmission, and the concrete thickness.",
+  "steps": [
+   "Initial dose rate: 0.06 × 3700/2.5<sup>2</sup> = 35.5 μSv/h.",
+   "Effective decay constant: λ = 0.6931/60 = 0.011552 h<sup>−1</sup>.",
+   "Integral over 72 h: (1 − e<sup>−0.011552 × 72</sup>)/0.011552 = (1 − 0.4352)/0.011552 = 48.9 h.",
+   "Unshielded dose: 35.5 × 48.9 = 1736 μSv (1.74 mSv).",
+   "Transmission: B = 300/1736 = 0.173.",
+   "Tenth-value layers: n = log<sub>10</sub>(1/0.173) = 0.763.",
+   "Thickness: 0.763 × 12 cm = 9.2 cm of concrete."
+  ],
+  "ans": "Unshielded 1.74 mSv per admission; B = 0.173 (0.76 TVL); about 9 cm of concrete",
+  "x": "The point-source geometry ignores attenuation in the patient's body and the fall in activity by excretion before the room is left; using the dose rate at the start for the whole stay would overestimate the dose by a factor of 1.5 (72 h × 35.5 μSv/h = 2556 μSv). The first tenth-value layer is usually larger than later ones."
+ },
+ {
+  "id": "dnb-p09",
+  "t": "nmprotection",
+  "kind": "wp",
+  "marks": 6,
+  "q": "A waste bag of 8.0 kg holds 450 MBq of Tc-99m (half-life 6.0067 h). The local clearance concentration for this waste is taken as 100 Bq/g (given for illustration). (a) What is the shortest hold time before it can be cleared? (b) Is a 48 h hold sufficient? (c) What does the ten-half-life rule give, and what concentration would remain?",
+  "steps": [
+   "Limit activity: 100 Bq/g × 8000 g = 8.0 × 10<sup>5</sup> Bq = 0.80 MBq.",
+   "Required reduction: 450/0.80 = 562.5, which is log<sub>2</sub> 562.5 = 9.136 half-lives.",
+   "(a) Time: 9.136 × 6.0067 h = 54.9 h (2.29 d).",
+   "(b) After 48 h: 450 × 2<sup>−48/6.0067</sup> = 1.77 MBq, a concentration of 1.77 × 10<sup>6</sup>/8000 = 221 Bq/g, above 100 Bq/g, so 48 h is not enough.",
+   "(c) Ten half-lives = 60.07 h, leaving 450/1024 = 0.439 MBq, 54.9 Bq/g, which is below the limit.",
+   "In practice, the bag is also surveyed against background before it leaves the store, and the record notes the date, the nuclide and the reading."
+  ],
+  "ans": "(a) 54.9 h; (b) no, 221 Bq/g remains at 48 h; (c) 60.1 h, leaving 54.9 Bq/g",
+  "x": "A common mistake is to apply the clearance level to the activity of the bag and not to the concentration, or to apply the concentration limit to the dry mass of the contents only. The local rule states the mass basis. Waste with a longer-lived contaminant must be held according to that nuclide."
+ }
+]

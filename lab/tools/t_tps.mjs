@@ -1,0 +1,232 @@
+// Tests of the planning system (src/mods/tps.js) against the real dose engines (src/mods/tps_calc.js).
+//   node tools/t_tps.mjs            everything
+//   node tools/t_tps.mjs --fast     skip the Monte Carlo scenarios and the commissioning run
+import { boot } from './dom.mjs';
+const fast = process.argv.includes('--fast');
+const app = boot({ mods: ['mods/a_beams.js', 'mods/tps_calc.js', 'mods/tps.js'], quiet: true });
+let fails = 0, checks = 0;
+const ok = (c, msg) => { checks++; if (!c) { fails++; console.log('FAIL  ' + msg); } else console.log('ok    ' + msg); };
+const near = (a, b, tol, msg) => ok(Math.abs(a - b) <= tol, msg + ' (' + (+a).toPrecision(5) + ' vs ' + (+b).toPrecision(5) + ', tol ' + tol + ')');
+const mine = app.errors.filter(e => /tps/.test(e.file));
+if (mine.length) { console.log(mine); process.exit(1); }
+const BL = app.BL, T = BL.tps;
+ok(!!BL.tpscalc && !T.isStandIn(), 'the real dose engine file is loaded (no stand-in)');
+
+// ---- phantom masks have the right areas (1 mm cells) ----
+const area = (G, id) => G.structs.find(s => s.id === id).area;
+{
+  const tank = T.build('tank', { h: 0.1 }), thorax = T.build('thorax', { h: 0.1 }), pelvis = T.build('pelvis', { h: 0.1 }), slab = T.build('slab', { h: 0.1 }), head = T.build('head', { h: 0.1 });
+  near(area(tank, 'water'), 34 * 24, 3, 'tank: body area 34 x 24 cm');
+  near(area(tank, 'target'), Math.PI * 2 * 2, 0.4, 'tank: target disc of 2 cm radius');
+  near(area(slab, 'lung'), 10 * 8, 1, 'slab: lung insert 10 x 8 cm');
+  near(area(slab, 'bone'), 10 * 3, 0.6, 'slab: bone insert 10 x 3 cm');
+  near(area(thorax, 'gtv'), Math.PI * 1.5 * 1.5, 0.3, 'thorax: tumour disc of 1.5 cm radius');
+  ok(area(thorax, 'lungr') > 100 && area(thorax, 'lungl') > 90, 'thorax: both lungs have area (' + area(thorax, 'lungr').toFixed(1) + ', ' + area(thorax, 'lungl').toFixed(1) + ' cm2)');
+  { const a = thorax.structs.find(q => q.id === 'lungr').mask, b = thorax.structs.find(q => q.id === 'gtv').mask; let both = 0; for (let i = 0; i < a.length; i++) if (a[i] && b[i]) both++; ok(both === 0 && area(thorax, 'lungr') > 90, 'thorax: the right lung mask does not contain the tumour (' + area(thorax, 'lungr').toFixed(1) + ' cm2)'); }
+  near(area(pelvis, 'prostate'), Math.PI * 2.2 * 1.9, 0.4, 'pelvis: prostate ellipse');
+  ok(pelvis.structs.every(s => s.id !== 'hip'), 'pelvis without the option has no prosthesis');
+  const hip = T.build('pelvis', { h: 0.1, opts: { hip: true } });
+  near(area(hip, 'hip'), Math.PI * 2.3 * 2.3, 0.4, 'pelvis with the option: metal head of 2.3 cm radius');
+  const mxr = a => { let m = 0; for (const v of a) if (v > m) m = v; return m; };
+  ok(mxr(hip.rho) > 2.5 && mxr(pelvis.rho) < 2.0, 'the metal prosthesis is the densest object (CT numbers saturate)');
+  near(area(head, 'target'), Math.PI * 1.2 * 1.2, 0.3, 'head: target disc of 1.2 cm radius');
+  // density from the CT curve: water 1, lung about 0.26
+  near(T.redOf(0, T.curve()), 1, 1e-9, 'CT curve: 0 HU is water');
+  near(T.redOf(-740, T.curve()), 0.26, 0.02, 'CT curve: lung density near 0.26');
+  const lungCell = slab.structs.find(s => s.id === 'lung');
+  near(lungCell.red, 0.26, 0.02, 'slab lung insert has the lung density');
+  // editing a density and moving a structure
+  const mv = T.build('thorax', { h: 0.1, edits: { gtv: { dx: 2, dy: 0, s: 2 } }, red: { gtv: 0.5 } });
+  near(area(mv, 'gtv'), Math.PI * 3 * 3, 0.8, 'thorax: tumour resized by a factor of 2 has 4 times the area');
+  near(mv.structs.find(s => s.id === 'gtv').red, 0.5, 1e-6, 'a density override is applied to the structure');
+  // a saved calibration is used
+  BL.store.set('ctcal', { points: [[-1000, 0], [0, 1], [1000, 2]] });
+  near(T.build('tank', { h: 0.5 }).rho[0], 0, 0.01, 'the saved CT calibration (BL.store ctcal) is used when present');
+  BL.store.set('ctcal', null);
+}
+
+// ---- probe, profile, histogram, isolines, comparison on synthetic doses ----
+{
+  const G = T.build('tank', { h: 0.25 }), N = G.nx * G.ny, d = new Float32Array(N);
+  for (let iy = 0; iy < G.ny; iy++) for (let ix = 0; ix < G.nx; ix++) d[iy * G.nx + ix] = 10 * (ix + 0.5) * G.h + 100 * (iy + 0.5) * G.h;   // a plane
+  const x = 12.37, y = 9.81, want = 10 * x + 100 * y;
+  near(T.sample(d, G, x, y), want, 1e-3, 'sample: bilinear reading of a plane dose is exact');
+  const p = T.probe(G, d, 22.125, 14.125);
+  near(p.dose, 10 * 22.125 + 100 * 14.125, 1e-3, 'probe: dose of the cell under the pointer');
+  ok(p.mat === 'water' && Math.abs(p.red - 1) < 1e-6 && p.struct === 'Target (drawn in water)', 'probe: density, material and structure under the pointer');
+  ok(T.probe(G, d, -1, 5) === null, 'probe: outside the phantom is null');
+  const pf = T.profile(d, G, [10, 10], [20, 10], 0.1);
+  near(pf[0][1], 10 * 10 + 1000, 1e-3, 'profile: first point');
+  near(pf[pf.length - 1][1], 10 * 20 + 1000, 1e-3, 'profile: last point');
+  near(pf[pf.length - 1][0], 10, 1e-9, 'profile: length of the line');
+  const mid = pf[Math.floor(pf.length / 2)]; near(mid[1], 10 * (10 + mid[0]) + 1000, 1e-3, 'profile: an interior point lies on the plane');
+  // histogram of a uniform dose is a step
+  const u = new Float32Array(N).fill(100), tgt = G.structs.find(s => s.id === 'target').mask, hh = T.dvh(u, tgt, { max: 120, bins: 120 });
+  ok(hh.every(q => (q[0] <= 100 ? q[1] === 100 : q[1] === 0)), 'DVH of a uniform dose is a step from 100% to 0% at 100 cGy');
+  const st2 = T.stats(u, tgt); near(st2.mean, 100, 1e-6, 'stats: mean of a uniform dose'); near(st2.d(95), 100, 1e-6, 'stats: D95 of a uniform dose');
+  near(T.stats(d, tgt).v(T.stats(d, tgt).mean), 50, 8, 'stats: half the area receives at least the mean of a plane dose');
+  // isolines of a plane: every segment point lies on the level
+  const segs = T.isolines(d, G, 1500); let worst = 0;
+  for (let i = 0; i < segs.length; i += 2) worst = Math.max(worst, Math.abs(10 * segs[i] + 100 * segs[i + 1] - 1500));
+  ok(segs.length > 40 && worst < 0.5, 'isolines: points of the 1500 level lie on it (worst error ' + worst.toFixed(3) + ')');
+  // identical runs compare as zero difference, gamma 100%
+  const A = { dose: d, grid: G, k: 1 }, c = T.compare(A, { dose: Float32Array.from(d), grid: G, k: 1 }, { dd: 3, dta: 3 });
+  ok(c.maxDiff === 0 && c.meanDiff === 0, 'compare: identical results have zero difference');
+  near(c.gamma.pass, 1, 1e-9, 'compare: gamma pass rate of identical results is 100% (engine gamma, fraction ' + c.gamma.pass + ')');
+  const e = T.engine().gamma(d, d, G, { dd: 3, dta: 3 }); near(e.pass, 100, 1e-9, 'engine gamma reports percent (100 for identical)');
+  const g2 = T.compare(A, { dose: d.map(v => v * 1.05), grid: G, k: 1 }, { dd: 3, dta: 3, cut: 10 });
+  ok(g2.gamma.pass < 1 && g2.gamma.pass > 0.3, 'compare: a 5% scaling fails some points at 3%/3 mm (pass ' + g2.gamma.pass.toFixed(3) + ')');
+  near(g2.meanDiff, 0.05 * T.stats(d, G.body).mean, 0.05 * T.stats(d, G.body).mean * 0.2 + 0.5, 'compare: mean difference of a 5% scaling');
+  // the page's own gamma agrees with the engine on identical doses and a small shift
+  const own = T.gamma(d, d, G, { dd: 3, dta: 3, cut: 10 }); near(own.pass, 1, 1e-9, 'own gamma: identical doses pass everywhere');
+  // resample on another grid
+  const G2 = T.build('tank', { h: 0.5 }), r = T.resample(d, G, G2);
+  near(r[10 * G2.nx + 20], 10 * (20.5 * 0.5) + 100 * (10.5 * 0.5), 1e-2, 'resample: a plane survives a change of grid');
+  // edges of a flat-topped profile
+  const prof = []; for (let x = 0; x <= 20; x += 0.1) prof.push([x, 100 / (1 + Math.exp(-(x - 5) / 0.5)) * (1 / (1 + Math.exp((x - 15) / 0.5)))]);
+  const ed = T.edges(prof); near(ed.width, 10, 0.1, 'edges: width at 50% of a symmetric profile'); near(ed.penL, ed.penR, 0.05, 'edges: equal penumbra on both sides');
+}
+
+// ---- calculations with the real engine ----
+const s0 = T.state();
+{
+  const r = T.calcNow();
+  ok(r.done && !r.error && r.dose.length === r.grid.nx * r.grid.ny, 'default plan calculates (' + r.label + ', ' + r.ms.toFixed(0) + ' ms)');
+  let mx = 0; for (const v of r.dose) { if (!isFinite(v)) { mx = NaN; break; } if (v > mx) mx = v; }
+  ok(mx > 50 && mx < 1000, 'dose maximum for 100 MU is plausible: ' + mx.toFixed(1) + ' cGy');
+  ok(T.status() === 'current', 'status is "current" right after a calculation');
+  T.state().beams[0].mu = 120; T.touch();
+  ok(T.status() === 'stale', 'changing a beam makes the result stale');
+  T.state().beams[0].mu = 100; T.touch();
+  ok(T.status() === 'current', 'undoing the change makes it current again');
+  T.setOver('srcSize', 3); ok(T.status() === 'stale' && T.changes().length === 1, 'changing a physics setting makes the result stale and is listed as a change');
+  T.setOver('srcSize', T.commissioned(T.state().beams[0].beam).srcSize); ok(T.changes().length === 0 && T.status() === 'current', 'typing the commissioned value back clears the change');
+  // normalisation to a point: the dose there equals the prescription
+  const st = T.state(); st.rx.mode = 'point'; st.rx.dose = 200; st.rx.pt = st.beams[0].iso.slice();
+  const k = T.normK(r); near(T.sample(r.dose, r.grid, st.rx.pt[0], st.rx.pt[1]) * k, 200, 0.5, 'normalisation to a point gives the prescription there');
+  st.rx.mode = 'min'; st.rx.struct = 'gtv'; const k2 = T.normK(r); near(T.stats(r.dose, r.grid.structs.find(s => s.id === 'gtv').mask).min * k2, 200, 0.5, 'normalisation to the minimum of a structure');
+  st.rx.mode = 'mean'; const k3 = T.normK(r); near(T.stats(r.dose, r.grid.structs.find(s => s.id === 'gtv').mask).mean * k3, 200, 0.5, 'normalisation to the mean of a structure');
+  // compare two calculations of the same plan
+  const r2 = T.calcNow(), cA = T.compare({ dose: r.dose, grid: r.grid, k: 1 }, { dose: r2.dose, grid: r2.grid, k: 1 }, { dd: 3, dta: 3 });
+  ok(cA.maxDiff === 0 && cA.gamma.pass === 1, 'compare: two calculations of the same plan differ by exactly zero, gamma 100%');
+  // a real difference: pencil beam against superposition in lung
+  st.algo = 'pbc'; T.touch(); const rp = T.calcNow(); st.algo = 'ccc'; T.touch(); const rc = T.calcNow();
+  const cc = T.compare({ dose: rp.dose, grid: rp.grid, k: 1 }, { dose: rc.dose, grid: rc.grid, k: 1 }, { dd: 3, dta: 3 });
+  ok(Math.abs(cc.maxDiff) > 0 && cc.gamma.pass < 1, 'pencil beam and superposition differ in lung: max difference ' + cc.maxDiff.toFixed(2) + ' cGy, gamma ' + (100 * cc.gamma.pass).toFixed(1) + '%');
+  ok(T.results().length >= 4, 'results are kept for comparison (' + T.results().length + ')');
+  ok(/Planning system|Beams:|Teaching model/.test(T.summary()) && T.summary().indexOf('Teaching model. Not for clinical use.') > 0, 'plan summary text carries the teaching-model mark');
+  T.setOver('srcSize', 3); ok(/srcSize|source size/i.test(T.summary()), 'plan summary lists a setting that differs from the commissioned model'); T.setOver('srcSize', T.commissioned(st.beams[0].beam).srcSize);
+}
+
+// ---- every preset loads, opens as a route and calculates ----
+const ids = BL.PRESETS.tps.map(p => p.id);
+ok(ids.length === 10 && ['lung', 'hip', 'grid', 'contamination', 'ctcal', 'medium', 'sourcesize', 'wedge', 'opposed', 'mcnoise'].every(i => ids.indexOf(i) >= 0), 'ten scenarios are registered as presets');
+for (const id of ids) {
+  const t0 = Date.now();
+  app.visit('tps-' + id);
+  ok(!!app.document.getElementById('tps-task') && T.state().preset === id, 'scenario "' + id + '" opens from its route with its task');
+  const p = T.presets.find(q => q.id === id);
+  ok(p.task.length === 2 && p.task.every(s => s.length > 40), '  ' + id + ': two-line task');
+  if (id === 'mcnoise' || id === 'medium' || fast && T.state().algo === 'mc') {
+    if (fast) continue;
+    T.setOver('mcHist', 60000); T.setOver('mcUnc', 6);
+  }
+  const r = T.calcNow();
+  let mx = 0, bad = 0; for (const v of r.dose) { if (!isFinite(v)) bad++; else if (v > mx) mx = v; }
+  ok(r.done && !r.error && bad === 0 && mx > 10, '  ' + id + ': ' + r.label + ' calculates, max ' + mx.toFixed(0) + ' cGy, ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s' + (r.algo === 'mc' ? ', ' + r.histories + ' histories, noise ' + (100 * (r.unc && r.unc.length ? r.unc.reduce((a, b, i) => (r.dose[i] > mx / 2 ? a + b : a), 0) / r.unc.reduce((a, b, i) => (r.dose[i] > mx / 2 ? a + 1 : a), 0) : r.unc)).toFixed(1) + '%' : ''));
+  app.pump(3);
+}
+
+
+// ---- the lung scenario: tumour fully inside lung, and the three algorithms ----
+{
+  app.visit('tps-lung');
+  const st = T.state(), G = T.build('thorax', { h: 0.1, edits: st.edits }), g = T.build('thorax', { h: 0.1 });
+  const gtv = G.structs.find(s => s.id === 'gtv');
+  let minLung = 1e9, bad = 0;      // distance from the tumour edge to the first cell that is not lung, in every direction
+  const cx = st.beams[0].iso[0], cy = st.beams[0].iso[1];
+  for (let a = 0; a < 360; a += 5) {
+    const ux = Math.cos(a * Math.PI / 180), uy = Math.sin(a * Math.PI / 180);
+    let t = 0; while (t < 12) { const x = cx + ux * t, y = cy + uy * t, i = Math.floor(y / G.h) * G.nx + Math.floor(x / G.h); if (!gtv.mask[i]) break; t += 0.05; }
+    const t0 = t; while (t < 15) { const x = cx + ux * t, y = cy + uy * t, i = Math.floor(y / G.h) * G.nx + Math.floor(x / G.h); if (G.rho[i] >= 0.4) break; t += 0.05; }
+    minLung = Math.min(minLung, t - t0);
+  }
+  ok(minLung >= 2.5, 'lung scenario: at least 2.5 cm of lung (density below 0.4) all round the tumour edge (minimum ' + minLung.toFixed(2) + ' cm)');
+  for (const b of st.beams) {
+    const a = T.beamGeom ? null : null; const ang = b.gantry * Math.PI / 180, ux = -Math.sin(ang), uy = Math.cos(ang);
+    for (const sgn of [1, -1]) { let t = 0; while (t < 20) { const x = cx + sgn * ux * t, y = cy + sgn * uy * t, i = Math.floor(y / G.h) * G.nx + Math.floor(x / G.h); if (!gtv.mask[i]) break; t += 0.05; } const t0 = t; while (t < 25) { const x = cx + sgn * ux * t, y = cy + sgn * uy * t, i = Math.floor(y / G.h) * G.nx + Math.floor(x / G.h); if (G.rho[i] >= 0.4) break; t += 0.05; } if (t - t0 < 2) bad++; ok(t - t0 >= 2, '  beam at gantry ' + b.gantry + ': ' + (t - t0).toFixed(1) + ' cm of lung ' + (sgn > 0 ? 'beyond' : 'before') + ' the tumour on the axis'); }
+  }
+  const out = {};
+  for (const algo of ['pbc', 'ccc', 'mc']) {
+    st.algo = algo; T.touch();
+    if (algo === 'mc') { T.setOver('mcHist', 400000); T.setOver('mcUnc', 2); }
+    const r = T.calcNow(), G2 = r.grid, tm = G2.structs.find(s => s.id === 'gtv').mask, ts = T.stats(r.dose, tm);
+    const pf = T.profile(r.dose, G2, st.prof.slice(0, 2), st.prof.slice(2)), e = T.edges(pf);
+    out[algo] = { r, min: ts.min, mean: ts.mean, pen: (e.penL + e.penR) / 2 * 10, histories: r.histories };
+    console.log('   lung ' + algo + ': tumour min ' + ts.min.toFixed(1) + ', mean ' + ts.mean.toFixed(1) + ', max ' + ts.max.toFixed(1) + ' cGy; penumbra in lung ' + ((e.penL + e.penR) / 2 * 10).toFixed(1) + ' mm' + (algo === 'mc' ? '; ' + r.histories + ' histories' : ''));
+  }
+  ok(out.pbc.min > out.ccc.min && out.pbc.min > out.mc.min, 'pencil beam overestimates the minimum dose to the tumour edge against superposition and Monte Carlo');
+  ok(out.pbc.pen < out.ccc.pen && out.pbc.pen < out.mc.pen, 'pencil beam gives a narrower penumbra in lung than superposition and Monte Carlo');
+  T.setOver('mcHist', T.commissioned(st.beams[0].beam).mcHist); T.setOver('mcUnc', T.commissioned(st.beams[0].beam).mcUnc);
+}
+
+// ---- the page itself ----
+{
+  app.visit('tps');
+  const $ = s => app.document.querySelector(s);
+  ok(!!$('#tps-mark') && /Not for clinical use/.test(app.text('#tps-mark')), 'the permanent teaching-model mark is on the page');
+  app.visit('tps-lung');
+  ok(!!$('#tps-calc') && !!$('#tps-stage'), 'stage and calculate button exist');
+  app.click('#tps-calc'); ok(T.status() === 'calculating' || T.status() === 'current', 'pressing Calculate starts a calculation (' + T.status() + ')');
+  await app.until(() => T.status() === 'current', 20000);
+  ok(T.status() === 'current', 'the page shows the result as current');
+  ok(/Up to date/.test(app.text('#tps-status')), 'status text reads "Up to date"');
+  // beams
+  const n0 = T.state().beams.length; app.click('#tps-beam-add'); ok(T.state().beams.length === n0 + 1, 'Add beam adds a beam');
+  app.input('#tps-b-gantry', '123'); ok(T.state().beams[T.state().sel].gantry === 123, 'typing a gantry angle sets it');
+  ok(T.status() === 'stale', 'adding and editing a beam makes the result stale');
+  app.click('#tps-beam-rm-' + (T.state().beams.length - 1)); ok(T.state().beams.length === n0, 'Remove beam removes it');
+  // dragging the gantry handle on the picture
+  const cv = $('#tps-stage'), st = T.state(), b = st.beams[0];
+  app.input('#tps-b-gantry', '0');
+  const ph = T.phantoms[st.phantom], rc = cv.getBoundingClientRect(), px = (x) => x / ph.w * rc.width, py = (y) => y / ph.h * rc.height;
+  const ev = (type, x, y) => { const e = new app.window.Event(type); e.clientX = px(x); e.clientY = py(y); e.pointerId = 1; cv.dispatchEvent(e); };
+  ev('pointerdown', b.iso[0], b.iso[1] - 9); ev('pointermove', b.iso[0] + 9, b.iso[1]); ev('pointerup', 0, 0);
+  near(b.gantry, 90, 1.5, 'dragging the gantry handle to the right of the isocentre gives gantry 90');
+  // administrator panel
+  app.click('#tps-tab-admin'); ok(!!$('#tps-admin') && /unlocked/i.test(app.text('#tps-admin')), 'the physics settings panel is shown as an unlocked administrator area');
+  const sets = T.engine().SETTINGS; ok(sets.every(s => !!$('#tps-s-' + s.key)), 'every setting of the engine list has a control (' + sets.length + ')');
+  for (const s of sets) if (s.help) app.click('#tps-s-' + s.key + '-help');   // the help is a popover: open each one
+  ok(sets.every(s => !s.help || app.text('#tps-row-' + s.key).indexOf(s.help.slice(0, 30)) >= 0), 'every setting shows its help text (in its popover)');
+  ok(!$('#tps-modelbanner'), 'no banner while the model is as commissioned');
+  app.input('#tps-s-srcSize', '4'); ok(!!$('#tps-modelbanner') && T.changes().length === 1, 'changing a setting shows the banner');
+  ok(/Commissioned: /.test(app.text('#tps-com-srcSize')), 'the commissioned value is shown beside the setting');
+  app.click('#tps-r-srcSize'); ok(!$('#tps-modelbanner') && T.changes().length === 0, 'reset per setting clears the banner');
+  app.input('#tps-s-srcSize', '4'); app.input('#tps-s-jawT', '3'); ok(T.changes().length === 2, 'two settings changed');
+  app.click('#tps-reset-all'); ok(T.changes().length === 0 && !$('#tps-modelbanner'), 'reset all restores the commissioned model');
+  app.input('#tps-ct-red-1', '0.5'); ok(!!$('#tps-modelbanner'), 'an edited CT calibration curve also shows the banner'); app.click('#tps-ct-reset'); ok(!$('#tps-modelbanner'), 'resetting the CT curve clears it');
+  // patient tab: edit the tumour
+  app.click('#tps-tab-patient');
+  app.input('#tps-sz-gtv', '2'); ok(Math.abs(T.state().edits.gtv.s - 2) < 1e-9, 'the tumour can be resized in the patient tab');
+  app.input('#tps-red-gtv', '0.3'); ok(T.state().red.gtv === 0.3, 'the tumour density can be changed'); app.click('#tps-reset-gtv'); ok(!T.state().red.gtv && !T.state().edits.gtv, 'reset restores the tumour');
+  // compare tab
+  app.click('#tps-tab-compare'); ok(T.results().length >= 2 ? !!$('#tps-cmp-a') : !!$('#tps-cmp-none'), 'compare tab opens');
+  app.click('#tps-tab-plan'); app.click('#tps-calc'); await app.until(() => T.status() === 'current', 20000);
+  app.input('#tps-algo', 'pbc'); app.click('#tps-calc'); await app.until(() => T.status() === 'current', 20000);
+  app.click('#tps-tab-compare');
+  ok(!!$('#tps-cmp-gamma') && /\d/.test(app.text('#tps-cmp-gamma')), 'compare tab reports a gamma pass rate: ' + app.text('#tps-cmp-gamma') + '%');
+  app.input('#tps-cmp-dd', '1'); ok(T.state().cmp.dd === 1, 'gamma criteria are editable');
+  app.click('#tps-tab-summary'); ok(/Beams:/.test($('#tps-summary').value), 'summary tab shows the plan text');
+  if (!fast) {
+    app.click('#tps-tab-comm'); app.click('#tps-cm-run');
+    await app.until(() => !!$('#tps-cm-table'), 120000);
+    ok(!!$('#tps-cm-table') && /tests pass/.test(app.text('#tps-cm-summary')), 'commissioning check runs: ' + app.text('#tps-cm-summary'));
+    app.click('#tps-tab-admin'); app.input('#tps-s-srcSize', '5'); app.click('#tps-tab-comm'); app.click('#tps-cm-run');
+    await app.until(() => !!$('#tps-cm-base-summary'), 120000);
+    ok(!!$('#tps-cm-base-summary'), 'with a changed setting the check also shows the commissioned model: ' + app.text('#tps-cm-summary') + ' / ' + app.text('#tps-cm-base-summary'));
+    app.click('#tps-tab-admin'); app.click('#tps-reset-all');
+  }
+  app.visit('home');
+}
+console.log((fails ? 'T_TPS FAILED: ' + fails + ' of ' + checks : 'T_TPS passed: ' + checks + ' checks'));
+process.exit(fails ? 1 : 0);

@@ -1,0 +1,8 @@
+penumbra point at depth 1.5: width 6.08 +- 0.01 cm, penumbra 2.6 +- 0.1 / 2.7 +- 0.1 mm  (29 s, 52374 hist/s)
+penumbra point at depth 10: width 6.65 +- 0.02 cm, penumbra 3.9 +- 0.4 / 4.2 +- 0.2 mm  (31 s, 47731 hist/s)
+penumbra s1 at depth 1.5: width 6.10 +- 0.01 cm, penumbra 3.8 +- 0.1 / 3.7 +- 0.3 mm  (35 s, 42961 hist/s)
+penumbra s1 at depth 10: width 6.64 +- 0.04 cm, penumbra 6.8 +- 1.4 / 6.2 +- 0.5 mm  (37 s, 40418 hist/s)
+penumbra s3 at depth 1.5: width 6.19 +- 0.02 cm, penumbra 8.2 +- 0.4 / 9.2 +- 0.4 mm  (34 s, 43990 hist/s)
+penumbra s3 at depth 10: width 6.65 +- 0.07 cm, penumbra 12.0 +- 1.0 / 12.8 +- 0.7 mm  (30 s, 50726 hist/s)
+penumbra s3n at depth 1.5: width 6.10 +- 0.03 cm, penumbra 21.9 +- 0.5 / 20.8 +- 0.7 mm  (34 s, 44692 hist/s)
+penumbra s3n at depth 10: width 6.88 +- 0.08 cm, penumbra 26.4 +- 1.2 / 29.6 +- 3.6 mm  (32 s, 46200 hist/s)

@@ -1,0 +1,618 @@
+[
+ {
+  "id": "mac-001",
+  "t": "linac",
+  "lv": 1,
+  "q": "Why is the rectangular waveguide that carries microwave power from the RF source to the accelerating structure filled with a pressurised insulating gas such as sulphur hexafluoride?",
+  "o": [
+   "To prevent electrical breakdown (arcing) in the guide at the megawatt peak powers it carries",
+   "To cool the copper walls of the guide by gas convection",
+   "To stop electrons in the guide being scattered by air before they reach the target",
+   "To lower the attenuation of the microwaves in the copper walls"
+  ],
+  "a": 0,
+  "x": "Peak powers of several megawatts give very high electric fields in a guide of a few centimetres, and air at atmospheric pressure would break down and arc. A pressurised insulating gas raises the breakdown field. It is the accelerating structure, not the feed waveguide, that is held at high vacuum to avoid scattering electrons. Gas does not cool the guide appreciably, and it does not lower the wall losses, which depend on the copper."
+ },
+ {
+  "id": "mac-002",
+  "t": "linac",
+  "lv": 1,
+  "q": "Which accelerator holds electrons on a circular orbit of fixed radius while a rising magnetic flux through the orbit also supplies the accelerating electric field?",
+  "o": [
+   "The microtron",
+   "The betatron",
+   "The synchrotron",
+   "The Van de Graaff generator"
+  ],
+  "a": 1,
+  "x": "In a betatron the changing magnetic flux linking the orbit induces an electric field along it, which accelerates the electrons, while the field at the orbit holds them at constant radius. A microtron uses an RF cavity and a uniform field with growing orbits. A synchrotron uses RF cavities with the field ramped as the energy rises. A Van de Graaff generator makes a DC high voltage across an accelerating tube."
+ },
+ {
+  "id": "mac-003",
+  "t": "linac",
+  "lv": 1,
+  "q": "In a racetrack microtron, how do the electrons gain their energy?",
+  "o": [
+   "They pass once through a long structure of many cavities carrying a travelling microwave",
+   "They are accelerated by a rising magnetic flux linking a circular orbit of fixed radius",
+   "They pass many times through one RF cavity, gaining the same energy on each pass, and each orbit is longer than the last by one RF period so they stay in phase",
+   "They cross a single gap with a DC potential difference of several megavolts"
+  ],
+  "a": 2,
+  "x": "The microtron recirculates the beam through the same cavity. The magnetic field is uniform, and the orbit of each pass is longer than the previous one by a fixed whole number of RF periods (one, in the simplest design), so the electrons arrive at the cavity at the right phase every time. The result is a beam of small energy spread. A single pass through many cavities describes a linac, a rising flux describes a betatron, and a DC gap describes an electrostatic machine."
+ },
+ {
+  "id": "mac-004",
+  "t": "linac",
+  "lv": 2,
+  "q": "A proton facility uses a cyclotron and a carbon-ion facility uses a synchrotron. Which statement about the two types of accelerator is correct?",
+  "o": [
+   "In a cyclotron the magnetic field is ramped as the energy rises, while in a synchrotron the particles spiral outwards in a constant field",
+   "Both keep a fixed field and fixed RF frequency and differ only in the size of the magnet",
+   "In a synchrotron the particles are accelerated by a rising magnetic flux through the orbit, as in a betatron",
+   "In a synchrotron the particles stay on one orbit while the magnetic field and the RF frequency are ramped together; in a cyclotron the magnetic field does not change with time and the particles spiral outwards"
+  ],
+  "a": 3,
+  "x": "A cyclotron has a field constant in time, and the particles spiral outwards as they gain energy; it extracts a beam of one fixed energy (a proton therapy cyclotron lowers it afterwards with an energy degrader). A synchrotron has a ring of fixed radius, so the field must rise with the momentum and the RF frequency follow the revolution frequency, which allows the extracted energy to be varied. The swapped statement reverses the two machines, and a rising flux is the principle of the betatron."
+ },
+ {
+  "id": "mac-005",
+  "t": "linac",
+  "lv": 2,
+  "q": "A linac refuses to start the beam because electron mode is selected but the sensors report the x-ray target in the beam path. What is the main reason for this kind of interlock?",
+  "o": [
+   "Each mode needs its own combination of beam current, target, filter and foil; a mismatch gives the wrong type, energy or dose rate, and the dose monitor no longer represents the dose",
+   "The target would be activated by the lower-energy electrons",
+   "The monitor chambers cannot operate while the target is in the beam",
+   "The target would be overheated by the electron-mode beam"
+  ],
+  "a": 0,
+  "x": "Each mode is set up with its own beam current and its own target, filter or scattering foil, and the current in x-ray mode is two to three orders of magnitude higher than in electron mode. A mismatch gives a beam of the wrong kind, energy or dose rate, and the monitor chambers, calibrated for the intended mode, no longer measure the dose correctly; the worst case is a high-current beam reaching the patient without the target or foil it needs, as in the Therac-25 accidents. The interlock therefore checks the position of every part against the selected mode. Activation is not the safety reason, the electron-mode current is far too low to overheat a target, and the chambers can operate in either mode."
+ },
+ {
+  "id": "mac-006",
+  "t": "linac",
+  "lv": 3,
+  "q": "Electrons enter a 0.30 m accelerating guide at 25 keV and leave it with a kinetic energy of 6.0 MeV. What is the average accelerating gradient?",
+  "o": [
+   "2.0 MV/m",
+   "20 MV/m",
+   "6.0 MV/m",
+   "200 MV/m"
+  ],
+  "a": 1,
+  "x": "The energy gain is 6.0 MeV minus 0.025 MeV, 5.975 MeV, over 0.30 m, which is 19.9 MV/m, about 20 MV/m. A value of 2.0 MV/m comes from dividing by 3.0 m; 6.0 MV/m divides the energy by one metre; 200 MV/m makes a decimal slip by using 0.030 m. An electron gains one MeV of energy for each MV of potential it falls through."
+ },
+ {
+  "id": "mac-007",
+  "t": "linac",
+  "lv": 3,
+  "q": "A patient is treated with an SSD technique with a prescription at d<sub>max</sub> = 1.5 cm. The optical distance indicator reads 100.0 cm, but it is later found to read 2.0 cm too low, so the true SSD was 102.0 cm. Using only the inverse square law, by how much was the dose at d<sub>max</sub> lower than intended?",
+  "o": [
+   "2.0%",
+   "7.6%",
+   "3.8%",
+   "0.4%"
+  ],
+  "a": 2,
+  "x": "The distance from the source to d<sub>max</sub> was 101.5 cm instead of 103.5 cm, so the dose fell by 1 − (101.5/103.5)<sup>2</sup> = 3.8%. A linear estimate of 2.0% forgets the square, and 7.6% doubles the correct answer. Ignoring d<sub>max</sub> would give 3.9%, a small difference, but the correct distance is source to the point of dose. The percentage depth dose changes only slightly and partly offsets the loss."
+ },
+ {
+  "id": "mac-008",
+  "t": "linac",
+  "lv": 2,
+  "q": "Which order is correct for bringing a new linac into clinical use?",
+  "o": [
+   "Commissioning measurements, acceptance testing, installation, clinical release",
+   "Acceptance testing, clinical release, then commissioning measurements during the first patients",
+   "Installation, clinical release, then acceptance testing and commissioning",
+   "Installation and radiation survey with regulatory approval, acceptance testing against the specification, commissioning measurements, then clinical release"
+  ],
+  "a": 3,
+  "x": "The room must be built, the machine installed and the shielding surveyed and approved by the regulator before any patient is treated. Acceptance testing shows that the machine meets the contract specification, and it is done first because it may lead to repair or rejection. Commissioning then measures the beam data the planning system needs and fixes the baselines for quality assurance. Release comes last. Treating patients before commissioning is complete is an unsafe use of unmeasured beams."
+ },
+ {
+  "id": "mac-w01",
+  "t": "linac",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe the safety features of a medical linear accelerator that protect (a) the patient and (b) the staff, and state how the safety of the machine and of the facility is regulated.",
+  "points": [
+   "Dosimetry (patient): two independent monitor-chamber channels, each able to end the beam at the preset dose, plus a backup timer and limits on dose rate and dose per pulse, so that no single failure gives an overdose",
+   "Configuration interlocks (patient): sensors confirm that target or foil, flattening filter, applicator, wedge and MLC match the selected mode and energy, and the beam is inhibited if they do not",
+   "Beam and machine monitors (patient): symmetry, flatness, steering or energy outside limits ends the beam, as do faults in vacuum, cooling water, gas pressure or arcing",
+   "Motion safety (patient and staff): collision-sensing covers, travel and speed limits near the patient, and a dead-man hand pendant for gantry and couch motion",
+   "Room safety (staff): door interlock, emergency off buttons inside the room, in the maze and at the console, beam-on lights, intercom and video, and key control of operation",
+   "Regulation: equipment designed and type-tested to IEC 60601-2-1, head leakage limited by shielding, and the regulator licenses and surveys the machine and the facility, with the local regulator’s current documents governing"
+  ],
+  "x": "The patient is protected by redundancy in the dose measurement: two independent chambers and a timer, with limits on rate and beam quality, so that a single failure cannot cause an overdose. Interlocks confirm that every movable part of the head matches the selected mode and energy. Motion is limited by collision sensors, speed limits and a dead-man pendant. Staff are protected by the door interlock, emergency stops, beam-on indicators and communications. Machine-health monitors stop the beam when the vacuum, water or gas are out of range. The equipment standard (IEC 60601-2-1) sets the design requirements, and the regulator licenses the machine and the facility after a survey; local documents govern."
+ },
+ {
+  "id": "mac-w02",
+  "t": "linac",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Compare the mechanical and optical systems that define the isocentre and the field position on a linac, and describe how you would test them in a department.",
+  "points": [
+   "Mechanical isocentre: the gantry, collimator and couch axes intersect within a small sphere (of the order of 1 mm radius), tested by star-shot films or a pointer and a ball-bearing method",
+   "Field light: a lamp at the virtual source and a mirror project the field edge, tested for coincidence with the radiation field using film or an electronic portal imager",
+   "Optical distance indicator: calibrated against a measured distance and checked over the range of clinical SSD, because an error of 2 cm is a 4% dose error",
+   "Room lasers: mark the isocentre and the patient axes, checked against the mechanical isocentre and a phantom because they drift",
+   "Principle and tolerance: optical devices are tested against the radiation or the mechanical isocentre, not each other, with tolerances of the order of 1 to 2 mm (typical) and a frequency set by the local programme"
+  ],
+  "x": "The mechanical isocentre is where the three rotation axes meet; it is tested with a star-shot or a pointer and film. The optical systems (field light, ODI and lasers) show the same geometry in visible light and fail by drift, so they are checked against the radiation and the mechanical isocentre. The field light is verified against a film or portal image of the radiation field, the ODI against a ruler at several distances, and the lasers against a phantom aligned to the isocentre. Typical tolerances are 1 to 2 mm, checked frequently for the lasers and ODI and less often for the star-shot, all recorded against baselines."
+ },
+ {
+  "id": "mac-p01",
+  "t": "linac",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A 270° achromatic bending magnet is designed to turn 6.0 MeV (kinetic energy) electrons on a mean orbit of radius 0.100 m. Take m<sub>e</sub>c<sup>2</sup> = 0.511 MeV and c = 2.998 × 10<sup>8</sup> m/s. (a) Find the momentum of the electrons. (b) Find the magnetic flux density needed. (c) The electron energy rises by 2.0% to 6.12 MeV with the field unchanged: find the new orbit radius. (d) Find the path length of the orbit through the magnet at 6.0 MeV. (e) What is the purpose of the energy slit?",
+  "steps": [
+   "Momentum: pc = √(T² + 2T m<sub>e</sub>c²) = √(6.0² + 2 × 6.0 × 0.511) = √42.132 = 6.491 MeV, so p = 6.49 MeV/c.",
+   "Magnetic rigidity Bρ = p/e. With pc in volts, Bρ = 6.491 × 10<sup>6</sup> V / 2.998 × 10<sup>8</sup> m/s = 0.02165 T m.",
+   "B = Bρ / r = 0.02165 / 0.100 = 0.2165 T, that is 217 mT.",
+   "At 6.12 MeV, pc = √(6.12² + 2 × 6.12 × 0.511) = 6.611 MeV. With B fixed, r is proportional to p, so r = 10.0 cm × 6.611/6.491 = 10.19 cm: the orbit is 1.9 mm larger, a 1.9% shift for a 2.0% rise in energy (momentum rises by less than energy at this energy).",
+   "Path length = (270/360) × 2π × 0.100 m = 0.4712 m.",
+   "The energy slit passes only electrons whose orbit lies within its width. Electrons with too much or too little energy are stopped, which defines the energy spread of the beam and provides a signal to correct the magnet current or the RF drive."
+  ],
+  "ans": "p = 6.49 MeV/c; B = 0.217 T (217 mT); r = 10.2 cm at 6.12 MeV; path length 0.471 m",
+  "x": "A common error is to use the kinetic energy as the momentum in MeV/c. At 6 MeV the difference is about 8% (6.00 against 6.49), which would give a field about 8% too low."
+ },
+ {
+  "id": "mac-p02",
+  "t": "linac",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A linac RF source produces pulses of 2.0 MW peak power, 4.0 µs long, at 250 pulses per second. The electron beam leaving the guide has a peak current of 90 mA at 6.0 MeV, and the beam pulse is also 4.0 µs long. (a) Find the duty factor. (b) Find the mean RF power. (c) Find the peak and the mean power of the electron beam. (d) What fraction of the peak RF power appears in the beam? (e) Find the mean beam current and the charge per pulse. (f) The target radiates 20% of the beam power as photons that leave it: how much heat must the target cooling remove?",
+  "steps": [
+   "Duty factor = pulse repetition frequency × pulse width = 250 s<sup>−1</sup> × 4.0 × 10<sup>−6</sup> s = 1.0 × 10<sup>−3</sup>, so the beam is on for 0.1% of the time.",
+   "Mean RF power = 2.0 MW × 1.0 × 10<sup>−3</sup> = 2000 W, that is 2.0 kW.",
+   "Peak beam power = I V = 0.090 A × 6.0 × 10<sup>6</sup> V = 0.54 MW. Mean beam power = 0.54 MW × 1.0 × 10<sup>−3</sup> = 540 W.",
+   "Fraction of RF power in the beam = 0.54 MW / 2.0 MW = 27%; the rest is dissipated in the structure walls and the load.",
+   "Mean current = 0.090 A × 1.0 × 10<sup>−3</sup> = 90 µA. Charge per pulse = 0.090 A × 4.0 × 10<sup>−6</sup> s = 360 nC, which is 2.25 × 10<sup>12</sup> electrons.",
+   "Heat in the target = 0.80 × 540 W = 432 W, continuously, concentrated on a spot a few millimetres across, which is why the target is water cooled."
+  ],
+  "ans": "duty factor 1.0 × 10⁻³; mean RF power 2000 W; beam 0.54 MW peak and 540 W mean (27% of the RF peak); mean current 90 µA; charge per pulse 360 nC; target heat 432 W",
+  "x": "Quoting the peak powers as if they were continuous overstates the heating by a factor of 1000. Dose rate and target heating follow the mean values; electric breakdown follows the peak."
+ },
+ {
+  "id": "mac-009",
+  "t": "beamshaping",
+  "lv": 1,
+  "q": "What property makes a tungsten alloy the usual material for jaws and multileaf collimator leaves?",
+  "o": [
+   "A high density and atomic number, giving a short half-value layer, together with good machinability",
+   "A low atomic number, which avoids producing bremsstrahlung in the leaves",
+   "A very low melting point, so that the leaves can be cast to the field shape",
+   "A large neutron-capture cross-section, which removes photoneutrons from the beam"
+  ],
+  "a": 0,
+  "x": "Leaves must attenuate a megavoltage beam in a few centimetres, so density and atomic number must be high; tungsten alloys reach about 17 to 19 g/cm³ and can be machined to the tolerances a leaf needs. A low-melting-point alloy is used for cast blocks (with a lower density), not for leaves. Low atomic number would make the leaves thick, and neutron capture is not the design aim of a collimator."
+ },
+ {
+  "id": "mac-010",
+  "t": "beamshaping",
+  "lv": 1,
+  "q": "The wedge factor of a physical wedge is defined as:",
+  "o": [
+   "the ratio of the dose at the thin end of the wedge to the dose at the thick end",
+   "the ratio of the dose at a reference point with the wedge in the beam to the dose at the same point without it, for the same monitor units",
+   "the angle through which the isodose line at a stated depth is tilted by the wedge",
+   "the ratio of the dose at the reference depth to the dose at d<sub>max</sub> with the wedge in the beam"
+  ],
+  "a": 1,
+  "x": "The wedge factor is an output factor: it is used in the monitor-unit calculation to restore the dose lost by attenuation in the wedge. The ratio of toe to heel dose describes the wedge profile, the tilt of the isodose is the wedge angle, and a ratio of depth doses is a percentage depth dose. All three describe the wedge but none is the factor applied to the monitor units."
+ },
+ {
+  "id": "mac-011",
+  "t": "beamshaping",
+  "lv": 1,
+  "q": "Which signal is used in the servo loop that holds the beam centred on the flattening filter?",
+  "o": [
+   "The total charge of the monitor chamber compared with the set monitor units",
+   "The signal of a diode in the head that measures the leaf position",
+   "The difference between the signals of opposite segments of the monitor chamber, fed to the steering coils",
+   "The temperature of the target compared with a set value"
+  ],
+  "a": 2,
+  "x": "The segmented monitor chamber senses the position and tilt of the beam from the imbalance between its segments, and the servo changes the steering coil (and bending magnet) currents to restore balance. The total charge decides when the beam stops, not where it points. Leaf position sensors and the target temperature are not part of the loop."
+ },
+ {
+  "id": "mac-012",
+  "t": "beamshaping",
+  "lv": 2,
+  "q": "When an MLC defines the field, the jaws are usually set a short distance outside the leaf aperture instead of being left wide open. What is the main reason?",
+  "o": [
+   "The jaws give a sharper penumbra than the leaves",
+   "The leaves would otherwise collide with the primary collimator",
+   "The monitor chamber needs a minimum field to read correctly",
+   "The jaws reduce leakage through and between the leaves and through the leaf ends outside the aperture"
+  ],
+  "a": 3,
+  "x": "Tungsten leaves transmit a small fraction of the beam, and adjacent leaves and closed leaf pairs leak more. Jaws set close to the aperture shield the area outside the MLC opening, so the dose outside the field falls, which matters more in IMRT with long beam-on times. The penumbra is set by the leaves themselves; the monitor chamber reads correctly at any opening within its calibration."
+ },
+ {
+  "id": "mac-013",
+  "t": "beamshaping",
+  "lv": 2,
+  "q": "A 6 MV beam has a geometric penumbra of 4 mm at 10 cm depth, set by the lower jaws. Which change would reduce it?",
+  "o": [
+   "Defining the field with a block on a tray nearer the patient, instead of with the jaws",
+   "Moving the collimator nearer the source",
+   "Increasing the SSD from 100 to 110 cm at the same field size",
+   "Using an 18 MV beam in place of 6 MV"
+  ],
+  "a": 0,
+  "x": "The geometric penumbra is s (SSD + d − SDD)/SDD, where SDD is the source-to-collimator distance. A larger SDD gives a smaller penumbra, so a block closer to the patient is better. A smaller SDD or a larger SSD increases it. Raising the energy does not change the geometric part, and the electron range in the patient makes the scatter penumbra worse."
+ },
+ {
+  "id": "mac-014",
+  "t": "beamshaping",
+  "lv": 2,
+  "q": "An electron field is treated with the end of the applicator 8 cm from the skin because of the patient’s contour. Which is the most likely consequence?",
+  "o": [
+   "The output rises because the beam passes through less applicator material",
+   "The penumbra widens and the output at the skin falls, so the output has to be measured or calculated for that gap",
+   "The depth of the 90% dose increases because the electrons have more space to spread",
+   "Only the field size changes, by geometric divergence, with no effect on the penumbra"
+  ],
+  "a": 1,
+  "x": "Electrons scatter in air, so a large gap widens the penumbra and reduces the dose rate, which follows an inverse-square law from a virtual source that lies in front of the real target (the effective SSD method). The depth of the 90% dose is a property of the beam energy, not of the gap. The field-size and penumbra changes occur together."
+ },
+ {
+  "id": "mac-015",
+  "t": "beamshaping",
+  "lv": 2,
+  "q": "A lead eye shield for a 9 MeV electron treatment is coated on the side facing the beam with a layer of wax or plastic. Why?",
+  "o": [
+   "To reduce the bremsstrahlung produced in the lead",
+   "To prevent oxidation of the lead surface that would contaminate the tissue",
+   "To absorb the electrons backscattered from the lead, which would otherwise add to the dose in the tissue in front of the shield",
+   "To raise the transmission of the primary beam through the shield"
+  ],
+  "a": 2,
+  "x": "High-atomic-number materials backscatter electrons strongly, and at low energies this can raise the dose in the tissue just upstream by tens of per cent. A layer of low-Z material in front of the lead absorbs those electrons. The coating does not reduce bremsstrahlung (that is produced in the lead beneath) and is not chosen to raise transmission, which would defeat the shield."
+ },
+ {
+  "id": "mac-016",
+  "t": "beamshaping",
+  "lv": 1,
+  "q": "Compared with a flattened beam of the same nominal energy, a flattening-filter-free (FFF) photon beam has:",
+  "o": [
+   "a higher mean photon energy and a lower dose rate",
+   "the same spectrum on the axis, but a lower dose rate",
+   "a lower mean photon energy and a lower dose rate because the target is changed",
+   "a lower mean photon energy, a more forward-peaked profile and a higher dose rate"
+  ],
+  "a": 3,
+  "x": "The flattening filter removes low-energy photons and attenuates the central part of the beam, so removing it lowers the mean energy and raises the dose rate on the axis by a factor of about two to four at 6 to 10 MV. The profile is peaked on the axis. The axial spectrum is softer, and the dose rate is higher."
+ },
+ {
+  "id": "mac-017",
+  "t": "beamshaping",
+  "lv": 3,
+  "q": "A lead block must reduce the transmission of a 6 MV beam to 3.5%. The half-value layer of lead for this beam is 1.3 cm. What thickness of lead is needed?",
+  "o": [
+   "6.3 cm",
+   "4.3 cm",
+   "5.6 cm",
+   "9.1 cm"
+  ],
+  "a": 0,
+  "x": "The number of half-value layers n satisfies 2<sup>−n</sup> = 0.035, so n = log<sub>2</sub>(1/0.035) = 4.84 and the thickness is 4.84 × 1.3 cm = 6.3 cm. One tenth-value layer (4.3 cm) gives 10% transmission, and 5.6 cm gives 5%, so both are too thin. The value of 9.1 cm is 7 half-value layers, which would give 0.8%."
+ },
+ {
+  "id": "mac-018",
+  "t": "beamshaping",
+  "lv": 3,
+  "q": "A linac delivers 600 MU/min at a pulse repetition frequency of 360 Hz, and 1 MU gives 1 cGy at the reference point. What is the dose per pulse at that point?",
+  "o": [
+   "1.7 cGy",
+   "0.028 cGy",
+   "0.28 cGy",
+   "0.0046 cGy"
+  ],
+  "a": 1,
+  "x": "At 600 MU/min the rate is 10 MU/s, and 10 MU/s divided by 360 pulses per second is 0.0278 MU per pulse, about 0.028 cGy. The value of 1.7 comes from dividing per minute by per second, 0.28 is a decimal slip, and 0.0046 divides by the frequency twice. The dose per pulse is the quantity that governs the recombination correction in an ionisation chamber."
+ },
+ {
+  "id": "mac-019",
+  "t": "beamshaping",
+  "lv": 3,
+  "q": "For a 10 × 10 cm² field at SSD 100 cm, the ratio of percentage depth doses PDD<sub>20,10</sub> is 0.567. Using the TRS-398 relation TPR<sub>20,10</sub> = 1.2661 PDD<sub>20,10</sub> − 0.0595, what is the beam quality index TPR<sub>20,10</sub>?",
+  "o": [
+   "0.567",
+   "0.718",
+   "0.658",
+   "0.777"
+  ],
+  "a": 2,
+  "x": "TPR<sub>20,10</sub> = 1.2661 × 0.567 − 0.0595 = 0.7179 − 0.0595 = 0.658. Omitting the constant gives 0.718, adding it gives 0.777, and 0.567 treats the two quantities as the same. The relation is used because TPR does not depend on the SSD and so describes the beam quality itself."
+ },
+ {
+  "id": "mac-w03",
+  "t": "beamshaping",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Explain the design of a multileaf collimator and discuss the design features that determine its dosimetric performance.",
+  "points": [
+   "Leaves are tungsten alloy (density about 17 to 18.5 g/cm³) of height about 6 to 9 cm, giving leaf transmission of the order of 1 to 2%",
+   "Leaf width at the isocentre sets the resolution of the field edge, with narrower leaves (micro-MLC) following an oblique edge better but costing more leaves",
+   "Leaf end shape: rounded ends keep the penumbra constant over the travel but give transmission through the tip and a dosimetric leaf gap; focused (flat) ends follow the beam divergence",
+   "Leaf sides: the tongue-and-groove design reduces interleaf leakage but causes under-dosage where leaf steps differ, which matters in IMRT",
+   "Position in the head: replacing a jaw pair or tertiary below the jaws, single or double focus, and the jaws set near the aperture as back-up to reduce leakage",
+   "Drive and verification: leaf speed (about 2 to 3 cm/s) limits modulation, position encoders verify the leaves, and tests such as picket fence and transmission measurement check them"
+  ],
+  "x": "An MLC is two banks of tungsten-alloy leaves, each 6 to 9 cm high, moved independently to shape the field. The leaf width at the isocentre sets how well the edge follows the target outline. The leaf end shape determines the penumbra, the transmission through the tips and the dosimetric leaf gap, and the tongue-and-groove sides trade leakage between leaves against under-dosage. The position of the MLC in the head and the use of jaws as back-up control leakage outside the aperture. Leaf speed and verified position determine whether IMRT and VMAT can be delivered accurately, and these are tested with picket-fence and transmission measurements."
+ },
+ {
+  "id": "mac-w04",
+  "t": "beamshaping",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Describe how electron beams are shaped on a linac, and the practices used to modify the dose distribution in an individual patient treatment.",
+  "points": [
+   "The pencil beam is spread by scattering foils or magnetic scanning, and the primary collimator and jaws are set to an opening that matches the chosen applicator",
+   "An applicator (cone) extending to within a few centimetres of the skin, with trimmer layers, limits the scatter and the penumbra",
+   "A cutout insert at the end of the applicator, of low-melting-point alloy or lead, shapes the field; about E/2 mm of lead for E in MeV (typical), with the alloy about 20% thicker",
+   "The air gap or extended SSD widens the penumbra and reduces the output, which follows an inverse-square law from a virtual source and must be measured for the gap used",
+   "Internal shields need a low-Z coating to absorb backscattered electrons, and bolus or oblique incidence changes the depth dose and the surface dose"
+  ],
+  "x": "The electron beam is scattered by a foil or scanned, and the head collimators are set to match the applicator. The applicator limits scatter close to the skin, and a cutout of lead or low-melting-point alloy at its end shapes the field, with a thickness of about E/2 mm of lead. A larger air gap widens the penumbra and lowers the output, so the output is measured at the gap used. Internal lead shields are coated with a low-atomic-number layer to absorb backscatter, and bolus or oblique incidence is used to shape the dose at depth."
+ },
+ {
+  "id": "mac-p03",
+  "t": "beamshaping",
+  "kind": "wp",
+  "marks": 8,
+  "q": "In a sliding-window IMRT delivery, a leaf pair makes a gap of 1.0 cm that moves at a constant 2.0 cm/s across a field 15.0 cm wide, at a constant 400 MU/min. The dosimetric leaf gap is 0.15 cm, the leaf transmission is 1.6%, and 1 MU gives 1 cGy at the point in an open field. For a point on the axis find: (a) the time it is exposed by the gap; (b) the MU delivered while the gap passes; (c) the total sweep time and the total MU of the delivery; (d) the MU transmitted through the leaves while the point is covered; (e) the transmitted dose as a percentage of the dose from the gap; (f) the dose error if one leaf is 1 mm out of position.",
+  "steps": [
+   "The effective gap is 1.0 + 0.15 = 1.15 cm, so the time to pass is 1.15 / 2.0 = 0.575 s.",
+   "The rate is 400/60 = 6.67 MU/s, so the gap delivers 3.83 MU to the point.",
+   "The gap must travel the field width plus its own width, 15.0 + 1.0 = 16.0 cm, taking 16.0 / 2.0 = 8.0 s. The beam delivers 8.0 × 6.67 = 53.3 MU in total.",
+   "The point is covered by a leaf for 8.0 − 0.575 = 7.425 s, in which the beam delivers 49.50 MU. At 1.6% transmission the point receives 0.79 MU.",
+   "Transmitted / gap dose = 0.792 / 3.83 = 20.7%. Leaf transmission is a large part of the dose in a narrow-gap IMRT field.",
+   "A 1 mm (0.10 cm) error in one leaf changes the effective gap from 1.15 cm by 0.10 cm, so the exposure time and the dose change by 0.10 / 1.15 = 8.7%. Narrow gaps make IMRT sensitive to leaf position."
+  ],
+  "ans": "(a) 0.575 s; (b) 3.83 MU; (c) 8.0 s and 53.3 MU; (d) 0.79 MU; (e) 21%; (f) 8.7%",
+  "x": "Forgetting the dosimetric leaf gap leaves the exposure time too short by 13%. The sweep length here uses the nominal 1.0 cm gap; using the effective gap of 1.15 cm would lengthen it by 0.075 s (about 1%). The transmitted dose accumulates over the whole sweep, whereas the gap dose depends on the gap width and the leaf speed."
+ },
+ {
+  "id": "mac-p04",
+  "t": "beamshaping",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A 6 MV beam comes from an effective source of width 0.30 cm. The lower edge of the jaws is 51 cm from the source and a block tray is 65 cm from the source. The patient’s surface is at SSD 100 cm. (a) Find the geometric penumbra at 10 cm depth for the jaw edge. (b) Find it for a block edge at the tray. (c) By what percentage does the block reduce the penumbra? (d) What aperture at the tray gives a 10.0 cm field at the surface? (e) What thickness of lead reduces the transmission to 5%, if its half-value layer is 1.2 cm? (f) What thickness of low-melting-point alloy is equivalent, if its density is 9.4 g/cm³ and that of lead is 11.35 g/cm³, and the mass attenuation is the same?",
+  "steps": [
+   "P = s (SSD + d − SDD)/SDD. For the jaws, P = 0.30 × (100 + 10 − 51)/51 = 0.30 × 59/51 = 0.347 cm.",
+   "For the block at the tray, P = 0.30 × (110 − 65)/65 = 0.30 × 45/65 = 0.208 cm.",
+   "Reduction = 1 − 0.208/0.347 = 40%.",
+   "The aperture scales with the distance from the source: 10.0 cm × 65/100 = 6.5 cm.",
+   "For 5% transmission, 2<sup>−n</sup> = 0.05, so n = log<sub>2</sub> 20 = 4.32 half-value layers and the thickness is 4.32 × 1.2 = 5.19 cm.",
+   "Equal mass thickness needs more of the less dense material: 5.19 × 11.35/9.4 = 6.26 cm."
+  ],
+  "ans": "(a) 0.35 cm; (b) 0.21 cm; (c) 40%; (d) 6.5 cm; (e) 5.2 cm of lead; (f) 6.3 cm of alloy",
+  "x": "A common mistake is to measure SDD from the isocentre or the patient instead of the source. Physical blocks also have transmission and scatter penumbra, so the result is the geometric part only."
+ },
+ {
+  "id": "mac-020",
+  "t": "othermachines",
+  "lv": 1,
+  "q": "Which pair of figures correctly describes cobalt-60 as used in teletherapy?",
+  "o": [
+   "Half-life 74 days; photons of mean energy about 0.4 MeV",
+   "Half-life 30 years; a single photon of 0.662 MeV",
+   "Half-life 1.6 years; photons of about 0.6 MeV",
+   "Half-life 5.27 years; photons of 1.17 and 1.33 MeV"
+  ],
+  "a": 3,
+  "x": "Cobalt-60 decays to nickel-60 with a half-life of 5.27 years and emits two photons per decay, of 1.17 and 1.33 MeV (mean 1.25 MeV). The 74-day half-life and 0.4 MeV belong to iridium-192, and the 30-year half-life and 0.662 MeV belong to caesium-137. The 1.6-year pair does not describe a common therapy source."
+ },
+ {
+  "id": "mac-021",
+  "t": "othermachines",
+  "lv": 1,
+  "q": "By roughly what fraction does the output of a cobalt-60 unit fall in one month?",
+  "o": [
+   "About 1.1%",
+   "About 0.1%",
+   "About 5%",
+   "About 12%"
+  ],
+  "a": 0,
+  "x": "With a half-life of 5.27 years, λ = 0.693/5.27 = 0.1315 per year, so the monthly fall is 1 − e<sup>−0.1315/12</sup> = 1.09%. The annual fall is 12.3%, which is the 12% option. A fall of 0.1% a month would give a half-life of about 60 years, and 5% a month a half-life of about 14 months."
+ },
+ {
+  "id": "mac-022",
+  "t": "othermachines",
+  "lv": 1,
+  "q": "What most clearly distinguishes a robotic radiosurgery linac from a conventional isocentric linac?",
+  "o": [
+   "It uses a cobalt-60 source in place of an accelerator",
+   "A compact linac on a robot arm can point the beam at the target from many positions without a single fixed isocentre",
+   "It rotates in a ring around the patient while the couch moves continuously",
+   "It uses a beam of 18 MV or more so that small targets can be reached at depth"
+  ],
+  "a": 1,
+  "x": "The robot places a short 6 MV linac at many positions around the patient and points each beam at any point in the target, so the system is non-isocentric. The cobalt description fits the gamma stereotactic units, the continuous ring with a moving couch describes helical tomotherapy, and small targets do not require high energy."
+ },
+ {
+  "id": "mac-023",
+  "t": "othermachines",
+  "lv": 1,
+  "q": "In helical tomotherapy, intensity modulation is produced mainly by:",
+  "o": [
+   "a flattening filter shaped for each patient",
+   "leaves that slide continuously to intermediate positions, as in sliding-window IMRT",
+   "a binary multileaf collimator whose leaves are rapidly opened or closed in each projection as the gantry rotates and the couch moves",
+   "a physical compensator made for each projection"
+  ],
+  "a": 2,
+  "x": "The tomotherapy collimator has 64 leaves that are either fully open or fully closed, and they switch within each of 51 projections per rotation, so the fluence is controlled by the time each leaf is open. The leaves do not stop in intermediate positions and no patient-specific compensator or filter is used."
+ },
+ {
+  "id": "mac-024",
+  "t": "othermachines",
+  "lv": 2,
+  "q": "Why is the field penumbra of a cobalt-60 unit wider than that of a 6 MV linac with the same field size and SSD?",
+  "o": [
+   "Cobalt-60 photons are scattered more strongly in tissue than 6 MV photons",
+   "Each cobalt decay emits two photons, and so every edge is blurred",
+   "The collimators of a cobalt unit are made from a low-atomic-number material",
+   "The source is a cylinder 1 to 2 cm across, so the geometric penumbra is large, whereas the linac focal spot is a few millimetres"
+  ],
+  "a": 3,
+  "x": "Penumbra from the finite source is s (SSD + d − SDD)/SDD, so it is proportional to the source width. A 1 to 2 cm source gives a large penumbra, and penumbra trimmers are added near the patient to reduce it. The lateral spread of scatter in the patient is similar for the two beams and is not the main cause. The number of photons per decay does not blur an edge, and the collimators are dense material."
+ },
+ {
+  "id": "mac-025",
+  "t": "othermachines",
+  "lv": 2,
+  "q": "What gives a gamma stereotactic unit its steep dose gradient at the edge of the target?",
+  "o": [
+   "Many narrow collimated beams from different directions converge on one focal point, so their doses add up only at the focus",
+   "A very high photon energy that prevents lateral spread of the electrons",
+   "A flattening filter that removes the penumbra of each beam",
+   "The rigid head frame, which reduces the divergence of each beam"
+  ],
+  "a": 0,
+  "x": "About 200 cobalt-60 sources are aimed at one focus through collimators of a few millimetres, so the dose at any point along one beam is small and only the focus receives them all. The photons are of about 1.25 MeV, not very high, and there is no flattening filter. The frame fixes the head but does not alter the beams."
+ },
+ {
+  "id": "mac-026",
+  "t": "othermachines",
+  "lv": 2,
+  "q": "A mobile intraoperative electron linac delivers a very high dose per pulse. Which consequence matters most for reference dosimetry with an ionisation chamber?",
+  "o": [
+   "The beam energy is too low for an ionisation chamber to be used",
+   "Ion recombination is large and must be evaluated for the actual dose per pulse, using a method valid for pulsed beams",
+   "The polarity effect disappears at a high dose per pulse",
+   "The dose per pulse alters the electron range, so the energy must be remeasured"
+  ],
+  "a": 1,
+  "x": "At a high dose per pulse the ions produced in a single pulse recombine before they are collected, so the recombination correction can be several per cent or more, and the usual two-voltage linear approximation may fail. Boag’s theory or another method for pulsed beams is needed. The energy is within the range of chambers, the polarity effect does not vanish, and the dose per pulse does not change the range."
+ },
+ {
+  "id": "mac-027",
+  "t": "othermachines",
+  "lv": 2,
+  "q": "Why was fast neutron therapy of interest for hypoxic tumours?",
+  "o": [
+   "Neutrons penetrate more deeply than 18 MV photons and so spare the skin",
+   "Neutrons deposit most of their dose in a Bragg peak at the end of range",
+   "The oxygen enhancement ratio for high-LET neutron radiation is lower than for photons, so the oxygen status of the tumour matters less",
+   "The RBE of neutrons is below one, so normal tissue is spared"
+  ],
+  "a": 2,
+  "x": "High-LET radiation produces damage that depends less on oxygen, so the OER is about 1.6 for neutrons compared with 2.5 to 3 for photons. Neutrons are indirectly ionising, with a depth dose like that of megavoltage photons, and have no Bragg peak. Their RBE is greater than one, not less."
+ },
+ {
+  "id": "mac-028",
+  "t": "othermachines",
+  "lv": 3,
+  "q": "A cobalt-60 unit gave 1.30 Gy/min at installation. What is the output after 3.0 years? (half-life 5.27 years)",
+  "o": [
+   "0.65 Gy/min",
+   "1.14 Gy/min",
+   "0.59 Gy/min",
+   "0.88 Gy/min"
+  ],
+  "a": 3,
+  "x": "The decay factor is e<sup>−0.693 × 3.0/5.27</sup> = 0.674, so the output is 1.30 × 0.674 = 0.876 Gy/min. The value 0.65 is the output after a full half-life, 5.27 years. The value 1.14 is one year’s decay only, and 0.59 is six years of decay."
+ },
+ {
+  "id": "mac-029",
+  "t": "othermachines",
+  "lv": 3,
+  "q": "A helical tomotherapy plan has a pitch of 0.287 and a slice width of 2.5 cm, with one gantry rotation every 20 s. What is the speed of the couch?",
+  "o": [
+   "0.36 mm/s",
+   "3.6 mm/s",
+   "7.2 mm/s",
+   "1.4 mm/s"
+  ],
+  "a": 0,
+  "x": "Pitch is couch travel per rotation divided by slice width, so the travel per rotation is 0.287 × 2.5 cm = 0.7175 cm = 7.2 mm, and over 20 s the speed is 7.175/20 = 0.36 mm/s. The value 7.2 mm/s mistakes the travel per rotation for a speed, and 3.6 mm/s is a decimal slip. The other value does not follow from the data."
+ },
+ {
+  "id": "mac-030",
+  "t": "othermachines",
+  "lv": 3,
+  "q": "An intraoperative electron linac offers 4, 6, 9 and 12 MeV. The tumour bed is 2.4 cm thick and the 90% isodose should cover it. Using R<sub>90</sub> ≈ E/4 cm, which energy should be chosen?",
+  "o": [
+   "6 MeV",
+   "12 MeV",
+   "9 MeV",
+   "4 MeV"
+  ],
+  "a": 1,
+  "x": "R<sub>90</sub> ≈ E/4 gives 1.0 cm at 4 MeV, 1.5 cm at 6 MeV, 2.25 cm at 9 MeV and 3.0 cm at 12 MeV. Only 12 MeV covers 2.4 cm, and 9 MeV just fails by 0.15 cm. The rule E/4 is conservative (the handbook’s Table 8.2 lists a larger R90, for example 3.7 cm at 12 MeV), so in practice the R90 of an applicator-based beam should be taken from measured data, and the energy chosen with a margin for the tumour bed thickness."
+ },
+ {
+  "id": "mac-w05",
+  "t": "othermachines",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Compare a cobalt-60 teletherapy unit with a modern linac for external beam photon treatment, and discuss why cobalt units are still used.",
+  "points": [
+   "Beam: cobalt-60 gives photons of mean energy 1.25 MeV, with a depth of maximum dose of about 0.5 cm and a PDD at 10 cm of about 59%, against 1.5 cm and 67% at 6 MV",
+   "Penumbra: the source is 1 to 2 cm across, so the geometric penumbra is larger, and penumbra trimmers are used to reduce it",
+   "Output: it decays by about 1.1% a month, so times are recalculated, the source is replaced every 5 to 7 years, and the shutter transit time must be corrected",
+   "Dose rate and techniques: about 1 to 2 Gy/min, with no MLC or IMRT on most units, so limited to simple techniques",
+   "Safety and security: the source is always radioactive, so storage, leak tests, transport, security and disposal of the source need control, and the head shielding is always in use",
+   "Why still used: mechanically simple and reliable, no RF system or stable power conditioning, lower cost, and suited to low-resource settings"
+  ],
+  "x": "A cobalt unit gives photons of 1.17 and 1.33 MeV from a source 1 to 2 cm across, so its depth dose is a little less penetrating than 6 MV, with d<sub>max</sub> at 0.5 cm, and its penumbra is wider. Its output decays by about 1.1% a month, so treatment times are recalculated and the source replaced every 5 to 7 years, and the shutter timing must be corrected. The dose rate is 1 to 2 Gy/min and modulated techniques are not usually available. The source can never be switched off, so security, leak tests, transport and disposal are regulated. Cobalt units remain in use because they are simple, reliable and cheap, and do not need a stable electrical supply or RF system."
+ },
+ {
+  "id": "mac-w06",
+  "t": "othermachines",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Discuss the physical, dosimetric and radiation protection issues that arise when radiotherapy is delivered intraoperatively with a mobile electron linac in an operating theatre.",
+  "points": [
+   "Beam and applicators: energies of about 4 to 12 MeV and cylindrical applicators of several diameters, with the energy chosen from the target thickness using R90 of about E/4",
+   "Single large fraction (of the order of 10 to 21 Gy), so an error cannot be corrected later, and the output and energy are checked with a phantom before each patient",
+   "High dose per pulse: ion recombination in an ionisation chamber is large and needs a method valid for pulsed beams, or other dosimeters such as film or alanine",
+   "Radiation protection: a theatre is not a shielded bunker, so mobile shields, remote control from outside, estimates of leakage and scatter and regulator approval are needed",
+   "Clinical set-up: sterile applicator, docking accuracy between the applicator and the head, an anaesthetised patient, time-out checks and an emergency stop",
+   "Planning and records: a single-point or table-based dose from applicator data, a post-operative CT for the record, and quality assurance following published guidance such as TG-72"
+  ],
+  "x": "Mobile electron linacs give energies of about 4 to 12 MeV through applicators placed on the tumour bed, with the energy chosen from the thickness to be covered (R90 of about E/4). Because the dose of 10 to 21 Gy is given in one fraction, the output and energy are checked before every patient. The high dose per pulse makes ion recombination large, so a correction valid for pulsed beams or a different dosimeter is needed. The theatre has no fixed shielding, so mobile shields, remote control and an assessment of leakage and scatter are used, and the regulator must be satisfied. Docking, sterility and an emergency stop are part of the safety case, and the dose is recorded from applicator data and a post-operative scan."
+ },
+ {
+  "id": "mac-p05",
+  "t": "othermachines",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A cobalt-60 unit (half-life 5.27 years) was calibrated 2.4 years ago and gave 1.45 Gy/min in water at d<sub>max</sub> for the treatment field and distance. A patient is to receive 2.00 Gy at 5 cm depth, where the percentage depth dose is 80.0% for this field and distance. Take all other factors as 1.000. The shutter transit time is equivalent to an extra 0.010 min of beam-on time, so the timer is set to the calculated time less 0.010 min. (a) Find the decay factor. (b) Find the present dose rate at d<sub>max</sub>. (c) Find the dose rate at 5 cm. (d) Find the beam-on time and the timer setting, in minutes and seconds. (e) By how much would the patient be under-dosed if the decay were ignored and the calibration value used?",
+  "steps": [
+   "Decay factor = exp(−ln 2 × 2.4 / 5.27) = exp(−0.3157) = 0.7293.",
+   "Present dose rate at d<sub>max</sub> = 1.45 × 0.7293 = 1.057 Gy/min.",
+   "Dose rate at 5 cm = 1.057 × 0.800 = 0.846 Gy/min.",
+   "Calculated time = 2.00 / 0.846 = 2.364 min.",
+   "Timer setting = 2.364 − 0.010 = 2.354 min = 2 min 21 s.",
+   "With the calibration value, the time would be 2.00 / (1.45 × 0.800) = 1.724 min, in which the true dose rate gives 1.46 Gy, so the under-dose is 27% of the prescription."
+  ],
+  "ans": "decay factor 0.729; rate 1.057 Gy/min at d<sub>max</sub>, 0.846 Gy/min at 5 cm; beam-on time 2.364 min; timer 2 min 21 s; under-dose 27% if decay is ignored",
+  "x": "The decay in 2.4 years is 27%. Using an out-of-date output is a classic cause of systematic under-dosage on cobalt units."
+ },
+ {
+  "id": "mac-p06",
+  "t": "othermachines",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A helical tomotherapy plan is to cover a target 12.0 cm long. The slice width is 2.5 cm, the pitch is 0.287 and the gantry makes one rotation in 16.0 s. The couch must carry the target through the whole slice, from the first to the last edge. (a) How far must the couch travel? (b) How far does it move in one rotation? (c) How many rotations are needed? (d) What is the minimum treatment time and the couch speed? (e) If the pitch were raised to 0.430, what would the time be? (f) State one reason why a pitch above 1 is avoided.",
+  "steps": [
+   "The couch travel is the target length plus the slice width, so that the leading and trailing edges both pass through the slice: 12.0 + 2.5 = 14.5 cm.",
+   "Pitch = couch travel per rotation / slice width, so travel per rotation = 0.287 × 2.5 = 0.7175 cm.",
+   "Rotations = 14.5 / 0.7175 = 20.21.",
+   "Time = 20.21 × 16.0 s = 323 s = 5.39 min. Couch speed = 0.7175 cm / 16.0 s = 0.0448 cm/s = 0.45 mm/s.",
+   "The time is inversely proportional to the pitch: time = 14.5 / (0.430 × 2.5) × 16.0 = 216 s, which is 3.60 min.",
+   "A pitch above 1 leaves gaps between the helical turns that the divergence and scatter cannot fill, so there is a ripple in dose along the axis (the thread effect)."
+  ],
+  "ans": "travel 14.5 cm; 0.717 cm per rotation; 20.2 rotations; 323 s (5.4 min) at 0.45 mm/s; 216 s at pitch 0.430; above 1 the dose ripples along the axis",
+  "x": "This time is the geometric minimum. The delivered dose also needs enough beam-on time per projection, and a plan with high modulation may require a slower rotation or a smaller pitch."
+ }
+]

@@ -1,0 +1,551 @@
+/* Beamline Lab, About and validation: what the program is and is not, the physics checks of the Monte Carlo engine
+ * (a report, three checks that run live in the browser, and the validation rows of the beam models), the limits, the
+ * sources and licences, notes for instructors, and the progress file (export, import, print, erase).
+ *
+ * Routes: #about, #about-validation, #about-limits, #about-sources, #about-instructors, #about-progress.
+ * BL.about exposes the pure parts for tests: checks, runSync, summarise, parseProgress, buildExport, applyState, readAll.
+ * Nothing here is sent anywhere: files are made and read inside this page. */
+(function () {
+  'use strict';
+  const BL = window.BL, h = BL.h, fmt = BL.fmt;
+  const KEY = 'beamline-lab-v1';
+  const FORMAT = 1;
+  const isObj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const reg = () => (typeof BL.B === 'object' ? BL.B : window.BeamEngine);
+
+  const PAGES = [['about', 'About'], ['validation', 'Validation report'], ['limits', 'Limits'], ['sources', 'Sources and licences'], ['instructors', 'For instructors'], ['progress', 'Progress file']];
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // The validation report. These are the results measured on the current engine; they are stated as given.
+  // kind: good = agrees, warn = known bias or a difference to note, accent = reported with no comparison.
+  const REPORT = [
+    ['Photon attenuation and energy-absorption tables', 'NIST X-ray mass attenuation and mass energy-absorption tables', 'Reproduced exactly (hash check) for 13 materials', 'Exact', 'good'],
+    ['Collision kerma in water against fluence × energy-absorption coefficient', 'NIST mass energy-absorption coefficient for water', 'Ratios 1.016, 1.010 and 1.009 at 1.26, 5.95 and 14.7 MeV', 'Within 2%', 'good'],
+    ['Electron R<sub>50</sub> in water, 5, 10, 15 and 20 MeV', 'EGS4: Rogers and Bielajew (1986), Table III: 1.952, 4.138, 6.320 and 8.451 cm', '+1.7%, +1.0%, +0.6% and +0.7%', 'Within 2%', 'good'],
+    ['Fano cavity test at 1 MeV, 2 mm gap', 'Dose in the cavity equals dose in the wall: ratio 1', '0.994; 0.9996 with 1 mm cells', 'Within 1%', 'good'],
+    ['Fano cavity test at 0.3 MeV and at 3 MeV, 2 mm gap', 'Ratio 1', '0.995 at 0.3 MeV; 1.006 at 3 MeV; 1.003 at 1 MeV with a 10 keV cut-off', 'Within 1%', 'good'],
+    ['Fano cavity test at 1 MeV, 6 mm gap', 'Ratio 1', '0.984 ± 0.002', 'Known bias of 1.6% for large cavities', 'warn'],
+    ['Cobalt-60 slab cavity: dose ratio, water to air', 'Spencer-Attix water-to-air stopping-power ratio, 1.130', '1.115 to 1.136, ± 0.017', 'Consistent', 'good'],
+    ['Cobalt-60 depth dose at 10 cm, SSD 100 cm, 5 cm strip', 'IAEA handbook, Table 6.4: 59% for 10 × 10 cm<sup>2</sup>', '59.4%', 'Agrees', 'good'],
+    ['Generic 6 MV photon beam', 'Typical clinical 6 MV values: about 67% at 10 cm and TPR<sub>20,10</sub> about 0.67 (not any one machine)', 'Depth of maximum 1.65 cm; 86.0% at 5 cm; 66.3% at 10 cm; 38.2% at 20 cm; TPR<sub>20,10</sub> 0.669', 'Agrees with typical values', 'good'],
+    ['Generic 18 MV photon beam', 'Typical clinical 18 MV beam', 'Maximum at 3.96 cm; 81.8% at 10 cm; TPR<sub>20,10</sub> 0.773', 'Slightly harder than a typical clinical 18 MV beam', 'warn'],
+    ['Broad-beam transmission of steel at 6 MV: tenth-value layer', 'NCRP Report 151: 10 cm', '9.9 and 9.7 cm', 'Within 3%', 'good'],
+    ['Generic electron beams, 6, 9, 12 and 20 MeV', 'No published comparison is made here', 'R<sub>50</sub> 2.43, 3.75, 5.07 and 8.53 cm; R<sub>p</sub> 2.91, 4.41, 5.92 and 9.85 cm', 'Reported', 'accent'],
+    ['Proton beam, 150 MeV, in water', 'No published comparison is made here', 'R<sub>80</sub> 15.80 cm', 'Reported', 'accent'],
+  ];
+
+  const METHOD = ['Every row above comes from the same Monte Carlo engine that drives the bench, run on the slice geometry described under Limits. Each result is compared with a published table or measurement, with a quantity that can be worked out exactly (a Fano test must give a ratio of 1; narrow-beam attenuation must follow exp(−μx)), or, where the table says so, only reported. A statistical uncertainty is shown where one was measured. The checks are kept in the program’s source as three regression suites that run in Node; they are run again whenever the engine changes, and the report is updated from what they give.',
+    'A tolerance of 2% is used for the table comparisons and 1% for the Fano tests at small gaps, which is looser than a research code (about 0.1%) and tight enough that a mistake in a cross-section or in the step-size control shows. The 6 mm gap result is kept in the table on purpose: it shows a bias that a trainee should expect from a condensed-history code in a large cavity.',
+    'This is a report from the developers, not a certification. It says the engine reproduces published numbers for the cases listed; it does not say the engine is right for another case. The live panel below lets you repeat three of the checks in your own browser.'];
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Live checks: three short Monte Carlo runs in slices of a few milliseconds, so the page stays responsive.
+  // A task has step(ms) (returns true when finished), progress(), result() = { pass, lines: [[label, value]], text }.
+  function matId(key) { const B = reg(); return (BL.ID && BL.ID[key] !== undefined) ? BL.ID[key] : B.MATS.find(m => m.key === key).index; }
+  function runner(W, beam, N, seed) {
+    const B = reg(); let chunk = 400, seeded = false;
+    return {
+      W: W, N: N, progress() { return Math.min(1, W.nPrim / N); },
+      step(ms) {
+        if (!seeded) { B.seed(seed); seeded = true; }
+        const t0 = performance.now();
+        do {
+          const t1 = performance.now(), n = Math.min(chunk, N - W.nPrim);
+          if (n <= 0) break;
+          B.run(W, beam, n);
+          const dt = performance.now() - t1;
+          chunk = Math.max(20, Math.min(20000, Math.round(chunk * (dt < 1 ? 2 : Math.min(2, Math.max(0.3, (ms * 0.7) / dt))))));
+        } while (W.nPrim < N && performance.now() - t0 < ms);
+        return W.nPrim >= N;
+      },
+    };
+  }
+  const CHECKS = [
+    { id: 'atten', title: 'Narrow-beam attenuation, 1.25 MeV photons in water', hist: 60000,
+      what: 'Photons that cross 12 cm of water without interacting, against exp(−μx) with μ from the NIST table the engine uses.',
+      make(seed) {
+        const B = reg(), W = B.createWorld(48, 12, 0.25), N = this.hist, w = B.MATS[matId('water')];
+        W.mat.fill(matId('water'));
+        const r = runner(W, { q: 0, E: 1.25, x: 0.001, y: 1.5, width: 0 }, N, seed);
+        r.result = function () {
+          const mu = w.muRho(1.25) * w.rho, x = 12, ex = Math.exp(-mu * x), got = W.pristine / N, err = Math.sqrt(ex * (1 - ex) / N), z = (got - ex) / err;
+          return { pass: Math.abs(z) <= 4, lines: [['Measured transmission', fmt.sig(got, 4) + ' ± ' + fmt.sig(err, 2)], ['exp(−μx), μ = ' + fmt.sig(mu, 4) + ' cm⁻¹, x = 12 cm', fmt.sig(ex, 4)], ['Difference', (z >= 0 ? '+' : '−') + fmt.fix(Math.abs(z), 1) + ' standard errors'], ['Histories', fmt.int(N)]], text: 'Pass if within 4 standard errors.', value: got, expected: ex, z: z };
+        };
+        return r;
+      } },
+    { id: 'kerma', title: 'Collision kerma against fluence × μen/ρ, 1.25 MeV photons in water', hist: 100000,
+      what: 'Collision kerma scored from the interactions, against the photon fluence spectrum times the NIST energy-absorption coefficient, in a 6 cm slab of a wide water phantom.',
+      make(seed) {
+        const B = reg(), W = B.createWorld(120, 40, 0.25, { kerma: true }), N = this.hist, wm = B.MATS[matId('water')];
+        W.mat.fill(matId('water')); W.mirrorY = true;
+        for (let iy = 0; iy < W.ny; iy++) for (let ix = 0; ix < W.nx; ix++) { const x = (ix + 0.5) * W.h; if (x >= 10 && x < 16) W.reg[iy * W.nx + ix] = 1; }
+        W.fluReg = 1;
+        const i0 = B.gi(1.25) | 0, E = Math.sqrt(B.EGRID[i0] * B.EGRID[i0 + 1]);
+        const r = runner(W, { q: 0, E: E, x: 0.001, y: 5, width: 10 }, N, seed);
+        r.result = function () {
+          let K = 0, R = 0;
+          for (let i = 0; i < W.reg.length; i++) if (W.reg[i] === 1) { K += W.kerma[i]; R += W.krad[i]; }
+          let via = 0;
+          for (let i = 0; i < B.NG - 1; i++) { const Em = Math.sqrt(B.EGRID[i] * B.EGRID[i + 1]); if (W.fluP[i] > 0 && Em >= 0.01) via += W.fluP[i] * Em * wm.muEn(Math.min(Em, 20)); }
+          const ratio = (K - R) / via;
+          return { pass: isFinite(ratio) && Math.abs(ratio - 1) < 0.025, lines: [['Kerma from interactions ÷ fluence × μen/ρ', fmt.fix(ratio, 3)], ['Photon energy', fmt.sig(E, 3) + ' MeV (bin centre)'], ['Share of kerma radiated away', fmt.fix(100 * R / K, 2) + '%'], ['Histories', fmt.int(N)]], text: 'Pass if the ratio is within 2.5% of 1.', value: ratio };
+        };
+        return r;
+      } },
+    { id: 'r50', title: 'Electron R50 at 10 MeV in water, against EGS4', hist: 8000,
+      what: 'The depth where the dose has fallen to half its maximum for a broad 10 MeV electron beam, against 4.138 cm from Rogers and Bielajew (1986), Table III.',
+      make(seed) {
+        const B = reg(), E = 10, hh = 0.05, nx = Math.round((0.62 * E + 1) / hh), W = B.createWorld(nx, 40, hh), N = this.hist;
+        W.mat.fill(matId('water')); W.mirrorY = true;
+        const r = runner(W, { q: -1, E: E, x: 1e-6, y: 1, width: 2 }, N, seed);
+        r.result = function () {
+          const d = new Float64Array(nx);
+          for (let iy = 0; iy < W.ny; iy++) for (let ix = 0; ix < nx; ix++) d[ix] += W.edep[iy * nx + ix];
+          let max = 0, imax = 0;
+          for (let i = 2; i < nx - 2; i++) { const v = (d[i - 2] + d[i - 1] + d[i] + d[i + 1] + d[i + 2]) / 5; if (v > max) { max = v; imax = i; } }
+          let r50 = NaN;
+          for (let i = imax; i < nx - 1; i++) if (d[i + 1] < 0.5 * max) { r50 = (i + 0.5 + (d[i] - 0.5 * max) / (d[i] - d[i + 1])) * hh; break; }
+          const ref = 4.138, dev = r50 / ref - 1;
+          return { pass: isFinite(dev) && Math.abs(dev) < 0.02, lines: [['R50 from this run', fmt.fix(r50, 3) + ' cm'], ['EGS4, Rogers and Bielajew (1986)', fmt.fix(ref, 3) + ' cm'], ['Difference', (dev >= 0 ? '+' : '−') + fmt.fix(Math.abs(100 * dev), 1) + '%'], ['Histories', fmt.int(N)]], text: 'Pass if within 2%.', value: r50, expected: ref };
+        };
+        return r;
+      } },
+  ];
+  // Runs one check to the end without yielding (for tests and scripts).
+  function runSync(id, seed) {
+    const c = CHECKS.find(x => x.id === id); if (!c) throw new Error('No check called ' + id);
+    const t = c.make(seed === undefined ? 1 : seed);
+    while (!t.step(1e9)) { /* until finished */ }
+    return t.result();
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // The progress file.
+  const hash32 = s => { let a = 2166136261; for (let i = 0; i < s.length; i++) { a ^= s.charCodeAt(i); a = Math.imul(a, 16777619) >>> 0; } return ('00000000' + a.toString(16)).slice(-8); };
+  // Everything saved on this device, read straight from storage. null means storage cannot be read at all.
+  function readAll() {
+    try {
+      if (BL.store && BL.store.flush) BL.store.flush();
+      const raw = localStorage.getItem(KEY);
+      if (raw === null || raw === '') return {};
+      const o = JSON.parse(raw);
+      return isObj(o) ? o : {};
+    } catch (e) { return null; }
+  }
+  function buildExport(state, when) {
+    const st = state || readAll() || {};
+    return { app: 'beamline-lab', format: FORMAT, exported: (when || new Date()).toISOString(), version: BL.VERSION || 'development', build: BL.BUILD || null, check: hash32(JSON.stringify(st)), state: st };
+  }
+  const OBJ_KEYS = ['quiz', 'assign', 'modules', 'levels'];
+  // Checks a progress file. Returns { ok: true, env, state } or { ok: false, msg } with a message a trainee can act on.
+  function parseProgress(text) {
+    const fail = msg => ({ ok: false, msg: msg });
+    if (typeof text !== 'string' || !text.trim()) return fail('Nothing to read: the file or the pasted text is empty.');
+    if (text.length > 5e6) return fail('The file is larger than 5 MB, which is far more than a progress file holds. It is probably not a Beamline Lab file.');
+    let env;
+    try { env = JSON.parse(text.replace(/^﻿/, '')); }
+    catch (e) { return fail('This is not a readable progress file: it is not valid JSON (' + String(e && e.message ? e.message : e).slice(0, 80) + '). If it was copied from an email or a message, check that the first and last characters were not cut off.'); }
+    if (!isObj(env)) return fail('This is valid JSON but not a Beamline Lab progress file: the top level must be an object.');
+    if (env.app !== 'beamline-lab') return fail('This file was not made by Beamline Lab: it carries no Beamline Lab marker. Nothing was changed.');
+    if (typeof env.format !== 'number' || !isFinite(env.format)) return fail('The file has no format number, so it cannot be read safely. Export a new one from Beamline Lab.');
+    if (env.format > FORMAT) return fail('This file was made by a newer version of Beamline Lab (format ' + env.format + '; this one reads format ' + FORMAT + '). Open it in the newer version.');
+    if (env.format < 1) return fail('The format number ' + env.format + ' is not one this program knows.');
+    if (!isObj(env.state)) return fail('The file has no saved state in it (the “state” part is missing or is not an object).');
+    const keys = Object.keys(env.state);
+    if (keys.length > 200) return fail('The saved state has ' + keys.length + ' entries, far more than this program makes. The file is probably damaged.');
+    for (const k of keys) {
+      if (!/^[A-Za-z0-9_-]{1,48}$/.test(k) || k === '__proto__' || k === 'constructor' || k === 'prototype') return fail('The saved state has an entry with an unusable name (“' + String(k).slice(0, 30) + '”). The file is damaged or was edited by hand.');
+    }
+    for (const k of OBJ_KEYS) if (has(env.state, k) && !isObj(env.state[k])) return fail('The saved “' + k + '” entry is not in the form this program writes. The file is damaged or was edited by hand.');
+    if (isObj(env.state.quiz) && has(env.state.quiz, 'seen') && !isObj(env.state.quiz.seen)) return fail('The saved question record is not in the form this program writes. The file is damaged or was edited by hand.');
+    if (typeof env.check === 'string' && env.check !== hash32(JSON.stringify(env.state))) return fail('The check value in the file does not match its contents, so it was damaged in transit or edited. Export it again from the original device.');
+    return { ok: true, env: env, state: env.state, empty: keys.length === 0 };
+  }
+  // Replaces everything saved on this device with the given state.
+  function applyState(state) {
+    BL.store.reset();
+    for (const k of Object.keys(state)) BL.store.set(k, state[k]);
+    BL.store.flush();
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* the in-memory state is already right for this session */ }
+  }
+  // A summary of a saved state: what the trainee has done.
+  function summarise(state) {
+    const s = isObj(state) ? state : {}, quiz = isObj(s.quiz) ? s.quiz : {}, seen = isObj(quiz.seen) ? quiz.seen : {};
+    const assign = isObj(s.assign) ? s.assign : {}, mods = isObj(s.modules) ? s.modules : {}, lev = isObj(s.levels) ? s.levels : {};
+    const bank = Array.isArray(BL.BANK) ? BL.BANK : [], total = {}, tried = {};
+    let nMc = 0, nTried = 0, right = 0, attempts = 0, correct = 0;
+    for (const q of bank) {
+      if (q.kind && q.kind !== 'mc') continue;
+      nMc++; total[q.t] = (total[q.t] || 0) + 1;
+      const r = seen[q.id];
+      if (isObj(r) && r.n > 0) { nTried++; tried[q.t] = (tried[q.t] || 0) + 1; if (r.last) right++; attempts += r.n; correct += r.ok || 0; }
+    }
+    const A = Array.isArray(BL.ASSIGNMENTS) ? BL.ASSIGNMENTS : [];
+    const aDone = A.filter(a => isObj(assign[a.id]) && assign[a.id].done).length;
+    let stars = 0, levels = 0; for (const k of Object.keys(lev)) if (typeof lev[k] === 'number' && lev[k] > 0) { stars += lev[k]; levels++; }
+    const ms = isObj(s.missions) && isObj(s.missions.m) ? s.missions.m : {}; let mDone = 0, mStars = 0;
+    for (const k of Object.keys(ms)) { const e = ms[k]; if (!isObj(e)) continue; if (e.d) mDone++; if (typeof e.st === 'number' && e.st > 0) mStars += Math.min(3, e.st); }
+    const rows = (BL.MODULES || []).map(m => {
+      const tp = (m.topics || []).concat([m.id]).filter((t, i, a) => a.indexOf(t) === i), p = isObj(mods[m.id]) ? mods[m.id] : {};
+      let t = 0, d = 0; for (const k of tp) { t += total[k] || 0; d += tried[k] || 0; }
+      const as = (m.assign || []);
+      return { id: m.id, title: m.title, area: m.area, read: !!p.read, lab: !!p.lab, tried: d, total: t, assigned: as.filter(a => isObj(assign[a]) && assign[a].done).length, nAssign: as.length };
+    });
+    return { keys: Object.keys(s).length, rows: rows, read: rows.filter(r => r.read).length, lab: rows.filter(r => r.lab).length, nMod: rows.length,
+      q: { total: nMc, tried: nTried, right: right, attempts: attempts, correct: correct, written: isObj(quiz.sa) ? Object.keys(quiz.sa).length : 0, calc: isObj(quiz.calc) ? Object.keys(quiz.calc).length : 0 },
+      assignments: { done: aDone, total: A.length }, levels: { count: levels, stars: stars }, missions: { done: mDone, stars: mStars } };
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Small view helpers.
+  const table = (head, rows, id, o) => {
+    const txt = c => (c && c.nodeType ? String(c.textContent || '') : String(c === undefined || c === null ? '' : c).replace(/<[^>]*>/g, ''));
+    const wide = head.map((t, i) => rows.some(r => txt(r[i]).length > 28));
+    return BL.ui.table({ id: id || null, dense: !!(o && o.dense), columns: head.map((t, i) => ({ label: t, html: true, wide: wide[i], num: !!(o && o.num && o.num.indexOf(i) >= 0) })), rows: rows.map(r => r.map(c => (c === undefined || c === null ? '' : (c && c.nodeType ? c : String(c))))) });
+  };
+  const para = (t, cls) => h('p', { class: cls || null, html: t });
+  const route = (r, text, cls) => (BL.views && BL.views[String(r).split('-')[0]] ? h('a', { href: '#' + r, class: cls || null, text: text }) : h('span', { text: text }));
+  const versionText = () => (BL.VERSION ? 'Version ' + BL.VERSION + (BL.BUILD ? ', built ' + BL.BUILD : '') : 'Development build');
+  const head = (legend, title, lede) => BL.pg.head({ eyebrow: legend, title: title, lead: lede });
+  const card = (title, kids, id, cls) => BL.ui.panel(title, (cls || '').indexOf('prose') >= 0 ? h('div', { class: 'prose stack' }, kids) : kids, { id: id || null, class: (cls || '').replace('prose', '').trim() || null });
+
+  const CSS = '#about-page [hidden] { display: none !important; } .about-tabs { margin-bottom: 4px; } #about-page { min-width: 0; } #about-page .panel .panel, #about-page .panel .card:not(.ui-tile) { border: 0; box-shadow: none; background: transparent; } #about-page .panel .panel > header { padding-left: 0; padding-right: 0; } #about-page .panel .panel > .body { padding-left: 0; padding-right: 0; } #about-page sub, #about-page sup { font-size: max(12px, .8em); line-height: 0; } #about-page .chip, #about-page .about-links a { white-space: normal; } #about-page .panel > .body { overflow-wrap: anywhere; } #about-page .small { font-size: var(--t-s); } .about-live-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); } '
+    + '.about-live-row:first-child { border-top: 0; } .about-live-out { grid-column: 1 / -1; } .about-kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 16px; font-size: 13px; max-width: 520px; } .about-kv span:nth-child(even) { font-family: var(--font-m); text-align: right; } '
+    + '.about-text { width: 100%; font-family: var(--font-m); font-size: 12px; } .about-sheet h3 { margin-top: 2px; } .about-sheet .about-sign { display: none; } '
+    + '.about-stage { border-left: 3px solid var(--accent); } .about-stage ul { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; padding: 0; margin: 4px 0 0; } .about-notice { font-size: var(--t-m); line-height: 1.6; max-width: 90ch; } '
+    + '.about-kv span { padding: 2px 0; } .about-links { display: flex; flex-wrap: wrap; gap: 8px; } .about-lim dt { font-family: var(--font-d); font-weight: 600; letter-spacing: .03em; } .about-lim dd { margin: 2px 0 14px; max-width: 80ch; line-height: 1.6; } '
+    + '@media print { header.top, #toasts, .about-noprint, .about-tabs { display: none !important; } body, #app, main { background: #fff !important; color: #000 !important; } '
+    + '.about-sheet { border: 0 !important; box-shadow: none !important; padding: 0 !important; } .about-sheet .about-sign { display: block; margin-top: 10px; } .card { break-inside: avoid; } a { color: inherit !important; text-decoration: none !important; } }';
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Pages.
+  // The trademark and independence notice for the named machines, from the machine registry (BL.machines.notice).
+  function notice() {
+    const t = BL.machines && BL.machines.notice ? String(BL.machines.notice) : 'Machine names, where a beam model uses one, are used only to say which published data it is matched to. This program is not affiliated with or endorsed by any manufacturer, and the numbers are not the manufacturers’ data.';
+    return BL.ui.panel('Trademarks and independence', BL.ui.notice({ id: 'about-notice-box', textId: 'about-notice-text', text: t, open: true }), { id: 'about-notice', help: 'Shown wherever a named machine is offered, and here.' });
+  }
+  function pageAbout(wrap) {
+    const nTut = (BL.TUTORIALS || []).length, nAsg = (BL.ASSIGNMENTS || []).length, nMod = (BL.MODULES || []).length, nQ = (BL.BANK || []).length, nBeam = BL.beams ? BL.beams.list().length : 0;
+    wrap.appendChild(BL.ui.panel('What Beamline Lab is', h('div', { class: 'prose stack' },
+      para('Beamline Lab is a teaching simulator for radiation oncology medical physics trainees. It lets a trainee run radiation transport, build a beam, measure it with simulated instruments and work through guided practicals, assignments and examination-style questions, so that the physics behind a number is something they have seen happen. The simulations are real Monte Carlo calculations running in the page, with their statistical uncertainty shown.'),
+      para('It is organised around the content of the ACPSEM TEAP framework and the ABR and AAPM pathway documents, listed under Sources. It is meant to sit beside supervised clinical training and the reading a training programme sets, not to replace either.')), { id: 'about-intro' }));
+    wrap.appendChild(h('div', { class: 'split even' },      BL.ui.callout('warn', h('ul', { class: 'small', style: 'display:flex;flex-direction:column;gap:6px;padding-left:18px;margin:0' },
+          h('li', { text: 'It is not a medical device and it is not for clinical use. Do not use any number from it to plan, check, calibrate or deliver a treatment.' }),
+          h('li', { text: 'It is not endorsed by, and not affiliated with, ACPSEM, the ABR, the AAPM, the IAEA or any equipment manufacturer. Those names appear only to say which published documents the content follows.' }),
+          h('li', { text: 'The examination-style questions are original practice material written for this program. They are not official questions, they are not taken from any examination, and they do not predict what an examiner will ask.' }),
+          h('li', { text: 'It is not a substitute for commissioning a real machine, for the measurements a department makes, or for the judgement of a qualified medical physicist.' })), { title: 'What it is not', id: 'about-not' }),
+      card('This build', [BL.ui.tiles([BL.ui.tile({ id: 'about-t-build', label: 'Build', value: BL.VERSION ? String(BL.VERSION) : 'development' }), BL.ui.tile({ id: 'about-t-built', label: 'Built', value: BL.BUILD ? String(BL.BUILD) : 'not stamped' })], { dense: true }),
+        h('p', { class: 'small muted', id: 'about-version', text: versionText() + '.' }),
+        table(['In this build', 'Count'], [['Syllabus modules', String(nMod)], ['Guided tutorials', String(nTut)], ['Assignments', String(nAsg)], ['Questions in the bank', fmt.int(nQ)], ['Beam models', String(nBeam)]], 'about-counts'),
+        h('p', { class: 'small dim', text: 'Counts are read from this build when the page opens.' })], 'about-build')));
+    wrap.appendChild(notice());
+    wrap.appendChild(BL.ui.panel('Where to go next', h('div', { class: 'about-links' }, h('a', { class: 'btn primary', href: '#about-validation', text: 'Validation report' }), h('a', { class: 'btn', href: '#about-limits', text: 'Limits' }), h('a', { class: 'btn', href: '#about-instructors', text: 'For instructors' }), h('a', { class: 'btn', href: '#about-progress', text: 'Progress file' })), { id: 'about-next' }));
+  }
+
+  let live = { raf: 0, tasks: null, stop: true };
+  function stopLive() { live.stop = true; if (live.raf && window.cancelAnimationFrame) window.cancelAnimationFrame(live.raf); live.raf = 0; }
+
+  function liveCard() {
+    const rows = {}, state = { seed: 0 };
+    const btn = h('button', { class: 'btn primary', type: 'button', id: 'about-run', text: 'Run the checks now' });
+    const again = h('button', { class: 'btn', type: 'button', id: 'about-run-again', text: 'Run again with a different seed', hidden: true });
+    const list = h('div', { id: 'about-live-list' });
+    CHECKS.forEach(c => {
+      const chip = h('span', { class: 'chip', id: 'about-live-' + c.id, text: 'Not run' }), out = h('div', { class: 'about-live-out', id: 'about-live-' + c.id + '-out' }), bar = h('div', { class: 'bar', hidden: true }, h('i'));
+      rows[c.id] = { chip: chip, out: out, bar: bar };
+      list.appendChild(h('div', { class: 'about-live-row' }, h('div', null, h('b', { text: c.title }), h('p', { class: 'small muted', text: c.what })), chip, h('div', { class: 'about-live-out' }, bar, out)));
+    });
+    const summary = h('p', { class: 'small', id: 'about-live-summary', 'aria-live': 'polite', text: '' });
+    function setChip(id, cls, text) { rows[id].chip.className = 'chip' + (cls ? ' ' + cls : ''); rows[id].chip.textContent = text; }
+    function show(id, res) {
+      const o = rows[id].out; BL.clear(o);
+      o.appendChild(h('div', { class: 'about-kv' }, res.lines.map(l => [h('span', { text: l[0] }), h('span', { text: l[1] })])));
+      o.appendChild(h('p', { class: 'small dim', text: res.text }));
+      setChip(id, res.pass ? 'good' : 'bad', res.pass ? 'Pass' : 'Fail');
+    }
+    function start() {
+      stopLive(); live.stop = false; state.seed++;
+      btn.disabled = true; again.hidden = true; summary.textContent = 'Running. The checks run one after another and the page stays usable.';
+      for (const c of CHECKS) { setChip(c.id, 'accent', 'Waiting'); BL.clear(rows[c.id].out); rows[c.id].bar.hidden = true; }
+      const queue = CHECKS.slice(), results = [];
+      let cur = null, curId = null;
+      const frame = () => {
+        live.raf = 0;
+        if (live.stop) return;
+        try {
+          if (!cur) {
+            if (!queue.length) { finish(); return; }
+            const c = queue.shift(); curId = c.id; cur = c.make(state.seed * 7919 + 13); setChip(c.id, 'accent', 'Running'); rows[c.id].bar.hidden = false;
+          }
+          const done = cur.step(12);
+          rows[curId].bar.firstChild.style.width = Math.round(100 * cur.progress()) + '%';
+          if (done) { const res = cur.result(); results.push(res); show(curId, res); rows[curId].bar.hidden = true; cur = null; }
+        } catch (e) { setChip(curId, 'bad', 'Error'); rows[curId].out.textContent = 'This check could not run: ' + (e && e.message ? e.message : e); results.push({ pass: false }); cur = null; }
+        live.raf = window.requestAnimationFrame(frame);
+      };
+      function finish() {
+        const n = results.filter(r => r.pass).length;
+        summary.textContent = n + ' of ' + CHECKS.length + ' checks passed. The seed is fixed for each run, so a run repeats; the button below uses a different seed.';
+        btn.disabled = false; again.hidden = false; live.stop = true;
+      }
+      live.raf = window.requestAnimationFrame(frame);
+    }
+    btn.addEventListener('click', start); again.addEventListener('click', start);
+    return card('Run the checks now', [h('p', { class: 'small muted', text: 'Three of the checks above, repeated here in your browser with this program’s own engine. They take a few seconds to about half a minute, depending on the device. Each run uses a fixed random seed so that it repeats; a different seed gives a slightly different number.' }),
+      list, h('div', { class: 'row' }, btn, again), summary], 'about-live');
+  }
+
+  function beamRowsCard() {
+    const box = card('The beam models’ own validation rows', [], 'about-beamrows'), models = BL.beams ? BL.beams.list() : [];
+    const bx = box.lastChild;
+    const body = [];
+    let withRows = 0, nInfo = 0, nWithin = 0, nOutside = 0, without = [];
+    for (const m of models) {
+      const rows = Array.isArray(m.check) ? m.check : [];
+      if (!rows.length) { without.push(m.name || m.id); continue; }
+      withRows++;
+      for (const r of rows) {
+        let mod = NaN; try { mod = typeof r.model === 'function' ? +r.model(m) : +r.model; } catch (e) { mod = NaN; }
+        const pub = typeof r.published === 'number' ? r.published : parseFloat(r.published), ok = isFinite(pub) && isFinite(mod), rel = ok && pub !== 0 ? 100 * (mod - pub) / Math.abs(pub) : NaN;
+        const rf = BL.REFS && r.cite ? BL.REFS[r.cite] : null, u = r.unit && r.unit !== '%' ? ' ' + r.unit : r.unit === '%' ? '%' : '';
+        const tol = typeof r.tol === 'number' && isFinite(r.tol) ? r.tol : NaN;
+        const status = r.info ? 'Information only: not part of the pass test' : !isFinite(tol) ? 'No tolerance given' : !ok ? 'Not worked out' : Math.abs(mod - pub) <= tol + 1e-9 ? 'Within tolerance' : 'Outside tolerance';
+        if (r.info) nInfo++;
+        if (status === 'Within tolerance') nWithin++; else if (status === 'Outside tolerance') nOutside++;
+        const stateOf = status === 'Within tolerance' ? 'good' : status === 'Outside tolerance' ? 'bad' : r.info ? 'accent' : 'warn';
+        body.push([String(m.name || m.id), String(r.what || '') + (r.conditions ? ' (' + r.conditions + ')' : ''), isFinite(pub) ? fmt.sig(pub, 4) + u : String(r.published === undefined ? '–' : r.published), isFinite(mod) ? fmt.sig(mod, 4) + u : '–', isFinite(rel) ? (rel >= 0 ? '+' : '−') + fmt.fix(Math.abs(rel), 1) + '%' : '–', isFinite(tol) ? '± ' + fmt.sig(tol, 3) + u : '–', BL.ui.badge(status, stateOf), rf && rf.cite ? rf.cite : (r.cite ? String(r.cite) : 'No source given') + (r.read === false ? ' (source not read: typical value)' : '')]);
+      }
+    }
+    bx.appendChild(h('p', { class: 'small muted', text: 'For every beam model that carries a list of checks: the published value, what the model gives now, and the source. These rows are read from the beam models when the page opens, so they follow the models as they are updated. The Beam models page shows them model by model.' }));
+    if (body.length) bx.appendChild(BL.ui.tiles([BL.ui.tile({ id: 'about-b-rows', label: 'Rows', value: String(body.length) }), BL.ui.tile({ id: 'about-b-ok', label: 'Within tolerance', value: String(nWithin), state: nWithin ? 'good' : '', stateLabel: 'Pass' }),
+      BL.ui.tile({ id: 'about-b-bad', label: 'Outside tolerance', value: String(nOutside), state: nOutside ? 'bad' : 'good', stateLabel: nOutside ? 'Fail' : 'None' }), BL.ui.tile({ id: 'about-b-info', label: 'Information only', value: String(nInfo) })], { dense: true }));
+    if (body.length) bx.appendChild(table(['Model', 'Quantity', 'Published', 'Model', 'Relative difference', 'Tolerance', 'Status', 'Source'], body, 'about-beamrows-table', { num: [2, 3, 4, 5] }));
+    else bx.appendChild(BL.ui.callout('note', h('p', { class: 'small', text: models.length ? 'No beam model carries validation rows in this build yet. Their curves are smooth, typical-value stand-ins until rows from published data are added.' : 'No beam models are loaded in this build.' }), { id: 'about-beamrows-none' }));
+    if (nInfo) bx.appendChild(h('p', { class: 'small dim', id: 'about-beamrows-info', text: nInfo + ' of the ' + body.length + ' rows are marked information only: they are published values from a different machine or of doubtful definition, shown for comparison, and are not part of the pass test. The tolerance is an absolute difference in the unit of the row.' }));
+    if (body.length && without.length) bx.appendChild(h('p', { class: 'small dim', text: withRows + ' of ' + models.length + ' models carry rows. Without rows: ' + without.join(', ') + '.' }));
+    bx.appendChild(route('beams', 'Open the Beam models page', 'btn small'));
+    return box;
+  }
+
+  function pageValidation(wrap) {
+    wrap.appendChild(card('Physics checks of the Monte Carlo engine', [
+      h('p', { class: 'small muted', text: 'Measured on the current engine and stated as measured. A green verdict means the result agrees with the reference within the tolerance named; amber is a difference worth knowing about; blue is a value reported without a published comparison.' }),
+      BL.ui.tiles([BL.ui.tile({ id: 'about-v-rows', label: 'Checks reported', value: String(REPORT.length) }), BL.ui.tile({ id: 'about-v-good', label: 'Agree', value: String(REPORT.filter(r => r[4] === 'good').length), state: 'good', stateLabel: 'Agrees' }),
+        BL.ui.tile({ id: 'about-v-warn', label: 'Known bias', value: String(REPORT.filter(r => r[4] === 'warn').length), state: REPORT.some(r => r[4] === 'warn') ? 'warn' : '', stateLabel: 'Note' }), BL.ui.tile({ id: 'about-v-info', label: 'Reported only', value: String(REPORT.filter(r => r[4] === 'accent').length) })]),
+      table(['Check', 'Reference', 'Result', 'Verdict'], REPORT.map(r => [r[0], r[1], r[2], BL.ui.badge(r[3], r[4])]), 'about-report')], 'about-report-card'));
+    wrap.appendChild(card('Method', METHOD.map(t => para(t)), 'about-method', 'prose'));
+    wrap.appendChild(notice());
+    wrap.appendChild(liveCard());
+    wrap.appendChild(beamRowsCard());
+    wrap.appendChild(h('p', { class: 'small dim', text: 'The coefficients and stopping powers the engine uses are on the Data page.' }));
+  }
+
+  const LIMITS = [
+    ['Two-dimensional slice', 'The engine works on a slice that is uniform into the screen, on a grid of square cells, with three-dimensional directions. A field is therefore a strip, and a strip scatters like a square of about twice its width. Depth doses, profiles and penumbrae have the right shapes, but field-size dependence, output factors and the dose in small or irregular fields will not match a three-dimensional field of the same nominal size.'],
+    ['Photons', 'Compton scattering uses the Klein-Nishina formula for free electrons, pair production is the remainder above threshold, and everything else is treated as photoelectric absorption. There is no Rayleigh scattering and no fluorescence, so kilovoltage results in heavy elements are rough.'],
+    ['Electrons and positrons', 'Transport is condensed-history: collisions above 30 keV are followed one by one, the rest is a continuous loss, and multiple scattering is a Gaussian approximation. It reproduces the electron ranges and Fano results in the validation report, including the known 1.6% bias for a 6 mm cavity, and nothing finer than that is claimed. There is no energy-loss straggling below 30 keV and no annihilation in flight.'],
+    ['Protons', 'A simple nuclear model (a fixed interaction length per element, one secondary proton followed) and no neutrons: no neutron dose is calculated and the dose from nuclear secondaries is only roughly placed. Stopping power has no shell corrections.'],
+    ['Beam models', 'The analytic beam models are generic and matched to published data. They are not any one manufacturer’s machine and not a model of any one department’s beam. Where a model is not yet matched to published data it is a typical-value stand-in, and its page says so.'],
+    ['Content', 'Questions and lessons follow the cited documents at the editions named under Sources. Later editions, local protocols and the current examination syllabus may differ, and the examination documents are written at the level of headings. A trainee should check the current documents before relying on any statement here for an examination.'],
+    ['Statistics and speed', 'Every Monte Carlo reading carries a statistical uncertainty, or says how many histories it used; a difference smaller than that is no difference. Speed depends on the device, and the live checks use fixed histories, not a fixed time.'],
+    ['Clinical use', 'No number here is clinical data. The program has no patient anatomy, no treatment planning commissioning and no uncertainty budget for any treatment.']];
+  function pageLimits(wrap) {
+    wrap.appendChild(card('What the simulator leaves out', [h('dl', { class: 'about-lim', style: 'margin:0' }, LIMITS.map((r, i) => h('div', { id: 'about-limit-' + i }, h('dt', { text: r[0] }), h('dd', { text: r[1] }))))], 'about-limits'));
+    wrap.appendChild(BL.ui.callout('warn', h('p', { class: 'small', text: 'The program teaches mechanisms and orders of magnitude. It is not a treatment planning system, and nothing in it is for clinical use.' })));
+    wrap.appendChild(notice());
+  }
+
+  // The documents behind the syllabus and the physical data sources: the wording is the Data page’s.
+  const SOURCES = [['ACPSEM ROMP TEAP Curriculum Framework, version 2.0 (effective 1 July 2025) and Handbook, version 2.0', 'https://www.acpsem.org.au/Our-Professions/Certification-and-Training-Programs/ROMP'],
+    ['ABR Initial Certification in Medical Physics, Part 1 Content Guide (updated 29 June 2026)', 'https://www.theabr.org/mp-part-1-exam-content-guide'],
+    ['ABR Therapeutic Medical Physics Part 2 Content Guide (2 July 2026) and oral exam content', 'https://www.theabr.org/get-certified/medical-physics/'],
+    ['AAPM Report 365, academic program recommendations for graduate degrees in medical physics (2022)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9588271/'],
+    ['AAPM TG-249.B, essentials and guidelines for clinical medical physics residency training programs (2025)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12148754/'],
+    ['NIST X-ray mass attenuation coefficients', 'https://physics.nist.gov/PhysRefData/XrayMassCoef/tab4.html'],
+    ['IAEA, Radiation Oncology Physics: A Handbook for Teachers and Students (Podgorsak, 2005)', 'https://www.iaea.org/publications/7086/radiation-oncology-physics']];
+  const VALREFS = ['Rogers D W O, Bielajew A F (1986). Differences in electron depth-dose curves calculated with EGS and ETRAN and improved energy-range relationships. Medical Physics 13, 687-694.',
+    'NCRP Report No. 151 (2005). Structural shielding design and evaluation for megavoltage x- and gamma-ray radiotherapy facilities. National Council on Radiation Protection and Measurements.',
+    'Spencer L V, Attix F H (1955). A theory of cavity ionization. Radiation Research 3, 239-254.',
+    'Fano U (1954). Note on the Bragg-Gray cavity principle for measuring energy dissipation. Radiation Research 1, 237-239.'];
+  const KIND = { text: 'Textbooks', protocol: 'Protocols', report: 'Reports', paper: 'Papers', curriculum: 'Curriculum documents' };
+  function pageSources(wrap) {
+    wrap.appendChild(card('Documents behind the syllabus and the physical data', [
+      h('ul', { class: 'small', style: 'display:flex;flex-direction:column;gap:6px', id: 'about-sources-list' }, SOURCES.map(s => h('li', null, s[0] + ' ', h('a', { href: s[1], target: '_blank', rel: 'noopener', text: 'open' })))),
+      h('p', { class: 'small dim', text: 'The examination documents name topics, not detail. The ABR guides and the ACPSEM framework do not name cavity theory, the protocols or Monte Carlo; AAPM Report 365 does. Check the current versions.' })], 'about-sources'));
+    wrap.appendChild(card('Papers and reports used in the validation report', [h('ul', { class: 'small', style: 'display:flex;flex-direction:column;gap:6px' }, VALREFS.map(t => h('li', { text: t }))),
+      h('p', { class: 'small dim', text: 'Also the NIST and IAEA documents above. Protocol formulae on the Data page were checked against TG-51, its 2014 addendum and TRS-398 (2000 edition); the 2024 revision of TRS-398 could not be read.' })], 'about-valrefs'));
+    // the reading list, read when the page opens
+    const refs = Object.keys(BL.REFS || {}).map(k => BL.REFS[k]).filter(r => r && r.cite), by = {};
+    for (const r of refs) (by[r.kind || 'other'] = by[r.kind || 'other'] || []).push(r);
+    const kinds = Object.keys(by).sort((a, b) => (Object.keys(KIND).indexOf(a) + 99 * (a in KIND ? 0 : 1)) - (Object.keys(KIND).indexOf(b) + 99 * (b in KIND ? 0 : 1)));
+    wrap.appendChild(card('Reading list used by the lessons and tutorials', refs.length ? [h('p', { class: 'small muted', text: refs.length + ' documents are registered in this build. Lessons name the document and, where it is known, the chapter.' })].concat(kinds.map(k => h('div', { class: 'stack', style: 'gap:6px' }, h('div', { class: 'legend', text: KIND[k] || 'Other' }),
+      h('ul', { class: 'small', style: 'display:flex;flex-direction:column;gap:5px' }, by[k].map(r => h('li', null, r.cite, r.free ? h('span', { class: 'chip good', style: 'margin-left:8px', text: 'Free to read' }) : null)))))) : [h('p', { class: 'small muted', text: 'No reading list is registered in this build.' })], 'about-reflist'));
+    wrap.appendChild(card('Data and licences', [
+      h('ul', { class: 'small prose', style: 'display:flex;flex-direction:column;gap:7px;padding-left:18px' },
+        h('li', { text: 'No hospital, patient or vendor-confidential data is included anywhere in this program. Every number comes from this program’s own engine, from published documents cited here, or from physics that can be worked out and checked.' }),
+        h('li', { text: 'No manufacturer’s data is used. Machines are generic, and the beam models are matched to published data, not to any one machine.' }),
+        h('li', { text: 'Attenuation and energy-absorption tables are the NIST tables, which are published as a public reference; the engine’s copies are checked against the NIST pages by hash.' }),
+        h('li', { text: 'Questions, lessons, tutorials and the code are original to this program. Documents are cited, not reproduced.' }),
+        h('li', { text: 'Fonts: Barlow Semi Condensed (Copyright 2017 The Barlow Project Authors), IBM Plex Sans (Copyright 2019 IBM Corp.) and IBM Plex Mono (Copyright 2017 IBM Corp.), all licensed under the SIL Open Font License 1.1. They are built into the page, so it looks the same offline and needs no network at all.' }),
+        h('li', { text: 'Everything a trainee saves, including answers and progress, stays in the browser on the device. The program has no accounts and sends nothing anywhere.' }))], 'about-licences'));
+  }
+
+  const STAGES = [['Stage 1: foundations', 'Radiation physics, dosimetry and radiation protection come first. They are the language of everything after.', ['physics', 'dosimetry', 'protection']],
+    ['Stage 2: machines and beams', 'Treatment machines, photon and electron beams, and quality and safety, with the beam-lab simulators.', ['machines', 'beams', 'qa']],
+    ['Stage 3: planning and delivery', 'Dose calculation, planning, delivery techniques and imaging.', ['planning', 'delivery', 'imaging']],
+    ['Stage 4: specialities', 'Brachytherapy, kilovoltage, particles and MR-linacs, radiobiology and professional practice.', ['brachy', 'kv', 'particles', 'radbio', 'professional']]];
+  function pageInstructors(wrap) {
+    const areas = BL.AREAS || [], mods = BL.MODULES || [], name = k => { const a = areas.find(x => x[0] === k); return a ? a[1] : k; };
+    wrap.appendChild(card('How to use the program in a training programme', [
+      para('Beamline Lab works best as practice between supervised sessions: a trainee reads a module, runs the experiment it points to, answers questions on it, and brings what surprised them to the next supervision. It does not assess competence and it does not replace workplace-based assessment.'),
+      para('<b>Suggested sequence.</b> The order below is one reasonable plan, not a requirement of any body. A programme should reorder it to match its rotations. The modules are read from this build.')], 'about-howto', 'prose'));
+    const placed = new Set();
+    STAGES.forEach((s, i) => {
+      const list = s[2].filter(k => areas.some(a => a[0] === k));
+      list.forEach(k => placed.add(k));
+      wrap.appendChild(h('div', { class: 'card pad stack about-stage', id: 'about-stage-' + (i + 1) }, h('div', { class: 'wb-eyebrow legend', text: 'Stage ' + (i + 1) }), h('h3', { text: s[0].replace(/^Stage \d+: /, '') }), h('p', { class: 'small muted', text: s[1] }),
+        list.map(k => { const ms = mods.filter(m => m.area === k); return h('div', null, h('div', { class: 'legend', text: name(k) + ' (' + ms.length + (ms.length === 1 ? ' module)' : ' modules)') }), ms.length ? h('ul', { class: 'small' }, ms.map(m => h('li', null, h('a', { href: '#module-' + m.id, text: m.title })))) : h('p', { class: 'small dim', text: 'No modules in this area in this build.' })); })));
+    });
+    const rest = areas.filter(a => !placed.has(a[0]));
+    if (rest.length) wrap.appendChild(h('div', { class: 'card pad stack about-stage', id: 'about-stage-other' }, h('h3', { text: 'Other areas' }), rest.map(a => h('div', null, h('div', { class: 'legend', text: a[1] }), h('ul', { class: 'small' }, mods.filter(m => m.area === a[0]).map(m => h('li', null, h('a', { href: '#module-' + m.id, text: m.title }))))))));
+    wrap.appendChild(h('div', { class: 'split even' },
+      card('Tutorials, assignments and examination practice', [
+        h('ul', { class: 'small prose', style: 'display:flex;flex-direction:column;gap:8px;padding-left:18px' },
+          h('li', null, h('b', { text: 'Tutorials ' }), 'are guided practicals on one simulator, 15 to 40 minutes each, with a numeric check or a model answer at each step. Use them as the first session on a new simulator. ', route('tutorials', 'Open the tutorials')),
+          h('li', null, h('b', { text: 'Assignments ' }), 'send the trainee to a simulator, ask for readings, and end with a short written answer to compare with a model. Set one per module as the practical part of the week. ', route('assignments', 'Open the assignments')),
+          h('li', null, h('b', { text: 'Examination practice ' }), 'is the question bank (multiple choice, short written and worked calculations), the drills and the challenges. Use it in the last months, and as spaced revision before. ', route('questions', 'Open the questions')),
+          h('li', null, h('b', { text: 'Pathways. ' }), 'Each module page names the ACPSEM learning outcomes it covers and where it sits in the ABR and AAPM lists. The ', route('map', 'Curriculum map'), ' shows them side by side, so a programme can see which outcomes the program supports and which it does not.'))], 'about-map'),
+      card('Setting work and collecting evidence', [
+        h('ol', { class: 'small prose', style: 'display:flex;flex-direction:column;gap:8px;padding-left:18px' },
+          h('li', { text: 'Name the work: a module, a tutorial, an assignment or a set of questions, and the date.' }),
+          h('li', { text: 'The trainee does it. The program keeps their record in the browser on that device.' }),
+          h('li', null, 'On the date they open ', h('a', { href: '#about-progress', text: 'Progress file' }), ' and export the file, or print the summary, and hand it in by whatever route the programme uses.'),
+          h('li', { text: 'The instructor opens the same page and uses “Look at a file” to read the summary without changing anything on their own device.' })),
+        h('p', { class: 'small dim', text: 'The file is the trainee’s own record. It shows practice, it can be edited by hand, and its check value only catches accidental damage. Treat it as a record of work done, not as an assessment result.' })], 'about-evidence')));
+    wrap.appendChild(card('Overlaying a department’s own measured beam data', [
+      para('The Beam models page can draw a department’s own measured curve over any beam model: paste depth doses or profiles as columns, or open a text file, and compare them with the model using the usual measures and a one-dimensional gamma. The data is read by the page itself and stays in the browser; nothing is uploaded. It is forgotten when the page is closed unless the option to keep it on the device is chosen. A department should still follow its own policy on where measured machine data may be shown.'),
+      h('div', { class: 'row' }, route('beams', 'Open the Beam models page', 'btn small'))], 'about-overlay', 'prose'));
+  }
+
+  // The progress page.
+  function summaryNodes(sum, opts) {
+    const o = opts || {}, q = sum.q;
+    const out = [h('div', { class: 'readouts' }, BL.readout('Modules read', sum.read + ' / ' + sum.nMod), BL.readout('Experiments opened', sum.lab + ' / ' + sum.nMod), BL.readout('Questions tried', q.tried + ' / ' + q.total),
+      BL.readout('Right at last attempt', q.tried ? Math.round(100 * q.right / q.tried) : '–', q.tried ? '%' : ''), BL.readout('Assignments done', sum.assignments.done + ' / ' + sum.assignments.total), BL.readout('Written answers', String(q.written)), BL.readout('Challenge stars', String(sum.levels.stars)),
+      sum.missions ? BL.readout('Missions done', String(sum.missions.done)) : null, sum.missions ? BL.readout('Mission stars', String(sum.missions.stars)) : null)];
+    const rows = sum.rows.filter(r => o.all || r.read || r.lab || r.tried || r.assigned);
+    out.push(rows.length ? table(['Module', 'Read', 'Experiment', 'Questions tried', 'Assignments'], rows.map(r => [r.title, r.read ? 'Yes' : '–', r.lab ? 'Yes' : '–', r.total ? r.tried + ' / ' + r.total : '–', r.nAssign ? r.assigned + ' / ' + r.nAssign : '–']), o.id || null) : h('p', { class: 'small muted', text: 'No module activity is recorded yet.' }));
+    return out;
+  }
+  const stamp = d => d.toISOString().slice(0, 10);
+
+  function pageProgress(wrap) {
+    const status = h('div', { class: 'callout', id: 'about-progress-status', role: 'status', hidden: true });
+    const say = (text, bad) => { status.hidden = false; status.className = 'callout' + (bad ? ' warn' : ''); status.textContent = text; };
+    const sheetBox = h('div'), exportBox = h('div'), previewBox = h('div'), eraseBox = h('div');
+
+    function drawSheet() {
+      BL.clear(sheetBox);
+      const st = readAll(), sum = summarise(st || {});
+      sheetBox.appendChild(h('div', { class: 'card pad stack about-sheet', id: 'about-sheet' }, h('div', { class: 'legend', text: 'Beamline Lab progress summary' }), h('h3', { text: 'Progress on this device' }),
+        h('p', { class: 'small muted', id: 'about-sheet-meta', text: stamp(new Date()) + ' · ' + versionText() + (st === null ? ' · saved progress could not be read in this browser' : '') }),
+        summaryNodes(sum, { id: 'about-sheet-table' }),
+        h('div', { class: 'about-sign small' }, h('p', { text: 'Name: ______________________________    Date: ______________' }), h('p', { class: 'dim', text: 'A self-kept record of practice on a teaching simulator, not an assessment result.' })),
+        h('div', { class: 'row about-noprint' }, h('button', { class: 'btn', type: 'button', id: 'about-print', text: 'Print this summary', on: { click: () => { try { window.print(); } catch (e) { say('Printing is not available here. Use the browser’s print command.', true); } } } }))));
+    }
+    function drawExport() {
+      BL.clear(exportBox);
+      const st = readAll();
+      if (st === null) { exportBox.appendChild(h('div', { class: 'callout warn', id: 'about-export-blocked' }, h('p', { class: 'small', text: 'This browser does not let the page read saved progress (private browsing or blocked site data), so there is nothing to export from here.' }))); return; }
+      const env = buildExport(st), text = JSON.stringify(env, null, 1), n = Object.keys(st).length;
+      let url = null, link = null;
+      try { url = URL.createObjectURL(new Blob([text], { type: 'application/json' })); } catch (e) { url = null; }
+      const area = h('textarea', { class: 'input about-text', id: 'about-export-text', rows: '6', readonly: true, hidden: true, 'aria-label': 'Progress file text' }); area.value = text;
+      const fname = 'beamline-lab-progress-' + stamp(new Date()) + '.json';
+      link = h('a', { class: 'btn primary', id: 'about-export-link', href: url || '#', download: fname, on: { click: ev => { ev.preventDefault(); BL.save(fname, text, 'application/json').then(ok => { if (ok) BL.toast('Progress file saved'); }); } } }, BL.ui.icon('download', { size: 16 }), 'Save progress file');
+      exportBox.appendChild(h('div', { class: 'stack' }, h('p', { class: 'small muted', text: 'Everything saved on this device (' + n + (n === 1 ? ' record' : ' records') + ', ' + fmt.int(text.length) + ' characters) in one JSON file that can be handed in or opened on another computer.' }),
+        h('div', { class: 'row' }, link, h('button', { class: 'btn', type: 'button', id: 'about-export-copy', text: 'Copy to clipboard', on: { click: () => { BL.copy(text, 'Progress file copied'); } } }),
+          h('button', { class: 'btn quiet', type: 'button', id: 'about-export-show', text: 'Show the text', on: { click: ev => { area.hidden = !area.hidden; ev.currentTarget.textContent = area.hidden ? 'Show the text' : 'Hide the text'; if (!area.hidden) area.select && area.select(); } } })), area,
+        h('p', { class: 'small dim', text: 'If the download is blocked, copy the text, paste it into a text editor and save it with the ending .json.' })));
+    }
+    // reading a file, for "look at" and for "import"
+    function readText(file, done) {
+      try { const fr = new FileReader(); fr.onload = () => done(String(fr.result || '')); fr.onerror = () => done(''); fr.readAsText(file); } catch (e) { done(''); }
+    }
+    function drawImport() {
+      BL.clear(previewBox);
+      const file = h('input', { type: 'file', accept: '.json,application/json', id: 'about-import-file', class: 'input' });
+      const paste = h('textarea', { class: 'input about-text', id: 'about-import-text', rows: '4', spellcheck: 'false', placeholder: 'Or paste the text of a progress file here' });
+      const out = h('div', { class: 'stack', id: 'about-import-out' });
+      function handle(text, mode) {
+        BL.clear(out);
+        const r = parseProgress(text);
+        if (!r.ok) { out.appendChild(h('div', { class: 'callout warn', id: 'about-import-error', role: 'alert' }, h('b', { text: 'This file was not accepted. ' }), r.msg, h('p', { class: 'small', text: 'Nothing on this device was changed.' }))); return; }
+        const sum = summarise(r.state), env = r.env;
+        out.appendChild(h('div', { class: 'card pad stack', id: 'about-import-preview' }, h('div', { class: 'legend', text: mode === 'view' ? 'Contents of the file' : 'File accepted' }),
+          h('p', { class: 'small muted', text: 'Exported ' + (typeof env.exported === 'string' ? env.exported.slice(0, 10) : 'on an unknown date') + ' by version ' + (env.version || 'unknown') + (env.build ? ', build ' + env.build : '') + '. ' + (r.empty ? 'The file holds no saved work.' : Object.keys(r.state).length + ' records.') }),
+          summaryNodes(sum, { id: 'about-import-table' })));
+        if (mode === 'import') {
+          const go = h('button', { class: 'btn danger', type: 'button', id: 'about-import-confirm', text: 'Replace progress on this device with this file' }), cancel = h('button', { class: 'btn quiet', type: 'button', id: 'about-import-cancel', text: 'Cancel' });
+          const ask = h('div', { class: 'callout warn stack', id: 'about-import-ask' }, h('p', { class: 'small', text: 'Importing replaces everything saved on this device with the contents of this file. Export first if you want to keep the present record.' }), h('div', { class: 'row' }, go, cancel));
+          go.addEventListener('click', () => { applyState(r.state); BL.clear(out); drawSheet(); drawExport(); say('Progress imported: ' + Object.keys(r.state).length + ' records now saved on this device.', false); BL.toast('Progress imported'); });
+          cancel.addEventListener('click', () => { BL.clear(out); say('Import cancelled. Nothing was changed.', false); });
+          out.appendChild(ask);
+        }
+      }
+      const pick = (mode) => () => { const f = file.files && file.files[0]; if (!f) { say('Choose a file first.', true); return; } readText(f, t => handle(t, mode)); };
+      previewBox.appendChild(h('div', { class: 'stack' },
+        BL.field('Progress file', file, 'about-import-file'), paste,
+        h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', id: 'about-look-file', text: 'Look at a file', on: { click: pick('view') } }), h('button', { class: 'btn', type: 'button', id: 'about-import-file-go', text: 'Import the file…', on: { click: pick('import') } }),
+          h('button', { class: 'btn quiet', type: 'button', id: 'about-look-text', text: 'Look at the pasted text', on: { click: () => handle(paste.value, 'view') } }), h('button', { class: 'btn quiet', type: 'button', id: 'about-import-text-go', text: 'Import the pasted text…', on: { click: () => handle(paste.value, 'import') } })),
+        h('p', { class: 'small dim', text: '“Look at” shows what a file holds and changes nothing. “Import” shows the same and then asks you to confirm before it replaces anything.' }), out));
+    }
+    function drawErase() {
+      BL.clear(eraseBox);
+      const b = h('button', { class: 'btn danger', type: 'button', id: 'about-erase', text: 'Erase progress on this device' });
+      b.addEventListener('click', () => {
+        BL.clear(eraseBox);
+        const yes = h('button', { class: 'btn danger', type: 'button', id: 'about-erase-confirm', text: 'Yes, erase everything on this device' }), no = h('button', { class: 'btn quiet', type: 'button', id: 'about-erase-cancel', text: 'Keep it' });
+        yes.addEventListener('click', () => { BL.store.reset(); try { localStorage.removeItem(KEY); } catch (e) { /* nothing to remove */ } drawSheet(); drawExport(); drawErase(); say('Progress erased from this device.', false); BL.toast('Progress erased'); });
+        no.addEventListener('click', () => { drawErase(); say('Nothing was erased.', false); });
+        eraseBox.appendChild(h('div', { class: 'callout warn stack', id: 'about-erase-ask' }, h('p', { class: 'small', text: 'This deletes every answer, assignment entry, setting and bit of progress saved in this browser. It cannot be undone. Export a progress file first if you may want it back.' }), h('div', { class: 'row' }, yes, no)));
+      });
+      eraseBox.appendChild(h('div', { class: 'stack' }, h('p', { class: 'small muted', text: 'Answers, assignment entries and settings are kept in this browser only. Erase them, for example, on a shared computer.' }), h('div', { class: 'row' }, b)));
+    }
+    drawSheet(); drawExport(); drawImport(); drawErase();
+    wrap.appendChild(h('p', { class: 'muted prose small', text: 'Your progress lives in this browser on this device. A progress file lets you hand it in, keep a copy, or move to another computer.' }));
+    wrap.appendChild(status);
+    wrap.appendChild(sheetBox);
+    wrap.appendChild(h('div', { class: 'split even about-noprint' }, card('Export', [exportBox], 'about-export'), card('Import, or look at a file', [previewBox], 'about-import')));
+    wrap.appendChild(h('div', { class: 'card pad about-noprint', id: 'about-erase-card' }, h('h3', { text: 'Erase progress on this device' }), eraseBox));
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  const BUILDERS = { about: pageAbout, validation: pageValidation, limits: pageLimits, sources: pageSources, instructors: pageInstructors, progress: pageProgress };
+  const TITLES = { about: ['About', 'What Beamline Lab is, and what it is not', 'A teaching simulator for radiation oncology medical physics, with the checks that show what its numbers are worth.'],
+    validation: ['Validation', 'Validation report', 'What the Monte Carlo engine has been checked against, with the result and the verdict for each check, and three of the checks you can run here.'],
+    limits: ['Limits', 'What the simulator does not do', 'The approximations behind the numbers, so that you know when to trust them and when not to.'],
+    sources: ['Sources', 'Sources and licences', 'The documents the syllabus follows, the data the engine uses, and what may and may not be in the program.'],
+    instructors: ['For instructors', 'Using Beamline Lab in a training programme', 'A suggested sequence, how the parts map to the pathways, and how to set work and collect evidence.'],
+    progress: ['Progress file', 'Your progress file', 'Export what is saved on this device, import a file, print a summary, or erase it.'] };
+
+  BL.views.about = {
+    enter(root, arg) {
+      BL.addStyle('about', CSS);
+      const key = BUILDERS[arg] ? arg : 'about';
+      const wrap = h('div', { class: 'wrap stack', style: 'gap:18px', id: 'about-page', 'data-page': key });
+      root.appendChild(wrap);
+      const t = TITLES[key];
+      wrap.appendChild(head(t[0], t[1], t[2]));
+      const tabs = BL.ui.tabs({ id: 'about-tab', label: 'About and validation', items: PAGES.map(p => [p[0], p[1]]), value: key, onChange: v => BL.go(v === 'about' ? 'about' : 'about-' + v) });
+      tabs.classList.add('about-tabs');
+      wrap.appendChild(tabs);
+      const page = tabs.panel; page.classList.add('stack'); wrap.appendChild(page);
+      BUILDERS[key](page);
+    },
+    leave() { stopLive(); },
+  };
+  BL.addSection('ref', 'about', 'About and validation', 20);
+  BL.about = { checks: CHECKS, report: REPORT, runSync: runSync, summarise: summarise, parseProgress: parseProgress, buildExport: buildExport, applyState: applyState, readAll: readAll, pages: PAGES.map(p => p[0]), KEY: KEY };
+})();

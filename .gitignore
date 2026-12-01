@@ -1,0 +1,32 @@
+# build outputs (node lab/build.mjs rebuilds them)
+lab/beamline-lab.html
+lab/preview.html
+lab/Beamline-Lab-desktop.html
+lab/dist/
+lab/*.out
+
+# kept on this machine only
+lab/local/
+lab/briefs/
+lab/reviews/
+lab/tools/authors/
+*.log
+prototype/
+reports/
+
+# research notes: only the coverage tables the tests read
+research_notes/*
+!research_notes/Radiotherapy physics trainer curricula/
+research_notes/Radiotherapy physics trainer curricula/*
+!research_notes/Radiotherapy physics trainer curricula/coverage_matrix.md
+!research_notes/Radiotherapy physics trainer curricula/coverage_hp.md
+!research_notes/Radiotherapy physics trainer curricula/coverage_dimp.md
+
+node_modules/
+Thumbs.db
+desktop.ini
+
+# an earlier standalone page, not part of the program
+sample/
+# run outputs
+lab/tools/*.out

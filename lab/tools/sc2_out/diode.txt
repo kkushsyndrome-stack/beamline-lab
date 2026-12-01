@@ -1,0 +1,3 @@
+diode bare: chip / dose beside at 1.5 cm 0.222 +- 0.005, dose under / beside 1.013 +- 0.013  (70 s, 42648 hist/s)
+diode cu2: chip / dose beside at 1.5 cm 0.874 +- 0.017, dose under / beside 0.932 +- 0.025  (69 s, 43314 hist/s)
+diode w1: chip / dose beside at 1.5 cm 1.028 +- 0.018, dose under / beside 0.937 +- 0.014  (72 s, 41419 hist/s)

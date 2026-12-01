@@ -1,0 +1,16 @@
+buildup-cap mv6 c0: detector dose 0.85552 +- 0.00454 pGy/particle (7 s, 428398 hist/s)
+buildup-cap mv6 c01: detector dose 1.05045 +- 0.00714 pGy/particle (7 s, 413937 hist/s)
+buildup-cap mv6 c03: detector dose 1.36061 +- 0.01308 pGy/particle (8 s, 385369 hist/s)
+buildup-cap mv6 c06: detector dose 1.54535 +- 0.00266 pGy/particle (9 s, 328100 hist/s)
+buildup-cap mv6 c1: detector dose 1.66088 +- 0.00783 pGy/particle (12 s, 241848 hist/s)
+buildup-cap mv6 c15: detector dose 1.67171 +- 0.02178 pGy/particle (16 s, 191688 hist/s)
+buildup-cap mv6 c25: detector dose 1.63713 +- 0.00450 pGy/particle (24 s, 124261 hist/s)
+   mv6 relative to the 25 mm cap: c0:0.523  c01:0.642  c03:0.831  c06:0.944  c1:1.015  c15:1.021  c25:1.000
+buildup-cap co60 c0: detector dose 1.04503 +- 0.00562 pGy/particle (7 s, 442306 hist/s)
+buildup-cap co60 c01: detector dose 1.32874 +- 0.01442 pGy/particle (7 s, 413052 hist/s)
+buildup-cap co60 c03: detector dose 1.44712 +- 0.00606 pGy/particle (8 s, 390816 hist/s)
+buildup-cap co60 c06: detector dose 1.44457 +- 0.02353 pGy/particle (10 s, 303777 hist/s)
+buildup-cap co60 c1: detector dose 1.43220 +- 0.01611 pGy/particle (13 s, 229117 hist/s)
+buildup-cap co60 c15: detector dose 1.41404 +- 0.01286 pGy/particle (20 s, 152019 hist/s)
+buildup-cap co60 c25: detector dose 1.35440 +- 0.01681 pGy/particle (29 s, 102346 hist/s)
+   co60 relative to the 25 mm cap: c0:0.772  c01:0.981  c03:1.068  c06:1.067  c1:1.057  c15:1.044  c25:1.000

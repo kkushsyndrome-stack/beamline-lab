@@ -1,0 +1,736 @@
+[
+ {
+  "id": "pla-001",
+  "t": "tpsalgorithms",
+  "lv": 1,
+  "q": "In a convolution/superposition dose algorithm, what does the quantity TERMA describe?",
+  "o": [
+   "The energy absorbed per unit mass at the point after all transport of secondary particles is complete",
+   "The number of primary photons crossing unit area at the point, whether or not they interact",
+   "The energy released per unit mass by the primary photons at a point as they interact, before the secondary electrons carry it away",
+   "The kerma due to the scattered photons only, with the primary beam treated separately in the beam model"
+  ],
+  "a": 2,
+  "x": "TERMA (total energy released per unit mass) is the energy fluence at the point multiplied by the mass attenuation coefficient. It is the source term: the kernel then spreads this energy to where the secondary electrons and photons deposit it. The energy absorbed at the point is the final dose, the result of the convolution, not its input. Photons crossing unit area is the fluence, which carries no information about interaction. The scatter contribution is calculated by a separate step, but TERMA is defined for primary photons first."
+ },
+ {
+  "id": "pla-002",
+  "t": "tpsalgorithms",
+  "lv": 2,
+  "q": "A correction-based algorithm using equivalent path length is used to plan a small 6 MV field through lung. Compared with a measurement or Monte Carlo result, how will it typically err in the lung and at the edge of a tumour in the lung?",
+  "o": [
+   "It overestimates the dose, because path-length scaling ignores the sideways spread of secondary electrons that leave a narrow field in low-density tissue",
+   "It underestimates the dose, because scaling the path by density overstates the attenuation in lung",
+   "It agrees within 1%, because photon attenuation dominates at 6 MV and the electrons stop locally",
+   "It errs only beyond the lung, with no error inside it, because the path-length correction is exact for the primary beam"
+  ],
+  "a": 0,
+  "x": "Equivalent path length corrects the primary attenuation only. In low-density tissue the secondary electrons travel far sideways, so at the centre of a small field electronic equilibrium is lost and the real dose is lower than the correction predicts, with a broader penumbra. The method therefore overestimates, most for small fields and high energy. Attenuation scaling itself is reasonable, which is why the error is not in the direction of underestimation, and the error is present inside the lung, not only beyond it."
+ },
+ {
+  "id": "pla-003",
+  "t": "tpsalgorithms",
+  "lv": 3,
+  "q": "Along a ray, a point lies beyond 4.0 cm of soft tissue (relative electron density 1.00), 6.0 cm of lung (relative electron density 0.25) and a further 5.0 cm of soft tissue. What radiological (equivalent) depth does a correction-based algorithm use for the point?",
+  "o": [
+   "15.0 cm",
+   "9.0 cm",
+   "13.5 cm",
+   "10.5 cm"
+  ],
+  "a": 3,
+  "x": "Radiological depth is the sum of thickness times relative electron density: 4.0 × 1.00 + 6.0 × 0.25 + 5.0 × 1.00 = 10.5 cm. The geometric depth of 15.0 cm ignores the lung density. 9.0 cm drops the lung altogether. 13.5 cm uses 0.75 (one minus the density) for the lung, a sign confusion between density and density deficit."
+ },
+ {
+  "id": "pla-004",
+  "t": "tpsalgorithms",
+  "lv": 2,
+  "q": "A Monte Carlo engine can report dose to medium, while an older convolution engine reports dose to water. For a megavoltage beam passing through cortical bone, how do the two quantities compare in the bone?",
+  "o": [
+   "Dose to medium is higher, because bone has the larger electron density per unit volume",
+   "Dose to medium is lower, by an amount of the order of 10%, because the mass stopping power of bone is lower than that of water",
+   "They are the same, because both are defined per unit mass and megavoltage photons interact mainly by the Compton effect",
+   "They differ only below 1 MeV, because the stopping-power ratio tends to unity at higher energy"
+  ],
+  "a": 1,
+  "x": "Dose to medium is the dose deposited in the real material; dose to water is the dose a small water cavity in the same electron fluence would receive. They differ by the ratio of mean mass stopping powers, bone to water. Per gram bone has fewer electrons per unit mass than water and a lower mass collision stopping power, so dose to medium is lower, of the order of 10% for dense cortical bone (typical; it depends on bone composition and energy), and of the order of 1% to 2% for soft tissue (typical). The Compton effect governs the photon interaction, but the dose is deposited by electrons, whose stopping power sets the ratio. The ratio changes slowly with energy and does not tend to unity."
+ },
+ {
+  "id": "pla-005",
+  "t": "tpsalgorithms",
+  "lv": 2,
+  "q": "A Monte Carlo calculation is repeated with the same number of histories, but the dose grid is made finer: the voxel side is halved in all three directions. What happens to the statistical uncertainty in a voxel in the high-dose region?",
+  "o": [
+   "It rises by a factor of 2, because the cross-sectional area of the voxel falls by a factor of four",
+   "It rises by a factor of about 2.8, because each voxel now receives about one eighth of the particle interactions",
+   "It is unchanged, because the uncertainty depends only on the total number of histories",
+   "It falls by a factor of about 2.8, because finer sampling resolves the dose distribution better"
+  ],
+  "a": 1,
+  "x": "The relative uncertainty in a voxel goes as 1/√n, where n is the number of events scoring in it. Halving the side of a voxel in three dimensions reduces its volume, and the number of scoring events, by a factor of 8, so the uncertainty rises by √8 = 2.8. A factor of 2 would arise if the voxel volume fell only by a factor of four, as in two dimensions. Finer sampling improves the spatial resolution of the grid, not the statistics. The total number of histories matters only for the sum over many voxels."
+ },
+ {
+  "id": "pla-006",
+  "t": "tpsalgorithms",
+  "lv": 3,
+  "q": "A Monte Carlo plan calculated with 4.0 × 10<sup>7</sup> histories has a statistical uncertainty of 2.0% (one standard deviation) in the high-dose region. The department requires 1.0% or better. About how many histories are needed with the same grid?",
+  "o": [
+   "8.0 × 10<sup>7</sup>",
+   "3.2 × 10<sup>8</sup>",
+   "6.4 × 10<sup>8</sup>",
+   "1.6 × 10<sup>8</sup>"
+  ],
+  "a": 3,
+  "x": "The relative uncertainty falls as 1/√N, so halving it needs four times as many histories: 4 × 4.0 × 10<sup>7</sup> = 1.6 × 10<sup>8</sup>. Doubling the histories (8.0 × 10<sup>7</sup>) reduces the uncertainty by only 1.41. A factor of 8 (3.2 × 10<sup>8</sup>) or 16 (6.4 × 10<sup>8</sup>) would follow only from cubing or raising to the fourth power the ratio of the uncertainties."
+ },
+ {
+  "id": "pla-007",
+  "t": "tpsalgorithms",
+  "lv": 1,
+  "q": "Which problem is the most direct consequence of calculating a plan on a dose grid that is too coarse for the case?",
+  "o": [
+   "Steep dose gradients and small structures are poorly sampled, so DVH values, hot spots and small-volume doses are misstated",
+   "The beam model must be recommissioned, because it was fitted at a different grid size",
+   "The monitor units change in proportion to the voxel size, because the dose is normalised per voxel",
+   "All doses are underestimated by the same factor, so the plan can simply be rescaled"
+  ],
+  "a": 0,
+  "x": "A coarse grid averages the dose over large voxels. Where the dose changes rapidly (penumbra, small targets, optic structures, SBRT) the sampled values and the cumulative DVH are wrong, and the maximum dose is smoothed away. The beam model comes from measured data and does not depend on the output grid. Monitor units come from the normalisation of the plan, not from the voxel size. The error is local, not a uniform factor, so it cannot be corrected by rescaling."
+ },
+ {
+  "id": "pla-008",
+  "t": "tpsalgorithms",
+  "lv": 2,
+  "q": "In an inverse-planned IMRT workflow, why is a final dose calculation performed after leaf sequencing?",
+  "o": [
+   "To normalise the plan to the prescription, which the optimiser cannot do",
+   "To convert the dose-volume objectives into constraints that the optimiser then enforces",
+   "To recompute the dose from the actual MLC apertures with the full algorithm, because the optimisation worked on an idealised fluence map and often a faster dose engine",
+   "To measure the dosimetric leaf gap of the machine on which the plan will be delivered"
+  ],
+  "a": 2,
+  "x": "The optimiser varies an ideal fluence map using a quick dose model. Sequencing converts it into real apertures with leaf-travel limits, rounded leaf ends, leaf transmission and a minimum segment size, and the final calculation applies the full dose algorithm to those apertures. The final dose is the one that is evaluated, approved and checked. Normalisation can be done at any stage. The objectives are set before optimisation. The leaf gap is a commissioning parameter of the beam model, entered beforehand."
+ },
+ {
+  "id": "pla-009",
+  "t": "tpsalgorithms",
+  "lv": 1,
+  "q": "What is the main reason an optimisation using dose-volume objectives can finish at a plan that a different starting point would have improved?",
+  "o": [
+   "The dose calculation inside the optimiser uses random numbers that differ at every iteration",
+   "Dose-volume objectives cannot be satisfied at the same time as target objectives, whatever the weights",
+   "The dose-influence matrix is recomputed with a different beamlet size at every iteration",
+   "Dose-volume objectives make the objective function non-convex, so a gradient-based search can stop in a local minimum"
+  ],
+  "a": 3,
+  "x": "A dose-volume constraint says that no more than a given fraction of an organ may exceed a dose. Which voxels are allowed to exceed it can change during the search, and this makes the objective function non-convex. Gradient methods then end at the nearest minimum, which may not be the best. Physical (dose-based) objectives are convex, so a plan found with them is not trapped in this way. Dose-volume and target objectives can be met together; their weights set the trade-off. The influence matrix is fixed by the beamlet set."
+ },
+ {
+  "id": "pla-010",
+  "t": "tpsalgorithms",
+  "lv": 3,
+  "q": "In a prostate IMRT optimisation the weight of the rectal upper-dose objective is doubled, and nothing else is changed. Which result is expected after reoptimisation?",
+  "o": [
+   "The rectal DVH moves down with no change to the target, provided the optimisation converges",
+   "The rectal DVH moves down, at the cost of less uniform or lower target dose near the rectum; the trade-off has moved, not disappeared",
+   "Only the rectal DVH changes, because the objectives are independent of one another",
+   "The total monitor units fall in proportion to the weight, with the dose distribution unchanged"
+  ],
+  "a": 1,
+  "x": "All objectives compete for the same beamlet weights, so the weights set the exchange rate between them. A higher rectal weight makes dose to the rectum more expensive in the objective function, so the optimiser gives some target coverage or homogeneity in the overlap region to reduce it. The objectives are coupled through the shared fluence; they are not independent. Monitor units are a result of the fluence the optimiser chooses, not a quantity proportional to a weight."
+ },
+ {
+  "id": "pla-011",
+  "t": "tpsalgorithms",
+  "lv": 3,
+  "q": "A TPS beam model uses a dosimetric leaf gap that is smaller than the true value for the delivering machine. For a sliding-window plan made of many narrow (about 5 mm) gaps, how will the calculated dose compare with the delivered dose?",
+  "o": [
+   "The calculated dose will be higher than the delivered dose, because the gap is modelled as too narrow",
+   "There will be no difference, because the leaf gap affects only transmission through the leaves",
+   "The calculated dose will be lower than the delivered dose, because the model underestimates the radiation passing through the rounded leaf ends",
+   "The calculated dose will be lower only in the low-dose region outside the target"
+  ],
+  "a": 2,
+  "x": "The dosimetric leaf gap is an effective extra opening that stands for the radiation passing through and around the rounded leaf ends. In the model, a gap of nominal width g behaves as a gap of g plus the DLG. A DLG that is too small makes every modelled gap too narrow, so the TPS calculates less dose than the machine delivers. The relative error is largest for narrow gaps, where the extra width is a large fraction of the opening. It affects the dose inside the high-dose region, which is made of such gaps, and not only outside it. Leaf transmission is a separate parameter."
+ },
+ {
+  "id": "pla-012",
+  "t": "tpsalgorithms",
+  "lv": 2,
+  "q": "A plan for a lung tumour calculated with a pencil-beam algorithm is recalculated with a convolution/superposition algorithm, keeping the same monitor units and beams. What change in the PTV dose is most likely?",
+  "o": [
+   "The PTV dose is lower, because the pencil-beam method overestimates dose in low-density tissue where the electron range is long",
+   "The PTV dose is higher, because the newer algorithm includes scattered photons that the older one omitted",
+   "The PTV dose is unchanged, because both algorithms use the same measured beam data",
+   "Only the dose to the contralateral lung changes, because the PTV lies in the field centre"
+  ],
+  "a": 0,
+  "x": "Pencil-beam methods use a lateral spread kernel for water, scaled in depth only. In lung the real lateral spread is much larger, so dose at the centre of a small field and at the edge of a tumour in lung is lower than the pencil-beam value, and the penumbra is wider. A model-based method represents this, so the same MU gives lower PTV coverage, which is why a change of algorithm requires a review of the prescription and constraints. Both methods do include scatter. Shared measured beam data do not make the heterogeneity handling the same."
+ },
+ {
+  "id": "pla-w01",
+  "t": "tpsalgorithms",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Explain how a convolution/superposition algorithm calculates dose in a patient, and why it predicts dose near a tissue interface better than a correction-based method. State its main limitation.",
+  "points": [
+   "The beam model gives the primary energy fluence entering the patient (including the collimator and MLC shape), which is attenuated along each ray using the radiological path through the CT-derived densities.",
+   "TERMA is calculated at every point as the energy fluence multiplied by the mass attenuation coefficient: the energy released per unit mass by the primary photons.",
+   "A dose-spread kernel, obtained from Monte Carlo in water, gives the dose deposited around a point of interaction by the secondary electrons and scattered photons.",
+   "Dose is the superposition of the kernels weighted by TERMA, D(r) = ∫ T(r') A(r − r') d<sup>3</sup>r'; in heterogeneous media the kernel is scaled by density along the line between the interaction site and the dose site.",
+   "Because the spread of energy in three dimensions is modelled, effects such as loss of lateral electronic equilibrium in lung and the build-up and build-down at interfaces appear in the result, whereas a correction-based method only rescales a water-phantom dose by path-length or TPR ratios.",
+   "Limitation: the kernels are for water and are only density-scaled, so errors remain for extreme heterogeneity, small fields and high-Z materials; the result is also dose to water or dose to medium depending on the implementation."
+  ],
+  "x": "The primary energy fluence is traced through the patient using the radiological path, and TERMA (energy fluence times μ/ρ) gives the energy released per unit mass at each point. A kernel from Monte Carlo in water describes where that energy is deposited by the secondary particles. The dose is the superposition of kernels weighted by TERMA; in heterogeneous tissue the kernels are range-scaled by density. Since the lateral and backward spread of energy is modelled in three dimensions, the method reproduces the loss of equilibrium in lung and the changes at interfaces, which a correction-based method (path-length or TPR scaling of a water dose) cannot. Its limits are the water kernels and density scaling, which fail for large density contrasts and small fields."
+ },
+ {
+  "id": "pla-w02",
+  "t": "tpsalgorithms",
+  "kind": "sa",
+  "marks": 7,
+  "q": "Discuss the limitations of dose calculation algorithms when planning a small lung tumour, and how the risk of a clinically significant dosimetric error is managed.",
+  "points": [
+   "In low-density tissue with a small field and a higher energy, lateral electronic equilibrium is lost, so correction-based and pencil-beam methods overestimate the tumour dose and misplace the penumbra.",
+   "A model-based algorithm (convolution/superposition, grid-based Boltzmann solution or Monte Carlo) should be used, and its accuracy in lung should be validated with measurements in a heterogeneous phantom as part of commissioning.",
+   "A lower photon energy (for example 6 MV) reduces the electron range and the penumbra widening, and the field margins must allow for it.",
+   "The CT-number to density conversion, the density of lung in the scan (free-breathing or averaged 4D data) and any density override must be checked, because the algorithm only knows what the image says.",
+   "Calculation settings matter: a grid fine enough for the gradients (about 2 to 3 mm), and for Monte Carlo a statistical uncertainty that is low enough (typically 1% to 2% in the high-dose region).",
+   "The quantity reported (dose to water or dose to medium) and the algorithm used must match what the prescription, protocol or clinical-trial constraints assume.",
+   "An independent MU check cannot test heterogeneity corrections, so use a second algorithm or a measurement for the patient-specific check, and record the residual uncertainty in the plan review."
+  ],
+  "x": "The main problem is loss of lateral electronic equilibrium: in lung the secondary electrons travel far from the beam axis, so at the centre of a small field the dose is lower and the penumbra wider than a correction-based or pencil-beam method predicts. The risk is managed by using a model-based algorithm validated in a heterogeneous phantom, by a lower energy and adequate margins, by checking the CT density conversion and the lung density in the scan used, by suitable grid size and Monte Carlo noise, and by knowing whether dose to water or to medium is reported and whether the protocol constraints assume the same algorithm. An independent MU check cannot test the heterogeneity correction, so a second calculation or a measurement is used, and the uncertainty is documented."
+ },
+ {
+  "id": "pla-w03",
+  "t": "tpsalgorithms",
+  "kind": "sa",
+  "marks": 8,
+  "q": "Describe how an inverse-optimisation algorithm produces a deliverable IMRT plan, and name three limitations that the planner must manage.",
+  "points": [
+   "The clinical goals are written as an objective function: target objectives (minimum, maximum or uniform dose), organ objectives (maximum dose, dose-volume points), and a weight for each.",
+   "Each beam is divided into beamlets; a dose-influence matrix gives the dose in every voxel per unit weight of each beamlet, so the dose is a linear function of the fluence.",
+   "An iterative search (usually gradient-based) changes the beamlet weights to lower the objective function while keeping the fluence non-negative.",
+   "The optimised fluence map is converted into MLC apertures and leaf sequences that respect the machine constraints (leaf speed, minimum gap, segment size), or the apertures are optimised directly.",
+   "A final calculation with the full dose algorithm is made for the real apertures, and the result is evaluated against the clinical goals and, if necessary, reoptimised.",
+   "Limitation 1: the result depends on the objectives, the weights and, for dose-volume objectives, the starting point (local minima); a lower objective value is not necessarily a clinically better plan.",
+   "Limitation 2: complex fluence gives many small or narrow segments and high MU, which make the delivered dose sensitive to leaf position, DLG and output errors; complexity must be limited.",
+   "Limitation 3: the dose engine used during optimisation is faster and less accurate than the final calculation (and ignores sequencing effects), so the final dose can differ from the optimised one and may need reoptimisation."
+  ],
+  "x": "Goals are encoded as a weighted objective function. The beams are divided into beamlets and a dose-influence matrix links beamlet weights to voxel doses. An iterative gradient-based search lowers the objective function. The resulting fluence is converted to deliverable MLC segments, the final dose is calculated with the full algorithm, and the plan is evaluated and, if needed, reoptimised. The planner must manage the dependence of the result on the objectives and weights and the possibility of local minima, the modulation complexity that makes small segments and a plan sensitive to delivery errors, and the difference between the optimiser's dose engine and the final calculation."
+ },
+ {
+  "id": "pla-p01",
+  "t": "tpsalgorithms",
+  "kind": "wp",
+  "marks": 8,
+  "q": "An independent check is made of the monitor units (MU) for a single 6 MV photon beam treated isocentrically (SAD technique). The prescription is 200 cGy per fraction at the isocentre, which lies at a depth of 9.0 cm. The collimator setting at the isocentre gives a 12 × 12 cm<sup>2</sup> field. Data: the beam is calibrated to give 1.000 cGy per MU at the depth of maximum dose on the central axis for a 10 × 10 cm<sup>2</sup> field at the isocentre distance (TPR = 1.000); collimator scatter factor S<sub>c</sub> = 1.012 and phantom scatter factor S<sub>p</sub> = 1.006 for this field; TPR(9.0 cm, 12 × 12 cm<sup>2</sup>) = 0.781; shielding-tray transmission 0.968; no wedge. The TPS reports 268 MU. The department action level is 3% for this type of plan, with the difference expressed relative to the independent calculation. (a) Calculate the independent MU. (b) Compare it with the TPS value and state what you do.",
+  "steps": [
+   "Write the dose per MU at the point: D/MU = 1.000 cGy/MU × S<sub>c,p</sub> × TPR × tray factor, with S<sub>c,p</sub> = S<sub>c</sub> × S<sub>p</sub>.",
+   "S<sub>c,p</sub> = 1.012 × 1.006 = 1.0181.",
+   "D/MU = 1.000 × 1.0181 × 0.781 × 0.968 = 0.7697 cGy per MU.",
+   "MU = 200 / 0.7697 = 259.9, that is 260 MU.",
+   "Difference from the TPS: (268 − 260) / 260 = +3.1%, which is greater than the 3% action level.",
+   "Action: do not release the plan on this check. Look for the cause: the depth and field size used by the TPS, any wedge or tray not entered in one of the calculations, the SSD or SAD used, obliquity or heterogeneity corrections in the TPS result (which the simple check ignores). If the cause is a real difference such as a lung path, document it and approve the plan only after the physicist has judged it acceptable; otherwise correct the plan."
+  ],
+  "ans": "Independent MU ≈ 260 (259.9 before rounding); the TPS value of 268 MU is 3.1% higher, outside the 3% action level, so the difference must be explained before approval.",
+  "x": "Common mistakes: applying S<sub>c,p</sub> as S<sub>c</sub> + S<sub>p</sub>; using a PDD instead of a TPR in an isocentric set-up without the inverse-square and SSD factors; forgetting the tray factor; taking the difference relative to the TPS value, which gives (268 − 260)/268 = 3.0% and a borderline result: the department's convention must be stated and followed."
+ },
+ {
+  "id": "pla-p02",
+  "t": "tpsalgorithms",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A point P in a lung tumour lies at a geometric depth of 17.0 cm on the central axis of a 6 MV beam, behind 4.0 cm of soft tissue (relative electron density 1.00), 9.0 cm of lung (0.26) and 4.0 cm of soft tissue. For this field the water-phantom TPR is described by TPR(d) = exp[−0.046 (d − 1.5)] for d ≥ 1.5 cm (d in cm). A calculation that treats the patient as water gives a dose of 1.60 Gy at P for the planned MU. (a) Find the radiological depth of P. (b) A correction-based algorithm scales the dose by the ratio of TPRs at the radiological and geometric depths. Find the factor and the corrected dose. (c) Monte Carlo shows that for this small field the true dose at P is 12% lower than the corrected value of part (b). Find the true dose and the overestimate of the correction-based result.",
+  "steps": [
+   "Radiological depth = 4.0 × 1.00 + 9.0 × 0.26 + 4.0 × 1.00 = 4.0 + 2.34 + 4.0 = 10.34 cm.",
+   "Correction factor = TPR(10.34)/TPR(17.0) = exp[0.046 × (17.0 − 10.34)] = exp(0.3064) = 1.358.",
+   "Corrected dose = 1.60 Gy × 1.358 = 2.17 Gy.",
+   "True dose = 2.17 Gy × (1 − 0.12) = 1.91 Gy.",
+   "Overestimate of the correction-based result = 2.17/1.91 − 1 = 13.6% (that is 1/0.88 − 1).",
+   "Meaning: the correction-based result is a plausible value for a large field in lung, but for a small field the loss of lateral electronic equilibrium makes it unsafe; the error would be a hidden underdose to the tumour."
+  ],
+  "ans": "(a) 10.34 cm; (b) factor 1.358, dose 2.17 Gy; (c) true dose 1.91 Gy; the correction-based dose is 13.6% too high.",
+  "x": "Common mistakes: using the TPR at the geometric depth for the numerator; inverting the ratio, which gives a dose lower than the water value; expressing the overestimate as 12% (it is 12% of the corrected value, but 13.6% relative to the true dose)."
+ },
+ {
+  "id": "pla-p03",
+  "t": "tpsalgorithms",
+  "kind": "wp",
+  "marks": 8,
+  "q": "An optimiser minimises F = w<sub>T</sub> · (1/N<sub>T</sub>) Σ<sub>T</sub> (D<sub>i</sub> − 60)<sup>2</sup> + w<sub>R</sub> · (1/N<sub>R</sub>) Σ<sub>R</sub> [max(0, D<sub>i</sub> − 40)]<sup>2</sup>, with doses in Gy, w<sub>T</sub> = 1.0 and w<sub>R</sub> = 0.5. The first sum is over target voxels (prescription 60 Gy), the second over rectal voxels (upper limit 40 Gy). Two candidate plans give: Plan A target voxels 59.0, 60.5, 61.0, 58.0, 62.0 Gy and rectal voxels 36, 44, 48, 30 Gy; Plan B target voxels 57.5, 59.0, 60.0, 58.5, 60.5 Gy and rectal voxels 33, 38, 41, 28 Gy. (a) Calculate F for each plan. (b) Which plan does the optimiser prefer? (c) Give the mean target dose and the lowest target dose of plan B as a percentage of the prescription, and say what the planner should do.",
+  "steps": [
+   "Plan A target term: deviations from 60 Gy are −1.0, +0.5, +1.0, −2.0, +2.0; squares 1.00, 0.25, 1.00, 4.00, 4.00 sum to 10.25; divided by 5 gives 2.05.",
+   "Plan A rectal term: excess above 40 Gy is 0, 4, 8, 0 Gy; squares 0, 16, 64, 0 sum to 80; divided by 4 gives 20.0; times 0.5 gives 10.0.",
+   "F(A) = 1.0 × 2.05 + 10.0 = 12.05.",
+   "Plan B target term: deviations −2.5, −1.0, 0.0, −1.5, +0.5; squares 6.25, 1.00, 0, 2.25, 0.25 sum to 9.75; divided by 5 gives 1.95.",
+   "Plan B rectal term: excess 0, 0, 1, 0 Gy; squares sum to 1; divided by 4 gives 0.25; times 0.5 gives 0.125.",
+   "F(B) = 1.95 + 0.125 = 2.075. F(B) < F(A), so the optimiser prefers plan B.",
+   "Plan B has a mean target dose of 59.1 Gy, which is 98.5% of the prescription (plan A: 60.1 Gy), and a lowest target dose of 57.5 Gy, which is 95.8% of the prescription.",
+   "The objective function only knows the numbers it was given: it accepted a cooler target to avoid a large penalty in the rectum. The planner must check the result against the clinical goals (for example coverage of the PTV) and, if the target is too cold, raise w<sub>T</sub> or add a minimum-dose objective and reoptimise."
+  ],
+  "ans": "F(A) = 12.05; F(B) = 2.075; the optimiser prefers B. Plan B has a mean target dose of 59.1 Gy (98.5% of prescription) and a minimum of 57.5 Gy (95.8% of prescription), so it must be checked against the clinical coverage goals.",
+  "x": "Common mistakes: penalising rectal voxels that are below the limit (the max term gives zero for them); forgetting to divide by the number of voxels; concluding that the lower F is the better plan clinically."
+ },
+ {
+  "id": "pla-013",
+  "t": "conformalplanning",
+  "lv": 1,
+  "q": "In ICRU terminology, which volume is the clinical target volume plus an internal margin for physiological variations in its size, shape and position, such as breathing?",
+  "o": [
+   "The planning target volume (PTV)",
+   "The planning organ at risk volume (PRV)",
+   "The internal target volume (ITV)",
+   "The treated volume enclosed by the prescription isodose surface"
+  ],
+  "a": 2,
+  "x": "The ICRU defines the ITV as the CTV with an internal margin for movement and change of shape inside the patient. The PTV is then made by adding a set-up margin for patient positioning and machine uncertainties; it is a geometrical concept used for planning, not a physical volume. The PRV applies the same idea to an organ at risk. The treated volume is a result of the plan and describes what the prescription isodose encloses, not an input."
+ },
+ {
+  "id": "pla-014",
+  "t": "conformalplanning",
+  "lv": 1,
+  "q": "For an IMRT plan, which representation of the absorbed dose to the PTV does ICRU Report 83 recommend as the main quantities for reporting?",
+  "o": [
+   "The median dose D<sub>50%</sub>, with D<sub>98%</sub> and D<sub>2%</sub> as measures of the near-minimum and near-maximum",
+   "The dose at a single ICRU reference point, as for conventional beams in Report 50",
+   "The maximum point dose in the PTV, which is the most conservative single value",
+   "The minimum dose, D<sub>100%</sub>, because it guarantees that every voxel of the PTV is covered"
+  ],
+  "a": 0,
+  "x": "With intensity modulation the dose varies strongly within the PTV, so a single reference point is not representative. Report 83 uses dose-volume quantities: the dose received by 50% of the PTV (the median) as the main value, D<sub>98%</sub> for the near-minimum and D<sub>2%</sub> for the near-maximum. True minimum and maximum values are single-voxel quantities that depend on the calculation grid and noise, which is why the near-extreme values are used."
+ },
+ {
+  "id": "pla-015",
+  "t": "conformalplanning",
+  "lv": 2,
+  "q": "In the margin recipe M = 2.5 Σ + 0.7 σ, why is the coefficient of the systematic error Σ so much larger than that of the random error σ for the same standard deviation?",
+  "o": [
+   "Systematic errors are always larger in magnitude than random errors, so the margin must be larger",
+   "Random errors average out over the course so completely that they need no margin at all",
+   "Σ is expressed in millimetres and σ in degrees, so the coefficients are not comparable",
+   "A systematic error shifts the whole dose distribution relative to the target for every fraction, whereas random errors blur the dose, which has a much smaller effect on coverage of the CTV"
+  ],
+  "a": 3,
+  "x": "A systematic (preparation) error is the same at every fraction, so it moves the whole delivered distribution and can underdose part of the CTV for the entire course. Random (execution) errors vary from fraction to fraction and smear the dose; they matter mainly at the dose edge, and their effect is small compared with a systematic shift. They do not vanish, as the term 0.7σ shows. The two errors are not intrinsically different in size; the recipe compares them at the same SD. Both are lengths in the same units."
+ },
+ {
+  "id": "pla-016",
+  "t": "conformalplanning",
+  "lv": 3,
+  "q": "A department measures a systematic set-up error of Σ = 1.6 mm and a random error of σ = 2.4 mm (both combined from all sources). Using M = 2.5 Σ + 0.7 σ, what CTV-to-PTV margin results?",
+  "o": [
+   "4.0 mm",
+   "5.7 mm",
+   "7.1 mm",
+   "10.0 mm"
+  ],
+  "a": 1,
+  "x": "M = 2.5 × 1.6 + 0.7 × 2.4 = 4.0 + 1.68 = 5.68, which rounds to 5.7 mm. The value 4.0 mm omits the random term. 7.1 mm swaps the two errors (2.5 × 2.4 + 0.7 × 1.6 = 7.12). 10.0 mm applies the 2.5 coefficient to the sum of both errors."
+ },
+ {
+  "id": "pla-017",
+  "t": "conformalplanning",
+  "lv": 1,
+  "q": "What is a planning organ at risk volume (PRV)?",
+  "o": [
+   "The part of an organ at risk that overlaps the PTV, which is normally excluded from the DVH",
+   "An organ at risk expanded by a margin for its own motion and the set-up uncertainty, so that its dose constraint is respected in practice",
+   "The volume of an organ at risk that receives a dose above its tolerance",
+   "The PTV expanded to include the neighbouring organs at risk, to simplify the plan"
+  ],
+  "a": 1,
+  "x": "The PRV does for an organ at risk what the PTV does for the target: it adds a margin so that, with the uncertainties of position, the organ is still within the constraint. It matters for serial organs such as the spinal cord. The overlap with the PTV is a separate issue (an OAR-minus-PTV structure may be created for optimisation). Volume above tolerance is a result of the plan."
+ },
+ {
+  "id": "pla-018",
+  "t": "conformalplanning",
+  "lv": 2,
+  "q": "For a pair of parallel-opposed pelvic fields with a 25 cm separation, why is 15 to 18 MV usually chosen in preference to 6 MV?",
+  "o": [
+   "The penumbra is narrower at higher energy, which gives better conformity to the PTV edge",
+   "The dose falls off faster beyond the target, which spares the tissue beyond the field",
+   "The dose per MU at the midline is lower, which makes the plan easier to verify",
+   "The ratio of the maximum dose near the entrance to the midline dose is smaller, so the subcutaneous tissue receives a smaller excess over the prescribed dose"
+  ],
+  "a": 3,
+  "x": "With opposed beams the dose on the axis is the sum of two depth-dose curves. For a large separation the dose at each entrance (near the depth of maximum) is high relative to the midline for a low-energy beam, and falls as the energy increases because the PDD falls more slowly with depth. The penumbra is not narrower at high energy, the dose falls more slowly (not faster) with depth, and the output per MU is not a criterion in the choice of energy. Higher energy also brings costs, such as shielding and photoneutrons, which are weighed against the benefit."
+ },
+ {
+  "id": "pla-019",
+  "t": "conformalplanning",
+  "lv": 3,
+  "q": "Two wedged beams meet at the isocentre with an angle of 110° between their central axes (the hinge angle). Using the idealised rule that the wedge angle is 90° minus half the hinge angle, what wedge angle gives a uniform dose in the overlap region?",
+  "o": [
+   "35°",
+   "55°",
+   "70°",
+   "20°"
+  ],
+  "a": 0,
+  "x": "The rule is wedge angle = 90° − θ/2 = 90° − 55° = 35°. The value 55° is half the hinge angle. 70° is 180° − 110°, the supplement of the hinge angle. 20° is the hinge angle minus 90°, a confusion of the rule. In practice the nearest available wedge (or a dynamic or field-in-field equivalent) is used, and the result is checked on the dose distribution."
+ },
+ {
+  "id": "pla-020",
+  "t": "conformalplanning",
+  "lv": 2,
+  "q": "In a 3D conformal plan for a 6 MV beam, why is the MLC usually set a few millimetres outside the PTV rather than at its edge?",
+  "o": [
+   "Leaf positions cannot be set to better than 5 mm in a clinical MLC",
+   "The transmission through the leaves would otherwise overdose the organs at risk close to the PTV",
+   "At the geometric field edge the dose is only about half of the central value; the penumbra means the field edge must lie outside the PTV for the prescription isodose to cover it",
+   "The field-size factor must equal that of the calibration field, so the field must not be smaller"
+  ],
+  "a": 2,
+  "x": "Dose falls from about 50% of the central-axis value at the geometric edge to a low value outside it over a distance of several millimetres (the penumbra, which includes the finite source size, the transmission through the leaf edge and lateral electron scatter). If the leaf edge were set at the PTV edge, the 95% isodose would lie inside the PTV. Leaf positions are accurate to about 1 mm. Transmission is low (typically a few per cent) and field-size factors depend on the machine."
+ },
+ {
+  "id": "pla-021",
+  "t": "conformalplanning",
+  "lv": 3,
+  "q": "Using the approximation that the 80% depth (R<sub>80</sub>) of an electron beam in cm is about one third of the nominal energy in MeV, which nominal energy places the 80% depth closest to the deep edge of a target at 5.0 cm?",
+  "o": [
+   "9 MeV",
+   "12 MeV",
+   "20 MeV",
+   "15 MeV"
+  ],
+  "a": 3,
+  "x": "R<sub>80</sub> ≈ E/3 gives E ≈ 3 × 5.0 = 15 MeV. The typical depth-dose data for a 15 MeV clinical beam (R<sub>80</sub> of about 5.2 cm in the IAEA handbook) agree. Taking the depth as E/2 gives 10 MeV (nearest choice 9 MeV), which confuses it with the practical range. Using E/4 gives 20 MeV, which is the rough rule for the 90% depth. 12 MeV gives an R<sub>80</sub> of about 4 cm."
+ },
+ {
+  "id": "pla-022",
+  "t": "conformalplanning",
+  "lv": 1,
+  "q": "Which statement about the surface dose of a clinical electron beam is correct?",
+  "o": [
+   "It is low, typically below 30%, which gives the skin-sparing effect also seen with megavoltage photons",
+   "It is high, typically 75% to 95% of the maximum, and increases with beam energy",
+   "It is high, and decreases as the energy increases, because the build-up region grows",
+   "It is independent of beam energy and of the collimation, because electrons deposit dose locally"
+  ],
+  "a": 1,
+  "x": "Electrons scatter strongly and the dose builds up over a very short distance, so the surface dose is high: the IAEA handbook gives 75% to 95%, with typical values of 81% at 6 MeV rising to 96% at 18 MeV. Skin sparing is a property of photon beams, whose dose maximum lies deeper as the energy rises. For electrons the surface dose rises with energy. It also depends on the collimation and on any bolus."
+ },
+ {
+  "id": "pla-023",
+  "t": "conformalplanning",
+  "lv": 2,
+  "q": "A tangential breast plan shows a hot spot of 112% in the lower-outer breast, where the separation is largest. Which action most directly reduces it without losing coverage elsewhere?",
+  "o": [
+   "Normalise the plan to the hot spot, so that it reads 100%",
+   "Use a 60° wedge on one tangential field only",
+   "Add a forward-planned (field-in-field) segment that shields the hot region with the MLC for part of the monitor units",
+   "Reduce the field size so that the beam edge moves inside the PTV"
+  ],
+  "a": 2,
+  "x": "A field-in-field subfield removes part of the fluence from the region where the dose is too high, which smooths the dose across the breast using the MLC. Renormalising only changes the label: the dose to the target would fall. A strong wedge on one tangent shifts the distribution and risks under-dosing the breast. Closing the fields inside the PTV loses coverage. The solution should also be checked for dose to lung and heart, and for the junction with any adjacent field."
+ },
+ {
+  "id": "pla-w04",
+  "t": "conformalplanning",
+  "kind": "sa",
+  "marks": 8,
+  "q": "Describe the elements of a complete prescription and of the reporting for a 3D conformal photon plan, and how you would assess the plan before approving it.",
+  "points": [
+   "The volumes are defined: GTV, CTV, ITV where relevant, PTV, and the organs at risk with PRVs where they are serial organs.",
+   "The prescription states the dose per fraction, the number of fractions, the total dose and the overall time, with the technique, beam energy and the dose-calculation algorithm.",
+   "The dose is specified at a point or to a volume (at the ICRU reference point for conventional beams; as D<sub>50%</sub> for modulated beams) and the normalisation is stated.",
+   "Reporting includes the dose to the PTV in terms of near-minimum, median and near-maximum doses (D<sub>98%</sub>, D<sub>50%</sub>, D<sub>2%</sub>) or minimum, mean and maximum, as well as the coverage.",
+   "The dose uniformity is judged against a criterion such as keeping the PTV within about 95% to 107% of the prescribed dose, and the position and size of any hot spot is documented.",
+   "The organ-at-risk doses are compared with the constraints using DVH points, and the dose to normal tissue outside the PTV is considered.",
+   "The beam arrangement and set-up are checked for practicality: collisions, entrance and exit through the couch, wedge and MLC settings, and the field margins around the PTV.",
+   "Checks before approval: the CT and structure set are correct, the density handling and algorithm are appropriate, the grid is suitable, and an independent MU calculation is made and agrees within the local tolerance."
+  ],
+  "x": "A prescription gives the target and organ volumes, the dose per fraction, the fractions and total dose, the technique and energy, the dose specification (reference point or dose to volume) and the normalisation. The plan is reported with near-minimum, median and near-maximum doses (or minimum, mean and maximum), the coverage, the uniformity (for example a window of about 95% to 107%) and the hot spot location, and with the dose to organs at risk from the DVH. Before approval one checks the images and structures, the algorithm and density treatment, the calculation grid, the practicality of the set-up, and the independent MU check, together with the clinical review of the dose distribution."
+ },
+ {
+  "id": "pla-w05",
+  "t": "conformalplanning",
+  "kind": "sa",
+  "marks": 7,
+  "q": "Discuss the factors that determine the choice of electron energy, field size and set-up for a skin lesion of the chest wall overlying ribs.",
+  "points": [
+   "The energy is chosen so that the 90% (or the prescription) isodose covers the deepest extent of the target, using the depth of the target below the surface (plus any bolus) and the tabulated R<sub>90</sub> or R<sub>80</sub> of the beam.",
+   "The practical range sets the dose beyond the target: the energy should not be higher than needed, to spare the underlying lung and ribs, and the dose to these should be checked.",
+   "Bolus can be used to raise the surface dose, to even an irregular surface and to bring the target into the high-dose region, and it reduces the effective range by its thickness.",
+   "The field size must exceed the PTV by a margin because the 90% isodose contracts laterally with depth (more so at higher energy and for small fields), and small fields lose output through lack of lateral scatter equilibrium; a cut-out factor is measured or calculated.",
+   "The beam should be as near as possible perpendicular to the surface, because oblique incidence changes the depth-dose, raises the surface dose and distorts the isodoses.",
+   "The SSD (usually standard, with an air gap when it must be extended) changes the penumbra and output, so the effective SSD and any gap should be recorded and the output corrected.",
+   "Heterogeneities such as ribs, lung and air cavities change the range and give hot and cold regions, and internal shields or matched fields need their own treatment of dose at the edges."
+  ],
+  "x": "The energy is set by the depth of the deep edge of the target, so that the prescription isodose (usually 90%) covers it, using R<sub>90</sub> or R<sub>80</sub> of the beam and allowing for bolus; it should not be higher than necessary, because the lung and ribs lie beyond the range. Bolus raises the skin dose and evens the surface. The field size must exceed the target with a margin because the isodose lines contract with depth, with the cut-out factor for small fields. The beam should be perpendicular to the surface, the SSD and air gap recorded and corrected, and the effect of ribs, lung and any adjacent field considered."
+ },
+ {
+  "id": "pla-p04",
+  "t": "conformalplanning",
+  "kind": "wp",
+  "marks": 8,
+  "q": "For a pelvic target the following standard deviations (mm) were estimated. Systematic: set-up Σ = 1.8, delineation Σ = 2.4, organ motion Σ = 1.0. Random: set-up σ = 2.2, organ motion σ = 1.5. (a) Combine the components and find the CTV-to-PTV margin from M = 2.5 Σ + 0.7 σ. (b) Daily image guidance reduces the systematic set-up error to Σ = 0.5 mm (the random set-up error is unchanged). Find the new margin. (c) State what dominates the margin after image guidance.",
+  "steps": [
+   "Total systematic error: Σ = √(1.8<sup>2</sup> + 2.4<sup>2</sup> + 1.0<sup>2</sup>) = √(3.24 + 5.76 + 1.00) = √10.00 = 3.16 mm.",
+   "Total random error: σ = √(2.2<sup>2</sup> + 1.5<sup>2</sup>) = √(4.84 + 2.25) = √7.09 = 2.66 mm.",
+   "M = 2.5 × 3.16 + 0.7 × 2.66 = 7.91 + 1.86 = 9.8 mm.",
+   "With image guidance: Σ = √(0.5<sup>2</sup> + 2.4<sup>2</sup> + 1.0<sup>2</sup>) = √(0.25 + 5.76 + 1.00) = 2.65 mm.",
+   "M = 2.5 × 2.65 + 0.7 × 2.66 = 6.62 + 1.86 = 8.5 mm.",
+   "The margin falls from 9.8 mm to 8.5 mm, not by much, because the largest systematic component is the delineation error (2.4 mm), which image guidance does not reduce. Further gain needs a better definition of the target (consistent protocols, MR fusion, training in contouring), not better set-up."
+  ],
+  "ans": "(a) Σ = 3.16 mm, σ = 2.66 mm, M = 9.8 mm. (b) M = 8.5 mm. (c) The delineation uncertainty dominates.",
+  "x": "Common mistakes: adding the components arithmetically instead of in quadrature; applying the 2.5 coefficient to random errors; expecting daily imaging to reduce the delineation error."
+ },
+ {
+  "id": "pla-p05",
+  "t": "conformalplanning",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A patient has a separation of 22.0 cm and is treated with equally weighted parallel-opposed beams on a fixed-SSD set-up, 2.00 Gy to the midline per fraction. Use these teaching data (10 × 10 cm<sup>2</sup>, SSD 100 cm, percentage depth dose relative to the maximum). 6 MV: depth of maximum 1.5 cm, PDD 62.0% at 11.0 cm and 36.0% at 20.5 cm. 18 MV: depth of maximum 3.5 cm, PDD 77.0% at 11.0 cm and 60.0% at 18.5 cm. Assume that the highest dose on the axis is where one beam is at its depth of maximum dose and the other contributes the PDD at the remaining depth. (a) Find the highest dose on the axis relative to the midline dose for each energy. (b) Find the highest dose in cGy for a midline dose of 200 cGy. (c) Which energy meets a criterion of not more than 107% of the prescribed dose?",
+  "steps": [
+   "Midline dose from two beams, in units of the dose at maximum for one beam: 6 MV: 2 × 62.0 = 124.0; 18 MV: 2 × 77.0 = 154.0.",
+   "Highest axial dose: 6 MV, the other beam at depth 22.0 − 1.5 = 20.5 cm: 100 + 36.0 = 136.0. 18 MV, the other beam at depth 22.0 − 3.5 = 18.5 cm: 100 + 60.0 = 160.0.",
+   "Ratio of highest to midline dose: 6 MV: 136.0/124.0 = 109.7%. 18 MV: 160.0/154.0 = 103.9%.",
+   "For a midline dose of 200 cGy: 6 MV: 200 × 1.0968 = 219.4 cGy. 18 MV: 200 × 1.0390 = 207.8 cGy.",
+   "The 107% limit is 214 cGy. The 6 MV plan (219.4 cGy, 109.7%) exceeds it; the 18 MV plan (207.8 cGy, 103.9%) meets it.",
+   "Other factors that count against the higher energy are the shielding, the photoneutron production above about 10 MV, and the cost of the machine time; the choice is also affected by the shape of the patient and the use of compensation or a mixed-energy plan."
+  ],
+  "ans": "(a) 6 MV: 109.7%; 18 MV: 103.9%. (b) 219.4 cGy and 207.8 cGy. (c) Only the 18 MV plan meets the 107% criterion; with 6 MV a mixed-energy or field-in-field approach would be needed.",
+  "x": "Common mistakes: using the PDD at the full separation (22 cm) instead of at 22.0 minus the depth of maximum; forgetting that each beam contributes at the midline; reporting the ratio as the absolute dose without scaling."
+ },
+ {
+  "id": "pla-p06",
+  "t": "conformalplanning",
+  "kind": "wp",
+  "marks": 7,
+  "q": "A VMAT plan prescribes 60.0 Gy to a PTV of volume 48.0 cm<sup>3</sup>. The 95% isodose (57.0 Gy) encloses a volume (PIV) of 62.4 cm<sup>3</sup>, of which 45.6 cm<sup>3</sup> lies inside the PTV. The PTV dose-volume statistics are D<sub>2%</sub> = 63.9 Gy, D<sub>50%</sub> = 61.2 Gy and D<sub>98%</sub> = 56.1 Gy. (a) Find the PTV coverage and the selectivity of the 95% isodose. (b) Find the conformity index of Paddick, CI = TV<sub>PIV</sub><sup>2</sup>/(TV × PIV). (c) Find the ratio PIV/TV (the older RTOG conformity index). (d) Find the homogeneity index of ICRU 83, HI = (D<sub>2%</sub> − D<sub>98%</sub>)/D<sub>50%</sub>, and comment.",
+  "steps": [
+   "Coverage = TV<sub>PIV</sub>/TV = 45.6/48.0 = 0.950 (95.0%). Selectivity = TV<sub>PIV</sub>/PIV = 45.6/62.4 = 0.731 (73.1%).",
+   "Paddick CI = coverage × selectivity = 45.6<sup>2</sup>/(48.0 × 62.4) = 2079.36/2995.20 = 0.694.",
+   "RTOG index = PIV/TV = 62.4/48.0 = 1.30.",
+   "HI = (63.9 − 56.1)/61.2 = 7.8/61.2 = 0.127. (D<sub>98%</sub> must lie below 57.0 Gy, because only 95% of the PTV is inside the 57.0 Gy isodose.)",
+   "Comment: 95% coverage is a common aim and is only just met. A selectivity of 0.73 shows that more than a quarter of the 95% isodose volume lies outside the PTV, which is dose to normal tissue, and the Paddick index of 0.69 combines this with the coverage. The RTOG index alone hides the coverage: PIV/TV could be 1.30 with a plan that covers 95% or 70% of the target. An HI of 0.13 means that the near-maximum and near-minimum doses differ by 13% of the median. These indices summarise the plan; they do not replace the review of the isodoses and the DVH of the organs at risk."
+  ],
+  "ans": "Coverage 95.0%, selectivity 73.1%, Paddick CI = 0.69, RTOG index = 1.30, HI = 0.13.",
+  "x": "Common mistake: calling the RTOG index good because it is near 1; it can be near 1 when coverage is poor. Use coverage and selectivity together."
+ },
+ {
+  "id": "pla-p07",
+  "t": "conformalplanning",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A chest-wall recurrence has its deepest edge 2.8 cm below the skin. A single electron field with 0.5 cm of water-equivalent bolus is planned, and the prescription is 50.0 Gy in 20 fractions to the 90% isodose, which must cover the deepest edge. The machine has 6, 8, 10, 12, 15 and 18 MeV beams; typical depth-dose data from the IAEA handbook (cm of water) are, for the six energies in that order: R<sub>90</sub> = 1.7, 2.4, 3.1, 3.7, 4.7, 5.5 and practical range R<sub>p</sub> = 2.9, 4.0, 4.8, 6.0, 7.5, 9.1. (a) Find the lowest suitable energy. (b) Find the dose per fraction at the 100% dose maximum. (c) Taking the practical range as the depth beyond which practically no electron dose is delivered, find that depth below the skin, and how much deeper electrons would penetrate with the next higher energy.",
+  "steps": [
+   "The effective depth of the deep edge is 2.8 + 0.5 = 3.3 cm of water equivalent, since the bolus adds to the depth of the target.",
+   "The lowest energy with R<sub>90</sub> ≥ 3.3 cm is 12 MeV (R<sub>90</sub> = 3.7 cm); 10 MeV has only 3.1 cm and would leave the deep edge under 90%. The result is only a starting point, to be confirmed on the plan with the lateral margins and any obliquity.",
+   "The dose per fraction is 50.0 Gy/20 = 2.5 Gy at the 90% isodose, so the dose at the 100% maximum is 2.5/0.90 = 2.778 Gy (about 2.78 Gy).",
+   "The practical range of 12 MeV is 6.0 cm from the surface of the bolus, which is 6.0 − 0.5 = 5.5 cm below the skin; beyond this only the bremsstrahlung tail contributes.",
+   "With 15 MeV the practical range is 7.5 cm, that is 1.5 cm deeper, which would bring more lung into the dose without any benefit to the target, so 12 MeV is the right choice."
+  ],
+  "ans": "(a) 12 MeV. (b) 2.78 Gy per fraction at the dose maximum (2.50 Gy at the 90% isodose). (c) 5.5 cm below the skin for 12 MeV; 15 MeV would reach 1.5 cm deeper.",
+  "x": "Common mistakes: ignoring the bolus thickness in the depth; using the 100% value instead of the 90% value to find the dose at maximum; choosing a higher energy as a safety margin, which spares the target but irradiates the lung."
+ },
+ {
+  "id": "pla-024",
+  "t": "planimaging",
+  "lv": 1,
+  "q": "The department measured its CT-number to relative-electron-density table at 140 kV. A new planning protocol uses 100 kV on the same scanner. What is the main consequence?",
+  "o": [
+   "The CT numbers of bone and other high-atomic-number material depend on the beam quality, so the table is valid only for the kV at which it was measured; lung and soft tissue change little",
+   "None, because the CT number is a physical constant of the tissue like its density",
+   "All CT numbers shift by the same amount, so only a constant offset needs to be applied to the table",
+   "The table becomes invalid only for lung, because air-filled tissue has the lowest attenuation"
+  ],
+  "a": 0,
+  "x": "The CT number is calculated from the linear attenuation coefficient at the effective energy of the beam. The photoelectric effect, which depends strongly on Z and falls steeply with energy, contributes more at lower kV, so bone appears brighter at 100 kV than at 140 kV for the same electron density. Soft tissue and lung have low effective Z and change very little. The shift is therefore not a constant offset, and it is largest for dense bone and contrast agent. A separate calibration is needed for each kV and scanner used for planning."
+ },
+ {
+  "id": "pla-025",
+  "t": "planimaging",
+  "lv": 2,
+  "q": "Why is mutual information, rather than the sum of squared intensity differences, the usual similarity measure for registering an MR image to a planning CT?",
+  "o": [
+   "It uses the anatomical landmarks that are visible in both modalities, so no intensity relation is needed",
+   "It is faster to compute than other measures, which matters for a deformable registration",
+   "It measures the statistical dependence between the intensities of the two images, so it works when the same tissue has unrelated grey values in the two modalities",
+   "It gives the correct result for any starting position, so the images need not be roughly aligned first"
+  ],
+  "a": 2,
+  "x": "A squared-difference measure assumes that the same structure has the same (or linearly related) intensity in both images, which is false for CT and MR: for example cortical bone is bright on CT and dark on most MR sequences. Mutual information is highest when the joint histogram of the intensities is most clustered, whatever the mapping between them. It uses no landmarks (it is an intensity-based measure) and it is not especially fast. Like other measures it can have local maxima, so an initial approximate alignment is still needed."
+ },
+ {
+  "id": "pla-026",
+  "t": "planimaging",
+  "lv": 1,
+  "q": "How many degrees of freedom does a rigid-body registration of two three-dimensional images have?",
+  "o": [
+   "6, namely three translations and three rotations",
+   "3, namely the three translations only",
+   "9, namely three translations, three rotations and three scalings",
+   "12, namely a full set of affine parameters"
+  ],
+  "a": 0,
+  "x": "A rigid transformation moves the whole image without changing sizes or shapes: translation along x, y and z and rotation about those axes, six parameters. An affine transformation also allows scaling and shear, and has 12 parameters in three dimensions. A transformation with three scalings in addition to the rigid motion has nine parameters (it is not a rigid transformation). A deformable registration has very many more."
+ },
+ {
+  "id": "pla-027",
+  "t": "planimaging",
+  "lv": 3,
+  "q": "After rigid MR-to-CT registration, a residual rotation error of 1.5° about the long axis remains. A lesion lies 12 cm from that axis. What is the displacement of the lesion caused by the rotation error?",
+  "o": [
+   "0.3 mm",
+   "1.6 mm",
+   "18 mm",
+   "3.1 mm"
+  ],
+  "a": 3,
+  "x": "The displacement of a point at distance r from the axis is r sin θ, which for a small angle is r θ in radians: 120 mm × sin 1.5° = 120 × 0.02618 = 3.14 mm. The value 0.3 mm is the same result in the wrong unit (cm). 1.6 mm uses half the angle. 18 mm multiplies 12 by 1.5, treating the angle in degrees as if it were a length ratio."
+ },
+ {
+  "id": "pla-028",
+  "t": "planimaging",
+  "lv": 2,
+  "q": "Which cause of geometric distortion in an MR image used for planning is patient-dependent, and so remains after the scanner has corrected the gradient nonlinearity?",
+  "o": [
+   "The nonlinearity of the gradient fields at large distance from the isocentre",
+   "Differences in magnetic susceptibility at air-tissue and bone-tissue interfaces, and chemical shift",
+   "The slice thickness being greater than the in-plane pixel size",
+   "The limited field of view of the receiver coil"
+  ],
+  "a": 1,
+  "x": "Gradient nonlinearity is a property of the scanner and is corrected by the vendor with a stored model of the gradient fields. Susceptibility differences distort the static field in a way that depends on the patient and the position of air cavities and bone; chemical shift moves fat relative to water along the frequency-encoding direction. These errors scale with the field strength and inversely with the receiver bandwidth, which is why sequences for planning use a high bandwidth. Slice thickness causes partial-volume blurring, not geometric distortion, and the receive coil affects signal, not geometry."
+ },
+ {
+  "id": "pla-029",
+  "t": "planimaging",
+  "lv": 3,
+  "q": "Two observers contour the same organ. Their volumes are 40.0 cm<sup>3</sup> and 36.0 cm<sup>3</sup>, and the volume common to both is 30.0 cm<sup>3</sup>. What is the Dice similarity coefficient?",
+  "o": [
+   "0.65",
+   "0.79",
+   "0.75",
+   "0.83"
+  ],
+  "a": 1,
+  "x": "Dice = 2|A ∩ B|/(|A| + |B|) = 2 × 30.0/(40.0 + 36.0) = 60.0/76.0 = 0.789. The value 0.65 is the Jaccard index, 30.0/(40.0 + 36.0 − 30.0). 0.75 is the overlap as a fraction of the larger volume, and 0.83 as a fraction of the smaller. Dice, unlike these, is symmetric and weights the overlap against the sum of the two volumes."
+ },
+ {
+  "id": "pla-030",
+  "t": "planimaging",
+  "lv": 1,
+  "q": "A CT image is displayed with a window level of 40 HU and a window width of 400 HU. Which range of CT numbers is mapped from black to white?",
+  "o": [
+   "40 HU to 440 HU",
+   "−360 HU to +440 HU",
+   "0 HU to +400 HU",
+   "−160 HU to +240 HU"
+  ],
+  "a": 3,
+  "x": "The level is the centre of the displayed range and the width is its total span, so the range is level ± width/2 = 40 ± 200 = −160 to +240 HU. Treating the level as the lower limit gives 40 to 440. Using the width as the half-range gives −360 to +440. A range of 0 to 400 has the right width but the wrong centre. Values outside the window are all black or all white, so a window is a display choice and does not alter the data."
+ },
+ {
+  "id": "pla-031",
+  "t": "planimaging",
+  "lv": 2,
+  "q": "A deformable registration of the planning CT to a mid-treatment CT gives a very small residual intensity difference. What can be concluded?",
+  "o": [
+   "Nothing about anatomical accuracy: the intensities can be matched by an unrealistic deformation, so landmarks, contour overlap and the deformation field must be checked",
+   "The registration error is smaller than one voxel in all regions of the image",
+   "The deformation can be used for dose accumulation without further tests, because the images agree",
+   "The result is reliable in all regions, including those with no visible structure such as uniform soft tissue"
+  ],
+  "a": 0,
+  "x": "A similarity measure is the quantity that the algorithm optimises, so a good value is expected and does not validate the result. In uniform regions many different deformations give the same intensity match, and regularisation, not the image, decides the result. Validation uses independent information: landmark errors, overlap of propagated contours (Dice and surface distances), inspection of the deformation field for folding (a non-positive Jacobian determinant) and of the inverse consistency. Dose accumulation relies on the deformation in each voxel, which is why regional accuracy matters."
+ },
+ {
+  "id": "pla-032",
+  "t": "planimaging",
+  "lv": 3,
+  "q": "On a PET/CT scan the FDG uptake of a lower-lobe tumour appears displaced into the dome of the liver on the fused images, although the CT shows the tumour inside the lung. What is the most probable cause?",
+  "o": [
+   "Gradient nonlinearity, which displaces structures far from the isocentre",
+   "An incorrect conversion of CT number to density, which shifts the position of the PET signal",
+   "Respiratory motion: the CT is acquired quickly at one position of the diaphragm and the PET is averaged over many breaths, so the two do not match",
+   "The spatial resolution of PET, which is about 1 mm and so blurs the lesion into the liver"
+  ],
+  "a": 2,
+  "x": "The CT used for attenuation correction and fusion takes seconds, so it records the diaphragm at one phase, while the PET acquisition lasts minutes and averages over many breaths. The two sets disagree in the regions that move, most near the diaphragm, and the lesion appears displaced and the attenuation correction is wrong at the lung-liver interface. Gradient nonlinearity is an MR effect. The density conversion affects the attenuation correction, not the geometric position. PET spatial resolution is several millimetres (typically 4 to 6 mm), not 1 mm. Respiratory-gated or 4D acquisition reduces the effect."
+ },
+ {
+  "id": "pla-033",
+  "t": "planimaging",
+  "lv": 2,
+  "q": "The CT number is defined as HU = 1000 (μ − μ<sub>water</sub>)/μ<sub>water</sub>. What CT number does a voxel have if its linear attenuation coefficient is half that of water?",
+  "o": [
+   "−50 HU",
+   "+500 HU",
+   "−250 HU",
+   "−500 HU"
+  ],
+  "a": 3,
+  "x": "HU = 1000 × (0.5 μ<sub>w</sub> − μ<sub>w</sub>)/μ<sub>w</sub> = 1000 × (−0.5) = −500. The value −50 is a slip of a factor of 10. +500 has the wrong sign: material that attenuates less than water has a negative number, and air, at about zero attenuation, is −1000. −250 would correspond to 75% of the attenuation of water."
+ },
+ {
+  "id": "pla-w06",
+  "t": "planimaging",
+  "kind": "sa",
+  "marks": 7,
+  "q": "Explain the sources of uncertainty in a CT image used for treatment planning, and how each is detected or managed.",
+  "points": [
+   "Spatial accuracy: voxel size, slice thickness and partial-volume effects limit the definition of edges; the geometric accuracy of the scanner and the agreement of the lasers and couch are tested with a phantom.",
+   "CT number accuracy: the CT numbers vary with the scanner, the kV, the reconstruction and the size of the patient; they are checked with a phantom of known inserts and the table of CT number against density is measured for each protocol.",
+   "Noise and low-contrast resolution limit the visibility of tumours and organs; they are tested periodically and controlled by the mAs and reconstruction settings.",
+   "Artefacts: metal streaks, beam hardening and truncation cause false CT numbers and invisible structures; they are reduced by the protocol (extended field of view, metal-artefact reduction) and by an override of the density when the cause is known.",
+   "Motion: breathing and bowel gas cause blurring and displacement; they are managed by 4D CT, breath-hold or gating, and by the choice of an internal margin.",
+   "Patient and process: the position, immobilisation, contrast agent and bladder or bowel filling at the scan should represent the treatment; they are controlled by protocols and checked against the first treatment images.",
+   "Consequence: the uncertainties pass into the contours and the dose calculation, so they are included in the margins and in the evaluation of the plan, and they are reviewed in the CT acceptance and quality control programme."
+  ],
+  "x": "The sources are spatial (voxel size, slice thickness, partial volume, geometric accuracy, couch and lasers), CT number (scanner, kV, reconstruction, patient size, the table of density), noise, artefacts (metal, beam hardening, truncation), motion, and the patient set-up and contrast state. They are detected by phantom tests with defined tolerances at acceptance and periodically, and managed by protocols for each site, 4D or gated acquisition for motion, artefact reduction and density override, and a check of position against the first treatment images. The remaining uncertainty is carried into the margins and into the interpretation of the plan."
+ },
+ {
+  "id": "pla-w07",
+  "t": "planimaging",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe how you would register an MR study to the planning CT for a brain tumour, and how you would verify the registration before the contours are used.",
+  "points": [
+   "The MR is acquired in the treatment position, with the immobilisation mask and a flat couch where possible, in a sequence with a high bandwidth and a 3D distortion correction, and with thin slices covering identifiable landmarks.",
+   "The studies are imported with their DICOM geometry (they normally have different frames of reference), and a first alignment (manual, by matching obvious anatomy, or by the centres of the image volumes) brings the images close enough for the optimiser to converge.",
+   "A rigid registration with a mutual-information measure is run, restricted to a region of interest around the skull and the target so that distant mobile anatomy does not influence it.",
+   "The result is inspected in all three planes with overlay, split-screen and checkerboard displays at several anatomical landmarks (orbits, ventricles, falx, skull base), and not only at the target.",
+   "The residual error is estimated from the landmark offsets and judged against the margin and the distortion of the MR near the lesion; if it exceeds the tolerance the registration is repeated or the MR is not used for that structure.",
+   "The registration is recorded and approved by the responsible person, the registered MR is exported with the plan, and the registration is repeated whenever the MR or the planning CT is changed."
+  ],
+  "x": "The MR is acquired in the treatment position with a distortion-corrected, high-bandwidth sequence. After import, a first alignment is made and a rigid registration with mutual information is run in a region of interest around the skull and the tumour. The result is checked in three planes with overlay and checkerboard displays at landmarks, particularly near the target, and the residual error is estimated and compared with the allowed uncertainty. The registration is approved, documented and redone when either image set is replaced."
+ },
+ {
+  "id": "pla-p08",
+  "t": "planimaging",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A scanner calibration is described by a piecewise-linear relative electron density: ED = 1 + HU/1000 for HU ≤ 0, and ED = 1 + 0.0006 × HU for HU above 0. Ten consecutive voxels, each 1.0 cm thick, lie along a ray, with CT numbers 30, 40, 20, −700, −720, −710, −690, 10, 450 and 500 HU. (a) Find the relative electron density of each voxel and the radiological depth at the end of the ray. (b) The scan was made at a different kV, and the two bone voxels read 80 HU higher than they would at the calibration kV, but the table was not changed. Find the change in the radiological depth. (c) Taking an effective attenuation coefficient of 0.045 cm<sup>−1</sup> per cm of radiological depth, find the change in dose at the end of the ray.",
+  "steps": [
+   "Positive CT numbers use ED = 1 + 0.0006 × HU: 30 HU gives 1.018; 40 HU gives 1.024; 20 HU gives 1.012; 10 HU gives 1.006; 450 HU gives 1.270; 500 HU gives 1.300.",
+   "Negative CT numbers use ED = 1 + HU/1000: −700 HU gives 0.300; −720 HU gives 0.280; −710 HU gives 0.290; −690 HU gives 0.310.",
+   "Radiological depth = sum of ED × 1.0 cm = 3.054 + 1.180 + 1.006 + 2.570 = 7.81 cm (the geometric depth is 10.0 cm).",
+   "A change of 80 HU in a voxel with HU above 0 changes ED by 0.0006 × 80 = 0.048; for two voxels the radiological depth rises by 2 × 0.048 = 0.096 cm, from 7.81 to 7.906 cm.",
+   "Dose change = exp(−0.045 × 0.096) − 1 = −0.43%.",
+   "Conclusion: a bone-number error of this size matters little for a photon dose calculation through a small thickness of bone (a change of under 0.5%), but it matters more where much bone lies in the path (for example lateral pelvic beams) and for particle beams, whose range depends directly on the water-equivalent path."
+  ],
+  "ans": "(a) Radiological depth = 7.81 cm. (b) +0.096 cm. (c) The dose at the end of the ray changes by −0.43%, which is negligible.",
+  "x": "Common mistakes: using ED = 1 + HU/1000 for the bone voxels too (which gives 1.45 and 1.5); summing the HU instead of the ED; changing the sign of the dose effect (a greater radiological depth gives a lower dose)."
+ },
+ {
+  "id": "pla-p09",
+  "t": "planimaging",
+  "kind": "wp",
+  "marks": 7,
+  "q": "The registration of an MR study to the planning CT leaves these residuals at the target: translations of 1.0, 0.8 and 1.5 mm along the three axes, and a rotation of 1.2° about the vertical axis. The centre of the target lies 90 mm from the axis of rotation. (a) Find the displacement due to the rotation and the combined registration error at the target, treating the translational and rotational parts as independent and combining them in quadrature. (b) The other systematic errors combine to Σ = 3.0 mm and the combined random error is σ = 2.5 mm. Treat the combined registration error from (a) as one further systematic standard deviation and use M = 2.5 Σ + 0.7 σ to find the margin with and without it. (c) Comment on the assumption.",
+  "steps": [
+   "Translation magnitude = √(1.0<sup>2</sup> + 0.8<sup>2</sup> + 1.5<sup>2</sup>) = √3.89 = 1.97 mm.",
+   "Rotation: 1.2° = 0.02094 rad; displacement = 90 mm × 0.02094 = 1.88 mm.",
+   "Combined registration error = √(1.97<sup>2</sup> + 1.88<sup>2</sup>) = 2.73 mm. (The direction of the rotational displacement relative to the translation is not known, so quadrature is an estimate; if the two were aligned the error would be 1.97 + 1.88 ≈ 3.9 mm.)",
+   "Total systematic error with registration: Σ = √(3.0<sup>2</sup> + 2.73<sup>2</sup>) = 4.06 mm.",
+   "Margin with the registration error: M = 2.5 × 4.06 + 0.7 × 2.5 = 10.14 + 1.75 = 11.9 mm. Margin without it: 2.5 × 3.0 + 1.75 = 9.25 mm. The registration error adds 2.6 mm.",
+   "Comment: the residuals are one measured error vector, not a standard deviation, so treating it as 1 SD is an approximation (conservative if the vector is the largest of several landmarks, optimistic if it is a typical one). A better estimate uses the spread of the landmark errors over several registrations. The result shows why a registration of an unreliable region should not be used to define a target."
+  ],
+  "ans": "(a) Rotation displacement 1.88 mm; combined error 2.73 mm. (b) M = 11.9 mm with the registration error and 9.25 mm without, an increase of 2.6 mm.",
+  "x": "Common mistakes: using the angle in degrees as a length ratio; adding the registration error to Σ linearly instead of in quadrature; applying the 0.7 coefficient to a systematic error."
+ }
+]

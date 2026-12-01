@@ -1,0 +1,642 @@
+[
+ {
+  "id": "dxa-001",
+  "t": "xraygen",
+  "lv": 1,
+  "q": "About what fraction of the electron beam energy is converted into x-rays in a tungsten-target diagnostic tube operated at 80 kV?",
+  "o": [
+   "About 50%",
+   "About 1%",
+   "About 10%",
+   "About 99%"
+  ],
+  "a": 1,
+  "x": "The yield is roughly 10<sup>-9</sup> Z V with V in volts: 10<sup>-9</sup> × 74 × 80 000 = 0.6%, so about 1%. The other 99% appears as heat in the anode, which is why rating charts and anode cooling dominate tube design. The figure of 99% is the heat fraction, which candidates sometimes quote as the x-ray fraction. Efficiencies of 10% or more belong to megavoltage targets, not diagnostic tubes."
+ },
+ {
+  "id": "dxa-002",
+  "t": "xraygen",
+  "lv": 1,
+  "q": "A tube is operated at a peak potential of 90 kVp. What is the highest photon energy in the beam?",
+  "o": [
+   "45 keV, because the mean photon energy is half the kVp",
+   "69.5 keV, set by the K-edge of tungsten",
+   "About 60 keV, because filtration removes the rest",
+   "90 keV, because an electron can lose all its energy in a single radiative event"
+  ],
+  "a": 3,
+  "x": "An electron accelerated through 90 kV has 90 keV, and in the rarest case it gives all of it to one bremsstrahlung photon. The spectrum therefore ends at 90 keV (the kVp in keV). The mean energy is lower, typically one third to one half of the kVp. The K-edge sets where characteristic lines appear, not the end of the spectrum. Filtration removes low-energy photons, not the highest ones."
+ },
+ {
+  "id": "dxa-003",
+  "t": "xraygen",
+  "lv": 1,
+  "q": "At what tube potential do tungsten K characteristic x-rays first appear in the spectrum?",
+  "o": [
+   "Just above 69.5 kV, the K-shell binding energy of tungsten",
+   "At 59 kV, the energy of the strongest K line",
+   "At 100 kV, because the beam must be harder than the line energies",
+   "At any kV, because characteristic radiation does not depend on electron energy"
+  ],
+  "a": 0,
+  "x": "A K-shell vacancy needs an incident electron with more than the K-shell binding energy, 69.5 keV for tungsten. The emitted photons (K lines near 59 and 67 keV) are lower in energy than the threshold. Choosing 59 kV mixes up the line energy with the excitation threshold. Below 69.5 kV the tungsten spectrum is purely bremsstrahlung (plus L lines that the filtration removes)."
+ },
+ {
+  "id": "dxa-004",
+  "t": "xraygen",
+  "lv": 2,
+  "q": "The anode angle of a tube is reduced from 12 degrees to 7 degrees, with the same actual focal track length of 10 mm. What is the result?",
+  "o": [
+   "The effective focal length rises and the field coverage widens",
+   "The effective focal length is unchanged and the field narrows",
+   "The effective focal length falls from 2.08 mm to 1.22 mm, but the field covered at a given distance narrows",
+   "The effective focal length falls, and the heel effect becomes weaker"
+  ],
+  "a": 2,
+  "x": "Effective length = actual length × sin θ: 10 × sin 12° = 2.08 mm and 10 × sin 7° = 1.22 mm. A smaller angle gives a sharper image for the same heat-bearing track, but rays at the anode end of a large field are cut off by the target, so coverage at a given distance narrows. The heel effect gets stronger, not weaker, at small angles, because rays leave the target at a shallower angle and traverse more anode material."
+ },
+ {
+  "id": "dxa-005",
+  "t": "xraygen",
+  "lv": 2,
+  "q": "In an AP radiograph of the thoracic spine the lower part is considerably thicker than the upper part. How should the tube be oriented along its anode-cathode axis?",
+  "o": [
+   "Anode over the feet, because the anode side of the field is more intense",
+   "Cathode over the feet, because the cathode side of the field is more intense",
+   "Either way, since the heel effect only matters off-axis at very short distances",
+   "Anode over the feet, because the beam is harder on the anode side"
+  ],
+  "a": 1,
+  "x": "The heel effect lowers the intensity on the anode side of the field, because photons made deep in the target are attenuated along the longer path to that side. Putting the more intense cathode end over the thicker part (the feet) evens out the receptor dose. The effect is present across the whole field, not only off-axis, and the beam is not markedly harder on the anode side; the main change is in intensity."
+ },
+ {
+  "id": "dxa-006",
+  "t": "xraygen",
+  "lv": 2,
+  "q": "Two generators are set to 80 kVp and the same mAs. A is single-phase full-wave rectified; B is a high-frequency generator. Compared with A, B gives:",
+  "o": [
+   "Higher output and a harder beam, because its mean tube potential is closer to the peak",
+   "The same output, because kVp and mAs are identical",
+   "Lower output, because its pulses are shorter",
+   "Higher output with the same HVL, because only the number of photons changes"
+  ],
+  "a": 0,
+  "x": "With 100% ripple, A spends much of the exposure well below 80 kV, so its spectrum is softer and its output per mAs lower. B holds the potential within a few percent of the peak. More high-energy photons are produced, so both the output and the HVL rise. Equal kVp and mAs do not mean equal beams unless the waveform is the same. The extra photons are mostly the energetic ones, so the HVL rises as well as the output, which is why option D is wrong."
+ },
+ {
+  "id": "dxa-007",
+  "t": "xraygen",
+  "lv": 2,
+  "q": "Added filtration is increased (for example by 0.2 mm of copper) at constant kVp and mAs. Which statement is correct?",
+  "o": [
+   "The HVL falls and the output rises",
+   "The HVL is unchanged and only the output falls",
+   "The maximum photon energy falls to follow the lower output",
+   "The HVL rises and the output falls; the entrance surface dose falls more than the receptor dose"
+  ],
+  "a": 3,
+  "x": "Filtration removes low-energy photons preferentially, which raises the mean energy and the HVL and lowers the output per mAs. The entrance surface dose, dominated by soft photons that never reach the receptor, falls by a larger fraction than the receptor dose. The maximum photon energy equals the kVp and is not changed. To keep the receptor dose the mAs must rise, which loads the tube more."
+ },
+ {
+  "id": "dxa-008",
+  "t": "xraygen",
+  "lv": 3,
+  "q": "A tube has an output of 40 µGy/mAs at 1 m. What is the air kerma for a 12 mAs exposure at 1.8 m from the focus?",
+  "o": [
+   "267 µGy",
+   "480 µGy",
+   "148 µGy",
+   "82 µGy"
+  ],
+  "a": 2,
+  "x": "Air kerma = output × mAs × (1 m/1.8 m)<sup>2</sup> = 40 × 12/3.24 = 148 µGy. 480 µGy is the value at 1 m with no distance correction; 267 µGy divides by 1.8 instead of 1.8<sup>2</sup>; 82 µGy applies an inverse cube. The inverse-square law holds for a small source in air when scatter is excluded."
+ },
+ {
+  "id": "dxa-009",
+  "t": "xraygen",
+  "lv": 3,
+  "q": "A technique of 70 kVp and 20 mAs is changed to 85 kVp. Assuming that tube output varies with the square of kVp, which mAs gives the same tube output (not the same receptor dose)?",
+  "o": [
+   "10 mAs",
+   "13.6 mAs",
+   "16.5 mAs",
+   "24.3 mAs"
+  ],
+  "a": 1,
+  "x": "mAs<sub>2</sub> = 20 × (70/85)<sup>2</sup> = 13.6 mAs. A linear ratio gives 16.5 mAs, and 24.3 mAs inverts that linear ratio (20 × 85/70). 10 mAs applies the 15% rule of thumb for halving the mAs, but that rule describes the receptor dose after the patient, where the transmission also rises with kVp. Tube output alone changes by only 1.15<sup>2</sup> = 1.32 for a 15% rise, not by a factor of two."
+ },
+ {
+  "id": "dxa-010",
+  "t": "xraygen",
+  "lv": 3,
+  "q": "A three-phase generator (heat-unit factor 1.35) makes an exposure of 100 kV, 200 mA and 0.5 s. How many heat units are delivered to the anode?",
+  "o": [
+   "13 500 HU",
+   "10 000 HU",
+   "14 100 HU",
+   "27 000 HU"
+  ],
+  "a": 0,
+  "x": "HU = kVp × mA × s × factor = 100 × 200 × 0.5 × 1.35 = 13 500. 10 000 omits the waveform factor (it is the single-phase value). 14 100 uses the constant-potential factor of 1.41. 27 000 forgets that the time is 0.5 s, not 1 s."
+ },
+ {
+  "id": "dxa-011",
+  "t": "radiography",
+  "lv": 1,
+  "q": "Which interaction produces most of the scattered radiation reaching the receptor in radiography of soft tissue at 70 to 100 kVp?",
+  "o": [
+   "Photoelectric absorption followed by characteristic emission",
+   "Coherent (Rayleigh) scattering",
+   "Compton scattering",
+   "Pair production"
+  ],
+  "a": 2,
+  "x": "In soft tissue above about 30 keV the Compton effect dominates, and the scattered photons are energetic enough to leave the patient and reach the receptor. Photoelectric absorption removes photons rather than scattering them, and its fluorescence in soft tissue is of very low energy. Coherent scattering is a minor fraction at these energies. Pair production needs more than 1.022 MeV."
+ },
+ {
+  "id": "dxa-012",
+  "t": "radiography",
+  "lv": 1,
+  "q": "The grid ratio of an anti-scatter grid is defined as:",
+  "o": [
+   "The height of the lead strips divided by the width of the interspace",
+   "The thickness of a lead strip divided by the width of the interspace",
+   "The primary transmission divided by the scatter transmission",
+   "The number of lines per centimetre divided by the grid thickness"
+  ],
+  "a": 0,
+  "x": "Grid ratio r = h/D: strip height over interspace width. A higher ratio accepts a narrower cone of rays and removes more scatter. The ratio of primary to scatter transmission is the selectivity, a different quantity. The strip thickness and line frequency set the visibility of the lines, not the ratio."
+ },
+ {
+  "id": "dxa-013",
+  "t": "radiography",
+  "lv": 1,
+  "q": "A DXA scanner reports bone mineral density as:",
+  "o": [
+   "Volumetric density in g/cm<sup>3</sup>",
+   "The linear attenuation coefficient of bone in cm<sup>-1</sup>",
+   "The mineral mass per unit volume, taken from CT numbers",
+   "Areal density: bone mineral content divided by projected area, in g/cm<sup>2</sup>"
+  ],
+  "a": 3,
+  "x": "DXA is a projection technique, so it measures bone mineral content in a pencil or fan beam and divides it by the projected area, giving g/cm<sup>2</sup>. It cannot separate depth, so it is not a true volumetric density; larger bones appear denser than smaller ones with the same volumetric density. CT numbers belong to quantitative CT, not to DXA."
+ },
+ {
+  "id": "dxa-014",
+  "t": "radiography",
+  "lv": 2,
+  "q": "A grid has a Bucky factor of 4. Compared with the same exposure without a grid, to produce the same receptor air kerma:",
+  "o": [
+   "The patient's entrance air kerma is quartered",
+   "The mAs must be about four times higher, and the entrance air kerma rises by the same factor",
+   "The contrast improves by a factor of four",
+   "The scatter transmission is 4%"
+  ],
+  "a": 1,
+  "x": "The Bucky factor is the ratio of the incident air kerma to the air kerma transmitted through the grid, so the exposure must rise by that factor to hold the receptor dose, and the patient's entrance dose rises in proportion. The contrast improvement factor and the scatter transmission are separate quantities that this value does not fix."
+ },
+ {
+  "id": "dxa-015",
+  "t": "radiography",
+  "lv": 2,
+  "q": "An AEC exposure for a lateral lumbar spine ends unusually early and the image is underexposed. What is the most likely cause?",
+  "o": [
+   "The backup timer is set too long",
+   "A chamber lies under a metal prosthesis",
+   "The selected chamber lies over an area with much lower attenuation than the region of interest, such as the edge of the patient",
+   "The density setting is on a positive step"
+  ],
+  "a": 2,
+  "x": "AEC stops the exposure when the selected chamber has received its target kerma. A chamber under a region that transmits much more radiation reaches the target early, so the part of interest is underexposed. A prosthesis or a positive density step would prolong the exposure and overexpose. The backup timer only matters if the sensor fails."
+ },
+ {
+  "id": "dxa-016",
+  "t": "radiography",
+  "lv": 2,
+  "q": "A digital image has a deviation index of +3. This means that:",
+  "o": [
+   "The detector air kerma is 30% below the target",
+   "The detector air kerma is 3% above the target",
+   "The patient received three times the target dose",
+   "The detector air kerma is about double the target"
+  ],
+  "a": 3,
+  "x": "DI = 10 log<sub>10</sub>(EI/EI<sub>T</sub>), so +3 corresponds to a factor of 10<sup>0.3</sup> = 2.0 on the detector air kerma. A negative DI means too little air kerma. DI describes the detector, not the patient, so it is not a dose to the patient."
+ },
+ {
+  "id": "dxa-017",
+  "t": "radiography",
+  "lv": 2,
+  "q": "Which change lowers the scatter fraction reaching the receptor without raising the patient's dose?",
+  "o": [
+   "Collimating the beam to the anatomy of interest",
+   "Raising the grid ratio from 8:1 to 12:1",
+   "Lowering the kVp",
+   "Raising the mAs"
+  ],
+  "a": 0,
+  "x": "Scatter is generated in the irradiated volume, so a smaller field gives less of it and also reduces the dose-area product. A higher grid ratio removes more scatter but raises the Bucky factor and hence the dose. Lowering kVp raises dose and changes contrast without much change in scatter fraction. The mAs does not alter the ratio of scatter to primary."
+ },
+ {
+  "id": "dxa-018",
+  "t": "radiography",
+  "lv": 3,
+  "q": "A focal spot of 0.6 mm is used with an SID of 100 cm and an object 10 cm in front of the receptor. What is the geometric unsharpness at the receptor?",
+  "o": [
+   "0.060 mm",
+   "0.067 mm",
+   "0.600 mm",
+   "0.667 mm"
+  ],
+  "a": 1,
+  "x": "SOD = 100 − 10 = 90 cm and U<sub>g</sub> = f × OID/SOD = 0.6 × 10/90 = 0.067 mm. Dividing by the SID (0.060 mm) is the usual slip. 0.667 mm is 0.6 × 10/9, a slip of a factor of ten in the SOD (90 cm read as 9), and 0.6 mm ignores the geometry."
+ },
+ {
+  "id": "dxa-019",
+  "t": "radiography",
+  "lv": 3,
+  "q": "To keep the same receptor dose, the SID is increased from 100 cm to 180 cm for a patient 20 cm thick (patient in contact with the receptor). How does the entrance surface air kerma change?",
+  "o": [
+   "It is unchanged, because the receptor dose is fixed",
+   "It rises by a factor of 3.24, in step with the mAs",
+   "It falls to about 0.81 of its original value",
+   "It falls to about 0.31 of its original value"
+  ],
+  "a": 2,
+  "x": "The mAs must rise by (180/100)<sup>2</sup> = 3.24 to hold the receptor dose. The skin is at 80 cm from the focus before and 160 cm after, so each mAs gives (80/160)<sup>2</sup> = 0.25 of the entrance kerma. The product is 3.24 × 0.25 = 0.81. The entrance dose falls by about a fifth. The value 0.31 is only (100/180)<sup>2</sup>, which forgets the extra mAs, and a rise by 3.24 forgets the distance."
+ },
+ {
+  "id": "dxa-020",
+  "t": "radiography",
+  "lv": 3,
+  "q": "An examination needs 4 mAs without a grid. A grid with a Bucky factor of 5 is added. What mAs is needed, and how does the entrance surface dose change?",
+  "o": [
+   "4 mAs, unchanged",
+   "5 mAs, rises by 5%",
+   "8 mAs, doubled",
+   "20 mAs, rises by a factor of 5"
+  ],
+  "a": 3,
+  "x": "To keep the receptor dose, mAs × B = 4 × 5 = 20 mAs. The entrance dose rises by the same factor of 5. Choosing 5 mAs with a 5% rise mistakes the Bucky factor for the new mAs or for a percentage, 8 mAs treats it as a factor of 2, and leaving the mAs at 4 ignores the grid attenuation altogether."
+ },
+ {
+  "id": "dxa-021",
+  "t": "dxdetectors",
+  "lv": 1,
+  "q": "In computed radiography, what is used to read the latent image, and what is detected?",
+  "o": [
+   "Blue light stimulates the plate; red light is emitted",
+   "A red laser stimulates the plate; blue light is emitted and detected",
+   "Heat releases the trapped electrons; infrared is emitted",
+   "A bias voltage drives the trapped charge to electrodes"
+  ],
+  "a": 1,
+  "x": "The plate holds trapped electrons. A scanning red laser frees them, and they emit shorter-wavelength blue light that is collected and converted to a signal in a photomultiplier. Reading with blue light, heat or a bias voltage is not the CR method. The plate is then erased with bright light."
+ },
+ {
+  "id": "dxa-022",
+  "t": "dxdetectors",
+  "lv": 1,
+  "q": "Why is the CsI:Tl scintillator in an indirect flat panel grown as parallel needles?",
+  "o": [
+   "To raise its effective atomic number",
+   "To lower the cost of manufacture",
+   "To cut the afterglow of the thallium activator",
+   "The needles act as light guides, so a thick absorbing layer can be used with limited lateral spread of light"
+  ],
+  "a": 3,
+  "x": "A thicker layer absorbs more photons, but in a powder phosphor the light spreads and the image blurs. Needles guide the light towards the photodiode, so the resolution loss is much smaller. The structure does not change the atomic number, which is fixed by the material, and it is not mainly a cost measure or an afterglow measure."
+ },
+ {
+  "id": "dxa-023",
+  "t": "dxdetectors",
+  "lv": 1,
+  "q": "The detective quantum efficiency (DQE) of an image receptor describes:",
+  "o": [
+   "How well the squared signal-to-noise ratio of the incident photons is transferred to the output, as a function of spatial frequency",
+   "The fraction of incident photons absorbed in the converter",
+   "The ratio of output signal to air kerma",
+   "The MTF at 1 line pair per millimetre"
+  ],
+  "a": 0,
+  "x": "DQE(f) = SNR<sub>out</sub><sup>2</sup>(f)/SNR<sub>in</sub><sup>2</sup>. It includes absorption, conversion statistics, blur and noise. The absorbed fraction is the quantum efficiency, which only sets the upper limit of DQE at zero frequency. The signal per air kerma is the sensitivity. The MTF describes only how contrast is transferred."
+ },
+ {
+  "id": "dxa-024",
+  "t": "dxdetectors",
+  "lv": 2,
+  "q": "Why can a direct-conversion a-Se panel have a higher MTF than an indirect CsI panel with the same pixel pitch?",
+  "o": [
+   "a-Se has a higher atomic number, so it absorbs more at high kV",
+   "A thicker layer always blurs less",
+   "There is no light stage: charge carriers follow the applied electric field with little lateral spread, so the MTF is set mainly by the pixel aperture",
+   "The a-Se array uses faster readout transistors"
+  ],
+  "a": 2,
+  "x": "In a-Se the electrons and holes move along field lines to the pixel electrodes, so there is essentially no lateral spread. In CsI, light spreads in the needles and scattering reduces the MTF. a-Se has a lower atomic number (34) than caesium or iodine (55 and 53), so it absorbs less at high kV. A thicker layer does not blur less in an indirect panel. The readout transistors do not change the MTF."
+ },
+ {
+  "id": "dxa-025",
+  "t": "dxdetectors",
+  "lv": 2,
+  "q": "A stationary grid with a line frequency close to the sampling frequency of a digital receptor produces which artefact?",
+  "o": [
+   "Image lag",
+   "Pincushion distortion",
+   "Veiling glare",
+   "A moiré pattern from aliasing"
+  ],
+  "a": 3,
+  "x": "When the grid line frequency and the sampling frequency are close, aliasing produces a low-frequency beat pattern (moiré). Lag is residual signal after exposure, pincushion is image-intensifier geometry and veiling glare is scattered light in an intensifier. Remedies are a different line density, a moving grid or suppression by software."
+ },
+ {
+  "id": "dxa-026",
+  "t": "dxdetectors",
+  "lv": 2,
+  "q": "Which sequence correctly describes the pre-processing of raw flat-panel data?",
+  "o": [
+   "Subtract the dark image, divide by the gain map, replace defective pixels by interpolation",
+   "Divide by the dark image, subtract the gain map, then add the defective pixels",
+   "Replace defective pixels, then add the dark image and multiply by the gain map",
+   "Apply the look-up table first, then correct for gain and offset"
+  ],
+  "a": 0,
+  "x": "The offset (dark) is additive and is subtracted; the gain is multiplicative and is divided out, using a flat-field image with the dark already subtracted; defective pixels are filled from their neighbours. The display look-up table comes last, because it is non-linear and would corrupt the correction."
+ },
+ {
+  "id": "dxa-027",
+  "t": "dxdetectors",
+  "lv": 2,
+  "q": "How does a photon-counting detector with a threshold above the electronic noise differ from an energy-integrating detector?",
+  "o": [
+   "It gives more weight to high-energy photons",
+   "Each photon above the threshold counts once whatever its energy, and electronic noise below the threshold is not counted",
+   "It needs a scintillator to count photons",
+   "It has no charge-sharing problem"
+  ],
+  "a": 1,
+  "x": "An energy-integrating detector adds up the charge, so a photon contributes in proportion to its energy and electronic noise adds to the signal. A counting detector records pulses above the threshold, so each counts once and the noise floor is discarded. It does not use a scintillator (semiconductor materials give a charge pulse directly), and charge sharing between pixels is one of its main limits."
+ },
+ {
+  "id": "dxa-028",
+  "t": "dxdetectors",
+  "lv": 3,
+  "q": "A flat-panel detector has a pixel pitch of 0.15 mm. What is its Nyquist frequency?",
+  "o": [
+   "6.7 lp/mm",
+   "5.0 lp/mm",
+   "3.3 lp/mm",
+   "1.7 lp/mm"
+  ],
+  "a": 2,
+  "x": "f<sub>N</sub> = 1/(2p) = 1/(2 × 0.15 mm) = 3.33 lp/mm. 6.7 lp/mm is the sampling frequency 1/p, and 1.7 lp/mm is half of f<sub>N</sub>. A 0.1 mm pitch would give 5.0 lp/mm."
+ },
+ {
+  "id": "dxa-029",
+  "t": "dxdetectors",
+  "lv": 3,
+  "q": "An image intensifier has an input diameter of 23 cm and an output diameter of 2.5 cm, with a flux gain of 50. What is its brightness gain?",
+  "o": [
+   "About 460",
+   "About 85",
+   "About 1800",
+   "About 4200"
+  ],
+  "a": 3,
+  "x": "Minification gain = (23/2.5)<sup>2</sup> = 84.6, and the brightness gain is 84.6 × 50 = 4230. 460 uses the ratio of the diameters instead of the areas, 85 leaves out the flux gain, and 1800 is the value for the 15 cm magnification mode, (15/2.5)<sup>2</sup> × 50."
+ },
+ {
+  "id": "dxa-030",
+  "t": "dxdetectors",
+  "lv": 3,
+  "q": "A 600 µm CsI layer has a linear attenuation coefficient of 45 cm<sup>-1</sup> for the beam used. What fraction of the photons does it absorb?",
+  "o": [
+   "93%",
+   "63%",
+   "49%",
+   "99.9%"
+  ],
+  "a": 0,
+  "x": "The thickness is 0.06 cm, so μt = 2.7 and the absorbed fraction is 1 − e<sup>-2.7</sup> = 0.93. 99.9% would result from taking the thickness as 0.6 cm. 63% is 1 − 1/e, which applies to μt = 1, and 49% is the value for a 150 µm layer."
+ },
+ {
+  "id": "dxa-w01",
+  "t": "xraygen",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe how the x-ray spectrum and the beam change when, in turn, (a) the kVp is increased, (b) the mAs is increased, and (c) added filtration is increased, each alone.",
+  "points": [
+   "Raising the kVp raises the maximum photon energy (equal to the kVp) and shifts the spectrum and the mean energy upwards.",
+   "Raising the kVp increases the output roughly as kVp squared and raises the HVL; tungsten K lines appear only above 69.5 kV.",
+   "Raising the mAs scales the number of photons at every energy by the same factor, so the shape of the spectrum, the mean energy and the HVL are unchanged.",
+   "The output is proportional to the mAs (reciprocity), so doubling the mAs doubles the air kerma.",
+   "Added filtration removes low-energy photons preferentially, so the mean energy and the HVL rise while the maximum photon energy stays at the kVp.",
+   "Filtration lowers the output and the entrance surface dose, the latter by a larger fraction than the receptor dose, so the mAs may need to rise and the tube loading increases."
+  ],
+  "x": "kVp changes the shape and the size of the spectrum: the end-point moves, the mean energy rises, and the output grows roughly as kVp<sup>2</sup> (K lines appear once the K-shell binding energy of 69.5 keV is exceeded). The mAs only scales the number of photons, leaving the spectral shape and HVL as they were. Filtration reshapes the spectrum by taking out the soft photons, raising the mean energy and HVL, lowering the output, and so lowering the patient entrance dose more than the receptor dose. Candidates are expected to keep the three changes separate and to give the direction of change of each of output, mean energy, maximum energy and HVL."
+ },
+ {
+  "id": "dxa-w02",
+  "t": "xraygen",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Explain the line-focus principle and the heel effect. State how each influences image quality, and how each is used or controlled in practice.",
+  "points": [
+   "The actual focal spot is a rectangle on a target inclined at the anode angle θ to the central ray (the beam direction perpendicular to the tube axis).",
+   "Viewed from the receptor, the effective focal length is the actual length multiplied by sin θ, so a large target area is heated while the apparent source stays small.",
+   "A worked example, such as 10 mm at 12 degrees giving about 2.1 mm, or the statement that the width is unchanged.",
+   "A smaller angle gives a smaller spot but limits the field coverage at a given SID because of cut-off at the anode end.",
+   "The heel effect: photons made deeper in the target are attenuated more on the way to the anode side, so the intensity falls towards the anode.",
+   "The effect is larger for small angles and short SIDs; it is used by placing the cathode end over the thicker part of the patient, and it limits the field size on large receptors."
+  ],
+  "x": "The line-focus principle trades heat capacity against sharpness: a long track takes the heat, while the foreshortened projection acts as a small source, effective length = actual length × sin θ. The cost is a narrower useful field at a given distance. The heel effect is the intensity gradient along the anode-cathode axis caused by self-absorption in the target. Both are fixed by the design of the tube; the user chooses the focal spot size, the orientation and the SID."
+ },
+ {
+  "id": "dxa-w03",
+  "t": "radiography",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Compare anti-scatter grids, the air-gap technique and slot-scan imaging as ways of reducing scatter in projection radiography.",
+  "points": [
+   "A grid is an array of lead strips with radiolucent interspaces, defined by its ratio (height/interspace width) and line frequency; it absorbs scatter that arrives obliquely.",
+   "A higher grid ratio removes more scatter and raises the contrast improvement but also the Bucky factor, so the patient dose rises.",
+   "Grid errors include focused grids used off-distance or off-centre (cut-off), a grid tilted or upside down, and moiré with digital sampling.",
+   "An air gap lets scatter, which diverges, miss the receptor; it needs no grid and has a smaller dose penalty than a grid.",
+   "The air gap magnifies the image and raises geometric unsharpness, so a small focal spot and a long SID are needed.",
+   "Slot-scan uses a narrow fan with moving slits to detect almost no scatter, at the price of longer exposures, motion artefacts and higher tube loading."
+  ],
+  "x": "A good answer states how each technique works, what it costs in dose or sharpness, and where it is used. The grid is the default for thick body parts; the air gap suits chest and cases where a grid would require too much dose; slot-scan gives very low scatter but needs special hardware. None of them is needed for thin body parts."
+ },
+ {
+  "id": "dxa-w04",
+  "t": "radiography",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Explain the exposure index and deviation index used in digital radiography, how they are used in practice, and their limitations.",
+  "points": [
+   "The exposure index (EI) is a measure of the air kerma at the detector in the region of interest, defined in IEC 62494-1.",
+   "A target EI is set for each examination and protocol, and the deviation index DI = 10 log10(EI/target) compares an image with it.",
+   "DI = 0 is on target, +3 is about double the target kerma and -3 about half.",
+   "Uses: monitoring consistency of technique, detecting dose creep, finding underexposed noisy images, and auditing repeat rates.",
+   "Limitations: it is not a patient dose, and it depends on the segmentation and histogram analysis, which collimation, implants or a wrong body-part selection can upset; vendors' older indicators differ in scale."
+  ],
+  "x": "The EI describes the receptor, and only indirectly the patient. The wide latitude of digital receptors hides over- and underexposure on screen, so the indicator is the main tool for controlling the exposure. A strong answer gives the formula, one numerical example and at least one limitation."
+ },
+ {
+  "id": "dxa-w05",
+  "t": "dxdetectors",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Compare computed radiography, indirect flat-panel detectors and direct (a-Se) flat-panel detectors in terms of conversion process, spatial resolution and noise performance.",
+  "points": [
+   "CR: a photostimulable phosphor traps electrons in proportion to the air kerma and a scanning laser releases them as light that is read out.",
+   "CR resolution is limited by the laser spot and light scatter in the plate, and DQE is typically lower than for flat panels.",
+   "Indirect: a CsI needle or Gd2O2S scintillator converts x-rays to light, which an a-Si photodiode and TFT at each pixel convert to charge.",
+   "CsI needles guide light and give a good compromise of absorption and resolution; powder screens blur more.",
+   "Direct: a-Se converts photons to charge directly in a strong field, with no lateral spread, so the MTF is set by the pixel aperture.",
+   "a-Se (Z = 34) absorbs less than CsI above about 50 keV, so its DQE is lower in general radiography, but it is well suited to the low energies of mammography."
+  ],
+  "x": "The comparison should follow the chain: absorption, conversion, collection, readout. The weak points are: laser readout in CR (resolution, DQE), the light stage in indirect panels (spreading, fill factor), and the poor absorption of selenium at high kV. All digital receptors are limited at low dose by electronic noise."
+ },
+ {
+  "id": "dxa-w06",
+  "t": "dxdetectors",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Define the detective quantum efficiency (DQE), and explain why it falls with spatial frequency and at low exposure.",
+  "points": [
+   "DQE(f) is the ratio of the squared output SNR to the squared input SNR at spatial frequency f, and equals MTF squared divided by the product of photon fluence and normalised noise power spectrum.",
+   "DQE(0) cannot exceed the quantum absorption efficiency, and is reduced further by the variability of the gain (the Swank factor).",
+   "DQE falls with frequency because blur reduces the MTF faster than it reduces the noise power, and aliasing adds noise.",
+   "At low exposure additive electronic noise, which does not scale with the exposure, becomes a larger share of the noise, so DQE falls.",
+   "Noise-equivalent quanta NEQ = fluence × DQE sets the detectability of a feature, so a higher DQE allows the same image quality for a lower receptor dose."
+  ],
+  "x": "DQE is the standard measure of how well a receptor uses the photons it is given. A good answer gives the definition and the MTF-NPS formula, ties the low-frequency limit to absorption efficiency and Swank factor, and explains the two decline mechanisms."
+ },
+ {
+  "id": "dxa-p01",
+  "t": "xraygen",
+  "kind": "wp",
+  "marks": 6,
+  "q": "A three-phase generator (heat-unit factor 1.35) makes a series of 10 identical exposures of 90 kV, 320 mA and 0.20 s. The anode holds 120 000 HU before the series and its capacity is 300 000 HU. (a) Find the heat units for one exposure. (b) Find the stored heat after the series, as a percentage of the capacity. (c) After a further 90 s, the anode has cooled at an average of 700 HU/s; find the stored heat. (d) A rating limit allows 40 000 HU in a single exposure at 90 kV and 320 mA: find the longest time.",
+  "steps": [
+   "(a) HU = kV × mA × s × 1.35 = 90 × 320 × 0.20 × 1.35 = 7776 HU.",
+   "(b) Added heat = 10 × 7776 = 77 760 HU, so the stored heat is 120 000 + 77 760 = 197 760 HU, which is 197 760/300 000 = 65.9% of the capacity.",
+   "(c) Heat removed = 90 s × 700 HU/s = 63 000 HU, so the stored heat is 197 760 − 63 000 = 134 760 HU.",
+   "(d) t = 40 000/(90 × 320 × 1.35) = 40 000/38 880 = 1.03 s."
+  ],
+  "ans": "(a) 7776 HU; (b) 197 760 HU, 65.9% of capacity; (c) 134 760 HU; (d) 1.03 s.",
+  "x": "A common mistake is to omit the waveform factor (1.35 here) or to treat the cooling rate as constant: real cooling is faster at high anode temperature, so the mean rate is an assumption and the thermal characteristic chart should be used."
+ },
+ {
+  "id": "dxa-p02",
+  "t": "xraygen",
+  "kind": "wp",
+  "marks": 8,
+  "q": "The relative air kerma behind aluminium of thickness t (mm) in a narrow-beam arrangement is: 0 mm, 100; 1, 80; 2, 64.5; 3, 52.5; 4, 43; 5, 35; 6, 29; 8, 20; 10, 14. Interpolate linearly on a logarithmic scale between neighbouring points. Find (a) the first HVL, (b) the second HVL, (c) the homogeneity coefficient, and (d) the attenuation coefficient implied by the first HVL. (e) State what the data show about the beam.",
+  "steps": [
+   "(a) 50 lies between 3 mm (52.5) and 4 mm (43). t = 3 + ln(52.5/50)/ln(52.5/43) = 3 + 0.0488/0.1997 = 3.24 mm.",
+   "(b) The 25 level lies between 6 mm (29) and 8 mm (20). t = 6 + 2 × ln(29/25)/ln(29/20) = 6 + 2 × 0.1484/0.3716 = 6.80 mm. The second HVL is 6.80 − 3.24 = 3.55 mm.",
+   "(c) Homogeneity coefficient = HVL1/HVL2 = 3.24/3.55 = 0.91.",
+   "(d) μ = ln 2/HVL1 = 0.693/3.24 mm = 0.214 mm<sup>-1</sup> (2.14 cm<sup>-1</sup>).",
+   "(e) The second HVL is larger than the first and the homogeneity coefficient is below 1, so the beam is polyenergetic and hardens in the aluminium. Two first HVLs (6.49 mm) would give 25% if μ were constant, but the data give about 26.5%."
+  ],
+  "ans": "(a) 3.24 mm Al; (b) 3.55 mm Al; (c) 0.91; (d) 0.214 mm<sup>-1</sup>; (e) polyenergetic, hardening beam.",
+  "x": "Reading the HVL as a thickness for any 50% reduction, rather than the first one from the unfiltered beam, is a common error. The coefficient in (d) is an effective value, correct only for thicknesses near the first HVL."
+ },
+ {
+  "id": "dxa-p03",
+  "t": "xraygen",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A tube has an output of 48 µGy/mAs at 1 m for 80 kV. An abdominal exposure uses 80 kV and 25 mAs with a focus-to-skin distance of 75 cm; take the backscatter factor as 1.35. (a) Find the incident air kerma and the entrance surface air kerma (ESAK). (b) The technique is changed to 90 kV and 15 mAs at the same distance. Assuming output proportional to kV squared, find the new ESAK and the ratio to the old. (c) Say why the output alone cannot tell you the receptor dose.",
+  "steps": [
+   "(a) Incident air kerma = 48 × 25 × (100/75)<sup>2</sup> = 1200 × 1.778 = 2133 µGy.",
+   "ESAK = 2133 × 1.35 = 2880 µGy, about 2.9 mGy.",
+   "(b) Output at 90 kV = 48 × (90/80)<sup>2</sup> = 48 × 1.266 = 60.75 µGy/mAs.",
+   "Incident air kerma = 60.75 × 15 × 1.778 = 1620 µGy, so ESAK = 1620 × 1.35 = 2187 µGy.",
+   "Ratio = 2187/2880 = 0.76: the entrance dose falls by about 24%.",
+   "(c) Output describes the beam leaving the tube. The receptor dose also depends on the transmission through the patient, which rises steeply with kVp, so a change in technique must be judged with the patient attenuation (or measured on a phantom), not with the output alone."
+  ],
+  "ans": "(a) 2133 µGy and 2880 µGy; (b) 2187 µGy, a ratio of 0.76; (c) the receptor dose depends on patient transmission as well.",
+  "x": "Applying the inverse-square factor the wrong way round (using 0.75<sup>2</sup>) and quoting the incident kerma as the ESAK are the two usual errors."
+ },
+ {
+  "id": "dxa-p04",
+  "t": "radiography",
+  "kind": "wp",
+  "marks": 8,
+  "q": "At the receptor, the scatter-to-primary ratio in a thick abdomen without a grid is 3 (P = 1, S = 3). A grid transmits 70% of the primary and 10% of the scatter. Find (a) the total transmission and the Bucky factor, (b) the scatter-to-primary ratio and the scatter fraction with and without the grid, (c) the contrast relative to the primary-only contrast with and without the grid and the contrast improvement factor, (d) the selectivity, and (e) the mAs needed with the grid if 8 mAs gives the right receptor dose without it.",
+  "steps": [
+   "(a) Transmitted signal = 0.70 × 1 + 0.10 × 3 = 1.00 from an incident 4, so the total transmission is 0.25 and the Bucky factor is 1/0.25 = 4.0.",
+   "(b) Without the grid SPR = 3 and SF = 3/4 = 0.75. With the grid SPR = 0.30/0.70 = 0.43 and SF = 0.30/1.00 = 0.30.",
+   "(c) Contrast relative to the primary-only value = 1/(1 + SPR): 0.25 without and 0.70 with the grid. The improvement factor is K = 0.70/0.25 = 2.8.",
+   "(d) Selectivity = T<sub>p</sub>/T<sub>s</sub> = 0.70/0.10 = 7.0.",
+   "(e) mAs = 8 × 4.0 = 32 mAs, and the entrance dose rises by the same factor of 4."
+  ],
+  "ans": "(a) transmission 0.25, B = 4.0; (b) SPR 3 to 0.43, SF 0.75 to 0.30; (c) 0.25 to 0.70, K = 2.8; (d) 7.0; (e) 32 mAs.",
+  "x": "Do not quote the Bucky factor as the reciprocal of primary transmission only (1.43 here): it includes the transmitted scatter."
+ },
+ {
+  "id": "dxa-p05",
+  "t": "radiography",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A radiograph is taken at SID 150 cm with the object 20 cm in front of the receptor, a focal spot of 1.0 mm and a receptor pixel pitch of 0.15 mm. The object is 5 mm across. (a) Find the magnification and the image size. (b) Find the geometric unsharpness. (c) Combine the geometric unsharpness with the receptor blur (taken as the pixel pitch) in quadrature. (d) Repeat (b) and (c) with a 0.6 mm focal spot and say whether the change is worth making. (e) By what factor does the receptor air kerma change compared with SID 100 cm at the same mAs?",
+  "steps": [
+   "(a) SOD = 150 − 20 = 130 cm, M = 150/130 = 1.154, and the image size is 5 × 1.154 = 5.77 mm.",
+   "(b) U<sub>g</sub> = f(M − 1) = 1.0 × 0.154 = 0.154 mm.",
+   "(c) Total blur = √(0.154<sup>2</sup> + 0.15<sup>2</sup>) = √(0.0237 + 0.0225) = 0.215 mm at the receptor.",
+   "(d) With f = 0.6 mm, U<sub>g</sub> = 0.092 mm and the total = √(0.092<sup>2</sup> + 0.15<sup>2</sup>) = 0.176 mm, an 18% reduction in total blur. Worth doing if the lower rating of the small focal spot still allows a short enough exposure time.",
+   "(e) The receptor kerma varies as 1/distance<sup>2</sup>: (100/150)<sup>2</sup> = 0.44, so the same mAs gives less than half the dose, and the mAs must be raised by 2.25 to compensate."
+  ],
+  "ans": "(a) M = 1.15, image 5.8 mm; (b) 0.15 mm; (c) 0.21 mm; (d) 0.09 mm and 0.18 mm; (e) 0.44.",
+  "x": "When two blurs are comparable, improving one gives limited gain; here the receptor blur sets a floor of 0.15 mm."
+ },
+ {
+  "id": "dxa-p06",
+  "t": "radiography",
+  "kind": "wp",
+  "marks": 6,
+  "q": "A department's target exposure index for a lateral lumbar spine is 800. Local rule for this question: a deviation index between -1 and +1 is acceptable; between +1 and +3 no repeat, but technique is reviewed; below -1 the image is reviewed for noise; below -3 it is repeated. Image 1 has EI 1250 at 12.5 mAs, and image 2 has EI 500 at 6.3 mAs, both at the same kVp and geometry. Find (a) DI for each, (b) the action for each under the local rule, (c) the mAs that would have given the target for each, and (d) the relative quantum signal-to-noise ratio of image 2 compared with the target.",
+  "steps": [
+   "(a) DI<sub>1</sub> = 10 log<sub>10</sub>(1250/800) = 10 × 0.194 = +1.94. DI<sub>2</sub> = 10 log<sub>10</sub>(500/800) = -2.04.",
+   "(b) Image 1 lies between +1 and +3: no repeat, review the technique (the exposure was about 56% above the target). Image 2 lies between -1 and -3: review for noise, a repeat is not required by the rule but may be wanted if the noise obscures the finding.",
+   "(c) EI is proportional to the receptor kerma, so the target mAs is 12.5 × 800/1250 = 8.0 mAs for image 1 and 6.3 × 800/500 = 10.1 mAs for image 2.",
+   "(d) Quantum SNR varies as the square root of the kerma: √(500/800) = 0.79, so image 2 has about 21% lower SNR than the target."
+  ],
+  "ans": "(a) +1.94 and -2.04; (b) review technique for image 1, review noise for image 2; (c) 8.0 mAs and 10.1 mAs; (d) 0.79.",
+  "x": "The DI says nothing about the patient dose: the mAs scaling assumes that the kVp, geometry, filtration and grid are unchanged."
+ },
+ {
+  "id": "dxa-p07",
+  "t": "dxdetectors",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A detector is measured at an air kerma of 2.5 µGy. Take the fluence as 30 000 photons per mm<sup>2</sup> per µGy (a typical value for the radiographic test beam). At 1 lp/mm, MTF = 0.80 and NNPS = 1.6 × 10<sup>-5</sup> mm<sup>2</sup>. At 3 lp/mm, MTF = 0.35 and NNPS = 0.7 × 10<sup>-5</sup> mm<sup>2</sup>. (a) Find the fluence q. (b) Find the DQE at 1 and 3 lp/mm. (c) Find the NEQ at both frequencies. (d) At a kerma of 0.5 µGy the NNPS at 1 lp/mm rises to 1.0 × 10<sup>-4</sup> mm<sup>2</sup> and the MTF is unchanged: find the DQE and explain the change.",
+  "steps": [
+   "(a) q = 30 000 × 2.5 = 75 000 photons/mm<sup>2</sup>.",
+   "(b) DQE(1) = MTF<sup>2</sup>/(q × NNPS) = 0.64/(75 000 × 1.6 × 10<sup>-5</sup>) = 0.64/1.2 = 0.53. DQE(3) = 0.1225/(75 000 × 0.7 × 10<sup>-5</sup>) = 0.1225/0.525 = 0.23.",
+   "(c) NEQ = q × DQE = 75 000 × 0.533 = 40 000 per mm<sup>2</sup> at 1 lp/mm, and 75 000 × 0.233 = 17 500 per mm<sup>2</sup> at 3 lp/mm.",
+   "(d) q = 30 000 × 0.5 = 15 000 per mm<sup>2</sup>. DQE(1) = 0.64/(15 000 × 1.0 × 10<sup>-4</sup>) = 0.64/1.5 = 0.43.",
+   "If the noise were purely quantum, a fivefold fall in q would raise the NNPS fivefold, to 8.0 × 10<sup>-5</sup> mm<sup>2</sup>, and the DQE would stay at 0.53. The NNPS rose by 6.25 instead, because additive electronic noise does not fall with the exposure, so the DQE falls from 0.53 to 0.43: the detector is less efficient at low dose."
+  ],
+  "ans": "(a) 75 000 mm<sup>-2</sup>; (b) 0.53 and 0.23; (c) 40 000 and 17 500 mm<sup>-2</sup>; (d) 0.43, lower because of electronic noise.",
+  "x": "NNPS must be in mm<sup>2</sup> and q in photons per mm<sup>2</sup>; mixing mm and cm is the usual slip. The MTF is squared, not used directly."
+ },
+ {
+  "id": "dxa-p08",
+  "t": "dxdetectors",
+  "kind": "wp",
+  "marks": 6,
+  "q": "One pixel of a flat-panel detector reads 1450 in a clinical image. The dark image reads 100 and the flat-field image reads 2000 at that pixel. The mean of (flat − dark) over the panel is 1800. (a) Find the corrected value using S = (raw − dark)/(flat − dark) × mean(flat − dark). (b) Find the percentage error if only the offset were corrected. (c) A neighbouring pixel is defective. Its four neighbours read 1270, 1285, 1262 and 1291. Find the value to substitute. (d) Name one artefact of a gain map that is out of date.",
+  "steps": [
+   "(a) raw − dark = 1450 − 100 = 1350. flat − dark = 1900. S = 1350/1900 × 1800 = 1279.",
+   "(b) Offset-only value = 1350. The difference is 1350 − 1279 = 71, so the error is 71/1279 = 5.6% high.",
+   "(c) The mean of the four neighbours is (1270 + 1285 + 1262 + 1291)/4 = 5108/4 = 1277.",
+   "(d) An out-of-date gain map leaves fixed patterns (for example residual line or grid-like structure and ghost patterns); they show up as residual non-uniformity in a flat image."
+  ],
+  "ans": "(a) 1279; (b) 5.6% high; (c) 1277; (d) residual fixed-pattern non-uniformity.",
+  "x": "Forgetting to subtract the dark image from the flat field before dividing changes the gain by several percent."
+ }
+]

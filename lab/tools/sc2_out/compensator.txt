@@ -1,0 +1,5 @@
+compensator none: thin side / full side 1.139 +- 0.016  (51 s, 39174 hist/s)
+compensator cu1: thin side / full side 1.104 +- 0.011  (46 s, 43248 hist/s)
+compensator cu2: thin side / full side 1.042 +- 0.013  (45 s, 44393 hist/s)
+compensator cu3: thin side / full side 1.016 +- 0.016  (45 s, 44087 hist/s)
+compensator cu4: thin side / full side 0.986 +- 0.023  (46 s, 43438 hist/s)

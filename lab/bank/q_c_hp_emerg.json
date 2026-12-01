@@ -1,0 +1,571 @@
+[
+ {
+  "id": "hem-001",
+  "t": "hpemergency",
+  "lv": 2,
+  "q": "Under the IAEA Basic Safety Standards (GSR Part 3), an emergency worker may receive more than 50 mSv only in certain circumstances. Which of the following is NOT one of them?",
+  "o": [
+   "Protecting valuable equipment or property at the site",
+   "Actions to prevent severe deterministic effects or the development of catastrophic conditions",
+   "Actions to avert a large collective dose",
+   "Saving life or preventing serious injury"
+  ],
+  "a": 0,
+  "x": "Paragraph 4.15 of GSR Part 3 permits exceeding 50 mSv only for (a) saving life or preventing serious injury, (b) actions to prevent severe deterministic effects or catastrophic conditions that could significantly affect people and the environment, and (c) actions to avert a large collective dose. Protecting property is not on the list: no radiation risk to a worker is justified by the value of equipment alone. The other three are the permitted cases."
+ },
+ {
+  "id": "hem-002",
+  "t": "hpemergency",
+  "lv": 1,
+  "q": "In GSR Part 3 Table IV.2, what is the guidance value for the personal dose equivalent Hp(10) of an emergency worker undertaking actions to avert a large collective dose?",
+  "o": [
+   "50 mSv",
+   "Under 100 mSv",
+   "Under 500 mSv",
+   "Under 1000 mSv"
+  ],
+  "a": 1,
+  "x": "Table IV.2 gives under 100 mSv for actions to avert a large collective dose, and under 500 mSv both for life-saving actions and for actions to prevent severe deterministic effects or catastrophic conditions. The figure of 50 mSv is the level above which the special conditions of paragraph 4.15 apply, not a Table IV.2 guidance value. No Table IV.2 guidance value is 1000 mSv."
+ },
+ {
+  "id": "hem-003",
+  "t": "hpemergency",
+  "lv": 1,
+  "q": "Which statement best describes an emergency exposure situation?",
+  "o": [
+   "An exposure from the deliberate operation of a source, controlled by dose limits and constraints",
+   "An exposure from a source that is already present when a decision on control has to be made, such as radon in dwellings",
+   "An exposure that arises from an accident, malicious act or other unexpected event and requires prompt action to avoid or reduce adverse consequences",
+   "Any exposure that exceeds the annual dose limit for workers"
+  ],
+  "a": 2,
+  "x": "An emergency exposure situation is unexpected and needs prompt action. The second option describes an existing exposure situation, and the third a planned exposure situation. The last is wrong because dose limits do not define the situation and do not apply to the response in an emergency; a planned exposure that exceeds a limit is an incident in a planned situation, not an emergency."
+ },
+ {
+  "id": "hem-004",
+  "t": "hpemergency",
+  "lv": 1,
+  "q": "According to GSR Part 3 Table IV.1, for an acute external exposure of under 10 hours, precautionary urgent protective actions are taken under any circumstances when the projected red marrow dose reaches:",
+  "o": [
+   "0.1 Gy",
+   "25 Gy",
+   "5 Gy",
+   "1 Gy"
+  ],
+  "a": 3,
+  "x": "Table IV.1 gives 1 Gy for the red marrow. The value 0.1 Gy is the criterion for the fetus, 25 Gy at 0.5 cm depth applies to a tissue dose from close contact with a source (for example one carried in the hand or pocket), and 10 Gy to 100 cm<sup>2</sup> applies to the skin. 5 Gy is not a Table IV.1 criterion: it lies near the typical median lethal dose of untreated people, far above the level at which action is required."
+ },
+ {
+  "id": "hem-005",
+  "t": "hpemergency",
+  "lv": 2,
+  "q": "A projected effective dose of 70 mSv and a projected thyroid equivalent dose of 80 mSv in the first 7 days of a release are assessed. Using the generic criteria of GSR Part 3 Table A-1, which action is triggered? Consider only these two projected doses.",
+  "o": [
+   "Evacuation and iodine thyroid blocking",
+   "Iodine thyroid blocking only",
+   "Evacuation only",
+   "No urgent protective action"
+  ],
+  "a": 1,
+  "x": "The thyroid criterion is 50 mSv in the first 7 days, so iodine thyroid blocking is triggered by 80 mSv. The criterion for sheltering, evacuation and food restrictions is an effective dose of 100 mSv in the first 7 days, and 70 mSv does not exceed it. Evacuation on the effective dose alone is therefore not triggered by the generic criterion. Saying that no action is needed ignores the thyroid criterion."
+ },
+ {
+  "id": "hem-006",
+  "t": "hpemergency",
+  "lv": 2,
+  "q": "Why are operational intervention levels (OILs) used in the field instead of applying the dose-based generic criteria directly?",
+  "o": [
+   "OILs apply only to workers, while generic criteria apply to the public",
+   "OILs are legal dose limits that replace the generic criteria after the first week",
+   "OILs are always lower than generic criteria by a factor of ten, to give a safety margin",
+   "A projected dose cannot be measured; an OIL is a measurable quantity, such as a dose rate or surface contamination, that corresponds to a generic criterion"
+  ],
+  "a": 3,
+  "x": "Responders cannot measure a projected dose; they measure dose rates, contamination and concentrations. An OIL is calculated from the generic criterion with a model of nuclide mix, time and shielding, so it applies only under those assumptions. OILs are not limits, they do not have a fixed ratio to the criteria, and they are used for public protective actions as well as for workers."
+ },
+ {
+  "id": "hem-007",
+  "t": "hpemergency",
+  "lv": 2,
+  "q": "In the system of protection for emergency exposure situations, what is the role of a reference level?",
+  "o": [
+   "It is the level of dose or risk above which it is judged inappropriate to plan to allow exposures to occur, and below which optimisation of protection continues",
+   "It is a dose limit that must never be exceeded, with penalties if it is",
+   "It is the dose to the most exposed individual in the planned response",
+   "It is the dose rate at which an evacuation must start"
+  ],
+  "a": 0,
+  "x": "A reference level is a planning and optimisation tool: the strategy is designed so that residual doses are below it, and optimisation is continued below it. It is not a limit, and it can be exceeded in some individuals after the event. It is not the outcome of the response, and it is not a dose-rate trigger; triggers are generic criteria and OILs. GSR Part 3 (para. 4.8) asks for a reference level in terms of residual effective dose, typically 20 to 100 mSv, and states that its generic criteria (Table A-1) are compatible with that range."
+ },
+ {
+  "id": "hem-008",
+  "t": "hpemergency",
+  "lv": 3,
+  "q": "A lost source gives 60 mSv/h at 1 m (treat it as a small point source with no shielding or scatter). A worker recovers it with long tongs, standing 3 m away for 6 minutes. What is the dose?",
+  "o": [
+   "0.22 mSv",
+   "2.0 mSv",
+   "0.67 mSv",
+   "6.0 mSv"
+  ],
+  "a": 2,
+  "x": "By the inverse square law the rate at 3 m is 60/3<sup>2</sup> = 6.7 mSv/h. For 6 min = 0.1 h the dose is 6.7 × 0.1 = 0.67 mSv. Ignoring distance gives 6 mSv (60 × 0.1); dividing by 3 instead of 9 gives 2.0 mSv; dividing by 27 is an incorrect cube law and gives 0.22 mSv."
+ },
+ {
+  "id": "hem-009",
+  "t": "hpemergency",
+  "lv": 3,
+  "q": "Milk from grazing cattle after a release contains 4000 Bq/L of I-131 (half-life 8.0 days). The restriction level is 1000 Bq/L. Ignoring any further deposition, after how long does the concentration first fall to the restriction level?",
+  "o": [
+   "8 days",
+   "12 days",
+   "24 days",
+   "16 days"
+  ],
+  "a": 3,
+  "x": "The fall from 4000 to 1000 Bq/L is a factor of 4, which is two half-lives, so 2 × 8.0 = 16 days. One half-life (8 days) gives only 2000 Bq/L; 24 days is three half-lives and gives 500 Bq/L; 12 days would follow from averaging the two, which has no basis because decay is exponential. In practice further deposition and other nuclides would change the answer."
+ },
+ {
+  "id": "hem-010",
+  "t": "hpemergency",
+  "lv": 3,
+  "q": "A casualty with a compound fracture and bleeding arrives at an emergency department after an incident in which the clothing was contaminated with a gamma-emitting powder. What is the correct order of priority?",
+  "o": [
+   "Treat life-threatening injuries first while limiting spread by removing clothing and covering the wound, then decontaminate",
+   "Delay care until a radiation survey is complete",
+   "Full decontamination first, then treatment of the injuries",
+   "Give stable iodine to the casualty before any other care"
+  ],
+  "a": 0,
+  "x": "Life-threatening injuries take priority over decontamination, because contamination seldom endangers staff who use gloves and gowns and monitor themselves. Removing clothing removes most surface contamination and costs little time. Delaying care for a survey or full decontamination can kill. Stable iodine protects against radioiodine only, and has no part in the first minutes for a gamma-emitting powder of unknown type."
+ },
+ {
+  "id": "hem-011",
+  "t": "hpaccidents",
+  "lv": 3,
+  "q": "A top event needs initiating event A (probability 1 × 10<sup>−2</sup> per demand) AND either failure B (1 × 10<sup>−3</sup>) OR failure C (2 × 10<sup>−3</sup>), all independent. What is the probability of the top event?",
+  "o": [
+   "1.0 × 10<sup>−5</sup>",
+   "3.0 × 10<sup>−3</sup>",
+   "3.0 × 10<sup>−5</sup>",
+   "2.0 × 10<sup>−8</sup>"
+  ],
+  "a": 2,
+  "x": "The OR gate gives 1 − (1 − 0.001)(1 − 0.002) = 2.998 × 10<sup>−3</sup>, about 3 × 10<sup>−3</sup>. The AND gate then multiplies by 10<sup>−2</sup> to give 3.0 × 10<sup>−5</sup>. Using only B gives 10<sup>−5</sup>; omitting the AND with A leaves 3 × 10<sup>−3</sup>; multiplying all three probabilities treats the OR as an AND and gives 2 × 10<sup>−8</sup>."
+ },
+ {
+  "id": "hem-012",
+  "t": "hpaccidents",
+  "lv": 1,
+  "q": "What is a design basis accident?",
+  "o": [
+   "Any accident that has ever occurred at a similar facility",
+   "The accident that a facility is designed to withstand, with its safety systems working as designed, so that consequences stay within acceptable limits",
+   "The worst accident that can be imagined, whatever its likelihood",
+   "An accident whose cause is a design error"
+  ],
+  "a": 1,
+  "x": "A design basis accident is a specified accident against which the plant is designed so that the damage is limited and the releases stay within authorised limits. It is not the worst imaginable event: more severe events are beyond the design basis and are handled by emergency arrangements. It is also not defined by the cause of the accident or by historical occurrence alone."
+ },
+ {
+  "id": "hem-013",
+  "t": "hpaccidents",
+  "lv": 1,
+  "q": "What is the principal hazard to people near an accidental criticality excursion?",
+  "o": [
+   "Internal contamination from fission products inhaled in the first minute",
+   "Slow accumulation of dose from activated air over several days",
+   "Prompt external neutron and gamma dose in the first seconds",
+   "Chemical toxicity of the fissile material"
+  ],
+  "a": 2,
+  "x": "The burst of neutrons and gamma rays gives most of the dose within seconds, so protection depends on distance, shielding and immediate evacuation on the alarm. Fission-product contamination and activation contribute less and later. Chemical toxicity of uranium or plutonium is real but is not the dominant immediate hazard of the excursion."
+ },
+ {
+  "id": "hem-014",
+  "t": "hpaccidents",
+  "lv": 2,
+  "q": "Which feature of the 1987 Goiânia accident (IAEA report STI/PUB/815) best explains the large number of people who were contaminated?",
+  "o": [
+   "The caesium chloride source was removed from a teletherapy head in an abandoned clinic and ruptured, and the soluble powder was handled and spread by many people",
+   "The caesium-137 source was in a sealed and intact housing the whole time",
+   "The source was a small low-activity check source",
+   "The release was an airborne plume from a reactor"
+  ],
+  "a": 0,
+  "x": "A 50.9 TBq Cs-137 source in the form of caesium chloride was taken from its housing, ruptured, and the powder was handled, rubbed on skin and carried into homes. About 112 000 people were monitored and 249 were found contaminated. An intact source would not spread; the activity was very large, not small; and no reactor was involved."
+ },
+ {
+  "id": "hem-015",
+  "t": "hpaccidents",
+  "lv": 2,
+  "q": "In the 2000 to 2001 radiotherapy accident in Panama (IAEA report), which missing barrier would most probably have caught the error before 28 patients were affected?",
+  "o": [
+   "A larger shielding block",
+   "Replacing the cobalt-60 source",
+   "A faster treatment planning computer",
+   "Independent verification of the treatment time of the changed procedure, by manual calculation or a phantom measurement"
+  ],
+  "a": 3,
+  "x": "The changed method of entering blocks gave a treatment time about twice the correct value, and was used without a verification test. A manual calculation or a measurement in a water phantom would have found it at the first patient. Block size, computer speed and source replacement are unrelated to the cause."
+ },
+ {
+  "id": "hem-016",
+  "t": "hpaccidents",
+  "lv": 2,
+  "q": "What does defence in depth mean in the safety of a radiation facility?",
+  "o": [
+   "Using very thick shielding on every wall",
+   "Several independent levels of protection, so that failure of one does not result in harm",
+   "Burying the facility underground",
+   "Employing a large number of radiation workers"
+  ],
+  "a": 1,
+  "x": "Defence in depth means multiple, independent layers: prevention, control, mitigation and emergency response. Its value depends on independence, because a common-cause failure can defeat several layers at once. Thick shielding is one barrier, not the principle; location and staff numbers are unrelated to the concept."
+ },
+ {
+  "id": "hem-017",
+  "t": "hpaccidents",
+  "lv": 3,
+  "q": "Two redundant area monitors each fail on demand with probability 0.02. A common-cause beta factor of 0.1 applies. Using P(both fail) = βq + ((1 − β)q)<sup>2</sup>, what is the probability that both fail?",
+  "o": [
+   "2.3 × 10<sup>−3</sup>",
+   "4.0 × 10<sup>−4</sup>",
+   "2.0 × 10<sup>−2</sup>",
+   "1.8 × 10<sup>−4</sup>"
+  ],
+  "a": 0,
+  "x": "βq = 0.1 × 0.02 = 2.0 × 10<sup>−3</sup>, and ((1 − 0.1) × 0.02)<sup>2</sup> = (0.018)<sup>2</sup> = 3.2 × 10<sup>−4</sup>. The sum is 2.3 × 10<sup>−3</sup>, nearly six times the naive independent value of q<sup>2</sup> = 4 × 10<sup>−4</sup>, which would wrongly credit the redundancy fully. The single-channel value 2 × 10<sup>−2</sup> ignores the second monitor. 1.8 × 10<sup>−4</sup> is wrong arithmetic."
+ },
+ {
+  "id": "hem-018",
+  "t": "hpaccidents",
+  "lv": 3,
+  "q": "In a fault tree, an AND gate has inputs G1 (4 × 10<sup>−4</sup> per entry) and G2 (5 × 10<sup>−3</sup> per entry). There are 250 entries per year. What is the expected frequency of the top event per year?",
+  "o": [
+   "2 × 10<sup>−6</sup>",
+   "1.35",
+   "5 × 10<sup>−4</sup>",
+   "5 × 10<sup>−6</sup>"
+  ],
+  "a": 2,
+  "x": "Per entry the top event is 4 × 10<sup>−4</sup> × 5 × 10<sup>−3</sup> = 2 × 10<sup>−6</sup>, and 250 entries per year give 5 × 10<sup>−4</sup> per year. The value 2 × 10<sup>−6</sup> forgets the number of entries. 1.35 adds the probabilities (as for an OR gate) and then multiplies, which is wrong for an AND. 5 × 10<sup>−6</sup> is an arithmetic slip."
+ },
+ {
+  "id": "hem-019",
+  "t": "hpaccidents",
+  "lv": 1,
+  "q": "Which of the following is a function of a radiation safety committee, as listed in the NSW EPA radiation safety guideline?",
+  "o": [
+   "Calibrating the personal dosimeters of staff",
+   "Issuing licences to operate radiation sources",
+   "Setting the dose limits for workers in law",
+   "Reviewing incident reports and personal monitoring results"
+  ],
+  "a": 3,
+  "x": "The committee reviews incidents and personal monitoring results, among other duties such as reviewing safe working rules, training and the annual report. Calibration is a technical task of the dosimetry service. Dose limits are set in the regulatory framework, and licences are issued by the regulator, not by a local committee."
+ },
+ {
+  "id": "hem-020",
+  "t": "hptraining",
+  "lv": 1,
+  "q": "Which of the following is a measurable learning objective for a radiation safety induction?",
+  "o": [
+   "Understand radiation",
+   "Calculate the stay time for a task at a stated dose rate to keep the dose below a stated constraint",
+   "Appreciate the importance of safety",
+   "Be aware of the dose limits"
+  ],
+  "a": 1,
+  "x": "A measurable objective names an observable action and a standard: 'calculate' with the conditions given. Understand, appreciate and be aware of describe internal states that cannot be seen or assessed. Rewriting a vague objective as an action is the first step of good course design."
+ },
+ {
+  "id": "hem-021",
+  "t": "hptraining",
+  "lv": 1,
+  "q": "Which principle of adult learning is most important when planning induction for experienced staff?",
+  "o": [
+   "Adults need to know why they must learn something, and learn best from problems relevant to their work using their experience",
+   "Adults learn best when they are told what they must memorise",
+   "Adults cannot learn new skills",
+   "Adults learn best from a single long lecture"
+  ],
+  "a": 0,
+  "x": "Adult learning is motivated by relevance and by the need to know the reason, and it uses prior experience. Memorising without a purpose and long lectures give weak retention. The statement that adults cannot learn new skills is false."
+ },
+ {
+  "id": "hem-022",
+  "t": "hptraining",
+  "lv": 1,
+  "q": "In Kirkpatrick's four-level model of training evaluation, which level asks whether trainees' work practice has changed on the job?",
+  "o": [
+   "Reaction",
+   "Learning",
+   "Behaviour",
+   "Results"
+  ],
+  "a": 2,
+  "x": "Level 3 is behaviour: transfer to the job. Level 1 (reaction) records satisfaction, level 2 (learning) records knowledge or skill gained on a test, and level 4 (results) records outcomes such as fewer incidents or lower doses. The behaviour level is often missed because it needs observation after the course."
+ },
+ {
+  "id": "hem-023",
+  "t": "hptraining",
+  "lv": 2,
+  "q": "What is the purpose of a job-task analysis in designing a training programme?",
+  "o": [
+   "To select the room and the projector",
+   "To rank the trainees from best to worst",
+   "To decide the dose limit for the job",
+   "To identify the tasks of the role, their risks and the knowledge and skill each needs, so that training concentrates on what matters"
+  ],
+  "a": 3,
+  "x": "A job-task analysis ties training to the real work and its risk, so the critical tasks are trained first and in practice. It does not rank people, set dose limits (that is the regulator's and the programme's job) or choose equipment."
+ },
+ {
+  "id": "hem-024",
+  "t": "hptraining",
+  "lv": 2,
+  "q": "A radiation safety officer must explain a dose of 0.1 mSv to a worried non-technical group. Which approach is best?",
+  "o": [
+   "Quote the value in sieverts and refer to the regulations",
+   "Give the number with a familiar comparison (for example about 15 days of typical natural background), state that the risk is very small and not zero, and say what will be done to reduce it",
+   "Say there is no risk at all",
+   "Refuse to discuss numbers until a report is published"
+  ],
+  "a": 1,
+  "x": "Good risk communication respects the concern, gives the number with its meaning and honest uncertainty, and compares it with something familiar. Quoting only jargon does not help the audience decide. Saying 'no risk' conflicts with the linear no-threshold basis of protection and destroys trust when challenged. Refusing to give information increases fear."
+ },
+ {
+  "id": "hem-025",
+  "t": "hptraining",
+  "lv": 2,
+  "q": "What does constructive alignment mean in course design?",
+  "o": [
+   "All trainees are assessed with the same multiple-choice test, whatever the objectives",
+   "The course content is arranged alphabetically",
+   "The learning objectives, the teaching activities and the assessment all match each other",
+   "The trainer's slides follow the textbook chapters in order"
+  ],
+  "a": 2,
+  "x": "In constructive alignment the objective states what the learner will do, the activities let them practise it, and the assessment tests it. If the objective is to apply, a recall test is a mismatch. The other options describe sequencing or uniform testing, not alignment."
+ },
+ {
+  "id": "hem-026",
+  "t": "hptraining",
+  "lv": 3,
+  "q": "A cohort's mean score rises from 40% before training to 70% after. What is the normalised gain g = (post − pre)/(100 − pre)?",
+  "o": [
+   "0.50",
+   "0.43",
+   "0.30",
+   "0.75"
+  ],
+  "a": 0,
+  "x": "g = (70 − 40)/(100 − 40) = 30/60 = 0.50. The raw gain of 0.30 divides by the maximum score instead of by the room for improvement; 0.43 divides by the post-training score (30/70); 0.75 divides by the pre-training score (30/40), which is not the room for improvement either."
+ },
+ {
+  "id": "hem-027",
+  "t": "hptraining",
+  "lv": 3,
+  "q": "In a test, 8 of the 10 trainees in the upper-scoring group and 3 of the 10 in the lower-scoring group answered an item correctly. What is the discrimination index D = (U − L)/n?",
+  "o": [
+   "0.80",
+   "0.55",
+   "0.30",
+   "0.50"
+  ],
+  "a": 3,
+  "x": "D = (8 − 3)/10 = 0.50, which is a good item (above about 0.3 is usually accepted). 0.55 is the difficulty of the item across both groups (11/20), not D; 0.30 and 0.80 are the proportions correct in the lower and the upper group."
+ },
+ {
+  "id": "hem-w01",
+  "t": "hpemergency",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe the system of protection used in an emergency exposure situation. Include the roles of the reference level, the generic criteria and the operational intervention levels.",
+  "points": [
+   "Dose limits do not apply in an emergency; protection is optimised and justified against a reference level (a level of dose or risk above which it is judged inappropriate to plan to allow exposures, with optimisation continued below it)",
+   "Justification: each protective action must do more good than harm, including the harm of disruption and panic",
+   "A protection strategy is planned in advance and expressed as generic criteria: projected doses (those that would be received without action) or doses already received, at which actions are taken",
+   "A correct example of a generic criterion with its value and action (GSR Part 3), for example: acute red marrow 1 Gy triggers urgent action under any circumstances; thyroid 50 mSv in 7 days gives iodine blocking; effective dose 100 mSv in 7 days gives sheltering, evacuation and food restrictions; 100 mSv in the first year gives relocation",
+   "The Table A-1 criteria are compatible with a reference level set as a residual effective dose from all exposure pathways, typically in the range 20 to 100 mSv",
+   "A projected dose cannot be measured, so operational intervention levels (OILs) are derived: a measurable quantity (dose rate, surface contamination, concentration in food or milk) corresponding to a generic criterion for a stated nuclide mix, time and shielding, and they must be recalculated if the assumptions fail"
+  ],
+  "x": "In an emergency exposure situation limits would be impossible to meet and would block rescue, so the system uses optimisation below a reference level, with each action justified. The strategy is converted into generic criteria, which are doses (for example 1 Gy to the red marrow for urgent action, 50 mSv thyroid for iodine blocking, 100 mSv effective in 7 days for sheltering and evacuation). Responders measure dose rates and contamination, so OILs translate each criterion into measurable values using a model; the model's assumptions must be stated and checked against the actual release."
+ },
+ {
+  "id": "hem-w02",
+  "t": "hpemergency",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Describe how the exposure of emergency workers is controlled according to the IAEA Basic Safety Standards.",
+  "points": [
+   "No emergency worker should receive more than 50 mSv, except for saving life or preventing serious injury, preventing severe deterministic effects or catastrophe, or averting a large collective dose",
+   "In those exceptions reasonable efforts keep doses below the Table IV.2 guidance values: under 500 mSv for life saving and for preventing severe effects or catastrophe, under 100 mSv for averting a large collective dose (Hp(10), external, strongly penetrating radiation)",
+   "Workers who might exceed 50 mSv volunteer, are informed in advance of the risks and protective measures, and are trained as far as possible",
+   "Weakly penetrating radiation, contamination and intakes are to be prevented by all possible means (respirators, protective clothing, contamination control), since the guidance values do not cover them",
+   "Practical control: briefed tasks, time limits, turn-back dose or dose rate, electronic dosimeters with alarms, rotation of workers, and assessment and recording of doses"
+  ],
+  "x": "The 50 mSv level is the control level for emergency work, and it may be exceeded only for the three purposes the standard lists. For those, the guidance values of Table IV.2 apply to the external dose Hp(10). Participation above 50 mSv is voluntary with prior information. The values do not cover the dose from contamination or from weakly penetrating radiation, so those exposures are prevented with respirators and clothing. In practice a plan for each task uses a turn-back level, alarming dosimeters and rotation, and the doses are recorded."
+ },
+ {
+  "id": "hem-w03",
+  "t": "hpaccidents",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Using the Goiânia accident of 1987 as an example, discuss the failures that allowed it to happen and the lessons for the control of sealed sources and for emergency response.",
+  "points": [
+   "The 50.9 TBq Cs-137 source stayed in a teletherapy head in an abandoned clinic, without effective custody or security; scavengers removed the source assembly (10 to 13 September 1987) and the capsule was ruptured on 18 September",
+   "The chemical form, soluble and fine caesium chloride powder, was easily spread, handled and rubbed on skin, giving external and internal exposure to many people",
+   "Recognition was delayed: the accident was discovered on 28 September, about 15 days after the source was removed, so doses accumulated and contamination spread",
+   "Consequences: about 112 000 people monitored, 249 contaminated, four deaths, 28 with radiation burns, and demolition of seven residences with about 3500 m<sup>3</sup> of waste",
+   "Source control lessons: inventory and custody of disused sources, security, disposal of obsolete equipment, and a duty to notify when a source cannot be accounted for",
+   "Response lessons: early monitoring by a physicist with a survey meter, triage at a designated area, decorporation with Prussian blue, cytogenetic dose assessment, and public communication to prevent strain on resources from the worried unexposed"
+  ],
+  "x": "The accident combined a large unsecured source, a dispersible chemical form and a delay in recognition. Nobody recognised the hazard until people became ill and a physicist used an instrument. The lessons are source control (account for every source through its whole life), early detection by trained staff with instruments, and graded response with triage, decontamination, decorporation and clear communication, as the IAEA report records."
+ },
+ {
+  "id": "hem-w04",
+  "t": "hpaccidents",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Explain how a fault tree is built and used, including the meaning of AND and OR gates, minimal cut sets and common-cause failure.",
+  "points": [
+   "A fault tree starts from a defined undesired top event and works backward to the basic events that can cause it",
+   "An AND gate needs all its inputs, and for independent events the probability is the product; an OR gate needs any input, with probability 1 − (1 − P1)(1 − P2), about the sum for small values",
+   "A minimal cut set is the smallest combination of basic events that causes the top event; single-event cut sets are the weak points, and the cut sets are ranked by probability",
+   "The top-event probability is calculated from basic-event data (per demand or per year, not mixed) and multiplied by the demand rate to give a frequency",
+   "Common-cause failure (shared power, shared maintenance error, shared design fault) defeats redundancy; with a beta factor the pair failure is about βq + ((1 − β)q)<sup>2</sup>, much larger than q<sup>2</sup>"
+  ],
+  "x": "A fault tree is a logic diagram from top event to basic events. Gates combine probabilities. The minimal cut sets show which short combinations matter most. The calculation is only as good as the independence assumption, so the common-cause terms must be included. A fault tree is used to compare design options, find single points of failure and set test intervals for unrevealed failures such as a dead monitor."
+ },
+ {
+  "id": "hem-w05",
+  "t": "hptraining",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Describe how you would plan a one-hour radiation safety induction for new staff in a hospital.",
+  "points": [
+   "Analyse the need: who the staff are, the tasks they will do near sources and the risks (job-task analysis)",
+   "Write measurable objectives with action verbs and a standard, for example locate the controlled areas and state what to do on an alarm",
+   "Align activities with the objectives: short input, practice of the entry and alarm response, questions from the group, an example from a case history",
+   "Time the session realistically with a few objectives, a hook at the start, checks of understanding and a summary with actions",
+   "Assess against the objectives with a short practical or written check, record attendance and results, and evaluate later (behaviour at work, incidents) to improve the course"
+  ],
+  "x": "A good induction starts from what staff must do. The planner analyses the roles, writes objectives such as 'identify the area signs and respond to the alarm', and designs activities that give practice. One hour allows about three objectives, a hook and a summary. The assessment tests the same actions. Records show who was trained and when, and a later review of behaviour and incident reports shows whether the course worked."
+ },
+ {
+  "id": "hem-w06",
+  "t": "hptraining",
+  "kind": "sa",
+  "marks": 5,
+  "q": "A candidate must prepare a work project or assignment on a radiation protection problem and defend it orally. Describe how the project should be structured and how to prepare for the oral questions.",
+  "points": [
+   "Select a real, bounded problem with data available, and state the scope and objectives",
+   "Set out the legal and standards basis: the code, limits, guidelines and licence conditions that apply",
+   "Describe the method, data, instruments and assumptions, then the results with units and uncertainties, checked against an independent estimate",
+   "Discuss limitations and make recommendations that are specific, owned and costed, with references",
+   "Prepare the presentation (about a slide a minute, conclusion first) and rehearse questions: the key assumption, a stronger source, the regulator's requirement, and what action would follow, admitting what was not measured"
+  ],
+  "x": "A sound project resembles a short consultancy report. The structure runs from problem and scope through the legal basis, method, results and discussion to recommendations. The oral defence tests whether the candidate understands the assumptions and can act. Preparation includes rehearsing questions on the largest uncertainty and on what would change if the source were stronger, and honest statements about what was not done."
+ },
+ {
+  "id": "hem-p01",
+  "t": "hpemergency",
+  "kind": "wp",
+  "marks": 6,
+  "q": "Source recovery plan. A lost Cs-137 source reads 40 mSv/h at 1 m (treat as a point source, no shielding or scatter). It is to be picked up with tongs and placed in a container, which needs 30 minutes of total work with the hands at 1.5 m from the source. (a) What is the dose rate at 1.5 m? (b) What is the dose to one person for a 4 minute task there? (c) The operational constraint is 5 mSv per person: what time may each person work, and how many people are needed for 30 minutes of work? (d) What would the dose per minute be if someone picked the source up by hand at 0.3 m?",
+  "steps": [
+   "(a) Inverse square: 40 mSv/h × (1/1.5)<sup>2</sup> = 40/2.25 = 17.8 mSv/h.",
+   "(b) 17.8 mSv/h × (4/60) h = 1.19 mSv.",
+   "(c) Time per person = 5 mSv / 17.8 mSv/h = 0.281 h = 16.9 min.",
+   "People needed = 30 min / 16.9 min = 1.78, which rounds up to 2 people. If each works 15 min, each receives 17.8 × 0.25 = 4.4 mSv.",
+   "(d) At 0.3 m the rate is 40/0.3<sup>2</sup> = 444 mSv/h, or 7.4 mSv every minute, so one minute by hand is already above the 5 mSv constraint.",
+   "State the assumptions: point source, no scatter or shielding, and that the rate at 1 m was measured with a suitable instrument (an ionisation chamber, not a saturating Geiger-Müller tube)."
+  ],
+  "ans": "(a) 17.8 mSv/h; (b) 1.19 mSv; (c) 16.9 min each, 2 people (4.4 mSv each for 15 min); (d) 444 mSv/h, 7.4 mSv per minute.",
+  "x": "Common errors: forgetting to square the distance ratio, rounding the number of workers down, and ignoring that a rate measured at 1 m on a saturating instrument can read low."
+ },
+ {
+  "id": "hem-p02",
+  "t": "hpemergency",
+  "kind": "wp",
+  "marks": 7,
+  "q": "Ground deposit and an OIL. After a release the ambient dose rate from ground deposit, mainly Cs-137, is 30 µSv/h measured 5 days after the release. Assume the dose rate falls exponentially with an effective half-life of 2.0 years (physical decay and weathering together) from this value, and that a person's dose is 0.4 of the open-field dose (occupancy and shielding combined). Treat the ambient dose rate as the open-field effective dose rate. The generic criterion is an effective dose of 100 mSv in the first year (temporary relocation). (a) Calculate the projected first-year dose. (b) Is the criterion exceeded? (c) What measured dose rate at 5 days corresponds to the criterion (the OIL)? (d) Name two reasons this OIL would have to be recalculated.",
+  "steps": [
+   "Decay constant: λ = ln 2 / 2.0 y = 0.3466 per year.",
+   "Time-integral over one year = (1 − e<sup>−λ × 1</sup>)/λ = (1 − 0.7071)/0.3466 = 0.845 y; in hours 0.845 × 8760 h = 7403 h.",
+   "(a) Open-field dose = 30 µSv/h × 7403 h = 222 mSv; with the factor 0.4 the projected dose is 88.8 mSv.",
+   "(b) 88.8 mSv is below 100 mSv (a margin of 1.13), so the criterion is not exceeded at this measured rate.",
+   "(c) OIL = 100 mSv / (0.4 × 7403 h) = 33.8 µSv/h at 5 days.",
+   "(d) The OIL depends on the nuclide mix (short-lived nuclides give a faster fall and a different dose per unit rate), the time after release, weathering, the shielding and occupancy factor for the population, and the instrument response; if any of these differ from the assumptions the OIL changes."
+  ],
+  "ans": "(a) about 89 mSv; (b) not exceeded; (c) OIL of about 34 µSv/h; (d) nuclide mix and time after release, shielding or occupancy, weathering.",
+  "x": "Common errors: multiplying by 8760 h without the decay integral (this gives 105 mSv and the wrong conclusion), using the physical half-life only, and forgetting the occupancy and shielding factor."
+ },
+ {
+  "id": "hem-p03",
+  "t": "hpemergency",
+  "kind": "wp",
+  "marks": 6,
+  "q": "Criticality quick sort. A criticality excursion in a process area gave an estimated dose of 8 Gy to a worker standing 2 m from the vessel. Other workers were at 4 m, 7 m and 10 m, and one more at 7 m was behind a thick concrete wall. As a first estimate assume the dose falls with the inverse square of distance and ignore scatter and shielding for the unshielded workers. The generic criterion for red marrow in acute exposure is 1 Gy. (a) Estimate the dose at 4 m, 7 m and 10 m. (b) Which workers exceed 1 Gy? (c) At what distance is the dose 1 Gy? (d) What caution applies to this estimate?",
+  "steps": [
+   "(a) D(d) = 8 Gy × (2/d)<sup>2</sup>. At 4 m: 8 × 0.25 = 2.0 Gy. At 7 m: 8 × (2/7)<sup>2</sup> = 8 × 0.0816 = 0.65 Gy. At 10 m: 8 × 0.04 = 0.32 Gy.",
+   "(b) The worker at 2 m (8 Gy) and the worker at 4 m (2.0 Gy) exceed 1 Gy; the unshielded workers at 7 m and 10 m are below it on this estimate.",
+   "(c) The 1 Gy distance is d = 2 m × √(8/1) = 2 × 2.83 = 5.7 m.",
+   "(d) The estimate ignores scatter from walls and floor (which raises the dose), shielding by equipment (which lowers it), the neutron and gamma contributions, and the real geometry; it is a first sort to send the most exposed to hospital quickly, to be replaced by activation measurements (blood sodium), clinical signs and dosimetry. The worker behind the concrete wall must be assessed on the wall and not on distance alone.",
+   "Action: the workers at 2 m and 4 m go to hospital first for medical assessment; the others are examined and counted, and none is released without a dose estimate."
+  ],
+  "ans": "(a) 2.0 Gy at 4 m, 0.65 Gy at 7 m, 0.32 Gy at 10 m; (b) workers at 2 m and 4 m; (c) 5.7 m; (d) inverse square is a first estimate only.",
+  "x": "Common errors: using a linear fall with distance, treating a quick-sort estimate as a dose assessment, and assuming that doses under 1 Gy need no medical follow-up."
+ },
+ {
+  "id": "hem-p04",
+  "t": "hpaccidents",
+  "kind": "wp",
+  "marks": 8,
+  "q": "Fault tree for an overexposure. In an irradiator room the top event is a person entering while the source is exposed. It needs G1 AND G2. G1, the source is exposed when the door opens, is A OR B: A is a door interlock failure (1 × 10<sup>−3</sup> per entry) and B is a source-return failure (5 × 10<sup>−4</sup> per entry). G2, the entrant is not warned, is C AND D: C is the area monitor failing (2 × 10<sup>−2</sup> per entry, unrevealed) and D is the entrant not checking a portable meter (0.1). There are 600 entries per year. (a) Calculate P(G1), P(G2), and the top-event probability per entry and per year. (b) A second area monitor, identical (q = 2 × 10<sup>−2</sup>), is added. Calculate the top event if the two monitors are independent. (c) Recalculate with a common-cause beta factor of 0.1 for the pair, using P(both fail) = βq + ((1 − β)q)<sup>2</sup>. (d) Comment.",
+  "steps": [
+   "(a) P(G1) = 1 − (1 − 10<sup>−3</sup>)(1 − 5 × 10<sup>−4</sup>) = 1.50 × 10<sup>−3</sup>.",
+   "P(G2) = 2 × 10<sup>−2</sup> × 0.1 = 2.0 × 10<sup>−3</sup>.",
+   "Top event per entry = 1.50 × 10<sup>−3</sup> × 2.0 × 10<sup>−3</sup> = 3.0 × 10<sup>−6</sup>; per year = 600 × 3.0 × 10<sup>−6</sup> = 1.8 × 10<sup>−3</sup> (about once in 550 years).",
+   "(b) Independent second monitor: P(both monitors fail) = 4 × 10<sup>−4</sup>, P(G2) = 4 × 10<sup>−4</sup> × 0.1 = 4 × 10<sup>−5</sup>, top event = 1.50 × 10<sup>−3</sup> × 4 × 10<sup>−5</sup> = 6.0 × 10<sup>−8</sup> per entry, 3.6 × 10<sup>−5</sup> per year.",
+   "(c) With β = 0.1: P(both fail) = 0.1 × 0.02 + (0.9 × 0.02)<sup>2</sup> = 2.0 × 10<sup>−3</sup> + 3.24 × 10<sup>−4</sup> = 2.32 × 10<sup>−3</sup>; P(G2) = 2.32 × 10<sup>−4</sup>; top event = 1.50 × 10<sup>−3</sup> × 2.32 × 10<sup>−4</sup> = 3.5 × 10<sup>−7</sup> per entry, or 2.1 × 10<sup>−4</sup> per year.",
+   "(d) The independent calculation overstates the benefit of the second monitor: with common cause the improvement is a factor of about 8.6 (3.0 × 10<sup>−6</sup> to 3.5 × 10<sup>−7</sup>) instead of 50. Reduce the common cause with diverse monitors (a different type or supply), separate power, and a test interval, because the monitor failure is unrevealed. Further gains then need the door interlock and source return (G1) and the human step (D) to be improved."
+  ],
+  "ans": "(a) 1.5 × 10<sup>−3</sup>; 2.0 × 10<sup>−3</sup>; 3.0 × 10<sup>−6</sup> per entry, 1.8 × 10<sup>−3</sup> per year; (b) 6.0 × 10<sup>−8</sup> per entry; (c) 3.5 × 10<sup>−7</sup> per entry (2.1 × 10<sup>−4</sup> per year); (d) common cause limits the gain to about a factor of 9.",
+  "x": "Common errors: adding where an AND needs multiplying, using q<sup>2</sup> for redundant channels that share a cause, and mixing per-demand and per-year probabilities."
+ },
+ {
+  "id": "hem-p05",
+  "t": "hpaccidents",
+  "kind": "wp",
+  "marks": 7,
+  "q": "A treatment time check, after the Panama accident. A cobalt-60 treatment of 2.00 Gy per fraction at a depth with percentage depth dose 0.68 is planned. Dose rate at the calibration point (maximum, reference field) is 0.85 Gy/min, the field-size factor is 0.98, and the block and tray transmission is 0.97. The planning system prints a treatment time of 7.28 min. (a) Calculate the treatment time by hand. (b) What is the deviation of the printed time, and is it within a 5% tolerance? (c) If it were used, what dose per fraction would be delivered, and what would 20 fractions give compared with the prescription? (d) Which barrier would catch the error, and what happened in Panama?",
+  "steps": [
+   "(a) t = D / (dose rate × PDD × field factor × transmission) = 2.00 / (0.85 × 0.68 × 0.98 × 0.97) = 2.00 / 0.5495 = 3.64 min.",
+   "(b) Ratio 7.28 / 3.64 = 2.00, a deviation of +100%. A 5% tolerance is ±0.18 min on 3.64 min; the printed time is 3.64 min above the hand value, about 20 times the tolerance, so it fails.",
+   "(c) The delivered dose per fraction would be 2.00 × 2.00 = 4.00 Gy; over 20 fractions 80 Gy against the prescribed 40 Gy, an excess of 40 Gy.",
+   "(d) An independent manual calculation, or a measurement in a water phantom, of every new or changed procedure before treating a patient would catch it at once; so would a check of the first treatment time of each patient.",
+   "In Panama the changed method of entering shielding blocks gave times about twice the correct values, there was no verification test, 28 patients were treated between August 2000 and March 2001, technologists did not question treatment times about twice those of similar patients, and the error was found only when continuing symptoms led to an investigation in March 2001."
+  ],
+  "ans": "(a) 3.64 min; (b) +100%, fails the 5% tolerance; (c) 4.00 Gy per fraction, 80 Gy over 20 fractions against 40 Gy; (d) independent verification of the changed procedure.",
+  "x": "Common errors: omitting the transmission factor, and treating the planning system printout as independent evidence of its own correctness."
+ },
+ {
+  "id": "hem-p06",
+  "t": "hptraining",
+  "kind": "wp",
+  "marks": 6,
+  "q": "Evaluating a training course. 20 trainees took a 25-item pre-test (mean 11.2) and a post-test (mean 19.4). Trainees are ranked on the post-test and the top 6 (upper) and bottom 6 (lower) are compared on item 7: 5 of 6 upper and 2 of 6 lower answered it correctly, and 12 of all 20 got it right. Five judges set an Angoff standard for a 5-item practical check, with mean probabilities for a borderline candidate of 0.8, 0.6, 0.7, 0.5 and 0.9. (a) Calculate the normalised gain. (b) Calculate the difficulty and the discrimination index of item 7. (c) Calculate the Angoff cut score. (d) Which Kirkpatrick levels have been measured, and what would you add?",
+  "steps": [
+   "(a) g = (post − pre)/(max − pre) = (19.4 − 11.2)/(25 − 11.2) = 8.2/13.8 = 0.59.",
+   "(b) Difficulty p = 12/20 = 0.60 (an item of medium difficulty). Discrimination D = (5 − 2)/6 = 0.50, which discriminates well.",
+   "(c) Angoff: sum of the mean probabilities = 0.8 + 0.6 + 0.7 + 0.5 + 0.9 = 3.5 items of 5, a cut score of 70%, so a candidate needs 4 of 5 (3.5 rounds up).",
+   "(d) Learning (level 2) has been measured by the tests. Reaction (level 1) needs a feedback form. Add level 3, behaviour on the job after about 3 months (observation, audits of badge use and survey practice), and level 4, results (incidents, dose records).",
+   "For safety-critical tasks such as using an instrument, require a practical pass in each task instead of relying on the mean score."
+  ],
+  "ans": "(a) g = 0.59; (b) p = 0.60, D = 0.50; (c) 3.5 of 5 (70%), so 4 of 5 needed; (d) level 2 measured; add 1, 3 and 4.",
+  "x": "Common errors: dividing the gain by the maximum score instead of by the room for improvement, mixing up difficulty and discrimination, and averaging away a failed critical task."
+ }
+]

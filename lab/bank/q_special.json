@@ -1,0 +1,1109 @@
+[
+ {
+  "id": "pr-001",
+  "t": "proton",
+  "lv": 1,
+  "q": "By which process do protons of therapeutic energy (about 70 MeV to 250 MeV) lose most of their energy as they travel through tissue?",
+  "o": [
+   "Bremsstrahlung emission as the protons are decelerated in the electric field of atomic nuclei",
+   "Non-elastic nuclear reactions with the oxygen and carbon nuclei of the tissue",
+   "Inelastic Coulomb collisions with atomic electrons (ionisation and excitation)",
+   "Elastic Coulomb scattering from atomic nuclei, which transfers recoil energy to them"
+  ],
+  "a": 2,
+  "x": "Almost all of the energy is lost in a very large number of Coulomb collisions with atomic electrons, each removing only a small fraction of the proton's energy; this is the collision (electronic) stopping power described by the Bethe formula. Radiative losses are negligible because the proton is about 1836 times heavier than an electron. Nuclear reactions remove about 1% of the protons per centimetre of water, which matters for fluence and secondary particles but is not the main route of energy loss. Elastic nuclear scattering mainly changes direction, not energy."
+ },
+ {
+  "id": "pr-002",
+  "t": "proton",
+  "lv": 2,
+  "q": "Why does the depth-dose curve of a monoenergetic proton beam rise to a sharp Bragg peak just before the end of range?",
+  "o": [
+   "The stopping power varies roughly as the inverse square of the proton's speed, so the energy lost per unit path climbs steeply as the protons slow",
+   "Nuclear reactions become far more probable at low proton energy, so a large amount of extra energy is released locally in the last few millimetres of the range",
+   "Multiple Coulomb scattering turns many protons back on themselves, so that they cross the last few millimetres of the range several times",
+   "The protons capture electrons and become neutral hydrogen atoms, which then deposit all of their remaining kinetic energy at a single point"
+  ],
+  "a": 0,
+  "x": "In the Bethe formula the electronic stopping power is proportional to 1/β² (times a slowly varying logarithm), so a slower proton spends longer near each electron and transfers more energy per unit path. The dose therefore rises towards the end of range, and because all protons of one energy stop at nearly the same depth, the rise appears as a narrow peak. The tempting wrong idea is that nuclear reactions cause the peak; in fact their probability falls at low energy and they slightly lower the peak by removing primaries upstream."
+ },
+ {
+  "id": "pr-003",
+  "t": "proton",
+  "lv": 2,
+  "q": "Using the Bragg-Kleeman rule for water, R ≈ 0.0022 × E<sup>1.77</sup> (R in cm, E in MeV), what is the approximate range of a 100 MeV proton beam?",
+  "o": [
+   "About 0.39 cm",
+   "About 2.2 cm",
+   "About 22 cm",
+   "About 7.6 cm"
+  ],
+  "a": 3,
+  "x": "100<sup>1.77</sup> = 10<sup>3.54</sup> ≈ 3467, so R ≈ 0.0022 × 3467 ≈ 7.6 cm, close to the tabulated CSDA range of about 7.7 cm. Using an exponent of 1.5 gives 2.2 cm and an exponent of 2 gives 22 cm, while multiplying 100 by 1.77 instead of raising it to that power gives 0.39 cm. A useful sanity check is that the answer must lie between the typical values of about 4 cm at 70 MeV and 16 cm at 150 MeV."
+ },
+ {
+  "id": "pr-004",
+  "t": "proton",
+  "lv": 3,
+  "q": "A spread-out Bragg peak must cover depths from 10 cm to 16 cm in water. Using R ≈ 0.0022 × E<sup>1.77</sup> (R in cm, E in MeV), which span of proton energies places individual Bragg peaks from the proximal edge to the distal edge of this region?",
+  "o": [
+   "About 94 MeV to 150 MeV",
+   "About 117 MeV to 152 MeV",
+   "About 67 MeV to 85 MeV",
+   "About 135 MeV to 152 MeV"
+  ],
+  "a": 1,
+  "x": "Inverting the rule gives E = (R/0.0022)<sup>1/1.77</sup>. For R = 16 cm, E ≈ 152 MeV; for R = 10 cm, E ≈ 117 MeV. The most distal peak fixes the highest energy and the most proximal peak the lowest, so the span is about 117 MeV to 152 MeV. Scaling energy linearly with range from 150 MeV gives 94 MeV for the proximal peak, which is too low because range grows faster than energy. Taking R ∝ E² gives 67 MeV to 85 MeV, and 135 MeV corresponds to the middle of the region, not its proximal edge."
+ },
+ {
+  "id": "pr-005",
+  "t": "proton",
+  "lv": 1,
+  "q": "What is range straggling in a monoenergetic proton beam, and roughly how large is it in water?",
+  "o": [
+   "Statistical fluctuation in the energy lost by individual protons, giving a spread in stopping depth with a standard deviation of about 1% of the range",
+   "Lengthening of the path by multiple Coulomb scattering, giving a spread in stopping depth with a standard deviation of about 10% of the range",
+   "Loss of primary protons in nuclear reactions, giving a spread in stopping depth with a standard deviation of about 1 cm at every beam energy",
+   "Fluctuation in the energy leaving the accelerator, giving a spread in stopping depth that is zero for a truly monoenergetic proton beam"
+  ],
+  "a": 0,
+  "x": "Each proton undergoes a very large but random number of collisions with random energy transfers, so protons that start with identical energy stop at slightly different depths. The resulting distribution of ranges is nearly Gaussian with a standard deviation of roughly 1% of the range, so it is about 2 mm for a 20 cm range. Initial energy spread from the machine adds to this but is a separate effect, and straggling is present even for a perfectly monoenergetic beam."
+ },
+ {
+  "id": "pr-006",
+  "t": "proton",
+  "lv": 2,
+  "q": "The pristine Bragg peak of a 230 MeV proton beam in water is wider and has a lower peak-to-entrance dose ratio than that of a 70 MeV beam. What is the main reason?",
+  "o": [
+   "The stopping power of a proton near the end of its range is lower if that proton started with a higher energy, so the peak dose is reduced",
+   "Bremsstrahlung losses become comparable with collision losses above about 200 MeV, and the photons carry energy away from the peak",
+   "Protons of higher initial energy are scattered through larger angles in each centimetre of water, which blurs the peak in depth",
+   "Range straggling builds up along the path, so its width grows roughly in proportion to the range, and more primaries are lost on the way"
+  ],
+  "a": 3,
+  "x": "The standard deviation of range straggling is about 1% of the range, so it is about 0.4 mm for a 4 cm range but about 3 mm for a 33 cm range; the same energy is deposited over a wider depth interval, lowering and broadening the peak. In addition roughly 1% of primaries per centimetre are removed by nuclear reactions before reaching the peak. The stopping power at a given residual energy does not depend on the starting energy, and a higher-energy proton scatters less per centimetre, not more."
+ },
+ {
+  "id": "pr-007",
+  "t": "proton",
+  "lv": 2,
+  "q": "Non-elastic nuclear interactions remove about 1% of the remaining primary protons per centimetre of water. For a beam with a range of 20 cm, roughly what fraction of the incident primary protons survives to reach the Bragg peak?",
+  "o": [
+   "About 99%",
+   "About 82%",
+   "About 18%",
+   "About 13%"
+  ],
+  "a": 1,
+  "x": "The surviving fraction is 0.99<sup>20</sup> ≈ 0.82 (or e<sup>−0.2</sup> ≈ 0.82), so about 82% reach the peak and about 18% are lost on the way. Choosing 18% confuses the fraction lost with the fraction surviving, 99% applies the 1% loss once instead of per centimetre, and 13% applies it per millimetre. This loss of primary fluence is one reason the peak-to-entrance ratio falls as the beam energy rises."
+ },
+ {
+  "id": "pr-008",
+  "t": "proton",
+  "lv": 2,
+  "q": "Which statement about secondary neutrons in proton therapy is correct?",
+  "o": [
+   "They are produced only inside the patient, so the choice of delivery technique has no influence at all on the neutron dose received",
+   "They come mainly from proton bremsstrahlung followed by photonuclear reactions, in the same way as in a high-energy photon linac",
+   "They come from nuclear interactions in beam-line components and in the patient, and are generally fewer with pencil-beam scanning",
+   "They are produced only above about 250 MeV, so they can be neglected at the proton energies that are used for treatment"
+  ],
+  "a": 2,
+  "x": "Neutrons are released when protons undergo non-elastic nuclear reactions in any material they strike: scatterers, modulators, collimators, apertures and compensators as well as the patient. Passive scattering puts much more material in the beam close to the patient and stops a large part of the beam in it, so the neutron dose outside the field is generally higher than with pencil-beam scanning, where the patient is the main remaining source. Proton bremsstrahlung is negligible, and neutron production occurs throughout the therapeutic energy range."
+ },
+ {
+  "id": "pr-009",
+  "t": "proton",
+  "lv": 2,
+  "q": "Which description of multiple Coulomb scattering of a proton beam in matter is correct?",
+  "o": [
+   "Many small deflections by atomic nuclei give a nearly Gaussian angular spread, which grows as the protons slow down and with atomic number",
+   "Deflections by atomic electrons dominate the angular spread, because the electrons in any material are far more numerous than the nuclei are",
+   "A few large-angle nuclear reactions dominate the angular spread, which is therefore independent of both the proton energy and the material",
+   "The angular spread depends only on the mass thickness crossed, so lead and water of equal thickness in g/cm² scatter a proton beam equally"
+  ],
+  "a": 0,
+  "x": "A proton is deflected mainly by the Coulomb field of nuclei; the sum of very many small deflections is close to a Gaussian whose width (Highland's formula) varies as 1/(pv) and as the square root of the thickness in radiation lengths. Scattering therefore increases towards the end of range and is much stronger per g/cm² in high-Z materials, which have short radiation lengths. Electrons are numerous but far too light to deflect a proton appreciably; they take the energy, while the nuclei do the scattering."
+ },
+ {
+  "id": "pr-010",
+  "t": "proton",
+  "lv": 3,
+  "q": "A scanned proton pencil beam has an in-air spot size (one standard deviation) of 3 mm at the isocentre. Its range in water is 20 cm. Take the lateral spread added by multiple Coulomb scattering in the water, at the depth of the Bragg peak, as 2% of the range (a typical figure). What is the approximate spot size at the Bragg peak?",
+  "o": [
+   "About 7 mm",
+   "About 4 mm",
+   "About 5 mm",
+   "About 3 mm"
+  ],
+  "a": 2,
+  "x": "The scattering contribution is 0.02 × 200 mm = 4 mm. Independent Gaussian spreads add in quadrature, so σ = √(3² + 4²) = 5 mm. Adding the two linearly gives 7 mm, which overestimates the spread; 4 mm ignores the in-air spot size and 3 mm ignores scattering in the patient. The result shows why, for deep targets, scattering in the patient rather than the beam optics often sets the lateral penumbra of a scanned beam."
+ },
+ {
+  "id": "pr-011",
+  "t": "proton",
+  "lv": 2,
+  "q": "A proton beam has a range of 15.0 cm in water. A 2.0 cm thick slab of cortical bone with a relative stopping power of 1.6 is placed in the beam in front of a water phantom. What range remains in the water beyond the slab?",
+  "o": [
+   "13.0 cm",
+   "13.8 cm",
+   "18.2 cm",
+   "11.8 cm"
+  ],
+  "a": 3,
+  "x": "The water-equivalent thickness of the slab is its physical thickness multiplied by its relative stopping power (the ratio of its linear stopping power to that of water): 2.0 cm × 1.6 = 3.2 cm. The remaining range in water is 15.0 − 3.2 = 11.8 cm. Subtracting the physical thickness gives 13.0 cm, dividing by the relative stopping power instead of multiplying gives 13.8 cm, and adding the water-equivalent thickness gives 18.2 cm. A material with a relative stopping power above 1 uses up more range than the same thickness of water."
+ },
+ {
+  "id": "pr-012",
+  "t": "proton",
+  "lv": 1,
+  "q": "Which statement correctly compares a carbon-ion beam with a proton beam of the same range in water?",
+  "o": [
+   "The carbon ions scatter more to the side, because each ion carries six times the charge of a proton",
+   "The carbon ions scatter less to the side and have a much higher LET in the Bragg peak",
+   "The carbon ions have a lower LET, so the same constant RBE of 1.1 is applied to them",
+   "The carbon ions show more range straggling, so their Bragg peak is wider than the proton peak"
+  ],
+  "a": 1,
+  "x": "A carbon ion is twelve times heavier than a proton. For the same range it has about three times the momentum per unit charge, so its multiple scattering is about three times smaller; and because relative range straggling falls roughly as 1/√(mass), its straggling is about 3.5 times smaller. Its lateral penumbra and distal fall-off are therefore sharper. Its stopping power is far higher (it scales with the square of the charge at a given speed), giving a high LET and an RBE in the peak well above the 1.1 used for protons and varying with depth. The price is a fragmentation tail beyond the peak."
+ },
+ {
+  "id": "pr-013",
+  "t": "proton",
+  "lv": 2,
+  "q": "Proton treatment planning usually converts CT numbers to relative stopping power with a calibration curve. Why is this conversion an important source of range uncertainty?",
+  "o": [
+   "CT numbers reflect photon attenuation, which depends on electron density and atomic number, whereas stopping power depends on electron density and mean excitation energy",
+   "CT numbers measure mass density exactly, but the stopping power of tissue changes strongly with body temperature, which cannot be known accurately at the time of each treatment",
+   "CT images have geometric distortions of several millimetres at depth, which shift the apparent position of every tissue boundary that lies along the path of the beam",
+   "CT numbers describe the electrons in tissue, whereas protons lose nearly all of their energy to nuclei, so the two quantities are unrelated to each other"
+  ],
+  "a": 0,
+  "x": "A CT number is a photon attenuation coefficient at kilovoltage energies, with photoelectric and coherent contributions that depend strongly on atomic number. Proton stopping power depends on electron density and, through a logarithm, on the mean excitation energy. Two tissues with the same CT number can therefore have different stopping powers, and the stoichiometric calibration only gives a best average curve. Together with uncertainty in mean excitation energies, CT noise and beam hardening, this leads to range uncertainty of a few percent, which is why margins of the order of 3.5% of range are typical."
+ },
+ {
+  "id": "pr-014",
+  "t": "proton",
+  "lv": 2,
+  "q": "A centre uses a typical range-uncertainty margin of 3.5% of the range plus 1 mm. For a field that needs a range of 20 cm in water, how much margin is added beyond the distal edge of the target?",
+  "o": [
+   "4.5 mm",
+   "7.0 mm",
+   "8.0 mm",
+   "17 mm"
+  ],
+  "a": 2,
+  "x": "3.5% of 200 mm is 7 mm, and adding the fixed 1 mm gives 8 mm. Leaving out the fixed term gives 7.0 mm; treating 3.5% as 3.5 mm gives 4.5 mm; and adding 1 to 0.7 without converting units gives 17 mm. The percentage term represents uncertainties that scale with depth, such as the conversion of CT number to stopping power, while the fixed term covers depth-independent contributions. Recipes differ between centres, typically 2.5% to 3.5% plus 1 mm to 3 mm."
+ },
+ {
+  "id": "pr-015",
+  "t": "proton",
+  "lv": 2,
+  "q": "A proton plan is prescribed 55 Gy (RBE) using the generic relative biological effectiveness conventionally applied in clinical proton therapy. What physical absorbed dose does this correspond to?",
+  "o": [
+   "60.5 Gy",
+   "50.0 Gy",
+   "55.0 Gy",
+   "45.5 Gy"
+  ],
+  "a": 1,
+  "x": "Clinical proton therapy uses a constant RBE of 1.1 relative to megavoltage photons, and the RBE-weighted dose is the physical dose multiplied by the RBE. The physical dose is therefore 55/1.1 = 50.0 Gy. Multiplying instead of dividing gives 60.5 Gy, the commonest slip; 55.0 Gy ignores the RBE and 45.5 Gy divides by it twice. Monitor units and reference dosimetry are always based on physical absorbed dose to water."
+ },
+ {
+  "id": "pr-016",
+  "t": "proton",
+  "lv": 3,
+  "q": "A planner proposes a single proton field whose distal edge stops immediately in front of the brainstem. The plan is calculated with a constant RBE of 1.1. Which concern is specific to placing the distal edge at this position?",
+  "o": [
+   "The RBE falls below 1.0 over the last few millimetres of the range, so the distal part of the target next to the brainstem is biologically underdosed",
+   "Projectile fragments carry a dose tail for several centimetres beyond the distal edge, so the brainstem receives dose that the plan does not show",
+   "Secondary neutrons are produced mainly where the protons stop, so the neutron dose equivalent is at its highest in the brainstem",
+   "LET rises steeply at the end of range, so the RBE there probably exceeds 1.1, and range uncertainty may place that region in the brainstem"
+  ],
+  "a": 3,
+  "x": "As protons slow down their LET rises, and the dose-averaged LET is highest at and just beyond the Bragg peak. Laboratory data indicate that RBE increases with LET, so the biologically effective range is probably longer than the physical range by an amount of the order of 1 mm to 2 mm. Combined with range uncertainty of several millimetres, a field ending at a critical organ may place its most effective part inside that organ. Common practice is therefore to avoid aiming distal edges at critical structures or to use several fields. A fragmentation tail is a feature of heavier ions, not protons."
+ },
+ {
+  "id": "pr-017",
+  "t": "proton",
+  "lv": 1,
+  "q": "The depth-dose curve of a carbon-ion beam shows a low-dose tail beyond the Bragg peak that a proton beam does not have. What causes this tail?",
+  "o": [
+   "Bremsstrahlung photons emitted by the carbon ions as they slow down and come to rest in the water",
+   "Range straggling, which is much larger for heavy ions than it is for protons of the same range",
+   "Delta-ray electrons whose ranges in water extend for several centimetres beyond the Bragg peak",
+   "Lighter fragments of the projectile, produced in nuclear collisions, which travel further than the carbon ions"
+  ],
+  "a": 3,
+  "x": "In nuclear collisions a carbon ion can break up into lighter fragments (for example helium, lithium, beryllium and boron nuclei and protons) that continue forwards at about the same speed as the projectile. At a given speed the range scales as A/Z², so these fragments travel beyond the point where the primary carbon ions stop and produce the fragmentation tail. A proton cannot fragment, so its dose falls to almost zero beyond the distal edge. Range straggling is in fact smaller for carbon ions, and delta rays have ranges of millimetres at most."
+ },
+ {
+  "id": "pr-018",
+  "t": "proton",
+  "lv": 2,
+  "q": "Which limitation of conventional passive scattering is removed by pencil-beam scanning?",
+  "o": [
+   "The width of the spread-out Bragg peak is the same across the whole field, so the dose cannot be conformed to the proximal surface of the target",
+   "The range is the same across the whole field, so the dose cannot be conformed in any way to the distal surface of the target",
+   "The lateral penumbra is wider than that of a scanned beam at every depth and energy, whatever aperture is used close to the patient",
+   "The scattered beam cannot be made uniform over more than a few centimetres, so only small targets can be treated in a single field"
+  ],
+  "a": 0,
+  "x": "In passive scattering the modulator produces one modulation width for the whole field. A range compensator pulls the distal edge back to match the distal target surface, but the proximal edge then follows the same shape, so normal tissue in front of thinner parts of the target receives the full dose. Scanning sets the weight of every spot in every energy layer, so the dose can be conformed proximally as well and can be intensity modulated. An aperture near the patient gives passive fields a sharp penumbra, often sharper than a scanned beam at shallow depths."
+ },
+ {
+  "id": "pr-019",
+  "t": "proton",
+  "lv": 2,
+  "q": "Why does a typical cyclotron-based proton facility need an energy degrader and an energy-selection system, whereas a synchrotron-based facility does not?",
+  "o": [
+   "A synchrotron beam is continuous and a cyclotron beam is pulsed, so the degrader and its magnets are needed to convert the pulses into a steady beam current",
+   "A cyclotron extracts at one fixed energy, so lower energies need a degrader followed by momentum selection; a synchrotron accelerates only to the energy required",
+   "A cyclotron's extracted energy drifts during the day, and the degrader with its selection magnets is the feedback system that holds the energy constant to within tolerance",
+   "A cyclotron's beam current is far too high for treatment, and the only purpose of the degrader is to reduce the current to a safe clinical level"
+  ],
+  "a": 1,
+  "x": "A cyclotron accelerates protons to a single energy fixed by its magnetic field and extraction radius, typically 230 MeV to 250 MeV. Shallower ranges need a degrader (a variable thickness of low-Z material), which also increases the energy spread and emittance, so slits and bending magnets then select an acceptable momentum band. Much of the beam is lost and the degrader region becomes activated. A synchrotron ramps its magnets and extracts when the wanted energy is reached, so the energy can change from cycle to cycle. It is the isochronous cyclotron beam that is effectively continuous (a synchrocyclotron is pulsed), and the synchrotron beam that arrives in spills."
+ },
+ {
+  "id": "pr-020",
+  "t": "proton",
+  "lv": 3,
+  "q": "An energy degrader must reduce the beam energy while keeping as much beam as possible inside the acceptance of the beam line that follows. The mass stopping power varies roughly as Z/A, whereas the mass scattering power varies roughly as Z²/A. Which choice of degrader material follows from this?",
+  "o": [
+   "Graphite or beryllium, because a low-Z material gives the least multiple scattering for a given energy loss",
+   "Lead or tungsten, because a high-Z material gives the least multiple scattering for a given energy loss",
+   "Lead or tungsten, because a high-Z material stops protons in the shortest length and so cannot scatter them",
+   "Water-equivalent plastic, because only a material with a relative stopping power of 1 leaves the beam emittance unchanged"
+  ],
+  "a": 0,
+  "x": "Dividing the two dependences, the scattering produced per unit of energy lost rises roughly in proportion to Z. A low-Z degrader such as graphite or beryllium therefore removes the required energy with the least growth in beam divergence and emittance, so more beam passes through the collimators and momentum slits. The opposite logic applies to scattering foils, where high-Z materials such as lead spread the beam with little energy loss. A short stopping length does not mean little scattering: high-Z materials scatter strongly per unit energy loss."
+ },
+ {
+  "id": "pr-021",
+  "t": "proton",
+  "lv": 1,
+  "q": "In the IAEA TRS-398 code of practice, absorbed dose to water in a proton beam is measured with an ionisation chamber calibrated in terms of absorbed dose to water. Which quantity specifies the proton beam quality when the beam-quality correction factor is selected?",
+  "o": [
+   "The tissue-phantom ratio, TPR<sub>20,10</sub>: the ratio of the doses at depths of 20 cm and 10 cm at a fixed source-to-detector distance",
+   "The half-value depth, R<sub>50</sub>: the depth at which the dose falls to half of its maximum",
+   "The residual range, R<sub>res</sub>: the practical range minus the depth of measurement",
+   "The half-value layer: the thickness of aluminium that halves the air-kerma rate"
+  ],
+  "a": 2,
+  "x": "For protons the beam quality index is the residual range R<sub>res</sub> = R<sub>p</sub> − z, where R<sub>p</sub> is the practical range (the depth beyond the Bragg peak or spread-out peak at which the dose falls to 10% of its maximum) and z is the measurement depth. The dose is then D<sub>w</sub> = M N<sub>D,w</sub> k<sub>Q</sub>, with k<sub>Q</sub> tabulated against R<sub>res</sub>. TPR<sub>20,10</sub> is the index for megavoltage photons, R<sub>50</sub> for electrons and half-value layer for kilovoltage x-rays."
+ },
+ {
+  "id": "pr-022",
+  "t": "proton",
+  "lv": 3,
+  "q": "At a given speed, the stopping power of an ion is proportional to the square of its charge, and its kinetic energy is proportional to its mass number. A 150 MeV proton has a range of about 16 cm in water. What is the approximate range in water of a fully stripped <sup>12</sup>C ion of 150 MeV per nucleon?",
+  "o": [
+   "About 1.3 cm",
+   "About 16 cm",
+   "About 32 cm",
+   "About 5.3 cm"
+  ],
+  "a": 3,
+  "x": "The two particles have the same speed. The carbon ion has 12 times the kinetic energy to lose but loses it 6² = 36 times faster at every speed, so its range is 12/36 = 1/3 of the proton range: 16 cm/3 ≈ 5.3 cm, within a few percent of tabulated values. Scaling by 1/A alone gives 1.3 cm and by A/Z gives 32 cm; assuming equal speed means equal range gives 16 cm. This is why carbon ions need about 290 MeV per nucleon to reach the depth that 150 MeV protons reach."
+ },
+ {
+  "id": "pr-w01",
+  "t": "proton",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Explain why the range of a proton beam inside a patient is uncertain, and describe how this uncertainty is allowed for in treatment planning.",
+  "points": [
+   "Range is calculated from relative stopping powers obtained from CT numbers through a calibration curve (for example a stoichiometric calibration)",
+   "The conversion is not unique: CT number depends on photon attenuation (electron density and atomic number), stopping power on electron density and mean excitation energy",
+   "Further physical contributions: uncertainty in mean excitation energies, CT noise, beam hardening and image artefacts such as those from metal",
+   "Patient-related contributions: set-up errors, motion and anatomical change (weight loss, cavity filling, tumour shrinkage) alter the water-equivalent path length",
+   "A range margin is added along each beam direction, typically of the order of 3.5% of the range plus 1 mm to 3 mm",
+   "Planning strategy also reduces the impact: robust optimisation or evaluation with range-error scenarios, several fields, and avoiding distal edges that stop in front of critical organs"
+  ],
+  "x": "The planning system converts each CT number to a relative stopping power using a calibration curve. Because CT number reflects kilovoltage photon attenuation while stopping power depends on electron density and mean excitation energy, tissues with the same CT number can differ in stopping power, giving an uncertainty of a few percent. Uncertain mean excitation energies, CT noise, beam hardening and artefacts add to this, as do set-up errors, motion and anatomical changes that alter the water-equivalent path. Centres therefore add a beam-specific margin along the beam direction, typically about 3.5% of the range plus 1 mm to 3 mm, and use robust optimisation or evaluation, several fields and beam angles that do not stop directly in front of critical organs."
+ },
+ {
+  "id": "pr-w02",
+  "t": "proton",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Compare passive scattering and pencil-beam scanning as methods of delivering a proton field. Cover how each spreads the dose laterally and in depth, and the main practical consequences.",
+  "points": [
+   "Passive scattering spreads the beam laterally with one or two scattering foils and spreads it in depth with a range modulator wheel or ridge filter to form a spread-out Bragg peak",
+   "Passive fields are shaped by patient-specific hardware: an aperture defines the lateral edge and a range compensator shapes the distal edge",
+   "Scanning steers a narrow pencil beam with magnets and changes the energy layer by layer, with the weight of each spot set individually",
+   "Passive scattering has a fixed modulation width across the field, so it cannot conform to the proximal target surface; scanning can, and allows intensity-modulated proton therapy",
+   "Scanning usually needs no patient-specific hardware (apertures are optional) and gives a lower neutron dose, but is more sensitive to organ motion through the interplay effect"
+  ],
+  "x": "In passive scattering the narrow beam from the accelerator is broadened by one or two scattering foils and spread in depth by a modulator wheel or ridge filter, giving a uniform field with a spread-out Bragg peak of fixed width. A patient-specific aperture shapes the field edge and a range compensator matches the distal edge to the target, but the proximal edge cannot be conformed. In pencil-beam scanning, magnets steer a narrow beam across the target and the energy is changed layer by layer; each spot has its own weight, so dose conforms proximally and distally and can be intensity modulated. Scanning usually needs no patient-specific hardware and produces fewer neutrons because less material is in the beam, but its sequential delivery makes it sensitive to interplay with organ motion."
+ },
+ {
+  "id": "pr-w03",
+  "t": "proton",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Describe the depth-dose curve of a monoenergetic 200 MeV proton beam in water and explain the physical origin of each of its main features.",
+  "points": [
+   "A low entrance plateau that rises slowly with depth, because the stopping power is low at high energy and increases as the protons slow down (roughly as the inverse square of the speed)",
+   "A small build-up over the first few centimetres as secondary charged particles from nuclear interactions come into equilibrium",
+   "A Bragg peak close to the end of range, at about 26 cm for 200 MeV, where the stopping power of the slow protons is highest",
+   "The peak has a finite width and a distal fall-off of several millimetres because of range straggling (about 1% of range) and the initial energy spread",
+   "Nuclear interactions remove about 1% of primary protons per centimetre, which lowers the peak relative to the entrance dose; beyond the distal edge the dose is almost zero"
+  ],
+  "x": "The curve begins with a low plateau: at 200 MeV the stopping power is small and it increases only slowly with depth as the protons lose energy, since it varies roughly as the inverse square of their speed. In the first few centimetres there is a small build-up as secondary charged particles from nuclear interactions reach equilibrium. Near the end of range, about 26 cm, the slow protons have a high stopping power and the dose rises to the Bragg peak. Range straggling of about 1% of the range, together with the initial energy spread, gives the peak a finite width and a distal fall-off of several millimetres. Nuclear interactions remove about 1% of primaries per centimetre, lowering the peak-to-entrance ratio, and almost no dose is delivered beyond the distal edge."
+ },
+ {
+  "id": "mf-001",
+  "t": "mrl",
+  "lv": 1,
+  "q": "In MR-guided radiotherapy a megavoltage photon beam is delivered in a static magnetic field. On which particles does the field act directly to change the dose distribution?",
+  "o": [
+   "The primary photons, which are deflected sideways by the magnetic field as they travel through the patient's tissue",
+   "The secondary electrons and positrons, which experience a Lorentz force as they move through the field",
+   "The atomic nuclei of the tissue, whose alignment with the field changes the photon cross-sections",
+   "The scattered photons only, because their lower energy makes them sensitive to the field"
+  ],
+  "a": 1,
+  "x": "A magnetic field exerts a force only on moving charged particles, F = qv × B. Photons are uncharged, so their attenuation and scatter are unchanged; the field acts on the secondary electrons (and positrons) that the photons set in motion, bending their tracks between collisions. Since these electrons deposit the dose, the dose distribution changes even though the photon fluence does not. Nuclear alignment is the basis of MR imaging but has no measurable effect on megavoltage photon interactions."
+ },
+ {
+  "id": "mf-002",
+  "t": "mrl",
+  "lv": 2,
+  "q": "A secondary electron moves through tissue in a static, uniform magnetic field. Which statement about the effect of the magnetic force on this electron is correct?",
+  "o": [
+   "The force opposes the motion, so the electron loses its energy faster and its total path length in tissue is shortened",
+   "The force acts along the field lines, so the electron gains kinetic energy as it moves through the field",
+   "The force increases the collision stopping power of the tissue, so more energy is deposited per unit path length",
+   "The force is always perpendicular to the velocity, so it changes the electron's direction but not its energy"
+  ],
+  "a": 3,
+  "x": "The Lorentz force qv × B is perpendicular to the velocity at every instant, so it does no work: the electron's speed and kinetic energy are unaffected, and its stopping power and total path length are the same as without the field. What changes is the shape of the track, which is bent into arcs between collisions, and therefore where the energy is deposited. The common misconception is that the field slows or absorbs electrons; it only redirects them."
+ },
+ {
+  "id": "mf-003",
+  "t": "mrl",
+  "lv": 2,
+  "q": "An electron with kinetic energy T = 1 MeV moves in vacuum perpendicular to a magnetic field of 1.5 T. Using pc = √(T² + 2T × 0.511) with energies in MeV, and r [cm] = p [MeV/c] / (2.998 × B [T]), what is its radius of curvature?",
+  "o": [
+   "About 0.32 cm",
+   "About 0.22 cm",
+   "About 0.47 cm",
+   "About 6.4 cm"
+  ],
+  "a": 0,
+  "x": "pc = √(1² + 2 × 1 × 0.511) = √2.022 = 1.42 MeV, so r = 1.42/(2.998 × 1.5) = 1.42/4.50 ≈ 0.32 cm. Using the kinetic energy in place of pc gives 0.22 cm, leaving out the field strength gives 0.47 cm, and multiplying by 2.998 × B instead of dividing gives 6.4 cm. A radius of a few millimetres is comparable with the electron's range in water, which is why dose effects are clearly visible at 1.5 T."
+ },
+ {
+  "id": "mf-004",
+  "t": "mrl",
+  "lv": 3,
+  "q": "A secondary electron with a kinetic energy of 2 MeV enters a spherical air cavity of diameter 0.5 cm in a patient treated in a transverse magnetic field of 0.35 T. Use pc = √(T² + 2T × 0.511) with energies in MeV, and r [cm] = p [MeV/c] / (2.998 × B [T]). Which statement gives the radius of curvature in the air and the correct inference?",
+  "o": [
+   "About 0.23 cm, smaller than the cavity, so most electrons turn back inside the cavity and the electron return effect is strong",
+   "About 2.3 cm, several times the cavity size, so the electrons are trapped inside the cavity and the electron return effect is at its strongest",
+   "About 2.3 cm, several times the cavity size, so few electrons can turn back within the cavity and the electron return effect is weak",
+   "About 23 cm, far larger than the patient, so the field has no influence on electrons anywhere and no dose effect of any kind is expected"
+  ],
+  "a": 2,
+  "x": "pc = √(2² + 2 × 2 × 0.511) = √6.044 = 2.46 MeV, so r = 2.46/(2.998 × 0.35) = 2.46/1.05 ≈ 2.3 cm. An electron needs a path of the order of its radius of curvature to turn round; in a 0.5 cm cavity it is deflected only slightly before it reaches the far wall, so very few electrons return to the wall they left. Published simulations show that dose perturbations around air cavities fade when the cavity is small compared with the in-air radius of the electron tracks. At 1.5 T the radius would be about 0.55 cm and the effect would be much larger."
+ },
+ {
+  "id": "mf-005",
+  "t": "mrl",
+  "lv": 1,
+  "q": "What is the electron return effect seen in photon beams delivered in a transverse magnetic field?",
+  "o": [
+   "Photons scattered in air are bent back towards the patient, raising the dose at the beam entrance surface",
+   "Electrons leaving tissue for air curve back into the tissue they left, raising the dose on the tissue side of the boundary",
+   "Electrons in air spiral along the magnetic field lines and deposit their energy on surfaces that lie far outside the treatment field",
+   "Electrons are reflected by the higher density of tissue when they try to pass from an air cavity into the tissue beyond it"
+  ],
+  "a": 1,
+  "x": "In air an electron suffers few collisions, so in a transverse field it travels along a nearly circular arc and can re-enter the tissue surface it has just left. Its remaining energy is deposited there, increasing the dose at tissue-to-air boundaries such as the beam exit surface or the upstream wall of an air cavity, with a corresponding deficit at the opposite wall of the cavity. Spiralling along field lines to distant surfaces is the electron streaming effect, a related but different phenomenon."
+ },
+ {
+  "id": "mf-006",
+  "t": "mrl",
+  "lv": 2,
+  "q": "A 6 MV photon beam is incident on a water phantom in a transverse magnetic field of 1.5 T. Compared with the same beam without the field, how does the depth of maximum dose change, and why?",
+  "o": [
+   "It becomes deeper, because the electrons gain energy from the magnetic field and so travel further",
+   "It is unchanged, because the depth of maximum dose is set only by the attenuation of the photons",
+   "It becomes deeper, because the electrons are made to spiral forwards along the direction of the beam",
+   "It becomes shallower, because the curved electron tracks carry energy a shorter distance in the forward direction"
+  ],
+  "a": 3,
+  "x": "Dose builds up over the distance that secondary electrons travel forwards from where they are released. In a transverse field their tracks are bent sideways, so the same path length covers less depth and the build-up region is compressed: the maximum moves a few millimetres towards the surface at 1.5 T. Beyond the build-up region the depth-dose curve is nearly unchanged because photon attenuation is unaffected. The field does no work on the electrons, so they do not gain energy; forward spiralling describes a field parallel to the beam, not a transverse one."
+ },
+ {
+  "id": "mf-007",
+  "t": "mrl",
+  "lv": 2,
+  "q": "A photon beam is delivered in a uniform transverse magnetic field of 1.5 T. How are the lateral dose profiles in water affected?",
+  "o": [
+   "Perpendicular to both the beam and the field, the profile shifts slightly and its two penumbrae become unequal; along the field direction it stays symmetric",
+   "Along the field direction, the profile shifts slightly and its two penumbrae become unequal; perpendicular to both the beam and the field it stays symmetric",
+   "In both lateral directions the penumbrae widen by the same amount on each side, and neither profile is shifted from the beam axis",
+   "In both lateral directions the whole field is displaced by several centimetres at the isocentre, because the photon beam itself is deflected by the magnetic field"
+  ],
+  "a": 0,
+  "x": "The Lorentz force on electrons travelling forwards is perpendicular to both the beam direction and the field, so electrons are carried preferentially to one side in that direction. The profile in that direction shifts by a few millimetres at 1.5 T, and its two penumbrae become unequal. Along the field direction there is no net sideways force, so that profile remains symmetric. Photons are not deflected, so the radiation field itself does not move."
+ },
+ {
+  "id": "mf-008",
+  "t": "mrl",
+  "lv": 3,
+  "q": "A small 6 MV field passes through lung, where lateral electronic equilibrium is lost on the central axis. A strong magnetic field is now applied parallel to the beam axis (the inline orientation). What happens to the central-axis dose in the lung, and why?",
+  "o": [
+   "It decreases, because the field sweeps the secondary electrons sideways out of the small beam in one preferred direction",
+   "It is unchanged, because a field parallel to the beam exerts no force at all on any of the secondary electrons",
+   "It increases, because electrons spiral around field lines parallel to the beam, which reduces their lateral spread",
+   "It decreases, because the electrons curve back to the upstream lung surface, as in the electron return effect"
+  ],
+  "a": 2,
+  "x": "Only the velocity component perpendicular to the field is affected, so in an inline field each electron follows a helix around a field line that runs along the beam. Its sideways excursion is limited to the helix diameter (at most twice the radius of curvature, a few millimetres at 1.5 T) instead of its full lateral range, which in low-density lung can be a few centimetres. Fewer electrons leave a small field, so the central-axis dose rises and the penumbra narrows. Sweeping to one side and the electron return effect belong to the transverse orientation. The force is zero only for electrons moving exactly along the field, which very few do."
+ },
+ {
+  "id": "mf-009",
+  "t": "mrl",
+  "lv": 1,
+  "q": "In a transverse magnetic field, what happens to contaminant electrons that are produced in the treatment head and in the air upstream of the patient?",
+  "o": [
+   "They are focused onto the beam axis, so the entrance surface dose rises sharply compared with that of a conventional linac beam",
+   "They are unaffected, because contaminant electrons have too little energy to respond to a magnetic field",
+   "They are deflected sideways out of the beam before reaching the patient, so they add little to the entrance surface dose",
+   "They are converted to bremsstrahlung photons in the air, so the photon beam is hardened before it reaches the patient"
+  ],
+  "a": 2,
+  "x": "Contaminant electrons travelling through air in a transverse field are bent along arcs or helices and leave the beam before they reach the patient, so the part of the entrance surface dose that they normally cause is largely removed. Concentration of contaminant electrons along the beam, with a higher skin dose, is the behaviour reported for a field parallel to the beam. Low-energy electrons are deflected more strongly, not less, because their radius of curvature is smaller."
+ },
+ {
+  "id": "mf-010",
+  "t": "mrl",
+  "lv": 2,
+  "q": "During MR-guided treatment of a breast or chest-wall target in a transverse field, an unexpected skin dose is measured on the patient's chin, well outside the photon field. What is the most likely physical cause?",
+  "o": [
+   "Photoneutrons from the treatment head, which the magnetic field guides along the bore to surfaces far from the field",
+   "Electrons released in air or leaving the patient's surface, which spiral along the field lines to a surface outside the field",
+   "Radiofrequency heating of the skin by the imaging sequences that are run at the same time as the beam is delivered",
+   "Head-leakage photons, which the magnetic field concentrates along the bore and directs towards the patient's head"
+  ],
+  "a": 1,
+  "x": "This is the electron streaming effect. Electrons generated in air, or emerging from an oblique entrance or exit surface, are not stopped in air; in the field they follow helical paths along the field lines and can travel tens of centimetres before hitting skin, such as the chin or arm, that lies along the field direction from the irradiated region. A centimetre or so of bolus placed in their path absorbs them. Photons and neutrons are uncharged and are not guided by the field, and imaging heating is unrelated to beam delivery."
+ },
+ {
+  "id": "mf-011",
+  "t": "mrl",
+  "lv": 2,
+  "q": "An ionisation chamber calibrated without a magnetic field is used for reference dosimetry in the beam of an MR-guided treatment unit. How is the influence of the magnetic field on the chamber handled?",
+  "o": [
+   "The response changes by an amount that depends on field strength, chamber type and orientation, so a magnetic-field correction factor is applied",
+   "The response cannot change, because the magnetic force does no work on electrons, so the reading is used with no additional correction of any kind",
+   "The response changes only through the mean energy needed to create an ion pair in air, so a single universal factor applies to every chamber and orientation",
+   "The response changes only through ion recombination and polarity effects, so the standard corrections for these already account for the magnetic field"
+  ],
+  "a": 0,
+  "x": "The field alters the tracks of electrons in and around the air cavity, changing the number that cross it and their path lengths in it, so the charge collected per unit dose to water changes even though no energy is added or removed. The change, from under 1% to several percent, depends on the field strength, the chamber design and the orientation of the chamber axis relative to the field and the beam. Dosimetry formalisms therefore include a magnetic-field correction factor, determined by Monte Carlo calculation or measurement for a stated chamber and orientation. The mean energy per ion pair is not changed by the field."
+ },
+ {
+  "id": "mf-012",
+  "t": "mrl",
+  "lv": 3,
+  "q": "A Farmer-type chamber sits in a slab of water-equivalent plastic with a small, uneven air gap (a fraction of a millimetre) around its wall. Without a magnetic field its readings are reproducible on repositioning; in a 1.5 T transverse field they vary by more than 1%. What is the best explanation and remedy?",
+  "o": [
+   "The gap changes the photon attenuation in front of the chamber; apply an inverse-square and attenuation correction for the gap",
+   "The gap adds to the collecting volume of the chamber; apply a larger temperature and pressure correction to allow for the extra air",
+   "The gap lets the field induce eddy currents in the chamber wall; replace the chamber with one that has a non-conducting wall",
+   "Electrons crossing the gap are deflected in the low-density air, changing the fluence entering the cavity; measure in water or fill the gap with water"
+  ],
+  "a": 3,
+  "x": "Without a magnetic field a thin air layer barely perturbs the electron fluence, because electron transport is almost independent of density (the Fano theorem). The field breaks this: in the low-density air electrons follow curved, almost collision-free paths, while in the plastic their tracks are barely changed, so the fluence reaching the cavity depends on where the air lies, which changes with each repositioning. Published measurements and simulations show response changes of about 1% to 2% for sub-millimetre gaps, so reference dosimetry in a magnetic field is done in water, or with the gap filled with water."
+ },
+ {
+  "id": "mf-w01",
+  "t": "mrl",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe the electron return effect in MR-guided radiotherapy with a transverse magnetic field. Explain the physical mechanism, the factors that determine its size, and how it is dealt with in treatment planning.",
+  "points": [
+   "The Lorentz force acts on the secondary electrons, not on the photons, and bends their tracks into arcs perpendicular to the field",
+   "In tissue the electron range is short and collisions are frequent, but in air electrons travel almost freely along circular arcs",
+   "Electrons leaving tissue for air curve back and re-enter the tissue they left, raising the dose at that boundary (beam exit surface, upstream wall of a cavity), with a deficit at the opposite wall",
+   "The effect depends on field strength through the radius of curvature r = p/(qB): a few millimetres at 1.5 T and several times larger at 0.35 T for electrons of about 1 MeV",
+   "It depends on the size of the air cavity relative to the radius of curvature (small cavities show little effect), and on the orientation of the surface",
+   "It is included in the dose calculation, typically Monte Carlo with the magnetic field modelled, and opposed or multiple beams largely cancel the effect around cavities"
+  ],
+  "x": "The magnetic field exerts a Lorentz force on the secondary electrons set in motion by the photons, bending their tracks; the photons themselves are unaffected. In tissue an electron scatters often and stops within millimetres, but in air it travels almost freely on a circular arc. An electron that leaves tissue for air therefore turns round and re-enters the surface it left, raising the dose on the tissue side of tissue-to-air boundaries such as the exit surface or the upstream wall of a cavity, with a deficit at the far wall. The size of the effect depends on field strength through r = p/(qB), on the cavity size relative to that radius and on the surface orientation. Planning systems model it, typically by Monte Carlo calculation in the field, and opposed or multiple beams largely cancel it around cavities."
+ },
+ {
+  "id": "mf-w02",
+  "t": "mrl",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Explain why the response of an ionisation chamber changes when it is used in the magnetic field of an MR-guided treatment unit, and outline the practical precautions needed for reference dosimetry.",
+  "points": [
+   "The field bends the tracks of secondary electrons in and around the air cavity, changing the number crossing the cavity and their path lengths in it",
+   "The charge collected per unit absorbed dose to water therefore changes, although the field adds no energy to the electrons",
+   "The size of the change depends on field strength, chamber design and the orientation of the chamber axis relative to the field and the beam",
+   "A magnetic-field correction factor, from Monte Carlo calculation or measurement for the stated chamber and orientation, is included in the dose equation",
+   "Air gaps around the chamber must be avoided (measure in water or fill gaps with water), because sub-millimetre gaps can change the response by about 1% to 2%"
+  ],
+  "x": "A chamber reading is produced by secondary electrons crossing its air cavity. In a magnetic field the Lorentz force bends these electrons, most strongly in the low-density air, so the number entering the cavity and their path lengths inside it differ from the field-free case. The charge per unit dose to water changes by under 1% to several percent, even though the field does no work on the electrons. The change depends on field strength, chamber design and the orientation of the chamber axis relative to field and beam, so a magnetic-field correction factor specific to that chamber and orientation is applied, obtained from Monte Carlo calculation or measurement. Measurements should be made in water with the chamber in the specified orientation, because small air gaps in solid phantoms perturb the response by about 1% to 2%."
+ },
+ {
+  "id": "sh-001",
+  "t": "shield",
+  "lv": 1,
+  "q": "In the terminology of NCRP Report 151, what distinguishes a primary barrier from a secondary barrier in a linear accelerator bunker?",
+  "o": [
+   "A primary barrier can be struck directly by the useful beam; a secondary barrier is exposed only to head leakage and scattered radiation",
+   "A primary barrier protects areas occupied by radiation workers; a secondary barrier protects areas occupied by members of the public",
+   "A primary barrier is the structural concrete of the room; a secondary barrier is any layer of lead or steel added to it afterwards",
+   "A primary barrier is designed to attenuate photons; a secondary barrier is designed to attenuate neutrons and capture gamma rays"
+  ],
+  "a": 0,
+  "x": "The classification depends on the radiation that reaches the barrier, not on who is behind it or what it is made of. Any wall, floor or ceiling that the useful beam can point at (allowing for gantry rotation) is a primary barrier and must attenuate the primary beam. All other barriers are secondary and are designed for leakage from the treatment head and radiation scattered from the patient and room surfaces. A primary barrier is normally more than adequate as a secondary barrier as well."
+ },
+ {
+  "id": "sh-002",
+  "t": "shield",
+  "lv": 1,
+  "q": "In megavoltage shielding design following NCRP Report 151, how is the workload W of a linear accelerator normally specified?",
+  "o": [
+   "As the number of hours in each week for which the treatment beam is actually switched on",
+   "As the dose equivalent permitted beyond the barrier in one week",
+   "As the absorbed dose delivered at 1 m from the source (the isocentre) per week",
+   "As the number of monitor units per patient multiplied by the nominal machine dose rate"
+  ],
+  "a": 2,
+  "x": "For megavoltage units W is the absorbed dose delivered at 1 m from the x-ray target, usually the isocentre, at the depth of maximum dose, summed over a week and expressed in Gy per week. It is estimated from the number of patients per day, the dose per patient and the working days per week, with allowance for physics and quality-assurance use. The permitted dose beyond the barrier is the design goal P, a different quantity; beam-on hours are not used as the workload, and for x-ray tubes the workload is a tube current–time product (mA min per week)."
+ },
+ {
+  "id": "sh-003",
+  "t": "shield",
+  "lv": 1,
+  "q": "What does the occupancy factor T represent in a shielding calculation?",
+  "o": [
+   "The fraction of the weekly workload for which the useful beam is directed at the barrier in question",
+   "The fraction of the working week for which the accelerator is producing radiation",
+   "The fraction of the incident radiation that is transmitted through the barrier",
+   "The average fraction of the beam-on time for which the maximally exposed person is present"
+  ],
+  "a": 3,
+  "x": "T allows for the fact that the person at risk is not always present: it is the average fraction of the time the beam is on during which the maximally exposed individual occupies the point being protected. NCRP 151 suggests 1 for offices and control rooms, falling to 1/40 for outdoor areas with only transient traffic. The fraction of workload aimed at a barrier is the use factor U, and the transmitted fraction is the barrier transmission B; confusing T with U is the commonest error."
+ },
+ {
+  "id": "sh-004",
+  "t": "shield",
+  "lv": 3,
+  "q": "A primary barrier for a 6 MV beam protects a controlled area with the NCRP 151 design goal of 0.1 mSv per week. W = 1000 Gy per week at 1 m, U = 0.25, T = 1, and the point to be protected is 5 m from the target. Using B = P d² / (W U T) and the NCRP 151 values for ordinary concrete, TVL<sub>1</sub> = 37 cm and TVL<sub>e</sub> = 33 cm, what thickness of concrete is needed?",
+  "o": [
+   "136 cm",
+   "169 cm",
+   "185 cm",
+   "192 cm"
+  ],
+  "a": 1,
+  "x": "B = (1 × 10⁻⁴ Sv × 25 m²) / (1000 × 0.25 × 1) = 1 × 10⁻⁵, so n = −log<sub>10</sub>(B) = 5 tenth-value layers. The first uses TVL<sub>1</sub> and the other four use TVL<sub>e</sub>: 37 + 4 × 33 = 169 cm. Using TVL<sub>1</sub> for all five layers gives 185 cm; forgetting to square the distance gives B = 2 × 10⁻⁶ and 192 cm; counting only four layers in total gives 136 cm. For megavoltage photons 1 Gy is taken as 1 Sv."
+ },
+ {
+  "id": "sh-005",
+  "t": "shield",
+  "lv": 2,
+  "q": "A primary barrier in ordinary concrete (equilibrium TVL = 33 cm) was designed for a fully occupied office beyond it (T = 1). The space beyond is in fact an outdoor area with only transient traffic, for which NCRP 151 suggests T = 1/40. With the same design goal P, by about how much could the calculated thickness be reduced?",
+  "o": [
+   "About 16 cm",
+   "About 33 cm",
+   "About 53 cm",
+   "About 122 cm"
+  ],
+  "a": 2,
+  "x": "B = P d² / (W U T), so reducing T from 1 to 1/40 allows 40 times more transmission. The number of tenth-value layers falls by log<sub>10</sub>(40) = 1.6, and 1.6 × 33 cm ≈ 53 cm. Using the natural logarithm gives 122 cm, and multiplying 1.6 by a half-value layer (about 10 cm) gives 16 cm. With such low occupancy NCRP 151 also asks for the dose in any one hour to be checked, because the weekly average alone may permit a high instantaneous dose rate."
+ },
+ {
+  "id": "sh-006",
+  "t": "shield",
+  "lv": 2,
+  "q": "A secondary barrier protects an uncontrolled area with the NCRP 151 design goal of 0.02 mSv per week. W = 500 Gy per week, T = 1 and the point to be protected is 5 m from the target. Head leakage is taken as 0.1% of the useful beam at 1 m, so B<sub>L</sub> = P d² / (10⁻³ W T). What leakage transmission factor is required?",
+  "o": [
+   "1 × 10⁻³",
+   "1 × 10⁻⁶",
+   "2 × 10⁻⁴",
+   "1 × 10⁻⁵"
+  ],
+  "a": 0,
+  "x": "B<sub>L</sub> = (2 × 10⁻⁵ Sv × 25 m²) / (10⁻³ × 500 × 1) = (5 × 10⁻⁴) / 0.5 = 1 × 10⁻³, that is, three tenth-value layers. No use factor appears because leakage is emitted in all directions whatever the gantry angle. Omitting the leakage fraction gives 1 × 10⁻⁶, which would double the number of tenth-value layers; forgetting to square the distance gives 2 × 10⁻⁴; and entering 0.1% as 0.1 gives 1 × 10⁻⁵."
+ },
+ {
+  "id": "sh-007",
+  "t": "shield",
+  "lv": 3,
+  "q": "For a secondary barrier, separate calculations give 92 cm of concrete for head leakage and 75 cm for patient scatter. The equilibrium tenth-value layer for the leakage radiation is 29 cm. Applying the two-source rule of NCRP 151, what thickness should be specified?",
+  "o": [
+   "92 cm",
+   "121 cm",
+   "167 cm",
+   "101 cm"
+  ],
+  "a": 3,
+  "x": "The two thicknesses differ by 17 cm, which is less than one tenth-value layer, so both sources contribute appreciably and one half-value layer is added to the larger thickness. HVL = TVL × log<sub>10</sub>(2) = 29 × 0.301 ≈ 8.7 cm, giving 92 + 8.7 ≈ 101 cm. Had the two differed by a tenth-value layer or more, the larger value (92 cm) would have been used alone. Adding a whole tenth-value layer (121 cm) is unnecessarily thick, and adding the two thicknesses (167 cm) misreads how attenuation combines."
+ },
+ {
+  "id": "sh-008",
+  "t": "shield",
+  "lv": 2,
+  "q": "A department moves most of its treatments from conventional fields to IMRT with the same prescribed doses. Why does the leakage workload rise while the primary-beam workload stays about the same?",
+  "o": [
+   "IMRT fields are larger on average, so more of the beam misses the patient and reaches the secondary barriers as extra leakage",
+   "IMRT needs several times more monitor units for the same isocentre dose, and head leakage is proportional to monitor units",
+   "IMRT uses higher photon energies, so a larger fraction of the useful beam is transmitted through the head shielding",
+   "IMRT uses more gantry angles, so the use factor for every primary barrier rises and the extra dose is counted as leakage"
+  ],
+  "a": 1,
+  "x": "Primary and patient-scatter workloads are set by the dose delivered at the isocentre, which is unchanged. IMRT builds that dose from many small segments, so the beam is on for more monitor units per gray, by a factor of about 2 to 10 depending on technique. Leakage through the head shielding is produced whenever the beam is on, so the leakage workload is multiplied by this IMRT factor. Secondary barriers dominated by leakage may therefore need extra thickness, and for high-energy beams neutron production rises in the same proportion."
+ },
+ {
+  "id": "sh-009",
+  "t": "shield",
+  "lv": 3,
+  "q": "A 6 MV bunker was designed for conventional treatments only. In future, half of the weekly dose at the isocentre will be delivered with IMRT that needs five times as many monitor units per gray; the rest stays conventional. For a secondary barrier dominated by leakage (equilibrium TVL = 29 cm, NCRP 151), about how much extra concrete keeps the dose beyond the barrier unchanged?",
+  "o": [
+   "About 9 cm",
+   "About 20 cm",
+   "About 14 cm",
+   "About 87 cm"
+  ],
+  "a": 2,
+  "x": "The leakage workload becomes W × (0.5 × 1 + 0.5 × 5) = 3W. The transmission must fall by a factor of 3, which needs log<sub>10</sub>(3) = 0.48 of a tenth-value layer: 0.48 × 29 cm ≈ 14 cm. Applying the factor of 5 to all patients gives log<sub>10</sub>(5) × 29 ≈ 20 cm; adding one half-value layer (9 cm) would cover only a doubling; and 87 cm treats the factor of 3 as three whole tenth-value layers. The primary barrier needs no change."
+ },
+ {
+  "id": "sh-010",
+  "t": "shield",
+  "lv": 1,
+  "q": "In NCRP Report 151 calculations for secondary barriers, what is head leakage normally assumed to be, as a fraction of the useful-beam dose rate, at 1 m from the target?",
+  "o": [
+   "1% (a factor of 10⁻²)",
+   "0.1% (a factor of 10⁻³)",
+   "0.01% (a factor of 10⁻⁴)",
+   "5% (a factor of 5 × 10⁻²)"
+  ],
+  "a": 1,
+  "x": "Shielding calculations assume the leakage dose rate at 1 m from the target is 0.1% of the useful-beam dose rate at the isocentre, which is why the factor 10⁻³ appears in the leakage barrier equation. Actual head shielding usually does somewhat better, so the assumption is conservative. Leakage photons have been filtered by the thick head shielding and are nearly as penetrating as the primary beam, so leakage, not patient scatter, usually fixes the thickness of secondary barriers for megavoltage beams."
+ },
+ {
+  "id": "sh-011",
+  "t": "shield",
+  "lv": 2,
+  "q": "A calculation shows that radiation must pass through 150 cm of concrete along its path to meet the design goal. The ray strikes the wall at 30° to the normal of the wall. Using the simple slant-path (obliquity) rule, what wall thickness provides this path length?",
+  "o": [
+   "173 cm",
+   "75 cm",
+   "150 cm",
+   "130 cm"
+  ],
+  "a": 3,
+  "x": "A ray crossing a wall of thickness t at an angle θ to the normal travels a slant path t/cos θ, so t = 150 cm × cos 30° = 150 × 0.866 ≈ 130 cm. Dividing by the cosine instead (173 cm) applies the correction in the wrong direction, and using the sine gives 75 cm. The rule is reliable only for modest angles: at large angles of obliquity, photons scattered inside the barrier can emerge by a shorter path, so the slant-path rule overestimates the attenuation and the result should be checked against data for oblique incidence."
+ },
+ {
+  "id": "sh-012",
+  "t": "shield",
+  "lv": 2,
+  "q": "In the NCRP 151 method, the dose from patient scatter is calculated with a scatter fraction that is tabulated for a field area of 400 cm² at the patient. If the field area at the patient is doubled and nothing else changes, how does the calculated patient-scatter dose at a point beyond a secondary barrier change?",
+  "o": [
+   "It doubles, because the scattered dose is taken as proportional to the field area",
+   "It rises by a factor of about 1.4, because scatter varies as the square root of field area",
+   "It is unchanged, because the scatter fraction depends only on the scattering angle",
+   "It rises by a factor of four, because scatter varies as the square of the field area"
+  ],
+  "a": 0,
+  "x": "The scatter fraction is the ratio of the scattered dose at 1 m from the patient to the primary dose at the isocentre, tabulated for a 400 cm² field, and the method scales it linearly by F/400 where F is the field area: more irradiated tissue scatters proportionally more. The fraction also depends on angle and beam energy; for megavoltage beams it is a few times 10⁻⁴ at 90° and rises to about 10⁻² at small angles. Photons scattered through 90° have energies no higher than about 0.5 MeV, so they are much less penetrating than leakage radiation."
+ },
+ {
+  "id": "sh-013",
+  "t": "shield",
+  "lv": 2,
+  "q": "Why is neutron shielding normally considered only for linear accelerators operating above about 10 MV?",
+  "o": [
+   "Neutrons are produced in equal numbers at all beam energies, but below 10 MV they are completely absorbed in the flattening filter and the collimator jaws",
+   "Neutrons come from photon interactions with the hydrogen in the concrete walls, a reaction that has a threshold of almost exactly 10 MeV",
+   "Photoneutron thresholds in the heavy metals of the head are roughly 6 MeV to 8 MeV, so few photons can release neutrons until the beam energy is well above them",
+   "Neutrons are produced only when electrons strike the target directly, a process that has a sharp threshold at an electron energy of 10 MeV"
+  ],
+  "a": 2,
+  "x": "Neutrons arise mainly from (γ,n) reactions in the high-Z materials of the head (tungsten, lead), whose thresholds are roughly 6 MeV to 8 MeV. A 6 MV beam has essentially no photons above these thresholds; as the accelerating potential rises above about 10 MV a growing part of the bremsstrahlung spectrum exceeds the thresholds and overlaps the giant dipole resonance, so the neutron yield climbs steeply. Thresholds in light nuclei such as carbon and oxygen are higher still (above about 15 MeV), and hydrogen in concrete absorbs neutrons; it does not produce them."
+ },
+ {
+  "id": "sh-014",
+  "t": "shield",
+  "lv": 2,
+  "q": "The door at the end of the maze of an 18 MV treatment room typically contains borated polyethylene and lead. What are the roles of these two materials?",
+  "o": [
+   "The polyethylene attenuates the scattered photons; the lead slows fast neutrons by elastic collisions with its heavy nuclei",
+   "The hydrogen in the polyethylene slows the neutrons and the boron captures them; the lead attenuates capture gamma rays",
+   "The boron in the polyethylene slows the neutrons; the lead captures the thermal neutrons without emitting any gamma rays",
+   "The polyethylene absorbs the capture gamma rays; the lead prevents the neutrons from activating the outer surface of the door"
+  ],
+  "a": 1,
+  "x": "Neutrons reaching the door have been scattered along the maze and are of low energy. Hydrogen, with a nucleus of almost the same mass as a neutron, moderates them efficiently, and boron-10 captures thermal neutrons, emitting only a 0.48 MeV photon instead of the 2.2 MeV photon from capture in hydrogen. Neutron capture in the concrete of the maze produces energetic capture gamma rays (average about 3.6 MeV according to NCRP 151), so lead is needed for these and for scattered photons. Lead is a poor moderator because a neutron loses very little energy in an elastic collision with a heavy nucleus."
+ },
+ {
+  "id": "sh-015",
+  "t": "shield",
+  "lv": 2,
+  "q": "In Kersey's method for a maze, the neutron dose equivalent falls by a factor of ten for every 5 m travelled along the maze. By what factor is the neutron dose equivalent reduced along a maze 7.5 m long?",
+  "o": [
+   "To about 0.67 of its value at the inner maze entrance",
+   "To about 0.22 of its value at the inner maze entrance",
+   "To about 0.018 of its value at the inner maze entrance",
+   "To about 0.032 of its value at the inner maze entrance"
+  ],
+  "a": 3,
+  "x": "The reduction is 10<sup>−d/TVD</sup> with a tenth-value distance of 5 m: 10<sup>−7.5/5</sup> = 10<sup>−1.5</sup> ≈ 0.032, about one thirtieth. Taking the ratio 5/7.5 gives 0.67, using e<sup>−1.5</sup> gives 0.22, and applying an inverse-square law to 7.5 m gives 0.018. Each extra 5 m of maze removes another factor of ten, which is why a long maze, or one with a second bend, greatly reduces the neutron shielding needed in the door."
+ },
+ {
+  "id": "sh-016",
+  "t": "shield",
+  "lv": 3,
+  "q": "Space is limited, so the primary barrier for an 18 MV beam is built as a laminate: a thick steel plate combined with ordinary concrete. Which additional hazard does the steel introduce, and what design response follows?",
+  "o": [
+   "Photoneutrons are generated in the steel by the primary beam, so enough concrete must lie beyond the steel, on the side away from the source, to attenuate them",
+   "Steel has a longer tenth-value layer than concrete at 18 MV, so the laminate must be made thicker in total than an all-concrete barrier would be",
+   "Steel is strongly activated to long-lived radionuclides by the photons, so the steel must be placed on the outer face where it can be replaced",
+   "Steel reflects the primary beam back into the room, so the inner face of the barrier must be lined with lead to absorb the reflected photons"
+  ],
+  "a": 0,
+  "x": "Above about 10 MV the primary beam produces photoneutrons in metal, so a steel or lead layer becomes a neutron source inside the wall. The neutrons must be attenuated by a hydrogenous material placed after the metal, so the metal goes on the room side or within the concrete, with sufficient concrete beyond it; capture gamma rays must also be considered. Lead yields more neutrons than steel, so steel is usually preferred. For photons steel is a far better attenuator per centimetre than concrete (TVL about 11 cm against about 45 cm at 18 MV), which is the reason for using it."
+ },
+ {
+  "id": "sh-017",
+  "t": "shield",
+  "lv": 3,
+  "q": "A survey beyond a primary barrier gives an instantaneous dose-equivalent rate of 32 μSv/h with the beam pointing at the barrier at a dose rate of 6 Gy/min at the isocentre. The workload is 450 Gy per week and the use factor for this barrier is 0.25. What is the time-averaged dose-equivalent rate per week at the survey point (before any occupancy factor is applied)?",
+  "o": [
+   "40 μSv per week",
+   "320 μSv per week",
+   "10 μSv per week",
+   "1280 μSv per week"
+  ],
+  "a": 2,
+  "x": "The beam delivers 6 × 60 = 360 Gy per hour at the isocentre, and the dose directed at this barrier each week is 450 × 0.25 = 112.5 Gy, so the beam points at it for 112.5/360 = 0.3125 h per week. The weekly dose equivalent is 32 μSv/h × 0.3125 h = 10 μSv, in line with R<sub>W</sub> = IDR × W × U / (dose rate). Leaving out the use factor gives 40 μSv, and multiplying the instantaneous rate by a 40 h week gives 1280 μSv (or 320 μSv with the use factor), a gross overestimate because the beam is on for well under an hour a week in this direction."
+ },
+ {
+  "id": "sh-018",
+  "t": "shield",
+  "lv": 2,
+  "q": "A barrier needs 150 cm of ordinary concrete (density 2.35 g/cm³) for megavoltage photons. Assuming that photon tenth-value layers scale inversely with density, about what thickness of high-density concrete of density 3.8 g/cm³ gives the same photon attenuation?",
+  "o": [
+   "57 cm",
+   "93 cm",
+   "118 cm",
+   "243 cm"
+  ],
+  "a": 1,
+  "x": "Megavoltage photons interact mainly by the Compton effect, for which attenuation depends on electrons per unit volume and so closely on density; the same mass per unit area gives about the same attenuation. Thickness = 150 cm × 2.35/3.8 ≈ 93 cm. Inverting the ratio gives 243 cm, squaring it gives 57 cm and taking its square root gives 118 cm. The scaling applies to photons only: neutron attenuation depends mainly on hydrogen content, so high-density concrete is not correspondingly better for neutrons."
+ },
+ {
+  "id": "sh-w01",
+  "t": "shield",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Calculate the thickness of ordinary concrete needed for a primary barrier of a 6 MV bunker. The area beyond is uncontrolled (NCRP 151 design goal 0.02 mSv per week) and fully occupied. W = 500 Gy per week at 1 m, U = 0.25, and the point to be protected is 6 m from the target. NCRP 151 gives TVL<sub>1</sub> = 37 cm and TVL<sub>e</sub> = 33 cm. Show each step and state one assumption or check you would add.",
+  "points": [
+   "States the transmission equation B = P d² / (W U T) and identifies each quantity",
+   "Uses consistent units: P = 2 × 10⁻⁵ Sv per week, with 1 Gy taken as 1 Sv for photons, and T = 1",
+   "Calculates B = (2 × 10⁻⁵ × 36) / (500 × 0.25 × 1) = 5.76 × 10⁻⁶",
+   "Calculates the number of tenth-value layers n = −log<sub>10</sub>(B) = 5.24",
+   "Calculates thickness = TVL<sub>1</sub> + (n − 1) × TVL<sub>e</sub> = 37 + 4.24 × 33 ≈ 177 cm",
+   "States a valid assumption or check, for example that the distance is taken to a point 0.3 m beyond the outer face, or that the instantaneous or in-any-one-hour dose rate is also checked"
+  ],
+  "x": "The required transmission is B = P d² / (W U T). With P = 0.02 mSv per week = 2 × 10⁻⁵ Sv per week, d = 6 m, W = 500 Gy per week, U = 0.25 and T = 1 (taking 1 Gy as 1 Sv), B = (2 × 10⁻⁵ × 36) / 125 = 5.76 × 10⁻⁶. The number of tenth-value layers is n = −log<sub>10</sub>(B) = 5.24. The first layer uses TVL<sub>1</sub> and the rest TVL<sub>e</sub>, so the thickness is 37 + 4.24 × 33 = 177 cm of ordinary concrete (2.35 g/cm³). The distance is conventionally measured from the target to a point 0.3 m beyond the outer face of the barrier. The designer would also check the dose in any one hour and confirm that the barrier is wide enough to intercept the largest field with a margin on each side."
+ },
+ {
+  "id": "sh-w02",
+  "t": "shield",
+  "kind": "sa",
+  "marks": 6,
+  "q": "A bunker is being designed for an 18 MV linear accelerator. Explain where neutrons come from, why the room entrance needs particular attention, and how the maze and door are designed to deal with neutrons and the radiation they give rise to.",
+  "points": [
+   "Photoneutrons are produced by (γ,n) reactions in the high-Z components of the treatment head (target, collimators, flattening filter) once photon energies exceed thresholds of roughly 6 MeV to 8 MeV",
+   "Concrete walls thick enough for the photons are generally adequate for neutrons because of their hydrogen content, so the entrance (maze and door) is the weak point",
+   "Neutrons scatter along the maze and are slowed down; their capture in the concrete produces energetic capture gamma rays, so both neutrons and capture gamma rays reach the door",
+   "Maze design reduces the dose at the door: a longer maze (about a factor of ten per 5 m for neutrons), a smaller cross-section or inner opening, or an extra bend",
+   "The door contains a hydrogenous material, usually borated polyethylene, to moderate the neutrons and capture them; boron capture gives a 0.48 MeV photon instead of 2.2 MeV from hydrogen",
+   "The door also contains lead (or steel) to attenuate capture gamma rays and scattered photons"
+  ],
+  "x": "Above about 10 MV, bremsstrahlung photons exceed the photoneutron thresholds (roughly 6 MeV to 8 MeV) of the tungsten and lead in the treatment head, which becomes a neutron source. The hydrogen in concrete attenuates neutrons well, so walls designed for photons are normally adequate; the entrance is the weak point. Neutrons scatter down the maze, losing energy, and their capture in the concrete produces capture gamma rays with an average energy of about 3.6 MeV. A long maze (roughly a tenfold reduction per 5 m), a small cross-section or inner opening and an extra bend all reduce the dose at the door. The door combines borated polyethylene, whose hydrogen moderates neutrons and whose boron captures them with only a 0.48 MeV photon, with lead to attenuate capture gamma rays and scattered photons."
+ },
+ {
+  "id": "sh-w03",
+  "t": "shield",
+  "kind": "sa",
+  "marks": 5,
+  "q": "A bunker designed for conventional radiotherapy is to be used mainly for IMRT. Explain how this changes the shielding workloads and which barriers may be affected.",
+  "points": [
+   "The workload for the primary beam and for patient scatter is defined by the dose delivered at the isocentre, which is essentially unchanged",
+   "IMRT delivers that dose with many small segments, so the monitor units per unit dose rise by the IMRT factor, typically about 2 to 10",
+   "Head leakage is proportional to monitor units (beam-on time), so the leakage workload is the conventional workload multiplied by the IMRT factor, weighted by the fraction of IMRT treatments",
+   "Secondary barriers dominated by leakage may need extra thickness equal to log<sub>10</sub> of the increase in leakage workload times the tenth-value layer; primary barriers are normally unaffected",
+   "For beams above about 10 MV, neutron and capture gamma production also scale with monitor units, raising the dose at the maze door"
+  ],
+  "x": "Primary and patient-scatter workloads depend on the dose delivered at the isocentre, which is about the same for IMRT as for conventional treatment, so primary barriers are normally unaffected. IMRT, however, builds the dose from many small segments and needs more monitor units per gray, by an IMRT factor of typically 2 to 10. Head leakage is proportional to monitor units, so the leakage workload is the conventional workload multiplied by this factor, weighted by the fraction of treatments given with IMRT. Secondary barriers dominated by leakage may then need extra concrete: log<sub>10</sub> of the increase in leakage workload, multiplied by the tenth-value layer. For beams above about 10 MV, neutron and capture gamma production also rise in proportion to monitor units, which increases the dose at the maze door."
+ },
+ {
+  "id": "mc-001",
+  "t": "mc",
+  "lv": 1,
+  "q": "In Monte Carlo radiation transport, what is meant by one history?",
+  "o": [
+   "One interaction of a photon or an electron, from the sampling of the interaction type to the sampling of the directions and energies of the products",
+   "One batch of particles, whose mean result is compared with other batches to estimate the statistical uncertainty",
+   "One condensed-history step of an electron, in which a large number of small collisions are grouped into a single displacement and deflection",
+   "One source particle together with all of the secondary particles it produces, followed until they are absorbed, escape or fall below a cut-off"
+  ],
+  "a": 3,
+  "x": "A history (or shower) starts with one particle sampled from the source and includes every descendant it produces: scattered photons, secondary electrons, bremsstrahlung photons and so on. Each is tracked until it leaves the geometry or its energy falls below the transport cut-off, when its remaining energy is deposited locally. Histories are statistically independent of one another, which is what allows the uncertainty of a scored quantity to be estimated and to fall as the inverse square root of their number."
+ },
+ {
+  "id": "mc-002",
+  "t": "mc",
+  "lv": 2,
+  "q": "The distance to the next interaction of a photon is sampled as s = −ln(ξ)/μ, where ξ is a random number uniform between 0 and 1. For 1 MeV photons in water, μ ≈ 0.07 cm⁻¹. What distance is sampled when ξ = 0.25?",
+  "o": [
+   "About 19.8 cm",
+   "About 14.3 cm",
+   "About 3.6 cm",
+   "About 0.097 cm"
+  ],
+  "a": 0,
+  "x": "s = −ln(0.25)/0.07 = 1.386/0.07 ≈ 19.8 cm. The value 14.3 cm is the mean free path 1/μ, which is the average of all sampled distances and not the sample for this random number; 3.6 cm comes from ξ/μ, and 0.097 cm from multiplying by μ instead of dividing. The formula is the inverse-transform method applied to the exponential distribution of free path lengths: a quarter of all photons travel further than 19.8 cm without interacting."
+ },
+ {
+  "id": "mc-003",
+  "t": "mc",
+  "lv": 2,
+  "q": "A variable x between 0 and 1 has the probability density p(x) = 2x. It is to be sampled by the inverse-transform method from a random number ξ uniform between 0 and 1. What value of x is obtained for ξ = 0.36?",
+  "o": [
+   "0.18",
+   "0.13",
+   "0.60",
+   "0.72"
+  ],
+  "a": 2,
+  "x": "The cumulative distribution is F(x) = ∫2x dx = x². Setting F(x) = ξ and inverting gives x = √ξ = √0.36 = 0.60. Dividing ξ by 2 (0.18) inverts the density instead of the cumulative distribution, multiplying ξ by 2 (0.72) merely evaluates the density, and squaring ξ (0.13) applies the transform in the wrong direction. The method works whenever the cumulative distribution can be inverted analytically, as for the exponential free-path distribution."
+ },
+ {
+  "id": "mc-004",
+  "t": "mc",
+  "lv": 2,
+  "q": "The density f(x) = 3x² on the interval from 0 to 1 is sampled by the rejection method: x is drawn uniformly between 0 and 1, y is drawn uniformly between 0 and 3 (the maximum of f), and x is accepted if y ≤ f(x). On average, what fraction of trial points is accepted?",
+  "o": [
+   "One half",
+   "One third",
+   "Two thirds",
+   "One ninth"
+  ],
+  "a": 1,
+  "x": "The acceptance probability is the area under f divided by the area of the enclosing rectangle: 1/(3 × 1) = 1/3. Two thirds is the fraction rejected. The example shows the weakness of simple rejection sampling: when the density is strongly peaked, most trial points are wasted, so practical codes combine rejection with a better-fitting envelope or with the inverse-transform method. Rejection is used when the cumulative distribution cannot easily be inverted, as for the Klein-Nishina cross-section."
+ },
+ {
+  "id": "mc-005",
+  "t": "mc",
+  "lv": 1,
+  "q": "Why do general-purpose Monte Carlo codes use a condensed-history technique for electrons instead of simulating every interaction, as they do for photons?",
+  "o": [
+   "Electron cross-sections are not known accurately enough to sample single interactions at megavoltage energies",
+   "An electron undergoes tens of thousands of collisions or more while slowing down, so simulating each one would take far too long",
+   "Electrons do not produce secondary particles, so there is nothing to gain from following their individual interactions",
+   "Electron interactions are deterministic, so their energy loss can be calculated exactly without random sampling"
+  ],
+  "a": 1,
+  "x": "A megavoltage photon has only a handful of interactions before it is absorbed or leaves the geometry, so each can be sampled. An electron of a few MeV, together with the secondaries it sets in motion, has of the order of 10⁵ or more elastic and inelastic collisions, most with tiny deflections and energy losses. Condensed-history methods group many of them into a single step, using multiple-scattering theory for the net deflection and a stopping power for the energy loss, while the rarer large events (energetic delta rays and bremsstrahlung photons) are still simulated individually."
+ },
+ {
+  "id": "mc-006",
+  "t": "mc",
+  "lv": 3,
+  "q": "The calculated response of an ionisation chamber in a condensed-history simulation changes by 2% when the maximum electron step length is reduced, although the statistical uncertainty of each result is 0.1%. What does this indicate, and what is the appropriate response?",
+  "o": [
+   "A step-size artefact of the electron transport at the cavity boundaries; use an accurate boundary-crossing algorithm or shorter steps near interfaces",
+   "A statistical fluctuation between the two runs; increase the number of histories in both runs until the two results agree within their uncertainties",
+   "An error in the photon cross-section data; replace the photon data library and repeat the calculation with the original step length",
+   "An electron cut-off energy that has been set too low; raise the cut-off energy so that fewer low-energy electrons cross the cavity boundaries"
+  ],
+  "a": 0,
+  "x": "The difference of 2% is about fourteen times its standard uncertainty (√2 × 0.1% ≈ 0.14%), so it is not statistical. Multiple-scattering theories assume an unbounded uniform medium, and a condensed step that ends near or crosses an interface between media of very different density (wall and air) can give a wrong path. The symptom is a result that depends on step length. Modern algorithms shorten steps as a boundary is approached and switch to single scattering to cross it; a correct algorithm gives a step-independent answer, which can be verified with a Fano test. Raising the cut-off would make cavity results worse, not better."
+ },
+ {
+  "id": "mc-007",
+  "t": "mc",
+  "lv": 2,
+  "q": "What is the consequence of raising the electron transport cut-off energy in a Monte Carlo dose calculation?",
+  "o": [
+   "The calculation runs more slowly, because electrons below the cut-off must then be followed with much shorter condensed-history steps than before",
+   "The statistical uncertainty per history falls, and the mean dose is unaffected whatever the size of the scoring regions may be",
+   "The calculation runs faster, but electrons below the cut-off deposit their energy on the spot, which can distort the dose in small regions",
+   "The photon mean free path is shortened, so more photon interactions are simulated in each history and the dose is better sampled"
+  ],
+  "a": 2,
+  "x": "When an electron's energy falls below the cut-off its track is ended and its remaining energy is deposited where it is. Fewer low-energy steps are simulated, so the run is faster. The approximation is harmless if the residual range at the cut-off is a small fraction of the voxel or region size, but it distorts the dose in thin layers, small cavities and low-density regions, where such electrons would have carried their energy across a boundary. A common rule is to keep the residual range below about one third of the smallest dimension of interest."
+ },
+ {
+  "id": "mc-008",
+  "t": "mc",
+  "lv": 2,
+  "q": "A Monte Carlo dose calculation with 1 × 10⁷ histories gives a statistical uncertainty of 2% in a voxel of interest. With no other change, about how many histories are needed to reduce this to 0.5%?",
+  "o": [
+   "1.6 × 10⁸",
+   "4 × 10⁷",
+   "2 × 10⁷",
+   "2.56 × 10⁹"
+  ],
+  "a": 0,
+  "x": "The statistical uncertainty varies as 1/√N. Reducing it by a factor of 4 needs 4² = 16 times as many histories: 16 × 10⁷ = 1.6 × 10⁸. Scaling linearly gives 4 × 10⁷, taking the square root of the ratio gives 2 × 10⁷, and squaring twice gives 2.56 × 10⁹. Because computing time is proportional to N, each halving of the uncertainty costs four times the time, which is the motivation for variance reduction."
+ },
+ {
+  "id": "mc-009",
+  "t": "mc",
+  "lv": 3,
+  "q": "The efficiency of a Monte Carlo calculation is ε = 1/(s²T), where s is the statistical uncertainty of the quantity of interest and T is the computing time. An analogue run reaches s = 1.0% in 10 h. With a variance reduction technique switched on, the same quantity reaches s = 0.5% in 5 h. By what factor has the efficiency improved?",
+  "o": [
+   "2",
+   "8",
+   "4",
+   "16"
+  ],
+  "a": 1,
+  "x": "The ratio of efficiencies is (s₁²T₁)/(s₂²T₂) = (1.0² × 10)/(0.5² × 5) = 10/1.25 = 8. Halving the uncertainty at fixed efficiency would have needed four times the time (40 h); doing it in 5 h is therefore an eightfold gain. Counting only the change in time gives 2, and counting only the change in variance, or using s instead of s², gives 4. Because s² varies as 1/N and T as N, the efficiency does not depend on how long the run is, which makes it a fair figure of merit."
+ },
+ {
+  "id": "mc-010",
+  "t": "mc",
+  "lv": 2,
+  "q": "Photons travelling away from the region of interest are subjected to Russian roulette with a survival probability of 0.1. What statistical weight must a surviving photon carry if it had a weight of 1 before the game, and why?",
+  "o": [
+   "A weight of 0.1, so that unimportant photons contribute less to the scored dose",
+   "A weight of 1, because weights are changed only by splitting and never by roulette",
+   "A weight of 0.9, to allow for the fraction of photons removed by the game",
+   "A weight of 10, so that the expected total weight is left unchanged"
+  ],
+  "a": 3,
+  "x": "Russian roulette kills nine photons in ten on average and saves the time of tracking them. For the expected value of every scored quantity to stay the same, each survivor must stand for the ten photons that played: weight = 1/0.1 = 10. Splitting is the mirror image, with one particle becoming N particles of weight 1/N. A technique that changed the mean would not be variance reduction but an approximation; the cost of roulette is that a few heavy survivors can increase the variance if it is used carelessly."
+ },
+ {
+  "id": "mc-011",
+  "t": "mc",
+  "lv": 1,
+  "q": "A patient dose calculation reuses each particle of a linac phase-space file many times. What is meant by the latent variance of the phase-space file?",
+  "o": [
+   "The variance hidden in voxels that happen to receive no particles at all during the patient calculation",
+   "The systematic uncertainty that comes from the cross-section data and geometry used when the file was created",
+   "The variance set by the finite number of independent particles in the file, which reuse cannot remove",
+   "The variance that remains in the result once all variance reduction techniques are switched off"
+  ],
+  "a": 2,
+  "x": "A phase-space file is itself the result of a finite simulation of the treatment head, so it contains statistical fluctuations. Reusing (recycling) its particles reduces the variance added by the transport in the patient, but the result converges to a floor fixed by the file: the latent variance. To go below it, a larger phase-space file must be generated. Recycled particles are correlated, so uncertainty estimates must treat all particles descended from one original primary history as a single sample."
+ },
+ {
+  "id": "mc-012",
+  "t": "mc",
+  "lv": 2,
+  "q": "Why is a history-by-history estimate of statistical uncertainty generally preferred to an estimate based on the scatter between a small number of batches, for example ten?",
+  "o": [
+   "With few batches the estimated uncertainty is itself very uncertain, whereas the history-by-history estimate uses all of the independent histories as samples",
+   "With batches the mean dose is biased, whereas the history-by-history method is the only one that gives an unbiased mean dose",
+   "The history-by-history method removes Type B uncertainties, such as those of the cross-section data, as well as the statistical uncertainty",
+   "The history-by-history method gives a smaller true statistical uncertainty than batching for the same number of histories and the same seeds"
+  ],
+  "a": 0,
+  "x": "Both methods score the same mean and the true statistical uncertainty of that mean is identical; what differs is how well the uncertainty is estimated. A standard deviation estimated from ten batch means has a relative uncertainty of roughly 25%, and it fluctuates with the arbitrary choice of batch number. Scoring the sum and the sum of squares of each history's contribution gives s² = (mean of x² − square of mean x)/(N − 1) from all N histories, a far more stable estimate. Neither method says anything about Type B uncertainties."
+ },
+ {
+  "id": "mc-013",
+  "t": "mc",
+  "lv": 3,
+  "q": "A Monte Carlo patient dose calculation on a grid of cubic voxels with 4 mm sides gives a statistical uncertainty of 1% per voxel in the target. The grid is changed to cubic voxels with 2 mm sides. By about what factor must the number of histories increase to keep 1% per voxel? Assume that the number of independent energy-deposition events in a voxel is proportional to its volume.",
+  "o": [
+   "2",
+   "4",
+   "64",
+   "8"
+  ],
+  "a": 3,
+  "x": "Under the stated assumption, halving the side of a cubic voxel reduces the number of energy-deposition events in it by 2³ = 8. The relative uncertainty in a voxel varies as the inverse square root of the number of contributing events, so with the same number of histories it would rise by √8 ≈ 2.8; restoring it needs 8 times as many histories. A factor of 2 or 4 scales with the side or the face area instead of the volume, and 64 applies the square law twice. Finer grids are therefore expensive, and the voxel size should be matched to the dose gradients that need resolving. The assumption is exact only for voxels larger than the electron ranges; when electrons cross the voxels, the number of crossing tracks scales with the face area and the real factor lies between 4 and 8."
+ },
+ {
+  "id": "mc-014",
+  "t": "mc",
+  "lv": 2,
+  "q": "A Monte Carlo planning system reports dose to medium. This can be converted to dose to water by multiplying by the water-to-medium mass collision stopping-power ratio. For a megavoltage photon beam, in which tissue is the difference between the two quantities largest?",
+  "o": [
+   "Lung, where dose to water is about 10% lower than dose to medium because of the low density",
+   "Cortical bone, where dose to water is about 10% higher than dose to medium",
+   "Muscle, where dose to water is about 10% higher than dose to medium",
+   "Adipose tissue, where dose to water is about 10% lower than dose to medium"
+  ],
+  "a": 1,
+  "x": "The water-to-medium stopping-power ratio is within about 1% to 2% of unity for soft tissues, but about 1.11 for cortical bone, whose higher atomic number and lower hydrogen content reduce its mass stopping power. Dose to water in bone is therefore roughly 10% higher than dose to medium. Lung has nearly the same composition as water, and mass stopping power does not depend on density (apart from a small density-effect term), so the ratio there is close to 1. A plan report should always state which quantity is given."
+ },
+ {
+  "id": "mc-015",
+  "t": "mc",
+  "lv": 1,
+  "q": "What is a Fano test of a Monte Carlo code?",
+  "o": [
+   "A comparison of calculated depth-dose curves with ionisation chamber measurements in a water phantom over a wide range of field sizes",
+   "A check that the period of the random number generator is much longer than the total number of random numbers that a run will use",
+   "A simulation with a source uniform per unit mass in regions that differ only in density, in which the dose must come out uniform",
+   "A comparison of the batch estimate with the history-by-history estimate of the statistical uncertainty of the same simulation"
+  ],
+  "a": 2,
+  "x": "Fano's theorem states that when charged particles are generated uniformly per unit mass in a medium of uniform composition, their fluence, and so the dose, is independent of local variations in density. A simulation set up this way, for example a gas cavity in a wall of the same material at a different density, has a known answer. Any density-dependent departure exposes artefacts of the condensed-history algorithm such as faulty boundary crossing or step-size dependence. It is one of the few rigorous tests of electron transport, since it needs no comparison with measurement."
+ },
+ {
+  "id": "mc-016",
+  "t": "mc",
+  "lv": 3,
+  "q": "A 2 cm × 2 cm 6 MV field passes through lung. A simple pencil-beam algorithm that corrects only for radiological path length predicts a higher central-axis dose in the lung than a Monte Carlo calculation does. What explains the difference?",
+  "o": [
+   "Photons are attenuated more per g/cm² in lung than in water, and only the Monte Carlo calculation uses the correct cross-sections for lung tissue",
+   "Lung has a higher effective atomic number than water, and only the Monte Carlo calculation includes the extra pair production that results",
+   "Statistical noise in the small lung voxels pulls the mean Monte Carlo dose below the true value, which the pencil-beam algorithm gives correctly",
+   "Electrons travel further sideways in low-density lung than the half-width of the field, so lateral electronic equilibrium is lost on the axis"
+  ],
+  "a": 3,
+  "x": "The lateral range of secondary electrons scales inversely with density, so in lung it is several times longer than in water and can exceed the 1 cm half-width of this field. More electrons leave the central axis than arrive from the sides, and the dose there falls. A path-length correction accounts only for reduced photon attenuation along the ray and so predicts a dose increase. Monte Carlo follows each electron through the actual densities and reproduces the loss of equilibrium. Statistical noise is random and does not shift the mean, and the composition of lung is close to that of water."
+ },
+ {
+  "id": "mc-w01",
+  "t": "mc",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Define the efficiency of a Monte Carlo calculation, explain what a variance reduction technique is, and describe three techniques used in radiotherapy simulations.",
+  "points": [
+   "Efficiency is ε = 1/(s²T), where s² is the variance of the quantity of interest and T the computing time; it is independent of the number of histories",
+   "A variance reduction technique increases efficiency without changing the expected value of the result; statistical weights are used to keep the result unbiased",
+   "Bremsstrahlung splitting: each radiative event produces N photons of weight 1/N, improving the photon statistics from the target for little extra time",
+   "Russian roulette: unimportant particles are killed with probability 1 − p and survivors have their weight multiplied by 1/p, saving the time of tracking them",
+   "A third technique correctly described, for example range rejection (ending electrons that cannot reach the region of interest) or interaction forcing (forcing photon interactions in a region with a weight correction)",
+   "Recognition that some methods, such as range rejection or high cut-offs, are approximations that can bias the result and must be tested or restricted, for example by an energy threshold"
+  ],
+  "x": "The efficiency is ε = 1/(s²T), with s² the variance of the scored quantity and T the computing time; because s² varies as 1/N and T as N, it does not depend on run length. A variance reduction technique raises ε without altering the expected value, which is ensured by giving particles statistical weights. In bremsstrahlung splitting each radiative event creates N photons of weight 1/N, so the photon field of a linac head is sampled well without tracking more electrons. Russian roulette removes unimportant particles with probability 1 − p and multiplies the weight of survivors by 1/p. Range rejection ends an electron that cannot reach the region of interest and deposits its energy locally; it ignores bremsstrahlung the electron might have emitted, so it is an approximation and is applied only below an energy threshold."
+ },
+ {
+  "id": "mc-w02",
+  "t": "mc",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Explain how the statistical uncertainty of a Monte Carlo dose calculation is estimated, how it depends on the number of histories and on voxel size, and why it is not the total uncertainty of the calculated dose.",
+  "points": [
+   "The statistical (Type A) uncertainty arises from the finite number of histories and is estimated from the spread of scored contributions, history by history or between batches",
+   "It falls as the inverse square root of the number of histories: four times as many histories halve it",
+   "Smaller voxels collect fewer energy-deposition events, so the uncertainty per voxel rises; halving the side of a cubic voxel needs up to about eight times as many histories (between four and eight when electrons cross the voxels)",
+   "With a phase-space source the latent variance of the file sets a lower limit, and reused particles from one primary history must be treated as one sample",
+   "Type B (systematic) uncertainties are not reduced by more histories: cross-section data, the source and geometry model, conversion of CT number to material and density, and transport approximations"
+  ],
+  "x": "Each history gives an independent contribution to the energy deposited in a voxel. The statistical (Type A) uncertainty of the mean is estimated from the spread of these contributions, preferably history by history from the sums of x and x², or less reliably from the scatter between batches. It falls as 1/√N, so halving it needs four times the histories. A smaller voxel collects fewer events: halving the side of a cubic voxel needs up to about eight times the histories for the same uncertainty (between four and eight when electrons cross the voxels). If a phase-space file is the source, its latent variance sets a floor that reuse of particles cannot lower. The total uncertainty also contains Type B components that more histories do not reduce: cross-section data, the model of the source and geometry, the conversion of CT numbers to materials and densities, and transport approximations such as cut-offs."
+ }
+]

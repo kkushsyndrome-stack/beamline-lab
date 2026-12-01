@@ -1,0 +1,3 @@
+e-shield lead: front/open 1.182 +- 0.004, behind/open-behind 0.0067 +- 0.0002, doses (pGy/particle) front 40.3064 behind 0.12518 open 34.1040 open-behind 18.7583  (164 s, 6099 hist/s)
+e-shield backed: front/open 1.096 +- 0.004, behind/open-behind 0.0059 +- 0.0001, doses (pGy/particle) front 37.3417 behind 0.10937 open 34.0803 open-behind 18.6873  (150 s, 6656 hist/s)
+e-shield none: front/open 1.002 +- 0.004, behind/open-behind 1.0045 +- 0.0050, doses (pGy/particle) front 34.1083 behind 18.65605 open 34.0449 open-behind 18.5727  (104 s, 9581 hist/s)

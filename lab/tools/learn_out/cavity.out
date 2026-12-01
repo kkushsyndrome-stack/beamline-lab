@@ -1,0 +1,8 @@
+fano 1 MeV, 2 mm gap, seed 1: gas/wall 1.0000 +- 0.0066  (1000016 histories, 35 s)
+fano 1 MeV, 2 mm gap, seed 2: gas/wall 0.9926 +- 0.0067  (1000024 histories, 38 s)
+slab co60, air, no wall, 2 mm, seed 1: Dw/Dgas 1.1783 +- 0.0346, Spencer-Attix 1.1298, Bragg-Gray 1.1282  (1000024 histories, 7 s)
+slab co60, air, no wall, 2 mm, seed 2: Dw/Dgas 1.1119 +- 0.0354, Spencer-Attix 1.1298, Bragg-Gray 1.1282  (1000024 histories, 9 s)
+slab co60, vapour, no wall, 2 mm, seed 1: Dw/Dgas 1.0463 +- 0.0300, Spencer-Attix 1.0000, Bragg-Gray 1.0000  (1000024 histories, 9 s)
+slab co60, vapour, no wall, 2 mm, seed 2: Dw/Dgas 1.0010 +- 0.0295, Spencer-Attix 1.0000, Bragg-Gray 1.0000  (1000024 histories, 9 s)
+slab mv18, air, no wall, 2 mm, seed 1: Dw/Dgas 1.1084 +- 0.0193, Spencer-Attix 1.0889, Bragg-Gray 1.0922  (1000024 histories, 23 s)
+slab mv18, air, no wall, 2 mm, seed 2: Dw/Dgas 1.1012 +- 0.0186, Spencer-Attix 1.0887, Bragg-Gray 1.0921  (1000024 histories, 22 s)

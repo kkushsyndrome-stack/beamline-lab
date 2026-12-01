@@ -1,0 +1,964 @@
+/* Beamline Lab syllabus: the modules, their short lessons, and the home page that tracks progress through them. */
+(function () {
+  'use strict';
+  const BL = window.BL, h = BL.h, fmt = BL.fmt;
+  // teap / abr: where the topic sits in each pathway, from the documents listed on the Data page.
+  const M = [
+    { id: 'photons', title: 'Photon interactions', blurb: 'Photoelectric, Compton and pair production; attenuation, half-value layers and hardening.',
+      topics: ['photon', 'atomic'], scenes: ['atten', 'broad', 'harden'], assign: ['hvl'],
+      teap: 'Underpins Topic 3.1 “Foundation dosimetry”; the framework does not list interactions as a topic of their own.', abr: 'Part 1 General: “Interactions of photon and particle radiation with matter”. AAPM Report 365, section 3.1.1.',
+      lesson: [['Three interactions matter', 'A photon in the therapy range does one of three things. In the <b>photoelectric effect</b> it is absorbed by a bound electron; the probability per gram goes roughly as Z³/E³, so it rules at low energy and in heavy elements. In <b>Compton scattering</b> it hands part of its energy to an electron that is effectively free; per electron this hardly depends on Z, so per gram it follows electron density. In <b>pair production</b>, above 1.022 MeV, it becomes an electron and a positron near a nucleus; per gram this rises with Z and with energy.'],
+        ['Which one wins', 'In water Compton scattering dominates from about 30 keV to about 25 MeV, which is why megavoltage dose depends on electron density and megavoltage images have so little contrast. In lead the photoelectric effect lasts to about 0.5 MeV and pair production takes over at about 5 MeV, leaving a narrow window between.'],
+        ['Attenuation', 'In narrow-beam geometry the number of photons that have not interacted falls as e<sup>−μx</sup>. μ/ρ is tabulated; multiply by density for the linear coefficient. The half-value layer is ln 2/μ and the mean free path 1/μ. A real beam has a spectrum: the soft end is removed first, the beam hardens, and each successive half-value layer is thicker. In broad-beam geometry scattered photons reach the detector too, and the transmission is higher by the build-up factor.'],
+        ['Energy transferred, energy absorbed', 'Not all the energy of an interacting photon stays nearby. μ<sub>tr</sub>/ρ counts what is given to electrons as kinetic energy; μ<sub>en</sub>/ρ removes the part those electrons radiate away again. Dose under equilibrium is energy fluence times μ<sub>en</sub>/ρ.']],
+      facts: ['Compton: scattered photon ≤ 0.511 MeV at 90° and ≤ 0.255 MeV at 180°, whatever the incident energy', 'Pair production threshold 1.022 MeV; the positron ends as two 0.511 MeV photons', 'HVL = 0.693/μ; TVL = 3.32 HVL'] },
+    { id: 'electrons', title: 'Electron interactions', blurb: 'Collision and radiative losses, stopping power, range and scattering.',
+      topics: ['charged'], scenes: ['edepth', 'shower'], assign: ['erange'],
+      teap: 'Underpins Topic 3.1 “Foundation dosimetry” and Element 4.1.5b on electron beams.', abr: 'Part 1 General: “Interactions of photon and particle radiation with matter”. AAPM Report 365, section 3.1.1.',
+      lesson: [['Two ways to lose energy', 'An electron loses energy in a great many small <b>collisions</b> with atomic electrons, and now and then by <b>bremsstrahlung</b> in the field of a nucleus. The mass collision stopping power is highest in low-Z materials (more electrons per gram, lower mean excitation energy) and is about 2 MeV cm²/g in water across the therapy range. The radiative share grows with both Z and energy: roughly ZE/800 of the collision loss, E in MeV.'],
+        ['Delta rays and restricted stopping power', 'Occasionally a collision gives an atomic electron enough energy to travel on its own: a delta ray. The <b>restricted</b> stopping power counts only losses below a cut-off Δ, the energy deposited close to the track. It is what Spencer-Attix cavity theory uses, and with Δ set by the cavity size it is the right quantity for an ionisation chamber. Tracks on the bench show delta rays as short side-branches.'],
+        ['Range', 'The CSDA range is the path length found by integrating 1/S. Electrons scatter constantly, so the depth they reach is less than the path they travel. From a depth-dose curve you read R<sub>50</sub>, and the practical range R<sub>p</sub> where the steep fall meets the bremsstrahlung tail. Rules of thumb in water: R<sub>p</sub> ≈ E/2 cm, R<sub>80</sub> ≈ E/3, R<sub>90</sub> ≈ E/4.'],
+        ['Scattering', 'Scattering power goes roughly as Z² and falls with the square of the energy. A thin high-Z foil therefore scatters a beam widely for little energy loss, which is how an electron beam is spread, and why low-Z materials are chosen where scattering is unwanted.']],
+      facts: ['Electrons in water lose about 2 MeV per cm', 'Radiative ÷ collision ≈ ZE/800', 'Mean energy at the surface ≈ 2.33 MeV/cm × R50'] },
+    { id: 'kerma', title: 'Kerma, dose and equilibrium', blurb: 'What the quantities mean, the build-up region, and where equilibrium fails.',
+      topics: ['quantities'], scenes: ['kerma', 'interface', 'hetero'], assign: ['buildup'],
+      teap: 'Topic 3.1, LO 3.1.8: “Theory of disequilibrium conditions”.', abr: 'Part 1 General: “Dosimetry concepts and units”. AAPM Report 365, section 3.1.1 (kerma, charged-particle equilibrium).',
+      lesson: [['Two steps', 'Photons deliver dose in two steps. First they transfer energy to electrons: <b>kerma</b>, the kinetic energy released per unit mass. Then those electrons deposit it along their tracks, somewhere else: <b>absorbed dose</b>. Collision kerma is the part that will be spent in collisions; the rest is radiated away.'],
+        ['Equilibrium', 'If as much electron energy enters a small volume as leaves it, there is charged-particle equilibrium and dose equals collision kerma: D = Ψ μ<sub>en</sub>/ρ. In a real beam the photons are attenuated across one electron range, so beyond the depth of maximum there is only <b>transient</b> equilibrium: dose runs parallel to collision kerma and slightly above it, D = β K<sub>col</sub> with β a little more than 1.'],
+        ['Build-up', 'At the surface kerma is at its highest but few electrons have yet been set moving upstream, so dose is low. It climbs over about one electron range to the depth of maximum: 0.5 cm for cobalt-60, 1.5 cm at 6 MV, about 3.5 cm at 18 MV. That is skin sparing.'],
+        ['Where it fails', 'Equilibrium needs a uniform medium and a uniform photon field over the range of the electrons. It fails in the build-up region, at interfaces between materials, at the edge of a beam, and everywhere in a field narrower than the lateral range of the electrons. A magnetic field that is not uniform breaks it too.']],
+      facts: ['D = β K col beyond the depth of maximum; β ≈ 1.005 for cobalt-60', 'K col = Ψ μen/ρ = K (1 − g)', 'W/e for dry air = 33.97 J/C'] },
+    { id: 'cavity', title: 'Cavity theory and ion chambers', blurb: 'Bragg-Gray, Spencer-Attix, the Fano theorem and what perturbs a real chamber.',
+      topics: ['cavity'], scenes: [], links: [['chamber', 'The chamber lab']], assign: ['cavity'],
+      teap: 'Topic 3.1, LO 3.1.1 to 3.1.2: ionisation chambers, principles and operation.', abr: 'Part 2, section 1 “Reference and Relative Dosimetry” (ion chambers). AAPM Report 365, section 3.1.1 (Bragg-Gray and Spencer-Attix).',
+      lesson: [['The problem', 'We want dose to water and can only measure charge in a small volume of air. Cavity theory is the bridge. Charge gives dose to the air through W/e, the mean energy spent per ion pair: D<sub>air</sub> = (Q/m)(W/e).'],
+        ['Bragg-Gray', 'If the cavity is so small that it does not change the electron fluence crossing it, and the dose in it comes only from those crossing electrons, then D<sub>water</sub> = D<sub>air</sub> × the ratio of mean mass collision stopping powers, water to air. <b>Spencer-Attix</b> refines this: delta rays above a cut-off Δ are counted as part of the fluence and the stopping powers are restricted to losses below Δ. For megavoltage photons the ratio is about 1.13 at cobalt-60, falling to about 1.09 at 18 MV, and it changes little with depth. In an electron beam it changes with depth, because the spectrum does.'],
+        ['The Fano theorem', 'In a medium of uniform composition the electron fluence does not depend on density. So a cavity of water gas in water reads the dose to water, whatever its size. No real chamber is like that, but the theorem is the standard test of a Monte Carlo code: get this wrong and the code cannot calculate chambers.'],
+        ['Real chambers', 'A real chamber has a wall, a central electrode and a cavity that displaces water. Each is handled by a perturbation factor close to 1. The chamber also collects slightly less charge than was liberated (recombination), reads differently when the polarity is reversed, and contains a mass of air that depends on temperature and pressure. Reference dosimetry is the bookkeeping of all this.']],
+      facts: ['Bragg-Gray needs a cavity small against the electron ranges', 'Large-cavity limit: the ratio of μen/ρ replaces the stopping-power ratio', 'A Farmer-type chamber has a 0.6 cm³ cavity and collects about 20 nC per gray'] },
+    { id: 'linac', title: 'How a linac makes a beam', blurb: 'From the modulator to the isocentre, part by part.',
+      topics: ['linac'], scenes: [], links: [['linac', 'The linac']], assign: ['head'],
+      teap: 'Topic 4.1 “Linear accelerator operation, commissioning and QA”, LO 4.1.1 to 4.1.3: electron acceleration, X-ray and electron beam formation, beam shaping, spectra.', abr: 'Part 1 Clinical, therapeutic physics: linac principles. Part 2, section 2 “Treatment Machines”.',
+      lesson: [['The chain', 'A modulator makes high-voltage pulses a few microseconds long. They drive an RF source, a magnetron or a klystron, which sends megawatts of microwaves at about 3 GHz down a gas-filled waveguide. An electron gun injects electrons into an evacuated copper guide, where the microwave field bunches and accelerates them. A magnet turns the beam towards the patient.'],
+        ['X-rays', 'The electrons strike a dense target and radiate bremsstrahlung, strongly forward. A primary collimator sets the largest field. A flattening filter, thick in the middle, evens out the intensity at the cost of dose rate and with a harder beam on the axis than off it. Two monitor chambers count the dose and watch the symmetry. Jaws and a multileaf collimator shape the field.'],
+        ['Electrons', 'For an electron treatment the target and filter move out. The pencil beam, at a current a hundred to a thousand times lower, is spread by scattering foils and collimated close to the skin by an applicator.'],
+        ['What an examiner asks', 'What each part does, and what the beam does when it fails. If the beam misses the centre of the filter the field tilts. If the energy drops, the profile shows larger horns. If a sealed monitor chamber leaks, the output follows the weather.']],
+      facts: ['“6 MV” names the electron energy; the mean photon energy is about a third of it', 'Duty cycle about 0.001: dose per pulse, not mean dose rate, drives recombination', 'Standing-wave guide: every second cavity is a coupling cavity and can sit off the axis'] },
+    { id: 'xbeams', title: 'Photon beams in water', blurb: 'Depth dose, beam quality, profiles, wedges and heterogeneities.',
+      topics: ['xbeam'], scenes: ['pdd', 'hetero', 'wedge'], assign: ['pdd'],
+      teap: 'Topic 3.1, LO 3.1.7 (relative dosimetry); Element 4.1.5b “Dosimetric features of photon and electron beams”.', abr: 'Part 1 Clinical: photon beam characteristics; PDD, TAR, TPR, TMR, SMR.',
+      lesson: [['Percentage depth dose', 'Dose on the axis as a percentage of the maximum, at a fixed source-to-surface distance. It rises with energy (more penetrating), with field size (more scatter reaching the axis) and with SSD (the inverse-square fall-off across the phantom is gentler from further away). Typical values at 10 cm for a 10 × 10 cm² field at 100 cm: 59% for cobalt-60, 67% at 6 MV, 74% at 10 MV, 80% at 18 MV.'],
+        ['Ratios that drop the inverse square', 'Tissue-phantom and tissue-maximum ratios compare doses at the same distance from the source with different depths of water above, so they do not depend on SSD. They are the natural quantities for isocentric treatments. TPR<sub>20,10</sub> is also a beam quality index; so is %dd(10)<sub>x</sub>.'],
+        ['Profiles', 'Across the beam: a flat central region, then a penumbra. The penumbra has a geometric part (finite source size), a transmission part (through the collimator edge) and a part from electrons and scattered photons spreading sideways in the water, which grows with depth and in low-density tissue.'],
+        ['Not just water', 'Beyond lung the dose is higher because less beam was removed. Inside lung, and especially in a small or high-energy field, electrons travel far sideways and the dose on the axis falls: equilibrium is lost. A wedge tilts the isodoses, costs monitor units, and hardens the beam.']],
+      facts: ['Depth of maximum: 0.5, 1.5, 2.5, 3.5 cm for cobalt-60, 6, 10, 18 MV', 'Equivalent square = 4 × area ÷ perimeter', 'Mayneord factor corrects PDD for a change of SSD'] },
+    { id: 'ebeams', title: 'Electron beams in water', blurb: 'The shape of the depth-dose curve and of the isodoses.',
+      topics: ['ebeam'], scenes: ['edepth', 'efield'], assign: ['erange'],
+      teap: 'Element 4.1.5b “Dosimetric features of photon and electron beams”; LO 3.1.7 (relative dosimetry).', abr: 'Part 1 Clinical: electron beam characteristics.',
+      lesson: [['A finite range', 'An electron beam treats to a chosen depth and spares what lies beyond. The dose is high at the surface (about 80% at 6 MeV, over 90% at 18 MeV), reaches a broad maximum, falls steeply, and ends in a tail of a few percent from bremsstrahlung made in the head and the patient.'],
+        ['Choosing the energy', 'R<sub>90</sub>, the therapeutic range, is about E/4 cm; R<sub>80</sub> about E/3; the practical range about E/2. So the energy in MeV is about four times the depth, in centimetres, that must be covered by the 90% isodose.'],
+        ['Scatter shapes everything', 'Electrons scatter sideways as they slow down. The low isodoses bulge out beyond the field edge and the high ones pinch in, so the field must be wider than the target at depth. In a field narrower than about the practical range the axis loses lateral scatter equilibrium: the maximum moves towards the surface and the output falls. On an oblique surface the maximum also moves towards the surface.'],
+        ['Distance', 'The beam appears to come from a virtual source that is closer than the nominal 100 cm, because of scattering in the foils and the air. Output at an extended distance follows the inverse square from that effective source, not from the target.']],
+      facts: ['R90 ≈ E/4, R80 ≈ E/3, Rp ≈ E/2 (cm of water, E in MeV)', 'Mean energy at depth z: E0 (1 − z/Rp)', 'About 0.5 mm of lead per MeV to stop the electrons'] },
+    { id: 'refdos', title: 'Reference dosimetry', blurb: 'TG-51 and TRS-398: from an electrometer reading to dose per monitor unit.',
+      topics: ['refdos'], scenes: [], links: [['chamber-worksheet', 'A reference-dosimetry session']], assign: ['refdos'],
+      teap: 'Topic 3.1, LO 3.1.5 to 3.1.6: traceability to a primary standard, “theory of key dosimetry protocols”, cross-calibration.', abr: 'Part 2, section 1: “Absolute calibration for photon and electron beams”. AAPM Report 365 names TG-51 and TRS-398.',
+      lesson: [['One equation', 'D<sub>w</sub> = M k<sub>Q</sub> N<sub>D,w</sub>. A standards laboratory gives the chamber a calibration coefficient in cobalt-60. k<sub>Q</sub> converts it to your beam. M is your reading, corrected for everything that makes it differ from what the laboratory would have read.'],
+        ['The corrections', 'Temperature and pressure change the mass of air in a vented chamber: correct to 22 °C and 101.33 kPa under TG-51, to 20 °C and 101.3 kPa under TRS-398, and make sure the certificate uses the same. Polarity: the mean of the two polarities over the one used. Recombination: by the two-voltage method, with different formulae for pulsed and continuous beams.'],
+        ['Beam quality', 'k<sub>Q</sub> is tabulated against a number that describes the beam: %dd(10)<sub>x</sub> in TG-51 (the photon part of the depth dose at 10 cm, found with a lead foil at 10 MV and above) or TPR<sub>20,10</sub> in TRS-398. For electrons both use R<sub>50</sub>, and measure at d<sub>ref</sub> = 0.6 R<sub>50</sub> − 0.1 cm.'],
+        ['Where the reference point is', 'Photons: 10 cm depth in water, 10 × 10 cm². The chamber centre sits at the reference depth; the effective point of measurement shift (0.6 of the cavity radius) is applied only when measuring depth-dose curves. The dose at 10 cm is then carried to the depth of maximum, or wherever the clinic defines its monitor unit, with the clinical depth-dose data.']],
+      facts: ['TG-51: 22 °C, 101.33 kPa. TRS-398: 20 °C, 101.3 kPa', 'Pulsed beam: P ion = (1 − VH/VL) ÷ (MH/ML − VH/VL)', 'Electrons: R50 = 1.029 I50 − 0.06 cm; d ref = 0.6 R50 − 0.1 cm'] },
+    { id: 'protons', title: 'Proton beams', blurb: 'The Bragg peak, range and its uncertainty, and how a peak is spread out.',
+      topics: ['proton'], scenes: ['bragg', 'pinsert'], assign: ['bragg'],
+      teap: 'Topic 10.1 “Proton therapy”, LO 10.1.2 to 10.1.4: interactions, LET, RBE, dosimetry protocols, accelerators, scanning.', abr: 'Part 2, section 2: “Proton accelerators and beam characteristics”; oral exam category 1.',
+      lesson: [['Why a peak', 'A proton loses energy almost continuously and faster the slower it goes (as 1/v²), and it is heavy enough to travel nearly straight. So protons of one energy all stop at nearly the same depth, leaving a low entrance dose, a sharp peak, and nothing beyond.'],
+        ['Range', 'In water R ≈ 0.0022 E<sup>1.77</sup> cm: about 4 cm at 70 MeV, 16 cm at 150 MeV, 26 cm at 200 MeV. Not every proton stops at exactly the same depth: range straggling is about 1% of the range, so deep peaks are wider. Multiple scattering widens the beam, most near the end of range. About 1% of the protons are lost per centimetre to nuclear reactions, which also make neutrons.'],
+        ['Covering a target', 'One peak is too narrow. A spread-out Bragg peak adds peaks of different range, by a modulator wheel in passive scattering or layer by layer in pencil-beam scanning. Scanning also shapes the dose on the near side of the target and allows intensity modulation.'],
+        ['Uncertainty', 'The range in a patient is predicted from CT numbers through relative stopping power and is uncertain by a few percent, plus set-up and anatomy changes. A photon plan that is slightly wrong changes the dose slightly; a proton range that is slightly wrong misses or overshoots. Proton dose is reported with a relative biological effectiveness of 1.1, though the real value rises at the far edge of the peak.']],
+      facts: ['R ≈ 0.0022 E^1.77 cm in water', 'Straggling about 1% of range; nuclear losses about 1% per cm', 'Generic RBE 1.1'] },
+    { id: 'fields', title: 'Beams in magnetic fields', blurb: 'What a transverse field does to dose, and to an ionisation chamber.',
+      topics: ['mrl'], scenes: ['bfield', 'ere', 'orbits'], assign: ['ere'],
+      teap: 'Topic 10.2 “MRI linacs”, LO 10.2.2: “linac dosimetry within an MRI environment”.', abr: 'Not named in the ABR content guides read; an elective in the AAPM residency essentials (TG-249.B).',
+      lesson: [['Only the electrons care', 'A magnetic field does not touch photons. It acts on the electrons they set moving: the Lorentz force is at right angles to the field and to the velocity, so between collisions an electron travels on an arc of radius r = p/(qB). At 1.5 T a 1 MeV electron would turn on a 3 mm radius in vacuum.'],
+        ['In uniform water', 'Electrons scatter long before completing a turn, so the effects are modest: the build-up distance shortens, and the dose distribution shifts sideways by a few millimetres at 1.5 T with unequal penumbrae on the two sides.'],
+        ['At an air cavity', 'In air there is nothing to scatter them. Electrons leaving tissue into air curve round and come back to the surface they left: the <b>electron return effect</b>, a local rise in dose at the exit surface that depends on field strength and on the size of the cavity. Electrons that escape along the field lines stream out of the beam and can deposit dose outside it.'],
+        ['Chambers', 'An ionisation chamber is an air cavity, so its reading changes in a field by an amount that depends on field strength, chamber type and its orientation to the field and the beam. Reference dosimetry adds a magnetic-field correction factor, and thin air gaps around a chamber in a solid phantom matter far more than they do without a field.']],
+      facts: ['r [cm] = p [MeV/c] ÷ (2.998 B [T])', 'Transverse field: effects are in the direction perpendicular to both field and beam', 'Measure in water, with no air gaps'] },
+    { id: 'shielding', title: 'Shielding', blurb: 'Primary and secondary barriers, tenth-value layers, and neutrons.',
+      topics: ['shield'], scenes: ['tvl'], assign: ['tvl'],
+      teap: 'Topic 2.2 “Radiation shielding and surveys for linear accelerators”, LO 2.2.1 to 2.2.3: barrier calculations, surveys, bunker design.', abr: 'Part 1: shielding design for therapeutic installations. Part 2: “Shielding and Radiation Safety”. Oral: “Treatment room shielding”.',
+      lesson: [['The calculation', 'For each point outside the room decide the design goal P, then work back. For the primary beam the transmission allowed is B = P d² / (W U T): workload W (dose at 1 m per week), use factor U (fraction of time the beam points that way), occupancy T, distance d. The number of tenth-value layers is n = −log<sub>10</sub>B.'],
+        ['Tenth-value layers', 'The first tenth-value layer differs from the rest because the spectrum hardens in the barrier. For ordinary concrete NCRP 151 gives 37 and 33 cm at 6 MV, 45 and 43 cm at 18 MV. Thickness = TVL<sub>1</sub> + (n − 1) TVL<sub>e</sub>.'],
+        ['Secondary barriers', 'Walls the beam never points at must still stop leakage from the head (0.1% of the useful beam at 1 m, in all directions, no use factor) and scatter from the patient. Leakage follows monitor units, so intensity-modulated treatments raise the leakage workload several-fold without changing the primary workload. If the two contributions need nearly the same thickness, add a half-value layer to the larger.'],
+        ['Above 10 MV', 'High-energy photons knock neutrons out of the heavy metals of the head. Neutrons scatter down the maze and are captured, giving gamma rays; the door needs a hydrogenous layer, often borated, and lead. Steel or lead in a primary barrier saves space but makes neutrons of its own.']],
+      facts: ['NCRP 151 design goals: 0.1 mSv/week controlled, 0.02 mSv/week uncontrolled', 'Concrete TVL1/TVLe: 37/33 cm at 6 MV, 41/37 at 10 MV, 45/43 at 18 MV', 'Leakage: 0.1% of the useful beam at 1 m'] },
+    { id: 'montecarlo', title: 'Monte Carlo itself', blurb: 'How the bench works, what its uncertainties mean, and how codes are tested.',
+      topics: ['mc'], scenes: [], links: [['chamber', 'The Fano test'], ['data', 'How this engine works']], assign: ['cavity'],
+      teap: 'Not named in the curriculum framework; assumed wherever dose calculation algorithms are assessed.', abr: 'Not named in the ABR content guides read. AAPM Report 365, section 3.1.8 “Computational methods”.',
+      lesson: [['One history at a time', 'A Monte Carlo code follows one particle at a time. For a photon it samples the distance to the next interaction, s = −ln(ξ)/μ, then which interaction, then the outcome, from the cross-sections. The secondaries are followed in turn. Dose is the average over many such histories.'],
+        ['Electrons need a short cut', 'An electron has hundreds of thousands of collisions. Codes group them into <b>condensed-history</b> steps: a straight step, a mean energy loss, and one sampled deflection for all the scattering in the step. Collisions and bremsstrahlung above chosen thresholds are still treated one by one. Getting steps right at a boundary between a solid and a gas is the hard part, and the Fano test is how it is checked.'],
+        ['Uncertainty', 'The statistical uncertainty falls as 1/√N: four times the histories for half the uncertainty. Smaller voxels each collect fewer events. Efficiency is 1/(s²T), and variance reduction tries to raise it without biasing the answer. None of this touches the systematic uncertainties: the cross-sections, the model of the source, the geometry.'],
+        ['This engine', 'The bench runs a real transport code with honest simplifications: listed on the Data page with the tests it passes. It works on a slice, so a “field” is a strip. Every reading it gives comes with an uncertainty; treat a difference smaller than that as no difference.']],
+      facts: ['Uncertainty ∝ 1/√N', 'Efficiency = 1/(s² T)', 'A code that fails the Fano test cannot calculate an ion chamber'] },
+  ];
+
+  // The twelve short built-in modules are the fallback until the full syllabus modules arrive from src/content. A module with
+  // the same id replaces its built-in (photons), and `supersededBy` hides a built-in once the module that replaces it exists.
+  const META = {
+    photons: { area: 'physics', refs: [['podgorsak', 'Chapter 1'], ['attix', 'the chapters on photon interactions'], ['johns', 'the chapters on interactions of radiation with matter']] },
+    electrons: { area: 'physics', supersededBy: 'particleint', refs: [['podgorsak', 'Chapter 1'], ['attix', 'the chapters on charged-particle interactions and stopping power'], ['andreo', 'the chapters on charged-particle interactions']] },
+    kerma: { area: 'dosimetry', supersededBy: 'quantities', refs: [['podgorsak', 'Chapter 2'], ['attix', 'the chapters on kerma, absorbed dose and equilibrium']] },
+    cavity: { area: 'dosimetry', supersededBy: 'ionchambers', refs: [['podgorsak', 'Chapter 3'], ['andreo', 'the chapters on cavity theory'], ['attix', 'the chapters on cavity theory']] },
+    linac: { area: 'machines', supersededBy: 'linacprinciples', refs: [['podgorsak', 'Chapter 5'], ['karzmark', 'the chapters on accelerator components'], ['greene', '']] },
+    xbeams: { area: 'beams', supersededBy: 'photonbeams', refs: [['podgorsak', 'Chapter 6'], ['khan', 'the chapters on dose distribution and scatter analysis'], ['metcalfe', '']] },
+    ebeams: { area: 'beams', supersededBy: 'electronbeams', refs: [['podgorsak', 'Chapter 8'], ['khan', 'the chapter on electron beam therapy']] },
+    refdos: { area: 'dosimetry', supersededBy: 'refdosimetry', refs: [['tg51', ''], ['trs398', ''], ['tg51add', ''], ['podgorsak', 'Chapter 9']] },
+    protons: { area: 'particles', supersededBy: 'protonphysics', refs: [['paganetti', 'the chapters on the physics of proton interactions and range']] },
+    fields: { area: 'particles', supersededBy: 'mrlinac', refs: [] },
+    shielding: { area: 'protection', supersededBy: 'linacshielding', refs: [['ncrp151', ''], ['srs47', ''], ['podgorsak', 'Chapter 16']] },
+    montecarlo: { area: 'physics', refs: [['seco', 'the chapters on Monte Carlo fundamentals'], ['tg105', '']] },
+  };
+  for (const m of M) { Object.assign(m, META[m.id] || {}); BL.addModule(m); }
+
+  // ---------- small helpers ----------
+  const arr = x => (Array.isArray(x) ? x : []);
+  const str = x => (x === undefined || x === null ? '' : String(x));
+  const areaName = k => { const a = arr(BL.AREAS).find(x => x && x[0] === k); return a ? a[1] : k === 'other' ? 'Other modules' : str(k); };
+  const stripTags = s => str(s).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
+
+  // ---------- pathways (roles) ----------
+  // Which pathways each module serves. The 59 modules written for radiation oncology (romp) are listed here; those that teach
+  // foundations or practice shared with the other pathways also serve dimp and/or hp. A module that carries its own `roles`
+  // keeps them, and a module that is not listed here and has no `roles` serves every pathway.
+  const RA = ['romp', 'dimp', 'hp'], RD = ['romp', 'dimp'], RH = ['romp', 'hp'], RO = ['romp'];
+  const ROLE_MAP = {
+    photons: RA, electrons: RA, kerma: RA, cavity: RA, linac: RO, xbeams: RO, ebeams: RO, refdos: RO, protons: RO, fields: RO, shielding: RH, montecarlo: RA,
+    atomnuc: RA, quantities: RA, particleint: RA, ionchambers: RA, detectors: RA,
+    photonbeams: RO, electronbeams: RO, beamdata: RO, brachysources: RO, brachysafety: RH, brachyplanning: RO, ldrbrachy: RO,
+    positioning: RO, igrt: RO, motion: RO, refdosimetry: RO, reldosimetry: RO, smallfields: RO, invivo: RO,
+    imagingfundamentals: RD, ctsim: RD, mri: RD, nucmed: RA, kvunits: RD, kvdosimetry: RD, kvplanning: RO,
+    linacprinciples: RO, beamshaping: RO, othermachines: RO, protonphysics: RO, protonsystems: RO, mrlinac: RO,
+    tpsalgorithms: RO, conformalplanning: RO, planimaging: RO, imrtplanning: RO, electronplanning: RO, stereotactic: RO, specialtechniques: RO,
+    clinicalinduction: RD, anatomy: RD, statistics: RA, informatics: RA, ai: RD,
+    regulation: RA, protectionpractice: RA, incidents: RA, linacshielding: RH, roomshielding: RA,
+    linacacceptance: RO, linacqa: RO, imagingqa: RD, tpsqa: RO, plancheck: RO, qualitymanagement: RA,
+    cellradbio: RA, fractionation: RO, radiationrisk: RA,
+  };
+  // The order of areas and of modules that a pathway meets first (other areas follow in BL.AREAS order).
+  const ROLE_AREAS = { dimp: ['imaging', 'physics', 'dosimetry', 'qa', 'radbio', 'protection', 'professional'], hp: ['protection', 'physics', 'radbio', 'dosimetry', 'professional', 'qa', 'imaging'] };
+  const ROLE_FIRST = {
+    dimp: ['imagingfundamentals', 'ctsim', 'mri', 'nucmed', 'imagingqa', 'radiationrisk', 'protectionpractice'],
+    hp: ['protectionpractice', 'regulation', 'radiationrisk', 'incidents', 'roomshielding', 'linacshielding', 'brachysafety', 'nucmed', 'detectors', 'atomnuc', 'quantities'],
+  };
+  // The three curricula written first are radiation oncology ones; others carry their own `roles`.
+  const CUR_ROLES = { teap: ['romp'], abr: ['romp'], aapm: ['romp'] };
+  const curRoles = k => { const c = (BL.CURRICULA || {})[k]; return c && Array.isArray(c.roles) ? c.roles : CUR_ROLES[k] || null; };
+  function applyRoles() {
+    for (const m of arr(BL.MODULES)) if (m && typeof m === 'object' && !Array.isArray(m.roles)) { const pr = BL.CURRICULA_PLAN && BL.CURRICULA_PLAN[m.id] && BL.CURRICULA_PLAN[m.id].roles; if (ROLE_MAP[m.id]) m.roles = ROLE_MAP[m.id].slice(); else if (Array.isArray(pr) && pr.length) m.roles = pr.slice(); }
+    const C = BL.CURRICULA || {};
+    for (const k of Object.keys(C)) if (C[k] && typeof C[k] === 'object' && !Array.isArray(C[k].roles) && CUR_ROLES[k]) C[k].roles = CUR_ROLES[k].slice();
+  }
+  const rolesOf = m => (m && Array.isArray(m.roles) && m.roles.length ? m.roles : ROLE_MAP[m && m.id] || null);
+  const showAllNow = () => (BL.showAll ? BL.showAll() : true);
+  const roleNow = () => (BL.role ? BL.role() : null);
+  const serves = (item, role) => (BL.serves ? BL.serves(item, role) : true);
+
+  // Every module once (a later entry with the same id replaces an earlier one), whatever else is in the list.
+  function allModules() {
+    applyRoles();
+    const out = [], at = new Map();
+    for (const m of arr(BL.MODULES)) {
+      if (!m || typeof m !== 'object' || !m.id) continue;
+      const id = String(m.id);
+      if (at.has(id)) out[at.get(id)] = m; else { at.set(id, out.length); out.push(m); }
+    }
+    return out;
+  }
+  // The modules a trainee sees: a built-in whose successor exists is left out, and so is a module that does not serve the chosen
+  // pathway (unless every section is shown, or `every` is true).
+  function visible(every) {
+    const all = allModules(), ids = new Set(all.map(m => String(m.id)));
+    const out = all.filter(m => !(m.supersededBy && String(m.supersededBy) !== String(m.id) && ids.has(String(m.supersededBy))));
+    return every || showAllNow() ? out : out.filter(m => serves(m));
+  }
+  // Does a question topic serve the chosen pathway: yes if any module that lists the topic does, or if no module lists it.
+  function topicServes(key, role) {
+    const mods = allModules().filter(m => (Array.isArray(m.topics) && m.topics.length ? m.topics.map(String) : [String(m.id)]).indexOf(String(key)) >= 0);
+    return !mods.length || mods.some(m => serves(m, role));
+  }
+  // A tutorial serves the pathways of its modules unless it names its own; one that names no known module serves everyone.
+  function tutorialRoles(t) {
+    if (t && Array.isArray(t.roles) && t.roles.length) return t.roles;
+    const all = allModules(), set = new Set();
+    for (const id of arr(t && t.modules)) {
+      const m = all.find(x => String(x.id) === String(id)), r = m ? rolesOf(m) : null;
+      if (!r) return null;
+      r.forEach(x => set.add(x));
+    }
+    return set.size ? Array.from(set) : null;
+  }
+  const tutorialServes = (t, role) => serves({ roles: tutorialRoles(t) }, role);
+  const planOf = m => (BL.CURRICULA_PLAN && BL.CURRICULA_PLAN[m.id]) || null;
+  // Ids whose saved progress counts for this module: its own and those of the modules it replaces.
+  function idsFor(m) { const out = [String(m.id)]; for (const o of allModules()) if (o.supersededBy && String(o.supersededBy) === String(m.id) && String(o.id) !== String(m.id)) out.push(String(o.id)); return out; }
+  const topicsOf = m => { const t = arr(m.topics).map(String); return t.length ? t : [String(m.id)]; };
+
+  // ---------- order: areas in BL.AREAS order; within an area the pathway's own order, then section D of the coverage matrix ----------
+  let planKey = null, planPos = {};
+  function planIndex(m) {
+    if (planKey !== BL.CURRICULA_PLAN) { planKey = BL.CURRICULA_PLAN; planPos = {}; if (planKey) Object.keys(planKey).forEach((k, i) => { planPos[k] = i; }); }
+    return m.id in planPos ? planPos[m.id] : 1e6;
+  }
+  const cmpParts = (a, b) => { for (let i = 0; i < Math.max(a.length, b.length); i++) { const d = (a[i] === undefined ? -1 : a[i]) - (b[i] === undefined ? -1 : b[i]); if (d) return d; } return 0; };
+  function loKey(m) {
+    const ids = arr(m.lo).length ? arr(m.lo) : arr((planOf(m) || {}).lo);
+    let best = null;
+    for (const id of ids) { const p = str(id).split('.').map(x => parseInt(x, 10)); if (p.some(isNaN)) continue; if (!best || cmpParts(p, best) < 0) best = p; }
+    return best;
+  }
+  const ABR_RANK = { G: 0, C: 1, T: 2, P: 3, O: 4 };
+  function abrKey(m) {
+    let best = null;
+    for (const c of arr((planOf(m) || {}).abr)) {
+      const x = /^([A-Z]+)(\d+)(?:\.(\d+))?/.exec(str(c)); if (!x) continue;
+      const p = [x[1][0] in ABR_RANK ? ABR_RANK[x[1][0]] : 9, parseInt(x[2], 10), x[3] ? parseInt(x[3], 10) : 0];
+      if (!best || cmpParts(p, best) < 0) best = p;
+    }
+    return best;
+  }
+  function orderIn(list, pathway) {
+    const keyed = list.map((m, i) => ({ m: m, i: i, k: pathway === 'abr' ? abrKey(m) : loKey(m), p: planIndex(m) }));
+    keyed.sort((a, b) => {
+      if (pathway === 'abr') { if (!a.k !== !b.k) return a.k ? -1 : 1; } else if (!a.k !== !b.k) return a.k ? 1 : -1;   // TEAP: foundation modules with no outcome id come first
+      if (a.k && b.k) { const d = cmpParts(a.k, b.k); if (d) return d; }
+      return a.p - b.p || a.i - b.i;
+    });
+    return keyed.map(x => x.m);
+  }
+  // [{ key, name, mods }] for the areas that have modules, in BL.AREAS order, then any module with an unknown or missing area.
+  function byArea(list, pathway) {
+    const keys = arr(BL.AREAS).map(a => a[0]), groups = [], role = roleNow();
+    const known = new Set(keys), first = ROLE_AREAS[role] || [], firstMods = ROLE_FIRST[role] || [];
+    const ranked = first.filter(k => known.has(k)).concat(keys.filter(k => first.indexOf(k) < 0));
+    for (const k of ranked.concat(['other'])) {
+      const mods = list.filter(m => (k === 'other' ? !known.has(m.area) : m.area === k));
+      if (!mods.length) continue;
+      let ord = orderIn(mods, pathway);
+      if (firstMods.length) { const rk = m => { const i = firstMods.indexOf(m.id); return i < 0 ? 99 : i; }; ord = ord.map((m, i) => [m, i]).sort((a, b) => rk(a[0]) - rk(b[0]) || a[1] - b[1]).map(x => x[0]); }
+      groups.push({ key: k, name: areaName(k), mods: ord });
+    }
+    return groups;
+  }
+  const flat = pathway => byArea(visible(), pathway).reduce((a, g) => a.concat(g.mods), []);
+
+  // ---------- questions: counts by topic (built once per bank) ----------
+  let QI = null, QK = '';
+  function qIndex() {
+    const B = arr(BL.BANK), k = B.length + ':' + (B.length ? str(B[0] && B[0].id) + '/' + str(B[B.length - 1] && B[B.length - 1].id) : '');
+    if (QI && k === QK) return QI;
+    QI = Object.create(null); QK = k;
+    for (const q of B) {
+      if (!q || q.t === undefined) continue;
+      const e = QI[q.t] || (QI[q.t] = { mc: [], sa: [], wp: [] });
+      e[q.kind === 'sa' ? 'sa' : q.kind === 'wp' ? 'wp' : 'mc'].push(q.id);
+    }
+    return QI;
+  }
+  const qCounts = t => qIndex()[t] || { mc: [], sa: [], wp: [] };
+  const quizRec = () => { const r = BL.store.get('quiz', null); return r && typeof r === 'object' ? r : {}; };
+
+  // ---------- progress ----------
+  const prog = () => { const p = BL.store.get('modules', {}); return p && typeof p === 'object' ? p : {}; };
+  function flags(m) {
+    const all = prog(), p = {};
+    for (const id of idsFor(m)) { const o = all[id]; if (!o || typeof o !== 'object') continue; for (const k of Object.keys(o)) { if (k === 't') p.t = Math.max(p.t || 0, o.t || 0); else if (o[k]) p[k] = o[k]; } }
+    return p;
+  }
+  function tutorialsFor(m) {
+    const mine = new Set(idsFor(m)), named = new Set(arr(m.tutorials).map(String)), out = [];
+    for (const t of arr(BL.TUTORIALS)) if (t && t.id && (named.has(String(t.id)) || arr(t.modules).some(x => mine.has(String(x))))) out.push(t);
+    return out;
+  }
+  function tutorialDone(id, p) {
+    const st = BL.store.get('tutorials', {}), e = st && typeof st === 'object' ? st[id] : null;
+    if (e === true || (e && typeof e === 'object' && (e.done || e.complete || e.finished))) return true;
+    return !!(p && p.tut && p.tut[id]);
+  }
+  // Share of a module done: read, practised (experiments opened, assignments finished), questions tried, tutorials finished.
+  // Only the parts a module has count, so a module with no tutorial is not held back by one.
+  BL.moduleProgress = function (m, depth) {
+    m = m || {};
+    if (m.supersededBy && String(m.supersededBy) !== String(m.id) && !(depth > 3)) {
+      const s = allModules().find(x => String(x.id) === String(m.supersededBy));
+      if (s) return BL.moduleProgress(s, (depth || 0) + 1);
+    }
+    const p = flags(m), as = BL.store.get('assign', {}) || {}, parts = [];
+    const rec = quizRec(), seen = rec.seen || {}, sa = rec.sa || {};
+    let tot = 0, tried = 0;
+    for (const t of topicsOf(m)) { const c = qCounts(t); for (const k of ['mc', 'sa', 'wp']) for (const id of c[k]) { tot++; if ((seen[id] && seen[id].n) || sa[id]) tried++; } }
+    const hasLab = arr(m.scenes).length + arr(m.links).length > 0, nAs = arr(m.assign).length;
+    const adone = arr(m.assign).filter(a => as[a] && as[a].done).length;
+    parts.push([0.2, p.read ? 1 : 0]);
+    if (hasLab || nAs) parts.push([0.25, ((hasLab ? (p.lab ? 1 : 0) : 0) + (nAs ? adone / nAs : 0)) / ((hasLab ? 1 : 0) + (nAs ? 1 : 0))]);
+    if (tot) parts.push([0.35, Math.min(1, tried / Math.min(tot, 20))]);
+    const tuts = tutorialsFor(m), tdone = tuts.filter(t => tutorialDone(t.id, p)).length;
+    if (tuts.length) parts.push([0.2, p.tutorial === true ? 1 : tdone / tuts.length]);
+    let w = 0, v = 0; for (const x of parts) { w += x[0]; v += x[0] * x[1]; }
+    return { value: w ? Math.min(1, v / w) : 0, tried: tried, total: tot, read: !!p.read, lab: !!p.lab, assigned: adone, tutorials: tuts.length, tutorialsDone: p.tutorial === true ? tuts.length : tdone };
+  };
+  BL.touchModule = function (id, what) {
+    if (!id || !what) return;
+    const p = prog(); p[id] = Object.assign({}, p[id], { [what]: true, t: Date.now() }); BL.store.set('modules', p);
+    try { if (BL.activity) BL.activity.mark(what === 'read' ? 'lesson' : what); } catch (e) { /* the streak is a convenience */ }
+    if (what === 'read') { try { if (BL.missions) { const m = allModules().find(x => String(x.id) === String(id)); BL.missions.complete('home-firstlesson', { value: m ? str(m.title) : String(id), note: 'Read' }); } } catch (e) { /* missions are optional */ } }
+  };
+  if (BL.addMission) BL.addMission({ id: 'home-firstlesson', section: 'home', title: 'Read your first lesson', level: 1, auto: true, goal: 'Open any module of the syllabus and read its lesson.',
+    learn: 'Each lesson ends with the facts worth remembering; the questions and simulators of the module test exactly those.' });
+  const overall = list => (list.length ? list.reduce((s, m) => s + BL.moduleProgress(m).value, 0) / list.length : 0);
+
+  // ---------- saved view state: pathway, which areas are open ----------
+  const ss = () => { const s = BL.store.get('syllabus', {}); return { pathway: s && s.pathway === 'abr' ? 'abr' : 'teap', open: (s && s.open && typeof s.open === 'object') ? s.open : {} }; };
+  const ssSave = patch => BL.store.set('syllabus', Object.assign(ss(), patch));
+
+  // ---------- curriculum text ----------
+  let loCache = null, loFor = null;
+  function loMap() {
+    if (loCache && loFor === BL.CURRICULA) return loCache;
+    loFor = BL.CURRICULA; loCache = {};
+    const walk = (x, d) => {
+      if (!x || typeof x !== 'object' || d > 8) return;
+      if (Array.isArray(x)) { for (const y of x) walk(y, d + 1); return; }
+      if (x.id && typeof x.text === 'string') loCache[x.id] = x.text; else if (x.id && typeof x.title === 'string') loCache[x.id] = x.title;
+      for (const k of ['areas', 'topics', 'los', 'els']) if (x[k]) walk(x[k], d + 1);
+    };
+    try { if (BL.CURRICULA) for (const k of Object.keys(BL.CURRICULA)) walk(BL.CURRICULA[k].areas, 0); } catch (e) { loCache = {}; }
+    return loCache;
+  }
+
+  BL.syllabus = { visible: visible, all: allModules, byArea: byArea, flat: flat, orderIn: orderIn, areaName: areaName, tutorialsFor: tutorialsFor, tutorialDone: tutorialDone, counts: qCounts, overall: overall, loText: id => loMap()[id],
+    rolesOf: rolesOf, applyRoles: applyRoles, topicServes: topicServes, tutorialRoles: tutorialRoles, tutorialServes: tutorialServes, roleMap: ROLE_MAP, curriculumRoles: curRoles, curriculaFor: curriculaFor };
+  BL.alias('role', 'home');
+  // Study-plan items (BL.plan, when that section exists): { over: [...], soon: [...] }, not done, for the chosen pathway.
+  function dueItems(days) {
+    const out = { over: [], soon: [] };
+    try {
+      if (!BL.plan || typeof BL.plan.dueSoon !== 'function') return out;
+      const d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      for (const it of arr(BL.plan.dueSoon(days === undefined || days === null ? 7 : days))) {
+        if (!it || it.done || (Array.isArray(it.roles) && it.roles.length && !serves(it))) continue;
+        (str(it.due).slice(0, 10) < today ? out.over : out.soon).push(it);
+      }
+    } catch (e) { /* the plan is optional */ }
+    return out;
+  }
+  BL.syllabus.dueItems = dueItems;
+
+  // Shared page furniture for the front door, learning and assessment pages (DESIGN.md 3c and 3b): a page head, meters,
+  // bar rows. Other files in this area read them from BL.pg when their view opens.
+  BL.addStyle('pg', `
+    .pg { display: flex; flex-direction: column; gap: var(--sp-5); }
+    .pg-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 28px; }
+    .pg-head-main { flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .pg-head-side { flex: 0 1 400px; min-width: min(100%, 260px); display: flex; flex-direction: column; gap: 6px; }
+    .pg-title { font-size: var(--t-3xl); letter-spacing: 0; }
+    h1.pg-title { font-size: 34px; }
+    .pg-lead { color: var(--ink-2); font-size: var(--t-l); max-width: 72ch; line-height: 1.5; }
+    .pg-sub { color: var(--ink-3); font-size: var(--t-s); }
+    .pg-sec { display: flex; flex-direction: column; gap: var(--sp-3); }
+    .pg-sec-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+    .pg-sec-h h2 { font-size: var(--t-xl); min-width: 0; overflow-wrap: anywhere; }
+    .pg-sec-h .grow { flex: 1 1 220px; min-width: 0; }      /* a note beside a section title moves under it rather than squeezing (the curriculum map at 390 px) */
+    .pg-cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: var(--sp-4); align-items: start; }
+    @media (max-width: 900px) { .pg-cols { grid-template-columns: minmax(0, 1fr); } }
+    .ui-dash > .span-all { grid-column: 1 / -1; }
+    .panel.warn { border-left: 3px solid var(--warn); }
+    .pg-meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
+    .pg-meter .bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; } .pg-meter .bar > i { border-radius: 4px; }
+    .pg-meter b { font-family: var(--font-m); font-weight: 500; font-variant-numeric: tabular-nums; }
+    .hb { display: flex; flex-direction: column; gap: 10px; }
+    .hb-row { display: grid; grid-template-columns: minmax(96px, 220px) minmax(0, 1fr) 5.4em; gap: 4px 12px; align-items: center; font-size: var(--t-s); }
+    .hb-row .hb-n { white-space: nowrap; font-family: var(--font-m); font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); }
+    .hb-row .hb-sub { grid-column: 2 / 4; color: var(--ink-3); font-size: var(--t-xs); margin-top: -2px; }
+    .hb-track { position: relative; height: 12px; border-radius: 6px; background: var(--well); overflow: hidden; }
+    .hb-track > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--s1); border-radius: 6px; }
+    .hb-track > u { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink-2); text-decoration: none; }
+    .hb-track.light > i { background: var(--ink-3); opacity: .6; }
+    .pg-empty { color: var(--ink-3); font-size: var(--t-s); padding: var(--sp-3) 0; }
+    @media (min-width: 1100px) { .rd > .rd-head { display: grid; grid-template-columns: minmax(0, 72ch) 240px; column-gap: 32px; justify-content: center; max-width: none; } .rd > .rd-head > * { grid-column: 1; } }
+    @media (max-width: 560px) { .hb-row { grid-template-columns: minmax(0, 1fr) 4.2em; } .hb-row .hb-track { grid-column: 1 / -1; grid-row: 2; } .hb-row .hb-sub { grid-column: 1 / -1; } h1.pg-title { font-size: 28px; } .pg-title { font-size: 26px; } }
+  `);
+  const pgBar = (f, cls) => { const b = h('div', { class: 'bar' + (cls ? ' ' + cls : ''), role: 'presentation' }, h('i')); b.firstChild.style.width = Math.round(100 * Math.max(0, Math.min(1, f || 0))) + '%'; return b; };
+  // pgHead({ eyebrow, title, lead, h1, id, titleId, leadId, after, side }): the title row of a page
+  function pgHead(o) {
+    return h('header', { class: 'pg-head', id: o.id || null },
+      h('div', { class: 'pg-head-main' }, o.eyebrow ? h('div', { class: 'wb-eyebrow legend' }, o.eyebrow) : null,
+        h(o.h1 ? 'h1' : 'h2', { class: 'pg-title', id: o.titleId || null }, o.title), o.lead ? h('p', { class: 'pg-lead', id: o.leadId || null }, o.lead) : null, o.after || null),
+      o.side ? h('div', { class: 'pg-head-side' }, o.side) : null);
+  }
+  const pgMeter = (label, f, text, id) => h('div', { class: 'pg-meter' }, h('span', { class: 'small', text: label }), h('b', { text: text, id: id || null }), pgBar(f));
+  // hbars([{ label, value (0..1), text, sub, light, mark (0..1), title }]): horizontal bars with the number beside each
+  function hbars(rows, o) {
+    o = o || {};
+    return h('div', { class: 'hb', id: o.id || null, role: 'list', 'aria-label': o.label || null }, rows.map(r => h('div', { class: 'hb-row', role: 'listitem' },
+      h('span', { text: r.label }), h('div', { class: 'hb-track' + (r.light ? ' light' : ''), title: r.title || null }, (() => { const i = h('i'); i.style.width = Math.round(100 * Math.max(0, Math.min(1, r.value || 0))) + '%'; return i; })(),
+        r.mark !== undefined && r.mark !== null ? (() => { const u = h('u'); u.style.left = 'calc(' + Math.round(100 * Math.max(0, Math.min(1, r.mark))) + '% - 1px)'; return u; })() : null),
+      h('span', { class: 'hb-n', text: r.text }), r.sub ? h('span', { class: 'hb-sub', text: r.sub }) : null)));
+  }
+  BL.pg = { head: pgHead, meter: pgMeter, bars: hbars, bar: pgBar };
+
+  BL.addStyle('syl', `
+    /* the home page: a short head with the one search box, a strip of progress numbers, continue and due, featured
+       simulators, then the syllabus by area (collapsed), with a quiet statement of what the program is at the end */
+    .home { gap: var(--sp-5); }
+    .home .pg-head { align-items: flex-end; gap: 12px 32px; }
+    .home .pg-lead { font-size: 15.5px; max-width: 68ch; }
+    .syl-search { display: flex; gap: 8px; } .syl-search .input { flex: 1; min-height: 40px; }
+    .home-strip { gap: 1px; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--line); border-radius: var(--r); background: var(--line); }
+    .home-strip .ui-tile { border: 0; border-radius: 0; background: var(--surface); padding: 11px 16px 12px; }
+    .home-strip .ui-tile-num { font-size: 20px; }
+    @media (max-width: 767.98px) {
+      .home-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .home-strip .ui-tile { padding: 9px 12px 10px; }
+      .home-strip .ui-tile-num { font-size: 18px; }
+      .home-strip .ui-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    }
+    .home-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: var(--sp-4); align-items: start; }
+    @media (max-width: 899.98px) { .home-grid { grid-template-columns: minmax(0, 1fr); } }
+    .home-aside { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+    .syl-cont { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; }
+    .syl-cont h2 { font-size: var(--t-2xl); }
+    .syl-cont .row .btn.primary { white-space: normal; text-align: left; }
+    .syl-due ul { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 4px; } .syl-due li { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+    .syl-steps { padding-left: 0; list-style: none; counter-reset: syl; display: grid; gap: 8px; font-size: var(--t-s); } .syl-steps li { counter-increment: syl; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: start; }
+    .syl-steps li::before { content: counter(syl); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--tint); color: var(--accent); font-family: var(--font-m); font-size: var(--t-xs); }
+    .syl-feat { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
+    .syl-feat-i { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 0 10px; align-items: center; padding: 9px 10px; border: 1px solid var(--line); border-radius: var(--r); text-decoration: none; color: var(--ink); background: var(--surface); transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
+    .syl-feat-i:hover, .syl-feat-i:focus-visible { border-color: var(--accent); color: var(--ink); }
+    .syl-feat-i .syl-fi { grid-row: 1 / 3; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-s); background: var(--tint); color: var(--accent); }
+    .syl-feat-i b { font-family: var(--font-d); font-size: 15px; letter-spacing: .02em; line-height: 1.2; } .syl-feat-i .small { color: var(--ink-3); grid-column: 2; line-height: 1.3; }
+    .syl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .syl-areas { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+    .syl-areas.is-empty { border: 0; background: none; }
+    .syl-area { min-width: 0; scroll-margin-top: calc(var(--top-h, 53px) + 12px); }
+    .syl-area + .syl-area { border-top: 1px solid var(--line); }
+    .syl-area-h { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto 120px 4.4em; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 8px 16px; background: none; border: 0; text-align: left; cursor: pointer; color: var(--ink); font: inherit; }
+    .syl-area:first-child .syl-area-h { border-radius: var(--r) var(--r) 0 0; } .syl-area:last-child .syl-area-h[aria-expanded="false"] { border-radius: 0 0 var(--r) var(--r); }
+    .syl-area-h:hover { background: var(--surface-2); }
+    .syl-area-h:focus-visible { outline-offset: -2px; }
+    .syl-an { font-family: var(--font-d); font-weight: 600; font-size: var(--t-l); letter-spacing: .01em; min-width: 0; }
+    .syl-area-n { font-size: var(--t-s); color: var(--ink-3); white-space: nowrap; }
+    .syl-area-p { font-family: var(--font-m); font-size: var(--t-s); color: var(--ink-2); text-align: right; }
+    .syl-chev { flex: none; color: var(--ink-3); transition: transform var(--t-mid) var(--ease); }
+    .syl-area-h[aria-expanded="true"] .syl-chev { transform: rotate(90deg); }
+    .syl-body { padding: 2px 16px 16px 46px; } .syl-body[hidden] { display: none; }
+    .syl-body.grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; }
+    .module { gap: 8px; padding: 14px 16px; }
+    .module h3 { font-size: var(--t-l); }
+    .module .no { font-family: var(--font-d); font-size: var(--t-xs); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+    .module .syl-mc { display: flex; gap: 14px; flex-wrap: wrap; font-size: var(--t-s); color: var(--ink-3); } .module .syl-mc span { display: inline-flex; gap: 5px; align-items: center; }
+    .syl-mod.module { gap: 6px; padding: 12px 14px; border: 1px solid transparent; border-radius: var(--r-s); background: var(--surface-2); box-shadow: none; }
+    .syl-mod.module:hover, .syl-mod.module:focus-visible { border-color: var(--line-2); background: var(--surface); box-shadow: none; }
+    .syl-mod h3 { font-size: 15.5px; line-height: 1.25; }
+    .syl-mod p { font-size: var(--t-s); line-height: 1.45; }
+    .syl-mod .foot { gap: 10px; }
+    .syl-clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .syl-note { display: flex; flex-direction: column; gap: 4px; padding-top: var(--sp-4); border-top: 1px solid var(--line); color: var(--ink-2); font-size: var(--t-s); max-width: 100ch; }
+    .syl-note h2 { font-size: var(--t-l); color: var(--ink); }
+    @media (max-width: 767.98px) {
+      .syl-area-h { grid-template-columns: 18px minmax(0, 1fr) auto; padding: 8px 12px; gap: 10px; }
+      .syl-area-h .bar { display: none; } .syl-area-n { display: none; }
+      .syl-body { padding: 2px 12px 14px; }
+      .syl-search { flex-wrap: wrap; }
+    }
+    .syl-sec { scroll-margin-top: calc(var(--top-h, 92px) + 16px); }
+    .syl-lesson .prose { max-width: none; } .syl-lesson .prose p, .syl-lesson .prose ul, .syl-lesson .prose ol { margin-top: .7em; } .syl-lesson .prose > :first-child { margin-top: 0; }
+    .syl-lesson .prose ul, .syl-lesson .prose ol { padding-left: 1.4em; } .syl-lesson .prose code { font-family: var(--font-m); font-size: .92em; }
+    .syl-lesson .scroll-x { margin: .8em 0; max-width: 100%; }
+    .rd-body.syl-lesson > .syl-sec:first-child h3 { margin-top: 0; }
+    .syl-lo { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; } .syl-lo li { display: flex; gap: 10px; align-items: baseline; } .syl-lo b { font-family: var(--font-m); font-weight: 500; flex: none; min-width: 3.4em; color: var(--ink-2); font-size: var(--t-s); }
+    .syl-item { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); } .syl-item:first-child { border-top: 0; }
+    .syl-item .grow { min-width: 0; }
+    .syl-refs { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; max-width: 90ch; } .syl-refs li { padding-left: 12px; border-left: 2px solid var(--line-2); }
+    .syl-tick { display: inline-flex; align-items: center; justify-content: center; width: 18px; color: var(--ink-3); flex: none; } .syl-tick.on { color: var(--good); }
+    .syl-ticks { display: grid; gap: 6px; font-size: var(--t-s); } .syl-ticks > div { display: flex; gap: 8px; align-items: center; }
+    .syl-hit { display: block; padding: 8px 10px; border-radius: 6px; text-decoration: none; color: var(--ink); border: 1px solid transparent; } .syl-hit:hover, .syl-hit:focus-visible { background: var(--well); border-color: var(--line); }
+    .syl-hit mark { background: var(--tint); color: inherit; border-radius: 2px; padding: 0 1px; }
+    .syl-act { display: flex; gap: 12px; align-items: flex-start; justify-content: flex-start; white-space: normal; text-align: left; height: auto; padding: 10px 14px; }
+    .syl-act b { font-family: var(--font-d); letter-spacing: .02em; } .syl-act .small { display: block; font-family: var(--font-b); font-weight: 400; letter-spacing: 0; color: var(--ink-2); margin-top: 2px; }
+    .syl-act .ui-icon { margin-top: 2px; color: var(--accent); }
+    .syl-roles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
+    .syl-role { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 16px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
+    .syl-role:hover, .syl-role:focus-visible { border-color: var(--accent); background: var(--tint); }
+    .syl-role[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+    .syl-role-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .syl-role-name { font-family: var(--font-d); font-weight: 700; font-size: 24px; letter-spacing: .01em; line-height: 1.1; }
+    .syl-role-full { font-family: var(--font-d); font-size: var(--t-s); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+    .syl-role-line { font-size: var(--t-m); line-height: 1.45; } .syl-role-line.dim { color: var(--ink-2); font-size: var(--t-s); }
+    .syl-chooser { border-color: var(--accent); }
+    .syl-welcome p + p { margin-top: 8px; }
+    /* home: today (a short plan), continue where you left off, and progress (streak, milestones, a ring per area) */
+    .home-top { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); gap: var(--sp-4); align-items: start; }
+    @media (max-width: 899.98px) { .home-top { grid-template-columns: minmax(0, 1fr); } }
+    .home-today { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; }
+    .home-today-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+    .home-today h2 { font-size: var(--t-2xl); }
+    .home-plan { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .home-plan-i { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 1px 12px; width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface-2); color: var(--ink); text-decoration: none; text-align: left; font: inherit; cursor: pointer; transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
+    .home-plan-i:hover, .home-plan-i:focus-visible { border-color: var(--accent); background: var(--surface); color: var(--ink); }
+    .home-plan-i .ic { grid-row: 1 / 3; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-s); background: var(--tint); color: var(--accent); }
+    .home-plan-i b { font-family: var(--font-d); font-weight: 600; font-size: 15.5px; letter-spacing: .015em; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
+    .home-plan-i .small { grid-column: 2; color: var(--ink-3); line-height: 1.35; min-width: 0; }
+    .home-plan-i .min { grid-row: 1 / 3; grid-column: 3; font-family: var(--font-m); font-size: var(--t-s); color: var(--ink-2); white-space: nowrap; }
+    .home-today-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+    .home-today-foot .small { color: var(--ink-3); }
+    .home-recent { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .home-recent a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; color: var(--ink); text-decoration: none; font-size: var(--t-s); }
+    .home-recent a:hover b, .home-recent a:focus-visible b { color: var(--accent); text-decoration: underline; }
+    .home-recent .k { font-family: var(--font-d); font-weight: 600; font-size: 12px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+    .home-recent .dim { font-size: 12.5px; }
+    .home-prog { display: grid; grid-template-columns: minmax(250px, .85fr) minmax(0, 1.65fr); gap: var(--sp-5); align-items: start; }
+    @media (max-width: 899.98px) { .home-prog { grid-template-columns: minmax(0, 1fr); } }
+    .home-prog-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .home-streak-n { display: flex; align-items: center; gap: 10px; }
+    .home-streak-n .ui-icon { color: var(--ink-3); } .home-streak.on .home-streak-n .ui-icon { color: var(--star); }
+    .home-streak-n b { font-family: var(--font-m); font-weight: 500; font-size: 32px; line-height: 1; letter-spacing: -.03em; }
+    .home-streak-n span { font-family: var(--font-d); font-weight: 600; font-size: 15px; letter-spacing: .02em; color: var(--ink-2); }
+    .home-days { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 3px; max-width: 300px; margin-top: 8px; }
+    .home-days i { height: 10px; border-radius: 2px; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); }
+    .home-days i.on { background: var(--accent); box-shadow: none; }
+    .home-days i.today { outline: 1.5px solid var(--ink-3); outline-offset: 1px; }
+    .home-streak p { margin-top: 6px; }
+    .home-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+    .home-stat { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .home-stat span { font-size: 12.5px; color: var(--ink-3); line-height: 1.3; }
+    .home-stat b { font-family: var(--font-m); font-weight: 500; font-size: 17px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; overflow-wrap: anywhere; }
+    .home-ms { display: flex; flex-direction: column; gap: 8px; }
+    .home-ms-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .home-ms-list .chip { text-transform: none; letter-spacing: .01em; font-size: 12.5px; white-space: normal; }
+    .home-ms-next { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; font-size: var(--t-s); color: var(--ink-2); }
+    .home-ms-next .bar { grid-column: 1 / -1; height: 5px; }
+    .home-ms-next b { font-family: var(--font-m); font-weight: 500; font-size: 12.5px; color: var(--ink-2); }
+    .home-rings-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-bottom: 8px; }
+    .home-rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 4px 2px; }
+    .home-ring { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 8px 2px; border: 0; border-radius: var(--r-s); background: none; color: var(--ink-2); font: inherit; font-size: 12px; line-height: 1.3; text-align: center; cursor: pointer; overflow-wrap: break-word; transition: background-color var(--t-fast) var(--ease); }
+    .home-ring:hover, .home-ring:focus-visible { background: var(--surface-2); color: var(--ink); }
+    @media (max-width: 559.98px) { .home-rings { grid-template-columns: repeat(4, minmax(0, 1fr)); } .home-ring:nth-child(n+9) { display: none; } .home-ring .ui-ring { transform: scale(.9); } }
+  `);
+
+  const bar = pgBar;
+  const pctText = p => (p.value >= 0.95 ? 'Done' : p.value > 0 ? Math.round(100 * p.value) + '%' : 'Not started');
+  const nQuestions = m => topicsOf(m).reduce((a, t) => { const c = qCounts(t); return a + c.mc.length + c.sa.length + c.wp.length; }, 0);
+  const icon = (n, s) => BL.ui.icon(n, { size: s || 16 });
+  const chev = () => BL.ui.icon('chevron-right', { size: 16, class: 'syl-chev' });
+  const SEC_ICON = { bench: 'atom', linac: 'beam', tank: 'drop', tps: 'target', chamber: 'chamber', mlc: 'grid', imaging: 'scan', ct: 'scan', detectors: 'chamber', geom: 'ruler', uncert: 'chart', shielding: 'shield', beams: 'beam', brachy: 'target', motion: 'crosshair', radbio: 'flask', qa: 'check', kv: 'beam', particles: 'atom', mrl: 'layers' };
+  const secIcon = id => SEC_ICON[id] || 'flask';
+
+  // ---------- home ----------
+  const roleShort = r => { const x = arr(BL.ROLES).find(y => y[0] === r); return x ? (x[2] || x[1]) : str(r); };
+  // What each pathway is, in two lines, and what the home page says to it.
+  const PATHWAYS = {
+    romp: { who: 'For radiation oncology medical physics trainees and registrars, from first year to the examinations.',
+      covers: 'Covers the ACPSEM TEAP ROMP framework and the ABR Therapeutic content: beams, dosimetry, linacs, planning, brachytherapy, QA and shielding.',
+      status: 'Full syllabus', lead: 'A teaching simulator for medical physics trainees in radiation oncology: lessons, guided practicals on real Monte Carlo simulations, and an original question bank, mapped to the ACPSEM TEAP ROMP and the ABR Therapeutic pathways.', kicker: 'Radiation oncology medical physics' },
+    dimp: { who: 'For diagnostic imaging medical physics trainees: X-ray, CT, MRI and nuclear medicine physics.',
+      covers: 'Follows the ACPSEM TEAP DIMP framework v2.0, the ABR Diagnostic Medical Physics content and the imaging parts of AAPM Report 365: 29 dedicated modules plus shared foundations, with X-ray, image quality, CT, MR, PET and nuclear medicine labs.',
+      status: 'Full syllabus', lead: 'A teaching simulator for diagnostic imaging medical physics trainees: the physics of radiation and its detection, CT, MRI and nuclear medicine fundamentals, radiation protection and risk, with simulators you can change one thing at a time. The dedicated imaging syllabus is being written.', kicker: 'Diagnostic imaging medical physics' },
+    hp: { who: 'For radiation safety officers and health physicists, in hospitals, industry and research.',
+      covers: 'Follows the IAEA postgraduate radiation protection syllabus (TCS-18 Rev. 1), the American Board of Health Physics domains and Australian and New Zealand regulator expectations: 22 dedicated modules plus shared foundations, with survey, dose assessment and shielding labs.',
+      status: 'Full syllabus', lead: 'A teaching simulator for health physicists and radiation safety officers: radiation and matter, detection, dose quantities and risk, regulation, shielding and incidents, with simulators you can change one thing at a time. The dedicated health physics syllabus is being written.', kicker: 'Health physics and radiation safety' },
+  };
+  PATHWAYS.romp.name = 'ROMP'; PATHWAYS.dimp.name = 'DIMP'; PATHWAYS.hp.name = 'Health physics';
+  // Where a first hour starts for each pathway: the first candidate that exists is used.
+  const RECS = {
+    romp: { modules: ['photons', 'atomnuc'], tutorials: ['attenlead', 'pddmv6'], sims: ['bench', 'tank'], feat: ['bench', 'linac', 'tank', 'tps', 'chamber', 'mlc'] },
+    dimp: { modules: ['imagingfundamentals', 'ctsim', 'photons'], tutorials: ['ctnoisedose', 'ctkernel', 'ctslice', 'attenlead'], sims: ['imaging', 'ct', 'bench'], feat: ['imaging', 'ct', 'bench', 'detectors', 'geom', 'uncert'] },
+    hp: { modules: ['protectionpractice', 'radiationrisk', 'regulation', 'photons'], tutorials: ['attenlead', 'shieldprimary'], sims: ['shielding', 'detectors', 'bench'], feat: ['shielding', 'detectors', 'chamber', 'bench', 'uncert', 'geom'] },
+  };
+  const chosen = () => { const r = BL.role ? BL.role() : null; return r && PATHWAYS[r] ? r : null; };
+  // Simulators and tools that serve a pathway, the featured ones first.
+  function featured(role, max) {
+    const secs = BL.sections(null, true).filter(s => s.id !== 'home' && BL.views[s.id] && ['physics', 'beamlab', 'planning', 'imaging', 'clinic', 'protect'].indexOf(s.group) >= 0 && serves(s, role));
+    const want = (RECS[role] || RECS.romp).feat, out = [];
+    for (const id of want) { const s = secs.find(x => x.id === id); if (s) out.push(s); }
+    for (const s of secs) if (out.length < (max || 6) && out.indexOf(s) < 0) out.push(s);
+    return out.slice(0, max || 6);
+  }
+  BL.syllabus.featured = featured;
+  // Which curricula (BL.CURRICULA entries) serve a pathway, and whether any is written yet.
+  function curriculaFor(role) {
+    const C = BL.CURRICULA || {};
+    return Object.keys(C).filter(k => C[k] && serves({ roles: curRoles(k) }, role));
+  }
+  function chooser(wrap, forced) {
+    const cur = chosen();
+    const pick = (r, all) => () => {
+      BL.store.set('roleSkip', true);
+      BL.setRole(r, all);
+      BL.go('home');
+      // the first time: a short tour of the shell, a simulator and its missions (re-opened from the help menu)
+      if (BL.ui && BL.ui.tour && !BL.store.get('tourDone', false)) setTimeout(() => { try { if (!BL.ui.tour.isOpen()) BL.ui.tour.start(); } catch (e) { console.error(e); } }, 450);
+    };
+    const cards = Object.keys(PATHWAYS).map(k => {
+      const p = PATHWAYS[k];
+      return h('button', { class: 'syl-role', type: 'button', id: 'role-pick-' + k, 'data-role': k, 'aria-pressed': String(cur === k), on: { click: pick(k, false) } },
+        h('span', { class: 'syl-role-top' }, h('span', { class: 'syl-role-name', text: p.name }), BL.ui.badge(p.status, k === 'romp' ? 'good' : '')),
+        h('span', { class: 'syl-role-full', text: arr(BL.ROLES).find(x => x[0] === k) ? BL.ROLES.find(x => x[0] === k)[1] : '' }),
+        h('span', { class: 'syl-role-line', text: p.who }), h('span', { class: 'syl-role-line dim', text: p.covers }));
+    });
+    wrap.appendChild(h('section', { class: 'card pad stack syl-chooser', id: 'role-chooser', 'aria-labelledby': 'role-title' },
+      h('div', null, h('div', { class: 'wb-eyebrow legend', text: forced || cur ? 'Your pathway' : 'Welcome. Start here' }), h('h2', { id: 'role-title', class: 'pg-title', style: 'font-size:var(--t-2xl)', text: 'Which pathway are you training in?' }),
+        h('p', { class: 'pg-lead', style: 'margin-top:6px', text: 'Choose one and the syllabus, tutorials, questions, simulators and search follow it. Nothing is locked: you can change it at any time from the pathway button at the top of every page, or from this page.' })),
+      h('div', { class: 'syl-roles' }, cards),
+      h('div', { class: 'row' }, BL.ui.button({ id: 'role-all', label: 'Show me everything', onClick: pick(null, true) }),
+        h('span', { class: 'small dim', id: 'role-note', text: 'This is kept on this device only. Choosing “everything” keeps every section visible until you pick a pathway.' }))));
+  }
+  // Honest note for the pathways whose dedicated syllabus is not finished.
+  function welcome(wrap, role) {
+    if (role === 'romp') return;
+    const p = PATHWAYS[role], vis = visible(), own = vis.filter(m => { const r = rolesOf(m); return r && r.length === 1 && r[0] === role; });
+    const shared = vis.filter(m => own.indexOf(m) < 0), sims = featured(role, 8);
+    const written = curriculaFor(role).filter(k => BL.CURRICULA[k] && arr(BL.CURRICULA[k].areas).length);
+    const link = m => h('a', { href: '#module-' + m.id, text: str(m.title) || str(m.id) });
+    const list = (items, n) => items.slice(0, n).reduce((a, x, i) => a.concat(i ? [', ', x] : [x]), []);
+    const pick = ROLE_FIRST[role] || [];
+    const top = shared.slice().sort((a, b) => { const i = pick.indexOf(a.id), j = pick.indexOf(b.id); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
+    const body = h('div', { class: 'stack', style: 'gap:6px' },
+      h('p', { text: written.length ? 'A dedicated syllabus map for your pathway is available: open the curriculum map to see what it asks for and where this program teaches it.' : 'The dedicated ' + p.name + ' syllabus is still being written, so there are not yet modules or a curriculum map that follow your framework item by item. Rather than leave you with an empty page, the program shows what is already useful to you.' }),
+      own.length ? h('p', null, own.length + (own.length === 1 ? ' module is' : ' modules are') + ' written for your pathway: ', list(own.map(link), 6), '.') : null,
+      top.length ? h('p', null, top.length + ' shared ' + (top.length === 1 ? 'module serves' : 'modules serve') + ' your pathway as well as others, for example ', list(top.map(link), 6), '. Their examples are often drawn from radiotherapy, but the physics is the same.') : null,
+      sims.length ? h('p', null, 'Tools you can use now: ', list(sims.map(s => h('a', { href: '#' + s.id, text: s.title })), 8), '.') : null,
+      h('p', { class: 'small', text: 'Questions, tutorials and search already follow your pathway. Anything marked “Shared” was written first for radiation oncology: check it against your own framework before relying on it for an examination.' }));
+    const c = BL.ui.callout('note', body, { title: 'Welcome to the ' + p.name + ' pathway', id: 'home-welcome' });
+    c.classList.add('syl-welcome'); c.setAttribute('data-role', role);
+    wrap.appendChild(c);
+  }
+  function moduleCard(m, pathway) {
+    const p = BL.moduleProgress(m), nq = nQuestions(m), nt = tutorialsFor(m).length, plan = planOf(m);
+    const codes = pathway === 'abr' ? arr(plan && plan.abr).slice(0, 3).join(', ') : arr(m.lo).concat(arr(m.lo).length ? [] : arr(plan && plan.lo)).slice(0, 3).join(', ');
+    const role = roleNow(), other = role && role !== 'romp';
+    let sentence = pathway === 'abr' ? m.abr : m.teap, tag = (pathway === 'abr' ? 'ABR ' : 'TEAP ') + (codes || 'foundation');
+    if (other) {
+      const r = rolesOf(m) || [];
+      sentence = m.roleNote && m.roleNote[role] ? m.roleNote[role] : '';
+      tag = r.length === 1 ? roleShort(role) + ' module' : r.length >= 3 || !r.length ? 'Shared by every pathway' : 'Shared with ' + r.filter(x => x !== role).map(roleShort).join(' and ');
+    }
+    return h('a', { class: 'module syl-mod', href: '#module-' + m.id, id: 'mod-' + m.id },
+      h('span', { class: 'no', text: tag }),
+      h('h3', { text: str(m.title) || str(m.id) }),
+      m.blurb ? h('p', { text: str(m.blurb) }) : null,
+      sentence ? h('p', { class: 'small dim', text: str(sentence) }) : null,
+      h('div', { class: 'syl-mc' }, h('span', null, icon('table', 14), plural(nq, 'question')), h('span', null, icon('flask', 14), plural(nt, 'tutorial'))),
+      h('div', { class: 'foot' }, bar(p.value), h('span', { class: 'chip' + (p.value >= 0.95 ? ' good' : p.value > 0 ? ' accent' : ''), text: pctText(p) })));
+  }
+  function continueTarget(list) {
+    if (!list.length) return null;
+    const unfinished = m => BL.moduleProgress(m).value < 0.95;
+    let recent = null, rt = 0;
+    for (const m of list) { const t = flags(m).t || 0; if (t > rt) { rt = t; recent = m; } }
+    if (recent && unfinished(recent)) return recent;
+    const from = recent ? list.indexOf(recent) : -1;
+    for (let i = 1; i <= list.length; i++) { const m = list[(from + i) % list.length]; if (unfinished(m)) return m; }
+    return list[0];
+  }
+
+  // ---------- home: today, continue where you left off, progress ----------
+  const LEVEL_WORD = { 1: 'Level 1', 2: 'Level 2', 3: 'Level 3' };
+  const ago = t => { const s = Math.max(0, (Date.now() - (+t || 0)) / 1000), hr = Math.round(s / 3600), dy = Math.round(s / 86400); return s < 90 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' minutes ago' : s < 86400 ? hr + (hr === 1 ? ' hour ago' : ' hours ago') : s < 172800 ? 'yesterday' : dy + ' days ago'; };
+  // the name of a place the trainee has been (a route), for "Recently"
+  function placeName(route) {
+    const m = /^([a-z]+)(?:-([a-z0-9-]+))?$/.exec(route || '');
+    if (!m || !BL.views[m[1]]) return null;
+    if (m[1] === 'tutorial') {
+      const t = arr(BL.TUTORIALS).find(x => x.id === m[2]); if (!t) return null;
+      const s = (BL.store.get('tutorials', {}) || {})[t.id] || {}, n = arr(t.steps).length;
+      return { kind: 'Tutorial', title: str(t.title), sub: s.done ? 'finished' : n ? 'step ' + Math.min(n, (s.step || 0) + 1) + ' of ' + n : '' };
+    }
+    if (m[1] === 'challenge') { const L = BL.G && arr(BL.G.LEVELS).find(x => x.id === m[2]); return L ? { kind: 'Challenge', title: str(L.title), sub: '' } : null; }
+    if (m[1] === 'bench' && m[2]) { const sc = arr(BL.SCENES).find(x => x.id === m[2]); if (sc) return { kind: 'Experiment', title: str(sc.title), sub: '' }; }
+    const sec = BL.sections(null, true).find(s => s.id === m[1]); if (!sec) return null;
+    const p = m[2] ? arr(BL.PRESETS && BL.PRESETS[m[1]]).find(x => String(x.id) === m[2]) : null;
+    return { kind: 'Simulator', title: sec.title, sub: p ? str(p.title) : '' };
+  }
+  // the mission to suggest today: the one under way, else an open one on the pathway's featured simulators, easiest first
+  function suggestMission(role) {
+    const M = BL.missions; if (!M) return null;
+    const a = M.active(); if (a) { const m = M.get(a), s = M.state(a); if (m && !m.auto && !s.result) return m; }
+    const feat = (RECS[role] || RECS.romp).feat, shown = id => !!BL.views[id] && BL.sections(null).some(s => s.id === id);
+    const rank = m => { const i = feat.indexOf(m.section); return (i < 0 ? 50 : i) + 10 * (m.level - 1); };
+    return M.list(null).filter(m => !m.auto && !M.state(m.id).done && shown(m.section)).sort((x, y) => rank(x) - rank(y))[0] || null;
+  }
+  // today: about fifteen minutes from what is due for review, the study plan (or the module under way) and one mission
+  function todayPlan(role, next) {
+    const items = [], nDue = BL.quizDue ? BL.quizDue() : 0;
+    if (nDue) { const k = Math.min(nDue, 10); items.push({ id: 'review', icon: 'reset', title: 'Review ' + plural(k, 'question') + ' due today', sub: nDue > 10 ? nDue + ' are due; ten at a time keeps it short' : 'Spaced review keeps what you have learned', min: Math.max(2, Math.round(k / 2)), href: '#questions-due' }); }
+    const due = dueItems(0), p = due.over[0] || due.soon[0];
+    if (p) items.push({ id: 'plan', icon: 'calendar', title: str(p.title), sub: (due.over[0] ? 'Overdue (due ' + str(p.due).slice(0, 10) + ')' : 'Due today') + ' in your study plan', min: Math.max(5, Math.min(10, +p.minutes || 10)), href: str(p.href) || '#plan' });
+    else if (next) { const np = BL.moduleProgress(next); items.push({ id: 'read', icon: 'book', title: (np.value > 0.01 ? 'Read on: ' : 'Read: ') + (str(next.title) || str(next.id)), sub: areaName(next.area || 'other') + ' · ' + pctText(np).toLowerCase(), min: 8, href: '#module-' + next.id }); }
+    const m = suggestMission(role);
+    if (m) { const sec = BL.sections(null, true).find(s => s.id === m.section), s = BL.missions.state(m.id), running = s.active && !s.result; items.push({ id: 'mission', icon: 'flag', title: (running ? 'Carry on: ' : 'Mission: ') + m.title, sub: (sec ? sec.title + ' · ' : '') + (m.goal || LEVEL_WORD[m.level]), min: 5, mission: m, running: running }); }
+    if (items.reduce((a, x) => a + x.min, 0) < 12 && BL.views.questions) items.push({ id: 'rapid', icon: 'bolt', title: 'Rapid fire: twenty quick questions', sub: 'Keep a streak going; each answer is explained at once', min: 5, href: '#questions-rapid' });
+    return items.slice(0, 4);
+  }
+  // milestones: what the trainee has reached, and the next one with how far there is to go
+  BL.syllabus.suggestMission = suggestMission;
+  function milestones(x) {
+    const tut = BL.store.get('tutorials', {}) || {}, quiz = quizRec(), p = prog();
+    const n = { read: Object.keys(p).filter(k => p[k] && p[k].read).length, tut: Object.keys(tut).filter(k => k.charAt(0) !== '_' && tut[k] && tut[k].done).length, papers: arr(quiz.papers).length,
+      done: x.vis.filter(m => BL.moduleProgress(m).value >= 0.95).length, best: x.streak.best || 0 };
+    return [['First lesson read', n.read, 1], ['First question right', x.right, 1], ['First mission done', x.msum.done, 1], ['First tutorial finished', n.tut, 1], ['Three days in a row', n.best, 3],
+      ['50 questions tried', x.tried, 50], ['A module done', n.done, 1], ['Three stars on a mission', x.msum.three, 1], ['A timed paper sat', n.papers, 1], ['A week in a row', n.best, 7],
+      ['Ten missions done', x.msum.done, 10], ['250 questions right', x.right, 250]].map(r => ({ name: r[0], have: Math.min(r[1], r[2]), need: r[2], ok: r[1] >= r[2] }));
+  }
+  function progressPanel(x) {
+    const days = BL.activity ? BL.activity.days() : {}, s = x.streak;
+    const dots = h('div', { class: 'home-days', 'aria-hidden': 'true' });
+    for (let i = 13; i >= 0; i--) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); const k = BL.activity ? BL.activity.day(d.getTime()) : ''; dots.appendChild(h('i', { class: (days[k] ? 'on' : '') + (i === 0 ? ' today' : '') || null })); }
+    const streakEl = h('div', { class: 'home-streak' + (s.current ? ' on' : ''), id: 'home-streak', role: 'group', 'aria-label': 'Streak: ' + plural(s.current, 'day') + ' in a row; best ' + plural(s.best || 0, 'day') },
+      h('div', { class: 'home-streak-n' }, icon('bolt', 22), h('b', { text: String(s.current) }), h('span', { text: s.current === 1 ? 'day in a row' : 'days in a row' })), dots,
+      h('p', { class: 'small dim', text: s.today ? 'Active today. Your best is ' + plural(s.best || s.current, 'day') + '.' : s.current ? 'Do one thing today to keep it going.' : 'Answer a question, finish a tutorial step or a mission to start one.' }));
+    const stat = (label, value, id) => h('div', { class: 'home-stat', id: id }, h('span', { text: label }), h('b', { text: value }));
+    const stats = h('div', { class: 'home-stats', id: 'home-tiles' }, stat('Syllabus done', Math.round(100 * x.ov) + '%', 'home-t-syllabus'), stat('Questions tried', x.tried + ' / ' + x.pool.length, 'home-t-tried'),
+      stat('Right at last attempt', x.tried ? Math.round(100 * x.right / x.tried) + '%' : '–', 'home-t-right'), stat('Mission stars', x.msum.stars + ' / ' + x.msum.max, 'home-t-missions'));
+    const ms = milestones(x), got = ms.filter(m => m.ok), nx = ms.find(m => !m.ok);
+    const mEl = h('div', { class: 'home-ms', id: 'home-milestones' }, h('div', { class: 'legend', text: 'Milestones · ' + got.length + ' of ' + ms.length }),
+      got.length ? h('div', { class: 'home-ms-list' }, got.map(m => h('span', { class: 'chip good' }, icon('check', 13), m.name))) : null,
+      nx ? h('div', { class: 'home-ms-next', id: 'home-ms-next' }, h('span', null, 'Next: ' + nx.name), h('b', { text: nx.have + ' of ' + nx.need }), bar(nx.have / nx.need)) : h('p', { class: 'small', text: 'Every milestone reached.' }));
+    const groups = byArea(x.vis, x.pathway);
+    const rings = groups.length ? h('div', { class: 'home-rings', id: 'home-rings' }, groups.map(g => { const v = overall(g.mods); return h('button', { type: 'button', class: 'home-ring', id: 'home-ring-' + g.key, title: g.name + ': ' + Math.round(100 * v) + '% done. Open it in the syllabus', on: { click: () => x.openArea(g.key) } },
+      BL.ui.ring(v, { size: 50, label: g.name + ': ' + Math.round(100 * v) + ' percent done' }), h('span', { text: g.name })); })) : null;
+    return BL.ui.panel('Your progress', h('div', { class: 'home-prog' }, h('div', { class: 'home-prog-col' }, streakEl, stats, mEl),
+      h('div', { class: 'home-prog-col' }, h('div', null, h('div', { class: 'home-rings-h' }, h('span', { class: 'legend', text: 'Mastery by area' }), h('span', { class: 'small dim', text: 'Each ring is the share of an area done: read, practised, questions tried, tutorials finished.' })), rings || h('p', { class: 'small muted', text: 'No modules are loaded.' })))), { id: 'home-progress' });
+  }
+
+  BL.views.home = {
+    enter(root, arg) {
+      const role = chosen(), other = !!role && role !== 'romp', forced = arg === 'chooser', every = showAllNow();
+      const st = ss(), vis = visible(), list = flat(st.pathway), wrap = h('div', { class: 'wrap pg home' });
+      root.appendChild(wrap);
+      const ov = overall(vis), next = continueTarget(list), rec = quizRec(), seen = rec.seen || {};
+      let tried = 0, right = 0; const pool = arr(BL.BANK).filter(x => every || !x || topicServes(x.t));
+      for (const q of pool) { const s = q && seen[q.id]; if (s && s.n) { tried++; if (s.last) right++; } }
+      // the one search on this page (the top bar's search button is hidden here): lessons, tutorials, readings, questions
+      const go = () => { const q = input.value.trim(); if (BL.search) BL.search.pending = q; BL.go('search' + (q && /^[a-z0-9]+$/.test(q) ? '-' + q : '')); };
+      const input = h('input', { class: 'input', id: 'home-search', type: 'search', placeholder: 'Lessons, tutorials, questions…', 'aria-label': 'Search lessons, tutorials, simulators, readings and questions', 'aria-describedby': 'home-search-hint', on: { keydown: ev => { if (ev.key === 'Enter') { ev.preventDefault(); go(); } } } });
+
+      // title row: the pathway, the lead and the search (a lead that says the syllabus is being written drops that once it is)
+      const written = role && curriculaFor(role).some(k => BL.CURRICULA[k] && arr(BL.CURRICULA[k].areas).length);
+      const lead = role ? (written ? PATHWAYS[role].lead.replace(/ The dedicated [^.]+ is being written\.$/, '') : PATHWAYS[role].lead) : '';
+      wrap.appendChild(pgHead({ h1: true, eyebrow: role ? PATHWAYS[role].kicker : 'Radiation physics for clinical training', title: 'Beamline Lab', leadId: 'home-lead',
+        lead: role ? lead :'A teaching simulator for medical physics and health physics trainees: lessons, guided practicals on real Monte Carlo simulations, and an original question bank, mapped to the ACPSEM TEAP and the ABR and AAPM pathways. Choose your pathway and the program follows it.',
+        after: role ? h('p', { class: 'pg-sub', id: 'home-pathway-line' }, 'Pathway: ' + PATHWAYS[role].name + (every ? ' (every section is shown). ' : '. '), h('a', { href: '#role', id: 'home-change-role', text: 'Change pathway' })) : null,
+        side: [h('div', { class: 'syl-search', role: 'search' }, input, BL.ui.button({ id: 'home-search-go', label: 'Search', icon: 'search', onClick: go })), h('div', { class: 'pg-sub', id: 'home-search-hint', text: 'Press / anywhere to search, or Ctrl K to jump to a page.' })] }));
+
+      if (forced || (!role && !BL.store.get('roleSkip', false))) chooser(wrap, forced);
+      if (role) welcome(wrap, role);
+
+      // today: a short plan (due reviews, the study plan, one mission); beside it, continue where you left off
+      const M = BL.missions, msum = M ? M.summary(M.list(null)) : { done: 0, stars: 0, max: 0, three: 0, total: 0 };
+      const streak = BL.activity ? BL.activity.streak() : { current: 0, best: 0, today: false };
+      const isNew = ov < 0.02 && !tried && !msum.done;
+      const left = h('div', { class: 'stack' }), rightCol = h('div', { class: 'home-aside' });
+      const plan = todayPlan(role, next), mins = plan.reduce((a, x) => a + x.min, 0);
+      const goItem = x => { if (x.mission) { if (x.running) BL.go(x.mission.section + (x.mission.preset ? '-' + x.mission.preset : '')); else BL.missions.start(x.mission.id); } else if (x.href) BL.go(x.href.slice(1)); };
+      const d0 = new Date(), DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      left.appendChild(h('section', { class: 'card home-today', id: 'home-today', 'aria-labelledby': 'home-today-title' },
+        h('div', { class: 'home-today-h' }, h('div', { class: 'wb-eyebrow legend', text: 'Today · ' + DOW[d0.getDay()] + ' ' + d0.getDate() + ' ' + MON[d0.getMonth()] }),
+          h('span', { class: 'small dim', text: streak.current ? (streak.today ? 'Streak: ' + plural(streak.current, 'day') + ', kept today' : 'Streak: ' + plural(streak.current, 'day') + '; do one thing to keep it') : '' })),
+        h('h2', { id: 'home-today-title', text: plan.length ? 'About ' + Math.max(5, Math.round(mins / 5) * 5) + ' minutes' : 'Nothing is waiting' }),
+        plan.length ? h('ol', { class: 'home-plan', id: 'home-plan' }, plan.map((x, i) => h('li', null, h(x.href ? 'a' : 'button', { class: 'home-plan-i', id: 'home-plan-' + x.id, href: x.href || null, type: x.href ? null : 'button', on: x.href ? null : { click: () => goItem(x) } },
+          h('span', { class: 'ic', 'aria-hidden': 'true' }, icon(x.icon, 18)), h('b', { text: x.title }), h('span', { class: 'min', text: x.min + ' min' }), x.sub ? h('span', { class: 'small', text: x.sub }) : null))))
+          : h('p', { class: 'muted', text: 'No review is due and no mission is waiting. Open any simulator, or read on in the syllabus.' }),
+        plan.length ? h('div', { class: 'home-today-foot' }, BL.ui.button({ id: 'home-today-start', label: 'Start', kind: 'primary', icon: 'play', onClick: () => goItem(plan[0]) }),
+          h('span', { class: 'small', text: 'Short sessions add up. Each counts towards your streak.' })) : null));
+      if (next) {
+        const np = BL.moduleProgress(next), recent = [];
+        for (const p of BL.places ? BL.places() : []) { if (recent.length >= 2) break; if (p.r.indexOf('module-') === 0) continue; const nm = placeName(p.r); if (nm) recent.push([p, nm]); }
+        rightCol.appendChild(h('section', { class: 'card syl-cont', id: 'home-continue-card', 'aria-labelledby': 'home-continue-title' },
+          h('div', { class: 'wb-eyebrow legend', text: ov > 0.01 ? 'Continue where you left off' : 'Start with this module' }),
+          h('h2', { id: 'home-continue-title', text: str(next.title) || str(next.id) }), next.blurb ? h('p', { class: 'muted', text: str(next.blurb) }) : null,
+          h('div', { class: 'row' }, BL.ui.badge(areaName(next.area || 'other'), ''), BL.ui.badge(pctText(np), np.value >= 0.95 ? 'good' : np.value > 0 ? 'accent' : '')), bar(np.value),
+          h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#module-' + next.id, id: 'home-continue' }, icon('arrow-right'), (ov > 0.01 ? 'Continue: ' : 'Start: ') + (next.title || next.id)),
+            h('a', { class: 'btn', href: '#questions', text: 'Ten questions' })),
+          recent.length ? h('div', { class: 'home-recent', id: 'home-recent' }, h('span', { class: 'legend', text: 'Recently' }), recent.map(([p, nm]) => h('a', { href: '#' + p.r }, h('span', { class: 'k', text: nm.kind }), h('b', { text: nm.title }), nm.sub ? h('span', { class: 'dim', text: nm.sub }) : null, h('span', { class: 'dim', text: '· ' + ago(p.t) })))) : null));
+      } else left.appendChild(h('section', { class: 'card pad stack' }, h('span', { class: 'muted', id: 'home-empty', text: 'No modules are loaded in this build.' })));
+      const due = dueItems(7);
+      if (due.over.length || due.soon.length) {
+        const row = it => h('li', null, h('a', { href: str(it.href) || '#plan', text: str(it.title) }), h('span', { class: 'small dim', text: str(it.due).slice(0, 10) + (it.kind ? ' · ' + it.kind : '') + (it.bySupervisor ? ' · set by your supervisor' : '') }));
+        rightCol.appendChild(BL.ui.panel('Due soon', h('div', { class: 'syl-due stack', style: 'gap:8px' },
+          due.over.length ? h('div', { id: 'home-due-over' }, BL.ui.badge(due.over.length + ' overdue', 'warn'), h('ul', null, due.over.slice(0, 5).map(row))) : null,
+          due.soon.length ? h('div', { id: 'home-due-soon' }, BL.ui.badge(due.soon.length + ' in the next 7 days', 'accent'), h('ul', null, due.soon.slice(0, 5).map(row))) : null),
+          { id: 'home-due', class: due.over.length ? 'warn' : '', actions: [h('a', { class: 'btn small', href: '#plan', id: 'home-due-plan', text: 'Open the study plan' })] }));
+      }
+      wrap.appendChild(h('div', { class: 'home-top' }, left, rightCol));
+
+      // your progress: the streak, milestones, the main numbers, and a ring per area of the syllabus (a ring opens its area below)
+      const openArea = key => { const o = Object.assign({}, ss().open); o[key] = true; ssSave({ open: o }); drawAreas(); const e = BL.$('areasec-' + key); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: BL.ui.reduced() ? 'auto' : 'smooth', block: 'start' }); const b = BL.$('area-' + key); if (b) try { b.focus({ preventScroll: true }); } catch (e2) { /* ignore */ } };
+      wrap.appendChild(progressPanel({ vis: vis, pathway: st.pathway, tried: tried, right: right, pool: pool, ov: ov, msum: msum, streak: streak, openArea: openArea }));
+
+      // start here: a suggested first hour (for a trainee who has not begun)
+      const rec0 = RECS[role] || null;
+      const pickMod = ids => { for (const id of ids) { const m = list.find(x => x.id === id); if (m) return m; } return null; };
+      const mine = arr(BL.TUTORIALS).filter(t => t && t.id && (every || tutorialServes(t))).sort((a, b) => (a.level || 9) - (b.level || 9));
+      const firstMod = (rec0 && pickMod(rec0.modules)) || list.find(m => m.area === 'physics') || list[0];
+      const tut = (rec0 && rec0.tutorials.map(id => mine.find(t => t.id === id)).find(Boolean)) || mine[0];
+      const topic = firstMod ? topicsOf(firstMod)[0] : '';
+      const simSec = rec0 ? featured(role, 12).find(x => rec0.sims.indexOf(x.id) >= 0) || featured(role, 1)[0] : null;
+      const steps = role ? [
+        ['Read a first lesson (about 15 minutes). ', firstMod ? h('a', { href: '#module-' + firstMod.id, text: firstMod.title || firstMod.id }) : 'Choose any module below.'],
+        ['Do one guided practical (about 25 minutes). ', tut ? h('a', { href: '#tutorial-' + tut.id, text: tut.title || tut.id }) : (simSec ? h('a', { href: '#' + simSec.id, text: 'Open ' + simSec.title + ' and change one thing at a time' }) : 'No tutorial serves your pathway yet.')],
+        ['Answer ten questions on what you read (about 10 minutes). ', h('a', { href: '#questions' + (topic && /^[a-z0-9]+$/.test(topic) ? '-' + topic : ''), text: 'Start the questions' })],
+        ['Look around a simulator (about 10 minutes). ', simSec ? h('a', { href: '#' + simSec.id, text: 'Open ' + simSec.title }) : h('a', { href: '#bench', text: 'Open the bench' })],
+        ['Then search with the / key, or change your pathway from the button at the top.', '']] : [
+        ['Read a first lesson (about 15 minutes). ', firstMod ? h('a', { href: '#module-' + firstMod.id, text: firstMod.title || firstMod.id }) : 'Choose any module below.'],
+        ['Do one guided practical (about 25 minutes). ', tut ? h('a', { href: '#tutorial-' + tut.id, text: tut.title || tut.id }) : h('a', { href: '#bench', text: 'Open the bench and change one thing at a time' })],
+        ['Answer ten questions on what you read (about 10 minutes). ', h('a', { href: '#questions' + (topic && /^[a-z0-9]+$/.test(topic) ? '-' + topic : ''), text: 'Start the questions' })],
+        ['Look around the bench (about 10 minutes). ', h('a', { href: '#bench', text: 'Open the bench' })],
+        ['Then choose your pathway above and search with the / key.', '']];
+      if (isNew) rightCol.appendChild(BL.ui.panel(role ? 'Start here' : 'New here?', [h('p', { class: 'muted small', text: role ? 'A suggested first hour for the ' + PATHWAYS[role].name + ' pathway.' : 'A suggested first hour.' }), h('ol', { class: 'syl-steps', id: 'home-first-hour' }, steps.map(s => h('li', null, h('span', null, s[0], s[1]))))], { id: 'home-start' }));
+
+      // simulators for the pathway (every section is in the sidebar)
+      const feat = role ? featured(role, 6) : [];
+      if (feat.length) wrap.appendChild(h('section', { class: 'pg-sec', id: 'home-featured', 'aria-labelledby': 'home-featured-title' }, h('div', { class: 'pg-sec-h' }, h('h2', { id: 'home-featured-title', text: 'Simulators for your pathway' }), h('span', { class: 'small dim grow', text: 'Every section is listed in the navigation; set-ups load an exact scenario.' })),
+        h('div', { class: 'syl-feat' }, feat.map(x => { const np = arr(BL.PRESETS && BL.PRESETS[x.id]).length, g = arr(BL.GROUPS).find(y => y[0] === x.group); return h('a', { class: 'syl-feat-i', href: '#' + x.id, 'data-sec': x.id }, h('span', { class: 'syl-fi' }, icon(secIcon(x.id), 18)), h('b', { text: x.title }), h('span', { class: 'small', text: (g ? g[1] : '') + (np ? ' · ' + plural(np, 'set-up') : '') })); }))));
+
+      // the syllabus: one row per area (collapsed unless the syllabus is short), each opening onto its modules
+      const areasBox = h('div', { class: 'syl-areas', id: 'home-areas' });
+      const drawAreas = () => {
+        BL.clear(areasBox);
+        const s = ss(), groups = byArea(visible(), s.pathway), n = groups.reduce((a, g) => a + g.mods.length, 0);
+        for (const g of groups) {
+          let open = s.open[g.key] === undefined ? n <= 16 : !!s.open[g.key];
+          const avg = overall(g.mods), body = h('div', { class: 'grid syl-body', id: 'area-body-' + g.key });
+          const fill = () => { if (!body.firstChild) for (const m of g.mods) body.appendChild(moduleCard(m, ss().pathway)); };
+          const head = h('button', { class: 'syl-area-h', type: 'button', id: 'area-' + g.key, 'aria-expanded': String(open), 'aria-controls': 'area-body-' + g.key, 'aria-label': g.name + ': ' + plural(g.mods.length, 'module') + ', ' + Math.round(100 * avg) + '% done' },
+            chev(), h('span', { class: 'syl-an', text: g.name }), h('span', { class: 'syl-area-n', text: plural(g.mods.length, 'module') }), bar(avg), h('span', { class: 'syl-area-p', text: Math.round(100 * avg) + '%' }));
+          head.addEventListener('click', () => { open = !open; head.setAttribute('aria-expanded', String(open)); body.hidden = !open; if (open) fill(); const o = Object.assign({}, ss().open); o[g.key] = open; ssSave({ open: o }); });
+          if (open) fill(); body.hidden = !open;
+          areasBox.appendChild(h('section', { class: 'syl-area', id: 'areasec-' + g.key }, head, body));
+        }
+        areasBox.classList.toggle('is-empty', !groups.length);
+        if (!groups.length) areasBox.appendChild(BL.ui.callout('note', 'No modules are loaded in this build.'));
+      };
+      const setAll = open => { const o = {}; for (const g of byArea(visible(), ss().pathway)) o[g.key] = open; ssSave({ open: o }); drawAreas(); };
+      const pathBox = h('div');
+      const drawPath = () => { BL.clear(pathBox); pathBox.appendChild(BL.seg('home-pathway', [['teap', 'ACPSEM TEAP'], ['abr', 'ABR and AAPM']], ss().pathway, v => { ssSave({ pathway: v }); drawPath(); drawAreas(); })); };
+      if (!other) drawPath();
+      const sylEl = h('section', { class: 'pg-sec', id: 'home-syllabus', 'aria-labelledby': 'home-syllabus-title' },
+        h('div', { class: 'pg-sec-h' }, h('h2', { id: 'home-syllabus-title', text: 'Syllabus' }), h('span', { class: 'small dim grow', text: plural(vis.length, 'module') + ' in ' + byArea(vis, st.pathway).length + ' areas. Take them in any order.' })),
+        h('div', { class: 'syl-tools' }, other ? null : h('span', { class: 'legend', text: 'Outcome codes' }), other ? null : pathBox, h('span', { class: 'grow' }),
+          BL.ui.button({ id: 'home-expand', label: 'Expand all', kind: 'quiet', size: 'small', onClick: () => setAll(true) }), BL.ui.button({ id: 'home-collapse', label: 'Collapse all', kind: 'quiet', size: 'small', onClick: () => setAll(false) })),
+        areasBox);
+      wrap.appendChild(sylEl);
+      drawAreas();
+      wrap.appendChild(h('section', { class: 'syl-note', id: 'home-note', 'aria-labelledby': 'home-note-title' }, h('h2', { id: 'home-note-title', text: 'What this is and is not' }),
+        h('p', { html: 'The transport engine is checked against NIST data, EGS4 electron ranges and the Fano test (see <a href="#data">Data</a> and <a href="#about-validation">Validation</a>), but it works on a two-dimensional slice and simplifies some physics. It teaches mechanisms and orders of magnitude; it is not a treatment planning system or a commissioning tool, and nothing here is for clinical use. The questions are original and are not past examination questions. Where the lessons name the ACPSEM, ABR or AAPM documents, check the current versions. Progress is kept only in this browser.' })));
+    },
+  };
+
+  // #role opens the pathway chooser again (the home page, with the chooser forced open).
+  BL.views.role = { enter(root) { BL.views.home.enter(root, 'chooser'); }, leave() {} };
+
+  // ---------- a module ----------
+  const SKEY = 'syl-sec-';
+  function refList(m) {
+    const items = arr(m.refs).filter(Array.isArray);
+    if (!items.length) return h('p', { class: 'muted small', text: 'No reading list is attached to this module yet.' });
+    return h('ul', { class: 'syl-refs', id: 'mod-refs' }, items.map(r => {
+      const key = str(r[0]), ref = BL.REFS && Object.prototype.hasOwnProperty.call(BL.REFS, key) ? BL.REFS[key] : null;
+      return h('li', { 'data-ref': key },
+        ref && ref.cite ? h('span', { text: str(ref.cite) }) : h('span', null, BL.ui.badge('Citation not found', 'warn'), ' ', h('span', { class: 'small dim', text: 'key: ' + key })),
+        r[1] ? h('div', { class: 'small muted', text: 'Read: ' + str(r[1]) }) : null,
+        ref && (ref.kind || ref.free) ? h('div', { class: 'small dim', text: [ref.kind, ref.free ? 'free to read' : ''].filter(Boolean).join(' · ') }) : null);
+    }));
+  }
+  function questionRows(m) {
+    const rows = [];
+    for (const t of topicsOf(m)) {
+      const c = qCounts(t), n = c.mc.length + c.sa.length + c.wp.length, nm = (BL.TOPICS || []).find(x => x && x[0] === t);
+      rows.push(h('div', { class: 'syl-item', 'data-topic': t },
+        h('div', { class: 'grow' }, h('b', { text: nm ? nm[1] : t }), h('div', { class: 'small muted', text: n ? plural(c.mc.length, 'multiple choice question') + ', ' + plural(c.sa.length, 'written question') + ', ' + plural(c.wp.length, 'worked problem') : 'No questions are in the bank for this topic yet.' })),
+        n && /^[a-z0-9-]+$/.test(t) ? h('a', { class: 'btn small', href: '#questions-' + t, text: 'Practise ten' }) : null));
+    }
+    return rows;
+  }
+  function moduleNotFound(wrap, arg) {
+    wrap.appendChild(BL.ui.callout('warn', h('p', null, h('b', { text: arg ? 'No module called “' + arg + '”. ' : 'No module chosen. ' }), h('a', { href: '#home', text: 'Back to the syllabus' }))));
+  }
+
+  BL.views.module = {
+    enter(root, arg) {
+      const all = allModules();
+      let m = all.find(x => String(x.id) === arg);
+      for (let i = 0; m && m.supersededBy && i < 4; i++) { const s = all.find(x => String(x.id) === String(m.supersededBy)); if (!s) break; m = s; }
+      if (!m) { const w = h('div', { class: 'wrap stack' }); root.appendChild(w); moduleNotFound(w, arg); return; }
+      BL.touchModule(m.id, 'read');
+      const st = ss(), role = chosen(), other = !!role && role !== 'romp', mr = rolesOf(m);
+      let vis = visible(); if (vis.indexOf(m) < 0) vis = visible(true);          // a module opened by link from another pathway
+      const group = byArea(vis, st.pathway).find(g => g.mods.indexOf(m) >= 0), mods = group ? group.mods : [m], idx = mods.indexOf(m), plan = planOf(m);
+      const p = BL.moduleProgress(m), fl = flags(m);
+      const lesson = arr(m.lesson).map(s => (Array.isArray(s) ? [str(s[0]), str(s[1])] : ['', str(s)]));
+
+      // the reading layout: the lesson in a comfortable column with its contents beside it on wide screens
+      const rd = BL.ui.reading({ id: 'mod', title: str(m.title) || str(m.id), lead: m.blurb ? str(m.blurb) : '', toc: lesson.length >= 3 });
+      const eyebrow = h('div', { class: 'wb-eyebrow legend' }, h('a', { href: '#home', text: 'Syllabus' }), ' · ' + areaName(m.area || 'other') + ' · module ' + (idx + 1) + ' of ' + mods.length);
+      const hd = rd.root.querySelector('.rd-head'); if (hd) hd.insertBefore(eyebrow, hd.firstChild);
+      const ttl = rd.root.querySelector('.rd-title'); if (ttl) ttl.id = 'mod-title';
+      root.appendChild(rd.root);
+      const dash = h('div', { class: 'pg', style: 'margin-top:var(--sp-6)' });
+      rd.root.appendChild(dash);
+
+      rd.body.id = 'mod-lesson'; rd.body.classList.add('syl-lesson');
+      lesson.forEach((s, i) => {
+        const el = h('section', { class: 'syl-sec', id: SKEY + i }, s[0] ? h('h3', { text: s[0] }) : null, h('div', { class: 'prose', html: s[1] }));
+        try { for (const t of el.querySelectorAll('table')) { const w = h('div', { class: 'scroll-x' }); t.parentNode.insertBefore(w, t); w.appendChild(t); } } catch (e) { /* not fatal */ }
+        rd.body.appendChild(el);
+      });
+      if (!lesson.length) rd.body.appendChild(h('p', { class: 'muted', text: 'This module has no lesson text yet.' }));
+      if (arr(m.facts).length) rd.body.appendChild(BL.ui.callout('note', h('ul', { class: 'prose', id: 'mod-facts' }, arr(m.facts).map(f => h('li', { html: str(f) }))), { title: 'Worth remembering', id: 'mod-facts-callout' }));
+      rd.buildContents();
+      if (lesson.length >= 3) rd.side.id = 'mod-toc';
+
+      // progress, where it sits, outcomes
+      const loIds = arr(m.lo).length ? arr(m.lo) : arr(plan && plan.lo), txt = loMap();
+      const loItems = ids => ids.map(id => h('li', null, h('b', { text: str(id) }), h('span', { text: txt[id] ? txt[id] : '' })));
+      const fold = (ids, label, id) => {
+        if (!ids.length) return null;
+        const ul = h('ul', { class: 'syl-lo', id: id }, loItems(ids.slice(0, 6)));
+        let more = null;
+        if (ids.length > 6) more = BL.ui.button({ label: 'Show all ' + ids.length, kind: 'quiet', size: 'small', onClick: () => { BL.clear(ul); loItems(ids).forEach(x => ul.appendChild(x)); more.remove(); } });
+        return h('div', null, h('div', { class: 'legend', text: label }), ul, more);
+      };
+      const tick = (on, text) => h('div', null, h('span', { class: 'syl-tick' + (on ? ' on' : '') }, on ? icon('check', 16) : h('span', { text: '·' })), h('span', { text: text }));
+      const prog = BL.ui.panel('Your progress', h('div', { class: 'stack', style: 'gap:12px' }, pgMeter('This module', p.value, pctText(p), 'mod-progress'),
+        h('div', { class: 'syl-ticks' }, tick(p.read, 'Lesson opened'), tick(!!fl.lab || (arr(m.scenes).length + arr(m.links).length === 0 && arr(m.assign).length === 0), 'Experiments opened'), tick(p.total ? p.tried >= Math.min(p.total, 20) : false, p.total ? 'Questions tried: ' + p.tried + ' of ' + p.total : 'No questions yet'),
+          p.tutorials ? tick(p.tutorialsDone >= p.tutorials, 'Tutorials finished: ' + p.tutorialsDone + ' of ' + p.tutorials) : null)), { id: 'mod-progress-panel' });
+      const sits = BL.ui.panel('Where this sits', h('div', { class: 'stack', style: 'gap:10px' },
+        other || (role && mr && !serves(m)) ? BL.ui.callout('note', h('p', { class: 'small', id: 'mod-roles', text: (mr ? 'This module serves ' + mr.map(roleShort).join(', ') + '.' : 'This module serves every pathway.') + (other ? (curriculaFor(role).some(k => arr(BL.CURRICULA[k].areas).length) ? ' Open the curriculum map for where your framework places it. ' : ' The dedicated ' + PATHWAYS[role].name + ' syllabus is being written, so no framework placement is given for your pathway yet. ') + (m.roleNote && m.roleNote[role] ? m.roleNote[role] : '') + ' The placements below are those of radiation oncology.' : ' It is outside your chosen pathway.') })) : null,
+        h('div', null, h('div', { class: 'small', style: 'font-weight:600', text: 'ACPSEM TEAP' }), h('p', { class: 'small muted', id: 'mod-teap', text: str(m.teap) || 'Not placed in the TEAP framework by this module.' })),
+        h('div', null, h('div', { class: 'small', style: 'font-weight:600', text: 'ABR and AAPM' }), h('p', { class: 'small muted', id: 'mod-abr', text: str(m.abr) || 'Not placed in the ABR or AAPM lists by this module.' })),
+        h('p', { class: 'small dim' }, 'From the documents on the ', h('a', { href: '#data', text: 'Data' }), ' page. Check the current versions before relying on this.')), { id: 'mod-sits' });
+      const outs = BL.ui.panel('Learning outcomes covered', h('div', { class: 'stack', style: 'gap:10px' }, fold(loIds, 'ACPSEM TEAP', 'mod-lo-teap') || h('p', { class: 'small muted', text: 'No TEAP outcome ids are listed for this module.' }),
+        fold(arr(plan && plan.abr), 'ABR content guide items', 'mod-lo-abr'), fold(arr(plan && plan.aapm), 'AAPM report items', 'mod-lo-aapm')), { id: 'mod-outcomes' });
+      dash.appendChild(h('div', { class: 'ui-dash' }, prog, sits, outs));
+
+      // practise and read
+      const touchLab = () => BL.touchModule(m.id, 'lab');
+      const act = (href, title, sub, id, onclick, ic) => h('a', { class: 'btn syl-act', href: '#' + href, id: id || null, on: onclick ? { click: onclick } : {} }, icon(ic || 'arrow-right', 18), h('span', null, h('b', { text: title }), sub ? h('span', { class: 'small', text: sub }) : null));
+      const practise = h('div', { class: 'stack', style: 'gap:18px' });
+      const tuts = tutorialsFor(m);
+      if (tuts.length) practise.appendChild(h('div', { class: 'stack', style: 'gap:8px', id: 'mod-tutorials' }, h('div', { class: 'legend', text: 'Guided tutorials' }), tuts.map(t => act('tutorial-' + t.id, str(t.title) || t.id, [t.minutes ? t.minutes + ' minutes' : '', tutorialDone(t.id, fl) ? 'done' : '', str(t.summary)].filter(Boolean).join(' · '), 'mod-tut-' + t.id, null, 'book'))));
+      const sims = [];
+      for (const s of arr(m.scenes)) { const sc = arr(BL.SCENES).find(x => x && x.id === s); if (sc) sims.push(act('bench-' + s, 'Experiment: ' + (sc.title || s), sc.blurb, null, touchLab, 'flask')); }
+      for (const l of arr(m.links)) if (Array.isArray(l) && l[0]) sims.push(act(str(l[0]), 'Open: ' + str(l[1] || l[0]), '', null, touchLab, 'atom'));
+      if (sims.length) practise.appendChild(h('div', { class: 'stack', style: 'gap:8px', id: 'mod-sims' }, h('div', { class: 'legend', text: 'Simulators and experiments' }), sims));
+      const asg = [];
+      for (const a of arr(m.assign)) { const A = arr(BL.ASSIGNMENTS).find(x => x && x.id === a); if (A) asg.push(act('assignment-' + a, 'Assignment: ' + (A.title || a), A.time, null, null, 'target')); }
+      if (asg.length) practise.appendChild(h('div', { class: 'stack', style: 'gap:8px', id: 'mod-assign' }, h('div', { class: 'legend', text: 'Assignments' }), asg));
+      practise.appendChild(h('div', { id: 'mod-questions' }, h('div', { class: 'legend', text: 'Questions' }), questionRows(m)));
+      dash.appendChild(h('div', { class: 'ui-dash' }, BL.ui.panel('Practise', practise, { id: 'mod-practise' }), BL.ui.panel('Read', refList(m), { id: 'mod-read' })));
+      dash.appendChild(h('div', { class: 'row' }, idx > 0 ? h('a', { class: 'btn', id: 'mod-prev', href: '#module-' + mods[idx - 1].id, text: '← ' + (mods[idx - 1].title || mods[idx - 1].id) }) : null, h('span', { class: 'grow' }),
+        idx >= 0 && idx < mods.length - 1 ? h('a', { class: 'btn primary', id: 'mod-next', href: '#module-' + mods[idx + 1].id, text: 'Next: ' + (mods[idx + 1].title || mods[idx + 1].id) + ' →' }) : null));
+    },
+  };
+})();

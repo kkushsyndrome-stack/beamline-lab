@@ -1,0 +1,1280 @@
+[
+ {
+  "id": "li-001",
+  "t": "linac",
+  "lv": 1,
+  "q": "In the modulator of a linac, what is the role of the pulse-forming network?",
+  "o": [
+   "It switches the stored energy into the pulse transformer when a trigger pulse arrives",
+   "It stores energy between pulses and releases it as a flat-topped high-voltage pulse a few microseconds long",
+   "It converts each high-voltage pulse into a pulse of microwave power at about 3 GHz",
+   "It rectifies the mains supply to give the steady high voltage from which the pulses are made"
+  ],
+  "a": 1,
+  "x": "The pulse-forming network is a chain of capacitors and inductors that is charged from the high-voltage supply between pulses; its capacitance and inductance fix the length and flat shape of the pulse delivered through the pulse transformer to the RF source. The switching is done by the thyratron, which is the component most often confused with it; conversion to microwaves happens in the magnetron or klystron."
+ },
+ {
+  "id": "li-002",
+  "t": "linac",
+  "lv": 1,
+  "q": "In a conventional linac modulator, which component acts as the fast high-voltage switch that discharges the pulse-forming network once for every beam pulse?",
+  "o": [
+   "The charging inductor in the high-voltage supply",
+   "The pulse transformer feeding the RF source",
+   "The circulator in the microwave feed line",
+   "The hydrogen thyratron in the modulator"
+  ],
+  "a": 3,
+  "x": "A thyratron is a gas-filled (hydrogen) switching valve: a small trigger pulse on its grid makes it conduct, discharging the pulse-forming network through the primary of the pulse transformer, so the trigger rate sets the pulse repetition frequency. The pulse transformer only steps the pulse up to the voltage the RF source needs, and the charging inductor only recharges the network between pulses."
+ },
+ {
+  "id": "li-003",
+  "t": "linac",
+  "lv": 2,
+  "q": "Which statement correctly distinguishes a klystron from a magnetron as the microwave source of a linac?",
+  "o": [
+   "A klystron amplifies the signal from a separate low-power oscillator, whereas a magnetron is itself a high-power oscillator",
+   "A klystron is itself a high-power oscillator, whereas a magnetron amplifies the signal from a separate low-power oscillator",
+   "A klystron produces continuous microwaves, whereas a magnetron can be operated only in short pulses",
+   "A klystron uses crossed electric and magnetic fields around a central cathode, whereas a magnetron uses a straight electron beam"
+  ],
+  "a": 0,
+  "x": "A magnetron generates microwaves directly: electrons from a central cathode circulate in crossed electric and magnetic fields past resonant cavities in the anode block. A klystron is a linear-beam amplifier: a low-power driver signal velocity-modulates an electron beam in the first cavity, and the bunched beam gives up its energy as high-power microwaves in the last. Swapping the two roles is the usual error; in a linac each runs pulsed."
+ },
+ {
+  "id": "li-004",
+  "t": "linac",
+  "lv": 2,
+  "q": "Most medical linacs work in the S-band, at a microwave frequency of about 3 GHz. What is the corresponding free-space wavelength? (c = 3 × 10⁸ m/s)",
+  "o": [
+   "About 1 mm",
+   "About 1 cm",
+   "About 10 cm",
+   "About 1 m"
+  ],
+  "a": 2,
+  "x": "λ = c/f = (3 × 10⁸ m/s)/(3 × 10⁹ Hz) = 0.1 m = 10 cm. The cavities of the accelerating guide are a fraction of this wavelength long, which is why they are a few centimetres in size. An answer of 1 cm or 1 m comes from a power-of-ten slip in converting gigahertz to hertz."
+ },
+ {
+  "id": "li-005",
+  "t": "linac",
+  "lv": 2,
+  "q": "A circulator (or isolator) is fitted in the waveguide between the microwave source and the accelerating guide. What is it for?",
+  "o": [
+   "It keeps the source frequency locked to the resonant frequency of the accelerating guide",
+   "It divides the microwave power between the buncher and the main part of the guide",
+   "It separates the gas-filled feed waveguide from the vacuum of the accelerating guide",
+   "It lets power pass forward to the guide but diverts power reflected from the guide into a load"
+  ],
+  "a": 3,
+  "x": "A circulator is a non-reciprocal device: forward power goes on to the accelerating guide, while power reflected back from the guide is steered into a water-cooled load instead of returning to the magnetron or klystron. This protects the source and keeps its output stable. Frequency locking is the job of the automatic frequency control, and the vacuum is separated from the gas-filled feed by a ceramic window."
+ },
+ {
+  "id": "li-006",
+  "t": "linac",
+  "lv": 2,
+  "q": "Why is the accelerating waveguide of a linac kept under high vacuum?",
+  "o": [
+   "So that the copper cavities stay at a constant temperature and hold their resonant frequency",
+   "So that the electrons are not scattered by gas molecules and the high electric fields do not cause arcing",
+   "So that the phase velocity of the microwaves is slowed down to the speed of the electrons",
+   "So that microwave power reflected from the guide cannot travel back to the source"
+  ],
+  "a": 1,
+  "x": "The electrons must travel the length of the guide without colliding with gas molecules, and the very high accelerating fields would cause electrical breakdown in gas at ordinary pressure; the vacuum also protects the hot cathode of the gun. Temperature is held by water cooling, and the wave is slowed by the disc or cavity structure of the guide, not by the vacuum."
+ },
+ {
+  "id": "li-007",
+  "t": "linac",
+  "lv": 2,
+  "q": "Which feature belongs to a travelling-wave accelerating guide and not to a standing-wave guide?",
+  "o": [
+   "Microwave power is fed in at the gun end, and what is left at the far end is absorbed in a load or fed back",
+   "Microwave power can be fed in at any point along the guide, because the wave is reflected at each end",
+   "At any instant every second cavity carries essentially no field and serves only to couple its neighbours",
+   "The cavities that carry no field can be moved off the beam axis to shorten the guide"
+  ],
+  "a": 0,
+  "x": "In a travelling-wave guide the wave enters at the gun end and moves along with the electron bunches; the power remaining at the high-energy end is dissipated in a resistive load or returned to the input. In a standing-wave guide the wave is reflected at each end, so power can be fed in anywhere and, in the usual π/2 mode, alternate cavities are field-free coupling cavities that can be placed off axis (side coupling). The other three options all describe the standing-wave design."
+ },
+ {
+  "id": "li-008",
+  "t": "linac",
+  "lv": 2,
+  "q": "In a side-coupled standing-wave guide the coupling cavities are placed off the beam axis. What is gained?",
+  "o": [
+   "The coupling cavities then absorb the unused microwave power, so no external load is needed",
+   "The coupling cavities then bunch the electrons, so no separate buncher section is needed",
+   "The beam passes only through accelerating cavities, so the guide is shorter for a given energy",
+   "The beam is then bent by the off-axis cavities, so no bending magnet is needed"
+  ],
+  "a": 2,
+  "x": "In the π/2 standing-wave mode every second cavity has essentially zero field and contributes nothing to acceleration; it only transfers power between its neighbours. Moving these cavities to the side leaves an unbroken line of accelerating cavities on the axis, so that nearly the whole length of the guide accelerates the beam and the guide can be shorter for a given energy gain. The coupling cavities are not a load: in a standing-wave guide the wave is reflected at the ends, not absorbed."
+ },
+ {
+  "id": "li-009",
+  "t": "linac",
+  "lv": 2,
+  "q": "Electrons leave the gun with a few tens of keV, at well under the speed of light, and spread evenly in time. What must the first (buncher) part of the accelerating guide do?",
+  "o": [
+   "Hold the electrons at constant speed while the microwave field removes those with the wrong energy",
+   "Run with a phase velocity equal to c from the first cavity, because the electrons are already relativistic",
+   "Deflect the electrons sideways so that only those on the axis reach the main part of the guide",
+   "Match a rising phase velocity to the rising electron speed, gathering the electrons into bunches"
+  ],
+  "a": 3,
+  "x": "A 50 keV electron travels at only about 0.4 c, so the first cavities are shorter (or the phase velocity is lower) and increase along the buncher to keep the wave in step with the accelerating electrons. Electrons ahead of the stable phase gain less energy and those behind gain more, so they drift together into bunches, one per microwave cycle. Beyond about 1 MeV the electrons are close to c and the structure can be uniform."
+ },
+ {
+  "id": "li-010",
+  "t": "linac",
+  "lv": 2,
+  "q": "A linac delivers beam pulses 5 μs long at 200 pulses per second. If the mean beam current is 50 μA, what is the peak current during a pulse?",
+  "o": [
+   "0.05 μA",
+   "50 mA",
+   "10 mA",
+   "250 μA"
+  ],
+  "a": 1,
+  "x": "Duty cycle = pulse length × repetition frequency = 5 × 10⁻⁶ s × 200 s⁻¹ = 0.001. Peak current = mean current/duty cycle = 50 μA/0.001 = 50 mA. Multiplying by the duty cycle instead of dividing gives 0.05 μA, and multiplying only by the number of pulses per second gives 10 mA. The beam is on for only about one thousandth of the time, so peak values are about a thousand times the mean."
+ },
+ {
+  "id": "li-011",
+  "t": "linac",
+  "lv": 3,
+  "q": "A linac gives a mean dose rate of 6 Gy/min at the isocentre, delivered in pulses 4 μs long at 200 pulses per second. What is the dose rate at the isocentre during a pulse?",
+  "o": [
+   "0.08 mGy/s",
+   "0.1 Gy/s",
+   "125 Gy/s",
+   "25 000 Gy/s"
+  ],
+  "a": 2,
+  "x": "Mean dose rate = 6 Gy/min = 0.1 Gy/s. Dose per pulse = 0.1 Gy/s ÷ 200 s⁻¹ = 0.5 mGy. Dose rate within the pulse = 0.5 mGy ÷ 4 μs = 125 Gy/s, which is the mean rate divided by the duty cycle (8 × 10⁻⁴). The value 0.1 Gy/s is the mean rate, and multiplying it by the duty cycle instead of dividing gives 0.08 mGy/s. The dose per pulse, not the mean dose rate, is what governs ion recombination in an ionisation chamber."
+ },
+ {
+  "id": "li-012",
+  "t": "linac",
+  "lv": 2,
+  "q": "What does the control grid of a triode electron gun provide that a diode gun lacks?",
+  "o": [
+   "Rapid control of the injected current, pulse by pulse, using a small grid voltage",
+   "A higher electron energy at injection, so that no buncher section is needed",
+   "A magnetic focusing field that keeps the beam on the axis of the guide",
+   "A second source of electrons that takes over if the heated cathode fails"
+  ],
+  "a": 0,
+  "x": "In a diode gun the injected current is set by the cathode temperature and the pulsed voltage between cathode and anode. Adding a grid between them lets a small voltage hold the beam off or admit it, so the gun current can be adjusted quickly and individual pulses can be timed or suppressed independently of the microwave pulse. The grid does not change the injection energy, and focusing along the guide is done by separate coils."
+ },
+ {
+  "id": "li-013",
+  "t": "linac",
+  "lv": 2,
+  "q": "During operation the automatic frequency control of a standing-wave linac stops tracking, and the microwave frequency drifts away from the resonant frequency of the guide. What is the expected result?",
+  "o": [
+   "The pulse repetition frequency rises, so the dose per pulse falls while the dose rate stays the same",
+   "The electrons gain more energy, because less power is dissipated in the walls of the guide",
+   "The beam is unaffected, because the circulator returns the reflected power to the guide",
+   "More power is reflected from the guide, so the accelerating field, beam energy and dose rate fall"
+  ],
+  "a": 3,
+  "x": "The guide is a chain of sharply resonant cavities and accepts power only in a narrow band around its resonant frequency, which shifts as the copper warms and expands. Off resonance, power is reflected instead of building up the accelerating field, so the electron energy and the output fall (and interlocks would normally stop the beam). The circulator only dumps the reflected power in a load; it cannot return it to the guide."
+ },
+ {
+  "id": "li-014",
+  "t": "linac",
+  "lv": 1,
+  "q": "What is meant by calling the bending-magnet system of a linac achromatic?",
+  "o": [
+   "It transmits only electrons within a narrow band of energy and stops all the others",
+   "It bends electrons of every energy through the same radius of curvature inside the magnet",
+   "Electrons of slightly different energies leave it at the same position and in the same direction",
+   "It produces no bremsstrahlung, because the electrons do not strike the walls of the magnet"
+  ],
+  "a": 2,
+  "x": "Electrons of different momentum follow different radii in a magnetic field, so a simple magnet spreads them out. An achromatic system (for example a 270° magnet) is shaped so that these different paths come together again, making the position and direction of the beam at the target independent of small energy changes. Energy selection is done by slits inside the magnet; it is not what achromatic means. Short low-energy guides mounted in line with the target need no magnet at all."
+ },
+ {
+  "id": "li-015",
+  "t": "linac",
+  "lv": 3,
+  "q": "A linac uses a simple, non-achromatic 90° bending magnet. During a treatment the mean energy of the electrons leaving the guide falls by 2% while the magnet current stays the same. What is the most direct effect on the X-ray beam?",
+  "o": [
+   "The electrons are over-bent and strike the target off centre and at an angle, tilting the profile in the bending plane",
+   "The electrons still strike the same point in the same direction, so only the depth dose changes slightly",
+   "The focal spot becomes smaller in the bending plane, so the penumbra in that plane becomes sharper",
+   "The dose rate rises, because lower-energy electrons are converted to X-rays more efficiently in the target"
+  ],
+  "a": 0,
+  "x": "The radius of curvature is proportional to momentum, so lower-energy electrons follow a tighter arc and are over-bent in a fixed field. They reach the target displaced and inclined, the forward-peaked X-ray lobe is no longer centred on the flattening filter, and the profile becomes asymmetric in the bending plane. Unchanged position and direction is what an achromatic 270° system would give; that is its purpose. Bremsstrahlung yield falls, not rises, as the energy drops."
+ },
+ {
+  "id": "li-016",
+  "t": "linac",
+  "lv": 1,
+  "q": "Which description fits the X-ray target of a megavoltage linac?",
+  "o": [
+   "A reflection target set at an angle, with the X-rays taken at about 90° to the electron beam",
+   "A water-cooled transmission target that stops the electrons, with the X-rays taken in the forward direction",
+   "A thin foil that the electrons cross with little energy loss, with the X-rays taken in the forward direction",
+   "A rotating disc that spreads the heat over a track, with the X-rays taken at about 90° to the electron beam"
+  ],
+  "a": 1,
+  "x": "At megavoltage energies bremsstrahlung is emitted mainly in the direction of the electrons, so the useful beam is taken through the target (a transmission target), which is thick enough to stop the electrons and is cooled because much of the beam power is deposited in it as heat. Reflection targets and rotating anodes belong to kilovoltage tubes, where emission is far less directional. A thin foil crossed with little loss describes a scattering foil; the target is withdrawn for electron mode."
+ },
+ {
+  "id": "li-017",
+  "t": "linac",
+  "lv": 1,
+  "q": "Why does a conventional megavoltage X-ray beam need a flattening filter?",
+  "o": [
+   "Because the target emits X-rays equally in all directions and the excess must be absorbed",
+   "Because the beam from the target contains electrons that must be removed before the patient",
+   "Because the beam from the target is too soft to give the depth dose expected of its energy",
+   "Because bremsstrahlung from megavoltage electrons is strongly peaked in the forward direction"
+  ],
+  "a": 3,
+  "x": "The X-ray intensity from the target falls quickly with angle from the beam axis, and more so as the energy rises, so an unfiltered beam would be far more intense at the centre of a large field than at its edge. The conical filter, thickest on the axis, removes the central peak to give a uniform dose across the field at a chosen depth. Hardening of the beam and absorption of stray electrons are side effects of the filter, not the reason for it."
+ },
+ {
+  "id": "li-018",
+  "t": "linac",
+  "lv": 2,
+  "q": "A flattened 6 MV beam is designed to have a flat profile at 10 cm depth. Why does its profile at the depth of maximum dose show horns, with the dose away from the axis higher than on the axis?",
+  "o": [
+   "Off axis the beam is softer and is attenuated faster with depth, so it must start higher to be level at 10 cm",
+   "Off axis the beam is harder and builds up more slowly, so its maximum lies deeper than on the axis",
+   "Contaminant electrons from the head are concentrated near the field edges and add dose at shallow depth",
+   "Photons scattered from the jaws add to the dose near the field edges at shallow depth only"
+  ],
+  "a": 0,
+  "x": "The filter is thickest on the axis, so the central beam is hardened most, and bremsstrahlung is in any case softer at larger angles; the mean energy therefore falls with distance from the axis. A softer off-axis beam, which also receives less phantom scatter near the field edge, loses dose with depth faster than the central beam, so a profile that is flat at 10 cm must be over-flat (horned) nearer the surface and becomes rounded at greater depth. Contaminant electrons are not concentrated at the field edges."
+ },
+ {
+  "id": "li-019",
+  "t": "linac",
+  "lv": 3,
+  "q": "The flattening filter is removed from a 6 MV beam and the electron energy at the target is left unchanged. Which set of changes is expected on the central axis?",
+  "o": [
+   "Higher dose rate, a harder spectrum and a larger change of output with collimator setting",
+   "Higher dose rate, a harder spectrum and a smaller change of output with collimator setting",
+   "Higher dose rate, a softer spectrum and a smaller change of output with collimator setting",
+   "Unchanged dose rate, a softer spectrum and a larger change of output with collimator setting"
+  ],
+  "a": 2,
+  "x": "The filter absorbs most of the on-axis photons, so removing it raises the dose rate by a factor of two or more. It also removes low-energy photons preferentially, so without it the spectrum is softer and the depth dose a little lower. The filter is the main source of head scatter, so the collimator scatter factor varies less with field size in a flattening-filter-free beam. Expecting a harder beam confuses removing the filter with adding filtration."
+ },
+ {
+  "id": "li-020",
+  "t": "linac",
+  "lv": 3,
+  "q": "Routine checks of a flattened X-ray beam show that, at a fixed shallow depth, the off-axis dose has risen by about 2% relative to the axis on all sides, and the profile is still symmetric. Which fault is the most likely cause?",
+  "o": [
+   "The electron energy at the target has risen, so the X-ray lobe is more forward-peaked",
+   "The electron energy at the target has fallen, so the X-ray lobe is less forward-peaked",
+   "The electron beam is striking the target a millimetre or so to one side of the axis",
+   "The monitor chamber has lost sensitivity, so more dose is delivered per monitor unit"
+  ],
+  "a": 1,
+  "x": "The filter is shaped for the angular distribution produced at one electron energy. If the energy falls, the bremsstrahlung lobe is broader, the filter now removes too much on the axis relative to the edges, and the horns grow symmetrically; a rise in energy does the opposite and makes the profile more rounded. A sideways shift of the beam on the target gives a tilted, asymmetric profile, and a monitor chamber fault changes the output without changing the shape of the profile. This is why profile shape is a sensitive check of beam energy."
+ },
+ {
+  "id": "li-021",
+  "t": "linac",
+  "lv": 2,
+  "q": "Why is a dual scattering-foil system, and not one thick foil, used to spread the electron beam in electron mode?",
+  "o": [
+   "The second foil converts the remaining bremsstrahlung back into electrons, raising the dose rate",
+   "The second foil removes low-energy electrons, so the depth dose falls off more steeply",
+   "Two foils of equal thickness scatter the beam twice, which halves the energy spread of the electrons",
+   "A thin first foil spreads the beam and a shaped second foil flattens it, with less energy loss and bremsstrahlung"
+  ],
+  "a": 3,
+  "x": "A single foil thick enough to give a flat field would cost the beam much of its energy, broaden its energy spectrum and generate considerable bremsstrahlung. In a dual-foil system a thin high-Z first foil scatters the pencil beam into a wide bell-shaped distribution, and a second foil further downstream, thicker at its centre, scatters the central part more to flatten the profile. The total foil thickness, and so the X-ray contamination and energy degradation, is much less."
+ },
+ {
+  "id": "li-022",
+  "t": "linac",
+  "lv": 3,
+  "q": "In X-ray mode the beam current at the end of the guide is of the order of 100 to 1000 times that used in electron mode. Suppose a fault allowed X-ray-mode current to be delivered with the target and flattening filter withdrawn and a scattering foil in the beam. What would reach the patient?",
+  "o": [
+   "An electron beam at a dose rate orders of magnitude above the intended one",
+   "An X-ray beam at a dose rate orders of magnitude above the intended one",
+   "An electron beam at about the usual dose rate but of much higher energy",
+   "An X-ray beam at about the usual dose rate but with an unflattened profile"
+  ],
+  "a": 0,
+  "x": "Only a small part of the electron beam energy emerges as X-rays within the useful field, and the flattening filter removes much of that, so X-ray mode needs a far larger beam current than electron mode for the same dose rate at the isocentre. With the target and filter out, that current reaches the patient as electrons, giving a massive overdose in a very short time. This is why the positions of target, filter and foil are verified by independent interlocks before the beam can start."
+ },
+ {
+  "id": "li-023",
+  "t": "linac",
+  "lv": 1,
+  "q": "Which component, placed immediately beyond the target, restricts the beam to a cone and so sets the largest (circular) field available?",
+  "o": [
+   "The upper pair of adjustable jaws",
+   "The flattening filter",
+   "The primary collimator",
+   "The multileaf collimator"
+  ],
+  "a": 2,
+  "x": "The primary collimator is a fixed block of heavy metal with a conical opening. It lets through only the forward cone of radiation that the largest field needs and absorbs the rest, which also limits head leakage. The adjustable jaws and multileaf collimator then shape rectangular or irregular fields inside this cone, which is why, on many machines, the corners of the largest square field are cut off by the circular limit."
+ },
+ {
+  "id": "li-024",
+  "t": "linac",
+  "lv": 1,
+  "q": "In the dose monitoring system of a linac, what is a monitor unit?",
+  "o": [
+   "One second of beam-on time when the machine runs at its nominal dose rate",
+   "A set amount of monitor chamber charge, calibrated to a known dose under reference conditions",
+   "A dose of 1 cGy at the prescription point, whatever the field size, depth and distance",
+   "A set number of beam pulses, fixed by the pulse repetition frequency of the machine"
+  ],
+  "a": 1,
+  "x": "The monitor chamber integrates charge as the beam passes through it, and the electronics count monitor units in proportion to that charge. The sensitivity is adjusted so that 1 MU corresponds to a stated dose, commonly 1 cGy, at a reference point for a reference field, depth and distance. For any other field, depth or distance the dose per monitor unit differs and must be calculated. It is not a unit of time or a count of pulses, because the dose rate and the dose per pulse can vary."
+ },
+ {
+  "id": "li-025",
+  "t": "linac",
+  "lv": 3,
+  "q": "Suppose a monitor chamber were open to the room air and had no temperature or pressure compensation. It is calibrated at 22 °C and 101.3 kPa. On a later day the air in it is at 28 °C and 99.3 kPa, and nothing else has changed. How does the dose delivered per monitor unit compare with the calibration day?",
+  "o": [
+   "About 4.1% more",
+   "About 3.9% less",
+   "About 2.0% more",
+   "About 2.0% less"
+  ],
+  "a": 0,
+  "x": "The mass of air in an open chamber is proportional to P/T, so it falls by the factor (295.15/301.15) × (99.3/101.3) = 0.961. The chamber collects 3.9% less charge for the same dose, so the machine must deliver 1/0.961 = 1.041 times the dose to register one monitor unit: about 4.1% more. Taking only the temperature change or only the pressure change gives about 2%, and 3.9% less reverses the direction. This is why monitor chambers are sealed or automatically compensated."
+ },
+ {
+  "id": "li-026",
+  "t": "linac",
+  "lv": 2,
+  "q": "The collecting electrode of a linac monitor chamber is divided into several segments. What does comparing the signals from the segments provide?",
+  "o": [
+   "The position of each jaw, from the segments that lie in the shadow of the collimators",
+   "A correction for ion recombination, from the charge collected at different points in the chamber",
+   "A correction for air temperature and pressure, from the charge collected in a reference segment",
+   "The symmetry and flatness of the beam, used to steer the electron beam and to trip interlocks"
+  ],
+  "a": 3,
+  "x": "Segments on opposite sides of the axis receive equal signals only if the beam is centred and symmetric; a difference indicates a tilt, and the ratio of inner to outer signals follows the flatness. These signals drive the steering coils in a feedback loop and stop the beam if a tolerance is exceeded. The chamber lies above the jaws and is not used to measure the field size (backscatter from the jaws changes its signal only slightly), and temperature and pressure are dealt with by sealing the chamber or by separate sensors."
+ },
+ {
+  "id": "li-027",
+  "t": "linac",
+  "lv": 2,
+  "q": "A linac has two independent monitor chamber channels. If the primary channel fails to stop the beam at the set number of monitor units, what limits the overdose?",
+  "o": [
+   "The symmetry interlock, which trips when the two halves of the chamber read differently",
+   "The secondary channel, which stops the beam slightly beyond the set value, with a timer as a further backup",
+   "The automatic frequency control, which detunes the microwave source once the set value is passed",
+   "The pulse-forming network, which holds only enough energy for the set number of monitor units"
+  ],
+  "a": 1,
+  "x": "The two channels have separate collecting volumes, power supplies and electronics, so a single failure cannot disable both. The primary channel normally ends the exposure; the secondary is set to terminate it if the set value is exceeded by a small margin, and an independent timer ends it if both dose channels fail. The symmetry interlock responds to the shape of the beam, not to the accumulated dose, and the modulator and frequency control have no knowledge of the dose delivered."
+ },
+ {
+  "id": "li-028",
+  "t": "linac",
+  "lv": 3,
+  "q": "The field light of a linac is reflected into the beam direction by a thin mirror, with the lamp placed so that it appears to sit at the X-ray source. After a lamp change the filament lies on the correct axis but 1 cm closer to the mirror than it should be, so its apparent position is 1 cm nearer to the collimators than the X-ray source. How does the light field at the isocentre compare with the radiation field?",
+  "o": [
+   "It is the same size but shifted to one side",
+   "It is smaller on all sides",
+   "It is larger on all sides",
+   "It is the same size and position but dimmer"
+  ],
+  "a": 2,
+  "x": "A field edge is the projection of the collimator edge from the source. For a collimator edge at distance c from the source with half-opening a, the half-width at distance L is a × L/c. Moving the apparent light source 1 cm towards the collimator gives a × (L − 1)/(c − 1), which is larger because c is less than L; for c = 40 cm and L = 100 cm the light field is about 1.5% too large. A sideways error of the lamp would shift the light field instead of changing its size."
+ },
+ {
+  "id": "li-029",
+  "t": "linac",
+  "lv": 2,
+  "q": "In a multileaf collimator whose leaves travel in a straight line across the beam, why are the leaf ends rounded?",
+  "o": [
+   "A curved end gives a similar penumbra at every leaf position, where a flat end would line up with the beam at only one",
+   "A curved end stays focused on the source at every position, removing the transmission penumbra altogether",
+   "A curved end lets opposing leaves close together with no leakage of radiation between their tips",
+   "A curved end removes the need for a tongue-and-groove step on the sides of the leaves"
+  ],
+  "a": 0,
+  "x": "A flat leaf end is parallel to the diverging rays at only one distance from the axis; elsewhere its penumbra would vary strongly with position. With a rounded end the rays always graze a similar length of the curved tip, so the penumbra is nearly constant across the range of travel, at the cost of being somewhat wider than that of a focused edge and of extra leakage between closed leaf tips. Partial transmission through the tip also offsets the radiation field edge slightly from the nominal leaf position."
+ },
+ {
+  "id": "li-030",
+  "t": "linac",
+  "lv": 3,
+  "q": "The sides of adjacent multileaf collimator leaves overlap in a tongue-and-groove step. A dose is delivered in two segments: in the first, leaf A is open and its neighbour B is closed; in the second, B is open and A is closed. Each segment gives the same number of monitor units. What dose does the narrow strip under the overlap receive, compared with points under the middle of either leaf?",
+  "o": [
+   "More, because the strip is irradiated through the gap between the leaves in each of the two segments",
+   "The same, because the strip is fully exposed in one segment and fully shielded in the other",
+   "The same, because the two segments add to an open field over the whole width of the two leaves",
+   "Less, because the strip is partly shielded by the projecting side of the closed leaf in each segment"
+  ],
+  "a": 3,
+  "x": "A point under the middle of leaf A is fully exposed in the first segment and shielded in the second, and the reverse for B, so each receives one full segment dose. In the overlap strip the tongue or step of whichever leaf is closed still intercepts the beam, so the strip is partly attenuated in each segment and never fully exposed. The result is a narrow line of underdose, the tongue-and-groove effect, which matters in intensity-modulated delivery; the step itself exists to reduce leakage between the leaves."
+ },
+ {
+  "id": "li-031",
+  "t": "linac",
+  "lv": 2,
+  "q": "A wedged dose distribution can be produced by sweeping one jaw across the field while the beam is on (a dynamic wedge) instead of by inserting a physical metal wedge. Which difference is expected?",
+  "o": [
+   "The dynamic wedge hardens the beam more, because the moving jaw is thicker than a physical wedge",
+   "The dynamic wedge leaves the beam quality close to that of the open field, because no absorber is in the beam",
+   "The dynamic wedge gives more dose outside the field, because the moving jaw scatters more than a wedge",
+   "The dynamic wedge can be used at only one field size, because the travel of the jaw cannot be changed"
+  ],
+  "a": 1,
+  "x": "A physical wedge attenuates the beam, hardening it and adding scatter that raises the dose outside the field. A dynamic wedge shapes the dose by changing how long each part of the field is exposed, so the open-beam spectrum and depth dose are essentially kept and the peripheral dose is lower. Its wedge factor generally depends on field size, because the monitor units given while the jaw sweeps depend on how far it travels; how strongly it varies differs between designs, so it is measured or modelled for each field size."
+ },
+ {
+  "id": "li-032",
+  "t": "linac",
+  "lv": 2,
+  "q": "Why are electron beams collimated by an applicator that extends to within a few centimetres of the skin, and not by the X-ray jaws alone?",
+  "o": [
+   "The applicator absorbs the bremsstrahlung produced in the scattering foils before it reaches the patient",
+   "The applicator lowers the electron energy to the value selected at the console",
+   "Electrons scatter appreciably in air, so the field edge is sharp only if the final collimation is near the skin",
+   "Electrons lose appreciable energy in air, so the applicator is needed to shorten the air path to the skin"
+  ],
+  "a": 2,
+  "x": "Electrons are scattered through significant angles in the foils, the monitor chamber and the air below the head, so a field defined only by jaws roughly half a metre from the skin would have a very broad penumbra. The final trimmers of the applicator, a few centimetres from the surface, restore a sharp edge. Energy loss in a metre of air is only about a quarter of an MeV, and the applicator does not change the air path, so it is not there to save energy."
+ },
+ {
+  "id": "li-033",
+  "t": "linac",
+  "lv": 1,
+  "q": "How is the isocentre of an isocentric linac defined?",
+  "o": [
+   "The point where the rotation axes of the gantry, collimator and couch nominally intersect",
+   "The point on the central axis at the depth of maximum dose for a 10 cm × 10 cm field",
+   "The point where the electron beam strikes the X-ray target",
+   "The point on the patient's skin where the central axis of the beam enters"
+  ],
+  "a": 0,
+  "x": "The gantry rotates about a horizontal axis, and the collimator and couch about axes that pass through the same point; that common point, typically 100 cm from the source, is the isocentre. In practice the axes pass within a small sphere, of the order of a millimetre in radius, whose size is checked in quality assurance. The depth of maximum dose and the beam entry point depend on the set-up, not on the geometry of the machine."
+ },
+ {
+  "id": "li-034",
+  "t": "linac",
+  "lv": 2,
+  "q": "Why does neutron contamination become significant only for linac X-ray beams above about 10 MV?",
+  "o": [
+   "Neutrons are produced at all energies but are fully absorbed by the flattening filter below 10 MV",
+   "Neutrons come from pair production in the target, which needs photons well above 1.02 MeV to be frequent",
+   "Neutrons come from the hydrogen in the cooling water, which captures photons only above about 10 MeV",
+   "Neutrons come from (γ,n) reactions, which need photons above about 6 to 8 MeV in the heavy metals of the head"
+  ],
+  "a": 3,
+  "x": "A photon can eject a neutron only if its energy exceeds the neutron separation energy, about 6 to 8 MeV for tungsten and lead, and the cross-section then rises to a giant-resonance peak near 13 to 15 MeV. A 6 MV beam has essentially no photons above threshold and a 10 MV beam very few, so neutron production becomes important for beams of 15 MV and more, mainly in the target, primary collimator, flattening filter and jaws. Pair production yields electrons and positrons, not neutrons."
+ },
+ {
+  "id": "li-w01",
+  "t": "linac",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Starting from the high-voltage power supply, describe how a linac produces a pulsed beam of megavoltage electrons at the end of the accelerating waveguide. Name each main component in the chain and state what it does.",
+  "points": [
+   "Modulator: the pulse-forming network is charged from the high-voltage supply and stores the energy for each pulse",
+   "A thyratron (or other fast switch) discharges the network through a pulse transformer, giving flat high-voltage pulses a few microseconds long, a few hundred times per second",
+   "The pulses drive the RF source: a magnetron (oscillator) or a klystron (amplifier with a low-power driver), giving high-power microwave pulses at about 3 GHz",
+   "The microwaves travel along a gas-filled waveguide through a circulator or isolator, which protects the source from reflected power, and enter the accelerating guide through a window",
+   "The electron gun (heated cathode, diode or triode) injects electrons at tens of keV in step with the microwave pulse",
+   "In the evacuated accelerating guide the electrons are bunched and accelerated by the axial electric field of the travelling or standing wave; cooling and frequency control keep the guide on resonance"
+  ],
+  "x": "The modulator takes energy from the high-voltage supply and stores it in a pulse-forming network. A thyratron switch discharges the network through a pulse transformer, producing flat-topped pulses a few microseconds long, a few hundred times per second. Each pulse powers the RF source, a magnetron (a high-power oscillator) or a klystron (an amplifier fed by a low-power driver), which emits megawatt pulses of microwaves at about 3 GHz. These pass along a pressurised waveguide and through a circulator, which diverts reflected power to a load, into the evacuated accelerating guide. At the same moment the electron gun injects electrons at tens of keV. The buncher gathers them into bunches, and the axial electric field of the travelling or standing wave accelerates them to megavoltage energy. Water cooling and automatic frequency control hold the guide on resonance."
+ },
+ {
+  "id": "li-w02",
+  "t": "linac",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Compare travelling-wave and standing-wave accelerating waveguides. Cover where the microwave power enters and where it ends up, the field pattern, and one practical consequence for the design of the machine.",
+  "points": [
+   "Travelling wave: power enters at the gun end and the wave travels along the guide in step with the electron bunches",
+   "Travelling wave: the power left at the far end is absorbed in a load or fed back to the input, not reflected",
+   "Standing wave: the wave is reflected at each end, so forward and backward waves combine into a standing pattern, and power can be fed in at any point",
+   "Standing wave: in the π/2 mode alternate cavities carry no field and only couple power, so they can be moved off the axis (side coupling)",
+   "Consequence: a side-coupled standing-wave guide is shorter for the same energy, so a low-energy guide can be mounted in line with the target without a bending magnet; it needs a circulator or isolator because of the reflected power"
+  ],
+  "x": "In a travelling-wave guide the microwaves enter at the gun end and move along the disc-loaded structure in step with the electron bunches, which ride near the crest of the wave. Power not given to the beam or lost in the walls is absorbed in a load at the far end, or returned to the input. In a standing-wave guide each end reflects the wave, so forward and backward waves form a standing pattern whose amplitude oscillates in time, and power can be fed in anywhere. In the π/2 mode every second cavity is field-free and merely couples its neighbours, so these cavities can be placed off the axis. The side-coupled guide is therefore shorter for a given energy, short enough at low energy to be mounted straight through the head, but it needs a circulator to handle the reflected power."
+ },
+ {
+  "id": "li-w03",
+  "t": "linac",
+  "kind": "sa",
+  "marks": 6,
+  "q": "List, in order from the electron beam to the patient, the main components in the treatment head of a linac operating in X-ray mode, and state the function of each.",
+  "points": [
+   "Target: stops the electrons and produces bremsstrahlung, which is taken in the forward direction (water-cooled transmission target)",
+   "Primary collimator: fixed conical opening that limits the beam to the largest field and reduces leakage",
+   "Flattening filter: conical absorber, thickest on the axis, that removes the forward peak to give a uniform profile at depth",
+   "Monitor ionisation chambers: two independent transmission chambers that measure dose (monitor units), dose rate, symmetry and flatness",
+   "Mirror and light source: project a light field that matches the radiation field, for setting up the patient",
+   "Secondary collimation: jaws and multileaf collimator (with any wedge or accessory) define and shape the field for the patient"
+  ],
+  "x": "The electron beam, after any bending magnet, strikes a water-cooled transmission target, where it is stopped and produces bremsstrahlung that is peaked in the forward direction. The fixed primary collimator, a heavy-metal block with a conical hole, passes only the cone needed for the largest field. The flattening filter, thickest at its centre, absorbs the central peak so that the profile is uniform at depth. The beam then crosses the monitor ionisation chambers, two independent channels that control the monitor units and watch dose rate, symmetry and flatness. A thin mirror reflects light from a lamp at the apparent source position to show the field on the skin. Finally the adjustable jaws and the multileaf collimator, with any wedge or accessory, define the field delivered to the patient."
+ },
+ {
+  "id": "li-w04",
+  "t": "linac",
+  "kind": "sa",
+  "marks": 5,
+  "q": "A dual-modality linac is switched from X-ray mode to electron mode. Describe the changes made in the machine and explain why each is needed.",
+  "points": [
+   "The X-ray target is withdrawn from the beam so that the electrons pass on into the head",
+   "The flattening filter is replaced by scattering foils (usually a dual-foil system) that spread and flatten the narrow electron beam",
+   "The beam current is reduced by two to three orders of magnitude, because the electrons are used directly and not converted inefficiently to X-rays",
+   "An electron applicator is fitted to collimate close to the skin, since electrons scatter in air; the jaws go to a set opening for that applicator and energy",
+   "Interlocks verify that the positions of target, foil and filter and the beam current match the selected mode, to prevent a gross overdose"
+  ],
+  "x": "In electron mode the target is retracted so that the accelerated electrons continue into the head. The carousel replaces the flattening filter with scattering foils, typically a thin high-Z foil that spreads the pencil beam and a shaped second foil that flattens it. Because the electrons are used directly, and not converted inefficiently to X-rays and then filtered, the beam current is cut by a factor of a hundred to a thousand. An applicator is attached so that the final collimation is a few centimetres from the skin, compensating for scattering in air, and the jaws move to a fixed setting for that applicator and energy. Interlocks confirm that target, foil and current all correspond to the selected mode, since X-ray-mode current without a target would give a massive electron overdose."
+ },
+ {
+  "id": "li-w05",
+  "t": "linac",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Describe the design and safety features of the monitor ionisation chamber system of a linac, and explain what a monitor unit is.",
+  "points": [
+   "Thin-walled parallel-plate transmission chambers placed in the head between the flattening filter or foils and the jaws, covering the whole beam with little attenuation",
+   "Two independent channels (separate collecting volumes, supplies and electronics): the primary stops the beam at the set monitor units, the secondary stops it if the primary fails, and a timer gives further backup",
+   "The chambers are sealed, or automatically corrected for temperature and pressure, so that the response does not change with air density",
+   "The collecting electrodes are segmented so that symmetry and flatness are monitored, feeding steering servos and interlocks; dose rate is also monitored",
+   "A monitor unit is a fixed amount of collected charge, calibrated to a known dose (commonly 1 cGy) at a reference point for a reference field size, depth and distance"
+  ],
+  "x": "The monitor chambers are thin parallel-plate transmission ionisation chambers mounted in the head below the flattening filter or scattering foils, large enough to intercept the whole beam while attenuating it very little. There are two independent channels, each with its own collecting volume, polarising supply and electronics. The primary channel terminates the exposure at the set number of monitor units; the secondary terminates it slightly later if the primary fails, and a timer backs up both. The chambers are sealed or compensated so that the reading does not vary with temperature and pressure. Segmented electrodes compare signals across the beam to monitor symmetry and flatness and to steer the beam. A monitor unit is a fixed quantity of chamber charge, calibrated to correspond to a known dose, usually 1 cGy, under stated reference conditions."
+ },
+ {
+  "id": "xb-001",
+  "t": "xbeam",
+  "lv": 1,
+  "q": "Which list gives typical depths of maximum dose in water for cobalt-60, 6 MV, 10 MV and 18 MV beams, in that order (10 cm × 10 cm field)?",
+  "o": [
+   "0.1 cm, 0.5 cm, 1.5 cm, 2.5 cm",
+   "0.5 cm, 1.0 cm, 1.5 cm, 2.0 cm",
+   "0.5 cm, 1.5 cm, 2.5 cm, 3.3 cm",
+   "1.5 cm, 2.5 cm, 3.5 cm, 5.0 cm"
+  ],
+  "a": 2,
+  "x": "The depth of maximum dose follows the range of the secondary electrons set in motion near the surface, which grows with photon energy: about 0.5 cm for cobalt-60, 1.5 cm for 6 MV, 2.5 cm for 10 MV and 3 to 3.5 cm for 15 to 18 MV. The lists that are shifted by one step place the 6 MV value against the wrong beam, a common recall slip. The exact value depends a little on field size and on the machine."
+ },
+ {
+  "id": "xb-002",
+  "t": "xbeam",
+  "lv": 2,
+  "q": "Why does the absorbed dose from a megavoltage photon beam rise over the first millimetres to centimetres of water before it starts to fall?",
+  "o": [
+   "Electrons set in motion by the photons travel forward, so the electron fluence builds up over about their range",
+   "The photon fluence rises with depth near the surface, because scattered photons add to the primary beam",
+   "The kerma rises with depth near the surface, because the beam hardens as soft photons are absorbed",
+   "Backscatter from deeper water rises with depth, because more scattering material lies behind the point"
+  ],
+  "a": 0,
+  "x": "Photons transfer energy to electrons (kerma), and this is greatest at the surface and falls slowly with depth. The electrons are projected mainly forward and deposit their energy along tracks up to a few centimetres long, so the number of electron tracks crossing each layer, and with it the dose, grows until a depth of about the electron range, where electrons stopping are replaced by new ones. Beyond that depth the dose follows the falling photon fluence. Attributing build-up to rising photon fluence or kerma is the usual misconception."
+ },
+ {
+  "id": "xb-003",
+  "t": "xbeam",
+  "lv": 1,
+  "q": "For a 6 MV beam with a 10 cm × 10 cm field at 100 cm SSD, the percentage depth dose at 10 cm depth in water is typically about:",
+  "o": [
+   "56%",
+   "67%",
+   "73%",
+   "79%"
+  ],
+  "a": 1,
+  "x": "A typical 6 MV beam gives about 66 to 68% at 10 cm depth under these conditions. About 56% is the value for cobalt-60 at 80 cm SSD, about 73% is typical of 10 MV and close to 80% of 18 MV, so the wrong options correspond to neighbouring beam energies. This value, with electron contamination excluded, is the beam quality specifier %dd(10)<sub>x</sub>."
+ },
+ {
+  "id": "xb-004",
+  "t": "xbeam",
+  "lv": 2,
+  "q": "Which change reduces the percentage depth dose at 10 cm depth of a megavoltage photon beam?",
+  "o": [
+   "Increasing the field size from 5 cm × 5 cm to 20 cm × 20 cm",
+   "Increasing the SSD from 100 cm to 120 cm",
+   "Increasing the beam energy from 6 MV to 15 MV",
+   "Reducing the SSD from 100 cm to 80 cm"
+  ],
+  "a": 3,
+  "x": "Percentage depth dose compares the dose at depth with the dose at the depth of maximum. At a shorter SSD the inverse-square fall-off between those two depths is relatively larger, so the percentage depth dose is lower; a longer SSD raises it. A larger field adds scattered dose at depth and a higher energy is attenuated less, so each of those raises the percentage depth dose as well."
+ },
+ {
+  "id": "xb-005",
+  "t": "xbeam",
+  "lv": 3,
+  "q": "A 6 MV beam has a percentage depth dose of 67.0% at 10 cm depth for 100 cm SSD, with the depth of maximum dose at 1.5 cm. Using the Mayneord F factor, estimate the percentage depth dose at 10 cm depth for the same field size at the surface at 150 cm SSD.",
+  "o": [
+   "31.7%",
+   "63.6%",
+   "70.6%",
+   "67.0%"
+  ],
+  "a": 2,
+  "x": "F = [(150 + 1.5)/(100 + 1.5)]² × [(100 + 10)/(150 + 10)]² = 2.228 × 0.473 = 1.053, so the percentage depth dose is 67.0% × 1.053 = 70.6%. Dividing by F gives 63.6%, the error of thinking that a longer SSD lowers the depth dose; applying only the second bracket gives 31.7%. The Mayneord factor corrects only the inverse-square part and ignores the change in scatter, so it is an approximation that works best for small fields."
+ },
+ {
+  "id": "xb-006",
+  "t": "xbeam",
+  "lv": 1,
+  "q": "The tissue-maximum ratio is the special case of the tissue-phantom ratio in which the reference depth is:",
+  "o": [
+   "the depth of maximum dose",
+   "a depth of 10 cm",
+   "the phantom surface",
+   "a depth of 5 cm"
+  ],
+  "a": 0,
+  "x": "The tissue-phantom ratio is the dose at a depth divided by the dose at the same point, at the same distance from the source and with the same field size at that point, when the overlying depth is a fixed reference depth. If the reference depth is the depth of maximum dose, the ratio is called the tissue-maximum ratio. Reference depths of 5 cm or 10 cm are also used for tissue-phantom ratios, which is why those options tempt."
+ },
+ {
+  "id": "xb-007",
+  "t": "xbeam",
+  "lv": 2,
+  "q": "Why are tissue-maximum (or tissue-phantom) ratios preferred to percentage depth doses for calculating isocentric treatments?",
+  "o": [
+   "They include the inverse-square law, so no separate distance correction is ever needed",
+   "They are independent of field size, so one table serves for every field",
+   "They are measured in air, so they do not depend on the scattering properties of the phantom",
+   "They are almost independent of the distance from the source, so one table serves for any SSD"
+  ],
+  "a": 3,
+  "x": "A tissue-maximum ratio compares doses at the same point in space with different depths of water above it, so the inverse-square law cancels and only attenuation and scatter remain; the ratio depends on depth and on field size at the point, but hardly on distance. Percentage depth dose compares points at different distances and so changes with SSD, which varies from beam to beam in an isocentric plan. The ratios are not independent of field size."
+ },
+ {
+  "id": "xb-008",
+  "t": "xbeam",
+  "lv": 3,
+  "q": "For a 6 MV beam at 100 cm SSD the percentage depth dose at 10 cm depth is 67.0% for a 10 cm × 10 cm field at the surface, and the depth of maximum dose is 1.5 cm. Neglecting the small change in phantom scatter factor between the two field sizes involved, what is the tissue-maximum ratio at 10 cm depth for the field projected to that depth (11 cm × 11 cm)?",
+  "o": [
+   "0.570",
+   "0.787",
+   "0.670",
+   "0.726"
+  ],
+  "a": 1,
+  "x": "TMR = (PDD/100) × [(SSD + d)/(SSD + d<sub>max</sub>)]² = 0.670 × (110/101.5)² = 0.670 × 1.1745 = 0.787. The inverse-square factor removes the distance difference that percentage depth dose includes and the tissue-maximum ratio does not. Inverting the factor gives 0.570, using it to the first power gives 0.726, and 0.670 assumes that the two quantities are equal, which is true only in the limit of a very long SSD."
+ },
+ {
+  "id": "xb-009",
+  "t": "xbeam",
+  "lv": 2,
+  "q": "For a 20 cm × 20 cm field the measured total scatter factor in water is S<sub>c,p</sub> = 1.070 and the collimator (in-air) scatter factor is S<sub>c</sub> = 1.030, each relative to a 10 cm × 10 cm field. What is the phantom scatter factor S<sub>p</sub>?",
+  "o": [
+   "1.039",
+   "1.102",
+   "0.963",
+   "1.070"
+  ],
+  "a": 0,
+  "x": "The total scatter factor is the product of the collimator and phantom scatter factors, so S<sub>p</sub> = S<sub>c,p</sub>/S<sub>c</sub> = 1.070/1.030 = 1.039. Multiplying gives 1.102 and inverting the ratio gives 0.963. The phantom scatter factor is obtained this way because it cannot easily be measured directly: that would need the field in the phantom to change while the collimator opening stayed fixed."
+ },
+ {
+  "id": "xb-010",
+  "t": "xbeam",
+  "lv": 2,
+  "q": "Why does the collimator scatter factor S<sub>c</sub> (the output factor in air) increase as the jaws are opened?",
+  "o": [
+   "A larger volume of the phantom is irradiated, so more scattered photons reach the measuring point",
+   "The mean energy of the primary beam rises, so more dose is deposited per photon",
+   "More of the flattening filter and other scattering parts of the head can be seen from the measuring point",
+   "The penumbra moves away from the axis, so less of the primary beam is lost at the field edges"
+  ],
+  "a": 2,
+  "x": "Besides the focal spot, the measuring point receives photons scattered in the head, chiefly from the flattening filter, which acts as an extended source just below the target. Opening the jaws uncovers more of this extended source, so the fluence per monitor unit rises; reduced backscatter from the jaws into the monitor chamber adds a smaller effect in the same direction. Phantom scatter is deliberately excluded from this factor: it is described by S<sub>p</sub>."
+ },
+ {
+  "id": "xb-011",
+  "t": "xbeam",
+  "lv": 2,
+  "q": "The jaws are set to 20 cm × 20 cm, and shielding blocks on a tray reduce the field at the patient to an equivalent square of 10 cm × 10 cm. Which field sizes should be used for the collimator scatter factor S<sub>c</sub> and the phantom scatter factor S<sub>p</sub> in the monitor-unit calculation?",
+  "o": [
+   "S<sub>c</sub> for 10 cm × 10 cm and S<sub>p</sub> for 10 cm × 10 cm",
+   "S<sub>c</sub> for 10 cm × 10 cm and S<sub>p</sub> for 20 cm × 20 cm",
+   "S<sub>c</sub> for 20 cm × 20 cm and S<sub>p</sub> for 20 cm × 20 cm",
+   "S<sub>c</sub> for 20 cm × 20 cm and S<sub>p</sub> for 10 cm × 10 cm"
+  ],
+  "a": 3,
+  "x": "Head scatter is governed by the opening of the jaws, which determines how much of the flattening filter is seen, so S<sub>c</sub> is taken for the 20 cm × 20 cm collimator setting. Phantom scatter depends on the area of the patient actually irradiated, so S<sub>p</sub> is taken for the 10 cm × 10 cm blocked field. Using the blocked field for both factors, the commonest slip, underestimates the output. A tray factor is also needed."
+ },
+ {
+  "id": "xb-012",
+  "t": "xbeam",
+  "lv": 1,
+  "q": "The scatter-air ratio for a circular field of radius r at depth d is used to add up the scatter from the sectors of an irregular field. How is it obtained from tissue-air ratios (TAR)?",
+  "o": [
+   "TAR(d, r) divided by TAR(d, 0)",
+   "TAR(d, r) minus TAR(d, 0)",
+   "TAR(d, r) minus TAR(d<sub>max</sub>, r)",
+   "TAR(d, r) divided by TAR(d<sub>max</sub>, r)"
+  ],
+  "a": 1,
+  "x": "The tissue-air ratio is the dose at a point in the phantom divided by the dose in free space at the same point. For zero field size it contains only the primary beam, so subtracting the zero-area value from the value for the field leaves the scatter contribution: SAR(d, r) = TAR(d, r) − TAR(d, 0). Dividing instead of subtracting is the usual slip: scatter adds to the primary dose, it does not multiply it. Dividing by the tissue-air ratio at the depth of maximum (the backscatter factor) gives the tissue-maximum ratio instead."
+ },
+ {
+  "id": "xb-013",
+  "t": "xbeam",
+  "lv": 2,
+  "q": "Using the area-to-perimeter rule, what is the side of the square field equivalent to a rectangular field of 8 cm × 20 cm?",
+  "o": [
+   "11.4 cm",
+   "12.6 cm",
+   "14.0 cm",
+   "5.7 cm"
+  ],
+  "a": 0,
+  "x": "Equivalent square side = 4 × area/perimeter = 4 × (8 × 20)/(2 × (8 + 20)) = 640/56 = 11.4 cm. Taking the square root of the area gives 12.6 cm and the mean of the sides gives 14.0 cm; each overestimates the scatter from an elongated field, because the narrow dimension limits how much scatter reaches the axis. Using 2 × area/perimeter, which drops a factor of 2, gives 5.7 cm."
+ },
+ {
+  "id": "xb-014",
+  "t": "xbeam",
+  "lv": 1,
+  "q": "On a beam profile measured across a flattened photon field, the radiation field size is conventionally the distance between the points at which the dose is what fraction of the central-axis value?",
+  "o": [
+   "20%",
+   "80%",
+   "50%",
+   "90%"
+  ],
+  "a": 2,
+  "x": "Field size is defined by the 50% points of the profile, normally specified at the isocentre distance, and the light field is adjusted to agree with it. The 80% and 20% levels are used for a different purpose: the distance between them is a usual measure of penumbra width. Flatness and symmetry are assessed inside the field, conventionally over the central 80% of its width, where the dose of a flattened beam stays within a few percent of the central-axis value."
+ },
+ {
+  "id": "xb-015",
+  "t": "xbeam",
+  "lv": 2,
+  "q": "A source 2 mm in diameter is collimated by a diaphragm whose lower edge is 50 cm from the source. By similar triangles, what is the width of the geometric penumbra at 10 cm depth for an SSD of 100 cm?",
+  "o": [
+   "0.9 mm",
+   "4.4 mm",
+   "1.7 mm",
+   "2.4 mm"
+  ],
+  "a": 3,
+  "x": "Geometric penumbra = source size × (distance from the diaphragm to the plane)/(distance from the source to the diaphragm) = 2 mm × (110 − 50)/50 = 2.4 mm. Using the full distance from the source (110/50) gives 4.4 mm, and inverting the ratios gives 1.7 mm or 0.9 mm. The penumbra grows with source size and with distance beyond the collimator, and shrinks as the collimator is moved further from the source; transmission and scatter add to it in a real beam."
+ },
+ {
+  "id": "xb-016",
+  "t": "xbeam",
+  "lv": 1,
+  "q": "How is the wedge angle of a wedged photon field defined?",
+  "o": [
+   "The angle of the thin end of the physical wedge filter itself",
+   "The angle between an isodose line at a reference depth and the normal to the central axis",
+   "The angle between an isodose line at a reference depth and the central axis",
+   "The angle between the central axes of the two beams of a wedged pair"
+  ],
+  "a": 1,
+  "x": "The wedge angle describes the tilt of the isodose lines, not the shape of the metal: it is the angle between the isodose line through the central axis at a reference depth (usually 10 cm) and a line perpendicular to the axis. The physical angle of the filter is different and depends on its material and on the beam energy. The angle between two beam axes is the hinge angle, related to the best wedge angle by wedge angle = 90° − hinge angle/2."
+ },
+ {
+  "id": "xb-017",
+  "t": "xbeam",
+  "lv": 2,
+  "q": "A steel physical wedge is placed in a 6 MV beam. Compared with the open field, how does the central-axis percentage depth dose beyond the depth of maximum change, and why?",
+  "o": [
+   "It is slightly lower, because photons scattered in the wedge soften the beam",
+   "It is unchanged, because the wedge factor accounts fully for the presence of the wedge",
+   "It is slightly higher, because the wedge preferentially removes lower-energy photons",
+   "It is much lower, because the wedge transmits only about half of the beam"
+  ],
+  "a": 2,
+  "x": "A wedge is an absorber, and at 6 MV it attenuates the low-energy part of the spectrum more than the high-energy part, so the transmitted beam is harder and its depth dose beyond the maximum is slightly higher than for the open field, by a percent or two at 10 cm depth for a thick wedge. This is why a wedge factor measured at one depth is not exact at all depths. The reduction in output is handled by the wedge factor and does not alter the relative depth dose."
+ },
+ {
+  "id": "xb-018",
+  "t": "xbeam",
+  "lv": 3,
+  "q": "A dose of 200 cGy is to be given at 10 cm depth with a wedged 15 cm × 15 cm field at 100 cm SSD. The machine is calibrated to 1.000 cGy per monitor unit at the depth of maximum dose for a 10 cm × 10 cm field at 100 cm SSD. For this field: percentage depth dose at 10 cm = 69.0%, S<sub>c</sub> = 1.020, S<sub>p</sub> = 1.015, wedge factor = 0.700. How many monitor units are needed?",
+  "o": [
+   "400",
+   "280",
+   "196",
+   "414"
+  ],
+  "a": 0,
+  "x": "Dose per monitor unit at the point = 1.000 × S<sub>c</sub> × S<sub>p</sub> × wedge factor × PDD/100 = 1.020 × 1.015 × 0.700 × 0.690 = 0.500 cGy, so 200/0.500 = 400 monitor units. Leaving out the wedge factor gives 280, multiplying the dose by the wedge factor instead of dividing gives 196, and leaving out the two scatter factors gives 414. A physical wedge always increases the monitor units needed."
+ },
+ {
+  "id": "xb-019",
+  "t": "xbeam",
+  "lv": 3,
+  "q": "A machine is calibrated to 1.000 cGy per monitor unit at the depth of maximum dose (1.5 cm) for a 10 cm × 10 cm field at 100 cm SSD, so the calibration point is 101.5 cm from the source. A dose of 200 cGy is to be given at the isocentre (100 cm from the source) at 10 cm depth, with an 11 cm × 11 cm field at the isocentre, for which the tissue-maximum ratio is 0.787 and S<sub>c</sub> × S<sub>p</sub> may be taken as 1.000. The percentage depth dose at 10 cm depth for 100 cm SSD is 67.0%. How many monitor units are needed?",
+  "o": [
+   "254",
+   "262",
+   "299",
+   "247"
+  ],
+  "a": 3,
+  "x": "For an isocentric set-up the tissue-maximum ratio is used, with an inverse-square factor to move the calibration from 101.5 cm to the isocentre at 100 cm: (101.5/100)² = 1.030. Dose per monitor unit = 1.000 × 0.787 × 1.030 = 0.811 cGy, so 200/0.811 = 247 monitor units. Omitting the distance factor gives 254, inverting it gives 262, and using the percentage depth dose (which applies to a fixed SSD, not to this geometry) gives 299."
+ },
+ {
+  "id": "xb-020",
+  "t": "xbeam",
+  "lv": 2,
+  "q": "The surface dose of an open 6 MV beam, as a percentage of the maximum dose, rises as the field is enlarged. What is the main reason?",
+  "o": [
+   "The depth of maximum dose moves deeper, so the build-up region becomes longer",
+   "More contaminant electrons from the head and the air reach the surface",
+   "The primary photons are softer at the edge of a large field than on the axis",
+   "More photons are backscattered to the surface from deeper layers of the phantom"
+  ],
+  "a": 1,
+  "x": "The surface dose of a megavoltage beam is due mostly to electrons set in motion upstream of the patient, in the flattening filter, collimators, any tray and the air column. A larger field exposes more of these sources, so the electron contamination, and with it the surface dose, increases steadily with field size. Photon backscatter contributes only a little, and the depth of maximum dose moves towards the surface, not away from it, as the field grows."
+ },
+ {
+  "id": "xb-021",
+  "t": "xbeam",
+  "lv": 3,
+  "q": "For an 18 MV beam the depth of maximum dose measured for a 40 cm × 40 cm field is several millimetres shallower than for a 5 cm × 5 cm field. What explains this?",
+  "o": [
+   "Contaminant electrons from the head add dose at shallow depth in large fields, moving the maximum towards the surface",
+   "Phantom scatter in large fields is greatest at the surface and falls steadily with depth, moving the maximum towards the surface",
+   "The large field is softer on the axis, because the flattening filter hardens only the small central part of the beam",
+   "The inverse-square law is stronger for large fields, because the effective source moves towards the patient"
+  ],
+  "a": 0,
+  "x": "The photon-only depth-dose curve builds up to a maximum set by the range of the secondary electrons, about 3 to 3.5 cm at 18 MV. Electrons from the flattening filter, collimators and air add a dose component that is largest at the surface and dies away over the first few centimetres. In a large field this component is big enough to pull the peak of the summed curve towards the surface, while for a small field it is negligible. The spectrum on the axis hardly depends on the jaw setting."
+ },
+ {
+  "id": "xb-022",
+  "t": "xbeam",
+  "lv": 2,
+  "q": "The beam quality index TPR<sub>20,10</sub> is the ratio of doses at 20 cm and 10 cm depth in water. Under which conditions is it measured?",
+  "o": [
+   "Fixed SSD of 100 cm, with a 10 cm × 10 cm field at the surface",
+   "Fixed SSD of 100 cm, with a 20 cm × 20 cm field at the surface",
+   "Fixed source-to-chamber distance of 100 cm, with a 10 cm × 10 cm field at the chamber",
+   "Fixed source-to-chamber distance of 100 cm, with a 20 cm × 20 cm field at the chamber"
+  ],
+  "a": 2,
+  "x": "TPR<sub>20,10</sub> is a tissue-phantom ratio: the chamber stays 100 cm from the source and the depth of water above it is changed from 10 cm to 20 cm, with the field 10 cm × 10 cm at the chamber. Because it is a ratio at one point, it needs no inverse-square or displacement correction and is insensitive to electron contamination. Measuring at fixed SSD gives the ratio of percentage depth doses, a different number that can be converted to it by an empirical relation."
+ },
+ {
+  "id": "xb-023",
+  "t": "xbeam",
+  "lv": 1,
+  "q": "In the beam quality specifier %dd(10)<sub>x</sub>, what does the subscript x indicate?",
+  "o": [
+   "That the value is measured with the chamber at the isocentre and not at a fixed SSD",
+   "That the value is extrapolated to zero field size to remove phantom scatter",
+   "That the value is measured in a flattening-filter-free beam",
+   "That the value refers to the photon component only, excluding electron contamination"
+  ],
+  "a": 3,
+  "x": "%dd(10)<sub>x</sub> is the percentage depth dose at 10 cm depth in water for a 10 cm × 10 cm field at 100 cm SSD due to photons alone. In high-energy beams, electrons from the head add dose near the depth of maximum and would lower the measured percentage at 10 cm, so for energies of about 10 MV and above the measurement is made with a thin lead foil in the beam, and a formula then removes the effect of the foil. It is a fixed-SSD quantity, unlike TPR<sub>20,10</sub>."
+ },
+ {
+  "id": "xb-024",
+  "t": "xbeam",
+  "lv": 3,
+  "q": "On the axis of a 6 MV isocentric beam, the calculation point lies beyond 3 cm of soft tissue, 8 cm of lung (relative electron density 0.25) and a further 2 cm of soft tissue. For this field the tissue-maximum ratios are 0.93 at 5 cm, 0.87 at 7 cm and 0.71 at 13 cm. Using the ratio-of-TMR (equivalent path length) method, by what factor should the dose calculated for homogeneous water be multiplied?",
+  "o": [
+   "0.82",
+   "1.23",
+   "1.31",
+   "1.00"
+  ],
+  "a": 1,
+  "x": "The physical depth is 3 + 8 + 2 = 13 cm, but the water-equivalent depth is 3 + (8 × 0.25) + 2 = 7 cm. Correction factor = TMR(7 cm)/TMR(13 cm) = 0.87/0.71 = 1.23: the dose beyond lung is higher because the beam is attenuated less. Inverting the ratio gives 0.82, and ignoring the lung altogether (depth 5 cm) gives 1.31. The method scales primary and scatter together by the water-equivalent depth, as if the lung were an infinite slab: it ignores the lateral extent of the lung, its position relative to the point, and the loss of electronic equilibrium in and near it."
+ },
+ {
+  "id": "xb-025",
+  "t": "xbeam",
+  "lv": 2,
+  "q": "At kilovoltage energies the dose absorbed in bone can be several times that in soft tissue for the same photon fluence. Why is the dose to bone close to that in soft tissue in a 6 MV beam?",
+  "o": [
+   "Compton scattering dominates, and it depends on the number of electrons per gram, which is similar in the two",
+   "The photoelectric effect dominates, and it depends on the physical density, which is similar in the two",
+   "Pair production dominates, and it depends on the atomic number, which is similar in the two",
+   "Compton scattering dominates, and it depends on the atomic number, which is similar in the two"
+  ],
+  "a": 0,
+  "x": "At megavoltage energies nearly all interactions in tissue and bone are Compton interactions, whose probability per electron is almost independent of atomic number. Energy absorbed per gram therefore follows the number of electrons per gram, which is slightly lower in bone than in soft tissue, so the dose per gram is similar. At kilovoltage energies the photoelectric effect, varying roughly as Z³, is strongly enhanced by the calcium and phosphorus in bone. Bone still attenuates a megavoltage beam more per centimetre because of its higher density."
+ },
+ {
+  "id": "xb-026",
+  "t": "xbeam",
+  "lv": 2,
+  "q": "For which field is the dose profile of a 6 MV flattening-filter-free beam most similar to that of the flattened 6 MV beam?",
+  "o": [
+   "A 40 cm × 40 cm field at 10 cm depth",
+   "A 20 cm × 20 cm field at the depth of maximum dose",
+   "A 3 cm × 3 cm field at 10 cm depth",
+   "A 20 cm × 20 cm field at 10 cm depth"
+  ],
+  "a": 2,
+  "x": "Without the filter the profile follows the forward-peaked bremsstrahlung lobe, falling steadily away from the axis. Within a centimetre or two of the axis the lobe is almost flat, so for small fields the profile is governed by the penumbra and looks much like that of a flattened beam. As the field widens the difference grows: towards the edge of a 40 cm field the dose is far below the central value. This is why flattening-filter-free beams are used mainly for small, high-dose treatments."
+ },
+ {
+  "id": "xb-w01",
+  "t": "xbeam",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe and explain the shape of the central-axis percentage depth-dose curve of a megavoltage photon beam in water, from the surface to large depths. State how the curve changes with beam energy, field size and SSD.",
+  "points": [
+   "Surface dose is low (skin sparing) and comes mainly from contaminant electrons and backscatter; the dose then rises through the build-up region",
+   "Build-up is explained by forward-moving secondary electrons: the electron fluence increases until a depth of about the electron range, where the dose is maximum",
+   "Beyond the maximum the dose falls roughly exponentially, through attenuation of the primary beam combined with the inverse-square law and modified by scatter",
+   "Higher energy: deeper maximum (about 1.5 cm at 6 MV, 3 to 3.5 cm at 18 MV), lower surface dose and higher percentage depth dose at depth",
+   "Larger field: more scatter, so higher percentage depth dose at depth; the surface dose also rises because of electron contamination",
+   "Longer SSD: higher percentage depth dose, because the inverse-square fall-off between the maximum and the depth is relatively smaller (Mayneord F factor)"
+  ],
+  "x": "The curve starts at a low surface dose, typically 10 to 30% of the maximum for a 10 cm × 10 cm field, due mostly to contaminant electrons. It then rises steeply because secondary electrons are projected forward and the electron fluence builds up until a depth of about their range, the depth of maximum dose. Beyond this, transient electronic equilibrium holds and the dose falls almost exponentially, governed by attenuation of the primary photons, the inverse-square law and the contribution of scatter. With higher energy the maximum is deeper (about 1.5 cm at 6 MV and 3 cm or more at 18 MV), the surface dose lower and the fall-off slower. A larger field adds scatter and so raises the dose at depth, and it raises the surface dose. A longer SSD raises the percentage depth dose because the inverse-square change between the two depths is smaller."
+ },
+ {
+  "id": "xb-w02",
+  "t": "xbeam",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Define the collimator scatter factor S<sub>c</sub>, the phantom scatter factor S<sub>p</sub> and the total scatter factor S<sub>c,p</sub>. State how each is obtained and explain physically why S<sub>c</sub> and S<sub>p</sub> vary with field size.",
+  "points": [
+   "S<sub>c,p</sub>: ratio of the dose per monitor unit in water at the reference depth for a given field to that for the reference field (10 cm × 10 cm); measured directly in a phantom",
+   "S<sub>c</sub>: ratio of the output in air (in a mini-phantom or with a build-up cap) for a given collimator setting to that for the reference setting",
+   "S<sub>p</sub>: ratio of the dose for a given field size in the phantom to that for the reference field with the collimator opening unchanged; obtained as S<sub>c,p</sub>/S<sub>c</sub>",
+   "S<sub>c</sub> rises with collimator opening because more head scatter (mainly from the flattening filter) reaches the point, with a small effect from reduced backscatter into the monitor chamber",
+   "S<sub>p</sub> rises with field size because a larger irradiated volume sends more scattered photons to the point; it follows the field at the patient, whereas S<sub>c</sub> follows the jaw setting"
+  ],
+  "x": "The total scatter factor S<sub>c,p</sub> is the dose per monitor unit at the reference depth in water for a given field divided by that for the 10 cm × 10 cm reference field; it is measured directly. The collimator scatter factor S<sub>c</sub> is the corresponding ratio of outputs in air, measured with a mini-phantom or build-up cap so that phantom scatter does not change; it rises with jaw opening because more of the flattening filter and other head scatter sources are seen, and because less radiation is backscattered into the monitor chamber. The phantom scatter factor S<sub>p</sub> describes the change in scatter from the irradiated volume at a fixed collimator opening; it is derived as S<sub>c,p</sub>/S<sub>c</sub>. In calculations S<sub>c</sub> follows the collimator setting and S<sub>p</sub> the field size at the patient."
+ },
+ {
+  "id": "xb-w03",
+  "t": "xbeam",
+  "kind": "sa",
+  "marks": 6,
+  "q": "A linac is calibrated to give 1.000 cGy per monitor unit at the depth of maximum dose for a 10 cm × 10 cm field, with the calibration point at the isocentre (100 cm from the source). A patient is to receive 150 cGy at the isocentre, at 8 cm depth, from a wedged field with an equivalent square of 12 cm × 12 cm. Data: TMR(8 cm, 12 cm × 12 cm) = 0.850; S<sub>c</sub> = 1.010; S<sub>p</sub> = 1.008; wedge factor = 0.600. Write down the equation, calculate the monitor units, and state what the answer would be without the wedge.",
+  "points": [
+   "Monitor units = prescribed dose divided by the dose per monitor unit at the point",
+   "Dose per monitor unit = calibration output × S<sub>c</sub> × S<sub>p</sub> × TMR × wedge factor",
+   "No inverse-square factor is needed, because the calibration point and the calculation point are both at the isocentre",
+   "Dose per monitor unit = 1.000 × 1.010 × 1.008 × 0.850 × 0.600 = 0.519 cGy",
+   "Monitor units = 150/0.519 = 289 (to the nearest unit)",
+   "Without the wedge: 150/(1.010 × 1.008 × 0.850) = 150/0.865 = 173 monitor units"
+  ],
+  "x": "Monitor units = D/(K × S<sub>c</sub> × S<sub>p</sub> × TMR × WF), where K is the calibration output of 1.000 cGy per monitor unit. Because the machine is calibrated at the isocentre and the dose is prescribed at the isocentre, no inverse-square factor is required; the tissue-maximum ratio accounts for the 8 cm of overlying tissue. Dose per monitor unit = 1.000 × 1.010 × 1.008 × 0.850 × 0.600 = 0.519 cGy, so 150/0.519 = 289 monitor units. Without the wedge the dose per monitor unit is 1.010 × 1.008 × 0.850 = 0.865 cGy, and 150/0.865 = 173 monitor units. S<sub>c</sub> is taken for the collimator setting and S<sub>p</sub> for the field size at the patient."
+ },
+ {
+  "id": "xb-w04",
+  "t": "xbeam",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Compare a flattening-filter-free 6 MV beam with a conventional flattened 6 MV beam produced with the same electron energy at the target. Cover the beam profile, depth dose, dose rate, head scatter and dose outside the field, and explain each difference.",
+  "points": [
+   "Profile: peaked on the axis and falling off with distance, more markedly for large fields; similar to the flattened beam for small fields",
+   "Spectrum and depth dose: the beam is softer, because the filter no longer hardens it, so the percentage depth dose beyond the maximum is slightly lower",
+   "Off-axis quality: the spectrum varies much less across the field, so the shape of the profile changes less with depth",
+   "Dose rate: higher on the axis by a factor of two or more, because the filter no longer absorbs the central beam; the dose per pulse is higher, so ion recombination matters more",
+   "Head scatter: its main source is removed, so the output varies less with collimator setting (S<sub>c</sub> closer to 1)",
+   "Outside the field: less head leakage and scatter, so a lower peripheral dose"
+  ],
+  "x": "Without a flattening filter the profile follows the forward-peaked bremsstrahlung distribution: it is highest on the axis and falls steadily off axis, the difference from a flattened beam being small for fields of a few centimetres and large for wide fields. The filter normally hardens the beam, so the unflattened beam is softer and its percentage depth dose slightly lower, but its quality is nearly uniform across the field, so the shape of the profile changes little with depth. Since the filter absorbs most of the central beam, removing it raises the dose rate, and the dose per pulse, by a factor of two or more, which shortens treatments and increases ion recombination in chambers. The filter is also the main source of head scatter, so the output varies less with collimator setting, and head leakage and the dose outside the field are reduced."
+ },
+ {
+  "id": "eb-001",
+  "t": "ebeam",
+  "lv": 1,
+  "q": "Using the usual rule of thumb, what is the practical range in water of a 12 MeV electron beam?",
+  "o": [
+   "About 3 cm",
+   "About 4 cm",
+   "About 6 cm",
+   "About 12 cm"
+  ],
+  "a": 2,
+  "x": "Electrons lose about 2 MeV per centimetre in water, so the practical range in centimetres is roughly half the energy in MeV: 12/2 = 6 cm. Dividing by 3 gives about 4 cm, which is the depth of the 80% dose, and dividing by 4 gives about 3 cm, a conservative estimate of the 90% depth; these are therapeutic depths, not the range. Beyond the practical range only the bremsstrahlung tail remains."
+ },
+ {
+  "id": "eb-002",
+  "t": "ebeam",
+  "lv": 2,
+  "q": "The deepest part of a target volume lies at 3 cm depth and must lie within the 90% depth dose. Taking the depth of the 90% dose in centimetres as about the energy in MeV divided by 3.2, which is the lowest suitable beam energy from 6, 9, 12 and 20 MeV?",
+  "o": [
+   "12 MeV",
+   "9 MeV",
+   "6 MeV",
+   "20 MeV"
+  ],
+  "a": 0,
+  "x": "The rule gives 90% depths of about 1.9 cm at 6 MeV, 2.8 cm at 9 MeV, 3.8 cm at 12 MeV and 6.3 cm at 20 MeV. The 9 MeV beam just fails to reach 3 cm, so 12 MeV is the lowest energy that covers the target. Choosing 6 MeV comes from using the practical range (energy/2) instead of the therapeutic depth, and 20 MeV would cover the target but irradiate several centimetres of tissue beyond it unnecessarily."
+ },
+ {
+  "id": "eb-003",
+  "t": "ebeam",
+  "lv": 2,
+  "q": "The depth of the 50% dose of an electron beam in water is R<sub>50</sub> = 3.5 cm. Using E<sub>0</sub> = 2.33 × R<sub>50</sub> (E<sub>0</sub> in MeV, R<sub>50</sub> in cm), what is the mean energy at the surface?",
+  "o": [
+   "1.5 MeV",
+   "7.0 MeV",
+   "10.5 MeV",
+   "8.2 MeV"
+  ],
+  "a": 3,
+  "x": "E<sub>0</sub> = 2.33 MeV/cm × 3.5 cm = 8.2 MeV, typical of a beam of nominal energy 9 MeV. Dividing instead of multiplying gives 1.5 MeV; multiplying by 2 (the rule for the practical range, wrongly applied to R<sub>50</sub>) gives 7.0 MeV, and multiplying by 3 gives 10.5 MeV. The mean energy at the surface is typically somewhat below the nominal energy of the beam."
+ },
+ {
+  "id": "eb-004",
+  "t": "ebeam",
+  "lv": 3,
+  "q": "An electron beam has R<sub>50</sub> = 6.0 cm and practical range R<sub>p</sub> = 7.5 cm in water. Using E<sub>0</sub> = 2.33 × R<sub>50</sub> (MeV, cm) and the linear relation E<sub>z</sub> = E<sub>0</sub> (1 − z/R<sub>p</sub>), what is the mean electron energy at a depth of 2.5 cm?",
+  "o": [
+   "4.7 MeV",
+   "9.3 MeV",
+   "8.2 MeV",
+   "11.5 MeV"
+  ],
+  "a": 1,
+  "x": "E<sub>0</sub> = 2.33 × 6.0 = 14.0 MeV. E<sub>z</sub> = 14.0 × (1 − 2.5/7.5) = 14.0 × 0.667 = 9.3 MeV. Using the fraction z/R<sub>p</sub> itself gives 4.7 MeV, putting R<sub>50</sub> in place of R<sub>p</sub> gives 8.2 MeV, and simply subtracting the depth from the energy gives 11.5 MeV. The mean energy at depth is used to estimate the lead needed for internal shielding and, in older dosimetry protocols, to choose stopping-power ratios."
+ },
+ {
+  "id": "eb-005",
+  "t": "ebeam",
+  "lv": 2,
+  "q": "How does the surface dose of a clinical electron beam, as a percentage of the maximum dose, change with beam energy, and why?",
+  "o": [
+   "It rises with energy, because low-energy electrons are scattered through larger angles and build up more steeply",
+   "It falls with energy, because high-energy electrons deposit their dose deeper, as megavoltage photons do",
+   "It rises with energy, because the bremsstrahlung contamination is absorbed mainly at the surface",
+   "It falls with energy, because high-energy electrons lose less energy per centimetre near the surface"
+  ],
+  "a": 0,
+  "x": "Surface dose is about 75 to 85% of the maximum for beams of around 6 MeV and rises to 90% or more near 20 MeV, the opposite of the trend for photons. Low-energy electrons scatter readily through large angles, so their paths become oblique within a short distance and the fluence, and with it the dose, rises steeply from the surface to the maximum; high-energy electrons scatter less, so the dose at the surface is already close to the maximum. The stopping power hardly changes over this energy range."
+ },
+ {
+  "id": "eb-006",
+  "t": "ebeam",
+  "lv": 1,
+  "q": "Beyond the practical range, an electron depth-dose curve shows a low, slowly falling tail. Where does most of this dose come from in a scattering-foil machine?",
+  "o": [
+   "Electrons scattered sideways into the measuring point from the edges of the applicator",
+   "Neutrons produced by electrons in the scattering foils and the applicator",
+   "Bremsstrahlung produced in the scattering foils and other parts of the head, with some from the patient",
+   "The few electrons in the beam with energy well above the nominal energy"
+  ],
+  "a": 2,
+  "x": "The tail is X-ray contamination: bremsstrahlung generated when the electrons pass through the scattering foils, monitor chamber, collimators and applicator, plus a smaller amount produced in the patient. Being photons, it penetrates far beyond the electron range. It is of the order of 1% of the maximum dose or less at 6 MeV and rises to a few percent at 20 MeV, because radiative losses grow with energy."
+ },
+ {
+  "id": "eb-007",
+  "t": "ebeam",
+  "lv": 2,
+  "q": "As the energy of a clinical electron beam is raised from 6 MeV to 20 MeV, how does the depth-dose curve change?",
+  "o": [
+   "Surface dose falls, the fall-off becomes steeper and the bremsstrahlung tail becomes lower",
+   "Surface dose falls, the fall-off becomes less steep and the bremsstrahlung tail becomes higher",
+   "Surface dose rises, the fall-off becomes steeper and the bremsstrahlung tail becomes lower",
+   "Surface dose rises, the fall-off becomes less steep and the bremsstrahlung tail becomes higher"
+  ],
+  "a": 3,
+  "x": "With increasing energy the surface dose rises, the region of high dose broadens and moves deeper, and the practical range increases. The dose gradient beyond the 80% depth becomes shallower, so the sharp distal fall-off that makes low-energy electrons attractive is progressively lost, and the X-ray tail grows from about 1% to several percent. Expecting a lower surface dose at high energy carries over the behaviour of photon beams, which is the opposite."
+ },
+ {
+  "id": "eb-008",
+  "t": "ebeam",
+  "lv": 2,
+  "q": "The field of a 12 MeV electron beam is reduced by a cut-out to a width much smaller than the practical range. How does the central-axis depth-dose curve change compared with a large field?",
+  "o": [
+   "The depth of maximum dose moves deeper and the practical range increases, while the surface dose falls",
+   "The depth of maximum dose moves towards the surface and the dose at depth falls, while the practical range is unchanged",
+   "The depth of maximum dose and the relative dose at depth are unchanged, and only the output per monitor unit falls",
+   "The whole curve moves towards the surface, with the practical range reduced in proportion to the field width"
+  ],
+  "a": 1,
+  "x": "On the axis of a large field, electrons scattered away are replaced by electrons scattered in from the surroundings (lateral scatter equilibrium). When the field is narrower than roughly the practical range this in-scatter is missing at depth, so the dose at depth and the output fall and the maximum moves towards the surface, with a relatively higher surface dose. The practical range is fixed by the electron energy and does not change. Such fields need their own measured depth doses and output factors."
+ },
+ {
+  "id": "eb-009",
+  "t": "ebeam",
+  "lv": 2,
+  "q": "An electron beam strikes a flat surface at 60° to the normal instead of at normal incidence. For depth measured perpendicular to the surface, how does the depth-dose curve change?",
+  "o": [
+   "The maximum moves deeper, the dose near the surface falls and the therapeutic depth increases",
+   "The curve is unchanged, provided that the SSD on the central axis is the same",
+   "The maximum moves towards the surface, the dose near the surface rises and the therapeutic depth decreases",
+   "The maximum is unchanged in depth, but the practical range increases because of the longer path"
+  ],
+  "a": 2,
+  "x": "At oblique incidence the electrons travel a longer path to reach a given perpendicular depth, and a point near the surface receives extra electrons scattered sideways from neighbouring parts of the beam that have crossed only shallow depths. The dose near the surface and at the maximum therefore rises, the maximum shifts towards the surface and the penetration of the therapeutic dose levels is reduced. The effect becomes important for angles beyond about 30° to 45° and is large at 60°."
+ },
+ {
+  "id": "eb-010",
+  "t": "ebeam",
+  "lv": 2,
+  "q": "For a certain electron beam and applicator the effective SSD is 85 cm and the depth of maximum dose is 2 cm. The patient must be treated with an extra air gap of 10 cm beyond the standard SSD. By what factor does the dose rate at the depth of maximum change?",
+  "o": [
+   "0.804",
+   "0.829",
+   "0.897",
+   "1.243"
+  ],
+  "a": 0,
+  "x": "The inverse-square law is applied from the effective (virtual) source: factor = [(85 + 2)/(85 + 2 + 10)]² = (87/97)² = 0.804. Using the nominal SSD of 100 cm gives (102/112)² = 0.829 and underestimates the loss of output; taking the first power gives 0.897 and inverting gives 1.243. The effective SSD is shorter than the nominal value because electrons are scattered in the foils, air and collimators, and it varies with energy and field size."
+ },
+ {
+  "id": "eb-011",
+  "t": "ebeam",
+  "lv": 3,
+  "q": "To find the effective SSD of an electron beam, the reading at the depth of maximum dose (2.0 cm) is measured with the phantom at the standard position (I<sub>0</sub>) and with an extra air gap of 10 cm (I<sub>g</sub>). The ratio I<sub>0</sub>/I<sub>g</sub> is 1.266. Assuming inverse-square behaviour from a virtual point source, what is the effective SSD?",
+  "o": [
+   "36 cm",
+   "68 cm",
+   "100 cm",
+   "78 cm"
+  ],
+  "a": 3,
+  "x": "I<sub>0</sub>/I<sub>g</sub> = [(f + d<sub>max</sub> + g)/(f + d<sub>max</sub>)]², so √1.266 = 1.125 = 1 + 10/(f + 2). Then f + 2 = 10/0.125 = 80 cm and f = 78 cm. Omitting the square root gives about 36 cm, and subtracting the gap as well as the depth gives 68 cm. In practice several gaps are measured and √(I<sub>0</sub>/I<sub>g</sub>) is plotted against the gap; the slope of the line is 1/(f + d<sub>max</sub>)."
+ },
+ {
+  "id": "eb-012",
+  "t": "ebeam",
+  "lv": 1,
+  "q": "Which is a main reason for placing bolus on the skin in an electron treatment?",
+  "o": [
+   "To raise the mean energy of the electrons that reach the skin surface",
+   "To raise the surface dose and reduce the depth of penetration in the patient",
+   "To remove the bremsstrahlung contamination from the beam before the skin",
+   "To sharpen the penumbra by collimating the beam at the skin surface"
+  ],
+  "a": 1,
+  "x": "Tissue-equivalent bolus moves the skin into a deeper, higher-dose part of the depth-dose curve, which matters most for low-energy beams whose surface dose is only about 75 to 85%. Because part of the range is used up in the bolus, the therapeutic depth in the patient is shortened by about the bolus thickness, which can be used to spare tissue beyond the target; shaped bolus can also even out an irregular surface. Bolus lowers the electron energy at the skin; it cannot raise it."
+ },
+ {
+  "id": "eb-013",
+  "t": "ebeam",
+  "lv": 2,
+  "q": "On the axis of an electron beam a point lies beneath 2.0 cm of chest wall (water-equivalent) and 3.0 cm of lung. Taking the coefficient of equivalent thickness of lung as 0.25, what is the water-equivalent depth of the point?",
+  "o": [
+   "2.75 cm",
+   "5.00 cm",
+   "2.00 cm",
+   "14.0 cm"
+  ],
+  "a": 0,
+  "x": "Water-equivalent depth = 2.0 + (3.0 × 0.25) = 2.75 cm: each centimetre of lung counts as only a quarter of a centimetre of water, so the beam penetrates much further into lung than into soft tissue. Treating lung as water gives 5.0 cm, ignoring it gives 2.0 cm, and dividing by the coefficient instead of multiplying gives 14 cm. The dose at the point is then read from the depth-dose curve at 2.75 cm, with an inverse-square correction for the true distance."
+ },
+ {
+  "id": "eb-014",
+  "t": "ebeam",
+  "lv": 2,
+  "q": "In an electron beam the high-value isodose lines (such as 90%) narrow with depth while the low-value lines (such as 10%) bulge outwards. What is the practical consequence for choosing the field size?",
+  "o": [
+   "The field can be made smaller than the target, because scatter carries the dose outwards at depth",
+   "The field should match the target width exactly, because the 50% line follows the geometric edge",
+   "The field must extend beyond the target at the surface, typically by about 1 cm, so that the 90% line covers it at depth",
+   "The field must be widened only for energies below 9 MeV, because high-energy isodoses do not constrict"
+  ],
+  "a": 2,
+  "x": "Multiple scattering spreads electrons sideways as they slow down, so dose leaks out of the edge of the beam: the low isodose lines balloon outwards and the high ones are drawn in, the constriction being most marked at higher energies. A target of a given width at depth is therefore covered by the 90% line only if the field at the surface is wider than the target, commonly by about 1 cm on each side. The bulging low isodoses matter for nearby critical structures and for abutting fields."
+ },
+ {
+  "id": "eb-015",
+  "t": "ebeam",
+  "lv": 2,
+  "q": "A lead shield is placed inside the cheek to protect deeper tissues during a 9 MeV electron treatment. What happens to the dose in the tissue in contact with the beam-entry side of the lead?",
+  "o": [
+   "It falls, because the lead absorbs electrons that would otherwise scatter back from deeper tissue",
+   "It is unchanged, because electrons at these energies are scattered almost entirely forwards",
+   "It rises by 1 to 2%, because of bremsstrahlung produced in the lead",
+   "It rises by tens of percent, because electrons are backscattered from the lead"
+  ],
+  "a": 3,
+  "x": "Electrons are scattered back from high-Z materials far more than from tissue, so the dose at a tissue-lead interface is raised by roughly 30 to 70%, the enhancement being larger the lower the electron energy at the interface. The backscattered electrons have low energy and are stopped within a few millimetres, so the shield is coated on the beam side with a low-Z layer such as wax or acrylic to absorb them. Ignoring backscatter risks a severe mucosal reaction."
+ },
+ {
+  "id": "eb-016",
+  "t": "ebeam",
+  "lv": 3,
+  "q": "An electron beam with a mean surface energy of 12 MeV and a practical range of 6.0 cm treats a lesion that lies over an internal lead shield at 2.0 cm water-equivalent depth. Using E<sub>z</sub> = E<sub>0</sub> (1 − z/R<sub>p</sub>) and the rule that about 0.5 mm of lead is needed per MeV at the shield, what is the minimum lead thickness, before any safety margin?",
+  "o": [
+   "2 mm",
+   "4 mm",
+   "6 mm",
+   "16 mm"
+  ],
+  "a": 1,
+  "x": "Mean energy at the shield = 12 × (1 − 2.0/6.0) = 8 MeV, so the lead needed is about 8 × 0.5 = 4 mm; in practice about 1 mm is added for safety. Using the surface energy gives 6 mm, which is thicker than necessary where space is limited; using the fraction z/R<sub>p</sub> itself gives 4 MeV and 2 mm, which would transmit electrons. Dividing by 0.5 instead of multiplying gives 16 mm."
+ },
+ {
+  "id": "eb-017",
+  "t": "ebeam",
+  "lv": 1,
+  "q": "How is the practical range R<sub>p</sub> of an electron beam obtained from its depth-dose curve?",
+  "o": [
+   "As the depth where the tangent to the steepest part of the falling curve meets the extrapolated bremsstrahlung tail",
+   "As the depth beyond the maximum at which the dose has fallen to 50% of its maximum value on the central axis",
+   "As the depth at which the measured dose first becomes indistinguishable from zero on the central axis",
+   "As the depth of the point of inflection, where the falling part of the curve has its steepest slope"
+  ],
+  "a": 0,
+  "x": "The practical range is found by drawing the tangent at the steepest point of the descending part of the curve and extending it to meet the straight-line extrapolation of the bremsstrahlung background; the depth of the intersection is R<sub>p</sub>. The 50% depth is R<sub>50</sub>, used to specify beam quality. The dose never falls to zero because of the X-ray tail, and the depth at which the tail begins is the maximum range, which is less precisely defined."
+ },
+ {
+  "id": "eb-018",
+  "t": "ebeam",
+  "lv": 3,
+  "q": "A slab of bolus with a sharp vertical edge covers half of an electron field on a flat surface. What dose pattern is expected a short distance below the surface, close to the line of the bolus edge?",
+  "o": [
+   "A uniform dose, because electrons scattered each way across the edge balance",
+   "A hot spot under the bolus and a cold spot under the uncovered side, because the bolus scatters electrons inwards",
+   "A cold spot on each side of the edge, because electrons are absorbed in the edge of the bolus",
+   "A hot spot under the uncovered side and a cold spot under the bolus, because electrons scatter out of the bolus edge"
+  ],
+  "a": 3,
+  "x": "Electrons passing through the bolus near its edge are scattered sideways, and some leave through its vertical face and land on the uncovered side; electrons travelling in air beside the edge are hardly scattered, so few cross the other way to replace them. Below the surface the uncovered side therefore gains electrons (hot spot) and the side under the bolus loses them (cold spot). The same happens beside any sharp step or dense inhomogeneity: dose rises on the side with less material. Tapering the edge of the bolus spreads the effect out."
+ },
+ {
+  "id": "eb-w01",
+  "t": "ebeam",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe the central-axis depth-dose curve of a 12 MeV electron beam in water. Define R<sub>100</sub>, R<sub>90</sub>, R<sub>50</sub> and R<sub>p</sub>, give approximate values from the rules of thumb, and explain the origin of the tail beyond R<sub>p</sub>.",
+  "points": [
+   "Surface dose is high, about 85 to 90% for 12 MeV, rising to a broad maximum (R<sub>100</sub>) at about 2 to 3 cm",
+   "R<sub>90</sub> (the therapeutic range) is the depth of the 90% dose beyond the maximum: about E/4 to E/3.2, roughly 3 to 3.8 cm (R<sub>80</sub> is about E/3, 4 cm)",
+   "Beyond R<sub>90</sub> the dose falls steeply; R<sub>50</sub> is the depth of the 50% dose, about 5 cm, and specifies beam quality (E<sub>0</sub> = 2.33 × R<sub>50</sub>, about 11 to 12 MeV)",
+   "R<sub>p</sub> is the depth where the tangent to the steepest part of the fall-off meets the extrapolated tail: about E/2 = 6 cm",
+   "The steep fall-off arises because electrons have a finite range (about 2 MeV lost per cm), blurred by range straggling and multiple scattering",
+   "The tail beyond R<sub>p</sub>, about 1 to 2% for 12 MeV, is bremsstrahlung produced mainly in the scattering foils and head, with some from the patient"
+  ],
+  "x": "A 12 MeV beam delivers a high surface dose, about 85 to 90% of the maximum, and rises to a broad maximum at R<sub>100</sub>, roughly 2 to 3 cm deep. R<sub>90</sub>, the therapeutic range, is the depth beyond the maximum where the dose has fallen to 90%, about E/4 to E/3.2, or 3 to 3.8 cm. The dose then falls steeply because electrons have a finite range, losing about 2 MeV per centimetre, with the slope blurred by scattering and straggling. R<sub>50</sub>, the 50% depth, is about 5 cm and gives the mean surface energy through E<sub>0</sub> = 2.33 × R<sub>50</sub>. The practical range R<sub>p</sub>, where the tangent to the steepest part of the fall-off meets the extrapolated background, is about E/2 = 6 cm. Beyond it only a tail of 1 to 2% remains: bremsstrahlung from the scattering foils, the head and, to a lesser extent, the patient."
+ },
+ {
+  "id": "eb-w02",
+  "t": "ebeam",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Explain why the inverse-square law cannot be applied to an electron beam from the nominal source position, what is meant by the effective SSD, and how it is measured.",
+  "points": [
+   "The electron beam does not diverge from a single point: electrons are scattered in the scattering foils, monitor chamber, air and collimators, so the beam appears to come from a virtual source",
+   "The effective SSD is the distance from a virtual point source to the surface which, used in the inverse-square law, correctly predicts the change of output with air gap",
+   "Measurement: readings at the depth of maximum dose with the phantom at the standard position (I<sub>0</sub>) and with a series of air gaps g (I<sub>g</sub>)",
+   "Plot √(I<sub>0</sub>/I<sub>g</sub>) against g: a straight line of slope 1/(f + d<sub>max</sub>), so f = 1/slope − d<sub>max</sub>",
+   "The effective SSD is usually shorter than the nominal SSD and depends on energy and field size (shorter for low energies and small fields), so it must be measured for each"
+  ],
+  "x": "Electrons leaving the accelerator are scattered by the foils, the monitor chamber, the air and the collimating surfaces, so at the patient they do not appear to diverge from the nominal source position, and electrons scattered from the applicator add a component that falls off quickly with distance. The effective SSD is the distance to a virtual point source that makes the inverse-square law reproduce the measured change in output with air gap. To find it, the reading at the depth of maximum dose is taken at the standard SSD, I<sub>0</sub>, and with several gaps g, I<sub>g</sub>. Plotting √(I<sub>0</sub>/I<sub>g</sub>) against g gives a straight line of slope 1/(f + d<sub>max</sub>), from which f follows. It is generally less than the nominal SSD, especially for low energies and small fields, so it is determined for each energy and applicator."
+ },
+ {
+  "id": "eb-w03",
+  "t": "ebeam",
+  "kind": "sa",
+  "marks": 5,
+  "q": "A superficial lesion on the lip is to be treated with electrons, with an internal lead shield behind the lip to protect the gums and teeth. Explain how the shield thickness is chosen, what happens to the dose at the tissue surface in front of the shield, and how this is managed.",
+  "points": [
+   "The lead must stop the electrons that reach it: a thickness in mm of about half the electron energy in MeV at the shield, plus about 1 mm for safety",
+   "The energy at the shield is lower than at the surface (E<sub>z</sub> = E<sub>0</sub> (1 − z/R<sub>p</sub>)), so a thinner shield is enough at depth than for a surface cut-out",
+   "Electrons are backscattered from the high-Z lead, raising the dose in the tissue in contact with its beam side by roughly 30 to 70%",
+   "The enhancement is greater for lower electron energy at the interface and falls off within a few millimetres upstream, because the backscattered electrons have low energy",
+   "The lead is coated on the beam side with a few millimetres of low-Z material (wax, acrylic or similar) to absorb the backscatter, and the extra thickness is allowed for in the fit and the dose"
+  ],
+  "x": "The shield has to stop the electrons that arrive at it. Their mean energy there is less than at the surface, approximately E<sub>0</sub> (1 − z/R<sub>p</sub>), and the lead needed is about 0.5 mm per MeV, with about 1 mm added as a margin; what passes the shield is then mainly bremsstrahlung. Lead, being of high atomic number, scatters many electrons backwards, so the dose in the tissue touching its beam-entry face is raised by roughly 30 to 70%, more at lower electron energies. The backscattered electrons are of low energy and penetrate only a few millimetres. The shield is therefore coated on the beam side with a few millimetres of low-Z material such as wax or acrylic, which absorbs them, and the total thickness and its effect on the dose are taken into account in planning."
+ }
+]

@@ -1,0 +1,1445 @@
+/* Beamline Lab x-ray imaging lab: the x-ray tube and its spectrum, the projection radiography chain, fluoroscopy and
+ * interventional dose, mammography dose, and CT dosimetry, for diagnostic imaging physics trainees.
+ *
+ * BL.xray holds every calculation so that tests and tutorials reproduce the numbers on the page. Energies are keV,
+ * tube potentials kV, thicknesses mm or cm as named, kerma in micrograys (uGy) unless the name says otherwise.
+ *
+ * Where the numbers come from:
+ *   attenuation and absorption   the NIST tables already in the engine (BL.kv.mat), plus the NIST pages read on 1 December 2026
+ *                                (xray_data.js: Mo, Rh, Ag, Se, Br, I, Cs, Ba, F, ICRU 44 adipose and breast tissue);
+ *   tungsten spectrum            BL.kv.spectrum (Kramers cross-section, the engine's stopping power); this file only adds an
+ *                                absolute scale (the radiation yield from the engine's stopping powers), ripple and the angle;
+ *   Mo, Rh, Ag spectra           a Kramers continuum with the same absolute scale argument (yield taken as proportional to Z),
+ *                                self-absorption in the anode and characteristic K lines whose strength follows the
+ *                                convention of the CT page: an approximate model, not a measured spectrum;
+ *   CT phantom dose              this program's Monte Carlo engine (tools/make_xray_ct.mjs), one photon energy at a time;
+ *   conversion factors           only those read for this page: AAPM Report 204 (Table 1A) and AAPM Report 96 (Table 3);
+ *   everything marked "typical"  a teaching value of this program, not a measurement of any product. */
+(function () {
+  'use strict';
+  const BL = window.BL, h = BL.h, fmt = BL.fmt;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ELEC_PER_MAS = 6.241509074e15, KEV_J = 1.602176634e-16, DE = 0.5, E0MIN = 10;
+  const parseTab = s => s.split(';').map(p => p.split(' ').map(Number));
+
+  // ====================================================================================================== materials
+  const MIX = { csi: ['Caesium iodide', 4.51, [['cs', 0.51155], ['i', 0.48845]]], bafbr: ['Barium fluorobromide', 4.56, [['ba', 0.58134], ['f', 0.08042], ['br', 0.33826]]] };
+  const cache = {};
+  const ALIAS = { molybdenum: 'mo', rhodium: 'rh', silver: 'ag', selenium: 'se', iodine: 'i', barium: 'ba' };
+  function mat(key) {
+    key = ALIAS[key] || key;
+    if (cache[key]) return cache[key];
+    const T = BL.xrayData && BL.xrayData.tabs, B = BL.B;
+    let m;
+    if (T && T[key]) {
+      const d = T[key], mp = parseTab(d.mu), ep = parseTab(d.en);
+      m = { key: key, name: d.name, rho: d.rho, mu: E => B.muAt(mp, E / 1000), en: E => B.muAt(ep, E / 1000) };
+    } else if (MIX[key]) {
+      const parts = MIX[key][2].map(p => [mat(p[0]), p[1]]);
+      m = { key: key, name: MIX[key][0], rho: MIX[key][1], mu: E => parts.reduce((s, p) => s + p[1] * p[0].mu(E), 0), en: E => parts.reduce((s, p) => s + p[1] * p[0].en(E), 0) };
+    } else if (key === 'gland') {
+      // Glandular tissue by extrapolation: the ICRU 44 "breast tissue" row is taken as a 50 % glandular mixture by mass (an assumption of this program).
+      const a = mat('adipose'), b = mat('breast');
+      m = { key: key, name: 'Glandular tissue (extrapolated)', rho: 1 / (2 / b.rho - 1 / a.rho), mu: E => 2 * b.mu(E) - a.mu(E), en: E => 2 * b.en(E) - a.en(E) };
+    } else m = BL.kv.mat(key);
+    return (cache[key] = m);
+  }
+  const breastCache = {};
+  // Breast of mass glandularity g (0 to 1): mass-weighted adipose and glandular tissue
+  function breast(g) {
+    g = clamp(g, 0, 1);
+    const k = g.toFixed(3);
+    if (breastCache[k]) return breastCache[k];
+    const a = mat('adipose'), d = mat('gland');
+    return (breastCache[k] = { key: 'breast', name: 'Breast, ' + Math.round(g * 100) + '% glandular', g: g, rho: 1 / ((1 - g) / a.rho + g / d.rho),
+      mu: E => (1 - g) * a.mu(E) + g * d.mu(E), en: E => (1 - g) * a.en(E) + g * d.en(E), enGland: d.en });
+  }
+
+  // ====================================================================================================== spectra
+  const ANODE = {
+    W: { name: 'Tungsten', Z: 74 },
+    Mo: { name: 'Molybdenum', Z: 42, key: 'mo', zOverA: 0.4377, edge: 20.0, lines: [[17.48, 100], [19.61, 25]] },
+    Rh: { name: 'Rhodium', Z: 45, key: 'rh', zOverA: 0.4373, edge: 23.22, lines: [[20.21, 100], [22.72, 25]] },
+    Ag: { name: 'Silver', Z: 47, key: 'ag', zOverA: 0.4357, edge: 25.51, lines: [[22.16, 100], [24.94, 25]] },
+  };   // K line energies and edges are rounded handbook values (typical); Kb/Ka intensity 0.25 is typical
+  const tungstenYield = {};
+  // Energy radiated as bremsstrahlung per electron (keV) for a thick tungsten target: the integral of S_rad / S_total over the slowing down
+  function radEnergy(kvp) {
+    const k = kvp.toFixed(3);
+    if (tungstenYield[k] !== undefined) return tungstenYield[k];
+    const B = BL.B, em = BL.kv.mat('tungsten').eng, n = 60, T0 = kvp;
+    let s = 0;
+    for (let i = 0; i <= n; i++) { const T = E0MIN + (T0 - E0MIN) * i / n, f = B.tab(em.sRad, T / 1000) / (B.tab(em.sColE, T / 1000) + B.tab(em.sRad, T / 1000)); s += f * (i === 0 || i === n ? 0.5 : 1); }
+    return (tungstenYield[k] = s * (T0 - E0MIN) / n + 0);
+  }
+  function rangeW(kvp) { return BL.B.tab(BL.kv.mat('tungsten').eng.range, kvp / 1000) * BL.kv.mat('tungsten').rho; }   // g/cm2
+  // Spread a spectrum given on an arbitrary grid onto bins of DE keV starting at 10 keV (bins split in proportion); lines stay separate
+  function rebin(E, w, nc, kvp) {
+    const nb = Math.max(1, Math.ceil((kvp - E0MIN) / DE)), bw = new Float64Array(nb);
+    const dE = nc > 1 ? E[1] - E[0] : DE;
+    for (let i = 0; i < nc; i++) {
+      const lo = E[i] - dE / 2 - E0MIN, hi = E[i] + dE / 2 - E0MIN;
+      for (let b = Math.max(0, Math.floor(lo / DE)); b <= Math.min(nb - 1, Math.floor(hi / DE - 1e-9)); b++) {
+        const o = Math.min(hi, (b + 1) * DE) - Math.max(lo, b * DE);
+        if (o > 0) bw[b] += w[i] * o / dE;
+      }
+    }
+    const En = [], wn = [];
+    for (let b = 0; b < nb; b++) { En.push(E0MIN + (b + 0.5) * DE); wn.push(bw[b]); }
+    for (let i = nc; i < E.length; i++) { En.push(E[i]); wn.push(w[i]); }
+    return { E: En, w: wn, nc: nb };
+  }
+  // Photons per electron and per bin of DE keV made in a thick target by an electron stopping from kvp: at each electron energy T the radiative stopping
+  // power S_rad(T) is spread over photon energies as dN/dE = S_rad / (T E) (the Kramers 1 / E shape), and the number of photons made at E is the sum over
+  // all T above E of that, weighted by 1 / S_total(T) (the path length per unit energy lost). The total energy radiated is the integral of S_rad / S_total
+  // dT, the radiation yield of the engine's stopping powers. Bins are those of rebin(): 10 keV upwards.
+  const genCache = {};
+  function genBins(kvp) {
+    const key = kvp.toFixed(3); if (genCache[key]) return genCache[key];
+    const B = BL.B, em = BL.kv.mat('tungsten').eng, nb = Math.max(1, Math.ceil((kvp - E0MIN) / DE)), q = new Float64Array(nb), out = new Float64Array(nb);
+    for (let j = 0; j < nb; j++) { const T = Math.min(kvp, E0MIN + (j + 0.5) * DE) / 1000, sr = B.tab(em.sRad, T), st = sr + B.tab(em.sColE, T); q[j] = sr / (T * 1000 * st); }   // per keV
+    let c = 0;
+    for (let j = nb - 1; j >= 0; j--) { c += q[j] * DE; out[j] = (c - 0.5 * q[j] * DE) / (E0MIN + (j + 0.5) * DE) * DE; }
+    return (genCache[key] = out);
+  }
+  // Photons per electron leaving the anode towards the patient at one tube potential, in the emission direction psi (degrees from the target face)
+  function tubeOne(an, kvp, psi) {
+    const A = ANODE[an] || ANODE.W, nb = Math.max(1, Math.ceil((kvp - E0MIN) / DE)), gm = genBins(kvp), zf = (an === 'W' || !ANODE[an]) ? 1 : A.Z / 74;
+    // below 5 degrees the kilovoltage model is not defined: the intensity is taken to fall linearly to nothing at the target face
+    const edge = psi < 5 ? clamp(psi / 5, 0, 1) : 1, pc = clamp(psi, 5, 60);
+    if (an === 'W' || !ANODE[an]) {
+      const s = BL.kv.spectrum({ kvp: kvp, angle: pc, dE: DE, lines: true }), g = BL.kv.spectrum({ kvp: kvp, angle: pc, dE: DE, lines: false, detour: 0 });
+      const r = rebin(s.E, s.w, s.nc, kvp), rg = rebin(g.E, g.w, g.nc, kvp);
+      let cs = 0, cn = 0;
+      for (let b = 0; b < nb; b++) { const c = rg.w[b] > 1e-30 ? gm[b] / rg.w[b] : 0; r.w[b] *= c * edge; if (r.E[b] > 40) { cs += c; cn++; } }
+      for (let i = nb; i < r.E.length; i++) r.w[i] *= (cn ? cs / cn : 1) * edge;
+      r.kLines = r.w.slice(nb).reduce((a, b) => a + b, 0); return r;
+    }
+    const E = [], w = [];
+    const mA = mat(A.key), cot = 1 / Math.tan(pc * Math.PI / 180), xbar = 0.5 * rangeW(kvp) * (0.4025 / A.zOverA);
+    let kr = 0, ge = 0;
+    for (let b = 0; b < nb; b++) { const e = E0MIN + (b + 0.5) * DE; E.push(e); w.push(zf * gm[b] * Math.exp(-mA.mu(e) * xbar * cot) * edge); ge += gm[b] / Math.max(1e-30, (kvp - e) / e * DE > 0 ? (kvp - e) / e * DE : 1e30) ; kr += (e < kvp ? (kvp - e) / e * DE : 0); }
+    let kl = 0;
+    if (kvp > A.edge) {
+      // line strength: the CT page's convention, in units of the Kramers continuum, converted to photons with the ratio of this model's continuum to the Kramers one
+      let nm = 0; for (let b = 0; b < nb; b++) nm += gm[b];
+      const s = 16 * Math.pow(kvp / A.edge - 1, 1.63) * (kr > 0 ? nm / kr : 0) * zf, sum = A.lines.reduce((a, l) => a + l[1], 0);
+      for (const l of A.lines) { const v = s * l[1] / sum * Math.exp(-mA.mu(l[0]) * xbar * cot) * edge; E.push(l[0]); w.push(v); kl += v; }
+    }
+    return { E: E, w: w, nc: nb, kLines: kl };
+  }
+  /* The spectrum leaving the tube window, in photons per electron into all directions. o: { anode: 'W' | 'Mo' | 'Rh' | 'Ag', kvp, angle (degrees),
+   * ripple (per cent: the potential is spread evenly between kvp and kvp (1 - ripple / 100)), psi (emission direction from the target face; default the anode angle) } */
+  function tube(o) {
+    const an = o.anode || 'W', kvp = clamp(+o.kvp || 80, 20, 150), ang = clamp(o.angle === undefined ? 12 : +o.angle, 5, 30), psi = o.psi === undefined ? ang : o.psi;
+    const rip = clamp((+o.ripple || 0) / 100, 0, 0.9);
+    if (rip < 0.005) return tubeOne(an, kvp, psi);
+    const n = 6, parts = [];
+    for (let j = 0; j < n; j++) parts.push(tubeOne(an, Math.max(15, kvp * (1 - rip * (j + 0.5) / n)), psi));
+    // sum bins on the common grid of the peak potential; lines by energy
+    const nb = Math.max(1, Math.ceil((kvp - E0MIN) / DE)), E = [], w = new Array(nb).fill(0), lines = {};
+    for (let b = 0; b < nb; b++) E.push(E0MIN + (b + 0.5) * DE);
+    for (const p of parts) {
+      for (let b = 0; b < p.nc; b++) w[b] += p.w[b] / n;
+      for (let i = p.nc; i < p.E.length; i++) lines[p.E[i]] = (lines[p.E[i]] || 0) + p.w[i] / n;
+    }
+    let kl = 0;
+    for (const e of Object.keys(lines).map(Number).sort((a, b) => a - b)) { E.push(e); w.push(lines[e]); kl += lines[e]; }
+    return { E: E, w: w, nc: nb, kLines: kl };
+  }
+  const withKvp = (s, kvp) => Object.assign({ kvp: kvp }, s);
+  function filter(spec, key, mm) {
+    if (!(mm > 0)) return spec;
+    const m = mat(key), t = m.rho * mm / 10;
+    return Object.assign({}, spec, { w: spec.w.map((v, i) => v * Math.exp(-m.mu(spec.E[i]) * t)) });
+  }
+  const transmit = (spec, layers) => layers.reduce((s, l) => filter(s, l[0], l[1] * (l[2] || 1)), spec);
+  /* The beam as built. o: tube options plus inh (inherent filtration, mm Al), be (beryllium window, mm), add: [[material key, mm], ...] (added filtration) */
+  function beam(o) {
+    let s = tube(o);
+    s = filter(s, 'aluminium', +o.inh || 0);
+    s = filter(s, 'beryllium', +o.be || 0);
+    for (const a of o.add || []) s = filter(s, a[0], +a[1] || 0);
+    s.kvp = +o.kvp; return s;
+  }
+  // Air kerma (uGy) at `dist` cm from the focus on the axis, per mAs (isotropic emission assumed: the real thick-target emission is anisotropic)
+  function kermaPerMAs(spec, dist) {
+    const K = BL.kv.kerma(spec, 'air');          // keV cm2/g per electron into 4 pi
+    return K * KEV_J * 1000 * ELEC_PER_MAS / (4 * Math.PI * (dist || 100) * (dist || 100)) * 1e6;
+  }
+  // Fluence (photons per cm2) per uGy of air kerma for a spectrum
+  function fluencePerUGy(spec) {
+    const air = mat('air'); let n = 0, k = 0;
+    for (let i = 0; i < spec.E.length; i++) { n += spec.w[i]; k += spec.w[i] * spec.E[i] * KEV_J * 1000 * air.en(spec.E[i]); }
+    return n / k * 1e-6;
+  }
+  const meanEnergy = s => BL.kv.meanEnergy(s);
+  const hvlAl = s => BL.kv.hvl(s, 'aluminium');
+  const transmissionOf = (s, key, mm) => BL.kv.transmission(s, key, mm);
+  // Relative air kerma across the anode-cathode direction of the field (heel effect). Returns points at lateral positions x (cm at the detector plane, + towards the anode)
+  function heel(o, sid, len) {
+    const ang = clamp(o.angle === undefined ? 12 : +o.angle, 5, 30), pts = [];
+    const Kat = a => BL.kv.kerma(beam(Object.assign({}, o, { psi: a })), 'air'), cot = a => 1 / Math.tan(a * Math.PI / 180);
+    const K0 = Kat(ang), K5 = Kat(5), K7 = Kat(7), rate = Math.log(K7 / K5) / (cot(5) - cot(7));
+    // below 5 degrees the spectrum model is not defined: the path in the target is carried on with the attenuation rate found between 5 and 7 degrees
+    for (let i = 0; i <= 12; i++) {
+      const x = -len / 2 + len * i / 12, d = Math.atan(x / sid) * 180 / Math.PI, psi = ang - d;
+      const K = (psi >= 5 ? Kat(Math.min(psi, 60)) : K5 * Math.exp(-rate * (cot(Math.max(psi, 0.3)) - cot(5)))) / K0, c = Math.cos(d * Math.PI / 180);
+      pts.push({ x: x, psi: psi, tube: K, receptor: K * c * c * c });
+    }
+    return pts;
+  }
+
+  // ====================================================================================================== scatter and grids
+  // Water-equivalent mass thickness (g/cm2) of a column of slabs { tissue, bone, lung } in cm
+  const RHO = { tissue: 1.05, bone: 1.92, lung: 0.26 };
+  const massThick = c => (c.tissue || 0) * RHO.tissue + (c.bone || 0) * RHO.bone + (c.lung || 0) * RHO.lung;
+  const thickCm = c => (c.tissue || 0) + (c.bone || 0) + (c.lung || 0);
+  const KEYS = { tissue: 'muscle', bone: 'bone', lung: 'lung' };
+  const layersOf = c => ['tissue', 'bone', 'lung'].map(k => [KEYS[k], 10 * (c[k] || 0)]);      // millimetres
+  /* Scatter-to-primary ratio at the exit surface for a field of area A (cm2) and mass thickness tw (g/cm2): the program's own empirical shape,
+   * rising as the square of thickness and saturating with field area; it is a teaching model, not a fit to published data. */
+  function sprModel(tw, A, gap) {
+    const sat = 0.0085 * tw * tw, F = A / (A + 3.5 * Math.max(tw, 1));
+    const a = 30, gapF = gap > 0 ? Math.pow(a / (a + gap), 2) : 1;
+    return sat * F * gapF;
+  }
+  const GRID_DEF = { ratio: 10, freq: 40, strip: 0.02, inter: 'aluminium', f0: 150 };
+  // Grid transmission of primary at tangent tilt tan (mismatch between strip direction and ray), and of scattered photons averaged over direction. E in keV.
+  function gridT(g, E, tan) {
+    const pitch = 10 / g.freq, D = pitch - g.strip, hh = g.ratio * D, mi = mat(g.inter === 'fibre' ? 'graphite' : g.inter).mu(E) * mat(g.inter === 'fibre' ? 'graphite' : g.inter).rho / 10, mp = mat('lead').mu(E) * mat('lead').rho / 10;
+    const t = Math.abs(tan || 0), open = Math.max(0, D - hh * t);
+    const Tp = (open * Math.exp(-mi * hh * Math.sqrt(1 + t * t)) + g.strip * Math.exp(-mp * hh) + Math.min(hh * t, D) * 0.0) / pitch;
+    let num = 0, den = 0;
+    for (let th = 1; th < 90; th += 2) for (let ph = 0; ph < 180; ph += 10) {
+      const T = th * Math.PI / 180, wgt = Math.cos(T) * Math.sin(T), tx = Math.tan(T) * Math.cos(ph * Math.PI / 180);
+      const f = Math.max(0, D - hh * Math.abs(tx)) * Math.exp(-mi * hh / Math.cos(T)) / pitch;
+      num += f * wgt; den += wgt;
+    }
+    return { Tp: Tp, Ts: num / den, h: hh, D: D, pitch: pitch };
+  }
+  // Tangent of the mismatch between a focused grid and the ray at lateral distance x (cm) from the centre: SID d, focal distance f0, decentring e, tilt (radians)
+  const mismatch = (x, d, f0, e, tilt) => x / d - (x - (e || 0)) / f0 + (tilt || 0);
+  const bucky = (spr, Tp, Ts) => (1 + spr) / (Tp + Ts * spr);
+
+  // ====================================================================================================== detectors
+  const DETECTORS = {
+    cr: { id: 'cr', name: 'Computed radiography (BaFBr:Eu storage phosphor)', comp: 'bafbr', cw: 50, cwMax: 120, isw: 0.55, pitch: 0.175, ke: 0.04, target: 5.0 },
+    csi: { id: 'csi', name: 'Indirect flat panel (CsI scintillator)', comp: 'csi', cw: 150, cwMax: 300, isw: 0.78, pitch: 0.15, ke: 0.02, target: 2.5 },
+    se: { id: 'se', name: 'Direct flat panel (amorphous selenium)', comp: 'se', cw: 215, cwMax: 400, isw: 0.9, pitch: 0.14, ke: 0.02, target: 3.0 },
+  };   // coating weights in mg/cm2, Swank-type factor, pixel pitch (mm), electronic noise (uGy equivalent) and receptor target kerma are typical teaching values
+  const absorb = (det, cw, E) => 1 - Math.exp(-mat(det.comp).mu(E) * cw / 1000);
+  function detectorFigures(det, cw, spec) {
+    let n = 0, a = 0;
+    for (let i = 0; i < spec.E.length; i++) { n += spec.w[i]; a += spec.w[i] * absorb(det, cw, spec.E[i]); }
+    return { eta: a / n, dqe0: det.isw * a / n };
+  }
+  /* Relative standard deviation of one pixel (a square of side `pix` mm) at detector air kerma K (uGy): photon statistics through the absorbed
+   * fraction and the information factor, plus electronic noise given as an equivalent kerma. */
+  function pixelNoise(det, cw, spec, K, pix) {
+    const f = detectorFigures(det, cw, spec), phi = K * fluencePerUGy(spec) / 100, N = phi * pix * pix * f.dqe0;   // photons per mm2
+    return { rel: Math.sqrt(1 / Math.max(N, 1e-9) + Math.pow(det.ke / Math.max(K, 1e-9), 2)), N: N, dqe0: f.dqe0, eta: f.eta, phi: phi };
+  }
+  const eiOf = K => 100 * K;                                  // the program's formula: EI = 100 x detector kerma in uGy
+  const diOf = (ei, eiT) => 10 * Math.log10(ei / eiT);
+
+  // ====================================================================================================== the radiography chain
+  const PATIENTS = {
+    chest: { name: 'Chest PA, adult', fieldX: 35, fieldY: 43, sid: 180, grid: true, w: [0.38, 0.24, 0.38], cols: [{ name: 'Right lung', tissue: 5, lung: 15, bone: 1.0 }, { name: 'Mediastinum', tissue: 16, lung: 0, bone: 3.0 }, { name: 'Left lung', tissue: 5, lung: 15, bone: 1.0 }] },
+    abdomen: { name: 'Abdomen AP, adult', fieldX: 35, fieldY: 43, sid: 115, grid: true, w: [0.33, 0.34, 0.33], cols: [{ name: 'Right flank', tissue: 18, lung: 0, bone: 1.0 }, { name: 'Spine', tissue: 17, lung: 0, bone: 3.0 }, { name: 'Left flank', tissue: 18, lung: 0, bone: 1.0 }] },
+    extremity: { name: 'Knee AP, adult', fieldX: 18, fieldY: 24, sid: 100, grid: false, w: [0.33, 0.34, 0.33], cols: [{ name: 'Medial', tissue: 8, lung: 0, bone: 2.0 }, { name: 'Joint', tissue: 8, lung: 0, bone: 3.5 }, { name: 'Lateral', tissue: 8, lung: 0, bone: 2.0 }] },
+    child: { name: 'Chest PA, small child', fieldX: 24, fieldY: 28, sid: 150, grid: false, w: [0.38, 0.24, 0.38], cols: [{ name: 'Right lung', tissue: 2, lung: 7, bone: 0.4 }, { name: 'Mediastinum', tissue: 7, lung: 0, bone: 1.2 }, { name: 'Left lung', tissue: 2, lung: 7, bone: 0.4 }] },
+  };
+  const HABITUS = { thin: 0.8, average: 1, large: 1.25 };
+  function patientCols(pk, habitus) {
+    const P = PATIENTS[pk] || PATIENTS.chest, f = HABITUS[habitus] || 1;
+    return P.cols.map(c => ({ name: c.name, tissue: c.tissue * f, lung: c.lung * f, bone: c.bone }));
+  }
+  const RCFG = { patient: 'chest', habitus: 'average', anode: 'W', kvp: 120, mas: 2, inh: 2.5, add: [], ripple: 5, sid: 180, gap: 0, fieldX: 35, fieldY: 43, grid: true, ratio: 10, freq: 40, strip: 0.02, f0: 180, inter: 'aluminium',
+    det: 'csi', cw: 150, aec: true, chambers: [0, 2], density: 0, backup: 100, detail: 1, offset: 0, tilt: 0, bsf: 1.35, step: 1.25 };
+  /* One exposure of the chain. cfg as RCFG. Returns per-column results (kerma at the detector per mAs, SPR, grid, noise, exposure index), the mAs used
+   * (set by the automatic exposure control if cfg.aec), entrance surface air kerma and the contrast of an aluminium detail. */
+  function chain(cfg) {
+    const c = Object.assign({}, RCFG, cfg), P = PATIENTS[c.patient] || PATIENTS.chest, det = DETECTORS[c.det] || DETECTORS.csi;
+    const bm = beam({ anode: c.anode, kvp: c.kvp, ripple: c.ripple, angle: 12, inh: c.inh, add: c.add }), K1m = kermaPerMAs(bm, 100);
+    const cols = patientCols(c.patient, c.habitus), A = c.fieldX * c.fieldY, tpat = Math.max(...cols.map(thickCm));
+    const ssd = c.sid - c.gap - tpat, Eg = meanEnergy(transmit(bm, layersOf(cols[0])));
+    const Kfree = K1m * Math.pow(100 / c.sid, 2), Kskin = K1m * Math.pow(100 / ssd, 2);
+    const grid = c.grid ? { ratio: c.ratio, freq: c.freq, strip: c.strip, inter: c.inter, f0: c.f0 } : null;
+    const out = cols.map((col, i) => {
+      const st = transmit(bm, layersOf(col)), Kp = kermaPerMAs(st, 100) * Math.pow(100 / c.sid, 2);
+      const tw = massThick(col), spr = sprModel(tw, A, c.gap), E = meanEnergy(st);
+      let Tp = 1, Ts = 1, tan = 0;
+      if (grid) {
+        const xs = (i - 1) * 0.3 * c.fieldX; tan = mismatch(xs, c.sid, c.f0, c.offset, c.tilt * Math.PI / 180);
+        const g = gridT(grid, E, tan); Tp = g.Tp; Ts = g.Ts;
+      }
+      const Kd = Kp * Tp + Kp * spr * Ts;
+      let detail = null;
+      if (c.detail > 0) {
+        const Kp2 = kermaPerMAs(transmit(st, [['aluminium', c.detail]]), 100) * Math.pow(100 / c.sid, 2), dK = (Kp - Kp2) * Tp;
+        detail = { dK: dK, contrast: dK / Kd, contrastNoGrid: (Kp - Kp2) / (Kp * (1 + spr)), primaryContrast: (Kp - Kp2) / Kp };
+      }
+      return { name: col.name, w: P.w[i], tw: tw, thick: thickCm(col), Kp: Kp, spr: spr, Tp: Tp, Ts: Ts, tan: tan, Kd: Kd, E: E, spec: st, detail: detail, bucky: bucky(spr, Tp, Ts) };
+    });
+    // exposure: automatic exposure control or the manual mAs
+    const density = Math.pow(c.step, c.density), target = det.target * density;
+    let mas = +c.mas, backup = false;
+    if (c.aec) {
+      const ch = (c.chambers && c.chambers.length ? c.chambers : [1]).map(i => out[i]), reading = ch.reduce((s, r) => s + r.Kd, 0) / ch.length;
+      mas = target / reading;
+      if (mas > c.backup) { mas = c.backup; backup = true; }
+    }
+    const eiT = eiOf(det.target);
+    for (const r of out) {
+      r.K = r.Kd * mas; r.ei = eiOf(r.K); r.di = diOf(r.ei, eiT);
+      const nz = pixelNoise(det, c.cw, r.spec, r.K, det.pitch); r.noise = nz.rel; r.N = nz.N; r.dqe0 = nz.dqe0;
+      const n1 = pixelNoise(det, c.cw, r.spec, r.K, 1);
+      r.noise1mm = n1.rel;
+      if (r.detail) { r.detail.cnr = r.detail.contrast / r.noise; r.detail.snrObj = d => r.detail.contrast / n1.rel * (d / 1); }
+    }
+    return { cfg: c, cols: out, mas: mas, backup: backup, target: target, eiT: eiT, K1m: K1m, esak: Kskin * mas / 1000, esakPerMAs: Kskin, free: Kfree * mas, ssd: ssd, tpat: tpat, hvl: hvlAl(bm).hvl1, meanE: meanEnergy(bm), det: det, beam: bm,
+      grid: grid, Eg: Eg, kvp: c.kvp };
+  }
+  // Rose-style detectability of a disc of diameter d (mm) against pixels of 1 mm side: the signal-to-noise ratio of its mean over d^2 pi / 4 pixels
+  const roseSNR = (contrast, noise1mm, d) => contrast / noise1mm * Math.sqrt(Math.PI / 4) * d;
+
+  // ====================================================================================================== fluoroscopy
+  const FLUORO = { mode: 'normal', rate: 15, width: 10, fov: 32, fovMax: 40, recv: 'fpd', sid: 100, ssd: 65, thick: 22, filt: 0.2, grid: true, kvmax: 120, mamax: 1000, collim: 1, minutes: 5,
+    cine: 0, cineFrames: 0, table: 0.85, bsf: 1.35 };
+  const FL_RATE = { low: 0.4, normal: 0.8, high: 1.6 };      // uGy per second at the image receptor: this program's teaching settings
+  const FL_CINE = 0.15;                                     // uGy per cine frame at the image receptor (teaching value)
+  const flFactor = (f, recv) => Math.pow(f.fovMax / f.fov, recv === 'ii' ? 2 : 0);
+  /* Automatic dose rate control for one thickness of tissue (cm, water-like): the potential rises with thickness along a fixed curve, the tube current
+   * is set to give the wanted air kerma at the receptor. Returns kVp, mA, entrance air kerma rates at the interventional reference point (mGy per min). */
+  const flMemo = {};
+  function fluoroRate(cfg, thick, cine) {
+    const f = Object.assign({}, FLUORO, cfg), t = thick === undefined ? f.thick : thick;
+    const key = [f.mode, f.rate, f.width, f.fov, f.recv, f.sid, f.filt, f.grid, f.kvmax, f.mamax, f.collim, Math.round(t * 10), cine ? 1 : 0].join('|');
+    if (flMemo[key]) return flMemo[key];
+    return (flMemo[key] = fluoroRate0(f, t, cine));
+  }
+  function fluoroRate0(f, t, cine) {
+    let kvp = clamp(52 + 1.6 * t, 55, f.kvmax), ma = 0, tries = 0, Krec = 0;
+    const perFrame = cine ? FL_CINE : FL_RATE[f.mode] * flFactor(f, f.recv) / f.rate;     // uGy at the receptor in one frame
+    const grid = f.grid ? { ratio: 10, freq: 40, strip: 0.02, inter: 'aluminium', f0: f.sid } : null;
+    while (tries++ < 40) {
+      const bm = beam({ anode: 'W', kvp: kvp, ripple: 0, angle: 10, inh: 2.5, add: f.filt > 0 ? [['copper', f.filt]] : [] }), st = transmit(bm, [['muscle', 10 * t]]);
+      const Kp = kermaPerMAs(st, 100) * Math.pow(100 / f.sid, 2), spr = sprModel(t * 1.05, 400 * f.collim, 0);
+      let Tp = 1, Ts = 1; if (grid) { const g = gridT(grid, meanEnergy(st), 0); Tp = g.Tp; Ts = g.Ts; }
+      const Kd = Kp * Tp + Kp * spr * Ts, mAs = perFrame / Kd, width = (cine ? 6 : f.width) / 1000;
+      ma = mAs / width; Krec = Kd;
+      if (ma <= f.mamax || kvp >= f.kvmax) break;
+      kvp += 2;
+    }
+    const bm = beam({ anode: 'W', kvp: kvp, ripple: 0, angle: 10, inh: 2.5, add: f.filt > 0 ? [['copper', f.filt]] : [] });
+    const K1m = kermaPerMAs(bm, 100), mAsF = ma * (cine ? 6 : f.width) / 1000, Kirp = K1m * Math.pow(100 / 60, 2) * mAsF;      // uGy per frame at the reference point, 60 cm from the focus
+    const rate = cine ? 15 : f.rate;
+    return { kvp: kvp, ma: ma, mAsFrame: mAsF, irpFrame: Kirp, irpRate: Kirp * rate / 1000 * 60, limited: ma > f.mamax + 1e-9, perFrame: perFrame, rate: rate, recvKerma: perFrame, Kd: Krec };
+  }
+  // Skin entrance field (cm) of a field that covers `fov` cm at the receptor
+  const skinField = (f, ssd) => f.fov * f.collim * ssd / f.sid;
+  // Torso as an ellipse of semi-axes a (lateral) and b (front to back); radius along the direction alpha (degrees, 0 = from the patient's back)
+  function torsoR(alpha, a, b) { const t = alpha * Math.PI / 180, s = Math.sin(t), c = Math.cos(t); return a * b / Math.sqrt(b * b * s * s + a * a * c * c); }
+  /* Skin dose map for a sequence of events { angle, z (cm along the patient), fluoro (s), cine (frames) }. The map covers 0 to 360 degrees around the torso and
+   * the length of the patient; dose in Gy. */
+  function skinMap(cfg, evList, o) {
+    o = o || {};
+    const f = Object.assign({}, FLUORO, cfg), a = o.a || 16, b = o.b || 11, siso = o.siso || (f.ssd + torsoR(0, o.a || 16, o.b || 11)), nx = 72, nz = 40, zlen = o.zlen || 60, zc = zlen / 2;
+    const v = new Float32Array(nx * nz), events = []; let kap = 0, kar = 0;
+    for (const ev of evList) {
+      const al = ev.angle, R = torsoR(al, a, b), ssd = siso - R, thick = f.thick * R / torsoR(0, a, b), sec = ev.fluoro || 0, fr = ev.cine || 0;
+      const fx = Object.assign({}, f, { ssd: ssd }), nf = fluoroRate(fx, thick, false), nc = fr > 0 ? fluoroRate(fx, thick, true) : null;
+      const fld = skinField(f, ssd), area = fld * fld;
+      const kirp = nf.irpFrame * nf.rate * sec / 1e3 + (nc ? nc.irpFrame * fr / 1e3 : 0);     // mGy at the reference point
+      kar += kirp / 1000;
+      const skinK = kirp / 1000 * Math.pow(60 / ssd, 2) * f.table * f.bsf;       // Gy at the skin
+      const kapEv = kirp / 1000 * Math.pow(60 / ssd, 2) * area;                   // Gy cm2 (the air kerma at the skin plane times the field area there, no backscatter)
+      kap += kapEv;
+      events.push({ angle: al, z: ev.z || 0, ssd: ssd, kvp: nf.kvp, kar: kirp, skinK: skinK, kap: kapEv, thick: thick });
+      const halfA = Math.atan(fld / 2 / R) * 180 / Math.PI, halfZ = fld / 2;
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+        const ang = (i + 0.5) * 360 / nx, dz = (j + 0.5) * zlen / nz - zc - (ev.z || 0);
+        let da = Math.abs(((ang - al + 540) % 360) - 180);
+        const pa = 0.5 * (1 + Math.tanh((halfA - da) / 3)), pz = 0.5 * (1 + Math.tanh((halfZ - Math.abs(dz)) / 0.8));
+        v[j * nx + i] += skinK * pa * pz;
+      }
+    }
+    let peak = 0, pi = 0; for (let i = 0; i < v.length; i++) if (v[i] > peak) { peak = v[i]; pi = i; }
+    return { v: v, nx: nx, nz: nz, zlen: zlen, peak: peak, peakAt: [(pi % nx) * 360 / nx, Math.floor(pi / nx)], kap: kap, kar: kar, events: events };
+  }
+  const SCATTER_1M = 1e-3 / 400;      // scattered air kerma at 1 m at 90 degrees per unit incident air kerma and field area (cm2): typical order, for teaching
+  // Staff air kerma rate (uGy per hour) at distance d (cm) from the isocentre for a KAP rate (Gy cm2 per minute) and lead equivalence of the apron (mm)
+  function staffRate(kapRate, d, pb, kvp) {
+    const bm = beam({ anode: 'W', kvp: kvp || 80, ripple: 0, angle: 10, inh: 2.5, add: [['copper', 0.2]] }), sc = transmit(bm, [['muscle', 100]]);
+    const T = pb > 0 ? transmissionOf(sc, 'lead', pb) : 1;
+    return { bare: SCATTER_1M * kapRate * 60 * 1e6 * Math.pow(100 / d, 2), T: T, behind: SCATTER_1M * kapRate * 60 * 1e6 * Math.pow(100 / d, 2) * T };
+  }
+
+  // ====================================================================================================== mammography
+  const MAMMO_COMBOS = [
+    { id: 'momo', label: 'Mo / Mo 30 um', anode: 'Mo', add: [['molybdenum', 0.030]], kvp: 28 },
+    { id: 'morh', label: 'Mo / Rh 25 um', anode: 'Mo', add: [['rhodium', 0.025]], kvp: 29 },
+    { id: 'rhrh', label: 'Rh / Rh 25 um', anode: 'Rh', add: [['rhodium', 0.025]], kvp: 29 },
+    { id: 'wrh', label: 'W / Rh 50 um', anode: 'W', add: [['rhodium', 0.050]], kvp: 29 },
+    { id: 'wag', label: 'W / Ag 50 um', anode: 'W', add: [['silver', 0.050]], kvp: 30 },
+    { id: 'wal', label: 'W / Al 0.5 mm', anode: 'W', add: [['aluminium', 0.5]], kvp: 30 },
+  ];
+  const MCFG = { combo: 'momo', kvp: 28, mas: 100, t: 4.5, g: 0.5, fdd: 65, paddle: 2, scatter: 1 };
+  function mammoBeam(c) {
+    const co = MAMMO_COMBOS.find(x => x.id === c.combo) || MAMMO_COMBOS[0];
+    const angle = co.anode === 'W' ? 6 : 12;
+    return beam({ anode: co.anode, kvp: c.kvp, angle: angle, ripple: 4, inh: 0, be: 0.8, add: co.add.concat(c.paddle > 0 ? [['pmma', c.paddle]] : []) });
+  }
+  /* Mean glandular dose per unit incident air kerma (primary photons only): the energy fluence of the primary beam averaged through the slab, times the
+   * mass energy-absorption coefficient of glandular tissue, over the incident air kerma. Scattered photons inside the breast add to it: sc is a factor for them
+   * (1 = primary only; BL.xray.scatterFactor gives one from the engine). Backscatter is not part of the incident air kerma. */
+  function dgn(spec, t, g, sc) {
+    const br = breast(g), gl = mat('gland'), air = mat('air');
+    let num = 0, den = 0;
+    for (let i = 0; i < spec.E.length; i++) {
+      const E = spec.E[i], mu = br.mu(E) * br.rho, f = Math.abs(mu * t) < 1e-9 ? 1 : (1 - Math.exp(-mu * t)) / (mu * t);
+      num += spec.w[i] * E * gl.en(E) * f; den += spec.w[i] * E * air.en(E);
+    }
+    return num / den * (sc || 1);
+  }
+  function mammo(cfg) {
+    const c = Object.assign({}, MCFG, cfg), bm = mammoBeam(c), K1m = kermaPerMAs(bm, 100), ssd = c.fdd - c.t, iak = K1m * Math.pow(100 / ssd, 2) * c.mas / 1000;   // mGy
+    const dg = dgn(bm, c.t, c.g, c.scatter), hv = hvlAl(bm);
+    // primary air kerma at the detector behind the breast, per mAs
+    const br = breast(c.g), E = bm.E, w = bm.w.map((v, i) => v * Math.exp(-br.mu(E[i]) * br.rho * c.t)), recv = kermaPerMAs(Object.assign({}, bm, { w: w }), 100) * Math.pow(100 / c.fdd, 2);
+    return { beam: bm, K1m: K1m, ssd: ssd, iak: iak, dgn: dg, mgd: iak * dg, hvl: hv.hvl1, hc: hv.hc, meanE: meanEnergy(bm), recvPerMAs: recv, cfg: c };
+  }
+  // Mean glandular dose at the mAs that gives the same primary air kerma at the detector (uGy) for each thickness: the behaviour of an exposure control
+  function mammoVsThickness(cfg, ts, ref) {
+    return ts.map(t => { const m = mammo(Object.assign({}, cfg, { t: t, mas: 1 })), mas = ref / m.recvPerMAs; return [t, m.mgd * mas, mas, m.dgn, m.hvl]; });
+  }
+  // Scatter inside the breast from the engine: a water slab (a stand-in for breast tissue) under a point source; the ratio of the dose to the primary dose, averaged over the slab.
+  // Returns a job to run in slices: { step(n), result() }.
+  function scatterJob(spec, t) {
+    const sp = Object.assign({}, spec, { nc: spec.nc }), job = BL.kv.mcJob({ spec: sp, diam: 18, ssd: 60, depth: Math.max(1.5, t + 0.5), h: 0.1, margin: 6 });
+    return { job: job, step(n) { BL.kv.mcRun(job, n); return job.nb * job.bn; }, result() {
+      const r = BL.kv.mcResult(job); if (!r.z.length) return null;
+      let s = 0, sp2 = 0;
+      for (let i = 0; i < r.z.length; i++) if (r.z[i] <= t) { const wgt = job.prim[i]; s += r.S[i] * wgt; sp2 += wgt; }
+      return { n: r.n, factor: s / sp2, bsf: r.bsf, err: r.bsfErr };
+    } };
+  }
+
+  // ====================================================================================================== CT dosimetry
+  const CT_PH = { head: { d: 16, name: 'Head phantom, 16 cm PMMA', lam: 30 }, body: { d: 32, name: 'Body phantom, 32 cm PMMA', lam: 50 } };   // lam: decay length (mm) of the scatter tail along z: a program assumption
+  const ctTab = (ph, E, pos) => {
+    const T = BL.xrayData && BL.xrayData.ct; if (!T) return NaN;
+    const En = T.energies, row = T.res[ph], k = pos === 'c' ? 0 : 2;
+    if (E <= En[0]) return row[En[0]][pos][0];
+    for (let i = 1; i < En.length; i++) if (E <= En[i]) { const f = (E - En[i - 1]) / (En[i] - En[i - 1]); return row[En[i - 1]][pos][0] * (1 - f) + row[En[i]][pos][0] * f; }
+    return row[En[En.length - 1]][pos][0];
+  };
+  // Primary-only dose per unit incident air kerma at radius r in a PMMA cylinder of radius R, averaged over all view directions (parallel beam)
+  function primaryFrac(E, r, R) {
+    const m = mat('pmma'), mu = m.mu(E) * m.rho; let s = 0; const n = 90;
+    for (let i = 0; i < n; i++) { const p = (i + 0.5) * 2 * Math.PI / n, l = Math.sqrt(Math.max(0, R * R - r * r * Math.sin(p) * Math.sin(p))) + r * Math.cos(p); s += Math.exp(-mu * l); }
+    return s / n * m.en(E) / mat('air').en(E);
+  }
+  // The share of a z-profile (a rectangle of width B mm, scatter tail of decay length lam mm carrying a share s of the dose) that falls within +-50 mm
+  function collect(B, lam, s) {
+    const half = B / 2; let inside = 0, tot = 0; const dz = 0.5;
+    for (let z = -400; z <= 400; z += dz) {
+      // scatter profile: the rectangle convolved with an exponential kernel (closed form)
+      const a = (z + half) / lam, b = (z - half) / lam, F = u => (u <= 0 ? 0.5 * Math.exp(u) : 1 - 0.5 * Math.exp(-u)), sc = (F(a) - F(b)) / B * lam;
+      const val = (Math.abs(z) <= half ? (1 - s) / B : 0) + s * sc;
+      tot += val * dz; if (Math.abs(z) <= 50) inside += val * dz;
+    }
+    return inside / tot;
+  }
+  const CTCFG = { kvp: 120, mas: 200, N: 64, T: 0.625, pitch: 1, L: 40, phantom: 'body', add: 5, angle: 10, sid: 60, ripple: 0, scatterLen: 1 };
+  /* CTDI100 (mGy) at the centre and the periphery of a PMMA phantom for one rotation: the free-in-air air kerma at the isocentre times the dose in the phantom per
+   * unit air kerma (engine tables, spectrum-weighted) times the share collected by a 100 mm chamber. */
+  function ctdi(cfg) {
+    const c = Object.assign({}, CTCFG, cfg), ph = CT_PH[c.phantom] || CT_PH.body, B = c.N * c.T, R = ph.d / 2;
+    const bm = beam({ anode: 'W', kvp: c.kvp, angle: c.angle, ripple: c.ripple, inh: 2.5, add: [['aluminium', c.add]] });
+    const K1m = kermaPerMAs(bm, 100), Kair = K1m * Math.pow(100 / c.sid, 2) * c.mas / 1000;      // mGy per rotation at the isocentre
+    const air = mat('air'); let wk = 0, rc = 0, rp = 0, pc = 0, pp = 0;
+    for (let i = 0; i < bm.E.length; i++) {
+      const E = bm.E[i], k = bm.w[i] * E * air.en(E); wk += k;
+      rc += k * ctTab(c.phantom, E, 'c'); rp += k * ctTab(c.phantom, E, 'p');
+      pc += k * Math.min(primaryFrac(E, 0, R), ctTab(c.phantom, E, 'c')); pp += k * Math.min(primaryFrac(E, R - 1, R), ctTab(c.phantom, E, 'p'));
+    }
+    rc /= wk; rp /= wk; pc /= wk; pp /= wk;
+    const sc = clamp(1 - pc / rc, 0, 1), sp = clamp(1 - pp / rp, 0, 1), lam = ph.lam * c.scatterLen;
+    const ec = collect(B, lam, sc), ep = collect(B, lam, sp);
+    const cc = Kair * rc * ec, cp = Kair * rp * ep, w = cc / 3 + 2 * cp / 3, vol = w / c.pitch, dlp = vol * c.L;
+    return { Kair: Kair, Rc: rc, Rp: rp, sc: sc, sp: sp, ec: ec, ep: ep, ctdic: cc, ctdip: cp, ctdiw: w, ctdivol: vol, dlp: dlp, ctdiInfC: Kair * rc, ctdiInfP: Kair * rp, B: B, hvl: hvlAl(bm).hvl1, meanE: meanEnergy(bm), cfg: c, beam: bm };
+  }
+  // Readings of a 100 mm pencil chamber in the phantom: the mean of n readings each with a random relative error (sd) in mGy cm, and the CTDI100 it gives
+  function pencilReadings(true100, B, n, sd, seed) {
+    const R = BL.kv.rng(seed || 1), out = [];
+    const g = () => { const u = R(), v = R(); return Math.sqrt(-2 * Math.log(Math.max(1e-12, u))) * Math.cos(2 * Math.PI * v); };
+    for (let i = 0; i < n; i++) out.push(true100 * B / 10 * (1 + sd * g()));       // mGy cm
+    return out;
+  }
+  const ctdiFromReadings = (r, B) => r.reduce((a, b) => a + b, 0) / r.length / (B / 10);
+  // Table 1A of AAPM Report 204: effective diameter (cm) and the factor that turns CTDIvol of the 32 cm phantom into the size-specific dose estimate
+  const SSDE204 = [[7.7, 2.79], [8.7, 2.69], [9.7, 2.59], [10.7, 2.5], [11.7, 2.41], [12.7, 2.32], [13.7, 2.24], [14.7, 2.16], [15.7, 2.08], [16.7, 2.01], [17.6, 1.94], [18.6, 1.87], [19.6, 1.8], [20.6, 1.74], [21.6, 1.67], [22.6, 1.62], [23.6, 1.56], [24.6, 1.5], [25.6, 1.45], [26.6, 1.4], [27.6, 1.35], [28.6, 1.3], [29.6, 1.25], [30.5, 1.21], [31.5, 1.16], [32.5, 1.12], [33.5, 1.08], [34.5, 1.04], [35.5, 1.01], [36.5, 0.97], [37.5, 0.94], [38.5, 0.9], [39.5, 0.87], [40.5, 0.84], [41.5, 0.81], [42.4, 0.78], [43.4, 0.75], [44.4, 0.72]];
+  function ssdeFactor(d) {
+    const T = SSDE204; if (d <= T[0][0]) return T[0][1]; if (d >= T[T.length - 1][0]) return T[T.length - 1][1];
+    for (let i = 1; i < T.length; i++) if (d <= T[i][0]) { const f = (d - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); return T[i - 1][1] * (1 - f) + T[i][1] * f; }
+    return NaN;
+  }
+  // Adult k factors of AAPM Report 96, Table 3 (mSv per mGy cm)
+  const KFACT = [['Head', 0.0021], ['Head and neck', 0.0031], ['Neck', 0.0059], ['Chest', 0.014], ['Abdomen and pelvis', 0.015], ['Trunk', 0.015]];
+  // Water-equivalent diameter (cm) from a reconstructed image {hu, n, dx}: the patient is every pixel above -900 HU
+  function waterEquivDiameter(img) {
+    let a = 0, area = 0;
+    for (let i = 0; i < img.hu.length; i++) { const v = img.hu[i]; if (v > -900) { a += (v / 1000 + 1) * img.dx * img.dx; area += img.dx * img.dx; } }
+    return { dw: 2 * Math.sqrt(a / Math.PI), geom: 2 * Math.sqrt(area / Math.PI), area: area };
+  }
+
+  // ====================================================================================================== own data
+  // Tube output: rows { kvp, mas, kerma } (kerma in any one unit). Linearity of kerma per mAs, and the power-law dependence on kV
+  function analyseOutput(rows) {
+    const R = rows.filter(r => r.mas > 0 && r.kerma > 0 && r.kvp > 0);
+    if (R.length < 2) return null;
+    const out = { n: R.length };
+    const byK = {};
+    for (const r of R) (byK[r.kvp] = byK[r.kvp] || []).push(r);
+    const groups = Object.keys(byK).map(Number).sort((a, b) => a - b).map(k => ({ kvp: k, rows: byK[k] }));
+    out.groups = groups.map(g => {
+      const y = g.rows.map(r => r.kerma / r.mas), mean = y.reduce((a, b) => a + b, 0) / y.length, mx = Math.max(...y), mn = Math.min(...y);
+      const mset = new Set(g.rows.map(r => r.mas));
+      const sd = y.length > 1 ? Math.sqrt(y.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (y.length - 1)) : NaN;
+      return { kvp: g.kvp, n: y.length, perMAs: mean, linearity: mset.size > 1 ? (mx - mn) / (mx + mn) : NaN, cov: mset.size === 1 ? sd / mean : NaN, mset: mset.size };
+    });
+    // output against kV at the mean kerma per mAs of each group: a power-law fit
+    const pts = out.groups.filter(g => g.perMAs > 0);
+    if (pts.length >= 3 && new Set(pts.map(g => g.kvp)).size >= 3) {
+      const x = pts.map(g => Math.log(g.kvp)), y = pts.map(g => Math.log(g.perMAs)), mx = x.reduce((a, b) => a + b) / x.length, my = y.reduce((a, b) => a + b) / y.length;
+      let sxx = 0, sxy = 0; for (let i = 0; i < x.length; i++) { sxx += (x[i] - mx) * (x[i] - mx); sxy += (x[i] - mx) * (y[i] - my); }
+      out.power = sxy / sxx; out.powerErr = NaN;
+      if (x.length > 2) { let ss = 0; for (let i = 0; i < x.length; i++) { const r = y[i] - my - out.power * (x[i] - mx); ss += r * r; } out.powerErr = Math.sqrt(ss / (x.length - 2) / sxx); }
+    }
+    return out;
+  }
+  // HVL from transmission readings { mm, reading }: log-linear across the half, with a straight-line fit of ln(reading) on thickness for a check
+  function analyseHVL(rows) {
+    const pts = rows.filter(r => r.reading > 0).map(r => [r.mm, r.reading]).sort((a, b) => a[0] - b[0]);
+    if (pts.length < 3 || pts[0][0] !== 0) return null;
+    const hvl = BL.kv.hvlFromPoints(pts);
+    const t = pts.filter(p => p[0] > 0), n = t.length;
+    let sx = 0, sy = 0, sxx = 0, sxy = 0; for (const p of t) { sx += p[0]; sy += Math.log(p[1] / pts[0][1]); sxx += p[0] * p[0]; sxy += p[0] * Math.log(p[1] / pts[0][1]); }
+    const slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+    return { hvl: hvl, hvlFit: -Math.LN2 / slope, points: pts };
+  }
+  // CTDI chamber readings: { pos: 'centre' | 'periphery', reading (mGy cm or mGy), }, with the beam width (mm) when the reading is an air kerma-length product
+  function analyseCTDI(rows, o) {
+    const c = [], p = [];
+    for (const r of rows) { const v = r.mgycm ? r.reading / ((o.B || 10) / 10) : r.reading; if (/^c/i.test(String(r.pos))) c.push(v); else p.push(v); }
+    const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+    if (!c.length || !p.length) return null;
+    const cc = mean(c), cp = mean(p), w = cc / 3 + 2 * cp / 3;
+    return { centre: cc, periphery: cp, nc: c.length, np: p.length, ctdiw: w, ctdivol: w / (o.pitch || 1), dlp: w / (o.pitch || 1) * (o.L || 0) };
+  }
+  // Flat-field image: { data, width, height } -> centre ROI statistics and uniformity from nine ROIs (each side/6 square)
+  function analyseFlat(img, o) {
+    o = o || {};
+    const W = img.width, H = img.height, side = Math.max(4, Math.round(Math.min(W, H) / 6)), res = [];
+    const roi = (cx, cy) => { let s = 0, s2 = 0, n = 0; for (let y = Math.max(0, cy - (side >> 1)); y < Math.min(H, cy + (side >> 1)); y++) for (let x = Math.max(0, cx - (side >> 1)); x < Math.min(W, cx + (side >> 1)); x++) { const v = img.data[y * W + x]; s += v; s2 += v * v; n++; } const m = s / n; return { mean: m, sd: Math.sqrt(Math.max(0, s2 / n - m * m)), n: n }; };
+    for (const fy of [0.2, 0.5, 0.8]) for (const fx of [0.2, 0.5, 0.8]) res.push(roi(Math.round(W * fx), Math.round(H * fy)));
+    const c = res[4], means = res.map(r => r.mean), mx = Math.max(...means), mn = Math.min(...means);
+    return { centre: c, rois: res, uniformity: (mx - mn) / (mx + mn), maxDev: Math.max(...means.map(m => Math.abs(m - c.mean) / c.mean)), side: side };
+  }
+
+  BL.xray = { mat: mat, breast: breast, tube: tube, filter: filter, transmit: transmit, beam: beam, kermaPerMAs: kermaPerMAs, fluencePerUGy: fluencePerUGy, meanEnergy: meanEnergy, hvlAl: hvlAl, heel: heel, radEnergy: radEnergy,
+    ANODE: ANODE, sprModel: sprModel, gridT: gridT, mismatch: mismatch, bucky: bucky, GRID_DEF: GRID_DEF, DETECTORS: DETECTORS, absorb: absorb, detectorFigures: detectorFigures, pixelNoise: pixelNoise, eiOf: eiOf, diOf: diOf,
+    PATIENTS: PATIENTS, HABITUS: HABITUS, patientCols: patientCols, RCFG: RCFG, chain: chain, roseSNR: roseSNR, massThick: massThick,
+    FLUORO: FLUORO, FL_RATE: FL_RATE, FL_CINE: FL_CINE, fluoroRate: fluoroRate, skinMap: skinMap, torsoR: torsoR, staffRate: staffRate, skinField: skinField,
+    MAMMO_COMBOS: MAMMO_COMBOS, MCFG: MCFG, mammoBeam: mammoBeam, dgn: dgn, mammo: mammo, mammoVsThickness: mammoVsThickness, scatterJob: scatterJob,
+    CT_PH: CT_PH, CTCFG: CTCFG, ctdi: ctdi, collect: collect, primaryFrac: primaryFrac, pencilReadings: pencilReadings, ctdiFromReadings: ctdiFromReadings, ssdeFactor: ssdeFactor, SSDE204: SSDE204, KFACT: KFACT, waterEquivDiameter: waterEquivDiameter,
+    analyseOutput: analyseOutput, analyseHVL: analyseHVL, analyseCTDI: analyseCTDI, analyseFlat: analyseFlat, state: null };
+  // ====================================================================================================== the page
+  const ui = BL.ui;
+  // ---- missions, predictions and the "try this" line (wave 3). Every call into the mission framework is guarded.
+  const mdone = (id, o) => { try { if (BL.missions && BL.missions.complete) BL.missions.complete(id, o); } catch (e) { /* the framework is optional */ } };
+  const mprog = (id, f, note) => { try { if (BL.missions && BL.missions.progress) BL.missions.progress(id, clamp(f, 0, 1), note); } catch (e) { /* optional */ } };
+  const mstep = (id, i) => { try { if (BL.missions && BL.missions.step) BL.missions.step(id, i); } catch (e) { /* optional */ } };
+  const MISSIONS = [
+    { id: 'xray-hvl-hardener', section: 'xray', title: 'Harden the beam without starving it', level: 1, roles: ['dimp', 'hp'], preset: 'tube-80',
+      goal: 'Build a beam whose first half-value layer is at least 5 mm Al, then raise the kV so the output stays at 20 µGy/mAs or more at 1 m.',
+      steps: ['Add aluminium or copper filtration', 'Reach a first HVL of 5 mm Al', 'Win the output back with more kV'], hint: 'Copper hardens a beam far more than the same thickness of aluminium, but it costs output.',
+      learn: 'Filtration removes the soft photons that only add skin dose, so the HVL rises and the output falls; a higher tube potential buys the output back at a harder quality.',
+      stars: ['HVL of 5 mm Al or more', 'And output of 20 µGy/mAs or more', 'HVL of 7 mm Al or more at that output'] },
+    { id: 'xray-heel-tamer', section: 'xray', title: 'Tame the heel effect', level: 2, roles: ['dimp'], preset: 'tube-heel',
+      goal: 'Starting from a steep 7° anode, get the anode edge of the field to at least 85 % of the cathode edge. The tile "Anode side against cathode side" tells you.',
+      steps: ['Open the steep-anode set-up', 'Change the anode angle, the distance or the field length', 'Reach 85 % at the edges'], hint: 'Rays leaving at a shallow angle to the target face cross more tungsten. Which settings change that angle across the field?',
+      learn: 'The heel effect comes from the path through the target at shallow emission angles: a larger anode angle, a longer source to image distance or a shorter field all flatten it, and a small angle is kept only where the small focal spot is worth it.',
+      stars: ['Anode edge at 70 % or more', 'Anode edge at 85 % or more', '85 % or more with an anode angle of 12° or less'] },
+    { id: 'xray-ei-hit', section: 'xray', title: 'Hit the exposure index by hand', level: 1, roles: ['dimp'], preset: 'chest-aec',
+      goal: 'Switch off the automatic exposure control and set the mAs yourself so that the deviation index of the region read is within ±1 dB.',
+      steps: ['Switch the exposure control off', 'Set the mAs by hand', 'Bring the deviation index to 0 dB'], hint: 'The deviation index is 10 log10 of the exposure index over its target: +1 dB is 26 % too much exposure.',
+      learn: 'A digital detector hides a wrong exposure by rescaling the image, so the exposure index and the deviation index are the only warning of over- or underexposure; the exposure control exists to hit them every time.',
+      stars: ['Within ±1 dB', 'Within ±0.5 dB', 'Within ±0.2 dB'] },
+    { id: 'xray-dose-cutter', section: 'xray', title: 'Cut the patient dose, keep the contrast', level: 2, roles: ['dimp'], preset: 'abdomen-grid',
+      goal: 'For the average adult abdomen, cut the entrance surface air kerma by at least 20 % while the contrast-to-noise ratio of the aluminium detail stays at 90 % or more of the starting value, with the exposure index on target.',
+      steps: ['Open the abdomen set-up', 'Try a copper filter, a higher kV, or a thicker detector layer', 'Check the dose and the contrast-to-noise ratio'], hint: 'A harder beam at the same detector signal means fewer photons through the skin. What does it cost the contrast?',
+      learn: 'Dose and image quality trade against each other through the beam quality: a harder beam lowers the skin dose for the same detector signal, and extra filtration or a more efficient detector gives that back for little loss of contrast-to-noise.',
+      stars: ['Dose down 20 %, CNR within 10 %', 'Dose down 40 %, CNR within 10 %', 'Dose down 55 %, CNR within 10 %'] },
+    { id: 'xray-skin-saver', section: 'xray', title: 'Keep the skin under 2 Gy', level: 2, roles: ['dimp', 'hp'], preset: 'fl-pci',
+      goal: 'The long procedure puts one view over 2 Gy. Keep at least 40 minutes of fluoroscopy and 2400 cine frames, and bring the peak skin dose estimate below 2 Gy.',
+      steps: ['Open the long-procedure set-up', 'Spread, collimate, filter, lower the dose rate or raise the beam', 'Peak skin dose below 2 Gy'], hint: 'The dose is limited by the worst patch of skin: moving the beam spreads the dose only if the fields stop overlapping.',
+      learn: 'Skin injury follows the peak dose on the worst patch of skin, not the total, so protection is about spreading the entry points, shrinking the field, lowering the rate and keeping the skin far from the tube.',
+      stars: ['Below 2 Gy', 'Below 1.2 Gy', 'Below 0.8 Gy'] },
+    { id: 'xray-mgd-cut', section: 'xray', title: 'Cheaper mammogram for a dense breast', level: 2, roles: ['dimp'], preset: 'mm-dense',
+      goal: 'For the thick, dense breast (7 cm, 80 % glandular) change the target, filter and kV to cut the mean glandular dose at the same detector signal by at least 15 %.',
+      steps: ['Open the dense-breast set-up', 'Try another target and filter, then the kV', 'Compare the dose with the table of combinations'], hint: 'The table of target and filter combinations lists the dose at the same detector signal.',
+      learn: 'A thick dense breast takes a harder beam: a tungsten anode with a rhodium, silver or aluminium filter, at a higher kV, keeps the signal at the detector for less dose to the glandular tissue.',
+      stars: ['Dose down 15 %', 'Dose down 30 %', 'Down 40 % at 32 kV or less'] },
+    { id: 'xray-ct-budget', section: 'xray', title: 'A dose budget for the body CT', level: 2, roles: ['dimp'], preset: 'ct-body',
+      goal: 'Keep the effective mAs (mAs per rotation over pitch) at 200 or more and the scan 40 cm long, and cut the DLP of the body protocol by at least 25 %.',
+      steps: ['Open the body protocol', 'Find the setting that changes the dose at a fixed effective mAs', 'Read the DLP'], hint: 'CTDIvol is proportional to the mAs over the pitch; what else changes how much each mAs deposits?',
+      learn: 'For the same mAs the dose rises steeply with the tube potential (about as its square or more), so a lower kV is the strongest dose lever, but the noise rises and the contrast changes, which this page does not show.',
+      stars: ['DLP down 25 %', 'DLP down 40 %', 'DLP down 60 %'] },
+  ];
+  if (BL.addMission) for (const m of MISSIONS) { try { BL.addMission(m); } catch (e) { /* a duplicate id is reported by the framework */ } }
+  // a prediction in a rail group: the trainee types a number, presses the button, and the model's own answer is shown beside it
+  function predictGroup(o) {
+    if (!ui.predict) return null;
+    let p = null;
+    try { p = ui.predict({ id: o.id, prompt: o.prompt, unit: o.unit, tolerance: o.tolerance, relative: o.relative !== false, format: o.format || (v => fmt.fix(v, 2)), actual: o.actual }); } catch (e) { p = null; }
+    if (!p || !p.el) return null;
+    const note = h('p', { class: 'small muted', id: o.id + '-note', 'aria-live': 'polite' });
+    const btn = ui.button({ id: o.id + '-check', label: 'Check my prediction', kind: 'quiet', size: 'small', onClick: () => {
+      const a = o.actual(); try { p.reveal(a); } catch (e) { /* ignore */ }
+      note.textContent = o.explain(a);
+    } });
+    return ui.group(o.title || 'Predict first', [p.el, btn, note], { id: o.id + '-group' });
+  }
+  const presetSetOf = id => Object.assign({}, (PRESETS.find(p => p.id === id) || { set: {} }).set);
+  const refCache = {};
+  const refOf = (key, fn) => (refCache[key] || (refCache[key] = fn()));
+  const tryLine = t => h('div', { class: 'wb-stage-foot', id: 'xray-try' }, h('b', { text: 'Try this: ' }), t);
+
+  const TABS = [['tube', 'Tube and spectrum'], ['radio', 'Projection radiography'], ['fluoro', 'Fluoroscopy'], ['mammo', 'Mammography'], ['ct', 'CT dosimetry']];
+  const TITLES = { tube: 'Tube and spectrum', radio: 'Projection radiography chain', fluoro: 'Fluoroscopy and interventional dose', mammo: 'Mammography dose', ct: 'CT dosimetry' };
+  const PURPOSE = {
+    tube: 'Build an x-ray beam from the tube potential, the anode and the filters. Read the spectrum, the half-value layer, the mean energy and the air kerma per mAs, and see the heel effect across a field.',
+    radio: 'Follow one exposure from the tube to the image: scatter, the anti-scatter grid, the automatic exposure control, the detector, the exposure index, the entrance dose and a simulated image whose contrast and noise change with every setting.',
+    fluoro: 'Set up a fluoroscopy system, run a procedure, and watch air kerma at the reference point, kerma-area product and the skin dose map build up. Then see what distance, collimation and table height do for the patient and the staff.',
+    mammo: 'Compare target and filter combinations, set the compressed breast thickness and glandularity, and see half-value layer, incident air kerma and mean glandular dose with the conversion-factor method.',
+    ct: 'Measure CTDI100 with a pencil chamber in head and body phantoms, build CTDIw, CTDIvol and DLP, and see where the CTDI phantom stops describing the patient: size-specific dose and effective dose.',
+  };
+  const LIMITS = {
+    tube: 'The tungsten spectrum is this program’s model (Kramers cross-section, the engine’s stopping power, K lines approximate); molybdenum, rhodium and silver use a simpler Kramers model with typical line strengths. Absolute output assumes isotropic emission and takes the radiation yield from the engine’s stopping powers; real tubes differ by tens of per cent. Use it for shapes, trends and orders of magnitude, never to predict a real unit.',
+    radio: 'Scatter, grid and detector figures are teaching models with typical settings (marked "typical"); the attenuation of the patient slabs uses NIST tables. The exposure index is this program’s formula in the manner of the exposure-index standards, not a vendor index. Patient columns are uniform slabs, so there is no anatomy.',
+    fluoro: 'The automatic dose rate control, the receptor kerma targets and the scatter at 1 m are teaching settings, not those of a real system. Skin dose is the air kerma at the reference point moved to the skin with the inverse-square law, table attenuation and a typical backscatter factor; it is an estimate in the way a clinical peak skin dose estimate is, with no patient model.',
+    mammo: 'Mean glandular dose uses the primary beam in a homogeneous breast built from NIST adipose and breast tissue tables, with the glandular tissue extrapolated from them (an assumption stated on the page). Scatter in the breast can be added from this program’s Monte Carlo engine in water. Published conversion-factor tables were not read for this page, so the numbers are not interchangeable with a protocol’s tables.',
+    ct: 'The dose in the phantoms comes from this program’s Monte Carlo engine, one photon energy at a time, without a bow-tie filter; the collection of scatter by a 100 mm chamber uses a decay-length assumption. CTDI describes a scanner in a plastic phantom, not the dose to any patient. Conversion factors are those of AAPM Reports 204 and 96 where marked.',
+  };
+  BL.addRefs({
+    aapm204: { kind: 'report', free: true, checked: true, cite: 'American Association of Physicists in Medicine (2011). Size-specific dose estimates (SSDE) in pediatric and adult body CT examinations. Report of AAPM Task Group 204. AAPM Report No. 204.' },
+    aapm96: { kind: 'report', free: true, checked: true, cite: 'McCollough C, Cody D, Edyvean S, et al. (2008). The measurement, reporting, and management of radiation dose in CT. Report of AAPM Task Group 23. AAPM Report No. 96.' },
+    nist_xcom: { kind: 'database', free: true, checked: true, cite: 'Hubbell J H, Seltzer S M. X-ray mass attenuation coefficients. NIST Standard Reference Database 126, physics.nist.gov/PhysRefData/XrayMassCoef (tables read 1 December 2026).' },
+  });
+  const PRESETS = [
+    { id: 'tube-80', tab: 'tube', title: '80 kV tungsten, 2.5 mm Al', set: { anode: 'W', kvp: 80, mas: 10, angle: 12, ripple: 4, inh: 2.5, fm: 'none', ft: 0, fm2: 'none', ft2: 0 } },
+    { id: 'tube-cu', tab: 'tube', title: '120 kV with 0.2 mm copper', set: { anode: 'W', kvp: 120, mas: 5, angle: 12, ripple: 4, inh: 2.5, fm: 'copper', ft: 0.2, fm2: 'none', ft2: 0 } },
+    { id: 'tube-ripple', tab: 'tube', title: 'Ripple: single-phase voltage', set: { anode: 'W', kvp: 80, mas: 10, angle: 12, ripple: 100, inh: 2.5, fm: 'none', ft: 0, fm2: 'none', ft2: 0 } },
+    { id: 'tube-heel', tab: 'tube', title: 'Heel effect: a steep anode angle', set: { anode: 'W', kvp: 80, mas: 10, angle: 7, ripple: 4, inh: 2.5, fm: 'none', ft: 0, fm2: 'none', ft2: 0, field: 43, sid: 100 } },
+    { id: 'tube-mammo', tab: 'tube', title: 'Mammography tube: Mo anode, Mo filter', set: { anode: 'Mo', kvp: 28, mas: 100, angle: 12, ripple: 4, inh: 0, fm: 'molybdenum', ft: 0.03, fm2: 'none', ft2: 0 } },
+    { id: 'chest-aec', tab: 'radio', title: 'Chest PA, exposure control under the lungs', set: { patient: 'chest', habitus: 'average', kvp: 120, sid: 180, grid: true, det: 'csi', cw: 150, aec: true, chambers: [0, 2], density: 0, gap: 0, offset: 0, tilt: 0, f0: 180, ratio: 10, freq: 40, fieldX: 35, fieldY: 43, detail: 1 } },
+    { id: 'chest-wrong-chamber', tab: 'radio', title: 'Chest: the centre chamber behind the spine', set: { patient: 'chest', habitus: 'average', kvp: 120, sid: 180, grid: true, det: 'csi', cw: 150, aec: true, chambers: [1], density: 0, gap: 0, offset: 0, tilt: 0, f0: 180, ratio: 10, freq: 40, fieldX: 35, fieldY: 43, detail: 1 } },
+    { id: 'abdomen-grid', tab: 'radio', title: 'Abdomen: is the grid worth it?', set: { patient: 'abdomen', habitus: 'average', kvp: 100, sid: 115, grid: true, det: 'csi', cw: 150, aec: true, chambers: [1], density: 0, gap: 0, offset: 0, tilt: 0, f0: 115, ratio: 10, freq: 40, fieldX: 35, fieldY: 43, detail: 1 } },
+    { id: 'grid-cutoff', tab: 'radio', title: 'Grid cut-off: wrong distance, off-centre', set: { patient: 'abdomen', backup: 300, habitus: 'average', kvp: 100, sid: 150, grid: true, det: 'csi', cw: 150, aec: true, chambers: [1], density: 0, gap: 0, offset: 3, tilt: 0, f0: 100, ratio: 12, freq: 40, fieldX: 35, fieldY: 43, detail: 1 } },
+    { id: 'child-nogrid', tab: 'radio', title: 'Small child: no grid, a lower kV', set: { patient: 'child', habitus: 'average', kvp: 70, sid: 150, grid: false, det: 'csi', cw: 150, aec: true, chambers: [1], density: 0, gap: 0, offset: 0, tilt: 0, f0: 150, ratio: 8, freq: 40, fieldX: 24, fieldY: 28, detail: 1 } },
+    { id: 'detector-cr', tab: 'radio', title: 'The same exposure on CR', set: { patient: 'chest', habitus: 'average', kvp: 120, sid: 180, grid: true, det: 'cr', cw: 50, aec: true, chambers: [0, 2], density: 0, gap: 0, offset: 0, tilt: 0, f0: 180, ratio: 10, freq: 40, fieldX: 35, fieldY: 43, detail: 1 } },
+    { id: 'fl-diag', tab: 'fluoro', title: 'Diagnostic angiogram: six views', set: { mode: 'normal', rate: 15, fov: 32, recv: 'fpd', thick: 22, ssd: 65, minutes: 6, cine: 900, n: 6, base: 0, step: 25, zstep: 0, collim: 1, filt: 0.2, grid: true, sid: 100, staffD: 100, pb: 0.5 } },
+    { id: 'fl-pci', tab: 'fluoro', title: 'Long procedure, one dominant view', set: { mode: 'normal', rate: 15, fov: 17, recv: 'fpd', thick: 24, ssd: 62, minutes: 40, cine: 2400, n: 1, base: 30, step: 0, zstep: 0, collim: 1, filt: 0.2, grid: true, sid: 100, staffD: 100, pb: 0.5 } },
+    { id: 'fl-spread', tab: 'fluoro', title: 'The same dose, spread by moving the beam', set: { mode: 'normal', rate: 15, fov: 17, recv: 'fpd', thick: 24, ssd: 62, minutes: 40, cine: 2400, n: 5, base: 0, step: 20, zstep: 3, collim: 1, filt: 0.2, grid: true, sid: 100, staffD: 100, pb: 0.5 } },
+    { id: 'fl-protect', tab: 'fluoro', title: 'Protection: collimate, lower the rate, step back', set: { mode: 'low', rate: 7.5, fov: 17, recv: 'fpd', thick: 24, ssd: 70, minutes: 40, cine: 1200, n: 5, base: 0, step: 20, zstep: 3, collim: 0.7, filt: 0.4, grid: true, sid: 100, staffD: 150, pb: 0.5 } },
+    { id: 'mm-std', tab: 'mammo', title: 'Standard breast, 4.5 cm, Mo / Mo', set: { combo: 'momo', kvp: 28, mas: 100, t: 4.5, g: 0.5 } },
+    { id: 'mm-dense', tab: 'mammo', title: 'Thick dense breast, W / Rh', set: { combo: 'wrh', kvp: 31, mas: 160, t: 7, g: 0.8 } },
+    { id: 'mm-fatty', tab: 'mammo', title: 'Thin fatty breast, Mo / Mo', set: { combo: 'momo', kvp: 25, mas: 60, t: 3, g: 0.2 } },
+    { id: 'ct-body', tab: 'ct', title: 'Body protocol, 120 kV, pitch 1', set: { phantom: 'body', kvp: 120, mas: 200, N: 64, T: 0.625, pitch: 1, L: 40 } },
+    { id: 'ct-head', tab: 'ct', title: 'Head protocol, 120 kV', set: { phantom: 'head', kvp: 120, mas: 300, N: 32, T: 0.625, pitch: 0.55, L: 15 } },
+    { id: 'ct-pitch', tab: 'ct', title: 'Pitch 1.5 at the same mAs', set: { phantom: 'body', kvp: 120, mas: 200, N: 64, T: 0.625, pitch: 1.5, L: 40 } },
+  ];
+  BL.addPresets('xray', PRESETS.map(p => ({ id: p.id, title: p.title })));
+  BL.addSection('imaging', 'xray', 'X-ray imaging lab', 10, ['dimp', 'hp']);
+
+  const S = {
+    tab: 'tube', preset: null, seed: 1,
+    tube: { anode: 'W', kvp: 80, mas: 10, angle: 12, ripple: 4, inh: 2.5, fm: 'none', ft: 0, fm2: 'none', ft2: 0, field: 35, sid: 100, dist: 100 },
+    radio: Object.assign({}, RCFG, { chambers: [0, 2], rescale: true, roi: 0 }),
+    fluoro: Object.assign({}, FLUORO, { n: 6, base: 0, step: 25, zstep: 0, cine: 900, staffD: 100, pb: 0.5 }),
+    mammo: Object.assign({}, MCFG, { scatterRun: null }),
+    ct: Object.assign({}, CTCFG, { sd: 1, nread: 3, region: 'Abdomen and pelvis', dw: null, dwName: '' }),
+    own: {},
+  };
+  let cur = null;        // the open tab: { destroy, calc }
+  const FILT = [['none', 'None'], ['aluminium', 'Aluminium'], ['copper', 'Copper'], ['molybdenum', 'Molybdenum'], ['rhodium', 'Rhodium'], ['silver', 'Silver']];
+  const addOf = (m, t) => (m !== 'none' && t > 0 ? [[m, t]] : []);
+  const f1 = (x, d) => (isFinite(x) ? fmt.fix(x, d === undefined ? 1 : d) : '–');
+  const g3 = x => (isFinite(x) ? fmt.sig(x, 3) : '–');
+  const prose = (t, cls) => h('p', { class: cls || 'small muted', text: t });
+  const sl = o => ui.slider(Object.assign({ live: true }, o));
+  function mkChartBox(T, o) { const box = h('div', { class: 'xray-chart' }); const c = new BL.Chart(box, o); T.charts.push(c); return [box, c]; }
+  function sched(T, fn) { return () => { if (T.pend || T.dead) return; T.pend = true; requestAnimationFrame(() => { T.pend = false; if (!T.dead) fn(); }); }; }
+  function newT() { return { charts: [], stages: [], dead: false, pend: false, offs: [], timers: [] }; }
+  function destroyT(T) {
+    T.dead = true; for (const c of T.charts) { try { c.destroy(); } catch (e) { /* ignore */ } } for (const s of T.stages) { try { s.destroy(); } catch (e) { /* ignore */ } }
+    for (const o of T.offs) { try { o(); } catch (e) { /* ignore */ } } for (const t of T.timers) clearTimeout(t);
+  }
+  // the points of a spectrum for a chart: bins as they are, K lines as narrow spikes
+  function specPts(sp, scale) {
+    const all = [];
+    for (let i = 0; i < sp.nc; i++) all.push([sp.E[i], sp.w[i] / DE * scale]);
+    for (let i = sp.nc; i < sp.E.length; i++) all.push([sp.E[i] - 0.02, 0], [sp.E[i], sp.w[i] / DE * scale * 0.5], [sp.E[i] + 0.02, 0]);
+    all.sort((a, b) => a[0] - b[0]);
+    return all;
+  }
+  const tileOf = (id, label, unit, help) => ui.tile({ id: id, label: label, unit: unit, help: help });
+  // an own-data box: buttons and an output area
+  function ownBox(key, helpText, openOpts, onClear) {
+    const out = h('div', { class: 'stack', id: 'xray-' + key + '-out' });
+    const open = ui.button({ id: 'xray-' + key + '-load', label: 'Use my data', icon: 'download', onClick: () => BL.importer.open(openOpts) });
+    const clear = BL.importer.clearButton('xray-' + key, () => { onClear(); BL.clear(out); });
+    const box = h('div', { class: 'stack', id: 'xray-' + key + '-own' }, h('div', { class: 'row' }, open, clear), prose(helpText), out, BL.importer.privacyNote());
+    box.out = out; return box;
+  }
+  // ====================================================================================================== tab 1: tube and spectrum
+  const tubeOpts = P => ({ anode: P.anode, kvp: P.kvp, angle: P.angle, ripple: P.ripple, inh: P.inh, be: P.anode === 'W' ? 0 : 0, add: addOf(P.fm, P.ft).concat(addOf(P.fm2, P.ft2)) });
+  function tubeSample(P) {
+    const R = BL.kv.rng(7), g = () => { const u = R(), v = R(); return Math.sqrt(-2 * Math.log(Math.max(1e-12, u))) * Math.cos(2 * Math.PI * v); };
+    const rows = [], kv = [60, 70, 80, 90, 100, 110, 120];
+    for (const k of kv) rows.push([k, 10, kermaPerMAs(beam(Object.assign({}, tubeOpts(P), { kvp: k })), P.dist) * 10 * (1 + 0.004 * g())]);
+    const b80 = kermaPerMAs(beam(Object.assign({}, tubeOpts(P), { kvp: 80 })), P.dist);
+    for (const m of [2, 5, 20, 50, 100, 200]) rows.push([80, m, b80 * Math.max(0, m - 0.15) * (1 + 0.004 * g())]);
+    for (let i = 0; i < 4; i++) rows.push([80, 10, b80 * 10 * (1 + 0.004 * g())]);
+    return { kind: 'table', name: 'sample tube output (synthetic)', columns: [{ name: 'kV', unit: 'kV' }, { name: 'mAs', unit: 'mAs' }, { name: 'Air kerma', unit: 'uGy' }], rows: rows.map(r => r.map(v => +v.toPrecision(5))), meta: { delimiter: 'comma', header: true, format: 'text' }, fromSample: true };
+  }
+  function hvlSample(P) {
+    const R = BL.kv.rng(11), g = () => { const u = R(), v = R(); return Math.sqrt(-2 * Math.log(Math.max(1e-12, u))) * Math.cos(2 * Math.PI * v); };
+    const bm = beam(tubeOpts(P)), rows = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5].map(t => [t, +(BL.kv.reading(bm, 'aluminium', t, 0.003) * 100 * (1 + 0.003 * g())).toPrecision(5)]);
+    return { kind: 'table', name: 'sample half-value layer readings (synthetic)', columns: [{ name: 'Added Al', unit: 'mm' }, { name: 'Reading', unit: 'uGy' }], rows: rows, meta: { delimiter: 'comma', header: true, format: 'text' }, fromSample: true };
+  }
+  // ---- the tube drawing: a cutaway of the tube insert with the beam fan shaded by the heel effect. World units 0..100 by 0..68; labels never share a row.
+  const FILT_SHORT = { aluminium: 'Al', copper: 'Cu', molybdenum: 'Mo', rhodium: 'Rh', silver: 'Ag' };
+  function drawTube(c, s, P, hp, phase) {
+    if (!hp.length) return;
+    const W = (x, y) => s.toScreen(x, y), k = s.len(1), th = clamp(P.angle, 5, 30) * Math.PI / 180, wide = s.w >= 470;
+    const dim = BL.css('--screen-dim') || '#93a1b5', line = BL.css('--screen-line') || '#2a3342', raised = BL.css('--screen-3') || '#2a3342';
+    const lamp = BL.css('--lamp') || '#f2b84b', eCol = BL.css('--ss1') || '#6aa9ff', dose = ui.colormap('dose');
+    const fp = [52, 21], fs = W(fp[0], fp[1]), xl = 26, xr = 78, yR = 54, xlS = W(xl, 0)[0], xrS = W(xr, 0)[0];
+    const tmax = Math.max(1e-9, ...hp.map(p => p.tube)), rmax = Math.max(1e-9, ...hp.map(p => p.receptor));
+    const grad = (vals, mx) => { const g = c.createLinearGradient(xlS, 0, xrS, 0); vals.forEach((v, i) => g.addColorStop(i / (vals.length - 1), dose.css(clamp(0.16 + 0.82 * v / mx, 0, 1)))); return g; };
+    const rr = (x0, y0, x1, y1, r) => { const a = W(x0, y0), b = W(x1, y1), q = Math.max(1, Math.min(r * k, (b[0] - a[0]) / 2, (b[1] - a[1]) / 2)); c.beginPath(); c.moveTo(a[0] + q, a[1]); c.arcTo(b[0], a[1], b[0], b[1], q); c.arcTo(b[0], b[1], a[0], b[1], q); c.arcTo(a[0], b[1], a[0], a[1], q); c.arcTo(a[0], a[1], b[0], a[1], q); c.closePath(); };
+    const poly = pts => { c.beginPath(); pts.forEach((p, i) => { const q = W(p[0], p[1]); if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.closePath(); };
+    const sheen = (y0, y1, a0, a1) => { const g = c.createLinearGradient(0, W(0, y0)[1], 0, W(0, y1)[1]); g.addColorStop(0, 'rgba(255,255,255,' + a0 + ')'); g.addColorStop(1, 'rgba(0,0,0,' + a1 + ')'); c.fillStyle = g; c.fill(); };
+    c.save();
+    // the beam fan, additive, shaded across the field by the intensity leaving the tube
+    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.8; c.fillStyle = grad(hp.map(p => p.tube), tmax);
+    poly([fp, [xl, yR], [xr, yR]]); c.fill(); c.restore();
+    c.save(); c.strokeStyle = dim; c.globalAlpha = 0.55; c.lineWidth = 1; c.setLineDash([4, 4]); c.beginPath();
+    c.moveTo(fs[0], fs[1]); c.lineTo(W(xl, yR)[0], W(xl, yR)[1]); c.moveTo(fs[0], fs[1]); c.lineTo(W(xr, yR)[0], W(xr, yR)[1]); c.stroke();
+    c.beginPath(); c.moveTo(fs[0], fs[1]); c.lineTo(fs[0], W(0, yR)[1]); c.stroke(); c.restore();
+    // glass envelope
+    rr(8, 8, 74, 34, 5); const gg = c.createLinearGradient(0, W(0, 8)[1], 0, W(0, 34)[1]); gg.addColorStop(0, 'rgba(140,175,220,0.16)'); gg.addColorStop(1, 'rgba(140,175,220,0.04)');
+    c.fillStyle = gg; c.fill(); c.strokeStyle = line; c.lineWidth = 1.6; c.stroke();
+    c.save(); c.strokeStyle = 'rgba(255,255,255,0.18)'; c.lineWidth = 1; c.beginPath(); c.moveTo(W(12, 10.2)[0], W(12, 10.2)[1]); c.lineTo(W(70, 10.2)[0], W(70, 10.2)[1]); c.stroke(); c.restore();
+    // anode: copper body with the tilted tungsten target; the face leans so that the anode side of the beam grazes it
+    const sn = Math.sin(th), cs = Math.cos(th), top = [fp[0] - sn * 11, fp[1] - cs * 11], bot = [fp[0] + sn * 11, fp[1] + cs * 11];
+    poly([[70, 17.5], [80, 17.5], [80, 24.5], [70, 24.5]]); c.fillStyle = ui.mat('copper'); c.fill(); sheen(17.5, 24.5, 0.25, 0.3);
+    poly([top, [70, top[1]], [70, bot[1]], bot]); c.fillStyle = ui.mat('copper'); c.fill(); sheen(top[1], bot[1], 0.25, 0.35); c.strokeStyle = line; c.lineWidth = 1; c.stroke();
+    poly([top, bot, [bot[0] + 1.7, bot[1]], [top[0] + 1.7, top[1]]]); c.fillStyle = ui.mat('tungsten'); c.fill(); sheen(top[1], bot[1], 0.35, 0.2);
+    // cathode: focusing cup and filament
+    c.beginPath(); [[26, 14.5], [16, 14.5], [13.5, 17], [13.5, 25], [16, 27.5], [26, 27.5], [26, 25.3], [18.2, 25.3], [18.2, 16.7], [26, 16.7]].forEach((p, i) => { const q = W(p[0], p[1]); if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.closePath();
+    c.fillStyle = raised; c.fill(); sheen(14.5, 27.5, 0.28, 0.35); c.strokeStyle = line; c.lineWidth = 1; c.stroke();
+    // electrons: a converging stream with glow, and dots that flow with the current
+    c.save(); c.globalCompositeOperation = 'lighter';
+    const e0 = W(24.8, 21), e1 = [fs[0] - 1.5 * k, fs[1]], eg = c.createLinearGradient(e0[0], 0, e1[0], 0); eg.addColorStop(0, 'rgba(110,170,255,0.10)'); eg.addColorStop(1, 'rgba(150,200,255,0.42)');
+    c.fillStyle = eg; c.beginPath(); c.moveTo(e0[0], e0[1] - 2.7 * k); c.lineTo(e1[0], e1[1] - 0.5 * k); c.lineTo(e1[0], e1[1] + 0.5 * k); c.lineTo(e0[0], e0[1] + 2.7 * k); c.closePath(); c.fill();
+    c.strokeStyle = eCol; c.globalAlpha = 0.85; c.lineWidth = 1.4; c.beginPath(); c.moveTo(e0[0], e0[1]); c.lineTo(e1[0], e1[1]); c.stroke();
+    const nd = clamp(Math.round(6 + 3 * Math.log10(Math.max(0.1, P.mas) / 0.1)), 6, 18);
+    c.fillStyle = '#d6e8ff'; for (let i = 0; i < nd; i++) { const u = ((i + phase * nd) % nd) / nd, x = e0[0] + (e1[0] - e0[0]) * u, hw = (2.7 - 2.2 * u) * k, y = e0[1] + (((i * 0.618) % 1) * 2 - 1) * hw * 0.75; c.globalAlpha = 0.9; c.beginPath(); c.arc(x, y, 1.3, 0, 6.2832); c.fill(); }
+    // glow at the filament and at the focal spot
+    const fl = W(21.5, 21), fg = c.createRadialGradient(fl[0], fl[1], 0, fl[0], fl[1], 5 * k); fg.addColorStop(0, 'rgba(255,200,110,0.85)'); fg.addColorStop(1, 'rgba(255,150,40,0)'); c.globalAlpha = 0.75; c.fillStyle = fg; c.beginPath(); c.arc(fl[0], fl[1], 5 * k, 0, 6.2832); c.fill();
+    const sg = c.createRadialGradient(fs[0], fs[1], 0, fs[0], fs[1], 6 * k); sg.addColorStop(0, 'rgba(255,245,215,1)'); sg.addColorStop(0.3, 'rgba(255,175,80,0.6)'); sg.addColorStop(1, 'rgba(255,110,30,0)'); c.globalAlpha = 0.95; c.fillStyle = sg; c.beginPath(); c.arc(fs[0], fs[1], 6 * k, 0, 6.2832); c.fill();
+    c.restore();
+    c.strokeStyle = lamp; c.lineWidth = 1.6; c.lineJoin = 'round'; c.beginPath();
+    for (let i = 0; i <= 8; i++) { const q = W(19 + i * 0.7, 21 + (i % 2 ? 1.3 : -1.3)); if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); } c.stroke();
+    // the target angle between the central ray and the target face
+    c.save(); c.strokeStyle = 'rgba(255,255,255,0.8)'; c.fillStyle = 'rgba(255,255,255,0.16)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(fs[0], fs[1]); c.arc(fs[0], fs[1], 9 * k, Math.PI / 2 - th, Math.PI / 2, false); c.closePath(); c.fill(); c.stroke(); c.restore();
+    // filtration slabs under the tube window
+    const bands = []; if (P.inh > 0) bands.push(['aluminium', 'Inherent ' + f1(P.inh, 1) + ' mm Al']);
+    for (const [m, t] of [[P.fm, P.ft], [P.fm2, P.ft2]]) if (m !== 'none' && t > 0) bands.push([m, '+ ' + fmt.fix(t, 2) + ' mm ' + (FILT_SHORT[m] || m)]);
+    bands.forEach((b, i) => { const y = 35.4 + i * 1.5; rr(38, y, 66, y + 1.2, 0.4); c.fillStyle = (b[0] === 'aluminium' || b[0] === 'copper') ? ui.mat(b[0]) : '#b9b3a2'; c.fill(); });
+    const fy = W(0, 36.2)[1];
+    if (bands.length) { s.text('Filtration', W(36, 0)[0], fy, { size: 11, align: 'right', color: dim }); bands.forEach((b, i) => s.text(b[1], W(36, 0)[0], fy + 13 * (i + 1), { size: 11, align: 'right', mono: true })); }
+    // receptor with the air kerma across it, and the field length
+    rr(21, yR, 83, yR + 3.6, 0.8); c.fillStyle = raised; c.fill(); c.strokeStyle = line; c.lineWidth = 1; c.stroke();
+    const ra = W(xl, yR + 0.6), rb = W(xr, yR + 3); c.fillStyle = grad(hp.map(p => p.receptor), rmax); c.fillRect(ra[0], ra[1], rb[0] - ra[0], rb[1] - ra[1]);
+    s.dim(xlS, W(0, 51.2)[1], xrS, W(0, 51.2)[1], f1(P.field, 0) + ' cm field', { labelGap: -10 });
+    const last = hp[hp.length - 1], lowT = 100 * last.tube / tmax;
+    s.text('Cathode side', xlS, W(0, 61)[1], { size: 11, align: 'left', color: dim }); s.text('100 %', xlS, W(0, 65.4)[1], { size: 12, align: 'left', mono: true });
+    s.text('Anode side', xrS, W(0, 61)[1], { size: 11, align: 'right', color: dim }); s.text(f1(lowT, 0) + ' %', xrS, W(0, 65.4)[1], { size: 12, align: 'right', mono: true });
+    s.text('Receptor', W(85, 0)[0], W(0, 57.6)[1], { size: 11, align: 'left', color: dim });
+    // labels of the parts
+    s.text('Cathode', W(20, 0)[0], W(0, 5)[1], { size: 12, align: 'center', weight: 600 }); s.text('Anode', W(62, 0)[0], W(0, 5)[1], { size: 12, align: 'center', weight: 600 });
+    s.text(P.kvp + ' kV', W(38, 0)[0], W(0, 12)[1], { size: 12, align: 'center', mono: true, color: lamp });
+    s.text('Electron beam', W(38, 0)[0], W(0, 17)[1], { size: 11, align: 'center', color: dim });
+    s.text('Focal spot', W(44.5, 0)[0], W(0, 30)[1], { size: 11, align: 'right', color: dim });
+    c.save(); c.strokeStyle = dim; c.globalAlpha = 0.7; c.lineWidth = 1; c.beginPath(); c.moveTo(W(45.2, 28.6)[0], W(45.2, 28.6)[1]); c.lineTo(fs[0] - 3, fs[1] + 3); c.stroke(); c.restore();
+    if (wide) s.text('Filament', W(20, 0)[0], W(0, 32)[1], { size: 11, align: 'center', color: dim });
+    s.text('Target angle', W(90, 0)[0], W(0, 10)[1], { size: 11, align: 'center', color: dim }); s.text(P.angle + '°', W(90, 0)[0], W(0, 14.6)[1], { size: 12, align: 'center', mono: true });
+    c.save(); c.strokeStyle = dim; c.globalAlpha = 0.7; c.lineWidth = 1; c.beginPath(); c.moveTo(W(84, 15.5)[0], W(84, 15.5)[1]); c.lineTo(fs[0] + 9 * k * Math.cos(Math.PI / 2 - th / 2), fs[1] + 9 * k * Math.sin(Math.PI / 2 - th / 2)); c.stroke(); c.restore();
+    c.restore();
+  }
+  function tubeTab(wb) {
+    const T = newT(), P = S.tube, run = sched(T, () => calc()), on = k => v => { P[k] = v; run(); };
+    wb.rail.appendChild(ui.group('Tube', [
+      ui.seg({ id: 'xray-tube-anode', label: 'Anode material', items: [['W', 'Tungsten'], ['Mo', 'Mo'], ['Rh', 'Rh'], ['Ag', 'Ag']], value: P.anode, onChange: on('anode') }),
+      sl({ id: 'xray-tube-kvp', label: 'Tube potential, peak', min: 20, max: 150, step: 1, value: P.kvp, unit: 'kV', onChange: on('kvp'), help: 'The highest potential across the tube. The photon energies run up to this value in keV.' }),
+      sl({ id: 'xray-tube-mas', label: 'Tube current-time product', min: 0.1, max: 500, log: true, value: P.mas, unit: 'mAs', onChange: on('mas') }),
+      sl({ id: 'xray-tube-angle', label: 'Anode angle', min: 5, max: 30, step: 1, value: P.angle, unit: '°', onChange: on('angle'), help: 'Angle between the target face and the central ray. A steeper (smaller) angle gives a smaller effective focal spot but a larger heel effect.' }),
+      sl({ id: 'xray-tube-ripple', label: 'Voltage ripple', min: 0, max: 100, step: 1, value: P.ripple, unit: '%', onChange: on('ripple'), help: 'How far the potential falls below its peak during the exposure, as a percentage of the peak. About 4 % for a high-frequency generator, about 100 % for a single-phase one. The program spreads the potential evenly between the peak and the lowest value.' }),
+    ]));
+    const fmS = ui.select({ id: 'xray-tube-fm', label: 'Added filter 1', items: FILT, value: P.fm, onChange: on('fm') });
+    const ftS = ui.number({ id: 'xray-tube-ft', label: 'Thickness of filter 1', min: 0, max: 5, step: 0.01, value: P.ft, unit: 'mm', decimals: 3, onChange: on('ft') });
+    wb.rail.appendChild(ui.group('Filtration', [
+      sl({ id: 'xray-tube-inh', label: 'Inherent filtration', min: 0, max: 4, step: 0.1, value: P.inh, unit: 'mm Al', onChange: on('inh'), help: 'The tube window, oil and housing, as an aluminium thickness (typical 0.5 to 3 mm).' }),
+      fmS,
+      ftS,
+      ui.select({ id: 'xray-tube-fm2', label: 'Added filter 2', items: FILT, value: P.fm2, onChange: on('fm2') }),
+      ui.number({ id: 'xray-tube-ft2', label: 'Thickness of filter 2', min: 0, max: 5, step: 0.01, value: P.ft2, unit: 'mm', decimals: 3, onChange: on('ft2') }),
+    ]));
+    const pgT = predictGroup({ id: 'xray-pr-hvl', title: 'Predict first', prompt: 'Add another 2 mm of aluminium to the beam as it is set now. By what factor does the first half-value layer change?', unit: '×', tolerance: 0.15,
+      actual: () => { const o = tubeOpts(P); return hvlAl(beam(Object.assign({}, o, { add: o.add.concat([['aluminium', 2]]) }))).hvl1 / hvlAl(beam(o)).hvl1; },
+      explain: a => 'The model: ' + fmt.fix(a, 2) + ' ×, a rise of ' + f1((a - 1) * 100, 0) + ' %. The HVL does not grow by the 2 mm you add: the filter removes the softest photons first, so the beam is already harder and each extra millimetre takes out less.' });
+    if (pgT) wb.rail.appendChild(pgT);
+    wb.rail.appendChild(ui.group('Geometry', [
+      sl({ id: 'xray-tube-sid', label: 'Source to image distance', min: 50, max: 200, step: 5, value: P.sid, unit: 'cm', onChange: on('sid') }),
+      sl({ id: 'xray-tube-field', label: 'Field length along the tube axis', min: 10, max: 50, step: 1, value: P.field, unit: 'cm', onChange: on('field') }),
+      sl({ id: 'xray-tube-dist', label: 'Distance for the air kerma shown', min: 50, max: 200, step: 5, value: P.dist, unit: 'cm', onChange: on('dist') }),
+    ], { collapsible: true, open: false }));
+    // the stage: a cutaway of the tube with the heel effect along the field (schematic, not to scale)
+    const canvas = h('canvas', { id: 'xray-tube-canvas', role: 'img', 'aria-label': 'Cutaway sketch of the x-ray tube and the beam' });
+    wb.stage.appendChild(canvas);
+    let heelPts = [], phase = 0;
+    const st = ui.stage(canvas, { world: { x0: 0, x1: 100, y0: 0, y1: 68 }, aspect: 0.68, minH: 250, maxH: 480, zoom: false, draw(c, s) { drawTube(c, s, P, heelPts, phase); } });
+    // the electrons flow while the picture is on screen (never under reduced motion)
+    if (!ui.reduced() && typeof IntersectionObserver !== 'undefined') {
+      let vis = true, raf = 0;
+      const io = new IntersectionObserver(es => { vis = !!(es[0] && es[0].isIntersecting); }); io.observe(canvas);
+      const tick = t => { if (T.dead) return; if (vis && !document.hidden) { phase = (t / 1600) % 1; st.redraw(); } raf = requestAnimationFrame(tick); };
+      raf = requestAnimationFrame(tick); T.offs.push(() => { cancelAnimationFrame(raf); io.disconnect(); });
+    }
+    wb.stageEl.appendChild(tryLine('press the button to put 0.2 mm of copper in the beam and watch the half-value layer jump while the output falls. Schematic, not to scale.'));
+    const tryBtn = ui.button({ id: 'xray-tube-try', label: 'Add 0.2 mm copper', icon: 'layers', kind: 'primary', onClick: () => {
+      const on = P.fm === 'copper' && P.ft > 0;
+      fmS.set(on ? 'none' : 'copper', true); ftS.set(on ? 0 : 0.2, true); tryBtn.setLabel(on ? 'Add 0.2 mm copper' : 'Take the copper out');
+    } });
+    wb.toolbar.appendChild(tryBtn);
+    T.stages.push(st);
+    // tiles
+    const tl = { out: tileOf('xray-tube-out', 'Air kerma per mAs at 1 m', 'µGy/mAs', 'Computed from the spectrum and the engine’s radiation yield; real tubes differ.'), kerma: tileOf('xray-tube-kerma', 'Air kerma for the mAs set', 'mGy'),
+      hvl: tileOf('xray-tube-hvl', 'First half-value layer', 'mm Al'), mean: tileOf('xray-tube-mean', 'Mean photon energy', 'keV'), kl: tileOf('xray-tube-kline', 'Characteristic share', '%', 'Share of the photons that are K x-rays of the anode material, after filtration.'), heel: tileOf('xray-tube-heelt', 'Anode side against cathode side', '%') };
+    for (const k in tl) wb.tiles.appendChild(tl[k]);
+    // charts and tables
+    const [sBox, sChart] = mkChartBox(T, { aspect: 0.5, maxH: 330, minH: 220 }), [hBox, hChart] = mkChartBox(T, { aspect: 0.45, maxH: 280, minH: 200 });
+    wb.panels.appendChild(ui.panel('Spectrum at 1 m', sBox, { id: 'xray-tube-spec', span: 'all', help: 'Photons per square millimetre per keV per mAs at 1 m from the focus, on the central ray. The spikes are the characteristic K lines of the anode.' }));
+    wb.panels.appendChild(ui.panel('Heel effect across the field', hBox, { id: 'xray-tube-heelp', help: 'Photons leaving the target at a shallower angle to its face cross more target material. The side towards the anode is weaker. The receptor curve also includes the inverse-square law and the tilt of the receptor.' }));
+    const tbl = ui.table({ id: 'xray-tube-table', columns: [{ key: 'q', label: 'Quantity' }, { key: 'v', label: 'Value', num: true }, { key: 'u', label: 'Unit' }], rows: [] });
+    wb.panels.appendChild(ui.panel('Beam quality', tbl, { id: 'xray-tube-quality' }));
+    // own data
+    const ownOut = BL.importer ? ownBox('tube', 'Load measured air kerma against kV and mAs, or readings behind added aluminium. The program analyses them with the same functions it uses on the simulated tube, and puts the model for the filtration set on this page beside them.', { accept: ['table'], title: 'Tube measurements', help: 'Columns: tube potential, mAs, air kerma. Or: added aluminium (mm) and reading (HVL). The first row of an HVL set must be 0 mm.', sample: () => tubeSample(P),
+      columns: [{ id: 'kvp', label: 'Tube potential', units: [['kV', 1]], match: /kv/i, index: 0, required: false }, { id: 'mas', label: 'mAs', units: [['mAs', 1], ['mA s', 1]], match: /mas/i, index: 1 }, { id: 'kerma', label: 'Air kerma or reading', units: [['uGy', 1], ['mGy', 1000], ['Gy', 1e6]], match: /kerma|dose|reading|gy/i, index: 2 }, { id: 'al', label: 'Added aluminium (HVL set only)', units: [['mm', 1], ['cm', 10]], match: /al|mm|thick/i, required: false }],
+      onData: res => { S.own.tube = res; renderOwn(); } }, () => { S.own.tube = null; BL.importer.forget('tube'); }) : null;
+    if (ownOut) wb.panels.appendChild(ui.panel('Your tube measurements', ownOut, { id: 'xray-tube-own-panel', span: 'all' }));
+    function renderOwn() {
+      if (!ownOut) return; const res = S.own.tube; BL.clear(ownOut.out); if (!res || !res.map) return;
+      const m = res.map, model = beam(tubeOpts(P));
+      if (m.al && m.mas === undefined) return;
+      const hasHvl = m.al && !m.kvp;
+      if (hasHvl) {
+        const rows = m.al.values.map((v, i) => ({ mm: v, reading: m.kerma.values[i] })), a = analyseHVL(rows), mod = hvlAl(model);
+        if (!a) { ownOut.out.appendChild(ui.callout('warn', 'The readings need a row at 0 mm and at least three points, with the reading falling below half of the first one.')); return; }
+        ownOut.out.appendChild(ui.table({ id: 'xray-own-hvl', columns: [{ key: 'q', label: 'Quantity' }, { key: 'you', label: 'Your data', num: true }, { key: 'mod', label: 'Model for this page', num: true }], rows: [{ q: 'First HVL, interpolated (mm Al)', you: f1(a.hvl, 2), mod: f1(mod.hvl1, 2) }, { q: 'First HVL, from a straight-line fit (mm Al)', you: f1(a.hvlFit, 2), mod: '–' }, { q: 'Ratio, yours to the model', you: f1(a.hvl / mod.hvl1, 2), mod: '1.00' }] }));
+        ownOut.out.appendChild(prose('The interpolation is log-linear between the two readings that straddle half the unfiltered reading. It assumes narrow-beam geometry: scatter from the filters or a large field makes the HVL read high. The model is the beam on this page.'));
+        return;
+      }
+      const rows = res.rows.map((r, i) => ({ kvp: m.kvp ? m.kvp.values[i] : P.kvp, mas: m.mas.values[i], kerma: m.kerma.values[i] })), a = analyseOutput(rows);
+      if (!a) { ownOut.out.appendChild(ui.callout('warn', 'Not enough rows with a positive mAs and kerma.')); return; }
+      const mrows = a.groups.map(g => { const mod = kermaPerMAs(beam(Object.assign({}, tubeOpts(P), { kvp: g.kvp })), P.dist); return { kvp: g.kvp, n: g.n, per: g.perMAs, mod: mod, ratio: g.perMAs / mod, lin: g.mset > 1 ? g.linearity : NaN, cov: g.mset === 1 && g.n > 1 ? g.cov : NaN }; });
+      ownOut.out.appendChild(ui.table({ id: 'xray-own-output', columns: [{ key: 'kvp', label: 'kV', num: true }, { key: 'n', label: 'Readings', num: true }, { key: 'per', label: 'Kerma per mAs (µGy/mAs)', num: true, format: g3 }, { key: 'mod', label: 'Model (µGy/mAs)', num: true, format: g3 }, { key: 'ratio', label: 'Yours / model', num: true, format: x => fmt.fix(x, 2) }, { key: 'lin', label: 'Linearity coefficient', num: true, format: g3 }, { key: 'cov', label: 'Reproducibility (CoV)', num: true, format: g3 }], rows: mrows }));
+      const bad = mrows.filter(r => r.lin > 0.1 || r.cov > 0.05);
+      ownOut.out.appendChild(ui.callout(bad.length ? 'warn' : 'good', (bad.length ? 'At least one set is outside the typical tolerances (linearity coefficient 0.1, coefficient of variation 0.05). ' : 'Every set is inside the typical tolerances (linearity coefficient 0.1, coefficient of variation 0.05). ') + 'Use the tolerances of your own protocol.', { title: bad.length ? 'Check' : 'Within typical limits' }));
+      if (a.power !== undefined) ownOut.out.appendChild(prose('Output against tube potential: kerma per mAs ∝ kV^' + fmt.fix(a.power, 2) + (isFinite(a.powerErr) ? ' ± ' + fmt.fix(a.powerErr, 2) : '') + ' (straight-line fit on logarithms of the set means, each kV counted once). Typical values are between 2 and 3 for filtered beams.', 'small'));
+      ownOut.out.appendChild(prose('Assumptions: the kerma is the reading at ' + P.dist + ' cm (set under Geometry) in the unit you chose when importing; linearity coefficient = (largest - smallest) / (largest + smallest) of kerma per mAs across the mAs values at one kV; the model uses the filtration on this page. Keep your readings at one position and correct for the chamber calibration first.', 'small'));
+    }
+    function calc() {
+      const o = tubeOpts(P), bm = beam(o), raw = beam(Object.assign({}, o, { inh: 0, add: [] })), K = kermaPerMAs(bm, 100), hv = hvlAl(bm);
+      const sc = ELEC_PER_MAS / (4 * Math.PI * 1e4) / 100 / 1000;
+      sChart.set({ x: { label: 'Photon energy', unit: 'keV', min: 0, max: Math.ceil(P.kvp / 10) * 10 }, y: { label: 'Fluence per keV', unit: '10³ photons mm⁻² keV⁻¹ mAs⁻¹', min: 0 },
+        series: [{ name: 'Leaving the tube (no filtration)', color: '--s2', pts: specPts(raw, sc), dash: [5, 3], width: 1.5 }, { name: 'After the filtration set here', color: '--s1', pts: specPts(bm, sc), width: 2 }],
+        label: 'Photon spectrum of the beam at 1 metre: before and after filtration.' });
+      const hp = heel(Object.assign({}, o, { ripple: 0 }), P.sid, P.field); heelPts = hp;
+      hChart.set({ x: { label: 'Position along the tube axis (+ towards the anode)', unit: 'cm', min: -P.field / 2, max: P.field / 2 }, y: { label: 'Relative air kerma', unit: '%', min: 0, max: 130 },
+        series: [{ name: 'Intensity from the tube', color: '--s1', pts: hp.map(p => [p.x, 100 * p.tube]) }, { name: 'Air kerma at the receptor', color: '--s2', dash: [5, 3], pts: hp.map(p => [p.x, 100 * p.receptor]) }], label: 'Heel effect.' });
+      let kl = 0, tot = 0; for (let i = 0; i < bm.E.length; i++) { tot += bm.w[i]; if (i >= bm.nc) kl += bm.w[i]; }
+      tl.out.update({ value: K }); tl.kerma.update({ value: K * Math.pow(100 / P.dist, 2) * P.mas / 1000, sub: 'at ' + P.dist + ' cm, ' + g3(P.mas) + ' mAs' }); tl.hvl.update({ value: hv.hvl1 });
+      tl.mean.update({ value: meanEnergy(bm) }); tl.kl.update({ value: 100 * kl / tot }); tl.heel.update({ value: 100 * hp[hp.length - 1].tube / hp[0].tube, sub: 'at the edges of a ' + P.field + ' cm field' });
+      // missions
+      const heelPc = 100 * hp[hp.length - 1].tube / hp[0].tube;
+      mprog('xray-hvl-hardener', hv.hvl1 / 5, 'First HVL ' + f1(hv.hvl1, 1) + ' mm Al, output ' + f1(K, 1) + ' µGy/mAs');
+      if (hv.hvl1 >= 5) { let n = 1; if (K >= 20) n = hv.hvl1 >= 7 ? 3 : 2; mdone('xray-hvl-hardener', { stars: n, value: +hv.hvl1.toFixed(2), unit: 'mm Al', note: 'Output ' + f1(K, 1) + ' µGy/mAs at 1 m' }); }
+      mprog('xray-heel-tamer', heelPc / 85, 'Anode edge ' + f1(heelPc, 0) + ' % of the cathode edge');
+      if (heelPc >= 70) mdone('xray-heel-tamer', { stars: heelPc >= 85 ? (P.angle <= 12 ? 3 : 2) : 1, value: +heelPc.toFixed(0), unit: '%', note: 'Anode angle ' + P.angle + '°, ' + P.sid + ' cm, field ' + P.field + ' cm' });
+      const eff = BL.kv.effectiveEnergy(bm, 'aluminium', hv.hvl1);
+      tbl.setRows([{ q: 'First half-value layer, aluminium', v: f1(hv.hvl1, 2), u: 'mm' }, { q: 'Second half-value layer, aluminium', v: f1(hv.hvl2, 2), u: 'mm' }, { q: 'Homogeneity coefficient (HVL1 / HVL2)', v: f1(hv.hc, 2), u: '' },
+        { q: 'Effective energy (same first HVL, one photon energy)', v: f1(eff, 1), u: 'keV' }, { q: 'Mean photon energy', v: f1(meanEnergy(bm), 1), u: 'keV' }, { q: 'Share of the electron energy radiated as x-rays', v: f1(100 * radEnergy(P.kvp) * (ANODE[P.anode].Z / 74) / P.kvp, 2), u: '%' },
+        { q: 'Air kerma per mAs at 1 m', v: g3(K), u: 'µGy/mAs' }, { q: 'Air kerma per mAs at ' + P.dist + ' cm', v: g3(K * Math.pow(100 / P.dist, 2)), u: 'µGy/mAs' }]);
+      canvas.setAttribute('aria-label', 'Sketch of the tube: anode angle ' + P.angle + ' degrees; intensity at the anode edge ' + f1(100 * hp[hp.length - 1].tube / hp[0].tube, 0) + ' per cent of the cathode edge.');
+      st.redraw(); renderOwn();
+    }
+    calc();
+    return { destroy: () => destroyT(T), calc: calc };
+  }
+  // ====================================================================================================== tab 2: projection radiography
+  function seeded(seed) {
+    let a = (seed * 2654435761 + 12345) >>> 0;
+    const u = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    return { u: u, g: () => { const x = Math.max(1e-12, u()), y = u(); return Math.sqrt(-2 * Math.log(x)) * Math.cos(2 * Math.PI * y); } };
+  }
+  const IMG_W = 300, IMG_H = 200, DISCS = [[30, 3], [70, 5], [110, 8], [150, 12]];
+  // The simulated image of the three patient columns and details: a mean kerma per column, noise of a 1 mm pixel, aluminium discs
+  function renderImage(r, seed, rescale) {
+    const R = seeded(seed), data = new Float32Array(IMG_W * IMG_H), cols = r.cols, edges = []; let x0 = 0;
+    for (const c of cols) { edges.push([x0, x0 + c.w * IMG_W]); x0 += c.w * IMG_W; }
+    const lnm = cols.reduce((s, c) => s + c.w * Math.log(Math.max(c.K, 1e-9)), 0), ref = rescale ? Math.exp(lnm) : r.det.target;
+    const out = new Uint8ClampedArray(IMG_W * IMG_H * 4);
+    for (let y = 0; y < IMG_H; y++) for (let x = 0; x < IMG_W; x++) {
+      let ci = 0; for (let i = 0; i < edges.length; i++) if (x >= edges[i][0] && x < edges[i][1]) ci = i;
+      const c = cols[ci]; let K = c.K;
+      if (c.detail && r.cfg.detail > 0) {
+        const cx = (edges[ci][0] + edges[ci][1]) / 2;
+        for (const d of DISCS) if ((x - cx) * (x - cx) + (y - d[0]) * (y - d[0]) <= d[1] * d[1] / 4) K = c.K * (1 - c.detail.contrast);
+      }
+      K = Math.max(1e-6, K * (1 + c.noise1mm * R.g()));
+      const g = clamp(0.5 + 0.5 * Math.log10(K / ref) / 0.35, 0, 1), v = Math.round(255 * g), o = 4 * (y * IMG_W + x);
+      out[o] = out[o + 1] = out[o + 2] = v; out[o + 3] = 255; data[y * IMG_W + x] = K;
+    }
+    return { rgba: out, data: data, edges: edges };
+  }
+  function flatSample(P, det) {
+    const R = seeded(5), W = 256, Hh = 256, K = 2.5, bm = beam({ anode: 'W', kvp: P.kvp, ripple: 4, inh: 2.5, add: [] }), nz = pixelNoise(det, P.cw, bm, K, det.pitch), data = new Float32Array(W * Hh);
+    for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) data[y * W + x] = 1000 * (K / 2.5) * (1 + 0.04 * (x / W - 0.5) - 0.02 * Math.pow((y / Hh - 0.5), 2)) * (1 + nz.rel * R.g());
+    return { kind: 'image', name: 'sample flat field (synthetic)', width: W, height: Hh, data: data, spacing: [det.pitch, det.pitch], meta: { format: 'synthetic', bits: 16 }, fromSample: true };
+  }
+  function radioTab(wb) {
+    const T = newT(), P = S.radio, run = sched(T, () => calc()), on = k => v => { P[k] = v; run(); };
+    const aecMas = sl({ id: 'xray-radio-mas', label: 'Tube current-time product (manual)', min: 0.05, max: 100, log: true, value: P.mas, unit: 'mAs', onChange: on('mas') });
+    const dens = ui.stepper({ id: 'xray-radio-density', label: 'Density setting (steps)', min: -3, max: 3, step: 1, value: P.density, onChange: on('density'), help: 'Each step changes the exposure that the chambers stop at by 25 % (a typical value for this program). Plus is darker or more dose, minus is lighter or less.' });
+    const back = sl({ id: 'xray-radio-backup', label: 'Back-up exposure limit', min: 1, max: 200, log: true, value: P.backup, unit: 'mAs', onChange: on('backup'), help: 'The exposure control ends the exposure at this mAs even if the chambers have not reached their target: a safeguard against a wrong chamber or a patient who is too dense.' });
+    const aecT = ui.toggle({ id: 'xray-radio-aec', label: 'Automatic exposure control', value: P.aec, onChange: v => { P.aec = v; aecMas.setDisabled(v); run(); } });
+    aecMas.setDisabled(P.aec);
+    const habS = ui.seg({ id: 'xray-radio-habitus', label: 'Body habitus', items: [['thin', 'Thin'], ['average', 'Average'], ['large', 'Large']], value: P.habitus, onChange: on('habitus') });
+    wb.rail.appendChild(ui.group('Patient', [
+      ui.select({ id: 'xray-radio-patient', label: 'Examination', items: Object.keys(PATIENTS).map(k => [k, PATIENTS[k].name]), value: P.patient, onChange: v => { P.patient = v; const q = PATIENTS[v]; P.fieldX = q.fieldX; P.fieldY = q.fieldY; P.sid = q.sid; P.f0 = q.sid; P.grid = q.grid; P.chambers = v === 'chest' ? [0, 2] : [1]; ctl.rebuild(); } }),
+      habS,
+    ]));
+    wb.rail.appendChild(ui.group('Technique', [
+      sl({ id: 'xray-radio-kvp', label: 'Tube potential', min: 50, max: 150, step: 1, value: P.kvp, unit: 'kV', onChange: on('kvp') }), aecT, aecMas,
+      ui.seg({ id: 'xray-radio-chambers', label: 'Exposure control chambers', items: [[0, 'Image left'], [1, 'Centre'], [2, 'Image right']], multi: true, min: 1, value: P.chambers, onChange: v => { P.chambers = v; run(); }, help: 'The chambers sit between the patient and the receptor. Exposure ends when the chosen chambers have read the target. The columns here are the patient’s right lung, the middle and the left lung for a chest, as seen on the image.' }),
+      dens, back,
+      ui.select({ id: 'xray-radio-cu', label: 'Added copper filter', items: [[0, 'None'], [0.1, '0.1 mm'], [0.2, '0.2 mm'], [0.3, '0.3 mm']], value: P.cu || 0, numeric: true, onChange: v => { P.cu = v; P.add = v > 0 ? [['copper', v]] : []; run(); } }),
+    ]));
+    const pgR = predictGroup({ id: 'xray-pr-kvmas', title: 'Predict first', prompt: 'With the exposure control on, raise the tube potential by 20 kV (to at most 150 kV). By what factor does the mAs it chooses change?', unit: '×', tolerance: 0.25,
+      actual: () => { const c = Object.assign({}, P, { add: P.add || [], aec: true }); return chain(Object.assign({}, c, { kvp: Math.min(150, P.kvp + 20) })).mas / chain(c).mas; },
+      explain: a => 'The model: ' + fmt.fix(a, 2) + ' ×. A harder beam is attenuated less, so the detector signal per mAs rises faster than the kV alone suggests (output rises roughly as kV squared and the transmission rises too), and the exposure control stops the exposure sooner.' });
+    if (pgR) wb.rail.appendChild(pgR);
+    wb.rail.appendChild(ui.group('Geometry', [
+      sl({ id: 'xray-radio-sid', label: 'Source to image distance', min: 80, max: 200, step: 5, value: P.sid, unit: 'cm', onChange: on('sid') }),
+      sl({ id: 'xray-radio-gap', label: 'Air gap, patient to receptor', min: 0, max: 30, step: 1, value: P.gap, unit: 'cm', onChange: on('gap'), help: 'Scattered photons leave the patient in all directions, so a gap lets many miss the receptor. Primary photons are not lost, but geometric unsharpness and magnification grow with the gap.' }),
+      sl({ id: 'xray-radio-fx', label: 'Field width', min: 5, max: 43, step: 1, value: P.fieldX, unit: 'cm', onChange: on('fieldX') }),
+      sl({ id: 'xray-radio-fy', label: 'Field length', min: 5, max: 43, step: 1, value: P.fieldY, unit: 'cm', onChange: on('fieldY') }),
+    ]));
+    wb.rail.appendChild(ui.group('Anti-scatter grid', [
+      ui.toggle({ id: 'xray-radio-grid', label: 'Grid in place', value: P.grid, onChange: on('grid') }),
+      ui.select({ id: 'xray-radio-ratio', label: 'Grid ratio', items: [5, 6, 8, 10, 12, 14, 16].map(v => [v, v + ':1']), value: P.ratio, numeric: true, onChange: on('ratio') }),
+      sl({ id: 'xray-radio-freq', label: 'Grid frequency', min: 20, max: 80, step: 1, value: P.freq, unit: 'lines/cm', onChange: on('freq') }),
+      sl({ id: 'xray-radio-f0', label: 'Grid focal distance', min: 90, max: 200, step: 5, value: P.f0, unit: 'cm', onChange: on('f0'), help: 'A focused grid has strips tilted to point at a line at this distance. Use it at a different source to image distance and the outer parts of the receptor are cut off.' }),
+      sl({ id: 'xray-radio-off', label: 'Grid decentring', min: -6, max: 6, step: 0.5, value: P.offset, unit: 'cm', onChange: on('offset') }),
+      sl({ id: 'xray-radio-tilt', label: 'Grid tilt', min: -3, max: 3, step: 0.1, value: P.tilt, unit: '°', onChange: on('tilt') }),
+      ui.select({ id: 'xray-radio-inter', label: 'Interspace material', items: [['aluminium', 'Aluminium'], ['fibre', 'Carbon fibre (modelled as graphite)']], value: P.inter, onChange: on('inter') }),
+    ], { collapsible: true, open: false }));
+    const cwS = sl({ id: 'xray-radio-cw', label: 'Phosphor or photoconductor coating', min: 20, max: 400, step: 5, value: P.cw, unit: 'mg/cm²', onChange: on('cw') });
+    wb.rail.appendChild(ui.group('Detector and image', [
+      ui.select({ id: 'xray-radio-det', label: 'Detector', items: Object.keys(DETECTORS).map(k => [k, DETECTORS[k].name]), value: P.det, onChange: v => { P.det = v; P.cw = DETECTORS[v].cw; cwS.set(P.cw); run(); } }), cwS,
+      sl({ id: 'xray-radio-detail', label: 'Aluminium detail thickness', min: 0, max: 4, step: 0.1, value: P.detail, unit: 'mm', onChange: on('detail'), help: 'Four aluminium discs, 3, 5, 8 and 12 mm across, in each column. Their contrast and the noise decide which you can see.' }),
+      ui.seg({ id: 'xray-radio-roi', label: 'Region read for the tiles', items: [[0, 'Image left'], [1, 'Centre'], [2, 'Image right']], value: P.roi, onChange: on('roi') }),
+      ui.toggle({ id: 'xray-radio-rescale', label: 'Rescale the grey scale (as digital processing does)', value: P.rescale, onChange: on('rescale'), help: 'On: the display is set from the image itself, so a wrong exposure shows as noise or as a flat, noisy image and not as dark or light. Off: grey level follows detector kerma against the target.' }),
+    ]));
+    const ctl = { rebuild: () => { BL.go('xray'); } };
+    ctl.rebuild = () => { // the examination changed: rebuild this tab with the new defaults
+      switchTab('radio', true);
+    };
+    const reseed = ui.button({ id: 'xray-radio-reseed', label: 'New noise', icon: 'reset', kind: 'quiet', size: 'small', onClick: () => { S.seed++; calc(); } });
+    wb.toolbar.appendChild(reseed);
+    const tryR = ui.button({ id: 'xray-radio-try', label: 'Try a large patient', icon: 'play', kind: 'primary', onClick: () => { const on = P.habitus === 'large'; habS.set(on ? 'average' : 'large', true); tryR.setLabel(on ? 'Try a large patient' : 'Back to average'); } });
+    wb.toolbar.insertBefore(tryR, reseed);
+    wb.stageEl.appendChild(tryLine('press the button and watch the exposure control raise the mAs for a larger patient while the exposure index stays on target. Chambers outlined in yellow are the ones it reads.'));
+
+    const canvas = h('canvas', { id: 'xray-radio-canvas', role: 'img', 'aria-label': 'Simulated radiograph' });
+    wb.stage.appendChild(canvas);
+    const off = document.createElement('canvas'); off.width = IMG_W; off.height = IMG_H;
+    let last = null, imgd = null;
+    const st = ui.stage(canvas, { world: { x0: 0, x1: 30, y0: 0, y1: 20 }, aspect: 0.62, minH: 220, maxH: 520, zoom: false, draw(c, s) {
+      if (!imgd) return;
+      const a = s.toScreen(0, 0), b = s.toScreen(30, 20);
+      c.imageSmoothingEnabled = false; c.drawImage(off, a[0], a[1], b[0] - a[0], b[1] - a[1]);
+      last.cols.forEach((col, i) => {
+        const e = imgd.edges[i], x1 = s.toScreen(e[0] / 10, 0), x2 = s.toScreen(e[1] / 10, 20), sel = (P.chambers || []).indexOf(i) >= 0 && P.aec;
+        c.strokeStyle = sel ? '#f2c14e' : 'rgba(255,255,255,0.18)'; c.lineWidth = sel ? 2 : 1; c.setLineDash(sel ? [] : [4, 4]);
+        const cx = (x1[0] + x2[0]) / 2, w = (x2[0] - x1[0]) * 0.5; c.strokeRect(cx - w / 2, s.toScreen(0, 12)[1], w, s.len(4)); c.setLineDash([]);
+        s.text(col.name, x1[0] + 6, x1[1] + 16, { size: 11, color: BL.css('--screen-ink') });
+        if (sel) s.text('AEC chamber', cx, s.toScreen(0, 12)[1] - 5, { size: 11, align: 'center', color: '#f2c14e' });
+      });
+      s.scaleBar({ x: 14, y: s.h - 14 });
+    } });
+    T.stages.push(st);
+    const tl = { mas: tileOf('xray-radio-t-mas', 'Exposure', 'mAs'), esak: tileOf('xray-radio-t-esak', 'Entrance surface air kerma', 'mGy', 'Air kerma at the entrance surface from the primary beam, with no backscatter. Multiply by a backscatter factor of about 1.3 to 1.4 (typical) for the dose to the skin.'),
+      spr: tileOf('xray-radio-t-spr', 'Scatter to primary, this region', ''), bucky: tileOf('xray-radio-t-bucky', 'Bucky factor, this region', ''), ei: tileOf('xray-radio-t-ei', 'Exposure index, this region', '', 'The program’s own formula: EI = 100 × detector air kerma in µGy. Standards define an index from a calibrated detector value, and vendors differ.'),
+      di: tileOf('xray-radio-t-di', 'Deviation index', 'dB', 'DI = 10 log10 (EI / target EI). 0 is on target, +1 is 26 % too much exposure, −1 is 21 % too little.'), noise: tileOf('xray-radio-t-noise', 'Noise, 1 mm pixel', '%'), cif: tileOf('xray-radio-t-cif', 'Contrast improvement, grid', '') };
+    for (const k in tl) wb.tiles.appendChild(tl[k]);
+    const tbl = ui.table({ id: 'xray-radio-table', columns: [{ key: 'name', label: 'Region' }, { key: 'thick', label: 'Thickness (cm)', num: true }, { key: 'tw', label: 'Mass thickness (g/cm²)', num: true }, { key: 'spr', label: 'Scatter / primary', num: true }, { key: 'b', label: 'Bucky factor', num: true }, { key: 'K', label: 'Detector kerma (µGy)', num: true }, { key: 'ei', label: 'EI', num: true }, { key: 'di', label: 'DI (dB)', num: true }, { key: 'noise', label: 'Noise, 1 mm (%)', num: true }, { key: 'c', label: 'Detail contrast (%)', num: true }, { key: 'c0', label: 'Without grid (%)', num: true }], rows: [] });
+    wb.panels.appendChild(ui.panel('The regions of the patient', tbl, { id: 'xray-radio-regions', span: 'all' }));
+    const [dBox, dChart] = mkChartBox(T, { aspect: 0.55, maxH: 300, minH: 200 }), [gBox, gChart] = mkChartBox(T, { aspect: 0.55, maxH: 300, minH: 200 }), [sBox, sChart] = mkChartBox(T, { aspect: 0.55, maxH: 300, minH: 200 });
+    wb.panels.appendChild(ui.panel('Absorption efficiency of the detector', dBox, { id: 'xray-radio-eff', help: 'The share of photons at each energy that interact in the layer. The jumps are the K edges of the elements (iodine and caesium near 33 and 36 keV, barium near 37 keV).' }));
+    wb.panels.appendChild(ui.panel('Primary radiation across the grid', gBox, { id: 'xray-radio-gridp', help: 'Relative transmission of primary photons for strips that no longer point at the source: cut-off grows with distance from the centre, with the grid ratio and with the mismatch of source distance, decentring or tilt.' }));
+    wb.panels.appendChild(ui.panel('Scatter to primary against field size', sBox, { id: 'xray-radio-sprp' }));
+    // flat-field own data
+    const ownOut = ownBox('flat', 'Load a flat-field image from your detector (DICOM, uncompressed TIFF or PNG) taken with a known air kerma at the detector. The program gives the mean, noise and uniformity from nine regions, the exposure index by its own formula, and the noise this model expects for the same kerma. It assumes pixel values are proportional to air kerma; check the linearity of your detector first and use the raw (for processing) image.',
+      { accept: ['image'], title: 'Flat-field image', help: 'Use a for-processing flat field with no grid and no patient. Patient identifiers are not read.', sample: () => flatSample(P, DETECTORS[P.det]), onData: res => { S.own.flat = res; renderFlat(); } }, () => { S.own.flat = null; BL.importer.forget('flat'); });
+    const kIn = ui.number({ id: 'xray-flat-k', label: 'Air kerma at the detector for this image', min: 0.01, max: 1000, step: 0.1, value: S.flatK || 2.5, unit: 'µGy', onChange: v => { S.flatK = v; renderFlat(); } });
+    ownOut.insertBefore(kIn, ownOut.out);
+    wb.panels.appendChild(ui.panel('Your flat-field image', ownOut, { id: 'xray-radio-own', span: 'all' }));
+    function renderFlat() {
+      BL.clear(ownOut.out); const res = S.own.flat; if (!res || !res.data) return;
+      const a = analyseFlat({ data: res.data, width: res.width, height: res.height }), K = S.flatK || 2.5, det = DETECTORS[P.det], bm = beam({ anode: 'W', kvp: P.kvp, ripple: 4, inh: 2.5, add: P.add || [] });
+      const pitch = res.spacing ? res.spacing[0] : det.pitch, md = pixelNoise(det, P.cw, bm, K, pitch), meas = a.centre.sd / a.centre.mean, ei = eiOf(K), eiT = eiOf(det.target);
+      ownOut.out.appendChild(ui.table({ id: 'xray-flat-table', columns: [{ key: 'q', label: 'Quantity' }, { key: 'you', label: 'Your image', num: true }, { key: 'mod', label: 'This model, same kerma', num: true }], rows: [
+        { q: 'Mean pixel value, central region', you: g3(a.centre.mean), mod: '–' }, { q: 'Relative noise, central region (%)', you: f1(100 * meas, 2), mod: f1(100 * md.rel, 2) },
+        { q: 'Pixel value per µGy', you: g3(a.centre.mean / K), mod: '–' }, { q: 'Uniformity, nine regions: (max - min) / (max + min) (%)', you: f1(100 * a.uniformity, 1), mod: '–' },
+        { q: 'Largest departure of a region from the centre (%)', you: f1(100 * a.maxDev, 1), mod: '–' }, { q: 'Exposure index, the program’s formula', you: f1(ei, 0), mod: f1(eiT, 0) + ' (target)' }, { q: 'Deviation index (dB)', you: f1(diOf(ei, eiT), 1), mod: '0' }] }));
+      ownOut.out.appendChild(ui.callout(meas > 1.5 * md.rel ? 'warn' : 'note', 'Your noise is ' + fmt.fix(meas / md.rel, 2) + ' times the quantum and electronic noise of the detector chosen on this page at the same kerma, for a pixel of ' + fmt.fix(pitch, 3) + ' mm. A ratio above about 1.5 points to structured noise, processing, a wrong kerma, or a different detector; a ratio below 1 means the image has been smoothed.', { title: 'Noise against the model' }));
+      ownOut.out.appendChild(prose('Assumptions: values are linear in air kerma; noise is the standard deviation over the mean of one ' + a.side + ' px square; non-uniformity of the beam (heel effect) counts as non-uniformity here. Detector settings come from the controls on this page.', 'small'));
+    }
+    function calc() {
+      const r = chain(Object.assign({}, P, { add: P.add || [] })); last = r;
+      const rr = renderImage(r, S.seed, P.rescale); imgd = rr;
+      const oc = off.getContext('2d'), im = oc.createImageData(IMG_W, IMG_H); im.data.set(rr.rgba); oc.putImageData(im, 0, 0);
+      const c = r.cols[clamp(P.roi, 0, 2)], det = r.det;
+      tl.mas.update({ value: r.mas, state: r.backup ? 'warn' : '', stateLabel: 'Back-up reached', sub: P.aec ? (r.backup ? 'the exposure control stopped at its limit' : 'set by the exposure control') : 'manual' });
+      tl.esak.update({ value: r.esak }); tl.spr.update({ value: c.spr }); tl.bucky.update({ value: P.grid ? c.bucky : 1, sub: P.grid ? 'dose multiplier of the grid' : 'no grid' });
+      tl.ei.update({ value: c.ei, sub: 'target ' + f1(r.eiT, 0) }); tl.di.update({ value: c.di, state: Math.abs(c.di) <= 1 ? 'good' : Math.abs(c.di) <= 3 ? 'warn' : 'bad', stateLabel: Math.abs(c.di) <= 1 ? 'On target' : c.di > 0 ? 'Over' : 'Under' });
+      tl.noise.update({ value: 100 * c.noise1mm }); tl.cif.update({ value: P.grid && c.detail ? c.detail.contrast / c.detail.contrastNoGrid : 1, sub: 'contrast with the grid over contrast without' });
+      tbl.setRows(r.cols.map(q => ({ name: q.name, thick: f1(q.thick, 1), tw: f1(q.tw, 1), spr: f1(q.spr, 2), b: P.grid ? f1(q.bucky, 2) : '1.00', K: g3(q.K), ei: f1(q.ei, 0), di: f1(q.di, 1), noise: f1(100 * q.noise1mm, 1), c: q.detail ? f1(100 * q.detail.contrast, 1) : '–', c0: q.detail ? f1(100 * q.detail.contrastNoGrid, 1) : '–' })));
+      const Es = []; for (let E = 15; E <= 150; E += 1.5) Es.push(E);
+      dChart.set({ x: { label: 'Photon energy', unit: 'keV', min: 15, max: 150 }, y: { label: 'Absorption efficiency', unit: '%', min: 0, max: 100 }, marks: [{ x: r.meanE, label: 'mean energy' }],
+        series: Object.keys(DETECTORS).map((k, i) => ({ name: DETECTORS[k].name.split(' (')[0] + (k === P.det ? '' : ' (typical coating)'), color: '--s' + (i + 1), width: k === P.det ? 2.5 : 1.5, dash: k === P.det ? null : [5, 3], pts: Es.map(E => [E, 100 * absorb(DETECTORS[k], k === P.det ? P.cw : DETECTORS[k].cw, E)]) })), label: 'Absorption efficiency of three detector types against photon energy.' });
+      const xs = []; for (let x = -18; x <= 18.01; x += 1) xs.push(x);
+      const E0 = c.E, g0 = P.grid ? gridT({ ratio: P.ratio, freq: P.freq, strip: 0.02, inter: P.inter, f0: P.f0 }, E0, 0).Tp : 1;
+      gChart.set({ x: { label: 'Position across the grid', unit: 'cm', min: -18, max: 18 }, y: { label: 'Primary transmission, relative to a perfect grid at the centre', unit: '%', min: 0, max: 110 },
+        series: [{ name: P.grid ? 'This grid at this distance' : 'No grid', color: '--s1', pts: xs.map(x => [x, P.grid ? 100 * gridT({ ratio: P.ratio, freq: P.freq, strip: 0.02, inter: P.inter, f0: P.f0 }, E0, mismatch(x, P.sid, P.f0, P.offset, P.tilt * Math.PI / 180)).Tp / g0 : 100]) }, { name: 'Correct distance, centred', color: '--s2', dash: [5, 3], pts: xs.map(x => [x, 100]) }], label: 'Grid cut-off across the receptor.' });
+      const fs = []; for (let f = 5; f <= 40.01; f += 1.5) fs.push(f);
+      sChart.set({ x: { label: 'Side of a square field', unit: 'cm', min: 5, max: 40 }, y: { label: 'Scatter to primary ratio', min: 0 }, marks: [{ x: Math.sqrt(P.fieldX * P.fieldY), label: 'this field' }],
+        series: [10, 20, 30].map((tw, i) => ({ name: tw + ' g/cm² of tissue', color: '--s' + (i + 1), pts: fs.map(f => [f, sprModel(tw, f * f, P.gap)]) })), label: 'Scatter to primary ratio against field size for three patient thicknesses.' });
+      // missions
+      if (!P.aec) { const a = Math.abs(c.di); mprog('xray-ei-hit', 1 - Math.min(1, a / 6), 'Deviation index ' + f1(c.di, 1) + ' dB'); if (a <= 1) mdone('xray-ei-hit', { stars: a <= 0.2 ? 3 : a <= 0.5 ? 2 : 1, value: +c.di.toFixed(2), unit: 'dB', note: 'Exposure ' + g3(r.mas) + ' mAs' }); }
+      if (P.patient === 'abdomen' && P.habitus === 'average' && P.aec && P.detail > 0 && r.cols[1].detail) {
+        const b0 = refOf('abdomen', () => { const b = chain(Object.assign({}, RCFG, presetSetOf('abdomen-grid'))); return { esak: b.esak, cnr: b.cols[1].detail.cnr }; }), c1 = r.cols[1], cut = 1 - r.esak / b0.esak, cnrR = c1.detail.cnr / b0.cnr;
+        mprog('xray-dose-cutter', cnrR >= 0.9 ? cut / 0.2 : 0, 'Dose ' + f1(-100 * cut, 0) + ' %, contrast-to-noise ' + f1(100 * cnrR, 0) + ' % of the start');
+        if (!r.backup && Math.abs(c1.di) <= 1 && cnrR >= 0.9 && cut >= 0.2) mdone('xray-dose-cutter', { stars: cut >= 0.55 ? 3 : cut >= 0.4 ? 2 : 1, value: +(100 * cut).toFixed(0), unit: '% less dose', note: 'Contrast-to-noise ' + f1(100 * cnrR, 0) + ' % of the start' });
+      }
+      canvas.setAttribute('aria-label', 'Simulated radiograph, ' + r.cols.map(q => q.name + ' exposure index ' + f1(q.ei, 0)).join('; '));
+      st.redraw(); renderFlat();
+    }
+    calc();
+    return { destroy: () => destroyT(T), calc: calc };
+  }
+  // ====================================================================================================== tab 3: fluoroscopy and interventional dose
+  function fluoEvents(P) {
+    const ev = [], n = Math.max(1, Math.round(P.n));
+    for (let k = 0; k < n; k++) ev.push({ angle: P.base + (k - (n - 1) / 2) * P.step, z: (k - (n - 1) / 2) * P.zstep, fluoro: P.minutes * 60 / n, cine: P.cine / n });
+    return ev;
+  }
+  function fluoroTab(wb) {
+    const T = newT(), P = S.fluoro, run = sched(T, () => calc()), on = k => v => { P[k] = v; run(); };
+    wb.rail.appendChild(ui.group('Procedure', [
+      sl({ id: 'xray-fl-min', label: 'Fluoroscopy time', min: 0.5, max: 60, step: 0.5, value: P.minutes, unit: 'min', onChange: on('minutes') }),
+      sl({ id: 'xray-fl-cine', label: 'Cine or acquisition frames', min: 0, max: 3000, step: 50, value: P.cine, unit: 'frames', onChange: on('cine') }),
+      ui.stepper({ id: 'xray-fl-n', label: 'Number of projections', min: 1, max: 8, step: 1, value: P.n, onChange: on('n') }),
+      sl({ id: 'xray-fl-base', label: 'Central beam entry direction', min: -90, max: 90, step: 5, value: P.base, unit: '°', onChange: on('base'), help: 'Degrees around the torso from the patient’s back (0). Positive is towards the patient’s left.' }),
+      sl({ id: 'xray-fl-step', label: 'Angle between projections', min: 0, max: 40, step: 5, value: P.step, unit: '°', onChange: on('step') }),
+      sl({ id: 'xray-fl-zstep', label: 'Table move between projections', min: 0, max: 6, step: 0.5, value: P.zstep, unit: 'cm', onChange: on('zstep') }),
+    ]));
+    wb.rail.appendChild(ui.group('System', [
+      ui.seg({ id: 'xray-fl-mode', label: 'Dose rate mode', items: [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']], value: P.mode, onChange: on('mode'), help: 'The air kerma rate the automatic control tries to keep at the image receptor: 0.4, 0.8 or 1.6 µGy per second (teaching settings of this program).' }),
+      ui.seg({ id: 'xray-fl-rate', label: 'Pulse rate', items: [[3.75, '3.75'], [7.5, '7.5'], [15, '15'], [30, '30']], value: P.rate, onChange: v => { P.rate = +v; run(); }, help: 'Pulses per second. The receptor kerma per second is kept the same, so halving the rate doubles the dose per pulse and halves the dose rate only if the image is allowed to be noisier per pulse.' }),
+      sl({ id: 'xray-fl-width', label: 'Pulse width', min: 3, max: 20, step: 1, value: P.width, unit: 'ms', onChange: on('width') }),
+      ui.seg({ id: 'xray-fl-recv', label: 'Image receptor', items: [['ii', 'Image intensifier'], ['fpd', 'Flat panel']], value: P.recv, onChange: on('recv'), help: 'An image intensifier loses light when magnified, so the entrance dose rate rises as the inverse square of the field of view. Many flat panels hold the receptor dose about constant (this program’s simplification).' }),
+      ui.seg({ id: 'xray-fl-fov', label: 'Field of view (magnification)', items: [[40, '40 cm'], [32, '32'], [25, '25'], [17, '17']], value: P.fov, onChange: v => { P.fov = +v; run(); } }),
+      ui.select({ id: 'xray-fl-cu', label: 'Spectral filter, copper', items: [[0, 'None'], [0.1, '0.1 mm'], [0.2, '0.2 mm'], [0.4, '0.4 mm'], [0.9, '0.9 mm']], value: P.filt, numeric: true, onChange: on('filt') }),
+      ui.toggle({ id: 'xray-fl-grid', label: 'Anti-scatter grid in', value: P.grid, onChange: on('grid') }),
+      sl({ id: 'xray-fl-collim', label: 'Collimation, linear fraction of the field', min: 0.4, max: 1, step: 0.05, value: P.collim, onChange: on('collim') }),
+    ]));
+    const pgF = predictGroup({ id: 'xray-pr-thick', title: 'Predict first', prompt: 'Make the patient 10 cm thicker. The automatic dose rate control keeps the same signal at the receptor. By what factor does the air kerma rate at the reference point change?', unit: '×', tolerance: 0.3,
+      actual: () => fluoroRate(P, P.thick + 10, false).irpRate / fluoroRate(P, P.thick, false).irpRate,
+      explain: a => 'The model: ' + fmt.fix(a, 1) + ' ×. Ten more centimetres of tissue remove most of the beam again (roughly a factor of three to four), and the control has to put that back with more kV and mA, so the skin of a large patient takes a much higher rate.' });
+    if (pgF) wb.rail.appendChild(pgF);
+    wb.rail.appendChild(ui.group('Patient and geometry', [
+      sl({ id: 'xray-fl-thick', label: 'Patient thickness along the central beam (AP)', min: 12, max: 38, step: 1, value: P.thick, unit: 'cm', onChange: on('thick') }),
+      sl({ id: 'xray-fl-ssd', label: 'Source to skin distance (table height)', min: 40, max: 80, step: 1, value: P.ssd, unit: 'cm', onChange: on('ssd'), help: 'Raising the table brings the skin nearer to the tube. The skin dose rate rises with the inverse square of this distance for the same receptor dose.' }),
+      sl({ id: 'xray-fl-sid', label: 'Source to image distance', min: 90, max: 120, step: 1, value: P.sid, unit: 'cm', onChange: on('sid') }),
+    ], { collapsible: true, open: false }));
+    wb.rail.appendChild(ui.group('Staff', [
+      sl({ id: 'xray-fl-staffd', label: 'Distance from the isocentre', min: 50, max: 250, step: 5, value: P.staffD, unit: 'cm', onChange: on('staffD') }),
+      ui.select({ id: 'xray-fl-pb', label: 'Lead apron', items: [[0, 'None'], [0.25, '0.25 mm Pb'], [0.35, '0.35 mm Pb'], [0.5, '0.5 mm Pb']], value: P.pb, numeric: true, onChange: on('pb') }),
+    ]));
+    const spread = P.n >= 5 && P.step >= 20;
+    wb.toolbar.appendChild(ui.button({ id: 'xray-fl-try', label: spread ? 'Back to one view' : 'Spread over five views', icon: 'play', kind: 'primary', onClick: () => { Object.assign(P, spread ? { n: 1, step: 0, zstep: 0 } : { n: 5, step: 20, zstep: 3 }); switchTab('fluoro', true); } }));
+    wb.stageEl.appendChild(tryLine('press the button to share the same procedure between five beam directions and watch the peak on the skin map fall. The ringed patch is the peak.'));
+    // the skin dose map
+    const canvas = h('canvas', { id: 'xray-fl-canvas', role: 'img', 'aria-label': 'Skin dose map' });
+    wb.stage.appendChild(canvas);
+    let M = null, vmax = 3;
+    const st = ui.stage(canvas, { world: { x0: 0, x1: 360, y0: 0, y1: 60 }, stretch: true, pad: { l: 46, r: 64, t: 26, b: 40 }, height: w => w * 0.42, minH: 230, maxH: 420, zoom: false, draw(c, s) {
+      if (!M) return;
+      const g = { nx: M.nx, ny: M.nz, x0: 2.5, y0: 0.75, dx: 5, dy: M.zlen / M.nz, v: M.v }, map = ui.colormap('dose');
+      c.fillStyle = BL.css('--screen-2') || '#0e131c'; const a = s.toScreen(0, 0), b = s.toScreen(360, M.zlen); c.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+      s.image(g, map, { min: 0, max: vmax, alpha: t => Math.min(1, 0.15 + t * 1.5) });
+      s.isolines(g, [2, 5].filter(L => L < vmax), { color: L => (L >= 5 ? '#ff6b6b' : '#ffffff'), width: 1.5, dash: L => (L >= 5 ? [] : [5, 3]) });
+      s.axis({ edge: 'bottom', from: 0, to: 360, step: 45, at: M.zlen, label: 'Beam entry direction around the torso', unit: '°' });
+      s.axis({ edge: 'left', from: 0, to: M.zlen, step: 10, at: 0, label: 'Along the patient', unit: 'cm' });
+      s.colorBar(map, { x: s.w - 54, y: 30, h: s.h - 90, min: 0, max: vmax, label: 'Skin dose', unit: 'Gy' });
+      s.text('back', s.toScreen(0, 0)[0] + 4, a[1] + 14, { size: 11, color: BL.css('--screen-dim') }); s.text('left side', s.toScreen(90, 0)[0], a[1] + 14, { size: 11, align: 'center', color: BL.css('--screen-dim') });
+      s.text('front', s.toScreen(180, 0)[0], a[1] + 14, { size: 11, align: 'center', color: BL.css('--screen-dim') }); s.text('right side', s.toScreen(270, 0)[0], a[1] + 14, { size: 11, align: 'center', color: BL.css('--screen-dim') });
+      const pk = s.toScreen(M.peakAt[0] + 2.5, (M.peakAt[1] + 0.5) * M.zlen / M.nz);
+      c.save(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(pk[0], pk[1], 7, 0, 6.2832); c.stroke(); c.restore();
+      s.text('peak ' + f1(M.peak, 2) + ' Gy', pk[0] + 10, pk[1] - 8, { size: 12, mono: true });
+    } });
+    T.stages.push(st);
+    const tl = { rate: tileOf('xray-fl-t-rate', 'Air kerma rate at the reference point', 'mGy/min', 'The interventional reference point is 15 cm from the isocentre towards the tube. Many systems show this as the dose rate.'), kv: tileOf('xray-fl-t-kv', 'Fluoroscopy kV and mA', ''), kar: tileOf('xray-fl-t-kar', 'Cumulative air kerma at the reference point', 'Gy'),
+      kap: tileOf('xray-fl-t-kap', 'Kerma-area product', 'Gy cm²', 'The air kerma times the area of the beam, the same at every distance from the tube. It tells the total radiation put into the patient, not where.'), psd: tileOf('xray-fl-t-psd', 'Peak skin dose estimate', 'Gy'), ratio: tileOf('xray-fl-t-ratio', 'Peak skin dose over reference point kerma', ''),
+      staff: tileOf('xray-fl-t-staff', 'Scattered air kerma rate at the staff position', 'µGy/h', 'Air kerma rate from scattered radiation at the distance chosen, behind the apron if one is chosen. It is a rate during fluoroscopy, not an effective dose.') };
+    for (const k in tl) wb.tiles.appendChild(tl[k]);
+    const evTbl = ui.table({ id: 'xray-fl-events', columns: [{ key: 'a', label: 'Direction (°)', num: true }, { key: 'z', label: 'Position (cm)', num: true }, { key: 'ssd', label: 'Source to skin (cm)', num: true }, { key: 'kv', label: 'kV', num: true }, { key: 'kar', label: 'Reference point (mGy)', num: true }, { key: 'skin', label: 'Skin, this view (Gy)', num: true }, { key: 'kap', label: 'KAP (Gy cm²)', num: true }], rows: [] });
+    wb.panels.appendChild(ui.panel('Each projection', evTbl, { id: 'xray-fl-evp', span: 'all' }));
+    const [rBox, rChart] = mkChartBox(T, { aspect: 0.55, maxH: 300, minH: 200 }), [pBox, pChart] = mkChartBox(T, { aspect: 0.55, maxH: 300, minH: 200 });
+    wb.panels.appendChild(ui.panel('Air kerma rate against patient thickness', rBox, { id: 'xray-fl-ratep', help: 'The automatic control raises kV and mA as the patient gets thicker. The rate at the reference point rises steeply: an extra 10 cm of tissue is about a factor of 3 to 4 more.' }));
+    wb.panels.appendChild(ui.panel('What the staff are exposed to', pBox, { id: 'xray-fl-staffp', help: 'Scattered air kerma rate at 1 m is a small fraction of the kerma-area product rate (a typical order). It falls as the inverse square of the distance, falls in proportion to the field area, and an apron cuts it by the transmission at the scattered energy.' }));
+    const lesson = ui.callout('tip', h('div', null, h('p', { id: 'xray-fl-lesson' })), { title: 'Protection: what this setting costs' });
+    wb.panels.appendChild(h('div', { class: 'span-all' }, lesson));
+    function calc() {
+      const ev = fluoEvents(P); M = skinMap(P, ev); vmax = Math.max(3, Math.ceil(M.peak * 1.05));
+      const f0 = fluoroRate(P, P.thick, false), area = Math.pow(skinField(P, P.ssd), 2), kapRate = f0.irpRate / 1000 * Math.pow(60 / P.ssd, 2) * area, sr = staffRate(kapRate, P.staffD, P.pb, f0.kvp);
+      tl.rate.update({ value: f0.irpRate, sub: P.rate + ' pulses/s, ' + P.mode + ' mode', state: f0.irpRate > 25 ? 'warn' : '', stateLabel: 'High rate' }); tl.kv.update({ value: f1(f0.kvp, 0) + ' kV, ' + f1(f0.ma, 0) + ' mA', sub: f0.limited ? 'tube current limit reached' : 'pulse ' + P.width + ' ms' });
+      tl.kar.update({ value: M.kar, format: x => fmt.sig(x, 3) }); tl.kap.update({ value: M.kap });
+      tl.psd.update({ value: M.peak, state: M.peak >= 5 ? 'bad' : M.peak >= 2 ? 'warn' : 'good', stateLabel: M.peak >= 5 ? 'Above 5 Gy' : M.peak >= 2 ? 'Above 2 Gy' : 'Below 2 Gy', sub: 'teaching marks at 2 and 5 Gy' });
+      tl.ratio.update({ value: M.kar > 0 ? M.peak / M.kar : NaN, sub: 'a lone view gives about 1' }); tl.staff.update({ value: sr.behind, sub: 'without an apron ' + g3(sr.bare) });
+      evTbl.setRows(M.events.map(e => ({ a: f1(((e.angle % 360) + 360) % 360, 0), z: f1(e.z, 1), ssd: f1(e.ssd, 0), kv: f1(e.kvp, 0), kar: f1(e.kar, 0), skin: f1(e.skinK, 2), kap: f1(e.kap, 1) })));
+      if (P.minutes >= 40 && P.cine >= 2400) { mprog('xray-skin-saver', Math.min(1, 2 / Math.max(M.peak, 1e-9)) * 0.95, 'Peak skin dose ' + f1(M.peak, 2) + ' Gy'); if (M.peak < 2) mdone('xray-skin-saver', { stars: M.peak < 0.8 ? 3 : M.peak < 1.2 ? 2 : 1, value: +M.peak.toFixed(2), unit: 'Gy', note: P.minutes + ' min of fluoroscopy, ' + P.cine + ' cine frames' }); }
+      const ts = []; for (let t = 12; t <= 38; t += 2) ts.push(t);
+      rChart.set({ x: { label: 'Patient thickness', unit: 'cm', min: 12, max: 38 }, y: { label: 'Air kerma rate at the reference point', unit: 'mGy/min', min: 0 }, marks: [{ x: P.thick, label: 'this patient' }],
+        series: ['low', 'normal', 'high'].map((m, i) => ({ name: m.charAt(0).toUpperCase() + m.slice(1) + ' dose rate mode', color: '--s' + (i + 1), width: m === P.mode ? 2.5 : 1.5, dash: m === P.mode ? null : [5, 3], pts: ts.map(t => [t, fluoroRate(Object.assign({}, P, { mode: m }), t, false).irpRate]) })), label: 'Air kerma rate at the reference point against patient thickness for three dose rate modes.' });
+      const ds = []; for (let d = 50; d <= 250; d += 10) ds.push(d);
+      pChart.set({ x: { label: 'Distance from the isocentre', unit: 'cm', min: 50, max: 250 }, y: { label: 'Scattered air kerma rate', unit: 'µGy/h', min: 0 }, marks: [{ x: P.staffD, label: 'staff' }],
+        series: [{ name: 'No apron', color: '--s2', pts: ds.map(d => [d, staffRate(kapRate, d, 0, f0.kvp).bare]) }, { name: P.pb > 0 ? P.pb + ' mm lead apron' : 'No apron (same line)', color: '--s1', dash: P.pb > 0 ? null : [5, 3], pts: ds.map(d => [d, staffRate(kapRate, d, P.pb, f0.kvp).behind]) }], label: 'Scattered air kerma rate against distance, with and without a lead apron.' });
+      const half = fluoroRate(Object.assign({}, P, { mode: 'low' }), P.thick, false), farther = staffRate(kapRate, P.staffD * 2, P.pb, f0.kvp);
+      document.getElementById('xray-fl-lesson').textContent = 'Doubling the distance from ' + P.staffD + ' to ' + P.staffD * 2 + ' cm cuts the staff rate from ' + g3(sr.behind) + ' to ' + g3(farther.behind) + ' µGy/h. Collimating to ' + Math.round(P.collim * 100) + ' % of the field width scales the area, and so the scatter and the kerma-area product, to ' + Math.round(P.collim * P.collim * 100) + ' %. Raising the table to bring the skin 10 cm nearer would multiply the skin dose rate by ' + g3(Math.pow(P.ssd / Math.max(10, P.ssd - 10), 2)) + '. The low dose rate mode here gives ' + g3(half.irpRate) + ' mGy/min at the reference point against ' + g3(f0.irpRate) + ' now.';
+      canvas.setAttribute('aria-label', 'Skin dose map: peak ' + f1(M.peak, 2) + ' gray; ' + ev.length + ' projections; cumulative reference point air kerma ' + g3(M.kar) + ' gray.');
+      st.redraw();
+    }
+    calc();
+    return { destroy: () => destroyT(T), calc: calc };
+  }
+  // ====================================================================================================== tab 4: mammography
+  function mammoTab(wb) {
+    const T = newT(), P = S.mammo, run = sched(T, () => calc()), on = k => v => { P[k] = v; run(); };
+    const comboSel = ui.select({ id: 'xray-mm-combo', label: 'Target and filter', items: MAMMO_COMBOS.map(c => [c.id, c.label]), value: P.combo, onChange: v => { P.combo = v; run(); }, help: 'The anode material and the filter. Molybdenum and rhodium filters pass the anode’s characteristic lines (17 to 25 keV) and cut the harder photons, which suits thin and medium breasts. A tungsten anode with a rhodium or silver filter gives a harder beam for thick, dense breasts.' });
+    wb.rail.appendChild(ui.group('Beam', [comboSel,
+      sl({ id: 'xray-mm-kvp', label: 'Tube potential', min: 20, max: 40, step: 0.5, value: P.kvp, unit: 'kV', onChange: on('kvp') }),
+      sl({ id: 'xray-mm-mas', label: 'Tube current-time product', min: 5, max: 500, log: true, value: P.mas, unit: 'mAs', onChange: on('mas') }),
+    ]));
+    wb.rail.appendChild(ui.group('Breast', [
+      sl({ id: 'xray-mm-t', label: 'Compressed thickness', min: 2, max: 10, step: 0.5, value: P.t, unit: 'cm', onChange: on('t') }),
+      sl({ id: 'xray-mm-g', label: 'Glandularity by mass', min: 0, max: 1, step: 0.05, value: P.g, format: v => Math.round(v * 100) + '', unit: '%', onChange: on('g'), help: 'The share of the breast mass that is glandular tissue. The rest is fat. The ICRU 44 breast tissue table is treated as a 50 % mixture (an assumption of this program) and glandular tissue is extrapolated from it and the adipose table.' }),
+      sl({ id: 'xray-mm-fdd', label: 'Focus to detector distance', min: 55, max: 75, step: 1, value: P.fdd, unit: 'cm', onChange: on('fdd') }),
+    ]));
+    const runBtn = ui.button({ id: 'xray-mm-run', label: 'Add scatter from the engine', icon: 'play', kind: 'primary', onClick: () => runMC() });
+    wb.toolbar.appendChild(runBtn);
+    wb.stageEl.appendChild(tryLine('change the target and filter to tungsten and silver at the same kV and read the dose in the table of combinations, or press the button to add the scatter inside the breast from the Monte Carlo engine.'));
+    const prog = h('span', { class: 'small', id: 'xray-mm-prog', style: 'margin-left:8px;color:var(--screen-dim)' });
+    wb.toolbar.appendChild(prog);
+    const canvas = h('canvas', { id: 'xray-mm-canvas', role: 'img', 'aria-label': 'Compressed breast between the paddle and the detector' });
+    wb.stage.appendChild(canvas);
+    let res = null, seedPts = [];
+    const st = ui.stage(canvas, { world: { x0: 0, x1: 100, y0: 0, y1: 62 }, aspect: 0.5, minH: 240, maxH: 420, zoom: false, draw(c, s) {
+      if (!res) return;
+      const t = P.t, yTop = 14, yBot = yTop + t * 3.6, tubeP = s.toScreen(50, 3);
+      const x1 = s.toScreen(22, yTop)[0], x2 = s.toScreen(78, yTop)[0];
+      c.save(); c.fillStyle = ui.colormap('dose').css(0.55); c.globalAlpha = 0.3; c.beginPath(); c.moveTo(tubeP[0], tubeP[1]); c.lineTo(x1, s.toScreen(0, yTop)[1]); c.lineTo(x2, s.toScreen(0, yTop)[1]); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(x1, s.toScreen(0, yBot)[1]); c.lineTo(x2, s.toScreen(0, yBot)[1]); c.lineTo(x2, s.toScreen(0, 56)[1]); c.lineTo(x1, s.toScreen(0, 56)[1]); c.closePath(); c.globalAlpha = 0.18; c.fill(); c.restore();
+      // paddle, breast, support, detector
+      c.fillStyle = ui.mat('pmma'); const pa = s.toScreen(15, yTop - 2), pb = s.toScreen(85, yTop); c.fillRect(pa[0], pa[1], pb[0] - pa[0], pb[1] - pa[1]);
+      const ba = s.toScreen(20, yTop), bb = s.toScreen(80, yBot); c.fillStyle = ui.mat('tissue'); c.beginPath(); c.moveTo(ba[0], ba[1]); c.lineTo(bb[0], ba[1]); c.lineTo(bb[0], bb[1]); c.lineTo(ba[0], bb[1]); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(245,225,170,0.85)'; const n = Math.round(P.g * seedPts.length);
+      for (let i = 0; i < n; i++) { const q = seedPts[i], p = s.toScreen(21 + q[0] * 58, yTop + 0.5 + q[1] * (yBot - yTop - 1)); c.beginPath(); c.arc(p[0], p[1], 2.4, 0, 6.2832); c.fill(); }
+      c.fillStyle = ui.mat('aluminium'); const da = s.toScreen(10, 56), db = s.toScreen(90, 59); c.fillRect(da[0], da[1], db[0] - da[0], db[1] - da[1]);
+      s.dim(s.toScreen(88, yTop)[0], s.toScreen(0, yTop)[1], s.toScreen(88, yBot)[0], s.toScreen(0, yBot)[1], f1(t, 1) + ' cm', { offset: 6 });
+      s.text('compression paddle', s.toScreen(15, yTop - 3)[0], s.toScreen(0, yTop - 3)[1] - 2, { size: 11, color: BL.css('--screen-dim') });
+      s.text('detector', s.toScreen(12, 55)[0], s.toScreen(0, 55)[1] - 4, { size: 11, color: BL.css('--screen-dim') });
+      s.text(f1(P.g * 100, 0) + ' % glandular', s.toScreen(50, yBot + 4.5)[0], s.toScreen(0, yBot + 4.5)[1], { size: 12, align: 'center' });
+      // depth dependence of the primary beam inside the breast
+      c.save(); c.strokeStyle = '#f2c14e'; c.lineWidth = 2; c.beginPath();
+      const br = breast(P.g), mu = res.eff * br.rho;
+      for (let i = 0; i <= 20; i++) { const z = t * i / 20, rel = Math.exp(-mu * z), p = s.toScreen(20 + 8 * rel, yTop + z * 3.6); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); } c.stroke(); c.restore();
+      s.text('primary beam', s.toScreen(31, yTop + 6)[0], s.toScreen(0, yTop + 6)[1], { size: 11, color: '#f2c14e' });
+    } });
+    T.stages.push(st);
+    const tl = { iak: tileOf('xray-mm-t-iak', 'Incident air kerma', 'mGy', 'Air kerma at the top surface of the breast on the central ray, without backscatter.'), dgn: tileOf('xray-mm-t-dgn', 'Conversion factor DgN', 'mGy per mGy', 'Mean glandular dose per unit incident air kerma, from this program’s method: the primary beam, NIST attenuation and energy absorption in the glandular tissue, times the scatter factor if one is set.'),
+      mgd: tileOf('xray-mm-t-mgd', 'Mean glandular dose', 'mGy'), hvl: tileOf('xray-mm-t-hvl', 'First half-value layer', 'mm Al'), mean: tileOf('xray-mm-t-mean', 'Mean photon energy', 'keV'), sc: tileOf('xray-mm-t-sc', 'Scatter factor from the engine', '', 'Mean over the breast of the engine’s dose in water divided by the dose from primary photons. Run it with the button above the picture.') };
+    for (const k in tl) wb.tiles.appendChild(tl[k]);
+    const [sBox, sChart] = mkChartBox(T, { aspect: 0.5, maxH: 300, minH: 210 }), [mBox, mChart] = mkChartBox(T, { aspect: 0.5, maxH: 300, minH: 210 });
+    wb.panels.appendChild(ui.panel('Spectrum of the beam', sBox, { id: 'xray-mm-spec', help: 'Photons per keV per mAs at 1 m before and after the breast. The anode’s K lines are strong when the filter matches the anode.' }));
+    wb.panels.appendChild(ui.panel('Dose against thickness at constant receptor signal', mBox, { id: 'xray-mm-vs', help: 'The mAs is chosen at every thickness so that the primary air kerma at the detector stays the same (10 µGy, chosen for this illustration), as an exposure control does. The kV is held at the value set here. A higher kV or a harder beam lowers the dose for thick breasts.' }));
+    const cmpT = ui.table({ id: 'xray-mm-compare', columns: [{ key: 'label', label: 'Target and filter' }, { key: 'kvp', label: 'kV', num: true }, { key: 'hvl', label: 'HVL (mm Al)', num: true }, { key: 'dgn', label: 'DgN', num: true }, { key: 'mgd', label: 'MGD at 10 µGy receptor kerma (mGy)', num: true }], rows: [] });
+    wb.panels.appendChild(ui.panel('Target and filter combinations at this breast', cmpT, { id: 'xray-mm-cmp', span: 'all', help: 'Every combination at the kV in the first column, for the thickness and glandularity set here, at the same primary air kerma at the detector. The kV is that of the preset for the combination, not an optimised value.' }));
+    const dbtN = ui.stepper({ id: 'xray-mm-dbt-n', label: 'Projections in a tomosynthesis sweep', min: 9, max: 25, step: 1, value: P.dbtN || 15, onChange: v => { P.dbtN = v; dbt(); } });
+    const dbtA = sl({ id: 'xray-mm-dbt-a', label: 'Angular range', min: 10, max: 50, step: 1, value: P.dbtA || 25, unit: '°', onChange: v => { P.dbtA = v; dbt(); } });
+    const dbtR = sl({ id: 'xray-mm-dbt-r', label: 'Total dose of the sweep, against one 2D view', min: 0.8, max: 2.5, step: 0.1, value: P.dbtR || 1.2, unit: '×', onChange: v => { P.dbtR = v; dbt(); } });
+    const dbtOut = h('div', { class: 'stack', id: 'xray-mm-dbt-out' });
+    wb.panels.appendChild(ui.panel('Tomosynthesis note', h('div', { class: 'stack' }, prose('In tomosynthesis the tube moves through a small arc and takes many low-dose projections; the total mean glandular dose of the sweep is the quantity to report, and it is set by the system. The sweep here uses the dose of the 2D view set above, multiplied by the ratio you choose (a ratio near 1 to 2 is the usual order; use your system’s figure).'), dbtN, dbtA, dbtR, dbtOut), { id: 'xray-mm-dbt', span: 'all' }));
+    function dbt() {
+      const m = res; if (!m) return; const n = P.dbtN || 15, a = P.dbtA || 25, r = P.dbtR || 1.2, tot = m.mgd * r;
+      BL.clear(dbtOut);
+      dbtOut.appendChild(ui.table({ id: 'xray-mm-dbt-table', columns: [{ key: 'q', label: 'Quantity' }, { key: 'v', label: 'Value', num: true }], rows: [{ q: 'Total mean glandular dose of the sweep (mGy)', v: g3(tot) }, { q: 'Dose of one projection (mGy)', v: g3(tot / n) }, { q: 'Photons per pixel in one projection, against the 2D view', v: g3(r / n) }, { q: 'Noise in one projection, against the 2D view', v: g3(Math.sqrt(n / r)) },
+        { q: 'Least separation in depth for a structure 1 mm across (mm)', v: g3(1 / (2 * Math.tan(a * Math.PI / 360))) }] }));
+      dbtOut.appendChild(prose('Each projection is noisier than a 2D view by the square root of the number of projections; the reconstruction adds the projections back together. A structure at height z above the detector moves by 2 z tan(range / 2) between the two extreme projections, so it can be told from one at a different height when that shift is more than its own width: a wider arc gives thinner slices (depth resolution). This is geometry, not a measured performance.', 'small'));
+    }
+    function key() { return [P.combo, P.kvp, P.t, P.paddle, P.fdd].join('|'); }
+    function runMC() {
+      if (T.job) T.job.dead = true;
+      const bm = mammoBeam(P), job = scatterJob(bm, P.t); job.key = key(); job.n = 0; T.job = job; runBtn.disabled = true;
+      const target = 60000;
+      const tick = () => { if (job.dead || T.dead) { return; } job.n = job.step(2000); prog.textContent = 'engine: ' + fmt.count(job.n) + ' histories'; if (job.n < target) { requestAnimationFrame(tick); return; } const r = job.result(); runBtn.disabled = false; if (r) { P.scatterRun = { key: job.key, factor: r.factor, bsf: r.bsf, err: r.err, n: r.n }; prog.textContent = 'done: ' + fmt.count(r.n) + ' histories'; } else prog.textContent = 'not enough histories'; T.job = null; calc(); };
+      requestAnimationFrame(tick);
+    }
+    function calc() {
+      const sr = P.scatterRun && P.scatterRun.key === key() ? P.scatterRun : null, m = mammo(Object.assign({}, P, { scatter: sr ? sr.factor : 1 })); res = m;
+      let eff = 0, w0 = 0; for (let i = 0; i < m.beam.E.length; i++) { eff += m.beam.w[i] * breast(P.g).mu(m.beam.E[i]); w0 += m.beam.w[i]; } m.eff = eff / w0;
+      if (!seedPts.length) { const R = seeded(3); for (let i = 0; i < 160; i++) seedPts.push([R.u(), R.u()]); }
+      tl.iak.update({ value: m.iak }); tl.dgn.update({ value: m.dgn }); tl.mgd.update({ value: m.mgd, sub: sr ? 'with scatter from the engine' : 'primary beam only' });
+      tl.hvl.update({ value: m.hvl }); tl.mean.update({ value: m.meanE }); tl.sc.update({ value: sr ? sr.factor : NaN, sub: sr ? '± ' + fmt.fix(sr.err, 3) + ' on the surface factor; ' + fmt.count(sr.n) + ' histories' : (P.scatterRun ? 'settings changed: run again' : 'not run') });
+      const raw = beam({ anode: MAMMO_COMBOS.find(x => x.id === P.combo).anode, kvp: P.kvp, angle: 12, ripple: 4, be: 0.8, add: MAMMO_COMBOS.find(x => x.id === P.combo).add.concat([['pmma', P.paddle]]) }), br = breast(P.g);
+      const after = Object.assign({}, raw, { w: raw.w.map((v, i) => v * Math.exp(-br.mu(raw.E[i]) * br.rho * P.t)) }), sc = ELEC_PER_MAS / (4 * Math.PI * 1e4) / 100 / 1000;
+      sChart.set({ x: { label: 'Photon energy', unit: 'keV', min: 8, max: 45 }, y: { label: 'Fluence per keV', unit: '10³ photons mm⁻² keV⁻¹ mAs⁻¹', min: 0 },
+        series: [{ name: 'Incident on the breast', color: '--s1', pts: specPts(raw, sc) }, { name: 'After ' + f1(P.t, 1) + ' cm of breast', color: '--s2', dash: [5, 3], pts: specPts(after, sc) }], label: 'Mammography spectrum before and after the breast.' });
+      const ts = []; for (let t = 2; t <= 10.01; t += 1) ts.push(t);
+      mChart.set({ x: { label: 'Compressed thickness', unit: 'cm', min: 2, max: 10 }, y: { label: 'Mean glandular dose at constant receptor signal', unit: 'mGy', min: 0 }, marks: [{ x: P.t, label: 'this breast' }],
+        series: [0.2, 0.5, 0.8].map((g, i) => ({ name: Math.round(g * 100) + ' % glandular', color: '--s' + (i + 1), pts: mammoVsThickness(Object.assign({}, P, { g: g, scatter: 1 }), ts, 10).map(r => [r[0], r[1]]) })), label: 'Mean glandular dose against compressed thickness.' });
+      cmpT.setRows(MAMMO_COMBOS.map(co => { const q = mammo(Object.assign({}, P, { combo: co.id, kvp: co.kvp, mas: 1, scatter: 1 })), mas = 10 / q.recvPerMAs; return { label: co.label, kvp: co.kvp, hvl: f1(q.hvl, 3), dgn: f1(q.dgn, 3), mgd: g3(q.mgd * mas) }; }));
+      canvas.setAttribute('aria-label', 'Compressed breast ' + f1(P.t, 1) + ' cm thick, ' + Math.round(P.g * 100) + ' percent glandular; mean glandular dose ' + g3(m.mgd) + ' milligray.');
+      if (Math.abs(P.t - 7) < 1e-6 && Math.abs(P.g - 0.8) < 1e-6) {
+        const b0 = refOf('mmdense', () => { const q = mammo(Object.assign({}, MCFG, presetSetOf('mm-dense'), { mas: 1, scatter: 1 })); return q.mgd * 10 / q.recvPerMAs; }), q = mammo(Object.assign({}, P, { mas: 1, scatter: 1 })), cur = q.mgd * 10 / q.recvPerMAs, cut = 1 - cur / b0;
+        mprog('xray-mgd-cut', cut / 0.15, 'Dose at the same signal ' + f1(-100 * cut, 0) + ' % of the starting set-up');
+        if (cut >= 0.15) mdone('xray-mgd-cut', { stars: cut >= 0.4 && P.kvp <= 32 ? 3 : cut >= 0.3 ? 2 : 1, value: +(100 * cut).toFixed(0), unit: '% less dose', note: 'Dose at 10 µGy receptor kerma ' + g3(cur) + ' mGy' });
+      }
+      st.redraw(); dbt();
+    }
+    calc();
+    return { destroy: () => destroyT(T), calc: calc, runMC: runMC };
+  }
+
+  // ====================================================================================================== tab 5: CT dosimetry
+  // Water-equivalent diameter of a phantom scanned with the CT simulator (BL.ct): a small, noise-free scan
+  function scanDw(phantom, onDone, step) {
+    const CT = BL.ct, sf = phantom === 'head' ? 30 : phantom === 'waterbig' ? 40 : 50;
+    const pj = CT.projector({ phantom: phantom, sfov: sf, ndet: 192, nproj: 160, mas: 200, noise: false, kvp: 120, slice: 5, bowtie: false, nsub: 1 });
+    let rc = null;
+    const go = () => {
+      if (step) step(rc ? 'reconstructing' : 'projecting');
+      if (!rc) { if (pj.step(8)) return false; rc = CT.reconstructor(pj.result(), { n: 128, kernel: 'shepp', bhc: true }); return false; }
+      if (rc.step(16)) return false;
+      const img = rc.image(), w = waterEquivDiameter(img); onDone(Object.assign({ img: img, phantom: phantom }, w)); return true;
+    };
+    return go;
+  }
+  BL.xray.scanDwSync = function (phantom) { let out = null; const go = scanDw(phantom, r => { out = r; }); while (!go()); return out; };
+  const SRC_NAMES = { thorax: 'Thorax', pelvis: 'Pelvis', head: 'Head', waterbig: 'Water cylinder, 32 cm' };
+  function ctPage(wb) {
+    const T = newT(), P = S.ct, run = sched(T, () => calc()), on = k => v => { P[k] = v; run(); };
+    wb.rail.appendChild(ui.group('Scan', [
+      ui.seg({ id: 'xray-ct-phantom', label: 'CTDI phantom', items: [['head', 'Head, 16 cm'], ['body', 'Body, 32 cm']], value: P.phantom, onChange: on('phantom'), help: 'Two PMMA cylinders with holes at the centre and 1 cm below the surface for a pencil chamber.' }),
+      ui.seg({ id: 'xray-ct-kvp', label: 'Tube potential', items: [[80, '80'], [100, '100'], [120, '120'], [140, '140']], value: P.kvp, onChange: v => { P.kvp = +v; run(); } }),
+      sl({ id: 'xray-ct-mas', label: 'Tube current-time product per rotation', min: 20, max: 800, log: true, value: P.mas, unit: 'mAs', onChange: on('mas') }),
+      ui.select({ id: 'xray-ct-n', label: 'Detector rows used', items: [[4, '4'], [16, '16'], [32, '32'], [64, '64'], [128, '128']], value: P.N, numeric: true, onChange: on('N') }),
+      ui.select({ id: 'xray-ct-t', label: 'Width of each row at the isocentre', items: [[0.5, '0.5 mm'], [0.625, '0.625 mm'], [1, '1 mm'], [1.25, '1.25 mm'], [2.5, '2.5 mm'], [5, '5 mm']], value: P.T, numeric: true, onChange: on('T') }),
+      sl({ id: 'xray-ct-pitch', label: 'Pitch', min: 0.3, max: 2, step: 0.05, value: P.pitch, onChange: on('pitch'), help: 'Table travel per rotation divided by the beam width. Below 1 the beams overlap and CTDIvol rises; above 1 there are gaps and it falls. For the same mAs per rotation the dose per unit length falls as the pitch rises (and so does the signal).' }),
+      sl({ id: 'xray-ct-len', label: 'Scan length', min: 5, max: 100, step: 1, value: P.L, unit: 'cm', onChange: on('L') }),
+      sl({ id: 'xray-ct-add', label: 'Added aluminium filtration', min: 0, max: 8, step: 0.5, value: P.add, unit: 'mm', onChange: on('add'), help: 'Aluminium in the beam on the axis, beyond 2.5 mm inherent. The shape of a bow-tie filter is not modelled.' }),
+    ]));
+    wb.rail.appendChild(ui.group('Pencil chamber', [
+      sl({ id: 'xray-ct-sd', label: 'Reading noise of the chamber', min: 0.1, max: 3, step: 0.1, value: P.sd, unit: '% (one standard deviation)', onChange: on('sd') }),
+      ui.stepper({ id: 'xray-ct-nread', label: 'Readings at each position', min: 1, max: 5, step: 1, value: P.nread, onChange: on('nread') }),
+    ]));
+    const dwSel = ui.select({ id: 'xray-ct-dwph', label: 'Patient to scan', items: Object.keys(SRC_NAMES).map(k => [k, SRC_NAMES[k]]), value: P.dwph || 'pelvis', onChange: v => { P.dwph = v; } });
+    wb.rail.appendChild(ui.group('Size and effective dose', [dwSel,
+      ui.select({ id: 'xray-ct-region', label: 'Region for the k factor', items: KFACT.map(k => [k[0], k[0]]), value: P.region, onChange: on('region') }),
+    ]));
+    const scanBtn = ui.button({ id: 'xray-ct-scan', label: 'Scan a phantom with the CT simulator', icon: 'scan', kind: 'primary', onClick: () => scanNow() });
+    wb.toolbar.appendChild(scanBtn);
+    wb.stageEl.appendChild(tryLine('press the button to scan a phantom with the CT simulator and compare the size-specific dose with CTDIvol; or lower the tube potential and watch the DLP fall at the same effective mAs.'));
+    const prog = h('span', { class: 'small', id: 'xray-ct-prog', style: 'margin-left:8px;color:var(--screen-dim)' }); wb.toolbar.appendChild(prog);
+    const canvas = h('canvas', { id: 'xray-ct-canvas', role: 'img', 'aria-label': 'CTDI phantom cross-section' }); wb.stage.appendChild(canvas);
+    let res = null, rd = null;
+    const st = ui.stage(canvas, { world: { x0: -20, x1: 20, y0: -20, y1: 20 }, aspect: 0.6, minH: 240, maxH: 400, zoom: false, yUp: true, draw(c, s) {
+      if (!res) return;
+      const R = CT_PH[P.phantom].d / 2, o = s.toScreen(0, 0), rp = s.len(R), map = ui.colormap('dose'), top = Math.max(res.ctdip, res.ctdic) * 1.05;
+      const g = c.createRadialGradient(o[0], o[1], 0, o[0], o[1], rp);
+      for (let i = 0; i <= 8; i++) { const f = i / 8, rr = f * R; const v = res.ctdic + (res.ctdip - res.ctdic) * Math.pow(f, 2.2); g.addColorStop(f, map.css(clamp(v / top, 0, 1))); }
+      c.fillStyle = g; c.beginPath(); c.arc(o[0], o[1], rp, 0, 6.2832); c.fill(); c.strokeStyle = BL.css('--screen-ink'); c.lineWidth = 1.5; c.stroke();
+      const holes = [['Centre', 0, 0], ['12 o’clock', 0, R - 1], ['3', R - 1, 0], ['6', 0, -(R - 1)], ['9', -(R - 1), 0]];
+      holes.forEach((hh, i) => { const p = s.toScreen(hh[1], hh[2]); c.fillStyle = '#0a0f16'; c.beginPath(); c.arc(p[0], p[1], Math.max(4, s.len(0.65)), 0, 6.2832); c.fill(); c.strokeStyle = '#fff'; c.stroke();
+        if (rd) s.text(f1(rd.pos[i].mean, 1), p[0] + (i === 0 ? 0 : 0), p[1] + (i === 0 ? 20 : i === 1 ? 20 : i === 3 ? -12 : 20), { size: 11, align: 'center', mono: true }); });
+      s.text(CT_PH[P.phantom].name, 12, 20, { size: 12 }); s.text('chamber readings: CTDI100 (mGy)', 12, 36, { size: 11, color: BL.css('--screen-dim') });
+      s.colorBar(map, { x: s.w - 60, y: 26, h: s.h - 70, min: 0, max: top, label: 'Dose', unit: 'mGy' });
+      s.scaleBar({ x: 14, y: s.h - 14 });
+    } });
+    T.stages.push(st);
+    const tl = { c: tileOf('xray-ct-t-c', 'CTDI100, centre', 'mGy'), p: tileOf('xray-ct-t-p', 'CTDI100, periphery', 'mGy'), w: tileOf('xray-ct-t-w', 'CTDIw', 'mGy', 'One third of the centre value plus two thirds of the periphery value: the average over the phantom cross-section for a single rotation.'), vol: tileOf('xray-ct-t-vol', 'CTDIvol', 'mGy', 'CTDIw divided by the pitch: the average over the scanned length, in this phantom.'),
+      dlp: tileOf('xray-ct-t-dlp', 'DLP', 'mGy cm', 'CTDIvol times the scan length: the total radiation put into the scanned length.'), ssde: tileOf('xray-ct-t-ssde', 'Size-specific dose estimate', 'mGy', 'CTDIvol of the 32 cm phantom times the factor of AAPM Report 204 for the size of the patient. Needs a scanned patient or phantom.'), eff: tileOf('xray-ct-t-eff', 'Effective dose estimate', 'mSv', 'k factor times DLP (AAPM Report 96, Table 3, adult). A population-average estimate for comparison, not the dose of this person.') };
+    for (const k in tl) wb.tiles.appendChild(tl[k]);
+    const posT = ui.table({ id: 'xray-ct-readings', columns: [{ key: 'pos', label: 'Hole' }, { key: 'reads', label: 'Readings (mGy cm, 100 mm chamber)' }, { key: 'mean', label: 'CTDI100 from the mean (mGy)', num: true }, { key: 'true', label: 'Model value (mGy)', num: true }, { key: 'dev', label: 'Difference (%)', num: true }], rows: [] });
+    wb.panels.appendChild(ui.panel('Pencil chamber readings', posT, { id: 'xray-ct-readp', span: 'all', help: 'The reading of a 100 mm pencil chamber is an air kerma-length product. Divided by the nominal beam width it gives CTDI100. The scatter far from the beam is outside the chamber, so CTDI100 is below the dose of an infinitely long scan.' }));
+    const [zBox, zChart] = mkChartBox(T, { aspect: 0.5, maxH: 300, minH: 210 }), [kBox, kChart] = mkChartBox(T, { aspect: 0.5, maxH: 300, minH: 210 });
+    wb.panels.appendChild(ui.panel('Dose profile along z for one rotation', zBox, { id: 'xray-ct-zp', help: 'The beam is a rectangle (primary radiation) with a tail of scattered radiation. The chamber integrates between ±50 mm. The tail beyond is lost, so CTDI100 under-reads, more for wide beams and for the larger phantom.' }));
+    wb.panels.appendChild(ui.panel('CTDIvol against tube potential', kBox, { id: 'xray-ct-kv', help: 'The same mAs, pitch and beam width at each potential. The dose rises faster than the tube potential: roughly as a power between 2 and 3.' }));
+    const limT = ui.table({ id: 'xray-ct-limits', columns: [{ key: 'q', label: 'Where CTDI stops describing the patient' }, { key: 'v', label: 'This scan', num: true }], rows: [] });
+    wb.panels.appendChild(ui.panel('The limits of CTDI', limT, { id: 'xray-ct-lim', span: 'all' }));
+    // own data: chamber readings
+    const ownOut = ownBox('ctdi', 'Load your own pencil chamber readings: one row per reading, with the hole (centre, 12, 3, 6, 9) and the reading. Say whether each reading is a mGy cm air kerma-length product or already a CTDI100 in mGy. The program takes the mean at the centre and at the periphery and gives CTDIw, CTDIvol and DLP for the pitch and scan length set here.',
+      { accept: ['table'], title: 'CTDI chamber readings', help: 'Columns: hole name and reading. The reading is a kerma-length product in mGy cm, unless you choose mGy.', sample: () => ctdiSample(), columns: [{ id: 'pos', label: 'Hole (centre or periphery)', match: /pos|hole|centre|center/i, index: 0 }, { id: 'reading', label: 'Reading', units: [['mGy cm', 1], ['mGy', 1]], match: /read|ctdi|mgy/i, index: 1 }],
+        onData: r => { S.own.ctdi = r; renderOwn(); } }, () => { S.own.ctdi = null; BL.importer.forget('ctdi'); });
+    wb.panels.appendChild(ui.panel('Your chamber readings', ownOut, { id: 'xray-ct-own', span: 'all' }));
+    function ctdiSample() {
+      const m = ctdi(P), B = m.B, rows = [], R = BL.kv.rng(21);
+      const gs = () => { const u = R(), v = R(); return Math.sqrt(-2 * Math.log(Math.max(1e-12, u))) * Math.cos(2 * Math.PI * v); };
+      for (const [nm, v] of [['centre', m.ctdic], ['12', m.ctdip * 1.02], ['3', m.ctdip * 0.99], ['6', m.ctdip * 1.0], ['9', m.ctdip * 0.99]]) for (let i = 0; i < 2; i++) rows.push([nm, +(v * B / 10 * (1 + 0.006 * gs())).toPrecision(5)]);
+      return { kind: 'table', name: 'sample chamber readings (synthetic)', columns: [{ name: 'Hole', unit: '' }, { name: 'Reading', unit: 'mGy cm' }], rows: rows, meta: { delimiter: 'comma', header: true, format: 'text' }, fromSample: true };
+    }
+    function renderOwn() {
+      BL.clear(ownOut.out); const r = S.own.ctdi; if (!r || !r.map) return;
+      const m = ctdi(P), rows = r.rows.map((x, i) => ({ pos: String(r.map.pos.values[i]), reading: r.map.reading.values[i], mgycm: r.map.reading.from === 'mGy cm' })), a = analyseCTDI(rows, { B: m.B, pitch: P.pitch, L: P.L });
+      if (!a) { ownOut.out.appendChild(ui.callout('warn', 'Need at least one reading in the centre hole and one at the periphery. Name the centre hole "centre" and the others by clock position.')); return; }
+      ownOut.out.appendChild(ui.table({ id: 'xray-ctdi-table', columns: [{ key: 'q', label: 'Quantity' }, { key: 'you', label: 'Your readings', num: true }, { key: 'mod', label: 'Model for these settings', num: true }, { key: 'd', label: 'Difference (%)', num: true }], rows: [
+        { q: 'CTDI100 centre (mGy)', you: f1(a.centre, 1), mod: f1(m.ctdic, 1), d: f1(100 * (a.centre / m.ctdic - 1), 0) }, { q: 'CTDI100 periphery, mean of the holes (mGy)', you: f1(a.periphery, 1), mod: f1(m.ctdip, 1), d: f1(100 * (a.periphery / m.ctdip - 1), 0) },
+        { q: 'CTDIw (mGy)', you: f1(a.ctdiw, 1), mod: f1(m.ctdiw, 1), d: f1(100 * (a.ctdiw / m.ctdiw - 1), 0) }, { q: 'CTDIvol (mGy)', you: f1(a.ctdivol, 1), mod: f1(m.ctdivol, 1), d: f1(100 * (a.ctdivol / m.ctdivol - 1), 0) }, { q: 'DLP (mGy cm)', you: f1(a.dlp, 0), mod: f1(m.dlp, 0), d: f1(100 * (a.dlp / m.dlp - 1), 0) }] }));
+      ownOut.out.appendChild(prose('Your readings: ' + a.nc + ' at the centre, ' + a.np + ' at the periphery. Assumes the beam width of ' + f1(m.B, 1) + ' mm, pitch ' + P.pitch + ' and length ' + P.L + ' cm set on this page, and the phantom chosen here. A scanner’s displayed CTDIvol is normally within 20 % of a measurement (a typical limit; use your own protocol’s).', 'small'));
+    }
+    function scanNow() {
+      const ph = P.dwph || 'pelvis'; scanBtn.disabled = true;
+      const go = scanDw(ph, r => { P.dw = r.dw; P.dwName = SRC_NAMES[ph]; P.dwGeom = r.geom; scanBtn.disabled = false; prog.textContent = SRC_NAMES[ph] + ': water-equivalent diameter ' + f1(r.dw, 1) + ' cm'; calc(); }, t => { prog.textContent = t + ' …'; });
+      const tick = () => { if (T.dead) return; let done = false; try { done = go(); } catch (e) { scanBtn.disabled = false; prog.textContent = 'The scan failed: ' + e.message; return; } if (!done) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }
+    function calc() {
+      const m = ctdi(P); res = m;
+      const rnd = (v, i) => { const arr = pencilReadings(v, m.B, P.nread, P.sd / 100, 100 * (i + 1) + S.seed); const mean = arr.reduce((a, b) => a + b, 0) / arr.length, sd = arr.length > 1 ? Math.sqrt(arr.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (arr.length - 1)) : NaN; return { arr: arr, mean: ctdiFromReadings(arr, m.B), sd: sd / (m.B / 10) }; };
+      const pos = [['Centre', m.ctdic], ['Periphery, 12 o’clock', m.ctdip], ['Periphery, 3 o’clock', m.ctdip], ['Periphery, 6 o’clock', m.ctdip], ['Periphery, 9 o’clock', m.ctdip]].map((q, i) => Object.assign({ name: q[0], truth: q[1] }, rnd(q[1], i)));
+      rd = { pos: pos };
+      const mc = pos[0].mean, mp = (pos[1].mean + pos[2].mean + pos[3].mean + pos[4].mean) / 4, mw = mc / 3 + 2 * mp / 3;
+      tl.c.update({ value: mc, sub: 'model ' + f1(m.ctdic, 1) + ' mGy' }); tl.p.update({ value: mp, sub: 'model ' + f1(m.ctdip, 1) + ' mGy' }); tl.w.update({ value: mw }); tl.vol.update({ value: mw / P.pitch, sub: 'pitch ' + P.pitch }); tl.dlp.update({ value: mw / P.pitch * P.L, sub: 'length ' + P.L + ' cm' });
+      const kf = KFACT.find(k => k[0] === P.region)[1];
+      tl.ssde.update({ value: P.dw ? mw / P.pitch * ssdeFactor(P.dw) : NaN, sub: P.dw ? (P.dwName + ': ' + f1(P.dw, 1) + ' cm, factor ' + f1(ssdeFactor(P.dw), 2)) : 'scan a patient or phantom first' });
+      tl.eff.update({ value: kf * mw / P.pitch * P.L, sub: 'k = ' + kf + ' mSv per mGy cm, ' + P.region.toLowerCase() });
+      posT.setRows(pos.map(q => ({ pos: q.name, reads: q.arr.map(v => f1(v, 1)).join(', '), mean: f1(q.mean, 2) + ' ± ' + (isFinite(q.sd) ? f1(q.sd, 2) : '–'), true: f1(q.truth, 2), dev: f1(100 * (q.mean / q.truth - 1), 1) })));
+      // the profile along z
+      const ph = CT_PH[P.phantom], lam = ph.lam * P.scatterLen, B = m.B, zs = [];
+      for (let z = -120; z <= 120; z += 4) zs.push(z);
+      const prof = (z, s) => { const a = (z + B / 2) / lam, b = (z - B / 2) / lam, F = u => (u <= 0 ? 0.5 * Math.exp(u) : 1 - 0.5 * Math.exp(-u)); return (Math.abs(z) <= B / 2 ? (1 - s) / B : 0) + s * (F(a) - F(b)) / B * lam; };
+      const norm = prof(0, m.sc);
+      zChart.set({ x: { label: 'Position along the axis', unit: 'mm', min: -120, max: 120 }, y: { label: 'Dose per rotation, relative to the middle of the beam', min: 0, max: 1.1 }, marks: [{ x: -50, label: '−50 mm' }, { x: 50, label: '+50 mm' }],
+        series: [{ name: 'Centre of the phantom', color: '--s1', pts: zs.map(z => [z, prof(z, m.sc) / norm]) }, { name: 'Periphery', color: '--s2', dash: [5, 3], pts: zs.map(z => [z, prof(z, m.sp) / prof(0, m.sp)]) }], label: 'Dose profile along the axis for one rotation, with the region collected by a 100 mm chamber.' });
+      const ks = [80, 100, 120, 140];
+      kChart.set({ x: { label: 'Tube potential', unit: 'kV', min: 70, max: 150 }, y: { label: 'CTDIvol', unit: 'mGy', min: 0 }, marks: [{ x: P.kvp, label: 'this scan' }], series: [{ name: ph.name, color: '--s1', markers: true, pts: ks.map(k => [k, ctdi(Object.assign({}, P, { kvp: k })).ctdivol]) }], label: 'CTDIvol against tube potential.' });
+      limT.setRows([{ q: 'Share of the centre dose within ±50 mm of the beam (what the chamber collects)', v: f1(100 * m.ec, 0) + ' %' }, { q: 'CTDI100 centre over the dose of an infinitely long scan', v: f1(m.ctdic / m.ctdiInfC, 2) }, { q: 'Share of the centre dose that is scatter', v: f1(100 * m.sc, 0) + ' %' }, { q: 'Periphery over centre', v: f1(m.ctdip / m.ctdic, 2) },
+        { q: 'A patient 10 cm smaller than the phantom diameter gets about this much more dose per mGy of CTDIvol (AAPM 204 factor ratio)', v: f1(ssdeFactor(Math.max(8, ph.d - 10)) / ssdeFactor(ph.d === 32 ? 32 : 16), 2) }, { q: 'Dose from the chamber is an air kerma in plastic', v: 'not the dose to tissue' }]);
+      if (P.phantom === 'body' && P.mas / P.pitch >= 200 - 1e-9 && P.L >= 40) {
+        const b0 = refOf('ctbody', () => { const q = ctdi(Object.assign({}, CTCFG, presetSetOf('ct-body'))); return q.dlp !== undefined ? q.dlp : q.ctdivol * 40; }), dl = m.dlp !== undefined ? m.dlp : m.ctdivol * P.L, cut = 1 - dl / b0;
+        mprog('xray-ct-budget', cut / 0.25, 'DLP ' + f1(dl, 0) + ' mGy cm, ' + f1(-100 * cut, 0) + ' % against the protocol');
+        if (cut >= 0.25) mdone('xray-ct-budget', { stars: cut >= 0.6 ? 3 : cut >= 0.4 ? 2 : 1, value: +dl.toFixed(0), unit: 'mGy cm', note: 'Down ' + f1(100 * cut, 0) + ' % at ' + f1(P.mas / P.pitch, 0) + ' effective mAs' });
+      }
+      canvas.setAttribute('aria-label', 'CTDI phantom, ' + ph.name + ': centre ' + f1(mc, 1) + ' milligray, periphery ' + f1(mp, 1) + ' milligray.');
+      st.redraw(); renderOwn();
+    }
+    calc();
+    return { destroy: () => destroyT(T), calc: calc, scanNow: scanNow };
+  }
+
+  // ====================================================================================================== the view
+  const ABOUT = {
+    tube: ['The tube model: the radiation yield of the target comes from the engine’s collision and radiative stopping powers for tungsten; the shape of the tungsten spectrum is the model on the kilovoltage page (BL.kv.spectrum) with the anode angle, which sets the path through the target. Ripple averages six potentials between the peak and the lowest value. Molybdenum, rhodium and silver spectra are a Kramers continuum scaled by Z, with self-absorption in the target and K lines of strength 16 (E0 / E_K − 1)^1.63 relative to the continuum, the convention of the CT page. K line energies are rounded handbook values.',
+      'Half-value layers use the kilovoltage page’s function (air-kerma weighted, narrow beam). The heel effect changes the path through the target for each direction, using the same spectrum model at each angle, and at the receptor adds the inverse-square law and the tilt of the receptor.', 'Attenuation and absorption coefficients are the NIST tables (engine; molybdenum, rhodium and silver read from the NIST pages on 1 December 2026).'],
+    radio: ['Primary photons are attenuated through three slab layers (soft tissue, bone, lung) with the NIST tables. The scatter-to-primary ratio is an empirical shape of this program: it grows with the square of the mass thickness and saturates with field area, and an air gap reduces it as the inverse square of the distance from a source 30 cm behind the exit surface (an assumption).',
+      'A grid passes the primary radiation that runs along the interspaces (a share D/(D + t)) and scattered photons only within an angle set by the grid ratio. The Bucky factor is (1 + SPR) / (T_p + T_s SPR) and the contrast improvement factor is T_p times the Bucky factor. Cut-off comes from the mismatch between the strip direction and the ray: x (1/d − 1/f0) plus decentring and tilt.',
+      'Noise comes from the number of photons absorbed per pixel, the absorption efficiency of the layer (NIST) and an information factor typical for the technology, plus an electronic noise given as an equivalent kerma. Exposure index and deviation index are this program’s formulas in the manner of the exposure-index standards (EI proportional to detector air kerma; DI = 10 log10 of EI over the target): the standard itself was not read for this page, and vendor indices differ in scale and definition.'],
+    fluoro: ['The automatic dose rate control keeps a fixed air kerma per second at the receptor. For each patient thickness it picks the kV from a fixed curve and sets the tube current to reach the receptor kerma (raising the kV if the current limit is reached). The reference point air kerma is then the tube output at 60 cm. Image intensifiers lose light when magnified, so their rate rises as the inverse square of the field of view; for a flat panel this program holds the receptor kerma constant.',
+      'The skin map adds, for every projection, a rectangle of dose on the surface of an elliptical torso (the beam direction fixes the thickness and so the dose rate), with softened edges. Skin dose = air kerma at the reference point × (60 cm / source to skin distance)² × table attenuation × backscatter factor (1.35, typical). It is the quantity of a simple peak skin dose estimate, with the weaknesses of one.',
+      'Scatter at 1 m is taken as 1 in 1000 of the incident air kerma for a 400 cm² field at 90° (typical order, for teaching); the apron transmission is computed from the NIST data for lead with the beam hardened by 10 cm of tissue.'],
+    mammo: ['The spectrum is built as on the Tube tab (anode, 0.8 mm beryllium window, filter, 2 mm compression paddle of PMMA). The mean glandular dose is the incident air kerma times DgN, and DgN is computed here: the energy fluence of the primary beam averaged through the breast, times the energy-absorption coefficient of glandular tissue, divided by the incident air kerma. Published tables of conversion factors for breast composition and thickness (the usual method of protocols) were not read for this page, so the numbers are this program’s, not a protocol’s.',
+      'Adipose and a 50 % breast mixture come from the NIST ICRU 44 tables; glandular tissue is two times the breast values minus adipose, a linear extrapolation that assumes the breast row is 50 % glandular by mass. Scatter inside the breast is added, if you run it, from the engine’s dose in a water slab divided by the primary dose in the same slab.'],
+    ct: ['The dose in the phantom per unit air kerma in free air was computed with this program’s Monte Carlo engine for eight photon energies in the 16 cm and 32 cm PMMA cylinders (a parallel beam, wide along z, no bow-tie, dose averaged over all view directions; coherent scattering removed from the PMMA table). The beam spectrum weights these values. A 100 mm chamber collects the primary beam and a part of the scatter, which is modelled as an exponential tail of 30 mm (head) or 50 mm (body) decay length (an assumption of this program).',
+      'CTDIw = CTDIc / 3 + 2 CTDIp / 3; CTDIvol = CTDIw / pitch; DLP = CTDIvol × length. The size-specific dose estimate multiplies CTDIvol by the factor of AAPM Report 204 (Table 1A, effective diameter, 32 cm phantom). The water-equivalent diameter is taken from a CT simulator image as 2 √(A_w / π), with A_w the sum over the body of (HU / 1000 + 1) times the pixel area; the factors of AAPM Report 220, which are given for this diameter, were not read for this page. The effective dose estimate is k × DLP with the adult k factors of AAPM Report 96, Table 3.'],
+  };
+  const BUILD = { tube: tubeTab, radio: radioTab, fluoro: fluoroTab, mammo: mammoTab, ct: ctPage };
+  let holder = null, tabsEl = null, tabsBox = null, rootEl = null;
+  function build() {
+    if (cur) { cur.destroy(); cur = null; }
+    BL.clear(holder);
+    const items = PRESETS.filter(p => p.tab === S.tab).map(p => ({ id: p.id, title: p.title }));
+    const wb = ui.workbench({ id: 'xray-' + S.tab, eyebrow: 'Imaging lab', title: TITLES[S.tab], purpose: PURPOSE[S.tab], presets: { view: 'xray', items: items, current: S.preset }, limits: LIMITS[S.tab], about: ABOUT[S.tab].map(t => h('p', { text: t })) });
+    holder.appendChild(wb.root);
+    // the page head first, then the tabs: the tab strip moves under the head of whichever page is open
+    const bodyEl = Array.from(wb.root.children).find(c => String(c.className || '').split(' ').indexOf('wb-body') >= 0);
+    if (tabsBox && bodyEl) wb.root.insertBefore(tabsBox, bodyEl);
+    cur = BUILD[S.tab](wb);
+    if (tabsEl) tabsEl.value = S.tab;
+  }
+  function switchTab(tab, force) { if (!force && tab === S.tab && cur) return; S.tab = tab; S.preset = null; build(); }
+  function loadPreset(p) {
+    S.tab = p.tab; S.preset = p.id;
+    if (p.tab === 'radio') Object.assign(S.radio, { cu: 0, add: [], inter: 'aluminium', strip: 0.02 });
+    Object.assign(S[p.tab], p.set);
+    if (p.tab === 'mammo') S.mammo.scatterRun = null;
+  }
+  BL.addStyle('xray', '.xray-chart{min-width:0;width:100%}.xray-tabs{margin:0 0 var(--sp-4,16px)}.xray-tabs .tabs{margin:0}#xray-fl-lesson{margin:0}');
+  BL.views.xray = {
+    enter(root, arg) {
+      if (!BL.kv || !BL.xrayData || !BL.B) { root.appendChild(h('div', { class: 'wrap' }, h('h2', { text: 'X-ray imaging lab' }), ui.callout('warn', 'This page needs the kilovoltage module (kv.js) and its data file (xray_data.js) to be loaded as well.'))); return; }
+      const p = PRESETS.find(x => x.id === arg);
+      if (p) loadPreset(p); else if (TABS.some(t => t[0] === arg)) { S.tab = arg; S.preset = null; }
+      tabsEl = ui.tabs({ id: 'xray-tabs', label: 'Parts of the x-ray imaging lab', items: TABS, value: S.tab, onChange: v => switchTab(v) });
+      holder = h('div', { id: 'xray-holder' });
+      tabsBox = h('div', { class: 'xray-tabs' }, tabsEl);
+      rootEl = h('div', { class: 'wrap' }, holder);
+      root.appendChild(rootEl);
+      build();
+    },
+    leave() { if (cur) { cur.destroy(); cur = null; } holder = null; tabsEl = null; tabsBox = null; rootEl = null; },
+  };
+  BL.xray.state = S; BL.xray.PRESETS = PRESETS; BL.xray.MISSIONS = MISSIONS;
+  BL.xray.presetSet = id => { const p = PRESETS.find(x => x.id === id); return p ? Object.assign({}, p.set) : null; };
+  BL.xray.tab = switchTab;
+  BL.xray.calc = () => { if (cur) cur.calc(); };
+  BL.xray.current = () => cur;
+})();

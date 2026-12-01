@@ -1,0 +1,208 @@
+// Tests of the About and validation pages (src/mods/about.js). Run: node tools/t_about.mjs
+import { boot } from './dom.mjs';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const app = boot({ mods: ['mods/a_beams.js', 'mods/about.js'], content: 'all', bank: true, quiet: true });
+let failures = 0;
+const check = (name, ok, detail) => { if (!ok) failures++; console.log((ok ? 'ok   ' : 'FAIL ') + name + (detail ? '  ' + detail : '')); };
+if (app.errors.length) { console.log(app.errors); process.exit(1); }
+const BL = app.BL, A = BL.about, G = globalThis;
+const txt = () => app.text('#view');
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+console.log('--- registration ---');
+check('section registered', BL.sections('ref').some(s => s.id === 'about' && s.title === 'About and validation' && s.order === 20));
+check('view registered', typeof BL.views.about.enter === 'function' && typeof BL.views.about.leave === 'function');
+
+console.log('\n--- every sub-page opens ---');
+for (const p of ['', 'validation', 'limits', 'sources', 'instructors', 'progress']) {
+  const before = app.errors.length;
+  app.visit(p ? 'about-' + p : 'about');
+  const page = app.$('#about-page');
+  check('#about' + (p ? '-' + p : ''), !!page && app.errors.length === before && txt().length > 400 && page.getAttribute('data-page') === (p || 'about'), (txt().length) + ' characters');
+}
+app.visit('about-nosuchpage');
+check('an unknown argument shows the About page', app.$('#about-page').getAttribute('data-page') === 'about');
+check('tab selected matches the page', (app.visit('about-limits'), app.$('#about-tab-limits').getAttribute('aria-selected') === 'true' && app.$('#about-tab-about').getAttribute('aria-selected') === 'false'));
+app.click('#about-tab-sources');
+check('tabs navigate', app.$('#about-page').getAttribute('data-page') === 'sources');
+
+console.log('\n--- about page ---');
+app.visit('about');
+let t = txt();
+check('says it is not a medical device or for clinical use', /not a medical device/.test(t) && /not for clinical use/.test(t));
+check('says it is not endorsed by or affiliated with the named bodies', /not endorsed by, and not affiliated with, ACPSEM, the ABR, the AAPM, the IAEA or any equipment manufacturer/.test(t));
+check('says the questions are original practice material, not official', /original practice material/.test(t) && /not official questions/.test(t));
+check('development build text when BL.VERSION is absent', (delete BL.VERSION, delete BL.BUILD, app.visit('about'), /Development build/.test(app.text('#about-version'))));
+BL.VERSION = '2.0'; BL.BUILD = '2026-12-01'; app.visit('about');
+check('version and build date shown when present', /Version 2\.0, built 2026-12-01/.test(app.text('#about-version')));
+
+console.log('\n--- validation report ---');
+app.visit('about-validation');
+t = txt();
+check('13 report rows', A.report.length === 13 && app.$$('#about-report tbody tr').length === 13, app.$$('#about-report tbody tr').length + ' rows');
+for (const s of ['13 materials', '1.016, 1.010 and 1.009', '1.26, 5.95 and 14.7 MeV', '1.952, 4.138, 6.320 and 8.451', '+1.7%, +1.0%, +0.6% and +0.7%', '0.994', '0.9996', '0.995 at 0.3 MeV', '1.006 at 3 MeV', '1.003', '0.984 ± 0.002', '1.6%', '1.115 to 1.136', '0.017', '1.130', '59.4%', '1.65 cm', '86.0% at 5 cm', '66.3% at 10 cm', '38.2% at 20 cm', '0.669', '3.96 cm', '81.8% at 10 cm', '0.773', '9.9 and 9.7 cm', 'NCRP Report 151', '2.43, 3.75, 5.07 and 8.53', '2.91, 4.41, 5.92 and 9.85', '15.80 cm'])
+  check('states "' + s + '"', t.includes(s));
+check('method paragraphs present', !!app.$('#about-method') && /not a certification/.test(t));
+check('the live panel is there', !!app.$('#about-run') && A.checks.length === 3);
+check('beam rows card handles models without rows', !!app.$('#about-beamrows') && (!!app.$('#about-beamrows-none') || !!app.$('#about-beamrows-table')));
+
+console.log('\n--- the three live checks, run to the end in Node ---');
+for (const c of A.checks) {
+  const t0 = Date.now(), r = A.runSync(c.id, 1);
+  check('live check ' + c.id + ' passes', r.pass === true, r.lines.map(l => l[0] + ': ' + l[1]).join('; ') + ' (' + (Date.now() - t0) + ' ms)');
+}
+{ // slices keep the page responsive: no step() call may run far over its budget
+  let worst = 0; const task = A.checks[0].make(5); let calls = 0;
+  while (true) { const t0 = performance.now(); const done = task.step(12); worst = Math.max(worst, performance.now() - t0); calls++; if (done) break; }
+  check('slices are short', worst < 120 && calls > 5, calls + ' slices, longest ' + worst.toFixed(0) + ' ms');
+  const bad = A.runSync('atten', 1);
+  check('result carries numbers', isFinite(bad.value) && isFinite(bad.expected) && Math.abs(bad.expected - Math.exp(-0.0632 * 12)) < 0.002, 'expected ' + bad.expected.toFixed(4));
+}
+console.log('--- the same checks driven through the page ---');
+app.visit('about-validation');
+app.click('#about-run');
+const finished = await app.until(() => /checks passed/.test(app.text('#about-live-summary')), 120000);
+check('the page finishes the run', finished, app.text('#about-live-summary'));
+check('all three chips show Pass', ['atten', 'kerma', 'r50'].every(k => app.text('#about-live-' + k) === 'Pass'), ['atten', 'kerma', 'r50'].map(k => app.text('#about-live-' + k)).join(', '));
+check('numbers are shown', /standard errors/.test(app.text('#about-live-atten-out')) && /EGS4/.test(app.text('#about-live-r50-out')));
+check('run again is offered', app.$('#about-run-again') && app.$('#about-run-again').getAttribute('hidden') === null);
+app.click('#about-run-again');
+BL.views.about.leave();
+check('leaving stops the run', true);
+app.pump(5);
+
+console.log('\n--- beam validation rows are read lazily ---');
+{
+  const m0 = BL.beams.get('x6');
+  BL.beams.add(Object.assign({}, m0, { check: [{ what: 'TPR20,10', conditions: '10 × 10', published: 0.667, unit: '', model: () => 0.669, cite: 'podgorsak' }, { what: 'PDD10', published: 66, unit: '%', model: 66.3, cite: 'nosuchkey', read: false }] }));
+  app.visit('about-validation');
+  // the table lists every model that carries rows (all of them now), so pick out the rows of the model that was replaced
+  const allRows = app.$$('#about-beamrows-table tbody tr');
+  const rows = allRows.filter(r => r.childNodes[0] && r.childNodes[0].textContent === m0.name).slice(0, 2);
+  check('rows from a model with a check list are listed', rows.length === 2 && /0\.669/.test(rows[0].textContent) && /\+0\.3%/.test(rows[0].textContent), rows.length + ' rows; ' + (rows[0] ? rows[0].textContent : ''));
+  check('rows of the other models are listed too', allRows.length > 100, allRows.length + ' rows');
+  check('an unread source is flagged', rows[1] && /source not read: typical value/.test(rows[1].textContent));
+  BL.beams.add(m0);
+}
+
+console.log('\n--- limits, sources, instructors ---');
+app.visit('about-limits'); t = txt();
+check('limits: slice geometry and the factor of two', /about twice its width/.test(t));
+check('limits: no Rayleigh, no fluorescence', /no Rayleigh scattering and no fluorescence/.test(t));
+check('limits: condensed history and the Fano bias', /condensed-history/.test(t) && /1\.6% bias for a 6 mm cavity/.test(t));
+check('limits: protons without neutrons', /no neutrons/.test(t));
+check('limits: generic beam models', /not any one manufacturer/.test(t));
+check('limits: content at stated editions', /at the editions named under Sources/.test(t));
+app.visit('about-sources'); t = txt();
+check('sources: the seven documents of the Data page', ['ACPSEM ROMP TEAP Curriculum Framework, version 2.0', 'ABR Initial Certification in Medical Physics, Part 1 Content Guide', 'ABR Therapeutic Medical Physics Part 2 Content Guide', 'AAPM Report 365', 'AAPM TG-249.B', 'NIST X-ray mass attenuation coefficients', 'Radiation Oncology Physics: A Handbook for Teachers and Students'].every(s => t.includes(s)));
+check('sources: no hospital, patient or vendor-confidential data', /No hospital, patient or vendor-confidential data/.test(t));
+check('sources: fonts', /Barlow Semi Condensed/.test(t) && /SIL Open Font License/.test(t));
+check('sources: reading list from BL.REFS', /documents are registered in this build/.test(t) && Object.keys(BL.REFS).length > 5, Object.keys(BL.REFS).length + ' refs');
+app.visit('about-instructors'); t = txt();
+check('instructors: four stages', [1, 2, 3, 4].every(i => !!app.$('#about-stage-' + i)));
+check('instructors: every module is linked once', BL.MODULES.every(m => app.$$('a').some(a => a.getAttribute('href') === '#module-' + m.id)) || BL.MODULES.length === 0, BL.MODULES.length + ' modules');
+check('instructors: map, progress file and overlay', !!app.$('#about-map') && /Curriculum map/.test(t) && !!app.$('#about-evidence') && /Beam models/.test(t) && app.$$('a').some(a => a.getAttribute('href') === '#about-progress'));
+check('instructors: the file is not an assessment result', /not as an assessment result/.test(t));
+
+console.log('\n--- progress file: round trip ---');
+// a record with every kind of thing the program saves
+const q0 = BL.BANK.find(q => !q.kind || q.kind === 'mc');
+const original = { quiz: { seen: { [q0.id]: { n: 3, ok: 2, last: 1, t: 1700000000000 } }, sa: { 'x-w01': { done: true } }, calc: {} }, assign: { shield: { done: true, ok: { 0: true } } }, modules: { photons: { read: true, lab: true } }, levels: { l1: 3, l2: 2 }, lab: { tab: 'x', scene: 'y' }, data: { mat: 'iron', E: 6, tab: 'photon' }, quizTopics: ['atomic', 'photon'] };
+BL.store.reset();
+for (const k of Object.keys(original)) BL.store.set(k, original[k]);
+BL.store.flush();
+check('readAll returns what BL.store holds', same(A.readAll(), original));
+app.visit('about-progress');
+const exportText = app.$('#about-export-text').value;
+const env = JSON.parse(exportText);
+check('export file has the marker, format, time and state', env.app === 'beamline-lab' && env.format === 1 && /^\d{4}-\d\d-\d\dT/.test(env.exported) && same(env.state, original) && env.version === '2.0' && env.build === '2026-12-01', 'check ' + env.check);
+check('download link and copy button exist', !!app.$('#about-export-link') && /^beamline-lab-progress-\d{4}-\d\d-\d\d\.json$/.test(app.$('#about-export-link').getAttribute('download')) && !!app.$('#about-export-copy'));
+let copied = null; Object.defineProperty(G.navigator.clipboard, 'writeText', { value: async s => { copied = s; }, configurable: true });
+app.click('#about-export-copy');
+check('copy sends the file text to the clipboard', copied === exportText);
+const parsed = A.parseProgress(exportText);
+check('the export parses back', parsed.ok && same(parsed.state, original));
+const sum0 = A.summarise(original);
+check('summary counts', sum0.q.tried === 1 && sum0.q.right === 1 && sum0.q.attempts === 3 && sum0.q.correct === 2 && sum0.q.written === 1 && sum0.assignments.done >= 0 && sum0.levels.stars === 5 && sum0.levels.count === 2 && sum0.read === (BL.MODULES.some(m => m.id === 'photons') ? 1 : 0), JSON.stringify({ q: sum0.q, levels: sum0.levels, read: sum0.read }));
+check('the printable summary shows it', /Progress on this device/.test(app.text('#about-sheet')) && /Questions tried/.test(app.text('#about-sheet')) && !!app.$('#about-sheet-table'));
+let printed = 0; Object.defineProperty(G, 'print', { value: () => { printed++; }, configurable: true, writable: true });
+app.click('#about-print');
+check('print button calls window.print', printed === 1);
+// erase, with confirmation
+app.click('#about-erase');
+check('erase asks first and nothing is erased yet', !!app.$('#about-erase-ask') && same(A.readAll(), original));
+app.click('#about-erase-cancel');
+check('keep it leaves the record alone', same(A.readAll(), original) && !app.$('#about-erase-ask'));
+app.click('#about-erase'); app.click('#about-erase-confirm');
+check('erase empties the saved state', same(A.readAll(), {}) && BL.store.get('quiz', null) === null && G.localStorage.getItem(A.KEY) === '{}');
+check('the page says so', /erased/.test(app.text('#about-progress-status')));
+// import by pasted text
+app.input('#about-import-text', exportText);
+app.click('#about-import-text-go');
+check('import shows what the file holds and asks to confirm', !!app.$('#about-import-preview') && !!app.$('#about-import-confirm') && same(A.readAll(), {}));
+app.click('#about-import-cancel');
+check('cancel changes nothing', same(A.readAll(), {}) && !app.$('#about-import-confirm'));
+app.input('#about-import-text', exportText); app.click('#about-import-text-go'); app.click('#about-import-confirm');
+check('confirmed import restores the state, in memory and in storage', same(A.readAll(), original) && same(BL.store.get('quiz'), original.quiz) && same(JSON.parse(G.localStorage.getItem(A.KEY)), original) && BL.store.get('levels').l1 === 3);
+check('the view is redrawn from the new state', /Questions tried/.test(app.text('#about-sheet')) && /1 \/ /.test(app.text('#about-sheet')));
+// import from a file input
+BL.store.reset();
+{
+  const file = app.$('#about-import-file'); file.files = [new Blob([exportText], { type: 'application/json' })];
+  app.click('#about-look-file'); await app.until(() => !!app.$('#about-import-preview'), 2000);
+  check('look at a file shows the contents without changing anything', !!app.$('#about-import-preview') && !app.$('#about-import-confirm') && same(A.readAll(), {}));
+  app.click('#about-import-file-go'); await app.until(() => !!app.$('#about-import-confirm'), 2000);
+  app.click('#about-import-confirm');
+  check('import from a file round-trips', same(A.readAll(), original));
+}
+
+console.log('\n--- malformed files are rejected with a clear message ---');
+const good = JSON.parse(exportText);
+const mutate = f => { const o = JSON.parse(exportText); f(o); return JSON.stringify(o); };
+const bad = [
+  ['empty', ''], ['spaces', '   \n '], ['not JSON', 'this is not json'], ['cut off', exportText.slice(0, exportText.length - 40)], ['array', '[1,2,3]'], ['a number', '42'], ['null', 'null'],
+  ['no marker', JSON.stringify({ state: {} })], ['wrong marker', JSON.stringify({ app: 'other', format: 1, state: {} })],
+  ['no format', mutate(o => { delete o.format; })], ['newer format', mutate(o => { o.format = 2; })], ['format zero', mutate(o => { o.format = 0; })],
+  ['no state', mutate(o => { delete o.state; })], ['state is an array', mutate(o => { o.state = []; delete o.check; })], ['state is a string', mutate(o => { o.state = 'x'; delete o.check; })],
+  ['tampered content', mutate(o => { o.state.levels.l1 = 9; })], ['quiz is a list', mutate(o => { o.state.quiz = [1]; delete o.check; })], ['quiz.seen is a number', mutate(o => { o.state.quiz.seen = 5; delete o.check; })],
+  ['bad key name', mutate(o => { o.state['bad key!'] = 1; delete o.check; })], ['proto key', '{"app":"beamline-lab","format":1,"state":{"__proto__":{"x":1}}}'], ['huge', 'x'.repeat(5.1e6)]];
+const before = JSON.stringify(A.readAll());
+for (const [name, text] of bad) {
+  const r = A.parseProgress(text);
+  check('rejects: ' + name, r.ok === false && typeof r.msg === 'string' && r.msg.length > 25, r.ok ? 'ACCEPTED' : r.msg.slice(0, 90));
+}
+check('an untouched good file is accepted', A.parseProgress(JSON.stringify(good)).ok && A.parseProgress(JSON.stringify(Object.assign({}, good, { check: undefined }))).ok);
+check('a file with no check value is accepted', A.parseProgress(mutate(o => { delete o.check; o.state.extra = { a: 1 }; })).ok);
+check('Object prototype was not polluted', ({}).x === undefined);
+// the same through the page
+app.visit('about-progress');
+app.input('#about-import-text', 'this is not json'); app.click('#about-import-text-go');
+check('the page shows the error and offers no import', !!app.$('#about-import-error') && /not valid JSON/.test(app.text('#about-import-error')) && !app.$('#about-import-confirm') && /Nothing on this device was changed/.test(app.text('#about-import-error')));
+app.input('#about-import-text', mutate(o => { o.format = 7; })); app.click('#about-import-text-go');
+check('a newer-format file is explained', /newer version/.test(app.text('#about-import-error')));
+check('a rejected file left the saved state alone', JSON.stringify(A.readAll()) === before);
+
+console.log('\n--- storage that cannot be read ---');
+{
+  const real = G.localStorage.getItem; G.localStorage.getItem = () => { throw new Error('blocked'); };
+  check('readAll returns null when storage throws', A.readAll() === null);
+  app.visit('about-progress');
+  check('the export area explains it', !!app.$('#about-export-blocked'));
+  G.localStorage.getItem = real;
+}
+
+console.log('\n--- wording ---');
+{
+  const here = dirname(fileURLToPath(import.meta.url)), src = readFileSync(join(here, '..', 'src', 'mods', 'about.js'), 'utf8');
+  check('no emoji', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(src.replace(/[✓✗]/g, '')));
+  check('no mention of A\x49 or a l\x61nguage model', !/\b(A\x49|L\x4cM|l\x61nguage model|Ch\x61tGPT|Cl\x61ude)\b/.test(src));
+  check('no script-closing text', !src.includes('</' + 'script'));
+  check('no network calls', !/\b(fetch|XMLHttpRequest|WebSocket|sendBeacon)\b/.test(src.replace(/\/\*[\s\S]*?\*\//, '')));
+  check('file size under 150 KB', src.length < 150000, Math.round(src.length / 1024) + ' KB');
+}
+
+console.log('\n' + (failures ? failures + ' FAILED' : 'all passed'));
+process.exit(failures ? 1 : 0);

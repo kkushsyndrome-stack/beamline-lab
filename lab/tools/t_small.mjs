@@ -1,0 +1,124 @@
+// Tests for src/mods/small.js (Small fields). Pure functions, the fitted spread functions against the engine, and the pages.
+//   node tools/t_small.mjs          (the Monte Carlo part takes a few minutes; node tools/t_small.mjs fast skips it)
+import { boot } from './dom.mjs';
+const app = boot({ mods: ['mods/a_beams.js', 'mods/a_machines.js', 'mods/small.js'] });
+if (app.errors.length) { console.log(app.errors); process.exit(1); }
+const BL = app.BL, S = BL.small;
+let fails = 0;
+const ok = (c, msg) => { console.log((c ? 'ok   ' : 'FAIL ') + msg); if (!c) fails++; };
+const near = (a, b, tol) => Math.abs(a - b) <= tol;
+function erfNum(x) { let s = 0; const n = 20000, dx = x / n; for (let i = 0; i < n; i++) { const t = (i + 0.5) * dx; s += Math.exp(-t * t); } return 2 / Math.sqrt(Math.PI) * s * dx; }
+
+// occlusion
+const big = S.occlusion({ fwhm: 0.2, scd: 40, field: 10, shape: 'square' });
+ok(near(big.axis, 1, 1e-9), 'no occlusion for a 10 cm field and a 2 mm source: axis ' + big.axis);
+const pt = S.occlusion({ fwhm: 0, scd: 40, field: 0.5 });
+ok(pt.axis === 1 && pt.penumbra === 0, 'point source: no occlusion, no geometric penumbra');
+const sm = S.occlusion({ fwhm: 0.2, scd: 40, field: 0.3, shape: 'square' });
+ok(sm.axis < 0.9 && sm.overlap, 'a 3 mm field and a 2 mm source: axis ' + sm.axis.toFixed(3) + ', penumbrae overlap');
+const a1 = S.occlusion({ fwhm: 0.2, scd: 40, field: 0.5, shape: 'square' }), a2 = S.occlusion({ fwhm: 0.2, scd: 40, field: 0.5, shape: 'slit' });
+ok(near(a1.axis, a2.axis * a2.axis, 1e-12), 'square = slit squared on the axis');
+let mono = true, prev = 0;
+for (const w of [0.1, 0.2, 0.4, 0.8, 1.6, 3]) { const v = S.occlusion({ fwhm: 0.2, scd: 40, field: w }).axis; if (v < prev) mono = false; prev = v; }
+ok(mono, 'axis output rises monotonically with field width');
+
+// volume averaging against the analytic integral of a Gaussian
+{
+  const sg = 0.4, W = 0.6, c = 0.15, g = x => Math.exp(-x * x / (2 * sg * sg));
+  const an = sg * Math.sqrt(Math.PI / 2) * (erfNum((c + W / 2) / (sg * Math.SQRT2)) - erfNum((c - W / 2) / (sg * Math.SQRT2))) / W;
+  const num = S.volumeAverage(g, W, c);
+  ok(near(num, an, 1e-8), 'volume average of a Gaussian by a rectangle: ' + num.toFixed(9) + ' against analytic ' + an.toFixed(9));
+  ok(near(S.volumeAverage(g, 0, c), g(c), 1e-12), 'zero-width detector returns the point value');
+  const tbl = []; for (let x = -3; x <= 3.0001; x += 0.05) tbl.push([x, g(x)]);
+  ok(near(S.volumeAverage(tbl, W, c), an, 1e-3), 'table profile gives the same average within 1e-3 (linear interpolation, 0.5 mm steps): ' + S.volumeAverage(tbl, W, c).toFixed(5));
+  const e = S.avgEdge(0.1, 0.65, 1, 0.1), nn = S.volumeAverage(x => S.edge(x, 1, 0.1), 0.65, 0.1, 2000);
+  ok(near(e, nn, 1e-5), 'closed-form edge average ' + e.toFixed(6) + ' against numeric ' + nn.toFixed(6));
+}
+{ const p = x => S.edge(x, 1, 0.1); ok(S.volumeAverage(p, 0.6, 0) < 1 && S.volumeAverage(p, 0.6, 0) > S.volumeAverage(p, 1.5, 0), 'a bigger detector reads less on a 1 cm field'); }
+
+// equations of TRS-483 as coded
+ok(near(S.lcpeRange(0.67), 8.369 * 0.67 - 4.382, 1e-12), 'r_LCPE(TPR 0.67) = ' + S.lcpeRange(0.67).toFixed(3) + ' cm');
+ok(near(S.smallLimit(0.67, 0.5), 2 * S.lcpeRange(0.67) + 0.5, 1e-12), 'small-field limit = 2 r_LCPE + d');
+ok(near(S.eqSquare({ a: 1.1, b: 0.9 }).s, Math.sqrt(0.99), 1e-12) && S.eqSquare({ a: 1.1, b: 0.9 }).ok, 'S_clin = sqrt(A B)');
+ok(!S.eqSquare({ a: 2, b: 0.8 }).ok, 'rectangle with A/B outside 0.7 to 1.4 is flagged');
+ok(near(S.eqSquare({ r: 0.5 }).s, 0.5 * Math.sqrt(Math.PI), 1e-12), 'circle: S_clin = r sqrt(pi)');
+ok(near(S.tpr10(0.66, 10), 0.66, 1e-12) && S.tpr10(0.66, 5) > 0.66, 'hypothetical 10 x 10 TPR: unchanged at S = 10, higher than the msr-field value for a smaller msr field (less scatter lowers TPR20,10 there)');
+
+// fitted spread functions: wide-field limit and trend with strip width
+const K = S.KERNELS;
+for (const k of Object.keys(K)) {
+  const F = n => ({ kern: K[k], w: n, wy: Infinity, sp: 0, shape: 'strip' });
+  const r = [0.4, 1, 2, 4, 8, 20].map(w => S.equilibrium(F(w)));
+  ok(r[0] < 1 && r[0] < r[3] && r[1] < r[3] + 0.02 && r[4] > 0.99 && r[5] > 0.99 && r[5] < 1.01, 'equilibrium ' + k + ': ' + r.map(v => v.toFixed(3)).join(' '));
+}
+
+// Monte Carlo on-axis dose per unit fluence against strip width
+if (process.argv[2] !== 'fast') {
+  const t0 = Date.now();
+  const sw = S.sweep('mv6', { histories: 120000, batch: 4000 });
+  const rows = sw.rows;
+  console.log('MC 6 MV, ' + sw.histories + ' histories, ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s; dose per unit fluence on the axis at 10 cm (pGy cm2), +- 1 s.e. of batch means, and dose relative to the 4 cm strip');
+  for (const r of rows) console.log('  strip ' + r.w + ' cm: ' + r.d.toFixed(4) + ' +- ' + r.ed.toFixed(4) + '   q ' + r.q.toFixed(4) + ' +- ' + r.eq.toFixed(4));
+  const get = w => rows.find(r => r.w === w), d04 = get(0.4), d1 = get(1), d4 = get(4), d3 = get(3);
+  ok(d04.q < d1.q && d1.q < d3.q, 'MC: dose falls for strips narrower than the lateral electron range (0.4 cm ' + d04.q.toFixed(3) + ', 1 cm ' + d1.q.toFixed(3) + ', 3 cm ' + d3.q.toFixed(3) + ')');
+  ok(d3.q > 0.97 && d3.q / d1.q > 1.05, 'MC: flat within 3% from 3 to 4 cm, and 3 cm over 1 cm = ' + (d3.q / d1.q).toFixed(3));
+  const F = w => ({ kern: K.mv6, w: w, wy: Infinity, sp: 0, shape: 'strip' });
+  let worst = 0;
+  for (const r of rows) worst = Math.max(worst, Math.abs(S.dose(F(r.w), 0, 0) / S.dose(F(4), 0, 0) / r.q - 1));
+  ok(worst < 0.03, 'fitted model against the MC, ratio to the 4 cm strip: worst deviation ' + (100 * worst).toFixed(2) + '%');
+  const ab = rows.map(r => Math.abs(S.dose(F(r.w), 0, 0) / r.d - 1));
+  ok(Math.max.apply(null, ab) < 0.04, 'fitted model against the MC, absolute: per width (%) ' + ab.map(v => (100 * v).toFixed(1)).join(' '));
+}
+
+// pages
+const routes = ['small', 'small-lcpe', 'small-occlusion', 'small-averaging', 'small-fwhm', 'small-detectors', 'small-output', 'small-centring', 'small-msr', 'small-own'];
+for (const r of routes) { try { app.visit(r); ok(app.errors.length === 0, 'page opens: ' + r); } catch (e) { ok(false, r + ' threw ' + e.message); } }
+const np = (BL.PRESETS && BL.PRESETS.small) ? BL.PRESETS.small.length : 0;
+ok(np === 9, 'nine presets registered: the eight and the own-readings one (' + np + ')');
+app.visit('small-occlusion'); app.input('#small-field', '0.3');
+ok(app.errors.length === 0, 'no errors after editing a field');
+app.visit('small-output'); app.click('#small-fire-all');
+const ex = S.state.ex; ok(ex && Object.keys(ex.log).length >= 9, 'exercise: every reading taken (' + (ex ? Object.keys(ex.log).length : 0) + ' entries)');
+const wk = S.exWork(ex), tr = S.exTruth(ex);
+console.log('  exercise truth ' + tr.toFixed(4) + '; direct: ' + Object.keys(wk).map(k => k + ' ' + wk[k].direct.toFixed(3)).join(', ') + '; full: ' + Object.keys(wk).map(k => k + ' ' + wk[k].full.toFixed(3)).join(', '));
+const dir = Object.keys(wk).map(k => wk[k].direct), spread = Math.max.apply(null, dir) / Math.min.apply(null, dir);
+ok(spread > 1.05, 'three detectors give three different direct answers (spread ' + spread.toFixed(3) + ')');
+ok(Math.abs(wk.ic125.full / tr - 1) < 0.1, 'corrected chamber value within 10% of the truth: ' + (wk.ic125.full / tr).toFixed(3));
+{
+  const F = S.fieldOf(K.mv6, 0.5, 0.15, 40), det = S.detectors.find(d => d.id === 'diodeu');
+  const r0 = S.reading(det, F, 0, 0), l = [0.05, 0.1, 0.2].map(o => 1 - S.reading(det, F, o, 0) / r0);
+  ok(l[0] < l[1] && l[1] < l[2] && l[2] > 0.02, 'centring error loses signal in a 0.5 cm field (0.5, 1, 2 mm: ' + l.map(v => (100 * v).toFixed(1) + '%').join(', ') + ')');
+}
+
+// your own readings (upgrade)
+{
+  const smp = S.ownSample('x6'), names = Array.from(new Set(smp.rows.map(r => r[0])));
+  const out = S.ownOutput({ rows: smp.rows, classOf: {}, chamber: names[0], int: 4, ref: 10, beam: 'x6' });
+  ok(out.ok && out.detectors.length === 3, 'the sample has three detectors and gives output factors');
+  const sc = out.detectors.find(d => /scint/i.test(d.name));
+  ok(sc.rows.every(r => !isFinite(r.diff) || Math.abs(r.diff) < 1.5), 'a scintillator (no correction in this model) matches the model within 1.5% at every field');
+  const ic = out.detectors[0].rows.find(r => r.s === 0.6); ok(Math.abs(ic.directVol / ic.model - 1) < Math.abs(ic.direct / ic.model - 1) / 3, 'volume averaging moves a 0.125 cm3 chamber at 0.6 cm from ' + ic.direct.toFixed(3) + ' to ' + ic.directVol.toFixed(3) + ' (model ' + ic.model.toFixed(3) + ')');
+  // the daisy-chain by hand: diode 4 cm -> 200, 1 cm -> 150; chamber 10 cm -> 100, 4 cm -> 98
+  const rows = [['Chamber', 10, 100], ['Chamber', 4, 98], ['Diode', 4, 200], ['Diode', 1, 150], ['Diode', 10, 190]];
+  const o = S.ownOutput({ rows: rows, classOf: { Chamber: 'ic125', Diode: 'diodeu' }, chamber: 'Chamber', int: 4, ref: 10, beam: 'x6', src: 0.15, scd: 40 });
+  const d1 = o.detectors.find(d => d.name === 'Diode').rows.find(r => r.s === 1), K = S.KERNELS.mv6, F = s => S.fieldOf(K, s, 0.15, 40), det = S.detectors.find(x => x.id === 'diodeu');
+  ok(near(d1.chain, 150 / 200 * 98 / 100, 1e-12), 'daisy-chain = M_d(1)/M_d(4) x M_c(4)/M_c(10) = ' + d1.chain.toFixed(4));
+  ok(near(d1.chainVol, d1.chain * S.kvol(det, F(1)) / S.kvol(det, F(4)), 1e-12) && near(d1.direct, 150 / 190, 1e-12), 'the volume-averaging correction is k_vol(1 cm) / k_vol(4 cm) and the direct ratio is M(1)/M(10)');
+  // implausible input
+  let w = S.ownOutput({ rows: [['A', 10, 100], ['A', 400, 50]], chamber: '', int: 4, ref: 10, beam: 'x6' }); ok(w.warnings.some(x => /outside 0.3 to 40/.test(x)) && w.warnings.some(x => /No reference chamber/.test(x)), 'a field of 400 cm and a missing chamber are both flagged');
+  w = S.ownOutput({ rows: [['A', 10, 100], ['A', 1, -3]], chamber: '', int: 4, ref: 10, beam: 'x6' }); ok(w.warnings.some(x => /zero or negative/.test(x)), 'a negative reading is flagged');
+  w = S.ownOutput({ rows: [['A', 4, 100], ['A', 1, 70]], chamber: '', int: 4, ref: 10, beam: 'x6' }); ok(!w.ok && /reference field/.test(w.error), 'no reading at the reference field and no chain: no number, and the reason');
+  ok(S.guessDet('PTW 60017 diode') === 'diodeu' && S.guessDet('Exradin W2 scintillator') === 'scint' && S.guessDet('PinPoint 31014') === 'ic015' && S.guessDet('Farmer') === 'farmer', 'detector names are matched to classes');
+  // the page
+  ok(S.machGroups(BL.beams.list().filter(b => b.kind === 'photon' && b.spectrum)).map(g => g.group).join('|').indexOf('Elekta Versa HD') > 0, 'the beam picker is grouped by machine');
+  app.visit('small-own'); ok(!!app.document.getElementById('small-ownempty') && /TrueBeam 6 MV/.test(app.text('#small-mbeam')) && /not affiliated/.test(app.text('#small-machnote')), 'the own-readings page opens empty, with the grouped picker and the notice');
+  S.ownIngest({ name: 'sample', rows: smp.rows, map: { det: { values: smp.rows.map(r => r[0]) }, field: { values: smp.rows.map(r => r[1]) }, val: { values: smp.rows.map(r => r[2]) } } }, false);
+  app.click('#small-tab-lcpe'); app.click('#small-tab-own');
+  ok(/Unshielded diode/.test(app.text('#small-owntable')) && !!app.document.getElementById('small-ownchart'), 'the page shows the table and the chart for the loaded readings');
+  ok(app.text('#small-tile-fwhm').length > 3, 'the headline tiles are on the page');
+  app.click('#small-ownclear'); ok(S.own.rows.length === 0 && !!app.document.getElementById('small-ownempty'), 'Clear my data empties the page');
+}
+
+ok(app.errors.length === 0, 'no page errors overall');
+console.log(fails ? fails + ' FAILED' : 'all passed');
+process.exit(fails ? 1 : 0);

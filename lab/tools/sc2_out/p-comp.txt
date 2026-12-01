@@ -1,0 +1,7 @@
+p-comp open: band shows peak at 15.74 +- 0.00, R80 15.91 +- 0.00, falls to 20 % at 16.17 +- 0.00, peak value 504.662 +- 2.838 (12 s, 16987 hist/s)
+p-comp upper: band shows peak at 15.74 +- 0.00, R80 15.91 +- 0.00, falls to 20 % at 16.17 +- 0.00, peak value 507.860 +- 2.889 (12 s, 16393 hist/s)
+p-comp lower: band shows peak at 13.42 +- 0.00, R80 13.59 +- 0.00, falls to 20 % at 13.84 +- 0.00, peak value 505.421 +- 2.013 (12 s, 16272 hist/s)
+   upper at x 14: lower half 136.2564 +- 0.2411, upper (compensated) half 173.0159 +- 0.5266
+   upper at x 15: lower half 146.1801 +- 0.4295, upper (compensated) half 213.1958 +- 1.1757
+   upper at x 16: lower half 165.4765 +- 1.1564, upper (compensated) half 346.7546 +- 1.4034
+   upper at x 17: lower half 196.8691 +- 0.6773, upper (compensated) half 11.9615 +- 0.1763

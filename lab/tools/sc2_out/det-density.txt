@@ -1,0 +1,5 @@
+det-density water: 3.65441 +- 0.05334 pGy/particle (28 s, 72201 hist/s)
+det-density detector: dose in the detector volume / water 0.974 +- 0.017  (27 s, 72917 hist/s)
+det-density al: dose in the detector volume / water 0.879 +- 0.014  (28 s, 71403 hist/s)
+det-density crystal: dose in the detector volume / water 1.256 +- 0.021  (35 s, 57223 hist/s)
+det-density w: dose in the detector volume / water 1.215 +- 0.018  (40 s, 49506 hist/s)

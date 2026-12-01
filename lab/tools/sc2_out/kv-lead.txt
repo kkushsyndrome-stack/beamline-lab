@@ -1,0 +1,4 @@
+kv-lead none: under/open 0.990 +- 0.022  (3 s, 330425 hist/s)
+kv-lead pb025: under/open 0.25232 +- 0.00740  (primary only: exp(-mu t) = 0.207, mu 63.0 /cm)  (19 s, 51962 hist/s)
+kv-lead pb05: under/open 0.07715 +- 0.00398  (primary only: exp(-mu t) = 0.0429, mu 63.0 /cm)  (20 s, 49328 hist/s)
+kv-lead pb10: under/open 0.03663 +- 0.00183  (primary only: exp(-mu t) = 0.00184, mu 63.0 /cm)  (19 s, 53550 hist/s)

@@ -1,0 +1,680 @@
+[
+ {
+  "id": "pra-001",
+  "t": "regulation",
+  "lv": 1,
+  "q": "What is the legal status of a recommendation of the International Commission on Radiological Protection (ICRP) in a country that has not adopted it?",
+  "o": [
+   "It is binding in every country that is a member of the United Nations",
+   "It is binding on any hospital that employs a member of the ICRP or of a national advisory body",
+   "It has no binding force until legislation, a licence condition or a code that the law calls up adopts it",
+   "It becomes law in a country as soon as the International Atomic Energy Agency republishes it"
+  ],
+  "a": 2,
+  "x": "ICRP is an advisory body. Its recommendations reach the workplace through standards (such as the IAEA Basic Safety Standards), national law and licence conditions. UN membership does not make them binding, the affiliation of staff is irrelevant, and republication by the IAEA does not create law without a state adopting the requirement."
+ },
+ {
+  "id": "pra-002",
+  "t": "regulation",
+  "lv": 1,
+  "q": "In the United States, which body normally regulates the possession and use of a medical linear accelerator in a hospital?",
+  "o": [
+   "The state radiation control programme, because a linac is a machine source and not byproduct material",
+   "The Nuclear Regulatory Commission, because all radiotherapy is under 10 CFR Part 35",
+   "The Food and Drug Administration, which licenses each hospital that buys a machine",
+   "The National Council on Radiation Protection and Measurements, which issues the licence"
+  ],
+  "a": 0,
+  "x": "The NRC and Agreement States regulate byproduct material (sealed sources, brachytherapy, radiopharmaceuticals) under Parts 20 and 35. A linac is a machine source and is regulated by the state. The FDA regulates the manufacture of devices, not the hospital licence, and the NCRP is an advisory body that issues no licences."
+ },
+ {
+  "id": "pra-003",
+  "t": "regulation",
+  "lv": 1,
+  "q": "What is the annual limit on total effective dose equivalent for an adult radiation worker in 10 CFR 20.1201?",
+  "o": [
+   "20 mSv (2 rem)",
+   "150 mSv (15 rem)",
+   "500 mSv (50 rem)",
+   "50 mSv (5 rem)"
+  ],
+  "a": 3,
+  "x": "The US federal limit is 5 rem, 50 mSv in a year. The figure of 20 mSv a year, averaged over five years, is the ICRP-style recommendation adopted by many other jurisdictions. 150 mSv is the annual limit for the lens of the eye and 500 mSv the limit for skin and extremities in the same section."
+ },
+ {
+  "id": "pra-004",
+  "t": "regulation",
+  "lv": 1,
+  "q": "Besides 1 mSv in a year, what additional limit does 10 CFR 20.1301 place on the external dose in an unrestricted area?",
+  "o": [
+   "0.05 mSv in any one hour",
+   "0.02 mSv in any one hour",
+   "1 mSv in any one hour",
+   "0.2 mSv in any one week"
+  ],
+  "a": 1,
+  "x": "Section 20.1301 limits the dose in an unrestricted area to 0.002 rem (0.02 mSv) in any one hour. The figure 0.05 mSv in one hour is the lower boundary of a radiation area, and 1 mSv in one hour (at 30 cm) is the lower boundary of a high radiation area. The weekly value is a design goal, not this limit."
+ },
+ {
+  "id": "pra-005",
+  "t": "regulation",
+  "lv": 2,
+  "q": "Under the NRC definitions in 10 CFR 20.1003, which description fits a high radiation area?",
+  "o": [
+   "An accessible area where a person could receive more than 0.05 mSv in one hour at 30 cm from the source",
+   "An accessible area where a person could receive more than 1 mSv in one hour at 30 cm from the source or a penetrated surface",
+   "An area where an absorbed dose above 5 Gy in one hour could be received at 1 m from the source",
+   "Any area to which the licensee limits access to protect people from radiation"
+  ],
+  "a": 1,
+  "x": "High radiation area: more than 0.1 rem (1 mSv) in an hour at 30 cm. The 0.05 mSv per hour definition is a radiation area and the 5 Gy per hour at 1 m definition is a very high radiation area. Limiting access describes a restricted area, which has no dose-rate threshold."
+ },
+ {
+  "id": "pra-006",
+  "t": "regulation",
+  "lv": 2,
+  "q": "Which statement best describes an approval, as distinct from a licence or a registration, in the way regulators commonly use these terms?",
+  "o": [
+   "A continuing permission to hold and use any source the department chooses",
+   "A record that an item of equipment exists and where it is kept",
+   "A certificate that a worker has completed an induction course",
+   "A one-off permission for a defined step, such as a shielding plan before building or the disposal of a sealed source"
+  ],
+  "a": 3,
+  "x": "A licence permits an entity to possess and use sources or apparatus under conditions; a registration records an item with the regulator; an approval authorises a particular step or document. The terms differ among jurisdictions, so the local regulator governs, but the licence is not an open permission and an induction certificate is a training record."
+ },
+ {
+  "id": "pra-007",
+  "t": "regulation",
+  "lv": 2,
+  "q": "Why do shielding designers use a design goal (a source constraint) with conservative assumptions, rather than treating the dose limit as a target to be reached?",
+  "o": [
+   "Several sources can contribute to the same person and a limit must not be reached by design",
+   "Dose limits are only advisory so the design may be chosen freely",
+   "The limit applies to the patient, so the staff constraint has to be lower",
+   "Constraints are cheaper to meet because they ignore occupancy"
+  ],
+  "a": 0,
+  "x": "A limit is a boundary that must never be exceeded by the sum of all regulated sources, so a source is designed to a goal that leaves margin for other sources and for uncertainty. A weekly goal of 0.02 mSv in an uncontrolled area is 1 mSv over 50 weeks, which equals the public limit, so the margin there comes from conservative workload, use and occupancy assumptions, and some regulators set a lower source constraint. Limits are legally binding, they do not apply to patients, and the design calculation normally applies an occupancy factor."
+ },
+ {
+  "id": "pra-008",
+  "t": "regulation",
+  "lv": 2,
+  "q": "A patient is prescribed 60 Gy to the prostate. How is this exposure controlled in the ICRP system?",
+  "o": [
+   "By the public dose limit of 1 mSv in a year, applied to the volume outside the target",
+   "By the occupational limit, because the patient is exposed in a licensed department",
+   "By justification and optimisation, with no dose limit applied to the patient",
+   "By a dose constraint of 5 mSv per episode, as for carers"
+  ],
+  "a": 2,
+  "x": "Medical exposure of patients has no dose limit: the benefit is to the patient, so control is by justification (the treatment does more good than harm) and optimisation (planning, QA, verification that the dose delivered is the dose intended). The public limit, the occupational limit and the carer constraint are for other categories of exposure."
+ },
+ {
+  "id": "pra-009",
+  "t": "regulation",
+  "lv": 3,
+  "q": "A worker has annual effective doses of 22, 24, 10, 8, 19 mSv in five consecutive years. Against the ICRP-style limit of 20 mSv a year averaged over five years, with no more than 50 mSv in any year, what is the position?",
+  "o": [
+   "The limit is not met because two years are above 20 mSv",
+   "The limit is not met because the five-year total is 83 mSv, which is above 50 mSv",
+   "The limit is met: the mean is 16.6 mSv and no year exceeds 50 mSv",
+   "The limit is met only if no year is above the annual mean"
+  ],
+  "a": 2,
+  "x": "The five-year total is 83 mSv, so the mean is 16.6 mSv, below 20 mSv, and the highest year (24 mSv) is below 50 mSv. The limit is an average, so single years above 20 mSv are allowed within the 50 mSv ceiling. The total of 50 mSv applies to the US annual limit, not to this five-year rule."
+ },
+ {
+  "id": "pra-010",
+  "t": "regulation",
+  "lv": 3,
+  "q": "An unrestricted area outside a bunker reads 35 µSv/h while the beam is on, and in the worst hour the beam is on for 30 minutes. Is the 10 CFR 20.1301 limit of 0.02 mSv in any one hour met?",
+  "o": [
+   "Yes: the dose in that hour is 17.5 µSv, below the 20 µSv limit",
+   "No: the reading of 35 µSv/h is above 20 µSv/h",
+   "No: the limit applies only if the annual dose is also above 1 mSv",
+   "It cannot be judged without the weekly workload and occupancy factor"
+  ],
+  "a": 0,
+  "x": "The limit is on the dose received in any one hour, so the dose rate is multiplied by the beam-on fraction of that hour: 35 µSv/h × 0.5 h = 17.5 µSv, below 20 µSv. Comparing the instantaneous rate with 20 µSv/h would be wrong, and the one-hour limit is independent of workload and occupancy, which belong to the annual and weekly calculations."
+ },
+ {
+  "id": "pra-011",
+  "t": "regulation",
+  "lv": 3,
+  "q": "A staff member asks what a dose of 1 mSv means for her. Using a nominal stochastic risk of 5% per sievert, which is the best plain statement of the added lifetime risk?",
+  "o": [
+   "About 1 in 2000, a figure that predicts what will happen to her",
+   "About 1 in 200 000, because low doses carry no risk",
+   "About 1 in 200, comparable to the baseline lifetime risk of cancer",
+   "About 1 in 20 000, an upper-bound estimate based on a no-threshold convention"
+  ],
+  "a": 3,
+  "x": "1 mSv = 0.001 Sv, and 0.001 × 0.05 = 5 × 10<sup>−5</sup>, which is 1 in 20 000. It is a population-based nominal figure under the linear no-threshold convention, not a prediction for a person. Saying the risk is zero is not honest, and the baseline lifetime risk of cancer is tens of per cent, far above this."
+ },
+ {
+  "id": "pra-w01",
+  "t": "regulation",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Explain how international recommendations, national legislation and local implementation relate to each other, and what a department does to show that it complies.",
+  "points": [
+   "Advisory bodies (ICRP, ICRU, NCRP, AAPM) publish recommendations, which are not binding in themselves.",
+   "International standards such as the IAEA Basic Safety Standards turn recommendations into requirements that states are expected to adopt.",
+   "Law consists of the Act and regulations, with conditions written into each licence; the regulator enforces it.",
+   "Local implementation may adopt a code by reference or set its own values; where the local rule is stricter it governs, and good practice goes beyond it.",
+   "The department keeps a register that links each requirement to its legal source, its owner, the evidence of compliance and the date last reviewed."
+  ],
+  "x": "Recommendations become binding only by being adopted: the IAEA standards bring them into national requirements, the Act and regulations make them law, and licence conditions apply them to a site. A department therefore identifies which document makes each requirement binding where it works, follows good practice that the law does not mention, and shows compliance with evidence such as survey reports, calibration certificates, dose records and training logs, kept in a register that is reviewed when the law changes."
+ },
+ {
+  "id": "pra-w02",
+  "t": "regulation",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe what is meant by a licence, a registration and an approval, and list the evidence a department would show an inspector.",
+  "points": [
+   "A licence permits an entity to possess and use sources or apparatus and carries conditions.",
+   "Licence conditions typically name the responsible person and the radiation safety officer and the practices allowed.",
+   "A registration records an item of equipment and its location with the regulator.",
+   "An approval is a one-off permission for a defined step, such as a shielding plan, a change of use or a disposal.",
+   "Evidence: shielding report and post-construction survey, source inventory and leak tests, calibrated survey meters, interlock and warning-light test records.",
+   "Evidence: personal dose records, training and induction logs, incident files and the minutes of the safety committee."
+  ],
+  "x": "Terms differ between jurisdictions but the structure is common. A licence is the continuing permission with its conditions, a registration is the record of what equipment exists and where, and an approval is a permission for a specified step. An inspector will test the conditions against the records: what was built against what was approved, what was measured, who was trained and monitored, and what happened in incidents and how they were closed."
+ },
+ {
+  "id": "pra-w03",
+  "t": "regulation",
+  "kind": "sa",
+  "marks": 4,
+  "q": "State the three principles of the ICRP system of protection and explain which of them apply to the exposure of a patient receiving radiotherapy.",
+  "points": [
+   "Justification: a practice must do more good than harm.",
+   "Optimisation: doses and the likelihood of exposure are kept as low as reasonably achievable, using constraints.",
+   "Dose limitation: the doses to workers and to the public from regulated sources must not exceed the limits.",
+   "For a patient, limits do not apply; control is by justification of the treatment and optimisation, including checking that the delivered dose is the dose prescribed."
+  ],
+  "x": "Justification and optimisation apply to every category of exposure; dose limitation applies to occupational and public exposure only. For a patient the benefit is personal, so the control is that the treatment is justified by the clinician and that the planning and delivery are optimised and verified, including QA of the machine and the plan."
+ },
+ {
+  "id": "pra-p01",
+  "t": "regulation",
+  "kind": "wp",
+  "marks": 5,
+  "q": "A radiographer has annual effective doses of 14, 27, 21, 9, 16 mSv in years 1 to 5. The department applies the ICRP-style limit: 20 mSv a year averaged over any defined five-year period, and not more than 50 mSv in a single year. (a) Is the limit met for years 1 to 5? (b) What is the largest dose that may be received in year 6 if the rolling five-year period is years 2 to 6 and the average must not exceed 20 mSv?",
+  "steps": [
+   "Total of years 1 to 5 = 14 + 27 + 21 + 9 + 16 = 87 mSv, so the mean is 87/5 = 17.4 mSv.",
+   "17.4 mSv is below 20 mSv, and the highest single year (27 mSv) is below 50 mSv, so the limit is met.",
+   "For years 2 to 6 the allowed total is 5 × 20 = 100 mSv. Years 2 to 5 have already given 73 mSv.",
+   "Year 6 may therefore be at most 100 − 73 = 27 mSv, which is below the 50 mSv ceiling, so 27 mSv is the answer."
+  ],
+  "ans": "(a) Met: mean 17.4 mSv, maximum 27 mSv. (b) At most 27 mSv in year 6.",
+  "x": "The average is taken over the defined period, so the first year drops out when the window moves. Practising departments set an investigation level well below these values; a dose near the limit would itself be an incident."
+ },
+ {
+  "id": "pra-p02",
+  "t": "regulation",
+  "kind": "wp",
+  "marks": 6,
+  "q": "A corridor outside a bunker is an uncontrolled area with a design goal of 0.02 mSv per week and a legal limit of 0.02 mSv in any one hour and 1 mSv in a year. The measured dose rate while the beam is on is 12 µSv/h. The beam is on for 6 hours a week in total, the corridor occupancy factor is 1/4, and the worst single hour has 40 minutes of beam on. Check (a) the weekly design goal, (b) the annual dose for 50 weeks, (c) the one-hour limit, and (d) the largest weekly beam-on time that would still meet the design goal.",
+  "steps": [
+   "(a) Weekly dose = rate × beam-on time × occupancy = 12 × 6 × 0.25 = 18 µSv = 0.018 mSv, below 0.02 mSv.",
+   "(b) Annual dose = 18 µSv × 50 = 900 µSv = 0.9 mSv, below 1 mSv (it is close to the limit, so there is little margin).",
+   "(c) One-hour dose = 12 µSv/h × 40/60 h = 8 µSv, below 20 µSv; occupancy is not applied to the one-hour limit.",
+   "(d) Largest weekly beam-on time = 20 µSv / (12 µSv/h × 0.25) = 6.67 h per week."
+  ],
+  "ans": "(a) 18 µSv per week passes; (b) 0.9 mSv a year passes with little margin; (c) 8 µSv in the hour passes; (d) 6.67 h of beam-on per week.",
+  "x": "Two mistakes are common: applying the occupancy factor to the one-hour limit, and mixing µSv and mSv. At 7 h a week the design goal would be exceeded."
+ },
+ {
+  "id": "pra-012",
+  "t": "protectionpractice",
+  "lv": 1,
+  "q": "Which operational quantity is used to estimate the dose to the skin and to the hands in personal monitoring?",
+  "o": [
+   "Personal dose equivalent at a depth of 10 mm, Hp(10)",
+   "Personal dose equivalent at a depth of 0.07 mm, Hp(0.07)",
+   "Personal dose equivalent at a depth of 3 mm, Hp(3)",
+   "Ambient dose equivalent, H*(10)"
+  ],
+  "a": 1,
+  "x": "Hp(0.07) is the operational quantity for skin and extremities. Hp(10) estimates effective dose, Hp(3) is used for the lens of the eye, and H*(10) is an area-monitoring quantity measured with a survey meter, not a personal dosimeter quantity."
+ },
+ {
+  "id": "pra-013",
+  "t": "protectionpractice",
+  "lv": 1,
+  "q": "Which of the following effects has a threshold dose below which it is not expected to occur?",
+  "o": [
+   "Radiation-induced leukaemia, assumed in protection to have no threshold",
+   "Cataract of the lens, a tissue reaction",
+   "Heritable effects, assumed to have no threshold",
+   "Solid cancer, assumed to follow a linear no-threshold relation"
+  ],
+  "a": 1,
+  "x": "Tissue reactions (deterministic effects), such as lens opacity, skin erythema and marrow depression, have thresholds and a severity that rises with dose. Cancer and heritable effects are stochastic: their probability rises with dose and the protection system assumes no threshold."
+ },
+ {
+  "id": "pra-014",
+  "t": "protectionpractice",
+  "lv": 1,
+  "q": "According to 10 CFR 20.1502, when must an adult be monitored for external dose?",
+  "o": [
+   "When the adult is likely to receive more than the annual occupational dose limit",
+   "Only when the adult works in a high radiation area",
+   "Only when the adult handles unsealed radioactive material",
+   "When the adult is likely to receive more than 10% of the annual occupational dose limit"
+  ],
+  "a": 3,
+  "x": "Monitoring is required if an adult is likely to receive more than 10% of the annual limit in 20.1201(a). Waiting until the limit is exceeded would defeat the purpose, and individuals who enter a high or very high radiation area must be monitored in addition. Monitoring is not restricted to unsealed-source work."
+ },
+ {
+  "id": "pra-015",
+  "t": "protectionpractice",
+  "lv": 2,
+  "q": "Why does a 0.5 mm lead-equivalent apron give little protection to a person near an iridium-192 source?",
+  "o": [
+   "The photons have a mean energy near 0.37 MeV and the half-value layer of lead is a few millimetres (typically 2 to 3 mm), so the apron transmits most of the dose, roughly 85 to 90%",
+   "Iridium-192 emits mainly beta particles that the apron reflects",
+   "Lead attenuates high-energy photons better than low-energy photons",
+   "The apron is designed for neutrons, which iridium-192 does not emit"
+  ],
+  "a": 0,
+  "x": "Attenuation by lead falls steeply with energy: a 0.5 mm apron is good for 60 to 120 kVp x-rays, but at about 0.37 MeV with an HVL of 2 to 3 mm it transmits 2^(−0.5/3) ≈ 0.89 (HVL 3 mm) or 2^(−0.5/2) ≈ 0.84 (HVL 2 mm). The beta-particle option is wrong because the betas are absorbed in the source capsule and the exposure outside it is from gamma rays, the option that reverses the energy dependence is wrong because lead attenuates low-energy photons better, and the apron has nothing to do with neutrons."
+ },
+ {
+  "id": "pra-016",
+  "t": "protectionpractice",
+  "lv": 2,
+  "q": "A worker wears a body dosimeter under a lead apron and a second one at the collar outside it. What is the purpose of the collar dosimeter?",
+  "o": [
+   "To record the dose to the hands",
+   "To act as a control dosimeter for background",
+   "To estimate the dose to the unshielded head, neck and lens, and with the body reading to estimate effective dose",
+   "To measure the neutron dose behind the apron"
+  ],
+  "a": 2,
+  "x": "The collar badge reads the unshielded dose to the upper body, which indicates dose to the lens and thyroid and, combined with the under-apron reading, gives an effective-dose estimate. Hands need a ring dosimeter, background needs a control badge kept away from sources, and neutron monitoring needs a neutron-sensitive dosimeter."
+ },
+ {
+  "id": "pra-017",
+  "t": "protectionpractice",
+  "lv": 2,
+  "q": "What is the purpose of a control dosimeter issued with each batch of personal dosimeters?",
+  "o": [
+   "To check that the worker wears the dosimeter",
+   "To measure the dose to the fetus of a pregnant worker",
+   "To correct the readings for natural background and for exposure during transport and storage",
+   "To calibrate the processing equipment against a known dose"
+  ],
+  "a": 2,
+  "x": "The control badge is kept in a low-background place and travels with the others, so its reading is subtracted from the worker badges. It does not check compliance or measure fetal dose, and calibration of the reader uses irradiated reference dosimeters, not the control."
+ },
+ {
+  "id": "pra-018",
+  "t": "protectionpractice",
+  "lv": 2,
+  "q": "A radiotherapy physicist declares a pregnancy. Which response is correct?",
+  "o": [
+   "Review the tasks, add an abdominal dosimeter and avoid work with significant dose, such as handling unsealed sources, without automatically removing her from the department",
+   "She must leave the department for the rest of the pregnancy",
+   "No action is needed because the dose from a linac bunker is always zero",
+   "The fetal limit is the annual 20 mSv limit for workers"
+  ],
+  "a": 0,
+  "x": "The aim is to keep the dose to the fetus below the limit (5 mSv over the pregnancy in 10 CFR 20.1208; about 1 mSv in ICRP-style codes) with a task review and monitoring, not exclusion. Staff doses in a linac bunker are small but not zero, and the fetal limit is far below the worker limit."
+ },
+ {
+  "id": "pra-019",
+  "t": "protectionpractice",
+  "lv": 1,
+  "q": "Which of the following is an example of environmental exposure control in radiotherapy and nuclear medicine?",
+  "o": [
+   "Using a lead apron in the brachytherapy theatre",
+   "Wearing a ring dosimeter when handling sources",
+   "Applying the public dose limit to visitors in the waiting room",
+   "Holding and monitoring waste and excreta from unsealed-source therapy until they meet discharge limits"
+  ],
+  "a": 3,
+  "x": "Environmental exposure arises from discharges of liquid, gaseous or solid waste, so its control is decay storage, monitoring and authorised discharge. The apron and ring dosimeter concern occupational exposure and the visitor limit concerns public exposure."
+ },
+ {
+  "id": "pra-020",
+  "t": "protectionpractice",
+  "lv": 3,
+  "q": "The dose rate near a gamma source is 0.4 mSv/h at 0.5 m. A worker stands at 2 m for 15 minutes. Treating the source as a point and ignoring scatter, what is the dose?",
+  "o": [
+   "25 µSv",
+   "6.25 µSv",
+   "100 µSv",
+   "1.56 µSv"
+  ],
+  "a": 1,
+  "x": "The dose rate falls as 1/r², so at 2 m it is 0.4 × (0.5/2)² = 0.025 mSv/h. In 15 min (0.25 h) the dose is 0.025 × 0.25 = 0.00625 mSv = 6.25 µSv. 25 µSv forgets the time factor of 0.25 (it is the hourly rate in µSv); 100 µSv ignores the distance altogether (0.4 mSv/h × 0.25 h); 1.56 µSv divides the answer by four a second time."
+ },
+ {
+  "id": "pra-021",
+  "t": "protectionpractice",
+  "lv": 3,
+  "q": "Take the half-value layer of lead for iridium-192 gamma rays as 3 mm (a typical value). What fraction of the dose rate is transmitted by 12 mm of lead, in narrow-beam geometry?",
+  "o": [
+   "25%",
+   "6.25%",
+   "12.5%",
+   "0.4%"
+  ],
+  "a": 1,
+  "x": "Twelve millimetres is 12/3 = 4 half-value layers, so the transmission is 2^−4 = 0.0625 = 6.25%. 25% corresponds to 2 HVL, 12.5% to 3 HVL, and 0.4% would need about 8 HVL (24 mm). Real shielding also needs a buildup allowance for scatter in broad-beam conditions, and the HVL depends on the spectrum (2 to 3 mm is the usual range for lead)."
+ },
+ {
+  "id": "pra-022",
+  "t": "protectionpractice",
+  "lv": 3,
+  "q": "A worker receives 4 mSv in a year. Using a nominal risk of 5% per sievert, what is the added lifetime risk of harm (cancer, allowing for severity) attributed by the model?",
+  "o": [
+   "0.2%, or 2 in 1000",
+   "2%, or 2 in 100",
+   "0.002%, or 2 in 100 000",
+   "0.02%, or 2 in 10 000"
+  ],
+  "a": 3,
+  "x": "4 mSv = 0.004 Sv; 0.004 × 0.05 = 2 × 10<sup>−4</sup> = 0.02%. The other values come from slips of a factor of 10 in the conversion between mSv and Sv. The result is a model estimate under the no-threshold convention, small against the baseline lifetime risk."
+ },
+ {
+  "id": "pra-w04",
+  "t": "protectionpractice",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Compare the radiation protection issues of an external beam linac, a high-dose-rate remote afterloader and an unsealed-source therapy such as iodine-131.",
+  "points": [
+   "Linac: a switched source, so with the beam off there is nothing to protect against except activation at high energy.",
+   "Linac: protection is by shielding, interlocks and warning lights, so staff are outside the room during the beam.",
+   "HDR: the source is in a safe except during treatment, so the control is the room, interlocks and an emergency procedure for a stuck source.",
+   "HDR: the hazard is a high-activity source that can cause a high dose in minutes if it fails to return.",
+   "Iodine-131: the patient is the source and excretes the radionuclide, so the hazards are external dose from the patient and contamination.",
+   "Iodine-131: controls are isolation, contamination control, waste storage for decay, and written advice and release criteria for carers and the public."
+  ],
+  "x": "External beam and HDR are switched sources: the beam or the source can be turned off, so protection relies on barriers and interlocks that act while it is on, and on emergency procedures when the switch fails. Unsealed therapy cannot be switched off: the radioactivity stays in and leaves the patient and decays at its own rate, so the controls are time, distance, contamination control, waste decay and release advice that continue after the patient leaves."
+ },
+ {
+  "id": "pra-w05",
+  "t": "protectionpractice",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Describe how you would assess and manage the radiation protection of a staff member who declares a pregnancy in a radiotherapy department.",
+  "points": [
+   "Meet the worker confidentially and note the date of declaration, which starts the period of the fetal limit.",
+   "Review the tasks and find the ones with a measurable dose, such as brachytherapy loading, unsealed sources or work near activated components.",
+   "Review the existing dosimeter records to show the dose before declaration and the typical dose rate.",
+   "Add a dosimeter at the abdomen, read at a short interval, and compare the dose with the fetal limit for the pregnancy.",
+   "Change or reassign tasks where needed, record the decision, and review it as the pregnancy goes on, without automatic exclusion from the department."
+  ],
+  "x": "The fetal limit is 5 mSv over the pregnancy in 10 CFR 20.1208 and about 1 mSv in ICRP-style codes, so the aim is to show that the dose will be below it. In a linac department the dose is normally very small, so the assessment is usually a record of low doses and a review of the few tasks that carry more, with the worker informed and in agreement."
+ },
+ {
+  "id": "pra-p03",
+  "t": "protectionpractice",
+  "kind": "wp",
+  "marks": 6,
+  "q": "An iridium-192 HDR source of 370 GBq has a typical air-kerma-rate constant of 0.111 µGy m² MBq<sup>−1</sup> h<sup>−1</sup>. Treat the source as a point in air and take 1 mGy of air kerma as 1 mSv. (a) What is the air-kerma rate at 1 m and at 2 m? (b) What dose does a person receive in 5 minutes at 2 m? (c) A 0.5 mm lead-equivalent apron with an HVL of 3 mm for these photons is worn: what is the dose in (b) behind the apron? (d) How long at 1 m to reach 1 mSv?",
+  "steps": [
+   "(a) Activity = 370 000 MBq. Rate at 1 m = 0.111 × 370 000 = 41 070 µGy/h = 41.07 mGy/h. At 2 m divide by 4: 10.27 mGy/h.",
+   "(b) Dose = 10.2675 mGy/h × 5/60 h = 0.856 mGy, about 0.86 mSv.",
+   "(c) Transmission = 2^(−0.5/3) = 0.891, so the dose behind the apron is 0.856 × 0.891 = 0.762 mSv, a reduction of only 11%.",
+   "(d) Time = 1 mSv / 41.07 mSv/h = 0.0243 h = 1.46 min."
+  ],
+  "ans": "(a) 41.07 mGy/h at 1 m and 10.27 mGy/h at 2 m; (b) 0.86 mSv; (c) 0.76 mSv; (d) 1.5 min.",
+  "x": "The dose rate near a high-activity source is large: the safe and the room, not the apron, are the protection. Do not use the apron as justification for entering the room with an exposed source."
+ },
+ {
+  "id": "pra-p04",
+  "t": "protectionpractice",
+  "kind": "wp",
+  "marks": 6,
+  "q": "A patient treated with iodine-131 goes home with a dose rate of 25 µSv/h at 1 m. A carer will spend 3 hours a day at 1 m for the first 5 days (days 0 to 4). Assume the dose rate falls only by physical decay (half-life 8.02 days, no biological excretion) and assume the carer stays at 1 m. (a) Calculate the dose to the carer in these 5 days. (b) Compare it with a carer dose constraint of 5 mSv. (c) State two measures that would reduce the dose.",
+  "steps": [
+   "Dose rate on day n = 25 × 2^(−n/8.02) µSv/h and the carer is there 3 h each day, so the daily dose is 75 × 2^(−n/8.02) µSv.",
+   "Day 0: 75.0; day 1: 68.8; day 2: 63.1; day 3: 57.9; day 4: 53.1 µSv.",
+   "(a) Sum = 318 µSv = 0.32 mSv.",
+   "(b) 0.32 mSv is 6.4% of the 5 mSv constraint, so the constraint is met with a large margin.",
+   "(c) Measures: increase the distance (sleeping apart, sitting 2 m away cuts the rate to about a quarter), limit the time close to the patient, and give written advice on hygiene and contact; children and pregnant women stay further away."
+  ],
+  "ans": "(a) About 318 µSv (0.32 mSv); (b) 6.4% of the constraint; (c) distance, time and written advice.",
+  "x": "The assumption of physical decay only is conservative because excretion lowers the dose rate faster. The rate was measured at 1 m, so no point-source assumption is needed for the carer at 1 m; the inverse square law is only approximate for other distances, because the patient is an extended source, and it underestimates the rate at distances well below 1 m."
+ },
+ {
+  "id": "pra-p05",
+  "t": "protectionpractice",
+  "kind": "wp",
+  "marks": 6,
+  "q": "A radiographer's quarterly dosimeter readings in a year are 0.12, 0.08, 0.45 and 0.10 mSv. The control dosimeter reads 0.02 mSv in each quarter. The department investigates any quarter above a net 0.3 mSv. (a) Calculate the net dose in each quarter and for the year. (b) Which quarter needs investigation? (c) What fraction of an ICRP-style annual limit of 20 mSv is the annual dose? (d) Using 5% per sievert, estimate the added lifetime risk.",
+  "steps": [
+   "(a) Net = reading − control: 0.10, 0.06, 0.43, 0.08 mSv; the year is 0.67 mSv.",
+   "(b) Quarter 3 has a net of 0.43 mSv, above 0.3 mSv, so it needs an investigation: ask what work was done, whether the dosimeter was left in a field, and whether anything abnormal happened.",
+   "(c) 0.67/20 = 3.35% of the limit.",
+   "(d) Risk = 0.00067 Sv × 0.05 = 3.35e-05, about 3.4 in 100 000."
+  ],
+  "ans": "(a) 0.67 mSv for the year; (b) quarter 3; (c) 3.35%; (d) about 3.4e-05 (3.35e-05).",
+  "x": "The reading is for the badge, not necessarily the person: a badge left in a room reads the room. The investigation should establish that before the dose is entered in the record."
+ },
+ {
+  "id": "pra-023",
+  "t": "incidents",
+  "lv": 1,
+  "q": "In a radiotherapy department, which event is a near miss?",
+  "o": [
+   "A wrong wedge setting in the plan is found at the plan check before the first treatment",
+   "A patient is treated with a wrong energy and no effect is seen",
+   "A dosimeter is lost and a dose is estimated",
+   "A source is returned to the safe after a delay of one minute"
+  ],
+  "a": 0,
+  "x": "A near miss is an incident caught before any exposure. Treating a patient with the wrong energy reached the patient and is an incident whether or not an effect is seen; a lost dosimeter and a delayed source return are separate events that must also be recorded and assessed."
+ },
+ {
+  "id": "pra-024",
+  "t": "incidents",
+  "lv": 1,
+  "q": "Which of the following is an administrative control, rather than an engineered control, for preventing exposure in a treatment room?",
+  "o": [
+   "A door interlock that stops the beam when the door opens",
+   "A fixed concrete wall around the bunker",
+   "Induction training before first access to the controlled area",
+   "An emergency-off button inside the bunker"
+  ],
+  "a": 2,
+  "x": "Training and induction rely on people following procedures. Interlocks, a fixed shield and emergency stops are engineered and act whatever people do. Both kinds are needed, and defence in depth relies on several independent barriers."
+ },
+ {
+  "id": "pra-025",
+  "t": "incidents",
+  "lv": 1,
+  "q": "Under 10 CFR 35.3045, within what time must a medical event be reported to the NRC?",
+  "o": [
+   "In writing within 24 hours, with no telephone call",
+   "By telephone within one hour, and in writing within 90 days",
+   "By telephone no later than the next calendar day, and in writing within 15 days",
+   "Within 30 days, in writing only"
+  ],
+  "a": 2,
+  "x": "The licensee reports by telephone to the NRC Operations Center no later than the next calendar day after discovery and sends a written report within 15 days. Other jurisdictions have their own timeframes, which a physicist must know in advance."
+ },
+ {
+  "id": "pra-026",
+  "t": "incidents",
+  "lv": 2,
+  "q": "Why should safety interlocks be designed to fail safe?",
+  "o": [
+   "So that loss of power or signal leads to the safe state, such as beam off or source retracted",
+   "So that the interlock can be bypassed quickly in an emergency",
+   "So that the machine can continue treatment when the interlock fails",
+   "So that the interlock needs testing less often"
+  ],
+  "a": 0,
+  "x": "A fail-safe design means that a fault (a broken wire, loss of power) acts as if the interlock were open. Bypassing and continuing treatment defeat the purpose, and interlocks are tested because failures can be hidden; fail-safe design does not remove the need for testing."
+ },
+ {
+  "id": "pra-027",
+  "t": "incidents",
+  "lv": 2,
+  "q": "An HDR source does not return to the safe at the end of the treatment. Which is the correct first sequence of action?",
+  "o": [
+   "Enter the room at once to disconnect the patient before the dose becomes high",
+   "Evacuate and turn off the survey meter to protect it",
+   "Wait for the next scheduled source exchange before taking any action",
+   "Press the console retract and emergency stop, keep everyone who is not needed out of the room, check the room monitor and a survey meter that has been checked, and enter only as the written procedure allows"
+  ],
+  "a": 3,
+  "x": "The first priority is to stop the exposure by remote means, then to limit who is near the source until a working meter shows where it is; any entry (for example to use the emergency retract or the manual crank) is made by a written procedure with a survey meter, a time limit and a dose estimate. Going in at once adds dose to staff, switching the meter off removes the information, and waiting leaves the patient exposed."
+ },
+ {
+  "id": "pra-028",
+  "t": "incidents",
+  "lv": 2,
+  "q": "In ranking corrective actions after an incident, which is generally the strongest?",
+  "o": [
+   "Retraining the staff who were involved",
+   "A forcing function or automation that prevents the error from being made",
+   "A warning label on the console",
+   "A new policy that tells staff to be careful"
+  ],
+  "a": 1,
+  "x": "Strong actions change the system so that the error cannot occur or is caught automatically, such as software that blocks an incompatible setting. Training, warnings and policies depend on memory and attention and are the weakest. Checklists and independent checks fall between."
+ },
+ {
+  "id": "pra-029",
+  "t": "incidents",
+  "lv": 2,
+  "q": "In an FMEA, a failure mode has severity 10 and a low risk priority number because it is easy to detect and rare. How should it be treated?",
+  "o": [
+   "It can be ignored because the RPN is low",
+   "Seriously, because better detection does not reduce severity and a single occurrence would be catastrophic",
+   "It becomes less severe once detection improves",
+   "It should be scored again with severity 5 to make the ranking fair"
+  ],
+  "a": 1,
+  "x": "RPN = O × S × D multiplies the scores, so a high severity can be hidden by low occurrence and detection scores. Severity is a property of the consequence and is not changed by detection, so failure modes with the highest severity are reviewed whatever their RPN."
+ },
+ {
+  "id": "pra-030",
+  "t": "incidents",
+  "lv": 3,
+  "q": "A 296 GBq iridium-192 source (typical air-kerma-rate constant 0.111 µGy m² MBq<sup>−1</sup> h<sup>−1</sup>) stays out of the safe. A person stands 0.5 m from it for 90 seconds. What is the air-kerma dose?",
+  "o": [
+   "0.82 mGy",
+   "13.1 mGy",
+   "197 mGy",
+   "3.29 mGy"
+  ],
+  "a": 3,
+  "x": "The rate at 1 m is 0.111 × 296 000 = 32.9 mGy/h, which at 0.5 m becomes 131.4 mGy/h (a factor of 4). Over 90 s (0.025 h) the dose is 3.29 mGy. The value 0.82 applies the inverse square law in the wrong direction; 13.1 applies the factor twice; 197 treats 90 seconds as 90 minutes by multiplying the rate by 1.5."
+ },
+ {
+  "id": "pra-031",
+  "t": "incidents",
+  "lv": 3,
+  "q": "A patient with a late-responding tissue (α/β = 3 Gy) receives one fraction of 3 Gy instead of 2 Gy. What is the excess dose, in equivalent 2 Gy fractions, relative to the planned 2 Gy for that fraction?",
+  "o": [
+   "1.6 Gy",
+   "1.0 Gy",
+   "0.6 Gy",
+   "2.6 Gy"
+  ],
+  "a": 0,
+  "x": "EQD2 = D (d + α/β)/(2 + α/β) = 3 × (3 + 3)/(2 + 3) = 3.6 Gy, so the excess over the planned 2 Gy is 1.6 Gy. The physical excess is 1.0 Gy, but the larger dose per fraction raises the biological effect. 0.6 Gy is the difference between the EQD2 and the 3 Gy actually delivered, and 2.6 Gy subtracts the physical excess from the EQD2; neither answers the question asked."
+ },
+ {
+  "id": "pra-032",
+  "t": "incidents",
+  "lv": 3,
+  "q": "A teletherapy unit using byproduct material delivers a single fraction to an organ. Which case meets the dose criterion for a medical event in 10 CFR 35.3045 (more than 0.5 Sv to the organ, and a single-fraction difference of 50% or more, or a total difference of 20% or more)?",
+  "o": [
+   "Prescribed 2.0 Gy, delivered 2.2 Gy, giving a total difference of 10% and an excess of 0.2 Gy",
+   "Total course dose 15% above the prescription, with an excess of 0.3 Gy to the organ",
+   "Prescribed 2.0 Gy, delivered 3.2 Gy in one fraction to an organ, giving an excess of 1.2 Gy",
+   "Prescribed 2.0 Gy, delivered 2.4 Gy, giving a 20% difference in the fraction and an excess of 0.4 Gy"
+  ],
+  "a": 2,
+  "x": "The 3.2 Gy case has an excess of 1.2 Gy (above 0.5 Gy, taking the weighting factor as 1) and a single fraction that is 60% above the prescription, so it meets the criteria. The other cases fail because either the dose difference is below 0.5 Sv or the percentage difference is below the threshold for the case (a fraction must differ by 50% or the total by 20%)."
+ },
+ {
+  "id": "pra-w06",
+  "t": "incidents",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe the measures used in a radiotherapy department to prevent radiation incidents, covering signage, alarms and interlocks, and training and inductions.",
+  "points": [
+   "Signs at entrances using the radiation symbol and the wording for the designated area, matching the area designation and changed when the use changes.",
+   "Door interlocks that stop the beam or retract the source if the door is opened, designed to fail safe.",
+   "Beam-on and source-out warning lights at the door and in the room, with emergency-off buttons inside and outside.",
+   "A search-and-clear routine before beam-on, and audio and video contact with the patient.",
+   "Independent room radiation monitors that alarm if a source is not retracted or the dose rate is high; all tested at set intervals with records.",
+   "Induction before first access, role training, refreshers and drills, and supervision of trainees and visitors."
+  ],
+  "x": "Prevention uses defence in depth: several independent barriers, each tested. Signs tell people what is there, interlocks and lights act whatever people do, independent monitors catch failures of the machine, and training makes the people the last barrier. A bypassed interlock is a latent incident: the tests and the records show that the barriers work."
+ },
+ {
+  "id": "pra-w07",
+  "t": "incidents",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe the key actions you would take if an HDR source failed to retract at the end of a treatment, from the first minute to the closure of the incident.",
+  "points": [
+   "Stop the exposure remotely first: console retract and emergency stop, and keep everyone who is not needed out of the room.",
+   "Check the room monitor and confirm the source position with a survey meter whose operation has been checked, and secure the area.",
+   "If the source is still out, follow the written emergency procedure (emergency retract on the unit, manual crank, then the emergency kit to rescue the patient), with entry only as the procedure allows, using time limits and a dose estimate for each person who enters.",
+   "Notify the radiation safety officer, the responsible clinician and the manufacturer, and the regulator within the time that the law requires.",
+   "Estimate doses to the patient and to staff by dose rate, distance and time, and record them with their uncertainty; disclose the facts to the patient.",
+   "Keep the machine out of service until the cause is found and it has passed tests, review the incident, and implement and test the corrective actions."
+  ],
+  "x": "The order is make safe, assess, secure, notify, estimate, record, learn. The common failures are rushing into the room before the position of the source is known, trusting a meter that has not been checked, and closing the file before the dose estimate and the corrective actions are complete."
+ },
+ {
+  "id": "pra-w08",
+  "t": "incidents",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Discuss the factors that determine whether an incident investigation prevents a recurrence.",
+  "points": [
+   "The investigation finds root causes in the system (process, conditions, equipment), not only the immediate act or person.",
+   "Corrective actions are ranked by strength, with forcing functions and automation preferred to retraining and warnings.",
+   "Each action has an owner, a date and a test showing that it worked.",
+   "A just culture and no-blame reporting encourage staff to report errors and near misses.",
+   "Lessons are shared through an incident learning system and prospective methods such as FMEA are used to find weak points before they fail."
+  ],
+  "x": "An investigation prevents recurrence only if it changes the system and the change is checked. A report that blames a person and recommends retraining usually fails; one that adds a check or removes the possibility of the error, and tests it, succeeds. Learning systems and prospective risk analysis allow lessons from other departments and from near misses to be used before harm occurs."
+ },
+ {
+  "id": "pra-p06",
+  "t": "incidents",
+  "kind": "wp",
+  "marks": 7,
+  "q": "A department scores four failure modes in its HDR process for occurrence O, severity S and detectability D (each from 1 to 10, with 10 the worst): A (O 3, S 9, D 6), B (O 5, S 7, D 4), C (O 2, S 10, D 8), D (O 4, S 5, D 5). (a) Calculate the RPN = O × S × D of each and rank them. (b) An independent check lowers D of A from 6 to 3 and D of C from 8 to 4. Recalculate and rank again. (c) Explain why C should still receive attention.",
+  "steps": [
+   "(a) A = 3 × 9 × 6 = 162; B = 5 × 7 × 4 = 140; C = 2 × 10 × 8 = 160; D = 4 × 5 × 5 = 100. Ranking: A, C, B, D.",
+   "(b) A = 3 × 9 × 3 = 81; C = 2 × 10 × 4 = 80; B and D are unchanged at 140 and 100. Ranking: B, D, A, C.",
+   "(c) The RPN of C fell from 160 to 80, but its severity is still 10. A product of scores hides a catastrophic consequence behind low occurrence and detection scores, and the change in D does not change the harm if it occurs.",
+   "Therefore C is kept under review, with a further independent safeguard or an engineered barrier, regardless of its rank."
+  ],
+  "ans": "(a) A 162, C 160, B 140, D 100; (b) B 140, D 100, A 81, C 80; (c) severity 10 stays unchanged and one occurrence would be catastrophic.",
+  "x": "RPN is an aid to ranking, not a measure of risk. A common mistake is to treat a lower RPN as lower harm."
+ },
+ {
+  "id": "pra-p07",
+  "t": "incidents",
+  "kind": "wp",
+  "marks": 7,
+  "q": "A found source of caesium-137 reads 12 mSv/h at 10 cm. Treat it as a point source in air with no shielding. (a) What is the dose rate at 1 m? (b) How long would a person take to receive 1 mSv at 10 cm, and at 1 m? (c) What dose would a person receive during 20 minutes at 1 m? (d) At what distance does the dose rate fall to 25 µSv/h, as a first estimate of an exclusion radius for this exercise (the real criterion comes from the incident plan)?",
+  "steps": [
+   "(a) Inverse square: 12 mSv/h × (0.1/1)² = 0.12 mSv/h at 1 m.",
+   "(b) At 10 cm: 1 mSv / 12 mSv/h = 0.0833 h = 5 min. At 1 m: 1 / 0.12 = 8.3 h.",
+   "(c) Dose in 20 min at 1 m = 0.12 × 20/60 = 0.04 mSv.",
+   "(d) r = 0.1 m × √(12 000 µSv/h ÷ 25 µSv/h) = 0.1 × √480 = 2.19 m.",
+   "The exclusion radius is a first estimate, to be refined by survey, as scatter, shielding and an unknown geometry change the real dose rate."
+  ],
+  "ans": "(a) 0.12 mSv/h; (b) 5 min at 10 cm and 8.3 h at 1 m; (c) 0.04 mSv; (d) about 2.2 m.",
+  "x": "The most common mistake is to use the ratio of distances instead of its square. The dose rate must always be checked against a survey, and the person who finds the source should never pick it up."
+ }
+]

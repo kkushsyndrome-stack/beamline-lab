@@ -1,0 +1,125 @@
+# Beamline Lab 3D kit (`BL.gl`, `src/gl.js`)
+
+Real-time 3D in WebGL 2, written for this program: no library, no download, no network. It is loaded right after `ui.js`
+(`tools/files.mjs` BASE) and follows DESIGN.md: the stage is dark in both themes, colour carries data, text is 12 px or
+more, motion respects `prefers-reduced-motion`. Read this before adding a 3D view to a section.
+
+## 1. Rules
+
+1. **Show what the model computes.** A 3D view draws the section's own numbers (a dose grid, a phantom definition, the
+   engine's tracks). Where the model is two-dimensional, say so on the page and do not invent the missing dimension:
+   the planning system repeats its one calculated slice along the couch and fades it at the ends; the particle lab draws
+   the engine's tracks in the plane the engine keeps them in and uses the third dimension for the energy deposited.
+2. **Schematic parts are labelled schematic** (the generic linac: "Generic linac, schematic: not any manufacturer's
+   machine. Sizes are typical"). No vendor look-alike hardware.
+3. **Without WebGL 2 the section shows its 2D view with a one-line note** (`BL.gl.note(text)`). `BL.gl.view` returns
+   `null`; nothing throws. The Node harness has no WebGL, so every section's 2D path is exercised by the tests.
+4. **Never block input.** Build heavy geometry in slices or keep it small (an isosurface of a 176 × 120 slice takes a few
+   milliseconds; a CT volume of 112 × 112 × 48 about 5 ms); run Monte Carlo in frame-sized slices.
+5. **Pause when unseen.** A view draws only when something changed or moves, and not at all when it is off screen or the
+   page is hidden (IntersectionObserver, `visibilitychange`). Animations go through `view.animate`.
+
+## 2. Support and the view
+
+```js
+if (BL.gl && BL.gl.supported()) { ... }            // false in Node, on old machines, or with ?nogl in the address
+const v = BL.gl.view(box, {                         // a .gl-wrap (canvas, label layer, hint) appended to box; null without WebGL 2
+  id: 'tps-3d-view', aspect: 0.58, minH: 280, maxH: 540, dprMax: 2,   // height from the width; backing store x devicePixelRatio
+  camera: { target: [0, 0, 0], dist: 105, yaw: 48, pitch: 28, fov: 34, minDist, maxDist, minPitch, maxPitch },
+  radius: 40,                                       // scene size, for the near and far planes
+  shadows: { center, radius, dir },                 // optional: a 2048² shadow map from a directional light (the room)
+  fog: [near, far, amount],                         // depth fade towards the stage colour
+  vignette: 0.3, bg: ['--screen-2', '--screen'],    // the background gradient (tokens)
+  label: 'aria label', hint: 'text' | false,
+  onKey(ev) -> true to take a key, onPointer(kind, ev, [x, y]) -> true to take a gesture });
+if (!v) box.appendChild(BL.gl.note('This browser does not offer WebGL 2, so ...'));
+```
+
+Interaction (built in): drag turns the camera about its target; Shift-drag, right-drag or two fingers move it; Ctrl or
+Cmd with the wheel, or a pinch, zooms (a plain wheel scrolls the page, as on the 2D stage); double-click or double-tap
+resets. On the focused canvas: arrows turn (Shift moves), + and − zoom, 0 or Home resets. Release a drag with speed and
+the view coasts to a stop (not with reduced motion). `v.tools(prefix, file)` gives the toolbar buttons Reset view, zoom in,
+zoom out and Save as PNG (ids `prefix-reset`, `prefix-zoom-in`, `prefix-zoom-out`, `prefix-png`).
+
+| Method | What it does |
+|---|---|
+| `v.mesh(geometry, material)` | a mesh node (below) |
+| `v.lines(packed, opts)` | screen-space lines of any width from `BL.gl.segs()`: crisp, glowing (additive) or dashed |
+| `v.points(packed, opts)` | glowing point sprites from `BL.gl.pts()` |
+| `v.volume(vol, opts)` | ray-marched volume (MIP or composite) of `{ nx, ny, nz, x0, y0, z0, dx, dy, dz, v }` |
+| `v.label(text, [x, y, z], { class, dx, dy, align, priority, always })` | an HTML label pinned to a point (12 px); returns `{ set, move, show, remove }` |
+| `v.setLasers({ iso })` | red laser lines where the three planes through the isocentre meet surfaces with `lasers: true` |
+| `v.setField({ src, inv, sad, jaws, leaves, leafW, leafN })` | the light field projected from the source on surfaces with `field: true` |
+| `v.setClip([a, b, c, d])` | cut away where `a x + b y + c z + d > 0` on meshes with `clip: true` |
+| `v.setInset({ rect(w, h), camera(), title })` | a second camera in a corner (the beam's-eye view); nodes with `layer: 'inset'` show only there, `'main'` only in the main view |
+| `v.setCamera(p, animate)`, `v.reset()`, `v.setHome(p)`, `v.zoom(f)` | camera |
+| `v.animate(fn)` | `fn(dt, t)` every frame until it returns something other than `true`; returns a stop function |
+| `v.redraw()`, `v.renderNow()`, `v.project(p)` | draw on the next frame, draw now, a world point in CSS pixels |
+| `v.png(file)`, `v.snapshot(mime, q, scale)` | save the picture with its labels through `BL.save`; or a data URL (checks) |
+| `v.setLabel(text)`, `v.destroy()` | the canvas's accessible name; free everything (call it in `leave`) |
+
+The view survives a lost WebGL context: every node keeps its data on the CPU and is uploaded again when the context
+comes back. HiDPI: the backing store is the CSS size times `devicePixelRatio` (at most `dprMax`). Theme: the view reads
+the stage tokens and redraws on `BL.onTheme`. `BL.gl.views` lists the open views (for the console and tests).
+
+## 3. Materials and nodes
+
+`v.mesh(g, m)`: `color` (token, CSS colour or `[r, g, b]`), `alpha` (below 1: translucent), `emit`, `emitK`,
+`spec: [strength, shininess]`, `rim`, `mode` (`'lit'`, `'glow'` additive with a fresnel edge and `glow: [x, y, z, k]`
+falling off from a point, `'flat'` unlit, `'tex'` an unlit texture cut out where its alpha is low, `'litTex'` a lit
+texture), `texture` (a canvas), `lasers`, `field`, `clip`, `zfade: [centre z, half length, fade]` (fade the ends of a
+repeated slice), `grid: [spacing, strength]` (floor tiles), `cast` (shadow), `cull: false` (two-sided), `order`
+(translucent sorting), `layer`, `transform`. `node.set(m)`, `node.setM(matrix)`, `node.setData(g)`, `node.show(on)`,
+`node.remove()`.
+
+Lines: `const s = BL.gl.segs(); s.add(a, b, linearColour, alpha, widthPx, t0, t1, s0, s1); s.path(points, ...); v.lines(s.done(), { add, glow, dash: [on, off] (world units), timed, time, decay: [seconds, floor], cap, depthTest: false })`.
+With `timed`, a segment grows between its times `t0` and `t1` as `time` passes, and fades to `floor` after `decay`
+seconds: the replay of particle tracks. `depthTest: false` makes an overlay, drawn last over everything.
+
+Volumes: `{ lo, hi }` is the window (the transfer function: below `lo` clear, above `hi` opaque white), `mode: 'mip' |
+'composite'`, `density` (per cm at full opacity), `opacityPower` (opacity rises as this power of the windowed value),
+`clip`, `quality`, `tint`. Composite shading uses the field's gradient. The CPU copy of the same maths is
+`BL.gl.march(vol, origin, dir, opts)`, with `rayBox` and `sample3`.
+
+Draw order: background, opaque meshes and texture cut-outs, volumes, depth-tested lines, translucent meshes (back faces of
+all in `order`, then front faces in reverse, so nested shells composite correctly), additive meshes and lines, sprites,
+overlays. Give nested isodose shells increasing `order` from the outside in.
+
+## 4. Geometry and isosurfaces
+
+`BL.gl.geo`: `box`, `roundBox(sx, sy, sz, r, seg)` (rounded edges that catch the light), `cylinder(r1, r2, h, seg, { caps, a0,
+a1 })`, `cone`, `sphere`, `torus`, `lathe(profile, seg)`, `extrude(polygon, depth, { caps })` (ear-clipped caps), `tube`,
+`plane(w, d, nx, nz)` (x-z, facing +y, with texture coordinates), `merge([[g, matrix], ...])`, `fixWinding`.
+
+`BL.gl.isosurface(grid, level)` is marching cubes on samples at `x0 + i dx` (inside is where the field is at or above the
+level). The case table is generated at load time, not copied: on each cube face the crossings are joined (a face with
+two opposite corners inside keeps those corners apart, the same for both cubes that share it), the segments are chained
+into loops, a loop of four is split on the diagonal that does not lie on a face and longer loops are fanned round a
+centre vertex, so the surface is closed and manifold. Normals come from the field's gradient and every triangle faces
+outwards. `BL.gl.meshArea` and `BL.gl.meshVolume` measure a mesh (the tests compare them with an analytic sphere).
+
+## 5. Look
+
+The stage colours (`--screen`, `--screen-2`) make the background; lighting is a warm key light, a cool fill, a hemisphere
+ambient and a rim, computed in linear light. Beams glow in `--lamp`; lasers are `--laser`; the light field is
+`--lightfield`; isodose surfaces use `BL.ui.isoColor` (the dose colour map); dose and energy relief use the `dose` map;
+CT volumes are grey with a faint warm tint for dense values. Hardware is neutral light grey with rounded edges, never a
+vendor's shape or colours. Labels are dark pills with 12 px text (`dim`, `lamp`, `warn`, `plain` variants); a label that
+would cover the inset or a label of higher priority moves a row or waits out of sight.
+
+## 6. The views built on it
+
+| Section | View | Data shown |
+|---|---|---|
+| Treatment machines, view "3D room" (`#machines-room`, `-arc`, `-bev`) | generic C-arm linac, couch, phantom, lasers, light field, beam glow shaped by jaws or a generic 40-pair MLC fitted to the target, beam's-eye-view inset, collision check of boxes with a red warning, arc animation | geometry of this page (typical sizes); IEC 61217 scales as read by this program |
+| Planning system, panel "3D dose view" | isodose surfaces of the calculated dose (marching cubes), body and structures, beams, a slice plane that cuts the model away | the planning system's one slice, repeated over 16 cm along the couch and faded at the ends |
+| CT simulator, panel "The phantom in 3D" | MIP or composite ray marching; the window is the transfer function; cut planes; the scanned slice marked | the phantom's shapes at the CT numbers the scanner model predicts for each material (`expectedHU`) |
+| Proton and ion lab, tab "Tracks in 3D" (`#particles-tracks`) | the engine's tracks (protons and electrons glowing, photons dashed), replay in the engine's order, depth fade, relief of the energy deposited | `W.trace` of the engine for the first histories; `W.edep` of many more |
+
+## 7. Testing and checking
+
+`node tools/t_gl.mjs`: the fallback path on every 3D route, marching cubes on a sphere (area and volume within 3%,
+closed and manifold on a random field), the matrix, camera and projection maths, the ray-marching maths, and each
+section's 3D calculations, predictions and missions. In a browser, `BL.gl.views[0].snapshot('image/jpeg', 0.9)` returns
+the picture with its labels; check the console for shader messages (a failed shader logs `BL.gl <name> shader: ...` and
+the view falls back to null).

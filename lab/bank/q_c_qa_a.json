@@ -1,0 +1,690 @@
+[
+ {
+  "id": "qaa-001",
+  "t": "linacacceptance",
+  "lv": 1,
+  "q": "Which statement best describes acceptance testing of a new linear accelerator?",
+  "o": [
+   "Measurement of the beam data that the treatment planning system needs to model the machine",
+   "Tests that show the machine meets the contract and the vendor's published specification, witnessed and signed by the purchaser's physicist",
+   "The routine tests, repeated daily, monthly and annually, that keep the machine at its baseline",
+   "The vendor engineer's own tuning of the machine, which the purchaser need not repeat"
+  ],
+  "a": 1,
+  "x": "Acceptance compares the machine with its specification and contract. Measuring beam data is commissioning, routine repeated tests are QA, and the vendor's tuning is a step before acceptance that does not replace the purchaser's own tests."
+ },
+ {
+  "id": "qaa-002",
+  "t": "linacacceptance",
+  "lv": 1,
+  "q": "What is the main purpose of recording baseline values at commissioning?",
+  "o": [
+   "To set the tolerances of the contract between purchaser and vendor",
+   "To remove the need for annual absolute calibration",
+   "To allow the vendor to certify the machine for clinical use",
+   "To provide the reference against which every later QA test is compared"
+  ],
+  "a": 3,
+  "x": "Routine QA mostly tests constancy, so it compares with the commissioning baseline; an error in the baseline is therefore carried forward undetected. Baselines do not set the contract, replace calibration, or make the vendor responsible for clinical release."
+ },
+ {
+  "id": "qaa-003",
+  "t": "linacacceptance",
+  "lv": 1,
+  "q": "Who accepts a new linear accelerator on behalf of the purchasing department?",
+  "o": [
+   "The department's clinical medical physicist, who signs the acceptance record",
+   "The vendor's installation engineer, who signs the specification",
+   "The radiation oncologist who will treat the first patient",
+   "The regulator's inspector, whose visit replaces the acceptance tests"
+  ],
+  "a": 0,
+  "x": "The physicist tests, accepts or rejects, and signs for the purchaser. The vendor's engineer demonstrates but cannot accept for the buyer, the oncologist states clinical needs, and a regulator's licence or inspection does not replace acceptance testing."
+ },
+ {
+  "id": "qaa-004",
+  "t": "linacacceptance",
+  "lv": 1,
+  "q": "Which of the following is normally part of acceptance testing rather than of beam-data commissioning?",
+  "o": [
+   "Scanning percentage depth doses for every square field size for the treatment planning system",
+   "Fitting the source size of the planning-system beam model",
+   "A radiation survey of leakage and of the areas around the bunker, with interlock and safety function tests",
+   "Measuring output factors for a set of small fields"
+  ],
+  "a": 2,
+  "x": "Safety, interlock and survey checks, with mechanical and basic dosimetric tests against the specification, form the acceptance tests. Scanned data, fitted model parameters and output factors are commissioning tasks."
+ },
+ {
+  "id": "qaa-005",
+  "t": "linacacceptance",
+  "lv": 2,
+  "q": "Why is the dosimetric leaf gap measured during commissioning of an MLC for IMRT?",
+  "o": [
+   "Because it is the dose transmitted through the closed leaves, expressed as a percentage",
+   "Because the planning system needs an offset that makes the dose through a narrow gap agree with measurement, which depth-dose and profile data cannot supply",
+   "Because it replaces the need to test leaf position accuracy",
+   "Because it is the distance between the tips of opposed leaves when the MLC is closed"
+  ],
+  "a": 1,
+  "x": "The dosimetric leaf gap is the offset added to the nominal gap so that the dose in narrow sliding gaps matches measurement (the size of the gap-axis intercept of a line of reading against nominal gap). Transmission is a different quantity, and the leaf gap does not replace positional tests."
+ },
+ {
+  "id": "qaa-006",
+  "t": "linacacceptance",
+  "lv": 2,
+  "q": "During acceptance testing the 6 MV beam quality measured as TPR20,10 is 1.5% from the vendor's stated value, and the contract allows 1.0%. What is the appropriate action?",
+  "o": [
+   "Accept the machine, because the difference is smaller than the uncertainty of a depth-dose measurement",
+   "Change the planning-system model so that it describes the measured beam, and accept",
+   "Treat the contract tolerance as advisory and carry on to commissioning without a record",
+   "Record it as an exception to be corrected by the vendor and re-tested before the energy is released for commissioning"
+  ],
+  "a": 3,
+  "x": "A result outside the contracted tolerance is an exception. The vendor adjusts and the physicist repeats the test. Beam quality is a basic property; modelling around it, or ignoring it, would build a departure from the specification into every later comparison. A 1.5% difference is larger than the repeatability of a careful ratio measurement."
+ },
+ {
+  "id": "qaa-007",
+  "t": "linacacceptance",
+  "lv": 2,
+  "q": "A scanned profile in a commissioning tank is not symmetric about the nominal central axis, and the penumbra on one side is shifted. What is the most likely cause?",
+  "o": [
+   "The scan axis is offset or rotated relative to the beam axis because the tank was not aligned",
+   "The beam is inherently asymmetric and the tank alignment is irrelevant",
+   "The detector has a poor energy response",
+   "The reference chamber has a wrong calibration coefficient"
+  ],
+  "a": 0,
+  "x": "A shifted, asymmetric profile with a displaced penumbra is the signature of misalignment of the scanning axes with the beam axis. Energy response and calibration coefficients change magnitude, not position or symmetry. An offset that stays fixed in the tank when the collimator is rotated by 180 degrees points to the tank alignment; one that follows the collimator points to the collimator."
+ },
+ {
+  "id": "qaa-008",
+  "t": "linacacceptance",
+  "lv": 2,
+  "q": "Why can an ordinary Farmer-type ion chamber give an inaccurate output factor in a 1 × 1 cm² field?",
+  "o": [
+   "Ion recombination is far larger in small fields",
+   "The chamber polarity effect disappears below 3 × 3 cm²",
+   "The chamber is large compared with the field, so volume averaging and loss of lateral electron equilibrium change the response",
+   "The beam energy of a small field is higher than that of a large field"
+  ],
+  "a": 2,
+  "x": "A cavity of several millimetres cannot be small compared with a field of 1 cm: it averages dose over the penumbra and the central axis dose falls from electron disequilibrium. Small-field protocols give correction factors for the detector. The other statements are not the cause."
+ },
+ {
+  "id": "qaa-009",
+  "t": "linacacceptance",
+  "lv": 3,
+  "q": "In a 10 × 10 cm² field at SSD 100 cm the percentage depth doses are 65.0% at 10 cm and 36.4% at 20 cm. Using TPR20,10 = 1.2661 PDD20,10 − 0.0595, what is TPR20,10?",
+  "o": [
+   "0.560",
+   "0.650",
+   "0.709",
+   "0.600"
+  ],
+  "a": 1,
+  "x": "PDD20,10 = 36.4/65.0 = 0.5600, so TPR20,10 = 1.2661 × 0.5600 − 0.0595 = 0.6495, or 0.650. The value 0.560 is the PDD ratio itself; 0.709 forgets to subtract 0.0595; 0.600 has no basis."
+ },
+ {
+  "id": "qaa-010",
+  "t": "linacacceptance",
+  "lv": 3,
+  "q": "With jaws set to 10 × 10 cm², the electrometer reads 2.40 nC for an open field and 0.0132 nC for the same MU with the MLC fully closed. What is the average MLC transmission?",
+  "o": [
+   "0.0132%",
+   "5.5%",
+   "99.45%",
+   "0.55%"
+  ],
+  "a": 3,
+  "x": "Transmission = 0.0132/2.40 = 0.0055, or 0.55%. 5.5% mistakes the power of ten; 99.45% is the fraction blocked (1 minus the transmission); 0.0132% uses the reading as a percentage."
+ },
+ {
+  "id": "qaa-011",
+  "t": "linacacceptance",
+  "lv": 3,
+  "q": "The reading M from a sliding-gap test is proportional to (g + DLG), where g is the nominal gap. M is 0.2235 for g = 4 mm and 0.3850 for g = 8 mm. What is the dosimetric leaf gap?",
+  "o": [
+   "1.5 mm",
+   "0.9 mm",
+   "2.4 mm",
+   "3.0 mm"
+  ],
+  "a": 0,
+  "x": "The slope is (0.3850 − 0.2235)/4 mm = 0.04038 per mm. M = 0.04038 (g + DLG) gives g + DLG = 0.2235/0.04038 = 5.535 mm at g = 4 mm, so DLG = 1.54 mm. The other options come from mis-reading the intercept."
+ },
+ {
+  "id": "qaa-012",
+  "t": "linacqa",
+  "lv": 1,
+  "q": "What is the TG-142 tolerance for daily X-ray output constancy?",
+  "o": [
+   "1%",
+   "5%",
+   "3%",
+   "0.5%"
+  ],
+  "a": 2,
+  "x": "TG-142 gives 3% for daily X-ray output constancy for all machine types, 2% monthly (a chamber in a phantom), and ±1% for the annual absolute calibration. The daily check is a constancy check with a device, not an absolute measurement."
+ },
+ {
+  "id": "qaa-013",
+  "t": "linacqa",
+  "lv": 1,
+  "q": "Which quantity must be corrected when an unsealed ion chamber is used for a constancy check on different days?",
+  "o": [
+   "The relative humidity, which always needs a separate correction",
+   "The dose rate of the previous day",
+   "The electrometer's zero, which is always exactly zero",
+   "The density of the air in the cavity, through temperature and pressure"
+  ],
+  "a": 3,
+  "x": "An unsealed chamber's response is proportional to the mass of air in the cavity, so temperature and pressure are corrected (k_TP). Within the normal range of humidity no correction is made, and the dose rate of an earlier day is irrelevant. Zero or leakage readings are checked, not assumed."
+ },
+ {
+  "id": "qaa-014",
+  "t": "linacqa",
+  "lv": 1,
+  "q": "What is the purpose of return-to-service QA?",
+  "o": [
+   "To show, before patients are treated, that the quantities affected by a repair or change are back at baseline",
+   "To replace the annual QA tests for the year of the repair",
+   "To confirm that the engineer has completed the service report",
+   "To reset the baseline to the values measured after the repair"
+  ],
+  "a": 0,
+  "x": "After a repair the physicist tests what the repair could have changed. It does not replace annual QA, it does not check paperwork, and the baseline must not be reset to a post-repair value unless the change was deliberate and re-commissioned."
+ },
+ {
+  "id": "qaa-015",
+  "t": "linacqa",
+  "lv": 1,
+  "q": "In the two-tier convention used in this lesson, how does an action level differ from a tolerance in a QA programme?",
+  "o": [
+   "They are the same value written in two documents",
+   "The tolerance is the deviation from baseline allowed before action is needed; the action level is a larger deviation at which the machine or treatment must be stopped or reviewed",
+   "The action level is the smaller value, used to start investigation, and the tolerance is the stopping value",
+   "The tolerance applies to dosimetric tests and the action level to mechanical tests only"
+  ],
+  "a": 1,
+  "x": "Many departments use a tolerance (investigate or correct) and a larger action level (stop or review treatments); the exact wording varies, and the department's written rule must say how each is used. They are not the same, and neither is limited to one kind of test."
+ },
+ {
+  "id": "qaa-016",
+  "t": "linacqa",
+  "lv": 2,
+  "q": "Why are door interlocks and beam-on indicators checked daily, although they rarely fail?",
+  "o": [
+   "Because the regulator requires every test to be daily",
+   "Because they drift slowly and must be tracked on a trend chart",
+   "A failure has a severe consequence and is not otherwise noticed, so frequent detection is justified",
+   "Because the result is used to correct the output calibration"
+  ],
+  "a": 2,
+  "x": "Frequency should follow the severity of the failure and the chance that nothing else would reveal it. Safety interlocks are functional tests that work or do not work, they do not drift, and they have no connection with calibration."
+ },
+ {
+  "id": "qaa-017",
+  "t": "linacqa",
+  "lv": 2,
+  "q": "Why is a weekly picket-fence test with an imager more sensitive to leaf errors than a light-field check?",
+  "o": [
+   "The imager measures the dose rate of each leaf",
+   "The picket-fence pattern is delivered at the maximum leaf speed, which exaggerates every position error",
+   "The imager has a pixel size larger than the leaf width",
+   "A leaf error of a fraction of a millimetre changes the width of the stripe, which is visible on the image, whereas the light field shows only gross position"
+  ],
+  "a": 3,
+  "x": "The pattern uses narrow gaps, so the stripe width and its intensity are sensitive to small errors in leaf position. Dose rate is not the quantity measured, the leaves stop at each stripe and speed does not amplify errors, and a pixel size much larger than a fraction of a millimetre would not be used."
+ },
+ {
+  "id": "qaa-018",
+  "t": "linacqa",
+  "lv": 2,
+  "q": "A department wishes to police a 1% tolerance. Which statement about the QA device is correct?",
+  "o": [
+   "Its measurement uncertainty should be a small fraction of the tolerance, about a third or less",
+   "A device repeatable to 1% is adequate, because the tolerance is 1%",
+   "Only the machine, not the device, contributes to the uncertainty of a test",
+   "The uncertainty of the device is irrelevant if the result is plotted on a control chart"
+  ],
+  "a": 0,
+  "x": "If the device scatters by as much as the tolerance, a failure cannot be separated from noise and a pass is not reliable. The machine and every part of the set-up contribute, and a control chart shows the noise but does not remove it."
+ },
+ {
+  "id": "qaa-019",
+  "t": "linacqa",
+  "lv": 2,
+  "q": "After replacement of a dose monitor chamber, which group of tests is most appropriate before the machine returns to clinical use?",
+  "o": [
+   "Laser position, optical distance indicator and couch sag",
+   "Output calibration, MU linearity, dose-rate dependence, symmetry and beam stability, with a check of the backup monitor",
+   "Imaging scaling and isocentre coincidence",
+   "Leaf transmission and picket fence only"
+  ],
+  "a": 1,
+  "x": "The monitor chamber controls the delivered dose and shapes some profiles, so everything it influences must be re-tested. The mechanical and imaging tests relate to different parts, and MLC tests relate to the MLC."
+ },
+ {
+  "id": "qaa-020",
+  "t": "linacqa",
+  "lv": 3,
+  "q": "An unsealed chamber is read at 18.0 °C and 102.2 kPa. Using k_TP = [(273.2 + T)/(273.2 + 22.0)] × [101.33/P], what is the correction factor?",
+  "o": [
+   "1.022",
+   "1.000",
+   "0.978",
+   "0.966"
+  ],
+  "a": 2,
+  "x": "k_TP = (291.2/295.2) × (101.33/102.2) = 0.9865 × 0.9915 = 0.978. Cold, high-pressure air is dense, so the raw reading is too high and the factor is below one. 1.022 inverts the factor."
+ },
+ {
+  "id": "qaa-021",
+  "t": "linacqa",
+  "lv": 3,
+  "q": "For an IMRT-capable machine the TG-142 annual MU linearity limits are ±5% for 2 to 4 MU and ±2% for 5 MU or more. The reading per MU, relative to that at 200 MU, is +4.2% at 3 MU, +2.6% at 5 MU and +1.1% at 10 MU. What is the conclusion?",
+  "o": [
+   "The test passes, because all deviations are below 5%",
+   "The test fails at 3 MU, because 4.2% exceeds 2%",
+   "The test fails at 10 MU, because the deviation is not zero",
+   "The test fails at 5 MU, because 2.6% exceeds ±2%, even though the 3 MU result passes"
+  ],
+  "a": 3,
+  "x": "The ±5% limit applies only to 2 to 4 MU, so 4.2% at 3 MU passes; 5 MU and above must be within ±2%, so 2.6% at 5 MU fails. Passing all values against the looser limit is the common mistake. The deviation at 10 MU is within the limit."
+ },
+ {
+  "id": "qaa-022",
+  "t": "linacqa",
+  "lv": 3,
+  "q": "Independent uncertainty contributions to a monthly output check are set-up 0.4%, device repeatability 0.5% and temperature and pressure correction 0.3% (all standard uncertainties). What is the combined standard uncertainty?",
+  "o": [
+   "0.71%",
+   "1.2%",
+   "0.50%",
+   "0.33%"
+  ],
+  "a": 0,
+  "x": "Independent contributions combine in quadrature: √(0.4² + 0.5² + 0.3²) = √0.50 = 0.71%. Adding them linearly (1.2%) overstates the uncertainty. Taking only the largest term (0.50%) understates it."
+ },
+ {
+  "id": "qaa-023",
+  "t": "linacqa",
+  "lv": 3,
+  "q": "On one day the daily output device reads +2.4% from baseline, while the monthly check of the same beam, done with a calibrated chamber in a phantom the same morning, gives +0.3%. What is the most probable explanation?",
+  "o": [
+   "A real output change of 2.4%, with the monthly check being wrong",
+   "A problem with the daily device or its set-up or correction, which should be checked before the machine's output is adjusted",
+   "A real output change of 0.3% only, so no action is needed",
+   "An error in the planning system"
+  ],
+  "a": 1,
+  "x": "When two independent measurements disagree, suspect the less reliable one first. A device out of position, an unwarmed sensor or wrong pressure is more probable than a machine fault that only one system sees. After the device is checked and the discrepancy persists, investigate the machine. An output change of 0.3% would be within tolerance, but the 2.4% disagreement must still be explained."
+ },
+ {
+  "id": "qaa-024",
+  "t": "imagingqa",
+  "lv": 1,
+  "q": "What CT number should water have on a correctly calibrated CT scanner?",
+  "o": [
+   "About 1000 HU",
+   "About −1000 HU",
+   "Close to 0 HU, with a QA tolerance of about ±5 HU",
+   "About +100 HU"
+  ],
+  "a": 2,
+  "x": "The Hounsfield scale is defined so that water is 0 HU and air about −1000 HU. A water value that drifts by more than a few HU is a calibration problem to be corrected before patients are scanned."
+ },
+ {
+  "id": "qaa-025",
+  "t": "imagingqa",
+  "lv": 1,
+  "q": "Why does a radiotherapy department need a separate CT-number-to-density calibration for each tube potential (kV) it uses?",
+  "o": [
+   "Because the CT number of a material, especially bone, depends on the beam spectrum",
+   "Because the tube potential changes the density of the tissue",
+   "Because the treatment planning system works only at one tube potential",
+   "Because the reconstruction kernel is chosen by the tube potential"
+  ],
+  "a": 0,
+  "x": "The attenuation of materials with higher atomic number than water varies with photon energy, so the same insert gives different HU at different kV. The tissue density does not change, and a planning system accepts a curve for each scan protocol."
+ },
+ {
+  "id": "qaa-026",
+  "t": "imagingqa",
+  "lv": 1,
+  "q": "Which of these tests comes earliest in the acceptance of a CT simulator, because later tests rely on it?",
+  "o": [
+   "The end-to-end test with an anthropomorphic phantom",
+   "Safety and geometric tests of the gantry, table and lasers",
+   "The measurement of the low-contrast resolution",
+   "The comparison of the CT-number curve with the treatment-planning curve"
+  ],
+  "a": 1,
+  "x": "Image-quality and calibration tests assume that the scan geometry is right and the machine is safe, and the end-to-end test is the last step. The order is safety, mechanical and geometric, CT numbers, image quality, dose, calibration, end-to-end."
+ },
+ {
+  "id": "qaa-027",
+  "t": "imagingqa",
+  "lv": 2,
+  "q": "A uniform phantom image shows concentric rings centred on the rotation axis. What is the most likely cause?",
+  "o": [
+   "Motion of the phantom during the scan",
+   "A metal object in the phantom",
+   "Beam hardening in a large phantom",
+   "A detector element or channel that is out of calibration or faulty"
+  ],
+  "a": 3,
+  "x": "Rings arise because a fixed detector channel is in error for every projection angle, and they are centred on the axis. Motion produces blurring and streaks, metal gives streaks, and beam hardening gives cupping rather than rings."
+ },
+ {
+  "id": "qaa-028",
+  "t": "imagingqa",
+  "lv": 2,
+  "q": "What is the standard method of testing the coincidence between a kV imaging system's isocentre and the radiation isocentre?",
+  "o": [
+   "Image a small high-density ball placed at the radiation isocentre, and measure its offset from the imaging system's centre",
+   "Compare the room lasers with the imaging system's lasers",
+   "Scan a uniform phantom and measure the noise",
+   "Deliver a field to film and measure its width"
+  ],
+  "a": 0,
+  "x": "A ball at the radiation isocentre (located with the Winston-Lutz method) is imaged at several gantry angles, and the offset of its image gives the coincidence. Lasers, noise and field width do not test isocentre coincidence."
+ },
+ {
+  "id": "qaa-029",
+  "t": "imagingqa",
+  "lv": 2,
+  "q": "Why should the CT-number calibration be checked with the phantom at the size and position used for patients?",
+  "o": [
+   "The couch moves the isocentre with the phantom",
+   "The planning system's density is expressed per phantom size",
+   "Beam hardening and scatter, which depend on the size and position of the object, alter the CT numbers of the inserts",
+   "The tube current changes the density of the inserts"
+  ],
+  "a": 2,
+  "x": "A larger object hardens the beam more, so the same material can report a different CT number, and an insert at the periphery differs from one at the centre. The calibration must match the way patients are scanned."
+ },
+ {
+  "id": "qaa-030",
+  "t": "imagingqa",
+  "lv": 3,
+  "q": "A CT dose index measurement gives CTDI100 of 18.0 mGy at the centre and a mean of 22.5 mGy at the periphery of a body phantom, with a pitch of 0.8. Using CTDIw = (1/3) centre + (2/3) periphery, and CTDIvol = CTDIw/pitch, what is CTDIvol?",
+  "o": [
+   "21.0 mGy",
+   "32.8 mGy",
+   "20.3 mGy",
+   "26.3 mGy"
+  ],
+  "a": 3,
+  "x": "CTDIw = 18.0/3 + 2 × 22.5/3 = 21.0 mGy, and CTDIvol = 21.0/0.8 = 26.25 mGy, or 26.3. 21.0 stops at CTDIw; 32.8 divides by the pitch twice; 20.3 is the simple average of the two readings, with no pitch correction."
+ },
+ {
+  "id": "qaa-031",
+  "t": "imagingqa",
+  "lv": 3,
+  "q": "A rotational error of 0.5° in the setup is left uncorrected. By how much is a point 10 cm from the rotation axis displaced?",
+  "o": [
+   "0.17 mm",
+   "0.87 mm",
+   "5.0 mm",
+   "0.087 mm"
+  ],
+  "a": 1,
+  "x": "Displacement = r sin θ = 100 mm × sin 0.5° = 0.87 mm. The values out by a power of ten (0.087 mm or 5.0 mm) result from slips in units or from using θ in degrees as a length."
+ },
+ {
+  "id": "qaa-032",
+  "t": "imagingqa",
+  "lv": 3,
+  "q": "A ball-bearing test of a kV imaging system gives offsets of 0.8 mm, 0.6 mm and 0.5 mm in three orthogonal directions from the radiation isocentre. Which conclusion is correct for the TG-142 coincidence tolerances of ≤2 mm (conventional) and ≤1 mm (SRS/SBRT)?",
+  "o": [
+   "The magnitude is 1.12 mm, which passes for conventional use but fails for SRS/SBRT",
+   "The magnitude is 1.9 mm, which passes both",
+   "The magnitude is 1.12 mm, which fails for conventional use but passes for SRS/SBRT",
+   "The magnitude is 0.8 mm, which passes both because only the largest component counts"
+  ],
+  "a": 0,
+  "x": "The offset is the vector length √(0.8² + 0.6² + 0.5²) = 1.12 mm. That is below 2 mm and above 1 mm. Adding the components linearly (1.9 mm) is wrong, and looking at the largest component alone ignores the other two."
+ },
+ {
+  "id": "qaa-033",
+  "t": "imagingqa",
+  "lv": 3,
+  "q": "The CT number of water is found to be +10 HU. For a 12 cm path in a water-like patient and a 6 MV beam with an effective attenuation coefficient of 0.049 cm⁻¹, what is the approximate error in the primary dose caused by the density error?",
+  "o": [
+   "About 6%",
+   "About 0.06%",
+   "About 0.6%",
+   "About 1.0%"
+  ],
+  "a": 2,
+  "x": "A shift of 10 HU is a density error of 10/1000 = 1.0%. The change in primary transmission is μ x (δρ/ρ) = 0.049 × 12 × 0.01 = 0.0059, or about 0.6%. The 1.0% is the density error itself, not the dose error."
+ },
+ {
+  "id": "qaa-w01",
+  "t": "linacacceptance",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Distinguish between acceptance testing, commissioning and quality assurance of a linear accelerator, and state who is responsible for each.",
+  "points": [
+   "Acceptance testing shows that the machine meets the contract and the vendor's specification, using tests witnessed by the purchaser",
+   "The purchaser's clinical medical physicist accepts or rejects and signs, while the vendor installs, tunes and demonstrates",
+   "Commissioning measures and records what the machine does, producing the beam data, planning-system model, procedures and baselines for clinical use",
+   "The clinical physicist is responsible for commissioning, with the oncologist and radiation therapists stating the clinical techniques needed",
+   "Quality assurance repeats selected tests against the commissioning baseline at set frequencies to detect change, with the physicist responsible for the programme"
+  ],
+  "x": "Acceptance, commissioning and QA follow in that order and each depends on the previous one. Acceptance answers whether the machine meets its specification; commissioning describes it for clinical use and fixes the baselines; QA shows that it still matches them. The vendor's engineer cannot accept on the purchaser's behalf, and a commissioning error is carried into every later QA comparison, so an independent check precedes release."
+ },
+ {
+  "id": "qaa-w02",
+  "t": "linacacceptance",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe the measurements made to commission a 6 MV photon beam for a treatment planning system, and the checks you would make on the quality of the data.",
+  "points": [
+   "Percentage depth dose curves for a range of square and rectangular field sizes",
+   "Profiles at several depths for the same fields, including diagonal profiles for the largest field",
+   "Output factors for the range of field sizes, including small fields measured with suitable detectors and corrected for detector response",
+   "Wedge or dynamic wedge factors, tray or accessory factors and MLC characteristics (transmission, dosimetric leaf gap)",
+   "Absolute calibration with a protocol (TG-51 or TRS-398)",
+   "Data quality checks: scanning axes aligned with the beam, symmetry and repeatability of scans, comparison with the vendor's reference data and with the planning-system calculation"
+  ],
+  "x": "TG-106 and the IAEA handbook list the measurements. The detector must suit each quantity, the scanning system must be aligned with the beam axes, and the scan speed and step must resolve the penumbra. Measured data are compared with vendor reference data to catch gross errors, and with the TPS calculations, with departures larger than the repeatability being investigated."
+ },
+ {
+  "id": "qaa-w03",
+  "t": "linacqa",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Explain the factors that can influence the result of a routine linac output constancy check, and how each is controlled.",
+  "points": [
+   "Air density: correct for temperature and pressure for an unsealed chamber",
+   "Set-up: position, SSD, field size and depth reproduced with a jig or marks",
+   "Detector stability: calibrated against a reference chamber at intervals, and checked for leakage and zero",
+   "Machine warm-up, dose rate and MU: the same delivery is used each time, with pre-irradiation",
+   "Confounders: a damaged cable, phantom changes or a different operator, found by comparison with an independent measurement"
+  ],
+  "x": "A reading depends on the machine and on the measurement. Air density, set-up and device stability are the largest sources, and the daily check is a constancy test so the same method must be used each day. If one device alone changes, suspect the device; if every device changes at the same time, suspect the machine."
+ },
+ {
+  "id": "qaa-w04",
+  "t": "linacqa",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe the return-to-service QA that you would perform after (a) replacement of the dose monitor chamber and (b) replacement of a motor and calibration of an MLC leaf.",
+  "points": [
+   "(a) Absolute output calibration for each energy affected",
+   "(a) MU linearity and dose-rate dependence, with the backup monitor check",
+   "(a) Beam symmetry and flatness against baseline, and beam stability",
+   "(b) Leaf position accuracy and repeatability, with a picket-fence test",
+   "(b) MLC transmission, and an IMRT test pattern or plan QA delivery",
+   "General: tests are signed by the physicist before treatment and recorded, with the baseline unchanged unless a re-commissioning decision is made"
+  ],
+  "x": "The tests must match the affected function. The monitor chamber influences the dose delivered and, to a degree, the profile; the MLC repair influences leaf position and the dose through narrow gaps. The engineer's statement that the work is complete does not replace the physicist's tests."
+ },
+ {
+  "id": "qaa-w05",
+  "t": "linacqa",
+  "kind": "sa",
+  "marks": 4,
+  "q": "Explain the difference between a tolerance and an action level, and how you would respond to a QA result that is within tolerance but is part of a trend.",
+  "points": [
+   "A tolerance is the deviation from baseline that triggers correction or investigation",
+   "An action level is a larger deviation at which clinical use is stopped or treatments are reviewed",
+   "A within-tolerance result in a trend is plotted and the slope is fitted",
+   "The date at which the tolerance will be crossed is forecast and a correction is scheduled before then"
+  ],
+  "x": "The response rule must be written before it is needed. A reading that moves steadily is likely to cross the tolerance, and a planned recalibration at a convenient time avoids a failed test and a stop of treatment."
+ },
+ {
+  "id": "qaa-w06",
+  "t": "imagingqa",
+  "kind": "sa",
+  "marks": 8,
+  "q": "Describe the acceptance, commissioning and routine QA tests for a CT simulator used for radiotherapy planning.",
+  "points": [
+   "Safety and mechanical tests: gantry, table, tilt and laser geometry",
+   "Geometric accuracy of the scan: the position of marks in the image against the room coordinate system",
+   "CT numbers: water at 0 ± 5 HU, uniformity and noise against baseline",
+   "Linearity of CT numbers with insert materials, and the CT-number-to-density calibration entered in the planning system for each kV",
+   "Dose: CTDIvol for protocols compared with expected or reference values",
+   "End-to-end test with a phantom through scanning, planning and delivery",
+   "Routine QA repeats a selection of these at set frequencies (for example lasers, water CT number and noise daily or weekly, table and tilt monthly, dose and resolution annually) against the baselines",
+   "Return-to-service tests after a tube, detector or software change: geometry, CT numbers, the calibration curve for each kV and transfer to the planning system"
+  ],
+  "x": "Acceptance tests the scanner against its specification, commissioning adapts it to radiotherapy (couch top, lasers, protocols, calibration) and QA repeats a selection. The order is safety, geometry, CT numbers, image quality, dose, calibration and an end-to-end test."
+ },
+ {
+  "id": "qaa-w07",
+  "t": "imagingqa",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Describe how you would commission and quality-assure the geometric accuracy of an on-board cone-beam CT system.",
+  "points": [
+   "Place a small high-density ball at the radiation isocentre, found by a Winston-Lutz test",
+   "Image it at several gantry angles and measure the offset between the ball and the imaging isocentre",
+   "Check scaling by imaging objects of known separation, and the geometric distortion of the CBCT",
+   "Check that a couch shift derived from the image is delivered with the correct direction, sign and size",
+   "Compare with TG-142 tolerances (for example ≤2 mm, ≤1 mm for SRS/SBRT) and repeat after repairs or upgrades"
+  ],
+  "x": "The test links the image coordinate system to the radiation isocentre, and the couch correction closes the loop. A sign error in the shift is a typical systematic fault that only an end-to-end test with a known displacement finds."
+ },
+ {
+  "id": "qaa-p01",
+  "t": "linacacceptance",
+  "kind": "wp",
+  "marks": 8,
+  "q": "During commissioning of an MLC, the reading M of a sliding-gap test is measured for nominal gaps g of 2, 4, 6, 8 and 10 mm: M = 0.1450, 0.2235, 0.3050, 0.3850 and 0.4640 (arbitrary units). Open-field readings are 100.0 units, and readings with the MLC closed behind the jaws are 0.46, 0.52 and 0.50 units. Assuming M = k (g + DLG), find (a) the dosimetric leaf gap and (b) the average transmission as a percentage.",
+  "steps": [
+   "Fit M = a g + b by least squares with n = 5: Σg = 30 mm, ΣM = 1.5225, Σg² = 220 mm², ΣgM = 10.734 mm",
+   "Slope a = (n ΣgM − Σg ΣM)/(n Σg² − (Σg)²) = (5 × 10.734 − 30 × 1.5225)/(5 × 220 − 900) = 7.995/200 = 0.039975 per mm",
+   "Intercept b = (ΣM − a Σg)/n = (1.5225 − 0.039975 × 30)/5 = 0.06465",
+   "M = a (g + DLG) so b = a × DLG and DLG = 0.06465/0.039975 = 1.62 mm",
+   "Average closed reading = (0.46 + 0.52 + 0.50)/3 = 0.493 units",
+   "Transmission = 0.493/100.0 = 0.49%"
+  ],
+  "ans": "(a) DLG about 1.6 mm; (b) transmission about 0.49%",
+  "x": "Common mistakes: taking the intercept b as the gap (the DLG is b divided by the slope), forgetting the units of mm, or reading the transmission as 0.0049%."
+ },
+ {
+  "id": "qaa-p02",
+  "t": "linacacceptance",
+  "kind": "wp",
+  "marks": 7,
+  "q": "Acceptance data for a 6 MV beam, 10 × 10 cm² at SSD 100 cm, give PDD(10 cm) = 67.1% and PDD(20 cm) = 38.9%. The vendor's reference value for the beam is TPR20,10 = 0.680 with a contract tolerance of ±1.0%. (a) Calculate PDD20,10 and TPR20,10 using TPR20,10 = 1.2661 PDD20,10 − 0.0595. (b) State whether the beam meets the contract. (c) For a Farmer-type chamber whose k_Q varies from 0.995 at TPR20,10 = 0.65 to 0.993 at 0.68 (linear interpolation, the NE 2571 row of the 2000 edition of TRS-398), find k_Q.",
+  "steps": [
+   "PDD20,10 = 38.9/67.1 = 0.5797",
+   "TPR20,10 = 1.2661 × 0.5797 − 0.0595 = 0.7340 − 0.0595 = 0.6745",
+   "Deviation from 0.680 = (0.6745 − 0.680)/0.680 = −0.81%",
+   "The magnitude 0.81% is less than 1.0%, so the beam meets the contract",
+   "k_Q = 0.993 + (0.68 − 0.6745)/(0.68 − 0.65) × (0.995 − 0.993) = 0.993 + 0.1833 × 0.002 = 0.9934"
+  ],
+  "ans": "(a) PDD20,10 = 0.580, TPR20,10 = 0.6745; (b) −0.81%, within ±1.0%, accepted; (c) k_Q = 0.9934",
+  "x": "A revised edition of the code of practice exists (2024) and the department should use the edition it has adopted. A common error is to compare the PDD ratio with 0.680 instead of converting to TPR20,10."
+ },
+ {
+  "id": "qaa-p03",
+  "t": "linacqa",
+  "kind": "wp",
+  "marks": 6,
+  "q": "A daily output check is made with an unsealed chamber whose baseline reading was corrected to 22.0 °C and 101.33 kPa. Today the raw reading, relative to baseline, is 0.985, at 25.1 °C and 100.9 kPa. Use k_TP = [(273.2 + T)/(273.2 + 22.0)] × [101.33/P]. Is the output within the 3% daily tolerance, and what does the uncorrected reading imply?",
+  "steps": [
+   "Temperature factor = (273.2 + 25.1)/(273.2 + 22.0) = 298.3/295.2 = 1.0105",
+   "Pressure factor = 101.33/100.9 = 1.0043",
+   "k_TP = 1.0105 × 1.0043 = 1.0148",
+   "Corrected ratio = 0.985 × 1.0148 = 0.9996",
+   "The output is 0.04% below baseline, within the 3% tolerance",
+   "The uncorrected reading appears 1.5% low; the apparent change is the air density, not the machine"
+  ],
+  "ans": "Corrected output is 0.9996 of baseline (−0.04%), so it passes; k_TP = 1.0148",
+  "x": "Common mistake: applying the correction in the wrong direction (dividing by 1.0148 gives 0.9706, an apparent 2.9% drop that nearly reaches tolerance)."
+ },
+ {
+  "id": "qaa-p04",
+  "t": "linacqa",
+  "kind": "wp",
+  "marks": 7,
+  "q": "An annual MU linearity test of an IMRT-capable machine gives total readings of 0.0201, 0.0524, 0.1049, 0.5238 and 2.0905 (nC) for 2, 5, 10, 50 and 200 MU. Using the 200 MU reading per MU as the reference, calculate the deviation of the reading per MU at each setting and compare with the TG-142 limits of ±5% for 2 to 4 MU and ±2% for 5 MU and above.",
+  "steps": [
+   "Reference reading per MU = 2.0905/200 = 0.010453 nC/MU",
+   "2 MU: 0.0201/2 = 0.01005; deviation = 0.01005/0.010453 − 1 = −3.85%",
+   "5 MU: 0.0524/5 = 0.010480; deviation = +0.26%",
+   "10 MU: 0.1049/10 = 0.010490; deviation = +0.36%",
+   "50 MU: 0.5238/50 = 0.010476; deviation = +0.22%",
+   "Compare: 2 MU is within ±5% (the limit for 2 to 4 MU); 5, 10 and 50 MU are within ±2%; the test passes at every setting"
+  ],
+  "ans": "Deviations −3.85%, +0.26%, +0.36% and +0.22%; all within TG-142 limits, so the test passes",
+  "x": "The 2 MU limit is looser, but the deviation is large: the low reading per MU at 2 MU suggests a monitor end effect and should be recorded and watched."
+ },
+ {
+  "id": "qaa-p05",
+  "t": "linacqa",
+  "kind": "wp",
+  "marks": 7,
+  "q": "Weekly output readings relative to baseline, expressed as percentages (100.0 is baseline), for weeks 0 to 8 are 100.0, 100.1, 100.2, 100.5, 100.6, 100.9, 101.0, 101.2 and 101.4. The tolerance is 2.0%, so the limit is 102.0. Fit a straight line, estimate the fitted value at week 8 and predict the week at which 102.0 would be reached.",
+  "steps": [
+   "n = 9, Σw = 36, Σ(output) = 905.9, Σw² = 204, Σ(w × output) = 3634.5",
+   "Slope = (9 × 3634.5 − 36 × 905.9)/(9 × 204 − 36²) = (32710.5 − 32612.4)/(1836 − 1296) = 98.1/540 = 0.1817 % per week",
+   "Intercept = (905.9 − 0.1817 × 36)/9 = 99.929 %",
+   "Fitted value at week 8 = 99.929 + 0.1817 × 8 = 101.38 %",
+   "Week at which the line reaches 102.0: (102.0 − 99.929)/0.1817 = 11.4",
+   "That is (102.0 − 101.38)/0.1817 = 3.4 weeks after the last reading, so the recalibration is scheduled before week 11"
+  ],
+  "ans": "Slope 0.182 %/week; fitted value 101.38% at week 8; 102% reached at week 11.4, about 3.4 weeks after the last reading",
+  "x": "A common mistake is to say that the machine is fine because every reading is within 2%."
+ },
+ {
+  "id": "qaa-p06",
+  "t": "imagingqa",
+  "kind": "wp",
+  "marks": 6,
+  "q": "A CT simulator's water CT number is found to read +7 HU, with the calibration curve unchanged. (a) Calculate the density error for water-like tissue. (b) For a 6 MV beam with effective attenuation coefficient 0.049 cm⁻¹, find the error in primary dose for a 15 cm path, and for a 25 cm path. (c) State whether +7 HU is outside a ±5 HU tolerance.",
+  "steps": [
+   "Density error = 7 HU/1000 HU = 0.007, i.e. 0.7% of the density of water",
+   "Dose change = μ x (δρ/ρ) for small δ",
+   "15 cm: 0.049 × 15 × 0.007 = 0.00515, or 0.51%",
+   "25 cm: 0.049 × 25 × 0.007 = 0.00858, or 0.86%",
+   "7 HU exceeds ±5 HU, so the scanner fails the test and needs an air calibration and a retest before use"
+  ],
+  "ans": "(a) 0.7%; (b) about 0.51% for 15 cm and 0.86% for 25 cm; (c) out of tolerance",
+  "x": "This estimate covers the primary beam only and ignores scatter, which would reduce the effect slightly. The effect applies to every patient scanned, so it is systematic."
+ },
+ {
+  "id": "qaa-p07",
+  "t": "imagingqa",
+  "kind": "wp",
+  "marks": 7,
+  "q": "A ball-bearing test of a CBCT system gives offsets of 0.6 mm (left-right), −0.9 mm (anterior-posterior) and 0.7 mm (superior-inferior). A separate test shows an uncorrected rotation of 0.5° about the vertical axis. (a) Calculate the offset vector length. (b) Calculate the displacement of a target 12 cm from the rotation axis due to the rotation. (c) Combine them in quadrature. (d) Compare with the TG-142 ≤2 mm (conventional) and ≤1 mm (SRS/SBRT) coincidence tolerances.",
+  "steps": [
+   "Offset length = √(0.6² + 0.9² + 0.7²) = √(0.36 + 0.81 + 0.49) = √1.66 = 1.29 mm",
+   "Rotation displacement = 120 mm × sin 0.5° = 1.05 mm",
+   "Combined in quadrature = √(1.288² + 1.047²) = 1.66 mm",
+   "Offset alone (1.29 mm) passes ≤2 mm and fails ≤1 mm",
+   "Combined (1.66 mm) passes ≤2 mm but fails ≤1 mm, and would use most of the allowance for a conventional treatment",
+   "The imaging system must be recalibrated for SRS/SBRT, and the rotation corrected by the couch if available"
+  ],
+  "ans": "Offset 1.29 mm; rotation 1.05 mm; combined 1.66 mm: acceptable only for conventional use (2 mm), not for SRS/SBRT (1 mm)",
+  "x": "Adding linearly (2.3 mm) would wrongly fail the conventional test."
+ }
+]

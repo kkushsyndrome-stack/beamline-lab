@@ -1,0 +1,697 @@
+[
+  {
+    "id": "pfb-001",
+    "t": "statistics",
+    "lv": 2,
+    "q": "A scintillation counter registers 2500 counts in a 10 s measurement with negligible background. Taking the counts to follow a Poisson distribution, what is the standard uncertainty of the count rate?",
+    "o": [
+      "50 counts per second (20%)",
+      "5 counts per second (2%)",
+      "2.5 counts per second (1%)",
+      "0.5 counts per second (0.2%)"
+    ],
+    "a": 1,
+    "x": "For a Poisson process the standard deviation of N counts is √N = √2500 = 50 counts, which is 2% of the total. The rate is 2500/10 = 250 counts per second and its uncertainty is 50/10 = 5 counts per second, again 2%. Quoting 50 counts per second forgets to divide the uncertainty by the counting time. A relative uncertainty of 1% would need 10 000 counts and 0.2% would need 250 000 counts, so the other two values do not fit the data."
+  },
+  {
+    "id": "pfb-002",
+    "t": "statistics",
+    "lv": 1,
+    "q": "A comparison of two planning techniques gives p = 0.03 for the difference in mean rectal dose. Which statement defines this p-value correctly?",
+    "o": [
+      "The probability that the null hypothesis of no difference is true, given the data",
+      "The probability that the observed difference arose by chance alone",
+      "The probability of obtaining a difference at least this large if the null hypothesis of no difference were true",
+      "One minus the probability that a repeat study would reproduce the result"
+    ],
+    "a": 2,
+    "x": "The p-value is calculated assuming the null hypothesis is true, and it asks how often data at least as extreme as those observed would then occur. It is therefore not the probability that the null hypothesis is true (that needs a prior probability and Bayes' theorem), and the common phrase 'the chance that the result is due to chance' is a loose version of the same error. It says nothing directly about replication. A small p-value is also not a measure of the size or the clinical importance of the difference."
+  },
+  {
+    "id": "pfb-003",
+    "t": "statistics",
+    "lv": 1,
+    "q": "A measured mean output ratio is reported as 1.012 with a 95% confidence interval of 1.008 to 1.016. What is the correct interpretation of the confidence interval?",
+    "o": [
+      "If the measurement were repeated many times, about 95% of the intervals calculated in this way would contain the true mean",
+      "There is a 95% probability that the true mean lies between 1.008 and 1.016, now that the interval has been calculated",
+      "95% of individual output readings lie between 1.008 and 1.016",
+      "The result is significantly different from 1.000 at the 95% level whatever the interval contains"
+    ],
+    "a": 0,
+    "x": "The 95% describes the long-run behaviour of the method: it captures the true value in about 95% of repetitions. Once calculated, a particular interval either contains the true mean or it does not, so the second statement is the most common misreading. The interval is for the mean, whose uncertainty falls as 1/√n, so it is much narrower than the range holding 95% of individual readings. The last statement confuses an interval with a significance test: an interval that excludes 1.000 does indicate a difference from 1.000 at the 5% level (this one does), but the statement claims significance whatever the interval contains, which is false, and it is not the meaning of a confidence interval."
+  },
+  {
+    "id": "pfb-004",
+    "t": "statistics",
+    "lv": 2,
+    "q": "A trial is designed with a significance level of 0.05 and 80% power to detect a stated difference. If the number of patients is increased and every other design feature is kept, what is the effect?",
+    "o": [
+      "The probability of a type I error falls below 0.05",
+      "The true difference between the treatments becomes larger",
+      "The p-value of any real effect is guaranteed to fall below 0.05",
+      "The probability of a type II error falls, so the power rises above 80%"
+    ],
+    "a": 3,
+    "x": "More patients narrow the sampling distribution of the estimate, so a difference of the stated size is detected more often: the type II error probability β falls and the power 1 − β rises. The type I error probability is fixed by the chosen α, not by the sample size. The true difference is a property of the treatments and does not change with the number of patients studied. A larger trial makes a real effect more likely to reach significance, not certain, and it also makes tiny and clinically unimportant differences significant."
+  },
+  {
+    "id": "pfb-005",
+    "t": "statistics",
+    "lv": 3,
+    "q": "A test for a finding has a sensitivity of 90% and a specificity of 80%. It is applied to a population in which the prevalence of the finding is 10%. What is the probability that a patient with a positive result truly has the finding?",
+    "o": [
+      "90%",
+      "33%",
+      "82%",
+      "10%"
+    ],
+    "a": 1,
+    "x": "Take 1000 patients: 100 have the finding and 90 of them test positive; 900 do not, and 20% of them (180) test positive falsely. The positive predictive value is 90/(90 + 180) = 33%. Quoting 90% confuses the positive predictive value with the sensitivity. 82% is the answer you would get if half the population had the finding, which shows how strongly predictive values depend on prevalence. 10% is just the prevalence, the probability before testing."
+  },
+  {
+    "id": "pfb-006",
+    "t": "statistics",
+    "lv": 2,
+    "q": "An observer rates the suspicion of a lesion on a five-point scale. The decision threshold is moved from 'definitely abnormal only' to 'possibly abnormal or worse'. What happens to the operating point on the observer's ROC curve?",
+    "o": [
+      "It moves up and to the right along the curve: sensitivity and the false-positive fraction both rise",
+      "It moves up and to the left: sensitivity rises and the false-positive fraction falls",
+      "It moves along the diagonal towards chance performance because the observer has become less skilled",
+      "The whole curve moves upward, so the area under it increases"
+    ],
+    "a": 0,
+    "x": "A more lenient threshold calls more cases positive, so both the true-positive fraction and the false-positive fraction rise: the operating point moves up and to the right along the same curve. Moving up and to the left would be an improvement in discrimination, which a threshold change cannot give. The curve describes the observer's ability to separate the classes, independent of the threshold, so changing the threshold does not move the curve and does not change the area under it."
+  },
+  {
+    "id": "pfb-007",
+    "t": "statistics",
+    "lv": 2,
+    "q": "A linear calibration of a detector against dose gives a Pearson correlation coefficient of r = −0.90. Which statement is correct?",
+    "o": [
+      "The fitted line has a slope of −0.90",
+      "90% of the points lie on the line, and the slope is negative",
+      "The line accounts for 81% of the variance in the response, and the response falls as dose rises",
+      "The line accounts for 90% of the variance in the response, and the response falls as dose rises"
+    ],
+    "a": 2,
+    "x": "The fraction of variance explained is R² = r² = 0.81, and the negative sign shows that the response falls as the dose increases. The correlation coefficient is dimensionless and is not the slope, which depends on the units of both variables. R² of 0.81 does not mean that 81% (or 90%) of points lie on the line: in any real data set almost no point lies exactly on it. Treating r as the explained fraction overstates the fit, since 0.90 would require r² = 0.90."
+  },
+  {
+    "id": "pfb-008",
+    "t": "statistics",
+    "lv": 3,
+    "q": "A study tests 20 independent endpoints, each at a significance level of 0.05, and in truth none of them is affected by the treatment. What is the probability that at least one test is nevertheless significant?",
+    "o": [
+      "5%",
+      "36%",
+      "100%",
+      "64%"
+    ],
+    "a": 3,
+    "x": "Each test has a 95% chance of being correctly non-significant, so all 20 are non-significant with probability 0.95^20 = 0.358, and at least one false positive occurs with probability 1 − 0.358 = 64%. The figure 5% is the error rate of a single test, and 36% is the probability of no false positive. The probability is high but not 100%. A Bonferroni correction tests each endpoint at 0.05/20 = 0.0025 and keeps the overall probability near 5%."
+  },
+  {
+    "id": "pfb-009",
+    "t": "statistics",
+    "lv": 1,
+    "q": "What is the main purpose of randomising patients to the two arms of a clinical trial?",
+    "o": [
+      "To guarantee that the two groups are identical in every characteristic",
+      "To balance known and unknown prognostic factors between the arms on average and to prevent the choice of treatment depending on the patient",
+      "To remove the need for a sample size calculation",
+      "To allow the clinicians and the patient to be blinded to the treatment given"
+    ],
+    "a": 1,
+    "x": "Random allocation makes the treatment independent of patient characteristics, so on average both measured and unmeasured prognostic factors are balanced and selection bias is avoided; stratification can force balance on chosen factors. Chance imbalances still occur, especially in small trials, so the groups are not guaranteed identical. Randomisation does not reduce the need for adequate numbers, and it is separate from blinding, which is often impossible in radiotherapy because the schedules and techniques are visible to staff."
+  },
+  {
+    "id": "pfb-010",
+    "t": "statistics",
+    "lv": 3,
+    "q": "Two independent readings M1 and M2 each have a relative standard uncertainty of 1.0%. What is the relative standard uncertainty of the ratio M1/M2?",
+    "o": [
+      "2.0%",
+      "1.0%",
+      "1.4%",
+      "0.7%"
+    ],
+    "a": 2,
+    "x": "For a quotient (or a product) of independent quantities the relative uncertainties add in quadrature: √(1.0² + 1.0²) = 1.41%, quoted as 1.4%. Adding them linearly gives 2.0%, which is the worst case for fully correlated errors in the opposite sense and not the usual result. The ratio cannot be as good as one of the readings, so 1.0% is wrong, and averaging, which would give 0.7%, is a different operation that applies to repeated readings of the same quantity."
+  },
+  {
+    "id": "pfb-011",
+    "t": "statistics",
+    "lv": 3,
+    "q": "A flat-panel detector has a pixel pitch of 0.5 mm. What is the highest spatial frequency that it can sample without aliasing?",
+    "o": [
+      "1.0 line pairs per mm",
+      "2.0 line pairs per mm",
+      "0.5 line pairs per mm",
+      "4.0 line pairs per mm"
+    ],
+    "a": 0,
+    "x": "The Nyquist frequency is 1/(2Δ) = 1/(2 × 0.5 mm) = 1.0 mm⁻¹, because at least two samples are needed to represent one line pair (one bright and one dark bar). The value 2.0 mm⁻¹ is 1/Δ, which forgets the factor of two. The value 0.5 is the pitch in millimetres and not a frequency, and 4.0 would need a pitch of 0.125 mm. Frequencies above the Nyquist limit are folded back as false lower frequencies and cannot be recovered afterwards."
+  },
+  {
+    "id": "pfb-012",
+    "t": "informatics",
+    "lv": 1,
+    "q": "Which DICOM-RT object carries the gantry angles, jaw and MLC positions and monitor units of each beam?",
+    "o": [
+      "RT Structure Set",
+      "RT Dose",
+      "RT Image",
+      "RT Plan"
+    ],
+    "a": 3,
+    "x": "The RT Plan holds the beams with their control points (gantry, collimator and couch angles, jaw and leaf positions, cumulative meterset weight), the monitor units, the fraction scheme and the prescription. The RT Structure Set holds named contours, the RT Dose object holds the calculated dose grid or histograms with a scaling factor, and an RT Image is a two-dimensional projection image such as a digitally reconstructed radiograph or a portal image."
+  },
+  {
+    "id": "pfb-013",
+    "t": "informatics",
+    "lv": 2,
+    "q": "A planning CT and an MR series of the same patient have different Frame of Reference UIDs. What does this imply for placing contours drawn on the MR series onto the CT?",
+    "o": [
+      "The series do not share a coordinate system, so a registration is needed before the contours can be placed correctly on the CT",
+      "The contours can be copied directly, because both series are in patient coordinates in millimetres",
+      "The contours cannot be used at all, because DICOM does not allow a structure set to cross modalities",
+      "The structure set will take the CT's frame automatically on import, so no check is needed"
+    ],
+    "a": 0,
+    "x": "Series with the same Frame of Reference UID share an origin and axes, so structures can be transferred between them without registration. Different UIDs mean separate frames: patient coordinates are expressed in millimetres in both, but the origins and the patient position at scanning are not tied together, so direct copying places the contours wrongly. Structure sets can be moved between modalities once a registration object links the frames; software will not do this silently, and the result must be checked."
+  },
+  {
+    "id": "pfb-014",
+    "t": "informatics",
+    "lv": 1,
+    "q": "What is the main purpose of HL7 messaging in a radiotherapy department?",
+    "o": [
+      "Transferring CT voxel data and dose grids to the planning system",
+      "Sending beam-on commands from the console to the linac control system",
+      "Exchanging demographic, scheduling, order and result information between clinical information systems such as the hospital system and the OIS",
+      "Compressing images for storage in the archive"
+    ],
+    "a": 2,
+    "x": "HL7 is a standard for messages between health information systems: admissions and demographic updates, orders, appointments and results. Images and RT objects are moved with DICOM. Commands to a treatment machine travel over the manufacturer's own interface between the record-and-verify system and the machine control, and compression is a property of the image storage format, not of HL7."
+  },
+  {
+    "id": "pfb-015",
+    "t": "informatics",
+    "lv": 2,
+    "q": "A CT scanner's DICOM echo to the planning system succeeds, but every attempt to send an image series is refused while the association is being negotiated. Which cause is most likely?",
+    "o": [
+      "The IP address of the planning system is wrong in the scanner's configuration",
+      "The planning system is not configured to accept the CT image storage class or the transfer syntax that the scanner offers",
+      "The network cable between the two is faulty",
+      "The image series is too large for the planning system's disk"
+    ],
+    "a": 1,
+    "x": "A successful echo shows that the IP address, port, AE titles and cable are all working, because the echo needs a complete association. Image storage fails in negotiation when the receiver has no accepted presentation context for the storage class (and transfer syntax) the sender proposes, which is fixed in the receiver's configuration or by changing the sender's transfer syntax. A wrong address or a faulty cable would also stop the echo, and a disk that is too small fails after the transfer starts, not during negotiation."
+  },
+  {
+    "id": "pfb-016",
+    "t": "informatics",
+    "lv": 3,
+    "q": "A physicist types the monitor units into the record-and-verify (R&V) system, but copies the values from the previous patient's plan. Every delivery then matches the entered values within tolerance. Which statement is correct?",
+    "o": [
+      "R&V will block beam-on, because the monitor units differ from the approved plan",
+      "The record is correct, because delivered equals planned",
+      "The error will be flagged at the first interlock check on the machine",
+      "R&V cannot detect the error, because it verifies delivery against its own stored data; an independent check of the entered data against the approved plan is needed"
+    ],
+    "a": 3,
+    "x": "R&V compares what the machine does with what is stored in the R&V system. If the stored data are wrong, wrong delivery that matches them is faithfully verified and recorded. It has no independent knowledge of the approved plan unless the data were imported electronically and are checked. The machine's own interlocks protect against hardware limits and not against a wrong prescription. This is why manual entry needs an independent check against the plan, and why a first-treatment chart check is performed."
+  },
+  {
+    "id": "pfb-017",
+    "t": "informatics",
+    "lv": 1,
+    "q": "Why is a RAID 5 disk array not a substitute for a backup?",
+    "o": [
+      "It protects against the failure of one disk, but a deleted, corrupted or encrypted file is changed on the array at once, and an event affecting the room destroys all of it",
+      "It stores only one copy of each file, so no data survive a single disk failure",
+      "It cannot be used with files as large as CT series",
+      "It keeps data only in volatile memory"
+    ],
+    "a": 0,
+    "x": "RAID provides availability: it keeps working after the failure of a disk, using parity (RAID 5) or mirroring (RAID 1). It does nothing against human error, software faults or ransomware, because the damaged data are written to the array like any other data, and it does nothing against fire, flood or theft. A backup is a separate copy, ideally on different media and in a different place, that can be restored to an earlier state. The other options misdescribe RAID: it survives a single disk failure, has no file-size limit that matters here, and writes to disk."
+  },
+  {
+    "id": "pfb-018",
+    "t": "informatics",
+    "lv": 1,
+    "q": "In a relational database, what is the role of a primary key?",
+    "o": [
+      "It encrypts the record so that only an authorised user can read it",
+      "It links the table to the backup copy of the database",
+      "It uniquely identifies each row of a table, and other tables refer to it through foreign keys",
+      "It sorts the table into alphabetical order for display"
+    ],
+    "a": 2,
+    "x": "A primary key is a column, or set of columns, whose value is different in every row, so that a row can be addressed without ambiguity (for example a plan identifier). A foreign key in another table, such as the plan identifier held in each beam record, then links the rows together. Encryption, backup and sorting are separate functions that the database performs by other means."
+  },
+  {
+    "id": "pfb-019",
+    "t": "informatics",
+    "lv": 3,
+    "q": "A 400 MB CT data set is sent over a network with a nominal capacity of 1 Gbit/s that delivers 80% of its nominal rate. About how long does the transfer take? (1 MB = 10⁶ bytes)",
+    "o": [
+      "0.5 s",
+      "4 s",
+      "3.2 s",
+      "40 s"
+    ],
+    "a": 1,
+    "x": "The data are 400 MB × 8 = 3200 Mbit. The usable rate is 0.80 × 1000 = 800 Mbit/s, so the transfer takes 3200/800 = 4.0 s. Dividing 400 by 800 gives 0.5 s, which treats bytes as bits. Using the nominal rate without the 80% efficiency gives 3.2 s. A value of 40 s would result from a link ten times slower, such as 100 Mbit/s."
+  },
+  {
+    "id": "pfb-020",
+    "t": "informatics",
+    "lv": 2,
+    "q": "A technique cannot be exported electronically from the planning system, so the treatment parameters must be set up by hand in the R&V system. Which approach best reduces the risk of a transcription error?",
+    "o": [
+      "The planner types the values once and signs the printout, because the planner knows the plan best",
+      "Two staff type the values together at one workstation and agree, so no printout is needed",
+      "The therapists correct any values that look wrong at the console on the first day",
+      "One person enters the values from the approved plan, and a second person, working from the plan and not from the entered data, checks every value before the first treatment"
+    ],
+    "a": 3,
+    "x": "An independent check catches errors only if the checker compares the entered data with the source, using a method that does not depend on the first person's work. Self-checking by the person who made the entry is weak because the same expectation produces the same oversight. Two people at one screen are not independent, since the second follows the first. Leaving correction to the first day of treatment places the detection at the point where a wrong treatment would be delivered."
+  },
+  {
+    "id": "pfb-021",
+    "t": "informatics",
+    "lv": 2,
+    "q": "A plan is to be sent to a collaborating centre for research. Which action is the minimum acceptable de-identification of the DICOM files?",
+    "o": [
+      "Remove or replace the name, ID, birth date and other identifying and date fields, the UIDs and free text, and check for annotations burnt into the pixels",
+      "Replace the patient name only, because the ID is just a number",
+      "Rename the files and leave the headers unchanged",
+      "Compress the files with a password and send the password in the same message"
+    ],
+    "a": 0,
+    "x": "Identifying information sits in many header fields: name, identifier, birth date, other dates, institution and operator names, UIDs that can be traced back to a system, and free-text descriptions, and it can also be burnt into the pixel data (as on some screen captures). Removing the name alone leaves most of it. File names are separate from the content of the header. A password that travels with the file gives no protection, and encryption in transit does not de-identify the data. Local privacy law and ethics approval also govern what may be sent."
+  },
+  {
+    "id": "pfb-022",
+    "t": "informatics",
+    "lv": 3,
+    "q": "A CT series has 150 slices of 512 × 512 voxels stored at 16 bits per voxel without compression. What is its approximate size? (1 MB = 10⁶ bytes)",
+    "o": [
+      "39 MB",
+      "629 MB",
+      "79 MB",
+      "157 MB"
+    ],
+    "a": 2,
+    "x": "Each slice has 512 × 512 = 262 144 voxels and each voxel takes 2 bytes, so a slice is 524 288 bytes and 150 slices are 78.6 MB. The value 39 MB corresponds to 8 bits per voxel, 157 MB to 32 bits, and 629 MB is 78.6 × 8, the result of reading the number of bits as a number of bytes."
+  },
+  {
+    "id": "pfb-023",
+    "t": "ai",
+    "lv": 1,
+    "q": "Which description fits supervised learning?",
+    "o": [
+      "The model finds groups in unlabelled data without any examples of the desired result",
+      "The model is fitted to examples in which each input is paired with a known correct output, such as an expert contour",
+      "The model learns by trial and reward, choosing actions in an environment",
+      "A programmer writes every rule explicitly, and the data are used only to test them"
+    ],
+    "a": 1,
+    "x": "Supervised learning needs labelled examples: for contouring, the images and the expert's contours. Grouping unlabelled cases is unsupervised learning, learning from reward through trial and error is reinforcement learning, and writing the rules by hand is conventional programming (or a rule-based system), not machine learning."
+  },
+  {
+    "id": "pfb-024",
+    "t": "ai",
+    "lv": 1,
+    "q": "What is the correct use of the test set when a model is developed?",
+    "o": [
+      "To choose the learning rate and the number of layers",
+      "To decide when training should stop",
+      "To estimate performance on unseen cases once, after all choices have been fixed",
+      "To add training examples when data are scarce"
+    ],
+    "a": 2,
+    "x": "The test set gives an unbiased estimate of performance only if it has had no influence on any decision. Choosing settings and stopping training are the roles of the validation set, and adding the test cases to training removes the ability to test at all. If the test set is used repeatedly to adjust the model, it becomes part of the development and the reported performance is optimistic."
+  },
+  {
+    "id": "pfb-025",
+    "t": "ai",
+    "lv": 2,
+    "q": "During training of a segmentation network the loss on the training set keeps falling, while the loss on the validation set falls, then starts to rise. What does this show, and what is an appropriate response?",
+    "o": [
+      "Overfitting; stop training earlier, add data or augmentation, or regularise the model",
+      "Underfitting; train for longer with a larger learning rate",
+      "Data leakage; the validation set has been used for training and should be discarded",
+      "Normal behaviour: validation loss always rises once the training loss is low"
+    ],
+    "a": 0,
+    "x": "A widening gap with a rising validation loss is the signature of overfitting: the network is fitting details of the training cases that do not generalise. Early stopping at the minimum of the validation loss, more or more varied data, augmentation, weight decay or dropout, or a smaller model are the usual remedies. Underfitting shows as a high loss on both sets. Leakage would make the validation loss unrealistically low, not high, and a rising validation loss is not inevitable."
+  },
+  {
+    "id": "pfb-026",
+    "t": "ai",
+    "lv": 3,
+    "q": "An automatic contour of 36 cm³ is compared with a reference contour of 40 cm³, and the two overlap in 32 cm³. What is the Dice similarity coefficient?",
+    "o": [
+      "0.73",
+      "0.80",
+      "0.84",
+      "0.89"
+    ],
+    "a": 2,
+    "x": "Dice = 2|A ∩ B| / (|A| + |B|) = 2 × 32 / (36 + 40) = 64/76 = 0.84. The value 0.80 is the overlap divided by the reference volume only (32/40), 0.89 is the overlap divided by the automatic volume (32/36), and 0.73 is the Jaccard index, 32 / (36 + 40 − 32), which is always lower than the Dice for the same pair of contours."
+  },
+  {
+    "id": "pfb-027",
+    "t": "ai",
+    "lv": 2,
+    "q": "A model was trained on contrast-enhanced diagnostic CT. In the department it is applied to non-contrast planning CT from a different scanner, with patients on a flat couch, and the contours are often poor. Which term and action fit best?",
+    "o": [
+      "Overfitting; retrain the model on the test cases",
+      "Random noise; average several runs",
+      "Underfitting; widen the display window",
+      "Dataset shift; commission on local representative cases and set review or exclusion rules where it fails"
+    ],
+    "a": 3,
+    "x": "The performance has fallen because the images in use differ systematically from the training data in contrast, scanner, protocol and positioning: a dataset shift. The response is to measure performance on a representative local test set, decide where the tool may and may not be used, and, if the vendor allows, adapt or retrain it on local data with proper validation. Retraining on the test cases would destroy the ability to test, noise averaging does not apply to a deterministic model, and the display window does not alter the model's input."
+  },
+  {
+    "id": "pfb-028",
+    "t": "ai",
+    "lv": 1,
+    "q": "Why are convolutional layers well suited to images?",
+    "o": [
+      "Each pixel has its own separate weight, so the network memorises exact images",
+      "The same small filters are applied at every position, so features are found wherever they occur and the number of parameters stays small",
+      "They need no training data",
+      "They guarantee that the output is consistent with the physics of dose calculation"
+    ],
+    "a": 1,
+    "x": "A convolutional layer shares one set of weights across the whole image, so it detects an edge or a texture at any position and needs far fewer parameters than a layer connecting every pixel to every unit. Such a layer is trained like any other and needs data, and it is a statistical model with no built-in knowledge of dose calculation or physical consistency."
+  },
+  {
+    "id": "pfb-029",
+    "t": "ai",
+    "lv": 3,
+    "q": "Of 400 plans, 5% fail patient-specific QA. A model flags none of the plans as failing, so it is 95% accurate. Which statistic shows that it is useless for finding failing plans?",
+    "o": [
+      "Sensitivity, which is zero",
+      "Specificity, which is zero",
+      "Accuracy, which is zero",
+      "Negative predictive value, which is zero"
+    ],
+    "a": 0,
+    "x": "The model finds none of the 20 failing plans, so its sensitivity is 0/20 = 0. Its specificity is 100% because every passing plan is called a pass, its accuracy is 95% (380 of 400), and its negative predictive value is also 95%. With a rare outcome, accuracy and negative predictive value are dominated by the common class and look good for a model that does nothing, so sensitivity, and the positive predictive value once the model flags any plans (it is undefined when none are flagged), are the statistics to inspect."
+  },
+  {
+    "id": "pfb-030",
+    "t": "ai",
+    "lv": 2,
+    "q": "Auto-contours have been rated acceptable by the team, and after some months staff begin to approve them after only a brief look. What is the most important risk, and what is the best control?",
+    "o": [
+      "Overfitting; retrain the model every month",
+      "Network latency; move the server closer to the workstation",
+      "Data leakage; split the next data set by patient",
+      "Automation bias; keep a defined review of every output, record edit rates and audit samples against an independent review"
+    ],
+    "a": 3,
+    "x": "Automation bias is the tendency to accept a plausible machine output without scrutiny, and it grows as the tool proves reliable. Because the failures are the unusual cases, the review must stay in place for every output, with measurable indicators (the proportion edited, the edit time) and periodic independent audit. Overfitting and leakage concern model development, and latency is a convenience issue, not a safety one."
+  },
+  {
+    "id": "pfb-031",
+    "t": "ai",
+    "lv": 1,
+    "q": "A vendor's AI planning tool carries regulatory clearance. What does this mean for the department's own responsibilities?",
+    "o": [
+      "The department must still commission it on local data, train the users, review the outputs and monitor performance",
+      "There are none, because clearance transfers all responsibility to the vendor",
+      "Only the first installation needs testing, because updates are covered by the clearance",
+      "Only the vendor may report faults, not the department"
+    ],
+    "a": 0,
+    "x": "Clearance concerns the manufacturer's evidence and quality system for a stated intended use. It does not show that the tool works on the department's scanners, protocols and patients, and the department remains responsible for safe use. A software update can change behaviour, so the local checks are repeated, and users should report problems to the vendor, the regulator where required and the department's incident system."
+  },
+  {
+    "id": "pfb-032",
+    "t": "ai",
+    "lv": 3,
+    "q": "A model to detect lung nodules is tested on slices chosen at random from the scans of 120 patients, after the slices were randomly divided into training and test sets. It reports an AUC of 0.98, but performance at a new hospital is much lower. What is the most likely reason?",
+    "o": [
+      "An AUC above 0.9 cannot be reached by a convolutional network",
+      "Slices of the same patient were in both the training and test sets (data leakage), so the test measured recognition of those patients",
+      "The new hospital has too few patients",
+      "The model was trained for too few epochs"
+    ],
+    "a": 1,
+    "x": "Neighbouring slices of one scan are almost the same image, so a random split by slice places near-copies of training images in the test set and gives an inflated performance. Data must be split by patient (and, better, by centre, with an external test set). An AUC of 0.98 is possible in principle. The number of patients at the new hospital does not change a model's behaviour on them, and too few epochs would lower the performance on the original test set too."
+  },
+  {
+    "id": "pfb-w01",
+    "t": "statistics",
+    "kind": "sa",
+    "marks": 6,
+    "q": "Describe the main design features of a randomised phase III trial that compares two radiotherapy fractionation schedules, and explain how its sample size is chosen.",
+    "points": [
+      "A pre-specified question, population and eligibility criteria, with one primary endpoint (such as local control at two years or overall survival) that is clinically meaningful and measured without bias.",
+      "Randomisation with concealed allocation, stratified by the main prognostic factors, to balance known and unknown factors and prevent selection bias.",
+      "Blinding where possible; because radiotherapy arms are usually visible, endpoints and images are assessed by independent blinded reviewers.",
+      "Radiotherapy quality assurance: credentialing of centres, benchmark or dummy-run plans, dosimetry audit and central plan review, so that differences reflect the schedule and not the quality of delivery.",
+      "Sample size from the significance level (usually 0.05 two-sided), the power (80 to 90%), the control-arm rate and the smallest clinically important improvement; for survival endpoints the number of events is what matters, with an allowance for loss to follow-up.",
+      "A pre-specified analysis plan: intention to treat, Kaplan–Meier, log-rank and Cox methods for time to event, and interim analyses controlled by an independent monitoring committee with alpha-spending."
+    ],
+    "x": "A good answer states the question and primary endpoint first, since every later choice depends on them. Randomisation, stratification and concealment prevent selection bias and balance prognostic factors; because staff and patients usually know the schedule, independent assessment of endpoints replaces blinding. The radiotherapy-specific element is quality assurance, without which a negative trial may only show poor delivery. The sample size is calculated from α, power, the control-arm result and the smallest worthwhile difference, and for survival comparisons from the number of events, then inflated for dropout. The analysis is fixed before the data are seen. Ethics approval, trial registration and reporting to the CONSORT standard earn credit if mentioned."
+  },
+  {
+    "id": "pfb-w02",
+    "t": "statistics",
+    "kind": "sa",
+    "marks": 5,
+    "q": "Explain how an ROC curve is constructed from observer ratings, and how it is used to compare two imaging systems.",
+    "points": [
+      "A set of cases whose true status (positive or negative) is known is rated by observers on a graded scale or a continuous score.",
+      "For each possible threshold the true-positive fraction (sensitivity) and the false-positive fraction (1 − specificity) are calculated and plotted against each other, which traces the curve.",
+      "Changing the threshold moves the operating point along one curve, trading sensitivity for specificity; the curve itself describes the observer's discrimination, and the diagonal represents chance.",
+      "The area under the curve summarises performance: 0.5 is chance and 1.0 is perfect, and it equals the probability that a random positive case is rated above a random negative case.",
+      "To compare two systems the same cases are read with both, usually by several readers; the areas are compared with a test that allows for reader and case variability and a confidence interval is reported."
+    ],
+    "x": "The key idea is that the ROC curve separates the ability to discriminate from the choice of threshold. Each point is one threshold; the curve is the set of all thresholds for one observer and system. The area under the curve gives a single summary, interpreted as a probability of correct ranking. A fair comparison of two imaging systems uses the same cases, several readers and a statistical method that accounts for both sources of variability, because a difference seen with one reader or a few cases may not generalise. Predictive values, in contrast, change with prevalence. Credit also for noting that ROC analysis ignores the location of a lesion, which FROC analysis adds."
+  },
+  {
+    "id": "pfb-w03",
+    "t": "informatics",
+    "kind": "sa",
+    "marks": 6,
+    "q": "Describe the purpose and main features of a record-and-verify system, and explain its limitations as a safety barrier.",
+    "points": [
+      "Purpose: to ensure that the machine is set as the approved plan specifies, and to record what was delivered, per field and cumulatively.",
+      "It stores the treatment parameters (energy, monitor units, gantry, collimator and couch angles, jaw and MLC positions, accessories) and compares the machine's settings with them before beam-on.",
+      "Tolerance tables set the permitted deviation for each parameter; beam-on is blocked outside tolerance unless an authorised user overrides it and gives a reason that is recorded.",
+      "Other features: approval states for the plan, sequencing of fields, tracking of cumulative dose and fractions, imaging and treatment records, and electronic import of the plan through DICOM-RT.",
+      "Data entry: electronic import is preferred; manual entry needs an independent check against the approved plan, and the first treatment is checked against the plan and the independent calculation.",
+      "Limitations: it verifies agreement with its own stored data, not the correctness of the plan, so upstream errors pass; errors in the tolerance table or frequent overrides weaken it; independent checks upstream and review of override statistics are needed."
+    ],
+    "x": "The answer should show that R&V is a barrier against setting errors between the plan and the machine, and a record of delivery. Its parameters and tolerance tables must be right and under change control. It is strongest when plan data are imported electronically, which removes transcription. Its main limitation is that it cannot know whether the stored data are correct: a wrong dose, a wrong patient scan or an incorrect tolerance entered correctly will be verified faithfully. Alert fatigue from frequent overrides is the other weakness, so overrides are audited."
+  },
+  {
+    "id": "pfb-w04",
+    "t": "informatics",
+    "kind": "sa",
+    "marks": 5,
+    "q": "Explain how patient data are held in a relational database in an oncology information system, and identify the risks in the flow of data between connected systems.",
+    "points": [
+      "Data are held in tables of rows and columns; a primary key identifies each row, and foreign keys link tables (a beam to its plan, a plan to its patient).",
+      "Normalisation keeps each fact in one place, constraints and transactions keep the data consistent, and the database is backed up and often replicated.",
+      "Users work through the vendor's application; a physicist may query a read-only reporting copy for audit, never the production data directly.",
+      "Risks between systems: identifiers that differ between systems, fields that are truncated, mapped wrongly or converted with the wrong units (cGy and Gy).",
+      "Failed or delayed messages with no alarm, and two versions of one plan in different systems; controls are interface testing, monitoring and reconciliation, a named owner, and change control."
+    ],
+    "x": "A strong answer describes the relational structure briefly and concentrates on the data flow, where most incidents arise. The same patient or plan is represented in the planning system, the OIS, the machine and the archive, and an error occurs when these copies diverge: a different identifier, a field mapped to the wrong place, a unit conversion, a message that was not delivered or a superseded plan that is still active. Each interface is tested with real examples, monitored for errors, owned by a named person and covered by change control, and the systems are reconciled periodically."
+  },
+  {
+    "id": "pfb-w05",
+    "t": "informatics",
+    "kind": "sa",
+    "marks": 6,
+    "q": "Describe how you would test and commission a new DICOM-RT transfer from the planning system to the oncology information system.",
+    "points": [
+      "Obtain the conformance statements of both systems and configure AE titles, IP addresses, ports and the accepted SOP classes in a test environment.",
+      "Test connectivity (DICOM echo) and then storage, using a test patient or phantom plan and not live patient data.",
+      "Check identifiers and links: patient ID and name, plan and beam names, and the UIDs that tie the CT, structure set, plan and dose together, including the Frame of Reference.",
+      "Compare the transferred parameters with the planning system numerically: energy, monitor units, angles, jaw and MLC positions, control points, prescription, isocentre coordinates, couch and accessories, scale and angle conventions, and dose values and grid scaling.",
+      "Test difficult cases (arcs, IMRT, several isocentres, different patient orientations, wedges) and failure handling such as an interrupted or duplicated transfer.",
+      "Document and sign off the results, repeat the tests after every software upgrade under change control, train the users, and monitor the interface during routine use."
+    ],
+    "x": "The principle is to test every item that matters for treatment by comparing it with an independent source, using test data and a test system before the live one. Connectivity alone proves little: the content must be compared parameter by parameter, including the conventions for angles and orientation and the scaling of the dose. Difficult plan types and failures are tested because they are where interfaces break. The tests are documented, repeated after changes and followed by monitoring in use."
+  },
+  {
+    "id": "pfb-w06",
+    "t": "ai",
+    "kind": "sa",
+    "marks": 6,
+    "q": "Describe how you would accept, commission and monitor an AI auto-contouring tool for clinical use.",
+    "points": [
+      "Define the intended use (sites, scanners, protocols, who reviews) and the acceptance criteria before testing.",
+      "Acceptance: check the installed version, the input and output connections, the structure naming (as in TG-263) and the DICOM-RT export.",
+      "Commissioning on a local test set that is independent of training data and representative, including difficult cases, implants and the different protocols.",
+      "Quantitative comparison with expert contours, using overlap (Dice) and surface distance (such as the 95th-percentile Hausdorff distance), and the dosimetric effect of differences where relevant.",
+      "Clinical review: blinded expert rating of acceptability and the time needed to correct each contour, compared with manual contouring, against pre-stated pass criteria.",
+      "A risk analysis of failure modes, and ongoing quality assurance: review of every output, a benchmark set re-run after each update, audit trail, monitoring of edit rates for drift, and incident reporting."
+    ],
+    "x": "The answer should follow the commissioning logic used for any clinical system: say what the tool is for, define success in advance, test it on local independent cases, and keep checking afterwards. Overlap statistics are necessary but not sufficient, because a high Dice can hide a clinically important error, so expert review, correction time and, where relevant, dose are also assessed. Because a software update is effectively a new model, the benchmark is repeated after each update. The tool never removes the review of its output."
+  },
+  {
+    "id": "pfb-w07",
+    "t": "ai",
+    "kind": "sa",
+    "marks": 5,
+    "q": "Discuss the data quality, regulatory and ethical issues that arise when AI tools are developed or introduced in radiotherapy.",
+    "points": [
+      "Data quality: labels differ between observers, records are incomplete or inconsistently named, and a model reflects the style and population of its training data.",
+      "Bias and generalisation: cohorts that under-represent some groups give tools that perform less well for them, and dataset shift reduces performance at other centres.",
+      "Regulation: software that diagnoses, predicts or drives treatment decisions can be regulated as a medical device; in-house tools and changes to cleared tools need local assessment, and the local regulator's current documents govern.",
+      "Privacy and governance: de-identification, consent or approval for secondary use, ethics committee approval, secure data sharing (federated learning is one approach).",
+      "Accountability and transparency: a qualified person remains responsible, outputs should be explainable and reviewed, automation bias is managed, patients are informed, and problems are reported through the incident system."
+    ],
+    "x": "A good answer separates the issues rather than listing them. Data quality limits what a model can learn and shows up as bias and poor transfer between centres. Regulation concerns who is responsible for the tool as a product, and the department's duty to commission and monitor it locally remains. Privacy and ethics govern the use of patient data for development. Accountability keeps the clinician responsible for each decision, which requires review, understanding of failure modes and a route to report problems."
+  },
+  {
+    "id": "pfb-p01",
+    "t": "statistics",
+    "kind": "wp",
+    "marks": 8,
+    "q": "A gamma counter measures a sample for 60 s and registers 1800 counts. A background measurement of 200 s registers 400 counts. (a) Calculate the net count rate and its standard uncertainty. (b) Express the uncertainty as a percentage of the net rate. (c) The total counting time available is 250 s: what split between sample and background minimises the uncertainty of the net rate, and what uncertainty results?",
+    "steps": [
+      "Gross rate R_g = 1800 / 60 = 30.0 counts per second. Background rate R_b = 400 / 200 = 2.0 counts per second. Net rate = 30.0 − 2.0 = 28.0 counts per second.",
+      "The variance of a net rate adds the variances of the two rates: σ² = R_g/t_g + R_b/t_b = 30.0/60 + 2.0/200 = 0.500 + 0.010 = 0.510 (counts per second)².",
+      "σ = √0.510 = 0.714 counts per second.",
+      "Relative uncertainty = 0.714 / 28.0 = 2.55%.",
+      "For a fixed total time the best ratio is t_g / t_b = √(R_g / R_b) = √(30.0 / 2.0) = 3.873.",
+      "With t_g + t_b = 250 s: t_g = 250 × 3.873 / 4.873 = 198.7 s and t_b = 51.3 s.",
+      "σ = √(30.0/198.7 + 2.0/51.3) = √(0.1510 + 0.0390) = 0.436 counts per second, which is 1.56% of 28.0. An equal split of 125 s each gives 0.506 counts per second."
+    ],
+    "ans": "Net rate 28.0 ± 0.71 counts per second (2.55%). The best split is about 199 s on the sample and 51 s on the background, giving ± 0.44 counts per second (1.6%).",
+    "x": "Common mistakes: using the gross counts for the uncertainty of the net rate (the background must be included), dividing the net rate by √N, and counting the background for as long as the sample. The optimal split spends most of the time on the sample because its rate is much larger than the background rate."
+  },
+  {
+    "id": "pfb-p02",
+    "t": "statistics",
+    "kind": "wp",
+    "marks": 8,
+    "q": "In a reader study, 100 cases are read: 50 contain a lesion and 50 do not. At one decision threshold the observers call 40 of the lesion cases positive and 8 of the non-lesion cases positive. (a) Calculate the sensitivity, specificity, positive predictive value and accuracy for this study. (b) The system is then used in a population in which 10% of cases contain a lesion: calculate the positive predictive value there, using the sensitivity and specificity from (a). (c) Assuming equal-variance Gaussian distributions, find d′ and the area under the ROC curve.",
+    "steps": [
+      "From the data: true positives 40, false negatives 10, false positives 8, true negatives 42.",
+      "Sensitivity = 40/50 = 0.80. Specificity = 42/50 = 0.84.",
+      "Positive predictive value in the study = 40/(40 + 8) = 0.833. Accuracy = (40 + 42)/100 = 0.82.",
+      "At 10% prevalence the false-positive fraction is 1 − 0.84 = 0.16. PPV = (0.80 × 0.10) / (0.80 × 0.10 + 0.16 × 0.90) = 0.080 / (0.080 + 0.144) = 0.357.",
+      "For the binormal model d′ = z(0.80) − z(0.16) = 0.842 − (−0.994) = 1.836.",
+      "AUC = Φ(d′/√2) = Φ(1.836/1.414) = Φ(1.298) = 0.903."
+    ],
+    "ans": "Sensitivity 80%, specificity 84%, PPV 83% and accuracy 82% in the study; PPV falls to 36% at 10% prevalence; d′ = 1.84 and AUC = 0.90.",
+    "x": "The study PPV of 83% is high only because half the cases are positive. Sensitivity, specificity, d′ and the AUC do not depend on prevalence, whereas the predictive values do. The d′ and AUC values assume equal-variance Gaussian distributions and are estimated from a single operating point."
+  },
+  {
+    "id": "pfb-p03",
+    "t": "statistics",
+    "kind": "wp",
+    "marks": 8,
+    "q": "A trial compares a standard schedule with a new schedule, using two-year local control as the endpoint. The standard schedule is expected to give 70%, and the smallest worthwhile improvement is to 80%. Use a two-sided significance level of 0.05 and 80% power (z = 1.960 and 0.842). (a) Calculate the number of patients needed per arm. (b) Allowing for 10% of patients being lost to follow-up, how many should be recruited per arm? (c) If the endpoint were instead time to event with an expected hazard ratio of 0.70, how many events would be needed?",
+    "steps": [
+      "Sum of the z values: 1.960 + 0.842 = 2.802, and its square is 7.851.",
+      "Variance terms: p₁(1 − p₁) + p₂(1 − p₂) = 0.70 × 0.30 + 0.80 × 0.20 = 0.210 + 0.160 = 0.370.",
+      "n per arm = 7.851 × 0.370 / (0.80 − 0.70)² = 7.851 × 0.370 / 0.0100 = 290.5, so 291 patients per arm (582 in all).",
+      "Allowing for 10% loss: 291 / 0.90 = 323.3, so 324 patients per arm (648 in all).",
+      "For a time-to-event comparison with equal allocation, the number of events d = 4 × (z_α/2 + z_β)² / (ln HR)².",
+      "ln 0.70 = −0.3567, and its square is 0.1272. d = 4 × 7.851 / 0.1272 = 246.9, so 247 events are needed."
+    ],
+    "ans": "291 patients per arm (582 in total); recruit 324 per arm (648 in total) to allow for 10% loss; about 247 events for a hazard ratio of 0.70.",
+    "x": "Common mistakes: using the same variance term for both arms, forgetting to square the sum of the z values, applying the loss to follow-up as a subtraction (291 × 0.90) instead of a division, and treating the number of patients as the quantity that controls a survival analysis when it is the number of events."
+  },
+  {
+    "id": "pfb-p04",
+    "t": "statistics",
+    "kind": "wp",
+    "marks": 7,
+    "q": "Ten consecutive daily output measurements of a linac, expressed relative to the baseline of 1.000, have a mean of 1.012 and a standard deviation of 0.006. (a) Test whether the true mean differs from 1.000 (two-sided, α = 0.05; the critical t for 9 degrees of freedom is 2.262). (b) Give the 95% confidence interval for the mean. (c) The department's action level is a deviation of 2% from baseline: interpret the result.",
+    "steps": [
+      "Standard error of the mean = 0.006 / √10 = 0.001897.",
+      "t = (1.012 − 1.000) / 0.001897 = 6.32. This exceeds 2.262, so the null hypothesis of a true mean of 1.000 is rejected at the 5% level.",
+      "95% confidence interval: 1.012 ± 2.262 × 0.001897 = 1.012 ± 0.00429, which is 1.0077 to 1.0163.",
+      "The whole interval lies between +0.8% and +1.6%, below the action level of +2%.",
+      "Interpretation: the shift of the mean from baseline is real, not noise, and the mean is within the action level, so it does not by itself require action. The interval describes the mean, not single days: with s = 0.6%, about 9% of individual daily readings would exceed +2% if they were Gaussian, so each day's reading is still compared with the action level. The drift should be tracked and corrected through the department's procedure before it approaches the action level."
+    ],
+    "ans": "t = 6.32 (significant); 95% confidence interval 1.0077 to 1.0163; the output is genuinely above baseline by 0.8 to 1.6%, which is within the 2% action level.",
+    "x": "Statistical significance answers whether a difference exists and not whether it matters, and a confidence interval for the mean says nothing about the spread of single readings. Consecutive daily readings may also be correlated (drift), which makes the t-test optimistic. With a small standard error even a small shift is significant; whether to act depends on the tolerance and on the trend, not on the p-value."
+  },
+  {
+    "id": "pfb-p05",
+    "t": "informatics",
+    "kind": "wp",
+    "marks": 8,
+    "q": "A CT slice has 512 × 512 voxels, PixelSpacing 0.977 mm in both directions, ImageOrientationPatient (1, 0, 0, 0, 1, 0), and ImagePositionPatient (−250.0, −250.0, 87.5) mm for the first slice. Slices are 2.5 mm apart and numbered in order of increasing z. (a) Find the patient coordinates of the centre of the voxel at column 300, row 200 (columns and rows counted from 0) of slice 41 (slices counted from 1). (b) An RT Dose object has a grid of 120 × 100 × 80 voxels of 2.5 mm. What volume does it span, and how large is the array if each value is a 32-bit integer? (c) Its DoseGridScaling is 0.0012 Gy per unit. What dose does a stored value of 52 300 represent? Does a maximum dose of 72.4 Gy fit in 16-bit unsigned integers at this scaling, and what is the smallest scaling that would work?",
+    "steps": [
+      "x = x₀ + column × spacing = −250.0 + 300 × 0.977 = 43.1 mm. y = y₀ + row × spacing = −250.0 + 200 × 0.977 = −54.6 mm.",
+      "z of slice 41 = 87.5 + 40 × 2.5 = 187.5 mm. The voxel centre is at (43.1, −54.6, 187.5) mm.",
+      "Dose grid extent = (120 × 2.5) × (100 × 2.5) × (80 × 2.5) = 300 × 250 × 200 mm.",
+      "Number of voxels = 120 × 100 × 80 = 960 000; at 4 bytes each the array is 3.84 MB.",
+      "Dose of the voxel = 52 300 × 0.0012 = 62.76 Gy.",
+      "The stored maximum would be 72.4 / 0.0012 = 60 333, which is below 65 535, so it fits.",
+      "The smallest scaling that avoids overflow is 72.4 / 65 535 = 0.001105 Gy per unit (about 1.1 mGy). A scaling of 0.0010 would need 72 400 and would overflow."
+    ],
+    "ans": "(43.1, −54.6, 187.5) mm; a grid of 300 × 250 × 200 mm holding 960 000 values (3.84 MB); 62.76 Gy; the maximum fits (stored value 60 333); the smallest workable scaling is 0.001105 Gy per unit.",
+    "x": "Common mistakes: swapping the row and column spacings, adding the slice index instead of the slice index minus one, and choosing a scaling that makes the largest stored value exceed the integer range, which wraps the highest doses to low values."
+  },
+  {
+    "id": "pfb-p06",
+    "t": "informatics",
+    "kind": "wp",
+    "marks": 8,
+    "q": "A department scores three failure modes of its record-and-verify workflow for occurrence O, severity S and detectability D (each from 1 to 10; a higher D means the failure is less likely to be caught). FM1: an old plan version is imported (O 4, S 9, D 3). FM2: a machine's tolerance table does not match its commissioned values (O 3, S 7, D 6). FM3: a planner manually overwrites an imported monitor-unit value (O 5, S 8, D 2). (a) Calculate the risk priority number RPN = O × S × D of each and rank them. (b) An automated daily comparison of the tolerance table with a master list reduces the D of FM2 to 2: recalculate and re-rank. (c) State one limitation of ranking by RPN alone.",
+    "steps": [
+      "FM1: RPN = 4 × 9 × 3 = 108. FM2: RPN = 3 × 7 × 6 = 126. FM3: RPN = 5 × 8 × 2 = 80.",
+      "Ranking: FM2 (126), FM1 (108), FM3 (80). The tolerance table has the highest priority although its severity is lowest of the three, because it is hard to detect.",
+      "After the daily comparison, FM2 = 3 × 7 × 2 = 42.",
+      "New ranking: FM1 (108), FM3 (80), FM2 (42). The old-plan import is now the first to address, for instance by an automatic check of the plan version.",
+      "Limitation: different combinations of O, S and D can give the same product, so a high-severity failure with a low RPN can be ranked below a trivial one; the scales are ordinal, not true numbers, and the scores are subjective. Severity should be examined separately and the failure modes with high S should be controlled regardless of the product."
+    ],
+    "ans": "RPN before: FM2 126, FM1 108, FM3 80. After the automated check: FM1 108, FM3 80, FM2 42. A limitation is that the product hides severity and uses subjective ordinal scores.",
+    "x": "Reducing detectability is often the cheapest improvement, but the best mitigations lower occurrence or severity (for example by importing data electronically so that overwriting is impossible). Re-score after every change."
+  },
+  {
+    "id": "pfb-p07",
+    "t": "ai",
+    "kind": "wp",
+    "marks": 8,
+    "q": "A model predicts which of 400 plans will fail patient-specific QA. In reality, 28 of the 400 fail. The model flags 40 plans, of which 21 truly fail. (a) Construct the confusion matrix. (b) Calculate the sensitivity, specificity, positive predictive value and accuracy. (c) Compare the accuracy with that of a rule that passes every plan. (d) If only the flagged plans were measured, what fraction of measurements would be saved, and how many failing plans would go unmeasured? Comment.",
+    "steps": [
+      "True positives = 21. False positives = 40 − 21 = 19. False negatives = 28 − 21 = 7. True negatives = 400 − 21 − 19 − 7 = 353.",
+      "Sensitivity = 21/28 = 0.750. Specificity = 353/372 = 0.949.",
+      "Positive predictive value = 21/40 = 0.525. Accuracy = (21 + 353)/400 = 0.935.",
+      "A rule that passes every plan has accuracy (400 − 28)/400 = 0.930, so the model improves accuracy by only 0.5 percentage points.",
+      "If only the 40 flagged plans are measured, 360 of 400 measurements (90%) are saved.",
+      "Seven of the 28 failing plans (25%) would go unmeasured.",
+      "Comment: accuracy is dominated by the large number of passing plans and is almost no better than passing everything; with sensitivity of 75% the tool cannot replace measurement. It may be used to prioritise measurement or to guide planning, subject to prospective validation, and any change of policy needs a risk analysis."
+    ],
+    "ans": "TP 21, FP 19, FN 7, TN 353; sensitivity 75%, specificity 95%, PPV 52.5%, accuracy 93.5% against 93.0% for passing every plan; 90% of measurements saved, but 7 failing plans (25%) would be missed.",
+    "x": "Common mistakes: reporting the accuracy as if it showed success when the outcome is rare, and calling the specificity the false-positive rate (it is 1 minus it). The tool must be judged on sensitivity and positive predictive value at an operating point chosen for the clinical consequence of a missed failure."
+  },
+  {
+    "id": "pfb-p08",
+    "t": "ai",
+    "kind": "wp",
+    "marks": 8,
+    "q": "A department commissions an auto-contouring tool for the parotid gland on 12 independent local test cases. The Dice coefficients against the expert reference are 0.91, 0.88, 0.85, 0.90, 0.79, 0.92, 0.87, 0.84, 0.89, 0.93, 0.81 and 0.88. The criteria fixed in advance are: mean Dice of at least 0.85 and no case below 0.75. (a) Calculate the mean and the sample standard deviation. (b) Calculate the 95% confidence interval of the mean (t = 2.201 for 11 degrees of freedom). (c) Does the tool meet the criteria? (d) Using the 95% interval from (b), can the department claim that the true mean is at least 0.85? Recommend an action.",
+    "steps": [
+      "Sum of the 12 values = 10.47, so the mean = 10.47 / 12 = 0.8725.",
+      "Sample standard deviation s = 0.0431 (using n − 1 = 11).",
+      "Standard error = 0.0431 / √12 = 0.01244. Half-width of the interval = 2.201 × 0.01244 = 0.0274.",
+      "95% confidence interval = 0.8725 ± 0.0274 = 0.845 to 0.900.",
+      "Criteria: the mean 0.8725 is at least 0.85, and the lowest case is 0.79, above 0.75, so the pre-stated criteria are met.",
+      "The lower limit of the two-sided 95% interval, 0.845, is below 0.85, so the data do not exclude a true mean slightly below 0.85 at this level. (A one-sided 95% lower bound uses t = 1.796 and gives 0.850, only just at the criterion, so the margin is thin either way.)",
+      "Recommendation: accept for clinical use with review of every contour (the criteria were met and the outputs are reviewed anyway), record the edit time, and extend the test set with further cases before relying on the tool for unreviewed or time-critical work."
+    ],
+    "ans": "Mean 0.873, SD 0.043, 95% confidence interval 0.845 to 0.900. The criteria are met, but the lower limit of the 95% interval is slightly below 0.85 (the one-sided bound is about 0.850), so use with full review and collect more cases.",
+    "x": "A small test set gives a wide interval. A pre-stated criterion on the mean is a practical rule, not a statistical proof, and Dice does not by itself show that a contour is clinically acceptable, so edit time and expert review are added."
+  }
+]

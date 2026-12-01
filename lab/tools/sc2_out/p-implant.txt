@@ -1,0 +1,6 @@
+p-implant none: axis peak at 15.75 +- 0.00, R80 15.92 +- 0.00, 80-20 fall-off 0.26 cm, peak / entrance 5.42 +- 0.03 (13 s, 15268 hist/s)
+p-implant iron: axis peak at 11.21 +- 0.00, R80 11.38 +- 0.00, 80-20 fall-off 0.26 cm, peak / entrance 5.39 +- 0.05 (12 s, 16925 hist/s)
+   iron, profile at x 8: axis 158.451 +- 1.366, outside the shadow 113.598 +- 0.937, ratio 1.39 +- 0.02
+   iron, profile at x 9.5: axis 195.039 +- 1.374, outside the shadow 122.139 +- 0.439, ratio 1.60 +- 0.01
+   iron, profile at x 11: axis 446.236 +- 3.688, outside the shadow 134.044 +- 0.698, ratio 3.33 +- 0.03
+   iron, profile at x 14: axis 0.788 +- 0.073, outside the shadow 189.873 +- 1.950, ratio 0.00 +- 0.00

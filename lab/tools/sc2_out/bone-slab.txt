@@ -1,0 +1,12 @@
+bone-slab (121 s, 24795 hist/s)
+   3-4: bone/water 1.002 +- 0.012
+   4.4-4.7: bone/water 0.993 +- 0.015
+   4.7-5: bone/water 1.020 +- 0.017
+   5-5.3: bone/water 0.990 +- 0.019
+   5.3-5.8: bone/water 0.943 +- 0.011
+   6-7: bone/water 0.929 +- 0.009
+   7.5-7.8: bone/water 0.920 +- 0.013
+   8-8.2: bone/water 0.905 +- 0.016
+   8.2-8.5: bone/water 0.933 +- 0.018
+   8.5-9: bone/water 0.941 +- 0.019
+   10-11: bone/water 0.927 +- 0.005

@@ -1,0 +1,4 @@
+spoiler none: surface(0-2mm) 35.4 +- 0.8 %, at 1 mm 37.8 +- 0.6, at 5 mm 79.2 +- 2.5, at 15 mm 96.2 +- 1.7, dmax 1.60 +- 0.20 cm, max 1.1424 +- 0.0150  (46 s, 32725 hist/s)
+spoiler pb: surface(0-2mm) 62.8 +- 1.6 %, at 1 mm 64.6 +- 1.6, at 5 mm 87.2 +- 1.9, at 15 mm 96.2 +- 1.5, dmax 1.70 +- 0.19 cm, max 1.0919 +- 0.0179  (53 s, 28396 hist/s)
+spoiler al: surface(0-2mm) 56.9 +- 1.4 %, at 1 mm 58.9 +- 1.3, at 5 mm 89.0 +- 0.5, at 15 mm 96.5 +- 1.3, dmax 1.59 +- 0.38 cm, max 1.1507 +- 0.0024  (33 s, 45311 hist/s)
+spoiler pmma: surface(0-2mm) 72.1 +- 2.3 %, at 1 mm 73.4 +- 2.3, at 5 mm 93.9 +- 0.9, at 15 mm 98.2 +- 1.2, dmax 1.35 +- 0.11 cm, max 1.1226 +- 0.0080  (29 s, 51515 hist/s)

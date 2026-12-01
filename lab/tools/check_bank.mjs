@@ -1,0 +1,94 @@
+// Checks the question-bank files: node lab/tools/check_bank.mjs [file.json ...]
+// With no arguments it checks every .json file in lab/bank. Exits with code 1 if anything is wrong.
+import { readFileSync, readdirSync } from 'node:fs';
+import { dirname, join, basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const bankDir = join(here, '..', 'bank');
+const files = process.argv.length > 2 ? process.argv.slice(2) : readdirSync(bankDir).filter(f => f.endsWith('.json')).map(f => join(bankDir, f));
+
+const TOPICS = ['atomic', 'photon', 'charged', 'quantities', 'cavity', 'linac', 'xbeam', 'ebeam', 'refdos', 'proton', 'mrl', 'shield', 'mc',
+  'detectors', 'smallfield', 'machines', 'planning', 'algorithms', 'imrt', 'igrt', 'srs', 'special', 'brachy', 'ct', 'mri', 'nucmed', 'kv', 'protection',
+  'qa', 'commissioning', 'safety', 'radbio', 'stats', 'informatics', 'professional', 'clinical',
+  // one topic per syllabus module (the module id), for modules that have no older topic key
+  'reldosimetry', 'smallfields', 'invivo', 'beamshaping', 'othermachines', 'beamdata', 'tpsalgorithms', 'conformalplanning', 'imrtplanning', 'electronplanning',
+  'planimaging', 'positioning', 'motion', 'stereotactic', 'specialtechniques', 'brachysources', 'brachysafety', 'brachyplanning', 'ldrbrachy', 'imagingfundamentals',
+  'ctsim', 'nucmed', 'kvunits', 'kvdosimetry', 'kvplanning', 'protonsystems', 'regulation', 'protectionpractice', 'roomshielding', 'incidents', 'linacacceptance',
+  'linacqa', 'imagingqa', 'tpsqa', 'plancheck', 'qualitymanagement', 'cellradbio', 'fractionation', 'radiationrisk', 'clinicalinduction', 'anatomy', 'statistics', 'ai',
+  // health physics modules
+  'hpnuclides', 'hpquantities', 'hpextdose', 'hpintdose', 'hpcounting', 'hpdetectors', 'hpsampling', 'hpshieldcalc', 'hpsourcecontrol', 'hpnonionizing',
+  'hpwastetrans', 'hpenviron', 'hpexisting', 'hpemergency', 'hpaccidents', 'hpframework', 'hpprogramme', 'hpmedicaluse', 'hpindustrial', 'hpnuclear', 'hpbioeffects', 'hptraining',
+  // diagnostic imaging modules
+  'xraygen', 'radiography', 'dxdetectors', 'fluoroscopy', 'mammography', 'ctphysics', 'ctdosimetry', 'mrsequences', 'mrsafety', 'usphysics', 'radionuclides',
+  'gammaspect', 'petphysics', 'nmquant', 'nmtherapy', 'iqmetrics', 'imageproc', 'imageoptim', 'dosequantities', 'organdose', 'imagingrisk', 'dxshielding',
+  'nmprotection', 'staffdose', 'qaxray', 'qamrus', 'qanm', 'qaprogram', 'imagingclinical'];
+const BANNED = [/all of the above/i, /none of the above/i, /both a and b/i, /\b(a|b|c|d) and (a|b|c|d)\b only/i, /\$[^$]*\$/, /\\(frac|mu|rho|times|cdot)/];
+const TAGS = /<\/?(sub|sup|i|b|br)\s*\/?>/g;
+const ids = new Map();
+let bad = 0, total = 0;
+const counts = {};
+const err = (f, id, msg) => { bad++; console.log('  ' + basename(f) + ' ' + (id || '?') + ': ' + msg); };
+
+function text(f, it, key, min, max) {
+  const s = it[key];
+  if (typeof s !== 'string' || !s.trim()) { err(f, it.id, key + ' is missing'); return; }
+  if (s.length < min) err(f, it.id, key + ' is too short (' + s.length + ' characters)');
+  if (s.length > max) err(f, it.id, key + ' is too long (' + s.length + ' characters)');
+  if (/[<>]/.test(s.replace(TAGS, '').replace(/ [<>] /g, ' ').replace(/[<>]=? ?[\d.]/g, ''))) err(f, it.id, key + ' has a tag other than sub, sup, i, b, br, or a stray angle bracket');
+  for (const b of BANNED) if (b.test(s)) err(f, it.id, key + ' matches banned pattern ' + b);
+}
+
+for (const f of files) {
+  let arr;
+  try { arr = JSON.parse(readFileSync(f, 'utf8')); } catch (e) { err(f, null, 'not valid JSON: ' + e.message); continue; }
+  if (!Array.isArray(arr)) { err(f, null, 'top level is not an array'); continue; }
+  const pos = [0, 0, 0, 0];
+  for (const it of arr) {
+    total++;
+    if (!it || typeof it !== 'object') { err(f, null, 'item is not an object'); continue; }
+    if (typeof it.id !== 'string' || !/^[a-z]{2,4}-[wp]?\d{2,3}$/.test(it.id)) err(f, it.id, 'id must look like ph-001, ph-w01 (written) or ph-p01 (worked problem)');
+    if (ids.has(it.id)) err(f, it.id, 'duplicate id (also in ' + ids.get(it.id) + ')');
+    ids.set(it.id, basename(f));
+    if (!TOPICS.includes(it.t)) err(f, it.id, 'unknown topic ' + it.t);
+    counts[it.t] = counts[it.t] || { mcq: 0, sa: 0, wp: 0 };
+    if (it.kind !== 'wp') text(f, it, 'q', 25, 700);
+    if (it.kind === 'wp') {
+      // a worked problem: a stem, the steps of the solution in order, and the final answer
+      counts[it.t].wp++;
+      text(f, it, 'q', 40, 1400);
+      if (!Array.isArray(it.steps) || it.steps.length < 2 || it.steps.length > 12) err(f, it.id, 'steps must be a list of 2 to 12 solution steps');
+      else it.steps.forEach((p, k) => { if (typeof p !== 'string' || p.length < 15) err(f, it.id, 'step ' + (k + 1) + ' is missing or too short'); else if (p.length > 900) err(f, it.id, 'step ' + (k + 1) + ' is too long'); else for (const b of BANNED) if (b.test(p)) err(f, it.id, 'step ' + (k + 1) + ' matches banned pattern ' + b); });
+      text(f, it, 'ans', 2, 400);
+      if (it.x !== undefined) text(f, it, 'x', 20, 1300);
+      if (it.marks !== undefined && (!Number.isInteger(it.marks) || it.marks < 2 || it.marks > 25)) err(f, it.id, 'marks must be an integer from 2 to 25');
+      continue;
+    }
+    if (it.kind === 'sa') {
+      counts[it.t].sa++;
+      if (!Number.isInteger(it.marks) || it.marks < 3 || it.marks > 8) err(f, it.id, 'marks must be an integer from 3 to 8');
+      if (!Array.isArray(it.points) || it.points.length !== it.marks) err(f, it.id, 'points must have one entry per mark');
+      else it.points.forEach(p => { if (typeof p !== 'string' || p.length < 12) err(f, it.id, 'a marking point is missing or too short'); });
+      text(f, it, 'x', 200, 1300);
+    } else {
+      counts[it.t].mcq++;
+      if (![1, 2, 3].includes(it.lv)) err(f, it.id, 'lv must be 1, 2 or 3');
+      if (!Array.isArray(it.o) || it.o.length !== 4) { err(f, it.id, 'o must have exactly 4 options'); continue; }
+      const seen = new Set();
+      it.o.forEach((o, k) => {
+        if (typeof o !== 'string' || !o.trim()) err(f, it.id, 'option ' + k + ' is empty');
+        else { if (o.length > 220) err(f, it.id, 'option ' + k + ' is too long'); for (const b of BANNED) if (b.test(o)) err(f, it.id, 'option ' + k + ' matches banned pattern ' + b); }
+        if (seen.has(String(o).trim().toLowerCase())) err(f, it.id, 'two options are the same');
+        seen.add(String(o).trim().toLowerCase());
+      });
+      if (!Number.isInteger(it.a) || it.a < 0 || it.a > 3) err(f, it.id, 'a must be 0, 1, 2 or 3');
+      else pos[it.a]++;
+      text(f, it, 'x', 80, 900);
+    }
+  }
+  console.log(basename(f) + ': ' + arr.length + ' items, correct answer positions ' + pos.join('/'));
+}
+console.log('\nBy topic:');
+for (const t of TOPICS) if (counts[t]) console.log('  ' + t.padEnd(14) + counts[t].mcq + ' multiple choice, ' + counts[t].sa + ' written, ' + counts[t].wp + ' worked');
+console.log('\n' + total + ' items, ' + bad + ' problems');
+process.exit(bad ? 1 : 0);

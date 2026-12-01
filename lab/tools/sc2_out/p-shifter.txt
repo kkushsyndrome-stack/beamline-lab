@@ -1,0 +1,4 @@
+p-shifter none: peak at depth 15.74 +- 0.00 cm, R80 15.91 +- 0.00, lateral width at half height at the peak 0.84 +- 0.00 cm  (19 s, 7847 hist/s)
+p-shifter far: peak at depth 12.25 +- 0.00 cm, R80 12.43 +- 0.00, lateral width at half height at the peak 1.23 +- 0.00 cm  (17 s, 8721 hist/s)
+p-shifter mid: peak at depth 12.25 +- 0.00 cm, R80 12.43 +- 0.00, lateral width at half height at the peak 1.00 +- 0.00 cm  (17 s, 8821 hist/s)
+p-shifter near: peak at depth 12.26 +- 0.00 cm, R80 12.43 +- 0.00, lateral width at half height at the peak 0.84 +- 0.00 cm  (17 s, 8990 hist/s)

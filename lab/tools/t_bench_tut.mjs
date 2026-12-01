@@ -1,0 +1,26 @@
+// Reproduces the numeric answers of the tutorial "benchowncurve" (src/content/t_bench.js) on the bench itself, and checks the tutorial's schema
+// and that its id is unique. Uses 1.5 million histories (a full 6 million run takes about three minutes); the tolerances cover that count.
+//   node tools/t_bench_tut.mjs [histories]
+import { boot } from './dom.mjs';
+const app = boot({ mods: ['mods/a_beams.js'], content: 'all', quiet: true });
+const BL = app.BL, B = BL.B, bench = BL.bench, M = BL.metrics;
+let bad = 0, n = 0;
+const ok = (c, m, x) => { n++; if (!c) { bad++; console.log('FAIL  ' + m + (x ? ' (' + x + ')' : '')); } else console.log('ok    ' + m + (x ? ' (' + x + ')' : '')); };
+const T = BL.TUTORIALS.filter(t => t.id === 'benchowncurve');
+ok(T.length === 1, 'the tutorial is registered once');
+const t = T[0];
+ok(BL.TUTORIALS.map(x => x.id).filter((v, i, a) => a.indexOf(v) !== i).length === 0, 'tutorial ids are unique');
+ok(t.steps.length === 4 && t.steps.every(s => s.h && s.body) && t.steps.some(s => s.go && s.go[0] === 'bench-pdd'), 'four steps, each with heading and body; one links to bench-pdd');
+ok(BL.MODULES.some(m => m.id === 'photonbeams') && t.refs.every(r => BL.REFS[r[0]]), 'its module and references exist');
+const N = Number(process.argv[2]) || 1500000;
+bench.load(BL.resolveScene(BL.sceneById('pdd'))); B.seed(21);
+const t0 = Date.now(); for (let k = 0; k < N / 100000; k++) B.run(bench.W, bench.beams, 100000);
+const c = bench.depthCurve(), pk = M.peak(c.dose), sm = M.smooth(c.dose), at = d => 100 * M.at(sm, d) / pk.v;
+const d10 = at(10), d20 = at(20), tpr = 1.2661 * d20 / d10 - 0.0595;
+console.log(`(${N} histories, ${((Date.now() - t0) / 1000).toFixed(0)} s: dmax ${pk.x.toFixed(2)}, D5 ${at(5).toFixed(1)}, D10 ${d10.toFixed(1)}, D20 ${d20.toFixed(1)}, TPR ${tpr.toFixed(3)})`);
+const a1 = t.steps[0].ask, a2 = t.steps[1].ask;
+ok(Math.abs(d10 - a1.ans) <= a1.tol, 'step 1: dose at 10 cm is ' + a1.ans + ' within ' + a1.tol, d10.toFixed(2));
+ok(Math.abs(tpr - a2.ans) <= a2.tol, 'step 2: TPR20,10 is ' + a2.ans + ' within ' + a2.tol, tpr.toFixed(4));
+ok(typeof t.steps[2].ask.model === 'string' && typeof t.steps[3].ask.model === 'string', 'steps 3 and 4 are open questions with model answers');
+console.log(n + ' checks, ' + bad + ' failed');
+process.exit(bad ? 1 : 0);

@@ -1,0 +1,4 @@
+laminated conc: transmitted share 0.0337 +- 0.00020, mean photon energy 1.69 +- 0.01 MeV  (38 s, 38991 hist/s)
+laminated feconc: transmitted share 0.00610 +- 0.000046, mean photon energy 1.70 +- 0.01 MeV  (30 s, 49366 hist/s)
+laminated concfe: transmitted share 0.00635 +- 0.00010, mean photon energy 1.85 +- 0.01 MeV  (31 s, 49040 hist/s)
+laminated fe: transmitted share 0.00000575 +- 0.0000032, mean photon energy NaN +- NaN MeV  (30 s, 50847 hist/s)

@@ -1,0 +1,31 @@
+/* Beamline Lab tutorial for the own-data feature of the proton and ion lab: load a measured depth-dose curve, set it beside
+   the model Bragg peak, and read R80, R90, the distal fall-off and the range difference. The numbers were worked out through
+   BL.particles (ownSample, ownCurve, compareOwn) and are checked again by tools/t_w2part.mjs. The sample curve is synthetic. */
+(function () {
+  'use strict';
+  const BL = window.BL;
+  BL.addTutorial({ id: 'w2ptown', title: 'Comparing your measured Bragg peak with the model', area: 'particles', level: 2, minutes: 35,
+    summary: 'Load a depth-dose curve (the built-in synthetic sample if you have no data), overlay it on the model peak, and read R90, R80, the distal fall-off and the range difference against a typical 1 mm tolerance.',
+    modules: ['protonphysics'],
+    needs: 'The pristine Bragg peak, the distal depths R90 and R80, and range straggling as the cause of the fall-off width.',
+    steps: [
+      { h: 'Set up the model', go: ['particles-bragg', 'Open the Bragg peak page'],
+        body: `<p><b>Purpose.</b> A range check in the clinic compares a measured depth-dose curve with the expected one. Here the expected curve is the model of this page, and the measured curve is yours.</p>
+        <p><b>Set-up.</b> On the Bragg peak page set <b>Proton energy</b> to <b>150</b> MeV and <b>Energy spread</b> to <b>0.3</b> % of E (a typical value for a scanned beam, not a machine's). The controls are in the left rail.</p>
+        <p><b>What can go wrong.</b> Comparing a measurement with a model set to a different energy or spread: part of any difference you see is then the set-up, not the beam.</p>` },
+      { h: 'Load a curve',
+        body: `<p>In <b>My own depth-dose curve</b> (or the toolbar button) choose <b>Load my own curve</b>. If you have your own table of depth and dose, drop it in, choose mm or cm for the depth column and map the columns. If you do not, press the sample button of the dialog: it gives a synthetic curve (not a measurement) made from this model with a 0.7 mm depth offset and 1.2% noise.</p>
+        <p><b>What to look for.</b> The curve is drawn as a dashed line with markers over the model, both scaled so that their peaks are 100%. Four tiles give your R80, R90 and distal fall-off with the model values underneath, and the range difference with a tolerance badge.</p>`,
+        ask: [{ q: 'What is the R80 of the sample curve, in mm?', ans: 158.2, tol: 0.3, unit: 'mm', why: `<p>158.2 mm: the depth beyond the peak where the dose has fallen to 80% of the peak, read by linear interpolation between neighbouring readings. The peak itself is a parabola through the top three points, so one noisy reading does not set it.</p>` },
+          { q: 'What is the distal fall-off, 80% to 20%, of the sample curve, in mm?', ans: 2.56, tol: 0.2, unit: 'mm', why: `<p>2.56 mm. The noise (1.2% of the local dose) moves the 20% crossing by a fraction of a millimetre, which is why a fall-off from one scan has an uncertainty of its own.</p>` }] },
+      { h: 'Read the difference',
+        body: `<p>Read the <b>Range difference, mine minus model (R80)</b> tile and the table under it. The model R80 at 150 MeV and 0.3% spread is 157.6 mm.</p>
+        <p><b>What to look for.</b> The sample is deeper than the model by about 0.7 mm, which is inside a 1 mm tolerance. The tolerance column holds typical teaching values (1 mm for the depths and the fall-off, 5 percentage points for the entrance dose), not those of a protocol.</p>`,
+        ask: [{ q: 'What is the range difference (mine minus model, R80), in mm?', ans: 0.65, tol: 0.15, unit: 'mm', why: `<p>+0.65 mm. A positive number means your curve stops deeper than the model.</p>` },
+          { q: 'At what proton energy does the model R80 equal that of the sample curve, in MeV?', ans: 150.36, tol: 0.15, unit: 'MeV', why: `<p>150.36 MeV. Press <b>Set the model energy to match</b> to set it. The energy is 0.36 MeV above the set value: range goes as about the 1.75th power of energy in this energy band (the fit on the Range page), so 0.65 mm in 157.6 mm is 0.41%, and 0.41% / 1.75 is 0.24% of 150 MeV, which is 0.35 MeV.</p>` }] },
+      { h: 'What would explain a range difference?',
+        body: `<p>You have measured R80 0.65 mm deeper than the model. Before calling it a beam energy error, think about what else sits in the chain from the nominal energy to your reading.</p>`,
+        ask: { q: 'List three causes other than the beam energy that could give a range difference of this size, and say how you would check each.', model: `<p>Three causes, each with a check:</p><ul><li><b>Depth set-up.</b> The zero of the depth scale is the water surface; a 0.7 mm error in finding it is a 0.7 mm error in R80. Check by scanning in from the surface with the detector's effective point of measurement, and by repeating the surface set-up.</li><li><b>Detector effective point and water-equivalent thickness.</b> The entrance window of a plane-parallel chamber, or a plastic phantom, has a water-equivalent thickness that is not its geometric thickness. Check against the manufacturer-independent water-equivalent thickness measured in the beam.</li><li><b>Density and temperature.</b> The water temperature and the air in the beam path change the range by a few tenths of a millimetre at most; the mean excitation energy assumed for water changes range by about a millimetre between published values. Check the temperature and compare with the same measurement on another day.</li></ul><p>A range difference of 0.65 mm is inside a typical 1 mm tolerance, but the point of the check is to know which of these is responsible before the next one drifts.</p>` } }],
+    wrap: `<p>Take-away: R80 and R90 are read from the distal edge of the same curve in the same way for the model and for a measurement, so the comparison is fair only if the depth scale, the detector and the beam settings are the same. A real comparison adds the detector's response at high LET and the uncertainty of the depth set-up, neither of which this page models.</p>`,
+    refs: [['paganetti2012', 'range uncertainties in proton therapy'], ['icru78', 'proton-beam therapy reporting']] });
+})();

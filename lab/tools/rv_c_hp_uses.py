@@ -1,0 +1,36 @@
+"""Reviewer's independent recomputation for c_hp_uses (hpmedicaluse, hpindustrial, hpnuclear). Writes nothing. Run: py -3 tools/rv_c_hp_uses.py"""
+import math
+L2 = math.log(2)
+def p(name, v, unit=''): print(f'{name:58s} {v:.5g} {unit}')
+h = lambda t, T: 2 ** (-t / T)
+# medical
+p('8 mSv in y background', 8 / 2.4, 'y'); p('risk 8 mSv x 0.05', 8e-3 * 0.05); p('1 in', 1 / (8e-3 * 0.05))
+p('DLP', 12 * 40, 'mGy cm'); p('E', 12 * 40 * 0.015, 'mSv')
+p('skin Ki', 150 / 150, 'Gy'); p('skin with 1.35', 150 / 150 * 1.35, 'Gy'); p('wrong 0.74', 1 / 1.35); p('wrong 202', 150 * 1.35)
+bh = 0.25 * 8 * 46; p('beam-on h', bh); p('eye mSv', 1.5 * bh); p('transmission', 20 / (1.5 * bh)); p('reduction', 1.5 * bh / 20); p('under apron', 1.5 * bh * 0.04)
+p('F18 370 MBq after 60 min', 370 * h(60, 109.8), 'MBq'); p('F18 0.3 GBq at 1 m', 0.14 * 0.3 * 1000, 'uGy/h'); p('2 m', 0.14 * 0.3 * 250)
+p('Tc 480->1 MBq', 6.01 * math.log2(480), 'h'); p('10 half-lives Tc', 60.1); p('24 half-lives', 24 * 6.01)
+r = 0.11 * 370; p('HDR at 1 m', r, 'mGy/h'); p('0.5 m', r * 4); p('2 m', r / 4); p('30 s at 0.5 m', r * 4 / 120, 'mGy'); p('30 s at 1 m', r / 120)
+tau = 5 * 24 / L2; p('tau', tau, 'h'); p('0.25', 20 * .25 * tau / 1000, 'mSv'); p('0.5', 20 * .5 * tau / 1000)
+ro = 1000 / (.5 * tau); p('rate for 1 mSv', ro); p('days', 5 * math.log2(20 / ro))
+# industrial
+d = 0.11 * 1850; p('Ir 1.85 TBq 1 m', d, 'mGy/h'); p('1 mSv s', 3600 / d); p('20 mSv s', 20 * 3600 / d); p('2 m 1 mSv s', 4 * 3600 / d)
+p('wrong TBq 1.85 GBq: h', 1 / (0.11 * 1.85))
+rr = math.sqrt(d * 1000 / 7.5); p('distance', rr, 'm'); p('shield 1/32 distance', rr / math.sqrt(32)); p('shield rate', d / 32); p('sqrt1000', math.sqrt(1000))
+co = 0.31 * 1e6; p('Co 1 PBq Gy/h', co / 1000); p('4 Gy s', 4 / (co / 1000) * 3600); p('x10 s', 4.6)
+mu = 0.0632; p('water HVL', L2 / mu, 'cm'); p('5 m transmission', math.exp(-mu * 500))
+cs = 0.078 * 0.37; p('Cs 370 MBq 1 m', cs * 1000, 'uGy/h'); p('0.5 m', cs * 4000); p('3 min', cs * 4000 / 20)
+E = 59.54e3 * 1.602e-19; k = 0.359 / (4 * math.pi * 1e4) * E * 0.0304 * 1000 * 37e3 * 3600; p('Am 37 kBq nGy/h', k * 1e9); p('per y uGy', k * 8766 * 1e6)
+Em = 1.71; R = 0.412 * Em ** (1.265 - 0.0954 * math.log(Em)); p('KP range', R); p('Perspex cm', R / 1.18); p('E/2 cm', Em / 2 / 1.18)
+C0 = 200 * h(6.0, 6.01); p('C0 kBq/mL', C0); Q = 60 * C0 * 1000 / 0.5; p('Q m3/min', Q / 1e6); p('m3/s', Q / 1e6 / 60); p('activity MBq', 2400 * C0 / 1000); p('Q 0.45', Q / 1e6 / .9)
+# nuclear
+fw = 1 / (200e6 * 1.602e-19); p('fissions/s/W', fw); p('20 MW', 20e6 * fw)
+lam = L2 / (30.17 * 365.25 * 86400); R_ = 100e6 * fw * .062; p('R Cs', R_); p('Cs 1 y PBq', R_ * (1 - math.exp(-lam * 365.25 * 86400)) / 1e15); p('fraction sat %', 100 * (1 - math.exp(-lam * 365.25 * 86400)))
+a238 = L2 / (4.468e9 * 365.25 * 86400) * 6.022e23 / 238.05 / 1e3; a235 = L2 / (7.04e8 * 365.25 * 86400) * 6.022e23 / 235.04 / 1e3
+p('U-238 kBq/g', a238); p('U-235 kBq/g', a235); p('natural U kBq/g (mass fractions)', a238 * .9927 * 2 + a235 * .0072); p('ore 0.1% Ra-226 kBq/kg', a238 * .9927 * 1)
+p('job: no shield', 4 * 6 * 2.5); p('with', 2 * 1 * 2.5 + 4 * 6 * .6); p('saving', 60 - (5 + 14.4)); p('breakeven h', (60 - 14.4) / 5); p('stay', 5 / 2.5, 5 / .6)
+p('conc 2 m g/cm2', 200 * 2.35); p('exp(-4.7)', math.exp(-4.7)); p('TVL g', 100 * math.log(10)); p('TVL cm', 100 * math.log(10) / 2.35)
+A = 5e9 * (1 - 2 ** -2) / 1e9; p('Na A GBq', A); A24 = A * h(24, 15); p('after 24 h', A24); p('rate 0.5 m', .44 * A24 / .25); a_need = .025 * .25 / .44; p('need GBq', a_need); p('cool h', 15 * math.log2(A / a_need))
+p('Co 400->0.1 half-lives', math.log2(4000)); p('y', 5.27 * math.log2(4000)); p('Mn-56 h', 2.58 * math.log2(4000)); p('44 y', 5.27 * math.log(4000))
+p('Co-60 4 half-lives', 4 * 5.27)
+p('Ir-192 HVL pb 25mm', 5 * 5)

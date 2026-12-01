@@ -1,0 +1,4 @@
+block open: shallow under/open 1.0080 +- 0.0154, deep under/open 1.0057 +- 0.0098  (49 s, 40650 hist/s)
+block pb3: shallow under/open 0.2692 +- 0.0049, deep under/open 0.2753 +- 0.0049  (177 s, 11283 hist/s)
+block pb5: shallow under/open 0.1202 +- 0.0018, deep under/open 0.1301 +- 0.0061  (220 s, 9088 hist/s)
+block pb7: shallow under/open 0.0568 +- 0.0014, deep under/open 0.0758 +- 0.0014  (227 s, 8797 hist/s)

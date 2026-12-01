@@ -1,0 +1,477 @@
+[
+ {
+  "id": "dfm-001",
+  "t": "fluoroscopy",
+  "lv": 1,
+  "q": "An interventional fluoroscopy system displays the cumulative air kerma at a reference point. Under the usual convention, where is the interventional reference point (the point at which Ka,r is defined)?",
+  "o": [
+   "At the entrance surface of the patient, on the central ray",
+   "At the isocentre of the C-arm",
+   "On the central ray, about 15 cm from the isocentre towards the x-ray focus",
+   "At the entrance plane of the image receptor"
+  ],
+  "a": 2,
+  "x": "The convention fixes the point geometrically, not by the patient: on the central ray about 15 cm from the isocentre towards the focal spot, free in air (no table, pad or patient backscatter). It only approximates the real skin entry point, which depends on patient size and table height. The patient surface (A) is not at a fixed distance; the isocentre (B) is the rotation centre of the arm; the receptor plane (D) is where the dose rate is controlled, far from the patient."
+ },
+ {
+  "id": "dfm-002",
+  "t": "fluoroscopy",
+  "lv": 1,
+  "q": "Which image defect is a feature of the image intensifier but is absent from a flat-panel detector?",
+  "o": [
+   "Pincushion and S distortion",
+   "Lag from charge trapping in the photodiodes",
+   "Defective (dead) pixels",
+   "Electronic readout noise at low dose"
+  ],
+  "a": 0,
+  "x": "The curved input screen and electron optics of an image intensifier give pincushion distortion, and stray magnetic fields add S distortion; a flat panel has a plane, pixelated receptor and so none. Flat panels still show lag and ghosting (B), defective pixels that are mapped and corrected (C), and electronic noise that limits very low-dose images (D)."
+ },
+ {
+  "id": "dfm-003",
+  "t": "fluoroscopy",
+  "lv": 1,
+  "q": "In automatic dose-rate control for pulsed fluoroscopy, which quantity does the system try to hold approximately constant as the patient thickness changes?",
+  "o": [
+   "The tube voltage",
+   "The tube current",
+   "The air kerma rate at the patient entrance surface",
+   "The air kerma per frame (or rate) at the image receptor"
+  ],
+  "a": 3,
+  "x": "The control loop measures the receptor signal in a region of interest and adjusts kV, current, pulse width and sometimes filtration to hold it near a target. kV and current are what it varies, not what it holds (A, B). The patient entrance air kerma rate must rise as the patient gets thicker (C), which is exactly why large patients receive high skin dose rates."
+ },
+ {
+  "id": "dfm-004",
+  "t": "fluoroscopy",
+  "lv": 1,
+  "q": "Why is added copper filtration (typically a few tenths of a millimetre) used in interventional fluoroscopy beams?",
+  "o": [
+   "It increases the iodine contrast",
+   "It removes low-energy photons that add to skin dose but contribute little to the image",
+   "It reduces the heat load on the x-ray tube",
+   "It makes a collimator unnecessary"
+  ],
+  "a": 1,
+  "x": "Low-energy photons are mostly absorbed in the patient and never reach the receptor, so removing them lowers entrance air kerma for the same receptor signal. Copper does not raise iodine contrast; the harder beam lowers it (A). It increases the tube loading, since more mA or time is needed (C). It does not replace collimation (D)."
+ },
+ {
+  "id": "dfm-005",
+  "t": "fluoroscopy",
+  "lv": 2,
+  "q": "In digital subtraction angiography the mask and contrast images are subtracted after a logarithmic transformation. What is the main reason?",
+  "o": [
+   "To increase the contrast of bone in the subtracted image",
+   "To halve the noise in the subtracted image",
+   "So that the iodine signal depends on the iodine thickness but not on the thickness of the overlying tissue",
+   "To correct pincushion distortion before subtraction"
+  ],
+  "a": 2,
+  "x": "Each image is ln I = ln I0 minus the sum of mu times t along the ray. Subtracting two logarithmic images cancels the common terms (bone and soft tissue) and leaves only the iodine term, which in the ideal monoenergetic case depends on the iodine thickness alone. Subtraction does not reduce noise; it raises it by the square root of 2 (B). It is meant to remove bone, not enhance it (A), and it is unrelated to distortion (D)."
+ },
+ {
+  "id": "dfm-006",
+  "t": "fluoroscopy",
+  "lv": 2,
+  "q": "A fluoroscopy unit applies recursive temporal filtering with a large weight on the previous output frames. Compared with no filtering, what is the expected result?",
+  "o": [
+   "Lower noise and lower patient dose",
+   "Lower noise in static regions, with lag and blur of moving devices",
+   "Higher noise but better temporal resolution",
+   "The same noise but lower spatial resolution"
+  ],
+  "a": 1,
+  "x": "Averaging over frames lowers the variance of noise in anything that is stationary, at the cost of lag: moving guide wires or catheters smear. The patient dose does not change, because the filter acts on the displayed image and not on the exposure (A). Noise falls rather than rises, and temporal resolution gets worse, not better (C). Spatial resolution of static detail is not affected (D)."
+ },
+ {
+  "id": "dfm-007",
+  "t": "fluoroscopy",
+  "lv": 2,
+  "q": "A pulsed fluoroscopy unit is changed from 30 to 15 pulses per second. The dose per pulse (set by the dose-rate control target) is unchanged. What happens?",
+  "o": [
+   "The air kerma rate and KAP rate halve; noise in each frame is unchanged",
+   "The air kerma rate halves and the noise in each frame doubles",
+   "The air kerma rate is unchanged because the control compensates, and frame noise falls",
+   "The dose per pulse doubles to hold the image brightness"
+  ],
+  "a": 0,
+  "x": "Air kerma per pulse is fixed by the target, so the rate is proportional to the number of pulses per second and halves. Each frame has the same quantum noise because it uses the same dose. What changes is temporal sampling: the moving image is jerkier and the eye integrates fewer frames. The control targets dose per frame, not dose per second, so it does not compensate (C, D)."
+ },
+ {
+  "id": "dfm-008",
+  "t": "fluoroscopy",
+  "lv": 2,
+  "q": "A kerma-area product meter is mounted at the tube housing. Ignoring air attenuation and scatter, its reading for a given exposure would be the same if it were placed at another distance from the focus. Why?",
+  "o": [
+   "The chamber response does not depend on energy",
+   "The table absorbs the same fraction of the beam wherever the chamber is",
+   "The chamber integrates over time, so its position does not matter",
+   "Air kerma falls as the inverse square of distance while the beam area rises as the square of distance"
+  ],
+  "a": 3,
+  "x": "KAP is the product of air kerma and beam area. Moving away from the focus reduces the kerma by 1/d squared and enlarges the area by d squared, so the product is constant. This is why KAP is a property of the beam leaving the tube, not of where the patient is. Energy response, table absorption and time integration affect calibration but not this invariance."
+ },
+ {
+  "id": "dfm-009",
+  "t": "fluoroscopy",
+  "lv": 3,
+  "q": "An image-intensifier system under automatic dose-rate control is switched from its 23 cm field to its 15 cm field. The output brightness is held by raising the input air kerma rate in proportion to the ratio of input areas. By about what factor does the patient entrance air kerma rate rise?",
+  "o": [
+   "1.5",
+   "2.35",
+   "3.6",
+   "5.5"
+  ],
+  "a": 1,
+  "x": "The input areas scale as the squares of the field diameters, so the factor is (23/15) squared = 2.35. The simple ratio of diameters, 1.5, forgets that the area is what matters (A). 3.6 is the cube, and 5.5 is the fourth power of the diameter ratio; neither follows from the area argument. Real units may differ somewhat because the control curves are built by the manufacturer, which is why the physicist measures it."
+ },
+ {
+  "id": "dfm-010",
+  "t": "fluoroscopy",
+  "lv": 3,
+  "q": "A procedure reports a cumulative air kerma of 2.0 Gy at the reference point. The table and pad transmit 80% of the beam and the backscatter factor is 1.3. Ignoring distance and calibration corrections, and assuming the dose all falls on one skin site, what is the best estimate of peak skin dose?",
+  "o": [
+   "1.6 Gy",
+   "2.6 Gy",
+   "2.1 Gy",
+   "3.3 Gy"
+  ],
+  "a": 2,
+  "x": "Peak skin dose = 2.0 Gy x 0.80 (table and pad transmit 80%) x 1.3 (backscatter) = 2.08 Gy, about 2.1 Gy. 1.6 Gy forgets the backscatter; 2.6 Gy forgets the table; 3.3 Gy divides by the transmission, wrongly treating it as an extra factor that raises the dose."
+ },
+ {
+  "id": "dfm-011",
+  "t": "fluoroscopy",
+  "lv": 3,
+  "q": "With the dose-rate control holding the dose rate at the detector constant and the patient fixed, the operator moves the detector from SID 100 cm to 125 cm (focus-to-skin distance unchanged). By what factor does the patient entrance air kerma rate change?",
+  "o": [
+   "It rises by about 1.56",
+   "It rises by 1.25",
+   "It falls to about 0.64",
+   "It is unchanged"
+  ],
+  "a": 0,
+  "x": "To keep the same air kerma at a detector that is further from the focus the tube output must rise by (125/100) squared = 1.56, and the skin, at a fixed distance, receives that increase. 1.25 forgets the square (B). The value 0.64 is the factor by which the receptor signal would fall if the tube output were left unchanged, not the change in output needed to hold it (C). Keeping the detector close to the patient is a standard dose-saving habit."
+ },
+ {
+  "id": "dfm-012",
+  "t": "mammography",
+  "lv": 1,
+  "q": "Which pair of nominal focal spot sizes is typical for a mammography tube?",
+  "o": [
+   "0.6 mm and 1.2 mm",
+   "0.3 mm and 0.1 mm",
+   "1.0 mm and 2.0 mm",
+   "0.05 mm and 0.01 mm"
+  ],
+  "a": 1,
+  "x": "Mammography uses a broad focus of about 0.3 mm for contact views and a fine focus of about 0.1 mm for magnification views, because fine detail needs low geometric unsharpness. The 0.6 and 1.2 mm pair is typical of general radiography; the larger pair is far too coarse; the smallest pair would not carry the tube loading needed."
+ },
+ {
+  "id": "dfm-013",
+  "t": "mammography",
+  "lv": 1,
+  "q": "On a mammography unit the cathode end of the tube is positioned towards the chest wall. What is the reason?",
+  "o": [
+   "The electrons then strike the anode at a larger angle",
+   "The cathode side is cooler, so it spares the chest wall",
+   "It reduces backscatter from the chest",
+   "The heel effect makes the beam more intense on the cathode side, matching the thicker tissue near the chest wall"
+  ],
+  "a": 3,
+  "x": "The anode heel effect reduces the intensity on the anode side, because photons leaving at a shallow angle pass through more of the target. Placing the cathode on the chest-wall side puts the more intense beam where the compressed breast is thickest and the beam must penetrate more tissue. Anode angle, cooling and backscatter do not determine the orientation."
+ },
+ {
+  "id": "dfm-014",
+  "t": "mammography",
+  "lv": 1,
+  "q": "Which dose quantity is used in mammography to estimate the risk of radiation-induced breast cancer?",
+  "o": [
+   "Mean (average) glandular dose",
+   "Kerma-area product",
+   "Dose-length product",
+   "Peak skin dose"
+  ],
+  "a": 0,
+  "x": "Radiosensitive tissue in the breast is the glandular tissue, so the dose quantity is the mean glandular dose, calculated from the incident air kerma with conversion factors. KAP is used in fluoroscopy and general radiography, DLP in CT, and peak skin dose in interventional fluoroscopy for deterministic skin effects."
+ },
+ {
+  "id": "dfm-015",
+  "t": "mammography",
+  "lv": 1,
+  "q": "Which statement about breast compression is correct?",
+  "o": [
+   "It raises the glandular dose because the tissue is denser",
+   "It increases scatter by bringing tissue closer to the detector",
+   "It reduces thickness, which lowers scatter and dose and separates overlapping tissue",
+   "It makes automatic exposure control unnecessary because thickness is fixed"
+  ],
+  "a": 2,
+  "x": "Compression reduces the thickness the beam must cross, so less dose and less scatter are needed, spreads superimposed structures, reduces motion and gives more even thickness. It does not raise the glandular dose (A) and lowers rather than raises scatter (B). The exposure still depends on tissue composition, so AEC is still needed (D)."
+ },
+ {
+  "id": "dfm-016",
+  "t": "mammography",
+  "lv": 2,
+  "q": "A molybdenum target is used with a molybdenum filter at about 28 kV. What does the filter do to the spectrum?",
+  "o": [
+   "It absorbs the characteristic K lines and passes the continuum",
+   "It absorbs photons below 15 keV only",
+   "It shifts the characteristic lines to higher energy",
+   "It passes the K lines near 17.5 and 19.6 keV but strongly attenuates photons above its K edge near 20 keV"
+  ],
+  "a": 3,
+  "x": "The filter has a K absorption edge at about 20.0 keV. The Mo K x-rays lie just below the edge and are transmitted; photons just above it are absorbed much more strongly, so the high-energy bremsstrahlung tail that would reduce contrast and add dose is cut. The result is a nearly monochromatic beam. A filter cannot change the energy of photons (C) and the filter does absorb soft photons, but \"only\" is wrong: its distinctive action is above the K edge (B)."
+ },
+ {
+  "id": "dfm-017",
+  "t": "mammography",
+  "lv": 2,
+  "q": "Why is an anti-scatter grid normally not used in magnification mammography?",
+  "o": [
+   "The air gap between the breast and receptor already removes much of the scatter",
+   "The grid would blur the image of the fine focal spot",
+   "The higher kV used produces no scatter",
+   "A grid cannot be focused for the shorter object distance"
+  ],
+  "a": 0,
+  "x": "In magnification the breast is raised well above the receptor, so most scattered photons miss the receptor. The grid would add dose without much benefit. A grid does not interact with the focal spot size (B), scatter does not disappear at higher kV (C), and the grid focus depends on the focus-to-receptor distance, which does not change in the magnification mode (D)."
+ },
+ {
+  "id": "dfm-018",
+  "t": "mammography",
+  "lv": 2,
+  "q": "A thick, dense breast is imaged by a system in fully automatic mode. Compared with a thin fatty breast, what will the AEC typically select?",
+  "o": [
+   "A lower kV and a Mo/Mo combination to preserve contrast",
+   "The same kV and mAs, with the density control raised",
+   "A higher kV and/or a harder target-filter combination such as W/Rh, which penetrates better and limits dose",
+   "A smaller focal spot and a longer exposure"
+  ],
+  "a": 2,
+  "x": "A thick or dense breast attenuates strongly, so the system raises the kV and moves to a harder spectrum (Rh or Ag filter, or a W target) to get enough penetration within an acceptable dose and exposure time. A softer beam would give more contrast but a prohibitive dose (A). The exposure is not left unchanged (B). The focal spot is set by the view type, not by thickness (D)."
+ },
+ {
+  "id": "dfm-019",
+  "t": "mammography",
+  "lv": 2,
+  "q": "In breast tomosynthesis, widening the total angular range of the projections (other factors unchanged) mainly:",
+  "o": [
+   "Improves in-plane resolution but worsens depth resolution",
+   "Improves depth resolution, so structures away from the focal plane are blurred out more strongly",
+   "Reduces the number of reconstructed slices",
+   "Removes the need for filtering in the reconstruction"
+  ],
+  "a": 1,
+  "x": "Out-of-plane structures are displaced between projections in proportion to their distance from the focal plane and to tan of the angle, so a wider sweep spreads them over a larger area and removes them more completely from the slice. In-plane resolution is set mostly by the detector and focal spot (A). The slice interval is a reconstruction choice (C), and filtering is still required (D)."
+ },
+ {
+  "id": "dfm-020",
+  "t": "mammography",
+  "lv": 3,
+  "q": "A mammography unit in magnification mode has a 0.1 mm nominal focal spot and magnification 1.8. What is the geometric unsharpness at the receptor?",
+  "o": [
+   "0.056 mm",
+   "0.18 mm",
+   "0.10 mm",
+   "0.08 mm"
+  ],
+  "a": 3,
+  "x": "Geometric unsharpness is U = f (M minus 1) = 0.1 x 0.8 = 0.08 mm. The value 0.056 mm is f divided by M, 0.18 mm is f times M, and 0.10 mm is the focal spot itself, which would apply only for M = 2. The unsharpness is zero for contact (M = 1), and grows with magnification."
+ },
+ {
+  "id": "dfm-021",
+  "t": "mammography",
+  "lv": 3,
+  "q": "The incident air kerma at the top surface of a breast is 6.0 mGy. The conversion factor g is 0.20 mGy per mGy, the glandularity correction c is 1.05 and the spectrum factor s is 1.00. What is the mean glandular dose?",
+  "o": [
+   "1.26 mGy",
+   "1.20 mGy",
+   "6.3 mGy",
+   "7.5 mGy"
+  ],
+  "a": 0,
+  "x": "MGD = K x g x c x s = 6.0 x 0.20 x 1.05 x 1.00 = 1.26 mGy. 1.20 mGy leaves out the glandularity correction, 6.3 mGy forgets g and 7.5 mGy adds c and g instead of multiplying. The result is always much smaller than the incident air kerma, since g is of the order of 0.2."
+ },
+ {
+  "id": "dfm-022",
+  "t": "mammography",
+  "lv": 3,
+  "q": "The compressed thickness of a breast increases from 4 cm to 6 cm. Take an effective linear attenuation coefficient of 0.80 per cm at fixed kV, and ignore scatter. By about what factor must the incident exposure (mAs) rise to keep the receptor signal the same?",
+  "o": [
+   "1.5",
+   "2.2",
+   "5.0",
+   "11"
+  ],
+  "a": 2,
+  "x": "The primary transmission falls by exp(minus 0.80 x 2) over the extra 2 cm, so the exposure must rise by exp(1.6) = 4.95, about 5.0. The thickness ratio, 1.5, ignores the exponential (A); 2.2 is the factor for one extra centimetre, exp(0.8); 11 is the factor for three centimetres. In practice the AEC also raises kV, which limits the growth of dose."
+ },
+ {
+  "id": "dfm-w01",
+  "t": "fluoroscopy",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Compare an image intensifier with a flat-panel detector for fluoroscopy. [5 marks]",
+  "points": [
+   "Image intensifier: CsI input screen, photocathode, accelerated and focused electrons onto a small output phosphor, gain from acceleration and minification, viewed by a camera.",
+   "Flat panel: scintillator (usually CsI) on an amorphous-silicon photodiode and transistor array, read out electronically pixel by pixel.",
+   "The image intensifier has geometric distortion (pincushion, S distortion), vignetting and veiling glare; the flat panel has none of these.",
+   "The flat panel has a wider linear dynamic range and uniform response, but electronic noise limits it at the lowest doses and it has lag or ghosting; the intensifier has limited dynamic range.",
+   "Magnification: in an intensifier electron focusing selects a smaller field and raises the entrance rate roughly by the ratio of areas; in a flat panel a smaller area is read out or binned, and dose behaviour follows the manufacturer rule and is measured."
+  ],
+  "x": "An image intensifier converts x-rays in a CsI input screen to light, then photoelectrons that are accelerated and focused onto a small output phosphor; brightness gain comes from acceleration and minification, and the image is read by a camera. A flat panel uses a scintillator over an amorphous-silicon photodiode and thin-film-transistor array that is read out electronically. The intensifier suffers pincushion and S distortion, vignetting and veiling glare, and has a limited dynamic range; the flat panel has none of the geometric defects and a wide linear range, but electronic noise limits it at very low dose and charge trapping causes lag. For magnification the intensifier uses electron optics and needs a higher entrance rate roughly in proportion to the ratio of input areas; the flat panel uses a smaller readout region or binning, and the dose effect depends on the manufacturer curves and should be measured."
+ },
+ {
+  "id": "dfm-w02",
+  "t": "fluoroscopy",
+  "kind": "sa",
+  "marks": 6,
+  "q": "A patient has had a long interventional procedure, and the system reports a cumulative air kerma of 4.5 Gy at the reference point. Describe how you would estimate the peak skin dose and what the department should do next. [6 marks]",
+  "points": [
+   "Obtain Ka,r, the KAP, and the gantry angles and field sizes of each run from the dose report or the DICOM radiation dose structured report.",
+   "Correct Ka,r to the skin: calibration of the displayed value, inverse square from the reference point to the skin, table and pad transmission, and backscatter factor.",
+   "Account for overlap of fields and changes of angle (a dose-mapping program, or film or OSL under the patient) to find the fraction of the dose at the worst skin site.",
+   "State the uncertainty (of the order of 30% or more) and compare the estimate with the approximate thresholds for erythema, epilation and necrosis and with the local alert level.",
+   "Inform the operator and the referring doctor, advise the patient about skin effects, record the dose and arrange clinical follow-up of the skin (for example at two to four weeks).",
+   "Review the procedure for optimisation (pulse rate, magnification, field overlap, angle changes, collimation) and feed the lessons back to the operators."
+  ],
+  "x": "The estimate starts from the reported Ka,r. It is corrected for the calibration of the display, for the distance from the reference point to the skin by the inverse-square law, for the table and pad (typically 0.7 to 0.9 transmission) and for backscatter (typically 1.2 to 1.5), and then multiplied by the fraction of the dose delivered to the most exposed skin, found from the field and angle data, dose mapping or film. The result is compared with approximate thresholds (about 2 Gy for transient erythema, 3 Gy for epilation) and the local alert level, with an uncertainty of the order of 30% or more. The referring doctor and patient are told, the result is recorded, follow-up arranged, and the procedure reviewed so that dose can be reduced next time."
+ },
+ {
+  "id": "dfm-w03",
+  "t": "mammography",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Explain why the target, filter and tube voltage used in mammography differ from those in general radiography, and how they change with breast thickness. [5 marks]",
+  "points": [
+   "Breast tissues differ little in attenuation, so a low mean energy (about 17 to 25 keV, 25 to 32 kV) is needed to exploit the photoelectric effect for contrast.",
+   "A Mo target with a Mo filter passes the K lines at 17.5 and 19.6 keV and absorbs photons above the K edge at 20 keV, giving a nearly monochromatic beam.",
+   "Rh or Ag filters (K edges 23.2 and 25.5 keV), or a W target with a Rh or Ag filter, give a harder spectrum with more photons from 20 to 25 keV.",
+   "Thicker or denser breasts need more penetration, so kV rises and a harder target-filter is chosen, which limits mean glandular dose and exposure time.",
+   "Thin breasts use the lowest kV and Mo/Mo, which gives the best contrast at the lowest dose."
+  ],
+  "x": "General radiography uses tens of kV above this range with aluminium or copper filtration because the contrast between bone and soft tissue is large. In the breast the attenuation differences are small, so the beam must have a low mean energy (about 17 to 25 keV) where photoelectric absorption gives contrast. A molybdenum target with a molybdenum filter transmits the characteristic K lines at 17.5 and 19.6 keV and absorbs the bremsstrahlung above the filter K edge at 20 keV. Rhodium and silver filters have higher K edges and pass more of the 20 to 25 keV region, and a tungsten target relies on a filtered continuum. As the breast gets thicker or denser, the AEC raises the kV and uses a harder combination to limit dose; thin breasts are imaged at the lowest kV with Mo/Mo. A beryllium tube window, rather than glass, lets these low-energy photons out of the tube."
+ },
+ {
+  "id": "dfm-w04",
+  "t": "mammography",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Compare digital breast tomosynthesis with full-field digital mammography (2D). [6 marks]",
+  "points": [
+   "Principle: DBT takes a small number (about 9 to 25) of low-dose projections over a limited arc of the tube, and 2D takes a single projection.",
+   "Reconstruction (shift-and-add, filtered backprojection or iterative) forms slices about 1 mm apart, which reduces the masking of lesions by overlapping tissue.",
+   "Benefit: improved visibility of masses and distortions and fewer recalls caused by overlap.",
+   "Limitation: depth resolution is poor because of the limited angle (out-of-plane blur of about 2 delta-z tan theta), with artefacts such as ripple and streaks from dense objects.",
+   "Dose: a DBT view has a mean glandular dose similar to a 2D view (typically 1 to 2 mGy), so DBT plus 2D roughly doubles it; synthetic 2D images avoid the extra exposure.",
+   "Practical points: longer acquisition with some risk of motion blur, larger data volume and longer reading time, and a need for slice-based quality assurance."
+  ],
+  "x": "Tomosynthesis acquires many low-dose projections as the tube moves in an arc of about 15 to 50 degrees, and reconstructs slices parallel to the detector. By separating tissue in depth it reduces overlap and improves detection of masses and distortions, with fewer recalls. The in-plane resolution is close to 2D, but depth resolution is poor, since a structure at distance dz from the plane is blurred by about 2 dz tan theta, and dense objects produce ripple and streaks. The dose per view is similar to 2D (typically 1 to 2 mGy), so a combined study roughly doubles it unless a synthetic 2D image is used. The acquisition is longer, the data volumes large, and the quality assurance uses slice-based tests."
+ },
+ {
+  "id": "dfm-p01",
+  "t": "fluoroscopy",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A cardiac procedure reports a cumulative air kerma at the interventional reference point of Ka,r = 3.20 Gy. A check of the display shows that the true value is 8% higher than displayed. The focus is 63 cm from the reference point and 58 cm from the patient skin at the entrance site. The beam passes through a table and pad that transmit 85%. The backscatter factor is 1.35. From the recorded fields, 65% of the air kerma was delivered to the most irradiated skin site. Estimate the peak skin dose.",
+  "steps": [
+   "Correct the display: 3.20 Gy x 1.08 = 3.456 Gy.",
+   "Inverse square from the reference point (63 cm) to the skin (58 cm): (63/58) squared = 1.180, so the free-in-air value at the skin is 3.456 x 1.180 = 4.08 Gy.",
+   "Table and pad: the beam passes through them before reaching the skin, so multiply by 0.85: 4.08 x 0.85 = 3.47 Gy.",
+   "Backscatter from the patient adds dose at the skin: 3.47 x 1.35 = 4.68 Gy. This would be the peak skin dose if all the air kerma were delivered to one site.",
+   "Fraction at the hot spot: 4.68 x 0.65 = 3.04 Gy.",
+   "With an uncertainty of about 30% (typical for corrected estimates) the range is about 2.1 to 4.0 Gy.",
+   "Compare: the estimate is above the approximate threshold for early transient erythema (about 2 Gy) and in the range of a typical alert level (3 to 5 Gy), so the patient and referrer should be told and follow-up arranged."
+  ],
+  "ans": "Peak skin dose about 3.0 Gy (range about 2.1 to 4.0 Gy at +/-30%).",
+  "x": "Common mistakes: applying the inverse-square factor the wrong way round (the skin is nearer the focus than the reference point, so the dose is higher), applying the table transmission to a value that already includes it, omitting the backscatter factor, or treating Ka,r as the skin dose without the hot-spot fraction. Ka,r is a free-in-air quantity."
+ },
+ {
+  "id": "dfm-p02",
+  "t": "fluoroscopy",
+  "kind": "wp",
+  "marks": 6,
+  "q": "Two patients each have a recorded KAP of 100 Gy cm squared. In patient A the beam was held at the same site throughout, with a field of 12 cm x 12 cm at the reference point. In patient B the beam was held at one site with a field of 24 cm x 24 cm at the reference point. Calculate the mean air kerma at the reference point for each, estimate the skin dose at the entrance site using a backscatter factor of 1.3 and neglecting table and distance corrections, and say which patient is at greater risk of a deterministic skin effect. For patient A, also find the field size at a receptor 100 cm from the focus if the reference point is 60 cm from the focus.",
+  "steps": [
+   "Field areas at the reference point: A 12 x 12 = 144 cm squared; B 24 x 24 = 576 cm squared.",
+   "Mean air kerma Ka = KAP / area: A = 100/144 = 0.694 Gy; B = 100/576 = 0.174 Gy.",
+   "Skin dose with backscatter (x 1.3): A = 0.694 x 1.3 = 0.90 Gy; B = 0.174 x 1.3 = 0.23 Gy.",
+   "The two patients have the same KAP but patient A has about four times the skin dose, because the same energy is spread over one quarter of the area. Patient A is at greater risk of a deterministic effect (although 0.9 Gy is still below the erythema threshold of about 2 Gy).",
+   "Field at the receptor for A: the beam diverges linearly, so side = 12 cm x (100/60) = 20.0 cm.",
+   "Conclusion: KAP indicates total energy imparted (stochastic risk), not skin dose; use Ka,r with corrections, or a dose map, for the skin."
+  ],
+  "ans": "Ka = 0.694 Gy (A) and 0.174 Gy (B); skin doses about 0.90 Gy and 0.23 Gy; patient A is at greater skin risk; receptor field for A is 20 cm x 20 cm.",
+  "x": "Common mistake: assuming equal KAP means equal skin dose. If the beam is moved over several skin sites, the peak skin dose is lower than the single-site value, which is the upper limit used here."
+ },
+ {
+  "id": "dfm-p03",
+  "t": "fluoroscopy",
+  "kind": "wp",
+  "marks": 6,
+  "q": "In a procedure the fluoroscopy time was 18.0 minutes at 15 pulses per second, with an air kerma at the reference point of 0.030 mGy per pulse. There were also 6 cine runs of 8.0 s each at 30 frames per second with 0.15 mGy per frame at the reference point. (a) Find the total air kerma at the reference point. (b) The operator repeats the case with fluoroscopy at 7.5 pulses per second and unchanged dose per pulse; find the new total and the percentage saving. (c) State one image-quality consequence of the lower pulse rate.",
+  "steps": [
+   "Fluoroscopy: 18.0 min = 1080 s; number of pulses = 1080 x 15 = 16 200; air kerma = 16 200 x 0.030 mGy = 486 mGy.",
+   "Cine: 6 runs x 8.0 s x 30 frames/s = 1440 frames; air kerma = 1440 x 0.15 mGy = 216 mGy.",
+   "Total (a): 486 + 216 = 702 mGy = 0.70 Gy at the reference point.",
+   "At 7.5 pulses per second the fluoroscopy air kerma halves: 243 mGy. The cine is unchanged at 216 mGy.",
+   "New total (b): 243 + 216 = 459 mGy; saving = (702 - 459)/702 = 34.6%.",
+   "Consequence (c): noise per frame is unchanged (same dose per pulse) but temporal resolution is lower, so moving devices look jerky and the display has less averaging; the lower rate is suitable only when the clinical task allows it."
+  ],
+  "ans": "(a) 0.70 Gy (702 mGy); (b) 0.46 Gy (459 mGy), a saving of about 35%; (c) poorer temporal sampling.",
+  "x": "The cine runs carry 31% of the original total although they last under one minute in all; a reduction in fluoroscopy rate does not touch them. Frame rate and dose per frame in acquisition modes are separate settings."
+ },
+ {
+  "id": "dfm-p04",
+  "t": "mammography",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A mammography unit has an output of 0.100 mGy per mAs, measured free in air at 50 cm from the focus (no backscatter) for the clinical kV and target-filter. A breast compressed to 5.0 cm is exposed with 85 mAs. The top surface of the breast is 60 cm from the focus. For this thickness, HVL and target-filter, the conversion factors are g = 0.200, c = 1.060 and s = 1.017 (given data). (a) Find the incident air kerma at the breast surface. (b) Find the mean glandular dose. (c) The other view of the same breast gives an MGD of 1.31 mGy; find the mean of the two views.",
+  "steps": [
+   "Scale the output to 60 cm by the inverse-square law: 0.100 x (50/60) squared = 0.0694 mGy per mAs.",
+   "Incident air kerma K = 0.0694 x 85 mAs = 5.90 mGy (this is free in air, with no backscatter, as the MGD formula needs).",
+   "MGD = K x g x c x s.",
+   "MGD = 5.90 x 0.200 x 1.060 x 1.017 = 1.27 mGy.",
+   "Check: MGD/K = 0.216, a plausible ratio as g is of the order of 0.2.",
+   "Mean of two views = (1.27 + 1.31)/2 = 1.29 mGy.",
+   "The entrance skin air kerma including backscatter (about 1.1) would be about 6.5 mGy, a different quantity that must not be used in the formula."
+  ],
+  "ans": "(a) K = 5.90 mGy; (b) MGD = 1.27 mGy; (c) mean 1.29 mGy.",
+  "x": "Common mistakes: using an air kerma that includes backscatter, omitting the inverse-square correction from the measurement distance to the breast top, or applying g for the wrong thickness or HVL."
+ },
+ {
+  "id": "dfm-p05",
+  "t": "mammography",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A tomosynthesis system sweeps the tube through a total angle of 15 degrees (half-angle 7.5 degrees). A second system uses 50 degrees (half-angle 25 degrees). A structure lies 4.0 mm from the focal plane. (a) Estimate the in-plane blur width of that structure in each system, using blur = 2 x (distance) x tan(half-angle). (b) For each system, find the distance from the plane within which a 1.0 mm detail stays sharp. (c) A 2D view has an MGD of 1.45 mGy. A tomosynthesis acquisition has 15 projections, each delivering 0.095 mGy; find the MGD of the tomosynthesis view and of a combined 2D plus tomosynthesis examination, and compare it with the 2D view alone.",
+  "steps": [
+   "Tan values: tan 7.5 degrees = 0.1317, so 2 tan = 0.2633; tan 25 degrees = 0.4663, so 2 tan = 0.9326.",
+   "(a) Blur at 4.0 mm: system 1 = 4.0 x 0.2633 = 1.05 mm; system 2 = 4.0 x 0.9326 = 3.73 mm.",
+   "(b) For blur = 1.0 mm: distance = 1.0 / (2 tan), so system 1 = 3.8 mm and system 2 = 1.07 mm.",
+   "Interpretation: the wider sweep removes structures only a millimetre or so from the plane, so its depth resolution is much better; the narrow sweep leaves structures several millimetres away partly in focus.",
+   "(c) Tomosynthesis MGD = 15 x 0.095 = 1.425 mGy, which is 98% of the 2D view (1.45 mGy).",
+   "Combined examination = 1.425 + 1.45 = 2.875 mGy, or 1.98 times the 2D dose.",
+   "A synthetic 2D image computed from the tomosynthesis data would avoid the second exposure."
+  ],
+  "ans": "(a) 1.05 mm and 3.73 mm; (b) 3.8 mm and 1.07 mm; (c) 1.43 mGy for tomosynthesis alone and 2.9 mGy (1.98 times the 2D dose) for the combination.",
+  "x": "The blur formula is a geometric estimate; real depth resolution also depends on the reconstruction algorithm and detail contrast. Do not confuse the half-angle with the total angle."
+ },
+ {
+  "id": "dfm-p06",
+  "t": "mammography",
+  "kind": "wp",
+  "marks": 6,
+  "q": "In stereotactic breast biopsy two images are taken with the tube at +15 and -15 degrees from the vertical. The images of a lesion are 9.6 mm apart in the image plane. The breast is compressed to 45 mm. (a) Find the height of the lesion above the image receptor. (b) Find the needle depth from the compression paddle. (c) A reading error of 0.3 mm on each lesion position independently is possible; estimate the resulting uncertainty in the height.",
+  "steps": [
+   "The shift between the two images of a point at height z above the receptor is 2 z tan(15 degrees), so z = 9.6 / (2 tan 15 degrees).",
+   "tan 15 degrees = 0.2679, so 2 tan = 0.5359 and z = 9.6 / 0.5359 = 17.9 mm.",
+   "(b) The needle enters from the paddle side, at a total thickness of 45 mm: depth = 45 - 17.9 = 27.1 mm from the paddle.",
+   "(c) The shift is the difference of two positions, each with error 0.3 mm; combined in quadrature: sqrt(0.3 squared + 0.3 squared) = 0.42 mm.",
+   "Uncertainty in z = 0.42 / 0.5359 = 0.79 mm.",
+   "Result: the lesion is at 17.9 +/- 0.8 mm above the receptor, so the height uncertainty from reading alone is close to 1 mm; this is why the localisation accuracy is checked with a phantom, and why a lesion of a few millimetres could be missed if the stage is not verified."
+  ],
+  "ans": "(a) 17.9 mm above the receptor; (b) 27.1 mm from the paddle; (c) about +/-0.8 mm.",
+  "x": "Common mistakes: using tan of the total angle instead of the half-angle, forgetting the factor 2, or measuring the depth from the receptor instead of from the paddle side where the needle enters."
+ }
+]

@@ -1,0 +1,4 @@
+oblique a0: first 0.5 mm 16.6 +- 0.4 %, first 1 mm 23.4 +- 0.2 %, at 5 mm 77.9 +- 0.2 %, dmax 2.46 +- 0.17 cm, max 3.6834 +- 0.0071  (34 s, 44031 hist/s)
+oblique a30: first 0.5 mm 20.0 +- 0.4 %, first 1 mm 27.4 +- 0.3 %, at 5 mm 81.2 +- 0.4 %, dmax 1.68 +- 0.21 cm, max 4.3006 +- 0.0169  (41 s, 36788 hist/s)
+oblique a60: first 0.5 mm 35.0 +- 0.5 %, first 1 mm 44.1 +- 0.5 %, at 5 mm 93.8 +- 0.5 %, dmax 1.08 +- 0.06 cm, max 7.4223 +- 0.0159  (62 s, 24207 hist/s)
+oblique a75: first 0.5 mm 52.5 +- 0.2 %, first 1 mm 61.8 +- 0.2 %, at 5 mm 99.9 +- 0.2 %, dmax 0.56 +- 0.05 cm, max 13.7920 +- 0.0276  (93 s, 16163 hist/s)

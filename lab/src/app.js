@@ -1,0 +1,303 @@
+/* Beamline Lab: start-up. */
+(function () {
+  'use strict';
+  const BL = window.BL, h = BL.h;
+  for (const k of ['home', 'module', 'linac', 'bench', 'chamber', 'questions', 'assignments', 'assignment', 'challenges', 'challenge', 'data']) {
+    if (!BL.views[k]) BL.views[k] = { enter(root) { root.appendChild(h('div', { class: 'wrap' }, h('p', { class: 'muted', text: 'This section is not available in this build.' }))); } };
+  }
+  // the pathway button (with its menu), the due count and the progress chip at the right of the top bar; the sidebar footer
+  BL.addStyle('topmeta', `
+    .role-wrap { position: relative; }
+    .top-pill { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: var(--r-s); background: var(--surface); color: var(--ink-2); font-family: var(--font-d); font-weight: 600; font-size: 14px; letter-spacing: .03em; line-height: 1; white-space: nowrap; text-decoration: none; cursor: pointer; transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+    a.top-pill { color: var(--ink-2); }
+    .top-pill:hover { border-color: var(--ink-3); color: var(--ink); }
+    .role-chip .ui-icon { color: var(--ink-3); }
+    .role-chip[aria-expanded="true"] { border-color: var(--accent); background: var(--tint); color: var(--ink); }
+    .role-caret { transition: transform var(--t-fast) var(--ease); }
+    .role-chip[aria-expanded="true"] .role-caret { transform: rotate(180deg); }
+    .top-due.warn { color: var(--warn); background: var(--warn-bg); border-color: transparent; }
+    .top-due.accent { color: var(--accent); background: var(--tint); border-color: transparent; }
+    .top-prog { display: inline-block; width: 30px; height: 5px; border-radius: 3px; background: var(--well); overflow: hidden; } .top-prog > i { display: block; height: 100%; background: var(--accent); }
+    @media (max-width: 1279.98px) { #top-progress .top-prog-word { display: none; } }
+    @media (max-width: 639.98px) { #top-progress { display: none; } }
+    @media (max-width: 559.98px) { .role-chip > .ui-icon:first-child, .role-chip-text { display: none; } .role-chip::before { content: attr(data-short); } .top-pill { padding: 0 8px; } }
+    .role-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: 300px; max-width: calc(100vw - 24px); padding: 8px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: var(--e2); }
+    @media (max-width: 559.98px) { .role-menu { position: fixed; left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-width: none; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: var(--r-l); box-shadow: var(--e3); } }
+    .role-menu[hidden] { display: none; }
+    .role-menu-h { padding: 4px 8px 6px; font-family: var(--font-d); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .09em; color: var(--ink-3); }
+    .role-opt { display: flex; flex-direction: column; gap: 1px; width: 100%; text-align: left; padding: 8px 10px; border: 1px solid transparent; border-radius: var(--r-s); background: none; color: var(--ink); cursor: pointer; font: inherit; }
+    .role-opt:hover, .role-opt:focus-visible { background: var(--well); }
+    .role-opt[aria-checked="true"] { border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--tint); }
+    .role-opt b { font-family: var(--font-d); font-size: 15px; letter-spacing: .02em; }
+    .role-opt .small { color: var(--ink-2); }
+    .role-menu-foot { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; padding: 8px 8px 2px; border-top: 1px solid var(--line); }
+    .role-menu-foot .small { color: var(--ink-3); }
+    .side-path { color: var(--ink-3); line-height: 1.4; } .side-path b { color: var(--ink-2); font-weight: 600; }
+  `);
+  const roleChip = () => { const r = BL.role(), x = (BL.ROLES || []).find(y => y[0] === r); return x ? (x[2] || x[1]) : 'All'; };
+  const roleShort = () => { const r = BL.role(); return r === 'hp' ? 'HP' : r ? String(r).toUpperCase() : 'All'; };
+  function pathwayMenu() {
+    const role = BL.role(), wrapEl = h('div', { class: 'role-wrap' });
+    const btn = h('button', { class: 'top-pill role-chip', type: 'button', id: 'role-chip', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-controls': 'role-menu', 'aria-label': 'Pathway: ' + roleChip() + '. Change pathway', title: 'Your pathway: the sections, syllabus and questions follow it', 'data-short': roleShort() },
+      BL.ui.icon('layers', { size: 16 }), h('span', { class: 'role-chip-text', text: roleChip() }), BL.ui.icon('chevron-down', { size: 14, class: 'role-caret' }));
+    const all = h('input', { type: 'checkbox', id: 'role-showall' });
+    all.checked = BL.showAll(); all.disabled = !role;
+    all.addEventListener('change', () => BL.setRole(undefined, all.checked));
+    const opts = (BL.ROLES || []).map(x => h('button', { class: 'role-opt', type: 'button', role: 'menuitemradio', id: 'role-opt-' + x[0], 'aria-checked': String(role === x[0]), on: { click: () => { BL.store.set('roleSkip', true); BL.setRole(x[0], false); } } }, h('b', { text: x[2] || x[1] }), h('span', { class: 'small', text: x[1] })));
+    const menu = h('div', { class: 'role-menu', id: 'role-menu', role: 'menu', 'aria-label': 'Pathway', hidden: true }, h('div', { class: 'role-menu-h', text: 'Your pathway' }), opts,
+      h('div', { class: 'role-menu-foot' }, h('label', { class: 'check' }, all, 'Show every section'), h('span', { class: 'small', text: role ? 'Turn this on to see the sections of the other pathways as well.' : 'Every section is shown until you choose a pathway.' }),
+        h('a', { class: 'small', href: '#role', id: 'role-open-chooser', text: 'Open the pathway chooser' })));
+    const set = (on, focusFirst) => { menu.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on && focusFirst) { const f = menu.querySelector('[aria-checked="true"]') || menu.querySelector('.role-opt'); if (f && f.focus) f.focus(); } };
+    btn.addEventListener('click', ev => { ev.stopPropagation(); set(menu.hidden, ev.detail === 0); });
+    btn.addEventListener('keydown', ev => { if (ev.key === 'ArrowDown') { ev.preventDefault(); set(true, true); } });
+    menu.addEventListener('keydown', ev => {
+      const items = Array.from(menu.querySelectorAll('.role-opt')), i = items.indexOf(document.activeElement);
+      if (ev.key === 'Escape') { set(false); btn.focus(); } else if (i >= 0 && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) { ev.preventDefault(); items[(i + (ev.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+    });
+    menu.addEventListener('click', ev => { if (ev.target && ev.target.id === 'role-open-chooser') set(false); });
+    wrapEl.appendChild(btn); wrapEl.appendChild(menu);
+    wrapEl.close = () => set(false);
+    return wrapEl;
+  }
+  let openMenu = null;
+  document.addEventListener('click', ev => { if (openMenu && openMenu.close && !(openMenu.contains && openMenu.contains(ev.target))) openMenu.close(); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && openMenu && openMenu.close) openMenu.close(); });
+  // The sidebar footer: which pathway the sections follow, and the switch that shows every section. Built once, then updated
+  // in place, so the switch keeps the focus when it is used.
+  let sideAll = null, sidePath = null;
+  function sideFoot() {
+    const box = BL.$('side-foot'); if (!box) return;
+    if (!sideAll) {
+      sidePath = h('div', { class: 'side-path', id: 'side-path' });
+      sideAll = BL.ui.toggle({ id: 'side-showall', label: 'Show all sections', onChange: v => BL.setRole(undefined, v) });
+      BL.clear(box); box.appendChild(sidePath); box.appendChild(sideAll);
+      const help = BL.ui.button({ id: 'side-help', label: 'Help and shortcuts', icon: 'help', kind: 'quiet', size: 'small', class: 'side-help' });
+      BL.ui.menu(help, { id: 'side-help-menu', label: 'Help', title: 'Help', items: () => helpItems() });
+      box.appendChild(help);
+      if (BL.VERSION) box.appendChild(h('div', { class: 'side-ver', text: 'Version ' + BL.VERSION + (BL.BUILD ? ', ' + BL.BUILD : '') }));
+    }
+    const role = BL.role();
+    BL.clear(sidePath);
+    const kids = role ? ['Sections for ', h('b', { text: roleChip() }), BL.showAll() ? ', with every other section shown.' : '. ', BL.showAll() ? '' : h('a', { href: '#role', text: 'Change pathway' })]
+      : ['Every section is shown. ', h('a', { href: '#role', text: 'Choose your pathway' })];
+    for (const k of kids) if (k) sidePath.appendChild(typeof k === 'string' ? document.createTextNode(k) : k);
+    sideAll.hidden = !role; sideAll.value = BL.showAll();
+  }
+  function meta() {
+    const box = BL.$('top-meta'); BL.clear(box);
+    if (BL.syllabus && BL.syllabus.applyRoles) BL.syllabus.applyRoles();
+    openMenu = pathwayMenu(); box.appendChild(openMenu);
+    sideFoot();
+    const due = BL.syllabus && BL.syllabus.dueItems ? BL.syllabus.dueItems(7) : null, nd = due ? due.over.length + due.soon.length : 0;
+    if (nd) box.appendChild(h('a', { class: 'top-pill top-due ' + (due.over.length ? 'warn' : 'accent'), href: '#plan', id: 'top-due', title: due.over.length + ' overdue, ' + due.soon.length + ' due in the next 7 days', 'aria-label': nd + ' due: ' + due.over.length + ' overdue, ' + due.soon.length + ' in the next 7 days. Open the study plan', text: nd + ' due' }));
+    const list = BL.syllabus && BL.syllabus.visible ? BL.syllabus.visible() : BL.MODULES;
+    if (!list || !list.length || !BL.moduleProgress) return;
+    const v = list.reduce((s, m) => s + BL.moduleProgress(m).value, 0) / list.length;
+    const pb = h('span', { class: 'top-prog', 'aria-hidden': 'true' }, h('i')); pb.firstChild.style.width = Math.round(100 * v) + '%';
+    box.appendChild(h('a', { class: 'top-pill top-progress', href: '#home', id: 'top-progress', title: 'Share of the syllabus done on this device', 'aria-label': Math.round(100 * v) + '% of the syllabus done on this device' }, pb, Math.round(100 * v) + '%', h('span', { class: 'top-prog-word', text: ' done' })));
+  }
+  // a change of pathway redraws the chip and the page when the page depends on it
+  BL.onRole(() => {
+    meta();
+    const r = BL.route();
+    if (['home', 'role', 'tutorials', 'map', 'search', 'module', 'library'].indexOf(r.name) >= 0 || (r.name === 'questions' && !r.arg)) BL.go(r.name + (r.arg ? '-' + r.arg : ''));
+  });
+  window.addEventListener('hashchange', () => setTimeout(meta, 0));
+  // undo and redo on the bench
+  document.addEventListener('keydown', ev => {
+    const b = BL.bench;
+    if (!b || !b.root || !b.W || (ev.target && /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName))) return;
+    if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && ev.key.toLowerCase() === 'z') { ev.preventDefault(); b.swapHistory(b.undo, b.redo); }
+    else if ((ev.ctrlKey || ev.metaKey) && (ev.key.toLowerCase() === 'y' || (ev.shiftKey && ev.key.toLowerCase() === 'z'))) { ev.preventDefault(); b.swapHistory(b.redo, b.undo); }
+  });
+  // Which pathways each existing section serves (a section file may set its own roles with addSection's fifth argument).
+  const R = { romp: ['romp'], rd: ['romp', 'dimp'], rh: ['romp', 'hp'], all: null };
+  const ROLE_OF = { bench: R.all, linac: R.romp, accel: R.romp, geom: R.all, chamber: R.rh, detectors: R.all, particles: R.romp, mrl: R.romp,
+    beams: R.romp, tank: R.romp, dosimetry: R.romp, mu: R.romp, small: R.romp, kv: R.romp, qa: R.romp,
+    tps: R.romp, mlc: R.romp, ct: R.rd, imaging: R.rd, motion: R.romp, radbio: R.all, brachy: R.romp, shielding: R.all, uncert: R.all };
+  for (const id of Object.keys(ROLE_OF)) if (BL.sections(null, true).some(s => s.id === id && !s.roles)) BL.sectionRoles(id, ROLE_OF[id]);
+  // ---------- help: the keyboard shortcuts (the ? key), the first-run tour, and the help menu that opens both ----------
+  const typing = t => { const tag = t && t.tagName ? String(t.tagName).toUpperCase() : ''; return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!(t && (t.isContentEditable || (t.getAttribute && t.getAttribute('contenteditable') === 'true'))); };
+  const isMac = /Mac|iPhone|iPad/.test(String(navigator.platform || navigator.userAgent || ''));
+  let keysModal = null;
+  function openKeys() {
+    if (!keysModal) {
+      const K = s => ({ k: s }), mod = isMac ? '⌘' : 'Ctrl';
+      const kb = parts => h('span', { class: 'keys-k' }, parts.map(p => (p && p.k ? h('kbd', { text: p.k }) : String(p))));
+      const KEYS = [
+        ['Anywhere', [[[K('/')], 'Search the lessons, tutorials, simulators and questions'], [[K(mod), ' ', K('K')], 'Go to a section, set-up, tutorial or module'], [[K('?')], 'Show this list'], [[K('Esc')], 'Close a dialog, a menu or the navigation drawer']]],
+        ['Controls', [[[K('←'), ' ', K('→')], 'Move between the choices of a segmented control or a row of tabs'], [[K('↑'), ' ', K('↓')], 'Step a slider or a number box (with Shift, ten steps)'], [[K('PgUp'), ' ', K('PgDn')], 'Ten steps at a time'], [[K('Home'), ' ', K('End')], 'A slider to either end'], [[K('Esc')], 'Put back the last value in a number box']]],
+        ['Pictures and charts', [[[K('+'), ' ', K('−'), ' ', K('0')], 'Zoom in, zoom out and fit a focused picture'], [[K(mod), ' + wheel'], 'Zoom about the pointer (or pinch)'], [[K('←'), ' ', K('→')], 'Move the crosshair of a focused chart'], ['drag', 'Across a chart: zoom in; a double-click resets it']]],
+        ['Questions', [[[K('A'), ' to ', K('D')], 'Answer a multiple-choice question (or 1 to 4)'], [[K('Enter')], 'Go to the next question']]],
+        ['Bench', [[[K(mod), ' ', K('Z')], 'Undo a change to the geometry'], [[K(mod), ' ', K('Y')], 'Redo it']]],
+        ['Tour', [[[K('→'), ' or ', K('Enter')], 'Next step'], [[K('←')], 'Back a step'], [[K('Esc')], 'Leave the tour']]]];
+      const body = h('div', { class: 'keys', id: 'keys-list' }, KEYS.map(g => h('section', { class: 'keys-g' }, h('h3', { text: g[0] }),
+        h('table', { class: 'tbl dense keys-t' }, h('tbody', null, g[1].map(r => h('tr', null, h('td', null, typeof r[0] === 'string' ? h('span', { class: 'keys-k', text: r[0] }) : kb(r[0])), h('td', { text: r[1] }))))))));
+      keysModal = BL.ui.modal({ id: 'keys', title: 'Keyboard shortcuts', wide: true, sheet: true, body: body });
+    }
+    keysModal.open();
+    return keysModal;
+  }
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== '?' || ev.ctrlKey || ev.metaKey || ev.altKey || typing(ev.target)) return;
+    if (document.querySelector('dialog[open]') && !(keysModal && keysModal.isOpen)) return;
+    ev.preventDefault();
+    if (keysModal && keysModal.isOpen) keysModal.close(); else openKeys();
+  });
+
+  // The tour: after the pathway is chosen (and from the help menu), five short steps that point at the navigation, the search,
+  // a simulator's set-ups, its mission dock and its results, then the first mission. The rest of the page is dimmed and inert
+  // while it is open; the card traps the focus; arrow keys move, Escape leaves. It never runs a simulation itself.
+  const T = { el: null, hole: null, card: null, i: 0, steps: [], open: false, raf: 0, wait: 0, prev: null };
+  const drawerMode = () => { try { return !!(window.matchMedia && window.matchMedia('(max-width: 1023.98px)').matches); } catch (e) { return false; } };
+  const visibleEl = sel => { const e = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!e || e.closest('[hidden]')) return null; try { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? e : null; } catch (er) { return e; } };
+  // the simulator the tour opens: one built on the standard page head (set-ups bar, mission dock, results strip) for the pathway
+  const TOUR_SIMS = { romp: ['tank', 'beams', 'tps', 'mlc', 'small', 'mu'], dimp: ['xray', 'ct', 'iq', 'imaging', 'nm'], hp: ['shielding', 'hpfield', 'hpdose', 'detectors'] };
+  function tourSim() {
+    const role = BL.role(), secs = BL.sections(null, true), feat = BL.syllabus && BL.syllabus.featured ? BL.syllabus.featured(role || 'romp', 12) : [];
+    const ok = s => s && BL.views[s.id] && BL.sections(null).some(x => x.id === s.id), good = s => ok(s) && BL.missions && BL.missions.list(s.id).length && (BL.PRESETS[s.id] || []).length;
+    const pref = (TOUR_SIMS[role] || TOUR_SIMS.romp).map(id => secs.find(s => s.id === id)).filter(Boolean);
+    return pref.find(good) || feat.find(good) || pref.find(ok) || feat.find(ok) || null;
+  }
+  function tourSteps() {
+    const sim = tourSim(), at = sim ? sim.id : null, onSim = () => at && BL.route().name === at;
+    const steps = [
+      { route: 'home', target: () => (drawerMode() ? '#top-menu' : '#nav'), title: 'Every section, by area', text: drawerMode() ? 'The menu holds every section of your pathway, grouped by area: lessons and tutorials, the physics and beam labs, planning, imaging, protection and the assessment pages.' : 'Every section of your pathway, grouped by area: lessons and tutorials, the physics and beam labs, planning, imaging, protection and the assessment pages. Open a group to see its sections.' },
+      { route: 'home', target: () => visibleEl('#home-search') ? '#home-search' : '#top-search', title: 'Find anything', text: 'Search the lessons, tutorials, simulators and questions. On any page, press / to search, or ' + (isMac ? '⌘' : 'Ctrl') + ' K to jump straight to a section or a set-up.' }];
+    if (at) steps.push(
+      { route: at, target: () => (visibleEl('#view nav.ui-chips') ? '#view nav.ui-chips' : '#view .wb-head'), title: 'Set-ups load an exact scenario', text: 'This is ' + sim.title + '. Each simulator comes with ready-made set-ups: pick one and the controls, the beam and the picture change together. Tutorials link straight to them.' },
+      { route: at, target: '#view .ms-dock', when: () => onSim() && !!visibleEl('#view .ms-dock'), title: 'Missions: short goals, with stars', text: 'A mission is a five to fifteen minute goal on this simulator. Start one and it loads its set-up, ticks its checklist as you work, and gives up to three stars.' },
+      { route: at, target: () => visibleEl('#view .wb-tiles') ? '#view .wb-tiles' : '#view .wb-stage', title: 'The numbers that matter', text: 'Results appear here as the simulation produces them, with units and, for Monte Carlo, their uncertainty. Change one control at a time and watch what moves.' });
+    const m = BL.missions ? (BL.missions.list(at || '').find(x => !x.auto && !BL.missions.state(x.id).done) || (BL.missions.next ? BL.missions.next(null) : null)) : null;
+    steps.push({ final: true, mission: m, title: m ? 'Your first mission' : 'You are ready', text: m ? m.title + '. ' + (m.goal || '') : 'Open any simulator from the navigation, or read on in the syllabus. The help button at the top brings this tour back.' });
+    return steps;
+  }
+  function tourBuild() {
+    const card = T.card = h('div', { class: 'tour-card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tour-title', 'aria-describedby': 'tour-text', id: 'tour-card', tabindex: '-1' });
+    T.hole = h('div', { class: 'tour-hole', 'aria-hidden': 'true' });
+    T.el = h('div', { class: 'tour', id: 'tour' }, h('div', { class: 'tour-scrim', 'aria-hidden': 'true' }), T.hole, card);
+    card.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape') { ev.preventDefault(); tourEnd(); }
+      else if ((ev.key === 'ArrowRight' || (ev.key === 'Enter' && ev.target === card)) && !T.steps[T.i].final) { ev.preventDefault(); tourGo(T.i + 1); }
+      else if (ev.key === 'ArrowLeft' && T.i > 0) { ev.preventDefault(); tourGo(T.i - 1); }
+      else if (ev.key === 'Tab') { const f = Array.from(card.querySelectorAll('button, a[href]')); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (ev.shiftKey && document.activeElement === a) { ev.preventDefault(); z.focus(); } else if (!ev.shiftKey && document.activeElement === z) { ev.preventDefault(); a.focus(); } }
+    });
+  }
+  function tourPlace() {
+    T.raf = 0;
+    if (!T.open) return;
+    const s = T.steps[T.i], vw = window.innerWidth || 1280, vh = window.innerHeight || 800, card = T.card;
+    const sel = s && s.target ? (typeof s.target === 'function' ? s.target() : s.target) : null, el = sel ? visibleEl(sel) : null;
+    let r = null; if (el) { try { r = el.getBoundingClientRect(); } catch (e) { r = null; } }
+    const pad = 6, cw = Math.min(360, vw - 24);
+    card.style.width = cw + 'px';
+    if (r && r.width > 0) {
+      const L = Math.max(4, r.left - pad), Tt = Math.max(4, r.top - pad), R = Math.min(vw - 4, r.right + pad), B = Math.min(vh - 4, r.bottom + pad);
+      T.hole.hidden = false; T.el.classList.add('has-hole');
+      T.hole.style.left = L + 'px'; T.hole.style.top = Tt + 'px'; T.hole.style.width = Math.max(0, R - L) + 'px'; T.hole.style.height = Math.max(0, B - Tt) + 'px';
+      const ch = card.offsetHeight || 220, g = 14, clampX = x => Math.max(12, Math.min(vw - cw - 12, x)), clampY = y => Math.max(12, Math.min(vh - ch - 12, y));
+      let left, top;
+      if (vh - B - g >= ch) { top = B + g; left = clampX(L); } else if (Tt - g >= ch) { top = Tt - g - ch; left = clampX(L); }
+      else if (vw - R - g >= cw) { left = R + g; top = clampY(Tt); } else if (L - g >= cw) { left = L - g - cw; top = clampY(Tt); }
+      else { left = (vw - cw) / 2; top = vh - ch - 12; }
+      card.style.left = Math.round(left) + 'px'; card.style.top = Math.round(top) + 'px';
+    } else {
+      T.hole.hidden = true; T.el.classList.remove('has-hole');
+      card.style.left = Math.round((vw - cw) / 2) + 'px'; card.style.top = Math.round(Math.max(12, (vh - (card.offsetHeight || 240)) / 2)) + 'px';
+    }
+  }
+  const tourSoon = () => { if (T.open && !T.raf) T.raf = requestAnimationFrame(tourPlace); };
+  function tourDraw() {
+    const s = T.steps[T.i], n = T.steps.length, card = T.card;
+    BL.clear(card); card.style.visibility = '';
+    const dots = h('div', { class: 'tour-dots', 'aria-hidden': 'true' }, T.steps.map((x, k) => h('i', { class: k === T.i ? 'on' : k < T.i ? 'past' : null })));
+    card.appendChild(h('div', { class: 'tour-top' }, h('span', { class: 'tour-step', text: s.final ? 'Last step' : 'Step ' + (T.i + 1) + ' of ' + (n - 1) }), dots));
+    card.appendChild(h('h2', { class: 'tour-title', id: 'tour-title', text: s.title }));
+    card.appendChild(h('p', { class: 'tour-text', id: 'tour-text', text: s.text }));
+    const row = h('div', { class: 'tour-row' });
+    if (s.final) {
+      if (s.mission) row.appendChild(BL.ui.button({ id: 'tour-start', label: 'Start this mission', kind: 'primary', icon: 'play', onClick: () => { const m = s.mission; tourEnd(); BL.missions.start(m.id); } }));
+      row.appendChild(BL.ui.button({ id: 'tour-done', label: s.mission ? 'Explore on my own' : 'Close', kind: s.mission ? 'quiet' : 'primary', onClick: () => tourEnd() }));
+      if (T.i > 0) row.appendChild(BL.ui.button({ id: 'tour-back', label: 'Back', kind: 'quiet', onClick: () => tourGo(T.i - 1) }));
+    } else {
+      row.appendChild(BL.ui.button({ id: 'tour-next', label: T.i === n - 2 ? 'Finish' : 'Next', kind: 'primary', icon: 'arrow-right', onClick: () => tourGo(T.i + 1) }));
+      if (T.i > 0) row.appendChild(BL.ui.button({ id: 'tour-back', label: 'Back', kind: 'quiet', onClick: () => tourGo(T.i - 1) }));
+      row.appendChild(h('span', { class: 'grow' }));
+      row.appendChild(BL.ui.button({ id: 'tour-skip', label: 'Skip the tour', kind: 'quiet', size: 'small', onClick: () => tourEnd() }));
+    }
+    card.appendChild(row);
+    tourPlace();
+    const f = card.querySelector('.btn.primary') || card; try { f.focus({ preventScroll: true }); } catch (e) { try { f.focus(); } catch (e2) { /* ignore */ } }
+  }
+  function tourGo(k) {
+    if (!T.open) return;
+    while (k > 0 && k < T.steps.length - 1 && T.steps[k].when && BL.route().name === T.steps[k].route && !T.steps[k].when()) k += k >= T.i ? 1 : -1;
+    T.i = Math.max(0, Math.min(T.steps.length - 1, k));
+    const s = T.steps[T.i];
+    clearInterval(T.wait);
+    if (s.route && BL.route().name !== s.route) {
+      T.card.style.visibility = 'hidden'; T.hole.hidden = true; T.el.classList.remove('has-hole');     // nothing stale while the page opens
+      BL.go(s.route);
+      let tries = 0;
+      T.wait = setInterval(() => {
+        tries++;
+        const sel = s.target ? (typeof s.target === 'function' ? s.target() : s.target) : null;
+        if ((sel && visibleEl(sel)) || tries > 40) { clearInterval(T.wait); if (s.when && !s.when()) { tourGo(T.i + 1); return; } tourShow(); }
+      }, 50);
+      return;
+    }
+    if (s.when && !s.when()) { tourGo(T.i + (T.i < T.steps.length - 1 ? 1 : -1)); return; }
+    tourShow();
+  }
+  function tourShow() {
+    const s = T.steps[T.i], sel = s.target ? (typeof s.target === 'function' ? s.target() : s.target) : null, el = sel ? visibleEl(sel) : null;
+    if (el && el.scrollIntoView) { try { const r = el.getBoundingClientRect(), vh = window.innerHeight || 800; if (r.top < 60 || r.bottom > vh - 40) el.scrollIntoView({ block: r.height > vh * 0.6 ? 'start' : 'center', behavior: 'auto' }); } catch (e) { /* ignore */ } }
+    tourDraw();
+  }
+  function tourStart() {
+    if (T.open) return BL.ui.tour;
+    if (BL.ui.drawer && BL.ui.drawer.isOpen()) BL.ui.drawer.close();
+    if (!T.el) tourBuild();
+    T.steps = tourSteps(); T.i = 0; T.open = true; T.prev = document.activeElement;
+    document.body.appendChild(T.el);
+    const shell = BL.$('shell'), side = BL.$('side');
+    if (shell) shell.setAttribute('inert', ''); if (side) side.setAttribute('inert', '');
+    document.documentElement.classList.add('tour-on');
+    window.addEventListener('resize', tourSoon); window.addEventListener('scroll', tourSoon, true);
+    tourGo(0);
+    return BL.ui.tour;
+  }
+  function tourEnd() {
+    if (!T.open) return;
+    T.open = false; clearInterval(T.wait); if (T.raf) cancelAnimationFrame(T.raf); T.raf = 0;
+    T.el.remove();
+    const shell = BL.$('shell'), side = BL.$('side');
+    if (shell) shell.removeAttribute('inert');
+    if (side && !(BL.ui.drawer && drawerMode() && !BL.ui.drawer.isOpen())) side.removeAttribute('inert');
+    document.documentElement.classList.remove('tour-on');
+    window.removeEventListener('resize', tourSoon); window.removeEventListener('scroll', tourSoon, true);
+    BL.store.set('tourDone', true);
+    if (T.prev && T.prev.isConnected && T.prev.focus) { try { T.prev.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+  }
+  BL.ui.tour = { start: tourStart, end: tourEnd, isOpen: () => T.open, next: () => tourGo(T.i + 1), back: () => tourGo(T.i - 1), step: () => T.i, steps: () => T.steps.slice() };
+  BL.ui.keys = { open: openKeys, close: () => { if (keysModal) keysModal.close(); }, isOpen: () => !!(keysModal && keysModal.isOpen) };
+  // the help menu: in the top bar (and in the navigation footer on a phone)
+  const helpItems = () => [{ label: 'Take the tour', sub: 'Five steps: the navigation, search, set-ups, missions and results', onSelect: () => setTimeout(tourStart, 0) },
+    { label: 'Keyboard shortcuts', sub: 'Or press ? on any page', onSelect: () => setTimeout(openKeys, 0) },
+    BL.views.missions ? { label: 'Missions', sub: 'Every mission, with your stars', href: '#missions' } : null,
+    BL.views.about ? { label: 'About this program and its limits', href: '#about' } : null,
+    BL.views.about ? { label: 'Your progress file', sub: 'Save, move or hand in what you have done', href: '#about-progress' } : null].filter(Boolean);
+  function helpButtons() {
+    const tools = BL.$('top-tools');
+    if (tools && !BL.$('top-help')) { const b = h('button', { type: 'button', class: 'top-btn', id: 'top-help', 'aria-label': 'Help: the tour and keyboard shortcuts', title: 'Help: the tour and keyboard shortcuts' }, BL.ui.icon('help')); tools.appendChild(b); BL.ui.menu(b, { id: 'help-menu', label: 'Help', title: 'Help', items: helpItems }); }
+  }
+  BL.addStyle('help', `
+    @media (max-width: 639.98px) { #top-help { display: none; } }
+    .side-foot .side-help { display: none; } @media (max-width: 639.98px) { .side-foot .side-help { display: inline-flex; align-self: flex-start; } }
+  `);
+
+  window.Beamline = BL;
+  BL.start();
+  helpButtons();
+  meta();
+})();

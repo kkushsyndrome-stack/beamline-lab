@@ -1,0 +1,5 @@
+e-small w12: dmax 3.33 +- 0.09, R90 4.20 +- 0.03, R50 5.07 +- 0.01, surface 70 +- 1 %, axis dose at the maximum per unit fluence, against the 12 cm field: 1.000 +- 0.006  (66 s, 6104 hist/s)
+e-small w6: dmax 3.20 +- 0.06, R90 4.12 +- 0.03, R50 5.06 +- 0.01, surface 69 +- 1 %, axis dose at the maximum per unit fluence, against the 12 cm field: 1.006 +- 0.005  (58 s, 6926 hist/s)
+e-small w3: dmax 2.84 +- 0.11, R90 3.86 +- 0.01, R50 4.96 +- 0.01, surface 74 +- 0 %, axis dose at the maximum per unit fluence, against the 12 cm field: 0.939 +- 0.006  (51 s, 7850 hist/s)
+e-small w2: dmax 2.08 +- 0.05, R90 3.20 +- 0.02, R50 4.69 +- 0.01, surface 77 +- 0 %, axis dose at the maximum per unit fluence, against the 12 cm field: 0.902 +- 0.005  (61 s, 6610 hist/s)
+e-small w1: dmax 1.15 +- 0.04, R90 2.00 +- 0.01, R50 3.65 +- 0.01, surface 81 +- 0 %, axis dose at the maximum per unit fluence, against the 12 cm field: 0.865 +- 0.004  (59 s, 6788 hist/s)

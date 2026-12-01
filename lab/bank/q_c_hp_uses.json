@@ -1,0 +1,591 @@
+[
+ {
+  "id": "hus-001",
+  "t": "hpmedicaluse",
+  "lv": 1,
+  "q": "Which statement about dose limits and the medical exposure of patients is correct?",
+  "o": [
+   "The occupational limit of 20 mSv per year, averaged over five years, applies to each patient's total dose.",
+   "The public limit of 1 mSv per year applies to every diagnostic examination.",
+   "Dose limits do not apply to the patient; the exposure is controlled by justification and optimisation.",
+   "Dose limits apply to therapy patients but not to diagnostic patients."
+  ],
+  "a": 2,
+  "x": "A dose limit could stop a patient receiving a benefit that outweighs the risk, so the system uses justification (is the examination or treatment worthwhile for this patient?) and optimisation (the dose needed for the clinical task) instead. Limits do apply to staff and the public, and constraints apply to carers, comforters and research volunteers. Applying the occupational or public limit to a patient, whether in diagnosis or therapy, is a category error."
+ },
+ {
+  "id": "hus-002",
+  "t": "hpmedicaluse",
+  "lv": 1,
+  "q": "What is a diagnostic reference level (DRL)?",
+  "o": [
+   "An investigation level, often set near the 75th percentile of a survey of doses for a standard examination, used to flag practice that may need review.",
+   "A dose limit above which an examination must not be performed.",
+   "The optimum dose that every patient must receive for a given examination.",
+   "The measured dose of an individual patient, used to calculate that patient's risk."
+  ],
+  "a": 0,
+  "x": "A DRL is a tool for optimisation. It is derived from surveys of typical practice and applies to standard-sized patients or phantoms. A site whose typical dose is persistently above it should review its technique; a dose well below it should prompt a check of image quality. It is not a limit, it is not a target for each patient, and it says nothing about the risk to an individual."
+ },
+ {
+  "id": "hus-003",
+  "t": "hpmedicaluse",
+  "lv": 1,
+  "q": "In computed tomography, the dose-length product is obtained by:",
+  "o": [
+   "dividing CTDI<sub>vol</sub> by the scan length",
+   "multiplying the entrance surface air kerma by the field area",
+   "multiplying CTDI<sub>vol</sub> by the tube current and the pitch",
+   "multiplying the volume CT dose index (CTDI<sub>vol</sub>) by the scan length"
+  ],
+  "a": 3,
+  "x": "DLP = CTDI<sub>vol</sub> × L, in mGy cm, so a longer scan at the same CTDI<sub>vol</sub> has a proportionally larger DLP. The product of air kerma and field area is the kerma-area product used in fluoroscopy and radiography, not in CT. Tube current and pitch are already contained in CTDI<sub>vol</sub>, so multiplying by them again counts them twice."
+ },
+ {
+  "id": "hus-004",
+  "t": "hpmedicaluse",
+  "lv": 2,
+  "q": "Why can the kerma-area product (P<sub>KA</sub>) alone understate the risk of a skin reaction in a long interventional procedure?",
+  "o": [
+   "It is measured in Gy cm<sup>2</sup> and cannot be related to a dose in Gy.",
+   "It is summed over the whole beam area, so it does not show whether the dose was concentrated on one area of skin or spread over several.",
+   "It increases with the distance between the tube and the patient.",
+   "It is dominated by scatter from the table, which does not reach the skin."
+  ],
+  "a": 1,
+  "x": "Tissue reactions depend on the dose to a particular area of skin, the peak skin dose. P<sub>KA</sub> is the dose times the area, so the same value can mean 1 Gy over 100 cm<sup>2</sup> or 0.2 Gy over 500 cm<sup>2</sup>. P<sub>KA</sub> can be converted to an approximate skin dose if the field area at the skin is known, but not when the beam angle changes. It is independent of distance, as K falls as 1/r<sup>2</sup> while the area rises as r<sup>2</sup>."
+ },
+ {
+  "id": "hus-005",
+  "t": "hpmedicaluse",
+  "lv": 2,
+  "q": "A technologist's finger dose per unit activity handled is higher for F-18 than for Tc-99m. The main reason is that F-18:",
+  "o": [
+   "has a much longer half-life, so more activity is present in the syringe",
+   "emits penetrating 511 keV annihilation photons and energetic positrons, so shielding is less effective and the skin dose is higher",
+   "decays by electron capture and releases Auger electrons into the skin",
+   "emits no photons, so tongs and syringe shields do no good"
+  ],
+  "a": 1,
+  "x": "Each F-18 decay produces two 511 keV photons, which need roughly a few millimetres of lead (or tungsten) to halve, compared with a fraction of a millimetre for the 140 keV photons of Tc-99m, and the positron adds a beta dose to the skin. F-18 has the shorter half-life (109.8 min against 6.01 h). It decays mainly by positron emission, and it certainly emits photons: tungsten syringe shields and tongs are used for exactly that reason."
+ },
+ {
+  "id": "hus-006",
+  "t": "hpmedicaluse",
+  "lv": 2,
+  "q": "What is the best basis for deciding whether a patient treated with I-131 can be released from hospital?",
+  "o": [
+   "The administered activity alone, compared with one fixed value for all patients",
+   "Whether the patient has already passed urine since the administration",
+   "The dose rate at the patient's skin surface, because that is what family members touch",
+   "An estimate of the dose likely to be received by family members and the public, using the dose rate, the effective half-life and the expected contact"
+  ],
+  "a": 3,
+  "x": "Release is a dose assessment for other people. The same activity can be acceptable for a patient who lives alone and not for one who shares a bed with a pregnant partner. The dose depends on the dose rate at a distance, how it falls with the effective half-life, and the occupancy. Activity alone ignores these, and the dose rate at the skin is far higher than that at the distances where people stay."
+ },
+ {
+  "id": "hus-007",
+  "t": "hpmedicaluse",
+  "lv": 3,
+  "q": "A CT scan has a CTDI<sub>vol</sub> of 12 mGy over a scan length of 40 cm. With a conversion factor of 0.015 mSv per mGy cm (typical for the abdomen), the approximate effective dose is:",
+  "o": [
+   "7.2 mSv",
+   "0.18 mSv",
+   "72 mSv",
+   "480 mSv"
+  ],
+  "a": 0,
+  "x": "DLP = 12 × 40 = 480 mGy cm, and E ≈ 0.015 × 480 = 7.2 mSv. The value 0.18 mSv forgets the scan length, 480 mSv is the DLP itself with the unit changed and the conversion factor forgotten, and 72 mSv has the conversion factor ten times too large."
+ },
+ {
+  "id": "hus-008",
+  "t": "hpmedicaluse",
+  "lv": 3,
+  "q": "An Ir-192 HDR source has an activity of 370 GBq and an air-kerma rate constant of 0.11 mGy m<sup>2</sup> GBq<sup>−1</sup> h<sup>−1</sup>. What is the air kerma received in 30 s at 0.5 m from the bare source?",
+  "o": [
+   "0.34 mGy",
+   "81 mGy",
+   "1.36 mGy",
+   "163 mGy"
+  ],
+  "a": 2,
+  "x": "At 1 m the rate is 0.11 × 370 = 40.7 mGy per hour; at 0.5 m it is four times larger, 163 mGy per hour. Thirty seconds is 1/120 h, so the air kerma is 163/120 = 1.36 mGy. The value 0.34 mGy ignores the inverse-square factor of four; 81 mGy treats 30 s as 30 min; 163 mGy is the rate, not the dose."
+ },
+ {
+  "id": "hus-009",
+  "t": "hpmedicaluse",
+  "lv": 3,
+  "q": "Tc-99m waste (half-life 6.01 h) with an activity of 480 MBq is held to decay. After how long does the activity fall below 1 MBq?",
+  "o": [
+   "53.5 h",
+   "8.9 h",
+   "60.1 h",
+   "144 h"
+  ],
+  "a": 0,
+  "x": "The fraction needed is 1/480, which is 2<sup>−n</sup> with n = log<sub>2</sub>480 = 8.91 half-lives, so t = 8.91 × 6.01 = 53.5 h. The value 8.9 h confuses the number of half-lives with hours; 60.1 h is the standard ten half-lives, which is more than needed from this activity; 144 h is 24 half-lives, far more than is needed."
+ },
+ {
+  "id": "hus-010",
+  "t": "hpmedicaluse",
+  "lv": 3,
+  "q": "A fluoroscopic run has a kerma-area product of 150 Gy cm<sup>2</sup>. The beam area at the patient's skin is 150 cm<sup>2</sup> and the backscatter factor is 1.35. What is the estimated skin dose?",
+  "o": [
+   "1.0 Gy",
+   "0.74 Gy",
+   "202 Gy",
+   "1.35 Gy"
+  ],
+  "a": 3,
+  "x": "The incident air kerma is P<sub>KA</sub>/A = 150/150 = 1.0 Gy, and backscatter from the patient raises the dose at the skin to about 1.35 Gy. The value 1.0 Gy omits backscatter; 0.74 Gy divides by the factor instead of multiplying; 202 Gy multiplies the P<sub>KA</sub> by the factor and forgets to divide by the area."
+ },
+ {
+  "id": "hus-011",
+  "t": "hpindustrial",
+  "lv": 1,
+  "q": "Which radionuclide is most widely used in portable gamma radiography projectors for steel of moderate thickness?",
+  "o": [
+   "Tc-99m (6.01 h)",
+   "Ir-192 (73.8 d)",
+   "I-125 (59.4 d)",
+   "Am-241 (432 y)"
+  ],
+  "a": 1,
+  "x": "Ir-192 gives photons with a mean energy of about 0.37 MeV and a high specific activity, so a small source of a few TBq is practical, and its half-life of 73.8 d means replacement a few times a year. Tc-99m is too short-lived and too low in energy, I-125 and Am-241 emit photons of only some tens of keV that cannot penetrate steel."
+ },
+ {
+  "id": "hus-012",
+  "t": "hpindustrial",
+  "lv": 1,
+  "q": "The main purpose of the independent interlocks of a panoramic irradiator is to:",
+  "o": [
+   "limit the dose to the product to the prescribed value",
+   "reduce the cost of source replacement",
+   "make it impossible for a person to be in the cell while the source is exposed, even if one safety device fails",
+   "prevent the product conveyor from jamming"
+  ],
+  "a": 2,
+  "x": "The hazard is a source of a PBq or more, which can give a lethal dose in under a minute at 1 m. Independent layers (key control, door and position interlocks, an entrance monitor, search and secure) mean a single failure or error does not put a person in the beam. Control of the dose to the product is a process control by dwell time, and conveyor design affects throughput, not safety of people."
+ },
+ {
+  "id": "hus-013",
+  "t": "hpindustrial",
+  "lv": 1,
+  "q": "A radioactive consumer product is accepted for general public use mainly when:",
+  "o": [
+   "its benefit outweighs its detriment and the dose to users is trivial, as confirmed by an approval process",
+   "it contains less than 1 MBq of any radionuclide",
+   "the source is sealed, whatever the activity",
+   "it carries the radiation trefoil symbol"
+  ],
+  "a": 0,
+  "x": "Consumer products are a planned exposure to the public, so the practice must be justified, the individual dose trivial and the approval based on assessed use, handling, disposal and misuse. There is no single activity below which every product is acceptable (the nuclide and form matter); a sealed source can still be a hazard if the activity is high; and a label is information, not an assessment."
+ },
+ {
+  "id": "hus-014",
+  "t": "hpindustrial",
+  "lv": 2,
+  "q": "Why is Tc-99m often chosen as a tracer for flow in an industrial pipe?",
+  "o": [
+   "It emits only beta particles, which are easy to detect outside the pipe",
+   "Its long half-life lets the tracer circulate for weeks",
+   "Its gamma rays pass through the pipe wall to an external detector and its 6 h half-life limits lasting contamination",
+   "It is an alpha emitter, so a small activity gives a large signal"
+  ],
+  "a": 2,
+  "x": "A tracer is detected from outside the pipe, which needs a penetrating photon (140 keV for Tc-99m), and it should decay away quickly so that no lasting contamination is left in the plant or the environment. Beta and alpha particles do not get through a pipe wall, and a long half-life is a disadvantage, not a benefit, for a tracer."
+ },
+ {
+  "id": "hus-015",
+  "t": "hpindustrial",
+  "lv": 2,
+  "q": "A neutron logging source is stuck in a well and cannot be fished out. Which action is consistent with good practice?",
+  "o": [
+   "Drill it out quickly, accepting the contamination, because speed reduces exposure",
+   "Leave it, because deep soil makes any exposure impossible, and keep no record",
+   "Pull the cable hard until the source comes free",
+   "Abandon it only with the regulator's agreement, plug the well with cement above the source, and record its position and mark the site"
+  ],
+  "a": 3,
+  "x": "Recovery by fishing is tried first. If it fails, abandonment is a last resort that needs permission, a barrier (a cement plug) that makes future drilling into the source unlikely, and permanent records and marking. Forcing the cable or drilling can break the capsule, and leaving no record leaves a future hazard that nobody knows about."
+ },
+ {
+  "id": "hus-016",
+  "t": "hpindustrial",
+  "lv": 2,
+  "q": "After every exposure in site radiography, the operator surveys the exposure device and the guide tube because:",
+  "o": [
+   "the survey meter then calibrates itself against the source",
+   "the source can remain in the guide tube if it has become disconnected or has jammed, and the position indicator may not show it",
+   "the collimator can contaminate the film",
+   "the regulations require the source to be returned to the manufacturer after each exposure"
+  ],
+  "a": 1,
+  "x": "Many serious radiography overexposures happened when a source was not retracted and the operator approached without surveying. Only a measurement shows that the dose rate at the device and the tube has returned to the low level expected of a shielded device. The survey is a check on the source, not a calibration, and the source stays in its container between uses."
+ },
+ {
+  "id": "hus-017",
+  "t": "hpindustrial",
+  "lv": 3,
+  "q": "A 1.85 TBq Ir-192 source has an air-kerma rate constant of 0.11 mGy m<sup>2</sup> GBq<sup>−1</sup> h<sup>−1</sup>. How long in air at 1 m gives an effective dose of 1 mSv (taking 1 Sv per Gy)?",
+  "o": [
+   "70.8 s",
+   "354 s",
+   "4.9 h",
+   "17.7 s"
+  ],
+  "a": 3,
+  "x": "The rate at 1 m is 0.11 × 1850 = 203.5 mGy per hour, 0.0565 mGy per second, so 1 mGy takes 17.7 s. The value 70.8 s is the time at 2 m (a quarter of the rate); 354 s is the time to reach 20 mSv; 4.9 h comes from entering the activity as 1.85 (TBq) instead of 1850 (GBq), a thousandfold error."
+ },
+ {
+  "id": "hus-018",
+  "t": "hpindustrial",
+  "lv": 3,
+  "q": "A panoramic irradiator holds 1 PBq of Co-60 (air-kerma rate constant 0.31 mGy m<sup>2</sup> GBq<sup>−1</sup> h<sup>−1</sup>). With the source exposed, how long at 1 m gives 4 Gy, about the dose lethal to half of an exposed group without treatment?",
+  "o": [
+   "4.6 s",
+   "46 s",
+   "7.7 min",
+   "46 min"
+  ],
+  "a": 1,
+  "x": "1 PBq is 10<sup>6</sup> GBq, so the rate is 0.31 × 10<sup>6</sup> mGy per hour = 310 Gy per hour at 1 m. Then 4 Gy takes 4/310 h = 0.0129 h = 46 s. The other values come from slips of a factor of ten in the activity or the unit (seconds against minutes), which is why a unit check on every line is a habit worth having."
+ },
+ {
+  "id": "hus-019",
+  "t": "hpindustrial",
+  "lv": 3,
+  "q": "Which is the best first shield for a P-32 source (E<sub>max</sub> 1.71 MeV)? Take the range in g cm<sup>−2</sup> as about half of E<sub>max</sub> in MeV, and Perspex as 1.18 g cm<sup>−3</sup>.",
+  "o": [
+   "About 7 mm of lead, because lead stops beta particles best",
+   "About 17 mm of Perspex, because the range in cm equals E<sub>max</sub> in MeV",
+   "About 7 mm of Perspex, with lead outside it if the bremsstrahlung must be reduced",
+   "A 1 mm layer of plastic, because beta particles are not penetrating"
+  ],
+  "a": 2,
+  "x": "The range is about 0.86 g cm<sup>−2</sup>, which is 0.86/1.18 = 0.73 cm of Perspex (the Katz-Penfold formula gives 0.67 cm). A low-Z absorber is used first because the bremsstrahlung yield rises with the atomic number; a dense metal next to the source would make more X-rays than it removed betas. The rule 'cm equals MeV' overstates the range by about a factor of two and ignores the density, and 1 mm of plastic stops only a small part of the P-32 beta spectrum."
+ },
+ {
+  "id": "hus-020",
+  "t": "hpnuclear",
+  "lv": 1,
+  "q": "During a refuelling outage at an older pressurised water reactor, the main source of dose rate near primary-circuit piping is usually:",
+  "o": [
+   "activated corrosion products (crud), especially Co-60",
+   "N-16 in the coolant",
+   "fission products escaping from intact fuel",
+   "tritium in the coolant"
+  ],
+  "a": 0,
+  "x": "Corrosion and wear products from the circuit are activated in the core and deposit on piping and steam generators; Co-60 (5.27 y, 1.17 and 1.33 MeV photons) accumulates. N-16 has a half-life of about 7 s, so it is gone soon after shutdown. Intact fuel retains its fission products. Tritium emits only a low-energy beta, giving no external dose."
+ },
+ {
+  "id": "hus-021",
+  "t": "hpnuclear",
+  "lv": 1,
+  "q": "Which set lists the parameters normally controlled to prevent a criticality accident in a fuel-handling facility?",
+  "o": [
+   "Activity, half-life, specific activity and decay mode",
+   "Mass, geometry, moderation, reflection, concentration, enrichment and interaction between units",
+   "Ventilation rate, filter efficiency, glove integrity and pressure difference",
+   "Dose rate, stay time, distance and shielding"
+  ],
+  "a": 1,
+  "x": "Criticality depends on how many neutrons leak or are absorbed compared with those produced, which the listed parameters govern (a double contingency principle adds that two unlikely independent changes must occur). The other sets list nuclide properties, containment and ventilation controls, and external dose controls, which are real but do not decide criticality."
+ },
+ {
+  "id": "hus-022",
+  "t": "hpnuclear",
+  "lv": 1,
+  "q": "A research electron linac has been running at high energy and is then switched off. Which hazard from the machine remains?",
+  "o": [
+   "Prompt neutrons from the target, which continue for several minutes",
+   "Bremsstrahlung from the stored electron beam",
+   "Induced activity in components, cooling water and air, which decays over time",
+   "None: all radiation stops the instant the beam stops"
+  ],
+  "a": 2,
+  "x": "Prompt radiation (bremsstrahlung and neutrons) stops when the beam stops. But radionuclides made by photonuclear and neutron reactions (for example Na-24, Mn-56, Cu-64, Co-60, H-3, Ar-41) remain and decay by their own half-lives, so surveys and cooling times come before work. A linac does not store electrons; that is a feature of a storage ring."
+ },
+ {
+  "id": "hus-023",
+  "t": "hpnuclear",
+  "lv": 2,
+  "q": "Why is N-16 an issue for access to a PWR containment during operation but not for outage work?",
+  "o": [
+   "Its half-life is about 7 s, so it is present only while the reactor is at power and water is circulating through the core",
+   "It is a pure alpha emitter that stays inside the vessel",
+   "It is removed from the water by the chemistry system within hours",
+   "Its photons are too low in energy to matter"
+  ],
+  "a": 0,
+  "x": "N-16 is made from O-16 by a neutron reaction in the water passing the core, and emits gamma rays of 6 to 7 MeV. With a half-life of about 7 s it decays almost entirely within a minute of shutdown, so it affects the shielding of the primary circuit during operation and is irrelevant to outage work. The photons are very penetrating, not low in energy."
+ },
+ {
+  "id": "hus-024",
+  "t": "hpnuclear",
+  "lv": 2,
+  "q": "Which design best shields a research reactor neutron beam port?",
+  "o": [
+   "Lead alone, because of its high density",
+   "A thin layer of cadmium alone",
+   "Steel alone, because it is strong and dense",
+   "Hydrogenous material to slow the neutrons, a neutron absorber such as boron, and dense material for capture and core gamma rays"
+  ],
+  "a": 3,
+  "x": "Neutrons lose energy fastest by elastic collisions with hydrogen, and are then captured by an absorber such as boron (which does not produce a hard capture gamma ray) or cadmium; the capture and core gamma rays need a dense material. Lead does little to slow neutrons by elastic collisions and cadmium works mainly on thermal neutrons, so neither alone gives the whole job."
+ },
+ {
+  "id": "hus-025",
+  "t": "hpnuclear",
+  "lv": 2,
+  "q": "For soluble uranium compounds of natural or low enrichment, the limiting concern for inhaled or ingested material is usually:",
+  "o": [
+   "alpha radiation dose to the lung, because uranium has a high specific activity",
+   "gamma exposure from the U-238 daughters in the lung",
+   "neutron dose from spontaneous fission",
+   "chemical toxicity to the kidney"
+  ],
+  "a": 3,
+  "x": "Natural uranium has a low specific activity (about 25 kBq per gram), so the radiological dose from an intake that would be a kidney-damaging chemical dose is small. For insoluble forms retained in the lung, radiation dose is the more important. Spontaneous fission neutrons are negligible in these materials, and the penetrating gamma rays of the U-238 series come from daughters such as Pb-214 and Bi-214, which are absent from purified uranium."
+ },
+ {
+  "id": "hus-026",
+  "t": "hpnuclear",
+  "lv": 3,
+  "q": "A research reactor has a thermal power of 20 MW and releases 200 MeV per fission (1 eV = 1.602 × 10<sup>−19</sup> J). The fission rate is about:",
+  "o": [
+   "6.2 × 10<sup>17</sup> s<sup>−1</sup>",
+   "3.1 × 10<sup>10</sup> s<sup>−1</sup>",
+   "6.2 × 10<sup>14</sup> s<sup>−1</sup>",
+   "6.2 × 10<sup>20</sup> s<sup>−1</sup>"
+  ],
+  "a": 0,
+  "x": "200 MeV is 3.2 × 10<sup>−11</sup> J, so a watt needs 3.1 × 10<sup>10</sup> fissions per second and 20 × 10<sup>6</sup> W needs 6.2 × 10<sup>17</sup>. The value 3.1 × 10<sup>10</sup> is the rate per watt; 6.2 × 10<sup>14</sup> uses 20 kW; 6.2 × 10<sup>20</sup> takes the energy as 200 keV."
+ },
+ {
+  "id": "hus-027",
+  "t": "hpnuclear",
+  "lv": 3,
+  "q": "A worker would receive 2.5 mSv per hour at a valve. A job constraint of 5 mSv applies. What is the maximum stay time?",
+  "o": [
+   "0.5 h",
+   "2.0 h",
+   "5.0 h",
+   "12.5 h"
+  ],
+  "a": 1,
+  "x": "Stay time = constraint / dose rate = 5/2.5 = 2.0 h. The value 0.5 h inverts the ratio; 12.5 h multiplies the two numbers; 5.0 h simply takes the numerical value of the constraint. The calculation also shows why a shield that cuts the field to 0.6 mSv per hour allows 8.3 h."
+ },
+ {
+  "id": "hus-028",
+  "t": "hpnuclear",
+  "lv": 3,
+  "q": "Steel contaminated with Co-60 at 400 Bq g<sup>−1</sup> is to be held until it reaches an exercise clearance level of 0.1 Bq g<sup>−1</sup> (half-life 5.27 y). The decay time needed is about:",
+  "o": [
+   "5.3 y",
+   "21 y",
+   "63 y",
+   "44 y"
+  ],
+  "a": 2,
+  "x": "The reduction factor is 4000, which is 2<sup>n</sup> with n = log<sub>2</sub>4000 = 11.97, so t = 11.97 × 5.27 = 63 y. The value 5.3 y is one half-life; 21 y is four half-lives (a factor of 16); 44 y uses the natural logarithm of 4000 (8.29) in place of log<sub>2</sub>, a slip that mixes the decay constant with the half-life."
+ },
+ {
+  "id": "hus-w01",
+  "t": "hpmedicaluse",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Explain how the principles of justification and optimisation are applied to medical exposure, and why dose limits are not applied to patients.",
+  "points": [
+   "Medical exposure covers patients in their own diagnosis or treatment, carers and comforters who help knowingly and voluntarily, and volunteers in biomedical research.",
+   "Dose limits are not applied to patients because a limit could deny a benefit; the benefit to the patient is the reason for the exposure.",
+   "Justification works at three levels: the use of radiation in medicine does more good than harm; a defined procedure for a defined objective is justified; and the examination of this individual patient is justified.",
+   "The individual justification is made by the referrer and the radiological medical practitioner, who consider alternatives that do not use ionising radiation.",
+   "Optimisation: the dose is as low as reasonably achievable for the clinical purpose, using suitable equipment, protocols, quality assurance and diagnostic reference levels (and in therapy, the lowest dose to normal tissue for the prescribed target dose).",
+   "Constraints, not limits, apply to carers, comforters and research volunteers, so that their doses are kept low."
+  ],
+  "x": "Medical exposure is a separate category of exposure. The patient receives a direct benefit, so the control is a decision about whether the procedure is worthwhile (justification, at three levels from the general use of radiation to the individual patient) and about how it is done (optimisation, supported by DRLs in imaging and by planning and verification in therapy). Limits are for workers and the public; carers, comforters and research volunteers are protected by constraints."
+ },
+ {
+  "id": "hus-w02",
+  "t": "hpmedicaluse",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe the radiation safety measures you would require for an HDR Ir-192 brachytherapy treatment room, including the emergency arrangements.",
+  "points": [
+   "A shielded room with an interlocked door and a warning light, so that opening the door retracts the source.",
+   "Emergency stop buttons inside the room, at the door and at the console, with battery-backed retraction if the power fails.",
+   "A fixed room monitor with an indicator visible before entry, and a portable survey meter used at every patient exit to confirm that the source has retracted.",
+   "A written emergency procedure, rehearsed: stop, retract, manual retraction crank, emergency container and long tongs, with limited stay time.",
+   "Source control: inventory, security, leak tests, source exchange and calibration by trained people.",
+   "Training and drills, dose records, and notification and investigation of any event."
+  ],
+  "x": "The hazard of an HDR source is high: about 370 GBq of Ir-192 gives about 40 mGy per hour at 1 m. The measures work in layers: the room and interlocks prevent routine exposure, the monitors show the true state of the source, and rehearsed emergency steps with equipment at hand limit the dose when automatic retraction fails. Control of the source itself (inventory, security, exchange) and the reporting culture complete the programme."
+ },
+ {
+  "id": "hus-w03",
+  "t": "hpindustrial",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe the safe working procedure for a site radiography job with an Ir-192 projector.",
+  "points": [
+   "Plan beforehand: use the inverse-square law to find the distance at which the dose rate reaches the working boundary, and choose a collimator or shield.",
+   "Two trained people work together, with a calibrated survey meter checked before the job and direct-reading alarm dosimeters as well as legal dosimeters.",
+   "Set up the controlled area at the boundary with barriers, signs and lights, and confirm that no one is inside it.",
+   "Crank the source out remotely from a distance, with the collimator and the beam directed away from occupied areas.",
+   "After every exposure, survey the exposure device and the guide tube and confirm the source is retracted before approaching, then lock the device.",
+   "Carry emergency equipment (long tongs, a spare container, a monitor) and a written procedure, and report any incident."
+  ],
+  "x": "The procedure is built on the fact that an unshielded Ir-192 source of about 2 TBq gives about 200 mGy per hour at 1 m, so errors give high doses in seconds. The survey after each exposure is the key check that the source has returned to its shield; two people, alarms and a tested monitor guard against single errors; the controlled area protects bystanders. Secure storage and transport of the source, and keeping records, complete the procedure."
+ },
+ {
+  "id": "hus-w04",
+  "t": "hpindustrial",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Explain how a panoramic Co-60 irradiator is protected against accidental entry, and why bypassing the interlocks has caused fatal accidents.",
+  "points": [
+   "When people enter, the source is lowered into the pool, where the water shields it.",
+   "The entry is interlocked with the source position and with a personal key, so that the source cannot be raised while someone is in the cell.",
+   "A search and secure procedure, with warnings and emergency stops inside the cell, comes before the source is raised.",
+   "Independent redundant systems (an entrance dose-rate monitor, position switches) mean that no single failure removes protection.",
+   "A source of a PBq or more gives hundreds of Gy per hour at 1 m, a lethal dose in under a minute, so a bypassed interlock can be fatal; training and a culture that forbids bypass are needed."
+  ],
+  "x": "The irradiator relies on engineered defence in depth, not on procedure alone. The accidents recorded have commonly involved a defeated or bypassed interlock, a person entering a cell with the source up, and no entrance monitor reading. With 1 PBq of Co-60 the dose rate at 1 m is about 310 Gy per hour, so 4 Gy takes under a minute and the person may not realise the danger until symptoms appear."
+ },
+ {
+  "id": "hus-w05",
+  "t": "hpnuclear",
+  "kind": "sa",
+  "marks": 7,
+  "q": "Describe the main sources of occupational exposure during an outage at a pressurised water reactor and the measures used to keep doses as low as reasonably achievable.",
+  "points": [
+   "The dose rates in the circuit come mainly from activated corrosion products (crud: Co-60, Co-58) on piping and steam generators.",
+   "Fission products matter only if fuel has failed; tritium and noble gases and iodine are airborne concerns; N-16 (about 7 s) has gone after shutdown.",
+   "Planning: radiation work permits with a dose estimate, hold points and alarms, and pre-job briefings and mock-ups.",
+   "Dose reduction by temporary shielding, remote tools and cameras, decontamination and water chemistry control.",
+   "Contamination control: zoning, protective clothing, step-off pads, exit monitors, and air monitoring with respiratory protection where needed.",
+   "Both collective dose and the highest individual doses are tracked against targets and constraints.",
+   "Experience is reviewed after each outage and planning improved."
+  ],
+  "x": "Outage dose is mostly a collective dose from a large number of jobs in fields set by Co-60 crud, so the most effective measures act on the field (shielding, decontamination, chemistry) and on the time and number of people (planning, mock-ups, remote tools). Individual constraints protect the most exposed workers and the review keeps the programme improving."
+ },
+ {
+  "id": "hus-w06",
+  "t": "hpnuclear",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Compare the prompt and induced radiation hazards at a high-energy accelerator, and describe the controls for each.",
+  "points": [
+   "Prompt radiation exists only while the beam is on: bremsstrahlung and neutrons (photoneutrons for electrons, nuclear reaction neutrons for protons) from beam loss and targets.",
+   "Controls for prompt radiation: thick concrete shielding designed from a source term, the inverse-square law and attenuation lengths, mazes, and hydrogenous or borated material for neutrons.",
+   "A personnel protection system: search and secure, interlocked doors, a beam permit, area monitors and emergency-off switches.",
+   "Induced radiation remains after the beam stops, from activation of components, water, air and soil (for example Na-24, Mn-56, Cu-64, Co-60, H-3, Be-7, Ar-41).",
+   "Controls for induced activity: cooling time, a survey before work, remote handling, ALARA job planning, and control of activated items and contamination.",
+   "Long-lived products such as Co-60 in steel set the dose rates in maintenance and decommissioning, and waste is segregated and measured against clearance levels."
+  ],
+  "x": "The distinction is in time: prompt fields vanish when the beam stops and are controlled by shielding and interlocks that keep people away from the beam; induced activity persists and is controlled by the choice of materials, cooling, surveys and the way work is planned and done. A good answer also notes that the dominant nuclide changes with cooling time."
+ },
+ {
+  "id": "hus-p01",
+  "t": "hpmedicaluse",
+  "kind": "wp",
+  "marks": 8,
+  "q": "An interventional cardiologist stands where the unprotected scatter air kerma rate at the eyes is 1.5 mGy per hour of beam-on time. The beam is on for 15 min per case, 8 cases a week, 46 weeks a year. Take 1 Sv per Gy for the lens. (a) Find the beam-on time per year. (b) Find the unprotected annual eye dose. (c) The Australian lens limit is 20 mSv per year averaged over five years: what reduction factor and transmission are needed to meet it? (d) A 0.5 mm lead-equivalent apron transmits 4%. What is the annual dose to the trunk under the apron if the unprotected trunk dose is the same as that at the eyes?",
+  "steps": [
+   "(a) Beam-on time = 0.25 h × 8 × 46 = 92 h per year.",
+   "(b) Eye dose = 1.5 mGy/h × 92 h = 138 mGy, which is 138 mSv per year at 1 Sv per Gy.",
+   "(c) To reach 20 mSv the transmission must be 20/138 = 0.145, a reduction factor of 138/20 = 6.9.",
+   "Leaded glasses or a ceiling screen (or both) with a combined protection factor of at least 7 are needed; this also keeps the annual dose well below the 50 mSv single-year provision.",
+   "(d) Trunk dose under the apron = 138 mSv × 0.04 = 5.5 mSv per year, well below 20 mSv.",
+   "The apron protects the trunk but not the eyes, which is why the eyes need separate protection and a dosimeter near them."
+  ],
+  "ans": "(a) 92 h; (b) 138 mSv per year; (c) reduction factor 6.9 (transmission 0.145); (d) 5.5 mSv per year",
+  "x": "Common mistakes: treating the apron as protecting the eyes; using minutes for hours; applying the limit of 20 mSv as a single-year limit without the five-year average and the 50 mSv single-year provision."
+ },
+ {
+  "id": "hus-p02",
+  "t": "hpmedicaluse",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A patient treated with I-131 is to be released with a dose rate of 20 µSv per hour at 1 m. The effective half-life is 5.0 d. Assume the dose rate falls exponentially with this half-life. (a) Find the total time over which the dose is delivered, expressed as a time at the initial dose rate. (b) Find the dose to the partner at an occupancy factor of 0.25 at 1 m. (c) Find the dose if the occupancy factor is 0.5. (d) With a constraint of 1 mSv, after how many days can the partner resume close contact at occupancy 0.5?",
+  "steps": [
+   "(a) The integral of an exponential is the starting rate times τ = T<sub>eff</sub>/ln 2 = 5.0 × 24/0.693 = 173 h.",
+   "(b) Dose = 20 µSv/h × 0.25 × 173 h = 866 µSv = 0.87 mSv, below the 1 mSv constraint.",
+   "(c) Dose = 20 × 0.5 × 173 = 1731 µSv = 1.73 mSv, above the constraint.",
+   "(d) For 1 mSv at occupancy 0.5 the rate at the start of close contact must be 1000/(0.5 × 173.1) = 11.55 µSv/h.",
+   "The time taken for the rate to fall from 20 to 11.55 µSv/h is 5.0 d × log<sub>2</sub>(20/11.55) = 5.0 × 0.79 = 3.96 d.",
+   "Advice: restrict close contact for about 4 days; after that, occupancy 0.5 keeps the dose to 1 mSv or less. At occupancy 0.25 no restriction on this basis is needed."
+  ],
+  "ans": "(a) 173 h; (b) 0.87 mSv; (c) 1.73 mSv; (d) about 4 days",
+  "x": "Common mistakes: using the physical half-life (8.02 d) instead of the effective half-life; forgetting the factor of 24 between days and hours; ignoring the occupancy factor, which is the largest uncertainty in the estimate."
+ },
+ {
+  "id": "hus-p03",
+  "t": "hpindustrial",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A site radiography team uses a 1.85 TBq Ir-192 source (air-kerma rate constant 0.11 mGy m<sup>2</sup> GBq<sup>−1</sup> h<sup>−1</sup>, half-value layer in lead 5 mm). Take 1 Sv per Gy and neglect scatter. (a) Find the air kerma rate at 1 m. (b) Find the distance at which the rate falls to 7.5 µSv per hour in air. (c) Find the distance if a 25 mm thick lead shield is placed round the source (narrow beam). (d) Find the time at 1 m to receive 1 mSv.",
+  "steps": [
+   "(a) Rate at 1 m = 0.11 × 1850 GBq = 203.5 mGy/h.",
+   "(b) In µGy/h the rate is 203 500 at 1 m; the distance is r = √(203 500/7.5) = √27 133 = 165 m.",
+   "(c) 25 mm is 5 half-value layers, a factor of 2<sup>−5</sup> = 1/32, so the rate at 1 m falls to 6.36 mGy/h and the distance becomes 165/√32 = 29 m.",
+   "(d) 1 mGy at 203.5 mGy/h takes 1/203.5 h = 17.7 s.",
+   "Comment: the real shield would be thicker in some directions and the build-up and scatter would add to the distance, so the boundary is confirmed by survey."
+  ],
+  "ans": "(a) 203.5 mGy/h; (b) 165 m; (c) 29 m; (d) 17.7 s",
+  "x": "Common mistakes: entering the activity in TBq in a constant expressed per GBq; confusing mSv/h with µSv/h in the boundary calculation (a factor of about 32 in distance); applying the shield factor to the distance instead of the rate."
+ },
+ {
+  "id": "hus-p04",
+  "t": "hpindustrial",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A tracer test measures the flow in a river channel. Tc-99m solution (half-life 6.01 h) at 200 kBq mL<sup>−1</sup> on its calibration time is injected at a constant 60 mL per minute 6.0 h later, for 40 min. Downstream, after full mixing, the background-corrected concentration is 0.50 Bq mL<sup>−1</sup>. (a) Find the injected concentration. (b) Find the flow rate in m<sup>3</sup> per minute and m<sup>3</sup> per second. (c) Find the activity injected. (d) How does the flow estimate change if the downstream concentration is read 10% too low?",
+  "steps": [
+   "(a) C<sub>0</sub> = 200 × 2<sup>−6.0/6.01</sup> = 200 × 0.5006 = 100.1 kBq/mL.",
+   "(b) With <i>q</i> much smaller than Q, Q = <i>q</i> C<sub>0</sub>/C = 60 mL/min × 100 100 Bq/mL / 0.50 Bq/mL = 1.2 × 10<sup>7</sup> mL/min.",
+   "Dividing by 10<sup>6</sup> mL per m<sup>3</sup>, Q = 12.0 m<sup>3</sup>/min = 0.200 m<sup>3</sup>/s.",
+   "(c) Volume injected = 60 × 40 = 2400 mL, so activity = 2400 × 100.1 kBq = 240 MBq.",
+   "(d) Q is inversely proportional to C, so reading C 10% low (0.45 Bq/mL) gives Q = 12.0/0.9 = 13.3 m<sup>3</sup>/min, 11% too high.",
+   "A check of C at two points across the stream tests mixing, and the injection record gives the decay correction time."
+  ],
+  "ans": "(a) 100.1 kBq/mL; (b) 12.0 m<sup>3</sup>/min (0.200 m<sup>3</sup>/s); (c) 240 MBq; (d) +11%",
+  "x": "Common mistakes: forgetting the decay correction between the calibration and the injection (a factor of 2 here); mixing mL and m<sup>3</sup>; using the concentration before the tracer has mixed across the channel."
+ },
+ {
+  "id": "hus-p05",
+  "t": "hpnuclear",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A valve job in a field of 2.5 mSv per hour needs 4 workers for 6 h. A temporary shield can be installed by 2 workers in 1 h (working in the 2.5 mSv per hour field) and reduces the field at the valve to 0.6 mSv per hour. (a) Find the collective dose without the shield. (b) Find the collective dose with the shield, including the installation. (c) State the saving. (d) With an individual job constraint of 5 mSv, find the stay times before and after. (e) How long could the installation take before the shield no longer reduces the collective dose?",
+  "steps": [
+   "(a) Without a shield: 4 × 6 h × 2.5 mSv/h = 60 person-mSv.",
+   "(b) Installation: 2 × 1 h × 2.5 = 5 person-mSv; job at 0.6 mSv/h: 4 × 6 × 0.6 = 14.4 person-mSv; total 19.4 person-mSv.",
+   "(c) The saving is 60 − 19.4 = 40.6 person-mSv, or 68% of the original.",
+   "(d) Stay time = 5 mSv / 2.5 mSv/h = 2.0 h before the shield, and 5/0.6 = 8.3 h after.",
+   "(e) Break-even installation time t: 2 × t × 2.5 + 14.4 = 60, so t = 45.6/5 = 9.1 h.",
+   "The shield is well justified, but the dose of installing and removing it, and the waste it makes, must still be counted."
+  ],
+  "ans": "(a) 60 person-mSv; (b) 19.4 person-mSv; (c) 40.6 person-mSv saved; (d) 2.0 h and 8.3 h; (e) about 9 h",
+  "x": "Common mistakes: leaving the installation dose out; ignoring the dose from removal; assuming that a lower collective dose also means lower individual doses (check each worker)."
+ },
+ {
+  "id": "hus-p06",
+  "t": "hpnuclear",
+  "kind": "wp",
+  "marks": 8,
+  "q": "An aluminium beam stop is irradiated by an accelerator for 30 h and produces Na-24 (half-life 15.0 h) at a constant 5.0 × 10<sup>9</sup> atoms per second. The air-kerma rate constant of Na-24 is 0.44 mGy m<sup>2</sup> GBq<sup>−1</sup> h<sup>−1</sup>. Treat the beam stop as a point source and ignore other nuclides. (a) Find the activity at the end of irradiation. (b) Find the activity after a 24 h cooling time. (c) Find the dose rate at 0.5 m at that time. (d) How long in total must the stop cool before the rate at 0.5 m is 25 µGy per hour?",
+  "steps": [
+   "(a) 30 h is two half-lives, so A = R(1 − 2<sup>−2</sup>) = 5.0 × 10<sup>9</sup> × 0.75 = 3.75 × 10<sup>9</sup> Bq = 3.75 GBq.",
+   "(b) After 24 h the fraction is 2<sup>−24/15</sup> = 0.330, so A = 1.24 GBq.",
+   "(c) Dose rate at 0.5 m = 0.44 × 1.24/0.5<sup>2</sup> = 2.18 mGy/h.",
+   "(d) For 25 µGy/h at 0.5 m the activity must be 0.025 × 0.25/0.44 = 0.0142 GBq.",
+   "The ratio to the end-of-run activity is 0.0142/3.75 = 0.00379, which is 8.04 half-lives, so t = 8.04 × 15.0 = 121 h, about 5 days.",
+   "Other nuclides in the aluminium (and its impurities) would remain, so the cooling is confirmed by a survey before work."
+  ],
+  "ans": "(a) 3.75 GBq; (b) 1.24 GBq; (c) 2.18 mGy/h; (d) 121 h (about 5 days)",
+  "x": "Common mistakes: using the saturation activity R instead of R(1 − e<sup>−λt</sup>); forgetting that 30 h is two half-lives, not 30 days; using 0.5 m without squaring."
+ }
+]

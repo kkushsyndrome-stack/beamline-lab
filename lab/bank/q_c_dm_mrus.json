@@ -1,0 +1,644 @@
+[
+ {
+  "id": "dmu-001",
+  "t": "mrsequences",
+  "lv": 1,
+  "q": "Which combination of repetition time (TR) and echo time (TE) gives a T1-weighted spin-echo image?",
+  "o": [
+   "Long TR (above 2000 ms) and long TE (about 100 ms)",
+   "Short TR (about 500 ms) and short TE (under 20 ms)",
+   "Long TR (above 2000 ms) and short TE (under 20 ms)",
+   "Short TR (about 500 ms) and long TE (about 100 ms)"
+  ],
+  "a": 1,
+  "x": "A short TR stops tissues with long T1 from recovering, so T1 differences show; a short TE keeps T2 decay from adding contrast. Long TR with long TE is T2-weighted, long TR with short TE is proton-density weighted, and short TR with long TE gives little signal and mixed contrast, which no protocol aims for."
+ },
+ {
+  "id": "dmu-002",
+  "t": "mrsequences",
+  "lv": 2,
+  "q": "During an abdominal scan, breathing and pulsation produce repeated faint copies of a structure across the image. In which direction do these ghosts appear, and why?",
+  "o": [
+   "Along the frequency-encoding direction, because each read-out line is acquired slowly",
+   "Along the slice-selection direction, because the RF pulse excites only one slab",
+   "Equally in all directions, because the Fourier transform spreads any error uniformly",
+   "Along the phase-encoding direction, because motion between successive lines changes their phase"
+  ],
+  "a": 3,
+  "x": "Each phase-encoding step is a separate excitation (one TR apart), so periodic motion between steps puts inconsistent phases into k-space and the Fourier transform places the copies along the phase axis. The frequency readout takes only milliseconds per line, so motion during it causes little ghosting. Swapping the phase and frequency directions moves the ghosts off the anatomy of interest."
+ },
+ {
+  "id": "dmu-003",
+  "t": "mrsequences",
+  "lv": 1,
+  "q": "What does the centre of k-space mainly determine in the reconstructed MR image?",
+  "o": [
+   "The overall signal level and contrast of the image",
+   "The fine detail and sharp edges of structures",
+   "The geometric distortion of the image",
+   "The slice thickness and slice position"
+  ],
+  "a": 0,
+  "x": "The centre of k-space holds the low spatial frequencies, which carry the bulk of the signal and the image contrast. The periphery holds high spatial frequencies and so edges and fine detail. This is why contrast-enhanced MR angiography collects the centre of k-space as the bolus peaks. Slice thickness is set by the RF bandwidth and slice gradient, not by k-space."
+ },
+ {
+  "id": "dmu-004",
+  "t": "mrsequences",
+  "lv": 2,
+  "q": "A turbo (fast) spin-echo sequence with an echo-train length of 8 is compared with a conventional spin echo with the same TR, matrix and averages. Which statement is correct?",
+  "o": [
+   "The scan time is about one eighth as long and SAR is unchanged because TR is the same",
+   "The scan time is the same but the signal-to-noise ratio is eight times higher",
+   "The scan time is about one eighth as long, but SAR is higher and later echoes add blurring",
+   "The scan time is about one eighth as long and the image has no change in contrast or sharpness"
+  ],
+  "a": 2,
+  "x": "One excitation now fills eight lines of k-space, so the time falls by the echo-train length. Each excitation is followed by eight 180 degree pulses, so the RF energy per unit time, and hence SAR, rises. Later echoes have decayed with T2, which acts as a filter in k-space and blurs the image, and the effective TE depends on which echo fills the centre of k-space."
+ },
+ {
+  "id": "dmu-005",
+  "t": "mrsequences",
+  "lv": 2,
+  "q": "Which statement about STIR fat suppression is correct?",
+  "o": [
+   "It excites only the fat frequency, so it needs a homogeneous field and works well after gadolinium",
+   "It uses the in-phase and opposed-phase echoes of fat and water to calculate a fat-only image",
+   "It nulls fat through its short T1, so it tolerates poor field homogeneity but is unsuitable after gadolinium",
+   "It nulls any tissue regardless of T1, so it is the preferred method near metal implants and contrast"
+  ],
+  "a": 2,
+  "x": "STIR is an inversion recovery sequence whose inversion time is set to the null point of fat (about 0.69 T1, near 170 ms at 1.5 T). It does not depend on resonance frequency, so it works where the field is poor. Any tissue with a similar T1, such as enhanced tissue after gadolinium, is also nulled, so it should not be used after contrast. The frequency-selective and Dixon methods are the other two options."
+ },
+ {
+  "id": "dmu-006",
+  "t": "mrsequences",
+  "lv": 3,
+  "q": "At 1.5 T the fat-water shift is about 223 Hz. A sequence has a receiver bandwidth of 224 Hz per pixel, so fat is displaced by about one pixel. Which single change reduces the displacement to about half a pixel?",
+  "o": [
+   "Raise the receiver bandwidth to about 450 Hz per pixel",
+   "Lower the receiver bandwidth to about 112 Hz per pixel",
+   "Repeat the scan at 3 T with the same bandwidth per pixel",
+   "Swap the phase-encoding and frequency-encoding directions"
+  ],
+  "a": 0,
+  "x": "The shift in pixels is the shift in hertz divided by the bandwidth per pixel: 223/450 is 0.5 pixel. Halving the bandwidth doubles the shift, and 3 T doubles the shift in hertz (447 Hz), so both make it worse. Swapping directions moves the artefact to the other axis, where it becomes a different displacement and not a smaller one. The price of larger bandwidth is lower signal-to-noise ratio by the square root of the bandwidth ratio."
+ },
+ {
+  "id": "dmu-007",
+  "t": "mrsequences",
+  "lv": 3,
+  "q": "A spoiled gradient-echo sequence has TR = 40 ms and the tissue has T1 = 800 ms. What flip angle gives the maximum signal (the Ernst angle)?",
+  "o": [
+   "About 9 degrees",
+   "About 36 degrees",
+   "About 86 degrees",
+   "About 18 degrees"
+  ],
+  "a": 3,
+  "x": "The Ernst angle satisfies cos(alpha) = exp(-TR/T1) = exp(-0.05) = 0.951, so alpha = 18.0 degrees. The values 9 and 36 degrees are half and twice the correct angle and have no physical basis, and 86 degrees comes from treating the exponential itself as the fraction of 90 degrees. A short TR compared with T1 means a small optimal flip angle, because larger angles saturate the tissue."
+ },
+ {
+  "id": "dmu-008",
+  "t": "mrsequences",
+  "lv": 3,
+  "q": "The slice thickness of a sequence is halved from 6 mm to 3 mm, with all other parameters unchanged. By what factor must the number of averages (NEX) increase to restore the original signal-to-noise ratio?",
+  "o": [
+   "2",
+   "4",
+   "1.4",
+   "8"
+  ],
+  "a": 1,
+  "x": "Signal-to-noise ratio is proportional to voxel volume, so halving the thickness halves it. Averaging improves it only as the square root of NEX, so restoring a factor of 2 needs NEX multiplied by 4, and the scan takes four times as long. A factor 2 would restore only 1.4 of the 2. This is why thin-slice protocols use 3D acquisition, a higher field or a better coil instead of repeated averaging."
+ },
+ {
+  "id": "dmu-009",
+  "t": "mrsequences",
+  "lv": 1,
+  "q": "Which MR angiography technique relies on unsaturated blood flowing into a slice that has been saturated by repeated RF pulses?",
+  "o": [
+   "Time-of-flight angiography",
+   "Phase-contrast angiography",
+   "Contrast-enhanced angiography with gadolinium",
+   "Arterial spin labelling"
+  ],
+  "a": 0,
+  "x": "In time-of-flight angiography a short-TR gradient-echo sequence saturates stationary tissue, so fresh blood entering the slice gives more signal. Phase-contrast uses the phase shift produced by flow in a bipolar gradient. Contrast-enhanced angiography shortens the T1 of blood with gadolinium and does not depend on inflow. Arterial spin labelling tags blood with an inversion pulse and is used for perfusion."
+ },
+ {
+  "id": "dmu-010",
+  "t": "mrsequences",
+  "lv": 3,
+  "q": "In a diffusion-weighted acquisition the signal in a lesion is 800 at b = 0 and 300 at b = 1000 s/mm<sup>2</sup>. What is the apparent diffusion coefficient (ADC)?",
+  "o": [
+   "0.43 x 10<sup>-3</sup> mm<sup>2</sup>/s",
+   "2.7 x 10<sup>-3</sup> mm<sup>2</sup>/s",
+   "0.98 x 10<sup>-3</sup> mm<sup>2</sup>/s",
+   "0.38 x 10<sup>-3</sup> mm<sup>2</sup>/s"
+  ],
+  "a": 2,
+  "x": "The signal follows S = S0 exp(-b D), so ADC = ln(S0/Sb)/b = ln(800/300)/1000 = 0.98 x 10<sup>-3</sup> mm<sup>2</sup>/s. The value 0.43 comes from using a base-10 logarithm, 2.7 from dividing the signal ratio by b without taking a logarithm, and 0.38 from dividing the inverted ratio Sb/S0 by b, again without a logarithm."
+ },
+ {
+  "id": "dmu-011",
+  "t": "mrsafety",
+  "lv": 1,
+  "q": "What does the 5 gauss (0.5 mT) line around an MRI magnet conventionally mark?",
+  "o": [
+   "The distance beyond which ferromagnetic objects can no longer become projectiles",
+   "The outer limit of the radiofrequency shielding that encloses the scanner room",
+   "The occupational field limit for pregnant staff who work near the magnet",
+   "The static-field boundary accepted as safe for people with cardiac pacemakers"
+  ],
+  "a": 3,
+  "x": "The 5 gauss line is the conventional access boundary for implanted devices such as pacemakers, and it is used when siting the magnet and setting the zones. It is not a projectile boundary: the projectile hazard depends on the spatial gradient of the field and on the object, and is controlled by zoning and screening. RF shielding is a separate cage and has nothing to do with the static field contour. There is no special 0.5 mT limit for pregnant staff."
+ },
+ {
+  "id": "dmu-012",
+  "t": "mrsafety",
+  "lv": 1,
+  "q": "What does the label MR Conditional mean for an implant?",
+  "o": [
+   "It contains no metal, so it is safe in any MR environment and with any sequence",
+   "It is safe in a stated MR environment, under stated conditions such as field, gradient and SAR",
+   "It is safe on any 1.5 T scanner, provided the patient lies still and the scan is short",
+   "It is magnetic, but it has been shown to stay in place in any field strength"
+  ],
+  "a": 1,
+  "x": "MR Conditional (ASTM F2503) means the item is safe only within the stated conditions; these commonly include field strength, a maximum spatial field gradient, a maximum SAR or B<sub>1+rms</sub>, and a scan time. An item with no known hazards in any MR environment is MR Safe. Conditions that are not met put the item outside the label, even at the same field strength."
+ },
+ {
+  "id": "dmu-013",
+  "t": "mrsafety",
+  "lv": 1,
+  "q": "Which part of the MR system is mainly responsible for peripheral nerve stimulation?",
+  "o": [
+   "The static magnetic field, through the force on charge in blood",
+   "The switched gradient fields, through the induced electric field from dB/dt",
+   "The RF transmit field, through resonant heating of nerves",
+   "The cryogen system, through cold exposure at the bore"
+  ],
+  "a": 1,
+  "x": "Rapidly switched gradients change the magnetic flux through the body, which by Faraday induction produces electric fields that can depolarise nerves when dB/dt is high enough. The RF field is responsible for tissue heating, the static field for projectiles, torque and vertigo, and the cryogens for quench hazards. The scanner limits predicted stimulation by capping the gradient slew rate."
+ },
+ {
+  "id": "dmu-014",
+  "t": "mrsafety",
+  "lv": 2,
+  "q": "A sequence has a whole-body SAR of 1.0 W/kg on a 1.5 T system. Other things being equal, what SAR would you expect on a 3 T system?",
+  "o": [
+   "About 2 W/kg, because SAR scales linearly with the field strength",
+   "About 1 W/kg, because SAR depends on the flip angle and not on the field",
+   "About 8 W/kg, because SAR scales with the cube of the field strength",
+   "About 4 W/kg, because SAR scales with the square of the field strength"
+  ],
+  "a": 3,
+  "x": "The RF frequency doubles with the field, and the power needed to produce the same flip angle in a conducting body rises with the square of the frequency, so SAR rises roughly four times. This is why sequences that are comfortable at 1.5 T, especially fast spin echo, may need reduced flip angles, longer TR or fewer slices at 3 T."
+ },
+ {
+  "id": "dmu-015",
+  "t": "mrsafety",
+  "lv": 2,
+  "q": "Which statement about a magnet quench is correct?",
+  "o": [
+   "Boiled-off helium must be vented outside, and the magnetic field cannot be assumed to be gone at once",
+   "The field disappears immediately, so a trapped person can be reached at once with any equipment",
+   "The helium is non-toxic and cannot harm anyone, so no vent is needed",
+   "A quench is a hazard only to the magnet and cannot injure patients or staff"
+  ],
+  "a": 0,
+  "x": "A quench turns the stored magnetic energy into heat and boils the helium, which expands about 750 times. A blocked or failed quench pipe can fill the room with gas, displacing oxygen, raising pressure and causing cold injury. The field decays over a short time, not instantly, so ferromagnetic objects stay a hazard; the response must account for both."
+ },
+ {
+  "id": "dmu-016",
+  "t": "mrsafety",
+  "lv": 2,
+  "q": "What is the difference between SAR and SED?",
+  "o": [
+   "SAR is the RF energy absorbed per unit mass in total (J/kg); SED is the rate (W/kg)",
+   "SAR describes the heating by the gradient fields and SED the heating by the RF field",
+   "SAR is the rate of absorption per unit mass (W/kg); SED is the energy absorbed per unit mass (J/kg)",
+   "They are the same quantity expressed in different units, so they are interchangeable"
+  ],
+  "a": 2,
+  "x": "SED is the time integral of SAR. A scan at 2 W/kg for 600 s gives 1200 J/kg. SAR is the quantity that is limited and averaged over a stated time, while SED is useful when comparing the total dose of different protocols. Both concern the RF field, not the gradients."
+ },
+ {
+  "id": "dmu-017",
+  "t": "mrsafety",
+  "lv": 3,
+  "q": "A circular region of the body has radius 0.2 m and is in a uniform field, normal to the plane of the region, that changes at 30 T/s. What is the induced electric field at the edge of the region?",
+  "o": [
+   "6.0 V/m",
+   "3.8 V/m",
+   "3.0 V/m",
+   "0.6 V/m"
+  ],
+  "a": 2,
+  "x": "For a circular loop the electric field at the edge is E = (r/2) dB/dt = 0.1 m x 30 T/s = 3.0 V/m. The value 6.0 V/m forgets the factor of one half. The value 3.8 is the electromotive force around the loop, pi r<sup>2</sup> dB/dt in volts, not a field in V/m. The value 0.6 is the result of using r<sup>2</sup>."
+ },
+ {
+  "id": "dmu-018",
+  "t": "mrsafety",
+  "lv": 3,
+  "q": "An RF sequence has a peak B<sub>1</sub> of 10 microtesla and the RF is on for 10 per cent of the time (a rectangular, constant-amplitude pulse train). What is B<sub>1+rms</sub>?",
+  "o": [
+   "3.2 microtesla",
+   "1.0 microtesla",
+   "5.0 microtesla",
+   "10 microtesla"
+  ],
+  "a": 0,
+  "x": "B<sub>1+rms</sub> is the root of the time average of B<sub>1</sub> squared: 10 microtesla x the square root of 0.10 = 3.16 microtesla. Multiplying by the duty factor itself gives 1.0, which would be the time average and not the root-mean-square. Half of the peak and the peak itself ignore the duty factor. SAR is proportional to the square of B<sub>1+rms</sub>."
+ },
+ {
+  "id": "dmu-019",
+  "t": "mrsafety",
+  "lv": 3,
+  "q": "A parallel laser beam 3 mm in diameter enters the eye and is focused to a spot 30 micrometres in diameter on the retina. Ignoring losses, by what factor is the irradiance increased?",
+  "o": [
+   "About 10<sup>2</sup>",
+   "About 10<sup>6</sup>",
+   "About 10",
+   "About 10<sup>4</sup>"
+  ],
+  "a": 3,
+  "x": "The same power falls on an area smaller by the square of the ratio of diameters: (3000/30)<sup>2</sup> = 10<sup>4</sup>. The ratio of diameters alone (100) forgets that area goes with the square. This focusing gain is why a class 2 or 3R visible beam, safe on skin, can still damage the retina if the blink reflex fails or the beam is viewed with optics."
+ },
+ {
+  "id": "dmu-020",
+  "t": "usphysics",
+  "lv": 1,
+  "q": "What determines the fraction of ultrasound intensity reflected at a flat boundary at normal incidence?",
+  "o": [
+   "The difference in the attenuation coefficients of the two media",
+   "The difference in acoustic impedance between the two media",
+   "The difference in density of the two media alone",
+   "The frequency of the beam alone"
+  ],
+  "a": 1,
+  "x": "The reflected fraction is R = ((Z2 - Z1)/(Z2 + Z1))<sup>2</sup> with Z = density x speed. A density difference alone does not decide it, because two media can have different densities and the same impedance. Attenuation affects the beam as it travels through a medium, not at the boundary. Frequency does not enter the formula for a flat, smooth interface."
+ },
+ {
+  "id": "dmu-021",
+  "t": "usphysics",
+  "lv": 1,
+  "q": "Which change improves the axial resolution of an ultrasound system?",
+  "o": [
+   "A shorter spatial pulse length, using a higher frequency or more damping",
+   "A wider aperture, which makes the beam narrower at the transmit focus",
+   "Moving the transmit focus closer to the transducer to narrow the beam",
+   "Using a lower transmit frequency, which reduces attenuation of the beam"
+  ],
+  "a": 0,
+  "x": "Axial resolution is half the spatial pulse length, n lambda/2 for n cycles, so it improves with a higher frequency (shorter wavelength) or heavier damping (fewer cycles). A wider aperture and focus position affect lateral resolution, and a lower frequency worsens axial resolution while improving penetration."
+ },
+ {
+  "id": "dmu-022",
+  "t": "usphysics",
+  "lv": 1,
+  "q": "In a piezoelectric transducer element, at what thickness does the element resonate most efficiently?",
+  "o": [
+   "One wavelength in the element material",
+   "One quarter of the wavelength in tissue",
+   "One half of the wavelength in the element material",
+   "One half of the wavelength in tissue"
+  ],
+  "a": 2,
+  "x": "The element resonates when its thickness is half the wavelength in the piezoelectric material, so thinner elements give higher frequencies. A quarter of a wavelength is the thickness of the matching layer, and the wavelength in tissue is irrelevant because the element is made of ceramic, which has a much higher speed of sound."
+ },
+ {
+  "id": "dmu-023",
+  "t": "usphysics",
+  "lv": 2,
+  "q": "A pulsed-wave Doppler spectrum shows the peak of a high velocity wrapped to the opposite side of the baseline. Which action is most likely to remove the aliasing?",
+  "o": [
+   "Increase the Doppler gain so that the peak velocity is displayed more strongly",
+   "Use a higher transmit frequency to give a stronger echo from the blood",
+   "Reduce the wall filter setting so that more slow signal is displayed",
+   "Raise the pulse repetition frequency by increasing the velocity scale"
+  ],
+  "a": 3,
+  "x": "Aliasing occurs when the Doppler shift exceeds half the pulse repetition frequency. Raising the PRF raises that limit (a lower transmit frequency, a larger beam-to-flow angle or continuous-wave Doppler would also help). Gain changes the display amplitude and the wall filter removes slow signals, neither of which affects the sampling limit. A higher frequency increases the shift and makes aliasing worse."
+ },
+ {
+  "id": "dmu-024",
+  "t": "usphysics",
+  "lv": 2,
+  "q": "What is the main reason tissue harmonic imaging reduces clutter and reverberation in the near field?",
+  "o": [
+   "The harmonic has a lower frequency than the fundamental and therefore penetrates further into the tissue",
+   "The harmonic builds up only where the beam is strong, so weak near-field and side-lobe signals make little of it",
+   "The transducer transmits at twice the frequency, which improves axial resolution but not the clutter",
+   "The harmonic is created at the transducer face, so it travels a shorter path through the near field"
+  ],
+  "a": 1,
+  "x": "The harmonic grows with the square of the local pressure, so it is strong only in the main beam and is weak in the superficial layers, in the side lobes and in reverberation paths. The harmonic frequency is higher than the fundamental, so its penetration is less, not greater, and it is not made at the transducer face."
+ },
+ {
+  "id": "dmu-025",
+  "t": "usphysics",
+  "lv": 2,
+  "q": "A series of equally spaced bright lines extends deeper than a strong reflector close to the transducer. What is the most likely cause?",
+  "o": [
+   "A side lobe from a strong off-axis reflector",
+   "Reverberation between two strong parallel reflectors",
+   "A speed-of-sound error in a thick layer of fat",
+   "Refraction of the beam at a curved boundary"
+  ],
+  "a": 1,
+  "x": "Repeated reflections between two strong reflectors, or between the transducer face and a reflector, are displayed as copies at multiples of the spacing because the scanner assigns each later echo to a greater depth. Side lobes put off-axis echoes on the axis, a speed error shifts structures in depth without repeating them, and refraction displaces them sideways."
+ },
+ {
+  "id": "dmu-026",
+  "t": "usphysics",
+  "lv": 3,
+  "q": "An echo returns to the transducer 104 microseconds after the pulse was transmitted. Assuming 1540 m/s, what is the depth of the reflector?",
+  "o": [
+   "16.0 cm",
+   "4.0 cm",
+   "0.80 cm",
+   "8.0 cm"
+  ],
+  "a": 3,
+  "x": "The pulse travels to the reflector and back, so d = c t/2 = 1540 x 104 x 10<sup>-6</sup>/2 = 0.080 m = 8.0 cm. Forgetting the factor of 2 gives 16 cm, dividing by 4 gives 4 cm, and 0.80 cm is an error of a factor 10 in the unit conversion. A useful check is that each centimetre of depth takes 13 microseconds."
+ },
+ {
+  "id": "dmu-027",
+  "t": "usphysics",
+  "lv": 3,
+  "q": "A 3 MHz beam is reflected from a boundary 7 cm deep in soft tissue with an attenuation coefficient of 0.5 dB/cm/MHz. Ignoring the reflection loss, what is the total attenuation of the echo?",
+  "o": [
+   "21 dB",
+   "10.5 dB",
+   "42 dB",
+   "1.5 dB"
+  ],
+  "a": 0,
+  "x": "The echo travels out and back, 14 cm, so the loss is 0.5 x 3 x 14 = 21 dB. Using only the one-way path gives 10.5 dB. The value 42 doubles the round trip a second time, and 1.5 dB is the loss for 1 cm at 3 MHz. A 21 dB loss means that the echo intensity is about 0.8 per cent of the incident value."
+ },
+ {
+  "id": "dmu-028",
+  "t": "usphysics",
+  "lv": 3,
+  "q": "A 4 MHz Doppler beam is at 60 degrees to a vessel and blood moves at 0.8 m/s. Using c = 1540 m/s, what is the Doppler shift frequency?",
+  "o": [
+   "About 4.2 kHz",
+   "About 1.0 kHz",
+   "About 2.1 kHz",
+   "About 3.6 kHz"
+  ],
+  "a": 2,
+  "x": "f<sub>D</sub> = 2 f<sub>0</sub> v cos(theta)/c = 2 x 4 x 10<sup>6</sup> x 0.8 x 0.5/1540 = 2.08 kHz. Leaving out the cosine gives 4.2 kHz, leaving out the factor of 2 gives 1.0 kHz, and using cos 30 degrees instead of cos 60 degrees (the angle to the vessel axis, not to the perpendicular) gives 3.6 kHz."
+ },
+ {
+  "id": "dmu-029",
+  "t": "usphysics",
+  "lv": 3,
+  "q": "The derated peak rarefactional pressure is 1.8 MPa at a centre frequency of 3.2 MHz. What is the mechanical index?",
+  "o": [
+   "0.56",
+   "3.2",
+   "1.0",
+   "5.8"
+  ],
+  "a": 2,
+  "x": "MI = p<sub>r.3</sub>/sqrt(f<sub>c</sub>) with p in MPa and f in MHz: 1.8/sqrt(3.2) = 1.006. Dividing by the frequency itself gives 0.56, multiplying by the square root gives 3.2, and multiplying by the frequency gives 5.8. Higher frequencies lower the MI for the same pressure because bubbles have less time to grow in each rarefaction."
+ },
+ {
+  "id": "dmu-w01",
+  "t": "mrsequences",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Explain how a spin-echo sequence is made T1-weighted, T2-weighted or proton-density weighted, and describe the appearance of fat and cerebrospinal fluid (CSF) on each.",
+  "points": [
+   "The spin-echo signal is S = PD (1 - exp(-TR/T1)) exp(-TE/T2), so contrast depends on PD, T1 and T2 through the choice of TR and TE.",
+   "T1-weighting needs a short TR (about 400 to 600 ms), so tissues with long T1 are only partly recovered and give less signal.",
+   "T1-weighting also needs a short TE (under about 20 ms), so T2 decay has not yet produced differences.",
+   "T2-weighting needs a long TR (above about 2000 ms), so T1 recovery is nearly complete and T1 differences vanish, and a long TE (about 80 to 120 ms) so that T2 differences develop.",
+   "Proton-density weighting uses a long TR and a short TE, so neither T1 nor T2 dominates and signal reflects proton density.",
+   "Appearance: on T1, fat is bright and CSF is dark (long T1); on T2, CSF is bright (long T2) and fat is intermediate to bright; on proton density, fat is bright and CSF is intermediate."
+  ],
+  "x": "The spin-echo signal is S = PD (1 - exp(-TR/T1)) exp(-TE/T2). A short TR with a short TE (400 to 600 ms and under 20 ms) leaves T1 recovery differences and little T2 decay, so it is T1-weighted: fat is bright and CSF is dark. A long TR (above 2000 ms) removes T1 differences, and a long TE (80 to 120 ms) lets T2 differences show, giving T2-weighting with bright CSF and intermediate-to-bright fat. A long TR with a short TE gives proton-density weighting, with bright fat and intermediate CSF. A short TR with a long TE gives low signal and no useful contrast, so it is not used."
+ },
+ {
+  "id": "dmu-w02",
+  "t": "mrsequences",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Describe the principle of parallel imaging in MRI, and explain its effect on scan time, signal-to-noise ratio and image artefacts.",
+  "points": [
+   "K-space is under-sampled by an acceleration factor R, which increases the sampling interval and shrinks the field of view in the phase direction, so the image would alias.",
+   "Receive-coil elements have different spatial sensitivities, which are measured by a calibration scan or from fully sampled central lines.",
+   "The sensitivity information is used to unfold the aliased pixels (image domain, as in SENSE) or to fill the missing lines (k-space, as in GRAPPA).",
+   "Scan time falls by about R, and SNR falls by g multiplied by the square root of R, where g is at least 1 and depends on coil geometry.",
+   "Artefacts: residual aliasing or noise enhancement in regions where the coil elements are poorly separated, or if the calibration is inconsistent because of patient motion."
+  ],
+  "x": "In parallel imaging k-space is sampled only at every R-th line, so the image would alias. The different sensitivity profiles of the receive-coil elements, known from a calibration, are used to unfold the aliasing (SENSE, in the image domain) or to synthesise the missing lines (GRAPPA, in k-space). Scan time falls by R, and SNR falls by g sqrt(R), where g is the geometry factor of the coil array and is at least 1. Poorly conditioned unfolding gives noise amplification and residual aliasing, and motion between calibration and scan causes errors. It is used to shorten breath-holds and to reduce echo-planar distortion."
+ },
+ {
+  "id": "dmu-w03",
+  "t": "mrsafety",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe the hazards of the static magnetic field in an MR suite and the controls that are used to manage them.",
+  "points": [
+   "The projectile effect: ferromagnetic objects are accelerated towards the magnet, with force proportional to the spatial field gradient and so largest near the bore entrance.",
+   "Torque aligns elongated ferromagnetic objects with the field and can twist implants or objects in the bore.",
+   "Implants and devices (pacemakers, neurostimulators, cochlear implants) can move, malfunction or heat; the 5 gauss (0.5 mT) line is the conventional access limit for pacemakers.",
+   "The field is always on and cannot be switched off like the gradient or RF fields; a quench takes time and has its own hazards (cryogen release, loss of the magnet), so it is a last resort for a life-threatening emergency and not a rescue method.",
+   "Controls: the four-zone model with access control, screening of patients and staff, and exclusion of ferromagnetic items (with detectors) from zone IV.",
+   "Controls: MR Safe, MR Conditional or MR Unsafe labelling, an MR safety officer and trained staff, written policy, and emergency teams staying out of zone IV."
+  ],
+  "x": "The static field is always on. Ferromagnetic objects become projectiles because the force depends on the spatial field gradient, which is largest at the bore entrance; elongated objects also experience a torque. Implants can move, malfunction or heat, and the 5 gauss line is the conventional boundary for pacemakers. Because the field cannot be turned off quickly, control is by prevention: the four-zone model, screening of everyone entering zone IV, exclusion of ferromagnetic items with a detector, MR Safe, Conditional or Unsafe labelling of equipment, a designated MR safety officer, training and a written emergency plan in which emergency teams treat the patient outside zone IV."
+ },
+ {
+  "id": "dmu-w04",
+  "t": "mrsafety",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Explain how radiofrequency energy heats a patient in MRI, how the scanner controls SAR, and which changes to a sequence reduce SAR.",
+  "points": [
+   "The RF field induces electric fields and currents in conducting tissue, and resistive losses convert them into heat; the specific absorption rate (W/kg) is the absorbed power per unit mass.",
+   "SAR rises with the square of the field strength (frequency), the square of the flip angle, and the number of pulses per second, and depends on patient size and the coil.",
+   "The scanner estimates SAR from the patient weight, the RF power and the sequence, and refuses or alters protocols that would exceed the limit of the operating mode (normal, first level or second level).",
+   "Reducing SAR: lower refocusing flip angles, longer TR, fewer slices or echoes per TR, shorter echo trains, and parallel imaging; changing to a lower field strength also reduces it.",
+   "Local heating (skin loops, leads, implants) is not captured by a whole-body estimate, so padding, cable routing and patient positioning matter."
+  ],
+  "x": "The RF transmit field induces electric fields in conductive tissue, and the resulting currents heat it; SAR (W/kg) is the absorbed power per unit mass. SAR scales with B<sub>0</sub><sup>2</sup>, the square of the flip angle and the number of pulses per unit time, and with patient size. The scanner estimates SAR from the patient weight and RF power and keeps it below the limit for its operating mode (normal, first level, second level). To reduce SAR, lower the refocusing flip angles, lengthen TR, cut the number of slices or echoes per TR, use parallel imaging, or scan at a lower field. Whole-body estimates do not capture hot spots at skin loops, leads or implants, so positioning and padding matter."
+ },
+ {
+  "id": "dmu-w05",
+  "t": "usphysics",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Explain how a linear-array transducer forms and focuses an ultrasound beam, and state the factors that limit lateral resolution.",
+  "points": [
+   "A group of elements (the active aperture) is excited for each scan line, and the aperture is stepped across the array to form successive lines.",
+   "Transmit focusing: the elements are fired with small time delays so that the wavefronts arrive in phase at the chosen focal depth.",
+   "Receive focusing: the echoes from each element are delayed and summed, and with dynamic receive focusing the focal depth follows the echoes.",
+   "Lateral resolution is about the beam width at the focus, roughly wavelength multiplied by the f-number (focal distance divided by aperture), so it improves with a higher frequency and wider aperture and worsens away from the focus.",
+   "Several transmit foci improve the resolution over depth but need extra pulses per line, reducing the frame rate.",
+   "Apodisation lowers side lobes at the cost of a wider main lobe, and an element pitch above half a wavelength produces grating lobes."
+  ],
+  "x": "For each scan line a group of elements is excited. Delays across the group make the wavefronts converge on the transmit focus, and on receive the echoes are delayed and summed, with the focus following the echoes in depth (dynamic receive focusing). Lateral resolution is the beam width at the focus, about wavelength x f-number, so it improves with higher frequency and a wider aperture and is worse away from the focus. More transmit zones help but cut the frame rate. Apodisation reduces side lobes but broadens the main lobe, and grating lobes arise from the element pitch. Elevational focusing is fixed by the lens."
+ },
+ {
+  "id": "dmu-w06",
+  "t": "usphysics",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Describe the thermal and mechanical bioeffects of diagnostic ultrasound, the meaning of the thermal index (TI) and mechanical index (MI), and how output should be managed in practice.",
+  "points": [
+   "Thermal effect: absorbed acoustic energy heats tissue, with the largest rise at or near bone and in tissue with poor perfusion, so fetal bone and the embryo are of concern.",
+   "Mechanical effect: pressure variations can make gas bodies oscillate or collapse (cavitation); contrast microbubbles lower the threshold.",
+   "The thermal index is the ratio of the acoustic power to the power estimated to raise tissue temperature by 1 degree C, and it has soft tissue (TIS), bone at the focus (TIB) and cranial bone (TIC) forms.",
+   "The mechanical index is the derated peak rarefactional pressure (MPa) divided by the square root of the centre frequency (MHz), a guide to the cavitation risk.",
+   "Practice follows ALARA: the lowest output and shortest exposure that gives the diagnostic answer, watching the displayed TI and MI and taking particular care in obstetric and Doppler examinations."
+  ],
+  "x": "Heating comes from absorption and is greatest near bone and in poorly perfused tissue, so the embryo and fetal bone are the main concern. The mechanical effect is cavitation of gas bodies, more likely with microbubble contrast. The thermal index is the acoustic power divided by the power estimated to raise tissue by 1 degree C (TIS, TIB, TIC), and the mechanical index is the derated peak rarefactional pressure in MPa divided by the square root of the centre frequency in MHz. Both are displayed so the operator can apply ALARA: lowest output and shortest time for a diagnostic result, with special care in obstetric and Doppler scanning."
+ },
+ {
+  "id": "dmu-p01",
+  "t": "mrsequences",
+  "kind": "wp",
+  "marks": 8,
+  "q": "Two tissues are compared in a spin-echo sequence. Tissue A (white-matter-like): relative proton density 0.70, T1 = 600 ms, T2 = 80 ms. Tissue B (CSF-like): proton density 1.00, T1 = 4000 ms, T2 = 2000 ms. Use S = PD (1 - exp(-TR/T1)) exp(-TE/T2). Calculate the signals for a T1-weighted setting (TR 500 ms, TE 15 ms) and a T2-weighted setting (TR 4000 ms, TE 100 ms), the ratio between the tissues in each, and describe how each tissue appears.",
+  "steps": [
+   "Signal equation: S = PD (1 - exp(-TR/T1)) exp(-TE/T2).",
+   "T1-weighted, tissue A: 0.70 x (1 - exp(-500/600)) x exp(-15/80) = 0.70 x 0.5654 x 0.8290 = 0.328.",
+   "T1-weighted, tissue B: 1.00 x (1 - exp(-500/4000)) x exp(-15/2000) = 1.00 x 0.1175 x 0.9925 = 0.117.",
+   "T1-weighted ratio A/B = 0.328/0.117 = 2.8, so the CSF-like tissue is dark.",
+   "T2-weighted, tissue A: 0.70 x (1 - exp(-4000/600)) x exp(-100/80) = 0.70 x 0.9987 x 0.2865 = 0.200.",
+   "T2-weighted, tissue B: 1.00 x (1 - exp(-4000/4000)) x exp(-100/2000) = 1.00 x 0.6321 x 0.9512 = 0.601.",
+   "T2-weighted ratio B/A = 0.601/0.200 = 3.0, so the CSF-like tissue is bright."
+  ],
+  "ans": "T1-weighted: A = 0.328, B = 0.117 (A is 2.8 times brighter; B appears dark). T2-weighted: A = 0.200, B = 0.601 (B is 3.0 times brighter; B appears bright).",
+  "x": "Common mistakes: using seconds and milliseconds together, forgetting the proton-density factor, or expecting the T2-weighted TR of 4000 ms to be fully long compared with the CSF T1 (it is only 1 T1, so B is not fully recovered, which is why TRs are often longer for CSF)."
+ },
+ {
+  "id": "dmu-p02",
+  "t": "mrsequences",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A 1.5 T spin-echo T1 protocol uses a square field of view of 240 mm x 240 mm, a matrix of 256 (frequency) x 192 (phase), TR = 600 ms, 2 averages and a receiver bandwidth of 200 Hz per pixel. The slice-selective pulse has a bandwidth of 1.0 kHz with a slice gradient of 10 mT/m. Use 42.58 MHz/T for hydrogen and 3.5 ppm for the fat-water shift. Calculate the read-out gradient, the pixel sizes, the chemical shift in pixels at 1.5 T and at 3 T (same bandwidth per pixel), the slice thickness, the scan time, and the scan time if a turbo spin-echo echo-train length of 8 is used.",
+  "steps": [
+   "Total read-out bandwidth = 200 Hz x 256 = 51 200 Hz.",
+   "Read gradient G = bandwidth/(gamma x FOV) = 51 200/(42.58 x 10<sup>6</sup> x 0.240) = 5.0 mT/m.",
+   "Pixel size in the frequency direction = 240/256 = 0.94 mm; in the phase direction = 240/192 = 1.25 mm.",
+   "Fat-water shift at 1.5 T = 3.5 x 10<sup>-6</sup> x 63.87 x 10<sup>6</sup> = 223 Hz, which is 223/200 = 1.1 pixels.",
+   "At 3 T the shift is 3.5 x 10<sup>-6</sup> x 127.7 x 10<sup>6</sup> = 447 Hz, which is 2.2 pixels at 200 Hz per pixel.",
+   "Slice thickness = 1000/(42.58 x 10<sup>6</sup> x 0.010) = 2.35 mm.",
+   "Spin-echo scan time = TR x N<sub>y</sub> x NEX = 0.6 x 192 x 2 = 230 s (3 min 50 s).",
+   "With a turbo factor of 8 the time is 230/8 = 29 s."
+  ],
+  "ans": "Read gradient 5.0 mT/m; pixels 0.94 mm x 1.25 mm; fat shift 1.1 pixels at 1.5 T and 2.2 pixels at 3 T; slice thickness 2.35 mm; scan time 230 s (3 min 50 s), or 29 s with an echo-train length of 8.",
+  "x": "Common mistakes: dividing the bandwidth by the matrix twice, using the phase matrix for the frequency pixel, and forgetting that the number of averages multiplies the scan time. The chemical shift in hertz is proportional to the field; the shift in pixels depends on the bandwidth per pixel."
+ },
+ {
+  "id": "dmu-p03",
+  "t": "mrsequences",
+  "kind": "wp",
+  "marks": 7,
+  "q": "A tissue has T1 = 1000 ms before contrast. After a gadolinium agent with relaxivity r<sub>1</sub> = 4.0 L mmol<sup>-1</sup> s<sup>-1</sup> the tissue concentration is 0.3 mmol/L. A T1-weighted spin echo with TR = 500 ms and a short TE is used (ignore the T2 effect). Calculate the new T1, the signal before and after (relative to proton density) and the percentage enhancement.",
+  "steps": [
+   "The relaxation rate adds: 1/T1 = 1/T1<sub>0</sub> + r<sub>1</sub> C.",
+   "Before: 1/T1<sub>0</sub> = 1/1.0 s = 1.0 s<sup>-1</sup>. The contrast term is 4.0 x 0.3 = 1.2 s<sup>-1</sup>.",
+   "After: 1/T1 = 1.0 + 1.2 = 2.2 s<sup>-1</sup>, so T1 = 0.4545 s = 455 ms.",
+   "Signal before = 1 - exp(-0.5/1.0) = 1 - 0.6065 = 0.3935.",
+   "Signal after = 1 - exp(-0.5 x 2.2) = 1 - 0.3329 = 0.6671.",
+   "Enhancement = (0.6671 - 0.3935)/0.3935 = 0.696, that is 69.6 per cent."
+  ],
+  "ans": "T1 after contrast = 455 ms; signal rises from 0.393 to 0.667 of the proton density, an enhancement of 70 per cent.",
+  "x": "Common mistakes: adding the contrast term to T1 in milliseconds instead of adding it to the relaxation rate, mixing mmol/L and mol/L, and forgetting that T2 also shortens, so very high concentrations reduce the signal again."
+ },
+ {
+  "id": "dmu-p04",
+  "t": "mrsafety",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A patient of 75 kg is scanned on a 1.5 T system with a sequence for which the scanner reports an average absorbed RF power of 150 W for 8 minutes. (a) Calculate SAR and SED. (b) Estimate the upper limit of the temperature rise if there is no heat loss, using a specific heat of 3600 J kg<sup>-1</sup> K<sup>-1</sup>. (c) The same sequence is moved to a 3 T system with the same flip angles, TR and number of slices. What SAR is expected? (d) By what factor must the flip angles be changed for the 3 T SAR to return to the 1.5 T value, and what SAR results if TR is then also doubled?",
+  "steps": [
+   "SAR = P/m = 150 W/75 kg = 2.0 W/kg.",
+   "SED = SAR x t = 2.0 W/kg x 480 s = 960 J/kg.",
+   "Adiabatic temperature rise = SED/c = 960/3600 = 0.27 K (an upper bound, because blood flow and skin cooling carry heat away).",
+   "SAR scales with B<sub>0</sub><sup>2</sup>, so at 3 T it is about 2.0 x 4 = 8.0 W/kg, four times the normal-mode whole-body limit of 2 W/kg (typical).",
+   "SAR scales with the square of the flip angle, so a factor 4 reduction needs flip angles multiplied by 0.5 (for example 180 degrees changed to 90 degrees; 150 degrees to 75 degrees).",
+   "With flip angles halved the SAR returns to 2.0 W/kg, and doubling TR halves the number of pulses per second, giving about 1.0 W/kg (image contrast and scan time change)."
+  ],
+  "ans": "SAR = 2.0 W/kg, SED = 960 J/kg, temperature rise below 0.27 K without heat loss; at 3 T about 8 W/kg; halving the flip angles gives 2.0 W/kg again, and doubling TR as well gives about 1.0 W/kg.",
+  "x": "Common mistakes: using the flip angle linearly (SAR depends on its square), forgetting that SAR is a rate and SED an energy, and scaling SAR linearly with the field instead of with its square. Changed flip angles alter contrast, so the protocol must be re-approved."
+ },
+ {
+  "id": "dmu-p05",
+  "t": "mrsafety",
+  "kind": "wp",
+  "marks": 7,
+  "q": "The 0.5 mT contour is needed for a new 1.5 T magnet. The manufacturer plot shows 2.0 mT at 4.0 m from isocentre on the magnet axis. (a) Assuming the far-field fall-off is proportional to 1/r<sup>3</sup>, find the distance to the 0.5 mT line. (b) A corridor wall is at 5.5 m: estimate the field just outside it. (c) The magnet holds 1600 L of liquid helium. Using a liquid density of 125 kg/m<sup>3</sup> and a gas density of 0.1664 kg/m<sup>3</sup> (293 K, 1 atm), estimate the volume of gas released in a quench and compare it with a room of 80 m<sup>3</sup>.",
+  "steps": [
+   "The field falls as B(r) = B<sub>1</sub> (r<sub>1</sub>/r)<sup>3</sup>, so r = r<sub>1</sub> (B<sub>1</sub>/B)<sup>1/3</sup>.",
+   "r(0.5 mT) = 4.0 x (2.0/0.5)<sup>1/3</sup> = 4.0 x 1.587 = 6.35 m.",
+   "At 5.5 m the field is 2.0 x (4.0/5.5)<sup>3</sup> = 2.0 x 0.385 = 0.77 mT, above 0.5 mT, so the corridor needs access control or the magnet needs more shielding or distance.",
+   "Expansion ratio = 125/0.1664 = 751.",
+   "Gas volume = 1600 L x 751 = 1.20 x 10<sup>6</sup> L = 1200 m<sup>3</sup>.",
+   "Ratio to the room = 1200/80 = 15 room volumes, so the quench pipe must vent outdoors and the room must not be re-entered until it has been checked."
+  ],
+  "ans": "0.5 mT line at about 6.4 m; field about 0.77 mT just outside a wall at 5.5 m; helium gas about 1200 m<sup>3</sup>, 15 times the room volume.",
+  "x": "The 1/r<sup>3</sup> law is a far-field approximation; actual contours of shielded magnets are not spherical and the manufacturer plot should be used. Do not apply the law at distances close to the magnet."
+ },
+ {
+  "id": "dmu-p06",
+  "t": "usphysics",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A 5 MHz linear-array transducer uses PZT with a speed of sound of 4000 m/s and an acoustic impedance of 33 MRayl. Soft tissue has a speed of 1540 m/s and an impedance of 1.5 MRayl. A group of elements forms an aperture of 12 mm; the pulse is 2 cycles long and the transmit focus is at 36 mm. Calculate (a) the element thickness, (b) the fraction of intensity reflected at the PZT-tissue interface with no matching layer, (c) the ideal matching-layer impedance, (d) the near-field length of the aperture, (e) the axial resolution, and (f) the lateral resolution at the focus (use wavelength x f-number).",
+  "steps": [
+   "Element thickness t = c<sub>pz</sub>/(2f) = 4000/(2 x 5 x 10<sup>6</sup>) = 0.4 mm.",
+   "Reflection with no matching layer: R = ((33 - 1.5)/(33 + 1.5))<sup>2</sup> = (31.5/34.5)<sup>2</sup> = 0.83, so 83 per cent is reflected and 17 per cent is transmitted.",
+   "Ideal matching-layer impedance = sqrt(33 x 1.5) = 7.0 MRayl (thickness one quarter of the wavelength in the layer).",
+   "Wavelength in tissue = 1540/(5 x 10<sup>6</sup>) = 0.308 mm.",
+   "Near field L = D<sup>2</sup>/(4 lambda) = (12 mm)<sup>2</sup>/(4 x 0.308 mm) = 117 mm = 11.7 cm.",
+   "Axial resolution = n lambda/2 = 2 x 0.308/2 = 0.31 mm.",
+   "The f-number = focal distance/aperture = 36/12 = 3, so lateral resolution is about 0.308 x 3 = 0.92 mm."
+  ],
+  "ans": "Thickness 0.4 mm; 83 per cent reflected without matching; matching impedance 7.0 MRayl; near field 11.7 cm; axial resolution 0.31 mm; lateral resolution about 0.9 mm at the focus.",
+  "x": "Common mistakes: using the wavelength in tissue (0.308 mm) instead of the wavelength in PZT (0.8 mm) for the element thickness, and mixing millimetres with metres in the near-field formula."
+ },
+ {
+  "id": "dmu-p07",
+  "t": "usphysics",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A scanner images to a maximum depth of 12 cm with 100 scan lines per frame and 2 transmit foci per line (c = 1540 m/s). (a) Calculate the maximum pulse repetition frequency and the frame rate. A spectral Doppler gate in a vessel at 60 degrees to the beam uses a 3 MHz transmit frequency and a PRF of 5 kHz. (b) What is the maximum velocity that can be displayed without aliasing? (c) The true velocity is 1.6 m/s. What Doppler shift results, what frequency is displayed and does aliasing occur? (d) What would the shift be if the angle were changed to 70 degrees?",
+  "steps": [
+   "Round trip time for 12 cm = 2 x 0.12/1540 = 156 microseconds, so PRF<sub>max</sub> = 1540/(2 x 0.12) = 6.4 kHz.",
+   "Frame rate = PRF/(lines x foci) = 6417/(100 x 2) = 32 frames/s.",
+   "Nyquist limit: the maximum shift shown is PRF/2 = 2500 Hz, so v<sub>max</sub> = c PRF/(4 f<sub>0</sub> cos(theta)) = 1540 x 5000/(4 x 3 x 10<sup>6</sup> x 0.5) = 1.28 m/s.",
+   "Doppler shift for 1.6 m/s: f<sub>D</sub> = 2 x 3 x 10<sup>6</sup> x 1.6 x 0.5/1540 = 3117 Hz, which is above 2500 Hz, so aliasing occurs.",
+   "The shift wraps by the PRF: 3117 - 5000 = -1883 Hz, so the spectrum is displayed as reversed flow of about 1.9 kHz.",
+   "At 70 degrees: f<sub>D</sub> = 2 x 3 x 10<sup>6</sup> x 1.6 x cos 70/1540 = 2132 Hz, below 2500 Hz, so there is no aliasing, but the angle error becomes more sensitive (cosine changes faster).",
+   "Other remedies: raise PRF to at least 2 x 3117 = 6234 Hz (below the 6417 Hz limit at this depth), or use a lower frequency or continuous-wave Doppler."
+  ],
+  "ans": "PRF<sub>max</sub> = 6.4 kHz and frame rate 32 frames/s; v<sub>max</sub> = 1.28 m/s; at 1.6 m/s the shift is 3.1 kHz, so it aliases and is displayed near -1.9 kHz; at 70 degrees the shift is 2.1 kHz and there is no aliasing.",
+  "x": "Common mistakes: forgetting the factor of 2 in the Doppler equation, using PRF rather than PRF/2 as the Nyquist limit, and using the angle to the perpendicular instead of the angle to the beam."
+ },
+ {
+  "id": "dmu-p08",
+  "t": "usphysics",
+  "kind": "wp",
+  "marks": 7,
+  "q": "A transducer is measured in water at 5 MHz with the focus at 4.0 cm. The spatial-peak temporal-average intensity is 85 mW/cm<sup>2</sup>, the peak rarefactional pressure is 2.6 MPa, and the bounded-square output power P<sub>1x1</sub> is 60 mW. Use the derating coefficient 0.3 dB/cm/MHz (the value used in the FDA guidance). Calculate (a) the derated intensity I<sub>SPTA.3</sub>, (b) the derated pressure and the mechanical index, (c) the thermal index TIS<sub>as</sub> = P<sub>1x1</sub> f<sub>c</sub>/210 for non-autoscanning soft tissue, and (d) compare the derated intensity with the FDA Table 3 levels of 430 mW/cm<sup>2</sup> (cardiac), 94 mW/cm<sup>2</sup> (fetal imaging and other) and 17 mW/cm<sup>2</sup> (ophthalmic), and the mechanical index with the ophthalmic value of 0.23.",
+  "steps": [
+   "Derating loss = 0.3 x 5 x 4.0 = 6.0 dB.",
+   "Intensity factor = 10<sup>-0.6</sup> = 0.251, so I<sub>SPTA.3</sub> = 85 x 0.251 = 21.4 mW/cm<sup>2</sup>.",
+   "Pressure factor for 6.0 dB = 10<sup>-6/20</sup> = 0.501, so p<sub>r.3</sub> = 2.6 x 0.501 = 1.30 MPa.",
+   "MI = p<sub>r.3</sub>/sqrt(f<sub>c</sub>) = 1.30/sqrt(5) = 0.58.",
+   "TIS<sub>as</sub> = 60 x 5/210 = 1.43.",
+   "Intensity comparison: 21.4 mW/cm<sup>2</sup> is 5 per cent of the cardiac level (430) and 23 per cent of the fetal imaging and other level (94), so it is acceptable for those uses; it is 1.26 times the ophthalmic level (17), so it is not acceptable for ophthalmic use.",
+   "MI comparison: 0.58 is well below 1.9 but 2.5 times the ophthalmic value of 0.23.",
+   "To reach MI 0.23 the pressure must fall by 20 log(0.58/0.23) = 8.1 dB, which also lowers the intensity by 8.1 dB to 3.3 mW/cm<sup>2</sup>: for ophthalmic use the MI, not the intensity, sets the reduction."
+  ],
+  "ans": "I<sub>SPTA.3</sub> = 21 mW/cm<sup>2</sup>; derated pressure 1.30 MPa and MI = 0.58; TIS<sub>as</sub> = 1.4; the intensity is below the cardiac (430) and fetal imaging and other (94) levels but above the ophthalmic level (17), and the MI is above the ophthalmic value of 0.23 (a reduction of about 8 dB would be needed).",
+  "x": "Common mistakes: applying the derating to the intensity but forgetting that pressure is derated by the same number of decibels using 20 log (a factor 0.50 for 6 dB), using the focal depth in millimetres, and reading the Table 3 rows in the wrong order (the levels are 430 cardiac, 94 fetal imaging and other, 17 ophthalmic)."
+ }
+]

@@ -1,0 +1,701 @@
+[
+ {
+  "id": "del-001",
+  "t": "positioning",
+  "lv": 1,
+  "q": "In a setup-error analysis, what is the systematic error of one patient?",
+  "o": [
+   "The fraction-to-fraction scatter of that patient's setup position about the patient's own mean position over the course",
+   "The offset of that patient's mean setup position from the planned position, which is the same at every fraction",
+   "The error that remains in a patient's setup after an online image-guided correction has been applied before the beam",
+   "The error produced by the CT simulator couch sagging by a different amount under the weight of each patient"
+  ],
+  "a": 1,
+  "x": "A systematic error is the same in every fraction (the patient's mean deviation), so it shifts the whole delivered dose distribution relative to the target. The day-to-day scatter about the mean is the random error, which blurs the dose. Residual error after correction is a mixture of both. Couch sag is one possible source, not the definition."
+ },
+ {
+  "id": "del-002",
+  "t": "positioning",
+  "lv": 1,
+  "q": "How does a vacuum cushion (bag of beads) immobilise a patient?",
+  "o": [
+   "The beads are warmed until they melt, and then flow and set around the contour of the patient as the bag cools",
+   "A perforated thermoplastic sheet is softened, stretched over the patient and stiffened as it cools in place",
+   "The beads swell when the bag is filled with a small volume of water, and they then set firmly around the body",
+   "Air is evacuated while the patient lies in position, so the beads lock together in the shape of the body"
+  ],
+  "a": 3,
+  "x": "Evacuating the air makes the atmosphere press the beads together so they interlock and keep the body contour; the cushion can be reproduced at later fractions by the same indexing. Heating and setting describes a thermoplastic mask or an alpha-cradle foam style device, not a bead bag. Water plays no part."
+ },
+ {
+  "id": "del-003",
+  "t": "positioning",
+  "lv": 1,
+  "q": "What is the main job of the room lasers in a treatment room?",
+  "o": [
+   "To reproduce the simulator reference marks at the treatment unit, so the planned isocentre sits at the machine isocentre",
+   "To measure the patient's surface contour continuously during beam delivery and to stop the beam if the surface moves",
+   "To define the edge of the radiation field with the same accuracy as the collimator jaws and the multileaf collimator",
+   "To correct the effect of the patient's breathing motion by gating the beam on and off from the position of the lines"
+  ],
+  "a": 0,
+  "x": "Room lasers are a set of projected lines that intersect at the machine isocentre. Skin marks or device marks made at the simulator are aligned to them to give an initial setup. They do not measure the surface continuously (that is surface imaging), they are not the field definition, and they have no gating function."
+ },
+ {
+  "id": "del-004",
+  "t": "positioning",
+  "lv": 2,
+  "q": "What is the main weakness of skin marks (tattoos or ink) as the only setup surrogate for a pelvic or breast treatment?",
+  "o": [
+   "Skin marks cannot be seen under the lighting normally used in treatment rooms, so they must be redrawn at every fraction",
+   "Skin marks are fixed to the target itself, so they hide changes in the shape of the target between fractions of treatment",
+   "The skin can move relative to the bones and target (weight change, posture, soft-tissue shift), by several millimetres or more",
+   "Skin marks can be used only when the patient also wears a thermoplastic mask indexed to the couch at several points"
+  ],
+  "a": 2,
+  "x": "Skin is mobile over the underlying anatomy, so aligning marks to lasers can leave bone and target displaced, and the effect changes during the course (weight loss, changed arm or pelvic tilt). Visibility is not the limiting problem. Marks are on the skin, not on the target, and they can be used without a mask."
+ },
+ {
+  "id": "del-005",
+  "t": "positioning",
+  "lv": 2,
+  "q": "Why must a carbon-fibre couch top be handled carefully in planning when posterior oblique beams are used?",
+  "o": [
+   "It hardens the beam so much that the measured depth-dose curve can no longer be used for any posterior oblique beam",
+   "It attenuates the beam by a few per cent and raises the skin dose, so a plan that ignores it overestimates the dose",
+   "It has no effect at megavoltage energies because the carbon fibre is thin, so only electron beams need attention",
+   "It raises the dose to the centre of the patient and lowers the dose to the skin on the side nearest the couch"
+  ],
+  "a": 1,
+  "x": "Couch tops attenuate megavoltage photons by a few per cent, depending on construction and angle, and they act as a build-up layer that raises the skin dose on the entrance side for beams that pass through it first. The attenuation should be measured and either modelled in the planning system or compensated. The beam is not strongly hardened, and the effect is not absent at megavoltage energies."
+ },
+ {
+  "id": "del-006",
+  "t": "positioning",
+  "lv": 2,
+  "q": "A 12 MeV electron field is set at the nominal SSD, but one side of the field lies on a sloping surface 3 cm further from the source than the other. What is the main consequence for that side?",
+  "o": [
+   "The depth of the 90% dose increases because the electrons have further to travel through the air gap before they reach the skin",
+   "The dose rises on that side because electrons scattered in the air add to the dose reaching the skin",
+   "There is no change on that side, because the range of an electron beam depends only on its energy",
+   "The dose falls by about the inverse-square factor and the penumbra widens because of the extra air gap"
+  ],
+  "a": 3,
+  "x": "In air an electron beam diverges as if from a virtual source, so a larger gap lowers the dose roughly by an inverse-square factor and the penumbra spreads (the edge is less sharp). The range in tissue depends on energy, but the dose at the surface changes with distance. Air does not stop electrons appreciably and does not add dose."
+ },
+ {
+  "id": "del-007",
+  "t": "positioning",
+  "lv": 2,
+  "q": "For a head and neck patient, what is the main benefit of a five-point thermoplastic mask compared with a headrest alone?",
+  "o": [
+   "It indexes the head, neck and shoulders to the couch, so it reduces both setup variation and movement during treatment",
+   "It removes the need for any image guidance, because the position of the head in the mask is exact at every fraction",
+   "It reduces the skin dose to the face and neck because the mask material acts as a bolus layer over the skin surface",
+   "It allows the patient to change position freely between fractions without affecting the accuracy of the setup at each one"
+  ],
+  "a": 0,
+  "x": "The mask is indexed to the couch at several points and holds the head and neck in the planned posture, which reduces setup variation and intrafraction movement. It does not remove the need for image guidance (the patient can still move inside the mask; the mask can also shrink or loosen). It adds build-up, so the skin dose goes up. Free movement is the opposite of the aim."
+ },
+ {
+  "id": "del-008",
+  "t": "positioning",
+  "lv": 3,
+  "q": "The independent random setup contributions for a patient are: lasers 1 mm, skin-mark uncertainty 3 mm, mask fit 2 mm (each one standard deviation). What is the combined standard deviation?",
+  "o": [
+   "6.0 mm",
+   "2.0 mm",
+   "3.7 mm",
+   "14.0 mm"
+  ],
+  "a": 2,
+  "x": "Independent random contributions add in quadrature: the square root of (1 + 9 + 4) mm² = 3.74 mm. A straight sum (6.0 mm) is wrong because independent errors partly cancel. 2.0 mm is the mean of the three, and 14.0 mm is the sum of the squares without the square root."
+ },
+ {
+  "id": "del-009",
+  "t": "positioning",
+  "lv": 3,
+  "q": "A 16 MeV electron field has an effective SSD of 97.0 cm at the nominal setup and d<sub>max</sub> = 3.0 cm. The patient surface is 3.0 cm further away than the nominal SSD. By about what percentage must the MU be increased to deliver the same dose at d<sub>max</sub> (ignore the change of output factor)?",
+  "o": [
+   "3.0%",
+   "6.1%",
+   "5.7%",
+   "3.1%"
+  ],
+  "a": 1,
+  "x": "The effective-SSD inverse-square factor is ((effective SSD + d<sub>max</sub>)/(effective SSD + d<sub>max</sub> + gap))² = (100/103)² = 0.9426. The MU must rise by 1/0.9426 − 1 = 6.1%. A linear scaling by the gap (3.0%) forgets that the dose follows the square. 5.7% is the fall in dose (1 − factor), not the rise in MU needed to compensate, and 3.1% is the gap divided by the effective SSD alone."
+ },
+ {
+  "id": "del-010",
+  "t": "positioning",
+  "lv": 3,
+  "q": "A patient is aligned to the isocentre but the couch is rotated 1.0° about its vertical axis from the intended angle. How far is a target 15 cm from the rotation axis displaced?",
+  "o": [
+   "0.3 mm",
+   "1.5 mm",
+   "5.2 mm",
+   "2.6 mm"
+  ],
+  "a": 3,
+  "x": "The displacement is the arc length: 150 mm × sin 1.0° = 2.6 mm. Rotation errors matter more for off-axis targets: the displacement grows with distance from the axis. 1.5 mm is 150 mm × 0.01, 0.3 mm is the same number in centimetres, and 5.2 mm doubles the correct value."
+ },
+ {
+  "id": "del-011",
+  "t": "igrt",
+  "lv": 1,
+  "q": "Why do megavoltage portal images show bone and soft tissue with little contrast?",
+  "o": [
+   "The photoelectric effect is so large at megavoltage energies that all tissues absorb almost the same fraction of the beam",
+   "The detector responds only to the primary beam and not to the scattered beam, which removes the tissue contrast",
+   "At megavoltage energies Compton scattering dominates, and its probability depends on electron density, not on atomic number",
+   "Megavoltage beams are so heavily filtered that the low-energy photons that give tissue contrast are removed"
+  ],
+  "a": 2,
+  "x": "Contrast in a radiograph depends on how much the attenuation differs between tissues. At kilovoltage energies the photoelectric effect (about Z³/E³) makes bone much more attenuating than soft tissue. At megavoltage energies Compton scattering dominates, depends on electron density and gives a small difference between bone and soft tissue, so the contrast is poor."
+ },
+ {
+  "id": "del-012",
+  "t": "igrt",
+  "lv": 1,
+  "q": "What is a digitally reconstructed radiograph (DRR)?",
+  "o": [
+   "A simulated radiograph calculated from the planning CT by tracing rays from the source through the volume to a plane",
+   "A radiograph taken at the simulator with the gantry at the planned angle, then processed digitally for comparison",
+   "The image from a cone-beam CT scan after it has been corrected for scatter and reconstructed on the treatment unit",
+   "A film or image taken with the treatment beam and developed or read out digitally after the fraction"
+  ],
+  "a": 0,
+  "x": "The DRR is computed from the planning CT, using the treatment geometry (source position, imaging plane) and summing the attenuation along rays. It is the reference image that the planar kV or MV image is matched to. It is not a measured radiograph, and it is not a CBCT."
+ },
+ {
+  "id": "del-013",
+  "t": "igrt",
+  "lv": 1,
+  "q": "How is a cone-beam CT (CBCT) volume normally reconstructed on a linac?",
+  "o": [
+   "From a single kV radiograph and a deformable model of the patient's anatomy taken from the planning CT",
+   "From the MV beam transmitted through the patient during the treatment, collected on the portal imager and reconstructed",
+   "By stacking adjacent axial slices acquired with a fan beam and a multi-row detector during a helical scan",
+   "From many 2D kV projections acquired during a gantry rotation, using a filtered back-projection (FDK-type) algorithm"
+  ],
+  "a": 3,
+  "x": "The kV source and flat-panel detector rotate round the patient and give several hundred projections; an approximate cone-beam filtered back-projection (Feldkamp type) reconstructs the volume. MV transmission imaging also exists, but it is not what a standard CBCT uses. A multi-row fan-beam scanner is a diagnostic or simulator CT."
+ },
+ {
+  "id": "del-014",
+  "t": "igrt",
+  "lv": 1,
+  "q": "What is online adaptive radiotherapy?",
+  "o": [
+   "Changing the plan once, after the first week of treatment, using a repeat planning CT and a new optimisation",
+   "Changing the plan while the patient is on the couch, using the images of the day, before the fraction is delivered",
+   "Correcting only the couch position using the image of the day, so that the planned dose is delivered as before",
+   "Adjusting the monitor units during the treatment from the dose measured on the skin by an in-vivo detector"
+  ],
+  "a": 1,
+  "x": "In an online adaptive workflow the plan is re-contoured, re-optimised or selected and checked with the patient on the couch, so the time budget and the plan checks are the hard parts. A change after repeat imaging between fractions is offline adaptation. Couch shifts alone are image guidance and not adaptation. In-vivo skin dose measurement is a different tool."
+ },
+ {
+  "id": "del-015",
+  "t": "igrt",
+  "lv": 2,
+  "q": "Why is the Hounsfield number from a kV CBCT usually not suitable for direct dose calculation with the CT-number to density curve of the planning CT?",
+  "o": [
+   "Scatter is high in a wide cone-beam geometry and artefacts depend on patient size, so the HU differ unless corrected",
+   "The kV x-rays in a CBCT have no Compton scatter at all, so the electron density of the tissue cannot be found from them",
+   "CBCT images have too fine a spatial resolution for the planning system to be able to read them as a density grid",
+   "The CBCT is always acquired with the patient in a different position from the planning CT, so numbers cannot be compared"
+  ],
+  "a": 0,
+  "x": "In a cone-beam geometry the scatter fraction is large and depends on the size and position of the patient, so the HU in the volume are shifted and show cupping or streaks. Without a correction or a size-specific calibration, HU values cannot be converted to density with the planning-CT curve. Compton scatter is not absent, resolution is not a problem for the dose grid, and the position can be corrected by registration."
+ },
+ {
+  "id": "del-016",
+  "t": "igrt",
+  "lv": 2,
+  "q": "A \"no action level\" offline protocol is used for 6 fractions of imaging at the start of the course. What does it correct?",
+  "o": [
+   "The random error of each fraction, by applying a correction before every fraction of the course",
+   "The delineation error made by the oncologist when the target was outlined on the planning CT",
+   "The systematic error: the mean of the measured setup errors is applied to the later fractions",
+   "The organ motion during the beam delivery, by following the target with the beam as it moves"
+  ],
+  "a": 2,
+  "x": "The protocol measures the setup errors in the first fractions, takes their mean and applies it as a correction. The mean estimates the patient's systematic error and removes most of it. It does not remove the random error of each fraction; only online correction does that, and only for the errors that the image shows. Delineation and intrafraction motion are not corrected by it."
+ },
+ {
+  "id": "del-017",
+  "t": "igrt",
+  "lv": 2,
+  "q": "A kV imaging isocentre is found to lie 1.5 mm from the MV isocentre, and this has not been corrected. What is the effect on the treatment?",
+  "o": [
+   "Only the dose from the imaging is changed, because the offset affects the images but not the treatment beam",
+   "The error is random and averages out over the course of treatment, so it needs no action unless it grows",
+   "The error is corrected automatically each time the couch is moved to match the image to the reference image",
+   "Every correction leaves the target 1.5 mm off the beam isocentre, in the same direction; the images cannot show it"
+  ],
+  "a": 3,
+  "x": "The images are matched to the planning reference through the kV coordinate system, so any offset between kV and MV isocentres is built into every correction. It is a fixed (systematic) error for all patients and cannot be seen on the image. For that reason the congruence of imaging and treatment isocentres is a core QA test, with a TG-142 tolerance of 2 mm for conventional work and 1 mm for stereotactic work, and the test must be repeated after service."
+ },
+ {
+  "id": "del-018",
+  "t": "igrt",
+  "lv": 2,
+  "q": "What is the main limitation of optical surface imaging as the only method for image guidance of a pelvic target?",
+  "o": [
+   "It delivers so much ionising radiation that it can be used only about once a week during a whole course of treatment",
+   "It measures the skin surface, not the internal target, so changes of target position relative to the skin are not seen",
+   "It cannot measure the position of the patient surface to better than about 1 cm in any direction, even under ideal lighting",
+   "It needs a CBCT scan to be taken at the same time to calibrate the surface camera at every fraction of the course"
+  ],
+  "a": 1,
+  "x": "Surface systems use projected light and cameras, give no ionising dose and can monitor continuously with a sub-millimetre to millimetre precision, but they see only the skin. The target position relative to the skin changes with organ filling and weight, so a surface match does not prove the target is in place. They are strong where the target is close to the surface or the surface is the surrogate (breast, DIBH)."
+ },
+ {
+  "id": "del-019",
+  "t": "igrt",
+  "lv": 3,
+  "q": "The random setup error (standard deviation) of a patient group is 3.0 mm. Setup is measured in the first 4 fractions and the mean is used to correct the later fractions. What is the approximate residual systematic error of a patient after the correction?",
+  "o": [
+   "1.5 mm",
+   "3.0 mm",
+   "0.75 mm",
+   "6.0 mm"
+  ],
+  "a": 0,
+  "x": "The mean of 4 measurements has a standard deviation of σ/√N = 3.0/√4 = 1.5 mm, and this is the uncertainty left in the estimate of the patient's systematic error. Using the full σ (3.0 mm) means no gain from averaging; σ/N (0.75 mm) forgets the square root; 6.0 mm multiplies instead of dividing."
+ },
+ {
+  "id": "del-020",
+  "t": "igrt",
+  "lv": 3,
+  "q": "After a translation-only correction, a roll of 1.5° about the longitudinal axis remains. How far (vertically) is a node displaced if it lies 12 cm lateral to the axis?",
+  "o": [
+   "1.9 mm",
+   "6.3 mm",
+   "3.1 mm",
+   "0.3 mm"
+  ],
+  "a": 2,
+  "x": "A rotation by θ displaces a point at distance r from the axis by r × sin θ = 120 mm × sin 1.5° = 3.1 mm, for the direction perpendicular to the lateral offset. A translation correction cannot remove this. 1.9 mm uses a distance of 7.3 cm, 6.3 mm is double, and 0.3 mm uses the wrong power of ten."
+ },
+ {
+  "id": "del-021",
+  "t": "igrt",
+  "lv": 3,
+  "q": "A CBCT delivers a CTDI<sub>w</sub> of 1.8 cGy per scan. For a 30-fraction course, scans on every fraction are replaced by scans on 7 fractions. By how much does the cumulative imaging dose (in the scan volume, CTDI<sub>w</sub> basis) fall?",
+  "o": [
+   "54.0 cGy",
+   "41.4 cGy",
+   "12.6 cGy",
+   "1.8 cGy"
+  ],
+  "a": 1,
+  "x": "Daily imaging gives 30 × 1.8 = 54.0 cGy; 7 scans give 12.6 cGy; the difference is 41.4 cGy. The daily total alone (54.0 cGy) and the reduced total alone (12.6 cGy) are not the reduction; 1.8 cGy is one scan. Cumulative imaging dose is small compared with the treatment dose but is not negligible for children or for organs near the scan volume, which is why the frequency is chosen on need."
+ },
+ {
+  "id": "del-022",
+  "t": "motion",
+  "lv": 1,
+  "q": "What does an internal target volume (ITV) include?",
+  "o": [
+   "The CTV plus a margin for setup uncertainty only, added to cover the geometric errors of the beam and the patient",
+   "The CTV plus an internal margin for variations in the size, shape and position of the CTV within the patient",
+   "The gross tumour volume and the nearest organ at risk, together with a margin for the microscopic spread of disease",
+   "The volume that receives at least 95% of the prescribed dose, as shown on the cumulative dose-volume histogram"
+  ],
+  "a": 1,
+  "x": "The ITV, introduced in ICRU Report 62, is the CTV plus an internal margin (IM), which covers physiological motion and shape change. The setup margin is added later to form the PTV. The ITV is a target volume defined from anatomy and motion, not a dose volume, and not an organ at risk."
+ },
+ {
+  "id": "del-023",
+  "t": "motion",
+  "lv": 1,
+  "q": "What is respiratory gating?",
+  "o": [
+   "The beam position follows the tumour continuously, for example by moving the MLC leaves, as the tumour moves",
+   "The patient holds the breath at deep inspiration for the whole treatment and the beam is on throughout",
+   "The couch is moved continuously to compensate for the amplitude of the breathing, so the target stays still",
+   "The beam is delivered only while the tumour (or its surrogate) is inside a chosen part of the breathing cycle"
+  ],
+  "a": 3,
+  "x": "Gating switches the beam on and off using a surrogate signal (phase or amplitude window). Following the target continuously with the beam or couch is tracking. A held breath is a breath-hold technique, which is a different strategy even though both may use a gate signal."
+ },
+ {
+  "id": "del-024",
+  "t": "motion",
+  "lv": 1,
+  "q": "How is a four-dimensional CT (4DCT) normally built?",
+  "o": [
+   "Images are acquired over several breathing cycles with a breathing signal, then sorted into phase (or amplitude) bins",
+   "A single fast helical scan is taken at the end of expiration, when the target position is most reproducible",
+   "Several CBCT scans taken on the treatment unit on different days are added together to average the motion",
+   "The patient is scanned at three different tube currents to separate the moving tissue from the static tissue"
+  ],
+  "a": 0,
+  "x": "A breathing surrogate is recorded with the scan, and each projection or slice is assigned to a bin of the breathing cycle (typically ten bins). Irregular breathing then gives artefacts at bin boundaries. A single helical scan is a 3D scan with an unknown phase."
+ },
+ {
+  "id": "del-025",
+  "t": "motion",
+  "lv": 1,
+  "q": "Which type of error blurs the delivered dose distribution but does not shift its mean position?",
+  "o": [
+   "The systematic error of the patient, which is the same at every fraction",
+   "The delineation error of the CTV, made once at the planning stage",
+   "The random error: the day-to-day variation about the patient's mean",
+   "The calibration error of the room lasers, the same on every day"
+  ],
+  "a": 2,
+  "x": "Random error varies from fraction to fraction. Over the course it adds up to a spread (convolution of the planned dose with the distribution of positions), which blurs gradients but leaves the centre unmoved. Systematic errors (delineation, laser calibration, mean setup deviation) are the same at every fraction and shift the dose."
+ },
+ {
+  "id": "del-026",
+  "t": "motion",
+  "lv": 2,
+  "q": "Why does the margin recipe weight the systematic error (2.5Σ) more than the random error (0.7σ)?",
+  "o": [
+   "Systematic errors are always larger than random errors, so they need the larger weight in every direction",
+   "A systematic error shifts the whole dose distribution the same way at each fraction; random errors only blur the edge",
+   "Random errors cannot be measured from repeated images, so a small and arbitrary weight has to be used for them",
+   "Random errors are corrected automatically by the planning system, so only the systematic part needs a margin"
+  ],
+  "a": 1,
+  "x": "The CTV can miss the high-dose region if the whole dose distribution is shifted at every fraction. Random errors partly cancel over the course and mainly blur the edge. The weights are not the result of the sizes of the errors (the two may be equal), and random errors can be measured from repeated images. The planning system does not correct either."
+ },
+ {
+  "id": "del-027",
+  "t": "motion",
+  "lv": 2,
+  "q": "What is the main aim of a deep inspiration breath hold (DIBH) technique for a left-sided breast treatment?",
+  "o": [
+   "To make the breast thicker so that a higher photon energy can be used for the tangential fields",
+   "To make the lung density higher in the treated volume so that more lung tissue is spared by the beam",
+   "To remove the need for any immobilisation device, because the patient holds still during the hold",
+   "To move the heart away from the chest wall and the treated breast, which reduces the heart dose"
+  ],
+  "a": 3,
+  "x": "During deep inspiration the diaphragm moves down, the lungs expand, and the heart moves inferiorly and posteriorly, away from the tangent fields; the volume of heart in the field falls. The lung is less dense during inspiration, not more. The patient is still positioned in a device, and breast thickness does not drive the aim."
+ },
+ {
+  "id": "del-028",
+  "t": "motion",
+  "lv": 2,
+  "q": "What is a typical problem with the use of an external marker on the abdomen as a surrogate for the position of a lung tumour?",
+  "o": [
+   "The relation between marker and tumour can change during a fraction (phase shift, baseline drift) and between fractions",
+   "The marker cannot be seen by an infrared camera because the skin absorbs most of the infrared light reflected from it",
+   "The marker moves in the opposite direction to the tumour in every patient, so the breathing signal has to be inverted",
+   "The marker adds dose to the tumour because it scatters part of the treatment beam towards the target volume itself"
+  ],
+  "a": 0,
+  "x": "External signals are indirect. The tumour can lag the abdominal motion (hysteresis), baseline positions drift over minutes, and the amplitude relation differs between patients and days. For that reason the surrogate model is checked against internal images before and during treatment. Visibility is not the issue, and the marker does not affect the dose."
+ },
+ {
+  "id": "del-029",
+  "t": "motion",
+  "lv": 2,
+  "q": "A patient breathes irregularly during a 4DCT. What artefact is most likely, and what is its effect on the ITV?",
+  "o": [
+   "A uniform shift of all HU values by a fixed amount, which affects only the density and not the volume",
+   "Streaks from the gantry rotating too fast, which enlarge the ITV by a fixed amount in every direction",
+   "Duplicated or missing anatomy at the bin boundaries, which can give an ITV that is too small or distorted",
+   "A blurred image of the whole thorax, which enlarges the ITV by the same amount in all directions"
+  ],
+  "a": 2,
+  "x": "When the breathing pattern changes within the acquisition, the slices that are sorted into one bin are not from the same breathing state, and parts of the anatomy (including the tumour) can be duplicated, truncated or missing. The ITV built from the bins then does not describe the real range of motion. Checking the tumour in each phase and the breathing trace is part of the QA."
+ },
+ {
+  "id": "del-030",
+  "t": "motion",
+  "lv": 3,
+  "q": "The independent systematic (Σ) components in one direction are: setup 2.0 mm, delineation 3.0 mm, organ motion 1.5 mm. What is the combined Σ?",
+  "o": [
+   "6.5 mm",
+   "3.9 mm",
+   "2.5 mm",
+   "3.0 mm"
+  ],
+  "a": 1,
+  "x": "Independent standard deviations add in quadrature: √(2.0² + 3.0² + 1.5²) = √15.25 = 3.91 mm. A linear sum (6.5 mm) overstates the effect since independent errors do not all act in the same direction. 2.5 mm is the quadrature value of the setup and organ motion alone, and 3.0 mm is the largest term alone."
+ },
+ {
+  "id": "del-031",
+  "t": "motion",
+  "lv": 3,
+  "q": "In one direction, Σ = 2.0 mm and σ = 3.0 mm. What is the CTV-to-PTV margin from the recipe M = 2.5Σ + 0.7σ?",
+  "o": [
+   "7.1 mm",
+   "5.0 mm",
+   "12.5 mm",
+   "8.9 mm"
+  ],
+  "a": 0,
+  "x": "M = 2.5 × 2.0 + 0.7 × 3.0 = 5.0 + 2.1 = 7.1 mm. The sum Σ + σ (5.0 mm) is not the recipe. 12.5 mm is 2.5 × (Σ + σ), which gives the random error the weight of the systematic error. 8.9 mm uses the weights the wrong way round (0.7Σ + 2.5σ)."
+ },
+ {
+  "id": "del-032",
+  "t": "motion",
+  "lv": 3,
+  "q": "Respiratory motion is sinusoidal with a peak-to-peak amplitude of 20 mm. A gate is open when the target is within 5 mm of the end-exhale position. The treatment needs 60 s of beam-on time. Ignoring delays, what is the approximate treatment time?",
+  "o": [
+   "120 s",
+   "60 s",
+   "240 s",
+   "180 s"
+  ],
+  "a": 3,
+  "x": "For x = (A/2)(1 − cos θ) the gate condition x ≤ 5 mm gives cos θ ≥ 1 − 2×5/20 = 0.5, so |θ| ≤ 60°. The duty cycle is 2 × 60°/360° = 0.333. The time is 60 s/0.333 = 180 s. A duty cycle of 25% (the ratio of the window to the amplitude) would give 240 s, but a sinusoid dwells longer near its end positions. 60 s ignores the gate, and 120 s would need a duty cycle of 50%."
+ },
+ {
+  "id": "del-w01",
+  "t": "positioning",
+  "kind": "sa",
+  "marks": 7,
+  "q": "Explain the role of an immobilisation device in the radiotherapy of a head and neck patient, and describe what you would check before accepting a new type of mask system into clinical use.",
+  "points": [
+   "The device holds the patient in a planned, comfortable and reproducible position, so that setup variation (systematic and random) stays inside the values assumed in the PTV margin.",
+   "It limits intrafraction movement during the treatment time, which matters for steep dose gradients near the cord and the parotid glands.",
+   "It provides indexing to the couch and reference marks, so that the position can be reproduced in the same way at CT, at the treatment unit and at repeat imaging.",
+   "Check the effect on the beam: attenuation and build-up (skin dose increase) are measured and modelled in the planning system.",
+   "Check the material in the CT: HU artefacts, and that the device and couch are included in the planning image so that the dose calculation is correct.",
+   "Check reproducibility: measure the setup variation in a trial group with image guidance, to give the systematic and random errors for the margin recipe, and compare them with the values the margin assumes.",
+   "Check the practical side: patient comfort and tolerance (including claustrophobia), shrinkage or loosening over a course, the time to mould and set up, and the workflow for staff."
+  ],
+  "x": "An immobilisation device does not make a patient immobile. It holds a chosen posture reproducibly and limits movement to a level the margin recipe assumes. Acceptance into use then rests on the dosimetric effect of the device, its imaging properties, a measured setup variation (compared with the margin used) and the practicalities of comfort, indexing and shrinkage."
+ },
+ {
+  "id": "del-w02",
+  "t": "positioning",
+  "kind": "sa",
+  "marks": 7,
+  "q": "Describe how you would simulate and set up a patient for a single-field 9 MeV electron treatment of a lesion on a sloping area of skin such as the cheek, and name the factors that change the dose.",
+  "points": [
+   "Position the patient so that the surface of the lesion is as nearly perpendicular to the beam as practical, in a reproducible position held by a device.",
+   "Mark the field on the skin and make the cut-out: the 90% isodose is narrower than the field at the surface and narrows further with depth, so the cut-out must be larger than the target by an amount that depends on the energy and the depth of the target.",
+   "Use bolus where needed to raise the surface dose, to even out an irregular surface, or to shift the depth dose so that it covers the target depth.",
+   "Choose the energy from the target depth plus a margin, using the depth of the 90% or 80% line (as a guide R90 is roughly E/4 and R80 roughly E/3 in cm of water, with E in MeV).",
+   "Set the applicator close to the skin (a small air gap) and measure the gap; an extended SSD lowers the output by an inverse-square factor from the effective source and widens the penumbra.",
+   "Slope and oblique incidence change the depth dose and give hot and cold regions; adjust the beam angle or the bolus, and check the isodose shape on the plan.",
+   "Protect critical structures (the lens, for example) with a shield of suitable material and thickness for the energy, and check its effect on the dose, including the backscatter at the shield and tissue interface."
+  ],
+  "x": "Electron set-ups are set by the skin surface, not by a bony isocentre. The physicist needs to explain the position and the field marking on the skin, the energy choice from the depth of the target, the use of bolus, the control of the air gap and the oblique incidence, and to name the effects on dose (inverse-square factor with the gap, penumbra, changed depth dose with obliquity and surface irregularity, and the shielding)."
+ },
+ {
+  "id": "del-w03",
+  "t": "igrt",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Compare megavoltage portal imaging (EPID) with kilovoltage cone-beam CT for image guidance of a patient treated in the pelvis.",
+  "points": [
+   "Contrast: at kV the photoelectric effect gives good bone contrast and, on CBCT, fair soft-tissue contrast; at MV Compton scattering dominates and the contrast between bone and soft tissue is poor.",
+   "Dimensionality: the EPID gives a 2D projection that is matched to a DRR (bone or markers); CBCT gives a 3D volume so soft tissue and organs can be matched in 3D.",
+   "Dose: a kV CBCT dose is of the order of one to a few cGy per scan (typical); MV portal images use monitor units of the order of 1 to a few MU per image, which count towards the treatment dose.",
+   "Geometry: the EPID uses the treatment beam, so the imaging and treatment isocentres coincide apart from the panel sag, which is calibrated; the kV system has its own isocentre and needs an isocentre-congruence QA.",
+   "Time and motion: a CBCT takes about a minute and averages respiratory and bowel motion; the EPID image is fast and can follow the movement of markers.",
+   "Limits: CBCT has scatter, artefacts and HU inaccuracy; the EPID cannot show prostate or bladder without markers. Both show the position at one time, not the intrafraction motion."
+  ],
+  "x": "A good answer ties each difference to the physics: contrast from the interaction type, dimension from the geometry, dose from the energy and exposure, geometry from the source used. It ends by saying that the choice follows from the site and the margin: CBCT for soft-tissue targets and for adaptive decisions, the EPID for bony anatomy or implanted markers where the dose and the time are the limits."
+ },
+ {
+  "id": "del-w04",
+  "t": "igrt",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Discuss the factors to consider when choosing how often to image a patient during a course of radiotherapy.",
+  "points": [
+   "Size of the setup error compared with the margin: if the measured errors are well inside the margin, less frequent imaging is acceptable.",
+   "Dose gradient and organ at risk: a steep gradient next to a serious organ (cord, brainstem) or a hypofractionated schedule needs imaging every fraction.",
+   "Clinical site and stability: sites with drift, filling or weight loss (pelvis, head and neck) need repeat imaging; stable sites may use an offline protocol.",
+   "Correction strategy: an offline protocol needs imaging in the first fractions to estimate the systematic error; an online strategy needs imaging at every fraction (or a set frequency) and also corrects the random part of the inter-fraction error that the image shows.",
+   "Imaging dose and risk: a cumulative kV dose (typically a few cGy per scan) is small but not zero, so it matters more in children and young patients.",
+   "Resources: imaging and matching time per fraction, the staff and the machine slot, and the quality of the registration (the match is only as good as the structure that is matched)."
+  ],
+  "x": "No single frequency is right for all patients. The frequency follows from the measured errors in relation to the margin, the clinical risk of a miss, the correction strategy, the dose from imaging and the resource. Many departments have a local protocol that sets daily imaging for stereotactic and for steep-gradient treatments, and a protocol based on an offline correction for the others."
+ },
+ {
+  "id": "del-w05",
+  "t": "motion",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Explain the difference between systematic and random errors in radiotherapy, say how each affects the delivered dose, and explain why the two are treated differently in the calculation of a margin.",
+  "points": [
+   "A systematic error is the same for every fraction of one patient (preparation errors such as delineation, a laser or couch offset, the mean setup deviation); a random error varies between fractions (daily setup variation, breathing).",
+   "A systematic error shifts the whole cumulative dose distribution relative to the target, so part of the CTV may be under-dosed for the whole course.",
+   "A random error is averaged over the fractions; the cumulative dose is the planned dose blurred with the distribution of positions, so the gradients become less steep.",
+   "They are quantified as Σ (the standard deviation of the patient means, between patients) and σ (the within-patient standard deviation, as a root mean square).",
+   "Margin recipes give a larger weight to Σ (about 2.5) than to σ (about 0.7), because a systematic shift of the same size causes a larger loss of target dose than a random one.",
+   "Components are combined in quadrature within each group, and image guidance or offline protocols reduce Σ, while only online correction or motion control reduces σ."
+  ],
+  "x": "The answer needs to define both kinds by their time course, state the effect on the cumulative dose (shift versus blur), name Σ and σ and give the reason for the weights in the recipe. An examiner will also look for the statement that the margin recipes are for a population and for a stated coverage, not a guarantee for each patient."
+ },
+ {
+  "id": "del-w06",
+  "t": "motion",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Compare gating, breath hold and real-time tracking as methods for the management of respiratory motion, and name the QA test that each needs.",
+  "points": [
+   "Gating: the beam is on only in a phase or amplitude window of the breathing cycle, so the motion in the beam and the margin fall, at the cost of treatment time (the duty cycle).",
+   "Breath hold (for example DIBH or active breathing control): the patient holds the breath at a reproducible level and the beam is on during the hold; it needs a compliant patient and a reproducible hold level.",
+   "Tracking: the beam (MLC or couch) follows the target in real time, giving a full duty cycle and the smallest margin, but it needs real-time localisation and prediction to cover the system latency.",
+   "QA for gating: the latency of beam on and beam off, and the phase or amplitude accuracy of the gate, tested on a moving phantom with a known trace.",
+   "QA for breath hold and tracking: for breath hold, the accuracy of the monitor and the reproducibility of the hold level; for tracking, the end-to-end accuracy and the latency with prediction, on a moving phantom.",
+   "All three usually rely on a surrogate, external or internal, whose relation to the tumour may change, so the correlation is checked against internal imaging; the choice follows from the site, the amplitude, the compliance of the patient and the equipment of the department (TG-76)."
+  ],
+  "x": "The comparison should state what is controlled (the beam, the patient or the target position), what the residual motion and the margin are, the cost (time, compliance, complexity) and the typical QA tests, which are almost always run on a moving phantom with a known motion trace. TG-76 is the standard reference."
+ },
+ {
+  "id": "del-p01",
+  "t": "positioning",
+  "kind": "wp",
+  "marks": 6,
+  "q": "A 9 MeV electron field is calibrated at 1.000 cGy/MU at d<sub>max</sub> at the nominal SSD of 100 cm. The effective SSD of this applicator is 92.0 cm and d<sub>max</sub> = 2.0 cm. A nasal lesion cannot be reached at the nominal SSD, so the patient is treated at an SSD 8 cm longer (an air gap of 8 cm). The prescription is 300 cGy at the 90% isodose line. Calculate the MU, ignoring the change of output factor with gap, and state the percentage increase over the MU at the nominal SSD.",
+  "steps": [
+   "Convert the prescription to d<sub>max</sub>: D<sub>max</sub> = 300/0.90 = 333.3 cGy.",
+   "MU at the nominal SSD would be 333.3 cGy / 1.000 cGy/MU = 333.3 MU.",
+   "Inverse-square factor for the gap: ((92.0 + 2.0)/(92.0 + 2.0 + 8))² = (94.0/102.0)² = 0.8493.",
+   "MU at the extended SSD = 333.3 / (1.000 × 0.8493) = 392.5 MU.",
+   "Increase = 392.5/333.3 − 1 = 17.7%.",
+   "Comment: the penumbra widens and the field-size dependence differs at a long gap, so in practice the output is measured at the extended SSD or checked by a second method."
+  ],
+  "ans": "About 392 MU, an increase of about 18% over the nominal-SSD value of 333 MU",
+  "x": "A common mistake is to use the inverse-square law with the nominal SSD (100 cm) instead of the effective SSD, or to leave out d<sub>max</sub> from the distances."
+ },
+ {
+  "id": "del-p02",
+  "t": "positioning",
+  "kind": "wp",
+  "marks": 6,
+  "q": "The transmission of a carbon-fibre couch top is measured with a chamber in a phantom above the couch: 1.2093 nC with the beam passing through the couch, 1.2493 nC with the couch removed (same MU, same gantry angle). A prostate VMAT arc delivers MU uniformly over 360° of gantry rotation, and the beam passes through the couch for 120° of the arc. The prescription is 78 Gy. If the planning system does not model the couch, what dose is actually delivered at the isocentre, and by what factor would the MU have to rise to correct it? Assume the same transmission at all angles through the couch.",
+  "steps": [
+   "Transmission T = 1.2093/1.2493 = 0.9680 (a 3.2% loss).",
+   "Fraction of the MU delivered through the couch = 120/360 = 0.333.",
+   "Mean dose deficit = 0.333 × (1 − 0.9680) = 1.07%.",
+   "Dose delivered = 78 Gy × (1 − 0.01067) = 77.17 Gy, a shortfall of 0.83 Gy.",
+   "MU scale needed = 1/(1 − 0.01067) = 1.0108, that is about 1.1% more MU.",
+   "In practice the couch is added to the planning image or modelled, so the optimiser compensates; the measured value should be compared with the model."
+  ],
+  "ans": "About 77.2 Gy is delivered (1.1% low); the MU would need to rise by about 1.1%",
+  "x": "The attenuation of a single beam (about 3.2%) must be weighted by the fraction of the MU that passes through the couch; applying it to the whole arc overstates the effect."
+ },
+ {
+  "id": "del-p03",
+  "t": "igrt",
+  "kind": "wp",
+  "marks": 8,
+  "q": "For one direction, a population has a systematic setup error Σ = 3.0 mm and a random error σ = 3.0 mm. An offline correction protocol measures the first 4 fractions and corrects the later fractions by the mean of those measurements. (a) Estimate the residual systematic error after correction (assume the random error is unchanged and ignore the first 4 fractions). (b) Using the margin recipe M = 2.5Σ + 0.7σ, find the CTV-to-PTV margin in this direction before and after the protocol. (c) For a spherical CTV of radius 20 mm, find the ratio of the PTV volumes (PTV radius = CTV radius + margin).",
+  "steps": [
+   "Residual systematic error: Σ<sub>after</sub> = σ/√N = 3.0/√4 = 1.5 mm.",
+   "Margin before: M = 2.5 × 3.0 + 0.7 × 3.0 = 9.60 mm.",
+   "Margin after: M = 2.5 × 1.5 + 0.7 × 3.0 = 5.85 mm.",
+   "The margin falls by 3.75 mm (39%). The random part (0.7σ = 2.1 mm) is not changed by an offline protocol.",
+   "PTV radius before = 20 + 9.60 = 29.60 mm; after = 25.85 mm.",
+   "Volume before = (4/3)π(29.60)³ = 108.6 cm³; after = 72.4 cm³; ratio after/before = 0.67."
+  ],
+  "ans": "(a) 1.5 mm; (b) 9.6 mm before and 5.85 mm after; (c) PTV volume falls to 0.67 of the original (33% smaller)",
+  "x": "The recipe assumes many fractions and a dose gradient that is steep at the edge of the PTV; it gives a margin for 90% of the population to receive at least 95% of the dose in the CTV. A mistake is to apply the 1/√N reduction to the random error as well; online correction would be needed for that."
+ },
+ {
+  "id": "del-p04",
+  "t": "igrt",
+  "kind": "wp",
+  "marks": 6,
+  "q": "Pencil-chamber measurements of a pelvic CBCT protocol in a 32 cm body phantom give CTDI<sub>100</sub> (cGy per scan): centre 0.85; four peripheral positions 1.90, 2.10, 2.00, 1.80. (a) Calculate CTDI<sub>w</sub>. (b) A patient has 33 fractions of 2 Gy with a CBCT on every fraction. Find the cumulative imaging dose on the CTDI<sub>w</sub> basis and as a percentage of the 66 Gy prescription. (c) Repeat for a schedule with scans on the first 3 fractions and then on 4 further fractions (7 scans).",
+  "steps": [
+   "Mean peripheral value = (1.90 + 2.10 + 2.00 + 1.80)/4 = 1.950 cGy.",
+   "CTDI<sub>w</sub> = (1/3) × 0.85 + (2/3) × 1.950 = 1.583 cGy per scan.",
+   "Daily imaging: 33 × 1.583 = 52.25 cGy, about 52 cGy = 0.52 Gy.",
+   "As a fraction of 66 Gy: 0.79%.",
+   "Seven scans: 7 × 1.583 = 11.1 cGy = 0.111 Gy, that is 0.17% of 66 Gy.",
+   "Comment: CTDI<sub>w</sub> in a phantom is an index of dose in the scan volume, not an organ dose; organ doses outside the scan volume are lower and bone doses at kV are higher than in soft tissue."
+  ],
+  "ans": "(a) 1.58 cGy; (b) about 52 cGy (0.79% of 66 Gy); (c) 11.1 cGy (0.17%)",
+  "x": "The central value is weighted by 1/3 and the periphery by 2/3, because the periphery of the phantom cross-section represents more of its area than the centre does. Averaging the five readings with equal weight gives a wrong value."
+ },
+ {
+  "id": "del-p05",
+  "t": "igrt",
+  "kind": "wp",
+  "marks": 6,
+  "q": "A CBCT-to-planning registration gives a translation of (1.0, −2.0, 0.5) mm (x lateral, y longitudinal, z vertical, a right-handed set of axes) and rotations of 2.0° yaw (about the vertical axis) and 1.5° roll (about the longitudinal axis), both positive by the right-hand rule. The couch has only three translations, and a pelvic node lies at (x, y, z) = (80, 120, 30) mm from the registration point. (a) What is the length of the translation vector? (b) After the translation is applied, estimate with the small-angle approximation the displacement of the node caused by each rotation alone, and (c) the total displacement from the exact combined rotation (yaw first, then roll, both about axes through the registration point). State whether a 3 mm tolerance for the node is met.",
+  "steps": [
+   "Translation length = √(1.0² + (−2.0)² + 0.5²) = 2.29 mm; the couch removes this.",
+   "Yaw: distance from the vertical axis r = √(80² + 120²) = 144.2 mm; displacement ≈ r × θ = 144.2 × 0.03491 = 5.03 mm.",
+   "Roll: r = √(80² + 30²) = 85.4 mm; displacement ≈ 85.4 × 0.02618 = 2.24 mm.",
+   "The two displacements are in different directions, so they add as vectors, not as numbers. Applying the exact rotation matrices (yaw first, then roll, positive angles by the right-hand rule) to the node gives a displacement vector of (−3.48, 2.72, −1.99) mm.",
+   "Length of the total displacement = 4.84 mm, less than the arithmetic sum of the two terms (7.3 mm) because they act in different directions.",
+   "4.8 mm is greater than 3 mm, so the tolerance is not met by translation alone: correct the rotation (a six-degree-of-freedom couch), reposition the patient, or accept the error with a margin that covers it. With the other sign or order conventions the exact result lies between 4.8 and 6.1 mm, so the conclusion does not change."
+  ],
+  "ans": "Translation 2.29 mm; rotation-induced residual of the node about 4.8 mm for the stated convention (yaw 5.0 mm, roll 2.2 mm); the 3 mm tolerance is not met",
+  "x": "Rotation errors are small at the registration point but grow with distance from it; a cranial registration applied to a distant node, or the reverse, can give a large error even when the shifts look small."
+ },
+ {
+  "id": "del-p06",
+  "t": "motion",
+  "kind": "wp",
+  "marks": 8,
+  "q": "Craniocaudal setup errors (mm) from daily imaging of six patients, five fractions each:<br>A: 1.0, 2.5, 0.5, 3.0, 1.5<br>B: -2.0, -0.5, -3.5, -1.0, -2.5<br>C: 0.5, -1.5, 1.0, -0.5, 2.0<br>D: 3.5, 1.5, 2.5, 4.0, 2.0<br>E: -1.0, 0.5, -2.0, 1.5, -0.5<br>F: 0.0, 1.0, -1.0, 2.0, -2.0<br>Calculate (a) the mean of each patient, (b) the population mean M, (c) the systematic error Σ as the standard deviation of the patient means, (d) the random error σ as the root mean square of the patients' standard deviations (use n − 1 in each standard deviation; ignore the small-sample correction), and (e) the margin M<sub>CTV-PTV</sub> = 2.5Σ + 0.7σ.",
+  "steps": [
+   "Patient means: A 1.70, B -1.90, C 0.30, D 2.70, E -0.30, F 0.00 mm.",
+   "Population mean M = 0.417 mm (it is a bias that should be corrected if it is not zero; it is not part of Σ).",
+   "Σ = standard deviation of the six means = 1.608 mm.",
+   "Patient standard deviations (n − 1): A 1.037, B 1.194, C 1.351, D 1.037, E 1.351, F 1.581 mm.",
+   "σ = √(mean of the squared standard deviations) = 1.273 mm.",
+   "Margin = 2.5 × 1.608 + 0.7 × 1.273 = 4.02 + 0.89 = 4.91 mm."
+  ],
+  "ans": "Σ = 1.61 mm, σ = 1.27 mm, margin about 4.9 mm (population mean 0.42 mm)",
+  "x": "Common mistakes: using the standard deviation of all 30 values as Σ (that mixes the two components), averaging the standard deviations instead of their squares, and including the population mean in the margin."
+ },
+ {
+  "id": "del-p07",
+  "t": "motion",
+  "kind": "wp",
+  "marks": 8,
+  "q": "In the craniocaudal direction the systematic components for a lung target are: setup 1.8 mm, delineation 2.5 mm, residual organ motion (baseline) 1.5 mm. The random components are: setup 2.0 mm and residual organ motion 2.5 mm. (a) Combine the components. (b) Calculate the margin from M = 2.5Σ + 0.7σ. (c) Calculate the margin from the form that includes the beam penumbra, M = 2.5Σ + 1.64(√(σ² + σ<sub>p</sub>²) − σ<sub>p</sub>), with σ<sub>p</sub> = 3.2 mm. (d) Which of the three systematic terms would you reduce first, and why?",
+  "steps": [
+   "Σ = √(1.8² + 2.5² + 1.5²) = √11.74 = 3.43 mm.",
+   "σ = √(2.0² + 2.5²) = √10.25 = 3.20 mm.",
+   "M = 2.5 × 3.43 + 0.7 × 3.20 = 8.57 + 2.24 = 10.81 mm.",
+   "√(σ² + σ<sub>p</sub>²) = √(10.25 + 10.24) = 4.527 mm; random term = 1.64 × (4.527 − 3.2) = 2.18 mm.",
+   "M = 8.57 + 2.18 = 10.74 mm; the two forms differ by 0.07 mm.",
+   "The delineation term (2.5 mm) is the largest contribution, with 53% of the variance in Σ, so it is best reduced (by observer training, a protocol, or fusion with other imaging); the margin falls with Σ, and the quadrature sum means that the largest term is worth the most."
+  ],
+  "ans": "Σ = 3.43 mm, σ = 3.20 mm; margin 10.8 mm (simple recipe) or 10.7 mm (with penumbra); reduce the delineation component first",
+  "x": "Components must be combined in quadrature within the systematic group and within the random group; the two groups are never mixed before the weights are applied."
+ },
+ {
+  "id": "del-p08",
+  "t": "motion",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A lung target moves sinusoidally with a peak-to-peak amplitude of 16 mm and a period of 4.0 s. Amplitude gating is set to open the beam when the target is within 4 mm of end-exhale. One fraction is 800 MU at 600 MU/min. Each gate opening loses 0.2 s from the window because of the system delay. (a) Find the duty cycle. (b) Find the beam-on time and (c) the total treatment time with gating. (d) What residual motion of the target is left in the window, and what does that do to the margin in this direction?",
+  "steps": [
+   "Position x = (A/2)(1 − cos θ). The gate is open for x ≤ 4 mm, so cos θ ≥ 1 − 2 × 4/16 = 0.50, giving |θ| ≤ 60°.",
+   "Duty cycle = 2 × 60°/360° = 0.333 (33.3%).",
+   "Beam-on time = 800 MU / (600 MU/min) = 1.333 min = 80 s.",
+   "Window per cycle = 0.333 × 4.0 s = 1.333 s; effective window = 1.333 − 0.2 = 1.133 s.",
+   "Cycles needed = 80/1.133 = 70.6; time = 70.6 × 4.0 s = 282 s = 4.7 min, about 3.5 times the ungated beam-on time.",
+   "Residual motion in the window is 4 mm peak to peak instead of 16 mm, so the internal margin in this direction falls from about 16 mm (the whole range, as for an ITV) to about 4 mm, provided that the surrogate-to-target relation holds; the saving is paid for in treatment time."
+  ],
+  "ans": "Duty cycle 33.3%; beam-on 80 s; gated treatment time about 282 s (4.7 min); residual motion 4 mm",
+  "x": "Using the ratio of window to amplitude (25%) as the duty cycle underestimates it, because a sinusoid dwells near its extremes. System delay, which is lost beam-on time, is often forgotten."
+ },
+ {
+  "id": "del-p09",
+  "t": "motion",
+  "kind": "wp",
+  "marks": 6,
+  "q": "The centroid of a spherical GTV of radius 10 mm is followed through the ten phases of a 4DCT. The centroid ranges over 14 mm craniocaudal, 4 mm anteroposterior and 3.0 mm left-right (peak to peak). Approximate the ITV as an ellipsoid whose semi-axes are the GTV radius plus half the range in each direction. (a) Find the GTV and ITV volumes and their ratio. (b) With gating on three phases around end-exhale the ranges become 4, 1 and 0.8 mm. Find the gated ITV volume. (c) Why is the ellipsoid only an approximation?",
+  "steps": [
+   "GTV volume = (4/3)π × 10³ = 4189 mm³ = 4.19 cm³.",
+   "ITV semi-axes: SI 10 + 7.0 = 17.0 mm; AP 12.0 mm; LR 11.5 mm.",
+   "ITV volume = (4/3)π × 17.0 × 12.0 × 11.5 = 9827 mm³ = 9.83 cm³; ratio ITV/GTV = 2.35.",
+   "Gated semi-axes: 12.0, 10.5, 10.40 mm; volume = 5489 mm³ = 5.49 cm³; ratio to the GTV = 1.31.",
+   "Gating reduces the ITV volume by 44% in this example.",
+   "The true union of a sphere moved along a path is a sphere swept along the path (a capsule), not an ellipsoid, and the path is not a straight line (hysteresis); the ellipsoid is only a first estimate and the ITV should be contoured from the images."
+  ],
+  "ans": "GTV 4.19 cm³; ITV about 9.83 cm³ (2.35 × GTV); gated ITV about 5.49 cm³ (1.31 × GTV)",
+  "x": "The ranges are peak-to-peak, so only half goes on each side of the GTV; adding the whole range to the radius double-counts the motion."
+ }
+]

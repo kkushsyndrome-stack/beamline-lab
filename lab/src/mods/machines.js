@@ -1,0 +1,1164 @@
+/* Beamline Lab treatment machines: how real machine families differ, built only on the published facts in BL.machines.
+ * Every fact shown carries its citation (a key in BL.REFS); a part of a drawing for which BL.machines holds no fact is drawn dashed and
+ * labelled generic. Nothing here is a manufacturer drawing: the schematics are drawn from the cited facts, not to scale.
+ *
+ * BL.machlab   what the tests reach for: the state, partsOf(id), compareData(...), the MLC calculations (mlc.*), the list of
+ *              citation keys put on screen (usedKeys), and show(view, opts) to open a view from a test.
+ * Views: gallery (schematics by vendor), compare (two or three machines side by side), mlc (leaf design and a circular target),
+ *        ring (Halcyon and Unity).  Route: #machines, #machines-<preset>.
+ */
+(function () {
+  'use strict';
+  const BL = window.BL, h = BL.h, fmt = BL.fmt;
+  const NS = 'http://www.w3.org/2000/svg';
+  const ui = () => BL.ui;
+  const lab = BL.machlab = { state: null, last: null, usedKeys: [] };
+
+  // ---- svg helper -------------------------------------------------------------------------------------------------------------------
+  function S(tag, attrs) {
+    const e = document.createElementNS(NS, tag);
+    if (attrs) for (const k of Object.keys(attrs)) {
+      const v = attrs[k];
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'text') e.textContent = String(v); else if (k === 'on') { for (const ev of Object.keys(v)) e.addEventListener(ev, v[ev]); } else e.setAttribute(k, String(v));
+    }
+    const add = c => { if (Array.isArray(c)) c.forEach(add); else if (c) e.appendChild(c); };
+    for (let i = 2; i < arguments.length; i++) add(arguments[i]);
+    return e;
+  }
+
+  // ---- citations --------------------------------------------------------------------------------------------------------------------
+  const keyLabel = k => { const s = String(k).replace(/([a-z])(\d)/, '$1 $2'); return s.charAt(0).toUpperCase() + s.slice(1); };
+  const refFull = k => { const r = BL.REFS && BL.REFS[k]; return r && r.cite ? r.cite : 'This source (' + k + ') is not in this build’s reading list.'; };
+  function cite(key, where) {
+    if (lab.usedKeys.indexOf(key) < 0) lab.usedKeys.push(key);
+    return h('span', { class: 'mach-cite', 'data-cite': key, tabindex: '0', title: refFull(key) + (where ? ' (' + where + ')' : ''), text: keyLabel(key) + (where ? ', ' + where : '') });
+  }
+  const cites = (keys, where) => { const u = []; for (const k of [].concat(keys || [])) if (k && u.indexOf(k) < 0) u.push(k); return u.map(k => cite(k, where)); };
+  const STATUS = { read: 'read in the source', handout: 'teaching handout', inferred: 'inferred', model: 'Monte Carlo model, not a drawing', derived: 'from a paper using manufacturer information, other machine', generic: 'generic', gap: 'not found' };
+  const statusChip = s => h('span', { class: 'chip' + (s === 'read' ? ' good' : s === 'gap' || s === 'generic' ? '' : ' warn'), 'data-status': s, text: STATUS[s] || s });
+
+  // ---- what each machine draws as ----------------------------------------------------------------------------------------------------
+  const VENDORS = [['Varian', ['truebeam', 'clinac21ex', 'halcyon']], ['Elekta', ['versahd', 'unity']], ['Generic', ['gen_carm', 'gen_mrl', 'gen_co60']]];
+  // The variant of each element that the drawing shows. For a named machine each variant is tested against the cited fact (tools/t_machines_view.mjs).
+  const CFG = {
+    truebeam: { bend: '270', wave: 'unknown', gun: 'triode', rf: 'klystron', ff: 'switch', jaws: 'jaws' },
+    clinac21ex: { bend: '270', wave: 'standing', gun: 'triode', rf: 'klystron', ff: 'yes', jaws: 'jaws' },
+    halcyon: { bend: 'none', wave: 'unknown', gun: 'unknown', rf: 'unknown', ff: 'none', jaws: 'none', mlc: 'dual', extra: ['gantry', 'stopper'] },
+    versahd: { bend: 'slalom', wave: 'travelling', gun: 'diode', rf: 'magnetron', ff: 'switch', jaws: 'diaphragm' },
+    unity: { bend: 'none', wave: 'standing', gun: 'unknown', rf: 'magnetron', ff: 'none', jaws: 'diaphragm', extra: ['gantry', 'cryo'] },
+    gen_carm: { bend: '270', wave: 'unknown', gun: 'unknown', rf: 'unknown', ff: 'switch', jaws: 'jaws', generic: true },
+    gen_mrl: { bend: 'none', wave: 'unknown', gun: 'unknown', rf: 'unknown', ff: 'none', jaws: 'diaphragm', extra: ['gantry', 'cryo'], generic: true },
+    gen_co60: { cobalt: true, generic: true },
+  };
+  lab.CFG = CFG;
+  const PNAME = { rf: 'RF source', gun: 'Electron gun', wave: 'Accelerating structure', bend: 'Bending system', target: 'Target', primary: 'Primary collimator', ff: 'Flattening filter',
+    monitor: 'Monitor chambers', jaws: 'Jaws', mlc: 'Multileaf collimator', gantry: 'Gantry', cryo: 'Cryostat', stopper: 'Beam stopper',
+    cohead: 'Shielded source head', cosource: 'Cobalt-60 source', coshutter: 'Source drawer and shutter', cocoll: 'Collimator' };
+  const PF = { rf: /^RF source/, gun: /^Electron gun/, wave: /^Accelerating structure/, bend: /^Bending system/, target: /^Target$|^Treatment head/, primary: /^Primary collimator|^Treatment head/,
+    ff: /^FFF production|^Flattening filter|^Primary collimator and flattening|^Energies with and without/, monitor: /^Monitor chamber/, jaws: /^Collimation|^MLC position|^Treatment head/,
+    gantry: /^Gantry|^Cryostat/, cryo: /^Cryostat/, stopper: /^Bending system/ };
+  const PGAP = { rf: /RF source/i, gun: /electron gun/i, wave: /waveguide/i, bend: /bending/i, target: /target/i, primary: /target and flattening|target/i, ff: /flattening/i, monitor: /monitor chamber/i };
+  const PGEN = {
+    rf: 'The microwave source. A klystron amplifies a low-power drive signal; a magnetron generates the microwaves itself. Either one sends short, powerful pulses to the accelerating structure.',
+    gun: 'A heated cathode that releases electrons in short bursts, injected into the accelerating structure in step with the microwave pulses. A triode gun has a control grid that sets the current; a diode gun has none.',
+    wave: 'A copper structure of many small cavities in which the microwave field accelerates the electrons. In a travelling-wave guide the wave runs along with the bunches; in a standing-wave guide forward and reflected waves form a fixed pattern.',
+    bend: 'Magnets that turn the electron beam towards the target. Because the electrons do not all have the same energy, the magnet system also brings them back to one spot (it is achromatic). A machine whose accelerator lies along the beam needs none.',
+    target: 'A high-atomic-number target in which the electrons are stopped and produce bremsstrahlung x-rays; in electron modes it is moved out of the beam.',
+    primary: 'A thick block with a conical hole that sets the largest field and absorbs radiation going in other directions.',
+    ff: 'A cone of metal that evens out the intensity across the field, at the cost of dose rate. A flattening-filter-free beam omits it and is forward-peaked.',
+    monitor: 'Sealed ionisation chambers in the beam that measure the output in monitor units and check symmetry; two independent channels back each other up.',
+    jaws: 'Pairs of thick blocks that set a rectangular field. A diaphragm does the same job for one direction only.',
+    mlc: 'Many narrow tungsten leaves, each driven in and out of the beam, that shape the field.',
+    gantry: 'The structure that carries the head around the patient so that the beam can come from any angle.',
+    cryo: 'The cryostat holds the superconducting magnet of the MRI scanner at its working temperature.',
+    stopper: 'A block opposite the source that absorbs the beam that passes through the patient.',
+    cohead: 'A thick shield of dense metal (typically lead or depleted uranium) around the sealed cobalt-60 source, which decays all the time, so the head must shield it when the beam is off.',
+    cosource: 'A sealed capsule of cobalt-60 that emits gamma rays of 1.17 and 1.33 MeV; there is no accelerator, no RF source and no target.',
+    coshutter: 'Moves the source from its shielded position to the beam position (a drawer) or opens a shutter. The beam cannot be switched off electrically.',
+    cocoll: 'Adjustable blocks that set the field. The source is much larger than a linac focal spot, so the penumbra is wider.',
+  };
+  const GENERIC_REF = 'podgorsak';
+
+  function mlcFact(m) {
+    const c = m.mlc; if (!c) return null;
+    const keys = [c.cite && c.cite.model, c.cite && c.cite.leaves, c.cite && c.cite.widthAtIso].filter(Boolean);
+    return { item: 'Multileaf collimator', value: c.model + ': ' + c.leaves + ' leaves, ' + fmt.sig(c.widthAtIso, 4) + ' cm wide at the isocentre.', src: keys.length ? keys : (c.source || []), status: 'read' };
+  }
+  // the parts of one machine, in drawing order, each with its cited facts (or none: then it is generic)
+  function partsOf(id) {
+    const m = BL.machines.get(id), cfg = CFG[id];
+    if (!m || !cfg) return [];
+    let keys;
+    if (cfg.cobalt) keys = ['cosource', 'cohead', 'coshutter', 'cocoll'];
+    else { keys = ['rf', 'gun', 'wave', 'bend', 'target', 'primary', 'ff', 'monitor', 'jaws', 'mlc'].concat(cfg.extra || []); }
+    return keys.map(key => {
+      let facts = PF[key] ? (m.design || []).filter(f => PF[key].test(f.item)) : [];
+      if (key === 'mlc') { const f = mlcFact(m); facts = f ? [f] : []; }
+      if (cfg.generic) facts = [];
+      const gap = (m.gaps || []).filter(g => PGAP[key] && PGAP[key].test(g));
+      let name = PNAME[key];
+      if (key === 'jaws') name = cfg.jaws === 'none' ? 'No jaws' : cfg.jaws === 'diaphragm' ? 'Diaphragm' : 'Jaws';
+      if (key === 'bend') name = cfg.bend === 'none' ? 'No bending magnet' : cfg.bend === '270' ? 'Bending magnet, 270 degrees' : 'Bending magnet, slalom';
+      if (key === 'ff') name = cfg.ff === 'none' ? 'No flattening filter' : 'Flattening filter';
+      if (key === 'gantry') name = id === 'unity' || id === 'gen_mrl' ? 'Ring gantry' : id === 'halcyon' ? 'Ring gantry' : PNAME.gantry;
+      return { key: key, name: name, facts: facts, generic: !facts.length, gap: gap, desc: PGEN[key] };
+    });
+  }
+  lab.partsOf = partsOf;
+
+  // ---- the schematic ------------------------------------------------------------------------------------------------------------------
+  const AX = 240, VW = 360, VH = 452, YT = 148, YISO = 402;
+  function waveguide(variant, len, t) {
+    const out = [S('rect', { x: 0, y: -t / 2, width: len, height: t, rx: 3, class: 'mach-shape' })];
+    if (variant === 'standing') for (let x = 9; x < len - 4; x += 15) out.push(S('ellipse', { cx: x + 3, cy: 0, rx: 5.5, ry: t / 2 - 4, class: 'mach-detail' }));
+    else if (variant === 'travelling') for (let x = 8; x < len - 3; x += 8) out.push(S('line', { x1: x, y1: -t / 2 + 2, x2: x, y2: t / 2 - 2, class: 'mach-detail' }));
+    return out;
+  }
+  function slalomGeometry() {
+    // start of the guide, tilted 22.5 degrees up so that a net turn of 112.5 degrees leaves the beam pointing straight down
+    const d2r = Math.PI / 180, x0 = 40, y0 = 120, len = 150, a0 = 22.5;
+    const P0 = [x0 + len * Math.cos(a0 * d2r), y0 - len * Math.sin(a0 * d2r)];
+    const P1 = [P0[0] + 14 * Math.cos(a0 * d2r), P0[1] - 14 * Math.sin(a0 * d2r)];
+    const a1 = a0 - 90, v1 = [Math.cos(a1 * d2r), -Math.sin(a1 * d2r)];
+    const P2 = [P1[0] + 24 * v1[0], P1[1] + 24 * v1[1]];
+    const a2 = a1 + 60, v2 = [Math.cos(a2 * d2r), -Math.sin(a2 * d2r)];
+    const L2 = (AX - P2[0]) / v2[0];
+    const P3 = [P2[0] + L2 * v2[0], P2[1] + L2 * v2[1]];
+    return { x0: x0, y0: y0, len: len, a0: a0, P0: P0, P1: P1, P2: P2, P3: P3, final: a2 - 82.5, net: a0 - (a2 - 82.5) };
+  }
+  lab.slalomGeometry = slalomGeometry;
+
+  function schematic(id, o) {
+    o = o || {};
+    const m = BL.machines.get(id), cfg = CFG[id];
+    const svg = S('svg', { viewBox: '0 0 ' + VW + ' ' + VH, class: 'mach-svg' + (o.small ? ' small' : '') + (o.labels === false ? ' nolabels' : ''), role: 'img', preserveAspectRatio: 'xMidYMid meet',
+      'aria-label': m ? 'Schematic of the beam-generation chain of ' + m.vendor + ' ' + m.model + ', not to scale' : 'Schematic' });
+    if (!m || !cfg) return svg;
+    const parts = partsOf(id), byKey = {}; parts.forEach(p => { byKey[p.key] = p; });
+    const inter = !!o.onPart;
+    const els = svg._parts = [];
+    function P(key, shapes, label) {
+      const p = byKey[key]; if (!p) return null;
+      const g = S('g', { class: 'mach-part' + (p.generic ? ' mach-gen' : ''), id: 'machines-part-' + id + '-' + key, 'data-part': key, 'data-machine': id,
+        tabindex: inter ? '0' : null, role: inter ? 'button' : null, 'aria-label': inter ? p.name + (p.generic ? ', generic element' : ', from cited sources') : null }, shapes);
+      g.appendChild(S('rect', { x: 0, y: 0, width: 0, height: 0, class: 'mach-hit' }));
+      if (inter) {
+        g.addEventListener('mouseenter', () => o.onPart(id, key, false));
+        g.addEventListener('focus', () => o.onPart(id, key, false));
+        g.addEventListener('click', () => o.onPart(id, key, true));
+        g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); o.onPart(id, key, true); } });
+      }
+      els.push(g);
+      return g;
+    }
+    const T = (text, x, y, anchor, cls) => S('text', { x: x, y: y, class: 'mach-lbl' + (cls ? ' ' + cls : ''), 'text-anchor': anchor || 'start', text: text });
+    const up = [], down = [], lbls = [];
+    // ---------- the cobalt unit ----------
+    if (cfg.cobalt) {
+      down.push(S('polygon', { points: AX + ',130 ' + (AX - 62) + ',' + YISO + ' ' + (AX + 62) + ',' + YISO, class: 'mach-beam' }));
+      down.push(S('line', { x1: AX, y1: 20, x2: AX, y2: YISO, class: 'mach-axis' }));
+      down.push(P('cohead', [S('rect', { x: AX - 74, y: 30, width: 148, height: 104, rx: 10, class: 'mach-shape heavy' })]));
+      down.push(P('cosource', [S('rect', { x: AX - 8, y: 86, width: 16, height: 22, rx: 3, class: 'mach-shape' })]));
+      down.push(P('coshutter', [S('rect', { x: AX - 40, y: 138, width: 80, height: 10, rx: 2, class: 'mach-shape' })]));
+      down.push(P('cocoll', [S('polygon', { points: (AX - 78) + ',200 ' + (AX - 20) + ',200 ' + (AX - 30) + ',250 ' + (AX - 78) + ',250', class: 'mach-shape' }), S('polygon', { points: (AX + 78) + ',200 ' + (AX + 20) + ',200 ' + (AX + 30) + ',250 ' + (AX + 78) + ',250', class: 'mach-shape' })]));
+      lbls.push(T('Source head', 8, 84), T('Source', 8, 100), T('Drawer, shutter', 8, 146), T('Collimator', 8, 228));
+    } else {
+      // ---------- the beam outline, the axis, the isocentre ----------
+      down.push(S('polygon', { points: AX + ',' + (YT + 4) + ' ' + (AX - 62) + ',' + YISO + ' ' + (AX + 62) + ',' + YISO, class: 'mach-beam' }));
+      down.push(S('line', { x1: AX, y1: YT, x2: AX, y2: YISO, class: 'mach-axis' }));
+      // ---------- the chain above the target ----------
+      const wv = cfg.wave, rfName = cfg.rf === 'klystron' ? 'Klystron' : cfg.rf === 'magnetron' ? 'Magnetron' : 'RF source';
+      const rfBox = (x, y, w) => S('rect', { x: x, y: y, width: w, height: 26, rx: 4, class: 'mach-shape' });
+      const gunShape = (x, y, vertical) => {
+        const w = vertical ? 26 : 22, hh = vertical ? 16 : 22;
+        const s = [S('rect', { x: x, y: y, width: w, height: hh, rx: 3, class: 'mach-shape' })];
+        if (cfg.gun === 'triode') s.push(vertical ? S('line', { x1: x + 4, y1: y + hh - 5, x2: x + w - 4, y2: y + hh - 5, class: 'mach-detail' }) : S('line', { x1: x + w - 6, y1: y + 3, x2: x + w - 6, y2: y + hh - 3, class: 'mach-detail' }));
+        return s;
+      };
+      if (cfg.bend === '270') {
+        up.push(S('path', { d: 'M40 78 L266 78 A26 26 0 1 0 240 52 L240 ' + YT, class: 'mach-ebeam' }));
+        up.push(P('rf', [rfBox(24, 12, 78), S('line', { x1: 62, y1: 38, x2: 62, y2: 66, class: 'mach-axis solid' }), T(rfName, 63, 29, 'middle', 'in')]));
+        up.push(P('gun', gunShape(14, 67, false)));
+        up.push(P('wave', S('g', { transform: 'translate(40 78)' }, waveguide(wv, 190, 24))));
+        up.push(P('bend', [S('circle', { cx: 266, cy: 52, r: 34, class: 'mach-shape' }), T('270°', 266, 57, 'middle', 'in')]));
+        lbls.push(T('Gun', 14, 62), T(wv === 'standing' ? 'Standing-wave guide' : wv === 'travelling' ? 'Travelling-wave guide' : 'Guide: type not published', 40, 108));
+        lbls.push(T('Bending magnet', 330, 11, 'end'));
+      } else if (cfg.bend === 'slalom') {
+        const g = slalomGeometry();
+        up.push(S('path', { d: 'M' + g.x0 + ' ' + g.y0 + ' L' + g.P1[0].toFixed(1) + ' ' + g.P1[1].toFixed(1) + ' L' + g.P2[0].toFixed(1) + ' ' + g.P2[1].toFixed(1) + ' L' + g.P3[0].toFixed(1) + ' ' + g.P3[1].toFixed(1) + ' L' + AX + ' ' + YT, class: 'mach-ebeam' }));
+        up.push(P('rf', [rfBox(24, 38, 78), S('line', { x1: 62, y1: 64, x2: 62, y2: 106, class: 'mach-axis solid' }), T(rfName, 63, 55, 'middle', 'in')]));
+        up.push(P('gun', S('g', { transform: 'translate(' + g.x0 + ' ' + g.y0 + ') rotate(' + (-g.a0) + ')' }, S('g', { transform: 'translate(-24 -11)' }, gunShape(0, 0, false)))));
+        up.push(P('wave', S('g', { transform: 'translate(' + g.x0 + ' ' + g.y0 + ') rotate(' + (-g.a0) + ')' }, waveguide(wv, g.len, 24))));
+        up.push(P('bend', [g.P1, g.P2, g.P3].map(p => S('circle', { cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: 11, class: 'mach-shape' }))));
+        lbls.push(T('Gun', 14, 140), T(wv === 'standing' ? 'Standing-wave guide' : wv === 'travelling' ? 'Travelling-wave guide' : 'Guide: type not published', 70, 142));
+        lbls.push(T('Slalom magnets, 112.5° net', 330, 11, 'end'));
+      } else {
+        up.push(S('line', { x1: AX, y1: 18, x2: AX, y2: YT, class: 'mach-ebeam' }));
+        up.push(P('rf', [rfBox(96, 52, 78), S('line', { x1: 174, y1: 65, x2: AX - 12, y2: 65, class: 'mach-axis solid' }), T(rfName, 135, 69, 'middle', 'in')]));
+        up.push(P('gun', gunShape(AX - 13, 6, true)));
+        up.push(P('wave', S('g', { transform: 'translate(' + AX + ' 34) rotate(90)' }, waveguide(wv, 100, 24))));
+        up.push(P('bend', [S('rect', { x: AX - 134, y: 100, width: 118, height: 20, rx: 4, class: 'mach-shape tag' }), T('No bending magnet', AX - 75, 114, 'middle', 'in')]));
+        lbls.push(T('Gun', AX + 20, 22), T(wv === 'standing' ? 'Standing-wave guide' : wv === 'travelling' ? 'Travelling-wave guide' : 'Guide: type not published', AX - 134, 94));
+      }
+      // ---------- the head, downwards ----------
+      down.push(P('target', [S('rect', { x: AX - 10, y: YT - 4, width: 20, height: 9, rx: 2, class: 'mach-shape heavy' })]));
+      down.push(P('primary', [S('polygon', { points: (AX - 46) + ',160 ' + (AX - 7) + ',160 ' + (AX - 16) + ',192 ' + (AX - 46) + ',192', class: 'mach-shape' }), S('polygon', { points: (AX + 46) + ',160 ' + (AX + 7) + ',160 ' + (AX + 16) + ',192 ' + (AX + 46) + ',192', class: 'mach-shape' })]));
+      const ffShape = [S('polygon', { points: AX + ',198 ' + (AX - 24) + ',226 ' + (AX + 24) + ',226', class: 'mach-shape' + (cfg.ff === 'none' ? ' ghost' : '') })];
+      down.push(P('ff', ffShape));
+      down.push(P('monitor', [S('rect', { x: AX - 28, y: 233, width: 56, height: 3, class: 'mach-shape' }), S('rect', { x: AX - 28, y: 240, width: 56, height: 3, class: 'mach-shape' })]));
+      const jawsCls = 'mach-shape' + (cfg.jaws === 'none' ? ' ghost' : '');
+      down.push(P('jaws', [S('polygon', { points: (AX - 74) + ',252 ' + (AX - 18) + ',252 ' + (AX - 24) + ',288 ' + (AX - 74) + ',288', class: jawsCls }), S('polygon', { points: (AX + 74) + ',252 ' + (AX + 18) + ',252 ' + (AX + 24) + ',288 ' + (AX + 74) + ',288', class: jawsCls })]));
+      const leafR = (x0, x1, y, hgt) => S('rect', { x: x0, y: y, width: x1 - x0, height: hgt, rx: 3, class: 'mach-shape' });
+      const mlcShapes = cfg.mlc === 'dual'
+        ? [leafR(AX - 96, AX - 18, 295, 8), leafR(AX + 18, AX + 96, 295, 8), leafR(AX - 96, AX - 10, 304, 8), leafR(AX + 10, AX + 96, 304, 8)]
+        : [leafR(AX - 96, AX - 14, 298, 12), leafR(AX + 14, AX + 96, 298, 12)];
+      down.push(P('mlc', mlcShapes));
+      if (byKey.cryo) {
+        down.push(P('cryo', [S('rect', { x: AX - 100, y: 322, width: 56, height: 58, rx: 10, class: 'mach-shape heavy' }), S('rect', { x: AX + 44, y: 322, width: 56, height: 58, rx: 10, class: 'mach-shape heavy' }),
+          S('rect', { x: AX - 44, y: 346, width: 88, height: 6, class: 'mach-shape ghost' })]));
+        lbls.push(T('Cryostat', 8, 354), T('Thin annulus', AX, 340, 'middle', 'tiny'));
+      }
+      if (byKey.stopper) { down.push(P('stopper', [S('rect', { x: AX - 46, y: 428, width: 92, height: 14, rx: 3, class: 'mach-shape heavy' })])); lbls.push(T('Beam stopper', AX + 54, 439)); }
+      if (byKey.gantry) { down.push(P('gantry', [S('rect', { x: 344, y: 28, width: 12, height: 404, rx: 6, class: 'mach-shape' }), S('rect', { x: 8, y: 28, width: 0, height: 0, class: 'mach-hit' })])); lbls.push(T('Ring gantry', 356, 20, 'end')); }
+      lbls.push(T('Target', 8, 156), T('Primary collimator', 8, 180), T(cfg.ff === 'none' ? 'No filter (FFF)' : 'Flattening filter', 8, 214), T('Monitor chambers', 8, 242),
+        T(cfg.jaws === 'none' ? 'No jaws' : cfg.jaws === 'diaphragm' ? 'Diaphragm' : 'Jaws', 8, 274), T(cfg.mlc === 'dual' ? 'MLC, two layers' : 'MLC', 8, 308));
+    }
+    // isocentre
+    const iso = S('g', { class: 'mach-iso' }, S('circle', { cx: AX, cy: YISO, r: 6, class: 'mach-isoc' }), S('line', { x1: AX - 10, y1: YISO, x2: AX + 10, y2: YISO, class: 'mach-isoc' }), S('line', { x1: AX, y1: YISO - 10, x2: AX, y2: YISO + 10, class: 'mach-isoc' }));
+    const sadTxt = 'Isocentre', sadTxt2 = m.sad ? 'SAD ' + fmt.sig(m.sad, 4) + ' cm' : '';
+    svg.appendChild(S('g', { class: 'mach-layer' }, down.filter(Boolean)));
+    svg.appendChild(S('g', { class: 'mach-layer' }, up.filter(Boolean)));
+    svg.appendChild(iso);
+    svg.appendChild(S('g', { class: 'mach-labels' }, lbls, T(sadTxt, AX + 14, YISO - 1), T(sadTxt2, AX + 14, YISO + 14), T('Not to scale', 8, VH - 8, 'start', 'tiny')));
+    lab.lastSvg = svg;
+    return svg;
+  }
+  lab.schematic = schematic;
+
+  // ---- the view state ----------------------------------------------------------------------------------------------------------------
+  const VIEWS = [['room', '3D room'], ['gallery', 'Gallery'], ['compare', 'Compare'], ['mlc', 'MLC'], ['ring', 'Ring and MR-linac']];
+  const CLASSES = [['6x', '6 MV flattened'], ['6fff', '6 MV FFF'], ['10x', '10 MV flattened'], ['10fff', '10 MV FFF'], ['hi', '15 or 18 MV flattened'], ['7fff', '7 MV FFF (MR-linac)'], ['e6', '6 MeV electrons'], ['e9', '9 MeV electrons'], ['e12', '12 MeV electrons']];
+  // the 3D room opens first where the browser can draw it; without WebGL 2 (and in the Node harness) the gallery does
+  const DEF = () => ({ view: BL.gl && BL.gl.supported() ? 'room' : 'gallery', machine: 'truebeam', cmp: ['truebeam', 'versahd', ''], cls: '6fff', fs: 10, pd: 10, labels: true,
+    mlcSel: ['truebeam', 'halcyon', 'versahd', 'unity'], shape: 'circle', dia: 2, fx: 4, fy: 4, off: 0, rule: 'fit', pin: null, room: RDEF(), roomPreset: '' });
+  const PRESETS = [
+    { id: 'room', title: '3D treatment room', set: { view: 'room' }, room: {} },
+    { id: 'arc', title: 'A non-coplanar arc and the couch', set: { view: 'room' }, room: { g: 100, t: 90, c: 0, a0: 100, a1: 140, dir: 1, fx: 8, fy: 8, shape: 'jaws' } },
+    { id: 'bev', title: 'Collimator and the beam’s-eye view', set: { view: 'room' }, room: { g: 0, t: 0, c: 0, fx: 14, fy: 14, shape: 'jaws', bev: true } },
+    { id: 'gallery', title: 'Machine gallery', set: { view: 'gallery', machine: 'truebeam' } },
+    { id: 'bending', title: 'Bending systems: 270 degrees, slalom, none', set: { view: 'compare', cmp: ['truebeam', 'versahd', 'unity'], cls: '6fff', fs: 10 } },
+    { id: 'fff6', title: '6 MV FFF beams of three machines', set: { view: 'compare', cmp: ['truebeam', 'versahd', 'halcyon'], cls: '6fff', fs: 10, pd: 10 } },
+    { id: 'mlc', title: 'Four MLCs compared', set: { view: 'mlc', mlcSel: ['truebeam', 'halcyon', 'versahd', 'unity'], shape: 'circle', dia: 3, off: 0, rule: 'fit' } },
+    { id: 'stereo', title: 'MLC choice for a 2 cm target', set: { view: 'mlc', mlcSel: ['truebeam', 'truebeam-alt', 'versahd', 'halcyon'], shape: 'circle', dia: 2, off: 0, rule: 'fit' } },
+    { id: 'ring', title: 'Halcyon and Unity', set: { view: 'ring' } },
+  ];
+  lab.PRESETS = PRESETS; lab.CLASSES = CLASSES;
+  let ST = null;               // the open page: { root, wb, charts, ... }
+
+  // ---- beams for the compare view ---------------------------------------------------------------------------------------------------
+  function classOf(b) {
+    if (!b) return null;
+    if (b.kind === 'electron') { const x = b.id.match(/^vhd(\d+)e$/) || b.id.match(/^c21e(\d+)$/) || b.id.match(/^e(\d+)$/); return x ? 'e' + x[1] : null; }
+    const e = +(b.id.match(/(\d+)/) || [0, 0])[1];
+    if (e >= 15) return 'hi';
+    if (/mrl/.test(b.id) || e === 7) return '7fff';
+    return e + (/fff/.test(b.id) ? 'fff' : 'x');
+  }
+  function beamFor(machId, cls) {
+    const m = BL.machines.get(machId); if (!m) return null;
+    for (const id of m.beams) { const b = BL.beams.get(id); if (b && classOf(b) === cls) return b; }
+    return null;
+  }
+  const RATE_MODE = { '6x': '6 MV', '6fff': '6 MV FFF', '10x': '10 MV', '10fff': '10 MV FFF', '7fff': '7 MV FFF' };
+  function rateFor(m, cls) { const k = RATE_MODE[cls]; return k && m.doseRates && m.doseRates[k] ? Object.assign({ mode: k }, m.doseRates[k]) : null; }
+  function geo(b) { const m = BL.machines.get(b.machineId || b.machine); const sad = b.sad || (m && m.sad) || 100, ssd = b.ssd0 || 100; return { sad: sad, ssd: ssd, k: ssd / sad }; }
+  const PD_FS = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40];
+  // Depth doses, a profile and output factors of one beam, read from the beam model (never copied).
+  function curves(b, fs, pd) {
+    const g = geo(b), el = b.kind === 'electron', fsS = el ? fs : fs * g.k;
+    const top = el ? Math.max(4, (b.quality && b.quality.Rp ? b.quality.Rp : 6) + 2) : 30, pdd = [];
+    for (let d = 0; d <= Math.min(3, top) + 1e-9; d += 0.1) pdd.push([+d.toFixed(2), b.pdd(d, fsS, g.ssd)]);
+    for (let d = 3.25; d <= top + 1e-9; d += el ? 0.1 : 0.25) pdd.push([+d.toFixed(2), b.pdd(d, fsS, g.ssd)]);
+    const dep = el ? b.dmax(fsS) : pd, X = fs / 2 + 4, prof = [];
+    for (let x = -X; x <= X + 1e-9; x += 0.25) prof.push([+x.toFixed(2), 100 * b.oar(x, dep, fs, g.ssd)]);
+    const out = []; for (const f of PD_FS) { const v = b.scp(f); if (isFinite(v)) out.push([f, v]); }
+    return { pdd: pdd, prof: prof, out: out, depth: dep, top: top, fsSurface: fsS, ssd: g.ssd };
+  }
+  lab.curves = curves;
+  function compareData(ids, cls, fs, pd) {
+    const rows = [], missing = [];
+    ids.filter(Boolean).forEach(id => { const b = beamFor(id, cls); if (!b) { missing.push(id); return; } rows.push({ machine: id, beam: b, c: curves(b, fs, pd) }); });
+    return { rows: rows, missing: missing };
+  }
+  lab.compareData = compareData; lab.beamFor = beamFor; lab.classOf = classOf; lab.rateFor = rateFor;
+
+  // ---- the MLC calculations ------------------------------------------------------------------------------------------------------------
+  // Leaf rows (in cm at the isocentre) of each MLC, from the published pair counts and widths (checked against BL.machines text in the test).
+  // Halcyon is given as its effective rows: two staggered layers of 1 cm leaves.
+  const BANDS = {
+    truebeam: [[10, 1], [40, 0.5], [10, 1]], clinac21ex: [[10, 1], [40, 0.5], [10, 1]], 'truebeam-alt': [[14, 0.5], [32, 0.25], [14, 0.5]],
+    halcyon: [[56, 0.5]], versahd: [[80, 0.5]], unity: [[80, 0.7175]],
+  };
+  // largest field {along the leaf travel, along the leaf stack}, cm at the isocentre (from the text of BL.machines; the test parses it again)
+  const EXT = { truebeam: [40, 40], clinac21ex: [40, 40], 'truebeam-alt': [40, 22], halcyon: [28, 28], versahd: [40, 40], unity: [22, 57.4] };
+  lab.BANDS = BANDS; lab.EXT = EXT;
+  function mlcEntries() {
+    const out = [];
+    for (const m of BL.machines.list()) {
+      if (!m.mlc) continue;
+      out.push({ id: m.id, machine: m, mlc: m.mlc, label: m.model + ': ' + m.mlc.model });
+      if (m.mlc.alternative) out.push({ id: m.id + '-alt', machine: m, mlc: Object.assign({ source: m.mlc.alternative.source }, m.mlc.alternative), label: m.model + ': ' + m.mlc.alternative.model + ' option' });
+    }
+    return out;
+  }
+  lab.mlcEntries = mlcEntries;
+  function edgesOf(id) {
+    const bands = BANDS[id]; if (!bands) return [];
+    const total = bands.reduce((s, b) => s + b[0] * b[1], 0), e = [-total / 2];
+    for (const [n, w] of bands) for (let i = 0; i < n; i++) e.push(e[e.length - 1] + w);
+    return e;
+  }
+  const NIN = 64;
+  // A target: { kind: 'circle', r } or { kind: 'rect', hx, hy }, centred at (0, off) in cm. Rows are set by `rule`:
+  // fit (open area per row equals the target's), inside (aperture inside the target) or cover (aperture covers it).
+  function aperture(id, shape, rule, off) {
+    const edges = edgesOf(id), rows = [], ext = EXT[id] || [Infinity, Infinity];
+    const half = y => { const t = y - (off || 0); if (shape.kind === 'circle') return Math.abs(t) < shape.r ? Math.sqrt(shape.r * shape.r - t * t) : 0; return Math.abs(t) <= shape.hy ? shape.hx : 0; };
+    const yTop = (off || 0) + (shape.kind === 'circle' ? shape.r : shape.hy), yBot = (off || 0) - (shape.kind === 'circle' ? shape.r : shape.hy);
+    let area = 0, ideal = 0, xor = 0;
+    for (let i = 0; i + 1 < edges.length; i++) {
+      const y0 = edges[i], y1 = edges[i + 1];
+      if (y1 <= yBot + 1e-12 || y0 >= yTop - 1e-12) continue;
+      let sum = 0, mn = Infinity, mx = 0; const dy = (y1 - y0) / NIN, f = [];
+      for (let k = 0; k < NIN; k++) { const v = half(y0 + (k + 0.5) * dy); f.push(v); sum += v; if (v < mn) mn = v; if (v > mx) mx = v; }
+      const mean = sum / NIN, e = rule === 'inside' ? mn : rule === 'cover' ? mx : mean;
+      let x = 0; for (const v of f) x += Math.abs(v - e);
+      rows.push({ y0: y0, y1: y1, e: e });
+      area += 2 * e * (y1 - y0); ideal += 2 * mean * (y1 - y0); xor += 2 * x * dy;
+    }
+    const bx = shape.kind === 'circle' ? shape.r : shape.hx, by = shape.kind === 'circle' ? shape.r : shape.hy;
+    const fits = 2 * bx <= ext[0] + 1e-9 && (off === undefined ? 2 * by : 2 * (Math.abs(off) + by)) <= ext[1] + 1e-9;
+    return { rows: rows, area: area, ideal: ideal, xor: xor, ratio: ideal > 0 ? area / ideal : NaN, mismatchPct: ideal > 0 ? 100 * xor / ideal : NaN, nrows: rows.length, fits: fits };
+  }
+  // the mismatch averaged over eight positions of the target across one centimetre of the leaf stack, which removes the accident of where the edges fall
+  function meanMismatch(id, shape, rule) { let s = 0; const N = 8; for (let k = 0; k < N; k++) s += aperture(id, shape, rule, k / N).mismatchPct; return s / N; }
+  lab.mlc = { edgesOf: edgesOf, aperture: aperture, meanMismatch: meanMismatch, circle: r => ({ kind: 'circle', r: r }), rect: (hx, hy) => ({ kind: 'rect', hx: hx, hy: hy }) };
+
+  // ---- fact cells and tables --------------------------------------------------------------------------------------------------------
+  function factNodes(m, facts, o) {
+    o = o || {};
+    return facts.map(f => h('div', { class: 'mach-fact' }, h('span', { class: 'mach-fact-v', text: f.value }), ' ', cites(f.src), f.status && f.status !== 'read' ? [' ', statusChip(f.status)] : null, f.applies ? h('span', { class: 'mach-fact-n', text: ' Applies to: ' + f.applies + '.' }) : null));
+  }
+  const NOTFOUND = (txt) => h('span', { class: 'mach-gapnote', 'data-gap': '1', text: txt || 'Not found in the sources read.' });
+  const GENERICNOTE = () => h('span', { class: 'mach-gapnote mach-generic', 'data-generic': '1' }, 'Generic machine: ', h('span', { text: 'no machine-specific fact; typical of linacs' }), ' ', cite(GENERIC_REF, 'Chapter 5'));
+  function factsFor(m, re) { return (m.design || []).filter(f => re.test(f.item)); }
+  function cellFor(m, re, gapRe) {
+    if (CFG[m.id] && CFG[m.id].generic) return GENERICNOTE();
+    const f = factsFor(m, re);
+    if (f.length) return h('div', null, factNodes(m, f));
+    const g = (m.gaps || []).filter(x => gapRe && gapRe.test(x));
+    return NOTFOUND(g.length ? 'Looked for and not found: ' + g.join('; ') + '.' : 'Not found in the sources read.');
+  }
+  function rateCell(m) {
+    if (CFG[m.id] && CFG[m.id].generic) return GENERICNOTE();
+    const ks = Object.keys(m.doseRates || {}); if (!ks.length) return NOTFOUND('No dose rate was read.');
+    return h('div', null, ks.map(k => { const d = m.doseRates[k]; return h('div', { class: 'mach-fact' }, h('span', { class: 'mach-fact-v', text: k + ': up to ' + d.max + ' ' + d.unit + (d.range ? ' (' + d.range + ')' : '') }), ' ', cites(d.src),
+      d.conflict ? [' ', statusChip('inferred'), h('span', { class: 'mach-fact-n', text: ' ' + (d.note || 'Sources disagree.') })] : null,
+      (d.alternatives || []).map(a => h('div', { class: 'mach-fact-n' }, 'Also: ' + a.max + ' ' + a.unit + (a.note ? ' (' + a.note + ')' : '') + ' ', cites(a.src)))); }));
+  }
+  function sadCell(m) {
+    if (CFG[m.id] && CFG[m.id].generic) return h('div', null, h('span', { class: 'mach-fact-v', text: fmt.sig(m.sad, 4) + ' cm' }), ' ', h('span', { class: 'mach-gapnote mach-generic', 'data-generic': '1', text: 'typical; generic' }), ' ', cite(GENERIC_REF, 'Chapter 5'));
+    const k = { halcyon: ['saini2021'], unity: ['snyder2020', 'woodings2021', 'roberts2021', 'powers2022'], truebeam: ['beyer2013'], clinac21ex: ['hu2008'], versahd: ['narayanasamy2016'] }[m.id] || [];
+    return h('div', null, h('span', { class: 'mach-fact-v', text: fmt.sig(m.sad, 4) + ' cm' }), ' ', cites(k), m.sadNote ? h('span', { class: 'mach-fact-n', text: ' ' + m.sadNote.charAt(0).toUpperCase() + m.sadNote.slice(1) + '.' }) : null);
+  }
+  function beamsCell(m) {
+    const ph = m.beams.map(id => BL.beams.get(id)).filter(Boolean);
+    return h('div', null, ph.map(b => h('div', { class: 'mach-fact' }, h('a', { href: '#beams-' + b.id, class: 'mach-link', text: b.name }), ' ', cites((b.refs || []).slice(0, 3)))));
+  }
+  function mlcCell(m) {
+    const c = m.mlc;
+    if (CFG[m.id] && CFG[m.id].generic) return GENERICNOTE();
+    if (!c) return NOTFOUND('No MLC facts.');
+    return h('div', null, h('span', { class: 'mach-fact-v', text: c.model + ', ' + c.leaves + ' leaves, ' + fmt.sig(c.widthAtIso, 4) + ' cm at the isocentre' }), ' ', cites([c.cite && c.cite.model, c.cite && c.cite.leaves, c.cite && c.cite.widthAtIso]));
+  }
+  const IMG = m => (m.imaging && m.imaging.length ? h('div', null, factNodes(m, m.imaging)) : (CFG[m.id] && CFG[m.id].generic ? GENERICNOTE() : NOTFOUND('No imaging facts were read.')));
+  const FACT_ROWS = [
+    ['RF source', m => cellFor(m, PF.rf, PGAP.rf)], ['Electron gun', m => cellFor(m, PF.gun, PGAP.gun)], ['Accelerating structure', m => cellFor(m, PF.wave, PGAP.wave)],
+    ['Bending system', m => cellFor(m, PF.bend, PGAP.bend)], ['Target and treatment head', m => cellFor(m, /^Target$|^Treatment head|^Primary collimator|^Head geometry/, PGAP.target)],
+    ['Flattening filter or FFF', m => cellFor(m, PF.ff, PGAP.ff)], ['Monitor chamber', m => cellFor(m, PF.monitor, PGAP.monitor)], ['Jaws and collimation', m => cellFor(m, PF.jaws, /collimat/i)],
+    ['Multileaf collimator', mlcCell], ['Source to axis distance', sadCell], ['Dose rate', rateCell], ['Imaging', IMG], ['Beam models in this program', beamsCell],
+  ];
+  lab.FACT_ROWS = FACT_ROWS;
+  function partInfo(id, key) {
+    const m = BL.machines.get(id), p = partsOf(id).find(x => x.key === key);
+    if (!m || !p) return h('p', { class: 'muted', text: 'Select a part of the drawing.' });
+    const kids = [h('h4', { class: 'mach-info-t', id: 'machines-info-title', text: m.vendor + ' ' + m.model + ': ' + p.name })];
+    if (p.generic) {
+      kids.push(h('p', null, statusChip('generic'), ' ', h('span', { text: CFG[id] && CFG[id].generic ? 'Part of a generic teaching machine, not any manufacturer’s design.' : 'Drawn as a typical element: no fact about this part of this machine was found in the sources read.' })));
+      kids.push(h('p', { text: p.desc }));
+      kids.push(h('p', { class: 'mach-fact-n' }, 'General background: ', cite(GENERIC_REF, 'Chapter 5')));
+      if (p.gap.length) kids.push(h('p', { class: 'mach-gapnote', 'data-gap': '1', text: 'Looked for and not found: ' + p.gap.join('; ') + '.' }));
+    } else {
+      kids.push(h('p', null, 'Drawn from the facts below, which are cited from the sources named.'));
+      kids.push(h('div', { class: 'stack mach-facts' }, factNodes(m, p.facts)));
+      p.facts.forEach(f => { if (f.note) kids.push(h('p', { class: 'mach-fact-n', text: f.note })); });
+    }
+    return h('div', { class: 'stack', id: 'machines-info-body' }, kids);
+  }
+  lab.partInfo = partInfo;
+
+  // ---- the page -----------------------------------------------------------------------------------------------------------------------
+  const REF_BASE = ['podgorsak'];
+  const refItems = () => lab.usedKeys.map(k => h('li', { 'data-ref': k }, h('b', { text: keyLabel(k) + '. ' }), refFull(k)));
+  function refsPanel() { return ui().panel('Sources cited on this page', h('ol', { class: 'mach-refs', id: 'machines-refs' }, refItems()), { id: 'machines-refs-panel', span: 'all' }); }
+  function updateRefs() { const ol = BL.$('machines-refs'); if (ol) { BL.clear(ol); refItems().forEach(li => ol.appendChild(li)); } }
+  const sel = (id, label, value, onChange, extra) => {
+    const groups = VENDORS.map(([v, ids]) => ({ group: v, items: ids.map(i => { const m = BL.machines.get(i); return m ? [i, m.model] : null; }).filter(Boolean) }));
+    return ui().select({ id: id, label: label, items: (extra || []).concat(groups), value: value, onChange: onChange });
+  };
+  function machName(id) { const m = BL.machines.get(id); return m ? (m.vendor === 'Generic' ? m.model : m.vendor + ' ' + m.model) : id; }
+
+  const SAVEKEY = 'machines';
+  function save() { try { const s = Object.assign({}, ST.s); delete s.pin; BL.store.set(SAVEKEY, s); } catch (e) { /* storage may be off */ } }
+  function destroyCharts() { if (ST) { for (const c of ST.charts) { try { c.destroy(); } catch (e) { /* gone */ } } ST.charts = []; } }
+
+  function build(root, arg) {
+    const s = Object.assign(DEF(), BL.store.get(SAVEKEY, null) || {});
+    s.room = Object.assign(RDEF(), s.room && typeof s.room === 'object' ? s.room : {});
+    const pre = PRESETS.find(p => p.id === arg);
+    if (pre) { Object.assign(s, JSON.parse(JSON.stringify(pre.set))); if (pre.room) { s.room = Object.assign(RDEF(), pre.room); s.roomPreset = pre.id; } }
+    else if (arg && BL.machines.get(arg.replace(/-/g, '_'))) { s.view = 'gallery'; s.machine = arg.replace(/-/g, '_'); }
+    else if (arg && VIEWS.some(v => v[0] === arg)) s.view = arg;
+    if (!BL.machines.get(s.machine)) s.machine = 'truebeam';
+    if (!VIEWS.some(v => v[0] === s.view)) s.view = 'gallery';
+    s.pin = null; lab.state = s;
+    ST = { s: s, charts: [], root: root, parts: [], offs: [] };
+    const U = ui();
+    const wb = U.workbench({ id: 'machines', eyebrow: 'Physics lab', title: 'Treatment machines',
+      purpose: 'Turn a generic linac, its collimator and the couch in a 3D room, then see how real machine families differ: how each makes its beam, what its collimator is, and what that does to the beam. Every fact is shown with its source.',
+      presets: { view: 'machines', current: pre ? pre.id : '' },
+      limits: 'The drawings are schematics of the beam-generation chain, made from facts printed in published papers and a teaching handout, not from manufacturers’ drawings, and are not to scale. A dashed outline means this part is shown as a typical element because nothing about it was found for that machine. The beams are this program’s models matched to published values; they have no statistical uncertainty, and where a model is matched to measurements the match is within the tolerances listed on the Beam models page.',
+      about: [h('p', { text: 'Machine facts come from BL.machines, which holds only what was read in a paper or a teaching handout, with the source of each fact and a list of what was looked for and not found. A fact marked “teaching handout” is a statement about a manufacturer’s linacs in general. A fact marked “inferred” is a conclusion from such a statement, flagged as one.' }),
+        h('p', { text: 'The beams in the compare charts are the same models as on the Beam models page, read through the beam interface; this page copies none of their numbers. Leaf rows in the MLC view follow the pair counts and widths published for each MLC; the effect of leaf width on a circular target is a geometric calculation, not a dose calculation: it shows how closely the leaf edges can follow the target outline, and does not include leaf transmission, the rounded leaf end, or the tongue-and-groove effect.' }),
+        h('p', { text: 'A part of the schematic is clickable. Hover or focus shows a part; a click or Enter keeps it selected.' })] });
+    ST.wb = wb;
+    root.appendChild(wb.root);
+    // the trademark and independence notice, always visible under the title
+    const note = U.notice({ id: 'machines-notice', textId: 'machines-notice-text', class: 'mach-notice' });
+    wb.root.insertBefore(note, wb.root.childNodes[1] || null);
+    // the view switch (always first in the rail)
+    wb.rail.appendChild(U.group('View', [U.seg({ id: 'machines-view', label: 'What to look at', items: VIEWS, value: s.view, size: 'small', onChange: v => { s.view = v; s.pin = null; save(); render(true); } })]));
+    ST.railBody = h('div', { class: 'stack', id: 'machines-railbody' }); wb.rail.appendChild(ST.railBody);
+    render(true);
+    return wb;
+  }
+
+  function render(full) {
+    const s = ST.s, wb = ST.wb, U = ui();
+    destroyCharts(); roomDestroy(); lab.usedKeys = []; ST.parts = [];
+    BL.clear(wb.stage); BL.clear(wb.toolbar); BL.clear(wb.tiles); BL.clear(wb.panels);
+    if (full) BL.clear(ST.railBody);
+    const v = { room: viewRoom, gallery: viewGallery, compare: viewCompare, mlc: viewMlc, ring: viewRing }[s.view];
+    v(full);
+    wb.panels.appendChild(refsPanel());
+    const cur = s.view === 'room' ? (s.roomPreset || 'room') : (PRESETS.find(p => !p.room && Object.keys(p.set).every(k => JSON.stringify(s[k]) === JSON.stringify(p.set[k]))) || {}).id || '';
+    if (wb.chips && wb.chips.setCurrent) wb.chips.setCurrent(cur);
+    lab.last = lab.last || {};
+  }
+  const redraw = () => { save(); render(false); };
+
+  // --- showing a part: hover previews, click pins
+  function partHandler(infoBox, ctx) {
+    return function (id, key, pin) {
+      const s = ST.s;
+      if (pin) s.pin = { id: id, key: key };
+      BL.clear(infoBox); infoBox.appendChild(partInfo(id, key)); updateRefs();
+      ctx.sel = { id: id, key: key };
+      for (const g of ST.parts) { const on = (s.pin && g.getAttribute('data-machine') === s.pin.id && g.getAttribute('data-part') === s.pin.key); g.setAttribute('class', (g.getAttribute('class') || '').replace(/\s*is-sel/g, '') + (on ? ' is-sel' : '')); }
+    };
+  }
+  function addSchem(host, id, o, handler) {
+    const svg = schematic(id, Object.assign({ onPart: handler, labels: ST.s.labels }, o || {}));
+    ST.parts.push.apply(ST.parts, svg._parts || []);
+    host.appendChild(svg); return svg;
+  }
+  function labelsButton(wb) {
+    wb.toolbar.appendChild(ui().toggle({ id: 'machines-labels', label: 'Part names', value: ST.s.labels, onChange: v => { ST.s.labels = v; redraw(); } }));
+  }
+  const legend = () => h('p', { class: 'mach-legend small' }, h('span', { class: 'mach-key solid' }), ' Solid outline: from a cited source for this machine.   ', h('span', { class: 'mach-key dash' }), ' Dashed outline: typical element, not found for this machine (generic).   ', h('span', { class: 'mach-key ghost' }), ' Ghost: absent in this design.');
+
+  // ===== the gallery =====
+  function viewGallery(full) {
+    const s = ST.s, wb = ST.wb, U = ui(), m = BL.machines.get(s.machine);
+    if (full) ST.railBody.appendChild(U.group('Machine', [sel('machines-machine', 'Machine', s.machine, v => { s.machine = v; s.pin = null; redraw(); }), h('p', { class: 'ui-hint', text: 'Or pick a card in the gallery below.' })]));
+    labelsButton(wb);
+    const info = h('div', { id: 'machines-info' }), handler = partHandler(info, {});
+    const holder = h('div', { class: 'mach-stage', id: 'machines-stage-view' });
+    wb.stage.appendChild(h('div', { class: 'mach-stage-one' }, h('div', { class: 'mach-cap', id: 'machines-stage-title', text: machName(s.machine) + (m.platform ? ' (' + m.platform + ')' : '') }), holder));
+    addSchem(holder, s.machine, {}, handler);
+    const first = s.pin || { id: s.machine, key: (partsOf(s.machine)[0] || {}).key };
+    if (first.key) { info.appendChild(partInfo(first.id, first.key)); }
+    // tiles
+    const rates = Object.keys(m.doseRates || {}).map(k => m.doseRates[k].max);
+    wb.tiles.appendChild(U.tile({ id: 'machines-tile-sad', label: 'Source to axis distance', value: m.sad, unit: 'cm', format: x => fmt.sig(x, 4), sub: 'Model record; see the table for the source' }));
+    wb.tiles.appendChild(U.tile({ id: 'machines-tile-beams', label: 'Beam models', value: m.beams.length, unit: '', sub: 'in Beam models, matched to published data' }));
+    wb.tiles.appendChild(U.tile({ id: 'machines-tile-rate', label: 'Highest dose rate listed', value: rates.length ? Math.max.apply(null, rates) : '–', unit: rates.length ? 'MU/min' : '', sub: rates.length ? 'cited in the table below' : 'none read for this machine' }));
+    wb.tiles.appendChild(U.tile({ id: 'machines-tile-mlc', label: 'MLC leaves', value: m.mlc ? m.mlc.leaves : '–', unit: '', sub: m.mlc ? m.mlc.model : 'none' }));
+    // panels
+    wb.panels.appendChild(U.panel('Selected part', [info, legend()], { id: 'machines-part-panel', span: 'all' }));
+    // design facts table
+    const rows = FACT_ROWS.map(r => [r[0], r[1](m)]);
+    wb.panels.appendChild(U.panel('Design facts and sources: ' + machName(s.machine), U.table({ id: 'machines-facts', columns: [{ key: 'item', label: 'Item' }, { key: 'v', label: 'What was found, with its source', wide: true }], rows: rows }), { id: 'machines-facts-panel', span: 'all' }));
+    if (m.notes) wb.panels.appendChild(U.panel('Notes on this machine', h('p', { text: m.notes }), { id: 'machines-notes' }));
+    if (m.gaps && m.gaps.length) wb.panels.appendChild(U.panel('Looked for and not found', h('ul', { id: 'machines-gaps' }, m.gaps.map(g => h('li', { text: g }))), { id: 'machines-gaps-panel' }));
+    // the gallery by vendor
+    const cards = VENDORS.map(([vend, ids]) => h('section', { class: 'mach-vendor', id: 'machines-vendor-' + vend.toLowerCase(), 'aria-label': vend }, h('h4', { text: vend === 'Generic' ? 'Generic (no manufacturer)' : vend }),
+      h('div', { class: 'mach-cards' }, ids.map(id => { const mm = BL.machines.get(id); if (!mm) return null;
+        const b = h('button', { type: 'button', class: 'mach-card' + (id === s.machine ? ' is-on' : ''), id: 'machines-card-' + id, 'aria-pressed': String(id === s.machine), on: { click: () => { s.machine = id; s.pin = null; const sl = BL.$('machines-machine'); if (sl && sl.set) sl.set(id); redraw(); } } });
+        b.appendChild(schematic(id, { small: true })); b.appendChild(h('span', { class: 'mach-card-t', text: mm.model })); b.appendChild(h('span', { class: 'mach-card-s small dim', text: mm.platform + (mm.sad ? ', SAD ' + fmt.sig(mm.sad, 4) + ' cm' : '') })); return b; }))));
+    wb.panels.appendChild(U.panel('Machine gallery by vendor', h('div', { class: 'stack' }, cards), { id: 'machines-gallery', span: 'all' }));
+  }
+
+  // ===== compare =====
+  function viewCompare(full) {
+    const s = ST.s, wb = ST.wb, U = ui();
+    if (full) {
+      const none = [['', 'None']];
+      ST.railBody.appendChild(U.group('Machines to compare', [
+        sel('machines-cmp-0', 'Machine 1', s.cmp[0] || 'truebeam', v => { s.cmp[0] = v; redraw(); }), sel('machines-cmp-1', 'Machine 2', s.cmp[1] || 'versahd', v => { s.cmp[1] = v; redraw(); }),
+        sel('machines-cmp-2', 'Machine 3 (optional)', s.cmp[2] || '', v => { s.cmp[2] = v; redraw(); }, none)]));
+      ST.railBody.appendChild(U.group('Beam and field', [
+        U.select({ id: 'machines-cls', label: 'Energy and mode', items: CLASSES, value: s.cls, onChange: v => { s.cls = v; redraw(); } }),
+        U.slider({ id: 'machines-fs', label: 'Field size at the isocentre', min: 3, max: 40, step: 1, value: s.fs, unit: 'cm', onChange: v => { s.fs = +v; redraw(); } }),
+        U.slider({ id: 'machines-pd', label: 'Profile depth (photons)', min: 1.5, max: 20, step: 0.5, value: s.pd, unit: 'cm', onChange: v => { s.pd = +v; redraw(); } })]));
+    }
+    labelsButton(wb);
+    const ids = s.cmp.filter(Boolean).filter((x, i, a) => a.indexOf(x) === i && BL.machines.get(x));
+    const info = h('div', { id: 'machines-info' }), handler = partHandler(info, {});
+    const row = h('div', { class: 'mach-stage-row', id: 'machines-stage-row' });
+    ids.forEach(id => { const holder = h('div', { class: 'mach-stage-one' }, h('div', { class: 'mach-cap', text: machName(id) })); addSchem(holder, id, {}, handler); row.appendChild(holder); });
+    wb.stage.appendChild(row);
+    const first = s.pin || (ids[0] ? { id: ids[0], key: (partsOf(ids[0])[0] || {}).key } : null);
+    if (first && first.key) info.appendChild(partInfo(first.id, first.key));
+    const data = compareData(ids, s.cls, s.fs, s.pd);
+    // tiles: dmax and depth dose at 10 cm per machine
+    data.rows.forEach((r, i) => {
+      const el = r.beam.kind === 'electron';
+      wb.tiles.appendChild(U.tile({ id: 'machines-tile-' + r.machine, label: machName(r.machine), value: el ? BL.beams.depthAt(r.beam, 50) : r.beam.pdd(10, r.c.fsSurface, r.c.ssd), unit: el ? 'cm' : '%', sub: el ? 'R50 for a ' + s.fs + ' cm applicator' : 'dose at 10 cm depth, ' + s.fs + ' × ' + s.fs + ' cm at the isocentre' }));
+    });
+    if (data.missing.length) wb.tiles.appendChild(U.callout('warn', h('p', { id: 'machines-missing', text: data.missing.map(machName).join(', ') + (data.missing.length > 1 ? ' have' : ' has') + ' no beam model of this class (' + (CLASSES.find(c => c[0] === s.cls) || [0, s.cls])[1] + ') in this program, so nothing is drawn for ' + (data.missing.length > 1 ? 'them' : 'it') + '.' })));
+    wb.panels.appendChild(U.panel('Selected part', [info, legend()], { id: 'machines-part-panel', span: 'all' }));
+    // facts side by side
+    const cols = [{ key: 'item', label: 'Design fact' }].concat(ids.map((id, i) => ({ key: 'm' + i, label: machName(id), wide: true })));
+    const rows = FACT_ROWS.map(r => [r[0]].concat(ids.map(id => r[1](BL.machines.get(id)))));
+    wb.panels.appendChild(U.panel('Design facts side by side', U.table({ id: 'machines-cmp-table', columns: cols, rows: rows }), { id: 'machines-cmp-facts', span: 'all' }));
+    // charts
+    const mk = (id, title, key, spec) => {
+      const box = h('div', { id: id + '-chart' }); wb.panels.appendChild(U.panel(title, box, { id: id }));
+      const c = new BL.Chart(box, { aspect: 0.6, maxH: 320, minH: 210 }); ST.charts.push(c);
+      const series = data.rows.map((r, i) => ({ name: r.beam.name, color: U.SERIES[i], dash: i === 0 ? null : i === 1 ? [6, 3] : [2, 3], pts: r.c[key], width: 2 }));
+      const sp = Object.assign({ series: series, legendAlways: true, empty: 'No beam of this class for the chosen machines.' }, spec); c.set(sp);
+      lab.last[id] = sp; return c;
+    };
+    lab.last = {};
+    const el = data.rows.length && data.rows[0].beam.kind === 'electron', topD = data.rows.reduce((a, r) => Math.max(a, r.c.top), 0) || 30;
+    mk('machines-chart-pdd', 'Depth dose (' + s.fs + ' × ' + s.fs + ' cm at the isocentre)', 'pdd', { x: { label: 'Depth', unit: 'cm', min: 0, max: topD }, y: { label: 'Dose', unit: '% of maximum', min: 0, max: 105 }, label: 'Depth doses of the chosen beams from the beam models' });
+    const dTxt = el ? 'at each beam’s depth of maximum' : 'at ' + s.pd + ' cm depth';
+    mk('machines-chart-prof', 'Profile ' + dTxt, 'prof', { x: { label: 'Off-axis distance', unit: 'cm' }, y: { label: 'Dose relative to the axis', unit: '%', min: 0 }, label: 'Off-axis profiles of the chosen beams from the beam models' });
+    mk('machines-chart-out', 'Output factor against field size', 'out', { x: { label: 'Field side at the isocentre', unit: 'cm', min: 0 }, y: { label: 'Output factor, relative to 10 × 10 cm', unit: '', min: 0.6 }, label: 'Output factors of the chosen beams from the beam models' });
+    // the numbers
+    const trows = data.rows.map(r => { const b = r.beam, m = BL.machines.get(r.machine), rate = rateFor(m, s.cls), el2 = b.kind === 'electron';
+      return { machine: machName(r.machine), beam: h('span', null, h('a', { href: '#beams-' + b.id, class: 'mach-link', id: 'machines-link-beams-' + b.id, text: b.name })), dmax: b.dmax(r.c.fsSurface),
+        d10: el2 ? NaN : b.pdd(10, r.c.fsSurface, r.c.ssd), tpr: el2 ? NaN : b.tpr(20, 10), r50: el2 ? BL.beams.depthAt(b, 50) : NaN, sc3: b.scp(3), sc30: b.scp(30),
+        rate: rate ? h('span', null, rate.max + ' ' + rate.unit + ' ', cites(rate.src)) : '–' }; });
+    wb.panels.appendChild(U.panel('The beams compared', U.table({ id: 'machines-beams-table', columns: [{ key: 'machine', label: 'Machine' }, { key: 'beam', label: 'Beam' },
+      { key: 'dmax', label: 'Depth of maximum (cm)', num: true, format: x => fmt.fix(x, 2) }, { key: 'd10', label: 'Dose at 10 cm (%)', num: true, format: x => fmt.fix(x, 1) }, { key: 'tpr', label: 'TPR20,10', num: true, format: x => fmt.fix(x, 3) },
+      { key: 'r50', label: 'R50 (cm)', num: true, format: x => fmt.fix(x, 2) }, { key: 'sc3', label: 'Output, 3 × 3 cm', num: true, format: x => fmt.fix(x, 3) }, { key: 'sc30', label: 'Output, 30 × 30 cm', num: true, format: x => fmt.fix(x, 3) }, { key: 'rate', label: 'Highest dose rate listed' }], rows: trows }), { id: 'machines-beams-panel', span: 'all' }));
+    const links = [h('a', { class: 'btn small', href: '#tank-pdd6', id: 'machines-link-tank-pdd', text: 'Water tank: 6 MV depth dose' }), h('a', { class: 'btn small', href: '#tank-fff', id: 'machines-link-tank-fff', text: 'Water tank: FFF profile' })];
+    data.rows.forEach(r => links.push(h('a', { class: 'btn small', href: '#beams-' + r.beam.id, text: 'Beam models: ' + r.beam.name })));
+    wb.panels.appendChild(U.panel('Go further', [h('div', { class: 'row', style: 'flex-wrap:wrap;gap:8px' }, links), h('p', { class: 'small dim', text: 'The water-tank presets use this program’s generic 6 MV and 6 MV FFF beams; the Beam models page opens any of the beams above.' })], { id: 'machines-links', span: 'all' }));
+  }
+
+  // ===== MLC =====
+  const RULES = [['fit', 'Best fit'], ['inside', 'Inside the target'], ['cover', 'Cover the target']];
+  function shapeOf(s) { return s.shape === 'circle' ? lab.mlc.circle(s.dia / 2) : lab.mlc.rect(s.fx / 2, s.fy / 2); }
+  function bevSvg(entry, s, ap) {
+    const sh = shapeOf(s), W = Math.max(3, (sh.kind === 'circle' ? sh.r : Math.max(sh.hx, sh.hy)) + 1.5 + Math.abs(s.off)), fs = W * 0.09;
+    const svg = S('svg', { viewBox: [-W, -W, 2 * W, 2 * W].join(' '), class: 'mach-bev', role: 'img', 'aria-label': 'Beam’s-eye view of the ' + entry.label + ' leaves around the target' });
+    svg.appendChild(S('rect', { x: -W, y: -W, width: 2 * W, height: 2 * W, class: 'mach-bev-open' }));
+    for (const r of ap.rows) {
+      const y0 = Math.max(-W, -r.y1), y1 = Math.min(W, -r.y0); if (y1 <= y0) continue;
+      svg.appendChild(S('rect', { x: -W, y: y0.toFixed(4), width: Math.max(0, W - r.e).toFixed(4), height: (y1 - y0).toFixed(4), class: 'mach-bev-leaf' }));
+      svg.appendChild(S('rect', { x: r.e.toFixed(4), y: y0.toFixed(4), width: Math.max(0, W - r.e).toFixed(4), height: (y1 - y0).toFixed(4), class: 'mach-bev-leaf' }));
+    }
+    // rows outside the target are closed: draw the leaves meeting at the axis
+    const edges = edgesOf(entry.id), covered = ap.rows.length ? [ap.rows[0].y0, ap.rows[ap.rows.length - 1].y1] : [0, 0];
+    for (let i = 0; i + 1 < edges.length; i++) { const y0 = edges[i], y1 = edges[i + 1]; if ((y1 <= covered[0] + 1e-9 || y0 >= covered[1] - 1e-9) && y1 > -W && y0 < W) { const a = Math.max(y0, -W), b = Math.min(y1, W); svg.appendChild(S('rect', { x: -W, y: (-b).toFixed(4), width: 2 * W, height: (b - a).toFixed(4), class: 'mach-bev-leaf' })); } }
+    svg.appendChild(sh.kind === 'circle' ? S('circle', { cx: 0, cy: -s.off, r: sh.r, class: 'mach-bev-target' }) : S('rect', { x: -sh.hx, y: -sh.hy - s.off, width: 2 * sh.hx, height: 2 * sh.hy, class: 'mach-bev-target' }));
+    svg.appendChild(S('line', { x1: -W + 0.4, y1: W - 0.5, x2: -W + 1.4, y2: W - 0.5, class: 'mach-bev-scale' }));
+    svg.appendChild(S('text', { x: -W + 0.4, y: W - 0.7, style: 'font-size:' + fs.toFixed(3) + 'px', class: 'mach-lbl', text: '1 cm' }));
+    return svg;
+  }
+  function viewMlc(full) {
+    const s = ST.s, wb = ST.wb, U = ui(), ents = mlcEntries();
+    if (full) {
+      ST.railBody.appendChild(U.group('MLCs to compare (up to four)', ents.map(e => U.toggle({ id: 'machines-mlcsel-' + e.id, label: e.label, check: true, value: s.mlcSel.indexOf(e.id) >= 0, onChange: v => {
+        const i = s.mlcSel.indexOf(e.id); if (v && i < 0) { if (s.mlcSel.length >= 4) { BL.toast('Four at a time: turn one off first.'); const t = BL.$('machines-mlcsel-' + e.id); if (t && t.set) t.set(false); return; } s.mlcSel.push(e.id); } if (!v && i >= 0) s.mlcSel.splice(i, 1); redraw(); } }))));
+      ST.railBody.appendChild(U.group('Target', [U.seg({ id: 'machines-shape', label: 'Shape', items: [['circle', 'Circle'], ['rect', 'Rectangle']], value: s.shape, size: 'small', onChange: v => { s.shape = v; render(true); save(); } }),
+        s.shape === 'circle' ? U.slider({ id: 'machines-dia', label: 'Diameter', min: 0.5, max: 10, step: 0.1, value: s.dia, unit: 'cm', onChange: v => { s.dia = +v; redraw(); } })
+          : [U.slider({ id: 'machines-fx', label: 'Width, along the leaf travel', min: 0.5, max: 20, step: 0.1, value: s.fx, unit: 'cm', onChange: v => { s.fx = +v; redraw(); } }), U.slider({ id: 'machines-fy', label: 'Height, across the leaves', min: 0.5, max: 20, step: 0.1, value: s.fy, unit: 'cm', onChange: v => { s.fy = +v; redraw(); } })],
+        U.slider({ id: 'machines-off', label: 'Target position across the leaves', min: -1, max: 1, step: 0.05, value: s.off, unit: 'cm', onChange: v => { s.off = +v; redraw(); } }),
+        U.seg({ id: 'machines-rule', label: 'Where the leaf edges are set', items: RULES, value: s.rule, size: 'small', onChange: v => { s.rule = v; redraw(); } })]));
+    }
+    const sh = shapeOf(s), sel2 = ents.filter(e => s.mlcSel.indexOf(e.id) >= 0);
+    wb.toolbar.appendChild(h('span', { class: 'mach-bev-help small', text: 'Beam’s-eye view: leaves in grey, target dashed, light field in the open aperture.' }));
+    const grid = h('div', { class: 'mach-bev-grid', id: 'machines-bev-grid' });
+    const aps = sel2.map(e => { const ap = aperture(e.id, sh, s.rule, s.off); const box = h('figure', { class: 'mach-bev-one', id: 'machines-bev-' + e.id }, bevSvg(e, s, ap), h('figcaption', null, e.label)); grid.appendChild(box); return { e: e, ap: ap }; });
+    wb.stage.appendChild(grid);
+    aps.forEach(a => wb.tiles.appendChild(U.tile({ id: 'machines-mlc-tile-' + a.e.id, label: a.e.label, value: a.ap.mismatchPct, unit: '%', format: x => fmt.sig(x, 3), state: a.ap.fits ? '' : 'warn', stateLabel: 'Outside the field',
+      sub: 'of the target area is wrong; ' + a.ap.nrows + ' leaf rows; aperture ' + fmt.sig(a.ap.ratio, 3) + ' × the target area' })));
+    // the specification table
+    const cols = [{ key: 'item', label: 'Property' }].concat(ents.map(e => ({ key: e.id, label: e.label, wide: true })));
+    const C = (e, field, fmtFn, unit) => { const c = e.mlc, val = c[field]; if (val === null || val === undefined) return NOTFOUND('Not found in the sources read.'); const k = c.cite && c.cite[field]; return h('span', null, h('span', { class: 'mach-fact-v', text: (fmtFn ? fmtFn(val) : String(val)) + (unit || '') }), ' ', k ? cite(k) : null); };
+    const rowsDef = [['Leaves', 'leaves', null, ''], ['Width at the isocentre', 'widthAtIso', v => fmt.sig(v, 4), ' cm'], ['Leaf end', 'endShape', null, ''], ['Leaf end radius', 'endRadius', v => fmt.sig(v, 3), ' cm'],
+      ['Transmission', 'transmission', v => fmt.sig(v, 3), ' %'], ['Dosimetric leaf gap', 'dlg', v => fmt.sig(v, 3), ' mm'], ['Tongue and groove', 'tongueGroove', null, ''], ['Maximum leaf speed', 'maxSpeed', v => fmt.sig(v, 3), ' cm/s'], ['Pairs and largest field', 'pairs', null, '']];
+    const spec = rowsDef.map(r => [r[0]].concat(ents.map(e => C(e, r[1], r[2], r[3]))));
+    spec.push(['Notes (transmission and gap)'].concat(ents.map(e => { const t = [e.mlc.transmissionNote, e.mlc.dlgNote].filter(Boolean).join(' ');
+      return t ? h('span', { class: 'small' }, t, ' ', cites([e.mlc.cite && e.mlc.cite.transmission, e.mlc.cite && e.mlc.cite.dlg].filter(Boolean))) : NOTFOUND('No notes on transmission or the leaf gap.'); })));
+    wb.panels.appendChild(U.panel('MLC design side by side', U.table({ id: 'machines-mlc-table', columns: cols, rows: spec }), { id: 'machines-mlc-spec', span: 'all', help: 'Transmission is the average dose through the leaves as a percentage of the open field. The dosimetric leaf gap is the offset between the light-field gap and the radiation gap that a planning system needs because of the rounded leaf end; it is a planning-system setting for most machines here, not a physical constant.' }));
+    // the chart: mismatch against diameter
+    const box = h('div', { id: 'machines-chart-mm-chart' });
+    wb.panels.appendChild(U.panel('Edge mismatch of a circular target against its diameter', [box, h('p', { class: 'small dim', text: 'For each MLC the mismatch is averaged over eight positions of the target across one centimetre of the leaf stack. It is the area where the aperture and the circle disagree, as a percentage of the circle’s area, with the leaf edges set by the rule chosen on the left. The effect scales with the leaf width and with the perimeter, so the percentage falls with diameter.' })], { id: 'machines-chart-mm', span: 'all' }));
+    const c = new BL.Chart(box, { aspect: 0.5, maxH: 320, minH: 210 }); ST.charts.push(c);
+    const series = sel2.map((e, i) => { const pts = []; for (let D = 1; D <= 10.001; D += 0.5) { const r = D / 2; if (EXT[e.id] && D <= Math.min(EXT[e.id][0], EXT[e.id][1]) + 1e-9) pts.push([+D.toFixed(2), meanMismatch(e.id, lab.mlc.circle(r), s.rule)]); } return { name: e.label, color: U.SERIES[i], dash: i === 0 ? null : i === 1 ? [6, 3] : i === 2 ? [2, 3] : [8, 3, 2, 3], pts: pts, width: 2 }; });
+    const spec2 = { x: { label: 'Target diameter', unit: 'cm', min: 0, max: 10 }, y: { label: 'Edge mismatch', unit: '% of target area', min: 0 }, series: series, legendAlways: true, label: 'Edge mismatch of a circular target against diameter for the chosen MLCs', empty: 'Choose at least one MLC.' };
+    c.set(spec2); lab.last = { mm: spec2 };
+    wb.panels.appendChild(U.panel('Go further', [h('div', { class: 'row', style: 'flex-wrap:wrap;gap:8px' }, h('a', { class: 'btn small', href: '#mlc', id: 'machines-link-mlc', text: 'MLC and IMRT lab' }), h('a', { class: 'btn small', href: '#beams-x6', text: 'Beam models' })),
+      h('p', { class: 'small dim', text: 'A circle of 2 cm diameter is a typical radiosurgery target; the calculation is purely geometric, so it compares the leaf designs, not the dose they give.' })], { id: 'machines-mlc-links' }));
+  }
+
+  // ===== ring gantry and MR-linac =====
+  function viewRing(full) {
+    const s = ST.s, wb = ST.wb, U = ui();
+    if (full) ST.railBody.appendChild(U.group('Machines', [h('p', { class: 'ui-hint', text: 'This view sets the Halcyon ring gantry and the Unity MR-linac beside a C-arm machine (TrueBeam).' })]));
+    labelsButton(wb);
+    const ids = ['halcyon', 'unity', 'truebeam'], info = h('div', { id: 'machines-info' }), handler = partHandler(info, {});
+    const row = h('div', { class: 'mach-stage-row', id: 'machines-stage-row' });
+    ids.forEach(id => { const holder = h('div', { class: 'mach-stage-one' }, h('div', { class: 'mach-cap', text: machName(id) })); addSchem(holder, id, {}, handler); row.appendChild(holder); });
+    wb.stage.appendChild(row);
+    const first = s.pin || { id: 'halcyon', key: 'bend' };
+    info.appendChild(partInfo(first.id, first.key));
+    const hal = BL.machines.get('halcyon'), uni = BL.machines.get('unity');
+    wb.tiles.appendChild(U.tile({ id: 'machines-tile-hal-rate', label: 'Halcyon dose rate', value: hal.doseRates['6 MV FFF'].max, unit: 'MU/min', sub: '6 MV FFF, at 100 cm SSD' }));
+    wb.tiles.appendChild(U.tile({ id: 'machines-tile-uni-rate', label: 'Unity dose rate', value: uni.doseRates['7 MV FFF'].max, unit: 'MU/min', sub: '7 MV FFF; pulse repetition frequency ' + uni.doseRates['7 MV FFF'].pulseRepetitionHz + ' Hz' }));
+    wb.tiles.appendChild(U.tile({ id: 'machines-tile-hal-sad', label: 'Halcyon source to axis', value: hal.sad, unit: 'cm', format: x => fmt.sig(x, 4) }));
+    wb.tiles.appendChild(U.tile({ id: 'machines-tile-uni-sad', label: 'Unity source to axis', value: uni.sad, unit: 'cm', format: x => fmt.sig(x, 4), sub: 'beam model SSD ' + fmt.sig(BL.beams.get('uni7fff').ssd0, 4) + ' cm' }));
+    wb.panels.appendChild(U.panel('Selected part', [info, legend()], { id: 'machines-part-panel', span: 'all' }));
+    const tb = BL.machines.get('truebeam');
+    const R = (item, fn) => [item, fn(hal), fn(uni), fn(tb)];
+    const rows = [
+      R('Gantry', m => cellFor(m, /^Gantry|^Cryostat/, /gantry/i)), R('Bending system', m => cellFor(m, PF.bend, PGAP.bend)), R('Accelerating structure', m => cellFor(m, PF.wave, PGAP.wave)),
+      R('Jaws and collimation', m => cellFor(m, PF.jaws, /collimat/i)), R('Multileaf collimator', mlcCell),
+      ['MLC details', h('div', null, factNodes(hal, [{ value: hal.mlc.layers, src: [hal.mlc.cite.layers], status: 'read' }, { value: 'Overtravel ' + hal.mlc.overtravel + ' ' + hal.mlc.overtravelUnit + ' across the central axis; leaf height ' + hal.mlc.height + ' ' + hal.mlc.heightUnit + '.', src: [hal.mlc.cite.overtravel, hal.mlc.cite.height], status: 'read' }])),
+        h('div', null, factNodes(uni, [{ value: 'Nominal leaf pitch 0.7175 cm; about 0.72 cm at the isocentre. Leaf speed, end shape and transmission were not found.', src: uni.mlc.source, status: 'read' }])), mlcCell(tb)],
+      ['Collimator rotation', NOTFOUND('Not stated in the sources read, so not shown.'), NOTFOUND('Not stated in the sources read, so not shown.'), NOTFOUND('Not stated in the sources read, so not shown.')],
+      R('Flattening filter or FFF', m => cellFor(m, PF.ff, PGAP.ff)), R('Source to axis distance', sadCell), R('Dose rate', rateCell), R('Imaging', IMG),
+      R('Monitor chamber', m => cellFor(m, PF.monitor, PGAP.monitor)), ['Couch', NOTFOUND('Not found in the sources read.'), cellFor(uni, /^Couch/, null), NOTFOUND('Not found in the sources read.')],
+      ['Pulse rate', NOTFOUND('Not found in the sources read.'), cellFor(uni, /^Pulse rate/, null), NOTFOUND('Not found in the sources read.')] ];
+    wb.panels.appendChild(U.panel('What changes from a C-arm', U.table({ id: 'machines-ring-table', columns: [{ key: 'i', label: 'Item' }, { key: 'h', label: 'Halcyon (ring gantry)', wide: true }, { key: 'u', label: 'Unity (MR-linac)', wide: true }, { key: 't', label: 'TrueBeam (C-arm), for reference', wide: true }], rows: rows }), { id: 'machines-ring-facts', span: 'all' }));
+    // what the 1.5 T field does to the beam: the published values and the model, from BL.beams
+    const b = BL.beams.get('uni7fff'), chk = (b.check || []).filter(r => /shift|penumbra widths|TPR10,5/.test(r.what));
+    const trows = chk.map(r => ({ what: r.what, cond: r.conditions, pub: r.published, model: r.model(b), unit: r.unit, src: h('span', null, cites(r.cite)) }));
+    wb.panels.appendChild(U.panel('The 1.5 T field and the Unity beam: published values and the model', U.table({ id: 'machines-unity-table', columns: [{ key: 'what', label: 'Quantity' }, { key: 'cond', label: 'Conditions' }, { key: 'pub', label: 'Published', num: true, format: x => fmt.sig(x, 3) }, { key: 'model', label: 'Model', num: true, format: x => fmt.sig(x, 3) }, { key: 'unit', label: 'Unit' }, { key: 'src', label: 'Source' }], rows: trows }),
+      { id: 'machines-unity-checks', span: 'all', help: 'The beam model is matched to these published numbers; the table shows both so that you can see how far the model is from each. The sideways shift of the profile in the magnetic field is a published effect of the field on the secondary electrons.' }));
+    const g = geo(b);
+    wb.panels.appendChild(U.panel('Geometry of the Unity beam model', h('p', { id: 'machines-unity-geo', text: 'The model beam works at a source-to-surface distance of ' + fmt.sig(g.ssd, 4) + ' cm with the isocentre ' + fmt.sig(g.sad, 4) + ' cm from the source. A 10 × 10 cm field at the isocentre is therefore ' + fmt.fix(10 * g.k, 2) + ' × ' + fmt.fix(10 * g.k, 2) + ' cm on the surface, a scale of ' + fmt.fix(g.k, 3) + '. The surface distance is the one of the matched depth-dose row (Woodings 2021); the distances come from the model record.' }), { id: 'machines-unity-geo-panel' }));
+    wb.panels.appendChild(U.panel('Go further', [h('div', { class: 'row', style: 'flex-wrap:wrap;gap:8px' }, h('a', { class: 'btn small', href: '#mrl', id: 'machines-link-mrl', text: 'MR-linac lab' }), h('a', { class: 'btn small', href: '#beams-uni7fff', id: 'machines-link-uni', text: 'Beam models: Unity 7 MV FFF' }), h('a', { class: 'btn small', href: '#beams-hal6fff', text: 'Beam models: Halcyon 6 MV FFF' }), h('a', { class: 'btn small', href: '#mlc', text: 'MLC and IMRT lab' })),
+      h('p', { class: 'small dim', text: 'Where a cell says “not found” the sources read did not give the fact; it is shown that way rather than guessed.' })], { id: 'machines-ring-links', span: 'all' }));
+  }
+
+  // ===== the 3D treatment room =====
+  // A generic C-arm linac drawn for this program (not any manufacturer's machine) in a room, with gantry, collimator and couch
+  // rotation on IEC 61217 scales as this program reads them (gantry 90° puts the source on the right of someone at the foot of
+  // the couch facing the gantry, the patient's left for a patient lying head first on their back; a positive couch angle swings
+  // the foot of the couch to that side; a positive collimator angle turns the field anticlockwise in the beam's-eye view). The
+  // beam is shaped by the jaws or a generic MLC; the light field and the lasers fall on the surfaces; a collision check between
+  // gantry and couch is made of boxes. All sizes are typical, in cm. Room axes: x to the right facing the gantry, y up, z
+  // towards the foot of the couch; the isocentre is the origin.
+  const D2R = Math.PI / 180;
+  const RM = { sad: 100, floor: -130, leafW: 1, leafN: 40, margin: 0.5 };
+  function RDEF() { return { g: 0, c: 0, t: 0, fx: 10, fy: 10, shape: 'jaws', margin: 0.5, a0: 100, a1: 140, dir: 1, speed: 3, lasers: true, field: true, labels: true, bev: true }; }
+  // collision boxes [centre, half sizes]: in the gantry frame (head above the isocentre at gantry 0) and in the couch frame
+  const GBOX = [[[0, 87, -3], [36, 29, 37]], [[0, 50, 0], [29.5, 8, 29.5]], [[0, 108, -88], [30, 16, 57]]];
+  const GNAME = ['treatment head', 'collimator', 'gantry arm'];
+  const PHA = 17, PHB = 11, PHL = 70, TGT = [5, 2.4, 2.2], TGT_ROT = 30;       // the phantom (elliptic cylinder) and the target (ellipsoid, turned 30°)
+  const CBOX = [[[0, -13.5, 45], [26, 2.5, 105]], [[0, -46, 105], [24, 24, 25]], [[0, -99.5, 100], [32, 29.5, 40]]]
+    .concat([30, 45, 60].map(a => [[0, 0, 0], [PHA * Math.cos(a * D2R), PHB * Math.sin(a * D2R), PHL / 2]]));
+  const CNAME = ['couch top', 'couch column', 'couch base', 'phantom', 'phantom', 'phantom'];
+  const GL3 = () => BL.gl;
+  const gantryM = g => GL3().m4.RZ(-g * D2R);
+  const couchM = t => GL3().m4.RY(t * D2R);
+  // beam frame (origin at the isocentre, z towards the source, x and y along the jaws) to room
+  const beamM = (g, c) => { const m = GL3().m4; return m.chain(m.RZ(-g * D2R), m.frame([1, 0, 0], [0, 0, -1], [0, 1, 0]), m.RZ(c * D2R)); };
+  const norm360 = a => ((a % 360) + 360) % 360;
+  function obb(M, b, grow) {
+    const m = GL3().m4, v = GL3().v3;
+    return { c: m.apply(M, b[0]), u: [v.norm(m.dir(M, [1, 0, 0])), v.norm(m.dir(M, [0, 1, 0])), v.norm(m.dir(M, [0, 0, 1]))], e: [b[1][0] + grow, b[1][1] + grow, b[1][2] + grow] };
+  }
+  // separating-axis test of two oriented boxes (the three face normals of each and the nine cross products)
+  function sat(A, B) {
+    const R = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], Q = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], d = [B.c[0] - A.c[0], B.c[1] - A.c[1], B.c[2] - A.c[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { R[i][j] = dot(A.u[i], B.u[j]); Q[i][j] = Math.abs(R[i][j]) + 1e-7; }
+    const t = [dot(d, A.u[0]), dot(d, A.u[1]), dot(d, A.u[2])];
+    for (let i = 0; i < 3; i++) if (Math.abs(t[i]) > A.e[i] + B.e[0] * Q[i][0] + B.e[1] * Q[i][1] + B.e[2] * Q[i][2]) return false;
+    for (let j = 0; j < 3; j++) if (Math.abs(t[0] * R[0][j] + t[1] * R[1][j] + t[2] * R[2][j]) > A.e[0] * Q[0][j] + A.e[1] * Q[1][j] + A.e[2] * Q[2][j] + B.e[j]) return false;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      const i1 = (i + 1) % 3, i2 = (i + 2) % 3, j1 = (j + 1) % 3, j2 = (j + 2) % 3;
+      if (Math.abs(t[i2] * R[i1][j] - t[i1] * R[i2][j]) > A.e[i1] * Q[i2][j] + A.e[i2] * Q[i1][j] + B.e[j1] * Q[i][j2] + B.e[j2] * Q[i][j1]) return false;
+    }
+    return true;
+  }
+  // the first gantry part that touches a couch part at gantry g and couch t (with the gantry parts grown by grow cm), or null
+  function collide(g, t, grow) {
+    const GM = gantryM(g), CM = couchM(t), cb = CBOX.map(b => obb(CM, b, 0));
+    for (let i = 0; i < GBOX.length; i++) { const A = obb(GM, GBOX[i], grow || 0); for (let j = 0; j < cb.length; j++) if (sat(A, cb[j])) return { gi: i, ci: j, what: GNAME[i] + ' and ' + CNAME[j], at: GL3().v3.lerp(A.c, cb[j].c, 0.5) }; }
+    return null;
+  }
+  // the gap between the gantry and the couch (cm, to about 0.1 cm; boxes grown evenly, so it errs on the safe side); Infinity above 60
+  function clearance(g, t) { if (collide(g, t, 0)) return 0; let lo = 0, hi = 60; if (!collide(g, t, hi)) return Infinity; for (let k = 0; k < 10; k++) { const m = (lo + hi) / 2; if (collide(g, t, m)) hi = m; else lo = m; } return (lo + hi) / 2; }
+  const arcSpan = (a0, a1, dir) => (dir > 0 ? norm360(a1 - a0) : norm360(a0 - a1));
+  // the first gantry angle on the arc where the gantry meets the couch, checked every half degree: { at, what } or null
+  function arcHit(a0, a1, dir, t) { const sp = arcSpan(a0, a1, dir); for (let s = 0; s <= sp + 1e-9; s += 0.5) { const g = norm360(a0 + dir * s), c = collide(g, t, 0); if (c) return Object.assign({ at: g, done: s }, c); } return null; }
+  function arcClear(a0, a1, dir, t) { const sp = arcSpan(a0, a1, dir); let m = Infinity, at = a0; for (let s = 0; s <= sp + 1e-9; s += 1) { const g = norm360(a0 + dir * s), c = clearance(g, t); if (c < m) { m = c; at = g; } } return { min: m, at: at }; }
+  // the mission's arc runs from gantry 100° to 140°: the largest couch angle between 0° and 90° at which it is clear
+  let limitCache = null;
+  function arcLimit() { if (limitCache !== null) return limitCache; let best = 0; for (let t = 0; t <= 90.0001; t += 0.5) if (!arcHit(100, 140, 1, t)) best = t; return (limitCache = best); }
+  // the target seen from the source: its outline (convex hull of the projected ellipsoid) on the isocentre plane, in the
+  // collimator frame at collimator angle c (cm)
+  function hull2(P) {
+    const p = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+    for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+    for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+    lo.pop(); up.pop(); return lo.concat(up);
+  }
+  function targetHull(g, c, t) {
+    const m = GL3().m4, inv = m.inv(beamM(g, c)), TM = m.chain(couchM(t), m.RY(TGT_ROT * D2R), m.S(TGT[0], TGT[1], TGT[2])), pts = [];
+    for (let i = 1; i < 12; i++) for (let j = 0; j < 24; j++) {
+      const ph = Math.PI * i / 12, th = 2 * Math.PI * j / 24, q = m.apply(inv, m.apply(TM, [Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)])), k = RM.sad / (RM.sad - q[2]);
+      pts.push([q[0] * k, q[1] * k]);
+    }
+    return hull2(pts);
+  }
+  const rot2 = (P, a) => { const c = Math.cos(a), s = Math.sin(a); return P.map(p => [c * p[0] + s * p[1], -s * p[0] + c * p[1]]); };
+  // does the field cover the target with the margin? and the smallest symmetric jaw field that would, over all collimator angles
+  function fieldCover(R) {
+    const H = targetHull(R.g, R.c, R.t), m = RM.margin;
+    let ux = 0, uy = 0; for (const p of H) { ux = Math.max(ux, Math.abs(p[0])); uy = Math.max(uy, Math.abs(p[1])); }
+    const ok = ux + m <= R.fx / 2 + 1e-9 && uy + m <= R.fy / 2 + 1e-9;
+    const H0 = targetHull(R.g, 0, R.t);
+    let best = Infinity, bestC = 0;
+    for (let a = 0; a < 180; a += 1) { const Q = rot2(H0, a * D2R); let x = 0, y = 0; for (const p of Q) { x = Math.max(x, Math.abs(p[0])); y = Math.max(y, Math.abs(p[1])); } const A = 4 * (x + m) * (y + m); if (A < best) { best = A; bestC = a; } }
+    return { ok: ok, area: R.fx * R.fy, best: best, bestC: bestC, need: [2 * (ux + m), 2 * (uy + m)] };
+  }
+  // the aperture on the isocentre plane, collimator frame: jaws [x1, x2, y1, y2]; leaves (pairs, cm) when the MLC is fitted
+  function roomAperture(R) {
+    if (R.shape !== 'target') return { jaws: [-R.fx / 2, R.fx / 2, -R.fy / 2, R.fy / 2], leaves: null };
+    const H = targetHull(R.g, R.c, R.t), mg = R.margin, n = RM.leafN, L = new Float32Array(2 * n);
+    let X1 = Infinity, X2 = -Infinity, Y1 = Infinity, Y2 = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const v0 = -n * RM.leafW / 2 + i * RM.leafW, v1 = v0 + RM.leafW, a = v0 - mg, b = v1 + mg;
+      let lo = Infinity, hi = -Infinity;
+      for (let k = 0; k < H.length; k++) {                     // the outline's extent in x within the band a..b
+        const p = H[k], q = H[(k + 1) % H.length];
+        if (p[1] >= a && p[1] <= b) { lo = Math.min(lo, p[0]); hi = Math.max(hi, p[0]); }
+        for (const yy of [a, b]) if ((p[1] - yy) * (q[1] - yy) < 0) { const x = p[0] + (yy - p[1]) / (q[1] - p[1]) * (q[0] - p[0]); lo = Math.min(lo, x); hi = Math.max(hi, x); }
+      }
+      if (hi > lo) { L[2 * i] = lo - mg; L[2 * i + 1] = hi + mg; X1 = Math.min(X1, lo - mg); X2 = Math.max(X2, hi + mg); Y1 = Math.min(Y1, v0); Y2 = Math.max(Y2, v1); }
+      else { L[2 * i] = 0; L[2 * i + 1] = 0; }
+    }
+    if (!(X2 > X1)) return { jaws: [0, 0, 0, 0], leaves: L };
+    return { jaws: [X1 - 0.3, X2 + 0.3, Y1, Y2], leaves: L };       // the jaws follow the leaves
+  }
+  // the outline of the aperture as polygons (one for each run of open leaf pairs whose openings overlap)
+  function aperturePolys(ap) {
+    const j = ap.jaws;
+    if (!(j[1] > j[0] && j[3] > j[2])) return [];
+    if (!ap.leaves) return [[[j[0], j[2]], [j[1], j[2]], [j[1], j[3]], [j[0], j[3]]]];
+    const polys = []; let grp = [];
+    const flush = () => { if (grp.length) { const P = []; for (const q of grp) P.push([q.r, q.a], [q.r, q.b]); for (let k = grp.length - 1; k >= 0; k--) P.push([grp[k].l, grp[k].b], [grp[k].l, grp[k].a]); polys.push(P); } grp = []; };
+    for (let i = 0; i < RM.leafN; i++) {
+      const v0 = -RM.leafN * RM.leafW / 2 + i * RM.leafW, a = Math.max(v0, j[2]), b = Math.min(v0 + RM.leafW, j[3]);
+      if (b <= a) continue;
+      const l = Math.max(ap.leaves[2 * i], j[0]), r = Math.min(ap.leaves[2 * i + 1], j[1]);
+      if (r <= l + 1e-6) { flush(); continue; }
+      const p = grp[grp.length - 1]; if (p && (l >= p.r || r <= p.l)) flush();
+      grp.push({ a: a, b: b, l: l, r: r });
+    }
+    flush();
+    return polys;
+  }
+  lab.room = { RM: RM, GBOX: GBOX, CBOX: CBOX, collide: collide, clearance: clearance, arcHit: arcHit, arcClear: arcClear, arcLimit: arcLimit, beamM: beamM, gantryM: gantryM, couchM: couchM, targetHull: targetHull, fieldCover: fieldCover, aperture: roomAperture, aperturePolys: aperturePolys, sat: sat, obb: obb, RDEF: RDEF };
+
+  // ---- the page of the room
+  let RV = null;        // { v (3D view) or st2 (2D stage), nodes, labels, tiles, play, ... }
+  function roomDestroy() {
+    if (!RV) return;
+    if (RV.v) RV.v.destroy(); if (RV.st2) RV.st2.destroy();
+    clearTimeout(RV.mt); clearTimeout(RV.ct);
+    RV = null;
+  }
+  function viewRoom(full) {
+    const s = ST.s, R = s.room, wb = ST.wb, U = ui();
+    RV = { play: null, nodes: {}, labels: {}, tiles: {}, apKey: '', hit: null };
+    if (full) {
+      const set = (k, v) => roomSet({ [k]: v });
+      const C = RV.ctl = {};
+      C.g = U.slider({ id: 'machines-room-g', label: 'Gantry angle', min: 0, max: 359, step: 1, value: R.g, unit: '°', onChange: v => set('g', v), help: 'IEC 61217 as this program reads it: 0° is a beam from above; the angle grows clockwise as seen from the foot of the couch, so 90° puts the source on your right as you face the gantry (the patient’s left for a patient lying head first on their back).' });
+      C.a0 = U.number({ id: 'machines-room-a0', label: 'Arc start', value: R.a0, min: 0, max: 359, step: 1, unit: '°', onChange: v => set('a0', norm360(v)) });
+      C.a1 = U.number({ id: 'machines-room-a1', label: 'Arc stop', value: R.a1, min: 0, max: 359, step: 1, unit: '°', onChange: v => set('a1', norm360(v)) });
+      C.dir = U.seg({ id: 'machines-room-dir', label: 'Arc direction', items: [[1, 'Clockwise'], [-1, 'Anticlockwise']], value: R.dir, size: 'small', onChange: v => set('dir', +v) });
+      C.speed = U.seg({ id: 'machines-room-speed', label: 'Arc speed', items: [[1, '6°/s'], [3, '18°/s'], [10, '60°/s']], value: R.speed, size: 'small', onChange: v => set('speed', +v), help: 'A gantry turns at up to about 6° per second (typical, about one turn a minute). The faster settings only make the arc quicker to watch.' });
+      C.c = U.slider({ id: 'machines-room-c', label: 'Collimator angle', min: 0, max: 359, step: 1, value: R.c, unit: '°', onChange: v => set('c', v), help: 'The collimator turns the jaws and leaves about the beam axis. A positive angle turns the field anticlockwise in the beam’s-eye view.' });
+      C.shape = U.seg({ id: 'machines-room-shape', label: 'Field shaping', items: [['jaws', 'Jaws only'], ['target', 'MLC fitted to the target']], value: R.shape, size: 'small', onChange: v => set('shape', v) });
+      C.fx = U.slider({ id: 'machines-room-fx', label: 'Field width, X jaws', min: 1, max: 40, step: 0.5, value: R.fx, unit: 'cm', onChange: v => set('fx', v) });
+      C.fy = U.slider({ id: 'machines-room-fy', label: 'Field length, Y jaws', min: 1, max: 40, step: 0.5, value: R.fy, unit: 'cm', onChange: v => set('fy', v) });
+      C.margin = U.slider({ id: 'machines-room-margin', label: 'Leaf margin round the target', min: 0, max: 2, step: 0.1, value: R.margin, unit: 'cm', onChange: v => set('margin', v), help: 'A generic MLC of 40 leaf pairs, 1 cm wide at the isocentre. Each pair opens to the target’s outline in the beam’s-eye view plus this margin; the jaws follow the leaves.' });
+      C.t = U.slider({ id: 'machines-room-t', label: 'Couch angle', min: -90, max: 90, step: 1, value: R.t, unit: '°', onChange: v => set('t', v), help: 'The couch turns about a vertical axis through the isocentre. Here −90° to 0° stand for 270° to 360° on the IEC scale.' });
+      C.las = U.toggle({ id: 'machines-room-lasers', label: 'Lasers', value: R.lasers, onChange: v => set('lasers', v) });
+      C.fld = U.toggle({ id: 'machines-room-field', label: 'Light field', value: R.field, onChange: v => set('field', v) });
+      C.bev = U.toggle({ id: 'machines-room-bev', label: 'Beam’s-eye view', value: R.bev, onChange: v => set('bev', v) });
+      C.lab = U.toggle({ id: 'machines-room-labels', label: 'Labels', value: R.labels, onChange: v => set('labels', v) });
+      ST.railBody.appendChild(U.group('Gantry and arc', [C.g, h('div', { class: 'mach-two' }, C.a0, C.a1), C.dir, C.speed]));
+      ST.railBody.appendChild(U.group('Collimator and field', [C.c, C.shape, C.fx, C.fy, C.margin]));
+      ST.railBody.appendChild(U.group('Couch', [C.t, U.button({ id: 'machines-room-home', label: 'Gantry, collimator and couch to 0°', size: 'small', kind: 'quiet', icon: 'reset', onClick: () => { roomSet({ g: 0, c: 0, t: 0 }, true); } })]));
+      ST.railBody.appendChild(U.group('Show', [C.las, C.fld, C.bev, C.lab]));
+    }
+    // toolbar: play the arc, its state, then the view tools
+    RV.playBtn = U.button({ id: 'machines-room-play', label: 'Play arc', icon: 'play', kind: 'primary', onClick: () => (RV.play ? arcStop('Stopped') : arcPlay()) });
+    RV.lamp = h('span', { class: 'lamp', id: 'machines-room-lamp' }, h('i'), RV.status = h('span', { id: 'machines-room-status', text: 'Beam off' }));
+    wb.toolbar.appendChild(RV.playBtn); wb.toolbar.appendChild(h('span', { class: 'wb-status' }, RV.lamp)); wb.toolbar.appendChild(h('span', { class: 'sep' }));
+    const holder = h('div', { class: 'mach-room', id: 'machines-room' });
+    wb.stage.appendChild(holder);
+    const v = BL.gl && BL.gl.view(holder, { id: 'machines-3d', aspect: 0.62, minH: 300, maxH: 640, radius: 430, dprMax: 2,
+      camera: { target: [0, -4, -62], dist: 660, yaw: 38, pitch: 15, fov: 36, minDist: 120, maxDist: 1500, minPitch: -12, maxPitch: 86 },
+      shadows: { center: [0, -55, -40], radius: 340, dir: [0.18, 1, 0.32] }, fog: [520, 1500, 0.5], label: 'Treatment room in 3D' });
+    if (v) { RV.v = v; roomScene(v); for (const b of v.tools('machines-3d', 'treatment-room.png')) wb.toolbar.appendChild(b); }
+    else {
+      if (BL.gl) holder.appendChild(BL.gl.note('This browser does not offer WebGL 2, so the room is drawn in 2D: seen from the foot of the couch and from above.', { id: 'machines-room-note' }));
+      const cv = h('canvas', { id: 'machines-room-2d', role: 'img', 'aria-label': 'The room in 2D: gantry, couch and beam seen from the foot of the couch and from above' });
+      holder.appendChild(cv);
+      RV.st2 = U.stage(cv, { world: { x0: 0, x1: 100, y0: 0, y1: 50 }, aspect: 0.5, minH: 240, maxH: 480, zoom: false, pad: 0, draw: room2d });
+    }
+    holder.appendChild(h('div', { class: 'wb-stage-foot', id: 'machines-room-foot' }, h('span', { text: 'Generic linac, schematic: not any manufacturer’s machine. Sizes are typical, in centimetres.' })));
+    // tiles
+    const T = RV.tiles;
+    T.g = U.tile({ id: 'machines-room-tile-g', label: 'Gantry', unit: '°', format: x => fmt.fix(x, 0) });
+    T.c = U.tile({ id: 'machines-room-tile-c', label: 'Collimator', unit: '°', format: x => fmt.fix(x, 0) });
+    T.t = U.tile({ id: 'machines-room-tile-t', label: 'Couch (IEC)', unit: '°', format: x => fmt.fix(x, 0) });
+    T.cl = U.tile({ id: 'machines-room-tile-clear', label: 'Gap between gantry and couch', unit: 'cm', help: 'The smallest gap between the treatment head (or the collimator or arm) and the couch top, column, base or phantom, from boxes drawn round each part. A real check uses the machine’s own models and a dry run.' });
+    for (const k of Object.keys(T)) wb.tiles.appendChild(T[k]);
+    // panels
+    RV.arcOut = h('div', { id: 'machines-room-arc' });
+    wb.panels.appendChild(U.panel('Collision check for the arc', [RV.arcOut, h('p', { class: 'small dim', text: 'The arc is checked every half degree before it plays; while it plays the gap is measured at every frame. The parts are boxes drawn round the head, the collimator, the gantry arm, the couch top, the column, the base and the phantom, so the gap shown errs on the safe side by up to a few centimetres at the corners.' })], { id: 'machines-room-arc-panel' }));
+    wb.panels.appendChild(U.panel('Reading the room', [h('ul', { class: 'mach-room-list' },
+      h('li', null, h('b', { text: 'Gantry: ' }), 'turns the head round the patient on an axis through the isocentre. 0° is a beam from above; 90° comes in from the right as you face the gantry from the foot of the couch.'),
+      h('li', null, h('b', { text: 'Collimator: ' }), 'turns the jaws and leaves about the beam axis, so a field can be lined up with an elongated target.'),
+      h('li', null, h('b', { text: 'Couch: ' }), 'turns about a vertical axis through the isocentre. A turned couch with an arc gives a non-coplanar beam, which spreads the entrance dose but brings the head close to the couch.'),
+      h('li', null, h('b', { text: 'Isocentre and lasers: ' }), 'the three red lines are where the laser planes through the isocentre fall on the surfaces; the light field is the shape of the beam drawn in light.'),
+      h('li', null, h('b', { text: 'Beam’s-eye view: ' }), 'the inset looks from the source down the beam: the field outline turns with the collimator.')),
+      h('p', { class: 'small dim' }, 'A generic C-arm linac, drawn for this page: ', cite(GENERIC_REF, 'Chapter 5'), ' describes the parts of a medical linac in general. The beam is drawn as a glow so you can see where it goes; radiation itself is invisible.')], { id: 'machines-room-read', span: 'all' }));
+    roomSet({}, false, true);
+  }
+  // ---- the 3D scene
+  function roomScene(v) {
+    const G = BL.gl, g = G.geo, m = G.m4, F = RM.floor, N = RV.nodes, Lb = RV.labels;
+    const hw = { spec: [0.32, 46], rim: 0.16, lasers: false };
+    const mk = (geom, mat, local, frame) => { const n = v.mesh(geom, Object.assign({}, hw, mat)); n.local = local || m.id(); n.frame = frame || 'room'; return n; };
+    // the room: floor, two walls (the lasers fall on these, on the couch top and on the phantom)
+    N.floor = mk(g.plane(1100, 1100, 1, 1), { color: '#161e2a', grid: [50, 0.34], spec: [0.12, 16], rim: 0, cast: false, lasers: true }, m.T(0, F, 0));
+    N.wallB = mk(g.plane(1100, 380, 1, 1), { color: '#1b2533', spec: [0.04, 8], rim: 0, cast: false, lasers: true }, m.chain(m.T(0, F + 190, -340), m.RX(Math.PI / 2)));
+    N.wallL = mk(g.plane(380, 1100, 1, 1), { color: '#19222f', spec: [0.04, 8], rim: 0, cast: false, lasers: true }, m.chain(m.T(-440, F + 190, 0), m.RZ(-Math.PI / 2)));
+    // the gantry stand (fixed) and the rotating parts
+    N.stand = mk(g.roundBox(210, 262, 112, 14, 6), { color: '#cfd4da' }, m.T(0, F + 131, -206));
+    N.drum = mk(g.merge([[g.cylinder(112, 112, 8, 96), m.RX(Math.PI / 2)], [g.torus(104, 1.4, 96, 8), m.chain(m.T(0, 0, 4.1), m.RX(Math.PI / 2))]]), { color: '#bfc5cc', layer: 'main' }, m.T(0, 0, -146), 'gantry');
+    N.arm = mk(g.roundBox(60, 32, 114, 10), { color: '#d6dade', layer: 'main' }, m.T(0, 108, -88), 'gantry');
+    N.head = mk(g.roundBox(72, 58, 74, 14), { color: '#dde1e5', layer: 'main' }, m.T(0, 87, -3), 'gantry');
+    N.band = mk(g.roundBox(72.8, 4, 74.8, 1.8), { color: '#8f99a5', layer: 'main' }, m.T(0, 66, -3), 'gantry');
+    N.coll = mk(g.lathe([[0, 42], [24, 42], [28.5, 43.6], [30.2, 49], [31.6, 57.6], [27, 58.4]], 72), { color: '#b3bac3', layer: 'main' }, m.id(), 'coll');
+    N.win = mk(g.merge([[g.cylinder(19, 19, 0.3, 48), m.T(0, 41.7, 0)]]), { color: '#0c1118', mode: 'flat', layer: 'main' }, m.id(), 'coll');
+    N.cross = mk(g.merge([[g.box(36, 0.3, 0.7), m.T(0, 41.45, 0)], [g.box(0.7, 0.3, 36), m.T(0, 41.45, 0)]]), { color: '#5d6878', mode: 'flat', layer: 'main' }, m.id(), 'coll');
+    // the couch and the phantom
+    N.turn = mk(g.cylinder(120, 120, 1.2, 96), { color: '#283040', spec: [0.2, 30], rim: 0 }, m.T(0, F + 0.6, 0), 'couch');
+    N.ring = mk(g.torus(120, 0.8, 120, 6), { color: '#4f5a6c', rim: 0 }, m.T(0, F + 1.2, 0), 'couch');
+    N.base = mk(g.roundBox(64, 59, 80, 8), { color: '#c3c8ce' }, m.T(0, -99.5, 100), 'couch');
+    N.column = mk(g.roundBox(48, 48, 50, 6), { color: '#a7aeb7' }, m.T(0, -46, 105), 'couch');
+    N.top = mk(g.roundBox(52, 5, 210, 2.2, 4), { color: '#2a2f37', spec: [0.5, 70], field: true, lasers: true }, m.T(0, -13.5, 45), 'couch');
+    N.rails = mk(g.merge([[g.box(1.6, 2.6, 200), m.T(-26.7, -13.5, 45)], [g.box(1.6, 2.6, 200), m.T(26.7, -13.5, 45)]]), { color: '#6a7380' }, m.id(), 'couch');
+    N.phantom = mk(g.merge([[g.cylinder(1, 1, PHL, 96), m.chain(m.S(PHA, PHB, 1), m.RX(Math.PI / 2))]]), { color: '#8fbbe8', alpha: 0.5, spec: [0.9, 90], rim: 0.55, field: true, lasers: true, cast: false, order: 1 }, m.id(), 'couch');
+    N.target = mk(g.sphere(1, 40, 20), { color: '#ff6b81', emit: '#ff6b81', emitK: 0.22, spec: [0.6, 60], cast: false }, m.chain(m.RY(TGT_ROT * D2R), m.S(TGT[0], TGT[1], TGT[2])), 'couch');
+    // the isocentre: a small glowing point
+    N.iso = v.points(G.pts().add([0, 0, 0], [1, 1, 1], 0.95, 9).done(), { depthTest: false });
+    // labels pinned to parts: [anchor in its frame, frame, options]
+    const L = (key, text, p, frame, o) => { Lb[key] = v.label(text, p, o); Lb[key].anchor = p; Lb[key].frame = frame; };
+    L('gantry', 'Gantry', [0, 118, -40], 'gantry', { priority: 4 });
+    L('coll', 'Collimator', [31, 48, 0], 'coll', { align: 'left', dx: 6, dy: 4, priority: 4 });
+    L('couch', 'Couch', [26, -60, 112], 'couch', { align: 'left', dx: 6, priority: 4 });
+    L('phantom', 'Phantom', [-PHA, 6, 22], 'couch', { align: 'right', dx: -6, priority: 3 });
+    L('iso', 'Isocentre', [0, 0, 0], 'room', { align: 'left', dx: 12, dy: 18, class: 'lamp', priority: 6 });
+    L('target', 'Target', [-TGT[0], 1, 0], 'couch', { align: 'right', dx: -12, dy: 4, priority: 5 });
+    L('left', 'Patient’s left', [PHA + 1, 2, 18], 'couch', { align: 'left', dx: 6, class: 'dim', priority: 2 });
+    L('head', 'Head end', [0, PHB + 1, -PHL / 2], 'couch', { class: 'dim', priority: 1 });
+    L('lasers', 'Lasers', [-439, 6, 28], 'room', { class: 'dim', priority: 1 });
+    L('warn', 'Collision', [0, 0, 0], 'room', { class: 'warn', priority: 10, always: true }); Lb.warn.show(false);
+    // the inset: looking from the source along the beam (the field turns with the collimator; the patient does not)
+    RV.insetSpec = { title: 'Beam’s-eye view', rect: (w, hh) => { const sz = Math.round(Math.max(118, Math.min(250, w * 0.3, hh * 0.44))); return { x: w - sz - 10, y: 10, w: sz, h: sz }; },
+      camera: () => { const R = ST.s.room, B0 = beamM(R.g, 0), src = m.apply(B0, [0, 0, RM.sad]), up = m.dir(B0, [0, 1, 0]), ap = RV.ap, j = ap ? ap.jaws : [-5, 5, -5, 5], half = Math.max(7, Math.min(24, Math.max(-j[0], j[1], -j[2], j[3]) * 1.45 + 2));
+        return { eye: src, target: [0, 0, 0], up: up, fov: 2 * Math.atan(half / RM.sad) / D2R, near: 30, far: 420 }; } };
+  }
+  // the beam (a glowing frustum from just below the collimator to 75 cm past the isocentre) and the beam's-eye overlay
+  function roomBeam(ap) {
+    const v = RV.v, G = BL.gl, polys = aperturePolys(ap), zt = RM.sad - 56, zb = -75, kt = (RM.sad - zt) / RM.sad, kb = (RM.sad - zb) / RM.sad;
+    const pos = [], nrm = [], idx = [];
+    for (const P of polys) for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[(i + 1) % P.length]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1e-6) continue;
+      const q = [[a[0] * kt, a[1] * kt, zt], [b[0] * kt, b[1] * kt, zt], [b[0] * kb, b[1] * kb, zb], [a[0] * kb, a[1] * kb, zb]];
+      const n = G.v3.norm(G.v3.cross(G.v3.sub(q[1], q[0]), G.v3.sub(q[3], q[0]))), base = pos.length / 3;
+      for (const p of q) { pos.push(p[0], p[1], p[2]); nrm.push(n[0], n[1], n[2]); }
+      idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+    const geom = { pos: new Float32Array(pos), nrm: new Float32Array(nrm), uv: new Float32Array(pos.length / 3 * 2), idx: new Uint32Array(idx) };
+    if (RV.nodes.beam) RV.nodes.beam.setData(geom); else RV.nodes.beam = v.mesh(geom, { mode: 'glow', color: '--lamp', alpha: 0.95, layer: 'main' });
+    // overlay for the beam's-eye view: the aperture outline (lamp colour on a dark edge), the jaws (dashed when leaves shape the
+    // field) and the crosshair with 1 cm ticks, dark like its shadow in a light field
+    const S = G.segs(), lamp = G.col('--lamp'), dark = G.col('#0b1018'), dim = G.col('--screen-dim');
+    for (const P of polys) S.path(P.map(p => [p[0], p[1], 0]), dark, 0.75, 4.6, true);
+    for (const P of polys) S.path(P.map(p => [p[0], p[1], 0]), lamp, 1, 2, true);
+    const j = ap.jaws, W = 22;
+    S.add([-W, 0, 0], [W, 0, 0], dark, 0.8, 1.2); S.add([0, -W, 0], [0, W, 0], dark, 0.8, 1.2);
+    for (let t = -20; t <= 20; t++) if (t) { const k = t % 5 ? 0.25 : 0.6; S.add([t, -k, 0], [t, k, 0], dark, 0.8, 1.2); S.add([-k, t, 0], [k, t, 0], dark, 0.8, 1.2); }
+    const sj = G.segs(); if (ap.leaves && j[1] > j[0]) sj.path([[j[0], j[2], 0], [j[1], j[2], 0], [j[1], j[3], 0], [j[0], j[3], 0]], dim, 0.9, 1.4, true);
+    if (RV.nodes.bevLines) RV.nodes.bevLines.setData(S.done()); else RV.nodes.bevLines = v.lines(S.done(), { layer: 'inset', depthTest: false });
+    if (RV.nodes.bevJaws) RV.nodes.bevJaws.setData(sj.done()); else RV.nodes.bevJaws = v.lines(sj.done(), { layer: 'inset', depthTest: false, dash: [0.8, 0.6] });
+  }
+  // everything that follows a change: state, scene, check, tiles, missions
+  function roomSet(patch, save2, first) {
+    if (!RV) return;
+    const s = ST.s, R = s.room;
+    Object.assign(R, patch || {});
+    R.g = norm360(R.g); R.c = norm360(R.c);
+    if (patch && Object.keys(patch).some(k => k !== 'labels' && k !== 'lasers' && k !== 'field' && k !== 'bev')) s.roomPreset = '';
+    if (save2 !== false) save();
+    if (patch && RV.ctl) { for (const k of ['g', 'c', 't']) if (k in patch && RV.ctl[k] && RV.ctl[k].value !== R[k]) RV.ctl[k].value = R[k]; }
+    const ap = RV.ap = roomAperture(R), apKey = JSON.stringify([R.shape, R.fx, R.fy, R.margin, R.shape === 'target' ? [R.g, R.c, R.t] : 0]);
+    if (RV.ctl) { RV.ctl.fx.setDisabled(R.shape === 'target'); RV.ctl.fy.setDisabled(R.shape === 'target'); RV.ctl.margin.hidden = R.shape !== 'target'; }
+    const hit = collide(R.g, R.t, 0), gap = hit ? 0 : clearance(R.g, R.t);
+    RV.hit = hit;
+    if (RV.v) {
+      const v = RV.v, m = BL.gl.m4, GM = gantryM(R.g), CM = couchM(R.t), CO = m.mul(GM, m.RY(R.c * D2R)), Bm = beamM(R.g, R.c), N = RV.nodes;
+      const frameM = f => (f === 'gantry' ? GM : f === 'coll' ? CO : f === 'couch' ? CM : null);
+      for (const k of Object.keys(N)) { const n = N[k]; if (!n.local) continue; const F = frameM(n.frame); n.setM(F ? m.mul(F, n.local) : n.local); }
+      if (apKey !== RV.apKey) { RV.apKey = apKey; roomBeam(ap); }
+      N.beam.setM(Bm); N.bevLines.setM(Bm); N.bevJaws.setM(Bm);
+      N.beam.set({ glow: m.apply(Bm, [0, 0, RM.sad]).concat([70]) });
+      v.setLasers(R.lasers ? { iso: [0, 0, 0] } : null);
+      v.setField(R.field && ap.jaws[1] > ap.jaws[0] ? { src: m.apply(Bm, [0, 0, RM.sad]), inv: m.inv(Bm), sad: RM.sad, jaws: ap.jaws, leaves: ap.leaves, leafW: RM.leafW, leafN: RM.leafN } : null);
+      v.setInset(R.bev ? RV.insetSpec : null);
+      // collision: the parts that touch glow red
+      const red = '#ff4d5e', gN = [N.head, N.coll, N.arm], cN = [N.top, N.column, N.base, N.phantom, N.phantom, N.phantom];
+      for (const n of gN.concat(cN)) n.set({ emit: null });
+      if (hit) { gN[hit.gi].set({ emit: red, emitK: 0.55 }); cN[hit.ci].set({ emit: red, emitK: 0.55 }); }
+      const Lb = RV.labels;
+      for (const k of Object.keys(Lb)) { const l = Lb[k]; if (k === 'warn') continue; const F = frameM(l.frame); l.move(F ? m.apply(F, l.anchor) : l.anchor); l.show(R.labels); }
+      Lb.warn.move(hit ? hit.at : [0, 0, 0]); Lb.warn.set(hit ? 'Collision: ' + hit.what : 'Collision'); Lb.warn.show(!!hit);
+      Lb.target.show(R.labels); Lb.left.show(R.labels);
+      v.setLabel('Treatment room in 3D: gantry ' + fmt.fix(R.g, 0) + '°, collimator ' + fmt.fix(R.c, 0) + '°, couch ' + fmt.fix(norm360(R.t), 0) + '°, field ' + fmt.fix(ap.jaws[1] - ap.jaws[0], 1) + ' by ' + fmt.fix(ap.jaws[3] - ap.jaws[2], 1) + ' cm' + (hit ? '. The ' + hit.what + ' collide.' : '.'));
+      if (first) v.setHome({});
+    } else if (RV.st2) RV.st2.redraw();
+    // tiles and the state line
+    const T = RV.tiles;
+    T.g.update({ value: R.g }); T.c.update({ value: R.c }); T.t.update({ value: norm360(R.t), sub: R.t ? (R.t > 0 ? 'foot of the couch swung ' + fmt.fix(R.t, 0) + '° to the right' : 'foot of the couch swung ' + fmt.fix(-R.t, 0) + '° to the left') + ' (facing the gantry)' : 'along the gantry axis' });
+    T.cl.update(hit ? { value: 0, state: 'bad', stateLabel: 'Collision', sub: hit.what } : { value: isFinite(gap) ? fmt.fix(gap, 1) : '> 60', state: gap >= 10 ? 'good' : 'warn', stateLabel: gap >= 10 ? 'Clear' : 'Close', sub: gap < 10 ? 'less than 10 cm: check with care' : 'from the boxes round each part' });
+    if (!RV.play) setStatus(hit ? 'Collision: ' + hit.what : 'Beam off', !!hit, false);
+    // the arc ahead: checked when its settings or the couch change (after a pause while a slider moves)
+    clearTimeout(RV.ct); RV.ct = setTimeout(roomArcInfo, first ? 0 : 160);
+    clearTimeout(RV.mt); RV.mt = setTimeout(() => roomMissions('set'), 450);
+  }
+  function setStatus(t, bad, on) { if (!RV) return; RV.status.textContent = t; RV.lamp.classList.toggle('on', !!on); RV.lamp.classList.toggle('mach-bad', !!bad); }
+  function roomArcInfo() {
+    if (!RV || !RV.arcOut) return;
+    const R = ST.s.room, hit = arcHit(R.a0, R.a1, R.dir, R.t), cl = arcClear(R.a0, R.a1, R.dir, R.t), sp = arcSpan(R.a0, R.a1, R.dir);
+    BL.clear(RV.arcOut);
+    RV.arcOut.appendChild(h('p', null, h('b', { text: 'Arc ' + fmt.fix(R.a0, 0) + '° to ' + fmt.fix(R.a1, 0) + '°, ' + (R.dir > 0 ? 'clockwise' : 'anticlockwise') + ' (' + fmt.fix(sp, 0) + '°), couch at ' + fmt.fix(norm360(R.t), 0) + '°: ' }),
+      hit ? h('span', { class: 'mach-bad-t', id: 'machines-room-arc-verdict', text: 'the ' + hit.what + ' would collide at gantry ' + fmt.fix(hit.at, 1) + '°.' }) : h('span', { id: 'machines-room-arc-verdict', text: 'clear all the way; the smallest gap is ' + (isFinite(cl.min) ? fmt.fix(cl.min, 1) + ' cm at gantry ' + fmt.fix(cl.at, 0) + '°' : 'over 60 cm') + '.' })));
+  }
+  // ---- the arc
+  function arcPlay() {
+    if (!RV) return;
+    const R = ST.s.room, sp = arcSpan(R.a0, R.a1, R.dir), pre = arcHit(R.a0, R.a1, R.dir, R.t);
+    RV.play = { s: 0, span: sp, hit: pre };
+    RV.playBtn.setLabel('Stop'); setStatus('Arc running: gantry ' + fmt.fix(R.a0, 0) + '°', false, true);
+    roomSet({ g: R.a0 }, true);
+    const end = (msg, bad) => arcStop(msg, bad);
+    const step = ds => {
+      const P = RV && RV.play; if (!P) return false;
+      const R2 = ST.s.room, next = Math.min(P.span, P.s + ds);
+      if (P.hit && next >= P.hit.done) { roomSet({ g: norm360(R2.a0 + R2.dir * Math.max(0, P.hit.done - 0.5)) }, true); end('Stopped before a collision: ' + P.hit.what + ' at ' + fmt.fix(P.hit.at, 1) + '°', true); return false; }
+      P.s = next; roomSet({ g: norm360(R2.a0 + R2.dir * next) }, false);
+      setStatus('Arc running: gantry ' + fmt.fix(ST.s.room.g, 0) + '°', false, true);
+      if (next >= P.span - 1e-9) { save(); end('Arc complete: ' + fmt.fix(P.span, 0) + '° without a collision', false); roomMissions('arc'); return false; }
+      return true;
+    };
+    if ((BL.ui.reduced && BL.ui.reduced()) || !RV.v) { step(1e9); return; }
+    RV.v.animate(dt => step(6 * R.speed * dt));
+  }
+  function arcStop(msg, bad) { if (!RV) return; RV.play = null; RV.playBtn.setLabel('Play arc'); setStatus(msg || 'Beam off', !!bad, false); if (bad && BL.toast) BL.toast(msg); }
+  // ---- missions of the room
+  function roomMissions(why) {
+    if (!RV || !BL.missions) return;
+    const M = BL.missions, act = M.active(), R = ST.s.room;
+    if (act === 'machines-lateral') {
+      const d = Math.abs(((R.g - 90 + 540) % 360) - 180);
+      if (d <= 20) M.step(act, 0);
+      if (d <= 5) { M.step(act, 1); M.complete(act, { stars: d <= 1 ? (R.c === 0 && R.t === 0 ? 3 : 2) : 1, value: R.g, unit: '°', note: 'Gantry angle' }); }
+    } else if (act === 'machines-field') {
+      if (R.c !== 0) M.step(act, 0);
+      const f = fieldCover(R);
+      if (f.ok) { M.step(act, 1); const r = f.area / f.best; M.complete(act, { stars: r <= 1.06 ? 3 : r <= 1.25 ? 2 : 1, value: f.area, unit: 'cm²', note: 'Field area (smallest that covers: ' + fmt.fix(f.best, 0) + ' cm²)' }); }
+      else M.progress(act, R.c ? 0.4 : 0.1, 'The target is not inside the field with a 0.5 cm margin yet');
+    } else if (act === 'machines-arc') {
+      if (R.t !== 0) M.step(act, 0);
+      const right = Math.min(R.a0, R.a1) === 100 && Math.max(R.a0, R.a1) === 140 && arcSpan(R.a0, R.a1, R.dir) === 40;
+      if (why === 'arc' && right && R.t >= 10) {
+        M.step(act, 1); const lim = arcLimit(), d = lim - R.t;
+        M.complete(act, { stars: d <= 1 ? 3 : d <= 5 ? 2 : 1, value: R.t, unit: '°', note: 'Couch angle for a clear arc (the limit is about ' + fmt.fix(lim, 0) + '°)' });
+      }
+    }
+  }
+  // ---- the 2D view, when there is no WebGL: from the foot of the couch, and from above
+  function room2d(c, S) {
+    if (!RV) return;
+    const R = ST.s.room, w = S.w, hh = S.h, ink = BL.css('--screen-ink'), dim = BL.css('--screen-dim'), lamp = BL.css('--lamp'), bad = BL.css('--laser'), m = BL.gl.m4;
+    const k = Math.min(w / 2 / 330, hh / 300), hit = RV.hit;
+    const pane = (ox, oy, proj, title) => {
+      const P = (p, M) => { const q = proj(M ? m.apply(M, p) : p); return [ox + q[0] * k, oy - q[1] * k]; };
+      const boxPoly = (M, b) => { const pts = []; for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) pts.push(P([b[0][0] + sx * b[1][0], b[0][1] + sy * b[1][1], b[0][2] + sz * b[1][2]], M)); return hull2(pts); };
+      const fill = (pts, col, st) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = st; c.lineWidth = 1.2; c.stroke(); };
+      const GM = gantryM(R.g), CM = couchM(R.t), Bm = beamM(R.g, R.c), src = P([0, 0, RM.sad], Bm), j = RV.ap ? RV.ap.jaws : [-5, 5, -5, 5];
+      CBOX.forEach((b, i) => fill(boxPoly(CM, b), i >= 3 ? 'rgba(47,120,196,0.45)' : '#2b3442', hit && hit.ci === i ? bad : dim));
+      c.strokeStyle = lamp; c.globalAlpha = 0.8; c.lineWidth = 1.2;
+      for (const x of [j[0], j[1]]) { const a = P([x * 1.75, 0, -75], Bm); c.beginPath(); c.moveTo(src[0], src[1]); c.lineTo(a[0], a[1]); c.stroke(); }
+      c.globalAlpha = 1;
+      GBOX.forEach((b, i) => fill(boxPoly(GM, b), '#4a5568', hit && hit.gi === i ? bad : ink));
+      const o = P([0, 0, 0]); c.strokeStyle = bad; c.lineWidth = 1; c.beginPath(); c.moveTo(o[0] - 7, o[1]); c.lineTo(o[0] + 7, o[1]); c.moveTo(o[0], o[1] - 7); c.lineTo(o[0], o[1] + 7); c.stroke();
+      S.text(title, ox, 18, { size: 12, align: 'center', color: dim });
+    };
+    pane(w * 0.27, hh * 0.47, p => [p[0], p[1]], 'Seen from the foot of the couch');
+    pane(w * 0.74, hh * 0.5, p => [p[0], -p[2]], 'Seen from above (gantry at the top)');
+    S.text('Gantry ' + fmt.fix(R.g, 0) + '°   Collimator ' + fmt.fix(R.c, 0) + '°   Couch ' + fmt.fix(norm360(R.t), 0) + '°' + (hit ? '   Collision: ' + hit.what : ''), 12, hh - 12, { size: 12, color: hit ? bad : ink });
+  }
+  if (BL.addMission) {
+    BL.addMission({ id: 'machines-lateral', section: 'machines', title: 'Aim a beam at the patient’s left side', level: 1, roles: ['romp'], preset: 'room',
+      goal: 'In the 3D room, turn the gantry until the beam enters the phantom from the patient’s left. The patient lies head first towards the gantry, face up.',
+      steps: ['Turn the gantry towards the side', 'Line the beam up with the patient’s left'], hint: 'Watch where the light field lands on the phantom. The labels show the patient’s left and the head end.',
+      learn: 'On IEC 61217 scales the gantry angle grows clockwise as seen from the foot of the couch, so 90° puts the source on the right of someone standing there: for a patient lying head first on their back, that is the patient’s left.',
+      stars: ['Within 5° of a true lateral', 'Within 1°', 'Collimator and couch left at 0°'] });
+    BL.addMission({ id: 'machines-field', section: 'machines', title: 'Fit the field to an elongated target', level: 2, roles: ['romp'], preset: 'bev',
+      goal: 'With the jaws only, cover the target with a 0.5 cm margin in the beam’s-eye view, using as small a field as you can.',
+      steps: ['Turn the collimator', 'Cover the target with a 0.5 cm margin'], hint: 'The target is longer one way. Line the jaws up with its long axis first, then close them in until the outline in the inset just clears it.',
+      learn: 'Turning the collimator lines the jaws up with an elongated target, so the same margin needs a smaller field and less normal tissue is in the beam. A multileaf collimator goes further and follows the outline itself.',
+      stars: ['Target covered', 'Field no more than 25% larger than the smallest that covers', 'Within 6% of the smallest'] });
+    BL.addMission({ id: 'machines-arc', section: 'machines', title: 'Clear the couch for a 40° non-coplanar arc', level: 3, roles: ['romp'], preset: 'arc',
+      goal: 'The arc runs from gantry 100° to 140°. At couch 90° the head hits the couch. Find the couch angle closest to 90° at which the whole arc runs clear, and play it.',
+      steps: ['Turn the couch', 'Play the arc without a collision'], hint: 'The Collision check panel tells you, before you play, where the arc would stop. Halve the step as you close in on the limit.',
+      learn: 'Non-coplanar arcs spread the entrance dose, but the head sweeps close to the couch. In the clinic, keep a margin of several centimetres and do a dry run: immobilisation, the couch top and the patient are bigger than any model.',
+      stars: ['A clear arc with the couch turned at least 10°', 'Within 5° of the limit', 'Within 1° of the limit'] });
+  }
+
+  // ---- styles --------------------------------------------------------------------------------------------------------------------------
+  const CSS = `
+.mach-notice { margin: 0 0 var(--sp-4); }
+.mach-stage-one { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.mach-stage-row { display: flex; gap: 8px; width: 100%; align-items: flex-start; }
+.mach-stage-one .mach-svg { width: 100%; max-height: 640px; height: auto; }
+.mach-cap { color: var(--screen-ink); font-family: var(--font-d); font-size: var(--t-m); padding: 6px 8px 0; text-align: center; }
+.mach-svg { display: block; background: var(--screen); border-radius: var(--r-s); }
+.mach-svg .mach-shape { fill: var(--screen-3); stroke: var(--screen-ink); stroke-width: 1.3; }
+.mach-svg .mach-shape.heavy { fill: var(--screen-line); }
+.mach-svg .mach-shape.tag { fill: var(--screen-2); }
+.mach-svg .mach-shape.ghost, .mach-svg .mach-key.ghost { fill: none; stroke-dasharray: 2 4; stroke: var(--screen-dim); }
+.mach-svg .mach-gen .mach-shape { stroke-dasharray: 5 3; stroke: var(--screen-dim); }
+.mach-svg .mach-detail { fill: none; stroke: var(--screen-dim); stroke-width: 1; }
+.mach-svg .mach-ebeam { fill: none; stroke: var(--ss1); stroke-width: 2.2; stroke-linejoin: round; }
+.mach-svg .mach-axis { stroke: var(--screen-dim); stroke-width: 1; stroke-dasharray: 3 4; }
+.mach-svg .mach-axis.solid { stroke-dasharray: none; stroke: var(--screen-ink); }
+.mach-svg .mach-beam { fill: var(--lamp); opacity: 0.13; stroke: none; }
+.mach-svg .mach-isoc { fill: none; stroke: var(--laser); stroke-width: 1.4; }
+.mach-svg .mach-lbl { fill: var(--screen-ink); font: 12px var(--font-b); }
+.mach-svg .mach-lbl.in { fill: var(--screen-ink); font-size: 12px; }
+.mach-svg .mach-lbl.tiny { font-size: 11px; fill: var(--screen-dim); }
+.mach-svg.nolabels .mach-labels, .mach-svg.small .mach-labels, .mach-svg.small .mach-lbl { display: none; }
+.mach-svg .mach-hit { fill: transparent; }
+.mach-svg .mach-part { cursor: pointer; outline: none; }
+.mach-svg .mach-part:hover .mach-shape, .mach-svg .mach-part:focus .mach-shape, .mach-svg .mach-part.is-sel .mach-shape { stroke: var(--lamp); stroke-width: 2.4; }
+.mach-svg .mach-part:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mach-cite { display: inline-block; font-size: var(--t-xs); padding: 0 6px; margin: 0 2px; border: 1px solid var(--line-2); border-radius: var(--r-xs); background: var(--surface-2); color: var(--ink-2); white-space: nowrap; cursor: help; }
+.mach-cite:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.mach-fact { margin: 0 0 6px; } .mach-fact:last-child { margin-bottom: 0; }
+.mach-fact-v { color: var(--ink); } .mach-fact-n { color: var(--ink-2); font-size: var(--t-s); }
+.mach-gapnote { color: var(--ink-3); font-size: var(--t-s); font-style: italic; }
+.mach-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; color: var(--ink-2); }
+.mach-key { display: inline-block; width: 22px; height: 12px; border: 1.5px solid var(--ink-2); border-radius: 2px; vertical-align: middle; }
+.mach-key.dash { border-style: dashed; border-color: var(--ink-3); } .mach-key.ghost { border-style: dotted; border-color: var(--ink-3); background: none; }
+.mach-info-t { margin: 0; font-family: var(--font-d); font-size: var(--t-l); }
+.mach-vendor h4 { margin: 0 0 8px; font-family: var(--font-d); font-size: var(--t-l); }
+.mach-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.mach-card { display: flex; flex-direction: column; gap: 4px; align-items: stretch; text-align: left; padding: 8px; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r); cursor: pointer; color: var(--ink); font: inherit; }
+.mach-card:hover { border-color: var(--accent); } .mach-card.is-on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--tint); }
+.mach-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mach-card .mach-svg { width: 100%; height: 120px; }
+.mach-card-t { font-family: var(--font-d); font-size: var(--t-m); }
+.mach-bev-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; padding: 10px; }
+.mach-bev-one { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.mach-bev-one figcaption { color: var(--screen-ink); font-size: var(--t-s); text-align: center; }
+.mach-bev { width: 100%; max-width: 280px; height: auto; background: var(--screen); border: 1px solid var(--screen-line); }
+.mach-bev .mach-bev-open { fill: var(--lightfield); opacity: 0.55; }
+.mach-bev .mach-bev-leaf { fill: var(--screen-3); stroke: var(--screen-ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.mach-bev .mach-bev-target { fill: none; stroke: var(--lamp); stroke-width: 1.6; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }
+.mach-bev .mach-bev-scale { stroke: var(--screen-ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.mach-bev .mach-lbl { fill: var(--screen-ink); font-family: var(--font-b); }
+.mach-bev-help { color: var(--screen-dim); padding: 0 8px; }
+.mach-refs { margin: 0; padding-left: 20px; font-size: var(--t-s); color: var(--ink-2); } .mach-refs li { margin-bottom: 4px; }
+.mach-link { color: var(--accent); }
+.mach-room { position: relative; }
+.mach-room canvas#machines-room-2d { display: block; width: 100%; }
+.mach-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.mach-two .ui-field { min-width: 0; }
+.mach-room-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--ink-2); }
+.mach-room-list b { color: var(--ink); font-weight: 600; }
+.lamp.mach-bad { color: var(--laser); } .lamp.mach-bad i { background: var(--laser); box-shadow: 0 0 10px var(--laser); }
+.mach-bad-t { color: var(--bad); font-weight: 600; }
+@media (max-width: 700px) { .mach-stage-row { flex-direction: column; } .mach-stage-one .mach-svg { max-height: 520px; } }
+`;
+
+  // ---- the view ------------------------------------------------------------------------------------------------------------------------
+  BL.views.machines = {
+    enter(root, arg) {
+      BL.addStyle('machines', CSS);
+      if (!BL.machines || !BL.beams) { root.appendChild(h('div', { class: 'wrap' }, h('div', { class: 'callout warn' }, h('p', { text: 'The machine data are not part of this build, so there is nothing to show here.' })))); return; }
+      build(root, arg);
+    },
+    leave() { if (!ST) return; destroyCharts(); roomDestroy(); ST = null; lab.state = null; },
+  };
+  // open a view from a test or a script, without going through the address
+  lab.show = function (view, o) { if (!ST) return null; Object.assign(ST.s, o || {}, { view: view, pin: null }); const sg = BL.$('machines-view'); if (sg && sg.set) sg.set(view); render(true); return ST.s; };
+  lab.rerender = function (o) { if (!ST) return; Object.assign(ST.s, o || {}); render(true); };
+  lab.pick = function (id, key) { const g = BL.$('machines-part-' + id + '-' + key); if (g) { g.dispatchEvent(new Event('click')); } return !!g; };
+  // the room from a test: set angles and field (as the controls do), play the arc to its end, read the page's own state
+  lab.roomSet = function (p) { if (!RV) return null; roomSet(p || {}, true); return ST.s.room; };
+  lab.roomPlay = function () { if (!RV) return null; arcPlay(); return lab.roomState(); };     // without WebGL (and with reduced motion) the arc runs to its end at once
+  lab.roomState = () => (RV ? { room: ST.s.room, hit: RV.hit, ap: RV.ap, gl: !!RV.v, status: RV.status.textContent, playing: !!RV.play } : null);
+
+  BL.addSection('physics', 'machines', 'Treatment machines', 22, ['romp']);
+  BL.addPresets('machines', PRESETS.map(p => ({ id: p.id, title: p.title })));
+})();

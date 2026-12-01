@@ -1,0 +1,833 @@
+/* Beamline Lab core: small DOM helpers, number formats, saved state, routing, charts and the simulation runner. */
+(function () {
+  'use strict';
+  const B = window.BeamEngine;
+  const BL = window.BL = { B: B, G: window.BeamLevels, views: {} };
+
+  // ---------- DOM ----------
+  function h(tag, attrs) {
+    const e = document.createElement(tag);
+    if (attrs) for (const k of Object.keys(attrs)) {
+      const v = attrs[k];
+      if (v === undefined || v === null || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k === 'text') e.textContent = v;
+      else if (k === 'html') e.innerHTML = v;            // only ever the app's own authored text
+      else if (k === 'on') for (const ev of Object.keys(v)) e.addEventListener(ev, v[ev]);
+      else if (k === 'style') e.style.cssText = v;
+      else if (v === true) e.setAttribute(k, '');
+      else e.setAttribute(k, String(v));
+    }
+    for (let i = 2; i < arguments.length; i++) add(e, arguments[i]);
+    return e;
+  }
+  function add(e, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { for (const k of kid) add(e, k); return; }
+    e.appendChild(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  const clear = e => { while (e.firstChild) e.removeChild(e.firstChild); return e; };
+  BL.h = h; BL.clear = clear; BL.$ = id => document.getElementById(id);
+
+  // ---------- numbers ----------
+  const fmt = BL.fmt = {
+    sig(x, n) {
+      if (!isFinite(x)) return '–';
+      if (x === 0) return '0';
+      let s = Number(x).toPrecision(n || 3);
+      if (s.indexOf('e') >= 0) { const v = Number(s); return Math.abs(v) >= 1e6 || Math.abs(v) < 1e-4 ? v.toExponential(Math.max(0, (n || 3) - 1)).replace('e+', 'e') : String(v); }
+      if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+      return s;
+    },
+    fix(x, d) { return isFinite(x) ? Number(x).toFixed(d) : '–'; },
+    int(x) { return isFinite(x) ? Math.round(x).toLocaleString('en-AU') : '–'; },
+    pct(x, d) {
+      if (!isFinite(x)) return '–';
+      const v = 100 * x, a = Math.abs(v);
+      return (d !== undefined ? v.toFixed(d) : a >= 10 ? v.toFixed(1) : a >= 1 ? v.toFixed(2) : a >= 0.1 ? v.toFixed(3) : v.toFixed(4)) + '%';
+    },
+    energy(E) { return E >= 1 ? fmt.sig(E, 3) + ' MeV' : fmt.sig(E * 1000, 3) + ' keV'; },
+    count(n) { return n >= 1e6 ? fmt.sig(n / 1e6, 3) + ' M' : n >= 1e4 ? Math.round(n / 1e3) + ' k' : fmt.int(n); },
+  };
+
+  // ---------- saved state (a convenience: the page works without it) ----------
+  const KEY = 'beamline-lab-v1';
+  let state = {};
+  try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') state = o; } catch (e) { state = {}; }
+  let saveTimer = 0;
+  BL.store = {
+    get(k, def) { return state[k] === undefined ? def : state[k]; },
+    set(k, v) { state[k] = v; clearTimeout(saveTimer); saveTimer = setTimeout(BL.store.flush, 400); },
+    flush() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* not fatal */ } },
+    reset() { state = {}; BL.store.flush(); },
+  };
+  window.addEventListener('pagehide', () => BL.store.flush());
+
+  // ---------- toasts ----------
+  BL.toast = function (msg) {
+    const t = h('div', { class: 'toast', text: msg });
+    BL.$('toasts').appendChild(t);
+    setTimeout(() => t.remove(), 2600);
+  };
+  // Save a generated file (text or Blob) on an explicit click. A host page that offers its own save service sets
+  // window.BL_HOST.save(filename, data), which returns true when saved and undefined when it cannot help (and may throw
+  // { code: 'dismissed' } when the person declines); otherwise, for example in the desktop program, a download link.
+  BL.save = async function (filename, data, mime) {
+    if (window.BL_HOST && typeof window.BL_HOST.save === 'function') {
+      try { const r = await window.BL_HOST.save(filename, data); if (r !== undefined) return !!r; }
+      catch (e) { if (e && e.code === 'dismissed') return false; }
+    }
+    try {
+      const blob = data instanceof Blob ? data : new Blob([data], { type: mime || 'application/octet-stream' });
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = filename; a.style.display = 'none'; document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+      return true;
+    } catch (e) { BL.toast('This browser blocked the download. Copy the text instead.'); return false; }
+  };
+  BL.copy = function (text, done) {
+    const ok = () => BL.toast(done || 'Copied');
+    try { navigator.clipboard.writeText(text).then(ok, () => BL.toast('Copy is blocked here. Select the text and copy it by hand.')); }
+    catch (e) { BL.toast('Copy is blocked here. Select the text and copy it by hand.'); }
+  };
+
+  // ---------- theme: charts redraw when the tokens change ----------
+  const themeSubs = new Set();
+  function themeChanged() { cssCache = {}; for (const f of themeSubs) f(); }
+  let cssCache = {};
+  BL.css = function (name) {
+    if (!(name in cssCache)) cssCache[name] = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return cssCache[name];
+  };
+  try {
+    new MutationObserver(themeChanged).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeChanged);
+  } catch (e) { /* older browsers: charts keep the first palette */ }
+  BL.onTheme = f => { themeSubs.add(f); return () => themeSubs.delete(f); };
+
+  // ---------- routing on plain #names: section, or section-argument ----------
+  // Sections sit in groups. A file adds its own section: BL.addSection('beamlab', 'tank', 'Water tank', 20).
+  BL.GROUPS = [['learn', 'Learn'], ['physics', 'Physics lab'], ['beamlab', 'Beam lab'], ['planning', 'Planning'], ['imaging', 'Imaging lab'], ['clinic', 'Brachytherapy'],
+    ['protect', 'Radiation protection'], ['assess', 'Assess'], ['ref', 'Reference']];
+  // Training pathways. A section, module or tutorial may list the roles it serves; with none listed it serves all.
+  BL.ROLES = [['romp', 'Radiation oncology medical physics', 'ROMP'], ['dimp', 'Diagnostic imaging medical physics', 'DIMP'], ['hp', 'Health physics and radiation safety', 'Health physics']];
+  BL.role = () => { const r = BL.store.get('role', null); return BL.ROLES.some(x => x[0] === r) ? r : null; };
+  BL.showAll = () => !!BL.store.get('navAll', false) || !BL.role();
+  BL.serves = (item, role) => { const r = role || BL.role(); return !r || !item || !Array.isArray(item.roles) || !item.roles.length || item.roles.indexOf(r) >= 0; };
+  const roleSubs = new Set();
+  BL.onRole = f => { roleSubs.add(f); return () => roleSubs.delete(f); };
+  BL.setRole = function (r, all) {
+    if (r !== undefined) BL.store.set('role', r);
+    if (all !== undefined) BL.store.set('navAll', !!all);
+    BL.store.flush();
+    for (const f of roleSubs) { try { f(BL.role()); } catch (e) { console.error(e); } }
+    const cur = parseHash(); drawNav(ALIAS[cur.name] || cur.name);
+  };
+  const sections = [];
+  const ALIAS = { module: 'home', assignment: 'assignments', challenge: 'challenges' };
+  BL.addSection = function (group, id, title, order, roles) {
+    const at = sections.findIndex(s => s.id === id), s = { group: group, id: id, title: title, order: order === undefined ? 50 : order, roles: Array.isArray(roles) ? roles : null };
+    if (at >= 0) sections[at] = s; else sections.push(s);
+  };
+  BL.sectionRoles = function (id, roles) { const s = sections.find(x => x.id === id); if (s) s.roles = roles; };
+  BL.alias = function (sub, top) { ALIAS[sub] = top; };          // a sub-page that belongs under another section's tab
+  // sections(group) lists what the navigation shows: for a chosen role only the sections that serve it, unless "show all" is on.
+  BL.sections = function (group, every) { return sections.filter(s => (!group || s.group === group) && (every || BL.showAll() || BL.serves(s))).sort((a, b) => a.order - b.order); };
+  BL.addSection('learn', 'home', 'Syllabus', 10);
+  BL.addSection('physics', 'bench', 'Bench', 10); BL.addSection('physics', 'linac', 'Linac', 20); BL.addSection('physics', 'chamber', 'Chamber lab', 40);
+  BL.addSection('assess', 'questions', 'Questions', 10); BL.addSection('assess', 'assignments', 'Assignments', 20); BL.addSection('assess', 'challenges', 'Challenges', 30);
+  BL.addSection('ref', 'data', 'Data', 10);
+  // One stylesheet per file that needs its own rules: BL.addStyle('tank', '.tank-x { ... }').
+  BL.addStyle = function (id, css) {
+    if (document.getElementById('style-' + id)) return;
+    const s = document.createElement('style'); s.id = 'style-' + id; s.textContent = css; document.head.appendChild(s);
+  };
+  // Registries that any file may add to. Views read them when they are entered, never when the file loads.
+  BL.MODULES = []; BL.TUTORIALS = []; BL.TOPICS = []; BL.SCENES = []; BL.ASSIGNMENTS = []; BL.DRILLS = []; BL.REFS = {}; BL.PRESETS = {};
+  BL.AREAS = [['physics', 'Radiation physics'], ['dosimetry', 'Dosimetry and detectors'], ['machines', 'Treatment machines'], ['beams', 'Photon and electron beams'],
+    ['planning', 'Treatment planning'], ['delivery', 'Delivery techniques'], ['brachy', 'Brachytherapy'], ['imaging', 'Imaging'], ['kv', 'Kilovoltage therapy'],
+    ['particles', 'Protons, ions and MR-linacs'], ['protection', 'Radiation protection'], ['qa', 'Quality and safety'], ['radbio', 'Radiobiology'], ['professional', 'Professional practice'],
+    // diagnostic imaging pathway
+    ['ximaging', 'X-ray imaging'], ['fluoro', 'Fluoroscopy and interventional'], ['mammo', 'Mammography'], ['ctimaging', 'CT imaging'], ['mrimaging', 'MRI'],
+    ['usimaging', 'Ultrasound'], ['nmimaging', 'Nuclear medicine imaging'], ['imagequality', 'Image quality'], ['imagingdose', 'Patient dosimetry in imaging'],
+    ['imagingprotection', 'Protection in imaging'], ['imagingqa', 'Imaging QA programmes'],
+    // health physics pathway
+    ['hpfundamentals', 'Radiation physics for protection'], ['hpdosimetry', 'External dosimetry'], ['hpinternal', 'Internal dosimetry'],
+    ['hpinstruments', 'Instruments and measurement'], ['hpshielding', 'Shielding and source control'], ['hpenvironment', 'Environment, waste and transport'],
+    ['hpemergency', 'Emergencies and accidents'], ['hpregulation', 'Regulation and programmes'], ['hpmedical', 'Medical, industrial and nuclear uses']];
+  const addTo = (list, item, what) => { if (!item || !item.id) throw new Error(what + ' needs an id'); const at = list.findIndex(x => x.id === item.id); if (at >= 0) list[at] = item; else list.push(item); return item; };
+  BL.addModule = m => addTo(BL.MODULES, m, 'A module');
+  BL.addTutorial = t => addTo(BL.TUTORIALS, t, 'A tutorial');
+  BL.addScene = s => addTo(BL.SCENES, s, 'A scene');
+  BL.addAssignment = a => addTo(BL.ASSIGNMENTS, a, 'An assignment');
+  BL.addDrill = d => addTo(BL.DRILLS, d, 'A drill');
+  BL.addTopic = function (key, name, area) { const at = BL.TOPICS.findIndex(t => t[0] === key), t = [key, name, area || 'physics']; if (at >= 0) BL.TOPICS[at] = t; else BL.TOPICS.push(t); };
+  BL.addRefs = function (map) { for (const k of Object.keys(map)) BL.REFS[k] = Object.assign({ key: k }, BL.REFS[k], map[k]); };
+  BL.addPresets = function (view, list) { BL.PRESETS[view] = (BL.PRESETS[view] || []).filter(p => !list.some(q => q.id === p.id)).concat(list); };
+
+  // ---------- activity: the days on which the trainee did something (the streak on the home page) ----------
+  // BL.store 'activity' = { d: { 'YYYY-MM-DD': count }, best }. mark(kind) is called by questions, tutorials, lessons and missions.
+  const dayKey = t => { const d = new Date(t === undefined ? Date.now() : t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  function actLoad() { let a = BL.store.get('activity', null); if (!a || typeof a !== 'object' || Array.isArray(a)) a = {}; if (!a.d || typeof a.d !== 'object' || Array.isArray(a.d)) a.d = {}; if (!(a.best >= 0)) a.best = 0; return a; }
+  function streakOf(days, now) {
+    const d = new Date(now); d.setHours(12, 0, 0, 0);
+    const today = !!days[dayKey(d.getTime())];
+    if (!today) d.setDate(d.getDate() - 1);
+    let n = 0; while (days[dayKey(d.getTime())] && n < 4000) { n++; d.setDate(d.getDate() - 1); }
+    return { current: n, today: today };
+  }
+  BL.activity = {
+    clock: () => Date.now(),
+    day: dayKey,
+    mark(kind) {
+      const a = actLoad(), now = BL.activity.clock(), k = dayKey(now);
+      a.d[k] = (a.d[k] || 0) + 1;
+      const keys = Object.keys(a.d).sort(); if (keys.length > 400) for (const x of keys.slice(0, keys.length - 400)) delete a.d[x];
+      a.best = Math.max(a.best, streakOf(a.d, now).current);
+      if (kind) a.last = String(kind);
+      BL.store.set('activity', a);
+      return k;
+    },
+    days() { return Object.assign({}, actLoad().d); },
+    // { current: days in a row up to today (or up to yesterday while today is still open), today: active today, best }
+    streak(now) { const a = actLoad(), s = streakOf(a.d, now === undefined ? BL.activity.clock() : now); s.best = Math.max(a.best, s.current); return s; },
+  };
+
+  // ---------- missions: short goals on a section, with up to three stars (DESIGN.md, "Missions") ----------
+  // BL.addMission({ id, section, title, goal, level, roles, preset, steps, hint, learn, stars, auto }) registers one at load time.
+  // The section's own code calls BL.missions.step, .progress and .complete when the trainee's action meets the goal; the
+  // workbench shows the section's missions in its dock (ui.js). Only the active mission listens, unless it is `auto` (the
+  // learning-page missions, which count whatever page the trainee is on). Saved under BL.store 'missions' =
+  // { active, m: { id: { s: first start, d: first done, st: best stars, b: best result, r: this run's start, k: steps ticked,
+  // p: progress, pn: progress note, c: this run's result } } }, so the progress file carries it.
+  BL.MISSIONS = [];
+  let mSeq = 0;
+  BL.addMission = function (m) {
+    if (!m || typeof m !== 'object' || !m.id) throw new Error('A mission needs an id');
+    if (typeof m.section !== 'string' || !/^[a-z]+$/.test(m.section)) throw new Error('Mission ' + m.id + ' needs a section (the route it lives on)');
+    const x = Object.assign({}, m), old = BL.MISSIONS.find(y => y.id === m.id);
+    x.id = String(x.id); x.title = String(x.title || x.id); x.goal = x.goal ? String(x.goal) : '';
+    x.level = [1, 2, 3].indexOf(+x.level) >= 0 ? +x.level : 1;
+    x.steps = Array.isArray(x.steps) ? x.steps.map(String) : [];
+    x.stars = Array.isArray(x.stars) ? x.stars.slice(0, 3).map(String) : [];
+    x.roles = Array.isArray(x.roles) && x.roles.length ? x.roles.slice() : null;
+    x.preset = x.preset === undefined || x.preset === null || x.preset === '' ? null : String(x.preset);
+    x.auto = !!x.auto; x._n = old ? old._n : ++mSeq;
+    return addTo(BL.MISSIONS, x, 'A mission');
+  };
+  const MKEY = 'missions';
+  function mLoad() {
+    let s = BL.store.get(MKEY, null);
+    if (!s || typeof s !== 'object' || Array.isArray(s)) s = {};
+    if (!s.m || typeof s.m !== 'object' || Array.isArray(s.m)) s.m = {};
+    if (typeof s.active !== 'string') s.active = null;
+    return s;
+  }
+  const mPut = s => BL.store.set(MKEY, s);
+  const mGet = id => BL.MISSIONS.find(x => x.id === id) || null;
+  const mSubs = new Set();
+  const mEmit = ev => { for (const f of Array.from(mSubs)) { try { f(ev); } catch (e) { console.error(e); } } };
+  const mLive = (m, s) => !!m && (m.auto || s.active === m.id);
+  const mRec = (s, id) => s.m[id] || (s.m[id] = { s: Date.now(), r: Date.now() });
+  const secVisible = id => !!BL.views[id] && sections.some(q => q.id === id) && BL.sections(null).some(q => q.id === id);
+  const secGroup = id => { const q = sections.find(x => x.id === id); return q ? q.group : null; };
+  BL.missions = {
+    KEY: MKEY,
+    get: mGet,
+    // the missions of a section (or of every section), for the chosen pathway unless `every` (or "show all sections") is set
+    list(section, every) {
+      return BL.MISSIONS.filter(m => (!section || m.section === section) && (every || BL.showAll() || BL.serves(m))).sort((a, b) => a.level - b.level || a._n - b._n);
+    },
+    active() { const s = mLoad(); return s.active && mGet(s.active) ? s.active : null; },
+    // { started, done, stars (best, 0 to 3), best: { stars, value, unit, note, t }, progress (0 to 1), steps: [ticked], active, result (this run), note }
+    state(id) {
+      const s = mLoad(), e = s.m[id] || {}, m = mGet(id), n = m ? m.steps.length : 0, act = s.active === id;
+      const k = []; for (let i = 0; i < n; i++) k.push(!!(Array.isArray(e.k) && e.k[i]));
+      const run = e.c ? 1 : Math.max(0, Math.min(1, Math.max(+e.p || 0, n ? k.filter(Boolean).length / n : 0)));
+      return { started: !!e.s, done: !!e.d, stars: e.st || 0, best: e.b ? Object.assign({}, e.b) : null, progress: e.d && !act ? 1 : run,
+        steps: k, active: act, result: e.c ? Object.assign({}, e.c) : null, note: e.pn || '' };
+    },
+    // start (or replay) a mission: it becomes the active one and its preset is loaded (go: false only marks it)
+    start(id, o) {
+      const m = mGet(id); if (!m) return false;
+      const s = mLoad(), e = s.m[id] || (s.m[id] = {});
+      if (!e.s) e.s = Date.now();
+      e.r = Date.now(); e.k = []; e.p = 0; e.pn = ''; e.c = null;
+      s.active = id; mPut(s); BL.activity.mark('mission');
+      mEmit({ type: 'start', id: id, mission: m });
+      if (!(o && o.go === false) && BL.views[m.section]) { const cur = parseHash(); if (m.preset || cur.name !== m.section) BL.go(m.section + (m.preset ? '-' + m.preset : '')); }
+      return true;
+    },
+    stop() { const s = mLoad(), id = s.active; if (!id) return false; s.active = null; mPut(s); mEmit({ type: 'stop', id: id, mission: mGet(id) }); return true; },
+    // tick a checklist step (0-based); quiet unless the mission is active
+    step(id, index) {
+      const m = mGet(id), s = mLoad(), i = Math.floor(+index);
+      if (!mLive(m, s) || !(i >= 0) || i >= m.steps.length) return false;
+      const e = mRec(s, id); if (!Array.isArray(e.k)) e.k = [];
+      if (e.k[i]) return false;
+      e.k[i] = true; mPut(s); BL.activity.mark('mission');
+      mEmit({ type: 'step', id: id, index: i, mission: m });
+      return true;
+    },
+    // partial progress, 0 to 1, with an optional note ("2 of 3 depths"); quiet unless the mission is active
+    progress(id, fraction, note) {
+      const m = mGet(id), s = mLoad();
+      if (!mLive(m, s) || !isFinite(+fraction) || fraction === null) return false;
+      const e = mRec(s, id), v = Math.max(0, Math.min(1, +fraction)), nt = note === undefined || note === null ? '' : String(note);
+      if (e.p === v && (e.pn || '') === nt) return false;
+      e.p = v; e.pn = nt; mPut(s);
+      mEmit({ type: 'progress', id: id, progress: v, note: nt, mission: m });
+      return true;
+    },
+    // the goal is met: { stars 1 to 3, value, unit, note }. Idempotent: the same or fewer stars in this run change nothing; the
+    // best result is kept. Quiet (returns false) unless the mission is active.
+    complete(id, o) {
+      const m = mGet(id), s = mLoad();
+      if (!mLive(m, s)) return false;
+      o = o || {};
+      const e = mRec(s, id), raw = o.stars;
+      const st = raw !== undefined && raw !== null && raw !== '' && isFinite(+raw) ? Math.max(1, Math.min(3, Math.round(+raw))) : (m.stars.length ? 1 : 3);
+      if (e.c && st <= (e.c.stars || 0)) return false;
+      const val = typeof o.value === 'number' ? (isFinite(o.value) ? o.value : null) : o.value === undefined || o.value === null ? null : String(o.value);
+      const rec = { stars: st, value: val, unit: o.unit ? String(o.unit) : '', note: o.note ? String(o.note) : '', t: Date.now() };
+      const first = !e.d, better = st > (e.st || 0);
+      e.c = rec; e.p = 1;
+      if (first) e.d = rec.t;
+      if (better) { e.st = st; e.b = rec; }
+      if (m.steps.length) e.k = m.steps.map(() => true);
+      mPut(s); BL.store.flush(); BL.activity.mark('mission');
+      mEmit({ type: 'complete', id: id, mission: m, stars: st, first: first, better: better, result: rec });
+      return true;
+    },
+    // the mission to suggest after this one: the next open one in the same section, then the same area, then anywhere
+    next(id) {
+      const m = mGet(id), s = mLoad(), all = BL.missions.list(null), sec = m ? m.section : null, g = sec ? secGroup(sec) : null;
+      const open = x => x.id !== id && !x.auto && !(s.m[x.id] && s.m[x.id].d);
+      return all.find(x => x.section === sec && open(x)) || all.find(x => g && x.section !== sec && secGroup(x.section) === g && open(x) && secVisible(x.section))
+        || all.find(x => open(x) && secVisible(x.section)) || null;
+    },
+    // totals over a list of missions (default: every mission for the pathway)
+    summary(list) {
+      const L = list || BL.missions.list(null), s = mLoad(); let done = 0, stars = 0, started = 0, three = 0;
+      for (const m of L) { const e = s.m[m.id]; if (!e) continue; if (e.s) started++; if (e.d) done++; stars += e.st || 0; if (e.st === 3) three++; }
+      return { total: L.length, done: done, stars: stars, max: 3 * L.length, started: started, three: three };
+    },
+    on(fn) { if (typeof fn === 'function') mSubs.add(fn); return () => mSubs.delete(fn); },
+    // forget one mission's record (or every record with no id): for "start again" and for tests
+    reset(id) { const s = mLoad(); if (id) { delete s.m[id]; if (s.active === id) s.active = null; } else { s.m = {}; s.active = null; } mPut(s); mEmit({ type: 'reset', id: id || null }); },
+  };
+
+  // ---------- places: the simulators, tutorials and modules opened most recently ("continue where you left off") ----------
+  const PLACE_GROUPS = ['physics', 'beamlab', 'planning', 'imaging', 'clinic', 'protect'];
+  function notePlace(r) {
+    const sec = sections.find(s => s.id === r.name), isPlace = (sec && PLACE_GROUPS.indexOf(sec.group) >= 0) || (r.arg && (r.name === 'tutorial' || r.name === 'module' || r.name === 'challenge'));
+    if (!isPlace) return;
+    const route = r.name + (r.arg ? '-' + r.arg : ''), key = r.name === 'tutorial' || r.name === 'module' ? route : r.name;
+    let list = BL.store.get('places', []); if (!Array.isArray(list)) list = [];
+    list = [{ r: route, t: Date.now() }].concat(list.filter(p => p && typeof p.r === 'string' && (p.r.indexOf('tutorial-') === 0 || p.r.indexOf('module-') === 0 ? p.r : p.r.split('-')[0]) !== key)).slice(0, 8);
+    BL.store.set('places', list);
+  }
+  BL.places = () => { const l = BL.store.get('places', []); return Array.isArray(l) ? l.filter(p => p && typeof p.r === 'string') : []; };
+  BL.navSeq = 0;
+
+  let current = null;
+  function parseHash() {
+    const raw = (location.hash || '').replace(/^#/, '');
+    const m = raw.match(/^([a-z]+)(?:-([a-z0-9-]+))?$/);
+    if (!m || !BL.views[m[1]]) return { name: 'home', arg: '' };
+    return { name: m[1], arg: m[2] || '' };
+  }
+  // The navigation (#nav, the sidebar): every group (area) that has sections for the chosen pathway, as a button that opens
+  // and closes the list of its sections. The group of the current section opens; one the trainee opened or closed keeps
+  // its state (BL.store navOpen). Exactly one element per group carries data-g. The breadcrumb (#crumbs) says where you
+  // are: area, then section (a link back to the section when a set-up or a sub-page is open).
+  let navGroup = null;
+  function drawNav(top) {
+    const nav = BL.$('nav'), crumbs = BL.$('crumbs'), sec = sections.find(s => s.id === top), g = sec ? sec.group : null;
+    const icon = (name, o) => { try { return BL.ui && BL.ui.icon ? BL.ui.icon(name, o) : null; } catch (e) { return null; } };
+    const icons = (BL.ui && BL.ui.GROUP_ICON) || {};
+    let open = BL.store.get('navOpen', {});
+    if (!open || typeof open !== 'object') open = {};
+    if (g && g !== navGroup) { navGroup = g; if (open[g] === false) { open = Object.assign({}, open); delete open[g]; BL.store.set('navOpen', open); } }
+    if (nav) {
+      clear(nav);
+      for (const gr of BL.GROUPS) {
+        const list = BL.sections(gr[0]).filter(s => BL.views[s.id]);
+        if (!list.length) continue;
+        const isOpen = open[gr[0]] === undefined ? gr[0] === g : !!open[gr[0]], lid = 'nav-list-' + gr[0];
+        const btn = h('button', { type: 'button', class: 'side-gh' + (gr[0] === g ? ' is-current' : ''), id: 'nav-g-' + gr[0], 'data-g': gr[0], 'aria-expanded': String(isOpen), 'aria-controls': lid },
+          icon(icons[gr[0]] || 'book', { size: 18, class: 'side-gi' }), h('span', { class: 'side-gt', text: gr[1] }), icon('chevron-down', { size: 16, class: 'side-chev' }));
+        const ul = h('ul', { class: 'side-list', id: lid, hidden: !isOpen },
+          list.map(s => h('li', null, h('a', { class: 'side-link', href: '#' + s.id, 'data-s': s.id, 'aria-current': s.id === top ? 'page' : null, text: s.title }))));
+        btn.addEventListener('click', () => {
+          const on = btn.getAttribute('aria-expanded') !== 'true', o = Object.assign({}, BL.store.get('navOpen', {}));
+          btn.setAttribute('aria-expanded', String(on)); ul.hidden = !on; o[gr[0]] = on; BL.store.set('navOpen', o);
+        });
+        nav.appendChild(h('div', { class: 'side-group' }, btn, ul));
+      }
+    }
+    if (crumbs) {
+      clear(crumbs);
+      const gr = BL.GROUPS.find(x => x[0] === g), r = parseHash(), atRoot = !!sec && r.name === sec.id && !r.arg;
+      const own = !sec && top ? (BL.views[top] && BL.views[top].title) || top.charAt(0).toUpperCase() + top.slice(1) : '';
+      crumbs.appendChild(h('ol', null, gr ? h('li', { class: 'crumb-area', text: gr[1] }) : null,
+        sec ? h('li', { class: 'crumb-sec' }, atRoot ? h('span', { 'aria-current': 'page', text: sec.title }) : h('a', { href: '#' + sec.id, text: sec.title }))
+          : own ? h('li', { class: 'crumb-sec' }, h('span', { 'aria-current': 'page', text: own })) : null));
+    }
+  }
+  function navigate() {
+    const r = parseHash(), view = BL.views[r.name];
+    if (current && current.leave) { try { current.leave(); } catch (e) { console.error(e); } }
+    current = view;
+    try { document.documentElement.setAttribute('data-route', r.name); } catch (e) { /* the attribute only styles the shell */ }
+    drawNav(ALIAS[r.name] || r.name);
+    const root = clear(BL.$('view'));
+    BL.navSeq++;
+    try { view.enter(root, r.arg); try { notePlace(r); } catch (e2) { /* the list of places is a convenience */ } }
+    catch (e) {
+      console.error(e);
+      clear(root).appendChild(h('div', { class: 'wrap' }, h('div', { class: 'callout warn' }, h('b', { text: 'This section failed to open. ' }), 'The rest of the program still works. Details: ' + (e && e.message ? e.message : String(e)))));
+      if (BL.onViewError) BL.onViewError(r.name, e);
+    }
+    window.scrollTo(0, 0);
+  }
+  BL.route = () => parseHash();
+  BL.go = function (name) { if (location.hash === '#' + name) navigate(); else location.hash = name; };
+  BL.start = function () {
+    window.addEventListener('hashchange', navigate);
+    navigate();
+  };
+
+  // ---------- charts ----------
+  // spec: { x: { label, name, unit, min, max, log }, y: { label, name, unit, min, max, log, decades },
+  //   series: [{ name, color, pts: [[x, y], ...], type: 'line' | 'step' | 'bars', dash, width, fill,
+  //              band: [[x, lo, hi], ...], bandStyle: 'area' | 'bars', markers: true | 'circle' | 'square' | 'triangle' | 'diamond' }],
+  //   marks: [{ x, label, color }], legendAlways, label, empty, file,
+  //   diff: { label, unit, name, series: [...], min, max, symmetric, share } }   (a second panel below, sharing x)
+  // options: new BL.Chart(el, { aspect, maxH, minH, screen: true for a chart drawn on the dark stage })
+  // The legend hides and shows series; a crosshair lists every series at that x (arrow keys move it when the chart has
+  // focus); dragging across the plot zooms in x (double-click or "Reset zoom" to undo); the menu copies CSV or saves a PNG.
+  const SUPER = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+  const pow10 = e => '10' + String(e).split('').map(ch => SUPER[ch] || ch).join('');
+  function niceStep(span, n) { const raw = span / Math.max(1, n), mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag; return (f < 1.4 ? 1 : f < 2.2 ? 2 : f < 3.1 ? 2.5 : f < 7 ? 5 : 10) * mag; }
+  function niceTicks(lo, hi, n) {
+    const span = hi - lo, out = [];
+    if (!(span > 0)) { out.push(lo); out.step = 1; return out; }
+    const step = niceStep(span, n);
+    for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-9; v += step) out.push(Math.abs(v) < step * 1e-9 ? 0 : +v.toPrecision(12));
+    out.step = step;
+    return out;
+  }
+  function logTicks(lo, hi) {
+    const out = [], minor = [];
+    for (let p = Math.floor(Math.log10(lo)); p <= Math.ceil(Math.log10(hi)); p++) {
+      const v = Math.pow(10, p); if (v >= lo * 0.999 && v <= hi * 1.001) out.push(v);
+      for (let k = 2; k <= 9; k++) { const m = k * v; if (m > lo && m < hi) minor.push(m); }
+    }
+    out.minor = minor; out.log = true;
+    return out;
+  }
+  // one formatter for all the ticks of an axis: the same number of decimals, a real minus sign, separators for thousands
+  function tickFormat(ticks) {
+    if (ticks.log) { const span = ticks.length ? Math.log10(ticks[ticks.length - 1] / ticks[0]) : 0; return v => (v >= 1e4 || v < 1e-2 || span > 4 ? pow10(Math.round(Math.log10(v))) : fmt.sig(v, 3)); }
+    const st = ticks.step || 1, big = ticks.some(v => Math.abs(v) >= 1e6), tiny = st < 1e-4;
+    if (big || tiny) return v => { if (v === 0) return '0'; const e = Math.floor(Math.log10(Math.abs(v))), d = Math.max(0, Math.min(3, Math.round(e - Math.log10(st)))); return v.toExponential(d).replace('e+', 'e').replace(/-/g, '−'); };
+    const m = st / Math.pow(10, Math.floor(Math.log10(st) + 1e-9)), dec = Math.max(0, -Math.floor(Math.log10(st) + 1e-9) + (Math.abs(m - 2.5) < 1e-6 ? 1 : 0));
+    return v => (v === 0 ? '0' : (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-AU', { minimumFractionDigits: dec, maximumFractionDigits: dec }));
+  }
+  const tickText = v => (v === 0 ? '0' : Math.abs(v) >= 1e4 || Math.abs(v) < 1e-3 ? v.toExponential(0).replace('e+', 'e') : fmt.sig(v, 4));
+  const axisText = A => { const l = A.label || '', u = A.unit || ''; return !u || !l ? l || (u ? '(' + u + ')' : '') : l.indexOf(u) >= 0 ? l : l + ' (' + u + ')'; };
+  const sorted = new WeakMap();
+  function isSorted(pts) { if (sorted.has(pts)) return sorted.get(pts); let ok = true; for (let i = 1; i < pts.length; i++) if (!(pts[i][0] >= pts[i - 1][0])) { ok = false; break; } sorted.set(pts, ok); return ok; }
+  // the value of a series at x: straight-line interpolation (a step for 'step', the nearest bar for 'bars'); NaN outside
+  function valueAt(pts, x, type, col) {
+    const n = pts.length, k = col || 1;
+    if (!n) return NaN;
+    if (type === 'bars' || !isSorted(pts)) { let best = null, bd = Infinity; for (const p of pts) { const d = Math.abs(p[0] - x); if (d < bd) { bd = d; best = p; } } const sp = n > 1 ? Math.abs(pts[n - 1][0] - pts[0][0]) / (n - 1) : Infinity; return best && bd <= 0.6 * sp ? best[k] : NaN; }
+    if (x < pts[0][0] || x > pts[n - 1][0]) return NaN;
+    let lo = 0, hi = n - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (pts[m][0] <= x) lo = m; else hi = m; }
+    if (type === 'step') return pts[x >= pts[hi][0] ? hi : lo][k];
+    const a = pts[lo], b = pts[hi], d = b[0] - a[0];
+    return d > 0 ? a[k] + (x - a[0]) / d * (b[k] - a[k]) : a[k];
+  }
+  const csvCell = v => { const s = typeof v === 'number' ? (isFinite(v) ? String(+v.toPrecision(7)) : '') : String(v === undefined || v === null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  class Chart {
+    constructor(el, opts) {
+      const o = opts || {};
+      this.el = el; el.classList.add('chart');
+      if (o.screen) el.classList.add('on-screen');
+      this.opts = o; this.screen = !!o.screen;
+      this.aspect = o.aspect || 0.5; this.maxH = o.maxH || 320; this.minH = o.minH || 170;
+      this.legend = h('div', { class: 'chart-legend', role: 'group', 'aria-label': 'Series: press to hide or show' });
+      this.tools = h('div', { class: 'chart-tools' });
+      this.top = h('div', { class: 'chart-top' }, this.legend, this.tools);
+      this.canvas = h('canvas', { role: 'img', tabindex: '0' });
+      this.tip = h('div', { class: 'chart-tip', hidden: true });
+      this.live = h('div', { class: 'sr', 'aria-live': 'polite' });
+      el.appendChild(this.top); el.appendChild(this.canvas); el.appendChild(this.tip); el.appendChild(this.live);
+      this.spec = null; this.hover = null; this.hidden = new Set(); this.zoomX = null; this.sel = null; this.geo = null; this.dead = false;
+      const icon = n => (BL.ui && BL.ui.icon ? BL.ui.icon(n, { size: 15 }) : null);
+      this.resetBtn = h('button', { type: 'button', class: 'btn small quiet', hidden: true, title: 'Show the whole x range again (or double-click the chart)', on: { click: () => this.resetZoom() } }, icon('fit'), 'Reset zoom');
+      this.menuBtn = h('button', { type: 'button', class: 'btn small quiet icon-only', 'aria-label': 'Export this chart', title: 'Export: copy the data as CSV or save a picture', 'aria-haspopup': 'menu', 'aria-expanded': 'false', on: { click: ev => { ev.stopPropagation(); this.toggleMenu(); } } }, icon('download') || '⋯');
+      this.menu = h('div', { class: 'chart-menu', role: 'menu', hidden: true },
+        h('button', { type: 'button', role: 'menuitem', on: { click: () => { this.toggleMenu(false); BL.copy(this.csv(), 'Copied the chart data as CSV: paste it into a spreadsheet'); } } }, icon('copy'), 'Copy data as CSV'),
+        h('button', { type: 'button', role: 'menuitem', on: { click: () => { this.toggleMenu(false); this.downloadPNG(); } } }, icon('image'), 'Download as PNG'));
+      this.tools.appendChild(this.resetBtn); this.tools.appendChild(this.menuBtn); this.el.appendChild(this.menu);
+      this.closeMenu = ev => { if (!this.menu.hidden && !this.menu.contains(ev.target) && ev.target !== this.menuBtn) this.toggleMenu(false); };
+      this.menu.addEventListener('keydown', ev => { if (ev.key === 'Escape') { this.toggleMenu(false); this.menuBtn.focus(); } });
+      this.off = BL.onTheme(() => { this.dirty = true; this.drawLegend(); this.draw(); });
+      if (window.ResizeObserver) { this.ro = new ResizeObserver(() => { const w = this.el.clientWidth || 0; if (Math.abs(w - (this.lastW || 0)) > 0.5) { this.dirty = true; this.draw(); } }); this.ro.observe(el); }
+      const can = this.canvas, pos = ev => { const r = can.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+      can.style.touchAction = 'pan-y';
+      can.addEventListener('pointerdown', ev => {
+        const p = pos(ev), g = this.geo;
+        if (!g || ev.button > 0 || ev.pointerType === 'touch' || p[0] < g.L || p[0] > g.L + g.pw || p[1] < g.T || p[1] > g.bottom) return;
+        this.sel = { a: p[0], b: p[0], id: ev.pointerId }; try { can.setPointerCapture(ev.pointerId); } catch (e) { /* not essential */ }
+      });
+      can.addEventListener('pointermove', ev => { const p = pos(ev); this.hover = p; this.keyX = null; if (this.sel) this.sel.b = p[0]; this.draw(); });
+      can.addEventListener('pointerup', ev => { const s = this.sel; this.sel = null; if (s && Math.abs(s.b - s.a) > 8) this.zoomTo(s.a, s.b); else this.draw(); });
+      can.addEventListener('pointercancel', () => { this.sel = null; this.draw(); });
+      can.addEventListener('pointerleave', () => { if (this.sel) return; this.hover = null; this.draw(); });
+      can.addEventListener('dblclick', () => this.resetZoom());
+      can.addEventListener('keydown', ev => {
+        const g = this.geo; if (!g) return;
+        const k = ev.key, step = g.pw * (ev.shiftKey ? 0.1 : 0.02);
+        let x = this.hover ? this.hover[0] : g.L + g.pw / 2;
+        if (k === 'ArrowRight') x += step; else if (k === 'ArrowLeft') x -= step; else if (k === 'Home') x = g.L; else if (k === 'End') x = g.L + g.pw;
+        else if (k === 'Escape') { this.hover = null; this.draw(); return; } else return;
+        ev.preventDefault(); x = Math.max(g.L, Math.min(g.L + g.pw, x));
+        this.hover = [x, g.T + g.ph * 0.35]; this.keyX = true; this.draw();
+      });
+      can.addEventListener('blur', () => { if (this.keyX) { this.hover = null; this.keyX = null; this.draw(); } });
+    }
+    destroy() { this.dead = true; this.off(); if (this.ro) this.ro.disconnect(); document.removeEventListener('pointerdown', this.closeMenu); }
+    set(spec) { this.spec = spec; this.dirty = true; if (this.zoomX && spec && spec.keepZoom === false) this.zoomX = null; this.drawLegend(); this.draw(); }
+    col(c) { const t = c || '--s1'; return BL.css(this.screen && /^--s[1-4]$/.test(t) ? '--ss' + t.slice(3) : t) || t; }
+    visible(list) { return (list || []).filter(s => !(s.name && this.hidden.has(s.name))); }
+    drawLegend() {
+      clear(this.legend);
+      if (!this.spec) return;
+      const s = this.spec.series.filter(x => x.name).concat(this.spec.diff && this.spec.diff.series ? this.spec.diff.series.filter(x => x.name && !this.spec.series.some(y => y.name === x.name)) : []);
+      this.legend.hidden = s.length < 2 && !this.spec.legendAlways;
+      for (const x of s) {
+        const c = this.col(x.color), i = h('i');
+        i.style.background = x.dash ? 'repeating-linear-gradient(90deg,' + c + ' 0 4px,transparent 4px 7px)' : c;
+        if (x.markers) { i.style.height = '7px'; i.style.width = '7px'; i.style.borderRadius = '50%'; }
+        const on = !this.hidden.has(x.name);
+        this.legend.appendChild(h('button', { type: 'button', 'aria-pressed': String(on), title: (on ? 'Hide ' : 'Show ') + x.name, on: { click: () => { if (this.hidden.has(x.name)) this.hidden.delete(x.name); else this.hidden.add(x.name); this.dirty = true; this.drawLegend(); this.draw(); } } }, i, x.name));
+      }
+    }
+    toggleMenu(on) {
+      const show = on === undefined ? this.menu.hidden : !!on;
+      this.menu.hidden = !show; this.menuBtn.setAttribute('aria-expanded', String(show));
+      if (show) { document.addEventListener('pointerdown', this.closeMenu); const f = this.menu.querySelector('button'); if (f) try { f.focus(); } catch (e) { /* ignore */ } } else document.removeEventListener('pointerdown', this.closeMenu);
+    }
+    zoomTo(pa, pb) {
+      const g = this.geo; if (!g) return;
+      const inv = px => { const f = Math.max(0, Math.min(1, (px - g.L) / g.pw)); return g.lx ? g.x0 * Math.pow(g.x1 / g.x0, f) : g.x0 + f * (g.x1 - g.x0); };
+      const a = inv(Math.min(pa, pb)), b = inv(Math.max(pa, pb));
+      if (b > a) { this.zoomX = [a, b]; this.resetBtn.hidden = false; this.dirty = true; }
+      this.draw();
+    }
+    resetZoom() { if (!this.zoomX) return; this.zoomX = null; this.resetBtn.hidden = true; this.dirty = true; this.draw(); }
+    // the data of the visible series as CSV: one x column when the series share their x values, otherwise x and y per series
+    csv() {
+      const spec = this.spec; if (!spec) return '';
+      const X = spec.x || {}, Y = spec.y || {}, xn = (X.name || X.label || 'x') + (X.unit ? ' (' + X.unit + ')' : ''), list = this.visible(spec.series).filter(s => s.pts && s.pts.length);
+      const D = spec.diff, dl = D ? this.visible(D.series || []).filter(s => s.pts && s.pts.length) : [];
+      const all = list.map(s => [s, Y]).concat(dl.map(s => [s, { unit: D.unit }]));
+      if (!all.length) return '';
+      const name = (s, A, i) => (s[0].name || A.name || 'series ' + (i + 1)) + (A.unit ? ' (' + A.unit + ')' : '');
+      const same = all.every(q => q[0].pts.length === all[0][0].pts.length && q[0].pts.every((p, i) => p[0] === all[0][0].pts[i][0]));
+      const lines = [];
+      if (same) { lines.push([xn].concat(all.map((q, i) => name(q, q[1], i))).map(csvCell).join(',')); all[0][0].pts.forEach((p, i) => lines.push([p[0]].concat(all.map(q => q[0].pts[i][1])).map(csvCell).join(','))); }
+      else { lines.push(['series', xn, 'value'].map(csvCell).join(',')); all.forEach((q, i) => { for (const p of q[0].pts) lines.push([name(q, q[1], i), p[0], p[1]].map(csvCell).join(',')); }); }
+      return lines.join('\n') + '\n';
+    }
+    // a PNG of the chart with its legend, at twice the size on screen; resolves with the blob (and starts a download)
+    downloadPNG(noSave) {
+      const w = this.lastW || this.el.clientWidth || 640, H = this.lastH || 320, k = 2, cv = document.createElement('canvas');
+      const names = this.spec ? this.visible(this.spec.series).filter(s => s.name) : [], lh = names.length ? 24 : 0;
+      cv.width = Math.round(w * k); cv.height = Math.round((H + lh + 12) * k);
+      const c = cv.getContext('2d');
+      c.setTransform(k, 0, 0, k, 0, 0);
+      c.fillStyle = BL.css(this.screen ? '--screen' : '--surface') || '#fff'; c.fillRect(0, 0, w, H + lh + 12);
+      let x = 12; c.font = '12px ' + BL.css('--font-b'); c.textBaseline = 'middle';
+      for (const s of names) { c.fillStyle = this.col(s.color); c.fillRect(x, 12, 16, 3); c.fillStyle = BL.css(this.screen ? '--screen-ink' : '--ink-2'); c.fillText(s.name, x + 22, 13.5); x += 30 + c.measureText(s.name).width; }
+      c.translate(0, lh + 6);
+      this.render(c, w, H, k, true);
+      const slug = String((this.spec && (this.spec.file || this.spec.label)) || 'chart').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'chart';
+      return new Promise(res => {
+        const done = blob => {
+          if (blob && !noSave) { try { const url = URL.createObjectURL(blob), a = h('a', { href: url, download: 'beamline-' + slug + '.png' }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); } catch (e) { BL.toast('This browser would not save the picture.'); } }
+          res(blob || null);
+        };
+        try { cv.toBlob(done, 'image/png'); } catch (e) { BL.toast('This browser would not make the picture.'); res(null); }
+      });
+    }
+    draw() {
+      const spec = this.spec, can = this.canvas;
+      if (!spec || this.dead) return;
+      const w = Math.max(160, this.el.clientWidth || 320), main = Math.round(Math.max(this.minH, Math.min(this.maxH, w * this.aspect)));
+      const D = spec.diff && spec.diff.series ? spec.diff : null, hh = main + (D ? Math.round(Math.max(110, main * (D.share || 0.42))) : 0), dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+      if (can.width !== Math.round(w * dpr) || can.height !== Math.round(hh * dpr)) { can.width = Math.round(w * dpr); can.height = Math.round(hh * dpr); this.dirty = true; }
+      can.style.height = hh + 'px';
+      this.lastW = w; this.lastH = hh; this.mainH = main;
+      const c = can.getContext('2d');
+      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, hh);
+      this.render(c, w, hh, dpr, false);
+      can.setAttribute('aria-label', (spec.label || 'Chart') + (this.zoomX ? ' (zoomed in)' : ''));
+    }
+    // draws everything; exporting leaves out the crosshair and the tooltip
+    render(c, w, hh, dpr, exporting) {
+      const spec = this.spec, D = spec.diff && spec.diff.series ? spec.diff : null, scr = this.screen;
+      const ink3 = BL.css(scr ? '--screen-dim' : '--ink-3'), ink2 = BL.css(scr ? '--screen-dim' : '--ink-2'), ink = BL.css(scr ? '--screen-ink' : '--ink');
+      const grid = BL.css(scr ? '--screen-grid' : '--grid'), axis = BL.css(scr ? '--screen-line' : '--axis'), surf = BL.css(scr ? '--screen' : '--surface');
+      const fm = BL.css('--font-m'), fb = BL.css('--font-b'), fd = BL.css('--font-d');
+      const hair = Math.max(1, Math.round(dpr * 0.6)) / dpr, snap = (v, lw) => { const d = Math.round(lw * dpr); return Math.round(v * dpr) / dpr + (d % 2 ? 0.5 / dpr : 0); };
+      const X = spec.x || {}, Y = spec.y || {}, vis = this.visible(spec.series), base = vis.length ? vis : spec.series;
+      // ranges
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, any = false;
+      const zx = this.zoomX;
+      for (const s of spec.series) for (const p of s.pts) { if (!isFinite(p[0]) || !isFinite(p[1]) || (Y.log && !(p[1] > 0))) continue; if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; }
+      if (X.min !== undefined) x0 = X.min; if (X.max !== undefined) x1 = X.max;
+      if (zx) { x0 = zx[0]; x1 = zx[1]; }
+      const inX = x => (zx ? x >= x0 - (x1 - x0) * 0.02 && x <= x1 + (x1 - x0) * 0.02 : true);
+      for (const s of base) {
+        for (const p of s.pts) { if (!isFinite(p[0]) || !isFinite(p[1]) || (Y.log && !(p[1] > 0)) || !inX(p[0])) continue; any = true; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+        if (s.band) for (const b of s.band) { if (!inX(b[0])) continue; if (isFinite(b[1]) && (!Y.log || b[1] > 0) && b[1] < y0) y0 = b[1]; if (isFinite(b[2]) && b[2] > y1) y1 = b[2]; }
+      }
+      if (!Y.log && y0 > 0 && Y.min === undefined) y0 = 0;
+      if (Y.min !== undefined) y0 = Y.min; if (Y.max !== undefined) y1 = Y.max; else if (!Y.log && any) y1 = y1 + (y1 - y0) * 0.06;
+      if (Y.log && any) { if (Y.min === undefined) y0 = Math.max(y0, y1 * (Y.decades ? Math.pow(10, -Y.decades) : 1e-4)); y1 *= 1.6; y0 /= 1.3; }
+      // layout: the y label sits above the plot, left aligned; x ticks and label below the lowest panel
+      const yt = Y.log && any ? logTicks(y0, y1) : niceTicks(y0, y1, 5), yf = tickFormat(yt);
+      c.font = '11px ' + fm;
+      let lw = 0; for (const v of yt) lw = Math.max(lw, c.measureText(yf(v)).width);
+      const dmain = this.mainH || hh, T = 26, Bm = 40, L = Math.max(42, Math.ceil(lw) + 14), R = 16, pw = Math.max(40, w - L - R);
+      const gap = D ? 30 : 0, ph = D ? Math.max(40, dmain - 8 - T) : Math.max(40, hh - T - Bm), T2 = T + ph + gap, ph2 = D ? Math.max(48, hh - T2 - Bm) : 0, bottom = D ? T2 + ph2 : T + ph;
+      const ok = any && x1 > x0 && y1 > y0;
+      const lx = X.log, ly = Y.log;
+      const sx = v => L + pw * (lx ? Math.log(v / x0) / Math.log(x1 / x0) : (v - x0) / (x1 - x0));
+      const sy = v => T + ph - ph * (ly ? Math.log(v / y0) / Math.log(y1 / y0) : (v - y0) / (y1 - y0));
+      this.geo = { L: L, T: T, pw: pw, ph: ph, bottom: bottom, x0: x0, x1: x1, lx: lx, ok: ok };
+      this.map = { sx: sx, x0: x0, x1: x1, L: L, pw: pw, lx: lx };
+      if (!ok) {
+        c.fillStyle = ink3; c.font = '13px ' + fb; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText(vis.length || !spec.series.length ? spec.empty || 'Run the beam to fill this in.' : 'Every series is hidden: press a name above to show it.', L + pw / 2, T + ph / 2);
+        c.strokeStyle = axis; c.lineWidth = 1; c.beginPath(); c.moveTo(snap(L, 1), T); c.lineTo(snap(L, 1), snap(T + ph, 1)); c.lineTo(L + pw, snap(T + ph, 1)); c.stroke();
+        if (!exporting) this.tip.hidden = true;
+        return;
+      }
+      // x ticks
+      const xt = lx ? logTicks(x0, x1) : niceTicks(x0, x1, Math.max(2, Math.round(pw / 90))), xf = tickFormat(xt);
+      const panelGrid = (top, height, ticks, f, sc, minor) => {
+        c.lineWidth = hair; c.strokeStyle = grid;
+        if (minor) { c.globalAlpha = 0.55; c.beginPath(); for (const v of minor) { const y = snap(sc(v), hair); c.moveTo(L, y); c.lineTo(L + pw, y); } c.stroke(); c.globalAlpha = 1; }
+        c.beginPath(); for (const v of ticks) { const y = snap(sc(v), hair); if (y < top - 0.5 || y > top + height + 0.5) continue; c.moveTo(L, y); c.lineTo(L + pw, y); } c.stroke();
+        c.font = '11px ' + fm; c.fillStyle = ink3; c.textAlign = 'right'; c.textBaseline = 'middle';
+        for (const v of ticks) { const y = sc(v); if (y < top - 0.5 || y > top + height + 0.5) continue; c.fillText(f(v), L - 7, y); }
+      };
+      panelGrid(T, ph, yt, yf, sy, yt.minor);
+      const xAxis = (yb, labels) => {
+        c.strokeStyle = axis; c.lineWidth = 1; c.beginPath();
+        for (const v of xt) { const x = snap(sx(v), 1); if (x < L - 0.5 || x > L + pw + 0.5) continue; c.moveTo(x, yb); c.lineTo(x, yb + 4); } c.stroke();
+        if (labels) { c.font = '11px ' + fm; c.fillStyle = ink3; c.textAlign = 'center'; c.textBaseline = 'top'; let last = -Infinity; for (const v of xt) { const x = sx(v), t = xf(v), tw = c.measureText(t).width; if (x < L - 0.5 || x > L + pw + 0.5 || x - tw / 2 < last + 6) continue; c.fillText(t, Math.min(w - tw / 2 - 2, x), yb + 7); last = x + tw / 2; } }
+        c.strokeStyle = axis; c.lineWidth = 1; c.beginPath(); c.moveTo(snap(L, 1), yb - (yb === T + ph ? ph : ph2)); c.lineTo(snap(L, 1), snap(yb, 1)); c.lineTo(L + pw, snap(yb, 1)); c.stroke();
+      };
+      xAxis(T + ph, !D);
+      c.fillStyle = ink2; c.font = '12px ' + fb;
+      if (X.label || X.unit) { c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillText(axisText(X), L + pw, bottom + 34); }
+      if (Y.label || Y.unit) { c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(axisText(Y), Math.max(4, L - lw - 10), T - 10); }
+      if (!ly && y0 < 0 && y1 > 0) { c.strokeStyle = axis; c.lineWidth = 1; c.beginPath(); c.moveTo(L, snap(sy(0), 1)); c.lineTo(L + pw, snap(sy(0), 1)); c.stroke(); }
+      // the series: bands first, then lines, then markers
+      const drawSeries = (list, sY, top, height, yLog) => {
+        c.save(); c.beginPath(); c.rect(L, top - 1, pw, height + 2); c.clip();
+        for (const s of list) {
+          const colr = this.col(s.color);
+          if (s.band && s.band.length) {
+            c.fillStyle = colr; c.strokeStyle = colr;
+            if (s.bandStyle === 'bars') { c.lineWidth = 1.2; c.globalAlpha = 0.85; c.beginPath(); for (const b of s.band) { if (!isFinite(b[1]) || !isFinite(b[2])) continue; const x = sx(b[0]), ya = sY(b[1]), yb = sY(b[2]); c.moveTo(x, ya); c.lineTo(x, yb); c.moveTo(x - 3, ya); c.lineTo(x + 3, ya); c.moveTo(x - 3, yb); c.lineTo(x + 3, yb); } c.stroke(); }
+            else { c.globalAlpha = scr ? 0.24 : 0.16; c.beginPath(); let started = false; for (const b of s.band) { if (!isFinite(b[2])) continue; const x = sx(b[0]), y = sY(b[2]); if (!started) { c.moveTo(x, y); started = true; } else c.lineTo(x, y); } for (let i = s.band.length - 1; i >= 0; i--) { const b = s.band[i]; if (!isFinite(b[1])) continue; c.lineTo(sx(b[0]), sY(yLog ? Math.max(b[1], 1e-300) : b[1])); } c.closePath(); c.fill(); }
+            c.globalAlpha = 1;
+          }
+        }
+        for (const s of list) {
+          const colr = this.col(s.color);
+          c.strokeStyle = colr; c.fillStyle = colr; c.lineWidth = s.width || 2; c.lineJoin = 'round'; c.lineCap = 'round'; c.setLineDash(s.dash || []);
+          if (s.type === 'bars') {
+            const bw = Math.max(1, pw / Math.max(1, s.pts.length) - 2);
+            for (const p of s.pts) { if (yLog && !(p[1] > 0)) continue; const y = sY(p[1]); c.fillRect(Math.round(sx(p[0]) - bw / 2), y, Math.max(1, Math.round(bw)), top + height - y); }
+            continue;
+          }
+          c.beginPath();
+          let pen = false, py = 0;
+          for (const p of s.pts) {
+            if (!isFinite(p[1]) || !isFinite(p[0]) || (yLog && !(p[1] > 0))) { pen = false; continue; }
+            const x = sx(p[0]), y = sY(p[1]);
+            if (!pen) { c.moveTo(x, y); pen = true; } else { if (s.type === 'step') c.lineTo(x, py); c.lineTo(x, y); }
+            py = y;
+          }
+          c.stroke(); c.setLineDash([]);
+          if (s.fill && s.pts.length > 1) { c.globalAlpha = scr ? 0.14 : 0.09; c.lineTo(sx(s.pts[s.pts.length - 1][0]), top + height); c.lineTo(sx(s.pts[0][0]), top + height); c.closePath(); c.fill(); c.globalAlpha = 1; }
+          if (s.markers) {
+            const shape = s.markers === true ? 'circle' : s.markers, r = s.markerSize || 3.5, every = Math.max(1, Math.ceil(s.pts.length / 60));
+            s.pts.forEach((p, i) => {
+              if (i % every || !isFinite(p[1]) || (yLog && !(p[1] > 0))) return;
+              const x = sx(p[0]), y = sY(p[1]);
+              if (x < L - r || x > L + pw + r) return;
+              c.beginPath();
+              if (shape === 'square') c.rect(x - r, y - r, 2 * r, 2 * r); else if (shape === 'triangle') { c.moveTo(x, y - r * 1.2); c.lineTo(x + r * 1.1, y + r * 0.8); c.lineTo(x - r * 1.1, y + r * 0.8); c.closePath(); }
+              else if (shape === 'diamond') { c.moveTo(x, y - r * 1.25); c.lineTo(x + r * 1.25, y); c.lineTo(x, y + r * 1.25); c.lineTo(x - r * 1.25, y); c.closePath(); } else c.arc(x, y, r, 0, 6.2832);
+              c.fillStyle = colr; c.fill(); c.lineWidth = 1.5; c.strokeStyle = surf; c.stroke();
+            });
+          }
+        }
+        c.restore();
+      };
+      // marks
+      c.save(); c.beginPath(); c.rect(L, T, pw, bottom - T); c.clip();
+      for (const m of spec.marks || []) { if (!(m.x >= x0 && m.x <= x1)) continue; const x = snap(sx(m.x), 1); c.strokeStyle = this.col(m.color || (scr ? '--screen-dim' : '--ink-3')); c.lineWidth = 1; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(x, T); c.lineTo(x, bottom); c.stroke(); c.setLineDash([]); }
+      c.restore();
+      drawSeries(vis, sy, T, ph, ly);
+      // the difference panel
+      let syD = null, dmin = 0, dmax = 1;
+      if (D) {
+        const dl = this.visible(D.series);
+        let lo = Infinity, hi = -Infinity;
+        for (const s of dl) for (const p of s.pts) { if (!isFinite(p[1]) || !(p[0] >= x0 && p[0] <= x1)) continue; if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }
+        if (!isFinite(lo)) { lo = -1; hi = 1; }
+        if (D.symmetric !== false) { const m = Math.max(Math.abs(lo), Math.abs(hi), 1e-9) * 1.15; lo = -m; hi = m; } else { const pad = (hi - lo || 1) * 0.1; lo -= pad; hi += pad; }
+        dmin = D.min !== undefined ? D.min : lo; dmax = D.max !== undefined ? D.max : hi;
+        syD = v => T2 + ph2 - ph2 * (v - dmin) / (dmax - dmin);
+        const dt = niceTicks(dmin, dmax, Math.max(2, Math.round(ph2 / 34))), df = tickFormat(dt);
+        panelGrid(T2, ph2, dt, df, syD, null);
+        if (dmin < 0 && dmax > 0) { c.strokeStyle = axis; c.lineWidth = 1; c.beginPath(); c.moveTo(L, snap(syD(0), 1)); c.lineTo(L + pw, snap(syD(0), 1)); c.stroke(); }
+        xAxis(T2 + ph2, true);
+        c.fillStyle = ink2; c.font = '12px ' + fb; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+        c.fillText(axisText({ label: D.label || 'Difference', unit: D.unit }), Math.max(4, L - lw - 10), T2 - 9);
+        drawSeries(dl, syD, T2, ph2, false);
+      }
+      // mark labels
+      c.font = '600 12px ' + fd; c.textBaseline = 'top';
+      (spec.marks || []).forEach((m, k) => { if (!(m.x >= x0 && m.x <= x1) || !m.label) return; const x = sx(m.x), right = x > L + pw - 70; c.fillStyle = this.col(m.color || (scr ? '--screen-ink' : '--ink-2')); c.textAlign = right ? 'right' : 'left'; c.fillText(m.label, x + (right ? -5 : 5), T + 4 + 15 * (k % 3)); });
+      if (exporting) return;
+      // the drag-to-zoom selection
+      if (this.sel) { const a = Math.max(L, Math.min(this.sel.a, this.sel.b)), b = Math.min(L + pw, Math.max(this.sel.a, this.sel.b)); c.fillStyle = BL.css(scr ? '--lamp' : '--accent'); c.globalAlpha = 0.13; c.fillRect(a, T, b - a, bottom - T); c.globalAlpha = 1; }
+      // crosshair and tooltip: every series at this x
+      const hv = this.hover;
+      if (hv && hv[0] >= L && hv[0] <= L + pw && hv[1] >= T - 4 && hv[1] <= bottom + 4) {
+        const f = (hv[0] - L) / pw, xv = lx ? x0 * Math.pow(x1 / x0, f) : x0 + f * (x1 - x0), xs = snap(hv[0], 1);
+        c.strokeStyle = scr ? BL.css('--screen-dim') : ink3; c.lineWidth = 1; c.globalAlpha = 0.8; c.beginPath(); c.moveTo(xs, T); c.lineTo(xs, bottom); c.stroke(); c.globalAlpha = 1;
+        const rows = [], dot = (x, y, colr) => { c.fillStyle = surf; c.beginPath(); c.arc(x, y, 5, 0, 6.2832); c.fill(); c.fillStyle = colr; c.beginPath(); c.arc(x, y, 3.3, 0, 6.2832); c.fill(); };
+        const one = (s, A, sY, yLog) => {
+          if (!s.pts.length) return;
+          const v = valueAt(s.pts, xv, s.type);
+          if (!isFinite(v)) return;
+          let e = '';
+          if (s.band) { const lo = valueAt(s.band, xv, s.type, 1), hi = valueAt(s.band, xv, s.type, 2); if (isFinite(lo) && isFinite(hi)) e = ' ± ' + fmt.sig((hi - lo) / 2, 2); }
+          rows.push([this.col(s.color), (s.name || A.name || 'y') + ' ', fmt.sig(v, 4).replace(/^-/, '−') + e + (A.unit ? (A.unit === '%' ? '%' : ' ' + A.unit) : '')]);
+          if (!(yLog && !(v > 0))) dot(sx(xv), sY(v), this.col(s.color));
+        };
+        for (const s of vis) one(s, Y, sy, ly);
+        if (D) for (const s of this.visible(D.series)) one(s, { name: D.name || 'difference', unit: D.unit }, syD, false);
+        clear(this.tip);
+        const head = (X.name || X.label || 'x') + ' ' + fmt.sig(xv, 4) + (X.unit ? ' ' + X.unit : '');
+        this.tip.appendChild(h('div', { class: 'tip-x', text: head }));
+        for (const r of rows) { const i = h('i'); i.style.background = r[0]; this.tip.appendChild(h('div', null, i, r[1] + r[2])); }
+        this.tip.hidden = !rows.length && !this.keyX;
+        const top = this.canvas.offsetTop + Math.max(T + 8, Math.min(bottom, hv[1]));
+        this.tip.style.left = Math.max(80, Math.min(w - 80, hv[0])) + 'px';
+        this.tip.style.top = (top - 12) + 'px';
+        if (this.keyX) this.live.textContent = head + ': ' + rows.map(r => r[1] + r[2]).join('; ');
+      } else this.tip.hidden = true;
+    }
+  }
+  BL.Chart = Chart;
+  BL.chartTicks = { nice: niceTicks, log: logTicks, format: tickFormat, valueAt: valueAt, axisText: axisText, tickText: tickText };
+
+  // ---------- the simulation runner ----------
+  // Histories are run on worker threads where the browser allows it, and the tallies are added into the world on
+  // this thread. A few histories a frame are also run here with tracks drawn, so there is always something to see.
+  const WORKER_MAIN = `
+    var B = self.BeamEngine, W = null, job = 0, beams = null, running = false, chunk = 400, last = 0, every = 200;
+    function step() {
+      if (!running) return;
+      var t0 = performance.now();
+      do { B.run(W, beams, chunk); } while (performance.now() - t0 < 40);
+      if (performance.now() - last > every) {
+        var t = B.takeTallies(W), list = [];
+        for (var k in t) if (t[k] && t[k].buffer) list.push(t[k].buffer);
+        self.postMessage({ job: job, t: t }, list);
+        B.resetTallies(W); last = performance.now();
+      }
+      setTimeout(step, 0);
+    }
+    self.onmessage = function (ev) {
+      var m = ev.data;
+      if (m.stop) { running = false; return; }
+      W = B.createWorld(m.nx, m.ny, m.h, m.opts);
+      W.mat.set(m.mat); W.bz.set(m.bz); W.reg.set(m.reg);
+      for (var k in m.props) W[k] = m.props[k];
+      beams = m.beams; job = m.job; every = m.every; chunk = m.chunk;
+      B.seed(m.seed); running = true; last = performance.now();
+      setTimeout(step, 0);
+    };`;
+  const PROPS = ['pt', 'ecut', 'thMax', 'mirrorY', 'fluReg', 'specMax', 'cspecMax', 'cspecU', 'colW'];
+  const sim = BL.sim = { workers: null, ok: null, job: 0, cur: null, threads: 0 };
+  function makeWorkers() {
+    if (sim.ok !== null) return;
+    sim.ok = false;
+    try {
+      const src = document.getElementById('src-engine').textContent + WORKER_MAIN;
+      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      const n = Math.max(1, Math.min(10, (navigator.hardwareConcurrency || 4) - 1));
+      sim.workers = [];
+      for (let i = 0; i < n; i++) {
+        const w = new Worker(url);
+        w.onmessage = ev => { const c = sim.cur; if (c && ev.data.job === sim.job) { B.addTallies(c.W, ev.data.t); c.dirty = true; sim.ok = true; } };
+        w.onerror = () => { sim.failed = true; };
+        sim.workers.push(w);
+      }
+      sim.ok = true; sim.threads = n;
+    } catch (e) { sim.workers = null; sim.ok = false; }
+  }
+  // job: { W, beams, target, trace(q, x0, y0, x1, y1) | null, onTick(done), slow: bool }
+  sim.start = function (job) {
+    sim.stop();
+    makeWorkers();
+    sim.job++;
+    const c = sim.cur = Object.assign({ dirty: true, t0: performance.now(), n0: job.W.nPrim }, job);
+    const W = c.W, cells = W.nx * W.ny;
+    if (sim.ok && sim.workers && !sim.failed && !c.mainOnly) {
+      const props = {};
+      for (const k of PROPS) props[k] = W[k];
+      sim.workers.forEach((w, i) => w.postMessage({ job: sim.job, nx: W.nx, ny: W.ny, h: W.h, opts: { kerma: !!W.kerma, plane: !!W.colN },
+        mat: W.mat, bz: W.bz, reg: W.reg, props: props, beams: c.beams, seed: (Math.random() * 1e9) | 0 + i * 7919,
+        every: Math.max(180, Math.min(900, cells / 150)), chunk: c.chunk || 300 }));
+      c.threaded = true;
+    }
+    return c;
+  };
+  sim.stop = function () {
+    if (sim.cur && sim.cur.threaded && sim.workers) for (const w of sim.workers) w.postMessage({ stop: true });
+    sim.job++;                                             // late messages from the old job are ignored
+    sim.cur = null;
+  };
+  // Called once a frame by whoever owns the job. Returns true while the job is still running.
+  sim.frame = function () {
+    const c = sim.cur;
+    if (!c) return false;
+    const W = c.W, t0 = performance.now(), budget = c.threaded ? 4 : 13;
+    W.trace = c.trace || null;
+    let n = 0;
+    do { B.run(W, c.beams, 2); n += 2; } while (performance.now() - t0 < budget && (c.trace ? n < 40 : true) && W.nPrim < c.target);
+    W.trace = null;
+    if (!c.trace && !c.threaded) { while (performance.now() - t0 < budget && W.nPrim < c.target) B.run(W, c.beams, 50); }
+    c.dirty = true;
+    if (W.nPrim >= c.target) { const done = c.onDone; sim.stop(); if (done) done(W); return false; }
+    return true;
+  };
+  sim.rate = function () { const c = sim.cur; if (!c) return 0; const dt = (performance.now() - c.t0) / 1000; return dt > 0.2 ? (c.W.nPrim - c.n0) / dt : 0; };
+})();

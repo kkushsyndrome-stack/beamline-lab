@@ -1,0 +1,1115 @@
+[
+ {
+  "id": "at-001",
+  "t": "atomic",
+  "lv": 1,
+  "q": "Which statement correctly describes Ir-192 as it is used in high-dose-rate brachytherapy?",
+  "o": [
+   "Half-life 5.27 years; mean photon energy 1.25 MeV",
+   "Half-life about 30 years; photon energy 0.662 MeV",
+   "Half-life about 74 days; mean photon energy about 0.38 MeV",
+   "Half-life about 59 days; mean photon energy about 28 keV"
+  ],
+  "a": 2,
+  "x": "Ir-192 has a half-life of 73.8 days and emits a complex γ-ray spectrum with a mean energy of about 0.38 MeV. Its high specific activity allows a very small, intense source, but the short half-life means a decay correction of about 1% per day and a source exchange every three to four months. The other options describe Co-60 (5.27 years; 1.17 and 1.33 MeV, mean 1.25 MeV), Cs-137 (about 30 years; 0.662 MeV) and I-125 (59.4 days; about 28 keV), which should also be known by heart."
+ },
+ {
+  "id": "at-002",
+  "t": "atomic",
+  "lv": 2,
+  "q": "In tungsten the electron binding energies are 69.5 keV for the K shell and 10.2 keV for the L<sub>3</sub> subshell. A K-shell vacancy is filled by an L<sub>3</sub> electron with the emission of a characteristic X-ray. What is the energy of this photon?",
+  "o": [
+   "59.3 keV",
+   "69.5 keV",
+   "79.7 keV",
+   "10.2 keV"
+  ],
+  "a": 0,
+  "x": "The photon carries off the difference between the binding energies of the two shells: 69.5 − 10.2 = 59.3 keV, the tungsten Kα<sub>1</sub> line. Choosing 69.5 keV confuses the energy needed to create the vacancy (the K edge) with the energy released when it is filled; a K line always has less energy than the K edge. Adding the two binding energies (79.7 keV) has no physical meaning."
+ },
+ {
+  "id": "at-003",
+  "t": "atomic",
+  "lv": 2,
+  "q": "The K-shell fluorescence yield ω<sub>K</sub> describes what follows the creation of a K-shell vacancy. Which statement about it is correct?",
+  "o": [
+   "It is the fraction of K vacancies filled with emission of an Auger electron; it is near zero for the light elements of soft tissue and above 0.9 for tungsten and lead.",
+   "It is the fraction of K vacancies filled with emission of a characteristic X-ray; it is near zero for the light elements of soft tissue and above 0.9 for tungsten and lead.",
+   "It is the fraction of K vacancies filled with emission of a characteristic X-ray; it is above 0.9 for the light elements of soft tissue and near zero for tungsten and lead.",
+   "It is the fraction of photoelectric interactions that take place in the K shell; it is about 0.8 to 0.9 for all elements once the photon energy exceeds the K edge."
+  ],
+  "a": 1,
+  "x": "The fluorescence yield is the probability that a vacancy is filled radiatively, with a characteristic X-ray; the alternative is emission of an Auger electron, with probability 1 − ω<sub>K</sub>. It rises steeply with Z: below 0.01 for carbon and oxygen, about 0.5 near Z = 30 and about 0.95 for tungsten and lead. In tissue, therefore, nearly all the vacancy energy is deposited locally by Auger electrons, whereas in high-Z materials most of it leaves as K X-rays. The fraction of photoelectric events that occur in the K shell is a different quantity."
+ },
+ {
+  "id": "at-004",
+  "t": "atomic",
+  "lv": 1,
+  "q": "A nuclide has too many neutrons for stability, so it lies on the neutron-rich side of the line of stability. By which mode is it most likely to decay?",
+  "o": [
+   "β⁻ decay, in which a neutron is converted into a proton",
+   "β⁺ decay, in which a proton is converted into a neutron",
+   "Electron capture, in which a proton is converted into a neutron",
+   "Alpha decay, in which two protons and two neutrons are emitted"
+  ],
+  "a": 0,
+  "x": "A neutron-rich nuclide approaches stability by β⁻ decay: a neutron becomes a proton with the emission of an electron and an antineutrino, so Z increases by one and A is unchanged. β⁺ decay and electron capture do the opposite and are the modes of proton-rich nuclides. Alpha decay is characteristic of very heavy nuclei and does not correct a neutron excess. Reactor-produced sources such as Co-60, Cs-137 and Ir-192 are neutron-rich, which is why they decay mainly by β⁻ emission."
+ },
+ {
+  "id": "at-005",
+  "t": "atomic",
+  "lv": 2,
+  "q": "For a proton-rich nuclide, electron capture is energetically possible whenever the parent atom is heavier than the daughter atom (neglecting electron binding energies). β⁺ decay is possible only if the difference in atomic masses, expressed as energy, exceeds a threshold. What is that threshold?",
+  "o": [
+   "0.511 MeV, the rest energy of one electron",
+   "1.022 MeV, the rest energy of two electrons",
+   "2.044 MeV, the rest energy of four electrons",
+   "The K-shell binding energy of the daughter atom"
+  ],
+  "a": 1,
+  "x": "In terms of atomic masses, β⁺ decay must pay for two electron rest masses: the emitted positron and the one orbital electron that the daughter atom, with one fewer proton, no longer holds. So Q(β⁺) = [M(parent) − M(daughter)]c² − 2m<sub>e</sub>c², and the mass difference must exceed 1.022 MeV. Below this a proton-rich nuclide can decay only by electron capture, as I-125 and Pd-103 do. 0.511 MeV counts only one of the two electron masses, and 2.044 MeV is the threshold for triplet production by photons, an unrelated process."
+ },
+ {
+  "id": "at-006",
+  "t": "atomic",
+  "lv": 2,
+  "q": "Ba-137m, the metastable daughter of Cs-137, de-excites by a 662 keV isomeric transition. In roughly one transition in ten the energy is not emitted as a photon but is transferred directly to an orbital electron, usually from the K shell (internal conversion). The K-shell binding energy of barium is 37 keV. What is the kinetic energy of a K-shell conversion electron?",
+  "o": [
+   "151 keV",
+   "662 keV",
+   "699 keV",
+   "625 keV"
+  ],
+  "a": 3,
+  "x": "A conversion electron is monoenergetic, with kinetic energy equal to the transition energy minus the binding energy of its shell: 662 − 37 = 625 keV. It is not a β particle, which would have a continuous spectrum. Internal conversion, together with a 5.6% β⁻ branch that bypasses the isomeric state, is why only about 85 photons of 662 keV are emitted per 100 decays of Cs-137. Choosing 662 keV ignores the binding energy, and subtracting 511 keV wrongly treats the electron as a newly created particle. 699 keV adds the binding energy instead of subtracting it."
+ },
+ {
+  "id": "at-007",
+  "t": "atomic",
+  "lv": 2,
+  "q": "A high-dose-rate Ir-192 plan requires a treatment time of 300 s on the day the source is calibrated. The same plan is delivered 37 days later with the same source. Taking the half-life of Ir-192 as 74 days, what treatment time delivers the same dose?",
+  "o": [
+   "212 s",
+   "400 s",
+   "424 s",
+   "495 s"
+  ],
+  "a": 2,
+  "x": "37 days is half a half-life, so the activity has fallen by a factor 2<sup>−0.5</sup> = 0.707 and the time must be increased by 1/0.707: 300 × 1.414 = 424 s. 400 s comes from assuming linear decay (25% lost in half a half-life), 495 s from using e<sup>0.5</sup>, which forgets the ln 2 in λ = ln 2/T<sub>½</sub>, and 212 s from applying the decay factor the wrong way round."
+ },
+ {
+  "id": "at-008",
+  "t": "atomic",
+  "lv": 3,
+  "q": "Calculate the specific activity of pure (carrier-free) Co-60. Data: half-life 5.27 years; 1 year = 3.156 × 10⁷ s; N<sub>A</sub> = 6.022 × 10²³ mol⁻¹; molar mass 60 g mol⁻¹.",
+  "o": [
+   "6.0 × 10¹³ Bq g⁻¹",
+   "4.2 × 10¹³ Bq g⁻¹",
+   "2.5 × 10¹⁵ Bq g⁻¹",
+   "1.3 × 10²¹ Bq g⁻¹"
+  ],
+  "a": 1,
+  "x": "Specific activity a = λN<sub>A</sub>/M. Here λ = ln 2/(5.27 × 3.156 × 10⁷ s) = 4.17 × 10⁻⁹ s⁻¹ and one gram holds 6.022 × 10²³/60 = 1.00 × 10²² atoms, so a = 4.2 × 10¹³ Bq g⁻¹ (about 1100 Ci g⁻¹). Real teletherapy sources reach only a few hundred Ci g⁻¹, because only part of the Co-59 is activated. 6.0 × 10¹³ omits ln 2, 2.5 × 10¹⁵ omits the division by the molar mass, and 1.3 × 10²¹ leaves the half-life in years."
+ },
+ {
+  "id": "at-009",
+  "t": "atomic",
+  "lv": 3,
+  "q": "A permanent I-125 seed implant (half-life 59.4 days) delivers an initial dose rate of 7.0 cGy h⁻¹ at the prescription point. Assuming the seeds stay in place and the tissue geometry does not change, what total dose is delivered at that point by complete decay of the sources?",
+  "o": [
+   "72 Gy",
+   "100 Gy",
+   "208 Gy",
+   "144 Gy"
+  ],
+  "a": 3,
+  "x": "Integrating the dose rate R₀e<sup>−λt</sup> from zero to infinity gives R₀/λ = R₀τ, where the mean life τ = T<sub>½</sub>/ln 2 = 1.443 × 59.4 d × 24 h d⁻¹ = 2057 h. Total dose = 0.070 Gy h⁻¹ × 2057 h = 144 Gy. Multiplying by the half-life instead of the mean life gives 100 Gy, the commonest slip. 72 Gy is only the dose delivered during the first half-life (half of the total), and 208 Gy divides by ln 2 twice."
+ },
+ {
+  "id": "at-010",
+  "t": "atomic",
+  "lv": 2,
+  "q": "A parent radionuclide with a half-life of 60 hours decays entirely to a daughter with a half-life of 6 hours. Once transient equilibrium has been established, what is the ratio of the daughter activity to the parent activity?",
+  "o": [
+   "1.11",
+   "1.00",
+   "0.90",
+   "10.0"
+  ],
+  "a": 0,
+  "x": "At transient equilibrium A<sub>d</sub>/A<sub>p</sub> = λ<sub>d</sub>/(λ<sub>d</sub> − λ<sub>p</sub>) = T<sub>p</sub>/(T<sub>p</sub> − T<sub>d</sub>) = 60/54 = 1.11: the daughter activity slightly exceeds the parent's and then falls with the parent's half-life. A ratio of exactly 1.00 applies only to secular equilibrium, where the parent half-life is very much longer than the daughter's. 0.90 inverts the expression and 10 is just the ratio of the half-lives. The Mo-99/Tc-99m generator is close to this case, except that not every Mo-99 decay feeds Tc-99m."
+ },
+ {
+  "id": "at-011",
+  "t": "atomic",
+  "lv": 1,
+  "q": "The certificate of a Co-60 teletherapy source states an activity of 5000 Ci. What is this activity in SI units?",
+  "o": [
+   "135 GBq",
+   "18.5 TBq",
+   "185 GBq",
+   "185 TBq"
+  ],
+  "a": 3,
+  "x": "1 Ci = 3.7 × 10¹⁰ Bq = 37 GBq exactly, so 5000 Ci = 1.85 × 10¹⁴ Bq = 185 TBq. 185 GBq is a prefix slip (it is only 5 Ci), 18.5 TBq is a power-of-ten slip, and 135 GBq comes from dividing by 37 instead of multiplying. The becquerel is one nuclear transformation per second; the curie was originally based on the activity of 1 g of Ra-226."
+ },
+ {
+  "id": "at-012",
+  "t": "atomic",
+  "lv": 3,
+  "q": "A Sr-90 source (half-life 28.8 years) is chemically purified so that at first it contains no Y-90 (half-life 64 hours). After 128 hours, what is the Y-90 activity as a fraction of the Sr-90 activity?",
+  "o": [
+   "25%",
+   "50%",
+   "75%",
+   "100%"
+  ],
+  "a": 2,
+  "x": "The parent half-life is vastly longer than the daughter's, so the parent activity is effectively constant and the daughter grows in as A<sub>d</sub> = A<sub>p</sub>(1 − 2<sup>−t/T</sup>), with T the daughter half-life. After two daughter half-lives this is 1 − ¼ = 0.75. Secular equilibrium (A<sub>d</sub> = A<sub>p</sub>) is approached only after five or more daughter half-lives, so 100% is premature. 25% is the fraction that would remain if the Y-90 were decaying rather than growing in."
+ },
+ {
+  "id": "at-w01",
+  "t": "atomic",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Co-60 is still widely used in teletherapy and radiosurgery units. Describe how it is produced and how it decays, state the radiation it emits, and explain two practical consequences of its half-life and specific activity for the physicist. (6 marks)",
+  "points": [
+   "Produced by neutron activation of stable Co-59 in a nuclear reactor: Co-59(n,γ)Co-60.",
+   "Decays by β⁻ emission (maximum β energy about 0.32 MeV) to an excited state of Ni-60.",
+   "Ni-60 de-excites by two γ rays in cascade, 1.17 MeV and 1.33 MeV, both emitted in essentially every decay (mean energy 1.25 MeV).",
+   "The β particles are absorbed in the source and its steel encapsulation, so the useful beam consists of γ rays (plus some lower-energy scatter from the source and collimator).",
+   "Half-life 5.27 years: output falls by about 1% per month, so treatment times need regular decay correction and the source is replaced after roughly 5 to 7 years.",
+   "High specific activity (a few hundred Ci per gram in practice) is needed so that a source only 1 to 2 cm in diameter gives an adequate dose rate while the geometric penumbra stays acceptable."
+  ],
+  "x": "Co-60 is made by neutron activation of Co-59 in a reactor. It decays by β⁻ emission (maximum energy 0.32 MeV) to an excited state of Ni-60, which emits two γ rays in cascade, 1.17 and 1.33 MeV, in essentially every decay, giving a mean photon energy of 1.25 MeV. The β particles are stopped in the source and its steel capsule, so the beam is γ radiation with a small low-energy scatter component. The half-life of 5.27 years means the output falls by about 1.1% per month, so treatment times must be corrected regularly and the source replaced every 5 to 7 years. High specific activity is needed to obtain a useful dose rate from a source only 1 to 2 cm in diameter, which keeps the geometric penumbra acceptable."
+ },
+ {
+  "id": "at-w02",
+  "t": "atomic",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Explain what is meant by radioactive equilibrium between a parent radionuclide and its daughter. Distinguish transient from secular equilibrium, give the ratio of daughter to parent activity in each case, and give one example of each that is relevant to medicine. (6 marks)",
+  "points": [
+   "Equilibrium: after sufficient time the ratio of daughter activity to parent activity becomes constant, and the daughter appears to decay with the half-life of the parent.",
+   "It requires the parent half-life to be longer than the daughter half-life; if the parent is the shorter-lived, no equilibrium is reached.",
+   "Transient equilibrium: parent half-life longer than, but comparable with, that of the daughter, so the parent activity falls noticeably while equilibrium is established.",
+   "In transient equilibrium A(daughter)/A(parent) = T(parent)/[T(parent) − T(daughter)], which is greater than 1 if every parent decay feeds the daughter.",
+   "Secular equilibrium: parent half-life very much longer than the daughter's; the daughter activity grows to equal the parent activity (ratio 1) after about 5 to 7 daughter half-lives.",
+   "Examples: transient, Mo-99 (66 h) → Tc-99m (6 h); secular, Sr-90 (28.8 y) → Y-90 (64 h) or Ra-226 (1600 y) → Rn-222 (3.8 d)."
+  ],
+  "x": "Radioactive equilibrium is reached when a parent is longer-lived than its daughter: after several daughter half-lives the ratio of daughter to parent activity becomes constant, and the daughter appears to decay with the parent's half-life. If the parent half-life is longer than but comparable with the daughter's, the equilibrium is transient: both activities fall together and A(daughter)/A(parent) = T(parent)/[T(parent) − T(daughter)], which exceeds 1 if every parent decay feeds the daughter. Mo-99 (66 h) with Tc-99m (6 h) is the standard example. If the parent half-life is very much longer, the parent activity is effectively constant and the daughter activity grows to equal it after about five to seven daughter half-lives: secular equilibrium, as for Sr-90 (28.8 y) with Y-90 (64 h) or Ra-226 (1600 y) with Rn-222 (3.8 d). If the parent is the shorter-lived, no equilibrium occurs."
+ },
+ {
+  "id": "ph-001",
+  "t": "photon",
+  "lv": 1,
+  "q": "Which statement correctly describes Rayleigh (coherent) scattering of a photon?",
+  "o": [
+   "The photon is scattered by a loosely bound electron, which recoils with part of the photon's energy, so the process adds to both attenuation and energy transfer.",
+   "The photon is scattered by the atom as a whole with essentially no loss of energy, so the process adds to attenuation but transfers no energy to charged particles.",
+   "The photon is absorbed by a tightly bound electron, which is ejected with the photon's energy less its binding energy, so the process leaves an inner-shell vacancy.",
+   "The photon is scattered by a single free electron with no loss of energy, and the process is the main source of scattered radiation at megavoltage energies."
+  ],
+  "a": 1,
+  "x": "In Rayleigh scattering the photon interacts with all the bound electrons of the atom acting together; the atom as a whole takes up the recoil momentum and the photon keeps essentially all its energy, usually being deflected through a small angle. No electron is set in motion, so the process contributes to the attenuation coefficient but not to energy transfer or dose. It matters only at low energies, where in water it contributes at most roughly 10 to 15% of the total coefficient (near 30 keV), and is negligible at megavoltage energies. Sharing energy with a recoiling electron is Compton scattering."
+ },
+ {
+  "id": "ph-002",
+  "t": "photon",
+  "lv": 1,
+  "q": "Away from absorption edges, how does the photoelectric mass attenuation coefficient vary with the atomic number Z of the absorber and the photon energy E?",
+  "o": [
+   "Approximately proportional to Z³ and to 1/E³",
+   "Approximately proportional to Z³ and to 1/E",
+   "Nearly independent of Z and falling slowly with E",
+   "Approximately proportional to Z and rising with ln E"
+  ],
+  "a": 0,
+  "x": "Per atom the photoelectric cross-section varies roughly as Z⁴/E³ (the exponent of Z lies between 4 and 5). Dividing by the mass per atom, which is proportional to A and so roughly to Z, gives a mass coefficient varying about as Z³/E³. This steep dependence underlies the high contrast of kilovoltage imaging and the use of lead for low-energy shielding. Near-independence of Z describes the Compton mass coefficient, and proportionality to Z with a slow rise in energy describes pair production."
+ },
+ {
+  "id": "ph-003",
+  "t": "photon",
+  "lv": 2,
+  "q": "Lead has its K absorption edge at 88 keV. How does the attenuation of 90 keV photons in lead compare with that of 85 keV photons?",
+  "o": [
+   "90 keV photons are attenuated slightly less, because photoelectric absorption falls smoothly as about 1/E³ across this range.",
+   "90 keV photons are attenuated several times less, because above the edge the K-shell electrons no longer take part in absorption.",
+   "90 keV photons are attenuated several times more, because they can eject K-shell electrons whereas 85 keV photons cannot.",
+   "Both are attenuated almost equally, because the K edge affects the emission of characteristic X-rays but not the attenuation."
+  ],
+  "a": 2,
+  "x": "A shell can take part in photoelectric absorption only if the photon energy exceeds its binding energy. Just above 88 keV the K electrons become available, and the mass attenuation coefficient of lead jumps about fourfold, from about 1.9 to 7.7 cm² g⁻¹. A photon just above the edge is therefore much less penetrating than one just below it, an exception to the general 1/E³ fall. This is why a material is relatively transparent to photons just below its own K edge, including its own K characteristic X-rays."
+ },
+ {
+  "id": "ph-004",
+  "t": "photon",
+  "lv": 3,
+  "q": "A 60 keV photon is absorbed photoelectrically by a K-shell electron of an iodine atom in a detector (K-shell binding energy 33.2 keV). The vacancy is filled with the emission of a 28.6 keV Kα X-ray, which escapes from the detector; all other energy released by the atom is absorbed locally. How much energy is deposited in the detector?",
+  "o": [
+   "26.8 keV",
+   "28.6 keV",
+   "60.0 keV",
+   "31.4 keV"
+  ],
+  "a": 3,
+  "x": "The photoelectron receives 60 − 33.2 = 26.8 keV, leaving the atom with 33.2 keV of excitation energy. Of this, 28.6 keV escapes as the Kα photon and the remaining 4.6 keV is released as low-energy Auger electrons and L X-rays, which are absorbed locally. Energy deposited = 60 − 28.6 = 31.4 keV, the K-escape peak seen with iodide scintillation detectors. 26.8 keV forgets the residual 4.6 keV of atomic relaxation; 60 keV would be deposited only if the K X-ray were also reabsorbed."
+ },
+ {
+  "id": "ph-005",
+  "t": "photon",
+  "lv": 2,
+  "q": "At 1 MeV, where Compton scattering is the main interaction, the mass attenuation coefficients of most materials are nearly equal. Which of these materials is the exception, with a value about twice that of the others?",
+  "o": [
+   "Liquid hydrogen",
+   "Carbon (graphite)",
+   "Aluminium",
+   "Lead"
+  ],
+  "a": 0,
+  "x": "The Compton cross-section per electron is independent of Z, so the mass coefficient is proportional to the number of electrons per gram, N<sub>A</sub>Z/A. Z/A is close to 0.5 for most elements (falling to 0.4 for lead) but is 1 for hydrogen, which therefore has about twice as many electrons per gram: at 1 MeV, μ/ρ is 0.126 cm² g⁻¹ for hydrogen against 0.064 for carbon and 0.071 for lead. Choosing lead reflects the kilovoltage habit of linking high Z with high attenuation per gram. Hydrogen content is why water attenuates slightly more per gram than bone at megavoltage energies."
+ },
+ {
+  "id": "ph-006",
+  "t": "photon",
+  "lv": 2,
+  "q": "According to the Klein–Nishina description, what happens to Compton scattering from a free electron as the photon energy rises from 10 keV to 10 MeV?",
+  "o": [
+   "The cross-section per electron falls, and the scattered photons become increasingly backward-directed.",
+   "The cross-section per electron rises, and the scattered photons become increasingly forward-directed.",
+   "The cross-section per electron falls, and the scattered photons become increasingly forward-directed.",
+   "The cross-section per electron stays constant, and the scattering stays symmetric between forward and backward."
+  ],
+  "a": 2,
+  "x": "At low energy the Klein–Nishina cross-section approaches the Thomson value, 6.65 × 10⁻²⁵ cm² per electron, with a distribution symmetric between forward and backward directions (proportional to 1 + cos²θ). As the energy rises the cross-section per electron falls, to about 2.1 × 10⁻²⁵ cm² at 1 MeV and 0.51 × 10⁻²⁵ cm² at 10 MeV, and the scattered photons are increasingly concentrated in the forward direction. A constant, symmetric cross-section is the classical Thomson result, valid only when the photon energy is far below 0.511 MeV."
+ },
+ {
+  "id": "ph-007",
+  "t": "photon",
+  "lv": 1,
+  "q": "For incident photons of very high energy (many MeV), the energies of Compton photons scattered through 90° and through 180° approach limiting values. What are they?",
+  "o": [
+   "0.255 MeV at 90° and 0.511 MeV at 180°",
+   "0.511 MeV at 90° and 0.255 MeV at 180°",
+   "1.022 MeV at 90° and 0.511 MeV at 180°",
+   "Half the incident energy at 90° and a quarter of it at 180°"
+  ],
+  "a": 1,
+  "x": "From hν′ = hν/[1 + α(1 − cos θ)] with α = hν/m<sub>e</sub>c², when α is large hν′ approaches m<sub>e</sub>c²/(1 − cos θ): 0.511 MeV at 90° and 0.255 MeV at 180°. Radiation scattered sideways or backwards from megavoltage beams is therefore always fairly soft, which matters for the shielding of mazes and doors. Swapping the two values overlooks that back-scatter involves the greatest energy loss, and no fixed fraction of the incident energy applies, because the fraction retained falls as the incident energy rises."
+ },
+ {
+  "id": "ph-008",
+  "t": "photon",
+  "lv": 3,
+  "q": "A 662 keV photon from Cs-137 is Compton-scattered in a detector. What is the maximum kinetic energy that the recoil electron can receive? (m<sub>e</sub>c² = 511 keV)",
+  "o": [
+   "184 keV",
+   "331 keV",
+   "662 keV",
+   "478 keV"
+  ],
+  "a": 3,
+  "x": "The electron's energy is greatest when the photon is scattered straight back (θ = 180°): hν′ = 662/(1 + 2 × 662/511) = 184 keV, so T<sub>max</sub> = 662 − 184 = 478 keV, the Compton edge of a Cs-137 pulse-height spectrum. 184 keV is the energy of the back-scattered photon, not of the electron. A free electron can never take the whole photon energy, because energy and momentum could not both be conserved, so 662 keV is impossible."
+ },
+ {
+  "id": "ph-009",
+  "t": "photon",
+  "lv": 2,
+  "q": "How does the average fraction of the photon energy given to the recoil electron in a Compton interaction change with the incident photon energy?",
+  "o": [
+   "It increases with energy: about 14% at 100 keV, 44% at 1 MeV and 68% at 10 MeV.",
+   "It decreases with energy: about 68% at 100 keV, 44% at 1 MeV and 14% at 10 MeV.",
+   "It is about 50% at all energies, because photon and electron share the energy equally on average.",
+   "It is only a few per cent at all energies, because the scattered photon always keeps most of the energy."
+  ],
+  "a": 0,
+  "x": "The Klein–Nishina mean fraction of energy transferred rises steadily with photon energy: about 0.14 at 100 keV, 0.44 at 1 MeV and 0.68 at 10 MeV. At low energies a Compton event is almost pure scattering, with little energy deposited, whereas at megavoltage energies most of the photon energy goes to the electron. This is why μ<sub>tr</sub>/μ is small for Compton interactions in the diagnostic range and large in the therapy range. The reversed trend confuses this fraction with the total Compton cross-section, which does fall as energy increases."
+ },
+ {
+  "id": "ph-010",
+  "t": "photon",
+  "lv": 1,
+  "q": "What are the threshold photon energies for pair production in the field of a nucleus and for triplet production in the field of an atomic electron, respectively?",
+  "o": [
+   "0.511 MeV and 1.022 MeV",
+   "1.022 MeV and 1.533 MeV",
+   "1.022 MeV and 2.044 MeV",
+   "2.044 MeV and 1.022 MeV"
+  ],
+  "a": 2,
+  "x": "Pair production creates an electron and a positron, so at least 2m<sub>e</sub>c² = 1.022 MeV is needed; the heavy nucleus takes up momentum but almost no energy. When the interaction is with an atomic electron, that light electron must itself recoil with appreciable kinetic energy to conserve momentum, which raises the threshold to 4m<sub>e</sub>c² = 2.044 MeV; three particles then share the energy, hence the name triplet. 1.533 MeV (three rest masses) is the tempting wrong value, obtained by counting particles instead of applying momentum conservation."
+ },
+ {
+  "id": "ph-011",
+  "t": "photon",
+  "lv": 2,
+  "q": "A 10 MeV photon undergoes pair production in the field of a nucleus. What total kinetic energy is shared between the electron and the positron?",
+  "o": [
+   "9.49 MeV",
+   "8.98 MeV",
+   "10.00 MeV",
+   "11.02 MeV"
+  ],
+  "a": 1,
+  "x": "Creating the pair costs 2m<sub>e</sub>c² = 1.022 MeV, so the kinetic energy available is 10 − 1.022 = 8.98 MeV, divided between the two particles in a proportion that varies from event to event (the nucleus takes a negligible share). 9.49 MeV subtracts only one rest mass. The 1.022 MeV reappears as two 0.511 MeV annihilation photons when the positron comes to rest, so it is not part of the energy transferred to charged particles."
+ },
+ {
+  "id": "ph-012",
+  "t": "photon",
+  "lv": 2,
+  "q": "Why is neutron production a concern for an 18 MV linear accelerator beam but not for a 6 MV beam?",
+  "o": [
+   "Pair production starts at 1.022 MeV, but the positrons it creates can knock neutrons out of nuclei only when the nominal beam energy is above about 10 MV.",
+   "Photoneutron thresholds are about 2 MeV for all nuclei, but the neutrons released by a 6 MV beam have too little energy to escape from the treatment head.",
+   "The photoneutron cross-section is the same for both beams, but an 18 MV machine delivers several times more photons per monitor unit than a 6 MV machine.",
+   "Photoneutron thresholds of the high-Z materials in the treatment head are about 6 to 8 MeV, above the photon energies of a 6 MV beam but within an 18 MV spectrum."
+  ],
+  "a": 3,
+  "x": "A (γ,n) reaction needs a photon energy above the binding energy of the least-bound neutron: about 6 to 8 MeV in tungsten and lead, and 10 MeV or more in most lighter nuclei (about 16 MeV in O-16 and 19 MeV in C-12). A 6 MV spectrum ends at about 6 MeV, so neutron production is negligible. At 15 to 18 MV many photons lie in the giant-resonance region, and the treatment head becomes a neutron source; this calls for neutron shielding of the maze and door and causes activation. Thresholds near 2 MeV apply only to deuterium and beryllium."
+ },
+ {
+  "id": "ph-013",
+  "t": "photon",
+  "lv": 2,
+  "q": "At 1 MeV the mass attenuation coefficient of water is 0.0707 cm² g⁻¹, almost entirely due to Compton scattering. Water contains 3.34 × 10²³ electrons per gram. What is the Compton cross-section per electron at this energy?",
+  "o": [
+   "1.2 × 10⁻²⁵ cm²",
+   "6.65 × 10⁻²⁵ cm²",
+   "2.1 × 10⁻²⁵ cm²",
+   "2.1 × 10⁻²⁴ cm²"
+  ],
+  "a": 2,
+  "x": "The electronic cross-section is the mass coefficient divided by the number of electrons per gram: 0.0707/(3.34 × 10²³) = 2.1 × 10⁻²⁵ cm² per electron, in agreement with the Klein–Nishina value at 1 MeV. 2.1 × 10⁻²⁴ cm² is the cross-section per water molecule (ten electrons). 1.2 × 10⁻²⁵ cm² results from dividing by Avogadro's number, which equals the electrons per gram only when Z/A = 1. 6.65 × 10⁻²⁵ cm² is the Thomson value, valid only at very low photon energies."
+ },
+ {
+  "id": "ph-014",
+  "t": "photon",
+  "lv": 3,
+  "q": "At 1 MeV the total interaction cross-section of a lead atom is 24.4 b (1 b = 10⁻²⁴ cm²). For lead, the molar mass is 207.2 g mol⁻¹ and the density is 11.35 g cm⁻³; N<sub>A</sub> = 6.022 × 10²³ mol⁻¹. What is the narrow-beam HVL of lead at 1 MeV?",
+  "o": [
+   "0.86 cm",
+   "1.24 cm",
+   "0.34 cm",
+   "9.8 cm"
+  ],
+  "a": 0,
+  "x": "μ/ρ = σ<sub>a</sub>N<sub>A</sub>/M = (24.4 × 10⁻²⁴ × 6.022 × 10²³)/207.2 = 0.0709 cm² g⁻¹; μ = 0.0709 × 11.35 = 0.805 cm⁻¹; HVL = ln 2/μ = 0.86 cm. 1.24 cm is the mean free path 1/μ, with ln 2 omitted. 9.8 is obtained by leaving out the density, which gives the HVL as a mass thickness in g cm⁻² rather than a length. 0.34 cm comes from dividing by Z = 82 instead of the molar mass when converting from atoms to grams."
+ },
+ {
+  "id": "ph-015",
+  "t": "photon",
+  "lv": 1,
+  "q": "How is the mass energy-absorption coefficient μ<sub>en</sub>/ρ related to the mass energy-transfer coefficient μ<sub>tr</sub>/ρ?",
+  "o": [
+   "μ<sub>en</sub>/ρ = (μ<sub>tr</sub>/ρ)(1 + g), where g is the mean fraction of the secondary charged particles' kinetic energy lost to radiative processes",
+   "μ<sub>en</sub>/ρ = (μ<sub>tr</sub>/ρ)(1 − g), where g is the mean fraction of the secondary charged particles' kinetic energy lost to radiative processes",
+   "μ<sub>en</sub>/ρ = (μ<sub>tr</sub>/ρ)(1 − g), where g is the mean fraction of the incident photon energy carried away by scattered photons",
+   "μ<sub>en</sub>/ρ = (μ<sub>tr</sub>/ρ)/(1 − g), where g is the mean fraction of the secondary charged particles' kinetic energy lost to radiative processes"
+  ],
+  "a": 1,
+  "x": "μ<sub>tr</sub>/ρ describes the photon energy converted to kinetic energy of charged particles. A fraction g of that kinetic energy is later radiated away, mainly as bremsstrahlung, and is not absorbed locally, so μ<sub>en</sub>/ρ = (μ<sub>tr</sub>/ρ)(1 − g). In water g is only about 0.3% for Co-60 photons and a few per cent at 10 MeV, so the two coefficients differ little in low-Z media. The energy carried off by scattered photons has already been excluded in going from μ/ρ to μ<sub>tr</sub>/ρ."
+ },
+ {
+  "id": "ph-016",
+  "t": "photon",
+  "lv": 2,
+  "q": "For 1.25 MeV photons in water, μ/ρ = 0.0632 cm² g⁻¹ and μ<sub>tr</sub>/ρ = 0.0297 cm² g⁻¹. What is the mean energy transferred to charged particles per photon interaction?",
+  "o": [
+   "0.66 MeV",
+   "1.25 MeV",
+   "2.66 MeV",
+   "0.59 MeV"
+  ],
+  "a": 3,
+  "x": "By definition μ<sub>tr</sub> = μ × (mean energy transferred per interaction)/hν, so the mean energy transferred is 1.25 × 0.0297/0.0632 = 0.59 MeV. On average 47% of the photon energy becomes kinetic energy of Compton electrons and the other 53% (0.66 MeV) leaves with the scattered photon; choosing 0.66 MeV confuses the two parts. 1.25 MeV would be right only if every interaction were a complete absorption, and 2.66 MeV inverts the ratio, giving more than the photon energy."
+ },
+ {
+  "id": "ph-017",
+  "t": "photon",
+  "lv": 2,
+  "q": "The transmission of a photon beam through an absorber is measured first in narrow-beam (good) geometry, and then in broad-beam geometry with a large field and the detector close behind the absorber. How do the broad-beam results compare with the narrow-beam results?",
+  "o": [
+   "The measured transmission is higher, so the apparent attenuation coefficient is smaller and the apparent HVL is larger.",
+   "The measured transmission is lower, so the apparent attenuation coefficient is larger and the apparent HVL is smaller.",
+   "The measured transmission is higher, so the apparent attenuation coefficient is larger and the apparent HVL is smaller.",
+   "The measured transmission is unchanged, because the attenuation coefficient depends only on the material and the photon energy."
+  ],
+  "a": 0,
+  "x": "In broad-beam geometry photons scattered in the absorber can still reach the detector and add to the transmitted primary. The measured transmission is therefore higher than e<sup>−μx</sup>, which corresponds to a smaller apparent attenuation coefficient and a larger apparent HVL. Narrow-beam geometry (a small field with the detector far from the absorber) excludes scatter and gives the true μ, which is why it is specified for HVL measurements. The true coefficient is a property of material and energy, but what is measured depends on the geometry."
+ },
+ {
+  "id": "ph-018",
+  "t": "photon",
+  "lv": 2,
+  "q": "A shielding slab is 3.0 mean free paths thick for the primary photons. Under broad-beam conditions the build-up factor for this thickness is 2.5. What is the broad-beam transmission, that is, the reading behind the slab as a fraction of the reading with the slab removed?",
+  "o": [
+   "0.020",
+   "0.050",
+   "0.124",
+   "0.00055"
+  ],
+  "a": 2,
+  "x": "Broad-beam transmission is B × e<sup>−μx</sup> = 2.5 × e<sup>−3</sup> = 2.5 × 0.0498 = 0.124. The build-up factor is the ratio of the total quantity (primary plus scattered) to the primary alone, so it is never less than 1 and multiplies the narrow-beam result. 0.050 ignores scatter altogether, 0.020 divides by B instead of multiplying, and 0.00055 wrongly places B in the exponent."
+ },
+ {
+  "id": "ph-019",
+  "t": "photon",
+  "lv": 1,
+  "q": "For a narrow monoenergetic photon beam, what is the ratio of the tenth-value layer to the half-value layer?",
+  "o": [
+   "1.44",
+   "2.30",
+   "5.00",
+   "3.32"
+  ],
+  "a": 3,
+  "x": "HVL = ln 2/μ and TVL = ln 10/μ, so TVL/HVL = ln 10/ln 2 = 3.32; equivalently, it takes 3.32 halvings to make a factor of ten. 2.30 is ln 10, the number of mean free paths in one TVL, and 1.44 is 1/ln 2, the number of HVLs in one mean free path. 5.00 is 10/2, which wrongly assumes that the thickness needed is proportional to the reduction factor."
+ },
+ {
+  "id": "ph-020",
+  "t": "photon",
+  "lv": 2,
+  "q": "The narrow-beam HVL of a monoenergetic photon beam in lead is 1.2 cm. What thickness of lead reduces the primary beam intensity to 1/1000 of its initial value?",
+  "o": [
+   "3.6 cm",
+   "12.0 cm",
+   "8.3 cm",
+   "18.0 cm"
+  ],
+  "a": 1,
+  "x": "A factor of 1000 is three tenth-value layers, and TVL = 3.32 × HVL = 3.99 cm, so the thickness is 3 × 3.99 = 12.0 cm (equivalently about ten HVLs, since 2¹⁰ = 1024). 3.6 cm is three HVLs, which transmit one eighth. 8.3 cm comes from treating the HVL as if it were the mean free path (ln 1000 × 1.2 cm), and 18 cm assumes that a TVL is five HVLs."
+ },
+ {
+  "id": "ph-021",
+  "t": "photon",
+  "lv": 2,
+  "q": "The effective energy of a 100 kV X-ray beam is quoted as 40 keV. What does this mean, and what happens to the effective energy if extra aluminium filtration is added with the tube voltage unchanged?",
+  "o": [
+   "A monoenergetic 40 keV beam would have the same HVL as this beam; extra filtration raises the effective energy.",
+   "A monoenergetic 40 keV beam would have the same HVL as this beam; extra filtration lowers the effective energy.",
+   "The most energetic photons in the spectrum have an energy of 40 keV; extra filtration raises the effective energy.",
+   "The most probable photon energy in the spectrum is 40 keV; extra filtration leaves the effective energy unchanged."
+  ],
+  "a": 0,
+  "x": "Effective energy is defined through attenuation: it is the energy of a monoenergetic beam that has the same HVL as the actual polyenergetic beam. A filter removes low-energy photons preferentially, because photoelectric attenuation rises steeply as the energy falls, so the HVL and with it the effective energy increase (beam hardening), while the output falls. The maximum photon energy is fixed by the tube voltage (100 keV here) and is not changed by filtration. Believing that filtration lowers the effective energy confuses the loss of intensity with a loss of penetrating power."
+ },
+ {
+  "id": "ph-022",
+  "t": "photon",
+  "lv": 3,
+  "q": "For a kilovoltage beam the first HVL is 2.0 mm Al, and a total of 5.0 mm Al is needed to reduce the air kerma rate to 25% of its unattenuated value. What is the homogeneity coefficient, defined as the first HVL divided by the second HVL?",
+  "o": [
+   "0.40",
+   "1.00",
+   "0.67",
+   "1.50"
+  ],
+  "a": 2,
+  "x": "The second HVL is the additional thickness that takes the beam from 50% to 25%: 5.0 − 2.0 = 3.0 mm Al. The homogeneity coefficient is 2.0/3.0 = 0.67. It is less than 1 because the first 2 mm of aluminium has hardened the beam and made it more penetrating; 1.00 would apply only to a monoenergetic beam. 0.40 wrongly takes the total thickness (5.0 mm) as the second HVL, and 1.50 inverts the ratio."
+ },
+ {
+  "id": "ph-023",
+  "t": "photon",
+  "lv": 3,
+  "q": "A beam consists of two photon energies that contribute equally to the incident intensity. In aluminium the HVL is 1.0 mm for the lower energy and 4.0 mm for the higher energy. After 4.0 mm of aluminium in narrow-beam geometry, what fraction of the transmitted intensity is due to the higher-energy component?",
+  "o": [
+   "11%",
+   "50%",
+   "80%",
+   "89%"
+  ],
+  "a": 3,
+  "x": "The low-energy component has passed through four of its HVLs (transmission 1/16) and the high-energy component through one of its own (transmission 1/2). The transmitted intensities are 0.5 × 0.0625 = 0.031 and 0.5 × 0.5 = 0.25, so the harder component makes up 0.25/0.281 = 89% of what emerges. The beam has hardened: its make-up has shifted towards the more penetrating energy, which is why the second HVL of a polyenergetic beam exceeds the first. 50% assumes filtration leaves the mixture unchanged, and 80% is merely the ratio 4:(4 + 1) of the HVLs."
+ },
+ {
+  "id": "ph-024",
+  "t": "photon",
+  "lv": 1,
+  "q": "Over approximately what range of photon energies is Compton scattering the most probable interaction in water?",
+  "o": [
+   "About 1 keV to about 100 keV",
+   "About 30 keV to about 25 MeV",
+   "About 150 keV to about 1.02 MeV",
+   "About 0.5 MeV to about 5 MeV"
+  ],
+  "a": 1,
+  "x": "In water the photoelectric and Compton coefficients are equal at roughly 25 to 30 keV, and the Compton and pair-production coefficients are equal at roughly 25 MeV, so Compton scattering dominates over the whole therapy range. The much narrower range of about 0.5 to 5 MeV is the Compton-dominated region of lead, where the strong Z dependence of the photoelectric effect and of pair production squeezes it from both sides. Pair production does not take over as soon as its 1.02 MeV threshold is passed; its cross-section grows only gradually."
+ },
+ {
+  "id": "ph-025",
+  "t": "photon",
+  "lv": 2,
+  "q": "For 10 MeV photons, which is the most probable interaction in water and which is the most probable in lead?",
+  "o": [
+   "Compton scattering in water; pair production in lead",
+   "Compton scattering in water; Compton scattering in lead",
+   "Pair production in water; pair production in lead",
+   "Compton scattering in water; photoelectric absorption in lead"
+  ],
+  "a": 0,
+  "x": "The pair-production cross-section per atom rises as Z², against Z for Compton scattering, so pair production overtakes Compton scattering at a much lower energy in high-Z materials: at about 5 MeV in lead but only at about 25 MeV in water. At 10 MeV roughly three quarters of the interactions in water are still Compton events, whereas in lead pair production accounts for most of the attenuation. Photoelectric absorption is the main interaction in lead only below about 0.5 MeV."
+ },
+ {
+  "id": "ph-026",
+  "t": "photon",
+  "lv": 3,
+  "q": "The mass attenuation coefficient of lead falls with increasing photon energy to a minimum near 3 to 4 MeV and then rises again. What is the cause, and what follows from it?",
+  "o": [
+   "Photoelectric absorption returns at the L edge of lead; the HVL in lead therefore separates megavoltage beams of different energy better than a measurement in water can.",
+   "Photonuclear reactions dominate the attenuation above about 4 MeV; lead barriers can therefore be made thinner in direct proportion to the accelerating potential.",
+   "Pair production rises faster than Compton scattering falls; the HVL in lead therefore does not increase steadily with energy and is a poor index of megavoltage beam quality.",
+   "Compton scattering per electron rises again above about 4 MeV; the HVL in lead therefore decreases steadily with energy and is a good index of megavoltage beam quality."
+  ],
+  "a": 2,
+  "x": "In lead the Compton coefficient keeps falling with energy, while pair production, proportional to Z² per atom, grows quickly above a few MeV; their sum has a minimum of about 0.042 cm² g⁻¹ near 3 to 4 MeV. Above this, higher-energy photons are attenuated more, not less, so a lead filter can soften a high-energy beam and the HVL in lead no longer rises steadily with beam energy. That is one reason why megavoltage beam quality is specified from depth-dose or tissue-phantom ratio data in water and not by HVL. Photonuclear reactions add at most a few per cent to the coefficient."
+ },
+ {
+  "id": "ph-027",
+  "t": "photon",
+  "lv": 2,
+  "q": "Why do megavoltage portal images show much poorer contrast between bone and soft tissue than kilovoltage radiographs?",
+  "o": [
+   "Pair production dominates in bone but not in soft tissue, and the annihilation photons that it produces fill in the shadow cast by the bone.",
+   "Photoelectric absorption still dominates, but its dependence on Z is reversed, so that soft tissue attenuates the beam more strongly than bone.",
+   "The patient attenuates so little of a megavoltage beam that no measurable difference in transmission between different tissues can arise.",
+   "Compton scattering dominates, so attenuation depends on electron density, which differs much less between bone and soft tissue than photoelectric absorption."
+  ],
+  "a": 3,
+  "x": "Subject contrast comes from differences in linear attenuation coefficient. At kilovoltage energies the photoelectric effect (about Z³ per gram) makes bone, with its calcium and phosphorus, attenuate far more than soft tissue. At megavoltage energies nearly all interactions are Compton events, which depend only on the number of electrons per cm³, so bone differs from soft tissue essentially through its density alone and the contrast is low; scattered photons reaching the imager reduce it further. Pair production is only a minor contribution in tissue at 6 MV."
+ },
+ {
+  "id": "ph-028",
+  "t": "photon",
+  "lv": 3,
+  "q": "Per gram, cortical bone absorbs several times more energy than soft tissue from 40 keV photons, but slightly less than soft tissue from 1 MeV photons. Which explanation is correct?",
+  "o": [
+   "At 40 keV bone's higher density raises its absorption per gram; at 1 MeV density no longer matters because megavoltage photons interact mainly with nuclei.",
+   "At 40 keV photoelectric absorption (∝ Z³ per gram) favours bone's higher effective Z; at 1 MeV Compton scattering dominates and bone has slightly fewer electrons per gram.",
+   "At 40 keV Compton scattering per electron is proportional to Z; at 1 MeV pair production, which is weaker in bone than in soft tissue, takes over from it.",
+   "At 40 keV coherent scattering deposits most of the energy in bone; at 1 MeV photoelectric absorption in soft tissue becomes greater than that in bone."
+  ],
+  "a": 1,
+  "x": "Energy absorbed per gram is governed by μ<sub>en</sub>/ρ. At 40 keV the photoelectric effect is important, and with effective atomic numbers of about 13 to 14 for cortical bone and 7.4 for soft tissue its contribution per gram is roughly six times larger in bone; the tabulated μ<sub>en</sub>/ρ ratio of cortical bone (ICRU 44) to muscle is about 6.4. At 1 MeV only Compton scattering matters. It depends on electrons per gram, and bone, which contains less hydrogen, has slightly fewer, so its μ<sub>en</sub>/ρ is about 6% lower. Density does not enter a per-gram comparison, and 1 MeV is below the pair-production threshold."
+ },
+ {
+  "id": "ph-w01",
+  "t": "photon",
+  "kind": "sa",
+  "marks": 8,
+  "q": "Compare photoelectric absorption, Compton scattering and pair production. For each, describe the mechanism, state how the mass attenuation coefficient depends on atomic number and photon energy, and give the approximate energy range over which it dominates in water. (8 marks)",
+  "points": [
+   "Photoelectric: the photon is absorbed by a tightly bound (inner-shell) electron, which is ejected with energy hν minus its binding energy; the vacancy leads to characteristic X-rays or Auger electrons.",
+   "Photoelectric mass coefficient varies approximately as Z³/E³, with discontinuities (absorption edges) at the shell binding energies.",
+   "Compton: the photon scatters from a loosely bound, effectively free electron and shares its energy between the recoil electron and a scattered photon of lower energy.",
+   "Compton mass coefficient is nearly independent of Z (it depends on electrons per gram, N<sub>A</sub>Z/A, so it is higher for hydrogen) and decreases slowly with energy.",
+   "Pair production: the photon disappears in the field of a nucleus, creating an electron–positron pair; threshold 1.022 MeV, with the excess shared as kinetic energy; the positron later annihilates into two 0.511 MeV photons.",
+   "Pair-production mass coefficient varies approximately as Z (Z² per atom) and rises with energy above the threshold.",
+   "In water the photoelectric effect dominates below about 30 keV.",
+   "In water Compton scattering dominates from about 30 keV to about 25 MeV, and pair production above about 25 MeV."
+  ],
+  "x": "Photoelectric absorption: the photon is absorbed by a tightly bound electron, which is ejected with energy hν minus its binding energy; the vacancy yields characteristic X-rays or Auger electrons. The mass coefficient varies roughly as Z³/E³, with absorption edges, and dominates in water below about 30 keV. Compton scattering: the photon scatters from an effectively free electron and shares its energy with it. The mass coefficient depends on electrons per gram, so it is almost independent of Z (higher for hydrogen), and falls slowly with energy; it dominates in water from about 30 keV to about 25 MeV. Pair production: above 1.022 MeV the photon can convert to an electron–positron pair in the nuclear field; the positron later annihilates into two 0.511 MeV photons. The mass coefficient varies roughly as Z and rises with energy, dominating in water only above about 25 MeV but above about 5 MeV in lead."
+ },
+ {
+  "id": "ph-w02",
+  "t": "photon",
+  "kind": "sa",
+  "marks": 6,
+  "q": "A narrow beam of 1.25 MeV photons is incident on lead, for which μ/ρ = 0.0588 cm² g⁻¹ and ρ = 11.35 g cm⁻³. (a) Calculate the linear attenuation coefficient, the HVL and the TVL. (b) Calculate the thickness that transmits 1% of the primary beam. (c) Explain why a barrier of this thickness transmits more than 1% under real broad-beam conditions, and how this is allowed for. (6 marks)",
+  "points": [
+   "μ = (μ/ρ) × ρ = 0.0588 × 11.35 = 0.667 cm⁻¹.",
+   "HVL = ln 2/μ = 0.693/0.667 = 1.04 cm.",
+   "TVL = ln 10/μ = 2.303/0.667 = 3.45 cm (or 3.32 × HVL).",
+   "For 1% transmission x = ln(100)/μ = 4.605/0.667 = 6.9 cm, which is two TVLs.",
+   "Under broad-beam conditions photons scattered in the barrier (with some annihilation and fluorescence photons) also reach the point of interest, so the transmitted dose exceeds that of the primary beam alone.",
+   "Allowed for by a build-up factor B ≥ 1 multiplying the narrow-beam transmission, I = B I₀e<sup>−μx</sup>, where B depends on energy, material, thickness and field size; or by using measured broad-beam HVL and TVL data."
+  ],
+  "x": "(a) μ = 0.0588 × 11.35 = 0.667 cm⁻¹; HVL = 0.693/0.667 = 1.04 cm; TVL = 2.303/0.667 = 3.45 cm. (b) 1% transmission requires e<sup>−μx</sup> = 0.01, so x = 4.605/0.667 = 6.9 cm, which is two TVLs. (c) These figures describe only primary photons that have not interacted (narrow-beam geometry). Behind a real barrier, photons scattered within the lead, with a small contribution from annihilation and fluorescence photons, also reach the point of interest, so the dose transmitted exceeds 1%. This is allowed for by multiplying the narrow-beam transmission by a build-up factor B, which is at least 1 and depends on photon energy, barrier material and thickness, and field size, or more commonly by using measured broad-beam HVL and TVL values, which are larger than the narrow-beam ones."
+ },
+ {
+  "id": "ph-w03",
+  "t": "photon",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Define the linear attenuation coefficient μ, the mass energy-transfer coefficient μ<sub>tr</sub>/ρ and the mass energy-absorption coefficient μ<sub>en</sub>/ρ for photons. Explain how the three are related, and state which dosimetric quantity each of the last two is used to calculate. (6 marks)",
+  "points": [
+   "μ is the probability per unit path length that a photon interacts by any process: the fractional reduction in the number of primary photons per unit thickness, dN/N = −μ dx (unit cm⁻¹ or m⁻¹).",
+   "Dividing by the density gives the mass attenuation coefficient μ/ρ (cm² g⁻¹), which does not depend on the density or physical state of the material.",
+   "μ<sub>tr</sub>/ρ is the fraction of the incident photon energy transferred to kinetic energy of charged particles per unit mass thickness; μ<sub>tr</sub> = μ × (mean energy transferred per interaction)/hν.",
+   "μ<sub>en</sub>/ρ = (μ<sub>tr</sub>/ρ)(1 − g), where g is the mean fraction of the charged particles' kinetic energy lost to radiative processes (mainly bremsstrahlung).",
+   "Kerma = energy fluence × μ<sub>tr</sub>/ρ; collision kerma = energy fluence × μ<sub>en</sub>/ρ, which equals the absorbed dose under charged-particle equilibrium.",
+   "Hence μ<sub>en</sub> ≤ μ<sub>tr</sub> ≤ μ: energy leaving as scattered, fluorescence or annihilation photons is not transferred, and g is small in low-Z media (about 0.3% for Co-60 in water), so there μ<sub>en</sub> ≈ μ<sub>tr</sub>."
+  ],
+  "x": "The linear attenuation coefficient μ is the probability per unit path length that a photon interacts by any process, so the number of primary photons falls as dN = −μN dx; dividing by density gives μ/ρ, which is independent of the state of the material. The mass energy-transfer coefficient μ<sub>tr</sub>/ρ is the fraction of the incident photon energy converted to kinetic energy of charged particles per unit mass thickness: μ<sub>tr</sub> = μ × (mean energy transferred per interaction)/hν. The mass energy-absorption coefficient allows for the fraction g of that kinetic energy later re-radiated, mainly as bremsstrahlung: μ<sub>en</sub>/ρ = (μ<sub>tr</sub>/ρ)(1 − g). Kerma is energy fluence times μ<sub>tr</sub>/ρ; collision kerma, equal to absorbed dose under charged-particle equilibrium, is energy fluence times μ<sub>en</sub>/ρ. Hence μ<sub>en</sub> ≤ μ<sub>tr</sub> ≤ μ, with μ<sub>en</sub> ≈ μ<sub>tr</sub> in low-Z media, where g is small."
+ },
+ {
+  "id": "ph-w04",
+  "t": "photon",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Describe photonuclear reactions and explain their practical significance for high-energy medical linear accelerators. Include typical threshold energies and comment on how much these reactions contribute to photon attenuation. (5 marks)",
+  "points": [
+   "A high-energy photon is absorbed by a nucleus, which then emits a nucleon: most often a neutron, (γ,n), less often a proton, (γ,p).",
+   "There is a threshold equal to the binding energy of the nucleon: about 6 to 8 MeV for tungsten and lead, 10 MeV or more for most lighter nuclei (about 16 MeV for O-16); exceptions are deuterium (2.2 MeV) and beryllium (1.7 MeV).",
+   "The cross-section has a broad peak (the giant dipole resonance) a few MeV above threshold; even at the peak it adds only about 3% to the attenuation coefficient of tungsten and lead (up to about 6% for carbon and oxygen), and it is usually neglected in attenuation data.",
+   "Beams above about 10 MV produce neutrons, mainly in the high-Z components of the treatment head, giving unwanted dose to the patient and requiring neutron shielding of the room, especially the maze and door.",
+   "The residual nuclei are often radioactive, so the head components, the air and the patient can become activated (for example short-lived β⁺ emitters), giving some exposure of staff after high-energy beams have been used."
+  ],
+  "x": "In a photonuclear reaction a photon is absorbed by a nucleus, which then emits a nucleon, usually a neutron (γ,n) and less often a proton. The photon energy must exceed the nucleon's binding energy: about 6 to 8 MeV for tungsten and lead and 10 MeV or more for most lighter nuclei (about 16 MeV for O-16), with deuterium (2.2 MeV) and beryllium (1.7 MeV) as exceptions. The cross-section peaks in a giant resonance a few MeV above threshold, but even at the peak it adds only about 3% to the attenuation coefficient of tungsten and lead (up to about 6% for carbon and oxygen), so it is usually neglected in attenuation data. Its importance lies in the neutrons: linacs operating above about 10 MV generate them, mainly in the high-Z head, giving extra dose to the patient and requiring neutron shielding of the maze and door. The residual nuclei can be radioactive, so head components and air become activated."
+ },
+ {
+  "id": "cp-001",
+  "t": "charged",
+  "lv": 1,
+  "q": "By which process does a 10 MeV electron lose most of its energy as it slows down in water?",
+  "o": [
+   "Bremsstrahlung emission in the Coulomb field of oxygen and hydrogen nuclei",
+   "Elastic scattering from nuclei, which removes energy at each deflection",
+   "Annihilation with atomic electrons, releasing 0.511 MeV photons",
+   "Inelastic collisions with atomic electrons, causing ionisation and excitation"
+  ],
+  "a": 3,
+  "x": "In water the mass collision stopping power of a 10 MeV electron is about 1.97 MeV cm² g⁻¹, against about 0.18 MeV cm² g⁻¹ for radiative loss, so more than 90% of the energy-loss rate is due to ionisation and excitation, and the proportion grows as the electron slows. Radiative loss becomes equal to collision loss only near 100 MeV in water (near 10 MeV in lead). Elastic scattering from nuclei changes the electron's direction but transfers almost no energy, because the nucleus is so much heavier. Annihilation applies to positrons, not electrons."
+ },
+ {
+  "id": "cp-002",
+  "t": "charged",
+  "lv": 2,
+  "q": "For electrons of a few MeV, the mass collision stopping power of lead is little more than half that of water. What is the main reason?",
+  "o": [
+   "Lead is much denser than water, and mass stopping power is inversely proportional to the density of the medium.",
+   "Lead has fewer electrons per gram (lower Z/A), and its electrons are on average more tightly bound (higher mean excitation energy).",
+   "In lead most of the energy is lost as bremsstrahlung, which leaves less of the electron's energy available for collision losses.",
+   "Lead nuclei scatter electrons so strongly that the electrons travel a much shorter path in each gram of material."
+  ],
+  "a": 1,
+  "x": "The Bethe formula gives a mass collision stopping power proportional to Z/A, the number of electrons per gram, multiplied by a logarithmic term that gets smaller as the mean excitation energy I increases. Z/A falls from 0.555 for water to 0.396 for lead, and I rises from about 75 eV to about 820 eV, so both factors lower the value for lead. Density cancels out of a mass stopping power, apart from the small density-effect correction. Radiative loss is a separate, additional process described by the radiative stopping power; it does not reduce the collision term."
+ },
+ {
+  "id": "cp-003",
+  "t": "charged",
+  "lv": 2,
+  "q": "How does the mass collision stopping power of water for electrons change as their kinetic energy increases from 10 keV to 1 MeV?",
+  "o": [
+   "It falls by roughly a factor of ten, mainly because of the 1/β² dependence as the speed rises towards c.",
+   "It rises by roughly a factor of ten, because faster electrons deliver more energy in each collision.",
+   "It stays close to 2 MeV cm² g⁻¹, because collision stopping power is almost independent of energy.",
+   "It rises in proportion to the kinetic energy, in the same way as the radiative stopping power does."
+  ],
+  "a": 0,
+  "x": "Collision stopping power is proportional to 1/β², because a slower particle spends longer near each atomic electron and transfers more momentum to it. For water it falls from about 22.6 MeV cm² g⁻¹ at 10 keV to 1.85 MeV cm² g⁻¹ at 1 MeV, where β is already 0.94. Above about 1 MeV β can hardly increase further, and the stopping power passes through a broad minimum and then rises only slowly; this is the origin of the rule of about 2 MeV cm² g⁻¹, which does not hold at low energies."
+ },
+ {
+  "id": "cp-004",
+  "t": "charged",
+  "lv": 2,
+  "q": "What does the density-effect correction in the formula for collision stopping power account for?",
+  "o": [
+   "The greater number of electrons per cm³ in a dense medium, which raises the mass stopping power in direct proportion to the density",
+   "The failure of inner-shell electrons to take part in collisions when the particle is moving no faster than their orbital motion",
+   "Polarisation of a condensed medium, which screens distant electrons from the particle and lowers the stopping power at relativistic energies",
+   "The additional energy lost as bremsstrahlung in a dense medium, which adds to the collision loss at relativistic particle energies"
+  ],
+  "a": 2,
+  "x": "At relativistic speeds the particle's electric field flattens and reaches further sideways, so distant collisions would contribute more and more. In a condensed medium the atoms close to the track become polarised and shield the more distant ones, which suppresses most of this relativistic rise. The correction is therefore important for megavoltage electrons in solids and liquids but almost negligible in gases at therapy energies. The non-participation of inner-shell electrons at low particle speeds is handled by the separate shell correction."
+ },
+ {
+  "id": "cp-005",
+  "t": "charged",
+  "lv": 3,
+  "q": "The water-to-air ratio of mass collision stopping powers for electrons falls from about 1.11 at 1 MeV to about 0.99 at 10 MeV. What is the main reason?",
+  "o": [
+   "Radiative losses in water grow faster with energy than those in air, which lowers the collision stopping power of water.",
+   "The density effect reduces the stopping power of water, a condensed medium, as the energy rises, but has almost no effect in air, a gas.",
+   "The mean excitation energy of water increases with electron energy, while that of air remains constant at about 86 eV.",
+   "The 1/β² factor falls more quickly in water than in air, because an electron of given energy moves more slowly in the denser medium."
+  ],
+  "a": 1,
+  "x": "Above about 1.5 MeV the collision stopping power of any medium rises slowly with energy (the relativistic rise). In condensed water the polarisation of the medium, the density effect, suppresses much of this rise, while in low-density air it continues almost unhindered; without the density effect the ratio would stay near 1.12. The ratio therefore falls steadily with electron energy, which is why stopping-power ratios used in ionisation chamber dosimetry depend on beam quality and depth. The I-value is a fixed property of a material, β depends only on the electron's energy and not on the medium, and radiative loss is a separate term that does not alter the collision stopping power."
+ },
+ {
+  "id": "cp-006",
+  "t": "charged",
+  "lv": 2,
+  "q": "In a proton dose calculation the mean excitation energy assumed for water is raised from 75 eV to 78 eV, with nothing else changed. What is the effect on the calculated stopping power and range of the protons in water?",
+  "o": [
+   "The stopping power increases slightly and the range decreases slightly.",
+   "The stopping power and the range both increase slightly.",
+   "Neither changes, because the mean excitation energy affects only radiative losses.",
+   "The stopping power decreases slightly and the range increases slightly."
+  ],
+  "a": 3,
+  "x": "In the Bethe formula I appears inside the logarithmic term, ln(2m<sub>e</sub>c²β²γ²/I), so a larger I gives a slightly smaller stopping power, and the range, the integral of 1/S over energy, becomes slightly longer. Going from 75 to 78 eV lowers the stopping power of water for therapy protons by about 0.5% and lengthens the 16 cm range of a 150 MeV beam by about 0.8 mm (about 0.5%), one of the contributions to proton range uncertainty. Stopping power and range cannot both increase, because a smaller rate of energy loss always means a longer range."
+ },
+ {
+  "id": "cp-007",
+  "t": "charged",
+  "lv": 2,
+  "q": "The restricted mass collision stopping power L<sub>Δ</sub>/ρ counts only those collisions in which the energy transferred is less than a cut-off Δ. What does it become as Δ is raised to the maximum possible energy transfer?",
+  "o": [
+   "The unrestricted mass collision stopping power",
+   "The total mass stopping power, collision plus radiative",
+   "The mass radiative stopping power alone",
+   "Zero, because no collisions remain to be counted"
+  ],
+  "a": 0,
+  "x": "L<sub>Δ</sub> is a subset of the collision stopping power: it leaves out the energy carried away by delta rays with energies above Δ. When Δ reaches the largest possible transfer nothing is left out, so L<sub>Δ</sub> equals the unrestricted collision stopping power; this is the unrestricted LET, L<sub>∞</sub>. Radiative losses are never included, so it does not approach the total stopping power, which is the most tempting wrong answer. It is lowering Δ, not raising it, that reduces L<sub>Δ</sub>."
+ },
+ {
+  "id": "cp-008",
+  "t": "charged",
+  "lv": 1,
+  "q": "Which of the following has the highest linear energy transfer (LET) in water?",
+  "o": [
+   "150 MeV protons",
+   "10 MeV electrons",
+   "5 MeV α particles",
+   "Electrons set in motion by Co-60 γ rays"
+  ],
+  "a": 2,
+  "x": "Collision stopping power varies as z²/β², so a slow, doubly charged α particle is by far the most densely ionising of the four: about 90 keV μm⁻¹ at 5 MeV. Fast, singly charged particles are sparsely ionising: about 0.5 keV μm⁻¹ for 150 MeV protons and about 0.2 keV μm⁻¹ for megavoltage electrons, including the Compton electrons produced by Co-60 γ rays. A common slip is to equate high kinetic energy with high LET; for a given particle the LET falls as its speed rises, until the broad relativistic minimum is reached."
+ },
+ {
+  "id": "cp-009",
+  "t": "charged",
+  "lv": 2,
+  "q": "A 10 MeV electron has a mass collision stopping power of about 2.0 MeV cm² g⁻¹ in water (density 1.0 g cm⁻³). What is this when expressed as an unrestricted LET in keV μm⁻¹?",
+  "o": [
+   "0.02 keV μm⁻¹",
+   "0.2 keV μm⁻¹",
+   "2 keV μm⁻¹",
+   "20 keV μm⁻¹"
+  ],
+  "a": 1,
+  "x": "Multiplying by the density gives 2.0 MeV cm⁻¹, which is 2000 keV per 10⁴ μm, or 0.2 keV μm⁻¹. This is the typical LET of megavoltage electrons and of the secondary electrons from megavoltage photons, which is why these are called low-LET radiations. The other values are power-of-ten slips in converting centimetres to micrometres (10⁴) or MeV to keV (10³)."
+ },
+ {
+  "id": "cp-010",
+  "t": "charged",
+  "lv": 3,
+  "q": "A fluence of 1.0 × 10⁹ electrons per cm², each of about 10 MeV, crosses a thin layer of water in which the mass collision stopping power is 2.0 MeV cm² g⁻¹. Assuming that the energy carried out of the layer by delta rays is balanced by that carried in, what is the absorbed dose in the layer? (1 MeV = 1.602 × 10⁻¹³ J)",
+  "o": [
+   "0.32 μGy",
+   "0.32 mGy",
+   "32 Gy",
+   "0.32 Gy"
+  ],
+  "a": 3,
+  "x": "Dose = fluence × mass collision stopping power = 1.0 × 10⁹ cm⁻² × 2.0 MeV cm² g⁻¹ = 2.0 × 10⁹ MeV g⁻¹ = 2.0 × 10¹² MeV kg⁻¹. Multiplying by 1.602 × 10⁻¹³ J MeV⁻¹ gives 0.32 Gy. The collision, not the total, stopping power is used because bremsstrahlung energy is not absorbed locally. 0.32 mGy forgets the 1000 g per kg, 32 Gy converts cm² g⁻¹ to m² kg⁻¹ with a factor of 10 instead of 0.1, and 0.32 μGy uses the joule equivalent of 1 eV in place of 1 MeV."
+ },
+ {
+  "id": "cp-011",
+  "t": "charged",
+  "lv": 1,
+  "q": "Which statement best describes the continuous-slowing-down-approximation (CSDA) range of an electron?",
+  "o": [
+   "The mean path length along the electron's track, found by integrating the reciprocal of the total stopping power over energy",
+   "The depth at which the tangent to the steepest part of the depth-dose curve meets the extrapolated bremsstrahlung background",
+   "The depth in the medium at which the absorbed dose on the central axis has fallen to 50% of its maximum value",
+   "The greatest depth reached by the electrons, where the tail of the depth-dose curve merges with the bremsstrahlung background"
+  ],
+  "a": 0,
+  "x": "The CSDA range is a calculated path length, the integral of dT/S<sub>tot</sub>, which assumes that energy is lost continuously at the mean rate. Because electrons follow tortuous paths, the depth they reach is less than this path length; in water the practical range nevertheless lies close to the CSDA range, but in high-Z materials it is far less. The tangent construction defines the practical range R<sub>p</sub>, the 50% depth is R<sub>50</sub>, and the depth at which the curve merges with the bremsstrahlung tail is the maximum range R<sub>max</sub>; all three are read from a measured depth-dose curve."
+ },
+ {
+  "id": "cp-012",
+  "t": "charged",
+  "lv": 2,
+  "q": "For 10 MeV electrons, how does the ratio of practical range to CSDA range in lead compare with the same ratio in water?",
+  "o": [
+   "It is much larger in lead, because lead's lower collision stopping power per gram lets the electrons travel further.",
+   "It is the same in both, because the practical range and the CSDA range each scale inversely with density.",
+   "It is much smaller in lead, because stronger scattering by the high-Z nuclei makes the electron paths more tortuous.",
+   "It is much larger in lead, because bremsstrahlung photons carry the electrons' energy to greater depths."
+  ],
+  "a": 2,
+  "x": "The CSDA range is a path length, whereas the practical range is a depth of penetration. In water the two are almost equal at 10 MeV (about 4.9 cm against 4.98 cm), but in lead the mass scattering power is far higher, so the tracks wander and the practical range is a much smaller fraction of the CSDA range. Scaling with density affects both ranges equally and leaves their ratio unchanged. Bremsstrahlung photons do penetrate further, but they form the tail beyond the practical range and are not part of it."
+ },
+ {
+  "id": "cp-013",
+  "t": "charged",
+  "lv": 1,
+  "q": "Using the usual rule of thumb for megavoltage electrons in water, what is the approximate practical range of a 12 MeV electron beam?",
+  "o": [
+   "3 cm",
+   "4 cm",
+   "12 cm",
+   "6 cm"
+  ],
+  "a": 3,
+  "x": "Megavoltage electrons lose about 2 MeV per cm in water, so the practical range in cm is roughly the energy in MeV divided by 2: 12/2 = 6 cm. Dividing by 3 (4 cm) or by 4 (3 cm) gives the rules for the depths of the 80% and 90% dose levels, which lie in the therapeutic part of the curve and not at the end of the range. 12 cm would correspond to a loss of only 1 MeV per cm."
+ },
+ {
+  "id": "cp-014",
+  "t": "charged",
+  "lv": 1,
+  "q": "What is meant by the radiation yield Y(T₀) of an electron of initial kinetic energy T₀ in a given material?",
+  "o": [
+   "The ratio of radiative to collision stopping power evaluated at the initial energy T₀",
+   "The fraction of T₀ converted to bremsstrahlung as the electron slows down completely to rest",
+   "The number of bremsstrahlung photons emitted per unit path length at the energy T₀",
+   "The fraction of the bremsstrahlung produced that escapes from the material unabsorbed"
+  ],
+  "a": 1,
+  "x": "The radiation yield is the average fraction of the initial kinetic energy that is radiated as bremsstrahlung over the whole slowing-down process. It increases with both T₀ and Z: about 4% for 10 MeV electrons in water and of the order of 1% for 100 keV electrons in tungsten, rising to tens of per cent for megavoltage electrons in tungsten. It is smaller than the ratio of radiative to total stopping power at T₀, because that ratio falls as the electron slows down. It says nothing about the number of photons or whether they escape."
+ },
+ {
+  "id": "cp-015",
+  "t": "charged",
+  "lv": 2,
+  "q": "The ratio of radiative to collision stopping power for electrons is approximately ZE/800, where E is the kinetic energy in MeV. At about what electron energy are the two equal in lead (Z = 82)?",
+  "o": [
+   "About 0.1 MeV",
+   "About 1 MeV",
+   "About 10 MeV",
+   "About 100 MeV"
+  ],
+  "a": 2,
+  "x": "Setting ZE/800 = 1 gives E = 800/82 ≈ 10 MeV. Below this critical energy collision losses dominate in lead, and above it bremsstrahlung dominates. For water (effective Z about 7.4) the same rule gives about 100 MeV, which is why radiative losses in tissue are small at therapy energies. 0.1 MeV comes from inverting the expression (82/800), and 1 MeV from a power-of-ten slip."
+ },
+ {
+  "id": "cp-016",
+  "t": "charged",
+  "lv": 3,
+  "q": "Using S<sub>rad</sub>/S<sub>col</sub> ≈ ZE/800 (E in MeV), estimate the fraction of the total stopping power that is radiative for 6 MeV electrons in tungsten (Z = 74).",
+  "o": [
+   "About 36%",
+   "About 56%",
+   "About 64%",
+   "About 5.6%"
+  ],
+  "a": 0,
+  "x": "S<sub>rad</sub>/S<sub>col</sub> ≈ 74 × 6/800 = 0.555. The radiative fraction of the total is S<sub>rad</sub>/(S<sub>rad</sub> + S<sub>col</sub>) = 0.555/1.555 = 0.36. Quoting 56% mistakes the ratio of the two components for the fraction of the total, and 64% is the collision fraction. This is the instantaneous split at 6 MeV; the radiation yield over the whole track is lower, because the ratio falls as the electron slows down. 5.6% is a power-of-ten slip in the ratio 0.555."
+ },
+ {
+  "id": "cp-017",
+  "t": "charged",
+  "lv": 3,
+  "q": "A kilovoltage X-ray tube with a tungsten target (Z = 74) runs at 100 kV and 10 mA. Taking the efficiency of bremsstrahlung production as 9 × 10⁻¹⁰ ZV, with V in volts, approximately what power is emitted as X-rays?",
+  "o": [
+   "6.7 mW",
+   "670 W",
+   "6.7 W",
+   "993 W"
+  ],
+  "a": 2,
+  "x": "Electrical power = 100 000 V × 0.010 A = 1000 W. Efficiency = 9 × 10⁻¹⁰ × 74 × 10⁵ = 0.0067, or 0.67%, so the X-ray power is about 6.7 W. The other 993 W appears as heat in the anode, which is why anode cooling limits kilovoltage output. 993 W confuses the heat with the radiation, 670 W treats 0.67% as if it were a fraction of 0.67, and 6.7 mW comes from entering the voltage in kV."
+ },
+ {
+  "id": "cp-018",
+  "t": "charged",
+  "lv": 2,
+  "q": "A proton and an electron with the same kinetic energy pass through the same tungsten target. Why is bremsstrahlung production by the proton negligible in comparison?",
+  "o": [
+   "The proton is positively charged and is repelled by the nucleus, so it never comes close enough to be decelerated and to radiate.",
+   "The proton loses its energy in nuclear reactions within the first few micrometres of the target, so it has none left to radiate.",
+   "Bremsstrahlung is emitted only by particles moving at nearly the speed of light, and a proton of the same energy is far too slow.",
+   "Radiated power varies as the square of the acceleration, so the yield scales as 1/m², and the proton is about 1836 times heavier."
+  ],
+  "a": 3,
+  "x": "A charge radiates in proportion to the square of its acceleration. In the same nuclear field the force on a proton and on an electron has the same magnitude, so the proton's acceleration is 1836 times smaller and its radiative loss about 1836² ≈ 3 × 10⁶ times smaller. Radiative stopping power is therefore ignored for protons and heavier ions at therapy energies. The sign of the charge is not the reason: positrons, which are also repelled by nuclei, radiate about as much as electrons do."
+ },
+ {
+  "id": "cp-019",
+  "t": "charged",
+  "lv": 2,
+  "q": "How does the angular distribution of bremsstrahlung from a target differ between electrons of about 100 keV and electrons of about 10 MeV?",
+  "o": [
+   "At 100 keV emission is strongly peaked in the forward direction; at 10 MeV it is spread over wide angles, with much of it sideways.",
+   "At 100 keV emission is spread over wide angles, with much of it sideways; at 10 MeV it is strongly peaked in the forward direction.",
+   "At both energies emission is isotropic; only the photon energies, and not their directions, depend on the electron energy.",
+   "At 100 keV emission is mainly backwards, towards the cathode; at 10 MeV it is mainly at right angles to the electron beam."
+  ],
+  "a": 1,
+  "x": "For low-energy electrons bremsstrahlung is emitted at large angles to the electron direction, so kilovoltage tubes take the beam off roughly at right angles from a reflection target. As the electron energy rises the emission folds forward into a cone whose angular width is of the order of m<sub>e</sub>c²/E radians, so megavoltage linacs use transmission targets with the beam taken straight ahead, and a flattening filter is needed if a uniform field is wanted. Reversing the two cases is the common error."
+ },
+ {
+  "id": "cp-020",
+  "t": "charged",
+  "lv": 2,
+  "q": "The primary scattering foil used to spread a clinical electron beam is a thin sheet of high-Z material such as tantalum or lead. What is the physical reason?",
+  "o": [
+   "Scattering power rises roughly as Z² per atom but collision loss only as Z, so a high-Z foil gives the required scattering with least energy loss.",
+   "Collision stopping power per gram is highest in high-Z materials, so a high-Z foil is the most effective at removing unwanted low-energy electrons.",
+   "Bremsstrahlung production per gram is lowest in high-Z materials, so a high-Z foil adds the least possible photon contamination to the beam.",
+   "Scattering power is independent of Z, so the foil material is chosen only for its high melting point and its mechanical strength when thin."
+  ],
+  "a": 0,
+  "x": "Mass scattering power varies approximately as Z²/A, whereas mass collision stopping power varies as Z/A, so the ratio of scattering to energy loss improves in proportion to Z. A thin high-Z foil therefore produces the necessary angular spread with little energy loss and little energy straggling. Bremsstrahlung production per gram is in fact higher in high-Z materials, but the foil is so thin that the photon contamination stays small. Mass collision stopping power is lower, not higher, in high-Z materials."
+ },
+ {
+  "id": "cp-021",
+  "t": "charged",
+  "lv": 3,
+  "q": "A thin foil scatters a 6 MeV electron beam with a root-mean-square angle of 8°. Given that scattering power varies approximately as 1/E² for relativistic electrons, what is the approximate root-mean-square scattering angle for a 12 MeV beam passing through the same foil?",
+  "o": [
+   "2°",
+   "5.7°",
+   "4°",
+   "16°"
+  ],
+  "a": 2,
+  "x": "Scattering power is the increase in mean square scattering angle per unit thickness, so for the same foil the mean square angle is proportional to 1/E². Doubling the energy reduces the mean square angle to one quarter and therefore the root-mean-square angle to one half: 8°/2 = 4°. Choosing 2° applies the factor 1/E² to the angle itself instead of to its square; 5.7° assumes 1/√E; and 16° inverts the dependence. This is why higher-energy electron beams need thicker scattering foils and spread less in air and in the patient."
+ },
+ {
+  "id": "cp-022",
+  "t": "charged",
+  "lv": 1,
+  "q": "In the description of charged-particle tracks, what is a delta ray?",
+  "o": [
+   "A bremsstrahlung photon emitted when the primary particle is deflected by a nucleus",
+   "A secondary electron ejected with enough energy to leave the primary track and ionise further",
+   "An Auger electron emitted when an inner-shell vacancy in an ionised atom is filled",
+   "A recoil nucleus set in motion by an elastic collision with the primary particle"
+  ],
+  "a": 1,
+  "x": "Most collisions transfer only a few tens of eV, but occasionally a close (hard) collision ejects an electron energetic enough to form a short track of its own: a delta ray. Delta rays carry energy away from the primary track, which is why restricted stopping powers, limited to energy transfers below a cut-off Δ, are used in cavity theory and in defining LET. Auger electrons come from atomic relaxation and not directly from the collision, and bremsstrahlung photons are radiative, not collisional, products."
+ },
+ {
+  "id": "cp-023",
+  "t": "charged",
+  "lv": 2,
+  "q": "What is the approximate maximum energy that a 10 MeV proton can transfer to a free electron in a single collision? (The proton is about 1836 times heavier than the electron.)",
+  "o": [
+   "About 5.4 keV",
+   "About 5 MeV",
+   "About 10 MeV",
+   "About 22 keV"
+  ],
+  "a": 3,
+  "x": "For a heavy particle of mass M striking an electron of mass m, the non-relativistic maximum energy transfer is 4(m/M)T = 4 × 10 MeV/1836 ≈ 22 keV; the electron leaves at about twice the proton's speed. Delta rays from therapy protons are therefore short-ranged, and the proton itself is barely deflected. 5.4 keV omits the factor of 4. 5 MeV is the rule for an incident electron, which can lose up to half its energy in one collision, and a complete transfer of 10 MeV is possible only between particles of equal mass."
+ },
+ {
+  "id": "cp-024",
+  "t": "charged",
+  "lv": 2,
+  "q": "A positron with a kinetic energy of 2.0 MeV annihilates in flight with an electron at rest, producing two photons. What is the total energy of the two photons?",
+  "o": [
+   "3.02 MeV",
+   "1.02 MeV",
+   "2.51 MeV",
+   "2.00 MeV"
+  ],
+  "a": 0,
+  "x": "Conservation of energy gives the photons the positron's kinetic energy plus both rest energies: 2.0 + 2 × 0.511 = 3.02 MeV. The familiar pair of 0.511 MeV photons emitted back to back (1.02 MeV in total) arises only when the positron has first come to rest, which is what usually happens; only a small fraction of positrons annihilate in flight, and the two photons then carry more energy and are not emitted exactly back to back. 2.51 MeV counts only one rest energy."
+ },
+ {
+  "id": "cp-025",
+  "t": "charged",
+  "lv": 1,
+  "q": "A beam of monoenergetic protons enters water. What is meant by range straggling?",
+  "o": [
+   "The sideways spread of the beam with depth, caused by multiple Coulomb scattering from nuclei",
+   "The spread in stopping depths caused by the energy spread of the beam leaving the accelerator",
+   "The spread in stopping depths of identical particles, caused by statistical fluctuations in energy loss",
+   "The loss of protons from the beam with increasing depth, caused by inelastic nuclear reactions"
+  ],
+  "a": 2,
+  "x": "Energy is lost in a very large number of separate collisions whose number and size fluctuate, so particles that start with exactly the same energy do not all stop at the same depth. For protons in water the resulting spread (one standard deviation) is about 1% of the range; it widens the Bragg peak and sets a lower limit on the distal fall-off. Lateral spreading is multiple Coulomb scattering, a different effect, and the energy spread of the machine adds to range straggling but is not part of it."
+ },
+ {
+  "id": "cp-026",
+  "t": "charged",
+  "lv": 2,
+  "q": "An α particle and a proton travel through water at the same speed. What is the ratio of the collision stopping power of the α particle to that of the proton?",
+  "o": [
+   "2",
+   "4",
+   "1",
+   "16"
+  ],
+  "a": 1,
+  "x": "At a given speed the collision stopping power depends on the particle only through z², the square of its charge number, and not on its mass: (2/1)² = 4. A ratio of 2 assumes proportionality to z, and 1 assumes that equal speed means equal energy loss; 16 would need a z⁴ dependence, which has no basis in the formula. Equal speed means equal energy per nucleon, so the α particle has about four times the proton's kinetic energy."
+ },
+ {
+  "id": "cp-027",
+  "t": "charged",
+  "lv": 3,
+  "q": "A 100 MeV proton has a range of 7.7 cm in water. For particles of the same speed, range scales as M/z², where M is the particle mass and z its charge number. What is the approximate range in water of a carbon-12 ion (z = 6) with the same speed, that is, 100 MeV per nucleon?",
+  "o": [
+   "2.6 cm",
+   "7.7 cm",
+   "0.21 cm",
+   "23 cm"
+  ],
+  "a": 0,
+  "x": "At equal speed the stopping power of the carbon ion is z² = 36 times larger, but the ion also carries 12 times the kinetic energy (the same energy per nucleon), so its range is 12/36 = 1/3 of the proton's: 7.7/3 ≈ 2.6 cm. 7.7 cm assumes that equal speed gives equal range; 0.21 cm applies the factor 1/36 for stopping power but forgets the larger energy; and 23 cm inverts the scaling. The same rule shows that an α particle has nearly the same range as a proton of equal speed, since M/z² = 4/4."
+ },
+ {
+  "id": "cp-028",
+  "t": "charged",
+  "lv": 2,
+  "q": "Why does a proton beam show a sharp Bragg peak near the end of its range in water, whereas a megavoltage electron beam does not?",
+  "o": [
+   "Only protons lose energy faster as they slow down; the collision stopping power of electrons falls steadily towards zero as they come to rest.",
+   "Protons deposit most of their energy through nuclear reactions at the end of their range, a process that has no equivalent for electrons.",
+   "Electrons lose most of their energy as bremsstrahlung, which escapes from the patient, so no peak in absorbed dose can build up at depth.",
+   "Both lose energy faster as they slow down, but protons travel almost straight and stop at nearly the same depth, whereas electron paths are tortuous."
+  ],
+  "a": 3,
+  "x": "Stopping power rises as 1/β² for any charged particle as it slows, so each individual track is most densely ionising near its end. Protons, being 1836 times heavier than the electrons they collide with, are deflected very little and have a range straggling of only about 1%, so their track ends coincide in depth and add up to the Bragg peak. Electrons scatter through large angles and can lose a large fraction of their energy in a single collision, so their track ends are spread over a wide range of depths; the peak is smeared into a broad maximum followed by a gradual fall-off."
+ },
+ {
+  "id": "cp-w01",
+  "t": "charged",
+  "kind": "sa",
+  "marks": 6,
+  "q": "The mass collision stopping power describes the mean rate at which a charged particle loses energy in collisions with atomic electrons. State how it depends on the properties of the medium and of the particle, and describe how it varies with energy for electrons in water. (6 marks)",
+  "points": [
+   "Proportional to the number of electrons per gram of the medium, N<sub>A</sub>Z/A, so it is higher in low-Z and especially hydrogen-rich materials.",
+   "Decreases logarithmically with increasing mean excitation energy I of the medium, which rises with Z (about 75 to 78 eV for water, about 820 eV for lead).",
+   "Proportional to z², the square of the particle's charge number, and independent of the particle's mass at a given speed.",
+   "Varies as 1/β² (1/v²) at low and intermediate energies, so it rises steeply as the particle slows down.",
+   "For electrons in water it passes through a broad minimum of about 1.8 MeV cm² g⁻¹ near 1 to 2 MeV and then rises slowly (relativistic rise), staying close to 2 MeV cm² g⁻¹ over the therapy range.",
+   "The density (polarisation) effect reduces the relativistic rise in condensed media compared with gases, so water-to-air stopping-power ratios decrease with increasing energy."
+  ],
+  "x": "The mass collision stopping power is proportional to the number of electrons per gram, N<sub>A</sub>Z/A, and falls logarithmically as the mean excitation energy I rises, so it is highest in low-Z, hydrogen-rich media and lowest in high-Z media (I is about 75 to 78 eV for water and about 820 eV for lead). For the particle it is proportional to z² and, at a given speed, independent of mass. It varies as 1/β² at low energies, so it increases steeply as a particle slows. For electrons in water it falls to a broad minimum of about 1.8 MeV cm² g⁻¹ near 1 to 2 MeV and then rises slowly, staying close to 2 MeV cm² g⁻¹ across the therapy range. In condensed media the density (polarisation) effect limits this relativistic rise, which is why water-to-air stopping-power ratios fall with increasing energy."
+ },
+ {
+  "id": "cp-w02",
+  "t": "charged",
+  "kind": "sa",
+  "marks": 5,
+  "q": "Distinguish between the CSDA range, the practical range and the maximum range of electrons in water, and explain why they differ. Give the approximate practical range of a 10 MeV electron beam. (5 marks)",
+  "points": [
+   "CSDA range: a calculated mean path length along the track, the integral of 1/S<sub>tot</sub> from the initial energy to zero, assuming continuous energy loss at the mean rate.",
+   "Practical range R<sub>p</sub>: the depth at which the tangent to the steepest part of the falling depth-dose curve meets the extrapolated bremsstrahlung background.",
+   "Maximum range R<sub>max</sub>: the depth at which the tail of the depth-dose curve merges with the bremsstrahlung background, the greatest penetration of the electrons.",
+   "They differ because multiple scattering makes the depth reached less than the path travelled, and energy-loss straggling spreads the path lengths so that some electrons penetrate beyond R<sub>p</sub> to R<sub>max</sub>; in water R<sub>p</sub> happens to lie close to the CSDA range, whereas in high-Z media it is much smaller.",
+   "About 2 MeV is lost per cm, so R<sub>p</sub> ≈ E/2 ≈ 5 cm for 10 MeV (the CSDA range is 4.98 cm)."
+  ],
+  "x": "The CSDA range is a calculated quantity: the mean path length of the electron along its track, obtained by integrating the reciprocal of the total stopping power from the initial energy to zero. The practical range R<sub>p</sub> is read from a depth-dose curve as the depth where the tangent to the steepest part of the fall-off meets the extrapolated bremsstrahlung background. The maximum range R<sub>max</sub> is the depth at which the tail of the curve merges with that background. They differ because electrons are scattered repeatedly, so depth of penetration is less than path length, and because energy-loss straggling gives individual electrons different path lengths. In water R<sub>p</sub> nevertheless lies close to the CSDA range: for a 10 MeV beam the CSDA range is 4.98 cm and R<sub>p</sub> is about 5 cm (E/2), whereas in high-Z materials R<sub>p</sub> is much less than the CSDA range."
+ },
+ {
+  "id": "cp-w03",
+  "t": "charged",
+  "kind": "sa",
+  "marks": 7,
+  "q": "Compare the passage of therapy-energy protons and megavoltage electrons through water. Consider the mechanism of energy loss, the maximum energy transfer in a single collision, the shape of the tracks, straggling, radiative loss, nuclear interactions and the resulting depth-dose curves. (7 marks)",
+  "points": [
+   "Both lose energy mainly by Coulomb collisions with atomic electrons (ionisation and excitation), with a collision stopping power proportional to z²/β².",
+   "A proton can transfer only a small fraction of its energy to an electron in one collision (about 4m<sub>e</sub>/m<sub>p</sub>, roughly 0.2%), whereas an electron can lose up to half its energy in a single collision.",
+   "Protons (1836 times heavier than the electron) are deflected very little and travel in nearly straight lines with only small-angle multiple Coulomb scattering; electrons are scattered through large angles and follow tortuous paths.",
+   "Range straggling of protons is small (about 1% of the range), giving a well-defined range; electrons show large energy and range straggling, and their depth of penetration is not well defined.",
+   "Radiative (bremsstrahlung) loss is negligible for protons (it varies as 1/m²) but is a few per cent for megavoltage electrons in water, producing a bremsstrahlung tail.",
+   "Protons also undergo non-elastic nuclear interactions (about 1% per cm of water), which remove primary protons and produce secondary particles including neutrons.",
+   "Depth-dose: protons give a low entrance plateau rising to a sharp Bragg peak with a steep distal fall-off; electrons give a broad maximum, a gradual fall-off to a practical range of about E/2 cm, and a low bremsstrahlung tail."
+  ],
+  "x": "Both particles lose energy mainly through Coulomb collisions with atomic electrons, with a stopping power proportional to z²/β². A proton, being 1836 times heavier than an electron, can give up only about 0.2% of its energy in one collision and is hardly deflected, so it travels in a nearly straight line with small-angle multiple scattering and a range straggling of only about 1%. An electron can lose up to half its energy in one collision and is scattered through large angles, so its path is tortuous and its penetration depth varies widely. Bremsstrahlung is negligible for protons but produces a photon tail for electrons. Protons also undergo nuclear interactions, about 1% per cm. Consequently protons show a low entrance dose rising to a sharp Bragg peak with a steep distal edge, while electrons show a broad maximum, a gradual fall-off to about E/2 cm and a bremsstrahlung tail."
+ },
+ {
+  "id": "cp-w04",
+  "t": "charged",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe how the production of bremsstrahlung by electrons depends on the atomic number of the material and on the electron energy, and how the angular distribution of the photons changes with energy. Explain two consequences for the design of X-ray targets and one for the shielding of electron or β sources. (6 marks)",
+  "points": [
+   "Bremsstrahlung is emitted when an electron is deflected and decelerated in the Coulomb field of a nucleus; the radiative stopping power per atom is proportional to Z² (per gram, to Z²/A, roughly Z).",
+   "It increases roughly in proportion to the electron energy, so S<sub>rad</sub>/S<sub>col</sub> ≈ ZE/800 (E in MeV): the efficiency is about 1% or less at 100 kV in tungsten but tens of per cent at megavoltage energies.",
+   "At kilovoltage energies the photons are emitted over wide angles, many of them sideways; at megavoltage energies emission is strongly forward-peaked (angular width of order m<sub>e</sub>c²/E).",
+   "Targets are made of high-Z material (tungsten) to maximise the yield; in a kilovoltage tube about 99% of the power becomes heat, so the anode needs a high melting point and cooling.",
+   "Kilovoltage tubes use a reflection target with the beam taken off at about 90°; linacs use a transmission target and need a flattening filter for a flat field (or are used unflattened) because of the forward peak.",
+   "Electron and β sources are shielded first with low-Z material (plastic, aluminium) to minimise bremsstrahlung, with high-Z material outside it if the photons produced need attenuating."
+  ],
+  "x": "Bremsstrahlung is emitted when an electron is deflected in the Coulomb field of a nucleus. The radiative stopping power per atom is proportional to Z² (roughly Z per gram) and rises about linearly with electron energy, so S<sub>rad</sub>/S<sub>col</sub> ≈ ZE/800: about 1% or less of the energy is radiated at 100 kV in tungsten, but tens of per cent at megavoltage energies. Emission is at wide angles at kilovoltage energies and strongly forward-peaked at megavoltage energies. Targets are therefore made of high-Z metal such as tungsten; kilovoltage anodes must dissipate about 99% of the power as heat and the beam is taken off sideways from a reflection target, whereas linacs use a transmission target followed, for flat beams, by a flattening filter. Electron and β sources should be shielded first with low-Z material to limit bremsstrahlung, with high-Z material outside to absorb the photons."
+ }
+]

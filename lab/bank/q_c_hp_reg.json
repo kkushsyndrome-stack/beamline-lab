@@ -1,0 +1,398 @@
+[
+ {
+  "id": "hrg-001",
+  "t": "hpframework",
+  "lv": 1,
+  "q": "Which statement best describes the status of ICRP recommendations on dose limits?",
+  "o": [
+   "They are treaty obligations that bind every member of the United Nations from the date of publication.",
+   "They are advice from an independent expert body and become legally binding only when a government or regulator adopts them.",
+   "They are IAEA Safety Requirements, so every IAEA member state must apply them.",
+   "They are enforced directly by the World Health Organization through its national offices."
+  ],
+  "a": 1,
+  "x": "ICRP is a non-governmental expert body. Its recommendations carry authority through the IAEA standards and national regulations that adopt them, not in themselves. Calling them treaty obligations or IAEA requirements confuses the advisory, standard-setting and legislative layers; the WHO does not enforce radiation dose limits."
+ },
+ {
+  "id": "hrg-002",
+  "t": "hpframework",
+  "lv": 1,
+  "q": "Which set names the three principles of the ICRP system of protection for planned exposure situations?",
+  "o": [
+   "Time, distance and shielding.",
+   "Prevention, preparedness and response.",
+   "Justification, optimisation of protection and application of individual dose limits.",
+   "Notification, authorisation and inspection."
+  ],
+  "a": 2,
+  "x": "Justification, optimisation and limitation are the ICRP principles. Time, distance and shielding are working methods for reducing external dose. Prevention, preparedness and response describe emergency management. Notification, authorisation and inspection are regulatory functions, not principles of protection."
+ },
+ {
+  "id": "hrg-003",
+  "t": "hpframework",
+  "lv": 2,
+  "q": "In the IAEA Safety Standards Series, which tier contains the \"shall\" statements that GSR Part 3 sets for radiation protection?",
+  "o": [
+   "The Safety Requirements.",
+   "The Safety Fundamentals, which state the safety objective and principles only in general terms.",
+   "The Safety Guides, which a state must follow word for word.",
+   "The technical documents (TECDOCs), which are the legal text of the standards."
+  ],
+  "a": 0,
+  "x": "GSR Part 3 is a General Safety Requirements publication: what must be met. The Fundamentals give the objective and ten principles, not detailed requirements. Safety Guides recommend a way of meeting the requirements, and a state may meet them another way. TECDOCs are supporting technical material, not part of the requirement tier."
+ },
+ {
+  "id": "hrg-004",
+  "t": "hpframework",
+  "lv": 2,
+  "q": "A source in a new facility is designed with a public dose constraint, and the first year of operation gives a dose above the constraint but well below the public dose limit. What does RPS C-1 (Rev. 1) say about this?",
+  "o": [
+   "It is a breach of the Code and must be reported as an exceeded dose limit.",
+   "It needs no action, because only the dose limit has regulatory significance.",
+   "It means the practice is no longer justified and the authorisation lapses.",
+   "It is not in itself non-compliance, but the cause should be reviewed and follow-up action taken if appropriate."
+  ],
+  "a": 3,
+  "x": "Clause 2.2.1 says dose constraints are not dose limits; exceeding one does not represent non-compliance but should prompt a review of the cause and, if appropriate, action. Treating a constraint as a limit overstates the consequence; ignoring it loses the purpose of optimisation; justification is a separate decision about the practice."
+ },
+ {
+  "id": "hrg-005",
+  "t": "hpframework",
+  "lv": 2,
+  "q": "A private radiotherapy centre in an Australian state wants to install and operate a new linear accelerator. Which body will normally authorise the practice?",
+  "o": [
+   "The radiation regulator of that state or territory.",
+   "ARPANSA, because it writes the Radiation Protection Series.",
+   "The ICRP, through its national committee.",
+   "The IAEA, through the safety standards review service."
+  ],
+  "a": 0,
+  "x": "RPS C-1 clause 2.1 notes that each state and territory has its own regulator for the private sector and its own departments, and ARPANSA regulates Commonwealth entities. ARPANSA publishes the national codes with the jurisdictions but is not the authorising body for a private centre. ICRP and the IAEA do not authorise individual facilities."
+ },
+ {
+  "id": "hrg-006",
+  "t": "hpframework",
+  "lv": 1,
+  "q": "A householder finds that radon already present in the house gives a high annual dose. In ICRP terms this is which kind of exposure situation?",
+  "o": [
+   "A planned exposure situation, because the exposure could be predicted beforehand.",
+   "An existing exposure situation.",
+   "An emergency exposure situation, because action is needed.",
+   "A medical exposure situation, because it concerns health."
+  ],
+  "a": 1,
+  "x": "An existing situation is one already present when a decision on control has to be taken, such as indoor radon, and is managed with a reference level. Planned situations arise from the deliberate introduction or operation of a source. Emergency situations are unexpected and need urgent action. Medical exposure is a category of exposure (patients), not a situation."
+ },
+ {
+  "id": "hrg-007",
+  "t": "hpframework",
+  "lv": 3,
+  "q": "A worker has effective doses (external plus committed) of 18, 20, 21, 19 and 24 mSv in five consecutive years. Judged against Schedule A of RPS C-1 (Rev. 1), which statement is correct?",
+  "o": [
+   "The limit is met: no single year exceeded 50 mSv.",
+   "The limit is met: the average is 19.2 mSv, below 20 mSv.",
+   "The limit is exceeded: the five-year average is 20.4 mSv, above 20 mSv, even though no year exceeded 50 mSv.",
+   "The limit is exceeded only in the fifth year, because 24 mSv is above 20 mSv."
+  ],
+  "a": 2,
+  "x": "Sum = 102 mSv, mean = 20.4 mSv, which is above the 20 mSv a year averaged over five consecutive years. The 50 mSv single-year cap is an additional condition, not a replacement. The figure of 19.2 mSv would need the sum to be 96 mSv. A single year over 20 mSv is not a breach on its own, so the tempting reading of the fifth year alone is wrong."
+ },
+ {
+  "id": "hrg-008",
+  "t": "hpframework",
+  "lv": 3,
+  "q": "Under RPS C-1 the requirements for natural sources apply to a practice in its scope when the activity concentration of any uranium or thorium chain radionuclide exceeds 1 Bq/g or that of K-40 exceeds 10 Bq/g. A material has 0.8 Bq/g of Ra-226 and 12 Bq/g of K-40. What follows?",
+  "o": [
+   "They do not apply, because the radium concentration is below 1 Bq/g.",
+   "They do not apply unless both values exceed their reference values.",
+   "They apply only if the two concentrations are added and the total exceeds 10 Bq/g.",
+   "The requirements apply, because the K-40 concentration exceeds 10 Bq/g, even though the radium value is below 1 Bq/g."
+  ],
+  "a": 3,
+  "x": "The two values are separate alternatives: exceeding either one is enough. The radium value is below its reference value, but K-40 at 12 Bq/g is above 10 Bq/g. Requiring both, or summing different radionuclides against one number, are both misreadings of the either-or wording."
+ },
+ {
+  "id": "hrg-009",
+  "t": "hpframework",
+  "lv": 1,
+  "q": "Which practice does RPS C-1 (Rev. 1) deem to be not justified?",
+  "o": [
+   "Deliberately adding a radioactive substance to a cosmetic product.",
+   "Computed tomography for a patient with a clinical indication.",
+   "Industrial radiography of pipe welds under an authorisation.",
+   "Radiotherapy treatment of a patient with cancer."
+  ],
+  "a": 0,
+  "x": "Clause 2.1 lists the deliberate addition of a radioactive substance (or activation) to food, feed, beverages, cosmetics or similar commodities intended for ingestion, inhalation, or application to a person as not justified, as it does for human imaging for theft detection. The other three are practices that regulators authorise when their own justification and optimisation requirements are met."
+ },
+ {
+  "id": "hrg-010",
+  "t": "hpframework",
+  "lv": 3,
+  "q": "A hospital wants to import a sealed calibration source whose activity is above the regulator's exemption level. According to RPS C-1 clauses 3.1.10 and 3.1.11, what must it do?",
+  "o": [
+   "Import the source first and notify the regulator within the following month.",
+   "Notify the regulator, apply for authorisation (unless the regulator accepts notification alone), and not import the source until the authorisation has been issued.",
+   "Notify the regulator only, because notification alone is always sufficient for a sealed source.",
+   "Apply to the qualified expert, who may authorise the import on the regulator's behalf."
+  ],
+  "a": 1,
+  "x": "Clause 3.1.10 prohibits importing a source other than as the Code and the law require unless exempted or authorised; this source is above the exemption level, so it is not exempt. Clause 3.1.11 requires notification, an application for authorisation unless notification alone is sufficient (the regulator decides that; it is not a general rule for sealed sources), and no action until the authorisation is issued. A qualified expert advises but cannot authorise. Acting first and notifying later reverses the order."
+ },
+ {
+  "id": "hrg-011",
+  "t": "hpprogramme",
+  "lv": 1,
+  "q": "Under RPS C-1 (Rev. 1), who retains the prime responsibility for protection and safety when tasks are delegated to a suitably qualified person?",
+  "o": [
+   "The radiation safety officer or qualified expert to whom the tasks were delegated.",
+   "The regulator that issued the authorisation.",
+   "The Responsible Person.",
+   "The worker who is exposed."
+  ],
+  "a": 2,
+  "x": "Clause 2.5 allows the Responsible Person to designate a suitably qualified person for tasks but states that the Responsible Person retains the prime responsibility. Delegation does not transfer accountability to an officer or adviser. The regulator oversees but does not run the programme, and workers have their own duties under clause 3.2.3 without taking over the employer's responsibility."
+ },
+ {
+  "id": "hrg-012",
+  "t": "hpprogramme",
+  "lv": 1,
+  "q": "In which order does RPS C-1 clause 3.1.3 set out its hierarchy of radiation control measures, from most to least preferred?",
+  "o": [
+   "Elimination, substitution, engineered controls, administrative controls, personal protective equipment.",
+   "Personal protective equipment, administrative controls, engineered controls, substitution, elimination.",
+   "Engineered controls, personal protective equipment, administrative controls, elimination, substitution.",
+   "Administrative controls, engineered controls, elimination, personal protective equipment, substitution."
+  ],
+  "a": 0,
+  "x": "The hierarchy begins with removing or replacing the hazard, then controls that work without relying on behaviour (shielding, interlocks, ventilation), then procedures, training and access control, and finally personal protective equipment, which protects only the wearer and fails silently. The other orders put behavioural measures or equipment ahead of design."
+ },
+ {
+  "id": "hrg-013",
+  "t": "hpprogramme",
+  "lv": 3,
+  "q": "A worker was born in 1985 and her last dose assessment is at the end of 2040. RPS C-1 clause 3.1.22 requires dose records to be kept for not less than 30 years after the last assessment and at least until she reaches age 75. Until when must the records be kept?",
+  "o": [
+   "Until 2060, because she reaches age 75 then.",
+   "Until 2070, because the later of the two dates governs.",
+   "Until 2065, because it is the midpoint of the two dates.",
+   "Until 2090, because records are kept for 50 years in addition."
+  ],
+  "a": 1,
+  "x": "Thirty years after 2040 is 2070; age 75 for someone born in 1985 is 2060. Both conditions must be satisfied, so the later date, 2070, applies. There is no averaging of the two dates. A 50-year period appeared in an older accreditation kit but is not the figure in clause 3.1.22."
+ },
+ {
+  "id": "hrg-014",
+  "t": "hpprogramme",
+  "lv": 2,
+  "q": "A worker declares that she is pregnant. What does RPS C-1 (Rev. 1) require of the Responsible Person?",
+  "o": [
+   "Remove her from all radiation work automatically until the baby is born.",
+   "Keep the worker limit of 20 mSv a year as the only requirement for her.",
+   "Set the additional foetal dose at 0.1 mSv for the remainder of the pregnancy.",
+   "Consider additional controls so the embryo or foetus is protected to a level similar to a member of the public, with the additional dose about 1 mSv or less for the rest of the pregnancy."
+  ],
+  "a": 3,
+  "x": "Clause 3.2.12 requires additional controls to be considered, and Schedule A footnote 2 gives the aim of about 1 mSv additional dose to the embryo or foetus for the remainder of the pregnancy. Automatic removal is not what the Code says. The mother stays under the worker limit but that does not protect the foetus adequately. No 0.1 mSv figure appears in the Code."
+ },
+ {
+  "id": "hrg-015",
+  "t": "hpprogramme",
+  "lv": 1,
+  "q": "Which person does RPS C-1 (Rev. 1) require the Responsible Person to identify and consult as necessary on observance of the Code?",
+  "o": [
+   "A radiation safety officer, who is named in the Code as the person in charge of the programme.",
+   "The medical director of the hospital.",
+   "A qualified expert.",
+   "The head of the radiation safety committee, in every case."
+  ],
+  "a": 2,
+  "x": "Clause 3.1.8 requires a qualified expert, who may be an employee, to be identified and consulted. The Code does not use the term radiation safety officer in its text; that term comes from state legislation and guidelines. The medical director and committee chair may have roles locally but are not what clause 3.1.8 names."
+ },
+ {
+  "id": "hrg-016",
+  "t": "hpprogramme",
+  "lv": 2,
+  "q": "Why do ICRP 103 and RPS C-1 classify work areas rather than classifying workers?",
+  "o": [
+   "Protective measures such as access control, signs and local rules can be tied to conditions in a place, whoever enters it.",
+   "Individual workers cannot be monitored with personal dosimeters.",
+   "Dose limits are lower in controlled areas than in supervised areas.",
+   "Workers who enter a controlled area become subject to a higher dose limit."
+  ],
+  "a": 0,
+  "x": "C-1 notes that ICRP recommends classifying areas as controlled or supervised. The classification attaches the right level of control to the place, and it works for visitors and for workers whose duties change. Personal dosimeters are used widely. The dose limits are the same wherever the person works, and they do not rise in a controlled area."
+ },
+ {
+  "id": "hrg-017",
+  "t": "hpprogramme",
+  "lv": 2,
+  "q": "Which of the following is listed among the duties of the radiation safety officer in the Radiological Council of Western Australia fact sheet (regulation 19(3))?",
+  "o": [
+   "Set the dose limits that apply to the practice.",
+   "Prepare working rules.",
+   "Issue the registration for the practice.",
+   "Decide whether each medical procedure is justified."
+  ],
+  "a": 1,
+  "x": "Preparing working rules is the first duty listed. Dose limits are set in legislation, registration is issued by the Council, and justification of medical procedures belongs to the medical practitioner and the system of authorisation. The listed duties also include records, testing devices, notification of exposures above the limits and evaluation of dose to unnecessarily exposed persons."
+ },
+ {
+  "id": "hrg-018",
+  "t": "hpprogramme",
+  "lv": 3,
+  "q": "A task takes 15 min at a point source that gives 4 mSv/h at 0.5 m. Using tongs, the worker can do it at 1.5 m. Ignoring scatter, what is the dose?",
+  "o": [
+   "About 0.33 mSv, because the dose rate falls in proportion to distance.",
+   "About 0.04 mSv, because the dose rate falls with the cube of distance.",
+   "About 0.11 mSv.",
+   "About 1.0 mSv, because the time in the field is unchanged."
+  ],
+  "a": 2,
+  "x": "The dose rate at 1.5 m is 4 × (0.5/1.5)<sup>2</sup> = 0.444 mSv/h, and in 0.25 h the dose is 0.111 mSv. Scaling linearly gives 0.33 mSv, the cube gives 0.037 mSv, and leaving the dose rate unchanged gives 1.0 mSv. For a point source the inverse square law applies."
+ },
+ {
+  "id": "hrg-019",
+  "t": "hpprogramme",
+  "lv": 3,
+  "q": "A worker's quarterly badge reads 4.8 mSv, with no known incident. The annual limit is 20 mSv averaged over five years. What is the best first response?",
+  "o": [
+   "Review the wearing history and tasks promptly, because the reading annualises to 19.2 mSv, and record the findings.",
+   "Take no action, because 4.8 mSv is far below the 50 mSv single-year cap.",
+   "Declare a limit breach and report it to the regulator at once.",
+   "Wait for the next quarter, because one reading says nothing about the trend."
+  ],
+  "a": 0,
+  "x": "Four times 4.8 mSv is 19.2 mSv, about 96% of 20 mSv: no limit has been exceeded, but the pattern is high and should trigger an investigation of badge use, tasks and any incident, with the outcome recorded. The 50 mSv cap is not the control level. A limit has not been exceeded, so reporting a breach is wrong, and waiting loses the chance to optimise."
+ },
+ {
+  "id": "hrg-020",
+  "t": "hpprogramme",
+  "lv": 2,
+  "q": "Which is listed in the NSW EPA Radiation Guideline 5 as a desirable attribute of a radiation safety officer?",
+  "o": [
+   "A doctorate in physics.",
+   "Ten years of experience as a regulator's inspector.",
+   "Certification by the American Board of Health Physics.",
+   "At least two years full-time-equivalent operational radiation protection experience."
+  ],
+  "a": 3,
+  "x": "The guideline lists a qualification suited to the activity, completion of a radiation protection course, knowledge of the legislation and codes, a desirable minimum of two years full-time-equivalent operational experience, problem-solving ability and communication skills. A doctorate, inspector experience or American certification is not required."
+ },
+ {
+  "id": "hrg-w01",
+  "t": "hpframework",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe the three exposure situations and the three categories of exposure in the ICRP system of protection, giving one example of each situation.",
+  "points": [
+   "Planned exposure situation: arises from the deliberate introduction or operation of a source, so protection can be arranged beforehand (for example a radiotherapy facility).",
+   "Emergency exposure situation: arises from an unexpected event that needs urgent action (for example a lost or damaged high-activity source).",
+   "Existing exposure situation: already present when a decision on control has to be taken (for example indoor radon or contaminated land).",
+   "Occupational exposure: exposure of workers incurred as a result of their work.",
+   "Public exposure: all exposure other than occupational and medical exposure of patients.",
+   "Medical exposure: exposure of patients (and carers and volunteers in research) as part of diagnosis or treatment; limits do not apply, justification and optimisation do."
+  ],
+  "x": "The three situations (planned, emergency, existing) describe how the exposure arises and decide the tool used: limits and constraints in planned situations, reference levels in emergency and existing situations. The three categories (occupational, public, medical) describe who is exposed. Medical exposure of patients has no dose limit but is subject to justification and optimisation, including diagnostic reference levels. Credit any sound example, and credit the point about limits applying only to planned occupational and public exposure."
+ },
+ {
+  "id": "hrg-w02",
+  "t": "hpframework",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Explain how the IAEA safety standards are organised and how they relate to the Australian Radiation Protection Series codes.",
+  "points": [
+   "Three tiers: Safety Fundamentals, Safety Requirements and Safety Guides.",
+   "The Fundamentals (SF-1) state the safety objective and ten principles.",
+   "The Requirements (GSR Part 3, the Basic Safety Standards) state what must be met, as 'shall' statements.",
+   "Guides recommend ways of meeting the requirements; other ways may be acceptable.",
+   "ARPANSA's RPS F-1 mirrors the ten principles and RPS C-1 was developed from the planned-exposure requirements of GSR Part 3.",
+   "A code is in a regulatory style ('must' statements) but binds only where a state or territory adopts it in legislation or licence conditions."
+  ],
+  "x": "The IAEA tiers run from principles to requirements to guidance. RPS C-1 (Rev. 1) states in its foreword that it was developed from the requirements for planned exposure situations in GSR Part 3, and its Appendix 2 prints the ten principles of RPS F-1. The standards do not bind a state by themselves: Australian jurisdictions implement the codes through their own legislation, with ARPANSA regulating Commonwealth entities. Marks go to the tiers, the status of each and the link to the Australian documents."
+ },
+ {
+  "id": "hrg-w03",
+  "t": "hpprogramme",
+  "kind": "sa",
+  "marks": 6,
+  "q": "A hospital appoints a medical physicist as radiation safety officer. Describe six functions the officer would carry out for the radiation protection programme.",
+  "points": [
+   "Identify the hazards and advise on arrangements to keep exposures as low as reasonably achievable.",
+   "Prepare and keep up to date the working (local) rules and the radiation management plan.",
+   "Inspect facilities, protocols and areas, including classification, signs and access to controlled areas.",
+   "Check that monitoring, survey and safety devices are tested, calibrated and serviced.",
+   "Investigate abnormal or unplanned exposures and incidents, and notify the regulator when criteria are exceeded.",
+   "Keep dose and training records and arrange induction and training for staff."
+  ],
+  "x": "These functions are drawn from the duties listed by the Radiological Council of Western Australia (regulation 19(3)) and the NSW EPA Radiation Guideline 5. Any six distinct functions earn a mark each, so also credit advising on pregnant workers and medical services, keeping the source inventory, contingency plans, security of sources and notifying the fire brigade. A strong answer notes that the accountable person is the Responsible Person, who must resource the programme, and that the officer advises and supervises rather than carrying the legal responsibility."
+ },
+ {
+  "id": "hrg-w04",
+  "t": "hpprogramme",
+  "kind": "sa",
+  "marks": 7,
+  "q": "List the records that RPS C-1 (Rev. 1) requires a Responsible Person's record keeping system to include, and state how long dose records must be kept.",
+  "points": [
+   "Authorisations granted by the regulator.",
+   "The radiation management plan.",
+   "Details of training courses and of who took part.",
+   "Details of radiation monitoring and dose assessment.",
+   "Inventories of radiation sources and of radioactive waste.",
+   "Details of incidents and accidents involving exposure, with the corrective measures taken.",
+   "Dose records are kept during the worker's working life, for not less than 30 years after the last dose assessment, and at least until age 75 (whichever is later)."
+  ],
+  "x": "Clause 3.1.20 lists the records; clause 3.1.22 sets the retention of dose records and includes the monitoring results and the calculation methods. When the two criteria differ, the longer period applies. The records must be available for inspection (3.1.21), a copy goes to the worker periodically, on request and when employment ends, and on termination of a practice the dose records pass to the regulator (3.1.23 and 3.1.24)."
+ },
+ {
+  "id": "hrg-p01",
+  "t": "hpframework",
+  "kind": "wp",
+  "marks": 6,
+  "q": "A worker's effective doses (external plus committed internal) in five consecutive years were 30, 22, 18, 16 and 12 mSv, and the equivalent doses to the lens of the eye were 10, 12, 8, 9 and 11 mSv. Using Schedule A of RPS C-1 (Rev. 1), (a) show whether the effective dose and lens limits were met, and (b) find the largest effective dose the worker may receive in the sixth year. (c) A member of the public receives 0.4 mSv a year from one source and 0.3 mSv from another. Is the public limit met?",
+  "steps": [
+   "Effective dose, five-year sum = 30 + 22 + 18 + 16 + 12 = 98 mSv; mean = 98/5 = 19.6 mSv, below 20 mSv.",
+   "Largest single year is 30 mSv, below the 50 mSv cap. The effective dose limit is met on both conditions.",
+   "Lens: sum = 10 + 12 + 8 + 9 + 11 = 50 mSv, mean = 10 mSv, below 20 mSv, and every year is below 50 mSv. The lens limit is met.",
+   "Sixth year: the averaging window moves to years 2 to 6. The sum of years 2 to 5 is 22 + 18 + 16 + 12 = 68 mSv, so the sixth year must not exceed 100 - 68 = 32 mSv for the mean to stay at or below 20 mSv.",
+   "Check the single-year cap: 32 mSv is below 50 mSv, so the five-year condition is the binding one. Planning would target far less than 32 mSv.",
+   "Public: 0.4 + 0.3 = 0.7 mSv a year, below the 1 mSv Schedule B limit. The sources are added because the limit applies to the total from all practices (and the dose is also compared with each source's own constraint)."
+  ],
+  "ans": "(a) Mean effective dose 19.6 mSv and mean lens dose 10 mSv: both met. (b) At most 32 mSv in year six (the 50 mSv cap does not bind). (c) 0.7 mSv a year: below the 1 mSv limit.",
+  "x": "Common mistakes: comparing only the latest year with 20 mSv; using the original five years again for year six instead of sliding the window; forgetting committed dose from intakes; and treating the 50 mSv cap as the target rather than a ceiling."
+ },
+ {
+  "id": "hrg-p02",
+  "t": "hpprogramme",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A radiographer declares a pregnancy at 14 weeks. Assume a 40-week pregnancy. Her abdominal badge has averaged 0.35 mSv per 4-week period. Schedule A of RPS C-1 (Rev. 1) says working conditions should keep the additional dose to the embryo or foetus to about 1 mSv for the remainder of the pregnancy. (a) Project the dose if nothing changes. (b) Find the average weekly dose that would meet the aim. (c) By what percentage must her dose rate fall?",
+  "steps": [
+   "Remaining weeks = 40 - 14 = 26 weeks.",
+   "Current average rate = 0.35 mSv / 4 weeks = 0.0875 mSv per week.",
+   "(a) Projected dose = 0.35 × 26/4 = 2.275 mSv, which is about 2.3 mSv, more than twice the aim of about 1 mSv.",
+   "(b) Allowed average = 1 mSv / 26 weeks = 0.0385 mSv per week, which is about 0.15 mSv per 4-week period.",
+   "(c) Required fraction = 0.0385/0.0875 = 0.44, so the dose rate must fall by 1 - 0.44 = 56%.",
+   "Suitable measures: change tasks, increase distance, use shielding or reassign duties; continue monitoring and record the dose and the decision."
+  ],
+  "ans": "Projected about 2.3 mSv; aim needs at most about 0.038 mSv a week (about 0.15 mSv per 4 weeks); a fall of about 56% is needed.",
+  "x": "The foetal dose is judged on the conceptus, not on the worker's own limit of 20 mSv a year. A badge worn at the waist under any lead apron is a practical measure of that dose. Mistakes: using 20 mSv as the target, forgetting to count only the remaining weeks, and treating the aim as an absolute limit on the worker."
+ },
+ {
+  "id": "hrg-p03",
+  "t": "hpprogramme",
+  "kind": "wp",
+  "marks": 7,
+  "q": "A maintenance task near an unshielded point source takes 40 min. The dose rate is 1.2 mSv/h at 0.5 m. The task is done about 12 times a year by the same person. (a) Find the dose per task at 0.5 m. (b) Find the dose per task if the same 40 min task can be done with long tools at 1.5 m (ignore scatter). (c) Find the annual dose from this task in each case, and compare with typical area criteria of about 6 mSv for a controlled and about 1 mSv for a supervised area. (d) The job is planned with a dose constraint of 0.2 mSv per task. Which method meets it?",
+  "steps": [
+   "(a) Dose = 1.2 mSv/h × (40/60) h = 0.80 mSv per task.",
+   "(b) Dose rate at 1.5 m = 1.2 × (0.5/1.5)<sup>2</sup> = 1.2/9 = 0.133 mSv/h; dose = 0.133 × 0.667 = 0.089 mSv per task.",
+   "(c) Annual dose at 0.5 m = 12 × 0.80 = 9.6 mSv, which is 48% of the 20 mSv limit and above the typical controlled-area criterion of about 6 mSv.",
+   "Annual dose at 1.5 m = 12 × 0.089 = 1.07 mSv, which is just above the typical supervised criterion of about 1 mSv and well below the controlled criterion.",
+   "(d) Constraint of 0.2 mSv per task: 0.80 mSv fails it; 0.089 mSv uses 44% of it and meets it.",
+   "Distance acts by the square, whereas time acts linearly; cutting the time as well (for example with better preparation) would reduce the dose further in direct proportion. The plan should record the constraint, the method and the result."
+  ],
+  "ans": "0.80 mSv per task at 0.5 m; 0.089 mSv at 1.5 m (a factor of 9); annual 9.6 mSv versus 1.07 mSv; only the 1.5 m method meets the 0.2 mSv constraint.",
+  "x": "The area criteria are typical figures and must be replaced by those in the local licence. Mistakes: reducing the dose rate by the distance ratio (3) instead of its square (9); forgetting to convert minutes to hours; comparing a per-task constraint with the annual limit."
+ }
+]

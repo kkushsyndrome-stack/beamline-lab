@@ -1,0 +1,6 @@
+pp-chamber t1 (0.25 mm): layer dose 3.19304 +- 0.06911, curve maximum 35.5893 +- 0.1904, first cell 3.19304 +- 0.06911  (16 s, 183967 hist/s)
+pp-chamber t2 (0.5 mm): layer dose 4.89351 +- 0.05766, curve maximum 35.5537 +- 0.1395, first cell 3.26716 +- 0.03202  (16 s, 183696 hist/s)
+pp-chamber t4 (1 mm): layer dose 7.39970 +- 0.04650, curve maximum 35.6791 +- 0.0511, first cell 3.18794 +- 0.06120  (17 s, 178089 hist/s)
+pp-chamber t8 (2 mm): layer dose 11.00231 +- 0.03157, curve maximum 35.4759 +- 0.1200, first cell 3.11324 +- 0.06406  (15 s, 194357 hist/s)
+pp-chamber t16 (4 mm): layer dose 16.16540 +- 0.05519, curve maximum 35.2159 +- 0.0275, first cell 3.12273 +- 0.04355  (14 s, 207971 hist/s)
+   extrapolation to zero thickness: line through 3 thinnest 1.940, through 4 2.544, through all 5 3.331; maximum of the curve 35.59

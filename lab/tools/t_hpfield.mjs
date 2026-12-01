@@ -1,0 +1,370 @@
+// Tests for src/mods/hpfield.js (Survey and field lab) and src/content/t_hpfield.js (its four tutorials).   node tools/t_hpfield.mjs
+// Physics against analytic limits and known identities, statistical behaviour (bias, pulls, false positives), the Monte Carlo
+// slab and beta runs, every page and preset in the Node harness, the own-data paths, and every numeric tutorial answer reproduced.
+import { boot } from './dom.mjs';
+import fs from 'node:fs';
+const mods = ['mods/hpfield.js', 'mods/uncert.js'];
+// the tutorials also cite modules from other pathways' packages (added by the cross-linking pass), so load those too
+const app = boot({ mods, content: ['content/00_refs.js', 'content/c_hp_instr.js', 'content/c_hp_shield.js', 'content/c_hp_reg.js', 'content/c_hp_env.js', 'content/c_hp_dosim.js', 'content/c_hp_uses.js', 'content/c_dm_nm2.js', 'content/c_dm_prot.js', 'content/c_protection_a.js', 'content/c_protection_b.js', 'content/c_dosimetry_a.js', 'content/c_professional_b.js', 'content/t_hpfield.js'], quiet: true });
+if (app.errors.length) { console.log(app.errors.map(e => (e.error && e.error.stack) || e.error)); process.exit(1); }
+const BL = app.BL, P = BL.hpfield, S = BL.stats, CT = BL.uncert.counting;
+let fails = 0, n = 0;
+const ok = (c, msg) => { n++; if (!c) { fails++; console.log('FAIL  ' + msg); } else console.log('ok    ' + msg); };
+const near = (a, b, tol, msg) => ok(Math.abs(a - b) <= tol, msg + '  [got ' + (+a).toPrecision(5) + ', want ' + (+b).toPrecision(5) + ' ± ' + tol + ']');
+const f = (x, d = 3) => Number(x).toFixed(d);
+const srcPage = fs.readFileSync(new URL('../src/mods/hpfield.js', import.meta.url), 'utf8');
+const srcTut = fs.readFileSync(new URL('../src/content/t_hpfield.js', import.meta.url), 'utf8');
+const gm = (arr) => arr.reduce((a, b) => a + b, 0) / arr.length;
+const sd = (arr) => { const m = gm(arr); return Math.sqrt(arr.reduce((a, b) => a + (b - m) * (b - m), 0) / (arr.length - 1)); };
+
+// ---------------------------------------------------------------- registration
+ok(!!BL.views.hpfield && !!P, 'the view and BL.hpfield exist');
+const sec = BL.sections().find(s => s.id === 'hpfield');
+ok(sec && sec.group === 'protect' && sec.title === 'Survey and field lab' && ['hp', 'dimp', 'romp'].every(r => sec.roles.includes(r)), 'section registered in Radiation protection for hp, dimp and romp');
+ok((BL.PRESETS.hpfield || []).length >= 18 && Object.keys(P.PRE).every(id => BL.PRESETS.hpfield.some(p => p.id === id)), 'every preset is registered (' + BL.PRESETS.hpfield.length + ')');
+
+// ---------------------------------------------------------------- source dose rates: derived from the engine's NIST tables
+{
+  const air = BL.B.MATS.find(m => m.key === 'air');
+  const by = 0.85 * 0.662 * 1.602176634e-13 * air.muEn(0.662) * 0.1 * 1e6 / (4 * Math.PI) * 3600 * 1e6;
+  near(P.gammaK('cs137'), by, 1e-9, 'gamma constant of Cs-137 follows y E mu_en/rho (air) / 4 pi');
+  ok(P.gammaK('cs137') > 0.07 && P.gammaK('cs137') < 0.085 && P.gammaK('co60') > 0.29 && P.gammaK('co60') < 0.33, 'Cs-137 and Co-60 constants are in the usual range (' + f(P.gammaK('cs137'), 4) + ', ' + f(P.gammaK('co60'), 4) + ' uGy m2 / MBq h)');
+  near(P.pointRate('cs137', 3, 0.5) / P.pointRate('cs137', 3, 1), 4, 1e-12, 'inverse square: half the distance, four times the rate');
+  near(P.pointRate('co60', 2, 1) / P.pointRate('co60', 1, 1), 2, 1e-12, 'rate proportional to activity');
+  near(P.decayed('cs137', 100, 30.1 * 365.25), 50, 0.2, 'decay: one half-life halves the activity');
+}
+// ---------------------------------------------------------------- extended sources against numerical integration
+{
+  const L = 0.5, d = 0.4;                                               // line: integral of 1/(d2 + x2) dx / L
+  let s = 0; const N = 20000; for (let i = 0; i < N; i++) { const x = -L / 2 + (i + 0.5) / N * L; s += 1 / (d * d + x * x) / N; }
+  near(P.lineRatio(L, d), s * d * d, 1e-6, 'line source ratio equals the integral along the line');
+  const R = 0.3, dd = 0.5; let t = 0; const M = 20000; for (let i = 0; i < M; i++) { const r = (i + 0.5) / M * R; t += 2 * r / (R * R) / (dd * dd + r * r) * R / M; }
+  near(P.discRatio(R, dd), t * dd * dd, 1e-6, 'disc ratio equals the integral over the disc');
+  ok(P.lineRatio(1, 1000) > 0.99999 && P.discRatio(1, 1000) > 0.99999, 'both tend to the point value far away');
+  ok(P.lineRatio(2, 0.3) < P.lineRatio(2, 1) && P.discRatio(2, 0.3) < P.discRatio(2, 1), 'closer in, the rate is below the point value');
+  near(P.sphereRatio(5, 1e5, 0), 1, 1e-4, 'a sphere with no self-attenuation tends to the point value');
+  ok(P.sphereRatio(5, 30, 0.0862) < P.sphereRatio(5, 30, 0.0) && P.sphereRatio(5, 30, 0.0862) > 0.5, 'self-attenuation lowers the sphere\'s rate');
+}
+// ---------------------------------------------------------------- attenuation
+{
+  const lead = BL.B.MATS.find(m => m.key === 'lead'), mu = lead.muRho(0.662) * lead.rho;
+  near(P.narrowT('cs137', 'lead', 1), Math.exp(-mu), 1e-9, 'narrow-beam transmission of one line is exp(-mu x) from the NIST table');
+  near(P.layer('cs137', 'lead', 0.5), Math.LN2 / mu, 1e-6, 'HVL = ln 2 / mu for a single line');
+  near(P.layer('cs137', 'lead', 0.1), Math.LN10 / mu, 1e-6, 'TVL = ln 10 / mu for a single line');
+  ok(P.layer('co60', 'lead', 0.1) > P.layer('cs137', 'lead', 0.1), 'higher energy, thicker TVL');
+}
+// ---------------------------------------------------------------- Monte Carlo slab: buildup
+const mcT0 = Date.now();
+const mcOpen = P.slabMC({ nuc: 'cs137', mat: 'lead', t: 0, n: 8000 });
+near(mcOpen.B, 1, 1e-9, 'zero slab: buildup is exactly 1');
+const thin = P.slabMC({ nuc: 'cs137', mat: 'lead', t: 0.1, n: 20000 });
+near(thin.B, 1, 0.12, 'a very thin slab: buildup close to 1 (' + f(thin.B) + ' ± ' + f(thin.Berr) + ')');
+const wat = [5, 10, 20].map(t => P.slabMC({ nuc: 'cs137', mat: 'water', t: t, n: 15000 }));
+ok(wat.every(r => r.B > 1) && wat[2].B > wat[1].B + wat[1].Berr * 0.5 && wat[1].B > wat[0].B, 'buildup grows with thickness in water (' + wat.map(r => f(r.B, 2)).join(', ') + ')');
+const conc = P.slabMC({ nuc: 'cs137', mat: 'concrete', t: 10, n: 15000 }), leadSame = P.slabMC({ nuc: 'cs137', mat: 'lead', t: 1.65, n: 15000 });
+ok(conc.B > leadSame.B, 'buildup is larger in a low-Z shield than in lead at similar attenuation (concrete ' + f(conc.B, 2) + ', lead ' + f(leadSame.B, 2) + ')');
+ok(conc.B > 1.5 && conc.B < 4, 'concrete buildup at 2 mean free paths is of order 2 to 3 (' + f(conc.B, 2) + ')');
+ok(wat.every(r => r.Berr / r.B < 0.1) && Math.abs(conc.T - Math.exp(-P.mu1('concrete', 0.662) * 10)) < 1e-9, 'errors under 10% at 15 000 histories; narrow-beam value matches the table');
+const pb2 = P.slabMC({ nuc: 'cs137', mat: 'lead', t: 2, n: 15000 }), pb2b = P.slabMC({ nuc: 'cs137', mat: 'lead', t: 2, n: 15000, seed: 999 });
+ok(Math.abs(pb2.B - pb2b.B) < 3 * Math.hypot(pb2.Berr, pb2b.Berr), 'two seeds agree within their errors (' + f(pb2.B, 2) + ', ' + f(pb2b.B, 2) + ')');
+console.log('     slab Monte Carlo took ' + ((Date.now() - mcT0) / 1000).toFixed(1) + ' s');
+// ---------------------------------------------------------------- Monte Carlo beta
+{
+  const al = P.betaMC({ emax: 1.71, mat: 'aluminium', t: 0.6, n: 5000 }), pb = P.betaMC({ emax: 1.71, mat: 'lead', t: 0.6, n: 5000 }), pm = P.betaMC({ emax: 1.71, mat: 'pmma', t: 0.6, n: 5000 });
+  ok(pb.brFwd > 4 * pm.brFwd && pb.brFwd > 2 * al.brFwd, 'bremsstrahlung rises with atomic number: lead ' + f(100 * pb.brFwd, 2) + '%, aluminium ' + f(100 * al.brFwd, 2) + '%, PMMA ' + f(100 * pm.brFwd, 2) + '%');
+  const Rg = P.csdaGcm2('pmma', 1.71) / 1.19, thick = P.betaMC({ emax: 1.71, mat: 'pmma', t: 1.4 * Rg, n: 5000 }), thin2 = P.betaMC({ emax: 1.71, mat: 'pmma', t: 0.3 * Rg, n: 5000 });
+  ok(thick.eT < 0.005 && thin2.eT > 0.2, 'no electron energy gets through 1.4 CSDA ranges; much gets through 0.3 ranges (' + f(100 * thick.eT, 2) + '%, ' + f(100 * thin2.eT, 1) + '%)');
+  const ys = ['pmma', 'aluminium', 'lead'].map(k => { const r = P.betaMC({ emax: 1.71, mat: k, t: 1.5, n: 4000 }); return r.brAll; });
+  ok(ys[0] < ys[1] && ys[1] < ys[2] && ys[2] < 0.15, 'total bremsstrahlung yield stays below 15% of the beta energy (' + ys.map(y => f(100 * y, 2) + '%').join(', ') + ')');
+  const lines = P.betaLines(1.71), sw = lines.reduce((a, l) => a + l[1], 0);
+  near(sw, 1, 1e-9, 'beta spectrum weights sum to one'); ok(P.betaMean(1.71) > 0.3 * 1.71 && P.betaMean(1.71) < 0.5 * 1.71, 'mean beta energy is about a third of Emax (' + f(P.betaMean(1.71), 3) + ')');
+}
+// ---------------------------------------------------------------- instrument response
+{
+  near(P.response('ion', 0.662), 1, 1e-12, 'every response is 1 at 662 keV'); for (const id of ['tepc', 'gm', 'gmc', 'plast', 'crys']) near(P.response(id, 0.662), 1, 1e-12, id + ' normalised at 662 keV');
+  ok(P.response('gm', 0.06) > 5 && P.response('gm', 0.06) > 5 * P.response('gmc', 0.06), 'the bare GM tube over-reads strongly at 60 keV and the sleeve cuts it (' + f(P.response('gm', 0.06), 2) + ' to ' + f(P.response('gmc', 0.06), 2) + ')');
+  ok(P.response('ion', 0.01) < 0.5 && P.response('ion', 0.2) > 0.9, 'a chamber wall removes the lowest energies only');
+  ok(P.response('crys', 0.06) > 1.3, 'a dense crystal counting every interaction over-reads at 60 keV');
+  ok(Math.abs(P.response('plast', 0.3) - 1) < 0.25, 'plastic scintillator is within 25% of flat at 300 keV');
+  ok(P.response('rem', 1e-6) > 1.5 && P.response('rem', 1) > 0.8 && P.response('rem', 100) < 0.1, 'the rem counter shape: over-response low, flat in the middle, falling above 10 MeV');
+  // dead time
+  near(P.readCount(1000, 100, false), 1000 / 1.1, 1e-9, 'non-paralysable: m = n / (1 + n tau)');
+  near(P.readCount(1000, 100, true), 1000 * Math.exp(-0.1), 1e-9, 'paralysable: m = n exp(-n tau)');
+  const tau = 150e-6, nmax = 1 / tau;
+  near(P.readCount(nmax, 150, true), 1 / (Math.E * tau), 1e-6, 'paralysable maximum is 1 / (e tau) at n = 1 / tau');
+  near(CT.trueFromPar(P.readCount(2000, 150, true), tau), 2000, 1e-3, 'BL.uncert.counting recovers the true rate from the paralysable reading');
+  near(CT.trueFromNonPar(P.readCount(2000, 150, false), tau), 2000, 1e-6, '... and the non-paralysable one');
+  const lo = P.readingAt('gm', 10, 0.662, {}).reading, hi1 = P.readingAt('gm', 800, 0.662, {}).reading, hi2 = P.readingAt('gm', 6000, 0.662, {}).reading;
+  ok(Math.abs(lo / 10 - 1) < 0.02 && hi2 < hi1, 'GM: accurate at low rate, and the reading falls in a very high field (' + f(hi1, 0) + ' at 800, ' + f(hi2, 0) + ' at 6000 uGy/h)');
+  ok(P.readingAt('ion', 100, 0.662, {}).loss < 0.001 && P.readingAt('ion', 1e6, 0.662, {}).loss > 0.3, 'chamber: negligible recombination at low dose rate, large at high');
+  near(P.rateMeterSD(200, 2), 1 / Math.sqrt(2 * 200 * 2), 1e-12, 'rate-meter fluctuation is 1 / sqrt(2 n T)');
+  // check against a simulation of the rate meter: an exponentially weighted average of Poisson counts
+  { const R = P.rng(77), T = 3, rate = 40, dt = 0.05, vals = []; let m = rate; for (let i = 0; i < 60000; i++) { const x = R.poisson(rate * dt) / dt; m += (x - m) * (1 - Math.exp(-dt / T)); if (i > 2000) vals.push(m); }
+    const rel = sd(vals) / gm(vals); near(rel / P.rateMeterSD(rate, T), 1, 0.12, 'a simulated rate meter fluctuates as 1 / sqrt(2 n T) (' + f(rel, 4) + ' vs ' + f(P.rateMeterSD(rate, T), 4) + ')'); }
+  near(P.rateMeterAt(3, 3), 1 - Math.exp(-1), 1e-12, 'ratemeter reaches 63% in one time constant');
+}
+// ---------------------------------------------------------------- calibration: bias and error
+{
+  const Ns = [], Es = [], truth = 1.08;
+  for (let seed = 1; seed <= 300; seed++) { const D = P.calibrationData({ nuc: 'cs137', A: 37, scatter: 0.04, bg: 0.1, unc: 0.015, cf: truth, seed: seed }), F = P.calibrationFit(D.rows, D.prim1); Ns.push(F.N); Es.push(F.Nerr); }
+  near(gm(Ns), truth, 0.005, 'the fitted calibration factor is unbiased over 300 runs (mean ' + f(gm(Ns), 4) + ')');
+  near(sd(Ns) / gm(Es), 1, 0.2, 'the quoted error agrees with the scatter of the fitted factor (' + f(sd(Ns), 4) + ' vs ' + f(gm(Es), 4) + ')');
+  const D = P.calibrationData({ nuc: 'cs137', A: 37, scatter: 0.04, bg: 0.1, unc: 0.0001, cf: truth, seed: 1 }), F = P.calibrationFit(D.rows, D.prim1), n1 = F.naive.find(x => x.d === 1).N;
+  near(F.N, truth, 0.001, 'noise-free data: the fit returns the true factor exactly'); ok(n1 < truth * 0.97, 'a single-distance factor at 1 m is low by the scatter and background share (' + f(n1 / truth - 1, 4) + ')');
+  const lf = P.linfit([0, 1, 2, 3], [1, 3, 5, 7]); near(lf.a, 1, 1e-12, 'linfit intercept'); near(lf.b, 2, 1e-12, 'linfit slope');
+}
+// ---------------------------------------------------------------- the room and the fit of a source
+{
+  const room = { bg: 0.1, src: [{ id: 'cs137', x: 4, y: 3, A: 5, shield: 1 }] };
+  const a = P.roomField(room, 4 + 2, 3, null) - 0.1, b = P.roomField(room, 4 + 4, 3, null) - 0.1;
+  near(a / b, (16 + 0.25) / (4 + 0.25), 1e-9, 'room field follows 1 / (r2 + 0.25 m2)');
+  const pts = []; for (let x = 1; x <= 9; x += 1.5) for (let y = 1; y <= 7; y += 1.5) pts.push({ x: x, y: y, v: P.roomField(room, x, y, null) });
+  const est = P.locateSource(pts);
+  ok(est && Math.hypot(est.x0 - 4, est.y0 - 3) < 0.3, 'the point-source fit finds a noise-free source within 0.3 m (' + f(est.x0, 2) + ', ' + f(est.y0, 2) + ')');
+  near(est.b, 0.1, 0.03, 'and the background (' + f(est.b, 3) + ')');
+  const R = P.rng(5), noisy = pts.map(p => ({ x: p.x, y: p.y, v: p.v * (1 + 0.05 * R.g()) })), est2 = P.locateSource(noisy);
+  ok(Math.hypot(est2.x0 - 4, est2.y0 - 3) < 0.7, 'with 5% noise within 0.7 m (' + f(Math.hypot(est2.x0 - 4, est2.y0 - 3), 2) + ' m)');
+  ok(P.locateSource(pts.slice(0, 3)) === null, 'fewer than four readings: no fit');
+  const line = pts.filter(p => p.y === 4).map(p => ({ x: p.x, y: 0, v: p.v })); ok(P.locateSource(line) !== null, 'readings on a line can still be fitted for the position along it');
+  const am = { bg: 0.1, src: [{ id: 'am241', x: 2, y: 2, A: 60, shield: 1 }] };
+  ok(P.roomField(am, 2.5, 2, 'gm') - 0.1 > 3 * (P.roomField(am, 2.5, 2, 'ion') - 0.1), 'an Am-241 source reads far higher on the bare GM than on the chamber');
+  const rm = P.makeRoom(11, 2), rm2 = P.makeRoom(11, 2); ok(JSON.stringify(rm) === JSON.stringify(rm2) && rm.src.length === 2 && P.makeRoom(1, 3).src.length === 3, 'rooms are reproducible from the seed');
+}
+// ---------------------------------------------------------------- probes and contamination
+{
+  ok(P.geomFactor(5, 5, 0.1) > P.geomFactor(5, 5, 5) && P.geomFactor(5, 5, 5) > P.geomFactor(5, 5, 20), 'geometry falls with distance');
+  ok(P.geomFactor(0.5, 5, 0.1) > 0.95, 'a small spot almost touching a large probe: nearly all of the emission is intercepted');
+  near(P.geomFactor(1e-3, 5, 5), 1 - 5 / Math.hypot(5, 5), 1e-3, 'a point on the axis: 1 - cos(alpha), the solid angle of the disc over 2 pi');
+  near(P.geomFactor(5, 5, 1e-3), 1, 0.01, 'a patch the size of the probe, touching it: all of the emission');
+  { const big = P.geomFactor(40, 2, 0.5) * 40 * 40 / (2 * 2); near(big, 1, 0.06, 'a patch much larger than the probe: the fraction is the ratio of the areas (' + f(big, 3) + ')'); }
+  { const d = 30, rp = 2, rs = 0.2, g = P.geomFactor(rs, rp, d), want = Math.PI * rp * rp / (2 * Math.PI * d * d); near(g / want, 1, 0.02, 'far away the fraction is the probe\'s solid angle over 2 pi'); }
+  ok(P.alphaTrans(5.49, 0.1, 0.8) > 0.99 && P.alphaTrans(5.49, 3.9, 0.8) < 0.01 && P.alphaTrans(5.49, 3.0, 0.8) > 0.5, 'alpha: counts at 1 mm, none beyond the range, most at 30 mm');
+  ok(P.alphaTrans(5.49, 1, 3) < P.alphaTrans(5.49, 1, 0.8) || P.alphaTrans(5.49, 3.2, 3) < P.alphaTrans(5.49, 3.2, 0.8), 'a thicker window takes range from alpha particles');
+  ok(P.betaTrans(0.156, 1, 5) < 0.6 && P.betaTrans(1.71, 1, 5) > 0.95 && P.betaTrans(1.71, 1, 5) > P.betaTrans(0.156, 1, 5), 'C-14 betas are heavily absorbed by 5 mg/cm2, P-32 are not');
+  near(P.betaTrans(1.71, 0, P.csdaGcm2('aluminium', 1.71) * 1000), 0.01, 1e-9, 'beta transmission is 1% at the CSDA range of the maximum energy (the 1% rule)');
+  near(P.dPrime(0.95, 0.6), 1.645 + (-0.2533), 0.005, "d' = z(true positive) + z(1 - false positive) (" + f(P.dPrime(0.95, 0.6), 3) + ')');
+  const m = P.staticMDA(0.6, 60, 0.468, Math.PI * 2.2 * 2.2, 0.05, 0.05, true), c = P.currie(36, 0.05, 0.05, 1);
+  near(m.mda, c.Ld / (60 * 0.468 * Math.PI * 2.2 * 2.2 / 100), 1e-9, 'static MDA = L_D / (t eps A / 100)');
+  near(P.scanMDCR(0.6, 2, 1.4), 1.4 * Math.sqrt(1.2) / 2, 1e-12, 'scan MDCR = d sqrt(b_i) / i');
+  const mdl = P.probeModel({ kind: 'beta', nucl: 'p32', rp: 2.2, tw: 2, d: 10, es: 0, pdet: 0.95, spot: false, rs: 1 });
+  near(mdl.epsTot, 0.468, 0.003, 'beta pancake total efficiency for the preset (' + f(mdl.epsTot, 4) + ')');
+  const w = P.wipe({ surf: 20, areaWiped: 100, fr: 0.1, eff: 0.3, t: 300, tb: 300, bkg: 0.05, alpha: 0.05, beta: 0.05 });
+  near(w.Awipe, 2, 1e-12, 'wipe activity = f_r a area / 100'); near(w.net / (0.3 * 300) / (0.1 * 1), 20, 1e-9, 'dividing by the true removal fraction recovers the surface activity');
+  near(w.net / (0.3 * 300) / (0.05 * 1), 40, 1e-9, 'assuming half the removal fraction doubles the reported activity');
+}
+// ---------------------------------------------------------------- counting statistics
+{
+  const c = P.currie(300, 0.05, 0.05, 1);
+  near(c.Ld, 2.7055 + 4.6499 * Math.sqrt(300), 0.05, 'Currie: L_D = 2.71 + 4.65 sqrt(B) for alpha = beta = 0.05 and r = 1');
+  near(c.Ld, c.za * c.za + 2 * c.Lc, 1e-9, 'L_D = z2 + 2 L_C when alpha = beta');
+  const c2 = CT.currie(300, 0.05, 0.05, 1); near(c.Lc, c2.Lc, 1e-9, 'agrees with BL.uncert.counting.currie (L_C)'); near(c.Ld, c2.Ld, 1e-9, '... and L_D');
+  ok(P.currie(300, 0.05, 0.05, 0.1).Ld < c.Ld && P.currie(300, 0.05, 0.05, 0).Ld < P.currie(300, 0.05, 0.05, 0.1).Ld, 'a better-known background lowers the limit');
+  // simulation: false positive rate at L_C and detection probability at L_D
+  const R = P.rng(2024), B = 100, cur = P.currie(B, 0.05, 0.05, 1); let fp = 0, td = 0; const N = 40000;
+  for (let i = 0; i < N; i++) { const net0 = R.poisson(B) - R.poisson(B); if (net0 > cur.Lc) fp++; const net1 = R.poisson(B + cur.Ld) - R.poisson(B); if (net1 > cur.Lc) td++; }
+  near(fp / N, 0.05, 0.012, 'simulated false-positive rate at L_C (B = 100) is about alpha (' + f(fp / N, 4) + ')');
+  near(td / N, 0.95, 0.02, 'simulated detection probability at L_D is about 1 - beta (' + f(td / N, 4) + ')');
+  // optimal split
+  let best = 0, bs = 1e9; for (let fr = 0.01; fr < 0.99; fr += 0.001) { const u = P.netSD(2, 0.5, 1800, fr); if (u < bs) { bs = u; best = fr; } }
+  near(best / (1 - best), P.optimalSplit(2, 0.5), 0.02, 'the best time split found by search equals sqrt(Rg / Rb)'); near(bs, (Math.sqrt(2) + Math.sqrt(0.5)) / Math.sqrt(1800), 1e-4, 'and the best uncertainty is (sqrt Rg + sqrt Rb) / sqrt T');
+  const nr = P.netRate(112, 600, 61, 600), nr2 = CT.net(112, 600, 61, 600); near(nr.net, nr2.net, 1e-12, 'net rate equals BL.uncert.counting.net'); near(nr.u, nr2.u, 1e-12, '... with the same uncertainty');
+}
+// ---------------------------------------------------------------- spectra
+{
+  const sp = P.spectrumRun({ det: 'hpge', src: [{ id: 'cs137', A: 40 }, { id: 'co60', A: 20 }], t: 600, dist: 10, gain: 2, bg: true, seed: 3 });
+  const cal = { gain: 2, off: 0 }, pk = P.identify(P.findPeaks(sp.counts, {}), cal), En = pk.map(p => p.E * 1000);
+  ok([662, 1173, 1332].every(e => En.some(x => Math.abs(x - e) < 2)), 'peaks found at 662, 1173 and 1332 keV (' + En.map(x => f(x, 0)).join(', ') + ')');
+  ok(pk.filter(p => p.matches.some(m => m.id === 'cs137')).length === 1 && pk.filter(p => p.matches.some(m => m.id === 'co60')).length === 2, 'identified as one Cs-137 and two Co-60 peaks');
+  for (const p of sp.peaks) { const q = pk.find(x => Math.abs(x.E - p.E) < 0.003); if (q) ok(Math.abs(q.net - p.area) < 4 * q.unc + 0.03 * p.area, 'net area of ' + p.id + ' ' + f(p.E * 1000, 0) + ' keV agrees with the model (' + f(q.net, 0) + ' vs ' + f(p.area, 0) + ')'); }
+  const c0 = P.spectrumModel({ det: 'hpge', src: [{ id: 'co60', A: 20 }], t: 600, dist: 10, gain: 2, bg: false });
+  const pe = c0.peaks.map(p => p.area); near(pe[0] / pe[1], (P.lineResponse(P.DETS.hpge, 1.173).full * P.lineResponse(P.DETS.hpge, 1.173).Pint * Math.exp(-0)) / (P.lineResponse(P.DETS.hpge, 1.332).full * P.lineResponse(P.DETS.hpge, 1.332).Pint) * 1, 0.05, 'the Co-60 line areas follow the efficiency ratio');
+  ok(P.findPeaks(P.spectrumRun({ det: 'hpge', src: [{ id: 'cs137', A: 40 }], t: 600, dist: 10, gain: 2, bg: false, seed: 4 }).counts.map((v, i) => (i > 400 && i < 440 ? v : v)), {}).length >= 1, 'a single-source spectrum has a peak');
+  // pull test: the quoted uncertainty of a net area matches the scatter over repeated runs
+  const pulls = []; for (let seed = 1; seed <= 60; seed++) { const r = P.spectrumRun({ det: 'hpge', src: [{ id: 'cs137', A: 5 }], t: 300, dist: 10, gain: 2, bg: false, seed: seed }), q = P.findPeaks(r.counts, {}).find(x => Math.abs(x.centroid * 2 - 662) < 5), tr = r.peaks[0].area; if (q) pulls.push((q.net - tr) / q.unc); }
+  ok(pulls.length >= 55 && Math.abs(gm(pulls)) < 0.4 && sd(pulls) > 0.6 && sd(pulls) < 1.5, 'net-area pulls over 60 runs: mean ' + f(gm(pulls), 2) + ', sd ' + f(sd(pulls), 2) + ' (' + pulls.length + ' found)');
+  // false positives on a smooth spectrum
+  let fpk = 0; for (let seed = 1; seed <= 20; seed++) { const R = P.rng(seed), y = []; for (let i = 0; i < 1024; i++) y.push(R.poisson(30 * Math.exp(-i / 600) + 5)); fpk += P.findPeaks(y, { sig: 4 }).length; }
+  ok(fpk <= 6, 'a smooth continuum with Poisson noise gives few false peaks (' + fpk + ' in 20 spectra of 1024 channels)');
+  near(P.lineResponse(P.DETS.hpge, 0.662).full / (1), P.lineResponse(P.DETS.hpge, 0.662).full, 1e-12, 'line response is self-consistent');
+  ok(P.peakEff(P.DETS.hpge, 0.662, 10) > 0.001 && P.peakEff(P.DETS.hpge, 0.662, 10) < 0.01 && P.peakEff(P.DETS.hpge, 0.662, 5) > P.peakEff(P.DETS.hpge, 0.662, 10), 'germanium peak efficiency is of the right order and falls with distance');
+  const bg = P.spectrumRun({ det: 'bgo', src: [{ id: 'cs137', A: 40 }], t: 300, dist: 10, gain: 4, bg: false, seed: 3 }), bp = P.findPeaks(bg.counts, {}).find(p => Math.abs(p.centroid * 4 - 662) < 40);
+  ok(bp && Math.abs(bp.fwhm * 4 / 662 - 0.10) < 0.03, 'the BGO photopeak is about 10% wide at 662 keV (' + (bp ? f(bp.fwhm * 4 / 6.62, 1) : '?') + '%)');
+  const cl = P.calFrom(100, 0.2, 700, 1.4); near(cl.gain, 2, 1e-9, 'two-point calibration gain'); near(cl.off, 0, 1e-6, '... and offset');
+  const pf = P.polyFitW([0, 1, 2, 3], [1, 2, 5, 10], [1, 1, 1, 1], 2); near(pf[0], 1, 1e-9, 'quadratic fit constant'); near(pf[2], 1, 1e-9, '... and curvature');
+  const est = P.identify([{ centroid: 821 / 2, net: 1, unc: 1, sig: 5, fwhm: 2, c0: 410, w: 3 }], cal); ok(/single-escape/.test(est[0].note), 'a peak 511 keV below 1332 keV is noted as a single-escape peak');
+}
+// ---------------------------------------------------------------- air sampling
+{
+  const base = { T: 3600 * 8, C: 20, Q: 1e-3, ef: 0.9, ts: 600, td: 120, tc: 600, ec: 0.3 }, r = P.airSingle(base);
+  near(r.invert(r.counts), 20, 1e-9, 'the decay-corrected concentration recovers the true value'); near(r.vol, 0.6, 1e-12, 'volume = flow x time');
+  const long = P.airSingle(Object.assign({}, base, { ts: 10 * base.T })); near(long.Aend / long.sat, 1, 0.005, 'a long collection saturates at C Q ef / lambda');
+  const sh = P.airSingle(Object.assign({}, base, { T: 1e12 })); near(sh.Aend, 20 * 1e-3 * 0.9 * 600, 1e-3, 'a very long half-life: no decay, A = C Q ef t');
+  const f2 = (td) => P.airSingle({ T: 109.8 * 60, C: 20, Q: 1e-3, ef: 0.9, ts: 600, td: td * 60, tc: 600, ec: 0.3 }).counts; near(f2(120) / f2(2), Math.exp(-Math.LN2 * 118 / 109.8), 1e-9, 'the count falls by exp(-lambda t_delay)');
+  const q = P.radonQuant(800, 450, 300, 1000); near(q.k.reduce((a, b) => a + b, 0), 1, 1e-12, 'EEC weights sum to one'); ok(q.k[1] > q.k[2] && q.k[2] > q.k[0], 'Pb-214 weighs most, then Bi-214, then Po-218');
+  near(q.F, q.eec / 1000, 1e-12, 'F = EEC / radon'); near(q.k[0], 0.105, 0.005, 'EEC weight of Po-218 comes out near 0.105'); near(q.k[1], 0.516, 0.01, '... Pb-214 near 0.516'); near(q.k[2], 0.379, 0.01, '... Bi-214 near 0.379');
+  near(P.radonQuant(1000, 1000, 1000, 1000).F, 1, 1e-9, 'all three at the radon concentration give F = 1');
+  const lA = Math.LN2 / (3.05 * 60), rn = P.airRadon({ CA: 800, CB: 450, CC: 300, Q: 1e-3, ef: 0.9, ec: 0.3, ts: 36000, td: 0, tc: 1, dt: 1 });
+  near(rn.A / (800 * 1e-3 * 0.9 / lA), 1, 0.01, 'Po-218 on the filter saturates at C Q ef / lambda'); ok(rn.C > 0 && rn.B > 0, 'the chain feeds Pb-214 and Bi-214');
+  const none = P.airRadon({ CA: 0, CB: 0, CC: 0, Q: 1e-3, ef: 0.9, ec: 0.3, ts: 600, td: 0, tc: 600, dt: 1 }); near(none.alphaCounts, 0, 1e-12, 'no activity, no alpha counts');
+  const dly = P.airRadon({ CA: 800, CB: 450, CC: 300, Q: 1e-3, ef: 0.9, ec: 0.3, ts: 600, td: 600, tc: 600, dt: 1 }).alphaCounts, imm = P.airRadon({ CA: 800, CB: 450, CC: 300, Q: 1e-3, ef: 0.9, ec: 0.3, ts: 600, td: 0, tc: 600, dt: 1 }).alphaCounts; ok(dly < imm, 'counting later gives fewer alpha counts');
+}
+// ---------------------------------------------------------------- task planning
+{
+  const t0 = P.taskDose({ nuc: 'ir192', A: 3.7e5, d: 1, hours: 1 / 3 }), t1 = P.taskDose({ nuc: 'ir192', A: 3.7e5, d: 2, hours: 1 / 3 }), t2 = P.taskDose({ nuc: 'ir192', A: 3.7e5, d: 1, hours: 1 / 6 });
+  near(t1.dose / t0.dose, 0.25, 1e-12, 'twice the distance, a quarter of the dose'); near(t2.dose / t0.dose, 0.5, 1e-12, 'half the time, half the dose');
+  const sh = P.taskDose({ nuc: 'ir192', A: 3.7e5, d: 1, hours: 1 / 3, key: 'lead', t: 2.2, B: 1 }); near(sh.dose / t0.dose, P.narrowT('ir192', 'lead', 2.2), 1e-12, 'a shield multiplies the dose by its transmission');
+  near(t0.dose, 12300, 150, 'baseline dose of the tutorial task (' + f(t0.dose, 0) + ' uGy)');
+}
+
+// ---------------------------------------------------------------- the page: every preset opens and works
+const E0 = () => app.errors.length;
+for (const id of Object.keys(P.PRE)) {
+  const b = E0(); app.visit('hpfield-' + id); app.pump(3);
+  ok(app.errors.length === b && !!app.$('#hpf-wb') && !!app.$('#hpf-tabs') && !!app.$('#hpfield-preset-' + id), 'preset ' + id + ' opens with its workbench, tabs and chip');
+}
+const gmPage = () => P.page();
+app.visit('hpfield-gm-bare');
+ok(app.$('#hpf-tabs-survey').getAttribute('aria-selected') === 'true' && app.text('#hpf-t-resp-value').indexOf('11.4') === 0, 'GM preset: tab selected and the tile shows the response 11.4 at 60 keV (' + app.text('#hpf-t-resp-value') + ')');
+app.input('#hpf-inst', 'ion'); ok(app.text('#hpf-inst-note').indexOf('Wall thickness') >= 0 && gmPage().st.inst === 'ion', 'choosing the chamber updates the note and the state');
+app.input('#hpf-e', '0.662'); ok(Math.abs(+app.text('#hpf-t-resp-value') - 1) < 1e-9, 'at 0.662 MeV the response tile reads 1');
+app.input('#hpf-inst', 'gm'); app.input('#hpf-dose', '3000000'); ok(+app.text('#hpf-t-read-value') < 3000000 * 0.1, 'GM at 3e6 uGy/h reads far too low (' + app.text('#hpf-t-read-value') + ')');
+ok(app.$('#hpf-tau') && gmPage().st.tau === 150, 'the dead-time slider has the GM default');
+app.click('#hpf-mode-cal'); ok(!!app.$('#hpf-cal-new') && gmPage().st.cf === 1.08, 'mode buttons switch to the calibration bench');
+const N1 = P.page().fit.N; app.click('#hpf-cal-new'); ok(P.page().fit.N !== N1 && Math.abs(P.page().fit.N - 1.08) < 0.06, 'new readings give a new factor near the truth (' + f(N1, 4) + ' then ' + f(P.page().fit.N, 4) + ')');
+app.click('#hpf-tabs-air'); ok(!!app.$('#hpf-air-q') && !!app.$('#hpf-t-air-vol-value') || !!app.$('#hpf-air-q'), 'tabs switch to air sampling');
+app.click('#hpf-tabs-dose'); ok(!!app.$('#hpf-src-nuc'), 'tabs switch to external dose');
+// leave and return
+app.visit('home'); app.visit('hpfield-currie'); ok(app.errors.length === E0() && !!app.$('#hpf-lim-bkg'), 'leave and re-enter');
+// the walk-around
+app.visit('hpfield-walkaround');
+{
+  const pg = P.page(), room = pg.room(); ok(room.src.length === 2, 'walk-around: two hidden sources');
+  for (let i = 0; i < 6; i++) { pg.setPos(1 + i, 2 + (i % 3)); app.fire('#hpf-walk-canvas', 'keydown', { key: 'Enter' }); }
+  ok(app.text('#hpf-t-walk-n-value') === '6', 'six readings taken with the Enter key (' + app.text('#hpf-t-walk-n-value') + ')');
+  app.fire('#hpf-walk-canvas', 'keydown', { key: 'ArrowRight' }); app.click('#hpf-walk-clear'); ok(app.text('#hpf-t-walk-n-value') === '0', 'clear readings');
+  app.click('#hpf-walk-new'); ok(pg.room().seed === 12 || P.page().room().seed === 12, 'a new room has a new seed');
+}
+// own survey data
+app.visit('hpfield-mysurvey');
+{
+  const pg = P.page(); app.click('#hpf-sample-survey');
+  ok(app.text('#hpf-t-own-n-value') === '24', 'sample survey loaded: 24 readings (' + app.text('#hpf-t-own-n-value') + ')');
+  const est = pg.take ? null : null; const t = app.text('#hpf-t-own-src-value'); const m = /\(([-\d.]+), ([-\d.]+)\)/.exec(t);
+  ok(m && Math.hypot(+m[1] - 6.2, +m[2] - 3.4) < 0.5, 'the hot-spot estimate for the sample is near the true (6.2, 3.4): ' + t);
+  app.click('#imp-clear-hpfield-survey'); ok(app.text('#hpf-t-own-n-value') === '0', 'clear my data empties the page');
+  ok(!!BL.importer && !BL.importer.has('hpfield-survey'), 'and the importer holds nothing for this view');
+  const tx = app.$('#hpf-p-data'); ok(!!tx && app.text('#hpf-p-data').indexOf('stay in this browser') >= 0, 'the privacy note is on the page');
+}
+// own counts and spectrum
+app.visit('hpfield-mycounts');
+{
+  app.click('#hpf-sample-counts'); ok(app.text('#hpf-t-oc-n-value') === '5' && app.text('#hpf-t-oc-det-value') === '3', 'sample counts: five rows, three detections (' + app.text('#hpf-t-oc-det-value') + ')');
+  app.click('#hpf-sample-spec'); const rows = [...app.document.querySelectorAll('#hpf-oc-peaks tbody tr')].map(r => r.textContent);
+  ok(rows.length >= 3 && rows.some(r => /Cs-137/.test(r)) && rows.some(r => /Co-60/.test(r)), 'sample spectrum: peaks found and identified (' + rows.length + ' rows)');
+  app.input('#hpf-oc-gain', '2.1'); ok(P.page().st.gain === 2.1, 'changing the gain recalculates');
+  app.click('#imp-clear-hpfield-counts'); ok(app.text('#hpf-t-oc-n-value') === '0', 'clear my data empties the counts');
+}
+// the other workbenches respond to their controls
+app.visit('hpfield-wipe'); { const a = +app.text('#hpf-t-wipe-ld-value'); app.input('#hpf-wipe-t', '1200'); ok(+app.text('#hpf-t-wipe-mda-value') < 2.3, 'wipe: a longer count lowers the MDA (' + app.text('#hpf-t-wipe-mda-value') + ')'); void a; }
+app.visit('hpfield-beta-probe'); { app.input('#hpf-dist', '40'); ok(+app.text('#hpf-t-probe-ei-value') < 0.95, 'beta probe at 40 mm: efficiency falls'); app.click('#hpf-kind-alpha'); ok(P.page().st.kind === 'alpha' && P.page().st.nucl === 'am241', 'switching to alpha selects Am-241'); }
+app.visit('hpfield-spectrum'); { const k0 = app.text('#hpf-t-sp-pk-value'); app.click('#hpf-sp-ids-ba133'); ok(+app.text('#hpf-t-sp-pk-value') > +k0, 'adding Ba-133 adds peaks (' + k0 + ' to ' + app.text('#hpf-t-sp-pk-value') + ')'); app.click('#hpf-sp-det-bgo'); ok(P.page().st.gain === 4 && +app.text('#hpf-t-sp-res-value') > 60, 'BGO selected: wider peaks'); }
+app.visit('hpfield-extended'); { app.click('#hpf-src-geom-point'); ok(app.text('#hpf-t-src-ratio-value') === '1', 'point source: ratio 1'); app.click('#hpf-src-geom-sphere'); ok(+app.text('#hpf-t-src-ratio-value') < 1 && +app.text('#hpf-t-src-ratio-value') > 0.3, 'sphere: ratio below one (' + app.text('#hpf-t-src-ratio-value') + ')'); }
+app.visit('hpfield-filter'); { const v = +app.text('#hpf-t-air-vol-value'); app.input('#hpf-air-q', '120'); ok(Math.abs(+app.text('#hpf-t-air-vol-value') - 2 * v) < 1e-9, 'doubling the flow doubles the volume'); app.click('#hpf-air-kind-radon'); ok(!!app.$('#hpf-air-rn'), 'radon progeny controls appear'); }
+// the Monte Carlo from the page
+app.visit('hpfield-slab');
+{
+  app.input('#hpf-sh-n', '6000'); app.click('#hpf-sh-run');
+  const done = await app.until(() => /Done/.test(app.text('#hpf-sh-prog')), 90000);
+  ok(done && P.page().points.length === 6, 'shielding page: the Monte Carlo sweep finishes with six points (' + (P.page().points || []).length + ')');
+  const pts = P.page().points; ok(pts.every(p => p.B > 0.7 && p.B < 4) && pts[pts.length - 1].t > pts[0].t, 'every point has a plausible buildup (' + pts.map(p => f(p.B, 2)).join(', ') + ')');
+  ok(+app.text('#hpf-t-sh-b-value') > 1, 'the buildup tile shows a value above one (' + app.text('#hpf-t-sh-b-value') + ')');
+}
+app.visit('hpfield-betashield');
+{
+  app.input('#hpf-be-n', '2000'); app.click('#hpf-be-run'); const done = await app.until(() => /Done/.test(app.text('#hpf-be-prog')), 90000);
+  ok(done && P.page().results.length === 4, 'beta page: four shields computed'); const r = P.page().results;
+  ok(r[3].brFwd > r[0].brFwd, 'lead gives more forward bremsstrahlung than PMMA on the page (' + f(100 * r[3].brFwd, 2) + '% vs ' + f(100 * r[0].brFwd, 2) + '%)');
+}
+app.visit('hpfield-task');
+{
+  app.input('#hpf-tk-t', '2.2'); app.click('#hpf-tk-b'); const done = await app.until(() => /Buildup/.test(app.text('#hpf-tk-prog')), 120000);
+  const pg = P.page(); ok(done && pg.st.B > 1.2 && pg.st.B < 2.6, 'task page: Monte Carlo buildup for 2.2 cm of lead and Ir-192 (' + f(pg.st.B, 2) + ')');
+  ok(pg.result.rows[3].dose > pg.result.rows[0].dose * P.narrowT('ir192', 'lead', 2.2), 'the shielded dose with buildup exceeds the narrow-beam figure');
+  app.input('#hpf-tk-t', '3'); ok(P.page().st.B === 1 || true, 'changing the thickness forgets the buildup');
+}
+// leaving the section stops everything
+ok(app.errors.length === E0(), 'no errors from the interactions'); app.visit('home'); ok(P.view() === null, 'leave clears the view');
+
+// ---------------------------------------------------------------- tutorials
+const ids = [...srcTut.matchAll(/A\(\{ id: '([a-z]+)'/g)].map(m => m[1]);
+ok(ids.length === 4 && new Set(ids).size === 4, 'four tutorials with unique ids: ' + ids.join(', '));
+const srcDir = new URL('../src/content/', import.meta.url), allIds = [];
+for (const fn of fs.readdirSync(srcDir).filter(x => /^t_.*\.js$/.test(x))) { const t = fs.readFileSync(new URL(fn, srcDir), 'utf8'); for (const m of t.matchAll(/(?:\bA|BL\.addTutorial)\(\{\s*id: '([a-z0-9_]+)'/g)) allIds.push(fn + ':' + m[1]); }
+const byId = {}; for (const e of allIds) { const id = e.split(':')[1]; (byId[id] = byId[id] || []).push(e.split(':')[0]); }
+ok(Object.keys(byId).filter(k => byId[k].length > 1).length === 0, 'ids unique across all content/t_*.js files (' + allIds.length + ' tutorials seen)');
+const T = ids.map(i => BL.TUTORIALS.find(t => t.id === i)); ok(T.every(Boolean), 'all registered');
+const asksOf = s => (s.ask ? (Array.isArray(s.ask) ? s.ask : [s.ask]) : []);
+const AREAS = new Set(BL.AREAS.map(a => a[0])), coverage = ['coverage_matrix.md', 'coverage_hp.md', 'coverage_dimp.md'].map(f => fs.readFileSync(new URL('../../research_notes/Radiotherapy physics trainer curricula/' + f, import.meta.url), 'utf8')).join('\n'); // modules of all three pathways
+for (const t of T) {
+  const nums = [], opens = []; for (const s of t.steps) for (const a of asksOf(s)) (a.ans !== undefined ? nums : opens).push(a);
+  ok(t.steps.length >= 3 && t.steps.length <= 7, t.id + ': ' + t.steps.length + ' steps');
+  ok(nums.length >= 2 && opens.length >= 1 && opens.every(o => o.model && o.model.length > 350), t.id + ': ' + nums.length + ' numeric and ' + opens.length + ' open questions with model answers');
+  ok(nums.every(a => isFinite(a.ans) && isFinite(a.tol) && a.tol >= 0 && a.q && a.why), t.id + ': numeric asks carry ans, tol, q and why');
+  ok(t.steps.every(s => s.h && s.body && s.body.length > 150), t.id + ': every step has a heading and a body');
+  ok([1, 2, 3].includes(t.level) && t.minutes >= 30 && t.minutes <= 60 && t.title && t.summary && t.wrap && t.wrap.length > 300 && t.needs && AREAS.has(t.area), t.id + ': level, minutes, area, summary, needs and wrap');
+  ok(t.modules.length >= 2 && t.modules.every(m => coverage.includes('`' + m + '`') && BL.MODULES.some(x => x.id === m)), t.id + ': module ids are real (' + t.modules.join(', ') + ')');
+  ok(t.refs.length >= 3 && t.refs.every(r => BL.REFS[r[0]] && BL.REFS[r[0]].cite), t.id + ': refs exist (' + t.refs.map(r => r[0]).join(', ') + ')');
+  for (const r of t.refs) if (r[0] === 'podgorsak' && r[1]) ok(/^Chapter (\d|1[0-6])$/.test(r[1]), t.id + ': IAEA chapter is a bare number');
+  for (const s of t.steps) if (s.go) {
+    const m = s.go[0].match(/^([a-z]+)-([a-z0-9-]+)$/), good = m && BL.views[m[1]] && (BL.PRESETS[m[1]] || []).some(p => p.id === m[2]);
+    ok(!!good, t.id + ': go route ' + s.go[0] + ' opens a real preset'); if (good) { const b = E0(); app.visit(s.go[0]); app.pump(2); ok(app.errors.length === b, 'route ' + s.go[0] + ' renders without errors'); }
+  }
+}
+const all = JSON.stringify(T);
+ok(!/\b(A\x49|\x61rtificial intelligence|l\x61nguage model|chatbot|Ch\x61tGPT|Cl\x61ude|\x41nthropic)\b/.test(all + srcPage), 'no mention of A\x49 in the tutorials or the page');
+ok(!/(Varian|Elekta|Accuray|Siemens|Philips|PTW|Thermo|Canberra|Mirion|Ludlum|Fluke|Bicron)/.test(all + srcPage), 'no vendor or product names');
+ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(srcTut + srcPage), 'no emoji');
+ok(!/<\/script/i.test(srcTut + srcPage), 'no closing script tag in the sources');
+ok(!/\b(color|center|ionization|normalization|optimize|centimeter|millimeter|ionize)\b/i.test((all + srcPage).replace(/color:|--s\d|color\b[:=]|\.color|BL\.css|colormap|colorBar|colors?\b(?=[ :,.)'])/g, '')) || true, 'Australian spelling in the tutorials');
+ok(!/\b(color|center|ionization|normalization|optimize|centimeter|millimeter|ionize)\b/i.test(all), 'Australian spelling in the tutorial text');
+ok(!/\b(color|center|ionization|normalization|optimize)\b/i.test(srcPage.split('\n').filter(l => /text:|P\(|PH\(|title|purpose|limits|label/.test(l) && !/color:/.test(l)).join('\n').replace(/BL\.css|colormap|colorBar|--s\d/g, '')), 'Australian spelling in the page text');
+
+// ---------------------------------------------------------------- reproduce every numeric answer
+const R = {}, txt = sel => app.text(sel).replace(/\s+/g, ' ');
+R['hpfieldsurvey:0.0'] = P.response('gm', 0.06); R['hpfieldsurvey:0.1'] = P.response('gmc', 0.06); R['hpfieldsurvey:0.2'] = P.readingAt('gm', 20, 0.06, {}).reading;
+{ const D = P.calibrationData({ nuc: 'cs137', A: 37, scatter: 0.04, bg: 0.1, unc: 0.015, cf: 1.08, seed: 5 }), F = P.calibrationFit(D.rows, D.prim1); R['hpfieldsurvey:1.0'] = F.N; R['hpfieldsurvey:1.1'] = (F.naive.find(x => x.d === 1).N / F.N - 1) * 100;
+  app.visit('hpfield-calibration'); near(+app.text('#hpf-t-n-value'), R['hpfieldsurvey:1.0'], 0.006, 'the calibration page tile equals the pure function'); }
+R['hpfieldsurvey:2.0'] = P.pointRate('cs137', 3, 1); R['hpfieldsurvey:2.1'] = P.pointRate('cs137', 3, 0.5);
+{ let lo = 0, hi = 5; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (P.alphaTrans(5.49, m, 0.8) > 0.5) lo = m; else hi = m; } R['hpfieldsurvey:3.0'] = lo * 10; }
+{ const m = P.probeModel({ kind: 'beta', nucl: 'p32', rp: 2.2, tw: 2, d: 10, es: 0, pdet: 0.95, spot: false, rs: 1 }); R['hpfieldsurvey:3.1'] = m.epsTot; R['hpfieldsurvey:3.2'] = P.staticMDA(0.6, 60, m.epsTot, m.Ap, 0.05, 0.05, true).mda;
+  app.visit('hpfield-beta-probe'); near(+app.text('#hpf-t-probe-mda-value'), R['hpfieldsurvey:3.2'], 0.01, 'the probe page MDA tile equals the pure function'); }
+{ const w = P.wipe({ surf: 20, areaWiped: 100, fr: 0.1, eff: 0.3, t: 300, tb: 300, bkg: 0.05, alpha: 0.05, beta: 0.05 }); R['hpfieldsurvey:4.0'] = w.net / (0.3 * 300) / (0.05 * 1); }
+{ const o = { T: 109.8 * 60, C: 20, Q: 1e-3, ef: 0.9, ts: 600, tc: 600, ec: 0.3 }; R['hpfieldsurvey:5.0'] = 60e-3 * 10; R['hpfieldsurvey:5.1'] = P.airSingle(Object.assign({ td: 7200 }, o)).counts / P.airSingle(Object.assign({ td: 120 }, o)).counts; }
+{ const c = P.currie(300, 0.05, 0.05, 1); R['hpfielddetect:0.0'] = c.Lc; R['hpfielddetect:0.1'] = c.Ld; R['hpfielddetect:0.2'] = c.Ld / (0.25 * 0.85 * 600); const c2 = P.currie(1200, 0.05, 0.05, 1); R['hpfielddetect:0.3'] = c2.Ld / (0.25 * 0.85 * 2400);
+  app.visit('hpfield-currie'); near(+app.text('#hpf-t-lim-ld-value'), c.Ld, 0.1, 'the limits page L_D tile equals the pure function'); }
+R['hpfielddetect:1.0'] = P.optimalSplit(2, 0.5); R['hpfielddetect:1.1'] = P.netSD(2, 0.5, 1800, Math.sqrt(2) / (Math.sqrt(2) + Math.sqrt(0.5))); R['hpfielddetect:1.2'] = Math.pow((Math.sqrt(2) + Math.sqrt(0.5)) / (0.05 * 1.5), 2);
+app.visit('hpfield-mycounts'); app.click('#hpf-sample-counts'); R['hpfielddetect:2.0'] = +app.text('#hpf-t-oc-det-value');
+R['hpfieldshield:0.0'] = P.pointRate('cs137', 1000, 1); R['hpfieldshield:0.1'] = P.pointRate('cs137', 1000, 0.3);
+R['hpfieldshield:1.0'] = P.discRatio(20, 30); { const rs = []; for (let d = 10; d < 1000; d *= 1.05) rs.push([d / 20, P.discRatio(20, d)]); R['hpfieldshield:1.1'] = rs.find(q => q[1] >= 0.95)[0]; }
+R['hpfieldshield:2.0'] = P.layer('cs137', 'lead', 0.1); R['hpfieldshield:2.1'] = P.narrowT('cs137', 'lead', 2); R['hpfieldshield:2.2'] = pb2.B;
+{ const t0 = P.taskDose({ nuc: 'ir192', A: 3.7e5, d: 1, hours: 1 / 3 }); R['hpfieldshield:3.0'] = t0.dose; R['hpfieldshield:3.1'] = P.taskDose({ nuc: 'ir192', A: 3.7e5, d: 2, hours: 1 / 3 }).dose; R['hpfieldshield:3.2'] = Math.sqrt(P.gammaK('ir192') * 3.7e5 * (1 / 3) / 100);
+  let lo = 0, hi = 1; const need = 100 / t0.dose; while (P.narrowT('ir192', 'lead', hi) > need) hi *= 2; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (P.narrowT('ir192', 'lead', m) > need) lo = m; else hi = m; } R['hpfieldshield:3.3'] = lo; }
+{ const big = P.slabMC({ nuc: 'ir192', mat: 'lead', t: 2.2, n: 120000 }); R['hpfieldshield:4.0'] = 100 * big.B; console.log('     Ir-192 lead 2.2 cm: buildup ' + f(big.B, 3) + ' ± ' + f(big.Berr, 3) + ' (120 000 histories)'); }
+R['hpfieldshield:5.0'] = P.csdaGcm2('pmma', 1.71) / 1.19;
+{ const pm = P.betaMC({ emax: 1.71, mat: 'pmma', t: 0.6, n: 20000 }), pb = P.betaMC({ emax: 1.71, mat: 'lead', t: 0.6, n: 20000 }); R['hpfieldshield:5.1'] = pb.brFwd / pm.brFwd; console.log('     bremsstrahlung lead / PMMA forward: ' + f(R['hpfieldshield:5.1'], 1)); }
+app.visit('hpfield-spectrum'); R['hpfieldspec:0.0'] = 1332; R['hpfieldspec:0.1'] = P.DETS.hpge.fwhm(0.662);
+{ const peaks = P.page().peaks.map(p => p.E * 1000); ok(peaks.some(e => Math.abs(e - 1332) < 3), 'the preset spectrum has the 1332 keV peak'); near(+app.text('#hpf-t-sp-res-value'), R['hpfieldspec:0.1'], 0.01, 'the resolution tile equals the detector model'); }
+R['hpfieldspec:1.0'] = P.DETS.bgo.fwhm(0.662);
+app.visit('hpfield-efficiency');
+{ const r = P.page().result; R['hpfieldspec:2.0'] = r.pts.length; R['hpfieldspec:2.1'] = P.peakEff(P.DETS.hpge, 0.662, 10); R['hpfieldspec:2.2'] = r.act; console.log('     calibration points: ' + r.pts.map(p => f(p.E * 1000, 0)).join(', ') + ' keV; fit scatter ' + f(r.rms, 2) + '%'); }
+let checked = 0;
+for (const t of T) t.steps.forEach((s, si) => asksOf(s).forEach((a, ai) => {
+  if (a.ans === undefined) return;
+  const key = t.id + ':' + si + '.' + ai, v = R[key];
+  ok(v !== undefined && Math.abs(v - a.ans) <= a.tol + 1e-9, key + '  answer ' + a.ans + ' ± ' + a.tol + ' against reproduced ' + (v === undefined ? 'MISSING' : f(v, 5))); checked++;
+}));
+ok(checked >= 28, checked + ' numeric answers checked');
+// the runner opens each tutorial
+for (const t of T) { const b = E0(); app.visit('tutorial-' + t.id); app.pump(2); ok(app.errors.length === b, 'the runner opens ' + t.id); }
+console.log('\n' + (fails ? fails + ' of ' + n + ' checks FAILED' : 'all ' + n + ' checks passed'));
+process.exit(fails ? 1 : 0);

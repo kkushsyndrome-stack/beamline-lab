@@ -1,0 +1,3 @@
+kv-bone e60: bone/water 2.761 +- 0.026  (bone 0.0779, water 0.0282 pGy/particle) (4 s, 285613 hist/s)
+kv-bone e100: bone/water 2.125 +- 0.016  (bone 0.0739, water 0.0348 pGy/particle) (4 s, 255499 hist/s)
+kv-bone e300: bone/water 1.116 +- 0.016  (bone 0.0996, water 0.0893 pGy/particle) (9 s, 107901 hist/s)

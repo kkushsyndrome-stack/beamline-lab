@@ -1,0 +1,717 @@
+[
+ {
+  "id": "rbi-001",
+  "t": "cellradbio",
+  "lv": 1,
+  "q": "Which radiation-induced lesion is regarded as the main cause of reproductive (clonogenic) cell death after low-LET irradiation?",
+  "o": [
+   "A DNA single-strand break, because single-strand breaks are far more numerous per gray",
+   "A DNA double-strand break that is complex or is repaired wrongly",
+   "A damaged base such as thymine glycol, because it blocks transcription",
+   "Peroxidation of the cell membrane lipids, which prevents the cell from dividing"
+  ],
+  "a": 1,
+  "x": "A gray of low-LET radiation produces roughly a thousand single-strand breaks but only a few tens of double-strand breaks per cell (typical figures). Single-strand breaks and base damages are repaired quickly and almost without error using the opposite strand as a template, so their number does not decide survival. A double-strand break has no template and, if it is complex or joined to the wrong end, gives a lethal chromosome aberration. Membrane damage is not the critical target."
+ },
+ {
+  "id": "rbi-002",
+  "t": "cellradbio",
+  "lv": 2,
+  "q": "Which statement about radiosensitivity through the cell cycle is correct?",
+  "o": [
+   "Cells in late S phase are the most sensitive, because the DNA is unwound and unprotected during replication",
+   "Cells in G1 are the most sensitive and cells in mitosis the most resistant, because mitotic chromatin is tightly packed",
+   "All phases have the same sensitivity when the cells are well oxygenated, and only hypoxia changes the response",
+   "Cells in late G2 and mitosis are the most sensitive, and cells in late S phase are the most resistant"
+  ],
+  "a": 3,
+  "x": "Late-S cells are resistant because homologous recombination, which uses the sister chromatid as an accurate template, is available and the cell has had time to repair. Cells in mitosis, and late-G2 cells already past the checkpoint, have condensed chromatin and little time to repair before they divide, so G2/M is the most sensitive. Oxygen alters the sensitivity of every phase but does not remove the differences between them. The phase differences are the basis of redistribution (reassortment) during fractionated treatment."
+ },
+ {
+  "id": "rbi-003",
+  "t": "cellradbio",
+  "lv": 2,
+  "q": "In the linear-quadratic description of survival, S = exp(−αD − βD²), what does the α/β ratio represent?",
+  "o": [
+   "The dose at which the linear and quadratic contributions to cell killing are equal",
+   "The dose that reduces the surviving fraction to 37 per cent",
+   "The dose needed to reduce survival by a factor of e on the final exponential slope",
+   "The dose at which the surviving fraction is 50 per cent"
+  ],
+  "a": 0,
+  "x": "The two terms in the exponent are equal when αD = βD², that is at D = α/β, which has the unit of gray. A low ratio means a strongly curved survival curve with a large quadratic component, so the response is sensitive to fraction size. A reduction to 37 per cent on the final slope describes D<sub>0</sub> of the multi-target model, not α/β, and the dose for 50 per cent survival depends on α and β separately."
+ },
+ {
+  "id": "rbi-004",
+  "t": "cellradbio",
+  "lv": 3,
+  "q": "A cell line has α = 0.30 Gy<sup>−1</sup> and β = 0.030 Gy<sup>−2</sup>. What is the surviving fraction after a single dose of 4 Gy?",
+  "o": [
+   "0.301",
+   "0.267",
+   "0.186",
+   "0.487"
+  ],
+  "a": 2,
+  "x": "S = exp[−(0.30 × 4 + 0.030 × 4²)] = exp(−1.68) = 0.186. The value 0.301 leaves out the quadratic term. The value 0.267 multiplies β by the dose instead of the dose squared. The value 0.487 is the surviving fraction after 2 Gy, not 4 Gy."
+ },
+ {
+  "id": "rbi-005",
+  "t": "cellradbio",
+  "lv": 2,
+  "q": "What is the best description of the oxygen enhancement ratio (OER) and its dependence on radiation quality?",
+  "o": [
+   "The ratio of the doses needed in hypoxia and in air for the same effect; about 1.5 for X-rays and rising with LET",
+   "The ratio of the doses needed in hypoxia and in air for the same effect; about 2.5 to 3 for X-rays and falling towards 1 for high-LET radiation",
+   "The ratio of surviving fractions in air and in hypoxia at the same dose; about 3 for all radiations",
+   "The ratio of the doses needed in air and in hypoxia for the same effect; about 3 for X-rays and rising with LET"
+  ],
+  "a": 1,
+  "x": "Oxygen makes radical damage to DNA permanent (oxygen fixation), so more dose is needed in its absence: OER = dose in hypoxia ÷ dose in air, about 2.5 to 3 for sparsely ionising radiation. High-LET radiation produces most of its damage directly, which does not need oxygen, so the OER falls towards 1 as the LET approaches 100 keV/µm. The inverted ratio would be less than 1, and a ratio of survivals is not an OER because it depends on the dose chosen."
+ },
+ {
+  "id": "rbi-006",
+  "t": "cellradbio",
+  "lv": 1,
+  "q": "How is the relative biological effectiveness (RBE) of a test radiation defined?",
+  "o": [
+   "The biological effect of the test radiation divided by the effect of a reference radiation at the same absorbed dose",
+   "The equivalent dose in sieverts per unit absorbed dose in gray, set by the ICRP radiation weighting factor",
+   "The ratio of the doses needed to produce the same effect in hypoxic and in well-oxygenated cells",
+   "The dose of a reference radiation divided by the dose of the test radiation that gives the same biological effect"
+  ],
+  "a": 3,
+  "x": "RBE compares isoeffective doses, D<sub>ref</sub>/D<sub>test</sub>, for a stated end point and a stated reference (250 kV X-rays or Co-60 gamma rays). It depends on the end point, dose per fraction, dose rate and tissue. The radiation weighting factor is a fixed protection quantity for stochastic risk at low dose and is not an RBE. The hypoxic ratio is the OER. Comparing effects at one dose is not the definition, because the effect is not a linear function of dose."
+ },
+ {
+  "id": "rbi-007",
+  "t": "cellradbio",
+  "lv": 2,
+  "q": "How does the RBE for cell killing vary with the linear energy transfer (LET) of the radiation?",
+  "o": [
+   "It rises with LET to a maximum near 100 keV/µm and then falls, because more energy is deposited than is needed to kill the cell",
+   "It rises steadily with LET, so the densest ionisation is always the most effective per gray",
+   "It is greatest for the lowest LET, because dilute ionisation gives the most repairable damage per gray",
+   "It does not depend on LET, only on dose rate and the cell cycle phase"
+  ],
+  "a": 0,
+  "x": "At about 100 keV/µm the mean spacing of ionisations is close to the width of the DNA double helix (about 2 nm), the most efficient arrangement for a double-strand break. Above that, extra ionisations are wasted (overkill) and the RBE falls although the damage per track increases. Low-LET radiation is the least effective per gray, which is why it is the reference. LET is the main physical determinant of RBE, along with dose per fraction and the end point."
+ },
+ {
+  "id": "rbi-008",
+  "t": "cellradbio",
+  "lv": 3,
+  "q": "On the final exponential part of a survival curve, D<sub>0</sub> = 1.5 Gy. What extra dose reduces the surviving fraction by a further factor of ten on that part of the curve?",
+  "o": [
+   "1.50 Gy",
+   "1.04 Gy",
+   "3.45 Gy",
+   "4.50 Gy"
+  ],
+  "a": 2,
+  "x": "On the exponential slope S = S<sub>1</sub> exp(−D/D<sub>0</sub>), so a factor of ten needs ΔD = D<sub>0</sub> ln 10 = 1.5 × 2.303 = 3.45 Gy. A dose of D<sub>0</sub> gives only a factor of e (survival falls to 37 per cent of its value). 1.04 Gy is the dose for a factor of two, and 4.50 Gy is a factor of e<sup>3</sup>, about 20."
+ },
+ {
+  "id": "rbi-009",
+  "t": "cellradbio",
+  "lv": 2,
+  "q": "Which statement about repair of sublethal damage is most accurate for external beam fractionation?",
+  "o": [
+   "Repair half-times are about ten minutes, so any interval longer than an hour gives complete repair in all tissues",
+   "Repair half-times are typically about an hour or less to a few hours, so fractions given less than about 6 hours apart can lead to incomplete repair and more late damage",
+   "Repair takes several days, so a daily fraction is always given before the previous one is repaired",
+   "Repair occurs in tumour cells only, which is why fractionation increases the therapeutic ratio"
+  ],
+  "a": 1,
+  "x": "Typical repair half-times are from about 0.5 to 1.5 hours, with some late-responding tissues, such as spinal cord, slower, so a gap of at least 6 hours is the usual rule for two fractions a day. Daily fractions leave 24 hours, which is enough in most tissues. Repair happens in normal tissue and tumour, but late-responding normal tissue repairs more per fraction because of its low α/β, which is what gives fractionation its advantage. The values are typical and depend on the tissue."
+ },
+ {
+  "id": "rbi-010",
+  "t": "cellradbio",
+  "lv": 2,
+  "q": "Which agent is a hypoxic cell radiosensitiser?",
+  "o": [
+   "A thiol such as amifostine, which scavenges radicals and so increases the damage in every cell it reaches",
+   "Iododeoxyuridine, which acts only in non-cycling hypoxic cells because it is incorporated outside S phase",
+   "Erythropoietin, which sensitises cells by binding directly to DNA",
+   "A nitroimidazole such as nimorazole, which mimics oxygen in fixing radical damage in hypoxic cells"
+  ],
+  "a": 3,
+  "x": "Electron-affinic nitroimidazoles diffuse into hypoxic tissue and mimic the oxygen effect. Amifostine and the thiols are radioprotectors: they scavenge radicals and reduce damage. Halogenated pyrimidines such as iododeoxyuridine sensitise by replacing thymidine in the DNA of cycling cells, not specifically hypoxic ones. Erythropoietin was tested to correct anaemia and has no direct action on DNA."
+ },
+ {
+  "id": "rbi-011",
+  "t": "cellradbio",
+  "lv": 3,
+  "q": "In a tumour the labelling index is 0.20, the duration of S phase is 10 h and the correction factor λ is 0.8. What is the potential doubling time T<sub>pot</sub>?",
+  "o": [
+   "40 h",
+   "50 h",
+   "8 h",
+   "10 h"
+  ],
+  "a": 0,
+  "x": "T<sub>pot</sub> = λ T<sub>S</sub> / LI = 0.8 × 10 / 0.20 = 40 h. Leaving out λ gives 50 h. Using 8 h forgets to divide by the labelling index, and dividing by (1 − LI) confuses it with the fraction of cells not in S phase. T<sub>pot</sub> is the doubling time if no cells were lost, and is shorter than the observed volume doubling time because of cell loss."
+ },
+ {
+  "id": "rbi-w01",
+  "t": "cellradbio",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Explain the linear-quadratic model of cell survival and the meaning of the α/β ratio. State typical values and say why the ratio matters for fractionation.",
+  "points": [
+   "Model: S = exp(−αD − βD²), where S is the surviving fraction of clonogenic cells and D is the dose in a single acute exposure.",
+   "α (Gy⁻¹) represents lethal damage made by a single track (not repairable within the cell); it gives the initial slope of the curve.",
+   "β (Gy⁻²) represents damage made by two separate tracks that interact (accumulation of sublethal damage, repairable), giving the downward bend.",
+   "α/β is the dose at which the linear and quadratic contributions to killing are equal; its unit is gray.",
+   "Typical values: about 10 Gy for most tumours and early-responding tissues, about 3 Gy (range about 1 to 5) for late-responding tissues.",
+   "A low α/β means a more strongly curved response, so late-responding tissues are more sensitive than tumours to a change in dose per fraction; this is why smaller fractions spare late effects and why hypofractionation needs care."
+  ],
+  "x": "The linear-quadratic model describes the logarithm of the surviving fraction as αD plus βD². The linear term is the damage that one track makes by itself; the quadratic term is the damage made when two sublethal lesions from different tracks combine, and it is the term that repair can undo between fractions. The ratio α/β has the unit of gray and is the dose at which the two terms contribute equally. Most tumours and early-reacting tissues have values of about 10 Gy and late-reacting tissues about 3 Gy, so the late tissue is much more sensitive to dose per fraction. This is the basis of fractionation: many small fractions spare the late tissue with little cost to the tumour."
+ },
+ {
+  "id": "rbi-w02",
+  "t": "cellradbio",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Describe the oxygen effect and its significance in radiotherapy, including how its size depends on radiation quality and how it can be reduced.",
+  "points": [
+   "Oxygen present at the time of irradiation (within microseconds) fixes radical-induced damage to DNA so that it cannot be chemically restored.",
+   "OER = dose in hypoxia divided by dose in air for the same effect; about 2.5 to 3 for X-rays and gamma rays.",
+   "The OER falls towards 1 for high-LET radiation (neutrons, carbon ions) as direct action dominates; it is intermediate for protons near the end of range.",
+   "Half the maximum sensitisation is reached at only a few mmHg oxygen tension, so only severely hypoxic cells are protected.",
+   "Tumours contain chronically hypoxic cells (diffusion limit about 100 to 150 µm from a vessel) and acutely hypoxic cells (transient vessel closure); a hypoxic fraction of 10 to 20 per cent is typical, and hypoxia predicts poorer control.",
+   "Reduction: reoxygenation during fractionation, hypoxic radiosensitisers (nimorazole), better oxygen delivery (carbogen and nicotinamide, hyperbaric oxygen, correcting anaemia), hypoxic cytotoxins, high-LET radiation, and dose painting to hypoxic regions."
+  ],
+  "x": "Oxygen must be present during or within microseconds of irradiation to make radical damage permanent, so hypoxic cells need a dose about 2.5 to 3 times larger for the same kill with X-rays. The enhancement is half its maximum at a few mmHg, so only the severely hypoxic cells are protected. Tumours have both chronic hypoxia, from the diffusion limit of oxygen, and acute hypoxia, from vessels that open and close. The effect falls to unity for high-LET radiation. In practice it is reduced by reoxygenation between fractions, sensitisers such as nimorazole, better oxygen delivery, or high-LET beams, and is one of the reasons why fractionation works."
+ },
+ {
+  "id": "rbi-p01",
+  "t": "cellradbio",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A cell line irradiated under aerobic conditions has the linear-quadratic parameters α = 0.25 Gy<sup>−1</sup> and β = 0.025 Gy<sup>−2</sup>. (a) State α/β. (b) Calculate the surviving fraction after 2 Gy. (c) Calculate the surviving fraction after 30 fractions of 2 Gy, assuming full repair between fractions and no repopulation. (d) Calculate the single dose that gives a surviving fraction of 0.01. (e) Compare the dose per decade of kill in (c) with that in (d) and comment.",
+  "steps": [
+   "(a) α/β = 0.25 / 0.025 = 10 Gy.",
+   "(b) S<sub>2</sub> = exp[−(0.25 × 2 + 0.025 × 4)] = exp(−0.60) = 0.5488.",
+   "(c) With full repair every fraction acts independently, so S = S<sub>2</sub><sup>30</sup> = exp(−18.0) = 1.52 × 10<sup>−8</sup>, because ln S = 30 × (−0.60) = −18.0.",
+   "(d) βD² + αD − ln 100 = 0, where ln 100 = 4.6052. D = [−α + √(α² + 4β ln 100)] / 2β = [−0.25 + √(0.0625 + 0.4605)] / 0.05 = 9.46 Gy. Check: exp[−(0.25 × 9.46 + 0.025 × 89.57)] = 0.0100.",
+   "(e) The 60 Gy course kills 7.8 decades, that is 7.68 Gy per decade; the single dose of 9.46 Gy kills 2 decades, that is 4.73 Gy per decade. A single large dose is more efficient per gray because the quadratic term grows with dose, but it forfeits the sparing of late-responding tissue, which is the point of fractionation."
+  ],
+  "ans": "(a) 10 Gy; (b) 0.549; (c) 1.5 × 10<sup>−8</sup>; (d) 9.46 Gy; (e) about 7.7 Gy per decade in 30 fractions against 4.7 Gy per decade as a single dose.",
+  "x": "Common errors: using β × D instead of β × D²; adding the surviving fractions of the fractions instead of multiplying them; forgetting that (c) assumes full repair, no repopulation and no reoxygenation or redistribution."
+ },
+ {
+  "id": "rbi-p02",
+  "t": "cellradbio",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A tumour contains 85 per cent well-oxygenated and 15 per cent hypoxic clonogenic cells. For the oxygenated cells α = 0.30 Gy<sup>−1</sup> and β = 0.030 Gy<sup>−2</sup>. Treat hypoxia as a dose-modifying factor: hypoxic cells respond as if the dose were divided by an OER of 2.8. The schedule is 30 fractions of 2 Gy with full repair and no repopulation. (a) Find the surviving fraction of each population after one fraction. (b) Find the overall surviving fraction after 30 fractions if there is no reoxygenation. (c) Find what fraction of the survivors is then hypoxic. (d) Find the overall surviving fraction if the survivors are restored to the 85:15 mix before every fraction. (e) State the clinical meaning.",
+  "steps": [
+   "(a) Oxygenated: S<sub>a</sub> = exp[−(0.30 × 2 + 0.030 × 4)] = exp(−0.72) = 0.4868. Hypoxic: effective dose 2/2.8 = 0.7143 Gy, so S<sub>h</sub> = exp[−(0.30 × 0.7143 + 0.030 × 0.5102)] = 0.7949.",
+   "(b) With no reoxygenation each population is killed independently: S = 0.85 S<sub>a</sub><sup>30</sup> + 0.15 S<sub>h</sub><sup>30</sup> = 0.85 × 4.161 × 10<sup>−10</sup> + 0.15 × 1.020 × 10<sup>−3</sup> = 1.530 × 10<sup>−4</sup>.",
+   "(c) The hypoxic contribution is 0.15 × 1.020 × 10<sup>−3</sup> = 1.530 × 10<sup>−4</sup>, so the hypoxic cells are 99.9998 per cent of the survivors, effectively all of them.",
+   "(d) With complete reoxygenation each fraction acts on the mix: S<sub>1</sub> = 0.85 × 0.4868 + 0.15 × 0.7949 = 0.5330, so S = 0.5330<sup>30</sup> = 6.325 × 10<sup>−9</sup>. This is an upper bound on the effect of reoxygenation: without it the tumour retains 24196 times as many clonogens.",
+   "(e) Without reoxygenation, the hypoxic cells make up 100 per cent of the survivors and the course kills 3.8 decades instead of the 9.4 that a fully oxygenated tumour would give. Reoxygenation between fractions, together with the other R's, is one reason why a fractionated course controls tumours that a single dose of the same total would not."
+  ],
+  "ans": "(a) S<sub>a</sub> = 0.487, S<sub>h</sub> = 0.795; (b) 1.53 × 10<sup>−4</sup>; (c) effectively 100 per cent hypoxic (99.9998 per cent); (d) 6.32 × 10<sup>−9</sup>.",
+  "x": "Full reoxygenation in (d) is an upper bound; real tumours reoxygenate partly and over days. Treating hypoxia as a dose-modifying factor is a simplification."
+ },
+ {
+  "id": "rbi-p03",
+  "t": "cellradbio",
+  "kind": "wp",
+  "marks": 6,
+  "q": "A tumour biopsy gives a labelling index of 0.25 and a duration of S phase of 12 h. Take λ = 0.8. The volume doubling time measured from serial imaging is 8 days. (a) Calculate the potential doubling time. (b) Calculate the cell loss factor. (c) Suppose the cell loss falls to zero when treatment begins, so repopulation proceeds at the potential doubling time. For cells with α = 0.30 Gy<sup>−1</sup>, estimate the dose per day that compensates for the repopulation, using K = ln 2 / (α T<sub>pot</sub>) with T<sub>pot</sub> in days. (d) Comment on the assumptions.",
+  "steps": [
+   "(a) T<sub>pot</sub> = λ T<sub>S</sub> / LI = 0.8 × 12 / 0.25 = 38.4 h = 1.60 days.",
+   "(b) Cell loss factor φ = 1 − T<sub>pot</sub> / T<sub>d</sub> = 1 − 38.4 / 192 = 0.80. About 80 per cent of the cells produced are lost.",
+   "(c) K = ln 2 / (α T<sub>pot</sub>) = 0.693 / (0.30 × 1.60) = 1.44 Gy of BED per day (Gy<sub>10</sub> for α/β = 10 Gy), which is 1.44/1.2 = 1.20 Gy per day as EQD2.",
+   "(d) This is a rough upper estimate. Repopulation does not start at once but after a lag (the kick-off time, typically 3 to 4 weeks in head and neck cancer); the clonogens are only part of the tumour; the labelling index before treatment may differ from that during accelerated repopulation; and clinical estimates are about 0.5 to 1 Gy per day (typical), well below this figure, because clonogens do not all divide at the potential rate."
+  ],
+  "ans": "(a) 38.4 h; (b) 0.80; (c) about 1.4 Gy of BED per day (about 1.2 Gy EQD2 for α/β = 10 Gy), a rough upper estimate; (d) see the comments on the lag and on clonogen numbers.",
+  "x": "A common error is to use the volume doubling time as the repopulation rate: the observed doubling is slowed by cell loss."
+ },
+ {
+  "id": "rbi-012",
+  "t": "fractionation",
+  "lv": 1,
+  "q": "Which list gives the four classical R's of radiobiology that determine the response to fractionated radiotherapy?",
+  "o": [
+   "Repair, repopulation, recruitment and reoxygenation",
+   "Recovery, replication, redistribution and reoxygenation",
+   "Repair, repopulation, redistribution and reoxygenation",
+   "Repair, repopulation, redistribution and radioprotection"
+  ],
+  "a": 2,
+  "x": "The four R's are repair of sublethal damage, repopulation by surviving clonogens, redistribution (reassortment) of cells through the cycle, and reoxygenation of hypoxic cells. Repair and repopulation favour the normal tissue or the tumour as the case may be, while redistribution and reoxygenation favour tumour kill. A fifth R, intrinsic radiosensitivity, is often added. Recruitment, replication and radioprotection are not part of the standard list."
+ },
+ {
+  "id": "rbi-013",
+  "t": "fractionation",
+  "lv": 2,
+  "q": "Why are late-responding normal tissues more sensitive to a change in the dose per fraction than most tumours and early-responding tissues?",
+  "o": [
+   "They have a high α/β ratio, so the linear term dominates and every extra gray adds the same damage",
+   "They have a low α/β ratio, so the quadratic term is large and a larger dose per fraction increases damage disproportionately",
+   "They repopulate faster during treatment, so a longer overall time gives more injury",
+   "They are more hypoxic, so reoxygenation between fractions is more important for them"
+  ],
+  "a": 1,
+  "x": "In the linear-quadratic model the effect per fraction is αd + βd². With a low α/β, such as 3 Gy, the βd² term becomes important at larger d, so damage rises faster than the dose. Tumours and early tissues, with α/β near 10 Gy, change less. Late-responding tissues repopulate little within a course and are not particularly hypoxic. Hence hypofractionation needs care: it is attractive when the tumour itself has a low α/β or when the late-responding tissue receives much less dose than the target, as in stereotactic treatment."
+ },
+ {
+  "id": "rbi-014",
+  "t": "fractionation",
+  "lv": 3,
+  "q": "A course of 40 Gy in 15 fractions is given to a late-responding tissue with α/β = 3 Gy. What is the equivalent dose in 2 Gy fractions (EQD2)?",
+  "o": [
+   "40.0 Gy",
+   "75.6 Gy",
+   "42.2 Gy",
+   "45.3 Gy"
+  ],
+  "a": 3,
+  "x": "The dose per fraction is 40/15 = 2.667 Gy. BED = 40 × (1 + 2.667/3) = 75.6 Gy<sub>3</sub>, and EQD2 = BED / (1 + 2/3) = 45.3 Gy. 40.0 Gy is the physical dose. 75.6 Gy is the BED, not the EQD2. 42.2 Gy uses α/β = 10 Gy, which would be the figure for the tumour or early reactions, not the late tissue."
+ },
+ {
+  "id": "rbi-015",
+  "t": "fractionation",
+  "lv": 2,
+  "q": "What does accelerated repopulation mean in the radiotherapy of squamous cell carcinoma of the head and neck?",
+  "o": [
+   "Surviving clonogens divide faster after a lag of about three to four weeks, so extending the overall time or adding a gap loses tumour control that extra dose must replace",
+   "Clonogens divide at the same rate from the first day, so a gap of any size has the same cost",
+   "Late-responding normal tissues repopulate and so become more tolerant of treatment late in the course",
+   "It affects only slow-growing tumours, such as prostate cancer, and is irrelevant for fast-growing ones"
+  ],
+  "a": 0,
+  "x": "The tumour responds to the loss of cells by speeding up; the lag is typically about 3 to 4 weeks and the dose lost per extra day is of the order of 0.5 to 1 Gy (typical values). Hence unplanned gaps are compensated for and accelerated schedules have been tested. Late-responding tissues repopulate little within a course. Fast-growing tumours are the ones most affected; slow growers such as prostate show little repopulation effect, which is partly why they tolerate hypofractionation."
+ },
+ {
+  "id": "rbi-016",
+  "t": "fractionation",
+  "lv": 3,
+  "q": "A tumour contains 1 × 10<sup>7</sup> clonogenic cells and a course leaves a surviving fraction of 3 × 10<sup>−8</sup>. Using Poisson statistics, what is the tumour control probability?",
+  "o": [
+   "0.70",
+   "0.30",
+   "0.74",
+   "0.04"
+  ],
+  "a": 2,
+  "x": "The mean number of surviving clonogens is N × SF = 10<sup>7</sup> × 3 × 10<sup>−8</sup> = 0.3. TCP is the probability that none survives, exp(−0.3) = 0.741. The value 0.70 is the linear approximation, valid only for a small mean number; 0.30 is the mean number, not a probability; and exp(−1/μ) = 0.04 inverts the exponent."
+ },
+ {
+  "id": "rbi-017",
+  "t": "fractionation",
+  "lv": 2,
+  "q": "Which statement about organ architecture and dose-volume response is correct?",
+  "o": [
+   "The spinal cord is a parallel organ, so the mean dose determines the risk; the lung is serial, so the maximum point dose matters",
+   "The spinal cord is a serial organ, where the maximum dose to a small volume matters most; the lung is a parallel organ, where function is lost only when a large enough fraction of the volume is damaged",
+   "Both are parallel organs, differing only in the number of fractions they tolerate",
+   "Serial and parallel organs differ only in α/β; the volume receiving the dose is irrelevant"
+  ],
+  "a": 1,
+  "x": "In a serial organ the functional subunits are in a chain, so inactivating one disables the whole, and tolerance is set by the maximum dose to a small volume. In a parallel organ the subunits work independently with reserve capacity, so symptoms appear only after a critical fraction is lost, and mean dose or the volume above a threshold (for example V20 in lung) predicts the response. Many organs are in between, as the volume exponent n of the model shows."
+ },
+ {
+  "id": "rbi-018",
+  "t": "fractionation",
+  "lv": 2,
+  "q": "In the Lyman-Kutcher-Burman model, what does the volume parameter n represent?",
+  "o": [
+   "The number of fractions in the course, used to scale the tolerance dose",
+   "The normalisation of the dose-response curve, which also fixes the value of TD<sub>50</sub>",
+   "The fraction of the organ that is functional, which should be at least n for tolerance",
+   "The strength of the volume effect: n = 1 means the mean dose is the predictor and n close to 0 means the maximum dose is the predictor"
+  ],
+  "a": 3,
+  "x": "The LKB model reduces a dose-volume histogram to a generalised equivalent uniform dose, gEUD = (Σ v<sub>i</sub> D<sub>i</sub><sup>1/n</sup>)<sup>n</sup>, and then NTCP = Φ[(gEUD − TD<sub>50</sub>)/(m TD<sub>50</sub>)]. The parameter n sets how strongly high-dose regions count: n = 1 gives the mean dose (a parallel organ) and small n approaches the maximum dose (a serial organ). TD<sub>50</sub> is the uniform dose for a 50 per cent complication rate, and m sets the steepness. The number of fractions does not appear unless the doses have been converted to EQD2."
+ },
+ {
+  "id": "rbi-019",
+  "t": "fractionation",
+  "lv": 2,
+  "q": "What is the equivalent dose in 2 Gy fractions (EQD2) of a schedule?",
+  "o": [
+   "The total dose that would give the same biological effect if it were delivered in 2 Gy fractions, for a stated α/β and end point",
+   "The biological effective dose divided by the number of fractions in the schedule",
+   "The physical total dose multiplied by 2 Gy and divided by the dose per fraction",
+   "The dose that gives the same physical dose in the target volume in a different number of fractions"
+  ],
+  "a": 0,
+  "x": "EQD2 = BED / (1 + 2/(α/β)) = D (d + α/β) / (2 + α/β), so it is a total dose, and it depends on the chosen α/β and on the end point (tumour or a particular late tissue). Dividing the BED by the number of fractions gives a BED per fraction, which has no use. Scaling by 2/d is wrong because the effect is not linear in the dose per fraction. EQD2 is a conversion for one end point; it does not make dose distributions equal."
+ },
+ {
+  "id": "rbi-020",
+  "t": "fractionation",
+  "lv": 2,
+  "q": "Compared with continuous low dose rate (LDR) brachytherapy at the same total dose, what is the typical consequence of a single HDR fraction?",
+  "o": [
+   "There is more repair during delivery, so late-responding tissue is spared more and large single doses are safe",
+   "The tumour dose is always higher at the same total dose, since α/β depends on dose rate",
+   "There is no repair during delivery, so late-responding tissue is spared less, and HDR is therefore fractionated with a limited dose per fraction",
+   "There is no difference in biological effect, because the total dose alone determines the effect"
+  ],
+  "a": 2,
+  "x": "During an LDR treatment of many hours, sublethal damage is repaired while irradiation continues, which spares the late tissue in the same way that fractionation does. In an HDR fraction of minutes this repair is negligible, so the late effect per gray is higher and the dose per fraction must be limited and the tissue constraints interpreted as EQD2. Total dose alone does not determine effect, and α/β is a property of the tissue, not of the dose rate. The incomplete-repair correction is used when intervals between HDR fractions are short."
+ },
+ {
+  "id": "rbi-021",
+  "t": "fractionation",
+  "lv": 1,
+  "q": "Which is the best statement of typical α/β ratios used in clinical calculations?",
+  "o": [
+   "About 3 Gy for most tumours and early-responding tissues, and about 10 Gy for late-responding tissues",
+   "About 10 Gy for most tumours and early-responding tissues, and about 3 Gy for late-responding tissues, with lower estimates (about 1.5 to 3 Gy) for prostate cancer that remain uncertain",
+   "About 10 Gy for all tissues, which is why the BED calculation depends only on the total dose",
+   "About 0.5 Gy for all late-responding tissues and about 30 Gy for tumours"
+  ],
+  "a": 1,
+  "x": "The typical figures are a first-order description; the real values are uncertain (late tissues from about 1 to 5 Gy), and there is evidence of low values (about 1.5 to 3 Gy) for prostate and possibly for breast cancer. The reverse assignment would make hypofractionation spare late tissue, which it does not. A single value for all tissues would make the schedule irrelevant. The α/β used should be stated whenever BED or EQD2 is quoted."
+ },
+ {
+  "id": "rbi-022",
+  "t": "fractionation",
+  "lv": 3,
+  "q": "Schedule A is 55 Gy in 20 fractions and schedule B is 60 Gy in 30 fractions. Using α/β = 10 Gy for the tumour and 3 Gy for a late-responding tissue, which statement is correct?",
+  "o": [
+   "A has the higher tumour BED and the lower late-tissue BED, because its overall time is shorter",
+   "A and B have equal tumour BED and equal late-tissue BED, since 55 Gy in 20 fractions is a standard equivalent of 60 Gy in 30",
+   "A has the lower tumour BED and the lower late-tissue BED, because its total dose is lower",
+   "A has the lower tumour BED (70.1 against 72.0 Gy<sub>10</sub>) and the higher late-tissue BED (105.4 against 100.0 Gy<sub>3</sub>)"
+  ],
+  "a": 3,
+  "x": "BED = n d (1 + d/(α/β)). Tumour: A = 55 × (1 + 2.75/10) = 70.1 Gy<sub>10</sub>; B = 60 × 1.2 = 72.0 Gy<sub>10</sub>. Late tissue: A = 55 × (1 + 2.75/3) = 105.4 Gy<sub>3</sub>; B = 60 × (1 + 2/3) = 100.0 Gy<sub>3</sub>. The shorter schedule gives a little less tumour effect and more late effect at the same time, so on these assumptions it is worse on both counts unless the shorter time (less repopulation) outweighs this. Overall time is not in the simple BED formula, so it cannot make A better on both counts; a lower total dose does not lower the late BED when the dose per fraction rises; and 55 Gy in 20 fractions is not equivalent to 60 Gy in 30 for either α/β."
+ },
+ {
+  "id": "rbi-w03",
+  "t": "fractionation",
+  "kind": "sa",
+  "marks": 8,
+  "q": "Describe the four R's of radiobiology and explain how each influences the choice of a fractionation schedule.",
+  "points": [
+   "Repair: sublethal damage is repaired between fractions with half-times of about an hour or more; late-responding tissue (low α/β) gains more from this repair when the dose per fraction is small, so small fractions spare it.",
+   "An interfraction interval of at least about 6 hours is required for twice-daily treatment so that repair is near complete.",
+   "Repopulation: surviving clonogens regrow, with accelerated repopulation after a lag of about 3 to 4 weeks, so overall time must be kept short for rapidly proliferating tumours and gaps compensated.",
+   "Late-responding tissues repopulate little during a course, so time matters little for them, and slow tumours such as prostate can tolerate longer or hypofractionated courses.",
+   "Redistribution: cells surviving a dose are enriched in resistant phases (late S) and move into sensitive ones (G2/M) between fractions, which enhances kill with fractionation.",
+   "Reoxygenation: hypoxic cells become better oxygenated after the oxygenated cells die and the tumour shrinks, so repeated fractions bring more cells into the sensitive state.",
+   "Fractionation exploits all four: it spares late tissue by repair and gives time for reoxygenation and redistribution in the tumour, but the cost is repopulation, which drives acceleration and gap management.",
+   "A fifth R, intrinsic radiosensitivity, explains differences between tumours and patients and is not changed by the schedule."
+  ],
+  "x": "Repair of sublethal damage between fractions is greater in late-responding tissue, which has the lower α/β, so small fractions spare it, and at least six hours is needed between fractions. Repopulation by surviving clonogens becomes accelerated after about three to four weeks in rapidly growing tumours, which sets a limit on overall time and the need to make up for gaps. Redistribution moves survivors into sensitive phases, and reoxygenation brings hypoxic cells into a sensitive state, both of which favour tumour kill over many fractions. Intrinsic radiosensitivity, the fifth R, varies between tumours and patients."
+ },
+ {
+  "id": "rbi-w04",
+  "t": "fractionation",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Discuss the limitations of the linear-quadratic model and of BED and EQD2 calculations when they are used to compare clinical schedules.",
+  "points": [
+   "The α/β ratios are uncertain, vary between tissues and patients, and results depend strongly on the chosen value, so ranges should be shown.",
+   "The model describes cell killing alone; at large doses per fraction (above about 5 to 6 Gy) it is thought to overestimate the effect, and the vascular and immune effects that matter in stereotactic treatment are not included.",
+   "It assumes complete repair between fractions; for intervals under about 6 hours, or for HDR, a correction for incomplete repair is needed.",
+   "It has no time factor unless one is added, and the time term (K, T<sub>k</sub>) is uncertain and tumour specific.",
+   "BED applies to a uniform dose, so a dose-volume histogram must be converted voxel by voxel, and volume effects are separate.",
+   "It is a tool for adjusting a schedule near an existing clinical experience, not a replacement for clinical trial evidence; changes should be small and agreed with the oncologist."
+  ],
+  "x": "The linear-quadratic model is a description of cell killing at doses per fraction of up to about 5 to 6 Gy. Its parameters, especially α/β, are uncertain and results depend on them. It assumes complete repair between fractions and has no time factor unless one is added. At the large doses per fraction of stereotactic treatment it is thought to overestimate cell kill and it ignores vascular and immune effects. BED and EQD2 are for uniform dose and should be applied voxel by voxel. The calculation is a guide for modest changes to a proven schedule and must be agreed with the clinician."
+ },
+ {
+  "id": "rbi-p04",
+  "t": "fractionation",
+  "kind": "wp",
+  "marks": 8,
+  "q": "Three whole-breast schedules are proposed: (A) 50 Gy in 25 fractions, (B) 40 Gy in 15 fractions, (C) 26 Gy in 5 fractions. Using α/β = 3 Gy for late normal-tissue effects (for example breast induration) and 10 Gy for the tumour, calculate the BED and EQD2 of schedules B and C for both end points and compare each with A. Comment on what the result means for the choice of schedule.",
+  "steps": [
+   "A is the reference: d = 2 Gy, so EQD2 = 50 Gy for both end points; BED<sub>3</sub> = 50 × (1 + 2/3) = 83.3 Gy<sub>3</sub> and BED<sub>10</sub> = 50 × 1.2 = 60.0 Gy<sub>10</sub>.",
+   "B: d = 40/15 = 2.667 Gy. BED<sub>3</sub> = 40 × (1 + 2.667/3) = 75.56 Gy<sub>3</sub>, EQD2<sub>3</sub> = 75.56/1.667 = 45.33 Gy. BED<sub>10</sub> = 40 × (1 + 2.667/10) = 50.67 Gy<sub>10</sub>, EQD2<sub>10</sub> = 50.67/1.2 = 42.22 Gy.",
+   "C: d = 26/5 = 5.2 Gy. BED<sub>3</sub> = 26 × (1 + 5.2/3) = 71.07 Gy<sub>3</sub>, EQD2<sub>3</sub> = 42.64 Gy. BED<sub>10</sub> = 26 × (1 + 5.2/10) = 39.52 Gy<sub>10</sub>, EQD2<sub>10</sub> = 32.93 Gy.",
+   "Comparison with A (50 Gy): B gives 45.3 Gy for the late tissue (lower by 4.7 Gy) and 42.2 Gy for the tumour (lower by 7.8 Gy). C gives 42.6 Gy and 32.9 Gy, which is lower by 7.4 Gy and 17.1 Gy.",
+   "Meaning: on these assumed α/β values, B and C deliver less late-tissue effect than A, and less tumour effect when α/β = 10 Gy is used. The tumour shortfall is smaller if the breast tumour has a lower α/β (estimates of about 3 to 5 Gy have been reported) and in any case the schedules are accepted because of clinical trial evidence of equivalence, not because the numbers above are equal. The calculation shows only the direction of the change and the size of the margin."
+  ],
+  "ans": "B: EQD2 45.3 Gy (α/β 3) and 42.2 Gy (α/β 10); C: 42.6 Gy and 32.9 Gy; A is 50 Gy for both. B and C are lower than A for both end points on these assumed α/β values.",
+  "x": "Common errors: using the total dose instead of the dose per fraction in the bracket; dividing by 1 + 2/(α/β) with the wrong ratio; treating the result as proof of equivalence when the underlying trials decide it."
+ },
+ {
+  "id": "rbi-p05",
+  "t": "fractionation",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A patient is prescribed 66 Gy in 33 fractions of 2 Gy. After 12 fractions the department decides to deliver the remainder in 2.5 Gy fractions, to finish earlier. Take α/β = 3 Gy for the late-responding tissue that limits the plan and α/β = 10 Gy for the tumour. (a) Calculate the late-tissue BED already delivered and the BED planned for the whole course. (b) How many 2.5 Gy fractions give the same late-tissue BED as the original plan? (c) Using the whole number of fractions nearest to your answer, calculate the total physical dose and the tumour BED, and compare with the original tumour BED. (d) State what must be done before the change.",
+  "steps": [
+   "(a) Delivered: BED<sub>3</sub> = 12 × 2 × (1 + 2/3) = 40.0 Gy<sub>3</sub>. Planned: 33 × 2 × 1.667 = 110.0 Gy<sub>3</sub>. Remaining BED to deliver = 70.0 Gy<sub>3</sub>.",
+   "(b) BED per 2.5 Gy fraction = 2.5 × (1 + 2.5/3) = 4.5833 Gy<sub>3</sub>. n = 70.0 / 4.5833 = 15.27, so about 15 fractions.",
+   "(c) Total physical dose = 12 × 2 + 15 × 2.5 = 61.5 Gy in 27 fractions. Late-tissue BED<sub>3</sub> = 108.8 Gy<sub>3</sub>, against 110.0 Gy<sub>3</sub> planned. Tumour BED<sub>10</sub> = 12 × 2 × 1.2 + 15 × 2.5 × 1.25 = 75.7 Gy<sub>10</sub>, against 79.2 Gy<sub>10</sub> for the original plan, a fall of 4.5 per cent.",
+   "(d) The change needs the approval of the radiation oncologist, a recalculation of the whole plan and its dose distribution (not only the prescription point), a check that the constraints of every organ at risk are met in EQD2, and updates and an independent check of the record and verification system and the plan documents. The shorter overall time may partly offset the loss of tumour BED, but this calculation does not include it."
+  ],
+  "ans": "(b) about 15.3, so 15 fractions of 2.5 Gy (61.5 Gy total, 27 fractions); late-tissue BED<sub>3</sub> close to the plan (108.8 against 110.0 Gy<sub>3</sub>, 1 per cent lower) and tumour BED<sub>10</sub> 75.7 against 79.2 Gy<sub>10</sub> (lower by 4.5 per cent).",
+  "x": "Matching the late-tissue BED costs some tumour effect because the tumour has the higher α/β. The prescription is never changed without the clinician."
+ },
+ {
+  "id": "rbi-p06",
+  "t": "fractionation",
+  "kind": "wp",
+  "marks": 6,
+  "q": "A patient is treated for head and neck cancer with 70 Gy in 35 fractions of 2 Gy, five fractions a week, with a planned overall time of 46 days. The machine fails and an unplanned gap of 7 days extends the overall time to 53 days. Assume accelerated repopulation starts at day 28 (T<sub>k</sub>) and costs K = 0.9 Gy<sub>10</sub> of BED per day beyond T<sub>k</sub>, with α/β = 10 Gy. (a) How much BED is lost by the gap? (b) Express this as an EQD2. (c) How many extra 2 Gy fractions would compensate, if given without further extension of the overall time? (d) What practical options exist?",
+  "steps": [
+   "(a) Both the planned and the delayed overall times are beyond T<sub>k</sub> = 28 days, so all 7 extra days count. BED lost = K × ΔT = 0.9 × 7 = 6.3 Gy<sub>10</sub>.",
+   "(b) A 2 Gy fraction has BED = 2 × (1 + 2/10) = 2.4 Gy<sub>10</sub> and EQD2 = BED / 1.2, so the EQD2 lost = 6.3 / 1.2 = 5.25 Gy.",
+   "(c) Extra 2 Gy fractions = 6.3 / 2.4 = 2.62, so 3 extra fractions (6 Gy) would restore the tumour BED, with a slight over-compensation (7.2 Gy<sub>10</sub>).",
+   "(d) Options, all needing the oncologist's decision and an updated record: treat twice a day with at least 6 hours between fractions during the remaining days, treat at weekends, or add the extra fractions at the end of the course (which lengthens the overall time again). The extra late-tissue dose must be checked against the constraints of the spinal cord and other organs. The gap, its cause and the decision are documented, and an incident report is made when the cause is a machine failure."
+  ],
+  "ans": "(a) 6.3 Gy<sub>10</sub> of BED; (b) 5.25 Gy EQD2; (c) 3 extra 2 Gy fractions, given without prolonging the course.",
+  "x": "Common errors: counting only the working days of the gap instead of calendar days; counting days before T<sub>k</sub>, when no loss occurs; adding the fractions at the end and so extending the time again."
+ },
+ {
+  "id": "rbi-p07",
+  "t": "fractionation",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A tumour contains 1 × 10<sup>9</sup> clonogenic cells with α = 0.30 Gy<sup>−1</sup> and β = 0.030 Gy<sup>−2</sup>. Assume complete repair between fractions, no repopulation and uniform dose. (a) Calculate the surviving fraction for 2 Gy and the tumour control probability (Poisson) after 60 Gy in 30 fractions. (b) Repeat for 70 Gy in 35 fractions. (c) Estimate the number of clonogens at which the probability of control with 60 Gy would be 50 per cent. (d) What does this show about clinical dose-response curves?",
+  "steps": [
+   "(a) S<sub>2</sub> = exp[−(0.30 × 2 + 0.030 × 4)] = exp(−0.72) = 0.4868. After 30 fractions S = 0.4868<sup>30</sup> = 4.161 × 10<sup>−10</sup>. Mean survivors = 10<sup>9</sup> × 4.161 × 10<sup>−10</sup> = 0.416. TCP = exp(−0.416) = 0.660.",
+   "(b) S = 0.4868<sup>35</sup> = 1.137 × 10<sup>−11</sup>. Mean survivors = 0.0114, so TCP = exp(−0.0114) = 0.989.",
+   "(c) TCP = 0.5 needs a mean of ln 2 = 0.693 survivors, so N = 0.693 / (4.161 × 10<sup>−10</sup>) = 1.67 × 10<sup>9</sup> clonogens. A tumour with about 1.7 × 10<sup>9</sup> clonogens would be controlled in half the cases at 60 Gy; larger tumours need more dose.",
+   "(d) A rise in dose of about 17 per cent (60 to 70 Gy) moves the TCP from about two thirds to nearly one, a steep sigmoid for identical tumours. Clinical curves are flatter because patients differ in clonogen number, radiosensitivity, hypoxia and proliferation, and because the dose is not uniform; the flat population curve is a mixture of steep individual curves."
+  ],
+  "ans": "(a) S<sub>2</sub> = 0.487; TCP(60 Gy) = 0.66; (b) TCP(70 Gy) = 0.989; (c) about 1.7 × 10<sup>9</sup> clonogens for TCP = 0.5.",
+  "x": "Common error: using the surviving fraction after one fraction in the exponent instead of the product over all fractions."
+ },
+ {
+  "id": "rbi-p08",
+  "t": "fractionation",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A patient with cervical cancer receives external beam radiotherapy of 45 Gy in 25 fractions of 1.8 Gy, followed by an HDR brachytherapy boost of four fractions with a target dose of 7 Gy per fraction. The most exposed 2 cm<sup>3</sup> of the rectum receives 4.2 Gy per HDR fraction, and the rectum receives the full external beam dose. Take α/β = 10 Gy for the tumour and 3 Gy for the rectum, and ignore incomplete repair and repopulation. (a) Calculate the EQD2 of the external beam part for both tissues. (b) Calculate the EQD2 of the HDR part for both. (c) Give the total EQD2 for the tumour and the rectum. (d) The planning aim is a rectal D2cc of not more than about 70 Gy EQD2 (a typical figure). Is it met?",
+  "steps": [
+   "(a) External beam, d = 1.8 Gy: tumour EQD2<sub>10</sub> = 45 × (1.8 + 10)/(2 + 10) = 44.25 Gy; rectum EQD2<sub>3</sub> = 45 × (1.8 + 3)/(2 + 3) = 43.20 Gy.",
+   "(b) HDR tumour: 4 × 7 Gy, EQD2<sub>10</sub> = 28 × (7 + 10)/12 = 39.67 Gy. HDR rectum: 4 × 4.2 Gy = 16.8 Gy, EQD2<sub>3</sub> = 16.8 × (4.2 + 3)/5 = 24.19 Gy.",
+   "(c) Tumour total = 44.25 + 39.67 = 83.9 Gy EQD2<sub>10</sub>. Rectum total = 43.20 + 24.19 = 67.4 Gy EQD2<sub>3</sub>.",
+   "(d) The rectal D2cc of 67.4 Gy is under the aim of about 70 Gy, but only by 2.6 Gy. A small rise in the rectal dose per HDR fraction would exceed it, because EQD2 grows faster than linearly with the dose per fraction, so dwell times or applicator position would be reviewed. With incomplete repair at short intervals, the late effect would be a little higher."
+  ],
+  "ans": "Tumour 83.9 Gy EQD2<sub>10</sub>; rectum D2cc 67.4 Gy EQD2<sub>3</sub>, below the typical 70 Gy aim by 2.6 Gy.",
+  "x": "Doses from the two modalities cannot be added physically: each is converted to EQD2 for the same α/β and end point before adding. The hot spots of the two parts need not be at the same place in the organ, so adding the D2cc values is a conservative estimate."
+ },
+ {
+  "id": "rbi-p09",
+  "t": "fractionation",
+  "kind": "wp",
+  "marks": 8,
+  "q": "For an organ, the Lyman-Kutcher-Burman model uses TD<sub>50</sub> = 30 Gy and m = 0.30 (values chosen for this exercise). NTCP = Φ(t), t = (D<sub>eff</sub> − TD<sub>50</sub>)/(m TD<sub>50</sub>), where Φ is the cumulative standard normal distribution and D<sub>eff</sub> = (Σ v<sub>i</sub> D<sub>i</sub><sup>1/n</sup>)<sup>n</sup>. (a) For n = 1 and a mean organ dose of 22 Gy, find the NTCP. (b) A second plan irradiates half of the organ to 40 Gy and half to 10 Gy. Use n = 0.5 and find D<sub>eff</sub> and the NTCP. (c) Compare with the mean-dose prediction (n = 1) for the second plan and comment.",
+  "steps": [
+   "(a) t = (22 − 30)/(0.30 × 30) = −0.889. NTCP = Φ(−0.889) = 0.187.",
+   "(b) 1/n = 2, so D<sub>eff</sub> = (0.5 × 40<sup>2</sup> + 0.5 × 10<sup>2</sup>)<sup>1/2</sup> = (0.5 × 1600 + 0.5 × 100)<sup>1/2</sup> = 29.15 Gy. t = (29.15 − 30)/9 = −0.094, NTCP = Φ(−0.094) = 0.463.",
+   "(c) The mean dose of the second plan is 0.5 × 40 + 0.5 × 10 = 25 Gy, giving t = −0.556 and NTCP = 0.289 for n = 1. With n = 0.5 the hot half counts more and the prediction is 0.463, which is 1.6 times higher. The volume parameter matters because two plans with the same mean dose carry different risks if the organ has some serial character.",
+   "The model reduces the dose-volume histogram to one number and does not hold for every end point; parameters for clinical use should come from published fits with their uncertainties (for example QUANTEC), and doses should be EQD2 values."
+  ],
+  "ans": "(a) 0.187; (b) D<sub>eff</sub> = 29.15 Gy, NTCP = 0.463; (c) the mean-dose model gives 0.289, so the heterogeneous plan carries 1.6 times the risk for n = 0.5.",
+  "x": "Common errors: using 1/n as n in the power; using the mean dose for an organ with a volume parameter below 1; dividing by m instead of m × TD<sub>50</sub>."
+ },
+ {
+  "id": "rbi-023",
+  "t": "radiationrisk",
+  "lv": 1,
+  "q": "Which description distinguishes stochastic effects from tissue reactions (deterministic effects)?",
+  "o": [
+   "For stochastic effects the probability rises with dose and there is no threshold in the model; for tissue reactions there is a threshold and the severity rises with dose",
+   "For stochastic effects there is a threshold and the severity rises with dose; for tissue reactions the probability rises with dose without a threshold",
+   "Both have a threshold, but stochastic effects appear sooner after exposure",
+   "Stochastic effects arise only from high-LET radiation and tissue reactions only from low-LET radiation"
+  ],
+  "a": 0,
+  "x": "Stochastic effects (cancer, heritable effects) come from damage to a single cell or a few cells; the severity is independent of dose and only the probability rises. Tissue reactions need the loss of enough cells to impair a tissue, so there is a threshold, and above it the severity increases with dose. The timing depends on the end point, not on the class, and radiation quality changes the effect per gray but does not separate the two classes."
+ },
+ {
+  "id": "rbi-024",
+  "t": "radiationrisk",
+  "lv": 1,
+  "q": "Which end point is a tissue reaction (deterministic effect) rather than a stochastic effect?",
+  "o": [
+   "Radiation-induced leukaemia",
+   "Radiation-induced breast cancer",
+   "Lens opacity (cataract) after a sufficiently high dose",
+   "A heritable mutation passed to a child"
+  ],
+  "a": 2,
+  "x": "Cataract needs damage to enough lens epithelial cells and has a threshold, estimated at about 0.5 Gy in recent ICRP statements (an approximate figure); above it the opacity increases with dose and the latent period shortens. Leukaemia and breast cancer are stochastic: the chance rises with dose and the severity does not depend on dose. Heritable effects are also stochastic."
+ },
+ {
+  "id": "rbi-025",
+  "t": "radiationrisk",
+  "lv": 3,
+  "q": "A patient receives equivalent doses of 20 mSv to the lung, 10 mSv to the stomach, 2 mSv to the thyroid and 8 mSv to the remainder tissues (the other organs are not irradiated). Use tissue weighting factors of 0.12 for the lung, 0.12 for the stomach, 0.04 for the thyroid and 0.12 for the remainder. What is the effective dose?",
+  "o": [
+   "40.0 mSv",
+   "4.64 mSv",
+   "10.0 mSv",
+   "3.68 mSv"
+  ],
+  "a": 1,
+  "x": "E = Σ w<sub>T</sub> H<sub>T</sub> = 0.12 × 20 + 0.12 × 10 + 0.04 × 2 + 0.12 × 8 = 2.40 + 1.20 + 0.08 + 0.96 = 4.64 mSv. Adding the organ doses (40.0 mSv) ignores the weighting; the average of the four (10.0 mSv) weights all organs equally; and 3.68 mSv leaves out the remainder tissues. Effective dose is a protection quantity for stochastic risk and is not meant for assessing individual patient risk."
+ },
+ {
+  "id": "rbi-026",
+  "t": "radiationrisk",
+  "lv": 2,
+  "q": "What do the linear no-threshold (LNT) model and a dose and dose-rate effectiveness factor (DDREF) of 2 imply for protection?",
+  "o": [
+   "Cancer risk is assumed to be zero below a threshold of about 100 mSv and to rise linearly above it",
+   "Cancer risk at low dose is assumed to be twice as large per sievert as at high dose, because repair fails at low dose",
+   "Risk is assumed to depend on the dose rate only and not on the total dose",
+   "Cancer risk at low dose is assumed proportional to dose with no threshold, with the slope for low doses or low dose rates taken as half the slope found at high dose and high dose rate"
+  ],
+  "a": 3,
+  "x": "LNT is a prudent assumption for radiation protection, not a demonstrated fact at doses of a few mSv. The risk coefficients come largely from the atomic bomb survivors (high dose, high dose rate), and the ICRP divides the slope by a DDREF of 2 when applying them to low dose or low dose rate. A threshold would remove the need for ALARA, and a larger slope at low dose is not assumed. The epidemiology can neither confirm nor exclude a small risk below about 100 mSv."
+ },
+ {
+  "id": "rbi-027",
+  "t": "radiationrisk",
+  "lv": 2,
+  "q": "Which sequence of the acute radiation syndromes follows increasing whole-body dose, with the usual approximate dose range for each?",
+  "o": [
+   "Haematopoietic (about 1 to 6 Gy), gastrointestinal (about 6 to 10 Gy), neurovascular (above about 20 Gy)",
+   "Gastrointestinal (about 1 to 6 Gy), haematopoietic (about 6 to 10 Gy), neurovascular (above about 20 Gy)",
+   "Neurovascular (about 1 to 6 Gy), haematopoietic (about 6 to 10 Gy), gastrointestinal (above about 20 Gy)",
+   "Haematopoietic (about 0.01 to 0.1 Gy), gastrointestinal (about 0.1 to 1 Gy), neurovascular (above about 2 Gy)"
+  ],
+  "a": 0,
+  "x": "The bone marrow is the most sensitive of the three critical systems, so the haematopoietic syndrome appears first and is likely to be lethal without treatment from about 3 to 5 Gy (the dose for 50 per cent mortality in untreated adults is about 4 Gy, typical). The gut crypt cells follow at about 6 to 10 Gy, and the neurovascular syndrome needs very high doses. The doses are approximate and depend on dose rate and the support available. Doses of 0.01 to 0.1 Gy are far below the threshold for any syndrome."
+ },
+ {
+  "id": "rbi-028",
+  "t": "radiationrisk",
+  "lv": 2,
+  "q": "How does the effect of irradiation of the embryo or fetus depend on the stage of pregnancy?",
+  "o": [
+   "Malformations are most likely in the first two weeks, and the fetus is least sensitive during weeks 8 to 15",
+   "The sensitivity is the same at every stage, because the dose threshold depends only on the weight of the fetus",
+   "Before implantation the effect is all-or-nothing; malformations arise in organogenesis; severe intellectual disability is most likely at about weeks 8 to 15",
+   "The fetus is most sensitive in the last trimester, when the largest number of cells are dividing"
+  ],
+  "a": 2,
+  "x": "Before implantation damage tends to kill the conceptus or leave it unaffected. During organogenesis (about weeks 3 to 8) malformations occur, with a threshold of the order of 100 mGy (approximate). In weeks 8 to 15 the developing brain is most vulnerable, with a loss of intelligence quotient and a risk of severe intellectual disability above a threshold of several hundred mGy. Sensitivity is lower in the later stages. The risk of childhood cancer is thought to apply at all stages."
+ },
+ {
+  "id": "rbi-029",
+  "t": "radiationrisk",
+  "lv": 1,
+  "q": "What is the current evidence concerning heritable (genetic) effects of radiation in humans?",
+  "o": [
+   "Heritable effects are the dominant risk of low-dose exposure and account for most of the detriment in the ICRP system",
+   "No statistically significant increase has been seen in the children of the atomic bomb survivors; the risk is estimated from animal experiments and is small compared with the risk of cancer",
+   "A clear dose-dependent increase of malformations was found in the children of the atomic bomb survivors",
+   "Heritable effects have been shown to occur only after doses above 1 Sv to the gonads"
+  ],
+  "a": 1,
+  "x": "Extensive follow-up of the children of survivors found no statistically demonstrable excess of heritable disease, so the estimates are made from experiments in mice and from the doubling dose method. The ICRP nominal coefficient for heritable effects is of the order of 0.2 per cent per Sv, about 25 times smaller than the cancer coefficient of about 5 per cent per Sv (both typical orders of magnitude). The gonads still carry a tissue weighting factor."
+ },
+ {
+  "id": "rbi-030",
+  "t": "radiationrisk",
+  "lv": 3,
+  "q": "A patient has an examination with an effective dose of 10 mSv. Using a nominal total lifetime risk coefficient of 5 per cent per sievert, what is the approximate additional lifetime risk of a radiation-induced cancer, expressed as a ratio?",
+  "o": [
+   "About 1 in 200",
+   "About 1 in 20,000",
+   "There is no risk, because 10 mSv is below the threshold for cancer induction",
+   "About 1 in 2,000"
+  ],
+  "a": 3,
+  "x": "Risk = E × coefficient = 0.010 Sv × 0.05 per Sv = 5 × 10<sup>−4</sup>, that is 1 in 2,000. A tenfold larger risk comes from a slip of one decade in the units, and a tenfold smaller one from the opposite slip. The LNT model used for protection has no threshold, though the real risk at this dose cannot be measured and could be lower or zero, and the coefficient applies to a population, not to a person. The risk is small compared with the lifetime cancer incidence of about 40 per cent."
+ },
+ {
+  "id": "rbi-031",
+  "t": "radiationrisk",
+  "lv": 2,
+  "q": "Which statement about radiation-induced cancer is correct?",
+  "o": [
+   "The minimum latent period is about two years for leukaemia and about ten years or more for most solid tumours, and the risk is higher for exposure at a young age",
+   "The latent period is the same for leukaemia and solid tumours, and the risk is independent of the age at exposure",
+   "Solid tumours appear earlier than leukaemia, and the risk is higher for older people because their cells have had more time to accumulate damage",
+   "The risk of radiation-induced cancer is only a risk of leukaemia, as solid tumours show no dose-response"
+  ],
+  "a": 0,
+  "x": "Leukaemia appears from about two years after exposure with a peak at five to ten years, while solid tumours have a minimum latency of about ten years or more and an excess that lasts for life (typical values). Age at exposure matters: children are more sensitive to many cancers, such as thyroid and breast. Solid cancers clearly show a dose-response in the atomic bomb survivors. Excess relative risk and excess absolute risk are the two ways in which the data are presented."
+ },
+ {
+  "id": "rbi-032",
+  "t": "radiationrisk",
+  "lv": 3,
+  "q": "A worker has had effective doses of 14, 18, 22 and 9 mSv in the last four years. The occupational limit is 20 mSv a year averaged over five consecutive years, with no more than 50 mSv in any one year. What is the highest effective dose that the worker may receive this year?",
+  "o": [
+   "20 mSv",
+   "50 mSv",
+   "37 mSv",
+   "51 mSv"
+  ],
+  "a": 2,
+  "x": "The five-year total is limited to 5 × 20 = 100 mSv. The four previous years sum to 63 mSv, so 37 mSv remains, below the single-year cap of 50 mSv. The answer 20 mSv ignores the averaging; 50 mSv applies the single-year cap alone; and 51 mSv leaves out the oldest year of the four. The local regulator's current documents govern which averaging period and limits apply, and ALARA applies regardless."
+ },
+ {
+  "id": "rbi-w05",
+  "t": "radiationrisk",
+  "kind": "sa",
+  "marks": 6,
+  "q": "Distinguish between stochastic effects and tissue reactions (deterministic effects). Give examples of each, state how the dose-response relationship differs, and say how the distinction is used in radiation protection.",
+  "points": [
+   "Tissue reactions result from the loss of many cells in a tissue; there is a threshold dose below which the effect is not seen.",
+   "Above the threshold the severity of a tissue reaction rises with dose; examples are skin erythema, cataract, temporary or permanent sterility, and bone marrow depression.",
+   "Stochastic effects arise from change in a single cell, such as cancer and heritable effects; there is no threshold in the model (linear no-threshold).",
+   "For stochastic effects the probability rises with dose, but the severity does not depend on the dose.",
+   "Protection aims to prevent tissue reactions by dose limits (including the lens and skin) set below the thresholds and by control of accidents.",
+   "For stochastic effects, protection reduces the probability by justification, optimisation (ALARA) and dose limits, with effective dose and the nominal risk coefficient (about 5 per cent per Sv, typical) as the tools."
+  ],
+  "x": "Tissue reactions need enough cells to be lost to impair a tissue, so they have a threshold and their severity rises with dose; examples are skin erythema, cataract and sterility. Stochastic effects, cancer and heritable disease, arise from damage to a single cell, and the model assumes no threshold: the probability rises with dose but the severity does not. Protection prevents tissue reactions by limits on dose to the lens, skin and extremities and by the control of accidents, and reduces stochastic risk by justification, optimisation and dose limits."
+ },
+ {
+  "id": "rbi-w06",
+  "t": "radiationrisk",
+  "kind": "sa",
+  "marks": 6,
+  "q": "A pregnant patient requires radiotherapy to a site remote from the pelvis. Discuss the radiobiological factors that determine the risk to the embryo or fetus, and how the medical physicist contributes to the management.",
+  "points": [
+   "Gestational age at exposure determines the effect: all-or-nothing in the first two weeks, malformations in organogenesis, neurological effects in about weeks 8 to 15, and less sensitivity later.",
+   "Deterministic effects have thresholds of the order of 100 mGy (approximate), so at doses much below this they are not expected.",
+   "Stochastic risk (childhood cancer) is assumed to rise with dose without a threshold and is of the order of 5 to 10 per cent per gray (nominal), that is roughly 0.05 to 0.1 per cent per 10 mGy.",
+   "The physicist measures or calculates the fetal dose (phantom with the treatment technique, out-of-field leakage and scatter, and neutron contribution at high energy), taking account of distance and shielding.",
+   "The dose is given with its uncertainty to the oncologist and patient, and compared with the thresholds and with the background risks of pregnancy.",
+   "The plan can be changed by lower beam energy, avoiding beams towards the fetus and use of shielding; a record is kept and the decision is made by the patient and the oncologist."
+  ],
+  "x": "The effect depends on the stage of pregnancy: all-or-nothing before implantation, malformation during organogenesis, and the brain most vulnerable in about weeks 8 to 15. Tissue reactions have thresholds around 100 mGy, so a dose well below this does not raise the risk of malformation. A small risk of childhood cancer is assumed to rise with dose. The physicist estimates the fetal dose from phantom measurements and the technique, including the neutron dose for energies above 10 MV, with uncertainties, advises on reducing it by technique and shielding, and gives the result to the oncologist to discuss with the patient."
+ },
+ {
+  "id": "rbi-p10",
+  "t": "radiationrisk",
+  "kind": "wp",
+  "marks": 6,
+  "q": "A pregnant patient is to receive 50 Gy to the breast. A phantom measurement with the planned technique gave an out-of-field dose at the position of the fetus of 0.8 mGy per gray prescribed. Added shielding is expected to reduce this dose to 0.6 of its value. Take the nominal lifetime cancer risk for exposure in utero as 6 per cent per gray and the threshold for deterministic effects as about 100 mGy. (a) What fetal dose is expected without shielding? (b) What is it with shielding? (c) What is the additional lifetime cancer risk with shielding, as a percentage and as a ratio? (d) How does it compare with the threshold, and what should be done?",
+  "steps": [
+   "(a) Fetal dose = 50 Gy × 0.8 mGy per Gy = 40 mGy.",
+   "(b) With shielding the dose is 40 × 0.6 = 24 mGy.",
+   "(c) Risk = 0.024 Gy × 0.06 per Gy = 1.44 × 10<sup>−3</sup>, that is 0.14 per cent, about 1 in 700 (1 in 694).",
+   "(d) 24 mGy is 24 per cent of the approximate 100 mGy threshold, so the dose is below it but not far below. Deterministic effects are not expected at this dose, and the stochastic risk is small against the background risks of pregnancy (roughly 3 per cent for a major malformation, typical), but not zero. The physicist reports the dose and its uncertainty (phantom measurement, position of the fetus as pregnancy advances, neutron dose) to the oncologist, who discusses it with the patient; the fetal dose is re-estimated if the stage of pregnancy or the technique changes, and a record is kept."
+  ],
+  "ans": "(a) 40 mGy; (b) 24 mGy; (c) 0.14 per cent (about 1 in 700); (d) below the approximate threshold, so tissue reactions are not expected; the decision is made by the patient and the oncologist.",
+  "x": "A fetal dose estimated from a phantom changes with the stage of pregnancy because the fetus moves nearer to the field; use the closest position expected. A risk is never given without its assumptions and uncertainty."
+ },
+ {
+  "id": "rbi-p11",
+  "t": "radiationrisk",
+  "kind": "wp",
+  "marks": 8,
+  "q": "A nurse looks after patients treated with radioiodine in a ward. The dose rate at 1 m from a treated patient is 30 µSv/h. The nurse spends 20 minutes a day on each of 3 days with a patient, at an average distance of 0.5 m. Use the inverse square law from 1 m and ignore decay and shielding. The nurse looks after 6 patients a year. The department uses a dose constraint of 1 mSv a year for the nurse. (a) Calculate the dose per patient. (b) Calculate the annual dose and compare it with the constraint. (c) How many patients a year can the nurse look after within the constraint? (d) Estimate the additional lifetime cancer risk at 5 per cent per Sv. (e) Compare this with the staff dose from external beam radiotherapy or an HDR unit and explain why a different protection method is needed.",
+  "steps": [
+   "(a) Dose rate at 0.5 m = 30 × (1/0.5)<sup>2</sup> = 120 µSv/h. Time per patient = 3 × 20 min = 1 h. Dose = 120 × 1 = 120 µSv.",
+   "(b) Annual dose = 120 × 6 = 720 µSv = 0.72 mSv, which is 72 per cent of the 1 mSv constraint.",
+   "(c) Number within the constraint = 1000 / 120 = 8.3, so 8 patients a year stay within it (960 µSv) and the 9th takes the nurse over.",
+   "(d) Risk = 7.20 × 10<sup>−4</sup> Sv × 0.05 per Sv = 3.6 × 10<sup>−5</sup>, about 1 in 27,778 over a lifetime. This is small but is avoidable by good practice.",
+   "(e) In external beam radiotherapy and HDR brachytherapy the source is shielded or outside the room when the beam is on and staff are behind barriers, so staff doses in a well-run department are typically a small fraction of a mSv a year. In nuclear medicine therapy the source is the patient, who is in close contact with staff and public, so protection depends on time, distance, shielding by room and equipment, release criteria, rules for contact and monitoring with personal dosemeters. The risk comparison shows where the optimisation effort is needed."
+  ],
+  "ans": "(a) 120 µSv per patient; (b) 0.72 mSv a year, 72 per cent of the constraint; (c) 8 patients (8.3 exactly); (d) about 1 in 27,778.",
+  "x": "This is a simplified estimate: a point source, no decay or attenuation and a fixed distance. In practice measured dose rates and personal dosemeter readings are used, and the local regulator's limits and constraints govern."
+ }
+]
