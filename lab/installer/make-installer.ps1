@@ -89,7 +89,11 @@ $in.CopyTo($gz); $gz.Close(); $in.Close()
 Copy-Item (Join-Path $repo 'LICENSE') (Join-Path $stage 'LICENSE.txt')
 Copy-Item (Join-Path $repo 'THIRD_PARTY_NOTICES.md') (Join-Path $stage 'THIRD_PARTY_NOTICES.txt')
 $ofl = Join-Path $lab 'src\fonts\OFL.txt'
-if (Test-Path $ofl) { Add-Content -Path (Join-Path $stage 'THIRD_PARTY_NOTICES.txt') -Value ("`r`n" + (Get-Content -Raw $ofl)) }
+if (Test-Path $ofl) {
+  $notes = Join-Path $stage 'THIRD_PARTY_NOTICES.txt'
+  $text = (Get-Content -Raw -Encoding UTF8 $notes) + "`r`n" + (Get-Content -Raw -Encoding UTF8 $ofl)
+  [System.IO.File]::WriteAllText($notes, $text, (New-Object System.Text.UTF8Encoding $true))
+}
 else { Write-Output 'NOTE: src\fonts\OFL.txt is missing; add the SIL Open Font License text before handing the setup out' }
 $ico = Join-Path $stage 'BeamlineLab.ico'
 New-Ico $ico @(256, 48, 32, 16)

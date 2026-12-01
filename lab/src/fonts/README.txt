@@ -11,4 +11,4 @@ All three are licensed under the SIL Open Font License, Version 1.1 (http://scri
 each font file's name table (copyright notice, name ID 0; licence URL, name ID 14). The files are the WOFF2 subsets
 served by Google Fonts (fonts.gstatic.com), downloaded unchanged on 1 Dec 2026; fonts.json lists each file with its
 family, style, weight and unicode-range. Before the program is sold or distributed, include the full text of the
-SIL Open Font License 1.1 with it (the licence requires the copyright notice and the licence to accompany the fonts).
+SIL Open Font License 1.1 with it: OFL.txt in this folder (installed with the program by the setup).

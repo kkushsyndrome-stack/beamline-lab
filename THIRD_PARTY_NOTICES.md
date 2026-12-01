@@ -12,7 +12,7 @@ under this repository's licence.
 | IBM Plex Sans | Copyright 2019 IBM Corp. |
 | IBM Plex Mono | Copyright 2017 IBM Corp. |
 
-The full text of the SIL Open Font License 1.1 must accompany the fonts whenever the program is distributed.
+The full text of the SIL Open Font License 1.1, with each font's copyright notice, is in `lab/src/fonts/OFL.txt` and is installed with the program.
 
 ## Published data
 
