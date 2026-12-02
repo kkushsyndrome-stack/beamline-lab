@@ -17,7 +17,7 @@
   const decimalsOf = st => { if (!st || !isFinite(st)) return 0; const s = String(st); if (s.indexOf('e-') >= 0) return +s.split('e-')[1]; const i = s.indexOf('.'); return i < 0 ? 0 : s.length - i - 1; };
   const textOf = x => (x === undefined || x === null ? '' : typeof x === 'string' ? x : x.textContent !== undefined ? x.textContent : String(x));
   const safeId = v => String(v).replace(/[^a-zA-Z0-9_-]/g, '_');
-  const reduced = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+  const reduced = () => { try { return document.documentElement.getAttribute('data-motion') === 'reduce' || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
   // the workbench rail sits on top of the stage (and starts collapsed) below 1000 px, and between 1024 and 1180 px where
   // the sidebar takes its share of the width (the same widths as the CSS in page.html)
   const narrow = () => { try { return !!(window.matchMedia && window.matchMedia('(max-width: 999.98px), (min-width: 1024px) and (max-width: 1179.98px)').matches); } catch (e) { return false; } };
@@ -738,6 +738,7 @@
       try { dock = sec ? ui.missionDock(sec) : null; } catch (e) { console.error(e); dock = null; }
     }
     const root = h('div', { class: 'wrap wb', id: id }, head, dock, h('div', { class: 'wb-body' + (o.railSide === 'right' ? ' rail-right' : '') }, rail, main), about);
+    if (ui.instrumentLayout) ui.instrumentLayout(rail.parentNode, rail, main, root, stage, panels, about, o);
     return { root: root, head: head, rail: railBody, railEl: rail, stage: stageBody, stageEl: stage, toolbar: toolbar, tiles: tiles, panels: panels, about: aboutBody, aboutEl: about, chips: chips, setRail: setRail, dock: dock };
   };
 
@@ -1532,6 +1533,7 @@
     if (ui.installed) return;
     ui.installed = true;
     applyTheme(BL.store.get('theme', 'auto'));
+    document.documentElement.setAttribute('data-motion', BL.store.get('motion', 'system'));
     const topIn = document.querySelector('.top-in'), meta = BL.$('top-meta');
     let tools = BL.$('top-tools');
     if (!tools && topIn) { tools = h('div', { class: 'top-tools', id: 'top-tools' }); if (meta && meta.parentNode === topIn) topIn.insertBefore(tools, meta); else topIn.appendChild(tools); }

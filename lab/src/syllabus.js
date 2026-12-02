@@ -602,13 +602,14 @@
     const cards = Object.keys(PATHWAYS).map(k => {
       const p = PATHWAYS[k];
       return h('button', { class: 'syl-role', type: 'button', id: 'role-pick-' + k, 'data-role': k, 'aria-pressed': String(cur === k), on: { click: pick(k, false) } },
+        BL.ui.pathwayDrawing ? BL.ui.pathwayDrawing(k) : null,
         h('span', { class: 'syl-role-top' }, h('span', { class: 'syl-role-name', text: p.name }), BL.ui.badge(p.status, k === 'romp' ? 'good' : '')),
         h('span', { class: 'syl-role-full', text: arr(BL.ROLES).find(x => x[0] === k) ? BL.ROLES.find(x => x[0] === k)[1] : '' }),
         h('span', { class: 'syl-role-line', text: p.who }), h('span', { class: 'syl-role-line dim', text: p.covers }));
     });
     wrap.appendChild(h('section', { class: 'card pad stack syl-chooser', id: 'role-chooser', 'aria-labelledby': 'role-title' },
       h('div', null, h('div', { class: 'wb-eyebrow legend', text: forced || cur ? 'Your pathway' : 'Welcome. Start here' }), h('h2', { id: 'role-title', class: 'pg-title', style: 'font-size:var(--t-2xl)', text: 'Which pathway are you training in?' }),
-        h('p', { class: 'pg-lead', style: 'margin-top:6px', text: 'Choose one and the syllabus, tutorials, questions, simulators and search follow it. Nothing is locked: you can change it at any time from the pathway button at the top of every page, or from this page.' })),
+        h('p', { class: 'pg-lead', style: 'margin-top:6px', text: 'Choose the experiments and study material you see first. Change your pathway at any time.' })),
       h('div', { class: 'syl-roles' }, cards),
       h('div', { class: 'row' }, BL.ui.button({ id: 'role-all', label: 'Show me everything', onClick: pick(null, true) }),
         h('span', { class: 'small dim', id: 'role-note', text: 'This is kept on this device only. Choosing “everything” keeps every section visible until you pick a pathway.' }))));
@@ -747,7 +748,7 @@
       const written = role && curriculaFor(role).some(k => BL.CURRICULA[k] && arr(BL.CURRICULA[k].areas).length);
       const lead = role ? (written ? PATHWAYS[role].lead.replace(/ The dedicated [^.]+ is being written\.$/, '') : PATHWAYS[role].lead) : '';
       wrap.appendChild(pgHead({ h1: true, eyebrow: role ? PATHWAYS[role].kicker : 'Radiation physics for clinical training', title: 'Beamline Lab', leadId: 'home-lead',
-        lead: role ? lead :'A teaching simulator for medical physics and health physics trainees: lessons, guided practicals on real Monte Carlo simulations, and an original question bank, mapped to the ACPSEM TEAP and the ABR and AAPM pathways. Choose your pathway and the program follows it.',
+        lead: role ? lead :'Explore radiation transport, operate virtual instruments and test your understanding. Your training pathway brings the relevant experiments, lessons and exam questions together.',
         after: role ? h('p', { class: 'pg-sub', id: 'home-pathway-line' }, 'Pathway: ' + PATHWAYS[role].name + (every ? ' (every section is shown). ' : '. '), h('a', { href: '#role', id: 'home-change-role', text: 'Change pathway' })) : null,
         side: [h('div', { class: 'syl-search', role: 'search' }, input, BL.ui.button({ id: 'home-search-go', label: 'Search', icon: 'search', onClick: go })), h('div', { class: 'pg-sub', id: 'home-search-hint', text: 'Press / anywhere to search, or Ctrl K to jump to a page.' })] }));
 

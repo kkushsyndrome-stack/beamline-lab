@@ -71,6 +71,11 @@
       sidePath = h('div', { class: 'side-path', id: 'side-path' });
       sideAll = BL.ui.toggle({ id: 'side-showall', label: 'Show all sections', onChange: v => BL.setRole(undefined, v) });
       BL.clear(box); box.appendChild(sidePath); box.appendChild(sideAll);
+      const motion = BL.ui.toggle({ id: 'side-motion', label: 'Reduce motion', value: BL.store.get('motion','system') === 'reduce', onChange: value => {
+        const mode = value ? 'reduce' : 'system';
+        document.documentElement.setAttribute('data-motion', mode); BL.store.set('motion', mode);
+      } });
+      box.appendChild(motion);
       const help = BL.ui.button({ id: 'side-help', label: 'Help and shortcuts', icon: 'help', kind: 'quiet', size: 'small', class: 'side-help' });
       BL.ui.menu(help, { id: 'side-help-menu', label: 'Help', title: 'Help', items: () => helpItems() });
       box.appendChild(help);

@@ -157,6 +157,7 @@
       } else {
         this.root = box; el.appendChild(box); (opts.footHost || el).appendChild(this.foot); this.parts = [box, this.foot];
       }
+      if (ux.benchInspection) this.releaseInspector = ux.benchInspection(this, this.foot.parentNode);
       this.ctx = this.canvas.getContext('2d');
       this.canvas.addEventListener('contextmenu', ev => ev.preventDefault());
       this.mounted = true;
@@ -168,6 +169,7 @@
     unmount() {
       this.stop();
       this.mounted = false;
+      if (this.releaseInspector) { this.releaseInspector(); this.releaseInspector = null; }
       cancelAnimationFrame(this.raf);
       if (this.sk) { this.sk.destroy(); this.sk = null; }
       if (this.tbItems) for (const n of this.tbItems) if (n.parentNode) n.parentNode.removeChild(n);
@@ -263,7 +265,7 @@
       this.syncRun(); this.emit('state');
     }
     stop() { if (!this.running) return; BL.sim.stop(); this.running = false; this.syncRun(); this.emit('state'); }
-    clearTallies() { const was = this.running; this.stop(); B.resetTallies(this.W); this.clearTracks(); this.stat = null; this.dirty = true; this.lastDose = 0; this.needDraw = true; this.emit('update'); if (was) this.run(); }
+    clearTallies() { const was = this.running; this.stop(); B.resetTallies(this.W); this.emit('resetCounts'); this.clearTracks(); this.stat = null; this.dirty = true; this.lastDose = 0; this.needDraw = true; this.emit('update'); if (was) this.run(); }
     syncRun() {
       if (!this.root) return;
       this.lamp.className = 'lamp' + (this.running ? ' on' : '');

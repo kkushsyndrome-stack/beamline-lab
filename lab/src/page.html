@@ -810,13 +810,80 @@ dialog.ms-sheet .ms-list, dialog.ms-sheet .ms-detail, dialog.ms-sheet .ms-comple
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 @media print { .side, .side-scrim, .top, .wb-rail, .wb-toolbar, .chart-tools { display: none !important; } .app { display: block !important; } .wb-body { grid-template-columns: 1fr !important; } body { background: #fff; } }
+/* Instrument shell. Light drafting surfaces and deep graphite share a mineral-green accent. */
+:root { --instrument-rail:270px; --side-w:234px; --surface-2:#edf2f0; --bg:#f3f6f4; --accent:#086756; --tint:#dceee7; }
+:root[data-theme=dark] { --bg:#0e161a; --surface:#162025; --surface-2:#19262b; --well:#101b20; --line:#2b393d; --accent:#83d6ba; --tint:#203e37; }
+@media(prefers-color-scheme:dark) { :root:not([data-theme=light]) { --bg:#0e161a; --surface:#162025; --surface-2:#19262b; --well:#101b20; --line:#2b393d; --accent:#83d6ba; --tint:#203e37; } }
+.side { background:var(--surface-2); }
+.brand-name { font:600 20px/1 var(--font-b); text-transform:none; letter-spacing:-.055em; }
+.brand-name span { font-weight:400; }
+.brand-mark { width:30px; height:30px; }
+.side-gh { font-weight:600; }
+.side-group + .side-group { margin-top:5px; }
+.side-foot { background:var(--surface); }
+.wb-head { padding-bottom:12px; border-bottom:1px solid var(--line); }
+.wb-title,.home .pg-title { font-family:var(--font-b); font-weight:600; letter-spacing:-.043em; line-height:1.13; }
+.wb-title { font-size:clamp(25px,2.35vw,38px); }
+.home > .pg-head { padding:12px 0 20px; border-bottom:1px solid var(--line); }
+.home > .pg-head h1 { font-size:clamp(36px,4.2vw,64px); }
+.home .syl-chooser { padding:clamp(16px,2vw,30px); border:1px solid var(--line); box-shadow:none; }
+.syl-roles .syl-role { position:relative; overflow:hidden; background:var(--surface); border-radius:7px; }
+.lab-pathway-art { display:block; width:100%; height:76px; background:var(--screen-2); color:#97d6c7; border-radius:4px; margin:0 0 8px; }
+.syl-role[data-role=dimp] .lab-pathway-art { color:#9fc1ea; }
+.syl-role[data-role=hp] .lab-pathway-art { color:#e4c284; }
+.lab-instrument-bar { display:flex; align-items:center; gap:6px; margin-bottom:-14px; padding:5px 9px; min-height:40px; border:1px solid var(--line); border-radius:8px 8px 0 0; background:var(--surface-2); color:var(--ink-2); }
+.lab-instrument-bar > .ui-icon { color:var(--accent); flex:none; }
+.lab-instrument-bar strong { flex:1; font:600 14px var(--font-b); line-height:1.2; min-width:0; overflow-wrap:anywhere; }
+.lab-jump { border:0; border-radius:4px; background:transparent; color:var(--ink-2); padding:6px; cursor:pointer; font:500 12px var(--font-b); }
+.lab-jump:hover { color:var(--accent); background:var(--tint); }
+.wb-stage, .wb-panels, .wb-about { scroll-margin-top:calc(var(--top-h) + 12px); }
+.lab-instrument-bar + .wb-stage { border-top-left-radius:0; border-top-right-radius:0; }
+.lab-split,.lab-dock { display:none; }
+@media(min-width:1000px) and (max-width:1023.98px),(min-width:1180px) {
+  .wb-body:has(.lab-split) { grid-template-columns:minmax(0,var(--instrument-rail)) 14px minmax(0,1fr); gap:0; }
+  .wb-body.rail-right:has(.lab-split) { grid-template-columns:minmax(0,1fr) 14px minmax(0,var(--instrument-rail)); }
+  .lab-split { display:block; grid-column:2; grid-row:1; position:sticky; top:calc(var(--top-h) + 16px); height:clamp(120px,56vh,620px); cursor:col-resize; touch-action:none; border-radius:4px; }
+  .lab-split::after { content:''; position:absolute; width:3px; height:34px; top:44%; left:5px; border-radius:3px; background:var(--line-2); }
+  .lab-split:hover::after,.lab-split:focus-visible::after { background:var(--accent); }
+  .wb-body:has(.lab-split) > .wb-main { grid-row:1; grid-column:3; }
+  .wb-body.rail-right:has(.lab-split) > .wb-main { grid-column:1; }
+  .wb-body.rail-right:has(.lab-split) > .wb-rail { grid-column:3; grid-row:1; }
+  .lab-dock { display:inline-flex; }
+}
+.lab-focused .wb-rail,.lab-focused .lab-split,.lab-focused > .ms-dock { display:none!important; }
+.lab-focused .wb-body:has(.lab-split) { display:block; }
+.lab-focused .lab-dock { display:none; }
+.wb-tiles.ui-tiles { gap:0; overflow:hidden; border:1px solid var(--line); border-radius:7px; background:var(--surface); }
+.wb-tiles.ui-tiles:empty { display:none; }
+.wb-tiles > .ui-tile { border:0; border-inline-end:1px solid var(--line); border-radius:0; box-shadow:none; }
+:root[data-motion=reduce] *, :root[data-motion=reduce] *::before, :root[data-motion=reduce] *::after { animation-duration:.001ms!important; transition-duration:.001ms!important; scroll-behavior:auto!important; }
+@media(max-width:560px) { .lab-instrument-bar { gap:2px; padding:4px; } .lab-instrument-bar strong { font-size:12px; } .lab-jump {padding:5px 3px;} .lab-pathway-art {height:45px;} }
+.lab-run-strip { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; padding:8px 12px; border-top:1px solid var(--screen-line); background:var(--screen-2); color:var(--screen-ink); }
+.lab-run-status { font:600 13px var(--font-b); }
+.lab-run-status::before { content:''; display:inline-block; height:7px; width:7px; margin-right:7px; border:1px solid var(--screen-dim); border-radius:50%; }
+.lab-run-strip[data-state=active] .lab-run-status::before { background:var(--lamp); border-color:var(--lamp); }
+.lab-run-strip[data-state=done] .lab-run-status::before { background:var(--ss3); }
+.lab-run-strip progress { width:min(90px,22vw); height:5px; accent-color:var(--lamp); }
+.lab-run-meta { flex:1; font:12px var(--font-m); color:var(--screen-dim); }
+.lab-inspector { padding:15px; background:var(--surface); color:var(--ink); }
+.lab-section-head,.lab-slice-control { display:flex; align-items:center; gap:10px; justify-content:space-between; }
+.lab-section-head h3 { font-size:20px; }
+.lab-section-grid { display:grid; grid-template-columns:minmax(0,1.8fr) minmax(160px,1fr); gap:16px; align-items:center; margin:12px 0; }
+.lab-section-canvas { display:block; width:100%; border-radius:5px; background:var(--screen); }
+.lab-slice-control { margin-top:7px; font:500 12px var(--font-b); }
+.lab-slice-control input { min-width:30px; flex:1; accent-color:var(--accent); }
+.lab-slice-control output { font-family:var(--font-m); }
+.lab-checks { margin:0; display:grid; grid-template-columns:auto 1fr; gap:6px 9px; font-size:12px; }
+.lab-checks dt,.lab-journal {color:var(--ink-3);} .lab-checks dd {margin:0; color:var(--ink); overflow-wrap:anywhere;}
+.lab-section-table {max-height:200px;overflow:auto;} .lab-journal {padding:0; list-style:none;font:12px/1.6 var(--font-m); margin:8px 0 0;}
+@media(max-width:760px){.lab-section-grid{grid-template-columns:1fr;}.lab-run-meta{flex-basis:42%;}}
 </style>
 
 <div id="app" class="app">
   <aside class="side" id="side" aria-label="Navigation">
     <div class="side-head">
       <a class="brand" href="#home" aria-label="Beamline Lab, home">
-        <svg class="brand-mark" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="6" fill="#0b1018"/><path d="M4 13h7" stroke="#62d2e8" stroke-width="2" stroke-linecap="round"/><rect x="11" y="8" width="3" height="10" rx="1" fill="#8ea0bd"/><path d="M14 13l8-5M14 13h8M14 13l8 5" stroke="#f2b759" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
+        <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#142c2c"/><g fill="none" stroke="#93ddc0" stroke-width="1.6" stroke-linejoin="round"><path d="m5 22 12-6 5 3-12 6zM11 26l12-6 5 3-12 6zM15 13l9-5 7 4-9 5z"/><path d="m8 12 11 6" stroke="#edc884"/></g></svg>
         <span class="brand-name">Beamline <span>Lab</span></span>
       </a>
       <button type="button" class="top-btn side-close" id="side-close" aria-label="Close the navigation"></button>
@@ -829,7 +896,7 @@ dialog.ms-sheet .ms-list, dialog.ms-sheet .ms-detail, dialog.ms-sheet .ms-comple
     <header class="top">
       <div class="top-in">
         <button type="button" class="top-btn top-menu" id="top-menu" aria-label="Open the navigation" aria-controls="side" aria-expanded="false"></button>
-        <a class="brand brand-mini" href="#home" aria-label="Beamline Lab, home"><svg class="brand-mark" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="6" fill="#0b1018"/><path d="M4 13h7" stroke="#62d2e8" stroke-width="2" stroke-linecap="round"/><rect x="11" y="8" width="3" height="10" rx="1" fill="#8ea0bd"/><path d="M14 13l8-5M14 13h8M14 13l8 5" stroke="#f2b759" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></a>
+        <a class="brand brand-mini" href="#home" aria-label="Beamline Lab, home"><svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#142c2c"/><g fill="none" stroke="#93ddc0" stroke-width="1.6" stroke-linejoin="round"><path d="m5 22 12-6 5 3-12 6zM11 26l12-6 5 3-12 6zM15 13l9-5 7 4-9 5z"/><path d="m8 12 11 6" stroke="#edc884"/></g></svg></a>
         <nav class="crumbs" id="crumbs" aria-label="You are here"></nav>
         <div class="top-tools" id="top-tools"></div>
         <div class="top-meta" id="top-meta"></div>
