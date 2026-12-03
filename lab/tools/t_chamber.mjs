@@ -14,14 +14,44 @@ ok(app.errors.length === 0, 'the chamber page opens', JSON.stringify(app.errors)
 for (const id of ['chamber', 'chamber-tab-cav', 'chamber-tab-ref', 'cav-kind', 'cav-beam', 'cav-gas', 'cav-wall', 'cav-gap', 'cav-tile-main', 'cav-theory', 'bench-run']) ok(!!app.$('#' + id), '#' + id);
 pick('cav-kind', 'fano'); pick('cav-e', 1); pick('cav-gap', 0.2);
 ok(bench.scene.id === 'fano', 'the Fano scene is on the bench');
-B.seed(3); B.run(bench.W, bench.beams, 400000); bench.dirty = true; bench.emit('update'); app.pump(2);
+B.resetTallies(bench.W); B.seed(3); B.run(bench.W, bench.beams, 400000); bench.dirty = true; bench.emit('update'); app.pump(2);
 const g = bench.regionReading(1), a = bench.regionReading(2), b = bench.regionReading(3), r = g.dose / ((a.dose + b.dose) / 2);
 ok(Math.abs(r - 1) < 0.03, 'the gas-to-wall ratio is 1 within 3% at 400,000 histories', r.toFixed(4));
 ok(/^[01]\.\d{3}/.test(app.text('#cav-tile-main-value')), 'the main tile shows the ratio', app.text('#cav-tile-main-value') + ' ' + app.text('#cav-tile-main-sub'));
 pick('cav-kind', 'slab'); pick('cav-beam', 'co60'); pick('cav-gas', 'air'); pick('cav-wall', 'water'); pick('cav-gap', 0.2);
 ok(bench.scene.id === 'slab' && bench.W.nPrim < 5000, 'pressing a choice again restarts the count', String(bench.W.nPrim));
-B.seed(4); B.run(bench.W, bench.beams, 300000); bench.dirty = true; bench.emit('update'); app.pump(2);
-ok(!!app.$('#cav-spr-sa') && /^1\.\d{3}/.test(app.text('#cav-spr-sa-value')), 'the Spencer-Attix ratio is shown', app.text('#cav-spr-sa-value'));
+B.resetTallies(bench.W); B.seed(4); B.run(bench.W, bench.beams, 300000); bench.dirty = true; bench.emit('update'); app.pump(2);
+ok(!!app.$('#cav-spr-sa') && /^1\.\d{3}/.test(app.text('#cav-spr-sa-value')), 'the restricted stopping-power proxy is shown', app.text('#cav-spr-sa-value'));
+// Region identities, source edits and mass-normalised ratio propagation.
+ok(app.text('#cav-source-sampling').includes('uniform parallel strip'), 'source sampling is explicit');
+ok(app.text('#cav-geometry').includes('uniform in z'), 'extrusion is explicitly schematic');
+ok(app.text('#cav-spr-sa-label').includes('Restricted'), 'restricted integral is labelled as proxy');
+pick('cav-wall', 'graphite');
+ok(bench.regionReading(4).cells === 80 && bench.regionReading(5).cells === 80, 'each 0.5 mm slab wall owns two grid columns');
+ok(bench.W.nPrim < 5000 && !/^1\.\d{3}/.test(app.text('#cav-tile-main-value')), 'wall edit clears old ratio');
+pick('cav-beam', 'mv18');
+ok(bench.src.spec === 'mv18' && app.text('#cav-source-sampling').includes('mv18'), 'beam edit updates real source and audit');
+pick('cav-kind', 'farmer');
+ok(bench.regionReading(4).cells > 0 && bench.regionReading(5).cells > 0, 'Farmer wall and electrode have separate scores');
+pick('cav-cwall', 'none'); pick('cav-el', 'none');
+ok(bench.regionReading(4).cells === 0 && bench.regionReading(5).cells === 0, 'removed hardware has no score cells');
+ok(!!app.$('#cav-section-region') && !!app.$('#cav-run-0'), 'actual cell section exposes native keyboard controls');
+app.click('#cav-run-0');
+ok(app.text('#cav-section-detail').includes('cells') && app.text('#cav-section-detail').includes('Density'), 'cell-run selection reports transported bounds and density');
+// Unequal masses detect arithmetic averaging; covariance cannot be assumed zero.
+const originalReading = bench.regionReading, priorNb = bench.W.nb;
+bench.W.nb = 4;
+bench.regionReading = id => ({ dose: id === 1 ? 2 : id === 2 ? 2 : 6, mass: id === 3 ? 3 : 1, rel: id === 1 ? 0.05 : id === 2 ? 0.1 : 0.2 });
+bench.emit('update');
+ok(app.text('#cav-tile-main-value') === '2.500', 'reference pools scored energy by mass');
+ok(app.text('#cav-tile-main-sub').includes('0.600') && app.text('#cav-tile-main-sub').includes('conservative'), 'ratio uncertainty uses covariance-safe triangle bound');
+ok(!app.text('#cav-spr-ratio-label').includes('perturbation'), 'diagnostic does not claim clinical correction');
+bench.regionReading = originalReading; bench.W.nb = priorNb;
+app.visit('chamber-fano'); app.pump(2);
+ok(bench.scene.id === 'fano' && app.text('#cav-source-sampling').includes('isotropic directions in 3D'), 'Fano route uses mass-sampled isotropic electrons');
+pick('cav-e', 3); const size3 = bench.W.nx;
+pick('cav-e', 0.3);
+ok(bench.beams[0].E === 0.3 && bench.W.nx < size3 && bench.W.nPrim < 5000, 'energy edit rebuilds grid and source with fresh scores');
 // the reference-dosimetry session
 app.click('#chamber-tab-ref'); app.pump(2);
 ok(!!app.$('#rd-fire-p300') && !!app.$('#rd-protocol') && !!app.$('#rd-beam') && !!app.$('#rd-newday') && !!app.$('#ws-check'), 'the session page has its controls');

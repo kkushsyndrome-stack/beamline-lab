@@ -10,14 +10,14 @@
     goal: 'Run the Fano test until the gas-to-wall dose ratio is within 2% of 1 with an uncertainty under 1%.',
     steps: ['Choose Fano test', 'Press Run', 'Wait until the tile says Consistent'],
     hint: 'The uncertainty falls as one over the square root of the histories: four times the histories halves it.',
-    learn: 'With the gas at the density of the wall the electron fluence is the same everywhere, so the dose ratio must be exactly 1: the cleanest test that a transport code handles a cavity boundary.',
+    learn: 'Under equilibrium with a uniform source per unit mass and the same composition at different densities, the ideal gas-to-wall dose ratio is 1: the cleanest test that a transport code handles a cavity boundary.',
     stars: ['Within 2% of 1', 'Within 1% of 1', 'Uncertainty under 0.5%'] });
   S2.mission({ id: 'chamber-spr', section: 'chamber', title: 'Measure how the stopping-power ratio falls', level: 3, preset: 'slab',
-    goal: 'With an air-filled slab cavity, measure the water-to-air dose ratio for cobalt-60 and for 18 MV to 2% or better, and see it fall with energy.',
+    goal: 'With an air-filled slab cavity, measure the water-to-air dose ratio for cobalt-60 and for 18 MV with a conservative statistical bound under 2%, then compare them.',
     steps: ['Choose Slab cavity with cobalt-60 and run', 'Choose 18 MV and run', 'Compare the two ratios'],
     hint: 'Stop each run when the uncertainty on the main tile is under 2%.',
-    learn: 'The water-to-air stopping-power ratio falls with beam energy (about 1.13 for cobalt-60 to about 1.09 at 18 MV) because the electrons are faster, so the dose to water per dose to air changes.',
-    stars: ['Both ratios measured', 'The ratio is lower at 18 MV', 'Both within 3% of the Spencer-Attix ratio'] });
+    learn: 'Compare the measured water-to-air dose ratios with the engine stopping-power integrals. Their energy dependence tests the small-cavity approximation; neither is a validated protocol value.',
+    stars: ['Both ratios measured', 'The ratio is lower at 18 MV', 'Both within 3% of the restricted model proxy'] });
   S2.mission({ id: 'chamber-polarity', section: 'chamber', title: 'Find the polarity effect', level: 2, preset: 'worksheet',
     goal: 'Take readings at +300 V and −300 V, work out the polarity correction, type it into the worksheet and have it agree.',
     steps: ['Take +300 V and −300 V readings', 'Calculate the polarity correction', 'Check the worksheet'],
@@ -37,15 +37,15 @@
     const wall = o.E > 2 ? 1.9 : o.E > 0.7 ? 0.7 : 0.4, gap = o.gap, hh = 0.025;
     return { id: 'fano', title: 'The Fano test', grid: [Math.round((2 * wall + gap) / hh), 40, hh], fill: 'water', world: { mirrorY: true }, edit: 'none', lockSource: true,
       ops: [['mat', 'vapour', wall, wall + gap, 0, 1], ['reg', 1, wall, wall + gap, 0, 1], ['reg', 2, wall - 0.15, wall, 0, 1], ['reg', 3, wall + gap, wall + gap + 0.15, 0, 1]],
-      regions: [{ id: 1, name: 'water gas' }, { id: 2, name: 'wall' }, { id: 3, name: 'wall' }], autoRegions: false,
+      regions: [{ id: 1, name: 'R1 · water gas' }, { id: 2, name: 'R2 · upstream wall' }, { id: 3, name: 'R3 · downstream wall' }], autoRegions: false,
       source: { q: -1, E: o.E, geom: 'fano' }, target: 4000000, show: { tracks: true, dose: true, lin: true } };
   }
   function slabScene(o) {
     const front = FRONT[o.beam], gap = o.gap, hh = 0.025, len = front + gap + 1.5, w = o.wall !== 'water' ? 0.05 : 0;
     const ops = [['mat', o.gas, front, front + gap, 0, 1], ['reg', 1, front, front + gap, 0, 1], ['reg', 2, front - 0.2 - w, front - w, 0, 1], ['reg', 3, front + gap + w, front + gap + w + 0.2, 0, 1]];
-    if (w) { ops.push(['mat', o.wall, front - w, front, 0, 1]); ops.push(['mat', o.wall, front + gap, front + gap + w, 0, 1]); }
+    if (w) { ops.push(['mat', o.wall, front - w, front, 0, 1]); ops.push(['mat', o.wall, front + gap, front + gap + w, 0, 1]); ops.push(['reg', 4, front - w, front, 0, 1], ['reg', 5, front + gap, front + gap + w, 0, 1]); }
     return { id: 'slab', title: 'A slab cavity', grid: [Math.round(len / hh), 40, hh], fill: 'water', world: { mirrorY: true, fluReg: 2 }, edit: 'none', lockSource: true, ops: ops,
-      regions: [{ id: 1, name: 'cavity' }, { id: 2, name: 'water' }, { id: 3, name: 'water' }], autoRegions: false,
+      regions: [{ id: 1, name: 'R1 · cavity' }, { id: 2, name: 'R2 · upstream water' }, { id: 3, name: 'R3 · downstream water' }, { id: 4, name: 'R4 · front wall' }, { id: 5, name: 'R5 · rear wall' }], autoRegions: false,
       source: { q: 0, spec: o.beam, geom: 'parallel', y: 0.5, width: 1, x: 0.0001 }, target: 30000000, show: { tracks: true, dose: true, lin: false } };
   }
   function farmerScene(o) {
@@ -54,9 +54,11 @@
     ops.push(['disc', 'air', cx, cy, r]);
     if (o.electrode !== 'none') ops.push(['disc', o.electrode, cx, cy, 0.05]);
     ops.push(['regif', 1, 'air', cx - r - 0.1, cx + r + 0.1, cy - r - 0.1, cy + r + 0.1]);
+    if (o.wall !== 'none') ops.push(['regif', 4, o.wall, cx-r-wt, cx+r+wt, cy-r-wt, cy+r+wt]);
+    if (o.electrode !== 'none') ops.push(['regif', 5, o.electrode, cx-0.05, cx+0.05, cy-0.05, cy+0.05]);
     ops.push(['reg', 2, cx - 0.3, cx + 0.3, 0.1, 0.8]); ops.push(['reg', 3, cx - 0.3, cx + 0.3, 2.2, 2.9]);
     return { id: 'farmer', title: 'A Farmer-type chamber', grid: [Math.round((cx + 1.5) / 0.025), 120, 0.025], fill: 'water', world: { mirrorY: true, fluReg: 2 }, edit: 'none', lockSource: true, ops: ops,
-      regions: [{ id: 1, name: 'cavity' }, { id: 2, name: 'water, same depth' }, { id: 3, name: 'water, same depth' }], autoRegions: false,
+      regions: [{ id: 1, name: 'R1 · air cavity' }, { id: 2, name: 'R2 · upper water' }, { id: 3, name: 'R3 · lower water' }, { id: 4, name: 'R4 · chamber wall' }, { id: 5, name: 'R5 · electrode' }], autoRegions: false,
       source: { q: 0, spec: o.beam, geom: 'parallel', y: 1.5, width: 3, x: 0.0001 }, target: 200000000, show: { tracks: true, dose: true, lin: false } };
   }
   // a segmented control that also restarts the experiment when the choice already chosen is pressed again
@@ -71,18 +73,130 @@
   function cavityTab(wb) {
     const U = BL.ui, st = Object.assign({ kind: 'slab', beam: 'co60', gas: 'air', wall: 'water', gap: 0.2, E: 1, radius: 0.3, cwall: 'graphite', electrode: 'aluminium' }, BL.store.get('cavity', {}));
     const bench = BL.bench, setup = U.group('Set-up', [], { id: 'cav-g-setup' });
-    const tMain = U.tile({ id: 'cav-tile-main', label: 'Dose ratio' }), tN = U.tile({ id: 'cav-tile-n', label: 'Histories' }), tU1 = U.tile({ id: 'cav-tile-u1', label: 'Cavity dose ±', unit: '%', sub: 'k = 1' }), tU2 = U.tile({ id: 'cav-tile-u2', label: 'Water dose ±', unit: '%', sub: 'k = 1' });
+    const tMain = U.tile({ id: 'cav-tile-main', label: 'Dose ratio' }), tN = U.tile({ id: 'cav-tile-n', label: 'Histories' }), tU1 = U.tile({ id: 'cav-tile-u1', label: 'Cavity dose ±', unit: '%', sub: 'k = 1' }), tU2 = U.tile({ id: 'cav-tile-u2', label: 'Reference dose ±', unit: '%', sub: 'Conservative k = 1 bound' });
     for (const t of [tMain, tN, tU1, tU2]) wb.tiles.appendChild(t);
     const text = h('div', { class: 'stack', id: 'cav-text-body' }), theory = h('div', { class: 'stack', id: 'cav-theory-body' });
+    const apparatus = h('div', { class: 'stack', id: 'cav-apparatus-body' });
+    wb.panels.appendChild(U.panel('Apparatus and scoring · XY transport grid', [apparatus], { id: 'cav-apparatus', span: 'all' }));
     const spr = {};                      // slab runs this visit: ratio and uncertainty for each beam
-    let pred = null;
+    let pred = null, auditedWorld = null;
+    const section = h('div', { class: 'chm-section', id: 'cav-section' });
+    const transport = h('div', { id: 'cav-transport' });
+    let apparatusStage = null, selectedRegion = 1, regionMap = new Map(), picture = 'apparatus';
+    let picker = null, regionDetail = null, sourceNote = null, regionButtons = null;
+    function showPicture(value) {
+      picture = value; section.hidden = value !== 'apparatus'; transport.hidden = value !== 'transport';
+      apparatusTools.hidden = value !== 'apparatus';
+      for (const id of ['bench-zoom-in','bench-zoom-out','bench-fit','bench-png','bench-scale','bench-show-dose','bench-show-tracks','bench-show-iso']) {
+        const button = BL.$(id);
+        if (button) button.hidden = value !== 'transport';
+      }
+      display.set(value);
+      if (value === 'apparatus' && apparatusStage) apparatusStage.redraw();
+      if (value === 'transport' && bench.sk) { bench.fitWorld(); bench.needDraw = true; }
+    }
+    const display = U.tabs({ id: 'cav-display', label: 'Chamber display', sub: true, items: [['apparatus', 'Apparatus'], ['transport', 'Transport']], value: picture, onChange: showPicture });
+    const apparatusTools = h('span', {class:'bench-tb-group',role:'group','aria-label':'Apparatus view tools'},
+      ...[['zoom-in','Zoom in',1.25],['zoom-out','Zoom out',0.8],['fit','Fit apparatus',0]].map(([icon,label,factor]) =>
+        U.button({icon,ariaLabel:label,title:label,kind:'quiet',size:'small',onClick:()=>factor ? apparatusStage.zoomAt(factor) : apparatusStage.fit()})),
+      U.button({icon:'download',ariaLabel:'Save apparatus as PNG',title:'Save apparatus as PNG',kind:'quiet',size:'small',onClick:()=>{
+        const filename='chamber-'+bench.scene.id+'-apparatus.png';
+        apparatusStage.drawNow();
+        apparatusStage.canvas.toBlob(blob=>{if(blob)BL.save(filename,blob,'image/png');},'image/png');
+      }}));
+    function selectRegion(id) {
+      selectedRegion = +id;
+      const R = regionMap.get(selectedRegion);
+      if (picker) picker.set(String(selectedRegion));
+      if (regionButtons) for (const b of regionButtons.querySelectorAll('button')) b.setAttribute('aria-pressed', String(+b.getAttribute('data-region') === selectedRegion));
+      if (regionDetail) regionDetail.textContent = R && R.cells ? 'R' + selectedRegion + ' | ' + R.name + ' | ' + [...R.materials].join(', ') + ' | ' + R.cells + ' cells. Bounds ' + fmt.fix((R.x1-R.x0)*10,2) + ' x ' + fmt.fix((R.y1-R.y0)*10,2) + ' mm. Density ' + [...R.densities].join(', ') + ' g/cm3; mass per z length ' + fmt.sig(R.mass,4) + ' g/cm.' : 'R' + selectedRegion + ' is absent in this set-up.';
+      const canvas = BL.$('cav-apparatus-canvas'); if (canvas) canvas.setAttribute('aria-label', 'Chamber apparatus: actual XY material and scoring cells. Selected region R' + selectedRegion + '. ' + (regionDetail ? regionDetail.textContent : ''));
+      if (apparatusStage) apparatusStage.redraw();
+    }
+    function drawApparatus(c, S) {
+      const W = bench.W; if (!W) return;
+      const hcm = W.h, endX = W.nx*hcm, endY = W.ny*hcm, p = S.toScreen(0,0), q = S.toScreen(endX,endY), cell = S.len(hcm);
+      const ink = BL.css('--screen-ink'), dim = BL.css('--screen-dim'), line = BL.css('--screen-line'), focus = BL.css('--lamp');
+      // Material rectangles are contiguous runs of actual cells, never idealised circles.
+      c.save(); c.beginPath(); c.rect(p[0],p[1],q[0]-p[0],q[1]-p[1]); c.clip();
+      for (let y=0;y<W.ny;y++) for (let x=0;x<W.nx;) {
+        const m=W.mat[y*W.nx+x]; let stop=x+1; while(stop<W.nx && W.mat[y*W.nx+stop]===m) stop++;
+        const a=S.toScreen(x*hcm,y*hcm); c.fillStyle=U.mat(BL.B.MATS[m].key); c.fillRect(a[0],a[1],(stop-x)*cell+.3,cell+.3); x=stop;
+      }
+      // Every score boundary is drawn; selection adds a thick dashed outline and a hatch.
+      for (const [id,R] of regionMap) {
+        if (!id || !R.cells) continue;
+        c.strokeStyle = id===selectedRegion ? focus : ink; c.lineWidth=id===selectedRegion?2.5:1; c.setLineDash(id===selectedRegion?[5,3]:[2,3]);c.beginPath();
+        for (const i of R.indices) {const x=i%W.nx,y=Math.floor(i/W.nx),a=S.toScreen(x*hcm,y*hcm),xx=a[0],yy=a[1];
+          if(x===0||W.reg[i-1]!==id){c.moveTo(xx,yy);c.lineTo(xx,yy+cell)}
+          if(x===W.nx-1||W.reg[i+1]!==id){c.moveTo(xx+cell,yy);c.lineTo(xx+cell,yy+cell)}
+          if(y===0||W.reg[i-W.nx]!==id){c.moveTo(xx,yy);c.lineTo(xx+cell,yy)}
+          if(y===W.ny-1||W.reg[i+W.nx]!==id){c.moveTo(xx,yy+cell);c.lineTo(xx+cell,yy+cell)}
+        } c.stroke();c.setLineDash([]);
+        if(id===selectedRegion) { c.strokeStyle=focus;c.globalAlpha=.35;c.lineWidth=1;c.beginPath();for(const i of R.indices) {const x=i%W.nx,y=Math.floor(i/W.nx);if((x+y)%5===0){const a=S.toScreen(x*hcm,y*hcm);c.moveTo(a[0],a[1]+cell);c.lineTo(a[0]+cell,a[1]);}}c.stroke();c.globalAlpha=1; }
+      }
+      c.restore();c.strokeStyle=line;c.lineWidth=1;c.strokeRect(p[0],p[1],q[0]-p[0],q[1]-p[1]);
+      const fano=bench.src.geom==='fano';
+      S.text(fano ? 'Electron births throughout the grid' : 'Parallel photon strip  +x',12,21,{color:focus,size:12});
+      S.text(fano ? 'Mass-weighted; isotropic in 3D' : (bench.src.spec + ' spectrum | width ' + bench.src.width + ' cm'),12,40,{color:dim,size:12});
+      if(!fano) { for(const frac of [.2,.5,.8]) {const yy=bench.src.y-bench.src.width/2+frac*bench.src.width,a=S.toScreen(0,yy);S.arrow(a[0]-24,a[1],a[0]+16,a[1],{color:focus,head:5});} }
+      else { const a=S.toScreen(endX*.15,endY*.5);for(const angle of [0,Math.PI/2,Math.PI,3*Math.PI/2])S.arrow(a[0],a[1],a[0]+Math.cos(angle)*14,a[1]+Math.sin(angle)*14,{color:focus,head:4}); }
+      // Compact ID leaders terminate on real cells. Text labels never cover thin walls.
+      let j=0;
+      for(const [id,R] of regionMap) {if(!id||!R.cells)continue;const a=S.toScreen(R.anchor[0],R.anchor[1]),lx=S.w-29,ly=76+j*25;j++;
+        c.strokeStyle=id===selectedRegion?focus:dim;c.lineWidth=id===selectedRegion?1.5:1;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(lx-11,ly-4);c.lineTo(lx-3,ly-4);c.stroke();S.text('R'+id,lx,ly,{color:id===selectedRegion?focus:ink,size:12,mono:true});
+      }
+      S.dim(p[0],q[1]+24,q[0],q[1]+24,fmt.fix(endX,2)+' cm',{labelGap:13,size:12});
+      S.text('x',q[0],q[1]+54,{align:'right',color:dim,size:12});
+      S.text('y',p[0]-21,p[1]-9,{color:dim,size:12});
+      S.arrow(p[0]-17,p[1],p[0]-17,q[1],{color:dim,width:1,head:5,both:true});
+      c.save();c.translate(p[0]-26,(p[1]+q[1])/2);c.rotate(-Math.PI/2);S.text(fmt.fix(endY,2)+' cm',0,0,{color:ink,size:12,align:'center'});c.restore();
+      const cavity=regionMap.get(1);if(cavity&&cavity.cells){const a=S.toScreen(cavity.x0,cavity.y0),b=S.toScreen(cavity.x1,cavity.y0);S.dim(a[0],p[1]-22,b[0],p[1]-22,(st.kind==='farmer'?'Cavity span ':'Gap ')+fmt.fix((cavity.x1-cavity.x0)*10,2)+' mm',{labelGap:-12,size:12,color:focus});}
+    }
+    function slice() {
+      const W=bench.W;if(!W)return;
+      regionMap=new Map();
+      for(let id=0;id<=5;id++) {const def=bench.scene.regions.find(R=>R.id===id);regionMap.set(id,{name:def?def.name.replace(/^R\d+ . /,''):'Unscored transport medium',cells:0,mass:0,x0:Infinity,x1:0,y0:Infinity,y1:0,materials:new Set(),densities:new Set(),indices:[],anchor:null});}
+      for(let i=0;i<W.reg.length;i++){const R=regionMap.get(W.reg[i]);if(!R)continue;const x=i%W.nx,y=Math.floor(i/W.nx),m=BL.B.MATS[W.mat[i]];R.cells++;R.mass+=m.rho*W.h*W.h;R.x0=Math.min(R.x0,x*W.h);R.x1=Math.max(R.x1,(x+1)*W.h);R.y0=Math.min(R.y0,y*W.h);R.y1=Math.max(R.y1,(y+1)*W.h);R.materials.add(m.key);R.densities.add(m.rho);R.indices.push(i);}
+      for(const R of regionMap.values())if(R.cells){const cx=(R.x0+R.x1)/2,cy=(R.y0+R.y1)/2;let best=Infinity;for(const i of R.indices){const x=(i%W.nx+.5)*W.h,y=(Math.floor(i/W.nx)+.5)*W.h,d=(x-cx)**2+(y-cy)**2;if(d<best){best=d;R.anchor=[x,y];}}}
+      BL.clear(section);
+      sourceNote=h('p',{class:'chm-section-title',text:'XY section | '+W.nx+' x '+W.ny+' cells | '+fmt.fix(W.h*10,2)+' mm pitch'});section.appendChild(sourceNote);
+      const canvas=h('canvas',{id:'cav-apparatus-canvas',role:'img',tabindex:'0'});section.appendChild(canvas);
+      picker=U.select({id:'cav-section-region',label:'Selected region',value:String(selectedRegion),items:[['0','R0 - unscored medium']].concat(bench.scene.regions.map(R=>[String(R.id),R.name])),onChange:selectRegion});section.appendChild(picker);
+      regionButtons=h('div',{class:'chm-region-buttons',role:'group','aria-label':'Select an actual scoring region'});
+      for(const [id,R] of regionMap) if(R.cells)regionButtons.appendChild(h('button',{type:'button',class:'chm-region-button',id:id===0?'cav-run-0':'cav-region-'+id,'data-region':id,'aria-pressed':String(id===selectedRegion),on:{click:()=>selectRegion(id)}},'R'+id+' '+(id===0?'Medium':R.name)));
+      section.appendChild(regionButtons);
+      regionDetail=h('p',{id:'cav-section-detail',class:'chm-selection',role:'status','aria-live':'polite'});section.appendChild(regionDetail);
+      section.appendChild(h('p',{class:'chm-section-note',text:'Equal scale in x and y. Select a region or click its cells. Dashed amber boundary = selection. Uniform in z; an extrusion would be schematic. Top and bottom boundaries mirror particles.'}));
+      if(apparatusStage)apparatusStage.destroy();
+      apparatusStage=U.stage(canvas,{world:{x0:0,x1:W.nx*W.h,y0:0,y1:W.ny*W.h},pad:{l:36,r:65,t:94,b:67},height:width=>Math.max(350,Math.min(510,(width-101)*W.ny/W.nx+161)),minH:350,maxH:510,draw:drawApparatus,onPointer:(kind,wp)=>{if(kind==='down'){const x=Math.floor(wp[0]/W.h),y=Math.floor(wp[1]/W.h);if(x>=0&&x<W.nx&&y>=0&&y<W.ny){selectRegion(W.reg[y*W.nx+x]);return true;}}return false;}});
+      selectRegion(selectedRegion);showPicture(picture);
+    }
+    function audit() {
+      const W = bench.W; if (!W || W === auditedWorld) return; auditedWorld = W; BL.clear(apparatus);
+      slice(Math.floor(W.ny/2));
+      const source = bench.src, fano = source.geom === 'fano';
+      apparatus.appendChild(h('p', { id: 'cav-geometry', text: W.nx + ' × ' + W.ny + ' actual cells · ' + fmt.fix(W.h * 10, 2) + ' mm pitch · x = 0–' + fmt.fix(W.nx * W.h, 2) + ' cm · y = 0–' + fmt.fix(W.ny * W.h, 2) + ' cm. The stage shows the transported XY slice. Any extrusion is schematic: uniform in z, with three-dimensional particle directions; no finite chamber length or end caps.' }));
+      apparatus.appendChild(h('p', { id: 'cav-source-sampling', text: fano ? 'Electron source: all cells are sampled in proportion to density × cell area, uniformly within the selected cell; isotropic directions in 3D. Water gas density = ' + BL.B.MATS[BL.ID.vapour].rho + ' g/cm³; water = ' + BL.B.MATS[BL.ID.water].rho + ' g/cm³. Mirror boundaries in y; finite escape boundaries in x.' : 'Photon source: ' + source.spec + ' engine spectrum; uniform parallel strip at x = ' + source.x + ' cm, centred at y = ' + source.y + ' cm, width ' + source.width + ' cm. Mirror boundaries in y; finite escape boundaries in x.' }));
+      const rows = [];
+      for (const R of bench.scene.regions) {
+        let cells = 0, mass = 0, x0 = Infinity, x1 = 0, y0 = Infinity, y1 = 0; const materials = new Set();
+        for (let i = 0; i < W.reg.length; i++) if (W.reg[i] === R.id) { const x = i % W.nx, y = Math.floor(i / W.nx), m = BL.B.MATS[W.mat[i]]; cells++; mass += m.rho * W.h * W.h; materials.add(m.key); x0 = Math.min(x0, x); x1 = Math.max(x1, x+1); y0 = Math.min(y0, y); y1 = Math.max(y1, y+1); }
+        rows.push({ id: 'R' + R.id, name: R.name.replace(/^R\d+ · /, ''), mat: cells ? [...materials].join(', ') : 'Absent', bounds: cells ? [x0,x1,y0,y1].map(v => fmt.fix(v*W.h, 3)).join(' / ') : '–', cells: cells, mass: cells ? fmt.sig(mass, 5) : '–' });
+      }
+      apparatus.appendChild(U.table({ id: 'cav-region-audit', columns: [{key:'id',label:'Region'}, {key:'name',label:'Scores'}, {key:'mat',label:'Material'}, {key:'bounds',label:'x min/max; y min/max (cm)'}, {key:'cells',label:'Cells',num:true}, {key:'mass',label:'Mass per z length (g/cm)',num:true}], rows }));
+      apparatus.appendChild(h('p', { class: 'small dim', id: 'cav-method', text: 'Method: dose is scored energy divided by region mass per unit z length. Reference dose = (D2 m2 + D3 m3)/(m2 + m3). The engine estimates each energy-score standard error from batches of ' + BL.B.BATCH + ' histories. Cross-region covariance is not retained, so reference and ratio errors use first-order triangle bounds rather than assume independent scores. The uncertainty excludes geometry, stopping-power-model and other systematic errors; proxy uncertainty is not scored.' }));
+      apparatus.appendChild(h('p', { class: 'small dim', text: 'R1 is the cavity score. R2 and R3 are pooled by scored mass for the reference. Material outside these labelled regions still transports particles. Changing any set-up choice stops the beam and clears every tally. Run adds histories; Clear starts a fresh sample.' }));
+    }
     const kind = segR({ id: 'cav-kind', label: 'Experiment', items: [['fano', 'Fano test'], ['slab', 'Slab cavity'], ['farmer', 'Farmer-type chamber']], value: st.kind, onChange: k => { st.kind = k; load(); } }, () => load());
     wb.rail.appendChild(U.group('Experiment', [kind], { id: 'cav-g-kind' }));
     wb.rail.appendChild(setup);
     wb.panels.appendChild(h('div', { class: 'span-all', id: 'cav-try' }, U.callout('tip', h('p', { class: 'small', text: 'Choose Slab cavity and press Run: the ratio of water to gas dose settles as histories accumulate, and its uncertainty shrinks.' }), { title: 'Try this' })));
     wb.panels.appendChild(U.panel('About this experiment', [text], { id: 'cav-text', span: 'all' }));
     wb.panels.appendChild(U.panel('What cavity theory predicts', [theory], { id: 'cav-theory', span: 'all' }));
-    bench.mount(wb.stage, { toolbar: wb.toolbar, footHost: wb.stageEl });
+    wb.toolbar.appendChild(display); wb.toolbar.appendChild(apparatusTools);
+    wb.stage.appendChild(section); wb.stage.appendChild(transport);
+    bench.mount(transport, { toolbar: wb.toolbar, footHost: transport });
     const beams = [['co60', 'Cobalt-60'], ['mv6', '6 MV'], ['mv10', '10 MV'], ['mv18', '18 MV']].filter(b => BL.SPECTRA[b[0]]);
     const sg = (id, label, items, key, num) => segR({ id: id, label: label, items: items, value: st[key], size: 'small', onChange: v => { st[key] = num ? +v : v; load(); } }, () => load());
     function load() {
@@ -107,20 +221,20 @@
         add(sg('cav-r', 'Cavity radius', [[0.3, '3 mm'], [0.15, '1.5 mm']], 'radius', true));
         bench.load(farmerScene({ beam: st.beam, wall: st.cwall, electrode: st.electrode, radius: st.radius }));
       }
-      pred = st.kind === 'slab' && st.gas === 'air' ? S2.predict({ id: 'cav-predict', prompt: 'Predict the water-to-air dose ratio (the stopping-power ratio) for the beam you have chosen.', unit: '', tolerance: 0.03, relative: true }) : null;
-      explain(); update();
+      pred = st.kind === 'slab' && st.gas === 'air' ? S2.predict({ id: 'cav-predict', prompt: 'Predict the water-to-air dose ratio (a cavity diagnostic) for the beam you have chosen.', unit: '', tolerance: 0.03, relative: true }) : null;
+      selectedRegion=1; picture='apparatus'; audit(); explain(); update();
     }
     function explain() {
       BL.clear(text);
       const T = { fano: ['The Fano test',
-        'Electrons are born everywhere at a rate proportional to the mass there, in all directions. The cavity is filled with water at the density of air: the same atoms, 830 times fewer of them. The Fano theorem says the electron fluence, and so the dose, must then be the same in the gas as in the wall, whatever the size of the cavity.',
-        'It is the standard test of an electron transport algorithm, because condensed-history steps tend to go wrong exactly at a boundary between a dense wall and a gas. A code that fails it cannot be trusted for chamber calculations. This engine’s answer, with its uncertainty, is in the tile above. Research codes pass at the 0.1% level; this one is good to about 1% for the thin gap and 2% for the wide one.'],
+        'Electrons are born everywhere at a rate proportional to the mass there, in all directions. The cavity is filled with water at the density of air: the same atoms, 830 times fewer of them. The Fano theorem says the electron fluence spectrum, and so the dose, should then be the same under equilibrium in the gas as in the wall, whatever the size of the cavity.',
+        'It is the standard test of an electron transport algorithm, because condensed-history steps tend to go wrong exactly at a boundary between a dense wall and a gas. A code that fails it cannot be trusted for chamber calculations. This engine’s answer, with its uncertainty, is in the tile above. The ideal benchmark is 1; the finite x boundaries and approximate transport can produce systematic departures. The 2% teaching criterion is not a certified accuracy bound.'],
       slab: ['A slab cavity in water',
-        'An infinitely wide photon beam crosses water with a thin gas-filled gap in it, past the depth of maximum. The gap is too thin to disturb the electrons crossing it, so the fluence in the gas is that of the water: a Bragg-Gray cavity. The dose to the gas is that fluence times the stopping power of the gas.',
-        'So dose to water = dose to gas × the water-to-gas stopping-power ratio. The ratio is worked out below from the electron fluence scored in the water beside the gap, with and without the Spencer-Attix refinement. Try the wall materials: a wall that is not water-equivalent changes the electrons that reach the gas, which is what the wall correction factor accounts for. With water gas in the cavity the ratio is 1 and the reading is the Fano test again.'],
+        'An infinitely wide photon beam crosses water with a thin gas-filled gap in it, past the depth of maximum. The gap tests the Bragg–Gray small-cavity approximation; its validity depends on electron range, gap and wall material. The dose to the gas is that fluence times the stopping power of the gas.',
+        'So dose to water = dose to gas × the water-to-gas stopping-power ratio. The ratio is worked out below from the electron fluence scored in the water beside the gap, with unrestricted and restricted mass stopping powers (the latter omits track-end terms). Try the wall materials: a wall that is not water-equivalent changes the electrons that reach the gas, which is what the wall correction factor accounts for. Water gas is a useful composition control, but this photon irradiation does not supply the uniform mass-weighted electron source required by the Fano test.'],
       farmer: ['A Farmer-type chamber, end on',
         'A cross-section through a cylindrical chamber with its axis pointing out of the screen: graphite wall, air cavity, central electrode. The beam comes from the left. The reading is compared with the dose to water at the same depth, well away from the chamber.',
-        'The ratio of the two, divided by the stopping-power ratio, is the overall perturbation: everything that makes the chamber not a perfect Bragg-Gray cavity (the wall, the electrode, the water displaced by the cavity). For a real chamber these are a percent or two in all. The cavity is small and nearly empty, so expect to wait: watch the uncertainty fall as one over the square root of the number of histories. This is why chamber simulations need hours on research codes.']}[st.kind];
+        'The ratio divided by the restricted stopping-power proxy is only a model diagnostic. This extruded cross-section lacks a finite chamber length, end caps and stem, and it cannot determine a clinical overall perturbation correction. The cavity is small and nearly empty, so expect to wait: watch the uncertainty fall as one over the square root of the number of histories. This is why chamber simulations need hours on research codes.']}[st.kind];
       text.appendChild(h('h3', { text: T[0] })); text.appendChild(h('p', { class: 'prose', text: T[1] })); text.appendChild(h('p', { class: 'prose', text: T[2] }));
       if (pred && pred.el) text.appendChild(pred.el);
     }
@@ -129,37 +243,42 @@
       BL.clear(theory);
       const setLab = (t, x) => { const l = BL.$(t.id + '-label'); if (l) l.textContent = x; };
       const g = bench.regionReading(1), a = bench.regionReading(2), b = bench.regionReading(3);
-      const w = (a.dose + b.dose) / 2, wrel = isFinite(a.rel) && isFinite(b.rel) ? Math.hypot(a.rel * a.dose, b.rel * b.dose) / 2 / w : Infinity;
-      const ready = W.nb >= 4 && g.dose > 0 && w > 0, rel = ready ? Math.hypot(g.rel, wrel) : Infinity;
+      // Regions share histories; their covariance is not retained by the engine.
+      // Pool energy/mass, then use the triangle bound on standard deviations.
+      const ma = a.mass, mb = b.mass, w = (a.dose * ma + b.dose * mb) / (ma + mb);
+      const wrel = w > 0 && isFinite(a.rel) && isFinite(b.rel) ? (a.rel * a.dose * ma + b.rel * b.dose * mb) / (ma + mb) / w : Infinity;
+      const ready = W.nb >= 4 && g.dose > 0 && w > 0, rel = ready ? g.rel + wrel : Infinity;
       const pm = v => (ready ? '±' + fmt.fix(v, v < 0.01 ? 4 : 3) : '');
       tN.update({ value: fmt.count(W.nPrim), sub: bench.running ? 'beam on' : 'press Run for more' });
       tU1.update({ value: isFinite(g.rel) ? fmt.fix(100 * g.rel, 2) : '–' }); tU2.update({ value: isFinite(wrel) ? fmt.fix(100 * wrel, 2) : '–' });
       if (st.kind === 'fano') {
         const r = g.dose / w, okf = Math.abs(r - 1) < Math.max(0.02, 2.5 * r * rel);
-        setLab(tMain, 'Gas ÷ wall dose'); tMain.update({ value: ready ? fmt.fix(r, 3) : '–', sub: ready ? pm(r * rel) + ' (k = 1); the theorem says exactly 1' : 'Press Run', state: ready ? (okf ? 'good' : 'warn') : '', stateLabel: okf ? 'Consistent' : 'Check' });
-        if (ready && okf && r * rel < 0.01) { const dev = Math.abs(r - 1); S2.done('chamber-fano', { stars: stars([true, dev < 0.01, r * rel < 0.005]), value: r, unit: 'gas ÷ wall', note: '± ' + fmt.fix(r * rel, 4) }); }
-        theory.appendChild(h('p', { class: 'prose', text: 'No stopping-power ratio is needed here: with the gas at the density of the wall the answer is 1 by the Fano theorem.' }));
-        if (ready) theory.appendChild(U.callout(okf ? 'good' : 'warn', okf ? 'Consistent with 1 within ' + (r * rel > 0.008 ? 'the statistical uncertainty.' : 'about 2%, this engine’s limit for cavities.') : 'Outside the uncertainty so far. Let it run on; if it stays, it is a real transport artefact.'));
+        setLab(tMain, 'Gas ÷ wall dose'); tMain.update({ value: ready ? fmt.fix(r, 3) : '–', sub: ready ? pm(r * rel) + ' (conservative k = 1 bound); ideal benchmark = 1' : 'Press Run', state: ready ? (okf ? 'good' : 'warn') : '', stateLabel: okf ? 'Consistent' : 'Check' });
+        if (ready && okf && Math.abs(r - 1) < 0.02 && r * rel < 0.01) { const dev = Math.abs(r - 1); S2.done('chamber-fano', { stars: stars([true, dev < 0.01, r * rel < 0.005]), value: r, unit: 'gas ÷ wall', note: '± ' + fmt.fix(r * rel, 4) }); }
+        theory.appendChild(h('p', { class: 'prose', text: 'No stopping-power ratio is needed here: with the gas and wall of the same composition the ideal equilibrium benchmark is 1 by the Fano theorem.' }));
+        if (ready) theory.appendChild(U.callout(okf ? 'good' : 'warn', okf ? 'Consistent with 1 within the statistical bound or 2% teaching criterion; this is not a validated accuracy claim.' : 'Outside the comparison criterion so far. More histories reduce random uncertainty; a persistent offset may reflect finite boundaries or approximate transport.'));
       } else {
         const r = w / g.dose, sprU = bench.stoppingRatio('water', st.kind === 'slab' ? st.gas : 'air', false), sprR = bench.stoppingRatio('water', st.kind === 'slab' ? st.gas : 'air', true);
-        setLab(tMain, 'Water ÷ gas dose'); tMain.update({ value: ready ? fmt.fix(r, 3) : '–', sub: ready ? pm(r * rel) + ' (one standard uncertainty)' : 'Press Run', state: '' });
-        const t = U.tiles([U.tile({ id: 'cav-spr-sa', label: 'Spencer-Attix ratio', sub: 'cut-off ' + BL.B.DCUT * 1000 + ' keV', value: isFinite(sprR) ? fmt.fix(sprR, 3) : '–' }), U.tile({ id: 'cav-spr-bg', label: 'Bragg-Gray ratio', sub: 'unrestricted', value: isFinite(sprU) ? fmt.fix(sprU, 3) : '–' }),
-          U.tile({ id: 'cav-spr-ratio', label: st.kind === 'farmer' ? 'Overall perturbation' : 'Measured ÷ S-A', value: ready && isFinite(sprR) ? fmt.fix(r / sprR, 3) : '–', sub: ready ? pm(r / sprR * rel) : (st.kind === 'farmer' ? '' : 'Spencer-Attix') })], { dense: true });
+        setLab(tMain, 'Water ÷ gas dose'); tMain.update({ value: ready ? fmt.fix(r, 3) : '–', sub: ready ? pm(r * rel) + ' (conservative k = 1 bound)' : 'Press Run', state: '' });
+        const t = U.tiles([U.tile({ id: 'cav-spr-sa', label: 'Restricted stopping-power proxy', sub: 'cut-off ' + BL.B.DCUT * 1000 + ' keV', value: isFinite(sprR) ? fmt.fix(sprR, 3) : '–' }), U.tile({ id: 'cav-spr-bg', label: 'Bragg-Gray ratio', sub: 'unrestricted', value: isFinite(sprU) ? fmt.fix(sprU, 3) : '–' }),
+          U.tile({ id: 'cav-spr-ratio', label: 'Measured / restricted proxy', value: ready && isFinite(sprR) ? fmt.fix(r / sprR, 3) : '–', sub: 'Diagnostic; proxy uncertainty not scored' })], { dense: true });
         theory.appendChild(t);
         if (ready && rel < 0.02) {
           if (pred && pred.locked()) pred.reveal(r);
-          if (st.kind === 'slab' && st.gas === 'air' && isFinite(sprR)) {
+          if (st.kind === 'slab' && st.gas === 'air' && st.wall === 'water' && st.gap === 0.2 && isFinite(sprR)) {
             spr[st.beam] = { r: r, sa: sprR };
             const a = spr.co60, b = spr.mv18;
             if (a && b) S2.done('chamber-spr', { stars: stars([true, a.r > b.r, Math.abs(a.r / a.sa - 1) < 0.03 && Math.abs(b.r / b.sa - 1) < 0.03]), value: a.r - b.r, unit: 'drop from cobalt-60 to 18 MV', note: fmt.fix(a.r, 3) + ' and ' + fmt.fix(b.r, 3) });
           }
         }
-        theory.appendChild(h('p', { class: 'small dim', text: st.kind === 'farmer' ? 'The last number is the overall perturbation of this chamber in this beam: 1 for a perfect Bragg-Gray cavity.' : 'The stopping-power ratios are averages over the electron fluence scored in the water beside the cavity. For cobalt-60 the accepted water-to-air value is about 1.133; it falls to about 1.09 at 18 MV.' }));
+        theory.appendChild(h('p', { class: 'small dim', text: st.kind === 'farmer' ? 'The last number is a model diagnostic, not a clinical perturbation correction: the reference water is lateral to the cavity and the restricted fluence integral omits track-end terms.' : 'Both integrals use this engine’s electron fluence in R2 and its mass stopping powers. The restricted proxy omits the track-end contribution and is not a complete Spencer–Attix calculation. No protocol value or accuracy tolerance is validated here.' }));
       }
     }
     const off = bench.on('update', update);
+    const offState=bench.on('state',()=>{if(bench.running)showPicture('transport');});
+    const offSource = bench.on('source', () => { if (pred) pred.reset(); auditedWorld = null; audit(); update(); });
     load();
-    return () => { off(); bench.unmount(); };
+    return () => { off(); offSource(); offState(); if(apparatusStage)apparatusStage.destroy(); bench.unmount(); };
   }
 
   // ---------- a reference-dosimetry session ----------
@@ -276,7 +395,7 @@
     return () => {};
   }
 
-  BL.addStyle('chamber', '.chm-meter{padding:26px 18px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;min-height:180px;justify-content:center}.chm-meter-k{font-family:var(--font-d);text-transform:uppercase;letter-spacing:.12em;font-size:12.5px;color:var(--screen-dim)}' +
+  BL.addStyle('chamber', '.chm-section{padding:12px;color:var(--screen-ink);min-width:0}.chm-section p{margin:4px 0 10px;font-size:12px;overflow-wrap:anywhere}.chm-section-title{font-family:var(--font-m);color:var(--screen-dim)}.chm-section canvas{display:block;width:100%;max-width:100%;touch-action:pan-y}.chm-section .ui-label{color:var(--screen-ink)}.chm-section select.input{color:var(--screen-ink);background-color:var(--screen-3);border-color:var(--screen-line);color-scheme:dark}.chm-section select.input option{color:var(--screen-ink);background:var(--screen-3)}.chm-region-buttons{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.chm-region-button{min-height:36px;padding:5px 9px;border:1px solid var(--screen-line);border-radius:var(--r-xs);background:var(--screen-3);color:var(--screen-ink);font-size:12px;cursor:pointer}.chm-region-button[aria-pressed=true]{border-color:var(--lamp);color:var(--lamp);border-style:dashed}.chm-region-button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}.chm-selection{padding:10px;border-left:2px solid var(--lamp);background:var(--screen-2);font-family:var(--font-m);line-height:1.6}.chm-section-note{color:var(--screen-dim)}#cav-transport{min-width:0}#cav-display{flex-shrink:0}' + '.chm-meter{padding:26px 18px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;min-height:180px;justify-content:center}.chm-meter-k{font-family:var(--font-d);text-transform:uppercase;letter-spacing:.12em;font-size:12.5px;color:var(--screen-dim)}' +
     '.chm-meter-v{font-family:var(--font-m);font-variant-numeric:tabular-nums;font-size:clamp(40px,9vw,72px);line-height:1.1;color:var(--lamp);letter-spacing:-.01em}.chm-meter-u,.chm-meter-n{font-family:var(--font-m);font-size:12.5px;color:var(--screen-dim)}');
 
   BL.addPresets('chamber', [{ id: 'fano', title: 'The Fano test' }, { id: 'slab', title: 'A slab cavity: stopping-power ratio' }, { id: 'farmer', title: 'A Farmer-type chamber, end on' }, { id: 'worksheet', title: 'A reference-dosimetry session' }]);
@@ -290,7 +409,7 @@
       const tabs = U.tabs({ id: 'chamber-tab', label: 'Chamber lab pages', items: [['cav', 'Cavities on the bench'], ['ref', 'A reference-dosimetry session']], value: tab, onChange: t => show(t) });
       const wb = U.workbench({ id: 'chamber', eyebrow: 'Ionisation chambers', title: 'From charge in a cavity to dose in water', actions: [tabs], stageTitle: 'Chamber lab', presets: { view: 'chamber', current: arg },
         purpose: 'Why an ionisation chamber measures dose to water, and what it takes to turn its charge into one: a cavity on the Monte Carlo bench, then a reference-dosimetry session with a virtual electrometer.',
-        limits: 'The cavity bench uses this program’s own transport, good to about 1% to 2% for thin gaps; its stopping-power ratios are computed here, not taken from a protocol. The session uses an invented chamber, machine and weather, and the protocol equations as printed in TG-51 and TRS-398 (2000 edition); not for clinical use.',
+        limits: 'The cavity bench is approximate 2D transport, uniform in z, with no Rayleigh scattering or fluorescence. Ratio uncertainties are conservative bounds from batch scores. Restricted stopping-power integrals omit track-end terms and are not protocol benchmarks. The session uses an invented chamber, machine and weather, and the protocol equations as printed in TG-51 and TRS-398 (2000 edition); not for clinical use.',
         about: [h('p', { text: 'The cavity tab runs the same Monte Carlo bench as the Bench page, set up as a Fano test, a thin gas slab or a Farmer-type chamber in cross-section; the reading is a ratio of doses with its statistical uncertainty. The session tab simulates the readings a chamber would give at different bias voltages on an invented day, including polarity and recombination effects, and checks your worksheet against the values that follow from your own readings.' })] });
       root.appendChild(wb.root);
       function show(t) {

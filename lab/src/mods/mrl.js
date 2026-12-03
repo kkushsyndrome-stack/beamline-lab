@@ -5,7 +5,7 @@
  *     powers, read at run time through BL.B (the spiral is the mean path with no scattering);
  *   - every dose number on the Monte Carlo pages: the engine's Monte Carlo (src/engine.js) run on worlds built here,
  *     with the field in tesla set on the cells (W.bz). The engine is a 2D slice with 3D directions and a field
- *     that points out of the slice, at right angles to the beam, as in a transverse-field MR-linac;
+ *     that points into the slice for positive B (x right, y down), at right angles to the beam, as in a transverse-field MR-linac;
  *   - published values: only from the notes in published_beam_data.md, marked "full text" when the value was read in the
  *     paper and "abstract only" (approximate) otherwise; nothing is quoted from memory;
  *   - MR distortion, the helix and the dosimetry formula: arithmetic, with typical numbers labelled typical.
@@ -50,15 +50,15 @@
   mrl.beta = T => mrl.momentum(T) / (T + ME);
   /* Radius of the circle of an electron (or positron) moving at right angles to a uniform field, in METRES:
    * r = p / (e B), which with p in GeV/c is r = p / (0.2998 B). T in MeV, B in tesla. */
-  mrl.gyroradius = (T, B) => (B > 0 ? mrl.momentum(T) / (KAP * B) / 100 : Infinity);
+  mrl.gyroradius = (T, B) => (B !== 0 ? mrl.momentum(T) / (KAP * Math.abs(B)) / 100 : Infinity);
   mrl.gyroradiusCm = (T, B) => mrl.gyroradius(T, B) * 100;
   mrl.gyroradiusMm = (T, B) => mrl.gyroradius(T, B) * 1000;
   /* Cyclotron frequency in GHz: f = e B / (2 pi gamma m). */
-  mrl.cyclotronGHz = (T, B) => 28.0249 * B / mrl.gamma(T);
+  mrl.cyclotronGHz = (T, B) => 28.0249 * Math.abs(B) / mrl.gamma(T);
   /* Radius and pitch (cm) of the helix of a particle whose momentum makes the angle theta (degrees) with the field. */
   mrl.helix = (T, B, thetaDeg) => {
     const p = mrl.momentum(T), th = thetaDeg * Math.PI / 180;
-    return { radius: p * Math.sin(th) / (KAP * B), pitch: TWO_PI * p * Math.cos(th) / (KAP * B) };
+    return { radius: B === 0 ? Infinity : p * Math.sin(th) / (KAP * Math.abs(B)), pitch: B === 0 ? Infinity : TWO_PI * p * Math.cos(th) / (KAP * Math.abs(B)), direction: Math.sign(B) };
   };
   /* Position error of an MR image in the readout direction (mm) from a field error (microtesla) and the gradient
    * strength (millitesla per metre): displacement = field error / gradient. */
@@ -86,11 +86,12 @@
    * field at right angles to the plane: it turns on a circle whose radius shrinks as it slows down. No scattering. */
   mrl.spiral = (T0, B, key, o) => {
     const m = mat(key), maxPts = (o && o.maxPts) || 1500;
-    if (!m.rho) { const r = mrl.gyroradiusCm(T0, B), pts = []; for (let i = 0; i <= 90; i++) { const a = TWO_PI * i / 90; pts.push([r * Math.sin(a), r * (1 - Math.cos(a))]); } return { vacuum: true, path: Infinity, turn: Infinity, loops: Infinity, extent: 2 * r, endX: 0, endY: 0, pts: pts, radius: r }; }
+    if (B === 0 && !m.rho) return { vacuum: true, path: Infinity, turn: 0, loops: 0, extent: Infinity, endX: Infinity, endY: 0, pts: [[0, 0], [5, 0]], radius: Infinity };
+    if (!m.rho) { const r = mrl.gyroradiusCm(T0, B), pts = []; for (let i = 0; i <= 90; i++) { const a = TWO_PI * i / 90; pts.push([r * Math.sin(a), Math.sign(B) * r * (1 - Math.cos(a))]); } return { vacuum: true, path: Infinity, turn: Infinity, loops: Infinity, extent: 2 * r, endX: 0, endY: 0, pts: pts, radius: r }; }
     let E = T0, x = 0, y = 0, th = 0, path = 0, ext = 0, k = 0;
     const all = [[0, 0]];
     for (let g = 0; g < 3e6 && E > TMIN; g++) {
-      const S = mrl.stopping(E, key), r = mrl.gyroradiusCm(E, B), ds = Math.min(0.08 * r, 0.04 * E / S), dphi = ds / r, tm = th + 0.5 * dphi;
+      const S = mrl.stopping(E, key), r = mrl.gyroradiusCm(E, B), ds = Math.min(0.08 * r, 0.04 * E / S), dphi = Math.sign(B) * ds / r, tm = th + 0.5 * dphi;
       x += ds * Math.cos(tm); y += ds * Math.sin(tm); th += dphi; E -= S * ds; path += ds;
       const d = Math.hypot(x, y); if (d > ext) ext = d;
       all.push([x, y]);
@@ -98,7 +99,7 @@
     const step = Math.max(1, Math.ceil(all.length / maxPts)), pts = [];
     for (let i = 0; i < all.length; i += step) pts.push(all[i]);
     pts.push(all[all.length - 1]);
-    return { vacuum: false, path: path, turn: th, loops: th / TWO_PI, extent: ext, endX: x, endY: y, pts: pts };
+    return { vacuum: false, path: path, turn: th, loops: Math.abs(th) / TWO_PI, extent: ext, endX: x, endY: y, pts: pts };
   };
 
   // ---------- the engine's bench, as a world we build ourselves ----------
@@ -228,7 +229,7 @@
   mrl.exitOfMax = (W, xe) => { const c = depthCurveW(W, W.ny * W.h / 2 - 1, W.ny * W.h / 2 + 1), M = BL.metrics, pk = M.peak(c), s = M.smooth(c); return { exit: M.at(s, xe - 0.25) / pk.v, dmax: pk.x }; };
 
   /* A chamber cross-section in the field. o: { B, orient: 'par' | 'perpy' | 'perpx', depth, gap (cm of air around the chamber),
-   * phantom, wall, radius }. The field points out of the slice: 'par' is a chamber with its axis along the field (seen end on),
+   * phantom, wall, radius }. The field points into the slice for positive B (x right, y down): 'par' is a chamber with its axis along the field (seen end on),
    * 'perpy' and 'perpx' have the axis in the plane, across the beam and along it. The slice is uniform along z, so a chamber
    * in the plane is a strip of air as wide as the bench in z: an approximation of a cylinder of finite length. */
   function chamberScene(o) {
@@ -349,11 +350,12 @@
     const q = U().seg({ id: idp + '-q', label: 'Histories per run', items: QUAL, value: st.n, size: 'small', block: true, onChange: v => { st.n = +v; saveState(); } });
     const ui = { status: t => { status.textContent = t; }, progress: f => { const i = bar.firstChild; if (i) i.style.width = fmt.fix(100 * f, 0) + '%'; }, partial: handlers.partial, done: out => { run.disabled = false; status.textContent = 'Done: ' + fmt.count(nOf(st)) + ' histories per run.'; handlers.done(out); } };
     run.addEventListener('click', () => {
-      if (jobTok) jobTok.cancel();
+      if (jobTok) { jobTok.cancel(); if (jobTok.reset) jobTok.reset(); }
       run.disabled = true;
       jobTok = runJobs(jobsFn(), nOf(st), ui);
+      jobTok.owner = idp; jobTok.reset = () => { run.disabled = false; status.textContent = 'Stopped.'; };
     });
-    stop.addEventListener('click', () => { if (jobTok) { jobTok.cancel(); jobTok = null; } run.disabled = false; status.textContent = 'Stopped.'; });
+    stop.addEventListener('click', () => { if (jobTok && jobTok.owner === idp) { jobTok.cancel(); jobTok = null; } run.disabled = false; status.textContent = 'Stopped.'; });
     return { el: h('div', { class: 'stack' }, q, h('div', { class: 'row' }, run, stop), status, bar), status: status };
   }
   // the embedded bench, loaded with a scene, for the tracks
@@ -365,6 +367,32 @@
     const off = BL.instruments(BL.bench, ins, ['depth']);
     let live = true;
     return { el: card, reload(sc) { if (live) BL.bench.load(sc); }, off() { live = false; off(); BL.bench.unmount(); } };
+  }
+
+  // Geometry and scoring are drawn separately from transported histories on the bench.
+  function setupStage(sceneFn) {
+    const cv = h('canvas', { id: 'mrl-geometry', role: 'img' });
+    const sg = X.stage(cv, { aspect: 0.30, minH: 220, maxH: 300, draw(c, s) {
+      const sc = sceneFn(), L = sc.grid[0] * sc.grid[2], H = sc.grid[1] * sc.grid[2], x0 = 35, x1 = s.w - 20, y0 = 58, y1 = s.h - 50;
+      const xx = x => x0 + x / L * (x1 - x0), yy = y => y0 + y / H * (y1 - y0);
+      c.fillStyle = BL.css('--water'); c.globalAlpha = 0.3; c.fillRect(x0, y0, x1 - x0, y1 - y0); c.globalAlpha = 1;
+      for (const op of sc.ops || []) if (op[0] === 'mat') {
+        c.fillStyle = BL.css('--screen-2'); c.fillRect(xx(op[2]), yy(op[4]), xx(op[3]) - xx(op[2]), yy(op[5]) - yy(op[4]));
+        s.text(op[1], (xx(op[2]) + xx(op[3])) / 2, y0 + 18, { align: 'center', size: 12 });
+      }
+      c.strokeStyle = BL.css('--ss2'); c.lineWidth = 2; c.setLineDash([5, 4]);
+      const depth = sc.profile && sc.profile.x;
+      if (depth !== undefined) { c.beginPath(); c.moveTo(xx(depth), y0); c.lineTo(xx(depth), y1); c.stroke(); }
+      c.setLineDash([]);
+      if (sc.geo && isFinite(sc.geo.xe)) for (const depth of [sc.geo.xe, sc.geo.xg]) { c.strokeStyle = BL.css('--ss2'); c.strokeRect(xx(depth - 0.1), yy(H / 2 - 2), Math.max(2, xx(depth + 0.1) - xx(depth - 0.1)), yy(H / 2 + 2) - yy(H / 2 - 2)); }
+      s.arrow(x0, yy(H / 2), x0 + 55, yy(H / 2), { color: BL.css('--lamp') });
+      const field = (sc.ops || []).find(op => op[0] === 'field'), B = field ? field[1] : 0;
+      const desc = (B === 0 ? '0 T: no field' : B + ' T: ' + (B < 0 ? 'out of' : 'into') + ' the slice') + '. Water phantom; orange lines mark the scoring plane or interface bands.';
+      cv.setAttribute('aria-label', desc + ' Geometry only; transported tracks are shown on the bench.');
+      s.text(desc.split('. ')[0], 12, 22, { size: 12 });
+      s.text('Orange: scoring plane / interface bands', 12, s.h - 30, { size: 12 }); s.text('Geometry only; tracks are on the bench', 12, s.h - 12, { size: 12 });
+    } });
+    return sg;
   }
 
   // ---------- references ----------
@@ -415,24 +443,25 @@
       sp = mrl.spiral(T, B, st.medium);
       const vac = st.medium === 'vacuum';
       tl.p.update({ value: fmt.fix(p, 3), unit: 'MeV' }); tl.g.update({ value: fmt.fix(mrl.gamma(T), 3) }); tl.v.update({ value: fmt.fix(mrl.beta(T), 4) });
-      tl.r.update({ value: r < 100 ? fmt.fix(r, 2) : fmt.fix(r, 0), unit: 'mm' }); tl.f.update({ value: fmt.sig(mrl.cyclotronGHz(T, B), 3), unit: 'GHz' });
+      tl.r.update({ value: B === 0 ? 'unbounded' : r < 100 ? fmt.fix(r, 2) : fmt.fix(r, 0), unit: B === 0 ? '' : 'mm' }); tl.f.update({ value: fmt.sig(mrl.cyclotronGHz(T, B), 3), unit: 'GHz' });
       tl.R.update({ value: vac ? 'unlimited' : fmt.sig(mrl.csdaRange(T, st.medium), 3), unit: vac ? '' : 'cm', sub: 'in ' + st.medium });
-      tl.n.update({ value: vac ? 'endless' : fmt.sig(sp.loops, 3) }); tl.e.update({ value: fmt.sig(sp.extent * 10, 3), unit: 'mm' });
+      tl.n.update({ value: B === 0 ? '0' : vac ? 'endless' : fmt.sig(sp.loops, 3) }); tl.e.update({ value: isFinite(sp.extent) ? fmt.sig(sp.extent * 10, 3) : 'unbounded', unit: isFinite(sp.extent) ? 'mm' : '' });
       BL.clear(worked);
-      worked.appendChild(PH('<b>Worked.</b> <i>pc</i> = √(' + fmt.fix(T, 3) + '² + 2 × ' + fmt.fix(T, 3) + ' × 0.511) = ' + fmt.fix(p, 3) + ' MeV. <i>r</i> = ' + fmt.fix(p / 1000, 5) + ' GeV/<i>c</i> ÷ (0.2998 × ' + fmt.sig(B, 3) + ' T) = ' + fmt.fix(r / 1000, 5) + ' m = ' + fmt.fix(r, 2) + ' mm. A circle of this radius is drawn as a dashed line on the picture; in a medium the electron loses energy, so its real path winds in as a spiral.'));
-      orbit.setAttribute('aria-label', 'Path of a ' + fmt.fix(T, 2) + ' MeV electron in ' + st.medium + ' at ' + B + ' tesla: radius ' + fmt.fix(r, 2) + ' mm' + (vac ? '' : ', ' + fmt.sig(sp.loops, 2) + ' turns before it stops'));
+      if (B === 0) worked.appendChild(P('At zero field the magnetic force is zero. The analytic path is straight; a gyroradius and a circling period do not apply. Scattering and energy loss still affect transported electrons in matter.'));
+      else worked.appendChild(PH('<b>Worked.</b> <i>pc</i> = √(' + fmt.fix(T, 3) + '² + 2 × ' + fmt.fix(T, 3) + ' × 0.511) = ' + fmt.fix(p, 3) + ' MeV. <i>r</i> = ' + fmt.fix(p / 1000, 5) + ' GeV/<i>c</i> ÷ (0.2998 × ' + fmt.sig(Math.abs(B), 3) + ' T) = ' + fmt.fix(r / 1000, 5) + ' m = ' + fmt.fix(r, 2) + ' mm. A circle of this radius is drawn as a dashed line on the picture; in a medium the electron loses energy, so its analytic path winds in as a spiral, with scattering omitted.'));
+      orbit.setAttribute('aria-label', B === 0 ? 'Analytic straight electron path at zero field in ' + st.medium + '; scattering omitted.' : 'Path of a ' + fmt.fix(T, 2) + ' MeV electron in ' + st.medium + ' at ' + B + ' tesla: radius ' + fmt.fix(r, 2) + ' mm' + (vac ? '' : ', ' + fmt.sig(sp.loops, 2) + ' turns before it stops'));
       stg.redraw();
       const rs = [], ww = [], ll = [], aa = [];
       for (let i = 0; i <= 36; i++) { const E = 0.1 * Math.pow(100, i / 36); rs.push([E, mrl.gyroradiusCm(E, B)]); ww.push([E, mrl.csdaRange(E, 'water')]); ll.push([E, mrl.csdaRange(E, 'lung')]); aa.push([E, mrl.csdaRange(E, 'air')]); }
       chart.set({ x: { label: 'Kinetic energy', name: 'energy', unit: 'MeV', min: 0.1, max: 10, log: true }, y: { label: 'Distance', unit: 'cm', min: 0.01, max: 20000, log: true },
-        series: [{ name: 'Radius of the circle at ' + B + ' T', color: '--s1', pts: rs, width: 2.5 }, { name: 'Range in water', color: '--s2', pts: ww }, { name: 'Range in lung', color: '--s3', pts: ll, dash: [6, 3] }, { name: 'Range in air', color: '--s4', pts: aa, dash: [2, 3] }],
+        series: [{ name: 'Radius of the circle at ' + B + ' T', color: '--s1', pts: B === 0 ? [] : rs, width: 2.5 }, { name: 'Range in water', color: '--s2', pts: ww }, { name: 'Range in lung', color: '--s3', pts: ll, dash: [6, 3] }, { name: 'Range in air', color: '--s4', pts: aa, dash: [2, 3] }],
         marks: [{ x: Math.min(10, Math.max(0.1, T)), label: 'chosen' }], legendAlways: true, label: 'Gyroradius and electron ranges against kinetic energy' });
       BL.clear(tbl);
       const rows = FIELDS.map(Bf => { const w = mrl.spiral(T, Bf, 'water'), l = mrl.spiral(T, Bf, 'lung'), a = mrl.spiral(T, Bf, 'air'); return [fmt.sig(Bf, 3) + ' T', fmt.fix(mrl.gyroradiusMm(T, Bf), 2), fmt.sig(w.loops, 2), fmt.sig(l.loops, 2), fmt.sig(a.loops, 2)]; });
       tbl.appendChild(table(['Field', 'Radius (mm)', 'Turns in water', 'Turns in lung', 'Turns in air'], rows, [0, 1, 1, 1, 1]));
     }
     RAIL('Electron and field', U().slider({ id: 'mrl-T', label: 'Kinetic energy', unit: 'MeV', min: 0.1, max: 20, step: 0.1, log: true, value: st.T, decimals: 2, onChange: v => { st.T = v; update(); } }),
-      SEG('mrl-B', FIELDS.map(f => [f, f + ' T']), st.B, v => { st.B = +v; update(); }, 'Field strength'),
+      SEG('mrl-B', [0, -1.5].concat(FIELDS).map(f => [f, f + ' T']), st.B, v => { st.B = +v; update(); }, 'Field strength'),
       SEG('mrl-medium', medOpts, st.medium, v => { st.medium = v; update(); }, 'Medium'),
       h('p', { class: 'ui-hint', text: 'A 1 MeV electron at 1.5 T has a radius of about 3.2 mm. Check it by hand, then change the field.' }), pr.el);
     update();
@@ -449,7 +478,7 @@
     if (Math.abs(w0.x0 - x0) + Math.abs(w0.x1 - x1) + Math.abs(w0.y0 - y0) + Math.abs(w0.y1 - y1) > 1e-9) { s.setWorld({ x0: x0, x1: x1, y0: y0, y1: y1 }); return; }
     const ink = BL.css('--screen-ink'), dim = BL.css('--screen-dim'), O = s.toScreen(0, 0);
     c.save(); c.strokeStyle = BL.css('--screen-line'); c.lineWidth = 1; c.beginPath(); c.moveTo(O[0], 8); c.lineTo(O[0], s.h - 8); c.moveTo(8, O[1]); c.lineTo(s.w - 8, O[1]); c.stroke();
-    if (isFinite(r)) { const C = s.toScreen(0, r); c.setLineDash([4, 4]); c.strokeStyle = dim; c.beginPath(); c.arc(C[0], C[1], s.len(r), 0, TWO_PI); c.stroke(); c.setLineDash([]); }
+    if (isFinite(r)) { const C = s.toScreen(0, Math.sign(st.B) * r); c.setLineDash([4, 4]); c.strokeStyle = dim; c.beginPath(); c.arc(C[0], C[1], s.len(r), 0, TWO_PI); c.stroke(); c.setLineDash([]); }
     c.lineJoin = 'round'; c.lineCap = 'round'; c.beginPath();
     pts.forEach((q, i) => { const P2 = s.toScreen(q[0], q[1]); if (i === 0) c.moveTo(P2[0], P2[1]); else c.lineTo(P2[0], P2[1]); });
     c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.22; c.strokeStyle = BL.css('--ss1'); c.lineWidth = 9; c.stroke(); c.globalAlpha = 0.35; c.lineWidth = 4.5; c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
@@ -458,9 +487,9 @@
     c.restore();
     s.arrow(O[0], O[1], O[0] + 34, O[1], { color: ink, width: 1.5 });
     s.text('start, heading right', O[0] + 10, O[1] + 18, { size: 12 });
-    s.text(sp.vacuum ? 'Vacuum: a full circle of radius ' + fmt.sig(r * 10, 3) + ' mm' : st.medium.charAt(0).toUpperCase() + st.medium.slice(1) + ': the electron stops after ' + fmt.sig(sp.loops, 2) + ' turns', 12, 20, { size: 12 });
-    const fx0 = s.w - 28, fy0 = 26; c.save(); c.strokeStyle = ink; c.fillStyle = ink; c.lineWidth = 1.5; c.beginPath(); c.arc(fx0, fy0, 9, 0, TWO_PI); c.stroke(); c.beginPath(); c.arc(fx0, fy0, 2.5, 0, TWO_PI); c.fill(); c.restore();
-    s.text('B out of the page', fx0 - 14, fy0 + 4, { size: 12, align: 'right' });
+    s.text(st.B === 0 ? 'Analytic path: no magnetic deflection' : sp.vacuum ? 'Vacuum: a full circle of radius ' + fmt.sig(r * 10, 3) + ' mm' : st.medium.charAt(0).toUpperCase() + st.medium.slice(1) + ': the electron stops after ' + fmt.sig(sp.loops, 2) + ' turns', 12, 20, { size: 12 });
+    const fx0 = s.w - 28, fy0 = 50; c.save(); c.strokeStyle = ink; c.fillStyle = ink; c.lineWidth = 1.5; c.beginPath(); c.arc(fx0, fy0, 9, 0, TWO_PI); c.stroke(); c.beginPath(); if (st.B < 0) { c.arc(fx0, fy0, 2.5, 0, TWO_PI); c.fill(); } else if (st.B > 0) { c.moveTo(fx0 - 5, fy0 - 5); c.lineTo(fx0 + 5, fy0 + 5); c.moveTo(fx0 - 5, fy0 + 5); c.lineTo(fx0 + 5, fy0 - 5); c.stroke(); } c.restore();
+    s.text(st.B === 0 ? 'B = 0: straight path' : st.B < 0 ? 'B out of the page' : 'B into the page', fx0 - 14, fy0 + 4, { size: 12, align: 'right' });
     s.scaleBar({ unit: 'cm' });
   }
 
@@ -481,11 +510,12 @@
   function buildERE(box) {
     const st = mrl.state, ctl = h('div', { class: 'row' }), out = h('div', { class: 'stack', id: 'mrl-ere-out' }), benchBox = h('div'), chartBox = h('div'), chart = track(new BL.Chart(chartBox, { aspect: 0.5, maxH: 330 }));
     let bc = null;
-    const setBench = () => { const sc = ereScene({ B: st.ereMode === 'field' ? 1.5 : (st.ereMode === 'lung' ? st.lungB : st.ereMode === 'opposed' ? st.opB : st.ereB), gap: st.gap, gapMat: st.ereMode === 'lung' ? 'lung' : 'air' }); if (bc) bc.reload(sc); return sc; };
-    box.appendChild(CARD(H3('Water, a gap, water'), P('A 12 cm slab of water, a gap of air (or lung), and more water, in a 6 MV beam from a point source 100 cm away. The field, in tesla, is uniform and points out of the slice, at right angles to the beam. Electrons leave the slab into the gap, circle in the field and come back. The Monte Carlo reads the dose at the exit face and the re-entry face as a share of the dose in the build-up maximum on the axis.', 'small muted')));
+    const geometry = setupStage(() => ereScene({ B: st.ereMode === 'field' ? 1.5 : st.ereMode === 'lung' ? st.lungB : st.ereMode === 'opposed' ? st.opB : st.ereB, gap: st.gap, gapMat: st.ereMode === 'lung' ? 'lung' : 'air' }));
+    const setBench = () => { const sc = ereScene({ B: st.ereMode === 'field' ? 1.5 : (st.ereMode === 'lung' ? st.lungB : st.ereMode === 'opposed' ? st.opB : st.ereB), gap: st.gap, gapMat: st.ereMode === 'lung' ? 'lung' : 'air' }); if (bc) bc.reload(sc); geometry.redraw(); return sc; };
+    box.appendChild(CARD(H3('Water, a gap, water'), P('A 12 cm slab of water, a gap of air (or lung), and more water, in a 6 MV beam from a point source 100 cm away. The field, in tesla, is uniform and points into the slice for positive B (x right, y down), at right angles to the beam. Electrons leave the slab into the gap, circle in the field and come back. The Monte Carlo reads the dose at the exit face and the re-entry face as a share of the dose in the build-up maximum on the axis.', 'small muted')));
     RAIL('Experiment and run', ctl);
     const modeSeg = SEG('mrl-ere-mode', [['field', 'Against field strength'], ['cavity', 'Against cavity size'], ['lung', 'Lung'], ['opposed', 'Opposed beams']], st.ereMode, v => { st.ereMode = v; saveState(); drawCtl(); resetOut(); setBench(); });
-    function resetOut() { BL.clear(out); out.appendChild(P('Press “Run the Monte Carlo”. The runs go one after another; the numbers and the chart fill in as each finishes.', 'small muted')); chart.set({ x: { label: '', min: 0, max: 1 }, series: [], empty: 'No runs yet.' }); }
+    function resetOut() { if (jobTok && jobTok.owner === 'mrl-ere') { jobTok.cancel(); jobTok = null; } const btn = BL.$('mrl-ere-run'); if (btn) btn.disabled = false; BL.clear(out); out.appendChild(P('Press “Run the Monte Carlo”. The runs go one after another; the numbers and the chart fill in as each finishes.', 'small muted')); chart.set({ x: { label: '', min: 0, max: 1 }, series: [], empty: 'No runs yet.' }); }
     let panel = null;
     function drawCtl() {
       BL.clear(ctl);
@@ -494,7 +524,7 @@
       if (st.ereMode === 'field') ctl.appendChild(numField('mrl-ere-gap', 'Gap of air', 'cm', st.gap, 0.5, 0.2, 10, v => { st.gap = v; saveState(); resetOut(); setBench(); }));
       else {
         const key = st.ereMode === 'cavity' ? 'ereB' : st.ereMode === 'lung' ? 'lungB' : 'opB';
-        ctl.appendChild(BL.field('Field', SEG('mrl-ere-b', FIELDS.map(f => [f, f + ' T']), st[key], v => { st[key] = +v; saveState(); resetOut(); setBench(); })));
+        ctl.appendChild(BL.field('Field', SEG('mrl-ere-b', [-1.5].concat(FIELDS).map(f => [f, f + ' T']), st[key], v => { st[key] = +v; saveState(); resetOut(); setBench(); })));
         if (st.ereMode === 'opposed') ctl.appendChild(numField('mrl-ere-gap', 'Gap of air', 'cm', st.gap, 0.5, 0.5, 10, v => { st.gap = v; saveState(); resetOut(); setBench(); }));
       }
       panel = runPanel('mrl-ere', st, jobsFor, { partial: render, done: render });
@@ -584,10 +614,12 @@
     const dChart = track(new BL.Chart(dBox, { aspect: 0.5, maxH: 300 })), pChart = track(new BL.Chart(pBox, { aspect: 0.5, maxH: 300 })), kChart = track(new BL.Chart(cBox, { aspect: 0.5, maxH: 300 }));
     const mapA = h('canvas', { id: 'mrl-map-0', role: 'img', 'aria-label': 'Dose map of a pencil beam, no field' }), mapB = h('canvas', { id: 'mrl-map-b', role: 'img', 'aria-label': 'Dose map of a pencil beam, with the field' });
     st.profB = st.profB || 1.5; st.profSpec = st.profSpec || 'mv6';
+    const geometry = setupStage(() => profileScene({ B: st.profB, spec: st.profSpec }));
     box.appendChild(CARD(H3('A strip beam in water, with and without the field'), P('A 5 cm strip from a point source at 100 cm, as on the bench experiment “A photon beam in a magnetic field”. Two runs, 0 T and the field you choose, each in four groups of histories so that the scatter between groups gives the uncertainty. The depth dose is read on the axis, the profile at 10 cm depth.', 'small muted')));
     RAIL('Strip-beam runs', ctl);
-    ctl.appendChild(BL.field('Field', SEG('mrl-prof-b', [[0.35, '0.35 T'], [1.5, '1.5 T'], [3, '3 T']], st.profB, v => { st.profB = +v; saveState(); })));
-    ctl.appendChild(BL.field('Beam', SEG('mrl-prof-spec', [['mv6', '6 MV'], ['fff6', '6 MV, no flattening filter']], st.profSpec, v => { st.profSpec = v; saveState(); })));
+    ctl.appendChild(BL.field('Field', SEG('mrl-prof-b', [[-1.5, '-1.5 T (out of slice)'], [0.35, '0.35 T'], [1.5, '1.5 T (into slice)'], [3, '3 T']], st.profB, v => { st.profB = +v; saveState(); invalidate(); })));
+    ctl.appendChild(BL.field('Beam', SEG('mrl-prof-spec', [['mv6', '6 MV'], ['fff6', '6 MV, no flattening filter']], st.profSpec, v => { st.profSpec = v; saveState(); invalidate(); })));
+    function invalidate() { geometry.redraw(); if (jobTok && jobTok.owner === 'mrl-prof') { jobTok.cancel(); jobTok = null; } for (const ch of [dChart, pChart]) ch.set({ series: [], empty: 'Settings changed. Run again.' }); BL.clear(out); out.appendChild(P('Settings changed. Previous results cleared; run again for the current beam and signed field.', 'small muted')); const btn = BL.$('mrl-prof-run'); if (btn) btn.disabled = false; }
     const jobsFor = () => { const jobs = [], n = nOf(st) / 4; for (const B of [0, st.profB]) for (let k = 0; k < 4; k++) jobs.push({ label: (B || 'no') + ' T, group ' + (k + 1), scene: profileScene({ B: B, spec: st.profSpec }), n: n, analyse: W => Object.assign(analyseProfile(W), { B: B }) }); return jobs; };
     const panel = runPanel('mrl-prof', st, jobsFor, { partial: () => {}, done: render });
     ctl.appendChild(panel.el);
@@ -613,7 +645,7 @@
       ];
       BL.clear(out);
       out.appendChild(table(['Quantity', '0 T', st.profB + ' T', 'Change'], rows, [0, 1, 1, 1]));
-      out.appendChild(P('Histories: ' + fmt.count(a.n) + ' at 0 T and ' + fmt.count(b.n) + ' with the field, each in ' + a.chunks + ' groups; the ± is the standard error of the mean of the groups. With the field into the bench, electrons turn the same way whichever way the beam goes, so the dose moves sideways along the screen; the “left” and “right” penumbrae are the two ends of the profile (low and high y). The 2D engine gives the shift in the plane at right angles to the field.', 'small muted'));
+      out.appendChild(P('Histories: ' + fmt.count(a.n) + ' at 0 T and ' + fmt.count(b.n) + ' with the field, each in ' + a.chunks + ' groups; the ± is the standard error of the mean of the groups. With positive field into the bench, an electron initially moving right curves towards increasing y; reversing the field reverses that bend. The profile uses the engine y coordinate; the “left” and “right” penumbrae are the two ends of the profile (low and high y). The 2D engine gives the shift in the plane at right angles to the field.', 'small muted'));
       out.appendChild(P('Compare the shift and the shortened build-up with the published values below. The depth of the maximum, and the fall in dose at 10 cm, depend on the spectrum: this program\'s 6 MV spectrum is not the 7 MV beam of the published machine, so agreement in size is what to look for.', 'small muted'));
     }
     box.appendChild(CARD(H3('Published values for a 1.5 T beam'), pubTable(PUB_PROF)));
@@ -735,7 +767,7 @@
   function buildChamber(box) {
     const st = mrl.state, out = h('div', { class: 'stack', id: 'mrl-ch-out' }), outG = h('div', { class: 'stack', id: 'mrl-gap-out' }), calc = h('div', { class: 'stack' });
     st.chB = st.chB || 1.5;
-    box.appendChild(CARD(H3('An ionisation chamber in the field'), P('A Farmer-type chamber (graphite wall, air cavity 3.1 mm in radius, aluminium electrode) in water at 5 cm depth in a 6 MV beam. The chamber response is the dose in its cavity divided by the dose to water in two bands of water at the same depth beside it. The ratio of that response with the field to the response without it is 1/k_B: the factor the field adds to the chamber correction. The field points out of the slice, so a chamber with its axis along the field is seen end on (“parallel”); the two “perpendicular” chambers lie in the plane of the screen, across the beam and along it.', 'small muted'),
+    box.appendChild(CARD(H3('An ionisation chamber in the field'), P('A Farmer-type chamber (graphite wall, air cavity 3.1 mm in radius, aluminium electrode) in water at 5 cm depth in a 6 MV beam. The chamber response is the dose in its cavity divided by the dose to water in two bands of water at the same depth beside it. The ratio of that response with the field to the response without it is 1/k_B: the factor the field adds to the chamber correction. The field points into the slice for positive B (x right, y down), so a chamber with its axis along the field is seen end on (“parallel”); the two “perpendicular” chambers lie in the plane of the screen, across the beam and along it.', 'small muted'),
       h('div', { class: 'callout warn' }, P('Limits. The slice is uniform in the third direction, so a chamber lying in the plane is a strip of air as wide as the bench, not a cylinder of finite length, and the stem, the electrode ends and the real shape are not modelled. Treat the perpendicular results as showing the direction and the order of size of the effect, not as a value of k_B for a real chamber. Small cavities need many histories: the uncertainty of each response is shown.', 'small'))));
     const ctl = h('div', { class: 'row' });
     ctl.appendChild(BL.field('Field', SEG('mrl-ch-b', [[0.35, '0.35 T'], [1.5, '1.5 T'], [3, '3 T']], st.chB, v => { st.chB = +v; saveState(); })));
@@ -798,14 +830,14 @@
       h('div', { class: 'callout warn' }, P('The engine has only a field at right angles to the slice, that is, a transverse field. It cannot model a longitudinal field, and nothing on this site shows an inline result from the Monte Carlo. The calculator below is the geometry of the helix only.', 'small'))));
     const left = h('div', { class: 'stack' });
     left.appendChild(numField('mrl-h-T', 'Kinetic energy', 'MeV', st.T, 0.1, 0.1, 20, v => { st.T = v; update(); }));
-    left.appendChild(BL.field('Field', SEG('mrl-h-b', FIELDS.map(f => [f, f + ' T']), st.B, v => { st.B = +v; update(); })));
+    left.appendChild(BL.field('Field', SEG('mrl-h-b', [0, -1.5].concat(FIELDS).map(f => [f, f + ' T']), st.B, v => { st.B = +v; update(); })));
     left.appendChild(numField('mrl-h-a', 'Angle between momentum and field', 'degrees', st.helixA, 5, 0, 90, v => { st.helixA = v; update(); }));
     RAIL('The helix', left); const hs = X.stage(cv, { aspect: 0.3, minH: 190, maxH: 280, zoom: false, draw: (c, s2) => drawHelix(c, s2, mrl.helix(st.T, st.B, st.helixA)) }); box.appendChild(CARD(H3('The helix, in numbers'), out));
     function update() {
       saveState();
       const hx = mrl.helix(st.T, st.B, st.helixA), rt = mrl.gyroradiusCm(st.T, st.B);
       BL.clear(out);
-      out.appendChild(h('div', { class: 'readouts' }, BL.readout('Radius of the helix, p sin θ / (eB)', fmt.fix(hx.radius * 10, 2), 'mm'), BL.readout('Pitch, forward distance per turn', fmt.fix(hx.pitch * 10, 1), 'mm'), BL.readout('For a transverse field, radius', fmt.fix(rt * 10, 2), 'mm')));
+      out.appendChild(h('div', { class: 'readouts' }, BL.readout('Radius of the helix, p sin θ / (eB)', st.B === 0 ? 'not applicable' : fmt.fix(hx.radius * 10, 2), 'mm'), BL.readout('Pitch, forward distance per turn', st.B === 0 ? 'not applicable' : fmt.fix(hx.pitch * 10, 1), 'mm'), BL.readout('For a transverse field, radius', st.B === 0 ? 'not applicable' : fmt.fix(rt * 10, 2), 'mm')));
       out.appendChild(P('At a scattering angle of 20 degrees, 1 MeV and 1.5 T, the electron stays within about 1 mm of its field line; at 90 degrees (a transverse field) it needs a circle of 3 mm. Set the angle to 0 to see that an electron moving along the field goes straight on.', 'small muted'));
       hs.redraw();
     }
@@ -815,13 +847,14 @@
 
   function drawHelix(c, s, hx) {
     const w = s.w, hgt = s.h;
+    if (!isFinite(hx.radius)) { s.text('Analytic geometry: B = 0; straight motion, no helix.', 12, 18, { size: 12 }); c.save(); c.strokeStyle = BL.css('--ss1'); c.beginPath(); c.moveTo(30, hgt / 2); c.lineTo(w - 30, hgt / 2); c.stroke(); c.restore(); return; }
     c.save(); c.strokeStyle = BL.css('--screen-line'); c.lineWidth = 1; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(20, hgt / 2); c.lineTo(w - 20, hgt / 2); c.stroke(); c.setLineDash([]);
     const turns = 4, L = turns * hx.pitch, sc = L > 0 ? (w - 60) / L : 1, rad = hx.radius * sc;
     c.strokeStyle = BL.css('--ss1'); c.lineWidth = 2; c.beginPath();
-    for (let i = 0; i <= 400; i++) { const t = i / 400 * turns * TWO_PI, x = 30 + (L > 0 ? t / TWO_PI * hx.pitch * sc : i / 400 * (w - 60)), y = hgt / 2 - Math.min(hgt / 2 - 10, rad) * Math.sin(t); if (i === 0) c.moveTo(x, y); else c.lineTo(x, y); }
+    for (let i = 0; i <= 400; i++) { const t = i / 400 * turns * TWO_PI, x = 30 + (L > 0 ? t / TWO_PI * hx.pitch * sc : i / 400 * (w - 60)), y = hgt / 2 - Math.min(hgt / 2 - 10, rad) * Math.sin(t) * (hx.direction || 1); if (i === 0) c.moveTo(x, y); else c.lineTo(x, y); }
     c.stroke(); c.restore();
     s.text('Side view: the field lies along the dashed line. The path is four turns of the helix.', 12, 18, { size: 12 });
-    s.arrow(w - 90, hgt - 14, w - 30, hgt - 14, { color: BL.css('--screen-ink') }); s.text('B', w - 24, hgt - 10, { size: 12 });
+    s.arrow(hx.direction < 0 ? w - 30 : w - 90, hgt - 14, hx.direction < 0 ? w - 90 : w - 30, hgt - 14, { color: BL.css('--screen-ink') }); s.text('B', w - 24, hgt - 10, { size: 12 });
   }
 
   // ---------- 7. the MR side ----------
@@ -927,7 +960,7 @@
       const wb = ux.workbench({ id: 'mrl', eyebrow: 'Physics lab', title: 'MR-linac lab', stageTitle: 'Picture',
         purpose: 'What a magnetic field at right angles to the beam does to electrons, dose, profiles and chambers: the engine’s Monte Carlo, the published values, and the MR side of the machine.',
         presets: { view: 'mrl', current: arg },
-        limits: 'The Monte Carlo is the program’s 2D engine: a slice that is uniform in the third direction, with 3D directions, one field strength at a time and a field that points out of the slice (transverse to the beam). It has no cryostat, couch, coil or patient surface shape, no field along the beam, and no electron motion along the field. Published values are marked “full text” when they were read in the paper and “abstract only, approximate” when they come from an abstract or a summary; where a value is typical rather than sourced it says so. A real machine is commissioned by measurement.',
+        limits: 'The Monte Carlo is the program’s 2D engine: a slice that is uniform in the third direction, with 3D directions, one field strength at a time and a field that points into the slice for positive B (x right, y down) (transverse to the beam). It has no cryostat, couch, coil or patient surface shape, no field along the beam, and no electron motion along the field. Published values are marked “full text” when they were read in the paper and “abstract only, approximate” when they come from an abstract or a summary; where a value is typical rather than sourced it says so. A real machine is commissioned by measurement.',
         about: [P('The orbit pictures are the mean path of an electron slowing down in a uniform field, with no scattering and no delta rays. The Monte Carlo pages run the engine on a world built here, with the field set on every cell. Uncertainties are one standard error from batches of histories, and the results of a run fill in as each run finishes.'),
           BL.ui.notice({ id: 'mrl-machnote', text: BL.machines && BL.machines.notice ? BL.machines.notice : 'Machine names in the references are used only to identify the published work; the program is not affiliated with any manufacturer.' }),
           h('p', { class: 'small' }, 'How the real MR-linacs are built, and what differs from this generic picture: ', h('a', { href: '#machines-ring', text: 'Treatment machines, Halcyon and Unity' }), '.')] });

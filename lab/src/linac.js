@@ -191,7 +191,7 @@
     svg.appendChild(S('line', { x1: cx, y1: y0 - 26, x2: cx, y2: 626, style: 'stroke:var(--ink-3);stroke-width:1;stroke-dasharray:3 4' }));
     svg.appendChild(S('path', { d: `M${cx} ${y0 - 30} v22`, style: 'stroke:' + EL + ';stroke-width:3' })); svg.appendChild(S('path', { d: `M${cx - 5} ${y0 - 12} l5 8 l5 -8`, style: 'fill:' + EL }));
     svg.appendChild(label(cx + 12, y0 - 18, 'electrons from the bending magnet'));
-    const row = (id, y, text, shapes) => { const g = part(id, shapes); svg.appendChild(g); svg.appendChild(lead(cx + 132, y, cx + 150, y)); svg.appendChild(label(cx + 154, y + 4, text)); };
+    const row = (id, y, text, shapes) => { const g = part(id, shapes); g.appendChild(lead(cx + 132, y, cx + 150, y)); g.appendChild(label(cx + 154, y + 4, text)); if (st.headView === 'exploded') g.setAttribute('transform', 'translate(' + (PARTS[id].stage % 2 ? -28 : 0) + ',0)'); svg.appendChild(g); };
     // target
     row('target', Y(0) + 3, el ? 'Target (moved aside)' : 'Target', [S('rect', { class: 'hit', x: el ? cx + 60 : cx - 20, y: Y(0), width: 40, height: 7, style: hv() })]);
     // primary collimator
@@ -318,6 +318,12 @@
       wb.stage.appendChild(h('div', { class: 'linac-try', id: 'linac-try' }, ux.callout('tip', h('p', { class: 'small', text: 'Click any part of the drawing, or step along the numbered bar, to see what it does. Below the picture, the treatment head and a Monte Carlo run of it wait under their own tabs.' }), { title: 'Try this' })));
       const factsBox = h('div', { class: 'wb-slot', id: 'linac-facts' }), notes = h('div', { class: 'wb-slot', id: 'linac-notes' }), labSlot = h('div', { class: 'wb-slot', id: 'linac-lab' }), headSlot = h('div', { class: 'wb-slot', id: 'linac-head' });
       wb.tiles.appendChild(factsBox);
+      const outputBox = h('div'), outputNote = h('p', { id: 'linac-output-note', class: 'small', 'aria-live': 'polite' });
+      const outputChart = new BL.Chart(outputBox, { aspect: 0.5, minH: 190, maxH: 300 });
+      wb.panels.appendChild(ux.panel('Selected component and output in water', [outputNote, outputBox], { id: 'linac-output', span: 'all' }));
+      const headView = ux.seg({ id: 'linac-head-view', label: 'Head view', items: [['section', 'Section'], ['exploded', 'Exploded schematic']], value: st.headView || 'section', onChange: v => { st.headView = v; draw(); } });
+      wb.toolbar.appendChild(headView);
+      wb.toolbar.appendChild(ux.button({ id: 'linac-camera-reset', label: 'Reset view', onClick: () => { st.headView = 'section'; headView.set('section'); draw(); } }));
       const lowTabs = ux.tabs({ id: 'linac-low', label: 'More about the machine', items: [['head', 'The treatment head'], ['pulses', 'Pulses and typical values'], ['bench', 'The head on the bench']], value: st.low, onChange: t => { st.low = t; save(); showLow(); drawLab(); } });
       wb.panels.appendChild(h('div', { class: 'span-all linac-low', id: 'linac-low-hold' }, lowTabs, headSlot, notes, labSlot));
       function showLow() { headSlot.style.display = st.low === 'head' ? '' : 'none'; notes.style.display = st.low === 'pulses' ? '' : 'none'; labSlot.style.display = st.low === 'bench' ? '' : 'none'; if (lowTabs.value !== st.low) lowTabs.set(st.low); }
@@ -327,7 +333,7 @@
       const partItems = () => Object.keys(PARTS).filter(k => k !== 'applicator' || st.mode === 'e').map(k => [k, (PARTS[k].stage + 1) + '. ' + PARTS[k].name]);
       function select(id) {
         if (id === 'applicator' && st.mode !== 'e') id = 'mlc';
-        st.part = id; save(); drawInfo(); mark(); if (partSel && partSel.value !== id) partSel.set(id);
+        st.part = id; save(); drawInfo(); drawOutput(); mark(); if (partSel && partSel.value !== id) partSel.set(id);
         const stg = PARTS[id].stage; visited.add(stg); if (stg === seen.seq) seen.seq++;
         S2.progress('linac-tour', visited.size / STAGES.length, visited.size + ' of ' + STAGES.length + ' stages');
         if (visited.size >= STAGES.length) S2.done('linac-tour', { stars: S2.stars([true, seen.seq >= STAGES.length, seen.modes.has('e') && seen.modes.has('x')]), value: visited.size, unit: 'stages' });
@@ -350,6 +356,16 @@
         if (st.part === 'bend' || st.part === 'guide' || st.part === 'rfsource') b.appendChild(h('p', { class: 'linac-note' }, 'Named machines differ here: ', h('a', { href: '#machines-bending', text: 'the bending systems of Varian and Elekta designs' }), ' and ', h('a', { href: '#machines-gallery', text: 'the machine gallery' }), '.'));
         b.appendChild(h('p', { class: 'small' }, h('a', { href: '#questions-linac', text: 'Ten questions on the linac' })));
         info.appendChild(b);
+      }
+      function drawOutput() {
+        const key = st.mode === 'e' ? 'e' + st.ebeam : 'x' + st.beam.slice(2) + (st.fff ? 'fff' : '');
+        const m = BL.beams && BL.beams.get(key), name = PARTS[st.part].name;
+        if (!m) { outputNote.textContent = name + ': no registered output model for this beam. The head drawing remains schematic.'; outputChart.set({ series: [], empty: 'No registered beam model' }); return; }
+        const fs = st.field, depth = m.kind === 'electron' ? 1 : 10;
+        const profile = ['filter', 'primary', 'jaws', 'mlc', 'applicator', 'chamber'].includes(st.part), pts = [];
+        for (let i = 0; i <= 100; i++) { const x = profile ? (i / 100 - 0.5) * fs * 1.6 : i * (m.kind === 'electron' ? 0.15 : 0.35); pts.push([x, profile ? 100 * m.oar(x, depth, fs, 100) : m.pdd(x, fs, 100)]); }
+        outputChart.set({ x: { label: profile ? 'Off-axis position' : 'Depth in water', unit: 'cm' }, y: { label: profile ? 'Relative to central axis' : 'Relative to maximum', unit: '%', min: 0 }, series: [{ name: m.name, color: '--s1', pts }], label: name + ': ' + (profile ? 'profile' : 'depth dose') + ' from the registered beam model' });
+        outputNote.textContent = name + ' → ' + (profile ? 'profile at ' + depth + ' cm depth' : 'depth dose') + ', ' + fs + ' × ' + fs + ' cm field, SSD 100 cm. ' + (st.mode === 'e' ? 'Target out; scattering foils in.' : 'Flattening filter ' + (st.fff ? 'out (FFF).' : 'in.')) + ' Selecting a part chooses the relevant observable; it does not perturb that component. This is the registered beam model, separate from the head Monte Carlo run. Section and exploded views are schematic and do not alter output.';
       }
       function drawFacts() {
         BL.clear(factsBox);
@@ -380,7 +396,7 @@
         partSel = ux.select({ id: 'linac-part', label: 'Selected part', items: partItems(), value: st.part, onChange: v => select(v) });
         if (st.mode === 'x' && predMean.el) wb.rail.appendChild(ux.group('Predict', [predMean.el], { id: 'linac-g-predict' }));
         wb.rail.appendChild(ux.group('Part', [partSel, h('p', { class: 'ui-hint', text: 'Or click a part in the drawing. The numbers on the drawing are the stages in the bar under it.' })]));
-        if (st.mode === 'x') wb.rail.appendChild(ux.group('Head on the bench', [ux.seg({ id: 'head-field', label: 'Field at 100 cm', items: [[10, '10 cm'], [20, '20 cm'], [30, '30 cm'], [40, '40 cm']], value: st.field, onChange: f => { st.field = +f; save(); drawLab(); } })]));
+        if (st.mode === 'x') wb.rail.appendChild(ux.group('Head on the bench', [ux.seg({ id: 'head-field', label: 'Field at 100 cm', items: [[10, '10 cm'], [20, '20 cm'], [30, '30 cm'], [40, '40 cm']], value: st.field, onChange: f => { st.field = +f; save(); drawOutput(); drawLab(); } })]));
       }
       function draw() {
         BL.clear(fig1); BL.clear(flow);
@@ -392,7 +408,7 @@
         BL.clear(fig2); fig2.appendChild(headFigure(st)); fig2.appendChild(h('figcaption', { class: 'linac-note', text: 'The treatment head in beam order, with distances from the source that are typical of the order of the parts, not of any one design. The field is drawn 21 cm wide at 100 cm.' })); wire(fig2);
         BL.clear(headSlot); headSlot.appendChild(ux.panel('The treatment head, part by part', [fig2], { id: 'linac-head-panel', help: 'Click a part to see it described beside the machine drawing.' }));
         if (anim) { const L = anim.path.getTotalLength(); anim.dots.forEach((d, i) => { const p = anim.path.getPointAtLength(i / anim.dots.length * L); d.setAttribute('cx', p.x); d.setAttribute('cy', p.y); }); }
-        drawInfo(); drawFacts(); mark(); showLow(); drawLab();
+        drawInfo(); drawOutput(); drawFacts(); mark(); showLow(); drawLab();
       }
       // the head on the bench
       function drawLab() {
@@ -421,7 +437,7 @@
       };
       draw();
       raf = requestAnimationFrame(loop);
-      stop = () => { cancelAnimationFrame(raf); if (benchOff) benchOff(); BL.bench.unmount(); };
+      stop = () => { outputChart.destroy(); cancelAnimationFrame(raf); if (benchOff) benchOff(); BL.bench.unmount(); };
     },
     leave() { if (stop) { stop(); stop = null; } },
   };

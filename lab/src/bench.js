@@ -133,7 +133,7 @@
         onChange: v => { this.show.lin = v === 'lin'; this.dirty = true; this.lastDose = 0; this.needDraw = true; } });
       const items = [this.btnRun, this.btnClear, h('span', { class: 'wb-status' }, this.lamp), h('span', { class: 'bench-nums' }, h('span', null, 'Histories ', this.nOut), h('span', null, 'Rate ', this.rateOut), this.extra),
         h('span', { class: 'vr' }),
-        h('span', { class: 'bench-tb-group', role: 'group', 'aria-label': 'What the picture shows' }, mk('live', 'Live trickle', 'beam', 'A few histories every frame, so the beam looks alive before you press Run'), mk('tracks', 'Tracks', 'scan', 'Particle tracks'), mk('dose', 'Dose', 'layers', 'Dose wash'), mk('iso', 'Isodose', 'target', 'Isodose lines at 90, 70, 50, 30 and 10% of the maximum')),
+        h('span', { class: 'bench-tb-group', role: 'group', 'aria-label': 'What the picture shows' }, mk('live', 'Live trickle', 'beam', 'Score preview histories between requested runs. These contribute to the cumulative dose.'), mk('tracks', 'Tracks', 'scan', 'Particle tracks'), mk('dose', 'Dose', 'layers', 'Dose wash'), mk('iso', 'Isodose', 'target', 'Isodose lines at 90, 70, 50, 30 and 10% of the maximum')),
         this.scaleSeg, h('span', { class: 'sep' })];
       this.sk = null;
       this.canvas = this.stage = h('canvas', { class: 'bench-cv', id: 'bench-canvas', role: 'img', 'aria-label': 'The bench: a slice through the experiment' });
@@ -194,7 +194,41 @@
       this.matDirty = this.fieldDirty = this.dirty = true; this.lastDose = 0; this.isoSegs = null; this.needDraw = true;
     }
     savePng() {
-      try { const a = document.createElement('a'); a.href = this.canvas.toDataURL('image/png'); a.download = 'bench-' + ((this.scene && this.scene.id) || 'picture') + '.png'; document.body.appendChild(a); a.click(); a.remove(); BL.toast('Saved the picture.'); } catch (e) { BL.toast('The picture could not be saved here.'); }
+      if (!this.W || this.changed || this.drag) { BL.toast('Finish the edit before saving the transport figure.'); return; }
+      this.renderDose();
+      this.sk.drawNow();
+      const figure = document.createElement('canvas'), c = figure.getContext('2d');
+      const dpr = this.sk.dpr, width = this.sk.w, height = this.sk.h, pad = 15, items = [];
+      const add = (label, colour, line) => items.push({label, colour, line});
+      for (const id of new Set(this.W.mat)) add(MATS[id].name, rgb(KEYS[id]), false);
+      if (this.show.tracks) for (const q of Object.keys(QCOL)) add(BL.QNAME[q], QCOL[q], true);
+      const font = '12px ' + BL.css('--font-b');
+      c.font = font;
+      let x = pad, y = height + 67;
+      for (const item of items) {
+        const size = 24 + c.measureText(item.label).width;
+        if (x > pad && x + size > width - pad) { x = pad; y += 20; }
+        item.x = x; item.y = y; x += size + 8;
+      }
+      figure.width = this.canvas.width; figure.height = Math.ceil((y + 17) * dpr);
+      c.setTransform(dpr,0,0,dpr,0,0);
+      c.fillStyle = BL.css('--screen'); c.fillRect(0,0,width,figure.height/dpr);
+      c.drawImage(this.canvas,0,0,width,height);
+      c.fillStyle = BL.css('--screen-ink'); c.font = '600 14px ' + BL.css('--font-b');
+      c.fillText(this.scene.title,pad,height+19,width-2*pad);
+      c.font = font; c.fillStyle = BL.css('--screen-dim');
+      c.fillText(fmt.int(this.W.nPrim)+' histories · XY slice · '+fmt.sig(this.W.h,3)+' cm cells',pad,height+37,width-2*pad);
+      c.fillText(this.show.dose ? 'Dose per primary · cellwise uncertainty unavailable' : 'Material and source geometry',pad,height+52,width-2*pad);
+      for (const item of items) {
+        c.fillStyle=item.colour; c.fillRect(item.x,item.y-(item.line?4:8),12,item.line?2:9);
+        c.strokeStyle=BL.css('--screen-dim'); if (!item.line) c.strokeRect(item.x,item.y-8,12,9);
+        c.fillStyle=BL.css('--screen-ink'); c.fillText(item.label,item.x+17,item.y);
+      }
+      const filename = 'bench-'+this.scene.id+'.png';
+      figure.toBlob(blob => {
+        if (blob) BL.save(filename,blob,'image/png');
+        else BL.toast('The transport figure could not be saved.');
+      },'image/png');
     }
 
     // ---------- scenes ----------
@@ -216,6 +250,7 @@
       this.undo.length = 0; this.redo.length = 0; this.stat = null;
       this.setSource(Object.assign({ q: 0, E: 6, geom: 'parallel', y: g[1] * g[2] / 2, width: 2 }, scene.source || {}), true);
       Object.assign(this.show, { tracks: true, dose: true, field: true, iso: false, lin: false }, scene.show || {});
+      if (BL.ui.reduced()) this.show.live = false;
       if (this.mounted) { this.makeLayers(); this.fitWorld(); this.syncToggles(); this.syncTouch(); }
       this.worldChanged(true);
       this.emit('scene', scene);
@@ -232,7 +267,13 @@
         if (wo.cspecMax === undefined) W.cspecMax = e.max * 1.02;
       }
       this.needDraw = true;
-      if (!quiet) { this.clearTallies(); this.emit('source', src); }
+      if (!quiet) {
+        const restart = this.running;
+        this.stop();
+        this.clearTallies();
+        this.emit('source', src);
+        if (restart) this.run();
+      }
     }
     prepareRegions() {
       const W = this.W, mat = W.mat, reg = W.reg, fx = this.fixedReg, auto = !this.scene || this.scene.autoRegions !== false;
@@ -245,6 +286,7 @@
       W.fanoCum = null;
     }
     worldChanged(first) {
+      this.stop();
       this.changed = false;
       this.prepareRegions();
       B.resetTallies(this.W); this.clearTracks(); this.stat = null;
@@ -252,7 +294,7 @@
       if (!first) this.emit('edit');
       this.emit('update');
     }
-    resetScene() { if (!this.scene) return; this.pushUndo(); this.W.mat.set(this.baseMat); this.W.bz.set(this.baseBz); this.changed = true; }
+    resetScene() { if (!this.scene) return; this.stop(); this.pushUndo(); this.W.mat.set(this.baseMat); this.W.bz.set(this.baseBz); this.worldChanged(); }
 
     // ---------- running ----------
     run(target) {
@@ -549,14 +591,30 @@
       }
       c.restore();
       c.strokeStyle = T('--screen-line') || '#243046'; c.lineWidth = 1; c.strokeRect(p0[0] + 0.5, p0[1] + 0.5, rw - 1, rh - 1);
-      // region and zone names
+      // Place labels away from one another and keep their leaders attached to a scored cell.
+      const occupied = [];
+      const small = st.w < 500;
+      c.save(); c.font = '12px ' + T('--font-m');
       for (const R of this.outlines) {
         if (!R.name) continue;
-        const lx = p0[0] + R.at.x0 * cell, ly = p0[1] + R.at.y0 * cell;
-        if (lx > p0[0] + rw - 150) st.text(R.name, lx - 6, ly + 14, { color: R.color, align: 'right', mono: true });
-        else if (ly - p0[1] > 18) st.text(R.name, lx, ly - 6, { color: R.color, mono: true });
-        else st.text(R.name, p0[0] + (R.at.x1 + 1) * cell + 6, ly + 13, { color: R.color, mono: true });
+        const ax = p0[0] + (R.at.x0 + 0.5) * cell, ay = p0[1] + (R.at.y0 + 0.5) * cell;
+        if (ax < 0 || ax > st.w || ay < 0 || ay > st.h) continue;
+        const name = small ? 'R' + R.id : R.name;
+        const width = Math.ceil(c.measureText(name).width) + 10;
+        const left = Math.max(2, Math.min(st.w - width - 2, ax + 9));
+        let top = Math.max(3, ay - 22);
+        for (const box of occupied.slice().sort((a,b)=>a.y-b.y)) {
+          if (left < box.x + box.w + 3 && left + width + 3 > box.x && top < box.y + 21 && top + 20 > box.y) top = box.y + 21;
+        }
+        if (top + 18 > st.h) continue;
+        occupied.push({x:left,y:top,w:width});
+        c.strokeStyle = R.color; c.lineWidth = 1; c.beginPath();
+        c.moveTo(ax,ay); c.lineTo(left,top+9); c.stroke();
+        c.fillStyle = T('--screen'); c.fillRect(left,top,width,18);
+        c.fillStyle = R.color; c.fillRect(left,top,2,18);
+        st.text(name,left+5,top+9,{color:R.color,size:12,mono:true,baseline:'middle',halo:false});
       }
+      c.restore();
       if (Array.isArray(sc.edit)) { const z = sc.edit[0], a = st.toScreen(z[0], z[2]); st.text('build here', a[0] + 6, a[1] + 15, { color: 'rgba(223,231,243,0.7)', mono: true }); }
       if (this.isoSegs && this.show.iso) for (const L of this.isoSegs) if (L.lab) { const x = p0[0] + L.lab[0] * cell, y = Math.max(p0[1] + 12, p0[1] + L.lab[1] * cell - 5); st.text(Math.round(L.level * 100) + '%', x, y, { color: BL.ui.isoColor(L.level * 100), mono: true, size: 11, align: 'center' }); }
       this.beams.forEach(b => this.drawSource(c, st, b));

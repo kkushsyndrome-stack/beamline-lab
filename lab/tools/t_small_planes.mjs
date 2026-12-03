@@ -1,0 +1,31 @@
+import {boot} from './dom.mjs';
+const app=boot({mods:['mods/a_beams.js','mods/small.js']});
+const S=app.BL.small;let bad=0;
+const check=(name,pass,detail='')=>{console.log(`${pass?'PASS':'FAIL'} ${name} ${detail}`);if(!pass)bad++;};
+const near=(a,b,t=1e-12)=>Math.abs(a-b)<=t;
+const det=S.detectors.find(d=>d.id==='ic015'),F=S.fieldOf(S.KERNELS.mv6,0.5,0,40,Infinity);
+for(const at of [-1,-0.2,0,0.2,1]){
+ const p=S.probeSample(F,det,'inline',at,0);
+ check(`strip inline constant at ${at} cm`,near(p.point,1)&&near(p.detector,1),`${p.point}, ${p.detector}`);
+}
+const cross=S.probeSample(F,det,'cross',1,0);
+check('strip crossline falls off',cross.point<0.1&&cross.detector<0.1,`${cross.point}, ${cross.detector}`);
+check('anisotropic detector face follows physical axes',S.probeSample(F,det,'cross',0,0).width===0.5&&S.probeSample(F,det,'inline',0,0).width===0.2);
+const square=S.fieldOf(S.KERNELS.mv6,0.5,0,40);
+const px=S.probeSample(square,det,'cross',0.2,0),py=S.probeSample(square,det,'inline',0.2,0);
+check('anisotropic detector keeps orientation when scan changes',near(px.point,py.point)&&Math.abs(px.detector-py.detector)>0.01,`${px.detector}, ${py.detector}`);
+check('inline volume mean uses y detector width',near(py.detector,S.detMean(det,square,0,0.2)/S.detMean(det,square,0,0)));
+app.visit('small-lcpe');app.input('#small-probe','0.5');app.click('#small-plane-inline');app.pump(2);
+let snap=S.stageSnapshot();
+check('inline plotted stage is constant',snap.pts.every(p=>near(p[1],1)));
+check('inline selected point and detector map to y',snap.sample.x===0&&snap.sample.y===0.5&&near(snap.sample.point,1)&&near(snap.sample.detector,1));
+check('UI shows genuine point plus detector mean and uncertainty limit',app.text('#small-tile-point').includes('100.00')&&app.text('#small-tile-reading').includes('100.00')&&app.text('#small-tile-point').includes('no sampling uncertainty')&&app.text('#small-tile-reading').includes('volume mean'));
+check('inline strip FWHM is unbounded',app.text('#small-tile-fwhm').includes('unbounded'),app.text('#small-tile-fwhm'));
+app.click('#small-plane-cross');snap=S.stageSnapshot();
+check('cross plotted profile and sample fall off',snap.pts[0][1]<0.1&&snap.sample.point<0.6&&snap.sample.x===0.5&&snap.sample.y===0);
+app.visit('small-centring');S.state.cen={ox:0.16,oy:-0.08,scans:0,last:''};app.click('#small-plane-inline');snap=S.stageSnapshot();
+check('centring inline maps both axes',snap.sample.x===0.16&&snap.sample.y===-0.08&&near(snap.sample.point,S.dose(snap.F,0.16,-0.08)/S.dose(snap.F,0,0)));
+check('plotted inline profile uses fixed crossline offset',snap.pts.every(([along,v])=>near(v,S.dose(snap.F,0.16,along)/S.dose(snap.F,0,0))));
+check('aria reports linked coordinates and detector width',app.BL.$('small-canvas').getAttribute('aria-label').includes('x 0.160, y -0.080 cm'));
+check('no runtime errors',app.errors.length===0,JSON.stringify(app.errors));
+process.exit(bad?1:0);

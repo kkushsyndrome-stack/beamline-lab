@@ -728,7 +728,7 @@
     const W = (x, y) => s.toScreen(x, y), k = s.len(1), th = clamp(P.angle, 5, 30) * Math.PI / 180, wide = s.w >= 470;
     const dim = BL.css('--screen-dim') || '#93a1b5', line = BL.css('--screen-line') || '#2a3342', raised = BL.css('--screen-3') || '#2a3342';
     const lamp = BL.css('--lamp') || '#f2b84b', eCol = BL.css('--ss1') || '#6aa9ff', dose = ui.colormap('dose');
-    const fp = [52, 21], fs = W(fp[0], fp[1]), xl = 26, xr = 78, yR = 54, xlS = W(xl, 0)[0], xrS = W(xr, 0)[0];
+    const fp = [52, 21], fs = W(fp[0], fp[1]), xl = 52 - 26 * P.field / 50, xr = 52 + 26 * P.field / 50, yR = 43 + 14 * (P.sid - 50) / 150, xlS = W(xl, 0)[0], xrS = W(xr, 0)[0];
     const tmax = Math.max(1e-9, ...hp.map(p => p.tube)), rmax = Math.max(1e-9, ...hp.map(p => p.receptor));
     const grad = (vals, mx) => { const g = c.createLinearGradient(xlS, 0, xrS, 0); vals.forEach((v, i) => g.addColorStop(i / (vals.length - 1), dose.css(clamp(0.16 + 0.82 * v / mx, 0, 1)))); return g; };
     const rr = (x0, y0, x1, y1, r) => { const a = W(x0, y0), b = W(x1, y1), q = Math.max(1, Math.min(r * k, (b[0] - a[0]) / 2, (b[1] - a[1]) / 2)); c.beginPath(); c.moveTo(a[0] + q, a[1]); c.arcTo(b[0], a[1], b[0], b[1], q); c.arcTo(b[0], b[1], a[0], b[1], q); c.arcTo(a[0], b[1], a[0], a[1], q); c.arcTo(a[0], a[1], b[0], a[1], q); c.closePath(); };
@@ -791,10 +791,18 @@
     if (wide) s.text('Filament', W(20, 0)[0], W(0, 32)[1], { size: 11, align: 'center', color: dim });
     s.text('Target angle', W(90, 0)[0], W(0, 10)[1], { size: 11, align: 'center', color: dim }); s.text(P.angle + '°', W(90, 0)[0], W(0, 14.6)[1], { size: 12, align: 'center', mono: true });
     c.save(); c.strokeStyle = dim; c.globalAlpha = 0.7; c.lineWidth = 1; c.beginPath(); c.moveTo(W(84, 15.5)[0], W(84, 15.5)[1]); c.lineTo(fs[0] + 9 * k * Math.cos(Math.PI / 2 - th / 2), fs[1] + 9 * k * Math.sin(Math.PI / 2 - th / 2)); c.stroke(); c.restore();
+    const sel = P.part === 'filter' ? W(52, 37) : P.part === 'detector' ? W(52, yR + 1.8) : fs;
+    c.strokeStyle = BL.css('--ss3'); c.lineWidth = 2; c.setLineDash([4, 3]); c.beginPath(); c.arc(sel[0], sel[1], 9 * k, 0, 2 * Math.PI); c.stroke();
     c.restore();
   }
   function tubeTab(wb) {
     const T = newT(), P = S.tube, run = sched(T, () => calc()), on = k => v => { P[k] = v; run(); };
+    if (!(P.track > 0)) P.track = 3;
+    if (!P.part) P.part = 'spot';
+    const apparatus = h('p', { id: 'xray-tube-apparatus', class: 'small', 'aria-live': 'polite' });
+    wb.stageEl.appendChild(apparatus);
+    wb.rail.appendChild(ui.group('Inspect the tube', [ui.select({ id: 'xray-tube-part', label: 'Selected component', items: [['spot', 'Focal spot and target angle'], ['filter', 'Filtration'], ['detector', 'Detector plane']], value: P.part, onChange: on('part') }),
+      sl({ id: 'xray-tube-track', label: 'Actual focal track length (illustrative)', min: 1, max: 6, step: 0.1, value: P.track, unit: 'mm', onChange: on('track'), help: 'Projected length = actual length × sin(anode angle). This geometry does not change the spectrum or simulate spatial resolution.' })]));
     wb.rail.appendChild(ui.group('Tube', [
       ui.seg({ id: 'xray-tube-anode', label: 'Anode material', items: [['W', 'Tungsten'], ['Mo', 'Mo'], ['Rh', 'Rh'], ['Ag', 'Ag']], value: P.anode, onChange: on('anode') }),
       sl({ id: 'xray-tube-kvp', label: 'Tube potential, peak', min: 20, max: 150, step: 1, value: P.kvp, unit: 'kV', onChange: on('kvp'), help: 'The highest potential across the tube. The photon energies run up to this value in keV.' }),
@@ -898,6 +906,9 @@
         { q: 'Effective energy (same first HVL, one photon energy)', v: f1(eff, 1), u: 'keV' }, { q: 'Mean photon energy', v: f1(meanEnergy(bm), 1), u: 'keV' }, { q: 'Share of the electron energy radiated as x-rays', v: f1(100 * radEnergy(P.kvp) * (ANODE[P.anode].Z / 74) / P.kvp, 2), u: '%' },
         { q: 'Air kerma per mAs at 1 m', v: g3(K), u: 'µGy/mAs' }, { q: 'Air kerma per mAs at ' + P.dist + ' cm', v: g3(K * Math.pow(100 / P.dist, 2)), u: 'µGy/mAs' }]);
       canvas.setAttribute('aria-label', 'Sketch of the tube: anode angle ' + P.angle + ' degrees; intensity at the anode edge ' + f1(100 * hp[hp.length - 1].tube / hp[0].tube, 0) + ' per cent of the cathode edge.');
+      const projected = P.track * Math.sin(P.angle * Math.PI / 180);
+      const detail = P.part === 'filter' ? 'Filtration: first HVL ' + f1(hv.hvl1, 2) + ' mm Al; output ' + f1(K, 2) + ' µGy/mAs at 1 m. The blue spectrum is the beam after these filters.' : P.part === 'detector' ? 'Detector plane: SID ' + P.sid + ' cm; field ' + P.field + ' cm. The dashed heel curve includes inverse-square and obliquity effects.' : 'Focal spot: ' + f1(P.track, 1) + ' mm actual track × sin(' + P.angle + '°) = ' + f1(projected, 2) + ' mm projected length. Track length is illustrative geometry; angle also changes the calculated spectrum and heel effect.';
+      apparatus.textContent = detail + ' Electron dots show schematic flow, not simulated histories. Fan and receptor colours show separately normalised calculated heel intensity; geometry is schematic.';
       st.redraw(); renderOwn();
     }
     calc();

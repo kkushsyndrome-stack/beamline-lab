@@ -650,7 +650,7 @@
     cfg = Object.assign({}, cfg, { hidden: S.cfg.hidden });
     let res;
     try { res = scan(cfg); } catch (err) { BL.toast('That set-up cannot be scanned: ' + err.message); S.running = false; setRunBtn(); return; }
-    S.done = false; S.running = true; ui.res = res; ui.sim = 0; ui.last = 0; ui.shown = 0;
+    S.done = false; S.stale = false; S.running = true; ui.selected = null; if (ui.sampleBox) BL.clear(ui.sampleBox); ui.res = res; ui.sim = 0; ui.last = 0; ui.shown = 0;
     ui.predGiven = null; ui.predOK = false; if (ui.pred) { try { ui.predGiven = W3.num(ui.pred.value()); } catch (e) { ui.predGiven = null; } }
     if (reduced()) { finish(res); return; }
     const show = 7, speedup = Math.max(1, res.dur / show);
@@ -677,7 +677,20 @@
     addResult(res, false);
     paint(res, res.dur); drawChart(res, res.x.length); setRunBtn(); renderResults();
     try { afterScan(res); } catch (err) { /* a mission check never stops a scan */ }
+    sampleControl(res);
     setProbe(res.x.length + ' readings in ' + fmt.fix(res.dur, 0) + ' s of scanning (shown faster than real time).');
+  }
+  function sampleControl(res) {
+    BL.clear(ui.sampleBox);
+    if (res.kind === 'point' || res.kind === 'tpr') return;
+    ui.sampleBox.appendChild(U().slider({ id: 'tank-sample', label: 'Inspect reading', min: 1, max: res.x.length, step: 1, value: 1, onChange: v => {
+      if (S.stale || S.running) return;
+      const i = Math.max(0, Math.min(res.x.length - 1, Math.round(v) - 1)); ui.selected = i;
+      const path = res.P, span = path.xp(path.L) - path.xp(0), distance = span ? (res.x[i] - path.xp(0)) / span * path.L : 0;
+      const pos = path.pos(distance), sampleRes = Object.assign({}, res, { sOfT: () => distance });
+      paint(sampleRes, 0); drawChart(res);
+      setProbe('Reading ' + (i + 1) + ': x ' + fmt.fix(pos.u, 2) + ', y ' + fmt.fix(pos.v, 2) + ', depth ' + fmt.fix(pos.w, 2) + ' cm; signal ' + fmt.fix(res.y[i], 2) + '. Synthetic detector noise; individual uncertainty is not estimated.');
+    } }));
   }
   // ---- predictions and missions: judged on the finished scan
   const predKey = () => { const c = S.cfg, b = beamOf(c.beam); if (c.type === 'pdd' && b.kind !== 'electron') return 'd10'; if (c.type === 'cross' || c.type === 'inline') return 'pen'; return null; };
@@ -762,6 +775,7 @@
     if (S.showTruth) series.push({ name: 'True dose (beam model)', color: '--screen-ink', dash: [6, 4], width: 1.4, pts: res.truth.x.map((x, i) => [x, res.truth.y[i]]) });
     if (mine) series.push({ name: 'My data: ' + mine.name, color: '--s4', dash: [2, 3], width: 1.6, markers: mine.x.length <= 90 ? 'circle' : false, markerSize: 2.6, pts: mine.x.map((x, i) => [x, mine.y[i]]) });
     const A = res.analysis, marks = [];
+    if (ui.selected !== null && ui.selected !== undefined) marks.push({ x: res.x[ui.selected], label: 'detector sample' });
     if (res.kind === 'pdd' && isFinite(A.dmax)) marks.push({ x: A.dmax, label: 'dmax' });
     if (res.kind === 'prof' && isFinite(A.width) && !live) { marks.push({ x: A.centre - A.width / 2, label: 'edge' }); marks.push({ x: A.centre + A.width / 2 }); }
     const xmax = res.kind === 'point' ? undefined : res.x[res.x.length - 1];
@@ -806,6 +820,7 @@
     // toolbar
     ui.runBtn = ux.button({ id: 'tank-run', label: 'Run scan', icon: 'play', kind: 'primary', onClick: () => { if (!S.running) startScan(S.cfg); } });
     const tb = wb.toolbar;
+    ui.sampleBox = h('div', { id: 'tank-samples' }); wb.stageEl.appendChild(ui.sampleBox);
     tb.appendChild(ui.runBtn);
     tb.appendChild(ux.button({ id: 'tank-stop', label: 'Stop', icon: 'stop', onClick: () => { if (S.running) { stopAnim(); S.running = false; setRunBtn(); } } }));
     tb.appendChild(h('span', { class: 'wb-status' }, h('span', { class: 'lamp', id: 'tank-lamp' }, h('i'), h('span', { id: 'tank-status', text: 'Ready' }))));
@@ -834,7 +849,17 @@
   }
 
   // ---- the controls in the rail
-  function changed(rb) { saveCfg(); if (rb) rebuild(); if (ui && !S.running) { if (S.last && ui.res === S.last) { ui.picRes = S.last; ui.picT = S.last.dur; ui.stage.redraw(); } else drawIdle(); } if (S.own) renderOwn(); }
+  function changed(rb) {
+    saveCfg();
+    if (ui) {
+      stopAnim(); S.running = false; S.done = false; S.stale = !!S.last; ui.res = null; ui.selected = null;
+      if (ui.sampleBox) BL.clear(ui.sampleBox);
+      if (rb) rebuild();
+      drawIdle(); setRunBtn(); renderResults();
+      setProbe('Settings changed. Run a new scan; earlier scans remain in the log with their original settings.');
+    }
+    if (S.own) renderOwn();
+  }
   const setKey = (key, rb) => v => { S.cfg[key] = v; changed(rb); };
   function controls() {
     const ux = U(), c = S.cfg, el = ui.wb.rail, e = effective(c), det = DET[c.det] || DET.farmer, electron = e.b.kind === 'electron';
@@ -944,7 +969,8 @@
     const ux = U();
     BL.clear(ui.results); BL.clear(ui.notes); BL.clear(ui.log);
     const res = S.last;
-    renderTiles(res);
+    renderTiles(S.stale ? null : res);
+    if (S.stale) ui.notes.appendChild(ux.callout('warn', 'Settings changed. Analysis below belongs to the earlier scan and its original settings. Run a new scan to update.', { title: 'Earlier scan' }));
     if (res) {
       for (const n of res.notes) ui.notes.appendChild(ux.callout('warn', n, { title: 'Check the scan settings' }));
       if (res.quantity === 'ionisation') ui.notes.appendChild(ux.callout('note', 'A chamber in an electron beam reads ionisation, not dose. The depth of 50% ionisation (I50) is deeper than the depth of 50% dose (R50) by about 3%, and the water-to-air stopping-power ratio changes with depth, so the dose curve is not the ionisation curve. Turn on “Convert ionisation to dose” to apply the TG-51 relation for R50 and the stopping-power ratio at each depth (computed by this program from its own electron fluence and stopping powers; an estimate).', { title: 'Ionisation is not dose' }));

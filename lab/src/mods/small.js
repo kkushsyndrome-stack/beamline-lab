@@ -261,7 +261,7 @@
 
   // ---------- the page ----------
   const TABS = [['lcpe', 'Equilibrium'], ['occlusion', 'Occlusion'], ['averaging', 'Averaging'], ['fwhm', 'Field size'], ['detectors', 'Detectors'], ['output', 'Output factor'], ['centring', 'Centring'], ['msr', 'Reference'], ['own', 'My readings']];
-  const DEF = { tab: 'lcpe', beam: 'x6', w: 1, src: 0.15, scd: 40, field: 1, shape: 'square', det: 'ic125', group: 'solid', cav: 'aluminium', cavw: 0.6, dsize: 0.6, a: 1.1, b: 0.9, circ: 0.75, tprs: 0.65, S: 6, points: [], cavs: [], ex: null, cen: null };
+  const DEF = { tab: 'lcpe', beam: 'x6', w: 1, src: 0.15, scd: 40, field: 1, shape: 'square', det: 'ic125', group: 'solid', cav: 'aluminium', cavw: 0.6, dsize: 0.6, a: 1.1, b: 0.9, circ: 0.75, tprs: 0.65, S: 6, points: [], cavs: [], ex: null, cen: null, plane: 'cross', probe: 0 };
   const PRESET = { lcpe: { tab: 'lcpe', beam: 'x6', w: 1 }, occlusion: { tab: 'occlusion', src: 0.2, scd: 40, field: 0.5, shape: 'square' }, averaging: { tab: 'averaging', beam: 'x6', field: 1, det: 'ic125' },
     fwhm: { tab: 'fwhm', beam: 'x6', src: 0.15, scd: 40, field: 0.5 }, detectors: { tab: 'detectors', beam: 'x6', field: 1, group: 'solid', cav: 'aluminium', cavw: 0.6 }, output: { tab: 'output' }, centring: { tab: 'centring', beam: 'x6', field: 0.5, det: 'diodeu' }, msr: { tab: 'msr', S: 6, tprs: 0.65 }, own: { tab: 'own', beam: 'x6' } };
   const st = Object.assign({}, DEF);
@@ -315,7 +315,7 @@
     } catch (e) { /* the card stays as it was */ }
   }
   let REFRESH = null, STG = null;
-  const save = () => { BL.store.set('small', { tab: st.tab, beam: st.beam, w: st.w, src: st.src, scd: st.scd, field: st.field, shape: st.shape, det: st.det, group: st.group, cav: st.cav, cavw: st.cavw, dsize: st.dsize, a: st.a, b: st.b, circ: st.circ, tprs: st.tprs, S: st.S, points: st.points.slice(-40), cavs: st.cavs.slice(-40), ex: st.ex }); if (REFRESH) REFRESH(); };
+  const save = () => { BL.store.set('small', { tab: st.tab, plane: st.plane, probe: st.probe, beam: st.beam, w: st.w, src: st.src, scd: st.scd, field: st.field, shape: st.shape, det: st.det, group: st.group, cav: st.cav, cavw: st.cavw, dsize: st.dsize, a: st.a, b: st.b, circ: st.circ, tprs: st.tprs, S: st.S, points: st.points.slice(-40), cavs: st.cavs.slice(-40), ex: st.ex }); if (REFRESH) REFRESH(); };
   let charts = [], cleanup = null;
   const dropCharts = () => { for (const c of charts) c.destroy(); charts = []; };
   function chart(box, spec, opts) { const el = h('div'); box.appendChild(el); const c = new BL.Chart(el, opts || { aspect: 0.5, maxH: 290 }); c.set(spec); charts.push(c); return c; }
@@ -842,21 +842,38 @@
   const BUILD = { own: tabOwn, lcpe: tabLcpe, occlusion: tabOcclusion, averaging: tabAveraging, fwhm: tabFwhm, detectors: tabDetectors, output: tabOutput, centring: tabCentring, msr: tabMsr };
   BL.addStyle('small', '.small-eq { font-family: var(--font-m); font-size: 13px; background: var(--well); border-radius: var(--r-s); padding: 8px 12px; overflow-x: auto; white-space: nowrap; max-width: 100%; }');
   // the profile of the field on the stage, with the detector drawn at its true width
+  const stageWidth = () => st.tab === 'lcpe' ? st.w : st.field;
+  const stageModel = b => st.tab === 'lcpe' ? { kern: KERN[b.spec], w: st.w, wy: Infinity, sp: 0 } : fieldOf(KERN[b.spec], st.field, st.src, st.scd);
+  // Coordinates stay in the field frame: x is crossline, y inline. Changing scan
+  // plane changes the traversed coordinate, not the detector's physical orientation.
+  const scanPoint = (plane, along, across) => plane === 'inline' ? [across, along] : [along, across];
+  function probeSample(F, det, plane, along, across) {
+    const [x, y] = scanPoint(plane, along, across);
+    return { x, y, along, across, width: det.face === 'rect' ? (plane === 'inline' ? det.ly : det.lx) : det.d,
+      point: dose(F, x, y) / dose(F, 0, 0), detector: detMean(det, F, x, y) / detMean(det, F, 0, 0) };
+  }
+  function stageSnapshot() {
+    const b = beamOf(st.beam), F = stageModel(b), det = detOf(st.det), plane = st.plane || 'cross', cen = st.tab === 'centring' && st.cen;
+    const along = cen ? (plane === 'inline' ? cen.oy : cen.ox) : (st.probe || 0), across = cen ? (plane === 'inline' ? cen.ox : cen.oy) : 0;
+    const half = stageWidth() / 2 + 1.2, sample = probeSample(F, det, plane, along, across), pts = [];
+    for (let i = 0; i <= 240; i++) { const at = -half + 2 * half * i / 240, [x, y] = scanPoint(plane, at, across); pts.push([at, dose(F, x, y) / dose(F, 0, 0)]); }
+    return { b, F, det, plane, half, sample, pts };
+  }
   function drawProfile(c, s) {
-    const b = beamOf(st.beam), F = fieldOf(KERN[b.spec], st.field, st.src, st.scd), det = detOf(st.det), W = s.w, H = s.h;
-    const half = st.field / 2 + 1.2, x0 = 44, x1 = W - 18, y0 = H - 38, y1 = 26, X = x => x0 + (x + half) / (2 * half) * (x1 - x0), Y = v => y0 - v * (y0 - y1) / 1.08, norm = dose(F, 0, 0);
+    const { b, F, det, plane, half, sample, pts } = stageSnapshot(), W = s.w, H = s.h;
+    const x0 = 44, x1 = W - 18, y0 = H - 38, y1 = 26, X = x => x0 + (x + half) / (2 * half) * (x1 - x0), Y = v => y0 - v * (y0 - y1) / 1.08, norm = dose(F, 0, 0);
     const ink = BL.css('--screen-ink'), dim = BL.css('--screen-dim'), lamp = BL.css('--lamp'), line = BL.css('--screen-line');
     c.strokeStyle = line; c.lineWidth = 1; c.beginPath(); for (const v of [0.2, 0.5, 0.8, 1]) { c.moveTo(x0, Math.round(Y(v)) + 0.5); c.lineTo(x1, Math.round(Y(v)) + 0.5); } c.stroke();
-    const pts = []; for (let i = 0; i <= 240; i++) { const x = -half + 2 * half * i / 240; pts.push([x, dose(F, x, 0) / norm]); }
+    const dw = sample.width, at = sample.along;
     c.save(); c.fillStyle = lamp; c.globalAlpha = 0.16; c.beginPath(); c.moveTo(X(-half), y0); pts.forEach(p => c.lineTo(X(p[0]), Y(p[1]))); c.lineTo(X(half), y0); c.closePath(); c.fill(); c.restore();
     c.strokeStyle = lamp; c.lineWidth = 2; c.beginPath(); pts.forEach((p, i) => { if (i) c.lineTo(X(p[0]), Y(p[1])); else c.moveTo(X(p[0]), Y(p[1])); }); c.stroke();
     let l = NaN, r = NaN; for (let i = 1; i < pts.length; i++) { if (pts[i - 1][1] < 0.5 && pts[i][1] >= 0.5) l = pts[i][0]; if (pts[i - 1][1] >= 0.5 && pts[i][1] < 0.5) r = pts[i][0]; }
-    const dw = detSize(det);
-    c.save(); c.fillStyle = ink; c.globalAlpha = 0.28; c.fillRect(X(-dw / 2), y1, X(dw / 2) - X(-dw / 2), y0 - y1); c.restore(); c.strokeStyle = ink; c.lineWidth = 1; c.strokeRect(X(-dw / 2) + 0.5, y1 + 0.5, X(dw / 2) - X(-dw / 2), y0 - y1);
-    s.text(det.short + ', ' + fmt.fix(dw * 10, 1) + ' mm wide', X(0), y1 - 8, { size: 11, color: ink, align: 'center' });
+    c.save(); c.fillStyle = ink; c.globalAlpha = 0.28; c.fillRect(X(at - dw / 2), y1, X(at + dw / 2) - X(at - dw / 2), y0 - y1); c.restore(); c.strokeStyle = ink; c.lineWidth = 1; c.strokeRect(X(at - dw / 2) + 0.5, y1 + 0.5, X(at + dw / 2) - X(at - dw / 2), y0 - y1);
+    s.text(det.short + ', ' + fmt.fix(dw * 10, 1) + ' mm wide', X(at), y1 - 8, { size: 12, color: ink, align: 'center' });
     if (isFinite(l) && isFinite(r)) s.dim(X(l), Y(0.5), X(r), Y(0.5), 'FWHM ' + fmt.fix((r - l) * 10, 1) + ' mm', { labelGap: -10 });
     s.axis({ edge: 'bottom', from: Math.ceil(-half), to: Math.floor(half), at: -half, label: 'Position', unit: 'cm' });
-    s.text('Relative dose on the axis', 8, 16, { size: 11, color: dim, halo: false });
+    const val = sample.point; c.fillStyle = ink; c.beginPath(); c.arc(X(at), Y(val), 4, 0, 2 * Math.PI); c.fill();
+    s.text((plane === 'cross' ? 'Crossline' : 'Inline') + ' at 10 cm depth; analytic fit', 8, 16, { size: 12, color: dim, halo: false });
   }
   BL.views.small = {
     enter(root, arg) {
@@ -880,17 +897,23 @@
       const tl = {
         eq: BL.ui.tile({ id: 'small-tile-eq', label: 'Dose to collision kerma on the axis', unit: '%', format: x => fmt.fix(x, 1) }),
         fwhm: BL.ui.tile({ id: 'small-tile-fwhm', label: 'Field size, FWHM', unit: 'mm', format: x => fmt.fix(x, 1) }),
+        point: BL.ui.tile({ id: 'small-tile-point', label: 'Point on plotted dose profile', unit: '% of central dose' }),
+        reading: BL.ui.tile({ id: 'small-tile-reading', label: 'Detector at selected position', unit: '% of centred reading' }),
         kv: BL.ui.tile({ id: 'small-tile-kvol', label: 'Volume averaging, this detector', unit: '', format: x => fmt.fix(x, 3) }),
         lcpe: BL.ui.tile({ id: 'small-tile-lcpe', label: 'Lateral equilibrium range of this beam', unit: 'cm', format: x => fmt.fix(x, 2) }) };
       for (const k of Object.keys(tl)) wb.tiles.appendChild(tl[k]);
       REFRESH = () => {
-        const b = beamOf(st.beam), F = fieldOf(KERN[b.spec], st.field, st.src, st.scd), det = detOf(st.det), norm = dose(F, 0, 0); let l = NaN, r = NaN, p0 = null;
-        const half = st.field / 2 + 1.2; for (let i = 0; i <= 240; i++) { const x = -half + 2 * half * i / 240, v = dose(F, x, 0) / norm; if (p0 !== null) { if (p0 < 0.5 && v >= 0.5) l = x; if (p0 >= 0.5 && v < 0.5) r = x; } p0 = v; }
-        tl.eq.update({ value: 100 * equilibrium(F), sub: 'field ' + fmt.sig(st.field, 3) + ' cm, ' + b.name });
-        tl.fwhm.update({ value: 10 * (r - l), sub: 'collimator setting ' + fmt.sig(10 * st.field, 3) + ' mm' });
+        const { b, F, det, plane, sample } = stageSnapshot();
+        const centred = at => { const [x, y] = scanPoint(plane, at, 0); return dose(F, x, y); };
+        const unlimited = !isFinite(plane === 'inline' ? wyOf(F) : F.w), width = unlimited ? Infinity : fwhmOf(centred);
+        const position = 'Position ' + fmt.fix(sample.along, 3) + ' cm; x ' + fmt.fix(sample.x, 3) + ', y ' + fmt.fix(sample.y, 3) + ' cm';
+        tl.point.update({ value: fmt.fix(100 * sample.point, 2), sub: position + '; fitted model, no sampling uncertainty' });
+        tl.reading.update({ value: fmt.fix(100 * sample.detector, 2), sub: position + '; volume mean, no sampling uncertainty' });
+        tl.eq.update({ value: 100 * equilibrium(F), sub: 'field ' + fmt.sig(stageWidth(), 3) + ' cm, ' + b.name });
+        tl.fwhm.update({ value: unlimited ? 'unbounded' : 10 * width, unit: unlimited ? '' : 'mm', sub: plane + ' through the field centre' });
         tl.kv.update({ value: kvol(det, F), sub: det.short + ': above 1 reads low' });
         tl.lcpe.update({ value: lcpeRange(b.tpr), sub: 'TPR20,10 ' + (isFinite(b.tpr) ? fmt.fix(b.tpr, 3) : 'not given') });
-        canvas.setAttribute('aria-label', 'Profile of a ' + fmt.sig(st.field, 3) + ' cm square field of ' + b.name + ' with a ' + det.short + ' drawn at its true width.');
+        canvas.setAttribute('aria-label', 'Profile of a ' + fmt.sig(stageWidth(), 3) + (st.tab === 'lcpe' ? ' cm strip field of ' : ' cm square field of ') + b.name + ' with a ' + det.short + ' drawn at its true width, ' + st.plane + ' plane at 10 cm depth, position ' + fmt.fix(sample.along, 3) + ' cm, x ' + fmt.fix(sample.x, 3) + ', y ' + fmt.fix(sample.y, 3) + ' cm; detector width along scan ' + fmt.fix(10 * sample.width, 2) + ' mm. Point marker is dose at the detector centre; detector tile is its volume mean. Analytic fit; sampling uncertainty is not estimated.');
         stg.redraw();
       };
       const tabs = BL.ui.tabs({ id: 'small-tab', items: TABS, value: st.tab, label: 'Small-field pages', onChange: t => show(t) });
@@ -902,6 +925,7 @@
         wb.rail.appendChild(BL.ui.group('Machine and beam', [BL.ui.select({ id: 'small-mbeam', label: 'Photon beam', items: machGroups(list), value: b.id, onChange: v => { st.beam = v; save(); show(st.tab); } }),
           h('p', { class: 'ui-hint', id: 'small-beaminfo', text: (mc ? (mc.vendor === 'Generic' ? mc.model : mc.vendor + ' ' + mc.model) + '. ' : '') + (isFinite(b.tpr) ? 'TPR20,10 ' + fmt.fix(b.tpr, 3) + '. ' : '') + (b.model && b.model.matched ? b.model.matched : '') }),
           BL.machines && BL.machines.notice ? BL.ui.notice({ id: 'small-mach' }) : null], { id: 'small-g-beam' }));
+        wb.rail.appendChild(BL.ui.group('Profile probe', [BL.ui.seg({ id: 'small-plane', label: 'Scan plane at 10 cm depth', items: [['cross', 'Crossline'], ['inline', 'Inline']], value: st.plane, onChange: v => { st.plane = v; save(); } }), BL.ui.slider({ id: 'small-probe', label: 'Detector position (centring page uses its scan position)', unit: 'cm', min: -2, max: 2, step: 0.01, value: st.probe, onChange: v => { st.probe = v; save(); } })]));
         wb.rail.appendChild(BL.ui.group('Your own readings', [h('p', { class: 'ui-hint', text: 'Output factors from your own detector readings, with volume-averaging correction and daisy-chaining, are on the “Your readings” page.' }), BL.ui.button({ id: 'small-goown', label: 'Open the page', icon: 'arrow-right', size: 'small', onClick: () => show('own') })], { id: 'small-g-own' }));
       }
       function show(t) {
@@ -924,7 +948,7 @@
     { id: 'fwhm', title: 'Field size: FWHM against the collimator setting' }, { id: 'detectors', title: 'Detectors in a 1 cm field, and a dense cavity on the bench' }, { id: 'output', title: 'Exercise: output factor of a 1 cm field' },
     { id: 'centring', title: 'Centring a diode in a 0.5 cm field' }, { id: 'msr', title: 'Machine-specific reference field and beam quality' }]);
 
-  BL.small = { missions: MISSIONS, ownOutput: ownOutput, ownSample: ownSample, guessDet: guessDet, own: OWN, ownIngest: ownIngest, ownClear: ownClear, machGroups: machGroups, occlusion: occlusion, volumeAverage: volumeAverage, eqSquare: eqSquare, lcpeRange: lcpeRange, smallLimit: smallLimit, tpr10: tpr10, lcpeEngine: lcpeEngine,
+  BL.small = { scanPoint: scanPoint, probeSample: probeSample, stageSnapshot: stageSnapshot, missions: MISSIONS, ownOutput: ownOutput, ownSample: ownSample, guessDet: guessDet, own: OWN, ownIngest: ownIngest, ownClear: ownClear, machGroups: machGroups, occlusion: occlusion, volumeAverage: volumeAverage, eqSquare: eqSquare, lcpeRange: lcpeRange, smallLimit: smallLimit, tpr10: tpr10, lcpeEngine: lcpeEngine,
     edge: edge, avgEdge: avgEdge, fwhmOf: fwhmOf, penOf: penOf, dose: dose, kerma: kerma, equilibrium: equilibrium, scatterShare: scatterShare, fieldOf: fieldOf, profileFn: profileFn,
     detMean: detMean, kvol: kvol, reading: reading, kModel: kModel, detectors: DETS, KERNELS: KERN, SD: SD, SK: SK, WIDTHS: WIDTHS,
     makeSweep: makeSweep, sweep: sweep, stripScene: stripScene, cavityScene: cavityScene, exWork: exWork, exTruth: exTruth, newEx: newEx, state: st };

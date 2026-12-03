@@ -547,16 +547,54 @@
     }
     // a PNG of the chart with its legend, at twice the size on screen; resolves with the blob (and starts a download)
     downloadPNG(noSave) {
-      const w = this.lastW || this.el.clientWidth || 640, H = this.lastH || 320, k = 2, cv = document.createElement('canvas');
-      const names = this.spec ? this.visible(this.spec.series).filter(s => s.name) : [], lh = names.length ? 24 : 0;
-      cv.width = Math.round(w * k); cv.height = Math.round((H + lh + 12) * k);
-      const c = cv.getContext('2d');
+      // Export at a readable intrinsic size, independently of a narrow rail or phone.
+      const w = Math.max(640, this.lastW || this.el.clientWidth || 640), k = 2;
+      const spec = this.spec, D = spec && spec.diff && spec.diff.series ? spec.diff : null;
+      const main = Math.round(Math.max(this.minH, Math.min(this.maxH, w * this.aspect)));
+      const H = main + (D ? Math.round(Math.max(110, main * (D.share || 0.42))) : 0);
+      const cv = document.createElement('canvas'), c = cv.getContext('2d');
+      const fb = BL.css('--font-b'), ink = BL.css(this.screen ? '--screen-ink' : '--ink-2');
+      const entries = spec ? this.visible(spec.series).filter(s => s.name).map(s => ({ series: s, prefix: '' })) : [];
+      if (D) for (const s of this.visible(D.series).filter(s => s.name)) entries.push({ series: s, prefix: 'Residual: ' });
+      // Measure before resizing: every legend entry owns its rows, including long names.
+      c.font = '12px ' + fb;
+      const wrap = (value, max) => {
+        const lines = []; let line = '';
+        for (const word of String(value).split(/\s+/)) {
+          if (line && c.measureText(line + ' ' + word).width > max) { lines.push(line); line = ''; }
+          if (c.measureText(word).width > max) {
+            for (const ch of Array.from(word)) { if (line && c.measureText(line + ch).width > max) { lines.push(line); line = ''; } line += ch; }
+          } else line += (line ? ' ' : '') + word;
+        }
+        if (line) lines.push(line);
+        return lines;
+      };
+      const title = spec && spec.label ? wrap(spec.label, w - 32) : [];
+      const legend = entries.map(e => ({ series: e.series, lines: wrap(e.prefix + e.series.name + (e.series.band ? (e.series.bandStyle === 'bars' ? ' (uncertainty bars)' : ' (uncertainty band)') : ''), w - 76) }));
+      const top = 12 + title.length * 18 + (title.length ? 8 : 0);
+      const legendH = legend.reduce((n, e) => n + Math.max(22, e.lines.length * 17 + 5), 0);
+      const offset = top + legendH + 8;
+      cv.width = Math.round(w * k); cv.height = Math.round((H + offset + 12) * k);
       c.setTransform(k, 0, 0, k, 0, 0);
-      c.fillStyle = BL.css(this.screen ? '--screen' : '--surface') || '#fff'; c.fillRect(0, 0, w, H + lh + 12);
-      let x = 12; c.font = '12px ' + BL.css('--font-b'); c.textBaseline = 'middle';
-      for (const s of names) { c.fillStyle = this.col(s.color); c.fillRect(x, 12, 16, 3); c.fillStyle = BL.css(this.screen ? '--screen-ink' : '--ink-2'); c.fillText(s.name, x + 22, 13.5); x += 30 + c.measureText(s.name).width; }
-      c.translate(0, lh + 6);
-      this.render(c, w, H, k, true);
+      c.fillStyle = BL.css(this.screen ? '--screen' : '--surface') || '#fff'; c.fillRect(0, 0, w, H + offset + 12);
+      c.font = '12px ' + fb; c.textBaseline = 'top'; c.fillStyle = ink;
+      title.forEach((line, i) => c.fillText(line, 16, 12 + i * 18));
+      let y = top;
+      for (const entry of legend) {
+        const s = entry.series, colour = this.col(s.color), mid = y + 8;
+        if (s.band && s.bandStyle !== 'bars') { c.globalAlpha = 0.18; c.fillStyle = colour; c.fillRect(16, mid - 5, 30, 10); c.globalAlpha = 1; }
+        c.strokeStyle = colour; c.fillStyle = colour; c.lineWidth = s.width || 2;
+        c.setLineDash(s.dash || []); c.beginPath(); c.moveTo(16, mid); c.lineTo(46, mid); c.stroke(); c.setLineDash([]);
+        if (s.band && s.bandStyle === 'bars') { c.lineWidth = 1.2; c.beginPath(); c.moveTo(31, mid-6); c.lineTo(31,mid+6); c.moveTo(27,mid-6); c.lineTo(35,mid-6); c.moveTo(27,mid+6); c.lineTo(35,mid+6); c.stroke(); }
+        if (s.markers) { c.beginPath(); if (s.markers === 'square') c.rect(28,mid-3,6,6); else if (s.markers === 'diamond') { c.moveTo(31,mid-4); c.lineTo(35,mid); c.lineTo(31,mid+4); c.lineTo(27,mid); c.closePath(); } else if (s.markers === 'triangle') { c.moveTo(31,mid-4); c.lineTo(35,mid+3); c.lineTo(27,mid+3); c.closePath(); } else c.arc(31,mid,3,0,Math.PI*2); c.fill(); }
+        c.fillStyle = ink; entry.lines.forEach((line,i) => c.fillText(line, 58, y+i*17));
+        y += Math.max(22, entry.lines.length*17+5);
+      }
+      c.translate(0, offset);
+      // render uses mainH and updates pointer transforms; an export must not change the live chart.
+      const previous = { mainH: this.mainH, geo: this.geo, map: this.map };
+      try { this.mainH = main; this.render(c, w, H, k, true); }
+      finally { this.mainH = previous.mainH; this.geo = previous.geo; this.map = previous.map; }
       const slug = String((this.spec && (this.spec.file || this.spec.label)) || 'chart').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'chart';
       return new Promise(res => {
         const done = blob => {

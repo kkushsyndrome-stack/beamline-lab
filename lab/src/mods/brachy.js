@@ -455,7 +455,7 @@
     ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(c1[0], c1[1]); ctx.stroke(); ctx.setLineDash([]);
     ctx.strokeStyle = dim; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(pp[0], pp[1]); ctx.moveTo(bot[0], bot[1]); ctx.lineTo(pp[0], pp[1]); ctx.stroke();
     ctx.strokeStyle = BL.css('--ss1') || '#6fb1ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(pp[0], pp[1]); ctx.stroke();
-    ctx.strokeStyle = acc; ctx.lineWidth = Math.max(5, S.len(L)); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(bot[0], bot[1]); ctx.stroke(); ctx.lineCap = 'butt';
+    ctx.strokeStyle = acc; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(bot[0], bot[1]); ctx.stroke(); ctx.lineCap = 'butt';
     ctx.fillStyle = BL.css('--ss1') || '#6fb1ff'; ctx.beginPath(); ctx.arc(pp[0], pp[1], 5, 0, 6.2832); ctx.fill();
     ctx.strokeStyle = BL.css('--ss1') || '#6fb1ff'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(o[0], o[1], 30, -Math.PI / 2, -Math.PI / 2 + t, false); ctx.stroke();
     ctx.restore();
@@ -474,7 +474,7 @@
     const cv = h('canvas', { id: 'br-geom', role: 'img', 'aria-label': 'Geometry of the TG-43 line source: active length, point P, distance r and angle θ' }); wb.stage.appendChild(cv);
     const gs = { L: 0.36, r: 1, th: 90, ex: 2 };
     const geo = U().stage(cv, { world: { x0: -1, x1: 4, y0: -2, y1: 2 }, yUp: true, aspect: 0.62, minH: 250, maxH: 420, draw: (c, S) => geomDraw(c, S, gs) });
-    wb.toolbar.appendChild(h('span', { class: 'ui-stage-title', text: 'Line-source geometry, to scale' })); for (const b of geo.tools('br-geom')) wb.toolbar.appendChild(b);
+    wb.toolbar.appendChild(h('span', { class: 'ui-stage-title', text: 'TG-43 geometry: length to scale; width schematic' })); for (const b of geo.tools('br-geom')) wb.toolbar.appendChild(b);
     const holds = [h('div'), h('div'), h('div'), h('div')], charts = [];
     const nameG = () => (st.nuc === 'ir192' && st.gsrc === 'pub' ? 'published fit (mHDR-v2 type)' : st.nuc === 'i125' && st.gsrc === 'pub' ? 'consensus data (TG-43U1)' : 'computed by this program');
     function draw() {
@@ -711,6 +711,11 @@
     ctx.save(); ctx.fillStyle = BL.css('--lamp') || '#e9b44c'; ctx.strokeStyle = BL.css('--screen'); ctx.lineWidth = 1;
     for (const d of res.timed) { if (Math.abs(d.z) > 0.01 && (T.kind === 'implant' || T.kind === 'mould')) continue; const q = S.toScreen(d.x, d.y); ctx.beginPath(); ctx.arc(q[0], q[1], 2 + 4.5 * Math.sqrt(d.t / tmax), 0, 6.2832); ctx.fill(); ctx.stroke(); }
     ctx.restore();
+    const chosen = res.timed[cur.selected || 0], scoring = cur.scoring;
+    if (chosen && scoring) {
+      const a = S.toScreen(chosen.x, chosen.y), b = S.toScreen(scoring.x, scoring.y);
+      ctx.save(); ctx.strokeStyle = BL.css('--ss3'); ctx.lineWidth = 5; const half = res.src.L / 2, end1 = S.toScreen(chosen.x - half * chosen.ax, chosen.y - half * chosen.ay), end2 = S.toScreen(chosen.x + half * chosen.ax, chosen.y + half * chosen.ay); ctx.beginPath(); ctx.moveTo(end1[0], end1[1]); ctx.lineTo(end2[0], end2[1]); ctx.stroke(); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a[0], a[1], 10, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.restore();
+    }
     // dose points: Rx squares, check diamonds with letters
     ctx.save(); ctx.fillStyle = BL.css('--ss1') || '#6fb1ff'; ctx.strokeStyle = BL.css('--screen'); ctx.lineWidth = 1.5;
     for (const q of T.rx.length > 8 ? [] : T.rx) { const o = S.toScreen(q.x, q.y); ctx.fillRect(o[0] - 4.5, o[1] - 4.5, 9, 9); ctx.strokeRect(o[0] - 4.5, o[1] - 4.5, 9, 9); }
@@ -726,14 +731,32 @@
     const st = STATE.plan; if (!st.hand) st.hand = {};
     const ctl = h('div', { class: 'stack' }), ctl2 = h('div', { class: 'stack' }), cv = h('canvas', { id: 'br-plan-cv', role: 'img', 'aria-label': 'Plan plane: applicator, dwell positions, isodoses and dose points' });
     wb.stageEl.style.display = ''; wb.tiles.style.display = ''; wb.stage.appendChild(cv);
-    const cur = { res: null, p: st };
+    const cur = { res: null, p: st, selected: 0, point: 0 };
+    const inspect = h('div', { class: 'stack', id: 'br-p-inspect' }), contribution = h('p', { id: 'br-p-contribution', class: 'small', 'aria-live': 'polite' });
+    wb.rail.appendChild(U().group('Inspect a dwell', [inspect]));
+    wb.stageEl.appendChild(contribution);
+    function inspectDwell(rebuild) {
+      if (!cur.res) return;
+      const rr = cur.res, points = rr.T.rx.concat(rr.T.checks);
+      cur.selected = Math.min(cur.selected, rr.timed.length - 1); cur.point = Math.min(cur.point, points.length - 1);
+      const d = rr.timed[cur.selected], q = points[cur.point], pt = [q.x, q.y, q.z || 0], dg = dwellGeom(d, ...pt);
+      const one = superpose(rr.src, [d], st.SK, [pt])[0], total = superpose(rr.src, rr.timed, st.SK, [pt])[0];
+      cur.scoring = q;
+      if (rebuild || !inspect.children.length) {
+      BL.clear(inspect);
+      inspect.appendChild(U().select({ id: 'br-p-dwell', label: 'Selected dwell', items: rr.timed.map((d, i) => [String(i), 'Dwell ' + (i + 1) + ': ' + fix(d.t, 1) + ' s']), value: String(cur.selected), onChange: v => { cur.selected = +v; inspectDwell(); } }));
+      inspect.appendChild(U().select({ id: 'br-p-point', label: 'Scoring point', items: points.map((q, i) => [String(i), (i < rr.T.rx.length ? 'Rx ' : 'Check ') + (q.name || (i + 1))]), value: String(cur.point), onChange: v => { cur.point = +v; inspectDwell(); } }));
+      }
+      contribution.textContent = 'TG-43 dwell ' + (cur.selected + 1) + ' → ' + (q.name || 'scoring point') + ': r = ' + fix(dg.r, 2) + ' cm, θ = ' + fix(dg.th, 1) + '°, active source length ' + fix(rr.src.L, 2) + ' cm; ' + fix(d.t, 1) + ' s gives ' + fix(one / 100, 4) + ' Gy (' + fix(100 * one / total, 1) + '% of ' + fix(total / 100, 3) + ' Gy from all dwells). Analytic superposition, not an MC tally. Ring and dashed connector mark the selected dwell and point in projection; capsule width is schematic.';
+      stg.redraw();
+    }
     const stg = U().stage(cv, { world: { x0: -6, x1: 6, y0: -5, y1: 5 }, yUp: true, aspect: 0.8, minH: 300, maxH: 560, pad: { l: 10, r: 66, t: 28, b: 24 }, draw: (c, S) => planDraw(c, S, cur) });
     wb.toolbar.appendChild(h('span', { class: 'ui-stage-title', text: 'Planning plane' })); for (const b of stg.tools('br-plan')) wb.toolbar.appendChild(b);
     const outs = wb.tiles, tbls = h('div', { class: 'stack' }), dvh = h('div'), hand = h('div'), notes = h('p', { class: 'small muted' }); let chart = null, res = null;
     function draw() {
       res = planCompute(st); const m = res.m, T = res.T;
       if (st.kind === 'cylinder' && m.coverage >= 0.85) W3.done('brachy-cylinder-cover', { stars: 1 + (m.d90 >= 0.95 ? 1 : 0) + (m.v150 <= 0.15 ? 1 : 0), value: 100 * m.coverage, unit: '% covered' });
-      cur.res = res; cur.p = st; const vv = res.T.view; stg.setWorld({ x0: vv[0], x1: vv[1], y0: vv[2], y1: vv[3] }); cv.setAttribute('aria-label', 'Plan plane for the ' + st.kind + ': ' + fix(res.m.coverage * 100, 0) + '% of the target within the prescription isodose');
+      cur.res = res; cur.p = st; inspectDwell(true); const vv = res.T.view; stg.setWorld({ x0: vv[0], x1: vv[1], y0: vv[2], y1: vv[3] }); cv.setAttribute('aria-label', 'Plan plane for the ' + st.kind + ': ' + fix(res.m.coverage * 100, 0) + '% of the target within the prescription isodose');
       BL.clear(outs);
       outs.appendChild(R('Total dwell time', fix(m.total, 0), 's, today', 'br-p-time')); outs.appendChild(R('Total time', fix(m.total / 60, 1), 'min'));
       outs.appendChild(R('Total reference air kerma', fix(m.trak, 1), 'µGy m²', 'br-p-trak')); outs.appendChild(R('Mean dose at the Rx points', fix(m.meanRx / 100, 3), 'Gy', 'br-p-rx'));
@@ -776,7 +799,7 @@
       ctl2.appendChild(num('br-p-shift', 'Position error', st.shift * 10, 'mm', 0.5, v => { st.shift = v / 10; save(); draw(); }, { min: 0, max: 5 }));
       if (st.kind === 'cylinder') {
         ctl2.appendChild(fieldU('Cylinder diameter', segU('br-p-rc', [[1.25, '2.5 cm'], [1.5, '3 cm'], [1.75, '3.5 cm'], [2, '4 cm']], st.rc, v => { st.rc = +v; save(); ctls(); draw(); })));
-        ctl2.appendChild(fieldU('Active length', segU('br-p-len', [[3, '3 cm'], [4, '4 cm'], [5, '5 cm'], [6, '6 cm']], st.len, v => { st.len = +v; save(); ctls(); draw(); })));
+        ctl2.appendChild(fieldU('Dwell train length', segU('br-p-len', [[3, '3 cm'], [4, '4 cm'], [5, '5 cm'], [6, '6 cm']], st.len, v => { st.len = +v; save(); ctls(); draw(); })));
       }
       if (st.kind === 'tandem') ctl2.appendChild(fieldU('With', segU('br-p-tandem', [['ovoid', 'Ovoids'], ['ring', 'Ring']], st.tandem, v => { st.tandem = v; save(); ctls(); draw(); })));
     }

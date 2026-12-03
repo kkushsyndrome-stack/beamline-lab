@@ -452,3 +452,11 @@ navigation footer on a phone) re-opens it and the keyboard shortcuts, which `?` 
 
 `BL.addStyle` puts its rules in the document head, before the page's own stylesheet. A rule there that must override a
 page rule of the same weight needs one more class (`.qz-card .opt`, `.side-foot .side-help`), not a later position.
+
+### Apparatus, acquisition and results
+
+On the chamber routes, Apparatus reads the active XY material and scoring arrays. Selecting a region connects its outline to its material, dimensions and cell count. Run opens Transport. The source annotation describes how histories start. Display schematic dimensions separately from coordinates used in scoring.
+
+The bench counts each requested acquisition from its starting history. The progress strip freezes that increment on stop or completion, including any batch overshoot. Live trickle can continue to add to the cumulative dose and the exported snapshot. Separate local acquisitions, such as the water-tank scan and MR profile, use their own progress and cancellation controls.
+
+An edited setup needs a fresh result or a visible record of which setup produced the retained result. Give an analytic curve its model name, an imported measurement its origin, and a statistical interval its uncertainty convention. Keep numerical selection available by keyboard as well as directly on the apparatus.

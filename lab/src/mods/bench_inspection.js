@@ -16,7 +16,9 @@
   }
   function labelRegion(scene, n) {
     const r = (scene.regions || []).find(item => item.id === n);
-    return r && r.name || (n ? 'Region ' + n : 'Unassigned');
+    if (!n) return 'Cell score only';
+    if (!r || !r.name) return 'R' + n;
+    return r.name.startsWith('R' + n + ' · ') ? r.name : 'R' + n + ' · ' + r.name;
   }
   // Merge contiguous equal values without rounding magnetic fields or changing material/region indices.
   function encode(values) {
@@ -28,21 +30,22 @@
     }
     return runs;
   }
-  function download(b, log) {
+  function download(b, log, job, phase) {
     const w = b.W;
+    if (b.changed || b.drag) { BL.toast('Finish the geometry edit before saving its scores.'); return; }
     const record = { format:'Beamline Lab bench snapshot 1', version:BL.VERSION, build:BL.BUILD, time:new Date().toISOString(),
       scene:b.scene.id, title:b.scene.title, source:b.src, beams:b.beams, historyCount:w.nPrim,
       model:'2D material grid with 3D particle directions', grid:{ nx:w.nx, ny:w.ny, cellSizeCm:w.h,
         order:'Row-major, x fastest. Arrays use [value, repeat count].', material:encode(w.mat), region:encode(w.reg), bzTesla:encode(w.bz) },
       materialKey:materials().map(m=>[m.index,m.key]), regions:b.scene.regions || [], transport:{},
-      deposition:{ unit:'MeV per cell, total across histories', values:Array.from(w.edep) }, events:log.slice(),
+      acquisition:job ? { status:phase || 'Run in progress', startHistories:job.start, requestedHistories:job.requested,
+        scoredHistories:b.running ? w.nPrim-job.start : job.scored } : null,
+      deposition:{ unit:'MeV per cell, total across histories', weighted:!!w.pt, values:Array.from(w.edep) }, events:log.slice(),
       randomState:'The transport engine does not expose an exact replay seed for this run.' };
     for (const key of ['ecut','thMax','mirrorY','pt','fluReg','specMax','cspecMax','cspecU','colW']) record.transport[key] = w[key];
-    try {
-      const url = URL.createObjectURL(new Blob([JSON.stringify(record)],{type:'application/json'}));
-      const a = h('a',{href:url,download:'beamline-'+b.scene.id+'-snapshot.json'});
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),3000);
-    } catch (e) { BL.toast('The snapshot could not be saved in this browser.'); }
+    record.transport.scoresKerma = !!w.kerma;
+    record.transport.scoresPlane = !!w.colN;
+    BL.save('beamline-'+b.scene.id+'-snapshot.json',JSON.stringify(record),'application/json');
   }
   function inspection(b, host) {
     const status = h('span',{class:'lab-run-status',role:'status'});
@@ -60,11 +63,11 @@
     const yLabel = h('output',{'for':row.id});
     const table = h('div',{class:'lab-section-table'}), checks = h('dl',{class:'lab-checks'});
     const journal = h('ol',{class:'lab-journal','aria-label':'Run events'});
-    panel.appendChild(h('div',{class:'lab-section-head'},h('h3',{text:'Material section'}),ui.button({label:'Save snapshot',icon:'download',size:'small',onClick:()=>download(b,log)})));
+    panel.appendChild(h('div',{class:'lab-section-head'},h('h3',{text:'Material section'}),ui.button({label:'Save snapshot',icon:'download',size:'small',onClick:()=>download(b,log,job,phase)})));
     panel.appendChild(h('div',{class:'lab-section-grid'},h('div',{},plane,h('label',{class:'lab-slice-control',for:row.id},'Slice position',row,yLabel)),checks));
     panel.appendChild(table); panel.appendChild(journal);
     host.appendChild(bar); host.appendChild(panel);
-    let cache = null, job = null, phase = '', lastCount = -1, transient = false;
+    let cache = null, tableRow = -1, job = null, phase = '';
     const add = (event) => {
       if (!b.W) return;
       log.push({time:new Date().toISOString(), event, histories:b.W.nPrim});
@@ -81,20 +84,23 @@
       const ctx=off.getContext('2d'), pix=ctx.createImageData(w.nx,w.ny);
       const palette=m.map(v=>ui.matRGB ? ui.matRGB(v.key) : BL.matColor(v.key));
       const colours=palette.map(v=>Array.isArray(v) ? v : (String(v).match(/[\d.]+/g)||[]).map(Number));
-      let valid = w.mat.length===n, fieldValid = true;
+      let valid = w.mat.length===n, fieldValid = w.bz.length===n, regionsValid = w.reg.length===n;
+      let minField=Infinity, maxField=-Infinity;
       const used=new Set(), scored=new Set();
       for (let i=0;i<n;i++) {
         const key=w.mat[i], col=colours[key]||[128,128,128]; valid=valid&&!!m[key]; fieldValid=fieldValid&&Number.isFinite(w.bz[i]);
+        minField=Math.min(minField,w.bz[i]); maxField=Math.max(maxField,w.bz[i]);
+        regionsValid=regionsValid && w.reg[i]<=BL.B.NREG;
         used.add(key); if (w.reg[i]) scored.add(w.reg[i]);
         const at=i*4; for(let k=0;k<3;k++) pix.data[at+k]=col[k]; pix.data[at+3]=255;
       }
       ctx.putImageData(pix,0,0);
-      return {image:off, valid, fieldValid, used, scored};
+      return {image:off, valid, fieldValid, minField, maxField, regionsValid, used, scored};
     }
     function draw() {
       const w=b.W;
       if (!w||panel.hidden||!cache) return;
-      const y=Math.min(w.ny-1,Math.max(0,Number(row.value)||0)), runs=sample(w,y);
+      const y=Math.min(w.ny-1,Math.max(0,Number(row.value)||0));
       const width=Math.max(180,plane.clientWidth||460), height=Math.min(250,Math.max(150,width*.41)), dpr=Math.min(3,window.devicePixelRatio||1);
       plane.width=Math.round(width*dpr);plane.height=Math.round(height*dpr);plane.style.height=height+'px';
       const c=plane.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
@@ -110,47 +116,62 @@
       c.font='12px '+tone('--font-m');c.fillStyle=tone('--screen-ink');c.fillText(f(w.nx*w.h)+' × '+f(w.ny*w.h)+' cm',12,18);
       c.fillStyle=tone('--screen-dim');c.fillText('XY grid · oblique view',12,height-10);
       yLabel.textContent=f(chosen*w.h)+' cm'; row.setAttribute('aria-valuetext',yLabel.textContent);
+      if (tableRow===y) return;
+      tableRow=y;
+      const runs=sample(w,y);
       BL.clear(table);
       table.appendChild(ui.table({columns:[{key:'span',label:'X interval (cm)'},{key:'material',label:'Material'},{key:'reg',label:'Scoring region'},{key:'field',label:'Bz (T)',num:true}],
         rows:runs.map(r=>({span:f(r.start*w.h)+' – '+f(r.end*w.h),material:materials()[r.mat]?.name||'Unknown',reg:labelRegion(b.scene,r.reg),field:f(r.bz)}))}));
     }
     function rebuild() {
       if (panel.hidden||!b.W) return;
-      const w=b.W; cache=geometry();
+      const w=b.W; if (!cache) cache=geometry();
       BL.clear(checks);
       const check=(key,value)=>{checks.appendChild(h('dt',{text:key}));checks.appendChild(h('dd',{text:value}));};
       check('Grid',w.nx+' × '+w.ny+' cells · '+f(w.h)+' cm');check('Materials',cache.valid?cache.used.size+' assigned':'Check material indices');
-      check('Source',b.beams.length ? (BL.QNAME[b.src.q]||'Configured source')+' · '+(b.src.spec||f(b.src.E)+' MeV'):'No beam configured');
-      check('Magnetic field',cache.fieldValid?'Finite across grid':'Check field values');
-      check('Scoring',cache.scored.size+' named/indexed regions · cell deposition');
+      const energies=[];
+      const sourcesValid=b.beams.length>0 && b.beams.every(beam=>{
+        const lines=beam.lines || [[beam.E,1]];
+        if (!(beam.q in BL.QNAME) || !lines.length || !lines.some(line=>line[1]>0)) return false;
+        for (const [energy,weight] of lines) {
+          if (!Number.isFinite(energy) || energy<=0 || !Number.isFinite(weight) || weight<0) return false;
+          if (weight>0) energies.push(energy);
+        }
+        return true;
+      });
+      const range=(lo,hi,unit)=>f(lo)+(lo===hi?'':' to '+f(hi))+' '+unit;
+      check('Source',sourcesValid ? [...new Set(b.beams.map(beam=>BL.QNAME[beam.q]))].join(' + ')+' · '+range(Math.min(...energies),Math.max(...energies),'MeV') : 'Check beam energies and weights');
+      check('Magnetic field',cache.fieldValid?range(cache.minField,cache.maxField,'T'):'Check field values');
+      check('Scoring',cache.regionsValid?cache.scored.size+' regions + cell deposition':'Check region indices');
       check('Engine',typeof BL.B.run==='function'?'Local Monte Carlo':'Unavailable');
       row.max=String(w.ny-1); draw(); drawLog();
     }
     function refresh() {
       const w=b.W;if (!w) return;
-      if (w.nPrim<lastCount) reset();
-      lastCount=w.nPrim;
       const live=b.show.live, rate=b.running?BL.sim.rate():0;
       const title=b.running?'Run in progress':phase || (live?'Live sampling':'Configured');
-      const progressText=job?BL.fmt.int(job.scored)+' / '+BL.fmt.int(job.target-job.start)+' requested':'';
       if (status.textContent!==title) status.textContent=title;
       bar.setAttribute('data-state',b.running?'active':phase==='Run complete'?'done':'idle');
       if (job && b.running) job.scored=Math.max(0,w.nPrim-job.start);
       progress.hidden=!job;
-      if (job) progress.value=Math.min(1,job.scored/Math.max(1,job.target-job.start));
+      if (job) {
+        progress.value=Math.min(1,job.scored/job.requested);
+        progress.setAttribute('aria-valuetext',BL.fmt.int(job.scored)+' scored of '+BL.fmt.int(job.requested)+' requested');
+      }
       const executor=b.running&&BL.sim.cur?.threaded?' · '+BL.sim.threads+' local workers':'';
-      const eta=b.running&&rate>0?' · ~'+Math.ceil(Math.max(0,job.target-w.nPrim)/rate)+' s left':'';
-      meta.textContent=job?(b.running?BL.fmt.int(job.scored)+' / '+BL.fmt.int(job.target-job.start)+' requested':progressText)+eta+executor+(!b.running&&live?' · live sampling continues':''):
+      const eta=job&&b.running&&rate>0?' · ~'+Math.ceil(Math.max(0,job.requested-job.scored)/rate)+' s left':'';
+      const extra=job && job.scored>job.requested?' · '+BL.fmt.int(job.scored-job.requested)+' extra':'';
+      meta.textContent=job?BL.fmt.int(job.scored)+' scored / '+BL.fmt.int(job.requested)+' requested'+extra+eta+executor+(!b.running&&live?' · live sampling continues':''):
         live?'Preview histories contribute to the tallies':'Ready for a measurement';
     }
-    function reset() { job=null;phase='';lastCount=-1;transient=false; }
-    function changed() { reset();cache=null;log.length=0;if(b.W) row.value=String(Math.floor(b.W.ny/2));add('Configuration loaded');rebuild();refresh(); }
+    function reset() { job=null;phase=''; }
+    function changed() { reset();cache=null;tableRow=-1;log.length=0;if(b.W) row.value=String(Math.floor(b.W.ny/2));add('Configuration loaded');rebuild();refresh(); }
     const off=[b.on('scene',changed),b.on('edit',changed),b.on('source',changed),b.on('resetCounts',()=>{reset();add('Counts reset');refresh();}),
       b.on('state',()=>{
-        if (b.running && BL.sim.cur) {const j=BL.sim.cur;job={start:j.n0,target:j.target,scored:0};phase='';transient=true;add('Run started');}
-        else if (transient&&job) { job.scored=b.W.nPrim-job.start;phase='Run stopped';transient=false;add(phase); }
+        if (b.running && BL.sim.cur) {const j=BL.sim.cur;job={start:j.n0,requested:j.target-j.n0,scored:0};phase='';add('Run started');}
+        else if (job && !phase) { job.scored=b.W.nPrim-job.start;phase='Run stopped';add(phase); }
         refresh();
-      }),b.on('done',()=>{if(job) job.scored=b.W.nPrim-job.start;phase='Run complete';transient=false;add(phase);refresh();}),b.on('update',refresh)];
+      }),b.on('done',()=>{if(job) job.scored=b.W.nPrim-job.start;phase='Run complete';add(phase);refresh();}),b.on('update',refresh),BL.onTheme(draw)];
     row.addEventListener('input',draw);
     const observer=window.ResizeObserver?new ResizeObserver(()=>{if(!panel.hidden)draw();}):null;
     if(observer) observer.observe(plane.parentNode);

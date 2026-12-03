@@ -23,7 +23,7 @@ ok(!!$('#role-chooser'), 'with no role chosen the home page shows the chooser');
 ok(['romp', 'dimp', 'hp'].every(r => !!$('#role-pick-' + r)), 'the chooser offers ROMP, DIMP and Health physics');
 ok(!!$('#role-all') && /everything/i.test(app.text('#role-all')), 'the chooser offers "Show me everything"');
 ok(/ABR Therapeutic/.test(app.text('#role-pick-romp')) && /ABR Diagnostic/.test(app.text('#role-pick-dimp')) && /IAEA/.test(app.text('#role-pick-hp')) && /Health Physics/.test(app.text('#role-pick-hp')), 'each option names its frameworks');
-ok(/changed any time|change it at any time|change it/.test(app.text('#role-chooser')), 'the chooser says the choice can be changed');
+ok(/changed any time|change it|change your pathway at any time/i.test(app.text('#role-chooser')), 'the chooser says the choice can be changed');
 app.click('#home-expand'); const nAllCards = $$('.module').length;
 ok(nAllCards === allMods.length, 'with no role every module is listed (' + nAllCards + ')');
 ok(navGroups().length === new Set(allSecs.map(s => s.group)).size, 'the navigation shows every group with no role');
