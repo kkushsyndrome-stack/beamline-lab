@@ -26,7 +26,7 @@
     bushberg: { kind: 'text', cite: 'Bushberg J T, Seibert J A, Leidholdt E M, Boone J M. The Essential Physics of Medical Imaging. Wolters Kluwer.', checked: true },
     iaeadiag: { kind: 'text', free: true, cite: 'Dance D R, Christofides S, Maidment A D A, McLean I D, Ng K H (eds) (2014). Diagnostic Radiology Physics: A Handbook for Teachers and Students. IAEA, Vienna.', checked: true },
     iaeanm: { kind: 'text', free: true, cite: 'Bailey D L, Humm J L, Todd-Pokropek A, van Aswegen A (eds) (2014). Nuclear Medicine Physics: A Handbook for Teachers and Students. IAEA, Vienna.', checked: false },
-    mcrobbie: { kind: 'text', cite: 'McRobbie D W, Moore E A, Graves M J, Prince M R. MRI from Picture to Proton. Cambridge University Press.', checked: true },
+    mcrobbie: { kind: 'text', cite: 'McRobbie D W, Moore E A, Graves M J, Prince M R (2017). MRI from Picture to Proton, 3rd edition. Cambridge University Press.', checked: true },
     cherry: { kind: 'text', cite: 'Cherry S R, Sorenson J A, Phelps M E. Physics in Nuclear Medicine. Elsevier.', checked: true },
     baltas: { kind: 'text', cite: 'Baltas D, Sakelliou L, Zamboglou N (2007). The Physics of Modern Brachytherapy for Oncology. Taylor and Francis.', checked: false },
     venselaar: { kind: 'text', cite: 'Venselaar J L M, Baltas D, Meigooni A S, Hoskin P J (eds) (2013). Comprehensive Brachytherapy: Physical and Clinical Aspects. CRC Press.', checked: false },

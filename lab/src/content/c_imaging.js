@@ -101,7 +101,7 @@
       'Fat-water shift is 3.5 ppm: 223 Hz at 1.5 T, 447 Hz at 3 T',
       'The 5 gauss (0.5 mT) line is the usual access limit for people with pacemakers',
       'Implants are labelled MR Safe, MR Conditional or MR Unsafe'],
-    links: [['iq-cnr', 'CNR and detectability'], ['imaging', 'Open the imaging lab (MR contrast, k-space, distortion)'], ['mrl', 'Open the MR-linac lab'], ['questions', 'Practise questions']],
+    links: [['mrphys', 'Open the MR physics lab (nine parts, from the picture to the proton)'], ['mrphys-contrast-t1w', 'MR physics lab: image and contrast'], ['mrphys-spins-echo', 'MR physics lab: spins and the echo'], ['iq-cnr', 'CNR and detectability'], ['imaging', 'Open the imaging lab (MR contrast, k-space, distortion)'], ['mrl', 'Open the MR-linac lab'], ['questions', 'Practise questions']],
     scenes: ['ere'], assign: ['ere'], tutorials: ['mrcontrastchoice', 'mrdistortion', 'mrctregistration', 'upgmruni', 'upgmrdist'],
     refs: [['mcrobbie', 'the chapters on NMR, relaxation, k-space, sequences, artifacts and safety'], ['bushberg', 'the chapters on magnetic resonance basics, image acquisition and safety'], ['haacke', 'the chapters on signal and image formation, sequences and artifacts'], ['iaeadiag', 'the chapter on magnetic resonance imaging'], ['hendeeimg', 'the chapters on magnetic resonance'], ['tg284', 'whole report'], ['aapm365', 'section 3.1.3'], ['teap', 'Key Area 7, Topic 7.2']] });
 

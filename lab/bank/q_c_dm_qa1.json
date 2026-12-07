@@ -349,19 +349,19 @@
  },
  {
   "id": "dqa-p04", "t": "qamrus", "kind": "wp", "marks": 8,
-  "q": "Acceptance of a 1.5 T scanner with a volume head coil and the ACR phantom (190 mm diameter) gives the following. Slice thickness (5 mm prescribed): ramp widths a = 52.0 mm and b = 47.5 mm. SNR: mean signal 812.6 in a large ROI and a standard deviation of 5.9 in the same ROI of the difference of two identical images. Uniformity: ROI means 612 (brightest) and 523 (darkest). Ghosting: S = 800 with frequency-direction background means 3.0 and 3.4 and phase-direction means 5.8 and 6.2. Geometry: the phantom diameter measures 187.5 mm. Using AAPM Report 100 (slice thickness within 10%; PIU at least 90%; ghosting ratio 1% or less; distortion at most 2%, and for the ACR programme at most 2 mm), assess each result.",
+  "q": "Acceptance of a 1.5 T scanner with a volume head coil and the ACR phantom (190 mm diameter) gives the following. Slice thickness (5 mm prescribed): ramp widths a = 52.0 mm and b = 47.5 mm. SNR: mean signal 812.6 in a large ROI and a standard deviation of 5.9 in the same ROI of the difference of two identical images. Uniformity: ROI means 612 (brightest) and 523 (darkest). Ghosting: S = 800 with frequency-direction background means 3.0 and 3.4 and phase-direction means 5.8 and 6.2. Geometry: the phantom diameter measures 187.5 mm. Using AAPM Report 100 (slice thickness within 10%; PIU at least 90%; ghosting ratio 1% or less; distortion at most 2%) and, for the geometry, both the 2 mm figure that Report 100 quoted for the ACR programme in 2010 and the ACR large phantom guidance of 2022 (the test fails if a length is more than 3.0 mm from the true value), assess each result and state which edition you applied.",
   "steps": [
    "Slice thickness = ab/(5(a + b)) = 52.0 × 47.5/(5 × 99.5) = 4.96 mm, which is −0.7% of 5 mm: pass.",
    "SNR = √2 S/σ<sub>diff</sub> = 1.414 × 812.6/5.9 = 194.8; no general criterion, so record as the baseline.",
    "PIU = 100[1 − (612 − 523)/(612 + 523)] = 100(1 − 0.0784) = 92.2%: pass (at least 90%).",
    "Ghosting ratio = |(3.0 + 3.4) − (5.8 + 6.2)|/(2 × 800) = 5.6/1600 = 0.35%: pass (1% or less).",
    "Percent distortion = 100(190 − 187.5)/187.5 = 1.33%: passes the 2% criterion.",
-   "The error is 190 − 187.5 = 2.5 mm, which exceeds the ACR 2 mm limit: fails for ACR accreditation purposes, so the two criteria disagree.",
-   "Because the 2.5 mm error is over the ACR limit and this is a measurement of a single dimension, repeat with the phantom carefully aligned, measure in all three planes and at off-centre positions, and ask the vendor to check the gradient calibration.",
+   "The error is 190 − 187.5 = 2.5 mm. Against the 2 mm figure quoted in 2010 it fails (2.5 > 2.0); against the 2022 ACR large phantom limit of 3.0 mm it passes (2.5 < 3.0, a margin of 0.5 mm). State which edition was applied: the current ACR guidance governs accreditation.",
+   "Because the 2.5 mm error is inside the 2022 limit but above the older 2 mm figure, and is a measurement of a single dimension, repeat with the phantom carefully aligned, measure in all three planes and at off-centre positions, and watch the trend; if it grows, ask the vendor to check the gradient calibration.",
    "Record all values as baselines for the QC programme, with coil, sequence and phantom position."
   ],
-  "ans": "Slice thickness 4.96 mm (pass); SNR 194.8 (baseline); PIU 92.2% (pass); ghosting 0.35% (pass); distortion 1.33% passes 2% but the 2.5 mm error fails the ACR 2 mm limit, so repeat and check the gradients.",
-  "x": "Common mistakes: using the ramp widths directly as the thickness, forgetting √2 in the NEMA SNR, dividing by S<sub>max</sub> only in PIU, and judging geometry by percentage alone when the accreditation limit is in millimetres."
+  "ans": "Slice thickness 4.96 mm (pass); SNR 194.8 (baseline); PIU 92.2% (pass); ghosting 0.35% (pass); distortion 1.33% passes 2%; the 2.5 mm error passes the 2022 ACR limit of 3.0 mm but exceeds the 2 mm figure quoted in 2010, so state the edition applied, repeat and watch the trend.",
+  "x": "Common mistakes: using the ramp widths directly as the thickness, forgetting √2 in the NEMA SNR, dividing by S<sub>max</sub> only in PIU, judging geometry by percentage alone when the accreditation limit is in millimetres, and quoting an ACR limit without saying which edition it comes from."
  },
  {
   "id": "dqa-p05", "t": "qamrus", "kind": "wp", "marks": 7,

@@ -1,0 +1,923 @@
+[
+  {
+    "id": "mrp-001",
+    "t": "mri",
+    "lv": 1,
+    "q": "A spoiled gradient-echo image is acquired with a short TR and a short TE. What happens to the weighting when the flip angle is raised from 5° to 70°?",
+    "o": [
+      "T1 weighting increases, because the signal then depends on how much magnetisation has recovered",
+      "T2 weighting increases, because a larger flip angle puts more magnetisation into the transverse plane, where it decays with T2",
+      "The weighting does not change and only the overall signal level rises, because TE alone sets the weighting",
+      "T1 weighting falls, because a larger flip angle saturates every tissue by the same amount whatever its T1"
+    ],
+    "a": 0,
+    "x": "With a short TR the steady signal is set by how far each tissue recovers between pulses. At 5° only a sliver of the longitudinal magnetisation is used each time, so recovery hardly matters and the image is close to proton-density weighted. At 70° most of it is tipped over; long-T1 tissue stays saturated and looks darker, short-T1 tissue recovers more and looks brighter. T2* contrast is set by TE, which did not change. Saturation depends on T1, so it is not the same for every tissue."
+  },
+  {
+    "id": "mrp-002",
+    "t": "mri",
+    "lv": 2,
+    "q": "In an inversion recovery image reconstructed as magnitude only, two tissues have the same proton density. At the moment of excitation one has longitudinal magnetisation of +0.20 of its equilibrium value and the other has −0.20. How do they appear?",
+    "o": [
+      "The tissue at −0.20 is darker, because its magnetisation still points against the field",
+      "The tissue at −0.20 is brighter, because it has been inverted and has more to recover",
+      "Equally bright, but still distinguishable because the 180° phase difference is shown in the grey scale",
+      "Equally bright and indistinguishable, because magnitude reconstruction discards the sign"
+    ],
+    "a": 3,
+    "x": "The signal amplitude follows the longitudinal magnetisation at the time of the excitation pulse, sign included, but a magnitude image shows only the absolute value. Both tissues therefore have the same brightness, 0.20 of the equilibrium signal. The phase differs by 180°, but a magnitude image does not display phase. This is why a magnitude inversion recovery image can show a bright tissue on either side of its null time, and why a real (phase-sensitive) reconstruction is sometimes used."
+  },
+  {
+    "id": "mrp-003",
+    "t": "mri",
+    "lv": 3,
+    "q": "Inversion recovery is used to null a tissue with T1 = 1000 ms. The repetition time is also 1000 ms, and the longitudinal magnetisation has not fully recovered at the next inversion. Which inversion time nulls the tissue?",
+    "o": [
+      "313 ms",
+      "380 ms",
+      "693 ms",
+      "1000 ms"
+    ],
+    "a": 1,
+    "x": "Setting M<sub>z</sub> = M<sub>0</sub>(1 − 2e<sup>−TI/T1</sup> + e<sup>−TR/T1</sup>) to zero gives TI = T1 ln[2/(1 + e<sup>−TR/T1</sup>)]. With TR = T1 this is 1000 × ln(2/1.368) = 380 ms. The familiar 0.693 T1 = 693 ms holds only when TR is much longer than T1 and the magnetisation starts fully recovered; using it here leaves residual signal. 313 ms comes from a sign slip in the logarithm, and TI = T1 has no basis, since inverted magnetisation crosses zero well before one T1."
+  },
+  {
+    "id": "mrp-004",
+    "t": "mri",
+    "lv": 2,
+    "q": "A rectangular RF pulse of constant amplitude and 1 ms duration tips the magnetisation by 90°. The same amplitude is now applied for 2 ms, on resonance. What is the flip angle?",
+    "o": [
+      "90°, because the flip angle depends only on the amplitude of B<sub>1</sub>, not on how long it is applied",
+      "45°, because a longer pulse spreads the same energy over more time and so tips by less",
+      "360°, because the flip angle grows with the square of the duration",
+      "180°, because the flip angle grows in proportion to the duration at fixed amplitude"
+    ],
+    "a": 3,
+    "x": "On resonance the magnetisation rotates about B<sub>1</sub> at the angular rate γB<sub>1</sub>, so the flip angle is γB<sub>1</sub>τ. Doubling τ at fixed amplitude doubles the angle to 180°. The angle is not set by amplitude alone, nor does it fall with a longer pulse, and it grows linearly, not quadratically, with duration. (Energy deposited does grow with duration, which matters for heating, but it does not set the angle.)"
+  },
+  {
+    "id": "mrp-005",
+    "t": "mri",
+    "lv": 3,
+    "q": "A spin echo with TE = 60 ms is formed in tissue with T2 = 80 ms and T2* = 30 ms; the difference comes from static field inhomogeneity. The echo amplitude, as a fraction of the transverse magnetisation just after the 90° pulse, is closest to",
+    "o": [
+      "0.14",
+      "0.29",
+      "0.47",
+      "0.69"
+    ],
+    "a": 2,
+    "x": "The 180° pulse at TE/2 reverses the phase gained from static field differences, so only irreversible T2 decay remains: exp(−60/80) = 0.47. exp(−60/30) = 0.14 wrongly applies T2*, which describes a gradient echo. 0.29 uses only the reversible part of the decay. 0.69 uses TE/2 instead of TE, but the transverse magnetisation decays for the whole time from excitation to echo."
+  },
+  {
+    "id": "mrp-006",
+    "t": "mri",
+    "lv": 1,
+    "q": "Fully relaxed magnetisation receives an ideal 90° pulse. Which statement describes the magnetisation immediately afterwards?",
+    "o": [
+      "The longitudinal component is zero and the transverse component equals the equilibrium magnetisation",
+      "The longitudinal component is halved and the transverse component is half of the equilibrium value",
+      "The longitudinal component is reversed and there is no transverse component, because the pulse inverts the spins",
+      "The longitudinal component is unchanged but the spins have lost phase coherence, so the signal is zero"
+    ],
+    "a": 0,
+    "x": "A 90° pulse rotates the magnetisation from the z axis into the transverse plane, so M<sub>z</sub> = 0 and |M<sub>xy</sub>| = M<sub>0</sub>, all spins being in phase. A reversed longitudinal component with no transverse part describes a 180° pulse. An equal split between the components would be a 45° pulse, not 90°. Loss of phase coherence follows later through T2 and T2* decay, not instantly at the pulse."
+  },
+  {
+    "id": "mrp-007",
+    "t": "mri",
+    "lv": 1,
+    "q": "In a standard two-dimensional spin echo acquisition, which gradient has a different amplitude in every repetition?",
+    "o": [
+      "The phase-encoding gradient, stepped through one value per k-space line",
+      "The slice-select gradient, stepped so that each repetition excites a neighbouring slice",
+      "The frequency-encoding gradient, stepped so that each line has a different readout frequency",
+      "All three gradients, because each line of k-space needs a new position code"
+    ],
+    "a": 0,
+    "x": "Each repetition fills one line of k-space. The line is chosen by the area of the phase-encoding gradient, which is stepped from a large negative value to a large positive one over the scan. The slice-select and frequency-encoding gradients are the same every time: the first fixes the slab that is excited, and the second makes frequency depend on position during the readout."
+  },
+  {
+    "id": "mrp-008",
+    "t": "mri",
+    "lv": 2,
+    "q": "A slice is 5 mm thick. Without changing the slice-select gradient, which change makes it 2.5 mm?",
+    "o": [
+      "Double the bandwidth of the RF pulse, which means a shorter pulse",
+      "Halve the receiver bandwidth",
+      "Halve the bandwidth of the RF pulse, which means a longer pulse",
+      "Halve the field of view in the readout direction"
+    ],
+    "a": 2,
+    "x": "Slice thickness is the RF bandwidth divided by (γ̄ × gradient strength). With the gradient fixed, thickness is proportional to RF bandwidth, so half the bandwidth gives half the thickness. A narrower-bandwidth pulse is longer, which raises the minimum echo time. The receiver bandwidth and readout field of view act on the readout direction and do not change the slice."
+  },
+  {
+    "id": "mrp-009",
+    "t": "mri",
+    "lv": 3,
+    "q": "During excitation the slice-select gradient is 10 mT/m. The RF carrier is moved 2.0 kHz away from the isocentre frequency (γ̄ = 42.58 MHz/T). By how much does the slice move along the gradient?",
+    "o": [
+      "0.47 mm",
+      "0.75 mm",
+      "2.35 mm",
+      "4.7 mm"
+    ],
+    "a": 3,
+    "x": "The frequency varies along the gradient by γ̄G = 42.58 × 10<sup>6</sup> Hz/T × 0.010 T/m = 425.8 kHz/m, or 0.4258 kHz/mm. A 2.0 kHz offset is therefore 2.0/0.4258 = 4.7 mm. 0.75 mm comes from using the angular constant 2π × 42.58 where the frequency constant is needed, 2.35 mm from halving the result, and 0.47 mm from a factor-of-ten slip with kHz and MHz."
+  },
+  {
+    "id": "mrp-010",
+    "t": "mrsequences",
+    "lv": 2,
+    "q": "A 128 × 128 acquisition is zero filled to 256 × 256 before the Fourier transform. What is the effect?",
+    "o": [
+      "The true spatial resolution doubles, because the image matrix has doubled and each pixel is half the size",
+      "Truncation ringing is removed, because the missing high spatial frequencies have been filled in",
+      "The field of view doubles, because k-space now has twice as many points along each axis",
+      "The pixels are displayed half the size and the image is smoother, but the true resolution is unchanged"
+    ],
+    "a": 3,
+    "x": "Zero filling adds samples of value zero beyond the measured edge of k-space. The extent of k-space actually measured, which fixes resolution, is unchanged, so no new detail is created; the Fourier transform simply interpolates between the original pixel positions. Ringing comes from the abrupt cut-off at the measured edge, which is still there. The field of view is set by the spacing of k-space samples, which also has not changed."
+  },
+  {
+    "id": "mrp-011",
+    "t": "mrsequences",
+    "lv": 3,
+    "q": "Every second phase-encoding line is left out of an acquisition (the k-space extent is unchanged). The head fills the whole original 240 mm field of view in the phase direction. What does the image show?",
+    "o": [
+      "A blurred image with the pixel size doubled, because half of the phase-encoding information is missing",
+      "A cropped image in which anything outside the central 120 mm is lost, with no overlapping signal",
+      "The full image at half the signal-to-noise ratio, because only the amount of noise averaged has changed",
+      "A wrapped image: each point is overlapped by the point 120 mm away, with the pixel size unchanged"
+    ],
+    "a": 3,
+    "x": "Doubling the spacing between k-space lines halves the field of view in the phase direction to 120 mm, because the spacing is 1/FOV. The extent of k-space is unchanged, so resolution and pixel size stay as they were. Signal from outside the 120 mm window is not discarded; it wraps back and adds to the signal 120 mm away. This is the fold-over that parallel imaging then unwraps with coil sensitivity information. Blurring would need the outer lines removed instead."
+  },
+  {
+    "id": "mrp-012",
+    "t": "mrsequences",
+    "lv": 2,
+    "q": "A partial Fourier acquisition collects 5/8 of the phase-encoding lines and fills the rest by conjugate symmetry. Compared with the full acquisition, the scan time and the signal-to-noise ratio are approximately",
+    "o": [
+      "scan time 0.63 and SNR 0.63",
+      "scan time 0.63 and SNR 1.00",
+      "scan time 0.63 and SNR 0.79",
+      "scan time 0.39 and SNR 0.63"
+    ],
+    "a": 2,
+    "x": "The scan time is proportional to the number of lines: 5/8 = 0.625. The signal-to-noise ratio of a 2D scan scales with the square root of the number of samples averaged, so it falls to √0.625 = 0.79. It does not stay at 1.00, because the missing half-lines are estimated from noisy data rather than measured, and it does not fall in proportion to time. A value of 0.39 would square the fraction. The reconstruction can also add some noise amplification, so 0.79 is an upper estimate."
+  },
+  {
+    "id": "mrp-013",
+    "t": "mri",
+    "lv": 2,
+    "q": "A head wider than the field of view wraps around in the phase-encoding direction but not along the readout direction in a conventional acquisition. Why?",
+    "o": [
+      "The readout signal is filtered and oversampled at no cost, but extra phase-encoding lines would lengthen the scan",
+      "The phase-encoding gradient is weaker than the readout gradient, so it cannot distinguish positions outside the field of view",
+      "Tissue outside the field of view is excited by the slice-select gradient only in the phase direction, never in the readout direction",
+      "The readout gradient is on only while signal is received, so signal from outside the field of view has no frequency"
+    ],
+    "a": 0,
+    "x": "Along the readout direction the signal is digitised at a rate higher than needed and passed through a filter that rejects frequencies from outside the field of view, which costs no scan time. In the phase direction each position code needs its own repetition, so extending the sampled range needs more lines and more time; unless the scanner is told to oversample, signal from outside folds into the image. Excitation is by the slice-select gradient and does not depend on the in-plane direction."
+  },
+  {
+    "id": "mrp-014",
+    "t": "mri",
+    "lv": 1,
+    "q": "Moving from 1.5 T to 3 T with the same receiver bandwidth per pixel, how does the displacement of fat relative to water along the readout direction change?",
+    "o": [
+      "It halves, because the signal-to-noise ratio is higher at 3 T and the bandwidth is used better",
+      "It doubles, because the fat-water frequency difference in hertz is proportional to field strength",
+      "It stays the same, because the shift in parts per million does not change with field",
+      "It increases four times, because the field strength has doubled and so has the gradient"
+    ],
+    "a": 1,
+    "x": "The chemical shift is a fixed fraction of the Larmor frequency, so the difference in hertz doubles when the field doubles. The scanner converts frequency to position using the bandwidth per pixel, so the displacement in pixels is the frequency difference divided by that bandwidth and also doubles. The shift in ppm is unchanged, but ppm is not what the readout uses. The gradient strength is not changed by the main field."
+  },
+  {
+    "id": "mrp-015",
+    "t": "mri",
+    "lv": 3,
+    "q": "In a sequentially ordered 2D spin echo scan (TR = 400 ms, 256 phase-encoding steps, one average), breathing changes the signal periodically at 0.25 Hz. The first ghost of the moving structure appears displaced along the phase direction by about",
+    "o": [
+      "1% of the field of view",
+      "2.5% of the field of view",
+      "10% of the field of view",
+      "25% of the field of view"
+    ],
+    "a": 2,
+    "x": "Successive lines are acquired TR apart, so the motion changes the signal by 0.25 Hz × 0.4 s = 0.1 cycles from one line to the next. A phase change of 0.1 cycles per line shifts the ghost by 0.1 of the field of view, which is 25.6 pixels of 256. The matrix size drops out. 25% would use the motion frequency alone, and 1% and 2.5% divide the correct answer by factors with no basis. Further ghosts lie at multiples of 10%, with wrap-around."
+  },
+  {
+    "id": "mrp-016",
+    "t": "mrsequences",
+    "lv": 1,
+    "q": "Which action reduces truncation (Gibbs) ringing next to a sharp edge, at the price of some resolution?",
+    "o": [
+      "Zero fill the data to a larger matrix before reconstruction",
+      "Increase the receiver bandwidth per pixel to speed up the readout",
+      "Taper the outer part of k-space with a smoothing filter",
+      "Swap the phase-encoding and readout directions of the sequence"
+    ],
+    "a": 2,
+    "x": "Ringing arises because the k-space data stop abruptly at the edge of the sampled region. Tapering the outer samples smooths that cut-off and removes most of the ringing, but the weighted edge samples reduce sharpness. Zero filling only interpolates and leaves the cut-off in place. Receiver bandwidth changes noise and chemical shift, not truncation. Swapping directions moves the ringing, not removes it, and is the usual remedy for ghosts and fold-over."
+  },
+  {
+    "id": "mrp-017",
+    "t": "mrsequences",
+    "lv": 1,
+    "q": "In a turbo spin echo sequence, what is the effective echo time?",
+    "o": [
+      "The time of the first echo in the echo train, when the signal is largest",
+      "The time of the last echo in the echo train, when the T2 weighting is greatest",
+      "The average of the times of all the echoes in the train, weighted by amplitude",
+      "The time of the echo that fills the central lines of k-space"
+    ],
+    "a": 3,
+    "x": "Each echo in the train is phase encoded differently and has decayed by a different amount through T2. Contrast is set mainly by the lines near the centre of k-space, so the echo placed there sets the effective echo time. A short effective TE gives proton-density weighting and a long one gives T2 weighting, whichever order the other echoes fill the periphery in. The first, last or mean echo time is not what the image contrast follows."
+  },
+  {
+    "id": "mrp-018",
+    "t": "mrsequences",
+    "lv": 2,
+    "q": "Echo planar images show geometric distortion mainly along the phase-encoding direction. Why?",
+    "o": [
+      "The bandwidth per pixel in that direction is only tens of hertz, so a small off-resonance moves signal several pixels",
+      "The phase-encoding gradient is weaker than the readout gradient and is switched on more slowly, so it gives less accurate positions",
+      "T2* decay along the echo train removes the signal from the edges of the image and so shifts its apparent position",
+      "The odd and even echoes are read in opposite directions, which moves every structure by half a field of view"
+    ],
+    "a": 0,
+    "x": "In echo planar imaging all lines are collected after one excitation, spaced by the echo spacing. The effective bandwidth per pixel along the phase direction is 1/(number of lines × echo spacing), typically tens of hertz, against hundreds in the readout direction. An off-resonance of 100 Hz near an air-tissue boundary or in fat then shifts signal by several pixels. T2* decay blurs the image and the odd-even mismatch gives a half-field-of-view ghost, but neither is the cause of the displacement."
+  },
+  {
+    "id": "mrp-019",
+    "t": "mrsequences",
+    "lv": 3,
+    "q": "A turbo spin echo scan has TR = 3000 ms, 224 phase-encoding lines, 2 averages and an echo train length of 14. What is the scan time?",
+    "o": [
+      "48 s",
+      "96 s",
+      "192 s",
+      "1344 s"
+    ],
+    "a": 1,
+    "x": "Each repetition collects one echo train, so the number of repetitions is lines × averages / train length = 224 × 2 / 14 = 32. The scan time is 32 × 3.0 s = 96 s. 1344 s is what the same scan would take with a train length of 1, and 48 s and 192 s are factors of two away because of a slip with the averages or the train length."
+  },
+  {
+    "id": "mrp-020",
+    "t": "mrsequences",
+    "lv": 1,
+    "q": "What does raising the b-value do in a diffusion-weighted sequence?",
+    "o": [
+      "It increases the signal from tissue where diffusion is restricted and leaves the other tissue unchanged",
+      "It increases sensitivity to molecular motion and lowers the signal, so the signal-to-noise ratio falls",
+      "It reduces T2 weighting by shortening the echo time",
+      "It increases the signal-to-noise ratio, because more gradient area gives a stronger echo"
+    ],
+    "a": 1,
+    "x": "The b-value measures how strongly the gradient pulses encode molecular displacement. The signal is S<sub>0</sub>exp(−b × ADC), so a higher b lowers the signal in every tissue, most of all where diffusion is fast. Restricted tissue is not enhanced, only attenuated less. The long diffusion gradients usually lengthen the echo time, so T2 weighting rises. The signal-to-noise ratio of the image drops as b rises."
+  },
+  {
+    "id": "mrp-021",
+    "t": "mrsequences",
+    "lv": 2,
+    "q": "A lesion is bright on a b = 1000 s/mm<sup>2</sup> image and also bright on the ADC map. What is the most likely explanation?",
+    "o": [
+      "Restricted diffusion, because restricted tissue is always bright on a high-b image",
+      "A noise-floor artefact, because the ADC map is calculated from the b = 0 image only",
+      "T2 shine-through: the lesion has a very long T2 and no restriction of diffusion",
+      "Anisotropic diffusion, because the ADC map shows only the direction of the gradient"
+    ],
+    "a": 2,
+    "x": "Restricted diffusion lowers the ADC, so the lesion would be dark on the ADC map. A lesion that is bright on both has a high ADC, so its brightness on the diffusion-weighted image comes from a long T2 that survived the attenuation: T2 shine-through. The ADC map is calculated from at least two b-values, not only b = 0. Anisotropy changes the ADC with direction, but a trace-weighted map averages over three directions and would not be bright in this way."
+  },
+  {
+    "id": "mrp-022",
+    "t": "mrsequences",
+    "lv": 3,
+    "q": "The signal from a tissue is measured at b = 0 and at b = 1500 s/mm<sup>2</sup>. At the high b-value the true signal is so small that noise in the magnitude image raises its measured mean above the true value. The ADC calculated from the two points is",
+    "o": [
+      "overestimated, because noise adds extra attenuation to the decay and makes the tissue look more mobile",
+      "unbiased, because zero-mean noise cancels in the ratio of the two signals once the image is averaged",
+      "unaffected, because the ADC depends only on the b = 0 signal and on the gradient timing used",
+      "underestimated, because the measured high-b signal is too large and the decay looks too small"
+    ],
+    "a": 3,
+    "x": "Magnitude data cannot be negative, so noise does not average to zero when the true signal is small: a noise-only region has a mean of about 1.25 times the noise standard deviation. The measured S(b) is raised above its true value, the ratio S(0)/S(b) is too small, and so is its logarithm. The ADC is therefore too low. Using a lower maximum b-value, or fitting a model with a noise-floor term, avoids this bias."
+  },
+  {
+    "id": "mrp-023",
+    "t": "mrsequences",
+    "lv": 2,
+    "q": "Why does a trace-weighted diffusion image, made from gradients along three orthogonal directions, not depend on the orientation of a white matter fibre?",
+    "o": [
+      "The sum of the diffusivities along three orthogonal directions does not change when the tensor is rotated",
+      "Fibres are isotropic at the scale of a voxel, so every direction gives the same ADC whichever way they lie",
+      "The gradients are applied at the same time, so their effects on the fibre cancel in the final image",
+      "The three directions are chosen separately for each fibre bundle from a prior scan of the tracts"
+    ],
+    "a": 0,
+    "x": "Along a fibre the diffusivity is high and across it low. For three orthogonal gradient directions the measured values change as the fibre is rotated, but the sum is the trace of the diffusion tensor, which is unchanged by rotation. The trace image therefore shows tissue without the orientation effects, while the individual directions would not. Fibres are not isotropic, and the directions are fixed in advance and applied one after another."
+  },
+  {
+    "id": "mrp-024",
+    "t": "mrsafety",
+    "lv": 2,
+    "q": "An iron object is at the isocentre of a long-bore magnet, where the field is highest. Why is the net translational pull on it small there?",
+    "o": [
+      "The pull depends on the field itself, and the object is saturated, so it is no longer attracted",
+      "The force depends on the gradient of the field, which is nearly zero where the field is at its maximum",
+      "The field lines at the isocentre are perpendicular to the bore, so they push objects sideways, not along the axis",
+      "The gradient coils cancel the static force at the centre of the bore while the scanner is idle"
+    ],
+    "a": 1,
+    "x": "The translational force on a magnetised object follows the gradient of the field, not the field strength: for a saturated object it is proportional to dB/dz and for an unsaturated one to B × dB/dz. Near the centre the field is nearly flat, so the gradient and the force are small. The strongest pull is where the field changes fastest, typically at the bore opening. Torque on an elongated object is another matter and can still be large in the centre. The gradient coils play no role in the static force."
+  },
+  {
+    "id": "mrp-025",
+    "t": "mrsafety",
+    "lv": 3,
+    "q": "A gradient system switches at a slew rate of 200 T/m/s. At a point 0.25 m from the isocentre, what rate of change of magnetic field does the gradient produce?",
+    "o": [
+      "5 T/s",
+      "50 T/s",
+      "500 T/s",
+      "5000 T/s"
+    ],
+    "a": 1,
+    "x": "A linear gradient adds a field G × x at distance x, so the rate of change is (dG/dt) × x = 200 T/m/s × 0.25 m = 50 T/s. The change grows in proportion to distance, which is why the periphery of the body, not the centre, sees the highest dB/dt and the largest induced electric field. 5000 T/s comes from entering 25 as if it were the distance in metres, and 500 and 5 T/s are single-power-of-ten slips."
+  },
+  {
+    "id": "mrp-026",
+    "t": "mrsafety",
+    "lv": 3,
+    "q": "A turbo spin echo sequence has an excitation pulse and a train of refocusing pulses, all with the same shape and duration. The refocusing flip angle is lowered from 180° to 120°, with the same TR, slices and echo number. What does the SAR from the refocusing pulses become?",
+    "o": [
+      "44% of the original",
+      "67% of the original",
+      "82% of the original",
+      "100% of the original (unchanged)"
+    ],
+    "a": 0,
+    "x": "With the pulse shape and duration unchanged, the pulse amplitude is proportional to its flip angle, and the deposited energy is proportional to the amplitude squared. SAR from the refocusing pulses therefore scales as (120/180)<sup>2</sup> = 0.44, or 44%. 67% would treat the energy as proportional to the angle, 82% is the square root, and 100% forgets that the amplitude had to fall for the angle to fall. The whole-sequence SAR also contains the excitation pulse, which has not changed."
+  },
+  {
+    "id": "mrp-027",
+    "t": "mrsafety",
+    "lv": 1,
+    "q": "Why is an oxygen monitor fitted in an MR scanner room?",
+    "o": [
+      "Oxygen in the room is magnetic and its concentration must be kept below a set limit to protect the field homogeneity",
+      "The scanner uses oxygen from the room air as the coolant for the gradient coil windings",
+      "Helium escaping from the magnet can displace the air and lower the oxygen to a dangerous level",
+      "Oxygen levels in the room change the relaxation times of the phantom used for quality assurance"
+    ],
+    "a": 2,
+    "x": "The magnet is cooled with liquid helium, which expands to many hundreds of times its liquid volume as gas. In a quench or a leak the gas can fill the room, displace air and lower the oxygen fraction without any smell or warning. The monitor gives the alarm the senses cannot. Atmospheric oxygen does not disturb the field in any practical way, and the gradient coils are cooled by water or air, not oxygen."
+  },
+  {
+    "id": "mrp-028",
+    "t": "mrsafety",
+    "lv": 1,
+    "q": "What is the main source of acoustic noise during MR imaging?",
+    "o": [
+      "The radiofrequency amplifier, whose cooling fans run at full power throughout every scan",
+      "The cryogenic pump, which circulates helium past the main coil to keep it cold",
+      "The patient table, which moves on its rails with every repetition of the sequence",
+      "The gradient coils, which vibrate when switched current in the static field gives a force"
+    ],
+    "a": 3,
+    "x": "A conductor carrying current in a magnetic field feels a Lorentz force. The gradient coils carry large, rapidly switched currents in the static field, so they flex and tap against their mounting and produce loud sound, especially with fast sequences such as echo planar imaging. Fans and cooling equipment add background but not the loud, sequence-dependent sound. Hearing protection is needed because of the gradient noise."
+  },
+  {
+    "id": "mrp-029",
+    "t": "mrsafety",
+    "lv": 3,
+    "q": "An example implant card (made up for this question) allows scanning at 1.5 T, spatial field gradient up to 10 T/m at the implant, and B<sub>1+rms</sub> up to 2.0 µT. The proposed scan is on a 1.5 T system, the spatial gradient at the implant position is 8 T/m, and the sequence reports B<sub>1+rms</sub> = 2.4 µT. What is the correct decision?",
+    "o": [
+      "Do not scan with this sequence: the B<sub>1+rms</sub> condition is not met",
+      "Scan with this sequence, because two of the three conditions are met",
+      "Scan with this sequence, because the field strength matches and the field strength is the main condition",
+      "Do not scan on this system at all, because the gradient at the implant is close to the limit"
+    ],
+    "a": 0,
+    "x": "Every condition on the card must be met at the same time; there is no weighting and no majority. The field strength and the spatial gradient (8 T/m against 10 T/m) pass, but 2.4 µT exceeds 2.0 µT, so this sequence is not within the conditions. A lower-power version of the sequence, for example a smaller flip angle or longer TR, could be reconsidered, and the site's own procedures and the scanner's displayed value decide. The gradient being near its limit does not matter while it is within it."
+  },
+  {
+    "id": "mrp-030",
+    "t": "mrsafety",
+    "lv": 1,
+    "q": "The MHRA guidance (2026) sets out the static field classification of IEC 60601-2-33 (2022) for patients. A patient is scanned at 3 T. Which operating mode applies to the static field?",
+    "o": [
+      "First level controlled mode, because 3 T is the lowest field of that mode",
+      "Normal mode, because the normal mode extends up to and including 3 T",
+      "Second level controlled mode, because 3 T systems are used for research approval",
+      "No mode applies, because the classification covers only fields above 3 T"
+    ],
+    "a": 1,
+    "x": "In the IEC 2022 classification summarised in the MHRA guidance (2026, Table A2.1), the normal mode for static field extends up to and including 3 T, the first level controlled mode covers fields above 3 T up to 8 T, and the second level applies above 8 T. The ICNIRP 2009 statement places the boundary at 4 T instead, so the standards differ. Whatever the mode, the site's own procedures and the scanner's displayed operating mode decide in practice."
+  },
+  {
+    "id": "mrp-031",
+    "t": "qamrus",
+    "lv": 2,
+    "q": "In the single-image method of measuring signal-to-noise ratio, the standard deviation of the background (air) is divided by 0.655 before use. Where does the factor come from?",
+    "o": [
+      "It corrects for the receiver bandwidth, which is always set to 0.655 of the readout bandwidth in the protocol",
+      "It is the fraction of the phantom covered by the signal region of interest, taken from the region size",
+      "Magnitude noise in air is Rayleigh distributed, and its standard deviation is 0.655 times that of the underlying noise",
+      "It converts from the standard deviation of one pixel to that of the mean of four neighbouring pixels in the image"
+    ],
+    "a": 2,
+    "x": "Noise in the real and imaginary parts of the data is Gaussian with standard deviation σ. The magnitude of a pair is Rayleigh distributed, with mean 1.253σ and a standard deviation of σ√(2 − π/2) = 0.6551σ. Dividing the measured background standard deviation by 0.655 recovers σ. The factor is a property of magnitude data, and it fails where parallel imaging or filtering makes the background noise correlated or non-uniform."
+  },
+  {
+    "id": "mrp-032",
+    "t": "qamrus",
+    "lv": 3,
+    "q": "In a phantom image the mean signal in a large region is 600 (arbitrary units) and the standard deviation in a background region of air is 5.0. By the single-image method (with the Rayleigh factor 0.655), the signal-to-noise ratio is closest to",
+    "o": [
+      "52",
+      "79",
+      "120",
+      "183"
+    ],
+    "a": 1,
+    "x": "The background standard deviation measures 0.655σ, so σ = 5.0/0.655 = 7.63 and SNR = 600/σ = 0.655 × 600/5.0 = 78.6. 120 is the ratio of 600 to 5.0 without the factor. 183 divides by the factor where it should multiply, and 52 applies the factor twice."
+  },
+  {
+    "id": "mrp-033",
+    "t": "qamrus",
+    "lv": 3,
+    "q": "Weekly phantom signal-to-noise ratios fall slowly over eight weeks, from 310 to 285, and every value is still above the lower tolerance. What is the best response?",
+    "o": [
+      "Take no action until a value falls below the lower tolerance, because only the limit matters",
+      "Repeat the measurement with a different phantom and use the higher of the two values",
+      "Raise the lower tolerance to 280 so that the trend no longer needs to be acted on",
+      "Investigate now, because a steady fall suggests a component is degrading before it fails"
+    ],
+    "a": 3,
+    "x": "A control chart is used for more than pass or fail. A monotonic drift of about 8% in eight weeks is unlikely to be chance and often marks a slowly failing coil element, a transmit or receive fault, or a changed protocol. Acting at the trend, with the action level set as a fraction of the way to the limit, allows repair at a convenient time. Waiting for failure wastes the value of the baseline, and choosing the better of two readings or moving the limit hides a real change."
+  },
+  {
+    "id": "mrp-034",
+    "t": "qamrus",
+    "lv": 1,
+    "q": "A weekly signal-to-noise ratio measurement on a phantom is to be repeated unchanged each week. Which change in protocol would alone lower the SNR by a factor of √2?",
+    "o": [
+      "Doubling the receiver bandwidth",
+      "Doubling the number of averages",
+      "Doubling the slice thickness",
+      "Halving the field of view"
+    ],
+    "a": 0,
+    "x": "The signal-to-noise ratio goes as the square root of the number of samples, and the noise in each sample is proportional to the square root of the receiver bandwidth. Doubling the bandwidth therefore lowers SNR by √2. Doubling the averages raises it by √2, and doubling the slice thickness doubles the signal and so raises it. Halving the field of view in both directions, with the matrix unchanged, makes voxels four times smaller in area and lowers SNR fourfold. This is why a QA protocol must fix every such parameter."
+  },
+  {
+    "id": "mrp-035",
+    "t": "qamrus",
+    "lv": 1,
+    "q": "In the ACR large-phantom ghosting test, how is the percent signal ghosting ratio formed from the mean signals in the large central region and in four background regions placed at the top, bottom, left and right?",
+    "o": [
+      "The standard deviation of the four background regions, divided by the mean signal of the large central region",
+      "The absolute difference between (top + bottom) and (left + right), divided by twice the mean signal of the large central region",
+      "The sum of all four background means, divided by the mean signal of the large central region",
+      "The mean of (left + right), divided by the mean of (top + bottom), expressed as a percentage"
+    ],
+    "a": 1,
+    "x": "The ACR large phantom test guidance (2022) defines the ratio as |(top + bottom) − (left + right)|/(2 × large-region mean). Ghosts from phase-direction errors add signal to the background on two opposite sides, so the difference between the pairs isolates them from background signal common to all four regions. The guidance states that the scan fails if the ratio exceeds 0.030 (3.0%). A standard deviation measures noise, not ghost signal, and a plain sum or ratio would respond to the general background level."
+  },
+  {
+    "id": "mrp-036",
+    "t": "qamrus",
+    "lv": 2,
+    "q": "In the ACR slice position test the lengths of two crossed bars differ by 4.0 mm on slice 1. By what distance has the slice moved from its nominal position?",
+    "o": [
+      "4.0 mm, because the difference in bar lengths equals the displacement",
+      "1.0 mm, because the difference is shared between the two bars and the slice",
+      "2.0 mm, because the difference in bar lengths is twice the displacement",
+      "8.0 mm, because the slice thickness doubles the effect"
+    ],
+    "a": 2,
+    "x": "The two wedge-shaped signal bars are tilted in opposite senses, so a displacement of the slice makes one bar longer and the other shorter by the same amount. The difference in their lengths is therefore twice the displacement: 4.0/2 = 2.0 mm. The ACR large phantom test guidance (2022) says the bar-length difference should be 5 mm or less, with up to 7 mm acceptable, and advises 4 mm or less. A difference of 4.0 mm therefore meets even the stricter advice. Equating the difference with the displacement would double the displacement."
+  },
+  {
+    "id": "mrp-w01",
+    "t": "mri",
+    "kind": "sa",
+    "marks": 5,
+    "q": "Explain why a magnitude inversion recovery image can mislead when a tissue is close to its null point at the time of excitation, and describe two ways of dealing with the problem.",
+    "points": [
+      "Inversion turns M<sub>z</sub> to −M<sub>0</sub>; it then recovers through zero at a time that depends on the tissue T1 and the TR.",
+      "The signal amplitude follows M<sub>z</sub> with its sign, but a magnitude reconstruction displays only |M<sub>z</sub>|.",
+      "A tissue just before its null and one just after it can therefore have the same brightness, so the grey scale is not a monotonic function of T1 and contrast can reverse as TI changes.",
+      "Remedy one: reconstruct the real part with a phase reference (phase-sensitive reconstruction), so that negative values are displayed darker than positive ones.",
+      "Remedy two: choose TI so that only the tissue to be suppressed lies at the null, and check that no other tissue of interest passes through its own null at that TI."
+    ],
+    "x": "Inversion recovery turns the magnetisation to −M0, and it then returns through zero as 1 − 2exp(−TI/T1) (for a long TR). The scanner measures a signed quantity, but a magnitude image shows its absolute value, so two tissues with the same size of M<sub>z</sub> and opposite sign look the same. Near a null a small change in TI or T1 changes a tissue from one side of zero to the other without a change of brightness, and the image can show reversed contrast in some tissues. A phase-sensitive (real) reconstruction keeps the sign. The alternative is to use inversion recovery only to null one named tissue and to confirm that nothing else of interest sits close to its own null."
+  },
+  {
+    "id": "mrp-w02",
+    "t": "mri",
+    "kind": "sa",
+    "marks": 6,
+    "q": "Distinguish T2 from T2*, and explain how a spin echo and a gradient echo each form and why only one of them recovers signal lost to static field inhomogeneity.",
+    "points": [
+      "T2 decay is the irreversible loss of phase coherence from random spin-spin interactions and fluctuating local fields.",
+      "T2* decay adds the dephasing from fixed field differences within a voxel, so 1/T2* = 1/T2 + 1/T2′ and T2* is always shorter than T2.",
+      "The fixed field differences give each spin a constant extra frequency, so the phase they cause is reversible.",
+      "Spin echo: a 180° pulse at TE/2 reverses the sign of the accumulated phase, so the static dephasing unwinds and the echo forms at TE.",
+      "Gradient echo: reversing the gradient lobe rephases only the dephasing the applied gradient made; the dephasing from static inhomogeneity continues.",
+      "Hence the spin echo amplitude depends on T2, while the gradient echo amplitude depends on T2* and shows signal loss that grows with TE near air-tissue boundaries."
+    ],
+    "x": "T2 describes irreversible decay of the transverse magnetisation caused by spin-spin interactions. T2* is shorter because fixed differences in the local field spread the precession frequencies within a voxel, and that dephasing can be undone. A 180° pulse at TE/2 reverses the phase each spin has gained, so spins with different fixed frequencies come together again at TE and only T2 decay is left. A gradient echo reverses only the gradient that was applied, so the dephasing from the static field differences carries on, and the echo is attenuated by exp(−TE/T2*). Gradient-echo images therefore lose signal near metal, bone and air, and the loss grows with TE; spin echo images are much less affected."
+  },
+  {
+    "id": "mrp-w03",
+    "t": "mri",
+    "kind": "sa",
+    "marks": 6,
+    "q": "Describe how the signal from a single slice is given a position code in two dimensions. State the role of each of the three gradients and what changes from one repetition to the next.",
+    "points": [
+      "The slice-select gradient is on during a frequency-selective RF pulse, so only the slab whose resonance frequencies lie within the pulse bandwidth is excited; thickness = bandwidth/(γ̄G).",
+      "A rephasing lobe follows, because spins across the slice thickness have dephased during the pulse.",
+      "The phase-encoding gradient is applied briefly before the readout and leaves a phase that depends on position along its direction.",
+      "Its amplitude is stepped by a fixed amount in every repetition, so each repetition samples one line of k-space in the phase direction.",
+      "The frequency-encoding (readout) gradient is on while the signal is received, so frequency depends on position along its direction and the samples along the line give k-space in the readout direction.",
+      "A two-dimensional inverse Fourier transform of the filled data matrix gives the image; the field of view is set by the sampling interval in each direction."
+    ],
+    "x": "A selective RF pulse is played with the slice-select gradient on. Only spins whose frequency lies inside the pulse bandwidth are tipped, so the excited slab has a thickness equal to the bandwidth divided by γ̄ times the gradient. A rephasing lobe follows. A short phase-encoding gradient then leaves each spin with a phase proportional to its position along that axis; in every repetition the amplitude is changed by one step, so successive repetitions are different lines of k-space. During the readout the frequency-encoding gradient makes the precession frequency depend on position, and the sampled signal is one line along the readout axis. When all lines are collected the matrix is inverse Fourier transformed in two dimensions."
+  },
+  {
+    "id": "mrp-w04",
+    "t": "mrsequences",
+    "kind": "sa",
+    "marks": 6,
+    "q": "Compare the information held in the centre and in the periphery of k-space, and describe two ways in which a sequence designer can use this to shorten a scan or to control contrast.",
+    "points": [
+      "The centre holds low spatial frequencies: the overall signal level and the broad contrast between tissues.",
+      "The periphery holds high spatial frequencies: edges and fine detail, with a low signal and a noise level that is the same as elsewhere.",
+      "Removing the periphery gives a blurred image with ringing; removing the centre leaves only edges with little contrast.",
+      "In a turbo spin echo sequence the echo placed on the central lines sets the effective TE, and the order of the other echoes decides the blurring.",
+      "In a contrast-timed acquisition the central lines can be collected at the moment of peak enhancement (centric ordering).",
+      "Partial Fourier collects a little over half of the lines and uses conjugate symmetry for the rest, at a cost of signal-to-noise ratio; a smaller matrix in the periphery trades resolution for time."
+    ],
+    "x": "The centre of k-space contains the low spatial frequencies, which carry the signal level and the contrast between large regions. The periphery holds the high spatial frequencies, which carry edges and fine detail. A designer can therefore decide when the central lines are collected. In turbo spin echo the echo that fills the centre sets the effective echo time; in a dynamic contrast-enhanced scan the centre can be collected first or at peak enhancement. Time can be saved by acquiring fewer lines in the periphery or just over half of k-space with conjugate symmetry (partial Fourier), with some loss of detail or signal-to-noise ratio."
+  },
+  {
+    "id": "mrp-w05",
+    "t": "mri",
+    "kind": "sa",
+    "marks": 5,
+    "q": "Explain the chemical shift artefact of the first kind. How does its size depend on field strength and on receiver bandwidth, and what is the cost of reducing it?",
+    "points": [
+      "Protons in fat precess at a slightly lower frequency than protons in water, by a fixed fraction of the Larmor frequency (a few parts per million).",
+      "The scanner assigns position along the readout direction from frequency, so fat is displaced relative to water in the frequency-encoding direction, not in the phase direction.",
+      "The shift in hertz grows in proportion to field strength, and the displacement in pixels is that shift divided by the bandwidth per pixel.",
+      "At a fat-water boundary the images overlap and leave a bright band on one side and a dark band on the other.",
+      "A higher bandwidth per pixel, or fat suppression, reduces the shift, but the higher bandwidth lowers the signal-to-noise ratio in proportion to 1/√bandwidth."
+    ],
+    "x": "The resonance frequency of fat protons is a few ppm below that of water protons. Because position along the readout axis is read from the frequency, the fat image is displaced along that axis, by the frequency difference in hertz divided by the bandwidth per pixel. The difference in hertz is proportional to B<sub>0</sub>, so the displacement is twice as large at 3 T as at 1.5 T for the same bandwidth. At a boundary the two images overlap, giving a bright band, and separate, giving a dark band. Raising the bandwidth per pixel reduces the shift but costs signal-to-noise ratio, since noise rises with the square root of bandwidth; fat suppression removes the signal instead."
+  },
+  {
+    "id": "mrp-w06",
+    "t": "mrsequences",
+    "kind": "sa",
+    "marks": 5,
+    "q": "Describe how radiofrequency interference produces a zipper artefact, how it looks, and how you would show that its source is outside the scanner and then remove it.",
+    "points": [
+      "A source outside the scanner (or a leak in the room screen) puts a narrow-band signal near the Larmor frequency into the receive chain, for example from a monitor, a light or a door that does not seal.",
+      "The interfering signal is present in every phase-encoding line at the same readout frequency, so after reconstruction it sits at one position in the readout direction.",
+      "It appears as a line or a row of alternating bright and dark dots (a zipper) running across the image along the phase direction, at a position set by the frequency offset, and it does not follow the anatomy.",
+      "To show that the source is external, repeat the scan with the RF transmitter off or with a noise-only acquisition: if the line is still there, it is not from the patient or the sequence.",
+      "Remove it by finding and switching off or moving the source, and by repairing the screening (door contacts, filters, penetration panels); changing the frequency or bandwidth only moves the line, and image processing does not repair the data."
+    ],
+    "x": "Radiofrequency interference is a narrow-band signal picked up by the receive chain, usually through a break in the screening of the scan room or from equipment placed inside it. Because it is present throughout the acquisition at a fixed frequency, it lands at one position in the readout direction in every phase-encoding line, and appears as a line or zipper of dots across the image in the phase direction. It does not depend on the anatomy. A scan with the transmitter off, or a noise scan, that still shows the line points to an external source. The remedy is to find the source, switch it off or move it, and restore the shielding; moving the frequency or the bandwidth only moves the line."
+  },
+  {
+    "id": "mrp-w07",
+    "t": "mrsequences",
+    "kind": "sa",
+    "marks": 6,
+    "q": "Explain why echo planar imaging gives a ghost displaced by half the field of view and large geometric distortion along the phase direction, and give one remedy for each.",
+    "points": [
+      "All lines are collected after one excitation, with the readout gradient alternating in sign, so alternate lines are read in opposite directions and one set must be reversed before reconstruction.",
+      "A small timing error or eddy-current effect shifts the odd lines against the even ones, giving a phase error that alternates line by line.",
+      "An alternating error has a period of two lines, which the Fourier transform turns into a copy displaced by half the field of view (the N/2 ghost).",
+      "The bandwidth per pixel along the phase direction is 1/(number of lines × echo spacing), only tens of hertz.",
+      "An off-resonance of order 100 Hz therefore moves signal by several pixels, and fat, with a shift of hundreds of hertz, by tens of pixels.",
+      "Remedies: a reference scan or calibration to correct the odd-even phase error; shimming, parallel imaging (fewer lines) or fat suppression to limit the distortion."
+    ],
+    "x": "In echo planar imaging the lines of k-space are filled in a zig-zag, so alternate lines are read with opposite gradient polarity. Small timing errors or eddy currents give the odd and even lines a different phase or shift. The alternating pattern has a period of two lines, and its Fourier transform is a copy of the image displaced by half the field of view. The same train means that the effective bandwidth per pixel in the phase direction is 1/(N × echo spacing), a few tens of hertz. A 100 Hz field error then moves signal by several pixels and the fat shift of hundreds of hertz by tens of pixels. Reference scans correct the ghost; shimming, fat suppression and parallel imaging reduce the distortion."
+  },
+  {
+    "id": "mrp-w08",
+    "t": "mrsequences",
+    "kind": "sa",
+    "marks": 6,
+    "q": "Describe how an ADC map is calculated, and how you would decide whether a lesion that is bright on a high b-value image shows restricted diffusion or T2 shine-through.",
+    "points": [
+      "Images are acquired with at least two b-values, one of them near zero, with all other parameters the same.",
+      "The signal follows S = S<sub>0</sub>exp(−b × ADC), so in every pixel ADC = ln(S<sub>0</sub>/S<sub>b</sub>)/b (or the slope of a log-linear fit over several b-values), in mm<sup>2</sup>/s.",
+      "Restricted diffusion has a low ADC, so the lesion is bright on the high-b image and dark on the ADC map.",
+      "T2 shine-through is a bright lesion on the high-b image because of a long T2, but its ADC is normal or high, so it is not dark on the ADC map.",
+      "Compare with the b = 0 (T2-weighted) image: a lesion that is also bright there and bright on the ADC map is shine-through.",
+      "Check that the high-b signal is well above the noise floor, because noise bias lowers the calculated ADC."
+    ],
+    "x": "Two or more images are acquired at different b-values with all other parameters unchanged. Because the signal is S<sub>0</sub>exp(−b × ADC), the ADC in each pixel is the natural logarithm of the ratio of the signals divided by the change in b, or the slope of a straight-line fit to ln S. A lesion bright on the high-b image has either a low ADC (restricted diffusion, dark on the ADC map) or a long T2 that survives the attenuation (shine-through, with a normal or high ADC). The b = 0 image helps, because shine-through lesions are bright on it too. Where the high-b signal is near the noise floor, the measured ADC is biased low and the result should be treated with caution."
+  },
+  {
+    "id": "mrp-w09",
+    "t": "mrsafety",
+    "kind": "sa",
+    "marks": 6,
+    "q": "Describe how switched gradient fields can cause peripheral nerve stimulation, how the risk varies with position and with the sequence, and what the operator and the scanner do to limit it.",
+    "points": [
+      "A changing magnetic field induces an electric field in conducting tissue (Faraday induction); the gradient coils produce a field that changes with time as the gradient is switched.",
+      "The induced field grows with dB/dt, and since the gradient field is proportional to distance from the isocentre, dB/dt and the electric field are highest at the periphery of the body.",
+      "If the induced field is large enough, nerves depolarise: tingling, twitching or, at higher levels, pain.",
+      "The threshold depends on the duration of the stimulus, with fast switching needing a larger dB/dt, and on body part and the individual.",
+      "The scanner estimates dB/dt for the planned sequence and holds it below a fraction of the average perception threshold in the normal operating mode.",
+      "The operator keeps slew rates and amplitudes moderate, avoids loops of cable or limbs in contact, briefs the patient to report sensations and has a way to stop at once."
+    ],
+    "x": "Switching a gradient changes the magnetic field, and Faraday induction gives an electric field in the body that rises in proportion to dB/dt and to distance from the isocentre. When this field is high enough it can depolarise a nerve, which the patient notices as tingling or twitching and, if it is higher still, as pain. The threshold is lower for longer pulses, so fast, strong switching in echo planar or diffusion work is the likeliest cause. The scanner predicts the exposure and limits sequences in its operating modes by a fraction of the average threshold. The operator limits the slew rate and amplitude, and instructs the patient to report any sensation and to keep arms and legs from forming loops."
+  },
+  {
+    "id": "mrp-w10",
+    "t": "mrsafety",
+    "kind": "sa",
+    "marks": 6,
+    "q": "A patient with an implant that has an MR Conditional label is booked for an MR scan. Describe the checks to be made before the scan and the information they rely on.",
+    "points": [
+      "Identify the device exactly (manufacturer, model, date and site of implantation) and find the labelled MR conditions.",
+      "Check that the conditions on field strength, spatial field gradient and gradient slew are met by this scanner at the implant position, not only the nominal field.",
+      "Check the RF conditions (SAR limit, B<sub>1+rms</sub>) against what the planned sequence reports, and the allowed scan region and duration.",
+      "Check for any other implants or retained leads or fragments, and any delay required after implantation, since the combination may not be covered by one label.",
+      "Record the checks, obtain informed consent, and arrange monitoring and communication during the scan.",
+      "If any condition cannot be confirmed, do not scan until the site's MR safety expert or responsible clinician has decided; the site's own procedures decide in practice."
+    ],
+    "x": "The label says the device is safe only under stated conditions, so the checks compare those conditions with the actual scan. First the device must be identified exactly, because a model number decides which conditions apply. Then the scanner's static field, spatial gradient at the implant position, gradient slew rate and the sequence's reported SAR and B<sub>1+rms</sub> are compared with the label, together with the scan region and duration. The patient is asked about other implants and leads, and any wait after implantation is checked. Everything is documented and the patient consents. If anything is uncertain, the scan waits for the MR safety expert's decision under the site's own procedures."
+  },
+  {
+    "id": "mrp-w11",
+    "t": "qamrus",
+    "kind": "sa",
+    "marks": 8,
+    "q": "Describe how you would set up a weekly quality assurance programme for a clinical MR scanner using a phantom.",
+    "points": [
+      "Choose a phantom with known dimensions and a protocol that is fixed in every detail (coil, positioning, sequence parameters, receiver settings and reconstruction).",
+      "Measure repeatedly at acceptance or after servicing, to give a baseline mean and standard deviation for each quantity.",
+      "Choose quantities that are sensitive to different faults: signal-to-noise ratio, uniformity, ghosting, geometric accuracy, slice thickness and position, resolution, and the centre frequency and transmitter setting.",
+      "Analyse the images with a fixed method (same regions, same software) so that changes in a number come from the scanner and not the analysis.",
+      "Record each result in time order, on a chart with the baseline and with tolerance and action levels.",
+      "Set action levels in two ways: a fixed limit from accreditation or national guidance, and a statistical change from the baseline that flags a trend before the limit is reached.",
+      "Define what happens when a level is crossed: repeat, investigate, tell the responsible person, limit clinical use if needed.",
+      "Re-measure the baseline after hardware or software changes, and review the records and the programme at a set interval."
+    ],
+    "x": "A weekly programme needs the same protocol every time, so that any change in a result comes from the scanner. A phantom with known geometry is scanned after acceptance a number of times to give the baseline mean and spread of each quantity: signal-to-noise ratio, uniformity, ghosting, geometric accuracy, slice thickness and position, resolution and the transmitter and frequency settings. Results are analysed the same way each week and plotted against time with limits. Two kinds of limit are used: fixed ones from accreditation or guidance, and statistical ones relative to the baseline, which flag a drift early. A written procedure says who is told and what is done when a level is crossed. A new baseline is made after service or software changes, and the programme is reviewed regularly."
+  },
+  {
+    "id": "mrp-w12",
+    "t": "qamrus",
+    "kind": "sa",
+    "marks": 6,
+    "q": "Compare the single-image and the two-image subtraction methods of measuring signal-to-noise ratio in a phantom, and state when each is unreliable.",
+    "points": [
+      "Single image: the mean signal in a region of the phantom is divided by the noise estimated from the standard deviation of the background, corrected by the factor 0.655 for magnitude (Rayleigh) noise.",
+      "Two-image method: two identical acquisitions are subtracted; the standard deviation in a region of the difference image divided by √2 is the noise of one image, so SNR = √2 × mean/standard deviation.",
+      "The subtraction removes the fixed structure and the slowly varying non-uniformity, so the standard deviation of the difference is noise only.",
+      "The single-image method is unreliable if the background noise is not Rayleigh and uniform, for example with parallel imaging, filtered reconstruction, ghosts or edges in the background.",
+      "The two-image method is unreliable if the scanner drifts between the two acquisitions, or the second image differs in any parameter, because the difference then contains more than noise.",
+      "Either way the same method, regions and protocol must be used each time so that baselines are comparable."
+    ],
+    "x": "In the single-image method the signal is the mean in a large region of the phantom and the noise is taken from the standard deviation in air, divided by 0.655 because noise in a magnitude image of an empty region is Rayleigh distributed. In the two-image method two images made with identical settings are subtracted; the standard deviation of the difference in a region, divided by √2, is the noise in one image, and SNR = √2 × mean/standard deviation. Subtraction removes structure and static non-uniformity. The single-image method fails when the background is not simple Gaussian-derived noise (parallel imaging, filtering, ghosts). The difference method fails when the scanner changes between the two scans. A fixed method makes baselines comparable."
+  },
+  {
+    "id": "mrp-p01",
+    "t": "mri",
+    "kind": "wp",
+    "marks": 8,
+    "q": "A fluid-nulled inversion recovery sequence is to be set up with TR = 9000 ms. Use these typical T1 values at 1.5 T: cerebrospinal fluid 4000 ms, white matter 650 ms, grey matter 1100 ms. Magnetisation after the inversion pulse recovers as M<sub>z</sub>(TI) = M<sub>0</sub>[1 − 2exp(−TI/T1) + exp(−TR/T1)] when the magnetisation has not fully recovered between repetitions. (a) Find the TI that nulls the fluid. (b) Find the relative longitudinal magnetisation (as a fraction of M<sub>0</sub>) of white and grey matter at that TI. (c) Find the fluid signal left if TI = T1 ln 2 is used instead.",
+    "steps": [
+      "Set M<sub>z</sub> = 0 in the expression: 2exp(−TI/T1) = 1 + exp(−TR/T1), so TI = T1 ln[2/(1 + exp(−TR/T1))].",
+      "For fluid TR/T1 = 9000/4000 = 2.25, and exp(−2.25) = 0.1054.",
+      "TI = 4000 ms × ln(2/1.1054) = 4000 ms × 0.5929 = 2372 ms.",
+      "White matter: exp(−TI/T1) = exp(−2372/650) = 0.0260 and exp(−TR/T1) = 9.7e-7, so M<sub>z</sub>/M<sub>0</sub> = 1 − 0.0520 + ~0 = 0.95.",
+      "Grey matter: exp(−2372/1100) = 0.1158 and exp(−9000/1100) = 2.8e-4, so M<sub>z</sub>/M<sub>0</sub> = 1 − 0.2315 + ~0 = 0.77.",
+      "Using the long-TR form: TI = 4000 ms × ln 2 = 2773 ms, which is 401 ms later than the correct value.",
+      "The fluid at TI = 2773 ms has exp(−TI/T1) = 0.5000, so M<sub>z</sub>/M<sub>0</sub> = 1 − 1.0000 + 0.1054 = 0.105.",
+      "That is about 11% of the equilibrium fluid signal, left because the TR was too short for full recovery."
+    ],
+    "ans": "TI ≈ 2.37 s; M<sub>z</sub>/M<sub>0</sub> ≈ 0.95 (white) and 0.77 (grey); the long-TR formula leaves about 11% of the fluid signal",
+    "x": "Common mistakes: using TI = T1 ln 2 regardless of TR, and forgetting that a magnitude image shows |M<sub>z</sub>|, so a residual of +0.105 and one of −0.105 look the same."
+  },
+  {
+    "id": "mrp-p02",
+    "t": "mri",
+    "kind": "wp",
+    "marks": 6,
+    "q": "A rectangular, on-resonance RF pulse has constant amplitude B<sub>1</sub> = 15 µT. Use γ = 2π × 42.58 MHz/T. (a) How long must the pulse last to give a 90° flip? (b) How long for 180°? (c) The pulse is to be shortened to 100 µs for a 90° flip. What B<sub>1</sub> is needed, and by what factor does the peak RF power change?",
+    "steps": [
+      "The flip angle is α = γB<sub>1</sub>τ, so τ = α/(γB<sub>1</sub>). First γ = 2π × 42.58 × 10<sup>6</sup> = 2.6754 × 10<sup>8</sup> rad s<sup>−1</sup> T<sup>−1</sup>.",
+      "For 90°, α = π/2 = 1.5708 rad, so τ = 1.5708/(2.6754 × 10<sup>8</sup> × 15 × 10<sup>−6</sup>) = 391 µs.",
+      "For 180° the angle doubles at the same amplitude, so τ = 783 µs.",
+      "For a 100 µs, 90° pulse, B<sub>1</sub> = 1.5708/(2.6754 × 10<sup>8</sup> × 100 × 10<sup>−6</sup>) = 58.7 µT.",
+      "The amplitude ratio is 3.91 (the duration ratio, inverted), so peak power, which goes as B<sub>1</sub><sup>2</sup>, rises by 15.3.",
+      "The energy of the pulse goes as B<sub>1</sub><sup>2</sup>τ, so it rises by 3.9 times; the shorter pulse costs more heating as well as peak power."
+    ],
+    "ans": "(a) 391 µs; (b) 783 µs; (c) 58.7 µT, peak power ×15.3",
+    "x": "Common mistakes: using 42.58 MHz/T instead of 2π × 42.58 MHz/T in rad/s, or forgetting that energy goes as B<sub>1</sub><sup>2</sup>τ, not B<sub>1</sub><sup>2</sup>."
+  },
+  {
+    "id": "mrp-p03",
+    "t": "mri",
+    "kind": "wp",
+    "marks": 8,
+    "q": "In a uniform region of a phantom a spin echo sequence with long TR gives signals of 687 at TE = 30 ms and 325 at TE = 90 ms (arbitrary units, noise negligible). A gradient-echo sequence with the same excitation and TE = 30 ms gives 412. (a) Find T2. (b) Find the signal at TE = 0. (c) Find T2*. (d) Find the part of the decay rate due to static field differences, 1/T2′, and the corresponding time constant T2′.",
+    "steps": [
+      "For spin echo S = S<sub>0</sub>exp(−TE/T2), so ln(S<sub>1</sub>/S<sub>2</sub>) = (TE<sub>2</sub> − TE<sub>1</sub>)/T2 and T2 = (TE<sub>2</sub> − TE<sub>1</sub>)/ln(S<sub>1</sub>/S<sub>2</sub>).",
+      "S<sub>1</sub>/S<sub>2</sub> = 687/325 = 2.114 and ln of this is 0.7485, so T2 = 60 ms/0.7485 = 80.2 ms.",
+      "Extrapolate to TE = 0: S<sub>0</sub> = S<sub>1</sub>exp(TE<sub>1</sub>/T2) = 687 × exp(30/80.2) = 999.",
+      "The gradient echo obeys S = S<sub>0</sub>exp(−TE/T2*), so T2* = TE/ln(S<sub>0</sub>/S) = 30 ms/ln(999/412) = 30 ms/0.8856 = 33.9 ms.",
+      "Since 1/T2* = 1/T2 + 1/T2′, 1/T2′ = 1/33.9 − 1/80.2 = 17.04 s<sup>−1</sup> (0.01704 ms<sup>−1</sup>).",
+      "T2′ = 1/0.01704 ms<sup>−1</sup> = 59 ms, longer than both T2 and T2*, because it is only one contribution to the decay."
+    ],
+    "ans": "T2 ≈ 80 ms; S<sub>0</sub> ≈ 999; T2* ≈ 34 ms; 1/T2′ ≈ 17.0 s<sup>−1</sup> (T2′ ≈ 59 ms)",
+    "x": "Common mistake: adding the time constants instead of the rates; rates add, so T2* is shorter than both T2 and T2′."
+  },
+  {
+    "id": "mrp-p04",
+    "t": "mrsequences",
+    "kind": "wp",
+    "marks": 8,
+    "q": "A 2D acquisition has a 240 mm × 240 mm field of view and a 120 × 120 matrix. (a) Find the spacing and the maximum extent of k-space (in mm<sup>−1</sup>) and the pixel size. (b) The data are zero filled to 240 × 240. What is the displayed pixel size and what is the true resolution? (c) In a second scan every second phase-encoding line is omitted, with the same maximum k. What are the new phase field of view and scan-time factor? An object 170 mm wide fills the phase direction: how wide is the region where signal overlaps?",
+    "steps": [
+      "The spacing of k-space samples is Δk = 1/FOV = 1/240 mm = 0.00417 mm<sup>−1</sup>.",
+      "The matrix extends from −k<sub>max</sub> to +k<sub>max</sub> with N = 120 points, so k<sub>max</sub> = N Δk/2 = 120 × 0.00417/2 = 0.250 mm<sup>−1</sup>.",
+      "The pixel size is 1/(2k<sub>max</sub>) = 1/0.500 = 2.0 mm (also FOV/N = 240/120 mm).",
+      "Zero filling to 240 × 240 adds points beyond k<sub>max</sub> without measurement; the displayed pixel is 240/240 = 1.0 mm.",
+      "The true resolution is still set by k<sub>max</sub>, so the detail that can be resolved remains about 2.0 mm; no new information has been added.",
+      "Omitting every second line doubles the spacing to 0.00833 mm<sup>−1</sup>, so the phase field of view becomes 1/Δk = 120 mm, and the scan time is halved (factor 0.5).",
+      "The pixel size is unchanged at 2.0 mm because k<sub>max</sub> is unchanged.",
+      "An object 170 mm wide in a 120 mm field of view wraps: 25 mm at each edge falls outside the window and folds onto the opposite edge, so two bands of 25 mm (50 mm in all) contain overlapped signal."
+    ],
+    "ans": "(a) Δk = 0.00417 mm<sup>−1</sup>, k<sub>max</sub> = 0.25 mm<sup>−1</sup>, pixel 2.0 mm; (b) 1.0 mm displayed, resolution unchanged at about 2.0 mm; (c) FOV 120 mm, scan time ×0.5, overlap region 50 mm in total",
+    "x": "Common mistakes: believing zero filling improves resolution, and expecting undersampling to blur instead of wrap."
+  },
+  {
+    "id": "mrp-p05",
+    "t": "mri",
+    "kind": "wp",
+    "marks": 8,
+    "q": "Take the fat-water chemical shift as 3.5 ppm (a typical value) and γ̄ = 42.58 MHz/T. (a) Find the frequency difference at 1.5 T and at 3 T. (b) Find the first opposed-phase and the first in-phase echo time of a gradient-echo sequence at each field. (c) A 3 T gradient-echo image is acquired at TE = 3.0 ms. What is the phase angle between the fat and water signals (0° to 360°), neglecting T2* decay? (d) A voxel holds fat and water signals of equal amplitude. What is the magnitude of its signal at TE = 3.0 ms as a fraction of its in-phase value, and what is it at the first opposed-phase echo time?",
+    "steps": [
+      "Δf = shift × γ̄ × B<sub>0</sub>. At 1.5 T: 3.5 × 10<sup>−6</sup> × 42.58 × 10<sup>6</sup> Hz/T × 1.5 T = 223.5 Hz.",
+      "At 3 T the same fraction gives Δf = 447.1 Hz, twice the value at 1.5 T.",
+      "Fat and water are in phase after 1/Δf and opposed (half a cycle apart) after 1/(2Δf). At 1.5 T: opposed-phase TE = 1/(2 × 223.5) = 2.24 ms, in-phase TE = 4.47 ms.",
+      "At 3 T: opposed-phase TE = 1.12 ms and in-phase TE = 2.24 ms.",
+      "The phase difference after TE is Δf × TE cycles = 447.1 Hz × 0.0030 s = 1.341 cycles.",
+      "Discard the whole cycle: the remainder is 0.341 cycles = 0.341 × 360° = 122.9°.",
+      "For equal amplitudes A the magnitude is |A + A e<sup>iφ</sup>| = 2A|cos(φ/2)|, and the in-phase value is 2A.",
+      "The fraction is |cos(61.4°)| = 0.478, so the voxel gives about 48% of its in-phase signal at TE = 3.0 ms.",
+      "At the first opposed-phase time φ = 180° and cos 90° = 0, so equal amplitudes cancel completely (in practice partly, because the amplitudes differ and T2* decay acts)."
+    ],
+    "ans": "(a) 224 Hz and 447 Hz; (b) 1.5 T: 2.24 ms opposed, 4.47 ms in phase; 3 T: 1.12 and 2.24 ms; (c) 123°; (d) about 0.48 of the in-phase signal at 3.0 ms, and zero at 1.12 ms",
+    "x": "The echo times shown are the first ones; real sequences choose the nearest values the scanner allows, and later opposed-phase times are at odd multiples of 1/(2Δf). Mistake: forgetting to drop the whole cycles before taking the remainder, or forgetting to halve the angle."
+  },
+  {
+    "id": "mrp-p06",
+    "t": "mrsequences",
+    "kind": "wp",
+    "marks": 8,
+    "q": "An echo planar image has 96 phase-encoding lines, an echo spacing of 0.70 ms and a phase-direction field of view of 240 mm, at 3 T. (a) Find the bandwidth per pixel in the phase direction. (b) Find the displacement in pixels and millimetres of tissue that is 90 Hz off resonance. (c) Find the displacement of fat (shift 3.5 ppm, typical; γ̄ = 42.58 MHz/T). (d) How do (b) and (c) change if a parallel-imaging factor of 2 halves the number of lines collected, with the same echo spacing?",
+    "steps": [
+      "The effective bandwidth per pixel in the phase direction is 1/(N × echo spacing) = 1/(96 × 0.70 ms) = 14.9 Hz.",
+      "The pixel size is 240 mm/96 = 2.5 mm.",
+      "Displacement of the 90 Hz region = 90/14.9 = 6.05 pixels, or 6.05 × 2.5 mm = 15.1 mm.",
+      "Fat shift at 3 T: 3.5 × 10<sup>−6</sup> × 42.58 × 10<sup>6</sup> × 3 = 447 Hz.",
+      "Fat displacement = 447/14.9 = 30.0 pixels, or 75 mm; so echo planar imaging needs fat suppression.",
+      "With R = 2 only 48 lines are collected, so the bandwidth per pixel becomes 1/(48 × 0.70 ms) = 29.8 Hz, twice as large.",
+      "The image still has 96 pixels over 240 mm (2.5 mm each) after unfolding, and the time per k-space step is halved, so the displacements halve: 3.02 pixels (7.6 mm) for the 90 Hz region and 15.0 pixels (38 mm) for fat."
+    ],
+    "ans": "(a) 14.9 Hz per pixel; (b) 6.0 pixels (15 mm); (c) 30 pixels (75 mm); (d) halved, to 3.0 pixels (7.6 mm) and 15 pixels for fat",
+    "x": "The key point is that the phase-direction bandwidth per pixel depends on the number of lines collected in one train; parallel imaging shortens the train."
+  },
+  {
+    "id": "mrp-p07",
+    "t": "mrsequences",
+    "kind": "wp",
+    "marks": 8,
+    "q": "A pulsed-gradient diffusion sequence uses two rectangular gradient pulses of amplitude G = 30 mT/m and duration δ = 20 ms, separated by Δ = 40 ms (start to start). Use γ = 2π × 42.58 MHz/T and b = γ<sup>2</sup>G<sup>2</sup>δ<sup>2</sup>(Δ − δ/3). (a) Calculate b in s/mm<sup>2</sup>. (b) A fluid-like region has a true ADC of 2.0 × 10<sup>−3</sup> mm<sup>2</sup>/s and a signal of 1000 at b = 0, where noise is negligible. At the b-value of (a) the real and imaginary channels each carry Gaussian noise of standard deviation 80. Find the true signal, estimate the mean measured magnitude with the approximation √(ν<sup>2</sup> + σ<sup>2</sup>) (ν the true signal, σ the noise), and give the ADC calculated from the two points and its bias. (c) What gradient amplitude, with the same δ and Δ, gives b = 1000 s/mm<sup>2</sup>? (d) What signal would tissue with ADC = 0.70 × 10<sup>−3</sup> mm<sup>2</sup>/s give at the b-value in (a), starting from 1000?",
+    "steps": [
+      "γGδ = 2.6754 × 10<sup>8</sup> × 0.030 × 0.020 = 160523 rad/m, and its square is 2.577e+10 m<sup>−2</sup>.",
+      "Δ − δ/3 = 0.040 − 0.00667 = 0.03333 s.",
+      "b = 2.577e+10 × 0.03333 = 8.589e+8 s/m<sup>2</sup> = 859 s/mm<sup>2</sup> (dividing by 10<sup>6</sup>).",
+      "True signal at b = 859: ν = 1000 × exp(−2.0 × 10<sup>−3</sup> × 859) = 1000 × exp(−1.718) = 179.5.",
+      "That is only 2.2 times the noise σ = 80, and a noise-only region would read 1.2533σ = 100.3 on average, so the signal is close to the noise floor.",
+      "Approximate mean magnitude = √(179.5<sup>2</sup> + 80<sup>2</sup>) = 196.5, higher than the true signal.",
+      "Apparent ADC = ln(1000/196.5)/859 = 1.6272/859 = 1.89 × 10<sup>−3</sup> mm<sup>2</sup>/s.",
+      "Bias = (1.89 − 2.00)/2.00 = -5.3%: the ADC is underestimated because the signal is too high.",
+      "b is proportional to G<sup>2</sup>, so for b = 1000 s/mm<sup>2</sup> G = 30 mT/m × √(1000/859) = 30 × 1.0790 = 32.4 mT/m.",
+      "For ADC = 0.70 × 10<sup>−3</sup> mm<sup>2</sup>/s: S = 1000 × exp(−0.70 × 10<sup>−3</sup> × 859) = 1000 × exp(−0.601) = 548."
+    ],
+    "ans": "(a) b ≈ 859 s/mm<sup>2</sup>; (b) true signal ≈ 179, measured mean ≈ 196, apparent ADC ≈ 1.89 × 10<sup>−3</sup> mm<sup>2</sup>/s, about 5% too low; (c) G ≈ 32.4 mT/m; (d) signal ≈ 548",
+    "x": "The square-root form is an approximation; integrating the Rician distribution numerically gives a mean of 198.6 and an ADC of 1.88 × 10<sup>−3</sup>, 5.9% too low. Mistakes: leaving γ in Hz per tesla, or leaving b in s/m<sup>2</sup>."
+  },
+  {
+    "id": "mrp-p08",
+    "t": "mrsafety",
+    "kind": "wp",
+    "marks": 8,
+    "q": "A gradient coil reaches its maximum amplitude of 40 mT/m in a rise time of 0.20 ms. (a) What is the slew rate? (b) What is dB/dt at a point 0.35 m from the isocentre, along the gradient axis? (c) The MHRA guidance (2026, Annex 2, Equation 1) gives the threshold dB/dt = 20(1 + 0.36/t) T/s, with t the effective stimulus duration in ms, the field change at the point divided by its greatest dB/dt. For this ramp take t equal to the rise time. Find the threshold, the percentage of it that the dB/dt in (b) reaches, and say which operating mode that allows (normal mode up to 80% of the threshold, first level up to 100%, Table A2.2). (d) What is the shortest rise time, at the same amplitude, that keeps the point within the normal mode?",
+    "steps": [
+      "Slew rate = amplitude/rise time = 0.040 T/m ÷ 0.20 × 10<sup>−3</sup> s = 200 T/m/s.",
+      "The field added by the gradient at distance x is Gx, so dB/dt = (dG/dt) × x = 200 × 0.35 = 70 T/s.",
+      "The field change at the point is 0.040 × 0.35 = 14 mT in 0.20 ms, so the effective stimulus duration is t = 0.20 ms.",
+      "Threshold = 20 × (1 + 0.36/0.20) = 20 × 2.8 = 56 T/s.",
+      "The sequence reaches 70/56 = 125% of the threshold. Normal mode allows 44.8 T/s and first level 56 T/s, so 70 T/s is beyond both.",
+      "For normal mode: 14/t ≤ 0.8 × 20 × (1 + 0.36/t), with t in ms and dB/dt in T/s. This gives 14 − 5.76 ≤ 16 t.",
+      "t ≥ (14 − 5.76)/16 = 0.515 ms.",
+      "Check at t = 0.515 ms: dB/dt = 14/0.515 = 27.2 T/s; the threshold is 20 × (1 + 0.36/0.515) = 34.0 T/s, and 80% of it is 27.2 T/s, which matches."
+    ],
+    "ans": "(a) 200 T/m/s; (b) 70 T/s; (c) threshold 56 T/s, 125% of it, beyond first level; (d) about 0.51 ms",
+    "x": "This is a one-point, one-axis idealisation: the guidance also weights the axes and treats the cardiac limit separately. The scanner's own estimate and the site's procedures decide in practice. Mistake: using the rise time in seconds in an equation written for milliseconds."
+  },
+  {
+    "id": "mrp-p09",
+    "t": "mrsafety",
+    "kind": "wp",
+    "marks": 8,
+    "q": "A turbo spin echo scan on a 1.5 T system has one 90° excitation pulse and 16 refocusing pulses of 180° per repetition, 20 slices and TR = 3000 ms; the scanner reports a whole-body SAR of 1.1 W/kg. The protocol is moved to 3 T with the refocusing angle lowered to 120° and TR raised to 4500 ms, the same number of slices and the same pulse shapes and durations. Assume SAR is proportional to B<sub>0</sub><sup>2</sup>, to the sum of the squared flip angles per repetition and to the number of repetitions per unit time. (a) Find the new SAR. (b) The normal-mode whole-body limit is 2 W/kg (MHRA guidance, 2026, Table A2.3, 6 min average). Does the new protocol meet it? (c) What would the SAR be at 3 T if the refocusing angle stayed at 180° and TR were 4500 ms?",
+    "steps": [
+      "With the same pulse shape and duration the amplitude is proportional to the flip angle, so the energy of a pulse is proportional to (flip angle)<sup>2</sup>.",
+      "Sum of squares per repetition, old: 90<sup>2</sup> + 16 × 180<sup>2</sup> = 8100 + 518 400 = 526 500 (degrees squared).",
+      "New: 90<sup>2</sup> + 16 × 120<sup>2</sup> = 8100 + 230 400 = 238 500, a ratio of 0.453.",
+      "The field factor is (3/1.5)<sup>2</sup> = 4, and the repetition rate factor is 3000/4500 = 0.667.",
+      "Relative SAR = 4 × 0.453 × 0.667 = 1.208, so the new SAR = 1.1 W/kg × 1.208 = 1.33 W/kg.",
+      "This is below the 2 W/kg normal-mode limit, so the protocol is within the normal mode on this simple scaling.",
+      "With 180° refocusing the angle factor is 1, so the relative SAR = 4 × 0.667 = 2.67 and the SAR = 1.1 × 2.67 = 2.93 W/kg.",
+      "That exceeds 2 W/kg and lies between the normal-mode and first level limits (4 W/kg, whole body), so it would need first level mode or a changed protocol."
+    ],
+    "ans": "(a) about 1.33 W/kg; (b) yes, below 2 W/kg; (c) about 2.9 W/kg, above the normal-mode limit",
+    "x": "The scaling ignores differences in coil loading and patient size at 3 T and the effect of changing the number of slices per TR; the scanner's own SAR estimate and the site's own procedures decide in practice."
+  },
+  {
+    "id": "mrp-p10",
+    "t": "mrsafety",
+    "kind": "wp",
+    "marks": 8,
+    "q": "A fault releases 30 litres of liquid helium into a magnet room of volume 60 m<sup>3</sup>. Take the density of liquid helium as 125 kg/m<sup>3</sup>, its molar mass as 4.0026 g/mol, the room at 293.15 K and 101.325 kPa, and room air as 20.9% oxygen. Assume the helium mixes completely and an equal volume of the mixture leaves through leaks, so the oxygen fraction is 20.9% × exp(−V<sub>He</sub>/V<sub>room</sub>). (a) Find the volume of helium gas and the expansion ratio. (b) Find the oxygen fraction in the room. (c) For this exercise take 18% oxygen as the level that must not be crossed. What volume of liquid helium would bring the room to 18%?",
+    "steps": [
+      "Mass of helium = 125 kg/m<sup>3</sup> × 0.030 m<sup>3</sup> = 3.75 kg, which is 937 mol (3750 g divided by 4.0026 g/mol).",
+      "Molar volume at 293.15 K and 101.325 kPa = RT/P = 8.31446 × 293.15/101 325 = 24.06 litres/mol (0.02405 m<sup>3</sup>/mol).",
+      "Gas volume V<sub>He</sub> = 937 × 0.02405 = 22.5 m<sup>3</sup>. The expansion ratio is 22.54/0.030 = 751, about 750.",
+      "Oxygen fraction = 20.9% × exp(−22.54/60) = 20.9% × exp(−0.376) = 20.9% × 0.687 = 14.4%.",
+      "That is below the 18% level taken for the exercise, so this release would take the room past it.",
+      "For 18%: exp(−V/60) = 18/20.9, so V = 60 × ln(20.9/18) = 60 × 0.1494 = 8.96 m<sup>3</sup> of gas.",
+      "In liquid: 8.96/751 = 11.9 litres, a small amount compared with the helium held in a magnet, so even a partial loss can matter in a small room."
+    ],
+    "ans": "(a) 22.5 m<sup>3</sup>, ratio ≈ 751; (b) ≈ 14.4% oxygen; (c) ≈ 12 litres of liquid",
+    "x": "The model assumes complete mixing and a leak that keeps the pressure at one atmosphere; real rooms with vents, stratified gas and cold helium differ. The volumes are for a teaching exercise, not a design."
+  },
+  {
+    "id": "mrp-p11",
+    "t": "qamrus",
+    "kind": "wp",
+    "marks": 8,
+    "q": "A 1.5 T scanner is checked weekly with the ACR large phantom. The percent integral uniformity (PIU) over eight weeks is 91.2, 90.9, 90.7, 90.2, 90.1, 89.7, 89.5 and 89.0%. For a field below 3 T the ACR large phantom test guidance (2022) says PIU should be 87.5% or more and the test fails below 85%. (a) Fit a straight line PIU = a + b × week by least squares. (b) Estimate the week in which the line reaches 87.5% and the week in which it reaches 85%. (c) Find the scatter of the points about the line and the uncertainty of the slope, and say whether the fall is real. (d) What should the programme do now?",
+    "steps": [
+      "Mean week = 4.5 and mean PIU = 90.163%. S<sub>xx</sub> = Σ(week − 4.5)<sup>2</sup> = 42.",
+      "S<sub>xy</sub> = Σ(week − 4.5)(PIU − mean) = -12.75, so the slope b = -12.75/42 = -0.3036 % per week.",
+      "Intercept a = 90.163 − (-0.3036) × 4.5 = 91.53%.",
+      "Reaching 87.5%: week = (87.5 − 91.53)/(-0.3036) = 13.3.",
+      "Reaching 85%: week = (85 − 91.53)/(-0.3036) = 21.5.",
+      "The residuals about the line give a standard deviation of √(Σr<sup>2</sup>/6) = 0.090%, and the slope has an uncertainty of 0.090/√42 = 0.014 % per week.",
+      "The slope is 22 times its uncertainty, so the fall is real and not week-to-week scatter.",
+      "Every value is still above both 87.5% and 85%, so nothing has failed, but the line reaches 87.5% about 5 weeks after the last point (week 13).",
+      "The programme should investigate now (receive coil elements, transmit calibration, any change of coil or protocol), repeat the test after the fix, and treat the extrapolation as a warning only, because a fault can change faster than a straight line."
+    ],
+    "ans": "(a) PIU ≈ 91.53 − 0.304 × week; (b) week 13.3 (87.5%) and week 21.5 (85%); (c) scatter 0.09%, slope uncertainty 0.014 % per week, so a real trend; (d) investigate now, before the line reaches 87.5%",
+    "x": "The straight line is a model for the drift, not a law. The 87.5% and 85% figures are the ACR large phantom levels for a field below 3 T; a site may set tighter action levels from its own baseline. The values are made up for the exercise."
+  },
+  {
+    "id": "mrp-p12",
+    "t": "qamrus",
+    "kind": "wp",
+    "marks": 8,
+    "q": "A phantom is scanned twice with identical settings. The mean signal in a large region is 1250 in the first image and 1252 in the second. The standard deviation in a background (air) region of the first image is 6.0. In the same large region of the difference image (first minus second) the standard deviation is 9.4. (a) Find the signal-to-noise ratio by the single-image method with the Rayleigh factor 0.655. (b) Find it by the two-image difference method. (c) State what the difference in the answers suggests about the noise in the background.",
+    "steps": [
+      "Single image: the background standard deviation measures 0.655σ, so σ = 6.0/0.655 = 9.16.",
+      "SNR = mean signal/σ = 1250/9.16 = 136.5 (equal to 0.655 × 1250/6.0).",
+      "Difference image: subtracting two images doubles the noise variance, so σ<sub>image</sub> = 9.4/√2 = 6.65.",
+      "The mean signal of the two images is (1250 + 1252)/2 = 1251.",
+      "SNR = 1251/6.65 = 188.2 (equal to √2 × 1251/9.4).",
+      "The single-image value is 73% of the difference value: the noise estimated from the air (9.2) is larger than the noise measured inside the phantom (6.6).",
+      "That can happen when ghosts, edges, filtering or parallel imaging make the background noise differ from the noise in the phantom, so the air region does not represent it.",
+      "A mismatch like this is a reason to prefer the difference method and to keep one method fixed for trending."
+    ],
+    "ans": "(a) about 136; (b) about 188; (c) the air region over-estimates the noise in the phantom, so it is not representative (ghosts or non-uniform noise)",
+    "x": "Common mistakes: forgetting the √2 in the difference method (the standard deviation of a difference of two images is √2 times that of one), and dividing by 0.655 where the factor must multiply the signal."
+  }
+]
