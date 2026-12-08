@@ -73,18 +73,14 @@
     : kind === 'review' ? 'questions-due' : kind === 'revision' ? 'questions-dash' : kind === 'mock' ? 'questions' : '';
   const findMod = id => arr(S().all && S().all()).find(m => String(m.id) === String(id)) || null;
   const topicTotal = t => { const c = S().counts ? S().counts(t) : { mc: [], sa: [], wp: [] }; return c.mc.length + c.sa.length + c.wp.length; };
-  function topicTried(t) {
-    const c = S().counts(t), r = BL.store.get('quiz', null) || {}, seen = r.seen || {}, sa = r.sa || {}, wp = r.wp || {};
-    let n = 0;
-    for (const k of ['mc', 'sa', 'wp']) for (const id of c[k]) if ((seen[id] && seen[id].n) || sa[id] || (wp[id] && wp[id].n)) n++;
-    return n;
-  }
+  // Questions count towards a tick when the latest answer to them was right (the syllabus page's "secure"), not when they were merely tried.
+  const topicSecure = t => { const q = S().questionStats ? S().questionStats([t]) : null; return q ? q.secure : 0; };
   function autoDone(it) {
     try {
       if (it.kind === 'module') { const m = findMod(it.ref); return !!(m && BL.moduleProgress(m).read); }
       if (it.kind === 'tutorial') return !!(S().tutorialDone && S().tutorialDone(it.ref));
       if (it.kind === 'assignment') { const a = BL.store.get('assign', {}) || {}; return !!(a[it.ref] && a[it.ref].done); }
-      if (it.kind === 'questions') { const tot = topicTotal(it.ref); return tot > 0 && topicTried(it.ref) >= Math.min(10, tot); }
+      if (it.kind === 'questions') { const tot = topicTotal(it.ref); return tot > 0 && topicSecure(it.ref) >= Math.min(10, tot); }
     } catch (e) { /* a missing registry just means "not known to be done" */ }
     return false;
   }
@@ -462,6 +458,7 @@
       wrap.appendChild(BL.pg.head({ eyebrow: 'Learn', title: 'Study plan', lead: 'Plan your reading, practicals and questions up to your examination dates, tick items off as you finish them, and send the dates to your calendar so that your phone reminds you.' }));
       wrap.appendChild(ui.callout('note', h('p', null, 'This program runs in your browser with no server and makes no network calls, so it cannot send email or text messages itself. Reminders come from your own calendar, using a calendar file (.ics) that you export. ',
         h('a', { href: '#plan-remind', text: 'How to do it' }), '.'), { title: 'How reminders work', id: 'plan-honest' }));
+      wrap.appendChild(h('p', { class: 'small dim', id: 'plan-tick-rule', text: 'The program ticks an item for you only when a lesson has been scrolled to its end, a tutorial worked through, an assignment finished, or ten questions of a topic were right at your latest answer, so opening a page or answering wrongly ticks nothing, and you can tick any other item yourself.' }));
       wrap.appendChild(tiles); wrap.appendChild(tabs);
       body = h('div', { class: 'stack', id: 'plan-body' }); wrap.appendChild(body);
 

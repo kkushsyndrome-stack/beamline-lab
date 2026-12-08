@@ -257,7 +257,8 @@ for (const r of ['mrphys-artefacts-sampling', 'mrphys-artefacts-field', 'mrphys-
 check(ids.every(id => { const s = M.state(id); return !s.done && s.stars === 0 && !s.started; }), 'a default page hands out no stars: no mission is started, done or starred after opening every set-up');
 check(M.complete(ids[0], { stars: 3 }) === false && !M.state(ids[0]).done, 'an inactive mission refuses a completion');
 // mission 1: unfold the head, free of cost
-M.start('mrphys-artefacts-unfold'); settle();
+M.start('mrphys-artefacts-unfold', { go: false }); app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has acted after Start: one trusted key press stands for that
+app.visit('mrphys-artefacts-sampling'); settle();
 check(app.window.location.hash === '#mrphys-artefacts-sampling' && live().id === 'fold' && M.state('mrphys-artefacts-unfold').steps[0], 'mission 1 opens the sampling set-up and ticks "see the head fold in"');
 click('#' + PRE + 'fold-fix-swap'); settle();
 check(M.state('mrphys-artefacts-unfold').done && M.state('mrphys-artefacts-unfold').stars === 3, 'mission 1: swapping the phase direction removes the fold-over for free: three stars', 'stars ' + M.state('mrphys-artefacts-unfold').stars);

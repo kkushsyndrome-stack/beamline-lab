@@ -439,7 +439,9 @@
       fit();
     };
     if (!o.wrap) {
-      try { if (window.ResizeObserver) new ResizeObserver(() => fit()).observe(nav); } catch (e) { /* the chips still work, all on view */ }
+      // refitted on the next frame: refitting inside the observer changes the row it observes (a "ResizeObserver loop" error)
+      let fitFrame = 0;
+      try { if (window.ResizeObserver) new ResizeObserver(() => { if (!fitFrame) fitFrame = requestAnimationFrame(() => { fitFrame = 0; fit(); }); }).observe(nav); } catch (e) { /* the chips still work, all on view */ }
       try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fit()); } catch (e) { /* ignore */ }
     }
     return nav;
@@ -706,12 +708,13 @@
     if (more) {
       more.addEventListener('click', () => { const on = more.getAttribute('aria-expanded') !== 'true'; more.setAttribute('aria-expanded', String(on)); purpose.classList.toggle('is-clamped', !on); moreText.textContent = on ? 'Show less' : 'Show more'; });
       const check = () => { if (more.getAttribute('aria-expanded') !== 'true' && purpose.isConnected) more.hidden = !(purpose.scrollHeight > purpose.clientHeight + 2); };
-      try { if (window.ResizeObserver) new ResizeObserver(check).observe(purpose); } catch (e) { /* the full text is one click away in the about section anyway */ }
+      let checkFrame = 0;      // on the next frame, so showing the button does not resize what is observed within the same frame
+      try { if (window.ResizeObserver) new ResizeObserver(() => { if (!checkFrame) checkFrame = requestAnimationFrame(() => { checkFrame = 0; check(); }); }).observe(purpose); } catch (e) { /* the full text is one click away in the about section anyway */ }
       try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(check); } catch (e) { /* ignore */ }
     }
     const head = h('header', { class: 'wb-head' },
       h('div', { class: 'wb-head-main' }, o.eyebrow ? h('div', { class: 'wb-eyebrow', text: o.eyebrow }) : null,
-        h('div', { class: 'wb-title-row' }, h('h2', { class: 'wb-title', id: id + '-title', text: o.title || '' }), o.actions ? h('div', { class: 'wb-head-actions' }, o.actions) : null),
+        h('div', { class: 'wb-title-row' }, h('h1', { class: 'wb-title', id: id + '-title', text: o.title || '' }), o.actions ? h('div', { class: 'wb-head-actions' }, o.actions) : null),
         purpose, more), chips);
     const railBody = h('div', { class: 'wb-rail-body', id: id + '-rail-body' });
     const tog = h('button', { type: 'button', class: 'wb-rail-toggle', id: id + '-rail-toggle', 'aria-expanded': 'true', 'aria-controls': id + '-rail-body' }, ui.icon('settings'), h('span', { class: 'grow', text: o.railTitle || 'Controls' }), ui.icon('chevron-down', { class: 'wb-rail-chev' }));
@@ -747,7 +750,7 @@
     o = o || {};
     const id = o.id || uid('read');
     const body = h('article', { class: 'rd-body prose', id: id + '-body' }), side = h('nav', { class: 'rd-side', 'aria-label': 'On this page', id: id + '-toc' });
-    const root = h('div', { class: 'wrap rd', id: id }, h('header', { class: 'rd-head' }, o.eyebrow ? h('div', { class: 'wb-eyebrow', text: o.eyebrow }) : null, h('h2', { class: 'rd-title', text: o.title || '' }), o.lead ? h('p', { class: 'rd-lead', text: o.lead }) : null),
+    const root = h('div', { class: 'wrap rd', id: id }, h('header', { class: 'rd-head' }, o.eyebrow ? h('div', { class: 'wb-eyebrow', text: o.eyebrow }) : null, h('h1', { class: 'rd-title', text: o.title || '' }), o.lead ? h('p', { class: 'rd-lead', text: o.lead }) : null),
       h('div', { class: 'rd-grid' }, body, o.toc === false ? null : side));
     const build = () => { BL.clear(side); const hs = body.querySelectorAll('h3'); if (!hs.length) { side.hidden = true; return; } side.hidden = false; side.appendChild(h('div', { class: 'rd-side-title', text: 'On this page' })); hs.forEach((x, i) => { if (!x.id) x.id = id + '-s' + (i + 1); side.appendChild(h('a', { href: '#', 'data-target': x.id, text: x.textContent, on: { click: ev => { ev.preventDefault(); try { x.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); } catch (e) { /* ignore */ } } } })); }); };
     return { root: root, body: body, side: side, buildContents: build };
@@ -1534,6 +1537,15 @@
     ui.installed = true;
     applyTheme(BL.store.get('theme', 'auto'));
     document.documentElement.setAttribute('data-motion', BL.store.get('motion', 'system'));
+    // "Skip to main content": the first stop for the keyboard. It moves the focus to the page itself and leaves the address
+    // alone (#view is not a route).
+    let skip = BL.$('skip-link');
+    const app0 = BL.$('app') || document.body;
+    if (!skip && app0) { skip = h('a', { class: 'skip-link', id: 'skip-link', href: '#view', text: 'Skip to main content' }); app0.insertBefore(skip, app0.firstChild); }
+    if (skip && !skip.dataset.wired) {
+      skip.dataset.wired = '1';
+      skip.addEventListener('click', ev => { ev.preventDefault(); const v = BL.$('view'); if (!v) return; v.setAttribute('tabindex', '-1'); try { v.focus({ preventScroll: false }); } catch (e) { v.focus(); } });
+    }
     const topIn = document.querySelector('.top-in'), meta = BL.$('top-meta');
     let tools = BL.$('top-tools');
     if (!tools && topIn) { tools = h('div', { class: 'top-tools', id: 'top-tools' }); if (meta && meta.parentNode === topIn) topIn.insertBefore(tools, meta); else topIn.appendChild(tools); }

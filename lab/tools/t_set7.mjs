@@ -72,7 +72,7 @@ const P = {
 };
 // the presets of the page agree with these configurations (the page runs the preset, the test reads the finished scan)
 for (const [id, ref] of [['pdd6', P.pdd6], ['prof6', P.prof6], ['fff', P.fff], ['electrons', P.electrons]]) {
-  app.visit('tank-' + id); await app.until(() => T.state.done, 30000);
+  app.visit('tank-' + id); app.click('#tank-run'); await app.until(() => T.state.done, 30000);   // a preset only sets the tank up; Run scan makes the scan
   const last = T.state.last, mine = sc(ref);
   ok(last && Math.abs(last.analysis[last.kind === 'pdd' ? (last.beam.kind === 'electron' ? 'i50' : 'd10') : 'pen'] - mine.analysis[mine.kind === 'pdd' ? (mine.beam.kind === 'electron' ? 'i50' : 'd10') : 'pen']) < 1e-9, 'tank-' + id + ': the page preset gives the same scan as the test configuration');
 }
@@ -90,7 +90,7 @@ for (const [id, ref] of [['pdd6', P.pdd6], ['prof6', P.prof6], ['fff', P.fff], [
 // tkepom
 { const on = sc(P.pdd6), off = sc(Object.assign({}, P.pdd6, { shift: false }));
   expect('tkepom', 0, [10 * on.e.delta], 'shift of the Farmer-type chamber (mm)');
-  app.visit('tank-pdd6'); await app.until(() => T.state.done, 30000);
+  app.visit('tank-pdd6'); app.click('#tank-run'); await app.until(() => T.state.done, 30000);   // Run scan is pressed as a trainee would
   ok(/shift 1\.8 mm/.test(app.text('#tank-detinfo')), 'tkepom: the page states a shift of 1.8 mm (' + app.text('#tank-detinfo').slice(0, 60) + ')');
   expect('tkepom', 1, [off.analysis.dmax - on.analysis.dmax], 'dmax change without the shift');
   expect('tkepom', 2, [off.analysis.surface], 'dose at 0.5 cm without the shift');
@@ -132,7 +132,7 @@ for (const [id, ref] of [['pdd6', P.pdd6], ['prof6', P.prof6], ['fff', P.fff], [
   ok(Math.abs(ssd(1).d20 - ssd(0).d20 - 0.15) < 0.05, 'tkfault: an SSD error of 1 cm changes D20 by about 0.15 points (' + f(ssd(1).d20 - ssd(0).d20, 2) + ')');
   const ns = T.scan(Object.assign({}, T.DEF, { det: 'thimble', type: 'pdd', mode: 'cont', speed: 1, tint: 0.2, seed: 11, hidden: { noShift: true } })).analysis;
   ok(Math.abs(ns.d10 - base.analysis.d10 - 0.55) < 0.25 && Math.abs(ns.dmax - base.analysis.dmax - 0.14) < 0.08, 'tkfault: missing shift moves D10 up by about 0.5 and dmax deeper by about 0.15 (' + f(ns.d10 - base.analysis.d10, 2) + ', ' + f(ns.dmax - base.analysis.dmax, 2) + ')');
-  app.visit('tank-fault'); await app.until(() => T.state.done, 30000);
+  app.visit('tank-fault'); app.click('#tank-run'); await app.until(() => T.state.done, 30000);   // the fault page no longer scans on entry
   ok(!!app.$('#tank-fault-dx') && !!T.state.fault, 'tkfault: the page offers a diagnosis box'); }
 
 // ---------- brachytherapy

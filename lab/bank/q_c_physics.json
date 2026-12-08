@@ -101,15 +101,15 @@
   "id": "phy-008",
   "t": "atomic",
   "lv": 3,
-  "q": "A target is irradiated at a constant neutron flux for a time equal to two half-lives of the product nuclide. What fraction of the saturation activity has been reached?",
+  "q": "A radionuclide with a half-life of 6.0 h is produced in a target at a constant rate by a constant neutron flux. How long must the irradiation last for the activity to reach 87.5% of its saturation value?",
   "o": [
-   "50%",
-   "75%",
-   "87.5%",
-   "100%"
+   "18 h",
+   "24 h",
+   "30 h",
+   "42 h"
   ],
-  "a": 1,
-  "x": "A(t) = A<sub>sat</sub>(1 − e<sup>−λt</sup>) = A<sub>sat</sub>(1 − 2<sup>−n</sup>), with n = 2 half-lives, so A/A<sub>sat</sub> = 1 − 0.25 = 0.75. Fifty per cent is the value after one half-life. 87.5% is the value after three half-lives. Saturation is approached but not reached; 98% needs about six half-lives."
+  "a": 0,
+  "x": "A(t) = A<sub>sat</sub>(1 − 2<sup>−n</sup>) with n the number of half-lives. Setting 1 − 2<sup>−n</sup> = 0.875 gives 2<sup>−n</sup> = 0.125, so n = 3 and t = 3 × 6.0 = 18 h. After 24 h (4 half-lives) the activity is 93.75% of saturation, after 30 h (5 half-lives) 96.9%, and 42 h is 7 half-lives, 99.2%. Taking 87.5% as 7/8 of the time, or as seven half-lives, is the usual slip."
  },
  {
   "id": "phy-w01",
@@ -523,15 +523,15 @@
   "id": "phy-024",
   "t": "photon",
   "lv": 3,
-  "q": "The efficiency of conversion of electron energy to bremsstrahlung in a thick target is about 9 × 10<sup>−10</sup> Z V, with V in volts. What percentage of the electron energy emerges as X-rays for 100 kV electrons on tungsten (Z = 74)?",
+  "q": "The efficiency of conversion of electron energy to bremsstrahlung in a thick target is about 1 × 10<sup>−9</sup> Z V, with V in volts. What percentage of the electron energy emerges as X-rays for 100 kV electrons on tungsten (Z = 74)?",
   "o": [
-   "6.7%",
-   "66.6%",
-   "0.067%",
-   "0.67%"
+   "7.4%",
+   "74%",
+   "0.074%",
+   "0.74%"
   ],
   "a": 3,
-  "x": "Efficiency = 9 × 10<sup>−10</sup> × 74 × 10<sup>5</sup> = 6.66 × 10<sup>−3</sup>, which is 0.67%. The remaining 99% is heat. 6.7% and 0.067% are factors of ten out, and 66.6% is a factor of 100 too large (for example from taking the coefficient as 9 × 10<sup>−8</sup>); an efficiency that high would leave little heat, contrary to the need for anode cooling."
+  "x": "Efficiency = 1 × 10<sup>−9</sup> × 74 × 10<sup>5</sup> = 7.4 × 10<sup>−3</sup>, which is 0.74%. The remaining 99% is heat. 7.4% and 0.074% are factors of ten out, and 74% is a factor of 100 too large (for example from taking the coefficient as 1 × 10<sup>−7</sup>); an efficiency that high would leave little heat, contrary to the need for anode cooling."
  },
  {
   "id": "phy-w05",

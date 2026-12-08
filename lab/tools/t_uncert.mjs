@@ -218,9 +218,16 @@ const mkIn = (sym, x, dist, a, extra) => Object.assign({ sym: sym, x: x, type: '
   const eff = sn.slice(2).map(s => s.eff); ok('efficiency 1/(s2 T) is roughly constant with run length', Math.max.apply(null, eff) / Math.min.apply(null, eff) < 2.2, eff.map(v => v.toFixed(0)).join(', '));
   ok('maximum dose in the target is biased high at few histories and falls with more', sn[0].dmax > sn[5].dmax && sn[5].dmax > 1, sn.map(s => s.dmax.toFixed(2)).join(', '));
   // the one-cell estimate: compare the h-by-h standard error with the scatter of independent runs
+  // The band is a factor of 2 either way. Derivation (7 Dec 2026, 150 runs of 3000 histories, seeds 100 to 249): the scatter of the
+  // block means was 20.0% of their mean and the mean h-by-h estimate 19.3%, so the expected ratio is 1.04 (the committed engine
+  // and spectra gave 20.4% and 19.4%, 1.05: the estimate is unchanged). One check uses 12 runs, so the scatter itself has a relative
+  // standard error of 1 / sqrt(2 x 11) = 0.21, and the single-run estimate varies by 8% between runs (measured); the ratio has a
+  // relative standard error of sqrt(0.21^2 + 0.08^2) = 0.23, so a band of 0.5 to 2 is about 3 standard errors, where the former
+  // 0.625 to 1.6 was 1.8 and failed one fair draw in about twelve (regenerating the spectra moved this draw from 1.29 to 0.61;
+  // the committed code also gives 0.58 for the next block of 12 seeds). A real error of the estimate of 2 times or more still fails.
   const means = []; for (let k = 0; k < 12; k++) { const s2 = M.setup({ field: 4 }), g2 = M.run(s2, { total: 3000, seed: 100 + k, nb: 10, snaps: [] }); let q; do { q = g2.next(); } while (!q.done); means.push(q.value.snaps[0].blkMean); }
   const s3 = M.setup({ field: 4 }), g3 = M.run(s3, { total: 3000, seed: 100, nb: 10, snaps: [] }); let q3; do { q3 = g3.next(); } while (!q3.done);
-  ok('history-by-history uncertainty matches the scatter of 12 independent runs (within a factor 1.6)', (() => { const act = S.sd(means), est = q3.value.snaps[0].blkHbh * S.mean(means); return act / est < 1.6 && act / est > 1 / 1.6; })(), 'scatter ' + (S.sd(means) / S.mean(means) * 100).toFixed(1) + '%, estimate ' + (q3.value.snaps[0].blkHbh * 100).toFixed(1) + '%');
+  ok('history-by-history uncertainty matches the scatter of 12 independent runs (within a factor 2)', (() => { const act = S.sd(means), est = q3.value.snaps[0].blkHbh * S.mean(means); return act / est < 2 && act / est > 1 / 2; })(), 'scatter ' + (S.sd(means) / S.mean(means) * 100).toFixed(1) + '%, estimate ' + (q3.value.snaps[0].blkHbh * 100).toFixed(1) + '%');
   const lat = M.latent(M.setup({ field: 4 }), { K: 100, reuse: [1, 20, 100], reps: 12, seed: 17 }); let lr; do { lr = lat.next(); } while (!lr.done); const L = lr.value;
   ok('reuse: with no reuse the naive and grouped errors agree', Math.abs(L[0].naive - L[0].grouped) / L[0].naive < 0.02, 'reuse 1: ' + L[0].naive.toExponential(2) + ' vs ' + L[0].grouped.toExponential(2));
   ok('reuse: the naive error falls with reuse but the true scatter does not follow it', L[2].naive < 0.6 * L[0].naive && L[2].actual > 1.3 * L[2].naive, 'actual/naive at 100 uses = ' + (L[2].actual / L[2].naive).toFixed(2));

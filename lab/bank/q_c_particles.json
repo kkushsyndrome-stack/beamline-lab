@@ -521,7 +521,7 @@
    "A picket-fence test of leaf positions, which tests the MLC only"
   ],
   "a": 1,
-  "x": "Adaptive treatment relies on the MR image identifying where the target is relative to the beam. The MR-to-MV test images a phantom with both modalities and compares the positions and orientation, with a tight tolerance (about 0.5 mm and 0.3° to baseline in the consortium report that was read). Distortion tests (monthly) show that the image is geometrically faithful, output checks that the dose is right, and a picket fence that the leaves are placed correctly, but only the coincidence test links the imaging and radiation frames of reference. Local tolerances are set by the departmental QA programme."
+  "x": "Adaptive treatment relies on the MR image identifying where the target is relative to the beam. The MR-to-MV test images a phantom with both modalities and compares the positions and orientation, with a tight tolerance (about 0.5 mm and 0.3° to baseline in the Elekta MR-linac consortium report, Roberts et al. 2021, Medical Physics 48(5), e67-e85). Distortion tests (monthly) show that the image is geometrically faithful, output checks that the dose is right, and a picket fence that the leaves are placed correctly, but only the coincidence test links the imaging and radiation frames of reference. Local tolerances are set by the departmental QA programme."
  },
  {
   "id": "par-026",

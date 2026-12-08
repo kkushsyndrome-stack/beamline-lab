@@ -15,7 +15,8 @@
  *   COMPUTED air-kerma rate constants from the READ photon lines and the NIST mass energy-absorption coefficients of air held by this
  *            program's engine; attenuation from the engine's NIST tables.
  *   ILLUSTRATIVE the compartment-model rates, absorbed energies and organ masses, the shelter factor, the build-up factor and
- *            the H*(10)/air-kerma factor are teaching values chosen here. The ALI and DAC values of Table 1 of Appendix B to Part 20
+ *            the flat H*(10)/air-kerma option are teaching values chosen here. The H*(10)/air-kerma coefficient per photon line is the ICRP 74
+ *            column of Table 3 of Al Kanti et al. (2018), read 7 Dec 2026 (see H10K). The ALI and DAC values of Table 1 of Appendix B to Part 20
  *            are published as page images that could not be read, so no regulatory dose coefficient is used anywhere. */
 (function () {
   'use strict';
@@ -205,12 +206,24 @@
     for (const l of ls) { const mx = muLin(mat, l.E) * x; a += l.w * Math.exp(-mx) * (buildup ? 1 + mx : 1); b += l.w; }
     return b > 0 ? a / b : 1;
   }
-  const CONV = 1.2;      // H*(10) per unit air kerma: a typical value for these photon energies, not read
+  /* H*(10) per unit air kerma (Sv/Gy) against photon energy: the column headed ICRP74 of Table 3 of Al Kanti et al., Journal of King Saud University -
+   * Science (2018), doi:10.1016/j.jksus.2018.05.007, page jksus.org/conversion-coefficients-calculation-of-mono-energetic-photons-from-air-kerma-using-monte-carlo-and-analytical-methods,
+   * read on 7 December 2026. These are the values of ICRP Publication 74 (and ICRU Report 57) as reproduced in that paper: the original tables were not read.
+   * Energies in MeV; the rows between 0.015 and 2 MeV are used. The coefficient is taken per photon line and interpolated linearly in ln E. */
+  const H10K = [[0.015, 0.26], [0.02, 0.61], [0.03, 1.09], [0.04, 1.43], [0.05, 1.65], [0.06, 1.75], [0.08, 1.74], [0.1, 1.65], [0.15, 1.49], [0.2, 1.39], [0.3, 1.29], [0.4, 1.24], [0.5, 1.21], [0.6, 1.18], [0.8, 1.15], [1, 1.14], [2, 1.11]];
+  function h10k(E) {
+    if (E <= H10K[0][0]) return H10K[0][1]; if (E >= H10K[H10K.length - 1][0]) return H10K[H10K.length - 1][1];
+    let i = 1; while (E > H10K[i][0]) i++;
+    const a = H10K[i - 1], b = H10K[i], f = Math.log(E / a[0]) / Math.log(b[0] / a[0]); return a[1] + f * (b[1] - a[1]);
+  }
+  const CONV_FLAT = 1.2;  // the old single value: typical, not read. Still available as an option; the calculators use h10k per line unless given a number
+  const CONV = undefined; // "no flat value": ratePoint, packageRates, transportAnswer and makeRate use h10k per photon line when conv is undefined or null
+  const effConv = nuc => { const ls = lineSet(nuc); let a = 0, b = 0; for (const l of ls) { a += l.w * h10k(l.E); b += l.w; } return b > 0 ? a / b : CONV_FLAT; };   // air-kerma-weighted mean for a nuclide
   // dose rate in mSv/h at r metres from a point source of A MBq, shields in series
   function ratePoint(ls, A_MBq, r, shields, buildup, conv) {
-    let k = 0; for (const l of ls) k += l.w; k *= KC;
+    let k = 0; for (const l of ls) k += l.w * (conv == null ? h10k(l.E) : conv); k *= KC;
     let t = 1; for (const s of shields || []) t *= transmit(ls, s.mat, s.cm, buildup);
-    return k * A_MBq * t / (r * r) * (conv === undefined ? CONV : conv) / 1000;
+    return k * A_MBq * t / (r * r) / 1000;
   }
   const decayInt = (T, t0, t1) => { const l = Math.LN2 / T; return (Math.exp(-l * t0) - Math.exp(-l * t1)) / l; };
 
@@ -253,7 +266,7 @@
   // src: { nuc, A (GBq), x, y, shield: { on, mat, cm }, wall: { on, mat, cm, d, half }, buildup, conv }. Coordinates in metres.
   function makeRate(src) {
     const ls = lineSet(src.nuc), A = src.A * 1e3, sh = src.shield && src.shield.on && src.shield.cm > 0 ? [{ mat: src.shield.mat, cm: src.shield.cm }] : [];
-    let base = 0; for (const l of ls) base += l.w; base *= KC * A * (src.conv === undefined ? CONV : src.conv) / 1000;   // mSv/h at 1 m, bare
+    let base = 0; for (const l of ls) base += l.w * (src.conv == null ? h10k(l.E) : src.conv); base *= KC * A / 1000;   // mSv/h at 1 m, bare
     let shT = 1; for (const s of sh) shT *= transmit(ls, s.mat, s.cm, src.buildup);
     const wl = src.wall && src.wall.on && src.wall.cm > 0 ? src.wall : null;
     const wallLines = wl ? ls.map(l => ({ w: l.w, mu: muLin(wl.mat, l.E) })) : null, wsum = ls.reduce((a, l) => a + l.w, 0);
@@ -353,7 +366,7 @@
   const API = BL.hpdose = {
     expmNN: expmNN, rng: rng, quant: quant, NUC: NUC, TU: TU, toSec: toSec, halfSec: halfSec, chainState: chainState, chainSeries: chainSeries, batemanClosed: batemanClosed, tmaxDaughter: tmaxDaughter, eqKind: eqKind, ratioDP: ratioDP, ratioLimit: ratioLimit, timeToFraction: timeToFraction, generator: generator,
     KINDS: KINDS, ROUTES: ROUTES, bio: bio, doseCoeff: doseCoeff, lamDay: lamDay, estimateIntake: estimateIntake, fitIntake: fitIntake, compMatrix: compMatrix,
-    LINES: LINES, lineSet: lineSet, gammaK: gammaK, transmit: transmit, ratePoint: ratePoint, CONV: CONV, decayInt: decayInt, DOSE_NUC: DOSE_NUC,
+    LINES: LINES, lineSet: lineSet, gammaK: gammaK, transmit: transmit, ratePoint: ratePoint, CONV: CONV, CONV_FLAT: CONV_FLAT, h10k: h10k, H10K: H10K, effConv: effConv, decayInt: decayInt, DOSE_NUC: DOSE_NUC,
     AA: AA, aOf: aOf, transportIndex: transportIndex, labelCategory: labelCategory, mixA2: mixA2, packageRates: packageRates, transportCase: transportCase, transportAnswer: transportAnswer,
     makeRate: makeRate, rateGrid: rateGrid, distanceFor: distanceFor, responderDose: responderDose, publicAction: publicAction, reconstruct: reconstruct, locate: locate, surveyData: surveyData, invert: invert,
   };
@@ -715,7 +728,7 @@
   }
 
   // ================================================================ 3. transport
-  const TR0 = { nuc: 'Cs-137', act: 0.3, form: 'normal', a: 20, mat: 'lead', cm: 8, buildup: true, conv: 1.2, mix: [['Cs-137', 0.1], ['Ir-192', 0.2], ['Co-60', 0]], seed: 1 };
+  const TR0 = { nuc: 'Cs-137', act: 0.3, form: 'normal', a: 20, mat: 'lead', cm: 8, buildup: true, conv: 1.2, useTab: true, mix: [['Cs-137', 0.1], ['Ir-192', 0.2], ['Co-60', 0]], seed: 1 };
   const PT = {
     tcs: { title: 'Cs-137 in a lead-lined box', st: { nuc: 'Cs-137', act: 0.3, form: 'normal', a: 20, mat: 'lead', cm: 8 } },
     tir: { title: 'Ir-192 source above the Type A limit', st: { nuc: 'Ir-192', act: 1.5, form: 'special', a: 20, mat: 'lead', cm: 7 } },
@@ -729,7 +742,7 @@
       presets: { view: 'hpdose', current: live.arg, items: PRESET_LIST.filter(p => p.tab === 'transport') },
       limits: 'Jurisdiction: United States, 49 CFR (eCFR text of 1 November 2026, read 1 December 2026): sections 172.403 (label categories), 173.403 (transport index), 173.421 (excepted package surface limit), 173.431 and 173.433 (Type A limits and mixtures), 173.435 (A1 and A2) and 173.441 (dose-rate limits). The US values come from the IAEA transport regulations; other jurisdictions use the same scheme with their own wording, which was not read here. The dose rates are a point source at the centre of a box, in narrow-beam attenuation, so they are indicative; always measure the real package.',
       about: [h('p', { html: 'Transport index (49 CFR 173.403): the maximum dose rate in mSv/h at 1 m from the surface, multiplied by 100 and rounded up to the next tenth; a value not above 0.05 is taken as zero (172.403(c), note 2). The label is the higher of the category given by the transport index and the one given by the surface dose rate: WHITE-I up to 0.005 mSv/h, YELLOW-II up to 0.5 mSv/h, YELLOW-III up to 2 mSv/h (and a TI above 1); a package with a TI above 10 or a surface rate above 2 mSv/h must travel under exclusive use, and 10 mSv/h at the surface is the ceiling (173.441).' }),
-        h('p', { html: 'A Type A package may hold at most A<sub>1</sub> of special form material or A<sub>2</sub> of other (normal) form (173.431). For a mixture of known nuclides, A<sub>2</sub> of the mixture is 1 ÷ Σ(f<sub>i</sub> ÷ A<sub>2,i</sub>) with f<sub>i</sub> the fraction of the activity (173.433(d)(5)). The dose-rate calculation uses the photon lines and the NIST attenuation data in this program, and a factor of 1.2 from air kerma to ambient dose equivalent which is typical but was not read.' })] });
+        h('p', { html: 'A Type A package may hold at most A<sub>1</sub> of special form material or A<sub>2</sub> of other (normal) form (173.431). For a mixture of known nuclides, A<sub>2</sub> of the mixture is 1 ÷ Σ(f<sub>i</sub> ÷ A<sub>2,i</sub>) with f<sub>i</sub> the fraction of the activity (173.433(d)(5)). The dose-rate calculation uses the photon lines and the NIST attenuation data in this program, and a coefficient from air kerma to ambient dose equivalent that depends on photon energy: the ICRP Publication 74 values as reproduced in Table 3 of Al Kanti et al. (J. King Saud Univ. Sci., 2018), applied to each photon line (about 1.2 near 0.6 to 0.8 MeV, 1.14 near 1 MeV, 1.5 at 140 keV and 0.9 at 27 keV). The original ICRP table was not read. Switch it off under Assumptions to use one flat value instead.' })] });
     body.appendChild(wb.root);
     const upd = () => update();
     wb.rail.appendChild(U().group('Contents', [SELECT('hpdose-t-nuc', 'Radionuclide', DOSE_NUC.map(k => [k, k]), st.nuc, v => { st.nuc = v; upd(); }),
@@ -738,7 +751,7 @@
     wb.rail.appendChild(U().group('Package', [SL('hpdose-t-a', 'Half-width of the box (cm)', st.a, { min: 5, max: 50, step: 0.5, unit: 'cm', onChange: v => { st.a = v; upd(); } }),
       SELECT('hpdose-t-mat', 'Shielding material', ['lead', 'iron', 'concrete', 'tungsten'].map(k => [k, MATNAME[k]]), st.mat, v => { st.mat = v; upd(); }),
       SL('hpdose-t-cm', 'Shield thickness (cm)', st.cm, { min: 0, max: 30, step: 0.5, unit: 'cm', onChange: v => { st.cm = v; upd(); } })]));
-    wb.rail.appendChild(U().group('Assumptions', [TOG('hpdose-t-bu', 'Crude build-up factor (1 + μx)', st.buildup, v => { st.buildup = v; upd(); }), N('hpdose-t-conv', 'Ambient dose equivalent per unit air kerma (typical)', st.conv, { min: 0.5, max: 2, step: 0.05, onChange: v => { st.conv = v; upd(); } })], { collapsible: true, open: false }));
+    wb.rail.appendChild(U().group('Assumptions', [TOG('hpdose-t-bu', 'Crude build-up factor (1 + μx)', st.buildup, v => { st.buildup = v; upd(); }), TOG('hpdose-t-convtab', 'Ambient dose coefficient per photon line (ICRP 74 values, as reproduced)', st.useTab, v => { st.useTab = v; upd(); }), N('hpdose-t-conv', 'Flat ambient dose equivalent per unit air kerma, used when the line above is off (typical, not read)', st.conv, { min: 0.5, max: 2, step: 0.05, onChange: v => { st.conv = v; upd(); } })], { collapsible: true, open: false }));
     const cv = h('canvas', { id: 'hpdose-t-canvas', role: 'img', 'aria-label': 'Cross-section of the package' }); wb.stage.appendChild(cv);
     let cur = null;
     const stage = addStage(cv, { world: { x0: -50, x1: 180, y0: -60, y1: 60 }, yUp: true, pad: { l: 14, r: 14, t: 14, b: 14 }, aspect: 0.5, minH: 220, maxH: 420, draw: draw });
@@ -761,7 +774,7 @@
       mixBox.appendChild(callout(sumFrac <= 1 ? 'good' : 'warn', sumFrac <= 1 ? 'Within the Type A limit for normal form.' : 'Above the Type A limit for normal form: Type B or a split into packages.'));
     }
     function update() {
-      const r = packageRates(st.nuc, st.act, st.a, { mat: st.mat, cm: st.cm }, st.buildup, st.conv), TI = transportIndex(r.oneM), lab = labelCategory(TI, r.surface), A = aOf(st.nuc, st.form), ratio = st.act / A;
+      const r = packageRates(st.nuc, st.act, st.a, { mat: st.mat, cm: st.cm }, st.buildup, st.useTab ? undefined : st.conv), TI = transportIndex(r.oneM), lab = labelCategory(TI, r.surface), A = aOf(st.nuc, st.form), ratio = st.act / A;
       cur = { r: r, TI: TI, lab: lab, ratio: ratio };
       tS.update({ value: r.surface, sub: 'bare: ' + g3(r.bare) + ' mSv/h' }); t1.update({ value: r.oneM });
       tTI.update({ value: TI, sub: lab.exclusive ? 'exclusive use' : '' });
@@ -803,9 +816,9 @@
       const sd = N('hpdose-t-ex-seed', 'Case number', st.seed, { min: 1, max: 99999, step: 1, onChange: v => newCase(Math.round(v)) });
       exBox.appendChild(h('div', { class: 'row' }, sd, BTN('hpdose-t-ex-new', 'New case', () => newCase(Math.floor(1 + Math.random() * 9999)), { kind: 'primary' })));
       if (!ex.c) ex.c = transportCase(st.seed);
-      const c = ex.c, ans = transportAnswer(c, true, CONV);
+      const c = ex.c, ans = transportAnswer(c, true, CONV);   // CONV is undefined: per-line coefficients, as in the calculator
       exBox.appendChild(h('p', { id: 'hpdose-t-ex-text', class: 'prose', text: g3(c.act) + ' TBq of ' + c.nuc + ' as ' + (c.form === 'special' ? 'special form (sealed) material' : 'normal form material') + ' sits at the centre of a box of half-width ' + c.a + ' cm, inside a ' + c.cm + ' cm thickness of ' + MATNAME[c.mat].toLowerCase() + '. What are the transport index and label, and is a Type A package allowed?' }));
-      exBox.appendChild(BTN('hpdose-t-ex-load', 'Load this case into the calculator', () => { Object.assign(st, { nuc: c.nuc, act: c.act, form: c.form, a: c.a, mat: c.mat, cm: c.cm, buildup: true, conv: CONV }); mountTransportAgain(); }, { kind: 'quiet' }));
+      exBox.appendChild(BTN('hpdose-t-ex-load', 'Load this case into the calculator', () => { Object.assign(st, { nuc: c.nuc, act: c.act, form: c.form, a: c.a, mat: c.mat, cm: c.cm, buildup: true, useTab: true }); mountTransportAgain(); }, { kind: 'quiet' }));
       const q = { ti: '', lab: '', typeA: '', excl: '' };
       const fb = h('div', { id: 'hpdose-t-ex-fb', class: 'stack' });
       exBox.appendChild(h('div', { class: 'hpdose-q' }, N('hpdose-t-ex-ti', 'Transport index', 0, { min: 0, max: 100000, step: 0.1, onChange: v => { q.ti = v; } }),
@@ -844,7 +857,7 @@
   };
   const SURVEY = { x: 37, y: -22, nuc: 'Ir-192', A_GBq: 1800 };
   function surveyText() {
-    const k = gammaK(SURVEY.nuc) * SURVEY.A_GBq * 1e3 * CONV / 1000, d = surveyData(SURVEY.x, SURVEY.y, k, 0.0005, 0.08, 4);
+    const k = gammaK(SURVEY.nuc) * SURVEY.A_GBq * 1e3 * effConv(SURVEY.nuc) / 1000, d = surveyData(SURVEY.x, SURVEY.y, k, 0.0005, 0.08, 4);
     return 'x (m)\ty (m)\tDose rate (µSv/h)\n' + d.map(r => r.x + '\t' + r.y + '\t' + (r.v * 1000).toPrecision(4)).join('\n') + '\n';
   }
   function parseTimeline(text) {
@@ -864,7 +877,7 @@
     let readings = null, fitRes = null;
     const wb = U().workbench({ id: 'hpdose-em', eyebrow: 'Radiation protection', title: 'Emergencies: a lost or damaged source', purpose: 'See the dose-rate contours round a point source, with and without shielding, plan responder time and distance against a dose guidance, decide protective actions, reconstruct a dose, and locate a source from readings.',
       presets: { view: 'hpdose', current: live.arg, items: PRESET_LIST.filter(p => p.tab === 'emerg') },
-      limits: 'A point source with inverse-square falloff and narrow-beam attenuation through a uniform shield or wall (with an optional crude build-up factor), no scatter from the ground or air, no skyshine, and only the photon lines that were read. The strength comes from the source activity and an air-kerma rate constant computed here from those lines; the conversion to dose equivalent (1.2) is typical, not read. Guidance values are US ones: emergency worker guidelines, Table 3-1, and the public protective action guide, Table 2-1, of the EPA PAG Manual (EPA-400/R-17/001, January 2017). The shelter factor and the evacuation delay are teaching values.',
+      limits: 'A point source with inverse-square falloff and narrow-beam attenuation through a uniform shield or wall (with an optional crude build-up factor), no scatter from the ground or air, no skyshine, and only the photon lines that were read. The strength comes from the source activity and an air-kerma rate constant computed here from those lines; the conversion from air kerma to ambient dose equivalent uses the ICRP Publication 74 coefficient for each photon line, as reproduced in Table 3 of Al Kanti et al. (J. King Saud Univ. Sci., 2018): the original ICRP table was not read, and the paper’s own rounding applies. It is the ambient dose equivalent for a point in free air, not a personal or organ dose. Guidance values are US ones: emergency worker guidelines, Table 3-1, and the public protective action guide, Table 2-1, of the EPA PAG Manual (EPA-400/R-17/001, January 2017). The shelter factor and the evacuation delay are teaching values.',
       about: [h('p', { html: 'The dose rate at distance r from a bare point source is its strength divided by r<sup>2</sup>. A shield multiplies it by the transmission of the photon spectrum, calculated line by line from the NIST attenuation data of this program and weighted by each line’s share of the air kerma. A wall is a segment: points whose line of sight from the source crosses it are attenuated along the slanting path through it, and the others are not, which makes the shadow.' }),
         h('p', { html: 'EPA PAG Manual, Table 3-1: 5 rem (50 mSv) for all occupational exposures when all reasonably achievable actions have been taken; 10 rem (100 mSv) to protect critical infrastructure and 25 rem (250 mSv) for lifesaving or protecting large populations, where exceeding 5 rem is unavoidable, monitoring is available and the person is informed of the risks. Table 2-1: sheltering or evacuation of the public is justified when the projected dose is 1 rem (10 mSv) over four days; the range of the guide is 1 to 5 rem. The projected dose is the external dose plus the committed dose from inhaled material (only the external part is calculated here).' })] });
     body.appendChild(wb.root);
@@ -1018,7 +1031,7 @@
       if (!readings) { fitRes = null; res.appendChild(h('p', { class: 'hpdose-note', text: 'No readings loaded. Press “Use my own readings”, then “Sample” for a synthetic survey.' })); stage.redraw(); return; }
       const F = st.fit, f = locate(readings, { bg: F.bg / 1000, rel: F.rel / 100, fitBg: F.fitBg, eps: 0.3 });
       fitRes = f; st.fitRes = f;
-      const Gm = gammaK(F.nuc), Agbq = f.k / (Gm * CONV) , sA = f.sk / (Gm * CONV);
+      const Gm = gammaK(F.nuc), Agbq = f.k / (Gm * effConv(F.nuc)), sA = f.sk / (Gm * effConv(F.nuc));
       res.appendChild(h('div', { class: 'ui-tiles' }, TILE('hpdose-e-fit-x', 'Fitted x', { value: f.x, unit: 'm', sub: '± ' + g3(f.sx) + ' m' }), TILE('hpdose-e-fit-y', 'Fitted y', { value: f.y, unit: 'm', sub: '± ' + g3(f.sy) + ' m' }),
         TILE('hpdose-e-fit-a', 'Apparent activity of ' + F.nuc, { value: Agbq, unit: 'GBq', sub: '± ' + g3(sA) + ' GBq; a lower bound if the source is shielded' }), TILE('hpdose-e-fit-chi', 'Reduced chi-squared', { value: f.red, sub: (readings.length) + ' readings, ' + f.dof + ' degrees of freedom', state: f.red > 3 ? 'warn' : 'good', stateLabel: f.red > 3 ? 'Check' : 'Fits' })));
       res.appendChild(U().table({ id: 'hpdose-e-fittab', columns: [{ key: 'x', label: 'x (m)', num: true }, { key: 'y', label: 'y (m)', num: true }, { key: 'v', label: 'Reading (µSv/h)', num: true }, { key: 'f', label: 'Fitted (µSv/h)', num: true }, { key: 'r', label: 'Residual (sd)', num: true }], rows: readings.map((r, i) => ({ x: g3(r.x), y: g3(r.y), v: g3(r.v * 1000), f: g3(f.fit[i] * 1000), r: g3((r.v - f.fit[i]) / f.sd[i]) })) }));

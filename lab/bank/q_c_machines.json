@@ -547,7 +547,7 @@
    "4 MeV"
   ],
   "a": 1,
-  "x": "R<sub>90</sub> ≈ E/4 gives 1.0 cm at 4 MeV, 1.5 cm at 6 MeV, 2.25 cm at 9 MeV and 3.0 cm at 12 MeV. Only 12 MeV covers 2.4 cm, and 9 MeV just fails by 0.15 cm. The rule E/4 is conservative (the handbook’s Table 8.2 lists a larger R90, for example 3.7 cm at 12 MeV), so in practice the R90 of an applicator-based beam should be taken from measured data, and the energy chosen with a margin for the tumour bed thickness."
+  "x": "R<sub>90</sub> ≈ E/4 gives 1.0 cm at 4 MeV, 1.5 cm at 6 MeV, 2.25 cm at 9 MeV and 3.0 cm at 12 MeV. Only 12 MeV covers 2.4 cm, and 9 MeV just fails by 0.15 cm. The rule E/4 is only an approximation, so in practice the R90 of an applicator-based beam should be taken from measured depth-dose data for that applicator, and the energy chosen with a margin for the tumour bed thickness."
  },
  {
   "id": "mac-w05",

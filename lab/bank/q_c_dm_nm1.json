@@ -255,15 +255,15 @@
   "id": "dna-019",
   "t": "gammaspect",
   "lv": 1,
-  "q": "What is the purpose of the ramp filter in filtered backprojection?",
+  "q": "Why is a smoothing window, such as a Butterworth filter, combined with the ramp filter in SPECT filtered backprojection?",
   "o": [
-   "To remove scatter from the projections",
-   "To compensate for the 1/r blurring of simple backprojection",
-   "To correct for photon attenuation in the patient",
-   "To reduce the noise in the image"
+   "To correct for the loss of photons absorbed on their way out of the patient",
+   "To limit the amplified high-frequency noise that the ramp filter produces",
+   "To remove the scattered photons that are included in the projection data",
+   "To compensate for the blur that grows with distance from the collimator"
   ],
   "a": 1,
-  "x": "Simple backprojection smears each projection across the image, which weights low spatial frequencies too heavily, by 1/|ν| in the Fourier domain (1/r in the image); the ramp |ν| cancels this. The ramp amplifies high-frequency noise, which is why a smoothing window is added. Scatter and attenuation need separate corrections."
+  "x": "The ramp filter multiplies each spatial frequency by its magnitude, which restores sharpness but also boosts the noise at high frequencies, and nuclear medicine projections are noisy because the counts are few. A window multiplies the ramp by a function that falls towards the highest frequencies, trading some resolution for less noise; the cut-off is chosen for the count level and the clinical task. Attenuation, scatter and the collimator response need their own corrections, which are separate from the choice of filter."
  },
  {
   "id": "dna-020",

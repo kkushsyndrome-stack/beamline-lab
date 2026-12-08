@@ -1,28 +1,44 @@
 // Assembles Beamline Lab into one page. Run: node build.mjs
 // beamline-lab.html is the page to publish; preview.html wraps it the way the published page is wrapped.
+// Each source file runs in its own try block, so an error while one file loads is recorded (window.BL_LOAD_ERRORS, read
+// by core.js as BL.loadErrors) and the files after it, app.js included, still run. A file that does not parse is left out
+// and the build exits with code 1 (the pages are still written, for a look at what is there).
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 const here = dirname(fileURLToPath(import.meta.url)), src = join(here, 'src');
 const read = f => readFileSync(join(src, f), 'utf8');
 const safe = (s, name) => { if (/<\/script/i.test(s)) throw new Error(name + ' contains a closing script tag'); return s; };
+const parses = (code, name) => { try { new vm.Script(code, { filename: name }); return null; } catch (e) { return e; } };
+// one file, isolated: an error at load is recorded with the file's name and does not stop the files after it
+const isolate = (f, code) => '// ---- ' + f + '\ntry {\n' + code + '\n} catch (e) { (window.BL_LOAD_ERRORS = window.BL_LOAD_ERRORS || []).push({ file: ' + JSON.stringify(f) +
+  ', message: String(e && e.message ? e.message : e) }); try { console.error(' + JSON.stringify('Beamline Lab: ' + f + ' did not load') + ', e); } catch (e2) { /* no console */ } }';
 
 import { sources } from './tools/files.mjs';
 const ORDER = sources();
-const parts = [];
+const parts = [], leftOut = [];
 for (const f of ORDER) {
-  if (!existsSync(join(src, f))) { console.log('  (no ' + f + ' yet)'); continue; }
-  try { new Function(read(f)); } catch (e) { console.log('  LEFT OUT ' + f + ': ' + e.message); continue; }
-  parts.push('// ---- ' + f + '\n' + safe(read(f), f));
+  if (!existsSync(join(src, f))) { console.log('  (no ' + f + ' yet)'); if (f === 'app.js') leftOut.push(f); continue; }
+  const code = safe(read(f), f), part = isolate(f, code);
+  const err = parses(code, f) || parses(part, f);
+  if (err) { console.log('  LEFT OUT ' + f + ': ' + err.message); leftOut.push(f); continue; }
+  parts.push(part);
   if (f === 'core.js') {
     // the question bank, as data
     const bankDir = join(here, 'bank');
     let bank = [];
     if (existsSync(bankDir)) for (const b of readdirSync(bankDir).filter(x => x.endsWith('.json')).sort()) bank = bank.concat(JSON.parse(readFileSync(join(bankDir, b), 'utf8')));
-    parts.push("window.BL.VERSION = '2.0'; window.BL.BUILD = '" + new Date().toISOString().slice(0, 10) + "';");
-    parts.push('// ---- question bank (' + bank.length + ' items)\nwindow.BL.BANK = ' + JSON.stringify(bank).replace(/<\//g, '<\\/').replace(/<!--/g, '<\\!--') + ';');
+    parts.push(isolate('(version)', "window.BL.VERSION = '2.0'; window.BL.BUILD = '" + new Date().toISOString().slice(0, 10) + "';"));
+    parts.push(isolate('(question bank, ' + bank.length + ' items)', 'window.BL.BANK = ' + JSON.stringify(bank).replace(/<\//g, '<\\/').replace(/<!--/g, '<\\!--') + ';'));
   }
 }
+// if the program did not start at all (core.js or app.js failed), say so on the page instead of leaving it blank
+parts.push('// ---- start check\n(function () { if (window.BL && window.BL.started) return; var v = document.getElementById("view"), e = window.BL_LOAD_ERRORS || []; if (!v) return;' +
+  ' v.textContent = "Beamline Lab could not start." + (e.length ? " These parts did not load: " + e.map(function (x) { return x.file + " (" + x.message + ")"; }).join("; ") + "." : ""); })();');
+const joined = parts.join('\n');
+const bad = parses(joined, 'scripts');
+if (bad) { console.log('  THE JOINED SCRIPT DOES NOT PARSE: ' + bad.message); leftOut.push('(joined script)'); }
 let page = read('page.html');
 const put = (mark, text) => { if (page.indexOf(mark) < 0) throw new Error('missing ' + mark); page = page.split(mark).join(text); };
 // the fonts, embedded as data so the page makes no network request (src/fonts: SIL Open Font License 1.1, see README.txt)
@@ -34,13 +50,17 @@ const fontCss = '/* Barlow Semi Condensed: Copyright 2017 The Barlow Project Aut
 put('<!--__FONTS__-->', fonts.length ? '<style id="bl-fonts">' + fontCss + '</style>' : '');
 put('/*__ENGINE__*/', safe(read('engine.js'), 'engine.js'));
 put('/*__LEVELS__*/', safe(read('levels.js'), 'levels.js'));
-put('/*__SCRIPTS__*/', parts.join('\n'));
+put('/*__SCRIPTS__*/', joined);
 // a host adapter kept on this machine only (local/host.html, not part of the source) goes at the top of the page that is
 // published to a hosted viewer; the preview and the desktop program do not need it
 const hostFile = join(here, 'local', 'host.html');
 writeFileSync(join(here, 'beamline-lab.html'), (existsSync(hostFile) ? readFileSync(hostFile, 'utf8') : '') + page);
-const wrapped = '<!doctype html><html><head><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>' + page + '</body></html>';
+const wrapped = '<!doctype html><html lang="en-AU"><head><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>' + page + '</body></html>';
 writeFileSync(join(here, 'preview.html'), wrapped);
 // the desktop copy: one file that opens from disk in any modern browser, no server and no network needed
 writeFileSync(join(here, 'Beamline-Lab-desktop.html'), wrapped.replace('<head>', '<head><title>Beamline Lab</title>'));
 console.log('beamline-lab.html', (page.length / 1024).toFixed(1) + ' KB');
+if (leftOut.length) {
+  console.log('BUILD INCOMPLETE: ' + leftOut.length + ' file(s) left out: ' + leftOut.join(', ') + '. The pages were written but must not be released.');
+  process.exitCode = 1;
+}

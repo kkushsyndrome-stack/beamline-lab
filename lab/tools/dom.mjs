@@ -2,18 +2,29 @@
 //   import { boot } from './dom.mjs';
 //   const app = boot({ mods: ['mods/tank.js'] });      // base files + the named plug-in files + app.js
 //   app.visit('tank'); app.click('#tank-run'); app.pump(10); console.log(app.text('#tank-out'));
-// It is not a real browser: innerHTML is stored, not parsed; canvases swallow drawing calls; layout sizes are fixed.
+// It is not a real browser: innerHTML is stored, not parsed; canvases draw nothing but count their drawing calls
+// (app.paintCount, app.nonBlank, app.canvasReport); layout sizes are fixed.
+// Options beyond the file lists: storage: { key: text } fills localStorage before the program loads; workers: true gives
+// the program a Worker made from Node's worker_threads, so the simulation runner's threaded path runs as in a browser;
+// observers: true makes a ResizeObserver or IntersectionObserver report once after observe(), as a browser does (the stage
+// kit and charts draw for the first time from that report).
+// bootPage(html) loads a built page's own scripts in order, with a browser's rule for an error while a script loads.
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
+import { Worker as NodeWorker } from 'node:worker_threads';
+import { resolveObjectURL } from 'node:buffer';
 import { lab, src, sources, BASE } from './files.mjs';
 
 const G = globalThis;
-let installed = false, rafQ = [], rafId = 0, clock = 0;
+let installed = false, rafQ = [], rafId = 0, clock = 0, observersOn = false;
 const winListeners = {}, docListeners = {};
 
 class Style { constructor() { this.cssText = ''; } setProperty(k, v) { this[k] = v; } getPropertyValue(k) { return this[k] || ''; } removeProperty(k) { delete this[k]; } }
 const img = (w, h) => ({ width: w | 0, height: h | 0, data: new Uint8ClampedArray(Math.max(0, (w | 0) * (h | 0) * 4)) });
+// Calls that put something on a canvas. Each is counted on the canvas (canvas._paint); putImageData also keeps the last
+// image (canvas._img) so a test can ask how much of it is not blank.
+const PAINT = new Set(['fill', 'stroke', 'fillRect', 'strokeRect', 'fillText', 'strokeText', 'drawImage', 'putImageData']);
 function ctx2d(canvas) {
   const store = { canvas, fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, font: '10px sans-serif', globalAlpha: 1, textAlign: 'start', textBaseline: 'alphabetic',
     lineCap: 'butt', lineJoin: 'miter', imageSmoothingEnabled: true, globalCompositeOperation: 'source-over', shadowBlur: 0, shadowColor: '', lineDashOffset: 0, filter: 'none', direction: 'ltr' };
@@ -23,8 +34,42 @@ function ctx2d(canvas) {
     createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), createConicGradient: () => ({ addColorStop() {} }), createPattern: () => ({ setTransform() {} }),
     getLineDash: () => [], isPointInPath: () => false, isPointInStroke: () => false, getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
   };
-  return new Proxy(store, { get(o, k) { if (k in special) return special[k]; if (k in o) return o[k]; return () => {}; }, set(o, k, v) { o[k] = v; return true; } });
+  special.putImageData = d => { canvas._paint = (canvas._paint || 0) + 1; canvas._img = d || null; };
+  const paint = () => { canvas._paint = (canvas._paint || 0) + 1; }, none = () => {};
+  return new Proxy(store, { get(o, k) { if (k in special) return special[k]; if (k in o) return o[k]; return PAINT.has(k) ? paint : none; }, set(o, k, v) { o[k] = v; return true; } });
 }
+// Share of the pixels of the last putImageData that are neither transparent nor black; null when there was none.
+function nonBlankOf(canvas) {
+  const d = canvas && canvas._img && canvas._img.data;
+  if (!d || !d.length) return null;
+  let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0 && (d[i] | d[i + 1] | d[i + 2]) > 0) n++;
+  return n / (d.length / 4);
+}
+
+// A Worker for the simulation runner (boot({ workers: true })): the page's worker source (a blob: URL) runs in a Node
+// worker thread with self, postMessage and onmessage as in a browser worker.
+const WORKER_PRELUDE = "const { parentPort } = require('node:worker_threads'); globalThis.self = globalThis;" +
+  " self.postMessage = (d, t) => parentPort.postMessage(d, t); parentPort.on('message', d => { if (typeof self.onmessage === 'function') self.onmessage({ data: d }); });\n";
+class StandInWorker {
+  constructor(url) {
+    const blob = resolveObjectURL(String(url));
+    if (!blob) throw new Error('dom.mjs: a Worker needs a blob: URL made by URL.createObjectURL');
+    this.onmessage = null; this.onerror = null; this._q = []; this._w = null; this._dead = false;
+    StandInWorker.all.push(this);
+    blob.text().then(code => {
+      if (this._dead) return;
+      const w = this._w = new NodeWorker(WORKER_PRELUDE + code, { eval: true });
+      w.unref();
+      w.on('message', d => { if (typeof this.onmessage === 'function') this.onmessage({ data: d }); });
+      w.on('error', e => { if (typeof this.onerror === 'function') this.onerror(e); });
+      for (const m of this._q) w.postMessage(m);
+      this._q = null;
+    });
+  }
+  postMessage(m) { if (this._dead) return; if (this._q) this._q.push(m); else this._w.postMessage(m); }
+  terminate() { this._dead = true; if (this._w) this._w.terminate(); }
+}
+StandInWorker.all = [];
 
 class FNode {
   constructor(type, name) { this.nodeType = type; this.nodeName = name; this.childNodes = []; this.parentNode = null; this._text = ''; }
@@ -119,6 +164,9 @@ function find(root, sel, first) {
 function makeEvent(type, init) {
   const ev = { type, bubbles: true, cancelable: true, defaultPrevented: false, target: null, currentTarget: null, key: '', code: '', clientX: 0, clientY: 0, pageX: 0, pageY: 0, offsetX: 0, offsetY: 0, button: 0, buttons: 0, pointerId: 1, pointerType: 'mouse', deltaY: 0, deltaX: 0,
     ctrlKey: false, shiftKey: false, altKey: false, metaKey: false, isPrimary: true, detail: null, timeStamp: G.performance.now(),
+    // events made by code are not the trainee's (isTrusted false, as in a browser); element.click(), app.input and app.fire
+    // stand for the trainee and make trusted ones
+    isTrusted: false,
     preventDefault() { this.defaultPrevented = true; }, stopPropagation() { this._stop = true; }, stopImmediatePropagation() { this._stop = true; this._stopNow = true; }, composedPath() { return []; } };
   return Object.assign(ev, init || {});
 }
@@ -180,15 +228,18 @@ class FElement extends FNode {
   removeEventListener(t, fn) { remL(this.listeners, t, fn); }
   dispatchEvent(ev) {
     if (!ev.target) ev.target = this;
-    for (let n = this; n && n.nodeType === 1; n = n.parentNode) { callListeners(n.listeners, n, ev); const on = n['on' + ev.type]; if (typeof on === 'function') on.call(n, ev); if (ev._stop || ev.bubbles === false) return !ev.defaultPrevented; }
-    if (this.isConnected) { callListeners(docListeners, G.document, ev); if (!ev._stop) callListeners(winListeners, G, ev); }
-    return !ev.defaultPrevented;
+    const outer = G.event; G.event = ev;                  // window.event: the event being dispatched, as in a browser
+    try {
+      for (let n = this; n && n.nodeType === 1; n = n.parentNode) { callListeners(n.listeners, n, ev); const on = n['on' + ev.type]; if (typeof on === 'function') on.call(n, ev); if (ev._stop || ev.bubbles === false) return !ev.defaultPrevented; }
+      if (this.isConnected) { callListeners(docListeners, G.document, ev); if (!ev._stop) callListeners(winListeners, G, ev); }
+      return !ev.defaultPrevented;
+    } finally { G.event = outer; }
   }
   click() {
     if (this.disabled) return;
     if (this.localName === 'input' && (this.type === 'checkbox' || this.type === 'radio')) { this.checked = this.type === 'radio' ? true : !this.checked; }
-    const ev = makeEvent('click'); this.dispatchEvent(ev);
-    if (this.localName === 'input' && (this.type === 'checkbox' || this.type === 'radio')) { this.dispatchEvent(makeEvent('input')); this.dispatchEvent(makeEvent('change')); }
+    const ev = makeEvent('click', { isTrusted: true }); this.dispatchEvent(ev);
+    if (this.localName === 'input' && (this.type === 'checkbox' || this.type === 'radio')) { this.dispatchEvent(makeEvent('input', { isTrusted: true })); this.dispatchEvent(makeEvent('change', { isTrusted: true })); }
     if (!ev.defaultPrevented) { for (let n = this; n && n.nodeType === 1; n = n.parentNode) if (n.localName === 'a' && (n.attrs.href || '').charAt(0) === '#') { G.location.hash = n.attrs.href; break; } }
     if (this.localName === 'summary' && this.parentNode) { this.parentNode.open = !this.parentNode.open; this.parentNode.dispatchEvent(makeEvent('toggle', { bubbles: false })); }
   }
@@ -203,7 +254,7 @@ class FElement extends FNode {
   querySelector(s) { return find(this, s, true)[0] || null; } querySelectorAll(s) { return find(this, s, false); }
   getElementsByTagName(t) { return find(this, t, false); } getElementsByClassName(c) { return find(this, '.' + c, false); }
   matches(s) { return matches(this, s); } closest(s) { for (let n = this; n && n.nodeType === 1; n = n.parentNode) if (matches(n, s)) return n; return null; }
-  getContext(kind) { if (kind !== '2d') return null; return this._ctx || (this._ctx = ctx2d(this)); }
+  getContext(kind) { (this._kinds || (this._kinds = new Set())).add(String(kind)); if (kind !== '2d') return null; return this._ctx || (this._ctx = ctx2d(this)); }
   toDataURL() { return 'data:image/png;base64,'; } toBlob(cb) { cb(new Blob([])); } transferControlToOffscreen() { throw new Error('not supported in dom.mjs'); }
   getBBox() { return { x: 0, y: 0, width: 100, height: 20 }; } getTotalLength() { return 100; } getPointAtLength() { return { x: 0, y: 0 }; } getComputedTextLength() { return 6.5 * this.textContent.length; } getScreenCTM() { return null; } createSVGPoint() { return { x: 0, y: 0, matrixTransform() { return { x: 0, y: 0 }; } }; }
   insertRow() { return this.appendChild(new FElement('tr')); } insertCell() { return this.appendChild(new FElement('td')); }
@@ -227,6 +278,23 @@ function install() {
   const location = { href: 'http://localhost/', origin: 'http://localhost', protocol: 'http:', host: 'localhost', hostname: 'localhost', pathname: '/', search: '', _hash: '', reload() {}, assign() {}, replace() {},
     get hash() { return this._hash; }, set hash(v) { const n = v ? (String(v).charAt(0) === '#' ? String(v) : '#' + v) : ''; if (n === this._hash) return; const old = this._hash; this._hash = n; callListeners(winListeners, G, makeEvent('hashchange', { oldURL: old, newURL: n })); } };
   const obs = class { constructor(cb) { this.cb = cb; } observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } };
+  // boot({ observers: true }): a ResizeObserver or IntersectionObserver reports once, on the next frame after observe(), as a
+  // browser does (the element's first size; in view). Off by default, so tests written without it see what they always saw.
+  const first = class extends obs {
+    constructor(cb) { super(cb); this.els = new Set(); }
+    observe(el) {
+      if (!observersOn || !el) return;
+      this.els.add(el);
+      rafQ.push({ id: ++rafId, fn: () => {
+        if (!this.els.has(el)) return;
+        const r = el.getBoundingClientRect ? el.getBoundingClientRect() : { width: 0, height: 0 };
+        const size = [{ inlineSize: r.width, blockSize: r.height }];
+        try { this.cb([{ target: el, contentRect: r, borderBoxSize: size, contentBoxSize: size, boundingClientRect: r, isIntersecting: true, intersectionRatio: 1 }], this); }
+        catch (e) { console.error(e); }
+      } });
+    }
+    unobserve(el) { this.els.delete(el); } disconnect() { this.els.clear(); }
+  };
   const def = (k, v) => { try { Object.defineProperty(G, k, { value: v, writable: true, configurable: true }); } catch (e) { G[k] = v; } };
   def('window', G); def('self', G); def('document', document); def('location', location);
   def('navigator', { hardwareConcurrency: 4, userAgent: 'node-dom-stand-in', language: 'en-AU', maxTouchPoints: 0, clipboard: { writeText: async () => {}, readText: async () => '' }, onLine: true });
@@ -234,7 +302,7 @@ function install() {
   def('requestAnimationFrame', fn => { rafQ.push({ id: ++rafId, fn }); return rafId; }); def('cancelAnimationFrame', id => { rafQ = rafQ.filter(r => r.id !== id); });
   def('getComputedStyle', () => ({ getPropertyValue: n => (/font/.test(n) ? 'sans-serif' : '#808080'), color: '#808080', backgroundColor: '#ffffff', fontSize: '14px', fontFamily: 'sans-serif', display: 'block' }));
   def('matchMedia', q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
-  def('MutationObserver', obs); def('ResizeObserver', obs); def('IntersectionObserver', obs);
+  def('MutationObserver', obs); def('ResizeObserver', first); def('IntersectionObserver', first);
   def('Node', FNode); def('Element', FElement); def('HTMLElement', FElement); def('HTMLCanvasElement', FElement); def('SVGElement', FElement); def('HTMLInputElement', FElement); def('Text', FText); def('DocumentFragment', FFragment);
   const Ev = function (type, init) { return makeEvent(type, init); };
   for (const k of ['Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent', 'PointerEvent', 'InputEvent', 'WheelEvent', 'TouchEvent']) def(k, Ev);
@@ -253,27 +321,66 @@ function install() {
   if (!G.URL.createObjectURL) G.URL.createObjectURL = () => 'blob:stand-in'; if (!G.URL.revokeObjectURL) G.URL.revokeObjectURL = () => {};
 }
 
-// boot({ mods: 'all' | 'none' | ['mods/tank.js', ...], content: 'all' | 'none' | [...], bank: true, strict: false, start: true })
-export function boot(o) {
-  o = o || {};
+// the page skeleton of src/page.html: a sidebar (brand, #nav, #side-foot), its backdrop, and the content column (top bar, #view)
+function skeleton(o) {
   install();
   const document = G.document, body = document.body;
   const mk = (tag, id, parent, cls) => { const e = document.createElement(tag); if (id) e.id = id; if (cls) e.className = cls; (parent || body).appendChild(e); return e; };
-  // the page skeleton of src/page.html: a sidebar (brand, #nav, #side-foot), its backdrop, and the content column (top bar, #view)
-  const appEl = mk('div', 'app', null, 'app'), side = mk('aside', 'side', appEl, 'side'), sideHead = mk('div', null, side, 'side-head');
+  const appEl = mk('div', 'app', null, 'app');
+  const skip = mk('a', 'skip-link', appEl, 'skip-link'); skip.setAttribute('href', '#view'); skip.textContent = 'Skip to main content';
+  const side = mk('aside', 'side', appEl, 'side'), sideHead = mk('div', null, side, 'side-head');
   mk('a', null, sideHead, 'brand').setAttribute('href', '#home'); mk('button', 'side-close', sideHead, 'top-btn side-close').setAttribute('type', 'button');
   mk('nav', 'nav', side, 'side-nav'); mk('div', 'side-foot', side, 'side-foot');
   mk('div', 'side-scrim', appEl, 'side-scrim').hidden = true;
   const shell = mk('div', 'shell', appEl, 'shell'), top = mk('header', null, shell, 'top'), topIn = mk('div', null, top, 'top-in');
   mk('button', 'top-menu', topIn, 'top-btn top-menu').setAttribute('type', 'button'); mk('nav', 'crumbs', topIn, 'crumbs');
   mk('div', 'top-tools', topIn, 'top-tools'); mk('div', 'top-meta', topIn, 'top-meta');
-  mk('main', 'view', shell); mk('div', 'toasts', appEl);
+  mk('main', 'view', shell).setAttribute('tabindex', '-1'); mk('div', 'toasts', appEl);
+  if (o.storage) for (const k of Object.keys(o.storage)) G.localStorage.setItem(k, o.storage[k]);
+  if (o.workers) G.Worker = StandInWorker; else delete G.Worker;
+  observersOn = !!o.observers;
+  return { document, mk };
+}
+function makeApp(document, errors, consoleErrors, files) {
+  const el = t => (typeof t === 'string' ? (document.querySelector(t) || (() => { throw new Error('nothing matches ' + t); })()) : t);
+  const app = {
+    BL: G.BL, window: G, document, errors, consoleErrors, files,
+    pump(n, dt) { for (let i = 0; i < (n || 1); i++) { clock += dt || 16; const q = rafQ; rafQ = []; for (const r of q) r.fn(G.performance.now() + clock); } },
+    visit(hash) { G.location.hash = ''; G.location.hash = hash; app.pump(2); return document.getElementById('view'); },
+    $: s => document.querySelector(s), $$: s => document.querySelectorAll(s), text: t => el(t).textContent,
+    click(t) { el(t).click(); app.pump(1); },
+    input(t, v) { const e = el(t); e.value = v; e.dispatchEvent(makeEvent('input', { isTrusted: true })); e.dispatchEvent(makeEvent('change', { isTrusted: true })); app.pump(1); },
+    fire(t, type, init) { const e = el(t); e.dispatchEvent(makeEvent(type, Object.assign({ isTrusted: true }, init))); app.pump(1); },
+    sleep: ms => new Promise(r => setTimeout(r, ms)),
+    // run frames until fn() is true or the time is up; for simulations that finish over many frames
+    async until(fn, ms) { const t0 = Date.now(); while (Date.now() - t0 < (ms || 20000)) { app.pump(1); if (fn()) return true; await new Promise(r => setTimeout(r, 2)); } return false; },
+    // drawing: how many drawing calls a canvas has had, and the share of its last putImageData that is not blank (or null)
+    paintCount: t => el(t)._paint || 0,
+    nonBlank: t => nonBlankOf(el(t)),
+    // every canvas under root (default #view): { el, id, paint, nonBlank, kinds (contexts asked for), hidden (inside [hidden]) }
+    canvasReport(root) {
+      const r = root ? el(root) : document.getElementById('view');
+      return (r ? r.querySelectorAll('canvas') : []).map(c => ({ el: c, id: c.id || '', paint: c._paint || 0, nonBlank: nonBlankOf(c), kinds: c._kinds ? [...c._kinds] : [], hidden: !!c.closest('[hidden]') }));
+    },
+    // the Workers made for the simulation runner (boot({ workers: true })); stop() ends their threads
+    workers: StandInWorker.all, stopWorkers() { for (const w of StandInWorker.all) w.terminate(); },
+  };
+  return app;
+}
+
+// boot({ mods: 'all' | 'none' | ['mods/tank.js', ...], content: 'all' | 'none' | [...], bank: true, strict: false, start: true,
+//        storage: { key: text }, workers: false })
+export function boot(o) {
+  o = o || {};
+  const { document, mk } = skeleton(o);
   const engineFile = o.engine || 'engine.js', engineSrc = readFileSync(join(src, engineFile), 'utf8');
   mk('script', 'src-engine').textContent = engineSrc;
   const errors = [], consoleErrors = [];
   const realError = console.error;
   console.error = (...a) => { consoleErrors.push(a.map(x => (x && x.stack) || String(x)).join(' ')); if (!o.quiet) realError('[console.error]', ...a); };
-  const run = f => { try { vm.runInThisContext(readFileSync(join(src, f), 'utf8'), { filename: f }); return true; } catch (e) { errors.push({ file: f, error: e }); if (o.strict) throw e; return false; } };
+  // a file that fails to load is recorded as the built page records it (BL.loadErrors), and the next file still runs
+  G.BL_LOAD_ERRORS = [];
+  const run = f => { try { vm.runInThisContext(readFileSync(join(src, f), 'utf8'), { filename: f }); return true; } catch (e) { errors.push({ file: f, error: e }); G.BL_LOAD_ERRORS.push({ file: f, message: String(e && e.message ? e.message : e) }); if (o.strict) throw e; return false; } };
   run(engineFile); run('levels.js');
   const pick = (list, want, def) => { const w = want === undefined ? def : want; return w === 'all' ? list : w === 'none' ? [] : list.filter(f => w.indexOf(f) >= 0); };
   const all = sources(), mods = pick(all.filter(f => f.startsWith('mods/')), o.mods, 'none'), content = pick(all.filter(f => f.startsWith('content/')), o.content, 'none');
@@ -288,19 +395,24 @@ export function boot(o) {
       G.BL.onViewError = (name, e) => errors.push({ file: 'view:' + name, error: e });
     }
   }
-  const el = t => (typeof t === 'string' ? (document.querySelector(t) || (() => { throw new Error('nothing matches ' + t); })()) : t);
-  const app = {
-    BL: G.BL, window: G, document, errors, consoleErrors, files,
-    pump(n, dt) { for (let i = 0; i < (n || 1); i++) { clock += dt || 16; const q = rafQ; rafQ = []; for (const r of q) r.fn(G.performance.now() + clock); } },
-    visit(hash) { G.location.hash = ''; G.location.hash = hash; app.pump(2); return document.getElementById('view'); },
-    $: s => document.querySelector(s), $$: s => document.querySelectorAll(s), text: t => el(t).textContent,
-    click(t) { el(t).click(); app.pump(1); },
-    input(t, v) { const e = el(t); e.value = v; e.dispatchEvent(makeEvent('input')); e.dispatchEvent(makeEvent('change')); app.pump(1); },
-    fire(t, type, init) { const e = el(t); e.dispatchEvent(makeEvent(type, init)); app.pump(1); },
-    sleep: ms => new Promise(r => setTimeout(r, ms)),
-    // run frames until fn() is true or the time is up; for simulations that finish over many frames
-    async until(fn, ms) { const t0 = Date.now(); while (Date.now() - t0 < (ms || 20000)) { app.pump(1); if (fn()) return true; await new Promise(r => setTimeout(r, 2)); } return false; },
-  };
-  return app;
+  return makeApp(document, errors, consoleErrors, files);
+}
+
+// bootPage(html, { storage, workers, quiet }): runs the <script> elements of a built page (build.mjs output) in order. As in a
+// browser, an error that escapes one script is reported to the window's error listeners and the next script still runs.
+export function bootPage(html, o) {
+  o = o || {};
+  const { document, mk } = skeleton(o);
+  const errors = [], consoleErrors = [];
+  const realError = console.error;
+  console.error = (...a) => { consoleErrors.push(a.map(x => (x && x.stack) || String(x)).join(' ')); if (!o.quiet) realError('[console.error]', ...a); };
+  const scripts = [...String(html).matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+  scripts.forEach((m, i) => {
+    const idm = /\sid="([^"]+)"/.exec(m[1] || '');
+    if (idm) mk('script', idm[1]).textContent = m[2];
+    try { vm.runInThisContext(m[2], { filename: 'page-script-' + (idm ? idm[1] : i) }); }
+    catch (e) { errors.push({ file: 'page-script-' + i, error: e }); G.dispatchEvent(makeEvent('error', { error: e, message: String(e && e.message ? e.message : e), bubbles: false })); }
+  });
+  return makeApp(document, errors, consoleErrors, scripts.map((m, i) => 'page-script-' + i));
 }
 export { makeEvent };

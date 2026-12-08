@@ -241,7 +241,7 @@
       x: `BED of the first schedule = ${n1} × ${d1} × (1 + ${d1}/${ab}) = ${s(bed, 4)} Gy. For ${n2} fractions: ${n2} d (1 + d/${ab}) = ${s(bed, 4)}, a quadratic d² + ${ab}d − ${s(ab * bed / n2, 4)} = 0, so d = [−${ab} + √(${ab}² + 4 × ${s(ab * bed / n2, 4)})] ÷ 2 = <b>${s(d2, 3)} Gy</b>. Total dose ${s(n2 * d2, 3)} Gy.` }; });
   add('lqsurv', 'cellradbio', () => { const a = pick([0.15, 0.2, 0.3, 0.4]), b = pick([0.02, 0.03, 0.05]), D = pick([2, 4, 6, 8]), v = M.survival(a, b, D);
     return { q: `In the linear-quadratic model a cell line has α = ${a} Gy⁻¹ and β = ${b} Gy⁻². What fraction of cells survive a single dose of ${D} Gy?`, ans: v, unit: '', dp: 4, tol: 0.015,
-      x: `S = exp(−αD − βD²) = exp(−${a} × ${D} − ${b} × ${D}²) = exp(−${s(a * D + b * D * D, 4)}) = <b>${f(v, 4)}</b>. The α/β ratio here is ${s(a / b, 3)} Gy, the dose at which the linear and quadratic contributions to cell killing are equal.` }; });
+      x: `S = exp(−αD − βD²) = exp(−${a} × ${D} − ${b} × ${D}²) = exp(−${s(a * D + b * D * D, 4)}) = <b>${s(v, 3)}</b>. The α/β ratio here is ${s(a / b, 3)} Gy, the dose at which the linear and quadratic contributions to cell killing are equal.` }; });
 
   // ---------- monitor units ----------
   add('mufull', 'xbeam', () => { const D = R(150, 300, 10), sc = R(0.97, 1.04, 0.005), sp = R(0.97, 1.03, 0.005), tmr = R(0.7, 0.92, 0.005), wf = pick([1, 0.62, 0.7, 0.85]), tf = pick([1, 0.97, 0.98]), oar = R(0.98, 1.04, 0.005), mu = M.muSad(D, sc, sp, tmr, wf, tf, oar);

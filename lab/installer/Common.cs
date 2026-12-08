@@ -7,7 +7,8 @@ static class Common
 {
     public const string AppName = "Beamline Lab";
     public const string Version = "2.0";
-    public const string Publisher = "Marchant Van der Walt";
+    // Both copyright holders, in the order of AUTHORS.md; the Settings > Apps entry shows this as the publisher.
+    public const string Publisher = "Marchant Van der Walt and Ariadne Brodmann";
 
     public static bool Has(string[] args, string flag)
     {

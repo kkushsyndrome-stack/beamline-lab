@@ -3,6 +3,10 @@
   'use strict';
   const B = window.BeamEngine;
   const BL = window.BL = { B: B, G: window.BeamLevels, views: {} };
+  // Files that failed to load: the build runs each file in its own try block and records a failure here, so the rest of
+  // the program still starts (tools/dom.mjs does the same in tests). Each entry is { file, message }.
+  BL.loadErrors = window.BL_LOAD_ERRORS || (window.BL_LOAD_ERRORS = []);
+  try { if (!document.documentElement.getAttribute('lang')) document.documentElement.setAttribute('lang', 'en-AU'); } catch (e) { /* the page still works */ }
 
   // ---------- DOM ----------
   function h(tag, attrs) {
@@ -51,23 +55,74 @@
   };
 
   // ---------- saved state (a convenience: the page works without it) ----------
-  const KEY = 'beamline-lab-v1';
-  let state = {};
-  try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') state = o; } catch (e) { state = {}; }
-  let saveTimer = 0;
+  // One JSON object under one key. It carries its format number in _v (a state saved before the number existed reads as
+  // format 0 and is kept whole). A save that fails is shown on the page until a later save works (BL.store.ok()). Two
+  // windows: before each save the stored copy is read again, and if another window saved meanwhile only the entries this
+  // window changed are written over it; a save in another window updates the entries this window has not changed.
+  const KEY = 'beamline-lab-v1', FORMAT = 1;
+  let state = {}, lastRaw = null, saveTimer = 0, saveOk = true, cleared = false, otherTold = false;
+  const dirty = new Set();
+  const parseState = raw => { try { const o = JSON.parse(raw || 'null'); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (e) { return null; } };
+  try { lastRaw = localStorage.getItem(KEY); const o = parseState(lastRaw); if (o) state = o; } catch (e) { state = {}; saveOk = false; }
+  const loadedFormat = typeof state._v === 'number' && isFinite(state._v) ? state._v : 0;
+  function saveNotice(failed) {
+    let box = BL.$('save-warn');
+    if (!failed) { if (box) box.hidden = true; return; }
+    if (box && box.dataset.closed) return;
+    if (!box) {
+      const shell = BL.$('shell'), view = BL.$('view');
+      box = h('div', { class: 'callout warn save-warn', id: 'save-warn', role: 'alert' },
+        h('p', null, h('b', { text: 'Your progress is not being saved. ' }), 'This browser refused to store it (its storage may be full, blocked by a policy, or in a private window). ',
+          'Work done from now on is kept only until this window closes. ', BL.views.about ? h('a', { href: '#about-progress', id: 'save-warn-file', text: 'Save a progress file' }) : null, BL.views.about ? ' to keep it.' : ''),
+        h('button', { type: 'button', class: 'btn small quiet', id: 'save-warn-close', text: 'Hide this', on: { click: () => { box.hidden = true; box.dataset.closed = '1'; } } }));
+      if (shell && view && view.parentNode === shell) shell.insertBefore(box, view); else if (document.body) document.body.appendChild(box);
+    }
+    box.hidden = false;
+  }
+  function setOk(ok) { if (ok === saveOk) return; saveOk = ok; try { saveNotice(!ok); } catch (e) { /* the page itself still works */ } }
   BL.store = {
+    FORMAT: FORMAT,
+    loadedFormat: loadedFormat,          // the format the saved state had when the page opened (0: saved before formats)
     get(k, def) { return state[k] === undefined ? def : state[k]; },
-    set(k, v) { state[k] = v; clearTimeout(saveTimer); saveTimer = setTimeout(BL.store.flush, 400); },
-    flush() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* not fatal */ } },
-    reset() { state = {}; BL.store.flush(); },
+    set(k, v) { state[k] = v; dirty.add(k); clearTimeout(saveTimer); saveTimer = setTimeout(BL.store.flush, 400); },
+    flush() {
+      clearTimeout(saveTimer);
+      try {
+        if (!cleared) {
+          const raw = localStorage.getItem(KEY);
+          if (raw !== lastRaw) {                         // saved by another window (or straight to storage) since this one last read or wrote
+            const o = parseState(raw);
+            if (o) { for (const k of dirty) { if (state[k] === undefined) delete o[k]; else o[k] = state[k]; } state = o; }
+            if (!dirty.size) { lastRaw = raw; setOk(true); return; }      // nothing new here: keep what is stored as it is
+          }
+        }
+        // the format number goes with saved work (a newer program's number is kept); an empty state is written as {}
+        if (Object.keys(state).some(k => k !== '_v')) state._v = Math.max(FORMAT, typeof state._v === 'number' && isFinite(state._v) ? state._v : 0);
+        else delete state._v;
+        const s = JSON.stringify(state);
+        localStorage.setItem(KEY, s);
+        lastRaw = s; dirty.clear(); cleared = false; setOk(true);
+      } catch (e) { setOk(false); }
+    },
+    reset() { state = {}; dirty.clear(); cleared = true; BL.store.flush(); },
+    ok: () => saveOk,
   };
   window.addEventListener('pagehide', () => BL.store.flush());
+  window.addEventListener('storage', ev => {
+    if (ev && ev.key !== KEY && ev.key !== null && ev.key !== undefined) return;
+    let raw; try { raw = localStorage.getItem(KEY); } catch (e) { return; }
+    const o = parseState(raw); if (!o) return;
+    for (const k of dirty) { if (state[k] === undefined) delete o[k]; else o[k] = state[k]; }
+    state = o; lastRaw = raw;
+    if (dirty.size) { clearTimeout(saveTimer); saveTimer = setTimeout(BL.store.flush, 400); }
+    if (!otherTold) { otherTold = true; try { BL.toast('Beamline Lab is open in another window too. Progress from both windows is kept, but work in one at a time.', 8000); } catch (e) { /* ignore */ } }
+  });
 
   // ---------- toasts ----------
-  BL.toast = function (msg) {
+  BL.toast = function (msg, ms) {
     const t = h('div', { class: 'toast', text: msg });
     BL.$('toasts').appendChild(t);
-    setTimeout(() => t.remove(), 2600);
+    setTimeout(() => t.remove(), ms > 0 ? ms : 2600);
   };
   // Save a generated file (text or Blob) on an explicit click. A host page that offers its own save service sets
   // window.BL_HOST.save(filename, data), which returns true when saved and undefined when it cannot help (and may throw
@@ -85,6 +140,22 @@
       return true;
     } catch (e) { BL.toast('This browser blocked the download. Copy the text instead.'); return false; }
   };
+  // Errors outside a page's enter() (event handlers, animation frames, promises) are recorded in BL.errors (the last 20,
+  // for the About page) and told once per session. The browser's "ResizeObserver loop" notice is not a fault.
+  BL.errors = [];
+  let errorTold = false;
+  BL.noteError = function (msg) {
+    const m = String(msg || '').slice(0, 300);
+    if (!m || /ResizeObserver loop/i.test(m)) return;
+    BL.errors.push({ at: new Date().toISOString(), route: String(location.hash || ''), message: m });
+    if (BL.errors.length > 20) BL.errors.splice(0, BL.errors.length - 20);
+    if (errorTold) return;
+    errorTold = true;
+    try { BL.toast('Something went wrong on this page (' + m.slice(0, 140) + '). The rest of the program still works; opening the page again usually clears it.', 9000); } catch (e) { /* ignore */ }
+  };
+  const errorText = (err, fallback) => (err && err.message ? err.message : typeof err === 'string' ? err : fallback || (err ? String(err) : ''));
+  window.addEventListener('error', ev => { if (!ev || (ev.target && ev.target !== window && ev.target.nodeType === 1)) return; BL.noteError(errorText(ev.error, ev.message)); });
+  window.addEventListener('unhandledrejection', ev => BL.noteError(errorText(ev && ev.reason, 'A background task failed')));
   BL.copy = function (text, done) {
     const ok = () => BL.toast(done || 'Copied');
     try { navigator.clipboard.writeText(text).then(ok, () => BL.toast('Copy is blocked here. Select the text and copy it by hand.')); }
@@ -227,7 +298,25 @@
   const mGet = id => BL.MISSIONS.find(x => x.id === id) || null;
   const mSubs = new Set();
   const mEmit = ev => { for (const f of Array.from(mSubs)) { try { f(ev); } catch (e) { console.error(e); } } };
-  const mLive = (m, s) => !!m && (m.auto || s.active === m.id);
+  // A started mission is "armed" only once the trainee has acted after the start: a pointer press, a key, a click, or an
+  // input or change that the trainee made (event.isTrusted; events a page makes itself do not count), anywhere in the
+  // document. Until then step, progress and complete are quiet, so a page whose default set-up already meets a goal
+  // credits nothing on "Start". The event that started the mission does not count. Not saved: a mission still active from
+  // an earlier session is armed by the trainee's first action in this one. Automatic missions are never started and are exempt.
+  let mArm = { id: null, on: false, skip: null };
+  const mIsArmed = id => mArm.id === id && mArm.on;
+  function mArmOn(ev) {
+    if (!ev || ev.isTrusted === false || ev === mArm.skip) return;
+    const s = mLoad(); if (!s.active) return;
+    if (mArm.id !== s.active) mArm = { id: s.active, on: false, skip: null };
+    mArm.on = true;
+  }
+  const ARM_TYPES = ['pointerdown', 'keydown', 'click', 'input', 'change'];
+  for (const t of ARM_TYPES) { try { document.addEventListener(t, mArmOn, true); } catch (e) { /* no document: nothing to arm */ } }
+  // a page that reports from inside the trainee's own event (a click handler that completes the goal at once) is armed by
+  // that event, whatever order the listeners run in
+  const mArmNow = () => { try { const ev = window.event; if (ev && ARM_TYPES.indexOf(ev.type) >= 0) mArmOn(ev); } catch (e) { /* no current event */ } };
+  const mLive = (m, s) => { if (!m) return false; if (m.auto) return true; if (s.active !== m.id) return false; if (!mIsArmed(m.id)) mArmNow(); return mIsArmed(m.id); };
   const mRec = (s, id) => s.m[id] || (s.m[id] = { s: Date.now(), r: Date.now() });
   const secVisible = id => !!BL.views[id] && sections.some(q => q.id === id) && BL.sections(null).some(q => q.id === id);
   const secGroup = id => { const q = sections.find(x => x.id === id); return q ? q.group : null; };
@@ -254,11 +343,14 @@
       if (!e.s) e.s = Date.now();
       e.r = Date.now(); e.k = []; e.p = 0; e.pn = ''; e.c = null;
       s.active = id; mPut(s); BL.activity.mark('mission');
+      mArm = { id: id, on: false, skip: (typeof window !== 'undefined' && window.event) || null };      // a new run, unarmed (a replay too)
       mEmit({ type: 'start', id: id, mission: m });
       if (!(o && o.go === false) && BL.views[m.section]) { const cur = parseHash(); if (m.preset || cur.name !== m.section) BL.go(m.section + (m.preset ? '-' + m.preset : '')); }
       return true;
     },
-    stop() { const s = mLoad(), id = s.active; if (!id) return false; s.active = null; mPut(s); mEmit({ type: 'stop', id: id, mission: mGet(id) }); return true; },
+    stop() { const s = mLoad(), id = s.active; if (!id) return false; s.active = null; mPut(s); mArm = { id: null, on: false, skip: null }; mEmit({ type: 'stop', id: id, mission: mGet(id) }); return true; },
+    // whether the active mission has seen the trainee act since it was started (it credits nothing before)
+    armed() { const s = mLoad(); return !!s.active && mIsArmed(s.active); },
     // tick a checklist step (0-based); quiet unless the mission is active
     step(id, index) {
       const m = mGet(id), s = mLoad(), i = Math.floor(+index);
@@ -389,13 +481,29 @@
       clear(root).appendChild(h('div', { class: 'wrap' }, h('div', { class: 'callout warn' }, h('b', { text: 'This section failed to open. ' }), 'The rest of the program still works. Details: ' + (e && e.message ? e.message : String(e)))));
       if (BL.onViewError) BL.onViewError(r.name, e);
     }
+    try { document.title = pageTitle(r, root); } catch (e) { /* the title is a convenience */ }
     window.scrollTo(0, 0);
+  }
+  // The window title names the page: "Section, set-up | Beamline Lab" (the set-up, module, tutorial or other sub-page from
+  // the registries, else the page's own heading).
+  function pageTitle(r, root) {
+    const sec = sections.find(s => s.id === r.name), head = root && root.querySelector ? root.querySelector('h1') : null;
+    const headText = head ? String(head.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    const first = sec ? sec.title : r.name === 'home' ? 'Home' : (BL.views[r.name] && BL.views[r.name].title) || headText || r.name.charAt(0).toUpperCase() + r.name.slice(1);
+    let sub = '';
+    if (r.arg) {
+      const find = (list, key) => { const x = (list || []).find(y => y && y.id === r.arg); return x ? String(x[key || 'title'] || x.name || '') : ''; };
+      sub = find(BL.PRESETS && BL.PRESETS[r.name]) || (r.name === 'module' ? find(BL.MODULES) : r.name === 'tutorial' ? find(BL.TUTORIALS) : r.name === 'assignment' ? find(BL.ASSIGNMENTS) : r.name === 'bench' ? find(BL.SCENES) : '') || headText;
+    }
+    const parts = [first]; if (sub && sub !== first) parts.push(sub);
+    return parts.join(', ') + ' | Beamline Lab';
   }
   BL.route = () => parseHash();
   BL.go = function (name) { if (location.hash === '#' + name) navigate(); else location.hash = name; };
   BL.start = function () {
     window.addEventListener('hashchange', navigate);
     navigate();
+    BL.started = true;
   };
 
   // ---------- charts ----------
@@ -477,7 +585,9 @@
       this.closeMenu = ev => { if (!this.menu.hidden && !this.menu.contains(ev.target) && ev.target !== this.menuBtn) this.toggleMenu(false); };
       this.menu.addEventListener('keydown', ev => { if (ev.key === 'Escape') { this.toggleMenu(false); this.menuBtn.focus(); } });
       this.off = BL.onTheme(() => { this.dirty = true; this.drawLegend(); this.draw(); });
-      if (window.ResizeObserver) { this.ro = new ResizeObserver(() => { const w = this.el.clientWidth || 0; if (Math.abs(w - (this.lastW || 0)) > 0.5) { this.dirty = true; this.draw(); } }); this.ro.observe(el); }
+      // the redraw waits for the next frame: drawing inside the observer changes the chart's height, which the browser
+      // reports as a "ResizeObserver loop" error
+      if (window.ResizeObserver) { this.ro = new ResizeObserver(() => { if (this.roFrame) return; this.roFrame = requestAnimationFrame(() => { this.roFrame = 0; if (this.dead) return; const w = this.el.clientWidth || 0; if (Math.abs(w - (this.lastW || 0)) > 0.5) { this.dirty = true; this.draw(); } }); }); this.ro.observe(el); }
       const can = this.canvas, pos = ev => { const r = can.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
       can.style.touchAction = 'pan-y';
       can.addEventListener('pointerdown', ev => {
@@ -501,7 +611,7 @@
       });
       can.addEventListener('blur', () => { if (this.keyX) { this.hover = null; this.keyX = null; this.draw(); } });
     }
-    destroy() { this.dead = true; this.off(); if (this.ro) this.ro.disconnect(); document.removeEventListener('pointerdown', this.closeMenu); }
+    destroy() { this.dead = true; this.off(); if (this.ro) this.ro.disconnect(); if (this.roFrame) { cancelAnimationFrame(this.roFrame); this.roFrame = 0; } document.removeEventListener('pointerdown', this.closeMenu); }
     set(spec) { this.spec = spec; this.dirty = true; if (this.zoomX && spec && spec.keepZoom === false) this.zoomX = null; this.drawLegend(); this.draw(); }
     col(c) { const t = c || '--s1'; return BL.css(this.screen && /^--s[1-4]$/.test(t) ? '--ss' + t.slice(3) : t) || t; }
     visible(list) { return (list || []).filter(s => !(s.name && this.hidden.has(s.name))); }
@@ -795,6 +905,9 @@
       var t0 = performance.now();
       do { B.run(W, beams, chunk); } while (performance.now() - t0 < 40);
       if (performance.now() - last > every) {
+        // close the open batch first, so only whole batches of B.BATCH histories travel: a partial batch added on the
+        // page would be closed there as one batch of the page's own and inflate the stated uncertainty
+        if (W.bCount) B.run(W, beams, B.BATCH - W.bCount);
         var t = B.takeTallies(W), list = [];
         for (var k in t) if (t[k] && t[k].buffer) list.push(t[k].buffer);
         self.postMessage({ job: job, t: t }, list);
@@ -842,7 +955,7 @@
       const props = {};
       for (const k of PROPS) props[k] = W[k];
       sim.workers.forEach((w, i) => w.postMessage({ job: sim.job, nx: W.nx, ny: W.ny, h: W.h, opts: { kerma: !!W.kerma, plane: !!W.colN },
-        mat: W.mat, bz: W.bz, reg: W.reg, props: props, beams: c.beams, seed: (Math.random() * 1e9) | 0 + i * 7919,
+        mat: W.mat, bz: W.bz, reg: W.reg, props: props, beams: c.beams, seed: ((Math.random() * 1e9) | 0) + i * 7919,
         every: Math.max(180, Math.min(900, cells / 150)), chunk: c.chunk || 300 }));
       c.threaded = true;
     }

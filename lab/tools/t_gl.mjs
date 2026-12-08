@@ -137,16 +137,19 @@ if (M) {
   ok(M.get('machines-arc').title.length <= 48 && M.get('machines-field').title.length <= 48 && M.get('ct-tumour3d').title.length <= 48, 'mission titles are at most 48 characters');
   M.reset();
   M.start('machines-lateral'); app.pump(3);
+  app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has acted after Start: one trusted key press stands for that
   ok(BL.machlab.state && BL.machlab.state.view === 'room', 'starting the lateral mission opens the room');
   BL.machlab.roomSet({ g: 90 }); await app.until(() => M.state('machines-lateral').done, 3000);
   ok(M.state('machines-lateral').done && M.state('machines-lateral').stars === 3, 'gantry 90° with collimator and couch at 0°: the lateral mission, 3 stars', M.state('machines-lateral').stars);
   M.start('machines-arc'); app.pump(3);
+  app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has acted after Start: one trusted key press stands for that
   ok(BL.machlab.roomState().room.t === 90 && !!BL.machlab.roomState().hit, 'the arc mission starts at couch 90° with the head against the couch');
   BL.machlab.roomSet({ t: 45 }); BL.machlab.roomPlay();
   ok(/collision/i.test(BL.machlab.roomState().status) && !M.state('machines-arc').done, 'at couch 45° the arc stops before the collision and the mission is not met');
   const lim = BL.machlab.room.arcLimit(); BL.machlab.roomSet({ t: Math.floor(lim), g: 100 }); BL.machlab.roomPlay();
   ok(M.state('machines-arc').done && M.state('machines-arc').stars === 3, 'at couch ' + Math.floor(lim) + '° the arc runs clear: 3 stars', JSON.stringify(M.state('machines-arc')));
   M.start('machines-field'); app.pump(3);
+  app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has acted after Start: one trusted key press stands for that
   { const R = BL.machlab.room, st = BL.machlab.roomState().room, f = R.fieldCover(st); BL.machlab.roomSet({ c: f.bestC }); const need = R.fieldCover(BL.machlab.roomState().room).need;
     BL.machlab.roomSet({ fx: Math.ceil(need[0] * 2) / 2, fy: Math.ceil(need[1] * 2) / 2 }); await app.until(() => M.state('machines-field').done, 3000);
     ok(M.state('machines-field').done && M.state('machines-field').stars >= 2, 'collimator lined up and the jaws closed in: the field mission, ' + M.state('machines-field').stars + ' stars'); }

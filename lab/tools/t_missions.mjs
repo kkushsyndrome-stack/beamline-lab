@@ -41,6 +41,7 @@ let s = M.state('mtest-one');
 ok(!s.started && !s.done && s.stars === 0 && s.best === null && s.progress === 0 && s.steps.length === 3 && s.steps.every(x => !x) && !s.active && M.active() === null, 'a mission starts empty');
 ok(M.step('mtest-one', 0) === false && M.progress('mtest-one', 0.5) === false && M.complete('mtest-one', { stars: 3 }) === false && !M.state('mtest-one').done, 'step, progress and complete are quiet when the mission is not active');
 ok(M.start('mtest-one', { go: false }) === true && M.active() === 'mtest-one' && M.state('mtest-one').started && M.state('mtest-one').active, 'start makes it the active mission');
+app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has acted after Start: one trusted key press stands for that
 ok(M.step('mtest-one', 0) === true && M.step('mtest-one', 0) === false && M.step('mtest-one', 9) === false && M.step('mtest-one', -1) === false, 'step ticks once; out-of-range steps are ignored');
 s = M.state('mtest-one'); ok(s.steps.join() === 'true,false,false' && Math.abs(s.progress - 1 / 3) < 1e-9, 'one of three steps is a third of the way', s.progress);
 ok(M.progress('mtest-one', 0.8, '2 of 3 depths') === true && M.state('mtest-one').progress === 0.8 && M.state('mtest-one').note === '2 of 3 depths', 'progress takes a fraction and a note');
@@ -54,13 +55,16 @@ ok(M.complete('mtest-one', { stars: 3, value: 0.3, unit: '%', note: 'Flatness' }
 ok(M.complete('mtest-one', { stars: 9 }) === false && M.state('mtest-one').stars === 3, 'stars are at most 3');
 ok(U.missionResult(M.state('mtest-one').best) === 'Flatness: 0.3 %' && U.missionResult({ value: null, note: '' }) === 'Goal met', 'the result line reads naturally');
 M.start('mtest-one', { go: false });
+app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has acted after Start: one trusted key press stands for that
 s = M.state('mtest-one'); ok(s.done && s.stars === 3 && s.result === null && s.steps.every(x => !x) && s.progress === 0, 'a replay starts a new run and keeps the best');
 ok(M.complete('mtest-one', { stars: 1 }) === true && M.state('mtest-one').stars === 3 && M.state('mtest-one').result.stars === 1, 'a weaker replay is recorded for the run but the best stays');
 M.start('mtest-two', { go: false });
+app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has acted after Start: one trusted key press stands for that
 ok(M.active() === 'mtest-two' && !M.state('mtest-one').active, 'one mission is active at a time');
 ok(M.complete('mtest-two') === true && M.state('mtest-two').stars === 3, 'a mission with no star criteria gives full stars');
 M.start('mtest-odd', { go: false }); M.stop(); ok(M.active() === null, 'stop leaves no mission active');
-BL.addMission({ id: 'mtest-crit', section: 'mtest', title: 'With criteria', stars: ['a', 'b', 'c'] }); M.start('mtest-crit', { go: false }); M.complete('mtest-crit');
+BL.addMission({ id: 'mtest-crit', section: 'mtest', title: 'With criteria', stars: ['a', 'b', 'c'] }); M.start('mtest-crit', { go: false }); app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has acted after Start: one trusted key press stands for that
+M.complete('mtest-crit');
 ok(M.state('mtest-crit').stars === 1, 'a mission with star criteria and no stars given earns one star'); M.stop();
 // auto missions count whatever is active
 BL.addMission({ id: 'tutorials-autotest', section: 'tutorials', title: 'An automatic one', auto: true, stars: ['one'] });
@@ -108,6 +112,7 @@ app.click('#mtest-missions-toggle');
 ok(!$('#mtest-missions-body').hidden && $$('#mtest-missions-list .ms-card').length === 4 && !!$('#mtest-missions-go-mtest-one'), 'the toggle opens the missions as cards with start buttons');
 ok(!$('#mtest-missions-card-mtest-hp'), 'the dock follows the pathway');
 app.click('#mtest-missions-start');
+app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has acted after Start: one trusted key press stands for that
 ok(app.window.location.hash === '#mtest-p1' && entered[entered.length - 1] === 'p1' && M.active() === 'mtest-one', 'Start makes it active and loads its set-up', app.window.location.hash);
 ok(/is-active/.test(dock().className) && /Mission/.test(app.text('#mtest-missions')) && $$('#mtest-missions-steps li').length === 3 && !$('#mtest-missions-body').hidden, 'active: the checklist is open under the line');
 ok(/0 of 3 steps/.test(app.text('#mtest-missions')) && $('#mtest-missions .ms-prog').getAttribute('aria-valuenow') === '0', 'active: steps and progress are shown');
@@ -197,6 +202,7 @@ ok($('#toasts').childNodes.length === nt + 1 && /Mission complete/.test($('#toas
   if (bl.getAttribute('aria-expanded') !== 'true') app.click(bl);
   ok(bl.getAttribute('aria-expanded') === 'true' && $$('#mh-g-beamlab-body .ms-card').length > 0 && BL.store.get('missionsHub').open.beamlab === true, 'an area opens onto its missions, and the choice is kept');
   app.click('#mh-go-mtest-one'); ok(M.active() === 'mtest-one' && app.window.location.hash === '#mtest-p1', 'Start on a card starts the mission on its simulator');
+app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has acted after Start: one trusted key press stands for that
   M.complete('mtest-one', { stars: 3 }); app.visit('missions');
   ok(!!$('#mh-active') && /Finished/.test(app.text('#mh-active')), 'the mission under way (or just finished) is shown first');
   app.visit('missions-done'); ok($$('.ms-card').every(c => /is-done/.test(c.className)) && $$('.ms-card').length >= 1, 'the Done filter shows finished missions only');

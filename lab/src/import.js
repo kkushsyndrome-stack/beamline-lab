@@ -546,6 +546,8 @@
     const all = Object.assign({}, BL.store.get(KEEP, {})); if (key in all) { delete all[key]; BL.store.set(KEEP, all); }
   };
   imp.forgetAll = function () { imp.mem = {}; BL.store.set(KEEP, {}); };
+  // what is kept on this device: [{ key, chars }]. The progress file leaves it out unless the trainee asks for it (about.js, OWN_PARTS).
+  imp.kept = function () { const all = BL.store.get(KEEP, {}) || {}; return Object.keys(all).map(k => ({ key: k, chars: String(all[k] || '').length })); };
   imp.clearButton = (key, onClear) => h('button', { class: 'btn small quiet', type: 'button', id: 'imp-clear-' + key, text: 'Clear my data', title: 'Remove the data you loaded here from this page and from this device', on: { click: () => { imp.forget(key); if (onClear) onClear(); BL.toast('Your data was cleared.'); } } });
 
   // ---------- dialog and drop zone ----------
@@ -743,7 +745,7 @@
     dlg.appendChild(h('div', { class: 'imp-body' },
       opts.help ? h('p', { class: 'prose small', id: 'imp-help', text: opts.help }) : null,
       drop, fileIn, paste, paste ? h('div', { class: 'row' }, pasteGo, sampleBtn) : (sampleBtn ? h('div', { class: 'row' }, sampleBtn) : null),
-      err, notice, previewBox, h('label', { class: 'check' }, keep, 'Keep this data on this device (otherwise it is forgotten when you leave the page)'), imp.privacyNote()));
+      err, notice, previewBox, h('label', { class: 'check' }, keep, 'Keep this data on this device (otherwise it is forgotten when you leave the page). Kept data is not put into a progress file unless you tick the box for it on the progress file page.'), imp.privacyNote()));
     dlg.appendChild(h('div', { class: 'imp-foot' }, h('button', { class: 'btn quiet', type: 'button', id: 'imp-cancel', text: 'Cancel', on: { click: close } }), useBtn));
     document.body.appendChild(overlay);
     document.addEventListener('keydown', onKey, true);

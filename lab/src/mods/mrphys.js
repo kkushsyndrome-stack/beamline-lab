@@ -326,7 +326,7 @@
     for (const m of Ms ? Ms.list(SEC, true) : []) { const st = Ms.state(m.id); mTotal++; if (st.done) mDone++; stars += st.stars || 0; }
     const newcomer = !Object.keys(seen).length, first = list[0] || null, last = s.last ? M.resolve(s.last) : null;
     const wrap = h('div', { class: 'wrap mrphys-ov', id: SEC + '-overview' });
-    wrap.appendChild(h('header', { class: 'mrphys-ov-head' }, h('div', { class: 'wb-eyebrow', text: 'Imaging lab' }), h('h2', { class: 'wb-title', id: SEC + '-title', text: 'MR physics lab' }),
+    wrap.appendChild(h('header', { class: 'mrphys-ov-head' }, h('div', { class: 'wb-eyebrow', text: 'Imaging lab' }), h('h1', { class: 'wb-title', id: SEC + '-title', text: 'MR physics lab' }),
       h('p', { class: 'mrphys-lead', id: SEC + '-purpose', text: LEAD })));
     wrap.appendChild(tabsFor('overview', list));
     let dock = null; try { dock = ui.missionDock ? ui.missionDock(SEC) : null; } catch (e) { console.error(e); }

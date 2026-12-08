@@ -32,7 +32,7 @@ check('preserved kernel completes and reenables run',!BL.$('mrl-ker-run').disabl
 app.click('#mrl-prof-run');app.click('#mrl-ker-run');
 check('replacing acquisition resets previous owner',!BL.$('mrl-prof-run').disabled&&app.text('#mrl-prof-status')==='Stopped.');
 app.click('#mrl-ker-stop');
-app.visit('tank-prof6');await app.until(()=>BL.tank.state.done,20000);
+app.visit('tank-prof6');app.click('#tank-run');await app.until(()=>BL.tank.state.done,20000);/* the preset no longer scans by itself: press Run scan */
 const T=BL.tank.state,old=T.last,logs=T.log.length;
 app.input('#tank-sample','4');check('sample inspect links position and uncertainty limit',app.text('#tank-probe').includes('Reading 4:')&&app.text('#tank-probe').includes('uncertainty'));
 app.input('#tank-depth','12');check('tank invalidates current scan and preserves log',T.stale&&!T.done&&!T.running&&T.last===old&&T.log.length===logs&&app.text('#tank-notes').includes('Earlier scan'));

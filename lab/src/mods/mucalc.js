@@ -1,7 +1,9 @@
 /* Beamline Lab monitor units: hand calculation of monitor units and treatment time, and the independent check.
  *
  * Formalism: AAPM TG-71 (Gibbons J P et al., Med Phys 2014;41:031501). The report's normalisation (D'0 at the reference
- * depth, Sc for the collimator setting, Sp for the field at depth, TMR or TPR, wedge, tray, off-axis ratio, inverse square)
+ * depth, Sc for the collimator setting, Sp for the field at the depth of the point in an isocentric set-up and for the
+ * field at the normalisation depth d0 in a fixed-SSD set-up (the PDD already carries the change of scatter with depth),
+ * TMR or TPR, wedge, tray, off-axis ratio, inverse square)
  * was confirmed against the report's abstract and index on 1 December 2026; the full text was not read here, so the
  * layout of each factor below is this program's own account of the standard formalism. The independent-check levels are
  * called "typical": AAPM TG-114 (Stern R L et al., Med Phys 2011;38:504) is cited but was not read.
@@ -156,7 +158,12 @@
     const cx = fx * k, cy = fy * k, c = eq(cx, cy);
     const feIso = (o.fe > 0 ? o.fe : eq(fx, fy)) * k;
     const rd = feIso * dist / sad;                       // field at the depth of the point
-    const g = { c: c, cx: cx, cy: cy, feIso: feIso, rd: rd, dist: dist, ssd: ssdTech ? ssd : dist - d, surface: feIso * (ssdTech ? ssd : dist - d) / sad };
+    // Fixed SSD: Sp belongs to the field at the normalisation depth d0 (= dref), not at the depth of the point, because the PDD
+    // already carries the change of phantom scatter with depth. The Sp table is indexed by the field at the isocentre distance in
+    // the reference set-up (surface at SSD0), whose field at d0 is fs (SSD0 + d0) / SAD; so the field at d0 of this set-up,
+    // feIso (SSD + d0) / SAD, is read in the table at feIso (SSD + d0) / (SSD0 + d0). At SSD = SSD0 that is the surface field.
+    const rD0 = ssdTech ? feIso * (ssd + dref) / sad : NaN, rd0 = ssdTech ? feIso * (ssd + dref) / (m.ssd0 + dref) : NaN;
+    const g = { c: c, cx: cx, cy: cy, feIso: feIso, rd: rd, rD0: rD0, rd0: rd0, dist: dist, ssd: ssdTech ? ssd : dist - d, surface: feIso * (ssdTech ? ssd : dist - d) / sad };
     const D0 = 1;                                        // cGy per MU at the calibration point, by definition of the model
     const hasLung = o.lung && o.lung.t > 0, drad = hasLung ? d - o.lung.t * (1 - o.lung.rho) : d;
     g.drad = drad;
@@ -195,7 +202,7 @@
       rate *= w * tf * oarV * isf;
       if (hasLung) { const cf = (o.norm === 'TPR' ? L.tpr(drad, rd) / L.tpr(d, rd) : L.tmr(drad, rd) / L.tmr(d, rd)); F.push({ sym: 'CF', name: 'Heterogeneity correction', val: cf, how: 'ratio of ' + (o.norm === 'TPR' ? 'TPR' : 'TMR') + ' at the radiological depth ' + f1(drad) + ' cm to the geometric depth ' + f1(d) + ' cm' }); rate *= cf; }
     } else {
-      const spV = L.sp(rd), w = wedgeFactor(o.wedge || 0), tf = trayFactor(o.tray || 'none');
+      const spV = L.sp(rd0), w = wedgeFactor(o.wedge || 0), tf = trayFactor(o.tray || 'none');
       const oarV = (o.x || o.y) ? L.oar(o.x || 0, d, cx, dist) * L.oar(o.y || 0, d, cy, dist) : 1;
       const sSurf = feIso * ssd / sad;                         // field at the surface (the PDD is tabulated for this)
       const sam = ssd === m.ssd0 || o.exact;
@@ -203,7 +210,7 @@
       const isf = Math.pow((cal.ssd + dref) / (ssd + dref), 2);
       F[0] = { sym: 'D0', name: 'Dose per MU at the calibration point', val: D0, how: '1 cGy/MU at SSD ' + cal.ssd + ' cm, depth ' + cal.depth + ' cm, ' + cal.fs + ' × ' + cal.fs + ' cm' };
       F.push({ sym: 'Sc', name: 'Collimator scatter', val: ScV, how: 'collimator setting ' + f1(c) + ' cm square (' + f1(sSurf) + ' cm at the surface, projected to ' + sad + ' cm)' });
-      F.push({ sym: 'Sp', name: 'Phantom scatter', val: spV, how: 'field at the depth of the point, ' + f1(rd) + ' cm' + (o.fe > 0 ? ' (shaped field, equivalent square)' : '') });
+      F.push({ sym: 'Sp', name: 'Phantom scatter', val: spV, how: 'field at the normalisation depth d0 = ' + f1(dref) + ' cm, ' + f1(rD0) + ' cm' + (o.fe > 0 ? ' (shaped field, equivalent square)' : '') + ', read in the table as ' + f1(rd0) + ' cm (the table is indexed by the field at ' + sad + ' cm with the surface at SSD ' + m.ssd0 + ' cm); not the field at the depth of the point, because the PDD already carries the change of scatter with depth' });
       F.push({ sym: 'PDD', name: 'Percentage depth dose / 100', val: pd / 100, how: 'depth ' + f1(d) + ' cm, field at the surface ' + f1(sSurf) + ' cm, ' + (sam ? 'SSD ' + ssd + ' cm' : 'tabulated at SSD ' + m.ssd0 + ' cm') });
       rate = D0 * ScV * spV * (pd / 100);
       if (!sam) { const mf = mayneord(m.ssd0, ssd, d, dref); F.push({ sym: 'F', name: 'Mayneord factor', val: mf, how: '((' + m.ssd0 + ' + ' + f1(d) + ') / (' + ssd + ' + ' + f1(d) + '))² × ((' + ssd + ' + ' + dref + ') / (' + m.ssd0 + ' + ' + dref + '))²' }); rate *= mf; }
@@ -686,7 +693,7 @@
       else if (S.book === 'sc') {
         head.push('field, cm', 'Sc', 'Sp', 'Sc,p', 'dmax, cm'); FS.forEach((s, i) => rows.push([String(s), b.sc[i].toFixed(3), b.sp[i].toFixed(3), b.scp[i].toFixed(3), b.dmax[i].toFixed(2)]));
         tsv = [head.join('\t')].concat(rows.map(r => r.join('\t'))).join('\n');
-        out.appendChild(h('p', { class: 'small', text: m.name + ': collimator scatter Sc (collimator setting at the isocentre), phantom scatter Sp (field at depth) and total output Sc,p, all relative to 10 × 10 cm.' }));
+        out.appendChild(h('p', { class: 'small', text: m.name + ': collimator scatter Sc (collimator setting at the isocentre), phantom scatter Sp (indexed by the field at the isocentre distance; use the field at the depth of the point for an isocentric set-up and the field at the normalisation depth for a fixed-SSD set-up) and total output Sc,p, all relative to 10 × 10 cm.' }));
       } else if (S.book === 'oar') {
         const di = OD.indexOf(10) >= 0 ? OD.indexOf(10) : 0;
         head.push('x, cm'); OF.forEach(f => head.push('field ' + f + ' cm, depth 10 cm')); OX.forEach((x, k) => rows.push([String(x)].concat(OF.map((f, j) => b.oar[di][j][k].toFixed(3)))));
@@ -792,7 +799,7 @@
           h('p', { class: 'small', id: 'mu-mine-used', text: 'Taken from your tables: ' + (info.used.join(', ') || 'nothing (your tables do not cover this set-up)') + '. Taken from the model: ' + info.fell.concat(['OAR']).join(', ') + '. Two good data books for the same beam usually agree within about 2%; an independent check commonly allows 2 to 3%. Values outside your tables are held at the table edge.' })], { id: 'mu-minecmp' }));
       }
       out.appendChild(BL.card('The equation', [h('div', { class: 'mu-eq', id: 'mu-eq', text: equationText(r.factors, 'MU', '') }), factorTable(r.factors, r),
-        h('p', { class: 'small', text: 'Field sizes used: collimator ' + S.fx + ' × ' + S.fy + (S.tech === 'SSD' ? ' cm at the surface, which is ' + f1(g.cx) + ' × ' + f1(g.cy) + ' cm at the isocentre; ' : ' cm at the isocentre; ') + 'Sc uses the equivalent square of the collimator (' + f1(g.c) + ' cm); Sp and ' + (S.tech === 'SAD' ? S.norm : 'PDD') + ' use the ' + (S.fe > 0 ? 'shaped field (equivalent square) ' : 'field ') + 'at depth: ' + f1(g.rd) + ' cm.' })]));
+        h('p', { class: 'small', text: 'Field sizes used: collimator ' + S.fx + ' × ' + S.fy + (S.tech === 'SSD' ? ' cm at the surface, which is ' + f1(g.cx) + ' × ' + f1(g.cy) + ' cm at the isocentre; ' : ' cm at the isocentre; ') + 'Sc uses the equivalent square of the collimator (' + f1(g.c) + ' cm); ' + (S.tech === 'SAD' ? 'Sp and ' + S.norm + ' use the ' + (S.fe > 0 ? 'shaped field (equivalent square) ' : 'field ') + 'at the depth of the point: ' + f1(g.rd) + ' cm.' : 'the PDD uses the field at the surface (' + f1(g.surface) + ' cm), and Sp the ' + (S.fe > 0 ? 'shaped field (equivalent square) ' : 'field ') + 'at the normalisation depth d0: ' + f1(g.rD0) + ' cm, read in the Sp table as ' + f1(g.rd0) + ' cm. Sp is not taken at the depth of the point in a fixed-SSD set-up: the PDD already carries the change of scatter with depth.') })]));
       const why = [];
       if (S.fx !== S.fy) why.push('Rectangle ' + S.fx + ' × ' + S.fy + ': equivalent square 4A/P = ' + f4(eqv) + ' cm.');
       if (S.tech === 'SSD' && S.ssd !== m.ssd0) why.push('SSD ' + S.ssd + ' cm differs from the tabulated ' + m.ssd0 + ' cm: Mayneord factor, ' + (S.exact ? 'not used in exact mode, the model gives the PDD at this SSD directly' : 'F = ' + f4(mayneord(m.ssd0, S.ssd, S.d, m.cal.depth)) + '. It assumes that only the inverse square changes with SSD and that the scatter does not, so it is approximate, and worse for large fields, large changes of SSD and shallow depths.') + '');
@@ -964,7 +971,7 @@
       ['IMRT and VMAT. ', 'Each segment has its own shape and a tiny weight; there is no single field to call "equivalent square". The independent check is of the fluence, not of a point from a table: a second dose calculation, an in-house program with a fluence model, or a measurement (see the QA pages).'],
       ['Heterogeneities. ', 'The ratio of TMR at the radiological depth ignores the change of lateral scatter. It is not safe in lung with a small field or a high-energy beam, near the edge of the field, or beyond the lung where build-up is slow. Convolution-superposition and Monte Carlo algorithms do better.'],
       ['Off-axis points in flattening-filter-free beams. ', 'The profile falls away from the axis in a way that depends on depth, energy and field size; one table of off-axis ratios per depth is needed, and the horns of a filtered beam disappear. A point 8 cm from the axis can differ by several per cent between filtered and unfiltered beams.'],
-      ['Extended SSD, irregular fields and wedges. ', 'The Mayneord factor assumes that only the inverse square changes; scatter changes too. Irregular fields assume the effective field fixes the scatter; a wedge factor depends on depth and field size in a real unit; both are approximations the independent check has to tolerate.'],
+      ['Extended SSD, irregular fields and wedges. ', 'The Mayneord factor assumes that only the inverse square changes; scatter changes too. The inverse-square factor of a fixed-SSD calculation is taken at the fixed reference depth (the depth of maximum of a 10 × 10 cm field), but a large high-energy field peaks a few millimetres shallower, so away from the reference SSD its dose at maximum moves by a slightly different factor: against this program\'s own beam models the fixed-SSD hand calculation agrees to better than 0.001 % at the reference SSD, to 0.08 % within 10 cm of it and to 0.2 % at 20 to 30 cm from it (30 × 30 cm fields at 10 to 15 MV). Irregular fields assume the effective field fixes the scatter; a wedge factor depends on depth and field size in a real unit; both are approximations the independent check has to tolerate.'],
       ['Curved surfaces and obliquity. ', 'Hand calculations assume a flat water surface perpendicular to the beam. A tangential field or a sloping surface needs a correction (effective SSD, tissue deficit) or a planning system.']].map(p => h('li', null, h('b', { text: p[0] }), p[1])))]));
     box.appendChild(h('div', { class: 'callout warn' }, h('p', { class: 'small', html: '<b>Limits of this page.</b> The data book is generated from the program\'s beam models (smooth analytic stand-ins or models matched to published data, depending on the beam); wedge and tray factors and the cobalt and kilovoltage data are stated teaching values. The formalism follows AAPM TG-71 as understood from its published summary; the full report was not read for this page. Always use your own centre\'s measured data. Not for clinical use.' })));
   }

@@ -1034,7 +1034,7 @@
     wb.rail.appendChild(privacyGroup());
     wb.toolbar.appendChild(BL.ui.button({ id: 'iq-nps-new', label: 'New noise', icon: 'reset', kind: 'primary', size: 'small', onClick: () => { c.seed++; schedule(); } }));
     const ob = ownButtons('nps', ['image'], 'Flat-field image for the NPS', 'An image of a uniform exposure with no object, corrected for dark offset and gain if your system does it (say which). Use a raw-linear image, not a processed one. The whole image (the central 1024 x 1024 pixels if it is larger) is tiled into ROIs. Phantom or QA images only.', () => sampleFlat(), r => { S.own.nps = r; show(); }, wb, () => { S.own.nps = null; show(); });
-    const st = mkStage(wb, 'iq-nps-stage', 'Flat field and its 2D noise power spectrum', { aspect: 0.5, world: { x0: -4, x1: 520, y0: -4, y1: 256 }, pad: 6, zoom: true, draw: (ctx, s) => {
+    const st = mkStage(wb, 'iq-nps-canvas', 'Flat field and its 2D noise power spectrum', { aspect: 0.5, world: { x0: -4, x1: 520, y0: -4, y1: 256 }, pad: 6, zoom: true, draw: (ctx, s) => {
       const m = ui.nps; if (!m || !m.img) return;
       const im = m.img, [lo, hi] = m.win; drawGray(s, im, lo, hi, 0, 0, 1);
       if (m.res && !m.res.error) { const n = m.res.n, nps2 = { nx: n, ny: n, data: m.log }, sc = 256 / n; drawGray(s, nps2, m.logLo, m.logHi, 264, 0, sc); s.text('2D NPS (log scale), centre = zero frequency', 266, 14, { size: 12, color: BL.css('--screen-ink'), halo: true }); }
@@ -1416,7 +1416,7 @@
       slider('iq-disp-Lmax', 'Maximum luminance', c, 'Lmax', 100, 1000, 10, 'cd/m²', { ui: { decimals: 0 } }), slider('iq-disp-Lmin', 'Minimum luminance (black)', c, 'Lmin', 0.05, 5, null, 'cd/m²', { log: true, decimals: 2 }),
       slider('iq-disp-gamma', 'Gamma of the luminance curve', c, 'gamma', 1, 3, 0.1, '', { ui: { decimals: 1 } }), toggle('iq-disp-lut', 'Perceptually linearised table (illustrative model)', c, 'lut')]));
     wb.rail.appendChild(BL.ui.group('The room', [slider('iq-disp-lux', 'Illuminance on the screen', c, 'lux', 0, 500, 5, 'lux', { ui: { decimals: 0 } }), slider('iq-disp-rho', 'Diffuse reflection coefficient', c, 'rho', 0.005, 0.1, null, '', { log: true, decimals: 3, help: 'The reflected luminance is the illuminance times this coefficient divided by π (cd/m² per lux). A matt flat screen is a few thousandths to a few hundredths.' })]));
-    const st = mkStage(wb, 'iq-disp-stage', 'Test pattern: a 16-step wedge, a ramp and 5% squares in black and white', { aspect: 0.62, world: { x0: -2, x1: 162, y0: -2, y1: 102 }, pad: 6, zoom: false, draw: (ctx, s) => {
+    const st = mkStage(wb, 'iq-disp-canvas', 'Test pattern: a 16-step wedge, a ramp and 5% squares in black and white', { aspect: 0.62, world: { x0: -2, x1: 162, y0: -2, y1: 102 }, pad: 6, zoom: false, draw: (ctx, s) => {
       const rect = (x, y, w, hh, p) => { const a = s.toScreen(x, y), b = s.toScreen(x + w, y + hh); ctx.fillStyle = 'rgb(' + p + ',' + p + ',' + p + ')'; ctx.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); };
       for (let i = 0; i < 16; i++) { const p = Math.round(255 * i / 15); rect(i * 10, 0, 10, 24, p); const q = s.toScreen(i * 10 + 5, 26); s.text(String(p), q[0], q[1], { size: 11, align: 'center', baseline: 'top', mono: true, color: BL.css('--screen-ink'), halo: false }); }
       for (let x = 0; x < 160; x++) rect(x, 36, 1.02, 14, Math.floor(255 * x / 159));

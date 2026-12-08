@@ -29,6 +29,7 @@ const mine = BL.MISSIONS.filter(m => SECTIONS.indexOf(m.section) >= 0);
 const state = id => BL.missions.state(id);
 function mission(id, steps) {
   BL.missions.stop(); BL.missions.start(id, { go: false });
+  app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has acted after Start: one trusted key press stands for that
   try { steps(); } catch (e) { ok(false, id + ': the actions ran', String(e && e.message || e)); BL.missions.stop(); return; }
   const s = state(id);
   ok(s.done && s.stars >= 1, id + ': complete() fired', 'stars ' + s.stars);

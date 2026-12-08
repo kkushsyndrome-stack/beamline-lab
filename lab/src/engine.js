@@ -292,14 +292,38 @@
     const absorb = E => Math.max(0, muRho(E) - comp(E));
     const a06 = absorb(0.6), a10 = absorb(1.0);
     const pePow = (a06 > 1e-6 && a10 > 1e-6) ? Math.log(a06 / a10) / Math.log(1 / 0.6) : 0;
-    for (let i = 0; i < NG; i++) {
-      const E = Math.max(EGRID[i], 0.01), tot = muRho(E), c = Math.min(tot, comp(E));
+    // Total, Compton share and pair share at one energy, straight from the tables (no grid in between).
+    const photonAtE = (E0, out) => {
+      const E = Math.max(E0, 0.01), tot = muRho(E), c = Math.min(tot, comp(E));
       let pair = 0;
       if (E > 2 * ME) pair = Math.max(0, tot - c - (pePow ? a10 * Math.pow(E, -pePow) : 0));
-      m.mu[i] = tot * d.rho;                                 // cm-1
-      m.pC[i] = c / tot;
-      m.pP[i] = pair / tot;
+      out[0] = tot * d.rho; out[1] = c / tot; out[2] = pair / tot;
+    };
+    const px = [0, 0, 0];
+    for (let i = 0; i < NG; i++) {
+      photonAtE(EGRID[i], px);
+      m.mu[i] = px[0];                                       // cm-1
+      m.pC[i] = px[1];
+      m.pP[i] = px[2];
     }
+    // Absorption edges: the tables hold each edge energy twice (the value just below, then just above). The 240-point
+    // grid would smear a jump over one cell (4.4 %), so a photon whose energy falls in a cell that holds an edge reads
+    // the tables directly. Away from the edges the grid is as before.
+    const edgeTables = d.mix ? Object.keys(d.comp).map(zs => parseMu(ELEMENT_MU[+zs])) : [parseMu((d.muFrom ? MATERIAL_DATA.find(x => x.key === d.muFrom) : d).mu)];
+    m.edges = [];
+    for (const pts of edgeTables) for (let j = 0; j + 1 < pts.length; j++) if (pts[j][0] === pts[j + 1][0] && pts[j][1] !== pts[j + 1][1] && pts[j][0] >= 0.01 && m.edges.indexOf(pts[j][0]) < 0) m.edges.push(pts[j][0]);
+    m.edges.sort((a, b) => a - b);
+    m.edgeCell = new Uint8Array(NG);
+    for (const Ee of m.edges) {
+      const xe = (Math.log(Ee) - LOG0) * INV_DLOG;
+      if (xe < 0 || xe >= NG - 1) continue;
+      const i0 = Math.floor(xe + 1e-9);
+      m.edgeCell[i0] = 1; if (xe - i0 < 1e-9 && i0 > 0) m.edgeCell[i0 - 1] = 1;
+    }
+    const pxs = [0, 0, 0];
+    m.muX = E => { photonAtE(E, pxs); return pxs[0]; };      // exact, cm-1
+    m.pCx = E => { photonAtE(E, pxs); return pxs[1]; };
+    m.pPx = E => { photonAtE(E, pxs); return pxs[2]; };
 
     // electrons and positrons
     m.sColE = new Float64Array(NG); m.sColP = new Float64Array(NG); m.sRad = new Float64Array(NG);
@@ -503,7 +527,7 @@
         deposit(W, iy * nx + ix, COL, p.E, 0);
         return -1;
       }
-      const mu = m ? MATS[m].mu[gI] + gF * (MATS[m].mu[gI + 1] - MATS[m].mu[gI]) : 0;
+      const mu = m ? (MATS[m].edgeCell[gI] ? MATS[m].muX(p.E) : MATS[m].mu[gI] + gF * (MATS[m].mu[gI + 1] - MATS[m].mu[gI])) : 0;
       const tx = u > 0 ? ((ix + 1) * h - x) / u : (u < 0 ? (ix * h - x) / u : Infinity);
       const ty = v > 0 ? ((iy + 1) * h - y) / v : (v < 0 ? (iy * h - y) / v : Infinity);
       const t = tx < ty ? tx : ty;
@@ -545,7 +569,7 @@
       const m = flyPhoton(W, p);
       if (m < 0) return;
       if (p.first) { if (ptW) wgt = ptWeight(p.x, p.y); p.first = false; }
-      const M = MATS[m], E = p.E, cell = p.iy * W.nx + p.ix, r = rand(), pC = tab(M.pC, E);
+      const M = MATS[m], E = p.E, cell = p.iy * W.nx + p.ix, r = rand(), onEdge = M.edgeCell[gi(E) | 0] === 1, pC = onEdge ? M.pCx(E) : tab(M.pC, E);
       if (r < pC) {
         // Compton: sample the Klein-Nishina distribution
         const k = E / ME, e0 = 1 / (1 + 2 * k), a1 = -Math.log(e0), a2 = 0.5 * (1 - e0 * e0);
@@ -564,7 +588,7 @@
           const n = Math.sqrt(eu * eu + ev * ev + ew * ew) || 1;
           push(-1, T, p.x, p.y, p.ix, p.iy, eu / n, ev / n, ew / n, false, cell);
         } else deposit(W, cell, m, T, 1);
-      } else if (r < pC + tab(M.pP, E)) {
+      } else if (r < pC + (onEdge ? M.pPx(E) : tab(M.pP, E))) {
         // pair production: the kinetic energy is shared uniformly
         const Tsum = E - 2 * ME, Tp = Tsum * rand(), Tm = Tsum - Tp, phi = 2 * Math.PI * rand();
         const a = { u: p.u, v: p.v, w: p.w }, b = { u: p.u, v: p.v, w: p.w };

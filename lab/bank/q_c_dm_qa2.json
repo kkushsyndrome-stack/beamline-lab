@@ -224,15 +224,15 @@
   "id": "dqb-012",
   "t": "qaprogram",
   "lv": 1,
-  "q": "What is a diagnostic reference level (DRL)?",
+  "q": "A facility finds that its typical dose for an examination is persistently above the diagnostic reference level. What is the appropriate response?",
   "o": [
-   "An investigation level for typical doses to standard patients, used to identify unusually high practice",
-   "The maximum dose that may be given to a patient in one examination",
-   "The dose below which the image quality is guaranteed to be adequate",
-   "The annual effective dose limit for a patient"
+   "Review the protocol and equipment settings, and reduce dose where the image quality still allows it",
+   "Stop performing the examination until the typical dose has fallen below the reference level",
+   "Report the facility to the regulator for exceeding a dose limit set for that examination",
+   "Lower every patient’s dose by the same percentage, whatever the patient size or the clinical question"
   ],
   "a": 0,
-  "x": "A DRL is set for a specific examination and standard patient size. Doses are compared with it to see if practice is unusually high, which triggers a review of protocols, not automatic action against any single patient. There is no dose limit for patients undergoing justified medical exposure (B, D), and a dose below a DRL gives no assurance about image quality (C)."
+  "x": "A diagnostic reference level is an investigation level for optimisation, not a limit. A typical dose that stays above it is a prompt to review technique, protocols, equipment settings and image quality needs, and to record what was changed. It does not forbid the examination, it is not a dose limit that would have to be reported, and a uniform cut in dose ignores that the needed dose depends on patient size and on the task. The reference level applies to typical doses for standard-sized patients, not to the dose of an individual."
  },
  {
   "id": "dqb-013",

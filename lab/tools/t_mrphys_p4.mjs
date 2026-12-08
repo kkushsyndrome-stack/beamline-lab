@@ -213,7 +213,8 @@ app.visit('mrphys-diffusion-bvalue'); await app.sleep(5); app.pump(3);
 // ---------------------------------------------------------------- diffusion page 1
 {
   const MS = 'mrphys-diffusion-bvalue';
-  BL.missions.reset(); app.visit('mrphys'); BL.missions.start(MS, { go: false }); app.visit('mrphys-diffusion-bvalue');
+  BL.missions.reset(); app.visit('mrphys'); BL.missions.start(MS, { go: false }); app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has acted after Start: one trusted key press stands for that
+  app.visit('mrphys-diffusion-bvalue');
   check(mstate(MS).active && !mstate(MS).done && mstate(MS).steps[0] === true, 'bvalue: with the mission active and the page at its default, no stars are handed out; the first step is ticked on opening', JSON.stringify(mstate(MS).steps));
   check(near(num('mrphys-diffusion-tile-b-value'), D.bValue(30, 10, 25), 0.5), 'bvalue: the default b is read from the pulses (30 mT/m, 10 ms, 25 ms)', T('mrphys-diffusion-tile-b-value'));
   app.input('#mrphys-diffusion-g', '40'); app.input('#mrphys-diffusion-delta', '20'); app.input('#mrphys-diffusion-bigdelta', '40');
@@ -387,7 +388,8 @@ app.visit('mrphys-diffusion-bvalue'); await app.sleep(5); app.pump(3);
 // ---------------------------------------------------------------- safety page 3: RF
 {
   const MS = 'mrphys-safety-sar';
-  BL.missions.reset(); app.visit('mrphys'); BL.missions.start(MS, { go: false }); app.visit('mrphys-safety-rf');
+  BL.missions.reset(); app.visit('mrphys'); BL.missions.start(MS, { go: false }); app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has acted after Start: one trusted key press stands for that
+  app.visit('mrphys-safety-rf');
   const base = S.sequence(S.defaultConfig());
   check(mstate(MS).active && !mstate(MS).done && near(num('mrphys-safety-tile-sar-value'), base.sar, 0.01) && /First/.test(T('mrphys-safety-tile-mode-value')) && mstate(MS).steps[0] && !mstate(MS).steps[1], 'rf: at the default the SAR is above the normal limit and the mission has nothing: no stars', T('mrphys-safety-tile-sar-value') + ' W/kg');
   app.input('#mrphys-safety-pred-sar-input', '4'); app.click('#mrphys-safety-pred-sar-lock'); app.click('#mrphys-safety-pred-sar-reveal'); check(/Well judged/.test(T('mrphys-safety-pred-sar-result')) && /measured 4\.00/.test(T('mrphys-safety-pred-sar-result')), 'rf: the SAR change from 1.5 T to 3 T is 4', T('mrphys-safety-pred-sar-result').slice(0, 60));

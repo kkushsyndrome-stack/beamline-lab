@@ -21,16 +21,16 @@
   // kind: good = agrees, warn = known bias or a difference to note, accent = reported with no comparison.
   const REPORT = [
     ['Photon attenuation and energy-absorption tables', 'NIST X-ray mass attenuation and mass energy-absorption tables', 'Reproduced exactly (hash check) for 13 materials', 'Exact', 'good'],
-    ['Collision kerma in water against fluence × energy-absorption coefficient', 'NIST mass energy-absorption coefficient for water', 'Ratios 1.016, 1.010 and 1.009 at 1.26, 5.95 and 14.7 MeV', 'Within 2%', 'good'],
-    ['Electron R<sub>50</sub> in water, 5, 10, 15 and 20 MeV', 'EGS4: Rogers and Bielajew (1986), Table III: 1.952, 4.138, 6.320 and 8.451 cm', '+1.7%, +1.0%, +0.6% and +0.7%', 'Within 2%', 'good'],
-    ['Fano cavity test at 1 MeV, 2 mm gap', 'Dose in the cavity equals dose in the wall: ratio 1', '0.994; 0.9996 with 1 mm cells', 'Within 1%', 'good'],
+    ['Collision kerma in water against fluence × energy-absorption coefficient', 'NIST mass energy-absorption coefficient for water', '+1.4 ± 0.1%, +1.3 ± 0.3% and +1.0 ± 0.3% at 1.26, 5.95 and 14.7 MeV; all high, cause not found', 'Within 2%', 'good'],
+    ['Electron R<sub>50</sub> in water, 5, 10, 15 and 20 MeV', 'Values recalled from EGS4 (Rogers and Bielajew 1986, Table III): 1.952, 4.138, 6.320 and 8.451 cm', '+1.8%, +1.4%, +0.8% and +1.0% (± 0.1 to 0.2%); all four positive', 'Within 2% of the recalled values', 'good'],
+    ['Fano cavity test at 1 MeV, 2 mm gap', 'Dose in the cavity equals dose in the wall: ratio 1', '0.994 (−0.6 ± 0.5%); 1.000 with 1 mm cells', 'Within 1%', 'good'],
     ['Fano cavity test at 0.3 MeV and at 3 MeV, 2 mm gap', 'Ratio 1', '0.995 at 0.3 MeV; 1.006 at 3 MeV; 1.003 at 1 MeV with a 10 keV cut-off', 'Within 1%', 'good'],
-    ['Fano cavity test at 1 MeV, 6 mm gap', 'Ratio 1', '0.984 ± 0.002', 'Known bias of 1.6% for large cavities', 'warn'],
-    ['Cobalt-60 slab cavity: dose ratio, water to air', 'Spencer-Attix water-to-air stopping-power ratio, 1.130', '1.115 to 1.136, ± 0.017', 'Consistent', 'good'],
-    ['Cobalt-60 depth dose at 10 cm, SSD 100 cm, 5 cm strip', 'IAEA handbook, Table 6.4: 59% for 10 × 10 cm<sup>2</sup>', '59.4%', 'Agrees', 'good'],
+    ['Fano cavity test at 1 MeV, 6 mm gap', 'Ratio 1', '0.981 (−1.9 ± 0.45%)', 'A real bias, about four standard deviations, with the gas reading low. The test accepts 2.5%, so it passes; this page does not call that agreement', 'warn'],
+    ['Air cavity in water, cobalt-60: dose ratio, water to air', 'The engine’s own restricted stopping-power ratio, 1.130 (the Spencer-Attix value for cobalt-60 is about 1.133, recalled and not read)', '1.115 ± 0.017 (−1.3 ± 1.5%)', 'The check cannot tell a 1.5% difference from none, so it does not confirm sub-percent agreement. The test gate is 2%', 'warn'],
+    ['Cobalt-60 depth dose at 10 cm, SSD 100 cm, 5 cm strip', 'A value recalled from the IAEA handbook: 59% for 10 × 10 cm<sup>2</sup>', '59.4% (+0.4 percentage points); uncertainty not evaluated', 'Close to the recalled value', 'good'],
     ['Generic 6 MV photon beam', 'Typical clinical 6 MV values: about 67% at 10 cm and TPR<sub>20,10</sub> about 0.67 (not any one machine)', 'Depth of maximum 1.65 cm; 86.0% at 5 cm; 66.3% at 10 cm; 38.2% at 20 cm; TPR<sub>20,10</sub> 0.669', 'Agrees with typical values', 'good'],
     ['Generic 18 MV photon beam', 'Typical clinical 18 MV beam', 'Maximum at 3.96 cm; 81.8% at 10 cm; TPR<sub>20,10</sub> 0.773', 'Slightly harder than a typical clinical 18 MV beam', 'warn'],
-    ['Broad-beam transmission of steel at 6 MV: tenth-value layer', 'NCRP Report 151: 10 cm', '9.9 and 9.7 cm', 'Within 3%', 'good'],
+    ['Broad-beam transmission of steel at 6 MV: tenth-value layer', 'A value recalled from NCRP Report 151: 10 cm', '9.9 and 9.7 cm (−1% and −3%); uncertainty not evaluated', 'Within 3% of the recalled value', 'good'],
     ['Generic electron beams, 6, 9, 12 and 20 MeV', 'No published comparison is made here', 'R<sub>50</sub> 2.43, 3.75, 5.07 and 8.53 cm; R<sub>p</sub> 2.91, 4.41, 5.92 and 9.85 cm', 'Reported', 'accent'],
     ['Proton beam, 150 MeV, in water', 'No published comparison is made here', 'R<sub>80</sub> 15.80 cm', 'Reported', 'accent'],
   ];
@@ -133,9 +133,38 @@
       return isObj(o) ? o : {};
     } catch (e) { return null; }
   }
-  function buildExport(state, when) {
-    const st = state || readAll() || {};
-    return { app: 'beamline-lab', format: FORMAT, exported: (when || new Date()).toISOString(), version: BL.VERSION || 'development', build: BL.BUILD || null, check: hash32(JSON.stringify(st)), state: st };
+  // Measured data the trainee chose to "keep on this device". It lives in the same saved state as progress, so it is taken out of a
+  // progress file unless the trainee ticks the box on the export page: a file handed to an instructor must not carry a
+  // department's measurements by accident. Each part: where it sits in the state, what it is, and (optionally) which values count.
+  const OWN_PARTS = [
+    { key: 'owndata', label: 'files and tables loaded into the simulators and kept on this device' },
+    { key: 'beams', sub: 'kept', label: 'measured curves kept on the Beam models page' },
+    { key: 'ctcal', when: v => isObj(v) && v.source === 'own phantom', label: 'a CT calibration measured on your own phantom' },
+  ];
+  // The own-data parts present in a saved state: [{ label, n, chars }], and the state without them (a copy; the original is not changed).
+  function ownDataIn(state) {
+    const st = isObj(state) ? state : {}, parts = [];
+    for (const d of OWN_PARTS) {
+      if (!has(st, d.key)) continue;
+      const v = d.sub ? (isObj(st[d.key]) ? st[d.key][d.sub] : undefined) : st[d.key];
+      if (v === undefined || v === null || (d.when && !d.when(st[d.key])) || (isObj(v) && !Object.keys(v).length) || (Array.isArray(v) && !v.length)) continue;
+      parts.push({ key: d.key, sub: d.sub || null, label: d.label, n: isObj(v) || Array.isArray(v) ? Object.keys(v).length : 1, chars: JSON.stringify(v).length });
+    }
+    return parts;
+  }
+  function withoutOwnData(state) {
+    const st = Object.assign({}, isObj(state) ? state : {});
+    for (const d of OWN_PARTS) {
+      if (!has(st, d.key)) continue;
+      if (d.sub) { if (isObj(st[d.key]) && has(st[d.key], d.sub)) { const c = Object.assign({}, st[d.key]); delete c[d.sub]; st[d.key] = c; } }
+      else if (!d.when || d.when(st[d.key])) delete st[d.key];
+    }
+    return st;
+  }
+  // opts.ownData: true puts the own-data parts into the file (the trainee ticked the box). The file says so in `ownData`.
+  function buildExport(state, when, opts) {
+    const full = state || readAll() || {}, incl = !!(opts && opts.ownData), st = incl ? full : withoutOwnData(full);
+    return { app: 'beamline-lab', format: FORMAT, exported: (when || new Date()).toISOString(), version: BL.VERSION || 'development', build: BL.BUILD || null, ownData: incl && ownDataIn(full).length > 0, check: hash32(JSON.stringify(st)), state: st };
   }
   const OBJ_KEYS = ['quiz', 'assign', 'modules', 'levels'];
   // Checks a progress file. Returns { ok: true, env, state } or { ok: false, msg } with a message a trainee can act on.
@@ -173,13 +202,13 @@
   function summarise(state) {
     const s = isObj(state) ? state : {}, quiz = isObj(s.quiz) ? s.quiz : {}, seen = isObj(quiz.seen) ? quiz.seen : {};
     const assign = isObj(s.assign) ? s.assign : {}, mods = isObj(s.modules) ? s.modules : {}, lev = isObj(s.levels) ? s.levels : {};
-    const bank = Array.isArray(BL.BANK) ? BL.BANK : [], total = {}, tried = {};
+    const bank = Array.isArray(BL.BANK) ? BL.BANK : [], total = {}, tried = {}, secureBy = {};
     let nMc = 0, nTried = 0, right = 0, attempts = 0, correct = 0;
     for (const q of bank) {
       if (q.kind && q.kind !== 'mc') continue;
       nMc++; total[q.t] = (total[q.t] || 0) + 1;
       const r = seen[q.id];
-      if (isObj(r) && r.n > 0) { nTried++; tried[q.t] = (tried[q.t] || 0) + 1; if (r.last) right++; attempts += r.n; correct += r.ok || 0; }
+      if (isObj(r) && r.n > 0) { nTried++; tried[q.t] = (tried[q.t] || 0) + 1; if (r.last) { right++; secureBy[q.t] = (secureBy[q.t] || 0) + 1; } attempts += r.n; correct += r.ok || 0; }
     }
     const A = Array.isArray(BL.ASSIGNMENTS) ? BL.ASSIGNMENTS : [];
     const aDone = A.filter(a => isObj(assign[a.id]) && assign[a.id].done).length;
@@ -188,11 +217,12 @@
     for (const k of Object.keys(ms)) { const e = ms[k]; if (!isObj(e)) continue; if (e.d) mDone++; if (typeof e.st === 'number' && e.st > 0) mStars += Math.min(3, e.st); }
     const rows = (BL.MODULES || []).map(m => {
       const tp = (m.topics || []).concat([m.id]).filter((t, i, a) => a.indexOf(t) === i), p = isObj(mods[m.id]) ? mods[m.id] : {};
-      let t = 0, d = 0; for (const k of tp) { t += total[k] || 0; d += tried[k] || 0; }
+      let t = 0, d = 0, sc = 0; for (const k of tp) { t += total[k] || 0; d += tried[k] || 0; sc += secureBy[k] || 0; }
       const as = (m.assign || []);
-      return { id: m.id, title: m.title, area: m.area, read: !!p.read, lab: !!p.lab, tried: d, total: t, assigned: as.filter(a => isObj(assign[a]) && assign[a].done).length, nAssign: as.length };
+      // `read` means the end of the lesson was reached (the `end` flag); an older record with only `read: true` was written when a lesson was opened, so it counts as opened
+      return { id: m.id, title: m.title, area: m.area, read: !!p.end, opened: !!(p.opened || p.read || p.end), lab: !!p.lab, tried: d, secure: sc, total: t, assigned: as.filter(a => isObj(assign[a]) && assign[a].done).length, nAssign: as.length };
     });
-    return { keys: Object.keys(s).length, rows: rows, read: rows.filter(r => r.read).length, lab: rows.filter(r => r.lab).length, nMod: rows.length,
+    return { keys: Object.keys(s).filter(k => k !== '_v').length, rows: rows, read: rows.filter(r => r.read).length, lab: rows.filter(r => r.lab).length, nMod: rows.length,
       q: { total: nMc, tried: nTried, right: right, attempts: attempts, correct: correct, written: isObj(quiz.sa) ? Object.keys(quiz.sa).length : 0, calc: isObj(quiz.calc) ? Object.keys(quiz.calc).length : 0 },
       assignments: { done: aDone, total: A.length }, levels: { count: levels, stars: stars }, missions: { done: mDone, stars: mStars } };
   }
@@ -345,7 +375,7 @@
   const LIMITS = [
     ['Two-dimensional slice', 'The engine works on a slice that is uniform into the screen, on a grid of square cells, with three-dimensional directions. A field is therefore a strip, and a strip scatters like a square of about twice its width. Depth doses, profiles and penumbrae have the right shapes, but field-size dependence, output factors and the dose in small or irregular fields will not match a three-dimensional field of the same nominal size.'],
     ['Photons', 'Compton scattering uses the Klein-Nishina formula for free electrons, pair production is the remainder above threshold, and everything else is treated as photoelectric absorption. There is no Rayleigh scattering and no fluorescence, so kilovoltage results in heavy elements are rough.'],
-    ['Electrons and positrons', 'Transport is condensed-history: collisions above 30 keV are followed one by one, the rest is a continuous loss, and multiple scattering is a Gaussian approximation. It reproduces the electron ranges and Fano results in the validation report, including the known 1.6% bias for a 6 mm cavity, and nothing finer than that is claimed. There is no energy-loss straggling below 30 keV and no annihilation in flight.'],
+    ['Electrons and positrons', 'Transport is condensed-history: collisions above 30 keV are followed one by one, the rest is a continuous loss, and multiple scattering is a Gaussian approximation. It reproduces the electron ranges and Fano results in the validation report, including the bias of about 2% (gas reading low) for a 6 mm cavity, and nothing finer than that is claimed. There is no energy-loss straggling below 30 keV and no annihilation in flight.'],
     ['Protons', 'A simple nuclear model (a fixed interaction length per element, one secondary proton followed) and no neutrons: no neutron dose is calculated and the dose from nuclear secondaries is only roughly placed. Stopping power has no shell corrections.'],
     ['Beam models', 'The analytic beam models are generic and matched to published data. They are not any one manufacturer’s machine and not a model of any one department’s beam. Where a model is not yet matched to published data it is a typical-value stand-in, and its page says so.'],
     ['Content', 'Questions and lessons follow the cited documents at the editions named under Sources. Later editions, local protocols and the current examination syllabus may differ, and the examination documents are written at the level of headings. A trainee should check the current documents before relying on any statement here for an examination.'],
@@ -423,7 +453,7 @@
           h('li', { text: 'The trainee does it. The program keeps their record in the browser on that device.' }),
           h('li', null, 'On the date they open ', h('a', { href: '#about-progress', text: 'Progress file' }), ' and export the file, or print the summary, and hand it in by whatever route the programme uses.'),
           h('li', { text: 'The instructor opens the same page and uses “Look at a file” to read the summary without changing anything on their own device.' })),
-        h('p', { class: 'small dim', text: 'The file is the trainee’s own record. It shows practice, it can be edited by hand, and its check value only catches accidental damage. Treat it as a record of work done, not as an assessment result.' })], 'about-evidence')));
+        h('p', { class: 'small dim', text: 'The file is the trainee’s own record. It shows practice, it can be edited by hand, and its check value only catches accidental damage. Measured data that a trainee chose to keep on their device is left out of the file unless they tick the box for it on the export page. Treat it as a record of work done, not as an assessment result.' })], 'about-evidence')));
     wrap.appendChild(card('Overlaying a department’s own measured beam data', [
       para('The Beam models page can draw a department’s own measured curve over any beam model: paste depth doses or profiles as columns, or open a text file, and compare them with the model using the usual measures and a one-dimensional gamma. The data is read by the page itself and stays in the browser; nothing is uploaded. It is forgotten when the page is closed unless the option to keep it on the device is chosen. A department should still follow its own policy on where measured machine data may be shown.'),
       h('div', { class: 'row' }, route('beams', 'Open the Beam models page', 'btn small'))], 'about-overlay', 'prose'));
@@ -432,11 +462,11 @@
   // The progress page.
   function summaryNodes(sum, opts) {
     const o = opts || {}, q = sum.q;
-    const out = [h('div', { class: 'readouts' }, BL.readout('Modules read', sum.read + ' / ' + sum.nMod), BL.readout('Experiments opened', sum.lab + ' / ' + sum.nMod), BL.readout('Questions tried', q.tried + ' / ' + q.total),
-      BL.readout('Right at last attempt', q.tried ? Math.round(100 * q.right / q.tried) : '–', q.tried ? '%' : ''), BL.readout('Assignments done', sum.assignments.done + ' / ' + sum.assignments.total), BL.readout('Written answers', String(q.written)), BL.readout('Challenge stars', String(sum.levels.stars)),
+    const out = [h('div', { class: 'readouts' }, BL.readout('Modules read to the end', sum.read + ' / ' + sum.nMod), BL.readout('Experiments opened', sum.lab + ' / ' + sum.nMod), BL.readout('Questions tried', q.tried + ' / ' + q.total),
+      BL.readout('Questions secure', q.right + ' / ' + q.total), BL.readout('Assignments done', sum.assignments.done + ' / ' + sum.assignments.total), BL.readout('Written answers', String(q.written)), BL.readout('Challenge stars', String(sum.levels.stars)),
       sum.missions ? BL.readout('Missions done', String(sum.missions.done)) : null, sum.missions ? BL.readout('Mission stars', String(sum.missions.stars)) : null)];
-    const rows = sum.rows.filter(r => o.all || r.read || r.lab || r.tried || r.assigned);
-    out.push(rows.length ? table(['Module', 'Read', 'Experiment', 'Questions tried', 'Assignments'], rows.map(r => [r.title, r.read ? 'Yes' : '–', r.lab ? 'Yes' : '–', r.total ? r.tried + ' / ' + r.total : '–', r.nAssign ? r.assigned + ' / ' + r.nAssign : '–']), o.id || null) : h('p', { class: 'small muted', text: 'No module activity is recorded yet.' }));
+    const rows = sum.rows.filter(r => o.all || r.read || r.opened || r.lab || r.tried || r.assigned);
+    out.push(rows.length ? table(['Module', 'Read to the end', 'Experiment', 'Questions tried', 'Secure', 'Assignments'], rows.map(r => [r.title, r.read ? 'Yes' : r.opened ? 'Opened' : '–', r.lab ? 'Yes' : '–', r.total ? r.tried + ' / ' + r.total : '–', r.total ? r.secure + ' / ' + r.total : '–', r.nAssign ? r.assigned + ' / ' + r.nAssign : '–']), o.id || null) : h('p', { class: 'small muted', text: 'No module activity is recorded yet.' }));
     return out;
   }
   const stamp = d => d.toISOString().slice(0, 10);
@@ -455,17 +485,25 @@
         h('div', { class: 'about-sign small' }, h('p', { text: 'Name: ______________________________    Date: ______________' }), h('p', { class: 'dim', text: 'A self-kept record of practice on a teaching simulator, not an assessment result.' })),
         h('div', { class: 'row about-noprint' }, h('button', { class: 'btn', type: 'button', id: 'about-print', text: 'Print this summary', on: { click: () => { try { window.print(); } catch (e) { say('Printing is not available here. Use the browser’s print command.', true); } } } }))));
     }
-    function drawExport() {
+    function drawExport(includeOwn) {
       BL.clear(exportBox);
       const st = readAll();
       if (st === null) { exportBox.appendChild(h('div', { class: 'callout warn', id: 'about-export-blocked' }, h('p', { class: 'small', text: 'This browser does not let the page read saved progress (private browsing or blocked site data), so there is nothing to export from here.' }))); return; }
-      const env = buildExport(st), text = JSON.stringify(env, null, 1), n = Object.keys(st).length;
+      const own = ownDataIn(st), incl = !!includeOwn && own.length > 0;
+      const env = buildExport(st, null, { ownData: incl }), text = JSON.stringify(env, null, 1), n = Object.keys(env.state).filter(k => k !== '_v').length;
+      let ownBox = null;
+      if (own.length) {
+        const cb = h('input', { type: 'checkbox', id: 'about-export-own' }); cb.checked = incl;
+        cb.addEventListener('change', () => drawExport(cb.checked));
+        ownBox = h('div', { class: 'callout stack', id: 'about-export-own-box' }, h('label', { class: 'check' }, cb, 'Include my own measured data in the file'),
+          h('p', { class: 'small', text: 'You chose to keep this on this device: ' + own.map(o => o.label + ' (' + fmt.int(o.chars) + ' characters)').join('; ') + '. It is left out of the file unless you tick this box. Leave it unticked if the file goes to an instructor or anyone else.' }));
+      }
       let url = null, link = null;
       try { url = URL.createObjectURL(new Blob([text], { type: 'application/json' })); } catch (e) { url = null; }
       const area = h('textarea', { class: 'input about-text', id: 'about-export-text', rows: '6', readonly: true, hidden: true, 'aria-label': 'Progress file text' }); area.value = text;
       const fname = 'beamline-lab-progress-' + stamp(new Date()) + '.json';
       link = h('a', { class: 'btn primary', id: 'about-export-link', href: url || '#', download: fname, on: { click: ev => { ev.preventDefault(); BL.save(fname, text, 'application/json').then(ok => { if (ok) BL.toast('Progress file saved'); }); } } }, BL.ui.icon('download', { size: 16 }), 'Save progress file');
-      exportBox.appendChild(h('div', { class: 'stack' }, h('p', { class: 'small muted', text: 'Everything saved on this device (' + n + (n === 1 ? ' record' : ' records') + ', ' + fmt.int(text.length) + ' characters) in one JSON file that can be handed in or opened on another computer.' }),
+      exportBox.appendChild(h('div', { class: 'stack' }, h('p', { class: 'small muted', text: 'Your progress and settings (' + n + (n === 1 ? ' record' : ' records') + ', ' + fmt.int(text.length) + ' characters) in one JSON file that can be handed in or opened on another computer.' + (own.length && !incl ? ' Measured data you chose to keep on this device is not in it.' : '') }), ownBox,
         h('div', { class: 'row' }, link, h('button', { class: 'btn', type: 'button', id: 'about-export-copy', text: 'Copy to clipboard', on: { click: () => { BL.copy(text, 'Progress file copied'); } } }),
           h('button', { class: 'btn quiet', type: 'button', id: 'about-export-show', text: 'Show the text', on: { click: ev => { area.hidden = !area.hidden; ev.currentTarget.textContent = area.hidden ? 'Show the text' : 'Hide the text'; if (!area.hidden) area.select && area.select(); } } })), area,
         h('p', { class: 'small dim', text: 'If the download is blocked, copy the text, paste it into a text editor and save it with the ending .json.' })));
@@ -485,12 +523,14 @@
         if (!r.ok) { out.appendChild(h('div', { class: 'callout warn', id: 'about-import-error', role: 'alert' }, h('b', { text: 'This file was not accepted. ' }), r.msg, h('p', { class: 'small', text: 'Nothing on this device was changed.' }))); return; }
         const sum = summarise(r.state), env = r.env;
         out.appendChild(h('div', { class: 'card pad stack', id: 'about-import-preview' }, h('div', { class: 'legend', text: mode === 'view' ? 'Contents of the file' : 'File accepted' }),
-          h('p', { class: 'small muted', text: 'Exported ' + (typeof env.exported === 'string' ? env.exported.slice(0, 10) : 'on an unknown date') + ' by version ' + (env.version || 'unknown') + (env.build ? ', build ' + env.build : '') + '. ' + (r.empty ? 'The file holds no saved work.' : Object.keys(r.state).length + ' records.') }),
+          h('p', { class: 'small muted', text: 'Exported ' + (typeof env.exported === 'string' ? env.exported.slice(0, 10) : 'on an unknown date') + ' by version ' + (env.version || 'unknown') + (env.build ? ', build ' + env.build : '') + '. ' + (r.empty ? 'The file holds no saved work.' : Object.keys(r.state).filter(k => k !== '_v').length + ' records.') }),
           summaryNodes(sum, { id: 'about-import-table' })));
+        const ownIn = ownDataIn(r.state);
+        if (ownIn.length) out.appendChild(h('div', { class: 'callout warn', id: 'about-import-own', role: 'note' }, h('p', { class: 'small', text: 'This file also holds measured data its owner chose to keep on their device: ' + ownIn.map(o => o.label).join('; ') + '. Importing it puts that data on this device.' })));
         if (mode === 'import') {
           const go = h('button', { class: 'btn danger', type: 'button', id: 'about-import-confirm', text: 'Replace progress on this device with this file' }), cancel = h('button', { class: 'btn quiet', type: 'button', id: 'about-import-cancel', text: 'Cancel' });
-          const ask = h('div', { class: 'callout warn stack', id: 'about-import-ask' }, h('p', { class: 'small', text: 'Importing replaces everything saved on this device with the contents of this file. Export first if you want to keep the present record.' }), h('div', { class: 'row' }, go, cancel));
-          go.addEventListener('click', () => { applyState(r.state); BL.clear(out); drawSheet(); drawExport(); say('Progress imported: ' + Object.keys(r.state).length + ' records now saved on this device.', false); BL.toast('Progress imported'); });
+          const ask = h('div', { class: 'callout warn stack', id: 'about-import-ask' }, h('p', { class: 'small', text: 'Importing replaces everything saved on this device with the contents of this file, including any measured data you chose to keep here if the file does not carry it. Export first if you want to keep the present record.' }), h('div', { class: 'row' }, go, cancel));
+          go.addEventListener('click', () => { applyState(r.state); BL.clear(out); drawSheet(); drawExport(); say('Progress imported: ' + Object.keys(r.state).filter(k => k !== '_v').length + ' records now saved on this device.', false); BL.toast('Progress imported'); });
           cancel.addEventListener('click', () => { BL.clear(out); say('Import cancelled. Nothing was changed.', false); });
           out.appendChild(ask);
         }
@@ -548,5 +588,5 @@
     leave() { stopLive(); },
   };
   BL.addSection('ref', 'about', 'About and validation', 20);
-  BL.about = { checks: CHECKS, report: REPORT, runSync: runSync, summarise: summarise, parseProgress: parseProgress, buildExport: buildExport, applyState: applyState, readAll: readAll, pages: PAGES.map(p => p[0]), KEY: KEY };
+  BL.about = { ownDataIn: ownDataIn, withoutOwnData: withoutOwnData, checks: CHECKS, report: REPORT, runSync: runSync, summarise: summarise, parseProgress: parseProgress, buildExport: buildExport, applyState: applyState, readAll: readAll, pages: PAGES.map(p => p[0]), KEY: KEY };
 })();

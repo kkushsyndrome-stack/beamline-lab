@@ -401,15 +401,15 @@
   "id": "pla-022",
   "t": "conformalplanning",
   "lv": 1,
-  "q": "Which statement about the surface dose of a clinical electron beam is correct?",
+  "q": "Using the rule of thumb that the practical range of electrons in water, in cm, is about half the beam energy in MeV, what is the practical range of a 6 MeV electron beam?",
   "o": [
-   "It is low, typically below 30%, which gives the skin-sparing effect also seen with megavoltage photons",
-   "It is high, typically 75% to 95% of the maximum, and increases with beam energy",
-   "It is high, and decreases as the energy increases, because the build-up region grows",
-   "It is independent of beam energy and of the collimation, because electrons deposit dose locally"
+   "About 6 cm",
+   "About 3 cm",
+   "About 9 cm",
+   "About 12 cm"
   ],
   "a": 1,
-  "x": "Electrons scatter strongly and the dose builds up over a very short distance, so the surface dose is high: the IAEA handbook gives 75% to 95%, with typical values of 81% at 6 MeV rising to 96% at 18 MeV. Skin sparing is a property of photon beams, whose dose maximum lies deeper as the energy rises. For electrons the surface dose rises with energy. It also depends on the collimation and on any bolus."
+  "x": "The practical range R<sub>p</sub> in cm is roughly E/2 for E in MeV, so a 6 MeV beam has R<sub>p</sub> of about 3 cm. As a check, the fit E<sub>p,0</sub> = 0.22 + 1.98 R<sub>p</sub> + 0.0025 R<sub>p</sub><sup>2</sup> gives 0.22 + 5.94 + 0.02 = 6.2 MeV for R<sub>p</sub> = 3.0 cm. Six centimetres is the answer if range in cm were taken as equal to the energy in MeV, and 9 cm and 12 cm are 3 and 4 times too large. The depths that matter clinically, such as the 90% or 80% dose depths, are shorter than R<sub>p</sub>, so the practical range is the upper bound on the useful depth."
  },
  {
   "id": "pla-023",

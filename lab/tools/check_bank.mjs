@@ -91,4 +91,44 @@ for (const f of files) {
 console.log('\nBy topic:');
 for (const t of TOPICS) if (counts[t]) console.log('  ' + t.padEnd(14) + counts[t].mcq + ' multiple choice, ' + counts[t].sa + ' written, ' + counts[t].wp + ' worked');
 console.log('\n' + total + ' items, ' + bad + ' problems');
+
+// ---- Cue report (it prints only and never changes the exit code) ----
+// Two cues let a test-wise reader score without the physics. (1) The key is the one longest option (chance 1 in 4).
+// (2) In an item whose four options are the same quantity in the same unit, the key is one of the two middle values
+// when they are sorted (chance 2 in 4). A file well above both chance levels rewards picking by shape.
+function numericOf(opts) {
+  // The four numbers when every option holds exactly one number and the text around it is identical, else null.
+  const vals = [];
+  let frame = null;
+  for (const o of opts) {
+    const t = String(o).replace(/<[^>]*>/g, ' ').replace(/[\u2212\u2013]/g, '-').replace(/(\d),(\d{3})\b/g, '$1$2');
+    const m = t.match(/-?\d+(?:\.\d+)?/g);
+    if (!m || m.length !== 1) return null;
+    const fr = t.replace(m[0], '#').replace(/\s+/g, ' ').trim().toLowerCase().replace(/^(about|approximately|roughly|around|nearly)\s+/, '');
+    if (frame === null) frame = fr; else if (fr !== frame) return null;
+    vals.push(parseFloat(m[0]));
+  }
+  return new Set(vals).size === 4 ? vals : null;
+}
+const cue = { files: [], tot: { mcq: 0, longest: 0, num: 0, mid: 0 } };
+for (const f of files) {
+  let arr; try { arr = JSON.parse(readFileSync(f, 'utf8')); } catch (e) { continue; }
+  const r = { name: basename(f), mcq: 0, longest: 0, num: 0, mid: 0 };
+  for (const it of arr) {
+    if (!it || it.kind === 'wp' || it.kind === 'sa' || !Array.isArray(it.o) || it.o.length !== 4 || !Number.isInteger(it.a)) continue;
+    r.mcq++;
+    const len = it.o.map(o => String(o).length), mx = Math.max(...len);
+    if (len[it.a] === mx && len.filter(l => l === mx).length === 1) r.longest++;
+    const v = numericOf(it.o);
+    if (v) { r.num++; const rank = [...v].sort((x, y) => x - y).indexOf(v[it.a]); if (rank === 1 || rank === 2) r.mid++; }
+  }
+  cue.files.push(r);
+  for (const k of ['mcq', 'longest', 'num', 'mid']) cue.tot[k] += r[k];
+}
+const pc = (n, d) => (d ? (100 * n / d).toFixed(1) + '%' : '-');
+const row = (name, r) => '  ' + name.padEnd(26) + String(r.mcq).padStart(5) + '  ' + (pc(r.longest, r.mcq) + ' (' + r.longest + ')').padEnd(16) + String(r.num).padStart(8) + '  ' + (r.num ? pc(r.mid, r.num) + ' (' + r.mid + ')' : '-');
+console.log('\nAnswer-cue report (information only; chance is 25% for the key being the longest and 50% for a numeric key in a middle slot)');
+console.log('  ' + 'file'.padEnd(26) + 'mcq'.padStart(5) + '  ' + 'key is longest'.padEnd(16) + 'numeric'.padStart(8) + '  key in a middle slot');
+for (const r of cue.files) console.log(row(r.name, r));
+console.log(row('ALL FILES', cue.tot));
 process.exit(bad ? 1 : 0);

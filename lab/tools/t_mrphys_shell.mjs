@@ -161,6 +161,7 @@ check(log.join() === 'leave otherpart-a', 'a change of route away from the lab c
 app.visit('mrphys');
 log.length = 0;
 BL.missions.start('mrphys-testpart-race'); app.pump(2);
+app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has acted after Start: one trusted key press stands for that
 check(hash() === '#mrphys-testpart-two' && log.join() === 'enter testpart-two', 'starting a mission opens its set-up through the route', hash());
 BL.missions.complete('mrphys-testpart-race', { stars: 2 });
 app.visit('mrphys');

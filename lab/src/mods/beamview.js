@@ -721,7 +721,9 @@
       const fams = FAMILIES.filter(f => groups[f[0]]).map(f => h('div', { class: 'beams-fam' }, ux.seg({ id: 'beams-fam-' + f[0], label: f[1], items: groups[f[0]].map(x => [x.id, shortName(x)]), value: groups[f[0]].some(x => x.id === m.id) ? m.id : null, size: 'small', buttonId: v => 'beams-m-' + v, onChange: v => pickModel(v) })));
       const cmpItems = [['', 'No comparison']].concat(FAMILIES.filter(f => groups[f[0]]).map(f => ({ group: f[1], items: groups[f[0]].filter(x => x.id !== m.id).map(x => [x.id, x.name]) })));
       railModel.appendChild(ux.group('Model', [h('div', { class: 'stack', id: 'beams-models', style: 'gap:10px' }, fams),
-        ux.select({ id: 'beams-cmp', label: 'Compare with (drawn dashed)', items: cmpItems, value: st.cmp, onChange: v => { st.cmp = v; draw(); } })]));
+        ux.select({ id: 'beams-cmp', label: 'Compare with (drawn dashed)', items: cmpItems, value: st.cmp, onChange: v => { st.cmp = v; draw(); } }),
+        // the models are named after machines (and the "Matched to" line names them), so the statement travels with the names
+        ux.notice({ id: 'beams-notice', textId: 'beams-notice-text', open: true })]));
       const kids = [], many = cm ? 'With a comparison the chart holds two curves for each model.' : 'The chart holds up to four curves.';
       const fsChips = (key, label) => several('beams-fs', label, sizes.map(s => [s, String(s)]), st[key], v => { toggle(st[key], v); if (key === 'pfs') fitProf(st.pfs, st.pd); draw(); });
       const ssdBox = () => number('beams-ssd', 'SSD', ssdOf(m), 'cm', { min: 50, max: 250, step: 1 }, v => { st.ssd = v === null || v === m.ssd0 ? null : v; draw(); });

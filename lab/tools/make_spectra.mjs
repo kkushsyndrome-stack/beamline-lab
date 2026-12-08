@@ -1,5 +1,5 @@
 // Writes src/spectra.js from the chosen head runs in tools/spec. node tools/make_spectra.mjs
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { loadSpectrum } from './pdd.mjs';
 const CHOSEN = [
   ['mv6', '6 MV', 'mv6_66f25', '6.6 MeV electrons; target 1 mm tungsten on 2.5 mm copper; 2.5 cm copper flattening filter'],
@@ -9,6 +9,14 @@ const CHOSEN = [
   ['fff6', '6 MV, no flattening filter', 'fff6_66', '6.6 MeV electrons; target 1 mm tungsten on 2.5 mm copper; 2 mm copper plate in place of the filter'],
   ['fff10', '10 MV, no flattening filter', 'fff10_115', '11.5 MeV electrons; target 1.5 mm tungsten on 4 mm copper; 2 mm copper plate in place of the filter'],
 ];
+// The run data hold NCS = 100 scoring bins. The lines must be whole groups of bins: 40 groups of 2.5 bins gave
+// alternately 3 and 2 bins per line and a saw-tooth in the shares (7 December 2026 review). 50 lines = 2 bins each.
+const NLINES = 50;
+{
+  const f0 = readdirSync(new URL('./spec/', import.meta.url)).find(f => f.startsWith(CHOSEN[0][2] + '_'));
+  const nb = JSON.parse(readFileSync(new URL('./spec/' + f0, import.meta.url), 'utf8')).bins.length;
+  if (nb % NLINES !== 0) throw new Error(`${NLINES} lines do not divide the ${nb} scoring bins evenly`);
+}
 let out = `/* Photon spectra of a generic linac head, computed with this engine (tools/spectrum.mjs): electrons on a tungsten and
  * copper target, a copper flattening filter, photons scored 20 cm from the target within 7 degrees of the axis.
  * The electron energies were chosen so that the depth dose in water matches a typical beam of each nominal energy,
@@ -20,7 +28,7 @@ let out = `/* Photon spectra of a generic linac head, computed with this engine 
     cs137: { name: 'Caesium-137', q: 0, lines: [[0.662, 1]], max: 0.662, note: 'one gamma ray, 0.662 MeV' },
 `;
 for (const [key, name, label, note] of CHOSEN) {
-  const sp = loadSpectrum(label, 40);
+  const sp = loadSpectrum(label, NLINES);
   out += `    ${key}: { name: '${name}', q: 0, max: ${sp.E0}, mean: ${sp.mean.toFixed(3)}, note: '${note}',\n      lines: ${JSON.stringify(sp.lines)} },\n`;
   console.log(key, label, 'photons', sp.photons, 'mean', sp.mean.toFixed(3));
 }

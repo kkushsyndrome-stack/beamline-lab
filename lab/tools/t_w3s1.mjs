@@ -43,18 +43,20 @@ console.log(hasPredict ? 'note  BL.ui.predict is present: prediction flows are e
 const T = BL.tank;
 
 // water tank: a 6 MV depth dose with the effective-point shift reads dmax within 2 mm
-app.visit('tank-pdd6'); await app.until(() => T.state.done, 40000);
+// a preset no longer scans by itself: start the mission, open the page, press Run scan as a trainee does
+BL.missions.start('tank-dmax', { go: false }); app.visit('tank-pdd6'); app.click('#tank-run'); await app.until(() => T.state.done, 40000);
 ok(got('tank-dmax').length >= 1, 'tank: scanning the 6 MV depth dose completes tank-dmax', JSON.stringify((got('tank-dmax')[0] || [])[1] || {}));
 // small field: the preset scans the Farmer-type chamber and then the diode
-calls.length = 0; app.visit('tank-small'); await app.until(() => T.state.done, 60000);
+// (Run scan is pressed for the chamber, then again after changing to the diode)
+calls.length = 0; BL.missions.start('tank-small', { go: false }); app.visit('tank-small'); app.click('#tank-run'); await app.until(() => T.state.done, 60000); app.input('#tank-det', 'diode'); app.click('#tank-run'); await app.until(() => T.state.done, 60000);
 ok(got('tank-small').length >= 1 && got('tank-small')[0][1].stars >= 2, 'tank: the small-field preset completes tank-small with the narrower penumbra', JSON.stringify((got('tank-small')[0] || [])[1] || {}));
 // electrons: scan, then convert
-calls.length = 0; app.visit('tank-electrons'); await app.until(() => T.state.done, 40000);
+calls.length = 0; BL.missions.start('tank-electron', { go: false }); app.visit('tank-electrons'); app.click('#tank-run'); await app.until(() => T.state.done, 40000);
 ok(got('tank-electron').length >= 1 && got('tank-electron')[0][1].stars === 1, 'tank: the electron scan gives one star before the conversion');
 app.click('#tank-convert');
 ok(got('tank-electron').some(c => c[1].stars >= 2), 'tank: converting ionisation to dose gives two or three stars', got('tank-electron').map(c => c[1].stars).join(','));
 // find the fault: a wrong guess first, then the right one
-calls.length = 0; app.visit('tank-fault'); await app.until(() => T.state.done, 40000);
+calls.length = 0; BL.missions.start('tank-fault', { go: false }); app.visit('tank-fault'); app.click('#tank-run'); await app.until(() => T.state.done, 40000);
 { const F = T.state.fault, wrong = T.FAULTS.find(f => f.id !== F.id).id;
   app.input('#tank-fault-dx', wrong); app.click('#tank-fault-check'); ok(got('tank-fault').length === 0, 'tank: a wrong diagnosis completes nothing');
   app.input('#tank-fault-dx', F.id); app.click('#tank-fault-check');

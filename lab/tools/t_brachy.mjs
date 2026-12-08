@@ -111,14 +111,15 @@ function fmtN(x) { return x >= 1e6 ? (x / 1e6).toFixed(1) + ' M' : x; }
 
 // ---- TG-43U1 consensus data for the I-125 seed (read), and the engine beside it
 {
-  const m = X.model('i125', { gsrc: 'pub', useF: true }), cons = [[2, 0.814], [3, 0.632], [4, 0.496], [5, 0.364], [6, 0.270], [8, 0.148], [10, 0.0803]];
+  // cons: the point-source column g_P of Table II, the form of the engine's own curve (a point-source function)
+  const m = X.model('i125', { gsrc: 'pub', useF: true }), cons = [[2, 0.819], [3, 0.636], [4, 0.499], [5, 0.367], [6, 0.272], [8, 0.149], [10, 0.0809]];
   ok('I-125 model reproduces the consensus g_L table (r = 0.5, 1, 2, 5, 10 cm)', [[0.5, 1.071], [1, 1], [2, 0.814], [5, 0.364], [10, 0.0803]].every(p => near(m.g(p[0]), p[1], 1e-9)));
   ok('I-125 model reproduces the consensus F table at table nodes and by symmetry', near(m.F(1, 0), 0.370, 1e-9) && near(m.F(2, 20), 0.727, 1e-9) && near(m.F(2, 160), 0.727, 1e-9) && near(m.F(3, 90), 1, 1e-12));
   ok('I-125 dose rate at the reference point = S_K x 0.965', near(m.rate(1000, 1, 90), 965, 1e-9));
   const phi = [0.5, 1, 2, 3, 5].map(r => m.phiAn(r)), ref = [0.973, 0.944, 0.941, 0.942, 0.944];
   ok('anisotropy factor from the tables agrees with the printed phi_an within 2%', phi.every((v, i) => near(v, ref[i], 0.02)), phi.map(v => v.toFixed(3)).join(' ') + ' vs ' + ref.join(' '));
   const mc = BL.brachyData.gMC.i125, row = cons.map(c => { const i = mc.r.indexOf(c[0]); return c[0] + ' cm: ' + (mc.g[i] / c[1]).toFixed(3); }).join(', ');
-  ok('engine g_L(r) for I-125 within 5% of the consensus table to 3 cm (known to fall low beyond)', [2, 3].every(r => near(mc.g[mc.r.indexOf(r)], cons.find(c => c[0] === r)[1], 0.05)), 'computed / consensus: ' + row);
+  ok('engine g_P(r) for I-125 within 5% of the consensus g_P to 3 cm (known to fall low beyond)', [2, 3].every(r => near(mc.g[mc.r.indexOf(r)], cons.find(c => c[0] === r)[1], 0.05)) && cons.every(c => near(m.gP(c[0]), c[1], 1e-9)), 'computed / consensus: ' + row);
   const ir = X.model('ir192', { gsrc: 'pub' });
   ok('Ir-192 reference dose rate still S_K x Lambda', near(ir.rate(1000, 1, 90), 1109, 1e-9));
   ok('half-lives are the read values', X.SRC.ir192.T === 73.827 && X.SRC.i125.T === 59.40 && X.SRC.pd103.T === 16.991 && near(X.SRC.co60.T / 365.25, 5.2711, 1e-12) && near(X.SRC.cs137.T / 365.25, 30.018, 1e-12));

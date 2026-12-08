@@ -1663,7 +1663,7 @@
       // the page head first, then the page tabs (BL.ui.tabs, the same ids as before: un-tab-<page>), then a one-line start
       const tabs = BL.ui.tabs({ id: 'un-tab', label: 'Topics', items: TABS.map(t => [t[0], SHORT[t[0]] || t[1]]), value: cur, onChange: v => BL.go('uncert-' + v) });
       root.appendChild(h('div', { class: 'wrap stack' },
-        h('header', { class: 'wb-head' }, h('div', { class: 'wb-head-main' }, h('div', { class: 'wb-eyebrow', text: 'Reference' }), h('div', { class: 'wb-title-row' }, h('h2', { class: 'wb-title', id: 'un-title', text: 'Uncertainty and statistics' })), h('p', { class: 'wb-purpose', id: 'un-purpose', text: HEAD[cur] }))),
+        h('header', { class: 'wb-head' }, h('div', { class: 'wb-head-main' }, h('div', { class: 'wb-eyebrow', text: 'Reference' }), h('div', { class: 'wb-title-row' }, h('h1', { class: 'wb-title', id: 'un-title', text: 'Uncertainty and statistics' })), h('p', { class: 'wb-purpose', id: 'un-purpose', text: HEAD[cur] }))),
         h('div', null, tabs, h('p', { class: 'un-try', id: 'un-try' }, h('b', { text: 'Try this: ' }), h('span', { text: TRY[cur] || '' }))),
         body));
       cleanup = tab[2](body) || null;

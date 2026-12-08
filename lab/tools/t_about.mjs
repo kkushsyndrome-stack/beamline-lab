@@ -10,7 +10,9 @@ const check = (name, ok, detail) => { if (!ok) failures++; console.log((ok ? 'ok
 if (app.errors.length) { console.log(app.errors); process.exit(1); }
 const BL = app.BL, A = BL.about, G = globalThis;
 const txt = () => app.text('#view');
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// The saved state now carries a version key (_v); the comparisons are about the records, so it is left out.
+const noV = x => (x && typeof x === 'object' && !Array.isArray(x)) ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== '_v')) : x;
+const same = (a, b) => JSON.stringify(noV(a)) === JSON.stringify(noV(b));
 
 console.log('--- registration ---');
 check('section registered', BL.sections('ref').some(s => s.id === 'about' && s.title === 'About and validation' && s.order === 20));
@@ -43,7 +45,7 @@ console.log('\n--- validation report ---');
 app.visit('about-validation');
 t = txt();
 check('13 report rows', A.report.length === 13 && app.$$('#about-report tbody tr').length === 13, app.$$('#about-report tbody tr').length + ' rows');
-for (const s of ['13 materials', '1.016, 1.010 and 1.009', '1.26, 5.95 and 14.7 MeV', '1.952, 4.138, 6.320 and 8.451', '+1.7%, +1.0%, +0.6% and +0.7%', '0.994', '0.9996', '0.995 at 0.3 MeV', '1.006 at 3 MeV', '1.003', '0.984 ± 0.002', '1.6%', '1.115 to 1.136', '0.017', '1.130', '59.4%', '1.65 cm', '86.0% at 5 cm', '66.3% at 10 cm', '38.2% at 20 cm', '0.669', '3.96 cm', '81.8% at 10 cm', '0.773', '9.9 and 9.7 cm', 'NCRP Report 151', '2.43, 3.75, 5.07 and 8.53', '2.91, 4.41, 5.92 and 9.85', '15.80 cm'])
+for (const s of ['13 materials', '+1.4 ± 0.1%', '1.26, 5.95 and 14.7 MeV', '1.952, 4.138, 6.320 and 8.451', '+1.8%, +1.4%, +0.8% and +1.0%', '0.994', '1.000 with 1 mm cells', '0.995 at 0.3 MeV', '1.006 at 3 MeV', '1.003', '0.981 (−1.9 ± 0.45%)', 'does not call that agreement', '1.115 ± 0.017 (−1.3 ± 1.5%)', 'recalled and not read', '0.017', '1.130', '59.4%', '1.65 cm', '86.0% at 5 cm', '66.3% at 10 cm', '38.2% at 20 cm', '0.669', '3.96 cm', '81.8% at 10 cm', '0.773', '9.9 and 9.7 cm', 'NCRP Report 151', '2.43, 3.75, 5.07 and 8.53', '2.91, 4.41, 5.92 and 9.85', '15.80 cm'])
   check('states "' + s + '"', t.includes(s));
 check('method paragraphs present', !!app.$('#about-method') && /not a certification/.test(t));
 check('the live panel is there', !!app.$('#about-run') && A.checks.length === 3);
@@ -92,7 +94,7 @@ console.log('\n--- limits, sources, instructors ---');
 app.visit('about-limits'); t = txt();
 check('limits: slice geometry and the factor of two', /about twice its width/.test(t));
 check('limits: no Rayleigh, no fluorescence', /no Rayleigh scattering and no fluorescence/.test(t));
-check('limits: condensed history and the Fano bias', /condensed-history/.test(t) && /1\.6% bias for a 6 mm cavity/.test(t));
+check('limits: condensed history and the Fano bias', /condensed-history/.test(t) && /bias of about 2% \(gas reading low\) for a 6 mm cavity/.test(t));
 check('limits: protons without neutrons', /no neutrons/.test(t));
 check('limits: generic beam models', /not any one manufacturer/.test(t));
 check('limits: content at stated editions', /at the editions named under Sources/.test(t));
@@ -126,7 +128,11 @@ check('copy sends the file text to the clipboard', copied === exportText);
 const parsed = A.parseProgress(exportText);
 check('the export parses back', parsed.ok && same(parsed.state, original));
 const sum0 = A.summarise(original);
-check('summary counts', sum0.q.tried === 1 && sum0.q.right === 1 && sum0.q.attempts === 3 && sum0.q.correct === 2 && sum0.q.written === 1 && sum0.assignments.done >= 0 && sum0.levels.stars === 5 && sum0.levels.count === 2 && sum0.read === (BL.MODULES.some(m => m.id === 'photons') ? 1 : 0), JSON.stringify({ q: sum0.q, levels: sum0.levels, read: sum0.read }));
+check('summary counts', sum0.q.tried === 1 && sum0.q.right === 1 && sum0.q.attempts === 3 && sum0.q.correct === 2 && sum0.q.written === 1 && sum0.assignments.done >= 0 && sum0.levels.stars === 5 && sum0.levels.count === 2 && sum0.read === 0, JSON.stringify({ q: sum0.q, levels: sum0.levels, read: sum0.read }));
+// Changed 7 Dec 2026 (wave 1, record): the older record { read: true } was written when a lesson was merely opened, so a summary
+// counts it as opened, not as read to the end. A record with the new end flag counts as read.
+{ const hasPh = BL.MODULES.some(m => m.id === 'photons'), row = x => x.rows.find(r => r.id === 'photons'), sumEnd = BL.about.summarise({ modules: { photons: { read: true, end: true } } });
+  check('an older { read: true } record is opened, not read; { read, end } is read', !hasPh || (row(sum0).opened === true && row(sum0).read === false && sumEnd.read === 1 && row(sumEnd).read === true), hasPh ? JSON.stringify([row(sum0).opened, row(sum0).read, sumEnd.read]) : 'no photons module'); }
 check('the printable summary shows it', /Progress on this device/.test(app.text('#about-sheet')) && /Questions tried/.test(app.text('#about-sheet')) && !!app.$('#about-sheet-table'));
 let printed = 0; Object.defineProperty(G, 'print', { value: () => { printed++; }, configurable: true, writable: true });
 app.click('#about-print');

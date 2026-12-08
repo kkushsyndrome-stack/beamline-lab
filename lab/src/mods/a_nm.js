@@ -62,7 +62,7 @@
   const EN = () => globalThis.BeamEngine;
   const matOf = key => { const e = EN(); return e && e.MATS.find(m => m.key === key); };
   // linear attenuation coefficient (cm-1) of an engine material at E keV; photon-only fall-back values are not used: without the engine it returns 0
-  NM.mu = function (key, keV) { const m = matOf(key), e = EN(); if (!m || !e) return 0; return e.tab(m.mu, Math.max(0.011, keV / 1000)); };
+  NM.mu = function (key, keV) { const m = matOf(key), e = EN(); if (!m || !e) return 0; const E = Math.max(0.011, keV / 1000); return m.muX ? m.muX(E) : e.tab(m.mu, E); };   // muX reads the tables exactly, also at an absorption edge
   NM.muWater = keV => NM.mu('water', keV);
 
   // ---------------------------------------------------------------- dose calibrator: response model, constancy, linearity, geometry, accuracy

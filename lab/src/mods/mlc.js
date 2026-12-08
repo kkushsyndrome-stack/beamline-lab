@@ -288,7 +288,20 @@
 
   // ---- gamma analysis ----
   // ref, meas: images of the same size. dta in cm, dpct in percent of the maximum (global) or of the local reference.
+  // One routine: when the machine QA page (qa.js) is loaded this calls its exact geometric gamma (BL.qa.gamma2d), the
+  // same routine that page uses, so both pages give the same pass rate, largest and mean gamma for the same planes.
+  // Values are capped at qa's default of 2, so a largest gamma of 2 means "2 or more". Without qa.js the search
+  // below is used instead (a ring of offsets, no shortcut at zero distance), which is slower and only approximate.
   function gamma2D(ref, meas, G, o) {
+    const Q = BL.qa;
+    if (Q && typeof Q.gamma2d === 'function') {
+      const r = Q.gamma2d({ w: G.nx, h: G.ny, px: G.dx * 10, py: G.dy * 10, data: ref }, { w: G.nx, h: G.ny, px: G.dx * 10, py: G.dy * 10, data: meas },
+        { dd: o.dpct, dta: o.dta * 10, local: o.global === false, thr: 100 * (o.threshold !== undefined ? o.threshold : 0.1), cap: o.cap });
+      return { gam: r.gamma, n: r.n, pass: r.n ? r.pass : 1, max: r.max, mean: r.n ? r.mean : 0, cap: o.cap || 2 };
+    }
+    return gamma2Dsearch(ref, meas, G, o);
+  }
+  function gamma2Dsearch(ref, meas, G, o) {
     const nx = G.nx, ny = G.ny, dta = o.dta, dd = o.dpct / 100, global = o.global !== false, th = (o.threshold !== undefined ? o.threshold : 0.1);
     let mx = 0; for (let i = 0; i < ref.length; i++) if (ref[i] > mx) mx = ref[i];
     const sub = o.sub || 5, gam = new Float32Array(nx * ny).fill(NaN), step = dta / sub, nr = 2 * sub, offs = [];   // sub: search points per distance criterion (the verification page keeps 5; your own data uses 10)
@@ -301,16 +314,18 @@
     for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) {
       const r = ref[iy * nx + ix]; if (r < th * mx) continue;
       const Dn = (global ? mx : r) * dd, d0 = meas[iy * nx + ix] - r; let best = Infinity;
-      if (d0 * d0 <= Dn * Dn) best = d0 * d0 / (Dn * Dn);    // already within the dose tolerance at zero distance: gamma is at most this
-      else for (const of of offs) {
+      for (const of of offs) {   // the zero offset is in the list, so a point that already agrees still gets its true minimum
         const dv = samp(ix + of[0] / G.dx, iy + of[1] / G.dy) - r, v = of[2] + dv * dv / (Dn * Dn);
         if (v < best) best = v;
       }
       const gm = Math.sqrt(best); gam[iy * nx + ix] = gm; n++; if (gm <= 1) pass++;
     }
     let gmax = 0, gsum = 0; for (let i = 0; i < gam.length; i++) { const v = gam[i]; if (v === v) { if (v > gmax) gmax = v; gsum += v; } }
-    return { gam: gam, n: n, pass: n ? pass / n : 1, max: gmax, mean: n ? gsum / n : 0 };
+    return { gam: gam, n: n, pass: n ? pass / n : 1, max: gmax, mean: n ? gsum / n : 0, cap: Infinity };
   }
+
+  // a gamma value for display; the exact routine caps gamma, so a value at the cap reads "2 or more"
+  function gammaText(v, cap) { cap = cap || 2; return v >= cap - 1e-9 ? fmt.fix(cap, 0) + ' or more' : fmt.fix(v, 2); }
 
   // ---- patterns for the target fluence ----
   function targetMap(kind, rows, N, custom) {
@@ -583,7 +598,7 @@
     const diff = new Float64Array(ref.v.length); let md = 0, sd = 0, nd = 0, mr = 0;
     for (let i = 0; i < ref.v.length; i++) if (ref.v[i] > mr) mr = ref.v[i];
     for (let i = 0; i < diff.length; i++) { diff[i] = evl[i] - ref.v[i]; if (ref.v[i] >= thr / 100 * mr) { const a = Math.abs(diff[i]); if (a > md) md = a; sd += diff[i]; nd++; } }
-    return { gam: g.gam, n: g.n, pass: g.pass, max: g.max, mean: g.mean, diff: diff, maxDiff: md, meanDiff: nd ? sd / nd : 0, refMax: mr, tol: TEACH.pass / 100, ok: g.pass * 100 >= TEACH.pass - 1e-9 };
+    return { gam: g.gam, n: g.n, pass: g.pass, max: g.max, mean: g.mean, cap: g.cap, diff: diff, maxDiff: md, meanDiff: nd ? sd / nd : 0, refMax: mr, tol: TEACH.pass / 100, ok: g.pass * 100 >= TEACH.pass - 1e-9 };
   }
   // two synthetic dose planes for a trainee without data: a 10 cm square field with a 3 mm penumbra, and the same field as another system might give it (moved 1.5 mm, 2% higher)
   function samplePlanes() {
@@ -610,7 +625,7 @@
     mkGrid: mkGrid, fluence2D: fluence2D, rowCentreFluence: rowCentreFluence, sampleBeamlets: sampleBeamlets,
     slidingRow: slidingRow, slidingPlan: slidingPlan, positiveGradientMU: positiveGradientMU, slidingIdealRow: slidingIdealRow, slidingSegments: slidingSegments, deliverSliding: deliverSliding,
     engelRow: engelRow, stepAndShoot: stepAndShoot, segmentsIdealMap: segmentsIdealMap, segmentArea: segmentArea, checkSegment: checkSegment, checkSegments: checkSegments,
-    penumbraSigma: penumbraSigma, blur2D: blur2D, blur1D: blur1D, doseFromFluence: doseFromFluence, gamma2D: gamma2D, targetMap: targetMap, mapError: mapError,
+    penumbraSigma: penumbraSigma, blur2D: blur2D, blur1D: blur1D, doseFromFluence: doseFromFluence, gamma2D: gamma2D, gamma2Dsearch: gamma2Dsearch, gammaText: gammaText, targetMap: targetMap, mapError: mapError,
     makePatient: makePatient, buildInfluence: buildInfluence, makeProblem: makeProblem, doseOf: doseOf, evaluate: evaluate, optimiser: optimiser, optimise: optimise, dvh: dvh, planStats: planStats, roughness: roughness,
     makeArc: makeArc, arcDelivery: arcDelivery, apertureShape: apertureShape, complexity: complexity, erf: erf,
   };
@@ -1205,7 +1220,7 @@
       drawImage(cG, g.gam, G.nx, G.ny, v => (isNaN(v) ? [12, 16, 24] : v <= 1 ? [20 + 150 * v, 60 + 120 * v, 70 + 110 * v] : [255, 70, 60]), 3);
       const pass = g.pass, ok = pass >= 0.95;
       BL.clear(res); res.appendChild(h('div', { class: 'row' }, h('span', { class: 'chip ' + (ok ? 'good' : 'bad'), id: 'mlc-ver-chip', text: (ok ? 'Pass: ' : 'Fail: ') + pct(pass, 1) + '% of points below 1' }), h('span', { class: 'small dim', text: 'Action level used here: 95% (typical; your local protocol sets the real one).' })));
-      BL.clear(ro); ro.appendChild(readouts([['Points compared', String(g.n), ''], ['Pass rate', pct(pass, 1), '%'], ['Largest gamma', fmt.fix(g.max, 2), ''], ['Largest dose difference', fmt.fix(maxDiff(ref.F, meas.F), 2), 'MU']]));
+      BL.clear(ro); ro.appendChild(readouts([['Points compared', String(g.n), ''], ['Pass rate', pct(pass, 1), '%'], ['Largest gamma', M.gammaText(g.max, g.cap), ''], ['Largest dose difference', fmt.fix(maxDiff(ref.F, meas.F), 2), 'MU']]));
       const row = Math.min(NR - 1, S.seq.row), iy = Math.floor((row + 0.5) * G.sub), a = [], b = [], dd = [];
       for (let i = 0; i < G.nx; i++) { const x = G.x0 + (i + 0.5) * G.dx; a.push([x, ref.F[iy * G.nx + i]]); b.push([x, meas.F[iy * G.nx + i]]); dd.push([x, meas.F[iy * G.nx + i] - ref.F[iy * G.nx + i]]); }
       chD.set({ x: { label: 'x (cm), row ' + row }, y: { label: 'fluence (MU)' }, series: [{ name: 'Planned', color: '--s1', pts: a }, { name: 'Measured', color: '--s2', pts: b }, { name: 'Difference', color: '--s3', pts: dd, dash: [4, 3] }], label: 'Planned and measured fluence along one row' });
@@ -1323,7 +1338,7 @@
       const r = M.comparePlanes(d.ref, d.evl, { dd: P.dd, dta: P.dta, thr: P.thr, global: P.global });
       const ok = r.ok, st = ok ? 'good' : 'bad';
       BL.$(id + '-pass').update({ value: fmt.fix(100 * r.pass, 1), state: st, stateLabel: ok ? 'Pass' : 'Fail', sub: 'against ' + M.TEACH.pass + ' % (teaching tolerance)' });
-      BL.$(id + '-n').update({ value: String(r.n) }); BL.$(id + '-gmax').update({ value: fmt.fix(r.max, 2) });
+      BL.$(id + '-n').update({ value: String(r.n) }); BL.$(id + '-gmax').update({ value: M.gammaText(r.max, r.cap) });
       BL.$(id + '-dmax').update({ value: fmt.sig(r.maxDiff, 3) }); BL.$(id + '-dmean').update({ value: fmt.sig(r.meanDiff, 3) });
       chip.appendChild(h('span', { class: 'chip ' + st, id: id + '-chip', text: (ok ? 'Pass: ' : 'Fail: ') + fmt.fix(100 * r.pass, 1) + ' % of points with gamma of 1 or less, at ' + P.dd + ' % / ' + P.dta + ' mm (' + (P.global ? 'global' : 'local') + ') against the teaching tolerance of ' + M.TEACH.pass + ' %' }));
       const ref = d.ref, v = ref.v, mx = r.refMax || 1, dm = Math.max(1e-12, r.maxDiff);

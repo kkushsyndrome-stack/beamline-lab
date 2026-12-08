@@ -35,14 +35,26 @@ ok(C.mayneord(100, 100, 10, 1.5) === 1 && C.mayneord(100, 120, 10, 1.5) > 1, 'Ma
   ok(worst < 1, 'Mayneord against the model PDD at the longer SSD, three cases, within 1%', worst.toFixed(3) + '%');
 }
 
-// 4. the two formalisms and the model, random set-ups (three seeds of 20)
+// 4. the two formalisms and the model
+// 4a. Fixed SSD at the reference SSD, every photon model, exact look-ups: with Sp taken for the field at the normalisation depth
+// the hand calculation reproduces the model's own dose; with Sp at the field at the depth of the point it was 0.13 to 0.34 % off.
+{
+  let worst = 0, at = '';
+  for (const m of BL.beams.list().filter(x => x.kind === 'photon')) for (const fs of [4, 6, 10, 15, 20, 30]) for (const d of [3, 5, 10, 15, 20, 25]) {
+    const r = C.muSSD({ model: m.id, d: d, fx: fs, fy: fs, ssd: m.ssd0, D: 100, exact: true }), iso = fs * m.sad / m.ssd0;
+    const e = Math.abs(rel(r.mu, 100 / m.dose(0, 0, d, { fx: iso, fy: iso, ssd: m.ssd0 })));
+    if (e > worst) { worst = e; at = m.id + ', ' + fs + ' cm, ' + d + ' cm deep'; }
+  }
+  ok(worst < 0.05, 'SSD hand calculation at the reference SSD within 0.05% of model.dose, every photon model, 36 set-ups each (exact look-ups)', worst.toFixed(4) + '% (' + at + ')');
+}
+// 4b. Random set-ups (three seeds of 20; the SSD set-up has SSD = SAD - d, 80 to 97 cm).
 for (const exact of [true, false]) {
   let a = 0, b = 0, c = 0;
   for (const seed of [7, 8, 9]) for (const x of C.consistency(seed, 20, exact)) { a = Math.max(a, Math.abs(x.dSadModel)); b = Math.max(b, Math.abs(x.dSsdModel)); c = Math.max(c, Math.abs(x.dSadSsd)); }
-  console.log((exact ? 'exact look-ups' : 'interpolated tables') + ': largest |difference| over 60 set-ups: SAD hand vs model.dose ' + a.toFixed(2) + '%, SSD hand vs model.dose ' + b.toFixed(2) + '%, SAD vs SSD ' + c.toFixed(2) + '%');
-  if (exact) ok(b < 0.5, 'SSD hand calculation within 0.5% of model.dose (exact look-ups)', b.toFixed(2));
+  console.log((exact ? 'exact look-ups' : 'interpolated tables') + ': largest |difference| over 60 set-ups: SAD hand vs model.dose ' + a.toFixed(3) + '%, SSD hand vs model.dose ' + b.toFixed(3) + '%, SAD vs SSD ' + c.toFixed(3) + '%');
+  if (exact) ok(b < 0.1, 'SSD hand calculation within 0.1% of model.dose at SSD 80 to 97 cm (exact look-ups)', b.toFixed(3));
   ok(a < 1 && b < 1 && c < 1, (exact ? 'exact' : 'tables') + ': SAD and SSD each within 1% of the model, and SAD vs SSD within 1%');
-  if (c > 0.5) console.log('NOTE the brief asks 0.5% between SAD and SSD: ' + c.toFixed(2) + '% found; the model tpr and its dose() are not consistent at about that level.');
+  if (exact) console.log('NOTE away from the reference SSD the fixed-SSD formalism takes the inverse-square factor at the fixed reference depth (the depth of maximum of 10 x 10 cm), while a large high-energy field peaks a few millimetres shallower; that, not the beam model, is the remaining ' + b.toFixed(3) + '% (it vanishes at the reference SSD, check 4a, and when the factor is taken at the field\'s own maximum).');
 }
 // 5. electrons
 {

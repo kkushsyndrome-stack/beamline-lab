@@ -884,15 +884,15 @@
   "id": "cp-017",
   "t": "charged",
   "lv": 3,
-  "q": "A kilovoltage X-ray tube with a tungsten target (Z = 74) runs at 100 kV and 10 mA. Taking the efficiency of bremsstrahlung production as 9 × 10⁻¹⁰ ZV, with V in volts, approximately what power is emitted as X-rays?",
+  "q": "A kilovoltage X-ray tube with a tungsten target (Z = 74) runs at 100 kV and 10 mA. Taking the efficiency of bremsstrahlung production as 1 × 10⁻⁹ ZV, with V in volts, approximately what power is emitted as X-rays?",
   "o": [
-   "6.7 mW",
-   "670 W",
-   "6.7 W",
+   "7.4 mW",
+   "740 W",
+   "7.4 W",
    "993 W"
   ],
   "a": 2,
-  "x": "Electrical power = 100 000 V × 0.010 A = 1000 W. Efficiency = 9 × 10⁻¹⁰ × 74 × 10⁵ = 0.0067, or 0.67%, so the X-ray power is about 6.7 W. The other 993 W appears as heat in the anode, which is why anode cooling limits kilovoltage output. 993 W confuses the heat with the radiation, 670 W treats 0.67% as if it were a fraction of 0.67, and 6.7 mW comes from entering the voltage in kV."
+  "x": "Electrical power = 100 000 V × 0.010 A = 1000 W. Efficiency = 1 × 10⁻⁹ × 74 × 10⁵ = 0.0074, or 0.74%, so the X-ray power is about 7.4 W. The other 993 W appears as heat in the anode, which is why anode cooling limits kilovoltage output. 993 W confuses the heat with the radiation, 740 W treats 0.74% as if it were a fraction of 0.74, and 7.4 mW comes from entering the voltage in kV."
  },
  {
   "id": "cp-018",

@@ -11,7 +11,7 @@ physics happens, numbers set in tabular mono digits, and nothing that moves unle
 
 - **Casework** (page, cards, rail) is light or dark with the theme. **The stage** (simulation pictures, beam's-eye
   views, dose maps) is always dark, in both themes, so colour maps and beam light read the same everywhere.
-- One accent colour (teal) for the current choice, primary actions and focus. Colour otherwise carries data only.
+- One accent colour (mineral green) for the current choice, primary actions and focus. Colour otherwise carries data only.
 - Sentence case everywhere. Labels say what a thing is and its unit: "Field size, X (cm)".
 - Numbers: mono, tabular, right-aligned in tables, units always shown, uncertainty shown when it exists.
 - No decoration that carries no information: no gradients on casework, no shadows inside the stage, no emoji.
@@ -23,16 +23,21 @@ on `BL.onTheme` (the stage kit and BL.Chart do this for you).
 
 ### Colour roles (casework)
 
+The values are the ones the page ships (the token blocks at the top of `src/page.html` and the instrument-shell lines
+near the end of its stylesheet, which set the background, surfaces and accent); `tools/t_w1_platform.mjs` checks that this
+table and the page agree.
+
 | Token | Role | Light | Dark |
 |---|---|---|---|
-| `--bg` | page background | `#f2f4f3` | `#0a1011` |
-| `--surface` | cards, panels, inputs | `#fbfcfb` | `#121a1b` |
-| `--surface-2` | rail, table heads, hover | `#f5f7f6` | `#162021` |
-| `--well` | wells, tracks, quiet fills | `#e9edeb` | `#0d1415` |
+| `--bg` | page background | `#f3f6f4` | `#0e161a` |
+| `--surface` | cards, panels, inputs | `#fbfcfb` | `#162025` |
+| `--surface-2` | rail, table heads, hover | `#edf2f0` | `#19262b` |
+| `--well` | wells, tracks, quiet fills | `#e9edeb` | `#101b20` |
 | `--ink`, `--ink-2`, `--ink-3` | text: primary, secondary, muted (all at least 4.5:1 on `--surface`) | `#101817` `#44504e` `#5f6b69` | `#e9f0ef` `#b4c1bf` `#8d9b99` |
-| `--line`, `--line-2` | hairlines; control borders | `#dde3e1` `#c3ccc9` | `#243031` `#364446` |
-| `--accent`, `--accent-2`, `--on-accent`, `--tint` | current choice, primary action, its hover, text on it, its soft fill | `#0a6266` … | `#5cc5c7` … |
-| `--focus` | focus ring | `#0b7177` | `#7fd9db` |
+| `--line`, `--line-2` | hairlines; quiet edges (cards, menus, table heads) | `#dde3e1` `#c3ccc9` | `#2b393d` `#364446` |
+| `--line-ctl` | the edge of a form control: inputs, selects, number boxes, segmented controls, the switch and slider tracks (at least 3:1 on `--bg`, `--surface`, `--surface-2` and `--well`) | `#768481` | `#677a7f` |
+| `--accent`, `--accent-2`, `--on-accent`, `--tint` | current choice, primary action, its hover, text on it, its soft fill | `#086756` `#05503f` `#ffffff` `#dceee7` | `#83d6ba` `#a6e6cf` `#042022` `#203e37` |
+| `--focus` | focus ring, in the accent's hue (at least 3:1 on every casework background) | `#097a65` | `#9be3c9` |
 | `--good`/`--good-bg`, `--warn`/`--warn-bg`, `--bad`/`--bad-bg` | status only (pass, check, fail): always with an icon and a word | | |
 | `--star` | earned stars and the "complete" edge of a mission (at least 3:1 on `--surface` in both themes) | `#a87200` | `#f2bd4b` |
 | `--overlay` | behind dialogs, sheets and the tour | | |
@@ -177,7 +182,7 @@ Markup produced (for reference and CSS only; always build it with `BL.ui.workben
 ```html
 <div class="wrap wb" id="tank">
   <header class="wb-head"><div class="wb-head-main"><div class="wb-eyebrow">Beam lab</div>
-    <div class="wb-title-row"><h2 class="wb-title" id="tank-title">Water tank</h2>(<div class="wb-head-actions">…</div>)</div>
+    <div class="wb-title-row"><h1 class="wb-title" id="tank-title">Water tank</h1>(<div class="wb-head-actions">…</div>)</div>
     <p class="wb-purpose is-clamped" id="tank-purpose">…</p><button class="wb-more" id="tank-purpose-more">Show more</button></div>
     <nav class="ui-chips" id="tank-presets"><span class="ui-chips-title">Set-ups</span><div class="ui-chips-row"><a class="ui-chip"
       id="tank-preset-pdd6" href="#tank-pdd6" data-preset="pdd6">…</a>…</div><button class="ui-chips-more">More set-ups (3)</button>
@@ -317,8 +322,11 @@ across the plot to zoom in x (double-click or "Reset zoom" to undo), and a menu 
 
 ## 7. Accessibility
 
-- Contrast: text 4.5:1, large text and graphical objects 3:1, in both themes. `--ink-3` is the lightest text allowed.
-- Focus: every interactive element shows a 2 px `--focus` ring with a 2 px offset (`:focus-visible`); never remove it.
+- Contrast: text 4.5:1, large text and graphical objects 3:1, in both themes. `--ink-3` is the lightest text allowed. The
+  edge of a form control uses `--line-ctl` (3:1), never `--line` or `--line-2`.
+- Focus: every interactive element shows a 2 px `--focus` ring with a 2 px offset (`:focus-visible`); never remove it. A
+  slider shows the same ring round its thumb (a 2 px gap in `--surface`, then 2 px of `--focus`). The focus ring and the
+  hover of a primary action (`--accent-2`) are in the accent's hue.
 - Keyboard: everything works without a mouse. Radio groups and tabs use arrow keys with roving focus; sliders take
   arrows, PageUp/PageDown, Home/End; dialogs trap focus, close with Escape, and return focus; Ctrl+K opens the
   palette. Canvases that can be zoomed are focusable.
@@ -326,9 +334,14 @@ across the plot to zoom in x (double-click or "Reset zoom" to undo), and a menu 
   `aria-label` that says what the picture shows now; give the same numbers in tiles or a table.
 - Text: 12 px minimum for every piece of HTML text, subscripts included (11 px only for dense tick labels drawn on a
   canvas). Never cut a label or a number with an ellipsis: wrap it, or set it one step smaller. Targets: 36 px minimum
-  height for controls (`.btn.small` and chips are 30 px but sit in rows with room around them; on touch screens they
-  grow to 36).
+  height for controls (`.btn.small` and chips are 30 px but sit in rows with room around them; below 768 px and on touch
+  screens they grow to 36, icon buttons to 36 × 36, a tick box to 24 px inside a 36 px label row, and "Show more" and
+  the set-up jump buttons get a 36 px hit area without moving the layout).
 - Landmarks: the sidebar navigation, the breadcrumb ("You are here"), `main`. The drawer is a modal dialog while open.
+  The first thing the keyboard reaches is "Skip to main content" (`#skip-link`), which moves the focus to `#view`.
+- Headings and names: the page title is the page's one `h1` (the workbench and reading titles are `h1`, set at their
+  page size by their class); the window title follows the route ("Water tank, 6 MV depth dose | Beamline Lab"); the
+  page language is `en-AU`.
 - Check the layout in a real browser with `tools/ui_audit.js` (how to run it is at the top of that file): no horizontal
   overflow, nothing truncated, nothing under 12 px, page heads within their height, at 1280, 1024, 768 and 390 px,
   light and dark. The Node stand-in (`tools/dom.mjs`) cannot measure layout.
@@ -381,6 +394,11 @@ BL.missions.step(id, i); BL.missions.progress(id, 0.6, '2 of 3 depths'); BL.miss
 - Only the **active** mission listens: `step`, `progress` and `complete` return false and change nothing otherwise, so a
   page that meets a goal by itself (a default set-up) never hands out stars. One mission is active at a time;
   `start(id)` makes it active and loads its preset (`start(id, { go: false })` only marks it); `stop()` ends it.
+- A started mission is also **armed** only once the trainee has acted after the start: a pointer press, a key, a click,
+  an input or a change made by the trainee (`event.isTrusted`), anywhere in the page. Before that `step`, `progress` and
+  `complete` are quiet, so a page that reports its default state at once credits nothing on "Start". The event that
+  started the mission does not count; a replay starts unarmed; `BL.missions.armed()` says whether it is armed; automatic
+  missions are exempt. In Node, `app.click`, `app.input` and `app.fire` act as the trainee (tools/dom.mjs).
 - `complete` is idempotent: the same or fewer stars in a run change nothing; more stars in the same run are kept; the
   best result (`state(id).best`) is never lowered. With no `stars` given: one star if the mission lists star criteria,
   three if it lists none. Starting a finished mission again is a replay: a new run with a fresh checklist, the best kept.

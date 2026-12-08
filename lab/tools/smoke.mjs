@@ -2,7 +2,9 @@
 //   node tools/smoke.mjs                       everything
 //   node tools/smoke.mjs mods/tank.js          the base program plus the named plug-in files (and no others)
 //   node tools/smoke.mjs --content mods/x.js   ... plus all content files
-// Exits with code 1 if a file fails to load or a page fails to open.
+//   node tools/smoke.mjs --loose               broken cross-links between registries are printed as notes only
+// Exits with code 1 if a file fails to load, a page fails to open, or (unless --loose) a cross-link is broken.
+// (--strict, the old switch for the strict check, is still accepted; strict is now the default.)
 import { boot } from './dom.mjs';
 const args = process.argv.slice(2), withContent = args.includes('--content'), only = args.filter(a => !a.startsWith('--'));
 const app = boot({ mods: only.length ? only.filter(f => f.startsWith('mods/')) : 'all', content: only.length ? (withContent ? 'all' : only.filter(f => f.startsWith('content/'))) : 'all', quiet: true });
@@ -31,8 +33,9 @@ try { app.visit('home'); } catch (e) { bad++; console.log('home failed after the
 // checks on the registries
 const ids = (list, what) => { const s = new Set(); for (const x of list || []) { if (s.has(x.id)) { bad++; console.log('DUPLICATE ' + what + ' id ' + x.id); } s.add(x.id); } };
 ids(BL.MODULES, 'module'); ids(BL.TUTORIALS, 'tutorial'); ids(BL.SCENES, 'scene'); ids(BL.ASSIGNMENTS, 'assignment');
-// cross-references between registries: reported as notes, and as problems with --strict (used for the final build)
-const strict = args.includes('--strict');
+// cross-references between registries: problems by default, notes only with --loose
+const strict = !args.includes('--loose');
+console.log('cross-links: ' + (strict ? 'strict (a broken link fails the smoke test)' : 'loose (broken links are notes)'));
 const note = msg => { if (strict) { bad++; console.log('BROKEN LINK  ' + msg); } else console.log('note: ' + msg); };
 const routeOk = r => { const m = /^([a-z]+)(?:-([a-z0-9-]+))?$/.exec(r || ''); if (!m || !BL.views[m[1]]) return false; if (!m[2]) return true; const pre = BL.PRESETS[m[1]]; if (m[1] === 'bench') return (BL.SCENES || []).some(s => s.id === m[2]); if (m[1] === 'module') return (BL.MODULES || []).some(s => s.id === m[2]); if (m[1] === 'tutorial') return (BL.TUTORIALS || []).some(s => s.id === m[2]); if (m[1] === 'assignment') return (BL.ASSIGNMENTS || []).some(s => s.id === m[2]); return !pre || pre.some(p => p.id === m[2]) || ['about', 'questions', 'chamber', 'challenge', 'geom'].includes(m[1]); };
 const bankTopics = new Set((BL.BANK || []).map(q => q.t));

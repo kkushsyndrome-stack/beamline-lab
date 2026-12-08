@@ -301,8 +301,22 @@
     .side-foot .side-help { display: none; } @media (max-width: 639.98px) { .side-foot .side-help { display: inline-flex; align-self: flex-start; } }
   `);
 
+  // Files that did not load (the build runs each file on its own, so the rest of the program starts): one line above every
+  // page, naming them, until the trainee hides it. BL.loadErrors keeps the details for the About page.
+  function loadNotice() {
+    const errs = BL.loadErrors || [];
+    if (!errs.length || BL.$('load-warn')) return;
+    const box = h('div', { class: 'callout warn save-warn', id: 'load-warn', role: 'alert' },
+      h('p', null, h('b', { text: errs.length === 1 ? 'One part of the program did not load. ' : errs.length + ' parts of the program did not load. ' }),
+        'What they hold may be missing; the rest of the program works. Parts: ' + errs.map(e => e.file).join(', ') + ' (first error: ' + String(errs[0].message || '').slice(0, 140) + ').'),
+      h('button', { type: 'button', class: 'btn small quiet', id: 'load-warn-close', text: 'Hide this', on: { click: () => { box.hidden = true; } } }));
+    const shell = BL.$('shell'), view = BL.$('view');
+    if (shell && view && view.parentNode === shell) shell.insertBefore(box, view); else document.body.appendChild(box);
+  }
+
   window.Beamline = BL;
   BL.start();
   helpButtons();
   meta();
+  try { loadNotice(); } catch (e) { console.error(e); }
 })();

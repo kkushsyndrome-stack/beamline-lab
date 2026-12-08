@@ -285,7 +285,34 @@
     if (e === true || (e && typeof e === 'object' && (e.done || e.complete || e.finished))) return true;
     return !!(p && p.tut && p.tut[id]);
   }
-  // Share of a module done: read, practised (experiments opened, assignments finished), questions tried, tutorials finished.
+  // What counts, in one rule (shown on the home page, the module page and the study plan, from PROGRESS_RULE below):
+  //   a lesson is read when the trainee scrolls to its end (opening it is only "opened"); a question is secure when the latest
+  //   answer to it was right (attempted is every question answered at least once); a tutorial is finished when at least half of
+  //   its questions were answered, as the tutorial page itself requires.
+  // Saved progress from before this rule loads unchanged. A record that holds only `read: true` was written when opening a
+  // lesson set it, so it now counts as opened, not read; a question answered wrong at its latest attempt is attempted, not secure.
+  // So no module's value rises on loading an older record, and the study plan's ticks follow the same figures.
+  const PROGRESS_RULE = 'A lesson counts as read when you scroll to its end, a question counts as secure only when your latest answer to it was right, and a tutorial counts when you work through its questions; opening a page or answering wrongly adds nothing.';
+  // 0 not attempted, 1 attempted but the latest answer was not right, 2 secure. kind: 'mc', 'sa' or 'wp'. rec is the saved 'quiz' record.
+  function qState(rec, kind, id) {
+    if (kind === 'mc') {
+      const s = (rec.seen || {})[id]; if (!s || !s.n) return 0;
+      return (s.last !== undefined ? s.last : s.ok >= s.n) ? 2 : 1;
+    }
+    if (kind === 'wp') {
+      const s = (rec.wp || {})[id]; if (!s || !s.n) return 0;
+      return (s.last !== undefined ? s.last === 2 : s.ok >= s.n) ? 2 : 1;
+    }
+    const s = (rec.sa || {})[id]; if (!s) return 0;
+    return s.marks > 0 && s.score / s.marks >= 0.8 ? 2 : 1;
+  }
+  // { total, attempted, secure } over the questions of the given topics
+  function questionStats(topics) {
+    const rec = quizRec(), out = { total: 0, attempted: 0, secure: 0 };
+    for (const t of topics) { const c = qCounts(t); for (const k of ['mc', 'sa', 'wp']) for (const id of c[k]) { out.total++; const s = qState(rec, k, id); if (s) out.attempted++; if (s === 2) out.secure++; } }
+    return out;
+  }
+  // Share of a module done: read to the end, practised (experiments opened, assignments finished), questions secure, tutorials finished.
   // Only the parts a module has count, so a module with no tutorial is not held back by one.
   BL.moduleProgress = function (m, depth) {
     m = m || {};
@@ -294,26 +321,27 @@
       if (s) return BL.moduleProgress(s, (depth || 0) + 1);
     }
     const p = flags(m), as = BL.store.get('assign', {}) || {}, parts = [];
-    const rec = quizRec(), seen = rec.seen || {}, sa = rec.sa || {};
-    let tot = 0, tried = 0;
-    for (const t of topicsOf(m)) { const c = qCounts(t); for (const k of ['mc', 'sa', 'wp']) for (const id of c[k]) { tot++; if ((seen[id] && seen[id].n) || sa[id]) tried++; } }
+    const q = questionStats(topicsOf(m)), tot = q.total, tried = q.attempted, secure = q.secure;
     const hasLab = arr(m.scenes).length + arr(m.links).length > 0, nAs = arr(m.assign).length;
     const adone = arr(m.assign).filter(a => as[a] && as[a].done).length;
-    parts.push([0.2, p.read ? 1 : 0]);
+    const read = !!p.end;
+    parts.push([0.2, read ? 1 : 0]);
     if (hasLab || nAs) parts.push([0.25, ((hasLab ? (p.lab ? 1 : 0) : 0) + (nAs ? adone / nAs : 0)) / ((hasLab ? 1 : 0) + (nAs ? 1 : 0))]);
-    if (tot) parts.push([0.35, Math.min(1, tried / Math.min(tot, 20))]);
+    if (tot) parts.push([0.35, Math.min(1, secure / Math.min(tot, 20))]);
     const tuts = tutorialsFor(m), tdone = tuts.filter(t => tutorialDone(t.id, p)).length;
     if (tuts.length) parts.push([0.2, p.tutorial === true ? 1 : tdone / tuts.length]);
     let w = 0, v = 0; for (const x of parts) { w += x[0]; v += x[0] * x[1]; }
-    return { value: w ? Math.min(1, v / w) : 0, tried: tried, total: tot, read: !!p.read, lab: !!p.lab, assigned: adone, tutorials: tuts.length, tutorialsDone: p.tutorial === true ? tuts.length : tdone };
+    return { value: w ? Math.min(1, v / w) : 0, tried: tried, attempted: tried, secure: secure, total: tot, read: read, opened: !!(p.opened || p.read || p.end), lab: !!p.lab, assigned: adone, tutorials: tuts.length, tutorialsDone: p.tutorial === true ? tuts.length : tdone };
   };
+  // what: 'opened' (the page was opened), 'read' (the end of the lesson was reached), 'lab', 'tutorial' or 'assign'. 'read' also writes
+  // the `end` flag that the progress figures look for, so an older record with only `read` is not counted as read to the end.
   BL.touchModule = function (id, what) {
     if (!id || !what) return;
-    const p = prog(); p[id] = Object.assign({}, p[id], { [what]: true, t: Date.now() }); BL.store.set('modules', p);
-    try { if (BL.activity) BL.activity.mark(what === 'read' ? 'lesson' : what); } catch (e) { /* the streak is a convenience */ }
+    const p = prog(); p[id] = Object.assign({}, p[id], { [what]: true }, what === 'read' ? { end: true } : null, { t: Date.now() }); BL.store.set('modules', p);
+    try { if (BL.activity) BL.activity.mark(what === 'read' || what === 'opened' ? 'lesson' : what); } catch (e) { /* the streak is a convenience */ }
     if (what === 'read') { try { if (BL.missions) { const m = allModules().find(x => String(x.id) === String(id)); BL.missions.complete('home-firstlesson', { value: m ? str(m.title) : String(id), note: 'Read' }); } } catch (e) { /* missions are optional */ } }
   };
-  if (BL.addMission) BL.addMission({ id: 'home-firstlesson', section: 'home', title: 'Read your first lesson', level: 1, auto: true, goal: 'Open any module of the syllabus and read its lesson.',
+  if (BL.addMission) BL.addMission({ id: 'home-firstlesson', section: 'home', title: 'Read your first lesson', level: 1, auto: true, goal: 'Open any module of the syllabus and read its lesson to the end.',
     learn: 'Each lesson ends with the facts worth remembering; the questions and simulators of the module test exactly those.' });
   const overall = list => (list.length ? list.reduce((s, m) => s + BL.moduleProgress(m).value, 0) / list.length : 0);
 
@@ -336,7 +364,7 @@
     return loCache;
   }
 
-  BL.syllabus = { visible: visible, all: allModules, byArea: byArea, flat: flat, orderIn: orderIn, areaName: areaName, tutorialsFor: tutorialsFor, tutorialDone: tutorialDone, counts: qCounts, overall: overall, loText: id => loMap()[id],
+  BL.syllabus = { visible: visible, all: allModules, byArea: byArea, flat: flat, orderIn: orderIn, areaName: areaName, tutorialsFor: tutorialsFor, tutorialDone: tutorialDone, counts: qCounts, questionStats: questionStats, progressRule: PROGRESS_RULE, overall: overall, loText: id => loMap()[id],
     rolesOf: rolesOf, applyRoles: applyRoles, topicServes: topicServes, tutorialRoles: tutorialRoles, tutorialServes: tutorialServes, roleMap: ROLE_MAP, curriculumRoles: curRoles, curriculaFor: curriculaFor };
   BL.alias('role', 'home');
   // Study-plan items (BL.plan, when that section exists): { over: [...], soon: [...] }, not done, for the chosen pathway.
@@ -362,7 +390,7 @@
     .pg-head-main { flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
     .pg-head-side { flex: 0 1 400px; min-width: min(100%, 260px); display: flex; flex-direction: column; gap: 6px; }
     .pg-title { font-size: var(--t-3xl); letter-spacing: 0; }
-    h1.pg-title { font-size: 34px; }
+    h1.pg-title.pg-h1 { font-size: 34px; }
     .pg-lead { color: var(--ink-2); font-size: var(--t-l); max-width: 72ch; line-height: 1.5; }
     .pg-sub { color: var(--ink-3); font-size: var(--t-s); }
     .pg-sec { display: flex; flex-direction: column; gap: var(--sp-3); }
@@ -386,14 +414,15 @@
     .hb-track.light > i { background: var(--ink-3); opacity: .6; }
     .pg-empty { color: var(--ink-3); font-size: var(--t-s); padding: var(--sp-3) 0; }
     @media (min-width: 1100px) { .rd > .rd-head { display: grid; grid-template-columns: minmax(0, 72ch) 240px; column-gap: 32px; justify-content: center; max-width: none; } .rd > .rd-head > * { grid-column: 1; } }
-    @media (max-width: 560px) { .hb-row { grid-template-columns: minmax(0, 1fr) 4.2em; } .hb-row .hb-track { grid-column: 1 / -1; grid-row: 2; } .hb-row .hb-sub { grid-column: 1 / -1; } h1.pg-title { font-size: 28px; } .pg-title { font-size: 26px; } }
+    @media (max-width: 560px) { .hb-row { grid-template-columns: minmax(0, 1fr) 4.2em; } .hb-row .hb-track { grid-column: 1 / -1; grid-row: 2; } .hb-row .hb-sub { grid-column: 1 / -1; } h1.pg-title.pg-h1 { font-size: 28px; } .pg-title { font-size: 26px; } }
   `);
   const pgBar = (f, cls) => { const b = h('div', { class: 'bar' + (cls ? ' ' + cls : ''), role: 'presentation' }, h('i')); b.firstChild.style.width = Math.round(100 * Math.max(0, Math.min(1, f || 0))) + '%'; return b; };
-  // pgHead({ eyebrow, title, lead, h1, id, titleId, leadId, after, side }): the title row of a page
+  // pgHead({ eyebrow, title, lead, h1, id, titleId, leadId, after, side }): the title row of a page. The title is the page's h1 unless h1 is false;
+  // h1: true (the home page) also uses the larger size.
   function pgHead(o) {
     return h('header', { class: 'pg-head', id: o.id || null },
       h('div', { class: 'pg-head-main' }, o.eyebrow ? h('div', { class: 'wb-eyebrow legend' }, o.eyebrow) : null,
-        h(o.h1 ? 'h1' : 'h2', { class: 'pg-title', id: o.titleId || null }, o.title), o.lead ? h('p', { class: 'pg-lead', id: o.leadId || null }, o.lead) : null, o.after || null),
+        h(o.h1 === false ? 'h2' : 'h1', { class: 'pg-title' + (o.h1 === true ? ' pg-h1' : ''), id: o.titleId || null }, o.title), o.lead ? h('p', { class: 'pg-lead', id: o.leadId || null }, o.lead) : null, o.after || null),
       o.side ? h('div', { class: 'pg-head-side' }, o.side) : null);
   }
   const pgMeter = (label, f, text, id) => h('div', { class: 'pg-meter' }, h('span', { class: 'small', text: label }), h('b', { text: text, id: id || null }), pgBar(f));
@@ -705,7 +734,7 @@
   BL.syllabus.suggestMission = suggestMission;
   function milestones(x) {
     const tut = BL.store.get('tutorials', {}) || {}, quiz = quizRec(), p = prog();
-    const n = { read: Object.keys(p).filter(k => p[k] && p[k].read).length, tut: Object.keys(tut).filter(k => k.charAt(0) !== '_' && tut[k] && tut[k].done).length, papers: arr(quiz.papers).length,
+    const n = { read: Object.keys(p).filter(k => p[k] && p[k].end).length, tut: Object.keys(tut).filter(k => k.charAt(0) !== '_' && tut[k] && tut[k].done).length, papers: arr(quiz.papers).length,
       done: x.vis.filter(m => BL.moduleProgress(m).value >= 0.95).length, best: x.streak.best || 0 };
     return [['First lesson read', n.read, 1], ['First question right', x.right, 1], ['First mission done', x.msum.done, 1], ['First tutorial finished', n.tut, 1], ['Three days in a row', n.best, 3],
       ['50 questions tried', x.tried, 50], ['A module done', n.done, 1], ['Three stars on a mission', x.msum.three, 1], ['A timed paper sat', n.papers, 1], ['A week in a row', n.best, 7],
@@ -719,8 +748,8 @@
       h('div', { class: 'home-streak-n' }, icon('bolt', 22), h('b', { text: String(s.current) }), h('span', { text: s.current === 1 ? 'day in a row' : 'days in a row' })), dots,
       h('p', { class: 'small dim', text: s.today ? 'Active today. Your best is ' + plural(s.best || s.current, 'day') + '.' : s.current ? 'Do one thing today to keep it going.' : 'Answer a question, finish a tutorial step or a mission to start one.' }));
     const stat = (label, value, id) => h('div', { class: 'home-stat', id: id }, h('span', { text: label }), h('b', { text: value }));
-    const stats = h('div', { class: 'home-stats', id: 'home-tiles' }, stat('Syllabus done', Math.round(100 * x.ov) + '%', 'home-t-syllabus'), stat('Questions tried', x.tried + ' / ' + x.pool.length, 'home-t-tried'),
-      stat('Right at last attempt', x.tried ? Math.round(100 * x.right / x.tried) + '%' : '–', 'home-t-right'), stat('Mission stars', x.msum.stars + ' / ' + x.msum.max, 'home-t-missions'));
+    const stats = h('div', { class: 'home-stats', id: 'home-tiles' }, stat('Syllabus done', Math.round(100 * x.ov) + '%', 'home-t-syllabus'), stat('Questions attempted', x.tried + ' / ' + x.pool.length, 'home-t-tried'),
+      stat('Questions secure', x.right + ' / ' + x.pool.length, 'home-t-right'), stat('Mission stars', x.msum.stars + ' / ' + x.msum.max, 'home-t-missions'));
     const ms = milestones(x), got = ms.filter(m => m.ok), nx = ms.find(m => !m.ok);
     const mEl = h('div', { class: 'home-ms', id: 'home-milestones' }, h('div', { class: 'legend', text: 'Milestones · ' + got.length + ' of ' + ms.length }),
       got.length ? h('div', { class: 'home-ms-list' }, got.map(m => h('span', { class: 'chip good' }, icon('check', 13), m.name))) : null,
@@ -728,8 +757,8 @@
     const groups = byArea(x.vis, x.pathway);
     const rings = groups.length ? h('div', { class: 'home-rings', id: 'home-rings' }, groups.map(g => { const v = overall(g.mods); return h('button', { type: 'button', class: 'home-ring', id: 'home-ring-' + g.key, title: g.name + ': ' + Math.round(100 * v) + '% done. Open it in the syllabus', on: { click: () => x.openArea(g.key) } },
       BL.ui.ring(v, { size: 50, label: g.name + ': ' + Math.round(100 * v) + ' percent done' }), h('span', { text: g.name })); })) : null;
-    return BL.ui.panel('Your progress', h('div', { class: 'home-prog' }, h('div', { class: 'home-prog-col' }, streakEl, stats, mEl),
-      h('div', { class: 'home-prog-col' }, h('div', null, h('div', { class: 'home-rings-h' }, h('span', { class: 'legend', text: 'Mastery by area' }), h('span', { class: 'small dim', text: 'Each ring is the share of an area done: read, practised, questions tried, tutorials finished.' })), rings || h('p', { class: 'small muted', text: 'No modules are loaded.' })))), { id: 'home-progress' });
+    return BL.ui.panel('Your progress', h('div', { class: 'home-prog' }, h('div', { class: 'home-prog-col' }, streakEl, stats, h('p', { class: 'small dim', id: 'home-progress-rule', text: PROGRESS_RULE }), mEl),
+      h('div', { class: 'home-prog-col' }, h('div', null, h('div', { class: 'home-rings-h' }, h('span', { class: 'legend', text: 'Mastery by area' }), h('span', { class: 'small dim', text: 'Each ring is the share of an area done: read to the end, practised, questions secure, tutorials finished.' })), rings || h('p', { class: 'small muted', text: 'No modules are loaded.' })))), { id: 'home-progress' });
   }
 
   BL.views.home = {
@@ -737,10 +766,9 @@
       const role = chosen(), other = !!role && role !== 'romp', forced = arg === 'chooser', every = showAllNow();
       const st = ss(), vis = visible(), list = flat(st.pathway), wrap = h('div', { class: 'wrap pg home' });
       root.appendChild(wrap);
-      const ov = overall(vis), next = continueTarget(list), rec = quizRec(), seen = rec.seen || {};
+      const ov = overall(vis), next = continueTarget(list), rec = quizRec();
       let tried = 0, right = 0; const pool = arr(BL.BANK).filter(x => every || !x || topicServes(x.t));
-      for (const q of pool) { const s = q && seen[q.id]; if (s && s.n) { tried++; if (s.last) right++; } }
-      // the one search on this page (the top bar's search button is hidden here): lessons, tutorials, readings, questions
+      for (const q of pool) { if (!q) continue; const s = qState(rec, q.kind === 'sa' ? 'sa' : q.kind === 'wp' ? 'wp' : 'mc', q.id); if (s) tried++; if (s === 2) right++; }      // the one search on this page (the top bar's search button is hidden here): lessons, tutorials, readings, questions
       const go = () => { const q = input.value.trim(); if (BL.search) BL.search.pending = q; BL.go('search' + (q && /^[a-z0-9]+$/.test(q) ? '-' + q : '')); };
       const input = h('input', { class: 'input', id: 'home-search', type: 'search', placeholder: 'Lessons, tutorials, questions…', 'aria-label': 'Search lessons, tutorials, simulators, readings and questions', 'aria-describedby': 'home-search-hint', on: { keydown: ev => { if (ev.key === 'Enter') { ev.preventDefault(); go(); } } } });
 
@@ -887,13 +915,29 @@
     wrap.appendChild(BL.ui.callout('warn', h('p', null, h('b', { text: arg ? 'No module called “' + arg + '”. ' : 'No module chosen. ' }), h('a', { href: '#home', text: 'Back to the syllabus' }))));
   }
 
+  // Calls onEnd once when `el` (a marker after the last line of a lesson) comes into view. Returns a function that stops watching.
+  function watchEnd(el, onEnd) {
+    let io = null, off = null, over = false;
+    const stop = () => { try { if (io) io.disconnect(); } catch (e) { /* already gone */ } if (off) off(); io = null; off = null; };
+    const hit = () => { if (over) return; over = true; stop(); onEnd(); };
+    try { if (typeof IntersectionObserver === 'function') { io = new IntersectionObserver(es => { if (arr(es).some(e => e && e.isIntersecting)) hit(); }); io.observe(el); } } catch (e) { io = null; }
+    if (!io) {
+      const check = () => { try { if (el.getBoundingClientRect().top <= (window.innerHeight || 0)) hit(); } catch (e) { /* no layout */ } };
+      window.addEventListener('scroll', check, true); window.addEventListener('resize', check);
+      off = () => { window.removeEventListener('scroll', check, true); window.removeEventListener('resize', check); };
+    }
+    return stop;
+  }
+  let stopEnd = null;
+
   BL.views.module = {
+    leave() { if (stopEnd) { stopEnd(); stopEnd = null; } },
     enter(root, arg) {
       const all = allModules();
       let m = all.find(x => String(x.id) === arg);
       for (let i = 0; m && m.supersededBy && i < 4; i++) { const s = all.find(x => String(x.id) === String(m.supersededBy)); if (!s) break; m = s; }
       if (!m) { const w = h('div', { class: 'wrap stack' }); root.appendChild(w); moduleNotFound(w, arg); return; }
-      BL.touchModule(m.id, 'read');
+      BL.touchModule(m.id, 'opened');
       const st = ss(), role = chosen(), other = !!role && role !== 'romp', mr = rolesOf(m);
       let vis = visible(); if (vis.indexOf(m) < 0) vis = visible(true);          // a module opened by link from another pathway
       const group = byArea(vis, st.pathway).find(g => g.mods.indexOf(m) >= 0), mods = group ? group.mods : [m], idx = mods.indexOf(m), plan = planOf(m);
@@ -917,6 +961,7 @@
       });
       if (!lesson.length) rd.body.appendChild(h('p', { class: 'muted', text: 'This module has no lesson text yet.' }));
       if (arr(m.facts).length) rd.body.appendChild(BL.ui.callout('note', h('ul', { class: 'prose', id: 'mod-facts' }, arr(m.facts).map(f => h('li', { html: str(f) }))), { title: 'Worth remembering', id: 'mod-facts-callout' }));
+      const endMark = h('div', { id: 'mod-end', 'aria-hidden': 'true', style: 'height:1px' }); rd.body.appendChild(endMark);
       rd.buildContents();
       if (lesson.length >= 3) rd.side.id = 'mod-toc';
 
@@ -931,9 +976,9 @@
         return h('div', null, h('div', { class: 'legend', text: label }), ul, more);
       };
       const tick = (on, text) => h('div', null, h('span', { class: 'syl-tick' + (on ? ' on' : '') }, on ? icon('check', 16) : h('span', { text: '·' })), h('span', { text: text }));
-      const prog = BL.ui.panel('Your progress', h('div', { class: 'stack', style: 'gap:12px' }, pgMeter('This module', p.value, pctText(p), 'mod-progress'),
-        h('div', { class: 'syl-ticks' }, tick(p.read, 'Lesson opened'), tick(!!fl.lab || (arr(m.scenes).length + arr(m.links).length === 0 && arr(m.assign).length === 0), 'Experiments opened'), tick(p.total ? p.tried >= Math.min(p.total, 20) : false, p.total ? 'Questions tried: ' + p.tried + ' of ' + p.total : 'No questions yet'),
-          p.tutorials ? tick(p.tutorialsDone >= p.tutorials, 'Tutorials finished: ' + p.tutorialsDone + ' of ' + p.tutorials) : null)), { id: 'mod-progress-panel' });
+      const makeProg = p => BL.ui.panel('Your progress', h('div', { class: 'stack', style: 'gap:12px' }, pgMeter('This module', p.value, pctText(p), 'mod-progress'),
+        h('div', { class: 'syl-ticks', id: 'mod-ticks' }, tick(p.read, p.read ? 'Lesson read to the end' : p.opened ? 'Lesson opened, not yet read to the end' : 'Lesson not opened'), tick(!!fl.lab || (arr(m.scenes).length + arr(m.links).length === 0 && arr(m.assign).length === 0), 'Experiments opened'), tick(p.total ? p.secure >= Math.min(p.total, 20) : false, p.total ? 'Questions attempted: ' + p.tried + ' of ' + p.total + '; secure: ' + p.secure + ' of ' + p.total : 'No questions yet'),
+          p.tutorials ? tick(p.tutorialsDone >= p.tutorials, 'Tutorials finished: ' + p.tutorialsDone + ' of ' + p.tutorials) : null), h('p', { class: 'small dim', id: 'mod-progress-rule', text: PROGRESS_RULE })), { id: 'mod-progress-panel' });
       const sits = BL.ui.panel('Where this sits', h('div', { class: 'stack', style: 'gap:10px' },
         other || (role && mr && !serves(m)) ? BL.ui.callout('note', h('p', { class: 'small', id: 'mod-roles', text: (mr ? 'This module serves ' + mr.map(roleShort).join(', ') + '.' : 'This module serves every pathway.') + (other ? (curriculaFor(role).some(k => arr(BL.CURRICULA[k].areas).length) ? ' Open the curriculum map for where your framework places it. ' : ' The dedicated ' + PATHWAYS[role].name + ' syllabus is being written, so no framework placement is given for your pathway yet. ') + (m.roleNote && m.roleNote[role] ? m.roleNote[role] : '') + ' The placements below are those of radiation oncology.' : ' It is outside your chosen pathway.') })) : null,
         h('div', null, h('div', { class: 'small', style: 'font-weight:600', text: 'ACPSEM TEAP' }), h('p', { class: 'small muted', id: 'mod-teap', text: str(m.teap) || 'Not placed in the TEAP framework by this module.' })),
@@ -941,7 +986,14 @@
         h('p', { class: 'small dim' }, 'From the documents on the ', h('a', { href: '#data', text: 'Data' }), ' page. Check the current versions before relying on this.')), { id: 'mod-sits' });
       const outs = BL.ui.panel('Learning outcomes covered', h('div', { class: 'stack', style: 'gap:10px' }, fold(loIds, 'ACPSEM TEAP', 'mod-lo-teap') || h('p', { class: 'small muted', text: 'No TEAP outcome ids are listed for this module.' }),
         fold(arr(plan && plan.abr), 'ABR content guide items', 'mod-lo-abr'), fold(arr(plan && plan.aapm), 'AAPM report items', 'mod-lo-aapm')), { id: 'mod-outcomes' });
+      let prog = makeProg(p);
       dash.appendChild(h('div', { class: 'ui-dash' }, prog, sits, outs));
+      // reading counts at the end of the lesson, not at its start
+      if (stopEnd) stopEnd();
+      stopEnd = watchEnd(endMark, () => {
+        BL.touchModule(m.id, 'read');
+        try { const fresh = makeProg(BL.moduleProgress(m)); if (prog.parentNode) { prog.parentNode.insertBefore(fresh, prog); prog.parentNode.removeChild(prog); prog = fresh; } } catch (e) { /* the figures are right on the next visit */ }
+      });
 
       // practise and read
       const touchLab = () => BL.touchModule(m.id, 'lab');

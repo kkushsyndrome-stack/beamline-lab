@@ -1129,7 +1129,7 @@
     add('Absolute dose', 'reference strip, depth ' + (+ph.calDepth.toFixed(1)) + ' cm, SSD ' + ssd + ' cm', 100 * refAx(ph.calDepth, ph.wref), axis(cache[ph.wref], ph.calDepth) / scale * 1, 'cGy per 100 MU; diff %', 2);
     return rows;
   }
-  const TOLERANCES = 'This program\'s teaching tolerances, in the spirit of AAPM MPPG 5.a: 2% of local dose on the axis beyond the maximum and inside the field (3% in profiles shallower than 3 cm), 10% in the build-up region, 2 mm for field width and 2.5 mm for penumbra, 3% of the axis dose outside the field, 2% for output factors (5% for strips under 1.5 cm, 7% under 1 cm).';
+  const TOLERANCES = 'This program\'s teaching tolerances, in the spirit of AAPM MPPG 5.a (2015) and 5.b (2022, Table 6: 2% high dose with one parameter changed, 2 mm penumbra): 2% of local dose on the axis beyond the maximum and inside the field (3% in profiles shallower than 3 cm), 10% in the build-up region, 2 mm for field width and 2.5 mm for penumbra, 3% of the axis dose outside the field, 2% for output factors (5% for strips under 1.5 cm, 7% under 1 cm).';
 
   // ---------- gamma and dose-volume histogram ----------
   function gamma(a, b, grid, o) {

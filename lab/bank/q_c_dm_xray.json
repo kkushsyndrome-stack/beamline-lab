@@ -6,12 +6,12 @@
   "q": "About what fraction of the electron beam energy is converted into x-rays in a tungsten-target diagnostic tube operated at 80 kV?",
   "o": [
    "About 50%",
-   "About 1%",
+   "About 0.6%",
    "About 10%",
    "About 99%"
   ],
   "a": 1,
-  "x": "The yield is roughly 10<sup>-9</sup> Z V with V in volts: 10<sup>-9</sup> × 74 × 80 000 = 0.6%, so about 1%. The other 99% appears as heat in the anode, which is why rating charts and anode cooling dominate tube design. The figure of 99% is the heat fraction, which candidates sometimes quote as the x-ray fraction. Efficiencies of 10% or more belong to megavoltage targets, not diagnostic tubes."
+  "x": "The yield is roughly 10<sup>-9</sup> Z V with V in volts: 10<sup>-9</sup> × 74 × 80 000 = 5.9 × 10<sup>-3</sup>, about 0.6%. The other 99% appears as heat in the anode, which is why rating charts and anode cooling dominate tube design. The figure of 99% is the heat fraction, which candidates sometimes quote as the x-ray fraction. Efficiencies of 10% or more belong to megavoltage targets, not diagnostic tubes."
  },
  {
   "id": "dxa-002",

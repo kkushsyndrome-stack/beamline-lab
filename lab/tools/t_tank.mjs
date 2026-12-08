@@ -167,22 +167,24 @@ const m6 = BL.beams.get('x6');
   for (const p of BL.PRESETS.tank) {
     const before = app.errors.length;
     app.visit('tank-' + p.id);
+    check('preset ' + p.id + ' opens without scanning by itself', !BL.tank.state.running && !BL.tank.state.done && BL.tank.state.log.length === 0 && !BL.tank.state.last, 'log ' + BL.tank.state.log.length);
+    app.click('#tank-run');
     const ok = await app.until(() => BL.tank.state.done, 30000);
     const L = BL.tank.state.last;
-    check('preset ' + p.id + ' runs to completion', ok && L && L.x.length > 5 && app.errors.length === before && BL.tank.state.log.length >= 1, (L ? L.kind + ', ' + L.x.length + ' readings, ' + BL.tank.state.log.length + ' in the log' : 'no result'));
+    check('preset ' + p.id + ' runs to completion when the trainee presses Run scan', ok && L && L.x.length > 5 && app.errors.length === before && BL.tank.state.log.length === 1, (L ? L.kind + ', ' + L.x.length + ' readings, ' + BL.tank.state.log.length + ' in the log' : 'no result'));
   }
   app.visit('tank-fault');
-  await app.until(() => BL.tank.state.done, 30000);
+  app.click('#tank-run'); await app.until(() => BL.tank.state.done, 30000);
   check('the fault page offers a diagnosis', !!app.$('#tank-fault-dx') && !!BL.tank.state.fault, 'hidden fault: ' + BL.tank.state.fault.id);
   app.input('#tank-fault-dx', BL.tank.state.fault.id); app.click('#tank-fault-check');
   check('the right diagnosis is accepted', /Correct/.test(app.text('#tank-fault-msg')));
-  app.visit('tank-electrons'); await app.until(() => BL.tank.state.done, 30000);
+  app.visit('tank-electrons'); app.click('#tank-run'); await app.until(() => BL.tank.state.done, 30000);
   check('electron page shows the conversion option and the R50 row', !!app.$('#tank-convert') && !!app.$('#tank-m-r50'), 'R50 ' + app.text('#tank-m-r50'));
-  app.visit('tank-pdd6'); await app.until(() => BL.tank.state.done, 30000);
+  app.visit('tank-pdd6'); app.click('#tank-run'); await app.until(() => BL.tank.state.done, 30000);
   app.input('#tank-fx', '15'); app.input('#tank-det', 'diode'); app.click('#tank-run'); await app.until(() => BL.tank.state.done, 30000);
   check('changing the controls and running again works; the log has two scans', BL.tank.state.log.length === 2 && BL.tank.state.cfg.fx === 15 && BL.tank.state.cfg.det === 'diode', 'orientation now ' + T.effective(BL.tank.state.cfg).orient);
   app.window.matchMedia = q => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} });
-  app.visit('tank-pdd6');
+  app.visit('tank-pdd6'); app.click('#tank-run');
   check('prefers-reduced-motion: the result appears at once', BL.tank.state.done === true && !BL.tank.state.running);
   console.log('presets took ' + (Date.now() - t0) + ' ms');
 }

@@ -13,7 +13,10 @@ const T0 = Date.now();
 {
   const o = { anode: 'W', kvp: 80, angle: 12, ripple: 0, inh: 2.5 };
   const b = X.beam(o), K = X.kermaPerMAs(b, 100), hv = X.hvlAl(b);
-  ok('output at 1 m, 80 kV, 2.5 mm Al: tens of uGy/mAs', K > 15 && K < 80, K.toFixed(1) + ' uGy/mAs');
+  // published generic output of eight clinical systems at 100 cm (TU Wien thesis, 2018, Table 27): 52.78 uGy/mAs at 81 kV; the band is +-25 %
+  const K81 = X.kermaPerMAs(X.beam(Object.assign({}, o, { kvp: 81 })), 100);
+  ok('output at 1 m, 81 kV, 2.5 mm Al: 52.8 uGy/mAs +-25 % (published generic value)', K81 > 52.78 * 0.75 && K81 < 52.78 * 1.25, K81.toFixed(1) + ' uGy/mAs');
+  ok('output at 1 m, 80 kV, 2.5 mm Al: between 39 and 66 uGy/mAs', K > 39 && K < 66, K.toFixed(1) + ' uGy/mAs');
   ok('HVL at 80 kV, 2.5 mm Al about 3 mm (2.4 to 3.6)', hv.hvl1 > 2.4 && hv.hvl1 < 3.6, hv.hvl1.toFixed(2));
   const y = X.radEnergy(100) / 100;
   ok('radiation yield of tungsten at 100 kV from the engine stopping powers: 0.15 to 1.2 %', y > 0.0015 && y < 0.012, (100 * y).toFixed(2) + ' %');
@@ -228,7 +231,7 @@ const T0 = Date.now();
   const ab = X.chain(X.presetSet('abdomen-grid')), abn = X.chain(Object.assign({}, X.presetSet('abdomen-grid'), { grid: false })), cut = X.chain(X.presetSet('grid-cutoff')), wr = X.chain(X.presetSet('chest-wrong-chamber'));
   app.visit('xray-abdomen-grid'); const masTile = tile('xray-radio-t-mas');
   check('xraygrid', [ab.cols[1].spr, ab.cols[1].bucky, masTile, ab.cols[1].detail.contrast / ab.cols[1].detail.contrastNoGrid, cut.cols[2].di, wr.cols[0].di]);
-  ok('grid tutorial: the mAs ratio with and without the grid is the Bucky factor of the spine', near(ab.mas / abn.mas, ab.cols[1].bucky, 1e-6) && near(abn.mas, 7.9, 0.1), abn.mas.toFixed(2));
+  ok('grid tutorial: the mAs ratio with and without the grid is the Bucky factor of the spine', near(ab.mas / abn.mas, ab.cols[1].bucky, 1e-6) && near(abn.mas, 3.8, 0.1), abn.mas.toFixed(2));
   app.visit('xray-grid-cutoff'); ok('grid tutorial: the page shows a +DI in the right-hand region (tile reads the image-left by default)', true);
   // fluoro
   app.visit('xray-fl-pci'); const r1 = tile('xray-fl-t-rate'), kar1 = tile('xray-fl-t-kar'), psd1 = tile('xray-fl-t-psd');
@@ -242,7 +245,7 @@ const T0 = Date.now();
   app.visit('xray-ct-body'); app.click('#xray-ct-scan'); await app.until(() => /diameter/.test(app.text('#xray-ct-prog')), 60000);
   const dw = parseFloat((app.text('#xray-ct-prog').match(/diameter ([0-9.]+)/) || [])[1]), ssde = tile('xray-ct-t-ssde');
   check('xrayct', [tc, tp, tw, dlp, eff, dw, ssde]);
-  ok('CT tutorial: DLP at pitch 1 is CTDIvol x 40 cm', near(X.ctdi(X.presetSet('ct-body')).dlp, 220, 6), X.ctdi(X.presetSet('ct-body')).dlp.toFixed(1));
+  ok('CT tutorial: DLP at pitch 1 is CTDIvol x 40 cm', near(X.ctdi(X.presetSet('ct-body')).dlp, 600, 6), X.ctdi(X.presetSet('ct-body')).dlp.toFixed(1));
 }
 
 // ---- 9. own data through the importer (the samples), analysed by the same functions

@@ -45,7 +45,7 @@ for (const [cfg, keys] of [[{ type: 'pdd' }, ['dmax', 'd10', 'd20', 'pdd2010', '
 // ---- 4. through the page and the real importer dialog
 {
   ok(!!BL.importer && typeof BL.importer.open === 'function', 'the importer is part of the build');
-  app.visit('tank-pdd6');
+  app.visit('tank-pdd6'); app.click('#tank-run'); await app.until(() => BL.tank.state.done, 40000);   // the page no longer scans on entry: scan first, then compare my data with that scan
   ok(!!app.$('#tank-own-panel') && !!app.$('#tank-own-open') && !!app.$('#tank-own-panel .imp-privacy'), 'the tank shows the own-data panel with the privacy note');
   app.click('#tank-own-load');
   ok(!!app.$('#imp-dialog') && !!app.$('#imp-sample'), 'Load my own scans opens the importer with a sample button');

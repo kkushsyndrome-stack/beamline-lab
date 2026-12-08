@@ -23,13 +23,15 @@
   const fix = (x, d) => (isFinite(x) ? fmt.fix(x, d) : '–');
   const exp3 = x => (isFinite(x) ? (x === 0 ? '0' : Number(x).toExponential(2).replace('e-', 'e-').replace('e+', 'e+')) : '–');
   const num = v => { const x = parseFloat(v); return isFinite(x) ? x : NaN; };
+  const pairText = t => (t.t1 === t.te ? sig(t.t1) + ' cm' : 'first ' + sig(t.t1) + ' cm, equilibrium ' + sig(t.te) + ' cm');
   const TILE = (label, value, unit, id) => BL.ui.tile({ id: id || undefined, label: label, value: value, unit: unit || '' });
 
   // ---------- references added here (the others are in src/content/00_refs.js) ----------
   BL.addRefs({
     mcdermott2022: { kind: 'paper', free: true, cite: 'McDermott P N et al. (2022). Uncertainties in linac primary barrier transmission values. Journal of Applied Clinical Medical Physics 23(4), e13574.', checked: true },
     elashmawy2025: { kind: 'paper', free: true, cite: 'Elashmawy M M (2025). Shielding design calculations for a radiotherapy vault of a 6 and 10-megavoltage medical linear accelerator operating with or without a flattening filter. Advances in Radiotherapy and Nuclear Medicine 3(2), 39–51. doi:10.36922/ARNM025070007.', checked: true },
-    vu2007: { kind: 'report', free: true, cite: 'Vu H T (2007). Overview, basis and revision of NCRP Report 151. AAPM Midwest Chapter fall meeting, 3 November 2007 (slides).', checked: false },
+    vu2007: { kind: 'report', free: true, cite: 'Vu H T (2007). Overview, basis and revision of NCRP Report 151. AAPM Midwest Chapter fall meeting, 3 November 2007 (slides).', checked: true },
+    biggs2014: { kind: 'report', free: true, cite: 'Biggs P J (2014). Basic principles of radiation therapy shielding design (slides). AAPM Physics Review, 19 July 2014.', checked: true },
     ipem75: { kind: 'report', cite: 'Institute of Physics and Engineering in Medicine (2000). The design of radiotherapy treatment room facilities. IPEM Report 75. (Seen here only as quoted by Elashmawy 2025.)', checked: false },
   });
   const SRC = {
@@ -37,6 +39,8 @@
     mcd: 'McDermott et al. 2022, Table 1 (NCRP 151 / IPEM 75 column), as read in the notes folder (reference_checks.md, D)',
     vu: 'Vu 2007, slide 18 (single tenth-value layers, 2350 kg/m³ concrete), as read in the notes folder (reference_checks.md, D)',
     ela: 'Elashmawy 2025, quoting IAEA SRS-47 (the report itself was not opened for this page)',
+    leakN: 'NCRP 151 (leakage at 90 degrees, concrete of 2.35 g/cm³), as reproduced in Biggs 2014, AAPM Physics Review slides, "Tenth value layers" ("Data from NCRP #151"); NCRP 151 itself was not opened for this page',
+    leakSingle: 'Elashmawy 2025, quoting IAEA SRS-47; the same single values (279 and 305 mm) are printed in Vu 2007, slide 18',
     mc: 'this program\'s Monte Carlo (tools/truth_tvl.out; broad beam, steel at 7.8 g/cm³ in the engine)',
   };
 
@@ -44,7 +48,15 @@
   // Primary-beam tenth-value layers, [first, equilibrium], ordinary concrete.
   const CONC_NCRP = { '4': [35, 30], '6': [37, 33], '10': [41, 37], '15': [44, 41], '18': [45, 43] };
   const CONC_IAEA = { 'co60': [21.8, 21.8], '4': [29.0, 29.0], '6': [34.3, 34.3], '10': [38.9, 38.9], '15': [43.2, 43.2], '18': [44.5, 44.5], '20': [45.7, 45.7], '24': [47.0, 47.0] };
-  // Leakage and patient-scatter tenth-value layers in concrete, as quoted from SRS-47 by Elashmawy 2025.
+  // Leakage tenth-value layers in concrete at 90 degrees, [first, equilibrium] in cm: NCRP 151, as reproduced in Biggs 2014 (AAPM
+  // Physics Review slides, slide "Tenth value layers", footnote "Data from NCRP #151"; page 9 of
+  // https://www.aapm.org/meetings/2014AM/ReviewCourses/documents/T08BiggsslidesShielding_2014.pdf), read on the page image on
+  // 7 Dec 2026. A second public document, a 2007 vault shielding report citing NCRP 151 Tables B.2 and B.7, prints the same 6 and
+  // 18 MV pairs (34/29 and 36/34). NCRP 151 itself was not read. No pair was read for Co-60 or 24 MV: under the NCRP set those
+  // energies keep the conservative fallback (the equilibrium primary value) and the page says the pair was not read.
+  const CONC_LEAK_NCRP = { '4': [33, 28], '6': [34, 29], '10': [35, 31], '15': [36, 33], '18': [36, 34], '20': [36, 34] };
+  // Single leakage values (the IAEA-type set) and patient-scatter values in concrete, as quoted from SRS-47 by Elashmawy 2025. The two
+  // leakage values are also printed in Vu 2007, slide 18 (279 and 305 mm), read on the page image on 7 Dec 2026.
   const CONC_LEAK = { '6': 27.9, '10': 30.5 }, CONC_SCAT = { '6': 26.1, '10': 27.5 };
   // Scatter fractions at about 28 to 29 degrees for a 40 x 40 cm field, same source (used in the worked example only).
   const A_ELA = { '6': 2.77e-3, '10': 3.18e-3 };
@@ -64,7 +76,14 @@
     }
     return null;
   }
-  function leakTable(mat, energy) { return mat === 'concrete' && CONC_LEAK[energy] ? { t1: CONC_LEAK[energy], te: CONC_LEAK[energy], src: SRC.ela } : null; }
+  // The leakage pair follows the concrete data set: the NCRP 151 pair under 'ncrp', the single values under 'iaea'.
+  const NO_NCRP_LEAK = '; the NCRP 151 leakage pair for this energy was not read';
+  function leakTable(mat, energy, set) {
+    if (mat !== 'concrete') return null;
+    if (set === 'ncrp' && CONC_LEAK_NCRP[energy]) return { t1: CONC_LEAK_NCRP[energy][0], te: CONC_LEAK_NCRP[energy][1], src: SRC.leakN, ncrp: true };
+    if (CONC_LEAK[energy]) return { t1: CONC_LEAK[energy], te: CONC_LEAK[energy], src: SRC.leakSingle + (set === 'ncrp' ? NO_NCRP_LEAK : '') };
+    return null;
+  }
   function scatTable(mat, energy) { return mat === 'concrete' && CONC_SCAT[energy] ? { t1: CONC_SCAT[energy], te: CONC_SCAT[energy], src: SRC.ela } : null; }
 
   // ---------- pure functions ----------
@@ -225,6 +244,7 @@
     return Object.assign({ integ: integ, Kpat: Kpat, K1: K1 }, g);
   };
   BL.shielding = S;
+  S.tables = { tvl: tvlTable, leak: leakTable, scat: scatTable };   // the tabulated tenth-value layers with their sources (tests read them)
 
   // ---------- the state ----------
   const IDS = ['W', 'E', 'N', 'S', 'C'];
@@ -307,9 +327,9 @@
     const o1 = num(st.tv1), oe = num(st.tve);
     if (isFinite(o1) && o1 > 0) pri = { t1: o1, te: isFinite(oe) && oe > 0 ? oe : o1, src: 'entered by the user', user: true };
     else if (isFinite(oe) && oe > 0 && pri) pri = { t1: pri.t1, te: oe, src: pri.src + ' (equilibrium value entered by the user)', user: true };
-    const lk = pick(null, st.tvk, leakTable(mat, e)), sc = pick(null, st.tvs, scatTable(mat, e));
+    const lk = pick(null, st.tvk, leakTable(mat, e, st.set)), sc = pick(null, st.tvs, scatTable(mat, e));
     let leak = lk, scat = sc, note = '';
-    if (!leak && pri) { leak = { t1: pri.te, te: pri.te, src: 'the equilibrium primary value, used because no leakage value was read for this material and energy (conservative: leakage is softer than the primary beam)', fallback: true }; note = 'leakage'; }
+    if (!leak && pri) { leak = { t1: pri.te, te: pri.te, src: 'the equilibrium primary value, used because no leakage value was read for this material and energy (conservative: leakage is softer than the primary beam)' + (mat === 'concrete' && st.set === 'ncrp' ? NO_NCRP_LEAK : ''), fallback: true }; note = 'leakage'; }
     if (!scat && pri) { scat = { t1: pri.te, te: pri.te, src: 'the equilibrium primary value, used because no patient-scatter value was read for this material and energy (conservative)', fallback: true }; note += (note ? ' and ' : '') + 'scatter'; }
     return { pri: pri, leak: leak, scat: scat };
   }
@@ -388,7 +408,7 @@
     ln('');
     ln('TENTH-VALUE LAYERS');
     if (tv.pri) ln('Primary: first ' + sig(tv.pri.t1) + ' cm, equilibrium ' + sig(tv.pri.te) + ' cm. Source: ' + tv.pri.src + '.');
-    if (tv.leak) ln('Leakage: ' + sig(tv.leak.t1) + ' cm. Source: ' + tv.leak.src + '.');
+    if (tv.leak) ln('Leakage: ' + pairText(tv.leak) + '. Source: ' + tv.leak.src + '.');
     if (tv.scat) ln('Patient scatter: ' + sig(tv.scat.t1) + ' cm. Source: ' + tv.scat.src + '.');
     ln('');
     for (const b of D.bars) {
@@ -612,8 +632,21 @@
   W3.add(MISSIONS);
   const BUILD = {};
 
+  // Two published sets of weekly design values, read on 7 Dec 2026. They differ because they start from different annual figures.
+  //  NCRP 151 (the values the lessons teach), as reproduced in Vu 2007, slide 5 (page image), and in a 2007 vault shielding report, p. 2:
+  //    controlled 0.1 mSv/week (5 mSv/yr), uncontrolled 0.02 mSv/week (1 mSv/yr). NCRP 151 itself was not read.
+  //  IAEA handbook (Podgorsak 2005), sect. 16.17.1 and its table of typical design effective dose P (printed on p. 598 as "Table 1";
+  //    the text calls it Table 16.2), read on the page image of the Instituto Balseiro copy of the IAEA PDF:
+  //    occupational worker 0.2 mSv/week (10 mSv/a), member of the public 0.01 mSv/week (0.5 mSv/a).
+  const DESIGN_GOALS = {
+    ncrp: { controlled: 0.1, uncontrolled: 0.02, annual: [5, 1], src: 'NCRP Report 151, as reproduced in Vu 2007 (slide 5); the report itself was not opened for this page' },
+    iaea: { occupational: 0.2, public: 0.01, annual: [10, 0.5], src: 'IAEA handbook (Podgorsak 2005), sect. 16.17.1, table of typical values on p. 598' },
+  };
+  S.DESIGN_GOALS = DESIGN_GOALS;
+  const designGoalsHtml = () => { const n = DESIGN_GOALS.ncrp, a = DESIGN_GOALS.iaea; return '<b>Who sets the limits.</b> The design limit P and the occupancy factors are set by your regulator, not by this page. In Australia the ARPANSA radiation protection codes and guides for medical uses of radiation, and your state or territory regulator, say which limits and constraints apply; in New Zealand the corresponding national requirements apply. The values typed here are examples for practice. Two published sets of typical weekly design values differ, because they start from different annual figures: <b>NCRP Report 151</b> recommends ' + n.controlled + ' mSv/week for controlled areas and ' + n.uncontrolled + ' mSv/week for uncontrolled areas (' + n.annual[0] + ' and ' + n.annual[1] + ' mSv a year; the values the lessons teach; ' + n.src + '), while the <b>IAEA handbook</b> lists ' + a.occupational + ' mSv/week for an occupational worker and ' + a.public + ' mSv/week for a member of the public (' + a.annual[0] + ' and ' + a.annual[1] + ' mSv a year; ' + a.src + '). Neither is a legal limit. Sect. 16.17.3 of the handbook gives typical occupancy factors of 1 for offices, 0.25 for corridors and 0.125 for waiting rooms. Check every one against the rules that apply to you.'; };
+  S.designGoalsHtml = designGoalsHtml;
   function limitsLine() {
-    return h('div', { class: 'callout warn' }, h('p', { class: 'small', html: '<b>Who sets the limits.</b> The design limit P and the occupancy factors are set by your regulator, not by this page. In Australia the ARPANSA radiation protection codes and guides for medical uses of radiation, and your state or territory regulator, say which limits and constraints apply; in New Zealand the corresponding national requirements apply. The values typed here are examples for practice: the IAEA handbook (sect. 16.17.1) gives typical design values of 0.2 mSv/week for an occupational worker and 0.01 mSv/week for a member of the public, and sect. 16.17.3 gives typical occupancy factors of 1 for offices, 0.25 for corridors and 0.125 for waiting rooms. Check every one against the rules that apply to you.' }));
+    return h('div', { class: 'callout warn', id: 'shield-goals' }, h('p', { class: 'small', html: designGoalsHtml() }));
   }
 
   BUILD.plan = function (body, wb) {
@@ -645,7 +678,7 @@
       BL.clear(tvbox);
       const tv = D.tv;
       tvbox.appendChild(h('div', { class: 'stack' }, tv.pri ? h('p', { class: 'small', text: 'Primary TVL1 ' + sig(tv.pri.t1) + ' cm, TVLe ' + sig(tv.pri.te) + ' cm. Source: ' + tv.pri.src + '.' }) : h('p', { class: 'small', text: D.warn[0] || '' }),
-        tv.leak && tv.pri ? h('p', { class: 'small dim', text: 'Leakage TVL ' + sig(tv.leak.t1) + ' cm: ' + tv.leak.src + '. Scatter TVL ' + sig(tv.scat.t1) + ' cm: ' + tv.scat.src + '.' }) : null,
+        tv.leak && tv.pri ? h('p', { class: 'small dim', id: 'shield-leaktvl', text: 'Leakage TVL ' + pairText(tv.leak) + ': ' + tv.leak.src + '. Scatter TVL ' + sig(tv.scat.t1) + ' cm: ' + tv.scat.src + '.' }) : null,
         st.mat !== 'concrete' ? h('p', { class: 'small dim', text: 'Steel and lead values: where a value is shown it is from this program\'s Monte Carlo or the paper named above. For lead, no tenth-value layer was read, so enter your own from the report you are working to.' }) : null));
       for (const b of D.bars) {
         const c = cells[b.id];
@@ -1004,7 +1037,7 @@
       WB = BL.ui.workbench({ id: 'shield', eyebrow: 'Radiation protection', title: 'Shielding design', stage: 'surface', stageTitle: 'Plan view',
         purpose: 'Design the barriers, maze and door of a linac bunker the way a physicist does, work through the imaging and nuclear medicine rooms, check the result against dose rates, compare your own survey readings with the design, and test the tenth-value layers against this program\'s own Monte Carlo.',
         presets: { view: 'shielding', current: arg },
-        limits: 'A teaching calculator that follows the method in the IAEA handbook (Podgorsak 2005, chapter 16) and the structure of IAEA SRS-47 and NCRP 151. Those two reports were not opened for this page, so tenth-value layers, scatter fractions and reflection coefficients come from the sources named beside each number, or are values you enter. Limits and occupancy are set by your regulator. Not for use in a real design.',
+        limits: 'A teaching calculator that follows the method in the IAEA handbook (Podgorsak 2005, chapter 16) and the structure of IAEA SRS-47 and NCRP 151. Those two reports were not opened for this page (NCRP 151 values are as reproduced in the documents named), so tenth-value layers, scatter fractions and reflection coefficients come from the sources named beside each number, or are values you enter. Limits and occupancy are set by your regulator. Not for use in a real design.',
         about: [h('p', { text: 'Barriers are designed to the weekly limit P with the workload, use and occupancy you enter, then checked as instantaneous dose rates. The plan is drawn to scale from the distances you type. The imaging and nuclear medicine worksheets do the arithmetic only: the air kerma per patient and the tenth-value layer come from the method you follow, or are clearly marked teaching values. Survey readings you load are compared with the design in the same units, and stay in this browser.' })] });
       r.appendChild(WB.root);
       bodyEl = WB.panels;

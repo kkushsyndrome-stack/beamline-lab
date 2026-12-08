@@ -44,7 +44,7 @@
       eRead: 'about 644 to 648 keV leaving the source (Safigholi 2023)', eMean: 0.646, lamNote: '1.094 (18) consensus; 1.0956 by Monte Carlo for one model (Safigholi 2023)' },
     i125: { id: 'i125', name: 'Iodine-125', short: 'I-125', role: 'permanent seeds', T: 59.4, Tunit: 'd', gamma: 0.0355, gread: true, sk: 0.5, lambda: 0.965, L: 0.3, typicalSk: 'about 0.3 to 0.8 U per seed',
       eRead: '27.68 keV averaged over 22 seed models (Safigholi 2020)', eMean: 0.02768, lamNote: '0.965 cGy h⁻¹ U⁻¹: consensus value of the model in TG-43U1 Table I' },
-    pd103: { id: 'pd103', name: 'Palladium-103', short: 'Pd-103', role: 'permanent seeds', T: 16.991, Tunit: 'd', gamma: 0.0361, gread: true, sk: 1.5, lambda: 0.686, L: 0.4, typicalSk: 'about 1 to 2 U per seed',
+    pd103: { id: 'pd103', name: 'Palladium-103', short: 'Pd-103', role: 'permanent seeds', T: 16.991, Tunit: 'd', gamma: 0.0361, gread: true, sk: 1.5, lambda: 0.686, L: 0.423, typicalSk: 'about 1 to 2 U per seed',
       eRead: '20.55 keV averaged over 17 source models (Safigholi 2020)', eMean: 0.02055, lamNote: '0.686 cGy h⁻¹ U⁻¹ consensus for one model (TheraSeed 200); 0.684 by Monte Carlo (Safigholi 2020)' },
   };
   const SRC_ORDER = ['ir192', 'co60', 'cs137', 'i125', 'pd103'];
@@ -55,6 +55,16 @@
   const F125 = [[0, [0.333, 0.370, 0.442, 0.488, 0.520, 0.550]], [5, [0.400, 0.429, 0.497, 0.535, 0.561, 0.587]], [10, [0.519, 0.537, 0.580, 0.609, 0.630, 0.645]], [20, [0.716, 0.705, 0.727, 0.743, 0.752, 0.760]], [30, [0.846, 0.834, 0.842, 0.846, 0.848, 0.852]],
     [40, [0.926, 0.925, 0.926, 0.926, 0.928, 0.928]], [50, [0.972, 0.972, 0.970, 0.969, 0.969, 0.969]], [60, [0.991, 0.991, 0.987, 0.987, 0.987, 0.987]], [70, [0.996, 0.996, 0.996, 0.995, 0.995, 0.995]], [80, [1, 1, 1, 0.999, 0.999, 0.999]], [90, [1, 1, 1, 1, 1, 1]]];
   const PHI125 = [0.973, 0.944, 0.941, 0.942, 0.943, 0.944];       // phi_an(r) at the same radii, Table V
+  // The point-source column g_P of the same seed, Table II (page image, read again on 7 Dec 2026). It goes with 1/r² (TG-43U1 Eq. 10).
+  const G125P = [[0.1, 0.696], [0.15, 0.853], [0.25, 0.982], [0.5, 1.048], [0.75, 1.036], [1, 1], [1.5, 0.912], [2, 0.819], [3, 0.636], [4, 0.499], [5, 0.367], [6, 0.272], [7, 0.200], [8, 0.149], [9, 0.110], [10, 0.0809]];
+  // Consensus data of one Pd-103 seed design (Theragenics model 200), TG-43U1 (Rivard et al. 2004), read on the page images on
+  // 7 Dec 2026 (copy at https://irochouston.mdanderson.org/rpc/BrachySeeds/TG-43-Update-1.pdf): Table III, g_L (line source,
+  // L = 4.23 mm) and g_P (point source), 0.1 to 10 cm (the values at 0.75, 3.5 and 7 cm are boldface in the original: interpolated);
+  // Table X, the 1D anisotropy function phi_an(r) (the values at 0.25, 0.5 and 7.5 cm are italic in the original: non-consensus
+  // data from candidate datasets). The 2D anisotropy F(r, theta) of Table X is not transcribed here.
+  const G103L = [[0.1, 0.911], [0.15, 1.21], [0.25, 1.37], [0.3, 1.38], [0.4, 1.36], [0.5, 1.30], [0.75, 1.15], [1, 1.000], [1.5, 0.749], [2, 0.555], [2.5, 0.410], [3, 0.302], [3.5, 0.223], [4, 0.163], [5, 0.0887], [6, 0.0482], [7, 0.0262], [10, 0.00615]];
+  const G103P = [[0.1, 0.494], [0.15, 0.831], [0.25, 1.154], [0.3, 1.220], [0.4, 1.269], [0.5, 1.248], [0.75, 1.137], [1, 1.000], [1.5, 0.755], [2, 0.561], [2.5, 0.415], [3, 0.306], [3.5, 0.226], [4, 0.165], [5, 0.0900], [6, 0.0489], [7, 0.0266], [10, 0.00624]];
+  const PHI103 = [[0.25, 1.130], [0.5, 0.880], [0.75, 0.859], [1, 0.855], [2, 0.870], [3, 0.884], [4, 0.895], [5, 0.897], [7.5, 0.918]];
   function f125(r, thDeg) {
     let t = Math.abs(thDeg) % 360; if (t > 180) t = 360 - t; if (t > 90) t = 180 - t;
     const rr = Math.max(F125R[0], Math.min(F125R[5], r)); let j = 0; while (j < 4 && F125R[j + 1] < rr) j++;
@@ -119,18 +129,26 @@
     const P = kind === 'seed' ? { a0: 0.55, rs: 5.0, a1: 0.05, n: 2 } : { a0: 0.30, rs: 1.3, a1: 0.025, n: 4 };
     return function (r, thDeg) { const c = Math.cos(thDeg * D2R), A = P.a0 * Math.exp(-r / P.rs) + P.a1; const F = 1 - A * Math.pow(Math.abs(c), P.n); return F < 0.02 ? 0.02 : F; };
   }
+  // The radial dose function comes in two forms that must not be mixed (TG-43U1 Eqs. 6, 10 to 12): the line-source form g_L goes with
+  // the line geometry function G_L, the point-source form g_P with 1/r². Both describe the same dose on the transverse axis, so one
+  // follows from the other by the ratio of the geometry functions: g_P(r) = g_L(r) [G_L(r, 90°) / G_L(r0, 90°)] r² (r0 = 1 cm).
+  // o.g is g_L unless o.gForm is 'P' (then it is g_P, as for this program's own Monte Carlo curves, which are point-source functions);
+  // o.gP is a published g_P column, used as it is; o.phi is a published phi_an(r) table [[r, phi]] for the point form.
   function makeSource(o) {
-    const L = o.L, G1 = GL(1, 90, L), g1 = o.g(1), gn = r => o.g(r) / g1;
+    const L = o.L, G1 = GL(1, 90, L), geoP = r => (L > 0 ? GL(r, 90, L) / G1 * r * r : 1);
+    const pointForm = o.gForm === 'P', gLraw = pointForm ? (r => o.g(r) / geoP(r)) : o.g, gPraw = o.gP || (pointForm ? o.g : (r => o.g(r) * geoP(r)));
+    const gL1 = gLraw(1), gP1 = gPraw(1), gn = r => gLraw(r) / gL1, gpn = r => gPraw(r) / gP1;
     const F = o.F || (() => 1);
-    const s = { id: o.id, name: o.name || o.id, L: L, lambda: o.lambda, g: gn, F: F, gNote: o.gNote || '', fNote: o.fNote || 'F = 1 (isotropic)', T: o.T,
-      rate(SK, r, th) { return SK * o.lambda * GL(r, th, L) / G1 * gn(r) * F(r, th); },             // cGy / h
-      ratePoint(SK, r) { return SK * o.lambda * GP(r) / GP(1) * gn(r) * s.phiAn(r); },
+    const s = { id: o.id, name: o.name || o.id, L: L, lambda: o.lambda, g: gn, gP: gpn, gForm: pointForm ? 'P' : 'L', gPsrc: o.gP ? 'published' : 'derived', F: F, gNote: o.gNote || '', fNote: o.fNote || 'F = 1 (isotropic)', T: o.T,
+      rate(SK, r, th) { return SK * o.lambda * GL(r, th, L) / G1 * gn(r) * F(r, th); },             // cGy / h, line form (TG-43U1 Eq. 1)
+      ratePoint(SK, r) { return SK * o.lambda * GP(r) / GP(1) * gpn(r) * s.phiPoint(r); },           // point form (TG-43U1 Eq. 10)
       phiAn(r) {                                                                                      // anisotropy factor, solid-angle weighted
         let num = 0, den = 0; const n = 90;
         for (let i = 0; i < n; i++) { const t = (i + 0.5) * 180 / n, w = Math.sin(t * D2R); const gl = GL(r, t, L); if (!isFinite(gl)) continue; num += gl * F(r, t) * w; den += w; }
         const tr = GL(r, 90, L) * F(r, 90);
         return num / den / tr;
-      } };
+      },
+      phiPoint(r) { return o.phi && o.F ? interp(o.phi, r) : s.phiAn(r); } };                       // the published phi_an where there is one
     return s;
   }
 
@@ -364,16 +382,17 @@
     o = o || {};
     const key = [id, o.gsrc || '', o.useF === false ? 0 : 1, o.L || 0, dataMC(id) ? 1 : 0].join('|');
     if (srcCache[key]) return srcCache[key];
-    const s = SRC[id], L = o.L > 0 ? o.L : s.L, mc = dataMC(id), usePub = id === 'ir192' && (o.gsrc || 'pub') === 'pub', cons = id === 'i125' && (o.gsrc || 'pub') === 'pub';
-    let g, note;
-    if (cons) { g = r => interpLog(G125, r); note = 'consensus data for the model in TG-43U1 (Table II, line source L = 3.0 mm)'; }
+    const s = SRC[id], L = o.L > 0 ? o.L : s.L, mc = dataMC(id), pub = (o.gsrc || 'pub') === 'pub', usePub = id === 'ir192' && pub, cons = id === 'i125' && pub, cons103 = id === 'pd103' && pub;
+    let g, note, gForm = 'L', gP = null, phi = null;
+    if (cons) { g = r => interpLog(G125, r); gP = r => interpLog(G125P, r); phi = F125R.map((r, i) => [r, PHI125[i]]); note = 'consensus data for the model in TG-43U1 (Table II, line source L = 3.0 mm; the point-source column for the point form)'; }
+    else if (cons103) { g = r => interpLog(G103L, r); gP = r => interpLog(G103P, r); phi = PHI103; note = 'consensus data for one seed model (Theragenics 200) in TG-43U1 (Table III, line source L = 4.23 mm; the point-source column for the point form; phi_an from Table X)'; }
     else
-    if (usePub) { g = r => (r <= 20 ? gFit2(Math.max(r, 0.2)) : gFit2(20) * Math.exp(-0.15 * (r - 20))); note = 'published fit for the microSelectron-v2 type (CLRP database page, 2008), valid 0.2 to 20 cm'; }
-    else if (mc) { const t = mc.r.map((r, i) => [r, Math.max(mc.g[i], 1e-4)]); g = r => interpLog(t, r); note = 'computed by this program (' + fmt.count(mc.n) + ' histories, line-source run inverted to a point source); not a published table'; }
-    else { const mu = BL.B.MATS[BL.ID.water].muRho(Math.max(s.eMean, 0.012)); g = r => Math.exp(-mu * (r - 1)); note = 'primary photons only (the computed table is not loaded)'; }
+    if (usePub) { g = r => (r <= 20 ? gFit2(Math.max(r, 0.2)) : gFit2(20) * Math.exp(-0.15 * (r - 20))); note = 'published fit for the microSelectron-v2 type (CLRP database page, 2008), valid 0.2 to 20 cm; the point form is derived from it by the geometry ratio'; }
+    else if (mc) { const t = mc.r.map((r, i) => [r, Math.max(mc.g[i], 1e-4)]); g = r => interpLog(t, r); gForm = 'P'; note = 'computed by this program (' + fmt.count(mc.n) + ' histories, line-source run inverted to a point source, so a point-source function g_P; the line form is derived from it by the geometry ratio); not a published table'; }
+    else { const mu = BL.B.MATS[BL.ID.water].muRho(Math.max(s.eMean, 0.012)); g = r => Math.exp(-mu * (r - 1)); gForm = 'P'; note = 'primary photons only (the computed table is not loaded)'; }
     const kind = (id === 'i125' || id === 'pd103') ? 'seed' : 'hdr';
     const F = o.useF === false ? null : (cons ? f125 : fModel(kind));
-    const src = makeSource({ id: id, name: s.name, L: L, lambda: s.lambda, g: g, F: F, gNote: note, fNote: F ? (cons ? 'F from TG-43U1 Table V' : 'F is an illustrative shape, not a published table') : 'F = 1' });
+    const src = makeSource({ id: id, name: s.name, L: L, lambda: s.lambda, g: g, gForm: gForm, gP: gP, phi: phi, F: F, gNote: note, fNote: F ? (cons ? 'F from TG-43U1 Table V' : 'F is an illustrative shape, not a published table' + (cons103 ? '; the point form uses phi_an from TG-43U1 Table X' : '')) : 'F = 1' });
     srcCache[key] = src; return src;
   }
 
@@ -406,7 +425,7 @@
     const rows = SRC_ORDER.map(id => { const s = SRC[id]; return [s.name + ' (' + s.role + ')', unitT(s), s.eRead, fix(s.gamma, 4), s.typicalSk, hv[id] >= 0.1 ? fix(hv[id] * 10, 1) + ' mm' : fix(hv[id] * 10, 3) + ' mm', fix(s.lambda, 3)]; });
     box.appendChild(cardL('The five sources',
       table(['Source', 'Half-life (read)', 'Mean photon energy (read)', 'Air-kerma rate constant, µGy m² MBq⁻¹ h⁻¹ (I-125, Pd-103 read; others typical)', 'Typical strength S_K', 'Lead half-value layer (computed)', 'Dose-rate constant Λ, cGy h⁻¹ U⁻¹ (read)'], rows, ['', 'n', '', 'n', '', 'n', 'n']),
-      h('p', { class: 'small muted', html: '<b>read</b>: taken from a document read in this project: mean photon energies of the spectrum leaving an encapsulated source, and consensus dose-rate constants, from Safigholi et al. (2020, low-energy sources, arXiv:2005.02842; 2023, high-energy sources, arXiv:2212.03948). A Λ value belongs to one source model (the iridium-192 value to a microSelectron-v2 type, the iodine-125 and palladium-103 values to one seed each). Half-lives of Ir-192 (73.827 d), Co-60 (5.2711 a) and Cs-137 (30.018 a) are from the LNHB/CEA recommended-data tables; those of I-125 (59.40 d) and Pd-103 (16.991 d), and the air-kerma rate constants of the two seeds (0.0355 and 0.0361, 5 keV cutoff; the unit was taken as µGy m² MBq⁻¹ h⁻¹, which should be checked against TG-43U1 Table XIII), are from TG-43U1. <b>typical</b>: the air-kerma rate constants of Ir-192, Co-60 and Cs-137 and all typical strengths are textbook-level values that were not read in a document; check them before real use. <b>computed</b>: narrow-beam half-value layer in lead from the NIST attenuation data inside this program, weighting the photon lines of the nuclide (approximate line lists); broad-beam values are larger.' }),
+      h('p', { class: 'small muted', html: '<b>read</b>: taken from a document read in this project: mean photon energies of the spectrum leaving an encapsulated source, and consensus dose-rate constants, from Safigholi et al. (2020, low-energy sources, arXiv:2005.02842; 2023, high-energy sources, arXiv:2212.03948). A Λ value belongs to one source model (the iridium-192 value to a microSelectron-v2 type, the iodine-125 and palladium-103 values to one seed each). Half-lives of Ir-192 (73.827 d), Co-60 (5.2711 a) and Cs-137 (30.018 a) are from the LNHB/CEA recommended-data tables; those of I-125 (59.40 d) and Pd-103 (16.991 d), and the air-kerma rate constants of the two seeds (0.0355 and 0.0361 µGy m² MBq⁻¹ h⁻¹, 5 keV cutoff, Table XIII), are from TG-43U1. Table XIII prints the unit of the two constants as per Bq; per MBq is the unit that fits, by arithmetic: Appendix E of the same report gives S<sub>K</sub> per unit apparent activity as 1.270 (iodine-125) and 1.293 (palladium-103) µGy m² h⁻¹ per mCi, which is 0.0343 and 0.0349 per MBq, within 4% of the two constants, whereas per Bq would be a million times larger; the typical iridium-192 pair on this page, 4 × 10⁴ U from 370 GBq, is likewise 0.108 per MBq. <b>typical</b>: the air-kerma rate constants of Ir-192, Co-60 and Cs-137 and all typical strengths are textbook-level values that were not read in a document; check them before real use. <b>computed</b>: narrow-beam half-value layer in lead from the NIST attenuation data inside this program, weighting the photon lines of the nuclide (approximate line lists); broad-beam values are larger.' }),
       h('p', { class: 'small muted', text: 'S_K is the air-kerma strength, in U = µGy m² h⁻¹ = cGy cm² h⁻¹. For low-energy seeds the ratio of S_K to apparent activity depends on the seed model, so the constant above is only a rough guide.' })));
     wb.tiles.style.display = ''; const out = wb.tiles, ctl = h('div', { class: 'stack' }), chartHold = h('div'), actOut = h('p', { class: 'small', id: 'br-actout' });
     let chart = null;
@@ -491,7 +510,8 @@
       add(0, { x: { label: 'distance r, cm', name: 'r', unit: 'cm', min: 0 }, y: { label: 'G_L × r² (1 for a point source)', min: 0 }, label: 'Line-source geometry function times r squared', legendAlways: true,
         series: [0, 45, 90].map((a, i) => ({ name: 'θ = ' + a + '°', color: ['--s1', '--s2', '--s3'][i], dash: i === 1 ? [5, 3] : null, pts: rs.filter(x => a !== 0 || x > L / 2 + 0.05).map(x => [x, GL(x, a, L) * x * x]) })) });
       const sers = [{ name: nameG(), color: '--s1', pts: rs.map(x => [x, m.g(x)]) }];
-      if (st.gsrc === 'pub' && dataMC(st.nuc)) sers.push({ name: 'computed by this program', color: '--s2', dash: [5, 3], pts: dataMC(st.nuc).r.map((x, i) => [x, dataMC(st.nuc).g[i]]) });
+      // the engine's curve is a point-source g_P: draw it in the line form, like the published curve beside it
+      if (st.gsrc === 'pub' && dataMC(st.nuc)) { const mm = model(st.nuc, { gsrc: 'mc', useF: false, L: L }); sers.push({ name: 'computed by this program', color: '--s2', dash: [5, 3], pts: dataMC(st.nuc).r.map(x => [x, mm.g(x)]) }); }
       add(1, { x: { label: 'distance r, cm', name: 'r', unit: 'cm', min: 0 }, y: { label: 'radial dose function g_L(r)', min: 0 }, series: sers, legendAlways: sers.length > 1, label: 'Radial dose function' });
       const ths = []; for (let a = 0; a <= 180; a += 3) ths.push(a);
       add(2, { x: { label: 'angle θ from the long axis, degrees', name: 'θ', unit: '°', min: 0, max: 180 }, y: { label: 'anisotropy function F(r, θ)', min: 0, max: 1.1 }, label: st.nuc === 'i125' ? 'Anisotropy function (TG-43U1 consensus data)' : 'Anisotropy function (illustrative)', legendAlways: true,
@@ -515,8 +535,9 @@
     box.appendChild(cardL('Where each factor comes from here',
       h('ul', { class: 'prose small' },
         h('li', { html: '<b>Iridium-192, the generic HDR source.</b> Active core 0.36 cm (the published core of one source type); Λ = 1.109 cGy h⁻¹ U⁻¹ (read); g<sub>L</sub> is the published fit by Taylor and Rogers (CLRP database page, 2008), valid from 0.2 to 20 cm. This program\'s own Monte Carlo curve is drawn beside it; they agree within about 2% to 8 cm and within about 6% at 10 to 15 cm (finite bench and statistics).' }),
-        h('li', { html: '<b>Iodine-125 seed.</b> Consensus data for the model in TG-43U1 (Rivard et al. 2004): Λ = 0.965 cGy h⁻¹ U⁻¹ (Table I), active length 3.0 mm, g<sub>L</sub>(r) from Table II (0.1 to 10 cm) and F(r, θ) from Table V (r = 0.5 to 5 cm, outside which the nearest radius is used). The own Monte Carlo curve of this program is drawn beside the consensus table. It agrees to 2% at 2 cm and 4% at 3 cm but falls below the consensus data further out (about 10% low at 4 to 5 cm, 15% at 6 cm, 25% or more at 8 to 10 cm), because the engine has no Rayleigh scattering (coherent scatter is treated as absorption) and no electron binding, which removes scatter build-up from 28 keV photons. Use the consensus table for the dose; the computed curve shows what the engine can and cannot do.' }),
-        h('li', { html: '<b>Anisotropy.</b> For the iodine-125 seed F is the consensus table (bilinear interpolation, symmetric about 90°). For the iridium-192 source (and palladium-103) F is an illustrative shape: 1 on the transverse axis, with a dip towards the long axis; it is not a published table. The engine cannot compute F, because its 2D slice cannot hold a source axis in the plane.' }))));
+        h('li', { html: '<b>Iodine-125 seed.</b> Consensus data for the model in TG-43U1 (Rivard et al. 2004): Λ = 0.965 cGy h⁻¹ U⁻¹ (Table I), active length 3.0 mm, g<sub>L</sub>(r) from Table II (0.1 to 10 cm) and F(r, θ) from Table V (r = 0.5 to 5 cm, outside which the nearest radius is used). The own Monte Carlo curve of this program is drawn beside the consensus table. It agrees to 2% at 2 cm and 4% at 3 cm but falls below the consensus data further out (about 10% low at 4 to 5 cm, 14% at 6 cm, 22% at 8 cm and 26% at 10 cm, comparing point-source forms), because the engine has no Rayleigh scattering (coherent scatter is treated as absorption) and no electron binding, which removes scatter build-up from 28 keV photons. Use the consensus table for the dose; the computed curve shows what the engine can and cannot do.' }),
+        h('li', { html: '<b>Palladium-103 seed</b> (dose calculator and permanent implants). Consensus data for one seed model (Theragenics 200) in TG-43U1: Λ = 0.686 cGy h⁻¹ U⁻¹ (Table I), active length 4.23 mm, g<sub>L</sub> and g<sub>P</sub> from Table III (0.1 to 10 cm) and the 1D anisotropy factor φ<sub>an</sub> from Table X. This program\'s own Monte Carlo curve for palladium-103 is not used for dose: against the consensus g<sub>P</sub> it is 14% high at 0.5 cm, 5% low at 2 cm, 11% low at 3 cm and 24% low at 5 cm, for the same reasons as for iodine-125.' }),
+        h('li', { html: '<b>Anisotropy.</b> For the iodine-125 seed F is the consensus table (bilinear interpolation, symmetric about 90°). For the iridium-192 source (and palladium-103) F is an illustrative shape: 1 on the transverse axis, with a dip towards the long axis; it is not a published table. For palladium-103 the point-source form uses the published φ<sub>an</sub>. The engine cannot compute F, because its 2D slice cannot hold a source axis in the plane.' }))));
     box.appendChild(limits('The radial dose functions are for a source in unbounded water. TG-43 does not model the applicator, shields, air or the edge of the patient: see the Beyond TG-43 tab.'));
     ctls(); draw();
     return () => { for (const c of charts) c.destroy(); geo.destroy(); };
@@ -555,11 +576,11 @@
       ctl.appendChild(num('br-d-L', 'Active length (0 = default)', st.L, 'cm', 0.1, v => { st.L = v; save(); draw(); }, { min: 0, max: 10 }));
     }
     box.appendChild(cardL('Dose at any point from one source',
-      para('Position is given along and away from the source axis, with the source centre at the origin. The dose rate uses the TG-43 equation of the previous tab, with the published radial dose function for iridium-192 and the computed ones for the other sources. The point-source approximation keeps the radial dose function and uses 1/r² with the solid-angle-averaged anisotropy.'),
+      para('Position is given along and away from the source axis, with the source centre at the origin. The dose rate uses the TG-43 equation of the previous tab, with the published radial dose function for iridium-192, the TG-43U1 consensus data of one seed model each for iodine-125 and palladium-103, and this program\'s computed functions for cobalt-60 and caesium-137. The point-source form (TG-43U1 Eq. 10) uses 1/r² with the point-source radial dose function g_P and the solid-angle-averaged anisotropy φan: the published g_P and φan for the two seeds; for the other sources g_P follows from g_L by the ratio of the two geometry functions, because both describe the same dose on the transverse axis. Pairing 1/r² with the line-source g_L instead mixes the two forms, which TG-43U1 recommends against.'),
       h('div', { class: 'split even' }, h('div', { class: 'stack' }, h('div', { class: 'legend', text: 'Dose rate, cGy/h, along and away' }), t1), h('div', { class: 'stack' }, h('div', { class: 'legend', text: 'Point-source approximation: error against the line source' }), t2)),
       h('div', { class: 'split even' }, h('div', { class: 'stack' }, h('div', { class: 'legend', text: 'Inverse-square dominance on the transverse axis' }), t3), chartHold)));
-    box.appendChild(h('div', { class: 'callout' }, h('p', { class: 'small', html: '<b>What to see.</b> From 1 cm to 10 cm the dose rate falls by a factor of about a hundred because of 1/r² alone; the radial dose function changes it by only about 10% to 20% for iridium-192 (attenuation and build-up nearly cancel at these energies) but by a factor of several for iodine-125 and palladium-103. Within about one active length of the source the point-source approximation is wrong by tens of percent; beyond 2 cm it is within a percent or two. That is why the line-source geometry is used for dose points close to a source, for instance at the surface of a cylinder, and why a point-source calculation is acceptable for a seed at 1 cm or more.' })));
-    box.appendChild(limits('The anisotropy function is illustrative, so the angular dependence on the long axis is indicative only. The point-source table compares two ways of writing the same TG-43 model; it does not show the error of TG-43 itself.'));
+    box.appendChild(h('div', { class: 'callout' }, h('p', { class: 'small', html: '<b>What to see.</b> From 1 cm to 10 cm the dose rate falls by a factor of about a hundred because of 1/r² alone; the radial dose function changes it by only about 10% to 20% for iridium-192 (attenuation and build-up nearly cancel at these energies) but by a factor of several for iodine-125 and palladium-103. The point-source form gives the solid-angle-averaged dose: on the transverse axis it differs from the line source by the factor φan alone (here up to about 2% for iridium-192 with the illustrative F, 3% to 6% for the iodine-125 seed and 8% to 15% for the palladium-103 seed beyond 0.5 cm), towards the long axis it misses the dip of the anisotropy function and over-estimates by tens of percent, and within about one active length the angular change of the geometry function alone is tens of percent. That is why the line-source form is used for dose points close to a source, for instance at the surface of a cylinder, and why the point-source form with φan is kept for many seeds of random orientation, as in a permanent implant. Pairing 1/r² with the line-source g_L instead of g_P adds an error of its own: 2% to 4% at 0.5 cm and 10% to 19% at 0.25 cm for these sources.' })));
+    box.appendChild(limits('F is the TG-43U1 consensus table for the iodine-125 seed and an illustrative shape for the other sources, so their angular dependence is indicative only. For palladium-103 the point form uses the published φan of TG-43U1 Table X while the line form uses the illustrative F, so the off-axis columns for that seed compare a published average with an illustrative shape. The point-source table compares two ways of writing the same TG-43 model; it does not show the error of TG-43 itself.'));
     wb.rail.appendChild(U().group('Source and point', [ctl]));
     ctls(); draw();
     return () => { if (chart) chart.destroy(); };
@@ -827,7 +848,8 @@
   // Seeds on a cubic lattice (spacing sp) inside a sphere of diameter dia, each of air-kerma strength sk (U). Point-source
   // TG-43 dose to infinity at points on the sphere surface and at the centre of a lattice cell.
   function ldrImplant(o) {
-    const s = SRC[o.nuc], m = model(o.nuc, { gsrc: o.nuc === 'i125' ? 'pub' : 'mc', useF: o.nuc === 'i125' }), R = o.dia / 2, sp = o.sp, k = Math.ceil(R / sp), seeds = [];
+    // point form throughout (TG-43U1 Eq. 10): 1/r² with the consensus g_P and phi_an of one seed model of each nuclide
+    const s = SRC[o.nuc], m = model(o.nuc, { gsrc: 'pub', useF: true }), R = o.dia / 2, sp = o.sp, k = Math.ceil(R / sp), seeds = [];
     for (let i = -k; i <= k; i++) for (let j = -k; j <= k; j++) for (let l = -k; l <= k; l++) { const x = i * sp, y = j * sp, z = l * sp; if (Math.hypot(x, y, z) <= R + 1e-9) seeds.push([x, y, z]); }
     const Thr = s.T * 24, dinf = (p, sk) => { let D = 0; for (const q of seeds) { const r = Math.max(0.2, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])); D += m.ratePoint(sk, r); } return D * Thr / LN2; };
     const surf = []; const nS = 120;
@@ -870,7 +892,7 @@
       h('div', { class: 'split even' }, h('div', { class: 'stack' }, h('div', { class: 'legend', text: 'Dose delivered over time' }), tblDecay), chartHold), h('div', { class: 'stack' }, h('div', { class: 'legend', text: 'Radiobiology: biologically effective dose' }), tblBed)));
     box.appendChild(cardL('How the tool works',
       h('ul', { class: 'prose small' },
-        h('li', { html: '<b>Seed number and strength</b> for a sphere: seeds fill a cubic lattice inside the sphere; the dose to infinity is summed over seeds at 120 points on the surface with the point-source TG-43 equation (consensus radial dose function and anisotropy factor for iodine-125, computed radial dose function for palladium-103); the strength per seed is scaled so the lowest surface dose equals the prescription. The centre dose (readout) shows how much the uniform lattice overdoses the middle compared with the prescribed minimum; real plans change the loading of the periphery. This is a worked tool, <b>not a clinical nomogram</b>: no published nomogram was read.' }),
+        h('li', { html: '<b>Seed number and strength</b> for a sphere: seeds fill a cubic lattice inside the sphere; the dose to infinity is summed over seeds at 120 points on the surface with the point-source TG-43 equation, Ḋ = S<sub>K</sub> Λ (r<sub>0</sub>/r)² g<sub>P</sub>(r) φ<sub>an</sub>(r), using the point-source radial dose function g<sub>P</sub> (not the line-source g<sub>L</sub>, which belongs with the line geometry) and the anisotropy factor φ<sub>an</sub> of the TG-43U1 consensus data of one seed model of each nuclide (iodine-125: Tables II and V; palladium-103, Theragenics model 200: Tables III and X). Interseed attenuation and the seed orientation are ignored; the strength per seed is scaled so the lowest surface dose equals the prescription. The centre dose (readout) shows how much the uniform lattice overdoses the middle compared with the prescribed minimum; real plans change the loading of the periphery. This is a worked tool, <b>not a clinical nomogram</b>: no published nomogram was read.' }),
         h('li', { html: '<b>BED of a permanent implant</b> (linear-quadratic model, exponential repair rate μ, no repopulation): BED = (R<sub>0</sub> ÷ λ) [1 + R<sub>0</sub> ÷ ((μ + λ)(α/β))], with R<sub>0</sub> the initial dose rate and λ = ln 2 ÷ T. When μ is large or R<sub>0</sub> is small it reduces to the physical dose. EQD2 = BED ÷ (1 + 2 ÷ (α/β)). α/β, μ and the dose are example values (typical), not recommendations; tissue values are uncertain and debated.' }))));
     box.appendChild(limits('Point sources in unbounded water; no seed model, no interseed attenuation, no tissue heterogeneity, no oedema, no seed migration, and the palladium-103 radial dose function is computed by this program (the engine has no Rayleigh scattering). Not for clinical use.'));
     wb.rail.appendChild(U().group('Implant', [ctl]));

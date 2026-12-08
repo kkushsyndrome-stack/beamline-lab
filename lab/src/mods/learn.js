@@ -38,10 +38,14 @@
   }
   const tstate = (r, id) => { const x = r[id] || (r[id] = { step: 0, max: 0, done: false, a: {} }); if (!x.a) x.a = {}; return x; };
   const tutById = id => (BL.TUTORIALS || []).find(t => t.id === id);
-  // is a step finished: all numeric questions right, all model answers looked at
+  // A question is answered when a number was right or when the trainee wrote something of their own. Looking at the model answer or
+  // the expected number is not an answer, and a wrong number is not progress. (Records saved before 7 Dec 2026 that finished a
+  // tutorial by looking at model answers keep their finished flag; nothing is taken back.)
+  const answered = (q, e) => !!e && (isNumeric(q) ? e.ok === true : !!(e.text && String(e.text).trim()));
+  // is a step finished: every question of it answered
   function stepDone(t, st, k) {
     const s = stepsOf(t)[k], a = st.a || {};
-    return asksOf(s).every((q, i) => { const e = a[k + '.' + i] || {}; return isNumeric(q) ? e.ok === true : (q.model === undefined || e.shown === true); });
+    return asksOf(s).every((q, i) => answered(q, a[k + '.' + i]));
   }
   const refLine = r => {
     const e = BL.REFS[r[0]];
@@ -307,12 +311,12 @@
         BL.clear(side);
         if (!N) { side.hidden = true; return; }
         side.hidden = false;
-        const answered = steps.reduce((a, s, k) => a + asksOf(s).filter((q, i) => { const e = (st.a || {})[k + '.' + i] || {}; return isNumeric(q) ? e.ok === true : e.shown === true; }).length, 0);
+        const nAnswered = steps.reduce((a, s, k) => a + asksOf(s).filter((q, i) => answered(q, (st.a || {})[k + '.' + i])).length, 0);
         const total = steps.reduce((a, s) => a + asksOf(s).length, 0);
         side.appendChild(h('div', { class: 'tut-side' }, h('div', { class: 'rd-side-title', text: 'Steps' }),
           h('ol', null, steps.map((s, k) => h('li', null, h('button', { type: 'button', id: 'tut-side-' + k, class: stepDone(t, st, k) && k !== pos ? 'done' : '', 'aria-current': k === pos ? 'step' : null, on: { click: () => { pos = k; draw(); window.scrollTo(0, 0); } } },
             h('span', { class: 'n', text: stepDone(t, st, k) && k !== pos ? '✓' : String(k + 1) }), h('span', { text: s.h || 'Step ' + (k + 1) }))))),
-          total ? PG().meter('Questions done', total ? answered / total : 0, answered + ' of ' + total) : null));
+          total ? PG().meter('Questions done', total ? nAnswered / total : 0, nAnswered + ' of ' + total) : null));
       }
 
       let lastPos = pos, cheer = false;
@@ -321,10 +325,11 @@
         BL.clear(host);
         const onWrap = pos >= N, dir = pos > lastPos ? 'next' : pos < lastPos ? 'prev' : '';
         lastPos = pos;
-        if (onWrap) {
+        // reaching the take-away is not finishing: the tutorial is finished, and its modules credited, only when enough was answered
+        if (onWrap && workedThrough()) {
           const first = !st.done; st.done = true;
           for (const mid of t.modules || []) { try { if (BL.touchModule) BL.touchModule(mid, 'tutorial'); } catch (e) { /* not fatal */ } }
-          if (first && N && workedThrough()) { cheer = true; markActive('tutorial'); }
+          if (first && N) { cheer = true; markActive('tutorial'); }
         }
         put();
         if (onWrap && N && workedThrough()) finishedMissions();
@@ -349,11 +354,11 @@
         const pb = PG().bar(frac); pb.setAttribute('role', 'progressbar'); pb.setAttribute('aria-label', 'Steps done'); pb.setAttribute('aria-valuemin', '0'); pb.setAttribute('aria-valuemax', String(N)); pb.setAttribute('aria-valuenow', String(Math.round(frac * N)));
         return h('div', { class: 'tut-progress', id: 'tut-progress' }, h('span', null, h('b', { text: fin ? 'Finished' : nDone + ' of ' + N + (N === 1 ? ' step done' : ' steps done') })), h('span', { class: 'tut-left', text: left ? 'about ' + left + ' min left' : '' }), pb);
       }
-      // worked through: at least half of the tutorial's questions answered or looked at (a jump to the take-away is not a finish)
+      // worked through: at least half of the tutorial's questions answered (a jump to the take-away, a wrong number or a look at the model answer is not a finish)
       function workedThrough() {
-        const asks = []; steps.forEach((s, k) => asksOf(s).forEach((q, i) => asks.push((st.a || {})[k + '.' + i] || {})));
+        const asks = []; steps.forEach((s, k) => asksOf(s).forEach((q, i) => asks.push(answered(q, (st.a || {})[k + '.' + i]))));
         if (!asks.length) return true;
-        return asks.filter(e => (e.n || 0) > 0 || e.shown || (e.text && String(e.text).trim())).length >= Math.ceil(asks.length / 2);
+        return asks.filter(Boolean).length >= Math.ceil(asks.length / 2);
       }
       // the missions a finished tutorial can complete
       function finishedMissions() {

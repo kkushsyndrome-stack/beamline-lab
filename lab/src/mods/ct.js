@@ -31,7 +31,10 @@
     lungin: { name: 'Lung, inhale', parts: [['lung', 0.20]], note: 'lung tissue at 0.20 g/cm³' },
     lung: { name: 'Lung', parts: [['lung', 0.26]], note: 'lung tissue at 0.26 g/cm³' },
     lungex: { name: 'Lung, exhale', parts: [['lung', 0.50]], note: 'lung tissue at 0.50 g/cm³' },
-    adipose: { name: 'Adipose-like', parts: [['water', 0.95]], note: 'water scaled to 0.95 g/cm³' },
+    // Fat in a patient reads about -100 HU (the lessons teach this). Water scaled to 0.95 g/cm3 (the density of ICRU 44 adipose) reads only -50 HU, so this insert is
+    // water scaled to 0.90 g/cm3, which reads -100 HU at every tube potential. It is a substitute built to give the CT number of fat, not a fat composition (real fat is
+    // richer in hydrogen); its relative electron density is therefore 0.90, a little below that of fat (about 0.93 to 0.95).
+    adipose: { name: 'Adipose-like', parts: [['water', 0.90]], note: 'water scaled to 0.90 g/cm³ so that it reads about −100 HU, as fat does; not a fat composition' },
     lc05: { name: 'Water + 0.5%', parts: [['water', 1.005]], note: 'water scaled to 1.005 g/cm³' },
     lc10: { name: 'Water + 1%', parts: [['water', 1.01]], note: 'water scaled to 1.010 g/cm³' },
     muscle: { name: 'Muscle-like', parts: [['water', 1.05]], note: 'water scaled to 1.05 g/cm³' },
@@ -502,13 +505,17 @@
   }
   const ED_KEYS = ['air', 'lungin', 'lungex', 'adipose', 'water', 'muscle', 'trab', 'dense', 'bone'];
   function predictedCurve(kvp, filt) { return fitCurve(ED_KEYS.map(k => [expectedHU(k, kvp, filt, 20), red(k)])); }
-  // Typical CTDIvol per 100 mAs at 120 kV (approximate), scaled with the model's own air kerma per mAs.
+  /* THE CT DOSE ANCHOR (shared with the X-ray imaging lab, which scales its own CT dosimetry model to these two numbers at this reference): typical CTDIvol per 100 mAs
+   * of tube loading per rotation at 120 kV, pitch 1: 15 mGy in the 16 cm head phantom and 7.5 mGy in the 32 cm body phantom. They are typical of a modern multi-slice
+   * scanner, a teaching value of this program, not a measurement of any product and not a quotation. The value at other tube potentials and filtrations scales with this model's
+   * air kerma per mAs; CTDIvol = CTDIw / pitch, so a pitch of 1.5 gives two thirds of the value. mAs here is per rotation (the effective mAs is mAs divided by pitch). */
   const CTDI100 = { head: 15, body: 7.5 };
-  function ctdi(kvp, filt, mas, size) { return CTDI100[size || 'body'] * mas / 100 * spectrum(kvp, filt).kerma / spectrum(120, 8).kerma; }
+  const CTDI_REF = { kvp: 120, filt: 8, mas: 100, pitch: 1 };
+  function ctdi(kvp, filt, mas, size, pitch) { return CTDI100[size || 'body'] * mas / 100 * spectrum(kvp, filt).kerma / spectrum(120, 8).kerma / (pitch > 0 ? pitch : 1); }
 
   // ---------- presets ----------
   const DEF = { preset: 'water', phantom: 'water', metal: 'none', motion: 0, kvp: 120, filt: 8, mas: 200, ndet: 512, nproj: 720, sfov: 40, slice: 5, bowtie: true, noise: true, seed: 1, ring: false,
-    n: 384, fov: 0, cx: 0, cy: 0, kernel: 'shepp', bhc: true, mar: false, stepmode: false, ww: 400, wl: 40, tool: 'roi', rx: 0, ry: 0, rr: 2, py: 0, labels: true, tab: 'setup', len: 40, body: 'body',
+    n: 384, fov: 0, cx: 0, cy: 0, kernel: 'shepp', bhc: true, mar: false, stepmode: false, ww: 400, wl: 40, tool: 'roi', rx: 0, ry: 0, rr: 2, py: 0, labels: true, tab: 'setup', len: 40, pitch: 1, body: 'body',
     sbT: 'bone', sbL: 3, sbScan: 120, sbCal: 120, sbOff: 0 };
   const PRESETS = [
     { id: 'water', title: 'Water cylinder: the daily check', set: { phantom: 'water', sfov: 30, ww: 200, wl: 0, rr: 3 },
@@ -719,7 +726,7 @@
     V = null;
   }
   function usePreset(id, quiet) {
-    const p = PRESETS.find(x => x.id === id) || PRESETS[0], keep = { len: V.st.len, body: V.st.body, sbT: V.st.sbT, sbL: V.st.sbL, sbScan: V.st.sbScan, sbCal: V.st.sbCal, sbOff: V.st.sbOff };
+    const p = PRESETS.find(x => x.id === id) || PRESETS[0], keep = { len: V.st.len, pitch: V.st.pitch, body: V.st.body, sbT: V.st.sbT, sbL: V.st.sbL, sbScan: V.st.sbScan, sbCal: V.st.sbCal, sbOff: V.st.sbOff };
     for (const k of Object.keys(V.st)) delete V.st[k];
     Object.assign(V.st, DEF, keep, p.set, { preset: p.id });
     V.after = p.set.after || null;
@@ -834,7 +841,7 @@
     V.bNext.hidden = V.bPlay.hidden = !st.stepmode;
     V.tech.textContent = st.kvp + ' kV · ' + st.mas + ' mAs · ' + st.slice + ' mm · ' + (KERNELS[st.kernel] || KERNELS.shepp).name;
     if (V.wb.chips) V.wb.chips.setCurrent(st.preset);
-    V.t.ctdi.update({ value: ctdi(st.kvp, st.filt, st.mas, st.body), sub: st.body === 'head' ? '16 cm head phantom' : '32 cm body phantom' });
+    V.t.ctdi.update({ value: ctdi(st.kvp, st.filt, st.mas, st.body, st.pitch), sub: (st.body === 'head' ? '16 cm head phantom' : '32 cm body phantom') + ', pitch ' + fmt.fix(st.pitch, 2) });
   }
   function fitWorld() {
     const img = curImg();
@@ -1121,13 +1128,13 @@
   }
 
   function tabDose(box) {
-    const st = V.st, c = ctdi(st.kvp, st.filt, st.mas, st.body), b = h('div'), s = V.roi && isFinite(V.roi.sd) && V.img && st.noise && V.src !== 'own' ? V.roi.sd : NaN, S = v => set(v, 'view'), KV = [80, 100, 120, 140];
-    box.appendChild(sub('Dose indices (typical values)', [h('div', { class: 'ct-two' }, U.seg({ id: 'ct-body', label: 'Phantom for CTDI', items: [['head', 'Head, 16 cm'], ['body', 'Body, 32 cm']], value: st.body, onChange: v => S({ body: v }) }), U.number({ id: 'ct-len', label: 'Scan length', value: st.len, min: 1, max: 200, step: 1, unit: 'cm', onChange: v => S({ len: v }) })),
-      RO([['CTDIvol', fmt.sig(c, 3), 'mGy'], ['DLP', fmt.sig(c * st.len, 3), 'mGy·cm'], ['Noise in your region', isFinite(s) ? fmt.fix(s, 1) : '–', 'HU'], ['Air kerma per mAs against 120 kV', fmt.fix(spectrum(st.kvp, st.filt).kerma / spectrum(120, 8).kerma, 2)]]),
-      mkTable(['Tube potential', 'CTDIvol at ' + st.mas + ' mAs (mGy)', 'Relative'], KV.map(kv => [kv + ' kV', fmt.sig(ctdi(kv, st.filt, st.mas, st.body), 3), fmt.fix(ctdi(kv, st.filt, 100, st.body) / ctdi(120, st.filt, 100, st.body), 2)]), 'ct-ctdi-table'),
-      note('Typical and approximate: ' + CTDI100.head + ' mGy per 100 mAs in the 16 cm head phantom and ' + CTDI100.body + ' mGy per 100 mAs in the 32 cm body phantom at 120 kV, pitch 1. They scale in proportion to mAs, and with tube potential and filtration as this model’s air kerma per mAs does. Real scanners differ, some by a factor of two: use the value the scanner reports and check it against a measurement. DLP = CTDIvol × scan length.')]));
+    const st = V.st, c = ctdi(st.kvp, st.filt, st.mas, st.body, st.pitch), b = h('div'), s = V.roi && isFinite(V.roi.sd) && V.img && st.noise && V.src !== 'own' ? V.roi.sd : NaN, S = v => set(v, 'view'), KV = [80, 100, 120, 140];
+    box.appendChild(sub('Dose indices (typical values)', [h('div', { class: 'ct-two' }, U.seg({ id: 'ct-body', label: 'Phantom for CTDI', items: [['head', 'Head, 16 cm'], ['body', 'Body, 32 cm']], value: st.body, onChange: v => S({ body: v }) }), U.number({ id: 'ct-len', label: 'Scan length', value: st.len, min: 1, max: 200, step: 1, unit: 'cm', onChange: v => S({ len: v }) }), U.number({ id: 'ct-pitch', label: 'Pitch (helical)', value: st.pitch, min: 0.5, max: 2, step: 0.05, unit: '', onChange: v => S({ pitch: v }) })),
+      RO([['CTDIvol', fmt.sig(c, 3), 'mGy', 'pitch ' + fmt.fix(st.pitch, 2)], ['DLP', fmt.sig(c * st.len, 3), 'mGy·cm'], ['Noise in your region', isFinite(s) ? fmt.fix(s, 1) : '–', 'HU'], ['Air kerma per mAs against 120 kV', fmt.fix(spectrum(st.kvp, st.filt).kerma / spectrum(120, 8).kerma, 2)]]),
+      mkTable(['Tube potential', 'CTDIvol at ' + st.mas + ' mAs (mGy)', 'Relative'], KV.map(kv => [kv + ' kV', fmt.sig(ctdi(kv, st.filt, st.mas, st.body, st.pitch), 3), fmt.fix(ctdi(kv, st.filt, 100, st.body, st.pitch) / ctdi(120, st.filt, 100, st.body, st.pitch), 2)]), 'ct-ctdi-table'),
+      note('Typical and approximate: ' + CTDI100.head + ' mGy per 100 mAs in the 16 cm head phantom and ' + CTDI100.body + ' mGy per 100 mAs in the 32 cm body phantom at 120 kV, pitch 1: this is the anchor of the dose scale, typical of a modern multi-slice scanner and not any product’s value. The X-ray imaging lab’s CT dosimetry tab is scaled to the same two numbers. mAs is per rotation; CTDIvol = CTDIw ÷ pitch, so the pitch above divides the value (pitch 1.5 gives two thirds). The values scale in proportion to mAs, and with tube potential and filtration as this model’s air kerma per mAs does. Real scanners differ, some by a factor of two: use the value the scanner reports and check it against a measurement. DLP = CTDIvol × scan length.')]));
     const pts = [];
-    if (isFinite(s)) for (const m of [10, 25, 50, 100, 200, 400, 800]) pts.push([ctdi(st.kvp, st.filt, m, st.body), s * Math.sqrt(st.mas / m)]);
+    if (isFinite(s)) for (const m of [10, 25, 50, 100, 200, 400, 800]) pts.push([ctdi(st.kvp, st.filt, m, st.body, st.pitch), s * Math.sqrt(st.mas / m)]);
     box.appendChild(sub('The trade: noise against dose', [b, note('Anchored to the standard deviation in your region of interest in the current image, and continued as one over the square root of the dose. Halving the noise costs four times the dose; a thinner slice, or a sharper kernel, costs noise too. For a diagnostic examination the question is whether the noise hides the lowest-contrast thing you must see; for a planning CT, CT numbers that are right and an outline that is complete matter more than low noise.')]));
     chart('dose', b).set({ x: { label: 'CTDIvol (mGy)', name: 'CTDIvol', unit: 'mGy', min: 0 }, y: { label: 'Standard deviation (HU)', unit: 'HU', min: 0 }, series: [{ name: 'Noise, 1 / √dose', color: '--s1', pts: pts }], marks: isFinite(s) ? [{ x: c, label: st.mas + ' mAs' }] : [], label: 'Noise against dose', empty: 'Scan with quantum noise on and put the region of interest in something uniform.' });
   }
@@ -1333,6 +1340,6 @@
 
   BL.views.ct = { enter: enter, leave: leave };
   BL.ct = { volume: volumeOf, tfOf: tfOf, VOL: VOL, project: project, reconstruct: reconstruct, hu: hu, scan: scan, projector: projector, reconstructor: reconstructor, applyNoise: applyNoise, spectrum: spectrum, expectedHU: expectedHU, red: red, density: density,
-    phantom: phantom, profile: profile, wire: wire, fitCurve: fitCurve, redOf: redOf, predictedCurve: predictedCurve, ctdi: ctdi, bowtie: bowtieT, MATERIALS: MDEF, KERNELS: KERNELS, PHANTOMS: PH, PRESETS: PRESETS, state: () => V,
+    phantom: phantom, profile: profile, wire: wire, fitCurve: fitCurve, redOf: redOf, predictedCurve: predictedCurve, ctdi: ctdi, CTDI100: CTDI100, CTDI_REF: CTDI_REF, bowtie: bowtieT, MATERIALS: MDEF, KERNELS: KERNELS, PHANTOMS: PH, PRESETS: PRESETS, state: () => V,
     own: { image: ownImage, autoCentre: autoCentre, uniformity: uniformity, mtf: ownMtf, calibrate: calibrate, noiseMap: noiseMap, sample: samplePhantom, SAMPLE: SAMPLE, data: OWN, clear: clearOwn } };
 })();

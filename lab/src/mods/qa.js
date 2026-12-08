@@ -394,21 +394,22 @@
   }
   qa.gamma2d = function (ref, ev, o) {
     o = o || {};
-    const w = ref.w, hh = ref.h, R = ref.data, E = ev.data, S = gammaSetup(R, o), s = ref.px / S.dta, K = Math.ceil(S.cap / s), g = new Float32Array(w * hh);
+    // ref.py (optional) is the pixel height when it differs from the width ref.px; both in millimetres, as is o.dta
+    const w = ref.w, hh = ref.h, R = ref.data, E = ev.data, S = gammaSetup(R, o), s = ref.px / S.dta, sy = (ref.py || ref.px) / S.dta, sm = Math.min(s, sy), K = Math.ceil(S.cap / sm), g = new Float32Array(w * hh);
     let np = 0, ne = 0, gm = 0, gs = 0;
     for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) {
       const k = j * w + i, r = R[k];
       if (!(S.mx > 0) || r < S.cut) { g[k] = NaN; continue; }
       const del = S.ddf * (o.local ? Math.max(r, 1e-9 * S.mx) : S.norm); let best = (E[k] - r) / del; best *= best;
       for (let ring = 0; ring <= K && best > 0; ring++) {
-        if (ring * s * ring * s >= best) break;                      // nothing further out can be closer
+        if (ring * sm * ring * sm >= best) break;                    // nothing further out can be closer
         const c0 = i - ring - 1, c1 = i + ring, r0 = j - ring - 1, r1 = j + ring;
         for (let cj = r0; cj <= r1; cj++) {
           if (cj < 0 || cj >= hh - 1) continue;
           const edge = cj === r0 || cj === r1;
           for (let ci = c0; ci <= c1; ci += edge ? 1 : c1 - c0) {
             if (ci < 0 || ci >= w - 1) continue;
-            const x0 = (ci - i) * s, y0 = (cj - j) * s, x1 = x0 + s, y1 = y0 + s, q = cj * w + ci;
+            const x0 = (ci - i) * s, y0 = (cj - j) * sy, x1 = x0 + s, y1 = y0 + sy, q = cj * w + ci;
             const z00 = (E[q] - r) / del, z10 = (E[q + 1] - r) / del, z01 = (E[q + w] - r) / del, z11 = (E[q + w + 1] - r) / del;
             let v = tri2(x0, y0, z00, x1, y0, z10, x1, y1, z11); if (v < best) best = v;
             v = tri2(x0, y0, z00, x0, y1, z01, x1, y1, z11); if (v < best) best = v;

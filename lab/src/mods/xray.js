@@ -130,7 +130,25 @@
   }
   /* The spectrum leaving the tube window, in photons per electron into all directions. o: { anode: 'W' | 'Mo' | 'Rh' | 'Ag', kvp, angle (degrees),
    * ripple (per cent: the potential is spread evenly between kvp and kvp (1 - ripple / 100)), psi (emission direction from the target face; default the anode angle) } */
+  /* Absolute output calibration, one factor per anode material (the model's first-principles output is low by these factors, so they are applied and shown, not hidden).
+   * W: the generic measured tube output of eight clinical radiography systems at 100 cm, inherent filtration, Table 27 of A. Pechoultre de Lamartinie, "Modelling tube output
+   *    for medical x-ray systems depending on tube potential and filtration", Diplomarbeit, TU Wien / Medical University of Vienna, 2018 (repositum.tuwien.at, read 7 Dec 2026):
+   *    8.75, 17.6, 27.7, 39.1, 52.8, 65.1, 95.2, 114.4 and 133.8 uGy/mAs at 40, 50, 60, 70, 81, 90, 110, 121 and 133 kV (the 102 kV value, 75.1, is flagged low in that work).
+   *    The ratio of those values to this model with 2.5 mm Al, 12 degrees and no ripple is 2.08 at every one of those potentials (2.06 to 2.09), so the model's kilovoltage
+   *    dependence is right and the fault is a constant normalisation. Total filtration of the measured systems is not stated; the thesis uses 2.5 mm Al as typical.
+   * Mo: Figure 2.1 of M. Assiamah, "Dosimetric techniques for mammography mass screening programs", MSc thesis, University of the Witwatersrand, 2006 (hdl.handle.net/10539/161,
+   *    read 7 Dec 2026): tube output at 1 m of a 3-phase Mo/Mo unit (0.8 mm Be, 0.03 mm Mo, compression plate in the beam, HVL 0.35 mm Al at 28 kV), read off the plotted points:
+   *    21, 25, 29.5, 34, 39, 44 and 54 uGy/mAs at 25, 26, 27, 28, 29, 30 and 32 kV (each +-1 on the plot, error bars about +-3). The ratio to this model is 4.6 to 4.8 at every potential.
+   * Rh and Ag are given the Mo factor: no output was read for them (an assumption). The factor for W at mammography potentials is taken from the radiography values (not read below 40 kV).
+   * Cause: not isolated. The factors do not depend on kilovoltage, so the shape of the spectrum is not the problem. The candidates are the engine's radiative stopping power for
+   * tungsten at tens of keV (a screened Born formula; at 100 keV the radiative to collision ratio is 0.0061 here against about 0.009 from the textbook rule Z E / 820 000 as quoted in Radiology Key,
+   * "X-ray production, tubes, and generators", read 7 Dec 2026), the isotropic-emission step in kermaPerMAs, and for Mo the line strength. This file cannot test them separately. */
+  const OUT_CAL = { W: 2.08, Mo: 4.72, Rh: 4.72, Ag: 4.72 };
   function tube(o) {
+    const raw = tubeRaw(o), c = OUT_CAL[o.anode || 'W'] || OUT_CAL.W;
+    return Object.assign({}, raw, { w: Array.from(raw.w, v => v * c), kLines: raw.kLines * c, cal: c });
+  }
+  function tubeRaw(o) {
     const an = o.anode || 'W', kvp = clamp(+o.kvp || 80, 20, 150), ang = clamp(o.angle === undefined ? 12 : +o.angle, 5, 30), psi = o.psi === undefined ? ang : o.psi;
     const rip = clamp((+o.ripple || 0) / 100, 0, 0.9);
     if (rip < 0.005) return tubeOne(an, kvp, psi);
@@ -162,7 +180,7 @@
     for (const a of o.add || []) s = filter(s, a[0], +a[1] || 0);
     s.kvp = +o.kvp; return s;
   }
-  // Air kerma (uGy) at `dist` cm from the focus on the axis, per mAs (isotropic emission assumed: the real thick-target emission is anisotropic)
+  // Air kerma (uGy) at `dist` cm from the focus on the axis, per mAs (isotropic emission assumed: the real thick-target emission is anisotropic). The spectrum already carries OUT_CAL.
   function kermaPerMAs(spec, dist) {
     const K = BL.kv.kerma(spec, 'air');          // keV cm2/g per electron into 4 pi
     return K * KEV_J * 1000 * ELEC_PER_MAS / (4 * Math.PI * (dist || 100) * (dist || 100)) * 1e6;
@@ -455,7 +473,7 @@
   const CTCFG = { kvp: 120, mas: 200, N: 64, T: 0.625, pitch: 1, L: 40, phantom: 'body', add: 5, angle: 10, sid: 60, ripple: 0, scatterLen: 1 };
   /* CTDI100 (mGy) at the centre and the periphery of a PMMA phantom for one rotation: the free-in-air air kerma at the isocentre times the dose in the phantom per
    * unit air kerma (engine tables, spectrum-weighted) times the share collected by a 100 mm chamber. */
-  function ctdi(cfg) {
+  function ctdiModel(cfg) {
     const c = Object.assign({}, CTCFG, cfg), ph = CT_PH[c.phantom] || CT_PH.body, B = c.N * c.T, R = ph.d / 2;
     const bm = beam({ anode: 'W', kvp: c.kvp, angle: c.angle, ripple: c.ripple, inh: 2.5, add: [['aluminium', c.add]] });
     const K1m = kermaPerMAs(bm, 100), Kair = K1m * Math.pow(100 / c.sid, 2) * c.mas / 1000;      // mGy per rotation at the isocentre
@@ -470,6 +488,23 @@
     const ec = collect(B, lam, sc), ep = collect(B, lam, sp);
     const cc = Kair * rc * ec, cp = Kair * rp * ep, w = cc / 3 + 2 * cp / 3, vol = w / c.pitch, dlp = vol * c.L;
     return { Kair: Kair, Rc: rc, Rp: rp, sc: sc, sp: sp, ec: ec, ep: ep, ctdic: cc, ctdip: cp, ctdiw: w, ctdivol: vol, dlp: dlp, ctdiInfC: Kair * rc, ctdiInfP: Kair * rp, B: B, hvl: hvlAl(bm).hvl1, meanE: meanEnergy(bm), cfg: c, beam: bm };
+  }
+  /* The CT dose anchor. The CT simulator (ct.js) holds the typical CTDIvol per 100 mAs at 120 kV and pitch 1 (15 mGy head, 7.5 mGy body: BL.ct.CTDI100). This model is scaled to
+   * the same two numbers at that reference technique (CTCFG defaults: 64 x 0.625 mm, 5 mm Al added, 100 mAs, pitch 1), by one factor per phantom, so that the two pages cannot give
+   * different answers for the same scan. The factor is the first-principles model's shortfall at the reference (it has no bow-tie filter and uses a spectrum of this program). The
+   * dependence on kV, filtration, collimation, mAs and pitch still comes from this model. The anchor is typical of a modern scanner, not any product's value. */
+  const anchorCache = {};
+  function ctAnchor(phantom) {
+    const A = BL.ct && BL.ct.CTDI100;
+    if (!A || !(A[phantom] > 0)) return 1;
+    const key = phantom + '|' + A[phantom];
+    if (anchorCache[key]) return anchorCache[key];
+    const r = ctdiModel({ phantom: phantom, mas: 100, pitch: 1 });
+    return (anchorCache[key] = A[phantom] / r.ctdivol);
+  }
+  function ctdi(cfg) {
+    const r = ctdiModel(cfg), f = ctAnchor(r.cfg.phantom);
+    return Object.assign(r, { anchor: f, ctdic: r.ctdic * f, ctdip: r.ctdip * f, ctdiw: r.ctdiw * f, ctdivol: r.ctdivol * f, dlp: r.dlp * f, ctdiInfC: r.ctdiInfC * f, ctdiInfP: r.ctdiInfP * f });
   }
   // Readings of a 100 mm pencil chamber in the phantom: the mean of n readings each with a random relative error (sd) in mGy cm, and the CTDI100 it gives
   function pencilReadings(true100, B, n, sd, seed) {
@@ -549,12 +584,12 @@
     return { centre: c, rois: res, uniformity: (mx - mn) / (mx + mn), maxDev: Math.max(...means.map(m => Math.abs(m - c.mean) / c.mean)), side: side };
   }
 
-  BL.xray = { mat: mat, breast: breast, tube: tube, filter: filter, transmit: transmit, beam: beam, kermaPerMAs: kermaPerMAs, fluencePerUGy: fluencePerUGy, meanEnergy: meanEnergy, hvlAl: hvlAl, heel: heel, radEnergy: radEnergy,
+  BL.xray = { mat: mat, breast: breast, tube: tube, OUT_CAL: OUT_CAL, filter: filter, transmit: transmit, beam: beam, kermaPerMAs: kermaPerMAs, fluencePerUGy: fluencePerUGy, meanEnergy: meanEnergy, hvlAl: hvlAl, heel: heel, radEnergy: radEnergy,
     ANODE: ANODE, sprModel: sprModel, gridT: gridT, mismatch: mismatch, bucky: bucky, GRID_DEF: GRID_DEF, DETECTORS: DETECTORS, absorb: absorb, detectorFigures: detectorFigures, pixelNoise: pixelNoise, eiOf: eiOf, diOf: diOf,
     PATIENTS: PATIENTS, HABITUS: HABITUS, patientCols: patientCols, RCFG: RCFG, chain: chain, roseSNR: roseSNR, massThick: massThick,
     FLUORO: FLUORO, FL_RATE: FL_RATE, FL_CINE: FL_CINE, fluoroRate: fluoroRate, skinMap: skinMap, torsoR: torsoR, staffRate: staffRate, skinField: skinField,
     MAMMO_COMBOS: MAMMO_COMBOS, MCFG: MCFG, mammoBeam: mammoBeam, dgn: dgn, mammo: mammo, mammoVsThickness: mammoVsThickness, scatterJob: scatterJob,
-    CT_PH: CT_PH, CTCFG: CTCFG, ctdi: ctdi, collect: collect, primaryFrac: primaryFrac, pencilReadings: pencilReadings, ctdiFromReadings: ctdiFromReadings, ssdeFactor: ssdeFactor, SSDE204: SSDE204, KFACT: KFACT, waterEquivDiameter: waterEquivDiameter,
+    CT_PH: CT_PH, CTCFG: CTCFG, ctdi: ctdi, ctdiModel: ctdiModel, ctAnchor: ctAnchor, collect: collect, primaryFrac: primaryFrac, pencilReadings: pencilReadings, ctdiFromReadings: ctdiFromReadings, ssdeFactor: ssdeFactor, SSDE204: SSDE204, KFACT: KFACT, waterEquivDiameter: waterEquivDiameter,
     analyseOutput: analyseOutput, analyseHVL: analyseHVL, analyseCTDI: analyseCTDI, analyseFlat: analyseFlat, state: null };
   // ====================================================================================================== the page
   const ui = BL.ui;
@@ -628,11 +663,11 @@
     ct: 'Measure CTDI100 with a pencil chamber in head and body phantoms, build CTDIw, CTDIvol and DLP, and see where the CTDI phantom stops describing the patient: size-specific dose and effective dose.',
   };
   const LIMITS = {
-    tube: 'The tungsten spectrum is this program’s model (Kramers cross-section, the engine’s stopping power, K lines approximate); molybdenum, rhodium and silver use a simpler Kramers model with typical line strengths. Absolute output assumes isotropic emission and takes the radiation yield from the engine’s stopping powers; real tubes differ by tens of per cent. Use it for shapes, trends and orders of magnitude, never to predict a real unit.',
+    tube: 'The tungsten spectrum is this program’s model (Kramers cross-section, the engine’s stopping power, K lines approximate); molybdenum, rhodium and silver use a simpler Kramers model with typical line strengths. Absolute output: from first principles (isotropic emission, radiation yield from the engine’s stopping powers) this model gave 2.1 times too little air kerma for tungsten and 4.7 times too little for molybdenum when set against published measurements, with the same ratio at every tube potential. The output shown is therefore multiplied by 2.08 (tungsten) or 4.72 (molybdenum; also used for rhodium and silver, which were not measured), which fits the generic output of eight clinical radiography systems at 40 to 133 kV (TU Wien thesis, 2018) and one 3-phase Mo/Mo mammography unit at 25 to 32 kV (Witwatersrand thesis, 2006), read from its plot to about ±10 %. The cause of the shortfall was not isolated. Real tubes differ from each other by tens of per cent (the eight systems differ by up to about ±20 % from the generic value at a given potential), so use the output as typical, for shapes and trends, never to predict a real unit.',
     radio: 'Scatter, grid and detector figures are teaching models with typical settings (marked "typical"); the attenuation of the patient slabs uses NIST tables. The exposure index is this program’s formula in the manner of the exposure-index standards, not a vendor index. Patient columns are uniform slabs, so there is no anatomy.',
     fluoro: 'The automatic dose rate control, the receptor kerma targets and the scatter at 1 m are teaching settings, not those of a real system. Skin dose is the air kerma at the reference point moved to the skin with the inverse-square law, table attenuation and a typical backscatter factor; it is an estimate in the way a clinical peak skin dose estimate is, with no patient model.',
-    mammo: 'Mean glandular dose uses the primary beam in a homogeneous breast built from NIST adipose and breast tissue tables, with the glandular tissue extrapolated from them (an assumption stated on the page). Scatter in the breast can be added from this program’s Monte Carlo engine in water. Published conversion-factor tables were not read for this page, so the numbers are not interchangeable with a protocol’s tables.',
-    ct: 'The dose in the phantoms comes from this program’s Monte Carlo engine, one photon energy at a time, without a bow-tie filter; the collection of scatter by a 100 mm chamber uses a decay-length assumption. CTDI describes a scanner in a plastic phantom, not the dose to any patient. Conversion factors are those of AAPM Reports 204 and 96 where marked.',
+    mammo: 'Mean glandular dose uses the primary beam in a homogeneous breast built from NIST adipose and breast tissue tables, with the glandular tissue extrapolated from them (an assumption stated on the page). Scatter in the breast is not in the result unless you run it from the engine (in water): without it the dose per unit air kerma is about a quarter low (0.155 here at 60 mm and 29 kV against 0.205 derived from the published ESAK and MGD of a Mo/Mo unit for 50 mm PMMA). The tube output carries the calibration to measurements described on the Tube tab (a factor of 4.72 for molybdenum). The mean glandular dose for a 60 mm breast at 29 kV and about 100 mAs is 1.7 mGy here against 1.9 mGy for 50 mm of PMMA on a published unit, and the European screening guidelines (as reproduced in a Volpara white paper, 2014) give an acceptable level of 2.5 mGy and an achievable level of 2.0 mGy for 45 mm PMMA. Published conversion-factor tables were not read for this page, so the numbers are not interchangeable with a protocol’s tables.',
+    ct: 'The dose in the phantoms comes from this program’s Monte Carlo engine, one photon energy at a time, without a bow-tie filter; the collection of scatter by a 100 mm chamber uses a decay-length assumption. CTDI describes a scanner in a plastic phantom, not the dose to any patient. The dose scale is the one of the CT simulator: its typical CTDIvol of 15 mGy (head, 16 cm) and 7.5 mGy (body, 32 cm) per 100 mAs per rotation at 120 kV and pitch 1 is the anchor (typical of a modern scanner, not any product), and this model is scaled to it at that technique (by 1.53 for the head and 1.31 for the body); the two pages agree there and to within about 15 % from 80 to 140 kV. Conversion factors are those of AAPM Reports 204 and 96 where marked.',
   };
   BL.addRefs({
     aapm204: { kind: 'report', free: true, checked: true, cite: 'American Association of Physicists in Medicine (2011). Size-specific dose estimates (SSDE) in pediatric and adult body CT examinations. Report of AAPM Task Group 204. AAPM Report No. 204.' },
@@ -1409,7 +1444,7 @@
       'Scatter at 1 m is taken as 1 in 1000 of the incident air kerma for a 400 cm² field at 90° (typical order, for teaching); the apron transmission is computed from the NIST data for lead with the beam hardened by 10 cm of tissue.'],
     mammo: ['The spectrum is built as on the Tube tab (anode, 0.8 mm beryllium window, filter, 2 mm compression paddle of PMMA). The mean glandular dose is the incident air kerma times DgN, and DgN is computed here: the energy fluence of the primary beam averaged through the breast, times the energy-absorption coefficient of glandular tissue, divided by the incident air kerma. Published tables of conversion factors for breast composition and thickness (the usual method of protocols) were not read for this page, so the numbers are this program’s, not a protocol’s.',
       'Adipose and a 50 % breast mixture come from the NIST ICRU 44 tables; glandular tissue is two times the breast values minus adipose, a linear extrapolation that assumes the breast row is 50 % glandular by mass. Scatter inside the breast is added, if you run it, from the engine’s dose in a water slab divided by the primary dose in the same slab.'],
-    ct: ['The dose in the phantom per unit air kerma in free air was computed with this program’s Monte Carlo engine for eight photon energies in the 16 cm and 32 cm PMMA cylinders (a parallel beam, wide along z, no bow-tie, dose averaged over all view directions; coherent scattering removed from the PMMA table). The beam spectrum weights these values. A 100 mm chamber collects the primary beam and a part of the scatter, which is modelled as an exponential tail of 30 mm (head) or 50 mm (body) decay length (an assumption of this program).',
+    ct: ['The dose in the phantom per unit air kerma in free air was computed with this program’s Monte Carlo engine for eight photon energies in the 16 cm and 32 cm PMMA cylinders (a parallel beam, wide along z, no bow-tie, dose averaged over all view directions; coherent scattering removed from the PMMA table). The beam spectrum weights these values; the result is then scaled to the typical CTDIvol of the CT simulator at 120 kV, 100 mAs and pitch 1 (see the limits above). A 100 mm chamber collects the primary beam and a part of the scatter, which is modelled as an exponential tail of 30 mm (head) or 50 mm (body) decay length (an assumption of this program).',
       'CTDIw = CTDIc / 3 + 2 CTDIp / 3; CTDIvol = CTDIw / pitch; DLP = CTDIvol × length. The size-specific dose estimate multiplies CTDIvol by the factor of AAPM Report 204 (Table 1A, effective diameter, 32 cm phantom). The water-equivalent diameter is taken from a CT simulator image as 2 √(A_w / π), with A_w the sum over the body of (HU / 1000 + 1) times the pixel area; the factors of AAPM Report 220, which are given for this diameter, were not read for this page. The effective dose estimate is k × DLP with the adult k factors of AAPM Report 96, Table 3.'],
   };
   const BUILD = { tube: tubeTab, radio: radioTab, fluoro: fluoroTab, mammo: mammoTab, ct: ctPage };

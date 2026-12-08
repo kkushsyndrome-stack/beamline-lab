@@ -26,7 +26,7 @@
       for (const L of G.LEVELS) { const s = P[L.id] || 0; got += s; if (s) passed++; if (s === 3) three++; }
       const wrap = h('div', { class: 'wrap stack', id: 'challenges' });
       root.appendChild(wrap);
-      wrap.appendChild(h('header', { class: 'wb-head' }, h('div', { class: 'wb-head-main' }, h('div', { class: 'wb-eyebrow', text: 'Assess' }), h('h2', { class: 'wb-title', text: 'Challenges' }),
+      wrap.appendChild(h('header', { class: 'wb-head' }, h('div', { class: 'wb-head-main' }, h('div', { class: 'wb-eyebrow', text: 'Assess' }), h('h1', { class: 'wb-title', text: 'Challenges' }),
         h('p', { class: 'wb-purpose', text: 'Twenty-four design problems where you build the answer: shields, filters, collimators, magnets, range shifters, detectors. Every material has a cost, a test fires the beam and measures the goals, and the cheapest designs that pass earn three stars.' }))));
       wrap.appendChild(U.tiles([U.tile({ id: 'chl-tile-stars', label: 'Stars', value: got + ' of ' + 3 * G.LEVELS.length }), U.tile({ id: 'chl-tile-passed', label: 'Challenges passed', value: passed + ' of ' + G.LEVELS.length }), U.tile({ id: 'chl-tile-three', label: 'At three stars', value: String(three) })]));
       const strip = U.missionStrip ? U.missionStrip('challenges') : null; if (strip) wrap.appendChild(strip);

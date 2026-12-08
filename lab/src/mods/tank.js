@@ -418,7 +418,7 @@
     { id: 'tank-dmax', section: 'tank', title: 'Measure dmax of a 6 MV beam', level: 1, preset: 'pdd6',
       goal: 'Scan the 6 MV depth dose, then read the depth of maximum dose. It counts when your scan agrees with the beam data to 2 mm.',
       steps: ['Guess the dose at 10 cm', 'Run the scan', 'Read dmax in the tiles'], hint: 'A chamber is large, so apply the effective-point shift (it is on by default).',
-      learn: 'Photon dose peaks where electrons set in motion upstream stop building up: for 6 MV that is about 1.5 cm. A chamber reads the dose half a radius upstream of its centre, so the curve must be shifted to be right.',
+      learn: 'Photon dose peaks where electrons set in motion upstream stop building up: for 6 MV that is about 1.5 cm. A cylindrical chamber in a photon beam reads the dose about 0.6 of its cavity radius upstream of its centre (0.5 of the radius in an electron beam), so the curve must be shifted to be right.',
       stars: ['Scan done', 'dmax within 2 mm of the beam data', 'Your guess of the dose at 10 cm was within 3 points'] },
     { id: 'tank-small', section: 'tank', title: 'Catch the small-field error', level: 2, preset: 'small',
       goal: 'Scan a 1 × 1 cm profile with a large chamber and again with a small detector. The small detector must give the narrower penumbra and the width nearer the truth.',
@@ -629,8 +629,12 @@
     if (p.fault) newFault(Math.floor(Math.random() * 16), true);
     S.showTruth = !p.fault;
     rebuild();
-    const list = [S.cfg].concat((p.extra || []).map(x => Object.assign({}, S.cfg, x)));
-    runList(list);
+    // A preset only sets the tank up. It never scans by itself: a scan the trainee did not start must not read as a result
+    // (or earn a mission star). The page says what to press, and what the preset wants compared.
+    S.done = false; S.running = false; S.last = null; ui.res = null;
+    drawIdle(); setRunBtn(); renderResults();
+    const more = (p.extra || []).map(x => (DET[x.det] ? DET[x.det].name.split(',')[0].toLowerCase() : x.det));
+    setProbe('Nothing scanned yet. Press Run scan' + (more.length ? ', then change the detector to the ' + more.join(' and the ') + ' and scan again to compare' : '') + '.');
   }
   function newFault(seed, keep) {
     const f = FAULTS[seed % FAULTS.length], sign = (seed >> 3) & 1 ? 1 : -1, m = f.make(sign);
@@ -640,16 +644,22 @@
     if (!keep) { S.log = []; rebuild(); drawIdle(); }
   }
 
-  // run one or more scans; all but the last are instant
-  function runList(list) {
-    list.forEach((c, i) => { if (i < list.length - 1) addResult(scan(Object.assign({}, c, { seed: (c.seed || 1) + i })), true); });
-    startScan(list[list.length - 1]);
+  // The mission, and the run of it, that is live when a scan starts. A scan earns mission credit only if it was started
+  // while that mission was active and the mission has not been restarted since (BL.missions keeps the run's start time).
+  function missionRun() {
+    try {
+      const id = BL.missions && BL.missions.active && BL.missions.active(); if (!id) return null;
+      const s = BL.store.get(BL.missions.KEY || 'missions', null), e = s && s.m && s.m[id];
+      return { id: id, r: e && e.r ? e.r : 0 };
+    } catch (err) { return null; }
   }
+  function counts(res, id) { const m = res && res.mission, now = m ? missionRun() : null; return !!(m && now && m.id === id && now.id === id && now.r === m.r); }
   function startScan(cfg) {
     stopAnim();
     cfg = Object.assign({}, cfg, { hidden: S.cfg.hidden });
     let res;
     try { res = scan(cfg); } catch (err) { BL.toast('That set-up cannot be scanned: ' + err.message); S.running = false; setRunBtn(); return; }
+    res.mission = missionRun();
     S.done = false; S.stale = false; S.running = true; ui.selected = null; if (ui.sampleBox) BL.clear(ui.sampleBox); ui.res = res; ui.sim = 0; ui.last = 0; ui.shown = 0;
     ui.predGiven = null; ui.predOK = false; if (ui.pred) { try { ui.predGiven = W3.num(ui.pred.value()); } catch (e) { ui.predGiven = null; } }
     if (reduced()) { finish(res); return; }
@@ -713,7 +723,7 @@
       if (W3.num(actual) !== null) { try { ui.pred.reveal(actual); } catch (e) { /* ignore */ } ui.predOK = Math.abs(ui.predGiven - actual) <= (k === 'd10' ? 3 : 0.15); }
       ui.predGiven = null;
     }
-    if (res.kind === 'pdd' && bid === 'x6' && !S.fault && isFinite(A.dmax) && isFinite(T.dmax)) {
+    if (res.kind === 'pdd' && bid === 'x6' && !S.fault && isFinite(A.dmax) && isFinite(T.dmax) && counts(res, 'tank-dmax')) {
       const close = Math.abs(A.dmax - T.dmax) <= 0.2;
       W3.step('tank-dmax', 0); W3.step('tank-dmax', 1); W3.step('tank-dmax', 2);
       W3.done('tank-dmax', { stars: W3.stars(1 + (close ? 1 : 0) + (close && ui.predOK ? 1 : 0)), value: A.dmax, unit: 'cm', note: 'dmax ' + fmt.fix(A.dmax, 2) + ' cm against ' + fmt.fix(T.dmax, 2) + ' cm in the beam data' });
@@ -723,8 +733,8 @@
   }
   const SMALLDET = { micro: 1, diode: 1, sdiode: 1, diamond: 1, scint: 1 };
   function smallCheck() {
-    const big = S.log.filter(r => r.kind === 'prof' && r.e.fx <= 1.5 && !SMALLDET[r.det.id] && r.det.id !== 'pp');
-    const small = S.log.filter(r => r.kind === 'prof' && r.e.fx <= 1.5 && SMALLDET[r.det.id]);
+    const big = S.log.filter(r => r.kind === 'prof' && r.e.fx <= 1.5 && !SMALLDET[r.det.id] && r.det.id !== 'pp' && counts(r, 'tank-small'));
+    const small = S.log.filter(r => r.kind === 'prof' && r.e.fx <= 1.5 && SMALLDET[r.det.id] && counts(r, 'tank-small'));
     if (big.length) W3.step('tank-small', 0);
     if (small.length) W3.step('tank-small', 1);
     if (!big.length || !small.length) { W3.progress('tank-small', big.length || small.length ? 0.5 : 0, 'One more scan with the other kind of detector'); return; }
@@ -733,7 +743,7 @@
     W3.done('tank-small', { stars: W3.stars((narrower ? 2 : 1) + (narrower && near ? 1 : 0)), value: sm.analysis.pen, unit: 'cm', note: 'Penumbra ' + fmt.fix(sm.analysis.pen, 2) + ' cm with the ' + sm.det.name.split(',')[0].toLowerCase() + ' against ' + fmt.fix(b.analysis.pen, 2) + ' cm with the ' + b.det.name.split(',')[0].toLowerCase() });
   }
   function electronCheck(res) {
-    if (!res || res.kind !== 'pdd' || res.beam.kind !== 'electron' || !res.doseAnalysis) return;
+    if (!res || res.kind !== 'pdd' || res.beam.kind !== 'electron' || !res.doseAnalysis || !counts(res, 'tank-electron')) return;
     W3.step('tank-electron', 0);
     if (!S.convert) { W3.done('tank-electron', { stars: 1, note: 'Now switch on Convert ionisation to dose' }); return; }
     W3.step('tank-electron', 1);
@@ -867,6 +877,8 @@
     const beamItems = (() => { const fam = { photon: [], electron: [] }; for (const m of BL.beams.list()) (m.kind === 'electron' ? fam.electron : fam.photon).push([m.id, m.name]); return [{ group: 'Photons', items: fam.photon }, { group: 'Electrons', items: fam.electron }].filter(g => g.items.length); })();
     el.appendChild(ux.group('Beam and field', [
       ux.select({ id: 'tank-beam', label: 'Beam', items: beamItems, value: c.beam, onChange: v => { S.cfg.beam = v; const bm = beamOf(v); S.cfg.ssd = bm.ssd0 || 100; if (bm.kind === 'electron' && S.cfg.type === 'tpr') S.cfg.type = 'pdd'; changed(true); } }),
+      // the beam list names machines, so the statement about names travels with it
+      ux.notice({ id: 'tank-notice', textId: 'tank-notice-text', open: true }),
       ux.slider({ id: 'tank-fx', label: 'Field size, X (crossline)', min: 0.5, max: 40, step: 0.1, log: true, value: c.fx, unit: 'cm', decimals: 1, onChange: setKey('fx', false) }),
       ux.slider({ id: 'tank-fy', label: 'Field size, Y (inline)', min: 0.5, max: 40, step: 0.1, log: true, value: c.fy, unit: 'cm', decimals: 1, onChange: setKey('fy', false) }),
     ], { hint: 'Field sizes are set at the isocentre distance (' + fmt.sig(e.sad, 3) + ' cm).' }));
@@ -1011,7 +1023,7 @@
     else if (F.guessed) msg.appendChild(ux.callout(F.guessed === F.id ? 'good' : 'warn', F.guessed === F.id ? 'Correct. ' + def.name + '. Tries: ' + F.tries + '.' : 'Not that one. Look again at what changes with depth, with detector, and with scan direction.'));
     ui.fault.appendChild(ux.panel('Find the fault', [h('p', { class: 'prose', text: 'The tank has one set-up error that you cannot see in the controls. Scan, compare with the beam data and with each other, and name the error. The true curve is hidden until you reveal the answer.' }),
       h('div', { class: 'row', style: 'align-items:flex-end' }, h('div', { class: 'grow', style: 'flex:1 1 240px' }, sel),
-        ux.button({ id: 'tank-fault-check', label: 'Check', kind: 'primary', onClick: () => { const v = sel.value; if (!v) { BL.toast('Choose a diagnosis first.'); return; } F.guessed = v; F.tries++; renderFault(); if (v === F.id && !F.revealed) W3.done('tank-fault', { stars: W3.stars(1 + (F.tries <= 2 ? 1 : 0) + (F.tries <= 2 && !F.hinted ? 1 : 0)), value: F.tries, unit: F.tries === 1 ? 'try' : 'tries', note: 'Found: ' + def.name }); } }),
+        ux.button({ id: 'tank-fault-check', label: 'Check', kind: 'primary', onClick: () => { const v = sel.value; if (!v) { BL.toast('Choose a diagnosis first.'); return; } F.guessed = v; F.tries++; renderFault(); const live = missionRun(), scanned = S.log.some(r => counts(r, 'tank-fault')); if (v === F.id && !F.revealed && live && live.id === 'tank-fault' && !scanned) BL.toast('That is the right fault, but the mission counts only after you have run a scan yourself.'); if (v === F.id && !F.revealed && scanned) W3.done('tank-fault', { stars: W3.stars(1 + (F.tries <= 2 ? 1 : 0) + (F.tries <= 2 && !F.hinted ? 1 : 0)), value: F.tries, unit: F.tries === 1 ? 'try' : 'tries', note: 'Found: ' + def.name }); } }),
         ux.button({ id: 'tank-fault-hint', label: 'Hint', onClick: () => { F.hinted = true; BL.toast(def.hint); const m = BL.$('tank-fault-msg'); if (m && !F.revealed) m.appendChild(h('p', { class: 'small muted', text: 'Hint: ' + def.hint })); } }),
         ux.button({ id: 'tank-fault-reveal', label: 'Reveal', onClick: () => { F.revealed = true; S.showTruth = true; const t = BL.$('tank-truth'); if (t) t.checked = true; renderFault(); renderResults(); if (S.last) drawChart(S.last); } }),
         ux.button({ id: 'tank-fault-new', label: 'New fault', kind: 'quiet', onClick: () => { stopAnim(); S.running = false; const sd = Math.floor(Math.random() * 16); S.cfg = Object.assign({}, DEF, { det: 'thimble', seed: seed0(), hidden: null }); newFault(sd, true); S.log = []; S.last = null; ui.res = null; rebuild(); renderResults(); drawIdle(); } })),

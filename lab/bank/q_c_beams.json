@@ -261,7 +261,7 @@
    "It is close to 100% for all energies because the dose maximum is at the surface"
   ],
   "a": 2,
-  "x": "Electrons scatter in the first millimetres of tissue and the build-up is only partial, so the surface dose is high, from about 75% to 95% of the maximum depending on energy (typically 81% at 6 MeV rising to 96% at 18 MeV). It rises with energy because higher-energy electrons are scattered through smaller angles, so the broad-beam fluence changes less. The low values describe photons, where skin sparing is real. The maximum is not at the surface; it lies at a depth that depends on energy and beam design."
+  "x": "Electrons scatter in the first millimetres of tissue and the build-up is only partial, so the surface dose is high, from about 75% to 95% of the maximum, depending on energy and beam design. It rises with energy because higher-energy electrons are scattered through smaller angles, so the broad-beam fluence changes less. The low values describe photons, where skin sparing is real. The maximum is not at the surface; it lies at a depth that depends on energy and beam design."
  },
  {
   "id": "bem-010",
@@ -345,7 +345,7 @@
    "12.2 MeV"
   ],
   "a": 3,
-  "x": "Ep,0 = 0.22 + 1.98 × 6.0 + 0.0025 × 36 = 12.19 MeV, so about 12.2 MeV, in line with the rule that Rp is about E/2. A coefficient of 1.09 in place of 1.98 (a misprint that appears in one place in the literature) gives 6.9 MeV, which is half the nominal energy for this range. Multiplying by 2.33 MeV/cm gives 14.0 MeV, but that constant applies to R50 and gives the mean energy, not the most probable energy from Rp. Multiplying Rp by 1.5 has no basis."
+  "x": "Ep,0 = 0.22 + 1.98 × 6.0 + 0.0025 × 36 = 12.19 MeV, so about 12.2 MeV, in line with the rule that Rp is about E/2. A slip in the linear coefficient, 1.09 in place of 1.98, gives 0.22 + 1.09 × 6.0 + 0.09 = 6.9 MeV, which is about half the energy that the range implies. Multiplying by 2.33 MeV/cm gives 14.0 MeV, but that constant applies to R50 and gives the mean energy, not the most probable energy from Rp. Multiplying Rp by 1.5 has no basis."
  },
  {
   "id": "bem-016",

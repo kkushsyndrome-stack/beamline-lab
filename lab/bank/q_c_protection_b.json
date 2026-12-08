@@ -53,7 +53,7 @@
    "It is the TVL for the lead layer, added to the concrete thickness TVL<sub>1</sub> in laminated barriers"
   ],
   "a": 2,
-  "x": "TVL<sub>1</sub> applies to the first tenth-value layer of the incident beam and TVL<sub>e</sub> to each of the remaining layers; for concrete at 6 MV they are 37 and 33 cm (NCRP 151 values as reproduced in a 2022 paper). Using TVL<sub>1</sub> for every layer overestimates the thickness slightly. Leakage has its own TVL, oblique incidence is handled by lengthening the path, and a laminated barrier is treated layer by layer; none of these is what TVL<sub>e</sub> means."
+  "x": "TVL<sub>1</sub> applies to the first tenth-value layer of the incident beam and TVL<sub>e</sub> to each of the remaining layers; for ordinary concrete at 6 MV they are typically about 37 and 33 cm (the tenth-value layer tables are in NCRP Report No. 151, 2005). Using TVL<sub>1</sub> for every layer overestimates the thickness slightly. Leakage has its own TVL, oblique incidence is handled by lengthening the path, and a laminated barrier is treated layer by layer; none of these is what TVL<sub>e</sub> means."
  },
  {
   "id": "prb-005",
