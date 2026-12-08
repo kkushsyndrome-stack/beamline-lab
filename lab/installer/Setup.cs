@@ -1,4 +1,4 @@
-// Beamline Lab setup: shows the licence, then installs for the current Windows user only (no administrator rights):
+// Beamline Lab setup: shows the licences for information, then installs for the current Windows user only (no administrator rights):
 //   %LOCALAPPDATA%\Programs\Beamline Lab\   Beamline Lab.exe, the program page, its icon, the licence and notices
 //   Start menu and desktop shortcuts         to Beamline Lab.exe
 //   Settings > Apps entry                    runs "Beamline Lab.exe /uninstall"
@@ -15,9 +15,9 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Beamline Lab Setup")]
 [assembly: AssemblyProduct("Beamline Lab")]
 [assembly: AssemblyCompany("Marchant Van der Walt and Ariadne Brodmann")]
-[assembly: AssemblyCopyright("Copyright (c) 2026 Marchant Van der Walt and Ariadne Brodmann. All rights reserved.")]
-[assembly: AssemblyVersion("2.0.0.0")]
-[assembly: AssemblyFileVersion("2.0.0.0")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 Marchant Van der Walt and Ariadne Brodmann.")]
+[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyFileVersion("2.1.0.0")]
 
 static class Setup
 {
@@ -138,9 +138,9 @@ static class Setup
         head.AutoSize = true;
         head.Location = new Point(20, 14);
         Label sub = new Label();
-        sub.Text = "A teaching simulator for medical physics trainees. Setup installs it for this Windows user only; no administrator rights are needed. Please read the licence.";
+        sub.Text = "Beamline Lab is open source: the program is under the MIT licence and the teaching content under CC BY 4.0. It is a teaching simulator, not a medical device. The licences are shown below for information. Setup installs it for this Windows user only; no administrator rights are needed.";
         sub.Location = new Point(22, 52);
-        sub.Size = new Size(596, 40);
+        sub.Size = new Size(596, 60);
         TextBox t = new TextBox();
         t.Multiline = true;
         t.ReadOnly = true;
@@ -148,10 +148,10 @@ static class Setup
         t.BackColor = SystemColors.Window;
         t.Font = new Font("Consolas", 9F);
         t.Text = text.Replace("\r\n", "\n").Replace("\n", "\r\n");
-        t.Location = new Point(22, 96);
-        t.Size = new Size(596, 340);
+        t.Location = new Point(22, 118);
+        t.Size = new Size(596, 318);
         Button ok = new Button();
-        ok.Text = "I accept, install";
+        ok.Text = "Install";
         ok.DialogResult = DialogResult.OK;
         ok.Size = new Size(150, 34);
         ok.Location = new Point(348, 452);

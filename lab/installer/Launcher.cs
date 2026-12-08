@@ -12,9 +12,9 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Beamline Lab")]
 [assembly: AssemblyProduct("Beamline Lab")]
 [assembly: AssemblyCompany("Marchant Van der Walt and Ariadne Brodmann")]
-[assembly: AssemblyCopyright("Copyright (c) 2026 Marchant Van der Walt and Ariadne Brodmann. All rights reserved.")]
-[assembly: AssemblyVersion("2.0.0.0")]
-[assembly: AssemblyFileVersion("2.0.0.0")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 Marchant Van der Walt and Ariadne Brodmann.")]
+[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyFileVersion("2.1.0.0")]
 
 static class Launcher
 {

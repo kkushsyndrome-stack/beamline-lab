@@ -14,11 +14,11 @@ const WAITS = [
   ['brachy', '#br-mc-map', 'the Monte Carlo dose map of the shielded applicator is drawn when its run (#br-mc-run) finishes'],
   ['iq', '#iq-roc-stage-body canvas', 'the ROC curve of the reading study appears after the trainee has read the images (#iq-r-start)'],
   ['mlc', '#mlc-body "Trade-off: target coverage against organ 1 dose" canvas', 'filled by the weight sweep (#mlc-trade)'],
-  ['mrl', '#mrl-map-0', 'the dose map without the field is drawn from the strip-beam runs (#mrl-prof-run)'],
-  ['mrl', '#mrl-map-b', 'the dose map with the field, from the same runs'],
+  ['mrl', '#mrl-map-0', 'the dose map without the field is drawn from the kernel run (#mrl-ker-run)'],
+  ['mrl', '#mrl-map-b', 'the dose map with the field, from the same kernel run (#mrl-ker-run)'],
   ['mrl', '#mrl-panels "Depth dose on the axis" canvas', 'charts of the strip-beam runs (#mrl-prof-run): set in render()'],
   ['mrl', '#mrl-panels "Profile at 10 cm depth" canvas', 'the same'],
-  ['mrl', '#mrl-panels "Dose maps and the centre of the dose" canvas', 'the same'],
+  ['mrl', '#mrl-panels "Dose maps and the centre of the dose" canvas', 'the kernel run (#mrl-ker-run)'],
 ];
 
 const keysOnly = process.argv.includes('--keys');

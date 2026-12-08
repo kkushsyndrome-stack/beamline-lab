@@ -809,7 +809,10 @@ dialog.ms-sheet .ms-list, dialog.ms-sheet .ms-detail, dialog.ms-sheet .ms-comple
 @media (pointer: coarse) {
   .btn.small, .seg button, .ui-chip, .ui-chips-more, .seg.small button, .tabs.sub button { min-height: 36px; }
   .ui-numbox { height: 36px; } .ui-help { width: 32px; height: 32px; }
-  .ui-range { height: 30px; }
+  /* hit areas of 36 px with the layout unchanged: the help button keeps its 32 px and grows 2 px each side; the slider keeps
+     its 30 px of space and takes 3 px each side from the margin */
+  .ui-help { position: relative; } .ui-help::after { content: ""; position: absolute; inset: -2px; }
+  .ui-range { height: 36px; margin-block: -3px; }
   .side-link { padding-block: 9px; } .side-gh { min-height: 42px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

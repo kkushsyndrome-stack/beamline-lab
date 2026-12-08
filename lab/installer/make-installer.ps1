@@ -15,7 +15,7 @@ $repo = Split-Path -Parent $lab
 $inst = Join-Path $lab 'installer'
 $dist = Join-Path $lab 'dist'
 $stage = Join-Path $dist 'stage'
-$version = '2.0'
+$version = '2.1'
 $csc = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (-not (Test-Path $csc)) { $csc = Join-Path $env:SystemRoot 'Microsoft.NET\Framework\v4.0.30319\csc.exe' }
 if (-not (Test-Path $csc)) { throw 'The .NET Framework 4 C# compiler (csc.exe) was not found' }
@@ -86,7 +86,9 @@ $in = [System.IO.File]::OpenRead($desktop)
 $outFile = [System.IO.File]::Create((Join-Path $stage 'payload.gz'))
 $gz = New-Object System.IO.Compression.GZipStream($outFile, [System.IO.Compression.CompressionLevel]::Optimal)
 $in.CopyTo($gz); $gz.Close(); $in.Close()
-Copy-Item (Join-Path $repo 'LICENSE') (Join-Path $stage 'LICENSE.txt')
+# the licence file the setup shows and installs: the MIT licence for the code, then the notice for the teaching content
+$licText = (Get-Content -Raw -Encoding UTF8 (Join-Path $repo 'LICENSE')) + "`r`n`r`n----------------------------------------`r`n`r`n" + (Get-Content -Raw -Encoding UTF8 (Join-Path $repo 'LICENSE-CONTENT.md'))
+[System.IO.File]::WriteAllText((Join-Path $stage 'LICENSE.txt'), $licText, (New-Object System.Text.UTF8Encoding $true))
 Copy-Item (Join-Path $repo 'THIRD_PARTY_NOTICES.md') (Join-Path $stage 'THIRD_PARTY_NOTICES.txt')
 $ofl = Join-Path $lab 'src\fonts\OFL.txt'
 if (Test-Path $ofl) {

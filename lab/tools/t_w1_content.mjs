@@ -158,7 +158,7 @@ const strip = h => String(h).replace(/<[^>]*>/g, '');
   check(r.status === 0, 'check_bank passes', 'exit ' + r.status);
   check(/Answer-cue report/.test(out) && /ALL FILES/.test(out) && /q_mrphys\.json/.test(out), 'the cue report prints per file and in total');
   const tot = out.split('\n').find(l => /ALL FILES/.test(l)) || '';
-  const mm = tot.match(/(\d+)\s+(\d+\.\d)% \((\d+)\)\s+(\d+)\s+(\d+\.\d)% \((\d+)\)/);
+  const mm = tot.match(/(\d+)\s+(\d+\.\d)% \((\d+)\)\s+(?:chance \d+(?:\.\d+)?%\s+)?(\d+)\s+(\d+\.\d)% \((\d+)\)/);
   check(!!mm && +mm[1] > 1400 && +mm[4] > 300, 'the total line has the counts', tot.trim());
   if (mm) console.log('      totals: ' + mm[1] + ' multiple-choice items; key is the unique longest ' + mm[2] + '% (chance 25%); numeric key in a middle slot ' + mm[5] + '% of ' + mm[4] + ' (chance 50%)');
   const mr = out.split('\n').find(l => /q_mrphys\.json/.test(l) && /%/.test(l)) || '';

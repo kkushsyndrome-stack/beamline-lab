@@ -110,25 +110,27 @@ function numericOf(opts) {
   }
   return new Set(vals).size === 4 ? vals : null;
 }
-const cue = { files: [], tot: { mcq: 0, longest: 0, num: 0, mid: 0 } };
+const cue = { files: [], tot: { mcq: 0, longest: 0, uniq: 0, num: 0, mid: 0 } };
 for (const f of files) {
   let arr; try { arr = JSON.parse(readFileSync(f, 'utf8')); } catch (e) { continue; }
-  const r = { name: basename(f), mcq: 0, longest: 0, num: 0, mid: 0 };
+  const r = { name: basename(f), mcq: 0, longest: 0, uniq: 0, num: 0, mid: 0 };
   for (const it of arr) {
     if (!it || it.kind === 'wp' || it.kind === 'sa' || !Array.isArray(it.o) || it.o.length !== 4 || !Number.isInteger(it.a)) continue;
     r.mcq++;
     const len = it.o.map(o => String(o).length), mx = Math.max(...len);
-    if (len[it.a] === mx && len.filter(l => l === mx).length === 1) r.longest++;
+    const unique = len.filter(l => l === mx).length === 1;      // items whose longest option is tied cannot count, so they lower the chance level
+    if (unique) r.uniq++;
+    if (unique && len[it.a] === mx) r.longest++;
     const v = numericOf(it.o);
     if (v) { r.num++; const rank = [...v].sort((x, y) => x - y).indexOf(v[it.a]); if (rank === 1 || rank === 2) r.mid++; }
   }
   cue.files.push(r);
-  for (const k of ['mcq', 'longest', 'num', 'mid']) cue.tot[k] += r[k];
+  for (const k of ['mcq', 'longest', 'uniq', 'num', 'mid']) cue.tot[k] += r[k];
 }
 const pc = (n, d) => (d ? (100 * n / d).toFixed(1) + '%' : '-');
-const row = (name, r) => '  ' + name.padEnd(26) + String(r.mcq).padStart(5) + '  ' + (pc(r.longest, r.mcq) + ' (' + r.longest + ')').padEnd(16) + String(r.num).padStart(8) + '  ' + (r.num ? pc(r.mid, r.num) + ' (' + r.mid + ')' : '-');
-console.log('\nAnswer-cue report (information only; chance is 25% for the key being the longest and 50% for a numeric key in a middle slot)');
-console.log('  ' + 'file'.padEnd(26) + 'mcq'.padStart(5) + '  ' + 'key is longest'.padEnd(16) + 'numeric'.padStart(8) + '  key in a middle slot');
+const row = (name, r) => '  ' + name.padEnd(26) + String(r.mcq).padStart(5) + '  ' + (pc(r.longest, r.mcq) + ' (' + r.longest + ')').padEnd(16) + ('chance ' + pc(r.uniq / 4, r.mcq)).padEnd(15) + String(r.num).padStart(8) + '  ' + (r.num ? pc(r.mid, r.num) + ' (' + r.mid + ')' : '-');
+console.log('\nAnswer-cue report (information only; chance for the key being the unique longest option is a quarter of the items that have one, worked out per item so that ties count; chance is 50% for a numeric key in a middle slot)');
+console.log('  ' + 'file'.padEnd(26) + 'mcq'.padStart(5) + '  ' + 'key is longest'.padEnd(16) + 'by chance'.padEnd(15) + 'numeric'.padStart(8) + '  key in a middle slot');
 for (const r of cue.files) console.log(row(r.name, r));
 console.log(row('ALL FILES', cue.tot));
 process.exit(bad ? 1 : 0);

@@ -120,7 +120,7 @@ const f = (x, d = 3) => Number(x).toFixed(d);
 
 // ---------- 4. the lesson's worked examples, re-derived from the beam model and from the quoted textbook values ----------
 {
-  const app = boot({ mods: ['mods/a_beams.js'], content: 'all', quiet: true });
+  const app = boot({ mods: ['mods/a_beams.js', 'mods/a_machines.js', 'mods/mucalc.js'], content: 'all', quiet: true });
   const BL = app.BL, m = BL.beams.get('x6'), dm = m.cal.depth;
   const mod = BL.MODULES.find(x => x.id === 'photonbeams') || BL.MODULES.find(x => (x.lesson || []).some(s => /Mayneord/.test(s[0])));
   const text = mod ? mod.lesson.map(s => s[1]).join(' ').replace(/<[^>]+>/g, '') : '';
@@ -138,9 +138,12 @@ const f = (x, d = 3) => Number(x).toFixed(d);
   check(has('PDD of 66.0%'), 'model: PDD(10) is quoted as 66.0 %', f(p100, 2));
   check(Math.abs(p100 - 66.0) < 0.05 && Math.abs(dm - 1.41) < 0.005 && has('dm = 1.41 cm'), 'model Mayneord inputs agree with the lesson', 'PDD ' + f(p100, 2) + ', dm ' + f(dm, 3));
   check(has('F = 1.0262') && Math.abs(mf - 1.0262) < 5e-5 && has('PDD of 67.7%') && Math.abs(p100 * mf - 67.7) < 0.05 && has('SSD 120 cm is 67.6%') && Math.abs(p120 - 67.6) < 0.05, 'model Mayneord example re-derived', 'F ' + f(mf, 4) + ', Mayneord ' + f(p100 * mf, 2) + ', model at 120 cm ' + f(p120, 2));
-  const isf = Math.pow((100 + dm) / (105 + dm), 2), dpm = m.scp(14) * m.pdd(8, 14, 105) / 100 * isf * 0.70 * 0.97, mu = 180 / dpm;
-  check(Math.abs(m.scp(14) - 1.022) < 0.0005 && Math.abs(m.pdd(8, 14, 105) - 75.5) < 0.05 && has('inverse-square factor is 0.9082') && Math.abs(isf - 0.9082) < 5e-5 && has('0.4759 cGy') && Math.abs(dpm - 0.4759) < 5e-5 && has('MU = 378') && Math.round(mu) === 378, 'model MU example re-derived', 'Scp ' + f(m.scp(14)) + ', PDD ' + f(m.pdd(8, 14, 105), 2) + ', ' + f(dpm, 4) + ' cGy/MU, ' + f(mu, 1) + ' MU');
-  check(has('1.7% more') && Math.abs(100 * (mu / 372 - 1) - 1.7) < 0.05, 'the lesson gives the difference between the model and the textbook MU', f(100 * (mu / 372 - 1), 2) + ' %');
+  // the MU page's own calculation (muPhoton) for the same set-up, with the wedge and tray factors of the lesson
+  const pg = BL.mucalc.muPhoton({ model: 'x6', tech: 'SSD', D: 180, d: 8, ssd: 105, fx: 14, fy: 14 }), fac = k => pg.factors.find(x => x.sym === k).val;
+  const isf = Math.pow((100 + dm) / (105 + dm), 2), dpm = pg.rate * 0.70 * 0.97, mu = 180 / dpm;
+  check(Math.abs(fac('Sc') - 1.0153) < 5e-5 && Math.abs(fac('Sp') - 1.0040) < 5e-5 && Math.abs(fac('Sc') * fac('Sp') - 1.0194) < 5e-5 && has('Sc = 1.0153') && has('Sp = 1.0040') && has('Scp = 1.0194'), 'MU page factors Sc and Sp are quoted in the lesson', 'Sc ' + f(fac('Sc'), 4) + ', Sp ' + f(fac('Sp'), 4));
+  check(Math.abs(m.pdd(8, 14, 105) - 75.5) < 0.05 && has('PDD 75.5%') && has('inverse-square factor is 0.9082') && Math.abs(isf - 0.9082) < 5e-5 && Math.abs(fac('ISF') - isf) < 5e-5 && has('0.4746 cGy') && Math.abs(dpm - 0.4746) < 5e-5 && has('MU = 379') && Math.round(mu) === 379, 'model MU example equals the MU page', f(dpm, 4) + ' cGy/MU, ' + f(mu, 2) + ' MU');
+  check(has('about 2% more') && Math.abs(100 * (mu / 372 - 1) - 2) < 0.1 && has('would give 378') && Math.round(180 / (m.scp(14) * m.pdd(8, 14, 105) / 100 * isf * 0.70 * 0.97)) === 378, 'the lesson gives the difference from the textbook MU and from the surface-field Scp', f(100 * (mu / 372 - 1), 2) + ' %');
   const tmr = p100 / 100 * Math.pow((100 + 10) / (100 + dm), 2) / (m.sp(11) / m.sp(10));
   check(has('Sp = 1.0013'),'model TMR: the 11 against 10 cm scatter ratio is quoted', f(m.sp(11) / m.sp(10), 4));
   check(has('TMR = 0.775') && Math.abs(tmr - 0.775) < 0.0005, 'model TMR example re-derived', f(tmr, 4));
@@ -153,11 +156,11 @@ const f = (x, d = 3) => Number(x).toFixed(d);
   const BL = app.BL, Mo = BL.motion;
   const sim = N => { const pop = Mo.population({ P: 2000, N: N, Sigma: 2.5, sigma: 3, seed: 11 }), co = { R: 20, sigp: 3 }; return { sim: Mo.marginFor(pop, co, 0.9), rc: Mo.recipe(2.5, 3, 3, { N: N }).fewFractions }; };
   const one = sim(1), five = sim(5);
-  check(one.rc > one.sim + 0.5, 'at one fraction the recipe is above the simulated margin (a safe-side approximation)', 'recipe ' + f(one.rc, 1) + ' mm, simulated ' + f(one.sim, 1) + ' mm');
+  check(one.rc > one.sim + 0.5, 'at one fraction the recipe is above the simulated margin (the recipe is larger than the simulation only at one or two fractions)', 'recipe ' + f(one.rc, 1) + ' mm, simulated ' + f(one.sim, 1) + ' mm');
   check(Math.abs(five.rc - five.sim) < Math.abs(one.rc - one.sim), 'at five fractions it is closer', 'recipe ' + f(five.rc, 1) + ' mm, simulated ' + f(five.sim, 1) + ' mm');
   app.visit('motion-population'); app.input('#mo-pN', '1');
   const note = app.text('#mo-few-note');
-  check(/approximation/.test(note) && /safe side/.test(note) && /simulated margin by [+−]\d/.test(note), 'the population page says what the formula approximates and by how much it differs', note.slice(note.indexOf('for these'), note.indexOf('for these') + 70));
+  check(/approximation/.test(note) && /only at one or two fractions/.test(note) && !/errs on the safe side/.test(note) && /simulated margin by [+−]\d/.test(note), 'the population page says what the formula approximates and by how much it differs', note.slice(note.indexOf('for these'), note.indexOf('for these') + 70));
 }
 
 console.log(bad ? bad + ' check(s) failed' : 'all checks passed');

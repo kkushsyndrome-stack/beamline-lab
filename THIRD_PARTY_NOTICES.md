@@ -4,7 +4,7 @@
 
 The fonts below are embedded in the program by the build (files in `lab/src/fonts`, unchanged WOFF2 subsets as served
 by Google Fonts). They are licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org), not
-under this repository's licence.
+under this repository's licences.
 
 | Font | Copyright |
 |---|---|
@@ -14,11 +14,20 @@ under this repository's licence.
 
 The full text of the SIL Open Font License 1.1, with each font's copyright notice, is in `lab/src/fonts/OFL.txt` and is installed with the program.
 
-## Published data
+## NIST X-ray attenuation data
 
-Beam data, attenuation coefficients and other physical constants come from published, cited sources (for example the
-NIST X-ray mass attenuation tables and peer-reviewed commissioning papers). Each value is cited where it is used and in
-the program's reading list.
+The X-ray mass attenuation and mass energy-absorption coefficients that the program uses come from NIST: J. H. Hubbell
+and S. M. Seltzer, X-Ray Mass Attenuation Coefficients, NIST Standard Reference Database 126.
+
+NIST asserts copyright in its Standard Reference Data and reserves the right to charge for it. Permission to
+redistribute these data has not been sought. The data are therefore not covered by this repository's licences (MIT for the
+code, CC BY 4.0 for the teaching content), and anyone who reuses or redistributes them must check NIST's terms
+themselves.
+
+## Other published data
+
+Beam data and other physical constants come from published, cited sources, such as peer-reviewed commissioning papers.
+Each value is cited where it is used and in the program's reading list. Those sources keep their own terms.
 
 ## Trademarks
 

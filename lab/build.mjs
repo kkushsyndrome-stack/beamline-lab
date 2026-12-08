@@ -29,7 +29,7 @@ for (const f of ORDER) {
     const bankDir = join(here, 'bank');
     let bank = [];
     if (existsSync(bankDir)) for (const b of readdirSync(bankDir).filter(x => x.endsWith('.json')).sort()) bank = bank.concat(JSON.parse(readFileSync(join(bankDir, b), 'utf8')));
-    parts.push(isolate('(version)', "window.BL.VERSION = '2.0'; window.BL.BUILD = '" + new Date().toISOString().slice(0, 10) + "';"));
+    parts.push(isolate('(version)', "window.BL.VERSION = '2.1'; window.BL.BUILD = '" + new Date().toISOString().slice(0, 10) + "';"));
     parts.push(isolate('(question bank, ' + bank.length + ' items)', 'window.BL.BANK = ' + JSON.stringify(bank).replace(/<\//g, '<\\/').replace(/<!--/g, '<\\!--') + ';'));
   }
 }

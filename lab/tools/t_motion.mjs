@@ -70,5 +70,17 @@ check('UI: inputs redraw', app.text('.dense').length > 0 && errs().length === 0)
 for (const t of ['recipe', 'combine', 'igrt', 'breath', 'inter', 'fourd', 'rot', 'adapt', 'pop']) { app.click('#mo-tab-' + t); }
 app.visit('motion-combine'); app.input('#mo-cmb-0-0', '5'); check('UI: combine edit', errs().length === 0);
 app.visit('motion-gating'); check('gating preset selects the gate option', BL.store.get('motion', {}).bSel === 'gate');
+// 9. the few-fraction wording must match the sign the page computes (page ranges: Σ, σ, σp 0 to 10 mm, 600 patients, seed 11)
+{ const fs = await import('node:fs'), src = fs.readFileSync(new URL('../src/mods/motion.js', import.meta.url), 'utf8');
+  const ext = {};
+  for (const N of [1, 2, 5, 10, 40]) { let lo = 1e9, hi = -1e9;
+    for (const S of [0, 1, 2.5, 5, 10]) for (const g of [1, 3, 6, 10]) for (const sp of [0, 3, 6, 10]) {
+      const d = M.recipe(S, g, sp, { N }).fewFractions - M.marginFor(M.population({ P: 600, N, Sigma: S, sigma: g, seed: 11 }), { R: 20, sigp: sp }, 0.9);
+      lo = Math.min(lo, d); hi = Math.max(hi, d); }
+    ext[N] = [lo, hi]; }
+  console.log('info  recipe minus simulation (mm), min and max: ' + Object.keys(ext).map(n => 'N=' + n + ' ' + ext[n][0].toFixed(2) + ' / ' + ext[n][1].toFixed(2)).join('; '));
+  check('fractions row: at 1 and 2 fractions the recipe is not below the simulation', ext[1][0] > -1.2 && ext[2][0] > -0.4 && ext[1][1] > 5 && ext[2][1] > 5);
+  check('fractions row: from 5 fractions it falls well below the simulation for large random error', ext[5][0] < -3 && ext[10][0] < -6 && ext[40][0] < -4);
+  check('page text does not claim the fractions row errs on the safe side', !/errs on the safe side/.test(src) && !/close to the simulation from about five/.test(src)); }
 console.log(bad ? bad + ' CHECK(S) FAILED' : 'ALL CHECKS PASSED');
 process.exit(bad ? 1 : 0);
