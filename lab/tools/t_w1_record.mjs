@@ -15,6 +15,7 @@ const mine = app.errors.filter(e => ['mods/plan.js', 'mods/learn.js', 'mods/abou
 if (mine.length) { console.log(mine); process.exit(1); }
 for (const e of app.errors.filter(e => mine.indexOf(e) < 0)) console.log('note: ' + e.file + ' did not load (not part of this test)');
 const BL = app.BL, P = BL.plan, S = BL.syllabus, Q = BL.quiz;
+const J = x => JSON.stringify(x);
 const reset = () => { BL.store.reset(); BL.store.set('role', 'romp'); };
 const sentences = t => (String(t).trim().match(/[.!?](\s|$)/g) || []).length;
 
@@ -147,11 +148,83 @@ app.click('#tut-rail-0'); app.input('#tut-in-0-0', '1.5'); app.click('#tut-check
 ts = BL.store.get('tutorials', {}).tw1rec || {};
 ok(ts.done === true && (BL.store.get('modules', {}).photons || {}).tutorial === true, 'one right number out of two questions (half) finishes it and credits the module');
 
+// ---------- 1f2. a written answer counts once it holds at least 12 letters or digits (W1R-13) ----------
+// Before: any text counted, so one character per question worked a tutorial through. Until written answers are compared with the
+// model answer, the box asks for a few words and says that the answer is not marked.
+BL.addTutorial({ id: 'tw1wr', title: 'Written answers test', area: 'beams', level: 1, minutes: 5, summary: 'S', modules: ['photons'], steps: [
+  { h: 'One', body: 'b', ask: { q: 'Say why one', model: 'the model one' } },
+  { h: 'Two', body: 'b', ask: { q: 'Say why two', model: 'the model two' } }], wrap: 'Take away' });
+{
+  const doneNow = () => (BL.store.get('tutorials', {}).tw1wr || {}).done === true;
+  const wrapAfter = (a, b) => { reset(); app.visit('tutorial-tw1wr'); app.input('#tut-text-0-0', a); app.click('#tut-rail-1'); app.input('#tut-text-1-0', b); app.click('#tut-rail-wrap'); };
+  reset(); app.visit('tutorial-tw1wr');
+  ok(!!app.$('#tut-hint-0-0') && app.text('#tut-hint-0-0') === 'Write at least a few words. Your answer is not marked: compare it with the model answer.', 'the written box says what it needs and that the answer is not marked', app.$('#tut-hint-0-0') ? app.text('#tut-hint-0-0') : 'no #tut-hint-0-0');
+  wrapAfter('a', 'b');
+  ok(!doneNow(), 'one character in each written box does not finish the tutorial');
+  wrapAfter('abcdefghijk', 'abcdefghijk');
+  ok(!doneNow(), 'eleven letters in each box does not finish it');
+  wrapAfter('a b c d e f g h i j k !!!', '..........  ,,,,,,,');
+  ok(!doneNow(), 'spaces and punctuation are not counted (eleven letters, and only punctuation)');
+  wrapAfter('abcdefghijkl', 'xyz');
+  ok(doneNow(), 'twelve letters in one of the two boxes (half of the questions) finishes it');
+  wrapAfter('123456789012', 'x');
+  ok(doneNow(), 'twelve digits count');
+  // an older record that finished it with a short answer stays finished, on the page and in the saved state
+  reset();
+  BL.store.set('tutorials', { tw1wr: { step: 0, max: 1, done: true, a: { '0.0': { text: 'x' } } }, _f: {} });
+  app.visit('tutorial-tw1wr'); app.click('#tut-rail-wrap');
+  ok(doneNow() && /Finished/.test(app.text('#tut-progress')), 'a tutorial already recorded as finished stays finished, with a one-character answer', app.text('#tut-progress'));
+}
+
 // ---------- 1g. the rule on the home and module pages, in one sentence ----------
 reset(); app.visit('home');
 ok(sentences(app.text('#home-progress-rule')) === 1 && /scroll to its end/.test(app.text('#home-progress-rule')) && /latest answer/.test(app.text('#home-progress-rule')), 'the home page states the rule in one sentence', app.text('#home-progress-rule').slice(0, 90) + '...');
 app.visit('module-' + M.id);
 ok(app.text('#mod-progress-rule') === S.progressRule && sentences(S.progressRule) === 1, 'the module page states the same sentence');
+
+// ---------- 1h. one counting rule, and each page says which set it counts (W1R-10, W1F-05) ----------
+// Before: the About page counted only multiple-choice records as tried, the home page also written and worked answers (24 against 18),
+// and later, with a pathway chosen, the home page counted the pathway's questions and the About page the whole bank under one label
+// (3 / 1016 against 5 / 2033). Now one function, BL.syllabus.countRecord, counts; the home page says "your pathway"; the About page
+// gives "your pathway" (equal to the home page) and "whole bank" (equal to the Questions page).
+{
+  reset();
+  const inPath = q => S.topicServes(q.t), kindOf = q => (q.kind === 'sa' ? 'sa' : q.kind === 'wp' ? 'wp' : 'mc');
+  const pick = (k, n, inside) => BL.BANK.filter(q => kindOf(q) === k && inPath(q) === inside).slice(0, n);
+  const mc = pick('mc', 6, true), sa = pick('sa', 3, true), wp = pick('wp', 2, true), outMc = pick('mc', 3, false), outSa = pick('sa', 1, false);
+  const rec = { seen: {}, sa: {}, wp: {}, srs: {}, calc: {}, papers: [] };
+  mc.forEach((q, j) => { rec.seen[q.id] = j < 2 ? { n: 2, ok: 2, last: true } : { n: 3, ok: 0, last: false }; });     // 2 secure, 4 attempted
+  sa.forEach((q, j) => { rec.sa[q.id] = j === 0 ? { score: 5, marks: 5 } : { score: 1, marks: 5 }; });                   // 1 secure (80 % or more), 2 attempted
+  wp.forEach((q, j) => { rec.wp[q.id] = j === 0 ? { n: 1, ok: 1, last: 2 } : { n: 2, ok: 0, last: 0 }; });                // 1 secure, 1 attempted
+  outMc.forEach((q, j) => { rec.seen[q.id] = j === 0 ? { n: 1, ok: 1, last: true } : { n: 1, ok: 0, last: false }; });    // outside the pathway: 1 secure, 2 attempted
+  outSa.forEach(q => { rec.sa[q.id] = { score: 1, marks: 5 }; });                                                           // and 1 attempted
+  const attempted = mc.length + sa.length + wp.length, secure = 2 + 1 + 1, allAttempted = attempted + outMc.length + outSa.length, allSecure = secure + 1;
+  ok(mc.length === 6 && sa.length === 3 && wp.length === 2 && outMc.length === 3 && outSa.length === 1, 'the hand-built record has multiple-choice, written and worked answers, inside and outside the pathway', mc.length + ' + ' + sa.length + ' + ' + wp.length + ' in; ' + outMc.length + ' + ' + outSa.length + ' out');
+  BL.store.set('quiz', rec);
+  const pair = (txt, label) => { const m = new RegExp(label + '\\s*(\\d+) / (\\d+)').exec(txt.replace(/\s+/g, ' ')); return m ? [+m[1], +m[2]] : null; };
+  const both = (txt, suffix) => ({ attempted: pair(txt, 'Questions attempted' + suffix), secure: pair(txt, 'Questions secure' + suffix) });
+  app.visit('home');
+  const home = both(app.text('#home-tiles'), ', your pathway|\\(your pathway\\)|');
+  const homePath = both(app.text('#home-tiles'), ' \\(your pathway\\)');
+  ok(!!homePath.attempted && homePath.attempted[0] === attempted && homePath.secure[0] === secure && homePath.attempted[1] === S.questionPool().questions.length, 'home page: the pathway’s set is named, and the figures count it (' + attempted + ' attempted, ' + secure + ' secure; written and worked answers count)', J(homePath));
+  app.visit('about-progress');
+  const sheet = app.text('#about-sheet'), aPath = both(sheet, ', your pathway'), aAll = both(sheet, ', whole bank');
+  ok(!!aPath.attempted && J(aPath) === J(homePath), 'About page: the “your pathway” line equals the home page’s numerator and denominator', J(aPath));
+  ok(!!aAll.attempted && aAll.attempted[0] === allAttempted && aAll.secure[0] === allSecure && aAll.attempted[1] === BL.BANK.length, 'About page: the “whole bank” line counts every answer, inside and outside the pathway', J(aAll));
+  app.visit('questions');
+  ok(Q && app.$('#qz-t-tried') && J(pair(app.text('#qz-t-tried'), 'Attempted')) === J(aAll.attempted) && /Attempted/.test(app.text('#qz-t-tried')) && /Secure/.test(app.text('#qz-t-right')) && !/Tried|Right at last/.test(app.text('#view')), 'the Questions page says Attempted and Secure, and its attempted figure equals the whole-bank line', app.text('#qz-t-tried'));
+  ok(app.text('#quiz-progress-rule') === S.progressRule, 'the Questions page states the same one-sentence rule');
+  const st = BL.about.readAll(), file = BL.about.parseProgress(JSON.stringify(BL.about.buildExport(st, new Date(2026, 11, 8))));
+  const sum = BL.about.summarise(file.state);
+  ok(J([sum.q.attempted, sum.q.secure]) === J([allAttempted, allSecure]) && !!sum.q.pathway && J([sum.q.pathway.attempted, sum.q.pathway.secure, sum.q.pathway.total]) === J([attempted, secure, homePath.attempted[1]]), 'the progress file’s summary carries both lines', J({ all: [sum.q.attempted, sum.q.secure], path: sum.q.pathway }));
+  app.visit('about-progress');
+  app.$('#about-import-text').value = JSON.stringify(BL.about.buildExport(st, new Date(2026, 11, 8))); app.click('#about-look-text');
+  ok(J(both(app.text('#about-import-preview'), ', your pathway')) === J(aPath) && !/Questions tried/.test(sheet + app.text('#about-import-preview')), 'the preview of the file shows the same lines, and no page says “tried”');
+  const rows = BL.MODULES.filter(m => !m.supersededBy).map(m => [m, BL.moduleProgress(m), sum.rows.find(r => r.id === m.id)]);
+  const bad = rows.filter(([m, p, r]) => !r || r.attempted !== p.attempted || r.secure !== p.secure || r.total !== p.total);
+  ok(rows.length > 50 && bad.length === 0, 'every module row on the About page counts as the module page does (attempted, secure, total)', bad.length ? bad.slice(0, 3).map(([m, p, r]) => m.id + ' ' + J({ about: r && [r.attempted, r.secure, r.total], module: [p.attempted, p.secure, p.total] })).join('; ') : rows.length + ' modules');
+  ok(typeof S.countRecord === 'function' && J(S.countRecord(rec, BL.BANK)) === J({ total: BL.BANK.length, attempted: allAttempted, secure: allSecure }), 'BL.syllabus.countRecord(record, questions) is the one counting function', typeof S.countRecord === 'function' ? J(S.countRecord(rec, BL.BANK)) : 'missing');
+}
 
 // ---------- 2. own data stays out of the progress file unless the trainee ticks the box ----------
 const MARK = 'SECRETMEASUREMENT';

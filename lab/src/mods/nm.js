@@ -81,10 +81,10 @@
       learn: 'Trues rise in proportion to the activity but randoms rise as its square, so the noise equivalent count rate peaks and then falls: above the peak the extra injected activity only makes the image noisier.',
       stars: ['Within 20 % of the peak', 'Within 10 %', 'Within 5 %'] },
     { id: 'nm-spect-tradeoff', section: 'nm', title: 'Good lesion, low noise: SPECT', level: 3, roles: ['dimp'], preset: 'rec-fbp',
-      goal: 'Reconstruct the SPECT phantom so that the small hot lesion recovers at least 70 % of its contrast with the background noise at 10 % or less. Then tighten both, using the filter, the iterations or the counts.',
-      steps: ['Open the SPECT set-up', 'Move the filter cut-off or the number of iterations', 'Check the recovery and the noise tiles'], hint: 'A smoother filter or fewer iterations lower the noise but also the recovery of small lesions; more counts help both.',
+      goal: 'The reconstruction you start from (filtered back projection, Hann filter at a cut-off of 0.6, 300,000 counts) recovers about 72 % of the small lesion at about 6 % noise. Change the filter cut-off, the method (and its iterations) or the counts so that the small hot lesion recovers at least 82 % of its contrast with the background noise at 10 % or less. Changing only the number of angles or the orbit earns nothing. Then tighten both.',
+      steps: ['Change the filter cut-off, the method or iterations, or the counts', 'Check the recovery and the noise tiles'], hint: 'A smoother filter or fewer iterations lower the noise but also the recovery of small lesions; more counts help both.',
       learn: 'Recovery of a small lesion and image noise trade against each other through the filter or the iteration number; at the same noise MLEM usually recovers more than filtered back projection, and only more counts move the whole curve.',
-      stars: ['70 % recovery at 10 % noise or less', '80 % recovery at 8 % noise or less', '90 % recovery at 8 % noise or less'] },
+      stars: ['82 % recovery at 10 % noise or less', '86 % recovery at 8 % noise or less', '92 % recovery at 5 % noise or less'] },
   ];
   if (BL.addMission) for (const m of MISSIONS) { try { BL.addMission(m); } catch (e) { /* the framework reports duplicates */ } }
   const tryLine = t => h('div', { class: 'wb-stage-foot', id: 'nm-try' }, h('b', { text: 'Try this: ' }), t);
@@ -892,7 +892,7 @@
       if (!cache || what !== 'show') run();
       else { cache.rec = cache.snaps[Math.min(s.show, s.iters)] || cache.rec; }
       const m = NM.reconMetrics(cache.rec, cache.ph);
-      if (!pet) { const rc = 100 * m.hot2CRC, nz = 100 * m.noise; mprog('nm-spect-tradeoff', Math.min(rc / 70, 10 / Math.max(nz, 1e-9)), 'Recovery ' + fx(rc, 0) + ' %, noise ' + fx(nz, 1) + ' %'); if (rc >= 70 && nz <= 10) mdone('nm-spect-tradeoff', { stars: rc >= 90 && nz <= 8 ? 3 : rc >= 80 && nz <= 8 ? 2 : 1, value: +rc.toFixed(0), unit: '% recovery', note: 'Background noise ' + fx(nz, 1) + ' %' }); }
+      if (!pet && spectMoved(s)) { const rc = 100 * m.hot2CRC, nz = 100 * m.noise; mprog('nm-spect-tradeoff', Math.min(rc / 82, 10 / Math.max(nz, 1e-9)), 'Recovery ' + fx(rc, 0) + ' %, noise ' + fx(nz, 1) + ' %'); if (rc >= 82 && nz <= 10) mdone('nm-spect-tradeoff', { stars: rc >= 92 && nz <= 5 ? 3 : rc >= 86 && nz <= 8 ? 2 : 1, value: +rc.toFixed(0), unit: '% recovery', note: 'Background noise ' + fx(nz, 1) + ' %' }); }
       t.hot.update({ value: 100 * m.hotCRC, sub: 'ratio to background ' + fx(m.hotRatio, 2) }); t.h2.update({ value: 100 * m.hot2CRC }); t.cold.update({ value: 100 * m.coldCRC, sub: '100 % is fully cold' }); t.nz.update({ value: 100 * m.noise }); t.rm.update({ value: m.rmse, sub: 'background set to 1' });
       // trade-off curves
       const pts = [], fb = [];
@@ -905,6 +905,16 @@
     };
     B.upd();
   }
+
+  // nm-spect-tradeoff (W1F-03): scored only once the filter cut-off, the reconstruction method or its iterations, or the counts differ from the
+  // starting set-up (the preset 'rec-fbp': filtered back projection, Hann, cut-off 0.6, 300,000 counts). The number of angles and the orbit on
+  // their own earn nothing. Measured with the page's own functions over 100 noise draws (seeds 1 to 100, 64 angles over 180 degrees): the
+  // starting reconstruction recovers the small lesion at a mean of 72.0 % with a draw-to-draw standard deviation of 2.8 % (noise 5.9 %, sd 1.3).
+  // The first star needs 82 %, which is 10.0 points or 3.6 standard deviations above that mean. Settings that reach each level on the page's
+  // own draw (seed 2): MLEM at 12 iterations gives 88.4 % at 9.0 % noise (one star); Hann 0.85 with 1,000,000 counts gives 88.1 % at 6.9 %
+  // (two stars, 86 % at 8 %); Hann 1.0 with 3,000,000 counts gives 93.8 % at 4.5 % (three stars, 92 % at 5 %).
+  const SPECT_START = { alg: 'fbp', filt: 'hann', cut: 0.6, counts: 3e5 };
+  const spectMoved = q => q.alg !== SPECT_START.alg || q.filt !== SPECT_START.filt || q.cut !== SPECT_START.cut || q.counts !== SPECT_START.counts;
 
   // ---- PET coincidences
   function recPet(B, s) {

@@ -19,7 +19,11 @@ const near = (a, b, rel) => Math.abs(a - b) <= rel * Math.abs(b);
   const want = { '4': [33, 28], '6': [34, 29], '10': [35, 31], '15': [36, 33], '18': [36, 34], '20': [36, 34] };   // Biggs 2014, "Data from NCRP #151"
   const got = Object.keys(want).map(e => [e, T.leak('concrete', e, 'ncrp')]);
   ok(got.every(([e, t]) => t && t.t1 === want[e][0] && t.te === want[e][1] && /NCRP 151/.test(t.src) && /Biggs 2014/.test(t.src)),
-    'NCRP set: leakage pairs 4 to 20 MV are the NCRP 151 pairs as reproduced in Biggs 2014', got.map(([e, t]) => e + ' MV ' + (t ? t.t1 + '/' + t.te : 'none')).join(', '));
+    'NCRP set: leakage pairs 4 to 20 MV equal the NCRP 151 pairs as typed here from Biggs 2014 (this locks the transcription; it cannot show a wrong one)', got.map(([e, t]) => e + ' MV ' + (t ? t.t1 + '/' + t.te : 'none')).join(', '));
+  // a check that does not restate the table: the equilibrium layer is below the first at every energy, and both rise with energy
+  const ord = ['4', '6', '10', '15', '18', '20'].map(e => T.leak('concrete', e, 'ncrp'));
+  ok(ord.every(t => t && t.te < t.t1) && ord.every((t, k) => k === 0 || (t.t1 >= ord[k - 1].t1 && t.te >= ord[k - 1].te)) && ord[5].t1 > ord[0].t1 && ord[5].te > ord[0].te,
+    'NCRP leakage pairs: the equilibrium layer is below the first at every energy and both rise with energy from 4 to 20 MV', ord.map(t => t ? t.t1 + '/' + t.te : 'none').join(' '));
   const i6 = T.leak('concrete', '6', 'iaea'), i10 = T.leak('concrete', '10', 'iaea');
   ok(i6 && i6.t1 === 27.9 && i6.te === 27.9 && i10 && i10.t1 === 30.5 && /Elashmawy/.test(i6.src) && /Vu 2007/.test(i6.src), 'single-value set keeps 27.9 and 30.5 cm under their true source (SRS-47 as quoted by Elashmawy; also Vu 2007 slide 18)');
   ok(T.leak('concrete', 'co60', 'ncrp') === null && T.leak('concrete', '24', 'ncrp') === null, 'no NCRP pair was read for Co-60 or 24 MV: no table value is invented');
@@ -34,6 +38,8 @@ const near = (a, b, rel) => Math.abs(a - b) <= rel * Math.abs(b);
   app.visit('shielding-example'); app.pump(2);
   app.input('#shield-set', 'iaea'); app.pump(2); const repI = S.report();
   app.input('#shield-set', 'ncrp'); app.pump(2); const repN = S.report(), tvN = app.text('#shield-leaktvl');
+  const lsrc = T.leak('concrete', '6', 'ncrp').src;
+  ok(!/2\.35 g\/cm³\)?, as reproduced in Biggs/.test(lsrc) && /Vu 2007, slide 18/.test(lsrc) && /2350 kg\/m³/.test(lsrc), 'NCRP leakage source: the concrete density is attributed to Vu 2007 slide 18 (2350 kg/m3), not to the Biggs slide, which gives none', lsrc.slice(0, 120));
   ok(/Leakage: 27\.9 cm/.test(repI) && /Leakage: first 34 cm, equilibrium 29 cm\. Source: NCRP 151/.test(repN), 'report: leakage 27.9 cm under the single-value set, 34 and 29 cm under the NCRP set');
   ok(/first 34 cm, equilibrium 29 cm/.test(tvN), 'plan page shows the NCRP leakage pair', tvN.slice(0, 70));
   const thick = rep => { const m = rep.match(/BARRIER: North wall[\s\S]*?Leakage: B = [^,]*, n = [^,]*, thickness ([\d.]+) cm/); return m ? parseFloat(m[1]) : NaN; };
@@ -81,7 +87,7 @@ const near = (a, b, rel) => Math.abs(a - b) <= rel * Math.abs(b);
   const p = X.model('pd103', { gsrc: 'pub', useF: true });
   const g3L = [[0.1, 0.911], [0.5, 1.30], [2, 0.555], [5, 0.0887], [10, 0.00615]], g3P = [[0.1, 0.494], [0.5, 1.248], [2, 0.561], [5, 0.0900], [10, 0.00624]], phi = [[0.25, 1.130], [1, 0.855], [5, 0.897], [7.5, 0.918]];
   ok(g3L.every(q => near(p.g(q[0]), q[1], 1e-9)) && g3P.every(q => near(p.gP(q[0]), q[1], 1e-9)) && phi.every(q => near(p.phiPoint(q[0]), q[1], 1e-9)) && p.L === 0.423,
-    'Pd-103 model holds TG-43U1 Table III (g_L, L = 4.23 mm; g_P) and Table X (phi_an) for the Theragenics 200 seed');
+    'Pd-103 model holds TG-43U1 Table III (g_L, L = 4.23 mm; g_P) and Table X (phi_an) as typed here (this locks the transcription and cannot show a wrong one; the g_P against g_L check below does not restate the table)');
   // transcription check: both published columns describe the same transverse-axis dose, g_P = g_L [G_L(r)/G_L(1)] r²
   const nodes = [0.1, 0.15, 0.25, 0.3, 0.4, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 10];
   let w = 0; for (const r of nodes) w = Math.max(w, Math.abs(p.g(r) * GL(r, 90, 0.423) / GL(1, 90, 0.423) * r * r / p.gP(r) - 1));
@@ -112,6 +118,10 @@ const near = (a, b, rel) => Math.abs(a - b) <= rel * Math.abs(b);
   ok(!/should be checked against TG-43U1 Table XIII/.test(st) && /per MBq is the unit that fits, by arithmetic/.test(st), 'sources page: the hedge on the unit is replaced by the arithmetic');
   app.visit('brachy-seeds'); app.pump(2);
   ok(/g<sub>P<\/sub>|g_P|gP/.test(app.text('#view')) || /point-source radial dose function/.test(app.text('#view')), 'implant page says it uses the point-source radial dose function');
+  // the implant limits say what the code does (W1R-06) and the Table X italics (W1R-15)
+  const vw = app.text('#view');
+  ok(!/radial dose function is computed by this program/.test(vw) && !/the engine has no Rayleigh scattering\)/.test(vw) && /radial dose function and anisotropy are the TG-43U1 consensus values/.test(vw), 'implant limits: the radial dose function and anisotropy are consensus values, not computed by this program');
+  ok(/italic/.test(vw) && /0\.25 and 0\.5 cm/.test(vw) && /candidate/.test(vw), 'implant page says the Pd-103 phi_an at 0.25 and 0.5 cm are italic (candidate-dataset) values in Table X');
 }
 
 console.log(bad ? 'FAILED: ' + bad + ' of ' + n + ' check(s)' : 'all ' + n + ' checks passed');

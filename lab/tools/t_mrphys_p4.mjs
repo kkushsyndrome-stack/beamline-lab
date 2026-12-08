@@ -213,9 +213,9 @@ app.visit('mrphys-diffusion-bvalue'); await app.sleep(5); app.pump(3);
 // ---------------------------------------------------------------- diffusion page 1
 {
   const MS = 'mrphys-diffusion-bvalue';
-  BL.missions.reset(); app.visit('mrphys'); BL.missions.start(MS, { go: false }); app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has acted after Start: one trusted key press stands for that
+  BL.missions.reset(); app.visit('mrphys'); BL.missions.start(MS, { go: false });
   app.visit('mrphys-diffusion-bvalue');
-  check(mstate(MS).active && !mstate(MS).done && mstate(MS).steps[0] === true, 'bvalue: with the mission active and the page at its default, no stars are handed out; the first step is ticked on opening', JSON.stringify(mstate(MS).steps));
+  check(mstate(MS).active && !mstate(MS).done && mstate(MS).steps.every(v => v === false), 'bvalue: with the mission active and the page at its default, no stars are handed out and opening the page ticks no step (the first step is ticked when the mission is completed)', JSON.stringify(mstate(MS).steps));
   check(near(num('mrphys-diffusion-tile-b-value'), D.bValue(30, 10, 25), 0.5), 'bvalue: the default b is read from the pulses (30 mT/m, 10 ms, 25 ms)', T('mrphys-diffusion-tile-b-value'));
   app.input('#mrphys-diffusion-g', '40'); app.input('#mrphys-diffusion-delta', '20'); app.input('#mrphys-diffusion-bigdelta', '40');
   check(near(num('mrphys-diffusion-tile-b-value'), 1530, 5) && /1530|1,530/.test(T('mrphys-diffusion-tile-b-value').replace(/\s/g, '')) && near(num('mrphys-diffusion-tile-te-value'), 65, 0.05), 'bvalue: 40 mT/m, 20 ms, 40 ms shows about 1,530 s/mm2 and a shortest TE of 65 ms', T('mrphys-diffusion-tile-b-value') + ' / ' + T('mrphys-diffusion-tile-te-value'));
@@ -388,10 +388,10 @@ app.visit('mrphys-diffusion-bvalue'); await app.sleep(5); app.pump(3);
 // ---------------------------------------------------------------- safety page 3: RF
 {
   const MS = 'mrphys-safety-sar';
-  BL.missions.reset(); app.visit('mrphys'); BL.missions.start(MS, { go: false }); app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has acted after Start: one trusted key press stands for that
+  BL.missions.reset(); app.visit('mrphys'); BL.missions.start(MS, { go: false });
   app.visit('mrphys-safety-rf');
   const base = S.sequence(S.defaultConfig());
-  check(mstate(MS).active && !mstate(MS).done && near(num('mrphys-safety-tile-sar-value'), base.sar, 0.01) && /First/.test(T('mrphys-safety-tile-mode-value')) && mstate(MS).steps[0] && !mstate(MS).steps[1], 'rf: at the default the SAR is above the normal limit and the mission has nothing: no stars', T('mrphys-safety-tile-sar-value') + ' W/kg');
+  check(mstate(MS).active && !mstate(MS).done && near(num('mrphys-safety-tile-sar-value'), base.sar, 0.01) && /First/.test(T('mrphys-safety-tile-mode-value')) && mstate(MS).steps.every(v => v === false), 'rf: at the default the SAR is above the normal limit and the mission has nothing: no stars and no step ticked', T('mrphys-safety-tile-sar-value') + ' W/kg');
   app.input('#mrphys-safety-pred-sar-input', '4'); app.click('#mrphys-safety-pred-sar-lock'); app.click('#mrphys-safety-pred-sar-reveal'); check(/Well judged/.test(T('mrphys-safety-pred-sar-result')) && /measured 4\.00/.test(T('mrphys-safety-pred-sar-result')), 'rf: the SAR change from 1.5 T to 3 T is 4', T('mrphys-safety-pred-sar-result').slice(0, 60));
   app.click('#mrphys-safety-rf-field-1_5'); check(near(num('mrphys-safety-tile-rel-value'), 0.25, 0.005), 'rf: going from 3 T to 1.5 T makes the SAR a quarter of the reference', T('mrphys-safety-tile-rel-value'));
   app.click('#mrphys-safety-rf-field-3'); app.input('#mrphys-safety-rf-ref', '120'); const r2 = S.sequence(Object.assign(S.defaultConfig(), { ref: 120 }));

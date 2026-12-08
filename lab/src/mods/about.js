@@ -123,15 +123,10 @@
   // ---------------------------------------------------------------------------------------------------------------
   // The progress file.
   const hash32 = s => { let a = 2166136261; for (let i = 0; i < s.length; i++) { a ^= s.charCodeAt(i); a = Math.imul(a, 16777619) >>> 0; } return ('00000000' + a.toString(16)).slice(-8); };
-  // Everything saved on this device, read straight from storage. null means storage cannot be read at all.
+  // Everything this window holds: the saved state and what was done since, taken from the program's memory (BL.store.snapshot), so a
+  // progress file keeps this window's work even when the browser does not store it.
   function readAll() {
-    try {
-      if (BL.store && BL.store.flush) BL.store.flush();
-      const raw = localStorage.getItem(KEY);
-      if (raw === null || raw === '') return {};
-      const o = JSON.parse(raw);
-      return isObj(o) ? o : {};
-    } catch (e) { return null; }
+    try { return BL.store.snapshot(); } catch (e) { return {}; }
   }
   // Measured data the trainee chose to "keep on this device". It lives in the same saved state as progress, so it is taken out of a
   // progress file unless the trainee ticks the box on the export page: a file handed to an instructor must not carry a
@@ -186,6 +181,7 @@
     for (const k of keys) {
       if (!/^[A-Za-z0-9_-]{1,48}$/.test(k) || k === '__proto__' || k === 'constructor' || k === 'prototype') return fail('The saved state has an entry with an unusable name (“' + String(k).slice(0, 30) + '”). The file is damaged or was edited by hand.');
     }
+    if (typeof env.state._v === 'number' && env.state._v > FORMAT) return fail('The saved state in this file was made by a newer version of Beamline Lab (format ' + env.state._v + '; this one reads format ' + FORMAT + '). Open it in the newer version.');
     for (const k of OBJ_KEYS) if (has(env.state, k) && !isObj(env.state[k])) return fail('The saved “' + k + '” entry is not in the form this program writes. The file is damaged or was edited by hand.');
     if (isObj(env.state.quiz) && has(env.state.quiz, 'seen') && !isObj(env.state.quiz.seen)) return fail('The saved question record is not in the form this program writes. The file is damaged or was edited by hand.');
     if (typeof env.check === 'string' && env.check !== hash32(JSON.stringify(env.state))) return fail('The check value in the file does not match its contents, so it was damaged in transit or edited. Export it again from the original device.');
@@ -198,32 +194,31 @@
     BL.store.flush();
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* the in-memory state is already right for this session */ }
   }
-  // A summary of a saved state: what the trainee has done.
+  // A summary of a saved state: what the trainee has done. Questions are counted by the syllabus's one rule (BL.syllabus.countRecord:
+  // attempted is any answer, multiple choice, written or worked; secure is a latest answer that was right), over the whole bank.
   function summarise(state) {
     const s = isObj(state) ? state : {}, quiz = isObj(s.quiz) ? s.quiz : {}, seen = isObj(quiz.seen) ? quiz.seen : {};
     const assign = isObj(s.assign) ? s.assign : {}, mods = isObj(s.modules) ? s.modules : {}, lev = isObj(s.levels) ? s.levels : {};
-    const bank = Array.isArray(BL.BANK) ? BL.BANK : [], total = {}, tried = {}, secureBy = {};
-    let nMc = 0, nTried = 0, right = 0, attempts = 0, correct = 0;
-    for (const q of bank) {
-      if (q.kind && q.kind !== 'mc') continue;
-      nMc++; total[q.t] = (total[q.t] || 0) + 1;
-      const r = seen[q.id];
-      if (isObj(r) && r.n > 0) { nTried++; tried[q.t] = (tried[q.t] || 0) + 1; if (r.last) { right++; secureBy[q.t] = (secureBy[q.t] || 0) + 1; } attempts += r.n; correct += r.ok || 0; }
-    }
+    const SY = BL.syllabus, bank = Array.isArray(BL.BANK) ? BL.BANK : [];
+    const all = SY ? SY.countRecord(quiz, bank) : { total: 0, attempted: 0, secure: 0 };
+    // when a pathway is chosen, the figures of the home page (the pathway's questions) are given beside the whole bank's
+    const qp = SY && SY.questionPool ? SY.questionPool() : null, path = qp && qp.pathway ? SY.countRecord(quiz, qp.questions) : null;
+    let attempts = 0, correct = 0;
+    for (const q of bank) { if (q.kind && q.kind !== 'mc') continue; const r = seen[q.id]; if (isObj(r) && r.n > 0) { attempts += r.n; correct += r.ok || 0; } }      // multiple choice only: the record keeps tries for those
     const A = Array.isArray(BL.ASSIGNMENTS) ? BL.ASSIGNMENTS : [];
     const aDone = A.filter(a => isObj(assign[a.id]) && assign[a.id].done).length;
     let stars = 0, levels = 0; for (const k of Object.keys(lev)) if (typeof lev[k] === 'number' && lev[k] > 0) { stars += lev[k]; levels++; }
     const ms = isObj(s.missions) && isObj(s.missions.m) ? s.missions.m : {}; let mDone = 0, mStars = 0;
     for (const k of Object.keys(ms)) { const e = ms[k]; if (!isObj(e)) continue; if (e.d) mDone++; if (typeof e.st === 'number' && e.st > 0) mStars += Math.min(3, e.st); }
     const rows = (BL.MODULES || []).map(m => {
-      const tp = (m.topics || []).concat([m.id]).filter((t, i, a) => a.indexOf(t) === i), p = isObj(mods[m.id]) ? mods[m.id] : {};
-      let t = 0, d = 0, sc = 0; for (const k of tp) { t += total[k] || 0; d += tried[k] || 0; sc += secureBy[k] || 0; }
+      const p = isObj(mods[m.id]) ? mods[m.id] : {};
+      const c = SY ? SY.questionStats(SY.topicsOf(m), quiz) : { total: 0, attempted: 0, secure: 0 }, t = c.total, d = c.attempted, sc = c.secure;
       const as = (m.assign || []);
       // `read` means the end of the lesson was reached (the `end` flag); an older record with only `read: true` was written when a lesson was opened, so it counts as opened
-      return { id: m.id, title: m.title, area: m.area, read: !!p.end, opened: !!(p.opened || p.read || p.end), lab: !!p.lab, tried: d, secure: sc, total: t, assigned: as.filter(a => isObj(assign[a]) && assign[a].done).length, nAssign: as.length };
+      return { id: m.id, title: m.title, area: m.area, read: !!p.end, opened: !!(p.opened || p.read || p.end), lab: !!p.lab, attempted: d, secure: sc, total: t, assigned: as.filter(a => isObj(assign[a]) && assign[a].done).length, nAssign: as.length };
     });
     return { keys: Object.keys(s).filter(k => k !== '_v').length, rows: rows, read: rows.filter(r => r.read).length, lab: rows.filter(r => r.lab).length, nMod: rows.length,
-      q: { total: nMc, tried: nTried, right: right, attempts: attempts, correct: correct, written: isObj(quiz.sa) ? Object.keys(quiz.sa).length : 0, calc: isObj(quiz.calc) ? Object.keys(quiz.calc).length : 0 },
+      q: { total: all.total, attempted: all.attempted, secure: all.secure, pathway: path, attempts: attempts, correct: correct, written: isObj(quiz.sa) ? Object.keys(quiz.sa).length : 0, calc: isObj(quiz.calc) ? Object.keys(quiz.calc).length : 0 },
       assignments: { done: aDone, total: A.length }, levels: { count: levels, stars: stars }, missions: { done: mDone, stars: mStars } };
   }
 
@@ -462,11 +457,11 @@
   // The progress page.
   function summaryNodes(sum, opts) {
     const o = opts || {}, q = sum.q;
-    const out = [h('div', { class: 'readouts' }, BL.readout('Modules read to the end', sum.read + ' / ' + sum.nMod), BL.readout('Experiments opened', sum.lab + ' / ' + sum.nMod), BL.readout('Questions tried', q.tried + ' / ' + q.total),
-      BL.readout('Questions secure', q.right + ' / ' + q.total), BL.readout('Assignments done', sum.assignments.done + ' / ' + sum.assignments.total), BL.readout('Written answers', String(q.written)), BL.readout('Challenge stars', String(sum.levels.stars)),
+    const out = [h('div', { class: 'readouts' }, BL.readout('Modules read to the end', sum.read + ' / ' + sum.nMod), BL.readout('Experiments opened', sum.lab + ' / ' + sum.nMod), q.pathway ? BL.readout('Questions attempted, your pathway', q.pathway.attempted + ' / ' + q.pathway.total) : null, q.pathway ? BL.readout('Questions secure, your pathway', q.pathway.secure + ' / ' + q.pathway.total) : null,
+      BL.readout('Questions attempted' + (q.pathway ? ', whole bank' : ''), q.attempted + ' / ' + q.total), BL.readout('Questions secure' + (q.pathway ? ', whole bank' : ''), q.secure + ' / ' + q.total), BL.readout('Assignments done', sum.assignments.done + ' / ' + sum.assignments.total), BL.readout('Written answers', String(q.written)), BL.readout('Challenge stars', String(sum.levels.stars)),
       sum.missions ? BL.readout('Missions done', String(sum.missions.done)) : null, sum.missions ? BL.readout('Mission stars', String(sum.missions.stars)) : null)];
-    const rows = sum.rows.filter(r => o.all || r.read || r.opened || r.lab || r.tried || r.assigned);
-    out.push(rows.length ? table(['Module', 'Read to the end', 'Experiment', 'Questions tried', 'Secure', 'Assignments'], rows.map(r => [r.title, r.read ? 'Yes' : r.opened ? 'Opened' : '–', r.lab ? 'Yes' : '–', r.total ? r.tried + ' / ' + r.total : '–', r.total ? r.secure + ' / ' + r.total : '–', r.nAssign ? r.assigned + ' / ' + r.nAssign : '–']), o.id || null) : h('p', { class: 'small muted', text: 'No module activity is recorded yet.' }));
+    const rows = sum.rows.filter(r => o.all || r.read || r.opened || r.lab || r.attempted || r.assigned);
+    out.push(rows.length ? table(['Module', 'Read to the end', 'Experiment', 'Questions attempted', 'Secure', 'Assignments'], rows.map(r => [r.title, r.read ? 'Yes' : r.opened ? 'Opened' : '–', r.lab ? 'Yes' : '–', r.total ? r.attempted + ' / ' + r.total : '–', r.total ? r.secure + ' / ' + r.total : '–', r.nAssign ? r.assigned + ' / ' + r.nAssign : '–']), o.id || null) : h('p', { class: 'small muted', text: 'No module activity is recorded yet.' }));
     return out;
   }
   const stamp = d => d.toISOString().slice(0, 10);
@@ -480,7 +475,7 @@
       BL.clear(sheetBox);
       const st = readAll(), sum = summarise(st || {});
       sheetBox.appendChild(h('div', { class: 'card pad stack about-sheet', id: 'about-sheet' }, h('div', { class: 'legend', text: 'Beamline Lab progress summary' }), h('h3', { text: 'Progress on this device' }),
-        h('p', { class: 'small muted', id: 'about-sheet-meta', text: stamp(new Date()) + ' · ' + versionText() + (st === null ? ' · saved progress could not be read in this browser' : '') }),
+        h('p', { class: 'small muted', id: 'about-sheet-meta', text: stamp(new Date()) + ' · ' + versionText() + '' }),
         summaryNodes(sum, { id: 'about-sheet-table' }),
         h('div', { class: 'about-sign small' }, h('p', { text: 'Name: ______________________________    Date: ______________' }), h('p', { class: 'dim', text: 'A self-kept record of practice on a teaching simulator, not an assessment result.' })),
         h('div', { class: 'row about-noprint' }, h('button', { class: 'btn', type: 'button', id: 'about-print', text: 'Print this summary', on: { click: () => { try { window.print(); } catch (e) { say('Printing is not available here. Use the browser’s print command.', true); } } } }))));
@@ -488,7 +483,7 @@
     function drawExport(includeOwn) {
       BL.clear(exportBox);
       const st = readAll();
-      if (st === null) { exportBox.appendChild(h('div', { class: 'callout warn', id: 'about-export-blocked' }, h('p', { class: 'small', text: 'This browser does not let the page read saved progress (private browsing or blocked site data), so there is nothing to export from here.' }))); return; }
+      if (BL.store.newer && BL.store.newer()) { exportBox.appendChild(h('div', { class: 'callout warn', id: 'about-export-newer' }, h('p', { class: 'small', text: 'The progress on this device was saved by a newer version of Beamline Lab, so export it from that version.' }))); return; }
       const own = ownDataIn(st), incl = !!includeOwn && own.length > 0;
       const env = buildExport(st, null, { ownData: incl }), text = JSON.stringify(env, null, 1), n = Object.keys(env.state).filter(k => k !== '_v').length;
       let ownBox = null;
@@ -548,7 +543,7 @@
       b.addEventListener('click', () => {
         BL.clear(eraseBox);
         const yes = h('button', { class: 'btn danger', type: 'button', id: 'about-erase-confirm', text: 'Yes, erase everything on this device' }), no = h('button', { class: 'btn quiet', type: 'button', id: 'about-erase-cancel', text: 'Keep it' });
-        yes.addEventListener('click', () => { BL.store.reset(); try { localStorage.removeItem(KEY); } catch (e) { /* nothing to remove */ } drawSheet(); drawExport(); drawErase(); say('Progress erased from this device.', false); BL.toast('Progress erased'); });
+        yes.addEventListener('click', () => { BL.store.reset(); /* writes an empty state; the key is not removed, so another open window finds an empty state, not a missing one */ drawSheet(); drawExport(); drawErase(); say('Progress erased from this device.', false); BL.toast('Progress erased'); });
         no.addEventListener('click', () => { drawErase(); say('Nothing was erased.', false); });
         eraseBox.appendChild(h('div', { class: 'callout warn stack', id: 'about-erase-ask' }, h('p', { class: 'small', text: 'This deletes every answer, assignment entry, setting and bit of progress saved in this browser. It cannot be undone. Export a progress file first if you may want it back.' }), h('div', { class: 'row' }, yes, no)));
       });

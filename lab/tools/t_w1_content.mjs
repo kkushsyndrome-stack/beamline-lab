@@ -38,7 +38,14 @@ const lessonText = m => m.lesson.map(s => s[0] + ' ' + s[1]).join(' ');
   const tut = BL.TUTORIALS.find(t => t.id && /tps/i.test(t.id) && t.refs && t.refs.some(r => r[0] === 'mppg5b'));
   check(!!tut, 'the practical on the TPS comparison cites MPPG 5.b', tut ? tut.id : '');
   check(!!BL.REFS.bevins2020 && /Report 270/.test(BL.REFS.bevins2020.cite) && /mp\.14227/.test(BL.REFS.bevins2020.cite), 'the 2019 display report is cited through its summary paper, with the DOI');
-  check(/I could not read its values/.test(plain(sec(mod('qamrus'), 'Display tests, test patterns and limits'))), 'the display lesson says it could not read Report 270 values and keeps TG18 as its source');
+  const d270 = plain(sec(mod('qamrus'), 'Display tests, test patterns and limits'));
+  check(/Report 270's own values are not used in this lesson: every limit in this section is TG18's from 2005/.test(d270) && /should take its limits from Report 270/.test(d270), 'the display lesson states, impersonally, that Report 270 values are not used and keeps TG18 as its source');
+  // no first person and no date of reading in the three lessons that had them (I, my, me, we, our as words; a roman numeral such as Part I is not a pronoun)
+  for (const id of ['qamrus', 'tpsqa', 'hpwastetrans']) {
+    const t = plain(lessonText(mod(id))), hits = [...t.matchAll(/(?<!(?:Part|Schedule|Category|Type|Group|Class) )\bI\b(?![-)])|\b(?:my|me|we|our)\b/gi)].filter(m => m[0] !== 'i').map(m => t.slice(Math.max(0, m.index - 12), m.index + 14));
+    check(hits.length === 0, id + ' lesson has no first-person pronoun', hits.length ? JSON.stringify(hits.slice(0, 5)) : '');
+    check(!/\bas read on\b|\bon 7 December 2026\b/.test(t), id + ' lesson: the two rewritten sentences carry no date of reading (the lesson gives other dates, which is fine)');
+  }
 }
 
 // ---------------------------------------------------------------- 2. ACR criteria in the MR lesson
@@ -51,7 +58,16 @@ const lessonText = m => m.lesson.map(s => s[0] + ' ' + s[1]).join(' ');
   check(/90% or more, volume head coil at 2 T or below/.test(t) && /1% recommended at acceptance/.test(t), 'AAPM Report 100 targets (PIU 90%, ghosting 1%) stay in their own column');
   check(/19 October 2022/.test(t) && /not mixed/.test(t) || /must not be mixed/.test(t), 'the lesson states the two programmes must not be mixed and dates the ACR guidance');
   // worked example: four slices 9 + 9 + 8 + 8 = 34 < 37 at 3 T
-  check(9 + 9 + 8 + 8 === 34 && 34 < 37 && 34 >= 30, 'worked spokes example: 34 fails 3 T (37) and would pass the 1.5 T to under 3 T T1 limit (30)');
+  {
+    // the four slice counts, their sum and the limits are read out of the lesson's own text; the arithmetic and the conclusion are then checked
+    const w = t.match(/(\d+) complete spokes in slice 8, (\d+) in slice 9, (\d+) in slice 10 and (\d+) in slice 11 scores (\d+), which fails at 3 T \((\d+) needed\)/), t1 = t.match(/T1 series at least (\d+)/);
+    check(!!w && !!t1, 'worked spokes example: the lesson states four slice counts, their total and the 3 T and T1 limits', w ? w[0].slice(0, 60) + '...' : 'sentence not found');
+    if (w && t1) {
+      const parts = w.slice(1, 5).map(Number), sum = +w[5], lim3 = +w[6], lim1 = +t1[1];
+      check(parts.reduce((a, b) => a + b, 0) === sum, 'worked spokes example: the stated total is the sum of the four counts', parts.join(' + ') + ' = ' + sum);
+      check(sum < lim3 && sum >= lim1, 'worked spokes example: the total fails the 3 T limit and would pass the lower T1 limit, as the lesson says', sum + ' against ' + lim3 + ' (3 T) and ' + lim1 + ' (T1)');
+    }
+  }
   check(M.refs.some(r => r[0] === 'acr2022') && /19 October 2022/.test(BL.REFS.acr2022.cite), 'the ACR guidance is registered with its date');
 }
 

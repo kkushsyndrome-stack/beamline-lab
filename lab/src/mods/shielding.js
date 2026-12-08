@@ -39,7 +39,7 @@
     mcd: 'McDermott et al. 2022, Table 1 (NCRP 151 / IPEM 75 column), as read in the notes folder (reference_checks.md, D)',
     vu: 'Vu 2007, slide 18 (single tenth-value layers, 2350 kg/m³ concrete), as read in the notes folder (reference_checks.md, D)',
     ela: 'Elashmawy 2025, quoting IAEA SRS-47 (the report itself was not opened for this page)',
-    leakN: 'NCRP 151 (leakage at 90 degrees, concrete of 2.35 g/cm³), as reproduced in Biggs 2014, AAPM Physics Review slides, "Tenth value layers" ("Data from NCRP #151"); NCRP 151 itself was not opened for this page',
+    leakN: 'NCRP 151 (leakage at 90 degrees), as reproduced in Biggs 2014, AAPM Physics Review slides, "Tenth value layers" ("Data from NCRP #151"; that slide gives no density: the concrete density, 2350 kg/m³, is on Vu 2007, slide 18); NCRP 151 itself was not opened for this page',
     leakSingle: 'Elashmawy 2025, quoting IAEA SRS-47; the same single values (279 and 305 mm) are printed in Vu 2007, slide 18',
     mc: 'this program\'s Monte Carlo (tools/truth_tvl.out; broad beam, steel at 7.8 g/cm³ in the engine)',
   };

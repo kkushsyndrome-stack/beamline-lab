@@ -223,8 +223,8 @@ const mkIn = (sym, x, dist, a, extra) => Object.assign({ sym: sym, x: x, type: '
   // and spectra gave 20.4% and 19.4%, 1.05: the estimate is unchanged). One check uses 12 runs, so the scatter itself has a relative
   // standard error of 1 / sqrt(2 x 11) = 0.21, and the single-run estimate varies by 8% between runs (measured); the ratio has a
   // relative standard error of sqrt(0.21^2 + 0.08^2) = 0.23, so a band of 0.5 to 2 is about 3 standard errors, where the former
-  // 0.625 to 1.6 was 1.8 and failed one fair draw in about twelve (regenerating the spectra moved this draw from 1.29 to 0.61;
-  // the committed code also gives 0.58 for the next block of 12 seeds). A real error of the estimate of 2 times or more still fails.
+  // 0.625 to 1.6 was 1.8 and failed one fair draw in about twelve (regenerating the spectra moved this draw from 1.29 to 0.61).
+  // A real error of the estimate of 2 times or more still fails.
   const means = []; for (let k = 0; k < 12; k++) { const s2 = M.setup({ field: 4 }), g2 = M.run(s2, { total: 3000, seed: 100 + k, nb: 10, snaps: [] }); let q; do { q = g2.next(); } while (!q.done); means.push(q.value.snaps[0].blkMean); }
   const s3 = M.setup({ field: 4 }), g3 = M.run(s3, { total: 3000, seed: 100, nb: 10, snaps: [] }); let q3; do { q3 = g3.next(); } while (!q3.done);
   ok('history-by-history uncertainty matches the scatter of 12 independent runs (within a factor 2)', (() => { const act = S.sd(means), est = q3.value.snaps[0].blkHbh * S.mean(means); return act / est < 2 && act / est > 1 / 2; })(), 'scatter ' + (S.sd(means) / S.mean(means) * 100).toFixed(1) + '%, estimate ' + (q3.value.snaps[0].blkHbh * 100).toFixed(1) + '%');

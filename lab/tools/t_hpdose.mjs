@@ -92,7 +92,7 @@ const DAY = 86400, HOUR = 3600;
   check('exclusive use above TI 10 or 2 mSv/h; forbidden above 10 mSv/h', H.labelCategory(10.1, 0.1).exclusive && H.labelCategory(0.1, 2.1).exclusive && !H.labelCategory(10, 2).exclusive && H.labelCategory(1, 10.5).forbidden);
   check('A1 and A2 values read from 49 CFR 173.435', H.aOf('Co-60', 'special') === 0.4 && H.aOf('Cs-137', 'normal') === 0.6 && H.aOf('Ir-192', 'special') === 1 && H.aOf('I-131', 'normal') === 0.7 && H.aOf('Mo-99', 'special') === 1 && H.AA['Tc-99m'][1] === 4 && H.AA['Am-241'][1] === 0.001);
   check('mixture A2 = 1 / sum(f / A2): half Cs-137 and half Co-60 gives 0.48 TBq', near(H.mixA2([[0.5, 0.6], [0.5, 0.4]]), 0.48, 1e-12));
-  let ok = true; for (let s = 1; s <= 200; s++) { const c = H.transportCase(s), a = H.transportAnswer(c, true, 1.2); if (!(a.rates.surface > 0 && isFinite(a.TI) && a.label.cat >= 1 && c.act > 0)) ok = false; }
+  let ok = true; for (let s = 1; s <= 200; s++) { const c = H.transportCase(s), a = H.transportAnswer(c, true, H.CONV); if (!(a.rates.surface > 0 && isFinite(a.TI) && a.label.cat >= 1 && c.act > 0)) ok = false; }
   check('the exercise generator gives a valid case for 200 seeds, and the same case for the same seed', ok && JSON.stringify(H.transportCase(7)) === JSON.stringify(H.transportCase(7)));
 }
 
@@ -155,7 +155,7 @@ const DAY = 86400, HOUR = 3600;
   check('own data: the sample series is fitted to an intake near 2e6 Bq with chi-squared per dof near 1', of && Math.abs(of.I - 2e6) < 3 * of.sd + 0.1 * 2e6 && of.chi2 / of.dof < 3, of ? of.I.toPrecision(4) + ' +- ' + of.sd.toPrecision(2) + ', red chi2 ' + (of.chi2 / of.dof).toFixed(2) : 'no fit');
   check('own data: the fit tiles and a clear button are shown', /Bq/.test(T('#hpdose-i-own-int')) && T('#imp-clear-hpdose-bio').length > 0, T('#hpdose-i-own-int'));
   app.visit('hpdose-tcs');
-  check('transport tab: Cs-137 box gives 0.305 mSv/h, TI 0.9, YELLOW-II, 0.5 of A2', near(tileNum('hpdose-t-tile-surf'), 0.305, 0.002) && near(tileNum('hpdose-t-tile-ti'), 0.9, 0.01) && /YELLOW-II/.test(T('#hpdose-t-tile-label')) && near(tileNum('hpdose-t-tile-a'), 0.5, 0.01), T('#hpdose-t-tile-label'));
+  check('transport tab: Cs-137 box gives 0.313 mSv/h, TI 0.9, YELLOW-II, 0.5 of A2', near(tileNum('hpdose-t-tile-surf'), 0.313, 0.002) && near(tileNum('hpdose-t-tile-ti'), 0.9, 0.01) && /YELLOW-II/.test(T('#hpdose-t-tile-label')) && near(tileNum('hpdose-t-tile-a'), 0.5, 0.01), T('#hpdose-t-tile-label'));
   app.visit('hpdose-tir');
   check('transport tab: Ir-192 above A1 needs Type B, TI 1.7, YELLOW-III', /Type B/.test(T('#hpdose-t-tile-a')) && near(tileNum('hpdose-t-tile-ti'), 1.7, 0.01) && /YELLOW-III/.test(T('#hpdose-t-tile-label')));
   app.input('#hpdose-t-cm', '0'); app.pump(2);
@@ -164,13 +164,13 @@ const DAY = 86400, HOUR = 3600;
   check('transport tab: mixture panel gives A2 of the mixture', /A2 of the mixture/.test(T('#hpdose-t-mixres')), T('#hpdose-t-mixres').slice(0, 80));
   app.visit('hpdose-tex');
   check('transport tab: the exercise states a case and checks answers', /TBq of/.test(T('#hpdose-t-ex-text')));
-  const c = H.transportCase(7), ans = H.transportAnswer(c, true, 1.2);
+  const c = H.transportCase(7), ans = H.transportAnswer(c, true, H.CONV);
   app.input('#hpdose-t-ex-ti', String(ans.TI)); app.click('#hpdose-t-ex-lab-' + ans.label.name); app.click('#hpdose-t-ex-typea-' + (ans.typeA ? 'yes' : 'no')); app.click('#hpdose-t-ex-excl-' + (ans.label.exclusive ? 'yes' : 'no')); app.click('#hpdose-t-ex-check');
   check('transport tab: right answers are marked correct, all four', (T('#hpdose-t-ex-fb').match(/Correct\./g) || []).length === 4, T('#hpdose-t-ex-fb').slice(0, 60));
   app.visit('hpdose-eloss');
-  check('emergency tab: 244 mSv/h at 1 m, 0.1 mSv/h out to 49 m', near(tileNum('hpdose-e-tile-1m'), 244, 0.5) && near(tileNum('hpdose-e-tile-d1'), 49.4, 0.1), T('#hpdose-e-tile-1m'));
+  check('emergency tab: 248 mSv/h at 1 m, 0.1 mSv/h out to 49.8 m', near(tileNum('hpdose-e-tile-1m'), 248, 0.002) && near(tileNum('hpdose-e-tile-d1'), 49.8, 0.002), T('#hpdose-e-tile-1m'));
   app.click('#hpdose-e-sh'); app.pump(2);
-  check('emergency tab: switching the shield on lowers the rate at 1 m by 10 to 25 times', tileNum('hpdose-e-tile-1m') < 244 / 10 && tileNum('hpdose-e-tile-1m') > 244 / 25, T('#hpdose-e-tile-1m'));
+  check('emergency tab: switching the shield on lowers the rate at 1 m by 10 to 25 times', tileNum('hpdose-e-tile-1m') < 248 / 10 && tileNum('hpdose-e-tile-1m') > 248 / 25, T('#hpdose-e-tile-1m'));
   app.visit('hpdose-epublic');
   for (let i = 0; i < 5; i++) app.input('#hpdose-e-act' + i, i === 0 ? 'evacuate' : i === 1 ? 'shelter' : 'none');
   app.click('#hpdose-e-pubcheck');
@@ -210,7 +210,7 @@ const DAY = 86400, HOUR = 3600;
   all = R('int.1', ask('hpdoseint', 0, 0), fr) && all; all = R('int.2', ask('hpdoseint', 1, 0), I) && all; all = R('int.4', ask('hpdoseint', 3, 0), I * dcI.perBq * 1000) && all;
   const dcS = H.doseCoeff(H.KINDS.organ, H.lamDay(28.80, 'y'), 'ingest', 0.8, 70);
   all = R('int.5', ask('hpdoseint', 4, 0), 0.05 / dcS.perBq / 1000) && all;
-  const tcs = H.transportAnswer({ nuc: 'Cs-137', act: 0.3, form: 'normal', a: 20, mat: 'lead', cm: 8 }, true, 1.2), tir = H.transportAnswer({ nuc: 'Ir-192', act: 1.5, form: 'special', a: 20, mat: 'lead', cm: 7 }, true, 1.2);
+  const tcs = H.transportAnswer({ nuc: 'Cs-137', act: 0.3, form: 'normal', a: 20, mat: 'lead', cm: 8 }, true, H.CONV), tir = H.transportAnswer({ nuc: 'Ir-192', act: 1.5, form: 'special', a: 20, mat: 'lead', cm: 7 }, true, H.CONV);   // the page's own per-line coefficients, as the tiles use
   all = R('tr.1a', ask('hpdosetrans', 0, 0), tcs.rates.surface) && all; all = R('tr.1b', ask('hpdosetrans', 0, 1), tcs.TI) && all; all = R('tr.2', ask('hpdosetrans', 1, 0), tcs.ratio) && all;
   all = R('tr.3a', ask('hpdosetrans', 2, 0), tir.ratio) && all; all = R('tr.3b', ask('hpdosetrans', 2, 1), tir.TI) && all; all = R('tr.4', ask('hpdosetrans', 3, 0), H.transportIndex(0.012)) && all;
   const rate = H.makeRate({ nuc: 'Ir-192', A: 1800, x: 0, y: 0, shield: { on: false }, wall: { on: false }, buildup: true });

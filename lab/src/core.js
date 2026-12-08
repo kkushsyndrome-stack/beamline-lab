@@ -56,30 +56,46 @@
 
   // ---------- saved state (a convenience: the page works without it) ----------
   // One JSON object under one key. It carries its format number in _v (a state saved before the number existed reads as
-  // format 0 and is kept whole). A save that fails is shown on the page until a later save works (BL.store.ok()). Two
-  // windows: before each save the stored copy is read again, and if another window saved meanwhile only the entries this
-  // window changed are written over it; a save in another window updates the entries this window has not changed.
+  // format 0 and is kept whole). Saving can fail in three ways, and the page says so in each (BL.store.ok() is false and the
+  // notice #save-warn is shown, from the first view, until a later save works): storage cannot be read at load, a save is
+  // refused, or the state on this device was saved by a newer program (a format above FORMAT), which this program runs from in
+  // memory and never writes over. Two windows: before each save the stored copy is read again, and if another window saved
+  // meanwhile only the entries this window changed are written over it; a save in another window updates the entries this
+  // window has not changed. A missing key is an empty state (another window erased it) only while no save of this window has failed (a window's first save counts, so a missing key then is taken as an erase); a save is read back, so storage that accepts a save and does not keep it is told as a failed save.
   const KEY = 'beamline-lab-v1', FORMAT = 1;
-  let state = {}, lastRaw = null, saveTimer = 0, saveOk = true, cleared = false, otherTold = false;
+  let state = {}, lastRaw = null, saveTimer = 0, saveOk = true, cleared = false, otherTold = false, newer = false;
   const dirty = new Set();
   const parseState = raw => { try { const o = JSON.parse(raw || 'null'); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (e) { return null; } };
+  const formatOf = o => (o && typeof o._v === 'number' && isFinite(o._v) ? o._v : 0);
   try { lastRaw = localStorage.getItem(KEY); const o = parseState(lastRaw); if (o) state = o; } catch (e) { state = {}; saveOk = false; }
-  const loadedFormat = typeof state._v === 'number' && isFinite(state._v) ? state._v : 0;
+  const loadedFormat = formatOf(state);
+  if (loadedFormat > FORMAT) { newer = true; saveOk = false; }
+  // The notice sits above the page. It is made again when the reason changes; "Hide this" hides it for the session.
   function saveNotice(failed) {
     let box = BL.$('save-warn');
     if (!failed) { if (box) box.hidden = true; return; }
+    const why = newer ? 'newer' : 'refused';
+    if (box && box.dataset.why !== why) { box.remove(); box = null; }
     if (box && box.dataset.closed) return;
     if (!box) {
       const shell = BL.$('shell'), view = BL.$('view');
-      box = h('div', { class: 'callout warn save-warn', id: 'save-warn', role: 'alert' },
-        h('p', null, h('b', { text: 'Your progress is not being saved. ' }), 'This browser refused to store it (its storage may be full, blocked by a policy, or in a private window). ',
-          'Work done from now on is kept only until this window closes. ', BL.views.about ? h('a', { href: '#about-progress', id: 'save-warn-file', text: 'Save a progress file' }) : null, BL.views.about ? ' to keep it.' : ''),
+      const reason = newer ? 'The progress on this device was saved by a newer version of Beamline Lab; this version will not change it, so work in this window is kept only until this window closes. '
+        : 'This browser refused to store it (its storage may be full, blocked by a policy, or in a private window). Work done from now on is kept only until this window closes. ';
+      box = h('div', { class: 'callout warn save-warn', id: 'save-warn', role: 'alert', 'data-why': why },
+        h('p', null, h('b', { text: 'Your progress is not being saved. ' }), reason, !newer && BL.views.about ? h('a', { href: '#about-progress', id: 'save-warn-file', text: 'Save a progress file' }) : null, !newer && BL.views.about ? ' to keep it.' : ''),
         h('button', { type: 'button', class: 'btn small quiet', id: 'save-warn-close', text: 'Hide this', on: { click: () => { box.hidden = true; box.dataset.closed = '1'; } } }));
       if (shell && view && view.parentNode === shell) shell.insertBefore(box, view); else if (document.body) document.body.appendChild(box);
     }
     box.hidden = false;
   }
-  function setOk(ok) { if (ok === saveOk) return; saveOk = ok; try { saveNotice(!ok); } catch (e) { /* the page itself still works */ } }
+  // A failing save is shown whenever it is not on the page yet, whatever the reason and whenever it began (a load that failed
+  // set saveOk before there was a page); a working save hides the notice.
+  function setOk(ok) { if (ok === saveOk && (ok || BL.$('save-warn'))) return; saveOk = ok; try { saveNotice(!ok); } catch (e) { /* the page itself still works */ } }
+  // The stored copy was saved by a newer program: keep it as it is, run from it (and from what was changed here) in memory.
+  function holdNewer(o, raw) {
+    for (const k of dirty) { if (state[k] === undefined) delete o[k]; else o[k] = state[k]; }
+    state = o; lastRaw = raw; newer = true; setOk(false);
+  }
   BL.store = {
     FORMAT: FORMAT,
     loadedFormat: loadedFormat,          // the format the saved state had when the page opened (0: saved before formats)
@@ -87,31 +103,40 @@
     set(k, v) { state[k] = v; dirty.add(k); clearTimeout(saveTimer); saveTimer = setTimeout(BL.store.flush, 400); },
     flush() {
       clearTimeout(saveTimer);
+      if (newer) { setOk(false); return; }               // never written over: the stored copy is a newer program's
       try {
         if (!cleared) {
           const raw = localStorage.getItem(KEY);
           if (raw !== lastRaw) {                         // saved by another window (or straight to storage) since this one last read or wrote
-            const o = parseState(raw);
+            const o = raw === null ? (saveOk ? {} : null) : parseState(raw);      // a missing key is an empty state (another window erased it) while saves are being kept
+            if (o && formatOf(o) > FORMAT) { holdNewer(o, raw); return; }
             if (o) { for (const k of dirty) { if (state[k] === undefined) delete o[k]; else o[k] = state[k]; } state = o; }
             if (!dirty.size) { lastRaw = raw; setOk(true); return; }      // nothing new here: keep what is stored as it is
           }
         }
-        // the format number goes with saved work (a newer program's number is kept); an empty state is written as {}
-        if (Object.keys(state).some(k => k !== '_v')) state._v = Math.max(FORMAT, typeof state._v === 'number' && isFinite(state._v) ? state._v : 0);
+        // the format number goes with saved work; an empty state is written as {}
+        if (Object.keys(state).some(k => k !== '_v')) state._v = FORMAT;
         else delete state._v;
         const s = JSON.stringify(state);
         localStorage.setItem(KEY, s);
+        if (localStorage.getItem(KEY) !== s) throw new Error('storage did not keep the save');      // accepted and not kept: a failed save
         lastRaw = s; dirty.clear(); cleared = false; setOk(true);
       } catch (e) { setOk(false); }
     },
-    reset() { state = {}; dirty.clear(); cleared = true; BL.store.flush(); },
+    // erasing is the trainee's own act, so it also replaces a state a newer program saved
+    reset() { state = {}; dirty.clear(); cleared = true; newer = false; BL.store.flush(); },
     ok: () => saveOk,
+    newer: () => newer,                  // the state on this device was saved by a newer program and is not written over
+    // A deep copy of this window's state (after a flush attempt): what a progress file holds, whether or not storage works.
+    snapshot() { BL.store.flush(); return JSON.parse(JSON.stringify(state)); },
   };
   window.addEventListener('pagehide', () => BL.store.flush());
   window.addEventListener('storage', ev => {
     if (ev && ev.key !== KEY && ev.key !== null && ev.key !== undefined) return;
+    if (newer) return;
     let raw; try { raw = localStorage.getItem(KEY); } catch (e) { return; }
-    const o = parseState(raw); if (!o) return;
+    const o = raw === null ? (saveOk ? {} : null) : parseState(raw); if (!o) return;           // a missing key is an empty state while saves are being kept
+    if (formatOf(o) > FORMAT) { holdNewer(o, raw); return; }
     for (const k of dirty) { if (state[k] === undefined) delete o[k]; else o[k] = state[k]; }
     state = o; lastRaw = raw;
     if (dirty.size) { clearTimeout(saveTimer); saveTimer = setTimeout(BL.store.flush, 400); }
@@ -503,6 +528,7 @@
   BL.start = function () {
     window.addEventListener('hashchange', navigate);
     navigate();
+    if (!saveOk) { try { saveNotice(true); } catch (e) { /* the page itself still works */ } }      // saving failed before there was a page to say so
     BL.started = true;
   };
 

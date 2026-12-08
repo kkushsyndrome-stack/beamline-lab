@@ -15,8 +15,8 @@
  *   COMPUTED air-kerma rate constants from the READ photon lines and the NIST mass energy-absorption coefficients of air held by this
  *            program's engine; attenuation from the engine's NIST tables.
  *   ILLUSTRATIVE the compartment-model rates, absorbed energies and organ masses, the shelter factor, the build-up factor and
- *            the flat H*(10)/air-kerma option are teaching values chosen here. The H*(10)/air-kerma coefficient per photon line is the ICRP 74
- *            column of Table 3 of Al Kanti et al. (2018), read 7 Dec 2026 (see H10K). The ALI and DAC values of Table 1 of Appendix B to Part 20
+ *            the flat H*(10)/air-kerma option are teaching values chosen here. The H*(10)/air-kerma coefficient per photon line is the table
+ *            of ICRP 74 values as reproduced in the Chinese standard GBZ/T 144-2002, read 8 Dec 2026 (see H10K). The ALI and DAC values of Table 1 of Appendix B to Part 20
  *            are published as page images that could not be read, so no regulatory dose coefficient is used anywhere. */
 (function () {
   'use strict';
@@ -206,24 +206,31 @@
     for (const l of ls) { const mx = muLin(mat, l.E) * x; a += l.w * Math.exp(-mx) * (buildup ? 1 + mx : 1); b += l.w; }
     return b > 0 ? a / b : 1;
   }
-  /* H*(10) per unit air kerma (Sv/Gy) against photon energy: the column headed ICRP74 of Table 3 of Al Kanti et al., Journal of King Saud University -
-   * Science (2018), doi:10.1016/j.jksus.2018.05.007, page jksus.org/conversion-coefficients-calculation-of-mono-energetic-photons-from-air-kerma-using-monte-carlo-and-analytical-methods,
-   * read on 7 December 2026. These are the values of ICRP Publication 74 (and ICRU Report 57) as reproduced in that paper: the original tables were not read.
-   * Energies in MeV; the rows between 0.015 and 2 MeV are used. The coefficient is taken per photon line and interpolated linearly in ln E. */
-  const H10K = [[0.015, 0.26], [0.02, 0.61], [0.03, 1.09], [0.04, 1.43], [0.05, 1.65], [0.06, 1.75], [0.08, 1.74], [0.1, 1.65], [0.15, 1.49], [0.2, 1.39], [0.3, 1.29], [0.4, 1.24], [0.5, 1.21], [0.6, 1.18], [0.8, 1.15], [1, 1.14], [2, 1.11]];
+  /* H*(10) per unit air kerma (Sv/Gy) against photon energy, as reproduced in the Chinese national standard GBZ/T 144-2002 (file dated 30 November 2005 at
+   * nirp.chinacdc.cn/fgbz/bzgf/202403/W020240310333408526908.pdf), read on 8 December 2026 as page images (those pages have no text layer; the Chinese text was not read).
+   * Rows 0.015 to 10 MeV: the column H*(10)/Ka (Sv/Gy) of Table B1, printed on pages 6 and 7 (caption: conversion coefficients from photon fluence and free-air kerma to
+   * ambient dose equivalent H*(10) and directional dose equivalent H'(0.07, 0 deg); footnote: data from ICRP Publication 74), transcribed row by row. The rows at 0.662 and 1.25 MeV are
+   * from Table B3, printed page 8 (caption: conversion coefficients from free-air kerma to H'(10, 0 deg) with angular dependence coefficients; footnote: ICRP 74); B1 has no row there.
+   * At the eleven energies both tables give (0.015, 0.02, 0.03, 0.05, 0.1, 0.15, 0.3, 2, 3, 5 and 10 MeV) the values are identical. A second document, the Japan Radioisotope
+   * Association reference sheet (2019), Table 1 (ICRP 74 coefficients as printed in JIS Z 4511:2018, jrias.or.jp/products/pdf/reference_exposure_gamma_std20190110.pdf), gives
+   * 1.20 at 0.66 MeV and 1.16 at 1.25 MeV, the same. The original ICRP 74 and ICRU 57 tables were not read. The column headed ICRP74 in Table 3 of Al Kanti et al. (2018), used here
+   * until 8 December 2026, is 0 to 2.6 % lower at the rows both give. Energies in MeV. The coefficient is interpolated linearly in ln E between rows. */
+  const H10K = [[0.015, 0.26], [0.02, 0.61], [0.03, 1.10], [0.04, 1.47], [0.05, 1.67], [0.06, 1.74], [0.08, 1.72], [0.1, 1.65], [0.15, 1.49], [0.2, 1.40], [0.3, 1.31], [0.4, 1.26], [0.5, 1.23], [0.6, 1.21], [0.662, 1.20], [0.8, 1.19], [1, 1.17], [1.25, 1.16], [1.5, 1.15], [2, 1.14], [3, 1.13], [4, 1.12], [5, 1.11], [6, 1.11], [8, 1.11], [10, 1.10]];
   function h10k(E) {
     if (E <= H10K[0][0]) return H10K[0][1]; if (E >= H10K[H10K.length - 1][0]) return H10K[H10K.length - 1][1];
     let i = 1; while (E > H10K[i][0]) i++;
     const a = H10K[i - 1], b = H10K[i], f = Math.log(E / a[0]) / Math.log(b[0] / a[0]); return a[1] + f * (b[1] - a[1]);
   }
+  // transmission of one photon line through all the shields in series (build-up 1 + mu x per shield when buildup is set)
+  function lineT(E, shields, buildup) { let t = 1; for (const sh of shields || []) { if (!(sh.cm > 0) || !sh.mat) continue; const mx = muLin(sh.mat, E) * sh.cm; t *= Math.exp(-mx) * (buildup ? 1 + mx : 1); } return t; }
   const CONV_FLAT = 1.2;  // the old single value: typical, not read. Still available as an option; the calculators use h10k per line unless given a number
   const CONV = undefined; // "no flat value": ratePoint, packageRates, transportAnswer and makeRate use h10k per photon line when conv is undefined or null
   const effConv = nuc => { const ls = lineSet(nuc); let a = 0, b = 0; for (const l of ls) { a += l.w * h10k(l.E); b += l.w; } return b > 0 ? a / b : CONV_FLAT; };   // air-kerma-weighted mean for a nuclide
   // dose rate in mSv/h at r metres from a point source of A MBq, shields in series
   function ratePoint(ls, A_MBq, r, shields, buildup, conv) {
-    let k = 0; for (const l of ls) k += l.w * (conv == null ? h10k(l.E) : conv); k *= KC;
-    let t = 1; for (const s of shields || []) t *= transmit(ls, s.mat, s.cm, buildup);
-    return k * A_MBq * t / (r * r) / 1000;
+    // sum over the photon lines of (air-kerma weight) x (transmission of that line through every shield) x (coefficient at that line's energy)
+    let k = 0; for (const l of ls) k += l.w * lineT(l.E, shields, buildup) * (conv == null ? h10k(l.E) : conv); k *= KC;
+    return k * A_MBq / (r * r) / 1000;
   }
   const decayInt = (T, t0, t1) => { const l = Math.LN2 / T; return (Math.exp(-l * t0) - Math.exp(-l * t1)) / l; };
 
@@ -266,19 +273,18 @@
   // src: { nuc, A (GBq), x, y, shield: { on, mat, cm }, wall: { on, mat, cm, d, half }, buildup, conv }. Coordinates in metres.
   function makeRate(src) {
     const ls = lineSet(src.nuc), A = src.A * 1e3, sh = src.shield && src.shield.on && src.shield.cm > 0 ? [{ mat: src.shield.mat, cm: src.shield.cm }] : [];
-    let base = 0; for (const l of ls) base += l.w * (src.conv == null ? h10k(l.E) : src.conv); base *= KC * A / 1000;   // mSv/h at 1 m, bare
-    let shT = 1; for (const s of sh) shT *= transmit(ls, s.mat, s.cm, src.buildup);
-    const wl = src.wall && src.wall.on && src.wall.cm > 0 ? src.wall : null;
-    const wallLines = wl ? ls.map(l => ({ w: l.w, mu: muLin(wl.mat, l.E) })) : null, wsum = ls.reduce((a, l) => a + l.w, 0);
+    // each photon line carries its own weight (kerma share x coefficient at its energy x transmission of the shield); the wall, when the ray crosses it, multiplies each line again
+    const wl = src.wall && src.wall.on && src.wall.cm > 0 ? src.wall : null, KA = KC * A / 1000;   // KA: mSv/h at 1 m per unit of weight
+    const lines = ls.map(l => ({ b: l.w * lineT(l.E, sh, src.buildup) * (src.conv == null ? h10k(l.E) : src.conv), mu: wl ? muLin(wl.mat, l.E) : 0 }));
+    let bare = 0; for (const l of lines) bare += l.b;
     return function (px, py) {
       const dx = px - src.x, dy = py - src.y, r2 = Math.max(0.0025, dx * dx + dy * dy), r = Math.sqrt(r2);
-      let v = base * shT / r2;
+      let v = bare;
       if (wl && dx > wl.d && Math.abs(dy * wl.d / dx) <= wl.half) {
-        const path = wl.cm * r / dx; let a = 0;
-        for (const l of wallLines) { const mx = l.mu * path; a += l.w * Math.exp(-mx) * (src.buildup ? 1 + mx : 1); }
-        v *= a / wsum;
+        const path = wl.cm * r / dx; v = 0;
+        for (const l of lines) { const mx = l.mu * path; v += l.b * Math.exp(-mx) * (src.buildup ? 1 + mx : 1); }
       }
-      return v;
+      return KA * v / r2;
     };
   }
   function rateGrid(rate, L, n) {
@@ -742,7 +748,7 @@
       presets: { view: 'hpdose', current: live.arg, items: PRESET_LIST.filter(p => p.tab === 'transport') },
       limits: 'Jurisdiction: United States, 49 CFR (eCFR text of 1 November 2026, read 1 December 2026): sections 172.403 (label categories), 173.403 (transport index), 173.421 (excepted package surface limit), 173.431 and 173.433 (Type A limits and mixtures), 173.435 (A1 and A2) and 173.441 (dose-rate limits). The US values come from the IAEA transport regulations; other jurisdictions use the same scheme with their own wording, which was not read here. The dose rates are a point source at the centre of a box, in narrow-beam attenuation, so they are indicative; always measure the real package.',
       about: [h('p', { html: 'Transport index (49 CFR 173.403): the maximum dose rate in mSv/h at 1 m from the surface, multiplied by 100 and rounded up to the next tenth; a value not above 0.05 is taken as zero (172.403(c), note 2). The label is the higher of the category given by the transport index and the one given by the surface dose rate: WHITE-I up to 0.005 mSv/h, YELLOW-II up to 0.5 mSv/h, YELLOW-III up to 2 mSv/h (and a TI above 1); a package with a TI above 10 or a surface rate above 2 mSv/h must travel under exclusive use, and 10 mSv/h at the surface is the ceiling (173.441).' }),
-        h('p', { html: 'A Type A package may hold at most A<sub>1</sub> of special form material or A<sub>2</sub> of other (normal) form (173.431). For a mixture of known nuclides, A<sub>2</sub> of the mixture is 1 ÷ Σ(f<sub>i</sub> ÷ A<sub>2,i</sub>) with f<sub>i</sub> the fraction of the activity (173.433(d)(5)). The dose-rate calculation uses the photon lines and the NIST attenuation data in this program, and a coefficient from air kerma to ambient dose equivalent that depends on photon energy: the ICRP Publication 74 values as reproduced in Table 3 of Al Kanti et al. (J. King Saud Univ. Sci., 2018), applied to each photon line (about 1.2 near 0.6 to 0.8 MeV, 1.14 near 1 MeV, 1.5 at 140 keV and 0.9 at 27 keV). The original ICRP table was not read. Switch it off under Assumptions to use one flat value instead.' })] });
+        h('p', { html: 'A Type A package may hold at most A<sub>1</sub> of special form material or A<sub>2</sub> of other (normal) form (173.431). For a mixture of known nuclides, A<sub>2</sub> of the mixture is 1 ÷ Σ(f<sub>i</sub> ÷ A<sub>2,i</sub>) with f<sub>i</sub> the fraction of the activity (173.433(d)(5)). The dose-rate calculation uses the photon lines and the NIST attenuation data in this program, and a coefficient from air kerma to ambient dose equivalent that depends on photon energy: the ICRP Publication 74 values as reproduced in the Chinese standard GBZ/T 144-2002 and, at 0.66 and 1.25 MeV, in the Japan Radioisotope Association reference sheet of 2019 (1.20 and 1.16), applied to each photon line (about 1.2 near 0.6 to 0.8 MeV, 1.17 near 1 MeV, 1.5 at 140 keV and 1.0 at 27 keV). The original ICRP table was not read. Switch it off under Assumptions to use one flat value instead.' })] });
     body.appendChild(wb.root);
     const upd = () => update();
     wb.rail.appendChild(U().group('Contents', [SELECT('hpdose-t-nuc', 'Radionuclide', DOSE_NUC.map(k => [k, k]), st.nuc, v => { st.nuc = v; upd(); }),
@@ -877,7 +883,7 @@
     let readings = null, fitRes = null;
     const wb = U().workbench({ id: 'hpdose-em', eyebrow: 'Radiation protection', title: 'Emergencies: a lost or damaged source', purpose: 'See the dose-rate contours round a point source, with and without shielding, plan responder time and distance against a dose guidance, decide protective actions, reconstruct a dose, and locate a source from readings.',
       presets: { view: 'hpdose', current: live.arg, items: PRESET_LIST.filter(p => p.tab === 'emerg') },
-      limits: 'A point source with inverse-square falloff and narrow-beam attenuation through a uniform shield or wall (with an optional crude build-up factor), no scatter from the ground or air, no skyshine, and only the photon lines that were read. The strength comes from the source activity and an air-kerma rate constant computed here from those lines; the conversion from air kerma to ambient dose equivalent uses the ICRP Publication 74 coefficient for each photon line, as reproduced in Table 3 of Al Kanti et al. (J. King Saud Univ. Sci., 2018): the original ICRP table was not read, and the paper’s own rounding applies. It is the ambient dose equivalent for a point in free air, not a personal or organ dose. Guidance values are US ones: emergency worker guidelines, Table 3-1, and the public protective action guide, Table 2-1, of the EPA PAG Manual (EPA-400/R-17/001, January 2017). The shelter factor and the evacuation delay are teaching values.',
+      limits: 'A point source with inverse-square falloff and narrow-beam attenuation through a uniform shield or wall (with an optional crude build-up factor), no scatter from the ground or air, no skyshine, and only the photon lines that were read. The strength comes from the source activity and an air-kerma rate constant computed here from those lines; the conversion from air kerma to ambient dose equivalent uses the ICRP Publication 74 coefficient for each photon line, as reproduced in the Chinese standard GBZ/T 144-2002 (two of its values checked against the Japan Radioisotope Association sheet of 2019): the original ICRP table was not read, and the standard’s rounding applies. Behind a shield each photon line is attenuated and given its own coefficient, so the effective coefficient falls as the shield hardens the spectrum. It is the ambient dose equivalent for a point in free air, not a personal or organ dose. Guidance values are US ones: emergency worker guidelines, Table 3-1, and the public protective action guide, Table 2-1, of the EPA PAG Manual (EPA-400/R-17/001, January 2017). The shelter factor and the evacuation delay are teaching values.',
       about: [h('p', { html: 'The dose rate at distance r from a bare point source is its strength divided by r<sup>2</sup>. A shield multiplies it by the transmission of the photon spectrum, calculated line by line from the NIST attenuation data of this program and weighted by each line’s share of the air kerma. A wall is a segment: points whose line of sight from the source crosses it are attenuated along the slanting path through it, and the others are not, which makes the shadow.' }),
         h('p', { html: 'EPA PAG Manual, Table 3-1: 5 rem (50 mSv) for all occupational exposures when all reasonably achievable actions have been taken; 10 rem (100 mSv) to protect critical infrastructure and 25 rem (250 mSv) for lifesaving or protecting large populations, where exceeding 5 rem is unavoidable, monitoring is available and the person is informed of the risks. Table 2-1: sheltering or evacuation of the public is justified when the projected dose is 1 rem (10 mSv) over four days; the range of the guide is 1 to 5 rem. The projected dose is the external dose plus the committed dose from inhaled material (only the external part is calculated here).' })] });
     body.appendChild(wb.root);

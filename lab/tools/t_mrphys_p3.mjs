@@ -257,9 +257,13 @@ for (const r of ['mrphys-artefacts-sampling', 'mrphys-artefacts-field', 'mrphys-
 check(ids.every(id => { const s = M.state(id); return !s.done && s.stars === 0 && !s.started; }), 'a default page hands out no stars: no mission is started, done or starred after opening every set-up');
 check(M.complete(ids[0], { stars: 3 }) === false && !M.state(ids[0]).done, 'an inactive mission refuses a completion');
 // mission 1: unfold the head, free of cost
-M.start('mrphys-artefacts-unfold', { go: false }); app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has acted after Start: one trusted key press stands for that
+M.start('mrphys-artefacts-unfold', { go: false });
 app.visit('mrphys-artefacts-sampling'); settle();
-check(app.window.location.hash === '#mrphys-artefacts-sampling' && live().id === 'fold' && M.state('mrphys-artefacts-unfold').steps[0], 'mission 1 opens the sampling set-up and ticks "see the head fold in"');
+check(app.window.location.hash === '#mrphys-artefacts-sampling' && live().id === 'fold' && !live().M.ok && M.state('mrphys-artefacts-unfold').steps.every(v => !v), 'mission 1 opens the sampling set-up, the fold is on the screen, and opening the page ticks nothing');
+// the trainee's first real action: narrow the field of view, which makes the fold worse and ticks the first step
+input('#' + PRE + 'fold-fov', '150'); settle();
+check(!live().M.ok && M.state('mrphys-artefacts-unfold').steps[0] && !M.state('mrphys-artefacts-unfold').steps[1] && !M.state('mrphys-artefacts-unfold').done, 'mission 1: changing the field of view with the fold still there ticks "change a setting and watch the fold-over respond", and only that');
+click('#' + PRE + 'fold-reset'); settle();   // back to the starting cause, then the free fix
 click('#' + PRE + 'fold-fix-swap'); settle();
 check(M.state('mrphys-artefacts-unfold').done && M.state('mrphys-artefacts-unfold').stars === 3, 'mission 1: swapping the phase direction removes the fold-over for free: three stars', 'stars ' + M.state('mrphys-artefacts-unfold').stars);
 M.start('mrphys-artefacts-unfold'); settle(); click('#' + PRE + 'fold-fix-os'); settle();

@@ -7,7 +7,9 @@
 // Options beyond the file lists: storage: { key: text } fills localStorage before the program loads; workers: true gives
 // the program a Worker made from Node's worker_threads, so the simulation runner's threaded path runs as in a browser;
 // observers: true makes a ResizeObserver or IntersectionObserver report once after observe(), as a browser does (the stage
-// kit and charts draw for the first time from that report).
+// kit and charts draw for the first time from that report); storageFails: 'property' makes reading the localStorage property
+// throw (as a browser does when site data is blocked), storageFails: 'methods' (or true) makes getItem, setItem and removeItem
+// throw (as a full or locked store does), storageFails: 'lossy' makes storage accept a save and not keep it (setItem is silent, getItem returns null); all from the start, until app.unblockStorage() is called.
 // bootPage(html) loads a built page's own scripts in order, with a browser's rule for an error while a script loads.
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,6 +21,17 @@ import { lab, src, sources, BASE } from './files.mjs';
 const G = globalThis;
 let installed = false, rafQ = [], rafId = 0, clock = 0, observersOn = false;
 const winListeners = {}, docListeners = {};
+// storage: one working store, and (boot({ storageFails })) a guard in front of it that throws until it is lifted
+const makeStore = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, clear: () => m.clear(), key: i => [...m.keys()][i] || null, get length() { return m.size; } }; };
+let realLS = null, guarded = false, failMode = null;
+const storageError = () => { const e = new Error('The operation is insecure.'); e.name = 'SecurityError'; return e; };
+function guardStorage(mode) {
+  failMode = mode === 'property' ? 'property' : mode === 'lossy' ? 'lossy' : 'methods'; guarded = true;
+  const g = f => (...a) => { if (failMode === 'methods') throw storageError(); if (failMode === 'lossy') return null; return f(...a); };
+  const front = { getItem: g(k => realLS.getItem(k)), setItem: g((k, v) => realLS.setItem(k, v)), removeItem: g(k => realLS.removeItem(k)), clear: g(() => realLS.clear()), key: g(i => realLS.key(i)), get length() { if (failMode === 'methods') throw storageError(); return failMode === 'lossy' ? 0 : realLS.length; } };
+  Object.defineProperty(G, 'localStorage', { configurable: true, get() { if (failMode === 'property') throw storageError(); return front; }, set() {} });
+}
+function unguardStorage() { if (!guarded) return; guarded = false; failMode = null; Object.defineProperty(G, 'localStorage', { value: realLS, writable: true, configurable: true }); }
 
 class Style { constructor() { this.cssText = ''; } setProperty(k, v) { this[k] = v; } getPropertyValue(k) { return this[k] || ''; } removeProperty(k) { delete this[k]; } }
 const img = (w, h) => ({ width: w | 0, height: h | 0, data: new Uint8ClampedArray(Math.max(0, (w | 0) * (h | 0) * 4)) });
@@ -274,7 +287,6 @@ function install() {
     addEventListener: (t, fn, o) => addL(docListeners, t, fn, o), removeEventListener: (t, fn) => remL(docListeners, t, fn), dispatchEvent: ev => { callListeners(docListeners, document, ev); return true; },
     execCommand: () => false, getSelection: () => ({ removeAllRanges() {}, addRange() {}, toString: () => '' }), createRange: () => ({ selectNodeContents() {}, setStart() {}, setEnd() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }) }), elementFromPoint: () => null, exitFullscreen: () => Promise.resolve(),
   };
-  const store = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, clear: () => m.clear(), key: i => [...m.keys()][i] || null, get length() { return m.size; } }; };
   const location = { href: 'http://localhost/', origin: 'http://localhost', protocol: 'http:', host: 'localhost', hostname: 'localhost', pathname: '/', search: '', _hash: '', reload() {}, assign() {}, replace() {},
     get hash() { return this._hash; }, set hash(v) { const n = v ? (String(v).charAt(0) === '#' ? String(v) : '#' + v) : ''; if (n === this._hash) return; const old = this._hash; this._hash = n; callListeners(winListeners, G, makeEvent('hashchange', { oldURL: old, newURL: n })); } };
   const obs = class { constructor(cb) { this.cb = cb; } observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } };
@@ -298,7 +310,7 @@ function install() {
   const def = (k, v) => { try { Object.defineProperty(G, k, { value: v, writable: true, configurable: true }); } catch (e) { G[k] = v; } };
   def('window', G); def('self', G); def('document', document); def('location', location);
   def('navigator', { hardwareConcurrency: 4, userAgent: 'node-dom-stand-in', language: 'en-AU', maxTouchPoints: 0, clipboard: { writeText: async () => {}, readText: async () => '' }, onLine: true });
-  def('localStorage', store()); def('sessionStorage', store());
+  realLS = makeStore(); def('localStorage', realLS); def('sessionStorage', makeStore());
   def('requestAnimationFrame', fn => { rafQ.push({ id: ++rafId, fn }); return rafId; }); def('cancelAnimationFrame', id => { rafQ = rafQ.filter(r => r.id !== id); });
   def('getComputedStyle', () => ({ getPropertyValue: n => (/font/.test(n) ? 'sans-serif' : '#808080'), color: '#808080', backgroundColor: '#ffffff', fontSize: '14px', fontFamily: 'sans-serif', display: 'block' }));
   def('matchMedia', q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
@@ -336,7 +348,9 @@ function skeleton(o) {
   mk('button', 'top-menu', topIn, 'top-btn top-menu').setAttribute('type', 'button'); mk('nav', 'crumbs', topIn, 'crumbs');
   mk('div', 'top-tools', topIn, 'top-tools'); mk('div', 'top-meta', topIn, 'top-meta');
   mk('main', 'view', shell).setAttribute('tabindex', '-1'); mk('div', 'toasts', appEl);
+  unguardStorage();                                       // a guard from an earlier boot in this process is lifted first
   if (o.storage) for (const k of Object.keys(o.storage)) G.localStorage.setItem(k, o.storage[k]);
+  if (o.storageFails) guardStorage(o.storageFails);       // after the fill, so a stored state can exist that then cannot be read
   if (o.workers) G.Worker = StandInWorker; else delete G.Worker;
   observersOn = !!o.observers;
   return { document, mk };
@@ -364,6 +378,8 @@ function makeApp(document, errors, consoleErrors, files) {
     },
     // the Workers made for the simulation runner (boot({ workers: true })); stop() ends their threads
     workers: StandInWorker.all, stopWorkers() { for (const w of StandInWorker.all) w.terminate(); },
+    // storage that boot({ storageFails }) made fail starts to work (the browser lets the page store again)
+    unblockStorage() { unguardStorage(); },
   };
   return app;
 }

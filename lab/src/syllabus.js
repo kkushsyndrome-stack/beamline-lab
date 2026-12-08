@@ -306,11 +306,25 @@
     const s = (rec.sa || {})[id]; if (!s) return 0;
     return s.marks > 0 && s.score / s.marks >= 0.8 ? 2 : 1;
   }
-  // { total, attempted, secure } over the questions of the given topics
-  function questionStats(topics) {
-    const rec = quizRec(), out = { total: 0, attempted: 0, secure: 0 };
-    for (const t of topics) { const c = qCounts(t); for (const k of ['mc', 'sa', 'wp']) for (const id of c[k]) { out.total++; const s = qState(rec, k, id); if (s) out.attempted++; if (s === 2) out.secure++; } }
+  // The one counting rule for questions (the home page, the module pages, the About page and the progress file all use it): a question
+  // is attempted when the record holds an answer to it of any kind (multiple choice, written or worked), and secure when the latest
+  // answer was right. questions: bank entries ({ id, kind }); rec: the saved 'quiz' record. Returns { total, attempted, secure }.
+  function countRecord(rec, questions) {
+    const r = rec && typeof rec === 'object' ? rec : {}, out = { total: 0, attempted: 0, secure: 0 };
+    for (const q of questions || []) {
+      if (!q) continue;
+      out.total++;
+      const s = qState(r, q.kind === 'sa' ? 'sa' : q.kind === 'wp' ? 'wp' : 'mc', q.id);
+      if (s) out.attempted++;
+      if (s === 2) out.secure++;
+    }
     return out;
+  }
+  // { total, attempted, secure } over the questions of the given topics (rec: a saved 'quiz' record; the saved one when left out)
+  function questionStats(topics, rec) {
+    const qs = [];
+    for (const t of topics) { const c = qCounts(t); for (const k of ['mc', 'sa', 'wp']) for (const id of c[k]) qs.push({ id: id, kind: k }); }
+    return countRecord(rec === undefined ? quizRec() : rec, qs);
   }
   // Share of a module done: read to the end, practised (experiments opened, assignments finished), questions secure, tutorials finished.
   // Only the parts a module has count, so a module with no tutorial is not held back by one.
@@ -364,7 +378,7 @@
     return loCache;
   }
 
-  BL.syllabus = { visible: visible, all: allModules, byArea: byArea, flat: flat, orderIn: orderIn, areaName: areaName, tutorialsFor: tutorialsFor, tutorialDone: tutorialDone, counts: qCounts, questionStats: questionStats, progressRule: PROGRESS_RULE, overall: overall, loText: id => loMap()[id],
+  BL.syllabus = { visible: visible, all: allModules, byArea: byArea, flat: flat, orderIn: orderIn, areaName: areaName, tutorialsFor: tutorialsFor, tutorialDone: tutorialDone, counts: qCounts, questionStats: questionStats, countRecord: countRecord, topicsOf: topicsOf, progressRule: PROGRESS_RULE, overall: overall, loText: id => loMap()[id],
     rolesOf: rolesOf, applyRoles: applyRoles, topicServes: topicServes, tutorialRoles: tutorialRoles, tutorialServes: tutorialServes, roleMap: ROLE_MAP, curriculumRoles: curRoles, curriculaFor: curriculaFor };
   BL.alias('role', 'home');
   // Study-plan items (BL.plan, when that section exists): { over: [...], soon: [...] }, not done, for the chosen pathway.
@@ -604,6 +618,13 @@
     dimp: { modules: ['imagingfundamentals', 'ctsim', 'photons'], tutorials: ['ctnoisedose', 'ctkernel', 'ctslice', 'attenlead'], sims: ['imaging', 'ct', 'bench'], feat: ['imaging', 'ct', 'bench', 'detectors', 'geom', 'uncert'] },
     hp: { modules: ['protectionpractice', 'radiationrisk', 'regulation', 'photons'], tutorials: ['attenlead', 'shieldprimary'], sims: ['shielding', 'detectors', 'bench'], feat: ['shielding', 'detectors', 'chamber', 'bench', 'uncert', 'geom'] },
   };
+  // The questions the home page counts, and which set that is: the chosen pathway's, or the whole bank (no pathway chosen, or every
+  // section shown). The About page and the progress file use the same function for their "your pathway" line.
+  function questionPool() {
+    const role = BL.role ? BL.role() : null, every = showAllNow(), pathway = !!(role && PATHWAYS[role]) && !every;
+    return { pathway: pathway, questions: arr(BL.BANK).filter(x => every || !x || topicServes(x.t)) };
+  }
+  BL.syllabus.questionPool = questionPool;
   const chosen = () => { const r = BL.role ? BL.role() : null; return r && PATHWAYS[r] ? r : null; };
   // Simulators and tools that serve a pathway, the featured ones first.
   function featured(role, max) {
@@ -737,7 +758,7 @@
     const n = { read: Object.keys(p).filter(k => p[k] && p[k].end).length, tut: Object.keys(tut).filter(k => k.charAt(0) !== '_' && tut[k] && tut[k].done).length, papers: arr(quiz.papers).length,
       done: x.vis.filter(m => BL.moduleProgress(m).value >= 0.95).length, best: x.streak.best || 0 };
     return [['First lesson read', n.read, 1], ['First question right', x.right, 1], ['First mission done', x.msum.done, 1], ['First tutorial finished', n.tut, 1], ['Three days in a row', n.best, 3],
-      ['50 questions tried', x.tried, 50], ['A module done', n.done, 1], ['Three stars on a mission', x.msum.three, 1], ['A timed paper sat', n.papers, 1], ['A week in a row', n.best, 7],
+      ['50 questions attempted', x.tried, 50], ['A module done', n.done, 1], ['Three stars on a mission', x.msum.three, 1], ['A timed paper sat', n.papers, 1], ['A week in a row', n.best, 7],
       ['Ten missions done', x.msum.done, 10], ['250 questions right', x.right, 250]].map(r => ({ name: r[0], have: Math.min(r[1], r[2]), need: r[2], ok: r[1] >= r[2] }));
   }
   function progressPanel(x) {
@@ -748,8 +769,8 @@
       h('div', { class: 'home-streak-n' }, icon('bolt', 22), h('b', { text: String(s.current) }), h('span', { text: s.current === 1 ? 'day in a row' : 'days in a row' })), dots,
       h('p', { class: 'small dim', text: s.today ? 'Active today. Your best is ' + plural(s.best || s.current, 'day') + '.' : s.current ? 'Do one thing today to keep it going.' : 'Answer a question, finish a tutorial step or a mission to start one.' }));
     const stat = (label, value, id) => h('div', { class: 'home-stat', id: id }, h('span', { text: label }), h('b', { text: value }));
-    const stats = h('div', { class: 'home-stats', id: 'home-tiles' }, stat('Syllabus done', Math.round(100 * x.ov) + '%', 'home-t-syllabus'), stat('Questions attempted', x.tried + ' / ' + x.pool.length, 'home-t-tried'),
-      stat('Questions secure', x.right + ' / ' + x.pool.length, 'home-t-right'), stat('Mission stars', x.msum.stars + ' / ' + x.msum.max, 'home-t-missions'));
+    const stats = h('div', { class: 'home-stats', id: 'home-tiles' }, stat('Syllabus done', Math.round(100 * x.ov) + '%', 'home-t-syllabus'), stat('Questions attempted' + x.scope, x.tried + ' / ' + x.pool.length, 'home-t-tried'),
+      stat('Questions secure' + x.scope, x.right + ' / ' + x.pool.length, 'home-t-right'), stat('Mission stars', x.msum.stars + ' / ' + x.msum.max, 'home-t-missions'));
     const ms = milestones(x), got = ms.filter(m => m.ok), nx = ms.find(m => !m.ok);
     const mEl = h('div', { class: 'home-ms', id: 'home-milestones' }, h('div', { class: 'legend', text: 'Milestones · ' + got.length + ' of ' + ms.length }),
       got.length ? h('div', { class: 'home-ms-list' }, got.map(m => h('span', { class: 'chip good' }, icon('check', 13), m.name))) : null,
@@ -767,8 +788,7 @@
       const st = ss(), vis = visible(), list = flat(st.pathway), wrap = h('div', { class: 'wrap pg home' });
       root.appendChild(wrap);
       const ov = overall(vis), next = continueTarget(list), rec = quizRec();
-      let tried = 0, right = 0; const pool = arr(BL.BANK).filter(x => every || !x || topicServes(x.t));
-      for (const q of pool) { if (!q) continue; const s = qState(rec, q.kind === 'sa' ? 'sa' : q.kind === 'wp' ? 'wp' : 'mc', q.id); if (s) tried++; if (s === 2) right++; }      // the one search on this page (the top bar's search button is hidden here): lessons, tutorials, readings, questions
+      const qp = questionPool(), pool = qp.questions, counted = countRecord(rec, pool), tried = counted.attempted, right = counted.secure;      // the one search on this page (the top bar's search button is hidden here): lessons, tutorials, readings, questions
       const go = () => { const q = input.value.trim(); if (BL.search) BL.search.pending = q; BL.go('search' + (q && /^[a-z0-9]+$/.test(q) ? '-' + q : '')); };
       const input = h('input', { class: 'input', id: 'home-search', type: 'search', placeholder: 'Lessons, tutorials, questions…', 'aria-label': 'Search lessons, tutorials, simulators, readings and questions', 'aria-describedby': 'home-search-hint', on: { keydown: ev => { if (ev.key === 'Enter') { ev.preventDefault(); go(); } } } });
 
@@ -823,7 +843,7 @@
 
       // your progress: the streak, milestones, the main numbers, and a ring per area of the syllabus (a ring opens its area below)
       const openArea = key => { const o = Object.assign({}, ss().open); o[key] = true; ssSave({ open: o }); drawAreas(); const e = BL.$('areasec-' + key); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: BL.ui.reduced() ? 'auto' : 'smooth', block: 'start' }); const b = BL.$('area-' + key); if (b) try { b.focus({ preventScroll: true }); } catch (e2) { /* ignore */ } };
-      wrap.appendChild(progressPanel({ vis: vis, pathway: st.pathway, tried: tried, right: right, pool: pool, ov: ov, msum: msum, streak: streak, openArea: openArea }));
+      wrap.appendChild(progressPanel({ scope: role ? (every ? ' (whole bank)' : ' (your pathway)') : '', vis: vis, pathway: st.pathway, tried: tried, right: right, pool: pool, ov: ov, msum: msum, streak: streak, openArea: openArea }));
 
       // start here: a suggested first hour (for a trainee who has not begun)
       const rec0 = RECS[role] || null;

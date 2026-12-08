@@ -119,6 +119,8 @@ const close = (a, b, tol) => a.every((x, i) => Math.abs(x - b[i]) <= (tol || 1e-
   ok(close(m4.apply(R.couchM(90), [0, 0, 100]), [100, 0, 0], 1e-4), 'couch 90°: the foot of the couch swings to +x');
   ok(R.collide(0, 0, 0) === null && R.arcHit(0, 359, 1, 0) === null, 'couch at 0°: a full turn of the gantry is clear');
   ok(R.arcHit(100, 140, 1, 90) !== null, 'couch at 90°: the head meets the couch on the 100° to 140° arc');
+  { const hit30 = R.arcHit(100, 140, 1, 30);      // the panel and the stop message print this angle: it must be a gantry angle, not the point in the room
+    ok(!!hit30 && typeof hit30.at === 'number' && hit30.at >= 100 && hit30.at <= 140 && !!hit30.point, 'couch at 30°: the collision is reported at a gantry angle on the arc', hit30 ? String(hit30.at) : 'no collision'); }
   const lim = R.arcLimit(); ok(lim >= 10 && lim <= 40, 'the mission’s arc clears up to a couch angle of ' + lim + '° and not beyond', lim);
   ok(R.arcHit(100, 140, 1, lim) === null && R.arcHit(100, 140, 1, lim + 1) !== null, 'the limit is the edge: clear at ' + lim + '°, a collision 1° further');
   const g90 = R.clearance(90, 0); ok(g90 > 5 && g90 < 30, 'gap at gantry 90°, couch 0°: ' + g90.toFixed(1) + ' cm (boxes, conservative)');

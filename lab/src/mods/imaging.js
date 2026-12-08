@@ -1016,13 +1016,7 @@
     function upd() {
       st.pve = o; save();
       const rc = recovery(o.D, o.fwhm), tbr = o.tbr, thr = o.thr / 100, dm = thresholdDiameter(o.D, o.fwhm, thr, tbr, o.sub);
-      if (isFinite(dm) && dm > 0) {
-        const e = Math.abs(dm - o.D) / o.D, key = [o.fwhm, o.tbr, o.thr, o.sub].join('|');
-        if (PV.key !== key) PV = { key: key, sizes: [] };
-        if (e <= 0.15 && PV.sizes.every(z => Math.abs(z - o.D) > 1e-9)) PV.sizes.push(o.D);
-        mprog('imaging-pve-outline', 1 - Math.min(1, e), 'Outline ' + fmt.fix(dm, 1) + ' mm against a true ' + fmt.fix(o.D, 1) + ' mm');
-        if (e <= 0.15) mdone('imaging-pve-outline', { stars: PV.sizes.length >= 2 && Math.max(...PV.sizes) - Math.min(...PV.sizes) >= 8 ? 3 : e <= 0.05 ? 2 : 1, value: +dm.toFixed(1), unit: 'mm outline', note: 'True diameter ' + fmt.fix(o.D, 1) + ' mm, threshold ' + o.thr + ' %' + (o.sub ? ' above background' : '') });
-      }
+      pveMission(o);
       BL.clear(out);
       out.appendChild(R('Recovery coefficient of the peak', fmt.fix(rc, 3), '(1 = true value)'));
       out.appendChild(R('True lesion-to-background ratio', fmt.fix(tbr, 1)));
@@ -1500,10 +1494,10 @@
       learn: 'A wider bandwidth shrinks the chemical-shift displacement in pixels but costs signal to noise as 1 over its square root, so the best choice is the narrowest bandwidth that keeps the shift below a pixel; the shift in Hz doubles from 1.5 T to 3 T.',
       stars: ['Shift of one pixel or less at 3 T', 'Bandwidth within 40 % of the least', 'Bandwidth within 10 % of the least'] },
     { id: 'imaging-pve-outline', section: 'imaging', title: 'Outline a small hot lesion', level: 2, roles: ['romp', 'dimp'], preset: 'pve',
-      goal: 'Choose the outline threshold (and whether it is taken above background) so that the outlined diameter is within 15 % of the true 12 mm sphere. For three stars find one setting that works for two lesion sizes at least 8 mm apart.',
-      steps: ['Open the partial-volume page', 'Move the threshold and the background option', 'Change the lesion size and check the same setting again'], hint: 'The outline is where the blurred profile crosses the threshold; for a small sphere the peak itself is too low.',
+      goal: 'At the starting resolution (6 mm) and contrast (6), the outline you start from is about 15 % too large for the true 12 mm sphere. Move the outline threshold (or take it above background) so that the outlined diameter is within 10 % of 12 mm. For three stars, with that same setting, change the lesion size to one at least 8 mm different (leave the resolution and contrast alone) and find it right within 10 % there too.',
+      steps: ['Move the threshold or the background option', 'Bring the 12 mm outline within 10 % of the true diameter', 'Change the lesion size and check the same setting again'], hint: 'The outline is where the blurred profile crosses the threshold; for a small sphere the peak itself is too low.',
       learn: 'A fixed percentage of the peak gives a different size for every lesion, because the blur lowers the peak of small spheres: thresholds have to be calibrated for size, contrast and resolution, or replaced by a method that takes them into account.',
-      stars: ['Within 15 %', 'Within 5 %', 'One setting right for two sizes'] },
+      stars: ['The 12 mm outline within 10 %', 'Within 5 %', 'The same setting also right within 10 % for a sphere at least 8 mm different in size'] },
   ];
   if (BL.addMission) for (const m of MISSIONS) { try { BL.addMission(m); } catch (e) { /* the framework reports duplicates */ } }
   const TRY = {
@@ -1530,7 +1524,41 @@
     } });
     return U.group(o.title || 'Predict first', [p.el, btn, note], { id: o.id + '-group' });
   }
+  // The starting outline (12 mm sphere, 6 mm FWHM, contrast 6, 40 % of the maximum) is 13.8 mm, 14.7 % too large, so a tolerance of 15 % would be
+  // met before the trainee did anything. The mission asks for 10 %: the trainee has to move the threshold (or take it above background).
+  const PVE_TOL = 0.10;
+  // Scoring. The mission is about the 12 mm sphere of its goal at the starting resolution and contrast, and it is scored only once the
+  // threshold or the background option differs from the start and only while that sphere is on the screen: the size, the resolution and
+  // the contrast on their own change nothing (any sphere from about 16 mm is within 10 % at the starting threshold), and moving the
+  // threshold while a large sphere is shown earns nothing until the 12 mm sphere is shown again. One star: that outline within 10 %.
+  // Two: within 5 %. Three: after that, with the same threshold and option, a second sphere at least 8 mm different in size is also
+  // within 10 %. What was solved, and the sizes that passed, are forgotten when the mission starts and when the threshold or the option
+  // changes. Progress is the 12 mm outline under a changed threshold.
+  const PVE_D = 12, PVE_FWHM = 6, PVE_TBR = 6, PVE_THR = 40;
   let PV = { key: '', sizes: [] };
+  function pveMission(o) {
+    const changed = o.thr !== PVE_THR || o.sub !== false, key = o.thr + '|' + o.sub;
+    if (PV.key !== key) PV = { key: key, sizes: [], solved: 0, dm: 0 };
+    if (!changed || o.fwhm !== PVE_FWHM || o.tbr !== PVE_TBR) return;
+    const dm = thresholdDiameter(o.D, o.fwhm, o.thr / 100, o.tbr, o.sub);
+    if (!isFinite(dm) || dm <= 0) return;
+    const e = Math.abs(dm - o.D) / o.D;
+    if (Math.abs(o.D - PVE_D) < 1e-9) {
+      // the goal's sphere is on the screen: this is what the first two stars are for
+      mprog('imaging-pve-outline', 1 - Math.min(1, e), 'Outline ' + fmt.fix(dm, 1) + ' mm against a true ' + fmt.fix(o.D, 1) + ' mm');
+      PV.solved = e <= 0.05 ? 2 : e <= PVE_TOL ? 1 : 0; PV.dm = dm;
+    } else if (PV.solved && Math.abs(o.D - PVE_D) >= 8 && e <= PVE_TOL && PV.sizes.indexOf(o.D) < 0) PV.sizes.push(o.D);   // a second size counts only after the 12 mm case was solved with this setting
+    if (PV.solved) mdone('imaging-pve-outline', { stars: PV.sizes.length ? 3 : PV.solved, value: +PV.dm.toFixed(1), unit: 'mm outline', note: 'The 12 mm sphere, threshold ' + o.thr + ' %' + (o.sub ? ' above background' : '') + (PV.sizes.length ? '; also right for ' + PV.sizes[0] + ' mm' : '') });
+  }
+  // Starting the mission puts the page back to the mission's own set-up, whatever it was left at (the page keeps its last settings, and a
+  // threshold chosen before Start is not the trainee's answer to the mission). The view is entered again right after this event.
+  if (BL.missions && BL.missions.on) BL.missions.on(ev => {
+    if (!ev || ev.type !== 'start' || ev.id !== 'imaging-pve-outline') return;
+    PV = { key: '', sizes: [], solved: 0, dm: 0 };
+    const start = { D: PVE_D, fwhm: PVE_FWHM, tbr: PVE_TBR, thr: PVE_THR, sub: false };
+    if (S.pet) { S.pet.pve = start; save(); }
+    else { const sv = BL.store.get('imaging', null); if (sv && sv.pet && typeof sv.pet === 'object') { sv.pet.pve = start; BL.store.set('imaging', sv); } }
+  });
   let SHOW = null;
   // ================= the view =================
   const TABS = [['contrast', 'MR contrast', tabContrast], ['kspace', 'k-space', tabKspace], ['geo', 'Geometry', tabGeometry], ['safety', 'MR safety', tabSafety], ['pet', 'PET', tabPet], ['xray', 'X-ray contrast', tabXray], ['reg', 'Registration', tabReg], ['us', 'Ultrasound', tabUs], ['own', 'Own images', tabOwn]];

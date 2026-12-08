@@ -303,9 +303,13 @@ process.exit(0);
 ```
 
 `dom.mjs` is a small stand-in, not a browser: `innerHTML` is stored but not parsed (do not query for elements you made
-with `html:`), canvases accept every drawing call and draw nothing, every element is 960 × 540, `Worker` does not exist
-(the simulation runner falls back to the main thread). Supported selectors: tag, `#id`, `.class`, `[attr=value]`,
-descendant and child combinators. Put pure calculations in functions you expose (for example `BL.tank = { … }`) and
+with `html:`), canvases accept every drawing call and draw nothing but count the calls (`app.paintCount`,
+`app.nonBlank`, `app.canvasReport`), every element is 960 × 540. With no option there is no `Worker` and the
+simulation runner falls back to the main thread; `boot({ workers: true })` gives it a real one (a Node worker
+thread). Other options: `storage: { key: text }` fills localStorage first; `storageFails: 'property' | 'methods' |
+'lossy'` makes storage fail from the start (reading the property throws; the methods throw; a save is accepted and
+not kept) until `app.unblockStorage()`; `observers: true`.
+Supported selectors: tag, `#id`, `.class`, `[attr=value]`, descendant and child combinators. Put pure calculations in functions you expose (for example `BL.tank = { … }`) and
 test those directly with known answers: analytic limits, conservation, symmetry, comparison with the Monte Carlo
 engine. A test prints what it checked and exits with code 1 on failure. End every test with `process.exit(...)`.
 

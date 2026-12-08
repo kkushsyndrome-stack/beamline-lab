@@ -135,7 +135,9 @@ const X = BL.xray;
   clearRec(); app.visit('nm-rec-mlem');
   ok('nm SPECT mission: twenty MLEM iterations are too noisy', stars('nm-spect-tradeoff') === 0);
   app.input('#nm-spect-iters', '10');
-  ok('nm SPECT mission: ten iterations give two stars', stars('nm-spect-tradeoff') >= 2, stars('nm-spect-tradeoff'));
+  ok('nm SPECT mission: ten iterations (80 % recovery) are short of the first star (82 %)', stars('nm-spect-tradeoff') === 0, stars('nm-spect-tradeoff'));
+  app.input('#nm-spect-iters', '12');
+  ok('nm SPECT mission: twelve iterations give one star', stars('nm-spect-tradeoff') === 1, stars('nm-spect-tradeoff'));
   clearRec(); app.visit('nm-cam-flood');
   const m = NM.page.mystery; ok('nm flood: the mystery button is the primary action', !!app.$('#nm-flood-mystery'));
   const f = m.start('crack'); ok('nm flood: the mystery has a hidden fault and a diagnosis control', m.state().fault === 'crack' && !!app.$('#nm-flood-diag') && !app.$('#nm-flood-fault'));
@@ -158,7 +160,9 @@ const X = BL.xray;
   ok('imaging bandwidth mission: the least bandwidth that does it gives three stars', stars('imaging-narrow-bw') === 3, stars('imaging-narrow-bw') + ' at ' + Math.ceil(csHz / 10) * 10 + ' Hz, shift ' + csHz.toFixed(0) + ' Hz');
   clearRec(); app.visit('imaging-pve');
   let best = 0; for (const t of [20, 30, 35, 40, 45, 50, 55, 60, 65, 70]) { app.input('#pve-thr', String(t)); best = Math.max(best, stars('imaging-pve-outline')); }
-  ok('imaging PVE mission: some threshold outlines the 12 mm sphere to within 15 %', best >= 1, best);
+  ok('imaging PVE mission: some threshold outlines the 12 mm sphere to within 10 %', best >= 1, best);
+  clearRec(); app.visit('imaging-pve'); BL.missions.start('imaging-pve-outline'); app.fire('#view', 'keydown'); app.pump(5); app.input('#pve-thr', '40');
+  ok('imaging PVE mission: the starting outline (40 % of the maximum, 14.7 % too large) is not credited', stars('imaging-pve-outline') === 0 && !BL.missions.state('imaging-pve-outline').done, stars('imaging-pve-outline'));
   app.input('#imaging-pr-recovery-input', '0.7'); app.click('#imaging-pr-recovery-check'); ok('imaging PVE: the recovery prediction answers', /The model: 0\./.test(app.text('#imaging-pr-recovery-note')), app.text('#imaging-pr-recovery-note').slice(0, 40));
 }
 

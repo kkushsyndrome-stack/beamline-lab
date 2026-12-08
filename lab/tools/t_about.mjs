@@ -128,12 +128,12 @@ check('copy sends the file text to the clipboard', copied === exportText);
 const parsed = A.parseProgress(exportText);
 check('the export parses back', parsed.ok && same(parsed.state, original));
 const sum0 = A.summarise(original);
-check('summary counts', sum0.q.tried === 1 && sum0.q.right === 1 && sum0.q.attempts === 3 && sum0.q.correct === 2 && sum0.q.written === 1 && sum0.assignments.done >= 0 && sum0.levels.stars === 5 && sum0.levels.count === 2 && sum0.read === 0, JSON.stringify({ q: sum0.q, levels: sum0.levels, read: sum0.read }));
+check('summary counts', sum0.q.attempted === 1 && sum0.q.secure === 1 && sum0.q.attempts === 3 && sum0.q.correct === 2 && sum0.q.written === 1 && sum0.assignments.done >= 0 && sum0.levels.stars === 5 && sum0.levels.count === 2 && sum0.read === 0, JSON.stringify({ q: sum0.q, levels: sum0.levels, read: sum0.read }));
 // Changed 7 Dec 2026 (wave 1, record): the older record { read: true } was written when a lesson was merely opened, so a summary
 // counts it as opened, not as read to the end. A record with the new end flag counts as read.
 { const hasPh = BL.MODULES.some(m => m.id === 'photons'), row = x => x.rows.find(r => r.id === 'photons'), sumEnd = BL.about.summarise({ modules: { photons: { read: true, end: true } } });
   check('an older { read: true } record is opened, not read; { read, end } is read', !hasPh || (row(sum0).opened === true && row(sum0).read === false && sumEnd.read === 1 && row(sumEnd).read === true), hasPh ? JSON.stringify([row(sum0).opened, row(sum0).read, sumEnd.read]) : 'no photons module'); }
-check('the printable summary shows it', /Progress on this device/.test(app.text('#about-sheet')) && /Questions tried/.test(app.text('#about-sheet')) && !!app.$('#about-sheet-table'));
+check('the printable summary shows it', /Progress on this device/.test(app.text('#about-sheet')) && /Questions attempted/.test(app.text('#about-sheet')) && !!app.$('#about-sheet-table'));
 let printed = 0; Object.defineProperty(G, 'print', { value: () => { printed++; }, configurable: true, writable: true });
 app.click('#about-print');
 check('print button calls window.print', printed === 1);
@@ -153,7 +153,7 @@ app.click('#about-import-cancel');
 check('cancel changes nothing', same(A.readAll(), {}) && !app.$('#about-import-confirm'));
 app.input('#about-import-text', exportText); app.click('#about-import-text-go'); app.click('#about-import-confirm');
 check('confirmed import restores the state, in memory and in storage', same(A.readAll(), original) && same(BL.store.get('quiz'), original.quiz) && same(JSON.parse(G.localStorage.getItem(A.KEY)), original) && BL.store.get('levels').l1 === 3);
-check('the view is redrawn from the new state', /Questions tried/.test(app.text('#about-sheet')) && /1 \/ /.test(app.text('#about-sheet')));
+check('the view is redrawn from the new state', /Questions attempted/.test(app.text('#about-sheet')) && /1 \/ /.test(app.text('#about-sheet')));
 // import from a file input
 BL.store.reset();
 {
@@ -174,6 +174,7 @@ const bad = [
   ['no format', mutate(o => { delete o.format; })], ['newer format', mutate(o => { o.format = 2; })], ['format zero', mutate(o => { o.format = 0; })],
   ['no state', mutate(o => { delete o.state; })], ['state is an array', mutate(o => { o.state = []; delete o.check; })], ['state is a string', mutate(o => { o.state = 'x'; delete o.check; })],
   ['tampered content', mutate(o => { o.state.levels.l1 = 9; })], ['quiz is a list', mutate(o => { o.state.quiz = [1]; delete o.check; })], ['quiz.seen is a number', mutate(o => { o.state.quiz.seen = 5; delete o.check; })],
+  ['newer format number inside the state (W1R-12)', mutate(o => { o.state._v = 2; delete o.check; })],
   ['bad key name', mutate(o => { o.state['bad key!'] = 1; delete o.check; })], ['proto key', '{"app":"beamline-lab","format":1,"state":{"__proto__":{"x":1}}}'], ['huge', 'x'.repeat(5.1e6)]];
 const before = JSON.stringify(A.readAll());
 for (const [name, text] of bad) {
@@ -194,9 +195,9 @@ check('a rejected file left the saved state alone', JSON.stringify(A.readAll()) 
 console.log('\n--- storage that cannot be read ---');
 {
   const real = G.localStorage.getItem; G.localStorage.getItem = () => { throw new Error('blocked'); };
-  check('readAll returns null when storage throws', A.readAll() === null);
+  check('readAll still returns the window state when storage throws (W1F-01)', A.readAll() !== null && same(A.readAll(), original));
   app.visit('about-progress');
-  check('the export area explains it', !!app.$('#about-export-blocked'));
+  check('the export area still offers the file, and says nothing about "nothing to export"', !app.$('#about-export-blocked') && !!app.$('#about-export-link'));
   G.localStorage.getItem = real;
 }
 

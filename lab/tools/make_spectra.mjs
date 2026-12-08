@@ -10,7 +10,7 @@ const CHOSEN = [
   ['fff10', '10 MV, no flattening filter', 'fff10_115', '11.5 MeV electrons; target 1.5 mm tungsten on 4 mm copper; 2 mm copper plate in place of the filter'],
 ];
 // The run data hold NCS = 100 scoring bins. The lines must be whole groups of bins: 40 groups of 2.5 bins gave
-// alternately 3 and 2 bins per line and a saw-tooth in the shares (7 December 2026 review). 50 lines = 2 bins each.
+// alternately 3 and 2 bins per line and a saw-tooth in the shares (7 December 2026 review). 50 groups = 2 bins each; a group with no photons gives no line, so each spectrum in src/spectra.js has 49 lines (counted on 8 December 2026).
 const NLINES = 50;
 {
   const f0 = readdirSync(new URL('./spec/', import.meta.url)).find(f => f.startsWith(CHOSEN[0][2] + '_'));

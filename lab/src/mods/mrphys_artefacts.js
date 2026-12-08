@@ -935,7 +935,11 @@
       if (S.id === 'fold') {
         const bad = !S.M.ok;
         if (bad) S.seenBad = true;
-        if (S.seenBad && !S.stepped0) { S.stepped0 = true; mstep(M_UNFOLD, 0); }
+        // The set-up the mission starts from already shows the fold, so seeing it is not an action. The first step is to change a
+        // setting (the field of view, the phase direction or the oversampling) away from the starting ones while the fold is on
+        // the screen, and so see how it responds; the page opening, or a control re-entered at its present value, does not count.
+        const moved = !!S.C.defaults && Object.keys(S.C.defaults).some(k => S.P[k] !== S.C.defaults[k]);
+        if (S.seenBad && moved && evt !== 'init' && !S.stepped0 && mstep(M_UNFOLD, 0)) S.stepped0 = true;
         if (S.seenBad && S.M.ok && evt !== 'init') {
           mstep(M_UNFOLD, 1);
           const c = A.cost('fold', S.P), c0 = A.cost('fold', CASES.fold.defaults), pixOk = c.pixel <= c0.pixel + 1e-9, timeOk = c.timeRel <= 1 + 1e-9;
@@ -1104,7 +1108,7 @@
   });
   BL.addMission({ id: M_UNFOLD, section: 'mrphys', title: 'Unfold the head', level: 1, preset: 'artefacts-sampling', roles: ['dimp', 'romp', 'hp'],
     goal: 'The head is wider than the field of view and folds in from the other side. Remove the fold-over, and try to do it without a bigger pixel and without a longer scan.',
-    steps: ['See the head fold in', 'Remove the fold-over', 'Keep the pixel size and the scan time'],
+    steps: ['Change a setting and watch the fold-over respond', 'Remove the fold-over', 'Keep the pixel size and the scan time'],
     hint: 'Three things work: a larger field of view, phase oversampling, or the other phase direction. Only one of them is free.',
     learn: 'Fold-over is a sampling error along the phase direction. Choosing the direction in which the object is shorter costs nothing when the field of view is long enough for the other direction; oversampling costs time; a larger field of view costs resolution.',
     stars: ['Fold-over removed', 'Removed without a bigger pixel', 'Removed without a bigger pixel or a longer scan'] });

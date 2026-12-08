@@ -231,8 +231,8 @@
     const p2 = n => String(n).padStart(2, '0'), stamp = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
     const L = ['Beamline Lab: question record', 'Exported ' + stamp + ' (local time)', '',
       'Bank: ' + st.total + ' items (' + st.kinds.mcq + ' multiple choice, ' + st.kinds.sa + ' written, ' + st.kinds.wp + ' worked problems) in ' + db.topics.length + ' topics.',
-      'Tried: ' + st.tried + ' of ' + st.total + ' (' + pctText(st.tried, st.total) + '). Accuracy over all attempts: ' + pctText(st.correct, st.attempts) + ' in ' + st.attempts + ' attempts.',
-      'Right at the last attempt: ' + st.right + '. Due for review today: ' + st.due + '. Flagged: ' + st.flagged + '.', ''];
+      'Attempted: ' + st.tried + ' of ' + st.total + ' (' + pctText(st.tried, st.total) + '). Accuracy over all attempts: ' + pctText(st.correct, st.attempts) + ' in ' + st.attempts + ' attempts.',
+      'Secure (the latest answer was right): ' + st.right + '. Due for review today: ' + st.due + '. Flagged: ' + st.flagged + '.', ''];
     L.push('By area (items | tried | accuracy | due)');
     for (const a of db.areas) L.push('  ' + a.name + ' | ' + a.total + ' | ' + a.tried + ' | ' + pctText(a.correct, a.attempts) + ' | ' + a.due);
     L.push('', 'By topic, weakest first, then topics not started (items | tried | accuracy | due)');
@@ -486,9 +486,10 @@
     const poolOf = kind => (kind ? ix[kind] : ix.all).filter(q => !gone(q.t));
     const nWp = ix.wp.length, nSa = ix.sa.length;
     wrap.appendChild(PGQ().head({ eyebrow: 'Questions', title: 'Examination trainer', lead: ix.all.length + ' original questions in ' + withItems.length + ' topics: ' + ix.mcq.length + ' multiple choice with explanations, ' + nSa + ' written answers with marking points and ' + nWp + ' worked problems with step-by-step solutions. Calculation drills draw new numbers every time. None is taken from a past paper.' }));
-    wrap.appendChild(BL.ui.tiles([BL.ui.tile({ id: 'qz-t-tried', label: 'Tried', value: st.tried + ' / ' + st.total }), BL.ui.tile({ id: 'qz-t-right', label: 'Right at last attempt', value: st.tried ? Math.round(100 * st.right / st.tried) : '–', unit: st.tried ? '%' : '' }),
+    wrap.appendChild(BL.ui.tiles([BL.ui.tile({ id: 'qz-t-tried', label: 'Attempted', value: st.tried + ' / ' + st.total }), BL.ui.tile({ id: 'qz-t-right', label: 'Secure', value: st.right + ' / ' + st.total, unit: '' }),
       BL.ui.tile({ id: 'qz-t-acc', label: 'Accuracy, all attempts', value: st.attempts ? Math.round(100 * st.correct / st.attempts) : '–', unit: st.attempts ? '%' : '', sub: st.attempts ? st.attempts + ' attempts' : '' }),
       BL.ui.tile({ id: 'qz-t-due', label: 'Due for review today', value: String(st.due), state: st.due ? 'warn' : '', stateLabel: 'Review' }), BL.ui.tile({ id: 'qz-t-flag', label: 'Flagged', value: String(st.flagged) })], { id: 'quiz-tiles' }));
+    wrap.appendChild(h('p', { class: 'small dim', id: 'quiz-progress-rule', text: BL.syllabus && BL.syllabus.progressRule ? BL.syllabus.progressRule : '' }));
     const strip = BL.ui.missionStrip ? BL.ui.missionStrip('questions') : null; if (strip) wrap.appendChild(strip);
     wrap.appendChild(h('p', { class: 'small muted', id: 'quiz-limits', text: 'Limits: the papers here are practice in the style of the ACPSEM and ABR examinations, built from this program’s own questions. They are not official papers, they do not predict a result, and their length and timing are this program’s own choices. You mark your own written work.' }));
 
@@ -613,7 +614,7 @@
       list.hidden = manyTopics;
       const tog = h('button', { class: 'btn quiet small', type: 'button', id: 'toggle-' + a[0], text: manyTopics ? 'Show' : 'Hide', 'aria-expanded': String(!manyTopics) });
       tog.addEventListener('click', () => { list.hidden = !list.hidden; tog.textContent = list.hidden ? 'Show' : 'Hide'; tog.setAttribute('aria-expanded', String(!list.hidden)); });
-      body.appendChild(h('div', { class: 'quiz-area' }, acb, h('b', { text: a[1] }), h('span', { class: 'small dim grow', text: nItems + ' items · ' + nTried + ' tried' + (nDue ? ' · ' + nDue + ' due' : '') }), tog));
+      body.appendChild(h('div', { class: 'quiz-area' }, acb, h('b', { text: a[1] }), h('span', { class: 'small dim grow', text: nItems + ' items · ' + nTried + ' attempted' + (nDue ? ' · ' + nDue + ' due' : '') }), tog));
       body.appendChild(list);
     }
     if (!withItems.length) body.appendChild(h('p', { class: 'muted', text: 'The question bank is empty.' }));
@@ -1071,16 +1072,17 @@
     const d = dashboard(), r = rec(), st = d.totals;
     const pct = (v, n) => (n ? Math.round(100 * v / n) + '%' : '–');
     wrap.appendChild(PGQ().head({ eyebrow: 'Questions', title: 'Your record', lead: 'Accuracy counts every attempt, with a partly right worked problem or written answer counting a half. Weakest topics come first: the ranking leans towards the middle when there are few attempts, so one lucky answer does not hide a weak topic.' }));
-    wrap.appendChild(BL.ui.tiles([BL.ui.tile({ id: 'qz-d-tried', label: 'Tried', value: st.tried + ' / ' + st.total, sub: pct(st.tried, st.total) + ' of the bank' }),
+    wrap.appendChild(BL.ui.tiles([BL.ui.tile({ id: 'qz-d-tried', label: 'Attempted', value: st.tried + ' / ' + st.total, sub: pct(st.tried, st.total) + ' of the bank' }),
       BL.ui.tile({ id: 'qz-d-acc', label: 'Accuracy, all attempts', value: st.attempts ? Math.round(100 * st.correct / st.attempts) : '–', unit: st.attempts ? '%' : '', sub: st.attempts + ' attempts' }),
       BL.ui.tile({ id: 'qz-d-due', label: 'Due for review today', value: String(st.due), state: st.due ? 'warn' : '', stateLabel: 'Review' }), BL.ui.tile({ id: 'qz-d-papers', label: 'Timed papers and orals', value: String(r.papers.length) })]));
+    wrap.appendChild(h('p', { class: 'small dim', id: 'quiz-dash-rule', text: BL.syllabus && BL.syllabus.progressRule ? BL.syllabus.progressRule : '' }));
     const started = d.topics.filter(x => x.attempts > 0).sort((a, b) => a.smooth - b.smooth), notStarted = d.topics.filter(x => !x.attempts);
     const practise = x => btn('dash-go-' + x.key, 'Practise', 'quiet small', () => { const ix = index(), all = ix.byTopic.get(x.key), m = all.filter(q => kindOf(q) === 'mcq'); session(wrap, draw(m.length >= 4 ? m : all, 10), { title: x.name }); });
     const weak = d.weakest.slice(0, 6);
-    const topicTable = BL.ui.table({ id: 'quiz-dash-topics', sortable: true, empty: 'No topics have questions yet.', columns: [{ key: 'name', label: 'Topic', wide: true }, { key: 'tried', label: 'Tried', num: true, value: x => x._tried }, { key: 'acc', label: 'Accuracy', num: true, value: x => (x._acc === null ? -1 : x._acc) }, { key: 'due', label: 'Due', num: true, value: x => x._due }, { key: 'go', label: 'Practise', sort: false }],
+    const topicTable = BL.ui.table({ id: 'quiz-dash-topics', sortable: true, empty: 'No topics have questions yet.', columns: [{ key: 'name', label: 'Topic', wide: true }, { key: 'tried', label: 'Attempted', num: true, value: x => x._tried }, { key: 'acc', label: 'Accuracy', num: true, value: x => (x._acc === null ? -1 : x._acc) }, { key: 'due', label: 'Due', num: true, value: x => x._due }, { key: 'go', label: 'Practise', sort: false }],
       rows: started.concat(notStarted).map(x => ({ name: x.name, tried: x.tried + ' / ' + x.total, acc: x.attempts ? Math.round(100 * x.acc) + '%' : 'not started', due: String(x.due), go: practise(x), _tried: x.total ? x.tried / x.total : 0, _acc: x.attempts ? x.acc : null, _due: x.due })) });
     const areaBars = d.areas.map(a => ({ label: a.name, value: a.attempts ? a.correct / a.attempts : 0, light: !a.attempts, text: pct(a.correct, a.attempts), sub: a.tried + ' of ' + a.total + ' tried' + (a.due ? ' · ' + a.due + ' due' : '') }));
-    const areaTable = BL.ui.table({ id: 'quiz-dash-areas', sortable: true, columns: [{ key: 'name', label: 'Area', wide: true }, { key: 'tried', label: 'Tried', num: true, value: x => x._t }, { key: 'cov', label: 'Coverage', num: true, value: x => x._c }, { key: 'acc', label: 'Accuracy', num: true, value: x => x._a }, { key: 'due', label: 'Due', num: true, value: x => x._d }],
+    const areaTable = BL.ui.table({ id: 'quiz-dash-areas', sortable: true, columns: [{ key: 'name', label: 'Area', wide: true }, { key: 'tried', label: 'Attempted', num: true, value: x => x._t }, { key: 'cov', label: 'Coverage', num: true, value: x => x._c }, { key: 'acc', label: 'Accuracy', num: true, value: x => x._a }, { key: 'due', label: 'Due', num: true, value: x => x._d }],
       rows: d.areas.map(a => ({ name: a.name, tried: a.tried + ' / ' + a.total, cov: pct(a.tried, a.total), acc: pct(a.correct, a.attempts), due: String(a.due), _t: a.tried, _c: a.total ? a.tried / a.total : 0, _a: a.attempts ? a.correct / a.attempts : -1, _d: a.due })) });
     const levelBars = [1, 2, 3].map(k => ({ label: LEVEL[k], value: d.levels[k].n ? d.levels[k].v / d.levels[k].n : 0, light: !d.levels[k].n, text: pct(d.levels[k].v, d.levels[k].n), sub: d.levels[k].n + ' attempts' }));
     const levelTable = BL.ui.table({ id: 'quiz-dash-levels', columns: [{ key: 'l', label: 'Level' }, { key: 'n', label: 'Attempts', num: true }, { key: 'p', label: 'Accuracy', num: true }], rows: [1, 2, 3].map(k => [LEVEL[k], String(d.levels[k].n), pct(d.levels[k].v, d.levels[k].n)]) });

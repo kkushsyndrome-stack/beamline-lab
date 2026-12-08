@@ -38,10 +38,14 @@
   }
   const tstate = (r, id) => { const x = r[id] || (r[id] = { step: 0, max: 0, done: false, a: {} }); if (!x.a) x.a = {}; return x; };
   const tutById = id => (BL.TUTORIALS || []).find(t => t.id === id);
-  // A question is answered when a number was right or when the trainee wrote something of their own. Looking at the model answer or
-  // the expected number is not an answer, and a wrong number is not progress. (Records saved before 7 Dec 2026 that finished a
-  // tutorial by looking at model answers keep their finished flag; nothing is taken back.)
-  const answered = (q, e) => !!e && (isNumeric(q) ? e.ok === true : !!(e.text && String(e.text).trim()));
+  // A question is answered when a number was right or when the trainee wrote something of their own: at least 12 letters or digits,
+  // so one character per question does not work a tutorial through. This is a stopgap until written answers are compared with the
+  // model answer, which is why the box says the answer is not marked. Looking at the model answer or the expected number is not an
+  // answer, and a wrong number is not progress. (Records saved before 7 Dec 2026 that finished a tutorial by looking at model
+  // answers, or later with a shorter written answer, keep their finished flag; nothing is taken back: see workedThrough.)
+  const WRITTEN_MIN = 12;
+  const written = e => (String((e && e.text) || '').match(/[\p{L}\p{N}]/gu) || []).length >= WRITTEN_MIN;
+  const answered = (q, e) => !!e && (isNumeric(q) ? e.ok === true : written(e));
   // is a step finished: every question of it answered
   function stepDone(t, st, k) {
     const s = stepsOf(t)[k], a = st.a || {};
@@ -356,6 +360,7 @@
       }
       // worked through: at least half of the tutorial's questions answered (a jump to the take-away, a wrong number or a look at the model answer is not a finish)
       function workedThrough() {
+        if (st.done) return true;                                           // finished before: nothing is taken back
         const asks = []; steps.forEach((s, k) => asksOf(s).forEach((q, i) => asks.push(answered(q, (st.a || {})[k + '.' + i]))));
         if (!asks.length) return true;
         return asks.filter(Boolean).length >= Math.ceil(asks.length / 2);
@@ -428,6 +433,7 @@
           ta.value = e0.text || '';
           ta.addEventListener('input', () => { st.a[key] = Object.assign(st.a[key] || {}, { text: ta.value }); save(r); });
           box.appendChild(ta);
+          box.appendChild(h('p', { class: 'small muted', id: 'tut-hint-' + p + '-' + i, text: 'Write at least a few words. Your answer is not marked: compare it with the model answer.' }));
           var showM = function () {
             BL.clear(feedback);
             const e = st.a[key] || {};

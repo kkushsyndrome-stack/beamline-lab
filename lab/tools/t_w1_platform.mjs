@@ -15,6 +15,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
+import vm from 'node:vm';
 
 const here = dirname(fileURLToPath(import.meta.url)), lab = join(here, '..');
 const KEY = 'beamline-lab-v1';
@@ -34,12 +35,137 @@ const SCENARIOS = {
     check('the next save keeps every old entry and adds _v = ' + BL.store.FORMAT, ['role', 'levels', 'tourDone', 'lab'].every(k => J(s[k]) === J(old[k])) && J(s.quiz.seen) === J(old.quiz.seen) && s.w1 === 1 && s._v === 1, '_v ' + s._v);
     check('BL.store.ok() is true after a save that worked', BL.store.ok() === true);
   },
-  // a state from a newer program keeps its number
-  newer({ check, boot }) {
-    const app = boot({ quiet: true, storage: { [KEY]: J({ _v: 7, levels: { l1: 1 } }) } }), BL = app.BL;
-    BL.store.set('w1', 1); BL.store.flush();
-    const s = JSON.parse(globalThis.localStorage.getItem(KEY));
-    check('a newer format number is read and never lowered', BL.store.loadedFormat === 7 && s._v === 7 && s.levels.l1 === 1, 'format ' + BL.store.loadedFormat + ', saved ' + s._v);
+  // W1R-12: a state saved by a newer program is never written over by this one
+  newer({ check, boot, makeEvent }) {
+    const text0 = J({ _v: 2, levels: { l1: 1 }, future: { x: [1, 2, 3] } });
+    const app = boot({ quiet: true, storage: { [KEY]: text0 } }), BL = app.BL, ls = globalThis.localStorage;
+    app.visit('home');
+    check('a newer format number is read (loadedFormat 2) and BL.store.ok() is false from the first view', BL.store.loadedFormat === 2 && BL.store.ok() === false, 'format ' + BL.store.loadedFormat + ', ok ' + BL.store.ok());
+    BL.store.set('w1', 1); BL.store.set('levels', { l1: 3 }); BL.store.flush();
+    BL.store.set('w1', 2); BL.store.flush();
+    globalThis.dispatchEvent(makeEvent('pagehide', { bubbles: false }));
+    check('after several sets and flushes the stored text is byte for byte what it was', ls.getItem(KEY) === text0, ls.getItem(KEY).slice(0, 80));
+    check('this window still works from it in memory', BL.store.get('w1') === 2 && BL.store.get('levels').l1 === 3 && J(BL.store.get('future')) === J({ x: [1, 2, 3] }));
+    const box = app.$('#save-warn');
+    check('the notice is shown and gives the reason (saved by a newer version; this version will not change it; kept only until the window closes)', !!box && !box.hidden && /not being saved/.test(box.textContent) && /newer version/.test(box.textContent) && /will not change it/.test(box.textContent) && /until this window closes/.test(box.textContent), box ? box.textContent.slice(0, 200) : 'no #save-warn');
+    check('there is one notice, and BL.store.ok() stays false after the flushes', app.$$('#save-warn').length === 1 && BL.store.ok() === false);
+  },
+  // a newer program that saves while this window is open (the other window was upgraded): same rule
+  newerrace({ check, boot }) {
+    const app2 = boot({ quiet: true }), B2 = app2.BL, ls2 = globalThis.localStorage;
+    app2.visit('home'); B2.store.set('mine', 1); B2.store.flush();
+    const theirs = J({ _v: 2, mine: 'theirs', other: 1 });
+    ls2.setItem(KEY, theirs);
+    B2.store.set('mine', 2); B2.store.flush();
+    check('a state a newer program saved meanwhile is not overwritten either, and the notice appears', ls2.getItem(KEY) === theirs && B2.store.ok() === false && !!app2.$('#save-warn') && !app2.$('#save-warn').hidden && /newer version/.test(app2.$('#save-warn').textContent));
+    // erasing is the trainee's own act and still works
+    B2.store.reset();
+    check('erasing on purpose still empties it (and saving works again)', ls2.getItem(KEY) === '{}' && B2.store.ok() === true && app2.$('#save-warn').hidden);
+  },
+  // W1R-01: storage that fails from the start, in the two ways a browser does it, is told on the first view
+  blocked({ check, boot, data }) {
+    const mode = data.mode, tag = '[' + mode + '] ';
+    const app = boot({ quiet: true, storageFails: mode }), BL = app.BL;
+    check(tag + 'the program starts although storage cannot be used', app.errors.length === 0, app.errors.map(e => e.file + ': ' + (e.error && e.error.message)).join('; '));
+    app.visit('home');
+    const box = app.$('#save-warn');
+    check(tag + 'after the first view BL.store.ok() is false', BL.store.ok() === false);
+    check(tag + 'the notice is on the page, not hidden, role alert, saying nothing is saved', !!box && !box.hidden && box.getAttribute('role') === 'alert' && /not being saved/.test(box.textContent), box ? box.textContent.slice(0, 80) : 'no #save-warn');
+    check(tag + 'it sits above the page, in the content column', !!box && box.parentNode === app.$('#shell') && box.nextSibling === app.$('#view'));
+    BL.store.set('w1', 5); BL.store.flush(); BL.store.set('w1', 6); BL.store.flush();
+    check(tag + 'values set in that window are still returned, and there is still one notice', BL.store.get('w1') === 6 && app.$$('#save-warn').length === 1 && !app.$('#save-warn').hidden && BL.store.ok() === false);
+    if (data.step === 'recover') {
+      app.unblockStorage();
+      BL.store.set('w1', 7); BL.store.flush();
+      const ls = globalThis.localStorage;
+      check(tag + 'when storage starts to work, a save hides the notice and writes the state', BL.store.ok() === true && app.$('#save-warn').hidden && JSON.parse(ls.getItem(KEY)).w1 === 7, ls.getItem(KEY));
+    } else {
+      app.click('#save-warn-close');
+      BL.store.set('w1', 8); BL.store.flush();
+      check(tag + '"Hide this" hides it for the session, and saving still fails', app.$('#save-warn').hidden && BL.store.ok() === false);
+    }
+  },
+  // storage that accepts a save and does not keep it: a missing key must not be taken for an erase
+  lossy({ check, boot }) {
+    const app = boot({ quiet: true, storageFails: 'lossy' }), BL = app.BL;
+    app.visit('home');
+    BL.store.set('a', 1); BL.store.flush();
+    BL.store.set('b', 2); BL.store.flush();
+    const box = app.$('#save-warn');
+    check('[lossy] BL.store.ok() is false and the notice is shown', BL.store.ok() === false && !!box && !box.hidden, String(BL.store.ok()));
+    check('[lossy] both entries are still held (a is not lost)', BL.store.get('a') === 1 && BL.store.get('b') === 2, 'a ' + BL.store.get('a') + ', b ' + BL.store.get('b'));
+  },
+  // W1F-01: the notice's remedy ("Save a progress file") must hold this window's work, whatever storage does
+  exportfail({ check, boot, data }) {
+    const mode = data.mode, tag = '[' + mode + '] ';
+    const app = boot({ mods: ['mods/about.js'], quiet: true, storageFails: mode === 'refused' ? undefined : mode }), BL = app.BL;
+    let copied = null; Object.defineProperty(globalThis.navigator.clipboard, 'writeText', { value: async t => { copied = t; }, configurable: true });
+    app.visit('home');
+    if (mode === 'refused') {
+      BL.store.set('modules', { oldmod: { opened: true } }); BL.store.flush();
+      globalThis.localStorage.setItem = () => { throw new Error('quota'); };
+    }
+    BL.touchModule('ionchambers', 'opened'); BL.store.flush();       // a lesson record made after the failure
+    check(tag + 'the notice is shown', !!app.$('#save-warn') && !app.$('#save-warn').hidden && !!app.$('#save-warn-file'));
+    app.click('#save-warn-file');
+    check(tag + 'the link opens the progress page', globalThis.location.hash === '#about-progress' && !!app.$('#about-export-copy'), globalThis.location.hash + ' ' + app.text('#about-export').slice(0, 120));
+    app.click('#about-export-copy');
+    let st = null; try { st = JSON.parse(copied).state; } catch (e) { /* reported below */ }
+    check(tag + 'the exported file holds the lesson record made after the failure', !!st && !!st.modules && !!st.modules.ionchambers, st ? J(Object.keys(st.modules || {})) : String(copied).slice(0, 60));
+    if (mode === 'refused') check(tag + '...and the one made before it', !!st && !!st.modules.oldmod);
+    check(tag + 'the summary on the page is built from this window too', /Experiments opened/.test(app.text('#about-sheet')) && !/could not be read/.test(app.text('#about-sheet')) && !/nothing to export/.test(app.text('#about-export')));
+  },
+  exportnewer({ check, boot }) {
+    const text0 = J({ _v: 2, modules: { m1: { read: true } } });
+    const app = boot({ mods: ['mods/about.js'], quiet: true, storage: { [KEY]: text0 } });
+    app.visit('about-progress');
+    check('[newer] the export box says the progress was saved by a newer version, in one sentence, and offers no file', /newer version/.test(app.text('#about-export')) && !app.$('#about-export-link') && !app.$('#about-export-copy') && (app.text('#about-export').match(/[.!?](\s|$)/g) || []).length === 1, app.text('#about-export').slice(0, 200));
+  },
+  // W1R-02: an erase in one window is an erase in every window. Window B is the saved-state block of src/core.js run on its own
+  // (so it is the program's real code), sharing the storage with the page, which is window A and is driven through its real buttons.
+  // data.deliver: after every write A makes to storage, B gets the storage event at once (a browser delivers it a moment later).
+  erase({ check, boot, data }) {
+    const tag = '[' + data.page + (data.deliver ? ', storage events' : ', no events') + '] ';
+    const app = boot({ mods: ['mods/about.js'], quiet: true }), A = app.BL, ls = globalThis.localStorage;
+    const core = readFileSync(join(lab, 'src', 'core.js'), 'utf8'), a = core.indexOf('// ---------- saved state'), b = core.indexOf('// ---------- toasts');
+    const listeners = {}, ctx = vm.createContext({ window: { addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); } }, localStorage: ls, BL: { $: () => null, views: {}, toast() {} }, h: () => ({}), document: { body: null }, setTimeout: () => 0, clearTimeout: () => {} });
+    A.store.set('quiz', { seen: { q1: { n: 1, ok: 1, last: 1 } } }); A.store.set('modules', { m1: { read: true } }); A.store.flush();
+    vm.runInContext(core.slice(a, b), ctx);                 // window B opens now and reads what A saved
+    const B = ctx.BL.store;
+    check(tag + 'window B has the trainee’s records, saved in window A', !!B.get('quiz') && !!B.get('modules') && JSON.parse(ls.getItem(KEY)).modules !== undefined);
+    // from here every write A makes is followed by B's storage event; note each moment at which storage holds no records and B still does
+    const stale = [], writes = [], realSet = ls.setItem, realRemove = ls.removeItem;
+    const after = what => { writes.push(what); if (data.deliver) for (const f of listeners.storage || []) f({ key: KEY }); const raw = ls.getItem(KEY), o = raw ? JSON.parse(raw) : {}; if (o.quiz === undefined && o.modules === undefined && (B.get('quiz') !== undefined || B.get('modules') !== undefined)) stale.push(what); };
+    ls.setItem = (k, v) => { realSet.call(ls, k, v); after('setItem ' + v.slice(0, 20)); };
+    ls.removeItem = k => { realRemove.call(ls, k); after('removeItem'); };
+    if (data.page === 'about') { app.visit('about-progress'); app.click('#about-erase'); app.click('#about-erase-confirm'); }
+    else { app.visit('data'); app.click('#data-reset'); app.click('#data-reset'); }
+    ls.setItem = realSet; ls.removeItem = realRemove;
+    const end = ls.getItem(KEY);
+    check(tag + 'window A erased: nothing is stored (null or an empty state)', end === null || end === '{}', String(end));
+    if (data.deliver) check(tag + 'at no moment of the erase does storage hold no records while window B still holds them', stale.length === 0, 'writes: ' + writes.join(' | ') + (stale.length ? '; B stale after: ' + stale.join(', ') : ''));
+    B.set('navOpen', { learn: true }); B.flush();
+    const s = JSON.parse(ls.getItem(KEY));
+    check(tag + 'window B’s next save writes only what B changed after the erase', s.quiz === undefined && s.modules === undefined && J(s.navOpen) === J({ learn: true }), J(Object.keys(s)));
+    check(tag + 'and B no longer holds the erased records', B.get('quiz') === undefined && B.get('modules') === undefined);
+  },
+  // W1R-02, the stored copy itself is missing (erased by removing the key, or site data cleared): a missing key is an empty state
+  missingkey({ check, boot, data }) {
+    const tag = '[' + (data.deliver ? 'two storage events' : 'no events') + '] ';
+    const app = boot({ quiet: true }), A = app.BL, ls = globalThis.localStorage;
+    const core = readFileSync(join(lab, 'src', 'core.js'), 'utf8'), a = core.indexOf('// ---------- saved state'), b = core.indexOf('// ---------- toasts');
+    const listeners = {}, ctx = vm.createContext({ window: { addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); } }, localStorage: ls, BL: { $: () => null, views: {}, toast() {} }, h: () => ({}), document: { body: null }, setTimeout: () => 0, clearTimeout: () => {} });
+    A.store.set('quiz', { seen: { q1: 1 } }); A.store.set('modules', { m1: { read: true } }); A.store.flush();
+    vm.runInContext(core.slice(a, b), ctx);
+    const B = ctx.BL.store;
+    ls.setItem(KEY, '{}'); ls.removeItem(KEY);              // the sequence of the review's probe: another window erased and the key is gone
+    if (data.deliver) for (let i = 0; i < 2; i++) for (const f of listeners.storage || []) f({ key: KEY });
+    check(tag + 'B reads the missing key as an empty state when the event arrives', !data.deliver || (B.get('quiz') === undefined && B.get('modules') === undefined));
+    B.set('navOpen', { learn: true }); B.flush();
+    const s = JSON.parse(ls.getItem(KEY));
+    check(tag + 'B’s next save writes only what B changed after the erase', s.quiz === undefined && s.modules === undefined && J(s.navOpen) === J({ learn: true }), J(Object.keys(s)));
+    ls.removeItem(KEY); B.flush();
+    check(tag + 'a flush that finds the key missing, with nothing new to save, writes nothing back and takes the erase', ls.getItem(KEY) === null && B.get('navOpen') === undefined, String(ls.getItem(KEY)));
   },
   // a save that fails is shown on the page until a save works again
   savefail({ check, boot }) {
@@ -214,7 +340,16 @@ function scenario(name, data) {
 const read = f => readFileSync(join(lab, f), 'utf8');
 
 console.log('--- 2. saved progress ---');
-await scenario('unversioned'); await scenario('newer'); await scenario('savefail'); await scenario('twowindows');
+await scenario('unversioned'); await scenario('newer'); await scenario('newerrace'); await scenario('savefail'); await scenario('twowindows');
+console.log('\n--- 2a. storage that fails from the start (W1R-01) ---');
+await scenario('lossy');
+for (const mode of ['property', 'methods', 'lossy', 'refused']) await scenario('exportfail', { mode });
+await scenario('exportnewer');
+for (const mode of ['property', 'methods']) for (const step of ['recover', 'hide']) await scenario('blocked', { mode, step });
+console.log('\n--- 2b. an erase in one window is an erase in every window (W1R-02) ---');
+for (const page of ['about', 'data']) for (const deliver of [true, false]) await scenario('erase', { page, deliver });
+for (const deliver of [true, false]) await scenario('missingkey', { deliver });
+if (process.argv[2] === 'saving') { console.log(failures ? '\n' + failures + ' FAILED' : '\nall saving checks passed'); process.exit(failures ? 1 : 0); }   // node tools/t_w1_platform.mjs saving: sections 2, 2a and 2b only
 
 console.log('\n--- 3. a file that fails to load; the build (in a temporary folder outside the project) ---');
 const tmpRoot = join(tmpdir(), 'bl-w1-platform-' + process.pid);

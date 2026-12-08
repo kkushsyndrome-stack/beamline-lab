@@ -729,7 +729,7 @@
   function clearance(g, t) { if (collide(g, t, 0)) return 0; let lo = 0, hi = 60; if (!collide(g, t, hi)) return Infinity; for (let k = 0; k < 10; k++) { const m = (lo + hi) / 2; if (collide(g, t, m)) hi = m; else lo = m; } return (lo + hi) / 2; }
   const arcSpan = (a0, a1, dir) => (dir > 0 ? norm360(a1 - a0) : norm360(a0 - a1));
   // the first gantry angle on the arc where the gantry meets the couch, checked every half degree: { at, what } or null
-  function arcHit(a0, a1, dir, t) { const sp = arcSpan(a0, a1, dir); for (let s = 0; s <= sp + 1e-9; s += 0.5) { const g = norm360(a0 + dir * s), c = collide(g, t, 0); if (c) return Object.assign({ at: g, done: s }, c); } return null; }
+  function arcHit(a0, a1, dir, t) { const sp = arcSpan(a0, a1, dir); for (let s = 0; s <= sp + 1e-9; s += 0.5) { const g = norm360(a0 + dir * s), c = collide(g, t, 0); if (c) return Object.assign({}, c, { at: g, done: s, point: c.at }); } return null; }   // at: the gantry angle of the first collision (collide's own `at`, a point in the room, is kept as `point`)
   function arcClear(a0, a1, dir, t) { const sp = arcSpan(a0, a1, dir); let m = Infinity, at = a0; for (let s = 0; s <= sp + 1e-9; s += 1) { const g = norm360(a0 + dir * s), c = clearance(g, t); if (c < m) { m = c; at = g; } } return { min: m, at: at }; }
   // the mission's arc runs from gantry 100° to 140°: the largest couch angle between 0° and 90° at which it is clear
   let limitCache = null;
@@ -1014,6 +1014,8 @@
   }
   function arcStop(msg, bad) { if (!RV) return; RV.play = null; RV.playBtn.setLabel('Play arc'); setStatus(msg || 'Beam off', !!bad, false); if (bad && BL.toast) BL.toast(msg); }
   // ---- missions of the room
+  // the starting set-ups of the two missions below, read from their presets (PRESETS 'bev' and 'arc')
+  const BEV_START_AREA = 14 * 14, ARC_START_COUCH = 90;
   function roomMissions(why) {
     if (!RV || !BL.missions) return;
     const M = BL.missions, act = M.active(), R = ST.s.room;
@@ -1022,12 +1024,17 @@
       if (d <= 20) M.step(act, 0);
       if (d <= 5) { M.step(act, 1); M.complete(act, { stars: d <= 1 ? (R.c === 0 && R.t === 0 ? 3 : 2) : 1, value: R.g, unit: '°', note: 'Gantry angle' }); }
     } else if (act === 'machines-field') {
+      // The set-up the mission starts from is the 'bev' preset: a 14 × 14 cm field, which already covers the target with the
+      // margin. So covering the target is not the task by itself: the trainee has to cover it with a field smaller than that
+      // one (by turning the collimator and closing the jaws in), and nothing is credited while the field is still as large as
+      // at the start.
       if (R.c !== 0) M.step(act, 0);
       const f = fieldCover(R);
-      if (f.ok) { M.step(act, 1); const r = f.area / f.best; M.complete(act, { stars: r <= 1.06 ? 3 : r <= 1.25 ? 2 : 1, value: f.area, unit: 'cm²', note: 'Field area (smallest that covers: ' + fmt.fix(f.best, 0) + ' cm²)' }); }
-      else M.progress(act, R.c ? 0.4 : 0.1, 'The target is not inside the field with a 0.5 cm margin yet');
+      if (f.ok && f.area < BEV_START_AREA - 1e-9) { M.step(act, 1); const r = f.area / f.best; M.complete(act, { stars: r <= 1.06 ? 3 : r <= 1.25 ? 2 : 1, value: f.area, unit: 'cm²', note: 'Field area (smallest that covers: ' + fmt.fix(f.best, 0) + ' cm²)' }); }
+      else if (!f.ok) M.progress(act, R.c ? 0.4 : 0.1, 'The target is not inside the field with a 0.5 cm margin yet');
     } else if (act === 'machines-arc') {
-      if (R.t !== 0) M.step(act, 0);
+      // The 'arc' preset starts with the couch at 90°, so the couch has to be turned away from 90° (not just be non-zero).
+      if (R.t !== ARC_START_COUCH) M.step(act, 0);
       const right = Math.min(R.a0, R.a1) === 100 && Math.max(R.a0, R.a1) === 140 && arcSpan(R.a0, R.a1, R.dir) === 40;
       if (why === 'arc' && right && R.t >= 10) {
         M.step(act, 1); const lim = arcLimit(), d = lim - R.t;
@@ -1064,13 +1071,13 @@
       learn: 'On IEC 61217 scales the gantry angle grows clockwise as seen from the foot of the couch, so 90° puts the source on the right of someone standing there: for a patient lying head first on their back, that is the patient’s left.',
       stars: ['Within 5° of a true lateral', 'Within 1°', 'Collimator and couch left at 0°'] });
     BL.addMission({ id: 'machines-field', section: 'machines', title: 'Fit the field to an elongated target', level: 2, roles: ['romp'], preset: 'bev',
-      goal: 'With the jaws only, cover the target with a 0.5 cm margin in the beam’s-eye view, using as small a field as you can.',
-      steps: ['Turn the collimator', 'Cover the target with a 0.5 cm margin'], hint: 'The target is longer one way. Line the jaws up with its long axis first, then close them in until the outline in the inset just clears it.',
+      goal: 'The field starts at 14 × 14 cm, which covers the target with room to spare. With the jaws only, cover the target with a 0.5 cm margin in the beam’s-eye view using a smaller field, and as small a field as you can.',
+      steps: ['Turn the collimator', 'Cover the target with a 0.5 cm margin using a field smaller than 14 × 14 cm'], hint: 'The target is longer one way. Line the jaws up with its long axis first, then close them in until the outline in the inset just clears it.',
       learn: 'Turning the collimator lines the jaws up with an elongated target, so the same margin needs a smaller field and less normal tissue is in the beam. A multileaf collimator goes further and follows the outline itself.',
-      stars: ['Target covered', 'Field no more than 25% larger than the smallest that covers', 'Within 6% of the smallest'] });
+      stars: ['Target covered by a field smaller than 14 × 14 cm', 'Field no more than 25% larger than the smallest that covers', 'Within 6% of the smallest'] });
     BL.addMission({ id: 'machines-arc', section: 'machines', title: 'Clear the couch for a 40° non-coplanar arc', level: 3, roles: ['romp'], preset: 'arc',
       goal: 'The arc runs from gantry 100° to 140°. At couch 90° the head hits the couch. Find the couch angle closest to 90° at which the whole arc runs clear, and play it.',
-      steps: ['Turn the couch', 'Play the arc without a collision'], hint: 'The Collision check panel tells you, before you play, where the arc would stop. Halve the step as you close in on the limit.',
+      steps: ['Turn the couch away from 90°', 'Play the arc without a collision'], hint: 'The Collision check panel tells you, before you play, where the arc would stop. Halve the step as you close in on the limit.',
       learn: 'Non-coplanar arcs spread the entrance dose, but the head sweeps close to the couch. In the clinic, keep a margin of several centimetres and do a dry run: immobilisation, the couch top and the patient are bigger than any model.',
       stars: ['A clear arc with the couch turned at least 10°', 'Within 5° of the limit', 'Within 1° of the limit'] });
   }
