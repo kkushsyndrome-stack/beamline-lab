@@ -1,0 +1,166 @@
+--- attenuation data against the NIST pages ---
+ok   mu table air
+ok   mu table water
+ok   mu table plastic
+ok   mu table concrete
+ok   mu table aluminium
+ok   mu table iron
+ok   mu table tungsten
+ok   mu table lead
+ok   mu table graphite
+ok   mu table copper
+ok   mu table Z=8
+ok   mu table Z=32
+ok   mu table Z=83
+ok   detector uses the plastic table
+
+--- radiation length, g/cm2 (PDG, recalled: air 36.62, water 36.08, graphite 42.70, Al 24.01, Fe 13.84, Cu 12.86, Pb 6.37, W 6.76, BGO 7.97) ---
+air        36.62  nuclear length 90.10
+water      36.08  nuclear length 101.6
+plastic    43.90  nuclear length 93.77
+graphite   42.70  nuclear length 85.80
+concrete   27.55  nuclear length 99.44
+aluminium  24.01  nuclear length 107.2
+iron       13.84  nuclear length 132.1
+copper     12.86  nuclear length 137.3
+lead       6.370  nuclear length 199.6
+tungsten   6.763  nuclear length 191.9
+crystal    7.971  nuclear length 162.9
+
+--- electron stopping powers, MeV cm2/g: collision, radiative; CSDA range g/cm2; radiation yield ---
+(ESTAR, recalled: water 1 MeV col 1.849, range 0.4367; 6 MeV range 3.052; 10 MeV col 1.968 rad 0.183 range 4.975; 20 MeV range 9.320)
+water      0.1  col 4.116 rad 0.002165 range 0.01431 yield 0.000215
+water      1    col 1.852 rad 0.01406 range 0.4366 yield 0.00364
+water      6    col 1.939 rad 0.1036 range 3.019 yield 0.0245
+water      10   col 1.994 rad 0.1883 range 4.911 yield 0.0421
+water      20   col 2.062 rad 0.4188 range 9.200 yield 0.0853
+aluminium  0.1  col 3.181 rad 0.003354 range 0.01873 yield 0.000433
+aluminium  1    col 1.465 rad 0.02184 range 0.5525 yield 0.00713
+aluminium  6    col 1.567 rad 0.1600 range 3.696 yield 0.0459
+aluminium  10   col 1.624 rad 0.2899 range 5.893 yield 0.0765
+aluminium  20   col 1.699 rad 0.6424 range 10.60 yield 0.146
+lead       0.1  col 1.966 rad 0.01329 range 0.03145 yield 0.00283
+lead       1    col 1.006 rad 0.08409 range 0.8055 yield 0.0394
+lead       6    col 1.170 rad 0.6232 range 4.359 yield 0.194
+lead       10   col 1.230 rad 1.131 range 6.297 yield 0.283
+lead       20   col 1.304 rad 2.504 range 9.605 yield 0.432
+crystal    0.1  col 2.275 rad 0.01058 range 0.02681 yield 0.00194
+crystal    1    col 1.132 rad 0.06714 range 0.7188 yield 0.0282
+crystal    6    col 1.282 rad 0.4968 range 4.137 yield 0.150
+crystal    10   col 1.342 rad 0.9013 range 6.134 yield 0.228
+crystal    20   col 1.417 rad 1.995 range 9.725 yield 0.366
+
+--- photon branching: mu/rho total (cm2/g), Compton share, pair share ---
+water    0.03  0.3772 C 0.530 pair 0.00
+water    0.1   0.1707 C 0.965 pair 0.00
+water    0.662 0.08567 C 0.999 pair 0.00
+water    1.25  0.06322 C 0.998 pair 0.00000554
+water    3     0.03969 C 0.969 pair 0.0288
+water    6     0.02771 C 0.883 pair 0.114
+water    10    0.02221 C 0.767 pair 0.230
+water    20    0.01817 C 0.556 pair 0.441
+iron     0.03  8.184 C 0.0205 pair 0.00
+iron     0.1   0.3735 C 0.370 pair 0.00
+iron     0.662 0.07345 C 0.978 pair 0.00
+iron     1.25  0.05351 C 0.989 pair 0.00182
+iron     3     0.03625 C 0.890 pair 0.107
+iron     6     0.03059 C 0.671 pair 0.328
+iron     10    0.02996 C 0.477 pair 0.523
+iron     20    0.03219 C 0.263 pair 0.736
+lead     0.03  30.34 C 0.00470 pair 0.00
+lead     0.1   5.557 C 0.0212 pair 0.00
+lead     0.662 0.1111 C 0.550 pair 0.00
+lead     1.25  0.05888 C 0.764 pair 0.0166
+lead     3     0.04242 C 0.647 pair 0.306
+lead     6     0.04394 C 0.397 pair 0.592
+lead     10    0.04974 C 0.244 pair 0.752
+lead     20    0.06185 C 0.117 pair 0.883
+crystal  0.03  23.65 C 0.00641 pair 0.00
+crystal  0.1   3.977 C 0.0314 pair 0.00
+crystal  0.662 0.1004 C 0.646 pair 0.00
+crystal  1.25  0.05774 C 0.828 pair 0.0122
+crystal  3     0.04048 C 0.720 pair 0.244
+crystal  6     0.03916 C 0.474 pair 0.518
+crystal  10    0.04248 C 0.304 pair 0.693
+crystal  20    0.05086 C 0.151 pair 0.849
+
+--- narrow beam: 1.25 MeV photons through 2 cm of lead ---
+ok   unscattered fraction  0.2641 vs exp(-mu t) 0.2635
+ok   energy balance  1.000000000
+
+--- electrons in water: depth of maximum, R50, practical range (cm) ---
+(rules of thumb: R50 about E/2.33, practical range about 0.52E - 0.3)
+4 MeV: dmax 0.875  R50 1.55 (rule 1.72)  Rp 1.94 (rule 1.78)  R20 1.79  35801/s
+ok     energy balance
+6 MeV: dmax 1.63  R50 2.42 (rule 2.58)  Rp 2.95 (rule 2.82)  R20 2.73  29239/s
+ok     energy balance
+12 MeV: dmax 3.38  R50 5.07 (rule 5.15)  Rp 6.05 (rule 5.94)  R20 5.61  16850/s
+ok     energy balance
+20 MeV: dmax 5.63  R50 8.48 (rule 8.58)  Rp 9.97 (rule 10.1)  R20 9.36  10986/s
+ok     energy balance
+
+--- photons in water: depth of maximum (cm) and rate ---
+1.25 MeV: dmax 1.63  dose at 10 cm / max 0.781  62285/s
+ok     energy balance
+6 MeV: dmax 2.63  dose at 10 cm / max 0.898  37282/s
+ok     energy balance
+15 MeV: dmax 6.63  dose at 10 cm / max 0.940  25503/s
+ok     energy balance
+
+--- 10 MeV electrons on thick targets: share of energy leaving as radiation ---
+water  escaped 0.0203 (analytic radiation yield 0.0421) 19760/s
+ok     energy balance
+lead   escaped 0.0451 (analytic radiation yield 0.283) 4954/s
+ok     energy balance
+
+--- protons: stopping power (MeV cm2/g) and CSDA range (g/cm2) ---
+(PSTAR, recalled: water range 10 MeV 0.1230, 50 MeV 2.227, 100 MeV 7.718, 150 MeV 15.77, 200 MeV 25.96, 250 MeV 37.94; stopping power 150 MeV 5.445)
+water      10: S 45.95 R 0.1214   50: S 12.46 R 2.223   100: S 7.290 R 7.711   150: S 5.445 R 15.77   200: S 4.492 R 25.96   250: S 3.911 R 37.94
+plastic    10: S 45.99 R 0.1209   50: S 12.40 R 2.229   100: S 7.245 R 7.749   150: S 5.407 R 15.86   200: S 4.458 R 26.12   250: S 3.880 R 38.20
+aluminium  10: S 34.28 R 0.1661   50: S 9.621 R 2.910   100: S 5.687 R 9.973   150: S 4.268 R 20.27   200: S 3.532 R 33.25   250: S 3.082 R 48.47
+iron       10: S 29.42 R 0.1975   50: S 8.508 R 3.323   100: S 5.071 R 11.27   150: S 3.821 R 22.79   200: S 3.171 R 37.26   250: S 2.772 R 54.21
+lead       10: S 18.88 R 0.3303   50: S 5.930 R 4.904   100: S 3.610 R 16.16   150: S 2.748 R 32.25   200: S 2.294 R 52.31   250: S 2.015 R 75.66
+ok   water range at 10 MeV within 1.5% of PSTAR  0.1214 vs 0.123
+ok   water range at 50 MeV within 1.5% of PSTAR  2.223 vs 2.227
+ok   water range at 100 MeV within 1.5% of PSTAR  7.711 vs 7.718
+ok   water range at 150 MeV within 1.5% of PSTAR  15.77 vs 15.77
+ok   water range at 200 MeV within 1.5% of PSTAR  25.96 vs 25.96
+ok   water range at 250 MeV within 1.5% of PSTAR  37.94 vs 37.94
+
+--- protons in water: Bragg peak ---
+70 MeV: peak at 3.875 cm  distal 80% 4.062  CSDA 4.075  80-20 fall-off 0.245 cm  peak/entrance 3.74  nuclear loss 0.0110  110982/s
+ok     distal 80% within 2% of the CSDA range
+ok     energy balance
+150 MeV: peak at 15.63 cm  distal 80% 15.77  CSDA 15.77  80-20 fall-off 0.312 cm  peak/entrance 5.69  nuclear loss 0.0438  55124/s
+ok     distal 80% within 2% of the CSDA range
+ok     energy balance
+230 MeV: peak at 32.88 cm  distal 80% 33.19  CSDA 32.95  80-20 fall-off 0.494 cm  peak/entrance 4.83  nuclear loss 0.0875  31585/s
+ok     distal 80% within 2% of the CSDA range
+ok     energy balance
+
+--- magnetic field: orbit radius in vacuum ---
+ok   6 MeV electron at 1.5 T: diameter  x 2.886 y 2.892 expected 2.887 (drift over 9.5 turns included)
+ok   electron bends down the screen when the field points into it
+ok   circling electron is booked as trapped
+ok   positron bends the other way
+ok   150 MeV proton at 3 T: sag over 20 cm  3.354 vs 3.354 cm, orbit radius 61.30 cm
+ok   electrons turned through 90 degrees reach the collector  fraction 1.000, orbit radius 2.165 cm
+ok     energy balance
+
+--- scoring ---
+ok   photon share at the collector  0.8824 vs 0.8750 MeV per particle
+ok   positron share at the collector  1.997 vs 2.011
+ok   tags add up to the total
+ok   tag energies match the source
+ok   standard error is finite and small  relative 0.0022
+ok   energy balance
+662 keV into a 10 x 10 cm crystal: full-energy share 0.981 +- 0.00097  hit share 0.999
+ok   most photons are fully absorbed
+ok   spectrum counts equal the hits
+ok   tallies add
+
+all checks passed
+
+real	0m33.886s
+user	0m0.000s
+sys	0m0.015s

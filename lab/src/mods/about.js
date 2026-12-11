@@ -36,7 +36,7 @@
   ];
 
   const METHOD = ['Every row above comes from the same Monte Carlo engine that drives the bench, run on the slice geometry described under Limits. Each result is compared with a published table or measurement, with a quantity that can be worked out exactly (a Fano test must give a ratio of 1; narrow-beam attenuation must follow exp(−μx)), or, where the table says so, only reported. A statistical uncertainty is shown where one was measured. The checks are kept in the program’s source as three regression suites that run in Node; they are run again whenever the engine changes, and the report is updated from what they give.',
-    'A tolerance of 2% is used for the table comparisons and 1% for the Fano tests at small gaps, which is looser than a research code (about 0.1%) and tight enough that a mistake in a cross-section or in the step-size control shows. The 6 mm gap result is kept in the table on purpose: it shows a bias that a trainee should expect from a condensed-history code in a large cavity.',
+    'The regression suites accept 2% for the electron ranges and the cavity dose ratio, 2.5% for the kerma comparison and, for the Fano tests, 2.5% or three standard errors, whichever is larger. That is looser than a research code (about 0.1%) and tight enough that a mistake in a cross-section or in the step-size control shows. The Fano results at a 2 mm gap fall within 1%, which is what the verdicts above report; the tests themselves do not demand 1%. The 6 mm gap result is kept in the table on purpose: it shows a bias that a trainee should expect from a condensed-history code in a large cavity.',
     'This is a report from the developers, not a certification. It says the engine reproduces published numbers for the cases listed; it does not say the engine is right for another case. The live panel below lets you repeat three of the checks in your own browser.'];
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -361,6 +361,7 @@
         BL.ui.tile({ id: 'about-v-warn', label: 'Known bias', value: String(REPORT.filter(r => r[4] === 'warn').length), state: REPORT.some(r => r[4] === 'warn') ? 'warn' : '', stateLabel: 'Note' }), BL.ui.tile({ id: 'about-v-info', label: 'Reported only', value: String(REPORT.filter(r => r[4] === 'accent').length) })]),
       table(['Check', 'Reference', 'Result', 'Verdict'], REPORT.map(r => [r[0], r[1], r[2], BL.ui.badge(r[3], r[4])]), 'about-report')], 'about-report-card'));
     wrap.appendChild(card('Method', METHOD.map(t => para(t)), 'about-method', 'prose'));
+    if (BL.views.validation) wrap.appendChild(BL.ui.callout('info', h('p', { class: 'small' }, 'The Validation centre holds the full benchmark registry: each benchmark’s configuration, seed and histories, the run its result came from, the reference and how it was obtained, and the open discrepancies. ', h('a', { href: '#validation', id: 'about-to-valc', text: 'Open the Validation centre' }))));
     wrap.appendChild(notice());
     wrap.appendChild(liveCard());
     wrap.appendChild(beamRowsCard());

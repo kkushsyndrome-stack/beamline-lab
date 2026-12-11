@@ -1,0 +1,30 @@
+ok   stop         *   cost    96 of   150  0.13%   [1 round(s), 0.6 s each]
+ok   sort         **  cost   216 of   300  0.33% | 60.3%   [1 round(s), 0.8 s each]
+ok   spread       **  cost    16 of    60  81.9% | 82.2% | 26.1%   [1 round(s), 0.9 s each]
+ok   brems        **  cost  1480 of  2400  0.05%   [1 round(s), 2.0 s each]
+ok   gamma        *** cost  2160 of  4000  3.26%   [1 round(s), 1.0 s each]
+ok   half         **  cost   128 of   260  49.4%   [1 round(s), 0.4 s each]
+ok   filter       **  cost    96 of   200  0.23% | 85.3%   [1 round(s), 0.4 s each]
+ok   corner       **  cost   864 of  1500  6.02%   [1 round(s), 3.4 s each]
+ok   pot          **  cost  2250 of  3200  4.10% | 2.63% | 2.97% | 3.26%   [1 round(s), 5.0 s each]
+ok   target       **  cost   136 of   280  2.77% | 0.14%   [1 round(s), 3.6 s each]
+ok   collimate    *** cost  4992 of 10000  104.5% | 2.75% | 2.83%   [1 round(s), 4.0 s each]
+ok   flatten      *** cost   552 of  1500  7.57% | 46.4%   [2 round(s), 1.3 s each]
+ok   head         *** cost  6336 of 12000  103.0% | 6.98% | 6.41%   [1 round(s), 3.6 s each]
+ok   sweep        *   cost   192 of   400  0.00%   [1 round(s), 0.6 s each]
+ok   split        **  cost   128 of   600  100.0% | 100.0%   [1 round(s), 0.0 s each]
+ok   select       *** cost    48 of   600  100.0% | 0.00% | 0.00%   [1 round(s), 0.0 s each]
+ok   chicane      **  cost   816 of  3000  100.0%   [1 round(s), 0.0 s each]
+ok   bragg        **  cost   288 of   420  24.5% | 0.00%   [1 round(s), 0.6 s each]
+ok   beamstop     *   cost  1008 of  2000  0.00%   [1 round(s), 0.2 s each]
+ok   sobp         *** cost   544 of  1200  5.45% | 31.9% | 0.11%   [1 round(s), 1.0 s each]
+ok   steer        *   cost 12288 of 18000  100.0%   [1 round(s), 0.0 s each]
+ok   calorimeter  *** cost  4480 of  9500  98.0%   [1 round(s), 1.8 s each]
+ok   photopeak    *   cost 11520 of 12000  60.9%   [1 round(s), 2.1 s each]
+ok   antimatter   **  cost   552 of  2500  0.28%   [1 round(s), 6.0 s each]
+
+all levels sound (1 take more than 6 s a round here)
+
+real	1m6.939s
+user	0m0.015s
+sys	0m0.000s

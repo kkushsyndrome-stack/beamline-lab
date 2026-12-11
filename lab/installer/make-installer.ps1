@@ -15,7 +15,7 @@ $repo = Split-Path -Parent $lab
 $inst = Join-Path $lab 'installer'
 $dist = Join-Path $lab 'dist'
 $stage = Join-Path $dist 'stage'
-$version = '2.1'
+$version = (Get-Content -Raw (Join-Path $lab 'VERSION')).Trim()   # one place: lab/VERSION
 $csc = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (-not (Test-Path $csc)) { $csc = Join-Path $env:SystemRoot 'Microsoft.NET\Framework\v4.0.30319\csc.exe' }
 if (-not (Test-Path $csc)) { throw 'The .NET Framework 4 C# compiler (csc.exe) was not found' }

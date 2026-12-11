@@ -15,7 +15,7 @@ It is practice between supervised sessions. It does not assess competence and do
 
 ## Installing for a group, and notes for hospital IT
 
-- **Setup.** `BeamlineLab-Setup-2.0.exe` installs for the current Windows user only, into `%LOCALAPPDATA%\Programs\Beamline Lab`. It needs no administrator rights, adds shortcuts, and registers an uninstall entry under Settings > Apps. Each trainee needs setup run under their own Windows account.
+- **Setup.** `BeamlineLab-Setup-2.1.exe` installs for the current Windows user only, into `%LOCALAPPDATA%\Programs\Beamline Lab`. It needs no administrator rights, adds shortcuts, and registers an uninstall entry under Settings > Apps. Each trainee needs setup run under their own Windows account.
 - **No network.** The program makes no network calls. Fonts are built in, there are no accounts, and nothing is sent anywhere. The only links to the outside are reference links on the Sources page, which open only if clicked. Study-plan notices are off unless the trainee turns them on, and work only while the page is open.
 - **The app window.** Setup's launcher opens the page in Microsoft Edge app mode, with its own profile folder inside the install folder, and uses the default browser if Edge is not found.
 - **Unsigned.** The setup program is not digitally signed, so Windows may warn and a managed computer may block it.

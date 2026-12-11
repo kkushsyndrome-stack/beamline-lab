@@ -17,6 +17,12 @@ const isolate = (f, code) => '// ---- ' + f + '\ntry {\n' + code + '\n} catch (e
 
 import { sources } from './tools/files.mjs';
 const ORDER = sources();
+// the program's version, kept in one place (lab/VERSION); tools/t_release.mjs checks the installer and documents agree
+const VERSION = readFileSync(join(here, 'VERSION'), 'utf8').trim();
+if (!/^\d+\.\d+(\.\d+)?$/.test(VERSION)) throw new Error('lab/VERSION must hold a version such as 2.1');
+// the benchmark registry (lab/validation/benchmarks.json), embedded as data for the Validation centre
+const benchFile = join(here, 'validation', 'benchmarks.json');
+const BENCH = existsSync(benchFile) ? JSON.parse(readFileSync(benchFile, 'utf8')) : null;
 const parts = [], leftOut = [];
 for (const f of ORDER) {
   if (!existsSync(join(src, f))) { console.log('  (no ' + f + ' yet)'); if (f === 'app.js') leftOut.push(f); continue; }
@@ -29,7 +35,8 @@ for (const f of ORDER) {
     const bankDir = join(here, 'bank');
     let bank = [];
     if (existsSync(bankDir)) for (const b of readdirSync(bankDir).filter(x => x.endsWith('.json')).sort()) bank = bank.concat(JSON.parse(readFileSync(join(bankDir, b), 'utf8')));
-    parts.push(isolate('(version)', "window.BL.VERSION = '2.1'; window.BL.BUILD = '" + new Date().toISOString().slice(0, 10) + "';"));
+    parts.push(isolate('(version)', "window.BL.VERSION = '" + VERSION + "'; window.BL.BUILD = '" + new Date().toISOString().slice(0, 10) + "';"));
+    if (BENCH) parts.push(isolate('(benchmark registry)', 'window.BL.BENCHMARKS = ' + JSON.stringify(BENCH).replace(/<\//g, '<\\/').replace(/<!--/g, '<\\!--') + ';'));
     parts.push(isolate('(question bank, ' + bank.length + ' items)', 'window.BL.BANK = ' + JSON.stringify(bank).replace(/<\//g, '<\\/').replace(/<!--/g, '<\\!--') + ';'));
   }
 }

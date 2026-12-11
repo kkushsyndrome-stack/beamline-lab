@@ -1,0 +1,1340 @@
+{
+ "schema": 1,
+ "program_version": "2.1",
+ "updated": "2026-12-12",
+ "note": "Machine-readable benchmark registry of the Beamline Lab Monte Carlo engine. Results and plotted calculated values are written only by tools/bench_record.mjs from the run files in validation/runs; the patterns in 'match' say which line each value comes from. tools/t_benchmarks.mjs checks every quoted line is in its run file. No benchmark has yet been compared with independently generated EGSnrc or Geant4 data.",
+ "tiers": {
+  "regression": "Internal consistency: the code does what it says (conservation, tallies). Says nothing about whether the physics is right.",
+  "analytic": "Comparison with an exact answer that follows from the model's own inputs (exp(-mu x), Fano ratio 1, inverse square, gyroradius).",
+  "published": "Comparison with a published table, calculation or measurement.",
+  "independent": "Comparison with an independently generated reference (a separate trusted code or a purpose-made measurement). None yet."
+ },
+ "benchmarks": [
+  {
+   "id": "BM-XS-001",
+   "title": "Photon attenuation and energy-absorption tables against NIST",
+   "domain": "photon interaction data",
+   "tier": "published",
+   "verdict": "pass",
+   "description": "The engine's mass attenuation and mass energy-absorption tables are compared by hash with the copies taken from the NIST pages, for 13 materials.",
+   "quantities": [
+    {
+     "name": "mass attenuation coefficient",
+     "symbol": "mu/rho",
+     "unit": "cm2/g"
+    },
+    {
+     "name": "mass energy-absorption coefficient",
+     "symbol": "mu_en/rho",
+     "unit": "cm2/g"
+    }
+   ],
+   "reference": {
+    "kind": "published table",
+    "provenance": "hash-verified",
+    "uncertainty": "NIST states 1 to 5 % depending on energy and material (not propagated here)",
+    "citations": [
+     "Hubbell J H, Seltzer S M. Tables of X-ray mass attenuation coefficients and mass energy-absorption coefficients. NIST Standard Reference Database 126."
+    ],
+    "datasets": [
+     "NIST X-ray mass attenuation coefficients, https://physics.nist.gov/PhysRefData/XrayMassCoef/"
+    ]
+   },
+   "geometry": "none (table comparison)",
+   "simulation": {
+    "suite": "test_lab.mjs",
+    "test": "tables <material>",
+    "histories": "n/a",
+    "seed": "n/a",
+    "command": "cd lab && node test_lab.mjs"
+   },
+   "acceptance": {
+    "rule": "The tables are byte for byte the NIST copies.",
+    "as_coded": "hash(table) === stored hash, for each of 13 materials"
+   },
+   "result": {
+    "run": "validation/runs/2026-12-12/test_lab.txt",
+    "match": [
+     "ok   tables water",
+     "ok   tables lead"
+    ],
+    "evidence": [
+     "ok   tables water",
+     "ok   tables lead"
+    ],
+    "date": "2026-12-12",
+    "summary": "2 line(s) of the run report the check as passed."
+   },
+   "limitations": [
+    "A hash shows the copy is intact; it does not test the interpolation between grid points or the energy grid itself.",
+    "Rayleigh scattering and fluorescence are not used by the engine, whatever the tables hold."
+   ]
+  },
+  {
+   "id": "BM-ATT-001",
+   "title": "Narrow-beam attenuation of 1.25 MeV photons in 2 cm of lead",
+   "domain": "photon transport",
+   "tier": "analytic",
+   "verdict": "pass",
+   "description": "The fraction of photons crossing a lead slab without any interaction, against exp(-mu t) with mu from the table the engine uses.",
+   "quantities": [
+    {
+     "name": "unscattered transmitted fraction",
+     "unit": ""
+    }
+   ],
+   "reference": {
+    "kind": "analytic",
+    "provenance": "exact",
+    "uncertainty": "none (exact for the engine's own mu)",
+    "citations": []
+   },
+   "geometry": "Lead slab from 5 to 7 cm in a vacuum world 20 cm by 10 cm, 0.25 cm cells; pencil beam along x.",
+   "simulation": {
+    "suite": "test_engine.mjs",
+    "test": "unscattered fraction",
+    "grid": "80 x 40 cells of 0.25 cm",
+    "source": "photons, 1.25 MeV, pencil",
+    "histories": 200000,
+    "seed": 1,
+    "command": "cd lab && node test_engine.mjs"
+   },
+   "acceptance": {
+    "rule": "Within 4 binomial standard errors of exp(-mu t).",
+    "as_coded": "|got - exp| < 4 sqrt(exp (1 - exp) / n)"
+   },
+   "x": {
+    "name": "case",
+    "unit": ""
+   },
+   "y": {
+    "name": "transmitted fraction",
+    "unit": ""
+   },
+   "residual": "relative",
+   "points": [
+    {
+     "x": 1,
+     "match": "unscattered fraction  ([0-9.]+) vs exp\\(-mu t\\) ([0-9.]+)",
+     "ref_from": 2,
+     "calc_text": "0.2641",
+     "calc": 0.2641,
+     "ref": 0.2635
+    }
+   ],
+   "result": {
+    "run": "validation/runs/2026-12-12/test_engine.txt",
+    "uncertainty": "binomial standard error, about 0.001 for p = 0.26 and n = 200,000 (worked out from n and p, not printed by the suite)",
+    "evidence": [
+     "ok   unscattered fraction  0.2641 vs exp(-mu t) 0.2635"
+    ],
+    "date": "2026-12-12",
+    "summary": "case 1: 0.2641 against 0.2635 (+0.2 %)"
+   },
+   "limitations": [
+    "Tests the sampling of the free path and the table lookup only; scattered photons are not examined."
+   ]
+  },
+  {
+   "id": "BM-EBAL-001",
+   "title": "Energy balance in every engine run",
+   "domain": "energy conservation",
+   "tier": "regression",
+   "verdict": "pass",
+   "description": "Energy in equals energy deposited plus energy that leaves the world plus energy below cut-offs, in each of the engine suite's runs.",
+   "quantities": [
+    {
+     "name": "energy out / energy in",
+     "unit": ""
+    }
+   ],
+   "reference": {
+    "kind": "conservation law",
+    "provenance": "exact",
+    "uncertainty": "rounding only"
+   },
+   "geometry": "Every geometry of test_engine.mjs (slabs, depth doses, magnetic field cases).",
+   "simulation": {
+    "suite": "test_engine.mjs",
+    "test": "energy balance",
+    "histories": "n/a",
+    "seed": "1 to 9 (one per case)",
+    "command": "cd lab && node test_engine.mjs"
+   },
+   "acceptance": {
+    "rule": "Balance to rounding.",
+    "as_coded": "balanced(W): relative imbalance below the suite's threshold"
+   },
+   "result": {
+    "run": "validation/runs/2026-12-12/test_engine.txt",
+    "match": [
+     "ok +energy balance.*"
+    ],
+    "evidence": [
+     "ok   energy balance  1.000000000",
+     "ok     energy balance",
+     "ok   energy balance"
+    ],
+    "date": "2026-12-12",
+    "summary": "15 line(s) of the run report the check as passed."
+   },
+   "limitations": [
+    "Conservation is necessary, not sufficient: wrong cross-sections conserve energy too."
+   ]
+  },
+  {
+   "id": "BM-KBAL-001",
+   "title": "Collision kerma adds up to dose plus escaping energy",
+   "domain": "charged-particle equilibrium",
+   "tier": "regression",
+   "verdict": "pass",
+   "description": "In a large water block, energy given to charged particles less what they radiate equals the dose plus what charged particles carry out.",
+   "quantities": [
+    {
+     "name": "(K - R) / (D + out)",
+     "unit": ""
+    }
+   ],
+   "reference": {
+    "kind": "conservation law",
+    "provenance": "exact",
+    "uncertainty": "none"
+   },
+   "geometry": "Water block 40 cm by 30 cm, 0.25 cm cells, pencil beam from the centre.",
+   "simulation": {
+    "suite": "test_lab.mjs",
+    "test": "collision kerma adds up to the dose",
+    "grid": "160 x 120 cells of 0.25 cm",
+    "source": "photons, 1 and 6 MeV",
+    "histories": 40000,
+    "seed": 23,
+    "command": "cd lab && node test_lab.mjs"
+   },
+   "acceptance": {
+    "rule": "Equal within 0.1 %.",
+    "as_coded": "|(K - R)/(D + out) - 1| < 1e-3"
+   },
+   "result": {
+    "run": "validation/runs/2026-12-12/test_lab.txt",
+    "match": [
+     "ok   collision kerma adds up to the dose, 1 MeV[^\\n]*",
+     "ok   collision kerma adds up to the dose, 6 MeV[^\\n]*"
+    ],
+    "evidence": [
+     "ok   collision kerma adds up to the dose, 1 MeV  kerma 2.708e+4, radiated 37.46 (0.14%), dose 2.702e+4, carried out by charged particles 21.9 MeV",
+     "ok   collision kerma adds up to the dose, 6 MeV  kerma 1.087e+5, radiated 1755 (1.6%), dose 1.048e+5, carried out by charged particles 2.24e+3 MeV"
+    ],
+    "date": "2026-12-12",
+    "summary": "2 line(s) of the run report the check as passed."
+   },
+   "limitations": [
+    "Bookkeeping check of kerma, radiated energy and dose tallies."
+   ]
+  },
+  {
+   "id": "BM-KNIST-001",
+   "title": "Collision kerma against fluence times the NIST energy-absorption coefficient",
+   "domain": "dosimetric quantities",
+   "tier": "analytic",
+   "verdict": "unresolved",
+   "description": "Collision kerma scored from interactions in a slab of a wide water phantom, against the photon fluence spectrum times mu_en/rho from NIST. All three energies read high by about 1 to 1.6 %.",
+   "quantities": [
+    {
+     "name": "K_col (interactions) / K_col (fluence x mu_en)",
+     "unit": ""
+    }
+   ],
+   "reference": {
+    "kind": "analytic (from the engine's own fluence and the NIST table)",
+    "provenance": "exact",
+    "uncertainty": "none for the identity; statistical uncertainty of the ratio not printed by the suite"
+   },
+   "geometry": "Water, mirrored in y (infinitely wide), scoring slab 10 to 12 cm deep, 0.25 cm cells.",
+   "simulation": {
+    "suite": "test_lab.mjs",
+    "test": "collision kerma against fluence times the NIST absorption coefficient",
+    "grid": "120 x 40 cells of 0.25 cm",
+    "source": "photons at the energy-bin centre nearest 1.25, 6 and 15 MeV, 10 cm wide",
+    "histories": 300000,
+    "seed": 24,
+    "command": "cd lab && node test_lab.mjs"
+   },
+   "acceptance": {
+    "rule": "Ratio within 2.5 % of 1.",
+    "as_coded": "|ratio - 1| < 0.025"
+   },
+   "x": {
+    "name": "photon energy",
+    "unit": "MeV"
+   },
+   "y": {
+    "name": "kerma ratio",
+    "unit": ""
+   },
+   "residual": "relative",
+   "points": [
+    {
+     "x": 1.26,
+     "ref": 1,
+     "match": "fluence times the NIST absorption coefficient, water, 1.26 MeV  ratio ([0-9.]+)",
+     "calc_text": "1.016",
+     "calc": 1.016
+    },
+    {
+     "x": 5.95,
+     "ref": 1,
+     "match": "fluence times the NIST absorption coefficient, water, 5.95 MeV  ratio ([0-9.]+)",
+     "calc_text": "1.010",
+     "calc": 1.01
+    },
+    {
+     "x": 14.7,
+     "ref": 1,
+     "match": "fluence times the NIST absorption coefficient, water, 14.7 MeV  ratio ([0-9.]+)",
+     "calc_text": "1.009",
+     "calc": 1.009
+    }
+   ],
+   "result": {
+    "run": "validation/runs/2026-12-12/test_lab.txt",
+    "uncertainty": "not evaluated by the suite (the About page quotes 0.1 to 0.3 % from an earlier run)",
+    "evidence": [
+     "ok   collision kerma against fluence times the NIST absorption coefficient, water, 1.26 MeV  ratio 1.016",
+     "ok   collision kerma against fluence times the NIST absorption coefficient, water, 5.95 MeV  ratio 1.010",
+     "ok   collision kerma against fluence times the NIST absorption coefficient, water, 14.7 MeV  ratio 1.009"
+    ],
+    "date": "2026-12-12",
+    "summary": "1.26 MeV: 1.016 against 1 (+1.6 %); 5.95 MeV: 1.010 against 1 (+1.0 %); 14.7 MeV: 1.009 against 1 (+0.9 %)"
+   },
+   "limitations": [
+    "The ratio passes the coded 2.5 % gate but is systematically above 1; until the cause is known it is not called agreement."
+   ],
+   "discrepancies": [
+    "D-03"
+   ]
+  },
+  {
+   "id": "BM-INVSQ-001",
+   "title": "Point-source reading against the inverse square law",
+   "domain": "photon transport geometry",
+   "tier": "analytic",
+   "verdict": "pass",
+   "description": "A small collector at 15 and 35 cm from a point source in vacuum; the reading ratio against (15/35)^2.",
+   "quantities": [
+    {
+     "name": "reading ratio R(35)/R(15)",
+     "unit": ""
+    }
+   ],
+   "reference": {
+    "kind": "analytic",
+    "provenance": "exact",
+    "uncertainty": "none"
+   },
+   "geometry": "Vacuum, 40 cm by 25 cm, collector 0.5 cm by 2 cm, point source 5 cm behind the left edge (2D slice weighting W.pt).",
+   "simulation": {
+    "suite": "test_lab.mjs",
+    "test": "reading falls as the inverse square",
+    "grid": "160 x 100 cells of 0.25 cm",
+    "source": "photons, 1 MeV, point source",
+    "histories": 200000,
+    "seed": 21,
+    "command": "cd lab && node test_lab.mjs"
+   },
+   "acceptance": {
+    "rule": "Within 4 standard errors, and the standard error below 2 %.",
+    "as_coded": "|ratio - exp| < 4 err && err/ratio < 0.02"
+   },
+   "x": {
+    "name": "case",
+    "unit": ""
+   },
+   "y": {
+    "name": "reading ratio",
+    "unit": ""
+   },
+   "residual": "relative",
+   "points": [
+    {
+     "x": 1,
+     "match": "reading falls as the inverse square  ratio ([0-9.]+) \\+- ([0-9.]+), \\(15/35\\)\\^2 = ([0-9.]+)",
+     "ref_from": 3,
+     "calc_text": "0.1811",
+     "calc": 0.1811,
+     "ref": 0.1837,
+     "calc_unc": 0.0023
+    }
+   ],
+   "result": {
+    "run": "validation/runs/2026-12-12/test_lab.txt",
+    "evidence": [
+     "ok   reading falls as the inverse square  ratio 0.1811 +- 0.0023, (15/35)^2 = 0.1837"
+    ],
+    "date": "2026-12-12",
+    "summary": "case 1: 0.1811 ± 0.0023 against 0.1837 (−1.4 %)"
+   },
+   "limitations": [
+    "In the 2D slice a point source needs the weighting W.pt to fall as 1/r^2 rather than 1/r; this checks that weighting."
+   ]
+  },
+  {
+   "id": "BM-R50-001",
+   "title": "Electron R50 in water, 5 to 20 MeV, against EGS4",
+   "domain": "electron transport",
+   "tier": "published",
+   "verdict": "pass",
+   "description": "Depth of 50 % dose for broad parallel monoenergetic electron beams in water, against EGS4 values of Rogers and Bielajew (1986), Table III.",
+   "quantities": [
+    {
+     "name": "R50",
+     "unit": "cm"
+    }
+   ],
+   "reference": {
+    "kind": "published calculation (EGS4)",
+    "provenance": "recalled, not verified against the source",
+    "uncertainty": "not stated in the registry",
+    "citations": [
+     "Rogers D W O, Bielajew A F (1986). Differences in electron depth-dose curves calculated with EGS and ETRAN and improved energy-range relationships. Medical Physics 13, 687-694."
+    ],
+    "values_used": {
+     "5": 1.952,
+     "10": 4.138,
+     "15": 6.32,
+     "20": 8.451
+    }
+   },
+   "geometry": "Water, mirrored in y (broad beam), 0.05 cm cells.",
+   "simulation": {
+    "suite": "test_lab.mjs",
+    "test": "<E> MeV  R50",
+    "grid": "cells of 0.05 cm, depth to 0.62 E + 1 cm",
+    "source": "electrons, 5, 10, 15, 20 MeV, 2 cm wide, mirrored",
+    "histories": 30000,
+    "seed": 2,
+    "command": "cd lab && node test_lab.mjs"
+   },
+   "acceptance": {
+    "rule": "Within 2 % of the reference.",
+    "as_coded": "|r50/ref - 1| < 0.02"
+   },
+   "x": {
+    "name": "electron energy",
+    "unit": "MeV"
+   },
+   "y": {
+    "name": "R50",
+    "unit": "cm"
+   },
+   "residual": "relative",
+   "points": [
+    {
+     "x": 5,
+     "match": "ok   5 MeV  R50 ([0-9.]+) cm, EGS4 ([0-9.]+) cm",
+     "ref_from": 2,
+     "calc_text": "1.985",
+     "calc": 1.985,
+     "ref": 1.952
+    },
+    {
+     "x": 10,
+     "match": "10 MeV  R50 ([0-9.]+) cm, EGS4 ([0-9.]+) cm",
+     "ref_from": 2,
+     "calc_text": "4.179",
+     "calc": 4.179,
+     "ref": 4.138
+    },
+    {
+     "x": 15,
+     "match": "15 MeV  R50 ([0-9.]+) cm, EGS4 ([0-9.]+) cm",
+     "ref_from": 2,
+     "calc_text": "6.355",
+     "calc": 6.355,
+     "ref": 6.32
+    },
+    {
+     "x": 20,
+     "match": "20 MeV  R50 ([0-9.]+) cm, EGS4 ([0-9.]+) cm",
+     "ref_from": 2,
+     "calc_text": "8.513",
+     "calc": 8.513,
+     "ref": 8.451
+    }
+   ],
+   "result": {
+    "run": "validation/runs/2026-12-12/test_lab.txt",
+    "uncertainty": "not evaluated by the suite",
+    "evidence": [
+     "ok   5 MeV  R50 1.985 cm, EGS4 1.952 cm (1.7%)",
+     "ok   10 MeV  R50 4.179 cm, EGS4 4.138 cm (1.0%)",
+     "ok   15 MeV  R50 6.355 cm, EGS4 6.32 cm (0.6%)",
+     "ok   20 MeV  R50 8.513 cm, EGS4 8.451 cm (0.7%)"
+    ],
+    "date": "2026-12-12",
+    "summary": "5 MeV: 1.985 against 1.952 (+1.7 %); 10 MeV: 4.179 against 4.138 (+1.0 %); 15 MeV: 6.355 against 6.32 (+0.6 %); 20 MeV: 8.513 against 8.451 (+0.7 %)"
+   },
+   "needs_independent_reference": {
+    "code": "EGSnrc",
+    "what": "R50 for broad parallel monoenergetic beams in water at 5, 10, 15 and 20 MeV from a current EGSnrc run (or the 1986 table read from the paper), with statistical uncertainty."
+   },
+   "limitations": [
+    "All four differences have the same sign (calculated deeper).",
+    "The reference values were typed from memory of the paper and have not been checked against it."
+   ],
+   "discrepancies": [
+    "D-07"
+   ]
+  },
+  {
+   "id": "BM-FANO-001",
+   "title": "Fano cavity test, 2 mm gap, 0.3 to 3 MeV",
+   "domain": "cavity theory",
+   "tier": "analytic",
+   "verdict": "pass",
+   "description": "Electrons born uniformly per unit mass in water walls and a water-gas cavity (water stopping power at gas density). Under Fano's theorem the dose ratio gas/wall is exactly 1.",
+   "quantities": [
+    {
+     "name": "dose in gas / dose in wall",
+     "unit": ""
+    }
+   ],
+   "reference": {
+    "kind": "analytic (Fano's theorem)",
+    "provenance": "exact",
+    "uncertainty": "none",
+    "citations": [
+     "Fano U (1954). Note on the Bragg-Gray cavity principle for measuring energy dissipation. Radiation Research 1, 237-239."
+    ]
+   },
+   "geometry": "Water walls, 2 mm water-gas cavity, mirrored in y, 0.25 mm cells, scoring 1.5 mm of wall on each side.",
+   "simulation": {
+    "suite": "test_lab.mjs",
+    "test": "<E> MeV, 0.2 cm gap, 0.25 mm cells",
+    "grid": "cells of 0.025 cm",
+    "source": "electrons born uniformly per unit mass (fano source)",
+    "histories": "1,500,000 at 1 MeV; 3,000,000 at 0.3 MeV; 900,000 at 3 MeV",
+    "seed": 25,
+    "cutoffs": "default (30 keV collisions followed one by one)",
+    "command": "cd lab && node test_lab.mjs"
+   },
+   "acceptance": {
+    "rule": "Ratio 1 within 1 % (what this registry calls agreement).",
+    "as_coded": "|ratio - 1| < max(0.025, 3 err): the suite's gate is looser than 1 %"
+   },
+   "x": {
+    "name": "electron energy",
+    "unit": "MeV"
+   },
+   "y": {
+    "name": "dose ratio gas / wall",
+    "unit": ""
+   },
+   "residual": "absolute",
+   "points": [
+    {
+     "x": 0.3,
+     "ref": 1,
+     "ref_unc": 0,
+     "match": "0.3 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall ([0-9.]+) \\+- ([0-9.]+)",
+     "calc_text": "0.9954",
+     "calc": 0.9954,
+     "calc_unc": 0.0053
+    },
+    {
+     "x": 1,
+     "ref": 1,
+     "ref_unc": 0,
+     "match": "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall ([0-9.]+) \\+- ([0-9.]+)",
+     "calc_text": "0.9941",
+     "calc": 0.9941,
+     "calc_unc": 0.0053
+    },
+    {
+     "x": 3,
+     "ref": 1,
+     "ref_unc": 0,
+     "match": "ok   3 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall ([0-9.]+) \\+- ([0-9.]+)",
+     "calc_text": "1.006",
+     "calc": 1.006,
+     "calc_unc": 0.0064
+    }
+   ],
+   "result": {
+    "run": "validation/runs/2026-12-12/test_lab.txt",
+    "uncertainty": "one standard error, printed by the suite",
+    "evidence": [
+     "ok   0.3 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9954 +- 0.0053  (62525/s)",
+     "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9941 +- 0.0053  (37130/s)",
+     "ok   3 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 1.006 +- 0.0064  (18955/s)"
+    ],
+    "date": "2026-12-12",
+    "summary": "0.3 MeV: 0.9954 ± 0.0053 against 1 (−0.5 %); 1 MeV: 0.9941 ± 0.0053 against 1 (−0.6 %); 3 MeV: 1.006 ± 0.0064 against 1 (+0.6 %)"
+   },
+   "limitations": [
+    "Gas is water at low density, so this tests transport and boundary crossing, not stopping-power ratios.",
+    "The suite gate (2.5 % or 3 standard errors) would pass a 2 % error; the registry verdict uses 1 %."
+   ],
+   "discrepancies": [
+    "D-02"
+   ]
+  },
+  {
+   "id": "BM-FANO-002",
+   "title": "Fano cavity test, 6 mm gap, 1 MeV: the large-cavity bias",
+   "domain": "cavity theory",
+   "tier": "analytic",
+   "verdict": "bias",
+   "description": "The same Fano set-up with a 6 mm cavity. The gas reads low by about 2 %, about four standard errors: a real bias of the condensed-history transport in a large low-density cavity.",
+   "quantities": [
+    {
+     "name": "dose in gas / dose in wall",
+     "unit": ""
+    }
+   ],
+   "reference": {
+    "kind": "analytic (Fano's theorem)",
+    "provenance": "exact",
+    "uncertainty": "none",
+    "citations": [
+     "Fano U (1954). Radiation Research 1, 237-239."
+    ]
+   },
+   "geometry": "Water walls, 6 mm water-gas cavity, mirrored in y, 0.25 mm cells.",
+   "simulation": {
+    "suite": "test_lab.mjs",
+    "test": "1 MeV, 0.6 cm gap, 0.25 mm cells",
+    "grid": "cells of 0.025 cm",
+    "source": "electrons, 1 MeV, fano source",
+    "histories": 1500000,
+    "seed": 25,
+    "command": "cd lab && node test_lab.mjs"
+   },
+   "acceptance": {
+    "rule": "Ratio 1 within 1 %; a result outside 1 % by more than 3 standard errors is a known bias.",
+    "as_coded": "|ratio - 1| < max(0.025, 3 err): passes the suite; not called agreement here"
+   },
+   "x": {
+    "name": "cavity gap",
+    "unit": "cm"
+   },
+   "y": {
+    "name": "dose ratio gas / wall",
+    "unit": ""
+   },
+   "residual": "absolute",
+   "points": [
+    {
+     "x": 0.2,
+     "ref": 1,
+     "ref_unc": 0,
+     "match": "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall ([0-9.]+) \\+- ([0-9.]+)",
+     "calc_text": "0.9941",
+     "calc": 0.9941,
+     "calc_unc": 0.0053
+    },
+    {
+     "x": 0.6,
+     "ref": 1,
+     "ref_unc": 0,
+     "match": "1 MeV, 0.6 cm gap, 0.25 mm cells  dose in gas / dose in wall ([0-9.]+) \\+- ([0-9.]+)",
+     "calc_text": "0.9814",
+     "calc": 0.9814,
+     "calc_unc": 0.0045
+    }
+   ],
+   "result": {
+    "run": "validation/runs/2026-12-12/test_lab.txt",
+    "uncertainty": "one standard error, printed by the suite",
+    "evidence": [
+     "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9941 +- 0.0053  (37130/s)",
+     "ok   1 MeV, 0.6 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9814 +- 0.0045  (35940/s)"
+    ],
+    "date": "2026-12-12",
+    "summary": "0.2 cm: 0.9941 ± 0.0053 against 1 (−0.6 %); 0.6 cm: 0.9814 ± 0.0045 against 1 (−1.9 %)"
+   },
+   "limitations": [
+    "Cause not established. Candidates: the electron step-size control near boundaries, the Gaussian multiple-scattering approximation over long steps in the gas, and boundary crossing. A step-size study is needed before the acceptance criterion is touched; it must not be loosened."
+   ],
+   "discrepancies": [
+    "D-01"
+   ]
+  },
+  {
+   "id": "BM-FANO-003",
+   "title": "Fano test sensitivity to cell size and electron cut-off",
+   "domain": "transport cut-off and grid convergence",
+   "tier": "analytic",
+   "verdict": "pass",
+   "description": "The 1 MeV, 2 mm Fano case repeated with 1 mm cells and with electrons followed down to 10 keV.",
+   "quantities": [
+    {
+     "name": "dose in gas / dose in wall",
+     "unit": ""
+    }
+   ],
+   "reference": {
+    "kind": "analytic (Fano's theorem)",
+    "provenance": "exact",
+    "uncertainty": "none"
+   },
+   "geometry": "As BM-FANO-001 at 1 MeV; cells 0.25 or 1 mm.",
+   "simulation": {
+    "suite": "test_lab.mjs",
+    "test": "1 MeV, 0.2 cm gap: 1 mm cells; 0.25 mm cells with a 10 keV cut-off",
+    "histories": "1,500,000 (1 mm cells); 1,000,000 (10 keV)",
+    "seed": 25,
+    "cutoffs": "default 30 keV, and 10 keV",
+    "command": "cd lab && node test_lab.mjs"
+   },
+   "acceptance": {
+    "rule": "Ratio 1 within 1 %.",
+    "as_coded": "|ratio - 1| < max(0.025, 3 err)"
+   },
+   "x": {
+    "name": "case (1 = 0.25 mm cells, 2 = 1 mm cells, 3 = 10 keV cut-off)",
+    "unit": ""
+   },
+   "y": {
+    "name": "dose ratio gas / wall",
+    "unit": ""
+   },
+   "residual": "absolute",
+   "points": [
+    {
+     "x": 1,
+     "ref": 1,
+     "ref_unc": 0,
+     "match": "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall ([0-9.]+) \\+- ([0-9.]+)",
+     "calc_text": "0.9941",
+     "calc": 0.9941,
+     "calc_unc": 0.0053
+    },
+    {
+     "x": 2,
+     "ref": 1,
+     "ref_unc": 0,
+     "match": "1 MeV, 0.2 cm gap, 1 mm cells  dose in gas / dose in wall ([0-9.]+) \\+- ([0-9.]+)",
+     "calc_text": "0.9996",
+     "calc": 0.9996,
+     "calc_unc": 0.0054
+    },
+    {
+     "x": 3,
+     "ref": 1,
+     "ref_unc": 0,
+     "match": "electrons followed to 10 keV  dose in gas / dose in wall ([0-9.]+) \\+- ([0-9.]+)",
+     "calc_text": "1.003",
+     "calc": 1.003,
+     "calc_unc": 0.0059
+    }
+   ],
+   "result": {
+    "run": "validation/runs/2026-12-12/test_lab.txt",
+    "uncertainty": "one standard error, printed by the suite",
+    "evidence": [
+     "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9941 +- 0.0053  (37130/s)",
+     "ok   1 MeV, 0.2 cm gap, 1 mm cells  dose in gas / dose in wall 0.9996 +- 0.0054  (59572/s)",
+     "ok   1 MeV, 0.2 cm gap, 0.25 mm cells, electrons followed to 10 keV  dose in gas / dose in wall 1.003 +- 0.0059  (33297/s)"
+    ],
+    "date": "2026-12-12",
+    "summary": "case 1: 0.9941 ± 0.0053 against 1 (−0.6 %); case 2: 0.9996 ± 0.0054 against 1 (−0.0 %); case 3: 1.003 ± 0.0059 against 1 (+0.3 %)"
+   },
+   "limitations": [
+    "Two settings are not a convergence study; a proper one needs several cell sizes and step lengths at each energy."
+   ]
+  },
+  {
+   "id": "BM-CAV-001",
+   "title": "Air cavity in water, 1.25 MeV photons: dose ratio against the stopping-power ratio",
+   "domain": "cavity theory",
+   "tier": "analytic",
+   "verdict": "unresolved",
+   "description": "A 2 mm air cavity in water irradiated by 1.25 MeV photons; the dose ratio water/air against the engine's own restricted stopping-power ratio averaged over the electron fluence.",
+   "quantities": [
+    {
+     "name": "dose ratio water / air",
+     "unit": ""
+    }
+   ],
+   "reference": {
+    "kind": "analytic (Spencer-Attix cavity theory with the engine's own stopping powers)",
+    "provenance": "exact",
+    "uncertainty": "none for the engine's own ratio; the Spencer-Attix value for cobalt-60 quoted in the suite's output (about 1.133) is recalled, not read",
+    "citations": [
+     "Spencer L V, Attix F H (1955). A theory of cavity ionization. Radiation Research 3, 239-254."
+    ]
+   },
+   "geometry": "Water, mirrored in y, 2 mm air cavity at 1.5 cm depth, 0.25 mm cells.",
+   "simulation": {
+    "suite": "test_lab.mjs",
+    "test": "dose ratio water/air against the stopping-power ratio over the electron fluence",
+    "grid": "128 x 40 cells of 0.025 cm",
+    "source": "photons, 1.25 MeV, 1 cm wide, mirrored",
+    "histories": 4000000,
+    "seed": 26,
+    "cutoffs": "30 keV (Delta of the restricted ratio)",
+    "command": "cd lab && node test_lab.mjs"
+   },
+   "acceptance": {
+    "rule": "Agreement to 1 % with an uncertainty small enough to show it.",
+    "as_coded": "|ratio/(Lw/La) - 1| < max(0.02, 3 err/ratio)"
+   },
+   "x": {
+    "name": "case",
+    "unit": ""
+   },
+   "y": {
+    "name": "dose ratio water / air",
+    "unit": ""
+   },
+   "residual": "relative",
+   "points": [
+    {
+     "x": 1,
+     "match": "dose ratio ([0-9.]+) \\+- ([0-9.]+); restricted \\(30 keV\\) stopping-power ratio ([0-9.]+)",
+     "ref_from": 3,
+     "calc_text": "1.115",
+     "calc": 1.115,
+     "ref": 1.13,
+     "calc_unc": 0.017
+    }
+   ],
+   "result": {
+    "run": "validation/runs/2026-12-12/test_lab.txt",
+    "uncertainty": "one standard error, printed by the suite (about 1.5 %)",
+    "evidence": [
+     "ok   dose ratio water/air against the stopping-power ratio over the electron fluence  dose ratio 1.115 +- 0.017; restricted (30 keV) stopping-power ratio 1.130, unrestricted 1.128; the Spencer-Attix value for Co-60 is about 1.133  (184431/s)"
+    ],
+    "date": "2026-12-12",
+    "summary": "case 1: 1.115 ± 0.017 against 1.13 (−1.3 %)"
+   },
+   "needs_independent_reference": {
+    "code": "EGSnrc",
+    "what": "The same cavity in an EGSnrc user code (for example egs_chamber or cavity) with stated transport parameters, to separate the engine's stopping-power data from its transport, at about 0.2 % statistical uncertainty."
+   },
+   "limitations": [
+    "The statistical uncertainty (about 1.5 %) is too large to confirm sub-percent agreement; the check cannot tell a 1.5 % error from none."
+   ]
+  },
+  {
+   "id": "BM-PSTAR-001",
+   "title": "Proton CSDA range in water against PSTAR, 10 to 250 MeV",
+   "domain": "proton stopping",
+   "tier": "published",
+   "verdict": "unresolved",
+   "description": "The engine's proton range table in water against PSTAR values. At 150 to 250 MeV the engine gives the PSTAR value to four figures, which suggests its table is built from the same numbers: then this checks interpolation, not physics.",
+   "quantities": [
+    {
+     "name": "CSDA range",
+     "unit": "g/cm2"
+    }
+   ],
+   "reference": {
+    "kind": "published table (NIST PSTAR)",
+    "provenance": "recalled, not verified against the source",
+    "uncertainty": "not stated in the registry",
+    "citations": [
+     "Berger M J, Coursey J S, Zucker M A, Chang J. ESTAR, PSTAR and ASTAR: computer programs for calculating stopping-power and range tables for electrons, protons and helium ions. NIST Standard Reference Database 124."
+    ],
+    "datasets": [
+     "NIST PSTAR, https://physics.nist.gov/PhysRefData/Star/Text/PSTAR.html"
+    ]
+   },
+   "geometry": "none (table comparison)",
+   "simulation": {
+    "suite": "test_engine.mjs",
+    "test": "water range at <T> MeV within 1.5% of PSTAR",
+    "histories": "n/a",
+    "seed": "n/a",
+    "command": "cd lab && node test_engine.mjs"
+   },
+   "acceptance": {
+    "rule": "Within 1.5 %, against a reference that is independent of the engine's own table.",
+    "as_coded": "|r/PSTAR - 1| < 0.015"
+   },
+   "x": {
+    "name": "proton energy",
+    "unit": "MeV"
+   },
+   "y": {
+    "name": "CSDA range",
+    "unit": "g/cm2"
+   },
+   "residual": "relative",
+   "points": [
+    {
+     "x": 10,
+     "match": "water range at 10 MeV within 1.5% of PSTAR  ([0-9.]+) vs ([0-9.]+)",
+     "ref_from": 2,
+     "calc_text": "0.1214",
+     "calc": 0.1214,
+     "ref": 0.123
+    },
+    {
+     "x": 50,
+     "match": "water range at 50 MeV within 1.5% of PSTAR  ([0-9.]+) vs ([0-9.]+)",
+     "ref_from": 2,
+     "calc_text": "2.223",
+     "calc": 2.223,
+     "ref": 2.227
+    },
+    {
+     "x": 100,
+     "match": "water range at 100 MeV within 1.5% of PSTAR  ([0-9.]+) vs ([0-9.]+)",
+     "ref_from": 2,
+     "calc_text": "7.711",
+     "calc": 7.711,
+     "ref": 7.718
+    },
+    {
+     "x": 150,
+     "match": "water range at 150 MeV within 1.5% of PSTAR  ([0-9.]+) vs ([0-9.]+)",
+     "ref_from": 2,
+     "calc_text": "15.77",
+     "calc": 15.77,
+     "ref": 15.77
+    },
+    {
+     "x": 200,
+     "match": "water range at 200 MeV within 1.5% of PSTAR  ([0-9.]+) vs ([0-9.]+)",
+     "ref_from": 2,
+     "calc_text": "25.96",
+     "calc": 25.96,
+     "ref": 25.96
+    },
+    {
+     "x": 250,
+     "match": "water range at 250 MeV within 1.5% of PSTAR  ([0-9.]+) vs ([0-9.]+)",
+     "ref_from": 2,
+     "calc_text": "37.94",
+     "calc": 37.94,
+     "ref": 37.94
+    }
+   ],
+   "result": {
+    "run": "validation/runs/2026-12-12/test_engine.txt",
+    "evidence": [
+     "ok   water range at 10 MeV within 1.5% of PSTAR  0.1214 vs 0.123",
+     "ok   water range at 50 MeV within 1.5% of PSTAR  2.223 vs 2.227",
+     "ok   water range at 100 MeV within 1.5% of PSTAR  7.711 vs 7.718",
+     "ok   water range at 150 MeV within 1.5% of PSTAR  15.77 vs 15.77",
+     "ok   water range at 200 MeV within 1.5% of PSTAR  25.96 vs 25.96",
+     "ok   water range at 250 MeV within 1.5% of PSTAR  37.94 vs 37.94"
+    ],
+    "date": "2026-12-12",
+    "summary": "10 MeV: 0.1214 against 0.123 (−1.3 %); 50 MeV: 2.223 against 2.227 (−0.2 %); 100 MeV: 7.711 against 7.718 (−0.1 %); 150 MeV: 15.77 against 15.77 (+0.0 %); 200 MeV: 25.96 against 25.96 (+0.0 %); 250 MeV: 37.94 against 37.94 (+0.0 %)"
+   },
+   "limitations": [
+    "Possibly circular (D-04).",
+    "No shell corrections in the stopping power, by the engine's own statement."
+   ],
+   "discrepancies": [
+    "D-04",
+    "D-07"
+   ]
+  },
+  {
+   "id": "BM-BRAGG-001",
+   "title": "Proton distal 80 % depth against the CSDA range, 70 to 230 MeV",
+   "domain": "proton transport",
+   "tier": "analytic",
+   "verdict": "pass",
+   "description": "The distal 80 % point of the simulated Bragg curve against the CSDA range from the engine's own table.",
+   "quantities": [
+    {
+     "name": "distal 80 % depth",
+     "unit": "cm"
+    }
+   ],
+   "reference": {
+    "kind": "analytic (engine's own CSDA range)",
+    "provenance": "exact",
+    "uncertainty": "none"
+   },
+   "geometry": "Water, 0.25 cm cells, 4 cm wide beam.",
+   "simulation": {
+    "suite": "test_engine.mjs",
+    "test": "distal 80% within 2% of the CSDA range",
+    "source": "protons, 70, 150 and 230 MeV",
+    "histories": 20000,
+    "seed": 5,
+    "command": "cd lab && node test_engine.mjs"
+   },
+   "acceptance": {
+    "rule": "Within 2 % of the CSDA range.",
+    "as_coded": "|r80/csda - 1| < 0.02"
+   },
+   "x": {
+    "name": "proton energy",
+    "unit": "MeV"
+   },
+   "y": {
+    "name": "depth",
+    "unit": "cm"
+   },
+   "residual": "relative",
+   "points": [
+    {
+     "x": 70,
+     "match": "70 MeV: peak at [0-9.]+ cm  distal 80% ([0-9.]+)  CSDA ([0-9.]+)",
+     "ref_from": 2,
+     "calc_text": "4.062",
+     "calc": 4.062,
+     "ref": 4.075
+    },
+    {
+     "x": 150,
+     "match": "150 MeV: peak at [0-9.]+ cm  distal 80% ([0-9.]+)  CSDA ([0-9.]+)",
+     "ref_from": 2,
+     "calc_text": "15.77",
+     "calc": 15.77,
+     "ref": 15.77
+    },
+    {
+     "x": 230,
+     "match": "230 MeV: peak at [0-9.]+ cm  distal 80% ([0-9.]+)  CSDA ([0-9.]+)",
+     "ref_from": 2,
+     "calc_text": "33.19",
+     "calc": 33.19,
+     "ref": 32.95
+    }
+   ],
+   "result": {
+    "run": "validation/runs/2026-12-12/test_engine.txt",
+    "uncertainty": "not evaluated; 0.25 cm cells limit the depth resolution",
+    "evidence": [
+     "70 MeV: peak at 3.875 cm  distal 80% 4.062  CSDA 4.075  80-20 fall-off 0.245 cm  peak/entrance 3.74  nuclear loss 0.0110  110982/s",
+     "150 MeV: peak at 15.63 cm  distal 80% 15.77  CSDA 15.77  80-20 fall-off 0.312 cm  peak/entrance 5.69  nuclear loss 0.0438  55124/s",
+     "230 MeV: peak at 32.88 cm  distal 80% 33.19  CSDA 32.95  80-20 fall-off 0.494 cm  peak/entrance 4.83  nuclear loss 0.0875  31585/s"
+    ],
+    "date": "2026-12-12",
+    "summary": "70 MeV: 4.062 against 4.075 (−0.3 %); 150 MeV: 15.77 against 15.77 (+0.0 %); 230 MeV: 33.19 against 32.95 (+0.7 %)"
+   },
+   "needs_independent_reference": {
+    "code": "Geant4",
+    "what": "Depth-dose curves for 70, 150 and 230 MeV protons in water with nuclear interactions (for example a TOPAS or Geant4 run with a stated physics list), for peak position, R80, fall-off and peak-to-entrance ratio."
+   },
+   "limitations": [
+    "Simple nuclear model: one secondary proton, no neutrons.",
+    "Compares the engine with its own range table."
+   ]
+  },
+  {
+   "id": "BM-MAG-001",
+   "title": "Electron gyration in a 1.5 T field",
+   "domain": "magnetic field transport",
+   "tier": "analytic",
+   "verdict": "pass",
+   "description": "A 6 MeV electron in vacuum in a uniform 1.5 T field; the diameter of its orbit against 2 p/(qB).",
+   "quantities": [
+    {
+     "name": "orbit diameter",
+     "unit": "cm"
+    }
+   ],
+   "reference": {
+    "kind": "analytic",
+    "provenance": "exact",
+    "uncertainty": "none"
+   },
+   "geometry": "Vacuum, 40 cm by 30 cm, field into the screen.",
+   "simulation": {
+    "suite": "test_engine.mjs",
+    "test": "6 MeV electron at 1.5 T: diameter",
+    "source": "one electron, 6 MeV",
+    "histories": 1,
+    "seed": 6,
+    "command": "cd lab && node test_engine.mjs"
+   },
+   "acceptance": {
+    "rule": "Within 1 % in x and y.",
+    "as_coded": "|dx/2r - 1| < 0.01 && |dy/2r - 1| < 0.01"
+   },
+   "x": {
+    "name": "direction (1 = x, 2 = y)",
+    "unit": ""
+   },
+   "y": {
+    "name": "orbit diameter",
+    "unit": "cm"
+   },
+   "residual": "relative",
+   "points": [
+    {
+     "x": 1,
+     "match": "6 MeV electron at 1.5 T: diameter  x ([0-9.]+) y [0-9.]+ expected ([0-9.]+)",
+     "ref_from": 2,
+     "calc_text": "2.886",
+     "calc": 2.886,
+     "ref": 2.887
+    },
+    {
+     "x": 2,
+     "match": "6 MeV electron at 1.5 T: diameter  x [0-9.]+ y ([0-9.]+) expected ([0-9.]+)",
+     "ref_from": 2,
+     "calc_text": "2.892",
+     "calc": 2.892,
+     "ref": 2.887
+    }
+   ],
+   "result": {
+    "run": "validation/runs/2026-12-12/test_engine.txt",
+    "evidence": [
+     "ok   6 MeV electron at 1.5 T: diameter  x 2.886 y 2.892 expected 2.887 (drift over 9.5 turns included)"
+    ],
+    "date": "2026-12-12",
+    "summary": "case 1: 2.886 against 2.887 (−0.0 %); case 2: 2.892 against 2.887 (+0.2 %)"
+   },
+   "needs_independent_reference": {
+    "code": "EGSnrc or Geant4",
+    "what": "Electron return effect at a water-air interface in 0.35 and 1.5 T (dose at the interface against depth), the case that matters clinically; the vacuum orbit only tests the integrator."
+   },
+   "limitations": [
+    "Vacuum only; transport in matter in a field (electron return effect) is not benchmarked."
+   ]
+  },
+  {
+   "id": "BM-CO60-001",
+   "title": "Cobalt-60 depth dose at 10 cm depth",
+   "domain": "dosimetric beam data",
+   "tier": "published",
+   "verdict": "pending",
+   "description": "The About page reports 59.4 % at 10 cm for a 5 cm strip at SSD 100 cm, against 59 % for 10 x 10 cm2 recalled from the IAEA handbook. No run file in the repository holds that number for the current engine.",
+   "quantities": [
+    {
+     "name": "percentage depth dose at 10 cm",
+     "unit": "%"
+    }
+   ],
+   "reference": {
+    "kind": "published (handbook value)",
+    "provenance": "recalled, not verified against the source",
+    "uncertainty": "not stated",
+    "citations": [
+     "Podgorsak E B (ed.) (2005). Radiation Oncology Physics: A Handbook for Teachers and Students. IAEA, Vienna. Chapter 6."
+    ]
+   },
+   "geometry": "Water, SSD 100 cm, 5 cm strip (the 2D slice; scatters like a square of about 10 cm).",
+   "simulation": {
+    "suite": "tools/truth.mjs pdd",
+    "test": "pdd co60 SSD 100",
+    "histories": 9000000,
+    "seed": 5,
+    "command": "cd lab && node tools/truth.mjs pdd"
+   },
+   "acceptance": {
+    "rule": "Within 2 percentage points of a read reference value.",
+    "as_coded": "none: no automated check"
+   },
+   "needs_independent_reference": {
+    "code": "EGSnrc",
+    "what": "A cobalt-60 depth dose in water for a 10 x 10 cm2 field at SSD 80 and 100 cm, or a published table read from the source (BJR Supplement 25), and a rerun of tools/truth.mjs pdd with the current engine."
+   },
+   "limitations": [
+    "The last run (1 December 2026) predates engine changes of 7 and 8 December; it is not used."
+   ],
+   "discrepancies": [
+    "D-07",
+    "D-08"
+   ]
+  },
+  {
+   "id": "BM-MV-001",
+   "title": "Generic 6 and 18 MV photon depth doses and TPR20,10",
+   "domain": "dosimetric beam data",
+   "tier": "published",
+   "verdict": "pending",
+   "description": "The About page reports the generic 6 MV beam at 66.3 % at 10 cm with TPR20,10 0.669, and the 18 MV beam slightly harder than typical (TPR20,10 0.773). The comparison is with typical clinical values, not a dataset.",
+   "quantities": [
+    {
+     "name": "percentage depth dose at 10 cm",
+     "unit": "%"
+    },
+    {
+     "name": "TPR20,10",
+     "unit": ""
+    }
+   ],
+   "reference": {
+    "kind": "typical clinical values",
+    "provenance": "typical",
+    "uncertainty": "not stated"
+   },
+   "geometry": "Water, SSD 100 and 80 cm, bench strip field.",
+   "simulation": {
+    "suite": "tools/truth.mjs pdd",
+    "test": "pdd mv6, mv18",
+    "histories": 9000000,
+    "seed": 5,
+    "command": "cd lab && node tools/truth.mjs pdd"
+   },
+   "acceptance": {
+    "rule": "Within 1 percentage point of a read, published dataset for a stated machine class.",
+    "as_coded": "none: no automated check"
+   },
+   "needs_independent_reference": {
+    "code": "EGSnrc",
+    "what": "BEAMnrc/DOSXYZnrc or egs++ depth doses for the same idealised spectra in water (a 3D square field and the equivalent strip), to separate spectrum error from 2D-slice error."
+   },
+   "limitations": [
+    "Typical values are not a reference.",
+    "No run file for the current engine."
+   ],
+   "discrepancies": [
+    "D-05",
+    "D-08",
+    "D-09"
+   ]
+  },
+  {
+   "id": "BM-TVL-001",
+   "title": "Broad-beam tenth-value layer of steel at 6 MV",
+   "domain": "shielding",
+   "tier": "published",
+   "verdict": "pending",
+   "description": "The About page reports 9.9 and 9.7 cm against 10 cm recalled from NCRP Report 151. No run file for the current engine.",
+   "quantities": [
+    {
+     "name": "tenth-value layer",
+     "unit": "cm"
+    }
+   ],
+   "reference": {
+    "kind": "published report value",
+    "provenance": "recalled, not verified against the source",
+    "uncertainty": "not stated",
+    "citations": [
+     "NCRP Report No. 151 (2005). Structural shielding design and evaluation for megavoltage x- and gamma-ray radiotherapy facilities."
+    ]
+   },
+   "geometry": "Broad beam through steel slabs, bench geometry.",
+   "simulation": {
+    "suite": "tools/truth.mjs",
+    "test": "tvl",
+    "histories": "see tools/truth.mjs",
+    "seed": 5,
+    "command": "cd lab && node tools/truth.mjs tvl"
+   },
+   "acceptance": {
+    "rule": "Within 5 % of the value read from NCRP 151.",
+    "as_coded": "none: no automated check"
+   },
+   "needs_independent_reference": {
+    "code": "NCRP 151 read, or EGSnrc",
+    "what": "The NCRP 151 steel TVL for 6 MV read from the report, and a rerun with the current engine."
+   },
+   "limitations": [
+    "Recalled reference; stale run."
+   ],
+   "discrepancies": [
+    "D-07",
+    "D-08"
+   ]
+  },
+  {
+   "id": "BM-GEOM-001",
+   "title": "Two-dimensional slice against three-dimensional fields",
+   "domain": "geometry model",
+   "tier": "published",
+   "verdict": "pending",
+   "description": "The engine transports in a slice uniform in z with 3D directions: a strip of width w scatters roughly like a square of 2w. This has never been quantified against a 3D calculation.",
+   "quantities": [
+    {
+     "name": "depth dose and output ratio, strip against square",
+     "unit": "%"
+    }
+   ],
+   "reference": {
+    "kind": "none yet",
+    "provenance": "none",
+    "uncertainty": "n/a"
+   },
+   "geometry": "Water, strips of 1 to 20 cm against squares of 1 to 40 cm.",
+   "simulation": {
+    "suite": "none yet",
+    "test": "none",
+    "histories": "n/a",
+    "seed": "n/a"
+   },
+   "acceptance": {
+    "rule": "To be set once the 3D reference exists: state the equivalent-square rule and its error per field size.",
+    "as_coded": "none"
+   },
+   "needs_independent_reference": {
+    "code": "EGSnrc or Geant4",
+    "what": "3D depth doses and output ratios in water for square fields 1 to 40 cm at 6 MV and cobalt-60, and the same strip geometry run in 3D, so the 2D approximation can be stated as a number."
+   },
+   "limitations": [
+    "Until this exists, field-size dependence, output factors and small fields on the bench are qualitative."
+   ],
+   "discrepancies": [
+    "D-05"
+   ]
+  }
+ ],
+ "discrepancies": [
+  {
+   "id": "D-01",
+   "title": "Large-cavity Fano bias",
+   "detail": "6 mm water-gas cavity at 1 MeV gives a gas/wall ratio about 2 % low, about four standard errors (BM-FANO-002). Cause not established; the 2 mm cavity agrees within 1 %. A step-size and boundary-crossing study is needed; the criterion must not be loosened.",
+   "severity": "major",
+   "status": "open"
+  },
+  {
+   "id": "D-02",
+   "title": "Stated and coded Fano tolerance differed",
+   "detail": "The About page said the Fano tests used a 1 % tolerance; the suite accepts max(2.5 %, 3 standard errors). The page text was corrected on the project-excellence branch on 12 December 2026; the gate itself is unchanged.",
+   "severity": "minor",
+   "status": "text corrected; gate unchanged"
+  },
+  {
+   "id": "D-03",
+   "title": "Collision kerma reads high against fluence x mu_en",
+   "detail": "At 1.26, 5.95 and 14.7 MeV the ratio is above 1 by about 1 to 1.6 % (BM-KNIST-001). Passes the 2.5 % gate. Cause not found (candidates: fluence binning and the bin-centre energy, the 10 keV floor of the fluence sum, the treatment of radiated energy).",
+   "severity": "major",
+   "status": "open"
+  },
+  {
+   "id": "D-04",
+   "title": "Proton range benchmark may be circular",
+   "detail": "The engine's water range equals the recalled PSTAR value to four figures at 150, 200 and 250 MeV (BM-PSTAR-001). If the range table was built from PSTAR, the check tests interpolation only. Trace how pRange is built in src/engine.js.",
+   "severity": "major",
+   "status": "open"
+  },
+  {
+   "id": "D-05",
+   "title": "2D slice approximation not quantified",
+   "detail": "A strip scatters like a square of about twice its width (DEV.md, About > Limits). No study gives the size of the error for depth dose, output or penumbra (BM-GEOM-001).",
+   "severity": "major",
+   "status": "open: needs a 3D reference"
+  },
+  {
+   "id": "D-06",
+   "title": "About-page validation table is typed by hand",
+   "detail": "The About > Validation table in src/mods/about.js is a hand-maintained copy of earlier results. Checked on 12 December 2026 against the suite run of that day (validation/runs/2026-12-12/test_lab.txt): the page gives R50 differences of +1.8, +1.4, +0.8 and +1.0 % where the suite gives +1.7, +1.0, +0.6 and +0.7 %, and kerma ratios of +1.4, +1.3 and +1.0 % where the suite gives 1.016, 1.010 and 1.009. The page values may come from a different, higher-statistics run that is not in the repository. The table should be generated from this registry.",
+   "severity": "major",
+   "status": "open"
+  },
+  {
+   "id": "D-07",
+   "title": "Reference values recalled rather than read",
+   "detail": "R50 values (Rogers and Bielajew 1986 Table III), PSTAR ranges, the Spencer-Attix cobalt-60 ratio of about 1.133, 59 % at 10 cm for cobalt-60 (IAEA handbook) and a steel TVL of 10 cm (NCRP 151) were entered from memory and are labelled 'recalled' in the code. Each must be read from the source and cited with its table.",
+   "severity": "major",
+   "status": "open"
+  },
+  {
+   "id": "D-08",
+   "title": "Reported results without a current run file",
+   "detail": "Cobalt-60 and 6 and 18 MV depth doses, the steel TVL, the electron beams and the 150 MeV proton R80 on the About page have no run file for the current engine; the last outputs (tools/truth_*.out, 1 December 2026) predate engine changes of 7 and 8 December.",
+   "severity": "major",
+   "status": "open"
+  },
+  {
+   "id": "D-09",
+   "title": "Generic 18 MV beam harder than typical",
+   "detail": "TPR20,10 0.773 and 81.8 % at 10 cm (About page) are above typical clinical 18 MV values; the page says so. Not rerun for the current engine.",
+   "severity": "minor",
+   "status": "open"
+  }
+ ]
+}

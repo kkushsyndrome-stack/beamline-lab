@@ -357,6 +357,7 @@ function tree(name, files) {
   const root = join(tmpRoot, name, 'lab');
   mkdirSync(join(root, 'src', 'mods'), { recursive: true }); mkdirSync(join(root, 'tools'), { recursive: true });
   copyFileSync(join(lab, 'build.mjs'), join(root, 'build.mjs'));
+  if (existsSync(join(lab, 'VERSION'))) copyFileSync(join(lab, 'VERSION'), join(root, 'VERSION'));   // the build reads the version from lab/VERSION
   copyFileSync(join(lab, 'tools', 'files.mjs'), join(root, 'tools', 'files.mjs'));
   for (const f of ['page.html', 'core.js', 'ui.js', 'app.js', 'engine.js', 'levels.js']) copyFileSync(join(lab, 'src', f), join(root, 'src', f));
   for (const f of Object.keys(files)) writeFileSync(join(root, 'src', f), files[f]);

@@ -4,7 +4,7 @@ Beamline Lab is an offline teaching simulator for medical physics trainees in th
 
 ## Installing
 
-**Windows setup.** Run `BeamlineLab-Setup-2.0.exe`. Setup shows the licence, installs for your Windows user only (no administrator rights), adds Start menu and desktop shortcuts, and adds an entry under Settings > Apps for removal. Beamline Lab then opens in its own window using Microsoft Edge. The setup program is not digitally signed, so Windows may warn you before it runs.
+**Windows setup.** Run `BeamlineLab-Setup-2.1.exe`. Setup shows the licence, installs for your Windows user only (no administrator rights), adds Start menu and desktop shortcuts, and adds an entry under Settings > Apps for removal. Beamline Lab then opens in its own window using Microsoft Edge. The setup program is not digitally signed, so Windows may warn you before it runs.
 
 **Any modern browser.** The whole program is one HTML page. Open it in the browser; nothing needs installing. A page opened this way keeps its own record, separate from the installed app window.
 

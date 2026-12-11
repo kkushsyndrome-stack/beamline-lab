@@ -57,6 +57,15 @@ Run everything from the `lab` folder:
 - `node tools/check_bank.mjs bank/yourfile.json` checks question files.
 - `node test_engine.mjs`, `node test_lab.mjs`, `node test_levels.mjs` are the physics regression suites (slow; run them
   only if you touched the engine or the bench).
+- `node tools/run_tests.mjs` runs every `tools/t_*.mjs`, the question-bank check and the smoke test, two at a time, one
+  line per test. Cross-links are strict by default (a broken link fails the smoke test); `--strict` is accepted and
+  changes nothing; `--loose` turns broken links into notes; `--full` adds the three physics suites; `--list` prints
+  what would run; a word without dashes filters by file name (`node tools/run_tests.mjs beams`). The runner keeps only
+  the last three lines of each test: run a failing test on its own to see all of it.
+- `node tools/t_release.mjs` checks that the version is the same everywhere (it is set only in `lab/VERSION`), that
+  nothing loads from the network, and the release checksums. `node tools/t_benchmarks.mjs` checks the benchmark
+  registry `validation/benchmarks.json`; `node tools/bench_record.mjs` is the only way to write results into it, from
+  run files kept in `validation/runs/`.
 
 Each source file is one IIFE: `(function () { 'use strict'; const BL = window.BL, h = BL.h, fmt = BL.fmt; ... })();`
 A file must not do work at load time beyond registering things. Read other files' registries inside functions, never

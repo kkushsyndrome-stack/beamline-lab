@@ -1,0 +1,55 @@
+--- data against the NIST pages ---
+ok   tables water
+ok   tables air
+ok   tables bone
+ok   tables pmma
+ok   tables lung
+ok   tables concrete
+ok   tables plastic
+ok   tables graphite
+ok   tables aluminium
+ok   tables iron
+ok   tables copper
+ok   tables tungsten
+ok   tables lead
+ok   the Fano gas has the stopping power of water
+
+--- delta rays ---
+ok   energy carried by delta rays and their cross-section  worst differences 0.00029 and 0.00041
+     water, restricted / unrestricted collision stopping power at 0.1, 1, 10 MeV: 0.971, 0.854, 0.766 (cut-off 30 keV)
+
+--- point source: reading against distance ---
+ok   reading falls as the inverse square  ratio 0.1811 +- 0.0023, (15/35)^2 = 0.1837
+
+--- kerma ---
+ok   collision kerma adds up to the dose, 1 MeV  kerma 2.708e+4, radiated 37.46 (0.14%), dose 2.702e+4, carried out by charged particles 21.9 MeV
+ok   collision kerma adds up to the dose, 6 MeV  kerma 1.087e+5, radiated 1755 (1.6%), dose 1.048e+5, carried out by charged particles 2.24e+3 MeV
+ok   collision kerma against fluence times the NIST absorption coefficient, water, 1.26 MeV  ratio 1.016
+ok     dose to collision kerma beyond the build-up  ratio 1.004
+ok   collision kerma against fluence times the NIST absorption coefficient, water, 5.95 MeV  ratio 1.010
+ok     dose to collision kerma beyond the build-up  ratio 1.020
+ok   collision kerma against fluence times the NIST absorption coefficient, water, 14.7 MeV  ratio 1.009
+ok     dose to collision kerma beyond the build-up  ratio 1.038
+
+--- electrons in water: R50 against EGS4 (Rogers and Bielajew 1986, Table III) ---
+ok   5 MeV  R50 1.985 cm, EGS4 1.952 cm (1.7%)
+ok   10 MeV  R50 4.179 cm, EGS4 4.138 cm (1.0%)
+ok   15 MeV  R50 6.355 cm, EGS4 6.32 cm (0.6%)
+ok   20 MeV  R50 8.513 cm, EGS4 8.451 cm (0.7%)
+
+--- Fano test: electrons born uniformly per unit mass; water walls, water-gas cavity ---
+ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9941 +- 0.0053  (37130/s)
+ok   1 MeV, 0.6 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9814 +- 0.0045  (35940/s)
+ok   1 MeV, 0.2 cm gap, 1 mm cells  dose in gas / dose in wall 0.9996 +- 0.0054  (59572/s)
+ok   0.3 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9954 +- 0.0053  (62525/s)
+ok   3 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 1.006 +- 0.0064  (18955/s)
+ok   1 MeV, 0.2 cm gap, 0.25 mm cells, electrons followed to 10 keV  dose in gas / dose in wall 1.003 +- 0.0059  (33297/s)
+
+--- air cavity in water, 1.25 MeV photons, infinitely wide ---
+ok   dose ratio water/air against the stopping-power ratio over the electron fluence  dose ratio 1.115 +- 0.017; restricted (30 keV) stopping-power ratio 1.130, unrestricted 1.128; the Spencer-Attix value for Co-60 is about 1.133  (184431/s)
+
+all checks passed
+
+real	4m53.230s
+user	0m0.000s
+sys	0m0.015s

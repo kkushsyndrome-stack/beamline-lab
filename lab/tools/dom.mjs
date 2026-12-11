@@ -408,6 +408,8 @@ export function boot(o) {
       const bd = join(lab, 'bank');
       if (o.bank !== false && existsSync(bd)) for (const b of readdirSync(bd).filter(x => x.endsWith('.json')).sort()) { try { bank = bank.concat(JSON.parse(readFileSync(join(bd, b), 'utf8'))); } catch (e) { errors.push({ file: 'bank/' + b, error: e }); } }
       G.BL.BANK = bank;
+      const bf = join(lab, 'validation', 'benchmarks.json');
+      if (existsSync(bf)) { try { G.BL.BENCHMARKS = JSON.parse(readFileSync(bf, 'utf8')); } catch (e) { errors.push({ file: 'validation/benchmarks.json', error: e }); } }
       G.BL.onViewError = (name, e) => errors.push({ file: 'view:' + name, error: e });
     }
   }

@@ -1,0 +1,75 @@
+# Continuous integration for Beamline Lab. The program itself has no dependencies; CI needs only Node.
+# Jobs: standard (every push and pull request): syntax, build, release and offline checks, every section test, the
+# question bank, navigation and cross-links (smoke, strict); physics (pull requests to main, weekly, or by hand): the
+# three slow physics regression suites. Real-browser tests are not here yet: they need a development-only package
+# (for example Playwright) that the owner has not yet approved; the program itself stays dependency-free.
+name: ci
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  standard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: JavaScript syntax (sources, tools, tests)
+        run: |
+          set -e
+          for f in src/*.js src/mods/*.js src/content/*.js; do node --check "$f"; done
+          for f in tools/t_*.mjs tools/run_tests.mjs tools/smoke.mjs tools/check_bank.mjs tools/dom.mjs tools/files.mjs build.mjs test_*.mjs; do node --check "$f"; done
+      - name: Build (fails when a source file is left out)
+        run: node build.mjs
+      - name: Release and offline checks
+        run: node tools/t_release.mjs
+      - name: Benchmark registry
+        run: node tools/t_benchmarks.mjs
+      - name: Question bank
+        run: node tools/check_bank.mjs
+      - name: Every section test, bank check and smoke test (strict cross-links)
+        run: node tools/run_tests.mjs --strict
+      - name: Page checksums
+        run: sha256sum beamline-lab.html Beamline-Lab-desktop.html preview.html | tee page-sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pages
+          path: |
+            lab/beamline-lab.html
+            lab/Beamline-Lab-desktop.html
+            lab/page-sha256.txt
+          retention-days: 14
+  physics:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Physics regression suites
+        run: |
+          set -e
+          node test_engine.mjs | tee test_engine.ci.txt
+          node test_lab.mjs | tee test_lab.ci.txt
+          node test_levels.mjs | tee test_levels.ci.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: physics-output
+          path: lab/*.ci.txt
+          retention-days: 30

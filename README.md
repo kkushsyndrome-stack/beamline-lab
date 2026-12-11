@@ -25,7 +25,10 @@ Requires Node 20 or later; there are no packages to install.
 ```
 cd lab
 node build.mjs              # writes Beamline-Lab-desktop.html (opens in any modern browser) and preview.html
-node tools/run_tests.mjs    # every test, about 15 minutes
+node tools/run_tests.mjs           # every section test, the question bank and the page check (strict cross-links): about 14 minutes
+node tools/run_tests.mjs --full    # the same plus the three physics suites: about 21 minutes
+node tools/t_release.mjs           # one version everywhere, nothing loaded from the network, release checksums
+node tools/t_benchmarks.mjs        # the benchmark registry behind the Validation centre
 ```
 
 The Windows setup program uses the C# compiler that ships with Windows (.NET Framework 4); nothing is downloaded:

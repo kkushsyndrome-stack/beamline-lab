@@ -1,6 +1,15 @@
 # Changelog
 
-## 2.1 (2026-12-08, unreleased until tagged)
+## Unreleased (branch project-excellence)
+
+- Validation centre (`#validation`): the benchmark registry with references and their provenance, seeds and
+  histories, results quoted from named runs, uncertainty bands, residuals and a register of open discrepancies.
+- The version is set in one place, `lab/VERSION`; a release check confirms the installer, the change log, the
+  guides and the built pages agree, that nothing loads from the network, and the release checksums.
+- Continuous integration workflow (`.github/workflows/ci.yml`).
+- The About page's validation method no longer says the Fano tests use a 1% tolerance: the suite accepts 2.5%.
+
+## 2.1 (2026-12-08, tagged v2.1)
 
 - Licence: the project is now open source and not for profit. The code is under the MIT licence and the teaching
   content (lessons, tutorials, practicals and questions) is under CC BY 4.0. The setup shows the licence for
