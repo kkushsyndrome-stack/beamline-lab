@@ -1,0 +1,112 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beamline Lab: what this browser offers</title>
+<!-- Open this file from disk (double-click it). It makes no network request and stores nothing.
+     It lists what the browser offers for Beamline Lab's graphics. tools/browser.mjs reads the text in #out
+     once document.title is 'done'. -->
+<style>
+  :root { color-scheme: light dark; --bg: #f6f6f4; --fg: #1d1f21; --dim: #5a5f66; --line: #c9ccd0; --ok: #1d6b3a; --no: #9a3412; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #17191c; --fg: #e8e9ea; --dim: #a0a6ad; --line: #3a3f45; --ok: #5fcf8a; --no: #f0a070; } }
+  body { margin: 0 auto; max-width: 52rem; padding: 1.2rem 1rem 3rem; background: var(--bg); color: var(--fg); font: 14px/1.5 system-ui, sans-serif; }
+  h1 { font-size: 1.3rem; margin: 0 0 .3rem; }
+  p { margin: .3rem 0 1rem; color: var(--dim); }
+  table { border-collapse: collapse; width: 100%; margin-bottom: 1.4rem; }
+  caption { text-align: left; font-weight: 600; padding: .5rem 0 .3rem; }
+  th, td { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 13px; }
+  th { width: 45%; font-weight: 400; }
+  td.yes { color: var(--ok); } td.no { color: var(--no); }
+  button { font: inherit; padding: .4rem .9rem; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--fg); cursor: pointer; }
+  pre#out { white-space: pre-wrap; word-break: break-word; font-size: 12px; padding: .6rem; border: 1px solid var(--line); border-radius: 6px; }
+</style>
+<h1>What this browser offers for Beamline Lab</h1>
+<p id="intro">Running the checks. Nothing leaves this page.</p>
+<div id="tables"></div>
+<button id="copy" type="button">Copy results</button>
+<h2 style="font-size:1rem">Plain text</h2>
+<pre id="out">running</pre>
+<script>
+(async () => {
+  const rows = [];                       // [group, name, value, verdict] verdict: true, false or null (information only)
+  const add = (group, name, value, verdict) => rows.push([group, name, String(value), verdict === undefined ? null : verdict]);
+  const guard = (f, d) => { try { return f(); } catch (e) { return d === undefined ? 'error: ' + e.message : d; } };
+  const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r('timed out'), ms))]);
+
+  // ---- WebGL 2
+  const c = document.createElement('canvas');
+  const gl = guard(() => c.getContext('webgl2'), null);
+  add('WebGL 2', 'WebGL 2 context', gl ? 'yes' : 'no', !!gl);
+  let hdr = false;
+  if (gl) {
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    add('WebGL 2', 'Renderer', dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    add('WebGL 2', 'MAX_SAMPLES (multisampling)', gl.getParameter(gl.MAX_SAMPLES));
+    add('WebGL 2', 'Largest texture / 3D texture', gl.getParameter(gl.MAX_TEXTURE_SIZE) + ' / ' + gl.getParameter(gl.MAX_3D_TEXTURE_SIZE));
+    for (const n of ['EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'OES_texture_float_linear', 'EXT_float_blend', 'EXT_texture_filter_anisotropic', 'KHR_parallel_shader_compile'])
+      { const on = !!gl.getExtension(n); add('WebGL 2', n, on ? 'yes' : 'no', on); }
+    hdr = !!gl.getExtension('EXT_color_buffer_float');
+  }
+  add('Kit', 'New HDR drawing path of the 3D kit would be used', hdr ? 'yes (WebGL 2 and EXT_color_buffer_float)' : 'no (needs WebGL 2 and EXT_color_buffer_float)', hdr);
+
+  // ---- WebGPU
+  let gpu = 'not offered';
+  if (navigator.gpu) {
+    gpu = await within((async () => {
+      const a = await navigator.gpu.requestAdapter(); if (!a) return 'offered, but no adapter';
+      const info = a.info || (a.requestAdapterInfo ? await a.requestAdapterInfo() : {});
+      const d = await a.requestDevice();
+      const mod = d.createShaderModule({ code: '@group(0) @binding(0) var<storage, read_write> v: array<f32>; @compute @workgroup_size(4) fn main(@builtin(global_invocation_id) id: vec3<u32>) { v[id.x] = v[id.x] * 2.0; }' });
+      const pipe = d.createComputePipeline({ layout: 'auto', compute: { module: mod, entryPoint: 'main' } });
+      const buf = d.createBuffer({ size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
+      d.queue.writeBuffer(buf, 0, new Float32Array([1, 2, 3, 4]));
+      const read = d.createBuffer({ size: 16, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+      const bg = d.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: buf } }] });
+      const enc = d.createCommandEncoder(), p = enc.beginComputePass();
+      p.setPipeline(pipe); p.setBindGroup(0, bg); p.dispatchWorkgroups(1); p.end();
+      enc.copyBufferToBuffer(buf, 0, read, 0, 16); d.queue.submit([enc.finish()]);
+      await read.mapAsync(GPUMapMode.READ);
+      const out = Array.from(new Float32Array(read.getMappedRange()));
+      return { ok: out.join() === '2,4,6,8', text: 'adapter ' + [info.vendor, info.architecture].filter(Boolean).join(' ') + ', compute check [1,2,3,4] doubled gives [' + out.join(',') + ']' };
+    })().catch(e => 'error: ' + e.message), 10000);
+  }
+  if (typeof gpu === 'object') add('WebGPU', 'WebGPU adapter and compute check', gpu.text, gpu.ok); else add('WebGPU', 'WebGPU', gpu, false);
+
+  // ---- recording and transitions
+  add('Recording', 'canvas.captureStream', typeof HTMLCanvasElement.prototype.captureStream === 'function' ? 'yes' : 'no', typeof HTMLCanvasElement.prototype.captureStream === 'function');
+  const mr = typeof MediaRecorder !== 'undefined';
+  add('Recording', 'MediaRecorder', mr ? 'yes' : 'no', mr);
+  for (const t of ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm;codecs=av1', 'video/mp4;codecs=avc1.42E01E']) {
+    const on = mr && guard(() => MediaRecorder.isTypeSupported(t), false); add('Recording', t, on ? 'yes' : 'no', on);
+  }
+  const vt = typeof document.startViewTransition === 'function';
+  add('Page', 'View transitions (document.startViewTransition)', vt ? 'yes' : 'no', vt);
+
+  // ---- the page and the setting
+  add('Setting', 'prefers-reduced-motion: reduce', matchMedia('(prefers-reduced-motion: reduce)').matches ? 'on (the lab will keep motion still)' : 'off');
+  add('Setting', 'prefers-color-scheme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  add('Setting', 'devicePixelRatio', window.devicePixelRatio);
+  add('Setting', 'Viewport (CSS px)', innerWidth + ' x ' + innerHeight);
+  add('Setting', 'Secure context', window.isSecureContext ? 'yes' : 'no', window.isSecureContext);
+  const sab = typeof SharedArrayBuffer !== 'undefined';
+  add('Setting', 'SharedArrayBuffer', sab ? 'yes' : 'no (needs a cross-origin isolated page; the lab does not need it)', sab);
+  add('Setting', 'Logical processors', navigator.hardwareConcurrency);
+  add('Setting', 'Browser', navigator.userAgent);
+
+  // ---- show
+  const tables = document.getElementById('tables'); let t = null, g = '';
+  for (const [grp, name, val, ok] of rows) {
+    if (grp !== g) { g = grp; t = document.createElement('table'); const cap = document.createElement('caption'); cap.textContent = grp; t.appendChild(cap); tables.appendChild(t); }
+    const tr = t.insertRow(); const th = document.createElement('th'); th.textContent = name; tr.appendChild(th);
+    const td = tr.insertCell(); td.textContent = val; if (ok === true) td.className = 'yes'; else if (ok === false) td.className = 'no';
+  }
+  const text = rows.map(r => r[0] + ' | ' + r[1] + ' | ' + r[2]).join('\n');
+  document.getElementById('out').textContent = text;
+  document.getElementById('intro').textContent = 'Done. Green means the browser offers it; the lab still works without any of these, with a note where a feature is missing.';
+  document.getElementById('copy').addEventListener('click', async () => {
+    const b = document.getElementById('copy');
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents(document.getElementById('out')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selected: press Ctrl+C'; }
+  });
+  document.title = 'done';
+})();
+</script>
