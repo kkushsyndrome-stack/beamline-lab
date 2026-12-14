@@ -6,9 +6,17 @@
  *
  * Physics, and where it is approximate:
  *   Photons   total attenuation from the NIST X-ray mass attenuation tables (read from physics.nist.gov
- *             on 28 and 29 Nov 2026); Compton from the Klein-Nishina formula for free electrons; pair
- *             production as the remainder above 1.022 MeV; everything else treated as photoelectric
- *             absorption (so Rayleigh scattering is absorbed, and fluorescence is not emitted).
+ *             on 28 and 29 Nov 2026), kept as the total; Compton from the Klein-Nishina formula for free
+ *             electrons (no binding); pair production as the remainder above 1.022 MeV; coherent (Rayleigh)
+ *             scattering from the NIST XCOM element tables (read 14 Dec 2026) by the mixture rule, cut back
+ *             where it would exceed what is left; everything else is photoelectric absorption (no
+ *             fluorescence). A coherent event changes only the direction: no energy is transferred and no
+ *             kerma is scored. Its angle is an approximation, since atomic form factors are not carried: per
+ *             element, Z^2 times the Thomson distribution (1 + cos^2) inside a forward cone whose opening is
+ *             set, energy by energy, so that its integral equals the XCOM atomic cross-section (mass value
+ *             times A / N_A, A from the NIST Z/A table). This keeps the cross-section exact and the angles
+ *             forward-peaked as the form factor makes them, but gives a sharp cut where the form factor falls
+ *             smoothly.
  *   Electrons collision losses from the Bethe formula (ICRU 37 form) with the Sternheimer-Peierls density
  *             effect: collisions that give an atomic electron more than DCUT are followed one by one as
  *             delta rays (Moller cross-section) and the rest is a continuous loss at the restricted
@@ -79,6 +87,34 @@
     8: '0.01 5.952;0.015 1.836;0.02 0.8651;0.03 0.3779;0.04 0.2585;0.05 0.2132;0.06 0.1907;0.08 0.1678;0.1 0.1551;0.15 0.1361;0.2 0.1237;0.3 0.107;0.4 0.09566;0.5 0.08729;0.6 0.0807;0.8 0.07087;1 0.06372;1.25 0.05697;1.5 0.05185;2 0.04459;3 0.03597;4 0.031;5 0.02777;6 0.02552;8 0.02263;10 0.02089;15 0.01866;20 0.0177',
     32: '0.01 37.42;0.0111031 28.11;0.0111031 198.1;0.015 91.52;0.02 42.22;0.03 13.85;0.04 6.207;0.05 3.335;0.06 2.023;0.08 0.9501;0.1 0.555;0.15 0.2491;0.2 0.1661;0.3 0.1131;0.4 0.09327;0.5 0.08212;0.6 0.07452;0.8 0.06426;1 0.05727;1.25 0.05101;1.5 0.04657;2 0.04086;3 0.03524;4 0.03275;5 0.03158;6 0.03107;8 0.03103;10 0.03156;15 0.0334;20 0.03528',
     83: '0.01 136;0.0134186 64.91;0.0134186 156;0.015 116;0.0157111 102.7;0.0157111 141.6;0.0160457 135.1;0.0163875 128.2;0.0163875 147.8;0.02 89.52;0.03 31.52;0.04 14.95;0.05 8.379;0.06 5.233;0.08 2.522;0.0905259 1.856;0.0905259 7.38;0.1 5.739;0.15 2.082;0.2 1.033;0.3 0.4163;0.4 0.2391;0.5 0.1656;0.6 0.1277;0.8 0.09036;1 0.07214;1.25 0.05955;1.5 0.05285;2 0.04659;3 0.04279;4 0.04242;5 0.04317;6 0.04437;8 0.04725;10 0.05025;15 0.05721;20 0.06276',
+  };
+
+  // Coherent (Rayleigh) mass cross-sections, cm2/g: NIST XCOM element tables (physics.nist.gov/cgi-bin/Xcom/xcom3_1),
+  // read on 14 Dec 2026 (run file validation/runs/2026-12-14/xcom/xcom_elements.txt), digits as printed. One value per
+  // energy of COH_E (MeV); after "|", the extra rows XCOM gives at absorption edges as E:value (coherent is continuous
+  // there, so each edge energy is kept once). Interpolated log-log.
+  const COH_E = '0.01 0.015 0.02 0.03 0.04 0.05 0.06 0.08 0.1 0.15 0.2 0.3 0.4 0.5 0.6 0.8 1 1.022 1.25 1.5 2 2.044 3 4 5 6 7 8 9 10 11 12 13 14 15 16 18 20';
+  const COH = {
+    1: '2.462e-2 1.161e-2 6.686e-3 3.024e-3 1.712e-3 1.099e-3 7.648e-4 4.308e-4 2.76e-4 1.228e-4 6.907e-5 3.07e-5 1.727e-5 1.105e-5 7.677e-6 4.318e-6 2.763e-6 2.646e-6 1.769e-6 1.228e-6 6.907e-7 6.614e-7 3.07e-7 1.727e-7 1.105e-7 7.677e-8 5.64e-8 4.318e-8 3.412e-8 2.763e-8 2.284e-8 1.919e-8 1.635e-8 1.41e-8 1.228e-8 1.08e-8 8.532e-9 6.907e-9',
+    6: '1.62e-1 9.787e-2 6.478e-2 3.365e-2 2.045e-2 1.371e-2 9.807e-3 5.711e-3 3.719e-3 1.685e-3 9.541e-4 4.264e-4 2.403e-4 1.539e-4 1.069e-4 6.017e-5 3.852e-5 3.688e-5 2.465e-5 1.712e-5 9.632e-6 9.22e-6 4.281e-6 2.408e-6 1.541e-6 1.07e-6 7.862e-7 6.022e-7 4.757e-7 3.853e-7 3.185e-7 2.676e-7 2.28e-7 1.966e-7 1.713e-7 1.505e-7 1.189e-7 9.632e-8',
+    7: '2.03e-1 1.206e-1 8.04e-2 4.23e-2 2.584e-2 1.738e-2 1.247e-2 7.296e-3 4.768e-3 2.17e-3 1.231e-3 5.508e-4 3.105e-4 1.989e-4 1.382e-4 7.778e-5 4.979e-5 4.768e-5 3.188e-5 2.214e-5 1.246e-5 1.192e-5 5.533e-6 3.114e-6 1.993e-6 1.384e-6 1.017e-6 7.786e-7 6.153e-7 4.983e-7 4.118e-7 3.46e-7 2.948e-7 2.542e-7 2.214e-7 1.946e-7 1.538e-7 1.246e-7',
+    8: '2.565e-1 1.486e-1 9.888e-2 5.247e-2 3.215e-2 2.166e-2 1.558e-2 9.139e-3 5.988e-3 2.734e-3 1.554e-3 6.96e-4 3.926e-4 2.516e-4 1.748e-4 9.843e-5 6.301e-5 6.034e-5 4.035e-5 2.801e-5 1.576e-5 1.509e-5 7.005e-6 3.941e-6 2.521e-6 1.751e-6 1.287e-6 9.85e-7 7.784e-7 6.305e-7 5.209e-7 4.378e-7 3.73e-7 3.216e-7 2.802e-7 2.462e-7 1.946e-7 1.576e-7',
+    11: '4.409e-1 2.47e-1 1.612e-1 8.597e-2 5.325e-2 3.607e-2 2.6e-2 1.533e-2 1.009e-2 4.642e-3 2.648e-3 1.191e-3 6.727e-4 4.314e-4 2.999e-4 1.689e-4 1.081e-4 1.035e-4 6.923e-5 4.809e-5 2.706e-5 2.59e-5 1.202e-5 6.764e-6 4.33e-6 3.007e-6 2.209e-6 1.691e-6 1.336e-6 1.082e-6 8.946e-7 7.515e-7 6.405e-7 5.522e-7 4.809e-7 4.228e-7 3.34e-7 2.706e-7',
+    12: '5.117e-1 2.884e-1 1.88e-1 1.005e-1 6.261e-2 4.254e-2 3.072e-2 1.815e-2 1.197e-2 5.523e-3 3.157e-3 1.421e-3 8.03e-4 5.151e-4 3.58e-4 2.017e-4 1.291e-4 1.237e-4 8.268e-5 5.743e-5 3.231e-5 3.095e-5 1.436e-5 8.08e-6 5.171e-6 3.59e-6 2.639e-6 2.02e-6 1.596e-6 1.293e-6 1.068e-6 8.977e-7 7.649e-7 6.596e-7 5.746e-7 5.05e-7 3.989e-7 3.233e-7',
+    13: '5.513e-1 3.136e-1 2.046e-1 1.095e-1 6.859e-2 4.678e-2 3.386e-2 2.005e-2 1.324e-2 6.122e-3 3.504e-3 1.58e-3 8.934e-4 5.732e-4 3.986e-4 2.245e-4 1.438e-4 1.377e-4 9.207e-5 6.395e-5 3.598e-5 3.444e-5 1.599e-5 8.997e-6 5.758e-6 4e-6 2.937e-6 2.25e-6 1.777e-6 1.44e-6 1.19e-6 9.997e-7 8.519e-7 7.345e-7 6.399e-7 5.625e-7 4.444e-7 3.6e-7',
+    14: '6.223e-1 3.585e-1 2.341e-1 1.255e-1 7.886e-2 5.399e-2 3.917e-2 2.324e-2 1.537e-2 7.125e-3 4.085e-3 1.844e-3 1.043e-3 6.696e-4 4.657e-4 2.625e-4 1.68e-4 1.609e-4 1.076e-4 7.475e-5 4.205e-5 4.027e-5 1.869e-5 1.052e-5 6.731e-6 4.674e-6 3.435e-6 2.629e-6 2.077e-6 1.683e-6 1.391e-6 1.169e-6 9.958e-7 8.585e-7 7.479e-7 6.572e-7 5.193e-7 4.207e-7',
+    15: '6.539e-1 3.824e-1 2.502e-1 1.341e-1 8.45e-2 5.806e-2 4.223e-2 2.512e-2 1.663e-2 7.725e-3 4.435e-3 2.005e-3 1.135e-3 7.287e-4 5.069e-4 2.856e-4 1.829e-4 1.752e-4 1.171e-4 8.137e-5 4.579e-5 4.384e-5 2.036e-5 1.145e-5 7.328e-6 5.088e-6 3.739e-6 2.862e-6 2.261e-6 1.832e-6 1.514e-6 1.272e-6 1.084e-6 9.348e-7 8.143e-7 7.157e-7 5.654e-7 4.581e-7',
+    16: '7.229e-1 4.301e-1 2.821e-1 1.512e-1 9.544e-2 6.579e-2 4.797e-2 2.86e-2 1.895e-2 8.823e-3 5.071e-3 2.295e-3 1.3e-3 8.352e-4 5.811e-4 3.275e-4 2.098e-4 2.01e-4 1.343e-4 9.332e-5 5.251e-5 5.028e-5 2.334e-5 1.313e-5 8.404e-6 5.837e-6 4.288e-6 3.283e-6 2.594e-6 2.102e-6 1.736e-6 1.459e-6 1.243e-6 1.072e-6 9.338e-7 8.207e-7 6.485e-7 5.253e-7',
+    17: '7.415e-1 4.486e-1 2.956e-1 1.583e-1 1e-1 6.912e-2 5.052e-2 3.022e-2 2.004e-2 9.344e-3 5.378e-3 2.438e-3 1.382e-3 8.875e-4 6.176e-4 3.482e-4 2.23e-4 2.135e-4 1.429e-4 9.923e-5 5.583e-5 5.346e-5 2.482e-5 1.396e-5 8.938e-6 6.207e-6 4.561e-6 3.491e-6 2.759e-6 2.234e-6 1.846e-6 1.552e-6 1.322e-6 1.14e-6 9.932e-7 8.729e-7 6.896e-7 5.587e-7',
+    18: '7.411e-1 4.556e-1 3.016e-1 1.616e-1 1.021e-1 7.07e-2 5.178e-2 3.107e-2 2.064e-2 9.633e-3 5.549e-3 2.519e-3 1.428e-3 9.179e-4 6.389e-4 3.601e-4 2.308e-4 2.21e-4 1.478e-4 1.027e-4 5.778e-5 5.531e-5 2.569e-5 1.445e-5 9.248e-6 6.422e-6 4.718e-6 3.613e-6 2.855e-6 2.312e-6 1.912e-6 1.605e-6 1.368e-6 1.18e-6 1.028e-6 9.031e-7 7.136e-7 5.78e-7',
+    19: '8.362e-1 5.226e-1 3.49e-1 1.873e-1 1.185e-1 8.214e-2 6.03e-2 3.629e-2 2.414e-2 1.129e-2 6.511e-3 2.959e-3 1.679e-3 1.079e-3 7.515e-4 4.237e-4 2.715e-4 2.6e-4 1.739e-4 1.208e-4 6.799e-5 6.509e-5 3.022e-5 1.7e-5 1.088e-5 7.558e-6 5.553e-6 4.251e-6 3.359e-6 2.722e-6 2.249e-6 1.89e-6 1.61e-6 1.388e-6 1.209e-6 1.063e-6 8.397e-7 6.802e-7',
+    20: '8.954e-1 5.671e-1 3.823e-1 2.059e-1 1.302e-1 9.04e-2 6.648e-2 4.012e-2 2.673e-2 1.252e-2 7.228e-3 3.288e-3 1.868e-3 1.201e-3 8.36e-4 4.715e-4 3.022e-4 2.894e-4 1.935e-4 1.345e-4 7.567e-5 7.246e-5 3.364e-5 1.893e-5 1.211e-5 8.413e-6 6.18e-6 4.732e-6 3.738e-6 3.029e-6 2.503e-6 2.104e-6 1.793e-6 1.545e-6 1.346e-6 1.183e-6 9.348e-7 7.572e-7',
+    26: '1.201e0 7.458e-1 5.17e-1 2.849e-1 1.795e-1 1.244e-1 9.178e-2 5.604e-2 3.768e-2 1.781e-2 1.033e-2 4.728e-3 2.694e-3 1.736e-3 1.21e-3 6.833e-4 4.381e-4 4.196e-4 2.808e-4 1.951e-4 1.099e-4 1.052e-4 4.884e-5 2.748e-5 1.759e-5 1.222e-5 8.973e-6 6.87e-6 5.428e-6 4.396e-6 3.634e-6 3.054e-6 2.602e-6 2.243e-6 1.954e-6 1.718e-6 1.358e-6 1.099e-6',
+    29: '1.45e0 8.797e-1 6.059e-1 3.369e-1 2.124e-1 1.467e-1 1.079e-1 6.595e-2 4.446e-2 2.111e-2 1.226e-2 5.621e-3 3.207e-3 2.068e-3 1.442e-3 8.152e-4 5.228e-4 5.007e-4 3.351e-4 2.329e-4 1.312e-4 1.256e-4 5.83e-5 3.28e-5 2.1e-5 1.458e-5 1.071e-5 8.202e-6 6.481e-6 5.249e-6 4.338e-6 3.646e-6 3.106e-6 2.678e-6 2.333e-6 2.051e-6 1.621e-6 1.313e-6',
+    32: '1.636e0 9.878e-1 6.767e-1 3.804e-1 2.411e-1 1.664e-1 1.223e-1 7.468e-2 5.045e-2 2.408e-2 1.4e-2 6.433e-3 3.675e-3 2.372e-3 1.655e-3 9.364e-4 6.006e-4 5.752e-4 3.851e-4 2.676e-4 1.507e-4 1.443e-4 6.701e-5 3.77e-5 2.413e-5 1.676e-5 1.232e-5 9.43e-6 7.45e-6 6.035e-6 4.987e-6 4.191e-6 3.57e-6 3.079e-6 2.682e-6 2.357e-6 1.863e-6 1.509e-6 | 0.0111:1.446e0',
+    74: '4.448e0 2.886e0 2.036e0 1.204e0 7.937e-1 5.614e-1 4.206e-1 2.642e-1 1.815e-1 8.877e-2 5.29e-2 2.512e-2 1.461e-2 9.535e-3 6.708e-3 3.836e-3 2.477e-3 2.373e-3 1.597e-3 1.113e-3 6.292e-4 6.024e-4 2.806e-4 1.58e-4 1.012e-4 7.033e-5 5.166e-5 3.957e-5 3.127e-5 2.533e-5 2.093e-5 1.759e-5 1.499e-5 1.293e-5 1.126e-5 9.895e-6 7.819e-6 6.332e-6 | 0.01021:4.363e0 0.01085:4.108e0 0.01154:3.859e0 0.01182:3.766e0 0.0121:3.675e0 0.06953:3.318e-1',
+    82: '4.982e0 3.308e0 2.338e0 1.377e0 9.202e-1 6.545e-1 4.9e-1 3.078e-1 2.128e-1 1.049e-1 6.26e-2 2.988e-2 1.746e-2 1.143e-2 8.06e-3 4.621e-3 2.991e-3 2.865e-3 1.93e-3 1.347e-3 7.626e-4 7.304e-4 3.406e-4 1.919e-4 1.229e-4 8.542e-5 6.278e-5 4.807e-5 3.799e-5 3.078e-5 2.543e-5 2.137e-5 1.821e-5 1.57e-5 1.368e-5 1.202e-5 9.501e-6 7.696e-6 | 0.01304:3.851e0 0.0152:3.258e0 0.01553:3.18e0 0.01586:3.104e0 0.088:2.632e-1',
+    83: '5.066e0 3.372e0 2.388e0 1.406e0 9.406e-1 6.7e-1 5.017e-1 3.153e-1 2.179e-1 1.076e-1 6.42e-2 3.066e-2 1.794e-2 1.175e-2 8.285e-3 4.752e-3 3.075e-3 2.948e-3 1.986e-3 1.387e-3 7.847e-4 7.515e-4 3.507e-4 1.976e-4 1.266e-4 8.795e-5 6.464e-5 4.948e-5 3.91e-5 3.167e-5 2.619e-5 2.2e-5 1.875e-5 1.617e-5 1.409e-5 1.238e-5 9.78e-6 7.925e-6 | 0.01342:3.807e0 0.01571:3.202e0 0.01605:3.125e0 0.01639:3.049e0 0.09053:2.572e-1',
   };
 
   // Density (g/cm3), mean excitation energy (eV), <Z/A> and composition by weight: NIST tables 1 and 2,
@@ -172,6 +208,26 @@
     const a = pts[j], b = pts[j + 1];
     if (b[0] === a[0]) return b[1];
     return a[1] * Math.pow(b[1] / a[1], Math.log(E / a[0]) / Math.log(b[0] / a[0]));
+  }
+  // Coherent table of element Z as sorted [E, cm2/g] pairs, the edge rows merged in.
+  const COH_PTS = {};
+  function cohTable(Z) {
+    if (COH_PTS[Z]) return COH_PTS[Z];
+    const g = COH_E.split(' ').map(Number), parts = COH[Z].split(' | ');
+    const pts = parts[0].split(' ').map((v, i) => [g[i], +v]);
+    if (parts[1]) for (const s of parts[1].split(' ')) { const q = s.split(':'); pts.push([+q[0], +q[1]]); }
+    pts.sort((a, b) => a[0] - b[0]);
+    return (COH_PTS[Z] = pts);
+  }
+  // Cone of the coherent-scattering model (see the header): Z^2 times the Thomson distribution r_e^2 (1 + cos^2) / 2,
+  // integrated over cos from c to 1, is set equal to the XCOM atomic cross-section sig (cm2 per atom). With x = 1 - c,
+  // pi r_e^2 Z^2 (2x - x^2 + x^3 / 3) = sig; the left side rises monotonically from 0 (x = 0) to 8/3 pi r_e^2 Z^2 (x = 2).
+  function cohCone(sig, Z) {
+    const f = sig / (Math.PI * RE * RE * Z * Z);
+    if (f >= 8 / 3) return -1;
+    let lo = 0, hi = 2;
+    for (let k = 0; k < 60; k++) { const x = 0.5 * (lo + hi); if (2 * x - x * x + x * x * x / 3 < f) lo = x; else hi = x; }
+    return 1 - 0.5 * (lo + hi);
   }
 
   // ---------- electron physics ----------
@@ -285,26 +341,48 @@
     m.lamNucG = 1 / invNuc;                                  // g/cm2
     m.lamNuc = m.lamNucG / d.rho;                            // cm
 
-    // photons: total, Compton and pair on the common grid
-    m.mu = new Float64Array(NG); m.pC = new Float64Array(NG); m.pP = new Float64Array(NG);
+    // photons: total, Compton, pair and coherent on the common grid
+    m.mu = new Float64Array(NG); m.pC = new Float64Array(NG); m.pP = new Float64Array(NG); m.pR = new Float64Array(NG);
     const ne = NA * m.zOverA;
     const comp = E => kleinNishina(E) * ne;
     const absorb = E => Math.max(0, muRho(E) - comp(E));
     const a06 = absorb(0.6), a10 = absorb(1.0);
     const pePow = (a06 > 1e-6 && a10 > 1e-6) ? Math.log(a06 / a10) / Math.log(1 / 0.6) : 0;
-    // Total, Compton share and pair share at one energy, straight from the tables (no grid in between).
+    // coherent, cm2/g: the mixture rule over the elements, from the XCOM element tables
+    const cohEl = Object.keys(d.comp).map(zs => [d.comp[zs], cohTable(+zs), +zs]);
+    const cohRho = E => { let s = 0; for (const q of cohEl) s += q[0] * muAt(q[1], E); return s; };
+    m.cohRho = cohRho;
+    // Total, Compton, pair and coherent shares at one energy, straight from the tables (no grid in between). The total
+    // is the NIST table's; Compton and pair are as before; coherent is taken from what is left, and the photoelectric
+    // share is the rest, max(0, mu - KN - pair - coh) (coherent is cut back where that would go negative).
     const photonAtE = (E0, out) => {
       const E = Math.max(E0, 0.01), tot = muRho(E), c = Math.min(tot, comp(E));
       let pair = 0;
       if (E > 2 * ME) pair = Math.max(0, tot - c - (pePow ? a10 * Math.pow(E, -pePow) : 0));
-      out[0] = tot * d.rho; out[1] = c / tot; out[2] = pair / tot;
+      const r = Math.min(cohRho(E), Math.max(0, tot - c - pair));
+      out[0] = tot * d.rho; out[1] = c / tot; out[2] = pair / tot; out[3] = r / tot;
     };
-    const px = [0, 0, 0];
+    const px = [0, 0, 0, 0];
     for (let i = 0; i < NG; i++) {
       photonAtE(EGRID[i], px);
       m.mu[i] = px[0];                                       // cm-1
       m.pC[i] = px[1];
       m.pP[i] = px[2];
+      m.pR[i] = px[3];
+    }
+    // Coherent angles: per grid energy, the element struck (cumulative share of w_i coh_i) and its cone cosine.
+    // Atomic cross-section per element = coh_i A_i / N_A with A_i = Z / (Z/A) from Z_OVER_A (NIST table 1).
+    const nCoh = cohEl.length;
+    m.cohN = nCoh; m.cohCum = new Float64Array(nCoh * NG); m.cohCos = new Float64Array(nCoh * NG);
+    for (let i = 0; i < NG; i++) {
+      const E = Math.max(EGRID[i], 0.01);
+      let s = 0;
+      for (let j = 0; j < nCoh; j++) {
+        const Z = cohEl[j][2], cj = muAt(cohEl[j][1], E);
+        s += cohEl[j][0] * cj; m.cohCum[j * NG + i] = s;
+        m.cohCos[j * NG + i] = cohCone(cj * (Z / Z_OVER_A[Z]) / NA, Z);
+      }
+      for (let j = 0; j < nCoh; j++) m.cohCum[j * NG + i] /= s;
     }
     // Absorption edges: the tables hold each edge energy twice (the value just below, then just above). The 240-point
     // grid would smear a jump over one cell (4.4 %), so a photon whose energy falls in a cell that holds an edge reads
@@ -320,10 +398,11 @@
       const i0 = Math.floor(xe + 1e-9);
       m.edgeCell[i0] = 1; if (xe - i0 < 1e-9 && i0 > 0) m.edgeCell[i0 - 1] = 1;
     }
-    const pxs = [0, 0, 0];
+    const pxs = [0, 0, 0, 0];
     m.muX = E => { photonAtE(E, pxs); return pxs[0]; };      // exact, cm-1
     m.pCx = E => { photonAtE(E, pxs); return pxs[1]; };
     m.pPx = E => { photonAtE(E, pxs); return pxs[2]; };
+    m.pRx = E => { photonAtE(E, pxs); return pxs[3]; };
 
     // electrons and positrons
     m.sColE = new Float64Array(NG); m.sColP = new Float64Array(NG); m.sRad = new Float64Array(NG);
@@ -598,6 +677,18 @@
         if (Tm > ECUT) push(-1, Tm, p.x, p.y, p.ix, p.iy, b.u, b.v, b.w, false, cell); else deposit(W, cell, m, Tm, 1);
         push(1, Tp, p.x, p.y, p.ix, p.iy, a.u, a.v, a.w, false, cell);     // positrons always tracked: they annihilate
         return;
+      } else if (r < pC + (onEdge ? M.pPx(E) : tab(M.pP, E)) + (onEdge ? M.pRx(E) : tab(M.pR, E))) {
+        // coherent (Rayleigh) scattering: a new direction, no energy transfer, no kerma, no electron
+        const gx = gi(E), g0 = gx | 0, g1 = g0 + 1 < NG ? g0 + 1 : g0, gf = gx - g0, nc = M.cohN;
+        let j = 0;
+        // the element is drawn from the cumulative shares at g0 or g1 with probability 1 - gf or gf, so it is interpolated
+        // like the cone cosine below (it was read at g0 only)
+        const gs = nc > 1 && rand() < gf ? g1 : g0;
+        if (nc > 1) { const rr = rand(); while (j < nc - 1 && rr >= M.cohCum[j * NG + gs]) j++; }
+        const c0 = M.cohCos[j * NG + g0] + gf * (M.cohCos[j * NG + g1] - M.cohCos[j * NG + g0]);
+        let ct;
+        do { ct = c0 + (1 - c0) * rand(); } while (2 * rand() > 1 + ct * ct);
+        rotate(p, ct, 2 * Math.PI * rand());
       } else {
         // absorption: all the energy goes to one electron
         if (kerma) kerma[cell] += E * wgt;

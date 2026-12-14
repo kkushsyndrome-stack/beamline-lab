@@ -192,5 +192,25 @@ console.log('\n--- scoring ---');
   check('tallies add', A.nPrim === 2 * n0 && Math.abs(A.matE[M.water.index] - e0) < 1e-9 && A.nb === 20 && balanced(A));
 }
 
+// ---------- coherent (Rayleigh) scattering: scattering with no energy transfer (14 Dec 2026) ----------
+console.log('\n--- coherent scattering ---');
+{
+  // (a) the engine's coherent mass coefficient of water at 30 keV against XCOM (element tables of validation/runs/2026-12-14/xcom, mixture rule)
+  const xt = (await import('node:fs')).readFileSync(new URL('./validation/runs/2026-12-14/xcom/xcom_elements.txt', import.meta.url), 'utf8').split(/\r?\n/);
+  const cohAt = (Z, E) => { let on = false; for (const l of xt) { const h = /^# Z (\d+) /.exec(l); if (h) { on = Number(h[1]) === Z; continue; } if (!on || l.startsWith('#') || !l.trim()) continue; const c = l.trim().split(/\s+/).map(Number); if (Math.abs(c[0] - E) < 1e-9) return c[1]; } return NaN; };
+  const xcomWater = 0.111898 * cohAt(1, 0.03) + 0.888102 * cohAt(8, 0.03), engWater = M.water.muX(0.03) / M.water.rho * M.water.pRx(0.03);
+  check('water coherent coefficient at 30 keV against XCOM (4.694e-2 cm2/g), 0.1 %', Math.abs(engWater / 4.694e-2 - 1) < 0.001 && Math.abs(engWater / xcomWater - 1) < 0.001, 'engine ' + f(engWater) + ', XCOM mixture ' + f(xcomWater) + ' cm2/g');
+  // (b) a water whose every interaction is coherent books no kerma and no dose, and every photon leaves with its energy
+  const m = M.water, keep = { pC: m.pC, pP: m.pP, pR: m.pR, pCx: m.pCx, pPx: m.pPx, pRx: m.pRx };
+  m.pC = new Float64Array(m.pC.length); m.pP = new Float64Array(m.pP.length); m.pR = new Float64Array(m.pR.length).fill(1);
+  m.pCx = () => 0; m.pPx = () => 0; m.pRx = () => 1;
+  try {
+    const n = 2000, E = 1, W = B.createWorld(40, 40, 0.5, { kerma: true }); W.mat.fill(m.index); B.seed(7); B.run(W, { q: 0, E, x: 0.001, y: 10, width: 4 }, n);
+    const sum = a => Array.from(a).reduce((s, v) => s + v, 0), out = sum(W.esc);
+    check('all-coherent water: no dose, no kerma', sum(W.edep) === 0 && sum(W.kerma) === 0, 'dose ' + sum(W.edep) + ', kerma ' + sum(W.kerma));
+    check('all-coherent water: every photon leaves with its energy', Math.abs(out / (n * E) - 1) < 1e-9, 'escaped ' + f(out) + ' MeV of ' + n * E);
+  } finally { Object.assign(m, keep); }
+}
+
 console.log(failures ? `\n${failures} CHECK(S) FAILED` : '\nall checks passed');
 process.exit(failures ? 1 : 0);

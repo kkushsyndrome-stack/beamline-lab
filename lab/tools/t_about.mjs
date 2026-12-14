@@ -114,7 +114,7 @@ console.log('\n--- beam validation rows are read lazily ---');
 console.log('\n--- limits, sources, instructors ---');
 app.visit('about-limits'); t = txt();
 check('limits: slice geometry and the factor of two', /about twice its width/.test(t));
-check('limits: no Rayleigh, no fluorescence', /no Rayleigh scattering and no fluorescence/.test(t));
+check('limits: coherent scattering sampled with approximate angles, no fluorescence', /Coherent [(]Rayleigh[)] scattering is sampled as a change of direction with no energy transfer[^.]*approximate angular distribution[^.]*and there is no fluorescence/.test(t));
 check('limits: condensed history and the Fano bias', /condensed-history/.test(t) && /bias of about 2% \(gas reading low\) for a 6 mm cavity/.test(t));
 check('limits: protons without neutrons', /no neutrons/.test(t));
 check('limits: generic beam models', /not any one manufacturer/.test(t));

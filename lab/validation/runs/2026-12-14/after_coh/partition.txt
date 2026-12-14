@@ -1,0 +1,52 @@
+# partition_check.mjs  2026-12-14T07:28:07.903Z  node v24.19.0  HEAD 62f4ff4 with uncommitted engine change
+# cm2/g. Engine values exact at E (muX, pCx, pPx, pRx); photo = mu - KN - pair - coh. XCOM: incoh, pair_total, coh, photo, total.
+
+water
+  E(MeV)  | engine: KN        pair       coh        photo      total     | XCOM: incoh      pair       coh        photo      total
+  0.03    |   1.997e-1   0.000e+0   4.694e-2   1.289e-1   3.756e-1 |   1.829e-1   0.000e+0   4.694e-2   1.457e-1   3.756e-1
+  0.1     |   1.647e-1   0.000e+0   5.349e-3   6.367e-4   1.707e-1 |   1.626e-1   0.000e+0   5.349e-3   2.763e-3   1.707e-1
+  1       |   7.060e-2   0.000e+0   5.627e-5   6.180e-5   7.072e-2 |   7.066e-2   0.000e+0   5.627e-5   3.680e-6   7.072e-2
+  10      |   1.704e-2   5.094e-3   5.630e-7   5.110e-5   2.219e-2 |   1.711e-2   5.090e-3   5.630e-7   1.386e-7   2.219e-2
+
+lead
+  E(MeV)  | engine: KN        pair       coh        photo      total     | XCOM: incoh      pair       coh        photo      total
+  0.03    |   1.424e-1   0.000e+0   1.377e+0   2.880e+1   3.032e+1 |   8.228e-2   0.000e+0   1.377e+0   2.886e+1   3.032e+1
+  0.1     |   1.174e-1   0.000e+0   2.128e-1   5.219e+0   5.549e+0 |   9.894e-2   0.000e+0   2.128e-1   5.237e+0   5.549e+0
+  1       |   5.034e-2   0.000e+0   2.991e-3   1.769e-2   7.102e-2 |   4.993e-2   0.000e+0   2.991e-3   1.810e-2   7.102e-2
+  10      |   1.215e-2   3.741e-2   3.078e-5   1.266e-4   4.972e-2 |   1.219e-2   3.698e-2   3.078e-5   5.203e-4   4.972e-2
+
+bone
+  E(MeV)  | engine: KN        pair       coh        photo      total     | XCOM: incoh      pair       coh        photo      total
+  0.03    |   1.852e-1   0.000e+0   9.080e-2   1.055e+0   1.331e+0 |   1.629e-1   0.000e+0   9.080e-2   1.077e+0   1.331e+0
+  0.1     |   1.528e-1   0.000e+0   1.121e-2   2.154e-2   1.855e-1 |   1.493e-1   0.000e+0   1.121e-2   2.506e-2   1.855e-1
+  1       |   6.548e-2   0.000e+0   1.234e-4   6.052e-5   6.566e-2 |   6.550e-2   0.000e+0   1.234e-4   3.898e-5   6.566e-2
+  10      |   1.581e-2   7.327e-3   1.236e-6   4.711e-6   2.314e-2 |   1.586e-2   7.278e-3   1.236e-6   1.379e-6   2.314e-2
+
+changes against HEAD (max relative difference over the grid and 200 log-spaced energies, 0.01 to 20 MeV):
+  mu, pC, pP (grid) and muX, pCx, pPx (exact), all materials: 0
+
+materials with a density and their composition:
+  16 with a density; without comp: none
+
+coherent cut back (XCOM coh above mu - KN - pair), 400 log-spaced energies 0.01 to 20 MeV:
+  air        104 energies in 0.128-0.949 MeV; worst at 0.687 MeV: coherent cut by 64.59 % of coh = 0.0997 % of mu
+  water      105 energies in 0.121-0.914 MeV; worst at 0.700 MeV: coherent cut by 69.32 % of coh = 0.0953 % of mu
+  plastic    130 energies in 0.0753-0.931 MeV; worst at 0.700 MeV: coherent cut by 99.12 % of coh = 0.0881 % of mu
+  graphite   130 energies in 0.0768-0.949 MeV; worst at 0.700 MeV: coherent cut by 84.86 % of coh = 0.0888 % of mu
+  concrete   44 energies in 0.320-0.879 MeV; worst at 0.700 MeV: coherent cut by 24.40 % of coh = 0.0718 % of mu
+  aluminium  54 energies in 0.320-0.931 MeV; worst at 0.700 MeV: coherent cut by 20.41 % of coh = 0.0823 % of mu
+  iron       none
+  copper     none
+  lead       none
+  tungsten   none
+  detector   130 energies in 0.0753-0.931 MeV; worst at 0.700 MeV: coherent cut by 99.12 % of coh = 0.0881 % of mu
+  crystal    none
+  lung       101 energies in 0.128-0.914 MeV; worst at 0.700 MeV: coherent cut by 67.42 % of coh = 0.0921 % of mu
+  bone       8 energies in 0.648-0.741 MeV; worst at 0.700 MeV: coherent cut by 10.10 % of coh = 0.0327 % of mu
+  pmma       114 energies in 0.0965-0.914 MeV; worst at 0.700 MeV: coherent cut by 77.86 % of coh = 0.0851 % of mu
+  vapour     105 energies in 0.121-0.914 MeV; worst at 0.700 MeV: coherent cut by 69.32 % of coh = 0.0953 % of mu
+
+cone cosine c of the coherent model (and the angle acos c, degrees):
+  water element 0: 0.03 MeV 0.98904 (8.49)  0.1 MeV 0.99901 (2.55)  1 MeV 0.99999 (0.248)  10 MeV 1.00000 (0.0252)
+  water element 1: 0.03 MeV 0.95266 (17.7)  0.1 MeV 0.99468 (5.91)  1 MeV 0.99995 (0.590)  10 MeV 1.00000 (0.0600)
+  lead element 0: 0.03 MeV 0.83967 (32.9)  0.1 MeV 0.97667 (12.4)  1 MeV 0.99969 (1.43)  10 MeV 1.00000 (0.147)

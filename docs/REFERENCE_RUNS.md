@@ -10,14 +10,14 @@ Priority: **P1** BM-GEOM-001 and BM-MV-001 (D-05, D-08, D-09), BM-CO60-001 (D-07
 
 ## What the engine does
 
-A 2D grid uniform in z with 3D directions. Photon attenuation includes coherent (Rayleigh) scattering, but the engine books it as absorption: the photon is absorbed and its whole energy goes to kerma (D-03, `validation/runs/2026-12-14/kerma/REPORT.md`). There is no fluorescence; Compton is Klein-Nishina on free electrons; pair production above 1.022 MeV. Electrons: restricted Bethe loss, delta rays above 30 keV, discrete bremsstrahlung (screened Bethe-Heitler) above 10 keV, Highland multiple scattering, steps of at most 8 % loss. Photons below 10 keV and electrons below 30 keV (kinetic) stop on the spot (`lab/src/engine.js`).
+A 2D grid uniform in z with 3D directions. Photon attenuation includes coherent (Rayleigh) scattering, which the engine samples as a change of direction with no energy transfer. Its angles are approximate: atomic form factors are not carried, and each element uses the Thomson distribution inside a forward cone sized to reproduce the XCOM cross-section (header of `lab/src/engine.js`). Before 14 December 2026 the engine booked it as absorption (D-03, `validation/runs/2026-12-14/kerma/REPORT.md`). There is no fluorescence; Compton is Klein-Nishina on free electrons; pair production above 1.022 MeV. Electrons: restricted Bethe loss, delta rays above 30 keV, discrete bremsstrahlung (screened Bethe-Heitler) above 10 keV, Highland multiple scattering, steps of at most 8 % loss. Photons below 10 keV and electrons below 30 keV (kinetic) stop on the spot (`lab/src/engine.js`).
 
 ## Settings for every run
 
 | Item | Requirement |
 |---|---|
-| Run A, engine-matched | EGSnrc: bound Compton off, relaxation off, Bethe-Heitler bremsstrahlung; Rayleigh treated as absorption to match the engine (if the code cannot, say so). Rayleigh off is not matched: it attenuates less than the engine by coh/mu, about 3 % at 100 keV (a referee's approximate figure, not measured here). Geant4: no fluorescence if the list allows; same Rayleigh note |
-| Run B, best physics | Same, with Rayleigh, bound Compton, relaxation and NRC bremsstrahlung on; A to B shows what the engine omits or simplifies |
+| Run A, engine-matched | EGSnrc: bound Compton off, relaxation off, Bethe-Heitler bremsstrahlung; Rayleigh on, with a Thomson-like forward-peaked angular distribution if the code allows, since the engine samples coherent scattering with approximate angles and no energy transfer (if the code cannot match the angles, say so). Rayleigh off is not matched: it attenuates less than the engine by coh/mu, about 3 % at 100 keV (a referee's approximate figure, not measured here). Geant4: no fluorescence if the list allows; same Rayleigh note |
+| Run B, best physics | Same, with bound Compton, relaxation, Rayleigh with atomic form factors and NRC bremsstrahlung on; A to B shows what the engine omits or simplifies |
 | Cuts | EGSnrc: AE = ECUT = 0.541 MeV total (30 keV kinetic), AP = PCUT = 0.010 MeV. Geant4: cuts giving about 30 keV (electrons) and 10 keV (photons) in each material; report the thresholds |
 | Transport (recommended) | EGSnrc: EXACT boundary crossing, PRESTA-II, ESTEPE stated. Geant4: `G4EmStandardPhysics_option4` (TOPAS `g4em-standard_opt4`), step limits stated |
 | Density and I | Use the table below; if the code cannot, use its defaults and say so |

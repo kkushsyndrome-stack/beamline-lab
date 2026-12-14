@@ -260,11 +260,14 @@
     const c = Math.PI * RE2 / k * de / 3;
     return { total: s * c, transfer: st * c };
   }
-  /* The engine treats everything that is not Compton scattering as absorption, so coherent (Rayleigh) scattering
-   * deposits the photon's whole energy where it happens. At 30 to 60 keV in water that inflates the local dose by
-   * 30 to 45%. For the runs on this page the water table is therefore rebuilt without coherent scattering:
+  /* Before 14 Dec 2026 the engine treated everything that was not Compton scattering as absorption, so coherent
+   * (Rayleigh) scattering deposited the photon's whole energy where it happened, which inflated the local dose at
+   * 30 to 60 keV in water by 30 to 45%. The engine now samples coherent scattering (approximate angles, no energy
+   * transfer), but the default runs on this page still use a water table rebuilt without it:
    * photoelectric absorption = NIST mu_en/rho - Klein-Nishina energy transfer, total = that + Klein-Nishina. The
-   * tables are swapped in only while this page's own histories run, and put back at once; the engine is unchanged. */
+   * tables are swapped in only while this page's own histories run, and put back at once; the engine is unchanged.
+   * (Since 14 Dec 2026 the engine samples coherent scattering itself, from a share pR of its own total. The swapped
+   * tables already leave coherent out of the total, so pR is swapped to zero with them; the 'off' runs are as before.) */
   function waterTable() {
     const B = BL.B, e = B.MATS[BL.ID.water], n = B.EGRID.length;
     if (!e || !(e.mu instanceof Float64Array) || !(e.pC instanceof Float64Array) || e.mu.length !== n || e.pC.length !== n || !e.muEn || !e.zOverA) return null;
@@ -279,9 +282,9 @@
   }
   function swapped(job, fn) {
     if (!job.tab) return fn();
-    const e = BL.B.MATS[BL.ID.water], mu0 = e.mu, pC0 = e.pC;
-    e.mu = job.tab.mu; e.pC = job.tab.pC;
-    try { return fn(); } finally { e.mu = mu0; e.pC = pC0; }
+    const e = BL.B.MATS[BL.ID.water], mu0 = e.mu, pC0 = e.pC, pR0 = e.pR;
+    e.mu = job.tab.mu; e.pC = job.tab.pC; if (pR0) e.pR = new Float64Array(pR0.length);
+    try { return fn(); } finally { e.mu = mu0; e.pC = pC0; e.pR = pR0; }
   }
   /* A job: a water phantom from the surface down, a point source at the SSD, the beam as a strip STRIP times the
    * applicator diameter wide. o: { spec, diam, ssd, depth (12), margin (8), h (0.1), coherent ('off' | 'engine'),
@@ -311,12 +314,12 @@
     job.r0 = Math.max(0, Math.floor((yc - half) / hh + 1e-9)); job.r1 = Math.min(ny - 1, Math.ceil((yc + half) / hh - 1e-9) - 1);
     job.s1 = new Float64Array(nx); job.s2 = new Float64Array(nx); job.prev = new Float64Array(nx);
     // primary dose per history and per gram, cell by cell and at the surface, from the tables the transport uses
-    const mu = job.tab ? job.tab.mu : e.mu, pC = job.tab ? job.tab.pC : e.pC;
+    const mu = job.tab ? job.tab.mu : e.mu, pC = job.tab ? job.tab.pC : e.pC, pR = job.tab ? null : e.pR;   // swapped tables carry no coherent share
     const prim = new Float64Array(nx), pt = new Float64Array(nx);
     let p0 = 0;
     for (const l of lines) {
       const E = l[0], m = B.tab(mu, E), c = B.tab(pC, E), kn = kleinNishina(E * 1000);
-      const dep = l[1] / tot * E * (m / e.rho) * (1 - c + c * kn.transfer / kn.total) / wid;
+      const dep = l[1] / tot * E * (m / e.rho) * (1 - c - (pR ? B.tab(pR, E) : 0) + c * kn.transfer / kn.total) / wid;   // photoelectric + Compton transfer; coherent deposits nothing
       p0 += dep;
       for (let ix = 0; ix < nx; ix++) {
         const z1 = ix * hh, z2 = z1 + hh, zm = z1 + 0.5 * hh, g = (o.ssd / (o.ssd + zm)) * (o.ssd / (o.ssd + zm));
@@ -796,7 +799,7 @@
       const save = () => { try { BL.store.set('kv', st); } catch (e) { /* storage may be unavailable */ } };
       const wb = BL.ui.workbench({ id: 'kv', eyebrow: 'Beam lab', title: 'Kilovoltage', stageTitle: 'Photon spectrum of the beam', railTitle: 'Beam quality',
         purpose: 'Build a beam from a tube potential and filters, measure its half-value layer, see what it does in water, tissue and lead, and work through the dosimetry and the treatment time. Or enter your own HVL readings and in-air calibration readings.',
-        presets: { view: 'kv', current: arg }, limits: "" + "Limits of this page. The photon spectrum is a model (thick-target bremsstrahlung with anode self-absorption; the tungsten K lines are approximate). Attenuation and energy-absorption coefficients are the NIST tables. Dose in water comes from this program’s Monte Carlo engine, which is a two-dimensional slice (a strip beam stands in for a circular applicator), has no Rayleigh scattering and no fluorescence, and here lets every electron stop where it is made. At 30 to 100 keV in water that is a small error for dose (electron ranges are well under a millimetre), but it removes the electron effects at interfaces. Published values are quoted only where the project notes mark them as read, with their source.",
+        presets: { view: 'kv', current: arg }, limits: "" + "Limits of this page. The photon spectrum is a model (thick-target bremsstrahlung with anode self-absorption; the tungsten K lines are approximate). Attenuation and energy-absorption coefficients are the NIST tables. Dose in water comes from this program’s Monte Carlo engine, which is a two-dimensional slice (a strip beam stands in for a circular applicator), samples coherent (Rayleigh) scattering with approximate angles (the default runs here use a water table without it; the coherent option switches it on) and has no fluorescence, and here lets every electron stop where it is made. At 30 to 100 keV in water that is a small error for dose (electron ranges are well under a millimetre), but it removes the electron effects at interfaces. Published values are quoted only where the project notes mark them as read, with their source.",
         aboutMore: 'About the machines and the data', about: [h('p', { text: 'Kilovoltage tubes are not part of the named-linac set: the Varian and Elekta machines of the megavoltage pages are linear accelerators, and no published kilovoltage tube data is matched here. The beam qualities below are the published qualities of the dosimetry papers cited on each page, and a custom beam you build yourself.' }), BL.ui.notice({ id: 'kv-machnote' })] });
       root.appendChild(wb.root);
       W3.hint(wb, 'kv-try', 'drag the tube potential or add filtration on the Beam page and watch the spectrum harden and the half-value layer rise. Then measure an HVL yourself on the HVL page.');
@@ -945,7 +948,7 @@
           BL.field('Histories per quality', BL.seg('kv-mn', [[200000, '0.2 M'], [500000, '0.5 M'], [1000000, '1 M'], [2000000, '2 M']], st.mn, v => { st.mn = v; save(); render(); })),
           h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', id: 'kv-run', text: 'Run the Monte Carlo', on: { click: () => startDose(ids) } }), h('button', { type: 'button', class: 'btn quiet', id: 'kv-stop', text: 'Stop', on: { click: () => { stopRun(); MC.status = 'Stopped.'; drawDose(); } } })));
         const out = h('div', { class: 'stack', id: 'kv-doseout' });
-        body.appendChild(h('div', { class: 'stack' }, BL.card('Dose in water: the Monte Carlo engine', [ctl, h('p', { class: 'kv-note', text: 'A point source at the SSD irradiates a water phantom through a strip beam standing in for the applicator; the strip is about 0.44 times the applicator diameter so that it scatters like a circle. The engine has no Rayleigh scattering (so for these runs the water table is rebuilt without coherent scattering), no fluorescence, and is a 2D slice. Depth doses are given relative to the surface dose, which includes backscatter. Uncertainties are one standard error from the batches.' })]), out));
+        body.appendChild(h('div', { class: 'stack' }, BL.card('Dose in water: the Monte Carlo engine', [ctl, h('p', { class: 'kv-note', text: 'A point source at the SSD irradiates a water phantom through a strip beam standing in for the applicator; the strip is about 0.44 times the applicator diameter so that it scatters like a circle. The engine samples coherent (Rayleigh) scattering with approximate angles (the default runs use a water table rebuilt without it; the coherent option keeps it), has no fluorescence, and is a 2D slice. Depth doses are given relative to the surface dose, which includes backscatter. Uncertainties are one standard error from the batches.' })]), out));
         drawDose();
       }
       function startDose(ids) {

@@ -1,0 +1,4 @@
+N 8000: deviations % 2.01 0.73 1.56 1.51 1.67 1.67 1.23 0.90 0.77 1.03
+N 8000: mean 1.31 %, sd 0.44 %, distance from mean to the 2 % gate 1.6 sd, seeds failing 1 of 10, time 9 s
+N 32000: deviations % 1.70 1.35 1.27 1.09 1.01 1.28 1.09 1.18 1.28 1.43
+N 32000: mean 1.27 %, sd 0.20 %, distance from mean to the 2 % gate 3.7 sd, seeds failing 0 of 10, time 37 s

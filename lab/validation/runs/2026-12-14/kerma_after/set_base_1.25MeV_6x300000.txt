@@ -1,0 +1,17 @@
+command: node tools/kerma_study.mjs set 1.25 300000 base 6
+date: 2026-12-14T07:53:09.359Z
+node: v24.19.0
+seeds: 24 to 29  histories: 300000 per seed (1800000 in all)  variant: base  source E 1.2597 MeV (bin centre), geometry as test_lab.mjs
+time 32.1 s;  per-seed ratios: 0.9892 0.9976 0.9946 1.005 0.9888 1.007
+ratio (K-R)/ref, as the test                                    0.99714 +- 0.0032
+K / sum F*Em*mu_tr,eng (estimator agreement, expect 1)          1.0021 +- 0.0032
+decomposition (the coherent and predicted rows describe the engine before 14 Dec 2026 and are not printed for this engine):
+  absorption share beyond coh+photo (mu - KN - pair - coh - pe) -1.57 % +- 0.0013
+  Compton transfer, KN against XCOM incoherent                  0.0634 % +- 0.000092
+  pair, engine against XCOM                                     -0.00722 % +- 0.0000039
+  g* derived from XCOM and NIST mu_en (spectrum mean)           0.106 % +- 0.00015
+  g_eng = R/K booked by the engine                              0.181 % +- 0.0066
+absorption-branch share of K                                    1.58 % +- 0.013
+other candidates: bin average instead of bin centre (ref change)0.000538 % +- 0.0000064
+                  10 keV floor: F*E*mu_en in bins below 10 keV  0.00 % +- 0.0
+                  kerma of photons cut at PCUT (10 keV)         0.00000861 % +- 0.0000086

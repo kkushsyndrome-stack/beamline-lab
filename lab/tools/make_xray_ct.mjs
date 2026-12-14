@@ -28,10 +28,11 @@ function run(Ekev, diam, n) {
   for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) { const x = (ix + 0.5) * hh - xc, y = (iy + 0.5) * hh - yc; if (x * x + y * y <= R * R) W.mat[iy * nx + ix] = BL.ID.pmma; }
   W.ecut = 1;
   const beam = { q: 0, lines: [[Ekev / 1000, 1, 0]], x: 1e-7, y: yc, width: wid };
-  const e = B.MATS[BL.ID.pmma], mu0 = e.mu, pC0 = e.pC; if (TAB) { e.mu = TAB.mu; e.pC = TAB.pC; }
+  // the engine's coherent share (pR, since 14 Dec 2026) is zeroed with the swap: the swapped total leaves coherent out
+  const e = B.MATS[BL.ID.pmma], mu0 = e.mu, pC0 = e.pC, pR0 = e.pR; if (TAB) { e.mu = TAB.mu; e.pC = TAB.pC; if (pR0) e.pR = new Float64Array(pR0.length); }
   const batches = 20, per = Math.round(n / batches), rows = [];
   for (let b = 0; b < batches; b++) { B.run(W, beam, per); rows.push(Float64Array.from(W.edep)); }
-  e.mu = mu0; e.pC = pC0;
+  e.mu = mu0; e.pC = pC0; if (pR0) e.pR = pR0;
   // per-batch cumulative -> differences
   const cells = [];
   for (let b = 0; b < batches; b++) { const d = new Float64Array(nx * ny); for (let i = 0; i < d.length; i++) d[i] = rows[b][i] - (b ? rows[b - 1][i] : 0); cells.push(d); }

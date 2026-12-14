@@ -1,0 +1,27 @@
+command: node tools/coh_counterfactual.mjs <coh|nocoh> <part|thin|ir|skin> [histories] [seeds] | date: 2026-12-14 | node v24.19.0 | HEAD 62f4ff4 with uncommitted engine change
+'nocoh' sets every material's pR to zero: coherent events are then booked as absorption, as before the change (total mu, pC, pP unchanged).
+Output copied verbatim from the console.
+
+coh part: lead 0.6620 MeV: mu 1.260 /cm, pR 0.0592, pC 0.5570, mu_coh 0.0746 /cm, mu_coh*0.1cm 0.0075, mu_coh*2.2cm 0.164, mu*2.2cm 2.77
+coh part: lead 0.2058 MeV: mu 10.631 /cm, pR 0.0629, pC 0.0984, mu_coh 0.6685 /cm, mu_coh*0.1cm 0.0668, mu_coh*2.2cm 1.471, mu*2.2cm 23.39
+coh part: lead 0.2960 MeV: mu 4.715 /cm, pR 0.0738, pC 0.2050, mu_coh 0.3480 /cm, mu_coh*0.1cm 0.0348, mu_coh*2.2cm 0.766, mu*2.2cm 10.37
+coh part: lead 0.3085 MeV: mu 4.337 /cm, pR 0.0742, pC 0.2199, mu_coh 0.3220 /cm, mu_coh*0.1cm 0.0322, mu_coh*2.2cm 0.708, mu*2.2cm 9.54
+coh part: lead 0.3165 MeV: mu 4.129 /cm, pR 0.0742, pC 0.2199, mu_coh 0.3066 /cm, mu_coh*0.1cm 0.0307, mu_coh*2.2cm 0.674, mu*2.2cm 9.08
+coh part: lead 0.4681 MeV: mu 2.040 /cm, pR 0.0717, pC 0.4035, mu_coh 0.1463 /cm, mu_coh*0.1cm 0.0146, mu_coh*2.2cm 0.322, mu*2.2cm 4.49
+coh part: lead 0.4844 MeV: mu 1.929 /cm, pR 0.0717, pC 0.4035, mu_coh 0.1383 /cm, mu_coh*0.1cm 0.0138, mu_coh*2.2cm 0.304, mu*2.2cm 4.24
+coh part: lead 0.5886 MeV: mu 1.455 /cm, pR 0.0650, pC 0.5043, mu_coh 0.0946 /cm, mu_coh*0.1cm 0.0095, mu_coh*2.2cm 0.208, mu*2.2cm 3.20
+coh part: lead 0.6044 MeV: mu 1.404 /cm, pR 0.0650, pC 0.5043, mu_coh 0.0913 /cm, mu_coh*0.1cm 0.0091, mu_coh*2.2cm 0.201, mu*2.2cm 3.09
+coh part: lead 0.6125 MeV: mu 1.382 /cm, pR 0.0632, pC 0.5224, mu_coh 0.0873 /cm, mu_coh*0.1cm 0.0087, mu_coh*2.2cm 0.192, mu*2.2cm 3.04
+coh part: Ir-192, 2.2 cm lead: narrow-beam T with full mu / T with mu less coherent = 1 / 1.286
+coh part: water 0.050 MeV: pR 0.0839, pC 0.8314, photoelectric 0.0847
+coh part: water 0.100 MeV: pR 0.0308, pC 0.9657, photoelectric 0.0035
+coh part: water 0.150 MeV: pR 0.0149, pC 0.9851, photoelectric 0.0000
+coh part: water 0.200 MeV: pR 0.0080, pC 0.9920, photoelectric 0.0000
+coh part: water 0.300 MeV: pR 0.0037, pC 0.9963, photoelectric 0.0000
+coh part: water 0.350 MeV: pR 0.0019, pC 0.9981, photoelectric 0.0000
+nocoh thin: 80000 histories, 10 seeds: B 1.127 1.114 1.142 1.134 1.099 1.125 1.106 1.134 1.143 1.110; mean 1.1234, sd 0.0152, s.e. 0.0048  (4 s)
+coh thin: 80000 histories, 10 seeds: B 1.135 1.101 1.141 1.126 1.110 1.116 1.119 1.125 1.119 1.112; mean 1.1205, sd 0.0119, s.e. 0.0038  (4 s)
+nocoh ir: 60000 histories, 8 seeds: B 1.740 1.283 1.601 1.513 1.736 1.723 1.789 1.717; mean 1.6379, sd 0.1687, s.e. 0.0597  (9 s)
+coh ir: 60000 histories, 8 seeds: B 2.308 1.840 1.855 2.318 2.262 2.163 2.287 1.805; mean 2.1048, sd 0.2300, s.e. 0.0813  (9 s)
+coh skin: 400000 histories, seeds 24..33: side 2 cm 0.937 0.973 0.906 0.888 0.962 0.926 0.954 0.893 0.879 0.907 mean 0.9224 sd 0.0330 s.e. 0.0104; side 3 cm mean 0.8656 sd 0.0362; down 2 cm mean 0.9731 sd 0.0313  (40 s)
+nocoh skin: 400000 histories, seeds 24..33: side 2 cm 0.954 0.934 0.919 0.933 0.982 0.978 0.934 0.903 0.884 0.908 mean 0.9329 sd 0.0316 s.e. 0.0100; side 3 cm mean 0.8731 sd 0.0536; down 2 cm mean 0.9620 sd 0.0281  (40 s)

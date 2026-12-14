@@ -4,8 +4,9 @@
  * radial dose function is recovered by inverting the line-source dose (an Abel transform, smoothness-regularised).
  * g is normalised to 1 at 1 cm; se is the standard error over 8 independent chunks, each inverted separately.
  * Regenerate: node tools/t_brachy_gen.mjs ir192:8e6 co60:6e6 cs137:6e6 i125:6e6 pd103:6e6
- * Computed on 1 December 2026. These are NOT published tables. The engine has no Rayleigh scattering, which matters most
- * for iodine-125 and palladium-103. The Ir-192 curve agrees with the published fit to 1 to 2 percent to 8 cm (tools/t_brachy.mjs). */
+ * Computed on 1 December 2026, with the engine before 14 December 2026 (coherent scattering booked as absorption; the engine
+ * now samples it), so the tables predate that change and are to be regenerated (discrepancy D-14). These are NOT published
+ * tables. The old treatment matters most for iodine-125 and palladium-103. The Ir-192 curve agrees with the published fit to 1 to 2 percent to 8 cm (tools/t_brachy.mjs). */
 (function () {
   'use strict';
   const BL = window.BL;

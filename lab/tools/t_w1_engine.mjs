@@ -86,9 +86,10 @@ console.log('\n--- the limits and the check table ---');
   const page = hash => app.visit(hash).textContent;
   const t = page('data');
   const has = s => t.includes(s);
-  check('Data page: Rayleigh scattering counted as local absorption, with the sizes in water', has('Rayleigh scattering) is counted as absorbed') && has('water is 11% at 20 keV, 20% at 30 keV, 29% at 50 keV'));
-  check('Data page: bone, aluminium and lead are given', has('bone it is 6 to 18%') && has('aluminium 6 to 26%') && has('factor of 2.8 at 100 keV'));
-  check('Data page: fluorescence is not followed', has('fluorescence is not followed'));
+  // Since 14 December 2026 coherent scattering is sampled with no energy transfer (it used to be booked as absorption,
+  // and the page then gave the size of that excess in water, bone, aluminium and lead; those sizes no longer apply).
+  check('Data page: coherent scattering from XCOM, no energy transfer, approximate angles', has('Coherent (Rayleigh) scattering is taken from the NIST XCOM element tables') && has('no energy transfer') && has('atomic form factors are not carried'));
+  check('Data page: fluorescence is not followed', has('Fluorescence is not followed'));
   check('Data page: one fixed emission cone', has('one fixed cone'));
   check('Data page: backscatter values and no published comparison', has('0.009 backscattered electrons per incident electron on graphite, 0.062 on aluminium, 0.181 on copper and 0.37 on lead') && has('not been compared with a published table'));
   check('Data page: no single-scattering tail, trapped after 60 radians, stopping powers calculated, annihilation at rest',
