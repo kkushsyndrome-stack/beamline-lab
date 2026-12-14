@@ -214,12 +214,15 @@ Everything here is added to a view by `BL.gl.view` and is absent without WebGL 2
 
 ## 6. The views built on it
 
+Five views use the kit: the treatment room, the planning dose view, the CT volume, the proton tracks and the MR spins.
+
 | Section | View | Data shown |
 |---|---|---|
 | Treatment machines, view "3D room" (`#machines-room`, `-arc`, `-bev`) | generic C-arm linac, couch, phantom, lasers, light field, beam glow shaped by jaws or a generic 40-pair MLC fitted to the target, beam's-eye-view inset, collision check of boxes with a red warning, arc animation | geometry of this page (typical sizes); IEC 61217 scales as read by this program |
 | Planning system, panel "3D dose view" | isodose surfaces of the calculated dose (marching cubes), body and structures, beams, a slice plane that cuts the model away | the planning system's one slice, repeated over 16 cm along the couch and faded at the ends |
 | CT simulator, panel "The phantom in 3D" | MIP or composite ray marching; the window is the transfer function; cut planes; the scanned slice marked | the phantom's shapes at the CT numbers the scanner model predicts for each material (`expectedHU`) |
 | Proton and ion lab, tab "Tracks in 3D" (`#particles-tracks`) | the engine's tracks (protons and electrons glowing, photons dashed), replay in the engine's order, depth fade, relief of the energy deposited | `W.trace` of the engine for the first histories; `W.edep` of many more |
+| MR physics lab, part "Spins and signal" (`#mrphys-spins`, `#mrphys-spins-3d`; `src/mods/mrphys_spins.js`, `make3d` and `update3d`) | the fan of isochromats as lines from the origin with dots at their tips, the net magnetisation as an amber arrow with its label, the path of its tip, B1 as an arrow while a pulse is on, a disc and axes; the frame is the rotating or the laboratory one, and Play, step and speed drive it | the engine's Bloch simulation (`BL.mr.runner`, set up by `BL.mr.spins.plan`): a drawn subset of the simulated isochromats, their mean as the net magnetisation; nothing is drawn that the engine did not compute |
 
 ## 7. Testing and checking
 
@@ -228,3 +231,12 @@ closed and manifold on a random field), the matrix, camera and projection maths,
 section's 3D calculations, predictions and missions. In a browser, `BL.gl.views[0].snapshot('image/jpeg', 0.9)` returns
 the picture with its labels; check the console for shader messages (a failed shader logs `BL.gl <name> shader: ...` and
 the view falls back to null).
+
+### The browser tier
+
+The Node tests have no WebGL, so the pictures and the colour are checked in a real browser (Edge or Chrome, found by `tools/browser.mjs`; set `BL_BROWSER` to choose one; when none is found the checks skip with a note).
+
+- `node tools/t_gl.mjs --browser` builds the page if it is older than the kit's sources, then checks that data colours (`data: true`) reach the canvas unchanged beside a bright glowing beam (largest difference 2/255 allowed, and an unmarked patch must differ so the check can fail), on the default and the `?glbasic` path, after a lost and restored context, and the scene access and clips of the room and the tracks. `node tools/t_gl.mjs` runs it as a child.
+- `tools/browser.mjs` drives the browser over the DevTools protocol with Node's built-ins (no package). Its commands are `shot`, `frames`, `errors` and `probe`; its functions (`launch`, `openView`, `waitView`, `canvasPixels`, `frameTimes`) and the steps that reach each of the five views (`VIEWS`) are described in its header.
+- `tools/feature_probe.html` opens from disk and lists what the browser offers for the graphics (WebGL 2, float colour buffers, multisampling, the timer query, recording); `node tools/browser.mjs probe` prints it.
+- Frame times: `node tools/browser.mjs frames <view>`, or `?fps` in the address for the kit's own meter (`view.stats()`). The before and after figures of the upgrade are in `briefs/graphics_baseline/`.
