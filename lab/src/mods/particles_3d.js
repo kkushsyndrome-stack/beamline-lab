@@ -145,7 +145,7 @@
       const x = cv.getContext('2d'), im = x.createImageData(nx, ny), lut = ux.colormap('dose').lut;
       for (let k = 0; k < nx * ny; k++) { const q = Math.round(255 * Math.min(1, 0.12 + 0.88 * sm[k] / mx)); im.data[4 * k] = lut[3 * q]; im.data[4 * k + 1] = lut[3 * q + 1]; im.data[4 * k + 2] = lut[3 * q + 2]; im.data[4 * k + 3] = 255; }
       x.putImageData(im, 0, 0);
-      N.relief = view.mesh({ pos: new Float32Array(pos), nrm: new Float32Array(nrm), uv: new Float32Array(uv), idx: new Uint32Array(idx) }, { mode: 'litTex', texture: cv, alpha: 0.72, spec: [0.4, 40], rim: 0.25, order: 2, cull: false });
+      N.relief = view.mesh({ pos: new Float32Array(pos), nrm: new Float32Array(nrm), uv: new Float32Array(uv), idx: new Uint32Array(idx) }, { mode: 'litTex', texture: cv, alpha: 0.72, spec: [0.4, 40], rim: 0.25, order: 2, cull: false, data: true });
       const px = (at % nx + 0.5) * hh - L / 2, pz = (Math.floor(at / nx) + 0.5) * hh - Wd / 2;
       LB.peak = view.label(isP() ? 'Bragg peak' : 'Most energy left here', [px, Hh + 0.3, pz], { class: isP() ? 'lamp' : null, priority: 4 });
     }

@@ -107,6 +107,30 @@ CT volumes are grey with a faint warm tint for dense values. Hardware is neutral
 vendor's shape or colours. Labels are dark pills with 12 px text (`dim`, `lamp`, `warn`, `plain` variants); a label that
 would cover the inset or a label of higher priority moves a row or waits out of sight.
 
+### 5a. The post path, the data flag, instances and the meter (draft; to be finished)
+
+- **Two paths.** With float colour buffers (`EXT_color_buffer_float` or `_half_float`, checked once on a throwaway canvas by
+  `BL.gl.postCaps()`) a view draws into its own 4-sample target: attachment 0 RGBA16F colour (the same display-encoded values
+  as the 8-bit path, unclamped where light adds up), attachment 1 RGBA8 with the glow in rgb and the data mask in alpha. The kit
+  resolves both with `blitFramebuffer`, blurs the glow over five half-size steps (dual filter) and composes the canvas: decode,
+  add the bloom, tone curve, encode. That canvas asks for no antialias and no depth. `?glbasic` in the address, or
+  `BL.gl.basic = true` before a view is made, keeps the 8-bit path (the canvas's own multisampling, no bloom); so does a failed
+  post shader or target (logged as `BL.gl post ...`). `v.path()` says which.
+- **Bloom** comes only from glow: `mode: 'glow'` meshes (half weight), additive lines (`add: true`, unless `bloom: false`),
+  lasers, sprites. Never from a threshold, so white hardware does not glow. `bloom: 0..1` per view (default 0.6), `v.setBloom(k)`.
+- **Tone curve** (`BL.gl.tonemap(rgb)` on the CPU): the identity while the brightest linear channel is at or below 0.9; above,
+  a shoulder of the same slope towards 1, hue kept, very bright cores lean to white. White 1.0 shows at 249 of 255.
+- **`data: true`** on a material (volumes are data unless `data: false`): the exact sRGB encoding on both paths, no tone curve,
+  no bloom on those pixels (nor bleeding onto them). A flat data surface shows its colour-bar colour exactly; `t_gl.mjs`
+  checks it in a real browser. Set on the isodose shells, the planning slice texture and the particle lab's relief.
+- **Soft shadows**: 16 Poisson-disc samples turned per pixel, a normal offset of about a map texel and a small depth bias.
+- **`v.instances(g, material, { matrices } | { positions, scales }, colors)`**: one draw (`drawElementsInstanced`) of n copies,
+  each with its matrix (after the node's) and optional colour; `set` takes new instance data too; shadows, `show`, `remove`
+  and a lost context as other nodes. Translucent instances are not sorted among themselves. `BL.gl.instanceData` packs.
+- **Meter** (development only): `?fps` or `BL.gl.meter(true)` shows the draw time, the time between frames and the GPU time
+  (`EXT_disjoint_timer_query_webgl2`) on each view; `v.stats()` returns the recent figures.
+- Ambient occlusion: left out (the room's soft shadows and the hemisphere light already ground the hardware).
+
 ## 6. The views built on it
 
 | Section | View | Data shown |

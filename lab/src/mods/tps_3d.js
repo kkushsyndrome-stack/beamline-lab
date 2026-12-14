@@ -102,7 +102,7 @@
       for (const [L, mesh] of mm.levels) {
         if (!mesh.idx.length) continue;
         const rank = all.indexOf(L) / Math.max(1, all.length - 1), hot = L > 100 && st.rx.mode !== 'none';
-        N.shells.push(v.mesh(mesh, { color: BL.ui.isoColor(L, 100), emit: BL.ui.isoColor(L, 100), emitK: 0.2, alpha: hot ? 0.8 : 0.24 + 0.5 * rank * rank, spec: [0.55, 60], rim: 0.45, zfade: fade, order: 10 + L, cast: false, clip: true }));
+        N.shells.push(v.mesh(mesh, { color: BL.ui.isoColor(L, 100), emit: BL.ui.isoColor(L, 100), emitK: 0.2, alpha: hot ? 0.8 : 0.24 + 0.5 * rank * rank, spec: [0.55, 60], rim: 0.45, zfade: fade, order: 10 + L, cast: false, clip: true, data: true }));
       }
       M.ref = mm.ref;
     }
@@ -154,7 +154,7 @@
       if (S.plane === 'transverse') { const z = clamp(S.pos, -LEN / 2, LEN / 2); geom = gl3.geo.plane(w, hh, 1, 1); M4 = m4.chain(m4.T(0, 0, z), m4.RX(Math.PI / 2)); pl = [0, 0, 1, -z - 0.01]; }
       else if (S.plane === 'coronal') { const y = clamp(S.pos, -hh / 2, hh / 2); geom = gl3.geo.plane(w, LEN, 1, 1); M4 = m4.T(0, y, 0); pl = [0, 1, 0, -y - 0.01]; }
       else { const x = clamp(S.pos, -w / 2, w / 2); geom = gl3.geo.plane(hh, LEN, 1, 1); M4 = m4.chain(m4.T(x, 0, 0), m4.RZ(Math.PI / 2)); pl = [1, 0, 0, -x - 0.01]; }
-      N.plane = v.mesh(geom, { mode: 'tex', texture: tex, transform: M4, cull: false, cast: false });
+      N.plane = v.mesh(geom, { mode: 'tex', texture: tex, transform: M4, cull: false, cast: false, data: true });
       v.setClip(pl);
     }
     // ---- update: called by the planning system after anything changes; cheap when nothing that matters has

@@ -9,10 +9,13 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 const here = dirname(fileURLToPath(import.meta.url));
 const MODS = ['mods/a_beams.js', 'mods/a_machines.js', 'mods/machines.js', 'mods/ct.js', 'mods/tps.js', 'mods/tps_3d.js', 'mods/tps_calc.js', 'mods/particles.js', 'mods/particles_3d.js'];
-const app = boot({ mods: MODS, quiet: true });
 let fails = 0, n = 0;
 const ok = (c, msg, extra) => { n++; if (!c) { fails++; console.log('FAIL  ' + msg + (extra !== undefined ? '  (' + extra + ')' : '')); } };
 const near = (a, b, tol, msg) => { n++; if (!(Math.abs(a - b) <= tol)) { fails++; console.log('FAIL  ' + msg + ': got ' + a + ', want ' + b + ' +/- ' + tol); } };
+// section 10 (the real browser) runs as `node tools/t_gl.mjs --browser`, a child of this test: the Node stand-in below replaces
+// globals (Event and others) that Node's own WebSocket needs, so the two cannot share a process
+if (process.argv.includes('--browser')) { await browserColourCheck(); console.log('browser checks: ' + (n - fails) + ' of ' + n + ' passed'); process.exit(fails ? 1 : 0); }
+const app = boot({ mods: MODS, quiet: true });
 if (app.errors.length) { console.log(app.errors); process.exit(1); }
 const BL = app.BL, G = BL.gl, m4 = G.m4, v3 = G.v3;
 const errs = () => app.errors.length + app.consoleErrors.length;
@@ -21,7 +24,7 @@ const errs = () => app.errors.length + app.consoleErrors.length;
 const src = ['gl.js', 'mods/tps_3d.js', 'mods/particles_3d.js'].map(f => readFileSync(join(here, '..', 'src', f), 'utf8')).join('\n');
 ok(!/fetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|importScripts|new Image\(|https?:\/\//.test(src), 'the 3D sources make no network call and name no web address');
 ok(!/\b(A\x49|\x61rtificial intelligence|l\x61nguage model)\b/.test(src), 'no mention of A\x49');
-ok(readFileSync(join(here, '..', 'src', 'gl.js')).length < 120 * 1024, 'gl.js is under 120 KB (' + (readFileSync(join(here, '..', 'src', 'gl.js')).length / 1024).toFixed(1) + ' KB)');
+ok(readFileSync(join(here, '..', 'src', 'gl.js')).length < 150 * 1024, 'gl.js is under 150 KB (' + (readFileSync(join(here, '..', 'src', 'gl.js')).length / 1024).toFixed(1) + ' KB)');
 
 // ---- 1. without WebGL: supported() is false, view() is null, nothing throws
 ok(G.supported() === false, 'no WebGL 2 in the Node stand-in: supported() is false');
@@ -218,5 +221,123 @@ if (M) {
 }
 app.visit('home');
 ok(errs() === 0, 'no error logged anywhere (' + app.errors.length + ' load or page errors, ' + app.consoleErrors.length + ' console errors)', app.consoleErrors.slice(0, 2).join(' | '));
+
+// ---- 9. the post path's maths: the tone curve, the shadow kernel, instance packing, the switches
+{
+  const T = G.tonemap, K = G.TONE_KNEE;
+  let idMax = 0;
+  for (let i = 0; i <= 200; i++) for (const hue of [[1, 1, 1], [1, 0.4, 0.1], [0.2, 0.5, 1], [0, 1, 0]]) {
+    const s = K * i / 200, c = hue.map(x => x * s), o = T(c);
+    for (let k = 0; k < 3; k++) idMax = Math.max(idMax, Math.abs(o[k] - c[k]));
+  }
+  ok(idMax < 1e-12, 'tone curve: the identity while the brightest channel is at or below the knee (' + K + '); largest change ' + idMax);
+  let mono = true, bounded = true, prev = [0, 0, 0], cont = 0;
+  for (const hue of [[1, 1, 1], [1, 0.62, 0.2], [0.3, 0.6, 1]]) {
+    prev = [0, 0, 0];
+    for (let i = 1; i <= 4000; i++) {
+      const s = i / 200, o = T(hue.map(x => x * s));
+      for (let k = 0; k < 3; k++) { if (o[k] < prev[k] - 1e-12) mono = false; if (o[k] > 1 + 1e-12 || o[k] < 0) bounded = false; }
+      prev = o;
+    }
+    const a = T(hue.map(x => x * K)), b = T(hue.map(x => x * (K + 1e-6)));
+    cont = Math.max(cont, Math.max(...[0, 1, 2].map(k => Math.abs(b[k] - a[k]))) / 1e-6);
+  }
+  ok(mono, 'tone curve: every channel rises (or holds) as the light gets brighter, up to 20 times white');
+  ok(bounded, 'tone curve: never above 1 nor below 0');
+  ok(cont < 1.001, 'tone curve: meets the identity with the same slope at the knee (slope ' + cont.toFixed(4) + ')');
+  const w1 = T([1, 1, 1])[0], core = T([6, 3, 1]);
+  ok(w1 > 0.94 && w1 < 0.96, 'tone curve: white (1.0) shows at ' + w1.toFixed(3) + ' (display ' + Math.round(255 * Math.pow(w1, 1 / 2.2)) + ' of 255)');
+  ok(core[0] > 0.98 && core[2] / core[0] > 1 / 6 + 0.05, 'tone curve: an overbright amber core leans towards white (' + core.map(x => x.toFixed(3)).join(', ') + ')');
+  const pd = G.poisson(16, 7);
+  let dmin = Infinity, rmax = 0, cx = 0, cy = 0;
+  for (let i = 0; i < pd.length; i++) { rmax = Math.max(rmax, Math.hypot(pd[i][0], pd[i][1])); cx += pd[i][0] / 16; cy += pd[i][1] / 16; for (let j = 0; j < i; j++) dmin = Math.min(dmin, Math.hypot(pd[i][0] - pd[j][0], pd[i][1] - pd[j][1])); }
+  ok(pd.length === 16 && rmax <= 1, 'shadow kernel: 16 points inside the unit disc (farthest ' + rmax.toFixed(3) + ')');
+  ok(dmin > 0.3, 'shadow kernel: no two points closer than 0.3 (closest ' + dmin.toFixed(3) + ')');
+  ok(Math.hypot(cx, cy) < 0.15, 'shadow kernel: centred (centroid ' + Math.hypot(cx, cy).toFixed(3) + ' from the middle)');
+  ok(JSON.stringify(G.poisson(16, 7)) === JSON.stringify(pd), 'shadow kernel: the same points every time');
+  const I1 = G.instanceData({ positions: [[1, 2, 3], [4, 5, 6]], scales: [2, 3], colors: ['#ff0000', [0, 0, 1]] });
+  ok(I1.n === 2 && I1.mat.length === 32 && I1.mat[12] === 1 && I1.mat[13] === 2 && I1.mat[14] === 3 && I1.mat[28] === 4 && I1.mat[0] === 2 && I1.mat[5] === 2 && I1.mat[16] === 3 && I1.mat[26] === 3 && I1.mat[15] === 1 && I1.mat[31] === 1, 'instances: positions and one scale each pack into column-major matrices');
+  ok(I1.col.length === 8 && near0(I1.col[0] - 1) && I1.col[1] === 0 && near0(I1.col[6] - 1) && I1.col[3] === 1, 'instances: colours (any form col() takes) become linear RGB with a = 1');
+  const I2 = G.instanceData({ positions: new Float32Array([0, 0, 0, 1, 1, 1, 2, 2, 2]), scales: new Float32Array([1, 2, 3, 4, 5, 6, 7, 8, 9]) });
+  ok(I2.n === 3 && I2.mat[16] === 4 && I2.mat[21] === 5 && I2.mat[26] === 6 && I2.col === null, 'instances: flat arrays and per-axis scales; no colours means none');
+  const M3 = new Float32Array(48); M3.set(m4.T(7, 8, 9), 16);
+  const I3 = G.instanceData({ matrices: M3, colors: new Float32Array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]) });
+  ok(I3.n === 3 && I3.mat[28] === 7 && I3.mat !== M3 && Math.abs(I3.col[4] - 0.4) < 1e-7 && I3.col[7] === 1, 'instances: matrices are copied as given; a Float32Array of colours is taken as linear');
+  ok(G.urlFlag('?glbasic', 'glbasic') && G.urlFlag('?fps&glbasic', 'glbasic') && !G.urlFlag('?glbasics', 'glbasic') && !G.urlFlag('?x=glbasic', 'glbasic') && !G.urlFlag('', 'glbasic'), 'the ?glbasic switch: a whole word after ? or &');
+  ok(G.basic === false && G.meterOn === false, 'no switch in the address here: not forced to the 8-bit path, no meter');
+  ok(G.pickPath(true, false, { samples: 4 }) === 'hdr' && G.pickPath(true, true, { samples: 4 }) === 'basic' && G.pickPath(true, false, null) === 'basic' && G.pickPath(false, false, { samples: 4 }) === 'none', 'path choice: HDR with float buffers; 8-bit when forced or without them; none without WebGL 2');
+  ok(G.postCaps() === null, 'no WebGL here: the post path reports no capability and nothing throws');
+  ok(G.meter(true) === true && G.meter(false) === false, 'meter(on) switches the frame-time overlay without a view');
+}
+function near0(x) { return Math.abs(x) < 1e-6; }
+
+// ---- 10. in a real browser (Edge or Chrome, if found): colour-mapped data shows exactly the colour of its colour bar on both
+// paths, even beside a bright glowing beam; a patch of the same colour that is not marked as data shows what the mask prevents
+{
+  const { spawnSync } = await import('node:child_process');
+  const run = () => spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--browser'], { cwd: join(here, '..'), encoding: 'utf8', timeout: 240000 });
+  let r = run();
+  if (r.status !== 0 && /timed out|ETIMEDOUT/i.test(String(r.error || '') + r.stdout)) r = run();      // a busy machine: once more
+  for (const line of String(r.stdout || '').split('\n')) if (line.trim() && !/^browser checks:/.test(line)) console.log(line);
+  const m = /browser checks: (\d+) of (\d+) passed/.exec(r.stdout || '');
+  n += m ? +m[2] : 1; if (!m) { fails++; console.log('FAIL  the browser checks did not finish  (' + (r.error ? r.error.message : 'exit ' + r.status) + ' ' + String(r.stderr || '').slice(0, 300) + ')'); } else fails += +m[2] - +m[1];
+}
+async function browserColourCheck() {
+  let B;
+  try { B = await import('./browser.mjs'); } catch (e) { console.log('skip  the browser colour check: tools/browser.mjs is not usable (' + e.message + ')'); return; }
+  if (!B.findBrowser()) { console.log('skip  the browser colour check: no Edge or Chrome found'); return; }
+  const { statSync, existsSync } = await import('node:fs');
+  const { spawnSync } = await import('node:child_process');
+  const page = join(here, '..', 'beamline-lab.html');
+  const newest = ['gl.js', 'ui.js', 'core.js'].map(f => statSync(join(here, '..', 'src', f)).mtimeMs).reduce((a, b) => Math.max(a, b), 0);
+  if (!existsSync(page) || statSync(page).mtimeMs < newest) spawnSync(process.execPath, [join(here, '..', 'build.mjs')], { cwd: join(here, '..'), stdio: 'ignore' });
+  let S;
+  try {
+    S = await B.launch({ width: 1000, height: 800, dpr: 1 });
+    for (const q of ['', 'glbasic']) {
+      await S.open(page + (q ? '?' + q : ''), '');
+      if (!(await S.eval('!!(BL.gl && BL.gl.supported())'))) { console.log('skip  the browser colour check' + (q ? ' (?' + q + ')' : '') + ': the page reports no WebGL 2'); continue; }
+      const r = await S.eval(`(() => {
+        const G = BL.gl, box = document.createElement('div');
+        box.style.cssText = 'position:fixed;left:0;top:0;width:900px;z-index:99999;background:#000';
+        document.body.appendChild(box);
+        const v = G.view(box, { id: 't-colour-view', aspect: 0.5, minH: 300, maxH: 600, radius: 30, hint: false, vignette: 0, camera: { target: [2, 0, 0], dist: 62, yaw: 0, pitch: 89, fov: 40, maxPitch: 89.5 } });
+        const maps = ['dose', 'hot'], cols = 9, out = [];
+        maps.forEach((name, row) => {
+          const f = BL.ui.colormap(name), z = row === 0 ? -5 : 5;
+          for (let i = 0; i < cols; i++) { const c = f(i / (cols - 1)), x = -16 + 4 * i; v.mesh(G.geo.plane(3.2, 3.2), { mode: 'flat', color: c, data: true, transform: G.m4.T(x, 0, z) }); out.push({ map: name, t: i / (cols - 1), want: c, p: [x, 0, z] }); }
+        });
+        const ctl = BL.ui.colormap('dose')(0.5);
+        v.mesh(G.geo.plane(3.2, 3.2), { mode: 'flat', color: ctl, transform: G.m4.T(20, 0, -5) });
+        // the beam: a glowing volume between the rows and bright glowing lines on top of each other (well over white)
+        v.mesh(G.geo.cylinder(1.2, 1.2, 44, 32), { mode: 'glow', color: '--lamp', alpha: 1, transform: G.m4.chain(G.m4.T(2, 0.5, 0), G.m4.RZ(Math.PI / 2)) });
+        const s = G.segs(), lamp = G.col('--lamp'); for (let k = 0; k < 6; k++) s.add([-20, 0.6, 0], [24, 0.6, 0], lamp, 1, 10);
+        v.lines(s.done(), { add: true, glow: 1 });
+        v.renderNow();
+        const k = v.dpr, pts = out.map(o => { const q = v.project(o.p); return [Math.round(q[0] * k), Math.round(q[1] * k)]; });
+        const cq = v.project([20, 0, -5]);
+        return { idx: G.views.indexOf(v), path: v.path(), w: v.canvas.width, h: v.canvas.height, out: out, pts: pts, ctl: { want: ctl, px: [Math.round(cq[0] * k), Math.round(cq[1] * k)] }, beam: (q => [Math.round(q[0] * k), Math.round(q[1] * k)])(v.project([2, 0.5, 0])) };
+      })()`);
+      const px = await S.canvasPixels(r.idx, 0, 0, r.w, r.h), at = (x, y) => { const o = 4 * (y * px.width + x); return [px.data[o], px.data[o + 1], px.data[o + 2]]; };
+      let worst = 0, where = '';
+      r.out.forEach((o, i) => {
+        const [x, y] = r.pts[i];
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+          const got = at(x + dx, y + dy), d = Math.max(...[0, 1, 2].map(c => Math.abs(got[c] - o.want[c])));
+          if (d > worst) { worst = d; where = o.map + ' at ' + o.t.toFixed(3) + ': got ' + got.join(',') + ', colour bar ' + o.want.join(','); }
+        }
+      });
+      const beam = at(r.beam[0], r.beam[1]), ctlGot = at(r.ctl.px[0], r.ctl.px[1]), ctlD = Math.max(...[0, 1, 2].map(c => Math.abs(ctlGot[c] - r.ctl.want[c])));
+      const label = q ? '?' + q + ' (the 8-bit path)' : 'the default path (' + r.path + ')';
+      ok(r.path === (q ? 'basic' : r.path), label + ': the view takes the path asked for', r.path);
+      ok(beam[0] > 150, label + ': the beam is drawn and bright (' + beam.join(',') + ')');
+      ok(worst <= 2, label + ': every patch of the dose and hot maps shows its colour-bar colour within 2/255 beside the glowing beam', where);
+      console.log('      browser colour check, ' + label + ': ' + r.out.length + ' patches, largest difference ' + worst + '/255; an unmarked patch of the same colour differs by ' + ctlD + '/255' + (where ? ' (worst: ' + where + ')' : ''));
+      const er = S.errors().filter(e => /BL\.gl|shader|WebGL|GL_/i.test(e));
+      ok(er.length === 0, label + ': no shader or WebGL message in the console', er.slice(0, 2).join(' | '));
+    }
+  } catch (e) { ok(false, 'the browser colour check ran', e.message); }
+  finally { if (S) await S.close(); }
+}
 console.log((fails ? 'FAILED ' + fails + ' of ' : 'ok: all ') + n + ' checks of the 3D kit and views.');
 process.exit(fails ? 1 : 0);
