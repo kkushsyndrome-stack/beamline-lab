@@ -329,7 +329,7 @@
       BL.clear(el);
       if (o.title) el.appendChild(h('div', { class: 'ui-menu-title', 'aria-hidden': 'true', text: o.title }));
       for (const it of (typeof o.items === 'function' ? o.items() : o.items) || []) {
-        const b = h(it.href ? 'a' : 'button', { class: 'ui-menu-item', role: 'menuitem', tabindex: '-1', href: it.href || null, type: it.href ? null : 'button', 'aria-current': it.current ? 'true' : null, 'data-preset': it.preset !== undefined && it.preset !== null ? String(it.preset) : null },
+        const b = h(it.href ? 'a' : 'button', { id: it.id || null, class: 'ui-menu-item', role: 'menuitem', tabindex: '-1', href: it.href || null, type: it.href ? null : 'button', 'aria-current': it.current ? 'true' : null, 'data-preset': it.preset !== undefined && it.preset !== null ? String(it.preset) : null },
           h('span', null, h('span', { class: 'ui-menu-label', text: it.label }), it.sub ? h('span', { class: 'ui-menu-sub', text: it.sub }) : null));
         b.addEventListener('click', ev => { close(false); if (it.onSelect) it.onSelect(ev); });
         el.appendChild(b);
@@ -388,10 +388,13 @@
   // ready-made set-ups of a section. Each chip is a link to #view-id with the id view-preset-id and data-preset. The chips sit
   // on one line: those that do not fit move into a "More set-ups (n)" menu (the current one always stays in sight). On a phone
   // (below 768 px) the line gives way to one "Set-ups (n)" button that opens the whole list. wrap: true shows every chip,
-  // wrapping onto more lines, at every width. nav.setCurrent(id) marks another set-up; nav.fit() measures again.
+  // wrapping onto more lines, at every width. menu: true (the workbench head) keeps the links in the page, out of sight, and shows
+  // one button beside the title, named for the current set-up (else "Set-ups (n)"), that opens the list. nav.setCurrent(id)
+  // marks another set-up; nav.fit() measures again.
   ui.chips = function (o) {
     const view = o.view, list = o.items || (BL.PRESETS && BL.PRESETS[view]) || [], pre = o.idPrefix || view + '-preset-', nid = o.id || view + '-presets';
-    const nav = h('nav', { class: 'ui-chips' + (o.wrap ? ' is-wrap' : ''), id: nid, 'aria-label': o.ariaLabel || 'Ready-made set-ups' });
+    const asMenu = !!o.menu && !o.wrap;
+    const nav = h('nav', { class: 'ui-chips' + (o.wrap ? ' is-wrap' : '') + (asMenu ? ' is-menu' : ''), id: nid, 'aria-label': o.ariaLabel || 'Ready-made set-ups' });
     let current = o.current === undefined || o.current === null ? null : String(o.current);
     const go = (pid, ev) => {
       if (ev && (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button === 1)) return;      // a new tab or window keeps the link
@@ -403,22 +406,30 @@
       a.addEventListener('click', ev => go(p.id, ev));
       return a;
     });
-    const row = h('div', { class: 'ui-chips-row' }, chips);
+    const row = h('div', { class: 'ui-chips-row', hidden: asMenu ? true : null }, chips);
     const moreLabel = h('span', { text: 'More set-ups' });
     const more = h('button', { type: 'button', class: 'ui-chips-more', id: nid + '-more', hidden: true }, moreLabel, ui.icon('chevron-down', { size: 14 }));
-    const openBtn = h('button', { type: 'button', class: 'ui-chips-open', id: nid + '-open' }, ui.icon('layers', { size: 16 }), h('span', null, (o.title && o.title !== false ? o.title : 'Set-ups') + ' (' + list.length + ')'), ui.icon('chevron-down', { size: 14 }));
+    const countText = (o.title && o.title !== false ? o.title : 'Set-ups') + ' (' + list.length + ')';
+    const openText = h('span', { class: 'ui-chips-open-text' });
+    const openBtn = h('button', { type: 'button', class: 'ui-chips-open', id: nid + '-open' }, ui.icon('layers', { size: 16 }), openText, ui.icon('chevron-down', { size: 14 }));
+    const labelOpen = () => {
+      const cur = asMenu && current !== null ? list.find(p => String(p.id) === current) : null;
+      openText.textContent = cur ? cur.title : countText;
+      if (cur) { openBtn.setAttribute('aria-label', 'Set-ups (' + list.length + '): ' + cur.title); openBtn.title = 'Set-ups (' + list.length + '): ' + cur.title; } else { openBtn.removeAttribute('aria-label'); openBtn.removeAttribute('title'); }
+    };
+    labelOpen();
     const itemsOf = onlyHidden => chips.filter(c => !onlyHidden || c.classList.contains('is-over')).map(c => {
       const pid = c.getAttribute('data-preset'), p = list.find(x => String(x.id) === pid) || {};
       return { label: p.title || pid, sub: p.hint || null, href: '#' + view + '-' + pid, current: pid === current, preset: pid, onSelect: ev => go(p.id !== undefined ? p.id : pid, ev) };
     });
     ui.menu(more, { id: nid + '-menu', label: 'More set-ups', items: () => itemsOf(true) });
     ui.menu(openBtn, { id: nid + '-sheet', label: 'Set-ups', title: 'Set-ups', items: () => itemsOf(false) });
-    if (o.title !== false) nav.appendChild(h('span', { class: 'ui-chips-title', text: o.title || 'Set-ups' }));
+    if (o.title !== false && !asMenu) nav.appendChild(h('span', { class: 'ui-chips-title', text: o.title || 'Set-ups' }));
     nav.appendChild(row); nav.appendChild(more); nav.appendChild(openBtn);
     if (!list.length) nav.hidden = true;
     // keep what fits on one line; the rest goes into the menu (measured in the browser: on resize, and when the fonts arrive)
     function fit() {
-      if (o.wrap || !nav.isConnected || !row.offsetParent) return;
+      if (o.wrap || asMenu || !nav.isConnected || !row.offsetParent) return;
       for (const c of chips) c.classList.remove('is-over');
       more.hidden = true;
       if (row.scrollWidth <= row.clientWidth + 1) return;
@@ -436,9 +447,9 @@
     nav.setCurrent = c => {
       current = c === undefined || c === null ? null : String(c);
       for (const b of chips) { if (b.getAttribute('data-preset') === current) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
-      fit();
+      labelOpen(); fit();
     };
-    if (!o.wrap) {
+    if (!o.wrap && !asMenu) {
       // refitted on the next frame: refitting inside the observer changes the row it observes (a "ResizeObserver loop" error)
       let fitFrame = 0;
       try { if (window.ResizeObserver) new ResizeObserver(() => { if (!fitFrame) fitFrame = requestAnimationFrame(() => { fitFrame = 0; fit(); }); }).observe(nav); } catch (e) { /* the chips still work, all on view */ }
@@ -447,19 +458,36 @@
     return nav;
   };
 
-  // notice({ id, textId, text, summary, open, class }): the statement about named machines as one quiet line, "Named machines
-  // are teaching models matched to published data. About these data", that opens the full text (BL.machines.notice) in place.
-  // The full text stays in the page (id textId, default id-text), so it can be found and read by assistive technology.
+  // notice({ id, textId, text, class }): the statement about named machines as ONE quiet line beside the machine picker: "Matched to
+  // published data, not the manufacturer's; not affiliated with or endorsed by any manufacturer." and a link, "About these data", to the full statement
+  // (BL.machines.notice) on the About page (section about-machines). The line is always visible and never folded. The element with
+  // id textId (default id-text) holds the line's text. A caller's own text (not the machines statement itself) replaces the line.
+  const NOTICE_LINE = 'Matched to published data, not the manufacturer’s; not affiliated with or endorsed by any manufacturer.';
   ui.notice = function (o) {
     o = o || {};
     const id = o.id || uid('notice');
-    const text = o.text !== undefined && o.text !== null ? String(o.text) : (BL.machines && BL.machines.notice) || 'Machine names are used only to say which published data a model is matched to. This program is not affiliated with or endorsed by any manufacturer, and the numbers are not the manufacturers’ data.';
-    const d = h('details', { class: 'ui-notice' + (o.class ? ' ' + o.class : ''), id: id },
-      h('summary', { id: id + '-summary' }, ui.icon('info', { size: 16, class: 'ui-notice-icon' }),
-        h('span', { class: 'ui-notice-line' }, (o.summary || 'Named machines are teaching models matched to published data.') + ' ', h('span', { class: 'ui-notice-more', 'aria-hidden': 'true' }))),
-      h('p', { class: 'ui-notice-text', id: o.textId || id + '-text', text: text }));
-    if (o.open) { d.open = true; d.setAttribute('open', ''); }
-    return d;
+    const own = o.text !== undefined && o.text !== null && String(o.text) !== String((BL.machines && BL.machines.notice) || '') ? String(o.text) : null;
+    const link = h('a', { class: 'ui-notice-more', href: '#about', id: id + '-link' }, 'About these data');
+    link.addEventListener('click', ev => {
+      if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button === 1) return;
+      ev.preventDefault(); BL.go('about');
+      let tries = 0;
+      const find = () => { const t = document.getElementById('about-machines'); if (t && t.scrollIntoView) { try { t.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) { /* the page is open anyway */ } } else if (++tries < 12) requestAnimationFrame(find); };
+      requestAnimationFrame(find);
+    });
+    return h('p', { class: 'ui-notice' + (o.class ? ' ' + o.class : ''), id: id },
+      ui.icon('info', { size: 16, class: 'ui-notice-icon' }),
+      h('span', { class: 'ui-notice-line' }, h('span', { id: o.textId || id + '-text', text: own || NOTICE_LINE }), ' ', link));
+  };
+  // hint(content, { id }): one quiet line of guidance (no box, no fill), for under the stage. el.set(content) replaces the text.
+  ui.hint = function (content, o) {
+    o = o || {};
+    const text = h('span', { class: 'ui-hintline-text' });
+    const el = h('p', { class: 'ui-hintline' + (o.class ? ' ' + o.class : ''), id: o.id || null }, ui.icon('info', { size: 14, class: 'ui-hintline-icon' }), text);
+    const put = c => { if (c === undefined || c === null || c === false) return; if (Array.isArray(c)) c.forEach(put); else text.appendChild(typeof c === 'object' && c.nodeType ? c : document.createTextNode(String(c))); };
+    el.set = c => { BL.clear(text); put(c); return el; };
+    el.set(content);
+    return el;
   };
   // badge(text, state): a small status chip; state 'good' | 'warn' | 'bad' | 'accent' | ''. Status chips carry an icon.
   ui.badge = function (text, state, o) {
@@ -696,12 +724,16 @@
   // ================================================================ the workbench layout
   // workbench({ id, eyebrow, title, purpose, presets: { view, current, items }, actions, railTitle, stageTitle, stage: 'screen' | 'surface',
   //   limits: 'one short paragraph', about: node(s), aboutTitle, railSide: 'left' })
-  // returns { root, head, rail, stage, toolbar, tiles, panels, about, chips }: put groups in rail, the picture in stage, ...
+  // returns { root, head, rail, stage, toolbar, tiles, panels, about, chips, hint, ... }: put groups in rail, the picture in stage, ...
+  // The head is short: eyebrow, then the title with the set-ups as one menu button beside it, then the purpose on one line
+  // ("Show more"). Missions are one quiet button at the right end of the stage toolbar; a slim bar shows only while one is
+  // under way. Under the stage is one line: wb.hint(content) on the left, "Results" and "Model limits" links on the right.
   ui.workbench = function (o) {
     o = o || {};
     const id = o.id || uid('wb');
-    const chips = o.presets ? ui.chips(Object.assign({ id: id + '-presets' }, o.presets)) : null;
-    // the purpose is clamped to two lines; "Show more" appears only when the text is longer than that (measured in the browser)
+    const wrapChips = !!(o.presets && o.presets.wrap);
+    const chips = o.presets ? ui.chips(Object.assign({ id: id + '-presets', menu: true }, o.presets)) : null;
+    // the purpose is clamped to one line; "Show more" appears only when the text is longer than that (measured in the browser)
     const purpose = o.purpose ? h('p', { class: 'wb-purpose is-clamped', id: id + '-purpose', text: o.purpose }) : null;
     const moreText = h('span', { text: 'Show more' });
     const more = purpose ? h('button', { type: 'button', class: 'wb-more', id: id + '-purpose-more', 'aria-expanded': 'false', 'aria-controls': id + '-purpose', hidden: true }, moreText, ui.icon('chevron-down', { size: 14 })) : null;
@@ -714,15 +746,24 @@
     }
     const head = h('header', { class: 'wb-head' },
       h('div', { class: 'wb-head-main' }, o.eyebrow ? h('div', { class: 'wb-eyebrow', text: o.eyebrow }) : null,
-        h('div', { class: 'wb-title-row' }, h('h1', { class: 'wb-title', id: id + '-title', text: o.title || '' }), o.actions ? h('div', { class: 'wb-head-actions' }, o.actions) : null),
-        purpose, more), chips);
+        h('div', { class: 'wb-title-row' }, h('h1', { class: 'wb-title', id: id + '-title', text: o.title || '' }), wrapChips ? null : chips, o.actions ? h('div', { class: 'wb-head-actions' }, o.actions) : null),
+        purpose ? h('div', { class: 'wb-purpose-row' }, purpose, more) : null), wrapChips ? chips : null);
     const railBody = h('div', { class: 'wb-rail-body', id: id + '-rail-body' });
     const tog = h('button', { type: 'button', class: 'wb-rail-toggle', id: id + '-rail-toggle', 'aria-expanded': 'true', 'aria-controls': id + '-rail-body' }, ui.icon('settings'), h('span', { class: 'grow', text: o.railTitle || 'Controls' }), ui.icon('chevron-down', { class: 'wb-rail-chev' }));
     const rail = h('aside', { class: 'wb-rail', id: id + '-rail', 'aria-label': o.railTitle || 'Controls' }, tog, railBody);
     const setRail = open => { tog.setAttribute('aria-expanded', String(open)); rail.classList.toggle('is-collapsed', !open); };
     tog.addEventListener('click', () => setRail(tog.getAttribute('aria-expanded') !== 'true'));
     if (narrow() && o.railStartsOpen !== true) setRail(false);
-    const toolbar = h('div', { class: 'wb-toolbar', role: 'toolbar', id: id + '-toolbar', 'aria-label': (o.stageTitle || 'Picture') + ' tools' });
+    // the mission dock: the section's missions. Idle it is hidden (its button is in the toolbar); under way it is a slim bar
+    // between the page head and the controls. The section is o.missions (a route name; false for none), else the set-ups'
+    // view, else the route being opened.
+    let dock = null;
+    if (o.missions !== false && BL.missions) {
+      const sec = typeof o.missions === 'string' ? o.missions : (o.presets && o.presets.view) || (BL.route ? BL.route().name : '');
+      try { dock = sec ? ui.missionDock(sec) : null; } catch (e) { console.error(e); dock = null; }
+    }
+    const end = h('div', { class: 'wb-toolbar-end', id: id + '-toolbar-end' }, dock && dock.button ? dock.button : null);
+    const toolbar = h('div', { class: 'wb-toolbar', role: 'toolbar', id: id + '-toolbar', 'aria-label': (o.stageTitle || 'Picture') + ' tools' }, end);
     const stageBody = h('div', { class: 'wb-stage-body', id: id + '-stage-body' });
     const stage = h('section', { class: 'wb-stage ' + (o.stage === 'surface' ? 'surface' : 'screen'), id: id + '-stage', 'aria-label': o.stageTitle || 'Simulation' }, toolbar, stageBody);
     const tiles = h('div', { class: 'ui-tiles wb-tiles', id: id + '-tiles' });
@@ -732,28 +773,45 @@
       h('h3', { class: 'wb-about-title', id: id + '-about-title', text: o.aboutTitle || 'About this model and its limits' }),
       o.limits ? h('p', { class: 'wb-limits', id: id + '-limits', text: o.limits }) : null,
       ui.disclosure(o.aboutMore || 'How it works, and what it leaves out', aboutBody, { id: id + '-about-more', open: !!o.aboutOpen }));
-    const main = h('div', { class: 'wb-main' }, stage, tiles, panels);
-    // the mission dock: the section's missions, between the page head and the controls. The section is o.missions (a route
-    // name; false for none), else the set-ups' view, else the route being opened.
-    let dock = null;
-    if (o.missions !== false && BL.missions) {
-      const sec = typeof o.missions === 'string' ? o.missions : (o.presets && o.presets.view) || (BL.route ? BL.route().name : '');
-      try { dock = sec ? ui.missionDock(sec) : null; } catch (e) { console.error(e); dock = null; }
-    }
+    // the one line under the stage: the hint, and quiet links to the results and the model limits
+    const hintSlot = h('div', { class: 'wb-hint-slot' }), links = h('nav', { class: 'wb-links', 'aria-label': 'On this page' });
+    const under = h('div', { class: 'wb-under', id: id + '-under', hidden: true }, hintSlot, links);
+    const syncUnder = () => { under.hidden = !(hintSlot.firstChild || links.firstChild); };
+    let hintEl = null;
+    const hint = content => {
+      const none = content === undefined || content === null || content === false || content === '';
+      if (hintEl) hintEl.set(none ? null : content); else if (!none) { hintEl = ui.hint(content, { id: id + '-hint' }); hintSlot.appendChild(hintEl); }
+      if (hintEl) hintEl.hidden = none;
+      syncUnder();
+      return hintEl;
+    };
+    const main = h('div', { class: 'wb-main' }, stage, under, tiles, panels);
     const root = h('div', { class: 'wrap wb', id: id }, head, dock, h('div', { class: 'wb-body' + (o.railSide === 'right' ? ' rail-right' : '') }, rail, main), about);
-    if (ui.instrumentLayout) ui.instrumentLayout(rail.parentNode, rail, main, root, stage, panels, about, o);
-    return { root: root, head: head, rail: railBody, railEl: rail, stage: stageBody, stageEl: stage, toolbar: toolbar, tiles: tiles, panels: panels, about: aboutBody, aboutEl: about, chips: chips, setRail: setRail, dock: dock };
+    if (ui.instrumentLayout) ui.instrumentLayout(rail.parentNode, rail, main, root, stage, panels, about, o, { toolbar: toolbar, end: end, links: links, under: under, sync: syncUnder });
+    return { root: root, head: head, rail: railBody, railEl: rail, stage: stageBody, stageEl: stage, toolbar: toolbar, tiles: tiles, panels: panels, about: aboutBody, aboutEl: about, chips: chips, setRail: setRail, dock: dock, hint: hint, under: under };
   };
 
-  // reading({ id, eyebrow, title, lead, toc: true }) for lessons: returns { root, body, side }; headings h3 in body make the contents list
+  // reading({ id, eyebrow, title, lead, toc: true }) for lessons: returns { root, body, side, buildContents, contents }.
+  // One meta line sits above the title: the eyebrow (a consumer may insert its own first in .rd-head) and, once buildContents()
+  // has run, a "Contents" menu button built from the h3 headings of the body (a popover; a sheet on a phone), at every width.
+  // `side` is the right-hand column (from 1100 px) for asides such as "Key point" and a tutorial's steps; it is empty and
+  // out of sight until something is put in it.
   ui.reading = function (o) {
     o = o || {};
     const id = o.id || uid('read');
-    const body = h('article', { class: 'rd-body prose', id: id + '-body' }), side = h('nav', { class: 'rd-side', 'aria-label': 'On this page', id: id + '-toc' });
-    const root = h('div', { class: 'wrap rd', id: id }, h('header', { class: 'rd-head' }, o.eyebrow ? h('div', { class: 'wb-eyebrow', text: o.eyebrow }) : null, h('h1', { class: 'rd-title', text: o.title || '' }), o.lead ? h('p', { class: 'rd-lead', text: o.lead }) : null),
+    const body = h('article', { class: 'rd-body prose', id: id + '-body' }), side = h('aside', { class: 'rd-side', 'aria-label': 'Beside the text', id: id + '-toc' });
+    const cbtn = h('button', { type: 'button', class: 'btn quiet small rd-contents', id: id + '-contents', hidden: true }, ui.icon('menu', { size: 16 }), h('span', { class: 'btn-label', text: 'Contents' }), ui.icon('chevron-down', { size: 14 }));
+    let heads = [];
+    const go = x => { try { x.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); } catch (e) { /* ignore */ } try { if (!x.hasAttribute('tabindex')) x.setAttribute('tabindex', '-1'); x.focus({ preventScroll: true }); } catch (e) { /* the page has scrolled anyway */ } };
+    ui.menu(cbtn, { id: id + '-contents-menu', label: 'Contents', title: 'On this page', items: () => heads.map(x => ({ label: x.textContent, onSelect: () => go(x) })) });
+    const root = h('div', { class: 'wrap rd', id: id }, h('header', { class: 'rd-head' }, o.eyebrow ? h('div', { class: 'wb-eyebrow', text: o.eyebrow }) : null, cbtn, h('h1', { class: 'rd-title', text: o.title || '' }), o.lead ? h('p', { class: 'rd-lead', text: o.lead }) : null),
       h('div', { class: 'rd-grid' }, body, o.toc === false ? null : side));
-    const build = () => { BL.clear(side); const hs = body.querySelectorAll('h3'); if (!hs.length) { side.hidden = true; return; } side.hidden = false; side.appendChild(h('div', { class: 'rd-side-title', text: 'On this page' })); hs.forEach((x, i) => { if (!x.id) x.id = id + '-s' + (i + 1); side.appendChild(h('a', { href: '#', 'data-target': x.id, text: x.textContent, on: { click: ev => { ev.preventDefault(); try { x.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); } catch (e) { /* ignore */ } } } })); }); };
-    return { root: root, body: body, side: side, buildContents: build };
+    const build = () => {
+      heads = Array.from(body.querySelectorAll('h3'));
+      heads.forEach((x, i) => { if (!x.id) x.id = id + '-s' + (i + 1); });
+      cbtn.hidden = !heads.length;
+    };
+    return { root: root, body: body, side: side, buildContents: build, contents: cbtn };
   };
   // figure(content, caption, { id, n }): a numbered figure with a caption; equation(html, { n }): a displayed equation
   ui.figure = (content, caption, o) => h('figure', { class: 'ui-figure', id: (o && o.id) || null }, content, caption ? h('figcaption', null, o && o.n ? h('b', { text: 'Figure ' + o.n + '. ' }) : null, caption) : null);
@@ -1246,69 +1304,95 @@
     el.style.width = size + 'px'; el.style.height = size + 'px';
     return el;
   };
+  // missionDock(section): the section's missions. Idle, the dock element exists but is hidden, and dock.button (a quiet
+  // "Missions 0/4" button, which the workbench puts at the right end of the stage toolbar) opens the mission cards in a sheet.
+  // While a mission is active or just done, the dock is a slim one-line bar (Details opens the checklist or the reasons
+  // below it). Ids: -start, -toggle, -body, -steps, -step-i, -complete, -stars, -next, -replay, -stop, -open, -btn.
   ui.missionDock = function (section, o) {
     o = o || {};
     const M = BL.missions;
     if (!M || !section || !M.list(section).length) return null;
     const id = o.id || section + '-missions', seq = BL.navSeq;
     const inner = h('div', { class: 'ms-inner' }), live = h('div', { class: 'sr', 'aria-live': 'polite', id: id + '-live' });
-    const dock = h('section', { class: 'ms-dock', id: id, 'data-section': section, 'aria-labelledby': id + '-title' }, inner, live);
-    let open = null, raf = 0, sheet = null, cheer = null, off = null;
+    const dock = h('section', { class: 'ms-dock', id: id, 'data-section': section, 'aria-labelledby': id + '-title', hidden: true }, inner, live);
+    const btn = ui.button({ id: id + '-btn', label: 'Missions', icon: 'flag', kind: 'quiet', size: 'small', class: 'ms-tool' });
+    btn.setAttribute('aria-haspopup', 'dialog');
+    let open = null, raf = 0, sheet = null, cheer = null, off = null, twin = false;
     const secTitle = sectionTitle;
     const say = t => { live.textContent = t; };
     const current = () => { const a = M.active(), m = a ? M.get(a) : null; return m && m.section === section ? m : null; };
-    const go = m => { open = true; M.start(m.id); };
+    const go = m => { M.start(m.id); };
     const starsWhy = (m, got) => h('ul', { class: 'ms-crit' }, m.stars.map((t, i) => h('li', { class: got > i ? 'on' : null },
       h('span', { class: 'ms-crit-tick', 'aria-hidden': 'true' }, got > i ? ui.icon('check', { size: 13, stroke: 2.6 }) : null), ui.stars(i + 1, { max: i + 1, size: 13 }), h('span', { text: t }))));
-    // in the page the line above already has the Start button, so no card repeats it as a primary; in a sheet the first open one leads
+    // in the page the bar already has the Start button, so no card repeats it as a primary; in a sheet the first open one leads
     function cards(list, inSheet) {
       const firstOpen = inSheet ? list.find(m => !M.state(m.id).done) : null;
-      return h('div', { class: 'ms-list', id: id + '-list' }, list.map(m => ui.missionCard(m, { idPrefix: id, primary: m === firstOpen, onStart: () => { open = true; } })));
+      return h('div', { class: 'ms-list', id: id + '-list' }, list.map(m => ui.missionCard(m, { idPrefix: id, primary: m === firstOpen })));
     }
-    function detail(m, st) {
+    // pid: the id prefix; the sheet uses its own, so the bar and the sheet never hold the same ids twice
+    function detail(m, st, pid, withStop) {
       return h('div', { class: 'ms-detail' },
         h('div', { class: 'ms-col' }, m.goal ? h('p', { class: 'ms-goal' }, h('b', { text: 'Goal. ' }), m.goal) : null,
-          m.steps.length ? h('ol', { class: 'ms-steps', id: id + '-steps', 'aria-label': 'Steps' }, m.steps.map((t, i) => h('li', { class: st.steps[i] ? 'on' : null, id: id + '-step-' + i },
+          m.steps.length ? h('ol', { class: 'ms-steps', id: pid + '-steps', 'aria-label': 'Steps' }, m.steps.map((t, i) => h('li', { class: st.steps[i] ? 'on' : null, id: pid + '-step-' + i },
             h('span', { class: 'ms-tick', 'aria-hidden': 'true' }, st.steps[i] ? ui.icon('check', { size: 14, stroke: 2.6 }) : h('span', { text: String(i + 1) })), h('span', { text: t }), h('span', { class: 'sr', text: st.steps[i] ? ' (done)' : ' (to do)' })))) : null,
-          st.note ? h('p', { class: 'ms-note', id: id + '-note', text: st.note }) : null),
+          st.note ? h('p', { class: 'ms-note', id: pid + '-note', text: st.note }) : null),
         h('div', { class: 'ms-col' }, m.stars.length ? h('div', { class: 'ms-sub' }, h('div', { class: 'ms-kicker', text: 'Stars' }), starsWhy(m, st.stars)) : null,
-          m.hint ? ui.disclosure('A hint', h('p', { text: m.hint }), { id: id + '-hint', class: 'ms-hint' }) : null,
-          h('div', { class: 'ms-row' }, ui.button({ id: id + '-stop', label: 'Stop this mission', kind: 'quiet', size: 'small', icon: 'close', onClick: () => { open = false; M.stop(); } }))));
+          m.hint ? ui.disclosure('A hint', h('p', { text: m.hint }), { id: pid + '-hint', class: 'ms-hint' }) : null,
+          withStop ? h('div', { class: 'ms-row' }, stopButton(pid)) : null));
     }
-    function complete(m, st) {
-      const r = st.result, nx = M.next(m.id), learn = m.learn ? String(m.learn).replace(/^\s*why\s*:\s*/i, '') : '';
-      const big = ui.stars(r.stars, { size: 30, id: id + '-stars', class: 'ms-bigstars' });
-      return h('div', { class: 'ms-complete', id: id + '-complete' },
-        h('div', { class: 'ms-complete-head' }, big, h('div', { class: 'ms-complete-text' }, h('div', { class: 'ms-kicker', text: r.stars === 3 ? 'Full marks' : r.stars + ' of 3 stars' + (st.stars > r.stars ? ' (your best is ' + st.stars + ')' : '') }),
-          h('p', { class: 'ms-result', id: id + '-result', text: missionResult(r) }))),
-        m.stars.length ? starsWhy(m, r.stars) : null,
-        learn ? ui.callout('note', h('p', { text: learn }), { title: 'Why it matters', id: id + '-learn' }) : null,
-        h('div', { class: 'ms-row' }, nx ? ui.button({ id: id + '-next', label: 'Next mission: ' + nx.title + (nx.section !== section ? ' (' + secTitle(nx.section) + ')' : ''), kind: 'primary', size: 'small', icon: 'arrow-right', onClick: () => go(nx) }) : null,
-          r.stars < 3 && m.stars.length > r.stars ? ui.button({ id: id + '-replay', label: 'Try for ' + (r.stars + 1) + ' stars', size: 'small', icon: 'repeat', onClick: () => go(m) }) : null,
-          ui.button({ id: id + '-close', label: nx ? 'Not now' : 'Close', kind: 'quiet', size: 'small', onClick: () => { open = false; M.stop(); } })));
+    const stopButton = pid => ui.button({ id: pid + '-stop', label: 'Stop', kind: 'quiet', size: 'small', icon: 'close', title: 'Stop this mission', onClick: () => { M.stop(); } });
+    const learnOf = m => m.learn ? String(m.learn).replace(/^\s*why\s*:\s*/i, '') : '';
+    const doneKicker = (r, st) => r.stars === 3 ? 'Full marks' : r.stars + ' of 3 stars' + (st.stars > r.stars ? ' (your best is ' + st.stars + ')' : '');
+    function doneActions(m, st, pid) {
+      const r = st.result, nx = M.next(m.id);
+      return [nx ? ui.button({ id: pid + '-next', label: 'Next mission: ' + nx.title + (nx.section !== section ? ' (' + secTitle(nx.section) + ')' : ''), kind: 'primary', size: 'small', icon: 'arrow-right', onClick: () => go(nx) }) : null,
+        r.stars < 3 && m.stars.length > r.stars ? ui.button({ id: pid + '-replay', label: 'Try for ' + (r.stars + 1) + ' stars', size: 'small', icon: 'repeat', onClick: () => go(m) }) : null,
+        ui.button({ id: pid + '-close', label: nx ? 'Not now' : 'Close', kind: 'quiet', size: 'small', onClick: () => { M.stop(); } })];
     }
-    function content(list, cur, st, inSheet) { return cur && st.result ? complete(cur, st) : cur ? detail(cur, st) : cards(list, inSheet); }
+    // under the bar: why the stars were given, and why it matters
+    function doneBody(m, st, pid) {
+      const learn = learnOf(m);
+      return h('div', { class: 'ms-complete ms-complete-more' }, m.stars.length ? starsWhy(m, st.result.stars) : null, learn ? ui.callout('note', h('p', { text: learn }), { title: 'Why it matters', id: pid + '-learn' }) : null);
+    }
+    // in the sheet: the whole result card
+    function complete(m, st, pid) {
+      const r = st.result;
+      return h('div', { class: 'ms-complete', id: pid + '-complete' },
+        h('div', { class: 'ms-complete-head' }, ui.stars(r.stars, { size: 30, id: pid + '-stars', class: 'ms-bigstars' }), h('div', { class: 'ms-complete-text' }, h('div', { class: 'ms-kicker', text: doneKicker(r, st) }),
+          h('p', { class: 'ms-result', id: pid + '-result', text: missionResult(r) }))),
+        doneBody(m, st, pid), h('div', { class: 'ms-row' }, doneActions(m, st, pid)));
+    }
+    function content(list, cur, st, inSheet) {
+      if (inSheet) return cur && st.result ? complete(cur, st, id + '-sh') : cur ? detail(cur, st, id + '-sh', true) : cards(list, true);
+      return cur && st.result ? doneBody(cur, st, id) : cur ? detail(cur, st, id, false) : cards(list, false);
+    }
     function openSheet() {
-      const cur = current();
-      if (!sheet) sheet = ui.modal({ id: id + '-sheet', title: '', sheet: true, class: 'ms-sheet', onClose: () => { sheetBody = null; } });
+      if (!sheet) sheet = ui.modal({ id: id + '-sheet', title: '', sheet: true, class: 'ms-sheet', onClose: () => { sheetBody = null; render(); } });
       sheetBody = h('div', { class: 'ms-sheet-body' });
       BL.clear(sheet.body); sheet.body.appendChild(sheetBody);
-      sheet.open(); render(); return cur;
+      sheet.open(); render(); return current();
     }
+    btn.addEventListener('click', () => { if (sheet && sheet.isOpen) return; openSheet(); });
     let sheetBody = null;
     function render() {
       raf = 0;
       if (!dock.isConnected && BL.navSeq !== seq && dock._seen) { if (off) off(); return; }
       if (dock.isConnected) dock._seen = true;
+      const ae = document.activeElement, keepId = ae && ae !== document.body && dock.contains(ae) ? ae.id : null;   // focus inside the dock survives the re-render
       const list = M.list(section);
-      if (!list.length) { BL.clear(inner); dock.hidden = true; return; }
-      dock.hidden = false;
+      if (!list.length) { BL.clear(inner); dock.hidden = true; btn.hidden = true; return; }
+      btn.hidden = twin;
       const cur = current(), st = cur ? M.state(cur.id) : null, sum = M.summary(list), runDone = !!(st && st.result);
+      // a page that drops its stage (and with it the toolbar holding the button) keeps the idle line, so missions stay reachable
+      const orphan = dock.isConnected && !btn.isConnected;
+      dock.hidden = (!cur && !orphan) || twin;
+      btn.setLabel('Missions ' + sum.done + '/' + sum.total);
+      btn.title = sum.done + ' of ' + sum.total + ' missions done in this section';
       const nextOpen = cur ? null : list.find(m => !M.state(m.id).done);
-      if (open === null) open = !!cur;
+      if (open === null) open = false;
       BL.clear(inner);
       dock.className = 'ms-dock' + (cur ? (runDone ? ' is-done' : ' is-active') : '') + (open ? ' is-open' : '');
-      const kicker = cur ? (runDone ? 'Mission complete' : 'Mission · ' + LEVEL[cur.level]) : 'Missions · ' + sum.done + ' of ' + sum.total + ' done';
+      const kicker = cur ? (runDone ? 'Mission complete · ' + doneKicker(st.result, st) : 'Mission · ' + LEVEL[cur.level]) : 'Missions · ' + sum.done + ' of ' + sum.total + ' done';
       const title = cur ? cur.title : nextOpen ? nextOpen.title : 'All ' + sum.total + ' done here';
       const status = h('div', { class: 'ms-status' });
       if (cur && !runDone) {
@@ -1319,13 +1403,18 @@
         const pb = h('span', { class: 'ms-prog', role: 'progressbar', 'aria-label': 'Mission progress', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(100 * st.progress)) }, h('i'));
         pb.firstChild.style.width = Math.round(100 * st.progress) + '%';
         status.appendChild(pb);
-      } else if (cur) status.appendChild(ui.stars(st.result.stars, { size: 18, id: id + '-run-stars' }));
+      } else if (cur) status.appendChild(ui.stars(st.result.stars, { size: 18, id: id + '-stars' }));
       else status.appendChild(h('span', { class: 'ms-total', title: 'Stars won in this section' }, ui.stars(sum.total ? Math.round(3 * sum.stars / sum.max) : 0, { size: 14 }), h('span', { text: sum.stars + ' of ' + sum.max })));
-      const tog = ui.button({ id: id + '-toggle', label: open ? 'Hide' : cur ? (runDone ? 'Result' : 'Details') : 'All missions (' + list.length + ')', kind: 'quiet', size: 'small', icon: open ? 'chevron-up' : 'chevron-down', onClick: () => { open = !open; render(); } });
+      const tog = ui.button({ id: id + '-toggle', label: open ? 'Hide' : cur ? (runDone ? 'Why' : 'Details') : 'All missions (' + list.length + ')', kind: 'quiet', size: 'small', icon: open ? 'chevron-up' : 'chevron-down', onClick: () => { open = !open; render(); } });
       tog.setAttribute('aria-expanded', String(!!open)); tog.setAttribute('aria-controls', id + '-body');
-      const acts = h('div', { class: 'ms-acts' }, nextOpen ? ui.button({ id: id + '-start', label: 'Start', kind: 'primary', size: 'small', icon: 'play', onClick: () => go(nextOpen) }) : null, tog);
+      const acts = h('div', { class: 'ms-acts' });
+      if (nextOpen) acts.appendChild(ui.button({ id: id + '-start', label: 'Start', kind: 'primary', size: 'small', icon: 'play', onClick: () => go(nextOpen) }));
+      if (cur && !runDone) acts.appendChild(stopButton(id));
+      if (cur && runDone) for (const b of doneActions(cur, st, id)) if (b) acts.appendChild(b);
+      acts.appendChild(tog);
       const icon = h('span', { class: 'ms-ic', 'aria-hidden': 'true' }, ui.icon(runDone ? 'star-fill' : cur ? 'target' : 'flag', { size: 18 }));
-      inner.appendChild(h('div', { class: 'ms-bar' }, icon, h('div', { class: 'ms-text' }, h('span', { class: 'ms-kicker', text: kicker }), h('h3', { class: 'ms-title', id: id + '-title', text: title })), status, acts));
+      const text = h('div', { class: 'ms-text' }, h('span', { class: 'ms-kicker', text: kicker }), h('h3', { class: 'ms-title', id: id + '-title', text: title }), cur && runDone ? h('span', { class: 'ms-result', id: id + '-result', text: missionResult(st.result) }) : null);
+      inner.appendChild(h('div', { class: 'ms-bar', id: cur && runDone ? id + '-complete' : null }, icon, text, status, acts));
       // phones: the same line as one button that opens a sheet
       const ph = h('button', { type: 'button', class: 'ms-phone', id: id + '-open', 'aria-haspopup': 'dialog' }, icon.cloneNode(true),
         h('span', { class: 'ms-text' }, h('span', { class: 'ms-kicker', text: kicker }), h('span', { class: 'ms-title', text: title })),
@@ -1335,16 +1424,17 @@
       inner.appendChild(ph);
       const body = h('div', { class: 'ms-body', id: id + '-body', hidden: !open });
       const inSheet = !!(sheet && sheet.isOpen && sheetBody);
-      if (open && !inSheet) body.appendChild(content(list, cur, st));
+      if (!inSheet) body.appendChild(content(list, cur, st));
       inner.appendChild(body);
       if (inSheet) {
         BL.clear(sheetBody); sheetBody.appendChild(content(list, cur, st, true));
         const tt = document.getElementById(id + '-sheet-title'); if (tt) tt.textContent = cur ? (runDone ? 'Mission complete' : cur.title) : 'Missions: ' + secTitle(section);
       }
+      if (keepId !== null && ae && !ae.isConnected) { const again = keepId ? document.getElementById(keepId) : null; const to = again && again.offsetParent !== null ? again : btn.isConnected && !btn.hidden ? btn : null; if (to && to.focus) to.focus(); }
       if (cheer) {
         const c = cheer; cheer = null;
         if (c.kind === 'big') {
-          const card = document.getElementById(id + '-complete'), stars = document.getElementById(id + '-stars') || document.getElementById(id + '-run-stars');
+          const card = document.getElementById(id + '-complete'), stars = document.getElementById(id + '-stars');
           if (stars && !reduced()) stars.classList.add('pop');
           ui.celebrate(card && card.offsetParent !== null ? card : dock, 'big', { origin: stars && stars.offsetParent !== null ? stars : dock });
         }
@@ -1356,14 +1446,13 @@
       if (!dock.isConnected) { if (BL.navSeq !== seq) off(); return; }
       const mine = !!(ev.mission && ev.mission.section === section);
       if (!mine && ev.type !== 'start' && ev.type !== 'stop' && ev.type !== 'reset') return;
-      if (ev.type === 'start' && mine) open = true;
-      if (ev.type === 'complete' && mine) { open = true; cheer = { kind: 'big' }; say('Mission complete: ' + ev.mission.title + '. ' + ev.stars + ' of 3 stars.'); }
+      if (ev.type === 'complete' && mine) { cheer = { kind: 'big' }; say('Mission complete: ' + ev.mission.title + '. ' + ev.stars + ' of 3 stars.'); }
       if (ev.type === 'step' && mine) { if (!cheer) cheer = { kind: 'step', index: ev.index }; say('Step done: ' + (ev.mission.steps[ev.index] || '')); }
       schedule();
     });
     // one dock per section on a page: a second workbench of the same section (a page built of tabs) shows none
-    requestAnimationFrame(() => { if (!dock.isConnected) return; const all = Array.from(document.querySelectorAll('.ms-dock[data-section="' + section + '"]')).filter(x => x.isConnected); if (all.length > 1 && all[0] !== dock) { dock.hidden = true; if (off) off(); } });
-    dock.render = render; dock.openSheet = openSheet;
+    requestAnimationFrame(() => { if (!dock.isConnected) return; if (!btn.isConnected) render(); const all = Array.from(document.querySelectorAll('.ms-dock[data-section="' + section + '"]')).filter(x => x.isConnected); if (all.length > 1 && all[0] !== dock) { twin = true; dock.hidden = true; btn.hidden = true; if (off) off(); } });
+    dock.render = render; dock.openSheet = openSheet; dock.button = btn;
     render();
     return dock;
   };

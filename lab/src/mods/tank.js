@@ -35,8 +35,9 @@
     celebrate(el, k) { try { if (el && BL.ui && BL.ui.celebrate) BL.ui.celebrate(el, k || 'small'); } catch (e) { /* ignore */ } },
     num(v) { return typeof v === 'number' && isFinite(v) ? v : null; },
     stars(n) { return Math.max(1, Math.min(3, n)); },
-    // one short line above the picture: what to do now
-    hint(wb, id, text) { try { const p = h('p', { id: id, style: 'margin:0 0 12px;padding:9px 14px;border-left:3px solid var(--accent);background:var(--tint);border-radius:var(--r-s);font-size:13.5px;line-height:1.45;color:var(--ink)' }, h('b', { text: 'Try this: ' }), text); wb.stageEl.parentNode.insertBefore(p, wb.stageEl); return p; } catch (e) { return null; } },
+    // one quiet line under the stage: what to do now (the workbench's own hint line when it has one)
+    hint(wb, id, text) { try { if (wb && typeof wb.hint === 'function') { const q = wb.hint('Try this: ' + text); if (q) { if (id) q.id = id; return q; } } } catch (e) { /* fall back to the callout */ } return W3.hintBox(wb, id, text); },
+    hintBox(wb, id, text) { try { const p = h('p', { id: id, style: 'margin:0 0 12px;padding:9px 14px;border-left:3px solid var(--accent);background:var(--tint);border-radius:var(--r-s);font-size:13.5px;line-height:1.45;color:var(--ink)' }, h('b', { text: 'Try this: ' }), text); wb.stageEl.parentNode.insertBefore(p, wb.stageEl); return p; } catch (e) { return null; } },
   };
 
   // ---------------------------------------------------------------- random numbers (seeded, so a scan can be repeated)
@@ -825,27 +826,32 @@
     const picBox = h('div', { class: 'tank-pic' }, ui.cv);
     wb.stage.appendChild(h('div', { class: 'tank-stage' }, picBox, h('div', { class: 'tank-chartbox' }, h('div', { class: 'tank-chart-title', text: 'Measured curve' }), ui.chartBox)));
     wb.stageEl.appendChild(h('div', { class: 'wb-stage-foot' }, h('span', { id: 'tank-probe', text: '' })));
-    ui.stage = ux.stage(ui.cv, { world: { x0: -46, x1: 46, y0: -31, y1: 41 }, pad: { l: 8, r: 8, t: 30, b: 10 }, aspect: 0.8, minH: 300, maxH: 640, draw: (c, st) => drawScene(c, st, ui.picRes, ui.picT === undefined ? -1 : ui.picT, S.cfg) });
-    ui.chart = new BL.Chart(ui.chartBox, { aspect: 0.72, maxH: 470, minH: 240, screen: true });
+    ui.stage = ux.stage(ui.cv, { world: { x0: -46, x1: 46, y0: -31, y1: 41 }, pad: { l: 8, r: 8, t: 30, b: 10 }, aspect: 1.02, minH: 300, maxH: 640, draw: (c, st) => drawScene(c, st, ui.picRes, ui.picT === undefined ? -1 : ui.picT, S.cfg) });
+    ui.chart = new BL.Chart(ui.chartBox, { aspect: 0.95, maxH: 560, minH: 240, screen: true });
     // toolbar
     ui.runBtn = ux.button({ id: 'tank-run', label: 'Run scan', icon: 'play', kind: 'primary', onClick: () => { if (!S.running) startScan(S.cfg); } });
     const tb = wb.toolbar;
     ui.sampleBox = h('div', { id: 'tank-samples' }); wb.stageEl.appendChild(ui.sampleBox);
     tb.appendChild(ui.runBtn);
-    tb.appendChild(ux.button({ id: 'tank-stop', label: 'Stop', icon: 'stop', onClick: () => { if (S.running) { stopAnim(); S.running = false; setRunBtn(); } } }));
+    tb.appendChild(ux.button({ id: 'tank-stop', label: 'Stop', icon: 'stop', size: 'small', onClick: () => { if (S.running) { stopAnim(); S.running = false; setRunBtn(); } } }));
     tb.appendChild(h('span', { class: 'wb-status' }, h('span', { class: 'lamp', id: 'tank-lamp' }, h('i'), h('span', { id: 'tank-status', text: 'Ready' }))));
-    tb.appendChild(h('span', { class: 'sep' }));
-    tb.appendChild(ux.button({ id: 'tank-own-load', label: 'Load my own scans', icon: 'download', kind: 'quiet', size: 'small', disabled: !(BL.importer && BL.importer.open), onClick: openImporter }));
-    tb.appendChild(ux.button({ id: 'tank-copy', label: 'Copy as text', icon: 'copy', kind: 'quiet', size: 'small', onClick: () => { if (S.last) BL.copy(reportText(S.last), 'Copied the results as text'); else BL.toast('Run a scan first.'); } }));
-    tb.appendChild(ux.button({ id: 'tank-clear', label: 'Clear the log', icon: 'reset', kind: 'quiet', size: 'small', onClick: () => { S.log = []; S.last = null; ui.res = null; renderResults(); drawIdle(); } }));
-    tb.appendChild(h('span', { class: 'vr' }));
-    for (const b of ui.stage.tools('tank')) tb.appendChild(b);
+    // the right-hand end: zoom, fit, then Missions and Focus (the workbench's own), then the "More" menu for the quiet actions
+    const endEl = tb.querySelector('.wb-toolbar-end') || tb;
+    const tools = ui.stage.tools('tank');
+    for (let i = tools.length - 1; i >= 0; i--) endEl.insertBefore(tools[i], endEl.firstChild);
+    const moreBtn = ux.button({ id: 'tank-more', icon: 'more', kind: 'quiet', size: 'small', title: 'More', ariaLabel: 'More: load my own scans, copy as text, clear the log' });
+    const moreItems = [
+      { id: 'tank-own-load', label: 'Load my own scans', onSelect: () => { if (BL.importer && BL.importer.open) openImporter(); else BL.toast('Loading your own scans is not available here.'); } },
+      { id: 'tank-copy', label: 'Copy as text', onSelect: () => { if (S.last) BL.copy(reportText(S.last), 'Copied the results as text'); else BL.toast('Run a scan first.'); } },
+      { id: 'tank-clear', label: 'Clear the log', onSelect: () => { S.log = []; S.last = null; ui.res = null; renderResults(); drawIdle(); } }];
+    endEl.appendChild(moreBtn);
+    ux.menu(moreBtn, { id: 'tank-more-menu', label: 'More actions', items: moreItems });
     // tiles, panels
     ui.tiles = wb.tiles;
     ui.notes = h('div', { class: 'tank-notes span-all', id: 'tank-notes' });
     // each slot is display: contents, so the panels inside are the grid items (analysis and log side by side, own data across)
     ui.fault = h('div', { class: 'wb-slot', id: 'tank-fault' }); ui.predBox = h('div', { class: 'wb-slot', id: 'tank-predict' });
-    W3.hint(wb, 'tank-try', 'press Run scan and watch the detector step down the beam. Guess the dose at 10 cm first, then see how close you were. Change the detector or the field size and scan again to see what the measurement does to the curve.');
+    W3.hint(wb, 'tank-try', 'guess the dose at 10 cm, then press Run scan.');
     ui.results = h('div', { class: 'wb-slot', id: 'tank-results' }); ui.log = h('div', { class: 'wb-slot', id: 'tank-logbox' }); ui.ownBox = h('div', { class: 'wb-slot', id: 'tank-own' });
     wb.panels.appendChild(ui.predBox); wb.panels.appendChild(ui.fault); wb.panels.appendChild(ui.notes); wb.panels.appendChild(ui.results); wb.panels.appendChild(ui.log); wb.panels.appendChild(ui.ownBox);
     ui.off = BL.onTheme(() => { if (ui && ui.stage) ui.stage.redraw(); });
@@ -875,6 +881,15 @@
     const ux = U(), c = S.cfg, el = ui.wb.rail, e = effective(c), det = DET[c.det] || DET.farmer, electron = e.b.kind === 'electron';
     BL.clear(el);
     const beamItems = (() => { const fam = { photon: [], electron: [] }; for (const m of BL.beams.list()) (m.kind === 'electron' ? fam.electron : fam.photon).push([m.id, m.name]); return [{ group: 'Photons', items: fam.photon }, { group: 'Electrons', items: fam.electron }].filter(g => g.items.length); })();
+    // every group but Beam and field (and the scan type) is folded; one holding a value the trainee changed stays open for the visit
+    const openState = ui.open || (ui.open = {});
+    const differs = keys => keys.some(k => c[k] !== DEF[k]);
+    const grp = (title, id, kids, nondefault) => {
+      if (nondefault && openState[id] === undefined) openState[id] = true;
+      const g = ux.group(title, kids, { collapsible: true, open: !!openState[id], id: id });
+      try { if (g.firstChild) g.firstChild.addEventListener('click', () => { openState[id] = !g.open; }); } catch (e) { /* a folded group is a nicety */ }
+      return g;
+    };
     el.appendChild(ux.group('Beam and field', [
       ux.select({ id: 'tank-beam', label: 'Beam', items: beamItems, value: c.beam, onChange: v => { S.cfg.beam = v; const bm = beamOf(v); S.cfg.ssd = bm.ssd0 || 100; if (bm.kind === 'electron' && S.cfg.type === 'tpr') S.cfg.type = 'pdd'; changed(true); } }),
       // the beam list names machines, so the statement about names travels with it
@@ -883,45 +898,51 @@
       ux.slider({ id: 'tank-fy', label: 'Field size, Y (inline)', min: 0.5, max: 40, step: 0.1, log: true, value: c.fy, unit: 'cm', decimals: 1, onChange: setKey('fy', false) }),
     ], { hint: 'Field sizes are set at the isocentre distance (' + fmt.sig(e.sad, 3) + ' cm).' }));
     const orientSeg = det.kind === 'pp' ? h('p', { class: 'ui-hint', text: 'A plane-parallel chamber faces the beam.' }) : ux.seg({ id: 'tank-orient', label: 'Orientation', items: [['perp', 'Across, inline'], ['perpx', 'Across, crossline'], ['end', 'End-on']], value: e.orient, block: true, size: 'small', onChange: setKey('orient', true) });
-    el.appendChild(ux.group('Detector', [
+    el.appendChild(grp('Detector', 'tank-g-detector', [
       ux.select({ id: 'tank-det', label: 'Detector', items: DET_LIST.map(k => [k, DET[k].name]), value: c.det, onChange: v => { S.cfg.det = v; S.cfg.orient = ''; changed(true); } }),
       orientSeg,
       ux.toggle({ id: 'tank-shift', label: 'Apply the effective-point shift', value: !!c.shift, help: 'A cylindrical chamber across the beam reads the dose about 0.6 r upstream of its centre in a photon beam (0.5 r in electrons). With the shift on, the drive places the chamber deeper by that distance so the reading belongs to the plotted depth.', onChange: setKey('shift', false) }),
       h('p', { class: 'ui-hint', id: 'tank-detinfo', text: 'Typical: radius ' + fmt.sig(det.r * 10, 2) + ' mm' + (det.L > 0.05 ? ', length ' + fmt.sig(det.L * 10, 2) + ' mm' : '') + '; shift ' + fmt.fix(e.delta * 10, 1) + ' mm. ' + det.use }),
-    ]));
+    ], differs(['det', 'orient', 'shift'])));
     const types = TYPE_SHORT.filter(t => !(electron && t[0] === 'tpr'));
+    // the scan type and direction stay in sight; range, mode, speed, smoothing, step, integration time and seed are one fold away
     const scanKids = [ux.seg({ id: 'tank-type', label: 'Scan', items: types, value: c.type, block: true, size: 'small', onChange: v => { S.cfg.type = v; S.cfg.range = 0; changed(true); } })];
-    if (c.type !== 'tpr' && c.type !== 'point') scanKids.push(ux.number({ id: 'tank-range', label: c.type === 'pdd' ? 'Depth range (0 = automatic)' : 'Scan length (0 = automatic)', value: c.range, min: 0, max: c.type === 'pdd' ? 40 : 60, step: 1, unit: 'cm', onChange: setKey('range', false) }));
+    const moreKids = [];
     if (c.type !== 'point') scanKids.push(ux.seg({ id: 'tank-dir', label: 'Direction', items: c.type === 'pdd' || c.type === 'tpr' ? [['down', 'Away from the surface'], ['up', 'Towards it']] : [['down', 'Left to right'], ['up', 'Right to left']], value: c.dir, block: true, size: 'small', onChange: setKey('dir', false) }));
-    if (c.type === 'point') scanKids.push(h('p', { class: 'ui-hint', text: 'One reading at each field side, with the detector on the axis at the profile depth.' }));
-    else scanKids.push(ux.seg({ id: 'tank-mode', label: 'Mode', items: [['cont', 'Continuous'], ['step', 'Step by step']], value: c.mode, block: true, size: 'small', onChange: setKey('mode', true) }));
+    else scanKids.push(h('p', { class: 'ui-hint', text: 'One reading at each field side, with the detector on the axis at the profile depth.' }));
+    if (c.type !== 'tpr' && c.type !== 'point') moreKids.push(ux.number({ id: 'tank-range', label: c.type === 'pdd' ? 'Depth range (0 = automatic)' : 'Scan length (0 = automatic)', value: c.range, min: 0, max: c.type === 'pdd' ? 40 : 60, step: 1, unit: 'cm', onChange: setKey('range', false) }));
+    if (c.type !== 'point') moreKids.push(ux.seg({ id: 'tank-mode', label: 'Mode', items: [['cont', 'Continuous'], ['step', 'Step by step']], value: c.mode, block: true, size: 'small', onChange: setKey('mode', true) }));
     if (c.mode === 'cont' && c.type !== 'point') {
-      scanKids.push(ux.slider({ id: 'tank-speed', label: 'Speed', min: 0.1, max: 6, step: 0.1, value: c.speed, unit: 'cm/s', decimals: 1, onChange: setKey('speed', false) }));
-      scanKids.push(ux.slider({ id: 'tank-tau', label: 'Electrometer smoothing', min: 0, max: 2, step: 0.01, value: c.tau, unit: 's', decimals: 2, help: 'The time constant of the electrometer’s filter. The curve lags the detector by about speed × time constant in the direction of travel.', onChange: setKey('tau', false) }));
-    } else scanKids.push(ux.number({ id: 'tank-step', label: 'Step', value: c.step, min: 0.02, max: 2, step: 0.05, unit: 'cm', onChange: setKey('step', false) }));
-    scanKids.push(ux.slider({ id: 'tank-tint', label: 'Integration time', min: 0.02, max: 5, step: 0.01, log: true, value: c.tint, unit: 's', decimals: 2, help: 'Each reading averages the signal over this time. Noise falls with its square root; in a continuous scan the detector also moves during it.', onChange: setKey('tint', false) }));
-    scanKids.push(ux.number({ id: 'tank-seed', label: 'Random seed', value: c.seed, min: 1, max: 99999, step: 1, hint: 'The same seed gives the same noise, so a scan can be repeated exactly.', onChange: setKey('seed', false) }));
-    el.appendChild(ux.group('Scan', scanKids));
+      moreKids.push(ux.slider({ id: 'tank-speed', label: 'Speed', min: 0.1, max: 6, step: 0.1, value: c.speed, unit: 'cm/s', decimals: 1, onChange: setKey('speed', false) }));
+      moreKids.push(ux.slider({ id: 'tank-tau', label: 'Electrometer smoothing', min: 0, max: 2, step: 0.01, value: c.tau, unit: 's', decimals: 2, help: 'The time constant of the electrometer’s filter. The curve lags the detector by about speed × time constant in the direction of travel.', onChange: setKey('tau', false) }));
+    } else moreKids.push(ux.number({ id: 'tank-step', label: 'Step', value: c.step, min: 0.02, max: 2, step: 0.05, unit: 'cm', onChange: setKey('step', false) }));
+    moreKids.push(ux.slider({ id: 'tank-tint', label: 'Integration time', min: 0.02, max: 5, step: 0.01, log: true, value: c.tint, unit: 's', decimals: 2, help: 'Each reading averages the signal over this time. Noise falls with its square root; in a continuous scan the detector also moves during it.', onChange: setKey('tint', false) }));
+    moreKids.push(ux.number({ id: 'tank-seed', label: 'Random seed', value: c.seed, min: 1, max: 99999, step: 1, hint: 'The same seed gives the same noise, so a scan can be repeated exactly.', onChange: setKey('seed', false) }));
+    if (differs(['range', 'mode', 'speed', 'tau', 'step', 'tint', 'seed']) && openState['tank-scan-more'] === undefined) openState['tank-scan-more'] = true;
+    const scanMore = ux.disclosure('More scan settings', moreKids, { id: 'tank-scan-more', open: !!openState['tank-scan-more'] });
+    try { if (scanMore.firstChild) scanMore.firstChild.addEventListener('click', () => { openState['tank-scan-more'] = !scanMore.open; }); } catch (e) { /* a folded group is a nicety */ }
+    scanKids.push(scanMore);
+    el.appendChild(grp('Scan', 'tank-g-scan', scanKids, true));
     const tankKids = [
       ux.slider({ id: 'tank-ssd', label: 'SSD', min: 70, max: 130, step: 0.5, value: c.ssd, unit: 'cm', decimals: 1, onChange: setKey('ssd', false) }),
       ux.slider({ id: 'tank-depth', label: 'Depth for profiles', min: 0, max: 35, step: 0.1, value: c.depth, unit: 'cm', decimals: 1, onChange: setKey('depth', false) }),
       ux.seg({ id: 'tank-origin', label: 'Origin of the drive', items: [['scan', 'Found by scanning'], ['eye', 'Set by eye']], value: c.origin, block: true, size: 'small', onChange: setKey('origin', true) }),
     ];
     if (c.origin === 'eye') tankKids.push(h('div', { class: 'ui-pair' }, ux.number({ id: 'tank-eyeX', label: 'Error, crossline', value: c.eyeX, min: -1, max: 1, step: 0.05, unit: 'cm', onChange: setKey('eyeX', false) }), ux.number({ id: 'tank-eyeY', label: 'Error, inline', value: c.eyeY, min: -1, max: 1, step: 0.05, unit: 'cm', onChange: setKey('eyeY', false) })));
-    el.appendChild(ux.group('Tank', tankKids));
+    el.appendChild(grp('Tank', 'tank-g-tank', tankKids, differs(['ssd', 'depth', 'origin', 'eyeX', 'eyeY'])));
     el.appendChild(ux.group('Set-up errors', [
       ux.slider({ id: 'tank-gantry', label: 'Gantry error', min: -5, max: 5, step: 0.1, value: c.gantry, unit: '°', decimals: 1, onChange: setKey('gantry', false) }),
       ux.slider({ id: 'tank-tilt', label: 'Tank tilt', min: -3, max: 3, step: 0.1, value: c.tilt, unit: '°', decimals: 1, onChange: setKey('tilt', false) }),
       ux.slider({ id: 'tank-wlevel', label: 'Water level error', min: -1, max: 1, step: 0.05, value: c.wlevel, unit: 'cm', decimals: 2, onChange: setKey('wlevel', false) }),
-    ], { collapsible: true, open: !!(c.gantry || c.tilt || c.wlevel), id: 'tank-errors' }));
-    el.appendChild(ux.group('Reference and electrometer', [
+    ], { collapsible: true, open: !!(c.gantry || c.tilt || c.wlevel || openState['tank-errors']), id: 'tank-errors' }));
+    el.appendChild(grp('Reference and electrometer', 'tank-g-ref', [
       ux.toggle({ id: 'tank-ref', label: 'Reference detector on', value: !!c.ref, onChange: setKey('ref', false) }),
       det.gap ? h('div', { class: 'ui-pair' }, ux.number({ id: 'tank-bias', label: 'Bias', value: c.bias, min: 10, max: 600, step: 10, unit: 'V', onChange: setKey('bias', false) }), ux.seg({ id: 'tank-pol', label: 'Polarity', items: [[1, '+'], [-1, '−']], value: c.pol, block: true, onChange: v => { S.cfg.pol = +v; changed(false); } })) : h('p', { class: 'ui-hint', text: 'This detector has no bias voltage.' }),
-    ]));
-    el.appendChild(ux.group('Display', [
+    ], differs(['ref', 'bias', 'pol'])));
+    el.appendChild(grp('Display', 'tank-g-display', [
       ux.toggle({ id: 'tank-truth', label: 'Show the true curve', value: S.showTruth, hint: 'A tutor can hide it.', onChange: v => { S.showTruth = v; if (S.last) drawChart(S.last); renderResults(); saveCfg(); } }),
       electron ? ux.toggle({ id: 'tank-convert', label: 'Convert ionisation to dose', value: S.convert, onChange: v => { S.convert = v; if (S.last) { drawChart(S.last); renderResults(); electronCheck(S.last); } } }) : null,
-    ]));
+    ], !S.showTruth || S.convert));
   }
   function setRunBtn() {
     const b = BL.$('tank-run'); if (b) { if (b.setLabel) b.setLabel(S.running ? 'Scanning…' : 'Run scan'); else b.textContent = S.running ? 'Scanning…' : 'Run scan'; b.disabled = !!S.running; }

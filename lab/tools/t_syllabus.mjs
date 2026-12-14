@@ -13,8 +13,10 @@ const letters = n => { let s = ''; do { s = String.fromCharCode(97 + (n % 26)) +
 
 // ---- the built-in twelve ----
 app.visit('home');
-ok(count('.module') === 12, 'home shows the 12 built-in modules (' + count('.module') + ')');
-ok(!!app.$('#home-continue') && /Start: /.test(app.text('#home-continue')), 'home has a Start button before any progress');
+ok(count('.module') === 0 && app.$$('.syl-body').every(b => b.hidden), 'the syllabus starts collapsed');
+app.click('#home-expand');
+ok(count('.module') === 12, 'home shows the 12 built-in modules once expanded (' + count('.module') + ')');
+ok(!!app.$('#home-start') && !app.$('#home-continue'), 'home has one Start before any progress, and no Continue line');
 ok(BL.MODULES.every(m => m.area && Array.isArray(m.refs)), 'every built-in module has an area and refs');
 ok(['photons', 'electrons', 'kerma', 'cavity', 'refdos', 'linac', 'xbeams', 'ebeams', 'protons', 'fields', 'shielding', 'montecarlo'].every(id => BL.MODULES.some(m => m.id === id)), 'all twelve ids present');
 const areaOf = Object.fromEntries(BL.MODULES.map(m => [m.id, m.area]));
@@ -63,7 +65,15 @@ ok(bad === 0 && app.errors.length === e0, 'all 92 module pages open (' + bad + '
 app.visit('module-fakea');
 ok(/Citation not found/.test(app.text('#mod-refs')), 'unknown reference key is marked "citation not found"');
 ok(/no questions/i.test(app.text('#mod-questions')), 'unknown topic shows no questions, no error');
-ok(!!app.$('#mod-toc'), 'long lesson has a contents list');
+{ const lm = BL.MODULES.find(x => Array.isArray(x.lesson) && x.lesson.filter(q => q && q[0]).length >= 3);
+  app.visit('module-' + lm.id);
+  const cb = app.$('#mod-contents');
+  ok(!!cb && !cb.hidden, 'long lesson: the Contents button on the module page is visible', lm.id);
+  app.click('#mod-contents');
+  ok(app.$$('#mod-contents-menu .ui-menu-item').length >= 3, 'long lesson: the Contents menu lists 3 or more headings', String(app.$$('#mod-contents-menu .ui-menu-item').length));
+  app.fire(app.$$('#mod-contents-menu .ui-menu-item')[0], 'keydown', { key: 'Escape' });
+  ok(app.$$('#mod-outcomes li').length >= 1 || /No TEAP outcome/.test(app.text('#mod-outcomes')), 'the learning outcomes sit open in the Next block, not folded', String(app.$$('#mod-outcomes li').length));
+  ok(!!app.$('#mod-practise #mod-outcomes') && !app.$('#mod-more #mod-outcomes'), 'the outcomes are in the Next block and not inside the fold'); }
 ok(!!app.$('#mod-next') && !app.$('#mod-prev') || !!app.$('#mod-prev'), 'previous / next within the area');
 
 // ---- replacement by id, shown once; supersession ----
@@ -133,7 +143,7 @@ const app2 = boot({ mods: ['mods/search.js'], content: ['content/00_refs.js'], q
 const ph2 = app2.BL.MODULES.find(m => m.id === 'photons');
 ok(app2.BL !== BL1 && app2.BL.moduleProgress(ph2).read && app2.BL.moduleProgress(ph2).lab, 'read and lab flags survive a reload of the store');
 ok(app2.BL.moduleProgress(ph2).tried === p1.tried, 'questions tried survive a reload (' + app2.BL.moduleProgress(ph2).tried + ')');
-{ const a = app2; a.visit('home'); ok(/Continue: /.test(a.text('#home-continue')) || /Start: /.test(a.text('#home-continue')), 'home after reload has a continue button'); }
+{ const a = app2; a.visit('home'); ok(/Continue: /.test(a.text('#home-continue')) || /Next: /.test(a.text('#home-continue')), 'home after reload has a continue button'); }
 
 // ---- search ----
 const A = app2, B2 = A.BL;

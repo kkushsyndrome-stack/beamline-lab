@@ -74,7 +74,8 @@ ok(!BL.importer.recall('mlc-own-fluence'), 'Clear my data removes the measured f
 // ---- named machines ----
 BL.store.set('mlc', {}); app.visit('mlc-leaf'); app.pump(3);
 const grp = app.document.getElementById('mlc-machine-group');
-ok(!!$('#mlc-machine') && /Varian/.test(grp.textContent) && /Elekta/.test(grp.textContent), 'machine picker is grouped by vendor');
+const vendorGroups = Array.from(($('#mlc-machine') || { querySelectorAll: () => [] }).querySelectorAll('optgroup')).map(g => g.getAttribute('label') || '');
+ok(!!$('#mlc-machine') && !!grp && vendorGroups.some(l => /Varian/.test(l)) && vendorGroups.some(l => /Elekta/.test(l)), 'machine picker is grouped by vendor', vendorGroups.join(' | '));
 ok(/not affiliated/.test(app.text('#mlc-machine-notice')), 'the independence notice is shown with the picker');
 const tb = BL.machines.get('truebeam').mlc;
 app.input('#mlc-machine', 'truebeam'); app.click('#mlc-machine-load'); app.pump(3);

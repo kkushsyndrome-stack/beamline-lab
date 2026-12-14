@@ -72,7 +72,7 @@ characters for prose, about 84 for a page's purpose line.
 | `--t-l` | 16 | reading text in lessons; panel titles; list headings (area rows, module titles) |
 | `--t-xl` | 19 | dashboard section headings, dialog titles |
 | `--t-2xl` | 24 | titles of a block inside a page (the "continue" card); page titles on a phone |
-| `--t-3xl` | 30 | page titles (the workbench title is 28, the home page's h1 34) |
+| `--t-3xl` | 30 | a heading between the page title and a block title (the page title itself, the one h1, is 34 px on every page: workbench, lesson and home; 28 px below 640 px) |
 
 Numbers in tiles: 22 px, one step smaller (18) for a value of 11 to 13 characters and two steps (15) beyond that, then
 they wrap: a value is never cut. In the rail and in `tiles({ dense: true })`: 19, 16, 14. 11 px is allowed only for
@@ -82,8 +82,8 @@ dense tick labels on charts and stage axes (canvas text), never for HTML text.
 
 - Spacing scale: `--sp-1` 4, `--sp-2` 8, `--sp-3` 12, `--sp-4` 16, `--sp-5` 24, `--sp-6` 32, `--sp-7` 48 px.
   4 between an icon and its text; 8 between related controls and chips; 12 between fields in a group; 16 between
-  cards and panels (and the page gutter `--gutter` on phones); 24 between page regions (and the gutter from 1024 px);
-  32 and 48 only for large breaks.
+  cards and panels (and the page gutter `--gutter` on phones); 24 between page regions (the stage, the results strip and the
+  panels in a workbench; also the gutter from 1024 px); 32 between the rail and the stage; 48 only for large breaks.
 - Radius: `--r-xs` 3 (chips inside controls), `--r-s` 6 (controls), `--r` 10 (cards, stage), `--r-l` 14 (dialogs, sheets).
 - Elevation: `--e1` cards (in effect a hairline: surfaces are separated by their border, not by shadow), `--e2` popovers
   and menus, `--e3` dialogs, sheets and the navigation drawer. Nothing inside the stage casts a shadow. `--shadow` is
@@ -138,41 +138,58 @@ dense tick labels on charts and stage axes (canvas text), never for HTML text.
 ```
 +-----------------------------------------------------------------------------------+
 | EYEBROW                                                                           |
-| Title                                                                  [actions]  |
-| One or two lines of purpose, clamped to two lines … Show more                     |
-| SET-UPS  (chip) (chip) (chip) (chip)  (More set-ups (5) v)        one line, always |
+| Title  [ 6 MV depth dose v ]                                           [actions]  |
+| One line of purpose, clamped … Show more                                          |
 +--------------+--------------------------------------------------------------------+
-| Controls     |  STAGE (dark)  [toolbar: run, stop | zoom, fit | export]            |
+| Controls     |  STAGE (dark) Stage title  [run, stop | zoom, fit | export] [Missions 0/4] [eye] |
 | [group]      |  canvas or SVG, plus a live chart beside it if the page needs one  |
 |  slider      +--------------------------------------------------------------------+
-|  seg         |  tile  tile  tile  tile   (results strip: the numbers that matter) |
+|  seg         |  one hint line                                  Results  Model limits |
+| ----------   |  tile | tile | tile | tile   (one strip, hairlines between)         |
 | [group]      +--------------------------------------------------------------------+
-|  select      |  panel (chart)      panel (table)                                  |
+|  select      |  panel (chart)      panel (table)       (hairline on top, no box)  |
 |  toggle      |  panel (log, span-all)                                             |
 +--------------+--------------------------------------------------------------------+
 | About this model and its limits: one visible paragraph + a disclosure             |
 +-----------------------------------------------------------------------------------+
 ```
 
-The page head is short: at most about 220 px at 1280 px wide and 260 px on a phone. The purpose is clamped to two lines
-with a "Show more" button when it is longer. The set-ups are one control: on one line, as many chips as fit (the current
-one always stays in sight) plus "More set-ups (n)", a menu of the rest; below 768 px a single "Set-ups (n)" button opens
-the whole list as a sheet. Chips are links (`href="#view-id"`, id `view-preset-id`, `data-preset`), so tutorials, tests
-and a new tab all reach them. Never more than two rows of navigation inside a page: page tabs (underline) and, if a page
-needs them, sub-tabs (`BL.ui.tabs({ sub: true })`, a small segmented control).
+One region and one primary action per screen; the rest is one click away. Regions are split by hairlines and space, not
+boxes: only the stage keeps its dark screen. The page head is short: at most about 110 px at 1280 px wide and 150 px on a
+phone. It holds the eyebrow, then one title row (the title, the set-ups as ONE menu button beside it, then the head
+actions), then the purpose clamped to ONE line with "Show more" when it is longer. The set-ups button is labelled with the
+current set-up's name when one is current, else "Set-ups (n)"; it opens a menu of the set-ups (a sheet on a phone). The chip
+links themselves stay in the page, out of sight (`hidden`), so tutorials, tests and a new tab all reach them: chips are
+links (`href="#view-id"`, id `view-preset-id`, `data-preset`), and `nav.setCurrent(id)` keeps the button's name right.
+`presets: { wrap: true }` still shows every chip, wrapping, under the title. Never more than two rows of navigation inside a
+page: page tabs (underline) and, if a page needs them, sub-tabs (`BL.ui.tabs({ sub: true })`, a small segmented control).
+
+**Missions are on request.** There is no idle dock. The stage toolbar has a quiet "Missions 0/4" button at its right end
+(done of total for the section); it opens the mission cards in a sheet. While a mission is under way, or just finished, a slim
+one-line bar shows between the head and the body (section 9).
+
+**The stage toolbar.** Its label (the workbench's `stageTitle`) is at the left end, then the run, stop and export buttons, then
+at the right end Missions and Focus (an eye button that hides the rail, the dock and the line under the stage). There is no
+separate instrument bar.
+
+**One line under the stage.** `wb.hint(content)` puts one quiet line of guidance there (id `<workbench id>-hint`) and
+returns the element; calling it again replaces the text; the line is hidden until it has something. On its right are two quiet
+text links, "Results" and "Model limits" (class `lab-jump`), that move focus to the panels and to the about section. The
+older hand-made "Try this" callouts in the modules are being moved to `wb.hint`.
 
 The rail is 280 px (300 from 1440 px) beside the stage when the content column is wide enough: from 1180 px with the
-sidebar, and from 1000 to 1023 px without it (sticky under the top bar, scrolling on its own). Otherwise it sits on top
-behind a "Controls" bar, collapsed at first. Code:
+sidebar, and from 1000 to 1023 px without it (sticky under the top bar, scrolling on its own). It has no box: its groups are
+separated by hairlines. Otherwise it sits on top behind a "Controls" bar, collapsed at first. Code:
 
 ```js
-const wb = BL.ui.workbench({ id: 'tank', eyebrow: 'Beam lab', title: 'Water tank',
+const wb = BL.ui.workbench({ id: 'tank', eyebrow: 'Beam lab', title: 'Water tank', stageTitle: 'Scanning tank',
   purpose: 'A scanning water phantom: …', presets: { view: 'tank', current: arg },
   limits: 'The true dose is this program’s beam model; …', about: [h('p', …)] });
 root.appendChild(wb.root);
 wb.rail.appendChild(BL.ui.group('Beam and field', [ BL.ui.select({ id: 'tank-beam', label: 'Beam', items, value, onChange }), … ]));
 wb.toolbar.appendChild(BL.ui.button({ id: 'tank-run', label: 'Run scan', icon: 'play', kind: 'primary', onClick }));
 wb.stage.appendChild(canvas);           const st = BL.ui.stage(canvas, { world, draw });
+wb.hint('Press Run scan, then read the depth of maximum dose.');
 wb.tiles.appendChild(BL.ui.tile({ id: 'tank-tile-dmax', label: 'Depth of maximum', unit: 'cm' }));
 wb.panels.appendChild(BL.ui.panel('Analysis', table, { id: 'tank-analysis', span: 'all' }));
 ```
@@ -182,15 +199,18 @@ Markup produced (for reference and CSS only; always build it with `BL.ui.workben
 ```html
 <div class="wrap wb" id="tank">
   <header class="wb-head"><div class="wb-head-main"><div class="wb-eyebrow">Beam lab</div>
-    <div class="wb-title-row"><h1 class="wb-title" id="tank-title">Water tank</h1>(<div class="wb-head-actions">…</div>)</div>
-    <p class="wb-purpose is-clamped" id="tank-purpose">…</p><button class="wb-more" id="tank-purpose-more">Show more</button></div>
-    <nav class="ui-chips" id="tank-presets"><span class="ui-chips-title">Set-ups</span><div class="ui-chips-row"><a class="ui-chip"
-      id="tank-preset-pdd6" href="#tank-pdd6" data-preset="pdd6">…</a>…</div><button class="ui-chips-more">More set-ups (3)</button>
-      <button class="ui-chips-open">Set-ups (7)</button></nav></header>
+    <div class="wb-title-row"><h1 class="wb-title" id="tank-title">Water tank</h1>
+      <nav class="ui-chips is-menu" id="tank-presets"><button class="ui-chips-open">6 MV depth dose</button>
+        <div class="ui-chips-row" hidden><a class="ui-chip" id="tank-preset-pdd6" href="#tank-pdd6" data-preset="pdd6">…</a>…</div></nav>
+      (<div class="wb-head-actions">…</div>)</div>
+    <div class="wb-purpose-row"><p class="wb-purpose is-clamped" id="tank-purpose">…</p><button class="wb-more" id="tank-purpose-more">Show more</button></div></div></header>
+  <section class="ms-dock" hidden>…</section>          <!-- shown only while a mission is under way -->
   <div class="wb-body">
     <aside class="wb-rail"><button class="wb-rail-toggle">Controls</button><div class="wb-rail-body">groups…</div></aside>
     <div class="wb-main">
-      <section class="wb-stage screen"><div class="wb-toolbar" role="toolbar">…</div><div class="wb-stage-body">…</div></section>
+      <section class="wb-stage screen"><div class="wb-toolbar" role="toolbar"><span class="wb-toolbar-label">…</span>…
+        <div class="wb-toolbar-end"><button class="btn quiet small ms-tool">Missions 0/4</button><button>Focus</button></div></div><div class="wb-stage-body">…</div></section>
+      <div class="wb-under"><div class="wb-hint-slot"><p class="ui-hintline" id="tank-hint">…</p></div><nav class="wb-links"><button class="lab-jump">Results</button><button class="lab-jump">Model limits</button></nav></div>
       <div class="ui-tiles wb-tiles">…</div>
       <div class="wb-panels">…</div></div></div>
   <section class="wb-about"><h3>About this model and its limits</h3><p class="wb-limits">…</p><details class="ui-disc">…</details></section>
@@ -198,21 +218,27 @@ Markup produced (for reference and CSS only; always build it with `BL.ui.workben
 ```
 
 Rules: one primary button (Run) in the toolbar; Stop and Clear next to it; zoom, fit and export at the right end of the
-toolbar. Toolbar helpers: `h('span', { class: 'sep' })` pushes what follows to the right, `h('span', { class: 'vr' })`
+toolbar, before Missions and Focus (the end group is last whatever order the page adds its buttons in). Toolbar helpers: `h('span', { class: 'sep' })` pushes what follows to the right, `h('span', { class: 'vr' })`
 is a divider, `h('span', { class: 'wb-status' }, h('span', { class: 'lamp' }, h('i'), 'Ready'))` is the run lamp
 (add class `on` while running). A line of status text under the picture goes in `h('div', { class: 'wb-stage-foot' })`
 appended to `wb.stageEl`. Panels that come and go (a fault finder, a log) sit in `h('div', { class: 'wb-slot' })`
 wrappers: a slot is `display: contents`, so its panel is still a grid item (and `span: 'all'` works), and an empty
 slot takes no room. Results that change with every run go in tiles; anything with more than six numbers goes in a table panel.
-`stage: 'surface'` gives a light stage for pages whose main object is a chart rather than a picture (Beam models).
+Tiles are one strip split by hairlines (no box of their own). Panels have a hairline on top and no box. `stage: 'surface'`
+gives a light stage for pages whose main object is a chart rather than a picture (Beam models). The primary button is the
+accent everywhere, on the dark stage too (the amber `--lamp` is only the run lamp and the beam).
 
 ### (b) Reading: lessons and tutorials
 
-`BL.ui.reading({ eyebrow, title, lead })` returns `{ root, body, side, buildContents }`. Body text at 68 characters,
-16 px; h3 headings feed the contents list on the right (hidden below 1100 px). Callouts (`BL.ui.callout`) for
-"Key point" (note), "Common mistake" (warn) and "Try it" (tip, with a link to a preset). Figures with
-`BL.ui.figure(content, caption, { n })`: caption under the figure, starting "Figure n." and saying what to look at.
-Equations with `BL.ui.equation(html, { n })`: centred, numbered on the right, every symbol defined in the next sentence.
+`BL.ui.reading({ eyebrow, title, lead })` returns `{ root, body, side, buildContents, contents }`. One meta line sits above the
+title: the eyebrow text at the left and, after `buildContents()` has run, a "Contents" menu button (`contents`, id
+`<id>-contents`) at the right, built from the h3 headings of the body: a popover, a sheet on a phone, at every width (it replaces
+the list that used to stand in the right column). The page title is 34 px (28 on a phone); the lead is one paragraph. Body text
+at 68 characters, 16 px. The right column (`side`, from 1100 px) is for asides such as "Key point" (and a tutorial's steps); it is
+empty and out of sight until something is put in it. Callouts (`BL.ui.callout`) for "Key point" (note), "Common mistake" (warn)
+and "Try it" (tip, with a link to a preset). Figures with `BL.ui.figure(content, caption, { n })`: caption under the figure,
+starting "Figure n." and saying what to look at. Equations with `BL.ui.equation(html, { n })`: centred, numbered on the right,
+every symbol defined in the next sentence.
 
 ### (c) Dashboard: progress and overviews
 
@@ -244,14 +270,15 @@ Every component returns an element. If it holds a value: `el.value` (get, set wi
 | `select({ id, label, items, value, numeric })` | five or more choices, or long names | items `[[v, label]]`, `{ value, label, disabled }`, `{ group, items }` |
 | `seg({ id, label, items, value, multi, min })` | two to five short choices seen at once | a radio group (arrow keys); `multi` for toggles (value is an array); buttons `id-value` |
 | `toggle({ id, label, value, check })` | on or off | a switch; `check: true` for a tick box in a list |
-| `chips({ view, current, items, wrap })` | the preset set-ups of a section (the workbench makes them) | links to `#view-id`, ids `view-preset-id`, `data-preset`; one line plus "More set-ups (n)"; "Set-ups (n)" below 768 px; `wrap: true` shows every chip; `nav.setCurrent(id)` |
-| `menu(button, { items, title, label })` | a short list of choices or links behind a button | items `{ label, sub, href, current, onSelect }`; a popover, a sheet on a phone; arrow keys, Escape; returns `{ open, close, isOpen }` |
-| `notice({ id, textId, text, summary, open })` | the statement about named machines, wherever a named machine is offered | one quiet line, "Named machines are teaching models matched to published data. About these data", that opens `BL.machines.notice`; the full text keeps its id (`textId`, default `id-text`) |
+| `chips({ view, current, items, wrap, menu })` | the preset set-ups of a section (the workbench makes them) | links to `#view-id`, ids `view-preset-id`, `data-preset`; the workbench passes `menu: true`: the links stay in the page out of sight and one button, named for the current set-up (else "Set-ups (n)"), opens them; without `menu`: one line plus "More set-ups (n)", and "Set-ups (n)" below 768 px; `wrap: true` shows every chip; `nav.setCurrent(id)` |
+| `menu(button, { items, title, label })` | a short list of choices or links behind a button | items `{ id, label, sub, href, current, onSelect }` (an item's `id` exists only while the menu is open); a popover, a sheet on a phone; arrow keys, Escape; returns `{ open, close, isOpen }` |
+| `notice({ id, textId, text })` | the statement about named machines, wherever a named machine is offered | ONE quiet line beside the machine picker, always visible, never folded: "Matched to published data, not the manufacturer’s; not affiliated with or endorsed by any manufacturer." and a link, "About these data" (`id-link`), to the full statement (`BL.machines.notice`) on the About page (section `about-machines`, text `about-machines-text`); the line's text has the id `textId` (default `id-text`) |
+| `hint(content, { id })` | one quiet line of guidance under the stage | no box, no fill, no bar: `--ink-2`, `--t-s`, a small icon; `el.set(content)` replaces the text; the workbench's `wb.hint(content)` places it (id `<workbench id>-hint`) |
 | `button({ id, label, icon, kind, size })` | actions | kinds `primary` (one per region), `quiet`, `danger`; icon-only needs `ariaLabel` |
 | `tile({ id, label, value, unit, sub, state })`, `tiles(list, { dense })` | the headline numbers of a run | `el.update({ value, sub, state })`; state `good`, `warn`, `bad` shows an icon and a word; the label wraps (two lines are normal) and a long value is set smaller, then wraps: nothing is ever cut |
 | `table({ id, columns, rows, sortable, empty })` | more than six numbers, comparisons | columns `{ key, label, labelHtml, num, format, cellId }`; returns the scrolling wrapper, `.setRows(rows)` |
-| `panel(title, body, { id, actions, help, span })` | a titled analysis block | `span: 'all'` for full width |
-| `group(title, kids, { collapsible, open })` | a block of controls in the rail | at most about six controls per group |
+| `panel(title, body, { id, actions, help, span })` | a titled analysis block | no box: a hairline on top, the title, padding 16 to 20; `span: 'all'` for full width |
+| `group(title, kids, { collapsible, open })` | a block of controls in the rail | at most about six controls per group; groups are separated by hairlines, not cards |
 | `help(text, { label })` | the definition of a quantity, a convention | an "i" button with a popover; never hide something a trainee must read |
 | `callout(kind, body, { title })` | note, tip, good, warn, bad | warn for "the number you see is not dose" kinds of message |
 | `disclosure(summary, body, { open })` | long explanations, method details | |
@@ -261,9 +288,9 @@ Every component returns an element. If it holds a value: `el.value` (get, set wi
 | `predict({ id, prompt, unit, tolerance, relative, format, label, onReveal })` | a prediction before a run (section 9) | returns `{ el, reveal(actual), reset(), value(), lock(v) }`; ids `id-input`, `id-lock`, `id-result`, `id-again` |
 | `celebrate(el, 'small' \| 'big', { origin })` | the moment a goal is met (section 9) | a ring (small); ring, lift and sparks (big); a still outline with reduced motion |
 | `stars(n, { max, size })`, `ring(f, { size, text, label })` | stars won; a share as a ring | both are one image with a name for screen readers |
-| `missionDock(section)`, `missionCard(m)`, `missionStrip(section)` | missions (section 9) | the workbench adds the dock by itself |
+| `missionDock(section)`, `missionCard(m)`, `missionStrip(section)` | missions (section 9) | the workbench adds the dock by itself: hidden while idle, its `dock.button` ("Missions 0/4") in the stage toolbar |
 | `badge(text, state)` | a status word in a table or a heading | |
-| `reading`, `figure`, `equation` | lessons | see 3(b) |
+| `reading`, `figure`, `equation` | lessons | see 3(b): a meta line with a Contents menu, the right column for asides |
 | `BL.toast(text)` | confirmation of an action that changed nothing on screen ("Copied") | |
 
 The older helpers keep working (`BL.card`, `BL.readout`, `BL.seg`, `BL.field`, the CSS classes), and now look like the
@@ -411,13 +438,18 @@ BL.missions.step(id, i); BL.missions.progress(id, 0.6, '2 of 3 depths'); BL.miss
   `stop`, `reset`), `reset(id)`. Saved under the store key `missions`, so the progress file carries it.
 
 **The dock** (`ui.missionDock(section)`, `.ms-dock`, id `<section>-missions`) is added by `BL.ui.workbench` between the
-page head and the controls, for the section of `presets.view` (or `missions: 'route'`; `missions: false` for none). One
-line, three states: *idle* (how many are done, the next mission, Start, "All missions (n)" opening the cards);
-*active* (title, step dots, "2 of 3 steps", a bar; below: the goal, the checklist ticking as `step` is called, the stars
-and what earns each, a hint, "Stop this mission"); *complete* (the stars popping in, the result line, "Why it matters"
-from `learn`, "Next mission", "Try for n stars", "Not now"). Below 768 px the line is one button that opens the same as
-a sheet. A completion out of sight (or of an auto mission) is told in a toast with the stars and a link to the missions
-page. Ids: `-start`, `-toggle`, `-body`, `-steps`, `-step-i`, `-complete`, `-stars`, `-next`, `-replay`, `-stop`, `-open`.
+page head and the controls, for the section of `presets.view` (or `missions: 'route'`; `missions: false` for none). It is
+**on request**: while idle the `.ms-dock` element exists but is `hidden`, and nothing shows but one quiet button at the right
+end of the stage toolbar, "Missions 0/4" (done of total for the section; `dock.button`, id `<section>-missions-btn`, class
+`ms-tool`), which opens the mission cards in a sheet (a dialog; along the bottom on a phone). While a mission is **active** or
+**complete** the dock shows as a slim one-line bar under the page head, with a hairline under it and no box. *Active*: the
+title, step dots, "2 of 3 steps", a bar, "Stop" and "Details" (the goal, the checklist ticking as `step` is called, what
+earns each star, a hint). *Complete*: "Mission complete" with the stars and the result line, "Next mission", "Try for n
+stars", "Not now", and "Why" (the reasons for the stars and "Why it matters" from `learn`). Starting a mission does not open
+the details by itself. Below 768 px the bar is one button that opens the same as a sheet. A completion out of sight (or of an
+auto mission) is told in a toast with the stars and a link to the missions page. Ids: `-start`, `-toggle`, `-body`, `-steps`,
+`-step-i`, `-complete`, `-stars`, `-next`, `-replay`, `-stop`, `-open`, `-btn`; the sheet gives its own copies the prefix `-sh-`
+so no id is ever twice on the page. Two workbenches of one section on a page (tabs) show one button and one bar.
 
 **The missions page** (`#missions`, `#missions-todo`, `#missions-done`, assess group): the numbers (done, stars, full
 marks, streak), the mission under way (or a suggested one), then one row per area with its ring of stars, opening onto
@@ -461,7 +493,7 @@ jump to the take-away without answering half the questions is not counted as a f
 ### Tour, help, shortcuts (app.js)
 
 After the pathway is chosen, a tour of five steps (`BL.ui.tour.start()`): the navigation (the menu button on a phone),
-search, then on a simulator of the pathway its set-ups, its mission dock and its results, ending on a first mission. The
+search, then on a simulator of the pathway its set-ups, its Missions button (in the stage toolbar) and its results, ending on a first mission. The
 page is dimmed and inert, a window is cut round the thing explained, the card traps the focus; arrow keys and Enter
 move, Escape leaves; it is shown once by itself (`tourDone`). The help button in the top bar (`#top-help`; in the
 navigation footer on a phone) re-opens it and the keyboard shortcuts, which `?` also opens (`BL.ui.keys`).

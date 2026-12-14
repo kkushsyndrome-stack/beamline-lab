@@ -106,7 +106,11 @@ app.visit('mtest');
 const dock = () => $('#mtest-missions');
 ok(!!dock() && dock().getAttribute('data-section') === 'mtest', 'the workbench adds the mission dock for its section');
 ok(dock().parentNode === BL.mtestWb.root && dock().previousSibling === BL.mtestWb.head && BL.mtestWb.dock === dock(), 'the dock sits under the page head');
-ok(/Flatten a 20/.test(app.text('#mtest-missions-title')) && /0 of 4 done/.test(app.text('#mtest-missions')), 'idle: the next mission is named, with how many are done', app.text('#mtest-missions-title'));
+ok(dock().hidden === true && !!$('#mtest-missions-btn') && !!$('#mtest-toolbar-end') && $('#mtest-missions-btn').parentNode === $('#mtest-toolbar-end'), 'idle: no dock line; the dock exists but is hidden, and its button is in the stage toolbar');
+ok(/Missions 0\/4/.test(app.text('#mtest-missions-btn')) && $('#mtest-missions-btn').getAttribute('aria-haspopup') === 'dialog', 'idle: the toolbar button says how many missions are done');
+app.click('#mtest-missions-btn'); app.pump(1);   // what a trainee sees: the first card in the opened missions sheet
+ok(!!$('#mtest-missions-sheet') && /Flatten a 20/.test(app.text('#mtest-missions-sheet .ms-card-t')) && /0\/4/.test(app.text('#mtest-missions-btn')), 'idle: the next mission is named at the top of the missions sheet, with how many are done', app.text('#mtest-missions-sheet .ms-card-t'));
+app.click('#mtest-missions-sheet-close'); app.pump(1);
 ok($('#mtest-missions-body').hidden && $('#mtest-missions-toggle').getAttribute('aria-expanded') === 'false', 'idle: the list is closed');
 app.click('#mtest-missions-toggle');
 ok(!$('#mtest-missions-body').hidden && $$('#mtest-missions-list .ms-card').length === 4 && !!$('#mtest-missions-go-mtest-one'), 'the toggle opens the missions as cards with start buttons');
@@ -114,6 +118,8 @@ ok(!$('#mtest-missions-card-mtest-hp'), 'the dock follows the pathway');
 app.click('#mtest-missions-start');
 app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has acted after Start: one trusted key press stands for that
 ok(app.window.location.hash === '#mtest-p1' && entered[entered.length - 1] === 'p1' && M.active() === 'mtest-one', 'Start makes it active and loads its set-up', app.window.location.hash);
+ok(/is-active/.test(dock().className) && dock().hidden === false && $('#mtest-missions-body').hidden && $('#mtest-missions-toggle').getAttribute('aria-expanded') === 'false', 'active: a slim bar shows, with the checklist one click away');
+app.click('#mtest-missions-toggle');
 ok(/is-active/.test(dock().className) && /Mission/.test(app.text('#mtest-missions')) && $$('#mtest-missions-steps li').length === 3 && !$('#mtest-missions-body').hidden, 'active: the checklist is open under the line');
 ok(/0 of 3 steps/.test(app.text('#mtest-missions')) && $('#mtest-missions .ms-prog').getAttribute('aria-valuenow') === '0', 'active: steps and progress are shown');
 M.step('mtest-one', 1); app.pump(2);
@@ -136,13 +142,18 @@ app.click('#mtest-missions-open'); app.pump(1);
 ok(!!$('#mtest-missions-sheet') && $('#mtest-missions-sheet').open === true && $$('#mtest-missions-sheet .ms-card').length === 4 && /Missions/.test(app.text('#mtest-missions-sheet-title')), 'the button opens the missions in a sheet');
 ok($$('[id="mtest-missions-list"]').length === 1, 'the sheet and the page never hold the same ids twice');
 app.click('#mtest-missions-sheet-close'); ok(!$('#mtest-missions-sheet'), 'the sheet closes');
+app.click('#mtest-missions-btn'); app.pump(1);
+ok(!!$('#mtest-missions-sheet') && $('#mtest-missions-sheet').open === true && $$('#mtest-missions-sheet .ms-card').length === 4, 'the Missions button in the toolbar opens the mission cards');
+app.click('#mtest-missions-sheet-close'); ok(!$('#mtest-missions-sheet'), 'and it closes again');
 // no dock where there is nothing to show
 app.visit('mnone'); ok(!$('.ms-dock'), 'a section with no missions has no dock');
 const wbx = U.workbench({ id: 'mx', title: 'x', missions: false, presets: { view: 'mtest' } }); ok(wbx.dock === null && !wbx.root.querySelector('.ms-dock'), 'missions: false leaves the dock out');
 // two workbenches of one section on a page: one dock shows
 BL.views.mtwo = { enter(root) { const a = U.workbench({ id: 'mta', title: 'A', missions: 'mtest' }), b = U.workbench({ id: 'mtb', title: 'B', missions: 'mtest' }); root.appendChild(a.root); root.appendChild(b.root); } };
 app.visit('mtwo'); app.pump(2);
-ok($$('.ms-dock').filter(d => !d.hidden).length === 1, 'two workbenches of one section show one dock between them');
+ok($$('.ms-dock').every(d => d.hidden) && $$('.ms-tool').filter(b => !b.hidden).length === 1, 'two workbenches of one section show one Missions button between them (no dock while idle)');
+M.start('mtest-one', { go: false }); app.pump(2);
+ok($$('.ms-dock').filter(d => !d.hidden).length === 1, 'two workbenches of one section show one dock between them, once a mission is under way'); M.stop();
 // a mission completed where no dock is in sight is told in a toast
 M.complete('tutorials-autotest', { stars: 1 }); const nt = $('#toasts').childNodes.length; BL.addMission({ id: 'tutorials-auto2', section: 'tutorials', title: 'Another automatic one', auto: true }); M.complete('tutorials-auto2');
 ok($('#toasts').childNodes.length === nt + 1 && /Mission complete/.test($('#toasts').lastChild.textContent) && !!$('#toasts').lastChild.querySelector('[role="img"]'), 'an auto mission completed elsewhere shows a toast with its stars');
@@ -256,7 +267,7 @@ app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has
   ok(!!$('#home-today') && $$('#home-plan .home-plan-i').length >= 1 && /About \d+ minutes/.test(app.text('#home-today-title')), 'home: today is a short plan with its minutes', app.text('#home-today-title'));
   ok(!!$('#home-progress') && !!$('#home-streak') && !!$('#home-milestones') && $$('#home-rings .home-ring').length === BL.syllabus.byArea(BL.syllabus.visible(), 'teap').length, 'home: a streak, milestones and a ring per area');
   ok(/First question right/.test(app.text('#home-milestones')) && !!$('#home-ms-next'), 'home: milestones reached, and the next one with how far to go');
-  ok(!$('#home-start'), 'home: the first-hour list is for trainees who have not begun');
+  ok(!$('#home-first') && !$('#home-first-hour'), 'home: the first-hour list is for trainees who have not begun');
   const r0 = $$('#home-rings .home-ring')[0]; app.click(r0); ok(BL.store.get('syllabus', {}).open[r0.id.replace('home-ring-', '')] === true, 'a ring opens its area in the syllabus below');
   M.start('mtest-two', { go: false }); app.visit('home');
   ok(/Carry on: Second mission/.test(app.text('#home-plan')), 'today offers the mission under way');

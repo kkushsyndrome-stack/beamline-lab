@@ -53,7 +53,7 @@ for (const r of ['romp', 'dimp', 'hp']) {
   app.$$('.syl-area-h').forEach(b => { if (b.getAttribute('aria-expanded') !== 'true') b.click(); });
   expect[r] = { text: app.text('#home-lead'), mods: new Set(mods.map(m => m.id)), areas: ids('.syl-area-h'), welcome: !!$('#home-welcome'), first: app.text('#home-first-hour'), nCards: $$('.module').length };
   ok(expect[r].nCards === mods.length, r + ': home lists exactly the visible modules (' + expect[r].nCards + ')');
-  ok(!!$('#home-start') && !!$('#home-featured') && $$('.syl-feat-i').length >= 1, r + ': the home page has a "start here" card and featured simulators (' + $$('.syl-feat-i').length + ')');
+  ok(!!$('#home-start') && !!$('#home-first-hour') && !!$('#home-featured') && $$('.syl-feat-i').length >= 1, r + ': the home page has a Start button and featured simulators (' + $$('.syl-feat-i').length + ')');
   ok(/Pathway:/.test(app.text('#home-pathway-line')), r + ': the home page names the pathway');
 }
 ok(expect.romp.mods.size <= allMods.length && expect.romp.mods.has('linacqa') && expect.romp.mods.has('photons') && expect.romp.mods.has('protectionpractice'), 'ROMP serves its modules and the shared ones (' + expect.romp.mods.size + ' of ' + allMods.length + ')');

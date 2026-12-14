@@ -195,7 +195,7 @@ const m6 = BL.beams.get('x6');
   app.visit('tank'); const cv = app.$('.tank-cv');
   for (const w of [375, 800, 1280]) {
     Object.defineProperty(cv, 'clientWidth', { value: w, configurable: true });
-    app.click('#tank-clear');
+    app.click('#tank-more'); app.click('#tank-clear');   // the quiet actions are in the More menu
     const fonts = BL.tank.fonts;
     check('picture at ' + w + ' px: all text is 11 CSS px or more, captions 12; backing store = width x pixel ratio', fonts.length >= 3 && Math.min.apply(null, fonts) >= 11 && fonts.indexOf(12) >= 0 && cv.width === w * 2, 'sizes ' + [...new Set(fonts)].join(', ') + ' px; backing ' + cv.width + ' x ' + cv.height);
   }

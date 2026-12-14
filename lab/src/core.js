@@ -492,7 +492,12 @@
           : own ? h('li', { class: 'crumb-sec' }, h('span', { 'aria-current': 'page', text: own })) : null));
     }
   }
-  function navigate() {
+  // Every page change goes through BL.swapView(fn): the one place where an animated page transition can be added later
+  // (for example with document.startViewTransition, off under reduced motion). It must call fn exactly once, at once or
+  // later; fn leaves the old view, builds the new one and scrolls to the top.
+  BL.swapView = function (fn) { fn(); };
+  function navigate() { BL.swapView(showRoute); }
+  function showRoute() {
     const r = parseHash(), view = BL.views[r.name];
     if (current && current.leave) { try { current.leave(); } catch (e) { console.error(e); } }
     current = view;
