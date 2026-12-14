@@ -841,9 +841,9 @@
     const holder = h('div', { class: 'mach-room', id: 'machines-room' });
     wb.stage.appendChild(holder);
     const v = BL.gl && BL.gl.view(holder, { id: 'machines-3d', aspect: 0.62, minH: 300, maxH: 640, radius: 430, dprMax: 2,
-      camera: { target: [0, -4, -62], dist: 660, yaw: 38, pitch: 15, fov: 36, minDist: 120, maxDist: 1500, minPitch: -12, maxPitch: 86 },
+      camera: { target: [0, -4, -62], dist: 660, yaw: 38, pitch: 15, fov: 36, minDist: 40, maxDist: 1500, minPitch: -12, maxPitch: 89 },
       shadows: { center: [0, -55, -40], radius: 340, dir: [0.18, 1, 0.32] }, fog: [520, 1500, 0.5], label: 'Treatment room in 3D' });
-    if (v) { RV.v = v; roomScene(v); for (const b of v.tools('machines-3d', 'treatment-room.png')) wb.toolbar.appendChild(b); }
+    if (v) { RV.v = v; roomScene(v); roomAccess(v); for (const b of v.tools('machines-3d', 'treatment-room.png')) wb.toolbar.appendChild(b); }
     else {
       if (BL.gl) holder.appendChild(BL.gl.note('This browser does not offer WebGL 2, so the room is drawn in 2D: seen from the foot of the couch and from above.', { id: 'machines-room-note' }));
       const cv = h('canvas', { id: 'machines-room-2d', role: 'img', 'aria-label': 'The room in 2D: gantry, couch and beam seen from the foot of the couch and from above' });
@@ -916,6 +916,46 @@
       camera: () => { const R = ST.s.room, B0 = beamM(R.g, 0), src = m.apply(B0, [0, 0, RM.sad]), up = m.dir(B0, [0, 1, 0]), ap = RV.ap, j = ap ? ap.jaws : [-5, 5, -5, 5], half = Math.max(7, Math.min(24, Math.max(-j[0], j[1], -j[2], j[3]) * 1.45 + 2));
         return { eye: src, target: [0, 0, 0], up: up, fov: 2 * Math.atan(half / RM.sad) / D2R, near: 30, far: 420 }; } };
   }
+  // the light field on the surfaces (brighter while its entry in the list is hovered or focused)
+  function roomField() {
+    const v = RV.v, R = ST.s.room, ap = RV.ap, m = BL.gl.m4, Bm = beamM(R.g, R.c);
+    v.setField(R.field && ap.jaws[1] > ap.jaws[0] ? { src: m.apply(Bm, [0, 0, RM.sad]), inv: m.inv(Bm), sad: RM.sad, jaws: ap.jaws, leaves: ap.leaves, leafW: RM.leafW, leafN: RM.leafN, col: RV.fldHl ? BL.gl.col('--lightfield') : undefined } : null);
+  }
+  // ---- scene access: the parts that can be picked, the list of objects in the page, viewpoints and the clip
+  function roomAccess(v) {
+    const N = RV.nodes, m = BL.gl.m4, R = () => ST.s.room, f0 = x => fmt.fix(x, 0), size = () => { const j = RV.ap ? RV.ap.jaws : [0, 0, 0, 0]; return fmt.fix(j[1] - j[0], 1) + ' × ' + fmt.fix(j[3] - j[2], 1) + ' cm'; };
+    const PK = { gantry: { id: 'gantry', name: 'Gantry' }, head: { id: 'head', name: 'Collimator head' }, couch: { id: 'couch', name: 'Couch' }, phantom: { id: 'phantom', name: 'Phantom' }, target: { id: 'target', name: 'Target', front: true } };
+    const parts = { gantry: ['stand', 'drum', 'arm'], head: ['head', 'band', 'coll', 'win', 'cross'], couch: ['turn', 'ring', 'base', 'column', 'top', 'rails'], phantom: ['phantom'], target: ['target'] };
+    for (const id of Object.keys(parts)) for (const k of parts[id]) v.markPick(N[k], PK[id]);
+    v.objectInfo('gantry', { position: () => [0, 0, -146], state: () => 'angle ' + f0(R().g) + '° (IEC 61217)' });
+    v.objectInfo('head', { state: () => 'collimator ' + f0(R().c) + '°, field ' + size() + ' at the isocentre' });
+    v.objectInfo('couch', { position: () => m.apply(couchM(R().t), [0, -13.5, 45]), state: () => 'angle ' + f0(norm360(R().t)) + '° (IEC), top 52 cm wide' });
+    v.objectInfo('phantom', { state: () => 'elliptic cylinder, ' + f0(2 * PHA) + ' × ' + f0(2 * PHB) + ' cm, ' + f0(PHL) + ' cm long' });
+    v.objectInfo('target', { state: () => 'ellipsoid, ' + fmt.fix(2 * TGT[0], 1) + ' × ' + fmt.fix(2 * TGT[1], 1) + ' × ' + fmt.fix(2 * TGT[2], 1) + ' cm, in the phantom' });
+    v.objectInfo('beam', { state: () => (RV.play ? 'beam on, arc running' : 'beam off') + ', field ' + size() });
+    v.objectInfo('lasers', { name: 'Lasers', virtual: true, position: () => [0, 0, 0], state: () => (R().lasers ? 'on: three planes through the isocentre' : 'off'),
+      highlight: L => { const l = RV.labels.lasers; if (l) { l.set('Lasers', L ? 'lamp' : 'dim'); l.show(R().labels || L > 0); } } });
+    v.objectInfo('field', { name: 'Light field', virtual: true, position: () => [0, 0, 0], state: () => (R().field ? 'on: ' + size() + ' at the isocentre' : 'off'),
+      highlight: L => { RV.fldHl = L > 0; if (RV.ap) roomField(); } });
+    // Beam's-eye: the source is inside the head, so its casing is hidden while the camera is in it. Leaving the viewpoint (by
+    // moving the camera by hand, or another viewpoint) gives the beam its glow back; the casing comes back once the camera is
+    // out of the head's box, so a small turn from the source never puts the camera inside a solid casing.
+    let bevOut = false;
+    const casing = () => {
+      if (!bevOut) return;
+      const b = BL.gl.nodeBounds(N.head), e = BL.gl.orbitEye(v.cam), inside = !!b && [0, 1, 2].every(a => e[a] > b.lo[a] - 3 && e[a] < b.hi[a] + 3);
+      if (!inside) { bevOut = false; for (const k of parts.head) N[k].show(true); }
+    };
+    v.afterDraw.push(casing);
+    v.presets(['front', 'side', 'top', { id: 'bev', label: 'Beam’s-eye', sub: 'From the source, along the beam', title: 'Look along the beam from the source, for the gantry and couch angles now (the collimator’s turn shows in the inset)',
+      enter: () => { bevOut = false; RV.bevOn = true; beamGlow(); for (const k of parts.head) N[k].show(false); }, leave: () => { RV.bevOn = false; beamGlow(); bevOut = true; casing(); },
+      camera: () => { const Rm = R(), Bm = beamM(Rm.g, Rm.c), a = BL.gl.viewAngles(m.dir(Bm, [0, 0, 1])); return { target: m.apply(Bm, [0, 0, RM.sad - 70]), dist: 70, yaw: a.yaw, pitch: a.pitch }; } }]);
+    v.clipSource({ seconds: 40, fps: 30, file: 'treatment-room-arc', title: 'Record the arc as a video and save it', start: () => { if (RV.play) arcStop('Stopped'); arcPlay(true); }, isDone: () => !RV || !RV.play, stop: () => { if (RV && RV.play) arcStop('Stopped'); } });
+    v.enableObjects({ units: 'cm', axes: 'Positions are in centimetres from the isocentre: x to the right and y up as seen from the foot of the couch, z towards the foot of the couch.' });
+  }
+  // the beam's glow: brighter while the beam is on (the arc running), faint while the camera looks down it from the source
+  const BEAM_GLOW = { off: 0.95, on: 1.7, bev: 0.1 };
+  function beamGlow() { const n = RV && RV.nodes.beam; if (n) n.set({ alpha: RV.bevOn ? BEAM_GLOW.bev : RV.play ? BEAM_GLOW.on : BEAM_GLOW.off }); }
   // the beam (a glowing frustum from just below the collimator to 75 cm past the isocentre) and the beam's-eye overlay
   function roomBeam(ap) {
     const v = RV.v, G = BL.gl, polys = aperturePolys(ap), zt = RM.sad - 56, zb = -75, kt = (RM.sad - zt) / RM.sad, kb = (RM.sad - zb) / RM.sad;
@@ -928,7 +968,7 @@
       idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
     }
     const geom = { pos: new Float32Array(pos), nrm: new Float32Array(nrm), uv: new Float32Array(pos.length / 3 * 2), idx: new Uint32Array(idx) };
-    if (RV.nodes.beam) RV.nodes.beam.setData(geom); else RV.nodes.beam = v.mesh(geom, { mode: 'glow', color: '--lamp', alpha: 0.95, layer: 'main' });
+    if (RV.nodes.beam) RV.nodes.beam.setData(geom); else RV.nodes.beam = v.mesh(geom, { mode: 'glow', color: '--lamp', alpha: 0.95, layer: 'main', pick: { id: 'beam', name: 'Beam', weak: true } });
     // overlay for the beam's-eye view: the aperture outline (lamp colour on a dark edge), the jaws (dashed when leaves shape the
     // field) and the crosshair with 1 cm ticks, dark like its shadow in a light field
     const S = G.segs(), lamp = G.col('--lamp'), dark = G.col('#0b1018'), dim = G.col('--screen-dim');
@@ -962,7 +1002,7 @@
       N.beam.setM(Bm); N.bevLines.setM(Bm); N.bevJaws.setM(Bm);
       N.beam.set({ glow: m.apply(Bm, [0, 0, RM.sad]).concat([70]) });
       v.setLasers(R.lasers ? { iso: [0, 0, 0] } : null);
-      v.setField(R.field && ap.jaws[1] > ap.jaws[0] ? { src: m.apply(Bm, [0, 0, RM.sad]), inv: m.inv(Bm), sad: RM.sad, jaws: ap.jaws, leaves: ap.leaves, leafW: RM.leafW, leafN: RM.leafN } : null);
+      roomField();
       v.setInset(R.bev ? RV.insetSpec : null);
       // collision: the parts that touch glow red
       const red = '#ff4d5e', gN = [N.head, N.coll, N.arm], cN = [N.top, N.column, N.base, N.phantom, N.phantom, N.phantom];
@@ -974,6 +1014,7 @@
       Lb.target.show(R.labels); Lb.left.show(R.labels);
       v.setLabel('Treatment room in 3D: gantry ' + fmt.fix(R.g, 0) + '°, collimator ' + fmt.fix(R.c, 0) + '°, couch ' + fmt.fix(norm360(R.t), 0) + '°, field ' + fmt.fix(ap.jaws[1] - ap.jaws[0], 1) + ' by ' + fmt.fix(ap.jaws[3] - ap.jaws[2], 1) + ' cm' + (hit ? '. The ' + hit.what + ' collide.' : '.'));
       if (first) v.setHome({});
+      v.updateObjects();
     } else if (RV.st2) RV.st2.redraw();
     // tiles and the state line
     const T = RV.tiles;
@@ -993,11 +1034,11 @@
       hit ? h('span', { class: 'mach-bad-t', id: 'machines-room-arc-verdict', text: 'the ' + hit.what + ' would collide at gantry ' + fmt.fix(hit.at, 1) + '°.' }) : h('span', { id: 'machines-room-arc-verdict', text: 'clear all the way; the smallest gap is ' + (isFinite(cl.min) ? fmt.fix(cl.min, 1) + ' cm at gantry ' + fmt.fix(cl.at, 0) + '°' : 'over 60 cm') + '.' })));
   }
   // ---- the arc
-  function arcPlay() {
+  function arcPlay(force) {
     if (!RV) return;
     const R = ST.s.room, sp = arcSpan(R.a0, R.a1, R.dir), pre = arcHit(R.a0, R.a1, R.dir, R.t);
     RV.play = { s: 0, span: sp, hit: pre };
-    RV.playBtn.setLabel('Stop'); setStatus('Arc running: gantry ' + fmt.fix(R.a0, 0) + '°', false, true);
+    RV.playBtn.setLabel('Stop'); setStatus('Arc running: gantry ' + fmt.fix(R.a0, 0) + '°', false, true); beamGlow();
     roomSet({ g: R.a0 }, true);
     const end = (msg, bad) => arcStop(msg, bad);
     const step = ds => {
@@ -1009,10 +1050,10 @@
       if (next >= P.span - 1e-9) { save(); end('Arc complete: ' + fmt.fix(P.span, 0) + '° without a collision', false); roomMissions('arc'); return false; }
       return true;
     };
-    if ((BL.ui.reduced && BL.ui.reduced()) || !RV.v) { step(1e9); return; }
+    if (((BL.ui.reduced && BL.ui.reduced()) && !force) || !RV.v) { step(1e9); return; }
     RV.v.animate(dt => step(6 * R.speed * dt));
   }
-  function arcStop(msg, bad) { if (!RV) return; RV.play = null; RV.playBtn.setLabel('Play arc'); setStatus(msg || 'Beam off', !!bad, false); if (bad && BL.toast) BL.toast(msg); }
+  function arcStop(msg, bad) { if (!RV) return; RV.play = null; beamGlow(); RV.playBtn.setLabel('Play arc'); setStatus(msg || 'Beam off', !!bad, false); if (bad && BL.toast) BL.toast(msg); }
   // ---- missions of the room
   // the starting set-ups of the two missions below, read from their presets (PRESETS 'bev' and 'arc')
   const BEV_START_AREA = 14 * 14, ARC_START_COUCH = 90;
