@@ -1,0 +1,26 @@
+# command: node tools/fano_study.mjs grid batches=8 n=500000 procs=2 sd0=25  (one Node process; procs worker threads)
+# date: 2026-12-13T23:53:52.791Z
+# node: v24.19.0
+# seeds: 25..32 (one batch per seed)
+# histories: 500000 per batch, 4000000 per variant, unless the variant line says otherwise
+# geometry: 1 MeV electrons, fano source, water walls 0.7 cm, water-gas (vapour, rho 1.205e-3) gap, 40 rows, mirrorY; scoring 0.15 cm water each side
+# ratio = gas dose / mean(water doses), mean of batch ratios +- standard error from the spread between batches
+# chord/path = sum of g / sum of t over all electron steps (g: straight distance moved, t: path charged for energy loss)
+# engine copies in <temp>/fano; every copy carries the diagnostic line:
+#   if (m && root.FS_DIAG) { const dd = root.FS_DIAG, k = MATS[m].gas ? 2 : 0; dd[k] += t; dd[k + 1] += g; if (!k) dd[4]++; }
+
+cells 0.0125 cm                    ratio 0.9792 +- 0.0029  water chord/path 0.9828  gas chord/path 0.99985  water steps/history 150.0  wall 73 s  cpu 140 s  14318 histories/s/thread  2000000 histories
+  engine base, gap 0.6 cm, cells 0.0125 cm; diff against src/engine.js:
+    
+  batch ratios: 0.9876 0.9847 0.9762 0.9776 0.9666 0.9864 0.9686 0.9862
+
+cells 0.05 cm                      ratio 0.9815 +- 0.0034  water chord/path 0.9790  gas chord/path 0.99944  water steps/history 96.7  wall 91 s  cpu 174 s  22988 histories/s/thread  4000000 histories
+  engine base, gap 0.6 cm, cells 0.05 cm; diff against src/engine.js:
+    
+  batch ratios: 0.9764 0.9827 0.9821 0.9854 0.9754 0.9820 0.9673 1.0005
+
+cells 0.1 cm                       ratio 0.9859 +- 0.0030  water chord/path 0.9784  gas chord/path 0.99900  water steps/history 75.4  wall 66 s  cpu 128 s  31270 histories/s/thread  4000000 histories
+  engine base, gap 0.6 cm, cells 0.1 cm; diff against src/engine.js:
+    
+  batch ratios: 0.9889 0.9801 0.9907 0.9751 0.9833 0.9878 1.0019 0.9791
+

@@ -1,0 +1,18 @@
+command: node tools/kerma_study.mjs mc 15 30000 base 24
+date: 2026-12-13T23:31:33.785Z
+node: v24.19.0
+seed: 24  histories: 30000  variant: base  source E 14.724 MeV (bin centre), geometry as test_lab.mjs
+time 1.75 s
+K 12513.5  R (radiated) 572.50  g_eng = R/K 0.04575  D 11748.1  K-R 11941.0
+kerma by branch / K: Compton 0.5991  pair 0.3925  absorption 0.008453 (of which photons < 0.2 MeV 0.590)  photons below PCUT 0.00  (sum 1.000000)
+reference as in the test, sum F*Em*mu_en(Em), Em >= 10 keV: 11367.2   ratio (K-R)/ref 1.0505
+  primary bin share of ref 0.9100
+candidate: bin average of E*mu_en instead of centre      ref changes by 0.00566 %  ratio would be 1.0504
+candidate: 10 keV floor: bins below 10 keV excluded       their F*E*mu_en(10 keV) bound 0.00 % of ref; kerma of photons cut at PCUT 0.00 % of ref
+candidate: interpolation (see det.txt)
+engine-consistent sum F*Em*mu_tr,eng(Em) / K             0.96156 (track length against collision estimate; 1 if the fluence and kerma tallies agree)
+spectrum-averaged mu_tr,eng / mu_en                       1.0585
+  of which coherent booked as absorption, sum F*Em*coh/ref  0.245 %
+spectrum-averaged mu_tr,NIST* / mu_en (derived g*)       1.0545  -> g* 0.05165 against g_eng 0.04575
+predicted ratio = (refTr/ref) x (1 - g_eng) x (K/refTr)  1.0505
+predicted ratio with coherent removed from the absorbing branch, from tallies: (K - R - cohT*(K/refTr)) / ref = 1.0479

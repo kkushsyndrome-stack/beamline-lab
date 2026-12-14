@@ -1,0 +1,8 @@
+# node tools/prange_ivalue.mjs | date 2026-12-14 | v24.19.0 | commit af1b4ec | deterministic (no histories, no seed)
+engine proton CSDA range in water, g/cm2: I = 75 eV (shipped) and I = 78 eV (variant)
+prange T 10 MeV: I75 0.12141  I78 0.12236  change 0.78 %
+prange T 50 MeV: I75 2.2226  I78 2.2358  change 0.60 %
+prange T 100 MeV: I75 7.7111  I78 7.7528  change 0.54 %
+prange T 150 MeV: I75 15.768  I78 15.849  change 0.52 %
+prange T 200 MeV: I75 25.956  I78 26.085  change 0.50 %
+prange T 250 MeV: I75 37.942  I78 38.126  change 0.49 %

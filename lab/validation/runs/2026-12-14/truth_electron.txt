@@ -1,0 +1,8 @@
+# command: cd lab && node tools/truth.mjs electron
+# date: 2026-12-14, Node v24.19.0, git commit af1b4ec (tools/truth.mjs carries uncommitted stubs so that it loads without a page; engine unchanged)
+# seed 5; 400000 histories per beam (6, 9, 12 and 20 MeV)
+electrons 6 MeV: R100 1.57, R90 1.95, R80 2.10, R50 2.43, Rp 2.91, surface 65%, 2.33 R50 = 5.65  (36 s)
+electrons 9 MeV: R100 2.50, R90 3.07, R80 3.29, R50 3.75, Rp 4.41, surface 69%, 2.33 R50 = 8.73  (47 s)
+electrons 12 MeV: R100 3.41, R90 4.20, R80 4.48, R50 5.07, Rp 5.92, surface 72%, 2.33 R50 = 11.80  (50 s)
+electrons 20 MeV: R100 5.62, R90 7.06, R80 7.57, R50 8.53, Rp 9.85, surface 78%, 2.33 R50 = 19.87  (94 s)
+# EXIT 0 wall 228 s

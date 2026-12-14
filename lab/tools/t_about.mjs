@@ -44,9 +44,30 @@ check('version and build date shown when present', /Version 2\.0, built 2026-12-
 console.log('\n--- validation report ---');
 app.visit('about-validation');
 t = txt();
-check('13 report rows', A.report.length === 13 && app.$$('#about-report tbody tr').length === 13, app.$$('#about-report tbody tr').length + ' rows');
-for (const s of ['13 materials', '+1.4 ± 0.1%', '1.26, 5.95 and 14.7 MeV', '1.952, 4.138, 6.320 and 8.451', '+1.8%, +1.4%, +0.8% and +1.0%', '0.994', '1.000 with 1 mm cells', '0.995 at 0.3 MeV', '1.006 at 3 MeV', '1.003', '0.981 (−1.9 ± 0.45%)', 'does not call that agreement', '1.115 ± 0.017 (−1.3 ± 1.5%)', 'recalled and not read', '0.017', '1.130', '59.4%', '1.65 cm', '86.0% at 5 cm', '66.3% at 10 cm', '38.2% at 20 cm', '0.669', '3.96 cm', '81.8% at 10 cm', '0.773', '9.9 and 9.7 cm', 'NCRP Report 151', '2.43, 3.75, 5.07 and 8.53', '2.91, 4.41, 5.92 and 9.85', '15.80 cm'])
-  check('states "' + s + '"', t.includes(s));
+const REG = BL.BENCHMARKS && BL.BENCHMARKS.benchmarks || [];
+check('the registry is embedded in this harness', REG.length > 10, REG.length + ' benchmarks');
+check('one table row per registry benchmark', A.report().length === REG.length && app.$$('#about-report tbody tr').length === REG.length, app.$$('#about-report tbody tr').length + ' rows, ' + REG.length + ' benchmarks');
+{ // every row is the registry's own text, and links to the Validation centre
+  const rows = app.$$('#about-report tbody tr'), bad = [];
+  REG.forEach((b, i) => {
+    const tr = rows[i] && rows[i].textContent || '', link = rows[i] && rows[i].querySelector('a[data-bench]');
+    if (!tr.includes(b.title)) bad.push(b.id + ' title');
+    if (b.result && b.result.summary && !tr.includes(b.result.summary)) bad.push(b.id + ' result');
+    if (!(b.result && b.result.summary) && !/No run recorded/.test(tr)) bad.push(b.id + ' empty result');
+    if (!link || link.getAttribute('href') !== '#validation-' + b.id.toLowerCase()) bad.push(b.id + ' link');
+  });
+  check('every row carries the registry title, its recorded result and a link to its page', bad.length === 0, bad.join('; '));
+  const nPass = REG.filter(b => b.verdict === 'pass').length;
+  check('the tiles count the registry', app.text('#about-v-rows').includes(String(REG.length)) && app.text('#about-v-good').includes(String(nPass)));
+}
+check('no hand-typed result table is left in the source', !/const REPORT\b/.test(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'mods', 'about.js'), 'utf8')));
+{ // without the registry the page shows a plain empty state
+  const keep = BL.BENCHMARKS; BL.BENCHMARKS = undefined; const before = app.errors.length;
+  app.visit('about-validation');
+  check('no registry: empty state, no table, no error', !!app.$('#about-report-empty') && !app.$('#about-report') && app.errors.length === before && A.report().length === 0);
+  BL.BENCHMARKS = keep; app.visit('about-validation');
+  check('registry back: the table returns', !!app.$('#about-report'));
+}
 check('method paragraphs present', !!app.$('#about-method') && /not a certification/.test(t));
 check('the live panel is there', !!app.$('#about-run') && A.checks.length === 3);
 check('beam rows card handles models without rows', !!app.$('#about-beamrows') && (!!app.$('#about-beamrows-none') || !!app.$('#about-beamrows-table')));

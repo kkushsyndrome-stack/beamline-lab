@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "program_version": "2.1",
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "note": "Machine-readable benchmark registry of the Beamline Lab Monte Carlo engine. Results and plotted calculated values are written only by tools/bench_record.mjs from the run files in validation/runs; the patterns in 'match' say which line each value comes from. tools/t_benchmarks.mjs checks every quoted line is in its run file. No benchmark has yet been compared with independently generated EGSnrc or Geant4 data.",
  "tiers": {
   "regression": "Internal consistency: the code does what it says (conservation, tallies). Says nothing about whether the physics is right.",
@@ -62,7 +62,7 @@
      "ok   tables water",
      "ok   tables lead"
     ],
-    "date": "2026-12-12",
+    "date": "2026-12-14",
     "summary": "2 line(s) of the run report the check as passed."
    },
    "limitations": [
@@ -128,7 +128,7 @@
     "evidence": [
      "ok   unscattered fraction  0.2641 vs exp(-mu t) 0.2635"
     ],
-    "date": "2026-12-12",
+    "date": "2026-12-14",
     "summary": "case 1: 0.2641 against 0.2635 (+0.2 %)"
    },
    "limitations": [
@@ -175,7 +175,7 @@
      "ok     energy balance",
      "ok   energy balance"
     ],
-    "date": "2026-12-12",
+    "date": "2026-12-14",
     "summary": "15 line(s) of the run report the check as passed."
    },
    "limitations": [
@@ -224,7 +224,7 @@
      "ok   collision kerma adds up to the dose, 1 MeV  kerma 2.708e+4, radiated 37.46 (0.14%), dose 2.702e+4, carried out by charged particles 21.9 MeV",
      "ok   collision kerma adds up to the dose, 6 MeV  kerma 1.087e+5, radiated 1755 (1.6%), dose 1.048e+5, carried out by charged particles 2.24e+3 MeV"
     ],
-    "date": "2026-12-12",
+    "date": "2026-12-14",
     "summary": "2 line(s) of the run report the check as passed."
    },
    "limitations": [
@@ -237,7 +237,7 @@
    "domain": "dosimetric quantities",
    "tier": "analytic",
    "verdict": "unresolved",
-   "description": "Collision kerma scored from interactions in a slab of a wide water phantom, against the photon fluence spectrum times mu_en/rho from NIST. All three energies read high by about 1 to 1.6 %.",
+   "description": "Collision kerma scored from interactions in a slab of a wide water phantom, against the photon fluence spectrum times mu_en/rho from NIST. This is not an exact identity: the engine books coherent (Rayleigh) scattering as absorption, which is not what mu_en contains, and its radiated-energy tally is incomplete. All three energies read high by about 1 to 1.6 %.",
    "quantities": [
     {
      "name": "K_col (interactions) / K_col (fluence x mu_en)",
@@ -247,7 +247,8 @@
    "reference": {
     "kind": "analytic (from the engine's own fluence and the NIST table)",
     "provenance": "exact",
-    "uncertainty": "none for the identity; statistical uncertainty of the ratio not printed by the suite"
+    "uncertainty": "statistical uncertainty of the ratio not printed by the suite; over six seeds of 300000 histories the ratio's standard error is 0.0017 to 0.0030 (kerma/REPORT.md)",
+    "provenance_note": "Exact for the reference calculation (the test's reference is correct); the engine's own physics simplifications mean the ratio is not expected to be exactly 1."
    },
    "geometry": "Water, mirrored in y (infinitely wide), scoring slab 10 to 12 cm deep, 0.25 cm cells.",
    "simulation": {
@@ -303,11 +304,12 @@
      "ok   collision kerma against fluence times the NIST absorption coefficient, water, 5.95 MeV  ratio 1.010",
      "ok   collision kerma against fluence times the NIST absorption coefficient, water, 14.7 MeV  ratio 1.009"
     ],
-    "date": "2026-12-12",
+    "date": "2026-12-14",
     "summary": "1.26 MeV: 1.016 against 1 (+1.6 %); 5.95 MeV: 1.010 against 1 (+1.0 %); 14.7 MeV: 1.009 against 1 (+0.9 %)"
    },
    "limitations": [
-    "The ratio passes the coded 2.5 % gate but is systematically above 1; until the cause is known it is not called agreement."
+    "The ratio passes the coded 2.5 % gate but is systematically above 1; it is not called agreement.",
+    "Cause found (D-03, validation/runs/2026-12-14/kerma/REPORT.md): coherent scattering is booked as photoelectric absorption and the whole photon energy goes to kerma; removing it brings the three ratios to 1 within 0.4 %. Likely second cause at 14.7 MeV: annihilation in flight is missing from the radiated-energy tally. Fluence binning, the 10 keV floor and interpolation are not the cause. An engine change is proposed and needs the owner's approval."
    ],
    "discrepancies": [
     "D-03"
@@ -370,7 +372,7 @@
     "evidence": [
      "ok   reading falls as the inverse square  ratio 0.1811 +- 0.0023, (15/35)^2 = 0.1837"
     ],
-    "date": "2026-12-12",
+    "date": "2026-12-14",
     "summary": "case 1: 0.1811 ± 0.0023 against 0.1837 (−1.4 %)"
    },
    "limitations": [
@@ -383,7 +385,7 @@
    "domain": "electron transport",
    "tier": "published",
    "verdict": "pass",
-   "description": "Depth of 50 % dose for broad parallel monoenergetic electron beams in water, against EGS4 values of Rogers and Bielajew (1986), Table III.",
+   "description": "Depth of 50 % dose for broad parallel monoenergetic electron beams in water, against EGS4 values of Rogers and Bielajew (1986), Table III, SSD infinity column (EGS4 with the 1983 stopping powers).",
    "quantities": [
     {
      "name": "R50",
@@ -392,17 +394,18 @@
    ],
    "reference": {
     "kind": "published calculation (EGS4)",
-    "provenance": "recalled, not verified against the source",
-    "uncertainty": "not stated in the registry",
+    "provenance": "read",
+    "uncertainty": "EGS4 one standard deviation in the last digits of the table, for example 4.138(8) and 8.451(18): about 0.2 %.",
     "citations": [
-     "Rogers D W O, Bielajew A F (1986). Differences in electron depth-dose curves calculated with EGS and ETRAN and improved energy-range relationships. Medical Physics 13, 687-694."
+     "Rogers D W O, Bielajew A F (1986). Differences in electron depth-dose curves calculated with EGS and ETRAN and improved energy-range relationships. Medical Physics 13, 687-694. Table III (printed p. 693), https://people.physics.carleton.ca/~drogers/pubs/papers/RB86.pdf"
     ],
     "values_used": {
      "5": 1.952,
      "10": 4.138,
      "15": 6.32,
      "20": 8.451
-    }
+    },
+    "provenance_note": "read, Table III, SSD infinity column, in the free copy of the paper (14 December 2026). The text layer is garbled and its energy labels are shifted, so the row labels (3, 5, 8, 10, 15, 20, 30, 40, 50 MeV) are inferred; they were checked against the paper's Eq. 2 (E0 = 2.806 - 0.4288 ln R50 + 0.1056 (ln R50)^2), which gives 5.0 MeV for R50 1.952 and 20.0 MeV for R50 8.451. The 10 and 15 MeV rows rest on the row order alone."
    },
    "geometry": "Water, mirrored in y (broad beam), 0.05 cm cells.",
    "simulation": {
@@ -470,7 +473,7 @@
      "ok   15 MeV  R50 6.355 cm, EGS4 6.32 cm (0.6%)",
      "ok   20 MeV  R50 8.513 cm, EGS4 8.451 cm (0.7%)"
     ],
-    "date": "2026-12-12",
+    "date": "2026-12-14",
     "summary": "5 MeV: 1.985 against 1.952 (+1.7 %); 10 MeV: 4.179 against 4.138 (+1.0 %); 15 MeV: 6.355 against 6.32 (+0.6 %); 20 MeV: 8.513 against 8.451 (+0.7 %)"
    },
    "needs_independent_reference": {
@@ -479,10 +482,70 @@
    },
    "limitations": [
     "All four differences have the same sign (calculated deeper).",
-    "The reference values were typed from memory of the paper and have not been checked against it."
+    "The reference is a broad parallel beam at SSD infinity with the 1983 stopping powers; the four values were read from the paper, with the row labels inferred as described in the provenance."
    ],
    "discrepancies": [
     "D-07"
+   ]
+  },
+  {
+   "id": "BM-ELEC-001",
+   "title": "Generic electron beams, 6, 9, 12 and 20 MeV: depth-dose ranges",
+   "domain": "electron transport",
+   "tier": "regression",
+   "verdict": "reported",
+   "description": "R50, R80, R90 and the practical range of the bench electron beams in water, as run. No published comparison is made here; the monoenergetic R50 comparison with EGS4 is BM-R50-001.",
+   "quantities": [
+    {
+     "name": "R50",
+     "unit": "cm"
+    },
+    {
+     "name": "practical range",
+     "unit": "cm"
+    }
+   ],
+   "reference": {
+    "kind": "none (reported only)",
+    "provenance": "none",
+    "uncertainty": "n/a"
+   },
+   "geometry": "Water, bench electron beam scene (edepth).",
+   "simulation": {
+    "suite": "tools/truth.mjs electron",
+    "test": "electrons 6, 9, 12 and 20 MeV",
+    "histories": 400000,
+    "seed": 5,
+    "command": "cd lab && node tools/truth.mjs electron"
+   },
+   "acceptance": {
+    "rule": "None: reported only.",
+    "as_coded": "none: no automated check"
+   },
+   "result": {
+    "run": "validation/runs/2026-12-14/truth_electron.txt",
+    "report": true,
+    "uncertainty": "not evaluated",
+    "match": [
+     "electrons 6 MeV: .*",
+     "electrons 9 MeV: .*",
+     "electrons 12 MeV: .*",
+     "electrons 20 MeV: .*"
+    ],
+    "evidence": [
+     "electrons 6 MeV: R100 1.57, R90 1.95, R80 2.10, R50 2.43, Rp 2.91, surface 65%, 2.33 R50 = 5.65  (36 s)",
+     "electrons 9 MeV: R100 2.50, R90 3.07, R80 3.29, R50 3.75, Rp 4.41, surface 69%, 2.33 R50 = 8.73  (47 s)",
+     "electrons 12 MeV: R100 3.41, R90 4.20, R80 4.48, R50 5.07, Rp 5.92, surface 72%, 2.33 R50 = 11.80  (50 s)",
+     "electrons 20 MeV: R100 5.62, R90 7.06, R80 7.57, R50 8.53, Rp 9.85, surface 78%, 2.33 R50 = 19.87  (94 s)"
+    ],
+    "date": "2026-12-14",
+    "summary": "electrons 6 MeV: R100 1.57, R90 1.95, R80 2.10, R50 2.43, Rp 2.91, surface 65%, 2.33 R50 = 5.65; electrons 9 MeV: R100 2.50, R90 3.07, R80 3.29, R50 3.75, Rp 4.41, surface 69%, 2.33 R50 = 8.73; electrons 12 MeV: R100 3.41, R90 4.20, R80 4.48, R50 5.07, Rp 5.92, surface 72%, 2.33 R50 = 11.80; electrons 20 MeV: R100 5.62, R90 7.06, R80 7.57, R50 8.53, Rp 9.85, surface 78%, 2.33 R50 = 19.87"
+   },
+   "limitations": [
+    "No reference: the values are reported, not compared."
+   ],
+   "discrepancies": [
+    "D-08"
    ]
   },
   {
@@ -490,7 +553,7 @@
    "title": "Fano cavity test, 2 mm gap, 0.3 to 3 MeV",
    "domain": "cavity theory",
    "tier": "analytic",
-   "verdict": "pass",
+   "verdict": "unresolved",
    "description": "Electrons born uniformly per unit mass in water walls and a water-gas cavity (water stopping power at gas density). Under Fano's theorem the dose ratio gas/wall is exactly 1.",
    "quantities": [
     {
@@ -567,12 +630,14 @@
      "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9941 +- 0.0053  (37130/s)",
      "ok   3 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 1.006 +- 0.0064  (18955/s)"
     ],
-    "date": "2026-12-12",
-    "summary": "0.3 MeV: 0.9954 ± 0.0053 against 1 (−0.5 %); 1 MeV: 0.9941 ± 0.0053 against 1 (−0.6 %); 3 MeV: 1.006 ± 0.0064 against 1 (+0.6 %)"
+    "date": "2026-12-14",
+    "summary": "0.3 MeV: 0.9954 ± 0.0053 against 1 (−0.0046); 1 MeV: 0.9941 ± 0.0053 against 1 (−0.0059); 3 MeV: 1.006 ± 0.0064 against 1 (+0.006)"
    },
    "limitations": [
     "Gas is water at low density, so this tests transport and boundary crossing, not stopping-power ratios.",
-    "The suite gate (2.5 % or 3 standard errors) would pass a 2 % error; the registry verdict uses 1 %."
+    "The suite gate (2.5 % or 3 standard errors) would pass a 2 % error; the registry verdict uses 1 %.",
+    "D-01 study (validation/runs/2026-12-14/fano/REPORT.md, 1 MeV): the 2 mm result is two errors that cancel, the path-length correction (water steps charged for their path but moving the shorter chord) and a thin-gap excess of the gas dose that is not yet explained; so a pass here is not evidence that transport is right.",
+    "Unresolved because the 2 mm agreement is two errors cancelling: the path-length correction (−0.0186) and a thin-gap excess of the gas dose (+0.0139), both from validation/runs/2026-12-14/fano/REPORT.md."
    ],
    "discrepancies": [
     "D-02"
@@ -649,11 +714,11 @@
      "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9941 +- 0.0053  (37130/s)",
      "ok   1 MeV, 0.6 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9814 +- 0.0045  (35940/s)"
     ],
-    "date": "2026-12-12",
-    "summary": "0.2 cm: 0.9941 ± 0.0053 against 1 (−0.6 %); 0.6 cm: 0.9814 ± 0.0045 against 1 (−1.9 %)"
+    "date": "2026-12-14",
+    "summary": "0.2 cm: 0.9941 ± 0.0053 against 1 (−0.0059); 0.6 cm: 0.9814 ± 0.0045 against 1 (−0.019)"
    },
    "limitations": [
-    "Cause not established. Candidates: the electron step-size control near boundaries, the Gaussian multiple-scattering approximation over long steps in the gas, and boundary crossing. A step-size study is needed before the acceptance criterion is touched; it must not be loosened."
+    "Cause found (D-01): the path-length correction. With it off the 6 mm ratio is 1.0003 +- 0.0024 (base 0.9821 +- 0.0019). An engine change is proposed (scattering as kicks at Poisson-distributed points) and needs the owner's approval; see validation/runs/2026-12-14/fano/REPORT.md."
    ],
    "discrepancies": [
     "D-01"
@@ -736,11 +801,12 @@
      "ok   1 MeV, 0.2 cm gap, 1 mm cells  dose in gas / dose in wall 0.9996 +- 0.0054  (59572/s)",
      "ok   1 MeV, 0.2 cm gap, 0.25 mm cells, electrons followed to 10 keV  dose in gas / dose in wall 1.003 +- 0.0059  (33297/s)"
     ],
-    "date": "2026-12-12",
-    "summary": "case 1: 0.9941 ± 0.0053 against 1 (−0.6 %); case 2: 0.9996 ± 0.0054 against 1 (−0.0 %); case 3: 1.003 ± 0.0059 against 1 (+0.3 %)"
+    "date": "2026-12-14",
+    "summary": "case 1: 0.9941 ± 0.0053 against 1 (−0.0059); case 2: 0.9996 ± 0.0054 against 1 (−0.0004); case 3: 1.003 ± 0.0059 against 1 (+0.003)"
    },
    "limitations": [
-    "Two settings are not a convergence study; a proper one needs several cell sizes and step lengths at each energy."
+    "Two settings are not a convergence study; a proper one needs several cell sizes and step lengths at each energy.",
+    "The D-01 study (validation/runs/2026-12-14/fano/REPORT.md) shows that cell size and step-length settings move the 6 mm ratio far less than the path-length correction does; it was run at 1 MeV only, and the 0.3 and 3 MeV repeats are still needed."
    ]
   },
   {
@@ -759,9 +825,10 @@
    "reference": {
     "kind": "analytic (Spencer-Attix cavity theory with the engine's own stopping powers)",
     "provenance": "exact",
-    "uncertainty": "none for the engine's own ratio; the Spencer-Attix value for cobalt-60 quoted in the suite's output (about 1.133) is recalled, not read",
+    "uncertainty": "none for the engine's own ratio. The Spencer-Attix water/air ratio for cobalt-60 quoted in the suite's output (about 1.133) is read: IAEA TRS-398 (2000) Appendix II, section II.2.1, 1.133 with a standard uncertainty of 0.5 % (plus 0.1 % beam assignment). TRS-398 Revision 1 (2024) was not opened; a research paper (Burigo 2019, Table 1) lists 1.127 for ICRU Report 90 data.",
     "citations": [
-     "Spencer L V, Attix F H (1955). A theory of cavity ionization. Radiation Research 3, 239-254."
+     "Spencer L V, Attix F H (1955). A theory of cavity ionization. Radiation Research 3, 239-254.",
+     "IAEA (2000). Absorbed Dose Determination in External Beam Radiotherapy, Technical Reports Series No. 398, Appendix II, section II.2.1. https://www-pub.iaea.org/MTCD/Publications/PDF/TRS398_scr.pdf"
     ]
    },
    "geometry": "Water, mirrored in y, 2 mm air cavity at 1.5 cm depth, 0.25 mm cells.",
@@ -805,7 +872,7 @@
     "evidence": [
      "ok   dose ratio water/air against the stopping-power ratio over the electron fluence  dose ratio 1.115 +- 0.017; restricted (30 keV) stopping-power ratio 1.130, unrestricted 1.128; the Spencer-Attix value for Co-60 is about 1.133  (184431/s)"
     ],
-    "date": "2026-12-12",
+    "date": "2026-12-14",
     "summary": "case 1: 1.115 ± 0.017 against 1.13 (−1.3 %)"
    },
    "needs_independent_reference": {
@@ -813,7 +880,12 @@
     "what": "The same cavity in an EGSnrc user code (for example egs_chamber or cavity) with stated transport parameters, to separate the engine's stopping-power data from its transport, at about 0.2 % statistical uncertainty."
    },
    "limitations": [
-    "The statistical uncertainty (about 1.5 %) is too large to confirm sub-percent agreement; the check cannot tell a 1.5 % error from none."
+    "The statistical uncertainty (about 1.5 %) is too large to confirm sub-percent agreement; the check cannot tell a 1.5 % error from none.",
+    "The engine's restricted ratio, 1.130, lies between 1.133 (TRS-398) and 1.127 (ICRU 90 data, Burigo 2019 Table 1); this check cannot separate them (0.5 %) (D-11)."
+   ],
+   "discrepancies": [
+    "D-07",
+    "D-11"
    ]
   },
   {
@@ -822,7 +894,7 @@
    "domain": "proton stopping",
    "tier": "published",
    "verdict": "unresolved",
-   "description": "The engine's proton range table in water against PSTAR values. At 150 to 250 MeV the engine gives the PSTAR value to four figures, which suggests its table is built from the same numbers: then this checks interpolation, not physics.",
+   "description": "The engine's proton CSDA range in water against PSTAR at 10 to 250 MeV. The engine's range is not taken from PSTAR: it is the trapezoid integral of 1/S over the engine's own Bethe stopping power (water I = 75 eV, density effect; no shell, Barkas or Bloch terms). PSTAR is built on the same Bethe theory with I = 75 eV, so agreement tests the implementation, not the I-value.",
    "quantities": [
     {
      "name": "CSDA range",
@@ -830,15 +902,17 @@
     }
    ],
    "reference": {
-    "kind": "published table (NIST PSTAR)",
-    "provenance": "recalled, not verified against the source",
-    "uncertainty": "not stated in the registry",
+    "kind": "published table (NIST PSTAR), read in a mirror copy, not on NIST's own page",
+    "provenance": "read",
+    "uncertainty": "not stated by the source",
     "citations": [
-     "Berger M J, Coursey J S, Zucker M A, Chang J. ESTAR, PSTAR and ASTAR: computer programs for calculating stopping-power and range tables for electrons, protons and helium ions. NIST Standard Reference Database 124."
+     "Berger M J, Coursey J S, Zucker M A, Chang J. ESTAR, PSTAR and ASTAR: computer programs for calculating stopping-power and range tables for electrons, protons and helium ions. NIST Standard Reference Database 124.",
+     "PSTAR copy read: https://fismed.ciemat.es/GAMOS/download/GAMOS.6.2.0/windows/GAMOS.6.2.0/data/StoppingPowers/WATER,%20LIQUID.html (mirror, not NIST's page)."
     ],
     "datasets": [
-     "NIST PSTAR, https://physics.nist.gov/PhysRefData/Star/Text/PSTAR.html"
-    ]
+     "NIST PSTAR, https://physics.nist.gov/PhysRefData/Star/Text/PSTAR.html (page read; it holds no data)"
+    ],
+    "provenance_note": "read from a copy of the PSTAR table for liquid water mirrored by the GAMOS project (CIEMAT), 14 December 2026; NIST's own page was not opened (its tables are form-only). The mirror's CSDA column gives 0.1230, 2.227, 7.718, 15.77, 25.96 and 37.94 g/cm2 at 10, 50, 100, 150, 200 and 250 MeV. The water I = 75 eV is ICRU Report 37 as reported by Strait (JINST 19 P01009, 2024); it was not read on a NIST page."
    },
    "geometry": "none (table comparison)",
    "simulation": {
@@ -849,7 +923,7 @@
     "command": "cd lab && node test_engine.mjs"
    },
    "acceptance": {
-    "rule": "Within 1.5 %, against a reference that is independent of the engine's own table.",
+    "rule": "Within 1.5 % of the PSTAR value. PSTAR and the engine share the Bethe theory and I = 75 eV, so this does not test the I-value or the physics beyond Bethe.",
     "as_coded": "|r/PSTAR - 1| < 0.015"
    },
    "x": {
@@ -912,7 +986,7 @@
     }
    ],
    "result": {
-    "run": "validation/runs/2026-12-12/test_engine.txt",
+    "run": "validation/runs/2026-12-14/test_engine.txt",
     "evidence": [
      "ok   water range at 10 MeV within 1.5% of PSTAR  0.1214 vs 0.123",
      "ok   water range at 50 MeV within 1.5% of PSTAR  2.223 vs 2.227",
@@ -921,17 +995,23 @@
      "ok   water range at 200 MeV within 1.5% of PSTAR  25.96 vs 25.96",
      "ok   water range at 250 MeV within 1.5% of PSTAR  37.94 vs 37.94"
     ],
-    "date": "2026-12-12",
+    "date": "2026-12-14",
     "summary": "10 MeV: 0.1214 against 0.123 (−1.3 %); 50 MeV: 2.223 against 2.227 (−0.2 %); 100 MeV: 7.711 against 7.718 (−0.1 %); 150 MeV: 15.77 against 15.77 (+0.0 %); 200 MeV: 25.96 against 25.96 (+0.0 %); 250 MeV: 37.94 against 37.94 (+0.0 %)"
    },
    "limitations": [
-    "Possibly circular (D-04).",
-    "No shell corrections in the stopping power, by the engine's own statement."
+    "Not circular (D-04): no PSTAR number enters the engine's range. It is also not independent: both use Bethe with I = 75 eV.",
+    "Changing the water I-value to 78 eV (ICRU Report 90) lengthens the engine's range by 0.78 % at 10 MeV, 0.60 % at 50, 0.54 % at 100, 0.52 % at 150, 0.50 % at 200 and 0.49 % at 250 MeV (validation/runs/2026-12-14/prange_ivalue.txt), well inside the 1.5 % gate, so this check could not detect the change.",
+    "No shell corrections in the stopping power, by the engine's own statement.",
+    "PSTAR was read from a mirror, not from NIST's page; the owner should confirm the six values on the NIST form."
    ],
    "discrepancies": [
     "D-04",
     "D-07"
-   ]
+   ],
+   "needs_independent_reference": {
+    "code": "Geant4",
+    "what": "A proton range in water from measured ranges or a Geant4 or TOPAS run, independent of the Bethe formula with I = 75 eV; see docs/REFERENCE_RUNS.md (BM-BRAGG-001)."
+   }
   },
   {
    "id": "BM-BRAGG-001",
@@ -1007,7 +1087,7 @@
      "150 MeV: peak at 15.63 cm  distal 80% 15.77  CSDA 15.77  80-20 fall-off 0.312 cm  peak/entrance 5.69  nuclear loss 0.0438  55124/s",
      "230 MeV: peak at 32.88 cm  distal 80% 33.19  CSDA 32.95  80-20 fall-off 0.494 cm  peak/entrance 4.83  nuclear loss 0.0875  31585/s"
     ],
-    "date": "2026-12-12",
+    "date": "2026-12-14",
     "summary": "70 MeV: 4.062 against 4.075 (−0.3 %); 150 MeV: 15.77 against 15.77 (+0.0 %); 230 MeV: 33.19 against 32.95 (+0.7 %)"
    },
    "needs_independent_reference": {
@@ -1017,6 +1097,56 @@
    "limitations": [
     "Simple nuclear model: one secondary proton, no neutrons.",
     "Compares the engine with its own range table."
+   ]
+  },
+  {
+   "id": "BM-PROT-001",
+   "title": "Proton beam, 150 MeV, in water: depth of the distal 80 % dose",
+   "domain": "proton transport",
+   "tier": "regression",
+   "verdict": "reported",
+   "description": "Peak depth, R80 and the 80 to 20 % fall-off of the bench 150 MeV proton beam in water, as run. No published comparison is made here; the comparison with the CSDA range is BM-BRAGG-001.",
+   "quantities": [
+    {
+     "name": "distal 80 % depth",
+     "unit": "cm"
+    }
+   ],
+   "reference": {
+    "kind": "none (reported only)",
+    "provenance": "none",
+    "uncertainty": "n/a"
+   },
+   "geometry": "Water, bench proton scene (bragg).",
+   "simulation": {
+    "suite": "tools/truth.mjs proton",
+    "test": "protons 150 MeV",
+    "histories": 150000,
+    "seed": 5,
+    "command": "cd lab && node tools/truth.mjs proton"
+   },
+   "acceptance": {
+    "rule": "None: reported only.",
+    "as_coded": "none: no automated check"
+   },
+   "result": {
+    "run": "validation/runs/2026-12-14/truth_proton.txt",
+    "report": true,
+    "uncertainty": "not evaluated",
+    "match": [
+     "protons 150 MeV: .*"
+    ],
+    "evidence": [
+     "protons 150 MeV: peak 15.57, R80 15.80, fall-off 0.40 cm  (5 s)"
+    ],
+    "date": "2026-12-14",
+    "summary": "protons 150 MeV: peak 15.57, R80 15.80, fall-off 0.40 cm"
+   },
+   "limitations": [
+    "No reference: the value is reported, not compared."
+   ],
+   "discrepancies": [
+    "D-08"
    ]
   },
   {
@@ -1082,7 +1212,7 @@
     "evidence": [
      "ok   6 MeV electron at 1.5 T: diameter  x 2.886 y 2.892 expected 2.887 (drift over 9.5 turns included)"
     ],
-    "date": "2026-12-12",
+    "date": "2026-12-14",
     "summary": "case 1: 2.886 against 2.887 (−0.0 %); case 2: 2.892 against 2.887 (+0.2 %)"
    },
    "needs_independent_reference": {
@@ -1099,7 +1229,7 @@
    "domain": "dosimetric beam data",
    "tier": "published",
    "verdict": "pending",
-   "description": "The About page reports 59.4 % at 10 cm for a 5 cm strip at SSD 100 cm, against 59 % for 10 x 10 cm2 recalled from the IAEA handbook. No run file in the repository holds that number for the current engine.",
+   "description": "The 10 cm depth dose for a 5 cm strip at SSD 100 cm, from the run kept in the run file, against 58.7 % for a 10 x 10 cm2 field at SSD 100 cm in the IAEA handbook (Table 6.2; Table 6.4 rounds it to 59). The strip is not a 10 x 10 cm2 square, so this is a loose comparison. The run is from the current engine.",
    "quantities": [
     {
      "name": "percentage depth dose at 10 cm",
@@ -1108,11 +1238,12 @@
    ],
    "reference": {
     "kind": "published (handbook value)",
-    "provenance": "recalled, not verified against the source",
-    "uncertainty": "not stated",
+    "provenance": "read",
+    "uncertainty": "not stated by the source (Table 6.4 is rounded to 1 %; Table 6.2 is a calculated table)",
     "citations": [
-     "Podgorsak E B (ed.) (2005). Radiation Oncology Physics: A Handbook for Teachers and Students. IAEA, Vienna. Chapter 6."
-    ]
+     "Podgorsak E B (ed.) (2005). Radiation Oncology Physics: A Handbook for Teachers and Students. IAEA, Vienna. Chapter 6, Table 6.2 (p. 182) and Table 6.4 (p. 183). https://www-pub.iaea.org/MTCD/Publications/PDF/Pub1196_web.pdf"
+    ],
+    "provenance_note": "read, 14 December 2026: Table 6.4 (printed p. 183) gives 59 (rounded) and Table 6.2 (printed p. 182, SSD 100 cm) gives 58.7 for 10 x 10 cm2; for comparison it gives 53.3 for 5 x 5 and 61.6 for 15 x 15 cm2."
    },
    "geometry": "Water, SSD 100 cm, 5 cm strip (the 2D slice; scatters like a square of about 10 cm).",
    "simulation": {
@@ -1123,7 +1254,7 @@
     "command": "cd lab && node tools/truth.mjs pdd"
    },
    "acceptance": {
-    "rule": "Within 2 percentage points of a read reference value.",
+    "rule": "Within 2 percentage points of the read reference value (58.7 %, Table 6.2); no automated check.",
     "as_coded": "none: no automated check"
    },
    "needs_independent_reference": {
@@ -1131,12 +1262,42 @@
     "what": "A cobalt-60 depth dose in water for a 10 x 10 cm2 field at SSD 80 and 100 cm, or a published table read from the source (BJR Supplement 25), and a rerun of tools/truth.mjs pdd with the current engine."
    },
    "limitations": [
-    "The last run (1 December 2026) predates engine changes of 7 and 8 December; it is not used."
+    "Geometry mismatch (D-10): the reference is a 10 x 10 cm2 square at SSD 100 cm; the engine runs a 5 cm strip in the two-dimensional slice. A strip is not a 5 x 5 cm2 square (53.3) either, so the agreement of 58.7 with 59 is not a close test.",
+    "A 5 cm strip in the two-dimensional slice scatters like a square of about 10 cm; it is not a 10 x 10 cm2 field."
    ],
    "discrepancies": [
     "D-07",
-    "D-08"
-   ]
+    "D-08",
+    "D-10"
+   ],
+   "x": {
+    "name": "source to surface distance",
+    "unit": "cm"
+   },
+   "y": {
+    "name": "depth dose at 10 cm",
+    "unit": "%"
+   },
+   "residual": "absolute",
+   "points": [
+    {
+     "x": 100,
+     "match": "pdd co60 SSD 100: .*?D10 ([0-9.]+),",
+     "ref": 58.7,
+     "calc_text": "58.7",
+     "calc": 58.7
+    }
+   ],
+   "result": {
+    "run": "validation/runs/2026-12-14/truth_pdd.txt",
+    "uncertainty": "not evaluated; one run at the seed and histories stated",
+    "match": [],
+    "evidence": [
+     "pdd co60 SSD 100: dmax 0.74, D5 80.3, D10 58.7, D20 30.4, ratio 0.5169, TPR 0.595  (365 s)"
+    ],
+    "date": "2026-12-14",
+    "summary": "100 cm: 58.7 against 58.7 (+0.0 %-points)"
+   }
   },
   {
    "id": "BM-MV-001",
@@ -1144,7 +1305,7 @@
    "domain": "dosimetric beam data",
    "tier": "published",
    "verdict": "pending",
-   "description": "The About page reports the generic 6 MV beam at 66.3 % at 10 cm with TPR20,10 0.669, and the 18 MV beam slightly harder than typical (TPR20,10 0.773). The comparison is with typical clinical values, not a dataset.",
+   "description": "The generic 6 and 18 MV photon beams: depth of maximum, depth doses at 5, 10 and 20 cm, the 20 to 10 cm ratio and TPR20,10, from the run kept in the run file. The comparison is with typical clinical values, not a dataset, so the result is shown as reported.",
    "quantities": [
     {
      "name": "percentage depth dose at 10 cm",
@@ -1177,22 +1338,38 @@
     "what": "BEAMnrc/DOSXYZnrc or egs++ depth doses for the same idealised spectra in water (a 3D square field and the equivalent strip), to separate spectrum error from 2D-slice error."
    },
    "limitations": [
-    "Typical values are not a reference.",
-    "No run file for the current engine."
+    "Typical values are not a reference."
    ],
    "discrepancies": [
     "D-05",
     "D-08",
     "D-09"
-   ]
+   ],
+   "result": {
+    "run": "validation/runs/2026-12-14/truth_pdd.txt",
+    "report": true,
+    "uncertainty": "not evaluated; one run at the seed and histories stated",
+    "match": [
+     "pdd mv6 SSD 100: .*",
+     "pdd mv6 SSD 80: .*",
+     "pdd mv18 SSD 100: .*"
+    ],
+    "evidence": [
+     "pdd mv6 SSD 100: dmax 1.65, D5 86.7, D10 66.7, D20 38.1, ratio 0.5716, TPR 0.664  (318 s)",
+     "pdd mv6 SSD 80: dmax 1.65, D5 84.7, D10 63.9, D20 35.9, ratio 0.5627, TPR 0.653  (329 s)",
+     "pdd mv18 SSD 100: dmax 3.72, D5 98.4, D10 81.3, D20 53.4, ratio 0.6572, TPR 0.773  (494 s)"
+    ],
+    "date": "2026-12-14",
+    "summary": "pdd mv6 SSD 100: dmax 1.65, D5 86.7, D10 66.7, D20 38.1, ratio 0.5716, TPR 0.664; pdd mv6 SSD 80: dmax 1.65, D5 84.7, D10 63.9, D20 35.9, ratio 0.5627, TPR 0.653; pdd mv18 SSD 100: dmax 3.72, D5 98.4, D10 81.3, D20 53.4, ratio 0.6572, TPR 0.773"
+   }
   },
   {
    "id": "BM-TVL-001",
-   "title": "Broad-beam tenth-value layer of steel at 6 MV",
+   "title": "Broad-beam tenth-value layer of an iron slab at 6 and 18 MV",
    "domain": "shielding",
    "tier": "published",
    "verdict": "pending",
-   "description": "The About page reports 9.9 and 9.7 cm against 10 cm recalled from NCRP Report 151. No run file for the current engine.",
+   "description": "The tenth-value layer of the engine's iron slab (7.874 g/cm3) for the generic 6 and 18 MV beams, fitted by tools/tvl_derive.mjs to the broad-beam slab readings of tools/truth.mjs tvl, against the steel values of IAEA Safety Reports Series No. 47, Table 4 (primary beam, approximate, one TVL per energy): 98 mm at 6 MV and 111 mm at 18 MV. The comparison is not like-for-like (D-12).",
    "quantities": [
     {
      "name": "tenth-value layer",
@@ -1201,34 +1378,78 @@
    ],
    "reference": {
     "kind": "published report value",
-    "provenance": "recalled, not verified against the source",
-    "uncertainty": "not stated",
+    "provenance": "read",
+    "uncertainty": "not stated; the table is described as approximate",
     "citations": [
-     "NCRP Report No. 151 (2005). Structural shielding design and evaluation for megavoltage x- and gamma-ray radiotherapy facilities."
-    ]
+     "IAEA (2006). Radiation Protection in the Design of Radiotherapy Facilities. Safety Reports Series No. 47, Table 4. https://www-pub.iaea.org/MTCD/Publications/PDF/Pub1223_web.pdf"
+    ],
+    "provenance_note": "read, 14 December 2026: IAEA Safety Reports Series No. 47 (2006), Table 4, 'TVL for 60Co and X ray energies (approximate values based on large attenuation)', steel (7800 kg/m3), primary beam, 6 MV: 98 mm; 18 MV: 111 mm. The table gives one TVL per energy, not TVL1 and TVLe. NCRP Report 151 was not opened and is not cited as the source of the value."
    },
    "geometry": "Broad beam through steel slabs, bench geometry.",
    "simulation": {
-    "suite": "tools/truth.mjs",
+    "suite": "tools/truth.mjs, then tools/tvl_derive.mjs",
     "test": "tvl",
-    "histories": "see tools/truth.mjs",
+    "histories": "300000 for the open reading and 1500000 for each slab",
     "seed": 5,
-    "command": "cd lab && node tools/truth.mjs tvl"
+    "command": "cd lab && node tools/truth.mjs tvl && node tools/tvl_derive.mjs validation/runs/<date>/truth_tvl.txt"
    },
    "acceptance": {
-    "rule": "Within 5 % of the value read from NCRP 151.",
+    "rule": "Within 5 % of the tabulated value (9.8 cm at 6 MV, 11.1 cm at 18 MV), once the material and quantity are like-for-like (D-12).",
     "as_coded": "none: no automated check"
    },
    "needs_independent_reference": {
-    "code": "NCRP 151 read, or EGSnrc",
-    "what": "The NCRP 151 steel TVL for 6 MV read from the report, and a rerun with the current engine."
+    "code": "EGSnrc",
+    "what": "A steel tenth-value layer at 6 MV with the generic beam's spectrum, to separate the engine's slab fit from the approximate handbook value."
    },
    "limitations": [
-    "Recalled reference; stale run."
+    "The reference is one approximate value per energy for the primary beam; it is not split into TVL1 and TVLe. The fitted layers are 9.59 cm at 6 MV (2.1 % below 9.8 cm) and 10.71 cm at 18 MV (3.5 % below 11.1 cm), but see (a) and (b).",
+    "The fitted layer depends on the range of thicknesses used (10 to 25 cm).",
+    "(a) Material: the engine slab is iron at 7.874 g/cm3 (src/engine.js MATERIAL_DATA, key iron); SRS-47 tabulates steel at 7800 kg/m3 (7.8 g/cm3, stated in the table heading). Scaling by density, TVL_steel = TVL_iron × 7.874 / 7.8 = 9.59 × 1.0095 = 9.68 cm at 6 MV and 10.71 × 1.0095 = 10.81 cm at 18 MV. This ignores any difference in composition and is a scaling, not a result.",
+    "(b) Quantity: the engine reading is the transmitted energy share, while shielding TVLs refer to dose or air-kerma transmission, which weights the transmitted spectrum differently.",
+    "See D-12. Other SRS-47 Table 4 steel values (primary beam): 4 MV 91, 10 MV 105 and 15 MV 108 mm; they are not run."
    ],
    "discrepancies": [
     "D-07",
-    "D-08"
+    "D-08",
+    "D-12"
+   ],
+   "result": {
+    "run": "validation/runs/2026-12-14/truth_tvl.txt",
+    "uncertainty": "standard error of a weighted fit to the slab readings of the run",
+    "match": [],
+    "evidence": [
+     "derived tvl mv6 (iron slab, fit over 10 to 25 cm): TVL 9.59 +- 0.03 cm",
+     "derived tvl mv18 (iron slab, fit over 10 to 25 cm): TVL 10.71 +- 0.03 cm"
+    ],
+    "date": "2026-12-14",
+    "summary": "6 MV: 9.59 ± 0.03 against 9.8 (−2.1 %); 18 MV: 10.71 ± 0.03 against 11.1 (−3.5 %)"
+   },
+   "x": {
+    "name": "beam energy",
+    "unit": "MV"
+   },
+   "y": {
+    "name": "tenth-value layer",
+    "unit": "cm"
+   },
+   "residual": "relative",
+   "points": [
+    {
+     "x": 6,
+     "ref": 9.8,
+     "match": "derived tvl mv6 \\(iron slab, fit over 10 to 25 cm\\): TVL ([0-9.]+) \\+- ([0-9.]+) cm",
+     "calc_text": "9.59",
+     "calc": 9.59,
+     "calc_unc": 0.03
+    },
+    {
+     "x": 18,
+     "ref": 11.1,
+     "match": "derived tvl mv18 \\(iron slab, fit over 10 to 25 cm\\): TVL ([0-9.]+) \\+- ([0-9.]+) cm",
+     "calc_text": "10.71",
+     "calc": 10.71,
+     "calc_unc": 0.03
+    }
    ]
   },
   {
@@ -1276,9 +1497,9 @@
   {
    "id": "D-01",
    "title": "Large-cavity Fano bias",
-   "detail": "6 mm water-gas cavity at 1 MeV gives a gas/wall ratio about 2 % low, about four standard errors (BM-FANO-002). Cause not established; the 2 mm cavity agrees within 1 %. A step-size and boundary-crossing study is needed; the criterion must not be loosened.",
+   "detail": "The 6 mm cavity at 1 MeV reads 0.9821 +- 0.0019. Cause found: the path-length correction charges a water step for its path but moves it a chord about 2 % shorter (chord/path 0.9801), while gas steps are cut at cell edges and are not shortened (0.9997); with the correction off the ratio is 1.0003 +- 0.0024. A second, thin-gap excess (+0.0139 +- 0.0016 at 2 mm with the correction off) is not explained, and the suite's 2 mm pass is the two errors cancelling. See validation/runs/2026-12-14/fano/REPORT.md.",
    "severity": "major",
-   "status": "open"
+   "status": "cause found (path-length correction); engine change proposed, needs the owner's approval; thin-gap excess open"
   },
   {
    "id": "D-02",
@@ -1290,16 +1511,16 @@
   {
    "id": "D-03",
    "title": "Collision kerma reads high against fluence x mu_en",
-   "detail": "At 1.26, 5.95 and 14.7 MeV the ratio is above 1 by about 1 to 1.6 % (BM-KNIST-001). Passes the 2.5 % gate. Cause not found (candidates: fluence binning and the bin-centre energy, the 10 keV floor of the fluence sum, the treatment of radiated energy).",
+   "detail": "Measured over six seeds the ratio is 1.0142, 1.0065 and 1.0123 at 1.26, 5.95 and 14.7 MeV. Coherent scattering is booked as photoelectric absorption (+1.62, +0.37 and +0.24 % of the reference); with it removed the ratios are 0.9995, 1.0037 and 1.0007. Annihilation in flight missing from the radiated-energy tally is only a candidate for the remainder at 14.7 MeV; the 14.7 MeV budget does not close. See validation/runs/2026-12-14/kerma/REPORT.md.",
    "severity": "major",
-   "status": "open"
+   "status": "cause found for Rayleigh booked as absorption (established); annihilation in flight is a candidate only; engine change proposed, needs the owner's approval"
   },
   {
    "id": "D-04",
-   "title": "Proton range benchmark may be circular",
-   "detail": "The engine's water range equals the recalled PSTAR value to four figures at 150, 200 and 250 MeV (BM-PSTAR-001). If the range table was built from PSTAR, the check tests interpolation only. Trace how pRange is built in src/engine.js.",
+   "title": "Proton range benchmark: circularity question",
+   "detail": "Traced: pRange in src/engine.js is the trapezoid integral of 1/S over the engine's own Bethe stopping power (water I = 75 eV, density effect, no shell, Barkas or Bloch terms); no PSTAR numbers enter it, so the check is not circular. But PSTAR uses the same Bethe theory with I = 75 eV, so it does not test the I-value: I = 78 eV (ICRU Report 90) lengthens the range by 0.49 to 0.78 % (validation/runs/2026-12-14/prange_ivalue.txt), inside the 1.5 % gate. An independent proton reference is still needed (docs/REFERENCE_RUNS.md, BM-BRAGG-001).",
    "severity": "major",
-   "status": "open"
+   "status": "closed: not circular; does not test the I-value; independent reference still needed"
   },
   {
    "id": "D-05",
@@ -1313,21 +1534,21 @@
    "title": "About-page validation table is typed by hand",
    "detail": "The About > Validation table in src/mods/about.js is a hand-maintained copy of earlier results. Checked on 12 December 2026 against the suite run of that day (validation/runs/2026-12-12/test_lab.txt): the page gives R50 differences of +1.8, +1.4, +0.8 and +1.0 % where the suite gives +1.7, +1.0, +0.6 and +0.7 %, and kerma ratios of +1.4, +1.3 and +1.0 % where the suite gives 1.016, 1.010 and 1.009. The page values may come from a different, higher-statistics run that is not in the repository. The table should be generated from this registry.",
    "severity": "major",
-   "status": "open"
+   "status": "closed: table generated from the registry"
   },
   {
    "id": "D-07",
    "title": "Reference values recalled rather than read",
-   "detail": "R50 values (Rogers and Bielajew 1986 Table III), PSTAR ranges, the Spencer-Attix cobalt-60 ratio of about 1.133, 59 % at 10 cm for cobalt-60 (IAEA handbook) and a steel TVL of 10 cm (NCRP 151) were entered from memory and are labelled 'recalled' in the code. Each must be read from the source and cited with its table.",
+   "detail": "Read on 14 December 2026 (validation/runs/2026-12-14/sources/SOURCES.md). R50: Rogers and Bielajew 1986 Table III, SSD infinity, values confirmed; row labels inferred and checked with Eq. 2. Spencer-Attix 1.133: TRS-398 Appendix II.2.1, confirmed (0.5 % uncertainty; ICRU 90 data give 1.127 in Burigo 2019). Cobalt-60: IAEA handbook Tables 6.4 (59) and 6.2 (58.7), confirmed, but for a 10 x 10 cm2 field. Steel TVL: corrected from 10 cm (NCRP 151, not opened) to 9.8 cm (IAEA SRS-47 Table 4). PSTAR: values confirmed in a mirror copy only; NIST's own table not opened; TRS-398 Revision 1 not opened.",
    "severity": "major",
-   "status": "open"
+   "status": "closed for R50, 1.133, cobalt-60 and the steel TVL (the TVL reference corrected); PSTAR read from a mirror copy only, NIST's table not opened"
   },
   {
    "id": "D-08",
    "title": "Reported results without a current run file",
    "detail": "Cobalt-60 and 6 and 18 MV depth doses, the steel TVL, the electron beams and the 150 MeV proton R80 on the About page have no run file for the current engine; the last outputs (tools/truth_*.out, 1 December 2026) predate engine changes of 7 and 8 December.",
    "severity": "major",
-   "status": "open"
+   "status": "closed: run files of 14 December 2026"
   },
   {
    "id": "D-09",
@@ -1335,6 +1556,27 @@
    "detail": "TPR20,10 0.773 and 81.8 % at 10 cm (About page) are above typical clinical 18 MV values; the page says so. Not rerun for the current engine.",
    "severity": "minor",
    "status": "open"
+  },
+  {
+   "id": "D-10",
+   "title": "Cobalt-60 depth dose compared across different field geometry",
+   "detail": "The reference (IAEA handbook, Tables 6.4 and 6.2) is a 10 x 10 cm2 field at SSD 100 cm; the engine runs a 5 cm strip in the two-dimensional slice (BM-CO60-001). The handbook gives 53.3 for 5 x 5 cm2 and 61.6 for 15 x 15, so the strip's 58.7 against 59 is not a like-for-like agreement.",
+   "severity": "minor",
+   "status": "open: needs a 10 x 10 cm2 reference or a three-dimensional run"
+  },
+  {
+   "id": "D-11",
+   "title": "Spencer-Attix reference 1.133 is not separable from the ICRU 90 value",
+   "detail": "TRS-398 (2000) gives 1.133 (0.5 % uncertainty); a research paper lists 1.127 for ICRU Report 90 data (Burigo 2019, Table 1). The engine's restricted ratio, 1.130, lies between them and the cavity check cannot tell them apart (BM-CAV-001). TRS-398 Revision 1 (2024) was not opened.",
+   "severity": "minor",
+   "status": "open"
+  },
+  {
+   "id": "D-12",
+   "title": "Steel TVL: material and quantity not like-for-like",
+   "detail": "BM-TVL-001 compares the engine's iron slab (7.874 g/cm3), read as transmitted energy share, with SRS-47 Table 4 steel (7.8 g/cm3) tenth-value layers, which refer to dose or air-kerma transmission. Density scaling alone moves the 6 MV layer from 9.59 to 9.68 cm (× 7.874 / 7.8 = 1.0095) and the 18 MV layer from 10.71 to 10.81 cm. The quantity difference is not estimated.",
+   "severity": "minor",
+   "status": "open: needs a steel material at the tabulated density and an air-kerma reading from the transmitted spectrum, then a rerun of tools/truth.mjs tvl"
   }
  ]
 }

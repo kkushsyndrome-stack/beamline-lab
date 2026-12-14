@@ -1,0 +1,21 @@
+command: node tools/kerma_study.mjs set 6 300000 nocoh 6
+date: 2026-12-13T23:37:42.372Z
+node: v24.19.0
+seeds: 24 to 29  histories: 300000 per seed (1800000 in all)  variant: nocoh  source E 5.9517 MeV (bin centre), geometry as test_lab.mjs
+time 103 s;  per-seed ratios: 1.016 1.000 1.000 1.006 1.008 0.9919
+ratio (K-R)/ref, as the test                                    1.0037 +- 0.0033
+K / sum F*Em*mu_tr,eng (estimator agreement, expect 1)          0.99782 +- 0.0033
+predicted = <mu_tr,eng/mu_en> x (1 - g_eng)                     1.0059 +- 0.00024
+decomposition of the predicted excess, as a share of ref:
+  coherent booked as absorption (all energies)                  0.475 % +- 0.0011
+    of which photons below 0.2 MeV                              0.430 % +- 0.0010
+    of which the primary bin                                    0.00735 % +- 0.0000014
+  absorption share beyond coh+photo (mu - KN - pair - coh - pe) 0.161 % +- 0.00041
+  Compton transfer, KN against XCOM incoherent                  -0.159 % +- 0.00011
+  pair, engine against XCOM                                     0.0680 % +- 0.0000093
+  g* derived from XCOM and NIST mu_en (spectrum mean)           1.68 % +- 0.00040
+  g_eng = R/K booked by the engine                              1.62 % +- 0.024
+absorption-branch share of K                                    0.663 % +- 0.029
+other candidates: bin average instead of bin centre (ref change)0.00842 % +- 0.0000016
+                  10 keV floor: F*E*mu_en in bins below 10 keV  0.00 % +- 0.0
+                  kerma of photons cut at PCUT (10 keV)         0.0000202 % +- 0.0000053

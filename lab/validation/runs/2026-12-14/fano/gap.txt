@@ -1,0 +1,36 @@
+# command: node tools/fano_study.mjs gap batches=8 n=500000 procs=2 sd0=25  (one Node process; procs worker threads)
+# date: 2026-12-13T23:31:20.010Z
+# node: v24.19.0
+# seeds: 25..32 (one batch per seed)
+# histories: 500000 per batch, 4000000 per variant, unless the variant line says otherwise
+# geometry: 1 MeV electrons, fano source, water walls 0.7 cm, water-gas (vapour, rho 1.205e-3) gap, 40 rows, mirrorY; scoring 0.15 cm water each side
+# ratio = gas dose / mean(water doses), mean of batch ratios +- standard error from the spread between batches
+# chord/path = sum of g / sum of t over all electron steps (g: straight distance moved, t: path charged for energy loss)
+# engine copies in <temp>/fano; every copy carries the diagnostic line:
+#   if (m && root.FS_DIAG) { const dd = root.FS_DIAG, k = MATS[m].gas ? 2 : 0; dd[k] += t; dd[k + 1] += g; if (!k) dd[4]++; }
+
+base gap 0.2                       ratio 0.9953 +- 0.0030  water chord/path 0.9801  gas chord/path 0.99970  water steps/history 121.7  wall 98 s  cpu 192 s  20845 histories/s/thread  4000000 histories
+  engine base, gap 0.2 cm, cells 0.025 cm; diff against src/engine.js:
+    
+  batch ratios: 0.9952 0.9970 0.9996 0.9931 1.0047 1.0059 0.9838 0.9832
+
+base gap 0.4                       ratio 0.9925 +- 0.0030  water chord/path 0.9801  gas chord/path 0.99970  water steps/history 121.7  wall 100 s  cpu 197 s  20275 histories/s/thread  4000000 histories
+  engine base, gap 0.4 cm, cells 0.025 cm; diff against src/engine.js:
+    
+  batch ratios: 0.9957 0.9867 0.9845 0.9840 0.9843 0.9975 1.0039 1.0034
+
+base gap 0.6                       ratio 0.9821 +- 0.0019  water chord/path 0.9801  gas chord/path 0.99971  water steps/history 121.7  wall 117 s  cpu 226 s  17720 histories/s/thread  4000000 histories
+  engine base, gap 0.6 cm, cells 0.025 cm; diff against src/engine.js:
+    
+  batch ratios: 0.9835 0.9882 0.9880 0.9823 0.9761 0.9843 0.9731 0.9814
+
+base gap 0.8                       ratio 0.9758 +- 0.0022  water chord/path 0.9801  gas chord/path 0.99971  water steps/history 121.6  wall 118 s  cpu 232 s  17223 histories/s/thread  4000000 histories
+  engine base, gap 0.8 cm, cells 0.025 cm; diff against src/engine.js:
+    
+  batch ratios: 0.9705 0.9744 0.9781 0.9895 0.9746 0.9758 0.9689 0.9746
+
+base-pristine gap 0.6              ratio 0.9821 +- 0.0019  water chord/path n/a  gas chord/path n/a  water steps/history 0.0  wall 99 s  cpu 192 s  20869 histories/s/thread  4000000 histories
+  engine pristine, gap 0.6 cm, cells 0.025 cm; diff against src/engine.js:
+    (none: src/engine.js itself, without the diagnostic line)
+  batch ratios: 0.9835 0.9882 0.9880 0.9823 0.9761 0.9843 0.9731 0.9814
+
