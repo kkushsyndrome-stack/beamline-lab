@@ -29,11 +29,13 @@
     return figure;
   };
   const layoutKey = 'instrumentLayout';
-  function readLayout() {
+  function readLayout() {   // a stored rail side is ignored: the rail is always on the left now
     const p = BL.store.get(layoutKey, {}) || {};
-    return { dock: ['left','right'].includes(p.dock) ? p.dock : null, width: Math.max(220, Math.min(410, Number(p.width) || 270)) };
+    return { dock: null, width: Math.max(220, Math.min(410, Number(p.width) || 270)) };
   }
-  ui.instrumentLayout = function (body, rail, main, root, stage, result, about, o) {
+  // ctx: { toolbar, end, links, under, sync } from the workbench: the stage title labels the toolbar, Focus joins the right-hand end of
+  // it, and "Results" and "Model limits" are two quiet links in the line under the stage.
+  ui.instrumentLayout = function (body, rail, main, root, stage, result, about, o, ctx) {
     const prefs = readLayout();
     const right = () => body.classList.contains('rail-right');
     if (prefs.dock) body.classList.toggle('rail-right', prefs.dock === 'right');
@@ -62,19 +64,16 @@
       const sizes = { ArrowLeft:prefs.width-step, ArrowRight:prefs.width+step, Home:220, End:410 };
       if (e.key in sizes) { e.preventDefault(); width(sizes[e.key], true); }
     });
-    const dock = ui.button({icon:'settings', size:'small', kind:'quiet', class:'lab-dock', ariaLabel:'Move controls to the opposite side', onClick:() => {
-      body.classList.toggle('rail-right'); prefs.dock = right() ? 'right' : 'left'; BL.store.set(layoutKey,prefs); dock.title = right() ? 'Dock controls on the left' : 'Dock controls on the right';
-    }});
-    dock.title = right() ? 'Dock controls on the left' : 'Dock controls on the right';
     const focus = ui.button({icon:'eye',size:'small',kind:'quiet',pressed:false,ariaLabel:'Focus the experiment',onClick:() => {
       const on = root.classList.toggle('lab-focused'); focus.setPressed(on); focus.title = on ? 'Restore workspace' : 'Focus the experiment';
     }});
     const jump = (text, target) => h('button',{type:'button',class:'lab-jump',text,on:{click:() => {
       target.setAttribute('tabindex','-1'); target.focus({preventScroll:true}); target.scrollIntoView({block:'start',behavior:ui.reduced()?'auto':'smooth'});
     }}});
-    const nav = h('nav',{class:'lab-instrument-bar','aria-label':'Experiment workspace'},ui.icon('scan',{size:16}),
-      h('strong',{text:o.stageTitle || 'Experiment'}),jump('Results',result),jump('Model limits',about),dock,focus);
-    stage.parentNode.insertBefore(nav,stage);
-    return nav;
+    ctx = ctx || {};
+    if (ctx.toolbar && o.stageTitle) ctx.toolbar.insertBefore(h('span', { class: 'wb-toolbar-label', id: root.id + '-toolbar-label', text: o.stageTitle }), ctx.toolbar.firstChild);
+    if (ctx.end) ctx.end.appendChild(focus);
+    if (ctx.links) { ctx.links.appendChild(jump('Results', result)); ctx.links.appendChild(jump('Model limits', about)); if (ctx.sync) ctx.sync(); }
+    return ctx.toolbar;
   };
 })();

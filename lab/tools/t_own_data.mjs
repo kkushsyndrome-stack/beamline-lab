@@ -47,7 +47,7 @@ for (const [cfg, keys] of [[{ type: 'pdd' }, ['dmax', 'd10', 'd20', 'pdd2010', '
   ok(!!BL.importer && typeof BL.importer.open === 'function', 'the importer is part of the build');
   app.visit('tank-pdd6'); app.click('#tank-run'); await app.until(() => BL.tank.state.done, 40000);   // the page no longer scans on entry: scan first, then compare my data with that scan
   ok(!!app.$('#tank-own-panel') && !!app.$('#tank-own-open') && !!app.$('#tank-own-panel .imp-privacy'), 'the tank shows the own-data panel with the privacy note');
-  app.click('#tank-own-load');
+  app.click('#tank-more'); app.click('#tank-own-load');   // in the More menu
   ok(!!app.$('#imp-dialog') && !!app.$('#imp-sample'), 'Load my own scans opens the importer with a sample button');
   app.click('#imp-sample'); await app.sleep(5); app.pump(2);
   ok(!!app.$('#imp-map-pos') && app.$('#imp-map-pos').value === '0' && app.$('#imp-unit-pos').value === 'mm', 'the importer maps the position column and reads its unit', app.$('#imp-map-pos') && app.$('#imp-unit-pos').value);

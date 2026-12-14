@@ -248,7 +248,7 @@
   // The trademark and independence notice for the named machines, from the machine registry (BL.machines.notice).
   function notice() {
     const t = BL.machines && BL.machines.notice ? String(BL.machines.notice) : 'Machine names, where a beam model uses one, are used only to say which published data it is matched to. This program is not affiliated with or endorsed by any manufacturer, and the numbers are not the manufacturers’ data.';
-    return BL.ui.panel('Trademarks and independence', BL.ui.notice({ id: 'about-notice-box', textId: 'about-notice-text', text: t, open: true }), { id: 'about-notice', help: 'Shown wherever a named machine is offered, and here.' });
+    return BL.ui.panel('Trademarks and independence', h('p', { class: 'about-notice', id: 'about-machines-text', text: t }), { id: 'about-machines', help: 'Next to every machine picker there is one line that links here.' });
   }
   function pageAbout(wrap) {
     const nTut = (BL.TUTORIALS || []).length, nAsg = (BL.ASSIGNMENTS || []).length, nMod = (BL.MODULES || []).length, nQ = (BL.BANK || []).length, nBeam = BL.beams ? BL.beams.list().length : 0;

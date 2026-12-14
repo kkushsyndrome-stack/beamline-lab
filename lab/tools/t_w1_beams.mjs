@@ -62,11 +62,24 @@ const f = (x, d = 3) => Number(x).toFixed(d);
   if (app.errors.length) { console.log(app.errors); process.exit(1); }
   const BL = app.BL, named = BL.beams.list().filter(m => /TrueBeam|Halcyon|Versa|Unity|Clinac/.test(m.name));
   check(named.length >= 3, 'the beam list names machines', named.map(m => m.name).slice(0, 3).join('; '));
+  // the one line beside the picker: present, visible, says "not affiliated", and links to the full statement on the About page
   for (const [route, id] of [['tank', 'tank-notice'], ['beams', 'beams-notice']]) {
     app.visit(route);
-    const el = app.$('#' + id), txt = app.text('#' + id + '-text');
-    check(!!el && /not affiliated/i.test(txt) && /not the manufacturer/i.test(txt) && (el.hasAttribute('open') || el.open === true), route + ' page: the statement (not affiliated, not the manufacturers’ data) is on the page and open', (txt || '').slice(0, 70));
+    const el = app.$('#' + id), txt = app.text('#' + id + '-text'), link = el && el.querySelector('a');
+    const sel = route === 'tank' ? app.$('#tank-beam') : app.$('#beams-models');   // the machine pickers
+    check(!!el && el.tagName !== 'DETAILS' && !el.hidden && /endorsed/.test(txt) && /not the manufacturer/.test(txt) && /not affiliated/.test(txt) && txt.length < 120, route + ' page: the one-line statement (not the manufacturer data, not affiliated or endorsed) is present and visible, not folded', (txt || '').slice(0, 90));
+    check(!!link && link.getAttribute('href') === '#about' && /About these data/.test(link.textContent), route + ' page: the line links to the full statement on the About page');
+    check(!!sel && !!el && !!sel.closest('.ui-group') && sel.closest('.ui-group') === el.closest('.ui-group'), route + ' page: the line sits in the same group as the machine picker', sel ? sel.id : 'no picker found');
   }
+}
+{
+  // the About page holds the full statement
+  const app = boot({ mods: ['mods/a_beams.js', 'mods/a_machines.js', 'mods/about.js'], quiet: true });
+  if (app.errors.length) { console.log(app.errors); process.exit(1); }
+  const BL = app.BL;
+  app.visit('about');
+  const sec = app.$('#about-machines'), txt = app.text('#about-machines-text');
+  check(!!sec && txt === BL.machines.notice && /not affiliated with or endorsed by/i.test(txt) && /not the manufacturers’ data/i.test(txt), 'the About page holds the full statement of the named-machine notice', txt.slice(0, 70));
 }
 
 // ---------- 3. the tank: no scan on entry; missions count only the trainee's own scan after the start ----------

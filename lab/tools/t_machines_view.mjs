@@ -64,7 +64,7 @@ app.visit('machines');
 ok(!!BL.$('machines') && !!BL.$('machines-view'), 'the page opens at #machines');
 ok(BL.sections().concat(BL.sections(null, true)).some(s => s.id === 'machines' && s.group === 'physics' && (s.roles || []).indexOf('romp') >= 0), 'the section is registered in physics for romp');
 ok(BL.PRESETS.machines && BL.PRESETS.machines.length >= 5, 'presets registered');
-ok(app.text('#machines-notice').indexOf('not affiliated with or endorsed by Varian, Elekta') >= 0 && app.text('#machines-notice-text') === BL.machines.notice, 'the trademark and independence notice is on the page');
+ok(/endorsed/.test(app.text('#machines-notice-text')) && /not the manufacturer/.test(app.text('#machines-notice-text')) && /not affiliated/.test(app.text('#machines-notice-text')) && !app.$('#machines-notice').hidden && app.$('#machines-notice a').getAttribute('href') === '#about' && BL.machines.notice.indexOf('not affiliated with or endorsed by Varian, Elekta') >= 0, 'the trademark and independence notice is on the page as one line that links to the full statement on the About page');
 const checkCites = (where) => {
   const cs = all(); let bad = 0;
   for (const c of cs) { const k = c.getAttribute('data-cite'); if (!BL.REFS[k]) { bad++; console.log('   missing reference ' + k + ' in ' + where); } }

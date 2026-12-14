@@ -180,7 +180,9 @@ let threw = false; try { U.icon('nope'); } catch (e) { threw = true; } ok(threw,
   app.click('#t-wb-rail-toggle'); ok(app.$('#t-wb-rail').className.indexOf('is-collapsed') < 0, 'and opens again');
   ok(U.workbench({ stage: 'surface' }).stageEl.className.indexOf('surface') >= 0, 'workbench: a light stage when asked');
   const R = U.reading({ id: 't-rd', title: 'Lesson' }); R.body.appendChild(h('h3', { text: 'One' })); R.body.appendChild(h('h3', { text: 'Two' })); R.buildContents();
-  ok(R.side.querySelectorAll('a').length === 2, 'reading layout builds its contents list');
+  ok(R.contents.hidden === false && R.root.querySelector('.rd-head').contains(R.contents) && R.side.querySelectorAll('a').length === 0 && /Contents/.test(R.contents.textContent), 'reading layout: the contents are a menu button on the meta line; the right column is left for asides');
+  app.click(R.contents); ok(app.$$('#t-rd-contents-menu .ui-menu-item').length === 2, 'reading layout: the contents menu lists the headings');
+  app.fire(app.$$('#t-rd-contents-menu .ui-menu-item')[0], 'keydown', { key: 'Escape' });
 }
 // ---- the stage kit
 {
@@ -385,16 +387,22 @@ let threw = false; try { U.icon('nope'); } catch (e) { threw = true; } ok(threw,
 // ---- the named-machine notice, tabs, tiles, the page head
 {
   const N = put(U.notice({ id: 't-note' }));
-  ok(N.tagName === 'DETAILS' && !N.open && /Named machines are teaching models matched to published data/.test(app.text('#t-note-summary')), 'notice: one line, closed');
-  ok(app.text('#t-note-text').length > 40 && /not affiliated/.test(app.text('#t-note')), 'notice: the full statement is in the page for search and screen readers');
-  const N2 = put(U.notice({ id: 't-note2', textId: 't-note2-p', text: 'Own words.', open: true })); ok(N2.open === true && app.text('#t-note2-p') === 'Own words.', 'notice: own text, own id, open');
+  ok(N.tagName !== 'DETAILS' && !N.hidden && /Matched to published data/.test(app.text('#t-note-text')) && /not the manufacturer/.test(app.text('#t-note-text')) && /not affiliated with or endorsed by any manufacturer/.test(app.text('#t-note')), 'notice: one visible line, never folded, that says "not affiliated"');
+  ok(app.text('#t-note-text').length < 120 && N.querySelector('a').getAttribute('href') === '#about' && /About these data/.test(app.text('#t-note-link')), 'notice: the line is short and links to the full statement on the About page');
+  const N2 = put(U.notice({ id: 't-note2', textId: 't-note2-p', text: 'Own words.' })); ok(app.text('#t-note2-p') === 'Own words.' && !N2.hidden, 'notice: own text, own id');
+  const HL = put(U.hint('Press Run.', { id: 't-hint' })); ok(app.text('#t-hint') === 'Press Run.' && HL.set('Again').textContent === 'Again', 'hint: one quiet line, and set() replaces the text');
   const S = put(U.tabs({ id: 't-sub', sub: true, items: [['a', 'A'], ['b', 'B']], value: 'a' })); ok(/\bsub\b/.test(S.className) && S.getAttribute('role') === 'tablist', 'tabs: sub-tabs are a segmented tab list');
   const T = put(U.tile({ id: 't-long', label: 'Interval', value: 1.5 }));
   ok(!/is-long|is-xlong/.test(T.className), 'tile: a short value keeps the full size');
   T.update({ value: '0.146 to 0.262' }); ok(/is-xlong/.test(T.className) && app.text('#t-long-value') === '0.146 to 0.262', 'tile: a long value is set smaller, never cut');
   T.update({ value: '8.09 × 1.62', unit: 'cm' }); ok(/is-long/.test(T.className) && !/is-xlong/.test(T.className), 'tile: a medium value is one step smaller');
   const wb = U.workbench({ id: 't-wb2', title: 'Head', purpose: 'A purpose long enough to need two lines.', presets: { view: 'uitest', current: 'a' } });
-  ok(/is-clamped/.test(wb.head.querySelector('.wb-purpose').className) && app.$$('.wb-title-row').length >= 1, 'page head: the purpose is clamped to two lines');
+  ok(/is-clamped/.test(wb.head.querySelector('.wb-purpose').className) && app.$$('.wb-title-row').length >= 1, 'page head: the purpose is clamped to one line');
+  ok(wb.head.querySelector('.wb-title-row').contains(wb.chips) && /is-menu/.test(wb.chips.className) && !!wb.root.querySelector('#uitest-preset-a') && /First set-up/.test(wb.chips.querySelector('.ui-chips-open').textContent), 'page head: the set-ups are one menu button beside the title, named for the current one; the links stay in the page');
+  const wbh = U.workbench({ id: 't-wb3', title: 'Hint', stageTitle: 'Picture', presets: { view: 'uitest' } });
+  ok(typeof wbh.hint === 'function' && wbh.under.hidden === true, 'workbench: the line under the stage is hidden until it has something');
+  const he = wbh.hint('Try this.'); ok(he.id === 't-wb3-hint' && wbh.hint('Try that.') === he && /Try that/.test(he.textContent) && wbh.under.hidden === false, 'workbench: wb.hint puts one line under the stage, and calling it again replaces the text');
+  ok(/Set-ups \(2\)/.test(wbh.chips.querySelector('.ui-chips-open').textContent), 'page head: with no current set-up the button reads "Set-ups (n)"');
   doc.body.appendChild(wb.root);
   const more = app.$('#t-wb2-purpose-more'); more.hidden = false; app.click(more);
   ok(more.getAttribute('aria-expanded') === 'true' && !/is-clamped/.test(app.$('#t-wb2-purpose').className) && /Show less/.test(more.textContent), 'page head: "Show more" opens the whole purpose');

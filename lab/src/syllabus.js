@@ -453,9 +453,12 @@
   BL.addStyle('syl', `
     /* the home page: a short head with the one search box, a strip of progress numbers, continue and due, featured
        simulators, then the syllabus by area (collapsed), with a quiet statement of what the program is at the end */
-    .home { gap: var(--sp-5); }
-    .home .pg-head { align-items: flex-end; gap: 12px 32px; }
-    .home .pg-lead { font-size: 15.5px; max-width: 68ch; }
+    .home { gap: var(--sp-6); }
+    .home .pg-head { align-items: center; gap: 8px 32px; }
+    .home .pg-head-main { flex: 1 1 320px; gap: 2px; } .home .pg-head-side { flex: 0 1 380px; }
+    .home .pg-sub a { color: var(--ink-2); }
+    .home [hidden] { display: none !important; }
+    .home-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .syl-search { display: flex; gap: 8px; } .syl-search .input { flex: 1; min-height: 40px; }
     .home-strip { gap: 1px; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--line); border-radius: var(--r); background: var(--line); }
     .home-strip .ui-tile { border: 0; border-radius: 0; background: var(--surface); padding: 11px 16px 12px; }
@@ -476,32 +479,31 @@
     .syl-steps { padding-left: 0; list-style: none; counter-reset: syl; display: grid; gap: 8px; font-size: var(--t-s); } .syl-steps li { counter-increment: syl; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: start; }
     .syl-steps li::before { content: counter(syl); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--tint); color: var(--accent); font-family: var(--font-m); font-size: var(--t-xs); }
     .syl-feat { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
-    .syl-feat-i { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 0 10px; align-items: center; padding: 9px 10px; border: 1px solid var(--line); border-radius: var(--r); text-decoration: none; color: var(--ink); background: var(--surface); transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
-    .syl-feat-i:hover, .syl-feat-i:focus-visible { border-color: var(--accent); color: var(--ink); }
-    .syl-feat-i .syl-fi { grid-row: 1 / 3; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-s); background: var(--tint); color: var(--accent); }
+    .syl-feat-i { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 10px; align-items: center; padding: 8px 0; border: 0; text-decoration: none; color: var(--ink); }
+    .syl-feat-i:hover b, .syl-feat-i:focus-visible b { color: var(--accent); text-decoration: underline; }
+    .syl-feat-i .syl-fi { grid-row: 1 / 3; display: grid; place-items: center; width: 28px; height: 28px; color: var(--accent); }
     .syl-feat-i b { font-family: var(--font-d); font-size: 15px; letter-spacing: .02em; line-height: 1.2; } .syl-feat-i .small { color: var(--ink-3); grid-column: 2; line-height: 1.3; }
     .syl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-    .syl-areas { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
-    .syl-areas.is-empty { border: 0; background: none; }
+    .syl-areas { border-top: 1px solid var(--line); }
+    .syl-areas.is-empty { border: 0; }
     .syl-area { min-width: 0; scroll-margin-top: calc(var(--top-h, 53px) + 12px); }
     .syl-area + .syl-area { border-top: 1px solid var(--line); }
-    .syl-area-h { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto 120px 4.4em; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 8px 16px; background: none; border: 0; text-align: left; cursor: pointer; color: var(--ink); font: inherit; }
-    .syl-area:first-child .syl-area-h { border-radius: var(--r) var(--r) 0 0; } .syl-area:last-child .syl-area-h[aria-expanded="false"] { border-radius: 0 0 var(--r) var(--r); }
-    .syl-area-h:hover { background: var(--surface-2); }
+    .syl-area-h { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto 120px 4.4em; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 8px 4px; background: none; border: 0; text-align: left; cursor: pointer; color: var(--ink); font: inherit; }
+    .syl-area-h:hover .syl-an { color: var(--accent); }
     .syl-area-h:focus-visible { outline-offset: -2px; }
     .syl-an { font-family: var(--font-d); font-weight: 600; font-size: var(--t-l); letter-spacing: .01em; min-width: 0; }
     .syl-area-n { font-size: var(--t-s); color: var(--ink-3); white-space: nowrap; }
     .syl-area-p { font-family: var(--font-m); font-size: var(--t-s); color: var(--ink-2); text-align: right; }
     .syl-chev { flex: none; color: var(--ink-3); transition: transform var(--t-mid) var(--ease); }
     .syl-area-h[aria-expanded="true"] .syl-chev { transform: rotate(90deg); }
-    .syl-body { padding: 2px 16px 16px 46px; } .syl-body[hidden] { display: none; }
+    .syl-body { padding: 2px 4px 16px 34px; } .syl-body[hidden] { display: none; }
     .syl-body.grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; }
     .module { gap: 8px; padding: 14px 16px; }
     .module h3 { font-size: var(--t-l); }
     .module .no { font-family: var(--font-d); font-size: var(--t-xs); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
     .module .syl-mc { display: flex; gap: 14px; flex-wrap: wrap; font-size: var(--t-s); color: var(--ink-3); } .module .syl-mc span { display: inline-flex; gap: 5px; align-items: center; }
-    .syl-mod.module { gap: 6px; padding: 12px 14px; border: 1px solid transparent; border-radius: var(--r-s); background: var(--surface-2); box-shadow: none; }
-    .syl-mod.module:hover, .syl-mod.module:focus-visible { border-color: var(--line-2); background: var(--surface); box-shadow: none; }
+    .syl-mod.module { gap: 6px; padding: 10px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
+    .syl-mod.module:hover h3, .syl-mod.module:focus-visible h3 { color: var(--accent); text-decoration: underline; }
     .syl-mod h3 { font-size: 15.5px; line-height: 1.25; }
     .syl-mod p { font-size: var(--t-s); line-height: 1.45; }
     .syl-mod .foot { gap: 10px; }
@@ -509,9 +511,9 @@
     .syl-note { display: flex; flex-direction: column; gap: 4px; padding-top: var(--sp-4); border-top: 1px solid var(--line); color: var(--ink-2); font-size: var(--t-s); max-width: 100ch; }
     .syl-note h2 { font-size: var(--t-l); color: var(--ink); }
     @media (max-width: 767.98px) {
-      .syl-area-h { grid-template-columns: 18px minmax(0, 1fr) auto; padding: 8px 12px; gap: 10px; }
+      .syl-area-h { grid-template-columns: 18px minmax(0, 1fr) auto; padding: 8px 4px; gap: 10px; }
       .syl-area-h .bar { display: none; } .syl-area-n { display: none; }
-      .syl-body { padding: 2px 12px 14px; }
+      .syl-body { padding: 2px 4px 14px; }
       .syl-search { flex-wrap: wrap; }
     }
     .syl-sec { scroll-margin-top: calc(var(--top-h, 92px) + 16px); }
@@ -527,7 +529,19 @@
     .syl-ticks { display: grid; gap: 6px; font-size: var(--t-s); } .syl-ticks > div { display: flex; gap: 8px; align-items: center; }
     .syl-hit { display: block; padding: 8px 10px; border-radius: 6px; text-decoration: none; color: var(--ink); border: 1px solid transparent; } .syl-hit:hover, .syl-hit:focus-visible { background: var(--well); border-color: var(--line); }
     .syl-hit mark { background: var(--tint); color: inherit; border-radius: 2px; padding: 0 1px; }
-    .syl-act { display: flex; gap: 12px; align-items: flex-start; justify-content: flex-start; white-space: normal; text-align: left; height: auto; padding: 10px 14px; }
+    .btn.syl-act { display: flex; gap: 12px; align-items: flex-start; justify-content: flex-start; white-space: normal; text-align: left; height: auto; padding: 10px 14px; max-width: 100%; }
+    .mod-after { display: flex; flex-direction: column; gap: var(--sp-6); margin-top: var(--sp-7, 48px); max-width: 72ch; margin-inline: auto; width: 100%; min-width: 0; }
+    .mod-nextblock { display: flex; flex-direction: column; gap: var(--sp-4); padding-top: var(--sp-5); border-top: 1px solid var(--line); }
+    .mod-nextblock h2 { font-size: var(--t-xl); }
+    .mod-grp { display: flex; flex-direction: column; gap: 4px; }
+    .mod-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+    .mod-link { display: inline-flex; gap: 10px; align-items: baseline; max-width: 100%; min-width: 0; padding: 6px 0; white-space: normal; overflow-wrap: anywhere; text-decoration: none; color: var(--ink); }
+    .mod-link .ui-icon { flex: none; color: var(--accent); align-self: flex-start; margin-top: 3px; }
+    .mod-link:hover b, .mod-link:focus-visible b { color: var(--accent); text-decoration: underline; } a.mod-link:hover, a.mod-link:focus-visible { color: var(--accent); }
+    .mod-link b { font-family: var(--font-d); font-weight: 600; letter-spacing: .015em; } .mod-link .small { color: var(--ink-2); }
+    .mod-read > summary, .mod-more > summary { cursor: pointer; color: var(--ink-2); padding: 6px 0; }
+    .mod-read[open] > summary, .mod-more[open] > summary { margin-bottom: var(--sp-3); }
+    .mod-more { border-top: 1px solid var(--line); padding-top: var(--sp-3); }
     .syl-act b { font-family: var(--font-d); letter-spacing: .02em; } .syl-act .small { display: block; font-family: var(--font-b); font-weight: 400; letter-spacing: 0; color: var(--ink-2); margin-top: 2px; }
     .syl-act .ui-icon { margin-top: 2px; color: var(--accent); }
     .syl-roles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
@@ -543,23 +557,24 @@
     /* home: today (a short plan), continue where you left off, and progress (streak, milestones, a ring per area) */
     .home-top { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); gap: var(--sp-4); align-items: start; }
     @media (max-width: 899.98px) { .home-top { grid-template-columns: minmax(0, 1fr); } }
-    .home-today { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; }
-    .home-today-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
-    .home-today h2 { font-size: var(--t-2xl); }
-    .home-plan { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-    .home-plan-i { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 1px 12px; width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface-2); color: var(--ink); text-decoration: none; text-align: left; font: inherit; cursor: pointer; transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
-    .home-plan-i:hover, .home-plan-i:focus-visible { border-color: var(--accent); background: var(--surface); color: var(--ink); }
-    .home-plan-i .ic { grid-row: 1 / 3; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-s); background: var(--tint); color: var(--accent); }
+    .home-today { display: flex; flex-direction: column; gap: 12px; padding-top: var(--sp-2); }
+    .home-today-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+    .home-today-h .legend { color: var(--ink-3); }
+    .home-today h2 { font-size: var(--t-xl); }
+    .home-plan { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+    .home-plan li + li { border-top: 1px solid var(--line); }
+    .home-plan-i { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 1px 12px; width: 100%; padding: 10px 0; border: 0; border-radius: 0; background: none; color: var(--ink); text-decoration: none; text-align: left; font: inherit; cursor: pointer; }
+    .home-plan-i:hover b, .home-plan-i:focus-visible b { color: var(--accent); text-decoration: underline; }
+    .home-plan-i .ic { grid-row: 1 / 3; display: grid; place-items: center; width: 28px; height: 28px; color: var(--accent); }
     .home-plan-i b { font-family: var(--font-d); font-weight: 600; font-size: 15.5px; letter-spacing: .015em; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
-    .home-plan-i .small { grid-column: 2; color: var(--ink-3); line-height: 1.35; min-width: 0; }
+    .home-plan-i .small { grid-column: 2; color: var(--ink-3); line-height: 1.35; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .home-plan-i .min { grid-row: 1 / 3; grid-column: 3; font-family: var(--font-m); font-size: var(--t-s); color: var(--ink-2); white-space: nowrap; }
     .home-today-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-    .home-today-foot .small { color: var(--ink-3); }
-    .home-recent { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
-    .home-recent a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; color: var(--ink); text-decoration: none; font-size: var(--t-s); }
-    .home-recent a:hover b, .home-recent a:focus-visible b { color: var(--accent); text-decoration: underline; }
-    .home-recent .k { font-family: var(--font-d); font-weight: 600; font-size: 12px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
-    .home-recent .dim { font-size: 12.5px; }
+    .home-cont { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding-top: var(--sp-4); border-top: 1px solid var(--line); font-size: var(--t-m); }
+    .home-cont > a:first-child { font-family: var(--font-d); font-weight: 600; letter-spacing: .015em; min-width: 0; overflow-wrap: anywhere; }
+    .home-recent { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; font-size: var(--t-s); }
+    .home-recent a { color: var(--ink-2); text-decoration: none; } .home-recent a:hover, .home-recent a:focus-visible { color: var(--accent); text-decoration: underline; }
+    .home-recent .legend { color: var(--ink-3); }
     .home-prog { display: grid; grid-template-columns: minmax(250px, .85fr) minmax(0, 1.65fr); gap: var(--sp-5); align-items: start; }
     @media (max-width: 899.98px) { .home-prog { grid-template-columns: minmax(0, 1fr); } }
     .home-prog-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -790,62 +805,62 @@
       const ov = overall(vis), next = continueTarget(list), rec = quizRec();
       const qp = questionPool(), pool = qp.questions, counted = countRecord(rec, pool), tried = counted.attempted, right = counted.secure;      // the one search on this page (the top bar's search button is hidden here): lessons, tutorials, readings, questions
       const go = () => { const q = input.value.trim(); if (BL.search) BL.search.pending = q; BL.go('search' + (q && /^[a-z0-9]+$/.test(q) ? '-' + q : '')); };
-      const input = h('input', { class: 'input', id: 'home-search', type: 'search', placeholder: 'Lessons, tutorials, questions…', 'aria-label': 'Search lessons, tutorials, simulators, readings and questions', 'aria-describedby': 'home-search-hint', on: { keydown: ev => { if (ev.key === 'Enter') { ev.preventDefault(); go(); } } } });
+      const input = h('input', { class: 'input', id: 'home-search', type: 'search', placeholder: 'Search lessons and questions', 'aria-label': 'Search lessons, tutorials, simulators, readings and questions', 'aria-describedby': 'home-search-hint', on: { keydown: ev => { if (ev.key === 'Enter') { ev.preventDefault(); go(); } } } });
 
       // title row: the pathway, the lead and the search (a lead that says the syllabus is being written drops that once it is)
       const written = role && curriculaFor(role).some(k => BL.CURRICULA[k] && arr(BL.CURRICULA[k].areas).length);
       const lead = role ? (written ? PATHWAYS[role].lead.replace(/ The dedicated [^.]+ is being written\.$/, '') : PATHWAYS[role].lead) : '';
-      wrap.appendChild(pgHead({ h1: true, eyebrow: role ? PATHWAYS[role].kicker : 'Radiation physics for clinical training', title: 'Beamline Lab', leadId: 'home-lead',
-        lead: role ? lead :'Explore radiation transport, operate virtual instruments and test your understanding. Your training pathway brings the relevant experiments, lessons and exam questions together.',
-        after: role ? h('p', { class: 'pg-sub', id: 'home-pathway-line' }, 'Pathway: ' + PATHWAYS[role].name + (every ? ' (every section is shown). ' : '. '), h('a', { href: '#role', id: 'home-change-role', text: 'Change pathway' })) : null,
-        side: [h('div', { class: 'syl-search', role: 'search' }, input, BL.ui.button({ id: 'home-search-go', label: 'Search', icon: 'search', onClick: go })), h('div', { class: 'pg-sub', id: 'home-search-hint', text: 'Press / anywhere to search, or Ctrl K to jump to a page.' })] }));
+      // (the long lead moves to the end of the page, under "What this is and is not")
+      const leadText = role ? lead : 'Explore radiation transport, operate virtual instruments and test your understanding. Your training pathway brings the relevant experiments, lessons and exam questions together.';
+      wrap.appendChild(pgHead({ h1: true, title: 'Beamline Lab',
+        after: role ? h('p', { class: 'pg-sub', id: 'home-pathway-line' }, 'Pathway: ' + PATHWAYS[role].name + (every ? ' (every section is shown). ' : '. '), h('a', { href: '#role', id: 'home-change-role', text: 'Change pathway' }))
+          : h('p', { class: 'pg-sub', text: 'Radiation physics for clinical training' }),
+        side: [h('div', { class: 'syl-search', role: 'search' }, input, BL.ui.button({ id: 'home-search-go', label: 'Search', icon: 'search', onClick: go })), h('div', { class: 'home-sr', id: 'home-search-hint', text: 'Press / anywhere to search, or Ctrl K to jump to a page.' })] }));
 
       if (forced || (!role && !BL.store.get('roleSkip', false))) chooser(wrap, forced);
-      if (role) welcome(wrap, role);
 
-      // today: a short plan (due reviews, the study plan, one mission); beside it, continue where you left off
+      // today: about fifteen minutes as two rows and one Start; then one line to continue (and the last places visited)
       const M = BL.missions, msum = M ? M.summary(M.list(null)) : { done: 0, stars: 0, max: 0, three: 0, total: 0 };
       const streak = BL.activity ? BL.activity.streak() : { current: 0, best: 0, today: false };
       const isNew = ov < 0.02 && !tried && !msum.done;
-      const left = h('div', { class: 'stack' }), rightCol = h('div', { class: 'home-aside' });
-      const plan = todayPlan(role, next), mins = plan.reduce((a, x) => a + x.min, 0);
+      const fresh = isNew && !streak.current && !streak.best;           // nothing done yet: the progress figures would all be zero
+      // two rows only: the first item, and the mission when there is one (else the second item)
+      const all4 = todayPlan(role, next), mis = all4.find(x => x.mission), plan = all4.length > 1 ? [all4[0]].concat(mis && mis !== all4[0] ? [mis] : [all4[1]]) : all4, mins = plan.reduce((a, x) => a + x.min, 0);
       const goItem = x => { if (x.mission) { if (x.running) BL.go(x.mission.section + (x.mission.preset ? '-' + x.mission.preset : '')); else BL.missions.start(x.mission.id); } else if (x.href) BL.go(x.href.slice(1)); };
       const d0 = new Date(), DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-      left.appendChild(h('section', { class: 'card home-today', id: 'home-today', 'aria-labelledby': 'home-today-title' },
-        h('div', { class: 'home-today-h' }, h('div', { class: 'wb-eyebrow legend', text: 'Today · ' + DOW[d0.getDay()] + ' ' + d0.getDate() + ' ' + MON[d0.getMonth()] }),
-          h('span', { class: 'small dim', text: streak.current ? (streak.today ? 'Streak: ' + plural(streak.current, 'day') + ', kept today' : 'Streak: ' + plural(streak.current, 'day') + '; do one thing to keep it') : '' })),
-        h('h2', { id: 'home-today-title', text: plan.length ? 'About ' + Math.max(5, Math.round(mins / 5) * 5) + ' minutes' : 'Nothing is waiting' }),
-        plan.length ? h('ol', { class: 'home-plan', id: 'home-plan' }, plan.map((x, i) => h('li', null, h(x.href ? 'a' : 'button', { class: 'home-plan-i', id: 'home-plan-' + x.id, href: x.href || null, type: x.href ? null : 'button', on: x.href ? null : { click: () => goItem(x) } },
+      wrap.appendChild(h('section', { class: 'home-today', id: 'home-today', 'aria-labelledby': 'home-today-title' },
+        h('div', { class: 'home-today-h' }, h('span', { class: 'legend', text: 'Today' }), h('h2', { id: 'home-today-title', text: plan.length ? 'About ' + Math.max(5, Math.round(mins / 5) * 5) + ' minutes' : 'Nothing is waiting' }),
+          h('span', { class: 'small dim grow', text: DOW[d0.getDay()] + ' ' + d0.getDate() + ' ' + MON[d0.getMonth()] + (streak.current ? ' · streak ' + plural(streak.current, 'day') + (streak.today ? ', kept today' : '') : '') })),
+        plan.length ? h('ol', { class: 'home-plan', id: 'home-plan' }, plan.map(x => h('li', null, h(x.href ? 'a' : 'button', { class: 'home-plan-i', id: 'home-plan-' + x.id, href: x.href || null, type: x.href ? null : 'button', on: x.href ? null : { click: () => goItem(x) } },
           h('span', { class: 'ic', 'aria-hidden': 'true' }, icon(x.icon, 18)), h('b', { text: x.title }), h('span', { class: 'min', text: x.min + ' min' }), x.sub ? h('span', { class: 'small', text: x.sub }) : null))))
           : h('p', { class: 'muted', text: 'No review is due and no mission is waiting. Open any simulator, or read on in the syllabus.' }),
-        plan.length ? h('div', { class: 'home-today-foot' }, BL.ui.button({ id: 'home-today-start', label: 'Start', kind: 'primary', icon: 'play', onClick: () => goItem(plan[0]) }),
-          h('span', { class: 'small', text: 'Short sessions add up. Each counts towards your streak.' })) : null));
+        plan.length ? h('div', { class: 'home-today-foot' }, BL.ui.button({ id: 'home-start', label: 'Start', kind: 'primary', icon: 'play', onClick: () => goItem(plan[0]) })) : null));
       if (next) {
         const np = BL.moduleProgress(next), recent = [];
         for (const p of BL.places ? BL.places() : []) { if (recent.length >= 2) break; if (p.r.indexOf('module-') === 0) continue; const nm = placeName(p.r); if (nm) recent.push([p, nm]); }
-        rightCol.appendChild(h('section', { class: 'card syl-cont', id: 'home-continue-card', 'aria-labelledby': 'home-continue-title' },
-          h('div', { class: 'wb-eyebrow legend', text: ov > 0.01 ? 'Continue where you left off' : 'Start with this module' }),
-          h('h2', { id: 'home-continue-title', text: str(next.title) || str(next.id) }), next.blurb ? h('p', { class: 'muted', text: str(next.blurb) }) : null,
-          h('div', { class: 'row' }, BL.ui.badge(areaName(next.area || 'other'), ''), BL.ui.badge(pctText(np), np.value >= 0.95 ? 'good' : np.value > 0 ? 'accent' : '')), bar(np.value),
-          h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#module-' + next.id, id: 'home-continue' }, icon('arrow-right'), (ov > 0.01 ? 'Continue: ' : 'Start: ') + (next.title || next.id)),
-            h('a', { class: 'btn', href: '#questions', text: 'Ten questions' })),
-          recent.length ? h('div', { class: 'home-recent', id: 'home-recent' }, h('span', { class: 'legend', text: 'Recently' }), recent.map(([p, nm]) => h('a', { href: '#' + p.r }, h('span', { class: 'k', text: nm.kind }), h('b', { text: nm.title }), nm.sub ? h('span', { class: 'dim', text: nm.sub }) : null, h('span', { class: 'dim', text: '· ' + ago(p.t) })))) : null));
-      } else left.appendChild(h('section', { class: 'card pad stack' }, h('span', { class: 'muted', id: 'home-empty', text: 'No modules are loaded in this build.' })));
+        // the Continue line appears only once there is progress (a module started or a place visited); a new trainee sees the one Start
+        if (!isNew || recent.length) wrap.appendChild(h('section', { class: 'home-cont', id: 'home-continue-card', 'aria-label': 'Continue where you left off' },
+          h('a', { href: '#module-' + next.id, id: 'home-continue' }, (ov > 0.01 ? 'Continue: ' : 'Next: ') + (next.title || next.id)), h('span', { class: 'small dim', text: areaName(next.area || 'other') + ' · ' + pctText(np).toLowerCase() }),
+          recent.length ? h('span', { class: 'home-recent', id: 'home-recent' }, h('span', { class: 'legend', text: 'Recent' }), recent.map(([p, nm]) => h('a', { href: '#' + p.r }, nm.title, nm.sub ? h('span', { class: 'dim', text: ' · ' + nm.sub }) : null))) : null));
+      } else wrap.appendChild(h('section', { class: 'pad stack' }, h('span', { class: 'muted', id: 'home-empty', text: 'No modules are loaded in this build.' })));
+      if (role) welcome(wrap, role);
       const due = dueItems(7);
       if (due.over.length || due.soon.length) {
         const row = it => h('li', null, h('a', { href: str(it.href) || '#plan', text: str(it.title) }), h('span', { class: 'small dim', text: str(it.due).slice(0, 10) + (it.kind ? ' · ' + it.kind : '') + (it.bySupervisor ? ' · set by your supervisor' : '') }));
-        rightCol.appendChild(BL.ui.panel('Due soon', h('div', { class: 'syl-due stack', style: 'gap:8px' },
+        wrap.appendChild(BL.ui.panel('Due soon', h('div', { class: 'syl-due stack', style: 'gap:8px' },
           due.over.length ? h('div', { id: 'home-due-over' }, BL.ui.badge(due.over.length + ' overdue', 'warn'), h('ul', null, due.over.slice(0, 5).map(row))) : null,
           due.soon.length ? h('div', { id: 'home-due-soon' }, BL.ui.badge(due.soon.length + ' in the next 7 days', 'accent'), h('ul', null, due.soon.slice(0, 5).map(row))) : null),
           { id: 'home-due', class: due.over.length ? 'warn' : '', actions: [h('a', { class: 'btn small', href: '#plan', id: 'home-due-plan', text: 'Open the study plan' })] }));
       }
-      wrap.appendChild(h('div', { class: 'home-top' }, left, rightCol));
 
-      // your progress: the streak, milestones, the main numbers, and a ring per area of the syllabus (a ring opens its area below)
+      // your progress: the streak, milestones, the main numbers, and a ring per area of the syllabus (a ring opens its area below).
+      // For a trainee who has done nothing every figure would be zero, so the block is built but hidden until the first activity.
       const openArea = key => { const o = Object.assign({}, ss().open); o[key] = true; ssSave({ open: o }); drawAreas(); const e = BL.$('areasec-' + key); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: BL.ui.reduced() ? 'auto' : 'smooth', block: 'start' }); const b = BL.$('area-' + key); if (b) try { b.focus({ preventScroll: true }); } catch (e2) { /* ignore */ } };
-      wrap.appendChild(progressPanel({ scope: role ? (every ? ' (whole bank)' : ' (your pathway)') : '', vis: vis, pathway: st.pathway, tried: tried, right: right, pool: pool, ov: ov, msum: msum, streak: streak, openArea: openArea }));
+      const progEl = progressPanel({ scope: role ? (every ? ' (whole bank)' : ' (your pathway)') : '', vis: vis, pathway: st.pathway, tried: tried, right: right, pool: pool, ov: ov, msum: msum, streak: streak, openArea: openArea });
+      progEl.hidden = fresh;
+      wrap.appendChild(progEl);
 
-      // start here: a suggested first hour (for a trainee who has not begun)
+      // a suggested first hour (for a trainee who has not begun)
       const rec0 = RECS[role] || null;
       const pickMod = ids => { for (const id of ids) { const m = list.find(x => x.id === id); if (m) return m; } return null; };
       const mine = arr(BL.TUTORIALS).filter(t => t && t.id && (every || tutorialServes(t))).sort((a, b) => (a.level || 9) - (b.level || 9));
@@ -864,20 +879,21 @@
         ['Answer ten questions on what you read (about 10 minutes). ', h('a', { href: '#questions' + (topic && /^[a-z0-9]+$/.test(topic) ? '-' + topic : ''), text: 'Start the questions' })],
         ['Look around the bench (about 10 minutes). ', h('a', { href: '#bench', text: 'Open the bench' })],
         ['Then choose your pathway above and search with the / key.', '']];
-      if (isNew) rightCol.appendChild(BL.ui.panel(role ? 'Start here' : 'New here?', [h('p', { class: 'muted small', text: role ? 'A suggested first hour for the ' + PATHWAYS[role].name + ' pathway.' : 'A suggested first hour.' }), h('ol', { class: 'syl-steps', id: 'home-first-hour' }, steps.map(s => h('li', null, h('span', null, s[0], s[1]))))], { id: 'home-start' }));
+      const firstEl = isNew ? h('section', { class: 'pg-sec', id: 'home-first', 'aria-labelledby': 'home-first-title' }, h('div', { class: 'pg-sec-h' }, h('h2', { id: 'home-first-title', text: role ? 'A first hour, for the ' + PATHWAYS[role].name + ' pathway' : 'A first hour' })), h('ol', { class: 'syl-steps', id: 'home-first-hour' }, steps.map(s => h('li', null, h('span', null, s[0], s[1]))))) : null;
 
       // simulators for the pathway (every section is in the sidebar)
       const feat = role ? featured(role, 6) : [];
       if (feat.length) wrap.appendChild(h('section', { class: 'pg-sec', id: 'home-featured', 'aria-labelledby': 'home-featured-title' }, h('div', { class: 'pg-sec-h' }, h('h2', { id: 'home-featured-title', text: 'Simulators for your pathway' }), h('span', { class: 'small dim grow', text: 'Every section is listed in the navigation; set-ups load an exact scenario.' })),
         h('div', { class: 'syl-feat' }, feat.map(x => { const np = arr(BL.PRESETS && BL.PRESETS[x.id]).length, g = arr(BL.GROUPS).find(y => y[0] === x.group); return h('a', { class: 'syl-feat-i', href: '#' + x.id, 'data-sec': x.id }, h('span', { class: 'syl-fi' }, icon(secIcon(x.id), 18)), h('b', { text: x.title }), h('span', { class: 'small', text: (g ? g[1] : '') + (np ? ' · ' + plural(np, 'set-up') : '') })); }))));
+      if (firstEl) wrap.appendChild(firstEl);
 
       // the syllabus: one row per area (collapsed unless the syllabus is short), each opening onto its modules
       const areasBox = h('div', { class: 'syl-areas', id: 'home-areas' });
       const drawAreas = () => {
         BL.clear(areasBox);
-        const s = ss(), groups = byArea(visible(), s.pathway), n = groups.reduce((a, g) => a + g.mods.length, 0);
+        const s = ss(), groups = byArea(visible(), s.pathway);
         for (const g of groups) {
-          let open = s.open[g.key] === undefined ? n <= 16 : !!s.open[g.key];
+          let open = !!s.open[g.key];
           const avg = overall(g.mods), body = h('div', { class: 'grid syl-body', id: 'area-body-' + g.key });
           const fill = () => { if (!body.firstChild) for (const m of g.mods) body.appendChild(moduleCard(m, ss().pathway)); };
           const head = h('button', { class: 'syl-area-h', type: 'button', id: 'area-' + g.key, 'aria-expanded': String(open), 'aria-controls': 'area-body-' + g.key, 'aria-label': g.name + ': ' + plural(g.mods.length, 'module') + ', ' + Math.round(100 * avg) + '% done' },
@@ -901,6 +917,7 @@
       wrap.appendChild(sylEl);
       drawAreas();
       wrap.appendChild(h('section', { class: 'syl-note', id: 'home-note', 'aria-labelledby': 'home-note-title' }, h('h2', { id: 'home-note-title', text: 'What this is and is not' }),
+        h('p', { id: 'home-lead', text: leadText }),
         h('p', { html: 'The transport engine is checked against NIST data, EGS4 electron ranges and the Fano test (see <a href="#data">Data</a> and <a href="#about-validation">Validation</a>), but it works on a two-dimensional slice and simplifies some physics. It teaches mechanisms and orders of magnitude; it is not a treatment planning system or a commissioning tool, and nothing here is for clinical use. The questions are original and are not past examination questions. Where the lessons name the ACPSEM, ABR or AAPM documents, check the current versions. Progress is kept only in this browser.' })));
     },
   };
@@ -927,7 +944,7 @@
       const c = qCounts(t), n = c.mc.length + c.sa.length + c.wp.length, nm = (BL.TOPICS || []).find(x => x && x[0] === t);
       rows.push(h('div', { class: 'syl-item', 'data-topic': t },
         h('div', { class: 'grow' }, h('b', { text: nm ? nm[1] : t }), h('div', { class: 'small muted', text: n ? plural(c.mc.length, 'multiple choice question') + ', ' + plural(c.sa.length, 'written question') + ', ' + plural(c.wp.length, 'worked problem') : 'No questions are in the bank for this topic yet.' })),
-        n && /^[a-z0-9-]+$/.test(t) ? h('a', { class: 'btn small', href: '#questions-' + t, text: 'Practise ten' }) : null));
+        n && /^[a-z0-9-]+$/.test(t) ? h('a', { class: 'mod-link', href: '#questions-' + t, text: 'Practise ten' }) : null));
     }
     return rows;
   }
@@ -965,13 +982,15 @@
       const lesson = arr(m.lesson).map(s => (Array.isArray(s) ? [str(s[0]), str(s[1])] : ['', str(s)]));
 
       // the reading layout: the lesson in a comfortable column with its contents beside it on wide screens
-      const rd = BL.ui.reading({ id: 'mod', title: str(m.title) || str(m.id), lead: m.blurb ? str(m.blurb) : '', toc: lesson.length >= 3 });
-      const eyebrow = h('div', { class: 'wb-eyebrow legend' }, h('a', { href: '#home', text: 'Syllabus' }), ' · ' + areaName(m.area || 'other') + ' · module ' + (idx + 1) + ' of ' + mods.length);
-      const hd = rd.root.querySelector('.rd-head'); if (hd) hd.insertBefore(eyebrow, hd.firstChild);
+      // one meta line (area, place in the area, an estimate of the reading time at 200 words a minute), the title and a one-sentence lead
+      const words = lesson.reduce((a, x) => a + stripTags(x[1]).split(/\s+/).filter(Boolean).length, 0), readMin = words ? Math.max(1, Math.round(words / 200)) : 0;
+      const lead1 = (/^[\s\S]*?[.!?](?=\s+[A-Z]|\s*$)/.exec(str(m.blurb)) || [str(m.blurb)])[0];
+      const rd = BL.ui.reading({ id: 'mod', eyebrow: areaName(m.area || 'other') + ' · module ' + (idx + 1) + ' of ' + mods.length + (readMin ? ' · about ' + readMin + ' min read' : ''), title: str(m.title) || str(m.id), lead: lead1, toc: lesson.length >= 3 });
       const ttl = rd.root.querySelector('.rd-title'); if (ttl) ttl.id = 'mod-title';
       root.appendChild(rd.root);
-      const dash = h('div', { class: 'pg', style: 'margin-top:var(--sp-6)' });
-      rd.root.appendChild(dash);
+      const dash = h('div', { class: 'pg' });
+      const after = h('div', { class: 'mod-after' });
+      rd.root.appendChild(after);
 
       rd.body.id = 'mod-lesson'; rd.body.classList.add('syl-lesson');
       lesson.forEach((s, i) => {
@@ -983,7 +1002,6 @@
       if (arr(m.facts).length) rd.body.appendChild(BL.ui.callout('note', h('ul', { class: 'prose', id: 'mod-facts' }, arr(m.facts).map(f => h('li', { html: str(f) }))), { title: 'Worth remembering', id: 'mod-facts-callout' }));
       const endMark = h('div', { id: 'mod-end', 'aria-hidden': 'true', style: 'height:1px' }); rd.body.appendChild(endMark);
       rd.buildContents();
-      if (lesson.length >= 3) rd.side.id = 'mod-toc';
 
       // progress, where it sits, outcomes
       const loIds = arr(m.lo).length ? arr(m.lo) : arr(plan && plan.lo), txt = loMap();
@@ -1004,10 +1022,11 @@
         h('div', null, h('div', { class: 'small', style: 'font-weight:600', text: 'ACPSEM TEAP' }), h('p', { class: 'small muted', id: 'mod-teap', text: str(m.teap) || 'Not placed in the TEAP framework by this module.' })),
         h('div', null, h('div', { class: 'small', style: 'font-weight:600', text: 'ABR and AAPM' }), h('p', { class: 'small muted', id: 'mod-abr', text: str(m.abr) || 'Not placed in the ABR or AAPM lists by this module.' })),
         h('p', { class: 'small dim' }, 'From the documents on the ', h('a', { href: '#data', text: 'Data' }), ' page. Check the current versions before relying on this.')), { id: 'mod-sits' });
-      const outs = BL.ui.panel('Learning outcomes covered', h('div', { class: 'stack', style: 'gap:10px' }, fold(loIds, 'ACPSEM TEAP', 'mod-lo-teap') || h('p', { class: 'small muted', text: 'No TEAP outcome ids are listed for this module.' }),
-        fold(arr(plan && plan.abr), 'ABR content guide items', 'mod-lo-abr'), fold(arr(plan && plan.aapm), 'AAPM report items', 'mod-lo-aapm')), { id: 'mod-outcomes' });
+      // the outcomes stay in view, as a short open list in the Next block (not folded)
+      const outs = h('div', { class: 'mod-outcomes stack', id: 'mod-outcomes', style: 'gap:10px' }, h('div', { class: 'legend', text: 'Learning outcomes covered' }), fold(loIds, 'ACPSEM TEAP', 'mod-lo-teap') || h('p', { class: 'small muted', text: 'No TEAP outcome ids are listed for this module.' }),
+        fold(arr(plan && plan.abr), 'ABR content guide items', 'mod-lo-abr'), fold(arr(plan && plan.aapm), 'AAPM report items', 'mod-lo-aapm'));
       let prog = makeProg(p);
-      dash.appendChild(h('div', { class: 'ui-dash' }, prog, sits, outs));
+      dash.appendChild(h('div', { class: 'ui-dash' }, prog, sits));
       // reading counts at the end of the lesson, not at its start
       if (stopEnd) stopEnd();
       stopEnd = watchEnd(endMark, () => {
@@ -1015,23 +1034,26 @@
         try { const fresh = makeProg(BL.moduleProgress(m)); if (prog.parentNode) { prog.parentNode.insertBefore(fresh, prog); prog.parentNode.removeChild(prog); prog = fresh; } } catch (e) { /* the figures are right on the next visit */ }
       });
 
-      // practise and read
+      // next: the practise actions as a short list of links, the reading list under a disclosure
       const touchLab = () => BL.touchModule(m.id, 'lab');
-      const act = (href, title, sub, id, onclick, ic) => h('a', { class: 'btn syl-act', href: '#' + href, id: id || null, on: onclick ? { click: onclick } : {} }, icon(ic || 'arrow-right', 18), h('span', null, h('b', { text: title }), sub ? h('span', { class: 'small', text: sub }) : null));
-      const practise = h('div', { class: 'stack', style: 'gap:18px' });
+      const act = (href, title, sub, id, onclick, ic) => h('li', null, h('a', { class: 'mod-link', href: '#' + href, id: id || null, on: onclick ? { click: onclick } : {} }, icon(ic || 'arrow-right', 16), h('span', null, h('b', { text: title }), sub ? h('span', { class: 'small', text: ' ' + sub }) : null)));
+      const grp = (id, label, items) => h('div', { class: 'mod-grp', id: id }, h('div', { class: 'legend', text: label }), h('ul', { class: 'mod-links' }, items));
+      const practise = h('div', { class: 'stack', style: 'gap:16px' });
       const tuts = tutorialsFor(m);
-      if (tuts.length) practise.appendChild(h('div', { class: 'stack', style: 'gap:8px', id: 'mod-tutorials' }, h('div', { class: 'legend', text: 'Guided tutorials' }), tuts.map(t => act('tutorial-' + t.id, str(t.title) || t.id, [t.minutes ? t.minutes + ' minutes' : '', tutorialDone(t.id, fl) ? 'done' : '', str(t.summary)].filter(Boolean).join(' · '), 'mod-tut-' + t.id, null, 'book'))));
+      if (tuts.length) practise.appendChild(grp('mod-tutorials', 'Guided tutorials', tuts.map(t => act('tutorial-' + t.id, str(t.title) || t.id, [t.minutes ? t.minutes + ' minutes' : '', tutorialDone(t.id, fl) ? 'done' : '', str(t.summary)].filter(Boolean).join(' · '), 'mod-tut-' + t.id, null, 'book'))));
       const sims = [];
       for (const s of arr(m.scenes)) { const sc = arr(BL.SCENES).find(x => x && x.id === s); if (sc) sims.push(act('bench-' + s, 'Experiment: ' + (sc.title || s), sc.blurb, null, touchLab, 'flask')); }
       for (const l of arr(m.links)) if (Array.isArray(l) && l[0]) sims.push(act(str(l[0]), 'Open: ' + str(l[1] || l[0]), '', null, touchLab, 'atom'));
-      if (sims.length) practise.appendChild(h('div', { class: 'stack', style: 'gap:8px', id: 'mod-sims' }, h('div', { class: 'legend', text: 'Simulators and experiments' }), sims));
+      if (sims.length) practise.appendChild(grp('mod-sims', 'Simulators and experiments', sims));
       const asg = [];
       for (const a of arr(m.assign)) { const A = arr(BL.ASSIGNMENTS).find(x => x && x.id === a); if (A) asg.push(act('assignment-' + a, 'Assignment: ' + (A.title || a), A.time, null, null, 'target')); }
-      if (asg.length) practise.appendChild(h('div', { class: 'stack', style: 'gap:8px', id: 'mod-assign' }, h('div', { class: 'legend', text: 'Assignments' }), asg));
+      if (asg.length) practise.appendChild(grp('mod-assign', 'Assignments', asg));
       practise.appendChild(h('div', { id: 'mod-questions' }, h('div', { class: 'legend', text: 'Questions' }), questionRows(m)));
-      dash.appendChild(h('div', { class: 'ui-dash' }, BL.ui.panel('Practise', practise, { id: 'mod-practise' }), BL.ui.panel('Read', refList(m), { id: 'mod-read' })));
-      dash.appendChild(h('div', { class: 'row' }, idx > 0 ? h('a', { class: 'btn', id: 'mod-prev', href: '#module-' + mods[idx - 1].id, text: '← ' + (mods[idx - 1].title || mods[idx - 1].id) }) : null, h('span', { class: 'grow' }),
-        idx >= 0 && idx < mods.length - 1 ? h('a', { class: 'btn primary', id: 'mod-next', href: '#module-' + mods[idx + 1].id, text: 'Next: ' + (mods[idx + 1].title || mods[idx + 1].id) + ' →' }) : null));
+      after.appendChild(h('section', { class: 'mod-nextblock', id: 'mod-practise', 'aria-labelledby': 'mod-nextblock-title' }, h('h2', { id: 'mod-nextblock-title', text: 'Next' }), outs, practise,
+        h('details', { class: 'mod-read', id: 'mod-read' }, h('summary', { text: 'Reading list' }), refList(m))));
+      after.appendChild(h('div', { class: 'row' }, idx > 0 ? h('a', { class: 'btn', id: 'mod-prev', href: '#module-' + mods[idx - 1].id, text: '← ' + (mods[idx - 1].title || mods[idx - 1].id) }) : null, h('span', { class: 'grow' }),
+        idx >= 0 && idx < mods.length - 1 ? h('a', { class: 'btn', id: 'mod-next', href: '#module-' + mods[idx + 1].id, text: 'Next: ' + (mods[idx + 1].title || mods[idx + 1].id) + ' →' }) : null));
+      after.appendChild(h('details', { class: 'mod-more', id: 'mod-more' }, h('summary', { text: 'Your progress and where this sits' }), dash));
     },
   };
 })();
