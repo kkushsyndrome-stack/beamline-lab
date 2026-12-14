@@ -3,7 +3,8 @@
 // For each benchmark with result.run, every pattern in result.match and in points[].match is searched in that run
 // file. The matched line is stored as evidence; for a point, group 1 is the calculated value (kept with its text),
 // group 2 its standard uncertainty unless ref_from says group 2 (or 3) is the reference. A pattern that matches
-// nothing is an error: the registry is left unchanged and the script exits 1.
+// nothing is an error: the registry is left unchanged and the script exits 1. A result with "report": true and no
+// points is a reported value, not a pass: its summary is the matched run lines themselves.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { lab } from './files.mjs';
@@ -11,6 +12,8 @@ import { lab } from './files.mjs';
 const file = join(lab, 'validation', 'benchmarks.json');
 const R = JSON.parse(readFileSync(file, 'utf8'));
 const date = process.argv[2] || new Date().toISOString().slice(0, 10);
+// "absolute" residual: the difference in the quantity's own unit (percentage points for a percentage), not a relative percentage
+const absDiff = (b, q) => { const d = Math.abs(q.calc - q.ref), u = b.y && typeof b.y.unit === 'string' ? b.y.unit : ''; return u === '%' ? d.toFixed(1) + ' %-points' : String(Number(d.toPrecision(2))) + (u ? ' ' + u : ''); };
 const errors = [], cache = {};
 const lineOf = (text, idx) => { const a = text.lastIndexOf('\n', idx) + 1, b = text.indexOf('\n', idx); return text.slice(a, b < 0 ? text.length : b).replace(/\r$/, ''); };
 for (const b of R.benchmarks) {
@@ -40,8 +43,9 @@ for (const b of R.benchmarks) {
   if ((b.points || []).length) {
     const both = b.points.filter(q => typeof q.ref === 'number' && typeof q.calc === 'number');
     r.summary = both.map(q => (b.x && b.x.unit ? q.x + ' ' + b.x.unit : 'case ' + q.x) + ': ' + q.calc_text + (q.calc_unc !== undefined ? ' ± ' + q.calc_unc : '') + ' against ' + q.ref +
-      ' (' + (q.calc >= q.ref ? '+' : '−') + Math.abs(100 * (q.calc / q.ref - 1)).toFixed(1) + ' %)').join('; ');
-  } else r.summary = nLines + ' line(s) of the run report the check as passed.';
+      ' (' + (q.calc >= q.ref ? '+' : '−') + (b.residual === 'absolute' ? absDiff(b, q) : Math.abs(100 * (q.calc / q.ref - 1)).toFixed(1) + ' %') + ')').join('; ');
+  } else if (r.report) r.summary = r.evidence.map(l => l.replace(/\s+\([0-9]+ s\)$/, '')).join('; ');   // reported values with no pass or fail: the lines themselves
+  else r.summary = nLines + ' line(s) of the run report the check as passed.';
 }
 if (errors.length) { console.log(errors.join('\n')); console.log('registry NOT changed'); process.exit(1); }
 writeFileSync(file, JSON.stringify(R, null, 1) + '\n');

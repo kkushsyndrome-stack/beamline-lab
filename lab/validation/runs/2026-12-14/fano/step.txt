@@ -1,0 +1,40 @@
+# command: node tools/fano_study.mjs step batches=8 n=500000 procs=2 sd0=25  (one Node process; procs worker threads)
+# date: 2026-12-13T23:43:40.038Z
+# node: v24.19.0
+# seeds: 25..32 (one batch per seed)
+# histories: 500000 per batch, 4000000 per variant, unless the variant line says otherwise
+# geometry: 1 MeV electrons, fano source, water walls 0.7 cm, water-gas (vapour, rho 1.205e-3) gap, 40 rows, mirrorY; scoring 0.15 cm water each side
+# ratio = gas dose / mean(water doses), mean of batch ratios +- standard error from the spread between batches
+# chord/path = sum of g / sum of t over all electron steps (g: straight distance moved, t: path charged for energy loss)
+# engine copies in <temp>/fano; every copy carries the diagnostic line:
+#   if (m && root.FS_DIAG) { const dd = root.FS_DIAG, k = MATS[m].gas ? 2 : 0; dd[k] += t; dd[k + 1] += g; if (!k) dd[4]++; }
+
+F_ELOSS 0.04                       ratio 0.9878 +- 0.0012  water chord/path 0.9812  gas chord/path 0.99971  water steps/history 122.7  wall 133 s  cpu 250 s  16017 histories/s/thread  4000000 histories
+  engine fe04, gap 0.6 cm, cells 0.025 cm; diff against src/engine.js:
+    -   const F_ELOSS = 0.08; 
+    +   const F_ELOSS = 0.04; 
+  batch ratios: 0.9865 0.9892 0.9937 0.9870 0.9885 0.9900 0.9830 0.9844
+
+F_ELOSS 0.02                       ratio 0.9893 +- 0.0052  water chord/path 0.9893  gas chord/path 0.99972  water steps/history 160.3  wall 70 s  cpu 135 s  14792 histories/s/thread  2000000 histories
+  engine fe02, gap 0.6 cm, cells 0.025 cm; diff against src/engine.js:
+    -   const F_ELOSS = 0.08; 
+    +   const F_ELOSS = 0.02; 
+  batch ratios: 1.0021 0.9825 1.0020 0.9921 0.9798 0.9605 0.9925 1.0026
+
+TH_MAX 0.15 (W.thMax)              ratio 0.9972 +- 0.0052  water chord/path 0.9954  gas chord/path 0.99980  water steps/history 461.8  wall 176 s  cpu 341 s  5857 histories/s/thread  2000000 histories
+  engine base, W.thMax = 0.15, gap 0.6 cm, cells 0.025 cm; diff against src/engine.js:
+    
+  batch ratios: 1.0007 0.9971 0.9803 1.0197 0.9795 1.0161 0.9940 0.9902
+
+max step 0.0125 cm (0.5 cell)      ratio 0.9821 +- 0.0026  water chord/path 0.9839  gas chord/path 0.99991  water steps/history 128.8  wall 156 s  cpu 292 s  13688 histories/s/thread  4000000 histories
+  engine smax125, gap 0.6 cm, cells 0.025 cm; diff against src/engine.js:
+    -         rRef = tl / M.x0cm;
+    +         rRef = tl / M.x0cm; if (tl > 0.0125) tl = 0.0125;
+  batch ratios: 0.9736 0.9943 0.9754 0.9868 0.9813 0.9747 0.9868 0.9841
+
+max step 0.00625 cm (0.25 cell)    ratio 0.9845 +- 0.0025  water chord/path 0.9884  gas chord/path 0.99995  water steps/history 150.3  wall 77 s  cpu 150 s  13343 histories/s/thread  2000000 histories
+  engine smax0625, gap 0.6 cm, cells 0.025 cm; diff against src/engine.js:
+    -         rRef = tl / M.x0cm;
+    +         rRef = tl / M.x0cm; if (tl > 0.00625) tl = 0.00625;
+  batch ratios: 0.9857 0.9864 0.9788 0.9913 0.9718 0.9934 0.9882 0.9806
+

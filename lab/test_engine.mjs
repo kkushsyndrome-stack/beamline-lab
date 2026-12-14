@@ -102,7 +102,7 @@ for (const k of ['water', 'lead']) {
 
 // ---------- protons ----------
 console.log('\n--- protons: stopping power (MeV cm2/g) and CSDA range (g/cm2) ---');
-console.log('(PSTAR, recalled: water range 10 MeV 0.1230, 50 MeV 2.227, 100 MeV 7.718, 150 MeV 15.77, 200 MeV 25.96, 250 MeV 37.94; stopping power 150 MeV 5.445)');
+console.log('(PSTAR, liquid water, read on 14 December 2026 in a copy of the PSTAR table mirrored by the GAMOS project, not on the NIST page itself: CSDA range 10 MeV 0.1230, 50 MeV 2.227, 100 MeV 7.718, 150 MeV 15.77, 200 MeV 25.96, 250 MeV 37.94; total stopping power at 150 MeV 5.445, of which electronic 5.443)');
 const PSTAR_WATER = { 10: 0.1230, 50: 2.227, 100: 7.718, 150: 15.77, 200: 25.96, 250: 37.94 };
 for (const k of ['water', 'plastic', 'aluminium', 'iron', 'lead']) {
   const row = [10, 50, 100, 150, 200, 250].map(T => `${T}: S ${f(B.ptab(M[k].pS, T) / M[k].rho)} R ${f(B.ptab(M[k].pRange, T) * M[k].rho)}`);

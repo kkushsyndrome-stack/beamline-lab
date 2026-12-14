@@ -1,0 +1,33 @@
+# command: node tools/fano_study.mjs summary
+# date: 2026-12-14T00:08:09.467Z
+# node: v24.19.0
+# source: the <set>.txt files in this folder (seeds and histories are stated in each)
+# pred = (water chord/path) / (gas chord/path); dev = (ratio - pred) / SE
+
+gap   base gap 0.2                       ratio 0.9953 +- 0.0030  pred 0.9804  dev   5.0  1-ratio 0.0047  1-pred 0.0196  20845 hist/s/thread  wall 98 s  4000000 histories
+gap   base gap 0.4                       ratio 0.9925 +- 0.0030  pred 0.9804  dev   4.0  1-ratio 0.0075  1-pred 0.0196  20275 hist/s/thread  wall 100 s  4000000 histories
+gap   base gap 0.6                       ratio 0.9821 +- 0.0019  pred 0.9804  dev   0.9  1-ratio 0.0179  1-pred 0.0196  17720 hist/s/thread  wall 117 s  4000000 histories
+gap   base gap 0.8                       ratio 0.9758 +- 0.0022  pred 0.9804  dev  -2.1  1-ratio 0.0242  1-pred 0.0196  17223 hist/s/thread  wall 118 s  4000000 histories
+gap   base-pristine gap 0.6              ratio 0.9821 +- 0.0019  pred n/a     dev n/a  1-ratio 0.0179  1-pred n/a  20869 hist/s/thread  wall 99 s  4000000 histories
+plc   noPLC gap 0.6                      ratio 1.0003 +- 0.0024  pred 1.0000  dev   0.1  1-ratio -0.0003  1-pred 0.0000  20657 hist/s/thread  wall 101 s  4000000 histories
+plc   noPLC gap 0.2                      ratio 1.0139 +- 0.0016  pred 1.0000  dev   8.7  1-ratio -0.0139  1-pred 0.0000  19688 hist/s/thread  wall 108 s  4000000 histories
+step  F_ELOSS 0.04                       ratio 0.9878 +- 0.0012  pred 0.9815  dev   5.3  1-ratio 0.0122  1-pred 0.0185  16017 hist/s/thread  wall 133 s  4000000 histories
+step  F_ELOSS 0.02                       ratio 0.9893 +- 0.0052  pred 0.9896  dev  -0.1  1-ratio 0.0107  1-pred 0.0104  14792 hist/s/thread  wall 70 s  2000000 histories
+step  TH_MAX 0.15 (W.thMax)              ratio 0.9972 +- 0.0052  pred 0.9956  dev   0.3  1-ratio 0.0028  1-pred 0.0044  5857 hist/s/thread  wall 176 s  2000000 histories
+step  max step 0.0125 cm (0.5 cell)      ratio 0.9821 +- 0.0026  pred 0.9840  dev  -0.7  1-ratio 0.0179  1-pred 0.0160  13688 hist/s/thread  wall 156 s  4000000 histories
+step  max step 0.00625 cm (0.25 cell)    ratio 0.9845 +- 0.0025  pred 0.9884  dev  -1.6  1-ratio 0.0155  1-pred 0.0116  13343 hist/s/thread  wall 77 s  2000000 histories
+grid  cells 0.0125 cm                    ratio 0.9792 +- 0.0029  pred 0.9829  dev  -1.3  1-ratio 0.0208  1-pred 0.0171  14318 hist/s/thread  wall 73 s  2000000 histories
+grid  cells 0.05 cm                      ratio 0.9815 +- 0.0034  pred 0.9795  dev   0.6  1-ratio 0.0185  1-pred 0.0205  22988 hist/s/thread  wall 91 s  4000000 histories
+grid  cells 0.1 cm                       ratio 0.9859 +- 0.0030  pred 0.9794  dev   2.2  1-ratio 0.0141  1-pred 0.0206  31270 hist/s/thread  wall 66 s  4000000 histories
+fix   PK kicks gap 0.6                   ratio 1.0024 +- 0.0030  pred 1.0000  dev   0.8  1-ratio -0.0024  1-pred 0.0000  20897 hist/s/thread  wall 99 s  4000000 histories
+fix   PK kicks gap 0.2                   ratio 1.0144 +- 0.0030  pred 1.0000  dev   4.8  1-ratio -0.0144  1-pred 0.0000  22853 hist/s/thread  wall 92 s  4000000 histories
+more  noPLC gap 0.4                      ratio 1.0062 +- 0.0025  pred 1.0000  dev   2.5  1-ratio -0.0062  1-pred 0.0000  26770 hist/s/thread  wall 76 s  4000000 histories
+more  noPLC gap 0.8                      ratio 0.9989 +- 0.0027  pred 1.0000  dev  -0.4  1-ratio 0.0011  1-pred 0.0000  24304 hist/s/thread  wall 83 s  4000000 histories
+more  noPLC no range rejection gap 0.2   ratio 1.0122 +- 0.0031  pred 1.0000  dev   3.9  1-ratio -0.0122  1-pred 0.0000  22894 hist/s/thread  wall 88 s  4000000 histories
+more  noPLC cells 0.0125 cm gap 0.2      ratio 1.0151 +- 0.0048  pred 1.0000  dev   3.1  1-ratio -0.0151  1-pred 0.0000  21383 hist/s/thread  wall 48 s  2000000 histories
+
+# pairs by gap: plcShift = base - noPLC (+- combined SE); excess = noPLC - 1; excess*gap in cm; pkShift = PK - noPLC where run
+gap 0.2 cm  plcShift -0.0186 +- 0.0034  (1 - water chord/path 0.0199)  excess 0.0139 +- 0.0016  excess*gap 0.00278  pkShift 0.0005 +- 0.0034
+gap 0.4 cm  plcShift -0.0137 +- 0.0039  (1 - water chord/path 0.0199)  excess 0.0062 +- 0.0025  excess*gap 0.00248
+gap 0.6 cm  plcShift -0.0182 +- 0.0031  (1 - water chord/path 0.0199)  excess 0.0003 +- 0.0024  excess*gap 0.00018  pkShift 0.0021 +- 0.0038
+gap 0.8 cm  plcShift -0.0231 +- 0.0035  (1 - water chord/path 0.0199)  excess -0.0011 +- 0.0027  excess*gap -0.00088

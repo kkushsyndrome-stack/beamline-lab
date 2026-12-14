@@ -1,0 +1,9 @@
+# command: cd lab && node tools/truth.mjs pdd
+# date: 2026-12-14, Node v24.19.0, git commit af1b4ec (tools/truth.mjs carries uncommitted stubs so that it loads without a page; engine unchanged)
+# seed 5; 9000000 histories per curve (mv6 SSD 100, mv6 SSD 80, mv18 SSD 100, co60 SSD 100)
+pdd mv6 SSD 100: dmax 1.65, D5 86.7, D10 66.7, D20 38.1, ratio 0.5716, TPR 0.664  (318 s)
+   profile at 10 cm: width 5.56 cm, penumbra 5.8 / 5.8 mm
+pdd mv6 SSD 80: dmax 1.65, D5 84.7, D10 63.9, D20 35.9, ratio 0.5627, TPR 0.653  (329 s)
+pdd mv18 SSD 100: dmax 3.72, D5 98.4, D10 81.3, D20 53.4, ratio 0.6572, TPR 0.773  (494 s)
+pdd co60 SSD 100: dmax 0.74, D5 80.3, D10 58.7, D20 30.4, ratio 0.5169, TPR 0.595  (365 s)
+# EXIT 0 wall 1507 s

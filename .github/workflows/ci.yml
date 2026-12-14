@@ -20,8 +20,8 @@ jobs:
       run:
         working-directory: lab
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
       - name: JavaScript syntax (sources, tools, tests)
@@ -41,7 +41,7 @@ jobs:
         run: node tools/run_tests.mjs --strict
       - name: Page checksums
         run: sha256sum beamline-lab.html Beamline-Lab-desktop.html preview.html | tee page-sha256.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pages
           path: |
@@ -57,8 +57,8 @@ jobs:
       run:
         working-directory: lab
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
       - name: Physics regression suites
@@ -67,7 +67,7 @@ jobs:
           node test_engine.mjs | tee test_engine.ci.txt
           node test_lab.mjs | tee test_lab.ci.txt
           node test_levels.mjs | tee test_levels.ci.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: physics-output

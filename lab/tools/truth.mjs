@@ -5,6 +5,9 @@ await import('../src/engine.js');
 const B = globalThis.BeamEngine;
 const sig = (x, n) => Number(x).toPrecision(n || 3);
 window.BL = { B, views: {}, h() {}, fmt: { sig, fix: (x, d) => Number(x).toFixed(d), int: x => String(Math.round(x)), pct: x => (100 * x).toFixed(2) + '%' }, store: { get: (k, d) => d, set() {} } };
+for (const k of ['addStyle', 'addPresets', 'registerBenchPresets', 'clear', 'css', 'toast', 'go', 'save', 'addSection', 'addModule', 'addScene', 'alias']) if (!window.BL[k]) window.BL[k] = () => ''; /* stubs: the DOM-free bench loads without a page */
+if (!window.BL.ui) window.BL.ui = { reduced: () => true };
+if (!window.BL.s2) window.BL.s2 = new Proxy({}, { get: () => () => '' });
 await import('../src/spectra.js');
 await import('../src/bench.js');
 await import('../src/labs.js');

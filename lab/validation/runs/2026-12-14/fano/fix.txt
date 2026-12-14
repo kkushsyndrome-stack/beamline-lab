@@ -1,0 +1,43 @@
+# command: node tools/fano_study.mjs fix batches=8 n=500000 procs=2 sd0=25  (one Node process; procs worker threads)
+# date: 2026-12-13T23:57:42.693Z
+# node: v24.19.0
+# seeds: 25..32 (one batch per seed)
+# histories: 500000 per batch, 4000000 per variant, unless the variant line says otherwise
+# geometry: 1 MeV electrons, fano source, water walls 0.7 cm, water-gas (vapour, rho 1.205e-3) gap, 40 rows, mirrorY; scoring 0.15 cm water each side
+# ratio = gas dose / mean(water doses), mean of batch ratios +- standard error from the spread between batches
+# chord/path = sum of g / sum of t over all electron steps (g: straight distance moved, t: path charged for energy loss)
+# engine copies in <temp>/fano; every copy carries the diagnostic line:
+#   if (m && root.FS_DIAG) { const dd = root.FS_DIAG, k = MATS[m].gas ? 2 : 0; dd[k] += t; dd[k + 1] += g; if (!k) dd[4]++; }
+
+PK kicks gap 0.6                   ratio 1.0024 +- 0.0030  water chord/path 1.0000  gas chord/path 1.00000  water steps/history 128.5  wall 99 s  cpu 191 s  20897 histories/s/thread  4000000 histories
+  engine pk, gap 0.6 cm, cells 0.025 cm; diff against src/engine.js:
+    -     let x = p.x, y = p.y, ix = p.ix, iy = p.iy, E = p.E, turn = 0;
+    +     let x = p.x, y = p.y, ix = p.ix, iy = p.iy, E = p.E, turn = 0;
+    +     let lam = 0, stK = 0, sgK = 0;
+    -         if (st > 0) { const tB = -Math.log(rand()) / st; if (tB < tl) { tl = tB; kind = rand() * st < sg ? 2 : 3; } }
+    +         lam = tl; kq = 0; stK = 1 / lam + st; sgK = sg; tl = -Math.log(rand()) / stK; kind = 6;
+    -         const th = th0 * Math.sqrt(-2 * Math.log(rand()));
+    -         rotate(p, Math.cos(th < 3.1 ? th : 3.1), 2 * Math.PI * rand());
+    +         if (kind === 6) {
+    +           const rk = rand() * stK - 1 / lam;
+    +           if (rk >= 0) kind = rk < sgK ? 2 : 3;
+    +           else if (E > ECUT) { const ak = (13.6 / bp) * (13.6 / bp) * (lam / M.x0cm) * corr * corr; let ct = 1 + ak * Math.log(rand()); if (ct < -1) ct = -1; rotate(p, ct, 2 * Math.PI * rand()); }
+    +         }
+  batch ratios: 0.9911 1.0041 1.0009 1.0138 1.0105 0.9936 1.0094 0.9960
+
+PK kicks gap 0.2                   ratio 1.0144 +- 0.0030  water chord/path 1.0000  gas chord/path 1.00000  water steps/history 128.5  wall 92 s  cpu 175 s  22853 histories/s/thread  4000000 histories
+  engine pk, gap 0.2 cm, cells 0.025 cm; diff against src/engine.js:
+    -     let x = p.x, y = p.y, ix = p.ix, iy = p.iy, E = p.E, turn = 0;
+    +     let x = p.x, y = p.y, ix = p.ix, iy = p.iy, E = p.E, turn = 0;
+    +     let lam = 0, stK = 0, sgK = 0;
+    -         if (st > 0) { const tB = -Math.log(rand()) / st; if (tB < tl) { tl = tB; kind = rand() * st < sg ? 2 : 3; } }
+    +         lam = tl; kq = 0; stK = 1 / lam + st; sgK = sg; tl = -Math.log(rand()) / stK; kind = 6;
+    -         const th = th0 * Math.sqrt(-2 * Math.log(rand()));
+    -         rotate(p, Math.cos(th < 3.1 ? th : 3.1), 2 * Math.PI * rand());
+    +         if (kind === 6) {
+    +           const rk = rand() * stK - 1 / lam;
+    +           if (rk >= 0) kind = rk < sgK ? 2 : 3;
+    +           else if (E > ECUT) { const ak = (13.6 / bp) * (13.6 / bp) * (lam / M.x0cm) * corr * corr; let ct = 1 + ak * Math.log(rand()); if (ct < -1) ct = -1; rotate(p, ct, 2 * Math.PI * rand()); }
+    +         }
+  batch ratios: 1.0080 1.0144 1.0057 1.0102 1.0278 1.0074 1.0164 1.0254
+

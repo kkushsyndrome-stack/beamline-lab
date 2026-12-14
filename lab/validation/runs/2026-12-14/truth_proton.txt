@@ -1,0 +1,10 @@
+# command: cd lab && node tools/truth.mjs proton
+# date: 2026-12-14, Node v24.19.0, git commit af1b4ec (tools/truth.mjs carries uncommitted stubs so that it loads without a page; engine unchanged)
+# seed 5; 150000 histories per run (70, 150 and 230 MeV; inserts none, bone, lung)
+protons 70 MeV: peak 3.85, R80 4.08, fall-off 0.33 cm  (2 s)
+protons 150 MeV: peak 15.57, R80 15.80, fall-off 0.40 cm  (5 s)
+protons 230 MeV: peak 32.83, R80 33.19, fall-off 0.56 cm  (8 s)
+insert none: R80 15.80  (5 s)
+insert bone: R80 14.43  (5 s)
+insert lung: R80 20.28  (6 s)
+# EXIT 0 wall 32 s

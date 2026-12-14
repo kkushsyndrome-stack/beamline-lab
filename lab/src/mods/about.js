@@ -17,23 +17,22 @@
   const PAGES = [['about', 'About'], ['validation', 'Validation report'], ['limits', 'Limits'], ['sources', 'Sources and licences'], ['instructors', 'For instructors'], ['progress', 'Progress file']];
 
   // ---------------------------------------------------------------------------------------------------------------
-  // The validation report. These are the results measured on the current engine; they are stated as given.
-  // kind: good = agrees, warn = known bias or a difference to note, accent = reported with no comparison.
-  const REPORT = [
-    ['Photon attenuation and energy-absorption tables', 'NIST X-ray mass attenuation and mass energy-absorption tables', 'Reproduced exactly (hash check) for 13 materials', 'Exact', 'good'],
-    ['Collision kerma in water against fluence × energy-absorption coefficient', 'NIST mass energy-absorption coefficient for water', '+1.4 ± 0.1%, +1.3 ± 0.3% and +1.0 ± 0.3% at 1.26, 5.95 and 14.7 MeV; all high, cause not found', 'Within 2%', 'good'],
-    ['Electron R<sub>50</sub> in water, 5, 10, 15 and 20 MeV', 'Values recalled from EGS4 (Rogers and Bielajew 1986, Table III): 1.952, 4.138, 6.320 and 8.451 cm', '+1.8%, +1.4%, +0.8% and +1.0% (± 0.1 to 0.2%); all four positive', 'Within 2% of the recalled values', 'good'],
-    ['Fano cavity test at 1 MeV, 2 mm gap', 'Dose in the cavity equals dose in the wall: ratio 1', '0.994 (−0.6 ± 0.5%); 1.000 with 1 mm cells', 'Within 1%', 'good'],
-    ['Fano cavity test at 0.3 MeV and at 3 MeV, 2 mm gap', 'Ratio 1', '0.995 at 0.3 MeV; 1.006 at 3 MeV; 1.003 at 1 MeV with a 10 keV cut-off', 'Within 1%', 'good'],
-    ['Fano cavity test at 1 MeV, 6 mm gap', 'Ratio 1', '0.981 (−1.9 ± 0.45%)', 'A real bias, about four standard deviations, with the gas reading low. The test accepts 2.5%, so it passes; this page does not call that agreement', 'warn'],
-    ['Air cavity in water, cobalt-60: dose ratio, water to air', 'The engine’s own restricted stopping-power ratio, 1.130 (the Spencer-Attix value for cobalt-60 is about 1.133, recalled and not read)', '1.115 ± 0.017 (−1.3 ± 1.5%)', 'The check cannot tell a 1.5% difference from none, so it does not confirm sub-percent agreement. The test gate is 2%', 'warn'],
-    ['Cobalt-60 depth dose at 10 cm, SSD 100 cm, 5 cm strip', 'A value recalled from the IAEA handbook: 59% for 10 × 10 cm<sup>2</sup>', '59.4% (+0.4 percentage points); uncertainty not evaluated', 'Close to the recalled value', 'good'],
-    ['Generic 6 MV photon beam', 'Typical clinical 6 MV values: about 67% at 10 cm and TPR<sub>20,10</sub> about 0.67 (not any one machine)', 'Depth of maximum 1.65 cm; 86.0% at 5 cm; 66.3% at 10 cm; 38.2% at 20 cm; TPR<sub>20,10</sub> 0.669', 'Agrees with typical values', 'good'],
-    ['Generic 18 MV photon beam', 'Typical clinical 18 MV beam', 'Maximum at 3.96 cm; 81.8% at 10 cm; TPR<sub>20,10</sub> 0.773', 'Slightly harder than a typical clinical 18 MV beam', 'warn'],
-    ['Broad-beam transmission of steel at 6 MV: tenth-value layer', 'A value recalled from NCRP Report 151: 10 cm', '9.9 and 9.7 cm (−1% and −3%); uncertainty not evaluated', 'Within 3% of the recalled value', 'good'],
-    ['Generic electron beams, 6, 9, 12 and 20 MeV', 'No published comparison is made here', 'R<sub>50</sub> 2.43, 3.75, 5.07 and 8.53 cm; R<sub>p</sub> 2.91, 4.41, 5.92 and 9.85 cm', 'Reported', 'accent'],
-    ['Proton beam, 150 MeV, in water', 'No published comparison is made here', 'R<sub>80</sub> 15.80 cm', 'Reported', 'accent'],
-  ];
+  // The validation report. The table is built, when the page is opened, from the benchmark registry that the build
+  // embeds as BL.BENCHMARKS (lab/validation/benchmarks.json). Nothing in it is typed here: each result is the text that
+  // tools/bench_record.mjs took from a kept run file, and the Validation centre shows the same records in full.
+  // kind: good = agrees, warn = known bias or not settled, bad = fails, accent = reported with no comparison.
+  const VERDICT = { pass: ['Agrees', 'good'], bias: ['Known bias', 'warn'], unresolved: ['Unresolved', 'warn'], fail: ['Fails', 'bad'], reported: ['Reported only', 'accent'], pending: ['Needs reference data', 'warn'] };
+  const benchmarks = () => (BL.BENCHMARKS && Array.isArray(BL.BENCHMARKS.benchmarks)) ? BL.BENCHMARKS.benchmarks : [];
+  const benchRoute = b => 'validation-' + String(b.id).toLowerCase().replace(/[^a-z0-9-]/g, '-');
+  // One row per benchmark: [title, reference, result as recorded, verdict word, verdict kind, route]
+  function reportRows() {
+    return benchmarks().map(b => {
+      const r = b.reference || {}, res = b.result || {}, v = VERDICT[b.verdict] || [String(b.verdict || 'Unknown'), ''];
+      const ref = [r.kind, r.provenance ? '(' + r.provenance + ')' : ''].filter(Boolean).join(' ');
+      const result = res.summary ? res.summary + (res.date ? ' (run of ' + res.date + ')' : '') : 'No run recorded for the current engine.';
+      return [b.title, ref || 'none', result, v[0], v[1], benchRoute(b), b.id];
+    });
+  }
 
   const METHOD = ['Every row above comes from the same Monte Carlo engine that drives the bench, run on the slice geometry described under Limits. Each result is compared with a published table or measurement, with a quantity that can be worked out exactly (a Fano test must give a ratio of 1; narrow-beam attenuation must follow exp(−μx)), or, where the table says so, only reported. A statistical uncertainty is shown where one was measured. The checks are kept in the program’s source as three regression suites that run in Node; they are run again whenever the engine changes, and the report is updated from what they give.',
     'The regression suites accept 2% for the electron ranges and the cavity dose ratio, 2.5% for the kerma comparison and, for the Fano tests, 2.5% or three standard errors, whichever is larger. That is looser than a research code (about 0.1%) and tight enough that a mistake in a cross-section or in the step-size control shows. The Fano results at a 2 mm gap fall within 1%, which is what the verdicts above report; the tests themselves do not demand 1%. The 6 mm gap result is kept in the table on purpose: it shows a bias that a trainee should expect from a condensed-history code in a large cavity.',
@@ -355,11 +354,14 @@
   }
 
   function pageValidation(wrap) {
-    wrap.appendChild(card('Physics checks of the Monte Carlo engine', [
-      h('p', { class: 'small muted', text: 'Measured on the current engine and stated as measured. A green verdict means the result agrees with the reference within the tolerance named; amber is a difference worth knowing about; blue is a value reported without a published comparison.' }),
-      BL.ui.tiles([BL.ui.tile({ id: 'about-v-rows', label: 'Checks reported', value: String(REPORT.length) }), BL.ui.tile({ id: 'about-v-good', label: 'Agree', value: String(REPORT.filter(r => r[4] === 'good').length), state: 'good', stateLabel: 'Agrees' }),
-        BL.ui.tile({ id: 'about-v-warn', label: 'Known bias', value: String(REPORT.filter(r => r[4] === 'warn').length), state: REPORT.some(r => r[4] === 'warn') ? 'warn' : '', stateLabel: 'Note' }), BL.ui.tile({ id: 'about-v-info', label: 'Reported only', value: String(REPORT.filter(r => r[4] === 'accent').length) })]),
-      table(['Check', 'Reference', 'Result', 'Verdict'], REPORT.map(r => [r[0], r[1], r[2], BL.ui.badge(r[3], r[4])]), 'about-report')], 'about-report-card'));
+    const rows = reportRows(), n = kind => rows.filter(r => r[4] === kind).length;
+    const intro = h('p', { class: 'small muted', text: 'Read from the benchmark registry, which records each result from a kept run of the engine. A green verdict means the result agrees with the reference within the tolerance named in the registry; amber is a difference worth knowing about, or a comparison that is not yet settled; blue is a value reported without a published comparison.' });
+    const body = !rows.length ? [intro, BL.ui.callout('note', h('p', { class: 'small', id: 'about-report-empty', text: 'The benchmark registry is not part of this build, so there are no recorded results to show here.' }))]
+      : [intro,
+        BL.ui.tiles([BL.ui.tile({ id: 'about-v-rows', label: 'Benchmarks recorded', value: String(rows.length) }), BL.ui.tile({ id: 'about-v-good', label: 'Agree', value: String(n('good')), state: 'good', stateLabel: 'Agrees' }),
+          BL.ui.tile({ id: 'about-v-warn', label: 'Bias or not settled', value: String(n('warn')), state: n('warn') ? 'warn' : '', stateLabel: 'Note' }), BL.ui.tile({ id: 'about-v-info', label: 'Reported only', value: String(n('accent')) })]),
+        table(['Check', 'Reference', 'Result as recorded', 'Verdict'], rows.map(r => [r[0], r[1], r[2], h('span', null, BL.ui.badge(r[3], r[4]), ' ', h('a', { class: 'small', href: '#' + r[5], 'data-bench': r[6], text: 'Details' }))]), 'about-report')];
+    wrap.appendChild(card('Physics checks of the Monte Carlo engine', body, 'about-report-card'));
     wrap.appendChild(card('Method', METHOD.map(t => para(t)), 'about-method', 'prose'));
     if (BL.views.validation) wrap.appendChild(BL.ui.callout('info', h('p', { class: 'small' }, 'The Validation centre holds the full benchmark registry: each benchmark’s configuration, seed and histories, the run its result came from, the reference and how it was obtained, and the open discrepancies. ', h('a', { href: '#validation', id: 'about-to-valc', text: 'Open the Validation centre' }))));
     wrap.appendChild(notice());
@@ -584,5 +586,5 @@
     leave() { stopLive(); },
   };
   BL.addSection('ref', 'about', 'About and validation', 20);
-  BL.about = { ownDataIn: ownDataIn, withoutOwnData: withoutOwnData, checks: CHECKS, report: REPORT, runSync: runSync, summarise: summarise, parseProgress: parseProgress, buildExport: buildExport, applyState: applyState, readAll: readAll, pages: PAGES.map(p => p[0]), KEY: KEY };
+  BL.about = { ownDataIn: ownDataIn, withoutOwnData: withoutOwnData, checks: CHECKS, report: reportRows, runSync: runSync, summarise: summarise, parseProgress: parseProgress, buildExport: buildExport, applyState: applyState, readAll: readAll, pages: PAGES.map(p => p[0]), KEY: KEY };
 })();
