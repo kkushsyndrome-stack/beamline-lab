@@ -87,7 +87,8 @@
     }
     return { lo: wl, hi: wh };
   };
-  function meshHit(n, o, d) {
+  // keep(t): false for a hit that is not drawn (cut away by a clip plane); the nearest kept hit counts
+  function meshHit(n, o, d, keep) {
     if (n.inst) return -1;
     const c = meshCache(n); if (c.bad) return -1;
     const lo = m4.apply(c.inv, o), ld = m4.dir(c.inv, d);
@@ -98,7 +99,7 @@
       const a = 3 * idx[i], b = 3 * idx[i + 1], k = 3 * idx[i + 2];
       A[0] = pos[a]; A[1] = pos[a + 1]; A[2] = pos[a + 2]; B[0] = pos[b]; B[1] = pos[b + 1]; B[2] = pos[b + 2]; C[0] = pos[k]; C[1] = pos[k + 1]; C[2] = pos[k + 2];
       const t = G.rayTri(lo, ld, A, B, C);
-      if (t >= 0 && (best < 0 || t < best)) best = t;
+      if (t >= 0 && (best < 0 || t < best) && (!keep || keep(t))) best = t;
     }
     return best;
   }
@@ -119,12 +120,14 @@
     return best;
   }
   // every pickable node the ray meets, nearest first: [{ node, id, t }]. nodes: the view's nodes (or stand-ins with kind, data, M, visible,
-  // mat.pick); ctx: { px: [x, y], tol, project(p) } for lines
+  // mat.pick); ctx: { px: [x, y], tol, project(p) } for lines, clip: [a, b, c, d] the view's clip plane (a mesh with clip: true is
+  // not hit where a x + b y + c z + d > 0, the side the plane cuts away). Z-fades and texture cut-outs are not looked at.
   G.pickHits = function (nodes, o, d, ctx) {
-    const hits = [];
+    const hits = [], cp = ctx && ctx.clip;
+    const kept = t => cp[0] * (o[0] + t * d[0]) + cp[1] * (o[1] + t * d[1]) + cp[2] * (o[2] + t * d[2]) + cp[3] <= 0;
     for (const n of nodes) {
       const pk = n.mat && n.mat.pick; if (!pk || !pk.id || !n.visible || n.layer === 'inset') continue;
-      const t = n.kind === 'mesh' ? meshHit(n, o, d) : n.kind === 'lines' && ctx && ctx.project ? lineHit(n, o, d, ctx) : -1;
+      const t = n.kind === 'mesh' ? meshHit(n, o, d, cp && n.mat.clip ? kept : null) : n.kind === 'lines' && ctx && ctx.project ? lineHit(n, o, d, ctx) : -1;
       if (t >= 0) hits.push({ node: n, id: pk.id, t: t });
     }
     return hits.sort((a, b) => a.t - b.t);
@@ -144,14 +147,14 @@
 
   // ================================================================ styles (the page's tokens; the list sits on the page, not on the stage)
   const CSS = `
-.gl-presets { display: inline-flex; gap: 2px; align-items: center; }
+.gl-menu-btn .ui-icon:last-child { margin-left: -2px; opacity: .8; }
 .gl-rec { font: 12px/1.3 var(--font-b); color: var(--screen-dim, var(--ink-2)); font-variant-numeric: tabular-nums; padding: 0 var(--sp-1); white-space: nowrap; }
 .gl-rec::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--laser, var(--bad)); margin-right: 6px; }
 .gl-objs { margin: 0; border-top: 1px solid var(--screen-line); font-size: var(--t-s); color: var(--screen-dim); background: var(--screen); }
 .gl-objs > summary { cursor: pointer; padding: var(--sp-2) var(--sp-3); min-height: 32px; display: flex; flex-wrap: wrap; gap: 2px var(--sp-2); align-items: baseline; list-style: none; color: var(--screen-ink); }
 .gl-objs > summary::-webkit-details-marker { display: none; }
-.gl-objs > summary::before { content: '\\25B8'; display: inline-block; width: 1em; color: var(--screen-dim); }
-.gl-objs[open] > summary::before { content: '\\25BE'; }
+.gl-objs > summary::before { content: '\\25B8' / ''; display: inline-block; width: 1em; color: var(--screen-dim); }
+.gl-objs[open] > summary::before { content: '\\25BE' / ''; }
 .gl-objs > summary:focus-visible { outline: 2px solid var(--lamp); outline-offset: -2px; }
 .gl-objs-n, .gl-objs-sel { color: var(--screen-dim); font-size: var(--t-xs); }
 .gl-objs-list { list-style: none; margin: 0; padding: 0 var(--sp-3) var(--sp-2); display: grid; gap: 2px; }
@@ -177,7 +180,7 @@
     BL.addStyle('gl-scene', CSS);
     const cv = V.canvas, objs = new Map(), listeners = { select: [], hover: [] };
     let hovP = null, hovL = null, sel = null, down = null, ptr = null, ptrRaf = 0, det = null, detCfg = null, listTimer = 0;
-    let presetList = [], clipSpec = null, rec = null, clipBtn = null, recEl = null;
+    let presetList = [], clipSpec = null, rec = null, clipBtn = null, recEl = null, saveBtn = null;
     const emit = (k, a) => { for (const f of listeners[k]) { try { f(a); } catch (e) { console.error(e); } } };
     V.on = (k, f) => { if (listeners[k]) listeners[k].push(f); return () => { const i = listeners[k].indexOf(f); if (i >= 0) listeners[k].splice(i, 1); }; };
 
@@ -195,7 +198,7 @@
       if (!n || !pk || !pk.id) return n;
       n.mat.pick = pk; const o = ob(pk.id, pk.name);
       if (o.nodes.indexOf(n) < 0) { o.nodes.push(n); if (o.nodes.length > 40) o.nodes = live(o); }
-      n.hl = o.level; schedList();
+      n.hl = pk.tint === false ? 0 : o.level; schedList();
       if (!n.pickWrapped) { n.pickWrapped = true; const rm = n.remove; n.remove = function () { rm.apply(n, arguments); schedList(); }; }
       return n;
     };
@@ -226,7 +229,7 @@
         const L = o.id === hovP || o.id === hovL ? 1 : o.id === sel ? 0.5 : 0;
         if (L === o.level) continue;
         o.level = L; changed = true;
-        for (const n of o.nodes) n.hl = L;
+        for (const n of o.nodes) n.hl = n.mat.pick && n.mat.pick.tint === false ? 0 : L;      // tint: false (a slab under data): its label or entry shows it
         if (o.info.highlight) { try { o.info.highlight(L); } catch (e) { console.error(e); } }
       }
       if (changed) V.redraw();
@@ -259,7 +262,7 @@
       const ins = insetRect(); if (ins && x >= ins.x && x <= ins.x + ins.w && y >= ins.y && y <= ins.y + ins.h) return null;
       const M = V.matrices(), inv = m4.inv(M.vp); if (!inv) return null;
       const ray = G.screenRay(inv, x, y, V.w, V.h);
-      const hits = G.pickHits(V.nodes, ray.o, ray.d, { px: [x, y], tol: 7, project: p => G.projectVP(M.vp, p, V.w, V.h) });
+      const hits = G.pickHits(V.nodes, ray.o, ray.d, { px: [x, y], tol: 7, project: p => G.projectVP(M.vp, p, V.w, V.h), clip: V.clipPlane ? V.clipPlane() : null });
       const hit = G.pickChoose(hits); if (!hit) return null;
       const o = objs.get(hit.id);
       return { id: hit.id, name: o ? o.name : hit.id, t: hit.t, point: v3.add(ray.o, v3.scale(ray.d, hit.t)), node: hit.node };
@@ -350,12 +353,14 @@
       return presetList;
     };
     // a preset may have enter() and leave(): the room dims the beam's glow while the camera looks down it. leave() runs when another
-    // viewpoint, a zoom or a reset is asked for, or the camera is moved by hand.
+    // viewpoint, a zoom or a reset is asked for, or the camera is moved by hand (a drag, a pinch, the wheel, a key that moves it);
+    // a click, a tap or Tab on the canvas does not move it, so the viewpoint stays.
     let active = null, inPreset = false;
     const leave = () => { const a = active; active = null; if (a && a.leave) { try { a.leave(); } catch (e) { console.error(e); } } };
     const sc0 = V.setCamera;
     V.setCamera = function (p, a) { if (!inPreset) leave(); return sc0.call(V, p, a); };
-    cv.addEventListener('pointerdown', leave); cv.addEventListener('keydown', leave); cv.addEventListener('wheel', ev => { if (ev.ctrlKey || ev.metaKey) leave(); });
+    if (V.onCamMove) V.onCamMove.push(leave);
+    V.activePreset = () => (active ? active.id : null);
     V.applyPreset = function (id) {
       const p = presetList.find(x => x.id === id); if (!p) return false;
       const c = typeof p.camera === 'function' ? p.camera() : p.camera; if (!c) return false;
@@ -379,7 +384,9 @@
       const fps = clamp(+o.fps || 30, 5, 60), maxS = clamp(+o.seconds || 6, 0.5, 120), rc = document.createElement('canvas');
       V.renderNow(); V.paint(1, rc);
       let mr, stream;
-      try { stream = rc.captureStream(fps); mr = new MediaRecorder(stream, { mimeType: type.mime, videoBitsPerSecond: 5e6 }); } catch (e) { console.error(e); BL.toast('This browser cannot record a clip here.'); return null; }
+      // the canvas's stream is stopped and the canvas emptied when the clip ends, however it ends (saved, cancelled, the view closed)
+      const endStream = () => { try { if (stream) for (const t of stream.getTracks()) t.stop(); } catch (e) { /* gone */ } stream = null; rc.width = 0; rc.height = 0; };
+      try { stream = rc.captureStream(fps); mr = new MediaRecorder(stream, { mimeType: type.mime, videoBitsPerSecond: 5e6 }); } catch (e) { console.error(e); endStream(); BL.toast('This browser cannot record a clip here.'); return null; }
       const chunks = [], fileName = /\.(webm|mp4)$/i.test(o.file) ? o.file.replace(/\.(webm|mp4)$/i, '') : o.file;
       let resolve; const done = new Promise(r => { resolve = r; });
       const R = rec = { t0: performance.now(), lastPaint: 0, cancelled: false, ending: false, frames: 0, yaw0: V.cam.yaw, ctrl: null };
@@ -388,11 +395,11 @@
         const i = V.afterDraw.indexOf(hook); if (i >= 0) V.afterDraw.splice(i, 1);
         if (stopAnim) stopAnim();
         if (o.stop) { try { o.stop(); } catch (e) { console.error(e); } }
-        if (mr.state !== 'inactive') mr.stop(); else mr.onstop();
+        if (mr.state !== 'inactive') { try { mr.requestData(); } catch (e) { /* stop sends the rest */ } mr.stop(); } else mr.onstop();
       };
       mr.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
       mr.onstop = () => {
-        rec = null; if (recEl) recEl.hidden = true; if (clipBtn) clipBtn.setLabel('Save clip');
+        rec = null; recUi(false); endStream();
         const secs = (performance.now() - R.t0) / 1000, blob = new Blob(chunks, { type: type.mime.split(';')[0] });
         const res = { saved: false, cancelled: R.cancelled, blob: blob, bytes: blob.size, type: type.mime, ext: type.ext, seconds: secs, frames: R.frames, file: fileName + '.' + type.ext };
         if (!R.cancelled && blob.size > 0) { res.saved = true; try { BL.save(res.file, blob, blob.type); } catch (e) { console.error(e); } try { BL.toast('Clip saved: ' + res.file); } catch (e) { /* no toast layer */ } }
@@ -410,21 +417,49 @@
       let stopAnim = V.animate(() => { if (R.ending) return false; if (turn) V.setCamera({ yaw: R.yaw0 + 360 * Math.min(1, (performance.now() - R.t0) / 1000 / maxS) }, false); return true; });
       if (o.start) { try { o.start(); } catch (e) { console.error(e); } }
       mr.start(250);
-      if (recEl) { recEl.hidden = false; recText(); } if (clipBtn) clipBtn.setLabel('Cancel clip');
+      recUi(true); if (recEl) recText();
       R.ctrl = { done: done, cancel: () => finish(false), stop: () => finish(true) };
       return R.ctrl;
     };
 
-    // ---- the toolbar: the kit's buttons, then the viewpoints and the clip button
+    // while a clip records, the Save menu button gives way to "Cancel clip" (focus follows) and a quiet "Recording… n s"
+    function recUi(on) {
+      if (recEl) recEl.hidden = !on;
+      if (!clipBtn) return;
+      const had = document.activeElement === clipBtn || (saveBtn && document.activeElement === saveBtn) || document.activeElement === document.body;
+      clipBtn.hidden = !on; if (saveBtn) saveBtn.hidden = on;
+      if (had) { try { (on ? clipBtn : saveBtn || cv).focus(); } catch (e) { /* focus is a nicety */ } }
+    }
+    // ---- the toolbar, one calm row: zoom in, zoom out, "View" (a menu: Reset view, then the viewpoints) and "Save" (a menu of the
+    // picture and the clip). Without viewpoints the kit's Reset view button stays; without a clip its Save as PNG button stays.
+    // Real buttons with names; the menus are BL.ui.menu: the arrow keys move, Escape closes and puts focus back on the button,
+    // and so does choosing an item.
     const tools0 = V.tools;
+    const menuButton = (U, id, label, icon, title) => {
+      const b = U.button({ id: id, label: label, icon: icon || null, kind: 'quiet', size: 'small', class: 'gl-menu-btn', title: title });
+      b.appendChild(U.icon('chevron-down', { size: 14 })); return b;
+    };
+    const back = b => { try { b.focus(); } catch (e) { /* focus is a nicety */ } };
     V.tools = function (prefix, file) {
       const U = BL.ui, out = tools0.call(V, prefix, file);
-      if (presetList.length) out.push(h('span', { class: 'gl-presets', role: 'group', 'aria-label': 'Viewpoints', id: prefix + '-presets' },
-        presetList.map(p => U.button({ id: prefix + '-preset-' + p.id, label: p.label || p.id, kind: 'quiet', size: 'small', title: p.title || p.label, onClick: () => V.applyPreset(p.id) }))));
-      if (clipSpec && G.canRecord()) {
-        clipBtn = U.button({ id: prefix + '-clip', label: 'Save clip', kind: 'quiet', size: 'small', title: clipSpec.title || 'Record the animation as a video and save it', onClick: () => { if (rec) rec.ctrl.cancel(); else V.recordClip({ file: (clipSpec.file || file || prefix).replace(/\.[a-z0-9]+$/i, '') }); } });
+      if (presetList.length && U.menu) {
+        const vb = menuButton(U, prefix + '-views', 'View', null, 'Reset the view, or look from a set viewpoint');
+        const ri = out.findIndex(b => b.id === prefix + '-reset'); if (ri >= 0) out.splice(ri, 1);
+        U.menu(vb, { id: prefix + '-views-menu', label: 'View', items: () => [{ label: 'Reset view', sub: 'Also 0, or a double-click', preset: 'home', onSelect: () => { V.reset(true); back(vb); } }]
+          .concat(presetList.map(p => ({ label: p.label || p.id, sub: p.sub || null, preset: p.id, current: !!active && active.id === p.id, onSelect: () => { V.applyPreset(p.id); back(vb); } }))) });
+        out.push(vb);
+      }
+      if (clipSpec && G.canRecord() && U.menu) {
+        const i = out.findIndex(b => b.id === prefix + '-png'), name = (clipSpec.file || file || prefix).replace(/\.[a-z0-9]+$/i, '');
+        saveBtn = menuButton(U, prefix + '-save', 'Save', 'download', 'Save a picture or a clip of the view');
+        U.menu(saveBtn, { id: prefix + '-save-menu', label: 'Save', items: () => [
+          { label: 'Picture (PNG)', sub: 'The view as it is now, with its labels', preset: 'png', onSelect: () => { V.png(file || prefix + '.png'); back(saveBtn); } },
+          { label: 'Clip (video)', sub: clipSpec.title || 'Record the animation and save it', preset: 'clip', onSelect: () => { V.recordClip({ file: name }); if (!rec) back(saveBtn); } }] });
+        if (i >= 0) out.splice(i, 1);
+        clipBtn = U.button({ id: prefix + '-clip-cancel', label: 'Cancel clip', kind: 'quiet', size: 'small', title: 'Stop recording; nothing is saved', onClick: () => { if (rec) rec.ctrl.cancel(); } });
+        clipBtn.hidden = true;
         recEl = h('span', { class: 'gl-rec', id: prefix + '-rec', hidden: true });
-        out.push(clipBtn, recEl);
+        out.push(saveBtn, clipBtn, recEl);
       }
       return out;
     };

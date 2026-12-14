@@ -937,12 +937,25 @@
       highlight: L => { const l = RV.labels.lasers; if (l) { l.set('Lasers', L ? 'lamp' : 'dim'); l.show(R().labels || L > 0); } } });
     v.objectInfo('field', { name: 'Light field', virtual: true, position: () => [0, 0, 0], state: () => (R().field ? 'on: ' + size() + ' at the isocentre' : 'off'),
       highlight: L => { RV.fldHl = L > 0; if (RV.ap) roomField(); } });
-    v.presets(['front', 'side', 'top', { id: 'bev', label: 'Beam’s-eye', title: 'Look along the beam from the source, for the gantry and couch angles now (the collimator’s turn shows in the inset)',
-      enter: () => { if (N.beam) N.beam.set({ alpha: 0.1 }); for (const k of parts.head) N[k].show(false); }, leave: () => { if (N.beam) N.beam.set({ alpha: 0.95 }); for (const k of parts.head) N[k].show(true); },       // the source is inside the head: its casing is hidden while looking down the beam
+    // Beam's-eye: the source is inside the head, so its casing is hidden while the camera is in it. Leaving the viewpoint (by
+    // moving the camera by hand, or another viewpoint) gives the beam its glow back; the casing comes back once the camera is
+    // out of the head's box, so a small turn from the source never puts the camera inside a solid casing.
+    let bevOut = false;
+    const casing = () => {
+      if (!bevOut) return;
+      const b = BL.gl.nodeBounds(N.head), e = BL.gl.orbitEye(v.cam), inside = !!b && [0, 1, 2].every(a => e[a] > b.lo[a] - 3 && e[a] < b.hi[a] + 3);
+      if (!inside) { bevOut = false; for (const k of parts.head) N[k].show(true); }
+    };
+    v.afterDraw.push(casing);
+    v.presets(['front', 'side', 'top', { id: 'bev', label: 'Beam’s-eye', sub: 'From the source, along the beam', title: 'Look along the beam from the source, for the gantry and couch angles now (the collimator’s turn shows in the inset)',
+      enter: () => { bevOut = false; RV.bevOn = true; beamGlow(); for (const k of parts.head) N[k].show(false); }, leave: () => { RV.bevOn = false; beamGlow(); bevOut = true; casing(); },
       camera: () => { const Rm = R(), Bm = beamM(Rm.g, Rm.c), a = BL.gl.viewAngles(m.dir(Bm, [0, 0, 1])); return { target: m.apply(Bm, [0, 0, RM.sad - 70]), dist: 70, yaw: a.yaw, pitch: a.pitch }; } }]);
     v.clipSource({ seconds: 40, fps: 30, file: 'treatment-room-arc', title: 'Record the arc as a video and save it', start: () => { if (RV.play) arcStop('Stopped'); arcPlay(true); }, isDone: () => !RV || !RV.play, stop: () => { if (RV && RV.play) arcStop('Stopped'); } });
     v.enableObjects({ units: 'cm', axes: 'Positions are in centimetres from the isocentre: x to the right and y up as seen from the foot of the couch, z towards the foot of the couch.' });
   }
+  // the beam's glow: brighter while the beam is on (the arc running), faint while the camera looks down it from the source
+  const BEAM_GLOW = { off: 0.95, on: 1.7, bev: 0.1 };
+  function beamGlow() { const n = RV && RV.nodes.beam; if (n) n.set({ alpha: RV.bevOn ? BEAM_GLOW.bev : RV.play ? BEAM_GLOW.on : BEAM_GLOW.off }); }
   // the beam (a glowing frustum from just below the collimator to 75 cm past the isocentre) and the beam's-eye overlay
   function roomBeam(ap) {
     const v = RV.v, G = BL.gl, polys = aperturePolys(ap), zt = RM.sad - 56, zb = -75, kt = (RM.sad - zt) / RM.sad, kb = (RM.sad - zb) / RM.sad;
@@ -1025,7 +1038,7 @@
     if (!RV) return;
     const R = ST.s.room, sp = arcSpan(R.a0, R.a1, R.dir), pre = arcHit(R.a0, R.a1, R.dir, R.t);
     RV.play = { s: 0, span: sp, hit: pre };
-    RV.playBtn.setLabel('Stop'); setStatus('Arc running: gantry ' + fmt.fix(R.a0, 0) + '°', false, true);
+    RV.playBtn.setLabel('Stop'); setStatus('Arc running: gantry ' + fmt.fix(R.a0, 0) + '°', false, true); beamGlow();
     roomSet({ g: R.a0 }, true);
     const end = (msg, bad) => arcStop(msg, bad);
     const step = ds => {
@@ -1040,7 +1053,7 @@
     if (((BL.ui.reduced && BL.ui.reduced()) && !force) || !RV.v) { step(1e9); return; }
     RV.v.animate(dt => step(6 * R.speed * dt));
   }
-  function arcStop(msg, bad) { if (!RV) return; RV.play = null; RV.playBtn.setLabel('Play arc'); setStatus(msg || 'Beam off', !!bad, false); if (bad && BL.toast) BL.toast(msg); }
+  function arcStop(msg, bad) { if (!RV) return; RV.play = null; beamGlow(); RV.playBtn.setLabel('Play arc'); setStatus(msg || 'Beam off', !!bad, false); if (bad && BL.toast) BL.toast(msg); }
   // ---- missions of the room
   // the starting set-ups of the two missions below, read from their presets (PRESETS 'bev' and 'arc')
   const BEV_START_AREA = 14 * 14, ARC_START_COUCH = 90;

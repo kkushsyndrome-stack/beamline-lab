@@ -11,7 +11,7 @@
 //   session.errors()                 console errors, uncaught exceptions and error log entries since open, as strings
 //   session.screenshot(path, { clip })   PNG at the fixed viewport; returns the PNG bytes
 //   session.pixels(pngBufferOrPath)  -> { width, height, data }  (RGBA bytes; decodePng does the work)
-//   session.setTheme('dark' | 'light')  sets the lab's saved theme and the browser's colour-scheme setting
+//   session.setTheme('dark' | 'light')  presses the lab's theme button until it is set (as a person does), and sets the browser's colour scheme
 //   session.waitView(i = 0)          waits for BL.gl.views[i] and two drawn frames
 //   session.canvasPixels(i, x, y, w, h)  renders view i and reads w*h RGBA bytes from its canvas in the same task (y from the top)
 //   session.frameTimes(i, n = 120)   -> { n, median, p95, mean, min, max, renderer } in ms: turn the camera, renderNow, 1-pixel readPixels
@@ -118,7 +118,8 @@ export async function launch(o = {}) {
   if (!exe) throw new Error('No Edge or Chrome found (set BL_BROWSER to the browser program).');
   const opt = Object.assign({ headless: true, width: 1280, height: 900, dpr: 1, raf: 'auto' }, o);
   const port = opt.port || await freePort(), dir = mkdtempSync(join(tmpdir(), 'bl-browser-'));
-  const args = ['--remote-debugging-port=' + port, '--remote-allow-origins=*', '--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check',
+  // (no --remote-allow-origins: Node's WebSocket sends no Origin, so the debugging port need not accept other local pages)
+  const args = ['--remote-debugging-port=' + port, '--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check',
     '--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update', '--disable-features=msEdgeSidebarV2',
     '--window-size=' + opt.width + ',' + opt.height, 'about:blank'];
   if (opt.headless) args.unshift('--headless=new');
@@ -221,8 +222,12 @@ async function makeSession(ws, opt, cleanup, dir) {
   S.setTheme = async theme => {
     if (theme !== 'dark' && theme !== 'light') throw new Error("setTheme: 'dark' or 'light'");
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: theme }] });
-    // the lab's own switch (src/ui.js applyTheme): the saved setting and the data-theme attribute; BL.onTheme listeners fire on the attribute
-    await S.eval("(() => { try { BL.store.set('theme', '" + theme + "'); } catch (e) { } document.documentElement.setAttribute('data-theme', '" + theme + "'); })()");
+    // the lab's own switch, as a person uses it: the theme button (#top-theme, src/ui.js themeButton) steps auto, light, dark; each
+    // press saves the setting, sets data-theme (BL.onTheme listeners fire on it) and repaints the button's icon and name. Pressed
+    // until the saved setting is the one asked for. A page without the button gets the setting and the attribute directly.
+    await S.eval("(() => { const t = '" + theme + "', b = document.getElementById('top-theme'), get = () => { try { return BL.store.get('theme', 'auto'); } catch (e) { return null; } };" +
+      " if (b) { for (let i = 0; i < 3 && get() !== t; i++) b.click(); if (get() === t) return; }" +
+      " try { BL.store.set('theme', t); } catch (e) { } document.documentElement.setAttribute('data-theme', t); })()");
     await sleep(120);
   };
   S.waitView = async (i = 0, timeoutMs = 20000) => {

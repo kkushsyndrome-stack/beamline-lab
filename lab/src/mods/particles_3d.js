@@ -64,7 +64,7 @@
   P.buildTracks = function (ctx, lib) {
     const prose = lib.prose, S = ctx.S, live = ctx.live, ux = U(), G = BL.gl;
     const K = () => TK[S.tK] || TK.p, Ek = () => S[K().key];
-    const status = h('span', { id: 'pt-tr-status', text: 'Press Run to follow the particles into water.' }), lamp = h('span', { class: 'lamp', id: 'pt-tr-lamp' }, h('i'), status);
+    const status = h('span', { id: 'pt-tr-status', text: 'Press Run to start.' }), lamp = h('span', { class: 'lamp', id: 'pt-tr-lamp' }, h('i'), status);
     const bar = h('div', { class: 'bar' }, h('i', { style: 'width:0%' }));
     const tl = h('div', { class: 'wb-slot', id: 'pt-tr-tiles' }), predBox = h('div', { id: 'pt-tr-predict-box' }), explain = h('div', { id: 'pt-tr-explain' });
     const holder = h('div', { class: 'pt-tr-stage', id: 'pt-tr-stage' });
@@ -82,7 +82,8 @@
       predBox.appendChild(pred.el);
     }
     function observed(s) { return isP() ? s.medianStop : isE() ? s.deepest : 100 * s.cross; }
-    function setStatus(t, on) { status.textContent = t; lamp.classList.toggle('on', !!on); }
+    // short, so the toolbar stays one row; the title says it in full
+    function setStatus(t, on, full) { status.textContent = t; lamp.title = full || ''; lamp.classList.toggle('on', !!on); }
     // ---- the scene
     const W3 = () => (job ? { L: job.L, Wd: job.Wd } : { L: isP() ? Math.ceil(P.rangeOf(Ek(), 'water') * 1.15 + 2) : isE() ? Math.ceil(Ek() * 0.6 + 3) : 30, Wd: S.tK === 'g' ? 16 : 12 });
     function sceneBase() {
@@ -92,7 +93,7 @@
       built = key;
       for (const k of ['slab', 'ticks', 'beam']) if (N[k]) { N[k].remove(); N[k] = null; }
       for (const k of Object.keys(LB)) { LB[k].remove(); delete LB[k]; }
-      N.slab = view.mesh(g.box(L, 1.6, Wd), { color: '#2a5d96', alpha: 0.2, spec: [0.6, 60], rim: 0.5, order: 0, transform: m4.T(0, -0.85, 0), pick: { id: 'water', name: 'Water', weak: true } });
+      N.slab = view.mesh(g.box(L, 1.6, Wd), { color: '#2a5d96', alpha: 0.2, spec: [0.6, 60], rim: 0.5, order: 0, transform: m4.T(0, -0.85, 0), pick: { id: 'water', name: 'Water', weak: true, tint: false } });      // under the relief (data): its label lights up, not the slab
       const t = G.segs(), dim = G.col('--screen-dim'), lampC = G.col('--lamp');
       for (let x = 0; x <= L + 1e-9; x += 1) { const k = x % 5 === 0 ? 0.9 : 0.4; t.add([x - L / 2, 0.02, Wd / 2], [x - L / 2, 0.02, Wd / 2 - k], dim, 0.8, 1); }
       t.add([-L / 2, 0.02, Wd / 2], [L / 2, 0.02, Wd / 2], dim, 0.6, 1);
@@ -202,8 +203,9 @@
         job.step(10);
         const tot = job.o.nTrack + job.o.nDose; bar.firstChild.style.width = (100 * job.n / tot).toFixed(0) + '%';
         if (!segs && job.traced()) { segs = job.segs(); sceneTracks(); after(); if (st2) st2.redraw(); }
-        setStatus(job.traced() ? 'Energy deposited: ' + fmt.count(job.n - job.o.nTrack) + ' of ' + fmt.count(job.o.nDose) + ' more histories' : 'Following the particles: ' + job.n + ' of ' + job.o.nTrack, true);
-        if (job.done) { live.job = null; live.raf = 0; sceneRelief(); setStatus('Done: ' + job.o.nTrack + ' histories traced, ' + fmt.count(job.o.nDose) + ' more for the energy deposited.', false); return; }
+        setStatus(job.traced() ? 'Relief: ' + fmt.count(job.n - job.o.nTrack) + ' of ' + fmt.count(job.o.nDose) + ' more' : 'Tracing: ' + job.n + ' of ' + job.o.nTrack, true,
+          job.traced() ? 'Energy deposited: ' + fmt.count(job.n - job.o.nTrack) + ' of ' + fmt.count(job.o.nDose) + ' more histories' : 'Following the particles: ' + job.n + ' of ' + job.o.nTrack + ' histories');
+        if (job.done) { live.job = null; live.raf = 0; sceneRelief(); setStatus('Done: ' + job.o.nTrack + ' traced, ' + fmt.count(job.o.nDose) + ' more', false, 'Done: ' + job.o.nTrack + ' histories traced, ' + fmt.count(job.o.nDose) + ' more for the energy deposited.'); return; }
         live.raf = requestAnimationFrame(tick);
       };
       live.raf = requestAnimationFrame(tick);
@@ -225,13 +227,13 @@
     function access() {
       const d = () => W3(), kinds = { p: ['tracks-p', 'proton', 2], e: ['tracks-e', 'electron', -1], pos: ['tracks-pos', 'positron', 1], g: ['tracks-g', 'photon', 0] };
       view.objectInfo('source', { state: () => K().name + ', ' + Ek() + ' MeV, entering the water at depth 0' });
-      view.objectInfo('water', { state: () => 'water, ' + d().L + ' cm deep, ' + d().Wd + ' cm wide' });
+      view.objectInfo('water', { state: () => 'water, ' + d().L + ' cm deep, ' + d().Wd + ' cm wide', highlight: L => { if (LB.water) LB.water.set('Water', L ? 'lamp' : 'dim'); } });
       for (const k of Object.keys(kinds)) {
         const [id, word, q] = kinds[k];
         view.objectInfo(id, { state: () => { const c = counts[q]; return c ? fmt.int(c.n) + ' ' + word + ' track segments, from ' + c.h.size + ' histories' : 'none'; } });
       }
       view.objectInfo('relief', { state: () => 'energy per cell, smoothed 3 × 3; the colour carries the value' });
-      view.presets(['front', 'side', 'top', { id: 'bev', label: 'Along the beam', title: 'Look along the incident beam from its source', camera: () => ({ target: view.home.target.slice(), dist: view.home.dist, yaw: -90, pitch: 0 }) }]);
+      view.presets(['front', 'side', 'top', { id: 'bev', label: 'Along the beam', sub: 'From the source', title: 'Look along the incident beam from its source', camera: () => ({ target: view.home.target.slice(), dist: view.home.dist, yaw: -90, pitch: 0 }) }]);
       view.clipSource({ seconds: 14, fps: 30, file: 'particle-tracks', title: 'Record the replay of the tracks as a video and save it', check: () => (segs ? null : 'Run first: there are no tracks to replay yet.'),
         start: () => replay(true), isDone: () => !replayOff, stop: () => { if (replayOff) { replayOff(); replayOff = null; for (const nd of [N.p, N.e, N.pos, N.g]) if (nd) nd.set({ time: 1e9, decay: null }); } } });
       view.enableObjects({ units: 'cm', format: p => 'depth ' + fmt.fix(p[0] + d().L / 2, 1) + ', across ' + fmt.fix(p[2] + d().Wd / 2, 1) + ', height ' + fmt.fix(p[1], 1) + ' cm', axes: 'Depth runs along the beam from the surface of the water, across runs over the bench and height is the relief of the energy deposited. The tracks lie in the plane the engine follows them in.' });

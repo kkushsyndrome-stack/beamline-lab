@@ -39,7 +39,9 @@ Interaction (built in): drag turns the camera about its target; Shift-drag, righ
 Cmd with the wheel, or a pinch, zooms (a plain wheel scrolls the page, as on the 2D stage); double-click or double-tap
 resets. On the focused canvas: arrows turn (Shift moves), + and − zoom, 0 or Home resets. Release a drag with speed and
 the view coasts to a stop (not with reduced motion). `v.tools(prefix, file)` gives the toolbar buttons Reset view, zoom in,
-zoom out and Save as PNG (ids `prefix-reset`, `prefix-zoom-in`, `prefix-zoom-out`, `prefix-png`).
+zoom out and Save as PNG (ids `prefix-reset`, `prefix-zoom-in`, `prefix-zoom-out`, `prefix-png`); a view with viewpoints or a
+clip gets the calmer row of section 5b. `v.onCamMove` is a list of functions called when a person moves the camera by hand
+(a drag, a pinch, the wheel, a key that moves it); a press, a click or Tab calls none.
 
 | Method | What it does |
 |---|---|
@@ -107,7 +109,7 @@ CT volumes are grey with a faint warm tint for dense values. Hardware is neutral
 vendor's shape or colours. Labels are dark pills with 12 px text (`dim`, `lamp`, `warn`, `plain` variants); a label that
 would cover the inset or a label of higher priority moves a row or waits out of sight.
 
-### 5a. The post path, the data flag, instances and the meter (draft; to be finished)
+### 5a. The post path, the data flag, instances and the meter
 
 - **Two paths.** With float colour buffers (`EXT_color_buffer_float` or `_half_float`, checked once on a throwaway canvas by
   `BL.gl.postCaps()`) a view draws into its own 4-sample target: attachment 0 RGBA16F colour (the same display-encoded values
@@ -115,20 +117,46 @@ would cover the inset or a label of higher priority moves a row or waits out of 
   resolves both with `blitFramebuffer`, blurs the glow over five half-size steps (dual filter) and composes the canvas: decode,
   add the bloom, tone curve, encode. That canvas asks for no antialias and no depth. `?glbasic` in the address, or
   `BL.gl.basic = true` before a view is made, keeps the 8-bit path (the canvas's own multisampling, no bloom); so does a failed
-  post shader or target (logged as `BL.gl post ...`). `v.path()` says which.
-- **Bloom** comes only from glow: `mode: 'glow'` meshes (half weight), additive lines (`add: true`, unless `bloom: false`),
-  lasers, sprites. Never from a threshold, so white hardware does not glow. `bloom: 0..1` per view (default 0.6), `v.setBloom(k)`.
+  post shader or target (logged as `BL.gl post ...`). `v.path()` says which; `v.stats()` gives `path`, `samples` and `depth`.
+- **When the post path fails.** At creation the canvas is swapped for a fresh one made for the 8-bit path. At run time (a target
+  at a new size, or after a restored context) the canvas stays, so its listeners stay: everything of the post path, the programs,
+  shared resources and node buffers are freed, made again for the 8-bit path, and the view draws into a frame of its own (RGBA8
+  with a depth buffer, four samples where offered) that is resolved and copied to the canvas. Occlusion and edges are kept; the
+  bloom is gone for the rest of the page (later views start on the 8-bit path).
+- **Bloom** comes only from glow: `mode: 'glow'` meshes (half weight, as they are large), additive lines (`add: true`, unless
+  `bloom: false`; weight 1.2), lasers (1.2), sprites (1). Never from a threshold, so white hardware does not glow.
+  `bloom: 0..1` per view (default 1), `v.setBloom(k)`; the composite adds the blurred glow times `bloom × 0.8`. These were
+  chosen by eye (14 Dec 2026) on the room with the beam on during an arc and on the tracks, in both themes, so the beam, the
+  lasers and the tracks visibly glow while labels (page elements, never drawn in WebGL) and hardware stay clear. The room's
+  beam is brighter while it is on (glow alpha 1.7 during the arc, 0.95 when off, 0.1 in Beam's-eye).
 - **Tone curve** (`BL.gl.tonemap(rgb)` on the CPU): the identity while the brightest linear channel is at or below 0.9; above,
   a shoulder of the same slope towards 1, hue kept, very bright cores lean to white. White 1.0 shows at 249 of 255.
 - **`data: true`** on a material (volumes are data unless `data: false`): the exact sRGB encoding on both paths, no tone curve,
-  no bloom on those pixels (nor bleeding onto them). A flat data surface shows its colour-bar colour exactly; `t_gl.mjs`
-  checks it in a real browser. Set on the isodose shells, the planning slice texture and the particle lab's relief.
+  no fog, no highlight, no bloom on those pixels (nor bleeding onto them). A flat data surface shows its colour-bar colour
+  exactly; `t_gl.mjs` checks it in a real browser. Set on the isodose shells, the planning slice texture and the particle
+  lab's relief.
+- **Draw order keeps data clean.** Opaque meshes, volumes, plain lines, translucent meshes that are not data, then opaque data,
+  then translucent data (each translucent group: back faces, then front faces in reverse `order`), then light (glowing meshes,
+  additive lines, sprites) and overlays. So no translucent cover, its tint or its highlight is ever drawn over a data surface:
+  a data surface shows in front of translucent non-data even where the cover is nearer (the honest choice for a teaching view:
+  the colour that carries the value is never changed). Light is still added over data (a track crossing the relief): the pixel
+  then holds the data colour plus that light, exactly as on the 8-bit path, but takes no bloom, so tracks over the relief do
+  not glow (they do wherever the relief is not).
+- **Translucent data shows what lies behind it.** A data surface with alpha below 1 is a mix of its colour and what is behind;
+  the mask marks the pixel and the composite writes that mix unchanged, the same on both paths (`t_gl.mjs`: translucent data
+  over the beam and a lit textured patch match across paths within 2/255). An object behind translucent data that is hovered or
+  selected would show its highlight through it, so such an object is marked `pick: { ..., tint: false }`: it is listed and
+  picked, and its label or list entry shows the hover instead of a tint (the particle lab's water under the relief).
+  A translucent data shell writes the full mask over whatever lies behind it, so a glowing beam behind a shell is clamped
+  there without bloom (data is never changed; beams just look harder inside shells). Separate blending for the mask would
+  need `OES_draw_buffers_indexed`, which is not everywhere.
 - **Soft shadows**: 16 Poisson-disc samples turned per pixel, a normal offset of about a map texel and a small depth bias.
 - **`v.instances(g, material, { matrices } | { positions, scales }, colors)`**: one draw (`drawElementsInstanced`) of n copies,
   each with its matrix (after the node's) and optional colour; `set` takes new instance data too; shadows, `show`, `remove`
   and a lost context as other nodes. Translucent instances are not sorted among themselves. `BL.gl.instanceData` packs.
 - **Meter** (development only): `?fps` or `BL.gl.meter(true)` shows the draw time, the time between frames and the GPU time
-  (`EXT_disjoint_timer_query_webgl2`) on each view; `v.stats()` returns the recent figures.
+  (`EXT_disjoint_timer_query_webgl2`) on each view; `v.stats()` returns the recent figures. The timer query is ended in a
+  `finally`, so a draw that throws cannot leave it open.
 - Ambient occlusion: left out (the room's soft shadows and the hemisphere light already ground the hardware).
 
 ### 5b. Scene access and clips (`src/gl_scene.js`, loaded right after `gl.js`)
@@ -140,10 +168,13 @@ Everything here is added to a view by `BL.gl.view` and is absent without WebGL 2
   is tested on the CPU against the triangles of each pickable mesh in its own space (the box of its geometry first), and, for lines,
   against the segments in screen space (7 px). `weak`: picked only where nothing else is (the beam's glow, the slab the tracks lie
   on). `front`: an object inside a translucent one (the target in the phantom) wins over the translucent hit in front of it.
-  `v.pickAt(x, y)` gives `{ id, name, t, point, node }` or `null`; the inset is not pickable. Hover (mouse only) lifts the
+  `v.pickAt(x, y)` gives `{ id, name, t, point, node }` or `null`; the inset is not pickable. A mesh with `clip: true` is not
+  hit on the side the view's clip plane cuts away (`v.clipPlane()`); z-fades and texture cut-outs are not looked at, so a
+  view that fades or cuts out pickable parts must not rely on picking there. Hover (mouse only) lifts the
   object (a warm rim and a lift of its light, `node.hl` 0 to 1, in the lit, glow and line shaders on both paths); a click selects
   (a lift of 0.5); a click on nothing clears. A press that moves more than 5 px, a second finger or Shift is not a click, so
-  dragging the camera never selects; a tap selects. **Data surfaces (`data: true`) are picked and listed but never tinted.**
+  dragging the camera never selects; a tap selects. **Data surfaces (`data: true`) are picked and listed but never tinted**,
+  and nothing translucent is drawn over them (5a). `pick.tint: false`: never tinted either (an object under translucent data).
   `v.hovered()`, `v.selected()`, `v.select(id, { frame })`, `v.hover(id)`, `v.frameObject(id)`, `v.on('select' | 'hover', fn)`.
 - **The object list.** `v.enableObjects({ units, format(p, obj), axes, frame, open })` puts a collapsed `<details class="gl-objs">`
   "Objects in the scene" after the view: one button per object with name, position (the centre of its nodes' boxes, or
@@ -153,21 +184,33 @@ Everything here is added to a view by `BL.gl.view` and is absent without WebGL 2
   Focus or hover on an entry lifts its object, a press selects it (and, with `frame`, moves the camera's target to it); selecting in
   3D marks the entry (`aria-pressed`) and the summary says "Selected: name". `v.updateObjects()` after the state changes (a short
   pause, and only the open list is redrawn); a node added or removed refreshes the list by itself.
-- **Viewpoints.** `v.presets(['front', 'side', 'top', { id, label, title, camera: params | () => params, enter(), leave() }])` before
-  `v.tools()`, which then ends with a group of real buttons (ids `prefix-preset-id`) that call `v.setCamera(params, true)` (no
-  animation under reduced motion). The orbit camera cannot roll, so the room's Beam's-eye looks along the beam for the gantry and
-  couch angles but shows the collimator's turn only in the inset; `enter`/`leave` hide the head's casing while the camera sits in it.
-- **Clips.** `v.clipSource({ seconds (the longest), fps, file, title, check(), start(), isDone(), stop() })` adds a "Save clip" button
-  to `v.tools()` (hidden without MediaRecorder and `captureStream`); `v.recordClip({ ...same })` records now and returns
+- **Viewpoints.** `v.presets(['front', 'side', 'top', { id, label, sub, title, camera: params | () => params, enter(), leave() }])`
+  before `v.tools()`. They go behind one "View" menu button (id `prefix-views`, menu `prefix-views-menu`, `BL.ui.menu`): Reset
+  view first, then the viewpoints, each a menu item (`data-preset` its id, `aria-current` on the one in use) that calls
+  `v.setCamera(params, true)` (no animation under reduced motion). The arrow keys move in the menu, Escape closes it, and
+  closing or choosing puts focus back on the button. `v.activePreset()` is the viewpoint in use. It is left when another
+  viewpoint, a zoom or a reset is asked for, or the camera is moved by hand (`v.onCamMove`); a click, a tap or Tab does not
+  leave it. The orbit camera cannot roll, so the room's Beam's-eye looks along the beam for the gantry and couch angles but
+  shows the collimator's turn only in the inset; `enter` hides the head's casing, and after `leave` it comes back only once
+  the camera is out of the head's box, so the camera is never inside a solid casing.
+- **Clips.** `v.clipSource({ seconds (the longest), fps, file, title, check(), start(), isDone(), stop() })` makes the toolbar's
+  save button a "Save" menu (id `prefix-save`) of "Picture (PNG)" and "Clip (video)" in place of Save as PNG (without
+  MediaRecorder and `captureStream` the plain PNG button stays); `v.recordClip({ ...same })` records now and returns
   `{ done: Promise<{ saved, bytes, type, ext, seconds, frames, file }>, cancel(), stop() }`. Each frame the view draws is painted with its
   labels (`v.paint(scale, canvas)`, the same as `snapshot`) on a 2D canvas whose `captureStream(fps)` a MediaRecorder reads (type:
   `G.pickMime`: vp9, vp8, mp4 with avc1); the file goes through `BL.save` as a Blob. `start` begins the page's own sequence
   (the room's arc, the tracks' replay; they run even under reduced motion because the person pressed the button), the clip ends
-  when `isDone()` says so (after a short hold) or at `seconds`; without `start` the camera makes one turn. While it records the button
-  says "Cancel clip" and a quiet "Recording… n s" shows; cancelling saves nothing.
+  when `isDone()` says so (after a short hold) or at `seconds`; without `start` the camera makes one turn. While it records, a
+  "Cancel clip" button (`prefix-clip-cancel`) takes the Save button's place and focus, and a quiet "Recording… n s" shows;
+  cancelling saves nothing. However a clip ends (saved, cancelled, the view closed), its capture stream's tracks are stopped and
+  its 2D canvas emptied; the last data is asked for (`requestData`) before the recorder stops.
+- **The toolbar** of a view with viewpoints and a clip is one calm row at 1280 and 1024 px: zoom in, zoom out, View, Save (the
+  page's own buttons and status before them). Real buttons with names, text of 12 px or more, the page's tokens only.
 - The kit's own hooks for this (in `gl.js`): `node.hl` and the `uHl` uniform, `v.matrices()`, `v.paint`, `v.afterDraw`, `v.opts`.
-- Tests: `tools/t_gl.mjs` checks the ray, box, unprojection and format maths and the fallback in Node, and in a browser the hover,
-  click, drag, list, viewpoints and clips on the room (both paths) and the tracks.
+- Tests: `tools/t_gl.mjs` checks the ray, box, unprojection, clip-plane and format maths and the fallback in Node, and in a
+  browser the hover, click, drag, list, menus, viewpoints (Beam's-eye through a click, Tab and a key), clips and their streams on
+  the room (both paths) and the tracks, the toolbar's single row, and that hovering or selecting the water leaves the relief's
+  pixels unchanged.
 
 ## 6. The views built on it
 

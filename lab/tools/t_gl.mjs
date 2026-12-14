@@ -339,6 +339,12 @@ function near0(x) { return Math.abs(x) < 1e-6; }
     const tl = time => Object.assign({}, ln, { mat: { pick: { id: 'ln' }, timed: true, time: time } });
     ok(G.pickHits([tl(1)], o, d, { px: [100, 100], tol: 7, project: project }).length === 1 && G.pickHits([tl(-1)], o, d, { px: [100, 100], tol: 7, project: project }).length === 0, 'pickHits: a timed line is picked only once its segment has started to be drawn');
     const b1 = G.nodeBounds(a); ok(b1 && Math.abs(b1.lo[2] + 11) < 1e-3 && Math.abs(b1.hi[2] + 9) < 1e-3, 'nodeBounds: the box in the world, z from -11 to -9', JSON.stringify(b1));
+    // a clip plane: a mesh with clip: true is not hit on the side the plane cuts away (z > -9.5 here), so the far face counts
+    const cut = mk('cut', -10); cut.mat.clip = true; const pl = [0, 0, 1, 9.5];
+    const hc = G.pickHits([cut], o, d, { clip: pl });
+    ok(hc.length === 1 && Math.abs(hc[0].t - 16) < 1e-6, 'pickHits: a clipped mesh is hit where it is drawn (its far face, t = 16), not where the plane cut it away', hc[0] && hc[0].t);
+    ok(Math.abs(G.pickHits([mk('cut', -10)], o, d, { clip: pl })[0].t - 14) < 1e-6 && Math.abs(G.pickHits([cut], o, d)[0].t - 14) < 1e-6, 'pickHits: a mesh without clip: true, or no plane, is hit at its near face');
+    ok(G.pickHits([cut], o, d, { clip: [0, 0, 1, 20] }).length === 0, 'pickHits: a mesh cut away whole is not hit');
   }
   // the recording type: vp9, then vp8, then mp4 (avc1), whatever the browser says it can do
   {
@@ -378,15 +384,18 @@ async function browserColourCheck() {
   const page = join(here, '..', 'beamline-lab.html');
   const newest = ['gl.js', 'gl_scene.js', 'ui.js', 'core.js', 'mods/machines.js', 'mods/particles_3d.js'].map(f => statSync(join(here, '..', 'src', f)).mtimeMs).reduce((a, b) => Math.max(a, b), 0);
   if (!existsSync(page) || statSync(page).mtimeMs < newest) spawnSync(process.execPath, [join(here, '..', 'build.mjs')], { cwd: join(here, '..'), stdio: 'ignore' });
-  let S;
+  const dmax = (a, b) => Math.max(...[0, 1, 2].map(c => Math.abs(a[c] - b[c])));
+  let S; const cross = {};
   try {
     S = await B.launch({ width: 1000, height: 800, dpr: 1 });
     for (const q of ['', 'glbasic']) {
       await S.open(page + (q ? '?' + q : ''), '');
       if (!(await S.eval('!!(BL.gl && BL.gl.supported())'))) { console.log('skip  the browser colour check' + (q ? ' (?' + q + ')' : '') + ': the page reports no WebGL 2'); continue; }
+      const label = q ? '?' + q + ' (the 8-bit path)' : 'the default path';
+      // ---- A: two rows of colour-map patches marked as data beside a bright glowing beam; two unmarked patches of the same colour
       const r = await S.eval(`(() => {
         const G = BL.gl, box = document.createElement('div');
-        box.style.cssText = 'position:fixed;left:0;top:0;width:900px;z-index:99999;background:#000';
+        box.id = 't-colour-box'; box.style.cssText = 'position:fixed;left:0;top:0;width:900px;z-index:99999;background:#000';
         document.body.appendChild(box);
         const v = G.view(box, { id: 't-colour-view', aspect: 0.5, minH: 300, maxH: 600, radius: 30, hint: false, vignette: 0, camera: { target: [2, 0, 0], dist: 62, yaw: 0, pitch: 89, fov: 40, maxPitch: 89.5 } });
         const maps = ['dose', 'hot'], cols = 9, out = [];
@@ -394,38 +403,125 @@ async function browserColourCheck() {
           const f = BL.ui.colormap(name), z = row === 0 ? -5 : 5;
           for (let i = 0; i < cols; i++) { const c = f(i / (cols - 1)), x = -16 + 4 * i; v.mesh(G.geo.plane(3.2, 3.2), { mode: 'flat', color: c, data: true, transform: G.m4.T(x, 0, z) }); out.push({ map: name, t: i / (cols - 1), want: c, p: [x, 0, z] }); }
         });
-        const ctl = BL.ui.colormap('dose')(0.5);
-        v.mesh(G.geo.plane(3.2, 3.2), { mode: 'flat', color: ctl, transform: G.m4.T(20, 0, -5) });
+        const ctl = BL.ui.colormap('dose')(0.5), ctlP = [[20, 0, -5], [20, 0, -2.6]];
+        for (const p of ctlP) v.mesh(G.geo.plane(3.2, 1.6), { mode: 'flat', color: ctl, transform: G.m4.T(p[0], p[1], p[2]) });
         // the beam: a glowing volume between the rows and bright glowing lines on top of each other (well over white)
         v.mesh(G.geo.cylinder(1.2, 1.2, 44, 32), { mode: 'glow', color: '--lamp', alpha: 1, transform: G.m4.chain(G.m4.T(2, 0.5, 0), G.m4.RZ(Math.PI / 2)) });
         const s = G.segs(), lamp = G.col('--lamp'); for (let k = 0; k < 6; k++) s.add([-20, 0.6, 0], [24, 0.6, 0], lamp, 1, 10);
         v.lines(s.done(), { add: true, glow: 1 });
         v.renderNow();
-        const k = v.dpr, pts = out.map(o => { const q = v.project(o.p); return [Math.round(q[0] * k), Math.round(q[1] * k)]; });
-        const cq = v.project([20, 0, -5]);
-        return { idx: G.views.indexOf(v), path: v.path(), w: v.canvas.width, h: v.canvas.height, out: out, pts: pts, ctl: { want: ctl, px: [Math.round(cq[0] * k), Math.round(cq[1] * k)] }, beam: (q => [Math.round(q[0] * k), Math.round(q[1] * k)])(v.project([2, 0.5, 0])) };
+        const k = v.dpr, px = p => { const q = v.project(p); return [Math.round(q[0] * k), Math.round(q[1] * k)]; };
+        window.__tA = { v: v, out: out, ctl: ctl, ctlP: ctlP };
+        return { idx: G.views.indexOf(v), path: v.path(), w: v.canvas.width, h: v.canvas.height, out: out, pts: out.map(o => px(o.p)), ctl: { want: ctl, px: ctlP.map(px) }, beam: px([2, 0.5, 0]) };
       })()`);
-      const px = await S.canvasPixels(r.idx, 0, 0, r.w, r.h), at = (x, y) => { const o = 4 * (y * px.width + x); return [px.data[o], px.data[o + 1], px.data[o + 2]]; };
-      let worst = 0, where = '';
-      r.out.forEach((o, i) => {
-        const [x, y] = r.pts[i];
-        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-          const got = at(x + dx, y + dy), d = Math.max(...[0, 1, 2].map(c => Math.abs(got[c] - o.want[c])));
-          if (d > worst) { worst = d; where = o.map + ' at ' + o.t.toFixed(3) + ': got ' + got.join(',') + ', colour bar ' + o.want.join(','); }
-        }
-      });
-      const beam = at(r.beam[0], r.beam[1]), ctlGot = at(r.ctl.px[0], r.ctl.px[1]), ctlD = Math.max(...[0, 1, 2].map(c => Math.abs(ctlGot[c] - r.ctl.want[c])));
-      const label = q ? '?' + q + ' (the 8-bit path)' : 'the default path (' + r.path + ')';
+      const readA = async () => {
+        const px = await S.canvasPixels(r.idx, 0, 0, r.w, r.h), at = (x, y) => { const o = 4 * (y * px.width + x); return [px.data[o], px.data[o + 1], px.data[o + 2]]; };
+        let worst = 0, where = '';
+        r.out.forEach((o, i) => {
+          const [x, y] = r.pts[i];
+          for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+            const got = at(x + dx, y + dy), d = dmax(got, o.want);
+            if (d > worst) { worst = d; where = o.map + ' at ' + o.t.toFixed(3) + ': got ' + got.join(',') + ', colour bar ' + o.want.join(','); }
+          }
+        });
+        return { worst: worst, where: where, beam: at(r.beam[0], r.beam[1]), ctlD: Math.max(...r.ctl.px.map(p => dmax(at(p[0], p[1]), r.ctl.want))) };
+      };
+      const a = await readA();
       ok(r.path === (q ? 'basic' : r.path), label + ': the view takes the path asked for', r.path);
-      ok(beam[0] > 150, label + ': the beam is drawn and bright (' + beam.join(',') + ')');
-      ok(worst <= 2, label + ': every patch of the dose and hot maps shows its colour-bar colour within 2/255 beside the glowing beam', where);
-      console.log('      browser colour check, ' + label + ': ' + r.out.length + ' patches, largest difference ' + worst + '/255; an unmarked patch of the same colour differs by ' + ctlD + '/255' + (where ? ' (worst: ' + where + ')' : ''));
+      ok(a.beam[0] > 150, label + ': the beam is drawn and bright (' + a.beam.join(',') + ')');
+      ok(a.worst <= 2, label + ': every patch of the dose and hot maps shows its colour-bar colour within 2/255 beside the glowing beam', a.where);
+      // the control: the same colour unmarked takes the bloom, so the check above could fail (on the 8-bit path there is no bloom)
+      if (r.path === 'hdr') ok(a.ctlD >= 4, label + ': an unmarked patch of the same colour beside the beam differs by at least 4/255 (' + a.ctlD + '/255), so the data check can fail');
+      console.log('      browser colour check, ' + label + ' (' + r.path + '): ' + r.out.length + ' patches, largest difference ' + a.worst + '/255; an unmarked patch of the same colour differs by ' + a.ctlD + '/255' + (a.where ? ' (worst: ' + a.where + ')' : ''));
+      // after a lost and restored context the same holds
+      await S.eval('(() => { const v = __tA.v, x = v.gl.getExtension("WEBGL_lose_context"); __tA.x = x; x.loseContext(); })()');
+      await S.waitFor('__tA.v.lost === true', 5000).catch(() => {});
+      await S.eval('__tA.x.restoreContext()');
+      await S.waitFor('__tA.v.lost === false', 8000).catch(() => {});
+      await S.wait(200);
+      const a2 = await readA();
+      ok(a2.worst <= 2 && a2.beam[0] > 150 && (r.path !== 'hdr' || a2.ctlD >= 4), label + ': after a lost and restored context the data patches still show their colour-bar colours (largest ' + a2.worst + '/255)', a2.where);
+      await S.eval('__tA.v.destroy(); document.getElementById("t-colour-box").remove()');
+      // ---- B: fog, a tex patch, a lit textured patch, translucent data over the beam, and data under a selected translucent cover
+      const rb = await S.eval(`(() => {
+        const G = BL.gl, box = document.createElement('div');
+        box.id = 't-colour-box2'; box.style.cssText = 'position:fixed;left:0;top:0;width:900px;z-index:99999;background:#000';
+        document.body.appendChild(box);
+        const v = G.view(box, { id: 't-colour-view2', aspect: 0.5, minH: 300, maxH: 600, radius: 30, hint: false, vignette: 0, fog: [20, 70, 0.6], camera: { target: [0, 0, 0], dist: 62, yaw: 0, pitch: 89, fov: 40, maxPitch: 89.5 } });
+        const f = BL.ui.colormap('dose'), c1 = f(0.3), c2 = f(0.7), c3 = f(0.55), c4 = f(0.85), P = {};
+        const flat = (c, p, extra) => v.mesh(G.geo.plane(3.2, 3.2), Object.assign({ mode: 'flat', color: c, transform: G.m4.T(p[0], p[1], p[2]) }, extra || {}));
+        flat(c1, P.fogData = [-16, 0, -6], { data: true }); flat(c1, P.fogCtl = [-11, 0, -6]);
+        const cv = document.createElement('canvas'); cv.width = 4; cv.height = 4; const g = cv.getContext('2d'); g.fillStyle = 'rgb(' + c2.join(',') + ')'; g.fillRect(0, 0, 4, 4);
+        v.mesh(G.geo.plane(3.2, 3.2), { mode: 'tex', texture: cv, data: true, transform: G.m4.T(-6, 0, -6) }); P.tex = [-6, 0, -6];
+        const cv2 = document.createElement('canvas'); cv2.width = 4; cv2.height = 4; const g2 = cv2.getContext('2d'); g2.fillStyle = 'rgb(' + c3.join(',') + ')'; g2.fillRect(0, 0, 4, 4);
+        v.mesh(G.geo.plane(3.2, 3.2), { mode: 'litTex', texture: cv2, data: true, transform: G.m4.T(-1, 0, -6) }); P.litTex = [-1, 0, -6];
+        // the beam along z = 2, and a translucent data patch over it
+        const s = G.segs(), lamp = G.col('--lamp'); for (let k = 0; k < 6; k++) s.add([-20, 0.3, 2], [24, 0.3, 2], lamp, 1, 14);
+        v.lines(s.done(), { add: true, glow: 1 });
+        flat(c3, P.overBeam = [6, 1.5, 2], { data: true, alpha: 0.5 });
+        // opaque data under a translucent cover that is picked, hovered and selected (the cover is above it, nearer the camera)
+        flat(c4, P.under = [14, 0, -6], { data: true });
+        v.mesh(G.geo.plane(5, 5), { mode: 'lit', color: '#88aaff', alpha: 0.4, transform: G.m4.T(14, 3, -6), cull: false, pick: { id: 'cover', name: 'Cover' } });
+        v.renderNow();
+        const k = v.dpr, px = p => { const q = v.project(p); return [Math.round(q[0] * k), Math.round(q[1] * k)]; }, pts = {};
+        for (const key of Object.keys(P)) pts[key] = px(P[key]);
+        window.__tB = v;
+        return { idx: G.views.indexOf(v), w: v.canvas.width, h: v.canvas.height, pts: pts, c1: c1, c2: c2, c4: c4 };
+      })()`);
+      const readB = async () => { const px = await S.canvasPixels(rb.idx, 0, 0, rb.w, rb.h), at = p => { const o = 4 * (p[1] * px.width + p[0]); return [px.data[o], px.data[o + 1], px.data[o + 2]]; }; const o = {}; for (const key of Object.keys(rb.pts)) o[key] = at(rb.pts[key]); return o; };
+      const b0 = await readB();
+      ok(dmax(b0.fogData, rb.c1) <= 2, label + ': in fog, a data patch keeps its colour-bar colour (got ' + b0.fogData + ', want ' + rb.c1 + ')');
+      ok(dmax(b0.fogCtl, rb.c1) >= 10, label + ': the same colour unmarked is fogged (differs by ' + dmax(b0.fogCtl, rb.c1) + '/255), so fog is on and data is spared');
+      ok(dmax(b0.tex, rb.c2) <= 2, label + ': a tex data patch in fog shows its texel colour exactly (got ' + b0.tex + ', want ' + rb.c2 + ')');
+      ok(dmax(b0.under, rb.c4) <= 2, label + ': opaque data under a translucent cover shows its colour-bar colour (got ' + b0.under + ', want ' + rb.c4 + ')');
+      await S.eval('__tB.hover("cover")'); const b1 = await readB();
+      await S.eval('__tB.hover(null); __tB.select("cover")'); const b2 = await readB();
+      ok(__same(b0.under, b1.under) && __same(b0.under, b2.under), label + ': hovering and selecting the cover over it leave the data pixel unchanged (' + [b0.under, b1.under, b2.under].map(x => x.join(',')).join(' / ') + ')');
+      await S.eval('__tB.select(null)');
+      cross[q || 'hdr'] = { litTex: b0.litTex, overBeam: b0.overBeam, path: r.path };
       const er = S.errors().filter(e => /BL\.gl|shader|WebGL|GL_/i.test(e));
       ok(er.length === 0, label + ': no shader or WebGL message in the console', er.slice(0, 2).join(' | '));
+      await S.eval('__tB.destroy(); document.getElementById("t-colour-box2").remove()');
+      // ---- C (default path only): the post path fails at a new size; the 8-bit fallback in the same canvas keeps a depth buffer
+      if (r.path === 'hdr') {
+        const rc = await S.eval(`(() => {
+          const G = BL.gl, box = document.createElement('div'), P2 = WebGL2RenderingContext.prototype;
+          box.id = 't-drop-box'; box.style.cssText = 'position:fixed;left:0;top:0;width:900px;z-index:99999;background:#000';
+          document.body.appendChild(box);
+          const v = G.view(box, { id: 't-drop-view', aspect: 0.5, minH: 300, maxH: 600, radius: 30, hint: false, vignette: 0, camera: { target: [0, 0, 0], dist: 62, yaw: 0, pitch: 89, fov: 40, maxPitch: 89.5 } });
+          // near (red, higher, drawn first) over far (blue, larger, drawn second): only a depth test keeps the red in front
+          v.mesh(G.geo.plane(6, 6), { mode: 'flat', color: [220, 30, 30], transform: G.m4.T(0, 4, 0) });
+          v.mesh(G.geo.plane(14, 14), { mode: 'flat', color: [30, 60, 220], transform: G.m4.T(0, 0, 0) });
+          const dc = BL.ui.colormap('dose')(0.6); v.mesh(G.geo.plane(3.2, 3.2), { mode: 'flat', color: dc, data: true, transform: G.m4.T(-14, 0, 0) });
+          v.renderNow();
+          window.__tC = { v: v, dc: dc, del: 0, fail: 1 };
+          const cfs = P2.checkFramebufferStatus, dp = P2.deleteProgram;
+          P2.checkFramebufferStatus = function (t) { if (__tC.fail > 0) { __tC.fail--; return 0; } return cfs.call(this, t); };
+          P2.deleteProgram = function (p) { __tC.del++; return dp.call(this, p); };
+          __tC.undo = () => { P2.checkFramebufferStatus = cfs; P2.deleteProgram = dp; };
+          box.style.width = '860px'; v.renderNow(); __tC.undo();
+          const k = v.dpr, px = p => { const q = v.project(p); return [Math.round(q[0] * k), Math.round(q[1] * k)]; };
+          return { idx: G.views.indexOf(v), w: v.canvas.width, h: v.canvas.height, path: v.path(), stats: v.stats(), del: __tC.del, mid: px([0, 4, 0]), data: px([-14, 0, 0]), dc: dc };
+        })()`);
+        const px = await S.canvasPixels(rc.idx, 0, 0, rc.w, rc.h), at = p => { const o = 4 * (p[1] * px.width + p[0]); return [px.data[o], px.data[o + 1], px.data[o + 2]]; };
+        const mid = at(rc.mid);
+        ok(rc.path === 'basic' && rc.stats.depth === true, 'post-path failure at run time: the view falls back to the 8-bit path with a depth buffer', JSON.stringify({ path: rc.path, depth: rc.stats.depth, samples: rc.stats.samples }));
+        ok(mid[0] > 150 && mid[2] < 100, 'post-path failure: occlusion holds afterwards (the near red patch stays in front of the far blue one: ' + mid.join(',') + ')');
+        ok(rc.del >= 9, 'post-path failure: the first set of programs is freed before the second is made (' + rc.del + ' deleted)');
+        ok(dmax(at(rc.data), rc.dc) <= 2, 'post-path failure: a data patch still shows its colour-bar colour (' + at(rc.data) + ')');
+        ok(S.errors().some(e => /BL\.gl post target/.test(e)), 'post-path failure: the reason is logged once (BL.gl post target ...)');
+        await S.eval('__tC.v.destroy(); document.getElementById("t-drop-box").remove()');
+      }
+    }
+    // the lit textured patch and the translucent data over the beam give the same pixels on both paths
+    if (cross.hdr && cross.glbasic && cross.hdr.path === 'hdr') {
+      ok(dmax(cross.hdr.litTex, cross.glbasic.litTex) <= 2, 'a lit textured data patch (litTex) gives the same pixel on the HDR and 8-bit paths (' + cross.hdr.litTex + ' / ' + cross.glbasic.litTex + ')');
+      ok(dmax(cross.hdr.overBeam, cross.glbasic.overBeam) <= 2, 'translucent data over the glowing beam gives the same pixel on the HDR and 8-bit paths (' + cross.hdr.overBeam + ' / ' + cross.glbasic.overBeam + ')');
     }
   } catch (e) { ok(false, 'the browser colour check ran', e.message); }
   finally { if (S) await S.close(); }
 }
+function __same(a, b) { return a[0] === b[0] && a[1] === b[1] && a[2] === b[2]; }
 // ---- 11. in a real browser: scene access (picking and its highlight, the object list, viewpoints, clips) on the room and the tracks
 async function browserSceneCheck() {
   let B;
@@ -444,7 +540,20 @@ async function browserSceneCheck() {
     px(id) { const v = this.v(), o = v.objectsInfo().find(x => x.id === id), q = v.project(o.position); return q; },
     patch(x, y) { const v = this.v(); v.renderNow(); const k = v.dpr, c = document.createElement('canvas'); c.width = 15; c.height = 15; const g = c.getContext('2d'); g.drawImage(v.canvas, Math.round(x * k) - 7, Math.round(y * k) - 7, 15, 15, 0, 0, 15, 15); return Array.from(g.getImageData(0, 0, 15, 15).data); }
   };
-  window.__saved = []; BL.save = (f, b, m) => { window.__saved.push({ f: f, size: b.size, type: b.type }); return Promise.resolve(true); };`;
+  window.__saved = []; BL.save = (f, b, m) => { window.__saved.push({ f: f, size: b.size, type: b.type }); return Promise.resolve(true); };
+  // the toolbar's menus, as a person uses them: press the button, press the item (BL.ui.menu builds the items on opening)
+  window.__menu = (btnId, item) => { const b = document.getElementById(btnId); b.click(); const m = document.getElementById(b.getAttribute('aria-controls')); const it = m && m.querySelector('.ui-menu-item[data-preset="' + item + '"]'); if (!it) return false; it.click(); return true; };
+  // every capture stream a clip makes, to see that each one is stopped
+  window.__streams = []; (() => { const cs = HTMLCanvasElement.prototype.captureStream; HTMLCanvasElement.prototype.captureStream = function (f) { const st = cs.call(this, f); __streams.push(st); return st; }; })();
+  window.__live = () => __streams.reduce((k, st) => k + st.getTracks().filter(t => t.readyState === 'live').length, 0);`;
+  const axName = async (S, sel) => {
+    try {
+      await S.send('DOM.enable'); await S.send('Accessibility.enable');
+      const d = await S.send('DOM.getDocument', { depth: 0 }), q = await S.send('DOM.querySelector', { nodeId: d.root.nodeId, selector: sel });
+      const ax = await S.send('Accessibility.getPartialAXTree', { nodeId: q.nodeId, fetchRelatives: false }), nd = ax.nodes.find(x => !x.ignored) || ax.nodes[0];
+      return nd && nd.name ? String(nd.name.value) : '';
+    } catch (e) { return 'unreadable: ' + e.message; }
+  };
   const diff = (a, b) => { let s = 0; for (let i = 0; i < a.length; i += 4) s += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); return s; };
   let S;
   try {
@@ -501,42 +610,86 @@ async function browserSceneCheck() {
       // the list follows the state: turn the gantry to 90° and read the entry
       await S.eval('(() => { const i = document.querySelector("#machines-room-g-field input.num"); i.value = "90"; i.dispatchEvent(new Event("change", { bubbles: true })); })()'); await S.wait(500);
       ok(/angle 90°/.test(await S.eval('document.querySelector(".gl-obj[data-id=gantry] .gl-obj-state").textContent')), label + ': the list follows a change of the model (gantry 90°)');
-      // viewpoints: four real buttons, each moves the camera
-      const pre = JSON.parse(await S.eval('JSON.stringify(Array.from(document.querySelectorAll("#machines-3d-presets button")).map(b => [b.tagName, b.textContent, b.id]))'));
-      ok(pre.length === 4 && pre.every(p => p[0] === 'BUTTON'), label + ': Front, Side, Top and Beam\'s-eye are real buttons', JSON.stringify(pre.map(p => p[1])));
+      // the toolbar: one calm row at 1280 and at 1024 px; real buttons with names; text of 12 px or more
+      const row = async () => JSON.parse(await S.eval('(() => { const bar = document.getElementById("machines-3d-views").parentNode, els = Array.from(bar.children).filter(e => !e.hidden && e.offsetParent), mids = els.map(e => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }); return JSON.stringify({ n: els.length, mids: mids, small: Math.min.apply(null, Array.from(bar.querySelectorAll("button, span")).filter(e => e.offsetParent).map(e => parseFloat(getComputedStyle(e).fontSize))), unnamed: Array.from(bar.querySelectorAll("button")).filter(b => !b.hidden && !(b.getAttribute("aria-label") || b.textContent.trim())).length }); })()'));
+      const r1280 = await row();
+      ok(Math.max(...r1280.mids) - Math.min(...r1280.mids) <= 6, 'toolbar: the room\'s toolbar is one row at 1280 px (' + r1280.n + ' items)', JSON.stringify(r1280.mids));
+      ok(r1280.small >= 12 && r1280.unnamed === 0, 'toolbar: every button has a name and no text is under 12 px (smallest ' + r1280.small + ' px)');
+      await S.send('Emulation.setDeviceMetricsOverride', { width: 1024, height: 1000, deviceScaleFactor: 1, mobile: false }); await S.wait(400);
+      const r1024 = await row();
+      ok(Math.max(...r1024.mids) - Math.min(...r1024.mids) <= 6, 'toolbar: and at 1024 px', JSON.stringify(r1024.mids));
+      await S.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 1000, deviceScaleFactor: 1, mobile: false }); await S.wait(400);
+      // viewpoints: one "View" menu button; its items are real buttons; Escape closes and puts focus back
+      const vb = JSON.parse(await S.eval('(() => { const b = document.getElementById("machines-3d-views"); return JSON.stringify({ tag: b.tagName, pop: b.getAttribute("aria-haspopup"), exp: b.getAttribute("aria-expanded"), text: b.textContent.trim() }); })()'));
+      ok(vb.tag === 'BUTTON' && vb.pop === 'menu' && vb.exp === 'false' && vb.text === 'View', 'viewpoints: a "View" menu button (aria-haspopup menu, closed)', JSON.stringify(vb));
+      const items = JSON.parse(await S.eval('(() => { const b = document.getElementById("machines-3d-views"); b.focus(); b.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })); const m = document.getElementById("machines-3d-views-menu"); return JSON.stringify({ open: b.getAttribute("aria-expanded"), items: Array.from(m.querySelectorAll(".ui-menu-item")).map(i => [i.tagName, i.getAttribute("role"), i.textContent, i.dataset.preset]), focus: document.activeElement === m.querySelector(".ui-menu-item") }); })()'));
+      ok(items.open === 'true' && items.items.length === 5 && items.items[0][3] === 'home' && items.items.every(i => i[0] === 'BUTTON' && i[1] === 'menuitem') && items.focus, 'viewpoints: the arrow key opens the menu with Reset view, Front, Side, Top and Beam\'s-eye as menu items, focus on the first', JSON.stringify(items.items.map(i => i[2])));
+      ok(await S.eval('(() => { document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); const b = document.getElementById("machines-3d-views"); return !document.getElementById("machines-3d-views-menu") && b.getAttribute("aria-expanded") === "false" && document.activeElement === b; })()'), 'viewpoints: Escape closes the menu and focus goes back to the View button');
       const cams = {};
       for (const id of ['front', 'side', 'top', 'bev']) {
-        await S.eval('document.getElementById("machines-3d-preset-' + id + '").click()'); await S.wait(900);
+        ok(await S.eval('__menu("machines-3d-views", "' + id + '")'), 'viewpoints: the ' + id + ' item is in the menu'); await S.wait(900);
         cams[id] = JSON.parse(await S.eval('JSON.stringify(__t.v().cam)'));
       }
+      ok(await S.eval('document.activeElement === document.getElementById("machines-3d-views")'), 'viewpoints: choosing an item puts focus back on the View button');
       ok(Math.abs(cams.front.yaw) < 0.5 && Math.abs(cams.side.yaw - 90) < 0.5 && cams.top.pitch > 88, 'viewpoints: Front looks from the foot of the couch (yaw 0), Side from the right (yaw 90), Top from above', JSON.stringify([cams.front.yaw, cams.side.yaw, cams.top.pitch]));
       ok(Math.abs(cams.bev.yaw - 90) < 1 && Math.abs(cams.bev.pitch) < 1 && Math.abs(cams.bev.dist - 70) < 0.5, 'viewpoints: Beam\'s-eye at gantry 90° looks along the beam from the right (yaw 90, pitch 0)', JSON.stringify([cams.bev.yaw, cams.bev.pitch, cams.bev.dist]));
-      ok(new Set(['front', 'side', 'top', 'bev'].map(k => cams[k].yaw + ',' + cams[k].pitch)).size === 4, 'viewpoints: each button gives a different camera');
-      ok(!(await S.eval('__t.v().nodes.filter(n => n.mat.pick && n.mat.pick.id === "head").every(n => n.visible)')), 'viewpoints: the head\'s casing is hidden while looking down the beam');
-      await S.eval('document.getElementById("machines-3d-preset-front").click()'); await S.wait(800);
-      ok(await S.eval('__t.v().nodes.filter(n => n.mat.pick && n.mat.pick.id === "head").every(n => n.visible)'), 'viewpoints: and shown again by the next viewpoint');
+      ok(new Set(['front', 'side', 'top', 'bev'].map(k => cams[k].yaw + ',' + cams[k].pitch)).size === 4, 'viewpoints: each item gives a different camera');
+      const headHidden = 'Promise.resolve(__t.v().renderNow()).then(() => __t.v().nodes.filter(n => n.mat.pick && n.mat.pick.id === "head").every(n => !n.visible))';
+      ok(await S.eval(headHidden), 'viewpoints: the head\'s casing is hidden while looking down the beam');
+      ok(await S.eval('(() => { const b = document.getElementById("machines-3d-views"); b.click(); const cur = document.querySelector("#machines-3d-views-menu .ui-menu-item[aria-current=true]"); b.click(); return !!cur && cur.dataset.preset === "bev"; })()'), 'viewpoints: the menu marks the viewpoint in use (aria-current)');
+      // Beam's-eye stays through a click, a tap and Tab on the canvas (none moves the camera); a key that turns the camera leaves it
+      const W2 = await S.eval('__t.v().w'), H2 = await S.eval('__t.v().h');
+      await S.eval('__t.click(' + Math.round(W2 / 2) + ',' + Math.round(H2 / 2) + ')'); await S.wait(200);
+      ok((await S.eval('__t.v().activePreset()')) === 'bev' && (await S.eval(headHidden)) && (await S.eval('String(__t.v().selected())')) !== 'head', 'Beam\'s-eye: a click on the canvas keeps the viewpoint (the casing stays hidden, the head is not picked)');
+      await S.eval('__t.v().canvas.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }))'); await S.wait(100);
+      ok((await S.eval('__t.v().activePreset()')) === 'bev' && (await S.eval(headHidden)), 'Beam\'s-eye: Tab on the canvas keeps it too');
+      await S.eval('__t.v().canvas.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }))'); await S.wait(200);
+      ok((await S.eval('__t.v().activePreset()')) === null && (await S.eval('__t.v().nodes.find(n => n.mat.pick && n.mat.pick.id === "beam").alpha')) > 0.9 && (await S.eval(headHidden)), 'Beam\'s-eye: turning the camera by a key leaves it (the beam glows again); the casing stays hidden while the camera is still inside the head');
+      await S.eval('__t.v().setCamera({ dist: 500 }, false)'); await S.wait(300);
+      ok(!(await S.eval(headHidden)), 'Beam\'s-eye: the casing comes back once the camera is out of the head');
+      ok(await S.eval('__menu("machines-3d-views", "bev")') && (await S.wait(900), await S.eval(headHidden)), 'viewpoints: Beam\'s-eye again hides it');
+      ok(await S.eval('__menu("machines-3d-views", "front")'), 'viewpoints: Front from the menu'); await S.wait(900);
+      ok(!(await S.eval(headHidden)), 'viewpoints: and the next viewpoint shows it again');
+      await S.eval('__t.v().setCamera({ yaw: 120, dist: 900 }, false)');
+      ok(await S.eval('__menu("machines-3d-views", "home")') && (await S.wait(900), Math.abs((await S.eval('__t.v().cam.dist')) - (await S.eval('__t.v().home.dist'))) < 0.5), 'viewpoints: Reset view, the first item of the View menu, brings the camera home');
       // reduced motion: no animation to a viewpoint
       await S.eval('document.documentElement.setAttribute("data-motion", "reduce")');
-      await S.eval('document.getElementById("machines-3d-preset-side").click()');
+      await S.eval('__menu("machines-3d-views", "side")');
       ok(Math.abs((await S.eval('__t.v().cam.yaw')) - 90) < 0.01, 'viewpoints: under reduced motion the camera is at the viewpoint at once');
-      // clips: the button, the recording state, cancelling, and a saved clip
-      ok(await S.eval('!!document.getElementById("machines-3d-clip") && document.getElementById("machines-3d-clip").tagName === "BUTTON"'), 'clip: a Save clip button is on the toolbar');
-      await S.eval('document.getElementById("machines-3d-clip").click()'); await S.wait(500);
-      ok(/Recording/.test(await S.eval('document.getElementById("machines-3d-rec").textContent')) && (await S.eval('document.getElementById("machines-3d-rec").hidden')) === false && /Cancel/.test(await S.eval('document.getElementById("machines-3d-clip").textContent')), 'clip: a quiet "Recording… n s" state shows and the button offers to cancel');
-      await S.eval('document.getElementById("machines-3d-clip").click()'); await S.wait(500);
-      ok((await S.eval('__saved.length')) === 0 && (await S.eval('document.getElementById("machines-3d-rec").hidden')) === true && (await S.eval('__t.v().recording()')) === null && !(await S.eval('!!document.querySelector(".gl-rec:not([hidden])")')), 'clip: cancelling saves nothing and clears the state');
+      // saving: one "Save" menu button with the picture and the clip
+      const sm = JSON.parse(await S.eval('(() => { const b = document.getElementById("machines-3d-save"); b.click(); const m = document.getElementById("machines-3d-save-menu"), it = Array.from(m.querySelectorAll(".ui-menu-item")).map(i => [i.dataset.preset, i.querySelector(".ui-menu-label").textContent]); b.click(); return JSON.stringify({ tag: b.tagName, pop: b.getAttribute("aria-haspopup"), it: it, png: !!document.getElementById("machines-3d-png") }); })()'));
+      ok(sm.tag === 'BUTTON' && sm.pop === 'menu' && sm.it.length === 2 && sm.it[0][0] === 'png' && sm.it[1][0] === 'clip' && !sm.png, 'save: a "Save" menu button holds "Picture (PNG)" and "Clip (video)" (no separate PNG button)', JSON.stringify(sm));
+      await S.eval('__menu("machines-3d-save", "png")'); await S.waitFor('__saved.length === 1', 10000).catch(() => {});
+      ok((await S.eval('__saved.length && __saved[0].f')) === 'treatment-room.png', 'save: the picture item saves treatment-room.png', await S.eval('JSON.stringify(__saved)'));
+      await S.eval('__saved.length = 0');
+      // clips: the Save menu's clip item records; the toolbar shows "Cancel clip" (focused) and a quiet "Recording… n s"
+      await S.eval('__menu("machines-3d-save", "clip")'); await S.wait(500);
+      ok(/Recording/.test(await S.eval('document.getElementById("machines-3d-rec").textContent')) && (await S.eval('document.getElementById("machines-3d-rec").hidden')) === false && (await S.eval('document.getElementById("machines-3d-clip-cancel").hidden')) === false && (await S.eval('document.getElementById("machines-3d-save").hidden')) === true && (await S.eval('document.activeElement === document.getElementById("machines-3d-clip-cancel")')), 'clip: a quiet "Recording… n s" shows, "Cancel clip" takes the Save button\'s place and focus');
+      await S.eval('document.getElementById("machines-3d-clip-cancel").click()'); await S.wait(500);
+      ok((await S.eval('__saved.length')) === 0 && (await S.eval('document.getElementById("machines-3d-rec").hidden')) === true && (await S.eval('__t.v().recording()')) === null && (await S.eval('document.getElementById("machines-3d-save").hidden')) === false && (await S.eval('document.activeElement === document.getElementById("machines-3d-save")')), 'clip: cancelling saves nothing, clears the state and puts focus back on Save');
+      ok((await S.eval('__streams.length')) >= 1 && (await S.eval('__live()')) === 0, 'clip: the cancelled clip\'s capture stream is stopped (' + (await S.eval('__streams.length')) + ' streams, ' + (await S.eval('__live()')) + ' live tracks)');
       await S.eval('document.documentElement.removeAttribute("data-motion")');
       const rc = JSON.parse(await S.eval('__t.v().recordClip({ seconds: 1.5, fps: 20, file: "orbit-test", start: undefined, isDone: undefined, stop: undefined, check: undefined }).done.then(r => JSON.stringify({ saved: r.saved, bytes: r.bytes, type: r.type, seconds: r.seconds, frames: r.frames, file: r.file }))'));
       ok(rc.saved && rc.bytes > 2000 && /^video\/(webm|mp4)/.test(rc.type) && rc.seconds > 1.3 && rc.frames >= 15, 'clip: a 1.5 s orbit clip is a non-empty video (' + rc.bytes + ' bytes, ' + rc.type + ', ' + rc.frames + ' frames, ' + rc.seconds.toFixed(1) + ' s)', JSON.stringify(rc));
       const sv = JSON.parse(await S.eval('JSON.stringify(__saved)'));
       ok(sv.length === 1 && sv[0].f === 'orbit-test.webm' && sv[0].size === rc.bytes && /^video\//.test(sv[0].type), 'clip: it goes through BL.save with a .webm name and the Blob\'s type', JSON.stringify(sv));
-      // the arc: the Save clip button records the arc animation and stops when the arc is done
+      ok((await S.eval('__live()')) === 0, 'clip: after a saved clip no capture track is left live');
+      // the arc: the clip item records the arc animation and stops when the arc is done
       await S.eval('__saved.length = 0; (() => { const i = document.querySelector("#machines-room-g-field input.num"); i.value = "0"; i.dispatchEvent(new Event("change", { bubbles: true })); })()');
-      await S.eval('document.getElementById("machines-3d-clip").click()');
+      await S.eval('__menu("machines-3d-save", "clip")');
       await S.waitFor('__saved.length === 1', 30000);
       const sa = JSON.parse(await S.eval('JSON.stringify(__saved[0])'));
-      ok(sa.f === 'treatment-room-arc.webm' && sa.size > 2000, 'clip: the Save clip button records the arc and saves treatment-room-arc.webm (' + sa.size + ' bytes)', JSON.stringify(sa));
+      ok(sa.f === 'treatment-room-arc.webm' && sa.size > 2000, 'clip: the clip item records the arc and saves treatment-room-arc.webm (' + sa.size + ' bytes)', JSON.stringify(sa));
       ok(!(await S.eval('!!document.querySelector("#machines-room-play .btn-label") && /Stop/.test(document.querySelector("#machines-room-play .btn-label").textContent)')), 'clip: the arc has finished when the clip is saved');
+      await S.wait(300);
+      ok((await S.eval('__live()')) === 0, 'clip: after the arc clip no capture track is left live');
+      // a view closed while it records: the recording is cancelled and its stream stopped
+      await S.eval('(() => { const box = document.createElement("div"); box.id = "t-rec-box"; box.style.cssText = "position:fixed;left:0;top:0;width:400px"; document.body.appendChild(box); const v = BL.gl.view(box, { id: "t-rec-view", hint: false }); v.mesh(BL.gl.geo.box(2, 2, 2), {}); window.__rv = v.recordClip({ seconds: 5, fps: 20, file: "x" }); setTimeout(() => v.destroy(), 300); })()');
+      await S.wait(1200);
+      ok((await S.eval('__live()')) === 0 && (await S.eval('__saved.length')) === 1, 'clip: closing a view while it records stops the stream and saves nothing');
+      // the object list's summary is named without its arrow glyph
+      const nm = await axName(S, 'details.gl-objs > summary');
+      ok(/^Objects in the scene/.test(nm), 'the object list\'s summary is named "Objects in the scene…" without the arrow glyph', JSON.stringify(nm));
       const er = S.errors();
       ok(er.length === 0, label + ': no console errors', er.slice(0, 3).join(' | '));
       await S.close(); S = null;
@@ -570,6 +723,18 @@ async function browserSceneCheck() {
       await S.eval('__t.v().hover(null)');
       const t0 = await S.eval('__t.patch(' + tp[0] + ',' + tp[1] + ')');
       ok(diff(t0, t1) > 60, 'tracks: hovering the proton tracks brightens them (summed difference ' + diff(t0, t1) + ')');
+      // the blocker of the review: the water slab under the relief must not tint it. Read the relief's pixels from the canvas with
+      // nothing hovered, with the water hovered (pointer and list), and with the water selected: all the same, to the last bit.
+      const rd = () => S.canvasPixels(0, rp[0] - 4, rp[1] - 4, 9, 9).then(x => Array.from(x.data));
+      await S.eval('__t.v().hover(null); __t.v().select(null)');
+      const w0 = await rd();
+      await S.eval('__t.v().hover("water")'); const w1 = await rd();
+      const lampLabel = await S.eval('Array.from(document.querySelectorAll("#pt-tr-view .gl-label")).some(l => l.textContent === "Water" && l.classList.contains("lamp"))');
+      await S.eval('__t.v().hover(null); __t.v().hover("water", "list")'); const w2 = await rd();
+      await S.eval('__t.v().hover(null, "list"); __t.v().select("water")'); const w3 = await rd();
+      await S.eval('__t.v().select(null)');
+      ok(diff(w0, w1) === 0 && diff(w0, w2) === 0 && diff(w0, w3) === 0 && diff(w0, w0.map(() => 0)) > 0, 'tracks: hovering (pointer or list) or selecting the water leaves every pixel of the relief over it unchanged (summed differences ' + [diff(w0, w1), diff(w0, w2), diff(w0, w3)].join(', ') + ')');
+      ok(lampLabel, 'tracks: hovering the water lights its label instead (the slab lies under the data)');
     }
     await S.eval('document.querySelector("details.gl-objs").open = true'); await S.wait(300);
     ok(await S.eval('Array.from(document.querySelectorAll(".gl-obj")).length >= 4 && Array.from(document.querySelectorAll(".gl-obj")).every(b => b.tagName === "BUTTON" && b.tabIndex >= 0)'), 'tracks: the entries are focusable buttons');
@@ -579,11 +744,14 @@ async function browserSceneCheck() {
     await S.eval('document.querySelector(".gl-obj[data-id=relief]").click()'); await S.wait(300);
     ok((await S.eval('__t.v().selected()')) === 'relief' && (await S.eval('document.querySelector(".gl-obj[data-id=relief]").getAttribute("aria-pressed")')) === 'true', 'tracks: pressing the relief entry selects it');
     const tc = {};
-    for (const id of ['front', 'side', 'top', 'bev']) { await S.eval('document.getElementById("pt-tr-3d-preset-' + id + '").click()'); await S.wait(900); tc[id] = JSON.parse(await S.eval('JSON.stringify(__t.v().cam)')); }
+    for (const id of ['front', 'side', 'top', 'bev']) { await S.eval('__menu("pt-tr-3d-views", "' + id + '")'); await S.wait(900); tc[id] = JSON.parse(await S.eval('JSON.stringify(__t.v().cam)')); }
     ok(Math.abs(tc.front.yaw) < 0.5 && Math.abs(tc.side.yaw - 90) < 0.5 && tc.top.pitch > 87.5 && Math.abs(tc.bev.yaw + 90) < 0.5 && Math.abs(tc.bev.pitch) < 0.5, 'tracks: the four viewpoints (the last looks along the incident beam, yaw -90)', JSON.stringify([tc.front.yaw, tc.side.yaw, tc.top.pitch, tc.bev.yaw]));
     const tr = JSON.parse(await S.eval('__saved.length = 0, __t.v().recordClip({ seconds: 1.5, fps: 20, file: "tracks-test" }).done.then(r => JSON.stringify({ saved: r.saved, bytes: r.bytes, type: r.type, seconds: r.seconds, frames: r.frames }))'));
     ok(tr.saved && tr.bytes > 2000 && /^video\//.test(tr.type), 'tracks: a clip of the replay is a non-empty video (' + tr.bytes + ' bytes, ' + tr.type + ', ' + tr.frames + ' frames)', JSON.stringify(tr));
-    ok(await S.eval('!!document.getElementById("pt-tr-3d-clip")'), 'tracks: the Save clip button is on the toolbar');
+    ok(await S.eval('!!document.getElementById("pt-tr-3d-save") && !!document.getElementById("pt-tr-3d-clip-cancel") && !!document.getElementById("pt-tr-3d-views")'), 'tracks: the View and Save menu buttons are on the toolbar');
+    ok((await S.eval('__live()')) === 0, 'tracks: after the clip no capture track is left live');
+    const tb = JSON.parse(await S.eval('(() => { const bar = document.getElementById("pt-tr-3d-views").parentNode, els = Array.from(bar.children).filter(e => !e.hidden && e.offsetParent); return JSON.stringify(els.map(e => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); })); })()'));
+    ok(Math.max(...tb) - Math.min(...tb) <= 6, 'tracks: the toolbar is one row at 1280 px', JSON.stringify(tb));
     const er2 = S.errors();
     ok(er2.length === 0, 'tracks: no console errors', er2.slice(0, 3).join(' | '));
     console.log('      scene access checks: the room (default and 8-bit path) and the tracks, with a clip of each');

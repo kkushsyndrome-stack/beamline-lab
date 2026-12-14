@@ -525,6 +525,7 @@
   // Every scene shader is compiled with POST defined on the post path: it then also writes the second attachment, the glow that
   // feeds the bloom (linear rgb) and the data mask (alpha). Data materials encode with the exact sRGB curve on both paths.
   const HEAD = '#version 300 es\nprecision highp float;\nprecision highp int;\n';
+  const LINE_BLOOM = 1.2;                  // additive lines feed the glow at this weight (lasers in the lit shader likewise)
   const OUT = `layout(location=0) out vec4 oC;
 #ifdef POST
 layout(location=1) out vec4 oB;
@@ -559,15 +560,15 @@ void main() {
   float a = uAlpha;
   vec3 C0 = vIC.a > 0.5 ? vIC.rgb : uCol;
   if (uZf.w > 0.5) a *= 1.0 - smoothstep(uZf.y - uZf.z, uZf.y, abs(vW.z - uZf.x));
-  float fg = uFog.w > 0.5 ? smoothstep(uFog.x, uFog.y, vD) * uFog.z : 0.0;
-  if (uMode == 3) { vec4 t = texture(uTex, vUv); if (t.a * a < 0.02) discard; oC = vec4(mix(t.rgb, uData > 0.5 ? encS(uFogCol) : pow(uFogCol, vec3(0.4545)), fg), t.a * a); BLOOM(vec3(0.0), uData); return; }
+  float fg = uFog.w > 0.5 && uData < 0.5 ? smoothstep(uFog.x, uFog.y, vD) * uFog.z : 0.0;      // no fog on data: the depth cue is not worth a wrong colour
+  if (uMode == 3) { vec4 t = texture(uTex, vUv); if (t.a * a < 0.02) discard; oC = vec4(mix(t.rgb, pow(uFogCol, vec3(0.4545)), fg), t.a * a); BLOOM(vec3(0.0), uData); return; }
   vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
   vec3 V = normalize(uEye - vW);
   if (uMode == 1) {
     float fr = 1.0 - abs(dot(n, V)), fall = 1.0;
     if (uGlow.w > 0.0) fall = clamp(uGlow.w / (length(vW - uGlow.xyz) + 1e-3), 0.0, 1.6);
     float k = a * (0.3 + 0.7 * fr * fr) * fall * (1.0 - fg) * (1.0 + 0.8 * uHl);
-    oC = vec4(pow(C0, vec3(0.4545)) * k, k); BLOOM(C0 * k * 0.5, 0.0); return;    // glow volumes are large: half weight, or they haze the view
+    oC = vec4(pow(C0, vec3(0.4545)) * k, k); BLOOM(C0 * k * 0.5, 0.0); return;    // glow volumes are large: half weight, or they haze the view (the planning beams)
   }
   vec3 col;
   if (uMode == 2) col = C0 + uEmit;
@@ -612,7 +613,7 @@ void main() {
     l = max(l, band(d.x, aa.x * 1.1, max(0.05, aa.x * 0.3)) * step(0.15, 1.0 - abs(n.x)));
     l = max(l, band(d.y, aa.y * 1.1, max(0.05, aa.y * 0.3)) * step(0.15, 1.0 - abs(n.y)));
     l = max(l, band(d.z, aa.z * 1.1, max(0.05, aa.z * 0.3)) * step(0.15, 1.0 - abs(n.z)));
-    col = mix(col, uLasCol * 1.15, l * 0.85); gb = uLasCol * l * 0.85;
+    col = mix(col, uLasCol * 1.15, l * 0.85); gb = uLasCol * l * 1.2;
   }
   col = mix(col, uFogCol, fg);
   oC = vec4(uData > 0.5 ? encS(col) : pow(clamp(col, 0.0, 1.0), vec3(0.4545)), a);
@@ -642,7 +643,7 @@ uniform vec2 uDash; uniform float uGlowK; uniform vec4 uFog; uniform vec2 uDecay
   float x = abs(vX), aa = 1.0 / max(vHw, 0.5);
   float k = mix(1.0 - smoothstep(1.0 - aa * 1.6, 1.0, x), exp(-x * x * 3.2), uGlowK), a = vC.a * k;
   if (uDecay.x > 0.0 && vAge > 0.0) a *= mix(uDecay.y, 1.0, exp(-vAge / uDecay.x));
-  if (uFog.w > 0.5) a *= 1.0 - smoothstep(uFog.x, uFog.y, vD) * uFog.z;
+  if (uFog.w > 0.5 && uData < 0.5) a *= 1.0 - smoothstep(uFog.x, uFog.y, vD) * uFog.z;
   oC = vec4(pow(vC.rgb, vec3(0.4545)) * a * (1.0 + 0.9 * uHl), a);
   BLOOM(vC.rgb * a * uBloomK, a * uData);
 }`;
@@ -733,7 +734,7 @@ void main() {
 .gl-note { display: flex; gap: 8px; align-items: center; margin: 0; padding: 8px 12px; font-size: var(--t-s); color: var(--screen-dim); background: var(--screen-2); border-bottom: 1px solid var(--screen-line); }
 .gl-note .ui-icon { flex: none; }
 .gl-meter { position: absolute; right: 6px; top: 6px; font: 12px/1.3 var(--font-b); font-variant-numeric: tabular-nums; color: var(--screen-ink); background: rgba(11, 16, 24, .8); border: 1px solid var(--screen-line); border-radius: 4px; padding: 2px 6px; pointer-events: none; white-space: nowrap; }
-@media (max-width: 600px) { .gl-hint { display: none; } }
+@media (max-width: 600px) { .gl-hint { display: none; } .gl-tool-reset .btn-label { display: none; } }
 `;
 
   // ================================================================ the view
@@ -822,8 +823,10 @@ void main() {
     // depth buffer, resolved into two textures; the bloom's chain of half-size RGBA16F textures. Made again after a lost context
     // and whenever the canvas changes size.
     let PP = null, T = null;
-    const BLOOM_LEVELS = 5, BLOOM_GAIN = 0.32;
-    V.bloom = clamp(o.bloom === undefined ? 0.6 : +o.bloom || 0, 0, 1);
+    // the glow's strength, judged by eye on the room with the beam on and on the tracks, in both themes (DESIGN_3D.md 5a): a view's
+    // bloom (0 to 1, default 1) times BLOOM_GAIN; glowing meshes feed it at half weight, lasers and additive lines at LINE_BLOOM
+    const BLOOM_LEVELS = 5, BLOOM_GAIN = 0.8;
+    V.bloom = clamp(o.bloom === undefined ? 1 : +o.bloom || 0, 0, 1);
     function postInit() {
       if (!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))) throw new Error('BL.gl post target: no float colour buffers in this context');
       PP = { comp: compile(FS_VS, COMP_FS, 'post composite'), down: compile(FS_VS, DOWN_FS, 'post bloom down'), up: compile(FS_VS, UP_FS, 'post bloom up') };
@@ -1088,6 +1091,10 @@ void main() {
 
     // ---- interaction: drag to orbit, shift / right / two fingers to pan, ctrl + wheel or pinch to zoom, keys
     const ptrs = new Map(); let drag = null, pinch = null, hintGone = false, lastTap = 0;
+    // V.onCamMove: functions called when a person moves the camera by hand (a drag, a pinch, the wheel, a key); a press or a
+    // click that does not move it calls none (gl_scene.js leaves a viewpoint only then)
+    V.onCamMove = [];
+    const handMoved = () => { for (const f of V.onCamMove) { try { f(); } catch (e) { console.error(e); } } };
     const local = ev => { const r = canvas.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
     const goneHint = () => { if (hint && !hintGone) { hintGone = true; hint.classList.add('is-gone'); } };
     function pan(dx, dy) {
@@ -1110,14 +1117,15 @@ void main() {
       if (pinch && ptrs.size === 2) {
         const q = Array.from(ptrs.values()), d = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]) || 1, mid = [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2];
         cam.dist = clamp(pinch.dist * pinch.d / d, cam.minDist, cam.maxDist); pan(mid[0] - pinch.mid[0], mid[1] - pinch.mid[1]); pinch.mid = mid;
-        V.dirty = true; schedule(); return;
+        handMoved(); V.dirty = true; schedule(); return;
       }
       if (!drag) return;
       const dx = p[0] - drag.x, dy = p[1] - drag.y, now = performance.now(), dt = Math.max(1, now - drag.t) / 1000;
+      if (!dx && !dy) return;
       drag.x = p[0]; drag.y = p[1]; drag.t = now;
       if (drag.pan) pan(dx, dy);
       else { const k = 220 / Math.max(240, Math.min(V.w, 900)); cam.yaw -= dx * k; cam.pitch = clamp(cam.pitch + dy * k, cam.minPitch, cam.maxPitch); drag.vx = -dx * k / dt; drag.vy = dy * k / dt; }
-      V.dirty = true; schedule();
+      handMoved(); V.dirty = true; schedule();
     }
     function onUp(ev) {
       if (o.onPointer && o.onPointer('up', ev, local(ev)) === true) return;
@@ -1130,7 +1138,7 @@ void main() {
     function onWheel(ev) {
       if (!(ev.ctrlKey || ev.metaKey)) return;
       ev.preventDefault(); goneHint();
-      cam.dist = clamp(cam.dist * Math.exp(clamp(ev.deltaY, -100, 100) * 0.0028), cam.minDist, cam.maxDist); anim = null; V.dirty = true; schedule();
+      cam.dist = clamp(cam.dist * Math.exp(clamp(ev.deltaY, -100, 100) * 0.0028), cam.minDist, cam.maxDist); anim = null; handMoved(); V.dirty = true; schedule();
     }
     function onKey(ev) {
       if (o.onKey && o.onKey(ev) === true) { ev.preventDefault(); return; }
@@ -1140,7 +1148,7 @@ void main() {
       else if (k === 'ArrowUp') { if (st) pan(0, 30); else cam.pitch = clamp(cam.pitch + 4, cam.minPitch, cam.maxPitch); } else if (k === 'ArrowDown') { if (st) pan(0, -30); else cam.pitch = clamp(cam.pitch - 4, cam.minPitch, cam.maxPitch); }
       else if (k === '+' || k === '=' || k === 'PageUp') V.zoom(0.85); else if (k === '-' || k === '_' || k === 'PageDown') V.zoom(1 / 0.85);
       else if (k === '0' || k === 'Home') V.reset(true); else used = false;
-      if (used) { ev.preventDefault(); goneHint(); anim = k === '0' || k === 'Home' || k === '+' || k === '-' || k === '=' || k === '_' || k === 'PageUp' || k === 'PageDown' ? anim : null; V.dirty = true; schedule(); }
+      if (used) { ev.preventDefault(); goneHint(); handMoved(); anim = k === '0' || k === 'Home' || k === '+' || k === '-' || k === '=' || k === '_' || k === 'PageUp' || k === 'PageDown' ? anim : null; V.dirty = true; schedule(); }
     }
     const onDbl = ev => { if (o.onPointer && o.onPointer('dblclick', ev, local(ev)) === true) return; V.reset(true); };
     const noMenu = ev => ev.preventDefault();
@@ -1158,6 +1166,7 @@ void main() {
     // everything on the GPU is made again: programs, nodes (from their CPU copies), the post path's targets, the timer queries
     const onRestored = () => {
       V.lost = false; ST.q = []; ST.tq = undefined; qNow = null;
+      R = null; PP = null; for (const n of V.nodes) n.gpu = null; if (B8) B8 = { w: 0, h: 0 };      // all gone with the old context
       try { init(); } catch (e) { if (!post) { console.error(e); return; } dropPost(e); }
       V.dirty = true; schedule();
     };
@@ -1252,13 +1261,30 @@ void main() {
     }
     function scene(c, layer, vp) {
       const vw = vp[2], vh = vp[3];
-      // opaque meshes (and texture cut-outs)
-      gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
-      let p = P.lit; gl.useProgram(p.p); frameUniforms(p, c);
-      for (const n of V.nodes) if (n.kind === 'mesh' && n.pass === 'opaque' && inLayer(n, layer)) {
-        if (n.mat.cull === false || n.mode === 3) gl.disable(gl.CULL_FACE); else { gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); }
-        lit(p, n); drawMesh(n);
-      }
+      // Data surfaces (data: true) are drawn after every translucent surface that is not data, so nothing but light (glowing
+      // meshes, glowing lines, sprites) and overlays is ever drawn over them: a translucent cover, its tint and its highlight
+      // never land on a colour that carries data. The order: opaque meshes, volumes, plain lines, translucent meshes, opaque
+      // data, translucent data, light, overlays.
+      let p = P.lit;
+      // opaque meshes (and texture cut-outs); isD: the data surfaces or the others
+      const opaque = isD => {
+        const L = V.nodes.filter(n => n.kind === 'mesh' && n.pass === 'opaque' && (n.isData > 0) === isD && inLayer(n, layer)); if (!L.length) return;
+        gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
+        p = P.lit; gl.useProgram(p.p); frameUniforms(p, c);
+        for (const n of L) {
+          if (n.mat.cull === false || n.mode === 3) gl.disable(gl.CULL_FACE); else { gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); }
+          lit(p, n); drawMesh(n);
+        }
+      };
+      // translucent meshes: back faces of all, then front faces in reverse order (nested shells composite correctly)
+      const blend = isD => {
+        const tr = V.nodes.filter(n => n.kind === 'mesh' && n.pass === 'blend' && (n.isData > 0) === isD && inLayer(n, layer)).sort((a, b) => a.order - b.order); if (!tr.length) return;
+        p = P.lit; gl.useProgram(p.p); frameUniforms(p, c);
+        gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.CULL_FACE);
+        gl.cullFace(gl.FRONT); for (const n of tr) if (n.mat.cull !== 'back') { lit(p, n); drawMesh(n); }
+        gl.cullFace(gl.BACK); for (let i = tr.length - 1; i >= 0; i--) { lit(p, tr[i]); drawMesh(tr[i]); }
+      };
+      opaque(false);
       // volumes, over what is behind them
       const vols = V.nodes.filter(n => n.kind === 'volume' && inLayer(n, layer));
       if (vols.length) {
@@ -1296,21 +1322,14 @@ void main() {
           gl.uniform1f(p.u('uTime'), m.time || 0); gl.uniform1f(p.u('uTimed'), m.timed ? 1 : 0); gl.uniform1f(p.u('uCap'), m.cap === undefined ? (m.add ? 0 : 1) : m.cap);
           gl.uniform2f(p.u('uDash'), m.dash ? m.dash[0] : 0, m.dash ? m.dash[1] : 0); gl.uniform1f(p.u('uGlowK'), m.glow === undefined ? (m.add ? 1 : 0) : m.glow);
           gl.uniform2f(p.u('uDecay'), m.decay ? m.decay[0] : 0, m.decay ? m.decay[1] : 1);
-          gl.uniform1f(p.u('uData'), n.isData); gl.uniform1f(p.u('uHl'), n.isData ? 0 : n.hl || 0); gl.uniform1f(p.u('uBloomK'), m.add && m.bloom !== false ? 1 : 0);
+          gl.uniform1f(p.u('uData'), n.isData); gl.uniform1f(p.u('uHl'), n.isData ? 0 : n.hl || 0); gl.uniform1f(p.u('uBloomK'), m.add && m.bloom !== false ? LINE_BLOOM : 0);
           if (m.depthTest === false) gl.disable(gl.DEPTH_TEST); else gl.enable(gl.DEPTH_TEST);
           gl.bindVertexArray(n.gpu.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n.gpu.n);
         }
         gl.enable(gl.DEPTH_TEST);
       };
       drawLines(false);
-      // translucent meshes: back faces of all, then front faces in reverse order (nested shells composite correctly)
-      const tr = V.nodes.filter(n => n.kind === 'mesh' && n.pass === 'blend' && inLayer(n, layer)).sort((a, b) => a.order - b.order);
-      if (tr.length) {
-        p = P.lit; gl.useProgram(p.p); frameUniforms(p, c);
-        gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.CULL_FACE);
-        gl.cullFace(gl.FRONT); for (const n of tr) if (n.mat.cull !== 'back') { lit(p, n); drawMesh(n); }
-        gl.cullFace(gl.BACK); for (let i = tr.length - 1; i >= 0; i--) { lit(p, tr[i]); drawMesh(tr[i]); }
-      }
+      blend(false); opaque(true); blend(true);
       // light: glowing meshes, glowing lines, sprites
       const ad = V.nodes.filter(n => n.kind === 'mesh' && n.pass === 'add' && inLayer(n, layer));
       if (ad.length) {
@@ -1329,11 +1348,53 @@ void main() {
       drawLines(null, true);
       gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND);
     }
-    // the post path could not make its target at this size: the 8-bit path in the same canvas from now on (no multisampling)
+    // ---- the 8-bit path in a canvas that was made for the post path (that canvas has no depth buffer or multisampling of its own):
+    // a frame of its own, RGBA8 with depth (multisampled where offered), resolved and copied to the canvas. Used only after the
+    // post path failed at run time (a target at a new size, or after a lost context), so occlusion and edges stay as they were.
+    let B8 = null;
+    function b8Free() {
+      if (B8 && !V.lost) { for (const f of ['ms', 'r0']) if (B8[f]) gl.deleteFramebuffer(B8[f]); for (const r of ['rbC', 'rbD', 'rb0']) if (B8[r]) gl.deleteRenderbuffer(B8[r]); }
+      if (B8) B8 = { w: 0, h: 0 };
+    }
+    function b8Size(W, H) {
+      if (B8.w === W && B8.h === H) return;
+      b8Free();
+      const ns = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) || 0);
+      const rb = (f, at, k) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); if (k) gl.renderbufferStorageMultisample(gl.RENDERBUFFER, k, f, W, H); else gl.renderbufferStorage(gl.RENDERBUFFER, f, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, at, gl.RENDERBUFFER, r); return r; };
+      B8.ms = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, B8.ms);
+      B8.rbC = rb(gl.RGBA8, gl.COLOR_ATTACHMENT0, ns); B8.rbD = rb(gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT, ns);
+      const okMs = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      if (okMs && ns) { B8.r0 = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, B8.r0); B8.rb0 = rb(gl.RGBA8, gl.COLOR_ATTACHMENT0, 0); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      if (!okMs) throw new Error('BL.gl 8-bit frame: incomplete');
+      B8.samples = ns; B8.w = W; B8.h = H;
+    }
+    // multisampled to single-sampled (formats alike), then to the canvas (a plain copy, which may change the format)
+    function b8Finish(W, H) {
+      gl.disable(gl.SCISSOR_TEST);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, B8.ms);
+      if (B8.r0) { gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, B8.r0); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, B8.r0); }
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    // the programs, shared resources and node buffers of this context, before init() makes them again in the same context
+    function freeCore() {
+      if (!V.lost) {
+        for (const n of V.nodes) freeGpu(n);
+        for (const set of [P, PP]) if (set) for (const k of Object.keys(set)) if (set[k] && set[k].p) gl.deleteProgram(set[k].p);
+        if (R) { if (R.bgVao) gl.deleteVertexArray(R.bgVao); if (R.quad) gl.deleteBuffer(R.quad); for (const t of ['noShadow', 'white', 'shTex']) if (R[t]) gl.deleteTexture(R[t]); if (R.shFbo) gl.deleteFramebuffer(R.shFbo); }
+      }
+      P = null; R = null; PP = null;
+    }
+    // the post path failed at run time: the 8-bit path in the same canvas from now on, through a frame with depth when the
+    // canvas has none (it was made for the post path); everything of the post path is freed first
     function dropPost(e) {
       console.error(e && e.message ? e.message : e); postBroken = true;
       try { postFree(); } catch (x) { /* gone */ }
-      post = null; PP = null; T = null; init(); V.dirty = true;
+      try { freeCore(); } catch (x) { /* gone */ }
+      post = null; T = null;
+      const ca = gl.getContextAttributes(); B8 = ca && !ca.depth ? { w: 0, h: 0 } : null;
+      init(); V.dirty = true;
     }
     function render() {
       if (V.dead || V.lost) return;
@@ -1342,11 +1403,17 @@ void main() {
       V.dirty = false;
       if (o.onDraw) { try { o.onDraw(V); } catch (e) { console.error(e); } }
       meterBegin();
-      if (shadowDirty) renderShadow();
+      try { draw(); } finally { meterEnd(t0); }      // the timer query is always ended, even if a draw throws
+      placeLabels();
+      for (const f of V.afterDraw) { try { f(); } catch (e) { console.error(e); } }
+    }
+    function draw() {
       const W = canvas.width, H = canvas.height, c = camMats(cam, W / H);
       c.fov = cam.fov; VIEW = c.view; PROJ = c.proj; VP = m4.mul(c.proj, c.view); EYE = c.eye; NEAR = c.near;
-      if (post) { try { postSize(W, H); } catch (e) { dropPost(e); } }
-      gl.bindFramebuffer(gl.FRAMEBUFFER, post ? T.ms : null); gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST);
+      if (post) { try { postSize(W, H); } catch (e) { dropPost(e); } }      // (before the shadow: a dropped post path makes everything again)
+      if (B8) { try { b8Size(W, H); } catch (e) { console.error(e && e.message ? e.message : e); b8Free(); B8 = null; } }
+      if (shadowDirty) renderShadow();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, post ? T.ms : B8 ? B8.ms : null); gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST);
       gl.colorMask(true, true, true, true); gl.depthMask(true);
       clearAll(TH.bot);
       // the background: a soft gradient with a vignette
@@ -1365,10 +1432,7 @@ void main() {
         const f = inset.frame; f.style.left = r.x + 'px'; f.style.top = r.y + 'px'; f.style.width = r.w + 'px'; f.style.height = r.h + 'px';
         if (inset.onDraw) inset.onDraw(cc, r);
       }
-      if (post) postFinish(W, H);
-      meterEnd(t0);
-      placeLabels();
-      for (const f of V.afterDraw) { try { f(); } catch (e) { console.error(e); } }
+      if (post) postFinish(W, H); else if (B8) b8Finish(W, H);
     }
 
     // ---- frame times (always kept, cheap): CPU time of a draw, time between drawn frames; GPU time only while the meter is on
@@ -1416,7 +1480,8 @@ void main() {
       pollGpu();
       const sum = a => ({ last: a.length ? a[a.length - 1] : null, mean: mean(a), p95: p95(a), n: a.length });
       let cs = 0; if (!post && !V.lost) { try { gl.bindFramebuffer(gl.FRAMEBUFFER, null); cs = gl.getParameter(gl.SAMPLES) || 0; } catch (e) { cs = 0; } }
-      return { path: post ? 'hdr' : 'basic', samples: post ? (T && T.samples) || 0 : cs, bloom: post ? V.bloom : 0, frames: ST.frames,
+      if (B8) cs = B8.samples || 0;
+      return { path: post ? 'hdr' : 'basic', samples: post ? (T && T.samples) || 0 : cs, depth: !!(post || B8 || (!V.lost && (gl.getContextAttributes() || {}).depth)), bloom: post ? V.bloom : 0, frames: ST.frames,
         cpu: sum(ST.cpu), interval: sum(ST.gap), gpu: ST.tq ? sum(ST.gpu) : null, recent: { cpu: ST.cpu.slice(), interval: ST.gap.slice(), gpu: ST.gpu.slice() } };
     };
     if (G.meterOn) V.showMeter(true);
@@ -1464,6 +1529,7 @@ void main() {
     //   leaves: Float32Array (pairs x1, x2), leafW, leafN }) or null: the light field projected on surfaces with field: true
     V.setField = f => { field = f; V.dirty = true; schedule(); };
     V.setClip = pl => { clip = pl; V.dirty = true; schedule(); };
+    V.clipPlane = () => clip;               // the plane now, or null (picking leaves out what it cuts away)
     // inset({ rect(w, h) -> { x, y, w, h } in CSS px, camera() -> { eye, target, up, fov, near, far }, title }) or null
     V.setInset = function (s) {
       if (inset) { inset.frame.remove(); inset = null; }
@@ -1506,7 +1572,9 @@ void main() {
     // toolbar buttons: reset view, zoom in, zoom out, save PNG (ids prefix-reset, prefix-zoom-in, prefix-zoom-out, prefix-png)
     V.tools = function (prefix, file) {
       const U = BL.ui;
-      return [U.button({ id: prefix + '-reset', label: 'Reset view', icon: 'fit', kind: 'quiet', size: 'small', title: 'Reset the view (0 or a double-click)', onClick: () => V.reset(true) }),
+      const reset = U.button({ id: prefix + '-reset', label: 'Reset view', icon: 'fit', kind: 'quiet', size: 'small', class: 'gl-tool-reset', title: 'Reset the view (0 or a double-click)', onClick: () => V.reset(true) });
+      reset.setAttribute('aria-label', 'Reset view');      // its name stays when a narrow screen shows the icon alone
+      return [reset,
         U.button({ id: prefix + '-zoom-in', icon: 'zoom-in', kind: 'quiet', size: 'small', ariaLabel: 'Zoom in (Ctrl and the wheel, or +)', onClick: () => V.zoom(0.8) }),
         U.button({ id: prefix + '-zoom-out', icon: 'zoom-out', kind: 'quiet', size: 'small', ariaLabel: 'Zoom out (or -)', onClick: () => V.zoom(1.25) }),
         U.button({ id: prefix + '-png', icon: 'download', kind: 'quiet', size: 'small', ariaLabel: 'Save the 3D view as a PNG', onClick: () => V.png(file || prefix + '.png') })];
@@ -1519,7 +1587,7 @@ void main() {
       canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onRestored);
       document.removeEventListener('visibilitychange', onVis);
       if (io) io.disconnect(); if (ro) ro.disconnect(); offTheme();
-      if (!V.lost) { for (const n of V.nodes) freeGpu(n); if (post) postFree(); for (const q of ST.q) gl.deleteQuery(q); const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
+      if (!V.lost) { for (const n of V.nodes) freeGpu(n); if (post) postFree(); b8Free(); for (const q of ST.q) gl.deleteQuery(q); const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
       if (ST.el) ST.el.remove();
       V.nodes = []; wrap.remove();
       const i = G.views.indexOf(V); if (i >= 0) G.views.splice(i, 1);
