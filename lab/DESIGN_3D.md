@@ -131,6 +131,44 @@ would cover the inset or a label of higher priority moves a row or waits out of 
   (`EXT_disjoint_timer_query_webgl2`) on each view; `v.stats()` returns the recent figures.
 - Ambient occlusion: left out (the room's soft shadows and the hemisphere light already ground the hardware).
 
+### 5b. Scene access and clips (`src/gl_scene.js`, loaded right after `gl.js`)
+
+Everything here is added to a view by `BL.gl.view` and is absent without WebGL 2 (no view, so no list, buttons or clip; nothing throws).
+
+- **Objects and picking.** A node made with `pick: { id, name, weak, front }` in its material (or marked later with `v.markPick(node, pick)`)
+  belongs to the object `id`; several nodes may share one id. The pointer's ray (`G.screenRay` from the inverse of `v.matrices().vp`)
+  is tested on the CPU against the triangles of each pickable mesh in its own space (the box of its geometry first), and, for lines,
+  against the segments in screen space (7 px). `weak`: picked only where nothing else is (the beam's glow, the slab the tracks lie
+  on). `front`: an object inside a translucent one (the target in the phantom) wins over the translucent hit in front of it.
+  `v.pickAt(x, y)` gives `{ id, name, t, point, node }` or `null`; the inset is not pickable. Hover (mouse only) lifts the
+  object (a warm rim and a lift of its light, `node.hl` 0 to 1, in the lit, glow and line shaders on both paths); a click selects
+  (a lift of 0.5); a click on nothing clears. A press that moves more than 5 px, a second finger or Shift is not a click, so
+  dragging the camera never selects; a tap selects. **Data surfaces (`data: true`) are picked and listed but never tinted.**
+  `v.hovered()`, `v.selected()`, `v.select(id, { frame })`, `v.hover(id)`, `v.frameObject(id)`, `v.on('select' | 'hover', fn)`.
+- **The object list.** `v.enableObjects({ units, format(p, obj), axes, frame, open })` puts a collapsed `<details class="gl-objs">`
+  "Objects in the scene" after the view: one button per object with name, position (the centre of its nodes' boxes, or
+  `position()`; `format` turns it into text in the view's own units and axes, `axes` is the sentence that says which way they point) and
+  state. `v.objectInfo(id, { name, state() -> text, position() -> [x, y, z], format, frame, virtual: true, visible(), highlight(level) })`
+  sets those; a *virtual* object has no node (lasers and the light field are effects of surfaces) and is listed, not picked.
+  Focus or hover on an entry lifts its object, a press selects it (and, with `frame`, moves the camera's target to it); selecting in
+  3D marks the entry (`aria-pressed`) and the summary says "Selected: name". `v.updateObjects()` after the state changes (a short
+  pause, and only the open list is redrawn); a node added or removed refreshes the list by itself.
+- **Viewpoints.** `v.presets(['front', 'side', 'top', { id, label, title, camera: params | () => params, enter(), leave() }])` before
+  `v.tools()`, which then ends with a group of real buttons (ids `prefix-preset-id`) that call `v.setCamera(params, true)` (no
+  animation under reduced motion). The orbit camera cannot roll, so the room's Beam's-eye looks along the beam for the gantry and
+  couch angles but shows the collimator's turn only in the inset; `enter`/`leave` hide the head's casing while the camera sits in it.
+- **Clips.** `v.clipSource({ seconds (the longest), fps, file, title, check(), start(), isDone(), stop() })` adds a "Save clip" button
+  to `v.tools()` (hidden without MediaRecorder and `captureStream`); `v.recordClip({ ...same })` records now and returns
+  `{ done: Promise<{ saved, bytes, type, ext, seconds, frames, file }>, cancel(), stop() }`. Each frame the view draws is painted with its
+  labels (`v.paint(scale, canvas)`, the same as `snapshot`) on a 2D canvas whose `captureStream(fps)` a MediaRecorder reads (type:
+  `G.pickMime`: vp9, vp8, mp4 with avc1); the file goes through `BL.save` as a Blob. `start` begins the page's own sequence
+  (the room's arc, the tracks' replay; they run even under reduced motion because the person pressed the button), the clip ends
+  when `isDone()` says so (after a short hold) or at `seconds`; without `start` the camera makes one turn. While it records the button
+  says "Cancel clip" and a quiet "Recording… n s" shows; cancelling saves nothing.
+- The kit's own hooks for this (in `gl.js`): `node.hl` and the `uHl` uniform, `v.matrices()`, `v.paint`, `v.afterDraw`, `v.opts`.
+- Tests: `tools/t_gl.mjs` checks the ray, box, unprojection and format maths and the fallback in Node, and in a browser the hover,
+  click, drag, list, viewpoints and clips on the room (both paths) and the tracks.
+
 ## 6. The views built on it
 
 | Section | View | Data shown |

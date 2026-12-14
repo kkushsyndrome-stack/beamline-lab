@@ -68,7 +68,7 @@
     const bar = h('div', { class: 'bar' }, h('i', { style: 'width:0%' }));
     const tl = h('div', { class: 'wb-slot', id: 'pt-tr-tiles' }), predBox = h('div', { id: 'pt-tr-predict-box' }), explain = h('div', { id: 'pt-tr-explain' });
     const holder = h('div', { class: 'pt-tr-stage', id: 'pt-tr-stage' });
-    let job = null, view = null, st2 = null, pred = null, replayOff = null, segs = null, stats = null, relief = null, built = '';
+    let job = null, view = null, st2 = null, pred = null, replayOff = null, segs = null, stats = null, relief = null, built = '', counts = {};
     const N = {}, LB = {};
     const isP = () => S.tK === 'p', isE = () => S.tK === 'e';
     function makePredict() {
@@ -92,12 +92,12 @@
       built = key;
       for (const k of ['slab', 'ticks', 'beam']) if (N[k]) { N[k].remove(); N[k] = null; }
       for (const k of Object.keys(LB)) { LB[k].remove(); delete LB[k]; }
-      N.slab = view.mesh(g.box(L, 1.6, Wd), { color: '#2a5d96', alpha: 0.2, spec: [0.6, 60], rim: 0.5, order: 0, transform: m4.T(0, -0.85, 0) });
+      N.slab = view.mesh(g.box(L, 1.6, Wd), { color: '#2a5d96', alpha: 0.2, spec: [0.6, 60], rim: 0.5, order: 0, transform: m4.T(0, -0.85, 0), pick: { id: 'water', name: 'Water', weak: true } });
       const t = G.segs(), dim = G.col('--screen-dim'), lampC = G.col('--lamp');
       for (let x = 0; x <= L + 1e-9; x += 1) { const k = x % 5 === 0 ? 0.9 : 0.4; t.add([x - L / 2, 0.02, Wd / 2], [x - L / 2, 0.02, Wd / 2 - k], dim, 0.8, 1); }
       t.add([-L / 2, 0.02, Wd / 2], [L / 2, 0.02, Wd / 2], dim, 0.6, 1);
       N.ticks = view.lines(t.done(), {});
-      const b = G.segs(); b.add([-L / 2 - 6, 0.05, 0], [-L / 2, 0.05, 0], lampC, 0.9, 3); N.beam = view.lines(b.done(), { add: true, glow: 0.6 });
+      const b = G.segs(); b.add([-L / 2 - 6, 0.05, 0], [-L / 2, 0.05, 0], lampC, 0.9, 3); N.beam = view.lines(b.done(), { add: true, glow: 0.6, pick: { id: 'source', name: 'Beam source' } });
       for (let x = 0; x <= L + 1e-9; x += 5) LB['t' + x] = view.label(x ? x + ' cm' : '0', [x - L / 2, 0, Wd / 2 + 0.8], { class: 'plain', dy: 16, priority: 1 });
       LB.beam = view.label(K().name + ', ' + Ek() + ' MeV', [-L / 2 - 6, 0.05, 0], { class: 'lamp', align: 'right', dx: -6, dy: 8, priority: 5 });
       LB.water = view.label('Water', [L / 2 - 1, -0.8, -Wd / 2], { class: 'dim', align: 'right', priority: 1 });
@@ -113,14 +113,17 @@
         (acc[q] || acc[0]).add(A, B2, G.col(c[0]), c[2], c[1], i * dt, (i + 1) * dt);
       }
       const mk = (q, extra) => (acc[q].count() ? view.lines(acc[q].done(), Object.assign({ add: true, timed: true, time: 1e9 }, extra)) : null);
-      N.p = mk(2, { glow: 0.8 }); N.e = mk(-1, { glow: 0.85 }); N.pos = mk(1, { glow: 0.85 }); N.g = mk(0, { glow: 0, dash: [0.5, 0.35] });
+      const pk = (id, name) => ({ id: id, name: name });
+      N.p = mk(2, { glow: 0.8, pick: pk('tracks-p', 'Proton tracks') }); N.e = mk(-1, { glow: 0.85, pick: pk('tracks-e', 'Electron tracks') }); N.pos = mk(1, { glow: 0.85, pick: pk('tracks-pos', 'Positron tracks') }); N.g = mk(0, { glow: 0, dash: [0.5, 0.35], pick: pk('tracks-g', 'Photon tracks') });
+      counts = {};
+      for (let i = 0; i < n; i++) { const q = segs[6 * i], c = counts[q] || (counts[q] = { n: 0, h: new Set() }); c.n++; c.h.add(segs[6 * i + 5]); }
       replay();
     }
-    function replay() {
+    function replay(force) {
       if (!view || !segs) return;
       if (replayOff) { replayOff(); replayOff = null; }
       const nodes = [N.p, N.e, N.pos, N.g].filter(Boolean);
-      if (ux.reduced && ux.reduced()) { for (const nd of nodes) nd.set({ time: 1e9, decay: null }); return; }
+      if (ux.reduced && ux.reduced() && !force) { for (const nd of nodes) nd.set({ time: 1e9, decay: null }); return; }
       let t = 0; const T = 6.4;
       for (const nd of nodes) nd.set({ time: 0, decay: [0.9, 0.3] });
       replayOff = view.animate(dt => { t += dt; for (const nd of nodes) nd.set({ time: t }); if (t >= T) { for (const nd of nodes) nd.set({ time: 1e9, decay: null }); replayOff = null; return false; } return true; });
@@ -145,7 +148,7 @@
       const x = cv.getContext('2d'), im = x.createImageData(nx, ny), lut = ux.colormap('dose').lut;
       for (let k = 0; k < nx * ny; k++) { const q = Math.round(255 * Math.min(1, 0.12 + 0.88 * sm[k] / mx)); im.data[4 * k] = lut[3 * q]; im.data[4 * k + 1] = lut[3 * q + 1]; im.data[4 * k + 2] = lut[3 * q + 2]; im.data[4 * k + 3] = 255; }
       x.putImageData(im, 0, 0);
-      N.relief = view.mesh({ pos: new Float32Array(pos), nrm: new Float32Array(nrm), uv: new Float32Array(uv), idx: new Uint32Array(idx) }, { mode: 'litTex', texture: cv, alpha: 0.72, spec: [0.4, 40], rim: 0.25, order: 2, cull: false, data: true });
+      N.relief = view.mesh({ pos: new Float32Array(pos), nrm: new Float32Array(nrm), uv: new Float32Array(uv), idx: new Uint32Array(idx) }, { mode: 'litTex', texture: cv, alpha: 0.72, spec: [0.4, 40], rim: 0.25, order: 2, cull: false, data: true, pick: { id: 'relief', name: 'Energy deposited', weak: true } });
       const px = (at % nx + 0.5) * hh - L / 2, pz = (Math.floor(at / nx) + 0.5) * hh - Wd / 2;
       LB.peak = view.label(isP() ? 'Bragg peak' : 'Most energy left here', [px, Hh + 0.3, pz], { class: isP() ? 'lamp' : null, priority: 4 });
     }
@@ -218,7 +221,22 @@
     ctx.toolbar(h('span', { class: 'sep' }));
     ctx.stage(holder);
     view = G && G.view(holder, { id: 'pt-tr-view', aspect: 0.56, minH: 260, maxH: 560, radius: 30, dprMax: 2, camera: { target: [0, 1.5, 0], dist: 30, yaw: 16, pitch: 31, fov: 36, minDist: 6, maxDist: 200 }, fog: [24, 90, 0.55], label: 'Particle tracks in water, in 3D', vignette: 0.32 });
-    if (view) { for (const b of view.tools('pt-tr-3d', 'particle-tracks.png')) ctx.toolbar(b); live.charts.push({ destroy: () => { if (replayOff) replayOff(); view.destroy(); } }); }
+    // scene access: what the view lists, its viewpoints and the clip of the replay
+    function access() {
+      const d = () => W3(), kinds = { p: ['tracks-p', 'proton', 2], e: ['tracks-e', 'electron', -1], pos: ['tracks-pos', 'positron', 1], g: ['tracks-g', 'photon', 0] };
+      view.objectInfo('source', { state: () => K().name + ', ' + Ek() + ' MeV, entering the water at depth 0' });
+      view.objectInfo('water', { state: () => 'water, ' + d().L + ' cm deep, ' + d().Wd + ' cm wide' });
+      for (const k of Object.keys(kinds)) {
+        const [id, word, q] = kinds[k];
+        view.objectInfo(id, { state: () => { const c = counts[q]; return c ? fmt.int(c.n) + ' ' + word + ' track segments, from ' + c.h.size + ' histories' : 'none'; } });
+      }
+      view.objectInfo('relief', { state: () => 'energy per cell, smoothed 3 × 3; the colour carries the value' });
+      view.presets(['front', 'side', 'top', { id: 'bev', label: 'Along the beam', title: 'Look along the incident beam from its source', camera: () => ({ target: view.home.target.slice(), dist: view.home.dist, yaw: -90, pitch: 0 }) }]);
+      view.clipSource({ seconds: 14, fps: 30, file: 'particle-tracks', title: 'Record the replay of the tracks as a video and save it', check: () => (segs ? null : 'Run first: there are no tracks to replay yet.'),
+        start: () => replay(true), isDone: () => !replayOff, stop: () => { if (replayOff) { replayOff(); replayOff = null; for (const nd of [N.p, N.e, N.pos, N.g]) if (nd) nd.set({ time: 1e9, decay: null }); } } });
+      view.enableObjects({ units: 'cm', format: p => 'depth ' + fmt.fix(p[0] + d().L / 2, 1) + ', across ' + fmt.fix(p[2] + d().Wd / 2, 1) + ', height ' + fmt.fix(p[1], 1) + ' cm', axes: 'Depth runs along the beam from the surface of the water, across runs over the bench and height is the relief of the energy deposited. The tracks lie in the plane the engine follows them in.' });
+    }
+    if (view) { access(); for (const b of view.tools('pt-tr-3d', 'particle-tracks.png')) ctx.toolbar(b); live.charts.push({ destroy: () => { if (replayOff) replayOff(); view.destroy(); } }); }
     else {
       if (G) holder.appendChild(G.note('This browser does not offer WebGL 2, so the tracks are drawn in 2D, in the plane the engine follows them in.', { id: 'pt-tr-nogl' }));
       const cv = h('canvas', { id: 'pt-tr-2d', role: 'img', 'aria-label': 'Particle tracks in the plane of the bench' }); holder.appendChild(cv);

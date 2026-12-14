@@ -14,16 +14,17 @@ const ok = (c, msg, extra) => { n++; if (!c) { fails++; console.log('FAIL  ' + m
 const near = (a, b, tol, msg) => { n++; if (!(Math.abs(a - b) <= tol)) { fails++; console.log('FAIL  ' + msg + ': got ' + a + ', want ' + b + ' +/- ' + tol); } };
 // section 10 (the real browser) runs as `node tools/t_gl.mjs --browser`, a child of this test: the Node stand-in below replaces
 // globals (Event and others) that Node's own WebSocket needs, so the two cannot share a process
-if (process.argv.includes('--browser')) { await browserColourCheck(); console.log('browser checks: ' + (n - fails) + ' of ' + n + ' passed'); process.exit(fails ? 1 : 0); }
+if (process.argv.includes('--browser')) { await browserColourCheck(); await browserSceneCheck(); console.log('browser checks: ' + (n - fails) + ' of ' + n + ' passed'); process.exit(fails ? 1 : 0); }
 const app = boot({ mods: MODS, quiet: true });
 if (app.errors.length) { console.log(app.errors); process.exit(1); }
 const BL = app.BL, G = BL.gl, m4 = G.m4, v3 = G.v3;
 const errs = () => app.errors.length + app.consoleErrors.length;
 
 // ---- the source: no network, no library, no mention of A\x49, small enough
-const src = ['gl.js', 'mods/tps_3d.js', 'mods/particles_3d.js'].map(f => readFileSync(join(here, '..', 'src', f), 'utf8')).join('\n');
+const src = ['gl.js', 'gl_scene.js', 'mods/tps_3d.js', 'mods/particles_3d.js'].map(f => readFileSync(join(here, '..', 'src', f), 'utf8')).join('\n');
 ok(!/fetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|importScripts|new Image\(|https?:\/\//.test(src), 'the 3D sources make no network call and name no web address');
 ok(!/\b(A\x49|\x61rtificial intelligence|l\x61nguage model)\b/.test(src), 'no mention of A\x49');
+ok(!['gl.js', 'gl_scene.js', 'mods/machines.js', 'mods/particles_3d.js'].some(f => readFileSync(join(here, '..', 'src', f), 'utf8').toLowerCase().includes(String.fromCharCode(60) + '/script')), 'no 3D source writes the closing script tag');
 ok(readFileSync(join(here, '..', 'src', 'gl.js')).length < 150 * 1024, 'gl.js is under 150 KB (' + (readFileSync(join(here, '..', 'src', 'gl.js')).length / 1024).toFixed(1) + ' KB)');
 
 // ---- 1. without WebGL: supported() is false, view() is null, nothing throws
@@ -271,6 +272,92 @@ ok(errs() === 0, 'no error logged anywhere (' + app.errors.length + ' load or pa
 }
 function near0(x) { return Math.abs(x) < 1e-6; }
 
+// ---- 9b. scene access (src/gl_scene.js): the pure maths of picking, the recording type, and the fallback without a view
+{
+  const nr = (a, b, tol, msg) => near(a, b, tol, msg);
+  // ray against a triangle: from the front, from behind (both faces count), a miss, parallel, and behind the origin
+  const A = [0, 0, 0], B = [1, 0, 0], C = [0, 1, 0];
+  nr(G.rayTri([0.25, 0.25, 5], [0, 0, -1], A, B, C), 5, 1e-9, 'ray-triangle: hit from the front at 5');
+  nr(G.rayTri([0.25, 0.25, -3], [0, 0, 1], A, B, C), 3, 1e-9, 'ray-triangle: a hit from behind counts (both faces)');
+  ok(G.rayTri([2, 2, 5], [0, 0, -1], A, B, C) === -1, 'ray-triangle: a miss outside the triangle');
+  ok(G.rayTri([0.8, 0.8, 5], [0, 0, -1], A, B, C) === -1, 'ray-triangle: a miss beyond the hypotenuse');
+  ok(G.rayTri([0.25, 0.25, 5], [1, 0, 0], A, B, C) === -1, 'ray-triangle: parallel to the plane is a miss');
+  ok(G.rayTri([0.25, 0.25, 5], [0, 0, 1], A, B, C) === -1, 'ray-triangle: the triangle behind the origin is a miss');
+  const dd = v3.norm([0.1, -0.05, -1]), tt = G.rayTri([0.2, 0.3, 4], dd, A, B, C);
+  nr(Math.abs(4 + tt * dd[2]), 0, 1e-9, 'ray-triangle: an oblique ray lands in the plane of the triangle');
+  // ray against a box
+  const bx = G.rayAABB([-5, 0, 0], [1, 0, 0], [-1, -1, -1], [1, 1, 1]);
+  ok(bx && Math.abs(bx[0] - 4) < 1e-9 && Math.abs(bx[1] - 6) < 1e-9, 'ray-box: enters at 4 and leaves at 6', JSON.stringify(bx));
+  ok(G.rayAABB([-5, 3, 0], [1, 0, 0], [-1, -1, -1], [1, 1, 1]) === null, 'ray-box: a miss above the box');
+  ok(G.rayAABB([5, 0, 0], [1, 0, 0], [-1, -1, -1], [1, 1, 1]) === null, 'ray-box: a box behind the origin is a miss');
+  const inb = G.rayAABB([0, 0, 0], [0, 1, 0], [-1, -1, -1], [1, 1, 1]);
+  ok(inb && inb[0] === 0 && Math.abs(inb[1] - 1) < 1e-9, 'ray-box: from inside, in at 0 and out at 1');
+  // screen to ray and back: a point projected with the view-projection matrix is found again on its ray
+  {
+    const cam = { target: [3, -2, 5], dist: 90, yaw: 37, pitch: 22 }, eye = G.orbitEye(cam), W = 800, H = 500;
+    const view = m4.lookAt(eye, cam.target, [0, 1, 0]), proj = m4.persp(34 * Math.PI / 180, W / H, 5, 400), vp = m4.mul(proj, view), ivp = m4.inv(vp);
+    let worst = 0, worstPx = 0;
+    for (const p of [[3, -2, 5], [10, 4, -8], [-15, 9, 20], [0, 0, 0], [25, -10, 12]]) {
+      const q = G.projectVP(vp, p, W, H); ok(q[3] === true && q[2] > 0, 'projectVP: ' + p + ' is in front of the camera');
+      const ray = G.screenRay(ivp, q[0], q[1], W, H), rel = v3.sub(p, ray.o), along = v3.dot(rel, ray.d), off = v3.len(v3.sub(rel, v3.scale(ray.d, along)));
+      worst = Math.max(worst, off); worstPx = Math.max(worstPx, Math.hypot(...G.projectVP(vp, v3.add(ray.o, v3.scale(ray.d, along)), W, H).slice(0, 2).map((x, i) => x - q[i])));
+    }
+    ok(worst < 1e-2, 'screen-to-ray: each point projected to the screen lies on its pixel\'s ray (largest miss ' + worst.toExponential(2) + ' cm)');
+    ok(worstPx < 1e-2, 'screen-to-ray: the ray\'s point projects back to the same pixel (largest ' + worstPx.toExponential(2) + ' px)');
+    const mid = G.screenRay(ivp, W / 2, H / 2, W, H), toT = v3.norm(v3.sub(cam.target, eye));
+    ok(v3.len(v3.sub(mid.d, toT)) < 1e-4, 'screen-to-ray: the centre pixel looks at the camera\'s target');
+    ok(G.projectVP(vp, v3.add(eye, v3.scale(v3.sub(eye, cam.target), 1)), W, H)[3] === false, 'projectVP: a point behind the camera is not in front');
+    // the same as the view's own project(): the camera now (V.matrices) and the one drawn agree because both come from camMats
+    for (const k of [[30, 10], [60, 45], [-20, 80], [0, 0], [200, -30]]) { const a = G.viewAngles(v3.sub(G.orbitEye({ target: [0, 0, 0], dist: 7, yaw: k[0], pitch: k[1] }), [0, 0, 0])); nr(a.yaw, ((k[0] + 180) % 360 + 360) % 360 - 180, 1e-6, 'viewAngles: yaw ' + k[0]); nr(a.pitch, k[1], 1e-6, 'viewAngles: pitch ' + k[1]); }
+  }
+  // the nodes: a box mesh moved and scaled; a weak object, a translucent one with a front object behind it, a line
+  {
+    const box = G.geo.box(2, 2, 2), mk = (id, z, extra) => Object.assign({ kind: 'mesh', data: box, M: m4.T(0, 0, z), visible: true, alpha: 1, layer: 'both', mat: { pick: { id: id } } }, extra || {});
+    const o = [0, 0, 5], d = [0, 0, -1];
+    const a = mk('a', -10), hits = G.pickHits([a], o, d);
+    ok(hits.length === 1 && Math.abs(hits[0].t - 14) < 1e-6, 'pickHits: the box 10 behind the origin plane is hit at its near face (t = 14)', hits[0] && hits[0].t);
+    ok(G.pickHits([mk('a', -10, { visible: false })], o, d).length === 0 && G.pickHits([mk('a', -10, { layer: 'inset' })], o, d).length === 0 && G.pickHits([mk('a', -10, { mat: {} })], o, d).length === 0, 'pickHits: hidden, inset-only and unmarked nodes are not picked');
+    ok(G.pickHits([mk('a', -10, { M: m4.T(20, 0, -10) })], o, d).length === 0, 'pickHits: a box beside the ray is not hit');
+    const sc = mk('s', 0, { M: m4.chain(m4.T(0, 0, -10), m4.S(2, 2, 2), m4.RY(0.7)) }), hs = G.pickHits([sc], o, d);
+    ok(hs.length === 1 && Math.abs(hs[0].t - (15 - 2 / Math.cos(0.7))) < 1e-4, 'pickHits: a scaled and turned box is hit through its inverse matrix (t = 15 - 2/cos 0.7)', hs[0] && hs[0].t);
+    const near1 = mk('near', -4), far1 = mk('far', -10);
+    ok(G.pickChoose(G.pickHits([far1, near1], o, d)).id === 'near', 'pickChoose: the nearest object wins');
+    const weak = mk('beam', -4); weak.mat.pick.weak = true;
+    ok(G.pickChoose(G.pickHits([weak, far1], o, d)).id === 'far', 'pickChoose: a weak object (the beam) yields to anything else the ray meets');
+    ok(G.pickChoose(G.pickHits([weak], o, d)).id === 'beam', 'pickChoose: a weak object is picked where nothing else is');
+    const glass = mk('glass', -4, { alpha: 0.5 }), inner = mk('inner', -10); inner.mat.pick.front = true;
+    ok(G.pickChoose(G.pickHits([glass, inner], o, d)).id === 'inner', 'pickChoose: a translucent object is looked through to a front object behind it');
+    ok(G.pickChoose(G.pickHits([glass, far1], o, d)).id === 'glass', 'pickChoose: without a front object the translucent one is still the nearest');
+    ok(G.pickChoose([]) === null, 'pickChoose: nothing hit is null');
+    // lines: the pointer within 7 px of a segment, in screen space
+    const s = G.segs(); s.add([-1, 0, -10], [1, 0, -10], [1, 1, 1], 1, 2);
+    const ln = { kind: 'lines', data: s.done(), M: m4.id(), visible: true, layer: 'both', mat: { pick: { id: 'ln' } } };
+    const project = p => [p[0] * 10 + 100, 100 - p[1] * 10, 1, true];
+    ok(G.pickHits([ln], o, d, { px: [100, 103], tol: 7, project: project }).length === 1, 'pickHits: a line is hit when the pointer is 3 px from it');
+    ok(G.pickHits([ln], o, d, { px: [100, 130], tol: 7, project: project }).length === 0, 'pickHits: a line is not hit 30 px away');
+    ok(G.pickHits([ln], o, d, { px: [130, 100], tol: 7, project: project }).length === 0, 'pickHits: nor beyond the end of the segment');
+    const tl = time => Object.assign({}, ln, { mat: { pick: { id: 'ln' }, timed: true, time: time } });
+    ok(G.pickHits([tl(1)], o, d, { px: [100, 100], tol: 7, project: project }).length === 1 && G.pickHits([tl(-1)], o, d, { px: [100, 100], tol: 7, project: project }).length === 0, 'pickHits: a timed line is picked only once its segment has started to be drawn');
+    const b1 = G.nodeBounds(a); ok(b1 && Math.abs(b1.lo[2] + 11) < 1e-3 && Math.abs(b1.hi[2] + 9) < 1e-3, 'nodeBounds: the box in the world, z from -11 to -9', JSON.stringify(b1));
+  }
+  // the recording type: vp9, then vp8, then mp4 (avc1), whatever the browser says it can do
+  {
+    const sup = list => t => list.indexOf(t) >= 0;
+    ok(G.pickMime(sup(['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/mp4;codecs=avc1'])).mime === 'video/webm;codecs=vp9', 'recording type: vp9 is preferred');
+    ok(G.pickMime(sup(['video/webm;codecs=vp8', 'video/mp4;codecs=avc1'])).mime === 'video/webm;codecs=vp8', 'recording type: vp8 when there is no vp9');
+    const mp = G.pickMime(sup(['video/mp4;codecs=avc1']));
+    ok(mp && mp.mime === 'video/mp4;codecs=avc1' && mp.ext === 'mp4', 'recording type: mp4 (avc1) when it is all there is, saved with .mp4');
+    ok(G.pickMime(sup([])) === null, 'recording type: none supported is null');
+    ok(G.pickMime(() => { throw new Error('no'); }) === null, 'recording type: a throwing check counts as not supported');
+    ok(G.pickMime(sup(['video/webm;codecs=vp9'])).ext === 'webm', 'recording type: .webm for webm');
+  }
+  // without WebGL there is no view, so no list, no presets, no clip button, and nothing throws
+  ok(G.canRecord() === false, 'no MediaRecorder in the Node stand-in: canRecord() is false');
+  ok(app.document.querySelector('.gl-objs') === null && app.document.querySelector('.gl-presets') === null && app.document.querySelector('.gl-rec') === null, 'without WebGL the pages show no object list, viewpoints or clip button');
+  ok(G.views.length === 0, 'without WebGL no view is open');
+  for (const r of ['machines-room', 'particles-tracks']) { const e0 = errs(); try { app.visit(r); app.pump(3); app.visit('machines'); } catch (e) { ok(false, '#' + r + ' opens without WebGL (scene access)', e.message); } ok(errs() === e0, '#' + r + ' opens without WebGL (scene access) and logs no error'); }
+}
+
 // ---- 10. in a real browser (Edge or Chrome, if found): colour-mapped data shows exactly the colour of its colour bar on both
 // paths, even beside a bright glowing beam; a patch of the same colour that is not marked as data shows what the mask prevents
 {
@@ -289,7 +376,7 @@ async function browserColourCheck() {
   const { statSync, existsSync } = await import('node:fs');
   const { spawnSync } = await import('node:child_process');
   const page = join(here, '..', 'beamline-lab.html');
-  const newest = ['gl.js', 'ui.js', 'core.js'].map(f => statSync(join(here, '..', 'src', f)).mtimeMs).reduce((a, b) => Math.max(a, b), 0);
+  const newest = ['gl.js', 'gl_scene.js', 'ui.js', 'core.js', 'mods/machines.js', 'mods/particles_3d.js'].map(f => statSync(join(here, '..', 'src', f)).mtimeMs).reduce((a, b) => Math.max(a, b), 0);
   if (!existsSync(page) || statSync(page).mtimeMs < newest) spawnSync(process.execPath, [join(here, '..', 'build.mjs')], { cwd: join(here, '..'), stdio: 'ignore' });
   let S;
   try {
@@ -337,6 +424,170 @@ async function browserColourCheck() {
       ok(er.length === 0, label + ': no shader or WebGL message in the console', er.slice(0, 2).join(' | '));
     }
   } catch (e) { ok(false, 'the browser colour check ran', e.message); }
+  finally { if (S) await S.close(); }
+}
+// ---- 11. in a real browser: scene access (picking and its highlight, the object list, viewpoints, clips) on the room and the tracks
+async function browserSceneCheck() {
+  let B;
+  try { B = await import('./browser.mjs'); } catch (e) { return; }
+  if (!B.findBrowser()) { console.log('skip  the scene access checks: no Edge or Chrome found'); return; }
+  const { existsSync, statSync } = await import('node:fs');
+  const page = join(here, '..', 'beamline-lab.html');
+  if (!existsSync(page)) { console.log('skip  the scene access checks: no built page'); return; }
+  // the pointer, as a script: a mouse move over a pixel of the canvas, a click, a drag
+  const lib = `window.__t = {
+    v: () => BL.gl.views[0],
+    fire(type, x, y, o) { const v = this.v(), r = v.canvas.getBoundingClientRect(); v.canvas.dispatchEvent(new PointerEvent(type, Object.assign({ clientX: r.left + x, clientY: r.top + y, pointerType: 'mouse', pointerId: 1, buttons: 0, button: 0, bubbles: true }, o || {}))); },
+    hover(x, y) { this.fire('pointermove', x, y); return new Promise(r => setTimeout(r, 120)); },
+    click(x, y) { this.fire('pointerdown', x, y, { buttons: 1 }); this.fire('pointerup', x, y); },
+    drag(x, y, dx) { this.fire('pointerdown', x, y, { buttons: 1 }); this.fire('pointermove', x + dx / 2, y, { buttons: 1 }); this.fire('pointermove', x + dx, y, { buttons: 1 }); this.fire('pointerup', x + dx, y); },
+    px(id) { const v = this.v(), o = v.objectsInfo().find(x => x.id === id), q = v.project(o.position); return q; },
+    patch(x, y) { const v = this.v(); v.renderNow(); const k = v.dpr, c = document.createElement('canvas'); c.width = 15; c.height = 15; const g = c.getContext('2d'); g.drawImage(v.canvas, Math.round(x * k) - 7, Math.round(y * k) - 7, 15, 15, 0, 0, 15, 15); return Array.from(g.getImageData(0, 0, 15, 15).data); }
+  };
+  window.__saved = []; BL.save = (f, b, m) => { window.__saved.push({ f: f, size: b.size, type: b.type }); return Promise.resolve(true); };`;
+  const diff = (a, b) => { let s = 0; for (let i = 0; i < a.length; i += 4) s += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); return s; };
+  let S;
+  try {
+    // ---------------- the room, on the default path and on the 8-bit path
+    for (const q of ['', 'glbasic']) {
+      const label = 'room' + (q ? ' (?' + q + ', the 8-bit path)' : '');
+      S = await B.launch({ width: 1280, height: 1000, dpr: 1 });
+      await B.openView(S, page, 'machines-room', { query: q });
+      if (!(await S.eval('!!(BL.gl && BL.gl.supported())'))) { console.log('skip  the scene access checks: no WebGL 2'); await S.close(); S = null; return; }
+      await S.eval(lib);
+      const info = JSON.parse(await S.eval('JSON.stringify(__t.v().objectsInfo())'));
+      const ids = info.map(o => o.id);
+      ok(['gantry', 'head', 'couch', 'phantom', 'target', 'beam', 'lasers', 'field'].every(id => ids.includes(id)), label + ': the scene lists gantry, collimator head, couch, phantom, target, beam, lasers and light field', ids.join(','));
+      ok(info.find(o => o.id === 'gantry').state === 'angle 0° (IEC 61217)' && /^beam off/.test(info.find(o => o.id === 'beam').state), label + ': each entry carries live state (gantry angle, beam off)');
+      // hover: the head's centre, projected, with a mouse move there
+      const q1 = await S.eval('__t.px("head")'), before = await S.eval('__t.patch(' + q1[0] + ',' + q1[1] + ')');
+      await S.eval('__t.hover(' + q1[0] + ',' + q1[1] + ')');
+      ok((await S.eval('__t.v().hovered()')) === 'head', label + ': a pointer move over the collimator head\'s centre makes it the hovered object');
+      const after = await S.eval('__t.patch(' + q1[0] + ',' + q1[1] + ')');
+      ok(diff(before, after) > 120, label + ': hovering lifts the head\'s pixels (summed difference ' + diff(before, after) + ')');
+      await S.eval('__t.v().canvas.dispatchEvent(new PointerEvent("pointerleave"))');
+      ok((await S.eval('__t.v().hovered()')) === null, label + ': leaving the canvas clears the hover');
+      if (q) { await S.close(); S = null; continue; }
+      const q2 = await S.eval('__t.px("couch")');
+      await S.eval('__t.hover(' + q2[0] + ',' + q2[1] + ')');
+      ok((await S.eval('__t.v().hovered()')) === 'couch', label + ': and over the couch');
+      // click selects; a drag that moves the camera is not a click
+      await S.eval('__t.click(' + q1[0] + ',' + q1[1] + ')');
+      ok((await S.eval('__t.v().selected()')) === 'head', label + ': a click selects the head');
+      const cam0 = await S.eval('JSON.stringify([__t.v().cam.yaw, __t.v().cam.pitch])');
+      await S.eval('__t.drag(' + q2[0] + ',' + q2[1] + ', 60)');
+      ok((await S.eval('__t.v().selected()')) === 'head' && (await S.eval('JSON.stringify([__t.v().cam.yaw, __t.v().cam.pitch])')) !== cam0, label + ': a drag that turns the camera does not select what it started on');
+      await S.eval('__t.click(30, 30)');
+      ok((await S.eval('__t.v().selected()')) === null, label + ': a click on nothing clears the selection');
+      await S.eval('__t.v().reset(false)');
+      // the list in the page
+      ok(await S.eval('!!document.querySelector("details.gl-objs") && document.querySelector("details.gl-objs").open === false'), label + ': the object list is there and collapsed');
+      ok((await S.eval('document.querySelector(".gl-objs summary").textContent')).includes('Objects in the scene'), label + ': it is called "Objects in the scene"');
+      await S.eval('document.querySelector("details.gl-objs").open = true'); await S.wait(300);
+      const ent = JSON.parse(await S.eval('JSON.stringify(Array.from(document.querySelectorAll(".gl-obj")).map(b => ({ tag: b.tagName, id: b.dataset.id, tab: b.tabIndex, text: b.textContent, pressed: b.getAttribute("aria-pressed") })))'));
+      ok(ent.length === 8 && ent.every(e => e.tag === 'BUTTON' && e.tab >= 0 && e.pressed === 'false'), label + ': 8 entries, each a focusable button with aria-pressed', ent.length);
+      ok(/head/i.test(ent.find(e => e.id === 'head').text) && /y 78\.6/.test(ent.find(e => e.id === 'head').text) && /collimator 0°/.test(ent.find(e => e.id === 'head').text), label + ': an entry shows name, position in cm and state', ent.find(e => e.id === 'head').text);
+      ok((await S.eval('(document.querySelector(".gl-objs-note") || {}).textContent')).includes('centimetres'), label + ': the axis convention is stated');
+      await S.eval('document.querySelector(".gl-obj[data-id=couch]").focus()');
+      ok((await S.eval('__t.v().hovered() + " " + __t.v().objectsInfo().find(o => o.id === "couch").level')) === 'couch 1', label + ': focusing an entry lifts its object in 3D');
+      await S.eval('document.querySelector(".gl-obj[data-id=couch]").blur()');
+      ok((await S.eval('String(__t.v().hovered())')) === 'null', label + ': blurring it puts the object back');
+      await S.eval('document.querySelector(".gl-obj[data-id=phantom]").click()'); await S.wait(800);
+      ok((await S.eval('__t.v().selected()')) === 'phantom' && (await S.eval('document.querySelector(".gl-obj[data-id=phantom]").getAttribute("aria-pressed")')) === 'true', label + ': pressing an entry selects the object and marks the entry');
+      await S.eval('__t.v().reset(false)');
+      const q3 = await S.eval('__t.px("couch")'); await S.eval('__t.click(' + q3[0] + ',' + q3[1] + ')');
+      ok((await S.eval('document.querySelector(".gl-obj[data-id=couch]").getAttribute("aria-pressed")')) === 'true' && (await S.eval('document.querySelector(".gl-obj[data-id=phantom]").getAttribute("aria-pressed")')) === 'false', label + ': selecting in 3D marks the entry');
+      await S.eval('__t.v().select(null)');
+      // the list follows the state: turn the gantry to 90° and read the entry
+      await S.eval('(() => { const i = document.querySelector("#machines-room-g-field input.num"); i.value = "90"; i.dispatchEvent(new Event("change", { bubbles: true })); })()'); await S.wait(500);
+      ok(/angle 90°/.test(await S.eval('document.querySelector(".gl-obj[data-id=gantry] .gl-obj-state").textContent')), label + ': the list follows a change of the model (gantry 90°)');
+      // viewpoints: four real buttons, each moves the camera
+      const pre = JSON.parse(await S.eval('JSON.stringify(Array.from(document.querySelectorAll("#machines-3d-presets button")).map(b => [b.tagName, b.textContent, b.id]))'));
+      ok(pre.length === 4 && pre.every(p => p[0] === 'BUTTON'), label + ': Front, Side, Top and Beam\'s-eye are real buttons', JSON.stringify(pre.map(p => p[1])));
+      const cams = {};
+      for (const id of ['front', 'side', 'top', 'bev']) {
+        await S.eval('document.getElementById("machines-3d-preset-' + id + '").click()'); await S.wait(900);
+        cams[id] = JSON.parse(await S.eval('JSON.stringify(__t.v().cam)'));
+      }
+      ok(Math.abs(cams.front.yaw) < 0.5 && Math.abs(cams.side.yaw - 90) < 0.5 && cams.top.pitch > 88, 'viewpoints: Front looks from the foot of the couch (yaw 0), Side from the right (yaw 90), Top from above', JSON.stringify([cams.front.yaw, cams.side.yaw, cams.top.pitch]));
+      ok(Math.abs(cams.bev.yaw - 90) < 1 && Math.abs(cams.bev.pitch) < 1 && Math.abs(cams.bev.dist - 70) < 0.5, 'viewpoints: Beam\'s-eye at gantry 90° looks along the beam from the right (yaw 90, pitch 0)', JSON.stringify([cams.bev.yaw, cams.bev.pitch, cams.bev.dist]));
+      ok(new Set(['front', 'side', 'top', 'bev'].map(k => cams[k].yaw + ',' + cams[k].pitch)).size === 4, 'viewpoints: each button gives a different camera');
+      ok(!(await S.eval('__t.v().nodes.filter(n => n.mat.pick && n.mat.pick.id === "head").every(n => n.visible)')), 'viewpoints: the head\'s casing is hidden while looking down the beam');
+      await S.eval('document.getElementById("machines-3d-preset-front").click()'); await S.wait(800);
+      ok(await S.eval('__t.v().nodes.filter(n => n.mat.pick && n.mat.pick.id === "head").every(n => n.visible)'), 'viewpoints: and shown again by the next viewpoint');
+      // reduced motion: no animation to a viewpoint
+      await S.eval('document.documentElement.setAttribute("data-motion", "reduce")');
+      await S.eval('document.getElementById("machines-3d-preset-side").click()');
+      ok(Math.abs((await S.eval('__t.v().cam.yaw')) - 90) < 0.01, 'viewpoints: under reduced motion the camera is at the viewpoint at once');
+      // clips: the button, the recording state, cancelling, and a saved clip
+      ok(await S.eval('!!document.getElementById("machines-3d-clip") && document.getElementById("machines-3d-clip").tagName === "BUTTON"'), 'clip: a Save clip button is on the toolbar');
+      await S.eval('document.getElementById("machines-3d-clip").click()'); await S.wait(500);
+      ok(/Recording/.test(await S.eval('document.getElementById("machines-3d-rec").textContent')) && (await S.eval('document.getElementById("machines-3d-rec").hidden')) === false && /Cancel/.test(await S.eval('document.getElementById("machines-3d-clip").textContent')), 'clip: a quiet "Recording… n s" state shows and the button offers to cancel');
+      await S.eval('document.getElementById("machines-3d-clip").click()'); await S.wait(500);
+      ok((await S.eval('__saved.length')) === 0 && (await S.eval('document.getElementById("machines-3d-rec").hidden')) === true && (await S.eval('__t.v().recording()')) === null && !(await S.eval('!!document.querySelector(".gl-rec:not([hidden])")')), 'clip: cancelling saves nothing and clears the state');
+      await S.eval('document.documentElement.removeAttribute("data-motion")');
+      const rc = JSON.parse(await S.eval('__t.v().recordClip({ seconds: 1.5, fps: 20, file: "orbit-test", start: undefined, isDone: undefined, stop: undefined, check: undefined }).done.then(r => JSON.stringify({ saved: r.saved, bytes: r.bytes, type: r.type, seconds: r.seconds, frames: r.frames, file: r.file }))'));
+      ok(rc.saved && rc.bytes > 2000 && /^video\/(webm|mp4)/.test(rc.type) && rc.seconds > 1.3 && rc.frames >= 15, 'clip: a 1.5 s orbit clip is a non-empty video (' + rc.bytes + ' bytes, ' + rc.type + ', ' + rc.frames + ' frames, ' + rc.seconds.toFixed(1) + ' s)', JSON.stringify(rc));
+      const sv = JSON.parse(await S.eval('JSON.stringify(__saved)'));
+      ok(sv.length === 1 && sv[0].f === 'orbit-test.webm' && sv[0].size === rc.bytes && /^video\//.test(sv[0].type), 'clip: it goes through BL.save with a .webm name and the Blob\'s type', JSON.stringify(sv));
+      // the arc: the Save clip button records the arc animation and stops when the arc is done
+      await S.eval('__saved.length = 0; (() => { const i = document.querySelector("#machines-room-g-field input.num"); i.value = "0"; i.dispatchEvent(new Event("change", { bubbles: true })); })()');
+      await S.eval('document.getElementById("machines-3d-clip").click()');
+      await S.waitFor('__saved.length === 1', 30000);
+      const sa = JSON.parse(await S.eval('JSON.stringify(__saved[0])'));
+      ok(sa.f === 'treatment-room-arc.webm' && sa.size > 2000, 'clip: the Save clip button records the arc and saves treatment-room-arc.webm (' + sa.size + ' bytes)', JSON.stringify(sa));
+      ok(!(await S.eval('!!document.querySelector("#machines-room-play .btn-label") && /Stop/.test(document.querySelector("#machines-room-play .btn-label").textContent)')), 'clip: the arc has finished when the clip is saved');
+      const er = S.errors();
+      ok(er.length === 0, label + ': no console errors', er.slice(0, 3).join(' | '));
+      await S.close(); S = null;
+    }
+    // ---------------- the tracks
+    S = await B.launch({ width: 1280, height: 1100, dpr: 1 });
+    await B.openView(S, page, 'particles-tracks', {});
+    await S.eval(lib);
+    const ti = JSON.parse(await S.eval('JSON.stringify(__t.v().objectsInfo())'));
+    ok(['source', 'water', 'tracks-p', 'relief'].every(id => ti.some(o => o.id === id)), 'tracks: the list has the beam source, the water, the proton tracks and the relief', ti.map(o => o.id).join(','));
+    ok(/^[\d,]+ proton track segments, from 40 histories$/.test(ti.find(o => o.id === 'tracks-p').state), 'tracks: the proton tracks entry carries a count', ti.find(o => o.id === 'tracks-p').state);
+    ok(ti.find(o => o.id === 'source').state.includes('150 MeV'), 'tracks: the source entry names the particle and energy');
+    // hover a proton track at the middle of one of its segments
+    const tp = await S.eval('(() => { const v = __t.v(), n = v.nodes.find(n => n.mat.pick && n.mat.pick.id === "tracks-p"), b = n.data.buf, k = 15 * Math.floor(n.data.n / 2); return v.project([(b[k] + b[k + 3]) / 2, (b[k + 1] + b[k + 4]) / 2, (b[k + 2] + b[k + 5]) / 2]); })()');
+    await S.eval('__t.hover(' + tp[0] + ',' + tp[1] + ')');
+    ok((await S.eval('__t.v().hovered()')) === 'tracks-p', 'tracks: a pointer move over a proton track makes the proton tracks the hovered object');
+    // the relief is data: listed and picked, never tinted
+    const rp = await S.eval('(() => { const v = __t.v(), W = v.w, H = v.h; const at = (x, y) => { const p = v.pickAt(x, y); return !!p && p.id === "relief"; }; for (let y = 12; y < H - 12; y += 6) for (let x = 12; x < W - 12; x += 6) if (at(x, y) && at(x - 8, y) && at(x + 8, y) && at(x, y - 8) && at(x, y + 8)) return [x, y]; return null; })()');
+    await S.wait(1500);
+    ok(!!rp, 'tracks: the relief can be picked');
+    if (rp) {
+      await S.eval('__t.v().hover(null)');
+      const r0 = await S.eval('__t.patch(' + rp[0] + ',' + rp[1] + ')');
+      await S.eval('__t.v().hover("relief")');
+      const r1 = await S.eval('__t.patch(' + rp[0] + ',' + rp[1] + ')');
+      const r2 = await S.eval('__t.patch(' + rp[0] + ',' + rp[1] + ')');
+      ok(diff(r1, r2) === 0 && diff(r0, r1) === 0 && !(r0[0] === 15 && r0[1] === 22), 'tracks: hovering the relief (colour-mapped data) does not change a pixel of it (the patch shows the relief, not the background)');
+      await S.eval('__t.v().hover(null)');
+      await S.eval('__t.v().hover("tracks-p")');
+      const t1 = await S.eval('__t.patch(' + tp[0] + ',' + tp[1] + ')');
+      await S.eval('__t.v().hover(null)');
+      const t0 = await S.eval('__t.patch(' + tp[0] + ',' + tp[1] + ')');
+      ok(diff(t0, t1) > 60, 'tracks: hovering the proton tracks brightens them (summed difference ' + diff(t0, t1) + ')');
+    }
+    await S.eval('document.querySelector("details.gl-objs").open = true'); await S.wait(300);
+    ok(await S.eval('Array.from(document.querySelectorAll(".gl-obj")).length >= 4 && Array.from(document.querySelectorAll(".gl-obj")).every(b => b.tagName === "BUTTON" && b.tabIndex >= 0)'), 'tracks: the entries are focusable buttons');
+    await S.eval('document.querySelector(".gl-obj[data-id=tracks-p]").focus()');
+    ok((await S.eval('__t.v().hovered()')) === 'tracks-p', 'tracks: focusing an entry lifts its object');
+    await S.eval('document.querySelector(".gl-obj[data-id=tracks-p]").blur()');
+    await S.eval('document.querySelector(".gl-obj[data-id=relief]").click()'); await S.wait(300);
+    ok((await S.eval('__t.v().selected()')) === 'relief' && (await S.eval('document.querySelector(".gl-obj[data-id=relief]").getAttribute("aria-pressed")')) === 'true', 'tracks: pressing the relief entry selects it');
+    const tc = {};
+    for (const id of ['front', 'side', 'top', 'bev']) { await S.eval('document.getElementById("pt-tr-3d-preset-' + id + '").click()'); await S.wait(900); tc[id] = JSON.parse(await S.eval('JSON.stringify(__t.v().cam)')); }
+    ok(Math.abs(tc.front.yaw) < 0.5 && Math.abs(tc.side.yaw - 90) < 0.5 && tc.top.pitch > 87.5 && Math.abs(tc.bev.yaw + 90) < 0.5 && Math.abs(tc.bev.pitch) < 0.5, 'tracks: the four viewpoints (the last looks along the incident beam, yaw -90)', JSON.stringify([tc.front.yaw, tc.side.yaw, tc.top.pitch, tc.bev.yaw]));
+    const tr = JSON.parse(await S.eval('__saved.length = 0, __t.v().recordClip({ seconds: 1.5, fps: 20, file: "tracks-test" }).done.then(r => JSON.stringify({ saved: r.saved, bytes: r.bytes, type: r.type, seconds: r.seconds, frames: r.frames }))'));
+    ok(tr.saved && tr.bytes > 2000 && /^video\//.test(tr.type), 'tracks: a clip of the replay is a non-empty video (' + tr.bytes + ' bytes, ' + tr.type + ', ' + tr.frames + ' frames)', JSON.stringify(tr));
+    ok(await S.eval('!!document.getElementById("pt-tr-3d-clip")'), 'tracks: the Save clip button is on the toolbar');
+    const er2 = S.errors();
+    ok(er2.length === 0, 'tracks: no console errors', er2.slice(0, 3).join(' | '));
+    console.log('      scene access checks: the room (default and 8-bit path) and the tracks, with a clip of each');
+  } catch (e) { ok(false, 'the scene access checks ran', e.message); }
   finally { if (S) await S.close(); }
 }
 console.log((fails ? 'FAILED ' + fails + ' of ' : 'ok: all ') + n + ' checks of the 3D kit and views.');

@@ -545,7 +545,7 @@ void main() {
   vec4 w = M * vec4(aPos, 1.0); vW = w.xyz; vN = NM * aNrm; vUv = aUv; vec4 e = uView * w; vD = -e.z; gl_Position = uProj * e; }`;
   const LIT_FS = HEAD + `precision highp sampler2DShadow;
 in vec3 vW; in vec3 vN; in vec2 vUv; in float vD; in vec4 vIC;
-uniform float uData; uniform vec2 uPd[16]; uniform vec3 uShK;
+uniform float uData, uHl; uniform vec3 uHlCol; uniform vec2 uPd[16]; uniform vec3 uShK;
 uniform vec3 uCol; uniform float uAlpha; uniform vec3 uEmit; uniform vec2 uSpec; uniform float uRim; uniform int uMode;
 uniform vec3 uEye, uKeyDir, uKeyCol, uFillDir, uFillCol, uSky, uGnd;
 uniform vec4 uFog; uniform vec3 uFogCol;
@@ -566,7 +566,7 @@ void main() {
   if (uMode == 1) {
     float fr = 1.0 - abs(dot(n, V)), fall = 1.0;
     if (uGlow.w > 0.0) fall = clamp(uGlow.w / (length(vW - uGlow.xyz) + 1e-3), 0.0, 1.6);
-    float k = a * (0.3 + 0.7 * fr * fr) * fall * (1.0 - fg);
+    float k = a * (0.3 + 0.7 * fr * fr) * fall * (1.0 - fg) * (1.0 + 0.8 * uHl);
     oC = vec4(pow(C0, vec3(0.4545)) * k, k); BLOOM(C0 * k * 0.5, 0.0); return;    // glow volumes are large: half weight, or they haze the view
   }
   vec3 col;
@@ -593,6 +593,7 @@ void main() {
     col = base * (amb + uKeyCol * kd * sh + uFillCol * fd) + uKeyCol * sp * sh;
     col += pow(1.0 - max(dot(n, V), 0.0), 3.0) * uRim * uSky * 1.6 + uEmit;
   }
+  if (uHl > 0.0) col += uHlCol * uHl * (0.14 + 0.8 * pow(1.0 - max(dot(n, V), 0.0), 2.0));      // hover and selection (never on data surfaces)
   if (uFld > 0.5) {
     vec3 q = (uBeamInv * vec4(vW, 1.0)).xyz; float dz = uSAD - q.z;
     if (dz > 1.0) {
@@ -620,7 +621,7 @@ void main() {
   const DEPTH_VS = HEAD + INST + `layout(location=0) in vec3 aPos; uniform mat4 uModel, uLVP; void main() { mat4 M = uModel; if (uInst > 0) M = uModel * mat4(aI0, aI1, aI2, aI3); gl_Position = uLVP * M * vec4(aPos, 1.0); }`;
   const DEPTH_FS = HEAD + `void main() { }`;
   const LINE_VS = HEAD + `layout(location=0) in vec2 aQ; layout(location=1) in vec3 aA; layout(location=2) in vec3 aB; layout(location=3) in vec4 aC; layout(location=4) in vec4 aT; layout(location=5) in float aW;
-uniform mat4 uModel, uView, uProj; uniform vec2 uVp; uniform float uNear, uTime, uTimed, uWk, uCap;
+uniform mat4 uModel, uView, uProj; uniform vec2 uVp; uniform float uNear, uTime, uTimed, uWk, uCap, uHl;
 out vec4 vC; out float vX; out float vS; out float vD; out float vAge; out float vHw;
 void main() {
   vec3 A = aA, B = aB; vAge = 0.0;
@@ -630,19 +631,19 @@ void main() {
   if (va.z > nz) va = mix(va, vb, (va.z - nz) / (va.z - vb.z)); else if (vb.z > nz) vb = mix(vb, va, (vb.z - nz) / (vb.z - va.z));
   vec4 ca = uProj * va, cb = uProj * vb; vec2 sa = ca.xy / ca.w * uVp * 0.5, sb = cb.xy / cb.w * uVp * 0.5, dv = sb - sa;
   float L = length(dv); vec2 dir = L > 1e-5 ? dv / L : vec2(1.0, 0.0), nr = vec2(-dir.y, dir.x);
-  float w = 0.5 * aW * uWk; vec4 c = aQ.x < 0.5 ? ca : cb;
+  float w = 0.5 * aW * uWk * (1.0 + 0.7 * uHl); vec4 c = aQ.x < 0.5 ? ca : cb;
   c.xy += (nr * aQ.y * w + dir * (aQ.x * 2.0 - 1.0) * w * uCap) / (uVp * 0.5) * c.w;
   gl_Position = c; vC = aC; vX = aQ.y; vS = mix(aT.z, aT.w, aQ.x); vD = -(aQ.x < 0.5 ? va.z : vb.z); vHw = w;
 }`;
   const LINE_FS = HEAD + `in vec4 vC; in float vX; in float vS; in float vD; in float vAge; in float vHw;
-uniform vec2 uDash; uniform float uGlowK; uniform vec4 uFog; uniform vec2 uDecay; uniform float uData, uBloomK;
+uniform vec2 uDash; uniform float uGlowK; uniform vec4 uFog; uniform vec2 uDecay; uniform float uData, uBloomK, uHl;
 ` + OUT + `void main() {
   if (uDash.x > 0.0 && mod(vS, uDash.x + uDash.y) > uDash.x) discard;
   float x = abs(vX), aa = 1.0 / max(vHw, 0.5);
   float k = mix(1.0 - smoothstep(1.0 - aa * 1.6, 1.0, x), exp(-x * x * 3.2), uGlowK), a = vC.a * k;
   if (uDecay.x > 0.0 && vAge > 0.0) a *= mix(uDecay.y, 1.0, exp(-vAge / uDecay.x));
   if (uFog.w > 0.5) a *= 1.0 - smoothstep(uFog.x, uFog.y, vD) * uFog.z;
-  oC = vec4(pow(vC.rgb, vec3(0.4545)) * a, a);
+  oC = vec4(pow(vC.rgb, vec3(0.4545)) * a * (1.0 + 0.9 * uHl), a);
   BLOOM(vC.rgb * a * uBloomK, a * uData);
 }`;
   const PT_VS = HEAD + `layout(location=0) in vec3 aP; layout(location=1) in vec4 aC; layout(location=2) in float aS;
@@ -762,7 +763,7 @@ void main() {
     let gl = canvas.getContext('webgl2', ctxOpts());
     if (!gl) { wrap.remove(); return null; }
     const V = { canvas: canvas, el: wrap, gl: gl, nodes: [], labels: [], anims: new Set(), dead: false, lost: false, ok: true, w: 0, h: 0, dpr: 1, dirty: true, quality: 1, id: o.id || '' };
-    G.views.push(V);
+    G.views.push(V); V.afterDraw = []; V.opts = o;
     const cam0 = Object.assign({ target: [0, 0, 0], dist: 400, yaw: 30, pitch: 20, fov: 40, minDist: 10, maxDist: 5000, minPitch: -85, maxPitch: 88 }, o.camera || {});
     cam0.target = cam0.target.slice();
     const cam = Object.assign({}, cam0, { target: cam0.target.slice() });
@@ -776,7 +777,7 @@ void main() {
       TH.top = G.srgb(bg[0]); TH.bot = G.srgb(bg[1]);
       const scr = G.col('--screen');
       TH.fog = scr; TH.sky = o.sky ? G.col(o.sky) : [0.30, 0.34, 0.42]; TH.gnd = o.gnd ? G.col(o.gnd) : [0.07, 0.075, 0.085];
-      TH.las = G.col('--laser'); TH.fld = v3.scale(G.col('--lightfield'), 0.75);
+      TH.hl = G.col('--lamp'); TH.las = G.col('--laser'); TH.fld = v3.scale(G.col('--lightfield'), 0.75);
       V.dirty = true;
     }
     readTheme();
@@ -1203,7 +1204,7 @@ void main() {
       const gr = m.grid; gl.uniform2f(p.u('uGrid'), gr ? gr[0] : 1, gr ? gr[1] : 0);
       const gw = m.glow; gl.uniform4f(p.u('uGlow'), gw ? gw[0] : 0, gw ? gw[1] : 0, gw ? gw[2] : 0, gw ? gw[3] : 0);
       gl.uniform1f(p.u('uShOn'), R.shFbo && o.shadows && m.receive !== false ? 1 : 0);
-      gl.uniform1f(p.u('uData'), n.isData); gl.uniform1i(p.u('uInst'), n.inst ? (n.inst.col ? 2 : 1) : 0);
+      gl.uniform1f(p.u('uData'), n.isData); gl.uniform1f(p.u('uHl'), n.isData ? 0 : n.hl || 0); gl.uniform1i(p.u('uInst'), n.inst ? (n.inst.col ? 2 : 1) : 0);
       if (n.mode >= 3) { if (!n.gpu.tex || n.texDirty) uploadTex(n); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, n.gpu.tex); }
       else { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.white); }
     }
@@ -1213,7 +1214,7 @@ void main() {
       gl.uniform3fv(p.u('uKeyDir'), kd); gl.uniform3fv(p.u('uKeyCol'), o.keyCol || [0.95, 0.92, 0.86]); gl.uniform3fv(p.u('uFillDir'), fd); gl.uniform3fv(p.u('uFillCol'), o.fillCol || [0.18, 0.22, 0.3]);
       gl.uniform3fv(p.u('uSky'), TH.sky); gl.uniform3fv(p.u('uGnd'), TH.gnd);
       const f = o.fog; gl.uniform4f(p.u('uFog'), f ? f[0] : 0, f ? f[1] : 1, f ? f[2] : 0, f ? 1 : 0); gl.uniform3fv(p.u('uFogCol'), TH.fog);
-      gl.uniform3fv(p.u('uLasCol'), TH.las);
+      gl.uniform3fv(p.u('uLasCol'), TH.las); gl.uniform3fv(p.u('uHlCol'), TH.hl);
       if (field) {
         gl.uniformMatrix4fv(p.u('uBeamInv'), false, field.inv); gl.uniform3fv(p.u('uSrc'), field.src); gl.uniform1f(p.u('uSAD'), field.sad);
         gl.uniform4fv(p.u('uJaw'), field.jaws); gl.uniform3fv(p.u('uFldCol'), field.col || TH.fld);
@@ -1295,7 +1296,7 @@ void main() {
           gl.uniform1f(p.u('uTime'), m.time || 0); gl.uniform1f(p.u('uTimed'), m.timed ? 1 : 0); gl.uniform1f(p.u('uCap'), m.cap === undefined ? (m.add ? 0 : 1) : m.cap);
           gl.uniform2f(p.u('uDash'), m.dash ? m.dash[0] : 0, m.dash ? m.dash[1] : 0); gl.uniform1f(p.u('uGlowK'), m.glow === undefined ? (m.add ? 1 : 0) : m.glow);
           gl.uniform2f(p.u('uDecay'), m.decay ? m.decay[0] : 0, m.decay ? m.decay[1] : 1);
-          gl.uniform1f(p.u('uData'), n.isData); gl.uniform1f(p.u('uBloomK'), m.add && m.bloom !== false ? 1 : 0);
+          gl.uniform1f(p.u('uData'), n.isData); gl.uniform1f(p.u('uHl'), n.isData ? 0 : n.hl || 0); gl.uniform1f(p.u('uBloomK'), m.add && m.bloom !== false ? 1 : 0);
           if (m.depthTest === false) gl.disable(gl.DEPTH_TEST); else gl.enable(gl.DEPTH_TEST);
           gl.bindVertexArray(n.gpu.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n.gpu.n);
         }
@@ -1367,6 +1368,7 @@ void main() {
       if (post) postFinish(W, H);
       meterEnd(t0);
       placeLabels();
+      for (const f of V.afterDraw) { try { f(); } catch (e) { console.error(e); } }
     }
 
     // ---- frame times (always kept, cheap): CPU time of a draw, time between drawn frames; GPU time only while the meter is on
@@ -1470,13 +1472,18 @@ void main() {
     };
     V.insetFrame = () => (inset ? inset.frame : null);
     V.setQuality = q => { V.quality = q; measure(); V.dirty = true; schedule(); };
+    // the camera's matrices now (not as of the last draw): { view, proj, vp, eye, near }, for picking
+    V.matrices = function () { const c = camMats(cam, canvas.width / canvas.height); return { view: c.view, proj: c.proj, vp: m4.mul(c.proj, c.view), eye: c.eye, near: c.near }; };
     V.setLabel = t => canvas.setAttribute('aria-label', t);
     V.shadowsChanged = () => { shadowDirty = true; schedule(); };
 
     // ---- saving the picture: the canvas and the labels, as a PNG through BL.save
-    function compose(scale) {
-      render();
-      const s = scale || 1, out = document.createElement('canvas'); out.width = Math.round(canvas.width * s); out.height = Math.round(canvas.height * s);
+    // paint(scale, into): the canvas as last drawn, with its labels, on a 2D canvas (a new one, or into, kept if the size fits);
+    // compose draws first. A recording calls paint from V.afterDraw, right after a draw, while the canvas still holds it.
+    function compose(scale) { render(); return paint(scale); }
+    function paint(scale, into) {
+      const s = scale || 1, out = into || document.createElement('canvas'), ow = Math.round(canvas.width * s), oh = Math.round(canvas.height * s);
+      if (out.width !== ow || out.height !== oh) { out.width = ow; out.height = oh; }
       const x = out.getContext('2d'), k = V.dpr * s; x.drawImage(canvas, 0, 0, out.width, out.height);
       x.font = '500 ' + Math.round(12 * k) + 'px ' + (BL.css('--font-b') || 'sans-serif'); x.textBaseline = 'middle';
       for (const L of V.labels) {
@@ -1487,6 +1494,7 @@ void main() {
       if (inset) { const r = inset.rect(V.w, V.h); x.strokeStyle = BL.css('--screen-line') || '#243046'; x.lineWidth = k; x.strokeRect(r.x * k, r.y * k, r.w * k, r.h * k); }
       return out;
     }
+    V.paint = paint;
     V.png = function (filename) {
       try {
         const out = compose(1), done = b => { if (b) BL.save(filename || 'view-3d.png', b, 'image/png'); else BL.toast('The picture could not be saved here.'); };

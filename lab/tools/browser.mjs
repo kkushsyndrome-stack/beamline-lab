@@ -161,6 +161,7 @@ async function makeSession(ws, opt, cleanup, dir) {
   });
   const send = (method, params = {}) => new Promise((res, rej) => { const my = ++id; waiters.set(my, { res, rej }); ws.send(JSON.stringify({ id: my, method, params })); });
   await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable');
+  try { await send('Emulation.setFocusEmulationEnabled', { enabled: true }); } catch (e) { /* older browsers: focus events then need a focused window */ }
   const setSize = () => send('Emulation.setDeviceMetricsOverride', { width: opt.width, height: opt.height, deviceScaleFactor: opt.dpr, mobile: false });
   await setSize();
   const S = {};
