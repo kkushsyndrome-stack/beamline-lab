@@ -53,7 +53,7 @@ clip gets the calmer row of section 5b. `v.onCamMove` is a list of functions cal
 | `v.setLasers({ iso })` | red laser lines where the three planes through the isocentre meet surfaces with `lasers: true` |
 | `v.setField({ src, inv, sad, jaws, leaves, leafW, leafN })` | the light field projected from the source on surfaces with `field: true` |
 | `v.setClip([a, b, c, d])` | cut away where `a x + b y + c z + d > 0` on meshes with `clip: true` |
-| `v.setInset({ rect(w, h), camera(), title })` | a second camera in a corner (the beam's-eye view); nodes with `layer: 'inset'` show only there, `'main'` only in the main view |
+| `v.setInset({ rect(w, h), camera(), title })` | a second camera in a corner (the beam's-eye view); nodes with `layer: 'inset'` show only there, `'main'` only in the main view; neither view's bloom crosses the border (5a) |
 | `v.setCamera(p, animate)`, `v.reset()`, `v.setHome(p)`, `v.zoom(f)` | camera |
 | `v.animate(fn)` | `fn(dt, t)` every frame until it returns something other than `true`; returns a stop function |
 | `v.redraw()`, `v.renderNow()`, `v.project(p)` | draw on the next frame, draw now, a world point in CSS pixels |
@@ -129,6 +129,28 @@ would cover the inset or a label of higher priority moves a row or waits out of 
   chosen by eye (14 Dec 2026) on the room with the beam on during an arc and on the tracks, in both themes, so the beam, the
   lasers and the tracks visibly glow while labels (page elements, never drawn in WebGL) and hardware stay clear. The room's
   beam is brighter while it is on (glow alpha 1.7 during the arc, 0.95 when off, 0.1 in Beam's-eye).
+- **Bloom stays inside the inset.** The main view and the inset share one target (the inset is a scissored rectangle drawn after
+  the main view, and its clear also clears the glow there), so the glow texture holds the main view's glow outside the rectangle
+  and the inset's alone inside it. One blur over all of it would carry glow across the border both ways, so while an inset is on
+  the post path blurs two chains: the main chain, whose input has the rectangle's glow zeroed (colour only; the alpha is the
+  data mask and stays), and a second chain whose input is a copy of the rectangle alone. The composite (a variant compiled on the
+  first frame with an inset, `#define INSET`) picks the bloom per pixel by a test against the rectangle in device pixels:
+  inside it the second chain, outside it the first. Each pixel then depends only on glow of its own side, exactly: removing the
+  main view's glow leaves every pixel inside the inset unchanged, and the converse (`t_gl.mjs`, section 12: 0/255 where 1/255
+  is allowed; the build before the fix leaked 87/255 inwards and 130/255 outwards in the same scene, and a control view with no
+  inset shows the same glow reaching the same pixels by 182/255). The data mask is read from the unchanged mask alpha, so data
+  pixels are exact on both sides of the border. It needs no `OES_draw_buffers_indexed`: the copy is a `blitFramebuffer` of the
+  rectangle and the zeroing a scissored, colour-masked clear. The second chain is limited by a scissor to the rectangle plus six
+  texels of each level (its textures are cleared each frame, so what lies beyond is zero, which is what the border should be: the
+  inset's glow stops at its frame), so it costs little more than the rectangle's share of the blur, plus one full-size clear.
+  Measured on the room with its inset on (1394 x 864 canvas, three runs each, 15 Dec 2026, RTX 4060 Ti, Edge headless): GPU
+  time 3.79 ms before and 3.87 ms after (timer-query mean, +2%); draw plus read-back median 5.4 ms both, 95th percentile 7.3 and
+  7.8 ms. The cost is paid only while an inset is on: a view without one runs the same calls as before (two resolves, one chain,
+  the plain composite; pixel for pixel the same as the build before, checked on a scene with glowing lines, a glow mesh, a lit
+  box and a data patch) and makes none of the following. The second chain's textures (one RGBA8 and one set of levels) and the
+  composite variant are made on the first frame with an inset and kept until the canvas changes size. If they fail (logged once,
+  `BL.gl post composite (inset)`), the view blurs one chain as a view without an inset does, so the glow crosses the border
+  again and nothing else changes.
 - **Tone curve** (`BL.gl.tonemap(rgb)` on the CPU): the identity while the brightest linear channel is at or below 0.9; above,
   a shoulder of the same slope towards 1, hue kept, very bright cores lean to white. White 1.0 shows at 249 of 255.
 - **`data: true`** on a material (volumes are data unless `data: false`): the exact sRGB encoding on both paths, no tone curve,
@@ -163,7 +185,7 @@ would cover the inset or a label of higher priority moves a row or waits out of 
 
 Everything here is added to a view by `BL.gl.view` and is absent without WebGL 2 (no view, so no list, buttons or clip; nothing throws).
 
-- **Objects and picking.** A node made with `pick: { id, name, weak, front }` in its material (or marked later with `v.markPick(node, pick)`)
+- **Objects and picking.** A node made with `pick: { id, name, weak, front, tint, keep }` in its material (or marked later with `v.markPick(node, pick)`)
   belongs to the object `id`; several nodes may share one id. The pointer's ray (`G.screenRay` from the inverse of `v.matrices().vp`)
   is tested on the CPU against the triangles of each pickable mesh in its own space (the box of its geometry first), and, for lines,
   against the segments in screen space (7 px). `weak`: picked only where nothing else is (the beam's glow, the slab the tracks lie
@@ -174,7 +196,9 @@ Everything here is added to a view by `BL.gl.view` and is absent without WebGL 2
   object (a warm rim and a lift of its light, `node.hl` 0 to 1, in the lit, glow and line shaders on both paths); a click selects
   (a lift of 0.5); a click on nothing clears. A press that moves more than 5 px, a second finger or Shift is not a click, so
   dragging the camera never selects; a tap selects. **Data surfaces (`data: true`) are picked and listed but never tinted**,
-  and nothing translucent is drawn over them (5a). `pick.tint: false`: never tinted either (an object under translucent data).
+  and nothing translucent is drawn over them (5a). `pick.tint: false`: never tinted either (an object under translucent data). `pick.keep(point) -> bool`: a mesh hit is dropped when it
+  returns false (a throw keeps it); it is how a view that cuts parts out with a texture or fades them keeps picking honest (the planning
+  view's slice plane drops hits in the cut-out corners).
   `v.hovered()`, `v.selected()`, `v.select(id, { frame })`, `v.hover(id)`, `v.frameObject(id)`, `v.on('select' | 'hover', fn)`.
 - **The object list.** `v.enableObjects({ units, format(p, obj), axes, frame, open })` puts a collapsed `<details class="gl-objs">`
   "Objects in the scene" after the view: one button per object with name, position (the centre of its nodes' boxes, or
@@ -210,7 +234,7 @@ Everything here is added to a view by `BL.gl.view` and is absent without WebGL 2
 - Tests: `tools/t_gl.mjs` checks the ray, box, unprojection, clip-plane and format maths and the fallback in Node, and in a
   browser the hover, click, drag, list, menus, viewpoints (Beam's-eye through a click, Tab and a key), clips and their streams on
   the room (both paths) and the tracks, the toolbar's single row, and that hovering or selecting the water leaves the relief's
-  pixels unchanged.
+  pixels unchanged. The other three views have theirs in section 6 and the browser tier of section 7.
 
 ## 6. The views built on it
 
@@ -223,6 +247,43 @@ Five views use the kit: the treatment room, the planning dose view, the CT volum
 | CT simulator, panel "The phantom in 3D" | MIP or composite ray marching; the window is the transfer function; cut planes; the scanned slice marked | the phantom's shapes at the CT numbers the scanner model predicts for each material (`expectedHU`) |
 | Proton and ion lab, tab "Tracks in 3D" (`#particles-tracks`) | the engine's tracks (protons and electrons glowing, photons dashed), replay in the engine's order, depth fade, relief of the energy deposited | `W.trace` of the engine for the first histories; `W.edep` of many more |
 | MR physics lab, part "Spins and signal" (`#mrphys-spins`, `#mrphys-spins-3d`; `src/mods/mrphys_spins.js`, `make3d` and `update3d`) | the fan of isochromats as lines from the origin with dots at their tips, the net magnetisation as an amber arrow with its label, the path of its tip, B1 as an arrow while a pulse is on, a disc and axes; the frame is the rotating or the laboratory one, and Play, step and speed drive it | the engine's Bloch simulation (`BL.mr.runner`, set up by `BL.mr.spins.plan`): a drawn subset of the simulated isochromats, their mean as the net magnetisation; nothing is drawn that the engine did not compute |
+
+### What the three later views offer (graphics slice 2, 15 Dec 2026)
+
+- **Planning dose view** (`src/mods/tps_3d.js`; pure text in `BL.tps3d`: `posText`, `structId`, `structState`, `bodyState`, `beamState`,
+  `shellState`, `planeState`, `texel`). Objects: `plane` (the slice plane), `body`, `struct-<name>`, `beam-N` (the glow meshes, `weak`), and
+  `iso-<level>` (data, so never tinted). Each entry states real numbers: a structure's kind, its area in the slice and the highest
+  dose in it as a percentage of the reference; a beam's gantry angle (IEC 61217), field, MU and energy; a surface's level in % and
+  cGy. Positions are in the page's slice frame (x to the right and y down from the slice's top left corner, z along the couch from the
+  middle), as the 2D picture and the beams' isocentre fields give them, and the list's sentence says so. The body and the structures
+  are `tint: false` (they lie over or under translucent data), so their hover shows in the list and the labels, not as a tint. The plane
+  is picked with `keep` (not in the texture's cut-out corners). Viewpoints: Front (along the couch, as the 2D slice), Side, Top. No
+  clip (Save stays a picture button). The slice texture's alpha is 255 (it was 240): a canvas keeps colour premultiplied, so 240
+  moved texels by 1 to 2 levels; the opaque pass reads alpha only for the cut-out, so nothing looks different. Page beam selection is
+  unchanged (it is inline in `tps.js`).
+- **CT volume** (`src/mods/ct.js`, `vol3dMount`; pure text in `BL.ct.vol3dText`). Objects: `phantom` (virtual: rendering, window), `slice` (the
+  amber outline lines, picked), `cut` (virtual: the cut plane), `box` (the scan field's lines, `weak`). **The volume is ray marched, so it
+  has no surface to pick**: a click on it picks nothing, the list says so, and its entry is a virtual one. Viewpoints Front, Side, Top.
+  No clip.
+- **MR spins** (`src/mods/mrphys_spins.js`, `make3d`, `update3d`, `access3d`; pure text in `BL.mrSpins3d`). Objects: `net` (line and cone head),
+  `fan` (the isochromat lines), `b1` (listed always, state "off: no RF pulse now"; its nodes are hidden then so it cannot be picked),
+  `trace` (the tip's path), `frame` (disc and axes, `weak`). Positions are the magnetisation as a fraction of its equilibrium value,
+  Mx, My, Mz in the laboratory frame and Mx', My', Mz in the rotating one (physics axes, mapped back from the view's by `G3`); the view has
+  no lengths and its sentence says so. The points at the isochromats' tips and the labels are not picked. Viewpoints: Front, Side and Top
+  (pitch 89, looking down B0, so the disc is the 2D transverse plane; the camera's pitch limit was raised from 85 to 89 for it); the page's
+  own camera (yaw 120) stays the default and Reset view. A clip records Play from the start to the end of the sequence (the speed
+  as set), through `BL.save` as `spins-and-signal.webm`.
+- **Colour on every view.** The browser tier (section 7) puts a flat `data: true` patch of a known colour of the dose map beside a bright
+  glowing strip into each of the five real views, on both paths, and reads it back. Measured (15 Dec 2026, Edge headless, 1280 px): the data
+  patches differ from their exact sRGB value by 0/255 on all five views and both paths; the unmarked patch of the same colour differs by 49
+  to 51/255 on the default path (so the test can fail) and by 1/255 on `?glbasic`, which has no bloom. The planning view's slice texels equal
+  the CT grey washed with `BL.ui.colormap('dose')` (0.5 level, rounding), and the plane seen straight on shows them within 0.6/255 at eight
+  places (with the translucent isodose surfaces drawn over it a pixel shows their mix, by design); isodose-surface and plane pixels beside
+  the beams' glow are unchanged by 0/255 when the bloom is switched off, or the body or a structure is hovered or selected, and equal on the two
+  paths within 1/255. The CT volume's pixels equal `BL.gl.march` over the background within 1/255 (the value `s + (1 - s)` times the
+  background in maximum-intensity mode); a glowing strip beside a fully opaque pixel changes it by 0/255. **Not exact:** a half-transparent
+  volume pixel takes the bloom of a strong neighbour in proportion to its transparency on the default path (54/255 at 0.52 beside six stacked
+  strips), because the volume's mask alpha is blended like its colour; nothing in the CT view glows, so nothing there ever blooms (a check).
 
 ## 7. Testing and checking
 
@@ -237,6 +298,7 @@ the view falls back to null).
 The Node tests have no WebGL, so the pictures and the colour are checked in a real browser (Edge or Chrome, found by `tools/browser.mjs`; set `BL_BROWSER` to choose one; when none is found the checks skip with a note).
 
 - `node tools/t_gl.mjs --browser` builds the page if it is older than the kit's sources, then checks that data colours (`data: true`) reach the canvas unchanged beside a bright glowing beam (largest difference 2/255 allowed, and an unmarked patch must differ so the check can fail), on the default and the `?glbasic` path, after a lost and restored context, and the scene access and clips of the room and the tracks. `node tools/t_gl.mjs` runs it as a child.
+- `node tools/t_gl.mjs --browser-views` (also a child of the full run, about 3 minutes): the colour patch test of section 6 on all five views on both paths, and the scene access of the planning view, the CT volume and the MR spins: the list, viewpoints, picking, one-row toolbar, the plane's texels, bloom on and off, hover and selection leaving data unchanged, the volume against `BL.gl.march`, and the MR clip saved through `BL.save`. The Node tier tests the pure text functions of the three views and `pick.keep`.
 - `tools/browser.mjs` drives the browser over the DevTools protocol with Node's built-ins (no package). Its commands are `shot`, `frames`, `errors` and `probe`; its functions (`launch`, `openView`, `waitView`, `canvasPixels`, `frameTimes`) and the steps that reach each of the five views (`VIEWS`) are described in its header.
 - `tools/feature_probe.html` opens from disk and lists what the browser offers for the graphics (WebGL 2, float colour buffers, multisampling, the timer query, recording); `node tools/browser.mjs probe` prints it.
 - Frame times: `node tools/browser.mjs frames <view>`, or `?fps` in the address for the kit's own meter (`view.stats()`). The before and after figures of the upgrade are in `briefs/graphics_baseline/`.

@@ -598,24 +598,58 @@
     if (!G || !G.supported()) return null;
     const v = G.view(holder, { id: P + '-3d', aspect: 0.72, minH: 260, maxH: 520, dprMax: 2, radius: 1.7, label: 'Magnetisation in 3D',
       // yaw 120: x' comes towards the viewer and to the left, y' goes to the right, z (B0) is up, as in the 2D view
-      camera: { target: [0, 0.05, 0], dist: 4.6, yaw: 120, pitch: 20, fov: 36, minDist: 2, maxDist: 10, minPitch: -60, maxPitch: 85 } });
+      camera: { target: [0, 0.05, 0], dist: 4.6, yaw: 120, pitch: 20, fov: 36, minDist: 2, maxDist: 10, minPitch: -60, maxPitch: 89 } });
     if (!v) return null;
     const geo = G.geo, dim = G.col('--screen-dim'), s = G.segs(), circ = f => { const o = []; for (let k = 0; k < 96; k++) { const a = 2 * Math.PI * k / 96; o.push(G3(f(a))); } return o; };
-    v.mesh(geo.cylinder(1, 1, 0.004, 72), { color: '--ss1', alpha: 0.08, mode: 'flat', cull: false, order: 1 });
+    const FR = { id: 'frame', name: 'Axes and disc', weak: true };          // the frame is picked only where nothing else is
+    v.mesh(geo.cylinder(1, 1, 0.004, 72), { color: '--ss1', alpha: 0.08, mode: 'flat', cull: false, order: 1, pick: FR });
     s.path(circ(a => [Math.cos(a), Math.sin(a), 0]), dim, 0.8, 1.3, true);
     s.path(circ(a => [Math.cos(a), 0, Math.sin(a)]), dim, 0.22, 1, true);
     s.path(circ(a => [0, Math.cos(a), Math.sin(a)]), dim, 0.22, 1, true);
     s.add(G3([-1.25, 0, 0]), G3([1.25, 0, 0]), dim, 0.7, 1.3); s.add(G3([0, -1.25, 0]), G3([0, 1.25, 0]), dim, 0.7, 1.3); s.add(G3([0, 0, -1.25]), G3([0, 0, 1.35]), dim, 0.7, 1.3);
-    v.lines(s.done(), {});
+    v.lines(s.done(), { pick: FR });
+    // an empty line (nothing to draw yet) is hidden, so it is not picked at the origin; the arrow heads are picked with their lines
     const empty = () => G.segs().add([0, 0, 0], [0, 0, 1e-6], [0, 0, 0], 0, 1).done();
-    const g = { v: v, fan: v.lines(empty(), {}), trace: v.lines(empty(), {}), net: v.lines(empty(), {}), b1: v.lines(empty(), {}),
+    const pk = (id, name) => ({ id: id, name: name });
+    const g = { v: v, fan: v.lines(empty(), { pick: pk('fan', 'Isochromat fan') }), trace: v.lines(empty(), { pick: pk('trace', 'Path of the tip') }), net: v.lines(empty(), { pick: pk('net', 'Net magnetisation') }), b1: v.lines(empty(), { pick: pk('b1', 'B1 field') }),
       tips: v.points(G.pts().add([0, 0, 0], [0, 0, 0], 0, 1).done(), {}),
-      head: v.mesh(geo.cone(0.06, 0.17, 20), { color: '--lamp', emit: '--lamp', emitK: 0.3, spec: [0.3, 30] }),
-      b1head: v.mesh(geo.cone(0.05, 0.14, 16), { color: '--ss2', emit: '--ss2', emitK: 0.3 }),
+      head: v.mesh(geo.cone(0.06, 0.17, 20), { color: '--lamp', emit: '--lamp', emitK: 0.3, spec: [0.3, 30], pick: pk('net', 'Net magnetisation') }),
+      b1head: v.mesh(geo.cone(0.05, 0.14, 16), { color: '--ss2', emit: '--ss2', emitK: 0.3, pick: pk('b1', 'B1 field') }),
       lx: v.label('x′', G3([1.4, 0, 0]), { class: 'dim' }), ly: v.label('y′', G3([0, 1.4, 0]), { class: 'dim' }), lz: v.label('z, along B0', G3([0, 0, 1.5]), { class: 'dim' }),
       lm: v.label('M', [0, 1, 0], { class: 'lamp' }) };
+    for (const k of ['fan', 'trace', 'net', 'b1']) g[k].show(false);
     g.b1head.show(false);
+    access3d(v, g);
     return g;
+  }
+  // the words of the 3D view's object list (pure: tests call them). The scene has no lengths: positions are the magnetisation
+  // (a fraction of its equilibrium value) in the frame shown. A view point (x, y up, z towards the viewer) is physics (x, -z, y).
+  const P3 = q => [q[0], -q[2], q[1]];
+  const MR3 = BL.mrSpins3d = {
+    toPhys: P3,
+    mText: (q, lab) => 'M' + (lab ? 'x' : 'x′') + ' ' + fmt.fix(q[0], 2) + ', M' + (lab ? 'y' : 'y′') + ' ' + fmt.fix(q[1], 2) + ', Mz ' + fmt.fix(q[2], 2),
+    net: (net, lab) => '|Mxy| ' + fmt.fix(Math.hypot(net[0], net[1]), 2) + ', Mz ' + fmt.fix(net[2], 2) + ', ' + (lab ? 'laboratory' : 'rotating') + ' frame',
+    fan: n => n + ' isochromats drawn; the net magnetisation is the mean of all those simulated, not only of these',
+    b1: (b1, lab) => (b1 ? 'on, ' + fmt.fix(Math.atan2(b1[1], b1[0]) / D2R, 0) + '° from ' + (lab ? 'x' : 'x′') + ' in the transverse plane' : 'off: no RF pulse now'),
+    trace: (n, on) => (on ? 'path of the tip of M, ' + n + ' points so far' : 'switched off in the settings'),
+    frame: lab => (lab ? 'laboratory frame: x and y fixed, z along B0' : 'rotating frame: x′ and y′ turn at the Larmor frequency, z along B0')
+  };
+  // scene access: the parts that can be picked, the list in the page, the viewpoints and a clip of Play
+  function access3d(v, g) {
+    const D = () => (V && V.disp) || null, lab = () => !!(D() && D().lab), mf = p => MR3.mText(P3(p), lab());
+    v.objectInfo('net', { name: 'Net magnetisation', position: () => (D() ? G3(D().net) : [0, 0, 0]), format: mf, state: () => (D() ? MR3.net(D().net, lab()) : '') });
+    v.objectInfo('fan', { name: 'Isochromat fan', position: () => { const d = D(); if (!d || !d.iso.length) return [0, 0, 0]; const m = [0, 0, 0]; for (const q of d.iso) for (let a = 0; a < 3; a++) m[a] += q[a] / d.iso.length; return G3(m); }, format: mf, state: () => (D() ? MR3.fan(D().iso.length) : '') });
+    v.objectInfo('b1', { name: 'B1 field', position: () => (D() && D().b1 ? G3([D().b1[0] * 1.2, D().b1[1] * 1.2, 0]) : [0, 0, 0]), format: () => (D() && D().b1 ? 'along ' + (lab() ? 'x ' : 'x′ ') + fmt.fix(D().b1[0], 2) + ', ' + (lab() ? 'y ' : 'y′ ') + fmt.fix(D().b1[1], 2) : 'no direction: off'), state: () => MR3.b1(D() && D().b1, lab()) });
+    v.objectInfo('trace', { name: 'Path of the tip', position: () => (D() ? G3(D().net) : [0, 0, 0]), format: mf, state: () => MR3.trace(D() ? D().trace.length : 0, !!(V && V.view.trace)) });
+    v.objectInfo('frame', { name: 'Axes and disc', position: () => [0, 0, 0], format: () => 'origin: M = 0', state: () => MR3.frame(lab()) });
+    const home = () => ({ target: v.home.target.slice(), dist: v.home.dist });
+    v.presets([{ id: 'front', label: 'Front', sub: 'Along y′, B0 up', title: 'Look along the y axis: x to the right, B0 up', camera: () => Object.assign(home(), { yaw: 0, pitch: 0 }) },
+      { id: 'side', label: 'Side', sub: 'Along x′, B0 up', title: 'Look along the x axis: y to the right, B0 up', camera: () => Object.assign(home(), { yaw: 90, pitch: 0 }) },
+      { id: 'top', label: 'Top', sub: 'Down B0, the transverse plane', title: 'Look down B0 at the transverse plane, as the 2D view shows it', camera: () => Object.assign(home(), { yaw: 0, pitch: 89 }) }]);
+    // the clip is Play from the start to the end of the sequence, at the speed set; it runs even under reduced motion because the person asked for it
+    v.clipSource({ seconds: 90, fps: 30, file: 'spins-and-signal', title: 'Record Play from the start to the end and save it', check: () => (V && V.ready ? null : 'The simulation is still being computed.'),
+      start: () => { pause(); seekP(0); V.playing = true; V.lastTs = 0; V.playBtn.setLabel('Pause'); V.playBtn.setPressed(true); V.ctx.frame(tick); }, isDone: () => !V || !V.playing, stop: () => { if (V && V.playing) pause(); } });
+    v.enableObjects({ frame: false, format: mf, axes: 'This view has no lengths. Positions are the magnetisation as a fraction of its equilibrium value: Mx′, My′ in the rotating frame (Mx, My in the laboratory frame), Mz along B0, as in the 2D transverse plane. Isochromats are picked by their lines, the net magnetisation by its arrow.' });
   }
   function headM(tip, len) {
     const m4 = BL.gl.m4, v3 = BL.gl.v3, d = v3.norm(tip), ref = Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], a = v3.norm(v3.cross(d, ref)), b = v3.cross(a, d);
@@ -626,19 +660,19 @@
     const fan = G.segs(), tips = G.pts();
     for (const q of D.iso) { const p = G3(q); fan.add(o, p, cI, 0.7, 1.5); tips.add(p, cI, 0.9, 6); }
     if (!D.iso.length) fan.add(o, [0, 0, 1e-6], cI, 0, 1);
-    g.fan.setData(fan.done()); g.tips.setData(tips.done());
+    g.fan.setData(fan.done()); g.tips.setData(tips.done()); g.fan.show(D.iso.length > 0);
     const tip = G3(D.net), L = Math.hypot(tip[0], tip[1], tip[2]), net = G.segs();
     if (L > 0.02) { const d = G.v3.scale(tip, 1 / L), end = G.v3.sub(tip, G.v3.scale(d, Math.min(0.17, L) * 0.6)); net.add(o, end, cN, 1, 4.5); g.head.setM(headM(tip, 0.17)); g.head.show(true); }
     else { net.add(o, [0, 0, 1e-6], cN, 0, 1); g.head.show(false); }
-    g.net.setData(net.done());
+    g.net.setData(net.done()); g.net.show(L > 0.02);
     g.lm.move(G.v3.add(tip, [0, 0.12, 0])).show(L > 0.05);
     const tr = G.segs();
     if (D.trace.length > 1) tr.path(D.trace.map(G3), cT, 0.85, 2); else tr.add(o, [0, 0, 1e-6], cT, 0, 1);
-    g.trace.setData(tr.done());
+    g.trace.setData(tr.done()); g.trace.show(D.trace.length > 1);
     const b1 = G.segs();
     if (D.b1) { const p = G3([D.b1[0] * 1.2, D.b1[1] * 1.2, 0]); b1.add(o, G.v3.scale(p, 0.9), cB, 1, 3); g.b1head.setM(headM(p, 0.14)); g.b1head.show(true); }
     else { b1.add(o, [0, 0, 1e-6], cB, 0, 1); g.b1head.show(false); }
-    g.b1.setData(b1.done());
+    g.b1.setData(b1.done()); g.b1.show(!!D.b1);
     g.lx.set(D.lab ? 'x' : 'x′'); g.ly.set(D.lab ? 'y' : 'y′');
   }
 

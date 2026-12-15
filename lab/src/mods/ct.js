@@ -1260,6 +1260,14 @@
   }
   // what the window does to a CT number in the 3D view: 0 below the window (clear), 1 above it (opaque, white)
   const tfOf = (hu, st) => Math.max(0, Math.min(1, (hu - (st.wl - st.ww / 2)) / Math.max(1, st.ww)));
+  // the words of the 3D view's object list (pure: tests call them); c: { phantom (name), mode, wl, ww, slice (mm), sfov, len, clip, pos }
+  const f1v = x => fmt.fix(x, 1);
+  const vol3dText = {
+    phantom: c => c.phantom + ', ' + (c.mode === 'mip' ? 'maximum intensity projection' : 'composite rendering') + ', window ' + Math.round(c.ww) + ' HU at ' + Math.round(c.wl) + ' HU',
+    slice: c => 'thickness ' + f1v(c.slice) + ' mm, centred at z 0 cm (the scan position)',
+    cut: c => (c.clip === 'transverse' ? 'transverse plane at z ' + f1v(c.pos) + ' cm: the part nearer the feet is cut away' : c.clip === 'coronal' ? 'coronal plane at y ' + f1v(c.pos) + ' cm: the anterior part is cut away' : c.clip === 'sagittal' ? 'sagittal plane at x ' + f1v(c.pos) + ' cm: the right of the image is cut away' : 'none: nothing is cut away'),
+    box: c => 'field of view ' + f1v(c.sfov) + ' × ' + f1v(c.sfov) + ' cm, ' + f1v(c.len) + ' cm long along the couch'
+  };
   // the thorax tumour: a 3 cm sphere of muscle-like tissue in the right lung (the model's own shape)
   const TUMOUR = { x: -7.5, y: 1, z: 0, r: 1.5 };
   function vol3dMount(wb) {
@@ -1273,7 +1281,21 @@
     box.appendChild(foot);
     const M = { v: v, el: panel, key: '', used: { mip: S.mode === 'mip' } };
     if (!v) { box.insertBefore(BL.gl ? BL.gl.note('This browser does not offer WebGL 2, so there is no 3D view; the image above is the scan.', { id: 'ct-3d-nogl' }) : h('p', { text: '3D view not available.' }), foot); bar.hidden = true; }
-    else for (const b of v.tools('ct-3d', 'ct-phantom-3d.png')) bar.appendChild(b);
+    else { access(); for (const b of v.tools('ct-3d', 'ct-phantom-3d.png')) bar.appendChild(b); }
+    // scene access: the scan field and the scanned slice can be picked (they are lines); the volume is ray-marched, there are no
+    // triangles to hit, so it is listed (with its rendering and window) but not picked. Nothing animates: Save stays a picture.
+    function access() {
+      const T = BL.ct.vol3dText, now = () => ({ phantom: PH[V.st.phantom] ? PH[V.st.phantom].name : V.st.phantom, mode: S.mode, wl: V.st.wl, ww: V.st.ww, slice: V.st.slice, sfov: V.st.sfov, len: VOL.len, clip: S.clip, pos: S.pos, slab: S.slab });
+      v.objectInfo('phantom', { name: 'Phantom (volume)', virtual: true, position: () => [0, 0, 0], state: () => T.phantom(now()) });
+      v.objectInfo('slice', { name: 'Scanned slice', state: () => T.slice(now()) });
+      v.objectInfo('cut', { name: 'Cut plane', virtual: true, visible: () => true, position: () => (S.clip === 'transverse' ? [0, 0, S.pos] : S.clip === 'coronal' ? [0, S.pos, 0] : S.clip === 'sagittal' ? [S.pos, 0, 0] : [0, 0, 0]), state: () => T.cut(now()) });
+      v.objectInfo('box', { name: 'Scan field', state: () => T.box(now()) });
+      const home = () => ({ target: v.home.target.slice(), dist: v.home.dist });
+      v.presets([{ id: 'front', label: 'Front', sub: 'Along the couch, as the axial image', title: 'Look along the couch from the feet: the phantom as the axial image shows it', camera: () => Object.assign(home(), { yaw: 0, pitch: 0 }) },
+        { id: 'side', label: 'Side', sub: 'Across the couch, from the right of the image', title: 'Look across the couch from the right of the axial image', camera: () => Object.assign(home(), { yaw: 90, pitch: 0 }) },
+        { id: 'top', label: 'Top', sub: 'Down onto the phantom from above', title: 'Look down onto the phantom from above', camera: () => Object.assign(home(), { yaw: 0, pitch: 89 }) }]);
+      v.enableObjects({ units: 'cm', format: p => 'x ' + fmt.fix(p[0], 1) + ', y ' + fmt.fix(p[1], 1) + ', z ' + fmt.fix(p[2], 1) + ' cm', axes: 'Positions are in centimetres from the centre of the scanned slice: x to the right and y up (anterior) as in the axial image, z along the couch. The volume is drawn by ray marching, so it has no surface to click: use the list for it. The amber slice outlines and the grey scan field can be picked.' });
+    }
     function buildCtl() {
       BL.clear(ctl);
       ctl.appendChild(U.seg({ id: 'ct-3d-mode', label: 'Rendering', size: 'small', items: [['composite', 'Composite'], ['mip', 'Maximum intensity']], value: S.mode, onChange: m => { S.mode = m; if (m === 'mip') M.used.mip = true; save3(); apply(); } }));
@@ -1300,8 +1322,10 @@
         const bx = G3.segs(), dim = G3.col('--screen-dim'), L = VOL.len / 2;
         for (const a of [[-R, -R], [R, -R], [R, R], [-R, R]]) bx.add([a[0], a[1], -L], [a[0], a[1], L], dim, 0.5, 1);
         for (const z of [-L, L]) bx.path([[-R, -R, z], [R, -R, z], [R, R, z], [-R, R, z]], dim, 0.5, 1, true);
-        if (M.slab) M.slab.setData(sg.done()); else M.slab = v.lines(sg.done(), { depthTest: false });
-        if (M.box) M.box.setData(bx.done()); else M.box = v.lines(bx.done(), {});
+        // the outlines are lines: picked within 7 px; the slice's outline is left out of the scene (and the list) while it is not marked
+        if (!S.slab) { if (M.slab) { M.slab.remove(); M.slab = null; } }
+        else if (M.slab) M.slab.setData(sg.done()); else M.slab = v.lines(sg.done(), { depthTest: false, pick: { id: 'slice', name: 'Scanned slice' } });
+        if (M.box) M.box.setData(bx.done()); else M.box = v.lines(bx.done(), { pick: { id: 'box', name: 'Scan field', weak: true } });
         if (!M.lab) { M.lab = v.label('Scanned slice', [R, R, 0], { class: 'lamp', align: 'left', dx: 6, priority: 3 }); M.labA = v.label('Anterior', [0, R, -L], { class: 'dim', priority: 1 }); M.labF = v.label('Along the couch', [R, -R, L], { class: 'dim', align: 'left', priority: 1 }); }
         M.lab.move([R, R, 0]); M.lab.show(S.slab); M.labA.move([0, R, -L]); M.labF.move([R, -R, L]);
         v.setLabel('The ' + (PH[s.phantom] || PH.water).name.toLowerCase() + ' in 3D, ' + (S.mode === 'mip' ? 'maximum intensity projection' : 'composite rendering') + ', window ' + Math.round(s.ww) + ' HU at ' + Math.round(s.wl) + ' HU' + (clip ? ', cut ' + S.clip : '') + '.');
@@ -1339,7 +1363,7 @@
     stars: ['Tumour in view, lung cleared', 'With a soft-tissue window that keeps tissue grey, not white', 'Compared with a maximum intensity projection'] });
 
   BL.views.ct = { enter: enter, leave: leave };
-  BL.ct = { volume: volumeOf, tfOf: tfOf, VOL: VOL, project: project, reconstruct: reconstruct, hu: hu, scan: scan, projector: projector, reconstructor: reconstructor, applyNoise: applyNoise, spectrum: spectrum, expectedHU: expectedHU, red: red, density: density,
+  BL.ct = { volume: volumeOf, tfOf: tfOf, vol3dText: vol3dText, VOL: VOL, project: project, reconstruct: reconstruct, hu: hu, scan: scan, projector: projector, reconstructor: reconstructor, applyNoise: applyNoise, spectrum: spectrum, expectedHU: expectedHU, red: red, density: density,
     phantom: phantom, profile: profile, wire: wire, fitCurve: fitCurve, redOf: redOf, predictedCurve: predictedCurve, ctdi: ctdi, CTDI100: CTDI100, CTDI_REF: CTDI_REF, bowtie: bowtieT, MATERIALS: MDEF, KERNELS: KERNELS, PHANTOMS: PH, PRESETS: PRESETS, state: () => V,
     own: { image: ownImage, autoCentre: autoCentre, uniformity: uniformity, mtf: ownMtf, calibrate: calibrate, noiseMap: noiseMap, sample: samplePhantom, SAMPLE: SAMPLE, data: OWN, clear: clearOwn } };
 })();
