@@ -502,6 +502,7 @@
    "The apron protects the trunk but not the eyes, which is why the eyes need separate protection and a dosimeter near them."
   ],
   "ans": "(a) 92 h; (b) 138 mSv per year; (c) reduction factor 6.9 (transmission 0.145); (d) 5.5 mSv per year",
+  "num": [{ "label": "(a)", "v": "92", "unit": "h" }, { "label": "(b)", "v": "138", "unit": "mSv" }, { "label": "(c)", "v": "6.9", "unit": "" }, { "label": "(d)", "v": "5.5", "unit": "mSv" }],
   "x": "Common mistakes: treating the apron as protecting the eyes; using minutes for hours; applying the limit of 20 mSv as a single-year limit without the five-year average and the 50 mSv single-year provision."
  },
  {
@@ -519,6 +520,7 @@
    "Advice: restrict close contact for about 4 days; after that, occupancy 0.5 keeps the dose to 1 mSv or less. At occupancy 0.25 no restriction on this basis is needed."
   ],
   "ans": "(a) 173 h; (b) 0.87 mSv; (c) 1.73 mSv; (d) about 4 days",
+  "num": [{ "label": "(a)", "v": "173", "unit": "h" }, { "label": "(b)", "v": "0.87", "unit": "mSv" }, { "label": "(c)", "v": "1.73", "unit": "mSv" }, { "label": "(d)", "v": "4", "unit": "days" }],
   "x": "Common mistakes: using the physical half-life (8.02 d) instead of the effective half-life; forgetting the factor of 24 between days and hours; ignoring the occupancy factor, which is the largest uncertainty in the estimate."
  },
  {
@@ -535,6 +537,7 @@
    "Comment: the real shield would be thicker in some directions and the build-up and scatter would add to the distance, so the boundary is confirmed by survey."
   ],
   "ans": "(a) 203.5 mGy/h; (b) 165 m; (c) 29 m; (d) 17.7 s",
+  "num": [{ "label": "(a)", "v": "203.5", "unit": "mGy/h" }, { "label": "(b)", "v": "165", "unit": "m" }, { "label": "(c)", "v": "29", "unit": "m" }, { "label": "(d)", "v": "17.7", "unit": "s" }],
   "x": "Common mistakes: entering the activity in TBq in a constant expressed per GBq; confusing mSv/h with µSv/h in the boundary calculation (a factor of about 32 in distance); applying the shield factor to the distance instead of the rate."
  },
  {
@@ -552,6 +555,7 @@
    "A check of C at two points across the stream tests mixing, and the injection record gives the decay correction time."
   ],
   "ans": "(a) 100.1 kBq/mL; (b) 12.0 m<sup>3</sup>/min (0.200 m<sup>3</sup>/s); (c) 240 MBq; (d) +11%",
+  "num": [{ "label": "(a)", "v": "100.1", "unit": "kBq/mL" }, { "label": "(b)", "v": "12.0", "unit": "m<sup>3</sup>/min" }, { "label": "(c)", "v": "240", "unit": "MBq" }, { "label": "(d)", "v": "+11", "unit": "%" }],
   "x": "Common mistakes: forgetting the decay correction between the calibration and the injection (a factor of 2 here); mixing mL and m<sup>3</sup>; using the concentration before the tracer has mixed across the channel."
  },
  {
@@ -569,6 +573,7 @@
    "The shield is well justified, but the dose of installing and removing it, and the waste it makes, must still be counted."
   ],
   "ans": "(a) 60 person-mSv; (b) 19.4 person-mSv; (c) 40.6 person-mSv saved; (d) 2.0 h and 8.3 h; (e) about 9 h",
+  "num": [{ "label": "(a)", "v": "60", "unit": "person-mSv" }, { "label": "(b)", "v": "19.4", "unit": "person-mSv" }, { "label": "(c)", "v": "40.6", "unit": "person-mSv" }, { "label": "(d)", "v": "2.0", "unit": "h" }, { "label": "(d)", "v": "8.3", "unit": "h" }, { "label": "(e)", "v": "9", "unit": "h" }],
   "x": "Common mistakes: leaving the installation dose out; ignoring the dose from removal; assuming that a lower collective dose also means lower individual doses (check each worker)."
  },
  {
@@ -586,6 +591,7 @@
    "Other nuclides in the aluminium (and its impurities) would remain, so the cooling is confirmed by a survey before work."
   ],
   "ans": "(a) 3.75 GBq; (b) 1.24 GBq; (c) 2.18 mGy/h; (d) 121 h (about 5 days)",
+  "num": [{ "label": "(a)", "v": "3.75", "unit": "GBq" }, { "label": "(b)", "v": "1.24", "unit": "GBq" }, { "label": "(c)", "v": "2.18", "unit": "mGy/h" }, { "label": "(d)", "v": "121", "unit": "h" }],
   "x": "Common mistakes: using the saturation activity R instead of R(1 − e<sup>−λt</sup>); forgetting that 30 h is two half-lives, not 30 days; using 0.5 m without squaring."
  }
 ]

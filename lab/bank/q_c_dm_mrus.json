@@ -514,6 +514,7 @@
    "T2-weighted ratio B/A = 0.601/0.200 = 3.0, so the CSF-like tissue is bright."
   ],
   "ans": "T1-weighted: A = 0.328, B = 0.117 (A is 2.8 times brighter; B appears dark). T2-weighted: A = 0.200, B = 0.601 (B is 3.0 times brighter; B appears bright).",
+  "num": [{"label": "", "v": "0.328", "unit": ""}, {"label": "", "v": "0.117", "unit": ""}, {"label": "", "v": "0.200", "unit": ""}, {"label": "", "v": "0.601", "unit": ""}],
   "x": "Common mistakes: using seconds and milliseconds together, forgetting the proton-density factor, or expecting the T2-weighted TR of 4000 ms to be fully long compared with the CSF T1 (it is only 1 T1, so B is not fully recovered, which is why TRs are often longer for CSF)."
  },
  {
@@ -533,6 +534,7 @@
    "With a turbo factor of 8 the time is 230/8 = 29 s."
   ],
   "ans": "Read gradient 5.0 mT/m; pixels 0.94 mm x 1.25 mm; fat shift 1.1 pixels at 1.5 T and 2.2 pixels at 3 T; slice thickness 2.35 mm; scan time 230 s (3 min 50 s), or 29 s with an echo-train length of 8.",
+  "num": [{"label": "", "v": "5.0", "unit": "mT/m"}, {"label": "", "v": "0.94", "unit": "mm"}, {"label": "", "v": "1.25", "unit": "mm"}, {"label": "", "v": "1.1", "unit": "pixels"}, {"label": "", "v": "2.2", "unit": "pixels"}, {"label": "", "v": "2.35", "unit": "mm"}, {"label": "", "v": "230", "unit": "s"}, {"label": "", "v": "29", "unit": "s"}],
   "x": "Common mistakes: dividing the bandwidth by the matrix twice, using the phase matrix for the frequency pixel, and forgetting that the number of averages multiplies the scan time. The chemical shift in hertz is proportional to the field; the shift in pixels depends on the bandwidth per pixel."
  },
  {
@@ -550,6 +552,7 @@
    "Enhancement = (0.6671 - 0.3935)/0.3935 = 0.696, that is 69.6 per cent."
   ],
   "ans": "T1 after contrast = 455 ms; signal rises from 0.393 to 0.667 of the proton density, an enhancement of 70 per cent.",
+  "num": [{"label": "", "v": "455", "unit": "ms"}, {"label": "", "v": "0.393", "unit": ""}, {"label": "", "v": "0.667", "unit": ""}, {"label": "", "v": "70", "unit": "per cent"}],
   "x": "Common mistakes: adding the contrast term to T1 in milliseconds instead of adding it to the relaxation rate, mixing mmol/L and mol/L, and forgetting that T2 also shortens, so very high concentrations reduce the signal again."
  },
  {
@@ -567,6 +570,7 @@
    "With flip angles halved the SAR returns to 2.0 W/kg, and doubling TR halves the number of pulses per second, giving about 1.0 W/kg (image contrast and scan time change)."
   ],
   "ans": "SAR = 2.0 W/kg, SED = 960 J/kg, temperature rise below 0.27 K without heat loss; at 3 T about 8 W/kg; halving the flip angles gives 2.0 W/kg again, and doubling TR as well gives about 1.0 W/kg.",
+  "num": [{"label": "", "v": "2.0", "unit": "W/kg"}, {"label": "", "v": "960", "unit": "J/kg"}, {"label": "", "v": "0.27", "unit": "K"}, {"label": "", "v": "8", "unit": "W/kg"}, {"label": "", "v": "2.0", "unit": "W/kg"}, {"label": "", "v": "1.0", "unit": "W/kg"}],
   "x": "Common mistakes: using the flip angle linearly (SAR depends on its square), forgetting that SAR is a rate and SED an energy, and scaling SAR linearly with the field instead of with its square. Changed flip angles alter contrast, so the protocol must be re-approved."
  },
  {
@@ -584,6 +588,7 @@
    "Ratio to the room = 1200/80 = 15 room volumes, so the quench pipe must vent outdoors and the room must not be re-entered until it has been checked."
   ],
   "ans": "0.5 mT line at about 6.4 m; field about 0.77 mT just outside a wall at 5.5 m; helium gas about 1200 m<sup>3</sup>, 15 times the room volume.",
+  "num": [{"label": "", "v": "0.5", "unit": "mT"}, {"label": "", "v": "6.4", "unit": "m"}, {"label": "", "v": "0.77", "unit": "mT"}, {"label": "", "v": "1200", "unit": "m<sup>3</sup>"}, {"label": "", "v": "15", "unit": "times"}],
   "x": "The 1/r<sup>3</sup> law is a far-field approximation; actual contours of shielded magnets are not spherical and the manufacturer plot should be used. Do not apply the law at distances close to the magnet."
  },
  {
@@ -602,6 +607,7 @@
    "The f-number = focal distance/aperture = 36/12 = 3, so lateral resolution is about 0.308 x 3 = 0.92 mm."
   ],
   "ans": "Thickness 0.4 mm; 83 per cent reflected without matching; matching impedance 7.0 MRayl; near field 11.7 cm; axial resolution 0.31 mm; lateral resolution about 0.9 mm at the focus.",
+  "num": [{"label": "", "v": "0.4", "unit": "mm"}, {"label": "", "v": "83", "unit": "per cent"}, {"label": "", "v": "7.0", "unit": "MRayl"}, {"label": "", "v": "11.7", "unit": "cm"}, {"label": "", "v": "0.31", "unit": "mm"}, {"label": "", "v": "0.9", "unit": "mm"}],
   "x": "Common mistakes: using the wavelength in tissue (0.308 mm) instead of the wavelength in PZT (0.8 mm) for the element thickness, and mixing millimetres with metres in the near-field formula."
  },
  {
@@ -620,6 +626,7 @@
    "Other remedies: raise PRF to at least 2 x 3117 = 6234 Hz (below the 6417 Hz limit at this depth), or use a lower frequency or continuous-wave Doppler."
   ],
   "ans": "PRF<sub>max</sub> = 6.4 kHz and frame rate 32 frames/s; v<sub>max</sub> = 1.28 m/s; at 1.6 m/s the shift is 3.1 kHz, so it aliases and is displayed near -1.9 kHz; at 70 degrees the shift is 2.1 kHz and there is no aliasing.",
+  "num": [{"label": "", "v": "6.4", "unit": "kHz"}, {"label": "", "v": "32", "unit": "frames/s"}, {"label": "", "v": "1.28", "unit": "m/s"}, {"label": "", "v": "3.1", "unit": "kHz"}, {"label": "", "v": "-1.9", "unit": "kHz"}, {"label": "", "v": "2.1", "unit": "kHz"}],
   "x": "Common mistakes: forgetting the factor of 2 in the Doppler equation, using PRF rather than PRF/2 as the Nyquist limit, and using the angle to the perpendicular instead of the angle to the beam."
  },
  {
@@ -639,6 +646,7 @@
    "To reach MI 0.23 the pressure must fall by 20 log(0.58/0.23) = 8.1 dB, which also lowers the intensity by 8.1 dB to 3.3 mW/cm<sup>2</sup>: for ophthalmic use the MI, not the intensity, sets the reduction."
   ],
   "ans": "I<sub>SPTA.3</sub> = 21 mW/cm<sup>2</sup>; derated pressure 1.30 MPa and MI = 0.58; TIS<sub>as</sub> = 1.4; the intensity is below the cardiac (430) and fetal imaging and other (94) levels but above the ophthalmic level (17), and the MI is above the ophthalmic value of 0.23 (a reduction of about 8 dB would be needed).",
+  "num": [{"label": "", "v": "21", "unit": "mW/cm<sup>2</sup>"}, {"label": "", "v": "1.30", "unit": "MPa"}, {"label": "", "v": "0.58", "unit": ""}, {"label": "", "v": "1.4", "unit": ""}],
   "x": "Common mistakes: applying the derating to the intensity but forgetting that pressure is derated by the same number of decibels using 20 log (a factor 0.50 for 6 dB), using the focal depth in millimetres, and reading the Table 3 rows in the wrong order (the levels are 430 cardiac, 94 fetal imaging and other, 17 ophthalmic; peripheral vessel is 720). Systems that follow the Output Display Standard (Track 3) are instead held to a derated I<sub>SPTA</sub> of 720 mW/cm<sup>2</sup> and an MI of 1.9, and for ophthalmic use to 50 mW/cm<sup>2</sup>, an MI of 0.23 and a thermal index of 1; this scanner’s TIS<sub>as</sub> of 1.4 would also fail that ophthalmic test."
  }
 ]

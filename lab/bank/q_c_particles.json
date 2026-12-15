@@ -159,6 +159,7 @@
    "(d) σ<sub>R</sub> = 0.011 × 17.53 = 0.19 cm = 1.9 mm."
   ],
   "ans": "(a) 17.5 cm; (b) 141 MeV; (c) 14.5 cm remaining, 144 MeV; (d) 1.9 mm.",
+  "num": [{ "label": "(a)", "v": "17.5", "unit": "cm" }, { "label": "(b)", "v": "141", "unit": "MeV" }, { "label": "(c)", "v": "14.5", "unit": "cm" }, { "label": "(c)", "v": "144", "unit": "MeV" }, { "label": "(d)", "v": "1.9", "unit": "mm" }],
   "x": "A common slip is to take the energy lost in the shifter as proportional to its thickness: the loss per centimetre rises as the protons slow, so the energy cannot be found by subtracting a fixed MeV per cm. The power-law fit is an approximation to the tabulated ranges."
  },
  {
@@ -174,6 +175,7 @@
    "(d) Planned physical dose = 54.0/1.1 = 49.09 Gy. With RBE 1.20: 49.09 × 1.20 = 58.9 Gy(RBE), which exceeds the 54.0 Gy(RBE) constraint by 4.9 Gy(RBE) (9.1%)."
   ],
   "ans": "(a) 54.5 Gy physical, 1.82 Gy per fraction; (b) 65.5 Gy(RBE), 9.1% above 60; (c) 56.7 Gy(RBE); (d) 58.9 Gy(RBE), 9.1% over the constraint.",
+  "num": [{ "label": "(a)", "v": "54.5", "unit": "Gy" }, { "label": "(a)", "v": "1.82", "unit": "Gy" }, { "label": "(b)", "v": "65.5", "unit": "Gy(RBE)" }, { "label": "(b)", "v": "9.1", "unit": "%" }, { "label": "(c)", "v": "56.7", "unit": "Gy(RBE)" }, { "label": "(d)", "v": "58.9", "unit": "Gy(RBE)" }, { "label": "(d)", "v": "9.1", "unit": "%" }],
   "x": "The linear model with 0.04 per keV/µm is illustrative only and is not a clinical model. The point is that a constant 1.1 hides a spatially varying factor: a distal-edge organ at risk can receive more biological dose than the plan reports."
  },
  {
@@ -189,6 +191,7 @@
    "(d) The primary fluence falls with depth and the secondary protons, neutrons and photons give a low dose that extends laterally and beyond the peak. The algorithm must model this nuclear halo and the fall of the primary fluence, or the dose at depth and the output factors of small fields will be wrong."
   ],
   "ans": "(a) 0.87 Gy; (b) 0.85, so 15% lost; (c) 6.8 × 10⁸ cm⁻²; (d) the dose calculation must include the nuclear halo and the loss of primaries.",
+  "num": [{ "label": "(a)", "v": "0.87", "unit": "Gy" }, { "label": "(b)", "v": "0.85", "unit": "" }, { "label": "(b)", "v": "15", "unit": "%" }, { "label": "(c)", "v": "6.8 × 10⁸", "unit": "cm⁻²" }],
   "x": "Check that the dose is in Gy, not mGy: the factor 1000 converts grams to kilograms. The 3.4 ratio is typical of a pristine 150 MeV peak and falls as the peak is widened."
  },
  {
@@ -204,6 +207,7 @@
    "(d) For carbon, Φ = D/[(S/ρ) × 1.602 × 10⁻¹³ × 1000] = 1.0/(161.6 × 1.602 × 10⁻¹⁰) = 3.86 × 10⁷ cm⁻². For protons, Φ = 1.0/(4.49 × 1.602 × 10⁻¹⁰) = 1.39 × 10⁹ cm⁻². The ratio is 1/36, so one carbon ion does the work of 36 protons of the same speed."
   ],
   "ans": "(a) 200 MeV, 26.0 cm; (b) about 8.7 cm; (c) about 162 MeV cm² g⁻¹; (d) 3.9 × 10⁷ cm⁻² against 1.4 × 10⁹ cm⁻², a ratio of 1/36.",
+  "num": [{ "label": "(a)", "v": "200", "unit": "MeV" }, { "label": "(a)", "v": "26.0", "unit": "cm" }, { "label": "(b)", "v": "8.7", "unit": "cm" }, { "label": "(c)", "v": "162", "unit": "MeV cm² g⁻¹" }, { "label": "(d)", "v": "3.9 × 10⁷", "unit": "cm⁻²" }, { "label": "(d)", "v": "1.4 × 10⁹", "unit": "cm⁻²" }, { "label": "(d)", "v": "1/36", "unit": "" }],
   "x": "Carbon ions have a range-energy relation that is only approximately given by this scaling, and fragmentation gives a dose tail beyond the peak that protons do not have. Do not conclude that the same number of ions gives the same dose."
  },
  {
@@ -407,6 +411,7 @@
    "(d) Beam power at extraction = 347.2 pA × 250 MV = 86.8 mW. At the nozzle = 41.7 pA × 150 MV = 6.25 mW. The difference of 81 mW is deposited in the degrader, collimators and magnets, where it produces heat, neutrons and induced radioactivity, which is why the degrader and the energy selection system need shielding and are the main source of activation."
   ],
   "ans": "(a) 1.56 × 10¹⁰ protons; (b) 2.50 nC, 42 pA; (c) 347 pA; (d) 87 mW at extraction against 6.2 mW at the nozzle; the difference is lost in the degrader and beam line.",
+  "num": [{ "label": "(a)", "v": "1.56 × 10¹⁰", "unit": "protons" }, { "label": "(b)", "v": "2.50", "unit": "nC" }, { "label": "(b)", "v": "42", "unit": "pA" }, { "label": "(c)", "v": "347", "unit": "pA" }, { "label": "(d)", "v": "87", "unit": "mW" }, { "label": "(d)", "v": "6.2", "unit": "mW" }],
   "x": "The beam currents are tiny (picoamperes to nanoamperes) but each proton is energetic, so the power is small and the radiation hazard comes from the neutrons made where the lost protons stop. Do not use the nominal 150 MeV for the energy per proton in the target when some of the energy leaves the target."
  },
  {
@@ -422,6 +427,7 @@
    "(d) Options: change the beam angle so that the beam does not end in or just short of the brainstem; reduce the margin only if the CT calibration and robust analysis justify it; use a beam arrangement in which the organ at risk lies beyond the range in none of the beams or in several beams only with small weights; check the stopping-power calibration and the quality of the planning CT; and evaluate the dose to the organ at risk in the range-error scenarios and, if needed, constrain it in a robust optimisation."
   ],
   "ans": "(a) 5.9 mm, planned range 14.59 cm; (b) 140.9 MeV without, 144.2 MeV with the margin; (c) worst case 15.20 cm, 3.0 mm beyond the organ's surface, so it is reached; (d) change beam direction or use robust optimisation with a constraint on the organ at risk.",
+  "num": [{ "label": "(a)", "v": "5.9", "unit": "mm" }, { "label": "(a)", "v": "14.59", "unit": "cm" }, { "label": "(b)", "v": "140.9", "unit": "MeV" }, { "label": "(b)", "v": "144.2", "unit": "MeV" }, { "label": "(c)", "v": "15.20", "unit": "cm" }, { "label": "(c)", "v": "3.0", "unit": "mm" }],
   "x": "The margin is added to the distal edge only; the proximal margin is smaller. The 3.5% plus 1 mm figure is a commonly quoted example and not a universal rule."
  },
  {
@@ -437,6 +443,7 @@
    "(d) Four fields: 4 × 51.0 = 204 s, about 3.4 min. This leaves out gantry rotation, couch moves, imaging, repainting (which multiplies the layer time), changes in spot count between layers, the time the beam is paused for gating, and the spill structure of a synchrotron."
   ],
   "ans": "(a) 13 layers; (b) 103 to 141 MeV, steps of about 3.2 MeV; (c) 51 s per field; (d) about 204 s (3.4 min) of beam-on and switching for four fields, without gantry moves, imaging or repainting.",
+  "num": [{ "label": "(a)", "v": "13", "unit": "layers" }, { "label": "(b)", "v": "103", "unit": "" }, { "label": "(b)", "v": "141", "unit": "MeV" }, { "label": "(b)", "v": "3.2", "unit": "MeV" }, { "label": "(c)", "v": "51", "unit": "s" }, { "label": "(d)", "v": "204", "unit": "s" }],
   "x": "Energy steps are not equal: because the stopping power is higher at low energy, the energy step for a fixed range step is larger at low energy (about 3.6 MeV between 8.0 and 8.5 cm, about 2.9 MeV between 13.5 and 14.0 cm). The 8.0 to 14.0 cm layer ranges describe the Bragg-peak positions only; the spot weights in each layer determine the dose."
  },
  {
@@ -598,6 +605,7 @@
    "(d) The diameter is 2r = 6.3 mm at 1.5 T and 27.1 mm at 0.35 T. At 1.5 T an electron returns within about 6 mm; at 0.35 T the return distance is about 27 mm, so the field is much less effective at returning electrons to a nearby surface and the effect on dose near air cavities is correspondingly smaller. The radius scales as 1/B, but the number of electrons that return also depends on the cavity size and the angular distribution."
   ],
   "ans": "(a) 1.9, 3.2, 5.5 mm; (b) 13.6 mm; (c) 14.2 GHz, 70 ps; (d) 6.3 mm at 1.5 T against 27.1 mm at 0.35 T, so the effect on dose near air cavities is smaller at the lower field.",
+  "num": [{ "label": "(a)", "v": "1.9", "unit": "" }, { "label": "(a)", "v": "3.2", "unit": "" }, { "label": "(a)", "v": "5.5", "unit": "mm" }, { "label": "(b)", "v": "13.6", "unit": "mm" }, { "label": "(c)", "v": "14.2", "unit": "GHz" }, { "label": "(c)", "v": "70", "unit": "ps" }, { "label": "(d)", "v": "6.3", "unit": "mm" }, { "label": "(d)", "v": "27.1", "unit": "mm" }],
   "x": "The non-relativistic momentum underestimates r by about 29% at 1 MeV. The relative size of the radius and of the cavity or air gap decides how large the dose effect is."
  },
  {
@@ -613,6 +621,7 @@
    "(d) The deviation is (0.9908 − 1.000)/1.000 = -0.92%. This is within the 1% action level, so the output is acceptable and no adjustment is required; the result is recorded, and the output history and the monthly and annual constancy limits would be consulted before any adjustment is made."
   ],
   "ans": "(a) 1.0121; (b) 0.9979; (c) corrected reading 18.86 nC, dose 0.991 Gy per 100 MU; (d) -0.92%, within the 1% action level.",
+  "num": [{ "label": "(a)", "v": "1.0121", "unit": "" }, { "label": "(b)", "v": "0.9979", "unit": "" }, { "label": "(c)", "v": "18.86", "unit": "nC" }, { "label": "(c)", "v": "0.991", "unit": "Gy" }, { "label": "(d)", "v": "-0.92", "unit": "%" }],
   "x": "A common slip is to forget kB,Q or to use it as a divisor, which changes the result by about 0.6%. The values of kQ and kB,Q are those quoted in a published commissioning for this type of chamber and are used here as data; the departmental protocol and the chamber's own factors govern. The 2000 edition of TRS-398 was read for the formulae; check the current edition."
  },
  {
@@ -628,6 +637,7 @@
    "(d) Mode D has the lowest RPN but the highest severity (9): delivering the wrong plan is a serious error. In a prospective risk analysis, severity is examined separately from the product, and a mode with very high severity needs a robust barrier whatever its RPN; the automatic check that was added is the right kind of control. Mode A has the highest RPN and should also be treated with priority."
   ],
   "ans": "(a) A 240, B 147, C 108, D 72; (b) 120, 63, 48, 18; (c) 567 to 249, a fall of 56%; (d) D, because severity 9 needs a strong barrier regardless of the RPN.",
+  "num": [{ "label": "(a)", "v": "240", "unit": "" }, { "label": "(a)", "v": "147", "unit": "" }, { "label": "(a)", "v": "108", "unit": "" }, { "label": "(a)", "v": "72", "unit": "" }, { "label": "(b)", "v": "120", "unit": "" }, { "label": "(b)", "v": "63", "unit": "" }, { "label": "(b)", "v": "48", "unit": "" }, { "label": "(b)", "v": "18", "unit": "" }, { "label": "(c)", "v": "567", "unit": "" }, { "label": "(c)", "v": "249", "unit": "" }, { "label": "(c)", "v": "56", "unit": "%" }],
   "x": "The RPN is a ranking aid: different combinations of O, S and D can give the same number, and a low RPN with a high severity must not be ignored. The scores here are illustrative and are not published values."
  }
 ]

@@ -184,6 +184,7 @@
    "The 95% interval is ±1.96σ = ±1.03 Bq, that is 16.8 ± 1.0 Bq (16.8 Bq, 95% interval about 15.8 to 17.8 Bq)."
   ],
   "ans": "(a) 252 ± 7.9 cpm. (b) 16.8 ± 0.52 Bq (1σ, counting only). (c) 16.8 ± 1.0 Bq at about 95%.",
+  "num": [{ "label": "(a)", "v": "252", "unit": "" }, { "label": "(a)", "v": "7.9", "unit": "cpm" }, { "label": "(b)", "v": "16.8", "unit": "" }, { "label": "(b)", "v": "0.52", "unit": "Bq" }, { "label": "(c)", "v": "16.8", "unit": "" }, { "label": "(c)", "v": "1.0", "unit": "Bq" }],
   "x": "Do not use √(net counts) or subtract standard deviations. This result excludes the uncertainty of the efficiency, which must be combined in quadrature before the result is reported as a complete uncertainty."
  },
  {
@@ -202,6 +203,7 @@
    "σ(net) = √(82 + 60) = 11.9 counts, so the uncertainty is 11.9/(0.30 × 600) = 0.066 Bq, a relative uncertainty of 54%."
   ],
   "ans": "σ0 = 10.95; L_C = 18.0 counts; L_D = 38.8 counts; MDA = 0.215 Bq. A net of 22 counts is detected, but the result, 0.12 ± 0.07 Bq, is poorly quantified.",
+  "num": [{ "label": "", "v": "10.95", "unit": "" }, { "label": "", "v": "18.0", "unit": "counts" }, { "label": "", "v": "38.8", "unit": "counts" }, { "label": "", "v": "0.215", "unit": "Bq" }, { "label": "", "v": "22", "unit": "counts" }, { "label": "", "v": "0.12", "unit": "" }, { "label": "", "v": "0.07", "unit": "Bq" }],
   "x": "A common error is using σ0 = √B and so understating the limits. Another is reporting a below-L_C result as zero rather than as a number with its uncertainty compared with the MDA."
  },
  {
@@ -218,6 +220,7 @@
    "Equal split (22.5 min each): σ = √(320/22.5 + 20/22.5) = √(14.22 + 0.889) = 3.89 cpm (1.30%)."
   ],
   "ans": "Count the sample for 36 min and the background for 9 min. σ = 3.33 cpm (1.1%), compared with 3.89 cpm (1.3%) for an equal split.",
+  "num": [{ "label": "", "v": "36", "unit": "min" }, { "label": "", "v": "9", "unit": "min" }, { "label": "", "v": "3.33", "unit": "cpm" }, { "label": "", "v": "3.89", "unit": "cpm" }],
   "x": "The gain over an equal split is real but small, which is why the ratio matters most when the source is much stronger than the background."
  },
  {
@@ -234,6 +237,7 @@
    "Control limits use the Poisson σ = 63.2 counts: warning at 4,000 ± 126 (3,874 to 4,126) and action at 4,000 ± 190 (3,810 to 4,190)."
   ],
   "ans": "Mean 4,000; observed σ 46.0 against Poisson 63.2; χ² = 3.71 (7 degrees of freedom), inside the band; warning limits 3,874 to 4,126 and action limits 3,810 to 4,190.",
+  "num": [{ "label": "", "v": "4,000", "unit": "" }, { "label": "", "v": "46.0", "unit": "" }, { "label": "", "v": "63.2", "unit": "" }, { "label": "", "v": "3.71", "unit": "" }, { "label": "", "v": "3,874", "unit": "" }, { "label": "", "v": "4,126", "unit": "" }, { "label": "", "v": "3,810", "unit": "" }, { "label": "", "v": "4,190", "unit": "" }],
   "x": "The observed scatter is a little below the Poisson value, which is normal for only eight readings and lies inside the band. A χ² near zero or very much higher would each need explanation."
  },
  {
@@ -422,6 +426,7 @@
    "The reading of 14.0 Bq/cm² exceeds the action level of 4 Bq/cm² by a factor 3.5, so the area must be decontaminated and re-surveyed; the detection limit (1.04 Bq/cm²) is about a quarter of the action level, so the method is fit for purpose."
   ],
   "ans": "(a) 14.0 Bq/cm², 1,400 Bq per 100 cm². (b) L_D = 28.2 counts = 1.04 Bq/cm². (c) The area exceeds the action level and needs decontamination; the method's detection limit is suitably low.",
+  "num": [{ "label": "(a)", "v": "14.0", "unit": "Bq/cm²" }, { "label": "(a)", "v": "1,400", "unit": "Bq" }, { "label": "(b)", "v": "28.2", "unit": "counts" }, { "label": "(b)", "v": "1.04", "unit": "Bq/cm²" }],
   "x": "Forgetting the source efficiency understates the contamination by a factor of two here."
  },
  {
@@ -439,6 +444,7 @@
    "True rate of the combined source = 4,660 cps. Loss = m12 τ = 14.2% of the true rate (the reading is 14.2% lower than true)."
   ],
   "ans": "(a) τ = 35 µs. (b) True combined rate 4,660 cps; the reading of 4,000 cps is 14% low.",
+  "num": [{ "label": "(a)", "v": "35", "unit": "µs" }, { "label": "(b)", "v": "4,660", "unit": "cps" }, { "label": "(b)", "v": "14", "unit": "%" }],
   "x": "The simple approximation τ ≈ (m1 + m2 − m12)/(2 m1 m2) gives 32.9 µs here, 7% too low, because the losses are not small; use the full expression when the dead-time loss is more than a few per cent."
  },
  {
@@ -455,6 +461,7 @@
    "A metal energy-compensation sleeve or filter around the detector absorbs low-energy photons preferentially and flattens the response; it is only partial at 60 keV here (relative response still 1.6), so the correction of step 3 is still needed."
   ],
   "ans": "(a) N = 0.870. (b) True dose rate about 33.7 µSv/h. (c) Photoelectric absorption in the high-Z detector exceeds that in air at low energy, so the meter over-reads; a compensation filter reduces, but here does not remove, the over-response.",
+  "num": [{ "label": "(a)", "v": "0.870", "unit": "" }, { "label": "(b)", "v": "33.7", "unit": "µSv/h" }],
   "x": "Reading × N is correct only at the calibration energy. Dividing by the relative response is the extra step."
  },
  {
@@ -629,6 +636,7 @@
    "Relative counting uncertainty = 1/√1,500 = 2.6% (background neglected)."
   ],
   "ans": "(a) 6.0 m³. (b) 27.1 Bq. (c) 4.75 Bq/m³. (d) 45.6 Bq. (e) 2.6% (counting statistics only).",
+  "num": [{ "label": "(a)", "v": "6.0", "unit": "m³" }, { "label": "(b)", "v": "27.1", "unit": "Bq" }, { "label": "(c)", "v": "4.75", "unit": "Bq/m³" }, { "label": "(d)", "v": "45.6", "unit": "Bq" }, { "label": "(e)", "v": "2.6", "unit": "%" }],
   "x": "Forgetting the decay correction understates the concentration by 23%. Dividing by the collection efficiency is a separate step from the counting efficiency. Decay during the 1 h sampling (the true mean concentration is about 3% higher than calculated) and during the 10 min count (under 1%) has been neglected."
  },
  {
@@ -647,6 +655,7 @@
    "The result of 0.095 Bq/cm² is below the exercise criterion of 0.4 Bq/cm² by a factor of 4, and the detection limit (0.057 Bq/cm²) is about a seventh of the criterion. The uncertainty of the removal fraction (a factor of two or more) is larger than the counting uncertainty, so a margin of 4 is reasonable but not large."
   ],
   "ans": "(a) 16.0 ± 3.3 cpm. (b) 0.95 Bq on the swab; 0.095 Bq/cm². (c) L_C = 22.5 counts, L_D = 47.8 counts, detection limit 0.057 Bq/cm². (d) Below the exercise criterion with an adequate detection limit; the removal fraction dominates the uncertainty.",
+  "num": [{ "label": "(a)", "v": "16.0", "unit": "" }, { "label": "(a)", "v": "3.3", "unit": "cpm" }, { "label": "(b)", "v": "0.95", "unit": "Bq" }, { "label": "(b)", "v": "0.095", "unit": "Bq/cm²" }, { "label": "(c)", "v": "22.5", "unit": "counts" }, { "label": "(c)", "v": "47.8", "unit": "counts" }, { "label": "(c)", "v": "0.057", "unit": "Bq/cm²" }],
   "x": "The 0.1 removal fraction is an assumption; a smooth surface may give a larger fraction, and a rough one smaller. Quote the assumption. Using σ0 = √(2B) here would treat the background as counted for only 5 min and overstate the limits (L_D 54.7 counts)."
  }
 ]

@@ -157,6 +157,7 @@
    "The energy slit passes only electrons whose orbit lies within its width. Electrons with too much or too little energy are stopped, which defines the energy spread of the beam and provides a signal to correct the magnet current or the RF drive."
   ],
   "ans": "p = 6.49 MeV/c; B = 0.217 T (217 mT); r = 10.2 cm at 6.12 MeV; path length 0.471 m",
+  "num": [{ "label": "", "v": "6.49", "unit": "MeV/c" }, { "label": "", "v": "0.217", "unit": "T" }, { "label": "", "v": "10.2", "unit": "cm" }, { "label": "", "v": "0.471", "unit": "m" }],
   "x": "A common error is to use the kinetic energy as the momentum in MeV/c. At 6 MeV the difference is about 8% (6.00 against 6.49), which would give a field about 8% too low."
  },
  {
@@ -174,6 +175,7 @@
    "Heat in the target = 0.80 × 540 W = 432 W, continuously, concentrated on a spot a few millimetres across, which is why the target is water cooled."
   ],
   "ans": "duty factor 1.0 × 10⁻³; mean RF power 2000 W; beam 0.54 MW peak and 540 W mean (27% of the RF peak); mean current 90 µA; charge per pulse 360 nC; target heat 432 W",
+  "num": [{ "label": "", "v": "1.0 × 10⁻³", "unit": "" }, { "label": "", "v": "2000", "unit": "W" }, { "label": "", "v": "0.54", "unit": "MW" }, { "label": "", "v": "540", "unit": "W" }, { "label": "", "v": "27", "unit": "%" }, { "label": "", "v": "90", "unit": "µA" }, { "label": "", "v": "360", "unit": "nC" }, { "label": "", "v": "432", "unit": "W" }],
   "x": "Quoting the peak powers as if they were continuous overstates the heating by a factor of 1000. Dose rate and target heating follow the mean values; electric breakdown follows the peak."
  },
  {
@@ -376,6 +378,7 @@
    "A 1 mm (0.10 cm) error in one leaf changes the effective gap from 1.15 cm by 0.10 cm, so the exposure time and the dose change by 0.10 / 1.15 = 8.7%. Narrow gaps make IMRT sensitive to leaf position."
   ],
   "ans": "(a) 0.575 s; (b) 3.83 MU; (c) 8.0 s and 53.3 MU; (d) 0.79 MU; (e) 21%; (f) 8.7%",
+  "num": [{ "label": "(a)", "v": "0.575", "unit": "s" }, { "label": "(b)", "v": "3.83", "unit": "MU" }, { "label": "(c)", "v": "8.0", "unit": "s" }, { "label": "(c)", "v": "53.3", "unit": "MU" }, { "label": "(d)", "v": "0.79", "unit": "MU" }, { "label": "(e)", "v": "21", "unit": "%" }, { "label": "(f)", "v": "8.7", "unit": "%" }],
   "x": "Forgetting the dosimetric leaf gap leaves the exposure time too short by 13%. The sweep length here uses the nominal 1.0 cm gap; using the effective gap of 1.15 cm would lengthen it by 0.075 s (about 1%). The transmitted dose accumulates over the whole sweep, whereas the gap dose depends on the gap width and the leaf speed."
  },
  {
@@ -393,6 +396,7 @@
    "Equal mass thickness needs more of the less dense material: 5.19 × 11.35/9.4 = 6.26 cm."
   ],
   "ans": "(a) 0.35 cm; (b) 0.21 cm; (c) 40%; (d) 6.5 cm; (e) 5.2 cm of lead; (f) 6.3 cm of alloy",
+  "num": [{ "label": "(a)", "v": "0.35", "unit": "cm" }, { "label": "(b)", "v": "0.21", "unit": "cm" }, { "label": "(c)", "v": "40", "unit": "%" }, { "label": "(d)", "v": "6.5", "unit": "cm" }, { "label": "(e)", "v": "5.2", "unit": "cm" }, { "label": "(f)", "v": "6.3", "unit": "cm" }],
   "x": "A common mistake is to measure SDD from the isocentre or the patient instead of the source. Physical blocks also have transmission and scatter penumbra, so the result is the geometric part only."
  },
  {
@@ -596,6 +600,7 @@
    "With the calibration value, the time would be 2.00 / (1.45 × 0.800) = 1.724 min, in which the true dose rate gives 1.46 Gy, so the under-dose is 27% of the prescription."
   ],
   "ans": "decay factor 0.729; rate 1.057 Gy/min at d<sub>max</sub>, 0.846 Gy/min at 5 cm; beam-on time 2.364 min; timer 2 min 21 s; under-dose 27% if decay is ignored",
+  "num": [{ "label": "", "v": "0.729", "unit": "" }, { "label": "", "v": "1.057", "unit": "Gy/min" }, { "label": "", "v": "0.846", "unit": "Gy/min" }, { "label": "", "v": "2.364", "unit": "min" }, { "label": "", "v": "2", "unit": "min" }, { "label": "", "v": "21", "unit": "s" }, { "label": "", "v": "27", "unit": "%" }],
   "x": "The decay in 2.4 years is 27%. Using an out-of-date output is a classic cause of systematic under-dosage on cobalt units."
  },
  {
@@ -613,6 +618,7 @@
    "A pitch above 1 leaves gaps between the helical turns that the divergence and scatter cannot fill, so there is a ripple in dose along the axis (the thread effect)."
   ],
   "ans": "travel 14.5 cm; 0.717 cm per rotation; 20.2 rotations; 323 s (5.4 min) at 0.45 mm/s; 216 s at pitch 0.430; above 1 the dose ripples along the axis",
+  "num": [{ "label": "", "v": "14.5", "unit": "cm" }, { "label": "", "v": "0.717", "unit": "cm" }, { "label": "", "v": "20.2", "unit": "rotations" }, { "label": "", "v": "323", "unit": "s" }, { "label": "", "v": "216", "unit": "s" }],
   "x": "This time is the geometric minimum. The delivered dose also needs enough beam-on time per projection, and a plan with high modulation may require a slower rotation or a smaller pitch."
  }
 ]

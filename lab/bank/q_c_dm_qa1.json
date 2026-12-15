@@ -315,6 +315,7 @@
    "An HVL of 1.9 mm Al (μ = 0.365 mm<sup>−1</sup>) is a softer beam: the filtration is too low or a filter has been removed or mis-set, which raises skin dose; check the kVp reading first, then the added filtration against the regulation's minimum."
   ],
   "ans": "(a) HVL = 2.45 mm Al; (b) μ = 0.283 mm⁻¹; (c) about 49% transmitted; (d) a softer beam, so check kVp and filtration.",
+  "num": [{"label": "(a)", "v": "2.45", "unit": "mm"}, {"label": "(b)", "v": "0.283", "unit": "mm⁻¹"}, {"label": "(c)", "v": "49", "unit": "%"}],
   "x": "Linear interpolation of the readings would give 2.48 mm, a little high because the attenuation is exponential. The beam hardens, so the fall per millimetre should shrink with thickness (0.288 then 0.260 per mm here), a useful check on the data. Common errors are using the unfiltered reading instead of half of it, using 1 mm steps that do not bracket X<sub>0</sub>/2, and measuring too close to the filters, which lets scatter increase the reading."
  },
  {
@@ -331,6 +332,7 @@
    "Report with the instruments and calibration, each result against its tolerance, and the actions with dates."
   ],
   "ans": "All five results are within the acceptable tolerances; thickness (+6 mm), dose (2.3 mGy) and repeat rate (4.0%) are outside the achievable level, so continue use, monitor and recalibrate the thickness display.",
+  "num": [{"label": "", "v": "+6", "unit": "mm"}, {"label": "", "v": "2.3", "unit": "mGy"}, {"label": "", "v": "4.0", "unit": "%"}],
   "x": "Common mistakes: treating the achievable level as a pass/fail limit, quoting the repeat rate per patient and not per image, and using the HVL lower limit alone."
  },
  {
@@ -345,6 +347,7 @@
    "Actions: repeat the noise and uniformity measurements (averaging several scans, since noise varies by up to 15% between scans), look for ring or cupping artefacts, run the air and water calibrations, then service for any remaining failure; check the dose measurement set-up, then report the display error to the manufacturer."
   ],
   "ans": "CT number passes (+3.7); noise (+32.5%), uniformity (10.8 at one edge) and the displayed CTDI (+27.7%) fail; repeat, calibrate, then call service.",
+  "num": [{"label": "", "v": "+3.7", "unit": ""}, {"label": "", "v": "+32.5", "unit": "%"}, {"label": "", "v": "10.8", "unit": ""}, {"label": "", "v": "+27.7", "unit": "%"}],
   "x": "Errors seen: using a noise ROI that is too small (a larger ROI averages better), measuring in helical mode, taking the CTDI difference as a percentage of the displayed value (21.7%) when the criterion is against the measured value, and treating an achievable-level miss as a failure."
  },
  {
@@ -361,6 +364,7 @@
    "Record all values as baselines for the QC programme, with coil, sequence and phantom position."
   ],
   "ans": "Slice thickness 4.96 mm (pass); SNR 194.8 (baseline); PIU 92.2% (pass); ghosting 0.35% (pass); distortion 1.33% passes 2%; the 2.5 mm error passes the 2022 ACR limit of 3.0 mm but exceeds the 2 mm figure quoted in 2010, so state the edition applied, repeat and watch the trend.",
+  "num": [{"label": "", "v": "4.96", "unit": "mm"}, {"label": "", "v": "194.8", "unit": ""}, {"label": "", "v": "92.2", "unit": "%"}, {"label": "", "v": "0.35", "unit": "%"}, {"label": "", "v": "1.33", "unit": "%"}, {"label": "", "v": "2.5", "unit": "mm"}],
   "x": "Common mistakes: using the ramp widths directly as the thickness, forgetting √2 in the NEMA SNR, dividing by S<sub>max</sub> only in PIU, judging geometry by percentage alone when the accreditation limit is in millimetres, and quoting an ACR limit without saying which edition it comes from."
  },
  {
@@ -376,6 +380,7 @@
    "Per 8-bit step: 587/255 = 2.3 JNDs, so adjacent pixel values are separated by a little over two just-noticeable differences."
   ],
   "ans": "L′max = 380.35, L′min = 1.17, LR′ = 325 (pass); ambient light misses the ideal (0.35 against 0.205) but is under the limit of 0.55; non-uniformity 17.5% (pass); 587 JNDs, or 2.3 per 8-bit step.",
+  "num": [{"label": "", "v": "380.35", "unit": ""}, {"label": "", "v": "1.17", "unit": ""}, {"label": "", "v": "325", "unit": ""}, {"label": "", "v": "0.35", "unit": ""}, {"label": "", "v": "17.5", "unit": "%"}, {"label": "", "v": "587", "unit": "JNDs"}, {"label": "", "v": "2.3", "unit": ""}],
   "x": "Common errors: forgetting to add the ambient light before the ratio, using the ambient limit against L′<sub>min</sub> instead of L<sub>min</sub>, and using 100 (max − min)/(max + min) in place of 200 (max − min)/(max + min), which halves the result."
  }
 ]

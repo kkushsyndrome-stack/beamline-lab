@@ -385,6 +385,7 @@
    "Compare: the estimate is above the approximate threshold for early transient erythema (about 2 Gy) and in the range of a typical alert level (3 to 5 Gy), so the patient and referrer should be told and follow-up arranged."
   ],
   "ans": "Peak skin dose about 3.0 Gy (range about 2.1 to 4.0 Gy at +/-30%).",
+  "num": [{"label": "", "v": "3.0", "unit": "Gy"}],
   "x": "Common mistakes: applying the inverse-square factor the wrong way round (the skin is nearer the focus than the reference point, so the dose is higher), applying the table transmission to a value that already includes it, omitting the backscatter factor, or treating Ka,r as the skin dose without the hot-spot fraction. Ka,r is a free-in-air quantity."
  },
  {
@@ -402,6 +403,7 @@
    "Conclusion: KAP indicates total energy imparted (stochastic risk), not skin dose; use Ka,r with corrections, or a dose map, for the skin."
   ],
   "ans": "Ka = 0.694 Gy (A) and 0.174 Gy (B); skin doses about 0.90 Gy and 0.23 Gy; patient A is at greater skin risk; receptor field for A is 20 cm x 20 cm.",
+  "num": [{"label": "", "v": "0.694", "unit": "Gy"}, {"label": "", "v": "0.174", "unit": "Gy"}, {"label": "", "v": "0.90", "unit": "Gy"}, {"label": "", "v": "0.23", "unit": "Gy"}],
   "x": "Common mistake: assuming equal KAP means equal skin dose. If the beam is moved over several skin sites, the peak skin dose is lower than the single-site value, which is the upper limit used here."
  },
  {
@@ -419,6 +421,7 @@
    "Consequence (c): noise per frame is unchanged (same dose per pulse) but temporal resolution is lower, so moving devices look jerky and the display has less averaging; the lower rate is suitable only when the clinical task allows it."
   ],
   "ans": "(a) 0.70 Gy (702 mGy); (b) 0.46 Gy (459 mGy), a saving of about 35%; (c) poorer temporal sampling.",
+  "num": [{"label": "(a)", "v": "0.70", "unit": "Gy"}, {"label": "(b)", "v": "0.46", "unit": "Gy"}, {"label": "(b)", "v": "35", "unit": "%"}],
   "x": "The cine runs carry 31% of the original total although they last under one minute in all; a reduction in fluoroscopy rate does not touch them. Frame rate and dose per frame in acquisition modes are separate settings."
  },
  {
@@ -437,6 +440,7 @@
    "The entrance skin air kerma including backscatter (about 1.1) would be about 6.5 mGy, a different quantity that must not be used in the formula."
   ],
   "ans": "(a) K = 5.90 mGy; (b) MGD = 1.27 mGy; (c) mean 1.29 mGy.",
+  "num": [{"label": "(a)", "v": "5.90", "unit": "mGy"}, {"label": "(b)", "v": "1.27", "unit": "mGy"}, {"label": "(c)", "v": "1.29", "unit": "mGy"}],
   "x": "Common mistakes: using an air kerma that includes backscatter, omitting the inverse-square correction from the measurement distance to the breast top, or applying g for the wrong thickness or HVL."
  },
  {
@@ -455,6 +459,7 @@
    "A synthetic 2D image computed from the tomosynthesis data would avoid the second exposure."
   ],
   "ans": "(a) 1.05 mm and 3.73 mm; (b) 3.8 mm and 1.07 mm; (c) 1.43 mGy for tomosynthesis alone and 2.9 mGy (1.98 times the 2D dose) for the combination.",
+  "num": [{"label": "(a)", "v": "1.05", "unit": "mm"}, {"label": "(a)", "v": "3.73", "unit": "mm"}, {"label": "(b)", "v": "3.8", "unit": "mm"}, {"label": "(b)", "v": "1.07", "unit": "mm"}, {"label": "(c)", "v": "1.43", "unit": "mGy"}, {"label": "(c)", "v": "2.9", "unit": "mGy"}],
   "x": "The blur formula is a geometric estimate; real depth resolution also depends on the reconstruction algorithm and detail contrast. Do not confuse the half-angle with the total angle."
  },
  {
@@ -472,6 +477,7 @@
    "Result: the lesion is at 17.9 +/- 0.8 mm above the receptor, so the height uncertainty from reading alone is close to 1 mm; this is why the localisation accuracy is checked with a phantom, and why a lesion of a few millimetres could be missed if the stage is not verified."
   ],
   "ans": "(a) 17.9 mm above the receptor; (b) 27.1 mm from the paddle; (c) about +/-0.8 mm.",
+  "num": [{"label": "(a)", "v": "17.9", "unit": "mm"}, {"label": "(b)", "v": "27.1", "unit": "mm"}, {"label": "(c)", "v": "0.8", "unit": "mm"}],
   "x": "Common mistakes: using tan of the total angle instead of the half-angle, forgetting the factor 2, or measuring the depth from the receptor instead of from the paddle side where the needle enters."
  }
 ]

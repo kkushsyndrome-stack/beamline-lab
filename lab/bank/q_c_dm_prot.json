@@ -184,6 +184,7 @@
    "Maximum N = (P/T) d_P^2 / (K_P1 U B) = 0.02 × 10.24 / (2.3 × 1.5 × 10^-4) = about 590 patients per week, about five times the 120 assumed."
   ],
   "ans": "(a) B = 7.4 × 10^-4. (b) 1.77 mm lead total, 0.92 mm after the 0.85 mm preshielding credit; use 1/16 inch (1.58 mm) lead. (c) About 590 patients per week.",
+  "num": [{"label": "(a)", "v": "7.4 × 10^-4", "unit": ""}, {"label": "(b)", "v": "1.77", "unit": "mm"}, {"label": "(b)", "v": "0.92", "unit": "mm"}, {"label": "(c)", "v": "590", "unit": "patients per week"}],
   "x": "Common mistakes: using the number of examinations for N; applying a use factor below 1 to the chest receptor (its workload distribution already allows for this, so U = 1) or taking T = 1/5 for an unrelated office, which the report treats as fully occupied; subtracting preshielding twice; and using a 1/32 inch sheet because 0.79 mm looks close to 0.92 mm."
  },
  {
@@ -201,6 +202,7 @@
    "The planned lead gives B = 3.0 × 10^-3, lower than the 1.04 × 10^-2 required, so it is adequate. The weekly kerma behind it is 1.92 × 3.0 × 10^-3 = 5.8 × 10^-3 mGy, and the workload could rise by 0.02 / 5.8 × 10^-3 = 3.5 times before the goal is reached."
   ],
   "ans": "(a) 1.9 mGy per week unshielded. (b) B = 1.0 × 10^-2. (c) Adequate; weekly kerma behind the lead is 5.8 × 10^-3 mGy, a margin of about 3.5.",
+  "num": [{"label": "(a)", "v": "1.9", "unit": "mGy"}, {"label": "(b)", "v": "1.0 × 10^-2", "unit": ""}, {"label": "(c)", "v": "5.8 × 10^-3", "unit": "mGy"}, {"label": "(c)", "v": "3.5", "unit": ""}],
   "x": "Common mistakes: counting patients instead of procedures; omitting the factor 1.2 for body scans; forgetting the 1.4 contrast factor; applying 1/d instead of 1/d^2."
  },
  {
@@ -218,6 +220,7 @@
    "At 120 patients per week the weekly air kerma behind the wall is 120 × 1.08 × 10^-4 = 0.013 mGy, about 16% of P/T. The wall is adequate with a large margin; the surveyor should still check the workload, occupancy and any penetrations."
   ],
   "ans": "(a) B = 0.029. (b) About 740 patients per week. (c) At 120 patients per week the wall delivers about 0.013 mGy per week, about 16% of the allowed 0.08 mGy per week: adequate.",
+  "num": [{"label": "(a)", "v": "0.029", "unit": ""}, {"label": "(b)", "v": "740", "unit": "patients per week"}, {"label": "(c)", "v": "0.013", "unit": "mGy"}, {"label": "(c)", "v": "16", "unit": "%"}],
   "x": "Common mistakes: forgetting to scale the 1 m reading to 3 m before dividing; applying T as a multiplier (which would make the wall look 16 times too good); and ignoring that the reading is for a single exposure, not a week. Using the transmission of one test kV directly is a simplification; the report converts it to an equivalent thickness and then uses the transmission for the clinical kV distribution, which is usually smaller, so the shortcut errs on the safe side."
  },
  {
@@ -392,6 +395,7 @@
    "If the collar badge were used alone, the quarterly dose would be 3.2 mSv and the annual projection 12.8 mSv, about 19 times the algorithm value. This overestimate shows why one badge outside the apron is not used as effective dose."
   ],
   "ans": "(a) E = 0.17 mSv per quarter, about 0.68 mSv per year. (b) Five-year average 15 mSv per year; the limit is met. (c) The collar badge alone would give 12.8 mSv per year, about 19 times too high.",
+  "num": [{"label": "(a)", "v": "0.17", "unit": "mSv"}, {"label": "(a)", "v": "0.68", "unit": "mSv"}, {"label": "(b)", "v": "15", "unit": "mSv"}, {"label": "(c)", "v": "12.8", "unit": "mSv"}, {"label": "(c)", "v": "19", "unit": "times"}],
   "x": "The coefficients 0.5 and 0.025 are an example of the form of a two-badge algorithm; the protocol that your regulator or employer specifies must be used."
  },
  {
@@ -409,6 +413,7 @@
    "Advice: always wear leaded glasses with side shields, add a ceiling-suspended shield, check the apron and glasses lead equivalence, wear a collar badge (and a lens badge near the eye), and review the technique and operator position."
   ],
   "ans": "(a) 27 mSv without glasses, 2.7 mSv with them. (b) About 2.2 mSv under the apron. (c) Without glasses the lens dose would exceed the 20 mSv per year average; with glasses it is about 14% of that limit. Advise glasses, a ceiling screen and lens monitoring.",
+  "num": [{"label": "(a)", "v": "27", "unit": "mSv"}, {"label": "(a)", "v": "2.7", "unit": "mSv"}, {"label": "(b)", "v": "2.2", "unit": "mSv"}, {"label": "(c)", "v": "14", "unit": "%"}],
   "x": "Common mistakes: using minutes as hours, applying the apron factor to the lens (the apron does not cover the eye), and treating the collar reading as effective dose."
  },
  {
@@ -583,6 +588,7 @@
    "Check: drawing the volume that would give 240 MBq at the 08:00 calibration (240 / 90 = 2.67 mL) would deliver only 2.67 × 56.1 = 150 MBq at 09:15, 62% of the requirement, so the decay to the injection time matters. The vial keeps 280 − 240 = 40 MBq after the draw."
   ],
   "ans": "(a) 240 MBq at 09:15. (b) 280 MBq in the vial, 56.1 MBq/mL. (c) Draw 4.28 mL. (d) About 4.6 mSv effective dose.",
+  "num": [{"label": "(a)", "v": "240", "unit": "MBq"}, {"label": "(b)", "v": "280", "unit": "MBq"}, {"label": "(b)", "v": "56.1", "unit": "MBq/mL"}, {"label": "(c)", "v": "4.28", "unit": "mL"}, {"label": "(d)", "v": "4.6", "unit": "mSv"}],
   "x": "Common mistakes: not decaying to the injection time, using 109.8 min as hours, and ignoring the residual activity left in the syringe after injection (assay before and after)."
  }
 ]

@@ -199,6 +199,7 @@
    "Direction: with the same field at the surface, the field at 10 cm depth is smaller at the longer SSD (10 × 130/120 = 10.83 cm against 10 × 110/100 = 11.0 cm), so there is slightly less phantom scatter at depth than the factor assumes. The Mayneord factor therefore slightly overestimates the increase, and 68.5% is likely to be a small overestimate (typically within about 1% for a 6 MV beam and a change of 20 cm; larger for big fields, deep points and large SSD changes). A PDD measured at the treatment SSD is preferred."
   ],
   "ans": "F = 1.0259; PDD at 10 cm, SSD 120 cm = 68.5% (about 1.7 percentage points higher than at SSD 100 cm), likely a small overestimate because the scatter at depth falls slightly at the longer SSD.",
+  "num": [{ "label": "", "v": "1.0259", "unit": "" }, { "label": "", "v": "68.5", "unit": "%" }],
   "x": "Common mistakes: applying the factor as an inverse, using the depth of dose maximum as zero, and applying it to the TPR (which does not change with SSD)."
  },
  {
@@ -217,6 +218,7 @@
    "Conclusion: the shift matters little for the photon depth dose at 10 cm (about 1%) but is a real distortion in the steep fall-off of an electron beam, and it is also why a plane-parallel chamber, with its point of measurement at the front window, is preferred for electrons."
   ],
   "ans": "Shifts 0.18 cm (photons) and 0.15 cm (electrons); photon PDD at 10 cm over-read by about 0.9%; electron curve over-read by about 6.4 percentage points between R80 and R50.",
+  "num": [{ "label": "", "v": "0.18", "unit": "cm" }, { "label": "", "v": "0.15", "unit": "cm" }, { "label": "", "v": "0.9", "unit": "%" }, { "label": "", "v": "6.4", "unit": "percentage points" }],
   "x": "Common mistakes: shifting the curve the wrong way (downstream), using the diameter instead of the radius, and quoting the electron error as a per cent of the local dose instead of the maximum."
  },
  {
@@ -233,6 +235,7 @@
    "Further checks: the absence of air gaps between slabs and around the chamber (a 1 mm gap changes the depth and the build-up); the batch density and uniformity of the slabs (for example by CT or weighing), and slab thickness tolerance."
   ],
   "ans": "(a) 9.62 cm of plastic; (b) PDD about 2.0% too low; (c) air gaps and slab density and thickness.",
+  "num": [{ "label": "(a)", "v": "9.62", "unit": "cm" }, { "label": "(b)", "v": "2.0", "unit": "%" }],
   "x": "Common mistake: multiplying 10 cm by 1.04 to get the plastic thickness (10.4 cm of plastic is 10.8 cm of water, twice the error) instead of dividing; the plastic has more electrons per cm than water, so a thinner stack is needed."
  },
  {
@@ -436,6 +439,7 @@
    "The microchamber read uncorrected would understate by (0.589 against 0.6273) 6.1%; the opposite signs are why a pair of detectors is a good check."
   ],
   "ans": "Ω = 0.627 (diode) and 0.627 (microchamber); difference −0.01%; mean 0.627. The uncorrected diode would overstate by 3.9%.",
+  "num": [{ "label": "", "v": "0.627", "unit": "" }, { "label": "", "v": "0.627", "unit": "" }, { "label": "", "v": "−0.01", "unit": "%" }, { "label": "", "v": "0.627", "unit": "" }, { "label": "", "v": "3.9", "unit": "%" }],
   "x": "Common mistakes: dividing by k, applying the factor to one detector only, and using the readings of different detectors in the numerator and denominator."
  },
  {
@@ -453,6 +457,7 @@
    "Mean over a width 0.6 cm: σ√(2π) erf(0.3/(σ√2))/0.6 = 0.9065 of the true central dose."
   ],
   "ans": "FWHM = 9.02 mm; centre offset −0.09 mm; the 0.6 cm detector would read about 0.907 of the true central dose.",
+  "num": [{ "label": "", "v": "9.02", "unit": "mm" }, { "label": "", "v": "−0.09", "unit": "mm" }, { "label": "", "v": "0.907", "unit": "" }],
   "x": "Common mistakes: interpolating between the wrong pair of points (the 50% level must lie between the two values used; extrapolating from the 2 mm and 4 mm points gives 4.43 mm), reading the FWHM from the 80% points, forgetting the offset of the profile centre, and using the field size set on the collimator."
  },
  {
@@ -469,6 +474,7 @@
    "Reduction: use two or more detectors and average, which lowers the correction-factor uncertainty when the detectors are independent; centre the detector from profiles to reduce the positioning uncertainty; measure the FWHM of the field in both planes to reduce the field size component. Repeat readings reduce only the small random terms."
   ],
   "ans": "Combined standard uncertainty 1.53%; expanded (coverage factor 2) 3.1%; the correction factor dominates.",
+  "num": [{ "label": "", "v": "1.53", "unit": "%" }, { "label": "", "v": "3.1", "unit": "%" }],
   "x": "Common mistakes: adding the components linearly (which gives 3.3%) and forgetting to square before summing."
  },
  {
@@ -658,6 +664,7 @@
    "Record the value for the trend of this technique."
   ],
   "ans": "F<sub>T</sub> = 0.9794; entrance dose 195.5 cGy; deviation −2.3%, within ±5%: no action, record the value.",
+  "num": [{ "label": "", "v": "0.9794", "unit": "" }, { "label": "", "v": "195.5", "unit": "cGy" }, { "label": "", "v": "−2.3", "unit": "%" }],
   "x": "Common mistakes: multiplying instead of dividing by the temperature change, and comparing the dose at the surface with the plan dose at dmax without conversion."
  },
  {
@@ -675,6 +682,7 @@
    "Recommendation: look for a systematic cause (diode calibration or correction factors for this technique, the calculation point, the dose model in the planning system), correct it, and repeat the analysis after a further group of patients; report to the quality committee."
   ],
   "ans": "SE 0.53%; t = −3.39 (significant); 95% interval −2.8% to −0.8%; 11.4% of measurements beyond ±5% (about twice the rate with no offset); a systematic offset, to be investigated.",
+  "num": [{ "label": "", "v": "0.53", "unit": "%" }, { "label": "", "v": "−3.39", "unit": "" }, { "label": "", "v": "−2.8", "unit": "%" }, { "label": "", "v": "−0.8", "unit": "%" }, { "label": "", "v": "11.4", "unit": "%" }],
   "x": "Common mistake: using the SD instead of the SE in the test of the mean. The SD describes single measurements, the SE the precision of the mean."
  }
 ]

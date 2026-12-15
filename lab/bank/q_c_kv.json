@@ -185,6 +185,7 @@
    "The maximum photon energy is 120 keV, which exceeds the 69.5 keV K-shell binding energy of tungsten, so tungsten K characteristic lines are produced (filtration then removes the soft end of the spectrum but not these lines, which lie at about 58 to 69 keV)."
   ],
   "ans": "(a) 4.0 mm; (b) 0.62 mm (geometric only; applicator scatter adds to it); (c) x-ray power 16.0 W, heat 1784 W; (d) yes.",
+  "num": [{ "label": "(a)", "v": "4.0", "unit": "mm" }, { "label": "(b)", "v": "0.62", "unit": "mm" }, { "label": "(c)", "v": "16.0", "unit": "W" }, { "label": "(c)", "v": "1784", "unit": "W" }],
   "x": "Common mistakes: using cos instead of sin for the projected spot, taking the distance to the skin rather than the end-to-skin distance in the penumbra, and quoting the efficiency as a percentage inside the product."
  },
  {
@@ -201,6 +202,7 @@
    "The estimate is not usable clinically: the kV exponent depends on the filtration and the HVL changes with kV, so the output, HVL, timer end error and applicator factors for that kV and filter must be measured and the calibration done to the protocol."
   ],
   "ans": "About 39 s (6.22 Gy min⁻¹ estimated); it must be replaced by a measured calibration.",
+  "num": [{ "label": "", "v": "39", "unit": "s" }],
   "x": "A common error is to apply the V² rule to the HVL or to measure the distance from the end of the applicator instead of the focus."
  },
  {
@@ -406,6 +408,7 @@
    "Time for 2.00 Gy = 2.00/5.58 min = 21.5 s."
   ],
   "ans": "(a) 17.28 nC; (b) 5.58 Gy min⁻¹; (c) 21.5 s.",
+  "num": [{ "label": "(a)", "v": "17.28", "unit": "nC" }, { "label": "(b)", "v": "5.58", "unit": "Gy min⁻¹" }, { "label": "(c)", "v": "21.5", "unit": "s" }],
   "x": "Common mistakes: inverting k<sub>TP</sub> (multiply by T/T₀ and P₀/P), forgetting the conversion from 10 s to a minute, and omitting B<sub>w</sub> because it looks like a scatter factor and not a chamber factor."
  },
  {
@@ -422,6 +425,7 @@
    "A value well below 1 shows a heterogeneous spectrum that hardens in material: the soft photons are removed first, so the second HVL is larger than the first. Quote both HVLs with the tube potential when specifying the quality."
   ],
   "ans": "(a) HVL₁ = 1.20 mm Al; (b) 25 % at 2.89 mm, HVL₂ = 1.69 mm Al; (c) HC = 0.71, a heterogeneous beam.",
+  "num": [{ "label": "(a)", "v": "1.20", "unit": "mm Al" }, { "label": "(b)", "v": "2.89", "unit": "mm" }, { "label": "(b)", "v": "1.69", "unit": "mm Al" }, { "label": "(c)", "v": "0.71", "unit": "" }],
   "x": "Interpolating linearly in transmission rather than in its logarithm biases the HVL; the absorbers must be in narrow-beam geometry for the data to be valid."
  },
  {
@@ -438,6 +442,7 @@
    "For a 10 s treatment the error is 0.35/10 = 3.5 %, which is why the end error matters most for short exposures at high dose rate."
   ],
   "ans": "(a) +0.35 s; (b) 46.7 s; (c) 0.74 % (about 3.5 % for 10 s).",
+  "num": [{ "label": "(a)", "v": "+0.35", "unit": "s" }, { "label": "(b)", "v": "46.7", "unit": "s" }, { "label": "(c)", "v": "0.74", "unit": "%" }],
   "x": "Check the sign: a positive end effect means the set time must be reduced."
  },
  {
@@ -456,6 +461,7 @@
    "Take the unit out of clinical use until the output is back within tolerance or it has been recalibrated, record the event, and review treatments given since the last good check."
   ],
   "ans": "+4.2 % in output and +3.4 % in HVL; kV about 101.4 kV (V³) to 102.1 kV (V²), which also predicts the HVL rise (+2.5 to +3.8 %), so suspect a kV drift; stop clinical use and investigate.",
+  "num": [{ "label": "", "v": "+4.2", "unit": "%" }, { "label": "", "v": "+3.4", "unit": "%" }, { "label": "", "v": "101.4", "unit": "kV" }, { "label": "", "v": "102.1", "unit": "kV" }],
   "x": "Adding filtration cannot raise output; a tolerance failure is a reason to stop and investigate, not to rescale. A much larger HVL rise than the kV estimate predicts would point to a second cause (extra filtration, or an HVL measured in broad-beam geometry)."
  },
  {
@@ -643,6 +649,7 @@
    "Check by comparison: the depth prescription needs 1/0.652 = 1.53 times the surface time, as expected; an independent second calculation should agree within about 1 to 2 %."
   ],
   "ans": "(a) 59.1 s; (b) 90.8 s.",
+  "num": [{ "label": "(a)", "v": "59.1", "unit": "s" }, { "label": "(b)", "v": "90.8", "unit": "s" }],
   "x": "Common mistakes: using the inverse-square factor the wrong way up (an SSD larger than the reference reduces the rate), and applying the end error with the wrong sign."
  },
  {
@@ -660,6 +667,7 @@
    "Choose by the balance: if the cartilage dose is the limiting concern use 70 kV; if skin tolerance is limiting use 100 kV. Record the decision and the dose at each point in the plan."
   ],
   "ans": "(a) 76.0 Gy (70 kV), 66.7 Gy (100 kV); (b) 27.0 Gy and 31.4 Gy; (c) 70 kV spares the cartilage, 100 kV spares the skin; decide on the limiting structure.",
+  "num": [{ "label": "(a)", "v": "76.0", "unit": "Gy" }, { "label": "(a)", "v": "66.7", "unit": "Gy" }, { "label": "(b)", "v": "27.0", "unit": "Gy" }, { "label": "(b)", "v": "31.4", "unit": "Gy" }],
   "x": "The depth-dose values are from one published unit and are for illustration; use the measured data for the unit being planned."
  },
  {
@@ -677,6 +685,7 @@
    "The narrow-beam HVL does not include scatter from the field edge and the patient, nor the electrons and fluorescent x-rays from the lead, and the shield may not cover the whole structure at every fraction; measure the dose behind the shield (film or diode) to confirm."
   ],
   "ans": "(a) 0.80 mm; (b) 0.31 % and 12.4 mGy; (c) 124 mGy, excluding scatter and positioning effects.",
+  "num": [{ "label": "(a)", "v": "0.80", "unit": "mm" }, { "label": "(b)", "v": "0.31", "unit": "%" }, { "label": "(b)", "v": "12.4", "unit": "mGy" }, { "label": "(c)", "v": "124", "unit": "mGy" }],
   "x": "Dividing the thickness by the HVL and then using the reciprocal (1/8.3 = 12 %) instead of a power of two is a common error."
  },
  {
@@ -693,6 +702,7 @@
    "Option 2: increase the SSD (the relative variation falls as the distance rises), or treat with two or more fields angled so that each is nearly perpendicular to its part of the surface; the time calculation for each is then done separately and the field junctions are planned."
   ],
   "ans": "(a) +14.8 % and -17.4 %; (b) no; (c) bolus, or a larger SSD with angled multiple fields.",
+  "num": [{ "label": "(a)", "v": "+14.8", "unit": "%" }, { "label": "(a)", "v": "-17.4", "unit": "%" }],
   "x": "Obliquity also changes the backscatter and the depth dose, which the inverse-square calculation does not include."
  }
 ]

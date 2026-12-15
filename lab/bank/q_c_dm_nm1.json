@@ -527,6 +527,7 @@
    "At 11:00 the Mo-99 has decayed by 2<sup>−3/66.0</sup> = 0.969 and the Tc-99m by 0.7071, so the ratio rises to 0.0765 × 0.969/0.7071 = 0.105 kBq per MBq, which is still below the limit of 0.15 kBq per MBq."
   ],
   "ans": "(a) 13.8 GBq; (b) 11.8 GBq; (c) 8.3 GBq; (d) 0.077 kBq per MBq at elution and 0.105 at 11:00, so within the limit.",
+  "num": [{"label": "(a)", "v": "13.8", "unit": "GBq"}, {"label": "(b)", "v": "11.8", "unit": "GBq"}, {"label": "(c)", "v": "8.3", "unit": "GBq"}, {"label": "(d)", "v": "0.077", "unit": "kBq per MBq"}, {"label": "(d)", "v": "0.105", "unit": ""}],
   "x": "A frequent error is to forget the branching fraction or to subtract the activities as if the daughter did not decay. The breakthrough ratio increases with time because Mo-99 decays more slowly than Tc-99m, so the limit applies at the time of administration."
  },
  {
@@ -544,6 +545,7 @@
    "Causes to investigate: a long-lived impurity (such as Mo-99 from a generator eluate) that decays more slowly than Tc-99m and raises the late readings, or background or electrometer offset not subtracted, which matters most at low activity."
   ],
   "ans": "Expected values 500, 250 and 62.5 MBq; deviations +1.0%, −0.4% and +5.6%. The 24 h point fails (limit ±5%); check the radionuclidic purity of the source, and the background and offset.",
+  "num": [{"label": "", "v": "500", "unit": ""}, {"label": "", "v": "250", "unit": ""}, {"label": "", "v": "62.5", "unit": "MBq"}, {"label": "", "v": "+1.0", "unit": "%"}, {"label": "", "v": "−0.4", "unit": "%"}, {"label": "", "v": "+5.6", "unit": "%"}],
   "x": "The test source should be of high purity and the readings background-corrected; a failure at the low end is not a reason to change the calibration factor."
  },
  {
@@ -560,6 +562,7 @@
    "(d) Number of patients: 14 800 MBq/447 MBq = 33.1, so 33 doses."
   ],
   "ans": "(a) 31.5 GBq; (b) 14.8 GBq; (c) 447 MBq; (d) 33 patients.",
+  "num": [{"label": "(a)", "v": "31.5", "unit": "GBq"}, {"label": "(b)", "v": "14.8", "unit": "GBq"}, {"label": "(c)", "v": "447", "unit": "MBq"}, {"label": "(d)", "v": "33", "unit": "patients"}],
   "x": "Common errors: using 60 min of decay instead of 1 − e<sup>−λt</sup> for production, and forgetting to decay-correct the dose to the time of injection."
  },
  {
@@ -577,6 +580,7 @@
    "The sensitivity ratio is (29.26/59.26)² = 0.244, so the longer collimator has 24% of the original sensitivity, for a 42% smaller R<sub>c</sub>."
   ],
   "ans": "(a) 29.3 mm; (b) R<sub>c</sub> = 7.35 mm, system 8.28 mm; (c) 9.0 × 10<sup>−5</sup>; (d) yes, minimum 0.092 mm; (e) R<sub>c</sub> = 4.24 mm with 0.24 times the sensitivity.",
+  "num": [{"label": "(a)", "v": "29.3", "unit": "mm"}, {"label": "(b)", "v": "7.35", "unit": "mm"}, {"label": "(b)", "v": "8.28", "unit": "mm"}, {"label": "(c)", "v": "9.0 × 10<sup>−5</sup>", "unit": ""}, {"label": "(d)", "v": "0.092", "unit": "mm"}, {"label": "(e)", "v": "4.24", "unit": "mm"}, {"label": "(e)", "v": "0.24", "unit": "times"}],
   "x": "Do not mix the intrinsic and collimator resolution by simple addition: independent blurs combine in quadrature."
  },
  {
@@ -594,6 +598,7 @@
    "Activity: 344.6/90 cps per MBq = 3.83 MBq."
   ],
   "ans": "About 3.8 MBq.",
+  "num": [{"label": "", "v": "3.8", "unit": "MBq"}],
   "x": "Typical errors: dividing by e<sup>−μT</sup> instead of e<sup>−μT/2</sup>, applying the scatter correction after taking the geometric mean, and forgetting to convert counts to counts per second."
  },
  {
@@ -609,6 +614,7 @@
    "(d) The Nyquist frequency is 1/(2 × 3.125) = 0.160 mm<sup>−1</sup> and 0.6 of it is 0.096 mm<sup>−1</sup>."
   ],
   "ans": "(a) 3.125 mm (acceptable; 64 × 64 would not be); (b) 96 pixels and 151 projections; (c) 31.7 min; (d) Nyquist 0.160 mm<sup>−1</sup>, cut-off 0.096 mm<sup>−1</sup>.",
+  "num": [{"label": "(a)", "v": "3.125", "unit": "mm"}, {"label": "(b)", "v": "96", "unit": "pixels"}, {"label": "(b)", "v": "151", "unit": "projections"}, {"label": "(c)", "v": "31.7", "unit": "min"}, {"label": "(d)", "v": "0.160", "unit": "mm<sup>−1</sup>"}, {"label": "(d)", "v": "0.096", "unit": "mm<sup>−1</sup>"}],
   "x": "Clinical protocols often use fewer projections than the sampling rule and accept some streaking; the rule gives the number for full sampling."
  },
  {
@@ -626,6 +632,7 @@
    "The applied factor is e<sup>−0.227</sup> = 0.797 times the correct one, so the correction is about 20% too low and the region looks cold."
   ],
   "ans": "(a) 0.0996 and 0.02395 cm<sup>−1</sup>; (b) ACF 9.78 (10.2% survive); (c) 21.4; (d) the correction is 0.80 times the correct value (about 20% too low).",
+  "num": [{"label": "(a)", "v": "0.0996", "unit": ""}, {"label": "(a)", "v": "0.02395", "unit": "cm<sup>−1</sup>"}, {"label": "(b)", "v": "9.78", "unit": ""}, {"label": "(c)", "v": "21.4", "unit": ""}, {"label": "(d)", "v": "0.80", "unit": "times"}],
   "x": "In PET the total path matters, so the position of the lung region along the line does not change the factor. Errors in the map pass directly into the image."
  },
  {
@@ -642,6 +649,7 @@
    "The noise ratio is √(65.5/102.9) = 0.80, so the noise falls by about 20%, not 29% as simple counting of trues would suggest."
   ],
   "ans": "(a) Scatter fraction 25% at both; NEC 65.5 kcps and 102.9 kcps; (b) 63.2% and 54.5%; (c) NEC rises 1.57-fold and the noise falls to 0.80 of its value.",
+  "num": [{"label": "(a)", "v": "25", "unit": "%"}, {"label": "(a)", "v": "65.5", "unit": "kcps"}, {"label": "(a)", "v": "102.9", "unit": "kcps"}, {"label": "(b)", "v": "63.2", "unit": "%"}, {"label": "(b)", "v": "54.5", "unit": "%"}, {"label": "(c)", "v": "1.57", "unit": "-fold"}, {"label": "(c)", "v": "0.80", "unit": ""}],
   "x": "NEC gains less than the trues because randoms grow with the square of the activity; beyond a peak the NEC falls, so more activity can make the image worse."
  },
  {
@@ -658,6 +666,7 @@
    "(e) A variance gain of 4 needs D = 4Δx = 4 × 6.75 = 27 cm."
   ],
   "ans": "(a) 6.75 cm; (b) 5.93 and 2.44; (c) about 1.7 min (ideal); (d) 2.97 and 1.72; (e) 27 cm.",
+  "num": [{"label": "(a)", "v": "6.75", "unit": "cm"}, {"label": "(b)", "v": "5.93", "unit": ""}, {"label": "(b)", "v": "2.44", "unit": ""}, {"label": "(c)", "v": "1.7", "unit": "min"}, {"label": "(d)", "v": "2.97", "unit": ""}, {"label": "(d)", "v": "1.72", "unit": ""}, {"label": "(e)", "v": "27", "unit": "cm"}],
   "x": "These are ideal gains for a uniform object. Real gains are smaller because activity is not uniform and corrections reduce the benefit; the pattern that larger patients gain more is real."
  }
 ]

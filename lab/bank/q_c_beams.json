@@ -162,6 +162,7 @@
    "MU = 200 / 0.4797 = 417 MU (compare 200/0.670 = 299 MU at SSD 100 cm)."
   ],
   "ans": "(a) about 68.7% (F = 1.026); (b) about 417 MU",
+  "num": [{"label": "(a)", "v": "68.7", "unit": "%"}, {"label": "(b)", "v": "417", "unit": "MU"}],
   "x": "Common mistakes: using the ratio of distances to the surface instead of to the points of dmax and d; applying F to the output as well as the depth dose; forgetting that the inverse-square loss at dmax still has to be applied in (b). The Mayneord factor ignores the small change in scatter with the larger SSD, so treat the result as an estimate to be confirmed by measurement."
  },
  {
@@ -178,6 +179,7 @@
    "MU = 180 / 0.4844 = 371.6, so 372 MU."
   ],
   "ans": "372 MU",
+  "num": [{"label": "", "v": "372", "unit": "MU"}],
   "x": "Common mistakes: using the inverse-square factor from the surface (100/105) instead of from the points of dmax; applying the wedge factor but not the tray factor when the tray is in the beam for the wedge; and using the open-field depth dose for a wedged field. The wedge factor must be the one measured for this field size and depth convention."
  },
  {
@@ -196,6 +198,7 @@
    "MU = 200 / 0.7937 = 252.0, so 252 MU."
   ],
   "ans": "252 MU",
+  "num": [{"label": "", "v": "252", "unit": "MU"}],
   "x": "Common mistakes: interpolating the collimator and phantom scatter factors with the same field for the jaw opening and for the block; using a PDD instead of a TMR for an isocentric set-up; adding an inverse-square factor when the calibration is already referred to the isocentre. If the jaws were set larger than 8 × 15, Sc would follow the jaws, not the equivalent square."
  },
  {
@@ -212,6 +215,7 @@
    "TMR = 0.670 × 1.1745 × 0.9960 = 0.784."
   ],
   "ans": "TMR(10 cm, 11 × 11 cm) about 0.784",
+  "num": [{"label": "", "v": "0.784", "unit": ""}],
   "x": "The PDD compares doses at two different distances, so the inverse-square factor converts it to a single-point ratio; the Sp ratio corrects for the field at dmax being smaller than the field at depth. Leaving out the Sp ratio gives 0.787, an error of 0.4%."
  },
  {
@@ -230,6 +234,7 @@
    "Caution: an effective-path-length correction ignores the changes in lateral scatter in and beyond the lung, so for small fields, high energies or tissue next to lung the model-based calculation is the better estimate, and a larger disagreement would not itself prove the plan wrong."
   ],
   "ans": "Water-equivalent 280 MU; radiological depth 233 MU; planning system -15.7% from the first and +1.1% from the second: accepted",
+  "num": [{"label": "", "v": "280", "unit": "MU"}, {"label": "", "v": "233", "unit": "MU"}, {"label": "", "v": "-15.7", "unit": "%"}, {"label": "", "v": "+1.1", "unit": "%"}],
   "x": "Common mistake: accepting or rejecting the plan from the water calculation alone. A check that does not model the heterogeneity must be told about it, or its tolerance must be widened by a stated amount."
  },
  {
@@ -247,6 +252,7 @@
    "Relative to the mid-plane dose of 200 cGy: 106.7%, an excess of 6.7%."
   ],
   "ans": "128 MU per field; dose near dmax about 213 cGy, i.e. 7% above the mid-plane dose",
+  "num": [{"label": "", "v": "128", "unit": "MU"}, {"label": "", "v": "213", "unit": "cGy"}, {"label": "", "v": "7", "unit": "%"}],
   "x": "The entrance-side hot spot of a parallel opposed pair comes from the inverse-square gain close to the source plus the transmitted dose of the opposite field. The excess grows with the separation, which is why a higher energy or a weighted pair is often chosen for a large separation. Tissue inhomogeneity is not included here."
  },
  {
@@ -406,6 +412,7 @@
    "(d) The typical R50 for 12 MeV is 4.8 cm, so this beam is 1.1 mm shallower, and the mean energy is 10.9 MeV against 2.33 × 4.8 = 11.2 MeV for the typical R50 (a typical table lists 11.3 MeV). A difference of about 1 mm is within a typical energy-constancy tolerance of the order of 1 mm to 2 mm, so the beam is consistent with its nominal energy."
   ],
   "ans": "R50 = 4.69 cm; E0 = 10.9 MeV; d_ref = 2.72 cm; consistent with 12 MeV",
+  "num": [{"label": "", "v": "4.69", "unit": "cm"}, {"label": "", "v": "10.9", "unit": "MeV"}, {"label": "", "v": "2.72", "unit": "cm"}],
   "x": "I50 is a measured depth of ionisation; R50 is a depth in water, and the conversion should not be skipped. The reference depth is not the depth of dose maximum."
  },
  {
@@ -423,6 +430,7 @@
    "The nominal inverse-square law underestimates the loss: the nominal factor is 1.8% larger than the correct one, so a nominal-SSD calculation would give about 1.8% too few MU for a 5 cm air gap."
   ],
   "ans": "Effective SSD about 83.5 cm (86.1 cm from the virtual source to dmax); gap factor 0.893 against 0.909 from the nominal SSD",
+  "num": [{"label": "", "v": "83.5", "unit": "cm"}, {"label": "", "v": "0.893", "unit": ""}, {"label": "", "v": "0.909", "unit": ""}],
   "x": "The effective SSD is not the nominal SSD, and it differs by energy and applicator, so the measurement is repeated for each energy and applicator. The method is valid for modest gaps and ignores the changes in scatter from the applicator, and it does not account for the shift of dmax. A common mistake is to quote 1/slope as the effective SSD: it is the distance to the point of measurement, so dmax must be subtracted."
  },
  {
@@ -439,6 +447,7 @@
    "Check on size of the correction: using the nominal inverse-square factor [(100 + 2.6)/(105 + 2.6)]² = 0.9092 would give 248 MU, about 1.8% fewer MU, which would under-dose the patient by that amount."
   ],
   "ans": "253 MU",
+  "num": [{"label": "", "v": "253", "unit": "MU"}],
   "x": "Common mistakes: prescribing at dmax instead of at the 90% line without converting; using a nominal-SSD inverse-square factor; leaving dmax out of the distance when the effective SSD is used; and forgetting the cutout factor, which must be measured for each shape that is small or irregular."
  },
  {
@@ -453,6 +462,7 @@
    "(c) At a water-equivalent depth of 1.78 cm the dose is in the plateau, typically 95% to 100% of the maximum, so the actual dose is higher than assumed by roughly 12 to 18 percentage points of the maximum. The water-based calculation therefore under-estimates the dose behind the lung."
   ],
   "ans": "Water-equivalent depth 1.78 cm; assumed dose about 82%; the actual dose is higher, near the plateau (95% to 100%)",
+  "num": [{"label": "", "v": "1.78", "unit": "cm"}, {"label": "", "v": "82", "unit": "%"}],
   "x": "This is the coefficient-of-equivalent-thickness (CET) approximation; it does not model the scatter changes at interfaces, so it is only a first estimate for planning and a model-based or Monte Carlo calculation is preferred next to lung, bone or air cavities."
  },
  {
@@ -644,6 +654,7 @@
    "First check: the water-surface setting and the effective-point shift of the chamber, then the SSD and field size at the surface, then the temperature of the tank and the equipment, before suspecting that the beam energy is not as intended. Only if the deficit persists after the set-up has been confirmed would you investigate the beam itself."
   ],
   "ans": "TPR20,10 = 0.661 (-0.7% from 0.666); PDD(10) 1.1 points low; equivalent to a depth error of about 3 mm: check the set-up first",
+  "num": [{"label": "", "v": "0.661", "unit": ""}, {"label": "", "v": "1.1", "unit": "points"}, {"label": "", "v": "3", "unit": "mm"}],
   "x": "A depth error (water surface or effective-point shift) displaces the whole curve, so PDD(10) and PDD(20) fall by nearly the same fraction and PDD20,10 and TPR20,10 hardly change; a real change of energy changes the ratio, because it alters PDD(20) more than PDD(10). Here PDD(10) is 1.7% low while TPR20,10 is within 0.005 of the published value: the pattern of a set-up error, not of a different beam."
  },
  {
@@ -659,6 +670,7 @@
    "Against a 2% criterion the difference of 1.31% passes. The result should be recorded with its uncertainty, and the diode correction factor and the positioning checked, because a systematic error of the size of the difference would not be seen in the repeatability."
   ],
   "ans": "Mean 0.8015, SD 0.0018, uncertainty of the mean 0.0006; model 1.3% higher (16 standard uncertainties); passes a 2% criterion, record with uncertainty",
+  "num": [{"label": "", "v": "0.8015", "unit": ""}, {"label": "", "v": "0.0018", "unit": ""}, {"label": "", "v": "0.0006", "unit": ""}, {"label": "", "v": "1.3", "unit": "%"}],
   "x": "Repeatability measures only the random part of the uncertainty. Systematic components, such as the detector correction for a small field, have to be added from other evidence."
  }
 ]
