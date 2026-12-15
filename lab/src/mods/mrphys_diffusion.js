@@ -327,6 +327,7 @@
   function buildB(wb, ctx) {
     const ui = U(), M = BL.mrphys, mr = mrE(), S = { G: 30, delta: 10, Delta: 25, tissue: 'wm', revealed: false, hi: 'none' };
     D.state = S;
+    const S0 = { delta: S.delta, Delta: S.Delta };
     const ice = { key: 'ice', name: 'Ice water, 0 °C', adc: D.limit('iceWater').value };
     const tissues = () => { const t = mr.tissues(1.5).filter(x => ['wm', 'gm', 'csf'].indexOf(x.key) >= 0); return t.concat([ice]); };
     const adcOf = () => (tissues().find(t => t.key === S.tissue) || ice).adc;
@@ -363,8 +364,13 @@
       chart.set({ x: { label: 'b-value', unit: 's/mm²', min: 0, max: 3000 }, y: { label: 'Signal, relative to b = 0', log: true, min: 0.01, max: 1 }, series: series, marks: isFinite(b) && b <= 3000 ? [{ x: b, label: 'b' }] : [],
         label: 'Signal against b-value on a logarithmic axis: straight lines whose slope is minus the ADC.' });
       if (isFinite(b)) {
+        // What the trainee now has to do: the page opens at G 30 mT/m, δ 10 ms, Δ 25 ms (b about 140 s/mm²), which already keeps the
+        // gradient at 40 mT/m or less, and it used to tick "open the page" while it was opening. Now the first step is a change to the
+        // pulse width or spacing (the only way to a b of 1000 under 40 mT/m), the second is b of 500 or more with the gradient kept
+        // down (the start has neither), and the third is the goal. Re-entering the present values changes nothing.
         const BM = 'mrphys-diffusion-bvalue';
-        if (S.G <= 40) BL.missions.step(BM, 1);
+        if (S.delta !== S0.delta || S.Delta !== S0.Delta) BL.missions.step(BM, 0);
+        if (S.G <= 40 && b >= 500) BL.missions.step(BM, 1);
         const err = Math.abs(b - 1000) / 1000;
         if (S.G <= 40 && err <= 0.03) {
           const stars = err <= 0.01 && tm.TE <= 56 ? 3 : err <= 0.01 ? 2 : 1;
@@ -372,7 +378,6 @@
         }
       }
     }
-    BL.missions.step('mrphys-diffusion-bvalue', 0);
     const ctl = {
       g: ui.slider({ id: ID + 'g', label: 'Gradient amplitude, G', unit: 'mT/m', min: 0, max: 80, step: 1, value: S.G, onChange: v => { S.G = v; update(); } }),
       d: ui.slider({ id: ID + 'delta', label: 'Pulse width, δ', unit: 'ms', min: 1, max: 40, step: 0.5, value: S.delta, onChange: v => { S.delta = v; update(); } }),
@@ -774,7 +779,7 @@
   const MISSIONS = [
     { id: 'mrphys-diffusion-bvalue', section: SEC, title: 'Reach b = 1000 with a gradient of 40 or less', level: 1, preset: 'diffusion-bvalue',
       goal: 'Choose pulse width and spacing so that the b-value is 1000 s/mm² (within 3 per cent) without exceeding 40 mT/m.',
-      steps: ['Open the b-value set-up', 'Keep the gradient at 40 mT/m or less', 'Reach b = 1000 within 3 per cent'],
+      steps: ['Change the pulse width or the pulse spacing', 'Raise b to at least 500 s/mm² with the gradient at 40 mT/m or less', 'Reach b = 1000 within 3 per cent'],
       hint: 'The tile under the sliders shows the gradient that would give b = 1000 for the pulse widths you have set. A longer pulse needs less gradient but lengthens the echo time.',
       learn: 'b grows with the square of the gradient and the pulse width. Long pulses buy b at a lower gradient but cost echo time and so T2 signal.',
       stars: ['b within 3 per cent', 'b within 1 per cent', 'within 1 per cent and the shortest echo time at or under 56 ms'] },

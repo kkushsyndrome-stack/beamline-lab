@@ -150,7 +150,7 @@
   const MIS = [
     { id: 'mrphys-contrast-reverse', title: 'Turn the fluid dark', level: 1, preset: 'contrast-t2w',
       goal: 'Start with the T2-weighted image, where cerebrospinal fluid is the brightest tissue, and change TR and TE until the fluid is darker than white matter.',
-      steps: ['Note how bright the fluid is now', 'Shorten TR and TE', 'Read the contrast tile'],
+      steps: ['Shorten TR to under 3000 ms', 'Shorten TE to under 60 ms', 'See the weighting tile read T1 weighted'],
       hint: 'T1 weighting needs a TR shorter than the T1 of the tissues and a short TE. The quick-set buttons show where to start.',
       learn: 'Fluid has a very long T1, so with a short TR it recovers little between excitations and gives little signal. With a long TR and a long TE the fluid is bright because its T2 is also very long.',
       stars: ['Fluid darker than white matter', 'Fluid at least 40 % darker than white matter', 'Also under 90 seconds of scan time'] },
@@ -162,12 +162,22 @@
       stars: ['Fluid signal under 10 % of white matter', 'Under 3 %', 'Under 1 %'] },
     { id: 'mrphys-contrast-twins', title: 'Make two tissues look identical', level: 3, preset: 'contrast-stir',
       goal: 'In the fat-nulled set-up, choose TI so that fat and white matter are equally bright in the magnitude image although one of them is inverted.',
-      steps: ['Open the magnitude pitfall panel', 'Move TI to a crossing', 'Confirm the signs on the real image'],
+      steps: ['Move TI away from the fat null', 'Reach a TI where fat and white matter have opposite signs', 'Switch to the real image to confirm the signs'],
       hint: 'The two real signals must be equal and opposite. The pitfall panel lists the inversion times where that happens.',
       learn: 'A magnitude image throws away the sign of the signal, so a tissue before its null and a tissue after its null can look the same. A phase-sensitive (real) image keeps the sign.',
       stars: ['Brightness within 10 % and opposite signs', 'Within 4 %', 'Within 2 %'] },
   ];
   for (const m of MIS) { try { BL.addMission(Object.assign({ section: 'mrphys' }, m)); } catch (e) { console.error(e); } }
+
+  // Starting a contrast mission puts the part back to the mission's own set-up. The part keeps one setting between visits, the field
+  // strength (it sets every tissue's T1 and T2, so it sets where a null falls and how bright the fluid is), so the saved value is
+  // forgotten when a contrast mission starts and the part opens at 1.5 T. The other controls open at the preset's own values each time.
+  if (BL.missions && BL.missions.on) BL.missions.on(ev => {
+    if (!ev || ev.type !== 'start' || !/^mrphys-contrast-/.test(String(ev.id))) return;
+    const raw = BL.store.get('mrphys', null);
+    if (!raw || typeof raw !== 'object' || !raw.parts || !raw.parts.contrast || raw.parts.contrast.B0 === undefined) return;
+    const s = JSON.parse(JSON.stringify(raw)); delete s.parts.contrast.B0; BL.store.set('mrphys', s);
+  });
 
   // ================================================================ the part
   (BL.MRPARTS = BL.MRPARTS || []).push({
@@ -284,9 +294,21 @@
     let mapData = null, mapRange = null;
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const mapStage = ctx.own(ui.stage(mapCanvas, { world: { x0: 0, x1: 1, y0: 0, y1: 1 }, yUp: true, stretch: true, zoom: false, height: 280, minH: 220, maxH: 340, pad: { l: 52, r: 78, t: 16, b: 40 },
-      draw: (c, s) => drawMap(c, s), onPointer: (kind, w) => { if (!mapRange) return false; if (kind === 'down' || kind === 'move') { pickFromMap(w[0], w[1]); return true; } return false; },
-      onKey: ev => { if (!mapRange) return false; const f = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[ev.key]; if (!f) return false; pickFromMap(S.TR * (1 + 0.05 * f[0]), S.TE + 5 * f[1]); return true; } }));
-    function pickFromMap(tr, te) { ctl.tr.set(clamp(Math.round(tr / 10) * 10, 20, 12000), true); ctl.te.set(clamp(Math.round(te), 1, 250), true); }
+      draw: (c, s) => drawMap(c, s), onPointer: (kind, w) => { if (!mapRange) return false; if (kind === 'down' || kind === 'move') { pickFromMap(w[0], w[1], kind === 'down'); return true; } return false; },
+      onKey: ev => { if (!mapRange || ev.ctrlKey || ev.metaKey || ev.altKey) return false; const f = MAP_KEYS[ev.key]; if (!f) return false; keyOnMap(f, !!ev.shiftKey); return true; } }));
+    // The keyboard way to the contrast map (the pointer picks the same two values): the arrow keys on the focused map move the operating
+    // point by one step in TR (left and right: 5 % of TR, never less than 10 ms, the least the TR box steps by) and in TE (up and down:
+    // 5 ms); Shift takes five steps at a time. The TR and TE boxes beside the map set the same two values. Each key press says where the
+    // point is now (a picked point by pointer says it too, on the press, not on every move).
+    const MAP_KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+    function keyOnMap(f, big) {
+      const n = big ? 5 : 1, dTR = Math.max(10, Math.round(0.05 * S.TR / 10) * 10);
+      pickFromMap(S.TR + f[0] * n * dTR, S.TE + f[1] * n * 5, true);
+    }
+    function pickFromMap(tr, te, say) {
+      ctl.tr.set(clamp(Math.round(tr / 10) * 10, 20, 12000), true); ctl.te.set(clamp(Math.round(te), 1, 250), true);
+      if (say && CUR) { const sa = CUR.signals[S.a], sb = CUR.signals[S.b], A = CUR.set[S.a], B = CUR.set[S.b]; ui.announce('TR ' + fmt.sig(S.TR, 4) + ' ms, TE ' + fmt.sig(S.TE, 3) + ' ms. Contrast ' + fmt.sig(C.contrastValue(sa, sb), 3) + ' between ' + A.name.toLowerCase() + ' and ' + B.name.toLowerCase() + '.'); }
+    }
     function drawMap(c, s) {
       if (!mapData) return;
       const map = ui.colormap('dose'), r = mapRange;
@@ -339,7 +361,7 @@
 
     const pChart = ui.panel('Signal against ' + 'TR, TE or TI', chartBox, { id: ID + '-chart-panel' });
     const mapBox = h('div', {}, mapCanvas, mapCap);
-    const pMap = ui.panel('Contrast map over TR and TE', mapBox, { id: ID + '-map-panel', help: 'The colour is the signal difference between tissue A and tissue B at each (TR, TE). Click the map, or focus it and use the arrow keys, to move the operating point.' });
+    const pMap = ui.panel('Contrast map over TR and TE', mapBox, { id: ID + '-map-panel', help: 'The colour is the signal difference between tissue A and tissue B at each (TR, TE). Click the map, or focus it and use the arrow keys (Shift for bigger steps), to move the operating point. The TR and TE boxes set the same two values.' });
     const pNull = ui.panel('Null points', [nullTable, predBox], { id: ID + '-null-panel', span: 'all' });
     const predPanel = pNull; const ambPanel = ui.panel('Real or magnitude image', [h('p', { text: 'A magnitude image shows the absolute value of the signal. A tissue that has not yet reached its null is inverted (negative); one that has passed it is positive. Both can look equally bright.' }), ambText, ambList, ambGo], { id: ID + '-amb-panel' });
     const pBright = ui.panel('Which is brightest?', brightBox, { id: ID + '-bright-panel' });
@@ -386,7 +408,7 @@
       // the stage's world is the map's own range: TR along x and TE along y, so the image, axes and markers share one system
       mapStage.setWorld({ x0: rg.trMin, x1: rg.trMax, y0: rg.teMin, y1: rg.teMax });
       CUR.map = { stage: mapStage, range: rg, best: mapData.best };
-      mapCanvas.setAttribute('aria-label', 'Contrast map over TR and TE for ' + a.name + ' against ' + b.name + '. Operating point TR ' + fmt.sig(S.TR, 4) + ' ms, TE ' + fmt.sig(S.TE, 3) + ' ms. Best on the map: TR ' + fmt.sig(mapData.best.tr, 3) + ' ms, TE ' + fmt.sig(mapData.best.te, 3) + ' ms.');
+      mapCanvas.setAttribute('aria-label', 'Contrast map over TR and TE for ' + a.name + ' against ' + b.name + '. Operating point TR ' + fmt.sig(S.TR, 4) + ' ms, TE ' + fmt.sig(S.TE, 3) + ' ms. Best on the map: TR ' + fmt.sig(mapData.best.tr, 3) + ' ms, TE ' + fmt.sig(mapData.best.te, 3) + ' ms. The arrow keys move the operating point; Shift takes bigger steps.');
       mapCap.textContent = 'Best on the map: TR ' + fmt.sig(mapData.best.tr, 3) + ' ms, TE ' + fmt.sig(mapData.best.te, 3) + ' ms, ' + (S.metric === 'eff' ? fmt.sig(mapData.best.value, 3) + ' a.u. per root second' : fmt.sig(mapData.best.value, 3) + ' a.u.') + (ir ? '. Inversion time held at ' + fmt.sig(S.TI, 4) + ' ms.' : '.');
       // real against magnitude
       if (ir) {
@@ -429,6 +451,13 @@
     }
 
     // ---------------------------------------------------------------- missions (only the active one listens)
+    // What the trainee now has to do (the starting set-up used to credit most of these steps, and part of the mission, on its own):
+    //   reverse   the page opens at TR 4000 ms, TE 100 ms, so "shorten TR", "shorten TE" and "the weighting tile reads T1 weighted" are
+    //             each something the trainee brings about; none is met by the starting values, and re-entering them changes nothing.
+    //   twins     the page opens with TI at the fat null (fat signal zero), so TI has to be moved, and the opposite-sign crossing
+    //             and the real-image check are credited only after it has been. Re-entering the present TI is not a move.
+    //   nullfluid unchanged (TR has to leave the starting value before anything is credited).
+    const START = { TR: S.TR, TE: S.TE, TI: S.TI };
     function checkMissions(set, sgMag, sgReal) {
       if (!MS || !MS.active) return;
       const id = MS.active();
@@ -436,7 +465,9 @@
       const tMs = C.scanTimeMs(S.TR, S.ny, S.nex);
       if (id === 'mrphys-contrast-reverse') {
         const rel = (sgMag.wm - sgMag.csf) / Math.max(Math.abs(sgMag.wm), Math.abs(sgMag.csf), 1e-9);
-        MS.step(id, 0); if (S.TR < 3000 || S.TE < 60) MS.step(id, 1); MS.step(id, 2);
+        if (S.TR < 3000) MS.step(id, 0);
+        if (S.TE < 60) MS.step(id, 1);
+        if (S.kind === 'se' && /^T1 weighted/.test(C.weighting(set, C.seqFor(S, 'mag')).label)) MS.step(id, 2);
         if (rel > 0 && S.kind === 'se') MS.complete(id, { stars: rel >= 0.40 ? (tMs <= 90000 ? 3 : 2) : 1, value: 100 * rel, unit: '%', note: 'Fluid darker than white matter, relative to the brighter' });
       } else if (id === 'mrphys-contrast-nullfluid') {
         if (S.kind === 'ir' && S.TR !== base.TR) {
@@ -446,7 +477,7 @@
           if (res <= 0.10) { MS.step(id, 1); MS.complete(id, { stars: res <= 0.01 ? 3 : res <= 0.03 ? 2 : 1, value: 100 * res, unit: '%', note: 'Fluid signal as a share of white matter' }); }
         }
       } else if (id === 'mrphys-contrast-twins') {
-        if (S.kind === 'ir') {
+        if (S.kind === 'ir' && S.TI !== START.TI) {
           const a = sgReal[S.a], b = sgReal[S.b], top = Math.max.apply(null, Object.keys(sgMag).map(k => Math.abs(sgMag[k])));
           MS.step(id, 0);
           if (a * b < 0 && Math.max(Math.abs(a), Math.abs(b)) > 0.05 * top) {

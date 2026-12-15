@@ -511,10 +511,15 @@
   // ---------------------------------------------------------------- set-up 3: RF heating
   function buildRf(wb, ctx) {
     const ui = U(), M = BL.mrphys;
-    const St = { B0: 3, kind: 'tse', TR: 5000, slices: 14, etl: 12, exc: 90, ref: 150, excDur: 2.5, refDur: 3, shape: 'sinc', size: 100, lines: 256, nex: 2, region: 'whole', minutes: 6, base: null, touched: false };
+    const St = { B0: 3, kind: 'tse', TR: 5000, slices: 14, etl: 12, exc: 90, ref: 150, excDur: 2.5, refDur: 3, shape: 'sinc', size: 100, lines: 256, nex: 2, region: 'whole', minutes: 6, base: null };
     S.state = St;
     const cfg = () => ({ B0: St.B0, kind: St.kind, TR: St.TR, slices: St.slices, etl: St.etl, exc: St.exc, ref: St.ref, excDur: St.excDur, refDur: St.refDur, shape: St.shape, size: St.size / 100, lines: St.lines, nex: St.nex });
     St.base = S.sequence(cfg()); St.start = Object.assign({}, St.base);
+    const cfg0 = cfg();                                                // the settings the page opened with
+    // a setting counts as changed when it is more than 0.5 % from where the page opened (the repetition-time slider is on a log scale of
+    // 1000 positions, so putting its own value back through the slider's range moves it by up to a quarter of a per cent; one position
+    // is half a per cent)
+    const differs = (a, b) => (typeof b === 'number' ? Math.abs(a - b) > 0.005 * Math.max(Math.abs(b), 1e-9) : a !== b);
     const sd = ctx.own(M.seqDiagram(null, { id: ID + 'seq', rows: ['rf', 'sig'], names: { rf: 'RF', sig: 'Signal' }, label: 'Turbo spin-echo or gradient-echo RF train' }));
     wb.stage.appendChild(sd.el);
     const tiles = {
@@ -543,10 +548,15 @@
       items.push({ row: 'rf', t0: 0.5, t1: 3.5, kind: 'sinc', amp: 0.6 * St.exc / 180 + 0.2, key: 'rf90', label: St.exc + '°' });
       for (let i = 0; i < n && St.kind !== 'gre'; i++) { const t0 = 6 + i * sp; items.push({ row: 'rf', t0: t0, t1: t0 + 3, kind: 'sinc', amp: 0.6 * St.ref / 180 + 0.2, key: 'rf180', label: i === 0 ? St.ref + '°' : '' }); items.push({ row: 'sig', t0: t0 + 3.5, t1: t0 + 7, kind: 'echo', amp: 0.5, key: 'echo' }); }
       sd.set({ duration: St.kind === 'gre' ? 12 : 6 + n * sp + 4, items: items, note: (St.kind === 'gre' ? 'One pulse per slice per TR' : St.etl + ' refocusing pulses per slice per TR (first ' + n + ' drawn)'), spans: [] });
+      // What the trainee now has to do: the page opens at the default sequence (3 T, whole-body SAR above the normal-mode limit), and "open the
+      // RF set-up" was reported while the page opened and "change the sequence" was ticked by any control that fired, even re-entered at its
+      // present value. Now the first step is a setting that differs from the one the page opened with, the second is a whole-body SAR
+      // below the starting one (the start has none lower than itself), and the third is the limit. Progress is not reported here.
+      const MS = 'mrphys-safety-sar', cfgNow = cfg(), moved = Object.keys(cfg0).some(k => differs(cfgNow[k], cfg0[k]));
+      if (moved) BL.missions.step(MS, 0);
       if (St.region === 'whole') {
-        const MS = 'mrphys-safety-sar';
-        if (St.touched) {
-          BL.missions.step(MS, 1);
+        if (q.sar < St.start.sar * (1 - 1e-9)) BL.missions.step(MS, 1);
+        if (moved) {
           if (q.sar <= val('sarWbNormal') && St.B0 === S.defaultConfig().B0) {
             BL.missions.step(MS, 2);
             const slower = q.scanTime > 1.25 * St.start.scanTime, keep = St.ref >= 120 && St.slices >= 14;
@@ -555,15 +565,14 @@
         }
       }
     }
-    BL.missions.step('mrphys-safety-sar', 0);
-    const sl = (id, label, key, min, max, step, unit, log) => ui.slider({ id: ID + id, label: label, unit: unit, min: min, max: max, step: step, log: !!log, value: St[key], onChange: v => { St[key] = v; St.touched = true; update(); } });
+    const sl = (id, label, key, min, max, step, unit, log) => ui.slider({ id: ID + id, label: label, unit: unit, min: min, max: max, step: step, log: !!log, value: St[key], onChange: v => { St[key] = v; update(); } });
     const c = {
-      B0: ui.seg({ id: ID + 'rf-field', label: 'Field strength', items: [[1.5, '1.5 T'], [3, '3 T']], value: St.B0, onChange: v => { St.B0 = +v; St.touched = true; update(); } }),
-      kind: ui.seg({ id: ID + 'rf-type', label: 'Sequence', items: [['tse', 'Turbo spin echo'], ['gre', 'Gradient echo']], value: St.kind, onChange: v => { St.kind = v; if (v === 'gre') { St.exc = 30; c.exc.set(30); } else { St.exc = 90; c.exc.set(90); } St.touched = true; update(); } }),
+      B0: ui.seg({ id: ID + 'rf-field', label: 'Field strength', items: [[1.5, '1.5 T'], [3, '3 T']], value: St.B0, onChange: v => { St.B0 = +v; update(); } }),
+      kind: ui.seg({ id: ID + 'rf-type', label: 'Sequence', items: [['tse', 'Turbo spin echo'], ['gre', 'Gradient echo']], value: St.kind, onChange: v => { St.kind = v; if (v === 'gre') { St.exc = 30; c.exc.set(30); } else { St.exc = 90; c.exc.set(90); } update(); } }),
       TR: sl('rf-tr', 'Repetition time, TR', 'TR', 50, 8000, 10, 'ms', true), slices: sl('rf-slices', 'Slices per TR', 'slices', 1, 40, 1, ''), etl: sl('rf-etl', 'Echo train length (turbo spin echo)', 'etl', 1, 64, 1, ''),
       exc: sl('rf-exc', 'Excitation flip angle', 'exc', 10, 120, 5, '°'), ref: sl('rf-ref', 'Refocusing flip angle (turbo spin echo)', 'ref', 60, 180, 5, '°'),
       excDur: sl('rf-excdur', 'Excitation pulse duration', 'excDur', 0.5, 6, 0.1, 'ms'), refDur: sl('rf-refdur', 'Refocusing pulse duration', 'refDur', 0.5, 8, 0.1, 'ms'),
-      shape: ui.seg({ id: ID + 'rf-shape', label: 'Pulse shape', items: Object.keys(S.SHAPES).map(k => [k, S.SHAPES[k]]), value: St.shape, onChange: v => { St.shape = v; St.touched = true; update(); } }),
+      shape: ui.seg({ id: ID + 'rf-shape', label: 'Pulse shape', items: Object.keys(S.SHAPES).map(k => [k, S.SHAPES[k]]), value: St.shape, onChange: v => { St.shape = v; update(); } }),
       size: sl('rf-size', 'Patient size (relative width)', 'size', 70, 130, 1, '%'), lines: sl('rf-lines', 'Phase-encode lines', 'lines', 64, 512, 16, ''), nex: sl('rf-nex', 'Averages', 'nex', 1, 4, 1, ''),
       region: ui.select({ id: ID + 'rf-region', label: 'Region the limit applies to', items: Object.keys(S.SAR_REGIONS).map(k => [k, S.SAR_REGIONS[k][2]]), value: St.region, onChange: v => { St.region = v; update(); } }),
       minutes: sl('rf-minutes', 'Time at this SAR', 'minutes', 1, 60, 1, 'min'),
@@ -651,7 +660,7 @@
       stars: ['Both peaks found', 'Both found in five marks or fewer', 'Both found in three marks or fewer'] },
     { id: 'mrphys-safety-sar', section: SEC, title: 'Bring a sequence under the normal-mode SAR limit', level: 2, preset: 'safety-rf',
       goal: 'Change the sequence so that the whole-body SAR falls to the normal-mode limit or below, without making the scan more than a quarter longer.',
-      steps: ['Open the RF set-up', 'Change the sequence', 'Reach the normal-mode limit'], hint: 'Shorter echo trains, smaller refocusing angles, longer pulses and a longer TR all lower the SAR, each with a cost. The relative SAR tile shows what each change buys.',
+      steps: ['Change the sequence', 'Lower the whole-body SAR below where it started', 'Reach the normal-mode limit'], hint: 'Shorter echo trains, smaller refocusing angles, longer pulses and a longer TR all lower the SAR, each with a cost. The relative SAR tile shows what each change buys.',
       learn: 'SAR follows the square of the flip angle and of the field, and the number of pulses per second. Lowering it always costs time, signal or coverage, which is why scanners trade these off.',
       stars: ['Normal-mode limit reached', 'And the scan time is no more than 25 per cent longer', 'And the refocusing angle is 120° or more with all 14 slices kept'] },
     { id: 'mrphys-safety-implant', section: SEC, title: 'Scan or refuse: five example implant cards', level: 3, preset: 'safety-device',

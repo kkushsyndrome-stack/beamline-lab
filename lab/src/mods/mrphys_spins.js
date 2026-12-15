@@ -172,7 +172,7 @@
     stars: ['Within 10 degrees', 'Within 3 degrees', 'Within 1 degree'] });
   BL.addMission({ id: M_NULL, section: SEC, title: 'Null a tissue with an inversion pulse', level: 2, preset: 'spins-inversion',
     goal: 'Pick a tissue and choose the inversion time so that the readout pulse finds no longitudinal magnetisation to turn into signal.',
-    steps: ['Choose the tissue to null', 'Set the inversion time', 'Play to the readout pulse'],
+    steps: ['Change the tissue or the inversion time', 'Play to the readout pulse', 'Bring the signal at the readout under 5 % of M0'],
     hint: 'After a 180 degree pulse Mz follows 1 - 2 exp(-t/T1). Where is that zero?',
     learn: 'Fluid-nulled and fat-nulled inversion recovery images rest on this: one tissue is read at its zero crossing and disappears from the image.',
     stars: ['Signal below 5 % of M0', 'Below 2 %', 'Below 0.5 %'] });
@@ -205,6 +205,7 @@
     V = { ctx: ctx, wb: wb, kind: kind, cfg: SP.defaults(kind), run: null, clock: null, ready: false, job: null, seq: 0, t: 0, p: 0, playing: false, lastTs: 0,
       view: { frame: saved.frame === 'lab' ? 'lab' : 'rot', show: [8, 16, 32].indexOf(saved.show) >= 0 ? saved.show : 16, trace: saved.trace !== false, speed: [0.25, 1, 4].indexOf(saved.speed) >= 0 ? saved.speed : 1 },
       values: {}, passed: {}, echoLog: [], frames: 0, lastSlow: 0, gl: null, st2: null, disp: null, ctrl: {}, tiles: {}, pred: null };
+    V.start = Object.assign({}, V.cfg);                                    // the set-up the page opened with (the null mission reads it)
     if (kind === 'echo' && BL.missions && BL.missions.active() === M_MYST) setMystery(ctx.get('seed', 1));
     ctx.onLeave(() => { if (V && V.ctx === ctx) V = null; });
 
@@ -337,7 +338,6 @@
     else if (v !== 'custom') { const t = MR().tissue(v, C.B0); C.tissue = v; C.t1 = t.t1; C.t2 = t.t2; C.t2s = t.t2s; }
     else C.tissue = 'custom';
     applyConfigToControls();
-    if (BL.missions) BL.missions.step(M_NULL, 0);
     changed('tissue');
   }
   function applyConfigToControls() {
@@ -354,7 +354,12 @@
     if (V.pred && V.pred.state() === 'revealed') V.pred.reset();
     if (BL.missions) {
       if (what === 'b1' || what === 'tau') BL.missions.step(M_NINETY, 0);
-      if (what === 'TI') BL.missions.step(M_NULL, 1);
+      // "Change the tissue or the inversion time": the page opens at white matter with TI 1.6 times its zero crossing, so neither choice is
+      // met by the start. A tissue counts when it is another one (the custom values count only when T1 has moved from the start), and TI
+      // when it is more than 0.5 % from the starting one (the slider is on a log scale of 1000 positions: its own value put back through
+      // the range moves by up to 0.35 %, one position is 0.7 %), so putting the present values back is not a change.
+      const S0 = V.start, far = (a, b) => Math.abs(a - b) > 0.005 * Math.abs(b), C = V.cfg;
+      if (far(C.TI, S0.TI) || (C.tissue !== S0.tissue && (C.tissue !== 'custom' || far(C.t1, S0.t1)))) BL.missions.step(M_NULL, 0);
     }
     compute(false);
   }
@@ -533,7 +538,7 @@
       if (reached('read', ev.readT)) {
         V.values.read = ev.read;
         T.read.update({ value: ev.read, sub: 'Closed form |1 − 2 exp(−TI/T1)| = ' + fmt.fix(ex.read, 4) });
-        if (M) { M.step(M_NULL, 2); if (ev.read < 0.05) M.complete(M_NULL, { stars: ev.read < 0.005 ? 3 : ev.read < 0.02 ? 2 : 1, value: +(100 * ev.read).toFixed(2), unit: '% of M0', note: 'Signal at TI ' + fmt.fix(cfg.TI, 0) + ' ms' }); }
+        if (M) { M.step(M_NULL, 1); if (ev.read < 0.05) M.step(M_NULL, 2); if (ev.read < 0.05) M.complete(M_NULL, { stars: ev.read < 0.005 ? 3 : ev.read < 0.02 ? 2 : 1, value: +(100 * ev.read).toFixed(2), unit: '% of M0', note: 'Signal at TI ' + fmt.fix(cfg.TI, 0) + ' ms' }); }
       }
       if (!P0.read) T.read.update({ value: null, sub: 'Play to the readout pulse at TI' });
     } else if (V.kind === 'echo' || V.kind === 'gre') {
