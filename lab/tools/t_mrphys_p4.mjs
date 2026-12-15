@@ -233,7 +233,7 @@ app.visit('mrphys-diffusion-bvalue'); await app.sleep(5); app.pump(3);
   check(!!sol, 'bvalue: a solution inside every star condition exists', sol && sol.join(', '));
   app.input('#mrphys-diffusion-g', String(sol[0])); app.input('#mrphys-diffusion-delta', String(sol[1])); app.input('#mrphys-diffusion-bigdelta', String(sol[1]));
   const st = mstate(MS);
-  check(st.done && st.stars === 3 && st.steps.every(Boolean), 'bvalue mission: completed through the page with three stars', 'b ' + T('mrphys-diffusion-tile-b-value') + ', stars ' + st.stars);
+  check(st.done && st.stars === 3 && st.steps.join() === 'false,true,true', 'bvalue mission: completed through the page with three stars; a completion ticks no step, so the steps taken are the second and the third (the first, "Open the b-value set-up", is reported while the page opens, before the trainee has acted, and is not ticked)', 'b ' + T('mrphys-diffusion-tile-b-value') + ', stars ' + st.stars + ', steps ' + st.steps.join());
   noNewErrors(() => { app.input('#mrphys-diffusion-tissue', 'csf'); app.click('#mrphys-diffusion-hi-grad'); }, 'bvalue: tissue and highlight controls work');
   check(!!$('#mrphys-diffusion-chart-b') && !!$('#mrphys-diffusion-seq-canvas') && /Source:/.test(T('mrphys-diffusion-ref-panel')) && near(num('mrphys-diffusion-limit-iceWater'), 1.1, 1e-9), 'bvalue: chart, sequence diagram and the ice-water value with its citation are on the page', T('mrphys-diffusion-limit-iceWater').slice(0, 70));
   pageChecks('mrphys-diffusion-bvalue', 'bvalue page');

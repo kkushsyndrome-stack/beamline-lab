@@ -399,7 +399,8 @@
       return true;
     },
     // the goal is met: { stars 1 to 3, value, unit, note }. Idempotent: the same or fewer stars in this run change nothing; the
-    // best result is kept. Quiet (returns false) unless the mission is active.
+    // best result is kept. Quiet (returns false) unless the mission is active. It ticks no step (only step() does); a record that an
+    // older completion ticked in full loads as it is.
     complete(id, o) {
       const m = mGet(id), s = mLoad();
       if (!mLive(m, s)) return false;
@@ -413,7 +414,7 @@
       e.c = rec; e.p = 1;
       if (first) e.d = rec.t;
       if (better) { e.st = st; e.b = rec; }
-      if (m.steps.length) e.k = m.steps.map(() => true);
+      // a completion ticks no step: only step() does, so a record shows which steps the trainee took (progress is still 1 through e.c)
       mPut(s); BL.store.flush(); BL.activity.mark('mission');
       mEmit({ type: 'complete', id: id, mission: m, stars: st, first: first, better: better, result: rec });
       return true;
