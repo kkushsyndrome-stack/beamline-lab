@@ -443,7 +443,7 @@
         h('p', { text: 'The beams in the compare charts are the same models as on the Beam models page, read through the beam interface; this page copies none of their numbers. Leaf rows in the MLC view follow the pair counts and widths published for each MLC; the effect of leaf width on a circular target is a geometric calculation, not a dose calculation: it shows how closely the leaf edges can follow the target outline, and does not include leaf transmission, the rounded leaf end, or the tongue-and-groove effect.' }),
         h('p', { text: 'A part of the schematic is clickable. Hover or focus shows a part; a click or Enter keeps it selected.' })] });
     ST.wb = wb;
-    BL.calmL2.setup(wb);
+    BL.calmL2.setup(wb, { fold: true });
     root.appendChild(wb.root);
     // the trademark and independence notice, always visible under the title
     const note = U.notice({ id: 'machines-notice', textId: 'machines-notice-text', class: 'mach-notice' });
@@ -830,7 +830,7 @@
       C.fld = U.toggle({ id: 'machines-room-field', label: 'Light field', value: R.field, onChange: v => set('field', v) });
       C.bev = U.toggle({ id: 'machines-room-bev', label: 'Beam’s-eye view', value: R.bev, onChange: v => set('bev', v) });
       C.lab = U.toggle({ id: 'machines-room-labels', label: 'Labels', value: R.labels, onChange: v => set('labels', v) });
-      ST.railBody.appendChild(U.group('Gantry and arc', [C.g, h('div', { class: 'mach-two' }, C.a0, C.a1), C.dir, C.speed]));
+      { const gg = U.group('Gantry and arc', [C.g, h('div', { class: 'mach-two' }, C.a0, C.a1), C.dir, C.speed]); gg.setAttribute('data-fold-open', ''); ST.railBody.appendChild(gg); }       // the first thing a person turns stays open beside the view switch
       ST.railBody.appendChild(U.group('Collimator and field', [C.c, C.shape, C.fx, C.fy, C.margin]));
       ST.railBody.appendChild(U.group('Couch', [C.t, U.button({ id: 'machines-room-home', label: 'Gantry, collimator and couch to 0°', size: 'small', kind: 'quiet', icon: 'reset', onClick: () => { roomSet({ g: 0, c: 0, t: 0 }, true); } })]));
       ST.railBody.appendChild(U.group('Show', [C.las, C.fld, C.bev, C.lab]));

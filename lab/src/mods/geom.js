@@ -668,7 +668,7 @@
       // ----- the picture: one hidden canvas holds the rendered pixels, the stage canvas shows them with labels on top
       const img = h('canvas', { class: 'geom-img', id: 'geom-canvas', 'aria-hidden': 'true' });
       const ov = h('canvas', { class: 'geom-ov', id: 'geom-overlay', tabindex: '0', role: 'img', 'aria-label': def.title + ': drag to turn, Ctrl and the wheel to zoom, arrow keys to turn, plus and minus to zoom' });
-      const box = h('div', { class: 'geom-stagebox', id: 'geom-stagebox' }, img, ov);
+      const box = h('div', { class: 'geom-stagebox', id: 'geom-stagebox' }, ov, img);       // the shown canvas first: the hidden pixel buffer is not the picture
       wb.stage.appendChild(box);
       try { Object.defineProperty(ov, 'clientWidth', { configurable: true, get: () => box.clientWidth }); } catch (e) { /* the real property is fine */ }
       const probe = h('span', { class: 'geom-probe', id: 'geom-probe' });
@@ -692,6 +692,7 @@
       wb.toolbar.appendChild(ux.button({ id: 'geom-zoom-out', icon: 'zoom-out', kind: 'quiet', size: 'small', ariaLabel: 'Zoom out (or -)', onClick: () => zoomBy(1 / 1.25) }));
       wb.toolbar.appendChild(ux.button({ id: 'geom-zoom-in', icon: 'zoom-in', kind: 'quiet', size: 'small', ariaLabel: 'Zoom in (Ctrl and the wheel, or +)', onClick: () => zoomBy(1.25) }));
       wb.toolbar.appendChild(ux.button({ id: 'geom-reset', icon: 'fit', kind: 'quiet', size: 'small', ariaLabel: 'Reset the view', title: 'Reset the view', onClick: () => resetView() }));
+      BL.calmL2.tidy(wb, 'geom', { ids: ['geom-zoom-in', 'geom-zoom-out', 'geom-reset'] });       // the wheel and + and − still zoom; the buttons are in More
 
       // ----- the rail: the object, then the controls of the current view
       const objGroups = {}, objItems = [];

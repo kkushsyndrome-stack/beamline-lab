@@ -1027,6 +1027,8 @@
       tiles.rate = BL.ui.tile({ id: 'mu-tile-rate', label: 'Dose per MU at the point', unit: 'cGy/MU', format: f4 });
       tiles.chk = BL.ui.tile({ id: 'mu-tile-check', label: 'Against the beam model', unit: '%', format: x => (x >= 0 ? '+' : '−') + f1(Math.abs(x)) });
       wb.tiles.appendChild(tiles.mu); wb.tiles.appendChild(tiles.rate); wb.tiles.appendChild(tiles.chk);
+      /* the status region hears the headline numbers after a change, never on the first draw (waits 500 ms, so a drag is said once) */
+      let said0 = false; const say = t => { if (!said0) { said0 = true; return; } try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(t); } catch (e) { /* ignore */ } };
       function refresh() {
         let r = null; try { r = muPhoton(calcOpts()); } catch (e) { r = null; }
         LAST = r;
@@ -1035,6 +1037,7 @@
         if (r && r.diffPct !== undefined) { const a = Math.abs(r.diffPct); tiles.chk.update({ value: r.diffPct, sub: r.mineInfo ? 'your data against the model, open field' : 'look-up error of the printed tables', state: a <= 2 ? 'good' : a <= 3 ? 'warn' : 'bad' }); } else tiles.chk.update({ value: NaN, sub: 'Open fields only (no wedge, tray, lung or shaped field).' });
         canvas.setAttribute('aria-label', r ? 'Calculation geometry: ' + r.model.name + ', ' + (r.ssdTech ? 'fixed SSD' : 'isocentric') + ', point at ' + f1(S.d) + ' cm depth.' : 'Calculation geometry');
         stg.redraw();
+        if (r && isFinite(r.mu)) say('Monitor units calculated: ' + f1(r.mu) + ' MU, ' + f4(r.rate) + ' cGy per MU at the point');
       }
       REFRESH = refresh;
       // the one quiet action is in the "More" menu, at the right-hand end of the toolbar

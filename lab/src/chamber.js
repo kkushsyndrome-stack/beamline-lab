@@ -199,6 +199,7 @@
     wb.toolbar.appendChild(display); wb.toolbar.appendChild(apparatusTools);
     wb.stage.appendChild(section); wb.stage.appendChild(transport);
     bench.mount(transport, { toolbar: wb.toolbar, footHost: transport });
+    BL.calmL2.tidy(wb, 'cav', { ids: ['bench-clear', 'bench-png'], names: /^Save apparatus/ });       // Run stays first; the rest is in More
     const beams = [['co60', 'Cobalt-60'], ['mv6', '6 MV'], ['mv10', '10 MV'], ['mv18', '18 MV']].filter(b => BL.SPECTRA[b[0]]);
     const sg = (id, label, items, key, num) => segR({ id: id, label: label, items: items, value: st[key], size: 'small', onChange: v => { st[key] = num ? +v : v; load(); } }, () => load());
     function load() {
@@ -276,7 +277,9 @@
         theory.appendChild(h('p', { class: 'small dim', text: st.kind === 'farmer' ? 'The last number is a model diagnostic, not a clinical perturbation correction: the reference water is lateral to the cavity and the restricted fluence integral omits track-end terms.' : 'Both integrals use this engine’s electron fluence in R2 and its mass stopping powers. The restricted proxy omits the track-end contribution and is not a complete Spencer–Attix calculation. No protocol value or accuracy tolerance is validated here.' }));
       }
     }
-    const off = bench.on('update', update);
+    const off0 = bench.on('update', update);
+    const offD = bench.on('done', () => { const W = bench.W, g = W ? bench.regionReading(1) : null; if (W) BL.calmL2.say('Run finished: ' + fmt.count(W.nPrim) + ' histories' + (g && isFinite(g.rel) ? ', statistical uncertainty of the cavity dose ' + fmt.fix(100 * g.rel, 2) + '%.' : '.')); });
+    const off = () => { off0(); offD(); };
     const offState=bench.on('state',()=>{if(bench.running)showPicture('transport');});
     const offSource = bench.on('source', () => { if (pred) pred.reset(); auditedWorld = null; audit(); update(); });
     load();

@@ -593,7 +593,7 @@
     const tabsBox = h('div', { class: 'grow', style: 'min-width:0' }), expRow = h('div', { class: 'row', style: 'gap:4px' });
     wb.toolbar.appendChild(tabsBox); wb.toolbar.appendChild(expRow);
     const chartBox = h('div', { class: 'beams-box' }), note = h('p', { class: 'small dim', style: 'margin-top:8px' });
-    const isoCan = h('canvas', { id: 'beams-iso-canvas', role: 'img' }), isoSide = h('div', { class: 'stack' }), probe = h('div', { class: 'beams-probe', id: 'beams-iso-probe', role: 'status' });
+    const isoCan = h('canvas', { id: 'beams-iso-canvas', role: 'img', 'aria-label': 'Isodose picture: lines of equal dose in the beam model' }), isoSide = h('div', { class: 'stack' }), probe = h('div', { class: 'beams-probe', id: 'beams-iso-probe', role: 'status' });
     const isoBox = h('div', { class: 'beams-iso', hidden: true }, h('div', { class: 'beams-iso-pic' }, isoCan, probe), isoSide);
     const mainBox = h('div', { class: 'beams-main' }, chartBox);
     wb.stage.appendChild(mainBox); wb.stage.appendChild(isoBox); wb.stage.appendChild(note);
@@ -749,12 +749,14 @@
     }
 
     // ---------- the main chart, the read-out and the export ----------
+    // the status region hears the headline numbers after a change, never on the first draw (it waits 500 ms, so a drag is said once)
+    let said0 = false; const heard = t => { if (!said0) { said0 = true; return; } try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(t); } catch (e) { /* ignore */ } };
     function drawMain() {
       const m = M(), cm = CM(), el = m.kind === 'electron', sizes = V.fieldSizes(m);
       BL.clear(tabsBox); BL.clear(readBox); BL.clear(expRow);
       tabsBox.appendChild(ux.tabs({ id: 'beams-tab', label: 'What to draw', items: TABS, value: st.tab, onChange: v => { st.tab = v; draw(); } }));
       mainBox.hidden = st.tab === 'iso'; isoBox.hidden = st.tab !== 'iso';
-      if (st.tab === 'iso') { drawIsoTab(); return; }
+      if (st.tab === 'iso') { drawIsoTab(); heard('Isodose picture drawn for ' + m.name); return; }
       const many = cm ? 'With a comparison the chart holds two curves for each model.' : 'The chart holds up to four curves.';
       const list = mainCurves(), series = list.map(c => ({ name: c.name, color: c.color, dash: c.dash || undefined, pts: c.pts })), one = list.length === 1 ? list[0] : null;
       let spec, head = [], rows = [], defs = '', xName = 'depth_cm';
@@ -788,6 +790,9 @@
       chart.set(spec);
       if (rows.length) { const t = table('beams-read-table', head, rows); t.table.classList.add('beams-tbl'); readBox.appendChild(t); }
       if (defs) readBox.appendChild(h('p', { class: 'small dim', style: 'max-width:110ch', text: defs }));
+      { const s1 = one && st.tab === 'pdd' ? C.depthStats(one.pts) : null;
+        heard(s1 ? (el ? 'Depth dose of ' + m.name + ': R50 ' + fix(s1.r50, 2) + ' cm, Rp ' + fix(s1.rp, 2) + ' cm' : 'Depth dose of ' + m.name + ': dmax ' + fix(s1.dmax, 2) + ' cm, D10 ' + fix(s1.d10, 1) + ' per cent')
+          : 'Chart updated: ' + list.length + (list.length === 1 ? ' curve' : ' curves') + ' of ' + m.name); }
       const text = C.tsv(xName, list.map(c => ({ name: (c.row || c.name) + (st.tab === 'pdd' || st.tab === 'prof' ? ' (%)' : ''), pts: c.pts })));
       exportRow(text, 'beamline-' + st.id + (st.cmp ? '-' + st.cmp : '') + '-' + st.tab + '.tsv', list.length ? 'the ' + (list.length === 1 ? 'curve' : list.length + ' curves') : '');
     }
@@ -1051,6 +1056,7 @@
         ux.tile({ id: 'beams-gam-max', label: 'Largest gamma', value: fix(gm.max, 2) }),
         ux.tile({ id: 'beams-cmp-max', label: 'Largest difference', value: sign(cmp.max, 2), unit: pu, sub: 'at ' + fix(cmp.at, 2) + ' cm' }),
         ux.tile({ id: 'beams-cmp-rms', label: 'RMS difference', value: fix(cmp.rms, 2), unit: pu })], { dense: true }));
+      heard('Your curve compared with the model: gamma pass rate ' + (isFinite(gm.pass) ? fix(100 * gm.pass, 1) + ' per cent' : 'not available') + ', largest difference ' + sign(cmp.max, 2) + ' ' + pu + ' at ' + fix(cmp.at, 2) + ' cm');
       if (u.data.length - u.inside.length > 0) impOut.appendChild(h('p', { class: 'small dim', text: (u.data.length - u.inside.length) + ' of your points lie outside the range the model is drawn over and are not compared.' }));
       const el = m.kind === 'electron', fff = !!m.fff, mine = 'Your data: ' + c.name, theirs = 'Model: ' + u.what;
       impOut.appendChild(prof ? table('beams-imp-table', HEAD_P.concat(fff ? HEAD_F : []), [V.profRow(mine, u.data, fff), V.profRow(theirs, u.model, fff)]) : table('beams-imp-table', el ? HEAD_E : HEAD_X, [V.depthRow(mine, u.data, el), V.depthRow(theirs, u.model, el)]));

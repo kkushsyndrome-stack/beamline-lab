@@ -165,8 +165,12 @@
       if (this.W) { this.makeLayers(); this.fitWorld(); }
       this.syncTouch(); this.needDraw = true;
       this.raf = requestAnimationFrame(this.loop);
+      if (BL.ui.animates) BL.ui.animates();
+      if (this.offMotion) this.offMotion();
+      this.offMotion = BL.ui.onMotion ? BL.ui.onMotion(() => { this.needDraw = true; }) : null;
     }
     unmount() {
+      if (this.offMotion) { this.offMotion(); this.offMotion = null; }
       this.stop();
       this.mounted = false;
       if (this.releaseInspector) { this.releaseInspector(); this.releaseInspector = null; }
@@ -324,7 +328,7 @@
       this.fadeTracks();
       if (this.changed && !this.drag) this.worldChanged(); else if (this.changed) { this.matDirty = this.fieldDirty = true; moved = true; }
       if (this.running) { BL.sim.frame(); this.dirty = true; moved = true; }
-      else if (this.show.live && !this.changed && this.beams.length && !document.hidden) {
+      else if (this.show.live && !this.changed && this.beams.length && !document.hidden && !(BL.ui.motionPaused && BL.ui.motionPaused())) {       // the live trickle starts by itself, so it stands still when motion is paused
         W.trace = this.show.tracks ? this.addSeg : null;
         const t0 = performance.now();
         let n = 0;

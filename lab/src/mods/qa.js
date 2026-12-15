@@ -528,6 +528,9 @@
   const store = () => Object.assign({}, BL.store.get('qa', {}));
   const save = patch => BL.store.set('qa', Object.assign(store(), patch));
   qa.save = save; qa.saved = store;
+  // one plain sentence for the status region when a run or an analysis finishes (guarded, so the page works without it)
+  const say = t => { try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(t); } catch (e) { /* ignore */ } };
+  qa.say = say;
   const newSeed = () => 1 + Math.floor(Math.random() * 2147483000);
 
   // ---------- tab: isocentre ----------
@@ -577,18 +580,19 @@
       const left = h('div', { class: 'stack' }), right = h('div', { class: 'stack' });
       body.appendChild(h('div', { class: 'split wide-side' }, left, right));
       if (!st.pred) st.pred = W3.predict({ id: 'qa-predict-iso', prompt: 'Before you analyse: what isocentre radius (gantry and collimator rotation) will the standard set give for this machine?', unit: 'mm', tolerance: 0.3, format: v => fmt.fix(v, 2) });
-      if (st.pred && st.pred.el) left.appendChild(st.pred.el);
       const angles = h('div', { class: 'qa-tools' },
         BL.field('Gantry', BL.seg('qa-wl-g', [[0, '0°'], [90, '90°'], [180, '180°'], [270, '270°']], st.G, v => { st.G = +v; render(); })),
         BL.field('Collimator', BL.seg('qa-wl-c', [[0, '0°'], [90, '90°'], [180, '180°'], [270, '270°']], st.C, v => { st.C = +v; render(); })),
         BL.field('Couch', BL.seg('qa-wl-t', [[0, '0°'], [45, '45°'], [90, '90°'], [315, '315°'], [270, '270°']], st.T, v => { st.T = +v; render(); })));
       const actions = h('div', { class: 'row' },
-        ui.btn('qa-wl-shoot', 'Acquire this image', () => { shoot(st.G, st.C, st.T); render(); }, 'primary'),
-        ui.btn('qa-wl-set', 'Acquire the standard set of 10', () => { st.shots = []; for (const a of WL_SET) shoot(a[0], a[1], a[2]); revealIso(); render(); }),
+        ui.btn('qa-wl-shoot', 'Acquire this image', () => { shoot(st.G, st.C, st.T); render(); const l = st.shots[st.shots.length - 1]; say('Image ' + st.shots.length + ' acquired: ball to field centre ' + (l.res ? l.res.dist.toFixed(2) + ' mm' : 'not found')); }, 'primary'),
+        ui.btn('qa-wl-set', 'Acquire the standard set of 10', () => { st.shots = []; for (const a of WL_SET) shoot(a[0], a[1], a[2]); revealIso(); render(); const sl = st.solve(); say(sl ? 'Standard set of 10 acquired: isocentre radius ' + sl.isoRadius.toFixed(2) + ' mm, largest miss ' + sl.maxAll.toFixed(2) + ' mm' : 'Standard set of 10 acquired'); }),
         ui.btn('qa-wl-clear', 'Clear the images', () => { st.shots = []; st.sel = -1; render(); }, 'quiet'),
         ui.btn('qa-wl-new', 'A new machine', () => { st.edits = 0; st.sawFail = false; st.predDone = false; if (st.pred) { try { st.pred.reset(); } catch (e) { /* ignore */ } } st.seed = newSeed(); st.cfg = qa.wlMachine(st.seed); st.shots = []; st.sel = -1; st.reveal = false; save({ wlSeed: st.seed, wlCfg: null }); render(); }));
       const mk = h('input', { type: 'checkbox', id: 'qa-wl-marks' }); mk.checked = st.marks; mk.addEventListener('change', () => { st.marks = mk.checked; paint(); });
       left.appendChild(BL.card('Set up and acquire', [angles, actions, h('p', { class: 'small muted', text: 'A 5 mm ball on the couch top stands in for the target. The field is 20 mm × 20 mm; each image is 40 mm across at 0.25 mm per pixel, scaled to the isocentre plane.' })]));
+      // the guess comes after the primary action so that Acquire is in the first view of a phone; it is still asked before the analysis
+      if (st.pred && st.pred.el) left.appendChild(st.pred.el);
       left.appendChild(h('div', { class: 'qa-shot' }, ui.screen('Portal image', h('div', { class: 'stage-box' }, can), h('span', { id: 'qa-wl-title' }), [h('label', { class: 'check' }, mk, 'Show the centres the tool found'), probe])));
       function paint() {
         const s = st.shots[st.sel], title = BL.$('qa-wl-title');
@@ -652,7 +656,7 @@
       const fresh = () => { S.img = qa.starImage(S.m.lines, { noise: 0.01, seed: S.seed }); S.found = null; S.res = null; S.reveal = false; };
       left.appendChild(BL.card('Expose and analyse', [h('div', { class: 'qa-tools' }, BL.field('Rotation tested', BL.seg('qa-star-what', [['coll', 'Collimator'], ['gantry', 'Gantry'], ['couch', 'Couch']], S.what, v => { S.what = v; S.seed = newSeed(); S.m = starMachine(S.seed); fresh(); save({ starSeed: S.seed }); render(); }))),
         h('p', { class: 'small muted', text: WHAT[S.what][1] }),
-        h('div', { class: 'row' }, ui.btn('qa-star-analyse', 'Find the spokes and the smallest circle', () => { S.found = qa.starFind(S.img); S.res = S.found.lines.length >= 3 ? qa.starSolve(S.found.lines) : null; render(); }, 'primary'),
+        h('div', { class: 'row' }, ui.btn('qa-star-analyse', 'Find the spokes and the smallest circle', () => { S.found = qa.starFind(S.img); S.res = S.found.lines.length >= 3 ? qa.starSolve(S.found.lines) : null; render(); say(S.res ? 'Star shot analysed: smallest circle radius ' + S.res.radius.toFixed(2) + ' mm from ' + S.found.lines.length + ' spokes' : 'Star shot analysed: three clean spokes were not found'); }, 'primary'),
           ui.btn('qa-star-new', 'A new film', () => { S.seed = newSeed(); S.m = starMachine(S.seed); fresh(); save({ starSeed: S.seed }); render(); }))]));
       left.appendChild(h('div', { class: 'qa-shot' }, ui.screen(WHAT[S.what][0] + ' star shot', h('div', { class: 'stage-box' }, can), h('span', { text: '110 mm across, 0.5 mm per pixel' }))));
       const tolS = qa.tol('star-radius'), out = [];
@@ -718,7 +722,7 @@
       body.appendChild(h('div', { class: 'split even' }, left, right));
       left.appendChild(BL.card('Deliver and analyse', [h('div', { class: 'qa-tools' }, BL.field('Gantry', BL.seg('qa-pf-gantry', [[0, '0°'], [90, '90°'], [180, '180°'], [270, '270°']], st.gantry, v => { st.gantry = +v; st.acquire(); render(); })),
         ui.num('qa-pf-tol', 'Tolerance', st.tolPF, { step: 0.1, min: 0.1, max: 3, unit: 'mm', set: v => { st.tolPF = v; render(); } })),
-        h('div', { class: 'row' }, ui.btn('qa-pf-analyse', 'Analyse leaf by leaf', () => { st.analyse(); render(); }, 'primary'), ui.btn('qa-pf-new', 'A new MLC', () => { st.seed = newSeed(); st.f = qa.mlcMachine(st.seed); st.reveal = false; st.acquire(); save({ pfSeed: st.seed }); render(); })),
+        h('div', { class: 'row' }, ui.btn('qa-pf-analyse', 'Analyse leaf by leaf', () => { st.analyse(); render(); const R = st.res; if (R) say('Picket fence analysed: largest tip error ' + ui.mm(R.worst.mm) + ' mm at leaf ' + (R.worst.pair + 1) + R.worst.bank); }, 'primary'), ui.btn('qa-pf-new', 'A new MLC', () => { st.seed = newSeed(); st.f = qa.mlcMachine(st.seed); st.reveal = false; st.acquire(); save({ pfSeed: st.seed }); render(); })),
         h('p', { class: 'small muted', text: 'Seven strips, each a nominal 2 mm gap, 20 mm apart, on 40 leaf pairs 5 mm wide. Bank A carries the left tip of each gap, bank B the right. Leaf pair 1 is at the top.' })]));
       left.appendChild(h('div', { class: 'qa-shot', style: 'max-width:400px' }, ui.screen('Picket fence, gantry ' + st.gantry + '°', h('div', { class: 'stage-box' }, can), h('span', { text: '160 mm × 200 mm, 0.5 mm per pixel' }))));
       const out = [];
@@ -760,14 +764,14 @@
       const measure = () => { D.data = qa.sweepReadings(D.m, GAPS, D.seed); D.fit = qa.dlgFit(D.data.gaps, D.data.R, D.data.RT, D.data.L); D.checked = null; };
       st.measureDlg = measure;
       left.appendChild(BL.card('Measure', [h('p', { class: 'small muted', text: 'A Farmer-type chamber on the axis at 10 cm depth. Seven gaps are swept across a 120 mm travel at constant speed, each for the same monitor units, then the field is delivered open and with the leaves of each bank closed over the chamber.' }),
-        h('div', { class: 'row' }, ui.btn('qa-dlg-measure', D.data ? 'Measure again' : 'Take the readings', () => { measure(); render(); }, 'primary'), ui.btn('qa-dlg-new', 'A new MLC', () => { D.seed = newSeed(); D.m = null; D.data = null; D.fit = null; D.show = false; D.reveal = false; D.ans = ''; save({ dlgSeed: D.seed }); render(); })),
+        h('div', { class: 'row' }, ui.btn('qa-dlg-measure', D.data ? 'Measure again' : 'Take the readings', () => { measure(); render(); say('Readings taken for seven gaps: open field ' + D.data.open.toFixed(2) + ' nC, leaf transmission ' + (100 * D.data.RT / D.data.open).toFixed(2) + ' per cent'); }, 'primary'), ui.btn('qa-dlg-new', 'A new MLC', () => { D.seed = newSeed(); D.m = null; D.data = null; D.fit = null; D.show = false; D.reveal = false; D.ans = ''; save({ dlgSeed: D.seed }); render(); })),
         D.data ? ui.table([['Sweeping gap, mm'], ['Reading, nC'], ['Transmission part, nC'], ['Corrected, nC']], D.data.gaps.map((g, i) => [g, D.data.R[i].toFixed(3), D.show ? (D.data.RT * (1 - g / D.data.L)).toFixed(3) : '', D.show ? D.fit.corrected[i].toFixed(3) : '']), 'qa-dlg-list') : h('p', { class: 'small dim', text: 'No readings yet.' }),
         D.data ? h('div', { class: 'readouts' }, BL.readout('Open field', D.data.open.toFixed(2), 'nC'), BL.readout('Leaves closed (mean of banks)', D.data.RT.toFixed(3), 'nC'), BL.readout('Leaf transmission', (100 * D.data.RT / D.data.open).toFixed(2), '%')) : null]));
       const res = [];
       if (D.data) {
         const inp = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: 'qa-dlg-answer', autocomplete: 'off', style: 'max-width:120px' }); inp.value = D.ans; inp.addEventListener('change', () => { D.ans = inp.value; });
         res.push(h('p', { class: 'prose', text: 'Work it out yourself first. From each reading take away the transmission through the leaves for the part of the travel when the chamber is covered, R_T × (1 − gap ÷ 120 mm). Fit a straight line to the corrected readings against gap. The dosimetric leaf gap is the intercept divided by the slope: the gap at which the line would reach zero, with its sign changed.' }));
-        res.push(h('div', { class: 'row', style: 'align-items:flex-end' }, BL.field('Your dosimetric leaf gap, mm', inp, 'qa-dlg-answer'), ui.btn('qa-dlg-check', 'Check', () => { D.ans = inp.value; const v = parseFloat(String(D.ans).replace(',', '.')); D.checked = isFinite(v) ? Math.abs(v - D.fit.dlg) <= 0.05 : null; render(); }, 'primary'), ui.btn('qa-dlg-fit', D.show ? 'Hide the fit' : 'Show the fit', () => { D.show = !D.show; render(); }),
+        res.push(h('div', { class: 'row', style: 'align-items:flex-end' }, BL.field('Your dosimetric leaf gap, mm', inp, 'qa-dlg-answer'), ui.btn('qa-dlg-check', 'Check', () => { D.ans = inp.value; const v = parseFloat(String(D.ans).replace(',', '.')); D.checked = isFinite(v) ? Math.abs(v - D.fit.dlg) <= 0.05 : null; render(); say(D.checked === true ? 'Your dosimetric leaf gap agrees with the fit' : D.checked === false ? 'Your dosimetric leaf gap does not agree with the fit: check again' : 'Enter a number for the dosimetric leaf gap'); }, 'primary'), ui.btn('qa-dlg-fit', D.show ? 'Hide the fit' : 'Show the fit', () => { D.show = !D.show; render(); }),
           D.checked === true ? ui.chip('good', 'agrees with the fit') : D.checked === false ? ui.chip('bad', 'check again') : null));
         if (D.show) {
           const f = D.fit, cbox = h('div', { id: 'qa-dlg-chart' }); res.push(cbox);
@@ -794,7 +798,7 @@
         P.data = { A: A, B: B, nominal: nominal, slow: slow, drop: drop }; };
       st.runSpeed = run;
       const out = [h('p', { class: 'small muted', text: 'Every leaf is driven 100 mm at its commissioned speed and timed from the machine’s position record. Speed = distance ÷ time.' }),
-        h('div', { class: 'row' }, ui.btn('qa-spd-run', P.data ? 'Run again' : 'Run the leaf speed test', () => { run(); render(); }, 'primary'), ui.btn('qa-spd-new', 'A new MLC', () => { P.seed = newSeed(); P.data = null; save({ spdSeed: P.seed }); render(); }))];
+        h('div', { class: 'row' }, ui.btn('qa-spd-run', P.data ? 'Run again' : 'Run the leaf speed test', () => { run(); render(); const d = P.data; let w = 0; for (let p = 0; p < 40; p++) w = Math.max(w, d.nominal - d.A[p], d.nominal - d.B[p]); say('Leaf speed test finished: largest loss of speed ' + w.toFixed(2) + ' cm/s'); }, 'primary'), ui.btn('qa-spd-new', 'A new MLC', () => { P.seed = newSeed(); P.data = null; save({ spdSeed: P.seed }); render(); }))];
       if (P.data) {
         const d = P.data, tol = qa.tol('mlc-speed'); let worst = 0, wi = '';
         for (let p = 0; p < 40; p++) { if (d.nominal - d.A[p] > worst) { worst = d.nominal - d.A[p]; wi = (p + 1) + 'A'; } if (d.nominal - d.B[p] > worst) { worst = d.nominal - d.B[p]; wi = (p + 1) + 'B'; } }
@@ -858,7 +862,7 @@
     const opts = () => ({ dd: st.dd, dta: st.dta, thr: st.thr, local: st.local });
     function controls() {
       BL.clear(ctl);
-      const set = (k, v) => { st[k] = v; st.table = null; keep(); controls(); render(); };
+      const set = (k, v) => { st[k] = v; st.table = null; keep(); controls(); render(); const R = st.last; if (R && isFinite(R.pass)) say('Gamma ' + st.dd + ' per cent, ' + st.dta + ' mm: pass rate ' + (100 * R.pass).toFixed(1) + ' per cent'); };
       ctl.appendChild(BL.field('Compare', BL.seg('qa-g-dim', [['1d', 'A profile'], ['2d', 'A field']], st.dim, v => set('dim', v))));
       ctl.appendChild(BL.field('Error in the delivered dose', BL.seg('qa-g-err', Object.keys(GERR).map(k => [k, GERR[k][0]]), st.err, v => set('err', v))));
       ctl.appendChild(ui.num('qa-g-dd', 'Dose criterion', st.dd, { step: 0.5, min: 0.5, max: 10, unit: '%', set: v => set('dd', v) }));
@@ -888,7 +892,7 @@
       }
       body.appendChild(BL.card('Result with ' + st.dd + '% / ' + st.dta + ' mm, ' + (st.local ? 'local' : 'global') + ', threshold ' + st.thr + '%', [read, verdict]));
       const tb = [h('p', { class: 'small muted', text: 'The same three errors, judged with five sets of criteria at a 10% threshold. Every one of them is a real error that a physicist would want to know about.' }),
-        ui.btn('qa-g-table', st.table ? 'Recalculate the comparison' : 'Compare the criteria', () => { st.table = GCRIT.map(c => ['shift', 'output', 'leaf'].map(e => qa.gammaRun(st.dim, e, { dd: c[0], dta: c[1], local: c[2], thr: 10 }).pass)); render(); })];
+        ui.btn('qa-g-table', st.table ? 'Recalculate the comparison' : 'Compare the criteria', () => { st.table = GCRIT.map(c => ['shift', 'output', 'leaf'].map(e => qa.gammaRun(st.dim, e, { dd: c[0], dta: c[1], local: c[2], thr: 10 }).pass)); render(); say('Criteria compared: five sets of criteria applied to three errors'); })];
       if (st.table) tb.push(ui.table(['Criteria', ['3 mm shift'], ['3% output'], ['One leaf out 2 mm']], GCRIT.map((c, i) => [c[0] + '% / ' + c[1] + ' mm ' + (c[2] ? 'local' : 'global')].concat(st.table[i].map(p => (100 * p).toFixed(1) + '%'))), 'qa-g-compare'));
       body.appendChild(BL.card('How loose criteria hide a real error', tb));
       body.appendChild(h('div', { class: 'card pad stack' }, h('h3', { text: 'What gamma is, and what it is not' }),

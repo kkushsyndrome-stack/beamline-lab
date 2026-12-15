@@ -317,7 +317,19 @@
     return h('div', { class: 'field', style: 'flex:1 1 190px;max-width:340px' }, h('label', { 'for': id, text: label }), s);
   }
   const segf = (id, label, items, val, on) => BL.field(label, BL.seg(id, items, val, on));
-  const button = (id, text, on, cls) => h('button', { class: 'btn' + (cls ? ' ' + cls : ''), type: 'button', id: id, text: text, on: { click: on } });
+  // After a primary action (the run, the reading, the measurement) the status region hears the headline numbers the page then shows,
+  // taken from its own read-outs (up to three) or its verdict chip; one sentence, said once (it waits 500 ms).
+  function heardAfter(text) {
+    try {
+      if (!(BL.ui && BL.ui.announceResults)) return;
+      const body = BL.$('det-body'); if (!body) return;
+      const groups = body.querySelectorAll('.readouts'), last = groups[groups.length - 1];
+      const parts = last ? Array.from(last.querySelectorAll('.readout')).slice(0, 3).map(r => { const l = r.querySelector('.legend'), b = r.querySelector('b'); return ((l ? l.textContent : '') + ' ' + (b ? b.textContent : '')).replace(/\s+/g, ' ').trim(); }).filter(Boolean) : [];
+      const chip = body.querySelector('.chip'); if (!parts.length && chip) parts.push(chip.textContent.trim());
+      if (parts.length) BL.ui.announceResults(text + ' done: ' + parts.join('; '));
+    } catch (e) { /* ignore */ }
+  }
+  const button = (id, text, on, cls) => h('button', { class: 'btn' + (cls ? ' ' + cls : ''), type: 'button', id: id, text: text, on: { click: cls && /\bprimary\b/.test(cls) ? ev => { const r = on(ev); setTimeout(() => heardAfter(text), 0); return r; } : on } });
   function table(head, rows) {
     return h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, head.map(c => h('th', { class: c[1] ? 'n' : null, text: c[0] })))),
       h('tbody', null, rows.map(r => h('tr', null, r.map((c, i) => (c && c.nodeType ? h('td', null, c) : h('td', { class: head[i] && head[i][1] ? 'n' : null, text: c === null || c === undefined ? '' : String(c) }))))))));

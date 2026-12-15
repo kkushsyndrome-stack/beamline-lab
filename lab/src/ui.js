@@ -27,7 +27,7 @@
   // announce(text): one polite, visually hidden status region in the shell (#announcer, role=status). The last text said within
   // 60 ms wins; text said again later is announced again (the region is emptied first). Page changes use it (core.js), and
   // so can a page: announceResults(text) is for a result a person is waiting for (it waits 500 ms so a burst of updates is
-  // said once). Toasts have their own live region and are not repeated here.
+  // said once). Toasts (BL.toast, the mission toast) are said here too, once: the visible #toasts box is not a live region.
   let announceT = 0, announceClear = 0;
   function announcer() {
     let el = BL.$('announcer'); if (el) return el;
@@ -567,7 +567,28 @@
     el.update({ value: o.value });
     return el;
   };
-  ui.tiles = function (list, o) { o = o || {}; return h('div', { class: 'ui-tiles' + (o.dense ? ' dense' : ''), id: o.id || null }, list || []); };
+  // tiles(list, { id, dense, hideUntilValue }): hideUntilValue keeps the whole row hidden (the hidden attribute, which the
+  // global rule makes display: none) until one of its tiles has a value, and shows it as soon as a tile is updated with one.
+  // Tiles added later with appendChild are watched too. el.sync() re-checks by hand.
+  ui.tiles = function (list, o) {
+    o = o || {};
+    const el = h('div', { class: 'ui-tiles' + (o.dense ? ' dense' : ''), id: o.id || null }, list || []);
+    if (o.hideUntilValue) {
+      const filled = t => { const v = t && t.value; return !(v === undefined || v === null || v === '' || (typeof v === 'number' && !isFinite(v))); };
+      const sync = () => { el.hidden = !Array.from(el.children).some(filled); };
+      const watch = t => {
+        if (!t || typeof t.update !== 'function' || t._tilesWatched) return;
+        t._tilesWatched = true;
+        const u = t.update;
+        t.update = function () { const r = u.apply(this, arguments); sync(); return r; };
+      };
+      const add = el.appendChild;
+      el.appendChild = function (c) { watch(c); const r = add.call(this, c); sync(); return r; };
+      Array.from(el.children).forEach(watch);
+      el.sync = sync; sync();
+    }
+    return el;
+  };
 
   // table({ id, columns: [{ key, label, labelHtml, num, format, html, value, cellId }], rows, sortable, caption, empty, dense })
   // rows are arrays (in column order) or objects (by key). Returns the scrolling wrapper; wrapper.setRows(rows).
@@ -961,7 +982,10 @@
     const S = { canvas: canvas, ctx: canvas.getContext('2d'), w: 0, h: 0, dpr: 1, view: { k: 1, x: 0, y: 0 }, opts: o, fonts: [], raf: 0, dead: false };
     let world = Object.assign({ x0: 0, x1: 100, y0: 0, y1: 60 }, o.world), base = { s: 1, ox: 0, oy: 0 };
     canvas.classList.add('ui-stage-canvas');
+    // every picture has a name: the caller's label, else a name the markup gave it, else "<page name> picture"
     if (o.label) { canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', String(o.label)); }
+    else if (!canvas.getAttribute('aria-label') && !canvas.getAttribute('aria-labelledby')) { canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', (BL.pageName ? BL.pageName() : 'This page') + ' picture'); }
+    else if (!canvas.getAttribute('role')) canvas.setAttribute('role', 'img');
     if (o.zoom !== false || o.pan) { if (!canvas.hasAttribute('tabindex')) canvas.setAttribute('tabindex', '0'); }
     canvas.style.touchAction = o.pan ? 'none' : o.zoom !== false ? 'pan-x pan-y' : 'auto';
     const padOf = () => { const p = o.pad === undefined ? 12 : o.pad; return typeof p === 'number' ? { l: p, r: p, t: p, b: p } : Object.assign({ l: 0, r: 0, t: 0, b: 0 }, p); };
@@ -1549,20 +1573,7 @@
   ui.paletteFilter = function (items, q, n) {
     return items.map(it => [ui.paletteScore(it, q), it]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0] || (KIND_ORDER[a[1].kind] - KIND_ORDER[b[1].kind]) || a[1].title.localeCompare(b[1].title)).slice(0, n || 60).map(x => x[1]);
   };
-  BL.addStyle('cmdk2', `
-    .cmdk-list .cmdk-opt { grid-template-columns: 92px minmax(0, 1fr) minmax(0, max-content); }
-    .cmdk-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-    .cmdk-snip { font-size: var(--t-s); color: var(--ink-2); line-height: 1.45; overflow-wrap: anywhere; }
-    .cmdk-snip mark { background: var(--tint); color: var(--ink); border-radius: 2px; padding: 0 1px; }
-    .cmdk-sep { height: 0; margin: 4px 8px; border-top: 1px solid var(--line); list-style: none; }
-    .cmdk-head { padding: 6px 10px 2px; font-size: 12px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); list-style: none; }
-    .cmdk-note { padding: 4px 10px 2px; font-size: var(--t-s); color: var(--ink-3); list-style: none; }
-    .cmdk-empty { list-style: none; }
-    .cmdk-keys { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; padding: 0; list-style: none; }
-    .cmdk-keys kbd { font: inherit; font-size: 12px; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink-2); }
-    @media (max-width: 560px) { .cmdk-list .cmdk-opt { grid-template-columns: minmax(0, 1fr); } }
-    @media (pointer: coarse) { .cmdk-keys { display: none; } }
-  `);
+  // The palette's styles are in page.html (the section "the command palette").
   const PAL = { m: null, input: null, list: null, count: null, items: [], shown: [], active: 0, opener: null };
   const PER = { section: 6, setup: 6, tutorial: 5, lesson: 5, text: 5, question: 5 };
   const RECENT_KEY = 'cmdkRecent';
@@ -1794,6 +1805,7 @@
     const t = h('div', { class: 'toast ms-toast' }, ui.stars(ev.stars, { size: 15 }), h('span', null, h('b', { text: ev.first === false ? 'Mission improved. ' : 'Mission complete. ' }), ev.mission.title),
       BL.views.missions ? h('a', { href: '#missions', text: 'Missions' }) : null);
     box.appendChild(t); setTimeout(() => t.remove(), 5200);
+    ui.announce((ev.first === false ? 'Mission improved. ' : 'Mission complete. ') + ev.mission.title);
     return t;
   };
   // the palette and the top-bar buttons are put in place when the program starts (app.js calls BL.start)

@@ -328,6 +328,8 @@
   function detPick(id, on, list) {
     return BL.ui.select({ id: id, label: 'Detector', items: (list || DETS).map(d => [d.id, d.name]), value: detOf(st.det).id, onChange: v => on(v) });
   }
+  // one plain sentence for the status region when a run or a calculation finishes (guarded; it waits 500 ms, so a burst is said once)
+  const heard = t => { try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(t); } catch (e) { /* ignore */ } };
   const eq = html => h('p', { class: 'small-eq', html: html });
   const para = (text, cls) => h('p', { class: 'prose' + (cls ? ' ' + cls : ''), html: text });
   const pm = (v, e, d) => fmt.fix(v, d) + (isFinite(e) ? ' ± ' + fmt.fix(e, d) : '');
@@ -407,20 +409,20 @@
       const tick = () => { if (!swOn) return; sw.slice(10); if (sw.batches() !== lastB) { lastB = sw.batches(); swText(); drawCharts(); } if (sw.histories() >= 600000) { stopSweep(); return; } raf = requestAnimationFrame(tick); };
       raf = requestAnimationFrame(tick);
     }
-    function stopSweep() { swOn = false; cancelAnimationFrame(raf); btnSw.textContent = 'Run the sweep'; swText(); }
+    function stopSweep(quiet) { const was = swOn; swOn = false; cancelAnimationFrame(raf); btnSw.textContent = 'Run the sweep'; swText(); if (was && !quiet && sw && sw.batches()) { const r = sw.result(), a = r[0], z = r[r.length - 1]; heard('Sweep stopped after ' + fmt.count(sw.histories()) + ' histories: dose over collision kerma ' + fmt.fix(a.r, 3) + ' at ' + a.w + ' cm, ' + fmt.fix(z.r, 3) + ' at ' + z.w + ' cm'); } }
     function swText() {
       BL.clear(swOut);
       if (!sw || !sw.batches()) { swOut.appendChild(h('span', { class: 'small dim', text: 'One thin beam, its energy summed over strips of every width: by reciprocity that is the dose on the axis of each strip field. All widths come from the same histories.' })); return; }
       const r = sw.result(), a = r[0], z = r[r.length - 1];
       swOut.appendChild(h('span', { class: 'small muted', id: 'small-sweep-out', text: fmt.count(sw.histories()) + ' histories. Dose ÷ collision kerma: ' + pm(a.r, a.er, 3) + ' at ' + a.w + ' cm, ' + pm(z.r, z.er, 3) + ' at ' + z.w + ' cm.' }));
     }
-    const offU = bench.on('update', update), offD = bench.on('done', () => record(false));
+    const offU = bench.on('update', update), offD = bench.on('done', () => { record(false); const m = measured(); if (m.ok) heard('Beam run finished: dose per unit fluence ' + fmt.fix(m.v, 2) + ' pGy cm², uncertainty ' + fmt.fix(100 * m.rel, 1) + ' per cent, ' + fmt.count(m.n) + ' histories'); });
     load(); swText();
     box.appendChild(BL.card('What you are looking at', [
       para('A megavoltage photon gives its energy to electrons where it interacts, and those electrons deposit it up to a centimetre or two away. In a wide field as many electrons scatter in towards the axis as scatter away from it, so the dose on the axis follows the collision kerma: lateral charged-particle equilibrium. When the half-width of the field is less than the sideways reach of the electrons, the ones that leave are not replaced. The photon fluence on the axis has not changed, but the dose there falls.'),
       para('The bench shows a strip beam entering water from the left, with the electron tracks drawn. The reading is taken on the axis between 9 and 11 cm depth and multiplied by the strip width, which makes it a dose per unit fluence: the same number for every width if nothing were lost. Narrow the strip and watch it drop. Collision kerma does not drop, so the ratio of the two isolates the electron effect from photon scatter.'),
       para('The bench is a two-dimensional slice, uniform into the screen, so the field is a strip and not a square. For photon scatter a strip stands in for a square of about twice its width (4 × area ÷ perimeter). For electrons it loses through two edges where a square loses through four, so the fall is gentler than in a square or circular field of the same width. The engine has no Rayleigh scattering or fluorescence, which matters little at these energies.', 'small muted')]));
-    return () => { stopSweep(); offU(); offD(); bench.unmount(); };
+    return () => { stopSweep(true); offU(); offD(); bench.unmount(); };
   }
 
   // ---- 2 source occlusion
@@ -577,7 +579,7 @@
       st.cavs = st.cavs.filter(p => !(p.b === st.beam && p.m === st.cav && p.w === st.cavw)).concat([{ b: st.beam, m: st.cav, w: st.cavw, r: +m.r.toFixed(4), e: +(m.r * m.rel).toFixed(4), n: m.n }]);
       save(); update();
     }
-    const offU = bench.on('update', update), offD = bench.on('done', () => recordCav(false));
+    const offU = bench.on('update', update), offD = bench.on('done', () => { recordCav(false); const m = ratio(); if (m.ok) heard('Beam run finished: dose in the cavity over dose in water ' + fmt.fix(m.r, 3) + ', uncertainty ' + fmt.fix(100 * m.rel, 1) + ' per cent, ' + fmt.count(m.n) + ' histories'); });
     loadMC();
     box.appendChild(BL.card('Field output factors and output correction factors', [
       eq('Ω = (M<sub>clin</sub> ÷ M<sub>msr</sub>) × k &nbsp;&nbsp;&nbsp; k = [D<sub>w</sub> ÷ D<sub>det</sub>]<sub>clin</sub> ÷ [D<sub>w</sub> ÷ D<sub>det</sub>]<sub>msr</sub> &nbsp;&nbsp; (TRS-483)'),
@@ -624,7 +626,7 @@
       const fire = (id, s) => h('button', { class: 'btn small', type: 'button', id: 'small-fire-' + id + '-' + s, text: s + ' cm', on: { click: () => { const k = id + '|' + s; (ex.log[k] = ex.log[k] || []).push(+exReading(ex, id, s).toFixed(4)); ex.checked = null; draw(); } } });
       left.appendChild(h('div', { class: 'screen' }, h('div', { class: 'screen-bar' }, h('span', { class: 'lamp' }, h('i'), 'Electrometer'), h('span', null, '100 MU per reading')),
         h('div', { style: 'padding:12px;display:flex;flex-direction:column;gap:10px' }, EXD.map(id => h('div', { class: 'row' }, h('span', { class: 'small', style: 'color:var(--screen-dim);min-width:150px', text: detOf(id).short }), EXF.map(s => fire(id, s)))),
-          h('div', { class: 'row' }, h('button', { class: 'btn small primary', type: 'button', id: 'small-fire-all', text: 'Take every reading once', on: { click: () => { for (const id of EXD) for (const s of EXF) { const k = id + '|' + s; (ex.log[k] = ex.log[k] || []).push(+exReading(ex, id, s).toFixed(4)); } ex.checked = null; draw(); } } }),
+          h('div', { class: 'row' }, h('button', { class: 'btn small primary', type: 'button', id: 'small-fire-all', text: 'Take every reading once', on: { click: () => { for (const id of EXD) for (const s of EXF) { const k = id + '|' + s; (ex.log[k] = ex.log[k] || []).push(+exReading(ex, id, s).toFixed(4)); } ex.checked = null; draw(); heard('Every detector read once in every field: ' + EXD.length * EXF.length + ' readings added to the log'); } } }),
             h('button', { class: 'btn small quiet', type: 'button', id: 'small-clearlog', style: 'color:var(--screen-dim)', text: 'Clear the log', on: { click: () => { ex.log = {}; ex.checked = null; draw(); } } })))));
       const f4 = v => (isFinite(v) ? fmt.fix(v, 4) : '–'), f3 = v => (isFinite(v) ? fmt.fix(v, 3) : '–');
       left.appendChild(BL.card('Mean readings, nC per 100 MU', [tbl([['Detector', 0], ['10 cm', 1], ['4 cm', 1], ['1 cm', 1], ['Readings', 1]], EXD.map(id => [detOf(id).short, f4(w[id].m10), f4(w[id].m4), f4(w[id].m1), String(EXF.reduce((n, s) => n + (ex.log[id + '|' + s] || []).length, 0))])),
@@ -639,7 +641,7 @@
       inp.addEventListener('change', () => { ex.ans = inp.value; save(); });
       right.appendChild(h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: 'Your answer' }),
         h('div', { class: 'row', style: 'align-items:flex-end' }, BL.field('Field output factor of the 1 cm field', inp, 'small-answer'),
-          h('button', { class: 'btn primary', type: 'button', id: 'small-check', text: 'Check', on: { click: () => { const v = parseFloat(String(inp.value).replace(',', '.')); ex.ans = inp.value; if (!have) { BL.toast('Take the readings first.'); return; } ex.checked = isFinite(v) ? Math.abs(v / truth - 1) <= 0.015 : null; if (isFinite(v)) outMission(v, truth); if (pred && !ex.predDone && W3.num(pred.value()) !== null) { try { pred.reveal(truth); } catch (e) { /* ignore */ } ex.predDone = true; } draw(); } } }),
+          h('button', { class: 'btn primary', type: 'button', id: 'small-check', text: 'Check', on: { click: () => { const v = parseFloat(String(inp.value).replace(',', '.')); ex.ans = inp.value; if (!have) { BL.toast('Take the readings first.'); return; } ex.checked = isFinite(v) ? Math.abs(v / truth - 1) <= 0.015 : null; if (isFinite(v)) outMission(v, truth); if (pred && !ex.predDone && W3.num(pred.value()) !== null) { try { pred.reveal(truth); } catch (e) { /* ignore */ } ex.predDone = true; } draw(); heard(ex.checked === true ? 'Your field output factor is within 1.5 per cent of the true value' : ex.checked === false ? 'Your field output factor is more than 1.5 per cent from the true value' : 'Enter a number for the field output factor'); } } }),
           h('button', { class: 'btn', type: 'button', id: 'small-reveal', text: ex.shown ? 'Hide the truth' : 'Reveal the truth', on: { click: () => { if (!have && !ex.shown) { BL.toast('Take the readings first.'); return; } ex.shown = !ex.shown; draw(); } } }),
           ex.checked === true ? h('span', { class: 'chip good', id: 'small-verdict', text: 'within 1.5%' }) : ex.checked === false ? h('span', { class: 'chip bad', id: 'small-verdict', text: 'more than 1.5% out' }) : null),
         ex.shown ? h('div', { class: 'callout', id: 'small-truth' }, h('p', { text: 'True field output factor: ' + fmt.fix(truth, 3) + '. The source of this machine is ' + fmt.fix(ex.fw * 10, 2) + ' mm FWHM. The percentages in the working are each result against this value.' })) : null));
@@ -904,6 +906,7 @@
         kv: BL.ui.tile({ id: 'small-tile-kvol', label: 'Volume averaging, this detector', unit: '', format: x => fmt.fix(x, 3) }),
         lcpe: BL.ui.tile({ id: 'small-tile-lcpe', label: 'Lateral equilibrium range of this beam', unit: 'cm', format: x => fmt.fix(x, 2) }) };
       for (const k of Object.keys(tl)) wb.tiles.appendChild(tl[k]);
+      let said0 = false;
       REFRESH = () => {
         const { b, F, det, plane, sample } = stageSnapshot();
         const centred = at => { const [x, y] = scanPoint(plane, at, 0); return dose(F, x, y); };
@@ -917,6 +920,7 @@
         tl.lcpe.update({ value: lcpeRange(b.tpr), sub: 'TPR20,10 ' + (isFinite(b.tpr) ? fmt.fix(b.tpr, 3) : 'not given') });
         canvas.setAttribute('aria-label', 'Profile of a ' + fmt.sig(stageWidth(), 3) + (st.tab === 'lcpe' ? ' cm strip field of ' : ' cm square field of ') + b.name + ' with a ' + det.short + ' drawn at its true width, ' + st.plane + ' plane at 10 cm depth, position ' + fmt.fix(sample.along, 3) + ' cm, x ' + fmt.fix(sample.x, 3) + ', y ' + fmt.fix(sample.y, 3) + ' cm; detector width along scan ' + fmt.fix(10 * sample.width, 2) + ' mm. Point marker is dose at the detector centre; detector tile is its volume mean. Analytic fit; sampling uncertainty is not estimated.');
         stg.redraw();
+        if (said0) heard('Profile updated: ' + fmt.sig(stageWidth(), 3) + ' cm field of ' + b.name + ', ' + (unlimited ? 'width unbounded' : 'FWHM ' + fmt.fix(10 * width, 1) + ' mm') + ', volume averaging ' + fmt.fix(kvol(det, F), 3) + ' for ' + det.short); said0 = true;
       };
       const tabs = BL.ui.tabs({ id: 'small-tab', items: TABS, value: st.tab, label: 'Small-field pages', onChange: t => show(t) });
       // regions are split by a hairline, not boxed (calm layout)

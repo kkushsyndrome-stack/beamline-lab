@@ -178,7 +178,7 @@ A.visit('search');
 ok(PAL().isOpen() && PAL().state.input.value === '' && !!A.$('#search-hint'), 'a bare #search opens the palette, empty');
 PAL().close();
 A.visit('home'); A.input('#home-search', 'quokka'); A.fire('#home-search', 'keydown', { key: 'Enter' });
-ok(A.window.location.hash === '#search-quokka' && PAL().isOpen() && PAL().state.input.value === 'quokka' && Array.from(PAL().state.list.querySelectorAll('[role="option"]')).some(o => o.getAttribute('data-route') === 'tutorial-quokka'),
+ok(A.window.location.hash === '#home' && PAL().isOpen() && PAL().state.input.value === 'quokka' && Array.from(PAL().state.list.querySelectorAll('[role="option"]')).some(o => o.getAttribute('data-route') === 'tutorial-quokka'),
   'the home search box opens the palette with the typed words, which lists the tutorial (' + A.window.location.hash + ')');
 PAL().close();
 // the / key

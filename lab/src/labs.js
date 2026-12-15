@@ -332,10 +332,12 @@
       BL.calmL2.setup(wb);
       root.appendChild(wb.root);
       // rail: the source, then the build tools
-      const srcG = U.group('Source', [], { id: 'bench-g-source', collapsible: true, open: true }), buildG = U.group('Build', [], { id: 'bench-g-build', collapsible: true, open: true });
-      wb.rail.appendChild(srcG); wb.rail.appendChild(buildG);
+      const srcG = U.group('Source', [], { id: 'bench-g-source', collapsible: true, open: true }), buildG = U.group('Build', [], { id: 'bench-g-build', collapsible: true, open: false });
+      const shapeG = U.group('Shape and undo', [], { id: 'bench-g-shape', collapsible: true, open: false });
+      wb.rail.appendChild(srcG); wb.rail.appendChild(buildG); wb.rail.appendChild(shapeG);
       // the picture and its toolbar
       bench.mount(wb.stage, { toolbar: wb.toolbar, footHost: wb.stageEl });
+      BL.calmL2.tidy(wb, 'bench', { ids: ['bench-clear', 'bench-png'] });       // Run stays first; resetting the counts and saving the picture go to More
       // tiles: what the run has done
       const tN = U.tile({ id: 'bench-tile-n', label: 'Histories' }), tR = U.tile({ id: 'bench-tile-rate', label: 'Run rate', unit: 'per s' }), tP = U.tile({ id: 'bench-tile-peak', label: 'Peak dose', unit: 'pGy per particle', help: 'The largest dose in any cell, per source particle: 100% on the colour bar.' }), tS = U.tile({ id: 'bench-tile-src', label: 'Source' });
       for (const t of [tN, tR, tP, tS]) wb.tiles.appendChild(t);
@@ -368,6 +370,7 @@
       const offDone = bench.on('done', () => {
         if (!bench.W || !bench.scene || bench.scene.id !== sc.id) return;
         tick(0); tick(1); tick(2);
+        { const pk = bench.peakDose(); BL.calmL2.say('Run finished: ' + fmt.int(bench.W.nPrim) + ' histories' + (isFinite(pk) ? '; peak dose ' + fmt.sig(pk, 3) + ' pGy per particle.' : '.')); }
         const rec = BL.benchSnapshot(bench);
         keep(rec);
         if (pred && pd.when(rec, SES.runs)) { let a = NaN; try { a = pd.actual(rec, SES.runs); } catch (e) { a = NaN; } pred.reveal(a); }
@@ -389,7 +392,7 @@
         tiles();
       }
       load(vkey);
-      offSrc = BL.sourcePanel(bench, srcG.body); offBuild = BL.buildPanel(bench, buildG.body);
+      offSrc = BL.sourcePanel(bench, srcG.body); offBuild = BL.buildPanel(bench, buildG.body, shapeG.body);
       cleanup = [() => { offDone(); for (const f of offSteps) f(); for (const f of offT) f(); if (offSrc) offSrc(); if (offBuild) offBuild(); if (offInstr) offInstr(); bench.unmount(); }];
     },
     leave() { for (const f of cleanup) f(); cleanup = []; },

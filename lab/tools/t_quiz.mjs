@@ -162,6 +162,7 @@ const good = synth.filter(q => q.id !== 'bad-001');
 
 // ---------- 6. every mode starts and finishes ----------
 const $ = s => app.$(s);
+const saidQ = []; const realAnnQ = BL.ui.announceResults; BL.ui.announceResults = t => { saidQ.push(t); if (realAnnQ) realAnnQ.call(BL.ui, t); };
 function answerCurrent() {
   if ($('#wp-all') && !$('#wp-all').hidden) { const n = $('#wp-answer'); if (n) { app.input('#wp-answer', '10.4'); app.click('#wp-check'); } app.click('#wp-next'); app.click('#wp-all'); app.click('#wp-got'); }
   else if ($('#written-mark') && !$('#written-mark').hidden) { app.click('#written-mark'); app.click('#pt-0'); app.click('#written-done'); }
@@ -377,5 +378,7 @@ ok(!!$('#go-ten') && !!$('#go-paper-acpsem') && !!$('#quiz-search'), 'the menu o
   const some = BL.MODULES.slice(0, 5); for (const m of some) { try { app.visit('module-' + m.id); } catch (e) { ok(false, 'module page ' + m.id + ' threw ' + e.message); } }
   ok(app.errors.length === before, 'module pages open');
 }
+ok(saidQ.length > 0 && saidQ.every(t => typeof t === 'string' && t.length > 0 && t.length < 120), 'graded answers were announced through the one status region (' + saidQ.length + ' announcements, e.g. ' + JSON.stringify(saidQ[0]) + ')');
+ok(saidQ.some(t => t === 'Correct' || /^Not quite: the answer is [A-E]$/.test(t)), 'a multiple choice answer is announced as Correct or Not quite with the letter');
 say('\n' + checks + ' checks, ' + fails + ' failed');
 process.exit(fails ? 1 : 0);

@@ -1457,7 +1457,7 @@
         about: [h('p', { text: 'The inverse planner is a teaching slice with parallel beams and one attenuation coefficient. Gamma on your own planes and fluence runs the same function as the verification page. The pass mark of ' + M.TEACH.pass + ' % at ' + M.TEACH.dd + ' % / ' + M.TEACH.dta + ' mm is a teaching value, not a protocol: your local protocol sets the real criteria and action level.' }),
           h('p', null, 'Reading: ', ['mlc_convery', 'mlc_bortfeld', 'mlc_losasso', 'mlc_webb', 'mlc_engel', 'mlc_otto', 'mlc_mcniven', 'mlc_low', 'tg218', 'icru83'].map((k, i) => { const r = BL.REFS[k]; return r ? h('span', { class: 'small' }, (i ? '; ' : '') + r.cite) : null; }))] });
       wb.about.insertBefore(BL.ui.notice({ id: 'mlc-about-notice' }), wb.about.firstChild);
-      BL.calmL2.setup(wb, { stageless: true });
+      BL.calmL2.setup(wb, { stageless: true, announce: true });
       root.appendChild(wb.root);
       wb.stageEl.remove(); wb.tiles.remove();
       const body = h('div', { class: 'stack', id: 'mlc-body' }), tryEl = BL.calmL2.line('mlc-try');

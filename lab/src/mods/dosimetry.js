@@ -992,16 +992,16 @@
         kids.push(BL.ui.button({ id: 'dos-clear', label: 'Clear all readings', kind: 'quiet', size: 'small', onClick: () => { D.clearReadings(S); V.render(); } }));
         kids.push(h('p', { class: 'ui-hint', text: 'Take the readings you need: at the reference set-up at the collecting voltage with each polarity, and at a lower voltage (at least a factor of two lower). Settle the chamber after each change. The sheet uses the last three readings of each kind.' }));
         if (!el && S.protocol === 'trs398') kids.push(BL.ui.number({ id: 'dos-tprdepth', label: 'TPR depth', unit: 'cm', value: V.tprDepth, min: 1, max: 30, step: 1, hint: 'SAD set-up, 10 cm × 10 cm at the chamber', onChange: v => { V.tprDepth = v; } }),
-          BL.ui.button({ id: 'dos-tpr', label: 'Read 3 times for TPR', size: 'small', onClick: () => { D.take(S, 'tpr', { depth: V.tprDepth }, 3); V.render(); } }));
+          BL.ui.button({ id: 'dos-tpr', label: 'Read 3 times for TPR', size: 'small', onClick: () => { D.take(S, 'tpr', { depth: V.tprDepth }, 3); V.render(); say('Three readings taken at ' + fmt.fix(V.tprDepth, 0) + ' cm for the beam quality: ' + S.readings.length + ' readings in the log'); } }));
         if (!el && S.protocol === 'tg51') {
           const foilOk = bm.nominal >= 10;
           kids.push(fld('Chamber-centre depths for the depth-dose scan (cm)', strInput('dos-scan', V.scanText, v => { V.scanText = v; }, 200), 'dos-scan', 'SSD 100 cm, 10 cm × 10 cm. The effective point is 0.6 r_cav shallower than the centre.'));
           if (foilOk) kids.push(BL.ui.seg({ id: 'dos-foil', label: 'Lead foil (1 mm)', items: [[0, 'None'], [50, 'At 50 cm'], [30, 'At 30 cm']], value: su.foil, onChange: v => { su.foil = +v; V.render(); } }));
-          kids.push(BL.ui.button({ id: 'dos-scanrun', label: 'Scan (2 readings per depth)', size: 'small', onClick: () => { for (const z of parseList(V.scanText)) D.take(S, 'dd', { depth: z, foil: foilOk ? su.foil : 0 }, 2); V.render(); } }));
+          kids.push(BL.ui.button({ id: 'dos-scanrun', label: 'Scan (2 readings per depth)', size: 'small', onClick: () => { for (const z of parseList(V.scanText)) D.take(S, 'dd', { depth: z, foil: foilOk ? su.foil : 0 }, 2); V.render(); say('Depth scan finished: ' + parseList(V.scanText).length + ' depths, ' + S.readings.length + ' readings in the log'); } }));
         }
         if (el) {
           kids.push(fld('Depths for the ionisation curve (cm), plane-parallel chamber', strInput('dos-ionlist', V.ionText, v => { V.ionText = v; }, 200), 'dos-ionlist', 'SSD 100 cm, 10 cm × 10 cm'));
-          kids.push(BL.ui.button({ id: 'dos-ionrun', label: 'Scan (2 readings per depth)', size: 'small', onClick: () => { for (const z of parseList(V.ionText)) D.take(S, 'ion', { depth: z }, 2); V.render(); } }));
+          kids.push(BL.ui.button({ id: 'dos-ionrun', label: 'Scan (2 readings per depth)', size: 'small', onClick: () => { for (const z of parseList(V.ionText)) D.take(S, 'ion', { depth: z }, 2); V.render(); say('Ionisation scan finished: ' + parseList(V.ionText).length + ' depths, ' + S.readings.length + ' readings in the log'); } }));
           const xb = bmOf(S.xcBeamId), R50x = rnd(trueR50(xb), 2), cyl = CH.ne2571;
           kids.push(BL.ui.callout('note', h('div', { class: 'stack' }, h('p', { class: 'small', text: 'The department’s ' + xb.name + ' beam has R50 = ' + fmt.fix(R50x, 2) + ' cm (measured earlier). Put both chambers at its reference depth, in turn: the cylinder (typical cavity radius ' + fmt.fix(cyl.rcav, 2) + ' cm) at z_ref and at z_ref + 0.5 r_cav, the plane-parallel chamber at z_ref. Readings are shown corrected for temperature, pressure, polarity and recombination.' }),
             BL.ui.select({ id: 'dos-xcchamber', label: 'Chamber', items: [['cyl', cyl.name], ['pp', CH[su.chamber].name]], value: V.xcCh, onChange: v => { V.xcCh = v; } }),
@@ -1060,6 +1060,7 @@
           const fl = sh.lines.find(l => l.final), raw = fl ? S.entries[fl.id] : undefined, v = D.parse(raw);
           if (!isFinite(v)) { BL.toast('Enter the output at the depth of maximum (last line) first.'); return; }
           V.result = D.score(S, v); V.result.entered = v; V.result.lines = sh.lines.map(l => ({ l: l, entry: S.entries[l.id], res: S.entries[l.id] === undefined || String(S.entries[l.id]).trim() === '' ? null : D.checkLine(l, S.entries[l.id]) })); revealKq(sh); dosMission(V.result); V.render();
+          say((audit ? 'Result submitted for audit: ' : 'Compared with the machine: ') + 'your output ' + fmt.fix(V.result.entered, 4) + ' cGy per MU, ' + (V.result.dev >= 0 ? 'plus ' : 'minus ') + fmt.fix(Math.abs(V.result.dev), 2) + ' per cent from the true output, ' + V.result.grade.toLowerCase());
         } }));
         kids.push(h('div', { class: 'row' }, row));
         return BL.ui.panel((S.protocol === 'tg51' ? 'AAPM TG-51 worksheet' : 'IAEA TRS-398 worksheet') + ', ' + (S.radiation === 'electron' ? 'electron beam' : 'photon beam'), kids, { id: 'dos-sheet', span: 'all' });
@@ -1159,6 +1160,8 @@
       }
 
       // ---------------- tiles, panels, render
+      // one plain sentence for the status region when a run finishes (guarded)
+      const say = t => { try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(t); } catch (e) { /* ignore */ } };
       function updateTiles() {
         BL.clear(wb.tiles);
         const c = V.cfg;
@@ -1193,7 +1196,7 @@
         Array.from(wb.toolbar.children).forEach(c => { if (c !== end) c.remove(); });
         const put = el => { if (end) wb.toolbar.insertBefore(el, end); else wb.toolbar.appendChild(el); };
         const own = V.cfg.data === 'own';
-        if (!own) put(BL.ui.button({ id: 'dos-take', label: 'Take 3 readings at this set-up', icon: 'play', kind: 'primary', onClick: () => { D.take(V.S, 'dose', {}, 3); V.render(); } }));
+        if (!own) put(BL.ui.button({ id: 'dos-take', label: 'Take 3 readings at this set-up', icon: 'play', kind: 'primary', onClick: () => { D.take(V.S, 'dose', {}, 3); V.render(); say('Three readings taken at this set-up: ' + V.S.readings.length + ' readings in the log, chamber ' + fmt.fix(100 * V.S.cond, 0) + ' per cent settled'); } }));
         // the quiet action is in the "More" menu, at the right-hand end
         const old = end && end.querySelector('#dos-more'); if (old) old.remove();
         const moreBtn = BL.ui.button({ id: 'dos-more', icon: 'more', kind: 'quiet', size: 'small', title: 'More', ariaLabel: 'More: ' + (own ? 'reset the entries' : 'start a new session') });

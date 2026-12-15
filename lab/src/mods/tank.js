@@ -690,6 +690,13 @@
     try { afterScan(res); } catch (err) { /* a mission check never stops a scan */ }
     sampleControl(res);
     setProbe(res.x.length + ' readings in ' + fmt.fix(res.dur, 0) + ' s of scanning (shown faster than real time).');
+    // the status region hears the headline numbers of the finished scan (the first three rows of the analysis table)
+    try {
+      if (BL.ui && BL.ui.announceResults) {
+        const rr = rowsFor(res).filter(x => isFinite(x.m)).slice(0, 3);
+        BL.ui.announceResults('Scan finished: ' + (rr.length ? rr.map(x => x.name + ' ' + x.f(x.m) + (x.unit ? ' ' + x.unit : '')).join(', ') : res.x.length + ' readings'));
+      }
+    } catch (err) { /* an announcement never stops a scan */ }
   }
   function sampleControl(res) {
     BL.clear(ui.sampleBox);

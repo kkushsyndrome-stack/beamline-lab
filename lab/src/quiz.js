@@ -145,6 +145,8 @@
     try { if (BL.activity) BL.activity.mark('question'); } catch (e) { /* the streak is a convenience */ }
   }
   const gradeOfFraction = f => (f >= 0.8 ? 2 : f >= 0.5 ? 1 : 0);
+  // one plain sentence through the page's one status region (a screen reader hears a result without searching for it)
+  const announce = t => { try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(t); } catch (e) { /* the page still shows the result */ } };
   // Items due for review by the end of the local day containing `now`: scheduled ones, plus older records of wrong answers made before the schedule existed.
   function dueItems(now) {
     const r = rec(), ix = index(), t = now === undefined ? Date.now() : now, e = new Date(t); e.setHours(23, 59, 59, 999);
@@ -665,7 +667,7 @@
     function mark(oi) { for (const b of btns) { const on = +b.getAttribute('data-i') === oi; b.setAttribute('aria-pressed', String(on)); } }
     function choose(oi) {
       if (o.exam) { mark(oi); o.onAnswer(null, oi); return; }
-      show(oi); o.onAnswer(oi === q.a, oi);
+      show(oi); announce(oi === q.a ? 'Correct' : 'Not quite: the answer is ' + ABC[order.indexOf(q.a)]); o.onAnswer(oi === q.a, oi);
     }
     host.appendChild(stem); host.appendChild(box); host.appendChild(exp);
     if (o.reveal) show(o.chosen);
@@ -688,8 +690,9 @@
       host.appendChild(h('div', { class: 'row' }, h('div', { class: 'field' }, h('label', { for: 'wp-answer', text: 'Final answer, number only (optional)' }), numBox), btn('wp-check', 'Check my number', 'small', () => {
         const c = numericCheck(q.ans, numBox.value);
         BL.clear(verdict);
-        if (!c || !c.valid) { verdict.appendChild(BL.ui.badge('Type a number', 'warn')); return; }
+        if (!c || !c.valid) { verdict.appendChild(BL.ui.badge('Type a number', 'warn')); announce('Type a number'); return; }
         verdict.appendChild(BL.ui.badge(c.ok ? 'Matches the quoted answer' : 'Does not match the quoted answer', c.ok ? 'good' : 'bad'));
+        announce(c.ok ? 'Your number matches the quoted answer' : 'Your number does not match the quoted answer');
         verdict.appendChild(h('span', { class: 'small muted', text: ' Accepted within 2% or the last quoted digit, in the units of the solution.' }));
       })));
       host.appendChild(verdict);
@@ -710,6 +713,7 @@
         const marks = [mk('wp-got', 'Got it', 2, 'primary'), mk('wp-part', 'Partly', 1), mk('wp-not', 'Not yet', 0)];
         after.appendChild(h('div', { class: 'row' }, marks));
         after.hidden = false;
+        announce('The whole solution is shown');
       } else nextBtn.textContent = 'Show step ' + (shown + 1) + ' of ' + steps.length;
     }
   }
@@ -719,7 +723,7 @@
     const ta = h('textarea', { class: 'input', id: 'written-answer', rows: '8', placeholder: 'Write your answer as you would in the examination, about ' + (marksOf(q) * 20) + ' words. Nothing you type leaves this page.', 'aria-label': 'Your answer' });
     host.appendChild(ta);
     const after = h('div', { class: 'stack', hidden: true }), m = marksOf(q);
-    const show = btn('written-mark', 'Show the marking points', 'primary', () => { after.hidden = false; show.hidden = true; ta.readOnly = true; });
+    const show = btn('written-mark', 'Show the marking points', 'primary', () => { after.hidden = false; show.hidden = true; ta.readOnly = true; announce('The marking points are shown'); });
     host.appendChild(h('div', null, show));
     const boxes = [], total = h('b', { class: 'num', id: 'written-total', text: '0 / ' + m });
     const score = () => Math.min(m, boxes.filter(b => b.checked).length);

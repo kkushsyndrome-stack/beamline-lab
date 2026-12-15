@@ -144,10 +144,12 @@
   });
 
   // ---------- toasts ----------
+  // One announcement: the visible #toasts box is not a live region (page.html), the one status region (BL.ui.announce) says it.
   BL.toast = function (msg, ms) {
     const t = h('div', { class: 'toast', text: msg });
     BL.$('toasts').appendChild(t);
     setTimeout(() => t.remove(), ms > 0 ? ms : 2600);
+    try { if (BL.ui && BL.ui.announce) BL.ui.announce(msg); } catch (e) { /* the toast is still on screen */ }
   };
   // Save a generated file (text or Blob) on an explicit click. A host page that offers its own save service sets
   // window.BL_HOST.save(filename, data), which returns true when saved and undefined when it cannot help (and may throw
@@ -597,6 +599,11 @@
     return parts;
   }
   function pageTitle(r, root) { return pageParts(r, root).join(', ') + ' | Beamline Lab'; }
+  // The name of the page being built, as the window title will give it ("Section, set-up"), for a canvas whose maker gave it
+  // no name of its own (BL.ui.stage and BL.Chart use it: "<page name> picture"). Safe to call while the page is still being built.
+  BL.pageName = function () {
+    try { return pageParts(parseHash(), BL.$('view')).join(', '); } catch (e) { return 'This page'; }
+  };
   BL.route = () => parseHash();
   BL.go = function (name) { if (location.hash === '#' + name) navigate(); else location.hash = name; };
   BL.start = function () {
@@ -672,7 +679,7 @@
       this.legend = h('div', { class: 'chart-legend', role: 'group', 'aria-label': 'Series: press to hide or show' });
       this.tools = h('div', { class: 'chart-tools' });
       this.top = h('div', { class: 'chart-top' }, this.legend, this.tools);
-      this.canvas = h('canvas', { role: 'img', tabindex: '0' });
+      this.canvas = h('canvas', { role: 'img', tabindex: '0', 'aria-label': (o.label || (BL.pageName ? BL.pageName() : 'This page') + ' chart') });   // a name from the start; draw() replaces it with the summary
       this.tip = h('div', { class: 'chart-tip', hidden: true });
       this.live = h('div', { class: 'sr', 'aria-live': 'polite' });
       this.sum = h('p', { class: 'sr chart-summary' });

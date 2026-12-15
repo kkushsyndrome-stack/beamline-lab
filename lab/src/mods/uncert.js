@@ -1469,7 +1469,7 @@
       if (stop) stop();
       const set = MCS.setup({ field: o.field }), gen = MCS.run(set, { total: o.total, seed: o.seed, nb: o.nb }), t0 = performance.now(); let n = 0;
       busy(true, 'Running...');
-      stop = drive(gen, v => { stop = null; o.res = v; busy(false, 'Done: ' + fmt.count(v.N) + ' histories in ' + fmt.fix((performance.now() - t0) / 1000, 1) + ' s.'); prog.firstChild.style.width = '100%'; draw(); },
+      stop = drive(gen, v => { stop = null; o.res = v; busy(false, 'Done: ' + fmt.count(v.N) + ' histories in ' + fmt.fix((performance.now() - t0) / 1000, 1) + ' s.'); BL.calmL2.say(stat.textContent); prog.firstChild.style.width = '100%'; draw(); },
         r => { if (!r.done) { n = r.value; prog.firstChild.style.width = (100 * n / o.total).toFixed(1) + '%'; stat.textContent = 'Running: ' + fmt.count(n) + ' of ' + fmt.count(o.total) + ' histories'; } });
     }
     function draw() {

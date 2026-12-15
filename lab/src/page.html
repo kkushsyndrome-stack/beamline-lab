@@ -73,6 +73,8 @@ kbd { font-family: var(--font-m); font-size: 12px; padding: 1px 5px; border: 1px
 .prose { max-width: 68ch; } .prose p + p, .prose p + ul, .prose ul + p, .prose p + ol, .prose ol + p { margin-top: .7em; } .prose li + li { margin-top: .25em; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 [hidden] { display: none !important; }
+/* reflow (WCAG 1.4.10): a long web address or code word in running text breaks instead of widening the page (not inside a table, which scrolls) */
+:where(#view) :where(p, li, dd, dt, figcaption, blockquote):not(:where(td, th) *) { overflow-wrap: anywhere; }
 .ui-icon { flex: none; display: inline-block; vertical-align: -3px; }
 
 /* ---------- the shell: a sidebar of areas and their sections (an off-canvas drawer below 1024 px) beside a content
@@ -645,15 +647,24 @@ dialog.cmdk-dialog .ui-modal-body { padding: 0; }
 .cmdk-search { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--line); color: var(--ink-3); }
 .cmdk-input { flex: 1; min-width: 0; height: 52px; border: 0; background: transparent; font-size: 16px; color: var(--ink); outline: none; }
 .cmdk-list { list-style: none; margin: 0; padding: 6px; overflow: auto; }
-.cmdk-opt { display: grid; grid-template-columns: 76px minmax(0, 1fr) minmax(0, max-content); align-items: baseline; gap: 10px; padding: 8px 10px; border-radius: var(--r-s); cursor: pointer; line-height: 1.35; }
-.cmdk-opt[aria-selected="true"] { background: var(--tint); }
+.cmdk-opt { display: grid; grid-template-columns: 92px minmax(0, 1fr) minmax(0, max-content); align-items: baseline; gap: 10px; padding: 8px 10px; border-radius: var(--r-s); cursor: pointer; line-height: 1.35; }
+.cmdk-opt[aria-selected="true"] { background: var(--tint); box-shadow: inset 3px 0 0 var(--accent); }
 .cmdk-kind { font-family: var(--font-d); font-weight: 600; font-size: 12px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+.cmdk-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .cmdk-title { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
 .cmdk-sub { font-size: var(--t-s); color: var(--ink-3); max-width: 200px; text-align: right; overflow-wrap: anywhere; }
+.cmdk-snip { font-size: var(--t-s); color: var(--ink-2); line-height: 1.45; overflow-wrap: anywhere; }
+.cmdk-snip mark { background: var(--tint); color: var(--ink); border-radius: 2px; padding: 0 1px; }
 .cmdk-opt.is-search .cmdk-title { color: var(--accent); }
-.cmdk-empty { padding: 18px; text-align: center; color: var(--ink-3); }
-.cmdk-foot { display: flex; justify-content: space-between; gap: 10px; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); background: var(--surface-2); }
-@media (max-width: 560px) { .cmdk-opt { grid-template-columns: minmax(0, 1fr); gap: 0; } .cmdk-sub { max-width: none; text-align: left; } .cmdk-foot > span:first-child { display: none; } }
+.cmdk-sep { height: 0; margin: 4px 8px; border-top: 1px solid var(--line); list-style: none; }
+.cmdk-head { padding: 6px 10px 2px; font-size: 12px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); list-style: none; }
+.cmdk-note { padding: 4px 10px 2px; font-size: var(--t-s); color: var(--ink-3); list-style: none; }
+.cmdk-empty { padding: 18px; text-align: center; color: var(--ink-3); list-style: none; }
+.cmdk-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); background: var(--surface-2); }
+.cmdk-keys { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; padding: 0; list-style: none; }
+.cmdk-keys kbd { font: inherit; font-size: 12px; padding: 0 5px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface); color: var(--ink-2); }
+@media (max-width: 560px) { .cmdk-opt { grid-template-columns: minmax(0, 1fr); gap: 0; } .cmdk-sub { max-width: none; text-align: left; } .cmdk-keys { display: none; } .cmdk-foot { justify-content: flex-end; } }
+@media (pointer: coarse) { .cmdk-keys { display: none; } }
 
 /* ================================================================ engagement: stars, celebrations, predictions, missions === */
 .ui-stars { display: inline-flex; align-items: center; gap: 1px; color: var(--ink-3); white-space: nowrap; flex: none; line-height: 0; }
@@ -969,7 +980,9 @@ dialog.ms-sheet .ms-list, dialog.ms-sheet .ms-detail, dialog.ms-sheet .ms-comple
 .ms-phone .ms-title { white-space: normal; }
 .ms-count, .ms-total { font-size: var(--t-xs); }
 .ms-body { padding: 0 0 var(--sp-4); border-top: 0; }
-.ms-card { background: transparent; }
+.ms-card { padding: 12px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
+.ms-card.is-done { background: none; }
+.ms-card.is-active { padding-inline: 12px; border-top-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 .ms-phone { min-height: 44px; padding: 4px 0; background: transparent; }
 .ms-complete-more { padding-top: var(--sp-2); }
 /* the named-machine notice: one quiet line beside the picker */
@@ -1052,6 +1065,15 @@ html.vt-page #view { view-transition-name: page; }
   .chip.good, .chip.warn, .chip.bad { border: 1px solid CanvasText; }
   .chip.warn { border-style: dashed; } .chip.bad { border-width: 2px; border-style: double; }
   .chart-table thead th { background: Canvas; }
+  /* a chosen option of any segmented control (radio or toggle button), toggled button, chip, palette swatch or palette row: Highlight */
+  .seg button[aria-pressed="true"], .seg button[aria-checked="true"], .btn[aria-pressed="true"], .flow button[aria-pressed="true"], .palette button[aria-pressed="true"],
+  .ui-chip[aria-current="true"], .cmdk-opt[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  .ui-chip[aria-current="true"]::before { background: HighlightText; }
+  .cmdk-opt[aria-selected="true"] * { color: HighlightText; }
+  .cmdk-opt[aria-selected="true"] mark { background: Mark; color: MarkText; }
+  .ui-menu-item[aria-current="true"]::before { forced-color-adjust: none; background: Highlight; }
+  .ui-menu-item[aria-current="true"] { text-decoration: underline; }
+  .cmdk-keys kbd { border-color: CanvasText; }
 }
 </style>
 
@@ -1081,7 +1103,7 @@ html.vt-page #view { view-transition-name: page; }
     </header>
     <main id="view" tabindex="-1"></main>
   </div>
-  <div id="toasts" aria-live="polite"></div>
+  <div id="toasts"></div>
   <div id="announcer" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
 </div>
 

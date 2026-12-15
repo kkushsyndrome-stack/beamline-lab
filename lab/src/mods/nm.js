@@ -55,6 +55,8 @@
   let LIVE = null, CUR = null;
   const OWN = {};
   const rm = () => ui.reduced();
+  // an animation that runs by itself stops when motion is reduced or paused (the pause button); jobs the person started are not animations
+  const paused = () => (ui.motionPaused ? ui.motionPaused() : rm());
   const tx = (t) => h('p', { text: t });
   const sig = (x, n) => (isFinite(x) ? fmt.sig(x, n || 3) : '–');
   const fx = (x, d) => (isFinite(x) ? fmt.fix(x, d) : '–');
@@ -173,7 +175,7 @@
   function makeBuilder(tab, sub, title, purpose, limits, about) {
     const wb = ui.workbench({ id: 'nm-' + tab, eyebrow: AREA, title: title, purpose: purpose, stageTitle: title, limits: limits, about: about,
       presets: { view: 'nm', items: PRESETS.filter(p => p.tab === tab).map(p => ({ id: p.id, title: p.title })), current: CUR, title: 'Set-ups' } });
-    BL.calmL2.setup(wb); if (TRY[sub]) BL.calmL2.hint(wb, 'nm-try', TRY[sub]);
+    BL.calmL2.setup(wb, { fold: true, announce: true }); if (TRY[sub]) BL.calmL2.hint(wb, 'nm-try', TRY[sub]);
     const B = { wb: wb, tab: tab, sub: sub, n: 0, upd: () => {}, draw: null, stg: null, cv: null, loops: [] };
     const pid = p => 'nm-' + sub + '-' + p;
     B.id = pid;
@@ -208,6 +210,9 @@
       for (const f of LIVE.loops) f(dt);
       LIVE.raf = requestAnimationFrame(tick);
     };
+    // the pause button: show it for this page, and draw one still frame when motion is paused
+    if (ui.animates) ui.animates();
+    if (ui.onMotion) LIVE.cleanup.push(ui.onMotion(p => { if (p && LIVE) for (const s of LIVE.stages) { try { s.redraw(); } catch (e) { /* the stage is gone */ } } }));
     LIVE.raf = requestAnimationFrame(tick);
   }
   function stopLive() {
@@ -520,7 +525,7 @@
       const top = 1.6 * s.E * s.pe; let b = Math.floor(hist.length * ev.S / top); b = clamp(b, 0, hist.length - 1); hist[b]++;
       if (!quiet) B.upd('tally');
     }
-    B.loop(dt => { if (!playing || rm()) return; acc += dt; while (acc > 0.18) { acc -= 0.18; oneEvent(); } });
+    B.loop(dt => { if (!playing || paused()) return; acc += dt; while (acc > 0.18) { acc -= 0.18; oneEvent(); } });
     if (rm()) { for (let i = 0; i < 120; i++) oneEvent(true); }
     B.draw = (c, stg) => {
       const W = stg.w, H = stg.h, dim = BL.css('--screen-dim'), ink = BL.css('--screen-ink'), line = BL.css('--screen-line'), narrow = W < 560;
@@ -851,7 +856,7 @@
     B.rail('Rotation of the detector', [B.slider(s, 'view', 'Detector angle shown', 0, pet || s.orbit === 180 ? 180 : 360, 1, '°', { help: 'The detector (or the pair of detectors, for PET) goes round the patient. The row of the sinogram that is highlighted is the projection recorded at this angle.' })]);
     const bRot = ui.button({ id: 'nm-spect-rotate', label: 'Rotate', icon: 'play', kind: 'quiet', onClick: () => { rot = !rot; bRot.setLabel(rot ? 'Stop' : 'Rotate'); } });
     B.tool(bRot); let rot = false;
-    B.loop(dt => { if (!rot || rm()) return; const top = pet || s.orbit === 180 ? 180 : 360; s.view = (s.view + 25 * dt) % top; B.stg.redraw(); });
+    B.loop(dt => { if (!rot || paused()) return; const top = pet || s.orbit === 180 ? 180 : 360; s.view = (s.view + 25 * dt) % top; B.stg.redraw(); });
     B.rail('Reconstruction', [B.seg(s, 'alg', 'Method', [['fbp', 'Filtered back projection'], ['mlem', 'MLEM']], { rebuild: true }),
       B.seg(s, 'corr', 'Attenuation correction', [['none', 'None'], ['ac', pet ? 'Correction factors' : 'Chang / in the model']]),
       s.alg === 'fbp' ? B.select(s, 'filt', 'Filter window', [['ramp', 'Ramp only'], ['hann', 'Hann'], ['butter', 'Butterworth']]) : null, s.alg === 'fbp' ? B.slider(s, 'cut', 'Cut-off, fraction of Nyquist', 0.15, 1, 0.01, '', { live: false }) : null,
@@ -940,7 +945,7 @@
       else { const p = pos(), q = pos(); e = { k: 'R', p: p, q: q, a: [ang(), ang()] }; }
       e.age = 0; evs.push(e); tal[e.k]++; if (evs.length > 26) evs.shift();
     }
-    B.loop(dt => { if (!playing || rm()) return; acc += dt; let n = 0; while (acc > 0.1 && n++ < 3) { acc -= 0.1; spawn(); } for (const e of evs) e.age += dt; B.stg.redraw(); B.upd('tally'); });
+    B.loop(dt => { if (!playing || paused()) return; acc += dt; let n = 0; while (acc > 0.1 && n++ < 3) { acc -= 0.1; spawn(); } for (const e of evs) e.age += dt; B.stg.redraw(); B.upd('tally'); });
     if (rm()) for (let i = 0; i < 24; i++) spawn();
     B.draw = (c, stg) => {
       const W = stg.w, H = stg.h, cx = W / 2, cy = H / 2, Rr = Math.min(W, H) * 0.44, dim = BL.css('--screen-dim'), ink = BL.css('--screen-ink'), line = BL.css('--screen-line');
@@ -1041,7 +1046,7 @@
   // ====================================================================== tab 4: radionuclide therapy dosimetry
   function buildTh(body) {
     const sub = S.th.sub, st = S.th[sub], subs = [['mird', 'Time-activity and cumulated activity'], ['sphere', 'Absorbed fractions in a sphere'], ['kase', 'A teaching patient example']];
-    const titles = { mird: 'Radionuclide therapy: the MIRD schema and the time-activity curve', sphere: 'Radionuclide therapy: absorbed fractions and the S value of a sphere', kase: 'Radionuclide therapy: a teaching patient example' };
+    const titles = { mird: 'Radionuclide therapy and the MIRD schema', sphere: 'Radionuclide therapy: the S value of a sphere', kase: 'Radionuclide therapy: a teaching patient example' };
     const purposes = { mird: 'From imaging time points to the time-integrated activity, and how the choice of time points and of the tail changes it.', sphere: 'The fraction of the emitted energy that a sphere of tissue absorbs, from a Monte Carlo of the photons and a track model of the electrons, and the S value that follows.', kase: 'Absorbed dose to a lesion and to the kidneys from one cycle, from the pieces on the two previous pages.' };
     const limits = 'A teaching model. The decay data are typical values (half-lives of Y-90 and I-131 read, everything else typical), the tissue is water, the organs are spheres, cross-irradiation between regions is left out, and the electrons use a straight-track model. It shows how the method works, not what dose a patient receives.';
     const about = [tx('The MIRD schema: the mean absorbed dose to a target region is D(target) = Σ over sources of Ã(source) · S(target ← source). The time-integrated (cumulated) activity Ã = ∫ A(t) dt is the number of decays in the source (A in Bq, t in s, Ã in Bq s); the S value S = Σ Δ_i φ_i / m is the absorbed dose per decay: Δ_i the mean energy emitted per decay as radiation i, φ_i the fraction of it absorbed in the target, m the target mass. Dividing Ã by the administered activity gives the residence time.'),

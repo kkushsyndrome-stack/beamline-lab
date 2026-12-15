@@ -709,7 +709,7 @@
   // ================= 3. geometry for radiotherapy =================
   const OBJECTS = { air: { name: 'Air pocket (gas, sinus)', dchi: 9, r: 12 }, ti: { name: 'Titanium implant', dchi: 180, r: 8 }, steel: { name: 'Stainless steel (typical, varies with alloy)', dchi: 3000, r: 6 } };
   function tabGeometry(box) {
-    const st = S.geo, cv = h('canvas', { class: 'img-cv', id: 'geo-grid', width: '480', height: '480' });
+    const st = S.geo, cv = h('canvas', { class: 'img-cv', id: 'geo-grid', width: '480', height: '480', role: 'img', 'aria-label': 'Grid image showing the geometric distortion for the field error that is set' });
     const out = h('div', { class: 'readouts' }), out2 = h('div', { class: 'readouts' }), chartBox = h('div'), warnBox = h('div');
     const SRC = { x: 70, y: -45 }, boneOut = h('div', { class: 'readouts' });
     const B = () => +st.field;
@@ -1226,6 +1226,7 @@
       setTr(a);
       const tr = truthOf(st.hid), err = Math.hypot(a.dx - tr.dx, a.dy - tr.dy) * MM;
       msg.textContent = 'Search by ' + { mi: 'mutual information', ncc: 'correlation', ssd: 'squared difference' }[metric] + ' finished after ' + evals + ' evaluations. It ended ' + fmt.fix(err, 1) + ' mm and ' + fmt.fix(Math.abs(a.th - tr.th), 1) + '° from the correct alignment.' + (err > 4 ? ' The measure does not have its best value where the images match, so it cannot be used to align these two modalities.' : '');
+      if (BL.calmL2) BL.calmL2.say(msg.textContent);
     }
     function hidden() { const r = rng(Math.floor(Math.random() * 1e6)); st.hid = { dx: Math.round((r() * 2 - 1) * 12 * 2) / 2, dy: Math.round((r() * 2 - 1) * 12 * 2) / 2, th: Math.round((r() * 2 - 1) * 10 * 2) / 2 }; setTr({ dx: 0, dy: 0, th: 0 }); msg.textContent = 'A new random offset has been applied to the MR image: line it up with the CT.'; }
     const bar = h('div', { class: 'img-pre' },

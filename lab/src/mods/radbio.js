@@ -992,7 +992,7 @@
         presets: { view: 'radbio', current: FNS[arg] ? arg : tab }, stage: 'surface', stageTitle: 'Curves',
         limits: ILL,
         about: [p1('Every curve is computed from the formula named beside it, with the values you set. The linear-quadratic model is reliable up to a few gray per fraction; the dose-volume models describe one endpoint of one organ with illustrative parameters. Data you load stays in this browser.')] });
-      BL.calmL2.setup(WB, { stageless: true });
+      BL.calmL2.setup(WB, { stageless: true, announce: true });
       root.appendChild(WB.root);
       const tabs = BL.ui.tabs({ id: 'radbio-tab', label: 'Radiobiology pages', items: TABS.map(t => [t[0], t[1]]), value: tab, onChange: v => show(v) });
       WB.root.insertBefore(tabs, WB.root.querySelector('.wb-body'));

@@ -278,7 +278,7 @@ Every component returns an element. If it holds a value: `el.value` (get, set wi
 | `notice({ id, textId, text })` | the statement about named machines, wherever a named machine is offered | ONE quiet line beside the machine picker, always visible, never folded: "Matched to published data, not the manufacturer’s; not affiliated with or endorsed by any manufacturer." and a link, "About these data" (`id-link`), to the full statement (`BL.machines.notice`) on the About page (section `about-machines`, text `about-machines-text`); the line's text has the id `textId` (default `id-text`) |
 | `hint(content, { id })` | one quiet line of guidance under the stage | no box, no fill, no bar: `--ink-2`, `--t-s`, a small icon; `el.set(content)` replaces the text; the workbench's `wb.hint(content)` places it (id `<workbench id>-hint`) |
 | `button({ id, label, icon, kind, size })` | actions | kinds `primary` (one per region), `quiet`, `danger`; icon-only needs `ariaLabel` |
-| `tile({ id, label, value, unit, sub, state })`, `tiles(list, { dense })` | the headline numbers of a run | `el.update({ value, sub, state })`; state `good`, `warn`, `bad` shows an icon and a word; the label wraps (two lines are normal) and a long value is set smaller, then wraps: nothing is ever cut |
+| `tile({ id, label, value, unit, sub, state })`, `tiles(list, { dense, hideUntilValue })` | the headline numbers of a run | `el.update({ value, sub, state })`; state `good`, `warn`, `bad` shows an icon and a word; the label wraps (two lines are normal) and a long value is set smaller, then wraps: nothing is ever cut; `tiles(..., { hideUntilValue: true })` keeps the row hidden until a tile has a value (`el.sync()` re-checks) |
 | `table({ id, columns, rows, sortable, empty })` | more than six numbers, comparisons | columns `{ key, label, labelHtml, num, format, cellId }`; returns the scrolling wrapper, `.setRows(rows)` |
 | `panel(title, body, { id, actions, help, span })` | a titled analysis block | no box: a hairline on top, the title, padding 16 to 20; `span: 'all'` for full width |
 | `group(title, kids, { collapsible, open })` | a block of controls in the rail | at most about six controls per group; groups are separated by hairlines, not cards |
@@ -294,7 +294,7 @@ Every component returns an element. If it holds a value: `el.value` (get, set wi
 | `missionDock(section)`, `missionCard(m)`, `missionStrip(section)` | missions (section 9) | the workbench adds the dock by itself: hidden while idle, its `dock.button` ("Missions 0/4") in the stage toolbar |
 | `badge(text, state)` | a status word in a table or a heading | |
 | `reading`, `figure`, `equation` | lessons | see 3(b): a meta line with a Contents menu, the right column for asides |
-| `BL.toast(text)` | confirmation of an action that changed nothing on screen ("Copied") | |
+| `BL.toast(text)` | confirmation of an action that changed nothing on screen ("Copied") | also said once through the status region (`BL.ui.announce`); the visible box is not live |
 
 The older helpers keep working (`BL.card`, `BL.readout`, `BL.seg`, `BL.field`, the CSS classes), and now look like the
 new ones, but new code uses `BL.ui`.
@@ -368,7 +368,12 @@ series shown and the zoom. Both are built once in `BL.Chart`, so a section gets 
   arrows, PageUp/PageDown, Home/End; dialogs trap focus, close with Escape, and return focus; Ctrl+K opens the
   palette. Canvases that can be zoomed are focusable.
 - Names: every control has a visible label (`label`) or, if icon-only, `ariaLabel`. Canvases carry `role="img"` and an
-  `aria-label` that says what the picture shows now; give the same numbers in tiles or a table.
+  `aria-label` that says what the picture shows now; give the same numbers in tiles or a table. Every canvas has a name
+  (WCAG 1.1.1): pass `label` to `BL.ui.stage` (or set `aria-label` in the markup); when none is given, `BL.ui.stage` names
+  the canvas "<page name> picture" and `BL.Chart` "<page name> chart" until its first draw, then the chart's own summary
+  (`BL.pageName()` is the window title without "| Beamline Lab"). That fallback is a floor, not an answer: say what the
+  picture shows. `tools/t_calm2_canvas.mjs` opens every route, fails if a stage or chart canvas has no name, and counts the
+  raw canvases (a `createElement('canvas')` in a page) that have none; the count may fall, never grow.
 - Text: 12 px minimum for every piece of HTML text, subscripts included (11 px only for dense tick labels drawn on a
   canvas). Never cut a label or a number with an ellipsis: wrap it, or set it one step smaller. Targets: 36 px minimum
   height for controls (`.btn.small` and chips are 30 px but sit in rows with room around them; below 768 px and on touch
@@ -406,7 +411,8 @@ series shown and the zoom. Both are built once in `BL.Chart`, so a section gets 
   puts text in it: the last text said within 60 ms wins, and text said again later is announced again (the region is emptied first).
   A new section says "<Page title>, page loaded" and a set-up change "Set-up: <title>". A page that has a result a person is
   waiting for calls `BL.ui.announceResults(text)` (it waits 500 ms, so a burst is said once): say what changed in one plain sentence,
-  never a table. Toasts have their own live region (`#toasts`), so they are not repeated through `announce`.
+  never a table. A toast (`BL.toast`, the mission toast) is said once through the same region: the visible `#toasts` box is not a
+  live region, so a message is never read twice.
 - **Motion that starts by itself (WCAG 2.2.2).** `BL.ui.motionPaused()` is true when motion is reduced (the system setting or the
   program's) or the person pressed "Pause motion" (the button `#top-motion` in the top bar, remembered as `motionPaused` in
   `BL.store`). A page that moves by itself for more than a moment calls `BL.ui.animates()` when it starts, so the button shows for
@@ -416,11 +422,35 @@ series shown and the zoom. Both are built once in `BL.Chart`, so a section gets 
   effects under a second (a ring, a pop) are not covered: the first two are the person's own action and the last stop under reduced
   motion. Loops that still run on their own and do not yet use `st.loop` or `motionPaused()`: the electron flow in `mods/xray.js`, the particle dots in `linac.js`, `LIVE.loops` in `mods/nm.js`, the play loop in `mods/accel.js`, the bench loop in `bench.js`, and the 3D views (`gl*.js`, `particles_3d.js`).
 - **Forced colours (WCAG 1.4.11).** `@media (forced-colors: active)` in `page.html` gives each state that is only a colour a system
-  colour and a border: the focus ring and slider thumb ring in `Highlight`; the switch, slider fill, selected segment and current
-  navigation link in `Highlight` and `HighlightText`; bars, rings, stars, mission dots in `Highlight` inside a `CanvasText` border;
+  colour and a border: the focus ring and slider thumb ring in `Highlight`; the switch, slider fill, the chosen option of a segmented
+  control (`aria-checked` or `aria-pressed`), a pressed button, swatch or flow button, the current chip, the current navigation link
+  and the chosen row of the palette in `Highlight` and `HighlightText` (checked in a browser with the emulation on, 15 Dec 2026); bars, rings, stars, mission dots in `Highlight` inside a `CanvasText` border;
   tile state bars and chips by thickness and dash as well as colour. Canvases (charts, stages) keep their own colours; their
   legends, tooltips, tables and text carry the meaning. `@media (prefers-contrast: more)` makes muted text the body ink and lines one
-  step stronger. `tools/t_calm2_a11y.mjs` reads the CSS and checks a rule exists for each state.
+  step stronger. `tools/t_calm2_a11y.mjs` reads the CSS and checks a rule exists for each state. A new control whose chosen state
+  is a background colour needs a line in that block.
+- **Reflow and text spacing (WCAG 1.4.10, 1.4.12).** Running text (`p`, `li`, `dd`, `figcaption`, outside tables) breaks a long
+  web address or code word (`overflow-wrap: anywhere`, one rule in `page.html`); a wide table scrolls in its own wrapper. Checked at
+  320 x 640 on every section (the page is never wider than the window) and with line height 1.5, letter spacing .12em, word spacing
+  .16em and paragraph spacing 2em injected on the home page, a lesson, the water tank and the questions: nothing overlaps; text that
+  a line clamp cuts (`-webkit-line-clamp` in the home plan, tutorial cards and `.wb-purpose.is-clamped`, which has "Show more") is
+  the only loss, so keep a clamp only where the full text is one click away.
+
+### The command palette (`BL.ui.palette` in ui.js, styles in the "command palette" part of page.html)
+
+- **Opening.** Ctrl+K (⌘ K on a Mac), `/` outside a field, or the top-bar button (`#top-search`) opens one dialog (`#cmdk`, a native
+  `dialog`, `role="dialog"`, `aria-modal`, named "Search Beamline Lab"). Escape closes it and returns the focus to what had it;
+  choosing a result closes it and goes to the page (and moves the focus as any page change does).
+- **What it searches.** Sections, set-ups, tutorials, lessons and questions, through `BL.search.search` (the index built into the page
+  by `build.mjs`, with spelling help: "Showing results for ..."). Without the index it falls back to the titles of sections, set-ups,
+  tutorials and modules (`ui.paletteItems`, `ui.paletteFilter`). An empty box lists the last few places (recent). Results are grouped by
+  kind with a hairline between groups, a snippet with the match marked, and where the page sits in the programme.
+- **Keyboard.** The box is a combobox (`role="combobox"`, `aria-controls="cmdk-list"`, `aria-activedescendant` the chosen row); arrows
+  move (wrapping), Enter opens, Tab stays in the box (the one stop). The count ("9 results") is a status line and is also said once,
+  350 ms after typing stops, through `BL.ui.announce`.
+- **Looks.** Width 640 px (the window minus 24 px when narrower), up to 70% of the height, rows of kind, title and place; below
+  560 px a row is one column and the key hints in the foot are dropped (they are hidden on touch screens as well). The chosen row has the
+  tint and a 3 px accent bar; in forced colours it is `Highlight`. One set of `.cmdk-*` rules in `page.html` carries all of it.
 
 ## 8. Migration: what to replace with what
 

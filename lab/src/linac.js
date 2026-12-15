@@ -429,7 +429,7 @@
         benchOff = () => { offI(); offB(); offD(); };
       }
       const loop = t => {
-        if (anim && !ux.reduced()) {
+        if (anim && !(ux.motionPaused ? ux.motionPaused() : ux.reduced())) {
           const L = anim.path.getTotalLength();
           anim.dots.forEach((d, i) => { const u = ((t / 2600) + i / anim.dots.length) % 1, p = anim.path.getPointAtLength(u * L); d.setAttribute('cx', p.x); d.setAttribute('cy', p.y); });
           anim.wave.setAttribute('stroke-dashoffset', String(-(t / 28) % 16));
@@ -438,7 +438,9 @@
       };
       draw();
       raf = requestAnimationFrame(loop);
-      stop = () => { outputChart.destroy(); cancelAnimationFrame(raf); if (benchOff) benchOff(); BL.bench.unmount(); };
+      if (ux.animates) ux.animates();
+      const offMotion = ux.onMotion ? ux.onMotion(() => { if (anim && ux.motionPaused && ux.motionPaused()) anim.wave.setAttribute('stroke-dashoffset', '0'); }) : () => {};
+      stop = () => { outputChart.destroy(); cancelAnimationFrame(raf); offMotion(); if (benchOff) benchOff(); BL.bench.unmount(); };
     },
     leave() { if (stop) { stop(); stop = null; } },
   };

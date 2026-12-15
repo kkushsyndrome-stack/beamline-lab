@@ -1039,7 +1039,7 @@
         presets: { view: 'shielding', current: arg },
         limits: 'A teaching calculator that follows the method in the IAEA handbook (Podgorsak 2005, chapter 16) and the structure of IAEA SRS-47 and NCRP 151. Those two reports were not opened for this page (NCRP 151 values are as reproduced in the documents named), so tenth-value layers, scatter fractions and reflection coefficients come from the sources named beside each number, or are values you enter. Limits and occupancy are set by your regulator. Not for use in a real design.',
         about: [h('p', { text: 'Barriers are designed to the weekly limit P with the workload, use and occupancy you enter, then checked as instantaneous dose rates. The plan is drawn to scale from the distances you type. The imaging and nuclear medicine worksheets do the arithmetic only: the air kerma per patient and the tenth-value layer come from the method you follow, or are clearly marked teaching values. Survey readings you load are compared with the design in the same units, and stay in this browser.' })] });
-      BL.calmL2.setup(WB);
+      BL.calmL2.setup(WB, { fold: true, announce: true });
       r.appendChild(WB.root);
       bodyEl = WB.panels;
       TABSEL = BL.ui.tabs({ id: 'shield-tab', label: 'Shielding pages', items: TABS.map(t => [t[0], t[1]]), value: st.tab, onChange: v => show(v) });

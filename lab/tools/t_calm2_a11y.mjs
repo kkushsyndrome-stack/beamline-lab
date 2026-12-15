@@ -185,5 +185,37 @@ BL.views.focusp = { title: 'Focus P', enter(el, arg) { el.appendChild(h('h1', { 
   ok(!!BL.$('announcer') && /id="announcer"/.test(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'page.html'), 'utf8')), 'page.html carries the status region');
 }
 
+// ---- round 2: toasts are said once through the status region, tiles can wait for a value, every picture has a name
+{
+  const html = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'page.html'), 'utf8');
+  ok(/<div id="toasts"><\/div>/.test(html) && !/id="toasts"[^>]*aria-live/.test(html), 'page.html: the visible toast box is not a live region');
+  await sleep(500); U.announce(''); await sleep(100);
+  BL.toast('Saved your set-up', 400);
+  await sleep(150);
+  ok(say() === 'Saved your set-up', 'a toast is said once through the status region', JSON.stringify(say()));
+  ok(doc.querySelectorAll('#toasts .toast').length >= 1 && !BL.$('toasts').getAttribute('aria-live'), 'and still shows on screen, with no live region of its own');
+  await sleep(500);
+
+  const a = U.tile({ id: 'wait-a', label: 'A' }), b = U.tile({ id: 'wait-b', label: 'B' });
+  const row = U.tiles([a, b], { hideUntilValue: true, id: 'wait-row' });
+  ok(row.hidden === true, 'tiles with hideUntilValue are hidden while no tile has a value');
+  b.update({ value: 3 });
+  ok(row.hidden === false, 'and shown when a tile gets a value');
+  const row2 = U.tiles([], { hideUntilValue: true }), c = U.tile({ id: 'wait-c', label: 'C' });
+  ok(row2.hidden === true, 'an empty row waits too');
+  row2.appendChild(c); ok(row2.hidden === true, 'a tile added with no value keeps it hidden');
+  c.set(0); ok(row2.hidden === false, 'a value of 0 counts as a value');
+  ok(U.tiles([U.tile({ id: 'wait-d', label: 'D', value: 1 })]).hidden !== true, 'the default row is never hidden');
+
+  BL.views.namedcv = { title: 'Named picture', enter(el) { const cv = h('canvas', { id: 'cv-plain' }), cv2 = h('canvas', { id: 'cv-own', 'aria-label': 'My own name', role: 'img' }); el.appendChild(h('h1', { text: 'Named picture' })); el.appendChild(cv); el.appendChild(cv2); U.stage(cv, { draw() {} }); U.stage(cv2, { draw() {} }); const box = h('div'); el.appendChild(box); new BL.Chart(box, {}); } };
+  BL.go('namedcv'); await sleep(100);
+  const cv = doc.getElementById('cv-plain'), cv2 = doc.getElementById('cv-own');
+  ok(cv.getAttribute('role') === 'img' && cv.getAttribute('aria-label') === 'Named picture picture', 'a stage with no label is named from the page', cv.getAttribute('aria-label'));
+  ok(cv2.getAttribute('aria-label') === 'My own name', 'a name given in the markup is kept');
+  const chartCv = doc.querySelectorAll('#view .chart canvas')[0];
+  ok(!!chartCv && chartCv.getAttribute('role') === 'img' && /Named picture chart/.test(chartCv.getAttribute('aria-label')), 'a chart with no spec yet already has a name', chartCv && chartCv.getAttribute('aria-label'));
+  ok(BL.pageName() === 'Named picture', 'BL.pageName gives the page name', BL.pageName());
+}
+
 console.log((bad ? 'FAILED: ' + bad + ' of ' : 'ok: all ') + n + ' checks');
 process.exit(bad ? 1 : 0);

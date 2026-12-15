@@ -27,7 +27,7 @@
       const wrap = h('div', { class: 'wrap stack pg', id: 'challenges' });
       root.appendChild(wrap);
       wrap.appendChild(h('header', { class: 'wb-head' }, h('div', { class: 'wb-head-main' }, h('div', { class: 'wb-eyebrow', text: 'Assess' }), h('h1', { class: 'wb-title', text: 'Challenges' }),
-        h('p', { class: 'wb-purpose', text: 'Twenty-four design problems where you build the answer: shields, filters, collimators, magnets, range shifters, detectors. Every material has a cost, a test fires the beam and measures the goals, and the cheapest designs that pass earn three stars.' }))));
+        h('p', { class: 'wb-purpose', text: 'Twenty-four design problems: build the shield, filter or detector; the cheapest design that passes earns three stars.' }))));
       wrap.appendChild(U.tiles([U.tile({ id: 'chl-tile-stars', label: 'Stars', value: got + ' of ' + 3 * G.LEVELS.length }), U.tile({ id: 'chl-tile-passed', label: 'Challenges passed', value: passed + ' of ' + G.LEVELS.length }), U.tile({ id: 'chl-tile-three', label: 'At three stars', value: String(three) })]));
       const strip = U.missionStrip ? U.missionStrip('challenges') : null; if (strip) wrap.appendChild(strip);
       const grid = h('div', { class: 'chl-grid' });
@@ -108,6 +108,7 @@
         if (st && BL.missions) { try { BL.missions.complete('challenges-first', { stars: st, note: L.title, value: c, unit: 'cost units' }); } catch (e) { /* missions are optional */ } }
         try { if (BL.activity) BL.activity.mark('challenge'); } catch (e) { /* the streak is a convenience */ }
         busy = false; draw();
+        try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(r.pass ? 'Challenge passed' + (st ? ' with ' + st + (st === 1 ? ' star' : ' stars') : '') : 'Not passed yet: change the set-up and test again'); } catch (e) { /* the page still shows the result */ }
       }
       function test() {
         if (busy) return;

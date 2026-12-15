@@ -45,11 +45,14 @@ app.input('#tut-f-level', '');
 // the runner
 app.visit('tutorial-tqa');
 ok(app.$$('#tut-step').length === 1 && app.$$('.tut-rail button').length === 4, 'runner shows step 1 and a rail of 3 steps plus the wrap-up');
+const said = []; const realAnn = BL.ui.announceResults; BL.ui.announceResults = t => { said.push(t); };
 app.input('#tut-in-0-0', '1.7'); app.click('#tut-check-0-0');
+ok(said.length === 1 && /Not within/.test(said[0]), 'a graded tutorial answer is announced once through the status region (' + said.join(' | ') + ')');
 ok(app.text('#tut-fb-0-0').indexOf('Not within') >= 0, 'a wrong answer is rejected');
 ok(app.text('#tut-fb-0-0').indexOf('because') >= 0, 'the why is shown after an answer');
 app.input('#tut-in-0-0', '1,6'); app.click('#tut-check-0-0');
 ok(app.text('#tut-fb-0-0').indexOf('Correct') >= 0, 'retry with a comma decimal at the edge is accepted');
+ok(said.length === 2 && said[1] === 'Correct', 'a right tutorial answer is announced as Correct'); BL.ui.announceResults = realAnn;
 const saved = BL.store.get('tutorials', {});
 ok(saved.tqa && saved.tqa.a['0.0'].ok === true && saved.tqa.a['0.0'].v === '1,6', 'answer saved in the store under the tutorial id');
 ok(L.stepDone(BL.TUTORIALS.find(t => t.id === 'tqa'), saved.tqa, 0), 'step 1 counts as done');

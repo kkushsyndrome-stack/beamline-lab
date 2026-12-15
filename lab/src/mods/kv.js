@@ -815,11 +815,14 @@
       const ktl = { hvl1: BL.ui.tile({ id: 'kv-tile-hvl1', label: 'First HVL', unit: 'mm Al', format: x => fmt.sig(x, 3) }), hvl2: BL.ui.tile({ id: 'kv-tile-hvl2', label: 'Second HVL', unit: 'mm Al', format: x => fmt.sig(x, 3) }),
         hc: BL.ui.tile({ id: 'kv-tile-hc', label: 'Homogeneity coefficient', unit: '', format: x => fmt.fix(x, 3) }), em: BL.ui.tile({ id: 'kv-tile-emean', label: 'Mean photon energy', unit: 'keV', format: x => fmt.sig(x, 3) }) };
       for (const k of Object.keys(ktl)) wb.tiles.appendChild(ktl[k]);
+      /* the status region hears the headline numbers after a change, never on the first draw (waits 500 ms, so a drag is said once) */
+      let said0 = false; const say = t => { if (!said0) { said0 = true; return; } try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(t); } catch (e) { /* ignore */ } };
       function refreshKv() {
         const b = build(cur()), ha = hvl(b.beam, 'aluminium');
         ktl.hvl1.update({ value: ha.hvl1, sub: st.kvp + ' kV, ' + describeFilt() }); ktl.hvl2.update({ value: ha.hvl2 }); ktl.hc.update({ value: ha.hc, sub: 'HVL1 ÷ HVL2' }); ktl.em.update({ value: meanEnergy(b.beam), sub: 'effective ' + fmt.sig(effectiveEnergy(b.beam, 'aluminium'), 3) + ' keV' });
         canvas.setAttribute('aria-label', 'Photon spectrum of the ' + st.kvp + ' kV beam with ' + describeFilt() + '; first HVL ' + fmt.sig(ha.hvl1, 3) + ' mm aluminium.');
         stg.redraw();
+        say('Beam updated: ' + st.kvp + ' kV, first HVL ' + fmt.sig(ha.hvl1, 3) + ' mm aluminium, homogeneity coefficient ' + fmt.fix(ha.hc, 3) + ', mean energy ' + fmt.sig(meanEnergy(b.beam), 3) + ' keV');
       }
       function renderRail() {
         BL.clear(wb.rail);

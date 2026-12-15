@@ -398,7 +398,7 @@
         const e0 = (st.a[key] = st.a[key] || {});
         box.appendChild(h('div', { class: 'legend', text: isNumeric(q) ? 'Your reading' : 'Think about it' }));
         box.appendChild(h('div', { class: 'q-stem', html: q.q || '' }));
-        const feedback = h('div', { class: 'stack', id: 'tut-fb-' + p + '-' + i, 'aria-live': 'polite', style: 'gap:8px' });
+        const feedback = h('div', { class: 'stack', id: 'tut-fb-' + p + '-' + i, style: 'gap:8px' });
         if (isNumeric(q)) {
           const inp = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: 'tut-in-' + p + '-' + i, autocomplete: 'off', 'aria-label': 'Your answer' + (q.unit ? ' in ' + q.unit : '') });
           inp.value = e0.v === undefined ? '' : e0.v;
@@ -408,6 +408,7 @@
             if (res.bad) { e.ok = undefined; e.n -= 1; BL.toast('Type a number. A decimal comma is fine.'); }
             else { e.ok = res.ok; markActive('tutorial'); }
             st.a[key] = e; save(r); showFb(); rail();
+            if (!res.bad) { try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(res.ok ? 'Correct' : 'Not within the accepted range'); } catch (e2) { /* the page still shows the result */ } }
           };
           box.appendChild(h('div', { class: 'row', style: 'align-items:center' }, q.unit ? h('div', { class: 'input-unit' }, inp, h('span', { text: q.unit })) : inp,
             h('button', { class: 'btn primary', type: 'button', id: 'tut-check-' + p + '-' + i, text: 'Check', on: { click: go } })));
@@ -418,7 +419,7 @@
             if (e.ok === true) feedback.appendChild(BL.ui.callout('good', 'You read ' + e.v + (q.unit ? ' ' + q.unit : '') + '.', { title: 'Correct. ' }));
             else if (e.ok === false) {
               feedback.appendChild(BL.ui.callout('warn', 'Check the units and the settings, run the simulation again if it is noisy, and try again.', { title: 'Not within the accepted range. ' }));
-              feedback.appendChild(h('div', null, h('button', { class: 'btn small quiet', type: 'button', id: 'tut-reveal-' + p + '-' + i, text: e.shown ? 'Hide the answer' : 'Show the answer', on: { click: () => { e.shown = !e.shown; save(r); showFb(); } } })));
+              feedback.appendChild(h('div', null, h('button', { class: 'btn small quiet', type: 'button', id: 'tut-reveal-' + p + '-' + i, text: e.shown ? 'Hide the answer' : 'Show the answer', on: { click: () => { e.shown = !e.shown; save(r); showFb(); try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(e.shown ? 'The answer is shown' : 'The answer is hidden'); } catch (e2) { /* the page still shows it */ } } } })));
               if (e.shown) feedback.appendChild(h('div', { class: 'tut-model' }, h('p', { text: 'Expected: ' + fmt.sig(q.ans, 4) + (q.unit ? ' ' + q.unit : '') + ', accepted within ± ' + fmt.sig(check(q, q.ans).tol, 3) + (q.unit ? ' ' + q.unit : '') + '.' })));
             }
             if (e.ok !== undefined && q.why) feedback.appendChild(h('div', { class: 'tut-why prose explain', html: q.why }));

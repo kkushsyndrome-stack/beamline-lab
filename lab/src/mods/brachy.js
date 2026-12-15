@@ -1025,7 +1025,7 @@
   }
   BL.brachy.beyondJob = beyondJob; BL.brachy.beyondProfiles = beyondProfiles; BL.brachy.ratioIn = ratioIn;
   function mcTab(box, wb) {
-    const st = STATE.mc, ctl = h('div', { class: 'row' }), outs = h('div', { class: 'stack' }), cv = h('canvas', { id: 'br-mc-map', width: 420, height: 420, style: 'width:100%;max-width:460px;height:auto;border-radius:6px' }), chartHold = h('div'), prog = h('div', { class: 'small muted', id: 'br-mc-prog' });
+    const st = STATE.mc, ctl = h('div', { class: 'row' }), outs = h('div', { class: 'stack' }), cv = h('canvas', { id: 'br-mc-map', role: 'img', 'aria-label': 'Dose map from the Monte Carlo run in the test bench', width: 420, height: 420, style: 'width:100%;max-width:460px;height:auto;border-radius:6px' }), chartHold = h('div'), prog = h('div', { class: 'small muted', id: 'br-mc-prog' });
     let job = null, raf = 0, chart = null, running = false;
     const reduced = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
     function explain() {
@@ -1051,7 +1051,7 @@
     function loop() {
       raf = 0; if (!running || !job) return;
       const f = job.step(12); prog.textContent = 'Running: ' + fix(100 * f, 0) + '% of ' + fmt.count(st.n * 2) + ' histories (test and reference together).';
-      if (job.finished()) { running = false; prog.textContent = 'Done: ' + fmt.count(st.n) + ' histories in the test bench and the same number in the reference bench, in ' + job.K + ' chunks. ' + (reduced ? '' : ''); show(); return; }
+      if (job.finished()) { running = false; prog.textContent = 'Done: ' + fmt.count(st.n) + ' histories in the test bench and the same number in the reference bench, in ' + job.K + ' chunks. ' + (reduced ? '' : ''); BL.calmL2.say(prog.textContent); show(); return; }
       raf = requestAnimationFrame(loop);
     }
     function run() { if (raf) cancelAnimationFrame(raf); job = beyondJob(scenario(), st.n, 4); running = true; prog.textContent = 'Running…'; raf = requestAnimationFrame(loop); }

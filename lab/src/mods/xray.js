@@ -870,12 +870,12 @@
     wb.stage.appendChild(canvas);
     let heelPts = [], phase = 0;
     const st = ui.stage(canvas, { world: { x0: 0, x1: 100, y0: 0, y1: 68 }, aspect: 0.68, minH: 250, maxH: 480, zoom: false, draw(c, s) { drawTube(c, s, P, heelPts, phase); } });
-    // the electrons flow while the picture is on screen (never under reduced motion)
-    if (!ui.reduced() && typeof IntersectionObserver !== 'undefined') {
-      let vis = true, raf = 0;
+    // the electrons flow while the picture is on screen; st.loop does not run under reduced motion or the pause button (one still frame is drawn)
+    if (typeof IntersectionObserver !== 'undefined' && st.loop) {
+      let vis = true;
       const io = new IntersectionObserver(es => { vis = !!(es[0] && es[0].isIntersecting); }); io.observe(canvas);
-      const tick = t => { if (T.dead) return; if (vis && !document.hidden) { phase = (t / 1600) % 1; st.redraw(); } raf = requestAnimationFrame(tick); };
-      raf = requestAnimationFrame(tick); T.offs.push(() => { cancelAnimationFrame(raf); io.disconnect(); });
+      const stop = st.loop(t => { if (vis) { phase = (t / 1600) % 1; st.redraw(); } });
+      T.offs.push(() => { stop(); io.disconnect(); });
     }
     BL.calmL2.hint(wb, 'xray-try', 'press the button to put 0.2 mm of copper in the beam and watch the half-value layer jump while the output falls. Schematic, not to scale.');
     const tryBtn = ui.button({ id: 'xray-tube-try', label: 'Add 0.2 mm copper', icon: 'layers', kind: 'primary', onClick: () => {
@@ -1033,7 +1033,7 @@
     const reseed = ui.button({ id: 'xray-radio-reseed', label: 'New noise', icon: 'reset', kind: 'quiet', size: 'small', onClick: () => { S.seed++; calc(); } });
     wb.toolbar.appendChild(reseed);
     const tryR = ui.button({ id: 'xray-radio-try', label: 'Try a large patient', icon: 'play', kind: 'primary', onClick: () => { const on = P.habitus === 'large'; habS.set(on ? 'average' : 'large', true); tryR.setLabel(on ? 'Try a large patient' : 'Back to average'); } });
-    wb.toolbar.insertBefore(tryR, reseed);
+    wb.toolbar.insertBefore(tryR, reseed); BL.calmL2.more(wb, 'xray-radio', [reseed]);
     BL.calmL2.hint(wb, 'xray-try', 'press the button and watch the exposure control raise the mAs for a larger patient while the exposure index stays on target. Chambers outlined in yellow are the ones it reads.');
 
     const canvas = h('canvas', { id: 'xray-radio-canvas', role: 'img', 'aria-label': 'Simulated radiograph' });
@@ -1456,7 +1456,7 @@
     BL.clear(holder);
     const items = PRESETS.filter(p => p.tab === S.tab).map(p => ({ id: p.id, title: p.title }));
     const wb = ui.workbench({ id: 'xray-' + S.tab, eyebrow: 'Imaging lab', title: TITLES[S.tab], purpose: PURPOSE[S.tab], presets: { view: 'xray', items: items, current: S.preset }, limits: LIMITS[S.tab], about: ABOUT[S.tab].map(t => h('p', { text: t })) });
-    BL.calmL2.setup(wb);
+    BL.calmL2.setup(wb, { fold: true, announce: true });
     holder.appendChild(wb.root);
     // the page head first, then the tabs: the tab strip moves under the head of whichever page is open
     const bodyEl = Array.from(wb.root.children).find(c => String(c.className || '').split(' ').indexOf('wb-body') >= 0);
