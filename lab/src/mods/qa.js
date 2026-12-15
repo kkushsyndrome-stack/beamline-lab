@@ -572,10 +572,11 @@
       if (!sol || st.shots.length < 8) return;
       const tolR = qa.tol('iso-radius'), pass = sol.isoRadius <= tolR && sol.maxAll <= tolR;
       if (!pass) { st.sawFail = true; return; }
-      if (st.sawFail && st.edits > 0) { const r = Math.max(sol.isoRadius, sol.maxAll); W3.done('qa-wl-fix', { stars: r <= 0.25 ? 3 : r <= 0.5 ? 2 : 1, value: r, unit: 'mm', note: 'Isocentre radius ' + sol.isoRadius.toFixed(2) + ' mm, largest miss ' + sol.maxAll.toFixed(2) + ' mm' }); }
+      if (st.sawFail && st.edits > 0) { const r = Math.max(sol.isoRadius, sol.maxAll); W3.step('qa-wl-fix', 2); W3.done('qa-wl-fix', { stars: r <= 0.25 ? 3 : r <= 0.5 ? 2 : 1, value: r, unit: 'mm', note: 'Isocentre radius ' + sol.isoRadius.toFixed(2) + ' mm, largest miss ' + sol.maxAll.toFixed(2) + ' mm' }); }
     }
 
     function wl() {
+      qa.wlKey = null;
       const can = ui.canvas('qa-wl-canvas', 'Winston-Lutz image: a square field with the shadow of a ball'), probe = h('span', { class: 'probe', id: 'qa-wl-probe' });
       const left = h('div', { class: 'stack' }), right = h('div', { class: 'stack' });
       body.appendChild(h('div', { class: 'split wide-side' }, left, right));
@@ -585,8 +586,8 @@
         BL.field('Collimator', BL.seg('qa-wl-c', [[0, '0°'], [90, '90°'], [180, '180°'], [270, '270°']], st.C, v => { st.C = +v; render(); })),
         BL.field('Couch', BL.seg('qa-wl-t', [[0, '0°'], [45, '45°'], [90, '90°'], [315, '315°'], [270, '270°']], st.T, v => { st.T = +v; render(); })));
       const actions = h('div', { class: 'row' },
-        ui.btn('qa-wl-shoot', 'Acquire this image', () => { shoot(st.G, st.C, st.T); render(); const l = st.shots[st.shots.length - 1]; say('Image ' + st.shots.length + ' acquired: ball to field centre ' + (l.res ? l.res.dist.toFixed(2) + ' mm' : 'not found')); }, 'primary'),
-        ui.btn('qa-wl-set', 'Acquire the standard set of 10', () => { st.shots = []; for (const a of WL_SET) shoot(a[0], a[1], a[2]); revealIso(); render(); const sl = st.solve(); say(sl ? 'Standard set of 10 acquired: isocentre radius ' + sl.isoRadius.toFixed(2) + ' mm, largest miss ' + sl.maxAll.toFixed(2) + ' mm' : 'Standard set of 10 acquired'); }),
+        ui.btn('qa-wl-shoot', 'Acquire this image', () => { shoot(st.G, st.C, st.T); W3.step('qa-wl-mark', 0); render(); const l = st.shots[st.shots.length - 1]; say('Image ' + st.shots.length + ' acquired: ball to field centre ' + (l.res ? l.res.dist.toFixed(2) + ' mm' : 'not found')); }, 'primary'),
+        ui.btn('qa-wl-set', 'Acquire the standard set of 10', () => { st.shots = []; for (const a of WL_SET) shoot(a[0], a[1], a[2]); W3.step('qa-wl-fix', 0); W3.step('qa-wl-mark', 0); revealIso(); render(); const sl = st.solve(); say(sl ? 'Standard set of 10 acquired: isocentre radius ' + sl.isoRadius.toFixed(2) + ' mm, largest miss ' + sl.maxAll.toFixed(2) + ' mm' : 'Standard set of 10 acquired'); }),
         ui.btn('qa-wl-clear', 'Clear the images', () => { st.shots = []; st.sel = -1; render(); }, 'quiet'),
         ui.btn('qa-wl-new', 'A new machine', () => { st.edits = 0; st.sawFail = false; st.predDone = false; if (st.pred) { try { st.pred.reset(); } catch (e) { /* ignore */ } } st.seed = newSeed(); st.cfg = qa.wlMachine(st.seed); st.shots = []; st.sel = -1; st.reveal = false; save({ wlSeed: st.seed, wlCfg: null }); render(); }));
       const mk = h('input', { type: 'checkbox', id: 'qa-wl-marks' }); mk.checked = st.marks; mk.addEventListener('change', () => { st.marks = mk.checked; paint(); });
@@ -601,13 +602,40 @@
         if (title) title.textContent = 'Image ' + (st.sel + 1) + ': gantry ' + s.G + '°, collimator ' + s.C + '°, couch ' + s.T + '°';
         if (m && s.res && st.marks) { cross(m, s.res.field.u, s.res.field.v, BL.css('--lamp'), 14); ring(m, s.res.ball.u, s.res.ball.v, BL.css('--s3'), 2.5); cross(m, s.res.ball.u, s.res.ball.v, BL.css('--s3'), 5); }
         if (m && s.mark) cross(m, s.mark[0], s.mark[1], BL.css('--s2'), 9);
-        probe.textContent = s.res ? 'Field centre (yellow) ' + ui.mm(s.res.field.u) + ', ' + ui.mm(s.res.field.v) + ' mm; ball (green) ' + ui.mm(s.res.ball.u) + ', ' + ui.mm(s.res.ball.v) + ' mm' + (s.mark ? '; your mark is ' + Math.hypot(s.mark[0] - s.res.ball.u, s.mark[1] - s.res.ball.v).toFixed(2) + ' mm from the tool’s ball centre' : '. Click the ball to mark its centre by eye.') : 'The tool could not find a field and a ball in this image.';
+        if (m && qa.wlKey && qa.wlKey.on) { cross(m, qa.wlKey.u, qa.wlKey.v, '#000', 13); cross(m, qa.wlKey.u, qa.wlKey.v, '#fff', 11); }
+        probe.textContent = s.res ? 'Field centre (yellow) ' + ui.mm(s.res.field.u) + ', ' + ui.mm(s.res.field.v) + ' mm; ball (green) ' + ui.mm(s.res.ball.u) + ', ' + ui.mm(s.res.ball.v) + ' mm' + (s.mark ? '; your mark is ' + Math.hypot(s.mark[0] - s.res.ball.u, s.mark[1] - s.res.ball.v).toFixed(2) + ' mm from the tool’s ball centre' : '. Click the ball, or focus the image and use the arrow keys and Space, to mark its centre by eye.') : 'The tool could not find a field and a ball in this image.';
       }
+      // marking the ball centre: a click, or the keyboard (focus the image, arrows move a cursor by one pixel, Shift by 1 mm, Space or Enter marks)
+      const markAt = (u, v) => {
+        const s = st.shots[st.sel]; if (!s) return;
+        s.mark = [u, v]; paint();
+        if (s.res) { const d = Math.hypot(s.mark[0] - s.res.ball.u, s.mark[1] - s.res.ball.v); W3.step('qa-wl-mark', 1); if (d <= 0.5) W3.step('qa-wl-mark', 2); if (d <= 0.5) W3.done('qa-wl-mark', { stars: d <= 0.15 ? 3 : d <= 0.3 ? 2 : 1, value: d, unit: 'mm', note: 'Your mark is ' + d.toFixed(2) + ' mm from the fitted ball centre' }); }
+      };
       can.addEventListener('pointerdown', ev => {
         const s = st.shots[st.sel]; if (!s) return;
         const r = can.getBoundingClientRect(), fx = (ev.clientX - r.left) / (r.width || 1) * s.img.w, fy = (ev.clientY - r.top) / (r.height || 1) * s.img.h;
-        s.mark = [(fx - 0.5 - (s.img.w - 1) / 2) * s.img.px, ((s.img.h - 1) / 2 - (fy - 0.5)) * s.img.px]; paint();
-        if (s.res) { const d = Math.hypot(s.mark[0] - s.res.ball.u, s.mark[1] - s.res.ball.v); W3.step('qa-wl-mark', 1); if (d <= 0.5) W3.done('qa-wl-mark', { stars: d <= 0.15 ? 3 : d <= 0.3 ? 2 : 1, value: d, unit: 'mm', note: 'Your mark is ' + d.toFixed(2) + ' mm from the fitted ball centre' }); }
+        markAt((fx - 0.5 - (s.img.w - 1) / 2) * s.img.px, ((s.img.h - 1) / 2 - (fy - 0.5)) * s.img.px);
+      });
+      can.setAttribute('tabindex', '0'); can.setAttribute('role', 'application'); can.setAttribute('aria-describedby', 'qa-wl-probe');
+      can.setAttribute('aria-label', 'Winston-Lutz image: a square field with the shadow of a ball. Arrow keys move a cursor by 0.25 mm, with Shift by 1 mm; Space marks the ball centre.');
+      const kb = qa.wlKey = { u: 0, v: 0, on: false };
+      const kbSay = t => { try { BL.ui.announce(t); } catch (e) { /* the page works without the announcer */ } };
+      can.addEventListener('focus', () => { const s = st.shots[st.sel]; kb.on = true; if (s && s.mark) { kb.u = s.mark[0]; kb.v = s.mark[1]; } paint(); kbSay(s ? 'Cursor at ' + ui.mm(kb.u) + ', ' + ui.mm(kb.v) + ' mm. Arrow keys move it, Space marks the ball centre.' : 'No image yet. Acquire an image first.'); });
+      can.addEventListener('blur', () => { kb.on = false; paint(); });
+      can.addEventListener('keydown', ev => {
+        const s = st.shots[st.sel], k = ev.key, arrow = k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown', mark = k === ' ' || k === 'Spacebar' || k === 'Enter';
+        if (!arrow && !mark) return;
+        if (ev.preventDefault) ev.preventDefault();
+        if (!s) { kbSay('No image yet. Acquire an image first.'); return; }
+        if (mark) {
+          markAt(kb.u, kb.v);
+          kbSay('Marked at ' + ui.mm(kb.u) + ', ' + ui.mm(kb.v) + ' mm' + (s.res ? ': ' + Math.hypot(kb.u - s.res.ball.u, kb.v - s.res.ball.v).toFixed(2) + ' mm from the tool\u2019s ball centre' : '') + '.');
+          return;
+        }
+        const step = ev.shiftKey ? 1 : s.img.px, lim = s.img.w / 2 * s.img.px;
+        if (k === 'ArrowLeft') kb.u -= step; else if (k === 'ArrowRight') kb.u += step; else if (k === 'ArrowUp') kb.v += step; else kb.v -= step;
+        kb.u = Math.max(-lim, Math.min(lim, +kb.u.toFixed(4))); kb.v = Math.max(-lim, Math.min(lim, +kb.v.toFixed(4)));
+        paint(); kbSay('Cursor at ' + ui.mm(kb.u) + ', ' + ui.mm(kb.v) + ' mm');
       });
       // the list of images
       const rows = st.shots.map((s, i) => [ui.btn('qa-wl-view-' + i, String(i + 1), () => { st.sel = i; render(); }, 'small' + (i === st.sel ? ' primary' : '')), s.G + '°', s.C + '°', s.T + '°', s.res ? ui.mm(s.res.du) : '–', s.res ? ui.mm(s.res.dv) : '–', s.res ? s.res.dist.toFixed(2) : '–']);
@@ -632,7 +660,8 @@
       an.push(h('div', { class: 'row' }, ui.btn('qa-wl-reveal', st.reveal ? 'Hide the faults' : 'Reveal the faults', () => { st.reveal = !st.reveal; render(); }, 'small')));
       if (st.reveal) { const c = st.cfg; an.push(h('div', { class: 'callout', id: 'qa-wl-truth' }, h('p', { class: 'small', text: 'This machine: ball at ' + ui.mm(c.ball[0]) + ', ' + ui.mm(c.ball[1]) + ', ' + ui.mm(c.ball[2]) + ' mm (x, y, z); field centre off the collimator axis by ' + ui.mm(c.coll[0]) + ', ' + ui.mm(c.coll[1]) + ' mm; couch axis off the isocentre by ' + ui.mm(c.couch[0]) + ', ' + ui.mm(c.couch[1]) + ' mm; gantry sag amplitude ' + c.sag.toFixed(2) + ' mm. Image noise is ' + fmt.fix(100 * st.noise, 1) + '% of the open-field signal.' }))); }
       right.appendChild(BL.card('Analysis', an));
-      const setF = (path, k) => v => { st.edits++; if (k === undefined) st.cfg[path] = v; else { st.cfg[path] = st.cfg[path].slice(); st.cfg[path][k] = v; } st.shots = []; st.sel = -1; save({ wlCfg: st.cfg }); render(); };
+      // a fault entered again at its present value is not an edit
+      const setF = (path, k) => v => { if ((k === undefined ? st.cfg[path] : st.cfg[path][k]) === v) return; st.edits++; W3.step('qa-wl-fix', 1); if (k === undefined) st.cfg[path] = v; else { st.cfg[path] = st.cfg[path].slice(); st.cfg[path][k] = v; } st.shots = []; st.sel = -1; save({ wlCfg: st.cfg }); render(); };
       const F = (id, label, val, fn, max) => ui.num('qa-wl-f-' + id, label, val, { step: 0.1, min: -(max || 3), max: max || 3, unit: 'mm', set: fn });
       right.appendChild(ui.faults('qa-wl-faults', [F('bx', 'Ball x', st.cfg.ball[0], setF('ball', 0)), F('by', 'Ball y', st.cfg.ball[1], setF('ball', 1)), F('bz', 'Ball z', st.cfg.ball[2], setF('ball', 2)), F('sag', 'Gantry sag', st.cfg.sag, setF('sag'), 2),
         F('eu', 'Collimator u', st.cfg.coll[0], setF('coll', 0), 2), F('ev', 'Collimator v', st.cfg.coll[1], setF('coll', 1), 2), F('cx', 'Couch axis x', st.cfg.couch[0], setF('couch', 0), 2), F('cy', 'Couch axis y', st.cfg.couch[1], setF('couch', 1), 2),
@@ -854,6 +883,7 @@
       let clean; try { clean = qa.gammaRun(st.dim, 'none', opts()).pass; } catch (e) { return; }
       if (!(100 * clean >= 95)) return;
       let all = true; try { for (const e of ['shift', 'output', 'leaf']) if (!(100 * qa.gammaRun(st.dim, e, opts()).pass < 95)) all = false; } catch (e) { all = false; }
+      W3.step('qa-gamma', 2);
       W3.done('qa-gamma', { stars: all ? 3 : st.dd >= 2 ? 2 : 1, value: 100 * R.pass, unit: '% pass', note: 'The ' + GERR[st.err][0].toLowerCase() + ' fails at ' + st.dd + '% / ' + st.dta + ' mm while the clean field passes at ' + (100 * clean).toFixed(1) + '%' });
     }
     let charts = [];
@@ -874,6 +904,8 @@
     function render() {
       drop(); BL.clear(body);
       const R = st.last = qa.gammaRun(st.dim, st.err, opts()), tolG = qa.tol('gamma-pass'), actG = qa.tol('gamma-action');
+      if (st.err === 'output') W3.step('qa-gamma', 0);
+      if (st.err !== 'none' && (st.dd < 3 || st.dta < 3 || st.local)) W3.step('qa-gamma', 1);       // the trainee tightened a criterion from the start values (3 % / 3 mm, global)
       gammaMission(R);
       const read = h('div', { class: 'readouts', id: 'qa-g-out' }, BL.readout('Pass rate (γ ≤ 1)', isFinite(R.pass) ? (100 * R.pass).toFixed(1) : '–', '%'), BL.readout('Points compared', String(R.n)), BL.readout('Mean γ', isFinite(R.mean) ? R.mean.toFixed(2) : '–'), BL.readout('Largest γ', R.max >= 2 ? '≥ 2' : R.max.toFixed(2)));
       const verdict = h('div', { class: 'qa-verdict', id: 'qa-g-verdict' }, 100 * R.pass >= tolG ? ui.chip('good', 'passes at ' + tolG + '%') : 100 * R.pass >= actG ? ui.chip('warn', 'between ' + actG + '% and ' + tolG + '%: investigate') : ui.chip('bad', 'below ' + actG + '%'),
@@ -922,12 +954,12 @@
   const MISSIONS = [
     { id: 'qa-wl-mark', section: 'qa', title: 'Click the ball to 0.5 mm', level: 1, preset: 'wl',
       goal: 'Acquire a Winston-Lutz image and click on the centre of the ball shadow yourself. Your mark must land within 0.5 mm of where the analysis puts it.',
-      steps: ['Acquire this image', 'Click on the centre of the ball shadow', 'Read the distance in the status line'], hint: 'A pixel is 0.25 mm: aim for the middle of the dark disc.',
+      steps: ['Acquire an image', 'Mark the centre of the ball shadow', 'Land within 0.5 mm of the tool\u2019s ball centre'], hint: 'A pixel is 0.25 mm: aim for the middle of the dark disc.',
       learn: 'Winston-Lutz analysis finds the ball and the field centre to a fraction of a pixel by fitting, which is why it can see a sub-millimetre error that your eye cannot.',
       stars: ['Within 0.5 mm', 'Within 0.3 mm', 'Within 0.15 mm'] },
     { id: 'qa-wl-fix', section: 'qa', title: 'Bring the isocentre inside 1 mm', level: 3, preset: 'wl',
       goal: 'Take the standard set of ten images on a faulty machine, read what is wrong from the analysis, set those faults to zero in the fault panel, and take the set again. The isocentre radius and the largest miss must both fall under tolerance.',
-      steps: ['Acquire the standard set of 10', 'Read the ball, collimator and couch offsets', 'Correct them and acquire again'], hint: 'The couch correction line tells you how far the ball is from the isocentre.',
+      steps: ['Acquire the standard set of 10', 'Enter the offsets the analysis found in the fault panel', 'Acquire again so the radius and the largest miss fall under tolerance'], hint: 'The couch correction line tells you how far the ball is from the isocentre.',
       learn: 'The ball offset, the collimator offset and the couch-axis offset are separate faults and each moves the images in a different pattern with the angles. A full set separates them; a single image cannot.',
       stars: ['Under 1 mm', 'Under 0.5 mm', 'Under 0.25 mm'] },
     { id: 'qa-gamma', section: 'qa', title: 'Catch the error loose criteria miss', level: 2, preset: 'gamma',
@@ -937,6 +969,12 @@
       stars: ['Output error caught, clean field passes', 'Caught with a dose criterion of 2 % or more', 'The shift and the leaf error are caught too'] },
   ];
   W3.missions(MISSIONS); BL.qa.missions = MISSIONS;
+  // Starting a mission puts the page back to its own set-up (the isocentre machine, its fault panel, the gamma criteria and the tab), whatever
+  // the last visit left: a fault or a criterion set before Start is not the trainee's work. The view is entered again right after this event.
+  if (BL.missions && BL.missions.on) BL.missions.on(ev => {
+    if (!ev || ev.type !== 'start' || MISSIONS.every(m => m.id !== ev.id)) return;
+    try { const sv = store(); for (const k of ['isoKind', 'wlSeed', 'wlCfg', 'starSeed', 'gamma', 'tab']) delete sv[k]; BL.store.set('qa', sv); } catch (e) { /* no storage: the page opens at its defaults anyway */ }
+  });
   Object.assign(qa.presets, { wl: ['iso', 'wl'], star: ['iso', 'star'], picket: ['mlc', 'picket'], dlg: ['mlc', 'dlg'], gamma: ['gamma', ''] });
   let cleanup = null;
   BL.addSection('beamlab', 'qa', 'Machine QA', 60);
