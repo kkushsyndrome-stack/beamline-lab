@@ -1,0 +1,96 @@
+command: node tools/t_particles.mjs | date: 2026-12-15T06:21:59Z | node v24.19.0 | HEAD 2cbda49 with the uncommitted kick change (working tree also has another agent's uncommitted edits to src/content/t_hpfield.js and src/mods/hpfield.js) | sha256 src/engine.js 521f21dc4c0618fae6b006da41e3f4c2aee70eed1a8d16018c29a9ccf3f7d058
+ok    range of 150 MeV protons in water, cm  [15.7682 vs 15.8 (tol 0.1)]
+ok    range equals the engine table (ptab)  [15.7682 vs 15.76817502659528 (tol 1e-9)]
+ok    energyFor inverts rangeOf (the engine inverse table is good to a few keV)  [150.0034 vs 150 (tol 0.01 MeV)]
+ok    power law exponent between 1.7 and 1.9  [p = 1.793, alpha = 0.00198, max deviation 3.85%]
+ok    power law within 5% of the table over 10 to 250 MeV
+ok    straggling is about 1.1% of range at 150 MeV  [1.0747 vs 1.1 (tol 0.15%)]
+ok    residual energy beyond the range is zero
+ok    carbon range at the same speed: R_C = (M_C / M_p) / 36 R_p  [0.3308 vs 0.3308345600656937 (tol 0.000001)]
+ok    carbon straggling / range is about 1/3.5 of the proton value
+ok    Highland: 150 MeV proton, 1 cm of water, agrees with the formula worked by hand (7.42 mrad)  [0.0074 vs 0.007420216555136252 (tol 0.000001 rad)]
+ok    Highland grows with thickness
+ok    pencil width at 8.1 cm: Fermi-Eyges with the engine scattering vs engine Monte Carlo within 15%  [model 0.111 cm, MC 0.118 cm]
+ok    pencil width at 12.1 cm: Fermi-Eyges with the engine scattering vs engine Monte Carlo within 15%  [model 0.214 cm, MC 0.228 cm]
+ok    WET of 2 cm of bone is its thickness times about 1.69  [WET 3.384 cm]
+ok    WET of 6 cm of lung is about 1.55 cm  [1.546 cm]
+ok    rangeThrough bone + water gives the table range less the WET shift  [14.3890 vs 14.383951604598852 (tol 0.02)]
+ok    energyToReach inverts rangeThrough
+ok    fast curve R80 vs Monte Carlo at 150 MeV (60000 histories, SE 0.0015 cm)  [15.7560 vs 15.755900973125717 (tol 0.1 cm)]
+ok    peak to entrance at 150 MeV within 5%  [fast 5.90, MC 5.97 +- 0.02]
+ok    fall-off 80-20 at 150 MeV within 12%  [fast 2.23 mm, MC 2.39 mm; 2303 ms]
+ok    fast curve R80 vs Monte Carlo at 70 MeV (40000 histories, SE 0.0001 cm)  [4.0714 vs 4.069464788124315 (tol 0.1 cm)]
+ok    peak to entrance at 70 MeV within 9%  [fast 6.60, MC 6.14 +- 0.01]
+ok    fall-off 80-20 at 70 MeV within 30%  [fast 0.62 mm, MC 0.78 mm; 563 ms]
+ok    fast curve R80 vs Monte Carlo at 230 MeV (30000 histories, SE 0.0041 cm)  [32.9250 vs 32.92669786183379 (tol 0.1 cm)]
+ok    peak to entrance at 230 MeV within 5%  [fast 4.83, MC 4.85 +- 0.02]
+ok    fall-off 80-20 at 230 MeV within 12%  [fast 4.46 mm, MC 4.69 mm; 2119 ms]
+ok    with 1% energy spread: R80  [15.7590 vs 15.752898831388809 (tol 0.1 cm)]
+ok    with 1% energy spread: fall-off within 12%  [4.25 vs 4.42 mm]
+ok    energy spread widens the fall-off
+ok    150 MeV behind 2 cm of bone: R80, the engine bench gave 14.43 cm  [14.3569 vs 14.43 (tol 0.1 cm)]
+ok    150 MeV behind 6 cm of lung: R80, the engine bench gave 20.28 cm  [20.2682 vs 20.28 (tol 0.1 cm)]
+ok    bone: Monte Carlo range shift equals the WET prediction  [1.4113 vs 1.3842234219964276 (tol 0.06 cm)]
+ok    lung: Monte Carlo range shift equals the WET prediction  [-4.5000 vs -4.4542003571702615 (tol 0.08 cm)]
+      bone R80 14.357 +- 0.002 cm, WET predicts 14.384; lung R80 20.268 +- 0.002 cm, WET predicts 20.222
+ok    NNLS returns non-negative weights and a residual no larger than the obvious solution  [1.000 2.000 1.000 0.000]
+ok    NNLS solves a consistent problem exactly  [1.9999999999933333 2.999999999973333]
+ok    NNLS never returns a negative weight (all-negative target gives zeros)
+ok    SOBP range 12 cm, modulation 5 cm: flat within 2% of the plateau mean  [flatness 0.62%, entrance 57%, p90 to d90 5.52 cm, 26 peaks]
+ok       weights non-negative and the distal 90% at the range (+-0.1 cm)  [d90 11.956]
+ok    SOBP range 15 cm, modulation 8 cm: flat within 2% of the plateau mean  [flatness 0.55%, entrance 64%, p90 to d90 8.71 cm, 41 peaks]
+ok       weights non-negative and the distal 90% at the range (+-0.1 cm)  [d90 14.969]
+ok    SOBP range 20 cm, modulation 10 cm: flat within 2% of the plateau mean  [flatness 0.44%, entrance 63%, p90 to d90 10.88 cm, 50 peaks]
+ok       weights non-negative and the distal 90% at the range (+-0.1 cm)  [d90 19.958]
+ok    SOBP range 25 cm, modulation 12 cm: flat within 2% of the plateau mean  [flatness 0.83%, entrance 64%, p90 to d90 13.36 cm, 59 peaks]
+ok       weights non-negative and the distal 90% at the range (+-0.1 cm)  [d90 24.963]
+ok    SOBP range 10 cm, modulation 3 cm: flat within 2% of the plateau mean  [flatness 1.53%, entrance 47%, p90 to d90 3.16 cm, 15 peaks]
+ok       weights non-negative and the distal 90% at the range (+-0.1 cm)  [d90 9.975]
+ok    entrance dose rises with modulation width  [43% -> 78%]
+ok    SOBP entrance dose is far above a pristine peak entrance dose
+ok    five peaks leave a plateau ripple of more than 5%  [62.0%]
+ok    80-20 penumbra of a Gaussian edge is 1.683 sigma  [1.6832 vs 1.683 (tol 0.001)]
+ok    spot sigma in air falls with energy (constant emittance)
+ok    a range shifter and gap widen the spot and shorten the range
+ok    a longer air gap widens the spot more
+ok    ripple is tiny at 1.5 sigma and 2% at the spacing the function returns  [spacing for 2% = 1.93 sigma]
+ok    ripple on a square grid is about twice the line value
+ok    compensator without smearing: zero overshoot and the exact water equivalent
+ok    smearing: overshoot is never negative and at most slope x radius
+ok    range uncertainty 3.5% + 1 mm of 15 cm  [0.6250 vs 0.625 (tol 1e-9 cm)]
+ok    under-range lowers the dose at the end of the target and over-range raises the dose beyond it
+ok    dose-averaged LET rises toward the peak (entrance < 1, maximum > 5 keV/um)  [0.54 -> 27.0 keV/um]
+ok    water is 0 HU and relative stopping power 1
+ok    bone and lung relative stopping powers are sensible (1.6 to 1.8, 0.24 to 0.28)  [1.690 and 0.258]
+ok    calibration passes through its points  [1.0000 vs 1 (tol 1e-12)]
+ok    ...and interpolates linearly  [1.3448 vs 1.3448 (tol 0.001)]
+ok    a 1% curve error over 15 cm of water equivalent is 1.5 mm  [1.5000 vs 1.5 (tol 1e-9 mm)]
+ok    preset #particles-range opens without errors
+ok    preset #particles-bragg opens without errors
+ok    preset #particles-sobp opens without errors
+ok    preset #particles-scattering opens without errors
+ok    preset #particles-scanning opens without errors
+ok    preset #particles-robust opens without errors
+ok    preset #particles-let opens without errors
+ok    preset #particles-hu opens without errors
+ok    preset #particles-carbon opens without errors
+ok    all nine presets are registered
+ok    tab range builds
+ok    tab bragg builds
+ok    tab sobp builds
+ok    tab delivery builds
+ok    tab robust builds
+ok    tab biology builds
+ok    tab ct builds
+ok    tab ions builds
+ok    tab dosimetry builds
+ok    range page responds to the energy field (200 MeV: about 25.9 cm)  [Range in water25.96cmRange in bone15.356cmRange straggling (]
+ok    hand-weighted SOBP: sliders, equal weights and copy of the fit work
+ok    Bragg page runs the Monte Carlo and shows its table with uncertainties  [Done: 20 k histories on a 1 mm grid, sou]
+ok    robust page runs the bone insert
+ok    scanning page updates the ripple with spacing
+ok    CT page recalculates when a point is removed
+ok    leaving the page raises no error
+
+all 91 checks passed
+exit code 0 | wall 16 s

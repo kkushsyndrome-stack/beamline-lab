@@ -1,0 +1,6 @@
+command: node tools/t_brachy_gen.mjs ir192:8e6 co60:6e6 cs137:6e6 i125:6e6 pd103:6e6  (stdout JSON in gen.json, progress below)
+date: 2026-12-15T06:28Z
+node: v24.19.0
+git commit: 2cbda49 with uncommitted changes
+sha256 src/engine.js: 8db4587fc5f6590baec1e24f6b22b0070b7bb961da70f0ea5747a789d16506df
+finished: ir192, co60, cs137, i125, pd103 done (progress lines on stderr were not captured); wall about 5 min; exit 0; output sha256 of gen.json: 7fd1e929f407143ab77580e5c0eb97e8045439b666a68e00efbe057a0e3343d9

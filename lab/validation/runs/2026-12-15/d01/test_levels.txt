@@ -1,0 +1,28 @@
+command: node test_levels.mjs | date: 2026-12-15T06:14:05Z | node v24.19.0 | HEAD 2cbda49 with the uncommitted kick change (working tree also has another agent's uncommitted edits to src/content/t_hpfield.js and src/mods/hpfield.js) | sha256 src/engine.js 521f21dc4c0618fae6b006da41e3f4c2aee70eed1a8d16018c29a9ccf3f7d058
+ok   stop         *   cost    96 of   150  0.07%   [1 round(s), 0.8 s each]
+ok   sort         **  cost   216 of   300  0.16% | 59.7%   [1 round(s), 0.8 s each]
+FAIL spread           cost    16 of    60  47.9% | 46.7% | 30.0%   [1 round(s), 0.5 s each]   <-- solution does not pass
+ok   brems        **  cost  1480 of  2400  0.06%   [1 round(s), 2.5 s each]
+ok   gamma        *** cost  2160 of  4000  4.09%   [1 round(s), 1.2 s each]
+ok   half         **  cost   128 of   260  50.6%   [1 round(s), 0.4 s each]
+ok   filter       **  cost    96 of   200  0.15% | 82.5%   [1 round(s), 0.4 s each]
+ok   corner       **  cost   864 of  1500  7.44%   [1 round(s), 4.1 s each]
+ok   pot          **  cost  2250 of  3200  4.26% | 3.28% | 3.18% | 3.69%   [1 round(s), 5.6 s each]
+FAIL target           cost   136 of   280  3.21% | 0.39%   [1 round(s), 3.7 s each]   <-- solution does not pass
+ok   collimate    *** cost  4992 of 10000  101.9% | 3.07% | 3.14%   [1 round(s), 4.5 s each]
+ok   flatten      *** cost   552 of  1500  6.11% | 46.6%   [1 round(s), 1.5 s each]
+ok   head         *** cost  6336 of 12000  104.3% | 6.27% | 6.56%   [1 round(s), 4.0 s each]
+ok   sweep        *   cost   192 of   400  0.00%   [1 round(s), 0.3 s each]
+ok   split        **  cost   128 of   600  100.0% | 100.0%   [1 round(s), 0.0 s each]
+ok   select       *** cost    48 of   600  100.0% | 0.00% | 0.00%   [1 round(s), 0.0 s each]
+ok   chicane      **  cost   816 of  3000  100.0%   [1 round(s), 0.0 s each]
+ok   bragg        **  cost   288 of   420  24.5% | 0.00%   [1 round(s), 0.8 s each]
+ok   beamstop     *   cost  1008 of  2000  0.00%   [1 round(s), 0.2 s each]
+ok   sobp         *** cost   544 of  1200  5.45% | 31.9% | 0.11%   [1 round(s), 1.0 s each]
+ok   steer        *   cost 12288 of 18000  100.0%   [1 round(s), 0.1 s each]
+ok   calorimeter  *** cost  4480 of  9500  97.9%   [1 round(s), 1.5 s each]
+ok   photopeak    *   cost 11520 of 12000  58.9%   [1 round(s), 1.8 s each]
+ok   antimatter   **  cost   552 of  2500  0.26%   [1 round(s), 6.1 s each]
+
+2 LEVEL(S) FAILED
+exit code 1 | wall 68 s

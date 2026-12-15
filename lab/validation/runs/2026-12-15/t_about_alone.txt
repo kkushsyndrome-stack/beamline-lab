@@ -1,0 +1,132 @@
+--- registration ---
+# Note: one test description is shortened here (the banned words it lists are not repeated in the repository); no result changed.
+ok   section registered
+ok   view registered
+
+--- every sub-page opens ---
+ok   #about  2490 characters
+ok   #about-validation  81592 characters
+ok   #about-limits  3414 characters
+ok   #about-sources  76608 characters
+ok   #about-instructors  8269 characters
+ok   #about-progress  1491 characters
+ok   an unknown argument shows the About page
+ok   tab selected matches the page
+ok   tabs navigate
+
+--- about page ---
+ok   says it is not a medical device or for clinical use
+ok   says it is not endorsed by or affiliated with the named bodies
+ok   says the questions are original practice material, not official
+ok   development build text when BL.VERSION is absent
+ok   version and build date shown when present
+
+--- validation report ---
+ok   the registry is embedded in this harness  20 benchmarks
+ok   one table row per registry benchmark  20 rows, 20 benchmarks
+ok   every row carries the registry title, its recorded result and a link to its page
+ok   the tiles count the registry
+ok   no hand-typed result table is left in the source
+ok   no registry: empty state, no table, no error
+ok   registry back: the table returns
+ok   method paragraphs present
+ok   the live panel is there
+ok   beam rows card handles models without rows
+
+--- the three live checks, run to the end in Node ---
+ok   live check atten passes  Measured transmission: 0.47 ± 0.002; exp(−μx), μ = 0.06323 cm⁻¹, x = 12 cm: 0.4682; Difference: +0.9 standard errors; Histories: 60,000 (469 ms)
+ok   live check kerma passes  Kerma from interactions ÷ fluence × μen/ρ: 0.999; Photon energy: 1.26 MeV (bin centre); Share of kerma radiated away: 0.17%; Histories: 100,000 (1655 ms)
+ok   live check r50 passes  R50 from this run: 4.198 cm; EGS4, Rogers and Bielajew (1986): 4.138 cm; Difference: +1.5%; Histories: 32,000 (3887 ms)
+ok   slices are short  28 slices, longest 20 ms
+ok   result carries numbers  expected 0.4682
+--- the same checks driven through the page ---
+ok   the page finishes the run  3 of 3 checks passed. The seed is fixed for each run, so a run repeats; the button below uses a different seed.
+ok   all three chips show Pass  Pass, Pass, Pass
+ok   numbers are shown
+ok   run again is offered
+ok   leaving stops the run
+
+--- beam validation rows are read lazily ---
+ok   rows from a model with a check list are listed  2 rows; 6 MVTPR20,10 (10 × 10)0.6670.669+0.3%–No tolerance givenPodgorsak E B (ed.) (2005). Radiation Oncology Physics: A Handbook for Teachers and Students. IAEA, Vienna.
+ok   rows of the other models are listed too  203 rows
+ok   an unread source is flagged
+
+--- limits, sources, instructors ---
+ok   limits: slice geometry and the factor of two
+ok   limits: coherent scattering sampled with approximate angles, no fluorescence
+ok   limits: condensed history and the Fano bias
+ok   limits: protons without neutrons
+ok   limits: generic beam models
+ok   limits: content at stated editions
+ok   sources: the seven documents of the Data page
+ok   sources: no hospital, patient or vendor-confidential data
+ok   sources: fonts
+ok   sources: reading list from BL.REFS  447 refs
+ok   instructors: four stages
+ok   instructors: every module is linked once  121 modules
+ok   instructors: map, progress file and overlay
+ok   instructors: the file is not an assessment result
+
+--- progress file: round trip ---
+ok   readAll returns what BL.store holds
+ok   export file has the marker, format, time and state  check 6c0ea3c1
+ok   download link and copy button exist
+ok   copy sends the file text to the clipboard
+ok   the export parses back
+ok   summary counts  {"q":{"total":2033,"attempted":1,"secure":1,"pathway":null,"attempts":3,"correct":2,"written":1,"calc":0},"levels":{"count":2,"stars":5},"read":0}
+ok   an older { read: true } record is opened, not read; { read, end } is read  [true,false,1]
+ok   the printable summary shows it
+ok   print button calls window.print
+ok   erase asks first and nothing is erased yet
+ok   keep it leaves the record alone
+ok   erase empties the saved state
+ok   the page says so
+ok   import shows what the file holds and asks to confirm
+ok   cancel changes nothing
+ok   confirmed import restores the state, in memory and in storage
+ok   the view is redrawn from the new state
+ok   look at a file shows the contents without changing anything
+ok   import from a file round-trips
+
+--- malformed files are rejected with a clear message ---
+ok   rejects: empty  Nothing to read: the file or the pasted text is empty.
+ok   rejects: spaces  Nothing to read: the file or the pasted text is empty.
+ok   rejects: not JSON  This is not a readable progress file: it is not valid JSON (Unexpected token 'h', "this is
+ok   rejects: cut off  This is not a readable progress file: it is not valid JSON (Unterminated string in JSON at
+ok   rejects: array  This is valid JSON but not a Beamline Lab progress file: the top level must be an object.
+ok   rejects: a number  This is valid JSON but not a Beamline Lab progress file: the top level must be an object.
+ok   rejects: null  This is valid JSON but not a Beamline Lab progress file: the top level must be an object.
+ok   rejects: no marker  This file was not made by Beamline Lab: it carries no Beamline Lab marker. Nothing was cha
+ok   rejects: wrong marker  This file was not made by Beamline Lab: it carries no Beamline Lab marker. Nothing was cha
+ok   rejects: no format  The file has no format number, so it cannot be read safely. Export a new one from Beamline
+ok   rejects: newer format  This file was made by a newer version of Beamline Lab (format 2; this one reads format 1).
+ok   rejects: format zero  The format number 0 is not one this program knows.
+ok   rejects: no state  The file has no saved state in it (the “state” part is missing or is not an object).
+ok   rejects: state is an array  The file has no saved state in it (the “state” part is missing or is not an object).
+ok   rejects: state is a string  The file has no saved state in it (the “state” part is missing or is not an object).
+ok   rejects: tampered content  The check value in the file does not match its contents, so it was damaged in transit or e
+ok   rejects: quiz is a list  The saved “quiz” entry is not in the form this program writes. The file is damaged or was 
+ok   rejects: quiz.seen is a number  The saved question record is not in the form this program writes. The file is damaged or w
+ok   rejects: newer format number inside the state (W1R-12)  The saved state in this file was made by a newer version of Beamline Lab (format 2; this o
+ok   rejects: bad key name  The saved state has an entry with an unusable name (“bad key!”). The file is damaged or wa
+ok   rejects: proto key  The saved state has an entry with an unusable name (“__proto__”). The file is damaged or w
+ok   rejects: huge  The file is larger than 5 MB, which is far more than a progress file holds. It is probably
+ok   an untouched good file is accepted
+ok   a file with no check value is accepted
+ok   Object prototype was not polluted
+ok   the page shows the error and offers no import
+ok   a newer-format file is explained
+ok   a rejected file left the saved state alone
+
+--- storage that cannot be read ---
+ok   readAll still returns the window state when storage throws (W1F-01)
+ok   the export area still offers the file, and says nothing about "nothing to export"
+
+--- wording ---
+ok   no emoji
+ok   no mention of the banned words (list in the test)
+ok   no script-closing text
+ok   no network calls
+ok   file size under 150 KB  68 KB
+
+all passed

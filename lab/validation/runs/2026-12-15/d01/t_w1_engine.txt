@@ -1,0 +1,43 @@
+command: node tools/t_w1_engine.mjs | date: 2026-12-15T06:21:50Z | node v24.19.0 | HEAD 2cbda49 with the uncommitted kick change (working tree also has another agent's uncommitted edits to src/content/t_hpfield.js and src/mods/hpfield.js) | sha256 src/engine.js 521f21dc4c0618fae6b006da41e3f4c2aee70eed1a8d16018c29a9ccf3f7d058
+--- absorption edges: unscattered share of a narrow line through a thin slab ---
+ok   lead: the table holds the K edge near 88.004 keV  table edge 88.0045 keV
+ok   lead below the K edge (87.916 keV): unscattered share 0.5491 against exp(-mu x) 0.5488  0.288 sigma; table mu 21.73 cm-1, grid mu 71.72 cm-1
+ok   lead above the K edge (88.093 keV): unscattered share 0.3018 against exp(-mu x) 0.3012  0.727 sigma; table mu 86.98 cm-1, grid mu 74.58 cm-1
+ok   lead: exact mu jumps across the K edge  ratio above/below 4.002
+ok   tungsten: the table holds the K edge near 69.525 keV  table edge 69.5250 keV
+ok   tungsten below the K edge (69.455 keV): unscattered share 0.5490 against exp(-mu x) 0.5488  0.248 sigma; table mu 49.38 cm-1, grid mu 98.41 cm-1
+ok   tungsten above the K edge (69.595 keV): unscattered share 0.3017 against exp(-mu x) 0.3012  0.552 sigma; table mu 216.2 cm-1, grid mu 105.4 cm-1
+ok   tungsten: exact mu jumps across the K edge  ratio above/below 4.378
+ok   lead: every edge in the tables (4, 13.04, 15.20, 15.86, 88.00 keV) is read exactly  largest difference 0.0
+ok   crystal: every edge in the tables (5, 11.10, 13.42, 15.71, 16.39, 90.53 keV) is read exactly  largest difference 0.0
+ok   away from the edges the grid is within 0.5 % of the table  lead at 500 keV: 1.833 against 1.832 cm-1
+ok   water has no edge flags (no edge above 10 keV)  0 flagged cells
+
+--- megavoltage spectra: share of each line against the mean of its two neighbours ---
+ok   mv6: no saw-tooth (largest departure from the neighbours' mean 13.4 %)  5 strongly alternating pairs of 43 (old saw-tooth: every pair); mean energy 1.795 MeV, stored 1.795
+ok   mv6: stored mean energy matches the lines
+ok   mv10: no saw-tooth (largest departure from the neighbours' mean 5.97 %)  0 strongly alternating pairs of 43 (old saw-tooth: every pair); mean energy 2.995 MeV, stored 2.995
+ok   mv10: stored mean energy matches the lines
+ok   mv15: no saw-tooth (largest departure from the neighbours' mean 5.37 %)  2 strongly alternating pairs of 43 (old saw-tooth: every pair); mean energy 3.561 MeV, stored 3.561
+ok   mv15: stored mean energy matches the lines
+ok   mv18: no saw-tooth (largest departure from the neighbours' mean 5.82 %)  1 strongly alternating pairs of 43 (old saw-tooth: every pair); mean energy 4.597 MeV, stored 4.597
+ok   mv18: stored mean energy matches the lines
+ok   fff6: no saw-tooth (largest departure from the neighbours' mean 5.93 %)  2 strongly alternating pairs of 43 (old saw-tooth: every pair); mean energy 1.327 MeV, stored 1.327
+ok   fff6: stored mean energy matches the lines
+ok   fff10: no saw-tooth (largest departure from the neighbours' mean 4.89 %)  0 strongly alternating pairs of 43 (old saw-tooth: every pair); mean energy 2.152 MeV, stored 2.152
+ok   fff10: stored mean energy matches the lines
+
+--- the limits and the check table ---
+ok   Data page: coherent scattering from XCOM, no energy transfer, approximate angles
+ok   Data page: fluorescence is not followed
+ok   Data page: one fixed emission cone
+ok   Data page: backscatter values and no published comparison
+ok   Data page: no single-scattering tail, trapped after 60 radians, stopping powers calculated, annihilation at rest
+ok   Data page: the old one-line disclosure is gone
+ok   Check table: residuals carry an uncertainty and a direction (Fano 6 mm gap, air cavity, kerma)
+ok   Check table: recalled values are labelled as recalled
+ok   Check table: the heading no longer says "checked against"
+ok   Bench limits: Rayleigh sizes, fixed cone and backscatter are stated
+
+all checks passed
+exit code 0 | wall 9 s

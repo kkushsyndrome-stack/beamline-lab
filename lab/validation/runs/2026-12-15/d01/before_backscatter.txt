@@ -1,0 +1,6 @@
+command: node validation/runs/2026-12-15/d01/backscatter.mjs | date: 2026-12-15T06:11:15Z | node v24.19.0 | HEAD 2cbda49 unchanged engine (before) | sha256 src/engine.js ee839eb60fa33255
+graphite   backscattered electrons per incident electron 0.0097 +- 0.0004  (Data page 0.009)
+aluminium  backscattered electrons per incident electron 0.0596 +- 0.0010  (Data page 0.062)
+copper     backscattered electrons per incident electron 0.1799 +- 0.0016  (Data page 0.181)
+lead       backscattered electrons per incident electron 0.3709 +- 0.0020  (Data page 0.37)
+wall 20.9 s

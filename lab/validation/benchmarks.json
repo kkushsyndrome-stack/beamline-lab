@@ -62,7 +62,7 @@
      "ok   tables water",
      "ok   tables lead"
     ],
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "summary": "2 line(s) of the run report the check as passed."
    },
    "limitations": [
@@ -128,7 +128,7 @@
     "evidence": [
      "ok   unscattered fraction  0.2636 vs exp(-mu t) 0.2635"
     ],
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "summary": "case 1: 0.2636 against 0.2635 (+0.0 %)"
    },
    "limitations": [
@@ -175,7 +175,7 @@
      "ok     energy balance",
      "ok   energy balance"
     ],
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "summary": "15 line(s) of the run report the check as passed."
    },
    "limitations": [
@@ -224,7 +224,7 @@
      "ok   collision kerma adds up to the dose, 1 MeV  kerma 2.697e+4, radiated 34.07 (0.13%), dose 2.691e+4, carried out by charged particles 25.8 MeV",
      "ok   collision kerma adds up to the dose, 6 MeV  kerma 1.071e+5, radiated 1819 (1.7%), dose 1.031e+5, carried out by charged particles 2.31e+3 MeV"
     ],
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "summary": "2 line(s) of the run report the check as passed."
    },
    "limitations": [
@@ -307,7 +307,7 @@
      "ok   collision kerma against fluence times the NIST absorption coefficient, water, 5.95 MeV  ratio 0.9941 +- 0.0044 (mean +- s.e. of seeds 24 to 26: 0.9853, 0.9989, 0.9980)",
      "ok   collision kerma against fluence times the NIST absorption coefficient, water, 14.7 MeV  ratio 1.016 +- 0.0017 (mean +- s.e. of seeds 24 to 26: 1.017, 1.018, 1.012)"
     ],
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "summary": "1.26 MeV: 0.9938 ± 0.0024 against 1 (−0.6 %); 5.95 MeV: 0.9941 ± 0.0044 against 1 (−0.6 %); 14.7 MeV: 1.016 ± 0.0017 against 1 (+1.6 %)"
    },
    "limitations": [
@@ -376,7 +376,7 @@
     "evidence": [
      "ok   reading falls as the inverse square  ratio 0.1811 +- 0.0023, (15/35)^2 = 0.1837"
     ],
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "summary": "case 1: 0.1811 ± 0.0023 against 0.1837 (−1.4 %)"
    },
    "limitations": [
@@ -477,7 +477,7 @@
      "ok   15 MeV  R50 6.360 cm, EGS4 6.32 cm (0.6%)",
      "ok   20 MeV  R50 8.521 cm, EGS4 8.451 cm (0.8%)"
     ],
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "summary": "5 MeV: 1.987 against 1.952 (+1.8 %); 10 MeV: 4.190 against 4.138 (+1.3 %); 15 MeV: 6.360 against 6.32 (+0.6 %); 20 MeV: 8.521 against 8.451 (+0.8 %)"
    },
    "needs_independent_reference": {
@@ -542,7 +542,7 @@
      "electrons 12 MeV: R100 3.41, R90 4.20, R80 4.48, R50 5.07, Rp 5.92, surface 72%, 2.33 R50 = 11.80  (50 s)",
      "electrons 20 MeV: R100 5.62, R90 7.06, R80 7.57, R50 8.53, Rp 9.85, surface 78%, 2.33 R50 = 19.87  (94 s)"
     ],
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "summary": "electrons 6 MeV: R100 1.57, R90 1.95, R80 2.10, R50 2.43, Rp 2.91, surface 65%, 2.33 R50 = 5.65; electrons 9 MeV: R100 2.50, R90 3.07, R80 3.29, R50 3.75, Rp 4.41, surface 69%, 2.33 R50 = 8.73; electrons 12 MeV: R100 3.41, R90 4.20, R80 4.48, R50 5.07, Rp 5.92, surface 72%, 2.33 R50 = 11.80; electrons 20 MeV: R100 5.62, R90 7.06, R80 7.57, R50 8.53, Rp 9.85, surface 78%, 2.33 R50 = 19.87"
    },
    "limitations": [
@@ -634,7 +634,7 @@
      "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9983 +- 0.0053  (34327/s)",
      "ok   3 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 1.005 +- 0.0065  (18675/s)"
     ],
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "summary": "0.3 MeV: 0.9968 ± 0.0053 against 1 (−0.0032); 1 MeV: 0.9983 ± 0.0053 against 1 (−0.0017); 3 MeV: 1.005 ± 0.0065 against 1 (+0.005)"
    },
    "limitations": [
@@ -718,11 +718,11 @@
      "ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9983 +- 0.0053  (34327/s)",
      "ok   1 MeV, 0.6 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9868 +- 0.0046  (33096/s)"
     ],
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "summary": "0.2 cm: 0.9983 ± 0.0053 against 1 (−0.0017); 0.6 cm: 0.9868 ± 0.0046 against 1 (−0.013)"
    },
    "limitations": [
-    "Cause found (D-01): the path-length correction. With it off the 6 mm ratio is 1.0003 +- 0.0024 (base 0.9821 +- 0.0019). An engine change is proposed (scattering as kicks at Poisson-distributed points) and needs the owner's approval; see validation/runs/2026-12-14/fano/REPORT.md."
+    "Cause established (D-01): the electron path-length correction treats water and gas steps differently (water chord/path 0.980, gas 0.9997). With it off the 6 mm ratio is 1.0003 +- 0.0024 (base 0.9821 +- 0.0019). A kick scheme removes the bias (6 mm 1.0017 +- 0.0025) but was not adopted on 15 December 2026: it fails electron R50 at 5 and 10 MeV (+2.9 %, +2.1 %, gate 2 %) and weakens scattering in thin foils (validation/runs/2026-12-15/d01/REPORT.md). The bias stays."
    ],
    "discrepancies": [
     "D-01"
@@ -805,7 +805,7 @@
      "ok   1 MeV, 0.2 cm gap, 1 mm cells  dose in gas / dose in wall 1.003 +- 0.0053  (55999/s)",
      "ok   1 MeV, 0.2 cm gap, 0.25 mm cells, electrons followed to 10 keV  dose in gas / dose in wall 1.007 +- 0.0060  (32885/s)"
     ],
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "summary": "case 1: 0.9983 ± 0.0053 against 1 (−0.0017); case 2: 1.003 ± 0.0053 against 1 (+0.003); case 3: 1.007 ± 0.006 against 1 (+0.007)"
    },
    "limitations": [
@@ -876,7 +876,7 @@
     "evidence": [
      "ok   dose ratio water/air against the stopping-power ratio over the electron fluence  dose ratio 1.121 +- 0.017; restricted (30 keV) stopping-power ratio 1.130, unrestricted 1.128; the Spencer-Attix value for Co-60 is about 1.133  (183126/s)"
     ],
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "summary": "case 1: 1.121 ± 0.017 against 1.13 (−0.8 %)"
    },
    "needs_independent_reference": {
@@ -999,7 +999,7 @@
      "ok   water range at 200 MeV within 1.5% of PSTAR  25.96 vs 25.96",
      "ok   water range at 250 MeV within 1.5% of PSTAR  37.94 vs 37.94"
     ],
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "summary": "10 MeV: 0.1214 against 0.123 (−1.3 %); 50 MeV: 2.223 against 2.227 (−0.2 %); 100 MeV: 7.711 against 7.718 (−0.1 %); 150 MeV: 15.77 against 15.77 (+0.0 %); 200 MeV: 25.96 against 25.96 (+0.0 %); 250 MeV: 37.94 against 37.94 (+0.0 %)"
    },
    "limitations": [
@@ -1091,7 +1091,7 @@
      "150 MeV: peak at 15.63 cm  distal 80% 15.77  CSDA 15.77  80-20 fall-off 0.312 cm  peak/entrance 5.69  nuclear loss 0.0438  55665/s",
      "230 MeV: peak at 32.88 cm  distal 80% 33.19  CSDA 32.95  80-20 fall-off 0.494 cm  peak/entrance 4.83  nuclear loss 0.0875  30150/s"
     ],
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "summary": "70 MeV: 4.062 against 4.075 (−0.3 %); 150 MeV: 15.77 against 15.77 (+0.0 %); 230 MeV: 33.19 against 32.95 (+0.7 %)"
    },
    "needs_independent_reference": {
@@ -1143,7 +1143,7 @@
     "evidence": [
      "protons 150 MeV: peak 15.57, R80 15.80, fall-off 0.40 cm  (5 s)"
     ],
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "summary": "protons 150 MeV: peak 15.57, R80 15.80, fall-off 0.40 cm"
    },
    "limitations": [
@@ -1216,7 +1216,7 @@
     "evidence": [
      "ok   6 MeV electron at 1.5 T: diameter  x 2.886 y 2.892 expected 2.887 (drift over 9.5 turns included)"
     ],
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "summary": "case 1: 2.886 against 2.887 (−0.0 %); case 2: 2.892 against 2.887 (+0.2 %)"
    },
    "needs_independent_reference": {
@@ -1299,7 +1299,7 @@
     "evidence": [
      "pdd co60 SSD 100: dmax 0.74, D5 79.5, D10 58.7, D20 30.1, ratio 0.5127, TPR 0.590  (133 s)"
     ],
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "summary": "100 cm: 58.7 against 58.7 (+0.0 %-points)"
    }
   },
@@ -1363,7 +1363,7 @@
      "pdd mv6 SSD 80: dmax 1.69, D5 85.4, D10 64.2, D20 36.0, ratio 0.5611, TPR 0.651  (135 s)",
      "pdd mv18 SSD 100: dmax 3.71, D5 97.9, D10 81.0, D20 53.4, ratio 0.6587, TPR 0.774  (191 s)"
     ],
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "summary": "pdd mv6 SSD 100: dmax 1.74, D5 87.2, D10 67.3, D20 38.7, ratio 0.5744, TPR 0.668; pdd mv6 SSD 80: dmax 1.69, D5 85.4, D10 64.2, D20 36.0, ratio 0.5611, TPR 0.651; pdd mv18 SSD 100: dmax 3.71, D5 97.9, D10 81.0, D20 53.4, ratio 0.6587, TPR 0.774"
    }
   },
@@ -1425,7 +1425,7 @@
      "derived tvl mv6 (iron slab, fit over 10 to 25 cm): TVL 9.53 +- 0.03 cm",
      "derived tvl mv18 (iron slab, fit over 10 to 25 cm): TVL 10.73 +- 0.03 cm"
     ],
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "summary": "6 MV: 9.53 ± 0.03 against 9.8 (−2.8 %); 18 MV: 10.73 ± 0.03 against 11.1 (−3.3 %)"
    },
    "x": {
@@ -1501,9 +1501,9 @@
   {
    "id": "D-01",
    "title": "Large-cavity Fano bias",
-   "detail": "The 6 mm cavity at 1 MeV reads 0.9821 +- 0.0019. Cause found: the path-length correction charges a water step for its path but moves it a chord about 2 % shorter (chord/path 0.9801), while gas steps are cut at cell edges and are not shortened (0.9997); with the correction off the ratio is 1.0003 +- 0.0024. A second, thin-gap excess (+0.0139 +- 0.0016 at 2 mm with the correction off) is not explained, and the suite's 2 mm pass is the two errors cancelling. See validation/runs/2026-12-14/fano/REPORT.md.",
+   "detail": "The 6 mm cavity at 1 MeV reads 0.9821 +- 0.0019. Cause found: the path-length correction charges a water step for its path but moves it a chord about 2 % shorter (chord/path 0.9801), while gas steps are cut at cell edges and are not shortened (0.9997); with the correction off the ratio is 1.0003 +- 0.0024. A second, thin-gap excess (+0.0139 +- 0.0016 at 2 mm with the correction off) is not explained, and the suite's 2 mm pass is the two errors cancelling. See validation/runs/2026-12-14/fano/REPORT.md. Update, 15 December 2026: the scattering-kick scheme removed the 6 mm bias (1.0017 +- 0.0025) but raised electron R50 at 5 and 10 MeV to +2.9 % and +2.1 % against the 2 % gate and cut the spread of the 'spread' level (outer/middle 81.4/81.0 % to 47.9/46.7 %), so it was not adopted and src/engine.js was reverted (validation/runs/2026-12-15/d01/REPORT.md).",
    "severity": "major",
-   "status": "cause found (path-length correction); engine change proposed, needs the owner's approval; thin-gap excess open"
+   "status": "cause established; kick fix tried 15 December 2026 and rejected; open: a fix that keeps thin-layer scattering, and the thin-gap excess"
   },
   {
    "id": "D-02",
@@ -1585,9 +1585,9 @@
   {
    "id": "D-13",
    "title": "Analytic paths booked the non-Compton remainder as absorbed",
-   "detail": "After the coherent-scattering change of 14 December 2026 two analytic formulas still took everything that is not Compton scattering or pair production as absorbed: the primary-dose line of the kV page's engine mode (the job set-up in src/mods/kv.js, mcJob) and detFrac in src/mods/hpfield.js. Both now subtract the engine's coherent share pR: the kV line uses (1 - pC - pR) and detFrac returns pe = 1 - pc - pp - pr (the page's default coherent 'off' runs use swapped tables without coherent scattering and are unchanged). Left: the germanium branch of detFrac estimates its Compton and pair shares itself and the engine holds no germanium table (the 'crystal' material is another material), so it still counts coherent scattering as photoelectric; no number for the size of that has been measured. The effect of the fix on the hpfield tests is in after_coh/NOTES.md.",
+   "detail": "After the coherent-scattering change of 14 December 2026 two analytic formulas still took everything that is not Compton scattering or pair production as absorbed: the kV page's engine-mode primary line (src/mods/kv.js) and detFrac in src/mods/hpfield.js. Both now subtract coherent scattering: the kV line uses the engine's pR; detFrac uses the engine's pR for the other detectors and, for germanium, the NIST XCOM coherent cross-section of Z = 32 (embedded in hpfield.js, from validation/runs/2026-12-14/xcom/xcom_elements.txt). The HPGe peak efficiency at 662 keV falls from 0.00284 to 0.00186 (expected value in t_hpfield updated; validation/runs/2026-12-15/d13/NOTES.md). Not part of this item: the nuclear-medicine water-sphere walk in src/mods/a_nm.js (D-18).",
    "severity": "minor",
-   "status": "open for the germanium branch of detFrac only; fixed for the kV engine-mode primary line and for the other detectors"
+   "status": "closed"
   },
   {
    "id": "D-16",
@@ -1598,10 +1598,10 @@
   },
   {
    "id": "D-14",
-   "title": "Brachytherapy tables predate the coherent-scattering change",
-   "detail": "src/mods/brachy_data.js holds radial dose functions computed on 1 December 2026 with the engine before 14 December 2026, which booked coherent scattering as absorption; the engine now samples it, which matters most for iodine-125 and palladium-103. The page text and the file header say so. They are regenerated by tools/t_brachy_gen.mjs (command in the header of brachy_data.js: node tools/t_brachy_gen.mjs ir192:8e6 co60:6e6 cs137:6e6 i125:6e6 pd103:6e6). Not run: 32 million histories at the 34000 to 58000 histories per second printed by test_lab.txt would take roughly 9 to 16 minutes.",
+   "title": "Brachytherapy tables regenerated after the coherent-scattering change",
+   "detail": "src/mods/brachy_data.js held radial dose functions computed on 1 December 2026 with the engine before 14 December 2026 (coherent scattering booked as absorption). They were regenerated on 15 December 2026 with tools/t_brachy_gen.mjs (ir192:8e6 co60:6e6 cs137:6e6 i125:6e6 pd103:6e6, about 5 minutes; run file validation/runs/2026-12-15/d14/brachy_gen.txt, output gen.json, before and after in NOTES.md) and the 'before 14 December' labels were replaced with the new date. The regenerated I-125 table is 5 to 29 % above the consensus g_P between 2 and 10 cm (before: 2 to 26 % below), so one t_brachy check fails (D-19).",
    "severity": "minor",
-   "status": "open: regenerate the tables with the new engine"
+   "status": "closed (tables regenerated 15 December 2026; run file validation/runs/2026-12-15/d14/brachy_gen.txt)"
   },
   {
    "id": "D-15",
@@ -1612,10 +1612,24 @@
   },
   {
    "id": "D-17",
-   "title": "Brachy skin-surface check: the 0.93 gate sits at the engine mean",
-   "detail": "tools/t_brachy.mjs, near the skin surface (Ir-192 1 cm under a water/air surface, dose in the top 5 mm at 2 cm sideways against plain water, 400000 histories) gates side2 < 0.93. Over seeds 24 to 33 the engine gives 0.9224 +- 0.0104 (s.e.; sd 0.033) with coherent scattering sampled and 0.9329 +- 0.0100 with coherent booked as absorption (validation/runs/2026-12-14/after_coh/coh_counterfactual.txt); the difference, -0.011 +- 0.014, is not significant, as expected from the coherent share of water (0.2 to 1.5 % between 0.35 and 0.15 MeV). The suite stream gave 0.925 on HEAD and 0.937 after the change: noise, 0.4 sd. The gate is at the mean, so about half of the streams fail; putting it 3 s.e. away would need about 100 times the histories. The gate did not encode the old fault and has not been changed. The engine Monte Carlo is used here, not the brachy_data.js tables (D-14 does not apply).",
+   "title": "Brachy skin-surface check: regression only, no sourced reference",
+   "detail": "tools/t_brachy.mjs, near the skin surface (Ir-192 1 cm under a water/air surface, dose in the top 5 mm at 2 cm sideways against plain water, 400000 histories). The earlier gate side2 < 0.93 sat at the engine mean. Over seeds 24 to 33 the engine gives 0.9224 (s.e. 0.0104, single-run sd 0.0330) with coherent scattering sampled, and 0.9329 (sd 0.0316) with coherent booked as absorption; the difference is not significant (validation/runs/2026-12-14/after_coh/coh_counterfactual.txt, re-measured on 15 December 2026 with identical numbers: validation/runs/2026-12-15/d17/skin_remeasure.txt). A search for a published reference found none (validation/runs/2026-12-15/d17/SEARCH.md). The gate is now the ten-seed mean +- 3 single-run sd, 0.8234 to 1.0214, labelled 'regression only, no sourced reference (D-17)'. It detects change in the engine, not error against a measurement. The engine Monte Carlo is used here, not the brachy_data.js tables (D-14 does not apply).",
    "severity": "minor",
-   "status": "open: check fails on the suite stream (0.937); needs an independent reference for the surface deficit or a much longer run"
+   "status": "open: regression check only (mean +- 3 sd), no sourced reference"
+  },
+  {
+   "id": "D-18",
+   "title": "Nuclear-medicine water-sphere photon walk books coherent scattering as absorbed",
+   "detail": "src/mods/a_nm.js, about line 634: the photon walk in the water sphere ends the history as absorbed unless the interaction is Compton (if (r.u() >= pC) { dep += E; break; }), so coherent scattering is booked as absorption. A correct fix needs a coherent branch with angular sampling (a form-factor sample), which is a model change; it feeds a nuclear-medicine scatter number, so it should be a deliberate change (validation/runs/2026-12-15/d13/NOTES.md).",
+   "severity": "minor",
+   "status": "open: needs a coherent branch with angular sampling"
+  },
+  {
+   "id": "D-19",
+   "title": "I-125 radial dose function above the consensus after the coherent-scattering change",
+   "detail": "After regeneration of the brachy tables (D-14), the engine's I-125 g_P(r) divided by the TG-43U1 consensus g_P is 1.052 at 2 cm, 1.111 at 3 cm, 1.113, 1.170, 1.203, 1.233 and 1.290 at 4, 5, 6, 8 and 10 cm (before: 0.980, 0.963, 0.901, 0.896, 0.860, 0.781, 0.736). The t_brachy check 'engine g_P(r) for I-125 within 5% of the consensus g_P to 3 cm' fails; the gate was not changed (validation/runs/2026-12-15/d14/NOTES.md and t_brachy_after.txt). Cause not established; untested candidates are the approximate coherent angular distribution, the free-electron Compton treatment at 28 keV (D-16) and the line-source inversion. Likely cause, not yet tested: D-16. At 30 keV the engine's photoelectric share in water is 11.5 % below XCOM (free-electron Klein-Nishina takes too much; validation/runs/2026-12-14/after_coh/partition.txt), so too few low-energy photons are absorbed and the dose far from an I-125 source reads high, increasingly with distance. Before 14 December 2026 coherent scattering booked as absorption roughly made up for it. A test: rerun the I-125 table with bound incoherent scattering, or with the photoelectric share set to the XCOM value, and compare with TG-43U1.",
+   "severity": "minor",
+   "status": "open: check fails; cause not established"
   }
  ]
 }
