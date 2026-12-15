@@ -602,7 +602,7 @@
         if (title) title.textContent = 'Image ' + (st.sel + 1) + ': gantry ' + s.G + '°, collimator ' + s.C + '°, couch ' + s.T + '°';
         if (m && s.res && st.marks) { cross(m, s.res.field.u, s.res.field.v, BL.css('--lamp'), 14); ring(m, s.res.ball.u, s.res.ball.v, BL.css('--s3'), 2.5); cross(m, s.res.ball.u, s.res.ball.v, BL.css('--s3'), 5); }
         if (m && s.mark) cross(m, s.mark[0], s.mark[1], BL.css('--s2'), 9);
-        if (m && qa.wlKey && qa.wlKey.on) { cross(m, qa.wlKey.u, qa.wlKey.v, '#000', 13); cross(m, qa.wlKey.u, qa.wlKey.v, '#fff', 11); }
+        if (m && qa.wlKey && qa.wlKey.on) { cross(m, qa.wlKey.u, qa.wlKey.v, BL.css('--screen') || '#0b1018', 13); cross(m, qa.wlKey.u, qa.wlKey.v, BL.css('--screen-ink') || '#e3eaf4', 11); }
         probe.textContent = s.res ? 'Field centre (yellow) ' + ui.mm(s.res.field.u) + ', ' + ui.mm(s.res.field.v) + ' mm; ball (green) ' + ui.mm(s.res.ball.u) + ', ' + ui.mm(s.res.ball.v) + ' mm' + (s.mark ? '; your mark is ' + Math.hypot(s.mark[0] - s.res.ball.u, s.mark[1] - s.res.ball.v).toFixed(2) + ' mm from the tool’s ball centre' : '. Click the ball, or focus the image and use the arrow keys and Space, to mark its centre by eye.') : 'The tool could not find a field and a ball in this image.';
       }
       // marking the ball centre: a click, or the keyboard (focus the image, arrows move a cursor by one pixel, Shift by 1 mm, Space or Enter marks)

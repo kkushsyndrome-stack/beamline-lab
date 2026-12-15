@@ -92,5 +92,17 @@ const f3 = BL.tank.state.fault && BL.tank.state.fault.id;
 ok(f1 && f1 === f3, 'a first run opens the same fault each time', f1 + ' / ' + f3);
 ok(f2 && f2 !== f1, 'the next visit opens another fault', f1 + ' then ' + f2);
 
+// ---- the monitor-unit page: Start never discards kept data, even when it did not build a data book
+BL.store.reset(); BL.missions.reset();
+BL.importer.remember('mu-mine', { kind: 'table', name: 'monitor-unit beam data', columns: [], rows: [], depthRows: [[10, 10, 66]], factorRows: [], quantity: 'PDD' }, true);
+app.visit('mu'); app.pump(3);
+ok(!!BL.importer.recall('mu-mine') && BL.mucalc.mine.keep && !BL.mucalc.mine.book, 'kept data too short for a data book is kept on the page', String(BL.mucalc.mine.keep));
+BL.missions.start('mu-wedge'); app.pump(3);
+ok(!!BL.importer.recall('mu-mine'), 'starting an MU mission keeps the kept data');
+ok(BL.mucalc.mine.keep === true, 'and leaves the keep switch on');
+BL.importer.forget('mu-mine'); BL.mucalc.mine.keep = true; BL.mucalc.mine.book = null;
+BL.missions.start('mu-effssd'); app.pump(3);
+ok(BL.mucalc.mine.keep === false, 'with nothing kept in the importer the keep switch goes off');
+
 console.log(n + ' checks, ' + bad + ' failed');
 process.exit(bad ? 1 : 0);

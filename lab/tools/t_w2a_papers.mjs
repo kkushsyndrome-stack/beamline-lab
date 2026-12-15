@@ -173,5 +173,20 @@ const tHp = await runPaper('hp', 'go-paper-hp-2', 'health physics Part II-style 
 ok(/Domain \d/.test(tHp), 'the Part II-style results name the ABHP domains (' + tHp.slice(0, 80) + ')');
 ok(Q.rec().papers.some(p => p.kind === 'dimp-a') && Q.rec().papers.some(p => p.kind === 'hp-2'), 'the papers are kept in the history');
 
+// ---------- 6. an oral that cannot fill its categories is short, and is not topped up from outside them ----------
+{
+  const d = defs.dimp.find(x => x.id === 'dimp-oral'), inCat = wr(POOL.dimp).filter(q => d.group(q) !== null);
+  const o = Q.buildPathwayPaper(d, wr(POOL.dimp), { rng: rng(2) });
+  ok(o.items.length === 10 && o.short === 0 && o.items.every(q => d.group(q) !== null), 'dimp-oral: a full pool gives ten prompts, all in a category');
+  const few = Q.buildPathwayPaper(d, inCat.slice(0, 6).concat(wr(POOL.dimp).filter(q => d.group(q) === null).slice(0, 20)), { rng: rng(2) });
+  ok(few.items.length === 6 && few.short === 4 && few.items.every(q => d.group(q) !== null), 'dimp-oral: six prompts in categories plus twenty outside them gives six prompts and is four short (' + few.items.length + ', short ' + few.short + ')');
+  const byTopic = {}; for (const q of inCat) byTopic[q.t] = (byTopic[q.t] || 0) + 1;
+  const t = Object.keys(byTopic).find(k => byTopic[k] >= 1 && byTopic[k] < 10), off = Array.from(ix.byTopic.keys()).filter(k => k !== t);
+  BL.store.set('quizOff', off); BL.setRole('dimp', false); app.visit('questions'); app.click('#go-oral-dimp');
+  ok(Q.lastItems.length === byTopic[t] && Q.lastItems.every(q => d.group(q) !== null), 'dimp-oral from the menu with one topic ticked: only its ' + byTopic[t] + ' prompts in a category (' + Q.lastItems.length + ')');
+  ok(!!$('#oral-short') && /short/i.test(app.text('#oral-short')), 'dimp-oral: the page says the oral is short (' + ($('#oral-short') && app.text('#oral-short')) + ')');
+  BL.store.set('quizOff', []);
+}
+
 say('\n' + checks + ' checks, ' + fails + ' failed');
 process.exit(fails ? 1 : 0);

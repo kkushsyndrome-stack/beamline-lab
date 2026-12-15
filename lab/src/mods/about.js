@@ -621,7 +621,7 @@
     drawSheet(); drawExport(); drawImport(); drawErase();
     wrap.appendChild(h('p', { class: 'muted prose small', text: 'Your progress lives in this browser on this device. A progress file lets you hand it in, keep a copy, or move to another computer.' }));
     wrap.appendChild(h('div', { class: 'about-noprint stack', id: 'about-progress-name' }, BL.field('Your name or trainee ID (optional)', nameIn, 'about-name'),
-      h('p', { class: 'small dim', text: 'Kept on this device. It shows on the printed summary, and goes into a progress file only if you tick the box under Export.' })));
+      h('p', { class: 'small dim', text: 'Kept on this device. It shows on the printed summary, and goes into a progress file while the box under Export is ticked; untick it to hand in a file with no name.' })));
     wrap.appendChild(status);
     wrap.appendChild(sheetBox);
     wrap.appendChild(h('div', { class: 'split even about-noprint' }, card('Export', [exportBox], 'about-export'), card('Import, or look at a file', [previewBox], 'about-import')));

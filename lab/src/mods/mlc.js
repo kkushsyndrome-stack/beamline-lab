@@ -1007,8 +1007,8 @@
       const T = lastT.T, G = lastT.G; heat(cT, T, G.nx, G.ny, lastT.mx, 3);
       if (kc.on && ps.pattern === 'custom') {
         const z = 3, ctx = cT.getContext('2d'), px = (G.mapX0 - G.x0 + kc.c * DX) / G.dx * z, py = kc.r * G.leafW / G.dy * z, w = DX / G.dx * z, hh = G.leafW / G.dy * z;
-        ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeRect(px + 1.5, py + 1.5, w - 3, hh - 3);
-        ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.strokeRect(px + 1.5, py + 1.5, w - 3, hh - 3);
+        ctx.lineWidth = 3; ctx.strokeStyle = BL.css('--screen') || '#0b1018'; ctx.strokeRect(px + 1.5, py + 1.5, w - 3, hh - 3);
+        ctx.lineWidth = 1.5; ctx.strokeStyle = BL.css('--screen-ink') || '#e3eaf4'; ctx.strokeRect(px + 1.5, py + 1.5, w - 3, hh - 3);
       }
     }
     function update() {

@@ -124,6 +124,12 @@ const rec1 = () => (BL.store.get('tutorials', {}).tw2a1 || { a: {} });
   e = rec1().a['0.0'];
   ok(e.mk === 2 && e.sf === true && stepDone(0) && S.askCredit(TUT1().steps[0].ask, e) === 0.5, 'seen first, then marked covered: counts at most as partly (credit 0.5)', J(e));
   ok(/partly/i.test(app.text('#tut-marked-0-0')) && /first/i.test(app.text('#tut-marked-0-0')), 'and says why', app.text('#tut-marked-0-0'));
+  // an older record: the answer was shown but nothing was written (stored as { shown: true }), then marked covered: seen first, at most partly
+  { const q = TUT1().steps[0].ask;
+    ok(S.askCredit(q, { shown: true, mk: 2 }) === 0.5 && S.askCredit(q, { shown: true, text: 'short', mk: 2 }) === 0.5 && S.askCredit(q, { shown: true, text: 'a written answer of some length', mk: 2 }) === 1, 'an older record shown but not written, marked covered, counts as partly (0.5); written first (12 or more letters or digits), it counts 1');
+    reset(); BL.store.set('tutorials', { _f: {}, tw2a1: { step: 0, max: 0, a: { '0.0': { shown: true } } } }); app.visit('tutorial-tw2a1');
+    app.click('#tut-mark-0-0-2');
+    ok(S.askCredit(q, rec1().a['0.0']) === 0.5 && /partly/i.test(app.text('#tut-marked-0-0')) && /first/i.test(app.text('#tut-marked-0-0')), 'on the page, an older shown-only answer marked "I covered it" is told it counts as partly', app.text('#tut-marked-0-0') + ' ' + J(rec1().a['0.0'])); }
   app.click('#tut-mark-0-0-0');
   ok(!stepDone(0), 'seen first, then marked missed: does not count');
 
@@ -198,6 +204,9 @@ BL.addTutorial({ id: 'tw2aC', title: 'Practical C', area: 'beams', level: 1, min
   ok(near(S.practicalShare(M1).share, 0.5) && near(val(), 0.25), 'only tutorial A finished, all right in both: share 1/2 (the share of finished tutorials, no more), module value 0.25', 'share ' + S.practicalShare(M1).share);
   put({}, { tw2amod: { tutorial: true } });
   ok(near(S.practicalShare(M1).share, 0), 'the module flag set and no answers stored: share 0');
+  // the module-wide tutorial flag set by finishing one tutorial does not lift the gate for the other
+  put({ tw2aA: { done: true, a: { '0.0': N(true), '1.0': W(2) } }, tw2aB: { a: { '0.0': N(true), '0.1': N(true) } } }, { tw2amod: { tutorial: true } });
+  ok(near(S.practicalShare(M1).share, 0.5) && S.practicalShare(M1).qCredit === 2, 'tutorial A finished (and the module flag set), a right number in tutorial B not finished: B counts nothing, share 1/2', 'share ' + S.practicalShare(M1).share + ', secure ' + S.practicalShare(M1).qCredit);
   // a finished flag: kept for the plan's tick and the tutorial page, but it no longer gives the module credit
   put({ tw2aA: { done: true, a: { '0.0': N(false), '1.0': { text: 'abcdefghijkl' } } }, tw2aB: { done: true, a: {} } }, { tw2amod: { tutorial: true } });
   const pF = BL.moduleProgress(M1);
@@ -285,6 +294,7 @@ BL.addTutorial({ id: 'tw2aC', title: 'Practical C', area: 'beams', level: 1, min
   const shownFile = () => app.$('#about-export-text').value;
   reset(); BL.store.set('quiz', { seen: { 'x-1': { n: 1, ok: 1, last: 1 } }, sa: {}, calc: {} });
   app.visit('about-progress');
+  ok(/goes into a progress file while the box under Export is ticked; untick it to hand in a file with no name/.test(app.text('#about-progress-name')) && !/only if you tick/.test(app.text('#about-progress-name')), 'the hint under the name field says the box starts ticked and can be unticked', app.text('#about-progress-name'));
   ok(!!app.$('#about-name') && /Your name or trainee ID \(optional\)/.test(app.text('#about-progress-name')) , 'the progress section has a field "Your name or trainee ID (optional)"', app.$('#about-progress-name') ? app.text('#about-progress-name') : 'no #about-progress-name');
   ok(attr('#about-name', 'maxlength') === '80', 'the field takes at most 80 characters');
   ok(/Name: _{6,}/.test(sheetSign()) && !app.$('#about-name-in-file') && BL.store.get('learner', null) === null, 'with no name: the printed summary keeps the blank Name line, there is no box, nothing is saved', sheetSign());

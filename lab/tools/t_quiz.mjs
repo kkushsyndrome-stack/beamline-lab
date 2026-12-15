@@ -425,7 +425,7 @@ ok(!!$('#go-ten') && !!$('#go-paper-acpsem') && !!$('#quiz-search'), 'the menu o
 {
   const stem = 'qqzzhand';
   const wpNum = { id: 'tst-p01', t: 'planning', kind: 'wp', marks: 8, q: stem + ' first: three results are asked for, with all the data given in the stem.', steps: ['Step one of the working for the hand-made item', 'Step two of the working for the hand-made item', 'Step three of the working'],
-    ans: '(a) 1.37 mSv/h; (b) 25 µGy; (c) 3.2 × 10<sup>-4</sup> Gy', num: [{ label: '(a)', v: '1.37', unit: 'mSv/h' }, { label: '(b)', v: '25', unit: 'µGy' }, { label: '(c)', v: '3.2 × 10<sup>-4</sup>', unit: 'Gy' }] };
+    ans: '(a) 1.37 mSv h<sup>-1</sup>; (b) 25 µGy; (c) 3.2 × 10<sup>-4</sup> Gy', num: [{ label: '(a)', v: '1.37', unit: 'mSv h<sup>-1</sup>' }, { label: '(b)', v: '25', unit: 'µGy' }, { label: '(c)', v: '3.2 × 10<sup>-4</sup>', unit: 'Gy' }] };
   const wpOld = { id: 'tst-p02', t: 'planning', kind: 'wp', marks: 8, q: stem + ' second: one numeric answer and no num field in the item.', steps: ['Step one of the working for the second item', 'Step two of the working for the second item'], ans: '12.4 cm' };
   const wpNone = { id: 'tst-p03', t: 'planning', kind: 'wp', marks: 8, q: stem + ' third: the answer is in words and says so.', steps: ['Step one of the working for the third item', 'Step two of the working for the third item'], ans: 'Report and disclose', num: [], numNone: 'the answer is words' };
   const keep = BL.BANK; BL.BANK = [wpNum, wpOld, wpNone]; BL.store.set('quiz', { seen: {}, sa: {}, calc: {} }); BL.store.set('quizOff', []);
@@ -433,7 +433,9 @@ ok(!!$('#go-ten') && !!$('#go-paper-acpsem') && !!$('#quiz-search'), 'the menu o
   const attr = (sel, a) => { const e = $(sel); return e ? e.getAttribute(a) : undefined; };
   start('tst-p01');
   ok(!!$('#wp-num-0') && !!$('#wp-num-1') && !!$('#wp-num-2') && !$('#wp-answer'), 'num: one box per entry, and no single final-answer box');
-  ok(/\(a\)/.test(app.text('.qz-card')) && /mSv\/h/.test(app.text('.qz-card')) && /µGy/.test(app.text('.qz-card')), 'num: each box shows its label and its unit');
+  ok(/\(a\)/.test(app.text('.qz-card')) && /mSv h/.test(app.text('.qz-card')) && /µGy/.test(app.text('.qz-card')), 'num: each box shows its label and its unit');
+  ok(!/[<>]/.test(attr('#wp-num-0', 'aria-label')) && /mSv h/.test(attr('#wp-num-0', 'aria-label')), 'num: the box name uses the unit as plain text (' + attr('#wp-num-0', 'aria-label') + ')');
+  ok(/<sup>/.test($('#wp-num-0').parentNode.lastChild.innerHTML || '') && !/<sup>/.test($('#wp-num-0').parentNode.lastChild.textContent || ''), 'num: a unit with markup is shown as formatted text, not as tags');
   ok(attr('#wp-verdict-0', 'role') === 'status' && attr('#wp-verdict-2', 'role') === 'status', 'num: a verdict has role="status"');
   app.click('#wp-all');
   ok(!!$('#wp-got') && $('#wp-got').disabled === true && $('#wp-part').disabled === false && $('#wp-not').disabled === false, 'num: "Got it" is unavailable before the numbers are checked; "Partly" and "Not yet" are not');
@@ -467,14 +469,34 @@ ok(!!$('#go-ten') && !!$('#go-paper-acpsem') && !!$('#quiz-search'), 'the menu o
   app.visit('questions'); app.click('#quiz-marks [data-v="30"]'); app.click('#go-paper-acpsem');
   const at = Q.lastItems.findIndex(q => q.id === 'tst-p01'), n = Q.lastItems.length;
   ok(at >= 0 && n === 3, 'paper: the hand-made items make a paper (' + n + ' items)');
-  for (let j = 0; j < n; j++) { app.click('#nav-' + j); if (Q.lastItems[j].id === 'tst-p01') { ok(!!$('#exam-num-0') && !!$('#exam-num-1') && !!$('#exam-num-2') && !$('#exam-num'), 'paper: one box per entry, with its label and unit'); app.input('#exam-num-0', '1.37'); app.input('#exam-num-1', 'xyz'); app.input('#exam-num-2', '3.2 × 10^-4'); const d = attr('#exam-num-1', 'aria-describedby'); ok(attr('#exam-num-1', 'aria-invalid') === 'true' && d && !!app.$('#' + d), 'paper: an unreadable number is reported inline without saying whether numbers are right'); ok(!/match/i.test(app.text('.qz-card')), 'paper: no verdict is shown during the paper'); app.input('#exam-num-1', '25'); ok(attr('#exam-num-1', 'aria-invalid') === null, 'paper: a good entry clears it'); } }
+  for (let j = 0; j < n; j++) { app.click('#nav-' + j); if (Q.lastItems[j].id === 'tst-p01') { ok(!!$('#exam-num-0') && !!$('#exam-num-1') && !!$('#exam-num-2') && !$('#exam-num'), 'paper: one box per entry, with its label and unit'); ok(!/[<>]/.test(attr('#exam-num-0', 'aria-label')), 'paper: the box name uses the unit as plain text (' + attr('#exam-num-0', 'aria-label') + ')'); ok(/<sup>/.test($('#exam-num-0').parentNode.lastChild.innerHTML || '') && !/<sup>/.test($('#exam-num-0').parentNode.lastChild.textContent || ''), 'paper: the unit beside the box is formatted text'); app.input('#exam-num-0', '1.37'); app.input('#exam-num-1', 'xyz'); app.input('#exam-num-2', '3.2 × 10^-4'); const d = attr('#exam-num-1', 'aria-describedby'); ok(attr('#exam-num-1', 'aria-invalid') === 'true' && d && !!app.$('#' + d), 'paper: an unreadable number is reported inline without saying whether numbers are right'); ok(!/match/i.test(app.text('.qz-card')), 'paper: no verdict is shown during the paper'); app.input('#exam-num-1', '25'); ok(attr('#exam-num-1', 'aria-invalid') === null, 'paper: a good entry clears it'); } }
   app.click('#paper-hand');
   ok(!!$('#mk-nums-' + at), 'paper: the marking phase says how many numbers were right for the question that has them');
   ok(/numbers right: 3 of 3/i.test(app.text('#mk-nums-' + at)), 'paper: "numbers right: 3 of 3" (' + app.text('#mk-nums-' + at) + ')');
   ok([0, 1, 2].every(k => /Matches|match/.test(app.text('#mk-num-' + at + '-' + k))), 'paper: each number has its verdict beside the steps');
+  { const row = $('#mk-num-' + at + '-0'); ok(!/<sup>/.test(row.firstChild.textContent) && /<sup>/.test(row.firstChild.innerHTML), 'paper: the "You entered" line shows the unit as formatted text'); }
   app.click('#exam-finish');
   ok(!!$('#exam-numbers') && /3 of 3/.test(app.text('#exam-numbers')), 'paper: the result page says "numbers right" for the question (' + app.text('#exam-numbers') + ')');
   ok(/numbers right: 3 of 3/i.test(app.text('.pg-sub')), 'paper: the result line gives the total of numbers right');
+  // finding 3: in a paper or an oral an item with num is recorded as at most "partly" unless every number was right in this attempt
+  const tickAll = () => { for (const b of app.$$('input[type=checkbox]')) if (/^mk-/.test(b.id)) b.click(); };
+  const runPaper = nums => {
+    BL.store.set('quiz', { seen: {}, sa: {}, calc: {} });
+    app.visit('questions'); app.click('#quiz-marks [data-v="30"]'); app.click('#go-paper-acpsem');
+    const n = Q.lastItems.length;
+    for (let j = 0; j < n; j++) { app.click('#nav-' + j); if (nums && Q.lastItems[j].id === 'tst-p01') { app.input('#exam-num-0', '1.37'); app.input('#exam-num-1', '25'); app.input('#exam-num-2', '3.2e-4'); } if (Q.lastItems[j].id === 'tst-p02') app.input('#exam-num', '12.4'); }
+    app.click('#paper-hand'); tickAll(); app.click('#exam-finish');
+  };
+  runPaper(false);
+  ok(Q.rec().wp['tst-p01'].ok === 0 && Q.rec().wp['tst-p01'].part === 1 && Q.rec().wp['tst-p01'].last === 1, 'record: a paper with every step ticked but no number right records the item as partly, not secure (' + JSON.stringify(Q.rec().wp['tst-p01']) + ')');
+  ok(Q.rec().wp['tst-p02'].last === 2 && Q.rec().wp['tst-p03'].last === 2, 'record: items without num are recorded as before (right)');
+  ok(/Numbers right: 0 of 3/.test(app.text('.pg-sub')) && /\d+ of \d+ marks/.test(app.text('#exam-score')) && !/^0 of/.test(app.text('#exam-score')), 'record: the paper score and the numbers line are left alone (' + app.text('#exam-score') + ')');
+  runPaper(true);
+  ok(Q.rec().wp['tst-p01'].ok === 1 && Q.rec().wp['tst-p01'].last === 2, 'record: with all three numbers right the item is recorded as right');
+  BL.store.set('quiz', { seen: {}, sa: {}, calc: {} });
+  app.visit('questions'); app.click('#go-oral-abr');
+  for (let i = 0, n = Q.lastItems.length; i < n; i++) { app.click('#oral-show'); for (const b of app.$$('input[type=checkbox]')) if (/^pt-/.test(b.id)) b.click(); app.click('#oral-next'); }
+  ok(Q.rec().wp['tst-p01'].ok === 0 && Q.rec().wp['tst-p01'].part === 1 && Q.rec().wp['tst-p02'].last === 2, 'record: an oral with every step ticked records an item with num as partly, other items as before (' + JSON.stringify(Q.rec().wp['tst-p01']) + ')');
   BL.BANK = keep;
 }
 

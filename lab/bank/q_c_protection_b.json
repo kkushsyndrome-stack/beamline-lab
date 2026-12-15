@@ -415,7 +415,7 @@
    "(c) Both criteria are met, but the weekly dose is 94 % of the goal. Because the margin is under 10 %, I would review the assumed workload, the use factor and instrument uncertainty, record the result, and consider added shielding or a restriction on use, rather than accept it without comment."
   ],
   "ans": "(a) 12.5 µSv in any hour; (b) 18.75 µSv per week with T = 0.2 (94 µSv/week before T); (c) acceptable but marginal (94 % of the weekly goal).",
-  "num": [{ "label": "(a)", "v": "12.5", "unit": "µSv" }, { "label": "(b)", "v": "18.75", "unit": "µSv" }, { "label": "(c)", "v": "94 %", "unit": "" }],
+  "num": [{ "label": "(a)", "v": "12.5", "unit": "µSv" }, { "label": "(b)", "v": "18.75", "unit": "µSv" }],
   "x": "T applies to the person, not the instrument: the measured IDR and the in-any-hour comparison do not include T."
  },
  {

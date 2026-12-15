@@ -461,7 +461,8 @@
   // A pathway paper from a pool of the right kind: o.marks (the size), o.rng. Multiple choice counts a question as a mark; an oral takes two prompts from each category.
   function buildPathwayPaper(def, pool, o) {
     o = o || {};
-    if (def.kind === 'oral') { const r = buildQuota(pool, def.groups.map(g => ({ n: 2, test: q => def.group(q) === g.key })), o.rng); return { items: r.items, marks: 0, short: r.short }; }
+    // an oral is never topped up from outside its categories: if a category cannot be filled the oral is short
+    if (def.kind === 'oral') { const r = buildQuota(pool.filter(q => def.group(q) !== null && def.group(q) !== undefined), def.groups.map(g => ({ n: 2, test: q => def.group(q) === g.key })), o.rng); return { items: r.items, marks: 0, short: def.groups.length * 2 - r.items.length }; }
     return buildPaper(pool, { marks: o.marks, group: def.group, rng: o.rng, markOf: def.kind === 'mcq' ? () => 1 : undefined, weights: def.weights, order: def.order });
   }
   Q.pathwayPapers = pathwayPapers; Q.buildPathwayPaper = buildPathwayPaper;
@@ -765,7 +766,7 @@
       }
       const b = buildPathwayPaper(def, pool, {});
       if (!b.items.length) return BL.toast('No written questions or worked problems in the topics ticked.');
-      oral(wrap, { title: def.title, items: b.items, think: f === 0 ? null : Math.ceil(o.think * f - 1e-9), group: def.group, groupName: def.groupName, groupLabel: def.groupLabel, kind: def.id, tx: f, timeText: f === 0 ? 'untimed' : f === 1 ? 'standard (' + o.think + ' seconds to think)' : f + ' times the standard think time (' + Math.ceil(o.think * f - 1e-9) + ' seconds)' });
+      oral(wrap, { short: b.short, title: def.title, items: b.items, think: f === 0 ? null : Math.ceil(o.think * f - 1e-9), group: def.group, groupName: def.groupName, groupLabel: def.groupLabel, kind: def.id, tx: f, timeText: f === 0 ? 'untimed' : f === 1 ? 'standard (' + o.think + ' seconds to think)' : f + ' times the standard think time (' + Math.ceil(o.think * f - 1e-9) + ' seconds)' });
     }
     function mcqBlock(style) {
       const o = optsOf(), mc = poolOf('mcq'), f = timeNow();
@@ -902,10 +903,10 @@
     } else if (ents && ents.length) {
       const boxes = [], verdicts = [];
       ents.forEach((e, k) => {
-        const box = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: 'wp-num-' + k, autocomplete: 'off', style: 'max-width:200px', 'aria-label': (e.label ? 'Answer ' + e.label : 'Final answer') + (e.unit ? ', in ' + e.unit : '') }), vd = h('div', { id: 'wp-verdict-' + k, role: 'status', class: 'qz-nv' });
+        const box = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: 'wp-num-' + k, autocomplete: 'off', style: 'max-width:200px', 'aria-label': (e.label ? 'Answer ' + e.label : 'Final answer') + (e.unit ? ', in ' + stripTags(e.unit) : '') }), vd = h('div', { id: 'wp-verdict-' + k, role: 'status', class: 'qz-nv' });
         box.addEventListener('input', () => { right[k] = false; numFlag(box, vd, false); BL.clear(vd); lock(); });
         boxes.push(box); verdicts.push(vd);
-        host.appendChild(h('div', { class: 'qz-num-row' }, h('div', { class: 'field' }, h('label', { for: 'wp-num-' + k, text: e.label ? 'Answer ' + e.label : 'Final answer' }), h('div', { class: 'input-unit', style: 'max-width:300px' }, box, e.unit ? h('span', { text: e.unit }) : null)), vd));
+        host.appendChild(h('div', { class: 'qz-num-row' }, h('div', { class: 'field' }, h('label', { for: 'wp-num-' + k, text: e.label ? 'Answer ' + e.label : 'Final answer' }), h('div', { class: 'input-unit', style: 'max-width:300px' }, box, e.unit ? h('span', { html: e.unit }) : null)), vd));
       });
       host.appendChild(h('div', { class: 'row' }, btn('wp-check', ents.length > 1 ? 'Check my numbers' : 'Check my number', 'small', () => {
         ents.forEach((e, k) => {
@@ -1229,9 +1230,9 @@
         const nb = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: id, autocomplete: 'off', style: 'max-width:200px', 'aria-label': aria }), msg = h('div', { id: id + '-msg', role: 'status', class: 'qz-nv' });
         nb.value = value; nb.addEventListener('input', () => { set(nb.value); numFlag(nb, msg, false); BL.clear(msg); drawNav(); });
         nb.addEventListener('change', () => { BL.clear(msg); if (nb.value.trim() && !leadingNumber(nb.value, true)) { numFlag(nb, msg, true); msg.appendChild(h('span', null, numMsg())); } else numFlag(nb, msg, false); });
-        return h('div', { class: 'qz-num-row' }, h('div', { class: 'field' }, h('label', { for: id, text: label }), unit ? h('div', { class: 'input-unit', style: 'max-width:300px' }, nb, h('span', { text: unit })) : nb), msg);
+        return h('div', { class: 'qz-num-row' }, h('div', { class: 'field' }, h('label', { for: id, text: label }), unit ? h('div', { class: 'input-unit', style: 'max-width:300px' }, nb, h('span', { html: unit })) : nb), msg);
       };
-      if (ents && ents.length) ents.forEach((e, kk) => body.appendChild(numBox('exam-num-' + kk, e.label ? 'Answer ' + e.label : 'Final answer', (e.label ? 'Answer ' + e.label : 'Final answer') + (e.unit ? ', in ' + e.unit : ''), texts[i].nums[kk] || '', v => { texts[i].nums[kk] = v; }, e.unit)));
+      if (ents && ents.length) ents.forEach((e, kk) => body.appendChild(numBox('exam-num-' + kk, e.label ? 'Answer ' + e.label : 'Final answer', (e.label ? 'Answer ' + e.label : 'Final answer') + (e.unit ? ', in ' + stripTags(e.unit) : ''), texts[i].nums[kk] || '', v => { texts[i].nums[kk] = v; }, e.unit)));
       else if (k === 'wp' && !ents && leadingNumber(q.ans, false)) body.appendChild(numBox('exam-num', 'Final answer, number only (optional)', 'Final numerical answer', texts[i].num, v => { texts[i].num = v; }));
       foot.appendChild(btn('paper-prev', 'Previous', '', () => { i--; drawQ(); })); foot.lastChild.disabled = i === 0;
       foot.appendChild(btn('paper-next', 'Next', '', () => { i++; drawQ(); })); foot.lastChild.disabled = i === n - 1;
@@ -1265,7 +1266,7 @@
             ents.forEach((e, kk) => {
               const typed = String(texts[j].nums[kk] || '').trim(), c = typed ? entryCheck(e, typed) : null;
               if (c && c.valid && c.ok) nOk++;
-              card.appendChild(h('div', { class: 'row', id: 'mk-num-' + j + '-' + kk }, h('span', { class: 'small', text: (e.label ? e.label + ' ' : '') + 'You entered ' + (typed ? typed + (e.unit ? ' ' + e.unit : '') : 'nothing') }),
+              card.appendChild(h('div', { class: 'row', id: 'mk-num-' + j + '-' + kk }, h('span', { class: 'small' }, (e.label ? e.label + ' ' : '') + 'You entered ' + (typed ? typed + (e.unit ? ' ' : '') : 'nothing'), typed && e.unit ? h('span', { html: e.unit }) : null),
                 !typed ? BL.ui.badge('No number entered', 'warn') : !c || !c.valid ? BL.ui.badge('Not a number', 'warn') : BL.ui.badge(c.ok ? 'Matches the quoted answer' : 'Does not match the quoted answer', c.ok ? 'good' : 'bad')));
             });
             numRes.push({ j: j, k: nOk, n: ents.length });
@@ -1283,7 +1284,8 @@
         cards.push(card); wrap.appendChild(card);
       });
       wrap.appendChild(h('div', { class: 'row card pad', style: 'position:sticky;bottom:12px;max-width:860px' }, h('span', { class: 'legend', text: 'Total' }), totalEl, h('span', { class: 'grow' }), btn('exam-finish', 'Finish and record', 'primary', () => {
-        const rows = qs.map((q, j) => { const m = marksOf(q); record(q, gradeOfFraction(marks[j] / m), { score: marks[j] }); return { q: q, got: marks[j], max: m }; });
+        // the score stays the candidate's own; what goes into the question record is capped at "partly" when a number was not right
+        const rows = qs.map((q, j) => { const m = marksOf(q), nr = numRes.find(x => x.j === j); let g = gradeOfFraction(marks[j] / m); if (nr && nr.k < nr.n) g = Math.min(g, 1); record(q, g, { score: marks[j] }); return { q: q, got: marks[j], max: m }; });
         recordPaper(cfg.kind, cfg.title, rows.reduce((a, x) => a + x.got, 0), sumMarks, secs, cfg.tx);
         examSummary(wrap, { title: cfg.title, rows: rows, secs: secs, group: cfg.group, groupName: cfg.groupName, groupLabel: cfg.groupLabel || 'By Key Area', timeText: cfg.timeText, nums: numRes.length ? numRes : null });
       })));
@@ -1295,7 +1297,7 @@
   // ---------- oral-style prompts ----------
   function oral(wrap, cfg) {
     stopAll(); Q.lastItems = cfg.items;
-    const qs = cfg.items, n = qs.length, rows = [], t0 = Date.now(), think = cfg.think === null || cfg.think === undefined ? null : cfg.think;       // think: seconds, or null when untimed
+    const qs = cfg.items, n = qs.length, rows = [], t0 = Date.now(), shortBy = cfg.short > 0 ? cfg.short : 0, think = cfg.think === null || cfg.think === undefined ? null : cfg.think;       // think: seconds, or null when untimed
     let i = 0, clk = null;
     const head = h('div', { class: 'qz-top' }), body = h('div', { class: 'card qz-card stack' });
     BL.clear(wrap); wrap.appendChild(head); wrap.appendChild(body);
@@ -1307,6 +1309,7 @@
       BL.clear(head); BL.clear(body);
       head.appendChild(h('div', { class: 'grow' }, h('div', { class: 'wb-eyebrow legend', text: cfg.title }), h('h3', { id: 'quiz-count', text: 'Prompt ' + (i + 1) + ' of ' + n }), h('div', { class: 'small dim', text: cfg.groupName(cfg.group(q)) })));
       head.appendChild(btn('quiz-quit', 'Leave', 'quiet small', () => menu(wrap), 'close'));
+      if (shortBy) body.appendChild(h('p', { class: 'small muted', id: 'oral-short', text: 'This oral is short: the topics ticked have no more prompts in its categories, so it has ' + n + ' prompts, ' + shortBy + ' fewer than the full ten.' }));
       body.appendChild(h('div', { class: 'legend', text: 'The examiner asks' }));
       body.appendChild(h('p', { class: 'q-stem', html: q.q }));
       const thinkEl = h('b', { class: 'quiz-clock', id: 'oral-clock', text: mmss(think === null ? 0 : think) }), msg = h('span', { class: 'small muted', id: 'oral-msg', text: think === null ? 'Think, then answer aloud in full sentences, as you would to an examiner. There is no time limit; time so far:' : 'Think, then answer aloud in full sentences, as you would to an examiner. Time to think:' });
@@ -1322,7 +1325,9 @@
       if (q.x) after.appendChild(callout2(k === 'sa' ? 'A model answer' : 'Notes', q.x));
       after.appendChild(h('div', { class: 'row' }, btn('oral-next', i === n - 1 ? 'Finish' : 'Next prompt', 'primary', () => {
         const t = boxes.filter(b => b.checked).length, f = list.length ? t / list.length : 0;
-        record(q, gradeOfFraction(f), { score: Math.min(m, Math.round(f * m)) });
+        // no number is typed in an oral, so an item with a number list cannot be recorded as secure from it
+        const ne = k === 'wp' ? numEntries(q) : null;
+        record(q, ne && ne.length ? Math.min(gradeOfFraction(f), 1) : gradeOfFraction(f), { score: Math.min(m, Math.round(f * m)) });
         rows.push({ q: q, got: t, max: list.length });
         i++;
         if (i >= n) { const secs = Math.round((Date.now() - t0) / 1000); recordPaper(cfg.kind, cfg.title, rows.reduce((a, x) => a + x.got, 0), rows.reduce((a, x) => a + x.max, 0), secs, cfg.tx); examSummary(wrap, { title: cfg.title, rows: rows, unit: ' points', secs: secs, group: cfg.group, groupName: cfg.groupName, groupLabel: 'By area', timeText: cfg.timeText }); } else drawQ();

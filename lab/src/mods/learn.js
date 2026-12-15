@@ -461,7 +461,7 @@
           const drawNote = () => {
             BL.clear(noteBox);
             const e = st.a[key] || {}, mk = typeof e.mk === 'number' ? Math.max(0, Math.min(2, Math.round(e.mk))) : null;
-            if (mk !== null) noteBox.appendChild(h('p', { class: 'small', id: 'tut-marked-' + p + '-' + i, text: 'Self-marked as ' + MARK_WORDS[mk] + '. ' + (mk === 0 ? 'It does not count.' : e.sf === true && mk === 2 ? 'Because you looked at the model answer first, it counts as partly.' : mk === 1 ? 'It counts as partly.' : 'It counts as answered.') }));
+            if (mk !== null) noteBox.appendChild(h('p', { class: 'small', id: 'tut-marked-' + p + '-' + i, text: 'Self-marked as ' + MARK_WORDS[mk] + '. ' + (mk === 0 ? 'It does not count.' : (BL.syllabus && BL.syllabus.seenFirst ? BL.syllabus.seenFirst(e) : e.sf === true) && mk === 2 ? 'Because you looked at the model answer first, it counts as partly.' : mk === 1 ? 'It counts as partly.' : 'It counts as answered.') }));
             else if (!st.done && written(e)) noteBox.appendChild(h('p', { class: 'small muted', id: 'tut-note-' + p + '-' + i, text: 'Compare with the model answer to count this answer.' }));
             else if (!st.done && e.shown) noteBox.appendChild(h('p', { class: 'small muted', id: 'tut-note-' + p + '-' + i, text: 'Mark your answer to count it. The mark is your own and is not checked.' }));
           };

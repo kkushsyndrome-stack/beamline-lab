@@ -296,9 +296,16 @@
   // number not yet checked count nothing. The mark is the trainee's own and is not checked.
   const asksOf = s => (s && s.ask ? (Array.isArray(s.ask) ? s.ask : [s.ask]) : []);
   const isNumAsk = a => !!a && a.ans !== undefined && a.ans !== null && isFinite(Number(a.ans));
+  // The model answer was seen first: the trainee pressed "show the model answer without answering" (sf), or an older record holds an
+  // answer that was shown but not written (shown, fewer than 12 letters or digits of text).
+  function seenFirst(e) {
+    if (!e || typeof e !== 'object') return false;
+    if (e.sf === true) return true;
+    return e.shown === true && (String(e.text || '').match(/[\p{L}\p{N}]/gu) || []).length < 12;
+  }
   function writtenMark(e) {            // the mark that counts: 0, 1 or 2 (a mark after the model answer was seen first is at most 1); -1 for none
     const mk = e && typeof e.mk === 'number' && isFinite(e.mk) ? Math.max(0, Math.min(2, Math.round(e.mk))) : -1;
-    return mk >= 0 && e.sf === true ? Math.min(mk, 1) : mk;
+    return mk >= 0 && seenFirst(e) ? Math.min(mk, 1) : mk;
   }
   function askCredit(q, e) {
     if (!q || !e || typeof e !== 'object') return 0;
@@ -328,7 +335,7 @@
   // record (both the saved ones when left out).
   function practicalShare(m, rec, modsRec) {
     const st = rec === undefined ? BL.store.get('tutorials', {}) : rec, p = flagsIn(modsRec === undefined ? prog() : modsRec, m);
-    return practicalOf(tutorialsFor(m), st, id => p.tutorial === true || tutorialDoneIn(st, id, p));
+    return practicalOf(tutorialsFor(m), st, id => tutorialDoneIn(st, id, p));
   }
   // What counts, in one rule (shown on the home page, the module page and the study plan, from PROGRESS_RULE below):
   //   a lesson is read when the trainee scrolls to its end (opening it is only "opened"); a question is secure when the latest
@@ -426,7 +433,7 @@
     return loCache;
   }
 
-  BL.syllabus = { visible: visible, all: allModules, byArea: byArea, flat: flat, orderIn: orderIn, areaName: areaName, tutorialsFor: tutorialsFor, tutorialDone: tutorialDone, askCredit: askCredit, practicalShare: practicalShare, counts: qCounts, questionStats: questionStats, countRecord: countRecord, topicsOf: topicsOf, progressRule: PROGRESS_RULE, overall: overall, loText: id => loMap()[id],
+  BL.syllabus = { visible: visible, all: allModules, byArea: byArea, flat: flat, orderIn: orderIn, areaName: areaName, tutorialsFor: tutorialsFor, tutorialDone: tutorialDone, askCredit: askCredit, seenFirst: seenFirst, practicalShare: practicalShare, counts: qCounts, questionStats: questionStats, countRecord: countRecord, topicsOf: topicsOf, progressRule: PROGRESS_RULE, overall: overall, loText: id => loMap()[id],
     rolesOf: rolesOf, applyRoles: applyRoles, topicServes: topicServes, tutorialRoles: tutorialRoles, tutorialServes: tutorialServes, roleMap: ROLE_MAP, curriculumRoles: curRoles, curriculaFor: curriculaFor };
   BL.alias('role', 'home');
   // Study-plan items (BL.plan, when that section exists): { over: [...], soon: [...] }, not done, for the chosen pathway.
@@ -488,7 +495,7 @@
       }
       const c = countRecord(quiz, qs);
       for (const q of qs) { const v = q.kind === 'sa' ? (quiz.sa || {})[q.id] : q.kind === 'wp' ? (quiz.wp || {})[q.id] : (quiz.seen || {})[q.id]; last = Math.max(last, stamp(v)); }
-      const pr = practicalOf(tuts, tutRec, id => !!(tutFlags[id] && tutFlags[id].tutorial === true) || tutorialDoneIn(tutRec, id, tutFlags[id]));
+      const pr = practicalOf(tuts, tutRec, id => tutorialDoneIn(tutRec, id, tutFlags[id]));
       const pTotal = pr.questions, pSecure = pr.qCredit;
       for (const t of tuts) { const e = tutRec[t.id], rec = isObj(e) && isObj(e.a) ? e.a : {}; for (const x of tutorialAsks(t)) { const r = rec[x.key]; if (isObj(r) && typeof r.mt === 'number') last = Math.max(last, r.mt); } }
       rows.push({ id: l.id, text: str(l.text), area: str(a.title), modules: mods, moduleCount: es.length, read: read, attempted: c.attempted, secure: c.secure, total: c.total, practicalSecure: pSecure, practicalTotal: pTotal, last: last ? isoDate(last) : '' });

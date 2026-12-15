@@ -1094,7 +1094,7 @@
     { id: 'electrons', title: 'Electron monitor units, cut-out factor, effective SSD' }, { id: 'cobalt', title: 'Cobalt-60 decay and treatment time' }, { id: 'practice', title: 'Practice problems with worked solutions' }, { id: 'check', title: 'Independent check of a plan MU' }]);
   // Starting a mission puts the page back to its own set-up: every saved setting returns to the page's default (the preset is applied when the
   // page is entered again), the practice tally and the problem number are kept (they are a record, not a setting), the run of correct practice
-  // answers starts again, and the "keep my data" switch goes off when no data of the trainee's own is loaded (loaded data is never discarded).
+  // answers starts again, and the "keep my data" switch goes off only when nothing is kept for it (kept or loaded data is never discarded).
   if (BL.missions && BL.missions.on) BL.missions.on(ev => {
     if (!ev || ev.type !== 'start' || !ev.mission || ev.mission.section !== 'mu') return;
     const old = BL.store.get(SK, {}) || {}, fresh = JSON.parse(JSON.stringify(DEF));
@@ -1102,7 +1102,9 @@
     if (isFinite(+old.prSeed) && +old.prSeed > 0) fresh.prSeed = +old.prSeed;
     try { BL.store.set(SK, fresh); } catch (e) { /* storage may be unavailable */ }
     STREAK.n = 0; STREAK.lv = 9;
-    if (!MINE.book && MINE.keep) { MINE.keep = false; if (BL.importer && BL.importer.forget) { try { BL.importer.forget('mu-mine'); } catch (e) { /* nothing kept */ } } }
+    // kept data is never discarded: the switch goes off only when the importer holds no rows for it (an empty record is dropped)
+    if (!MINE.book && MINE.keep) { let r = null; try { r = BL.importer && BL.importer.recall ? BL.importer.recall('mu-mine') : null; } catch (e) { r = null; }
+      if (!(r && ((r.depthRows || []).length || (r.factorRows || []).length))) { MINE.keep = false; if (r && BL.importer.forget) { try { BL.importer.forget('mu-mine'); } catch (e) { /* an empty record only */ } } } }
   });
   BL.addRefs({ tg71: { kind: 'report', cite: 'Gibbons J P et al. (2014). Monitor unit calculations for external photon and electron beams: report of the AAPM Therapy Physics Committee Task Group No. 71. Medical Physics 41, 031501.' } });
   if (!BL.REFS.tg114) BL.addRefs({ tg114: { kind: 'report', cite: 'Stern R L et al. (2011). Verification of monitor unit calculations for non-IMRT clinical radiotherapy: report of AAPM Task Group 114. Medical Physics 38, 504-530.' } });
