@@ -1,0 +1,5 @@
+# command: node validation/runs/2026-12-15/d19/brachy_gen_on.mjs on i125:6e6 pd103:6e6 > validation/runs/2026-12-15/d19/gen_on.json
+# date: 2026-12-15T07:20:43Z  node v24.19.0  commit 1ebd0b5 with uncommitted change; src/engine.js sha256 838fbbde8c1764d284abbd705ef00e23f484723012b8022ef2261af6856825f1
+engine options {"boundIncoh":true}, water Compton share at 0.03 MeV 0.48683
+i125 done
+pd103 done
