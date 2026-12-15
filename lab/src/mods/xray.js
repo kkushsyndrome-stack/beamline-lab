@@ -654,7 +654,6 @@
   const presetSetOf = id => Object.assign({}, (PRESETS.find(p => p.id === id) || { set: {} }).set);
   const refCache = {};
   const refOf = (key, fn) => (refCache[key] || (refCache[key] = fn()));
-  const tryLine = t => h('div', { class: 'wb-stage-foot', id: 'xray-try' }, h('b', { text: 'Try this: ' }), t);
 
   const TABS = [['tube', 'Tube and spectrum'], ['radio', 'Projection radiography'], ['fluoro', 'Fluoroscopy'], ['mammo', 'Mammography'], ['ct', 'CT dosimetry']];
   const TITLES = { tube: 'Tube and spectrum', radio: 'Projection radiography chain', fluoro: 'Fluoroscopy and interventional dose', mammo: 'Mammography dose', ct: 'CT dosimetry' };
@@ -871,14 +870,14 @@
     wb.stage.appendChild(canvas);
     let heelPts = [], phase = 0;
     const st = ui.stage(canvas, { world: { x0: 0, x1: 100, y0: 0, y1: 68 }, aspect: 0.68, minH: 250, maxH: 480, zoom: false, draw(c, s) { drawTube(c, s, P, heelPts, phase); } });
-    // the electrons flow while the picture is on screen (never under reduced motion)
-    if (!ui.reduced() && typeof IntersectionObserver !== 'undefined') {
-      let vis = true, raf = 0;
+    // the electrons flow while the picture is on screen; st.loop does not run under reduced motion or the pause button (one still frame is drawn)
+    if (typeof IntersectionObserver !== 'undefined' && st.loop) {
+      let vis = true;
       const io = new IntersectionObserver(es => { vis = !!(es[0] && es[0].isIntersecting); }); io.observe(canvas);
-      const tick = t => { if (T.dead) return; if (vis && !document.hidden) { phase = (t / 1600) % 1; st.redraw(); } raf = requestAnimationFrame(tick); };
-      raf = requestAnimationFrame(tick); T.offs.push(() => { cancelAnimationFrame(raf); io.disconnect(); });
+      const stop = st.loop(t => { if (vis) { phase = (t / 1600) % 1; st.redraw(); } });
+      T.offs.push(() => { stop(); io.disconnect(); });
     }
-    wb.stageEl.appendChild(tryLine('press the button to put 0.2 mm of copper in the beam and watch the half-value layer jump while the output falls. Schematic, not to scale.'));
+    BL.calmL2.hint(wb, 'xray-try', 'press the button to put 0.2 mm of copper in the beam and watch the half-value layer jump while the output falls. Schematic, not to scale.');
     const tryBtn = ui.button({ id: 'xray-tube-try', label: 'Add 0.2 mm copper', icon: 'layers', kind: 'primary', onClick: () => {
       const on = P.fm === 'copper' && P.ft > 0;
       fmS.set(on ? 'none' : 'copper', true); ftS.set(on ? 0 : 0.2, true); tryBtn.setLabel(on ? 'Add 0.2 mm copper' : 'Take the copper out');
@@ -1034,8 +1033,8 @@
     const reseed = ui.button({ id: 'xray-radio-reseed', label: 'New noise', icon: 'reset', kind: 'quiet', size: 'small', onClick: () => { S.seed++; calc(); } });
     wb.toolbar.appendChild(reseed);
     const tryR = ui.button({ id: 'xray-radio-try', label: 'Try a large patient', icon: 'play', kind: 'primary', onClick: () => { const on = P.habitus === 'large'; habS.set(on ? 'average' : 'large', true); tryR.setLabel(on ? 'Try a large patient' : 'Back to average'); } });
-    wb.toolbar.insertBefore(tryR, reseed);
-    wb.stageEl.appendChild(tryLine('press the button and watch the exposure control raise the mAs for a larger patient while the exposure index stays on target. Chambers outlined in yellow are the ones it reads.'));
+    wb.toolbar.insertBefore(tryR, reseed); BL.calmL2.more(wb, 'xray-radio', [reseed]);
+    BL.calmL2.hint(wb, 'xray-try', 'press the button and watch the exposure control raise the mAs for a larger patient while the exposure index stays on target. Chambers outlined in yellow are the ones it reads.');
 
     const canvas = h('canvas', { id: 'xray-radio-canvas', role: 'img', 'aria-label': 'Simulated radiograph' });
     wb.stage.appendChild(canvas);
@@ -1156,7 +1155,7 @@
     ]));
     const spread = P.n >= 5 && P.step >= 20;
     wb.toolbar.appendChild(ui.button({ id: 'xray-fl-try', label: spread ? 'Back to one view' : 'Spread over five views', icon: 'play', kind: 'primary', onClick: () => { Object.assign(P, spread ? { n: 1, step: 0, zstep: 0 } : { n: 5, step: 20, zstep: 3 }); switchTab('fluoro', true); } }));
-    wb.stageEl.appendChild(tryLine('press the button to share the same procedure between five beam directions and watch the peak on the skin map fall. The ringed patch is the peak.'));
+    BL.calmL2.hint(wb, 'xray-try', 'press the button to share the same procedure between five beam directions and watch the peak on the skin map fall. The ringed patch is the peak.');
     // the skin dose map
     const canvas = h('canvas', { id: 'xray-fl-canvas', role: 'img', 'aria-label': 'Skin dose map' });
     wb.stage.appendChild(canvas);
@@ -1226,7 +1225,7 @@
     ]));
     const runBtn = ui.button({ id: 'xray-mm-run', label: 'Add scatter from the engine', icon: 'play', kind: 'primary', onClick: () => runMC() });
     wb.toolbar.appendChild(runBtn);
-    wb.stageEl.appendChild(tryLine('change the target and filter to tungsten and silver at the same kV and read the dose in the table of combinations, or press the button to add the scatter inside the breast from the Monte Carlo engine.'));
+    BL.calmL2.hint(wb, 'xray-try', 'change the target and filter to tungsten and silver at the same kV and read the dose in the table of combinations, or press the button to add the scatter inside the breast from the Monte Carlo engine.');
     const prog = h('span', { class: 'small', id: 'xray-mm-prog', style: 'margin-left:8px;color:var(--screen-dim)' });
     wb.toolbar.appendChild(prog);
     const canvas = h('canvas', { id: 'xray-mm-canvas', role: 'img', 'aria-label': 'Compressed breast between the paddle and the detector' });
@@ -1347,7 +1346,7 @@
     ]));
     const scanBtn = ui.button({ id: 'xray-ct-scan', label: 'Scan a phantom with the CT simulator', icon: 'scan', kind: 'primary', onClick: () => scanNow() });
     wb.toolbar.appendChild(scanBtn);
-    wb.stageEl.appendChild(tryLine('press the button to scan a phantom with the CT simulator and compare the size-specific dose with CTDIvol; or lower the tube potential and watch the DLP fall at the same effective mAs.'));
+    BL.calmL2.hint(wb, 'xray-try', 'press the button to scan a phantom with the CT simulator and compare the size-specific dose with CTDIvol; or lower the tube potential and watch the DLP fall at the same effective mAs.');
     const prog = h('span', { class: 'small', id: 'xray-ct-prog', style: 'margin-left:8px;color:var(--screen-dim)' }); wb.toolbar.appendChild(prog);
     const canvas = h('canvas', { id: 'xray-ct-canvas', role: 'img', 'aria-label': 'CTDI phantom cross-section' }); wb.stage.appendChild(canvas);
     let res = null, rd = null;
@@ -1457,12 +1456,14 @@
     BL.clear(holder);
     const items = PRESETS.filter(p => p.tab === S.tab).map(p => ({ id: p.id, title: p.title }));
     const wb = ui.workbench({ id: 'xray-' + S.tab, eyebrow: 'Imaging lab', title: TITLES[S.tab], purpose: PURPOSE[S.tab], presets: { view: 'xray', items: items, current: S.preset }, limits: LIMITS[S.tab], about: ABOUT[S.tab].map(t => h('p', { text: t })) });
+    BL.calmL2.setup(wb, { fold: true, announce: true });
     holder.appendChild(wb.root);
     // the page head first, then the tabs: the tab strip moves under the head of whichever page is open
     const bodyEl = Array.from(wb.root.children).find(c => String(c.className || '').split(' ').indexOf('wb-body') >= 0);
     if (tabsBox && bodyEl) wb.root.insertBefore(tabsBox, bodyEl);
     cur = BUILD[S.tab](wb);
     if (tabsEl) tabsEl.value = S.tab;
+    { const ps = S.preset && PRESETS.find(x => x.id === S.preset); if (ps && BL.calmL2 && BL.calmL2.reveal) setTimeout(() => BL.calmL2.reveal(Object.keys(ps.set).map(k => 'xray-' + ps.tab + '-' + k), { scroll: false }), 0); }   // a set-up opens the groups holding the controls it sets
   }
   function switchTab(tab, force) { if (!force && tab === S.tab && cur) return; S.tab = tab; S.preset = null; build(); }
   function loadPreset(p) {

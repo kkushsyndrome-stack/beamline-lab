@@ -1469,7 +1469,7 @@
       if (stop) stop();
       const set = MCS.setup({ field: o.field }), gen = MCS.run(set, { total: o.total, seed: o.seed, nb: o.nb }), t0 = performance.now(); let n = 0;
       busy(true, 'Running...');
-      stop = drive(gen, v => { stop = null; o.res = v; busy(false, 'Done: ' + fmt.count(v.N) + ' histories in ' + fmt.fix((performance.now() - t0) / 1000, 1) + ' s.'); prog.firstChild.style.width = '100%'; draw(); },
+      stop = drive(gen, v => { stop = null; o.res = v; busy(false, 'Done: ' + fmt.count(v.N) + ' histories in ' + fmt.fix((performance.now() - t0) / 1000, 1) + ' s.'); BL.calmL2.say(stat.textContent); prog.firstChild.style.width = '100%'; draw(); },
         r => { if (!r.done) { n = r.value; prog.firstChild.style.width = (100 * n / o.total).toFixed(1) + '%'; stat.textContent = 'Running: ' + fmt.count(n) + ' of ' + fmt.count(o.total) + ' histories'; } });
     }
     function draw() {
@@ -1645,8 +1645,6 @@
 
   BL.addStyle('uncert', `
     .un-in td { vertical-align: middle; padding: 4px 6px; } .un-in .input { min-height: 30px; padding: 3px 7px; }
-    .un-try { margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--tint); border-radius: 0 var(--r-s) var(--r-s) 0; font-size: var(--t-s); color: var(--ink-2); }
-    .un-try b { color: var(--ink); font-family: var(--font-d); }
     .un-bar { flex: 1; height: 10px; background: var(--well); border-radius: 5px; overflow: hidden; } .un-bar i { display: block; height: 100%; background: var(--accent); }
     .un-prog { height: 8px; background: var(--well); border-radius: 4px; overflow: hidden; } .un-prog i { display: block; height: 100%; background: var(--accent); width: 0; }
     .readouts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 16px; }
@@ -1662,10 +1660,13 @@
       W3.add(MISSIONS);
       // the page head first, then the page tabs (BL.ui.tabs, the same ids as before: un-tab-<page>), then a one-line start
       const tabs = BL.ui.tabs({ id: 'un-tab', label: 'Topics', items: TABS.map(t => [t[0], SHORT[t[0]] || t[1]]), value: cur, onChange: v => BL.go('uncert-' + v) });
-      root.appendChild(h('div', { class: 'wrap stack' },
-        h('header', { class: 'wb-head' }, h('div', { class: 'wb-head-main' }, h('div', { class: 'wb-eyebrow', text: 'Reference' }), h('div', { class: 'wb-title-row' }, h('h1', { class: 'wb-title', id: 'un-title', text: 'Uncertainty and statistics' })), h('p', { class: 'wb-purpose', id: 'un-purpose', text: HEAD[cur] }))),
-        h('div', null, tabs, h('p', { class: 'un-try', id: 'un-try' }, h('b', { text: 'Try this: ' }), h('span', { text: TRY[cur] || '' }))),
-        body));
+      const C = BL.calmL2, tryLine = C.line('un-try').say(TRY[cur] || '');
+      const page = h('div', { class: 'wrap stack' },
+        h('header', { class: 'wb-head' }, h('div', { class: 'wb-head-main' }, h('div', { class: 'wb-eyebrow', text: 'Reference' }), h('div', { class: 'wb-title-row' }, h('h1', { class: 'wb-title', id: 'un-title', text: 'Uncertainty and statistics' })), C.purposeRow('un-purpose', HEAD[cur]))),
+        h('div', null, tabs, tryLine),
+        body);
+      C.setup({ root: page });
+      root.appendChild(page);
       cleanup = tab[2](body) || null;
     },
     leave() { if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } } cleanup = null; },

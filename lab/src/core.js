@@ -144,10 +144,12 @@
   });
 
   // ---------- toasts ----------
+  // One announcement: the visible #toasts box is not a live region (page.html), the one status region (BL.ui.announce) says it.
   BL.toast = function (msg, ms) {
     const t = h('div', { class: 'toast', text: msg });
     BL.$('toasts').appendChild(t);
     setTimeout(() => t.remove(), ms > 0 ? ms : 2600);
+    try { if (BL.ui && BL.ui.announce) BL.ui.announce(msg); } catch (e) { /* the toast is still on screen */ }
   };
   // Save a generated file (text or Blob) on an explicit click. A host page that offers its own save service sets
   // window.BL_HOST.save(filename, data), which returns true when saved and undefined when it cannot help (and may throw
@@ -492,19 +494,99 @@
           : own ? h('li', { class: 'crumb-sec' }, h('span', { 'aria-current': 'page', text: own })) : null));
     }
   }
-  // Every page change goes through BL.swapView(fn): the one place where an animated page transition can be added later
-  // (for example with document.startViewTransition, off under reduced motion). It must call fn exactly once, at once or
-  // later; fn leaves the old view, builds the new one and scrolls to the top.
-  BL.swapView = function (fn) { fn(); };
+  // Every page change goes through BL.swapView(fn): the one place where the animated page change lives. fn leaves the old view,
+  // builds the new one and scrolls to the top; it is called exactly once per change, at once or a frame later. The change is
+  // animated with document.startViewTransition only when the browser has it, motion is not reduced and not paused (the system
+  // setting, the program's setting or the "Pause motion" button: BL.ui.motionPaused), it is not the first page, the document
+  // is visible, no other change is animating and the previous build took under SLOW_MS (the page is frozen while fn runs, so
+  // after a slow build the next change is not animated: the time is measured, not guessed). A change that arrives while one is
+  // animating skips it and runs at once; the browser still calls the skipped change's callback, so that one is marked done
+  // first and never builds a second time. Only the shell's content area is named
+  // (view-transition-name on #view, while a change runs): the stage and its canvas are not. BL.swapStats = { last, max, count }
+  // is the time fn took (ms) for the last change, the longest, and the number of changes.
+  const SLOW_MS = 150;
+  const swap = { shown: false, busy: null, slow: false, cancel: null };
+  BL.swapStats = { last: 0, max: 0, count: 0 };
+  BL.swapView = function (fn) {
+    let called = false;
+    const run = () => {
+      if (called) return; called = true;
+      const t0 = performance.now();
+      try { fn(); } finally {
+        const dt = performance.now() - t0, st = BL.swapStats;
+        st.last = dt; st.count++; if (dt > st.max) st.max = dt; swap.slow = dt > SLOW_MS;
+      }
+    };
+    const first = !swap.shown; swap.shown = true;
+    if (swap.busy) {
+      if (swap.cancel) { try { swap.cancel(); } catch (e) { /* ignore */ } }          // the old change is done: a browser that calls its callback after the skip finds nothing to do
+      try { swap.busy.skipTransition(); } catch (e) { /* the old change is over either way */ }
+      swap.busy = null; swap.cancel = null; run(); return;
+    }
+    let animate = false;
+    try {
+      const still = BL.ui ? (BL.ui.motionPaused ? BL.ui.motionPaused() : BL.ui.reduced ? BL.ui.reduced() : false) : false;
+      animate = !first && !swap.slow && typeof document.startViewTransition === 'function' && document.visibilityState !== 'hidden' && !still;
+    } catch (e) { animate = false; }
+    if (!animate) { run(); return; }
+    const root = document.documentElement;
+    let vt = null;
+    const over = () => { if (swap.busy === vt) { swap.busy = null; swap.cancel = null; } try { root.classList.remove('vt-page'); } catch (e) { /* the class only names the view */ } };
+    try {
+      root.classList.add('vt-page');
+      vt = document.startViewTransition(run);
+      swap.busy = vt; swap.cancel = () => { called = true; };
+      if (vt && vt.finished && vt.finished.then) vt.finished.then(over, over); else over();
+      if (vt && vt.ready && vt.ready.catch) vt.ready.catch(() => { /* a skipped change rejects ready: that is not a fault */ });
+      if (vt && vt.updateCallbackDone && vt.updateCallbackDone.catch) vt.updateCallbackDone.catch(() => { /* fn's own errors are shown by the page */ });
+      setTimeout(() => { if (!called) { try { vt.skipTransition(); } catch (e) { /* ignore */ } run(); } }, 500);     // a browser that never calls back still gets its page
+    } catch (e) { over(); run(); }
+  };
+  // The focus and the announcement after a page is built (WCAG 2.4.3 and 4.1.3). A new section moves the focus to the page's
+  // h1 (tabindex -1, no ring unless :focus-visible) and says "<Title>, page loaded" once. A change inside the same section
+  // keeps the focus on the control it was on when that control (found again by id) is still there: a set-up says
+  // "Set-up: <title>", any other sub-page (the tabs of mrphys or about, a tutorial) says only its title, so a keyboard user
+  // moving along a tab list stays on the tab. The first page does neither.
+  let lastShown = null;
+  function focusState() {
+    const a = document.activeElement, v = BL.$('view');
+    if (!a || a === document.body || !v || !v.contains(a)) return null;
+    const up = a.parentNode && a.parentNode.closest ? a.parentNode.closest('[id]') : null;
+    return { id: a.id || '', parent: up && up !== v ? up.id : '' };
+  }
+  function focusView(root) {
+    const head = root.querySelector('h1'), t = head || root;
+    try { if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); } catch (e) { /* the page is open anyway */ }
+  }
+  function pageArrived(r, prev, keep, root) {
+    if (!prev) return;
+    const say = text => { try { if (BL.ui && BL.ui.announce) BL.ui.announce(text); } catch (e) { /* the announcement is a convenience */ } };
+    if (prev.name === r.name && prev.arg === r.arg) { if (!root.contains(document.activeElement)) focusView(root); return; }
+    const parts = pageParts(r, root), presets = BL.PRESETS && BL.PRESETS[r.name];
+    const isPreset = prev.name === r.name && presets && (!r.arg || presets.some(x => x && x.id === r.arg));
+    if (prev.name === r.name) {
+      let el = keep && keep.id ? document.getElementById(keep.id) : null;
+      if (!el && isPreset && keep && keep.parent) { const p = document.getElementById(keep.parent); el = p && p.querySelector ? p.querySelector('button, a[href], [tabindex="0"]') : null; }
+      if (el && root.contains(el)) {
+        try { el.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+        say((isPreset ? 'Set-up: ' : '') + parts[parts.length - 1]);
+        return;
+      }
+      if (isPreset) { say('Set-up: ' + parts[parts.length - 1]); return; }
+    }
+    focusView(root);
+    say(parts.join(', ') + ', page loaded');
+  }
   function navigate() { BL.swapView(showRoute); }
   function showRoute() {
-    const r = parseHash(), view = BL.views[r.name];
+    const r = parseHash(), view = BL.views[r.name], keep = focusState();
     if (current && current.leave) { try { current.leave(); } catch (e) { console.error(e); } }
     current = view;
     try { document.documentElement.setAttribute('data-route', r.name); } catch (e) { /* the attribute only styles the shell */ }
     drawNav(ALIAS[r.name] || r.name);
     const root = clear(BL.$('view'));
     BL.navSeq++;
+    try { if (BL.ui && BL.ui.pageChanged) BL.ui.pageChanged(); } catch (e) { /* the pause button is a convenience */ }
     try { view.enter(root, r.arg); try { notePlace(r); } catch (e2) { /* the list of places is a convenience */ } }
     catch (e) {
       console.error(e);
@@ -513,10 +595,12 @@
     }
     try { document.title = pageTitle(r, root); } catch (e) { /* the title is a convenience */ }
     window.scrollTo(0, 0);
+    const prev = lastShown; lastShown = { name: r.name, arg: r.arg };
+    try { pageArrived(r, prev, keep, root); } catch (e) { /* focus and announcement are conveniences */ }
   }
   // The window title names the page: "Section, set-up | Beamline Lab" (the set-up, module, tutorial or other sub-page from
   // the registries, else the page's own heading).
-  function pageTitle(r, root) {
+  function pageParts(r, root) {
     const sec = sections.find(s => s.id === r.name), head = root && root.querySelector ? root.querySelector('h1') : null;
     const headText = head ? String(head.textContent || '').replace(/\s+/g, ' ').trim() : '';
     const first = sec ? sec.title : r.name === 'home' ? 'Home' : (BL.views[r.name] && BL.views[r.name].title) || headText || r.name.charAt(0).toUpperCase() + r.name.slice(1);
@@ -526,8 +610,14 @@
       sub = find(BL.PRESETS && BL.PRESETS[r.name]) || (r.name === 'module' ? find(BL.MODULES) : r.name === 'tutorial' ? find(BL.TUTORIALS) : r.name === 'assignment' ? find(BL.ASSIGNMENTS) : r.name === 'bench' ? find(BL.SCENES) : '') || headText;
     }
     const parts = [first]; if (sub && sub !== first) parts.push(sub);
-    return parts.join(', ') + ' | Beamline Lab';
+    return parts;
   }
+  function pageTitle(r, root) { return pageParts(r, root).join(', ') + ' | Beamline Lab'; }
+  // The name of the page being built, as the window title will give it ("Section, set-up"), for a canvas whose maker gave it
+  // no name of its own (BL.ui.stage and BL.Chart use it: "<page name> picture"). Safe to call while the page is still being built.
+  BL.pageName = function () {
+    try { return pageParts(parseHash(), BL.$('view')).join(', '); } catch (e) { return 'This page'; }
+  };
   BL.route = () => parseHash();
   BL.go = function (name) { if (location.hash === '#' + name) navigate(); else location.hash = name; };
   BL.start = function () {
@@ -591,6 +681,9 @@
     return d > 0 ? a[k] + (x - a[0]) / d * (b[k] - a[k]) : a[k];
   }
   const csvCell = v => { const s = typeof v === 'number' ? (isFinite(v) ? String(+v.toPrecision(7)) : '') : String(v === undefined || v === null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const plainCell = v => (typeof v === 'number' ? (isFinite(v) ? String(+v.toPrecision(7)) : '') : String(v === undefined || v === null ? '' : v));
+  const TABLE_ROWS = 1000;
+  let chartSeq = 0;
   class Chart {
     constructor(el, opts) {
       const o = opts || {};
@@ -601,17 +694,21 @@
       this.legend = h('div', { class: 'chart-legend', role: 'group', 'aria-label': 'Series: press to hide or show' });
       this.tools = h('div', { class: 'chart-tools' });
       this.top = h('div', { class: 'chart-top' }, this.legend, this.tools);
-      this.canvas = h('canvas', { role: 'img', tabindex: '0' });
+      this.canvas = h('canvas', { role: 'img', tabindex: '0', 'aria-label': (o.label || (BL.pageName ? BL.pageName() : 'This page') + ' chart') });   // a name from the start; draw() replaces it with the summary
       this.tip = h('div', { class: 'chart-tip', hidden: true });
-      this.live = h('div', { class: 'sr', 'aria-live': 'polite' });
-      el.appendChild(this.top); el.appendChild(this.canvas); el.appendChild(this.tip); el.appendChild(this.live);
+      this.live = h('div', { class: 'sr', 'aria-hidden': 'true' });          // the last thing said (zoom, keyboard readout); it is spoken through BL.ui.announce, the one status region
+      this.sum = h('p', { class: 'sr chart-summary', id: 'chart-sum-' + (++chartSeq) });
+      this.canvas.setAttribute('aria-describedby', this.sum.id); this.baseLabel = o.label || (BL.pageName ? BL.pageName() : 'This page') + ' chart'; this.sumStale = true;
+      this.tableBox = h('div', { class: 'chart-table-wrap', role: 'region', tabindex: '0', 'aria-label': 'Chart data as a table', hidden: true });
+      el.appendChild(this.top); el.appendChild(this.canvas); el.appendChild(this.sum); el.appendChild(this.tip); el.appendChild(this.live); el.appendChild(this.tableBox);
       this.spec = null; this.hover = null; this.hidden = new Set(); this.zoomX = null; this.sel = null; this.geo = null; this.dead = false;
       const icon = n => (BL.ui && BL.ui.icon ? BL.ui.icon(n, { size: 15 }) : null);
       this.resetBtn = h('button', { type: 'button', class: 'btn small quiet', hidden: true, title: 'Show the whole x range again (or double-click the chart)', on: { click: () => this.resetZoom() } }, icon('fit'), 'Reset zoom');
       this.menuBtn = h('button', { type: 'button', class: 'btn small quiet icon-only', 'aria-label': 'Export this chart', title: 'Export: copy the data as CSV or save a picture', 'aria-haspopup': 'menu', 'aria-expanded': 'false', on: { click: ev => { ev.stopPropagation(); this.toggleMenu(); } } }, icon('download') || '⋯');
       this.menu = h('div', { class: 'chart-menu', role: 'menu', hidden: true },
         h('button', { type: 'button', role: 'menuitem', on: { click: () => { this.toggleMenu(false); BL.copy(this.csv(), 'Copied the chart data as CSV: paste it into a spreadsheet'); } } }, icon('copy'), 'Copy data as CSV'),
-        h('button', { type: 'button', role: 'menuitem', on: { click: () => { this.toggleMenu(false); this.downloadPNG(); } } }, icon('image'), 'Download as PNG'));
+        h('button', { type: 'button', role: 'menuitem', on: { click: () => { this.toggleMenu(false); this.downloadPNG(); } } }, icon('image'), 'Download as PNG'),
+        this.tableItem = h('button', { type: 'button', role: 'menuitem', 'data-chart-table': '', on: { click: () => { this.toggleMenu(false); this.showTable(this.tableBox.hidden); try { this.menuBtn.focus(); } catch (e) { /* ignore */ } } } }, icon('table'), 'Show the data as a table'));
       this.tools.appendChild(this.resetBtn); this.tools.appendChild(this.menuBtn); this.el.appendChild(this.menu);
       this.closeMenu = ev => { if (!this.menu.hidden && !this.menu.contains(ev.target) && ev.target !== this.menuBtn) this.toggleMenu(false); };
       this.menu.addEventListener('keydown', ev => { if (ev.key === 'Escape') { this.toggleMenu(false); this.menuBtn.focus(); } });
@@ -636,14 +733,21 @@
         const k = ev.key, step = g.pw * (ev.shiftKey ? 0.1 : 0.02);
         let x = this.hover ? this.hover[0] : g.L + g.pw / 2;
         if (k === 'ArrowRight') x += step; else if (k === 'ArrowLeft') x -= step; else if (k === 'Home') x = g.L; else if (k === 'End') x = g.L + g.pw;
-        else if (k === 'Escape') { this.hover = null; this.draw(); return; } else return;
+        else if (k === 'Escape') { this.hover = null; this.draw(); return; }
+        else if ((k === '+' || k === '=' || k === '-' || k === '_' || k === '0') && !(ev.ctrlKey || ev.metaKey || ev.altKey)) {       // keyboard zoom about the crosshair (Ctrl with these keys is the browser's own zoom)
+          ev.preventDefault();
+          if (k === '0') this.resetZoom(); else this.zoomBy(k === '-' || k === '_' ? 1.6 : 1 / 1.6, x);
+          return;
+        } else return;
         ev.preventDefault(); x = Math.max(g.L, Math.min(g.L + g.pw, x));
         this.hover = [x, g.T + g.ph * 0.35]; this.keyX = true; this.draw();
       });
       can.addEventListener('blur', () => { if (this.keyX) { this.hover = null; this.keyX = null; this.draw(); } });
     }
-    destroy() { this.dead = true; this.off(); if (this.ro) this.ro.disconnect(); if (this.roFrame) { cancelAnimationFrame(this.roFrame); this.roFrame = 0; } document.removeEventListener('pointerdown', this.closeMenu); }
-    set(spec) { this.spec = spec; this.dirty = true; if (this.zoomX && spec && spec.keepZoom === false) this.zoomX = null; this.drawLegend(); this.draw(); }
+    destroy() { this.dead = true; clearTimeout(this.tableT); this.tableT = 0; this.off(); if (this.ro) this.ro.disconnect(); if (this.roFrame) { cancelAnimationFrame(this.roFrame); this.roFrame = 0; } document.removeEventListener('pointerdown', this.closeMenu); }
+    // what the chart tells a listener (zoom, the keyboard crosshair): kept in this.live and said through the one status region
+    say(text) { this.live.textContent = text; try { if (BL.ui && BL.ui.announce) BL.ui.announce(text); } catch (e) { /* the text is still in this.live */ } }
+    set(spec) { this.spec = spec; this.dirty = true; this.sumStale = true; if (this.zoomX && spec && spec.keepZoom === false) this.zoomX = null; this.drawLegend(); this.refreshTable(); this.draw(); }
     col(c) { const t = c || '--s1'; return BL.css(this.screen && /^--s[1-4]$/.test(t) ? '--ss' + t.slice(3) : t) || t; }
     visible(list) { return (list || []).filter(s => !(s.name && this.hidden.has(s.name))); }
     drawLegend() {
@@ -656,7 +760,7 @@
         i.style.background = x.dash ? 'repeating-linear-gradient(90deg,' + c + ' 0 4px,transparent 4px 7px)' : c;
         if (x.markers) { i.style.height = '7px'; i.style.width = '7px'; i.style.borderRadius = '50%'; }
         const on = !this.hidden.has(x.name);
-        this.legend.appendChild(h('button', { type: 'button', 'aria-pressed': String(on), title: (on ? 'Hide ' : 'Show ') + x.name, on: { click: () => { if (this.hidden.has(x.name)) this.hidden.delete(x.name); else this.hidden.add(x.name); this.dirty = true; this.drawLegend(); this.draw(); } } }, i, x.name));
+        this.legend.appendChild(h('button', { type: 'button', 'aria-pressed': String(on), title: (on ? 'Hide ' : 'Show ') + x.name, on: { click: () => { if (this.hidden.has(x.name)) this.hidden.delete(x.name); else this.hidden.add(x.name); this.dirty = true; this.sumStale = true; this.drawLegend(); this.refreshTable(); this.draw(); } } }, i, x.name));
       }
     }
     toggleMenu(on) {
@@ -668,23 +772,92 @@
       const g = this.geo; if (!g) return;
       const inv = px => { const f = Math.max(0, Math.min(1, (px - g.L) / g.pw)); return g.lx ? g.x0 * Math.pow(g.x1 / g.x0, f) : g.x0 + f * (g.x1 - g.x0); };
       const a = inv(Math.min(pa, pb)), b = inv(Math.max(pa, pb));
-      if (b > a) { this.zoomX = [a, b]; this.resetBtn.hidden = false; this.dirty = true; }
+      if (b > a) { this.zoomX = [a, b]; this.resetBtn.hidden = false; this.dirty = true; this.sumStale = true; }
       this.draw();
     }
-    resetZoom() { if (!this.zoomX) return; this.zoomX = null; this.resetBtn.hidden = true; this.dirty = true; this.draw(); }
-    // the data of the visible series as CSV: one x column when the series share their x values, otherwise x and y per series
-    csv() {
-      const spec = this.spec; if (!spec) return '';
+    resetZoom() { if (!this.zoomX) return; this.zoomX = null; this.resetBtn.hidden = true; this.dirty = true; this.sumStale = true; this.draw(); this.say('Zoom reset: the whole x range is shown'); }
+    // zoom about a pixel (the crosshair): f below 1 zooms in, above 1 out; zooming out past the whole range resets
+    zoomBy(f, px) {
+      const g = this.geo; if (!g || !g.ok) return;
+      const xp = px === undefined || px === null ? g.L + g.pw / 2 : px, full = this.fullX;
+      const frac = Math.max(0, Math.min(1, (xp - g.L) / g.pw)), c = g.lx ? g.x0 * Math.pow(g.x1 / g.x0, frac) : g.x0 + frac * (g.x1 - g.x0);
+      let a, b;
+      if (g.lx) { a = c * Math.pow(g.x0 / c, f); b = c * Math.pow(g.x1 / c, f); } else { a = c - (c - g.x0) * f; b = c + (g.x1 - c) * f; }
+      if (full && (g.lx ? a <= full[0] * 1.0001 && b >= full[1] / 1.0001 : a <= full[0] + (full[1] - full[0]) * 1e-4 && b >= full[1] - (full[1] - full[0]) * 1e-4)) { this.resetZoom(); return; }
+      if (full) { a = Math.max(a, full[0]); b = Math.min(b, full[1]); }
+      if (!(b > a) || (full && (g.lx ? b / a < 1.002 : b - a < (full[1] - full[0]) * 1e-3))) return;          // no deeper than a thousandth of the range
+      this.zoomX = [a, b]; this.resetBtn.hidden = false; this.dirty = true; this.sumStale = true; this.draw();
+      const X = this.spec.x || {}, u = X.unit ? (X.unit === '%' ? '%' : ' ' + X.unit) : '';
+      this.say('Zoomed: ' + (X.name || X.label || 'x') + ' from ' + fmt.sig(a, 4) + ' to ' + fmt.sig(b, 4) + u);
+    }
+    // the rows of the data of the visible series (what the CSV and the table both show): one x column when the series share
+    // their x values, otherwise series, x and value per row
+    rows() {
+      const spec = this.spec; if (!spec) return null;
       const X = spec.x || {}, Y = spec.y || {}, xn = (X.name || X.label || 'x') + (X.unit ? ' (' + X.unit + ')' : ''), list = this.visible(spec.series).filter(s => s.pts && s.pts.length);
       const D = spec.diff, dl = D ? this.visible(D.series || []).filter(s => s.pts && s.pts.length) : [];
       const all = list.map(s => [s, Y]).concat(dl.map(s => [s, { unit: D.unit }]));
-      if (!all.length) return '';
+      if (!all.length) return null;
       const name = (s, A, i) => (s[0].name || A.name || 'series ' + (i + 1)) + (A.unit ? ' (' + A.unit + ')' : '');
       const same = all.every(q => q[0].pts.length === all[0][0].pts.length && q[0].pts.every((p, i) => p[0] === all[0][0].pts[i][0]));
-      const lines = [];
-      if (same) { lines.push([xn].concat(all.map((q, i) => name(q, q[1], i))).map(csvCell).join(',')); all[0][0].pts.forEach((p, i) => lines.push([p[0]].concat(all.map(q => q[0].pts[i][1])).map(csvCell).join(','))); }
-      else { lines.push(['series', xn, 'value'].map(csvCell).join(',')); all.forEach((q, i) => { for (const p of q[0].pts) lines.push([name(q, q[1], i), p[0], p[1]].map(csvCell).join(',')); }); }
-      return lines.join('\n') + '\n';
+      const rows = [];
+      if (same) { all[0][0].pts.forEach((p, i) => rows.push([p[0]].concat(all.map(q => q[0].pts[i][1])))); return { head: [xn].concat(all.map((q, i) => name(q, q[1], i))), rows: rows, same: true }; }
+      all.forEach((q, i) => { for (const p of q[0].pts) rows.push([name(q, q[1], i), p[0], p[1]]); });
+      return { head: ['series', xn, 'value'], rows: rows, same: false };
+    }
+    // the data as an HTML table under the chart (the chart menu: "Show the data as a table"); at most TABLE_ROWS rows are drawn
+    showTable(on) {
+      this.tableBox.hidden = !on; this.tableItem.lastChild.textContent = on ? 'Hide the table' : 'Show the data as a table';
+      this.tableItem.setAttribute('aria-pressed', String(!!on));
+      clearTimeout(this.tableT); this.tableT = 0;
+      if (on) this.buildTable();
+      else clear(this.tableBox);
+      try { if (BL.ui && BL.ui.announce) BL.ui.announce(on ? 'The data table is shown under the chart.' : 'The data table is hidden.'); } catch (e) { /* ignore */ }
+    }
+    // the table is rebuilt at most about every 150 ms while it is open (a drag or a run sets the spec many times a second);
+    // showTable builds it at once
+    refreshTable() {
+      if (this.tableBox.hidden || this.tableT) return;
+      this.tableT = setTimeout(() => { this.tableT = 0; if (!this.dead && !this.tableBox.hidden) this.buildTable(); }, 150);
+    }
+    buildTable() {
+      if (this.tableBox.hidden) return;
+      clear(this.tableBox);
+      const t = this.rows();
+      if (!t) { this.tableBox.appendChild(h('p', { class: 'chart-table-note', text: 'No data to show yet.' })); return; }
+      const cap = Math.min(t.rows.length, TABLE_ROWS), cell = v => plainCell(v);
+      const tb = h('tbody'); for (let i = 0; i < cap; i++) tb.appendChild(h('tr', null, t.rows[i].map((v, j) => h(!t.same && j === 0 ? 'th' : 'td', { scope: !t.same && j === 0 ? 'row' : null, text: cell(v) }))));
+      this.tableBox.appendChild(h('table', { class: 'chart-table' }, h('caption', { class: 'sr', text: (this.spec.label || 'Chart') + ': data' }), h('thead', null, h('tr', null, t.head.map(c => h('th', { scope: 'col', text: c })))), tb));
+      if (t.rows.length > cap) this.tableBox.appendChild(h('p', { class: 'chart-table-note', text: 'The first ' + cap + ' of ' + t.rows.length + ' rows are shown. Copy the data as CSV for all of them.' }));
+    }
+    // one plain sentence about what the chart shows, from the spec and the data: the series, the ranges (of the zoomed view when
+    // zoomed) with units, and for one series where its maximum is. spec.label stays the first part.
+    summary(noLead) {
+      const spec = this.spec; if (!spec) return '';
+      const X = spec.x || {}, Y = spec.y || {}, zx = this.zoomX, list = this.visible(spec.series).filter(s => s.pts && s.pts.length);
+      const lead = noLead ? '' : spec.label ? String(spec.label).replace(/[.\s]+$/, '') + '. ' : 'Chart. ';
+      const u = A => (A.unit ? (A.unit === '%' ? '%' : ' ' + A.unit) : ''), num = v => fmt.sig(v, 3).replace(/^-/, '−');
+      if (!list.length) return lead + (spec.series.length ? 'Every series is hidden.' : 'No data yet.');
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, best = null;
+      for (const s of list) for (const p of s.pts) {
+        if (!isFinite(p[0]) || !isFinite(p[1]) || (Y.log && !(p[1] > 0)) || (zx && (p[0] < zx[0] || p[0] > zx[1]))) continue;
+        if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1];
+        if (p[1] > y1) { y1 = p[1]; best = p; }
+      }
+      if (zx) { x0 = zx[0]; x1 = zx[1]; }
+      const names = list.filter(s => s.name).map(s => s.name), shown = names.slice(0, 6).join(', ') + (names.length > 6 ? ' and ' + (names.length - 6) + ' more' : '');
+      let t = lead + (list.length === 1 ? 'One series' + (names.length ? ': ' + shown : '') : list.length + ' series' + (names.length ? ': ' + shown : '')) + '.';
+      if (!isFinite(x0) || !isFinite(y0)) return t;
+      t += ' ' + (X.name || X.label || 'x') + ' from ' + num(x0) + ' to ' + num(x1) + u(X) + '; ' + (Y.name || Y.label || 'y') + ' from ' + num(y0) + ' to ' + num(y1) + u(Y) + '.';
+      if (list.length === 1 && best) t += ' The maximum is ' + num(best[1]) + u(Y) + ' at ' + (X.name || X.label || 'x') + ' ' + num(best[0]) + u(X) + '.';
+      if (spec.diff && spec.diff.series && spec.diff.series.length) t += ' A second panel shows ' + (spec.diff.label || 'the difference') + '.';
+      if (zx) t += ' Zoomed in.';
+      return t;
+    }
+    // the data of the visible series as CSV: one x column when the series share their x values, otherwise x and y per series
+    csv() {
+      const t = this.rows(); if (!t) return '';
+      return [t.head.map(csvCell).join(',')].concat(t.rows.map(r => r.map(csvCell).join(','))).join('\n') + '\n';
     }
     // a PNG of the chart with its legend, at twice the size on screen; resolves with the blob (and starts a download)
     downloadPNG(noSave) {
@@ -756,7 +929,12 @@
       const c = can.getContext('2d');
       c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, hh);
       this.render(c, w, hh, dpr, false);
-      can.setAttribute('aria-label', (spec.label || 'Chart') + (this.zoomX ? ' (zoomed in)' : ''));
+      if (this.sumStale) {            // the name and the description change with the data, the zoom and the hidden series, not on every hover
+        this.sumStale = false;
+        can.setAttribute('aria-label', spec.label ? String(spec.label).replace(/[.\s]+$/, '') : this.baseLabel);
+        const sum = this.summary(true);
+        if (this.sum.textContent !== sum) this.sum.textContent = sum;
+      }
     }
     // draws everything; exporting leaves out the crosshair and the tooltip
     render(c, w, hh, dpr, exporting) {
@@ -771,7 +949,7 @@
       const zx = this.zoomX;
       for (const s of spec.series) for (const p of s.pts) { if (!isFinite(p[0]) || !isFinite(p[1]) || (Y.log && !(p[1] > 0))) continue; if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; }
       if (X.min !== undefined) x0 = X.min; if (X.max !== undefined) x1 = X.max;
-      if (zx) { x0 = zx[0]; x1 = zx[1]; }
+      if (zx) { x0 = zx[0]; x1 = zx[1]; } else this.fullX = [x0, x1];
       const inX = x => (zx ? x >= x0 - (x1 - x0) * 0.02 && x <= x1 + (x1 - x0) * 0.02 : true);
       for (const s of base) {
         for (const p of s.pts) { if (!isFinite(p[0]) || !isFinite(p[1]) || (Y.log && !(p[1] > 0)) || !inX(p[0])) continue; any = true; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
@@ -919,7 +1097,7 @@
         const top = this.canvas.offsetTop + Math.max(T + 8, Math.min(bottom, hv[1]));
         this.tip.style.left = Math.max(80, Math.min(w - 80, hv[0])) + 'px';
         this.tip.style.top = (top - 12) + 'px';
-        if (this.keyX) this.live.textContent = head + ': ' + rows.map(r => r[1] + r[2]).join('; ');
+        if (this.keyX) this.say(head + ': ' + rows.map(r => r[1] + r[2]).join('; '));
       } else this.tip.hidden = true;
     }
   }

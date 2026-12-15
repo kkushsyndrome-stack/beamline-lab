@@ -41,7 +41,9 @@
     num(v) { return typeof v === 'number' && isFinite(v) ? v : null; },
     stars(n) { return Math.max(1, Math.min(3, n)); },
     // one short line above the picture: what to do now
-    hint(wb, id, text) { try { const p = h('p', { id: id, style: 'margin:0 0 12px;padding:9px 14px;border-left:3px solid var(--accent);background:var(--tint);border-radius:var(--r-s);font-size:13.5px;line-height:1.45;color:var(--ink)' }, h('b', { text: 'Try this: ' }), text); wb.stageEl.parentNode.insertBefore(p, wb.stageEl); return p; } catch (e) { return null; } },
+    // one quiet line (the workbench's own hint line; a page of tabs has none, so the line goes under its tabs)
+    hint(wb, id, text) { try { if (wb && typeof wb.hint === 'function') { const q = wb.hint('Try this: ' + text); if (q) { if (id) q.id = id; return q; } } } catch (e) { /* fall back to the plain line */ } return W3.hintLine(wb, id, text); },
+    hintLine(wb, id, text) { try { const p = BL.ui.hint('Try this: ' + text, { id: id }); wb.stageEl.parentNode.insertBefore(p, wb.stageEl.nextSibling); return p; } catch (e) { return null; } },
   };
 
   const EMIN = 10;        // keV. The tables start here; softer photons are left out
@@ -802,7 +804,9 @@
         presets: { view: 'kv', current: arg }, limits: "" + "Limits of this page. The photon spectrum is a model (thick-target bremsstrahlung with anode self-absorption; the tungsten K lines are approximate). Attenuation and energy-absorption coefficients are the NIST tables. Dose in water comes from this program’s Monte Carlo engine, which is a two-dimensional slice (a strip beam stands in for a circular applicator), samples coherent (Rayleigh) scattering with approximate angles (the default runs here use a water table without it; the coherent option switches it on) and has no fluorescence, and here lets every electron stop where it is made. At 30 to 100 keV in water that is a small error for dose (electron ranges are well under a millimetre), but it removes the electron effects at interfaces. Published values are quoted only where the project notes mark them as read, with their source.",
         aboutMore: 'About the machines and the data', about: [h('p', { text: 'Kilovoltage tubes are not part of the named-linac set: the Varian and Elekta machines of the megavoltage pages are linear accelerators, and no published kilovoltage tube data is matched here. The beam qualities below are the published qualities of the dosimetry papers cited on each page, and a custom beam you build yourself.' }), BL.ui.notice({ id: 'kv-machnote' })] });
       root.appendChild(wb.root);
-      W3.hint(wb, 'kv-try', 'drag the tube potential or add filtration on the Beam page and watch the spectrum harden and the half-value layer rise. Then measure an HVL yourself on the HVL page.');
+      W3.hint(wb, 'kv-try', 'drag the tube potential or add filtration on the Beam page and watch the spectrum harden.');
+      // regions are split by a hairline, not boxed (calm layout)
+      BL.addStyle('kv-calm', '#kv-body .card,#kv-body .panel{background:transparent;border-width:1px 0 0;border-radius:0;box-shadow:none}#kv-body .card.pad{padding-left:0;padding-right:0}#kv-body .panel>header,#kv-body .panel>.body{padding-left:0;padding-right:0}');
       const body = h('div', { class: 'stack', id: 'kv-body' }), tabsHost = h('div'); let tabsEl = null;
       wb.panels.appendChild(h('div', { class: 'span-all stack' }, tabsHost, body));
       const canvas = h('canvas', { id: 'kv-canvas', role: 'img', 'aria-label': 'Photon spectrum of the beam' });
@@ -811,18 +815,21 @@
       const ktl = { hvl1: BL.ui.tile({ id: 'kv-tile-hvl1', label: 'First HVL', unit: 'mm Al', format: x => fmt.sig(x, 3) }), hvl2: BL.ui.tile({ id: 'kv-tile-hvl2', label: 'Second HVL', unit: 'mm Al', format: x => fmt.sig(x, 3) }),
         hc: BL.ui.tile({ id: 'kv-tile-hc', label: 'Homogeneity coefficient', unit: '', format: x => fmt.fix(x, 3) }), em: BL.ui.tile({ id: 'kv-tile-emean', label: 'Mean photon energy', unit: 'keV', format: x => fmt.sig(x, 3) }) };
       for (const k of Object.keys(ktl)) wb.tiles.appendChild(ktl[k]);
+      /* the status region hears the headline numbers after a change, never on the first draw (waits 500 ms, so a drag is said once) */
+      let said0 = false; const say = t => { if (!said0) { said0 = true; return; } try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(t); } catch (e) { /* ignore */ } };
       function refreshKv() {
         const b = build(cur()), ha = hvl(b.beam, 'aluminium');
         ktl.hvl1.update({ value: ha.hvl1, sub: st.kvp + ' kV, ' + describeFilt() }); ktl.hvl2.update({ value: ha.hvl2 }); ktl.hc.update({ value: ha.hc, sub: 'HVL1 ÷ HVL2' }); ktl.em.update({ value: meanEnergy(b.beam), sub: 'effective ' + fmt.sig(effectiveEnergy(b.beam, 'aluminium'), 3) + ' keV' });
         canvas.setAttribute('aria-label', 'Photon spectrum of the ' + st.kvp + ' kV beam with ' + describeFilt() + '; first HVL ' + fmt.sig(ha.hvl1, 3) + ' mm aluminium.');
         stg.redraw();
+        say('Beam updated: ' + st.kvp + ' kV, first HVL ' + fmt.sig(ha.hvl1, 3) + ' mm aluminium, homogeneity coefficient ' + fmt.fix(ha.hc, 3) + ', mean energy ' + fmt.sig(meanEnergy(b.beam), 3) + ' keV');
       }
       function renderRail() {
         BL.clear(wb.rail);
         const qs = QUALS.filter(q => q.pub).map(q => [q.id, q.name]), qo = QUALS.filter(q => !q.pub).map(q => [q.id, q.name]).concat([['custom', 'Custom (built on the Beam page)']]);
         wb.rail.appendChild(BL.ui.group('Beam quality', [BL.ui.select({ id: 'kv-qrail', label: 'Quality', items: [{ group: 'Published qualities', items: qs }, { group: 'Other qualities', items: qo }], value: st.qid, onChange: v => { if (v !== 'custom') applyQuality(v); else { st.qid = 'custom'; save(); } render(); } }),
           h('p', { class: 'ui-hint', id: 'kv-qinfo', text: st.kvp + ' kV, ' + describeFilt() + '.' }),
-          BL.ui.notice({ id: 'kv-mach', text: 'There are no named kilovoltage tubes: the named machines (Varian and Elekta linacs) are on the megavoltage pages. ' + (BL.machines && BL.machines.notice ? BL.machines.notice : '') })], { id: 'kv-g-beam' }));
+          BL.ui.notice({ id: 'kv-mach' })], { id: 'kv-g-beam' }));
         wb.rail.appendChild(BL.ui.group('Your own readings', [h('p', { class: 'ui-hint', text: 'HVL readings and an in-air calibration are on the “Your readings” page.' }), BL.ui.button({ id: 'kv-goown', label: 'Open the page', icon: 'arrow-right', size: 'small', onClick: () => { st.tab = 'own'; save(); render(); } })], { id: 'kv-g-own' }));
       }
       const charts = []; let raf = 0, alive = true, mcState = null;

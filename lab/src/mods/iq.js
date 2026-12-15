@@ -729,7 +729,6 @@
       stars: ['Area 0.75 or more', 'Area 0.9 or more', 'Matching or beating the model observer'] },
   ];
   if (BL.addMission) for (const m of MISSIONS) { try { BL.addMission(m); } catch (e) { /* the framework reports duplicates */ } }
-  const tryLine = t => h('div', { class: 'wb-stage-foot', id: 'iq-try' }, h('b', { text: 'Try this: ' }), t);
   const TRY = {
     mtf: 'press New noise, then switch the window on the LSF from None to Hann and watch the measured MTF settle back onto the true curve.',
     nps: 'drag the air kerma down by a factor of four and watch the relative noise double; the dashed line is the true noise power spectrum of the model.',
@@ -782,6 +781,7 @@
     wb.toolbar.appendChild(open);
     const clr = BL.ui.button({ id: 'iq-own-clear-' + key, label: 'Clear my data', icon: 'close', kind: 'quiet', size: 'small', onClick: () => { imp.forget('iq-' + key); onClear(); BL.toast('Your data was cleared.'); } });
     clr.hidden = !imp.recall('iq-' + key); wb.toolbar.appendChild(clr);
+    BL.calmL2.more(wb, 'iq-' + key, [open, clr]);   // load and clear are in the "More" menu (the buttons stay, hidden, so their ids and state work)
     return { open: open, clear: clr, sync: () => { clr.hidden = !imp.recall('iq-' + key); } };
   }
   function privacyGroup() { return BL.ui.group('Your own images', [BL.importer.privacyNote()], { collapsible: true, open: false }); }
@@ -824,12 +824,12 @@
     const b = { mtf: tabMTF, nps: tabNPS, dqe: tabDQE, cd: tabCD, roc: tabROC, disp: tabDisp }[S.tab];
     const tabPre = PRESETS.filter(p => p.tab === S.tab).map(p => ({ id: p.id, title: p.title }));
     const T = TITLES[S.tab], wb = BL.ui.workbench({ id: 'iq-' + S.tab, eyebrow: 'Image quality lab', title: T[0], purpose: T[1], presets: { view: 'iq', items: tabPre, current: S.preset }, limits: T[2], about: T[3](), aboutOpen: false, stage: S.tab === 'dqe' || S.tab === 'roc' ? 'surface' : 'screen' });
-    ui.holder.appendChild(wb.root); ui.wb = wb;
+    BL.calmL2.setup(wb, { fold: { open: ['The true detector'] }, announce: true }); ui.holder.appendChild(wb.root); ui.wb = wb;
     // the page head first, then the tabs
     const bodyEl = Array.from(wb.root.children).find(c => String(c.className || '').split(' ').indexOf('wb-body') >= 0);
     if (ui.tabsBox && bodyEl) wb.root.insertBefore(ui.tabsBox, bodyEl);
     b(wb);
-    if (TRY[S.tab]) wb.stageEl.appendChild(tryLine(TRY[S.tab]));
+    if (TRY[S.tab]) BL.calmL2.hint(wb, 'iq-try', TRY[S.tab]);
     if (ui.update) ui.update();
     try { ui.tabs.value = S.tab; } catch (e) { /* tab control is already in step */ }
   }

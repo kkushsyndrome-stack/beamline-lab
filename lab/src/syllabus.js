@@ -430,6 +430,30 @@
     @media (min-width: 1100px) { .rd > .rd-head { display: grid; grid-template-columns: minmax(0, 72ch) 240px; column-gap: 32px; justify-content: center; max-width: none; } .rd > .rd-head > * { grid-column: 1; } }
     @media (max-width: 560px) { .hb-row { grid-template-columns: minmax(0, 1fr) 4.2em; } .hb-row .hb-track { grid-column: 1 / -1; grid-row: 2; } .hb-row .hb-sub { grid-column: 1 / -1; } h1.pg-title.pg-h1 { font-size: 28px; } .pg-title { font-size: 26px; } }
   `);
+  // The calm page (DESIGN.md 3b/3c, R1 to R10): hairlines and space instead of boxes, one 34 px title (28 on a phone), one accent,
+  // tiles as one strip. It applies to every page built on .pg (questions, missions, tutorials, data, assignments, plan, map,
+  // library, the MR physics hub and the rest); a page that needs something louder says so in its own rule.
+  BL.addStyle('pg-calm', `
+    .pg [hidden] { display: none !important; }
+    h1.pg-title { font-size: 34px; line-height: 1.15; }
+    .pg-head { gap: 6px 28px; }
+    .pg-lead { font-size: var(--t-m); line-height: 1.5; color: var(--ink-2); max-width: 68ch; }
+    .pg .ui-tiles, .pg .ui-tiles.dense { gap: var(--sp-2) var(--sp-6); margin-left: 0; clip-path: none; padding: var(--sp-3) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
+    .pg .ui-tiles .ui-tile, .pg .ui-tiles.dense .ui-tile, .pg .panel .ui-tiles.dense .ui-tile, .pg .card .ui-tiles.dense .ui-tile { background: none; border: 0; border-radius: 0; padding: 0; box-shadow: none; }
+    .pg .ui-tiles .ui-tile[data-state] { padding-left: 10px; border-left: 3px solid var(--line-2); }
+    .pg .ui-tiles .ui-tile[data-state="good"] { border-left-color: var(--good); } .pg .ui-tiles .ui-tile[data-state="warn"] { border-left-color: var(--warn); } .pg .ui-tiles .ui-tile[data-state="bad"] { border-left-color: var(--bad); }
+    .pg .ui-tiles.dense .ui-tile-num, .pg .ui-tiles .ui-tile-num { font-size: 20px; }
+    .pg .ui-tiles .ui-tile::before { display: none; }
+    .pg .panel, .pg .card, .pg .ui-panel { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+    .pg .callout, .pg .callout.warn, .pg .callout.good, .pg .callout.bad, .pg .callout.tip { background: none; border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; border-radius: 0; padding: 6px 0 6px 14px; }
+    .syl-lesson .callout, .syl-lesson .callout.warn, .syl-lesson .callout.good, .syl-lesson .callout.bad, .syl-lesson .callout.tip { background: none; border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; border-radius: 0; padding: 6px 0 6px 14px; }
+    .pg .ui-disc { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+    .pg .ui-disc > .ui-disc-body { padding-inline: 0; }
+    .pg .card.pad, .pg .pad { padding: var(--sp-4) 0; }
+    .pg .panel > header { border-bottom: 0; padding: var(--sp-3) 0 0; min-height: 0; }
+    .pg .panel > .body { padding: var(--sp-3) 0 var(--sp-2); }
+    @media (max-width: 560px) { h1.pg-title { font-size: 28px; } .pg-head { gap: 4px; } }
+  `);
   const pgBar = (f, cls) => { const b = h('div', { class: 'bar' + (cls ? ' ' + cls : ''), role: 'presentation' }, h('i')); b.firstChild.style.width = Math.round(100 * Math.max(0, Math.min(1, f || 0))) + '%'; return b; };
   // pgHead({ eyebrow, title, lead, h1, id, titleId, leadId, after, side }): the title row of a page. The title is the page's h1 unless h1 is false;
   // h1: true (the home page) also uses the larger size.
@@ -520,6 +544,7 @@
     .syl-lesson .prose { max-width: none; } .syl-lesson .prose p, .syl-lesson .prose ul, .syl-lesson .prose ol { margin-top: .7em; } .syl-lesson .prose > :first-child { margin-top: 0; }
     .syl-lesson .prose ul, .syl-lesson .prose ol { padding-left: 1.4em; } .syl-lesson .prose code { font-family: var(--font-m); font-size: .92em; }
     .syl-lesson .scroll-x { margin: .8em 0; max-width: 100%; }
+    .syl-lesson .scroll-x > .tbl { border: 0; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); border-radius: 0; } .syl-lesson .tbl th { background: transparent; }
     .rd-body.syl-lesson > .syl-sec:first-child h3 { margin-top: 0; }
     .syl-lo { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; } .syl-lo li { display: flex; gap: 10px; align-items: baseline; } .syl-lo b { font-family: var(--font-m); font-weight: 500; flex: none; min-width: 3.4em; color: var(--ink-2); font-size: var(--t-s); }
     .syl-item { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); } .syl-item:first-child { border-top: 0; }
@@ -804,7 +829,8 @@
       root.appendChild(wrap);
       const ov = overall(vis), next = continueTarget(list), rec = quizRec();
       const qp = questionPool(), pool = qp.questions, counted = countRecord(rec, pool), tried = counted.attempted, right = counted.secure;      // the one search on this page (the top bar's search button is hidden here): lessons, tutorials, readings, questions
-      const go = () => { const q = input.value.trim(); if (BL.search) BL.search.pending = q; BL.go('search' + (q && /^[a-z0-9]+$/.test(q) ? '-' + q : '')); };
+      // the palette is the one search: the box on this page opens it with the typed words (the #search address still gives a results page)
+      const go = () => { const q = input.value.trim(); if (BL.ui && BL.ui.palette) BL.ui.palette.open(q); else { if (BL.search) BL.search.pending = q; BL.go('search' + (q && /^[a-z0-9]+$/.test(q) ? '-' + q : '')); } };
       const input = h('input', { class: 'input', id: 'home-search', type: 'search', placeholder: 'Search lessons and questions', 'aria-label': 'Search lessons, tutorials, simulators, readings and questions', 'aria-describedby': 'home-search-hint', on: { keydown: ev => { if (ev.key === 'Enter') { ev.preventDefault(); go(); } } } });
 
       // title row: the pathway, the lead and the search (a lead that says the syllabus is being written drops that once it is)
@@ -952,6 +978,33 @@
     wrap.appendChild(BL.ui.callout('warn', h('p', null, h('b', { text: arg ? 'No module called “' + arg + '”. ' : 'No module chosen. ' }), h('a', { href: '#home', text: 'Back to the syllabus' }))));
   }
 
+  // A paragraph of more than 150 words is shown as two or three shorter ones, cut where a sentence ends outside any inline tag.
+  // The words are the same; only the paragraph break is new (a reading aid, not an edit of the lesson).
+  // It works on the html text, so it needs no layout and a test can check every module. Only top-level paragraphs are cut.
+  const LONG_WORDS = 150, VOID_TAG = /^(br|hr|img|wbr|input)$/i;
+  function wordCount(t) { return t.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').split(/\s+/).filter(Boolean).length; }
+  function tagDepth(t) { let d = 0, m; const re = /<(\/?)([a-z][a-z0-9]*)[^>]*?(\/?)>/gi; while ((m = re.exec(t))) { if (m[3] || VOID_TAG.test(m[2])) continue; d += m[1] ? -1 : 1; } return d; }
+  function splitPara(html) {
+    const total = wordCount(html);
+    if (total <= LONG_WORDS) return [html];
+    const cuts = [], re = /([.!?][)”"']?)(\s+)(?=(?:<(?!\/)[a-z][^>]*>)*[A-Z(“"'])/g; let m;
+    while ((m = re.exec(html))) {
+      const at = m.index + m[1].length, head = html.slice(0, at);
+      if (tagDepth(head) === 0) cuts.push([at, at + m[2].length, wordCount(head)]);
+    }
+    if (!cuts.length) return [html];
+    const n = Math.ceil(total / 90), picks = [];
+    for (let k = 1; k < n; k++) { const want = total * k / n; let best = null; for (const c of cuts) if (picks.indexOf(c) < 0 && (!best || Math.abs(c[2] - want) < Math.abs(best[2] - want))) best = c; if (best) picks.push(best); }
+    picks.sort((x, y) => x[0] - y[0]);
+    let pos = 0; const parts = [];
+    for (const c of picks) { parts.push(html.slice(pos, c[0])); pos = c[1]; }
+    parts.push(html.slice(pos));
+    return parts;
+  }
+  function splitLongHtml(html) {
+    return String(html).replace(/<p((?:\s[^>]*)?)>([\s\S]*?)<\/p>/gi, (all, attrs, body) => (wordCount(body) <= LONG_WORDS ? all : splitPara(body).map(x => '<p' + attrs + '>' + x + '</p>').join('')));
+  }
+  BL.syllabus = BL.syllabus || {}; BL.syllabus.splitLongHtml = splitLongHtml;
   // Calls onEnd once when `el` (a marker after the last line of a lesson) comes into view. Returns a function that stops watching.
   function watchEnd(el, onEnd) {
     let io = null, off = null, over = false;
@@ -994,7 +1047,7 @@
 
       rd.body.id = 'mod-lesson'; rd.body.classList.add('syl-lesson');
       lesson.forEach((s, i) => {
-        const el = h('section', { class: 'syl-sec', id: SKEY + i }, s[0] ? h('h3', { text: s[0] }) : null, h('div', { class: 'prose', html: s[1] }));
+        const el = h('section', { class: 'syl-sec', id: SKEY + i }, s[0] ? h('h3', { text: s[0] }) : null, h('div', { class: 'prose', html: splitLongHtml(s[1]) }));
         try { for (const t of el.querySelectorAll('table')) { const w = h('div', { class: 'scroll-x' }); t.parentNode.insertBefore(w, t); w.appendChild(t); } } catch (e) { /* not fatal */ }
         rd.body.appendChild(el);
       });

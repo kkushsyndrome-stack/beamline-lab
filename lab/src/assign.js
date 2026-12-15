@@ -160,6 +160,7 @@
               s.ok[k] = Math.abs(v - want) <= (st.abs !== undefined ? st.abs : Math.abs(want) * (st.tol || 0.02));
               s.tried = s.tried || {}; s.tried[k] = (s.tried[k] || 0) + 1;
               finish(r, s); draw();
+              try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults('Step ' + (k + 1) + (s.ok[k] ? ': your answer agrees' : ': not within tolerance')); } catch (e) { /* the page still shows the result */ }
             };
             inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') check(); });
             box.appendChild(h('div', { class: 'row' }, h('div', { class: 'input-unit' }, inp, st.unit ? h('span', { text: st.unit }) : null), h('button', { class: 'btn primary', type: 'button', text: 'Check', on: { click: check } }),

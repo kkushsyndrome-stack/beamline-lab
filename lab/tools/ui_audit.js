@@ -4,8 +4,8 @@
 // Returns one row per route: horizontal overflow, elements sticking out, truncated text (ellipsis), text under 12 px,
 // height of the page head (.wb-head) and of the set-up chips, the page height, and shellOver (anything in the top bar or
 // the visible sidebar that sticks out of its bar or is cut short). __auditBad(rows) keeps the rows with a problem,
-// including a page head over 220 px (260 px below 600 px wide). Run it at 1280, 1024, 768 and 390 px wide, in light and
-// dark themes. The Node DOM stand-in cannot measure layout: this is the only layout check.
+// including a page head over 220 px (260 px below 600 px wide). Run it at 1280, 1024, 768, 390 and 320 px wide (320 x 640 is the
+// reflow size: no horizontal scroll), in light and dark themes. The Node DOM stand-in cannot measure layout: this is the only layout check.
 (function () {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   window.__audit = async function (ids, waitMs) {

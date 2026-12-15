@@ -951,7 +951,8 @@
     const canvas = h('canvas', { id: 'hpf-walk-canvas', role: 'img', tabindex: '0', 'aria-label': 'Plan of the room. Use the arrow keys to move the survey meter and Enter to read.' });
     wb.stage.appendChild(canvas);
     wb.toolbar.appendChild(BL.ui.button({ id: 'hpf-walk-read', label: 'Take reading', icon: 'crosshair', kind: 'primary', onClick: () => read() }));
-    wb.toolbar.appendChild(BL.ui.button({ id: 'hpf-walk-clear', label: 'Clear readings', icon: 'reset', kind: 'quiet', onClick: () => { log = []; est = null; refresh(); } }));
+    const walkClear = BL.ui.button({ id: 'hpf-walk-clear', label: 'Clear readings', icon: 'reset', kind: 'quiet', onClick: () => { log = []; est = null; refresh(); } });
+    wb.toolbar.appendChild(walkClear); BL.calmL2.more(wb, 'hpf-walk', [walkClear]);
     const cmap = BL.ui.colormap('dose');
     const stg = pg.k.stage(canvas, {
       world: { x0: 0, x1: room.W, y0: 0, y1: room.H }, yUp: true, pad: 28, aspect: 0.8, maxH: 560, zoom: false,
@@ -1122,7 +1123,7 @@
   }
   function pageProbe(ctx) {
     const pg = shell(ctx, {
-      title: 'Contamination probes: efficiency, distance and detection limits',
+      title: 'Contamination probes and detection limits',
       purpose: 'See what a probe detects at what distance, how efficient it is on a surface, and the smallest contamination it can find while scanning or counting.',
       stage: 'screen', stageTitle: 'Probe over a surface',
       limits: 'Geometry is computed for a probe disc over a flat source. Beta transmission uses an exponential with mu = ln(100) / R(Emax) from this program\'s electron range tables; alpha transmission uses a residual-range model; the source efficiency defaults are typical values. Real probes are calibrated against a source on the surface of interest.',
@@ -1786,7 +1787,7 @@
   // ============================================================================================================
   function pageAir(ctx) {
     const pg = shell(ctx, {
-      title: 'Air sampling: sampler, filter, decay and derived air concentration',
+      title: 'Air sampling and derived air concentration',
       purpose: 'Draw air through a filter, count the filter later, and work back to the concentration in the air, with the decay and ingrowth that happen on the way.',
       stage: 'surface', stageTitle: 'Activity on the filter',
       limits: 'A constant air concentration, a filter that collects a fixed share of the activity, and a counter of fixed efficiency. For radon progeny, Po-214 is taken as in step with Bi-214. The derived air concentration uses an annual limit on intake that you enter; none is built in.',
@@ -1867,7 +1868,6 @@
       const tabs = BL.ui.tabs({ id: 'hpf-tabs', label: 'Survey and field lab', items: TABS, value: V.tab, onChange: v => { V.set = {}; V.arg = ''; mount(v, DEFAULT_MODE[v]); } });
       tabs.panel.appendChild(V.host); wrap.appendChild(tabs.panel);   // the tabs themselves move into each page, under its head
       V.tabs = tabs; W3.add(MISSIONS);
-      V.try = h('p', { class: 'hpf-try', id: 'hpf-try' });
       function mount(tab, mode) {
         if (V.page) { try { V.page.k.destroy(); } catch (e) { /* gone */ } V.page = null; }
         BL.clear(V.host);
@@ -1875,11 +1875,10 @@
         BL.store.set('hpfield', { tab: tab, mode: mode });
         const ctx = { tab: tab, mode: mode, arg: V.arg, set: V.set, setMode: m => { V.set = {}; V.arg = ''; mount(tab, m); } };
         const pg = BUILD[tab][mode](ctx);
-        V.page = pg; V.host.appendChild(pg.wb.root);
+        V.page = pg; BL.calmL2.setup(pg.wb, { fold: { open: ['Field'] }, announce: true }); V.host.appendChild(pg.wb.root);
         if (V.tabs && V.tabs.value !== tab) V.tabs.value = tab;
-        BL.clear(V.try); V.try.appendChild(h('b', { text: 'Try this: ' })); V.try.appendChild(h('span', { text: TRY[tab + '-' + mode] || '' }));
         const body = pg.wb.root.querySelector('.wb-body');   // page head first, then the page tabs, then the one-line start
-        pg.wb.root.insertBefore(V.tabs, body); pg.wb.root.insertBefore(V.try, body);
+        pg.wb.root.insertBefore(V.tabs, body); BL.calmL2.hintIn(pg.wb.root, 'hpf-try', TRY[tab + '-' + mode]);
       }
       V.mount = mount;
       mount(V.tab, V.mode);
@@ -1887,7 +1886,6 @@
     leave() { if (VIEW && VIEW.page) { try { VIEW.page.k.destroy(); } catch (e) { /* gone */ } } VIEW = null; }
   };
   BL.addSection('protect', 'hpfield', 'Survey and field lab', 10, ['hp', 'dimp', 'romp']);
-  BL.addStyle('hpfield3', '.hpf-try{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--tint);border-radius:0 var(--r-s) var(--r-s) 0;font-size:var(--t-s);color:var(--ink-2)}.hpf-try b{color:var(--ink);font-family:var(--font-d)}');
   BL.addStyle('hpfield', '.hpf-databar{flex-wrap:wrap;gap:var(--sp-2)}.hpf .hpf-chart{width:100%}.hpf .bar{height:8px;background:var(--well);border-radius:4px;min-width:60px}.hpf .bar>i{display:block;height:100%;background:var(--accent);border-radius:4px}#hpf-tabs{margin-bottom:var(--sp-4)}.hpf .wb-tiles-inner{display:contents}');
 
   BL.hpfield = {

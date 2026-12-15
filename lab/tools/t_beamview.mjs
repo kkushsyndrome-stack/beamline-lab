@@ -190,9 +190,9 @@ ok(app.document.querySelector('#beams-check-table') || app.document.querySelecto
 // export
 app.visit('beams-x6pdd');
 let copied = null; const oc = BL.copy; BL.copy = (t, m) => { copied = t; };
-app.click('#beams-copy'); BL.copy = oc;
+app.click('#beams-more'); app.click('#beams-copy'); BL.copy = oc;
 ok(copied && /^depth_cm\t/.test(copied) && copied.split('\n').length > 100, 'copy gives tab-separated text with a header');
-ok(app.document.querySelector('#beams-download'), 'download link is present');
+app.click('#beams-more'); ok(app.document.querySelector('#beams-download'), 'download item is in the More menu'); app.click('#beams-more');
 
 // import through the page
 const ta = '#beams-imp-text';

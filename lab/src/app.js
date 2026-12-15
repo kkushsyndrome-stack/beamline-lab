@@ -130,7 +130,7 @@
       const K = s => ({ k: s }), mod = isMac ? '⌘' : 'Ctrl';
       const kb = parts => h('span', { class: 'keys-k' }, parts.map(p => (p && p.k ? h('kbd', { text: p.k }) : String(p))));
       const KEYS = [
-        ['Anywhere', [[[K('/')], 'Search the lessons, tutorials, simulators and questions'], [[K(mod), ' ', K('K')], 'Go to a section, set-up, tutorial or module'], [[K('?')], 'Show this list'], [[K('Esc')], 'Close a dialog, a menu or the navigation drawer']]],
+        ['Anywhere', [[[K('/')], 'Open the search'], [[K(mod), ' ', K('K')], 'Search sections, set-ups, tutorials, lessons and questions'], [[K('?')], 'Show this list'], [[K('Esc')], 'Close a dialog, a menu or the navigation drawer']]],
         ['Controls', [[[K('←'), ' ', K('→')], 'Move between the choices of a segmented control or a row of tabs'], [[K('↑'), ' ', K('↓')], 'Step a slider or a number box (with Shift, ten steps)'], [[K('PgUp'), ' ', K('PgDn')], 'Ten steps at a time'], [[K('Home'), ' ', K('End')], 'A slider to either end'], [[K('Esc')], 'Put back the last value in a number box']]],
         ['Pictures and charts', [[[K('+'), ' ', K('−'), ' ', K('0')], 'Zoom in, zoom out and fit a focused picture'], [[K(mod), ' + wheel'], 'Zoom about the pointer (or pinch)'], [[K('←'), ' ', K('→')], 'Move the crosshair of a focused chart'], ['drag', 'Across a chart: zoom in; a double-click resets it']]],
         ['Questions', [[[K('A'), ' to ', K('D')], 'Answer a multiple-choice question (or 1 to 4)'], [[K('Enter')], 'Go to the next question']]],
@@ -168,7 +168,7 @@
     const sim = tourSim(), at = sim ? sim.id : null, onSim = () => at && BL.route().name === at;
     const steps = [
       { route: 'home', target: () => (drawerMode() ? '#top-menu' : '#nav'), title: 'Every section, by area', text: drawerMode() ? 'The menu holds every section of your pathway, grouped by area: lessons and tutorials, the physics and beam labs, planning, imaging, protection and the assessment pages.' : 'Every section of your pathway, grouped by area: lessons and tutorials, the physics and beam labs, planning, imaging, protection and the assessment pages. Open a group to see its sections.' },
-      { route: 'home', target: () => visibleEl('#home-search') ? '#home-search' : '#top-search', title: 'Find anything', text: 'Search the lessons, tutorials, simulators and questions. On any page, press / to search, or ' + (isMac ? '⌘' : 'Ctrl') + ' K to jump straight to a section or a set-up.' }];
+      { route: 'home', target: () => visibleEl('#home-search') ? '#home-search' : '#top-search', title: 'Find anything', text: 'Search sections, set-ups, tutorials, lessons and questions. On any page, press / or ' + (isMac ? '⌘' : 'Ctrl') + ' K to open the search.' }];
     if (at) steps.push(
       { route: at, target: () => (visibleEl('#view nav.ui-chips') ? '#view nav.ui-chips' : '#view .wb-head'), title: 'Set-ups load an exact scenario', text: 'This is ' + sim.title + '. Each simulator comes with ready-made set-ups: pick one and the controls, the beam and the picture change together. Tutorials link straight to them.' },
       { route: at, target: '#view .ms-tool', when: () => onSim() && !!visibleEl('#view .ms-tool'), title: 'Missions: short goals, with stars', text: 'The Missions button, at the right of the picture’s toolbar, lists the short goals for this simulator. A mission is a five to fifteen minute goal: start one and it loads its set-up, ticks its checklist as you work, and gives up to three stars.' },

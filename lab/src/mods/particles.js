@@ -791,6 +791,7 @@
         limits: LIMITS[S.tab], aboutMore: 'How the numbers are made, and what is left out',
         about: [h('p', { text: 'Stopping power and range come from the engine’s proton tables (Bethe’s formula). Bragg peaks are the engine’s Monte Carlo, run in slices, with the uncertainty from groups of histories; the fast curve is built from the same tables, a nuclear model and a Gaussian range spread, and is not fitted to the Monte Carlo. Multiple scattering is Highland’s formula, integrated along the path with Fermi–Eyges theory.' }),
           h('p', { text: 'Nothing here is a clinical beam model. Clinical ranges, margins and RBE come from the institution’s own commissioning and protocols.' })] });
+      BL.calmL2.setup(wb);
       root.appendChild(wb.root);
       wb.stageEl.parentNode.id = 'pt-body';
       const tabs = ux.tabs({ id: 'pt-tab', items: TABS.map(t => [t[0], t[1]]), value: S.tab, onChange: v => show(v) });
@@ -1006,7 +1007,7 @@
         const f = Math.min(1, job.n / n);
         bar.firstChild.style.width = (100 * f).toFixed(0) + '%';
         setStatus('Running: ' + fmt.count(job.n) + ' of ' + fmt.count(n) + ' histories.', true);
-        if (job.n >= n) { res = job.result(); setStatus('Done: ' + fmt.count(res.n) + ' histories on a 1 mm grid, source energy set to ' + f1(res.Erun, 2) + ' MeV so that the grid reproduces the table range; ' + res.groups + ' groups give the standard errors.', false); live.job = null; live.raf = 0; draw(); return; }
+        if (job.n >= n) { res = job.result(); setStatus('Done: ' + fmt.count(res.n) + ' histories on a 1 mm grid, source energy set to ' + f1(res.Erun, 2) + ' MeV so that the grid reproduces the table range; ' + res.groups + ' groups give the standard errors.', false); BL.calmL2.say(status.textContent); live.job = null; live.raf = 0; draw(); return; }
         live.raf = requestAnimationFrame(tick);
       };
       live.raf = requestAnimationFrame(tick);
@@ -1289,7 +1290,7 @@
         if (job.n >= n) {
           const r = job.result(), thick = cs.slabs.length ? cs.slabs[0][2] - cs.slabs[0][1] : 0, pred = cs.slabs.length ? P.rangeThrough(150, cs.slabs.length ? [['water', cs.slabs[0][1]], [cs.slabs[0][0], thick]] : []).depth : P.rangeOf(150, 'water');
           mcRes[key] = { r80: r.m.r80, se: r.se.r80, n: r.n, pred: pred, wet: cs.slabs.length ? P.wet(cs.slabs[0][0], thick, 150) : 0, thick: thick };
-          mcStat.textContent = 'Done: ' + fmt.count(r.n) + ' histories each.'; drawMC(); return;
+          mcStat.textContent = 'Done: ' + fmt.count(r.n) + ' histories each.'; BL.calmL2.say(mcStat.textContent); drawMC(); return;
         }
         requestAnimationFrame(tick);
       };

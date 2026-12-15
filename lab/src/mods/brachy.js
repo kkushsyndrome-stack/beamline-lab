@@ -1025,7 +1025,7 @@
   }
   BL.brachy.beyondJob = beyondJob; BL.brachy.beyondProfiles = beyondProfiles; BL.brachy.ratioIn = ratioIn;
   function mcTab(box, wb) {
-    const st = STATE.mc, ctl = h('div', { class: 'row' }), outs = h('div', { class: 'stack' }), cv = h('canvas', { id: 'br-mc-map', width: 420, height: 420, style: 'width:100%;max-width:460px;height:auto;border-radius:6px' }), chartHold = h('div'), prog = h('div', { class: 'small muted', id: 'br-mc-prog' });
+    const st = STATE.mc, ctl = h('div', { class: 'row' }), outs = h('div', { class: 'stack' }), cv = h('canvas', { id: 'br-mc-map', role: 'img', 'aria-label': 'Dose map from the Monte Carlo run in the test bench', width: 420, height: 420, style: 'width:100%;max-width:460px;height:auto;border-radius:6px' }), chartHold = h('div'), prog = h('div', { class: 'small muted', id: 'br-mc-prog' });
     let job = null, raf = 0, chart = null, running = false;
     const reduced = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
     function explain() {
@@ -1051,7 +1051,7 @@
     function loop() {
       raf = 0; if (!running || !job) return;
       const f = job.step(12); prog.textContent = 'Running: ' + fix(100 * f, 0) + '% of ' + fmt.count(st.n * 2) + ' histories (test and reference together).';
-      if (job.finished()) { running = false; prog.textContent = 'Done: ' + fmt.count(st.n) + ' histories in the test bench and the same number in the reference bench, in ' + job.K + ' chunks. ' + (reduced ? '' : ''); show(); return; }
+      if (job.finished()) { running = false; prog.textContent = 'Done: ' + fmt.count(st.n) + ' histories in the test bench and the same number in the reference bench, in ' + job.K + ' chunks. ' + (reduced ? '' : ''); BL.calmL2.say(prog.textContent); show(); return; }
       raf = requestAnimationFrame(loop);
     }
     function run() { if (raf) cancelAnimationFrame(raf); job = beyondJob(scenario(), st.n, 4); running = true; prog.textContent = 'Running…'; raf = requestAnimationFrame(loop); }
@@ -1420,7 +1420,7 @@
   const railGroup = (title, kids, o) => { const g = U().group(title, kids, o); WB.rail.appendChild(g); return g; };
   BL.views.brachy = {
     enter(root, arg) {
-      W3.add(MISSIONS); BL.addStyle('brachy3', '.br-try{grid-column:1/-1;margin:0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--tint);border-radius:0 var(--r-s) var(--r-s) 0;font-size:var(--t-s);color:var(--ink-2)}.br-try b{color:var(--ink);font-family:var(--font-d)}');
+      W3.add(MISSIONS);
       STATE = loadState();
       const pre = PRESETS.find(p => p.id === arg);
       if (pre) { STATE.tab = pre.tab; if (pre.patch) for (const k of Object.keys(pre.patch)) Object.assign(STATE[k], pre.patch[k]); }
@@ -1429,6 +1429,7 @@
         presets: { view: 'brachy', current: arg },
         limits: 'A teaching bench: TG-43 in unbounded water, invented chambers and templates, no patient anatomy. Prescriptions and tolerances are examples; use your own protocol and the source certificate for any real work.',
         about: [h('p', { text: 'Dose is the sum over dwell positions of the TG-43 dose rate times the dwell time. The radial dose function of iridium-192 and the iodine-125 seed are published values; the other radial functions are computed by this program with its own Monte Carlo, and the anisotropy of the iridium source is an illustrative shape. Measured numbers that you type in are analysed by the same functions as the simulated ones, and are shown beside the tolerance. The page makes no network calls.' })] });
+      BL.calmL2.setup(WB, { stageless: true });
       root.appendChild(WB.root);
       TABSEL = U().tabs({ id: 'brachy-tab', label: 'Brachytherapy pages', items: TABS.map(t => [t[0], t[1]]), value: STATE.tab, onChange: v => show(v) });
       TABSEL.classList.add('brachy-tabs');
@@ -1438,7 +1439,7 @@
         STATE.tab = t; save();
         const def = TABS.find(x => x[0] === t) || TABS[0];
         wbReset();
-        if (TRY[t]) WB.panels.appendChild(h('p', { class: 'br-try', id: 'br-try' }, h('b', { text: 'Try this: ' }), h('span', { text: TRY[t] })));
+        if (TRY[t]) WB.panels.appendChild(BL.calmL2.line('br-try').say(TRY[t]));
         cleanup = def[2](WB.panels, WB) || null;
       }
       show(STATE.tab);

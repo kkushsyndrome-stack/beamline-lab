@@ -34,7 +34,9 @@
     num(v) { return typeof v === 'number' && isFinite(v) ? v : null; },
     stars(n) { return Math.max(1, Math.min(3, n)); },
     // one short line above the picture: what to do now
-    hint(wb, id, text) { try { const p = h('p', { id: id, style: 'margin:0 0 12px;padding:9px 14px;border-left:3px solid var(--accent);background:var(--tint);border-radius:var(--r-s);font-size:13.5px;line-height:1.45;color:var(--ink)' }, h('b', { text: 'Try this: ' }), text); wb.stageEl.parentNode.insertBefore(p, wb.stageEl); return p; } catch (e) { return null; } },
+    // one quiet line (the workbench's own hint line; a page of tabs has none, so the line goes under its tabs)
+    hint(wb, id, text) { try { if (wb && typeof wb.hint === 'function') { const q = wb.hint('Try this: ' + text); if (q) { if (id) q.id = id; return q; } } } catch (e) { /* fall back to the plain line */ } return W3.hintLine(wb, id, text); },
+    hintLine(wb, id, text) { try { const p = BL.ui.hint('Try this: ' + text, { id: id }); wb.stageEl.parentNode.insertBefore(p, wb.stageEl.nextSibling); return p; } catch (e) { return null; } },
   };
   const D = {};
   const RATE = 600;           // MU per minute, only used for the time over which leakage accumulates
@@ -891,7 +893,7 @@
         limits: 'This is a teaching model of a calibration, not a calibration tool. The beam, chamber and electrometer are simulated with typical values; the checks use the equations and tables of the protocols as listed under the equations below (TRS-398 2000 edition; TG-51 with its 2014 photon addendum). Flattening-filter-free beams and small fields are not covered. Not for clinical use.',
         aboutMore: 'Equations, data, sources and the MR-linac note', about: [] });
       root.appendChild(wb.root);
-      W3.hint(wb, 'dos-try', 'press Take 3 readings, then work down the numbered worksheet. Guess k_Q before you calculate it, and use Check all lines to see which lines agree with your readings.');
+      W3.hint(wb, 'dos-try', 'guess k_Q, press Take 3 readings, then work down the numbered worksheet.');
       const canvas = h('canvas', { id: 'dos-canvas', role: 'img', 'aria-label': 'Set-up diagram' });
       wb.stage.appendChild(canvas);
       const stg = BL.ui.stage(canvas, { aspect: 0.42, minH: 230, maxH: 360, zoom: false, draw: (c, s) => drawSetup(c, s, V) });
@@ -943,6 +945,9 @@
       V.setCfg = setCfg; V.newSession = newSession;
 
       // ---------------- the rail
+      // Session and "Phantom and chamber" (the depth, distance, field and chamber to set before the first reading) stay open; the other groups are folded, and a choice the trainee made stays through the redraws
+      const openG = V.openG || (V.openG = {});
+      const fold = (title, kids, id) => { const g = BL.ui.group(title, kids, { id: id, collapsible: true, open: openG[id] === undefined ? id === 'dos-g-setup' : !!openG[id] }); try { if (g.firstChild) g.firstChild.addEventListener('click', () => { openG[id] = !g.open; }); } catch (e) { /* a folded group is a nicety */ } return g; };
       const fld = (label, ctl, id, hint) => BL.ui.field(label, ctl, { id: id, hint: hint });
       const strInput = (id, value, on, w) => { const i = h('input', { class: 'input', id: id, type: 'text', value: value, autocomplete: 'off', style: w ? 'min-width:' + w + 'px' : null }); i.addEventListener('input', () => on(i.value)); i.addEventListener('change', () => on(i.value)); return i; };
       function railSession() {
@@ -969,7 +974,7 @@
         kids.push(BL.ui.select({ id: 'dos-chamber', label: 'Chamber', items: chs, value: su.chamber, onChange: v => { su.chamber = v; V.render(); } }));
         if (V.cfg.mode !== 'audit') kids.push(BL.ui.button({ id: 'dos-verify', label: 'Verify the set-up', icon: 'check', kind: 'quiet', onClick: () => { V.verify = D.verify(S); V.render(); } }));
         if (V.verify) kids.push(h('ul', { class: 'prose small', id: 'dos-verify-list' }, V.verify.map(x => h('li', null, BL.ui.badge(x[0] === true ? 'ok' : x[0] === false ? 'not right' : 'note', x[0] === true ? 'good' : x[0] === false ? 'bad' : 'warn'), ' ', x[1]))));
-        return BL.ui.group('Phantom and chamber', kids, { id: 'dos-g-setup' });
+        return fold('Phantom and chamber', kids, 'dos-g-setup');
       }
       function railElectrometer() {
         const S = V.S, su = S.setup, kids = [];
@@ -980,30 +985,30 @@
           BL.ui.button({ id: 'dos-preirr', label: 'Pre-irradiate (2000 MU)', icon: 'beam', size: 'small', onClick: () => { D.preirradiate(S, 2000); V.note = 'Pre-irradiated with 2000 MU. The chamber is ' + fmt.fix(100 * S.cond, 0) + '% settled.'; V.render(); } }),
           BL.ui.button({ id: 'dos-leak', label: 'Leakage check (1 min, beam off)', icon: 'chamber', size: 'small', onClick: () => { D.take(S, 'leak', {}, 1); V.render(); } })));
         if (V.note) kids.push(h('p', { class: 'ui-hint', text: V.note }));
-        return BL.ui.group('Chamber and electrometer', kids, { id: 'dos-g-elec' });
+        return fold('Chamber and electrometer', kids, 'dos-g-elec');
       }
       function railReadings() {
         const S = V.S, su = S.setup, el = S.radiation === 'electron', bm = bmOf(S.beamId), kids = [];
         kids.push(BL.ui.button({ id: 'dos-clear', label: 'Clear all readings', kind: 'quiet', size: 'small', onClick: () => { D.clearReadings(S); V.render(); } }));
         kids.push(h('p', { class: 'ui-hint', text: 'Take the readings you need: at the reference set-up at the collecting voltage with each polarity, and at a lower voltage (at least a factor of two lower). Settle the chamber after each change. The sheet uses the last three readings of each kind.' }));
         if (!el && S.protocol === 'trs398') kids.push(BL.ui.number({ id: 'dos-tprdepth', label: 'TPR depth', unit: 'cm', value: V.tprDepth, min: 1, max: 30, step: 1, hint: 'SAD set-up, 10 cm × 10 cm at the chamber', onChange: v => { V.tprDepth = v; } }),
-          BL.ui.button({ id: 'dos-tpr', label: 'Read 3 times for TPR', size: 'small', onClick: () => { D.take(S, 'tpr', { depth: V.tprDepth }, 3); V.render(); } }));
+          BL.ui.button({ id: 'dos-tpr', label: 'Read 3 times for TPR', size: 'small', onClick: () => { D.take(S, 'tpr', { depth: V.tprDepth }, 3); V.render(); say('Three readings taken at ' + fmt.fix(V.tprDepth, 0) + ' cm for the beam quality: ' + S.readings.length + ' readings in the log'); } }));
         if (!el && S.protocol === 'tg51') {
           const foilOk = bm.nominal >= 10;
           kids.push(fld('Chamber-centre depths for the depth-dose scan (cm)', strInput('dos-scan', V.scanText, v => { V.scanText = v; }, 200), 'dos-scan', 'SSD 100 cm, 10 cm × 10 cm. The effective point is 0.6 r_cav shallower than the centre.'));
           if (foilOk) kids.push(BL.ui.seg({ id: 'dos-foil', label: 'Lead foil (1 mm)', items: [[0, 'None'], [50, 'At 50 cm'], [30, 'At 30 cm']], value: su.foil, onChange: v => { su.foil = +v; V.render(); } }));
-          kids.push(BL.ui.button({ id: 'dos-scanrun', label: 'Scan (2 readings per depth)', size: 'small', onClick: () => { for (const z of parseList(V.scanText)) D.take(S, 'dd', { depth: z, foil: foilOk ? su.foil : 0 }, 2); V.render(); } }));
+          kids.push(BL.ui.button({ id: 'dos-scanrun', label: 'Scan (2 readings per depth)', size: 'small', onClick: () => { for (const z of parseList(V.scanText)) D.take(S, 'dd', { depth: z, foil: foilOk ? su.foil : 0 }, 2); V.render(); say('Depth scan finished: ' + parseList(V.scanText).length + ' depths, ' + S.readings.length + ' readings in the log'); } }));
         }
         if (el) {
           kids.push(fld('Depths for the ionisation curve (cm), plane-parallel chamber', strInput('dos-ionlist', V.ionText, v => { V.ionText = v; }, 200), 'dos-ionlist', 'SSD 100 cm, 10 cm × 10 cm'));
-          kids.push(BL.ui.button({ id: 'dos-ionrun', label: 'Scan (2 readings per depth)', size: 'small', onClick: () => { for (const z of parseList(V.ionText)) D.take(S, 'ion', { depth: z }, 2); V.render(); } }));
+          kids.push(BL.ui.button({ id: 'dos-ionrun', label: 'Scan (2 readings per depth)', size: 'small', onClick: () => { for (const z of parseList(V.ionText)) D.take(S, 'ion', { depth: z }, 2); V.render(); say('Ionisation scan finished: ' + parseList(V.ionText).length + ' depths, ' + S.readings.length + ' readings in the log'); } }));
           const xb = bmOf(S.xcBeamId), R50x = rnd(trueR50(xb), 2), cyl = CH.ne2571;
           kids.push(BL.ui.callout('note', h('div', { class: 'stack' }, h('p', { class: 'small', text: 'The department’s ' + xb.name + ' beam has R50 = ' + fmt.fix(R50x, 2) + ' cm (measured earlier). Put both chambers at its reference depth, in turn: the cylinder (typical cavity radius ' + fmt.fix(cyl.rcav, 2) + ' cm) at z_ref and at z_ref + 0.5 r_cav, the plane-parallel chamber at z_ref. Readings are shown corrected for temperature, pressure, polarity and recombination.' }),
             BL.ui.select({ id: 'dos-xcchamber', label: 'Chamber', items: [['cyl', cyl.name], ['pp', CH[su.chamber].name]], value: V.xcCh, onChange: v => { V.xcCh = v; } }),
             BL.ui.number({ id: 'dos-xcdepth', label: 'Depth of its centre or window', unit: 'cm', value: V.xcDepth, empty: true, min: 0, max: 20, step: 0.1, onChange: v => { V.xcDepth = v; } }),
             BL.ui.button({ id: 'dos-xc', label: 'Take 3 readings in the cross-calibration beam', size: 'small', onClick: () => { const d = V.xcDepth; if (!isFinite(d) || d === null) { BL.toast('Enter the depth first.'); return; } D.take(S, 'xc', { chamber: V.xcCh === 'cyl' ? 'ne2571' : su.chamber, depth: d }, 3); V.render(); } })), { title: 'Cross-calibration beam' }));
         }
-        return BL.ui.group('Readings', kids, { id: 'dos-g-readings' });
+        return fold('Readings', kids, 'dos-g-readings');
       }
       function parseList(t) { return D.parseNums(t); }
 
@@ -1055,6 +1060,7 @@
           const fl = sh.lines.find(l => l.final), raw = fl ? S.entries[fl.id] : undefined, v = D.parse(raw);
           if (!isFinite(v)) { BL.toast('Enter the output at the depth of maximum (last line) first.'); return; }
           V.result = D.score(S, v); V.result.entered = v; V.result.lines = sh.lines.map(l => ({ l: l, entry: S.entries[l.id], res: S.entries[l.id] === undefined || String(S.entries[l.id]).trim() === '' ? null : D.checkLine(l, S.entries[l.id]) })); revealKq(sh); dosMission(V.result); V.render();
+          say((audit ? 'Result submitted for audit: ' : 'Compared with the machine: ') + 'your output ' + fmt.fix(V.result.entered, 4) + ' cGy per MU, ' + (V.result.dev >= 0 ? 'plus ' : 'minus ') + fmt.fix(Math.abs(V.result.dev), 2) + ' per cent from the true output, ' + V.result.grade.toLowerCase());
         } }));
         kids.push(h('div', { class: 'row' }, row));
         return BL.ui.panel((S.protocol === 'tg51' ? 'AAPM TG-51 worksheet' : 'IAEA TRS-398 worksheet') + ', ' + (S.radiation === 'electron' ? 'electron beam' : 'photon beam'), kids, { id: 'dos-sheet', span: 'all' });
@@ -1154,6 +1160,8 @@
       }
 
       // ---------------- tiles, panels, render
+      // one plain sentence for the status region when a run finishes (guarded)
+      const say = t => { try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(t); } catch (e) { /* ignore */ } };
       function updateTiles() {
         BL.clear(wb.tiles);
         const c = V.cfg;
@@ -1183,10 +1191,17 @@
           h('p', { class: 'small', html: 'Ranges of the values collected by de Pooter et al. (2021, Table 6), 1.5 T, 7 MV. Recommended practice in the same review and in Roberts et al. (2021): water phantom, Farmer-type chamber with its axis parallel to the field and perpendicular to the beam, 10 g/cm² depth, gantry 90°, beam quality by TPR<sub>20,10</sub> (0.705 ± 0.001 measured by Powers et al., 2022; the %dd(10)<sub>x</sub> is changed by the field and is not used as the index). A worked clinical example (Snyder et al., 2020): PTW 30013 parallel to the field, k_B = 0.994 and k_Q = 0.986, so the product is ' + fmt.fix(0.994 * 0.986, 3) + '. The TG-51 addendum fit for that chamber at the published %dd(10)<sub>x</sub> of 70.24% gives k_Q = ' + fmt.fix(q, 3) + ', the same as in that report. This page does not simulate readings in a magnetic field; the values are for orientation only.' })));
       }
       function toolbar() {
-        BL.clear(wb.toolbar);
+        // keep the toolbar's right-hand end (the Missions button and Focus) and redraw only the buttons before it
+        const end = wb.toolbar.querySelector('.wb-toolbar-end');
+        Array.from(wb.toolbar.children).forEach(c => { if (c !== end) c.remove(); });
+        const put = el => { if (end) wb.toolbar.insertBefore(el, end); else wb.toolbar.appendChild(el); };
         const own = V.cfg.data === 'own';
-        if (!own) wb.toolbar.appendChild(BL.ui.button({ id: 'dos-take', label: 'Take 3 readings at this set-up', icon: 'play', kind: 'primary', onClick: () => { D.take(V.S, 'dose', {}, 3); V.render(); } }));
-        wb.toolbar.appendChild(BL.ui.button({ id: 'dos-new', label: own ? 'Reset the entries' : 'New session', icon: 'reset', onClick: () => { if (own) { ownReset(); renderPanels(); updateTiles(); stg.redraw(); } else setCfg({}, true); } }));
+        if (!own) put(BL.ui.button({ id: 'dos-take', label: 'Take 3 readings at this set-up', icon: 'play', kind: 'primary', onClick: () => { D.take(V.S, 'dose', {}, 3); V.render(); say('Three readings taken at this set-up: ' + V.S.readings.length + ' readings in the log, chamber ' + fmt.fix(100 * V.S.cond, 0) + ' per cent settled'); } }));
+        // the quiet action is in the "More" menu, at the right-hand end
+        const old = end && end.querySelector('#dos-more'); if (old) old.remove();
+        const moreBtn = BL.ui.button({ id: 'dos-more', icon: 'more', kind: 'quiet', size: 'small', title: 'More', ariaLabel: 'More: ' + (own ? 'reset the entries' : 'start a new session') });
+        (end || wb.toolbar).appendChild(moreBtn);
+        BL.ui.menu(moreBtn, { id: 'dos-more-menu', label: 'More actions', items: [{ id: 'dos-new', label: own ? 'Reset the entries' : 'New session', onSelect: () => { if (own) { ownReset(); renderPanels(); updateTiles(); stg.redraw(); } else setCfg({}, true); } }] });
       }
       function renderRail() {
         BL.clear(wb.rail);

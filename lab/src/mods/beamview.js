@@ -39,7 +39,9 @@
     num(v) { return typeof v === 'number' && isFinite(v) ? v : null; },
     stars(n) { return Math.max(1, Math.min(3, n)); },
     // one short line above the picture: what to do now
-    hint(wb, id, text) { try { const p = h('p', { id: id, style: 'margin:0 0 12px;padding:9px 14px;border-left:3px solid var(--accent);background:var(--tint);border-radius:var(--r-s);font-size:13.5px;line-height:1.45;color:var(--ink)' }, h('b', { text: 'Try this: ' }), text); wb.stageEl.parentNode.insertBefore(p, wb.stageEl); return p; } catch (e) { return null; } },
+    // one quiet line (the workbench's own hint line; a page of tabs has none, so the line goes under its tabs)
+    hint(wb, id, text) { try { if (wb && typeof wb.hint === 'function') { const q = wb.hint('Try this: ' + text); if (q) { if (id) q.id = id; return q; } } } catch (e) { /* fall back to the plain line */ } return W3.hintLine(wb, id, text); },
+    hintLine(wb, id, text) { try { const p = BL.ui.hint('Try this: ' + text, { id: id }); wb.stageEl.parentNode.insertBefore(p, wb.stageEl.nextSibling); return p; } catch (e) { return null; } },
   };
 
   // ====================================================================================================================
@@ -591,7 +593,7 @@
     const tabsBox = h('div', { class: 'grow', style: 'min-width:0' }), expRow = h('div', { class: 'row', style: 'gap:4px' });
     wb.toolbar.appendChild(tabsBox); wb.toolbar.appendChild(expRow);
     const chartBox = h('div', { class: 'beams-box' }), note = h('p', { class: 'small dim', style: 'margin-top:8px' });
-    const isoCan = h('canvas', { id: 'beams-iso-canvas', role: 'img' }), isoSide = h('div', { class: 'stack' }), probe = h('div', { class: 'beams-probe', id: 'beams-iso-probe', role: 'status' });
+    const isoCan = h('canvas', { id: 'beams-iso-canvas', role: 'img', 'aria-label': 'Isodose picture: lines of equal dose in the beam model' }), isoSide = h('div', { class: 'stack' }), probe = h('div', { class: 'beams-probe', id: 'beams-iso-probe', role: 'status' });
     const isoBox = h('div', { class: 'beams-iso', hidden: true }, h('div', { class: 'beams-iso-pic' }, isoCan, probe), isoSide);
     const mainBox = h('div', { class: 'beams-main' }, chartBox);
     wb.stage.appendChild(mainBox); wb.stage.appendChild(isoBox); wb.stage.appendChild(note);
@@ -641,7 +643,7 @@
     wb.panels.appendChild(impCard);
     const impDisc = ux.disclosure('Compare your own curve with this model: load a file, choose columns, test with gamma', null, { id: 'beams-imp-disc', open: !!(preset && preset.toImport) || ses.curves.length > 0 });
     try { const ib = impCard.querySelector('.beams-imp'); if (ib && ib.parentNode) { ib.parentNode.replaceChild(impDisc, ib); impDisc.body.appendChild(ib); } } catch (e) { /* the panel stays open */ }
-    W3.hint(wb, 'beams-try', 'lock in a guess of the depth dose at 10 cm below, then read it off the chart. Pick another beam from the list on the left and see how the curve, the numbers and the guess change.');
+    W3.hint(wb, 'beams-try', 'lock in a guess of the depth dose at 10 cm below, then read it off the chart.');
     const chA = new BL.Chart(boxA, { aspect: 0.5, maxH: 360, minH: 240 }), chG = new BL.Chart(boxG, { aspect: 0.3, maxH: 190, minH: 150 });
     me.charts.push(chA, chG);
     // a table from the importer (a file, a drop or its sample) becomes a curve here, just as a pasted one does
@@ -747,12 +749,14 @@
     }
 
     // ---------- the main chart, the read-out and the export ----------
+    // the status region hears the headline numbers after a change, never on the first draw (it waits 500 ms, so a drag is said once)
+    let said0 = false; const heard = t => { if (!said0) { said0 = true; return; } try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(t); } catch (e) { /* ignore */ } };
     function drawMain() {
       const m = M(), cm = CM(), el = m.kind === 'electron', sizes = V.fieldSizes(m);
       BL.clear(tabsBox); BL.clear(readBox); BL.clear(expRow);
       tabsBox.appendChild(ux.tabs({ id: 'beams-tab', label: 'What to draw', items: TABS, value: st.tab, onChange: v => { st.tab = v; draw(); } }));
       mainBox.hidden = st.tab === 'iso'; isoBox.hidden = st.tab !== 'iso';
-      if (st.tab === 'iso') { drawIsoTab(); return; }
+      if (st.tab === 'iso') { drawIsoTab(); heard('Isodose picture drawn for ' + m.name); return; }
       const many = cm ? 'With a comparison the chart holds two curves for each model.' : 'The chart holds up to four curves.';
       const list = mainCurves(), series = list.map(c => ({ name: c.name, color: c.color, dash: c.dash || undefined, pts: c.pts })), one = list.length === 1 ? list[0] : null;
       let spec, head = [], rows = [], defs = '', xName = 'depth_cm';
@@ -786,6 +790,9 @@
       chart.set(spec);
       if (rows.length) { const t = table('beams-read-table', head, rows); t.table.classList.add('beams-tbl'); readBox.appendChild(t); }
       if (defs) readBox.appendChild(h('p', { class: 'small dim', style: 'max-width:110ch', text: defs }));
+      { const s1 = one && st.tab === 'pdd' ? C.depthStats(one.pts) : null;
+        heard(s1 ? (el ? 'Depth dose of ' + m.name + ': R50 ' + fix(s1.r50, 2) + ' cm, Rp ' + fix(s1.rp, 2) + ' cm' : 'Depth dose of ' + m.name + ': dmax ' + fix(s1.dmax, 2) + ' cm, D10 ' + fix(s1.d10, 1) + ' per cent')
+          : 'Chart updated: ' + list.length + (list.length === 1 ? ' curve' : ' curves') + ' of ' + m.name); }
       const text = C.tsv(xName, list.map(c => ({ name: (c.row || c.name) + (st.tab === 'pdd' || st.tab === 'prof' ? ' (%)' : ''), pts: c.pts })));
       exportRow(text, 'beamline-' + st.id + (st.cmp ? '-' + st.cmp : '') + '-' + st.tab + '.tsv', list.length ? 'the ' + (list.length === 1 ? 'curve' : list.length + ' curves') : '');
     }
@@ -794,8 +801,12 @@
       if (!what) return;
       try { me.url = URL.createObjectURL(new Blob([text], { type: 'text/tab-separated-values' })); } catch (e) { me.url = null; }
       me.text = text;
-      expRow.appendChild(ux.button({ id: 'beams-copy', label: 'Copy', icon: 'copy', kind: 'quiet', size: 'small', title: 'Copy ' + what + ' as tab-separated text', onClick: () => BL.copy(text, 'Copied: paste into a spreadsheet') }));
-      if (me.url) expRow.appendChild(h('a', { class: 'btn small quiet', id: 'beams-download', href: me.url, download: file, title: 'Download ' + what + ' as ' + file }, ux.icon('download', { size: 16 }), h('span', { text: 'Download' })));
+      // copy and download are in the "More" menu (it opens by keyboard: Enter, or the arrow keys)
+      const url = me.url, moreBtn = ux.button({ id: 'beams-more', icon: 'more', kind: 'quiet', size: 'small', title: 'More', ariaLabel: 'More: copy or download ' + what });
+      expRow.appendChild(moreBtn);
+      const items = [{ id: 'beams-copy', label: 'Copy ' + what + ' as text', sub: 'Tab-separated: paste into a spreadsheet', onSelect: () => BL.copy(text, 'Copied: paste into a spreadsheet') }];
+      if (url) items.push({ id: 'beams-download', label: 'Download ' + what, sub: file, onSelect: () => { try { const a = h('a', { href: url, download: file }); document.body.appendChild(a); a.click(); a.remove(); } catch (e) { BL.toast('The download did not start.'); } } });
+      ux.menu(moreBtn, { id: 'beams-more-menu', label: 'More actions', items: items });
     }
 
     // ---------- the isodose picture (the stage kit draws it) ----------
@@ -1045,6 +1056,7 @@
         ux.tile({ id: 'beams-gam-max', label: 'Largest gamma', value: fix(gm.max, 2) }),
         ux.tile({ id: 'beams-cmp-max', label: 'Largest difference', value: sign(cmp.max, 2), unit: pu, sub: 'at ' + fix(cmp.at, 2) + ' cm' }),
         ux.tile({ id: 'beams-cmp-rms', label: 'RMS difference', value: fix(cmp.rms, 2), unit: pu })], { dense: true }));
+      heard('Your curve compared with the model: gamma pass rate ' + (isFinite(gm.pass) ? fix(100 * gm.pass, 1) + ' per cent' : 'not available') + ', largest difference ' + sign(cmp.max, 2) + ' ' + pu + ' at ' + fix(cmp.at, 2) + ' cm');
       if (u.data.length - u.inside.length > 0) impOut.appendChild(h('p', { class: 'small dim', text: (u.data.length - u.inside.length) + ' of your points lie outside the range the model is drawn over and are not compared.' }));
       const el = m.kind === 'electron', fff = !!m.fff, mine = 'Your data: ' + c.name, theirs = 'Model: ' + u.what;
       impOut.appendChild(prof ? table('beams-imp-table', HEAD_P.concat(fff ? HEAD_F : []), [V.profRow(mine, u.data, fff), V.profRow(theirs, u.model, fff)]) : table('beams-imp-table', el ? HEAD_E : HEAD_X, [V.depthRow(mine, u.data, el), V.depthRow(theirs, u.model, el)]));

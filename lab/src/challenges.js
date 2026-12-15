@@ -24,10 +24,10 @@
       const U = BL.ui, P = prog();
       let got = 0, passed = 0, three = 0;
       for (const L of G.LEVELS) { const s = P[L.id] || 0; got += s; if (s) passed++; if (s === 3) three++; }
-      const wrap = h('div', { class: 'wrap stack', id: 'challenges' });
+      const wrap = h('div', { class: 'wrap stack pg', id: 'challenges' });
       root.appendChild(wrap);
       wrap.appendChild(h('header', { class: 'wb-head' }, h('div', { class: 'wb-head-main' }, h('div', { class: 'wb-eyebrow', text: 'Assess' }), h('h1', { class: 'wb-title', text: 'Challenges' }),
-        h('p', { class: 'wb-purpose', text: 'Twenty-four design problems where you build the answer: shields, filters, collimators, magnets, range shifters, detectors. Every material has a cost, a test fires the beam and measures the goals, and the cheapest designs that pass earn three stars.' }))));
+        h('p', { class: 'wb-purpose', text: 'Twenty-four design problems: build the shield, filter or detector; the cheapest design that passes earns three stars.' }))));
       wrap.appendChild(U.tiles([U.tile({ id: 'chl-tile-stars', label: 'Stars', value: got + ' of ' + 3 * G.LEVELS.length }), U.tile({ id: 'chl-tile-passed', label: 'Challenges passed', value: passed + ' of ' + G.LEVELS.length }), U.tile({ id: 'chl-tile-three', label: 'At three stars', value: String(three) })]));
       const strip = U.missionStrip ? U.missionStrip('challenges') : null; if (strip) wrap.appendChild(strip);
       const grid = h('div', { class: 'chl-grid' });
@@ -108,6 +108,7 @@
         if (st && BL.missions) { try { BL.missions.complete('challenges-first', { stars: st, note: L.title, value: c, unit: 'cost units' }); } catch (e) { /* missions are optional */ } }
         try { if (BL.activity) BL.activity.mark('challenge'); } catch (e) { /* the streak is a convenience */ }
         busy = false; draw();
+        try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(r.pass ? 'Challenge passed' + (st ? ' with ' + st + (st === 1 ? ' star' : ' stars') : '') : 'Not passed yet: change the set-up and test again'); } catch (e) { /* the page still shows the result */ }
       }
       function test() {
         if (busy) return;
@@ -161,6 +162,9 @@
     .mh-sec-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
     .mh-sec-h h3 { font-size: var(--t-l); } .mh-sec-h h3 a { color: var(--ink); text-decoration: none; } .mh-sec-h h3 a:hover { color: var(--accent); text-decoration: underline; }
     .mh-sec .ms-list { padding-top: 0; }
+    .mh-sec .ms-card { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; padding-inline: 0; }
+    .mh-suggest { display: flex; flex-direction: column; gap: 6px; padding: var(--sp-4) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .mh-suggest .row { align-items: center; gap: var(--sp-3) var(--sp-5); } .mh-suggest .btn { min-height: 44px; padding-inline: 28px; }
     .mh-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
   `);
   BL.views.missions = {
@@ -173,10 +177,11 @@
       const all = M ? M.list(null).filter(m => secOf(m.section) && (m.auto || shown(m.section))) : [];
       const sum = M ? M.summary(all) : { total: 0, done: 0, stars: 0, max: 0, three: 0 }, streak = BL.activity ? BL.activity.streak() : { current: 0, today: false };
       wrap.appendChild(BL.pg.head({ eyebrow: 'Assess', title: 'Missions', titleId: 'missions-title', leadId: 'missions-lead',
-        lead: 'Short goals on the simulators, each worth five to fifteen minutes. Start one and its simulator opens on the right set-up with a checklist; meet the goal for up to three stars. The learning missions count what you do anywhere in the program.' }));
+        lead: 'Short goals on the simulators, five to fifteen minutes each, with up to three stars. Start one and its simulator opens on the right set-up.' }));
       wrap.appendChild(U.tiles([U.tile({ id: 'mh-t-done', label: 'Missions done', value: sum.done + ' / ' + sum.total }), U.tile({ id: 'mh-t-stars', label: 'Stars', value: sum.stars + ' / ' + sum.max }),
         U.tile({ id: 'mh-t-three', label: 'Full marks', value: String(sum.three), sub: 'missions at three stars' }),
         U.tile({ id: 'mh-t-streak', label: 'Streak', value: streak.current, unit: streak.current === 1 ? 'day' : 'days', sub: streak.today ? 'active today' : streak.current ? 'do one thing today to keep it' : 'starts with anything you do today' })], { id: 'mh-tiles' }));
+      wrap.lastChild.hidden = !(sum.done || sum.stars);       // the four figures are all zero until the first mission is finished
       const act = M && M.active() ? M.get(M.active()) : null;
       if (act) {
         const st = M.state(act.id), sec = secOf(act.section);
@@ -184,8 +189,9 @@
           h('a', { class: 'btn small primary', id: 'mh-resume', href: '#' + act.section + (act.preset ? '-' + act.preset : '') }, U.icon('arrow-right', { size: 16 }), st.result ? 'See the result' : 'Resume')), { title: 'Your mission', id: 'mh-active' }));
       } else if (M && BL.syllabus && BL.syllabus.suggestMission) {
         const sug = BL.syllabus.suggestMission(BL.role()), sec = sug ? secOf(sug.section) : null;
-        if (sug) wrap.appendChild(U.callout('tip', h('div', { class: 'row' }, h('span', { class: 'grow' }, h('b', { text: sug.title }), (sec ? ' (' + sec.title + '). ' : '. ') + (sug.goal || '')),
-          U.button({ id: 'mh-suggest', label: 'Start it', kind: 'primary', size: 'small', icon: 'play', onClick: () => M.start(sug.id) })), { title: 'A good one to start with', id: 'mh-suggested' }));
+        if (sug) wrap.appendChild(h('section', { class: 'mh-suggest', id: 'mh-suggested', 'aria-labelledby': 'mh-suggested-t' }, h('div', { class: 'wb-eyebrow legend', id: 'mh-suggested-t', text: 'A good one to start with' }),
+          h('div', { class: 'row' }, h('span', { class: 'grow' }, h('b', { text: sug.title }), (sec ? ' (' + sec.title + '). ' : '. ') + (sug.goal || '')),
+            U.button({ id: 'mh-suggest', label: 'Start', kind: 'primary', icon: 'play', onClick: () => M.start(sug.id) }))));
       }
       // groups: the learning missions, then the simulator areas in the order of the navigation
       const learnG = ['learn', 'assess', 'ref'];
@@ -208,7 +214,8 @@
       const hubState = () => { const s = BL.store.get('missionsHub', null); return s && typeof s === 'object' && s.open && typeof s.open === 'object' ? s : { open: {} }; };
       const actG = act ? (secOf(act.section) || {}).group : null;
       const shownGroups = built.filter(b => b.ms.some(want));
-      const first = shownGroups.find(b => actG && b.g[2].indexOf(actG) >= 0) || shownGroups.find(b => b.ms.some(m => !M.state(m.id).done)) || shownGroups[0];
+      const sugG = !act && M && BL.syllabus && BL.syllabus.suggestMission ? ((secOf((BL.syllabus.suggestMission(BL.role()) || {}).section) || {}).group) : null;
+      const first = shownGroups.find(b => actG && b.g[2].indexOf(actG) >= 0) || shownGroups.find(b => sugG && b.g[2].indexOf(sugG) >= 0) || shownGroups.find(b => b.ms.some(m => !M.state(m.id).done)) || shownGroups[0];
       const box = h('div', { class: 'syl-areas mh-groups', id: 'mh-groups' });
       for (const b of shownGroups) {
         const key = b.g[0], saved = hubState().open[key];
@@ -234,7 +241,7 @@
       const any = shownGroups.length > 0;
       if (any) wrap.appendChild(box);
       if (!any) wrap.appendChild(U.callout('note', h('p', { id: 'mh-empty', text: show === 'done' ? 'No mission is finished yet. Start one from the list of all missions, or from the mission line on any simulator.' : show === 'todo' ? 'Every mission for your pathway is done. Try for three stars on the ones that have fewer.' : 'No missions are available for your pathway in this build.' })));
-      if (BL.views.challenges) wrap.appendChild(U.callout('tip', h('div', { class: 'row' }, h('span', { class: 'grow', text: 'Want something longer? The design challenges are 24 problems built on the bench, each with a budget and three stars for the cheapest design that works.' }), h('a', { class: 'btn small', href: '#challenges', id: 'mh-challenges', text: 'Open the challenges' })), { title: 'Design challenges' }));
+      if (BL.views.challenges) wrap.appendChild(h('p', { class: 'small muted' }, 'Want something longer? The design challenges are 24 problems built on the bench, each with a budget and three stars for the cheapest design that works. ', h('a', { href: '#challenges', id: 'mh-challenges', text: 'Open the challenges' })));
     }, leave() {},
   };
   const missionLine = st => (st.result ? (BL.ui && BL.ui.missionResult ? BL.ui.missionResult(st.result) : '') + ', ' + st.result.stars + ' of 3 stars.' : '');

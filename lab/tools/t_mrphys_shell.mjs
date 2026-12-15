@@ -172,7 +172,7 @@ BL.missions.stop();
 // ---------------------------------------------------------------- the shared helpers (made by the fake part)
 noNewErrors(() => app.visit('mrphys-testpart-one'), 'the fake part opens again');
 const v = H.view;
-check(!!$('#mrphys-testpart-img-canvas') && $('#mrphys-testpart-img-canvas').getAttribute('role') === 'img' && v.window().lo === 0 && v.window().hi > 0.8 && v.window().hi <= 1, 'imageView: a labelled canvas with an automatic window', JSON.stringify(v.window()));
+check(!!$('#mrphys-testpart-img-canvas') && /^(img|group)$/.test($('#mrphys-testpart-img-canvas').getAttribute('role')) && !!$('#mrphys-testpart-img-canvas').getAttribute('aria-label') && v.window().lo === 0 && v.window().hi > 0.8 && v.window().hi <= 1, 'imageView: a labelled canvas with an automatic window', JSON.stringify(v.window()));
 v.probe(20, 30);
 check(/pixel 20, 30/.test($('#mrphys-testpart-img-readout').textContent) && /mm/.test($('#mrphys-testpart-img-readout').textContent), 'imageView: the pixel read-out gives position in mm and the value', $('#mrphys-testpart-img-readout').textContent);
 const w0 = v.window(); app.input('#mrphys-testpart-img-ww', '50'); const w1 = v.window();

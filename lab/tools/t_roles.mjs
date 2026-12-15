@@ -129,10 +129,10 @@ const r1 = BL.search.search('quality', { all: true });
 const orderOk = r1.groups.every(g => { let seenOther = false; for (const it of g.items) { if (it.other) seenOther = true; else if (seenOther) return false; } return true; });
 ok(r1.total > 0 && orderOk, 'search: items of the chosen pathway come before the others in every group (' + r1.total + ' results)');
 const r2 = BL.search.search('linac', { all: true });
-const mg = r2.groups.find(g => g.kind === 'module');
+const mg = r2.groups.find(g => g.kind === 'lesson');
 ok(!mg || mg.items.every((it, i, a) => i === 0 || !(!it.other && a[i - 1].other)), 'search: a module of another pathway never outranks one of the chosen pathway');
 BL.setRole('romp', false);
-const r3 = BL.search.search('linac', { all: true }), mg3 = r3.groups.find(g => g.kind === 'module');
+const r3 = BL.search.search('linac', { all: true }), mg3 = r3.groups.find(g => g.kind === 'lesson');
 ok(mg3 && mg3.items.length > 0 && !mg3.items[0].other, 'search: for ROMP the first module result serves ROMP');
 
 // ---- the top-bar menu ----

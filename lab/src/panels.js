@@ -429,9 +429,12 @@
 
   // ---------- building: the tool rail ----------
   const ALL = ['water', 'air', 'vacuum', 'lung', 'bone', 'pmma', 'plastic', 'graphite', 'concrete', 'aluminium', 'iron', 'copper', 'lead', 'tungsten', 'detector', 'crystal', 'collector'];
-  BL.buildPanel = function (bench, box) {
+  BL.buildPanel = function (bench, box, box2) {
+    // box2 (optional): a second place, a folded rail group, for the shape, mirror and undo controls
     function render() {
-      BL.clear(box);
+      BL.clear(box); if (box2) BL.clear(box2);
+      const sbox = box2 || box;
+      if (box2) { const g = box2.closest ? box2.closest('.ui-group') : null; if (g) g.hidden = bench.scene.edit === 'none'; }
       const U = ux(), sc = bench.scene;
       if (sc.edit === 'none') { box.appendChild(h('p', { class: 'small dim', text: 'This experiment has a fixed bench. Open “Free bench” to build your own.' })); return; }
       const pal = h('div', { class: 'palette', id: 'palette', role: 'group', 'aria-label': 'Materials and tools' });
@@ -453,16 +456,309 @@
         box.appendChild(U.seg({ id: 'seg-pol', label: 'Direction', items: [[1, '⊗ into the bench'], [-1, '⊙ out of it']], value: bench.fieldSign, size: 'small', onChange: s => { bench.fieldSign = +s; render(); } }));
         box.appendChild(h('p', { class: 'small dim', text: bench.fieldSign > 0 ? 'Into the bench: positive charges turn up the screen, electrons down.' : 'Out of the bench: positive charges turn down the screen, electrons up.' }));
       }
-      box.appendChild(U.seg({ id: 'seg-shape', label: 'Shape', items: [['brush', 'Brush'], ['rect', 'Rectangle'], ['disc', 'Circle']], value: bench.shape, size: 'small', onChange: s => { bench.shape = s; render(); } }));
-      if (bench.shape === 'brush') box.appendChild(U.seg({ id: 'seg-brush', label: 'Brush size', items: [[1, '1'], [2, '2'], [3, '3'], [6, '6']].map(b => [b[0], fmt.sig(b[0] * bench.W.h * 10, 2) + ' mm']), value: bench.brush, size: 'small', onChange: b => { bench.brush = +b; render(); } }));
-      box.appendChild(U.toggle({ id: 'tg-mirror', label: 'Mirror top to bottom', value: bench.mirror, onChange: v => { bench.mirror = v; } }));
-      box.appendChild(h('div', { class: 'row' },
+      sbox.appendChild(U.seg({ id: 'seg-shape', label: 'Shape', items: [['brush', 'Brush'], ['rect', 'Rectangle'], ['disc', 'Circle']], value: bench.shape, size: 'small', onChange: s => { bench.shape = s; render(); } }));
+      if (bench.shape === 'brush') sbox.appendChild(U.seg({ id: 'seg-brush', label: 'Brush size', items: [[1, '1'], [2, '2'], [3, '3'], [6, '6']].map(b => [b[0], fmt.sig(b[0] * bench.W.h * 10, 2) + ' mm']), value: bench.brush, size: 'small', onChange: b => { bench.brush = +b; render(); } }));
+      sbox.appendChild(U.toggle({ id: 'tg-mirror', label: 'Mirror top to bottom', value: bench.mirror, onChange: v => { bench.mirror = v; } }));
+      sbox.appendChild(h('div', { class: 'row' },
         U.button({ id: 'btn-undo', label: 'Undo', icon: 'reset', size: 'small', onClick: () => bench.swapHistory(bench.undo, bench.redo) }),
         U.button({ id: 'btn-redo', label: 'Redo', size: 'small', onClick: () => bench.swapHistory(bench.redo, bench.undo) }),
         U.button({ id: 'btn-reset-bench', label: 'Put it back', kind: 'quiet', size: 'small', onClick: () => bench.resetScene() })));
-      box.appendChild(h('p', { class: 'small dim', text: 'Drag on the bench to build; right-drag erases. One grid square is 1 cm; one cell is ' + fmt.sig(bench.W.h * 10, 2) + ' mm. Ctrl+Z undoes.' }));
+      sbox.appendChild(h('p', { class: 'small dim', text: 'Drag on the bench to build; right-drag erases. One grid square is 1 cm; one cell is ' + fmt.sig(bench.W.h * 10, 2) + ' mm. Ctrl+Z undoes.' }));
     }
     render();
     return bench.on('scene', render);
   };
+})();
+
+// ---------- calm interface, stage 2: shared page furniture for the simulator pages of the second group
+// (kept in this base file so a page works whichever plug-in files are loaded)
+// For the simulator pages of the second group (x-ray, planning, protection, radiobiology, brachytherapy and so on).
+// What every one of those pages shares, so each file needs only a line or two:
+//   BL.calmL2.setup(wb, { stageless })   marks the page (class calm2: regions split by hairlines, not boxes); on a page that has dropped
+//                                        its picture area the Missions button moves into the page head, so no idle missions line is shown
+//   BL.calmL2.hint(wb, id, text)         "Try this: ..." as the one quiet line under the stage (wb.hint), keeping the old id
+//   BL.calmL2.line(id)                   the same line for a page with no stage: an element for under the tabs; el.say(text) sets or hides it
+//   BL.calmL2.foldRail(wb) or setup(wb, { fold: true })  a long rail: the first group with three or more fields stays open, the others fold (ids
+//                                        and elements unchanged). A group the page wants open too: data-fold-open on it (or { fold: { open: [title] } }).
+//   BL.calmL2.reveal(controlId)          opens the folded groups around a control and scrolls it into view (no focus move); the rail does the same
+//                                        for a control that takes the focus, a control a "Try this" line or the current mission step names by label
+//   BL.calmL2.more(wb, prefix, buttons)  moves secondary buttons (hidden, ids kept) into the "More" menu
+//   BL.calmL2.say(text)                  announceResults, guarded
+//   BL.calmL2.menu(wb, prefix, items)    a "More" menu at the right-hand end of the stage toolbar (or the head, when there is no stage)
+// Nothing here touches a model or a drawing; it only restyles and re-homes page furniture.
+(function () {
+  'use strict';
+  const BL = window.BL, h = BL.h;
+  const CSS = [
+    // regions: hairlines and space, not boxes
+    '.calm2 .wb-stage.surface{background:transparent;border:0;border-radius:0;box-shadow:none}',
+    '.calm2 .wb-stage.surface .wb-toolbar{background:transparent;border-radius:0;padding-inline:0;border-bottom:1px solid var(--line)}',
+    '.calm2 .wb-stage.surface .wb-stage-body{padding:var(--sp-3) 0}',
+    // a dark stage is one box: its toolbar and foot are bands on it (a hairline, no fill of their own)
+    '.calm2 .wb-stage.screen .wb-toolbar,.calm2 .wb-stage.screen .wb-stage-foot{background:transparent}',
+    '.calm2 .tbl th{background:transparent}',
+    '.calm2 .ui-predict{border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:var(--sp-3) 0}',
+    '.calm2 .ui-predict:not([data-state="open"]) .ui-numbox{background:transparent}',
+    '.calm2 :is(.card,.panel):not(.ui-panel):not(.wb-stage){background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}',
+    '.calm2 .card.pad{padding:var(--sp-3) 0}',
+    '.calm2 .panel:not(.ui-panel)>header{padding-inline:0}',
+    '.calm2 .panel:not(.ui-panel)>.body{padding-inline:0}',
+    '.calm2 :is(.card,.panel,.wb-rail,.ui-disc-body) .ui-tile,.calm2 .wb-rail .ui-tile{background:transparent;border-radius:0;padding-inline:0}',
+    '.calm2 :is(.card,.panel,.wb-rail,.ui-disc-body) .ui-tiles.dense .ui-tile{background:transparent;border-radius:0;border-bottom:1px solid var(--line)}',
+    '.calm2 .wb-eyebrow.has-tool{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}',
+    '.calm2 .wb-eyebrow .btn.ms-tool{margin-block:-9px;text-transform:none;letter-spacing:0}',
+    '.calm2 .wb-head-actions .ui-field{flex-direction:row;align-items:center;gap:var(--sp-2)}',
+    '.calm2 .wb-head-actions .btn.ms-tool{font-size:var(--t-s)}',
+    '.calm2 .wb-head-actions .btn.ms-tool .btn-label{font-family:var(--font-m);font-weight:500;letter-spacing:0}',
+    '.calm2 .calm2-try{margin:var(--sp-2) 0 var(--sp-3)}',
+    '.calm2 .wb-panels>.calm2-try{grid-column:1/-1}',
+    // a rail group the trainee can fold (the group stays the same element; its title becomes a button)
+    '.ui-group-fold{display:flex;align-items:center;gap:6px;width:calc(100% + 12px);min-height:32px;margin:-8px -6px;padding:4px 6px;border:0;border-radius:var(--r-xs);background:transparent;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-align:left;cursor:pointer}',
+    '.ui-group-fold>span{flex:1}',
+    '.ui-group-fold:hover{color:var(--ink)}',
+    '.ui-group.fold.is-closed{gap:0}',
+    '.ui-group.fold.is-closed .ui-group-chev{transform:rotate(-90deg)}',
+    '.ui-group-body[hidden]{display:none}',
+    '.calm2-moved{display:none!important}',
+    // a phone: the title and the set-ups button share a row, so the head stays short
+    '@media (max-width:559.98px){.calm2 .wb-title{font-size:22px;line-height:1.15;flex:1 1 9em}.calm2 .wb-title-row{gap:4px 10px}.calm2 .wb-purpose-row:has(.wb-purpose.is-clamped){flex-wrap:nowrap;align-items:center}.calm2 .wb-purpose-row:has(.wb-purpose.is-clamped) .wb-purpose{flex:1 1 0}.calm2 .wb-title-row>.ui-chips{flex:0 1 auto;max-width:100%}.calm2 .wb-purpose-row{display:flex;align-items:center;gap:var(--sp-2)}.calm2 .wb-purpose-row>.wb-purpose{flex:1 1 0;min-width:0}.calm2 .wb-purpose-row>.wb-more{flex:none}}',
+  ].join('\n');
+
+  const FOLDED = {}; let FOLDN = 0;   // a rail group the trainee opened or closed: page + title -> open
+  const api = {
+    setup(wb, o) {
+      o = o || {};
+      if (!wb || !wb.root) return wb;
+      BL.addStyle('calm_l2', CSS);
+      wb.root.classList.add('calm2');
+      if (o.stageless) api.missionsToHead(wb);
+      if (o.fold) api.foldRail(wb, typeof o.fold === 'object' ? o.fold : {});
+      if (o.announce) api.watchResults(wb);
+      return wb;
+    },
+    // A long rail (more than o.min controls, default 16): the first group with more than two controls stays open, the others fold.
+    // A group stays the same element (the title becomes a button; the body is hidden), so every id and every held reference still works.
+    // Groups added later (a page that rebuilds its rail) are folded the same way; a choice the trainee made is remembered per page and title.
+    // A group the page wants open from the start: data-fold-open on the group (a page sets it where the group holds the controls to set
+    // before the first run), or its title (or id) in o.open. A group so marked is open in either branch below, and does not use up
+    // the "first group open" place. A choice the trainee made (FOLDED) still wins.
+    foldRail(wb, o) {
+      o = o || {};
+      const rail = wb && wb.rail;
+      if (!rail || rail._calmFold) return wb;
+      rail._calmFold = true;
+      BL.addStyle('calm_l2', CSS);
+      const page = o.key || (wb.root && wb.root.id) || 'page', min = o.min === undefined ? 16 : o.min, CTRL = 'input,select,textarea,button';
+      const kidsOf = (el, cls) => Array.from(el.children).find(c => c.classList && c.classList.contains(cls));
+      // the group that starts open when no page asked for one: the first with at least three fields (a row of buttons or a mode switch is one field)
+      const fieldsOf = g => { let n = g.querySelectorAll('input:not([type=range]),select,textarea').length; n += g.querySelectorAll('.ui-seg,[role=group],[role=radiogroup]').length; return n; };
+      const wanted = (g, name) => g.hasAttribute('data-fold-open') || (Array.isArray(o.open) && (o.open.indexOf(name) >= 0 || (g.id && o.open.indexOf(g.id) >= 0)));
+      const run = () => {
+        const groups = Array.from(rail.querySelectorAll('.ui-group')).filter(g => !g.classList.contains('fold') && !(g.parentNode && g.parentNode.closest && g.parentNode.closest('.ui-group')));
+        if (!groups.length || rail.querySelectorAll(CTRL).length <= min) return;
+        let first = !rail.querySelector('.ui-group.fold:not(.is-closed)');
+        for (const g of groups) {
+          if (g.tagName === 'DETAILS') {
+            // a group the page already folds: its own open flag is not a request (every collapsible starts open), so the rule is applied here
+            const sum = kidsOf(g, 'ui-group-title');
+            if (!sum || g.querySelectorAll(CTRL).length <= 2 || fieldsOf(g) <= 1) continue;   // a lone row (one mode switch or one choice) is left in view
+            const name = (sum.textContent || '').trim(), key = page + '|' + name, want = wanted(g, name);
+            let open = FOLDED[key];
+            const take = first && g.open && fieldsOf(g) >= 3;
+            if (open === undefined) open = want || take;
+            if (take) first = false;
+            g.open = open; if (open) g.setAttribute('open', ''); else g.removeAttribute('open');
+            g.classList.add('fold'); g.classList.toggle('is-closed', !open);
+            g._calmSet = on => { g.open = on; if (on) g.setAttribute('open', ''); else g.removeAttribute('open'); FOLDED[key] = on; g.classList.toggle('is-closed', !on); };
+            g.addEventListener('toggle', () => { FOLDED[key] = g.open; g.classList.toggle('is-closed', !g.open); });
+            continue;
+          }
+          const title = kidsOf(g, 'ui-group-title'), body = kidsOf(g, 'ui-group-body');
+          if (!title || !body || body.querySelectorAll(CTRL).length <= 2 || fieldsOf(g) <= 1) continue;
+          const name = (title.textContent || '').trim(), key = page + '|' + name, want = wanted(g, name);
+          let open = FOLDED[key];
+          const take = first && fieldsOf(g) >= 3;
+          if (open === undefined) { open = want || take; }
+          if (take) first = false;
+          const bid = (g.id || 'grp' + (++FOLDN)) + '-body';
+          if (!body.id) body.id = bid;
+          const label = h('span', { text: name }), chev = BL.ui.icon('chevron-down', { size: 16, class: 'ui-group-chev' });
+          const btn = h('button', { type: 'button', class: 'ui-group-fold', 'aria-controls': body.id, 'aria-expanded': String(open) }, label, chev);
+          const paint = on => { btn.setAttribute('aria-expanded', String(on)); body.hidden = !on; g.classList.toggle('is-closed', !on); };
+          g._calmSet = on => { FOLDED[key] = on; paint(on); };
+          btn.addEventListener('click', () => g._calmSet(btn.getAttribute('aria-expanded') !== 'true'));
+          BL.clear(title); title.appendChild(btn); g.classList.add('fold'); paint(open);
+        }
+      };
+      run();
+      try { if (window.MutationObserver) new MutationObserver(run).observe(rail, { childList: true, subtree: true }); } catch (e) { /* the rail is simply left open */ }
+      // a control that takes the focus opens the folded group around it (a group the trainee tabs into, or a script that focuses a control)
+      try { rail.addEventListener('focusin', ev => api.reveal(ev.target, { scroll: false })); } catch (e) { /* the rail is simply left as it is */ }
+      // a mission step that names a control opens the group holding it (the mission bar is part of the page, so it is watched here)
+      try {
+        if (window.MutationObserver && wb.root) {
+          let t = 0;
+          const look = () => {
+            t = 0;
+            const steps = wb.root.querySelector('.ms-steps'); if (!steps) return;
+            const cur = Array.from(steps.children).find(li => !li.classList.contains('on')); if (cur) api.revealNamed(rail, cur.textContent);
+          };
+          new MutationObserver(() => { if (!t) t = setTimeout(look, 60); }).observe(wb.root, { childList: true, subtree: true });
+        }
+      } catch (e) { /* a mission still shows its steps */ }
+      return wb;
+    },
+    // Open every folded group around a control (an element or its id) so that it is visible; scroll it into view when a group was opened
+    // (o.scroll === false: never). The focus is not moved. Returns true when it opened a group.
+    // For a set-up or a mission step that sets or names a control inside a fold: call BL.calmL2.reveal(id) (guarded) from the page.
+    reveal(target, o) {
+      o = o || {};
+      try {
+        if (Array.isArray(target)) { let any = false; for (const t of target) any = api.reveal(t, o) || any; return any; }
+        const el = typeof target === 'string' ? document.getElementById(target) : target;
+        if (!el) return false;
+        let opened = false;
+        for (let g = el.parentNode; g && g.classList; g = g.parentNode) {
+          if (!g.classList.contains('fold') || !g._calmSet) continue;
+          const shut = g.tagName === 'DETAILS' ? !g.open : g.classList.contains('is-closed');
+          if (shut) { g._calmSet(true); opened = true; }
+        }
+        if (opened && o.scroll !== false && el.scrollIntoView) { try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* the control is open */ } }
+        return opened;
+      } catch (e) { console.error(e); return false; }
+    },
+    // Open the folded groups whose controls a line of text names (a "Try this" line, a mission step): a control is named when its label,
+    // without the unit in brackets, is in the text (labels under five letters are too common to count). The rail or the workbench is given.
+    revealNamed(where, text) {
+      try {
+        const rail = where && where.rail ? where.rail : where, txt = ' ' + String(text || '').toLowerCase().replace(/[‑–−-]/g, '-') + ' ';
+        if (!rail || !rail.querySelectorAll || txt.length < 8) return false;
+        const clean = s => String(s || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[‑–−-]/g, '-').replace(/[:*]/g, ' ').replace(/\s+/g, ' ').trim();
+        let any = false;
+        for (const c of Array.from(rail.querySelectorAll('input,select,textarea,[role="group"],[role="radiogroup"],[role="tablist"]'))) {
+          let name = c.getAttribute('aria-label') || '';
+          if (!name && c.getAttribute('aria-labelledby')) name = c.getAttribute('aria-labelledby').split(/\s+/).map(i => { const e = document.getElementById(i); return e ? e.textContent : ''; }).join(' ');
+          if (!name.trim() && c.labels && c.labels[0]) name = c.labels[0].textContent;
+          name = clean(name);
+          if (name.length >= 5 && txt.indexOf(name) >= 0) any = api.reveal(c, { scroll: false }) || any;
+        }
+        return any;
+      } catch (e) { console.error(e); return false; }
+    },
+    // Move secondary buttons (load, copy, clear, export) into one "More" menu. The buttons stay in the page, hidden, so their ids,
+    // their state and every test that clicks them still work; the menu lists those that are shown and enabled when it opens.
+    more(wb, prefix, buttons, o) {
+      o = o || {};
+      const list = (buttons || []).filter(Boolean);
+      if (!list.length || !wb) return null;
+      for (const b of list) b.classList.add('calm2-moved');
+      const nameOf = b => (b.getAttribute('aria-label') || b.textContent || b.title || '').trim();
+      const live = () => list.filter(b => !b.hidden && !b.disabled);
+      const btn = api.menu(wb, prefix, () => {
+        const it = live().map(b => ({ id: b.id ? b.id + '-menu' : null, label: nameOf(b), onSelect: () => b.click() }));
+        return it.length ? it : [{ label: 'Nothing more to do here', onSelect: () => {} }];
+      }, { label: o.label || 'More actions' });
+      const sync = () => { if (btn) btn.hidden = !live().length; };
+      sync();
+      try { if (window.MutationObserver) { const mo = new MutationObserver(sync); for (const b of list) mo.observe(b, { attributes: true, attributeFilter: ['hidden', 'disabled'] }); } } catch (e) { /* the menu simply stays */ }
+      return btn;
+    },
+    // Secondary toolbar buttons into the "More" menu, found in the stage toolbar by id or by their accessible name (a button the page
+    // makes without an id, such as the stage's zoom buttons, is found by name). spec: { ids: [...], names: RegExp }.
+    tidy(wb, prefix, spec) {
+      try {
+        spec = spec || {};
+        const tb = wb && wb.toolbar; if (!tb) return null;
+        const nameOf = b => (b.getAttribute('aria-label') || b.title || b.textContent || '').trim();
+        const found = Array.from(tb.querySelectorAll('button')).filter(b => !b.classList.contains('calm2-moved') && ((spec.ids || []).indexOf(b.id) >= 0 || (spec.names && spec.names.test(nameOf(b)))));
+        return found.length ? api.more(wb, prefix, found) : null;
+      } catch (e) { console.error(e); return null; }
+    },
+    // say a finished result through the one status region (a plain sentence with the headline numbers and units)
+    // After a calculation or a run, say the headline tiles through the status region: one plain sentence made from what the page shows
+    // (label, value, unit of the first three tiles with a value). It waits until the tiles have been still for 1.2 s, so a run that
+    // updates them over and over is said once, when it settles; the first fill of a page is not said.
+    watchResults(wb, o) {
+      o = o || {};
+      const host = o.host || (wb && wb.tiles);
+      if (!host || host._calmWatch || !window.MutationObserver) return wb;
+      host._calmWatch = true;
+      let timer = 0, armed = false;
+      const text = () => {
+        const out = [];
+        for (const t of Array.from(host.querySelectorAll('.ui-tile'))) {
+          const lab = t.querySelector('.ui-tile-label > span'), num = t.querySelector('.ui-tile-num'), un = t.querySelector('.ui-tile-unit');
+          const v = num && num.textContent.trim();
+          if (!lab || !v || v === '-' || v === '–' || v === '—') continue;
+          out.push(lab.textContent.trim() + ' ' + v + (un && un.textContent.trim() ? ' ' + un.textContent.trim() : ''));
+          if (out.length >= 3) break;
+        }
+        return out.length ? 'Result: ' + out.join('; ') + '.' : '';
+      };
+      const fire = () => { timer = 0; if (!host.isConnected) return; const t = text(); if (t && armed) api.say(t); armed = true; };
+      new MutationObserver(() => { if (timer) clearTimeout(timer); timer = setTimeout(fire, 1200); }).observe(host, { childList: true, subtree: true, characterData: true });
+      setTimeout(() => { armed = true; }, 2500);
+      return wb;
+    },
+    say(text) { try { if (text && BL.ui && BL.ui.announceResults) BL.ui.announceResults(String(text)); } catch (e) { /* a result is still on the page */ } },
+    // a page with no picture area has no toolbar, so its Missions button goes beside the title (the workbench would otherwise show the idle line)
+    missionsToHead(wb) {
+      try {
+        const b = wb.dock && wb.dock.button, row = wb.head && wb.head.querySelector('.wb-title-row'), eb = wb.head && wb.head.querySelector('.wb-eyebrow');
+        if (!b) return;
+        if (eb) { eb.classList.add('has-tool'); eb.appendChild(b); return; }
+        if (!row) return;
+        let act = row.querySelector('.wb-head-actions');
+        if (!act) { act = h('div', { class: 'wb-head-actions' }); row.appendChild(act); }
+        act.appendChild(b);
+      } catch (e) { console.error(e); }
+    },
+    // for a hand-built page head: the purpose clamped to one line with "Show more", as the workbench does
+    purposeRow(id, text) {
+      const ui = BL.ui, p = h('p', { class: 'wb-purpose is-clamped', id: id, text: text });
+      const label = h('span', { text: 'Show more' });
+      const more = h('button', { type: 'button', class: 'wb-more', id: id + '-more', 'aria-expanded': 'false', 'aria-controls': id, hidden: true }, label, ui.icon('chevron-down', { size: 14 }));
+      more.addEventListener('click', () => { const on = more.getAttribute('aria-expanded') !== 'true'; more.setAttribute('aria-expanded', String(on)); p.classList.toggle('is-clamped', !on); label.textContent = on ? 'Show less' : 'Show more'; });
+      const check = () => { if (more.getAttribute('aria-expanded') !== 'true' && p.isConnected) more.hidden = !(p.scrollHeight > p.clientHeight + 2); };
+      let frame = 0;
+      try { if (window.ResizeObserver) new ResizeObserver(() => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; check(); }); }).observe(p); } catch (e) { /* the text is still there */ }
+      try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(check); } catch (e) { /* ignore */ }
+      return h('div', { class: 'wb-purpose-row' }, p, more);
+    },
+    hint(wb, id, text) {
+      try {
+        if (wb && typeof wb.hint === 'function' && !text) { wb.hint(null); return null; }
+        if (wb && typeof wb.hint === 'function') { const q = wb.hint('Try this: ' + text); if (q) { if (id) q.id = id; setTimeout(() => api.revealNamed(wb, text), 0); return q; } }
+      } catch (e) { /* the page works without its hint */ }
+      return null;
+    },
+    // the same line placed in the hint slot of an existing workbench root (when the workbench object is not at hand)
+    hintIn(rootEl, id, text) {
+      const slot = rootEl && rootEl.querySelector('.wb-hint-slot');
+      if (!slot || !text) return null;
+      BL.clear(slot);
+      const el = BL.ui.hint('Try this: ' + text, { id: id });
+      slot.appendChild(el);
+      setTimeout(() => api.revealNamed(rootEl.querySelector('.wb-rail'), text), 0);
+      return el;
+    },
+    line(id) {
+      const el = BL.ui.hint('', { id: id, class: 'calm2-try' });
+      el.say = t => { el.set(t ? 'Try this: ' + t : null); el.hidden = !t; if (t) setTimeout(() => { const w = el.closest && el.closest('.wb'); api.revealNamed(w && w.querySelector('.wb-rail'), t); }, 0); return el; };
+      el.hidden = true;
+      return el;
+    },
+    // items: [{ id, label, onSelect }]; the button is a quiet "more" button with an accessible name
+    menu(wb, prefix, items, o) {
+      o = o || {};
+      const ux = BL.ui;
+      const btn = ux.button({ id: prefix + '-more', icon: 'more', kind: 'quiet', size: 'small', title: 'More', ariaLabel: o.label || 'More actions' });
+      ux.menu(btn, { id: prefix + '-more-menu', label: 'More actions', items: items });
+      const end = wb.toolbar && wb.toolbar.querySelector('.wb-toolbar-end');
+      if (end && wb.toolbar.isConnected !== false && wb.stageEl && wb.stageEl.parentNode) end.insertBefore(btn, end.firstChild);
+      else { const row = wb.head && wb.head.querySelector('.wb-title-row'); if (row) { let act = row.querySelector('.wb-head-actions'); if (!act) { act = h('div', { class: 'wb-head-actions' }); row.appendChild(act); } act.appendChild(btn); } }
+      return btn;
+    },
+  };
+  BL.calmL2 = api;
 })();

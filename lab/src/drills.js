@@ -335,6 +335,7 @@
         const nb = h('button', { class: 'btn primary', type: 'button', id: 'drill-next', text: 'Another', on: { click: next } });
         out.appendChild(h('div', { class: 'row' }, h('span', { class: 'grow small dim', text: 'Enter for another.' }), nb));
         nb.focus();
+        try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(ok ? 'Correct' : 'Not within ' + (tol * 100).toFixed(1) + ' percent of the answer'); } catch (e) { /* the page still shows the result */ }
       }
       window.scrollTo(0, 0);
     }

@@ -304,18 +304,19 @@
       const st = Object.assign({ mode: 'x', beam: 'mv6', ebeam: '9', fff: false, part: 'guide', field: 40, low: 'head' }, saved, pre ? pre.set : {});
       if (['head', 'pulses', 'bench'].indexOf(st.low) < 0) st.low = 'head';
       const visited = new Set(), seen = { seq: 0, modes: new Set([st.mode]) };
-      BL.addStyle('linac', '.linac-try{padding:0 var(--sp-3) var(--sp-3)}.linac-low{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0}.linac-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-4);padding:var(--sp-3)}@media (min-width:1180px){.linac-stage{grid-template-columns:minmax(0,2fr) minmax(300px,1fr)}}.linac-info{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r);padding:var(--sp-4);min-width:0;align-self:start}.linac-info h3{margin:0 0 var(--sp-2);font-size:var(--t-xl)}.linac-info .linac-stg{font:600 12px var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-bottom:var(--sp-1)}.linac-flow{display:flex;flex-wrap:wrap;gap:var(--sp-2);padding:0 var(--sp-3) var(--sp-3)}.linac-flow button{min-height:34px}.linac-stage .linac-fig svg.wide{min-width:0}.linac-fig .badge{pointer-events:none}.linac-fig svg.has-sel .part:not(.sel){opacity:.55}.linac-fig .part:focus-visible .hit{stroke:var(--focus);stroke-width:3}.linac-fig .part.sel .hit{fill:var(--tint)}.linac-fig svg text{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}.linac-note{margin:0;color:var(--ink-2);font-size:var(--t-s)}');
+      BL.addStyle('linac', '.linac-low{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0}.linac-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-4);padding:var(--sp-3)}@media (min-width:1180px){.linac-stage{grid-template-columns:minmax(0,2fr) minmax(300px,1fr)}}.linac-info{background:transparent;color:var(--ink);border:0;border-top:1px solid var(--line);border-radius:0;padding:var(--sp-3) 0 0;min-width:0;align-self:start}@media (min-width:1180px){.linac-info{border-top:0;border-left:1px solid var(--line);padding:var(--sp-1) 0 var(--sp-1) var(--sp-4)}}.linac-fig{background:transparent;border:0;padding:0}.linac-fig svg text{stroke:var(--bg)}.linac-info h3{margin:0 0 var(--sp-2);font-size:var(--t-xl)}.linac-info .linac-stg{font:600 12px var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-bottom:var(--sp-1)}.linac-flow{display:flex;flex-wrap:wrap;gap:var(--sp-2);padding:0 var(--sp-3) var(--sp-3)}.linac-flow button{min-height:34px}.linac-stage .linac-fig svg.wide{min-width:0}.linac-fig .badge{pointer-events:none}.linac-fig svg.has-sel .part:not(.sel){opacity:.55}.linac-fig .part:focus-visible .hit{stroke:var(--focus);stroke-width:3}.linac-fig .part.sel .hit{fill:var(--tint)}.linac-fig svg text{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}.linac-note{margin:0;color:var(--ink-2);font-size:var(--t-s)}');
       const wb = ux.workbench({ id: 'linac', eyebrow: 'Physics lab', title: 'The linear accelerator', stage: 'surface', stageTitle: 'Linear accelerator',
         purpose: 'From mains power to a beam at the isocentre: a generic isocentric linac, part by part. Choose a part in the drawing or step through the ten stages, then run the treatment head on the bench.',
         presets: { view: 'linac', current: arg },
         limits: 'The machine drawn is a teaching composite with a horizontal guide and a 270° bending magnet. It is not the design of any manufacturer, and the distances in the head figure show the order of the parts, not one machine’s dimensions. The bench run is a two-dimensional slice of the head with the engine’s own transport; it shows the principle (what the filter does to the beam), not a commissioned head model.',
         about: [h('p', { text: 'Typical values for depth of maximum, dose at 10 cm and the electron ranges are those printed in the IAEA handbook (tables 6.4 and 8.2; the 15 MV values and the 9 MeV row are typical or interpolated, as marked). The mean photon energy is that of the generic beam of this program.' }),
           h('p', { text: 'Generic here means a single, textbook arrangement. Real designs differ in the RF source, the guide, the bending system, the beam-flattening choice and the collimators; the Treatment machines section shows named designs side by side.' })] });
+      BL.calmL2.setup(wb);
       root.appendChild(wb.root);
       const fig1 = h('figure', { class: 'linac-fig', id: 'linac-fig1' }), fig2 = h('figure', { class: 'linac-fig', id: 'linac-fig2' }), info = h('div', { class: 'linac-info', id: 'linac-info', 'aria-live': 'polite' }), flow = h('div', { class: 'linac-flow', id: 'linac-flow', role: 'group', 'aria-label': 'Stages of the machine' });
       wb.stage.appendChild(h('div', { class: 'linac-stage' }, fig1, info));
       wb.stage.appendChild(flow);
-      wb.stage.appendChild(h('div', { class: 'linac-try', id: 'linac-try' }, ux.callout('tip', h('p', { class: 'small', text: 'Click any part of the drawing, or step along the numbered bar, to see what it does. Below the picture, the treatment head and a Monte Carlo run of it wait under their own tabs.' }), { title: 'Try this' })));
+      BL.calmL2.hint(wb, 'linac-try', 'click a part of the drawing, or step along the numbered bar, to see what it does.');
       const factsBox = h('div', { class: 'wb-slot', id: 'linac-facts' }), notes = h('div', { class: 'wb-slot', id: 'linac-notes' }), labSlot = h('div', { class: 'wb-slot', id: 'linac-lab' }), headSlot = h('div', { class: 'wb-slot', id: 'linac-head' });
       wb.tiles.appendChild(factsBox);
       const outputBox = h('div'), outputNote = h('p', { id: 'linac-output-note', class: 'small', 'aria-live': 'polite' });
@@ -428,7 +429,7 @@
         benchOff = () => { offI(); offB(); offD(); };
       }
       const loop = t => {
-        if (anim && !ux.reduced()) {
+        if (anim && !(ux.motionPaused ? ux.motionPaused() : ux.reduced())) {
           const L = anim.path.getTotalLength();
           anim.dots.forEach((d, i) => { const u = ((t / 2600) + i / anim.dots.length) % 1, p = anim.path.getPointAtLength(u * L); d.setAttribute('cx', p.x); d.setAttribute('cy', p.y); });
           anim.wave.setAttribute('stroke-dashoffset', String(-(t / 28) % 16));
@@ -437,7 +438,9 @@
       };
       draw();
       raf = requestAnimationFrame(loop);
-      stop = () => { outputChart.destroy(); cancelAnimationFrame(raf); if (benchOff) benchOff(); BL.bench.unmount(); };
+      if (ux.animates) ux.animates();
+      const offMotion = ux.onMotion ? ux.onMotion(() => { if (anim && ux.motionPaused && ux.motionPaused()) anim.wave.setAttribute('stroke-dashoffset', '0'); }) : () => {};
+      stop = () => { outputChart.destroy(); cancelAnimationFrame(raf); offMotion(); if (benchOff) benchOff(); BL.bench.unmount(); };
     },
     leave() { if (stop) { stop(); stop = null; } },
   };

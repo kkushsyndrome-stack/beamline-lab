@@ -285,7 +285,7 @@ app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has
   app.click('#tour-skip'); ok(!T.isOpen() && !$('#tour') && !$('#shell').hasAttribute('inert') && BL.store.get('tourDone') === true, 'Skip leaves it, the page is usable, and it is not shown again by itself');
   const keyDown = k => { const ev = { type: 'keydown', key: k, bubbles: true, cancelable: true, defaultPrevented: false, target: app.document.body, ctrlKey: false, metaKey: false, altKey: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {} }; app.document.dispatchEvent(ev); };
   keyDown('?');
-  ok(BL.ui.keys.isOpen() && !!$('#keys-list') && /Search the lessons/.test(app.text('#keys-list')), 'the ? key opens the keyboard shortcuts');
+  ok(BL.ui.keys.isOpen() && !!$('#keys-list') && /Search sections, set-ups, tutorials, lessons and questions/.test(app.text('#keys-list')), 'the ? key opens the keyboard shortcuts');
   keyDown('?'); ok(!BL.ui.keys.isOpen(), 'and closes them');
   ok(!!$('#top-help'), 'the top bar has a help button for the tour and the shortcuts');
   app.click('#top-help'); ok(!!$('#help-menu') && /Take the tour/.test(app.text('#help-menu')) && /Keyboard shortcuts/.test(app.text('#help-menu')), 'the help menu offers the tour and the shortcuts');

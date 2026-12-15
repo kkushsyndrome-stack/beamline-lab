@@ -95,7 +95,7 @@
     .tut-rail button.done { border-color: var(--good); background: var(--good-bg); color: var(--good); }
     .tut-rail button.done[aria-current="step"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
     .rd-body .tut-step > h3 { margin-top: .2em; }
-    .tut-ask { margin-top: var(--sp-5); padding: var(--sp-4); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--r); background: var(--surface); box-shadow: var(--e1); display: flex; flex-direction: column; gap: var(--sp-3); font-size: var(--t-m); line-height: 1.5; }
+    .tut-ask { margin-top: var(--sp-5); padding: var(--sp-4) 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; display: flex; flex-direction: column; gap: var(--sp-3); font-size: var(--t-m); line-height: 1.5; }
     .tut-ask .q-stem { font-size: var(--t-l); }
     .tut-ask .input-unit { max-width: 240px; }
     .tut-why { border-top: 1px solid var(--line); padding-top: var(--sp-3); font-size: var(--t-m); }
@@ -157,7 +157,10 @@
     .tut-enter-next { animation: tut-in-next .26s var(--ease) both; } .tut-enter-prev { animation: tut-in-prev .26s var(--ease) both; }
     @keyframes tut-in-next { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
     @keyframes tut-in-prev { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
-    .tut-done { display: flex; flex-direction: column; gap: var(--sp-4); padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); box-shadow: var(--e1); }
+    .tut-done { display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--sp-4) 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
+    .tut-card { padding: 12px 0 !important; }
+    #tut-page .rd-grid { grid-template-columns: minmax(0, 72ch); }
+    @media (max-width: 560px) { .tut-bar .tut-grow { max-width: none; } }
     .tut-done-head { display: flex; align-items: center; gap: 14px; }
     .tut-done-mark { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--good-bg); color: var(--good); }
     .tut-done-head h3 { margin: 0; font-size: 22px; }
@@ -223,11 +226,11 @@
       const r = rec(), f = r._f, wrap = h('div', { class: 'wrap pg' });
       root.appendChild(wrap);
       const all = (BL.TUTORIALS || []).slice();
-      wrap.appendChild(PG().head({ eyebrow: 'Tutorials', title: 'Guided practicals', lead: 'Each tutorial takes you through one measurement or calculation on a simulator in this program, step by step, and asks for numbers you read off yourself. Your progress is saved on this device.' }));
+      wrap.appendChild(PG().head({ eyebrow: 'Tutorials', title: 'Guided practicals', lead: 'One measurement or calculation on a simulator at a time, step by step. Your progress is saved on this device.' }));
       const byRole = !!BL.role() && !BL.showAll();       // the pathway filters the list unless the trainee asks for every tutorial
       const tiles = BL.ui.tiles([], { id: 'tut-tiles', dense: true });
       wrap.appendChild(tiles);
-      const strip = BL.ui.missionStrip ? BL.ui.missionStrip('tutorials') : null; if (strip) wrap.appendChild(strip);
+      const strip = BL.ui.missionStrip ? BL.ui.missionStrip('tutorials') : null;
       const area = BL.ui.select({ id: 'tut-f-area', label: 'Area', items: [['', 'All areas']].concat((BL.AREAS || []).map(a => [a[0], a[1]])), value: f.area || '' });
       const level = BL.ui.select({ id: 'tut-f-level', label: 'Level', items: [['', 'All levels']].concat([1, 2, 3].map(l => [String(l), LEVELS[l]])), value: f.level || '' });
       const q = h('input', { class: 'input', id: 'tut-search', type: 'search', placeholder: 'Search titles and summaries', autocomplete: 'off', 'aria-label': 'Search tutorials' });
@@ -236,10 +239,13 @@
       const ar = byRole ? BL.ui.toggle({ id: 'tut-f-allroles', label: 'Show tutorials for every pathway', check: true, value: !!f.allroles }) : null;
       const openMap = Object.assign({}, f.open || {});
       const expAll = BL.ui.button({ id: 'tut-expand', label: 'Open all groups', size: 'small', kind: 'quiet', onClick: () => { const on = expAll.getAttribute('data-on') !== '1'; for (const k of groupKeys) openMap[k] = on; draw(); } });
-      wrap.appendChild(h('div', { class: 'tut-bar' }, h('div', { class: 'tut-grow' }, BL.field('Search', q, 'tut-search')), area, level, nd, ar, expAll));
+      // search stays in view; the other filters are one click away (open while one is in use)
+      const filt = BL.ui.disclosure('Filters', h('div', { class: 'tut-bar' }, area, level, nd, ar), { id: 'tut-filters', open: !!(f.area || f.level || f.notdone || f.allroles) });
+      wrap.appendChild(h('div', { class: 'tut-bar' }, h('div', { class: 'tut-grow' }, BL.field('Search', q, 'tut-search')), expAll));
+      wrap.appendChild(filt);
       const list = h('div', { class: 'stack', style: 'gap:0' }), count = h('p', { class: 'tut-count', id: 'tut-count', 'aria-live': 'polite' });
       let groupKeys = [];
-      wrap.appendChild(count); wrap.appendChild(list);
+      wrap.appendChild(count); wrap.appendChild(list); if (strip) wrap.appendChild(strip);
       function persist(want) { const st = rec(); st._f = Object.assign({}, want, { open: openMap }); save(st); }
       function draw() {
         const st = rec(), want = { area: area.value, level: level.value, q: q.value.trim().toLowerCase(), notdone: !!nd.value, allroles: ar ? !!ar.value : false };
@@ -250,7 +256,7 @@
           (!want.q || (t.title + ' ' + (t.summary || '')).toLowerCase().indexOf(want.q) >= 0) && (!want.notdone || !(st[t.id] && st[t.id].done)));
         const nDone = pool.filter(t => st[t.id] && st[t.id].done).length, nStart = pool.filter(t => st[t.id] && !st[t.id].done && (st[t.id].max || 0) > 0).length;
         const mins = pool.filter(t => !(st[t.id] && st[t.id].done)).reduce((a, t) => a + (t.minutes || 0), 0);
-        BL.clear(tiles);
+        BL.clear(tiles); tiles.hidden = !(nDone || nStart);
         [BL.ui.tile({ id: 'tut-t-done', label: 'Completed', value: nDone + ' / ' + pool.length }), BL.ui.tile({ id: 'tut-t-started', label: 'Started', value: String(nStart) }), BL.ui.tile({ id: 'tut-t-mins', label: 'Left to do', value: mins ? Math.round(mins / 6) / 10 : 0, unit: 'hours' })].forEach(x => tiles.appendChild(x));
         count.textContent = keep.length + ' of ' + pool.length + ' tutorials' + (pool.length < all.length ? ' for your pathway (' + (all.length - pool.length) + ' for other pathways hidden)' : '');
         groupKeys = [];
@@ -303,25 +309,15 @@
       put(); refreshBar();
 
       // the reading layout: the step in a comfortable column, the list of steps beside it on wide screens
-      const rd = BL.ui.reading({ id: 'tut-page', title: t.title, lead: t.summary || '', toc: true });
+      const rd = BL.ui.reading({ id: 'tut-page', title: t.title, lead: t.summary || '', toc: false });
       const hd = rd.root.querySelector('.rd-head');
       if (hd) hd.insertBefore(eyebrowOf(h('a', { href: '#tutorials', text: 'Tutorials' }), ' · ' + areaName(t.area) + ' · ' + (LEVELS[t.level] || LEVELS[1]) + (t.minutes ? ' · ' + t.minutes + ' minutes' : '')), hd.firstChild);
       root.appendChild(rd.root);
-      rd.side.hidden = false;
       const host = rd.body, side = rd.side;
       host.classList.add('tut-body');
 
-      function drawSide() {
-        BL.clear(side);
-        if (!N) { side.hidden = true; return; }
-        side.hidden = false;
-        const nAnswered = steps.reduce((a, s, k) => a + asksOf(s).filter((q, i) => answered(q, (st.a || {})[k + '.' + i])).length, 0);
-        const total = steps.reduce((a, s) => a + asksOf(s).length, 0);
-        side.appendChild(h('div', { class: 'tut-side' }, h('div', { class: 'rd-side-title', text: 'Steps' }),
-          h('ol', null, steps.map((s, k) => h('li', null, h('button', { type: 'button', id: 'tut-side-' + k, class: stepDone(t, st, k) && k !== pos ? 'done' : '', 'aria-current': k === pos ? 'step' : null, on: { click: () => { pos = k; draw(); window.scrollTo(0, 0); } } },
-            h('span', { class: 'n', text: stepDone(t, st, k) && k !== pos ? '✓' : String(k + 1) }), h('span', { text: s.h || 'Step ' + (k + 1) }))))),
-          total ? PG().meter('Questions done', total ? nAnswered / total : 0, nAnswered + ' of ' + total) : null));
-      }
+      // the step pager above the step is the only list of steps (the side list and a third copy in the progress line are gone)
+      function drawSide() { side.hidden = true; }
 
       let lastPos = pos, cheer = false;
       function draw() {
@@ -380,7 +376,7 @@
         row.appendChild(h('button', { class: 'btn', type: 'button', id: 'tut-prev', disabled: pos <= 0, text: '← Previous', on: { click: () => { pos = Math.max(0, pos - 1); draw(); window.scrollTo(0, 0); } } }));
         row.appendChild(h('span', { class: 'grow', style: 'flex:1' }));
         const last = pos >= N - 1;
-        row.appendChild(h('button', { class: 'btn primary', type: 'button', id: 'tut-next', text: last ? 'Finish: take-away and reading' : 'Next: ' + (steps[pos + 1].h || 'step ' + (pos + 2)), on: { click: () => { pos = Math.min(N, pos + 1); draw(); window.scrollTo(0, 0); } } }));
+        row.appendChild(h('button', { class: 'btn primary', type: 'button', id: 'tut-next', text: last ? 'Finish: take-away and reading' : 'Next step', title: last ? null : 'Next: ' + (steps[pos + 1].h || 'step ' + (pos + 2)), on: { click: () => { pos = Math.min(N, pos + 1); draw(); window.scrollTo(0, 0); } } }));
         return row;
       }
 
@@ -389,7 +385,7 @@
         card.appendChild(h('div', { class: 'legend', text: 'Step ' + (pos + 1) + ' of ' + N }));
         card.appendChild(h('h3', { text: s.h || 'Step ' + (pos + 1) }));
         if (s.body) card.appendChild(h('div', { class: 'prose', html: s.body }));
-        if (s.go && s.go[0]) card.appendChild(h('div', { class: 'row', style: 'margin-top:var(--sp-4)' }, h('a', { class: 'btn primary', id: 'tut-go', href: '#' + s.go[0],
+        if (s.go && s.go[0]) card.appendChild(h('div', { class: 'row', style: 'margin-top:var(--sp-4)' }, h('a', { class: 'btn', id: 'tut-go', href: '#' + s.go[0],
           on: { click: () => { const rr = rec(); rr._back = { id: t.id, step: pos }; tstate(rr, t.id).step = pos; save(rr); BL.store.flush(); setTimeout(refreshBar, 0); } } }, ic('arrow-right', 16), s.go[1] || 'Open the simulator'),
           h('span', { class: 'small muted', text: 'A bar at the bottom of every page will bring you back to this step.' })));
         asksOf(s).forEach((q, i) => card.appendChild(askBlock(q, pos + '.' + i, pos, i)));
@@ -402,7 +398,7 @@
         const e0 = (st.a[key] = st.a[key] || {});
         box.appendChild(h('div', { class: 'legend', text: isNumeric(q) ? 'Your reading' : 'Think about it' }));
         box.appendChild(h('div', { class: 'q-stem', html: q.q || '' }));
-        const feedback = h('div', { class: 'stack', id: 'tut-fb-' + p + '-' + i, 'aria-live': 'polite', style: 'gap:8px' });
+        const feedback = h('div', { class: 'stack', id: 'tut-fb-' + p + '-' + i, style: 'gap:8px' });
         if (isNumeric(q)) {
           const inp = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: 'tut-in-' + p + '-' + i, autocomplete: 'off', 'aria-label': 'Your answer' + (q.unit ? ' in ' + q.unit : '') });
           inp.value = e0.v === undefined ? '' : e0.v;
@@ -412,6 +408,7 @@
             if (res.bad) { e.ok = undefined; e.n -= 1; BL.toast('Type a number. A decimal comma is fine.'); }
             else { e.ok = res.ok; markActive('tutorial'); }
             st.a[key] = e; save(r); showFb(); rail();
+            if (!res.bad) { try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(res.ok ? 'Correct' : 'Not within the accepted range'); } catch (e2) { /* the page still shows the result */ } }
           };
           box.appendChild(h('div', { class: 'row', style: 'align-items:center' }, q.unit ? h('div', { class: 'input-unit' }, inp, h('span', { text: q.unit })) : inp,
             h('button', { class: 'btn primary', type: 'button', id: 'tut-check-' + p + '-' + i, text: 'Check', on: { click: go } })));
@@ -422,7 +419,7 @@
             if (e.ok === true) feedback.appendChild(BL.ui.callout('good', 'You read ' + e.v + (q.unit ? ' ' + q.unit : '') + '.', { title: 'Correct. ' }));
             else if (e.ok === false) {
               feedback.appendChild(BL.ui.callout('warn', 'Check the units and the settings, run the simulation again if it is noisy, and try again.', { title: 'Not within the accepted range. ' }));
-              feedback.appendChild(h('div', null, h('button', { class: 'btn small quiet', type: 'button', id: 'tut-reveal-' + p + '-' + i, text: e.shown ? 'Hide the answer' : 'Show the answer', on: { click: () => { e.shown = !e.shown; save(r); showFb(); } } })));
+              feedback.appendChild(h('div', null, h('button', { class: 'btn small quiet', type: 'button', id: 'tut-reveal-' + p + '-' + i, text: e.shown ? 'Hide the answer' : 'Show the answer', on: { click: () => { e.shown = !e.shown; save(r); showFb(); try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(e.shown ? 'The answer is shown' : 'The answer is hidden'); } catch (e2) { /* the page still shows it */ } } } })));
               if (e.shown) feedback.appendChild(h('div', { class: 'tut-model' }, h('p', { text: 'Expected: ' + fmt.sig(q.ans, 4) + (q.unit ? ' ' + q.unit : '') + ', accepted within ± ' + fmt.sig(check(q, q.ans).tol, 3) + (q.unit ? ' ' + q.unit : '') + '.' })));
             }
             if (e.ok !== undefined && q.why) feedback.appendChild(h('div', { class: 'tut-why prose explain', html: q.why }));

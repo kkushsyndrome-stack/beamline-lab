@@ -2,6 +2,8 @@
  * cross-section) and a reference-dosimetry session with a virtual electrometer and a checked worksheet. */
 (function () {
   'use strict';
+  // the toolbar's label and right-hand end (Missions, Focus) belong to the workbench: a tab change clears only what the tab put there
+  const clearWb = w => { const keep = Array.from(w.toolbar.children).filter(c => /wb-toolbar-(label|end)/.test(c.className)); for (const r of [w.rail, w.toolbar, w.stage, w.tiles, w.panels]) BL.clear(r); for (const k of keep) w.toolbar.appendChild(k); };
   const BL = window.BL, h = BL.h, fmt = BL.fmt;
   const S2 = BL.s2, stars = S2.stars;
 
@@ -191,12 +193,13 @@
     const kind = segR({ id: 'cav-kind', label: 'Experiment', items: [['fano', 'Fano test'], ['slab', 'Slab cavity'], ['farmer', 'Farmer-type chamber']], value: st.kind, onChange: k => { st.kind = k; load(); } }, () => load());
     wb.rail.appendChild(U.group('Experiment', [kind], { id: 'cav-g-kind' }));
     wb.rail.appendChild(setup);
-    wb.panels.appendChild(h('div', { class: 'span-all', id: 'cav-try' }, U.callout('tip', h('p', { class: 'small', text: 'Choose Slab cavity and press Run: the ratio of water to gas dose settles as histories accumulate, and its uncertainty shrinks.' }), { title: 'Try this' })));
+    BL.calmL2.hint(wb, 'cav-try', 'choose Slab cavity and press Run: the ratio of water to gas dose settles as histories accumulate, and its uncertainty shrinks.');
     wb.panels.appendChild(U.panel('About this experiment', [text], { id: 'cav-text', span: 'all' }));
     wb.panels.appendChild(U.panel('What cavity theory predicts', [theory], { id: 'cav-theory', span: 'all' }));
     wb.toolbar.appendChild(display); wb.toolbar.appendChild(apparatusTools);
     wb.stage.appendChild(section); wb.stage.appendChild(transport);
     bench.mount(transport, { toolbar: wb.toolbar, footHost: transport });
+    BL.calmL2.tidy(wb, 'cav', { ids: ['bench-clear', 'bench-png'], names: /^Save apparatus/ });       // Run stays first; the rest is in More
     const beams = [['co60', 'Cobalt-60'], ['mv6', '6 MV'], ['mv10', '10 MV'], ['mv18', '18 MV']].filter(b => BL.SPECTRA[b[0]]);
     const sg = (id, label, items, key, num) => segR({ id: id, label: label, items: items, value: st[key], size: 'small', onChange: v => { st[key] = num ? +v : v; load(); } }, () => load());
     function load() {
@@ -274,7 +277,9 @@
         theory.appendChild(h('p', { class: 'small dim', text: st.kind === 'farmer' ? 'The last number is a model diagnostic, not a clinical perturbation correction: the reference water is lateral to the cavity and the restricted fluence integral omits track-end terms.' : 'Both integrals use this engine’s electron fluence in R2 and its mass stopping powers. The restricted proxy omits the track-end contribution and is not a complete Spencer–Attix calculation. No protocol value or accuracy tolerance is validated here.' }));
       }
     }
-    const off = bench.on('update', update);
+    const off0 = bench.on('update', update);
+    const offD = bench.on('done', () => { const W = bench.W, g = W ? bench.regionReading(1) : null; if (W) BL.calmL2.say('Run finished: ' + fmt.count(W.nPrim) + ' histories' + (g && isFinite(g.rel) ? ', statistical uncertainty of the cavity dose ' + fmt.fix(100 * g.rel, 2) + '%.' : '.')); });
+    const off = () => { off0(); offD(); };
     const offState=bench.on('state',()=>{if(bench.running)showPicture('transport');});
     const offSource = bench.on('source', () => { if (pred) pred.reset(); auditedWorld = null; audit(); update(); });
     load();
@@ -322,7 +327,7 @@
     const sub = x => x.replace(/ (TP|pol|ion|s|Q|w|20,10|D,w)/g, '<sub>$1</sub>');
     function draw() {
       save();
-      for (const r of [wb.rail, wb.toolbar, wb.stage, wb.tiles, wb.panels]) BL.clear(r);
+      clearWb(wb);
       const t = truth(), d = t.d, day = st.day;
       const mine = day.log.filter(x => x.beam === st.beam), ex = expected();
       // rail: the protocol, the beam, the day, and the set-up
@@ -333,7 +338,7 @@
       wb.rail.appendChild(U.group('The set-up', [h('p', { class: 'small prose', text: 'A Farmer-type chamber (cavity radius 0.31 cm) with its centre at 10 cm depth in a water tank, SSD 100 cm, 10 × 10 cm² field, ' + d.name + ' beam. ' + (tg() ? 'Its certificate gives a cobalt-60 absorbed-dose-to-water coefficient at 22 °C and 101.33 kPa.' : 'Its certificate gives an absorbed-dose-to-water coefficient for cobalt-60 at 20 °C and 101.3 kPa.') + ' The chamber, the machine and the weather are invented for this exercise.' }),
         h('dl', { class: 'kv small', id: 'rd-setup' }, [['N D,w (cobalt-60)', fmt.fix(day.N, 3) + ' cGy/nC'], ['Water temperature', fmt.fix(day.T, 1) + ' °C'], ['Pressure', fmt.fix(day.P, 2) + ' kPa'], ['Electrometer factor', '1.000']].map(r => [h('dt', { text: r[0] }), h('dd', { text: r[1] })]))], { id: 'rd-g-setup' }));
       // toolbar and the electrometer on the stage
-      const fire = v => U.button({ id: 'rd-fire-' + (v > 0 ? 'p' : 'n') + Math.abs(v), label: (v > 0 ? '+' : '−') + Math.abs(v) + ' V', icon: 'beam', onClick: () => { day.log.push({ beam: st.beam, v: v, m: reading(v) }); draw(); } });
+      const fire = v => U.button({ id: 'rd-fire-' + (v > 0 ? 'p' : 'n') + Math.abs(v), label: (v > 0 ? '+' : '−') + Math.abs(v) + ' V', icon: 'beam', onClick: () => { const m = reading(v); day.log.push({ beam: st.beam, v: v, m: m }); draw(); BL.calmL2.say('Reading ' + (v > 0 ? '+' : '−') + fmt.fix(Math.abs(m), 3) + ' nC per 100 MU at ' + (v > 0 ? '+' : '−') + Math.abs(v) + ' V'); } });
       wb.toolbar.appendChild(h('span', { class: 'wb-status' }, h('span', { class: 'lamp on' }, h('i'), 'Electrometer')));
       wb.toolbar.appendChild(h('span', { class: 'vr' }));
       wb.toolbar.appendChild(h('span', { class: 'small', style: 'color:var(--screen-dim)', text: 'Deliver 100 MU with the chamber at' }));
@@ -341,7 +346,8 @@
       wb.toolbar.appendChild(h('span', { class: 'sep' }));
       if (mine.length) wb.toolbar.appendChild(U.button({ id: 'rd-clearlog', label: 'Clear the log', icon: 'reset', kind: 'quiet', size: 'small', onClick: () => { day.log = day.log.filter(x => x.beam !== st.beam); draw(); } }));
       const last = mine.length ? mine[mine.length - 1] : null;
-      wb.stage.appendChild(h('div', { class: 'chm-meter', id: 'rd-meter', role: 'status', 'aria-live': 'polite' },
+      // the readout is not a live region: each reading is said once, through BL.calmL2.say, when it is taken
+      wb.stage.appendChild(h('div', { class: 'chm-meter', id: 'rd-meter' },
         h('div', { class: 'chm-meter-k', text: 'Last reading' }), h('div', { class: 'chm-meter-v', id: 'rd-last', text: last ? (last.v > 0 ? '+' : '−') + fmt.fix(Math.abs(last.m), 3) : '–' }), h('div', { class: 'chm-meter-u', text: last ? 'nC per 100 MU at ' + (last.v > 0 ? '+' : '−') + Math.abs(last.v) + ' V' : 'Deliver 100 MU to take a reading' }),
         h('div', { class: 'chm-meter-n', text: mine.length + ' reading' + (mine.length === 1 ? '' : 's') + ' with the ' + d.name + ' beam' })));
       // tiles: the means you will use
@@ -349,7 +355,7 @@
       wb.tiles.appendChild(U.tile({ id: 'rd-tile-n300', label: 'Mean at −300 V', unit: 'nC', value: isFinite(mean(-300)) ? fmt.fix(mean(-300), 3) : '–', sub: day.log.filter(x => x.beam === st.beam && x.v === -300).length + ' readings' }));
       wb.tiles.appendChild(U.tile({ id: 'rd-tile-p150', label: 'Mean at +150 V', unit: 'nC', value: isFinite(mean(150)) ? fmt.fix(mean(150), 3) : '–', sub: day.log.filter(x => x.beam === st.beam && x.v === 150).length + ' readings' }));
       // panels: a line to start with, a prediction, the scan, the log, the worksheet, the protocol as printed
-      wb.panels.appendChild(h('div', { class: 'span-all', id: 'rd-try' }, U.callout('tip', h('p', { class: 'small', text: 'Press +300 V, −300 V and +150 V a few times each (the toolbar above the meter). The means are what the worksheet needs.' }), { title: 'Try this' })));
+      BL.calmL2.hint(wb, 'rd-try', 'press +300 V, −300 V and +150 V a few times each (the toolbar above the meter), because the means are what the worksheet needs.');
       if (pion.el) wb.panels.appendChild(U.panel('Before you take readings', [pion.el], { id: 'rd-predict-panel', span: 'all' }));
       if (ex.have && pion.locked()) pion.reveal(100 * (ex.pion - 1));
       const rows = [['Depth of maximum', { mv6: '1.5', mv10: '2.4', mv18: '3.3' }[st.beam] + ' cm'], ['%dd(10), open beam', fmt.fix(d.dd10, 1) + '%'], ['PDD at 20 cm ÷ PDD at 10 cm', fmt.fix(d.pdd2010, 3)]];
@@ -407,15 +413,17 @@
       let tab = arg === 'worksheet' ? 'ref' : BL.store.get('chamberTab', 'cav');
       if (tab !== 'cav' && tab !== 'ref') tab = 'cav';
       const tabs = U.tabs({ id: 'chamber-tab', label: 'Chamber lab pages', items: [['cav', 'Cavities on the bench'], ['ref', 'A reference-dosimetry session']], value: tab, onChange: t => show(t) });
-      const wb = U.workbench({ id: 'chamber', eyebrow: 'Ionisation chambers', title: 'From charge in a cavity to dose in water', actions: [tabs], stageTitle: 'Chamber lab', presets: { view: 'chamber', current: arg },
+      const wb = U.workbench({ id: 'chamber', eyebrow: 'Ionisation chambers', title: 'From charge in a cavity to dose in water', stageTitle: 'Chamber lab', presets: { view: 'chamber', current: arg },
         purpose: 'Why an ionisation chamber measures dose to water, and what it takes to turn its charge into one: a cavity on the Monte Carlo bench, then a reference-dosimetry session with a virtual electrometer.',
         limits: 'The cavity bench is approximate 2D transport, uniform in z, with approximate coherent (Rayleigh) scattering angles and no fluorescence. Ratio uncertainties are conservative bounds from batch scores. Restricted stopping-power integrals omit track-end terms and are not protocol benchmarks. The session uses an invented chamber, machine and weather, and the protocol equations as printed in TG-51 and TRS-398 (2000 edition); not for clinical use.',
         about: [h('p', { text: 'The cavity tab runs the same Monte Carlo bench as the Bench page, set up as a Fano test, a thin gas slab or a Farmer-type chamber in cross-section; the reading is a ratio of doses with its statistical uncertainty. The session tab simulates the readings a chamber would give at different bias voltages on an invented day, including polarity and recombination effects, and checks your worksheet against the values that follow from your own readings.' })] });
+      BL.calmL2.setup(wb);
       root.appendChild(wb.root);
+      wb.root.insertBefore(tabs, wb.root.querySelector('.wb-body'));
       function show(t) {
         if (cleanup) { cleanup(); cleanup = null; }
         tab = t; BL.store.set('chamberTab', t);
-        for (const r of [wb.rail, wb.toolbar, wb.stage, wb.tiles, wb.panels]) BL.clear(r);
+        clearWb(wb);
         cleanup = t === 'cav' ? cavityTab(wb) : refdosTab(wb);
       }
       show(tab);

@@ -551,8 +551,8 @@
   ];
   BL.addPresets('ct', PRESETS.map(p => ({ id: p.id, title: p.title })));
   BL.addSection('imaging', 'ct', 'CT simulator', 30, ['romp', 'dimp']);
-  BL.addStyle('ct', '.ct-views{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1px;background:var(--screen-line)}' +
-    '.ct-pane{position:relative;background:var(--screen);min-width:0}.ct-pane canvas{display:block;width:100%;touch-action:none}' +
+  BL.addStyle('ct', '.ct-views{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0}' +
+    '.ct-pane{position:relative;min-width:0;box-shadow:0 0 0 .5px var(--screen-line)}.ct-pane canvas{display:block;width:100%;touch-action:none}' +
     '.ct-pane canvas.ct-img{cursor:crosshair}.ct-cap{position:absolute;left:9px;top:6px;font-family:var(--font-d);font-weight:600;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--screen-dim);pointer-events:none}' +
     '.ct-status{padding:6px 12px;font-size:13px;color:var(--screen-dim);border-top:1px solid var(--screen-line)}.ct-probe{font-family:var(--font-m);font-size:12px;color:var(--screen-dim)}' +
     '.ct-sub{margin:0 0 16px}.ct-sub>h4{margin:0 0 6px;font-family:var(--font-d);font-size:16px}.ct-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}' +
@@ -751,11 +751,13 @@
       about: [h('p', { text: 'Phantoms are ellipses and rectangles of real materials (attenuation from the engine’s NIST tables). Rays are traced analytically through the shapes and the detector signal is summed over a computed spectrum, so beam hardening, photon starvation and partial-volume averaging are real, not painted on. The image is made by filtered back-projection written for this program.' }),
         h('p', { text: 'What a fan beam changes: a clinical scanner uses a fan of rays from a point source. Each view then mixes directions, so the ramp filter needs a weighting for the fan angle (or the data are re-sorted into parallel rays first); opposite views interleave rather than repeat, which a quarter-detector offset uses to double the sampling; magnification makes the focal-spot size matter; and the bow-tie works along the fan angle. Hardening, starvation, rings, truncation and noise behave as they do here.' }),
         h('p', { text: 'Soft-tissue substitutes are water scaled in density, which misses the lower atomic number of real fat; coherent scattering counts as absorption. Your own images are analysed by the same functions that measure the simulated ones: CT numbers are taken as stored in the file (after the rescale slope and intercept), and pixel size is read from the file or entered by you.' })] });
+    BL.calmL2.setup(wb, { fold: true });
     root.appendChild(wb.root);
     V.can = h('canvas', { class: 'ct-img', id: 'ct-image', role: 'img', 'aria-label': 'Reconstructed CT image' });
     V.sin = h('canvas', { id: 'ct-sinogram', role: 'img', 'aria-label': 'Sinogram: one row for each projection' });
     V.buf = document.createElement('canvas'); V.sbuf = document.createElement('canvas');
-    V.status = h('div', { id: 'ct-status', class: 'ct-status', role: 'status' }); V.tech = h('span', { class: 'ct-probe' }); V.probe = h('span', { class: 'ct-probe', id: 'ct-probe' });
+    // the status line is not a live region (it changes every frame of a reconstruction); the finished state is said once through BL.calmL2.say
+    V.status = h('div', { id: 'ct-status', class: 'ct-status' }); V.tech = h('span', { class: 'ct-probe' }); V.probe = h('span', { class: 'ct-probe', id: 'ct-probe' });
     V.bScan = U.button({ id: 'ct-scan', label: 'Scan', icon: 'scan', kind: 'primary', onClick: () => { V.st.seed = (V.st.seed | 0) + 1; save(); V.sino = null; startScan(); } });
     V.bNext = U.button({ id: 'ct-next', label: 'Next projection', icon: 'step', kind: 'quiet', size: 'small', onClick: () => { V.once = true; kick(); } });
     V.bPlay = U.button({ id: 'ct-play', label: 'Play', icon: 'play', kind: 'quiet', size: 'small', onClick: () => { V.play = !V.play; V.bPlay.setLabel(V.play ? 'Pause' : 'Play'); kick(); } });
@@ -768,6 +770,7 @@
     for (const b of V.stI.tools('ct')) wb.toolbar.appendChild(b);
     wb.toolbar.appendChild(U.button({ id: 'ct-export', icon: 'download', kind: 'quiet', size: 'small', ariaLabel: 'Save the image as a PNG', onClick: () => { try { const a = document.createElement('a'); a.href = V.can.toDataURL('image/png'); a.download = 'ct-image.png'; a.click(); } catch (e) { BL.toast('The image could not be saved here.'); } } }));
     wb.toolbar.appendChild(V.tech); wb.toolbar.appendChild(V.probe);
+    BL.calmL2.tidy(wb, 'ct', { ids: ['ct-export'] });
     wb.stage.appendChild(h('div', { class: 'ct-views' }, h('div', { class: 'ct-pane' }, V.can, V.capI = h('span', { class: 'ct-cap', text: 'Image' })), h('div', { class: 'ct-pane' }, V.sin, V.capS = h('span', { class: 'ct-cap', text: 'Sinogram' }))));
     wb.stage.appendChild(V.status);
     V.t = { mean: U.tile({ id: 'ct-tile-mean', label: 'Region mean', unit: 'HU', help: 'The mean CT number inside the circle placed with the region tool.' }), sd: U.tile({ id: 'ct-tile-sd', label: 'Region standard deviation', unit: 'HU', help: 'Image noise: the standard deviation of the CT numbers in a uniform region.' }),
@@ -893,6 +896,7 @@
   function finish() {
     const s = V.sino;
     V.status.textContent = 'Done: ' + s.nproj + ' projections × ' + s.ndet + ' elements, ' + V.img.n + ' × ' + V.img.n + ' image' + (s.starved > 0.001 ? ' · ' + fmt.pct(s.starved, 1) + ' of readings starved of photons' : '') + (V.img.mar ? (V.img.metal ? ' · metal replaced in the sinogram' : ' · no metal found') : '');
+    BL.calmL2.say(V.status.textContent);
     drawSino(s.p, s.ndet, s.nproj, s.nproj, false, -1);
     fitWorld(); drawNow(); measure(); renderTab();
     if (V.after === 'noise') { V.after = null; startSeries(); }

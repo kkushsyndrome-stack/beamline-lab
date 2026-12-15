@@ -371,7 +371,7 @@
 
   // Geometry and scoring are drawn separately from transported histories on the bench.
   function setupStage(sceneFn) {
-    const cv = h('canvas', { id: 'mrl-geometry', role: 'img' });
+    const cv = h('canvas', { id: 'mrl-geometry', role: 'img', 'aria-label': 'Geometry of the beam and the magnetic field' });
     const sg = X.stage(cv, { aspect: 0.30, minH: 220, maxH: 300, draw(c, s) {
       const sc = sceneFn(), L = sc.grid[0] * sc.grid[2], H = sc.grid[1] * sc.grid[2], x0 = 35, x1 = s.w - 20, y0 = 58, y1 = s.h - 50;
       const xx = x => x0 + x / L * (x1 - x0), yy = y => y0 + y / H * (y1 - y0);
@@ -964,6 +964,7 @@
         about: [P('The orbit pictures are the mean path of an electron slowing down in a uniform field, with no scattering and no delta rays. The Monte Carlo pages run the engine on a world built here, with the field set on every cell. Uncertainties are one standard error from batches of histories, and the results of a run fill in as each run finishes.'),
           BL.ui.notice({ id: 'mrl-machnote', text: BL.machines && BL.machines.notice ? BL.machines.notice : 'Machine names in the references are used only to identify the published work; the program is not affiliated with any manufacturer.' }),
           h('p', { class: 'small' }, 'How the real MR-linacs are built, and what differs from this generic picture: ', h('a', { href: '#machines-ring', text: 'Treatment machines, Halcyon and Unity' }), '.')] });
+      BL.calmL2.setup(wb, { announce: true });
       root.appendChild(wb.root);
       V = { wb: wb, stages: [], dyn: null };
       const tabBox = h('div', { class: 'stack' });

@@ -295,7 +295,8 @@ let threw = false; try { U.icon('nope'); } catch (e) { threw = true; } ok(threw,
   ch.set(spec);
   const lb = box.querySelectorAll('.chart-legend button');
   ok(lb.length === 3 && lb.every(b => b.getAttribute('aria-pressed') === 'true'), 'legend: a button for every named series', lb.length);
-  ok(box.querySelector('canvas').getAttribute('aria-label') === 'Test chart' && box.querySelector('canvas').getAttribute('tabindex') === '0', 'chart canvas is named and focusable');
+  { const cv = box.querySelector('canvas'), d = cv.getAttribute('aria-describedby'), sm = d && box.querySelector('#' + d);
+    ok(cv.getAttribute('aria-label') === 'Test chart' && !!sm && /series/.test(sm.textContent) && /from/.test(sm.textContent) && cv.getAttribute('tabindex') === '0', 'chart canvas is named (its label), described by a summary of the series and ranges, and focusable'); }
   ok(ch.lastH > ch.mainH && ch.geo.bottom > ch.geo.T + ch.geo.ph, 'the difference panel adds height below the main plot');
   const csv = ch.csv().split('\n'); ok(csv[0] === 'depth (cm),Model (%),Measured (%),Difference (%)' && csv[2] === '5,100,99,-1', 'CSV of the shared x values', csv[0] + ' | ' + csv[2]);
   app.click(lb[1]); ok(ch.hidden.has('Measured') && box.querySelectorAll('.chart-legend button')[1].getAttribute('aria-pressed') === 'false', 'legend: a click hides the series');

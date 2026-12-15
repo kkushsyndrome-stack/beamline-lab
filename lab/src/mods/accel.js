@@ -569,11 +569,7 @@
         h('div', { class: 'stack' }, h('h3', { text: 'Why a buncher' }),
           P('A thermionic gun emits a continuous stream, but the accelerating field is positive for only about a third of each microwave period, so a uniform guide would lose most of it. The first cells have a phase velocity that starts near the electron speed and rises to c. Early electrons see a weaker push than late ones, so the late ones catch up: the stream is squeezed into a bunch of a few tens of degrees, just ahead of the crest. After 10 to 20 cm the electrons are near the speed of light and the structure can be uniform.'),
           eq('dγ/dz = (e E/m c<sup>2</sup>) cos φ<br>dφ/dz = (2π/λ) (1/β − 1/β<sub>p</sub>)')),
-        h('div', { class: 'stack' }, h('h3', { text: 'Try this' }),
-          h('ul', { class: 'prose' }, h('li', { text: 'Raise the gun voltage from 5 to 100 keV: the electrons start closer to the speed of the wave and more of them are captured. The energy at the exit changes little.' }),
-            h('li', { text: 'Set the phase velocity at the start far from the injection speed (for example 0.9 c with a 25 keV gun): most electrons slip back out of the accelerating phase and are lost.' }),
-            h('li', { text: 'Raise the buncher field far above the main field: more electrons are lost and the spread rises.' }),
-            h('li', { text: 'Shorten the total length: the bunching is not finished and the spread grows.' })),
+        h('div', { class: 'stack' },
           note('Limits: one-dimensional, no space charge, no radial motion (a real guide needs focusing coils), a constant field along each section. Capture is counted by energy and not by transverse acceptance, so the percentage is a trend, not a prediction. A smooth buncher profile is assumed.')))));
     ctx.add(function (t) {
       if (!res) return;
@@ -899,7 +895,7 @@
     }
     function run(beam) {
       token++; const my = token; job = A.bremStart(beam, st.n || 60000); status.textContent = 'Running ' + BREM_BEAMS.find(b => b[0] === beam)[1] + ': 0 of ' + job.n + ' histories.';
-      const stepper = () => { if (my !== token || !job) return; const done = job.step(150); status.textContent = 'Running ' + BREM_BEAMS.find(b => b[0] === beam)[1] + ': ' + job.done + ' of ' + job.n + ' histories.'; if (done) { BREM.runs[beam] = A.bremResult(job); status.textContent = 'Finished: ' + job.done + ' histories at ' + E0[beam] + ' MeV on the target; the error figures are one standard deviation from the photon counts.'; show(); job = null; return; } ctx.timer = requestAnimationFrame(stepper); };
+      const stepper = () => { if (my !== token || !job) return; const done = job.step(150); status.textContent = 'Running ' + BREM_BEAMS.find(b => b[0] === beam)[1] + ': ' + job.done + ' of ' + job.n + ' histories.'; if (done) { BREM.runs[beam] = A.bremResult(job); status.textContent = 'Finished: ' + job.done + ' histories at ' + E0[beam] + ' MeV on the target; the error figures are one standard deviation from the photon counts.'; BL.calmL2.say(status.textContent); show(); job = null; return; } ctx.timer = requestAnimationFrame(stepper); };
       ctx.timer = requestAnimationFrame(stepper);
     }
     ctx.onLeave(() => { token++; if (ctx.timer) cancelAnimationFrame(ctx.timer); });
@@ -1325,9 +1321,11 @@
         limits: 'These are teaching models with typical machine values, not those of any product: the field build-up, capture, bunching and loading are simple models, the beam transport is a first-order optics calculation, and the target runs use this program’s own transport code in a reduced geometry. Nothing here replaces a manufacturer’s documentation.',
         about: [h('p', { html: 'The <a href="#linac">Linac</a> section walks through the parts of the machine; this section explains the physics behind them. For the effect of a steering error on the beam see <a href="#qa">Machine QA</a>. Further reading: the IAEA handbook <i>Radiation Oncology Physics</i>, chapter 5.' }),
           h('p', { html: 'The machine drawn and modelled here is a generic isocentric linac. Where named designs differ, for example in the bending system (a 270° achromat, a slalom or none at all), see <a href="#machines-bending">Treatment machines: bending systems</a> and the <a href="#machines-gallery">machine gallery</a>.' })] });
+      BL.calmL2.setup(wb);
       root.appendChild(wb.root);
       const body = h('div', { class: 'stack accel-body' });
       let draws = [], leaves = [], raf = 0, last = 0, simT = 0, playing = !reduced(), dirty = true, alive = true;
+      const paused = () => !!(ux.motionPaused && ux.motionPaused());     // reduced motion or "Pause motion": the model stands still on one frame
       const save = () => { try { BL.store.set('accel', st); } catch (e) { /* storage may be unavailable */ } };
       const FN = { pulses: tabPulses, waveguide: tabWaveguide, rf: tabRF, bend: tabBend, target: tabTarget, monitor: tabMonitor, systems: tabSystems, other: tabOther };
       REDRAW = () => { dirty = true; };
@@ -1363,20 +1361,25 @@
         const r0 = body.querySelector('.readouts'); BL.clear(wb.tiles);
         if (r0) { wb.tiles.classList.add('accel-host'); wb.tiles.appendChild(r0); } else wb.tiles.classList.remove('accel-host');
         const key = st.tab + (st[st.tab] && st[st.tab].sub ? ':' + st[st.tab].sub : ''), tl = W3() && (W3().TRYLINE[key] || W3().TRYLINE[st.tab]);
-        if (tl) body.insertBefore(ux.callout('tip', h('p', { class: 'small', text: tl }), { title: 'Try this' }), body.firstChild);
+        BL.calmL2.hint(wb, 'accel-try', tl ? tl.charAt(0).toLowerCase() + tl.slice(1) : '');
         dirty = true;
       }
       const loop = ts => {
         if (!alive) return;
         raf = requestAnimationFrame(loop);
         const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0; last = ts;
-        if (playing) simT += dt;
-        if (playing || dirty) { dirty = false; for (const f of draws) f(simT); }
+        const going = playing && !paused();
+        if (going) simT += dt;
+        if (going || dirty) { dirty = false; for (const f of draws) f(simT); }
       };
       build();
       raf = requestAnimationFrame(loop);
+      if (ux.animates) ux.animates();
+      const lampEl = () => BL.$('accel-lamp'), lampText = () => { const l = lampEl(); if (l && l.lastChild) l.lastChild.textContent = paused() ? 'Still (motion paused)' : 'Slow motion'; };
+      const offMotion = ux.onMotion ? ux.onMotion(() => { dirty = true; lampText(); }) : () => {};
+      lampText();
       const offTheme = BL.onTheme(() => { PAL = null; dirty = true; });
-      stopView = () => { alive = false; cancelAnimationFrame(raf); offTheme(); teardown(); REDRAW = null; RAIL = null; MADE = null; };
+      stopView = () => { alive = false; cancelAnimationFrame(raf); offTheme(); offMotion(); teardown(); REDRAW = null; RAIL = null; MADE = null; };
     },
     leave() { if (stopView) { stopView(); stopView = null; } }
   };
