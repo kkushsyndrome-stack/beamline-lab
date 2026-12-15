@@ -106,13 +106,14 @@
         apparatusStage.drawNow();
         apparatusStage.canvas.toBlob(blob=>{if(blob)BL.save(filename,blob,'image/png');},'image/png');
       }}));
-    function selectRegion(id) {
+    function selectRegion(id, say) {
       selectedRegion = +id;
       const R = regionMap.get(selectedRegion);
       if (picker) picker.set(String(selectedRegion));
       if (regionButtons) for (const b of regionButtons.querySelectorAll('button')) b.setAttribute('aria-pressed', String(+b.getAttribute('data-region') === selectedRegion));
       if (regionDetail) regionDetail.textContent = R && R.cells ? 'R' + selectedRegion + ' | ' + R.name + ' | ' + [...R.materials].join(', ') + ' | ' + R.cells + ' cells. Bounds ' + fmt.fix((R.x1-R.x0)*10,2) + ' x ' + fmt.fix((R.y1-R.y0)*10,2) + ' mm. Density ' + [...R.densities].join(', ') + ' g/cm3; mass per z length ' + fmt.sig(R.mass,4) + ' g/cm.' : 'R' + selectedRegion + ' is absent in this set-up.';
       const canvas = BL.$('cav-apparatus-canvas'); if (canvas) canvas.setAttribute('aria-label', 'Chamber apparatus: actual XY material and scoring cells. Selected region R' + selectedRegion + '. ' + (regionDetail ? regionDetail.textContent : ''));
+      if (say && regionDetail && BL.ui && BL.ui.announce) BL.ui.announce(regionDetail.textContent);   // spoken once, when the trainee chooses; the visible text stays
       if (apparatusStage) apparatusStage.redraw();
     }
     function drawApparatus(c, S) {
@@ -164,14 +165,14 @@
       BL.clear(section);
       sourceNote=h('p',{class:'chm-section-title',text:'XY section | '+W.nx+' x '+W.ny+' cells | '+fmt.fix(W.h*10,2)+' mm pitch'});section.appendChild(sourceNote);
       const canvas=h('canvas',{id:'cav-apparatus-canvas',role:'img',tabindex:'0'});section.appendChild(canvas);
-      picker=U.select({id:'cav-section-region',label:'Selected region',value:String(selectedRegion),items:[['0','R0 - unscored medium']].concat(bench.scene.regions.map(R=>[String(R.id),R.name])),onChange:selectRegion});section.appendChild(picker);
+      picker=U.select({id:'cav-section-region',label:'Selected region',value:String(selectedRegion),items:[['0','R0 - unscored medium']].concat(bench.scene.regions.map(R=>[String(R.id),R.name])),onChange:v=>selectRegion(v,true)});section.appendChild(picker);
       regionButtons=h('div',{class:'chm-region-buttons',role:'group','aria-label':'Select an actual scoring region'});
-      for(const [id,R] of regionMap) if(R.cells)regionButtons.appendChild(h('button',{type:'button',class:'chm-region-button',id:id===0?'cav-run-0':'cav-region-'+id,'data-region':id,'aria-pressed':String(id===selectedRegion),on:{click:()=>selectRegion(id)}},'R'+id+' '+(id===0?'Medium':R.name)));
+      for(const [id,R] of regionMap) if(R.cells)regionButtons.appendChild(h('button',{type:'button',class:'chm-region-button',id:id===0?'cav-run-0':'cav-region-'+id,'data-region':id,'aria-pressed':String(id===selectedRegion),on:{click:()=>selectRegion(id,true)}},'R'+id+' '+(id===0?'Medium':R.name)));
       section.appendChild(regionButtons);
-      regionDetail=h('p',{id:'cav-section-detail',class:'chm-selection',role:'status','aria-live':'polite'});section.appendChild(regionDetail);
+      regionDetail=h('p',{id:'cav-section-detail',class:'chm-selection'});section.appendChild(regionDetail);
       section.appendChild(h('p',{class:'chm-section-note',text:'Equal scale in x and y. Select a region or click its cells. Dashed amber boundary = selection. Uniform in z; an extrusion would be schematic. Top and bottom boundaries mirror particles.'}));
       if(apparatusStage)apparatusStage.destroy();
-      apparatusStage=U.stage(canvas,{world:{x0:0,x1:W.nx*W.h,y0:0,y1:W.ny*W.h},pad:{l:36,r:65,t:94,b:67},height:width=>Math.max(350,Math.min(510,(width-101)*W.ny/W.nx+161)),minH:350,maxH:510,draw:drawApparatus,onPointer:(kind,wp)=>{if(kind==='down'){const x=Math.floor(wp[0]/W.h),y=Math.floor(wp[1]/W.h);if(x>=0&&x<W.nx&&y>=0&&y<W.ny){selectRegion(W.reg[y*W.nx+x]);return true;}}return false;}});
+      apparatusStage=U.stage(canvas,{world:{x0:0,x1:W.nx*W.h,y0:0,y1:W.ny*W.h},pad:{l:36,r:65,t:94,b:67},height:width=>Math.max(350,Math.min(510,(width-101)*W.ny/W.nx+161)),minH:350,maxH:510,draw:drawApparatus,onPointer:(kind,wp)=>{if(kind==='down'){const x=Math.floor(wp[0]/W.h),y=Math.floor(wp[1]/W.h);if(x>=0&&x<W.nx&&y>=0&&y<W.ny){selectRegion(W.reg[y*W.nx+x],true);return true;}}return false;}});
       selectRegion(selectedRegion);showPicture(picture);
     }
     function audit() {

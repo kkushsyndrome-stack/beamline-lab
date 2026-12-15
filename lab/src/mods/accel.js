@@ -1304,6 +1304,14 @@
     { id: 'target', title: 'Bremsstrahlung, forward peaking and target heating' }, { id: 'foils', title: 'Dual scattering foils for electron beams' }, { id: 'monitor', title: 'The transmission chamber and the monitor unit' },
     { id: 'interlocks', title: 'Interlock logic and fault finding' }, { id: 'cyclotron', title: 'The cyclotron' }, { id: 'synchrotron', title: 'The synchrotron' }, { id: 'systems', title: 'Supporting systems' }]);
   BL.addSection('physics', 'accel', 'Accelerator physics', 25);
+  // Starting a mission puts its tab back to the page's own set-up (the page keeps what the trainee last set, and a value left from
+  // an earlier visit is not the trainee's answer). The mission's preset names the tab and the sub-page; the view is entered again after this.
+  if (BL.missions && BL.missions.on) BL.missions.on(ev => {
+    if (!ev || ev.type !== 'start' || !ev.mission || ev.mission.section !== 'accel' || !PRESETS[ev.mission.preset]) return;
+    const p = PRESETS[ev.mission.preset], sv = BL.store.get('accel', {}) || {};
+    sv.tab = p[0]; sv[p[0]] = Object.assign({}, DEF[p[0]], p[1]);
+    try { BL.store.set('accel', sv); } catch (e) { /* storage may be unavailable */ }
+  });
 
   let stopView = null;
   const TAB_INFO = { pulses: 'Pulse timing and dose rate', waveguide: 'Waveguide: structures, bunching and loading', rf: 'RF sources and frequency control', bend: 'Bending magnets', target: 'Target and scattering foils', monitor: 'Monitor chamber and interlocks', systems: 'Support systems', other: 'Cyclotron and synchrotron' };

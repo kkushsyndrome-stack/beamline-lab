@@ -956,6 +956,18 @@
     { id: 'fwhm', title: 'Field size: FWHM against the collimator setting' }, { id: 'detectors', title: 'Detectors in a 1 cm field, and a dense cavity on the bench' }, { id: 'output', title: 'Exercise: output factor of a 1 cm field' },
     { id: 'centring', title: 'Centring a diode in a 0.5 cm field' }, { id: 'msr', title: 'Machine-specific reference field and beam quality' }]);
 
+  // Starting a mission puts the page back to its own set-up: every saved setting returns to its default (the preset is applied when the page is
+  // entered again). The records the trainee made (points, cavity runs, the output exercise) are kept, except the one the mission itself judges:
+  // the recorded strips for small-lcpe and the output exercise (readings, answer, check) for small-output, so that readings taken before
+  // Start are not credited. The centring offsets are never saved: they start again each time the page is entered.
+  if (BL.missions && BL.missions.on) BL.missions.on(ev => {
+    if (!ev || ev.type !== 'start' || !ev.mission || ev.mission.section !== 'small') return;
+    const old = BL.store.get('small', {}) || {}, fresh = JSON.parse(JSON.stringify(DEF));
+    fresh.points = Array.isArray(old.points) && ev.id !== 'small-lcpe' ? old.points : [];
+    fresh.cavs = Array.isArray(old.cavs) ? old.cavs : [];
+    fresh.ex = old.ex && ev.id !== 'small-output' ? old.ex : null;
+    try { BL.store.set('small', fresh); } catch (e) { /* storage may be unavailable */ }
+  });
   BL.small = { scanPoint: scanPoint, probeSample: probeSample, stageSnapshot: stageSnapshot, missions: MISSIONS, ownOutput: ownOutput, ownSample: ownSample, guessDet: guessDet, own: OWN, ownIngest: ownIngest, ownClear: ownClear, machGroups: machGroups, occlusion: occlusion, volumeAverage: volumeAverage, eqSquare: eqSquare, lcpeRange: lcpeRange, smallLimit: smallLimit, tpr10: tpr10, lcpeEngine: lcpeEngine,
     edge: edge, avgEdge: avgEdge, fwhmOf: fwhmOf, penOf: penOf, dose: dose, kerma: kerma, equilibrium: equilibrium, scatterShare: scatterShare, fieldOf: fieldOf, profileFn: profileFn,
     detMean: detMean, kvol: kvol, reading: reading, kModel: kModel, detectors: DETS, KERNELS: KERN, SD: SD, SK: SK, WIDTHS: WIDTHS,
