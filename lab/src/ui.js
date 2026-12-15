@@ -24,23 +24,57 @@
   ui.reduced = reduced; ui.uid = uid; ui.parse = num; ui.safeId = safeId;
 
   // ================================================================ the status region and motion that starts by itself
-  // announce(text): one polite, visually hidden status region in the shell (#announcer, role=status). The last text said within
-  // 60 ms wins; text said again later is announced again (the region is emptied first). Page changes use it (core.js), and
-  // so can a page: announceResults(text) is for a result a person is waiting for (it waits 500 ms so a burst of updates is
-  // said once). Toasts (BL.toast, the mission toast) are said here too, once: the visible #toasts box is not a live region.
-  let announceT = 0, announceClear = 0;
+  // announce(text): one polite, visually hidden status region in the shell (#announcer, role=status). Page changes use it
+  // (core.js), toasts (BL.toast, the mission toast), the chart's zoom and crosshair readouts, and so can a page:
+  // announceResults(text) is for a result a person is waiting for (it waits 500 ms so a burst of updates is said once). It is
+  // the only region that speaks: the visible #toasts box and the chart's own text are not live. Two queues of one message each:
+  // a plain message (the last one said within 60 ms wins) and a result (the last one within 500 ms wins). A plain message never
+  // cancels a waiting result, nor the other way round: both are said, the earlier due first, at least 150 ms apart (a message alone is never held back). Text said
+  // again later is announced again (the region is emptied first). While a modal dialog is open the rest of the page is hidden
+  // from assistive technology, so the text goes into a status region inside the open dialog (data-announcer) and not into
+  // #announcer.
+  const ann = { q: { p: null, r: null }, t: 0, clear: 0, gap: 0 };
   function announcer() {
     let el = BL.$('announcer'); if (el) return el;
     el = h('div', { id: 'announcer', class: 'sr', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
     (BL.$('app') || document.body).appendChild(el);
     return el;
   }
+  function openDialog() {
+    try { const all = Array.from(document.querySelectorAll('dialog')).filter(d => d.open === true || d.hasAttribute('open')); return all.length ? all[all.length - 1] : null; } catch (e) { return null; }
+  }
+  function annTarget() {      // the region to speak in now, and whether it was only just made (a new live region needs a moment before its text counts)
+    const dlg = openDialog();
+    if (dlg) {
+      let el = dlg.querySelector('[data-announcer]'), fresh = false;
+      if (!el) { el = h('div', { class: 'sr', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true', 'data-announcer': '' }); dlg.appendChild(el); fresh = true; }
+      return { el: el, fresh: fresh };
+    }
+    return { el: announcer(), fresh: false };
+  }
+  function annWipe() { for (const el of Array.from(document.querySelectorAll('#announcer, [data-announcer]'))) el.textContent = ''; }
+  function annPump() {
+    clearTimeout(ann.t); ann.t = 0;
+    const items = [ann.q.p, ann.q.r].filter(Boolean).sort((a, b) => a.due - b.due);
+    if (!items.length) return;
+    const it = items[0], now = Date.now(), at = Math.max(it.due, ann.gap);
+    ann.t = setTimeout(() => {
+      ann.t = 0;
+      const tg = annTarget();
+      if (tg.fresh) { it.due = Date.now() + 60; ann.t = setTimeout(annPump, 60); return; }
+      ann.q[it.kind] = null; ann.gap = ann.q.p || ann.q.r ? Date.now() + 150 : 0;
+      annWipe(); tg.el.textContent = it.msg;
+      clearTimeout(ann.clear); ann.clear = setTimeout(annWipe, 10000);
+      annPump();
+    }, Math.max(0, at - now));
+  }
   ui.announce = function (text, o) {
-    const el = announcer(), msg = String(text === undefined || text === null ? '' : text).replace(/\s+/g, ' ').trim();
-    clearTimeout(announceT); clearTimeout(announceClear);
-    el.textContent = '';
-    if (!msg) return;
-    announceT = setTimeout(() => { el.textContent = msg; announceClear = setTimeout(() => { el.textContent = ''; }, 10000); }, o && o.delay >= 0 ? o.delay : 60);
+    const msg = String(text === undefined || text === null ? '' : text).replace(/\s+/g, ' ').trim(), kind = o && o.delay > 60 ? 'r' : 'p';
+    announcer(); annTarget();                  // the regions exist before text goes into them
+    if (!msg) { ann.q.p = ann.q.r = null; clearTimeout(ann.t); clearTimeout(ann.clear); ann.t = 0; annWipe(); return; }
+    clearTimeout(ann.clear); annWipe();
+    ann.q[kind] = { kind: kind, msg: msg, due: Date.now() + (o && o.delay >= 0 ? o.delay : 60) };
+    annPump();
   };
   ui.announceResults = function (text) { ui.announce(text, { delay: 500 }); };
   // Motion: ui.motionPaused() is true when the person asked for reduced motion (the system setting or the program's) or pressed
@@ -982,10 +1016,25 @@
     const S = { canvas: canvas, ctx: canvas.getContext('2d'), w: 0, h: 0, dpr: 1, view: { k: 1, x: 0, y: 0 }, opts: o, fonts: [], raf: 0, dead: false };
     let world = Object.assign({ x0: 0, x1: 100, y0: 0, y1: 60 }, o.world), base = { s: 1, ox: 0, oy: 0 };
     canvas.classList.add('ui-stage-canvas');
-    // every picture has a name: the caller's label, else a name the markup gave it, else "<page name> picture"
-    if (o.label) { canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', String(o.label)); }
-    else if (!canvas.getAttribute('aria-label') && !canvas.getAttribute('aria-labelledby')) { canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', (BL.pageName ? BL.pageName() : 'This page') + ' picture'); }
-    else if (!canvas.getAttribute('role')) canvas.setAttribute('role', 'img');
+    // every picture has a name: the caller's label, else a name the markup gave it, else "<page name> picture" ("... picture 2"
+    // for the next one on the same page). A picture that takes the pointer or keys (onPointer, onKey, pan) is not announced as an
+    // image: it is a group, and when the kit itself answers keys its name ends with them. A still picture stays role=img.
+    {
+      const live = !!(o.onPointer || o.onKey || o.pan);
+      let name = o.label ? String(o.label) : canvas.getAttribute('aria-label');
+      if (!name && !canvas.getAttribute('aria-labelledby')) {
+        const base = (BL.pageName ? BL.pageName() : 'This page') + ' picture';
+        let k = 1; try { for (const c of Array.from(document.querySelectorAll('canvas'))) if (c !== canvas && c.isConnected !== false) { const l = c.getAttribute('aria-label') || ''; if (l === base || (l.indexOf(base + ' ') === 0 && /^\d+$/.test(l.slice(base.length + 1)))) k++; } } catch (e) { k = 1; }
+        name = k > 1 ? base + ' ' + k : base;
+      }
+      if (name && live) {
+        const keys = o.pan ? 'Drag or use the arrow keys to move, plus and minus to zoom.' : o.zoom !== false ? 'Plus and minus zoom.' : '';
+        if (keys && name.indexOf(keys) < 0) name = name.replace(/[.\s]+$/, '') + '. ' + keys;
+      }
+      if (name) canvas.setAttribute('aria-label', name);
+      const had = canvas.getAttribute('role');
+      if (!had || had === 'img') canvas.setAttribute('role', live ? 'group' : 'img');
+    }
     if (o.zoom !== false || o.pan) { if (!canvas.hasAttribute('tabindex')) canvas.setAttribute('tabindex', '0'); }
     canvas.style.touchAction = o.pan ? 'none' : o.zoom !== false ? 'pan-x pan-y' : 'auto';
     const padOf = () => { const p = o.pad === undefined ? 12 : o.pad; return typeof p === 'number' ? { l: p, r: p, t: p, b: p } : Object.assign({ l: 0, r: 0, t: 0, b: 0 }, p); };
@@ -1574,13 +1623,18 @@
     return items.map(it => [ui.paletteScore(it, q), it]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0] || (KIND_ORDER[a[1].kind] - KIND_ORDER[b[1].kind]) || a[1].title.localeCompare(b[1].title)).slice(0, n || 60).map(x => x[1]);
   };
   // The palette's styles are in page.html (the section "the command palette").
-  const PAL = { m: null, input: null, list: null, count: null, items: [], shown: [], active: 0, opener: null };
+  const PAL = { m: null, input: null, list: null, count: null, say: null, items: [], shown: [], active: 0, opener: null };
   const PER = { section: 6, setup: 6, tutorial: 5, lesson: 5, text: 5, question: 5 };
   const RECENT_KEY = 'cmdkRecent';
   let palSayT = 0;
-  function palSay(text) {      // one spoken line when the typing pauses, through BL.ui.announce when the page has it
+  // The one speaker for the palette is PAL.say, a live region inside the dialog (the page behind a modal dialog is hidden from
+  // assistive technology, so a region outside it would not be heard). It is filled when the typing pauses, with the count and
+  // the spelling note. The visible count (PAL.count) is not live.
+  function palSay(text) {
     clearTimeout(palSayT);
-    palSayT = setTimeout(() => { if (BL.ui && BL.ui.announce) BL.ui.announce(text); }, 350);
+    if (!PAL.say) return;
+    if (!text) { PAL.say.textContent = ''; return; }
+    palSayT = setTimeout(() => { if (PAL.say) PAL.say.textContent = text; }, 350);
   }
   function palFind(qt) {
     if (BL.search && BL.search.search) {
@@ -1624,7 +1678,7 @@
     palMark();
     const n = rows.length;
     PAL.count.textContent = qt ? n + (n === 1 ? ' result' : ' results') : n ? n + ' recent' : '';
-    if (qt) palSay(PAL.count.textContent + (note ? '. ' + note : ''));
+    palSay(qt ? PAL.count.textContent + (note ? '. ' + note : '') : '');
   }
   function palMark() {
     for (const li of PAL.list.children) {
@@ -1648,7 +1702,8 @@
         const mac = /Mac|iPhone|iPad/.test(String(navigator.platform || navigator.userAgent || '')), K = mac ? '⌘ K' : 'Ctrl K';
         PAL.input = h('input', { class: 'cmdk-input', id: 'cmdk-input', type: 'text', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'cmdk-list', 'aria-haspopup': 'listbox', 'aria-autocomplete': 'list', autocomplete: 'off', spellcheck: 'false', placeholder: 'Search sections, set-ups, tutorials, lessons and questions', 'aria-label': 'Search Beamline Lab' });
         PAL.list = h('ul', { class: 'cmdk-list', id: 'cmdk-list', role: 'listbox', 'aria-label': 'Results' });
-        PAL.count = h('span', { class: 'cmdk-count', role: 'status' });
+        PAL.count = h('span', { class: 'cmdk-count' });
+        PAL.say = h('span', { class: 'sr', id: 'cmdk-say', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
         PAL.input.addEventListener('input', () => { PAL.active = 0; palRender(); });
         PAL.input.addEventListener('keydown', ev => {
           const n = PAL.shown.length;
@@ -1659,7 +1714,7 @@
           else if (ev.key === 'Tab') { ev.preventDefault(); try { PAL.input.focus(); } catch (e) { /* ignore */ } }   // the box is the only stop: focus stays inside the dialog
         });
         const keys = [['↑ ↓', 'move'], ['Enter', 'open'], ['Esc', 'close'], [K, 'open or close'], ['/', 'open'], ['?', 'all shortcuts']];
-        const foot = h('div', { class: 'cmdk-foot' }, h('ul', { class: 'cmdk-keys', 'aria-label': 'Keyboard shortcuts' }, keys.map(k => h('li', null, h('kbd', { text: k[0] }), ' ' + k[1]))), PAL.count);
+        const foot = h('div', { class: 'cmdk-foot' }, h('ul', { class: 'cmdk-keys', 'aria-label': 'Keyboard shortcuts' }, keys.map(k => h('li', null, h('kbd', { text: k[0] }), ' ' + k[1]))), PAL.count, PAL.say);
         PAL.m = ui.modal({ id: 'cmdk', title: 'Search', onClose: why => { const o = PAL.opener; PAL.opener = null; if (why !== 'go' && o && o !== document.body && o.isConnected !== false && document.activeElement !== o) { try { o.focus(); } catch (e) { /* ignore */ } } }, body: h('div', { class: 'cmdk' }, h('div', { class: 'cmdk-search' }, ui.icon('search'), PAL.input), PAL.list, foot) });
         PAL.m.el.classList.add('cmdk-dialog');
         PAL.m.el.setAttribute('role', 'dialog'); PAL.m.el.setAttribute('aria-modal', 'true'); PAL.m.el.setAttribute('aria-label', 'Search Beamline Lab'); PAL.m.el.removeAttribute('aria-labelledby');

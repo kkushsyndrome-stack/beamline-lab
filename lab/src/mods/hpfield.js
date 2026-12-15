@@ -1875,7 +1875,7 @@
         BL.store.set('hpfield', { tab: tab, mode: mode });
         const ctx = { tab: tab, mode: mode, arg: V.arg, set: V.set, setMode: m => { V.set = {}; V.arg = ''; mount(tab, m); } };
         const pg = BUILD[tab][mode](ctx);
-        V.page = pg; BL.calmL2.setup(pg.wb, { fold: true, announce: true }); V.host.appendChild(pg.wb.root);
+        V.page = pg; BL.calmL2.setup(pg.wb, { fold: { open: ['Field'] }, announce: true }); V.host.appendChild(pg.wb.root);
         if (V.tabs && V.tabs.value !== tab) V.tabs.value = tab;
         const body = pg.wb.root.querySelector('.wb-body');   // page head first, then the page tabs, then the one-line start
         pg.wb.root.insertBefore(V.tabs, body); BL.calmL2.hintIn(pg.wb.root, 'hpf-try', TRY[tab + '-' + mode]);

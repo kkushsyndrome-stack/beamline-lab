@@ -23,7 +23,9 @@ function install(mode) {
     started++;
     let done, fin; const finished = new Promise(r => { fin = r; });
     let rej; const ready = new Promise((_, r) => { rej = r; });
-    const vt = { finished, ready, updateCallbackDone: Promise.resolve(), skipTransition() { skipped++; if (!vt.ended) { vt.ended = true; rej(new Error('skipped')); fin(); } } };
+    // like Chrome: skipping a transition whose callback has not run yet still calls the callback (a moment later)
+    const vt = { finished, ready, updateCallbackDone: Promise.resolve(), skipTransition() { skipped++; if (mode === 'chrome' && !vt.called) Promise.resolve().then(() => { if (!vt.called) { vt.called = true; cb(); } }); if (!vt.ended) { vt.ended = true; rej(new Error('skipped')); fin(); } } };
+    if (mode === 'chrome') { Promise.resolve().then(() => Promise.resolve()).then(() => { if (!vt.called) { vt.called = true; cb(); } setTimeout(() => { if (!vt.ended) { vt.ended = true; fin(); } }, 5); }); return vt; }
     if (mode === 'throws') throw new Error('not allowed now');
     if (mode === 'never') return vt;                                        // the callback is never called by the browser
     if (mode === 'manual') { pending.push({ cb, vt, fin }); return vt; }
@@ -66,14 +68,34 @@ install('ok');
   ok(skipped === s0 + 1, 'a second change skips the one still running', skipped - s0);
   ok(started === k0 + 1, 'and does not start a second transition');
   ok(c2 === 1, 'the second change shows at once');
-  // the browser still calls the old callback after a skip; it must not run anything twice
+  // the browser still calls the old callback after a skip; the superseded change is already done and must run nothing
   for (const p of pending) { p.cb(); p.cb(); p.fin(); }
   pending = [];
   await sleep(20);
-  ok(c1 === 1 && c2 === 1, 'each change calls its function once (first ' + c1 + ', second ' + c2 + ')');
+  ok(c1 === 0 && c2 === 1, 'the skipped change runs nothing, the newest runs once (first ' + c1 + ', second ' + c2 + ')');
   ok(!root.classList.contains('vt-page'), 'the name is gone when both are over');
   go('#swapa'); go('#swapb'); for (const p of pending) { p.cb(); p.fin(); } pending = []; await sleep(20);
   ok(location.hash === '#swapb' && doc.title.indexOf('Swap B') === 0, 'the last change wins');
+}
+
+// ---- the page is built once when one change supersedes another (the same function for both, as the router does)
+{
+  install('chrome'); await sleep(30);
+  go('#swapa'); await sleep(30);
+  const a0 = built.a, b0 = built.b, k0 = BL.swapStats.count;
+  go('#swapb');                          // starts a transition; the callback has not run yet
+  ok(built.b === b0, 'the first change has not built yet');
+  go('#swapa');                          // supersedes it: skips the transition, builds at once
+  ok(built.a === a0 + 1 && built.b === b0, 'the second change builds at once, the first never');
+  await sleep(60);                       // Chrome calls the skipped callback now
+  ok(built.a === a0 + 1 && built.b === b0, 'the skipped callback does not build the page again (a ' + (built.a - a0) + ', b ' + (built.b - b0) + ')');
+  ok(BL.swapStats.count === k0 + 1, 'swapStats counts one change', BL.swapStats.count - k0);
+  ok(doc.title.indexOf('Swap A') === 0 && !root.classList.contains('vt-page'), 'the last page is the one shown and the name is gone', doc.title);
+  // and the reverse order, with the first change already built when the second arrives
+  go('#swapb'); await sleep(10);
+  const b1 = built.b, a1 = built.a;
+  go('#swapa'); await sleep(60);
+  ok(built.a === a1 + 1 && built.b === b1, 'a change during an animation builds the final page once', 'a ' + (built.a - a1) + ', b ' + (built.b - b1));
 }
 
 // ---- a browser that throws, or never calls back
@@ -98,6 +120,9 @@ install('ok');
   const b0 = built.b; go('#swapb');
   ok(built.b === b0 + 1 && started === k0, 'reduced motion: the page changes at once, no transition');
   root.setAttribute('data-motion', 'system');
+  BL.store.set('motionPaused', true);
+  { const b1 = built.a; go('#swapa'); ok(built.a === b1 + 1 && started === k0, '"Pause motion" stops page transitions too'); }
+  BL.store.set('motionPaused', false);
   const saved = doc.visibilityState; doc.visibilityState = 'hidden';
   go('#swapa'); ok(started === k0, 'a hidden document: no transition');
   doc.visibilityState = saved;

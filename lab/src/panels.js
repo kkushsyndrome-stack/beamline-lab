@@ -478,7 +478,10 @@
 //                                        its picture area the Missions button moves into the page head, so no idle missions line is shown
 //   BL.calmL2.hint(wb, id, text)         "Try this: ..." as the one quiet line under the stage (wb.hint), keeping the old id
 //   BL.calmL2.line(id)                   the same line for a page with no stage: an element for under the tabs; el.say(text) sets or hides it
-//   BL.calmL2.foldRail(wb) or setup(wb, { fold: true })  a long rail: first group open, the others fold (ids and elements unchanged)
+//   BL.calmL2.foldRail(wb) or setup(wb, { fold: true })  a long rail: the first group with three or more fields stays open, the others fold (ids
+//                                        and elements unchanged). A group the page wants open too: data-fold-open on it (or { fold: { open: [title] } }).
+//   BL.calmL2.reveal(controlId)          opens the folded groups around a control and scrolls it into view (no focus move); the rail does the same
+//                                        for a control that takes the focus, a control a "Try this" line or the current mission step names by label
 //   BL.calmL2.more(wb, prefix, buttons)  moves secondary buttons (hidden, ids kept) into the "More" menu
 //   BL.calmL2.say(text)                  announceResults, guarded
 //   BL.calmL2.menu(wb, prefix, items)    a "More" menu at the right-hand end of the stage toolbar (or the head, when there is no stage)
@@ -536,6 +539,9 @@
     // A long rail (more than o.min controls, default 16): the first group with more than two controls stays open, the others fold.
     // A group stays the same element (the title becomes a button; the body is hidden), so every id and every held reference still works.
     // Groups added later (a page that rebuilds its rail) are folded the same way; a choice the trainee made is remembered per page and title.
+    // A group the page wants open from the start: data-fold-open on the group (a page sets it where the group holds the controls to set
+    // before the first run), or its title (or id) in o.open. A group so marked is open in either branch below, and does not use up
+    // the "first group open" place. A choice the trainee made (FOLDED) still wins.
     foldRail(wb, o) {
       o = o || {};
       const rail = wb && wb.rail;
@@ -544,42 +550,100 @@
       BL.addStyle('calm_l2', CSS);
       const page = o.key || (wb.root && wb.root.id) || 'page', min = o.min === undefined ? 16 : o.min, CTRL = 'input,select,textarea,button';
       const kidsOf = (el, cls) => Array.from(el.children).find(c => c.classList && c.classList.contains(cls));
+      // the group that starts open when no page asked for one: the first with at least three fields (a row of buttons or a mode switch is one field)
+      const fieldsOf = g => { let n = g.querySelectorAll('input:not([type=range]),select,textarea').length; n += g.querySelectorAll('.ui-seg,[role=group],[role=radiogroup]').length; return n; };
+      const wanted = (g, name) => g.hasAttribute('data-fold-open') || (Array.isArray(o.open) && (o.open.indexOf(name) >= 0 || (g.id && o.open.indexOf(g.id) >= 0)));
       const run = () => {
         const groups = Array.from(rail.querySelectorAll('.ui-group')).filter(g => !g.classList.contains('fold') && !(g.parentNode && g.parentNode.closest && g.parentNode.closest('.ui-group')));
         if (!groups.length || rail.querySelectorAll(CTRL).length <= min) return;
         let first = !rail.querySelector('.ui-group.fold:not(.is-closed)');
         for (const g of groups) {
           if (g.tagName === 'DETAILS') {
-            // a group the page already folds: it starts open, so the rule is applied here
+            // a group the page already folds: its own open flag is not a request (every collapsible starts open), so the rule is applied here
             const sum = kidsOf(g, 'ui-group-title');
-            if (!sum || g.querySelectorAll(CTRL).length <= 2) continue;
-            const key = page + '|' + (sum.textContent || '').trim();
+            if (!sum || g.querySelectorAll(CTRL).length <= 2 || fieldsOf(g) <= 1) continue;   // a lone row (one mode switch or one choice) is left in view
+            const name = (sum.textContent || '').trim(), key = page + '|' + name, want = wanted(g, name);
             let open = FOLDED[key];
-            if (open === undefined) open = g.hasAttribute('data-fold-open') || (g.open ? first : false);
-            if (g.open && !g.hasAttribute('data-fold-open')) first = false;
+            const take = first && g.open && fieldsOf(g) >= 3;
+            if (open === undefined) open = want || take;
+            if (take) first = false;
             g.open = open; if (open) g.setAttribute('open', ''); else g.removeAttribute('open');
             g.classList.add('fold'); g.classList.toggle('is-closed', !open);
+            g._calmSet = on => { g.open = on; if (on) g.setAttribute('open', ''); else g.removeAttribute('open'); FOLDED[key] = on; g.classList.toggle('is-closed', !on); };
             g.addEventListener('toggle', () => { FOLDED[key] = g.open; g.classList.toggle('is-closed', !g.open); });
             continue;
           }
           const title = kidsOf(g, 'ui-group-title'), body = kidsOf(g, 'ui-group-body');
-          if (!title || !body || body.querySelectorAll(CTRL).length <= 2) continue;
-          const key = page + '|' + (title.textContent || '').trim();
+          if (!title || !body || body.querySelectorAll(CTRL).length <= 2 || fieldsOf(g) <= 1) continue;
+          const name = (title.textContent || '').trim(), key = page + '|' + name, want = wanted(g, name);
           let open = FOLDED[key];
-          if (open === undefined) { open = g.hasAttribute('data-fold-open') || first; }
-          if (!g.hasAttribute('data-fold-open')) first = false;
+          const take = first && fieldsOf(g) >= 3;
+          if (open === undefined) { open = want || take; }
+          if (take) first = false;
           const bid = (g.id || 'grp' + (++FOLDN)) + '-body';
           if (!body.id) body.id = bid;
-          const label = h('span', { text: (title.textContent || '').trim() }), chev = BL.ui.icon('chevron-down', { size: 16, class: 'ui-group-chev' });
+          const label = h('span', { text: name }), chev = BL.ui.icon('chevron-down', { size: 16, class: 'ui-group-chev' });
           const btn = h('button', { type: 'button', class: 'ui-group-fold', 'aria-controls': body.id, 'aria-expanded': String(open) }, label, chev);
           const paint = on => { btn.setAttribute('aria-expanded', String(on)); body.hidden = !on; g.classList.toggle('is-closed', !on); };
-          btn.addEventListener('click', () => { const on = btn.getAttribute('aria-expanded') !== 'true'; FOLDED[key] = on; paint(on); });
+          g._calmSet = on => { FOLDED[key] = on; paint(on); };
+          btn.addEventListener('click', () => g._calmSet(btn.getAttribute('aria-expanded') !== 'true'));
           BL.clear(title); title.appendChild(btn); g.classList.add('fold'); paint(open);
         }
       };
       run();
       try { if (window.MutationObserver) new MutationObserver(run).observe(rail, { childList: true, subtree: true }); } catch (e) { /* the rail is simply left open */ }
+      // a control that takes the focus opens the folded group around it (a group the trainee tabs into, or a script that focuses a control)
+      try { rail.addEventListener('focusin', ev => api.reveal(ev.target, { scroll: false })); } catch (e) { /* the rail is simply left as it is */ }
+      // a mission step that names a control opens the group holding it (the mission bar is part of the page, so it is watched here)
+      try {
+        if (window.MutationObserver && wb.root) {
+          let t = 0;
+          const look = () => {
+            t = 0;
+            const steps = wb.root.querySelector('.ms-steps'); if (!steps) return;
+            const cur = Array.from(steps.children).find(li => !li.classList.contains('on')); if (cur) api.revealNamed(rail, cur.textContent);
+          };
+          new MutationObserver(() => { if (!t) t = setTimeout(look, 60); }).observe(wb.root, { childList: true, subtree: true });
+        }
+      } catch (e) { /* a mission still shows its steps */ }
       return wb;
+    },
+    // Open every folded group around a control (an element or its id) so that it is visible; scroll it into view when a group was opened
+    // (o.scroll === false: never). The focus is not moved. Returns true when it opened a group.
+    // For a set-up or a mission step that sets or names a control inside a fold: call BL.calmL2.reveal(id) (guarded) from the page.
+    reveal(target, o) {
+      o = o || {};
+      try {
+        if (Array.isArray(target)) { let any = false; for (const t of target) any = api.reveal(t, o) || any; return any; }
+        const el = typeof target === 'string' ? document.getElementById(target) : target;
+        if (!el) return false;
+        let opened = false;
+        for (let g = el.parentNode; g && g.classList; g = g.parentNode) {
+          if (!g.classList.contains('fold') || !g._calmSet) continue;
+          const shut = g.tagName === 'DETAILS' ? !g.open : g.classList.contains('is-closed');
+          if (shut) { g._calmSet(true); opened = true; }
+        }
+        if (opened && o.scroll !== false && el.scrollIntoView) { try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* the control is open */ } }
+        return opened;
+      } catch (e) { console.error(e); return false; }
+    },
+    // Open the folded groups whose controls a line of text names (a "Try this" line, a mission step): a control is named when its label,
+    // without the unit in brackets, is in the text (labels under five letters are too common to count). The rail or the workbench is given.
+    revealNamed(where, text) {
+      try {
+        const rail = where && where.rail ? where.rail : where, txt = ' ' + String(text || '').toLowerCase().replace(/[‑–−-]/g, '-') + ' ';
+        if (!rail || !rail.querySelectorAll || txt.length < 8) return false;
+        const clean = s => String(s || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[‑–−-]/g, '-').replace(/[:*]/g, ' ').replace(/\s+/g, ' ').trim();
+        let any = false;
+        for (const c of Array.from(rail.querySelectorAll('input,select,textarea,[role="group"],[role="radiogroup"],[role="tablist"]'))) {
+          let name = c.getAttribute('aria-label') || '';
+          if (!name && c.getAttribute('aria-labelledby')) name = c.getAttribute('aria-labelledby').split(/\s+/).map(i => { const e = document.getElementById(i); return e ? e.textContent : ''; }).join(' ');
+          if (!name.trim() && c.labels && c.labels[0]) name = c.labels[0].textContent;
+          name = clean(name);
+          if (name.length >= 5 && txt.indexOf(name) >= 0) any = api.reveal(c, { scroll: false }) || any;
+        }
+        return any;
+      } catch (e) { console.error(e); return false; }
     },
     // Move secondary buttons (load, copy, clear, export) into one "More" menu. The buttons stay in the page, hidden, so their ids,
     // their state and every test that clicks them still work; the menu lists those that are shown and enabled when it opens.
@@ -664,7 +728,7 @@
     hint(wb, id, text) {
       try {
         if (wb && typeof wb.hint === 'function' && !text) { wb.hint(null); return null; }
-        if (wb && typeof wb.hint === 'function') { const q = wb.hint('Try this: ' + text); if (q) { if (id) q.id = id; return q; } }
+        if (wb && typeof wb.hint === 'function') { const q = wb.hint('Try this: ' + text); if (q) { if (id) q.id = id; setTimeout(() => api.revealNamed(wb, text), 0); return q; } }
       } catch (e) { /* the page works without its hint */ }
       return null;
     },
@@ -675,11 +739,12 @@
       BL.clear(slot);
       const el = BL.ui.hint('Try this: ' + text, { id: id });
       slot.appendChild(el);
+      setTimeout(() => api.revealNamed(rootEl.querySelector('.wb-rail'), text), 0);
       return el;
     },
     line(id) {
       const el = BL.ui.hint('', { id: id, class: 'calm2-try' });
-      el.say = t => { el.set(t ? 'Try this: ' + t : null); el.hidden = !t; return el; };
+      el.say = t => { el.set(t ? 'Try this: ' + t : null); el.hidden = !t; if (t) setTimeout(() => { const w = el.closest && el.closest('.wb'); api.revealNamed(w && w.querySelector('.wb-rail'), t); }, 0); return el; };
       el.hidden = true;
       return el;
     },

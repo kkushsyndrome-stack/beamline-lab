@@ -67,6 +67,10 @@
   // ---- words ----
   const TOK = /[a-z0-9µα-ω]+(?:\.[0-9]+)?/g;
   const tok = s => lower(str(s)).match(TOK) || [];
+  // "trs398" is "trs" and "398", "10mv" is "10" and "mv" (two letters or more on the letter side, two digits or more after letters,
+  // so "t1", "t2", "3d" and "h2o" stay whole). A query always uses the parts; the index and the titles hold the whole word and the parts.
+  const parts = w => { const m = /^([a-zµα-ω]{2,})([0-9]{2,})$/.exec(w) || /^([0-9]+)([a-zµα-ω]{2,})$/.exec(w); return m ? [m[1], m[2]] : null; };
+  const tokX = s => { const out = []; for (const w of tok(s)) { out.push(w); const p = parts(w); if (p) out.push(p[0], p[1]); } return out; };
   const STOP = new Set(('the and for are but not you all any can had her was one our out has have been from that this with they them then than what when which who how why will would should could into onto more most much such only also same each both over under about between their there these those other some its it is in on of to a an as at by be or if so no do does did we us up per via may use used using one two')
     .split(' '));
   const variants = tok0 => {
@@ -77,7 +81,7 @@
     if (/er$/.test(tok0) && tok0.length > 4) v.push(tok0.replace(/er$/, 're'));
     return v;
   };
-  const words = q => tok(q).slice(0, 8);
+  const words = q => { const out = []; for (const w of tok(q)) { const p = parts(w); if (p) out.push(p[0], p[1]); else out.push(w); } return out.slice(0, 8); };
   const atWord = (s, w) => { let i = s.indexOf(w); while (i >= 0) { if (i === 0 || !/[a-z0-9]/.test(s.charAt(i - 1))) return i; i = s.indexOf(w, i + 1); } return -1; };
   // one typing error (a letter changed, dropped, added, or two swapped)
   function near(a, b) {
@@ -117,7 +121,7 @@
     const vocab = new Map(); let ord = 0;
     const add = text => {
       const seen = new Set();
-      for (const w of tok(text)) {
+      for (const w of tokX(text)) {
         if (w.length < 2 || w.length > 30 || STOP.has(w) || seen.has(w)) continue;
         seen.add(w); let a = vocab.get(w); if (!a) vocab.set(w, a = []); a.push(ord);
       }
@@ -173,10 +177,10 @@
     mods.forEach(m => { for (let i = 0; i < sectionCount(m); i++) ix.lessonAt.push([m, i]); });
     ix.map = new Map(); ix.words.forEach((w, i) => ix.map.set(w, i));
     ix.cache = new Map();
-    DATA = ix; DATA_KEY = key; TITLES = null; VOCAB = null;
+    DATA = ix; DATA_KEY = key; TITLES = null; VOCAB = null; TVOCAB = null;
     return ix;
   }
-  const field = s => { const t = str(s); return { s: lower(t), t: tok(t) }; };
+  const field = s => { const t = str(s); return { s: lower(t), t: tokX(t) }; };
   let TITLES = null;
   function titleDocs(ix) {
     if (TITLES) return TITLES;
@@ -203,7 +207,7 @@
     return (TITLES = docs);
   }
   // every word the program knows, with how many texts hold it (for the one-typing-error correction)
-  let VOCAB = null;
+  let VOCAB = null, TVOCAB = null;
   function vocab(ix) {
     if (VOCAB) return VOCAB;
     const v = new Map();
@@ -211,10 +215,20 @@
     for (const d of titleDocs(ix)) for (const t of d.T.t) v.set(t, (v.get(t) || 0) + 1);
     return (VOCAB = v);
   }
+  // the words of titles and keywords only, with the number of documents that hold them (the pool for a four-letter word)
+  function tvocab(ix) {
+    if (TVOCAB) return TVOCAB;
+    const v = new Map();
+    for (const d of titleDocs(ix)) for (const f of [d.T, d.K]) if (f) for (const t of f.t) if (t.length >= 4 && !STOP.has(t) && /[a-zµα-ω]/.test(t)) v.set(t, (v.get(t) || 0) + 1);
+    return (TVOCAB = v);
+  }
+  // One typing error. Five letters or more: against every word the program knows. Four letters: only against the words of titles and
+  // keywords that begin with the same letter ("gama" reaches "gamma"; "dose" is never turned into "does", a word the search skips).
   function correct(ix, w) {
-    if (w.length < 5) return [];
+    if (w.length < 4 || /[0-9]/.test(w)) return [];
     const out = [];
-    for (const [x, n] of vocab(ix)) if (Math.abs(x.length - w.length) <= 1 && x !== w && near(w, x)) out.push([x, n]);
+    if (w.length === 4) { for (const [x, n] of tvocab(ix)) if (x.charAt(0) === w.charAt(0) && x !== w && near(w, x)) out.push([x, n]); }
+    else for (const [x, n] of vocab(ix)) if (Math.abs(x.length - w.length) <= 1 && x !== w && near(w, x)) out.push([x, n]);
     return out.sort((a, b) => b[1] - a[1]).slice(0, 3).map(a => ({ w: a[0], f: 0.35 }));
   }
 
@@ -239,6 +253,7 @@
     }
     return m;
   }
+  const PHRASE_BODY = 30;   // the bonus for the whole phrase found in body text (lesson text, tutorial steps, question stems)
   let BY_TEXT = false;
   function scoreDoc(d, qw, hit, tmap, phrase) {
     let sum = 0, ok = true; BY_TEXT = false;
@@ -277,10 +292,10 @@
     if (toks.some(w => !STOP.has(w))) toks = toks.filter(w => !STOP.has(w));
     if (!toks.length) return res;
     const ix = load(), role = BL.role ? BL.role() : null;
-    const phrase = toks.length > 1 ? lower(str(query)).replace(/\s+/g, ' ').trim() : '';
+    const phrase = toks.length > 1 && tok(query).length > 1 ? lower(str(query)).replace(/\s+/g, ' ').trim() : '';
     const mk = list => list.map(w => ({ w: w, alts: variants(w).map(v => ({ w: v, f: 1 })) }));
     let qw = mk(toks), out = run(ix, qw, phrase, role, o);
-    if (out.hit.some(x => !x)) {   // a word nothing holds: try the nearest words (one typing error), for words of five letters or more
+    if (out.hit.some(x => !x)) {   // a word nothing holds: try the nearest words (one typing error), for words of four letters or more
       let changed = false;
       qw = qw.map((q, i) => { if (out.hit[i]) return q; const c = correct(ix, q.w); if (!c.length) return q; changed = true; res.corrected.push([q.w, c[0].w]); return { w: q.w, alts: q.alts.concat(c) }; });
       if (changed) out = run(ix, qw, phrase, role, o);
@@ -289,6 +304,13 @@
       const g = out.kinds[k[0]]; if (!g || !g.total) continue;
       res.groups.push({ kind: k[0], label: k[1], one: k[2], total: g.total, items: g.items });
       res.total += g.total;
+    }
+    // The kinds keep their order, with one exception: if the whole phrase is in a title or keyword of the best item of a later kind
+    // and not of the first kind's best item, that later kind leads ("inverse square" lists the lesson on the inverse square law
+    // before a tutorial that only has "inverse" in its title).
+    if (phrase && res.groups.length > 1 && !(res.groups[0].items[0] && res.groups[0].items[0].phrase)) {
+      const at = res.groups.findIndex(g => g.items[0] && g.items[0].phrase);
+      if (at > 0) res.groups.unshift(res.groups.splice(at, 1)[0]);
     }
     return res;
   }
@@ -300,8 +322,12 @@
     const other = rt => (role && !BL.serves({ roles: rt }, role) ? 1 : 0);
     for (const d of docs) {
       d.tordOrd = d.tord >= 0 ? nL + d.tord : -1;
-      const s = scoreDoc(d, qw, hit, d.tord >= 0 ? maps : null, phrase);
-      if (s > 0) found[d.k].push({ d: d, score: s, byText: BY_TEXT, other: other(d.rt), n: d.n });
+      let s = scoreDoc(d, qw, hit, d.tord >= 0 ? maps : null, phrase);
+      if (s > 0 && phrase && d.tord >= 0) {   // a phrase typed whole counts in a tutorial's steps as well as in its title
+        if (d.B === undefined) d.B = lower(tutorialBody(ix.tuts[d.tord]));
+        if (d.B.indexOf(phrase) >= 0) s += PHRASE_BODY;
+      }
+      if (s > 0) found[d.k].push({ d: d, score: s, byText: BY_TEXT, other: other(d.rt), n: d.n, ph: !!phrase && (d.T.s.indexOf(phrase) >= 0 || !!(d.K && d.K.s.indexOf(phrase) >= 0)) });
     }
     // texts: lesson sections and questions, from the words they hold (all words must be held)
     const cands = [];
@@ -333,12 +359,12 @@
         const t = textOf(c.ord);
         if (t.head && headSeen.has('module-' + t.mod.id + '|' + t.head)) continue;
         nText++;
-        let sc = c.score; if (phrase && lower(t.body).indexOf(phrase) >= 0) sc += 15;
+        let sc = c.score; if (phrase && lower(t.body).indexOf(phrase) >= 0) sc += PHRASE_BODY;
         found.text.push({ ord: c.ord, score: sc, other: other(rolesOf(la[0])), n: c.ord });
       } else {
         if (nQ >= topN) { nQ++; continue; }
         nQ++;
-        const t = textOf(c.ord); let sc = c.score; if (phrase && lower(t.body).indexOf(phrase) >= 0) sc += 15;
+        const t = textOf(c.ord); let sc = c.score; if (phrase && lower(t.body).indexOf(phrase) >= 0) sc += PHRASE_BODY;
         found.question.push({ ord: c.ord, score: sc, other: other(roleOfTopic(t.q.t)), n: c.ord });
       }
     }
@@ -352,7 +378,7 @@
         if (x.d) {
           const d = x.d; let snippet = null;
           if (d.k === 'tutorial' && x.byText) snippet = snippetOf(tutorialBody(ix.tuts[d.tord]), qw);
-          return { kind: k, title: d.title, sub: d.sub, route: d.route, href: '#' + d.route, score: x.score, other: !!x.other, snippet: snippet };
+          return { kind: k, title: d.title, sub: d.sub, route: d.route, href: '#' + d.route, score: x.score, other: !!x.other, snippet: snippet, phrase: !!x.ph };
         }
         const t = textOf(x.ord);
         if (t.mod) return { kind: k, title: t.head || str(t.mod.title) || t.mod.id, sub: str(t.mod.title) || t.mod.id, route: 'module-' + t.mod.id, href: '#module-' + t.mod.id, score: x.score, other: !!x.other, snippet: snippetOf(t.body, qw) };
@@ -366,7 +392,7 @@
 
   BL.search = {
     search: search,
-    rebuild() { DATA = null; DATA_KEY = ''; TITLES = null; VOCAB = null; },
+    rebuild() { DATA = null; DATA_KEY = ''; TITLES = null; VOCAB = null; TVOCAB = null; },
     size() { const ix = load(); return ix.nL + ix.nT + ix.nQ + titleDocs(ix).length; },
     info() { const ix = load(); return { source: ix.source, words: ix.words.length, lessonTexts: ix.nL, tutorials: ix.nT, questions: ix.nQ }; },
     exportIndex() { return serialise(makeIndex()); },     // build.mjs: the index as one JSON text

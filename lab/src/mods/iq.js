@@ -824,7 +824,7 @@
     const b = { mtf: tabMTF, nps: tabNPS, dqe: tabDQE, cd: tabCD, roc: tabROC, disp: tabDisp }[S.tab];
     const tabPre = PRESETS.filter(p => p.tab === S.tab).map(p => ({ id: p.id, title: p.title }));
     const T = TITLES[S.tab], wb = BL.ui.workbench({ id: 'iq-' + S.tab, eyebrow: 'Image quality lab', title: T[0], purpose: T[1], presets: { view: 'iq', items: tabPre, current: S.preset }, limits: T[2], about: T[3](), aboutOpen: false, stage: S.tab === 'dqe' || S.tab === 'roc' ? 'surface' : 'screen' });
-    BL.calmL2.setup(wb, { fold: true, announce: true }); ui.holder.appendChild(wb.root); ui.wb = wb;
+    BL.calmL2.setup(wb, { fold: { open: ['The true detector'] }, announce: true }); ui.holder.appendChild(wb.root); ui.wb = wb;
     // the page head first, then the tabs
     const bodyEl = Array.from(wb.root.children).find(c => String(c.className || '').split(' ').indexOf('wb-body') >= 0);
     if (ui.tabsBox && bodyEl) wb.root.insertBefore(ui.tabsBox, bodyEl);

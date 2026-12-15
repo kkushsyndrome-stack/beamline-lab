@@ -445,6 +445,7 @@
     ST.wb = wb;
     BL.calmL2.setup(wb, { fold: true });
     root.appendChild(wb.root);
+    if (pre && pre.room && BL.calmL2.reveal) setTimeout(() => BL.calmL2.reveal(Object.keys(pre.room).map(k => 'machines-room-' + k), { scroll: false }), 0);   // a set-up opens the groups holding the controls it sets
     // the trademark and independence notice, always visible under the title
     const note = U.notice({ id: 'machines-notice', textId: 'machines-notice-text', class: 'mach-notice' });
     wb.root.insertBefore(note, wb.root.childNodes[1] || null);

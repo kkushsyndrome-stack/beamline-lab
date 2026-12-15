@@ -496,13 +496,16 @@
   }
   // Every page change goes through BL.swapView(fn): the one place where the animated page change lives. fn leaves the old view,
   // builds the new one and scrolls to the top; it is called exactly once per change, at once or a frame later. The change is
-  // animated with document.startViewTransition only when the browser has it, motion is not reduced or paused for the page, it
-  // is not the first page, the document is visible, no other change is animating and the last page took under SLOW_MS to
-  // build (the page is frozen while fn runs, so a slow build is never animated). Only the shell's content area is named
+  // animated with document.startViewTransition only when the browser has it, motion is not reduced and not paused (the system
+  // setting, the program's setting or the "Pause motion" button: BL.ui.motionPaused), it is not the first page, the document
+  // is visible, no other change is animating and the previous build took under SLOW_MS (the page is frozen while fn runs, so
+  // after a slow build the next change is not animated: the time is measured, not guessed). A change that arrives while one is
+  // animating skips it and runs at once; the browser still calls the skipped change's callback, so that one is marked done
+  // first and never builds a second time. Only the shell's content area is named
   // (view-transition-name on #view, while a change runs): the stage and its canvas are not. BL.swapStats = { last, max, count }
   // is the time fn took (ms) for the last change, the longest, and the number of changes.
   const SLOW_MS = 150;
-  const swap = { shown: false, busy: null, slow: false };
+  const swap = { shown: false, busy: null, slow: false, cancel: null };
   BL.swapStats = { last: 0, max: 0, count: 0 };
   BL.swapView = function (fn) {
     let called = false;
@@ -515,19 +518,24 @@
       }
     };
     const first = !swap.shown; swap.shown = true;
-    if (swap.busy) { try { swap.busy.skipTransition(); } catch (e) { /* the old change is over either way */ } swap.busy = null; run(); return; }
+    if (swap.busy) {
+      if (swap.cancel) { try { swap.cancel(); } catch (e) { /* ignore */ } }          // the old change is done: a browser that calls its callback after the skip finds nothing to do
+      try { swap.busy.skipTransition(); } catch (e) { /* the old change is over either way */ }
+      swap.busy = null; swap.cancel = null; run(); return;
+    }
     let animate = false;
     try {
-      animate = !first && !swap.slow && typeof document.startViewTransition === 'function' && document.visibilityState !== 'hidden' && !(BL.ui && BL.ui.reduced && BL.ui.reduced());
+      const still = BL.ui ? (BL.ui.motionPaused ? BL.ui.motionPaused() : BL.ui.reduced ? BL.ui.reduced() : false) : false;
+      animate = !first && !swap.slow && typeof document.startViewTransition === 'function' && document.visibilityState !== 'hidden' && !still;
     } catch (e) { animate = false; }
     if (!animate) { run(); return; }
     const root = document.documentElement;
     let vt = null;
-    const over = () => { if (swap.busy === vt) swap.busy = null; try { root.classList.remove('vt-page'); } catch (e) { /* the class only names the view */ } };
+    const over = () => { if (swap.busy === vt) { swap.busy = null; swap.cancel = null; } try { root.classList.remove('vt-page'); } catch (e) { /* the class only names the view */ } };
     try {
       root.classList.add('vt-page');
       vt = document.startViewTransition(run);
-      swap.busy = vt;
+      swap.busy = vt; swap.cancel = () => { called = true; };
       if (vt && vt.finished && vt.finished.then) vt.finished.then(over, over); else over();
       if (vt && vt.ready && vt.ready.catch) vt.ready.catch(() => { /* a skipped change rejects ready: that is not a fault */ });
       if (vt && vt.updateCallbackDone && vt.updateCallbackDone.catch) vt.updateCallbackDone.catch(() => { /* fn's own errors are shown by the page */ });
@@ -535,8 +543,10 @@
     } catch (e) { over(); run(); }
   };
   // The focus and the announcement after a page is built (WCAG 2.4.3 and 4.1.3). A new section moves the focus to the page's
-  // h1 (tabindex -1, no ring unless :focus-visible) and says "<Title>, page loaded" once; a set-up chosen in the same section
-  // keeps the focus on the control it was on (found again by id) and says "Set-up: <title>". The first page does neither.
+  // h1 (tabindex -1, no ring unless :focus-visible) and says "<Title>, page loaded" once. A change inside the same section
+  // keeps the focus on the control it was on when that control (found again by id) is still there: a set-up says
+  // "Set-up: <title>", any other sub-page (the tabs of mrphys or about, a tutorial) says only its title, so a keyboard user
+  // moving along a tab list stays on the tab. The first page does neither.
   let lastShown = null;
   function focusState() {
     const a = document.activeElement, v = BL.$('view');
@@ -553,12 +563,16 @@
     const say = text => { try { if (BL.ui && BL.ui.announce) BL.ui.announce(text); } catch (e) { /* the announcement is a convenience */ } };
     if (prev.name === r.name && prev.arg === r.arg) { if (!root.contains(document.activeElement)) focusView(root); return; }
     const parts = pageParts(r, root), presets = BL.PRESETS && BL.PRESETS[r.name];
-    if (prev.name === r.name && presets && (!r.arg || presets.some(x => x && x.id === r.arg))) {
+    const isPreset = prev.name === r.name && presets && (!r.arg || presets.some(x => x && x.id === r.arg));
+    if (prev.name === r.name) {
       let el = keep && keep.id ? document.getElementById(keep.id) : null;
-      if (!el && keep && keep.parent) { const p = document.getElementById(keep.parent); el = p && p.querySelector ? p.querySelector('button, a[href], [tabindex="0"]') : null; }
-      if (el && root.contains(el)) { try { el.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
-      say('Set-up: ' + (parts[1] || parts[0]));
-      return;
+      if (!el && isPreset && keep && keep.parent) { const p = document.getElementById(keep.parent); el = p && p.querySelector ? p.querySelector('button, a[href], [tabindex="0"]') : null; }
+      if (el && root.contains(el)) {
+        try { el.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+        say((isPreset ? 'Set-up: ' : '') + parts[parts.length - 1]);
+        return;
+      }
+      if (isPreset) { say('Set-up: ' + parts[parts.length - 1]); return; }
     }
     focusView(root);
     say(parts.join(', ') + ', page loaded');
@@ -669,6 +683,7 @@
   const csvCell = v => { const s = typeof v === 'number' ? (isFinite(v) ? String(+v.toPrecision(7)) : '') : String(v === undefined || v === null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const plainCell = v => (typeof v === 'number' ? (isFinite(v) ? String(+v.toPrecision(7)) : '') : String(v === undefined || v === null ? '' : v));
   const TABLE_ROWS = 1000;
+  let chartSeq = 0;
   class Chart {
     constructor(el, opts) {
       const o = opts || {};
@@ -681,8 +696,9 @@
       this.top = h('div', { class: 'chart-top' }, this.legend, this.tools);
       this.canvas = h('canvas', { role: 'img', tabindex: '0', 'aria-label': (o.label || (BL.pageName ? BL.pageName() : 'This page') + ' chart') });   // a name from the start; draw() replaces it with the summary
       this.tip = h('div', { class: 'chart-tip', hidden: true });
-      this.live = h('div', { class: 'sr', 'aria-live': 'polite' });
-      this.sum = h('p', { class: 'sr chart-summary' });
+      this.live = h('div', { class: 'sr', 'aria-hidden': 'true' });          // the last thing said (zoom, keyboard readout); it is spoken through BL.ui.announce, the one status region
+      this.sum = h('p', { class: 'sr chart-summary', id: 'chart-sum-' + (++chartSeq) });
+      this.canvas.setAttribute('aria-describedby', this.sum.id); this.baseLabel = o.label || (BL.pageName ? BL.pageName() : 'This page') + ' chart'; this.sumStale = true;
       this.tableBox = h('div', { class: 'chart-table-wrap', role: 'region', tabindex: '0', 'aria-label': 'Chart data as a table', hidden: true });
       el.appendChild(this.top); el.appendChild(this.canvas); el.appendChild(this.sum); el.appendChild(this.tip); el.appendChild(this.live); el.appendChild(this.tableBox);
       this.spec = null; this.hover = null; this.hidden = new Set(); this.zoomX = null; this.sel = null; this.geo = null; this.dead = false;
@@ -728,8 +744,10 @@
       });
       can.addEventListener('blur', () => { if (this.keyX) { this.hover = null; this.keyX = null; this.draw(); } });
     }
-    destroy() { this.dead = true; this.off(); if (this.ro) this.ro.disconnect(); if (this.roFrame) { cancelAnimationFrame(this.roFrame); this.roFrame = 0; } document.removeEventListener('pointerdown', this.closeMenu); }
-    set(spec) { this.spec = spec; this.dirty = true; if (this.zoomX && spec && spec.keepZoom === false) this.zoomX = null; this.drawLegend(); this.refreshTable(); this.draw(); }
+    destroy() { this.dead = true; clearTimeout(this.tableT); this.tableT = 0; this.off(); if (this.ro) this.ro.disconnect(); if (this.roFrame) { cancelAnimationFrame(this.roFrame); this.roFrame = 0; } document.removeEventListener('pointerdown', this.closeMenu); }
+    // what the chart tells a listener (zoom, the keyboard crosshair): kept in this.live and said through the one status region
+    say(text) { this.live.textContent = text; try { if (BL.ui && BL.ui.announce) BL.ui.announce(text); } catch (e) { /* the text is still in this.live */ } }
+    set(spec) { this.spec = spec; this.dirty = true; this.sumStale = true; if (this.zoomX && spec && spec.keepZoom === false) this.zoomX = null; this.drawLegend(); this.refreshTable(); this.draw(); }
     col(c) { const t = c || '--s1'; return BL.css(this.screen && /^--s[1-4]$/.test(t) ? '--ss' + t.slice(3) : t) || t; }
     visible(list) { return (list || []).filter(s => !(s.name && this.hidden.has(s.name))); }
     drawLegend() {
@@ -742,7 +760,7 @@
         i.style.background = x.dash ? 'repeating-linear-gradient(90deg,' + c + ' 0 4px,transparent 4px 7px)' : c;
         if (x.markers) { i.style.height = '7px'; i.style.width = '7px'; i.style.borderRadius = '50%'; }
         const on = !this.hidden.has(x.name);
-        this.legend.appendChild(h('button', { type: 'button', 'aria-pressed': String(on), title: (on ? 'Hide ' : 'Show ') + x.name, on: { click: () => { if (this.hidden.has(x.name)) this.hidden.delete(x.name); else this.hidden.add(x.name); this.dirty = true; this.drawLegend(); this.refreshTable(); this.draw(); } } }, i, x.name));
+        this.legend.appendChild(h('button', { type: 'button', 'aria-pressed': String(on), title: (on ? 'Hide ' : 'Show ') + x.name, on: { click: () => { if (this.hidden.has(x.name)) this.hidden.delete(x.name); else this.hidden.add(x.name); this.dirty = true; this.sumStale = true; this.drawLegend(); this.refreshTable(); this.draw(); } } }, i, x.name));
       }
     }
     toggleMenu(on) {
@@ -754,10 +772,10 @@
       const g = this.geo; if (!g) return;
       const inv = px => { const f = Math.max(0, Math.min(1, (px - g.L) / g.pw)); return g.lx ? g.x0 * Math.pow(g.x1 / g.x0, f) : g.x0 + f * (g.x1 - g.x0); };
       const a = inv(Math.min(pa, pb)), b = inv(Math.max(pa, pb));
-      if (b > a) { this.zoomX = [a, b]; this.resetBtn.hidden = false; this.dirty = true; }
+      if (b > a) { this.zoomX = [a, b]; this.resetBtn.hidden = false; this.dirty = true; this.sumStale = true; }
       this.draw();
     }
-    resetZoom() { if (!this.zoomX) return; this.zoomX = null; this.resetBtn.hidden = true; this.dirty = true; this.draw(); this.live.textContent = 'Zoom reset: the whole x range is shown'; }
+    resetZoom() { if (!this.zoomX) return; this.zoomX = null; this.resetBtn.hidden = true; this.dirty = true; this.sumStale = true; this.draw(); this.say('Zoom reset: the whole x range is shown'); }
     // zoom about a pixel (the crosshair): f below 1 zooms in, above 1 out; zooming out past the whole range resets
     zoomBy(f, px) {
       const g = this.geo; if (!g || !g.ok) return;
@@ -768,9 +786,9 @@
       if (full && (g.lx ? a <= full[0] * 1.0001 && b >= full[1] / 1.0001 : a <= full[0] + (full[1] - full[0]) * 1e-4 && b >= full[1] - (full[1] - full[0]) * 1e-4)) { this.resetZoom(); return; }
       if (full) { a = Math.max(a, full[0]); b = Math.min(b, full[1]); }
       if (!(b > a) || (full && (g.lx ? b / a < 1.002 : b - a < (full[1] - full[0]) * 1e-3))) return;          // no deeper than a thousandth of the range
-      this.zoomX = [a, b]; this.resetBtn.hidden = false; this.dirty = true; this.draw();
+      this.zoomX = [a, b]; this.resetBtn.hidden = false; this.dirty = true; this.sumStale = true; this.draw();
       const X = this.spec.x || {}, u = X.unit ? (X.unit === '%' ? '%' : ' ' + X.unit) : '';
-      this.live.textContent = 'Zoomed: ' + (X.name || X.label || 'x') + ' from ' + fmt.sig(a, 4) + ' to ' + fmt.sig(b, 4) + u;
+      this.say('Zoomed: ' + (X.name || X.label || 'x') + ' from ' + fmt.sig(a, 4) + ' to ' + fmt.sig(b, 4) + u);
     }
     // the rows of the data of the visible series (what the CSV and the table both show): one x column when the series share
     // their x values, otherwise series, x and value per row
@@ -791,11 +809,18 @@
     showTable(on) {
       this.tableBox.hidden = !on; this.tableItem.lastChild.textContent = on ? 'Hide the table' : 'Show the data as a table';
       this.tableItem.setAttribute('aria-pressed', String(!!on));
-      if (on) this.refreshTable();
+      clearTimeout(this.tableT); this.tableT = 0;
+      if (on) this.buildTable();
       else clear(this.tableBox);
       try { if (BL.ui && BL.ui.announce) BL.ui.announce(on ? 'The data table is shown under the chart.' : 'The data table is hidden.'); } catch (e) { /* ignore */ }
     }
+    // the table is rebuilt at most about every 150 ms while it is open (a drag or a run sets the spec many times a second);
+    // showTable builds it at once
     refreshTable() {
+      if (this.tableBox.hidden || this.tableT) return;
+      this.tableT = setTimeout(() => { this.tableT = 0; if (!this.dead && !this.tableBox.hidden) this.buildTable(); }, 150);
+    }
+    buildTable() {
       if (this.tableBox.hidden) return;
       clear(this.tableBox);
       const t = this.rows();
@@ -807,10 +832,10 @@
     }
     // one plain sentence about what the chart shows, from the spec and the data: the series, the ranges (of the zoomed view when
     // zoomed) with units, and for one series where its maximum is. spec.label stays the first part.
-    summary() {
+    summary(noLead) {
       const spec = this.spec; if (!spec) return '';
       const X = spec.x || {}, Y = spec.y || {}, zx = this.zoomX, list = this.visible(spec.series).filter(s => s.pts && s.pts.length);
-      const lead = spec.label ? String(spec.label).replace(/[.\s]+$/, '') + '. ' : 'Chart. ';
+      const lead = noLead ? '' : spec.label ? String(spec.label).replace(/[.\s]+$/, '') + '. ' : 'Chart. ';
       const u = A => (A.unit ? (A.unit === '%' ? '%' : ' ' + A.unit) : ''), num = v => fmt.sig(v, 3).replace(/^-/, '−');
       if (!list.length) return lead + (spec.series.length ? 'Every series is hidden.' : 'No data yet.');
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, best = null;
@@ -904,9 +929,12 @@
       const c = can.getContext('2d');
       c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, hh);
       this.render(c, w, hh, dpr, false);
-      const sum = this.summary();
-      can.setAttribute('aria-label', sum);
-      if (this.sum.textContent !== sum) this.sum.textContent = sum;
+      if (this.sumStale) {            // the name and the description change with the data, the zoom and the hidden series, not on every hover
+        this.sumStale = false;
+        can.setAttribute('aria-label', spec.label ? String(spec.label).replace(/[.\s]+$/, '') : this.baseLabel);
+        const sum = this.summary(true);
+        if (this.sum.textContent !== sum) this.sum.textContent = sum;
+      }
     }
     // draws everything; exporting leaves out the crosshair and the tooltip
     render(c, w, hh, dpr, exporting) {
@@ -1069,7 +1097,7 @@
         const top = this.canvas.offsetTop + Math.max(T + 8, Math.min(bottom, hv[1]));
         this.tip.style.left = Math.max(80, Math.min(w - 80, hv[0])) + 'px';
         this.tip.style.top = (top - 12) + 'px';
-        if (this.keyX) this.live.textContent = head + ': ' + rows.map(r => r[1] + r[2]).join('; ');
+        if (this.keyX) this.say(head + ': ' + rows.map(r => r[1] + r[2]).join('; '));
       } else this.tip.hidden = true;
     }
   }

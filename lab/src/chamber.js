@@ -338,7 +338,7 @@
       wb.rail.appendChild(U.group('The set-up', [h('p', { class: 'small prose', text: 'A Farmer-type chamber (cavity radius 0.31 cm) with its centre at 10 cm depth in a water tank, SSD 100 cm, 10 × 10 cm² field, ' + d.name + ' beam. ' + (tg() ? 'Its certificate gives a cobalt-60 absorbed-dose-to-water coefficient at 22 °C and 101.33 kPa.' : 'Its certificate gives an absorbed-dose-to-water coefficient for cobalt-60 at 20 °C and 101.3 kPa.') + ' The chamber, the machine and the weather are invented for this exercise.' }),
         h('dl', { class: 'kv small', id: 'rd-setup' }, [['N D,w (cobalt-60)', fmt.fix(day.N, 3) + ' cGy/nC'], ['Water temperature', fmt.fix(day.T, 1) + ' °C'], ['Pressure', fmt.fix(day.P, 2) + ' kPa'], ['Electrometer factor', '1.000']].map(r => [h('dt', { text: r[0] }), h('dd', { text: r[1] })]))], { id: 'rd-g-setup' }));
       // toolbar and the electrometer on the stage
-      const fire = v => U.button({ id: 'rd-fire-' + (v > 0 ? 'p' : 'n') + Math.abs(v), label: (v > 0 ? '+' : '−') + Math.abs(v) + ' V', icon: 'beam', onClick: () => { day.log.push({ beam: st.beam, v: v, m: reading(v) }); draw(); } });
+      const fire = v => U.button({ id: 'rd-fire-' + (v > 0 ? 'p' : 'n') + Math.abs(v), label: (v > 0 ? '+' : '−') + Math.abs(v) + ' V', icon: 'beam', onClick: () => { const m = reading(v); day.log.push({ beam: st.beam, v: v, m: m }); draw(); BL.calmL2.say('Reading ' + (v > 0 ? '+' : '−') + fmt.fix(Math.abs(m), 3) + ' nC per 100 MU at ' + (v > 0 ? '+' : '−') + Math.abs(v) + ' V'); } });
       wb.toolbar.appendChild(h('span', { class: 'wb-status' }, h('span', { class: 'lamp on' }, h('i'), 'Electrometer')));
       wb.toolbar.appendChild(h('span', { class: 'vr' }));
       wb.toolbar.appendChild(h('span', { class: 'small', style: 'color:var(--screen-dim)', text: 'Deliver 100 MU with the chamber at' }));
@@ -346,7 +346,8 @@
       wb.toolbar.appendChild(h('span', { class: 'sep' }));
       if (mine.length) wb.toolbar.appendChild(U.button({ id: 'rd-clearlog', label: 'Clear the log', icon: 'reset', kind: 'quiet', size: 'small', onClick: () => { day.log = day.log.filter(x => x.beam !== st.beam); draw(); } }));
       const last = mine.length ? mine[mine.length - 1] : null;
-      wb.stage.appendChild(h('div', { class: 'chm-meter', id: 'rd-meter', role: 'status', 'aria-live': 'polite' },
+      // the readout is not a live region: each reading is said once, through BL.calmL2.say, when it is taken
+      wb.stage.appendChild(h('div', { class: 'chm-meter', id: 'rd-meter' },
         h('div', { class: 'chm-meter-k', text: 'Last reading' }), h('div', { class: 'chm-meter-v', id: 'rd-last', text: last ? (last.v > 0 ? '+' : '−') + fmt.fix(Math.abs(last.m), 3) : '–' }), h('div', { class: 'chm-meter-u', text: last ? 'nC per 100 MU at ' + (last.v > 0 ? '+' : '−') + Math.abs(last.v) + ' V' : 'Deliver 100 MU to take a reading' }),
         h('div', { class: 'chm-meter-n', text: mine.length + ' reading' + (mine.length === 1 ? '' : 's') + ' with the ' + d.name + ' beam' })));
       // tiles: the means you will use

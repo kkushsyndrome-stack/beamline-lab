@@ -978,6 +978,7 @@ dialog.ms-sheet .ms-list, dialog.ms-sheet .ms-detail, dialog.ms-sheet .ms-comple
 .ms-title { font-size: var(--t-l); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .ms-result { flex: 0 1 auto; min-width: 0; font-family: var(--font-m); font-size: var(--t-s); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ms-phone .ms-title { white-space: normal; }
+@media (max-width: 480px) { .ms-text { flex-direction: column; align-items: flex-start; gap: 1px; } .ms-title { white-space: normal; overflow: visible; text-overflow: clip; } }
 .ms-count, .ms-total { font-size: var(--t-xs); }
 .ms-body { padding: 0 0 var(--sp-4); border-top: 0; }
 .ms-card { padding: 12px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }

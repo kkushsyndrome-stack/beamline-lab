@@ -1463,6 +1463,7 @@
     if (tabsBox && bodyEl) wb.root.insertBefore(tabsBox, bodyEl);
     cur = BUILD[S.tab](wb);
     if (tabsEl) tabsEl.value = S.tab;
+    { const ps = S.preset && PRESETS.find(x => x.id === S.preset); if (ps && BL.calmL2 && BL.calmL2.reveal) setTimeout(() => BL.calmL2.reveal(Object.keys(ps.set).map(k => 'xray-' + ps.tab + '-' + k), { scroll: false }), 0); }   // a set-up opens the groups holding the controls it sets
   }
   function switchTab(tab, force) { if (!force && tab === S.tab && cur) return; S.tab = tab; S.preset = null; build(); }
   function loadPreset(p) {

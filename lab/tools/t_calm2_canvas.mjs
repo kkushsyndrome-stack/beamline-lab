@@ -32,7 +32,8 @@ for (const s of BL.SCENES || []) routes.add('bench-' + s.id);
 
 const named = c => {
   const el = c.el, label = (el.getAttribute('aria-label') || '').trim(), by = (el.getAttribute('aria-labelledby') || '').trim();
-  return el.getAttribute('role') === 'img' && !!(label || by);
+  const role = el.getAttribute('role');
+  return (role === 'img' || (role === 'group' && el.classList.contains('ui-stage-canvas'))) && !!(label || by);      // a stage that takes the pointer or keys is a named group, not an image
 };
 // where a canvas is made: the files that mention its id (digits at the end are made at run time), else the section's own file
 function whereFrom(c, route) {

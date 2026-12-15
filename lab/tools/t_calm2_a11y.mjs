@@ -5,7 +5,7 @@ import { boot } from './dom.mjs';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-const app = boot({ mods: [], quiet: true });
+const app = boot({ mods: ['mods/mrphys.js', 'mods/mrphys_bloch.js', 'mods/mrphys_contrast.js', 'mods/mrphys_fast.js', 'mods/about.js'], quiet: true });
 if (app.errors.length) { console.log(app.errors); process.exit(1); }
 const BL = app.BL, U = BL.ui, h = BL.h, doc = app.document;
 let bad = 0, n = 0;
@@ -34,6 +34,43 @@ ok(!doc.activeElement || doc.activeElement.localName !== 'h1', 'the first page d
   await sleep(150); ok(say() !== 'Dose 2.0 Gy at 10 cm', 'announceResults waits so a burst is said once');
   await sleep(500); ok(say() === 'Dose 2.0 Gy at 10 cm', 'announceResults says the result', say());
   ok(doc.querySelectorAll('#announcer').length === 1, 'one region only');
+}
+
+// ---- one region that speaks: a result is never lost to a toast, and the text is heard while a dialog is open
+{
+  await sleep(700); U.announce(''); await sleep(50);
+  U.announceResults('Dose 3.1 Gy at 12 cm'); await sleep(200);
+  BL.toast('Saved your set-up', 300);
+  await sleep(150);
+  const first = say();
+  await sleep(700);
+  const second = say();
+  ok(/Saved your set-up/.test(first) || /Dose 3\.1/.test(first), 'a toast and a waiting result are both said (the first now: ' + JSON.stringify(first) + ')');
+  ok(/Dose 3\.1 Gy at 12 cm/.test(second) || /Dose 3\.1 Gy at 12 cm/.test(first), 'the waiting result is not cancelled by the toast', JSON.stringify(first) + ' then ' + JSON.stringify(second));
+  {
+    U.announce(''); await sleep(30);
+    U.announceResults('Result one'); U.announce('Plain two');
+    const seen = new Set(); for (let i = 0; i < 40; i++) { await sleep(20); if (say()) seen.add(say()); }
+    ok(seen.has('Plain two') && seen.has('Result one'), 'a plain message and a result in the same burst are both said, one after the other', [...seen].join(' | ')); }
+  // a modal dialog is open: the rest of the page is hidden from assistive technology, so the text goes inside it
+  const m = U.modal({ id: 'say-dlg', title: 'A dialog', body: h('p', { text: 'Body' }), actions: [{ id: 'say-dlg-ok', label: 'OK' }] }); m.open();
+  U.announce('Spelling note inside the dialog'); await sleep(250);
+  const inDlg = doc.querySelector('#say-dlg [data-announcer]');
+  ok(!!inDlg && inDlg.getAttribute('role') === 'status' && inDlg.textContent === 'Spelling note inside the dialog', 'while a dialog is open the text is said in a status region inside it', inDlg && inDlg.textContent);
+  ok(say() === '', 'and not in the shell region behind it', say());
+  m.close(); U.announce('After the dialog'); await sleep(250);
+  ok(say() === 'After the dialog', 'after it closes the shell region speaks again', say());
+  // the old speakers are gone
+  const read = f => readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', f), 'utf8');
+  ok(!/id: 'ct-status'[^)]*role: 'status'/.test(read('mods/ct.js')), 'the CT status line is not a live region (calmL2.say speaks the result)');
+  ok(!/id: 'rd-meter'[^)]*(role: 'status'|aria-live)/.test(read('chamber.js')), 'the electrometer readout is not a live region');
+  const chart = new BL.Chart(h('div'), {});
+  ok(!chart.live.getAttribute('aria-live') && !chart.tools.querySelector('[aria-live]'), 'a chart has no live region of its own');
+  await sleep(200); U.announce(''); await sleep(30);
+  chart.set({ label: 'Z', x: { name: 'x', min: 0, max: 100 }, y: { name: 'y' }, series: [{ name: 'S', pts: [[0, 0], [50, 10], [100, 0]] }] });
+  chart.say('Zoomed: x from 10 to 20'); await sleep(150);
+  ok(say() === 'Zoomed: x from 10 to 20', 'a chart says its zoom through the one status region', say());
+  chart.destroy();
 }
 
 // ---- focus and announcement on a page change
@@ -73,13 +110,18 @@ BL.views.focusp = { title: 'Focus P', enter(el, arg) { el.appendChild(h('h1', { 
   const el = h('div'); host.appendChild(el);
   const ch = new BL.Chart(el, {});
   ch.set({ label: 'Depth dose', x: { name: 'Depth', unit: 'cm', min: 0 }, y: { name: 'Dose', unit: '%' }, series: [{ name: 'Model', color: '--s1', pts: [[0, 40], [1.5, 100], [5, 80], [10, 50]] }] });
-  const lab = ch.canvas.getAttribute('aria-label');
-  ok(/^Depth dose\./.test(lab), 'the label stays the first part of the summary', lab);
+  const name = ch.canvas.getAttribute('aria-label'), lab = ch.sum.textContent;
+  ok(name === 'Depth dose' && ch.canvas.getAttribute('aria-describedby') === ch.sum.id && !!ch.sum.id, 'the canvas has a short name and its summary as the description (not the same text twice)', name + ' / ' + ch.canvas.getAttribute('aria-describedby'));
+  ok(lab.indexOf('Depth dose') < 0, 'the description does not repeat the name', lab);
   ok(/Model/.test(lab) && /Depth from 0 to 10 cm/.test(lab) && /Dose from 40 to 100%/.test(lab), 'it names the series and the ranges with units', lab);
   ok(/maximum is 100% at Depth 1\.5 cm/.test(lab), 'a single series: where the maximum is', lab);
-  ok(ch.sum.textContent === lab && /\bsr\b/.test(ch.sum.className), 'the same sentence is in visually hidden text');
+  ok(/\bsr\b/.test(ch.sum.className), 'the description is visually hidden text');
+  { let calls = 0; const sm = ch.summary; ch.summary = function () { calls++; return sm.apply(this, arguments); };
+    ch.hover = [60, 40]; for (let i = 0; i < 10; i++) { ch.hover = [60 + i, 40]; ch.draw(); }
+    ok(calls === 0, 'the summary is not worked out on hover draws', calls);
+    ch.set(ch.spec); ok(calls === 1, 'it is worked out once when the spec is set', calls); ch.summary = sm; }
   ch.set({ label: 'Depth dose', x: { name: 'Depth', unit: 'cm', min: 0 }, y: { name: 'Dose', unit: '%' }, series: [{ name: 'Model', color: '--s1', pts: [[0, 40], [1.5, 100], [5, 80], [10, 50]] }, { name: 'Measured', color: '--s2', pts: [[0, 38], [1.5, 99], [5, 82], [10, 52]] }] });
-  const lab2 = ch.canvas.getAttribute('aria-label');
+  const lab2 = ch.sum.textContent;
   ok(lab2 !== lab && /2 series: Model, Measured/.test(lab2) && !/maximum/.test(lab2), 'the summary changes with the data', lab2);
   // the table
   const items = ch.menu.querySelectorAll('button');
@@ -94,8 +136,13 @@ BL.views.focusp = { title: 'Focus P', enter(el, arg) { el.appendChild(h('h1', { 
   const csvRows = ch.csv().trim().split('\n').slice(1);
   ok(rows.length === 4 && rows.join('\n') === csvRows.join('\n'), 'the same rows as the CSV', rows.join(' / '));
   ok(/Hide the table/.test(items[2].textContent), 'the menu item now hides it');
-  ch.hidden.add('Measured'); ch.refreshTable();
-  ok(ch.tableBox.querySelectorAll('thead th').length === 2, 'the table follows the series shown');
+  ch.hidden.add('Measured'); ch.refreshTable(); ch.refreshTable(); ch.refreshTable();
+  ok(ch.tableBox.querySelectorAll('thead th').length === 3, 'a table refresh is not done at once (it is coalesced)');
+  await sleep(250);
+  ok(ch.tableBox.querySelectorAll('thead th').length === 2, 'the table follows the series shown, a moment later');
+  { const rb = ch.buildTable; let builds = 0; ch.buildTable = function () { builds++; return rb.apply(this, arguments); };
+    for (let i = 0; i < 40; i++) ch.set(ch.spec); await sleep(250);
+    ok(builds === 1, 'forty set() calls while the table is open rebuild it once', builds); ch.buildTable = rb; }
   ch.hidden.delete('Measured');
   items[2].click();
   ok(ch.tableBox.hidden && !ch.tableBox.querySelector('table') && /Show the data as a table/.test(items[2].textContent), 'Hide the table removes it');
@@ -117,7 +164,7 @@ BL.views.focusp = { title: 'Focus P', enter(el, arg) { el.appendChild(h('h1', { 
   ok(!!ch.zoomX && ch.zoomX[1] - ch.zoomX[0] < 100 * 0.7, 'plus zooms in', JSON.stringify(ch.zoomX));
   const z = ch.zoomX, back = z[0] + frac * (z[1] - z[0]);
   ok(Math.abs(back - xAt) < 0.01, 'about the crosshair: its x stays where it is', back + ' vs ' + xAt);
-  ok(!ch.resetBtn.hidden && /zoomed in/i.test(ch.canvas.getAttribute('aria-label')), 'the Reset zoom button shows and the summary says zoomed in');
+  ok(!ch.resetBtn.hidden && /zoomed in/i.test(ch.sum.textContent) && !/zoomed/i.test(ch.canvas.getAttribute('aria-label')), 'the Reset zoom button shows and the description says zoomed in (the name stays short)');
   key('+'); const span2 = ch.zoomX[1] - ch.zoomX[0];
   key('-'); ok(ch.zoomX && ch.zoomX[1] - ch.zoomX[0] > span2, 'minus zooms out');
   key('-'); key('-'); key('-'); ok(!ch.zoomX, 'zooming out past the whole range resets it');
@@ -212,9 +259,48 @@ BL.views.focusp = { title: 'Focus P', enter(el, arg) { el.appendChild(h('h1', { 
   const cv = doc.getElementById('cv-plain'), cv2 = doc.getElementById('cv-own');
   ok(cv.getAttribute('role') === 'img' && cv.getAttribute('aria-label') === 'Named picture picture', 'a stage with no label is named from the page', cv.getAttribute('aria-label'));
   ok(cv2.getAttribute('aria-label') === 'My own name', 'a name given in the markup is kept');
+  {
+    BL.views.namedmany = { title: 'Many pictures', enter(el) {
+      el.appendChild(h('h1', { text: 'Many pictures' }));
+      const mk = id => { const c = h('canvas', { id: id }); el.appendChild(c); return c; };
+      U.stage(mk('mp-1'), { draw() {} }); U.stage(mk('mp-2'), { draw() {} }); U.stage(mk('mp-3'), { draw() {}, onPointer() { return false; }, zoom: false }); U.stage(mk('mp-4'), { draw() {}, pan: true });
+    } };
+    BL.go('namedmany'); await sleep(100);
+    const nm = id => doc.getElementById(id).getAttribute('aria-label'), rl = id => doc.getElementById(id).getAttribute('role');
+    ok(nm('mp-1') === 'Many pictures picture' && nm('mp-2') === 'Many pictures picture 2', 'several default names on one page are numbered', nm('mp-1') + ' / ' + nm('mp-2'));
+    ok(rl('mp-1') === 'img' && rl('mp-2') === 'img', 'a still picture is an image');
+    ok(rl('mp-3') === 'group' && rl('mp-4') === 'group', 'a picture that takes the pointer or keys is not announced as an image', rl('mp-3') + ' / ' + rl('mp-4'));
+    ok(/arrow keys/.test(nm('mp-4')) && new Set(['mp-1', 'mp-2', 'mp-3', 'mp-4'].map(nm)).size === 4, 'a panning picture names its keys; all four names differ', nm('mp-4'));
+    BL.go('namedcv'); await sleep(100);
+  }
   const chartCv = doc.querySelectorAll('#view .chart canvas')[0];
   ok(!!chartCv && chartCv.getAttribute('role') === 'img' && /Named picture chart/.test(chartCv.getAttribute('aria-label')), 'a chart with no spec yet already has a name', chartCv && chartCv.getAttribute('aria-label'));
   ok(BL.pageName() === 'Named picture', 'BL.pageName gives the page name', BL.pageName());
+}
+
+// ---- tabs in one section: the focus stays on the tab and only the sub-page title is said (a real key flow on mrphys and about)
+{
+  const app2 = app;      // the same program: a second boot in one process would leave the first one's hash handler running
+  const d2 = app2.document, say2 = () => (d2.getElementById('announcer') || { textContent: '' }).textContent;
+  for (const [label, start, tabPrefix, section] of [['mrphys', 'mrphys', 'mrphys-tab-', 'mrphys'], ['about', 'about', 'about-tab-', 'about']]) {
+    app2.visit(start); await sleep(150);
+    const tabs = Array.from(d2.querySelectorAll('[role="tab"]')).filter(t => t.id.indexOf(tabPrefix) === 0);
+    ok(tabs.length >= 3, label + ': the page has a tab list', tabs.length);
+    if (tabs.length < 3) continue;
+    const t0 = tabs.find(t => t.getAttribute('aria-selected') === 'true') || tabs[0];
+    t0.focus();
+    app2.fire(t0, 'keydown', { key: 'ArrowRight' }); await sleep(250);
+    const act = d2.activeElement, hash = app2.window.location.hash;
+    ok(/^#/.test(hash) && hash !== '#' + start, label + ': ArrowRight on the tab changed the sub-page', hash);
+    ok(!!act && act.getAttribute('role') === 'tab' && act.id.indexOf(tabPrefix) === 0 && act.isConnected, label + ': the focus stays on a tab (not the heading)', act && act.localName + '#' + act.id);
+    ok(act && act.getAttribute('aria-selected') === 'true', label + ': and it is the chosen tab', act && act.id);
+    const said = say2();
+    ok(said !== '' && !/page loaded/.test(said) && !/^Set-up/.test(said), label + ': only the sub-page title is said, not "page loaded"', JSON.stringify(said));
+    app2.fire(act, 'keydown', { key: 'End' }); await sleep(250);
+    const act2 = d2.activeElement;
+    ok(!!act2 && act2.getAttribute('role') === 'tab' && act2.getAttribute('aria-selected') === 'true', label + ': End moves along the tabs and the focus stays', act2 && act2.id);
+    void section;
+  }
 }
 
 console.log((bad ? 'FAILED: ' + bad + ' of ' : 'ok: all ') + n + ' checks');

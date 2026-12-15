@@ -379,6 +379,8 @@
 
   // ================================================================ the page: shared pieces
   const U = () => BL.ui;
+  const OPEN = g => { if (g && g.setAttribute) g.setAttribute('data-fold-open', ''); return g; };   // a group that holds controls to set before the first run: the rail fold keeps it open
+  const REVEAL = ids => { if (BL.calmL2 && BL.calmL2.reveal) setTimeout(() => BL.calmL2.reveal(ids), 0); };   // a script that sets a control inside a fold opens its group
   const clone = o => JSON.parse(JSON.stringify(o));
   // ---------- wave 3: missions and predictions ----------
   // Every call is guarded: the mission framework and BL.ui.predict may be missing (the Node harness, an older build).
@@ -499,7 +501,7 @@
     const tmaxNow = () => { const m = decayModel(st); return tmaxDaughter(m.halfs[0], m.halfs[1]) / 3600; };
     const pcDec = W3.predict({ id: 'hpdose-pred-tmax', prompt: 'After an elution, how many hours until the daughter activity reaches its maximum? (Use the half-lives in the first two members.)', unit: 'h', relative: true, tolerance: 0.1, format: v => g3(v) },
       tmaxNow, (v, a) => { const m = W3.miss(v, a); W3.step('hpdose-generator-peak', 1); W3.done('hpdose-generator-peak', { stars: 1 + (m <= 0.25 ? 1 : 0) + (m <= 0.1 ? 1 : 0), value: a, unit: 'h' }); });
-    const modeSeg = SEG('hpdose-d-mode', 'Mode', [['chain', 'Decay chain'], ['gen', 'Generator']], st.mode, v => { st.mode = v; if (v === 'gen' && st.n !== 2) { st.n = 2; nStep.set(2); } syncVis(); upd(); }, { block: true });
+    const modeSeg = SEG('hpdose-d-mode', 'Mode', [['chain', 'Decay chain'], ['gen', 'Generator']], st.mode, v => { st.mode = v; if (v === 'gen' && st.n !== 2) { st.n = 2; nStep.set(2); } syncVis(); if (v === 'gen') REVEAL('hpdose-d-eta'); upd(); }, { block: true });
     const nStep = U().stepper({ id: 'hpdose-d-n', label: 'Members in the chain', min: 1, max: 5, step: 1, value: st.n, onChange: v => { st.n = v; syncVis(); upd(); } });
     wb.rail.appendChild(U().group('Chain', [modeSeg, nStep, TOG('hpdose-d-stable', 'Last member is stable', st.stable, v => { st.stable = v; upd(); })]));
     const memBody = [];
@@ -512,7 +514,7 @@
       const row = h('div', { class: 'hpdose-mem', id: 'hpdose-d-row' + i }, nm, hl, un, a0, brn);
       rows.push(row); names.push(nm); memBody.push(row);
     }
-    wb.rail.appendChild(U().group('Members', memBody, { collapsible: true, open: true }));
+    wb.rail.appendChild(OPEN(U().group('Members', memBody, { collapsible: true, open: true })));
     const spanN = N('hpdose-d-span', 'Time span', st.span[0], { min: 1e-6, max: 1e12, step: 1, onChange: v => { st.span[0] = v; upd(); } });
     const spanU = SELECT('hpdose-d-spanu', 'Span unit', UNIT_ITEMS, st.span[1], v => { st.span[1] = v; upd(); });
     const gBody = [SEG('hpdose-d-ginit', 'Generator starts', [['parent', 'Just eluted'], ['equilibrium', 'In equilibrium']], st.gen.init, v => { st.gen.init = v; upd(); }, { block: true }),
@@ -520,12 +522,13 @@
       N('hpdose-d-first', 'First elution at (h)', st.gen.first, { min: 0, max: 1e4, step: 1, onChange: v => { st.gen.first = v; upd(); } }),
       N('hpdose-d-every', 'Time between elutions (h)', st.gen.every, { min: 0.1, max: 1e4, step: 1, onChange: v => { st.gen.every = v; upd(); } }),
       U().stepper({ id: 'hpdose-d-count', label: 'Number of elutions', min: 1, max: 20, step: 1, value: st.gen.count, onChange: v => { st.gen.count = v; upd(); } })];
-    const genGroup = U().group('Generator', gBody);
+    const genGroup = U().group('Generator', gBody); if (st.mode === 'gen') OPEN(genGroup);
     const showSeg = SEG('hpdose-d-show', 'Members plotted (at most four)', [0, 1, 2, 3, 4].map(i => [i, String(i + 1)]), st.show, v => { st.show = v.length > 4 ? v.slice(v.length - 4) : v; showSeg.set(st.show); upd(); }, { multi: true, min: 1 });
     const axisGroup = U().group('Axes', [h('div', { class: 'hpdose-two' }, spanN, spanU),
       SEG('hpdose-d-q', 'Quantity', [['act', 'Activity'], ['num', 'Atoms']], st.q, v => { st.q = v; upd(); }), SEG('hpdose-d-ys', 'Vertical scale', [['lin', 'Linear'], ['log', 'Log']], st.ys, v => { st.ys = v; upd(); }),
       SEG('hpdose-d-xs', 'Time scale', [['lin', 'Linear'], ['log', 'Log']], st.xs, v => { st.xs = v; upd(); }), showSeg]);
     wb.rail.appendChild(genGroup); wb.rail.appendChild(axisGroup);
+    if (pre && pre.st && pre.st.span) REVEAL('hpdose-d-span');   // a set-up that sets the time span opens the group where it is set
     if (pcDec) wb.panels.appendChild(pcDec);
     // stage: the main chart
     const box = h('div', { id: 'hpdose-d-chartbox', class: 'hpdose-chart' }); wb.stage.appendChild(box);
@@ -637,11 +640,11 @@
     wb.rail.appendChild(U().group('Curves', [SEG('hpdose-i-view', 'Show', [['ret', 'Retention'], ['exc', 'Excretion']], st.view, v => { st.view = v; upd(); }, { block: true }),
       N('hpdose-i-span', 'Time span (days)', st.span, { min: 1, max: 36525, step: 10, onChange: v => { st.span = v; upd(); } }), SEG('hpdose-i-ys', 'Vertical scale', [['lin', 'Linear'], ['log', 'Log']], st.ys, v => { st.ys = v; upd(); })]));
     const mt = st.meas;
-    wb.rail.appendChild(U().group('A bioassay result', [SELECT('hpdose-i-mtype', 'What was measured', MEAS, mt.type, v => { mt.type = v; upd(); }),
+    wb.rail.appendChild(OPEN(U().group('A bioassay result', [SELECT('hpdose-i-mtype', 'What was measured', MEAS, mt.type, v => { mt.type = v; upd(); }),
       N('hpdose-i-mt', 'Days since the intake', mt.t, { min: 0.01, max: 36525, step: 0.5, onChange: v => { mt.t = v; upd(); } }), N('hpdose-i-mv', 'Measured value (see the unit above)', mt.v, { min: 0, max: 1e15, step: 1, onChange: v => { mt.v = v; upd(); } }),
       N('hpdose-i-mrel', 'Measurement uncertainty, 1 sd (%)', mt.rel, { min: 0, max: 100, step: 1, onChange: v => { mt.rel = v; upd(); } }),
       N('hpdose-i-gsd', 'Model rate uncertainty (geometric sd)', mt.gsd, { min: 1, max: 4, step: 0.1, onChange: v => { mt.gsd = v; upd(); }, help: 'Each transfer rate is multiplied by a random factor with this geometric standard deviation, so 1.5 means about two thirds of rates fall within a factor of 1.5. Use 1 to switch the model uncertainty off.' }),
-      N('hpdose-i-dt', 'Uncertainty in the time of intake (± days)', mt.dt, { min: 0, max: 100, step: 0.5, onChange: v => { mt.dt = v; upd(); } })], { collapsible: true, open: true }));
+      N('hpdose-i-dt', 'Uncertainty in the time of intake (± days)', mt.dt, { min: 0, max: 100, step: 0.5, onChange: v => { mt.dt = v; upd(); } })], { collapsible: true, open: true })));
     wb.rail.appendChild(U().group('Air sampling', [N('hpdose-i-dacfrac', 'Air concentration (fraction of the model DAC)', st.dac.frac, { min: 0, max: 1000, step: 0.1, onChange: v => { st.dac.frac = v; upd(); } }), N('hpdose-i-dachours', 'Hours breathed', st.dac.hours, { min: 0, max: 8760, step: 1, onChange: v => { st.dac.hours = v; upd(); } })], { collapsible: true, open: false }));
     const box = h('div', { id: 'hpdose-i-chartbox' }); wb.stage.appendChild(box);
     const chart = addChart(box, { aspect: 0.5, maxH: 420, minH: 260, screen: true });

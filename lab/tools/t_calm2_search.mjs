@@ -52,10 +52,35 @@ const rows = () => Array.from(U.palette.state.list.querySelectorAll('[role="opti
   ok(r.total > 0 && r.corrected.length === 1 && r.corrected[0][1] === 'scattering', 'one typing error is tolerated: "scatering" finds "scattering"');
   const r2 = S.search('ionisaton chamber');
   ok(r2.total > 0 && r2.groups[0].items[0].route === 'chamber', 'a swapped or missing letter still finds the section: "ionisaton chamber" gives ' + (r2.groups[0] && r2.groups[0].items[0].route));
-  const r3 = S.search('tnak');
-  ok(r3.total === 0 && r3.corrected.length === 0, 'no tolerance for words under five letters: "tnak" finds nothing');
+  const r3 = S.search('tnk'), r3b = S.search('qxzv');
+  ok(r3.total === 0 && r3.corrected.length === 0 && r3b.total === 0 && r3b.corrected.length === 0, 'no tolerance for words under four letters, and none for a four-letter word no title or keyword is near: "tnk", "qxzv" find nothing');
   const r4 = S.search('scattering'), r5 = S.search('scatering');
   ok(r4.corrected.length === 0 && r4.total >= 1, 'a correct word is not "corrected"');
+  // four letters: one edit, against title and keyword words that start with the same letter
+  const g1 = S.search('gama index', { per: 6 });
+  ok(g1.corrected.length === 1 && g1.corrected[0][1] === 'gamma' && g1.groups[0].kind === 'section' && g1.groups[0].items[0].route === 'qa', '"gama index" finds the QA section first, allowing "gamma": ' + g1.groups.map(g => g.kind).join(', ') + ' / ' + (g1.groups[0] && g1.groups[0].items.map(i => i.route).join(', ')));
+  const g2 = S.search('dose'), g3 = S.search('does');
+  ok(g2.corrected.length === 0 && g2.total > 100, '"dose" is not read as "does": no correction, ' + g2.total + ' results');
+  ok(S.search('doze').corrected.length === 1 && S.search('doze').corrected[0][1] === 'dose', 'a four-letter typo is corrected against title words ("doze" reaches "dose")');
+  ok(S.search('tnak').corrected.length === 1 && S.search('tnak').corrected[0][1] === 'tank' && S.search('tnak').groups[0].items[0].route === 'tank', '"tnak" finds the water tank (a swapped pair in a title word)');
+  // letter-digit boundaries: "trs398", "trs-398" and "TRS 398" are one query
+  const t1 = S.search('trs398', { all: true }), t2 = S.search('trs-398', { all: true }), t3 = S.search('TRS 398', { all: true }), t4 = S.search('398 trs', { all: true });
+  const sig = r => JSON.stringify(r.groups.map(g => g.items.map(i => i.route)));
+  ok(t1.total > 40 && t1.total === t2.total && t2.total === t3.total && sig(t1) === sig(t2) && t3.total === t4.total, '"trs398", "trs-398" and "TRS 398" give the same ' + t1.total + ' results (' + t1.total + ', ' + t2.total + ', ' + t3.total + ', ' + t4.total + ')');
+  ok(t1.groups.some(g => g.kind === 'setup' && g.items.some(i => i.route === 'kv-trs398')), '"trs398" finds the TRS-398 set-ups');
+  // a unit typed without a space ("6mv"), and short names that stay whole ("t1")
+  ok(S.search('6mv').total === S.search('6 mv').total && S.search('6mv').total > 50, '"6mv" and "6 MV" are the same query (' + S.search('6mv').total + ')');
+  ok(S.search('t1').total > 0, 'a short name with one digit ("t1") is not split');
+  // a phrase typed whole outranks its words found apart, in titles, keywords and body text
+  const iv = S.search('inverse square', { per: 6 }), flat = iv.groups.reduce((a, g) => a.concat(g.items), []);
+  const iT = flat.findIndex(i => i.route === 'module-dxshielding'), iP = flat.findIndex(i => i.route === 'tutorial-mlcinverse');
+  ok(iT >= 0 && iT < 3 && iP > iT, '"inverse square" lists the lesson on the inverse square law within the first 3 (at ' + iT + '), above "Inverse planning trade-offs" (at ' + iP + ')');
+  ok(iv.groups[0].kind === 'lesson' && iv.groups.map(g => KIND_KEYS.indexOf(g.kind)).filter((x, i, a) => i > 0 && a[i - 1] > x).length <= 1, 'only the phrase-bearing kind moves up; the others keep their order: ' + iv.groups.map(g => g.kind).join(', '));
+  ok(iv.groups[0].items[0].phrase === true, 'the first item carries the phrase flag');
+  // the bonus for a phrase in a tutorial's steps: the same tutorial scores higher for the phrase typed whole than for the two words typed apart in reverse
+  const fw = S.search('inverse square', { all: true }).groups.find(g => g.kind === 'tutorial').items.find(i => i.route === 'tutorial-kvinair');
+  const rv = S.search('square inverse', { all: true }).groups.find(g => g.kind === 'tutorial').items.find(i => i.route === 'tutorial-kvinair');
+  ok(!!fw && !!rv && fw.score >= rv.score + 25, 'a tutorial whose steps hold the phrase scores higher for it typed whole (' + (fw && Math.round(fw.score)) + ' against ' + (rv && Math.round(rv.score)) + ' reversed)');
   ok(S.search('zzzzqqqq').total === 0 && S.search('').total === 0 && S.search('   ').total === 0 && S.search('%%%').total === 0, 'nonsense and empty queries find nothing and do not throw');
   void r5;
 }
@@ -97,7 +122,14 @@ const rows = () => Array.from(U.palette.state.list.querySelectorAll('[role="opti
   ok(/results?$/.test(app.$('.cmdk-count').textContent), 'the results count is shown: ' + app.$('.cmdk-count').textContent);
   ok(/Ctrl K|⌘ K/.test(app.$('.cmdk-keys').textContent) && /Enter/.test(app.$('.cmdk-keys').textContent) && /Esc/.test(app.$('.cmdk-keys').textContent) && /\//.test(app.$('.cmdk-keys').textContent) && /\?/.test(app.$('.cmdk-keys').textContent) && /↑ ↓/.test(app.$('.cmdk-keys').textContent), 'the foot lists the keyboard shortcuts');
   await app.sleep(450);
-  ok(said.length >= 1 && /result/.test(said[said.length - 1]), 'the result count is announced through BL.ui.announce (' + said.length + ' call, last "' + said[said.length - 1] + '")');
+  // one speaker: a status region inside the dialog (the page behind a modal dialog is hidden from assistive technology); the visible
+  // count is not live and the palette does not also call BL.ui.announce
+  const say = app.$('#cmdk-say');
+  ok(!!say && say.getAttribute('role') === 'status' && dlg.contains(say) && !app.$('.cmdk-count').getAttribute('role') && !app.$('.cmdk-count').getAttribute('aria-live') && app.$$('#cmdk [role="status"], #cmdk [aria-live]').filter(e => !e.hasAttribute('data-announcer')).length === 1, 'the palette has exactly one live region of its own, inside the dialog (the page announcer may add its own inside an open dialog), and the visible count is not live');
+  ok(/^\d+ results?$/.test(say.textContent) && say.textContent === app.$('.cmdk-count').textContent && said.length === 0, 'the result count is spoken once, by that region, not through BL.ui.announce: "' + say.textContent + '" (' + said.length + ' announce calls)');
+  app.input('#cmdk-input', 'gama index'); await app.sleep(450);
+  ok(/Showing results for “gamma”/.test(say.textContent) && /you typed “gama”/.test(say.textContent) && /Showing results for/.test(U.palette.state.list.textContent) && said.length === 0, 'the spelling note is spoken with the count: "' + say.textContent + '"');
+  app.input('#cmdk-input', 'gamma index'); await app.sleep(450);
   // arrows, Enter, the recent list
   key('#cmdk-input', 'ArrowDown'); ok(app.$('#cmdk-opt-1').getAttribute('aria-selected') === 'true' && inp.getAttribute('aria-activedescendant') === 'cmdk-opt-1', 'ArrowDown moves the active row');
   key('#cmdk-input', 'Tab'); ok(doc.activeElement === inp, 'Tab keeps the focus in the palette');

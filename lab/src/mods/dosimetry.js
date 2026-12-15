@@ -945,9 +945,9 @@
       V.setCfg = setCfg; V.newSession = newSession;
 
       // ---------------- the rail
-      // Session stays open; the other groups are folded, and one the trainee opened stays open through the redraws
+      // Session and "Phantom and chamber" (the depth, distance, field and chamber to set before the first reading) stay open; the other groups are folded, and a choice the trainee made stays through the redraws
       const openG = V.openG || (V.openG = {});
-      const fold = (title, kids, id) => { const g = BL.ui.group(title, kids, { id: id, collapsible: true, open: !!openG[id] }); try { if (g.firstChild) g.firstChild.addEventListener('click', () => { openG[id] = !g.open; }); } catch (e) { /* a folded group is a nicety */ } return g; };
+      const fold = (title, kids, id) => { const g = BL.ui.group(title, kids, { id: id, collapsible: true, open: openG[id] === undefined ? id === 'dos-g-setup' : !!openG[id] }); try { if (g.firstChild) g.firstChild.addEventListener('click', () => { openG[id] = !g.open; }); } catch (e) { /* a folded group is a nicety */ } return g; };
       const fld = (label, ctl, id, hint) => BL.ui.field(label, ctl, { id: id, hint: hint });
       const strInput = (id, value, on, w) => { const i = h('input', { class: 'input', id: id, type: 'text', value: value, autocomplete: 'off', style: w ? 'min-width:' + w + 'px' : null }); i.addEventListener('input', () => on(i.value)); i.addEventListener('change', () => on(i.value)); return i; };
       function railSession() {

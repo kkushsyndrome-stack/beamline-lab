@@ -327,9 +327,13 @@ the data as a table. With the chart focused the keys do what the pointer does: a
 `-` zoom about it, `0` resets (Ctrl or Cmd with these keys is left to the browser). The table (`.chart-table`, under the chart,
 in a focusable region that scrolls) has one column per series with the unit in the header and the same rows as the CSV (the first
 1000, with a note, for a longer one). The canvas's `aria-label`, and a visually hidden paragraph, are one sentence made from the
-data: the label first, then the series, the ranges with units, and for one series where its maximum is; it follows the data, the
-series shown and the zoom. Both are built once in `BL.Chart`, so a section gets them with no work. The stage kit's `label` option
-(`BL.ui.stage(canvas, { label })`) gives the canvas `role="img"` and that name; the kit's own `+`, `-`, `0` leave Ctrl and Cmd to the browser.
+data: the series, the ranges with units, and for one series where its maximum is; it follows the data, the series shown and the zoom.
+The canvas's name is the short label only, and the paragraph is its description (`aria-describedby`), so the text is read once, not
+twice. The sentence is worked out when the spec is set, a series is hidden or shown, or the zoom changes, never on a hover draw. The
+data table is rebuilt at most every 150 ms while it is open (a drag or a run sets the spec many times a second); opening it builds it
+at once. A chart has no live region of its own: its zoom and keyboard crosshair readouts go through `BL.ui.announce`. All of it is
+built once in `BL.Chart`, so a section gets it with no work. The stage kit's `label` option (`BL.ui.stage(canvas, { label })`)
+gives the canvas that name (see section 5, Names); the kit's own `+`, `-`, `0` leave Ctrl and Cmd to the browser.
 
 ## 6. Data visualisation
 
@@ -367,11 +371,13 @@ series shown and the zoom. Both are built once in `BL.Chart`, so a section gets 
 - Keyboard: everything works without a mouse. Radio groups and tabs use arrow keys with roving focus; sliders take
   arrows, PageUp/PageDown, Home/End; dialogs trap focus, close with Escape, and return focus; Ctrl+K opens the
   palette. Canvases that can be zoomed are focusable.
-- Names: every control has a visible label (`label`) or, if icon-only, `ariaLabel`. Canvases carry `role="img"` and an
-  `aria-label` that says what the picture shows now; give the same numbers in tiles or a table. Every canvas has a name
+- Names: every control has a visible label (`label`) or, if icon-only, `ariaLabel`. A still canvas carries `role="img"` and an
+  `aria-label` that says what the picture shows now; give the same numbers in tiles or a table. A stage that takes the pointer or
+  keys (`onPointer`, `onKey` or `pan`) is `role="group"` with the same name, so it is not announced as an image; when the kit itself
+  answers keys the name ends with them ("Drag or use the arrow keys to move, plus and minus to zoom."). Every canvas has a name
   (WCAG 1.1.1): pass `label` to `BL.ui.stage` (or set `aria-label` in the markup); when none is given, `BL.ui.stage` names
-  the canvas "<page name> picture" and `BL.Chart` "<page name> chart" until its first draw, then the chart's own summary
-  (`BL.pageName()` is the window title without "| Beamline Lab"). That fallback is a floor, not an answer: say what the
+  the canvas "<page name> picture" ("<page name> picture 2" for the next one on the same page) and `BL.Chart` "<page name> chart"
+  until its first draw, then the chart's own label (`BL.pageName()` is the window title without "| Beamline Lab"). That fallback is a floor, not an answer: say what the
   picture shows. `tools/t_calm2_canvas.mjs` opens every route, fails if a stage or chart canvas has no name, and counts the
   raw canvases (a `createElement('canvas')` in a page) that have none; the count may fall, never grow.
 - Text: 12 px minimum for every piece of HTML text, subscripts included (11 px only for dense tick labels drawn on a
@@ -398,17 +404,27 @@ series shown and the zoom. Both are built once in `BL.Chart`, so a section gets 
 
 - **One place.** Every page change goes through `BL.swapView(fn)`; `fn` (the route function) leaves the old page, builds the new one and
   scrolls to the top, and is called exactly once per change. With `document.startViewTransition`, `BL.ui.reduced()` false, a visible
-  document, a page that is not the first and no other change running, the content area (`#view`, named `page` only while a change
+  document, motion neither reduced nor paused (`BL.ui.motionPaused()`: the system setting, the program's setting or the "Pause
+  motion" button), a page that is not the first and no other change running, the content area (`#view`, named `page` only while a change
   runs, by the class `vt-page` on `html`) fades out in 90 ms and in over 160 ms (the group lasts 180 ms; `page.html`). The stage and
-  its canvas are never named. Otherwise `fn` runs at once. A change that starts while one runs skips the old one; a browser that
-  throws or never calls back still gets its page (after 500 ms at most). The page is frozen while `fn` runs, so the time it takes
+  its canvas are never named. Otherwise `fn` runs at once. A change that starts while one runs skips the old one and runs at once;
+  the old change is marked done first, because a browser still calls the callback of a skipped transition, and that call must not
+  build the page a second time (a superseded change's `fn` never runs; `tools/t_calm2_swap.mjs` counts the builds with a stand-in that
+  calls skipped callbacks like Chrome). A browser that throws or never calls back still gets its page (after 500 ms at most). The page is frozen while `fn` runs, so the time it takes
   is measured (`BL.swapStats = { last, max, count }`, in ms) and a build over 150 ms switches the animation off for the next change.
 - **Focus (WCAG 2.4.3).** After the page is built, a new section moves the focus to the page's `h1` (given `tabindex="-1"`; no
-  ring unless `:focus-visible`), or to `#view` when there is none. The first page does not. When only the argument changes and it names a
-  set-up (`BL.PRESETS`), the focus stays on the control it was on (found again by its id) and nothing else moves. Pages should
-  keep stable ids on their set-up controls.
+  ring unless `:focus-visible`), or to `#view` when there is none. The first page does not. When only the argument changes (the same
+  section), the focus stays on the control it was on, found again by its id, and nothing else moves: a set-up (`BL.PRESETS`) says
+  "Set-up: <title>", any other sub-page (the tabs of MR physics and About, a tutorial) says only its title, so a keyboard user moving
+  along a tab list stays on the tab. Pages should keep stable ids on their set-up controls and on the buttons of a tab list.
 - **Announcement (WCAG 4.1.3).** One polite status region, `#announcer` (visually hidden, `role="status"`). `BL.ui.announce(text)`
   puts text in it: the last text said within 60 ms wins, and text said again later is announced again (the region is emptied first).
+  There are two queues of one message each, a plain one and a result (`announceResults`, 500 ms): a toast never cancels a waiting
+  result nor the other way round, both are said (the earlier due first, 150 ms apart when both are waiting), and a message alone
+  is never held back. While a modal dialog is open the page behind it is hidden from assistive technology, so the text goes into a
+  status region inside the open dialog (`[data-announcer]`, made when needed) and not into `#announcer`. No other region may
+  repeat what `announce` says: the CT status line (`#ct-status`), the electrometer readout (`#rd-meter`) and the charts are not live
+  regions, and the page says the result once through `BL.calmL2.say` or `announceResults`.
   A new section says "<Page title>, page loaded" and a set-up change "Set-up: <title>". A page that has a result a person is
   waiting for calls `BL.ui.announceResults(text)` (it waits 500 ms, so a burst is said once): say what changed in one plain sentence,
   never a table. A toast (`BL.toast`, the mission toast) is said once through the same region: the visible `#toasts` box is not a
@@ -418,9 +434,11 @@ series shown and the zoom. Both are built once in `BL.Chart`, so a section gets 
   `BL.store`). A page that moves by itself for more than a moment calls `BL.ui.animates()` when it starts, so the button shows for
   that page only, and checks `motionPaused()` each frame; `BL.ui.onMotion(fn)` hears a change. The stage kit does it all:
   `const stop = st.loop((ts, dt) => …)` runs one function per frame, none while paused or hidden (it draws one still frame when
-  paused), starts again on resume, and `st.destroy()` stops it. Simulations that run on a click, jobs with a progress bar, and
-  effects under a second (a ring, a pop) are not covered: the first two are the person's own action and the last stop under reduced
-  motion. Loops that still run on their own and do not yet use `st.loop` or `motionPaused()`: the electron flow in `mods/xray.js`, the particle dots in `linac.js`, `LIVE.loops` in `mods/nm.js`, the play loop in `mods/accel.js`, the bench loop in `bench.js`, and the 3D views (`gl*.js`, `particles_3d.js`).
+  paused), starts again on resume, and `st.destroy()` stops it. Page changes obey it too (no transition while paused). Simulations
+  that run on a click, jobs with a progress bar, and effects under a second (a ring, a pop) are not covered: the first two are the
+  person's own action and the last stop under reduced motion. The xray, linac, nm, accel and bench loops pause. What does not yet
+  pause is the 3D track replay (`particles_3d.js`, about 6 s, starts by itself and checks only `reduced()`, so "Pause motion" does not
+  stop it: WCAG 2.2.2). It belongs to the graphics session, which owns that file; the other 3D views run on a click or a drag.
 - **Forced colours (WCAG 1.4.11).** `@media (forced-colors: active)` in `page.html` gives each state that is only a colour a system
   colour and a border: the focus ring and slider thumb ring in `Highlight`; the switch, slider fill, the chosen option of a segmented
   control (`aria-checked` or `aria-pressed`), a pressed button, swatch or flow button, the current chip, the current navigation link
@@ -431,7 +449,10 @@ series shown and the zoom. Both are built once in `BL.Chart`, so a section gets 
   is a background colour needs a line in that block.
 - **Reflow and text spacing (WCAG 1.4.10, 1.4.12).** Running text (`p`, `li`, `dd`, `figcaption`, outside tables) breaks a long
   web address or code word (`overflow-wrap: anywhere`, one rule in `page.html`); a wide table scrolls in its own wrapper. Checked at
-  320 x 640 on every section (the page is never wider than the window) and with line height 1.5, letter spacing .12em, word spacing
+  320 x 640 on eight routes (the page was not wider than the window on any). The 320 layout audit (`BL_SIZES=320x640 BL_AUDIT=1
+  node tools/calm_shots.mjs`) had flagged one cut title, the running mission's name on the MR physics page ("Unfold the head", a
+  one-line ellipsis in the mission bar); below 481 px the bar's title now wraps (`page.html`) and the audit is clean on that route,
+  but the other sections have not each been audited at 320. Text spacing was checked with line height 1.5, letter spacing .12em, word spacing
   .16em and paragraph spacing 2em injected on the home page, a lesson, the water tank and the questions: nothing overlaps; text that
   a line clamp cuts (`-webkit-line-clamp` in the home plan, tutorial cards and `.wb-purpose.is-clamped`, which has "Show more") is
   the only loss, so keep a clamp only where the full text is one click away.
@@ -442,12 +463,18 @@ series shown and the zoom. Both are built once in `BL.Chart`, so a section gets 
   `dialog`, `role="dialog"`, `aria-modal`, named "Search Beamline Lab"). Escape closes it and returns the focus to what had it;
   choosing a result closes it and goes to the page (and moves the focus as any page change does).
 - **What it searches.** Sections, set-ups, tutorials, lessons and questions, through `BL.search.search` (the index built into the page
-  by `build.mjs`, with spelling help: "Showing results for ..."). Without the index it falls back to the titles of sections, set-ups,
-  tutorials and modules (`ui.paletteItems`, `ui.paletteFilter`). An empty box lists the last few places (recent). Results are grouped by
+  by `build.mjs`, with spelling help: "Showing results for ..."; one edit is allowed for words of five letters or more, and for a
+  four-letter word that starts with the same letter, against the words of titles and keywords only; "trs398", "trs-398" and
+  "TRS 398" are the same query; a phrase typed whole ranks higher where it appears in a title, keyword or lesson text). If the
+  embedded index is missing or does not match, `search.js` makes the same index from the registries at first use; only a page
+  that loads no search file falls back to the titles of sections, set-ups, tutorials and modules (`ui.paletteItems`,
+  `ui.paletteFilter`). An empty box lists the last few places (recent). Results are grouped by
   kind with a hairline between groups, a snippet with the match marked, and where the page sits in the programme.
 - **Keyboard.** The box is a combobox (`role="combobox"`, `aria-controls="cmdk-list"`, `aria-activedescendant` the chosen row); arrows
-  move (wrapping), Enter opens, Tab stays in the box (the one stop). The count ("9 results") is a status line and is also said once,
-  350 ms after typing stops, through `BL.ui.announce`.
+  move (wrapping), Enter opens, Tab stays in the box (the one stop). One speaker: the visible count ("9 results") is not live; a hidden
+  status region inside the dialog (`#cmdk-say`; the page behind a modal dialog is hidden from assistive technology, so a region outside
+  it would not be heard) says the count and any spelling note ("Showing results for ...") once, 350 ms after typing stops. The
+  palette does not call `BL.ui.announce`.
 - **Looks.** Width 640 px (the window minus 24 px when narrower), up to 70% of the height, rows of kind, title and place; below
   560 px a row is one column and the key hints in the foot are dropped (they are hidden on touch screens as well). The chosen row has the
   tint and a 3 px accent bar; in forced colours it is `Highlight`. One set of `.cmdk-*` rules in `page.html` carries all of it.

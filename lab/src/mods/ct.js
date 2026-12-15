@@ -756,7 +756,8 @@
     V.can = h('canvas', { class: 'ct-img', id: 'ct-image', role: 'img', 'aria-label': 'Reconstructed CT image' });
     V.sin = h('canvas', { id: 'ct-sinogram', role: 'img', 'aria-label': 'Sinogram: one row for each projection' });
     V.buf = document.createElement('canvas'); V.sbuf = document.createElement('canvas');
-    V.status = h('div', { id: 'ct-status', class: 'ct-status', role: 'status' }); V.tech = h('span', { class: 'ct-probe' }); V.probe = h('span', { class: 'ct-probe', id: 'ct-probe' });
+    // the status line is not a live region (it changes every frame of a reconstruction); the finished state is said once through BL.calmL2.say
+    V.status = h('div', { id: 'ct-status', class: 'ct-status' }); V.tech = h('span', { class: 'ct-probe' }); V.probe = h('span', { class: 'ct-probe', id: 'ct-probe' });
     V.bScan = U.button({ id: 'ct-scan', label: 'Scan', icon: 'scan', kind: 'primary', onClick: () => { V.st.seed = (V.st.seed | 0) + 1; save(); V.sino = null; startScan(); } });
     V.bNext = U.button({ id: 'ct-next', label: 'Next projection', icon: 'step', kind: 'quiet', size: 'small', onClick: () => { V.once = true; kick(); } });
     V.bPlay = U.button({ id: 'ct-play', label: 'Play', icon: 'play', kind: 'quiet', size: 'small', onClick: () => { V.play = !V.play; V.bPlay.setLabel(V.play ? 'Pause' : 'Play'); kick(); } });
