@@ -390,12 +390,13 @@
     const loss = v => { const e = efficiency(CHAMBERS[st.chamber], beamOf(st), v); return { pct: 100 * (1 / e.total - 1), gain: e.gain }; };
     const satMission = () => {
       const r = loss(st.v); if (!isFinite(r.pct) || r.gain > 1.0005) return;
+      if (r.pct <= 0.5) W3.step('det-sat', 2);
       if (r.pct <= 0.5) W3.done('det-sat', { stars: r.pct <= 0.37 ? 3 : r.pct <= 0.4 ? 2 : 1, value: r.pct, unit: '% correction', note: 'At ' + st.v + ' V the correction is ' + fmt.fix(r.pct, 2) + '%' });
     };
     const spred = W3.predictNow({ id: 'det-predict-sat', prompt: 'Before you change anything: how much of the charge is lost to recombination at 150 V for this chamber and beam (the correction to the reading, in per cent)?', unit: '%', tolerance: 0.5, format: v => fmt.fix(v, 2) }, () => loss(150).pct, () => W3.step('det-sat', 0));
     if (spred && spred.el) box.appendChild(h('div', { class: 'stack', id: 'det-predict' }, spred.el));
     beamControls(row, st, redo, update);
-    row.appendChild(numBox('det-ion-v', 'Operating voltage', st.v, { min: 20, max: 1000, step: 10, unit: 'V' }, v => { st.v = v; save(); update(); satMission(); }));
+    row.appendChild(numBox('det-ion-v', 'Operating voltage', st.v, { min: 20, max: 1000, step: 10, unit: 'V' }, v => { st.v = v; save(); update(); if (v !== DEF.ion.v) W3.step('det-sat', 1); satMission(); }));
     box.appendChild(row);
     box.appendChild(h('div', { class: 'split wide-side' }, panel('The saturation curve', [ch.el]), panel('At the operating voltage', [out])));
     box.appendChild(panel('The model', [prose(
@@ -815,7 +816,7 @@
     const cal = st.cal, ch = chart({ aspect: 0.5, maxH: 330 }), out = h('div', { class: 'stack' }), CH = FILM[st.ch], row = h('div', { class: 'row', style: 'align-items:flex-end' });
     const doses = FILM_SETS[st.set];
     let show = false;
-    const run = () => { const c = filmCalSim(doses, CH, live, 0.004, cal.scans); cal.rows = doses.map((D, i) => ({ D: D, X: c.X[i] })); save(); update(); };
+    const run = () => { const c = filmCalSim(doses, CH, live, 0.004, cal.scans); cal.rows = doses.map((D, i) => ({ D: D, X: c.X[i] })); save(); update(); W3.step('det-film', 0); };
     const update = () => {
       BL.clear(out);
       const rows = cal.rows, x0 = rows.length ? rows[0].X : 1, D = rows.map(r => r.D), X = rows.map(r => r.X / x0), od = X.map(x => -Math.log10(x));
@@ -916,11 +917,11 @@
       if (u.res) {
         out.appendChild(outs([['Dose', fmt.fix(u.res.mean, 3), 'Gy'], ['Standard uncertainty', fmt.fix(u.res.sd, 3), 'Gy'], ['Relative', fmt.pct(u.res.sd / u.res.mean, 2), ''], ['Expanded, k = 2', fmt.fix(2 * u.res.sd, 3), 'Gy']]));
         out.appendChild(h('p', { class: 'small', text: 'The whole experiment (calibration pieces, their scans, the fit, the scan of the unknown) was repeated ' + u.res.n + ' times and the spread of the answers is the uncertainty.' }));
-        out.appendChild(u.shown ? h('p', { class: 'small', html: 'The film was exposed to <b>' + fmt.fix(u.D, 2) + ' Gy</b>; the estimate is ' + pm(100 * (u.res.mean / u.D - 1), 2) + ' % from it.' }) : h('p', { class: 'small' }, 'The true dose is hidden. ', button('det-unk-show', 'Reveal it', () => { u.shown = true; save(); update(); const e = Math.abs(u.res.mean / u.D - 1) * 100; if (e <= 3) W3.done('det-film', { stars: e <= 1 ? 3 : e <= 2 ? 2 : 1, value: e, unit: '% from the true dose', note: 'Estimate ' + fmt.fix(u.res.mean, 3) + ' Gy against ' + fmt.fix(u.D, 3) + ' Gy' }); }, 'quiet small')));
+        out.appendChild(u.shown ? h('p', { class: 'small', html: 'The film was exposed to <b>' + fmt.fix(u.D, 2) + ' Gy</b>; the estimate is ' + pm(100 * (u.res.mean / u.D - 1), 2) + ' % from it.' }) : h('p', { class: 'small' }, 'The true dose is hidden. ', button('det-unk-show', 'Reveal it', () => { u.shown = true; save(); update(); W3.step('det-film', 2); const e = Math.abs(u.res.mean / u.D - 1) * 100; if (e <= 3) W3.done('det-film', { stars: e <= 1 ? 3 : e <= 2 ? 2 : 1, value: e, unit: '% from the true dose', note: 'Estimate ' + fmt.fix(u.res.mean, 3) + ' Gy against ' + fmt.fix(u.D, 3) + ' Gy' }); }, 'quiet small')));
       } else out.appendChild(h('p', { class: 'small dim', text: 'Press Measure the unknown film.' }));
     };
     box.appendChild(prose('A calibration is only useful with its uncertainty. A film of unknown dose (between 1.5 and 7.5 Gy) is scanned alongside a calibration of ' + FILM_SETS[st.set].length + ' pieces in the ' + CH.name.toLowerCase() + ' channel (set in the calibration experiment: pieces ' + st.set + ', ' + (st.cal ? st.cal.scans : 1) + ' scan per piece). The program repeats the entire procedure 100 times with fresh scanner noise and reports the mean and the spread of the answers: the uncertainty of the calibration, the fit and the scan together. Try more pieces and more scans and see it fall.'));
-    box.appendChild(h('div', { class: 'row' }, button('det-unk-run', 'Measure the unknown film', () => { u.res = filmEstimate(u.D, FILM_SETS[st.set], CH, 100, 1 + Math.floor(live() * 1e6), 0.004, st.cal ? st.cal.scans : 1); save(); update(); }, 'primary'),
+    box.appendChild(h('div', { class: 'row' }, button('det-unk-run', 'Measure the unknown film', () => { u.res = filmEstimate(u.D, FILM_SETS[st.set], CH, 100, 1 + Math.floor(live() * 1e6), 0.004, st.cal ? st.cal.scans : 1); save(); update(); W3.step('det-film', 1); }, 'primary'),
       button('det-unk-new', 'A different film', () => { st.unk = null; save(); redo(); }, 'quiet small')));
     box.appendChild(panel('Result', [out]));
     box.appendChild(limits('Scanner noise is the only random effect included. A complete uncertainty budget also has film batch and thickness variation, the lateral artefact, the waiting time, the beam quality of the calibration, the dose of the calibration pieces (from a chamber, with its own uncertainty) and the positioning of the film.'));
@@ -1197,6 +1198,10 @@
         cards.appendChild(h('div', { class: 'card pad stack' }, h('div', { class: 'legend', text: sc.title }), h('p', { text: sc.text }), h('div', { class: 'field', style: 'max-width:420px' }, h('label', { 'for': 'det-ch-' + sc.id, text: 'Your choice' }), sel), fb));
       });
       const score = SCEN.reduce((s, sc) => { const a = st.answers[sc.id]; const o = a !== undefined && sc.o.find(x => x[0] === a); return s + (o ? o[1] : 0); }, 0);
+      const nAns = SCEN.filter(sc => st.answers[sc.id] !== undefined).length;
+      if (nAns >= 1) W3.step('det-choose', 0);
+      if (nAns === SCEN.length) W3.step('det-choose', 1);
+      if (nAns === SCEN.length && score >= 9) W3.step('det-choose', 2);
       if (SCEN.every(sc => st.answers[sc.id] !== undefined)) W3.done('det-choose', { stars: score >= 2 * SCEN.length ? 3 : score >= 9 ? 2 : 1, value: score, unit: 'of ' + 2 * SCEN.length, note: 'Score ' + score + ' of ' + 2 * SCEN.length });
       else W3.progress('det-choose', SCEN.filter(sc => st.answers[sc.id] !== undefined).length / SCEN.length, '');
       cards.appendChild(h('div', { class: 'row' }, h('span', { class: 'chip accent', id: 'det-score', text: 'Score ' + score + ' of ' + 2 * SCEN.length }), button('det-ch-reset', 'Start again', () => { st.answers = {}; save(); draw(); }, 'quiet small')));
@@ -1419,12 +1424,12 @@
   const MISSIONS = [
     { id: 'det-choose', section: 'detectors', title: 'Choose the right detector, six times', level: 1, preset: 'choose',
       goal: 'Six clinical situations, one detector for each. Answer all six: two points for a good choice, one for a possible one.',
-      steps: ['Read the situation', 'Pick a detector', 'Read why the others fall short'], hint: 'Think about size against the field, energy dependence, and whether you need the answer now.',
+      steps: ['Pick a detector for a situation and read why the others fall short', 'Answer all six situations', 'Score 9 or more of 12'], hint: 'Think about size against the field, energy dependence, and whether you need the answer now.',
       learn: 'No detector is best everywhere. The choice follows the measurement: the size of the volume against the field, the energy and dose-rate response, and whether the reading is needed at once or after processing.',
       stars: ['All six answered', 'Score 9 or more of 12', 'Perfect score, 12 of 12'] },
     { id: 'det-sat', section: 'detectors', title: 'Find a safe operating voltage', level: 2, preset: 'saturation',
       goal: 'Choose a polarising voltage so that the recombination correction is small but the chamber is not yet multiplying charge (gain below 1.0005). One star is a correction under 0.5 per cent, two under 0.4 per cent, three under 0.37 per cent: the window is narrow.',
-      steps: ['Guess the loss at 150 V', 'Change the voltage', 'Read the correction in the panel'], hint: 'The plateau is not flat for ever: above a few hundred volts the charge starts to multiply.',
+      steps: ['Guess the loss at 150 V', 'Change the operating voltage', 'Bring the correction under 0.5 per cent without multiplication'], hint: 'The plateau is not flat for ever: above a few hundred volts the charge starts to multiply.',
       learn: 'Collected charge rises with voltage as recombination falls, then flattens. Operating on the plateau makes the reading insensitive to small voltage changes, and the residual loss is corrected with a measured recombination factor.',
       stars: ['Correction under 0.5 per cent', 'Under 0.4 per cent', 'Under 0.37 per cent, no multiplication'] },
     { id: 'det-film', section: 'detectors', title: 'Read an unknown film to 3 per cent', level: 3, preset: 'film',
@@ -1440,6 +1445,15 @@
     { id: 'diode', title: 'Diode: in-vivo correction factors' }, { id: 'tld', title: 'TLD: the glow curve' }, { id: 'osl', title: 'OSL: depletion and bleaching' }, { id: 'film', title: 'Radiochromic film: calibration' },
     { id: 'mosfet', title: 'MOSFET: threshold shift and lifetime' }, { id: 'calorimeter', title: 'Calorimetry: a run and its analysis' }, { id: 'choose', title: 'Choose the detector' }]);
   BL.detectorsLab = { missions: MISSIONS };
+  // Starting a mission puts the page it uses back to a first visit's settings (the page keeps its settings between visits): the chamber, the
+  // voltage and the dose per pulse of the saturation page, the channel, set and fit of the film pages with any calibration and unknown film,
+  // and the answers given to the six situations. A setting or answer made before Start is not the trainee's work on the mission. The preset
+  // then sets the experiment when the page is entered again, right after this event.
+  if (BL.missions && BL.missions.on) BL.missions.on(ev => {
+    if (!ev || ev.type !== 'start' || !ev.mission || ev.mission.section !== 'detectors') return;
+    const pr = PRESET[ev.mission.preset], o = Object.assign({}, BL.store.get('detectors', {}) || {});
+    if (pr && o[pr[0]] !== undefined) { delete o[pr[0]]; BL.store.set('detectors', o); }
+  });
   BL.views.detectors = {
     enter(root, arg) {
       loadState();

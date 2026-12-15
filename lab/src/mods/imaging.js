@@ -484,7 +484,18 @@
         }
         if (kind === 'up') { v.drag = null; return true; }
         return false;
-      }, onKey: (ev) => { const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[ev.key]; if (!k) return false; v.roi.x = Math.max(0, Math.min(1, v.roi.x + k[0] * 0.02)); v.roi.y = Math.max(0, Math.min(1, v.roi.y + k[1] * 0.02)); v.stat(); v.st.redraw(); return true; } });
+      }, onKey: (ev) => {
+        // the window has a keyboard way as well as the drag: [ and ] lower and raise the level, - and + widen and narrow the width
+        const wk = { '[': -1, ']': 1, '-': 2, '+': -2, '=': -2 }[ev.key];
+        if (wk !== undefined) {
+          if (!v.arr) return false;
+          const w = v.win || { lo: 0, hi: v.vmax }, wd = Math.max(1e-9, w.hi - w.lo), mid = (w.lo + w.hi) / 2;
+          const wd2 = Math.abs(wk) === 2 ? (wk > 0 ? wd * 1.1 : wd / 1.1) : wd, mid2 = Math.abs(wk) === 1 ? mid + wk * 0.05 * wd : mid;
+          v.win = { lo: mid2 - wd2 / 2, hi: mid2 + wd2 / 2 }; v.st.redraw();
+          if (BL.ui.announce) BL.ui.announce('Window from ' + fmt.sig(v.win.lo, 3) + ' to ' + fmt.sig(v.win.hi, 3));
+          return true;
+        }
+        const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[ev.key]; if (!k) return false; v.roi.x = Math.max(0, Math.min(1, v.roi.x + k[0] * 0.02)); v.roi.y = Math.max(0, Math.min(1, v.roi.y + k[1] * 0.02)); v.stat(); v.st.redraw(); return true; } });
     cv._view = v; if (V && V.stages) V.stages.push(v.st);
     return v;
   }
@@ -597,6 +608,8 @@
       const sa = mi.sig[LABEL_KEYS.indexOf(a)], sb = mi.sig[LABEL_KEYS.indexOf(b)];
       if (st.seq === 'ir' && st.phantom === 'head' && mx > 0) {
         const fc = mi.sig[LABEL_KEYS.indexOf('csf')] / mx, fw = mi.sig[LABEL_KEYS.indexOf('wm')] / mx;
+        // the steps are the trainee's own moves from the starting spin-echo set-up (TR 500 ms): inversion recovery chosen, a longer TR, the CSF dark
+        mstep('imaging-null-csf', 0); if (st.tr > defaults().mr.tr) mstep('imaging-null-csf', 1); if (fc <= 0.10 && fw >= 0.30) mstep('imaging-null-csf', 2);
         mprog('imaging-null-csf', fw >= 0.3 ? 0.1 / Math.max(fc, 1e-9) : 0, 'CSF at ' + fmt.fix(100 * fc, 0) + ' % of the brightest tissue');
         if (fc <= 0.10 && fw >= 0.30) mdone('imaging-null-csf', { stars: fc <= 0.02 ? 3 : fc <= 0.05 ? 2 : 1, value: +(100 * fc).toFixed(1), unit: '% CSF signal', note: 'TI ' + fmt.int(st.ti) + ' ms, white matter at ' + fmt.fix(100 * fw, 0) + ' %' });
       }
@@ -748,7 +761,13 @@
       const b = B(), px = pix(), g = gradientFromBW(st.bw, st.nx, st.fov), ob = OBJECTS[st.obj];
       const dfLocal = ppmToHz(st.calcPpm, b), dxl = shiftMm(dfLocal, st.bw, st.fov, st.nx), dB = st.calcPpm * 1e-6 * b * 1e6;   // microtesla
       const csHz = chemShiftHz(b), csMm = shiftMm(csHz, st.bw, st.fov, st.nx);
-      if (b >= 2.9) { const sp = Math.abs(csMm) / px; mprog('imaging-narrow-bw', sp > 0 ? 1 / sp : 1, 'Fat shifted by ' + fmt.fix(sp, 2) + ' pixels at ' + fmt.int(st.bw) + ' Hz per pixel'); if (sp <= 1.0001) mdone('imaging-narrow-bw', { stars: st.bw <= 1.1 * csHz + 1e-9 ? 3 : st.bw <= 1.4 * csHz ? 2 : 1, value: st.bw, unit: 'Hz per pixel', note: 'Fat shifted by ' + fmt.fix(sp, 2) + ' pixels' }); }
+      if (b >= 2.9) {
+        // imaging-narrow-bw: the page starts at 1.5 T, where the goal does not apply. At 3 T and the starting 200 Hz per pixel the fat is about
+        // two pixels out, so choosing 3 T alone is no progress: progress is the share of the way from that shift down to one pixel.
+        const sp = Math.abs(csMm) / px, sp0 = chemShiftHz(3) / defaults().geo.bw;
+        mprog('imaging-narrow-bw', sp0 > 1 ? (sp0 - sp) / (sp0 - 1) : 0, 'Fat shifted by ' + fmt.fix(sp, 2) + ' pixels at ' + fmt.int(st.bw) + ' Hz per pixel');
+        mstep('imaging-narrow-bw', 0); if (st.bw > defaults().geo.bw) mstep('imaging-narrow-bw', 1); if (sp <= 1.0001) mstep('imaging-narrow-bw', 2);
+        if (sp <= 1.0001) mdone('imaging-narrow-bw', { stars: st.bw <= 1.1 * csHz + 1e-9 ? 3 : st.bw <= 1.4 * csHz ? 2 : 1, value: st.bw, unit: 'Hz per pixel', note: 'Fat shifted by ' + fmt.fix(sp, 2) + ' pixels' }); }
       BL.clear(out);
       out.appendChild(R('Pixel size', fmt.fix(px, 2), 'mm'));
       out.appendChild(R('Readout gradient G = bandwidth ÷ (γ × FOV)', fmt.fix(g, 2), 'mT/m'));
@@ -1483,6 +1502,7 @@
   // ================= missions, predictions and the "try this" line (wave 3); every call into the mission framework is guarded =================
   const mdone = (id, o) => { try { if (BL.missions && BL.missions.complete) BL.missions.complete(id, o); } catch (e) { /* the framework is optional */ } };
   const mprog = (id, f, note) => { try { if (BL.missions && BL.missions.progress) BL.missions.progress(id, clamp(f, 0, 1), note); } catch (e) { /* optional */ } };
+  const mstep = (id, i) => { try { if (BL.missions && BL.missions.step) BL.missions.step(id, i); } catch (e) { /* optional */ } };
   const MISSIONS = [
     { id: 'imaging-null-csf', section: 'imaging', title: 'Make the fluid disappear', level: 1, preset: 'contrast',
       goal: 'Switch the head phantom to inversion recovery and set the inversion time so that the CSF is dark (10 % of the brightest tissue or less) while the white matter stays bright (30 % or more).',
@@ -1552,6 +1572,14 @@
   }
   // Starting the mission puts the page back to the mission's own set-up, whatever it was left at (the page keeps its last settings, and a
   // threshold chosen before Start is not the trainee's answer to the mission). The view is entered again right after this event.
+  // The same for the two MR missions: the contrast page and the geometry page keep their settings (the phantom, the sequence, TR, TE, TI,
+  // the field, the bandwidth, the field error), so Start puts that page's settings back to a first visit's. The page is entered again right after.
+  if (BL.missions && BL.missions.on) BL.missions.on(ev => {
+    const key = ev && ev.type === 'start' ? { 'imaging-null-csf': 'mr', 'imaging-narrow-bw': 'geo' }[ev.id] : null;
+    if (!key) return;
+    if (S[key]) { S[key] = defaults()[key]; save(); }
+    else { const sv = BL.store.get('imaging', null); if (sv && typeof sv === 'object' && sv[key]) { sv[key] = defaults()[key]; BL.store.set('imaging', sv); } }
+  });
   if (BL.missions && BL.missions.on) BL.missions.on(ev => {
     if (!ev || ev.type !== 'start' || ev.id !== 'imaging-pve-outline') return;
     PV = { key: '', sizes: [], solved: 0, dm: 0 };
@@ -1618,7 +1646,7 @@
         purpose: 'MR contrast and its geometry, k-space, safety, PET, x-ray contrast, registration and ultrasound, each with a calculator or a phantom to change; and your own phantom images, measured with the same tools.',
         presets: { view: 'imaging', current: arg },
         limits: 'Signal equations assume ideal pulses and one value of each parameter per tissue; phantoms are drawn from simple shapes; tissue parameters are typical, rounded values, not measurements. Your own images are measured as stored: no corrections are applied.',
-        about: [h('p', { text: 'Each topic states its own limits at the foot of its page. The image panels have a region tool (mean and standard deviation), a window you can drag (Window tool, or hold Shift), an automatic window, and a colour bar.' })] });
+        about: [h('p', { text: 'Each topic states its own limits at the foot of its page. The image panels have a region tool (mean and standard deviation), a window you can drag (Window tool, or hold Shift), an automatic window, and a colour bar. With an image selected, the arrow keys move the region, the square bracket keys lower and raise the window level, and the plus and minus keys narrow and widen it.' })] });
       BL.calmL2.setup(wb, { stageless: true });
       root.appendChild(wb.root);
       wb.stageEl.style.display = 'none'; wb.tiles.style.display = 'none';

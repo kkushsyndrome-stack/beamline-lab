@@ -66,6 +66,11 @@
   // ---- missions, predictions and the "try this" line (wave 3). Every call into the mission framework is guarded.
   const mdone = (id, o) => { try { if (BL.missions && BL.missions.complete) BL.missions.complete(id, o); } catch (e) { /* the framework is optional */ } };
   const mprog = (id, f, note) => { try { if (BL.missions && BL.missions.progress) BL.missions.progress(id, clamp(f, 0, 1), note); } catch (e) { /* optional */ } };
+  const mstep = (id, i) => { try { if (BL.missions && BL.missions.step) BL.missions.step(id, i); } catch (e) { /* optional */ } };
+  // What the two reconstruction missions start from, read from the page itself at the first calculation after Start (the page is entered
+  // again right after the 'start' event): progress is the share of the way from that start to the goal, so it is 0 at the start.
+  const startBase = { spect: null, necr: null };
+  if (BL.missions && BL.missions.on) BL.missions.on(ev => { if (ev && ev.type === 'start') { if (ev.id === 'nm-spect-tradeoff') startBase.spect = null; if (ev.id === 'nm-necr-peak') startBase.necr = null; } });
   const MISSIONS = [
     { id: 'nm-fault-finder', section: 'nm', title: 'Diagnose the camera from its flood image', level: 2, roles: ['dimp'], preset: 'cam-flood',
       goal: 'A hidden fault is put into the flood image. Study the picture, the profile and the uniformity numbers, then name the fault in "Your diagnosis". Name it on the first try for three stars.',
@@ -79,12 +84,12 @@
       stars: ['Within 10 %', 'Within 3 %', 'Within 1 %'] },
     { id: 'nm-necr-peak', section: 'nm', title: 'Find the PET activity sweet spot', level: 2, roles: ['dimp'], preset: 'rec-pet',
       goal: 'More activity in the field of view does not always give a better image. Set the activity so that it sits within 10 % of the peak of the noise equivalent count rate (the tile "NECR peaks at").',
-      steps: ['Open the PET set-up', 'Raise the activity and watch the randoms', 'Park the activity at the NECR peak'], hint: 'Randoms grow as the square of the activity, trues only as the activity.',
+      steps: ['Move the activity and watch the randoms', 'Bring the activity within 20 % of the NECR peak', 'Park the activity within 10 % of the peak'], hint: 'Randoms grow as the square of the activity, trues only as the activity.',
       learn: 'Trues rise in proportion to the activity but randoms rise as its square, so the noise equivalent count rate peaks and then falls: above the peak the extra injected activity only makes the image noisier.',
       stars: ['Within 20 % of the peak', 'Within 10 %', 'Within 5 %'] },
     { id: 'nm-spect-tradeoff', section: 'nm', title: 'Good lesion, low noise: SPECT', level: 3, roles: ['dimp'], preset: 'rec-fbp',
       goal: 'The reconstruction you start from (filtered back projection, Hann filter at a cut-off of 0.6, 300,000 counts) recovers about 72 % of the small lesion at about 6 % noise. Change the filter cut-off, the method (and its iterations) or the counts so that the small hot lesion recovers at least 82 % of its contrast with the background noise at 10 % or less. Changing only the number of angles or the orbit earns nothing. Then tighten both.',
-      steps: ['Change the filter cut-off, the method or iterations, or the counts', 'Check the recovery and the noise tiles'], hint: 'A smoother filter or fewer iterations lower the noise but also the recovery of small lesions; more counts help both.',
+      steps: ['Change the filter cut-off, the method or iterations, or the counts', 'Reach 82 % recovery with the noise at 10 % or less', 'Tighten both: 86 % recovery at 8 % noise or less'], hint: 'A smoother filter or fewer iterations lower the noise but also the recovery of small lesions; more counts help both.',
       learn: 'Recovery of a small lesion and image noise trade against each other through the filter or the iteration number; at the same noise MLEM usually recovers more than filtered back projection, and only more counts move the whole curve.',
       stars: ['82 % recovery at 10 % noise or less', '86 % recovery at 8 % noise or less', '92 % recovery at 5 % noise or less'] },
   ];
@@ -896,7 +901,18 @@
       if (!cache || what !== 'show') run();
       else { cache.rec = cache.snaps[Math.min(s.show, s.iters)] || cache.rec; }
       const m = NM.reconMetrics(cache.rec, cache.ph);
-      if (!pet && spectMoved(s)) { const rc = 100 * m.hot2CRC, nz = 100 * m.noise; mprog('nm-spect-tradeoff', Math.min(rc / 82, 10 / Math.max(nz, 1e-9)), 'Recovery ' + fx(rc, 0) + ' %, noise ' + fx(nz, 1) + ' %'); if (rc >= 82 && nz <= 10) mdone('nm-spect-tradeoff', { stars: rc >= 92 && nz <= 5 ? 3 : rc >= 86 && nz <= 8 ? 2 : 1, value: +rc.toFixed(0), unit: '% recovery', note: 'Background noise ' + fx(nz, 1) + ' %' }); }
+      // nm-spect-tradeoff: the start (filtered back projection, Hann 0.6, 300,000 counts) recovers about 72 % of the small lesion at about 6 %
+      // noise, short of the 82 % asked for, so the trainee has to change the filter, the method or the counts. The error is the larger of
+      // the shortfall in recovery (against 82 %) and the excess noise (against 10 %), each as a fraction of its limit; progress is the share
+      // of the way from the start's error to none (0 at the start, where it was 87 % as a measure of closeness). A change of less than a
+      // fiftieth of the way is no movement.
+      if (!pet && !startBase.spect && !spectMoved(s)) startBase.spect = { rc: 100 * m.hot2CRC, nz: 100 * m.noise };
+      if (!pet && spectMoved(s)) {
+        const rc = 100 * m.hot2CRC, nz = 100 * m.noise, err = (r, n) => Math.max(0, (82 - r) / 82, (n - 10) / 10), B0 = startBase.spect || { rc: 72, nz: 5.9 }, e0 = err(B0.rc, B0.nz);
+        const part = e0 > 0 ? (e0 - err(rc, nz)) / e0 : 0;
+        mstep('nm-spect-tradeoff', 0); mprog('nm-spect-tradeoff', part < 0.02 ? 0 : part, 'Recovery ' + fx(rc, 0) + ' %, noise ' + fx(nz, 1) + ' %');
+        if (rc >= 82 && nz <= 10) mstep('nm-spect-tradeoff', 1); if (rc >= 86 && nz <= 8) mstep('nm-spect-tradeoff', 2);
+        if (rc >= 82 && nz <= 10) mdone('nm-spect-tradeoff', { stars: rc >= 92 && nz <= 5 ? 3 : rc >= 86 && nz <= 8 ? 2 : 1, value: +rc.toFixed(0), unit: '% recovery', note: 'Background noise ' + fx(nz, 1) + ' %' }); }
       t.hot.update({ value: 100 * m.hotCRC, sub: 'ratio to background ' + fx(m.hotRatio, 2) }); t.h2.update({ value: 100 * m.hot2CRC }); t.cold.update({ value: 100 * m.coldCRC, sub: '100 % is fully cold' }); t.nz.update({ value: 100 * m.noise }); t.rm.update({ value: m.rmse, sub: 'background set to 1' });
       // trade-off curves
       const pts = [], fb = [];
@@ -918,7 +934,8 @@
   // own draw (seed 2): MLEM at 12 iterations gives 88.4 % at 9.0 % noise (one star); Hann 0.85 with 1,000,000 counts gives 88.1 % at 6.9 %
   // (two stars, 86 % at 8 %); Hann 1.0 with 3,000,000 counts gives 93.8 % at 4.5 % (three stars, 92 % at 5 %).
   const SPECT_START = { alg: 'fbp', filt: 'hann', cut: 0.6, counts: 3e5 };
-  const spectMoved = q => q.alg !== SPECT_START.alg || q.filt !== SPECT_START.filt || q.cut !== SPECT_START.cut || q.counts !== SPECT_START.counts;
+  // (a slider re-entered at the value it shows, 490 on the counts slider, is a hair away from 300,000: within 2 % of the counts and 0.004 of the cut-off is the start)
+  const spectMoved = q => q.alg !== SPECT_START.alg || q.filt !== SPECT_START.filt || Math.abs(q.cut - SPECT_START.cut) > 0.004 || Math.abs(q.counts / SPECT_START.counts - 1) > 0.02;
 
   // ---- PET coincidences
   function recPet(B, s) {
@@ -970,7 +987,15 @@
       let best = 0, bestA = 0; const A = [], T = [], Sx = [], Rx = [], N = [];
       for (let a = 0; a <= 1000; a += 10) { const q = NM.necr(a, o()); A.push(a); T.push([a, q.T]); Sx.push([a, q.S]); Rx.push([a, q.R]); N.push([a, q.necr]); if (q.necr > best) { best = q.necr; bestA = a; } }
       t.pk.update({ value: bestA, sub: 'NECR ' + sig(best, 3) + ' there' });
-      if (bestA > 0) { const e = Math.abs(s.a - bestA) / bestA; mprog('nm-necr-peak', 1 - Math.min(1, e), 'Activity ' + s.a + ', peak at ' + bestA); if (e <= 0.2) mdone('nm-necr-peak', { stars: e <= 0.05 ? 3 : e <= 0.1 ? 2 : 1, value: s.a, unit: 'arb.', note: 'The peak is at ' + bestA }); }
+      // nm-necr-peak: the set-up starts at an activity of 100, half the peak at 200, so its distance from the peak is 50 % (the old progress,
+      // 1 - distance, showed 50 % at the start). Progress is the share of the way from that distance to the 10 % asked for, 0 at the start;
+      // the first step is a move of the activity from the starting value.
+      if (bestA > 0) {
+        const e = Math.abs(s.a - bestA) / bestA; if (!startBase.necr) startBase.necr = { e: e, a: s.a };
+        const e0 = startBase.necr.e;
+        mprog('nm-necr-peak', e0 > 0.1 ? (e0 - e) / (e0 - 0.1) : 0, 'Activity ' + s.a + ', peak at ' + bestA);
+        if (s.a !== startBase.necr.a) mstep('nm-necr-peak', 0); if (e <= 0.2) mstep('nm-necr-peak', 1); if (e <= 0.1) mstep('nm-necr-peak', 2);
+        if (e <= 0.2) mdone('nm-necr-peak', { stars: e <= 0.05 ? 3 : e <= 0.1 ? 2 : 1, value: s.a, unit: 'arb.', note: 'The peak is at ' + bestA }); }
       ch.set({ x: { label: 'Activity in the field of view', unit: 'arb.' }, y: { label: 'Count rate', unit: 'arb.' }, series: [lineSeries('Trues', '--s1', T), lineSeries('Scattered', '--s2', Sx), lineSeries('Randoms', '--s3', Rx), lineSeries('NECR', '--s4', N, { width: 2.4 })], marks: [{ x: s.a, label: 'now' }], label: 'Trues, scattered, randoms and NECR against activity' });
       if (BL.imaging && BL.imaging.recovery) { const Ds = []; for (let d = 4; d <= 60; d += 2) Ds.push(d); ch2.set({ x: { label: 'Sphere diameter', unit: 'mm' }, y: { label: 'Recovery of the peak', unit: '%', min: 0, max: 105 }, series: [lineSeries('PET, FWHM 6 mm', '--s1', Ds.map(d => [d, 100 * BL.imaging.recovery(d, 6)])), lineSeries('SPECT, FWHM 14 mm', '--s2', Ds.map(d => [d, 100 * BL.imaging.recovery(d, 14)]))], label: 'Recovery of the peak of a hot sphere against its diameter' }); }
       B.alt('Count rates at activity ' + s.a + ': trues ' + fx(r.T, 1) + ', scatter ' + fx(r.S, 1) + ', randoms ' + fx(r.R, 1)); B.stg.redraw();

@@ -740,7 +740,7 @@
       stars: ['Estimate within 1 m', 'Within 0.5 m', 'Within 0.5 m using 10 readings or fewer'] },
     { id: 'hpfield-mda', section: 'hpfield', title: 'Halve the detection limit, honestly', level: 2, preset: 'currie', roles: ['hp'],
       goal: 'On the decision threshold page, bring the MDA below 0.35 Bq with a sample count of an hour or less, without loosening the false-positive or false-negative rate above 5 %.',
-      steps: ['Predict what four times the counting time does', 'Change the counting times', 'Keep both error rates at 5 % or less'],
+      steps: ['Predict what four times the counting time does', 'Change the sample or the background counting time', 'Bring the MDA under 0.35 Bq in an hour or less with both error rates at 5 % or less'],
       hint: 'The background is counted too: a longer background count lowers the noise of the subtraction.',
       learn: 'The detection limit falls more slowly than the square root of the time, because the background count carries its own noise: counting the background longer is often the cheapest improvement.',
       stars: ['MDA under 0.35 Bq', 'Under 0.30 Bq', 'Under 0.22 Bq'] },
@@ -961,7 +961,9 @@
         const stp = ev.shiftKey ? 1 : 0.25, k = ev.key;
         if (k === 'ArrowLeft') pos[0] -= stp; else if (k === 'ArrowRight') pos[0] += stp; else if (k === 'ArrowUp') pos[1] += stp; else if (k === 'ArrowDown') pos[1] -= stp;
         else if (k === 'Enter' || k === ' ') { read(); ev.preventDefault(); return true; } else return false;
-        pos = [clamp(pos[0], 0, room.W), clamp(pos[1], 0, room.H)]; ev.preventDefault(); stg.redraw(); return true;
+        pos = [clamp(pos[0], 0, room.W), clamp(pos[1], 0, room.H)]; ev.preventDefault(); stg.redraw();
+        canvas.setAttribute('aria-label', walkLabel()); BL.ui.announce('Meter at ' + pos[0].toFixed(2) + ', ' + pos[1].toFixed(2) + ' metres');   // the keyboard way to walk: the position is spoken
+        return true;
       },
       draw: (c, s) => {
         const a = s.toScreen(0, room.H), b = s.toScreen(room.W, 0);
@@ -995,7 +997,9 @@
       count++; log.push({ x: pos[0], y: pos[1], v: v });
       if (log.length >= 5) est = locateSource(log); else est = null;
       refresh();
+      BL.ui.announceResults('Reading ' + sig(v, 3) + ' micrograys per hour at ' + pos[0].toFixed(2) + ', ' + pos[1].toFixed(2) + ' metres. ' + log.length + (log.length === 1 ? ' reading' : ' readings') + ' taken.');
     }
+    function walkLabel() { return 'Plan of the room with ' + log.length + ' readings taken. Meter at ' + pos[0].toFixed(2) + ', ' + pos[1].toFixed(2) + ' metres. Arrow keys move the meter (Shift for 1 metre steps) and Enter takes a reading.'; }
     function refresh() {
       tbl.setRows(log.map((l, i) => ({ i: i + 1, x: l.x, y: l.y, v: l.v })));
       tiles.n.update({ value: log.length });
@@ -1008,7 +1012,7 @@
       if (!st.reveal && est && room.src.length) { const dm = Math.min(...room.src.map(q => Math.hypot(q.x - est.x0, q.y - est.y0))); if (dm <= 1) W3.done('hpfield-hotspot', { stars: 1 + (dm <= 0.5 ? 1 : 0) + (dm <= 0.5 && log.length <= 10 ? 1 : 0), value: dm, unit: 'm' }); }
       else if (!st.reveal && log.length) W3.prog('hpfield-hotspot', Math.min(0.8, log.length / 10));
       stg.redraw();
-      canvas.setAttribute('aria-label', 'Plan of the room with ' + log.length + ' readings taken. Meter at ' + pos[0].toFixed(2) + ', ' + pos[1].toFixed(2) + ' metres.');
+      canvas.setAttribute('aria-label', walkLabel());
     }
     pg.upd = () => { refresh(); };
     pg.room = () => room; pg.read = read; pg.setPos = (x, y) => { pos = [x, y]; refresh(); };
@@ -1275,6 +1279,11 @@
     wb.panels.appendChild(BL.ui.panel('Detection limit against background counts', cL.el, { id: 'hpf-p-ldb' }));
     wb.panels.appendChild(BL.ui.panel('The formulas', [BL.ui.equation('L<sub>C</sub> = z<sub>1−α</sub> σ<sub>0</sub>,&nbsp; σ<sub>0</sub> = √[B (1 + r)]', { n: 1 }), BL.ui.equation('L<sub>D</sub> = L<sub>C</sub> + z<sub>1−β</sub> √(σ<sub>0</sub>² + L<sub>D</sub>)', { n: 2 }),
       PH('In (1), B is the background expected in the sample time and r = t<sub>s</sub> / t<sub>b</sub>. Equation (2) is solved exactly: with s = √(σ₀² + L<sub>D</sub>), s² − z<sub>1−β</sub> s − (L<sub>C</sub> + σ₀²) = 0. The activity limit is MDA = L<sub>D</sub> / (ε y t<sub>s</sub>).')], { id: 'hpf-p-eq' }));
+    // hpfield-mda: the starting set-up (background 0.5 cps, 600 s on the sample and on the background, both error rates 5 %) has an MDA above
+    // 0.35 Bq, so the goal is not met by it. Progress is the share of the way from that MDA to 0.35 Bq (0 at the start; it was not reported
+    // before), and the step "Change the counting time" ticks only when a counting time has moved from its starting value (by more than 2 %,
+    // so a log slider re-entered at the value it shows is no change). It used to tick on every redraw.
+    let mdaBase = null;
     pg.upd = () => {
       const B = st.bkg * st.ts, r = st.ts / st.tb, c = currie(B, st.al, st.be, r), mda = c.Ld / (st.eps * st.y * st.ts);
       const s0 = c.s0, s1 = Math.sqrt(s0 * s0 + c.Ld), hi = c.Ld + 4 * s1, xs = linSpace(-4 * s0 - 1, hi, 160), npdf = (x, m, s) => BL.stats.normalPdf((x - m) / s) / s;
@@ -1292,7 +1301,11 @@
       tiles.mda.update({ value: mda, sub: sig(mda / st.ts, 3) + ' Bq per second of counting' });
       tiles.cons.update({ value: mda / st.vol });
       pg.result = { B: B, c: c, mda: mda };
-      W3.step('hpfield-mda', 1);
+      if (!mdaBase) mdaBase = { mda: mda, ts: st.ts, tb: st.tb };
+      const part = mdaBase.mda > 0.35 ? (mdaBase.mda - mda) / (mdaBase.mda - 0.35) : 0;
+      W3.prog('hpfield-mda', st.al <= 0.05 + 1e-9 && st.be <= 0.05 + 1e-9 && part >= 0.02 ? Math.min(1, part) : 0, 'MDA ' + sig(mda, 3) + ' Bq with ' + sig(st.ts, 3) + ' s on the sample');
+      if (Math.abs(st.ts / mdaBase.ts - 1) > 0.02 || Math.abs(st.tb / mdaBase.tb - 1) > 0.02) W3.step('hpfield-mda', 1);
+      if (st.al <= 0.05 + 1e-9 && st.be <= 0.05 + 1e-9 && st.ts <= 3600 && mda < 0.35) W3.step('hpfield-mda', 2);
       if (st.al <= 0.05 + 1e-9 && st.be <= 0.05 + 1e-9 && st.ts <= 3600 && mda < 0.35) W3.done('hpfield-mda', { stars: 1 + (mda < 0.3 ? 1 : 0) + (mda < 0.22 ? 1 : 0), value: mda, unit: 'Bq' });
     };
     const mdaFour = () => { const c1 = currie(st.bkg * st.ts, st.al, st.be, st.ts / st.tb), c4 = currie(4 * st.bkg * st.ts, st.al, st.be, 4 * st.ts / st.tb); return (c4.Ld / (4 * st.ts)) / (c1.Ld / st.ts); };
