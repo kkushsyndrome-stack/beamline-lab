@@ -1403,6 +1403,16 @@
     { id: 'safety', title: 'Safety: transit dose, a stuck source, the room', tab: 'safety' }];
   BL.addSection('clinic', 'brachy', 'Brachytherapy', 10);
   BL.addPresets('brachy', PRESETS.map(p => ({ id: p.id, title: p.title })));
+  // Starting a mission puts the page it works on back to its own set-up (source age and strength, the plan, the room and the stuck-source
+  // log), whatever the page kept from an earlier visit; the mission's preset is applied on top when the page is entered again.
+  if (BL.missions && BL.missions.on) BL.missions.on(ev => {
+    if (!ev || ev.type !== 'start' || !ev.mission || ev.mission.section !== 'brachy') return;
+    const pre = PRESETS.find(p => p.id === ev.mission.preset), key = pre ? { sources: 'src', plan: 'plan', safety: 'sf' }[pre.tab] : null;
+    if (!key) return;
+    const sv = BL.store.get(SKEY, {}) || {};
+    sv[key] = JSON.parse(JSON.stringify(DEF[key]));
+    try { BL.store.set(SKEY, sv); } catch (e) { /* storage may be unavailable */ }
+  });
   BL.addRefs({
     bt_tg43: { cite: 'Nath R, Anderson LL, Luxton G, Weaver KA, Williamson JF, Meigooni AS (1995). Dosimetry of interstitial brachytherapy sources: recommendations of the AAPM Radiation Therapy Committee Task Group No. 43. Medical Physics 22, 209-234.', kind: 'report', free: false, checked: true },
     bt_tg43u1: { cite: 'Rivard MJ, Coursey BM, DeWerd LA, Hanson WF, Huq MS, Ibbott GS, Mitch MG, Nath R, Williamson JF (2004). Update of AAPM Task Group No. 43 Report: a revised AAPM protocol for brachytherapy dose calculations. Medical Physics 31, 633-674.', kind: 'report', free: false, checked: true },

@@ -731,6 +731,7 @@
    "(c) 15,000 = 40,800 × 0.5<sup>t/73.83</sup>, so t = 73.83 × log<sub>2</sub>(40,800/15,000) = 73.83 × log<sub>2</sub>(2.720) = 73.83 × 1.4436 = 106.6 days, so about 107 days after 1 March."
   ],
   "ans": "(a) 24,117 U; (b) 59.1% of the prescription (an underdose of 40.9%); (c) about 107 days.",
+  "num": [{"label": "(a)", "v": "24,117", "unit": "U"}, {"label": "(b)", "v": "59.1", "unit": "%"}, {"label": "(c)", "v": "107", "unit": "days"}],
   "x": "A frequent error is to use T½ as a mean life. The strength must be decayed to the treatment time before the plan is made, or the plan must be recalculated."
  },
  {
@@ -747,6 +748,7 @@
    "(c) Dose rate at 1 cm (transverse axis, where G and F equal 1 relative to the reference point and g(1 cm) = 1) = S<sub>K</sub> Λ = 41,715 × 1.109 = 46,262 cGy/h = 462.6 Gy/h = 12.85 cGy/s."
   ],
   "ans": "(a) 41,715 U; (b) +4.69% against the decayed certificate, within 5%; (c) 462.6 Gy/h (0.1285 Gy/s) at 1 cm.",
+  "num": [{"label": "(a)", "v": "41,715", "unit": "U"}, {"label": "(b)", "v": "+4.69", "unit": "%"}, {"label": "(c)", "v": "462.6", "unit": "Gy/h"}],
   "x": "Forgetting to decay the certificate to the measurement date, or applying the temperature and pressure correction as the inverse ratio, are the usual errors."
  },
  {
@@ -762,6 +764,7 @@
    "(c) Inverse square: 40.8 mGy/h / 3² = 4.53 mGy/h at 3 m."
   ],
   "ans": "(a) 40.8 mGy/h; (b) about 368 GBq (about 9.9 Ci); (c) 4.53 mGy/h.",
+  "num": [{"label": "(a)", "v": "40.8", "unit": "mGy/h"}, {"label": "(b)", "v": "368", "unit": "GBq"}, {"label": "(c)", "v": "4.53", "unit": "mGy/h"}],
   "x": "The derived activity is an apparent activity: it depends on the capsule and the constant used, which is why strength is specified as S<sub>K</sub> and not in curie."
  },
  {
@@ -777,6 +780,7 @@
    "(c) The check compares the displayed decayed activity with an independent calculation and the date with a reference, so a clock or entry error is found before the first patient, when it would otherwise affect every fraction until noticed."
   ],
   "ans": "(a) 0.5<sup>3/73.83</sup> = 0.9722 (strength too low); (b) overdose of 2.86%; (c) it finds clock or decay-entry errors before treatment.",
+  "num": [{"label": "(a)", "v": "0.9722", "unit": ""}, {"label": "(b)", "v": "2.86", "unit": "%"}],
   "x": "A date error in the other direction would underdose by about the same percentage; and the error grows by 0.94% per day."
  },
  {
@@ -794,6 +798,7 @@
    "The extra thickness required is 31.4 − 20 = 11.4 cm of concrete, so at least 12 cm more."
   ],
   "ans": "(a) 2.50 h/week; (b) B = 0.00803, 31.4 cm of concrete (say 32 cm); (c) 0.116 mSv/week (5.8 mSv/year), so at least 12 cm more concrete.",
+  "num": [{"label": "(a)", "v": "2.50", "unit": "h/week"}, {"label": "(b)", "v": "0.00803", "unit": ""}, {"label": "(b)", "v": "31.4", "unit": "cm"}, {"label": "(c)", "v": "0.116", "unit": "mSv/week"}, {"label": "(c)", "v": "12", "unit": "cm"}],
   "x": "The occupancy factor multiplies the unshielded dose in the calculation of the dose received and divides the constraint when finding B; applying it in the wrong place is the usual error."
  },
  {
@@ -810,6 +815,7 @@
    "(c) Rehearse the task so the time at 0.4 m is minimal; use long forceps or a tool so that the distance is larger (dose falls as 1/r²), and use a shielded container for the source."
   ],
   "ans": "(a) 0.090, 2.852 and 0.090 mSv, total 3.03 mSv; (b) 15.2% of 20 mSv; (c) rehearse to cut time, and increase distance with tools (and use shielding).",
+  "num": [{"label": "(a)", "v": "0.090", "unit": ""}, {"label": "(a)", "v": "2.852", "unit": ""}, {"label": "(a)", "v": "0.090", "unit": "mSv"}, {"label": "(a)", "v": "3.03", "unit": "mSv"}, {"label": "(b)", "v": "15.2", "unit": "%"}],
   "x": "The 0.4 m phase dominates, which is why a few extra seconds there or a few centimetres of added distance matter more than the walk in and out."
  },
  {
@@ -825,6 +831,7 @@
    "The true dose in that time = 107.360 Gy/h × 0.06392 h = 6.86 Gy, which is 1/1.02 = 0.980 of the 7.0 Gy prescribed: an underdose of 2.0%."
   ],
   "ans": "(a) 107.36 Gy/h; (b) 235 s (about 3.9 min); (c) 230 s, giving 6.86 Gy, an underdose of 2%.",
+  "num": [{"label": "(a)", "v": "107.36", "unit": "Gy/h"}, {"label": "(b)", "v": "235", "unit": "s"}, {"label": "(c)", "v": "230", "unit": "s"}, {"label": "(c)", "v": "6.86", "unit": "Gy"}, {"label": "(c)", "v": "2", "unit": "%"}],
   "x": "A strength entered 2% too high shortens the times and underdoses; one entered too low overdoses. The sign of the error is the reverse of that of the entry."
  },
  {
@@ -842,6 +849,7 @@
    "(c) 67.4 Gy is below the 70 Gy aim, so the aim is met."
   ],
   "ans": "(a) Target EQD2 44.2 + 39.7 = 83.9 Gy; (b) rectum 43.2 + 24.2 = 67.4 Gy; (c) met (67.4 Gy is below 70 Gy).",
+  "num": [{"label": "(a)", "v": "44.2", "unit": ""}, {"label": "(a)", "v": "39.7", "unit": ""}, {"label": "(a)", "v": "83.9", "unit": "Gy"}, {"label": "(b)", "v": "43.2", "unit": ""}, {"label": "(b)", "v": "24.2", "unit": ""}, {"label": "(b)", "v": "67.4", "unit": "Gy"}],
   "x": "The 45 Gy of external beam is almost exactly its own EQD2 (43.2 Gy for α/β = 3), so it is the HDR fractions that carry the biological uplift. The limits used clinically vary by protocol."
  },
  {
@@ -859,6 +867,7 @@
    "(c) The difference from the planning system is (1.062 − 1.044)/1.044 = +1.8%, which is within the 3% tolerance."
   ],
   "ans": "(a) 2.236 cm and 2.000 cm; (b) 0.269 Gy from each outer dwell, 0.505 Gy from the centre, 1.044 Gy total; (c) the TPS value differs by +1.8%, which is within 3%.",
+  "num": [{"label": "(a)", "v": "2.236", "unit": "cm"}, {"label": "(a)", "v": "2.000", "unit": "cm"}, {"label": "(b)", "v": "0.269", "unit": "Gy"}, {"label": "(b)", "v": "0.505", "unit": "Gy"}, {"label": "(b)", "v": "1.044", "unit": "Gy"}, {"label": "(c)", "v": "+1.8", "unit": "%"}],
   "x": "A point-source model ignores the anisotropy and the line-source geometry, which matter close to the source, so the check is valid for points at 1 cm or more from the dwells and for a tolerance of a few percent."
  },
  {
@@ -874,6 +883,7 @@
    "The dominant component is the reconstruction (geometric) uncertainty, 10.0% against 2.0% for each of the others: its square is 75% of the total variance."
   ],
   "ans": "(a) 10.0% and 5.0%; (b) 11.5% (k = 1); (c) 23.1% at k = 2, dominated by applicator reconstruction.",
+  "num": [{"label": "(a)", "v": "10.0", "unit": "%"}, {"label": "(a)", "v": "5.0", "unit": "%"}, {"label": "(b)", "v": "11.5", "unit": "%"}, {"label": "(c)", "v": "23.1", "unit": "%"}],
   "x": "The assumed component values are typical teaching values and not data from a report. The geometric terms depend on distance as 1/r, so at 5 cm the reconstruction term would be about 4%."
  },
  {
@@ -889,6 +899,7 @@
    "(d) 1 − e<sup>−t/τ</sup> = 0.90 gives t = τ ln 10 = 2056.7 × 2.3026 = 4736 h = 197 days."
   ],
   "ans": "(a) 2057 h; (b) 145 Gy; (c) 29.5% by day 30 and 65.0% by day 90; (d) 197 days.",
+  "num": [{"label": "(a)", "v": "2057", "unit": "h"}, {"label": "(b)", "v": "145", "unit": "Gy"}, {"label": "(c)", "v": "29.5", "unit": "%"}, {"label": "(c)", "v": "65.0", "unit": "%"}, {"label": "(d)", "v": "197", "unit": "days"}],
   "x": "Dose by time t is D<sub>∞</sub>(1 − e<sup>−t/τ</sup>); using the half-life in the exponent of e is the common error."
  },
  {
@@ -903,6 +914,7 @@
    "(c) Total = 88 × 0.4914 = 43.2 U (using the measured mean it would be 43.7 U, +1.1%)."
   ],
   "ans": "(a) 0.491 U per seed; (b) +1.1%, within 5%; (c) 43.2 U in total.",
+  "num": [{"label": "(a)", "v": "0.491", "unit": "U"}, {"label": "(b)", "v": "+1.1", "unit": "%"}, {"label": "(c)", "v": "43.2", "unit": "U"}],
   "x": "The comparison is made at one time: the certificate value must be decayed to the date of the measurement, or the measurement to the date of the certificate."
  },
  {
@@ -918,6 +930,7 @@
    "(c) At 0.5 m the dose rate is 4 times as large, so the dose is 1.03 × 4 = 4.11 mSv, which is below 5 mSv."
   ],
   "ans": "(a) 1.03 mSv; (b) within the 5 mSv criterion but above 1 mSv, so written instructions are needed; (c) 4.11 mSv, below the criterion.",
+  "num": [{"label": "(a)", "v": "1.03", "unit": "mSv"}, {"label": "(c)", "v": "4.11", "unit": "mSv"}],
   "x": "The measurement at 1 m includes the shielding of the patient's own tissue, and the inverse-square law is an approximation at 0.5 m; a conservative estimate is made for real cases. Other jurisdictions' criteria govern locally."
  }
 ]

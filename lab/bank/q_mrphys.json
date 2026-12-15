@@ -711,6 +711,7 @@
       "That is about 11% of the equilibrium fluid signal, left because the TR was too short for full recovery."
     ],
     "ans": "TI ≈ 2.37 s; M<sub>z</sub>/M<sub>0</sub> ≈ 0.95 (white) and 0.77 (grey); the long-TR formula leaves about 11% of the fluid signal",
+    "num": [{ "label": "", "v": "2.37", "unit": "s" }, { "label": "", "v": "0.95", "unit": "" }, { "label": "", "v": "0.77", "unit": "" }, { "label": "", "v": "11", "unit": "%" }],
     "x": "Common mistakes: using TI = T1 ln 2 regardless of TR, and forgetting that a magnitude image shows |M<sub>z</sub>|, so a residual of +0.105 and one of −0.105 look the same."
   },
   {
@@ -728,6 +729,7 @@
       "The energy of the pulse goes as B<sub>1</sub><sup>2</sup>τ, so it rises by 3.9 times; the shorter pulse costs more heating as well as peak power."
     ],
     "ans": "(a) 391 µs; (b) 783 µs; (c) 58.7 µT, peak power ×15.3",
+    "num": [{ "label": "(a)", "v": "391", "unit": "µs" }, { "label": "(b)", "v": "783", "unit": "µs" }, { "label": "(c)", "v": "58.7", "unit": "µT" }, { "label": "(c)", "v": "15.3", "unit": "" }],
     "x": "Common mistakes: using 42.58 MHz/T instead of 2π × 42.58 MHz/T in rad/s, or forgetting that energy goes as B<sub>1</sub><sup>2</sup>τ, not B<sub>1</sub><sup>2</sup>."
   },
   {
@@ -745,6 +747,7 @@
       "T2′ = 1/0.01704 ms<sup>−1</sup> = 59 ms, longer than both T2 and T2*, because it is only one contribution to the decay."
     ],
     "ans": "T2 ≈ 80 ms; S<sub>0</sub> ≈ 999; T2* ≈ 34 ms; 1/T2′ ≈ 17.0 s<sup>−1</sup> (T2′ ≈ 59 ms)",
+    "num": [{ "label": "", "v": "80", "unit": "ms" }, { "label": "", "v": "999", "unit": "" }, { "label": "", "v": "34", "unit": "ms" }, { "label": "", "v": "17.0", "unit": "s<sup>−1</sup>" }, { "label": "", "v": "59", "unit": "ms" }],
     "x": "Common mistake: adding the time constants instead of the rates; rates add, so T2* is shorter than both T2 and T2′."
   },
   {
@@ -764,6 +767,7 @@
       "An object 170 mm wide in a 120 mm field of view wraps: 25 mm at each edge falls outside the window and folds onto the opposite edge, so two bands of 25 mm (50 mm in all) contain overlapped signal."
     ],
     "ans": "(a) Δk = 0.00417 mm<sup>−1</sup>, k<sub>max</sub> = 0.25 mm<sup>−1</sup>, pixel 2.0 mm; (b) 1.0 mm displayed, resolution unchanged at about 2.0 mm; (c) FOV 120 mm, scan time ×0.5, overlap region 50 mm in total",
+    "num": [{ "label": "(a)", "v": "0.00417", "unit": "mm<sup>−1</sup>" }, { "label": "(a)", "v": "0.25", "unit": "mm<sup>−1</sup>" }, { "label": "(a)", "v": "2.0", "unit": "mm" }, { "label": "(b)", "v": "1.0", "unit": "mm" }, { "label": "(b)", "v": "2.0", "unit": "mm" }, { "label": "(c)", "v": "120", "unit": "mm" }, { "label": "(c)", "v": "0.5", "unit": "" }, { "label": "(c)", "v": "50", "unit": "mm" }],
     "x": "Common mistakes: believing zero filling improves resolution, and expecting undersampling to blur instead of wrap."
   },
   {
@@ -784,6 +788,7 @@
       "At the first opposed-phase time φ = 180° and cos 90° = 0, so equal amplitudes cancel completely (in practice partly, because the amplitudes differ and T2* decay acts)."
     ],
     "ans": "(a) 224 Hz and 447 Hz; (b) 1.5 T: 2.24 ms opposed, 4.47 ms in phase; 3 T: 1.12 and 2.24 ms; (c) 123°; (d) about 0.48 of the in-phase signal at 3.0 ms, and zero at 1.12 ms",
+    "num": [{ "label": "(a)", "v": "224", "unit": "Hz" }, { "label": "(a)", "v": "447", "unit": "Hz" }, { "label": "(b)", "v": "2.24", "unit": "ms" }, { "label": "(b)", "v": "4.47", "unit": "ms" }, { "label": "(b)", "v": "1.12", "unit": "" }, { "label": "(b)", "v": "2.24", "unit": "ms" }, { "label": "(c)", "v": "123", "unit": "°" }, { "label": "(d)", "v": "0.48", "unit": "" }],
     "x": "The echo times shown are the first ones; real sequences choose the nearest values the scanner allows, and later opposed-phase times are at odd multiples of 1/(2Δf). Mistake: forgetting to drop the whole cycles before taking the remainder, or forgetting to halve the angle."
   },
   {
@@ -802,6 +807,7 @@
       "The image still has 96 pixels over 240 mm (2.5 mm each) after unfolding, and the time per k-space step is halved, so the displacements halve: 3.02 pixels (7.6 mm) for the 90 Hz region and 15.0 pixels (38 mm) for fat."
     ],
     "ans": "(a) 14.9 Hz per pixel; (b) 6.0 pixels (15 mm); (c) 30 pixels (75 mm); (d) halved, to 3.0 pixels (7.6 mm) and 15 pixels for fat",
+    "num": [{ "label": "(a)", "v": "14.9", "unit": "Hz per pixel" }, { "label": "(b)", "v": "6.0", "unit": "pixels" }, { "label": "(b)", "v": "15", "unit": "mm" }, { "label": "(c)", "v": "30", "unit": "pixels" }, { "label": "(c)", "v": "75", "unit": "mm" }, { "label": "(d)", "v": "3.0", "unit": "pixels" }, { "label": "(d)", "v": "7.6", "unit": "mm" }, { "label": "(d)", "v": "15", "unit": "pixels" }],
     "x": "The key point is that the phase-direction bandwidth per pixel depends on the number of lines collected in one train; parallel imaging shortens the train."
   },
   {
@@ -823,6 +829,7 @@
       "For ADC = 0.70 × 10<sup>−3</sup> mm<sup>2</sup>/s: S = 1000 × exp(−0.70 × 10<sup>−3</sup> × 859) = 1000 × exp(−0.601) = 548."
     ],
     "ans": "(a) b ≈ 859 s/mm<sup>2</sup>; (b) true signal ≈ 179, measured mean ≈ 196, apparent ADC ≈ 1.89 × 10<sup>−3</sup> mm<sup>2</sup>/s, about 5% too low; (c) G ≈ 32.4 mT/m; (d) signal ≈ 548",
+    "num": [{ "label": "(a)", "v": "859", "unit": "s/mm<sup>2</sup>" }, { "label": "(b)", "v": "179", "unit": "" }, { "label": "(b)", "v": "196", "unit": "" }, { "label": "(b)", "v": "1.89 × 10<sup>−3</sup>", "unit": "mm<sup>2</sup>/s" }, { "label": "(b)", "v": "5", "unit": "%" }, { "label": "(c)", "v": "32.4", "unit": "mT/m" }, { "label": "(d)", "v": "548", "unit": "" }],
     "x": "The square-root form is an approximation; integrating the Rician distribution numerically gives a mean of 198.6 and an ADC of 1.88 × 10<sup>−3</sup>, 5.9% too low. Mistakes: leaving γ in Hz per tesla, or leaving b in s/m<sup>2</sup>."
   },
   {
@@ -841,7 +848,8 @@
       "t ≥ (14 − 5.76)/16 = 0.515 ms.",
       "Check at t = 0.515 ms: dB/dt = 14/0.515 = 27.2 T/s; the threshold is 20 × (1 + 0.36/0.515) = 34.0 T/s, and 80% of it is 27.2 T/s, which matches."
     ],
-    "ans": "(a) 200 T/m/s; (b) 70 T/s; (c) threshold 56 T/s, 125% of it, beyond first level; (d) about 0.51 ms",
+    "ans": "(a) 200 T/m/s; (b) 70 T/s; (c) threshold 56 T/s, 125% of it, beyond first level; (d) 0.515 ms",
+    "num": [{ "label": "(a)", "v": "200", "unit": "T/m/s" }, { "label": "(b)", "v": "70", "unit": "T/s" }, { "label": "(c)", "v": "56", "unit": "T/s" }, { "label": "(c)", "v": "125", "unit": "%" }, { "label": "(d)", "v": "0.515", "unit": "ms" }],
     "x": "This is a one-point, one-axis idealisation: the guidance also weights the axes and treats the cardiac limit separately. The scanner's own estimate and the site's procedures decide in practice. Mistake: using the rise time in seconds in an equation written for milliseconds."
   },
   {
@@ -861,6 +869,7 @@
       "That exceeds 2 W/kg and lies between the normal-mode and first level limits (4 W/kg, whole body), so it would need first level mode or a changed protocol."
     ],
     "ans": "(a) about 1.33 W/kg; (b) yes, below 2 W/kg; (c) about 2.9 W/kg, above the normal-mode limit",
+    "num": [{ "label": "(a)", "v": "1.33", "unit": "W/kg" }, { "label": "(c)", "v": "2.9", "unit": "W/kg" }],
     "x": "The scaling ignores differences in coil loading and patient size at 3 T and the effect of changing the number of slices per TR; the scanner's own SAR estimate and the site's own procedures decide in practice."
   },
   {
@@ -879,6 +888,7 @@
       "In liquid: 8.96/751 = 11.9 litres, a small amount compared with the helium held in a magnet, so even a partial loss can matter in a small room."
     ],
     "ans": "(a) 22.5 m<sup>3</sup>, ratio ≈ 751; (b) ≈ 14.4% oxygen; (c) ≈ 12 litres of liquid",
+    "num": [{ "label": "(a)", "v": "22.5", "unit": "m<sup>3</sup>" }, { "label": "(a)", "v": "751", "unit": "" }, { "label": "(b)", "v": "14.4", "unit": "%" }, { "label": "(c)", "v": "12", "unit": "litres" }],
     "x": "The model assumes complete mixing and a leak that keeps the pressure at one atmosphere; real rooms with vents, stratified gas and cold helium differ. The volumes are for a teaching exercise, not a design."
   },
   {
@@ -899,6 +909,7 @@
       "The programme should investigate now (receive coil elements, transmit calibration, any change of coil or protocol), repeat the test after the fix, and treat the extrapolation as a warning only, because a fault can change faster than a straight line."
     ],
     "ans": "(a) PIU ≈ 91.53 − 0.304 × week; (b) week 13.3 (87.5%) and week 21.5 (85%); (c) scatter 0.09%, slope uncertainty 0.014 % per week, so a real trend; (d) investigate now, before the line reaches 87.5%",
+    "num": [{ "label": "(a)", "v": "91.53", "unit": "" }, { "label": "(a)", "v": "0.304", "unit": "" }, { "label": "(b)", "v": "13.3", "unit": "" }, { "label": "(b)", "v": "87.5", "unit": "%" }, { "label": "(b)", "v": "21.5", "unit": "" }, { "label": "(b)", "v": "85", "unit": "%" }, { "label": "(c)", "v": "0.09", "unit": "%" }, { "label": "(c)", "v": "0.014", "unit": "%" }],
     "x": "The straight line is a model for the drift, not a law. The 87.5% and 85% figures are the ACR large phantom levels for a field below 3 T; a site may set tighter action levels from its own baseline. The values are made up for the exercise."
   },
   {
@@ -918,6 +929,7 @@
       "A mismatch like this is a reason to prefer the difference method and to keep one method fixed for trending."
     ],
     "ans": "(a) about 136; (b) about 188; (c) the air region over-estimates the noise in the phantom, so it is not representative (ghosts or non-uniform noise)",
+    "num": [{ "label": "(a)", "v": "136", "unit": "" }, { "label": "(b)", "v": "188", "unit": "" }],
     "x": "Common mistakes: forgetting the √2 in the difference method (the standard deviation of a difference of two images is √2 times that of one), and dividing by 0.655 where the factor must multiply the signal."
   }
 ]

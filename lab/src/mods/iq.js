@@ -706,15 +706,36 @@
   const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
   const mdone = (id, o) => { try { if (BL.missions && BL.missions.complete) BL.missions.complete(id, o); } catch (e) { /* the framework is optional */ } };
   const mprog = (id, f, note) => { try { if (BL.missions && BL.missions.progress) BL.missions.progress(id, clampN(f, 0, 1), note); } catch (e) { /* optional */ } };
+  const mstep = (id, i) => { try { if (BL.missions && BL.missions.step) BL.missions.step(id, i); } catch (e) { /* optional */ } };
+  const missionOn = id => { try { return !!BL.missions && BL.missions.active() === id; } catch (e) { return false; } };
+  // The error and the noise that the two missions start from (the preset's own set-up, computed once, only while that mission is the active
+  // one): progress is the share of the way from there to the goal, so it is 0 at the start and not the closeness to the goal.
+  const startRef = {};
+  function startMTF() {
+    if (!startRef.mtf) {
+      const c = Object.assign(DEF.mtf(), PRESETS.find(p => p.id === 'edgenoise').cfg), sys = { pitch: c.pitch, fill: c.fill, sigma: c.sigma };
+      const img = iq.lineImage(sys, { kind: c.kind, angle: c.angle, noise: c.noise / 100, tilt: c.tilt / 100, width: c.width / 1000, seed: c.seed });
+      startRef.mtf = { c: c, err: iq.mtfError(iq.lineMTF(img, { kind: c.kind, os: c.os, window: c.window, half: c.half, width: c.width / 1000 }), sys).rms };
+    }
+    return startRef.mtf;
+  }
+  function startNoise() {
+    if (!startRef.noise) {
+      const c = Object.assign(DEF.nps(), PRESETS.find(p => p.id === 'dose').cfg), cfg = { mode: c.mode, K: c.K, alpha: c.alpha, sigma: c.sigma, elec: c.elec, eta: c.eta, pitch: c.pitch, corrected: c.corrected, kernel: c.kernel, mas: c.mas };
+      const np = iq.nps(iq.flatField(cfg, { n: 256, seed: c.seed }), { roi: c.roi, detrend: c.detrend, taper: c.taper, axes: c.axes, offset: 0 });
+      startRef.noise = { c: c, rel: 100 * Math.sqrt(np.variance) / np.mean };
+    }
+    return startRef.noise;
+  }
   const MISSIONS = [
     { id: 'iq-mtf-recover', section: 'iq', title: 'Recover the true MTF from a noisy edge', level: 2, roles: ['dimp'], preset: 'edgenoise',
       goal: 'The noisy edge gives a wobbly MTF. Without lowering the noise below 5 %, change the window, the half-width, the oversampling or the angle until the rms error up to Nyquist is 4 % of the MTF or less.',
-      steps: ['Open the noisy edge', 'Add a window to the LSF', 'Shorten the half-width or tilt the edge a little more'], hint: 'The tile "Error up to Nyquist" shows the rms error against the true curve; a Hann window and a shorter half-width trade noise for a little blur.',
+      steps: ['Add a window to the LSF', 'Shorten the half-width or tilt the edge a little more', 'Bring the error up to Nyquist to 4 % or less'], hint: 'The tile "Error up to Nyquist" shows the rms error against the true curve; a Hann window and a shorter half-width trade noise for a little blur.',
       learn: 'Noise in the tails of the line spread function turns into high-frequency error in the MTF; a window and a short half-width cut that noise at the price of a small blur, and a few degrees of tilt keep the sub-pixel sampling good.',
       stars: ['Error 4 % or less', 'Error 3 % or less', 'Error 2.5 % or less'] },
     { id: 'iq-noise-budget', section: 'iq', title: 'Low noise on a low dose', level: 2, roles: ['dimp'], preset: 'dose',
       goal: 'Bring the relative noise of the flat field to 1.5 % or less without adding blur (signal blur 0.06 mm or less). Then find how little air kerma it takes by improving the detector, not the dose.',
-      steps: ['Open the dose set-up', 'Raise the quantum efficiency and remove electronic noise', 'Lower the air kerma until the noise is at the limit'], hint: 'The relative noise tile gives the answer; the quantum limit is under it. Which detector settings do not cost dose?',
+      steps: ['Raise the quantum efficiency or take electronic noise away', 'Bring the relative noise to 1.5 % or less', 'Do it at an air kerma below the starting 2.5 µGy'], hint: 'The relative noise tile gives the answer; the quantum limit is under it. Which detector settings do not cost dose?',
       learn: 'Quantum noise falls as the square root of the number of absorbed quanta, so the dose needed for a given noise depends on how many quanta the detector wastes: efficiency and low electronic noise are worth dose.',
       stars: ['Noise 1.5 % or less', 'And air kerma 4 µGy or less', 'And air kerma 2.5 µGy or less'] },
     { id: 'iq-two-image', section: 'iq', title: 'Spot the disc: twenty trials', level: 1, preset: 'human',
@@ -969,7 +990,20 @@
       tan.update({ value: res.angle, sub: truth ? 'set ' + sig(c.angle, 3) + '°' : (res.angle < 1 ? 'too square for oversampling' : '') });
       if (err) ter.update({ value: err.rms, state: err.rms < 0.02 ? 'good' : err.rms < 0.05 ? 'warn' : 'bad', sub: 'largest ' + sig(err.max, 2) });
       else ter.update({ value: fit.rms, sub: 'σ ' + sig(fit.sigma * 1000, 3) + ' µm, aperture ' + sig(fit.aperture * 1000, 3) + ' µm', state: fit.rms < 0.03 ? 'good' : 'warn' });
-      if (err) { mprog('iq-mtf-recover', 0.04 / Math.max(err.rms, 1e-9), 'Error ' + fmt.fix(100 * err.rms, 1) + ' % rms'); if (c.noise >= 5 && err.rms <= 0.04) mdone('iq-mtf-recover', { stars: err.rms <= 0.025 ? 3 : err.rms <= 0.03 ? 2 : 1, value: +(100 * err.rms).toFixed(1), unit: '% rms error', note: 'Window ' + c.window + ', half-width ' + c.half + ' mm, ' + c.os + ' bins per pixel' }); }
+      // iq-mtf-recover: the noisy edge starts at an error of about 6.3 % rms (no window, half-width 6 mm). The trainee has to bring it to 4 %
+      // or less with a window, a shorter half-width, more oversampling or a different angle, and without turning the noise down (below 5 %
+      // nothing counts). Progress is the share of the way from the starting error to 4 %; it was 0.04 / error, which showed 63 % at the start.
+      if (err && missionOn('iq-mtf-recover')) {
+        const R0 = startMTF(), ok = c.noise >= 5;
+        // only a change of the four settings the goal names counts: the noise slider re-entered at its rounded value moves the error
+        // as much as a third of the way (the error is very sensitive to the noise realisation), and that is not the trainee's method
+        const lever = c.window !== R0.c.window || c.half !== R0.c.half || c.os !== R0.c.os || c.angle !== R0.c.angle;
+        mprog('iq-mtf-recover', ok && lever ? (R0.err - err.rms) / (R0.err - 0.04) : 0, 'Error ' + fmt.fix(100 * err.rms, 1) + ' % rms');
+        if (ok && c.window !== R0.c.window) mstep('iq-mtf-recover', 0);
+        if (ok && (c.half < R0.c.half || c.angle > R0.c.angle)) mstep('iq-mtf-recover', 1);
+        if (ok && err.rms <= 0.04) mstep('iq-mtf-recover', 2);
+      }
+      if (err) { if (c.noise >= 5 && err.rms <= 0.04) mdone('iq-mtf-recover', { stars: err.rms <= 0.025 ? 3 : err.rms <= 0.03 ? 2 : 1, value: +(100 * err.rms).toFixed(1), unit: '% rms error', note: 'Window ' + c.window + ', half-width ' + c.half + ' mm, ' + c.os + ' bins per pixel' }); }
       diag.setRows([{ k: 'Rows used', v: res.rows, n: 'rows of the region' }, { k: 'Bins across the span', v: res.bins, n: 'bin width ' + sig(res.delta * 1000, 3) + ' µm' }, { k: 'Empty bins', v: res.empty, n: res.empty ? 'filled by interpolation: the angle is too small for this pixel count' : 'every bin had samples' },
         { k: 'Edge straightness (rms)', v: sig(res.edgeRms * 1000, 3) + ' µm', n: 'scatter of the row-by-row edge position about the fitted line' }, { k: 'Contrast to noise', v: sig(res.cnr, 3), n: 'step (or peak) divided by pixel noise in the flat parts' }, { k: 'LSF half-width kept', v: sig(res.hw, 3) + ' mm', n: 'limited by the image if shorter than your setting' }, { k: 'MTF at Nyquist', v: sig(res.mtfNyq, 3), n: 'Nyquist ' + sig(res.fN, 3) + ' cycles/mm' }]);
       BL.clear(assum);
@@ -1078,7 +1112,19 @@
       // tiles
       const sdv = Math.sqrt(nps.variance);
       tSd.update(isCT ? { value: sdv, sub: iq.KERNELS[c.kernel] ? iq.KERNELS[c.kernel].name : '' } : { value: mu ? 100 * sdv / mu : NaN, sub: cfg ? 'quantum limit ' + sig(100 / Math.sqrt(iq.quanta(cfg)), 3) + '%' : 'sd ' + sig(sdv, 4) + ' of mean ' + sig(mu, 5) });
-      if (!isCT && !o && c.corrected && c.sigma <= 0.0601 && mu) { const rel = 100 * sdv / mu; mprog('iq-noise-budget', 1.5 / Math.max(rel, 1e-9), 'Relative noise ' + fmt.fix(rel, 2) + ' % at ' + fmt.fix(c.K, 2) + ' µGy'); if (rel <= 1.5) mdone('iq-noise-budget', { stars: c.K <= 2.55 ? 3 : c.K <= 4.05 ? 2 : 1, value: +rel.toFixed(2), unit: '% noise', note: 'Air kerma ' + fmt.fix(c.K, 2) + ' µGy, efficiency ' + fmt.fix(c.eta, 2) + ', electronic noise ' + c.elec }); }
+      if (!isCT && !o && c.corrected && c.sigma <= 0.0601 && mu) { const rel = 100 * sdv / mu;
+        // iq-noise-budget: the dose set-up starts at about 2.0 % relative noise at 2.5 µGy, so the goal (1.5 %) is not met by it. Progress is
+        // the share of the way from that noise to 1.5 % (0 at the start; it was 1.5 / noise, 73 % at the start). The steps tick for a
+        // detector change, for 1.5 % reached, and for 1.5 % reached below the starting air kerma.
+        if (missionOn('iq-noise-budget')) {
+          const R0 = startNoise();
+          const part = (R0.rel - rel) / (R0.rel - 1.5);   // a fiftieth of the way or less is no movement (a slider re-entered at its rounded value moves the air kerma by 0.4 %)
+          mprog('iq-noise-budget', part < 0.02 ? 0 : part, 'Relative noise ' + fmt.fix(rel, 2) + ' % at ' + fmt.fix(c.K, 2) + ' µGy');
+          if (c.eta > R0.c.eta + 1e-9 || c.elec < R0.c.elec - 1e-9) mstep('iq-noise-budget', 0);
+          if (rel <= 1.5) mstep('iq-noise-budget', 1);
+          if (rel <= 1.5 && c.K < R0.c.K - 1e-9) mstep('iq-noise-budget', 2);
+        }
+        if (rel <= 1.5) mdone('iq-noise-budget', { stars: c.K <= 2.55 ? 3 : c.K <= 4.05 ? 2 : 1, value: +rel.toFixed(2), unit: '% noise', note: 'Air kerma ' + fmt.fix(c.K, 2) + ' µGy, efficiency ' + fmt.fix(c.eta, 2) + ', electronic noise ' + c.elec }); }
       tInt.update({ value: nps.integral, sub: 'pixel variance ' + sig(nps.variance, 4), state: Math.abs(nps.integral / nps.variance - 1) < 0.01 ? 'good' : 'bad' });
       if (isCT) { let k = 0; for (let i = 1; i < nps.radial.length; i++) if (nps.radial[i] > nps.radial[k]) k = i; tN.update({ value: nps.f[k], sub: 'Nyquist ' + sig(fN, 3) }); tQ.update({ value: nps.M, sub: 'regions of ' + nps.n + ' x ' + nps.n }); }
       else { const nv = iq.interp(nps.f, nn, 1); tN.update({ value: nv, sub: 'NNPS = NPS / mean²' }); tQ.update(cfg ? { value: iq.quanta(cfg), unit: 'quanta/pixel', sub: 'mean ' + sig(mu, 5) } : { value: mu, unit: '(mean)', sub: 'sd ' + sig(sdv, 4) }); }
@@ -1168,7 +1214,12 @@
       actual: () => { const nz = nzOf(c), C = c.C / 100; return iq.roseSNR(C, c.d * 2, nz) / iq.roseSNR(C, c.d, nz); },
       explain: a => 'The model: ' + fmt.fix(a, 2) + ' ×. The disc has four times the area, so it holds four times the detected quanta, and the signal to noise ratio goes as the square root of the number of quanta: it rises as the diameter, a factor of 2, not 4.' }) : null;
     if (pgC) wb.rail.appendChild(pgC);
-    const ownGroup = own() ? BL.ui.group('Regions on your image', [seg('iq-cd-mode', 'Click on the image to place', c, 'mode', [['sig', 'Object'], ['bg', 'Background']]), BL.ui.number({ id: 'iq-cd-rad', label: 'Radius', value: c.rad, min: 2, max: 200, step: 2, unit: 'px', decimals: 0, onChange: v => { c.rad = v; schedule(); } })]) : null;
+    const posFld = {};
+    const posNum = (k, id, label) => (posFld[k] = BL.ui.number({ id: id, label: label, value: c[k], min: -1, max: 20000, step: 1, unit: 'px', decimals: 0, onChange: v => { c[k] = v; schedule(); } }));
+    const ownGroup = own() ? BL.ui.group('Regions on your image', [seg('iq-cd-mode', 'Click on the image to place', c, 'mode', [['sig', 'Object'], ['bg', 'Background']]), BL.ui.number({ id: 'iq-cd-rad', label: 'Radius', value: c.rad, min: 2, max: 200, step: 2, unit: 'px', decimals: 0, onChange: v => { c.rad = v; schedule(); } }),
+      // the same four numbers as a click sets, typed (a keyboard way to place the regions); -1 means not placed
+      posNum('sx', 'iq-cd-sx', 'Object, x from the left'), posNum('sy', 'iq-cd-sy', 'Object, y from the top'), posNum('bx', 'iq-cd-bx', 'Background, x from the left'), posNum('by', 'iq-cd-by', 'Background, y from the top'),
+      h('p', { class: 'ui-hint', text: 'Click the image to place the region of the mode chosen above, or type its position here. A value of -1 means the region is not placed yet.' })]) : null;
     if (ownGroup) wb.rail.appendChild(ownGroup);
     wb.rail.appendChild(privacyGroup());
     wb.toolbar.appendChild(BL.ui.button({ id: 'iq-cd-new', label: 'New noise', icon: 'reset', kind: 'quiet', size: 'small', onClick: () => { c.seed++; schedule(); } }));
@@ -1179,7 +1230,7 @@
       draw: (ctx, s) => drawCD(ctx, s),
       onPointer: (kind, w) => {
         if (kind !== 'down') return false; const m = ui.cd; if (!m.img) return false;
-        if (own()) { const px = w[0] * 1, py = w[1] * 1; if (c.mode === 'sig') { c.sx = px; c.sy = py; } else { c.bx = px; c.by = py; } schedule(); return true; }
+        if (own()) { const px = w[0] * 1, py = w[1] * 1; if (c.mode === 'sig') { c.sx = px; c.sy = py; } else { c.bx = px; c.by = py; } for (const k of ['sx', 'sy', 'bx', 'by']) { const f = posFld[k]; if (f && f.set) { try { f.set(Math.round(c[k]), false); } catch (e) { /* the field is gone */ } } } schedule(); return true; }
         const col = Math.floor(w[0] / iq.CD.cell), row = Math.floor(w[1] / iq.CD.cell);
         if (col < 0 || col >= 8 || row < 0 || row >= 8) return false;
         c.d = iq.CD.diam[col]; c.C = 100 * iq.CD.contrast[7 - row]; m.obs = null;

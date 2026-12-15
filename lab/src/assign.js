@@ -107,6 +107,8 @@
     .as-step .as-q { font-size: var(--t-l); line-height: 1.5; }
     .as-step .input-unit { max-width: 260px; }
     .as-note { color: var(--ink-2); font-size: var(--t-s); min-width: 0; }
+    .as-note.as-err { color: var(--bad); margin: 0; }
+    .as-step input[aria-invalid="true"] { border-color: var(--bad); }
     .as-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
     .as-grid > a { min-width: 0; overflow-wrap: anywhere; padding: 12px 14px; gap: 6px; }
     .as-grid .foot .chip { white-space: normal; text-align: center; }
@@ -152,19 +154,28 @@
           box.appendChild(h('div', { class: 'as-q', html: st.q }));
           if (st.k === 'num') {
             const inp = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: 'as-' + a.id + '-' + k, autocomplete: 'off', 'aria-label': 'Your answer to step ' + (k + 1) + (st.unit ? ' in ' + st.unit : ''), style: 'max-width:170px' }); inp.value = s.vals[k] === undefined ? '' : s.vals[k];
+            // a number the program cannot read is told beside the field (aria-invalid, aria-describedby), and once through the status region;
+            // a good entry rebuilds the step, which clears both
+            const errId = 'as-err-' + a.id + '-' + k, errBox = h('div', { class: 'as-err-box' });
+            const showErr = (text, invalid) => {
+              BL.clear(errBox); errBox.appendChild(h('p', { class: 'as-note as-err', id: errId, text: text }));
+              inp.setAttribute('aria-describedby', errId); if (invalid) inp.setAttribute('aria-invalid', 'true'); else inp.removeAttribute('aria-invalid');
+              try { if (BL.ui && BL.ui.announce) BL.ui.announce(text); } catch (e) { /* the message is on the page */ }
+            };
             const check = () => {
               s.vals[k] = inp.value; const v = parse(inp.value), all = nums(); all[k] = v;
-              if (!isFinite(v)) { BL.toast('Type a number.'); return; }
+              if (!isFinite(v)) { showErr('Type a number, for example 1.5. A decimal comma is fine.', true); return; }
               const want = typeof st.ans === 'function' ? st.ans(all) : st.ans;
-              if (!isFinite(want)) { BL.toast('Answer the earlier steps first: this one uses your own readings.'); return; }
+              if (!isFinite(want)) { showErr('Answer the earlier steps first: this one uses your own readings.', false); return; }
               s.ok[k] = Math.abs(v - want) <= (st.abs !== undefined ? st.abs : Math.abs(want) * (st.tol || 0.02));
               s.tried = s.tried || {}; s.tried[k] = (s.tried[k] || 0) + 1;
               finish(r, s); draw();
               try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults('Step ' + (k + 1) + (s.ok[k] ? ': your answer agrees' : ': not within tolerance')); } catch (e) { /* the page still shows the result */ }
             };
             inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') check(); });
-            box.appendChild(h('div', { class: 'row' }, h('div', { class: 'input-unit' }, inp, st.unit ? h('span', { text: st.unit }) : null), h('button', { class: 'btn primary', type: 'button', text: 'Check', on: { click: check } }),
+            box.appendChild(h('div', { class: 'row' }, h('div', { class: 'input-unit' }, inp, st.unit ? h('span', { text: st.unit }) : null), h('button', { class: 'btn primary', type: 'button', id: 'as-check-' + a.id + '-' + k, text: 'Check', on: { click: check } }),
               s.ok[k] === true ? BL.ui.badge('Agrees', 'good') : s.ok[k] === false ? BL.ui.badge('Not within tolerance', 'bad') : null));
+            box.appendChild(errBox);
             if (s.ok[k] === true || ((s.tried || {})[k] || 0) >= 2) box.appendChild(h('div', { class: 'tut-why prose', html: st.why }));
             else if (s.ok[k] === false) box.appendChild(h('p', { class: 'as-note', text: 'Check the run has enough histories and that you are reading the right panel, then try once more; the reference answer appears after a second attempt.' }));
           } else if (st.k === 'text') {

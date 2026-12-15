@@ -147,13 +147,12 @@ async function testOne(app, m, o) {
   return { route, fails, viewErrs };
 }
 
+// Emptied in wave 2a (16 December 2026): every mission on the old list now credits nothing in case d. The mechanism stays for any later gap.
 // Known gap of 8 December 2026: a set-up step or part progress that the starting set-up already meets, credited when a control is
 // re-entered at its present value (case d). Size: up to two step ticks, or part progress (as high as 95 % for a mission whose progress measures closeness to the goal). Never a star, never a completion. To be fixed with the record in a later wave.
 // The test says so (heading 'Known gap') instead of failing on these; it fails if one of them gives a star or a completion, and if one
 // no longer credits anything in case d (remove it from this list then), so the list cannot go stale.
-const KNOWN_STEP_ONLY_GAP = ['xray-hvl-hardener', 'ct-tumour3d', 'iq-noise-budget', 'mrphys-safety-sar', 'xray-skin-saver', 'mrphys-contrast-twins', 'nm-spect-tradeoff',
-  'linac-tour', 'mlc-dlg-round', 'mrphys-contrast-reverse', 'mrphys-diffusion-bvalue', 'mrphys-fast-centre', 'hpfield-mda', 'iq-mtf-recover', 'mrphys-spins-null',
-  'nm-necr-peak', 'uncert-budget-halve', 'uncert-roc-flags', 'xray-heel-tamer', 'mrphys-fast-race', 'mrphys-qa-weekly'];
+const KNOWN_STEP_ONLY_GAP = [];
 const isStarOrDone = t => /completed with|a result of/.test(t);
 
 // ---- the work list, split in two by cost (the water tank is slow); both processes compute the same split

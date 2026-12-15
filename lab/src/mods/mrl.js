@@ -19,23 +19,33 @@
   // missions (wave 3)
   S2.mission({ id: 'mrl-radius', section: 'mrl', title: 'Tune a 5 mm circle', level: 1, preset: 'gyro',
     goal: 'Choose the electron energy and the field strength so that the circle the electron travels on has a radius of 5 mm.',
-    steps: ['Pick a field strength', 'Move the energy until the radius tile reads 5 mm', 'Check it against r = p ÷ (eB)'],
+    // each step is ticked by what the trainee does: a field strength pressed, then the goal reached
+    steps: ['Pick a field strength', 'Move the energy until the radius tile reads 5 mm'],
     hint: 'Radius grows with momentum and falls with field: at 1.5 T you need a momentum of about 2.25 MeV/c.',
     learn: 'The radius of an electron’s circle is its momentum divided by the field: a few MeV electrons turn on millimetre circles at the field of an MR-linac, which is why they come back to the surface they left.',
     stars: ['Within 10% of 5 mm', 'Within 5%', 'Within 2%'] });
   S2.mission({ id: 'mrl-return', section: 'mrl', title: 'Measure the electron return effect', level: 3, preset: 'ere',
     goal: 'Run the field sweep and find how much the dose at the exit face of the slab rises at 1.5 T compared with no field.',
-    steps: ['Choose Against field strength', 'Press Run the Monte Carlo', 'Read the exit-face ratio at 1.5 T'],
+    // the preset already shows "Against field strength", so the first step is the run itself
+    steps: ['Press Run the Monte Carlo', 'Read the exit-face ratio at 1.5 T in the result table'],
     hint: 'The result table gives the exit face ratio to 0 T for each field strength.',
     learn: 'Electrons leaving tissue into air are turned back by the field and re-enter the surface they left, so the dose at an exit face rises by tens of percent at 1.5 T.',
     stars: ['Exit dose up by 10% or more', 'Up by 40% or more', 'Uncertainty under 3%'] });
   S2.mission({ id: 'mrl-edge', section: 'mrl', title: 'Find the edge of three tolerances', level: 2,
     goal: 'On the QA page, for three different tests, set a deviation just inside the tolerance and then just outside it, and watch the verdict change.',
-    steps: ['Choose a test', 'Set a deviation just under its tolerance', 'Raise it just over the tolerance'],
+    // ticked by what the trainee does: a test chosen; one test bracketed (a deviation typed within 25 % inside its tolerance, then one within 25 %
+    // outside it); three tests bracketed. The last step is the goal, so a part-way run never shows every step taken.
+    steps: ['Choose a test', 'Bracket one tolerance: a deviation just under it, then just over it', 'Do the same for three different tests'],
     hint: 'The number is in the unit of the test: percent, millimetres or degrees. Stay within 25% of the tolerance.',
     learn: 'A tolerance is a line, not a gradient: a result a hair inside it passes and a hair outside it triggers action, so the trend of the readings matters more than the single verdict.',
     stars: ['Three tests', 'Five tests', 'Eight tests'] });
   const EDGE = {};
+  // Starting "mrl-edge" forgets the tests already bracketed (EDGE is kept for the life of the page) and the test chosen last time.
+  if (BL.missions && BL.missions.on) BL.missions.on(ev => {
+    if (!ev || ev.type !== 'start' || ev.id !== 'mrl-edge') return;
+    for (const k of Object.keys(EDGE)) delete EDGE[k];
+    try { const sv = BL.store.get('mrl', null); if (sv && typeof sv === 'object') { delete sv.qa; BL.store.set('mrl', sv); } } catch (e) { /* no storage */ }
+  });
   const ME = 0.51099895;                       // electron rest energy, MeV
   const KAP = 2.99792458;                      // MeV/c per tesla and per centimetre: r[cm] = p[MeV/c] / (KAP B[T])
   const PGY = 160.2;                           // 1 MeV/g = 160.2 pGy
@@ -350,6 +360,7 @@
     const q = U().seg({ id: idp + '-q', label: 'Histories per run', items: QUAL, value: st.n, size: 'small', block: true, onChange: v => { st.n = +v; saveState(); } });
     const ui = { status: t => { status.textContent = t; }, progress: f => { const i = bar.firstChild; if (i) i.style.width = fmt.fix(100 * f, 0) + '%'; }, partial: handlers.partial, done: out => { run.disabled = false; status.textContent = 'Done: ' + fmt.count(nOf(st)) + ' histories per run.'; handlers.done(out); } };
     run.addEventListener('click', () => {
+      if (idp === 'mrl-ere' && st.ereMode === 'field') S2.step('mrl-return', 0);       // the trainee pressed Run on the field sweep
       if (jobTok) { jobTok.cancel(); if (jobTok.reset) jobTok.reset(); }
       run.disabled = true;
       jobTok = runJobs(jobsFn(), nOf(st), ui);
@@ -439,7 +450,7 @@
     function update() {
       saveState();
       const T = st.T, B = st.B, p = mrl.momentum(T), r = mrl.gyroradiusMm(T, B);
-      { const e = Math.abs(r - 5) / 5; if (e <= 0.1) S2.done('mrl-radius', { stars: S2.stars([true, e <= 0.05, e <= 0.02]), value: r, unit: 'mm', note: fmt.fix(T, 1) + ' MeV at ' + B + ' T' }); }
+      { const e = Math.abs(r - 5) / 5; if (e <= 0.1) S2.step('mrl-radius', 1); if (e <= 0.1) S2.done('mrl-radius', { stars: S2.stars([true, e <= 0.05, e <= 0.02]), value: r, unit: 'mm', note: fmt.fix(T, 1) + ' MeV at ' + B + ' T' }); }
       sp = mrl.spiral(T, B, st.medium);
       const vac = st.medium === 'vacuum';
       tl.p.update({ value: fmt.fix(p, 3), unit: 'MeV' }); tl.g.update({ value: fmt.fix(mrl.gamma(T), 3) }); tl.v.update({ value: fmt.fix(mrl.beta(T), 4) });
@@ -461,7 +472,7 @@
       tbl.appendChild(table(['Field', 'Radius (mm)', 'Turns in water', 'Turns in lung', 'Turns in air'], rows, [0, 1, 1, 1, 1]));
     }
     RAIL('Electron and field', U().slider({ id: 'mrl-T', label: 'Kinetic energy', unit: 'MeV', min: 0.1, max: 20, step: 0.1, log: true, value: st.T, decimals: 2, onChange: v => { st.T = v; update(); } }),
-      SEG('mrl-B', [0, -1.5].concat(FIELDS).map(f => [f, f + ' T']), st.B, v => { st.B = +v; update(); }, 'Field strength'),
+      SEG('mrl-B', [0, -1.5].concat(FIELDS).map(f => [f, f + ' T']), st.B, v => { st.B = +v; S2.step('mrl-radius', 0); update(); }, 'Field strength'),
       SEG('mrl-medium', medOpts, st.medium, v => { st.medium = v; update(); }, 'Medium'),
       h('p', { class: 'ui-hint', text: 'A 1 MeV electron at 1.5 T has a radius of about 3.2 mm. Check it by hand, then change the field.' }), pr.el);
     update();
@@ -547,6 +558,7 @@
         if (r15 && r15.exit.d > 0 && res[0].exit.d > 0) {
           const rise = r15.exit.d / res[0].exit.d, unc = Math.hypot(r15.exit.rel, res[0].exit.rel);
           prE.reveal(rise);
+          if (rise >= 1.1) S2.step('mrl-return', 1);
           if (rise >= 1.1) S2.done('mrl-return', { stars: S2.stars([true, rise >= 1.4, unc < 0.03]), value: rise, unit: '× at the exit face', note: '± ' + fmt.fix(100 * unc, 1) + '%' });
         }
       }
@@ -927,16 +939,16 @@
     const sel = h('select', { class: 'input', id: 'mrl-qa-test' });
     for (const r of QA) sel.appendChild(h('option', { value: r[0], text: r[1] + ' (' + r[2] + ', ' + r[3] + ')' }));
     sel.value = st.qa;
-    let val = 1;
+    let val = 1, typed = false;       // the deviation counts only once the trainee has typed one: the starting 1 is not an answer
     const chk = () => {
       const r = QA.find(x => x[0] === sel.value) || QA[0]; st.qa = r[0]; saveState();
       BL.clear(res);
       const ok = Math.abs(val) <= r[4] + 1e-9;
-      { const a = Math.abs(val), e = EDGE[r[0]] || (EDGE[r[0]] = {}); if (ok && a >= 0.75 * r[4] - 1e-9) e.in = true; else if (!ok && a <= 1.25 * r[4] + 1e-9) e.out = true; const n = Object.keys(EDGE).filter(k => EDGE[k].in && EDGE[k].out).length; if (n >= 3) S2.done('mrl-edge', { stars: S2.stars([true, n >= 5, n >= 8]), value: n, unit: 'tests' }); }
+      if (typed) { const a = Math.abs(val), e = EDGE[r[0]] || (EDGE[r[0]] = {}); if (ok && a >= 0.75 * r[4] - 1e-9) e.in = true; else if (!ok && a <= 1.25 * r[4] + 1e-9) e.out = true; const ks = Object.keys(EDGE); if (ks.some(k => EDGE[k].in && EDGE[k].out)) S2.step('mrl-edge', 1); const n = Object.keys(EDGE).filter(k => EDGE[k].in && EDGE[k].out).length; S2.progress('mrl-edge', Math.min(1, n / 3), n + ' of 3 tests bracketed'); if (n >= 3) S2.step('mrl-edge', 2); if (n >= 3) S2.done('mrl-edge', { stars: S2.stars([true, n >= 5, n >= 8]), value: n, unit: 'tests' }); }
       res.appendChild(h('div', { class: 'row' }, chip(ok ? 'within tolerance' : 'out of tolerance', ok ? 'good' : 'bad'), P('A deviation of ' + fmt.sig(val, 3) + ' (in the unit of the test: percent, millimetres or degrees) against ' + r[3] + '.', 'small')));
     };
-    sel.addEventListener('change', chk);
-    box.appendChild(CARD(H3('Check a result against a tolerance'), BL.field('Test', sel, 'mrl-qa-test'), numField('mrl-qa-val', 'Deviation from baseline', 'unit of the test', val, 0.1, -50, 50, v => { val = v; chk(); }), res));
+    sel.addEventListener('change', () => { S2.step('mrl-edge', 0); chk(); });
+    box.appendChild(CARD(H3('Check a result against a tolerance'), BL.field('Test', sel, 'mrl-qa-test'), numField('mrl-qa-val', 'Deviation from baseline', 'unit of the test', val, 0.1, -50, 50, v => { val = v; typed = true; chk(); }), res));
     chk();
     return () => {};
   }

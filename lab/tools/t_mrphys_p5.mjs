@@ -381,6 +381,7 @@ check(Object.values({ g: starsOf('mrphys-qa-geometry'), m: starsOf('mrphys-qa-my
 // level 1: find the largest gradient error that passes
 BL.missions.start('mrphys-qa-geometry'); app.pump(3);
 check(BL.missions.active() === 'mrphys-qa-geometry' && !!$('#mrphys-qa-run'), 'starting the geometry mission opens the set-up with the mission active');
+check(parseFloat($('#mrphys-qa-gscale').value) === 0 && parseFloat($('#mrphys-qa-shade').value) === 0 && BL.missions.state('mrphys-qa-geometry').steps.every(v => v === false), 'starting the geometry mission puts the page back: the gradient error of 3 % set before Start is gone, and no step is ticked', $('#mrphys-qa-gscale').value);
 await app.until(() => qa.page.runs >= 1, 20000);
 qa.page.bracket = null;
 app.input('#mrphys-qa-gscale', '0.8'); await runNow();
@@ -410,7 +411,20 @@ app.input('#mrphys-qa-case', '4'); await app.until(() => qa.page.last.P.seed ===
 check(/Not quite/.test($('#mrphys-qa-feedback').textContent) && starsOf('mrphys-qa-mystery') === 3, 'a wrong answer says so and takes nothing away');
 
 // level 3: the weekly record
+app.visit('mrphys-qa-weekly'); app.input('#mrphys-qa-wq', 'bars');
+check($('#mrphys-qa-wq').value === 'bars', 'the weekly page keeps the quantity shown between visits (the setting that Start has to put back)', $('#mrphys-qa-wq').value);
 BL.missions.start('mrphys-qa-weekly'); app.pump(3);
+{
+  const wst = () => BL.missions.state('mrphys-qa-weekly');
+  check($('#mrphys-qa-wq').value === 'diameter' && wst().steps.every(v => v === false) && wst().progress === 0, 'starting the weekly mission puts the quantity back to the diameter, with no step ticked', $('#mrphys-qa-wq').value + ' ' + wst().steps.join());
+  app.input('#mrphys-qa-wq', 'diameter'); app.input('#mrphys-qa-wweek', '26');
+  check(wst().steps.every(v => v === false), 'entering the present quantity and the present week again ticks nothing', wst().steps.join());
+  app.input('#mrphys-qa-wq', 'bars');
+  check(wst().steps.join() === 'true,false,false,false', 'looking at another quantity ticks the first step only', wst().steps.join());
+  app.input('#mrphys-qa-wq', 'diameter');
+  app.input('#mrphys-qa-wweek', '30');
+  check(wst().steps.join() === 'true,true,false,false', 'entering another week ticks the second step', wst().steps.join());
+}
 {
   const caseNo = 5, rec = wk.generate(caseNo * 3 + 1);
   app.input('#mrphys-qa-wcase', String(caseNo));

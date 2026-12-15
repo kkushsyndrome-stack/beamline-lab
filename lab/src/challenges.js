@@ -185,7 +185,7 @@
       const act = M && M.active() ? M.get(M.active()) : null;
       if (act) {
         const st = M.state(act.id), sec = secOf(act.section);
-        wrap.appendChild(U.callout(st.result ? 'good' : 'note', h('div', { class: 'row' }, h('span', { class: 'grow' }, (st.result ? 'Finished: ' : 'Under way: ') + act.title + (sec ? ' (' + sec.title + ')' : '') + '. ' + (st.result ? missionLine(st) : act.steps.length ? st.steps.filter(Boolean).length + ' of ' + act.steps.length + ' steps done.' : '')),
+        wrap.appendChild(U.callout(st.result ? 'good' : 'note', h('div', { class: 'row' }, h('span', { class: 'grow' }, (st.result ? 'Finished: ' : 'Under way: ') + act.title + (sec ? ' (' + sec.title + ')' : '') + '. ' + (st.result ? missionLine(st) + (act.steps.length && U.missionStepsTaken ? ' ' + U.missionStepsTaken(act, st) + '.' : '') : act.steps.length ? st.steps.filter(Boolean).length + ' of ' + act.steps.length + ' steps done.' : '')),
           h('a', { class: 'btn small primary', id: 'mh-resume', href: '#' + act.section + (act.preset ? '-' + act.preset : '') }, U.icon('arrow-right', { size: 16 }), st.result ? 'See the result' : 'Resume')), { title: 'Your mission', id: 'mh-active' }));
       } else if (M && BL.syllabus && BL.syllabus.suggestMission) {
         const sug = BL.syllabus.suggestMission(BL.role()), sec = sug ? secOf(sug.section) : null;

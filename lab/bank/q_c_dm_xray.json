@@ -526,6 +526,7 @@
    "(d) t = 40 000/(90 × 320 × 1.35) = 40 000/38 880 = 1.03 s."
   ],
   "ans": "(a) 7776 HU; (b) 197 760 HU, 65.9% of capacity; (c) 134 760 HU; (d) 1.03 s.",
+  "num": [{"label": "(a)", "v": "7776", "unit": "HU"}, {"label": "(b)", "v": "197 760", "unit": "HU"}, {"label": "(b)", "v": "65.9", "unit": "%"}, {"label": "(c)", "v": "134 760", "unit": "HU"}, {"label": "(d)", "v": "1.03", "unit": "s"}],
   "x": "A common mistake is to omit the waveform factor (1.35 here) or to treat the cooling rate as constant: real cooling is faster at high anode temperature, so the mean rate is an assumption and the thermal characteristic chart should be used."
  },
  {
@@ -542,6 +543,7 @@
    "(e) The second HVL is larger than the first and the homogeneity coefficient is below 1, so the beam is polyenergetic and hardens in the aluminium. Two first HVLs (6.49 mm) would give 25% if μ were constant, but the data give about 26.5%."
   ],
   "ans": "(a) 3.24 mm Al; (b) 3.55 mm Al; (c) 0.91; (d) 0.214 mm<sup>-1</sup>; (e) polyenergetic, hardening beam.",
+  "num": [{"label": "(a)", "v": "3.24", "unit": "mm"}, {"label": "(b)", "v": "3.55", "unit": "mm"}, {"label": "(c)", "v": "0.91", "unit": ""}, {"label": "(d)", "v": "0.214", "unit": "mm<sup>-1</sup>"}],
   "x": "Reading the HVL as a thickness for any 50% reduction, rather than the first one from the unfiltered beam, is a common error. The coefficient in (d) is an effective value, correct only for thicknesses near the first HVL."
  },
  {
@@ -559,6 +561,7 @@
    "(c) Output describes the beam leaving the tube. The receptor dose also depends on the transmission through the patient, which rises steeply with kVp, so a change in technique must be judged with the patient attenuation (or measured on a phantom), not with the output alone."
   ],
   "ans": "(a) 2133 µGy and 2880 µGy; (b) 2187 µGy, a ratio of 0.76; (c) the receptor dose depends on patient transmission as well.",
+  "num": [{"label": "(a)", "v": "2133", "unit": "µGy"}, {"label": "(a)", "v": "2880", "unit": "µGy"}, {"label": "(b)", "v": "2187", "unit": "µGy"}, {"label": "(b)", "v": "0.76", "unit": ""}],
   "x": "Applying the inverse-square factor the wrong way round (using 0.75<sup>2</sup>) and quoting the incident kerma as the ESAK are the two usual errors."
  },
  {
@@ -575,6 +578,7 @@
    "(e) mAs = 8 × 4.0 = 32 mAs, and the entrance dose rises by the same factor of 4."
   ],
   "ans": "(a) transmission 0.25, B = 4.0; (b) SPR 3 to 0.43, SF 0.75 to 0.30; (c) 0.25 to 0.70, K = 2.8; (d) 7.0; (e) 32 mAs.",
+  "num": [{"label": "(a)", "v": "0.25", "unit": ""}, {"label": "(a)", "v": "4.0", "unit": ""}, {"label": "(b)", "v": "3", "unit": ""}, {"label": "(b)", "v": "0.43", "unit": ""}, {"label": "(b)", "v": "0.75", "unit": ""}, {"label": "(b)", "v": "0.30", "unit": ""}, {"label": "(c)", "v": "0.25", "unit": ""}, {"label": "(c)", "v": "0.70", "unit": ""}, {"label": "(c)", "v": "2.8", "unit": ""}, {"label": "(d)", "v": "7.0", "unit": ""}, {"label": "(e)", "v": "32", "unit": "mAs"}],
   "x": "Do not quote the Bucky factor as the reciprocal of primary transmission only (1.43 here): it includes the transmitted scatter."
  },
  {
@@ -591,6 +595,7 @@
    "(e) The receptor kerma varies as 1/distance<sup>2</sup>: (100/150)<sup>2</sup> = 0.44, so the same mAs gives less than half the dose, and the mAs must be raised by 2.25 to compensate."
   ],
   "ans": "(a) M = 1.15, image 5.8 mm; (b) 0.15 mm; (c) 0.21 mm; (d) 0.09 mm and 0.18 mm; (e) 0.44.",
+  "num": [{"label": "(a)", "v": "1.15", "unit": ""}, {"label": "(a)", "v": "5.8", "unit": "mm"}, {"label": "(b)", "v": "0.15", "unit": "mm"}, {"label": "(c)", "v": "0.21", "unit": "mm"}, {"label": "(d)", "v": "0.09", "unit": "mm"}, {"label": "(d)", "v": "0.18", "unit": "mm"}, {"label": "(e)", "v": "0.44", "unit": ""}],
   "x": "When two blurs are comparable, improving one gives limited gain; here the receptor blur sets a floor of 0.15 mm."
  },
  {
@@ -606,6 +611,7 @@
    "(d) Quantum SNR varies as the square root of the kerma: √(500/800) = 0.79, so image 2 has about 21% lower SNR than the target."
   ],
   "ans": "(a) +1.94 and -2.04; (b) review technique for image 1, review noise for image 2; (c) 8.0 mAs and 10.1 mAs; (d) 0.79.",
+  "num": [{"label": "(a)", "v": "+1.94", "unit": ""}, {"label": "(a)", "v": "-2.04", "unit": ""}, {"label": "(c)", "v": "8.0", "unit": "mAs"}, {"label": "(c)", "v": "10.1", "unit": "mAs"}, {"label": "(d)", "v": "0.79", "unit": ""}],
   "x": "The DI says nothing about the patient dose: the mAs scaling assumes that the kVp, geometry, filtration and grid are unchanged."
  },
  {
@@ -622,6 +628,7 @@
    "If the noise were purely quantum, a fivefold fall in q would raise the NNPS fivefold, to 8.0 × 10<sup>-5</sup> mm<sup>2</sup>, and the DQE would stay at 0.53. The NNPS rose by 6.25 instead, because additive electronic noise does not fall with the exposure, so the DQE falls from 0.53 to 0.43: the detector is less efficient at low dose."
   ],
   "ans": "(a) 75 000 mm<sup>-2</sup>; (b) 0.53 and 0.23; (c) 40 000 and 17 500 mm<sup>-2</sup>; (d) 0.43, lower because of electronic noise.",
+  "num": [{"label": "(a)", "v": "75 000", "unit": "mm<sup>−2</sup>"}, {"label": "(b)", "v": "0.53", "unit": ""}, {"label": "(b)", "v": "0.23", "unit": ""}, {"label": "(c)", "v": "40 000", "unit": ""}, {"label": "(c)", "v": "17 500", "unit": "mm<sup>−2</sup>"}, {"label": "(d)", "v": "0.43", "unit": ""}],
   "x": "NNPS must be in mm<sup>2</sup> and q in photons per mm<sup>2</sup>; mixing mm and cm is the usual slip. The MTF is squared, not used directly."
  },
  {
@@ -637,6 +644,7 @@
    "(d) An out-of-date gain map leaves fixed patterns (for example residual line or grid-like structure and ghost patterns); they show up as residual non-uniformity in a flat image."
   ],
   "ans": "(a) 1279; (b) 5.6% high; (c) 1277; (d) residual fixed-pattern non-uniformity.",
+  "num": [{"label": "(a)", "v": "1279", "unit": ""}, {"label": "(b)", "v": "5.6", "unit": "%"}, {"label": "(c)", "v": "1277", "unit": ""}],
   "x": "Forgetting to subtract the dark image from the flat field before dividing changes the gain by several percent."
  }
 ]

@@ -183,6 +183,27 @@
     return { valid: true, ok: Math.abs(t.value - a.value) <= tol * (1 + 1e-9), tol: tol, value: t.value, expected: a.value };
   }
   Q.leadingNumber = leadingNumber; Q.numericCheck = numericCheck;
+  // One entry of a worked problem's `num` list { label, v, unit, tol?, tolWhy? }: v is the number as printed in the answer, so its quoted digits set the
+  // tolerance as above, unless the entry gives its own absolute tolerance `tol`.
+  function entryCheck(e, input) {
+    const a = e && typeof e.v === 'string' ? leadingNumber(e.v, false) : null;
+    if (!a) return null;
+    const t = leadingNumber(input, true);
+    if (!t) return { valid: false };
+    const tol = e.tol > 0 ? e.tol : Math.max(0.02 * Math.abs(a.value), a.unit);
+    return { valid: true, ok: Math.abs(t.value - a.value) <= tol * (1 + 1e-9), tol: tol, value: t.value, expected: a.value };
+  }
+  // The usable entries of an item's `num` list, or null when the item has none (then it behaves as before). An empty list (`numNone`) gives [].
+  const numEntries = q => (q && Array.isArray(q.num) ? q.num.filter(e => e && typeof e.v === 'string' && leadingNumber(e.v, false)) : null);
+  Q.entryCheck = entryCheck; Q.numEntries = numEntries;
+  // An unreadable number is reported beside its box: the box is marked invalid and points at the message; a good entry clears both.
+  const NUM_HELP = 'Type a number, for example 1.37 or 3.2 × 10^-5.';
+  function numFlag(box, msg, bad) {
+    if (bad) { box.setAttribute('aria-invalid', 'true'); if (msg && msg.id) box.setAttribute('aria-describedby', msg.id); }
+    else { box.removeAttribute('aria-invalid'); box.removeAttribute('aria-describedby'); }
+  }
+  const numMsg = () => [BL.ui.badge('Type a number', 'warn'), h('span', { class: 'small muted', text: ' ' + NUM_HELP })];
+  Q.numFlag = numFlag; Q.numMsg = numMsg;
 
   // ---------- statistics ----------
   function topicKeys() { const ix = index(); const s = new Set(BL.TOPICS.map(t => t[0])); for (const k of ix.byTopic.keys()) s.add(k); for (const m of BL.MODULES || []) for (const t of m.topics || []) s.add(t); return s; }
@@ -246,7 +267,7 @@
     if (drills.length) { let n = 0, ok = 0; for (const k of drills) { n += r.calc[k].n || 0; ok += r.calc[k].ok || 0; } L.push('', 'Calculation drills: ' + ok + ' right of ' + n + ' (' + pctText(ok, n) + ') across ' + drills.length + ' drill types.'); }
     if (r.papers.length) {
       L.push('', 'Timed papers and orals (most recent last)');
-      for (const p of r.papers.slice(-20)) { const pd = new Date(p.t); L.push('  ' + pd.getFullYear() + '-' + p2(pd.getMonth() + 1) + '-' + p2(pd.getDate()) + ' | ' + p.title + ' | ' + p.score + ' of ' + p.max + ' (' + pctText(p.score, p.max) + ')' + (p.secs ? ' | ' + Math.round(p.secs / 60) + ' min' : '')); }
+      for (const p of r.papers.slice(-20)) { const pd = new Date(p.t); L.push('  ' + pd.getFullYear() + '-' + p2(pd.getMonth() + 1) + '-' + p2(pd.getDate()) + ' | ' + p.title + ' | ' + p.score + ' of ' + p.max + ' (' + pctText(p.score, p.max) + ')' + (p.secs ? ' | ' + Math.round(p.secs / 60) + ' min' : '') + (p.tx === 0 ? ' | untimed' : p.tx ? ' | ' + p.tx + ' times the standard time' : '')); }
     }
     const fl = ix.all.filter(q => flagged(q, r)).map(q => q.id);
     if (fl.length) L.push('', 'Flagged items: ' + fl.join(', '));
@@ -277,6 +298,22 @@
     }
     const keys = shuffle(Array.from(groups.keys()), rf), out = [], used = new Set();
     let total = 0, progressed = true;
+    if (o.weights) {
+      // weighted: each step takes from the group furthest below its share of the target (o.weights: key -> share, adding to 1)
+      const got = {};
+      while (total < target) {
+        let pick = null, gap = -Infinity;
+        for (const k of keys) {
+          const list = groups.get(k), left = target - total, at = list.findIndex(q => !used.has(q.id) && mk(q) <= left);
+          if (at < 0) continue;
+          const g = (o.weights[k] || 0) * target - (got[k] || 0);
+          if (g > gap + 1e-9) { gap = g; pick = { k: k, at: at }; }
+        }
+        if (!pick) break;
+        const q = groups.get(pick.k).splice(pick.at, 1)[0]; used.add(q.id); out.push(q); total += mk(q); got[pick.k] = (got[pick.k] || 0) + mk(q);
+      }
+      progressed = false;
+    }
     while (total < target && progressed) {
       progressed = false;
       for (const k of keys) {
@@ -326,6 +363,109 @@
     return buildQuota(pool, ['O1', 'O2', 'O3', 'O4', 'O5'].map(g => ({ n: 2, test: q => abrOGroup(q) === g })), rf);
   }
   Q.buildOral = buildOral; Q.kaGroup = kaGroup; Q.abr1Group = abr1Group; Q.abr2Group = abr2Group; Q.abrOGroup = abrOGroup;
+
+  // ---------- papers of the diagnostic imaging and health physics pathways ----------
+  // The modules of these pathways carry no ACPSEM radiation oncology Key Areas in their `lo`, so their papers read the program's own plan of which
+  // curriculum items each module covers (BL.CURRICULA_PLAN) and the curricula themselves (BL.CURRICULA). A question belongs to the modules that list its
+  // topic; the plan items those modules carry for one curriculum put it in a group: the Key Area that holds the item (dimp_teap, the number before the
+  // first point of the outcome id), the ABR category (dimp_abr: M1 to M5 for Part 2, Q1 to Q5 for the oral) or the ABHP domain (hp_abhp: ABHP:1.4 is in
+  // Domain 1). Where items fall in several groups the group holding most of them wins, a tie going to the earlier one. A question whose modules carry no
+  // item of the curriculum is in no group and is left out. The names are the curriculum's own titles. Lengths, timings and the spread are this program's own.
+  const CIDX = new Map();
+  function curIndex(key) {
+    const c = (BL.CURRICULA || {})[key];
+    if (!c || !Array.isArray(c.areas)) return null;
+    const hit = CIDX.get(key);
+    if (hit && hit.cur === c) return hit;
+    const lo = new Map();
+    for (const a of c.areas) for (const t of a.topics || []) for (const l of t.los || []) if (l && l.id !== undefined) lo.set(String(l.id), { id: String(l.id), area: a, topic: t, spec: l.spec, exam: l.exam });
+    const e = { cur: c, lo: lo }; CIDX.set(key, e); return e;
+  }
+  let MT = null, MTref = null, MTlen = -1;
+  function modulesOfTopic(t) {
+    const mods = BL.MODULES || [];
+    if (!MT || MTref !== mods || MTlen !== mods.length) { MT = new Map(); for (const m of mods) for (const tp of (Array.isArray(m.topics) && m.topics.length ? m.topics : [m.id]).map(String)) { if (!MT.has(tp)) MT.set(tp, []); MT.get(tp).push(m.id); } MTref = mods; MTlen = mods.length; }
+    return MT.get(t) || [];
+  }
+  function planItems(topic, cur) {
+    const out = [], plan = BL.CURRICULA_PLAN || {};
+    for (const id of modulesOfTopic(topic)) { const p = plan[id]; if (p && Array.isArray(p[cur])) for (const x of p[cur]) out.push(String(x)); }
+    return out;
+  }
+  // The Stage C written lists, read from the framework's own text (exams.written): "DR: Topic 4.2, 4.6; Topic 5.1 (DR LOs); Topic 6.1 (except LO 6.1.2), 6.3; LO 8.1.2; ...
+  // KA 10 N/A. NM: ...". Topics have two numbers, outcomes three. Anything after "The Stage B" is not a list.
+  function stageCLists(text) {
+    const t = String(text || '').replace(/The Stage B[\s\S]*$/, ''), d = t.search(/\bDR:/), n = t.search(/\bNM:/);
+    if (d < 0 || n < 0) return null;
+    const parse = str => {
+      const not = [], rest = str.replace(/except LO\s+(\d+\.\d+\.\d+)/g, (m, x) => { not.push(x); return ''; }), ids = rest.match(/\d+\.\d+(?:\.\d+)?/g) || [];
+      return { topics: ids.filter(x => x.split('.').length === 2), los: ids.filter(x => x.split('.').length === 3), not: not };
+    };
+    return { DR: parse(d < n ? t.slice(d, n) : t.slice(d)), NM: parse(n < d ? t.slice(n, d) : t.slice(n)) };
+  }
+  const kaLabel = a => String(a.id).replace(/^KA\s*/i, 'Key Area ') + ' ' + a.title;
+  const PD = new Map();
+  function pathwayPapers(role) {
+    if (role !== 'dimp' && role !== 'hp') return [];
+    const ix = index(), hit = PD.get(role);
+    if (hit && hit.ref === ix.ref && hit.len === ix.len && hit.cur === BL.CURRICULA && hit.mods === (BL.MODULES || []).length) return hit.defs;
+    const serves = t => !BL.syllabus || !BL.syllabus.topicServes || BL.syllabus.topicServes(t, role);
+    const mk = o => {
+      const cx = curIndex(o.cur); if (!cx) return null;
+      const cands = o.candidates(cx), pos = new Map(cands.map((g, i) => [g.key, i])), memo = new Map();
+      const group = q => {
+        if (memo.has(q.id)) return memo.get(q.id);
+        const n = new Map();
+        for (const id of planItems(q.t, o.cur)) { const l = cx.lo.get(id), k = l ? o.pick(l) : null; if (k !== null && k !== undefined && pos.has(k)) n.set(k, (n.get(k) || 0) + 1); }
+        let best = null;
+        for (const [k, c] of n) if (best === null || c > n.get(best) || (c === n.get(best) && pos.get(k) < pos.get(best))) best = k;
+        memo.set(q.id, best); return best;
+      };
+      // only a heading some question of the pathway reaches is named: a paper never names a group it cannot fill
+      const reach = new Set();
+      for (const q of ix.all) if ((o.kind === 'mcq') === (kindOf(q) === 'mcq') && serves(q.t)) { const g = group(q); if (g !== null) reach.add(g); }
+      const groups = cands.filter(g => reach.has(g.key)), names = new Map(groups.map(g => [g.key, g.name]));
+      const wsum = groups.reduce((a, g) => a + (g.w || 0), 0), weights = wsum > 0 ? {} : null;
+      if (weights) for (const g of groups) weights[g.key] = (g.w || 0) / wsum;
+      const order = k => (pos.has(k) ? pos.get(k) : 99);
+      return { id: o.id, role: role, kind: o.kind, title: o.title, cur: o.cur, groups: groups, group: group, groupName: k => (names.has(k) ? names.get(k) : 'Other'), order: order, weights: weights, groupLabel: o.groupLabel };
+    };
+    const defs = [];
+    const add = o => { const d = mk(o); if (d && d.groups.length) defs.push(d); };
+    if (role === 'dimp') {
+      const tc = (BL.CURRICULA || {}).dimp_teap, lists = stageCLists(tc && tc.exams && tc.exams.written);
+      const areaKeys = (cx, pred) => cx.cur.areas.filter(a => (a.topics || []).some(t => (t.los || []).some(l => pred(cx.lo.get(String(l.id)))))).map(a => ({ key: a.id, name: kaLabel(a) }));
+      // Stage A: the Key Areas flagged for the examination, and within them the outcomes flagged for it (Key Area 7 only in part: the specialty-specific outcomes are not on it)
+      const stageA = l => !!l && l.exam === true && l.area.exam === true;
+      add({ id: 'dimp-a', kind: 'mcq', cur: 'dimp_teap', title: 'ACPSEM DIMP-style Stage A block', candidates: cx => areaKeys(cx, stageA), pick: l => (stageA(l) ? l.area.id : null), groupLabel: 'By Key Area' });
+      add({ id: 'dimp-abr2', kind: 'mcq', cur: 'dimp_abr', title: 'ABR DMP-style Part 2 block', candidates: cx => { const a = cx.cur.areas.find(x => /^Part 2/.test(x.id)); return a ? a.topics.map(t => ({ key: t.id, name: t.id + ' ' + t.title })) : []; }, pick: l => (/^Part 2/.test(l.area.id) ? l.topic.id : null) });
+      const onList = spec => l => {
+        if (!lists || !l || l.spec === (spec === 'DR' ? 'NM' : 'DR')) return false;
+        const S = lists[spec], topic = l.id.split('.').slice(0, 2).join('.');
+        return S.not.indexOf(l.id) < 0 && (S.topics.indexOf(topic) >= 0 || S.los.indexOf(l.id) >= 0);
+      };
+      for (const [spec, label] of [['DR', 'radiography list'], ['NM', 'nuclear medicine list']]) {
+        const on = onList(spec);
+        add({ id: spec === 'DR' ? 'dimp-dr' : 'dimp-nm', kind: 'written', cur: 'dimp_teap', title: 'ACPSEM DIMP-style Stage C written paper (' + label + ')', candidates: cx => areaKeys(cx, on), pick: l => (on(l) ? l.area.id : null), groupLabel: 'By Key Area' });
+      }
+      add({ id: 'dimp-oral', kind: 'oral', cur: 'dimp_abr', title: 'ABR DMP-style oral', candidates: cx => { const a = cx.cur.areas.find(x => /^Oral/.test(x.id)); return a ? a.topics.map(t => ({ key: t.id, name: t.id + ' ' + t.title })) : []; }, pick: l => (/^Oral/.test(l.area.id) ? l.topic.id : null), groupLabel: 'By category' });
+    } else {
+      const doms = cx => cx.cur.areas.filter(a => typeof a.pct === 'number').map(a => ({ key: a.id, name: a.id + ' ' + a.title, w: a.pct / 100 }));
+      const dom = l => (typeof l.area.pct === 'number' ? l.area.id : null);
+      add({ id: 'hp-1', kind: 'mcq', cur: 'hp_abhp', title: 'ABHP Part I-style block', candidates: doms, pick: dom });
+      add({ id: 'hp-2', kind: 'written', cur: 'hp_abhp', title: 'ABHP Part II-style written paper', candidates: doms, pick: dom, groupLabel: 'By domain' });
+    }
+    PD.set(role, { ref: ix.ref, len: ix.len, cur: BL.CURRICULA, mods: (BL.MODULES || []).length, defs: defs });
+    return defs;
+  }
+  // A pathway paper from a pool of the right kind: o.marks (the size), o.rng. Multiple choice counts a question as a mark; an oral takes two prompts from each category.
+  function buildPathwayPaper(def, pool, o) {
+    o = o || {};
+    // an oral is never topped up from outside its categories: if a category cannot be filled the oral is short
+    if (def.kind === 'oral') { const r = buildQuota(pool.filter(q => def.group(q) !== null && def.group(q) !== undefined), def.groups.map(g => ({ n: 2, test: q => def.group(q) === g.key })), o.rng); return { items: r.items, marks: 0, short: def.groups.length * 2 - r.items.length }; }
+    return buildPaper(pool, { marks: o.marks, group: def.group, rng: o.rng, markOf: def.kind === 'mcq' ? () => 1 : undefined, weights: def.weights, order: def.order });
+  }
+  Q.pathwayPapers = pathwayPapers; Q.buildPathwayPaper = buildPathwayPaper;
 
   // ---------- drawing a practice set ----------
   // Favours items due for review, last answered wrong, or never tried.
@@ -415,6 +555,8 @@
     @media (max-width: 960px) { .qz-res { grid-template-columns: minmax(0, 1fr); } }
     .qz-score { font-family: var(--font-m); font-weight: 500; font-variant-numeric: tabular-nums; }
     .qz-wp .step { margin-top: 0; }
+    .qz-num-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px var(--sp-4); }
+    .qz-nv { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 36px; font-size: var(--t-s); }
     .qz-wp .steps { gap: 10px; }
     /* the streak in a practice set, rapid fire, and what moved at the end of a set */
     .qz-streak { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 12px 2px 9px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface); color: var(--ink-2); font-family: var(--font-d); font-weight: 600; font-size: 13.5px; letter-spacing: .02em; white-space: nowrap; }
@@ -447,8 +589,14 @@
     return new Set(off);
   }
   const saveOff = s => BL.store.set('quizOff', Array.from(s));
-  const optsOf = () => Object.assign({ level: 2, marks: 60, size: 40, think: 60 }, BL.store.get('quizOpts', {}));
+  const optsOf = () => Object.assign({ level: 2, marks: 60, size: 40, think: 60, time: 1 }, BL.store.get('quizOpts', {}));
   const saveOpt = (k, v) => { const o = optsOf(); o[k] = v; BL.store.set('quizOpts', o); };
+  // The time choice (WCAG 2.2.1): standard, 1.25 times, 1.5 times, or untimed (0). It applies to every timed paper and to the think time of an oral.
+  const TIME_ITEMS = [[1, 'Standard'], [1.25, '1.25 times'], [1.5, '1.5 times'], [0, 'Untimed']];
+  const timeOpt = () => { const t = Number(optsOf().time); return t === 0 || t === 1.25 || t === 1.5 ? t : 1; };
+  // minutes allowed for a standard length of `std` minutes under factor f (null when untimed); whole minutes, rounded up
+  const minutesFor = (std, f) => (f === 0 ? null : Math.ceil(std * f - 1e-9));
+  const timeText = (f, minutes) => (f === 0 ? 'untimed' : f === 1 ? 'standard (' + minutes + ' minutes)' : f + ' times the standard time (' + minutes + ' minutes)');
   const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
   // ---------- views ----------
@@ -549,41 +697,93 @@
         btn('go-dash', 'Dashboard', '', () => dashboardView(wrap), 'chart'),
         btn('go-export', 'Export the record', '', () => exportView(wrap), 'download'))], { id: 'quiz-review' }));
 
-    // papers
+    // papers: the chosen pathway's own (every pathway's when "show everything" is on or none is chosen)
+    const pathOnly = !!(BL.role() && !BL.showAll()), showRole = r => !pathOnly || BL.role() === r;
     const kaPool = ix.all.filter(q => kindOf(q) !== 'mcq' && !gone(q.t) && kaGroup(q) !== null);
     const paperBox = (title, id, ...kids) => BL.ui.disclosure(title, h('div', { class: 'qz-paper' }, kids), { id: id });
-    const papers = BL.ui.panel('Timed papers and orals, in the style of the examinations', [
-      h('p', { class: 'muted', text: 'Timed, with no feedback until the end. Each is practice in the style of an examination described in the ACPSEM and ABR documents, drawn from this program’s questions and the topics ticked. They are not official papers.' }),
+    const timeNow = () => timeOpt();
+    const exTime = (std, f) => { const mn = minutesFor(std, f); return { minutes: mn, tx: f, timeText: timeText(f, mn) }; };
+    const boxes = [];
+    if (showRole('romp')) boxes.push(
       paperBox('ACPSEM-style written paper', 'quiz-paper-1', segc('quiz-marks', [[30, '30'], [60, '60'], [100, '100']], opts.marks, v => saveOpt('marks', v), 'Paper size, in marks (1.5 minutes a mark)'),
         h('p', { class: 'small muted', text: 'Written questions and worked problems from the Key Areas the ACPSEM written examinations cover (2, 3, 4, 5, 6, 7 and 9), spread across them, with marks. Self-marked against marking points.' }),
         h('div', { class: 'row' }, btn('go-paper-acpsem', 'Start the written paper', '', () => {
           if (!kaPool.length) return BL.toast('No written questions or worked problems in the Key Areas covered, in the topics ticked.');
-          const m = optsOf().marks, b = buildPaper(kaPool, { marks: m, group: kaGroup });
-          writtenExam(wrap, { title: 'ACPSEM-style written paper', items: b.items, minutes: Math.ceil(m * 1.5), group: kaGroup, groupName: g => 'Key Area ' + g + ' ' + (KA_NAME[g] || ''), kind: 'acpsem' });
+          const m = optsOf().marks, b = buildPaper(kaPool, { marks: m, group: kaGroup }), t = exTime(m * 1.5, timeNow());
+          writtenExam(wrap, Object.assign({ title: 'ACPSEM-style written paper', items: b.items, group: kaGroup, groupName: g => 'Key Area ' + g + ' ' + (KA_NAME[g] || ''), kind: 'acpsem' }, t));
         }, 'play'))),
       paperBox('ABR-style multiple-choice blocks', 'quiz-paper-2', segc('quiz-size', [[20, '20'], [40, '40'], [60, '60']], opts.size, v => saveOpt('size', v), 'Block size, in questions (1.5 minutes each)'),
         h('p', { class: 'small muted', text: 'ABR Part 1-style and Part 2-style: blocks of multiple-choice questions spread across content areas, no feedback until the end, then a breakdown by content area, topic and level. The content areas are this program’s approximate mapping of its topics onto the ABR content headings.' }),
         h('div', { class: 'row' }, btn('go-paper-abr1', 'Part 1-style block', '', () => mcqBlock('abr1'), 'play'), btn('go-paper-abr2', 'Part 2-style block', '', () => mcqBlock('abr2'), 'play'), btn('go-paper', 'Mixed block (all areas)', '', () => mcqBlock('mixed')))),
       paperBox('Oral-style prompts', 'quiz-paper-3', segc('quiz-think', [[30, '30'], [60, '60'], [120, '120']], opts.think, v => saveOpt('think', v), 'Think time before the marking points, in seconds'),
         h('p', { class: 'small muted', text: 'A written prompt as an examiner would ask it, time to think, then the marking points as a checklist. ACPSEM-style: ten prompts, two each from Key Areas 2, 3, 4 and 5 and two from Key Areas 6, 9 or 7 (CT only), as the ACPSEM handbook describes its oral examination. ABR-style: ten prompts over five categories.' }),
-        h('div', { class: 'row' }, btn('go-oral-acpsem', 'ACPSEM-style oral', '', () => oralStart('acpsem'), 'play'), btn('go-oral-abr', 'ABR-style oral', '', () => oralStart('abr'), 'play')))], { id: 'quiz-papers' });
+        h('div', { class: 'row' }, btn('go-oral-acpsem', 'ACPSEM-style oral', '', () => oralStart('acpsem'), 'play'), btn('go-oral-abr', 'ABR-style oral', '', () => oralStart('abr'), 'play'))));
+    // diagnostic imaging and health physics: each paper is built only for an examination the curriculum data describes
+    const dDefs = showRole('dimp') ? pathwayPapers('dimp') : [], hDefs = showRole('hp') ? pathwayPapers('hp') : [];
+    const dOf = (list, id) => list.find(d => d.id === id);
+    const sizeSeg = (id, v) => segc(id, [[20, '20'], [40, '40'], [60, '60']], opts.size, x => saveOpt('size', x), 'Block size, in questions (1.5 minutes each)');
+    const marksSeg = id => segc(id, [[30, '30'], [60, '60'], [100, '100']], opts.marks, x => saveOpt('marks', x), 'Paper size, in marks (1.5 minutes a mark)');
+    const goBtn = (d, id, text) => (d ? btn(id, text, '', () => pathStart(d), 'play') : null);
+    if (dDefs.length) {
+      const a = dOf(dDefs, 'dimp-a'), p2 = dOf(dDefs, 'dimp-abr2'), dr = dOf(dDefs, 'dimp-dr'), nm = dOf(dDefs, 'dimp-nm'), or = dOf(dDefs, 'dimp-oral');
+      if (a || p2) boxes.push(paperBox('Diagnostic imaging multiple-choice blocks', 'quiz-paper-d1', sizeSeg('quiz-size-dimp'),
+        h('p', { class: 'small muted', text: 'Multiple-choice questions spread over the content areas, no feedback until the end, then a breakdown by area, topic and level. The Stage A-style block uses the Key Areas the ACPSEM diagnostic imaging framework lists for its Stage A examination (Key Areas 1 to 3, and the outcomes of Key Area 7 that are not specific to one specialty); the ABR block uses the five Part 2 diagnostic medical physics content headings. Each question’s area comes from the syllabus module it belongs to, through this program’s own mapping of modules onto the curriculum.' }),
+        h('div', { class: 'row' }, goBtn(a, 'go-paper-dimp-a', 'Stage A-style block'), goBtn(p2, 'go-paper-dimp-abr2', 'ABR Part 2-style block'))));
+      if (dr || nm) boxes.push(paperBox('Diagnostic imaging written paper (Stage C style)', 'quiz-paper-d2', marksSeg('quiz-marks-dimp'),
+        h('p', { class: 'small muted', text: 'Written questions and worked problems from the Key Areas on the framework’s Stage C written list for the specialty you choose: radiography (DR) or nuclear medicine (NM). Outcomes marked for the other specialty are left out. Self-marked against marking points. There is no Stage B paper: the framework does not print the scope of its Stage B written examination.' }),
+        h('div', { class: 'row' }, goBtn(dr, 'go-paper-dimp-dr', 'Radiography list'), goBtn(nm, 'go-paper-dimp-nm', 'Nuclear medicine list'))));
+      if (or) boxes.push(paperBox('Diagnostic imaging oral-style prompts', 'quiz-paper-d3', segc('quiz-think-dimp', [[30, '30'], [60, '60'], [120, '120']], opts.think, v => saveOpt('think', v), 'Think time before the marking points, in seconds'),
+        h('p', { class: 'small muted', text: 'Ten written prompts, two from each of the five oral categories of the ABR diagnostic medical physics guide, with time to think and then the marking points as a checklist.' }),
+        h('div', { class: 'row' }, goBtn(or, 'go-oral-dimp', 'ABR DMP-style oral'))));
+    }
+    if (hDefs.length) {
+      const h1 = dOf(hDefs, 'hp-1'), h2 = dOf(hDefs, 'hp-2'), pc = d => d.groups.map(g => Math.round(100 * (g.w || 0))).join(', ');
+      if (h1) boxes.push(paperBox('Health physics multiple-choice block (Part I style)', 'quiz-paper-h1', sizeSeg('quiz-size-hp'),
+        h('p', { class: 'small muted', text: 'Multiple-choice questions over the ' + h1.groups.length + ' domains of practice in the ABHP examination guide, in the proportions the guide prints for its topics (' + pc(h1) + ' per cent). No feedback until the end, then a breakdown by domain, topic and level. Each question’s domain comes from its syllabus module, through this program’s own mapping.' }),
+        h('div', { class: 'row' }, goBtn(h1, 'go-paper-hp-1', 'Part I-style block'))));
+      if (h2) boxes.push(paperBox('Health physics written paper (Part II style)', 'quiz-paper-h2', marksSeg('quiz-marks-hp'),
+        h('p', { class: 'small muted', text: 'Written questions and worked problems over the same domains in the same proportions, as the guide says Part II questions are selected. Part II has a core and a specialty section; this program does not model them. Self-marked against marking points.' }),
+        h('div', { class: 'row' }, goBtn(h2, 'go-paper-hp-2', 'Part II-style paper'))));
+    }
+    const kinds = [showRole('romp') ? 'the ACPSEM and ABR' : null, dDefs.length ? 'the ACPSEM diagnostic imaging and ABR diagnostic medical physics' : null, hDefs.length ? 'the ABHP' : null].filter(Boolean);
+    const papers = BL.ui.panel('Timed papers and orals, in the style of the examinations', [
+      h('p', { class: 'muted', text: 'Timed, with no feedback until the end. Each is practice in the style of an examination described in ' + kinds.join(', ') + ' documents, drawn from this program’s questions and the topics ticked. They are not official papers. Lengths, timings and the spread over content areas are this program’s own choices.' }),
+      segc('quiz-timex', TIME_ITEMS, timeNow(), v => saveOpt('time', Number(v)), 'Time allowed (standard is 1.5 minutes a mark or question)'),
+      ...boxes], { id: 'quiz-papers' });
     left.appendChild(papers);
 
+    function pathStart(def) {
+      const o = optsOf(), f = timeNow(), pool = poolOf().filter(q => (def.kind === 'mcq') === (kindOf(q) === 'mcq'));
+      if (def.kind === 'mcq') {
+        const b = buildPathwayPaper(def, pool, { marks: o.size });
+        if (!b.items.length) return BL.toast('No multiple-choice questions in the topics ticked for that block.');
+        return mcqExam(wrap, Object.assign({ title: def.title, items: b.items, group: def.group, groupName: def.groupName, kind: def.id }, exTime(b.items.length * 1.5, f)));
+      }
+      if (def.kind === 'written') {
+        const b = buildPathwayPaper(def, pool, { marks: o.marks });
+        if (!b.items.length) return BL.toast('No written questions or worked problems for that paper in the topics ticked.');
+        return writtenExam(wrap, Object.assign({ title: def.title, items: b.items, group: def.group, groupName: def.groupName, groupLabel: def.groupLabel, kind: def.id }, exTime(o.marks * 1.5, f)));
+      }
+      const b = buildPathwayPaper(def, pool, {});
+      if (!b.items.length) return BL.toast('No written questions or worked problems in the topics ticked.');
+      oral(wrap, { short: b.short, title: def.title, items: b.items, think: f === 0 ? null : Math.ceil(o.think * f - 1e-9), group: def.group, groupName: def.groupName, groupLabel: def.groupLabel, kind: def.id, tx: f, timeText: f === 0 ? 'untimed' : f === 1 ? 'standard (' + o.think + ' seconds to think)' : f + ' times the standard think time (' + Math.ceil(o.think * f - 1e-9) + ' seconds)' });
+    }
     function mcqBlock(style) {
-      const o = optsOf(), mc = poolOf('mcq');
+      const o = optsOf(), mc = poolOf('mcq'), f = timeNow();
       const grp = style === 'abr1' ? abr1Group : style === 'abr2' ? abr2Group : q => topicInfo(q.t).area;
       const names = style === 'abr1' ? ABR1_NAME : style === 'abr2' ? ABR2_NAME : null;
       const b = buildPaper(mc, { marks: o.size, group: grp, markOf: () => 1 });
       if (!b.items.length) return BL.toast('No multiple-choice questions in the topics ticked for that block.');
       const title = style === 'abr1' ? 'ABR Part 1-style block' : style === 'abr2' ? 'ABR Part 2-style block' : 'Mixed block';
-      mcqExam(wrap, { title: title, items: b.items, minutes: Math.ceil(b.items.length * 1.5), group: grp, groupName: g => (names ? g + ' ' + (names[g] || '') : areaName(g)), kind: style });
+      mcqExam(wrap, Object.assign({ title: title, items: b.items, group: grp, groupName: g => (names ? g + ' ' + (names[g] || '') : areaName(g)), kind: style }, exTime(b.items.length * 1.5, f)));
     }
     function oralStart(style) {
-      const pool = ix.all.filter(q => kindOf(q) !== 'mcq' && !gone(q.t));
+      const pool = ix.all.filter(q => kindOf(q) !== 'mcq' && !gone(q.t)), o = optsOf(), f = timeNow();
       const b = buildOral(pool, style);
       if (!b.items.length) return BL.toast('No written questions or worked problems in the topics ticked.');
       const grp = style === 'acpsem' ? kaGroup : abrOGroup, nm = style === 'acpsem' ? (g => (g === null ? 'Other' : 'Key Area ' + g + ' ' + (KA_NAME[g] || ''))) : (g => (g ? g + ' ' + (ABRO_NAME[g] || '') : 'Other'));
-      oral(wrap, { title: style === 'acpsem' ? 'ACPSEM-style oral' : 'ABR-style oral', items: b.items, think: optsOf().think, group: grp, groupName: nm, kind: 'oral-' + style });
+      const think = f === 0 ? null : Math.ceil(o.think * f - 1e-9);
+      oral(wrap, { title: style === 'acpsem' ? 'ACPSEM-style oral' : 'ABR-style oral', items: b.items, think: think, group: grp, groupName: nm, kind: 'oral-' + style, tx: f, timeText: f === 0 ? 'untimed' : f === 1 ? 'standard (' + o.think + ' seconds to think)' : f + ' times the standard think time (' + think + ' seconds)' });
     }
 
     // topics, by area
@@ -591,7 +791,7 @@
     left.appendChild(right);
     // the missions of this page and the limits come last: a quiet footer, not a stack of notices above the work
     const strip = BL.ui.missionStrip ? BL.ui.missionStrip('questions') : null; if (strip) left.appendChild(strip);
-    left.appendChild(h('p', { class: 'small muted', id: 'quiz-limits', text: 'Limits: the papers here are practice in the style of the ACPSEM and ABR examinations, built from this program’s own questions. They are not official papers, they do not predict a result, and their length and timing are this program’s own choices. You mark your own written work. ' + ix.mcq.length + ' questions are multiple choice with explanations, ' + nSa + ' are written answers with marking points and ' + nWp + ' are worked problems with step-by-step solutions.' }));
+    left.appendChild(h('p', { class: 'small muted', id: 'quiz-limits', text: 'Limits: the papers here are practice in the style of the ACPSEM, ABR and ABHP examinations, built from this program’s own questions. They are not official papers, they do not predict a result, and their length and timing are this program’s own choices. You mark your own written work. ' + ix.mcq.length + ' questions are multiple choice with explanations, ' + nSa + ' are written answers with marking points and ' + nWp + ' are worked problems with step-by-step solutions.' }));
   }
 
   function topicPanel(wrap, off, st, withItems, ix, nHidden) {
@@ -678,24 +878,46 @@
     cavity: ['chamber', 'the chamber lab'], refdos: ['chamber', 'the chamber lab'], linac: ['linac', 'the linac'], xbeam: ['bench-pdd', 'the depth-dose bench'], ebeam: ['bench-edepth', 'the electron bench'],
     proton: ['bench-bragg', 'the Bragg peak bench'], mrl: ['bench-ere', 'the electron return effect'], shield: ['bench-tvl', 'the barrier bench'], mc: ['chamber', 'the Fano test in the chamber lab'] };
 
-  // A worked problem: stem, optional numeric answer, steps revealed one at a time, then a self-mark.
+  // A worked problem: stem, optional numeric answers, steps revealed one at a time, then a self-mark.
+  // With a `num` list there is one box per final number; "Got it" waits until each is right in this attempt ("Partly" and "Not yet" never wait).
+  // Without one, an answer that begins with a number gets the one optional box, as before.
   function renderWP(q, host, done) {
-    const hasNum = !!leadingNumber(q.ans, false), steps = q.steps;
-    let shown = 0;
+    const ents = numEntries(q), single = !ents && !!leadingNumber(q.ans, false), steps = q.steps, right = ents ? ents.map(() => false) : [];
+    let shown = 0, gotBtn = null;
+    const locked = () => right.some(x => !x);
+    const lock = () => { if (gotBtn) { gotBtn.disabled = locked(); const hint = BL.$('wp-lock-hint'); if (hint) hint.hidden = !locked(); } };
     host.appendChild(h('p', { class: 'q-stem', html: q.q }));
     host.appendChild(h('textarea', { class: 'input', id: 'wp-work', rows: '5', placeholder: 'Work it out on paper, or here if you like. Nothing you type leaves this page.', 'aria-label': 'Your working' }));
-    let numBox = null; const verdict = h('div', { id: 'wp-verdict' });
-    if (hasNum) {
-      numBox = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: 'wp-answer', autocomplete: 'off', style: 'max-width:200px', 'aria-label': 'Your final numerical answer' });
+    if (single) {
+      const numBox = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: 'wp-answer', autocomplete: 'off', style: 'max-width:200px', 'aria-label': 'Your final numerical answer' }), verdict = h('div', { id: 'wp-verdict', role: 'status' });
+      numBox.addEventListener('input', () => numFlag(numBox, verdict, false));
       host.appendChild(h('div', { class: 'row' }, h('div', { class: 'field' }, h('label', { for: 'wp-answer', text: 'Final answer, number only (optional)' }), numBox), btn('wp-check', 'Check my number', 'small', () => {
         const c = numericCheck(q.ans, numBox.value);
         BL.clear(verdict);
-        if (!c || !c.valid) { verdict.appendChild(BL.ui.badge('Type a number', 'warn')); announce('Type a number'); return; }
+        if (!c || !c.valid) { numFlag(numBox, verdict, true); verdict.appendChild(h('span', null, numMsg())); return; }
+        numFlag(numBox, verdict, false);
         verdict.appendChild(BL.ui.badge(c.ok ? 'Matches the quoted answer' : 'Does not match the quoted answer', c.ok ? 'good' : 'bad'));
-        announce(c.ok ? 'Your number matches the quoted answer' : 'Your number does not match the quoted answer');
         verdict.appendChild(h('span', { class: 'small muted', text: ' Accepted within 2% or the last quoted digit, in the units of the solution.' }));
       })));
       host.appendChild(verdict);
+    } else if (ents && ents.length) {
+      const boxes = [], verdicts = [];
+      ents.forEach((e, k) => {
+        const box = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: 'wp-num-' + k, autocomplete: 'off', style: 'max-width:200px', 'aria-label': (e.label ? 'Answer ' + e.label : 'Final answer') + (e.unit ? ', in ' + stripTags(e.unit) : '') }), vd = h('div', { id: 'wp-verdict-' + k, role: 'status', class: 'qz-nv' });
+        box.addEventListener('input', () => { right[k] = false; numFlag(box, vd, false); BL.clear(vd); lock(); });
+        boxes.push(box); verdicts.push(vd);
+        host.appendChild(h('div', { class: 'qz-num-row' }, h('div', { class: 'field' }, h('label', { for: 'wp-num-' + k, text: e.label ? 'Answer ' + e.label : 'Final answer' }), h('div', { class: 'input-unit', style: 'max-width:300px' }, box, e.unit ? h('span', { html: e.unit }) : null)), vd));
+      });
+      host.appendChild(h('div', { class: 'row' }, btn('wp-check', ents.length > 1 ? 'Check my numbers' : 'Check my number', 'small', () => {
+        ents.forEach((e, k) => {
+          const c = entryCheck(e, boxes[k].value), vd = verdicts[k];
+          BL.clear(vd);
+          if (!c || !c.valid) { right[k] = false; numFlag(boxes[k], vd, true); vd.appendChild(h('span', null, numMsg())); return; }
+          numFlag(boxes[k], vd, false); right[k] = c.ok;
+          vd.appendChild(BL.ui.badge(c.ok ? 'Matches the quoted answer' : 'Does not match the quoted answer', c.ok ? 'good' : 'bad'));
+        });
+        lock();
+      }), h('span', { class: 'small muted', text: 'Each number is accepted within 2% or the last quoted digit, in the units shown.' })));
     }
     const list = h('div', { class: 'steps', id: 'wp-steps' }), after = h('div', { class: 'stack', hidden: true });
     host.appendChild(list);
@@ -709,9 +931,13 @@
         after.appendChild(callout2('Answer', q.ans));
         if (q.x) after.appendChild(h('div', { class: 'explain' }, h('div', { class: 'legend', text: 'Notes and common mistakes' }), h('p', { class: 'prose', html: q.x })));
         after.appendChild(h('div', { class: 'legend', text: 'How did it go? Be honest: this is how the item is scheduled for review.' }));
-        const mk = (id, text, g, cls) => btn(id, text, cls, () => { for (const b of marks) b.disabled = true; done(g); });
-        const marks = [mk('wp-got', 'Got it', 2, 'primary'), mk('wp-part', 'Partly', 1), mk('wp-not', 'Not yet', 0)];
+        const marks = [];
+        const mk = (id, text, g, cls) => { const b = btn(id, text, cls, () => { if (b.disabled) return; for (const x of marks) x.disabled = true; done(g); }); marks.push(b); return b; };
+        mk('wp-got', 'Got it', 2, 'primary'); mk('wp-part', 'Partly', 1); mk('wp-not', 'Not yet', 0);
+        gotBtn = marks[0];
         after.appendChild(h('div', { class: 'row' }, marks));
+        if (right.length) after.appendChild(h('p', { class: 'small muted', id: 'wp-lock-hint', text: 'Check your numbers above, and get each one right, to use “Got it”. “Partly” and “Not yet” are always open.' }));
+        lock();
         after.hidden = false;
         announce('The whole solution is shown');
       } else nextBtn.textContent = 'Show step ' + (shown + 1) + ' of ' + steps.length;
@@ -884,13 +1110,22 @@
   }
 
   // ---------- timers ----------
+  // total: seconds to count down from, or null for an untimed paper, which counts up (onTick gets the time taken) and never ends by itself.
   function startClock(total, onTick, onEnd) {
-    let left = total;
-    const t = setInterval(() => { left -= Q.tickStep; onTick(Math.max(0, left)); if (left <= 0) { clearInterval(t); onEnd(); } }, Q.tickMs);
-    return { stop: () => clearInterval(t), left: () => left };
+    let left = total === null ? Infinity : total, used = 0;
+    const t = setInterval(() => {
+      used += Q.tickStep;
+      if (total === null) { onTick(used); return; }
+      left -= Q.tickStep; onTick(Math.max(0, left)); if (left <= 0) { clearInterval(t); onEnd(); }
+    }, Q.tickMs);
+    return { stop: () => clearInterval(t), left: () => left, used: () => used };
   }
-  function recordPaper(kind, title, score, max, secs) {
-    const r = rec(); r.papers.push({ t: Date.now(), kind: kind, title: title, score: score, max: max, secs: secs }); if (r.papers.length > 40) r.papers = r.papers.slice(-40); save(r);
+  const taken = (clk, total) => (total === null ? clk.used() : total - Math.max(0, clk.left()));
+  // tx: the time choice used (a paper at standard time leaves it out, so older and standard records look the same)
+  function recordPaper(kind, title, score, max, secs, tx) {
+    const r = rec(), p = { t: Date.now(), kind: kind, title: title, score: score, max: max, secs: secs };
+    if (tx !== undefined && tx !== 1) p.tx = tx;
+    r.papers.push(p); if (r.papers.length > 40) r.papers = r.papers.slice(-40); save(r);
   }
   // The results page of a timed paper or oral: rows = [{ q, got, max }].
   // The results page of a timed paper or oral: rows = [{ q, got, max }].
@@ -899,7 +1134,8 @@
     const score = info.rows.reduce((a, x) => a + x.got, 0), max = info.rows.reduce((a, x) => a + x.max, 0), pc = max ? Math.round(100 * score / max) : 0;
     if (info.rows.length) mission('complete', 'questions-paper', { stars: pc >= 70 ? 3 : pc >= 50 ? 2 : 1, value: pc, unit: '%', note: info.title });
     wrap.appendChild(h('header', { class: 'pg-head' }, h('div', { class: 'pg-head-main' }, h('div', { class: 'wb-eyebrow legend', text: info.title }), h('h2', { class: 'pg-title', id: 'exam-score', text: score + ' of ' + max + (info.unit || ' marks') + ' (' + pc + '%)' }),
-      h('p', { class: 'pg-sub', text: 'Practice in the style of the examination, not an official paper' + (info.secs ? '; time used ' + mmss(info.secs) : '') + '. A percentage here does not predict a result.' }))));
+      h('p', { class: 'pg-sub', text: 'Practice in the style of the examination, not an official paper' + (info.secs ? '; time used ' + mmss(info.secs) : '') + '. ' + (info.timeText ? 'Time: ' + info.timeText + '. ' : '')
+        + (info.nums ? 'Numbers right: ' + info.nums.reduce((a, x) => a + x.k, 0) + ' of ' + info.nums.reduce((a, x) => a + x.n, 0) + ' (the marks are your own). ' : '') + 'A percentage here does not predict a result.' }))));
     wrap.appendChild(BL.ui.tiles([BL.ui.tile({ id: 'qz-e-score', label: 'Score', value: score + ' / ' + max }), BL.ui.tile({ id: 'qz-e-pct', label: 'Percentage', value: pc, unit: '%' }),
       BL.ui.tile({ id: 'qz-e-items', label: info.unit && /question/.test(info.unit) ? 'Questions' : 'Items', value: info.rows.length }), info.secs ? BL.ui.tile({ id: 'qz-e-time', label: 'Time used', value: mmss(info.secs), unit: 'min' }) : null].filter(Boolean)));
     const tab = (name, keyOf, labelOf, id) => {
@@ -915,6 +1151,7 @@
     if (info.group) side.push(tab(info.groupLabel || 'By content area', q => { const g = info.group(q); return g === null || g === undefined ? 'other' : g; }, g => (g === 'other' ? 'Other' : info.groupName(g)), 'exam-by-group'));
     side.push(tab('By topic', q => q.t, k => topicInfo(k).name, 'exam-by-topic'));
     if (info.levels) side.push(tab('By level', q => q.lv, k => LEVEL[k] || 'Unknown', 'exam-by-level'));
+    if (info.nums) side.push(BL.ui.panel('Numbers right', BL.ui.table({ id: 'exam-numbers', columns: [{ key: 'q', label: 'Question' }, { key: 'n', label: 'Numbers right', num: true }], rows: info.nums.map(x => ['Question ' + (x.j + 1), x.k + ' of ' + x.n]) }), { id: 'exam-numbers-panel' }));
     const missed = info.rows.filter(x => x.got < x.max).slice(0, 40);
     wrap.appendChild(h('div', { class: 'qz-res' }, h('div', { class: 'stack' }, h('div', { class: 'wb-eyebrow legend', text: missed.length ? 'Where marks were lost' : 'Full marks' }), missed.map(x => reviewCard(x.q, x.choice))),
       h('div', { class: 'stack' }, side, h('div', { class: 'row' }, btn('quiz-again', 'Back to the question menu', 'primary', () => menu(wrap)), btn('go-dash', 'Dashboard', '', () => dashboardView(wrap), 'chart')))));
@@ -925,11 +1162,11 @@
   function mcqExam(wrap, cfg) {
     stopAll(); Q.lastItems = cfg.items;
     const qs = cfg.items, n = qs.length, ans = new Array(n).fill(undefined), orders = qs.map(q => shuffle(range(q.o.length))), review = new Array(n).fill(false);
-    const total = cfg.minutes * 60;
+    const total = cfg.minutes === null || cfg.minutes === undefined ? null : cfg.minutes * 60;     // null: untimed
     let i = 0, finished = false, clk = null;
     const head = h('div', { class: 'qz-top' }), body = h('div', { class: 'card qz-card stack' }), nav = h('div', { class: 'quiz-nav', role: 'group', 'aria-label': 'Questions in this paper' }), foot = h('div', { class: 'qz-foot' });
     BL.clear(wrap); wrap.appendChild(head); wrap.appendChild(body); wrap.appendChild(foot); wrap.appendChild(nav);
-    const clock = h('b', { class: 'quiz-clock', id: 'paper-clock', text: mmss(total) }), lowSet = left => { if (clock.parentNode && clock.parentNode.classList) clock.parentNode.classList.toggle('low', left <= 60); };
+    const clock = h('b', { class: 'quiz-clock', id: 'paper-clock', text: mmss(total === null ? 0 : total) }), lowSet = left => { if (total !== null && clock.parentNode && clock.parentNode.classList) clock.parentNode.classList.toggle('low', left <= 60); };
     const onTick = left => { clock.textContent = mmss(left); lowSet(left); };
     clk = startClock(total, onTick, () => hand(true));
     cleanup = () => clk.stop();
@@ -941,7 +1178,7 @@
     function drawQ() {
       BL.clear(head); BL.clear(body); BL.clear(foot);
       head.appendChild(h('div', { class: 'grow' }, h('div', { class: 'wb-eyebrow legend', text: cfg.title }), h('h3', { text: 'Question ' + (i + 1) + ' of ' + n }), h('div', { class: 'small dim', text: cfg.groupName(cfg.group(qs[i])) })));
-      head.appendChild(h('div', { class: 'qz-clock', role: 'timer', 'aria-live': 'off' }, h('span', { class: 'small', text: 'Time left' }), clock)); lowSet(clk ? clk.left() : 999);
+      head.appendChild(h('div', { class: 'qz-clock', role: 'timer', 'aria-live': 'off' }, h('span', { class: 'small', text: total === null ? 'Time taken' : 'Time left' }), clock)); lowSet(clk ? clk.left() : 999);
       renderMcq(qs[i], body, { exam: true, order: orders[i], chosen: ans[i], onAnswer(ok, choice) { ans[i] = choice; drawNav(); } });
       const rv = h('input', { type: 'checkbox', id: 'paper-review' }); rv.checked = review[i]; rv.addEventListener('change', () => { review[i] = rv.checked; drawNav(); });
       foot.appendChild(btn('paper-prev', 'Previous', '', () => { i--; drawQ(); })); foot.lastChild.disabled = i === 0;
@@ -954,9 +1191,9 @@
     function hand(timeUp) {
       if (finished) return; finished = true; clk.stop();
       const rows = qs.map((q, j) => { const ok = ans[j] === q.a; if (ans[j] !== undefined) record(q, ok ? 2 : 0); return { q: q, got: ok ? 1 : 0, max: 1, choice: ans[j] }; });
-      const secs = total - Math.max(0, clk.left()), sc = rows.reduce((a, x) => a + x.got, 0);
-      recordPaper(cfg.kind, cfg.title, sc, n, secs);
-      examSummary(wrap, { title: cfg.title + (timeUp ? ' (time up)' : ''), rows: rows, secs: secs, unit: ' questions', group: cfg.group, groupName: cfg.groupName, levels: true });
+      const secs = taken(clk, total), sc = rows.reduce((a, x) => a + x.got, 0);
+      recordPaper(cfg.kind, cfg.title, sc, n, secs, cfg.tx);
+      examSummary(wrap, { title: cfg.title + (timeUp ? ' (time up)' : ''), rows: rows, secs: secs, unit: ' questions', group: cfg.group, groupName: cfg.groupName, levels: true, timeText: cfg.timeText });
     }
     drawQ();
   }
@@ -964,34 +1201,39 @@
   // ---------- a timed written paper, self-marked ----------
   function writtenExam(wrap, cfg) {
     stopAll(); Q.lastItems = cfg.items;
-    const qs = cfg.items, n = qs.length, total = cfg.minutes * 60, texts = qs.map(() => ({ text: '', num: '' }));
+    const qs = cfg.items, n = qs.length, total = cfg.minutes === null || cfg.minutes === undefined ? null : cfg.minutes * 60, texts = qs.map(() => ({ text: '', num: '', nums: [] }));
     if (!n) { BL.toast('Nothing to put in a paper.'); return menu(wrap); }
     let i = 0, finished = false, clk = null;
     const head = h('div', { class: 'qz-top' }), body = h('div', { class: 'card qz-card stack' }), nav = h('div', { class: 'quiz-nav', role: 'group', 'aria-label': 'Questions in this paper' }), foot = h('div', { class: 'qz-foot' });
     BL.clear(wrap); wrap.appendChild(head); wrap.appendChild(body); wrap.appendChild(foot); wrap.appendChild(nav);
-    const clock = h('b', { class: 'quiz-clock', id: 'paper-clock', text: mmss(total) }), lowSet = left => { if (clock.parentNode && clock.parentNode.classList) clock.parentNode.classList.toggle('low', left <= 60); };
+    const clock = h('b', { class: 'quiz-clock', id: 'paper-clock', text: mmss(total === null ? 0 : total) }), lowSet = left => { if (total !== null && clock.parentNode && clock.parentNode.classList) clock.parentNode.classList.toggle('low', left <= 60); };
     clk = startClock(total, left => { clock.textContent = mmss(left); lowSet(left); }, () => hand(true));
     cleanup = () => clk.stop();
     Q.active = { kind: cfg.kind, hand: () => hand(true), texts: texts };
     const sumMarks = qs.reduce((a, q) => a + marksOf(q), 0);
     function drawNav() {
       BL.clear(nav);
-      qs.forEach((q, j) => nav.appendChild(h('button', { class: 'btn small' + (j === i ? ' primary' : '') + (texts[j].text || texts[j].num ? ' has-answer' : ''), type: 'button', id: 'nav-' + j, text: String(j + 1), on: { click: () => { i = j; drawQ(); } } })));
+      qs.forEach((q, j) => nav.appendChild(h('button', { class: 'btn small' + (j === i ? ' primary' : '') + (texts[j].text || texts[j].num || texts[j].nums.some(Boolean) ? ' has-answer' : ''), type: 'button', id: 'nav-' + j, text: String(j + 1), on: { click: () => { i = j; drawQ(); } } })));
     }
     function drawQ() {
       const q = qs[i], k = kindOf(q);
       BL.clear(head); BL.clear(body); BL.clear(foot);
       head.appendChild(h('div', { class: 'grow' }, h('div', { class: 'wb-eyebrow legend', text: cfg.title + ' · ' + sumMarks + ' marks' }), h('h3', { text: 'Question ' + (i + 1) + ' of ' + n + ' · ' + marksOf(q) + ' marks' }), h('div', { class: 'small dim', text: cfg.groupName(cfg.group(q)) })));
-      head.appendChild(h('div', { class: 'qz-clock', role: 'timer', 'aria-live': 'off' }, h('span', { class: 'small', text: 'Time left' }), clock)); lowSet(clk ? clk.left() : 999);
+      head.appendChild(h('div', { class: 'qz-clock', role: 'timer', 'aria-live': 'off' }, h('span', { class: 'small', text: total === null ? 'Time taken' : 'Time left' }), clock)); lowSet(clk ? clk.left() : 999);
       body.appendChild(h('p', { class: 'q-stem', html: q.q }));
       const ta = h('textarea', { class: 'input', id: 'exam-text', rows: k === 'wp' ? '10' : '9', 'aria-label': 'Your answer', placeholder: k === 'wp' ? 'Show your working. Nothing you type leaves this page.' : 'Write your answer. About ' + (marksOf(q) * 20) + ' words. Nothing you type leaves this page.' });
       ta.value = texts[i].text; ta.addEventListener('input', () => { texts[i].text = ta.value; drawNav(); });
       body.appendChild(ta);
-      if (k === 'wp' && leadingNumber(q.ans, false)) {
-        const nb = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: 'exam-num', autocomplete: 'off', style: 'max-width:200px', 'aria-label': 'Final numerical answer' });
-        nb.value = texts[i].num; nb.addEventListener('input', () => { texts[i].num = nb.value; drawNav(); });
-        body.appendChild(h('div', { class: 'field' }, h('label', { for: 'exam-num', text: 'Final answer, number only (optional)' }), nb));
-      }
+      const ents = k === 'wp' ? numEntries(q) : null;
+      // a number that cannot be read is reported beside its box when the box is left; whether it is right is shown only after the paper
+      const numBox = (id, label, aria, value, set, unit) => {
+        const nb = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: id, autocomplete: 'off', style: 'max-width:200px', 'aria-label': aria }), msg = h('div', { id: id + '-msg', role: 'status', class: 'qz-nv' });
+        nb.value = value; nb.addEventListener('input', () => { set(nb.value); numFlag(nb, msg, false); BL.clear(msg); drawNav(); });
+        nb.addEventListener('change', () => { BL.clear(msg); if (nb.value.trim() && !leadingNumber(nb.value, true)) { numFlag(nb, msg, true); msg.appendChild(h('span', null, numMsg())); } else numFlag(nb, msg, false); });
+        return h('div', { class: 'qz-num-row' }, h('div', { class: 'field' }, h('label', { for: id, text: label }), unit ? h('div', { class: 'input-unit', style: 'max-width:300px' }, nb, h('span', { html: unit })) : nb), msg);
+      };
+      if (ents && ents.length) ents.forEach((e, kk) => body.appendChild(numBox('exam-num-' + kk, e.label ? 'Answer ' + e.label : 'Final answer', (e.label ? 'Answer ' + e.label : 'Final answer') + (e.unit ? ', in ' + stripTags(e.unit) : ''), texts[i].nums[kk] || '', v => { texts[i].nums[kk] = v; }, e.unit)));
+      else if (k === 'wp' && !ents && leadingNumber(q.ans, false)) body.appendChild(numBox('exam-num', 'Final answer, number only (optional)', 'Final numerical answer', texts[i].num, v => { texts[i].num = v; }));
       foot.appendChild(btn('paper-prev', 'Previous', '', () => { i--; drawQ(); })); foot.lastChild.disabled = i === 0;
       foot.appendChild(btn('paper-next', 'Next', '', () => { i++; drawQ(); })); foot.lastChild.disabled = i === n - 1;
       foot.appendChild(h('span', { class: 'grow' }));
@@ -1000,13 +1242,13 @@
     }
     function hand(timeUp) {
       if (finished) return; finished = true; clk.stop();
-      const secs = total - Math.max(0, clk.left());
+      const secs = taken(clk, total);
       markPhase(timeUp, secs);
     }
     // After the paper: the marking points and steps as checklists. The candidate marks; the total is added up here.
     function markPhase(timeUp, secs) {
       BL.clear(wrap);
-      const marks = qs.map(() => 0), totalEl = h('b', { class: 'num', id: 'exam-total', text: '0 / ' + sumMarks }), cards = [];
+      const marks = qs.map(() => 0), totalEl = h('b', { class: 'num', id: 'exam-total', text: '0 / ' + sumMarks }), cards = [], numRes = [];
       const upd = () => { totalEl.textContent = marks.reduce((a, b) => a + b, 0) + ' / ' + sumMarks; };
       wrap.appendChild(h('div', null, h('div', { class: 'wb-eyebrow legend', text: cfg.title + (timeUp ? ' (time up)' : '') }), h('h2', { class: 'pg-title', text: 'Mark your own paper' }),
         h('p', { class: 'pg-lead', text: 'Tick each marking point your answer earned; do not give yourself a point for something you only half said. For a worked problem, tick the steps your working reached; the marks are shared across the steps. In the style of a written examination, not an official paper.' })));
@@ -1017,8 +1259,22 @@
         const card = h('div', { class: 'quiz-mark stack' }, h('div', { class: 'row' }, h('span', { class: 'chip', text: 'Question ' + (j + 1) }), h('span', { class: 'chip', text: m + ' marks' }), h('span', { class: 'chip', text: topicInfo(q.t).name })),
           h('p', { class: 'q-stem', html: q.q }), h('div', { class: 'legend', text: 'What you wrote' }), h('div', { class: 'quiz-given', text: texts[j].text.trim() || '(nothing written)' }));
         if (k === 'wp') {
-          const c = leadingNumber(q.ans, false) && texts[j].num.trim() ? numericCheck(q.ans, texts[j].num) : null;
-          if (c && c.valid) card.appendChild(h('div', { class: 'row' }, BL.ui.badge(c.ok ? 'Your number matches the answer' : 'Your number does not match the answer', c.ok ? 'good' : 'bad'), h('span', { class: 'small muted', text: 'You entered ' + texts[j].num.trim() })));
+          const ents = numEntries(q);
+          if (ents && ents.length) {
+            // each number's verdict beside the steps; the marks below stay the candidate's own
+            let nOk = 0;
+            ents.forEach((e, kk) => {
+              const typed = String(texts[j].nums[kk] || '').trim(), c = typed ? entryCheck(e, typed) : null;
+              if (c && c.valid && c.ok) nOk++;
+              card.appendChild(h('div', { class: 'row', id: 'mk-num-' + j + '-' + kk }, h('span', { class: 'small' }, (e.label ? e.label + ' ' : '') + 'You entered ' + (typed ? typed + (e.unit ? ' ' : '') : 'nothing'), typed && e.unit ? h('span', { html: e.unit }) : null),
+                !typed ? BL.ui.badge('No number entered', 'warn') : !c || !c.valid ? BL.ui.badge('Not a number', 'warn') : BL.ui.badge(c.ok ? 'Matches the quoted answer' : 'Does not match the quoted answer', c.ok ? 'good' : 'bad')));
+            });
+            numRes.push({ j: j, k: nOk, n: ents.length });
+            card.appendChild(h('p', { class: 'small', id: 'mk-nums-' + j, text: 'Numbers right: ' + nOk + ' of ' + ents.length }));
+          } else {
+            const c = leadingNumber(q.ans, false) && texts[j].num.trim() ? numericCheck(q.ans, texts[j].num) : null;
+            if (c && c.valid) card.appendChild(h('div', { class: 'row' }, BL.ui.badge(c.ok ? 'Your number matches the answer' : 'Your number does not match the answer', c.ok ? 'good' : 'bad'), h('span', { class: 'small muted', text: 'You entered ' + texts[j].num.trim() })));
+          }
           card.appendChild(callout2('Answer', q.ans));
         }
         card.appendChild(h('div', { class: 'legend', text: k === 'sa' ? 'Marking points: tick those you made' : 'Steps of the solution: tick those your working reached' }));
@@ -1028,9 +1284,10 @@
         cards.push(card); wrap.appendChild(card);
       });
       wrap.appendChild(h('div', { class: 'row card pad', style: 'position:sticky;bottom:12px;max-width:860px' }, h('span', { class: 'legend', text: 'Total' }), totalEl, h('span', { class: 'grow' }), btn('exam-finish', 'Finish and record', 'primary', () => {
-        const rows = qs.map((q, j) => { const m = marksOf(q); record(q, gradeOfFraction(marks[j] / m), { score: marks[j] }); return { q: q, got: marks[j], max: m }; });
-        recordPaper(cfg.kind, cfg.title, rows.reduce((a, x) => a + x.got, 0), sumMarks, secs);
-        examSummary(wrap, { title: cfg.title, rows: rows, secs: secs, group: cfg.group, groupName: cfg.groupName, groupLabel: 'By Key Area' });
+        // the score stays the candidate's own; what goes into the question record is capped at "partly" when a number was not right
+        const rows = qs.map((q, j) => { const m = marksOf(q), nr = numRes.find(x => x.j === j); let g = gradeOfFraction(marks[j] / m); if (nr && nr.k < nr.n) g = Math.min(g, 1); record(q, g, { score: marks[j] }); return { q: q, got: marks[j], max: m }; });
+        recordPaper(cfg.kind, cfg.title, rows.reduce((a, x) => a + x.got, 0), sumMarks, secs, cfg.tx);
+        examSummary(wrap, { title: cfg.title, rows: rows, secs: secs, group: cfg.group, groupName: cfg.groupName, groupLabel: cfg.groupLabel || 'By Key Area', timeText: cfg.timeText, nums: numRes.length ? numRes : null });
       })));
       window.scrollTo(0, 0);
     }
@@ -1040,7 +1297,7 @@
   // ---------- oral-style prompts ----------
   function oral(wrap, cfg) {
     stopAll(); Q.lastItems = cfg.items;
-    const qs = cfg.items, n = qs.length, rows = [];
+    const qs = cfg.items, n = qs.length, rows = [], t0 = Date.now(), shortBy = cfg.short > 0 ? cfg.short : 0, think = cfg.think === null || cfg.think === undefined ? null : cfg.think;       // think: seconds, or null when untimed
     let i = 0, clk = null;
     const head = h('div', { class: 'qz-top' }), body = h('div', { class: 'card qz-card stack' });
     BL.clear(wrap); wrap.appendChild(head); wrap.appendChild(body);
@@ -1052,13 +1309,14 @@
       BL.clear(head); BL.clear(body);
       head.appendChild(h('div', { class: 'grow' }, h('div', { class: 'wb-eyebrow legend', text: cfg.title }), h('h3', { id: 'quiz-count', text: 'Prompt ' + (i + 1) + ' of ' + n }), h('div', { class: 'small dim', text: cfg.groupName(cfg.group(q)) })));
       head.appendChild(btn('quiz-quit', 'Leave', 'quiet small', () => menu(wrap), 'close'));
+      if (shortBy) body.appendChild(h('p', { class: 'small muted', id: 'oral-short', text: 'This oral is short: the topics ticked have no more prompts in its categories, so it has ' + n + ' prompts, ' + shortBy + ' fewer than the full ten.' }));
       body.appendChild(h('div', { class: 'legend', text: 'The examiner asks' }));
       body.appendChild(h('p', { class: 'q-stem', html: q.q }));
-      const think = h('b', { class: 'quiz-clock', id: 'oral-clock', text: mmss(cfg.think) }), msg = h('span', { class: 'small muted', id: 'oral-msg', text: 'Think, then answer aloud in full sentences, as you would to an examiner. Time to think:' });
-      body.appendChild(h('div', { class: 'row' }, msg, think));
+      const thinkEl = h('b', { class: 'quiz-clock', id: 'oral-clock', text: mmss(think === null ? 0 : think) }), msg = h('span', { class: 'small muted', id: 'oral-msg', text: think === null ? 'Think, then answer aloud in full sentences, as you would to an examiner. There is no time limit; time so far:' : 'Think, then answer aloud in full sentences, as you would to an examiner. Time to think:' });
+      body.appendChild(h('div', { class: 'row' }, msg, thinkEl));
       const after = h('div', { class: 'stack', hidden: true }), boxes = [], got = h('b', { class: 'num', id: 'oral-total', text: '0 / ' + list.length });
       const reveal = btn('oral-show', 'Show the marking points', 'primary', () => { clk.stop(); after.hidden = false; reveal.hidden = true; msg.textContent = 'Think time ended.'; });
-      clk = startClock(cfg.think, left => { think.textContent = mmss(left); if (left <= 0) msg.textContent = 'Time to answer aloud. When you have, show the marking points.'; }, () => {});
+      clk = startClock(think, left => { thinkEl.textContent = mmss(left); if (think !== null && left <= 0) msg.textContent = 'Time to answer aloud. When you have, show the marking points.'; }, () => {});
       body.appendChild(h('div', { class: 'row' }, reveal));
       after.appendChild(h('div', { class: 'legend', text: k === 'sa' ? 'Marking points: tick those your answer made' : 'Steps an examiner would expect: tick those you covered' }));
       list.forEach((p, s) => { const cb = h('input', { type: 'checkbox', id: 'pt-' + s }); cb.addEventListener('change', () => { got.textContent = boxes.filter(b => b.checked).length + ' / ' + list.length; }); boxes.push(cb); after.appendChild(h('label', { class: 'check', style: 'align-items:flex-start' }, cb, h('span', { html: p }))); });
@@ -1067,10 +1325,12 @@
       if (q.x) after.appendChild(callout2(k === 'sa' ? 'A model answer' : 'Notes', q.x));
       after.appendChild(h('div', { class: 'row' }, btn('oral-next', i === n - 1 ? 'Finish' : 'Next prompt', 'primary', () => {
         const t = boxes.filter(b => b.checked).length, f = list.length ? t / list.length : 0;
-        record(q, gradeOfFraction(f), { score: Math.min(m, Math.round(f * m)) });
+        // no number is typed in an oral, so an item with a number list cannot be recorded as secure from it
+        const ne = k === 'wp' ? numEntries(q) : null;
+        record(q, ne && ne.length ? Math.min(gradeOfFraction(f), 1) : gradeOfFraction(f), { score: Math.min(m, Math.round(f * m)) });
         rows.push({ q: q, got: t, max: list.length });
         i++;
-        if (i >= n) { recordPaper(cfg.kind, cfg.title, rows.reduce((a, x) => a + x.got, 0), rows.reduce((a, x) => a + x.max, 0), 0); examSummary(wrap, { title: cfg.title, rows: rows, unit: ' points', group: cfg.group, groupName: cfg.groupName, groupLabel: 'By area' }); } else drawQ();
+        if (i >= n) { const secs = Math.round((Date.now() - t0) / 1000); recordPaper(cfg.kind, cfg.title, rows.reduce((a, x) => a + x.got, 0), rows.reduce((a, x) => a + x.max, 0), secs, cfg.tx); examSummary(wrap, { title: cfg.title, rows: rows, unit: ' points', secs: secs, group: cfg.group, groupName: cfg.groupName, groupLabel: 'By area', timeText: cfg.timeText }); } else drawQ();
       })));
       body.appendChild(after);
       window.scrollTo(0, 0);

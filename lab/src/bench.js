@@ -136,7 +136,7 @@
         h('span', { class: 'bench-tb-group', role: 'group', 'aria-label': 'What the picture shows' }, mk('live', 'Live trickle', 'beam', 'Score preview histories between requested runs. These contribute to the cumulative dose.'), mk('tracks', 'Tracks', 'scan', 'Particle tracks'), mk('dose', 'Dose', 'layers', 'Dose wash'), mk('iso', 'Isodose', 'target', 'Isodose lines at 90, 70, 50, 30 and 10% of the maximum')),
         this.scaleSeg, h('span', { class: 'sep' })];
       this.sk = null;
-      this.canvas = this.stage = h('canvas', { class: 'bench-cv', id: 'bench-canvas', role: 'img', 'aria-label': 'The bench: a slice through the experiment' });
+      this.canvas = this.stage = h('canvas', { class: 'bench-cv', id: 'bench-canvas', role: 'img', 'aria-label': 'The bench: a slice through the experiment. Arrow keys move a cell cursor (Shift: five cells), Enter paints with the chosen tool, Delete erases, Escape cancels a shape.' });
       this.probe = h('span', { class: 'probe', id: 'bench-probe', text: 'Move over the bench to read the material and dose.' });
       this.legend = h('div', { class: 'bench-legend', id: 'bench-legend' });
       this.foot = h('div', { class: 'wb-stage-foot bench-foot', id: 'bench-foot' }, this.probe, this.legend);
@@ -145,7 +145,7 @@
       const toolbar = this.toolbar = opts.toolbar || h('div', { class: 'wb-toolbar', role: 'toolbar', 'aria-label': 'Bench tools' });
       this.sk = ux.stage(this.canvas, { world: { x0: 0, x1: 16, y0: 0, y1: 10 }, pad: { l: 40, r: 14, t: 12, b: 36 }, minH: 180, maxH: 760, zoom: true, pan: false, maxZoom: 10,
         height: cw => { const W = self.W, pd = { l: 40, r: 14, t: 12, b: 36 }; if (!W) return cw * 0.6; return (cw - pd.l - pd.r) * (W.ny / W.nx) + pd.t + pd.b; },
-        onPointer: (kind, wp, ev) => self.pointer(kind, wp, ev), draw: (c, st) => self.paint(c, st) });
+        onPointer: (kind, wp, ev) => self.pointer(kind, wp, ev), onKey: ev => self.key(ev), draw: (c, st) => self.paint(c, st) });
       const tools = this.sk.tools('bench');
       const png = ux.button({ id: 'bench-png', icon: 'download', kind: 'quiet', size: 'small', ariaLabel: 'Save the picture as a PNG file', title: 'Save the picture as a PNG file', onClick: () => this.savePng() });
       const all = items.concat([h('span', { class: 'vr' }), tools[0], tools[1], tools[2], png]);
@@ -240,7 +240,7 @@
       this.stop();
       const g = scene.grid || [160, 100, 0.25], wo = scene.world || {};
       const W = this.W = B.createWorld(g[0], g[1], g[2], { kerma: !!wo.kerma, plane: !!wo.plane });
-      this.scene = scene; this.N = g[0] * g[1];
+      this.scene = scene; this.N = g[0] * g[1]; this.kb = null; this.kbShape = false;
       this.fillId = ID[scene.fill || 'air'];
       W.mat.fill(this.fillId);
       applyOps(W, scene.ops);
@@ -341,7 +341,7 @@
         this.nOut.textContent = fmt.int(W.nPrim);
         const r = this.running ? BL.sim.rate() : 0;
         this.rateOut.textContent = r > 0 ? fmt.count(r) + '/s' + (BL.sim.cur && BL.sim.cur.threaded ? ' on ' + (BL.sim.threads + 1) + ' threads' : '') : '–';
-        this.canvas.setAttribute('aria-label', 'The bench, ' + ((this.scene && this.scene.title) || 'experiment') + ': ' + fmt.int(W.nPrim) + ' histories' + (this.doseMax > 0 ? ', dose map ' + (this.show.lin ? 'linear' : 'logarithmic') : '') + '.');
+        this.canvas.setAttribute('aria-label', 'The bench, ' + ((this.scene && this.scene.title) || 'experiment') + ': ' + fmt.int(W.nPrim) + ' histories' + (this.doseMax > 0 ? ', dose map ' + (this.show.lin ? 'linear' : 'logarithmic') : '') + '.' + (this.scene && this.scene.edit === 'none' ? '' : ' Arrow keys move a cell cursor, Enter paints with the chosen tool, Delete erases, Escape cancels a shape.'));
         this.statTick();
         this.emit('update');
       }
@@ -697,6 +697,7 @@
         if (this.scene && this.scene.edit === 'none') return false;
         if (this.running) { BL.toast('Stop the beam before changing the bench.'); return false; }
         if (ev && ev.preventDefault) ev.preventDefault();
+        this.kbShape = false;
         this.pushUndo();
         this.drag = { tool: ev && ev.button === 2 ? { kind: 'erase' } : this.currentTool(), start: cl, end: cl, last: null, changed: false, shape: this.shape };
         if (this.shape === 'brush') this.strokeTo(cl);
@@ -712,6 +713,44 @@
       }
       if (kind === 'up') { this.endDrag(true); return true; }
       return false;
+    }
+    // Keyboard painting (the pointer's gestures, one cell at a time). The first arrow key puts a cell cursor on the bench (the cell under the pointer,
+    // else the middle); the arrows then move it (Shift: five cells). Enter or Space paints with the chosen tool and shape: the brush at once; a
+    // rectangle or a disc takes two presses (the corner or centre, then the far corner or the edge), and Escape drops it. Delete or Backspace
+    // erases under the brush. The cell and what was done are spoken through BL.ui.announce; the picture shows the same cursor as the pointer does.
+    key(ev) {
+      const W = this.W, k = ev.key;
+      if (!W || ev.ctrlKey || ev.metaKey || ev.altKey) return false;
+      const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k], paint = k === 'Enter' || k === ' ', erase = k === 'Delete' || k === 'Backspace';
+      if (!arrow && !paint && !erase && !(k === 'Escape' && this.kbShape)) return false;
+      if (this.scene && this.scene.edit === 'none') { if (arrow || paint || erase) { BL.ui.announce('This bench cannot be edited.'); return true; } return false; }
+      const say = t => { if (BL.ui && BL.ui.announce) BL.ui.announce(t); };
+      const cellText = c => { const i = c[1] * W.nx + c[0], hh = W.h, dg = hh < 0.1 ? 2 : 1; return ((c[0] + 0.5) * hh).toFixed(dg) + ', ' + ((c[1] + 0.5) * hh).toFixed(dg) + ' cm, ' + MATS[W.mat[i]].name + (this.canEdit(c[0], c[1]) ? '' : ', fixed'); };
+      if (k === 'Escape') { this.endDrag(false); this.kbShape = false; say('Shape cancelled.'); return true; }
+      if (this.running) { BL.toast('Stop the beam before changing the bench.'); say('Stop the beam before changing the bench.'); return true; }
+      if (arrow) {
+        if (!this.kb) { const hv = this.hover; this.kb = hv && hv[0] >= 0 && hv[1] >= 0 && hv[0] < W.nx && hv[1] < W.ny ? hv.slice() : [Math.floor(W.nx / 2), Math.floor(W.ny / 2)]; }
+        else { const n = ev.shiftKey ? 5 : 1; this.kb = [Math.max(0, Math.min(W.nx - 1, this.kb[0] + arrow[0] * n)), Math.max(0, Math.min(W.ny - 1, this.kb[1] + arrow[1] * n))]; }
+        this.hover = this.kb.slice(); this.probeText(); this.needDraw = true;
+        if (this.drag && this.kbShape) this.drag.end = this.kb.slice();
+        say(cellText(this.kb) + (this.drag && this.kbShape ? '. Press Enter to finish the shape.' : ''));
+        return true;
+      }
+      if (!this.kb) { say('Press an arrow key first to put the cursor on the bench.'); return true; }
+      const at = this.kb.slice(), tool = erase ? { kind: 'erase' } : this.currentTool(), name = tool.kind === 'mat' ? MATS[ID[tool.key]].name : tool.kind === 'field' ? 'a magnetic field' : 'the background';
+      if (this.drag && this.kbShape) {                                  // the second press of a rectangle or a disc
+        this.drag.end = at; const d = this.drag, done = d.shape === 'rect' ? 'Rectangle' : 'Disc';
+        this.endDrag(true); this.kbShape = false; say(done + ' of ' + (d.tool.kind === 'mat' ? MATS[ID[d.tool.key]].name : d.tool.kind === 'field' ? 'a magnetic field' : 'the background') + ' placed.');
+        return true;
+      }
+      if (this.scene && !this.canEdit(at[0], at[1])) { say('This cell is fixed and cannot be changed.'); return true; }
+      this.pushUndo();
+      const shape = erase ? 'brush' : this.shape;
+      this.drag = { tool: tool, start: at, end: at, last: null, changed: false, shape: shape };
+      if (shape === 'brush') { this.strokeTo(at); const ch = this.drag.changed; this.endDrag(true); say(ch ? 'Painted ' + name + ' at ' + cellText(at) + '.' : 'No change: that cell already holds ' + name + '.'); }
+      else { this.kbShape = true; say((shape === 'rect' ? 'Corner' : 'Centre') + ' set. Move the cursor and press Enter to ' + (shape === 'rect' ? 'place the rectangle' : 'set the radius') + ', or Escape to cancel.'); }
+      this.needDraw = true;
+      return true;
     }
     endDrag(commit) {
       const d = this.drag;

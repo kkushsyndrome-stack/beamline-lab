@@ -330,6 +330,7 @@
    "(b) At 10 MV the same B and n apply, so t = 41 + 3.47 × 37 = 169 cm. The higher energy sets the design: the barrier is 18 cm thicker."
   ],
   "ans": "(a) B = 3.42 × 10<sup>-5</sup>, n = 4.47, t = 151 cm of concrete; (b) 169 cm at 10 MV.",
+  "num": [{ "label": "(a)", "v": "3.42 × 10<sup>-5</sup>", "unit": "" }, { "label": "(a)", "v": "4.47", "unit": "" }, { "label": "(a)", "v": "151", "unit": "cm" }, { "label": "(b)", "v": "169", "unit": "cm" }],
   "x": "Common errors: forgetting to square d, using TVL₁ for all layers (which gives a thicker barrier), or taking the thickness for the lower energy when the room will run at 10 MV."
  },
  {
@@ -346,6 +347,7 @@
    "Barrier thickness = 606 + 84 = 690 mm, rounded up in practice to 0.7 m."
   ],
   "ans": "About 690 mm of concrete (use 0.7 m): leakage governs (606 mm), scatter needs 412 mm, and an HVL is added.",
+  "num": [{ "label": "", "v": "690", "unit": "mm" }, { "label": "", "v": "606", "unit": "mm" }, { "label": "", "v": "412", "unit": "mm" }],
   "x": "Do not use the scatter TVL for the leakage thickness: leakage is harder than scattered radiation at 90°. Also remember U = 1 for both secondary components."
  },
  {
@@ -362,6 +364,7 @@
    "(c) No. The primary beam dose delivered at the isocentre is the same for IMRT and conventional treatments of equal prescription, so W<sub>pri</sub> is unchanged; only the leakage rises. Patient scatter is set by the dose delivered in the patient, not by the MU, so it does not carry C<sub>I</sub> either."
   ],
   "ans": "(a) W<sub>L</sub> = 1360 Gy/week; (b) 615 mm before, 763 mm after, an extra 148 mm of concrete; (c) the primary barrier does not change.",
+  "num": [{ "label": "(a)", "v": "1360", "unit": "Gy/week" }, { "label": "(b)", "v": "615", "unit": "mm" }, { "label": "(b)", "v": "763", "unit": "mm" }, { "label": "(b)", "v": "148", "unit": "mm" }],
   "x": "A frequent mistake is to multiply the primary workload by C<sub>I</sub>. Only the leakage workload carries it."
  },
  {
@@ -378,6 +381,7 @@
    "The wall must be increased by 12 cm, or the workload, use factor or occupancy restricted instead."
   ],
   "ans": "(a) B = 6.08 × 10<sup>-5</sup>, weekly dose 0.043 mSv; (b) no, it is 2.2 × the goal; (c) 172 cm needed, an increase of 12 cm.",
+  "num": [{ "label": "(a)", "v": "6.08 × 10<sup>-5</sup>", "unit": "" }, { "label": "(a)", "v": "0.043", "unit": "mSv" }, { "label": "(b)", "v": "2.2", "unit": "" }, { "label": "(c)", "v": "172", "unit": "cm" }, { "label": "(c)", "v": "12", "unit": "cm" }],
   "x": "The existing wall's thickness is converted to TVLs with TVL₁ for the first layer and TVLe for the rest, not by dividing the thickness by one TVL."
  },
  {
@@ -395,6 +399,7 @@
    "The goal is 0.02 mSv per week, so the door is 72 times better than needed for neutrons alone; the photon (capture gamma) component would be added in a real design."
   ],
   "ans": "0.37 mSv/week at the door with no layer; 0.0022 mSv/week with 100 mm of borated polyethylene (0.00028 mSv/week with T = 1/8), well below 0.02 mSv/week.",
+  "num": [{ "label": "", "v": "0.37", "unit": "mSv/week" }, { "label": "", "v": "0.0022", "unit": "mSv/week" }, { "label": "", "v": "0.00028", "unit": "mSv/week" }],
   "x": "The expressions are those of the published empirical maze method (with the head transmission factor taken as 1); the 100 mm layer and its 45 mm TVL are illustrative data. Real doors are also designed for photons and capture gamma rays, which may govern the lead layer."
  },
  {
@@ -410,6 +415,7 @@
    "(c) Both criteria are met, but the weekly dose is 94 % of the goal. Because the margin is under 10 %, I would review the assumed workload, the use factor and instrument uncertainty, record the result, and consider added shielding or a restriction on use, rather than accept it without comment."
   ],
   "ans": "(a) 12.5 µSv in any hour; (b) 18.75 µSv per week with T = 0.2 (94 µSv/week before T); (c) acceptable but marginal (94 % of the weekly goal).",
+  "num": [{ "label": "(a)", "v": "12.5", "unit": "µSv" }, { "label": "(b)", "v": "18.75", "unit": "µSv" }],
   "x": "T applies to the person, not the instrument: the measured IDR and the in-any-hour comparison do not include T."
  },
  {
@@ -427,6 +433,7 @@
    "In practice the thickness is rounded up to the next available sheet (for example 1.0 mm or 1.5 mm lead) and leakage is checked separately."
   ],
   "ans": "(a) B = 0.102; (b) 0.36 mm of lead; (c) 0.53 mm of lead (the parameters are illustrative, not from a design document).",
+  "num": [{ "label": "(a)", "v": "0.102", "unit": "" }, { "label": "(b)", "v": "0.36", "unit": "mm" }, { "label": "(c)", "v": "0.53", "unit": "mm" }],
   "x": "A different tube potential changes α, β and γ, so the parameters for the actual kV must be used in a real design."
  },
  {
@@ -442,6 +449,7 @@
    "(c) Doubling W adds log₁₀ 2 = 0.301 TVL, i.e. 0.301 × 3.0 = 0.90 mm, to give 15.5 mm."
   ],
   "ans": "(a) 48 Gy per week; (b) B = 2.04 × 10<sup>-5</sup>, n = 4.69, about 14.6 mm of lead; (c) an extra 0.9 mm (15.5 mm).",
+  "num": [{ "label": "(a)", "v": "48", "unit": "Gy per week" }, { "label": "(b)", "v": "2.04 × 10<sup>-5</sup>", "unit": "" }, { "label": "(b)", "v": "4.69", "unit": "" }, { "label": "(b)", "v": "14.6", "unit": "mm" }, { "label": "(c)", "v": "0.9", "unit": "mm" }, { "label": "(c)", "v": "15.5", "unit": "mm" }],
   "x": "For a low-kV beam the TVLs are not constant, so these illustrative figures cannot be reused for a different tube potential."
  },
  {
@@ -458,6 +466,7 @@
    "(c) With T = 1: B = 0.02 / 36.51 = 5.48 × 10<sup>-4</sup>; n = 3.26; concrete 49 cm, which is 10 cm more."
   ],
   "ans": "(a) 41.1 mGy/h at 1 m; 36.5 mGy per week at the wall; (b) B = 2.74 × 10<sup>-3</sup>, n = 2.56, 38 cm concrete or 5.1 cm lead; (c) 49 cm of concrete.",
+  "num": [{ "label": "(a)", "v": "41.1", "unit": "mGy/h" }, { "label": "(a)", "v": "36.5", "unit": "mGy per week" }, { "label": "(b)", "v": "2.74 × 10<sup>-3</sup>", "unit": "" }, { "label": "(b)", "v": "2.56", "unit": "" }, { "label": "(b)", "v": "38", "unit": "cm" }, { "label": "(b)", "v": "5.1", "unit": "cm" }, { "label": "(c)", "v": "49", "unit": "cm" }],
   "x": "The source strength used is the maximum at exchange, not the average over the source's life, and the walls are all treated as primary."
  },
  {
@@ -474,6 +483,7 @@
    "(c) 2.76 mSv is 14 % of 20 mSv; it is acceptable for an emergency, but the estimate ignores the hands (which are closer and get a higher local dose), delays in the procedure, any scatter and the dose to the patient, and the dose must be recorded and reported to the radiation safety officer."
   ],
   "ans": "(a) about 2.8 mSv (0.03 mGy at 3 m plus 2.74 mGy at 0.5 m); (b) about 2.5 mSv for the tongs step; (c) 14 % of 20 mSv, excluding hand dose, delays and scatter.",
+  "num": [{ "label": "(a)", "v": "2.8", "unit": "mSv" }, { "label": "(b)", "v": "2.5", "unit": "mSv" }, { "label": "(c)", "v": "14", "unit": "%" }],
   "x": "The dose rate rises as 1/d² at short distances, so distance and time dominate: halving the distance quadruples the dose rate."
  }
 ]

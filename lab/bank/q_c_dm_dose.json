@@ -515,6 +515,7 @@
    "Report both with the technique; compare the incident air kerma (3.86 mGy), not the entrance surface value, with a reference level quoted for incident air kerma."
   ],
   "ans": "K<sub>i</sub> = 3.86 mGy; entrance surface air kerma = 5.13 mGy; output 49.6 μGy mAs<sup>−1</sup> at 100 cm.",
+  "num": [{"label": "", "v": "3.86", "unit": "mGy"}, {"label": "", "v": "5.13", "unit": "mGy"}, {"label": "", "v": "49.6", "unit": "μGy mAs<sup>−1</sup>"}],
   "x": "Common mistakes: omitting k<sub>TP</sub> (an error of about 2%), applying the inverse-square law the wrong way (the skin is nearer than 100 cm, so the kerma is higher), and comparing the entrance surface value with a reference level defined for incident air kerma."
  },
  {
@@ -532,6 +533,7 @@
    "DLP = CTDI<sub>vol</sub> × length = 44.9 × 19.2 = 861 mGy cm."
   ],
   "ans": "CTDI<sub>100,c</sub> = 50.5 mGy; CTDI<sub>100,p</sub> = 55.5 mGy; CTDI<sub>w</sub> = 53.8 mGy; CTDI<sub>vol</sub> = 44.9 mGy; DLP = 861 mGy cm.",
+  "num": [{"label": "", "v": "50.5", "unit": "mGy"}, {"label": "", "v": "55.5", "unit": "mGy"}, {"label": "", "v": "53.8", "unit": "mGy"}, {"label": "", "v": "44.9", "unit": "mGy"}, {"label": "", "v": "861", "unit": "mGy cm"}],
   "x": "Common mistakes: weighting the centre by two thirds (reversing the weights), using the 100 mm integral without dividing by N T, and forgetting that a table increment larger than the beam width lowers CTDI<sub>vol</sub>."
  },
  {
@@ -548,6 +550,7 @@
    "Compare like with like: the reference level is for incident air kerma, so the examination (6.99 mGy) is below the 10 mGy level; the entrance surface value of 9.44 mGy must not be compared with it."
   ],
   "ans": "K<sub>i</sub> = 6.99 mGy (below the 10 mGy level); entrance surface air kerma = 9.44 mGy.",
+  "num": [{"label": "", "v": "6.99", "unit": "mGy"}, {"label": "", "v": "9.44", "unit": "mGy"}],
   "x": "Common mistakes: forgetting the calibration factor, mixing Gy cm<sup>2</sup> with mGy cm<sup>2</sup> (a factor of 1000), assuming a constant field area when the operator has collimated, and comparing the quantity with the wrong reference value."
  },
  {
@@ -565,6 +568,7 @@
    "Comment: the patient is smaller than the 32 cm phantom, so the dose at the centre (17.6 mGy) is about 26% higher than the CTDI<sub>vol</sub>; the k-factor result takes no account of patient size and is a standard-model estimate with an uncertainty of tens of per cent; SSDE is a dose at the scan centre, not an organ dose or an effective dose."
   ],
   "ans": "DLP = 490 mGy cm; SSDE = 17.6 mGy; effective dose about 7.4 mSv.",
+  "num": [{"label": "", "v": "490", "unit": "mGy cm"}, {"label": "", "v": "17.6", "unit": "mGy"}, {"label": "", "v": "7.4", "unit": "mSv"}],
   "x": "Common mistakes: using the SSDE factor with a CTDI<sub>vol</sub> from the 16 cm phantom (invalid), using the lateral dimension alone as the effective diameter, and presenting SSDE as effective dose."
  },
  {
@@ -582,6 +586,7 @@
    "The estimate of about 3.2 Gy is above the threshold for temporary epilation (about 3 Gy), with an uncertainty of 25 to 50%, so notify the clinician, inform the patient, advise a skin check and follow-up, and record the dose in the notes."
   ],
   "ans": "Peak skin dose about 3.2 Gy (uncertainty 25 to 50%); above the epilation threshold, so follow-up is indicated.",
+  "num": [{"label": "", "v": "3.2", "unit": "Gy"}],
   "x": "Common mistakes: applying the inverse-square law the wrong way round, forgetting that K<sub>a,r</sub> excludes backscatter, applying the table factor to an anterior beam, and ignoring the uncertainty when comparing with a threshold."
  },
  {
@@ -599,6 +604,7 @@
    "Absorbed dose: D = Ã × S = 4.71 × 10<sup>6</sup> × 3.12 × 10<sup>−6</sup> = 14.7 mGy (0.073 mGy per MBq administered)."
   ],
   "ans": "Liver dose about 14.7 mGy (T<sub>eff</sub> = 5.67 h; Ã = 4.71 × 10<sup>6</sup> MBq s; S = 3.12 × 10<sup>−6</sup> mGy per MBq s).",
+  "num": [{"label": "", "v": "14.7", "unit": "mGy"}],
   "x": "Common mistakes: forgetting that the integral of a decaying activity is A<sub>0</sub> T<sub>eff</sub>/ln 2 and not A<sub>0</sub> T<sub>eff</sub>, mixing hours and seconds, and omitting the photon absorbed fraction. The simple model leaves out dose from other source organs (cross-dose) and the effective dose, which need tabulated S values."
  },
  {
@@ -616,6 +622,7 @@
    "Low-dose CT: 0.015 × 150 = 2.25 mSv; total 2.25 + 2.85 = 5.10 mSv, risk 2.6 × 10<sup>−4</sup>, about 1 in 3900; the band is unchanged but the dose is 40% lower, which should be done if the image quality is sufficient."
   ],
   "ans": "(a) 8.55 mSv; risk 4.3 × 10<sup>−4</sup> (about 1 in 2300). (b) Intermediate band. (c) With the low-dose CT, 5.1 mSv, about 1 in 3900.",
+  "num": [{"label": "(a)", "v": "8.55", "unit": "mSv"}, {"label": "(a)", "v": "4.3 × 10<sup>−4</sup>", "unit": ""}, {"label": "(c)", "v": "5.1", "unit": "mSv"}],
   "x": "Common mistakes: adding the clinical radiographs to the study dose, using the nominal risk as if it applied equally to all participants (children and the young have higher risk, the elderly lower), and quoting a risk without the uncertainty."
  },
  {
@@ -633,6 +640,7 @@
    "Advice: the dose is below the level at which termination would be justified on radiation grounds (about 100 mGy); report the estimate with its range and uncertainty, state the method, and document the discussion."
   ],
   "ans": "Fetal dose about 11 mGy; added childhood cancer risk about 1 in 930 to 1 in 620; far below the deterministic threshold; no radiation justification for termination.",
+  "num": [{"label": "", "v": "11", "unit": "mGy"}],
   "x": "Common mistakes: using the mother's effective dose as the fetal dose, treating 100 mGy as a safe level for cancer risk (it is a threshold for deterministic effects), and giving advice without stating the gestational age used."
  }
 ]

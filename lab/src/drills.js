@@ -315,16 +315,22 @@
       head.appendChild(h('button', { class: 'btn quiet small', type: 'button', id: 'drill-quit', text: 'Leave', on: { click: back } }));
       body.appendChild(h('p', { class: 'q-stem', html: p.q }));
       const inp = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: 'drill-answer', autocomplete: 'off', style: 'max-width:200px', 'aria-label': 'Your answer' });
+      const bad = h('div', { id: 'drill-num-msg', role: 'status', class: 'small' }), Qz = BL.quiz || {};
+      inp.addEventListener('input', () => { BL.clear(bad); if (Qz.numFlag) Qz.numFlag(inp, bad, false); });
       const out = h('div', { class: 'explain stack', hidden: true });
       const check = h('button', { class: 'btn primary', type: 'button', id: 'drill-check', text: 'Check', on: { click: submit } });
       body.appendChild(h('div', { class: 'row' }, h('div', { class: 'input-unit', style: 'max-width:300px' }, inp, p.unit ? h('span', { text: p.unit }) : null), check));
+      body.appendChild(bad);
       body.appendChild(out);
       body.appendChild(h('p', { class: 'small dim', text: 'Limits. The numbers are chosen for practice. A factor that looks like measured data (a dose-rate constant, a tenth-value layer, a scatter fraction) is a typical value and is given in the question; real work uses the values for your own machine, source and protocol.' }));
       inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); if (out.hidden) submit(); else next(); } });
       setTimeout(() => inp.focus(), 0);
       function submit() {
-        const v = parseFloat(String(inp.value).replace(',', '.').replace('−', '-'));
-        if (!isFinite(v)) { BL.toast('Type a number.'); return; }
+        // the same reader as the worked problems: a decimal comma, a typographic minus and "3.2 × 10^-5" are understood
+        const rd = Qz.leadingNumber ? Qz.leadingNumber(inp.value, true) : null, v = rd ? rd.value : NaN;
+        BL.clear(bad);
+        if (!isFinite(v)) { if (Qz.numFlag) Qz.numFlag(inp, bad, true); if (Qz.numMsg) bad.appendChild(h('span', null, Qz.numMsg())); else bad.textContent = 'Type a number.'; return; }
+        if (Qz.numFlag) Qz.numFlag(inp, bad, false);
         const ok = Math.abs(v - p.ans) <= Math.max(Math.abs(p.ans) * tol, 1e-9);
         done++; if (ok) right++;
         const r = BL.store.get('quiz', null) || { seen: {}, sa: {}, calc: {} };

@@ -233,6 +233,7 @@
    "Action: do not release the plan on this check. Look for the cause: the depth and field size used by the TPS, any wedge or tray not entered in one of the calculations, the SSD or SAD used, obliquity or heterogeneity corrections in the TPS result (which the simple check ignores). If the cause is a real difference such as a lung path, document it and approve the plan only after the physicist has judged it acceptable; otherwise correct the plan."
   ],
   "ans": "Independent MU ≈ 260 (259.9 before rounding); the TPS value of 268 MU is 3.1% higher, outside the 3% action level, so the difference must be explained before approval.",
+  "num": [{ "label": "", "v": "260", "unit": "" }, { "label": "", "v": "3.1", "unit": "%" }],
   "x": "Common mistakes: applying S<sub>c,p</sub> as S<sub>c</sub> + S<sub>p</sub>; using a PDD instead of a TPR in an isocentric set-up without the inverse-square and SSD factors; forgetting the tray factor; taking the difference relative to the TPS value, which gives (268 − 260)/268 = 3.0% and a borderline result: the department's convention must be stated and followed."
  },
  {
@@ -250,6 +251,7 @@
    "Meaning: the correction-based result is a plausible value for a large field in lung, but for a small field the loss of lateral electronic equilibrium makes it unsafe; the error would be a hidden underdose to the tumour."
   ],
   "ans": "(a) 10.34 cm; (b) factor 1.358, dose 2.17 Gy; (c) true dose 1.91 Gy; the correction-based dose is 13.6% too high.",
+  "num": [{ "label": "(a)", "v": "10.34", "unit": "cm" }, { "label": "(b)", "v": "1.358", "unit": "" }, { "label": "(b)", "v": "2.17", "unit": "Gy" }, { "label": "(c)", "v": "1.91", "unit": "Gy" }, { "label": "(c)", "v": "13.6", "unit": "%" }],
   "x": "Common mistakes: using the TPR at the geometric depth for the numerator; inverting the ratio, which gives a dose lower than the water value; expressing the overestimate as 12% (it is 12% of the corrected value, but 13.6% relative to the true dose)."
  },
  {
@@ -269,6 +271,7 @@
    "The objective function only knows the numbers it was given: it accepted a cooler target to avoid a large penalty in the rectum. The planner must check the result against the clinical goals (for example coverage of the PTV) and, if the target is too cold, raise w<sub>T</sub> or add a minimum-dose objective and reoptimise."
   ],
   "ans": "F(A) = 12.05; F(B) = 2.075; the optimiser prefers B. Plan B has a mean target dose of 59.1 Gy (98.5% of prescription) and a minimum of 57.5 Gy (95.8% of prescription), so it must be checked against the clinical coverage goals.",
+  "num": [{ "label": "", "v": "12.05", "unit": "" }, { "label": "", "v": "2.075", "unit": "" }, { "label": "", "v": "59.1", "unit": "Gy" }, { "label": "", "v": "98.5", "unit": "%" }, { "label": "", "v": "57.5", "unit": "Gy" }, { "label": "", "v": "95.8", "unit": "%" }],
   "x": "Common mistakes: penalising rectal voxels that are below the limit (the max term gives zero for them); forgetting to divide by the number of voxels; concluding that the lower F is the better plan clinically."
  },
  {
@@ -475,6 +478,7 @@
    "The margin falls from 9.8 mm to 8.5 mm, not by much, because the largest systematic component is the delineation error (2.4 mm), which image guidance does not reduce. Further gain needs a better definition of the target (consistent protocols, MR fusion, training in contouring), not better set-up."
   ],
   "ans": "(a) Σ = 3.16 mm, σ = 2.66 mm, M = 9.8 mm. (b) M = 8.5 mm. (c) The delineation uncertainty dominates.",
+  "num": [{ "label": "(a)", "v": "3.16", "unit": "mm" }, { "label": "(a)", "v": "2.66", "unit": "mm" }, { "label": "(a)", "v": "9.8", "unit": "mm" }, { "label": "(b)", "v": "8.5", "unit": "mm" }],
   "x": "Common mistakes: adding the components arithmetically instead of in quadrature; applying the 2.5 coefficient to random errors; expecting daily imaging to reduce the delineation error."
  },
  {
@@ -492,6 +496,7 @@
    "Other factors that count against the higher energy are the shielding, the photoneutron production above about 10 MV, and the cost of the machine time; the choice is also affected by the shape of the patient and the use of compensation or a mixed-energy plan."
   ],
   "ans": "(a) 6 MV: 109.7%; 18 MV: 103.9%. (b) 219.4 cGy and 207.8 cGy. (c) Only the 18 MV plan meets the 107% criterion; with 6 MV a mixed-energy or field-in-field approach would be needed.",
+  "num": [{ "label": "(a)", "v": "109.7", "unit": "%" }, { "label": "(a)", "v": "103.9", "unit": "%" }, { "label": "(b)", "v": "219.4", "unit": "cGy" }, { "label": "(b)", "v": "207.8", "unit": "cGy" }],
   "x": "Common mistakes: using the PDD at the full separation (22 cm) instead of at 22.0 minus the depth of maximum; forgetting that each beam contributes at the midline; reporting the ratio as the absolute dose without scaling."
  },
  {
@@ -508,6 +513,7 @@
    "Comment: 95% coverage is a common aim and is only just met. A selectivity of 0.73 shows that more than a quarter of the 95% isodose volume lies outside the PTV, which is dose to normal tissue, and the Paddick index of 0.69 combines this with the coverage. The RTOG index alone hides the coverage: PIV/TV could be 1.30 with a plan that covers 95% or 70% of the target. An HI of 0.13 means that the near-maximum and near-minimum doses differ by 13% of the median. These indices summarise the plan; they do not replace the review of the isodoses and the DVH of the organs at risk."
   ],
   "ans": "Coverage 95.0%, selectivity 73.1%, Paddick CI = 0.69, RTOG index = 1.30, HI = 0.13.",
+  "num": [{ "label": "", "v": "95.0", "unit": "%" }, { "label": "", "v": "73.1", "unit": "%" }, { "label": "", "v": "0.69", "unit": "" }, { "label": "", "v": "1.30", "unit": "" }, { "label": "", "v": "0.13", "unit": "" }],
   "x": "Common mistake: calling the RTOG index good because it is near 1; it can be near 1 when coverage is poor. Use coverage and selectivity together."
  },
  {
@@ -524,6 +530,7 @@
    "With 15 MeV the practical range is 7.5 cm, that is 1.5 cm deeper, which would bring more lung into the dose without any benefit to the target, so 12 MeV is the right choice."
   ],
   "ans": "(a) 12 MeV. (b) 2.78 Gy per fraction at the dose maximum (2.50 Gy at the 90% isodose). (c) 5.5 cm below the skin for 12 MeV; 15 MeV would reach 1.5 cm deeper.",
+  "num": [{ "label": "(a)", "v": "12", "unit": "MeV" }, { "label": "(b)", "v": "2.78", "unit": "Gy" }, { "label": "(b)", "v": "2.50", "unit": "Gy" }, { "label": "(c)", "v": "5.5", "unit": "cm" }, { "label": "(c)", "v": "1.5", "unit": "cm" }],
   "x": "Common mistakes: ignoring the bolus thickness in the depth; using the 100% value instead of the 90% value to find the dose at maximum; choosing a higher energy as a safety margin, which spares the target but irradiates the lung."
  },
  {
@@ -714,6 +721,7 @@
    "Conclusion: a bone-number error of this size matters little for a photon dose calculation through a small thickness of bone (a change of under 0.5%), but it matters more where much bone lies in the path (for example lateral pelvic beams) and for particle beams, whose range depends directly on the water-equivalent path."
   ],
   "ans": "(a) Radiological depth = 7.81 cm. (b) +0.096 cm. (c) The dose at the end of the ray changes by −0.43%, which is negligible.",
+  "num": [{ "label": "(a)", "v": "7.81", "unit": "cm" }, { "label": "(b)", "v": "+0.096", "unit": "cm" }, { "label": "(c)", "v": "-0.43", "unit": "%" }],
   "x": "Common mistakes: using ED = 1 + HU/1000 for the bone voxels too (which gives 1.45 and 1.5); summing the HU instead of the ED; changing the sign of the dose effect (a greater radiological depth gives a lower dose)."
  },
  {
@@ -731,6 +739,7 @@
    "Comment: the residuals are one measured error vector, not a standard deviation, so treating it as 1 SD is an approximation (conservative if the vector is the largest of several landmarks, optimistic if it is a typical one). A better estimate uses the spread of the landmark errors over several registrations. The result shows why a registration of an unreliable region should not be used to define a target."
   ],
   "ans": "(a) Rotation displacement 1.88 mm; combined error 2.73 mm. (b) M = 11.9 mm with the registration error and 9.25 mm without, an increase of 2.6 mm.",
+  "num": [{ "label": "(a)", "v": "1.88", "unit": "mm" }, { "label": "(a)", "v": "2.73", "unit": "mm" }, { "label": "(b)", "v": "11.9", "unit": "mm" }, { "label": "(b)", "v": "9.25", "unit": "mm" }, { "label": "(b)", "v": "2.6", "unit": "mm" }],
   "x": "Common mistakes: using the angle in degrees as a length ratio; adding the registration error to Σ linearly instead of in quadrature; applying the 0.7 coefficient to a systematic error."
  }
 ]

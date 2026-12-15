@@ -585,6 +585,7 @@
    "Transmission = 0.493/100.0 = 0.49%"
   ],
   "ans": "(a) DLG about 1.6 mm; (b) transmission about 0.49%",
+  "num": [{ "label": "(a)", "v": "1.6", "unit": "mm" }, { "label": "(b)", "v": "0.49", "unit": "%" }],
   "x": "Common mistakes: taking the intercept b as the gap (the DLG is b divided by the slope), forgetting the units of mm, or reading the transmission as 0.0049%."
  },
  {
@@ -601,6 +602,7 @@
    "k_Q = 0.993 + (0.68 − 0.6745)/(0.68 − 0.65) × (0.995 − 0.993) = 0.993 + 0.1833 × 0.002 = 0.9934"
   ],
   "ans": "(a) PDD20,10 = 0.580, TPR20,10 = 0.6745; (b) −0.81%, within ±1.0%, accepted; (c) k_Q = 0.9934",
+  "num": [{ "label": "(a)", "v": "0.580", "unit": "" }, { "label": "(a)", "v": "0.6745", "unit": "" }, { "label": "(b)", "v": "-0.81", "unit": "%" }, { "label": "(c)", "v": "0.9934", "unit": "" }],
   "x": "A revised edition of the code of practice exists (2024) and the department should use the edition it has adopted. A common error is to compare the PDD ratio with 0.680 instead of converting to TPR20,10."
  },
  {
@@ -618,6 +620,7 @@
    "The uncorrected reading appears 1.5% low; the apparent change is the air density, not the machine"
   ],
   "ans": "Corrected output is 0.9996 of baseline (−0.04%), so it passes; k_TP = 1.0148",
+  "num": [{ "label": "", "v": "0.9996", "unit": "" }, { "label": "", "v": "-0.04", "unit": "%" }, { "label": "", "v": "1.0148", "unit": "" }],
   "x": "Common mistake: applying the correction in the wrong direction (dividing by 1.0148 gives 0.9706, an apparent 2.9% drop that nearly reaches tolerance)."
  },
  {
@@ -635,6 +638,7 @@
    "Compare: 2 MU is within ±5% (the limit for 2 to 4 MU); 5, 10 and 50 MU are within ±2%; the test passes at every setting"
   ],
   "ans": "Deviations −3.85%, +0.26%, +0.36% and +0.22%; all within TG-142 limits, so the test passes",
+  "num": [{ "label": "", "v": "-3.85", "unit": "%" }, { "label": "", "v": "+0.26", "unit": "%" }, { "label": "", "v": "+0.36", "unit": "%" }, { "label": "", "v": "+0.22", "unit": "%" }],
   "x": "The 2 MU limit is looser, but the deviation is large: the low reading per MU at 2 MU suggests a monitor end effect and should be recorded and watched."
  },
  {
@@ -652,6 +656,7 @@
    "That is (102.0 − 101.38)/0.1817 = 3.4 weeks after the last reading, so the recalibration is scheduled before week 11"
   ],
   "ans": "Slope 0.182 %/week; fitted value 101.38% at week 8; 102% reached at week 11.4, about 3.4 weeks after the last reading",
+  "num": [{ "label": "", "v": "0.182", "unit": "%/week" }, { "label": "", "v": "101.38", "unit": "%" }, { "label": "", "v": "11.4", "unit": "" }, { "label": "", "v": "3.4", "unit": "weeks" }],
   "x": "A common mistake is to say that the machine is fine because every reading is within 2%."
  },
  {
@@ -668,6 +673,7 @@
    "7 HU exceeds ±5 HU, so the scanner fails the test and needs an air calibration and a retest before use"
   ],
   "ans": "(a) 0.7%; (b) about 0.51% for 15 cm and 0.86% for 25 cm; (c) out of tolerance",
+  "num": [{ "label": "(a)", "v": "0.7", "unit": "%" }, { "label": "(b)", "v": "0.51", "unit": "%" }, { "label": "(b)", "v": "0.86", "unit": "%" }],
   "x": "This estimate covers the primary beam only and ignores scatter, which would reduce the effect slightly. The effect applies to every patient scanned, so it is systematic."
  },
  {
@@ -685,6 +691,7 @@
    "The imaging system must be recalibrated for SRS/SBRT, and the rotation corrected by the couch if available"
   ],
   "ans": "Offset 1.29 mm; rotation 1.05 mm; combined 1.66 mm: acceptable only for conventional use (2 mm), not for SRS/SBRT (1 mm)",
+  "num": [{ "label": "", "v": "1.29", "unit": "mm" }, { "label": "", "v": "1.05", "unit": "mm" }, { "label": "", "v": "1.66", "unit": "mm" }],
   "x": "Adding linearly (2.3 mm) would wrongly fail the conventional test."
  }
 ]

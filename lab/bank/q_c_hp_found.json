@@ -185,6 +185,7 @@
    "Ratio at 24 h: 6.88/7.77 = 0.885. The long-time limit of this ratio is b × 1.100 = 0.9625, so the generator is still approaching equilibrium."
   ],
   "ans": "(a) 6.88 GBq of <sup>99m</sup>Tc at 24 h; (b) maximum at about 22.8 h; (c) <sup>99</sup>Mo 7.77 GBq and a ratio of 0.885.",
+  "num": [{ "label": "(a)", "v": "6.88", "unit": "GBq" }, { "label": "(b)", "v": "22.8", "unit": "h" }, { "label": "(c)", "v": "7.77", "unit": "GBq" }, { "label": "(c)", "v": "0.885", "unit": "" }],
   "x": "Common mistakes: using the secular-equilibrium assumption (A<sub>2</sub> = A<sub>1</sub>) when the daughter half-life is not negligible; forgetting the branching fraction; mixing half-lives in hours with times in days."
  },
  {
@@ -202,6 +203,7 @@
    "Check: 59 y is 11.2 half-lives, and 2<sup>11.2</sup> = 2300, consistent. At 1 GBq the rate at 1 m would be 0.31 mGy h<sup>−1</sup>."
   ],
   "ans": "(a) R = 1.9 × 10<sup>13</sup> s<sup>−1</sup>, A = 2.3 TBq; (b) about 0.72 Gy h<sup>−1</sup> at 1 m; (c) about 59 y.",
+  "num": [{ "label": "(a)", "v": "1.9 × 10<sup>13</sup>", "unit": "s<sup>−1</sup>" }, { "label": "(a)", "v": "2.3", "unit": "TBq" }, { "label": "(b)", "v": "0.72", "unit": "Gy h<sup>−1</sup>" }, { "label": "(c)", "v": "59", "unit": "y" }],
   "x": "Common mistakes: using the saturation activity as the activity reached (the half-life is long compared with the irradiation); mixing years and seconds; forgetting that the dose rate is directly proportional to activity when reasoning about decay in store."
  },
  {
@@ -218,6 +220,7 @@
    "The activity actually delivered would be 0.750 mL × 485.6 MBq mL<sup>−1</sup> = 364 MBq, which is 66% of the intended 555 MBq."
   ],
   "ans": "(a) 1214 MBq and 485.6 MBq mL<sup>−1</sup>; (b) 1.14 mL; (c) 364 MBq, only 66% of the prescribed activity.",
+  "num": [{ "label": "(a)", "v": "1214", "unit": "MBq" }, { "label": "(a)", "v": "485.6", "unit": "MBq mL<sup>−1</sup>" }, { "label": "(b)", "v": "1.14", "unit": "mL" }, { "label": "(c)", "v": "364", "unit": "MBq" }, { "label": "(c)", "v": "66", "unit": "%" }],
   "x": "Common mistakes: counting the elapsed time as 5 days, using 8.02 hours for the half-life, or applying the decay factor to the volume instead of the concentration."
  },
  {
@@ -406,6 +409,7 @@
    "Interpretation: although the neutron fluences are modest, they dominate the dose, so a gamma-only dosimeter would have under-recorded the exposure by about four times; the worker needs a dosimeter with a neutron response and neutron-specific calibration."
   ],
   "ans": "(a) 5.1 mSv (0.5 MeV) and 5.0 mSv (thermal); (b) 13.1 mSv, about 26% of the limit; (c) 77% is neutron dose, so neutron-sensitive dosimetry is essential.",
+  "num": [{ "label": "(a)", "v": "5.1", "unit": "mSv" }, { "label": "(a)", "v": "5.0", "unit": "mSv" }, { "label": "(b)", "v": "13.1", "unit": "mSv" }, { "label": "(b)", "v": "26", "unit": "%" }, { "label": "(c)", "v": "77", "unit": "%" }],
   "x": "Common mistakes: treating rem as mSv without multiplying by 10; adding fluences instead of doses; using the unknown-energy value of 25 million per rem when the energies are known."
  },
  {
@@ -423,6 +427,7 @@
    "Practical meaning: the distance is long enough that walls or shielding are needed in practice; shielding is the sensible control, not simply keeping people away."
   ],
   "ans": "(a) 12.4 mGy h<sup>−1</sup> at 1 m and 1.38 mGy h<sup>−1</sup> at 3 m; (b) about 1.5 mSv h<sup>−1</sup>; (c) 4.0 min; (d) about 43 m.",
+  "num": [{ "label": "(a)", "v": "12.4", "unit": "mGy h<sup>−1</sup>" }, { "label": "(a)", "v": "1.38", "unit": "mGy h<sup>−1</sup>" }, { "label": "(b)", "v": "1.5", "unit": "mSv h<sup>−1</sup>" }, { "label": "(c)", "v": "4.0", "unit": "min" }, { "label": "(d)", "v": "43", "unit": "m" }],
   "x": "Common mistakes: forgetting to convert GBq to MBq; applying the inverse-square law to the distance instead of its square; omitting the conversion from air kerma to dose equivalent."
  },
  {
@@ -439,6 +444,7 @@
    "Extra lead: reducing the transmission by a factor of 2 needs one more HVL, ln 2/1.2 = 0.58 cm, so about 4.7 cm in total (build-up changes slowly with thickness, so this is an estimate)."
   ],
   "ans": "(a) 4.1 cm of lead; (b) 7.1 HVL or 2.1 TVL; (c) 15 μSv h<sup>−1</sup>, needing roughly 0.6 cm more lead (about 4.7 cm in total).",
+  "num": [{ "label": "(a)", "v": "4.1", "unit": "cm" }, { "label": "(b)", "v": "7.1", "unit": "HVL" }, { "label": "(b)", "v": "2.1", "unit": "TVL" }, { "label": "(c)", "v": "15", "unit": "μSv h<sup>−1</sup>" }, { "label": "(c)", "v": "0.6", "unit": "cm" }],
   "x": "Common mistakes: using the HVL as the thickness for a given factor without counting layers, using a base-10 logarithm with a natural-log coefficient, and ignoring build-up in thick barriers."
  },
  {
@@ -627,6 +633,7 @@
    "Conclusion: the risk is real in the sense of the LNT assumption but can only be estimated by extrapolation, and it must be explained to workers as a notional figure for a population."
   ],
   "ans": "(a) 6 × 10<sup>−4</sup>; (b) 1.2 extra cancers; (c) 400 expected, standard deviation 18; (d) no; (e) about 3.6 million per group.",
+  "num": [{ "label": "(a)", "v": "6 × 10<sup>−4</sup>", "unit": "" }, { "label": "(b)", "v": "1.2", "unit": "extra cancers" }, { "label": "(c)", "v": "400", "unit": "" }, { "label": "(c)", "v": "18", "unit": "" }, { "label": "(e)", "v": "3.6", "unit": "million" }],
   "x": "Common mistakes: reading the nominal coefficient as a prediction for the group, forgetting that the risk is a lifetime risk, and treating a small excess as detectable because it is nonzero."
  },
  {
@@ -644,6 +651,7 @@
    "Meaning: sterilising a whole stem-cell compartment needs a very high dose, and a tissue reaction appears only when enough cells are lost for function to fail, which is why it has a threshold."
   ],
   "ans": "(a) S = 0.247, about 2.5 × 10<sup>6</sup> survivors; (b) S = 0.301; (c) about 20.9 Gy.",
+  "num": [{ "label": "(a)", "v": "0.247", "unit": "" }, { "label": "(a)", "v": "2.5 × 10<sup>6</sup>", "unit": "survivors" }, { "label": "(b)", "v": "0.301", "unit": "" }, { "label": "(c)", "v": "20.9", "unit": "Gy" }],
   "x": "Common mistakes: using the linear term only, adding the logarithms of the two fractions without exponentiating, and forgetting to square the dose in the quadratic term."
  }
 ]

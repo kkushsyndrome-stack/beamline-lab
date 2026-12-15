@@ -49,7 +49,7 @@ M.progress('mtest-one', 7); ok(M.state('mtest-one').progress === 1 || M.state('m
 ok(M.progress('mtest-one', NaN) === false && M.progress('mtest-one', null) === false, 'progress ignores a non-number');
 ok(M.complete('mtest-one', { stars: 2, value: 0.42, unit: '%', note: 'Flatness' }) === true, 'complete while active');
 s = M.state('mtest-one');
-ok(s.done && s.stars === 2 && s.best.value === 0.42 && s.best.unit === '%' && s.result.stars === 2 && s.progress === 1 && s.steps.every(Boolean), 'the result is kept: done, stars, best, every step ticked');
+ok(s.done && s.stars === 2 && s.best.value === 0.42 && s.best.unit === '%' && s.result.stars === 2 && s.progress === 1 && s.steps.join() === 'true,false,false', 'the result is kept: done, stars, best; only the step taken is ticked (a completion ticks none)');
 ok(M.complete('mtest-one', { stars: 2 }) === false && M.complete('mtest-one', { stars: 1 }) === false, 'complete is idempotent: the same or fewer stars change nothing');
 ok(M.complete('mtest-one', { stars: 3, value: 0.3, unit: '%', note: 'Flatness' }) === true && M.state('mtest-one').stars === 3 && M.state('mtest-one').best.value === 0.3, 'more stars in the same run are kept as the best');
 ok(M.complete('mtest-one', { stars: 9 }) === false && M.state('mtest-one').stars === 3, 'stars are at most 3');

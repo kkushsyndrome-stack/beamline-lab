@@ -155,12 +155,18 @@
     }
     return st;
   }
+  // The learner name or ID the trainee gave (store key `learner` = { name }, at most 80 characters, nothing else); '' when there is none.
+  const NAME_MAX = 80;
+  const nameOf = state => (isObj(state) && isObj(state.learner) && typeof state.learner.name === 'string' ? state.learner.name.trim().slice(0, NAME_MAX) : '');
   // opts.ownData: true puts the own-data parts into the file (the trainee ticked the box). The file says so in `ownData`.
+  // opts.name: true puts the learner name into the file (the trainee ticked "Put my name in the file"); otherwise the key is left out,
+  // as own data is, and a blank name is never written.
   function buildExport(state, when, opts) {
-    const full = state || readAll() || {}, incl = !!(opts && opts.ownData), st = incl ? full : withoutOwnData(full);
+    const full = state || readAll() || {}, incl = !!(opts && opts.ownData), st = Object.assign({}, incl ? full : withoutOwnData(full));
+    if (has(st, 'learner')) { const nm = nameOf(st); if (opts && opts.name === true && nm) st.learner = { name: nm }; else delete st.learner; }
     return { app: 'beamline-lab', format: FORMAT, exported: (when || new Date()).toISOString(), version: BL.VERSION || 'development', build: BL.BUILD || null, ownData: incl && ownDataIn(full).length > 0, check: hash32(JSON.stringify(st)), state: st };
   }
-  const OBJ_KEYS = ['quiz', 'assign', 'modules', 'levels'];
+  const OBJ_KEYS = ['quiz', 'assign', 'modules', 'levels', 'learner'];
   // Checks a progress file. Returns { ok: true, env, state } or { ok: false, msg } with a message a trainee can act on.
   function parseProgress(text) {
     const fail = msg => ({ ok: false, msg: msg });
@@ -457,6 +463,46 @@
       h('div', { class: 'row' }, route('beams', 'Open the Beam models page', 'btn small'))], 'about-overlay', 'prose'));
   }
 
+  const stamp = d => d.toISOString().slice(0, 10);
+  // By learning outcome: one row per outcome of a curriculum (BL.syllabus.byOutcome), on the page and as a CSV.
+  const OUTCOME_NOTE = 'A self-kept record of practice on a teaching simulator. The mapping of modules to outcomes is this program’s own, and the record cannot show who did the work.';
+  const OUTCOME_HEAD = ['Curriculum', 'Outcome', 'Outcome text', 'Modules that cover it', 'Lessons read to the end (count)', 'Lessons in those modules (count)', 'Questions attempted (count)', 'Questions secure (count)', 'Questions in those modules (count)', 'Practical questions secure (count)', 'Practical questions in those modules (count)', 'Latest activity (date, YYYY-MM-DD)'];
+  const CUR_NAMES = { teap: 'ACPSEM TEAP', abr: 'ABR', aapm: 'AAPM' };
+  const curLabel = k => { const c = (BL.CURRICULA || {})[k] || {}; return CUR_NAMES[k] || c.short || c.tab || c.title || k; };
+  const modTitle = id => { const m = (BL.MODULES || []).find(x => x.id === id); return m && m.title ? String(m.title) : String(id); };
+  const csvCell = v => { const t = v === undefined || v === null ? '' : String(v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const half = n => String(Math.round(n * 2) / 2);
+  // The CSV text (UTF-8 with a byte order mark so a spreadsheet reads it as UTF-8): the plain first line, one header row, one row per outcome.
+  function outcomeCsv(state, key) {
+    const rows = BL.syllabus && BL.syllabus.byOutcome ? BL.syllabus.byOutcome(state, key) : [];
+    const lines = [csvCell(OUTCOME_NOTE), OUTCOME_HEAD.map(csvCell).join(',')];
+    for (const r of rows) lines.push([curLabel(key), r.id, r.text, r.modules.map(modTitle).join('; '), r.read, r.moduleCount, r.attempted, r.secure, r.total, half(r.practicalSecure), r.practicalTotal, r.last].map(csvCell).join(','));
+    return '\uFEFF' + lines.join('\r\n') + '\r\n';
+  }
+  // The "By learning outcome" section for a saved state: the plain first line, a curriculum chooser (the curricula of the state's pathway,
+  // or all nine), the table and "Save as CSV". pre is the id prefix. A closed disclosure, so the page stays short.
+  function outcomeBlock(state, pre) {
+    const SY = BL.syllabus, keys = SY && SY.outcomeCurricula ? SY.outcomeCurricula(state) : [];
+    if (!keys.length) return null;
+    let key = keys[0];
+    const sel = BL.ui.select({ id: pre + '-cur', label: 'Curriculum', items: keys.map(k => [k, curLabel(k)]), value: key });
+    const box = h('div', { id: pre + '-table-box' });
+    const draw = () => {
+      BL.clear(box);
+      const rows = SY.byOutcome(state, key);
+      box.appendChild(BL.ui.table({ id: pre + '-table', dense: true, caption: 'Progress by learning outcome, ' + curLabel(key), columns: [{ label: 'Outcome' }, { label: 'What it asks', wide: true }, { label: 'Modules', wide: true }, { label: 'Lessons read' }, { label: 'Questions attempted' }, { label: 'Secure' }, { label: 'Practical questions secure' }, { label: 'Latest activity' }],
+        rows: rows.map(r => [r.id, r.text, r.modules.length ? r.modules.map(modTitle).join(', ') : 'No module yet', r.moduleCount ? r.read + ' / ' + r.moduleCount : '–', r.total ? r.attempted + ' / ' + r.total : '–', r.total ? r.secure + ' / ' + r.total : '–', r.practicalTotal ? half(r.practicalSecure) + ' / ' + r.practicalTotal : '–', r.last || '–']) }));
+    };
+    sel.onChange(v => { key = v; draw(); });
+    const csv = h('button', { class: 'btn', type: 'button', id: pre + '-csv', text: 'Save as CSV', on: { click: () => {
+      const name = 'beamline-lab-outcomes-' + key + '-' + stamp(new Date()) + '.csv';
+      BL.save(name, outcomeCsv(state, key), 'text/csv;charset=utf-8').then(ok => { if (ok) BL.toast('CSV saved'); });
+    } } });
+    draw();
+    return BL.ui.disclosure('By learning outcome', h('div', { class: 'stack' }, h('p', { class: 'small', id: pre + '-note', text: OUTCOME_NOTE }),
+      h('div', { class: 'row about-noprint', style: 'align-items:flex-end' }, sel, csv), box), { id: pre });
+  }
+
   // The progress page.
   function summaryNodes(sum, opts) {
     const o = opts || {}, q = sum.q;
@@ -467,28 +513,30 @@
     out.push(rows.length ? table(['Module', 'Read to the end', 'Experiment', 'Questions attempted', 'Secure', 'Assignments'], rows.map(r => [r.title, r.read ? 'Yes' : r.opened ? 'Opened' : '–', r.lab ? 'Yes' : '–', r.total ? r.attempted + ' / ' + r.total : '–', r.total ? r.secure + ' / ' + r.total : '–', r.nAssign ? r.assigned + ' / ' + r.nAssign : '–']), o.id || null) : h('p', { class: 'small muted', text: 'No module activity is recorded yet.' }));
     return out;
   }
-  const stamp = d => d.toISOString().slice(0, 10);
 
   function pageProgress(wrap) {
     const status = h('div', { class: 'callout', id: 'about-progress-status', role: 'status', hidden: true });
     const say = (text, bad) => { status.hidden = false; status.className = 'callout' + (bad ? ' warn' : ''); status.textContent = text; };
     const sheetBox = h('div'), exportBox = h('div'), previewBox = h('div'), eraseBox = h('div');
+    let ownOn = false, nameOn = true;          // the two boxes of the export: own measured data, and the name
 
     function drawSheet() {
       BL.clear(sheetBox);
       const st = readAll(), sum = summarise(st || {});
       sheetBox.appendChild(h('div', { class: 'card pad stack about-sheet', id: 'about-sheet' }, h('div', { class: 'legend', text: 'Beamline Lab progress summary' }), h('h3', { text: 'Progress on this device' }),
         h('p', { class: 'small muted', id: 'about-sheet-meta', text: stamp(new Date()) + ' · ' + versionText() + '' }),
-        summaryNodes(sum, { id: 'about-sheet-table' }),
-        h('div', { class: 'about-sign small' }, h('p', { text: 'Name: ______________________________    Date: ______________' }), h('p', { class: 'dim', text: 'A self-kept record of practice on a teaching simulator, not an assessment result.' })),
+        summaryNodes(sum, { id: 'about-sheet-table' }), outcomeBlock(st || {}, 'about-lo'),
+        h('div', { class: 'about-sign small' }, h('p', { id: 'about-sign', text: 'Name: ' + (nameOf(st) || '______________________________') + '    Date: ______________' }), h('p', { class: 'dim', text: 'A self-kept record of practice on a teaching simulator, not an assessment result.' })),
         h('div', { class: 'row about-noprint' }, h('button', { class: 'btn', type: 'button', id: 'about-print', text: 'Print this summary', on: { click: () => { try { window.print(); } catch (e) { say('Printing is not available here. Use the browser’s print command.', true); } } } }))));
     }
     function drawExport(includeOwn) {
       BL.clear(exportBox);
+      ownOn = !!includeOwn;
       const st = readAll();
       if (BL.store.newer && BL.store.newer()) { exportBox.appendChild(h('div', { class: 'callout warn', id: 'about-export-newer' }, h('p', { class: 'small', text: 'The progress on this device was saved by a newer version of Beamline Lab, so export it from that version.' }))); return; }
       const own = ownDataIn(st), incl = !!includeOwn && own.length > 0;
-      const env = buildExport(st, null, { ownData: incl }), text = JSON.stringify(env, null, 1), n = Object.keys(env.state).filter(k => k !== '_v').length;
+      const nm = nameOf(st), nameIncl = !!nm && nameOn;
+      const env = buildExport(st, null, { ownData: incl, name: nameIncl }), text = JSON.stringify(env, null, 1), n = Object.keys(env.state).filter(k => k !== '_v').length;
       let ownBox = null;
       if (own.length) {
         const cb = h('input', { type: 'checkbox', id: 'about-export-own' }); cb.checked = incl;
@@ -496,12 +544,19 @@
         ownBox = h('div', { class: 'callout stack', id: 'about-export-own-box' }, h('label', { class: 'check' }, cb, 'Include my own measured data in the file'),
           h('p', { class: 'small', text: 'You chose to keep this on this device: ' + own.map(o => o.label + ' (' + fmt.int(o.chars) + ' characters)').join('; ') + '. It is left out of the file unless you tick this box. Leave it unticked if the file goes to an instructor or anyone else.' }));
       }
+      let nameBox = null;
+      if (nm) {
+        const nb = h('input', { type: 'checkbox', id: 'about-name-in-file' }); nb.checked = nameIncl;
+        nb.addEventListener('change', () => { nameOn = nb.checked; drawExport(ownOn); });
+        nameBox = h('div', { class: 'callout stack', id: 'about-export-name-box' }, h('label', { class: 'check' }, nb, 'Put my name in the file'),
+          h('p', { class: 'small', text: 'The name or ID you typed goes into the file as you typed it, so whoever reads the file can see it. Leave it unticked to hand in a file with no name.' }));
+      }
       let url = null, link = null;
       try { url = URL.createObjectURL(new Blob([text], { type: 'application/json' })); } catch (e) { url = null; }
       const area = h('textarea', { class: 'input about-text', id: 'about-export-text', rows: '6', readonly: true, hidden: true, 'aria-label': 'Progress file text' }); area.value = text;
       const fname = 'beamline-lab-progress-' + stamp(new Date()) + '.json';
       link = h('a', { class: 'btn primary', id: 'about-export-link', href: url || '#', download: fname, on: { click: ev => { ev.preventDefault(); BL.save(fname, text, 'application/json').then(ok => { if (ok) BL.toast('Progress file saved'); }); } } }, BL.ui.icon('download', { size: 16 }), 'Save progress file');
-      exportBox.appendChild(h('div', { class: 'stack' }, h('p', { class: 'small muted', text: 'Your progress and settings (' + n + (n === 1 ? ' record' : ' records') + ', ' + fmt.int(text.length) + ' characters) in one JSON file that can be handed in or opened on another computer.' + (own.length && !incl ? ' Measured data you chose to keep on this device is not in it.' : '') }), ownBox,
+      exportBox.appendChild(h('div', { class: 'stack' }, h('p', { class: 'small muted', text: 'Your progress and settings (' + n + (n === 1 ? ' record' : ' records') + ', ' + fmt.int(text.length) + ' characters) in one JSON file that can be handed in or opened on another computer.' + (own.length && !incl ? ' Measured data you chose to keep on this device is not in it.' : '') + (nm && !nameIncl ? ' Your name is not in it.' : '') }), ownBox, nameBox,
         h('div', { class: 'row' }, link, h('button', { class: 'btn', type: 'button', id: 'about-export-copy', text: 'Copy to clipboard', on: { click: () => { BL.copy(text, 'Progress file copied'); } } }),
           h('button', { class: 'btn quiet', type: 'button', id: 'about-export-show', text: 'Show the text', on: { click: ev => { area.hidden = !area.hidden; ev.currentTarget.textContent = area.hidden ? 'Show the text' : 'Hide the text'; if (!area.hidden) area.select && area.select(); } } })), area,
         h('p', { class: 'small dim', text: 'If the download is blocked, copy the text, paste it into a text editor and save it with the ending .json.' })));
@@ -522,13 +577,14 @@
         const sum = summarise(r.state), env = r.env;
         out.appendChild(h('div', { class: 'card pad stack', id: 'about-import-preview' }, h('div', { class: 'legend', text: mode === 'view' ? 'Contents of the file' : 'File accepted' }),
           h('p', { class: 'small muted', text: 'Exported ' + (typeof env.exported === 'string' ? env.exported.slice(0, 10) : 'on an unknown date') + ' by version ' + (env.version || 'unknown') + (env.build ? ', build ' + env.build : '') + '. ' + (r.empty ? 'The file holds no saved work.' : Object.keys(r.state).filter(k => k !== '_v').length + ' records.') }),
-          summaryNodes(sum, { id: 'about-import-table' })));
+          h('p', { class: 'small', id: 'about-import-name', text: nameOf(r.state) ? 'Name in the file: ' + nameOf(r.state) : 'The file holds no name.' }),
+          summaryNodes(sum, { id: 'about-import-table' }), outcomeBlock(r.state, 'about-import-lo')));
         const ownIn = ownDataIn(r.state);
         if (ownIn.length) out.appendChild(h('div', { class: 'callout warn', id: 'about-import-own', role: 'note' }, h('p', { class: 'small', text: 'This file also holds measured data its owner chose to keep on their device: ' + ownIn.map(o => o.label).join('; ') + '. Importing it puts that data on this device.' })));
         if (mode === 'import') {
           const go = h('button', { class: 'btn danger', type: 'button', id: 'about-import-confirm', text: 'Replace progress on this device with this file' }), cancel = h('button', { class: 'btn quiet', type: 'button', id: 'about-import-cancel', text: 'Cancel' });
           const ask = h('div', { class: 'callout warn stack', id: 'about-import-ask' }, h('p', { class: 'small', text: 'Importing replaces everything saved on this device with the contents of this file, including any measured data you chose to keep here if the file does not carry it. Export first if you want to keep the present record.' }), h('div', { class: 'row' }, go, cancel));
-          go.addEventListener('click', () => { applyState(r.state); BL.clear(out); drawSheet(); drawExport(); say('Progress imported: ' + Object.keys(r.state).filter(k => k !== '_v').length + ' records now saved on this device.', false); BL.toast('Progress imported'); });
+          go.addEventListener('click', () => { applyState(r.state); nameIn.value = nameOf(readAll()); nameOn = true; BL.clear(out); drawSheet(); drawExport(); say('Progress imported: ' + Object.keys(r.state).filter(k => k !== '_v').length + ' records now saved on this device.', false); BL.toast('Progress imported'); });
           cancel.addEventListener('click', () => { BL.clear(out); say('Import cancelled. Nothing was changed.', false); });
           out.appendChild(ask);
         }
@@ -546,14 +602,26 @@
       b.addEventListener('click', () => {
         BL.clear(eraseBox);
         const yes = h('button', { class: 'btn danger', type: 'button', id: 'about-erase-confirm', text: 'Yes, erase everything on this device' }), no = h('button', { class: 'btn quiet', type: 'button', id: 'about-erase-cancel', text: 'Keep it' });
-        yes.addEventListener('click', () => { BL.store.reset(); /* writes an empty state; the key is not removed, so another open window finds an empty state, not a missing one */ drawSheet(); drawExport(); drawErase(); say('Progress erased from this device.', false); BL.toast('Progress erased'); });
+        yes.addEventListener('click', () => { BL.store.reset(); /* writes an empty state; the key is not removed, so another open window finds an empty state, not a missing one */ nameIn.value = ''; nameOn = true; drawSheet(); drawExport(); drawErase(); say('Progress erased from this device.', false); BL.toast('Progress erased'); });
         no.addEventListener('click', () => { drawErase(); say('Nothing was erased.', false); });
         eraseBox.appendChild(h('div', { class: 'callout warn stack', id: 'about-erase-ask' }, h('p', { class: 'small', text: 'This deletes every answer, assignment entry, setting and bit of progress saved in this browser. It cannot be undone. Export a progress file first if you may want it back.' }), h('div', { class: 'row' }, yes, no)));
       });
       eraseBox.appendChild(h('div', { class: 'stack' }, h('p', { class: 'small muted', text: 'Answers, assignment entries and settings are kept in this browser only. Erase them, for example, on a shared computer.' }), h('div', { class: 'row' }, b)));
     }
+    // the optional name or ID: kept on this device, shown on the printed summary, and in a file only when its box is ticked
+    const nameIn = h('input', { class: 'input', id: 'about-name', type: 'text', maxlength: String(NAME_MAX), autocomplete: 'off', spellcheck: 'false' });
+    nameIn.value = nameOf(readAll());
+    nameIn.addEventListener('input', () => {
+      const was = nameOf(readAll()), nm = nameIn.value.trim().slice(0, NAME_MAX);
+      BL.store.set('learner', nm ? { name: nm } : undefined);
+      if (!was && nm) nameOn = true;                 // a new name starts ticked
+      const sign = BL.$('about-sign'); if (sign) sign.textContent = 'Name: ' + (nm || '______________________________') + '    Date: ______________';
+      drawExport(ownOn);
+    });
     drawSheet(); drawExport(); drawImport(); drawErase();
     wrap.appendChild(h('p', { class: 'muted prose small', text: 'Your progress lives in this browser on this device. A progress file lets you hand it in, keep a copy, or move to another computer.' }));
+    wrap.appendChild(h('div', { class: 'about-noprint stack', id: 'about-progress-name' }, BL.field('Your name or trainee ID (optional)', nameIn, 'about-name'),
+      h('p', { class: 'small dim', text: 'Kept on this device. It shows on the printed summary, and goes into a progress file while the box under Export is ticked; untick it to hand in a file with no name.' })));
     wrap.appendChild(status);
     wrap.appendChild(sheetBox);
     wrap.appendChild(h('div', { class: 'split even about-noprint' }, card('Export', [exportBox], 'about-export'), card('Import, or look at a file', [previewBox], 'about-import')));
@@ -586,5 +654,5 @@
     leave() { stopLive(); },
   };
   BL.addSection('ref', 'about', 'About and validation', 20);
-  BL.about = { ownDataIn: ownDataIn, withoutOwnData: withoutOwnData, checks: CHECKS, report: reportRows, runSync: runSync, summarise: summarise, parseProgress: parseProgress, buildExport: buildExport, applyState: applyState, readAll: readAll, pages: PAGES.map(p => p[0]), KEY: KEY };
+  BL.about = { outcomeCsv: outcomeCsv, nameOf: nameOf, ownDataIn: ownDataIn, withoutOwnData: withoutOwnData, checks: CHECKS, report: reportRows, runSync: runSync, summarise: summarise, parseProgress: parseProgress, buildExport: buildExport, applyState: applyState, readAll: readAll, pages: PAGES.map(p => p[0]), KEY: KEY };
 })();

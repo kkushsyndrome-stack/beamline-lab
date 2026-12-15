@@ -681,19 +681,24 @@
   const MISSIONS = [
     { id: 'mlc-dlg-round', section: 'mlc', title: 'Round the leaf ends: DLG under 0.5 mm', level: 1, preset: 'dlg',
       goal: 'On the collimator page, in the dosimetric leaf gap view, change the leaf end radius until the DLG is below 0.5 mm.',
-      steps: ['Open the DLG view', 'Predict the DLG, then check it', 'Set the end radius so the DLG is under 0.5 mm'],
+      // The page opens at a leaf end radius of 8 cm, a DLG of about 0.96 mm: the goal is not met at the start. The first step used to be
+      // "Open the DLG view", which the preset had already done; now the trainee predicts and checks, then changes the radius, then
+      // brings the DLG under 0.5 mm. Progress is the movement of the DLG from its starting value towards 0.5 mm (0 at the start).
+      steps: ['Predict the DLG for the starting radius, then check it', 'Change the leaf end radius and watch the DLG', 'Set the end radius so the DLG is under 0.5 mm'],
       hint: 'A flatter end (a larger radius) lets less radiation past the tip.',
       learn: 'A ray that grazes a rounded leaf end crosses only a sliver of tungsten, so the radiation gap is wider than the mechanical gap by the DLG. Flatter ends shrink it.',
       stars: ['DLG under 0.5 mm', 'Prediction within 25 %', 'Prediction within 10 %'] },
     { id: 'mlc-gap-error', section: 'mlc', title: 'Find the 3 % leaf-gap error', level: 2, preset: 'gap',
       goal: 'On the dose and gap error page, set the gap error so that a 1 cm gap gives a dose error of 3 % (anything from 2.5 to 3.5 %).',
-      steps: ['Predict the dose error of a 1 mm gap error', 'Check it', 'Move the gap error until the 1 cm gap reads about 3 %'],
+      // each step is ticked by what the trainee does: the check of the prediction, a move of the gap error, the goal being met
+      steps: ['Predict the dose error of a 1 mm gap error, then check it', 'Move the gap error away from its starting value', 'Set the gap error so the 1 cm gap reads about 3 %'],
       hint: 'The dose error is the gap error divided by the radiation gap, which is the mechanical gap plus the DLG.',
       learn: 'For a sliding gap the dose is proportional to the radiation gap, so a small gap magnifies a leaf-position error: 0.5 mm on a 1 cm gap is about 4 %, on a 2 cm gap about half that.',
       stars: ['Gap error found', 'Prediction checked first', 'Prediction within 10 %'] },
     { id: 'mlc-arc-limit', section: 'mlc', title: 'Make the dose rate set the arc time', level: 2, preset: 'vmat',
       goal: 'On the arcs page, change the dose rate or the arc MU until more intervals are held by the dose rate than by the gantry or the leaves.',
-      steps: ['Open the arcs page', 'Lower the maximum dose rate or raise the arc MU', 'Watch the "Held by" column'],
+      // the preset opens the arcs page, so there is no "open the page" step; each step is ticked by what the trainee does
+      steps: ['Lower the maximum dose rate or raise the arc MU', 'Watch the "Held by" column until the dose rate holds the most intervals'],
       hint: 'Dose-rate time is MU divided by the top dose rate; the gantry time is the angle divided by its top speed.',
       learn: 'Each control-point interval takes as long as the slowest of gantry, dose rate and leaves. A plan with many MU per degree is held by the dose rate, so the arc takes longer than the gantry alone allows.',
       stars: ['Dose rate holds most intervals', 'Arc slowed by over 10 %', 'Arc slowed by over 50 %'] },
@@ -722,6 +727,21 @@
   const merge = (a, b) => { const o = Array.isArray(a) ? a.slice() : Object.assign({}, a); if (b && typeof b === 'object') for (const k of Object.keys(b)) o[k] = a[k] && typeof a[k] === 'object' && !Array.isArray(a[k]) && b[k] && typeof b[k] === 'object' ? merge(a[k], b[k]) : b[k]; return o; };
   let S = merge(JSON.parse(JSON.stringify(DEFAULT)), {});
   const save = () => { try { BL.store.set('mlc', S); } catch (e) { /* no storage */ } };
+  // Starting a mission of this page puts the page back to its own set-up, whatever the last visit left (the page keeps its settings,
+  // and a setting made before Start is not the trainee's answer). Everything is reset except the gamma settings of the two pages
+  // for the trainee's own data, which no mission reads. The view is entered again right after this event, with the preset.
+  if (BL.missions && BL.missions.on) BL.missions.on(ev => {
+    if (!ev || ev.type !== 'start' || MISSIONS.every(m => m.id !== ev.id)) return;
+    W3.pred = {};
+    try {
+      const sv = BL.store.get('mlc', null) || {}, fresh = JSON.parse(JSON.stringify(DEFAULT));
+      if (sv.own && typeof sv.own === 'object') fresh.own = sv.own;
+      if (sv.fl && typeof sv.fl === 'object') fresh.fl = sv.fl;
+      S = fresh; BL.store.set('mlc', fresh);
+    } catch (e) { /* no storage: the page opens at its defaults anyway */ }
+  });
+  // the DLG (mm) of the starting leaf model: the mission "mlc-dlg-round" measures the trainee's movement from it
+  const startDLG = () => { const g = DEFAULT.geo; return 10 * M.dlg(M.mkGeo({ R: g.R, T: g.T, tIntra: g.tIntra / 100, tInter: g.tInter / 100, tg: g.tg, leafW: g.leafW })); };
   const reduced = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
   const scaleArr = (a, k) => Float64Array.from(a, v => v * k);
   const mm = cm => fmt.fix(cm * 10, 1);
@@ -870,12 +890,14 @@
     out.insertBefore(ro, out.firstChild); if (tgImg) out.insertBefore(BL.card('Two abutting segments, summed', tgImg), ro.nextSibling);
     function dlgCheck() {
       if (S.mode !== 'dlg') return;
-      const d = dlgNow(), pr = W3.pred.dlg; W3.step('mlc-dlg-round', 0);
-      if (d < 0.5) { const m = pr ? W3.miss(pr.v, pr.a) : 1; W3.done('mlc-dlg-round', { stars: 1 + (m <= 0.25 ? 1 : 0) + (m <= 0.1 ? 1 : 0), value: d, unit: 'mm' }); }
+      const d = dlgNow(), d0 = startDLG(), pr = W3.pred.dlg;
+      if (S.geo.R !== DEFAULT.geo.R) W3.step('mlc-dlg-round', 1);                 // the trainee changed the leaf end radius
+      W3.prog('mlc-dlg-round', Math.max(0, Math.min(1, (d0 - d) / (d0 - 0.5))), 'DLG ' + fmt.fix(d, 2) + ' mm, from ' + fmt.fix(d0, 2) + ' mm');
+      if (d < 0.5) { const m = pr ? W3.miss(pr.v, pr.a) : 1; W3.step('mlc-dlg-round', 2); W3.done('mlc-dlg-round', { stars: 1 + (m <= 0.25 ? 1 : 0) + (m <= 0.1 ? 1 : 0), value: d, unit: 'mm' }); }
     }
     if (S.mode === 'dlg') {
       const pc = W3.predict({ id: 'mlc-pred-dlg', prompt: 'Before you read it off: what is the dosimetric leaf gap for the leaf end radius in the settings?', unit: 'mm', relative: true, tolerance: 0.25, format: v => fmt.fix(v, 2) },
-        dlgNow, (v, a) => { W3.pred.dlg = { v: v, a: a }; W3.step('mlc-dlg-round', 1); dlgCheck(); });
+        dlgNow, (v, a) => { W3.pred.dlg = { v: v, a: a }; W3.step('mlc-dlg-round', 0); dlgCheck(); });
       if (pc) out.insertBefore(pc, ro.nextSibling);
     }
     const exampleCP = M.makeArc({ ncp: 24, mod: 0.6, leafW: S.geo.leafW, rows: NR })[5];
@@ -926,6 +948,8 @@
   // ======================================================================================================
   function tabSeq(box, X) {
     const ps = S.seq, left = h('div', { class: 'stack' }), right = h('div', { class: 'stack' });
+    const kc = { r: 0, c: 0, on: false };        // the keyboard cell of the drawn pattern (row, beamlet); shown only while the image has focus
+    let lastT = null;
     const cT = stageCanvas('mlc-img-target', 'Target fluence'), cD = stageCanvas('mlc-img-delivered', 'Delivered fluence'), cE = stageCanvas('mlc-img-diff', 'Delivered minus target');
     const ro = h('div', { id: 'mlc-seq-readouts' }), info = h('div', { class: 'small', id: 'mlc-seq-info' });
     left.appendChild(BL.field('Target fluence', SEG('mlc-pattern', [['wedge', 'Wedge'], ['step', 'Step'], ['parotid', 'Parotid-sparing'], ['concave', 'Concave target'], ['custom', 'Drawn']], ps.pattern, v => { ps.pattern = v; if (v === 'custom' && !ps.custom) ps.custom = Array.from(M.targetMap('uniform', NR, NC)); save(); X.rebuild(); })));
@@ -938,7 +962,7 @@
     left.appendChild(BL.card('Plan the delivery', ctl));
     left.appendChild(settings(X, update, ['leaf', 'mach']));
     if (ps.pattern === 'custom') {
-      left.insertBefore(BL.card('Draw the fluence', [SEG('mlc-brush', [[0, 'Off'], [0.35, 'Low'], [0.7, 'Medium'], [1, 'High']], ps.brush, v => { ps.brush = +v; save(); X.rebuild(); }), h('p', { class: 'small dim', text: 'Click or drag on the target image to paint cells (20 × 10 beamlets of 5 mm).' })]), left.children[2]);
+      left.insertBefore(BL.card('Draw the fluence', [SEG('mlc-brush', [[0, 'Off'], [0.35, 'Low'], [0.7, 'Medium'], [1, 'High']], ps.brush, v => { ps.brush = +v; save(); X.rebuild(); }), h('p', { class: 'small dim', id: 'mlc-paint-help', text: 'Click or drag on the target image to paint cells (20 × 10 beamlets of 5 mm). With the keyboard, focus the target image, move between cells with the arrow keys and press Space to paint the cell with the brush chosen above; hold Shift while moving to paint as you go.' })]), left.children[2]);
     }
     const top = h('div', { class: 'grid tight' }, BL.card('Target (MU)', cT), BL.card('Delivered (MU)', cD), BL.card('Delivered minus target', cE));
     right.appendChild(ro); right.appendChild(top);
@@ -954,13 +978,45 @@
       const paint = ev => { const r = cT.getBoundingClientRect(); const fx = (ev.clientX - r.left) / (r.width || 1), fy = (ev.clientY - r.top) / (r.height || 1); const D = derived(), G = D.G, x = G.x0 + fx * G.nx * G.dx - G.mapX0, y = fy * G.ny * G.dy; const j = Math.floor(x / DX), row = Math.floor(y / G.leafW); if (j >= 0 && j < NC && row >= 0 && row < NR) { ps.custom[row * NC + j] = ps.brush; save(); update(); } };
       cT.addEventListener('pointerdown', ev => { down = true; paint(ev); }); cT.addEventListener('pointermove', ev => { if (down) paint(ev); });
       const up = () => { down = false; }; cT.addEventListener('pointerup', up); cT.addEventListener('pointerleave', up);
+      // the keyboard way: the focused image has a cell cursor; arrows move it, Space or Enter paints it with the brush, Shift paints while moving
+      cT.setAttribute('tabindex', '0'); cT.setAttribute('role', 'application'); cT.setAttribute('aria-describedby', 'mlc-paint-help');
+      cT.setAttribute('aria-label', 'Target fluence, drawn: ' + NC + ' beamlets by ' + NR + ' rows. Arrow keys move, Space paints.');
+      const lvl = v => { const w = { 0: 'off', 0.35: 'low', 0.7: 'medium', 1: 'high' }[v]; return w ? w + ' (' + fmt.fix(v, 2) + ')' : fmt.fix(v, 2); };
+      const where = () => 'Row ' + (kc.r + 1) + ' of ' + NR + ', beamlet ' + (kc.c + 1) + ' of ' + NC;
+      const say = t => { try { BL.ui.announce(t); } catch (e) { /* the page works without the announcer */ } };
+      const paintKey = () => { ps.custom[kc.r * NC + kc.c] = ps.brush; save(); update(); };
+      cT.addEventListener('focus', () => { kc.on = true; drawTarget(); say(where() + ', level ' + lvl(ps.custom[kc.r * NC + kc.c])); });
+      cT.addEventListener('blur', () => { kc.on = false; drawTarget(); });
+      cT.addEventListener('keydown', ev => {
+        const k = ev.key; let moved = false;
+        if (k === 'ArrowLeft' && kc.c > 0) { kc.c--; moved = true; } else if (k === 'ArrowRight' && kc.c < NC - 1) { kc.c++; moved = true; }
+        else if (k === 'ArrowUp' && kc.r > 0) { kc.r--; moved = true; } else if (k === 'ArrowDown' && kc.r < NR - 1) { kc.r++; moved = true; }
+        else if (k === 'Home') { kc.c = 0; moved = true; } else if (k === 'End') { kc.c = NC - 1; moved = true; }
+        else if (k === ' ' || k === 'Spacebar' || k === 'Enter') {
+          if (ev.preventDefault) ev.preventDefault();
+          paintKey(); say(where() + ' set to ' + lvl(ps.brush)); return;
+        } else if (k !== 'ArrowLeft' && k !== 'ArrowRight' && k !== 'ArrowUp' && k !== 'ArrowDown') return;
+        if (ev.preventDefault) ev.preventDefault();
+        if (ev.shiftKey && moved) { paintKey(); say(where() + ' set to ' + lvl(ps.brush)); }
+        else { drawTarget(); say(where() + ', level ' + lvl(ps.custom[kc.r * NC + kc.c]) + (moved ? '' : ', edge of the pattern')); }
+      });
+    }
+    // the target image with the keyboard cell outlined while the image has focus
+    function drawTarget() {
+      if (!lastT) return;
+      const T = lastT.T, G = lastT.G; heat(cT, T, G.nx, G.ny, lastT.mx, 3);
+      if (kc.on && ps.pattern === 'custom') {
+        const z = 3, ctx = cT.getContext('2d'), px = (G.mapX0 - G.x0 + kc.c * DX) / G.dx * z, py = kc.r * G.leafW / G.dy * z, w = DX / G.dx * z, hh = G.leafW / G.dy * z;
+        ctx.lineWidth = 3; ctx.strokeStyle = BL.css('--screen') || '#0b1018'; ctx.strokeRect(px + 1.5, py + 1.5, w - 3, hh - 3);
+        ctx.lineWidth = 1.5; ctx.strokeStyle = BL.css('--screen-ink') || '#e3eaf4'; ctx.strokeRect(px + 1.5, py + 1.5, w - 3, hh - 3);
+      }
     }
     function update() {
       const D = derived(), G = D.G, R = computeSeq(D, ps); X.last = R;
       let mx = 0; for (const v of R.target) if (v > mx) mx = v; mx = mx || 1;
       const T = new Float64Array(G.nx * G.ny), m0 = Math.round((G.mapX0 - G.x0) / G.dx), per = Math.round(DX / G.dx);
       for (let iy = 0; iy < G.ny; iy++) { const r = Math.min(NR - 1, Math.floor((iy + 0.5) * G.dy / G.leafW)); for (let j = 0; j < NC; j++) for (let k = 0; k < per; k++) T[iy * G.nx + m0 + j * per + k] = R.target[r * NC + j]; }
-      heat(cT, T, G.nx, G.ny, mx, 3); heat(cD, R.F, G.nx, G.ny, mx, 3);
+      lastT = { T: T, G: G, mx: mx }; drawTarget(); heat(cD, R.F, G.nx, G.ny, mx, 3);
       const Df = new Float64Array(T.length); for (let i = 0; i < T.length; i++) Df[i] = R.F[i] - T[i];
       drawImage(cE, Df, G.nx, G.ny, v => dcmap(v / (0.25 * mx)), 3);
       const row = Math.min(NR - 1, ps.row), tr = [], re = [], id = [];
@@ -997,10 +1053,10 @@
     const gapNow = () => 100 * M.gapError([1], pd.gapErr, derived().geo, 10)[0], gapAt1mm = () => 100 * M.gapError([1], 0.1, derived().geo, 10)[0];
     function gapCheck() {
       const e = gapNow(), pr = W3.pred.gap;
-      if (e >= 2.5 && e <= 3.5) { const m = pr ? W3.miss(pr.v, pr.a) : 1; W3.done('mlc-gap-error', { stars: 1 + (pr ? 1 : 0) + (pr && m <= 0.1 ? 1 : 0), value: e, unit: '%' }); }
+      if (e >= 2.5 && e <= 3.5) { const m = pr ? W3.miss(pr.v, pr.a) : 1; W3.step('mlc-gap-error', 2); W3.done('mlc-gap-error', { stars: 1 + (pr ? 1 : 0) + (pr && m <= 0.1 ? 1 : 0), value: e, unit: '%' }); }
     }
     const pcGap = W3.predict({ id: 'mlc-pred-gap', prompt: 'Every gap is 1 mm (0.1 cm) too wide. What dose error does that give for a 1 cm gap?', unit: '%', relative: true, tolerance: 0.15, format: v => fmt.fix(v, 1) },
-      gapAt1mm, (v, a) => { W3.pred.gap = { v: v, a: a }; W3.step('mlc-gap-error', 1); gapCheck(); });
+      gapAt1mm, (v, a) => { W3.pred.gap = { v: v, a: a }; W3.step('mlc-gap-error', 0); gapCheck(); });
     if (pcGap) right.appendChild(pcGap);
     right.appendChild(BL.card('Dose at depth (relative to the open-field depth dose, per MU of fluence 1)', cDose));
     const chProf = mkChart(X, right, { aspect: 0.5, maxH: 280 }), chGap = mkChart(X, right, { aspect: 0.55, maxH: 300 }), chSlit = mkChart(X, right, { aspect: 0.55, maxH: 280 });
@@ -1021,7 +1077,8 @@
       chSlit.set({ x: { label: 'slit width (cm)' }, y: { label: 'peak dose / wide-field dose', min: 0, max: 1.05 }, series: [{ name: 'Peak of a single slit', color: '--s2', pts: slit }], label: 'Peak dose of a narrow slit against its width' });
       const e1 = M.gapError([1], 0.1, D.geo, 10)[0], e2 = M.gapError([2], 0.1, D.geo, 10)[0];
       BL.clear(ro); ro.appendChild(readouts([['Penumbra sigma at depth', mm(r.sigma), 'mm'], ['Depth dose', pct(r.pdd, 1), '%'], ['Field size used', fmt.fix(fsEq, 1), 'cm'], ['1 mm error, 1 cm gap', pct(e1, 1), '%'], ['1 mm error, 2 cm gap', pct(e2, 1), '%'], ['Gap error set, 1 cm gap', fmt.fix(gapNow(), 1), '%']]));
-      W3.step('mlc-gap-error', 0); gapCheck();
+      if (Math.abs(pd.gapErr - DEFAULT.dose.gapErr) > 1e-9) W3.step('mlc-gap-error', 1);     // the trainee moved the gap error
+      gapCheck();
     }
     update();
     return null;
@@ -1160,7 +1217,8 @@
       const D = derived(), cps = M.makeArc({ ncp: pv.ncp, mod: pv.mod, MU: pv.MU, leafW: S.geo.leafW, rows: NR }), mach = { gantryMax: pv.gantryMax, doseRateMax: S.mach.doseRate, leafMax: S.mach.leafMax };
       const del = M.arcDelivery(cps, mach), cx = M.complexity(cps, S.geo.leafW); X.last = { cps: cps, del: del, cx: cx };
       const ci = Math.min(cps.length - 1, pv.cp), cn = del.count, slow = del.time / del.idealTime - 1;
-      if (cn.doserate > cn.gantry && cn.doserate > cn.leaf) W3.done('mlc-arc-limit', { stars: 1 + (slow > 0.1 ? 1 : 0) + (slow > 0.5 ? 1 : 0), value: 100 * slow, unit: '%' }); else W3.prog('mlc-arc-limit', Math.min(0.9, cn.doserate / Math.max(1, cn.gantry + cn.leaf + cn.doserate)));
+      if (S.mach.doseRate < DEFAULT.mach.doseRate || pv.MU > DEFAULT.vmat.MU) W3.step('mlc-arc-limit', 0);     // the trainee lowered the dose rate or raised the MU
+      if (cn.doserate > cn.gantry && cn.doserate > cn.leaf) { W3.step('mlc-arc-limit', 1); W3.done('mlc-arc-limit', { stars: 1 + (slow > 0.1 ? 1 : 0) + (slow > 0.5 ? 1 : 0), value: 100 * slow, unit: '%' }); } else W3.prog('mlc-arc-limit', Math.min(0.9, cn.doserate / Math.max(1, cn.gantry + cn.leaf + cn.doserate)));
       drawBEV(bev, cps[ci].a, cps[ci].b, { leafW: S.geo.leafW, jaw: S.mach.jaw });
       BL.clear(ro); ro.appendChild(readouts([['Arc delivery time', fmt.fix(del.time, 1), 's'], ['Gantry limit alone', fmt.fix(del.idealTime, 1), 's'], ['Slowed by the limits', pct(del.time / del.idealTime - 1, 0), '%'], ['Intervals set by: gantry', String(del.count.gantry), ''], ['dose rate', String(del.count.doserate), ''], ['leaves', String(del.count.leaf), ''], ['Shape term', fmt.fix(cx.shape, 2), ''], ['Motion term', fmt.fix(cx.motion, 2), ''], ['Complexity index', fmt.fix(cx.mci, 2), '']]));
       const a = [], b = [], c = [];
@@ -1197,7 +1255,7 @@
     function verCheck() {
       const o = X.last && X.last.out; if (!o || pv.err !== 'stuck') return;
       W3.step('mlc-catch-stuck', 1);
-      if (o[pv.crit].pass < 0.95) { const pr = W3.pred.ver; W3.done('mlc-catch-stuck', { stars: 1 + (pr && Math.abs(pr.v - pr.a) <= 5 ? 1 : 0) + (o['3-3'].pass >= 0.95 ? 1 : 0), value: 100 * o[pv.crit].pass, unit: '%' }); }
+      if (o[pv.crit].pass < 0.95) { const pr = W3.pred.ver; W3.step('mlc-catch-stuck', 2); W3.done('mlc-catch-stuck', { stars: 1 + (pr && Math.abs(pr.v - pr.a) <= 5 ? 1 : 0) + (o['3-3'].pass >= 0.95 ? 1 : 0), value: 100 * o[pv.crit].pass, unit: '%' }); }
     }
     right.appendChild(h('div', { class: 'grid tight' }, BL.card('Planned', cR), BL.card('Measured', cM), BL.card('Gamma (red: above 1)', cG)));
     const chD = mkChart(X, right, { aspect: 0.5, maxH: 260 }), tab = h('div', { class: 'scroll-x', id: 'mlc-ver-table' });

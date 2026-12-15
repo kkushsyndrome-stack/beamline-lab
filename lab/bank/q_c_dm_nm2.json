@@ -520,6 +520,7 @@
    "(d) With 320 MBq and no corrections: 12.4 × 10<sup>3</sup> × 78 000 / 320 × 10<sup>6</sup> = 3.02, an underestimate of 39%."
   ],
   "ans": "SUV = 4.9 (net injected activity 286.0 MBq at 09:00; 195.8 MBq at 10:00); the uncorrected value of 3.0 is 39% too low",
+  "num": [{"label": "", "v": "4.9", "unit": ""}, {"label": "", "v": "3.0", "unit": ""}, {"label": "", "v": "39", "unit": "%"}],
   "x": "Common mistakes: subtracting the residual without decaying it to the injection time, using the assay activity as the injected activity, and forgetting to decay the injected activity to the scan reference time. If only the residual correction were made (286.0 MBq, no decay to 10:00) the SUV would be 3.38."
  },
  {
@@ -539,6 +540,7 @@
    "(b) Activity = 0.1031 MBq/mL × 12.0 mL = 1.24 MBq."
   ],
   "ans": "Calibration factor 39.8 cps/MBq; tumour activity 1.24 MBq (103 kBq/mL), at the scan start",
+  "num": [{"label": "", "v": "39.8", "unit": "cps/MBq"}, {"label": "", "v": "1.24", "unit": "MBq"}],
   "x": "Common mistakes: not subtracting the decayed residual, using the volume of the phantom before mixing, forgetting the voxel volume, and leaving out the recovery correction, which would give 0.99 MBq. The factor holds only for the collimator, window and reconstruction used for the calibration."
  },
  {
@@ -556,6 +558,7 @@
    "Per 100 g of tissue of unit density: 0.169 × 100 = 16.9 μmol/min/100 g."
   ],
   "ans": "K<sub>i</sub> = 0.025 mL/min/mL; intercept 0.55 mL/mL; MR<sub>glu</sub> = 0.169 μmol/min/mL (16.9 μmol/min/100 g)",
+  "num": [{"label": "", "v": "0.025", "unit": "mL/min/mL"}, {"label": "", "v": "0.55", "unit": "mL/mL"}, {"label": "", "v": "0.169", "unit": "μmol/min/mL"}],
   "x": "A common mistake is to include the early points, which lie below the line: a fit through all six points gives a slope of 0.030 and an intercept of 0.40, so K<sub>i</sub> is about 20% too high. Another is to forget that mmol/L equals μmol/mL when computing the metabolic rate."
  },
  {
@@ -574,6 +577,7 @@
    "With gamma adding 10%: dose per MBq = 0.302 Gy/MBq, A<sub>0</sub> = 397 MBq."
   ],
   "ans": "About 437 MBq (0.44 GBq); about 397 MBq if gamma rays add 10%",
+  "num": [{"label": "", "v": "437", "unit": "MBq"}, {"label": "", "v": "397", "unit": "MBq"}],
   "x": "The assumptions of instant uptake and no early washout overestimate the integrated activity, so the true dose from 437 MBq is lower than the target in many patients; the gland mass uncertainty (ultrasound) is often 20% or more. A common mistake is to use the half-life in hours with decays in days, or to use T<sub>eff</sub> as T<sub>p</sub>."
  },
  {
@@ -593,6 +597,7 @@
    "Comment: the effective half-life of 77.5 h is shorter than the physical half-life of about 160 h because of biological removal (a biological half-life of about 150 h)."
   ],
   "ans": "T<sub>eff</sub> = 77.5 h; Ã = 2.05 × 10<sup>4</sup> MBq h; S = 0.274 mGy/(MBq h); D = 5.6 Gy per cycle; four cycles (22.4 Gy)",
+  "num": [{"label": "", "v": "77.5", "unit": "h"}, {"label": "", "v": "2.05 × 10<sup>4</sup>", "unit": "MBq h"}, {"label": "", "v": "0.274", "unit": "mGy/(MBq h)"}, {"label": "", "v": "5.6", "unit": "Gy"}],
   "x": "The result assumes instant uptake and ignores the dose from gamma photons and cross-dose from other organs, which are small for a beta-dominated kidney dose. The limit of 23 Gy is a commonly used constraint taken from external beam experience; radiobiological modelling (biologically effective dose) is often preferred because of the low dose rate."
  },
  {
@@ -610,6 +615,7 @@
    "Note: using the 8.0233 d physical half-life would give 2.08 mSv for E = 0.25, a more conservative result."
   ],
   "ans": "(a) 1.30 mSv; (b) release is allowed and written instructions are required; (c) 23.1 μSv/h; (d) 5.19 mSv, which exceeds 5 mSv",
+  "num": [{"label": "(a)", "v": "1.30", "unit": "mSv"}, {"label": "(c)", "v": "23.1", "unit": "μSv/h"}, {"label": "(d)", "v": "5.19", "unit": "mSv"}],
   "x": "A common mistake is to omit the 1.4427 factor (the integral of the exponential), which underestimates the dose by 31%. The occupancy factor is an assumption that must be documented, and the instructions then restrict contact so that it holds."
  },
  {
@@ -629,6 +635,7 @@
    "Check without decay (1 h × 370 MBq): 25 × 0.143 × 370 × 1/4 = 331 μSv, 20% higher, which would give B = 0.0605 and 20.7 mm: the decay correction saves 1.3 mm here."
   ],
   "ans": "Unshielded 0.275 mSv per week; B = 0.073; 1.14 TVL; about 19 mm of lead",
+  "num": [{"label": "", "v": "0.275", "unit": "mSv"}, {"label": "", "v": "0.073", "unit": ""}, {"label": "", "v": "1.14", "unit": "TVL"}, {"label": "", "v": "19", "unit": "mm"}],
   "x": "Common mistakes: using the clock time (1 h) instead of the effective time, using the distance from the injection room instead of from the chair, forgetting that real designs include other sources (patients leaving, the toilet), and using the Tc-99m TVL for 511 keV."
  },
  {
@@ -647,6 +654,7 @@
    "Thickness: 0.763 × 12 cm = 9.2 cm of concrete."
   ],
   "ans": "Unshielded 1.74 mSv per admission; B = 0.173 (0.76 TVL); about 9 cm of concrete",
+  "num": [{"label": "", "v": "1.74", "unit": "mSv"}, {"label": "", "v": "0.173", "unit": ""}, {"label": "", "v": "9", "unit": "cm"}],
   "x": "The point-source geometry ignores attenuation in the patient's body and the fall in activity by excretion before the room is left; using the dose rate at the start for the whole stay would overestimate the dose by a factor of 1.5 (72 h × 35.5 μSv/h = 2556 μSv). The first tenth-value layer is usually larger than later ones."
  },
  {
@@ -664,6 +672,7 @@
    "In practice, the bag is also surveyed against background before it leaves the store, and the record notes the date, the nuclide and the reading."
   ],
   "ans": "(a) 54.9 h; (b) no, 221 Bq/g remains at 48 h; (c) 60.1 h, leaving 54.9 Bq/g",
+  "num": [{"label": "(a)", "v": "54.9", "unit": "h"}, {"label": "(b)", "v": "221", "unit": "Bq/g"}, {"label": "(c)", "v": "60.1", "unit": "h"}, {"label": "(c)", "v": "54.9", "unit": "Bq/g"}],
   "x": "A common mistake is to apply the clearance level to the activity of the bag and not to the concentration, or to apply the concentration limit to the dry mass of the contents only. The local rule states the mass basis. Waste with a longer-lived contaminant must be held according to that nuclide."
  }
 ]

@@ -185,6 +185,7 @@
    "Mass per unit area: 0.049 m × 11 350 kg/m³ = 556 kg/m², about 560 kg/m². The weight matters for floors and for temporary shields."
   ],
   "ans": "(a) 1.37 mSv/h; (b) about 44 min; (c) 4.9 cm of lead; (d) about 560 kg/m²",
+  "num": [{ "label": "(a)", "v": "1.37", "unit": "mSv/h" }, { "label": "(b)", "v": "44", "unit": "min" }, { "label": "(c)", "v": "4.9", "unit": "cm" }, { "label": "(d)", "v": "560", "unit": "kg/m²" }],
   "x": "Common mistakes: forgetting to square the distance, using the number of HVLs as the thickness, using log₁₀ with an HVL, and not converting 40 GBq to 40 000 MBq. Rounding the thickness down would leave the dose rate slightly above the goal."
  },
  {
@@ -202,6 +203,7 @@
    "The point-source model overestimates at every distance, so it is safe for a conservative estimate, with little error beyond about one source length and a large error near the pipe."
   ],
   "ans": "(a) 575 µGy/h (point model 620); (b) 5490 µGy/h (point model 9920, 1.8 times high); the point model is conservative",
+  "num": [{ "label": "(a)", "v": "575", "unit": "µGy/h" }, { "label": "(b)", "v": "5490", "unit": "µGy/h" }],
   "x": "Common mistakes: using degrees for θ in the formula, using L instead of A/L, and applying the inverse-square law to distances that are not large compared with the source length."
  },
  {
@@ -219,6 +221,7 @@
    "Comment: use at least 0.66 cm (in practice 1 cm) of perspex first. Lead outside it then handles the small residual X-ray component. Lead alone makes about 14 times more X-rays, which are penetrating."
   ],
   "ans": "(a) 1.11 × 10⁻⁴ W; (b) 5.5 µW; (c) 0.40 µW; (d) 0.66 cm of perspex; low-Z first gives about 14 times less bremsstrahlung",
+  "num": [{ "label": "(a)", "v": "1.11 × 10⁻⁴", "unit": "W" }, { "label": "(b)", "v": "5.5", "unit": "µW" }, { "label": "(c)", "v": "0.40", "unit": "µW" }, { "label": "(d)", "v": "0.66", "unit": "cm" }, { "label": "(d)", "v": "14", "unit": "times" }],
   "x": "Common mistakes: using the maximum instead of the mean energy for the power carried, forgetting to divide the range by density, and placing the lead next to the source."
  },
  {
@@ -236,6 +239,7 @@
    "Further hazards: thermal neutrons that leak through are absorbed with boron (or cadmium), and the capture gamma rays (2.2 MeV from hydrogen capture) need an outer layer of lead or other high-Z material."
   ],
   "ans": "(a) 15.9 n cm⁻² s⁻¹ and 22.9 µSv/h; (b) about 22 cm of water; (c) capture gamma rays and leakage of thermal neutrons",
+  "num": [{ "label": "(a)", "v": "15.9", "unit": "n cm⁻² s⁻¹" }, { "label": "(a)", "v": "22.9", "unit": "µSv/h" }, { "label": "(b)", "v": "22", "unit": "cm" }],
   "x": "Common mistakes: forgetting to convert pSv per second to µSv per hour (a factor 3.6 × 10⁻³), using the logarithm to base 10, and ignoring the secondary gamma rays."
  },
  {
@@ -412,6 +416,7 @@
    "Caution: the well-mixed assumption underestimates the concentration near the release, so measure the air with a sampler at the breathing zone and prefer capture at the source (a hood) to a respirator."
   ],
   "ans": "(a) 0.050 MBq/m³ (50 kBq/m³); (b) 2.5 DAC; (c) 10 DAC-h, 0.5% of an ALI; (d) 1.0 DAC-h; (e) about 6.9 minutes",
+  "num": [{ "label": "(a)", "v": "0.050", "unit": "MBq/m³" }, { "label": "(b)", "v": "2.5", "unit": "DAC" }, { "label": "(c)", "v": "10", "unit": "DAC-h" }, { "label": "(c)", "v": "0.5", "unit": "%" }, { "label": "(d)", "v": "1.0", "unit": "DAC-h" }, { "label": "(e)", "v": "6.9", "unit": "min" }],
   "x": "Common mistakes: using the room volume instead of the flow (V × N), mixing minutes and hours, and applying the protection factor to the time rather than to the concentration."
  },
  {
@@ -429,6 +434,7 @@
    "Therefore the process must need two unlikely, independent changes (for example both an overload of material and an ingress of water) before the multiplication becomes dangerous."
   ],
   "ans": "(a) M = 12.5 and 1.25 × 10⁵ n/s; (b) M = 50 and 5.0 × 10⁵ n/s; (c) about 270 counts/s; (d) near k = 1 small changes have large effects, so two independent changes must be needed",
+  "num": [{ "label": "(a)", "v": "12.5", "unit": "" }, { "label": "(a)", "v": "1.25 × 10⁵", "unit": "n/s" }, { "label": "(b)", "v": "50", "unit": "" }, { "label": "(b)", "v": "5.0 × 10⁵", "unit": "n/s" }, { "label": "(c)", "v": "270", "unit": "counts/s" }],
   "x": "Common mistakes: using M = 1/k, scaling the count rate by the ratio of the k values or by the change in k instead of by the ratio of the two multiplications, and taking k = 0.98 as safe because it is below 1."
  },
  {
@@ -602,6 +608,7 @@
    "Photon energy: E = 1239.84 / 532 = 2.33 eV, well below ionisation."
   ],
   "ans": "(a) 1.6 × 10⁵ W/m²; (b) about 158 m; (c) OD at least 3.8 on the beam irradiance, so choose OD 4 or more (2.7 if averaged over the 7 mm limiting aperture); (d) 2.33 eV",
+  "num": [{ "label": "(a)", "v": "1.6 × 10⁵", "unit": "W/m²" }, { "label": "(b)", "v": "158", "unit": "m" }, { "label": "(c)", "v": "3.8", "unit": "" }, { "label": "(c)", "v": "4", "unit": "" }, { "label": "(d)", "v": "2.33", "unit": "eV" }],
   "x": "Common mistakes: using the beam radius where the formula needs the diameter, forgetting that the divergence is a full angle, using the natural logarithm for OD, and assuming eyewear designed for another wavelength is suitable."
  },
  {
@@ -620,6 +627,7 @@
    "Check on validity: the far-field model applies only at distances of several wavelengths and beyond the near-field zone of the antenna. For a frequency of 100 MHz the wavelength is 3 m, so 1.5 m and even 3.45 m are within about one wavelength and not clearly in the far field, where S = EIRP/(4πr²) holds. ICNIRP (2020) Table 5 notes: from 30 MHz to 2 GHz, power density may not be used in the reactive near field; both E and H must be measured and compared with their reference levels, or the basic restriction (SAR) assessed."
   ],
   "ans": "(a) 300 W; (b) 3.45 m; (c) 1.55 m; (d) 2.44 m; (e) 27.5 V/m, in agreement with 27.7 V/m; the far-field model must be checked at close range",
+  "num": [{ "label": "(a)", "v": "300", "unit": "W" }, { "label": "(b)", "v": "3.45", "unit": "m" }, { "label": "(c)", "v": "1.55", "unit": "m" }, { "label": "(d)", "v": "2.44", "unit": "m" }, { "label": "(e)", "v": "27.5", "unit": "V/m" }, { "label": "(e)", "v": "27.7", "unit": "V/m" }],
   "x": "Common mistakes: using the transmitter power instead of the EIRP, forgetting the 4π, applying the duty factor to the distance and not to the power, using the far-field model within about one wavelength of the antenna, and judging near-field compliance on power density alone."
  }
 ]

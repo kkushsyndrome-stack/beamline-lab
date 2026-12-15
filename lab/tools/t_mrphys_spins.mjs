@@ -94,11 +94,17 @@ check(await playToEnd(), 'Play runs the inversion recovery to the end');
   check(/You said/.test($('#mrphys-spins-predict-result').textContent), 'the zero-crossing prediction is scored when the cursor reaches it');
 }
 BL.missions.start('mrphys-spins-null'); await ready();
+const nst = () => BL.missions.state('mrphys-spins-null');
+check(nst().steps.every(v => v === false) && nst().progress === 0, 'null mission: the page opens at white matter and TI 1.6 times its null, with no step ticked and no progress', nst().steps.join());
+{ const ti0 = pg().cfg.TI; await set('ti', String(ti0)); await set('t1', String(pg().cfg.t1)); app.input('#mrphys-spins-tissue', 'wm'); await ready(); }
+check(nst().steps.every(v => v === false), 'null mission: putting the present TI, T1 and tissue back ticks nothing (the page keeps no step it was opened at)', nst().steps.join());
 app.input('#mrphys-spins-tissue', 'fat'); await ready();
+check(nst().steps.join() === 'true,false,false', 'null mission: choosing another tissue ticks the first step only', nst().steps.join());
 const tiFat = mr.tiNull(mr.tissue('fat', 1.5).t1, Infinity);
 await set('ti', tiFat.toFixed(1));
 scrub(pg().cfg.TI);
 st = BL.missions.state('mrphys-spins-null');
+check(st.steps.join() === 'true,true,true', 'null mission: playing to the readout ticks the second step, and a signal under 5 % of M0 the third', st.steps.join());
 check(st.done && st.stars >= 2 && tile('read') < 0.02, 'mission "Null a tissue" is completed by choosing fat and TI at its null', 'TI ' + pg().cfg.TI + ' ms, signal ' + tile('read') + ', stars ' + st.stars);
 BL.missions.stop();
 

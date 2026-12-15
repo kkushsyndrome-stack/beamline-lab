@@ -773,12 +773,27 @@
       stars: ['One case named correctly', 'Two cases named correctly', 'Three cases named correctly'] },
     { id: MID.weekly, section: SEC, title: 'Catch the week the scanner changed', level: 3, preset: 'qa-weekly', roles: ['dimp', 'romp', 'hp'],
       goal: 'A year of weekly phantom results hides one change. Find the week it began and name the fault.',
-      steps: ['Read each quantity against its control limits', 'Enter the week the scanner changed', 'Name the fault', 'Check your answer'],
+      steps: ['Look at another quantity against its control limits', 'Enter the week the scanner changed', 'Name the fault', 'Check your answer'],
       hint: 'The change shows first in the quantity that belongs to the fault, long before it crosses a pass or fail limit. Others that move with it are a clue to the cause.',
       learn: 'Action levels made from the baseline catch a drift weeks before the accreditation limit does, which is the point of recording every week.',
       stars: ['Fault named correctly', 'Week within 3 of the change', 'Week within 1 of the change'] },
   ];
   for (const m of MISSIONS) { try { if (BL.addMission) BL.addMission(m); } catch (e) { /* the page works without missions */ } }
+  // Starting a mission of this part puts the page back to the mission's own set-up. The part keeps two settings that a mission reads
+  // between visits: the faults set on the simulated phantom ('faults', with the scanner field and series; the geometry mission credits
+  // a gradient error, so one left on is not the trainee's answer) and the quantity shown on the weekly record ('wq', which the weekly
+  // mission's first step watches). Both are forgotten when that mission starts, and the page opens at its own defaults. (The case
+  // numbers are not reset: they choose a different exercise and credit nothing.)
+  if (BL.missions && BL.missions.on) BL.missions.on(ev => {
+    if (!ev || ev.type !== 'start') return;
+    const keys = ev.id === 'mrphys-qa-geometry' ? ['faults'] : ev.id === 'mrphys-qa-weekly' ? ['wq'] : null;
+    if (!keys) return;
+    const raw = BL.store.get('mrphys', null);
+    if (!raw || typeof raw !== 'object' || !raw.parts || !raw.parts.qa) return;
+    const s = JSON.parse(JSON.stringify(raw)); let any = false;
+    for (const k of keys) if (s.parts.qa[k] !== undefined) { delete s.parts.qa[k]; any = true; }
+    if (any) BL.store.set('mrphys', s);
+  });
   const mis = {
     step(id, i) { try { if (BL.missions) BL.missions.step(id, i); } catch (e) { /* ignore */ } },
     done(id, o) { try { if (BL.missions) return BL.missions.complete(id, o || {}); } catch (e) { /* ignore */ } return false; },
@@ -995,7 +1010,7 @@
   // ---------------------------------------------------------------- set-up 3: the weekly record
   function weeklyPage(wb, ctx) {
     const ui = BL.ui;
-    const st = { caseNo: ctx.get('wcase', 1), q: ctx.get('wq', 'diameter'), rec: null, an: null, answered: false, fit: false, week: 26, fault: '' };
+    const q0 = ctx.get('wq', 'diameter'), st = { caseNo: ctx.get('wcase', 1), q: q0, rec: null, an: null, answered: false, fit: false, week: 26, fault: '' };
     wb.stageEl.appendChild(noticeEl());
     const chartBox = h('div', { class: 'mrphys-qa-chart', id: 'mrphys-qa-wchart' });
     wb.stage.appendChild(chartBox);
@@ -1028,17 +1043,17 @@
     }
     function refresh() { draw(); table(); qDesc.update(); }
     const caseNo = ui.number({ id: 'mrphys-qa-wcase', label: 'Case number (a different year each time)', min: 1, max: 99, step: 1, value: st.caseNo, decimals: 0, onChange: v => { st.caseNo = Math.round(v); ctx.set('wcase', st.caseNo); load(); refresh(); } });
-    const qSel = ui.select({ id: 'mrphys-qa-wq', label: 'Quantity shown', items: wk.QUANTITIES.map(q => [q.key, q.label]), value: st.q, onChange: v => { st.q = v; ctx.set('wq', v); refresh(); mis.step(MID.weekly, 0); } });
+    const qSel = ui.select({ id: 'mrphys-qa-wq', label: 'Quantity shown', items: wk.QUANTITIES.map(q => [q.key, q.label]), value: st.q, onChange: v => { st.q = v; ctx.set('wq', v); refresh(); if (v !== q0) mis.step(MID.weekly, 0); } });
     const qDesc = { update() { const q = wk.QUANTITIES.find(x => x.key === st.q); BL.clear(qCrit); qCrit.appendChild(h('span', null, 'Accreditation limit: ' + q.accText + '. ', BL.mrphys.cite(q.ref, q.where))); } };
     const qCrit = h('p', { class: 'ui-hint', id: 'mrphys-qa-wcrit' });
     const fitTog = ui.toggle({ id: 'mrphys-qa-wfit', label: 'Show the change-point estimate (a hint)', value: false, onChange: v => { st.fit = v; draw(); } });
-    const weekIn = ui.number({ id: 'mrphys-qa-wweek', label: 'The week the scanner changed', min: 1, max: wk.WEEKS, step: 1, value: st.week, decimals: 0, onChange: v => { st.week = Math.round(v); mis.step(MID.weekly, 1); } });
+    const weekIn = ui.number({ id: 'mrphys-qa-wweek', label: 'The week the scanner changed', min: 1, max: wk.WEEKS, step: 1, value: st.week, decimals: 0, onChange: v => { const w = Math.round(v), moved = w !== st.week; st.week = w; if (moved) mis.step(MID.weekly, 1); } });
     const faultSel = ui.select({ id: 'mrphys-qa-wfault', label: 'The fault', items: [['', 'Choose a fault']].concat(wk.FAULTS.map(f => [f.id, f.name])), value: '', onChange: v => { st.fault = v; if (v) mis.step(MID.weekly, 2); } });
     const check = ui.button({ id: 'mrphys-qa-wcheck', label: 'Check my answer', kind: 'primary', size: 'small', onClick: () => {
       if (!faultSel.value) { fb.textContent = 'Choose a fault first.'; return; }
       st.week = Math.round(weekIn.value); st.answered = true;
       const t = st.rec, f = wk.FAULTS.find(x => x.id === t.fault), okF = faultSel.value === t.fault, err = Math.abs(st.week - t.week);
-      mis.step(MID.weekly, 3);
+      mis.step(MID.weekly, 1); mis.step(MID.weekly, 3);
       BL.clear(fb);
       const stars = okF ? (err <= 1 ? 3 : err <= 3 ? 2 : 1) : 0;
       fb.appendChild(ui.callout(stars === 3 ? 'good' : stars ? 'tip' : 'warn',

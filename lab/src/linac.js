@@ -272,7 +272,7 @@
   BL.linac = { PARTS: PARTS, STAGES: STAGES };
   S2.mission({ id: 'linac-tour', section: 'linac', title: 'Follow the electron through the machine', level: 1, preset: 'x6',
     goal: 'Visit all ten stages, from the pulse in the modulator to the isocentre: click the parts in the drawing or the numbered bar under it.',
-    steps: ['Start at stage 1, the modulator', 'Follow the beam stage by stage', 'End at the isocentre'],
+    steps: ['Choose stage 1, the modulator', 'Follow the beam stage by stage, in order', 'End at the isocentre'],
     hint: 'The bar under the drawing numbers the stages in beam order.',
     learn: 'A medical linac is a chain: pulsed power makes microwaves, the microwaves accelerate electrons, a magnet turns them onto a target, and the X-rays are flattened, monitored and shaped on the way to the patient.',
     stars: ['All ten stages visited', 'Followed in beam order', 'Looked at electron mode as well'] });
@@ -284,6 +284,13 @@
     stars: ['Both runs compared', 'The filtered field is the flatter', 'Without it, at least 1.5 times less flat'] });
   const FILT = { runs: {} };
   BL.linacMission = FILT;
+  // Starting a linac mission puts the page back to its own set-up (the saved beam, filter, part and field are dropped; the preset is applied
+  // when the page is entered again) and forgets the head runs of earlier visits, so that a run made before Start is not compared or credited.
+  if (BL.missions && BL.missions.on) BL.missions.on(ev => {
+    if (!ev || ev.type !== 'start' || !ev.mission || ev.mission.section !== 'linac') return;
+    FILT.runs = {};
+    try { BL.store.set('linac', {}); } catch (e) { /* storage may be unavailable */ }
+  });
   // the flatness of a finished run of the head; the mission completes when the same beam has been run with and without the filter
   BL.linacFlat = function (beam, fff, flat) {
     FILT.runs[beam + (fff ? '-out' : '-in')] = flat;
@@ -332,10 +339,17 @@
       let anim = null, raf = 0, benchOff = null, benchOn = false, partSel = null;
       const save = () => BL.store.set('linac', { mode: st.mode, beam: st.beam, ebeam: st.ebeam, fff: st.fff, part: st.part, field: st.field, low: st.low });
       const partItems = () => Object.keys(PARTS).filter(k => k !== 'applicator' || st.mode === 'e').map(k => [k, (PARTS[k].stage + 1) + '. ' + PARTS[k].name]);
-      function select(id) {
+      // The mission starts on the accelerating guide (stage 4), which is not counted as visited: the trainee has to choose a stage to visit it.
+      // Choosing from the list the part that is already chosen is not a visit (the list also reports a value that is only entered again);
+      // a click on a part in the drawing or on the bar always is.
+      function select(id, fromList) {
         if (id === 'applicator' && st.mode !== 'e') id = 'mlc';
+        if (fromList && id === st.part) return;
         st.part = id; save(); drawInfo(); drawOutput(); mark(); if (partSel && partSel.value !== id) partSel.set(id);
         const stg = PARTS[id].stage; visited.add(stg); if (stg === seen.seq) seen.seq++;
+        if (stg === 0) S2.step('linac-tour', 0);
+        if (seen.seq >= 2) S2.step('linac-tour', 1);
+        if (stg === STAGES.length - 1 && visited.size >= STAGES.length) S2.step('linac-tour', 2);
         S2.progress('linac-tour', visited.size / STAGES.length, visited.size + ' of ' + STAGES.length + ' stages');
         if (visited.size >= STAGES.length) S2.done('linac-tour', { stars: S2.stars([true, seen.seq >= STAGES.length, seen.modes.has('e') && seen.modes.has('x')]), value: visited.size, unit: 'stages' });
       }
@@ -394,7 +408,7 @@
           ux.seg({ id: 'linac-mode', label: 'Mode', items: [['x', 'X-rays'], ['e', 'Electrons']], value: st.mode, onChange: m => { st.mode = m; seen.modes.add(m); if (m === 'x' && st.part === 'applicator') st.part = 'mlc'; save(); draw(); } }),
           st.mode === 'x' ? ux.seg({ id: 'linac-beam', label: 'Energy', items: BEAMS.x, value: st.beam, onChange: b => { st.beam = b; save(); draw(); } }) : ux.seg({ id: 'linac-ebeam', label: 'Energy', items: BEAMS.e, value: st.ebeam, onChange: b => { st.ebeam = b; save(); draw(); } }),
           st.mode === 'x' ? ux.seg({ id: 'linac-fff', label: 'Flattening filter', items: [['in', 'In'], ['out', 'Out']], value: st.fff ? 'out' : 'in', onChange: v => { st.fff = v === 'out'; save(); draw(); } }) : null]));
-        partSel = ux.select({ id: 'linac-part', label: 'Selected part', items: partItems(), value: st.part, onChange: v => select(v) });
+        partSel = ux.select({ id: 'linac-part', label: 'Selected part', items: partItems(), value: st.part, onChange: v => select(v, true) });
         if (st.mode === 'x' && predMean.el) wb.rail.appendChild(ux.group('Predict', [predMean.el], { id: 'linac-g-predict' }));
         wb.rail.appendChild(ux.group('Part', [partSel, h('p', { class: 'ui-hint', text: 'Or click a part in the drawing. The numbers on the drawing are the stages in the bar under it.' })]));
         if (st.mode === 'x') wb.rail.appendChild(ux.group('Head on the bench', [ux.seg({ id: 'head-field', label: 'Field at 100 cm', items: [[10, '10 cm'], [20, '20 cm'], [30, '30 cm'], [40, '40 cm']], value: st.field, onChange: f => { st.field = +f; save(); drawOutput(); drawLab(); } })]));

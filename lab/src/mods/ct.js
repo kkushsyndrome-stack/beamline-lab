@@ -1350,14 +1350,19 @@
       const s = V.st, Mi = BL.missions, id = 'ct-tumour3d';
       if (s.phantom !== 'thorax') return;
       const hu = M.vol.hu, lung = tfOf(hu.lung, s), tum = tfOf(hu.muscle, s), comp = S.mode === 'composite';
-      if (comp) Mi.step(id, 0);
-      if (comp && lung < 0.02) Mi.step(id, 1);
+      // What the trainee does. The set-up at Start is composite rendering with nothing cut away and the preset's window, which the lung
+      // blocks, so none of the three steps is met by it: clear the lung with the window, cut through the tumour, and press the maximum
+      // intensity projection to compare. Before wave 2a the view kept its last settings and started in composite with a transverse cut
+      // through the tumour, so two of the steps were credited by the set-up; the 'start' event below now puts the view back.
+      const cleared = comp && lung < 0.02;
+      if (cleared) Mi.step(id, 0);
       const through = S.clip === 'transverse' ? Math.abs(S.pos - TUMOUR.z) < TUMOUR.r : S.clip === 'coronal' ? Math.abs(S.pos - TUMOUR.y) < TUMOUR.r : S.clip === 'sagittal' ? Math.abs(S.pos - TUMOUR.x) < TUMOUR.r : false;
-      if (through) Mi.step(id, 2);
-      if (comp && lung < 0.02 && tum > 0.1 && through) {
+      if (through) Mi.step(id, 1);
+      if (M.used.mip) Mi.step(id, 2);
+      if (cleared && tum > 0.1 && through) {
         const soft = tum >= 0.3 && tum <= 0.9;
         Mi.complete(id, { stars: soft ? (M.used.mip ? 3 : 2) : 1, value: Math.round(s.ww), unit: 'HU', note: 'Window width with the tumour in view' });
-      } else Mi.progress(id, (comp ? 0.25 : 0) + (lung < 0.02 ? 0.25 : 0) + (through ? 0.25 : 0), comp ? (lung < 0.02 ? (through ? 'Raise the level until the tumour shows' : 'Now cut through the tumour') : 'The lung still blocks the view: raise the bottom of the window above it') : 'Switch the rendering to composite');
+      } else Mi.progress(id, ((cleared ? 1 : 0) + (through ? 1 : 0) + (cleared && tum > 0.1 ? 1 : 0)) / 3, comp ? (cleared ? (through ? 'Raise the level until the tumour shows' : 'Now cut through the tumour') : 'The lung still blocks the view: raise the bottom of the window above it') : 'Switch the rendering to composite');
     }
     M.update = apply;
     M.destroy = () => { if (v) v.destroy(); };
@@ -1555,11 +1560,15 @@
   }
   if (BL.addMission) BL.addMission({ id: 'ct-tumour3d', section: 'ct', title: 'Find the lung tumour in 3D', level: 2, roles: ['romp', 'dimp'], preset: 'thorax',
     goal: 'In the 3D view of the thorax, use the window as a transfer function: clear the lung away so that the tumour stands out, and cut through it.',
-    steps: ['Switch the 3D view to composite', 'Clear the lung with the window', 'Cut through the tumour'],
+    steps: ['Clear the lung with the window', 'Cut through the tumour', 'Compare with a maximum intensity projection'],
     hint: 'In composite rendering everything below the window is clear. Lung is near −740 HU and soft tissue near +40 HU: put the bottom of the window between them. The tumour sits in the right lung, at the scanned slice.',
     learn: 'The window maps CT number to brightness in a slice and to opacity in a volume rendering. A soft-tissue window clears the lung, so a tumour in it shows as a solid sphere; a maximum intensity projection instead shows the densest thing on each ray, which here is bone.',
     stars: ['Tumour in view, lung cleared', 'With a soft-tissue window that keeps tissue grey, not white', 'Compared with a maximum intensity projection'] });
 
+  // Starting the mission puts the 3D view back to the mission's own set-up: composite rendering, nothing cut away, the scanned slice marked
+  // (the view keeps its last settings, and a cut or a rendering chosen before Start is not the trainee's work). The page is entered again
+  // right after this event.
+  if (BL.missions && BL.missions.on) BL.missions.on(ev => { if (ev && ev.type === 'start' && ev.id === 'ct-tumour3d') BL.store.set('ct3d', { mode: 'composite', clip: 'none', pos: 0, slab: true }); });
   BL.views.ct = { enter: enter, leave: leave };
   BL.ct = { volume: volumeOf, tfOf: tfOf, vol3dText: vol3dText, room3dText: room3dText, ROOM: ROOM, VOL: VOL, project: project, reconstruct: reconstruct, hu: hu, scan: scan, projector: projector, reconstructor: reconstructor, applyNoise: applyNoise, spectrum: spectrum, expectedHU: expectedHU, red: red, density: density,
     phantom: phantom, profile: profile, wire: wire, fitCurve: fitCurve, redOf: redOf, predictedCurve: predictedCurve, ctdi: ctdi, CTDI100: CTDI100, CTDI_REF: CTDI_REF, bowtie: bowtieT, MATERIALS: MDEF, KERNELS: KERNELS, PHANTOMS: PH, PRESETS: PRESETS, state: () => V,

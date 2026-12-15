@@ -187,6 +187,7 @@
    "Action: repeat the series (or use the attenuator sleeves around that activity), check background and that the position and vial are unchanged; if the failure is confirmed, the calibrator is not used in that range for patients until it has been serviced and retested, and the error is reported."
   ],
   "ans": "Expected 250.4, 62.69 and 3.930 MBq; deviations +0.64%, −5.57% and −0.78%. The 24 h point fails the ±5% tolerance, so the linearity test fails in the range near 60 MBq and the calibrator needs investigation.",
+  "num": [{"label": "", "v": "250.4", "unit": ""}, {"label": "", "v": "62.69", "unit": ""}, {"label": "", "v": "3.930", "unit": "MBq"}, {"label": "", "v": "+0.64", "unit": "%"}, {"label": "", "v": "−5.57", "unit": "%"}, {"label": "", "v": "−0.78", "unit": "%"}],
   "x": "Common mistakes: using calendar time with a wrong half-life, comparing the reading with the previous reading instead of the first, treating the pattern as a decay error when only one point fails, and accepting the result because the first and last points are good."
  },
  {
@@ -204,6 +205,7 @@
    "(c) A 5 min error changes the decay factor by 1 − 0.5^(5/109.734) = 3.1%; for example, if the true interval were 50 min, the expected value would be 7.84 × 0.9689 = 7.60 kBq/mL and the ratio would be 0.994. Clock agreement is part of the test."
   ],
   "ans": "Expected 7.84 kBq/mL; SUV 0.96 (−3.7%); the scanner passes at ±10%; a 5 min timing error alters the expected value by 3.1%.",
+  "num": [{"label": "", "v": "7.84", "unit": "kBq/mL"}, {"label": "", "v": "0.96", "unit": ""}, {"label": "", "v": "−3.7", "unit": "%"}, {"label": "", "v": "3.1", "unit": "%"}],
   "x": "Common mistakes: forgetting the decay between the dose calibrator reading and the scan start, using the injected activity as if it were all in the volume without allowing for residual activity in the syringe, and treating SUV for a phantom as a body-weight SUV with the wrong mass."
  },
  {
@@ -393,6 +395,7 @@
    "Explanation: the control limits ask whether the process has changed (statistical question), the tolerance asks whether the result is still clinically acceptable. The chart gives early warning, and the successive readings 2.52, 2.54, 2.58 also show an upward trend that would reach the tolerance if not corrected."
   ],
   "ans": "Baseline mean 2.503 mGy, s = 0.0149 mGy; 2s limits 2.473 to 2.533, 3s limits 2.458 to 2.548 mGy. The new readings are +1.14 s (in control), +2.48 s (warning) and +5.15 s (action); the third reading is inside the ±5% tolerance (+3.1%) but the process has clearly changed and needs investigation.",
+  "num": [{"label": "", "v": "2.503", "unit": "mGy"}, {"label": "", "v": "0.0149", "unit": "mGy"}, {"label": "", "v": "2.473", "unit": ""}, {"label": "", "v": "2.533", "unit": ""}, {"label": "", "v": "2.458", "unit": ""}, {"label": "", "v": "2.548", "unit": "mGy"}, {"label": "", "v": "+1.14", "unit": "s"}, {"label": "", "v": "+2.48", "unit": "s"}, {"label": "", "v": "+5.15", "unit": "s"}, {"label": "", "v": "+3.1", "unit": "%"}],
   "x": "Common mistakes: using the population standard deviation (dividing by n) when few readings are available, using the tolerance as the control limit, and waiting for a result outside the tolerance before acting, which removes the early warning."
  },
  {
@@ -411,6 +414,7 @@
    "Next steps: review the four high scans for patient size, repeated series, scan length and protocol selection; check that the images at the lower doses are adequate (a low dose is not itself a success); document the audit, set the achievable dose (the median, 54.5 mGy) as the local goal, and re-audit after any protocol change."
   ],
   "ans": "Median 54.5 mGy; 75th percentile 58.25 mGy; the median is 0.91 of the 60 mGy reference value; 4 of 20 patients (20%) exceed it. No investigation of the protocol is triggered, but the four high scans should be reviewed.",
+  "num": [{"label": "", "v": "54.5", "unit": "mGy"}, {"label": "", "v": "58.25", "unit": "mGy"}, {"label": "", "v": "0.91", "unit": ""}, {"label": "", "v": "4", "unit": ""}],
   "x": "Common mistakes: using the mean (55.2 mGy) as if it were the median, comparing the maximum with the reference value, using the 75th percentile of one site as the quantity compared with a national DRL, and treating a result below the reference value as proof of good image quality."
  }
 ]

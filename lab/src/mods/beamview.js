@@ -1103,4 +1103,12 @@
   };
   BL.addSection('beamlab', 'beams', 'Beam models', 10);
   BL.addPresets('beams', PRESETS.map(p => ({ id: p.id, title: p.title })));
+  // Starting a beams mission puts the page back to its own set-up: the saved model, field sizes, import and gamma settings are dropped
+  // (the preset is applied on top when the page is entered again), and the curves loaded earlier in the session are cleared, so that a
+  // curve loaded or a criterion chosen before Start is not credited as the trainee's work for the mission.
+  if (BL.missions && BL.missions.on) BL.missions.on(ev => {
+    if (!ev || ev.type !== 'start' || !ev.mission || ev.mission.section !== 'beams') return;
+    try { BL.store.set('beams', {}); } catch (e) { /* storage may be unavailable */ }
+    V.session.curves = []; V.session.active = null; V.session.loaded = true;
+  });
 })();

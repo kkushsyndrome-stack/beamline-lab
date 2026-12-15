@@ -156,6 +156,7 @@
    "Comment: this is below the 8 to 8.8 MeV of mid-mass nuclei but very high for a light nucleus, which is why helium is the favoured fragment in alpha decay and the end product of hydrogen fusion."
   ],
   "ans": "B = 28.30 MeV; B/A = 7.07 MeV per nucleon",
+  "num": [{ "label": "", "v": "28.30", "unit": "MeV" }, { "label": "", "v": "7.07", "unit": "MeV" }],
   "x": "A common mistake is to use the proton mass instead of the hydrogen atomic mass without adding the electron masses, which produces an error of 2 × 0.511 MeV."
  },
  {
@@ -173,6 +174,7 @@
    "Mass = N × 192/(6.022 × 10<sup>23</sup>) = 1.11 × 10<sup>−3</sup> g = 1.1 mg."
   ],
   "ans": "(a) 171 GBq; (b) 99.0 d; (c) τ = 106.5 d, about 1.1 mg of Ir-192",
+  "num": [{ "label": "(a)", "v": "171", "unit": "GBq" }, { "label": "(b)", "v": "99.0", "unit": "d" }, { "label": "(c)", "v": "106.5", "unit": "d" }, { "label": "(c)", "v": "1.1", "unit": "mg" }],
   "x": "Using the half-life in place of the mean life in N = Aτ gives a mass 31% too low. Mixing seconds and days in the unit of λ gives errors of 86 400."
  },
  {
@@ -191,6 +193,7 @@
    "At 6 h the Tc-99m activity is only 4.83 GBq, so most of the growth takes 20 h or more."
   ],
   "ans": "(a) 1.10; (b) 22.8 h, 7.87 GBq; (c) Tc-99m 7.86 GBq, Mo-99 7.77 GBq",
+  "num": [{ "label": "(a)", "v": "1.10", "unit": "" }, { "label": "(b)", "v": "22.8", "unit": "h" }, { "label": "(b)", "v": "7.87", "unit": "GBq" }, { "label": "(c)", "v": "7.86", "unit": "GBq" }, { "label": "(c)", "v": "7.77", "unit": "GBq" }],
   "x": "A common error is to take the daughter's maximum at one daughter half-life, or to apply the secular result (equal activities) at all times. The Tc-99m activity exceeds the Mo-99 activity after t<sub>max</sub>."
  },
  {
@@ -208,6 +211,7 @@
    "In practice the target burns up and self-shields, so real yields are lower."
   ],
   "ans": "(a) 37.8 TBq; (b) 4.66 TBq (12.3% of saturation); (c) 5.27 y",
+  "num": [{ "label": "(a)", "v": "37.8", "unit": "TBq" }, { "label": "(b)", "v": "4.66", "unit": "TBq" }, { "label": "(b)", "v": "12.3", "unit": "%" }, { "label": "(c)", "v": "5.27", "unit": "y" }],
   "x": "Taking the activity after one year to be R × t × λ or equating R with the activity per second of irradiation overstates the result; the (1 − e<sup>−λt</sup>) factor is essential."
  },
  {
@@ -369,6 +373,7 @@
    "Check: the ratio D<sub>w</sub>/K<sub>air</sub> = 2.97/2.67 = 1.112, the ratio of the mass energy absorption coefficients."
   ],
   "ans": "(a) 2.50 × 10<sup>13</sup> m<sup>−2</sup>; (b) 13.35 mGy; (c) 3.93 × 10<sup>−4</sup> C kg<sup>−1</sup> = 1.52 R; (d) 14.85 mGy",
+  "num": [{ "label": "(a)", "v": "2.50 × 10<sup>13</sup>", "unit": "m<sup>−2</sup>" }, { "label": "(b)", "v": "13.35", "unit": "mGy" }, { "label": "(c)", "v": "3.93 × 10<sup>−4</sup>", "unit": "C kg<sup>−1</sup>" }, { "label": "(d)", "v": "14.85", "unit": "mGy" }],
   "x": "Using the attenuation coefficient μ/ρ in place of μ<sub>en</sub>/ρ overstates all the dose quantities by a factor of about two at this energy."
  },
  {
@@ -384,6 +389,7 @@
    "The beam-on time is so short that the timer end-effect (shutter time) can be a noticeable fraction of it, and must be known and corrected."
   ],
   "ans": "Beam-on time is 0.962 min (57.7 s); surface dose rate 3.12 Gy/min",
+  "num": [{ "label": "", "v": "0.962", "unit": "min" }, { "label": "", "v": "3.12", "unit": "Gy/min" }],
   "x": "Forgetting to apply the backscatter factor (about 30% here) gives a time that is too long and an overdose, because the patient's own scatter adds to the dose."
  },
  {
@@ -402,6 +408,7 @@
    "(c) 1 Gy/0.765 Gy per event = 1.31 events per site on average (a Poisson distributed number: a fraction e<sup>−1.31</sup> = 27% of sites receive none, and many receive several)."
   ],
   "ans": "(a) <i>l̄</i> = 0.667 µm, y = 3.75 keV µm<sup>−1</sup>, z = 0.765 Gy; (b) y<sub>F</sub> = 4.0, y<sub>D</sub> = 8.3 keV µm<sup>−1</sup>; (c) 1.31",
+  "num": [{ "label": "(a)", "v": "0.667", "unit": "µm" }, { "label": "(a)", "v": "3.75", "unit": "keV µm<sup>−1</sup>" }, { "label": "(a)", "v": "0.765", "unit": "Gy" }, { "label": "(b)", "v": "4.0", "unit": "" }, { "label": "(b)", "v": "8.3", "unit": "keV µm<sup>−1</sup>" }, { "label": "(c)", "v": "1.31", "unit": "" }],
   "x": "y<sub>D</sub> is always greater than or equal to y<sub>F</sub>; computing y<sub>D</sub> as a simple mean of the squares divided by the count is a frequent slip."
  },
  {
@@ -419,6 +426,7 @@
    "The dose exceeds the collision kerma by 4.1% (β) and the kerma by 2.9%: the radiative fraction puts K 1.2% above K<sub>col</sub>, which offsets only part of β. The two effects are separate and do not cancel in general."
   ],
   "ans": "(a) 1.041; (b) 0.960 Gy; (c) 0.972 Gy; (d) 1.029; (e) 1.52 Gy",
+  "num": [{ "label": "(a)", "v": "1.041", "unit": "" }, { "label": "(b)", "v": "0.960", "unit": "Gy" }, { "label": "(c)", "v": "0.972", "unit": "Gy" }, { "label": "(d)", "v": "1.029", "unit": "" }, { "label": "(e)", "v": "1.52", "unit": "Gy" }],
   "x": "Equating dose with kerma in a megavoltage beam hides two separate corrections (here +4.1% for β and 1.2% for g) that combine to a 3% difference; the sign of D − K depends on depth, since D is below K in the build-up region."
  },
  {
@@ -580,6 +588,7 @@
    "The backscattered photon (0.212 MeV) is less than the limit of m<sub>e</sub>c<sup>2</sup>/2 = 0.256 MeV, as it must be."
   ],
   "ans": "(a) 0.562 MeV; (b) 0.688 MeV; (c) 26.7°; (d) backscatter photon 0.212 MeV, electron 1.038 MeV (83.0%)",
+  "num": [{ "label": "(a)", "v": "0.562", "unit": "MeV" }, { "label": "(b)", "v": "0.688", "unit": "MeV" }, { "label": "(c)", "v": "26.7", "unit": "°" }, { "label": "(d)", "v": "0.212", "unit": "MeV" }, { "label": "(d)", "v": "1.038", "unit": "MeV" }, { "label": "(d)", "v": "83.0", "unit": "%" }],
   "x": "Using the photon energy in keV with m<sub>e</sub>c<sup>2</sup> in MeV (or the reverse) gives a wrong α; the unit must be the same."
  },
  {
@@ -597,6 +606,7 @@
    "Check: 5.12 cm is 4.32 HVL, and 2<sup>−4.32</sup> = 0.050."
   ],
   "ans": "μ = 0.586 cm<sup>−1</sup>; HVL = 1.18 cm; TVL = 3.93 cm; mean free path = 1.71 cm; 5.12 cm for 5%",
+  "num": [{ "label": "", "v": "0.586", "unit": "cm<sup>−1</sup>" }, { "label": "", "v": "1.18", "unit": "cm" }, { "label": "", "v": "3.93", "unit": "cm" }, { "label": "", "v": "1.71", "unit": "cm" }, { "label": "", "v": "5.12", "unit": "cm" }],
   "x": "Calculating the HVL as 2.00 cm × 0.5 or as the thickness for 31% transmission ignores the exponential law. The result holds for narrow-beam geometry only."
  },
  {
@@ -614,6 +624,7 @@
    "Effective attenuation coefficients ln 2/HVL: 0.246 cm<sup>−1</sup> for the first layer and 0.150 cm<sup>−1</sup> for the second, showing the beam hardens."
   ],
   "ans": "(a) 2.81 cm; (b) 4.62 cm; (c) 1.64; (d) 98.2% from component B",
+  "num": [{ "label": "(a)", "v": "2.81", "unit": "cm" }, { "label": "(b)", "v": "4.62", "unit": "cm" }, { "label": "(c)", "v": "1.64", "unit": "" }, { "label": "(d)", "v": "98.2", "unit": "%" }],
   "x": "Averaging the two coefficients (0.30 cm<sup>−1</sup>, HVL 2.31 cm) gives the wrong HVL and conceals the hardening; a second HVL equal to the first would imply a monoenergetic beam."
  },
  {
@@ -631,6 +642,7 @@
    "For reference, the tissue ray transmits exp(−2.06) = 12.7% at 60 keV and exp(−0.494) = 61.0% at 2 MeV."
   ],
   "ans": "Bone ray to tissue ray: 0.471 at 60 keV (53% contrast); 0.936 at 2 MeV (6.4% contrast)",
+  "num": [{ "label": "", "v": "0.471", "unit": "" }, { "label": "", "v": "0.936", "unit": "" }],
   "x": "Using mass coefficients without multiplying by density wrongly puts bone and tissue on the same footing: at 2 MeV the bone mass coefficient is lower than that of tissue, and only the density makes bone attenuate more."
  },
  {
@@ -791,6 +803,7 @@
    "This is a rule of thumb; tabulated critical energies are somewhat lower (about 90 MeV for water, under 10 MeV for lead), but the contrast between low-Z and high-Z materials is correctly shown."
   ],
   "ans": "(a) S<sub>rad</sub> = 0.182 and S<sub>total</sub> = 2.15 MeV cm<sup>2</sup> g<sup>−1</sup>; (b) 8.5%; (c) about 108 MeV (water) and 9.8 MeV (lead); (d) about 51%",
+  "num": [{ "label": "(a)", "v": "0.182", "unit": "" }, { "label": "(a)", "v": "2.15", "unit": "MeV cm<sup>2</sup> g<sup>−1</sup>" }, { "label": "(b)", "v": "8.5", "unit": "%" }, { "label": "(c)", "v": "108", "unit": "MeV" }, { "label": "(c)", "v": "9.8", "unit": "MeV" }, { "label": "(d)", "v": "51", "unit": "%" }],
   "x": "The fraction of the energy loss rate that is radiative (8.5%) is not the radiation yield, which is the integral over the whole slowing-down and is smaller than the rate at the initial energy."
  },
  {
@@ -807,6 +820,7 @@
    "The bone adds 3.0 × (1.65 − 1.04) = 1.83 cm of WET, which is 11.9 MeV more energy; a range error of this size shows why the conversion of CT numbers to RSP is critical."
   ],
   "ans": "(a) 11.19 cm; (b) 123.5 MeV; (c) 9.36 cm, 111.7 MeV (11.9 MeV less)",
+  "num": [{ "label": "(a)", "v": "11.19", "unit": "cm" }, { "label": "(b)", "v": "123.5", "unit": "MeV" }, { "label": "(c)", "v": "9.36", "unit": "cm" }, { "label": "(c)", "v": "111.7", "unit": "MeV" }, { "label": "(c)", "v": "11.9", "unit": "MeV" }],
   "x": "Using the physical thickness (9.0 cm) in place of the water-equivalent thickness would give 109 MeV, underestimating the energy by about 14 MeV, and place the distal edge short of the target."
  },
  {
@@ -824,6 +838,7 @@
    "Hydrogen is the best moderator by a factor of six to eight, which is why water, polyethylene and hydrogenous concrete are used in neutron shielding."
   ],
   "ans": "(a) 1.00, 0.284, 0.221; (b) ξ = 1, 0.158, 0.120; (c) about 18, 115 and 152 collisions",
+  "num": [{ "label": "(a)", "v": "1.00", "unit": "" }, { "label": "(a)", "v": "0.284", "unit": "" }, { "label": "(a)", "v": "0.221", "unit": "" }, { "label": "(b)", "v": "1", "unit": "" }, { "label": "(b)", "v": "0.158", "unit": "" }, { "label": "(b)", "v": "0.120", "unit": "" }, { "label": "(c)", "v": "18", "unit": "" }, { "label": "(c)", "v": "115", "unit": "" }, { "label": "(c)", "v": "152", "unit": "collisions" }],
   "x": "Using the maximum fractional transfer instead of ξ as the mean loss per collision overestimates the energy loss for heavy nuclei, because the average over scattering angle is much smaller than the maximum."
  },
  {
@@ -840,6 +855,7 @@
    "(c) Energy per Fe<sup>3+</sup> ion = 100/15.6 = 6.41 eV, compared with an ionisation energy of about 12 eV for water: each ion is formed by radical chemistry, not by a single ionisation."
   ],
   "ans": "(a) 1.62 × 10<sup>−6</sup> mol J<sup>−1</sup>; (b) 64.7 µmol kg<sup>−1</sup>, 66.2 µmol per litre; (c) 6.41 eV per ion",
+  "num": [{ "label": "(a)", "v": "1.62 × 10<sup>−6</sup>", "unit": "mol J<sup>−1</sup>" }, { "label": "(b)", "v": "64.7", "unit": "µmol kg<sup>−1</sup>" }, { "label": "(b)", "v": "66.2", "unit": "µmol per litre" }, { "label": "(c)", "v": "6.41", "unit": "eV" }],
   "x": "G values are quoted per 100 eV; forgetting the factor 100 gives a yield 100 times too large."
  }
 ]

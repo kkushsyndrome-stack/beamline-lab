@@ -720,19 +720,25 @@
   const MISSIONS = [
     { id: 'uncert-budget-halve', section: 'uncert', title: 'Cut the budget by fixing the right input', level: 2, preset: 'budget',
       goal: 'On the Budget page, bring the expanded uncertainty of the worked budget at least 40 % below where it started by improving the inputs, without deleting any.',
-      steps: ['Predict the relative expanded uncertainty', 'Find the input with the largest share of variance', 'Improve that input until U falls 40 %'],
+      // Every step is ticked by something the trainee does. "Find the input with the largest share" cannot be seen from outside and the page
+      // ticked it on every recalculation, so it is now "change an input" (U must actually differ from the starting budget); progress is the
+      // fall of U towards 40 % below the starting budget, 0 at the start.
+      steps: ['Predict the relative expanded uncertainty, then check it', 'Change an input, guided by the share-of-variance column', 'Improve the input with the largest share until U falls 40 %'],
       hint: 'Read the share-of-variance column first: the largest share is the one worth improving.',
       learn: 'Variances add, so one or two inputs usually carry nearly all of the combined uncertainty. Improving a small contributor buys nothing; the budget tells you where effort pays.',
       stars: ['Expanded uncertainty down by 40 % or more', 'Down by 50 % or more', 'Down by 50 % or more with every input kept'] },
     { id: 'uncert-detect-time', section: 'uncert', title: 'Lower the detection limit with time', level: 1, preset: 'counting',
       goal: 'On the Counting page, lower the detection limit L_D by at least 20 % without raising or lowering the false-positive and false-negative rates and without changing the background counts: change how the time is shared.',
-      steps: ['Note L_D at the start', 'Lower the ratio of sample time to background time', 'Reach 20 % below the starting L_D'],
+      // "Note L_D at the start" was never ticked by anything the trainee does; progress is the fall of L_D towards 20 % below its starting value
+      steps: ['Lower the ratio of sample time to background time', 'Reach 20 % below the starting L_D'],
       hint: 'The background is counted too: the noise of its estimate adds to the noise of the net count.',
       learn: 'The detection limit has two noise sources, the sample count and the estimate of the background. Counting the background longer removes the second at a small cost in time, which is often the cheapest improvement.',
       stars: ['L_D down by 20 %', 'Down by 25 %', 'Down by 28 %'] },
     { id: 'uncert-roc-flags', section: 'uncert', title: 'Set an action level that works', level: 2, preset: 'roc',
       goal: 'On the diagnostic tests page, set the action level so the check catches at least 75 % of plans with a real error while at least 70 % of the plans it flags really have one.',
-      steps: ['Predict the share of flagged plans with a real error', 'Move the action level', 'Keep both conditions at once'],
+      // The old second step was ticked by every redraw of the page. It is now ticked only when the action level has left its starting value (95 %);
+      // progress is the shortfall against the two conditions, from the starting shortfall (the share of flags that are real is about 48 % there) to none.
+      steps: ['Predict the share of flagged plans with a real error, then check it', 'Move the action level away from 95 %', 'Meet both conditions at once'],
       hint: 'When real errors are rare, most flags are false alarms unless the level is tight.',
       learn: 'What the person holding a result needs is the predictive value, and it depends on how common the error is. If errors are rare, even a good test gives mostly false alarms, so the level is a trade between missed errors and wasted checks.',
       stars: ['Sensitivity 75 % or more and PPV 70 % or more', 'And PPV 75 % or more', 'Prediction of the PPV within 10 points'] },
@@ -799,7 +805,9 @@
     function budCheck(res) {
       const u0 = baseU(); if (!res.ok || !(u0 > 0)) return;
       const f = res.U / u0, base = (() => { try { return cloneModel(m().id).inputs.length; } catch (e) { return 0; } })();
-      W3.step('uncert-budget-halve', 1);
+      if (Math.abs(f - 1) > 1e-6) W3.step('uncert-budget-halve', 1);          // the trainee changed an input: U differs from the starting budget
+      W3.prog('uncert-budget-halve', Math.max(0, Math.min(1, (1 - f) / 0.4)), 'Expanded uncertainty ' + fmt.fix(Math.max(0, 100 * (1 - f)), 0) + ' % lower');
+      if (f <= 0.6) W3.step('uncert-budget-halve', 2);
       if (f <= 0.6) W3.done('uncert-budget-halve', { stars: 1 + (f <= 0.5 ? 1 : 0) + (f <= 0.5 && m().inputs.length >= base ? 1 : 0), value: 100 * (1 - f), unit: '% lower' });
     }
     function recompute() { const res = budget(m()); budgetResults(out, res, m()); ST.budRes = res; budCheck(res); }
@@ -1060,7 +1068,7 @@
       const B = Math.max(0, num(o.B)), al = num(o.alpha), be = num(o.beta), rr = Math.max(0.01, num(o.r) || 1);
       if (!(al > 0 && al < 0.5 && be > 0 && be < 0.5)) { d.appendChild(h('div', { class: 'callout warn', text: 'Choose error rates between 0 and 0.5.' })); return; }
       const cu = CT.currie(B, al, be, rr), pts1 = [], pts2 = [];
-      if (al <= 0.05 + 1e-9 && be <= 0.05 + 1e-9 && B > 0) { const f = cu.Ld / CT.currie(B, 0.05, 0.05, 1).Ld; if (f <= 0.8) W3.done('uncert-detect-time', { stars: 1 + (f <= 0.75 ? 1 : 0) + (f <= 0.72 ? 1 : 0), value: 100 * (1 - f), unit: '% lower' }); }
+      if (al <= 0.05 + 1e-9 && be <= 0.05 + 1e-9 && B > 0) { const f = cu.Ld / CT.currie(B, 0.05, 0.05, 1).Ld; if (num(o.r) < 1) W3.step('uncert-detect-time', 0); W3.prog('uncert-detect-time', Math.max(0, Math.min(1, (1 - f) / 0.2)), 'L_D ' + fmt.fix(Math.max(0, 100 * (1 - f)), 0) + ' % lower'); if (f <= 0.8) W3.step('uncert-detect-time', 1); if (f <= 0.8) W3.done('uncert-detect-time', { stars: 1 + (f <= 0.75 ? 1 : 0) + (f <= 0.72 ? 1 : 0), value: 100 * (1 - f), unit: '% lower' }); }
       for (let i = 0; i <= 120; i++) { const bb = i / 120 * Math.max(10, 2.5 * B), c = CT.currie(bb, al, be, rr); pts1.push([bb, c.Lc]); pts2.push([bb, c.Ld]); }
       ch3.set({ x: { label: 'background counts B in the sample counting time', name: 'B', min: 0 }, y: { label: 'counts', min: 0 }, series: [{ name: 'Critical level L_C', color: '--s1', pts: pts1 }, { name: 'Detection limit L_D', color: '--s2', pts: pts2 }], marks: [{ x: B, label: 'B', color: '--ink-3' }], legendAlways: true, label: 'Critical level and detection limit against background' });
       d.appendChild(h('div', { class: 'readouts' }, ro('Standard deviation of the net count, true net zero', g3(cu.sigma0), 'counts'), ro('Critical level L_C', fmt.fix(cu.Lc, 1), 'counts'), ro('Detection limit L_D', fmt.fix(cu.Ld, 1), 'counts'),
@@ -1106,6 +1114,13 @@
   }
 
   const ST = {};
+  // Starting a mission of this page puts the page back to its own set-up: every page forgets what the last visit left (each rebuilds its
+  // values the first time it is opened), except which page was last open. The view is entered again right after this event.
+  if (BL.missions && BL.missions.on) BL.missions.on(ev => {
+    if (!ev || ev.type !== 'start' || MISSIONS.every(m => m.id !== ev.id)) return;
+    for (const k of Object.keys(ST)) if (k !== 'tab') delete ST[k];
+    W3.pred = {};
+  });
 
   // =====================================================================================================
   // 8. Page 5: comparing things
@@ -1556,8 +1571,9 @@
   };
   BL.uncert.roc = RC;
 
+  const ROC0 = { m0: 97.5, s0: 1.5, m1: 92, s1: 3, prev: 5, thr: 95 };       // the starting set-up of the diagnostic-tests page
   function pageRoc(root) {
-    if (!ST.rc) ST.rc = { m0: 97.5, s0: 1.5, m1: 92, s1: 3, prev: 5, thr: 95, n0: 200, n1: 40, seed: 4 };
+    if (!ST.rc) ST.rc = Object.assign({}, ROC0, { n0: 200, n1: 40, seed: 4 });
     const o = ST.rc, out = h('div', { class: 'stack' }), cA = h('div'), cB = h('div');
     const chA = new BL.Chart(cA, { aspect: 0.5, maxH: 320, minH: 200 }), plB = new UPlot(cB, { aspect: 0.8, maxH: 400, minH: 260 });
     let rocNow = NaN;
@@ -1568,8 +1584,11 @@
       BL.clear(out);
       const p = P(); if (![p.m0, p.m1, p.s0, p.s1, p.prev].every(isFinite) || !(p.m0 > p.m1)) { out.appendChild(h('div', { class: 'callout warn', text: 'The mean pass rate of plans without an error must be higher than that of plans with one.' })); return; }
       const thr = num(o.thr), r = RC.rates(p, thr), auc = RC.auc(p), best = RC.bestThreshold(p), t95 = RC.threshold(p, 0.95), smp = RC.sample(p, o.n0, o.n1, o.seed);
-      rocNow = 100 * r.ppv; W3.step('uncert-roc-flags', 1);
-      if (r.sens >= 0.75 && r.ppv >= 0.70) { const pr = W3.pred.roc; W3.done('uncert-roc-flags', { stars: 1 + (r.ppv >= 0.75 ? 1 : 0) + (pr && Math.abs(pr.v - pr.a) <= 10 ? 1 : 0), value: 100 * r.ppv, unit: '% of flags real' }); }
+      rocNow = 100 * r.ppv;
+      if (Math.abs(thr - ROC0.thr) > 1e-9) W3.step('uncert-roc-flags', 1);       // the action level has left its starting value
+      const short = q => Math.max(0, (0.70 - q.ppv) / 0.70, (0.75 - q.sens) / 0.75), e0 = short(RC.rates(ROC0, ROC0.thr));
+      W3.prog('uncert-roc-flags', e0 > 0 ? Math.max(0, Math.min(1, (e0 - short(r)) / e0)) : 0, 'PPV ' + fmt.fix(100 * r.ppv, 0) + ' %, sensitivity ' + fmt.fix(100 * r.sens, 0) + ' %');
+      if (r.sens >= 0.75 && r.ppv >= 0.70) { W3.step('uncert-roc-flags', 2); const pr = W3.pred.roc; W3.done('uncert-roc-flags', { stars: 1 + (r.ppv >= 0.75 ? 1 : 0) + (pr && Math.abs(pr.v - pr.a) <= 10 ? 1 : 0), value: 100 * r.ppv, unit: '% of flags real' }); }
       const lo = Math.min(p.m1 - 3.5 * p.s1, p.m0 - 3.5 * p.s0), hi = Math.max(p.m0 + 3 * p.s0, p.m1 + 3 * p.s1), a = [], b = [];
       for (let i = 0; i <= 200; i++) { const x = lo + (hi - lo) * i / 200; a.push([x, S.normalPdf((x - p.m0) / p.s0) / p.s0]); b.push([x, S.normalPdf((x - p.m1) / p.s1) / p.s1]); }
       chA.set({ x: { label: 'gamma pass rate, %', name: 'pass rate', unit: '%', min: lo, max: hi }, y: { label: 'probability density', min: 0 }, series: [{ name: 'plans without a relevant error', color: '--s1', pts: a, fill: true }, { name: 'plans with an error', color: '--s2', pts: b, fill: true }], marks: [{ x: thr, label: 'action level', color: '--bad' }], legendAlways: true, label: 'Distributions of the gamma pass rate for plans with and without an error' });

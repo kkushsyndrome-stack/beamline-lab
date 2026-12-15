@@ -240,7 +240,7 @@
   const MIS = [
     { id: 'mrphys-fast-centre', title: 'Set the effective TE of a turbo scan', level: 1, preset: 'fast-tse',
       goal: 'Choose the echo that fills the centre of k-space so that the effective TE is 100 ms, then bring the scan under 60 seconds without letting grey matter blur by more than a quarter.',
-      steps: ['Raise the centre echo', 'Read the effective TE tile', 'Shorten the scan'],
+      steps: ['Raise the centre echo', 'Bring the effective TE within 5 ms of 100 ms', 'Bring the scan under 60 seconds'],
       hint: 'Echo n arrives n x echo spacing after the excitation, so the centre echo number times the spacing is the effective TE. Scan time falls as the echo train grows, but a long train blurs.',
       learn: 'The echo that fills the middle of k-space sets the contrast, whatever the other echoes do. The outer echoes decay more, which lowers the weight of high spatial frequencies and widens the point-spread function.',
       stars: ['Effective TE within 5 ms of 100 ms', 'Also a scan under 60 seconds', 'Also grey matter blur within 1.25 times the unblurred width'] },
@@ -252,7 +252,7 @@
       stars: ['Ghost under 5 %', 'Under 2 %', 'Under 0.5 %'] },
     { id: 'mrphys-fast-race', title: 'Race the scan clock', level: 3, preset: 'fast-time',
       goal: 'A T2-weighted turbo spin echo of twenty slices takes over two minutes. Bring it under 90 seconds with an effective TE of 90 to 110 ms and an echo train of at most 200 ms.',
-      steps: ['Pick the levers that shorten the scan', 'Keep the effective TE in range', 'Check the signal-to-noise tile'],
+      steps: ['Bring the scan under two minutes', 'Get under 90 seconds with the effective TE still 90 to 110 ms', 'Meet all three limits, with the echo train within 200 ms'],
       hint: 'Echo train length, averages, parallel imaging and partial Fourier all cut the time, each at a price. A shorter echo spacing allows a longer train in the same 200 ms.',
       learn: 'Scan time is a budget: every saving spends something, whether signal-to-noise (fewer samples), blur (a longer train) or contrast (a moved effective TE).',
       stars: ['Under 90 s with the contrast and train limits', 'Also at least 60 % of the starting signal-to-noise', 'Under 60 s with at least 60 % of the signal-to-noise'] },
@@ -347,6 +347,7 @@
     wb.panels.appendChild(ui.panel('Sequence timing', sd.el, { id: ID + '-seq-panel' }));
 
     let version = 0, set = null, order = null;
+    const startTE = F.tseOrder(NY, S.etl, S.nCentre).centreEcho * S.esp;       // the effective TE the page opens with
     function update(user) {
       const B0 = S.B0; set = {}; for (const r of BL.mr.tissues(B0)) set[r.key] = r;
       S.nCentre = clamp(S.nCentre, 1, Math.min(S.etl, NY)); setNcMax();
@@ -397,10 +398,15 @@
       const id = MS.active();
       if (id !== 'mrphys-fast-centre' || !CUR) return;
       const te = CUR.te, tOk = Math.abs(te - 100) <= 5, time = CUR.info.ms, g = F.tsePsf(NY, S.etl, S.esp, CUR.set.gm.t2, S.nCentre);
-      if (S.nCentre > 1) MS.step(id, 0); MS.step(id, 1);
+      // What the trainee now has to do: the page opens with the centre echo at 1 (effective TE 10 ms) and a scan of 64 s, so the centre
+      // echo has to be raised, the effective TE has to reach 100 ms (it used to tick "read the tile" whatever it said), and the scan has
+      // to be shortened below 60 s; none is met by the start. Progress is the share of the way from the starting effective TE to 100 ms
+      // (0 at the start, and falling again if the trainee overshoots).
+      if (S.nCentre > 1) MS.step(id, 0);
+      if (tOk) MS.step(id, 1);
       if (time < 60000) MS.step(id, 2);
       if (tOk) MS.complete(id, { stars: time < 60000 ? (g.ratio <= 1.25 ? 3 : 2) : 1, value: te, unit: 'ms', note: 'Effective TE; scan ' + mmss(time) + ', grey matter blur ' + fmt.sig(g.ratio, 3) + ' times' });
-      else MS.progress(id, clamp(1 - Math.abs(te - 100) / 100, 0, 1), 'effective TE ' + fmt.sig(te, 3) + ' ms');
+      else MS.progress(id, clamp(1 - Math.abs(te - 100) / Math.abs(100 - startTE), 0, 1), 'effective TE ' + fmt.sig(te, 3) + ' ms');
     }
     setNcMax(); update(false);
     return function leave() { CUR = null; };
@@ -503,6 +509,7 @@
     const H = helpers(wb, ctx), ui = H.ui, M = H.M, MS = BL.missions;
     const S = Object.assign({}, F.SETUPS.time, F.KINDS.tse), T = {};
     const start = Object.assign({}, S);
+    let startMs = null;                                              // the scan time the page opens with (the first update)
     const ph = BL.mr.phantom('head', 128), img = BL.mr.render(ph, { wm: 0.7, gm: 0.8, csf: 1, fat: 0.9, muscle: 0.6, lesion: 0.85 });
     const kv = ctx.own(M.kspaceView(wb.stage, { id: ID + '-k', label: 'k-space lines acquired', maxH: 380 }));
     kv.set(BL.mr.toKspace(img, 128, 128), 128, 128);
@@ -550,6 +557,7 @@
       const o = opts(), info = F.scanInfo(o), ref = opts({}), tseLike = S.kind === 'tse', nc = clamp(S.nc || 1, 1, Math.min(S.etl, 128));
       const te = tseLike ? nc * S.esp : S.TE, train = S.etl * (S.kind === 'epi' || tseLike ? S.esp : 0);
       const snr = F.snrFactor(o) / F.snrFactor(start);
+      if (startMs === null) startMs = info.ms;
       T.time.update({ value: mmss(info.ms), sub: fmt.sig(S.TR, 4) + ' ms x ' + info.shots + ' shots' + (S.nz > 1 ? ' x ' + S.nz + ' partitions' : '') + ' x ' + S.nex + (info.concatenations > 1 ? ' x ' + info.concatenations + ' repeats (' + S.slices + ' slices, ' + info.slicesPerTR + ' fit in one TR)' : '') });
       T.lines.update({ value: info.lines, sub: S.ny + ' x ' + S.pf + ' / ' + S.R });
       T.shots.update({ value: info.shots, sub: info.lines + ' lines / ' + S.etl });
@@ -582,8 +590,14 @@
       if (!MS || !MS.active) return;
       const id = MS.active();
       if (id !== 'mrphys-fast-race') return;
-      if (lim.okT) MS.step(id, 0); if (lim.okTE) MS.step(id, 1); MS.step(id, 2);
-      MS.progress(id, clamp(90000 / Math.max(lim.ms, 1), 0, 1) * (lim.okTE ? 1 : 0.7) * (lim.okTrain ? 1 : 0.7), mmss(lim.ms));
+      // What the trainee now has to do: the page opens at 128 s with the effective TE (100 ms) and the echo train (160 ms) already in range,
+      // so those two limits and "check the tile" credited steps on their own. Now each step needs the scan to be shorter than it started:
+      // under two minutes, then under 90 s with the effective TE still in range, then all three limits. Progress is the share of the way
+      // from the starting scan time to 90 s (0 at the start), cut to 70 % for each limit that is out of range.
+      if (S.kind === 'tse' && lim.ms < 120000) MS.step(id, 0);
+      if (lim.okT && lim.okTE) MS.step(id, 1);
+      if (lim.okT && lim.okTE && lim.okTrain) MS.step(id, 2);
+      MS.progress(id, clamp((startMs - lim.ms) / Math.max(startMs - 90000, 1), 0, 1) * (lim.okTE ? 1 : 0.7) * (lim.okTrain ? 1 : 0.7), mmss(lim.ms));
       if (lim.okT && lim.okTE && lim.okTrain) MS.complete(id, { stars: lim.ms <= 60000 && lim.snr >= 0.6 ? 3 : lim.snr >= 0.6 ? 2 : 1, value: lim.ms / 1000, unit: 's', note: 'Scan time with effective TE ' + fmt.sig(CUR.te, 3) + ' ms and ' + fmt.sig(100 * lim.snr, 3) + ' % of the starting signal-to-noise' });
     }
     update(false);

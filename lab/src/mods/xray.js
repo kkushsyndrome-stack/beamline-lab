@@ -608,32 +608,32 @@
       stars: ['HVL of 5 mm Al or more', 'And output of 20 µGy/mAs or more', 'HVL of 7 mm Al or more at that output'] },
     { id: 'xray-heel-tamer', section: 'xray', title: 'Tame the heel effect', level: 2, roles: ['dimp'], preset: 'tube-heel',
       goal: 'Starting from a steep 7° anode, get the anode edge of the field to at least 85 % of the cathode edge. The tile "Anode side against cathode side" tells you.',
-      steps: ['Open the steep-anode set-up', 'Change the anode angle, the distance or the field length', 'Reach 85 % at the edges'], hint: 'Rays leaving at a shallow angle to the target face cross more tungsten. Which settings change that angle across the field?',
+      steps: ['Change the anode angle, the distance or the field length', 'Bring the anode edge to 70 % of the cathode edge', 'Reach 85 % at the edges'], hint: 'Rays leaving at a shallow angle to the target face cross more tungsten. Which settings change that angle across the field?',
       learn: 'The heel effect comes from the path through the target at shallow emission angles: a larger anode angle, a longer source to image distance or a shorter field all flatten it, and a small angle is kept only where the small focal spot is worth it.',
       stars: ['Anode edge at 70 % or more', 'Anode edge at 85 % or more', '85 % or more with an anode angle of 12° or less'] },
     { id: 'xray-ei-hit', section: 'xray', title: 'Hit the exposure index by hand', level: 1, roles: ['dimp'], preset: 'chest-aec',
-      goal: 'Switch off the automatic exposure control and set the mAs yourself so that the deviation index of the region read is within ±1 dB.',
-      steps: ['Switch the exposure control off', 'Set the mAs by hand', 'Bring the deviation index to 0 dB'], hint: 'The deviation index is 10 log10 of the exposure index over its target: +1 dB is 26 % too much exposure.',
+      goal: 'Switch off the automatic exposure control and set the mAs yourself so that the deviation index of the region read is within ±1 dB. The manual box starts at 6 mAs, well above what the control chose.',
+      steps: ['Switch the exposure control off', 'Set the mAs by hand', 'Bring the deviation index within ±1 dB'], hint: 'The deviation index is 10 log10 of the exposure index over its target: +1 dB is 26 % too much exposure.',
       learn: 'A digital detector hides a wrong exposure by rescaling the image, so the exposure index and the deviation index are the only warning of over- or underexposure; the exposure control exists to hit them every time.',
       stars: ['Within ±1 dB', 'Within ±0.5 dB', 'Within ±0.2 dB'] },
     { id: 'xray-dose-cutter', section: 'xray', title: 'Cut the patient dose, keep the contrast', level: 2, roles: ['dimp'], preset: 'abdomen-grid',
       goal: 'For the average adult abdomen, cut the entrance surface air kerma by at least 20 % while the contrast-to-noise ratio of the aluminium detail stays at 90 % or more of the starting value, with the exposure index on target.',
-      steps: ['Open the abdomen set-up', 'Try a copper filter, a higher kV, or a thicker detector layer', 'Check the dose and the contrast-to-noise ratio'], hint: 'A harder beam at the same detector signal means fewer photons through the skin. What does it cost the contrast?',
+      steps: ['Try a copper filter, a higher kV, or a thicker detector layer', 'Cut the entrance surface air kerma by 20 % or more', 'Keep the contrast-to-noise ratio at 90 % or more with the exposure index on target'], hint: 'A harder beam at the same detector signal means fewer photons through the skin. What does it cost the contrast?',
       learn: 'Dose and image quality trade against each other through the beam quality: a harder beam lowers the skin dose for the same detector signal, and extra filtration or a more efficient detector gives that back for little loss of contrast-to-noise.',
       stars: ['Dose down 20 %, CNR within 10 %', 'Dose down 40 %, CNR within 10 %', 'Dose down 55 %, CNR within 10 %'] },
     { id: 'xray-skin-saver', section: 'xray', title: 'Keep the skin under 2 Gy', level: 2, roles: ['dimp', 'hp'], preset: 'fl-pci',
       goal: 'The long procedure puts one view over 2 Gy. Keep at least 40 minutes of fluoroscopy and 2400 cine frames, and bring the peak skin dose estimate below 2 Gy.',
-      steps: ['Open the long-procedure set-up', 'Spread, collimate, filter, lower the dose rate or raise the beam', 'Peak skin dose below 2 Gy'], hint: 'The dose is limited by the worst patch of skin: moving the beam spreads the dose only if the fields stop overlapping.',
+      steps: ['Spread, collimate, filter, lower the dose rate or raise the beam', 'Peak skin dose below 2 Gy with 40 minutes and 2400 frames'], hint: 'The dose is limited by the worst patch of skin: moving the beam spreads the dose only if the fields stop overlapping.',
       learn: 'Skin injury follows the peak dose on the worst patch of skin, not the total, so protection is about spreading the entry points, shrinking the field, lowering the rate and keeping the skin far from the tube.',
       stars: ['Below 2 Gy', 'Below 1.2 Gy', 'Below 0.8 Gy'] },
     { id: 'xray-mgd-cut', section: 'xray', title: 'Cheaper mammogram for a dense breast', level: 2, roles: ['dimp'], preset: 'mm-dense',
       goal: 'For the thick, dense breast (7 cm, 80 % glandular) change the target, filter and kV to cut the mean glandular dose at the same detector signal by at least 15 %.',
-      steps: ['Open the dense-breast set-up', 'Try another target and filter, then the kV', 'Compare the dose with the table of combinations'], hint: 'The table of target and filter combinations lists the dose at the same detector signal.',
+      steps: ['Try another target and filter', 'Change the kV', 'Cut the dose by 15 % at the same detector signal'], hint: 'The table of target and filter combinations lists the dose at the same detector signal.',
       learn: 'A thick dense breast takes a harder beam: a tungsten anode with a rhodium, silver or aluminium filter, at a higher kV, keeps the signal at the detector for less dose to the glandular tissue.',
       stars: ['Dose down 15 %', 'Dose down 30 %', 'Down 40 % at 32 kV or less'] },
     { id: 'xray-ct-budget', section: 'xray', title: 'A dose budget for the body CT', level: 2, roles: ['dimp'], preset: 'ct-body',
       goal: 'Keep the effective mAs (mAs per rotation over pitch) at 200 or more and the scan 40 cm long, and cut the DLP of the body protocol by at least 25 %.',
-      steps: ['Open the body protocol', 'Find the setting that changes the dose at a fixed effective mAs', 'Read the DLP'], hint: 'CTDIvol is proportional to the mAs over the pitch; what else changes how much each mAs deposits?',
+      steps: ['Change the tube potential, the added filtration or the beam width', 'Cut the DLP by 25 % at 200 effective mAs and a 40 cm scan'], hint: 'CTDIvol is proportional to the mAs over the pitch; what else changes how much each mAs deposits?',
       learn: 'For the same mAs the dose rises steeply with the tube potential (about as its square or more), so a lower kV is the strongest dose lever, but the noise rises and the contrast changes, which this page does not show.',
       stars: ['DLP down 25 %', 'DLP down 40 %', 'DLP down 60 %'] },
   ];
@@ -702,15 +702,32 @@
   BL.addPresets('xray', PRESETS.map(p => ({ id: p.id, title: p.title })));
   BL.addSection('imaging', 'xray', 'X-ray imaging lab', 10, ['dimp', 'hp']);
 
-  const S = {
-    tab: 'tube', preset: null, seed: 1,
+  // the page's settings as a first visit finds them (a fresh copy each time: the page keeps its settings from one visit to the next)
+  const EI_START_MAS = 6;
+  const freshState = () => ({
     tube: { anode: 'W', kvp: 80, mas: 10, angle: 12, ripple: 4, inh: 2.5, fm: 'none', ft: 0, fm2: 'none', ft2: 0, field: 35, sid: 100, dist: 100 },
     radio: Object.assign({}, RCFG, { chambers: [0, 2], rescale: true, roi: 0 }),
     fluoro: Object.assign({}, FLUORO, { n: 6, base: 0, step: 25, zstep: 0, cine: 900, staffD: 100, pb: 0.5 }),
     mammo: Object.assign({}, MCFG, { scatterRun: null }),
     ct: Object.assign({}, CTCFG, { sd: 1, nread: 3, region: 'Abdomen and pelvis', dw: null, dwName: '' }),
-    own: {},
-  };
+  });
+  const S = Object.assign({ tab: 'tube', preset: null, seed: 1, own: {} }, freshState());
+  // Starting a mission puts every setting of the page back to a first visit's value; the mission's preset is then loaded on top when the
+  // page is entered again (the framework opens the route right after this event). So whatever the trainee set before pressing Start (a
+  // distance, a filter, a noise reading, the mAs) is not carried into the mission, and cannot count as the trainee's work.
+  if (BL.missions && BL.missions.on) BL.missions.on(ev => {
+    if (!ev || ev.type !== 'start' || !ev.mission || ev.mission.section !== 'xray') return;
+    Object.assign(S, freshState()); delete S.flatK;
+    // xray-ei-hit: the manual mAs box holds the page's default of 2 mAs, which gives a deviation index of +0.99 dB (the exposure control picks
+    // 1.6 mAs), so switching the control off would already meet the goal. The mission starts the manual box at 6 mAs, a deviation of about +5.6 dB,
+    // so that the trainee has to set the mAs. (A trainee without a mission still finds 2 mAs.)
+    if (ev.id === 'xray-ei-hit') S.radio.mas = EI_START_MAS;
+  });
+  // the settings a mission starts from, as the trainee sees them on opening it: the page's defaults with the preset on top
+  const startOf = (tab, id) => Object.assign(freshState()[tab], tab === 'radio' ? { cu: 0, add: [], inter: 'aluminium', strip: 0.02 } : {}, presetSetOf(id));
+  const differs = (P, P0, keys) => keys.some(k => JSON.stringify(P[k]) !== JSON.stringify(P0[k]));
+  // Several steps below tick when the trainee has moved a setting away from its starting value; a page that is only open, or whose controls
+  // are re-entered at the value they hold, ticks none.
   let cur = null;        // the open tab: { destroy, calc }
   const FILT = [['none', 'None'], ['aluminium', 'Aluminium'], ['copper', 'Copper'], ['molybdenum', 'Molybdenum'], ['rhodium', 'Rhodium'], ['silver', 'Silver']];
   const addOf = (m, t) => (m !== 'none' && t > 0 ? [[m, t]] : []);
@@ -934,9 +951,24 @@
       tl.mean.update({ value: meanEnergy(bm) }); tl.kl.update({ value: 100 * kl / tot }); tl.heel.update({ value: 100 * hp[hp.length - 1].tube / hp[0].tube, sub: 'at the edges of a ' + P.field + ' cm field' });
       // missions
       const heelPc = 100 * hp[hp.length - 1].tube / hp[0].tube;
-      mprog('xray-hvl-hardener', hv.hvl1 / 5, 'First HVL ' + f1(hv.hvl1, 1) + ' mm Al, output ' + f1(K, 1) + ' µGy/mAs');
+      // xray-hvl-hardener: the 80 kV set-up starts at a first HVL of about 3.2 mm Al with 50 µGy/mAs, so the output half of the goal is
+      // met from the start and the HVL half is not. The trainee has to add filtration, harden the beam to 5 mm Al, and then raise the kV
+      // to win the output back. Progress is the share of the way from the starting HVL to 5 mm Al (0 at the start); the steps tick only
+      // for a change from the start (filtration added, HVL reached, HVL reached with the kV raised and the output kept).
+      const Q0 = refOf('tube80', () => { const q = startOf('tube', 'tube-80'); return { hvl: hvlAl(beam(tubeOpts(q))).hvl1, kvp: q.kvp, inh: q.inh }; });
+      mprog('xray-hvl-hardener', (hv.hvl1 - Q0.hvl) / (5 - Q0.hvl), 'First HVL ' + f1(hv.hvl1, 1) + ' mm Al, output ' + f1(K, 1) + ' µGy/mAs');
+      if ((P.fm !== 'none' && P.ft > 0) || (P.fm2 !== 'none' && P.ft2 > 0) || P.inh > Q0.inh + 1e-9) mstep('xray-hvl-hardener', 0);
+      if (hv.hvl1 >= 5) mstep('xray-hvl-hardener', 1);
+      if (hv.hvl1 >= 5 && K >= 20 && P.kvp > Q0.kvp) mstep('xray-hvl-hardener', 2);
       if (hv.hvl1 >= 5) { let n = 1; if (K >= 20) n = hv.hvl1 >= 7 ? 3 : 2; mdone('xray-hvl-hardener', { stars: n, value: +hv.hvl1.toFixed(2), unit: 'mm Al', note: 'Output ' + f1(K, 1) + ' µGy/mAs at 1 m' }); }
-      mprog('xray-heel-tamer', heelPc / 85, 'Anode edge ' + f1(heelPc, 0) + ' % of the cathode edge');
+      // xray-heel-tamer: the steep 7° anode at 100 cm and a 43 cm field starts with the anode edge at about 0 % of the cathode edge
+      // (the old progress, heel / 85, showed a few per cent at the start). Progress runs from that starting value to 85 %; the first
+      // step is a change of the angle, the distance or the field length, which the starting set-up does not have.
+      const H0 = refOf('heel7', () => { const q = startOf('tube', 'tube-heel'), hp0 = heel(Object.assign({}, tubeOpts(q), { ripple: 0 }), q.sid, q.field); return { pc: 100 * hp0[hp0.length - 1].tube / hp0[0].tube, angle: q.angle, sid: q.sid, field: q.field }; });
+      mprog('xray-heel-tamer', (heelPc - H0.pc) / (85 - H0.pc), 'Anode edge ' + f1(heelPc, 0) + ' % of the cathode edge');
+      if (P.angle !== H0.angle || P.sid !== H0.sid || P.field !== H0.field) mstep('xray-heel-tamer', 0);
+      if (heelPc >= 70) mstep('xray-heel-tamer', 1);
+      if (heelPc >= 85) mstep('xray-heel-tamer', 2);
       if (heelPc >= 70) mdone('xray-heel-tamer', { stars: heelPc >= 85 ? (P.angle <= 12 ? 3 : 2) : 1, value: +heelPc.toFixed(0), unit: '%', note: 'Anode angle ' + P.angle + '°, ' + P.sid + ' cm, field ' + P.field + ' cm' });
       const eff = BL.kv.effectiveEnergy(bm, 'aluminium', hv.hvl1);
       tbl.setRows([{ q: 'First half-value layer, aluminium', v: f1(hv.hvl1, 2), u: 'mm' }, { q: 'Second half-value layer, aluminium', v: f1(hv.hvl2, 2), u: 'mm' }, { q: 'Homogeneity coefficient (HVL1 / HVL2)', v: f1(hv.hc, 2), u: '' },
@@ -1102,10 +1134,23 @@
       sChart.set({ x: { label: 'Side of a square field', unit: 'cm', min: 5, max: 40 }, y: { label: 'Scatter to primary ratio', min: 0 }, marks: [{ x: Math.sqrt(P.fieldX * P.fieldY), label: 'this field' }],
         series: [10, 20, 30].map((tw, i) => ({ name: tw + ' g/cm² of tissue', color: '--s' + (i + 1), pts: fs.map(f => [f, sprModel(tw, f * f, P.gap)]) })), label: 'Scatter to primary ratio against field size for three patient thicknesses.' });
       // missions
-      if (!P.aec) { const a = Math.abs(c.di); mprog('xray-ei-hit', 1 - Math.min(1, a / 6), 'Deviation index ' + f1(c.di, 1) + ' dB'); if (a <= 1) mdone('xray-ei-hit', { stars: a <= 0.2 ? 3 : a <= 0.5 ? 2 : 1, value: +c.di.toFixed(2), unit: 'dB', note: 'Exposure ' + g3(r.mas) + ' mAs' }); }
+      // xray-ei-hit: with the exposure control switched off the page exposes the preset's own mAs. Progress runs from the deviation index
+      // that mAs gives (the start error) to within 1 dB, so switching the control off earns none of it; steps: the control off, then a mAs
+      // that is not the one the page started with, then the index within 1 dB.
+      const EI0 = refOf('eiStart' + clamp(P.roi, 0, 2), () => { const q = Object.assign(startOf('radio', 'chest-aec'), { mas: EI_START_MAS }), s = chain(Object.assign({}, q, { aec: false, add: q.add || [] })); return { mas: q.mas, a: Math.abs(s.cols[clamp(q.roi, 0, 2)].di) }; });
+      if (!P.aec) {
+        const a = Math.abs(c.di); mprog('xray-ei-hit', EI0.a > 1 ? (EI0.a - a) / (EI0.a - 1) : 0, 'Deviation index ' + f1(c.di, 1) + ' dB');
+        mstep('xray-ei-hit', 0); if (P.mas !== EI0.mas) mstep('xray-ei-hit', 1); if (a <= 1) mstep('xray-ei-hit', 2);
+        if (a <= 1) mdone('xray-ei-hit', { stars: a <= 0.2 ? 3 : a <= 0.5 ? 2 : 1, value: +c.di.toFixed(2), unit: 'dB', note: 'Exposure ' + g3(r.mas) + ' mAs' }); }
       if (P.patient === 'abdomen' && P.habitus === 'average' && P.aec && P.detail > 0 && r.cols[1].detail) {
         const b0 = refOf('abdomen', () => { const b = chain(Object.assign({}, RCFG, presetSetOf('abdomen-grid'))); return { esak: b.esak, cnr: b.cols[1].detail.cnr }; }), c1 = r.cols[1], cut = 1 - r.esak / b0.esak, cnrR = c1.detail.cnr / b0.cnr;
+        // progress is the dose cut over the 20 % asked for, with the contrast held (0 at the start, where the cut is 0); the first step is a
+        // change of the beam or the detector, the second a cut of 20 % or more, the third the contrast and the index held as well
+        const D0 = refOf('abdomenStart', () => startOf('radio', 'abdomen-grid'));
         mprog('xray-dose-cutter', cnrR >= 0.9 ? cut / 0.2 : 0, 'Dose ' + f1(-100 * cut, 0) + ' %, contrast-to-noise ' + f1(100 * cnrR, 0) + ' % of the start');
+        if (differs(P, D0, ['kvp', 'cu', 'add', 'inh', 'det', 'cw', 'grid', 'ratio', 'freq', 'sid', 'gap'])) mstep('xray-dose-cutter', 0);
+        if (cut >= 0.2) mstep('xray-dose-cutter', 1);
+        if (!r.backup && Math.abs(c1.di) <= 1 && cnrR >= 0.9 && cut >= 0.2) mstep('xray-dose-cutter', 2);
         if (!r.backup && Math.abs(c1.di) <= 1 && cnrR >= 0.9 && cut >= 0.2) mdone('xray-dose-cutter', { stars: cut >= 0.55 ? 3 : cut >= 0.4 ? 2 : 1, value: +(100 * cut).toFixed(0), unit: '% less dose', note: 'Contrast-to-noise ' + f1(100 * cnrR, 0) + ' % of the start' });
       }
       canvas.setAttribute('aria-label', 'Simulated radiograph, ' + r.cols.map(q => q.name + ' exposure index ' + f1(q.ei, 0)).join('; '));
@@ -1195,7 +1240,13 @@
       tl.psd.update({ value: M.peak, state: M.peak >= 5 ? 'bad' : M.peak >= 2 ? 'warn' : 'good', stateLabel: M.peak >= 5 ? 'Above 5 Gy' : M.peak >= 2 ? 'Above 2 Gy' : 'Below 2 Gy', sub: 'teaching marks at 2 and 5 Gy' });
       tl.ratio.update({ value: M.kar > 0 ? M.peak / M.kar : NaN, sub: 'a lone view gives about 1' }); tl.staff.update({ value: sr.behind, sub: 'without an apron ' + g3(sr.bare) });
       evTbl.setRows(M.events.map(e => ({ a: f1(((e.angle % 360) + 360) % 360, 0), z: f1(e.z, 1), ssd: f1(e.ssd, 0), kv: f1(e.kvp, 0), kar: f1(e.kar, 0), skin: f1(e.skinK, 2), kap: f1(e.kap, 1) })));
-      if (P.minutes >= 40 && P.cine >= 2400) { mprog('xray-skin-saver', Math.min(1, 2 / Math.max(M.peak, 1e-9)) * 0.95, 'Peak skin dose ' + f1(M.peak, 2) + ' Gy'); if (M.peak < 2) mdone('xray-skin-saver', { stars: M.peak < 0.8 ? 3 : M.peak < 1.2 ? 2 : 1, value: +M.peak.toFixed(2), unit: 'Gy', note: P.minutes + ' min of fluoroscopy, ' + P.cine + ' cine frames' }); }
+      // xray-skin-saver: the long procedure starts at a peak skin dose of about 2.2 Gy, so the goal (below 2 Gy) is not met by the set-up.
+      // Progress is the share of the way from that starting peak down to 2 Gy (0 at the start, not 85 % as when it measured closeness),
+      // counted only while the full 40 minutes and 2400 frames are kept; the first step is a change of how the dose is spread, the
+      // field, the filter, the pulse rate or the beam height.
+      const F0 = refOf('fpci', () => { const q = startOf('fluoro', 'fl-pci'); return { peak: skinMap(q, fluoEvents(q)).peak, P: q }; });
+      if (differs(P, F0.P, ['n', 'base', 'step', 'zstep', 'collim', 'filt', 'rate', 'mode', 'ssd', 'fov', 'width', 'grid'])) mstep('xray-skin-saver', 0);
+      if (P.minutes >= 40 && P.cine >= 2400) { mprog('xray-skin-saver', F0.peak > 2 ? (F0.peak - M.peak) / (F0.peak - 2) : 0, 'Peak skin dose ' + f1(M.peak, 2) + ' Gy'); if (M.peak < 2) mstep('xray-skin-saver', 1); if (M.peak < 2) mdone('xray-skin-saver', { stars: M.peak < 0.8 ? 3 : M.peak < 1.2 ? 2 : 1, value: +M.peak.toFixed(2), unit: 'Gy', note: P.minutes + ' min of fluoroscopy, ' + P.cine + ' cine frames' }); }
       const ts = []; for (let t = 12; t <= 38; t += 2) ts.push(t);
       rChart.set({ x: { label: 'Patient thickness', unit: 'cm', min: 12, max: 38 }, y: { label: 'Air kerma rate at the reference point', unit: 'mGy/min', min: 0 }, marks: [{ x: P.thick, label: 'this patient' }],
         series: ['low', 'normal', 'high'].map((m, i) => ({ name: m.charAt(0).toUpperCase() + m.slice(1) + ' dose rate mode', color: '--s' + (i + 1), width: m === P.mode ? 2.5 : 1.5, dash: m === P.mode ? null : [5, 3], pts: ts.map(t => [t, fluoroRate(Object.assign({}, P, { mode: m }), t, false).irpRate]) })), label: 'Air kerma rate at the reference point against patient thickness for three dose rate modes.' });
@@ -1299,7 +1350,11 @@
       canvas.setAttribute('aria-label', 'Compressed breast ' + f1(P.t, 1) + ' cm thick, ' + Math.round(P.g * 100) + ' percent glandular; mean glandular dose ' + g3(m.mgd) + ' milligray.');
       if (Math.abs(P.t - 7) < 1e-6 && Math.abs(P.g - 0.8) < 1e-6) {
         const b0 = refOf('mmdense', () => { const q = mammo(Object.assign({}, MCFG, presetSetOf('mm-dense'), { mas: 1, scatter: 1 })); return q.mgd * 10 / q.recvPerMAs; }), q = mammo(Object.assign({}, P, { mas: 1, scatter: 1 })), cur = q.mgd * 10 / q.recvPerMAs, cut = 1 - cur / b0;
-        mprog('xray-mgd-cut', cut / 0.15, 'Dose at the same signal ' + f1(-100 * cut, 0) + ' % of the starting set-up');
+        mprog('xray-mgd-cut', cut / 0.15, 'Dose at the same signal ' + f1(-100 * cut, 0) + ' % of the starting set-up');   // 0 at the start, where the cut is 0
+        const G0 = refOf('mmdenseStart', () => startOf('mammo', 'mm-dense'));
+        if (P.combo !== G0.combo) mstep('xray-mgd-cut', 0);
+        if (P.kvp !== G0.kvp) mstep('xray-mgd-cut', 1);
+        if (cut >= 0.15) mstep('xray-mgd-cut', 2);
         if (cut >= 0.15) mdone('xray-mgd-cut', { stars: cut >= 0.4 && P.kvp <= 32 ? 3 : cut >= 0.3 ? 2 : 1, value: +(100 * cut).toFixed(0), unit: '% less dose', note: 'Dose at 10 µGy receptor kerma ' + g3(cur) + ' mGy' });
       }
       st.redraw(); dbt();
@@ -1424,7 +1479,12 @@
         { q: 'A patient 10 cm smaller than the phantom diameter gets about this much more dose per mGy of CTDIvol (AAPM 204 factor ratio)', v: f1(ssdeFactor(Math.max(8, ph.d - 10)) / ssdeFactor(ph.d === 32 ? 32 : 16), 2) }, { q: 'Dose from the chamber is an air kerma in plastic', v: 'not the dose to tissue' }]);
       if (P.phantom === 'body' && P.mas / P.pitch >= 200 - 1e-9 && P.L >= 40) {
         const b0 = refOf('ctbody', () => { const q = ctdi(Object.assign({}, CTCFG, presetSetOf('ct-body'))); return q.dlp !== undefined ? q.dlp : q.ctdivol * 40; }), dl = m.dlp !== undefined ? m.dlp : m.ctdivol * P.L, cut = 1 - dl / b0;
-        mprog('xray-ct-budget', cut / 0.25, 'DLP ' + f1(dl, 0) + ' mGy cm, ' + f1(-100 * cut, 0) + ' % against the protocol');
+        mprog('xray-ct-budget', cut / 0.25, 'DLP ' + f1(dl, 0) + ' mGy cm, ' + f1(-100 * cut, 0) + ' % against the protocol');   // 0 at the start, where the cut is 0
+        // the body protocol itself keeps 200 effective mAs and 40 cm, so the first step is a change of what sets the dose at that
+        // effective mAs (the tube potential, the added filtration or the beam width), the second the cut of 25 %
+        const C0 = refOf('ctbodyStart', () => startOf('ct', 'ct-body'));
+        if (differs(P, C0, ['kvp', 'add', 'N', 'T'])) mstep('xray-ct-budget', 0);
+        if (cut >= 0.25) mstep('xray-ct-budget', 1);
         if (cut >= 0.25) mdone('xray-ct-budget', { stars: cut >= 0.6 ? 3 : cut >= 0.4 ? 2 : 1, value: +dl.toFixed(0), unit: 'mGy cm', note: 'Down ' + f1(100 * cut, 0) + ' % at ' + f1(P.mas / P.pitch, 0) + ' effective mAs' });
       }
       canvas.setAttribute('aria-label', 'CTDI phantom, ' + ph.name + ': centre ' + f1(mc, 1) + ' milligray, periphery ' + f1(mp, 1) + ' milligray.');

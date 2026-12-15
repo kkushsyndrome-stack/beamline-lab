@@ -622,12 +622,20 @@
     },
   };
   function stopAnim() { if (ui && ui.raf) { cancelAnimationFrame(ui.raf); ui.raf = 0; } }
-  const saveCfg = () => { const c = Object.assign({}, S.cfg); delete c.hidden; BL.store.set('tank', { cfg: c, truth: S.showTruth }); };
+  const saveCfg = () => { const c = Object.assign({}, S.cfg); delete c.hidden; const old = BL.store.get('tank', null) || {}; BL.store.set('tank', { cfg: c, truth: S.showTruth, fn: old.fn | 0 }); };
+  // The fault a "Find the fault" page opens with follows a count kept with the page's settings (the 8 faults come round in a fixed order, each with either sign, a
+  // different one each time the page is opened), not a chance draw: a fault changes some controls (the detector, the scan type, the field), so a
+  // draw made the set-up after Start differ from run to run, and a mission test could not tell that from a set-up that was not put back.
+  function nextFaultSeed() {
+    const old = BL.store.get('tank', null) || {}, n = old.fn | 0;
+    try { BL.store.set('tank', Object.assign({}, old, { fn: n + 1 })); } catch (e) { /* storage may be unavailable */ }
+    return (n * 5 + 3) % 16;
+  }
 
   function loadPreset(p) {
     stopAnim(); S.log = []; S.fault = null;
     S.cfg = Object.assign({}, DEF, p.cfg, { seed: 11, hidden: null });
-    if (p.fault) newFault(Math.floor(Math.random() * 16), true);
+    if (p.fault) newFault(nextFaultSeed(), true);
     S.showTruth = !p.fault;
     rebuild();
     // A preset only sets the tank up. It never scans by itself: a scan the trainee did not start must not read as a result

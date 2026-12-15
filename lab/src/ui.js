@@ -1388,6 +1388,9 @@
     return r.note ? r.note + (v ? ': ' + v : '') : v ? 'Result: ' + v : 'Goal met';
   };
   ui.missionResult = missionResult;
+  // "2 of 3 steps taken": the steps the trainee took in the run (a completion ticks none; only BL.missions.step does)
+  const stepsTaken = (m, st) => st.steps.filter(Boolean).length + ' of ' + m.steps.length + ' steps taken';
+  ui.missionStepsTaken = stepsTaken;
   const sectionTitle = sid => { const s = (BL.sections ? BL.sections(null, true) : []).find(x => x.id === sid); return s ? s.title : sid; };
   // missionCard(m, { idPrefix, primary, context, onStart }): one mission as a card (level, stars, title, goal, best result and a
   // button). A mission that runs on its own (auto) links to its page instead of starting.
@@ -1402,9 +1405,13 @@
       onClick: () => { if (o.onStart) o.onStart(m); if (running) BL.go(m.section + (m.preset ? '-' + m.preset : '')); else M.start(m.id); } });
     const prog = !s.done && s.progress > 0 ? h('div', { class: 'ms-card-prog' }, h('span', { class: 'bar', role: 'presentation' }, h('i')), h('span', { class: 'ms-count', text: s.note || Math.round(100 * s.progress) + '%' })) : null;
     if (prog) prog.firstChild.firstChild.style.width = Math.round(100 * s.progress) + '%';
+    // a finished run held in the record (not a replay begun and left): which steps the trainee took, in words and as dots ("2 of 3 steps taken")
+    const taken = m.steps.length && s.result ? stepsTaken(m, s) : null;
+    const stepsLine = taken ? h('div', { class: 'ms-card-prog ms-card-steps' }, h('span', { class: 'ms-card-best', text: taken }),
+      h('span', { class: 'ms-dots', 'aria-hidden': 'true' }, m.steps.map((t, i) => h('i', { class: s.steps[i] ? 'on' : null })))) : null;
     return h('article', { class: 'ms-card' + (s.done ? ' is-done' : '') + (s.active ? ' is-active' : ''), id: pre + '-card-' + safeId(m.id), 'data-mission': m.id },
       h('div', { class: 'ms-card-top' }, h('span', { class: 'ms-level', text: (o.context ? o.context + ' · ' : '') + LEVEL[m.level] }), ui.stars(s.stars, { size: 14 })),
-      h('h4', { class: 'ms-card-t', text: m.title }), m.goal ? h('p', { class: 'ms-card-g', text: m.goal }) : null, prog,
+      h('h4', { class: 'ms-card-t', text: m.title }), m.goal ? h('p', { class: 'ms-card-g', text: m.goal }) : null, prog, stepsLine,
       s.best && (s.best.value !== null || s.best.note) ? h('p', { class: 'ms-card-best', text: 'Best: ' + missionResult(s.best) }) : null,
       h('div', { class: 'ms-card-foot' }, btn));
   };
@@ -1483,7 +1490,10 @@
     // under the bar: why the stars were given, and why it matters
     function doneBody(m, st, pid) {
       const learn = learnOf(m);
-      return h('div', { class: 'ms-complete ms-complete-more' }, m.stars.length ? starsWhy(m, st.result.stars) : null, learn ? ui.callout('note', h('p', { text: learn }), { title: 'Why it matters', id: pid + '-learn' }) : null);
+      const taken = m.steps.length ? h('div', { class: 'ms-sub' }, h('div', { class: 'ms-kicker', id: pid + '-steps-taken', text: stepsTaken(m, st) }),
+        h('ol', { class: 'ms-steps', id: pid + '-steps', 'aria-label': 'Steps' }, m.steps.map((t, i) => h('li', { class: st.steps[i] ? 'on' : null, id: pid + '-step-' + i },
+          h('span', { class: 'ms-tick', 'aria-hidden': 'true' }, st.steps[i] ? ui.icon('check', { size: 14, stroke: 2.6 }) : h('span', { text: String(i + 1) })), h('span', { text: t }), h('span', { class: 'sr', text: st.steps[i] ? ' (taken)' : ' (not taken)' }))))) : null;
+      return h('div', { class: 'ms-complete ms-complete-more' }, taken, m.stars.length ? starsWhy(m, st.result.stars) : null, learn ? ui.callout('note', h('p', { text: learn }), { title: 'Why it matters', id: pid + '-learn' }) : null);
     }
     // in the sheet: the whole result card
     function complete(m, st, pid) {

@@ -531,6 +531,14 @@ BL.missions.step(id, i); BL.missions.progress(id, 0.6, '2 of 3 depths'); BL.miss
 - `complete` is idempotent: the same or fewer stars in a run change nothing; more stars in the same run are kept; the
   best result (`state(id).best`) is never lowered. With no `stars` given: one star if the mission lists star criteria,
   three if it lists none. Starting a finished mission again is a replay: a new run with a fresh checklist, the best kept.
+- **A completion ticks no step; only `BL.missions.step` does.** `complete` sets the result and the progress (a finished run's
+  progress is 1) and nothing else, so a record shows which steps the trainee took. A record that an older completion ticked in
+  full loads as it is. The dock (under "Why"), the mission card and the missions page say "2 of 3 steps taken" in words as well
+  as ticks for a finished run; the stars and the result line do not change. Tested by `tools/t_w2a_steps.mjs`.
+- **Start puts the page back to the mission's set-up.** After Start every control of the page equals what a first visit to
+  that mission's route shows, so a setting made before Start is never the trainee's answer. The only exceptions are display-only
+  controls that the mission never reads, each named in the allow-list of `tools/t_w2a_start.mjs` with its reason. A page
+  owner checks a section with `node tools/t_w2a_start.mjs --only <section>`.
 - `auto: true` (an addition) marks a mission that counts wherever the trainee is, without being started: the learning
   missions (Read your first lesson; Finish your first tutorial, three tutorials, a clean sheet; Ten in a row; Finish a
   rapid-fire round; Clear the day's review; Sit a timed paper; Pass a design challenge; Call it: five good predictions).
@@ -547,7 +555,8 @@ end of the stage toolbar, "Missions 0/4" (done of total for the section; `dock.b
 **complete** the dock shows as a slim one-line bar under the page head, with a hairline under it and no box. *Active*: the
 title, step dots, "2 of 3 steps", a bar, "Stop" and "Details" (the goal, the checklist ticking as `step` is called, what
 earns each star, a hint). *Complete*: "Mission complete" with the stars and the result line, "Next mission", "Try for n
-stars", "Not now", and "Why" (the reasons for the stars and "Why it matters" from `learn`). Starting a mission does not open
+stars", "Not now", and "Why" (the steps taken, "1 of 3 steps taken", with a tick or "not taken" on each; the reasons for the
+stars and "Why it matters" from `learn`). The bar stays one line. Starting a mission does not open
 the details by itself. Below 768 px the bar is one button that opens the same as a sheet. A completion out of sight (or of an
 auto mission) is told in a toast with the stars and a link to the missions page. Ids: `-start`, `-toggle`, `-body`, `-steps`,
 `-step-i`, `-complete`, `-stars`, `-next`, `-replay`, `-stop`, `-open`, `-btn`; the sheet gives its own copies the prefix `-sh-`

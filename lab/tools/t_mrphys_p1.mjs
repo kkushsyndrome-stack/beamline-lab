@@ -183,6 +183,29 @@ for (const id of ['contrast-t1w', 'contrast-t2w', 'contrast-flair', 'contrast-st
   check(/inverted/.test(val('mrphys-contrast-amb-text')) && /TI =/.test(val('mrphys-contrast-amb-list')), 'the pitfall panel names the inverted tissue and lists the crossings', val('mrphys-contrast-amb-list').slice(0, 80));
 }
 
+// ================================================================ part 1: the contrast map by keyboard (WCAG 2.1.1)
+console.log('\n-- part 1: the contrast map by keyboard');
+{
+  const say = () => (app.document.getElementById('announcer') || { textContent: '' }).textContent;
+  const key = (k, o) => app.fire('#mrphys-contrast-map-canvas', 'keydown', Object.assign({ key: k, code: k }, o || {}));
+  app.visit('mrphys-contrast-t1w');
+  const cv = $('#mrphys-contrast-map-canvas');
+  check(cv.getAttribute('tabindex') === '0' && /arrow keys move the operating point/i.test(cv.getAttribute('aria-label') || '') && !!$('#mrphys-contrast-tr') && !!$('#mrphys-contrast-te'), 'map: the picture can be focused (tabindex 0), its name says the arrow keys move the point, and the TR and TE boxes beside it set the same two values', cv.getAttribute('aria-label'));
+  check(C.current().S.TR === 450 && C.current().S.TE === 12, 'map: the T1-weighted set-up opens at TR 450 ms, TE 12 ms');
+  key('ArrowRight'); check(C.current().S.TR === 470 && C.current().S.TE === 12, 'map: ArrowRight raises TR by 5 % (rounded to 10 ms: 450 to 470)', 'TR ' + C.current().S.TR);
+  key('ArrowLeft'); key('ArrowLeft'); check(C.current().S.TR === 430, 'map: ArrowLeft lowers TR (470 to 450 to 430)', 'TR ' + C.current().S.TR);
+  app.input('#mrphys-contrast-tr', '450'); key('ArrowUp'); check(C.current().S.TE === 17 && C.current().S.TR === 450, 'map: ArrowUp raises TE by 5 ms and leaves TR alone', 'TE ' + C.current().S.TE);
+  key('ArrowDown'); check(C.current().S.TE === 12, 'map: ArrowDown lowers TE by 5 ms');
+  key('ArrowRight', { shiftKey: true }); check(C.current().S.TR === 450 + 5 * 20, 'map: Shift with ArrowRight takes five steps (450 to 550 ms)', 'TR ' + C.current().S.TR);
+  app.input('#mrphys-contrast-tr', '20'); key('ArrowRight'); const stuck = C.current().S.TR; key('ArrowRight');
+  check(stuck === 30 && C.current().S.TR === 40, 'map: at the shortest TR the arrow keys still move it (20, 30, 40 ms: a step is never less than 10 ms)', 'TR ' + stuck + ', ' + C.current().S.TR);
+  app.input('#mrphys-contrast-tr', '450'); app.input('#mrphys-contrast-te', '12');
+  key('ArrowRight'); await app.sleep(140);
+  check(/TR 470 ms, TE 12 ms\. Contrast [0-9.]+ between white matter and cerebrospinal fluid\./i.test(say()), 'map: a key press says the new point and the contrast through the live region', say());
+  const n0 = say(); app.fire('#mrphys-contrast-map-canvas', 'keydown', { key: 'a', code: 'KeyA' }); app.fire('#mrphys-contrast-map-canvas', 'keydown', { key: 'ArrowUp', ctrlKey: true });
+  check(C.current().S.TE === 12 && C.current().S.TR === 470, 'map: other keys, and an arrow with Ctrl, do nothing');
+}
+
 // ================================================================ part 1: missions
 console.log('\n-- part 1: missions');
 {
@@ -192,8 +215,15 @@ console.log('\n-- part 1: missions');
   BL.missions.start('mrphys-contrast-reverse', { go: false });
   app.visit('mrphys-contrast-t2w');
   check(!BL.missions.state('mrphys-contrast-reverse').done, 'with the mission active but nothing changed, the page does not complete it');
+  app.input('#mrphys-contrast-tr', '4000'); app.input('#mrphys-contrast-te', '100');
+  check(BL.missions.state('mrphys-contrast-reverse').steps.every(v => v === false), 'reverse: entering the starting TR 4000 ms and TE 100 ms again ticks no step', BL.missions.state('mrphys-contrast-reverse').steps.join());
+  app.input('#mrphys-contrast-tr', '2000');
+  check(BL.missions.state('mrphys-contrast-reverse').steps.join() === 'true,false,false' && !BL.missions.state('mrphys-contrast-reverse').done, 'reverse: TR 2000 ms ticks the first step only', BL.missions.state('mrphys-contrast-reverse').steps.join());
+  app.input('#mrphys-contrast-te', '40');
+  check(BL.missions.state('mrphys-contrast-reverse').steps.join() === 'true,true,false', 'reverse: TE 40 ms ticks the second step; the weighting tile does not read T1 weighted yet', BL.missions.state('mrphys-contrast-reverse').steps.join() + ' / ' + val('mrphys-contrast-t-weight-value'));
   app.click('#mrphys-contrast-quick-t1w');
   const s = BL.missions.state('mrphys-contrast-reverse');
+  check(s.steps.join() === 'true,true,true' && val('mrphys-contrast-t-weight-value') === 'T1 weighted', 'reverse: the T1 quick-set ticks the third step (the tile reads T1 weighted)', s.steps.join());
   check(s.done && s.stars === 3, 'mission "Turn the fluid dark": the T1 quick-set, 450 x 128 x 1 = 58 s, earns three stars', 'stars ' + s.stars + ', ' + (s.result && s.result.note));
   BL.missions.stop();
   // the fluid null mission
@@ -217,12 +247,26 @@ console.log('\n-- part 1: missions');
   check(C.current().S.TI === Math.round(mr.tiNull(C.tissueSet(1.5).fat.t1, 3500)) && Math.abs(C.current().mag.fat) < 2e-3 && /fat nulled/.test(val('mrphys-contrast-t-weight-value')), 'the fat-nulled set-up opens at the null computed from the table (TI ' + C.current().S.TI + ' ms)');
   BL.missions.start('mrphys-contrast-twins', { go: false });
   app.visit('mrphys-contrast-stir');
+  app.input('#mrphys-contrast-ti', String(C.current().S.TI)); app.click('#mrphys-contrast-irmode-real');
+  check(BL.missions.state('mrphys-contrast-twins').steps.every(v => v === false), 'twins: entering the starting TI again, and switching to the real image, ticks no step (TI is still at the fat null)', BL.missions.state('mrphys-contrast-twins').steps.join());
+  app.click('#mrphys-contrast-irmode-mag');
   app.input('#mrphys-contrast-ti', '100');
-  check(!BL.missions.state('mrphys-contrast-twins').done, 'twins mission: TI = 100 ms is not a crossing, nothing completes');
+  check(!BL.missions.state('mrphys-contrast-twins').done && BL.missions.state('mrphys-contrast-twins').steps[0] === true, 'twins mission: TI = 100 ms is not a crossing, nothing completes, but moving TI off the null ticks the first step', BL.missions.state('mrphys-contrast-twins').steps.join());
   const x = C.irAmbiguity(C.tissueSet(1.5).fat, C.tissueSet(1.5).wm, 3500, 40)[0];
   app.click('#mrphys-contrast-amb-go');
   const s3 = BL.missions.state('mrphys-contrast-twins');
   check(s3.done && s3.stars === 3 && C.current().S.TI === Math.round(x), 'twins mission: the crossing button sets TI = ' + Math.round(x) + ' ms and earns three stars', 'stars ' + s3.stars);
+  check(s3.steps.join() === 'true,true,false', 'twins: at the crossing the first two steps are ticked (the signs are opposite); the third waits for the real image', s3.steps.join());
+  app.click('#mrphys-contrast-irmode-real');
+  check(BL.missions.state('mrphys-contrast-twins').steps.join() === 'true,true,true', 'twins: switching to the real image at the crossing ticks the third step', BL.missions.state('mrphys-contrast-twins').steps.join());
+  BL.missions.stop();
+  // Start puts the part back: the field strength is the one thing the part keeps between visits
+  BL.missions.stop(); BL.missions.reset();
+  app.visit('mrphys-contrast-t2w'); app.click('#mrphys-contrast-b0-b3');
+  check(C.current().S.B0 === 3, 'the contrast page keeps the field strength between visits (3 T chosen)');
+  app.visit('mrphys-contrast-t1w'); check(C.current().S.B0 === 3, 'and a visit with no mission started still opens at 3 T');
+  BL.missions.start('mrphys-contrast-reverse'); app.pump(3);
+  check(C.current().S.B0 === 1.5 && BL.missions.state('mrphys-contrast-reverse').steps.every(v => v === false), 'starting a contrast mission puts the field back to 1.5 T, with no step ticked', 'B0 ' + C.current().S.B0);
   BL.missions.stop();
   noNewErrors(() => app.visit('mrphys'), 'leaving part 1 for the overview raises no errors');
   check(C.current() === null, 'part 1 clears its state on leave');
@@ -414,12 +458,18 @@ console.log('\n-- part 6: missions');
   BL.missions.start('mrphys-fast-centre', { go: false });
   app.visit('mrphys-fast-tse'); await ready();
   check(!BL.missions.state('mrphys-fast-centre').done, 'centre mission: active but untouched, nothing completes');
+  app.input('#mrphys-fast-nc', '1'); app.input('#mrphys-fast-nex', '2'); app.input('#mrphys-fast-tr', '4000'); await ready();
+  check(BL.missions.state('mrphys-fast-centre').steps.every(v => v === false) && BL.missions.state('mrphys-fast-centre').progress === 0, 'centre mission: entering the starting values again (centre echo 1, 2 averages, TR 4000 ms) ticks no step and shows no progress', JSON.stringify(BL.missions.state('mrphys-fast-centre').steps) + ' ' + BL.missions.state('mrphys-fast-centre').progress);
+  app.input('#mrphys-fast-nc', '5'); await ready();
+  const a0 = BL.missions.state('mrphys-fast-centre');
+  check(!a0.done && a0.steps.join() === 'true,false,false' && Math.abs(a0.progress - (1 - 50 / 90)) < 0.01, 'centre mission: centre echo 5 (effective TE 50 ms) ticks the first step only, and progress is the share of the way from 10 ms to 100 ms', a0.steps.join() + ' ' + a0.progress.toFixed(3));
   app.input('#mrphys-fast-nc', '10'); await ready();
   const a = BL.missions.state('mrphys-fast-centre');
   check(a.done && a.stars === 1, 'centre mission: effective TE 100 ms with the 64 s default earns one star', 'stars ' + a.stars);
   app.input('#mrphys-fast-nex', '1'); await ready();
   const b = BL.missions.state('mrphys-fast-centre');
   check(b.stars === 3, 'and one average (32 s, grey matter blur ' + F.tsePsf(128, 16, 10, C.tissueSet(1.5).gm.t2, 10).ratio.toFixed(2) + ') earns three', 'stars ' + b.stars);
+  check(a.steps.join() === 'true,true,false' && b.steps.join() === 'true,true,true', 'centre mission: effective TE 100 ms ticks the second step and the 32 s scan the third (a completion ticks none)', a.steps.join() + ' / ' + b.steps.join());
   BL.missions.stop();
   BL.missions.start('mrphys-fast-ghost', { go: false });
   app.visit('mrphys-fast-epi'); await ready();
@@ -433,9 +483,16 @@ console.log('\n-- part 6: missions');
   BL.missions.start('mrphys-fast-race', { go: false });
   app.visit('mrphys-fast-time');
   check(!BL.missions.state('mrphys-fast-race').done, 'race mission: untouched, nothing completes');
+  app.input('#mrphys-fast-c-tr', '4000'); app.input('#mrphys-fast-c-nex', '2'); app.input('#mrphys-fast-c-etl', '16');
+  check(BL.missions.state('mrphys-fast-race').steps.every(v => v === false) && BL.missions.state('mrphys-fast-race').progress === 0, 'race mission: entering the starting values again ticks no step (the effective TE and the echo train are in range from the start) and shows no progress', JSON.stringify(BL.missions.state('mrphys-fast-race').steps) + ' ' + BL.missions.state('mrphys-fast-race').progress);
+  app.click('#mrphys-fast-c-pf-0_75');
+  const rp = BL.missions.state('mrphys-fast-race');
+  check(!rp.done && rp.steps.join() === 'true,false,false' && Math.abs(rp.progress - (128000 - F.current().info.ms) / 38000) < 0.01 && rp.progress > 0.5 && rp.progress < 1, 'race mission: partial Fourier 0.75 (96 s) is under two minutes only: the first step, and progress is the share of the way from 128 s to 90 s', rp.steps.join() + ' ' + rp.progress.toFixed(3) + ' ' + F.current().info.ms);
+  app.click('#mrphys-fast-c-pf-1');
   app.input('#mrphys-fast-c-nex', '1');
   const r1 = BL.missions.state('mrphys-fast-race');
   check(r1.done && r1.stars === 2 && F.current().info.ms === 64000, 'race mission: one average gives 64 s with 71 % signal-to-noise, two stars', 'stars ' + r1.stars);
+  check(r1.steps.join() === 'true,true,true', 'race mission: the three steps are taken at 64 s with the effective TE and the train in range', r1.steps.join());
   // the trap: a longer train in a shorter spacing, but the slices no longer fit in the TR
   app.input('#mrphys-fast-c-etl', '32'); app.input('#mrphys-fast-c-esp', '6'); app.input('#mrphys-fast-c-nc', '17');
   const trap = F.current();
