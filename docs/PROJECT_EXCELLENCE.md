@@ -342,3 +342,14 @@ Full tier after the change: `node tools/run_tests.mjs --full`: 101 of 102 passed
 - **Open:** a kick fix that keeps thin-layer scattering; the thin-gap Fano excess; D-03 residual at 14.7 MeV; D-16; D-17 (no sourced reference); D-18; D-19.
 
 Full tier: 100 of 102 passed (`lab/validation/runs/2026-12-15/run_tests_full.txt`, started 06:39 UTC, about 25 minutes). Failures: `t_brachy.mjs` (105 of 106; the I-125 consensus check, D-19, gate not changed) and `t_about.mjs` (one text check pinned the old Fano sentence; the check now matches the new sentence, and `t_about.mjs` passes alone, `t_about_alone.txt`). `tools/t_about.mjs` is therefore also changed.
+
+## Handover (15 December 2026, D-19)
+
+- **Test.** Bound incoherent scattering (XCOM incoherent share for Compton, Klein-Nishina still sampling angle and energy) as a switch in the engine, I-125 and Pd-103 regenerated with it on (12 million histories). It explains about half of the I-125 excess (g_P / TG-43U1 consensus, 10 cm 1.290 to 1.133, 5 cm 1.170 to 1.082, 3 cm 1.111 to 1.052) but not all of it.
+- **Numbers** (before 14 December tables / current engine / switch on), I-125 at 2, 3, 5, 10 cm: 0.980, 0.962, 0.896, 0.737 / 1.052, 1.111, 1.170, 1.290 / 1.024, 1.052, 1.082, 1.133. Pd-103: 0.949, 0.886, 0.764, 0.465 / 1.035, 1.064, 1.074, 0.849 / 1.013, 1.025, 1.023, 0.801. All distances: `lab/validation/runs/2026-12-15/d19/compare.txt`.
+- **Decision: switch not adopted.** I-125 at 3 cm is 1.052 against the 1.050 gate (a repeat gave 1.051), and Pd-103 at 10 cm moves away (0.801 against 0.849). The switch was removed from `lab/src/engine.js` (identical to HEAD) and kept as `d19/bound_incoh_switch.patch`.
+- **Fallback taken.** `lab/src/mods/brachy_data.js` has the I-125 and Pd-103 tables computed before 14 December 2026 again (from commit 7099023); Ir-192, Co-60 and Cs-137 stay as regenerated on 15 December. The brachy page and About > Limits say so, with the measured ratios. The t_brachy I-125 check passes again on these tables. D-19 stays open (cause not found); D-16 has the test result.
+- **Needed next:** find the remaining I-125 excess after bound incoherent scattering (+5 % at 3 cm, +13 % at 10 cm). Candidates: the coherent angular approximation without form factors, low-energy electron or photon cut-offs, the source spectrum. Then regenerate I-125 and Pd-103 and drop the fallback.
+- **Files changed:** `lab/src/mods/brachy_data.js`, `lab/src/mods/brachy.js`, `lab/src/mods/about.js`, `lab/validation/benchmarks.json`, `docs/PROJECT_EXCELLENCE.md`, new `lab/validation/runs/2026-12-15/d19/` (notes, compare, patch, run files). No test file changed. `node build.mjs`, `run_tests.mjs brachy` (4 of 4) and `t_about.mjs` pass.
+
+Full tier: 102 of 102 passed (`lab/validation/runs/2026-12-15/d19/run_tests_full.txt`, started 07:28 UTC, about 25 minutes).
