@@ -120,11 +120,14 @@
       for (let i = 0; i < n; i++) { const q = segs[6 * i], c = counts[q] || (counts[q] = { n: 0, h: new Set() }); c.n++; c.h.add(segs[6 * i + 5]); }
       replay();
     }
+    let replayForced = false;      // a recorded clip runs its replay even while motion is paused: the person asked for it
+    const still = () => (ux.motionPaused ? ux.motionPaused() : !!(ux.reduced && ux.reduced()));
     function replay(force) {
       if (!view || !segs) return;
       if (replayOff) { replayOff(); replayOff = null; }
       const nodes = [N.p, N.e, N.pos, N.g].filter(Boolean);
-      if (ux.reduced && ux.reduced() && !force) { for (const nd of nodes) nd.set({ time: 1e9, decay: null }); return; }
+      if (still() && !force) { for (const nd of nodes) nd.set({ time: 1e9, decay: null }); return; }      // reduced motion or "Pause motion": the tracks stand complete on one frame
+      replayForced = !!force;
       let t = 0; const T = 6.4;
       for (const nd of nodes) nd.set({ time: 0, decay: [0.9, 0.3] });
       replayOff = view.animate(dt => { t += dt; for (const nd of nodes) nd.set({ time: t }); if (t >= T) { for (const nd of nodes) nd.set({ time: 1e9, decay: null }); replayOff = null; return false; } return true; });
@@ -238,7 +241,7 @@
         start: () => replay(true), isDone: () => !replayOff, stop: () => { if (replayOff) { replayOff(); replayOff = null; for (const nd of [N.p, N.e, N.pos, N.g]) if (nd) nd.set({ time: 1e9, decay: null }); } } });
       view.enableObjects({ units: 'cm', format: p => 'depth ' + fmt.fix(p[0] + d().L / 2, 1) + ', across ' + fmt.fix(p[2] + d().Wd / 2, 1) + ', height ' + fmt.fix(p[1], 1) + ' cm', axes: 'Depth runs along the beam from the surface of the water, across runs over the bench and height is the relief of the energy deposited. The tracks lie in the plane the engine follows them in.' });
     }
-    if (view) { access(); for (const b of view.tools('pt-tr-3d', 'particle-tracks.png')) ctx.toolbar(b); live.charts.push({ destroy: () => { if (replayOff) replayOff(); view.destroy(); } }); }
+    if (view) { access(); for (const b of view.tools('pt-tr-3d', 'particle-tracks.png')) ctx.toolbar(b); const offMotion = ux.onMotion ? ux.onMotion(() => { if (replayOff && !replayForced && still()) replay(); }) : null; live.charts.push({ destroy: () => { if (offMotion) offMotion(); if (replayOff) replayOff(); view.destroy(); } }); }
     else {
       if (G) holder.appendChild(G.note('This browser does not offer WebGL 2, so the tracks are drawn in 2D, in the plane the engine follows them in.', { id: 'pt-tr-nogl' }));
       const cv = h('canvas', { id: 'pt-tr-2d', role: 'img', 'aria-label': 'Particle tracks in the plane of the bench' }); holder.appendChild(cv);

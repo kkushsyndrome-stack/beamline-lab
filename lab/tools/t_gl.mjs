@@ -788,6 +788,21 @@ async function browserSceneCheck() {
     await S.waitFor('__t.v().nodes.every(n => !n.mat.timed || n.mat.time >= 1e8)', 40000).catch(() => {});
     await S.wait(500);
     ok(!!rp, 'tracks: the relief can be picked');
+    // "Pause motion" and reduced motion: the replay of the tracks starts by itself after a Run, so it must stand still on request,
+    // and pausing during a replay freezes it on the complete tracks (a recorded clip is the exception: it was asked for)
+    {
+      const st = () => S.eval('JSON.stringify((() => { const v = __t.v(); return { anims: v.anims.size, done: v.nodes.filter(n => n.mat.timed).every(n => n.mat.time >= 1e8) }; })())').then(JSON.parse);
+      await S.eval('BL.ui.setMotionPaused(true); document.getElementById("pt-tr-replay").click()'); await S.wait(300);
+      const p1 = await st();
+      ok(p1.anims === 0 && p1.done, 'tracks: with motion paused, Replay shows the complete tracks at once and starts no animation ' + JSON.stringify(p1));
+      await S.eval('BL.ui.setMotionPaused(false); document.getElementById("pt-tr-replay").click()'); await S.wait(300);
+      const p2 = await st();
+      ok(p2.anims === 1 && !p2.done, 'tracks: with motion running, Replay animates ' + JSON.stringify(p2));
+      await S.eval('BL.ui.setMotionPaused(true)'); await S.wait(300);
+      const p3 = await st();
+      ok(p3.anims === 0 && p3.done, 'tracks: pressing Pause motion during a replay freezes it on the complete tracks ' + JSON.stringify(p3));
+      await S.eval('BL.ui.setMotionPaused(false)');
+    }
     if (rp) {
       await S.eval('__t.v().hover(null)');
       const r0 = await S.eval('__t.patch(' + rp[0] + ',' + rp[1] + ')');
