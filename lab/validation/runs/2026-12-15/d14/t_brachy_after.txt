@@ -1,0 +1,108 @@
+ok    decay over one half-life is 0.5
+ok    decay over three half-lives is 1/8
+ok    time scales as the inverse of the strength
+ok    activity to air-kerma strength and back  [40330]
+ok    G_L tends to 1/r^2 far away, r=50 theta=10  [1.0000124]
+ok    G_L tends to 1/r^2 far away, r=50 theta=45  [1.0000043]
+ok    G_L tends to 1/r^2 far away, r=50 theta=90  [0.9999957]
+ok    G_L tends to 1/r^2 far away, r=200 theta=10  [1.0000008]
+ok    G_L tends to 1/r^2 far away, r=200 theta=45  [1.0000003]
+ok    G_L tends to 1/r^2 far away, r=200 theta=90  [0.9999997]
+ok    G_L equals beta / (L r sin theta)  [0.189555]
+ok    beta is the angle subtended at the point
+ok    long axis uses 1/(r^2 - L^2/4)
+ok    the axis form is the limit of the off-axis form  [0.9999999971117758]
+ok    a point source (L = 0) is 1/r^2
+ok    dose rate at the reference point = S_K * Lambda, ir192  [12458.506]
+ok    dose rate at the reference point = S_K * Lambda, co60  [12334.932]
+ok    dose rate at the reference point = S_K * Lambda, cs137  [12289.996]
+ok    dose rate at the reference point = S_K * Lambda, i125  [10840.810]
+ok    dose rate at the reference point = S_K * Lambda, pd103  [7706.524]
+ok    published fit 1 and fit 2 both give g(1 cm) = 1 within 1e-4  [1.00000 1.00000]
+ok    the two published fits agree within 1% from 0.5 to 15 cm
+ok    two equal dwells give a symmetric dose (y -> -y)  [63.570 63.570]
+ok    two equal dwells give a symmetric dose (x -> -x)
+ok    superposition is the sum of the single-dwell doses
+ok    dose is proportional to time
+ok    the isodose of a single dwell, 6 cm out, is a circle within 1%  [radius 6.000 to 6.004]
+ok    the contour finder returns a closed curve around the source
+ok    NNLS recovers a known non-negative solution  [2.00000 0.00000 3.00000 0.00000 1.50000]
+ok    NNLS satisfies the optimality conditions on a problem that has no exact solution
+ok    the optimiser reproduces a known set of dwell times  [30.000 12.000 20.000 0.000 50.000 8.000]
+ok    geometric weights give the ends of a line more time than the middle  [1.000 0.641 0.609 0.641 1.000]
+ok    the line-to-point inversion reproduces a known radial function within 3%  [0.54%]
+ok    the forward transform of the recovered function matches the data
+ok    stored Ir-192 radial dose function agrees with the published fit within 3% (0.75 to 8 cm)  [1.22%, 8.0 M histories]
+ok    ... and within 7% from 10 to 15 cm  [3.71%]
+ok    a fresh 1.2 M-history run agrees within 5% from 1.5 to 6 cm  [3.79%, 17 s]
+ok    Co-60 and Cs-137 curves are within 15% of 1 out to 15 cm and fall slowly  [g(15): 0.7682 0.7819]
+ok    Pd-103 falls faster than I-125, which falls faster than Ir-192  [g(5 cm): 0.0967 0.4293 0.9945]
+ok    mean photon energy of the Pd-103 and I-125 line lists is close to the read values  [28.37 20.74]
+ok    I-125 model reproduces the consensus g_L table (r = 0.5, 1, 2, 5, 10 cm)
+ok    I-125 model reproduces the consensus F table at table nodes and by symmetry
+ok    I-125 dose rate at the reference point = S_K x 0.965
+ok    anisotropy factor from the tables agrees with the printed phi_an within 2%  [0.971 0.945 0.942 0.942 0.945 vs 0.973 0.944 0.941 0.942 0.944]
+FAIL  engine g_P(r) for I-125 within 5% of the consensus g_P to 3 cm (known to fall low beyond)  [computed / consensus: 2 cm: 1.052, 3 cm: 1.111, 4 cm: 1.113, 5 cm: 1.170, 6 cm: 1.203, 8 cm: 1.233, 10 cm: 1.290]
+ok    Ir-192 reference dose rate still S_K x Lambda
+ok    half-lives are the read values
+ok    permanent-implant dose is the initial rate times 1.4427 half-lives
+ok    half the dose in one half-life, three quarters in two
+ok    BED of a permanent implant matches a numerical integral of the LQ model with repair  [151.26 vs 151.43]
+ok    BED tends to the physical dose when repair is fast
+ok    a short half-life at the same total dose gives a higher BED
+ok    implant tool: the strength needed scales so that the minimum surface dose is the prescription
+ok    implant tool: a lattice of 1 cm in a 3 cm sphere has 19 seeds and the centre is above the minimum surface dose  [19 seeds, centre/minimum surface 1.59]
+ok    calibration: the evaluated strength recovers the true strength (no noise, scan at 0.5 cm)  [0.001%]
+ok    calibration: the deviation from the decayed certificate is the hidden offset  [-1.72% vs -1.72%]
+ok    calibration: the sweet spot is near the true one  [0.54 vs 0.52]
+ok    calibration: k_TP is 1 at 20 C and 101.325 kPa and rises with temperature
+ok    calibration: decay to the certificate date
+ok    plan single: mean Rx-point dose equals the prescription (geometric weights)  [700.00]
+ok    plan single: total reference air kerma = S_K x total time  [1583.76 uGy m2]
+ok    plan single: the least-squares fit matches its dose points better than equal times  [rms 5.2% vs 22.9%]
+ok    plan single: a zero position error changes nothing
+ok    plan cylinder: mean Rx-point dose equals the prescription (geometric weights)  [700.00]
+ok    plan cylinder: total reference air kerma = S_K x total time  [4245.18 uGy m2]
+ok    plan cylinder: the least-squares fit matches its dose points better than equal times  [rms 9.8% vs 35.0%]
+ok    plan cylinder: a zero position error changes nothing
+ok    plan tandem: mean Rx-point dose equals the prescription (geometric weights)  [700.00]
+ok    plan tandem: total reference air kerma = S_K x total time  [4332.96 uGy m2]
+ok    plan tandem: the least-squares fit matches its dose points better than equal times  [rms 0.0% vs 53.7%]
+ok    plan tandem: a zero position error changes nothing
+ok    plan implant: mean Rx-point dose equals the prescription (geometric weights)  [700.00]
+ok    plan implant: total reference air kerma = S_K x total time  [3642.71 uGy m2]
+ok    plan implant: the least-squares fit matches its dose points better than equal times  [rms 6.4% vs 16.6%]
+ok    plan implant: a zero position error changes nothing
+ok    plan mould: mean Rx-point dose equals the prescription (geometric weights)  [700.00]
+ok    plan mould: total reference air kerma = S_K x total time  [4556.99 uGy m2]
+ok    plan mould: the least-squares fit matches its dose points better than equal times  [rms 6.1% vs 19.8%]
+ok    plan mould: a zero position error changes nothing
+ok    cylinder: left and right Rx doses are equal
+ok    cylinder: a 1 mm source-position error changes the mid-length dose by less than 3%  [-0.03% -0.03%]
+ok    cylinder: equal times underdose the target ends: coverage below 100% and the fit improves D90
+ok    cylinder: the fit raises the target coverage above that of equal times  [46.2% -> 88.5%]
+ok    tandem and ovoids: point A doses equal left and right  [B/A 0.27]
+ok    plan times scale as 1/S_K at fixed prescription
+ok    shielding: thickness is zero for no reduction and grows with the reduction
+ok    shielding: concrete needs many times the thickness of lead  [lead 0.90 cm, concrete 10.2 cm]
+ok    shielding: Co-60 needs more lead than Ir-192
+ok    lead half-value layer of Cs-137 is a few millimetres (NIST data, narrow beam)  [5.50 mm]
+ok    transit dose is positive and small against a 60 s dwell at 2 cm  [0.318%]
+ok    transit dose is inversely proportional to the speed
+ok    3 mm tungsten behind the source cuts the dose on that side to less than 40%, and the open side stays within 15% of 1  [shielded 0.260, open 0.963, 11 s]
+ok    near the skin surface the dose in the top 5 mm falls below the water value, by more than it does straight down (regression only, no sourced reference (D-17): side 2 cm within 0.9224 +- 3 x 0.0330)  [surface layer 2 cm 0.937, 3 cm 0.910; straight down 2 cm 0.956]
+ok    an air cavity raises the dose just outside it (less attenuation): by 3% to 30% for Ir-192, by more than 50% for I-125  [I-125 1.605 at 2.5 cm; Ir-192 1.171]
+ok    every preset opens  [sources tg43 cylinder tandem implant seeds well shielded]
+ok    page: strength after one half-life is half  [Strength today20000U]
+ok    page: the time for the same dose doubles  [Time for the same dose600.0s]
+ok    page: the dose rate at the reference point is S_K x Lambda  [Dose rate, S_K = 40000 U44360cGy/h | Reference-point rate S_K Λ44360cGy/h]
+ok    page: G_L reads 1/r^2 at 30 cm  [G_L(r, θ)0.0011111cm⁻²]
+ok    page: planning bench shows a total reference air kerma  [Total reference air kerma4697.6µGy m²]
+ok    page: the well-chamber scan gives a result  [Measured S_K today18636U Measured ÷ certificate − 11.08%]
+ok    page: the seed tool reports a number of seeds  [Seeds in the lattice19]
+ok    page: the Monte Carlo demonstration runs to the end  [14 s]
+ok    page: the stuck-source exercise records elapsed time  [Elapsed since the alarm17.9min | patient Dose to tissue 1 cm from the source13246.4cGy | staff Dose to staff so far (no shielding)10.37mGy]
+ok    page: the barrier thickness is shown  [Thickness (narrow beam)19.3cm of concrete]
+ok    page logged no errors  [0 ]
+
+105 of 106 checks passed, 1 FAILED

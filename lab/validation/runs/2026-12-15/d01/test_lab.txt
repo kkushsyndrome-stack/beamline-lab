@@ -1,0 +1,53 @@
+command: node test_lab.mjs | date: 2026-12-15T06:12:46Z | node v24.19.0 | HEAD 2cbda49 with the uncommitted kick change (working tree also has another agent's uncommitted edits to src/content/t_hpfield.js and src/mods/hpfield.js) | sha256 src/engine.js 521f21dc4c0618fae6b006da41e3f4c2aee70eed1a8d16018c29a9ccf3f7d058
+--- data against the NIST pages ---
+ok   tables water
+ok   tables air
+ok   tables bone
+ok   tables pmma
+ok   tables lung
+ok   tables concrete
+ok   tables plastic
+ok   tables graphite
+ok   tables aluminium
+ok   tables iron
+ok   tables copper
+ok   tables tungsten
+ok   tables lead
+ok   the Fano gas has the stopping power of water
+
+--- delta rays ---
+ok   energy carried by delta rays and their cross-section  worst differences 0.00029 and 0.00041
+     water, restricted / unrestricted collision stopping power at 0.1, 1, 10 MeV: 0.971, 0.854, 0.766 (cut-off 30 keV)
+
+--- point source: reading against distance ---
+ok   reading falls as the inverse square  ratio 0.1811 +- 0.0023, (15/35)^2 = 0.1837
+
+--- kerma ---
+ok   collision kerma adds up to the dose, 1 MeV  kerma 2.676e+4, radiated 37.34 (0.14%), dose 2.670e+4, carried out by charged particles 18.5 MeV
+ok   collision kerma adds up to the dose, 6 MeV  kerma 1.086e+5, radiated 1775 (1.6%), dose 1.047e+5, carried out by charged particles 2.20e+3 MeV
+ok   collision kerma against fluence times the NIST absorption coefficient, water, 1.26 MeV  ratio 1.001 +- 0.0047 (mean +- s.e. of seeds 24 to 26: 1.007, 0.9912, 1.004)
+ok     dose to collision kerma beyond the build-up  ratio 1.004
+ok   collision kerma against fluence times the NIST absorption coefficient, water, 5.95 MeV  ratio 1.004 +- 0.0085 (mean +- s.e. of seeds 24 to 26: 1.005, 0.9889, 1.018)
+ok     dose to collision kerma beyond the build-up  ratio 1.007
+ok   collision kerma against fluence times the NIST absorption coefficient, water, 14.7 MeV  ratio 1.002 +- 0.012 (mean +- s.e. of seeds 24 to 26: 0.9859, 0.9947, 1.024)
+ok     dose to collision kerma beyond the build-up  ratio 1.063
+
+--- electrons in water: R50 against EGS4 (Rogers and Bielajew 1986, Table III) ---
+FAIL 5 MeV  R50 2.009 cm, EGS4 1.952 cm (2.9%)
+FAIL 10 MeV  R50 4.226 cm, EGS4 4.138 cm (2.1%)
+ok   15 MeV  R50 6.409 cm, EGS4 6.32 cm (1.4%)
+ok   20 MeV  R50 8.530 cm, EGS4 8.451 cm (0.9%)
+
+--- Fano test: electrons born uniformly per unit mass; water walls, water-gas cavity ---
+ok   1 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 1.008 +- 0.0056  (35441/s)
+ok   1 MeV, 0.6 cm gap, 0.25 mm cells  dose in gas / dose in wall 0.9980 +- 0.0045  (36267/s)
+ok   1 MeV, 0.2 cm gap, 1 mm cells  dose in gas / dose in wall 1.004 +- 0.0055  (51569/s)
+ok   0.3 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 1.020 +- 0.0054  (58738/s)
+ok   3 MeV, 0.2 cm gap, 0.25 mm cells  dose in gas / dose in wall 1.002 +- 0.0064  (15685/s)
+ok   1 MeV, 0.2 cm gap, 0.25 mm cells, electrons followed to 10 keV  dose in gas / dose in wall 1.002 +- 0.0060  (25997/s)
+
+--- air cavity in water, 1.25 MeV photons, infinitely wide ---
+ok   dose ratio water/air against the stopping-power ratio over the electron fluence  dose ratio 1.114 +- 0.017; restricted (30 keV) stopping-power ratio 1.130, unrestricted 1.128; the Spencer-Attix value for Co-60 is about 1.133  (112661/s)
+
+2 CHECK(S) FAILED
+exit code 1 | wall 408 s

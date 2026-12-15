@@ -1,0 +1,53 @@
+command: node tools/t_mrl.mjs | date: 2026-12-15T06:21:03Z | node v24.19.0 | HEAD 2cbda49 with the uncommitted kick change (working tree also has another agent's uncommitted edits to src/content/t_hpfield.js and src/mods/hpfield.js) | sha256 src/engine.js 521f21dc4c0618fae6b006da41e3f4c2aee70eed1a8d16018c29a9ccf3f7d058
+--- pure physics
+ok   pc of a 1 MeV electron = sqrt(T^2 + 2 T mc^2) = 1.422 MeV   pc = 1.4220 MeV
+ok   1 MeV electron at 1.5 T: radius about 3.2 mm   r = 3.162 mm (0.00316 m)
+ok   radius is inversely proportional to B
+ok   low-energy limit: r goes as the square root of T   2.0029
+ok   high-energy limit: r = T / (0.2998 B) in metres per GeV
+ok   at 6 MeV the non-relativistic momentum is more than 10% too small   61.8%
+ok   cyclotron frequency of a slow electron: 28.02 GHz per tesla
+ok   helix at 90 degrees is the circle; at 0 degrees it has no radius
+ok   1 MeV electron range in water about 0.44 cm   range 0.435 cm
+ok   air range / water range close to the density ratio (stopping power per gram is a little larger in water)   ratio 933
+ok   lung range about 1/0.26 of water   3.87
+ok   the spiral's path length equals the range   0.437 / 0.435 cm water, 405.9 / 405.9 cm air
+ok   in water the electron turns about one radian before it stops; in air hundreds of times   water 2.43 rad, air 364 turns
+ok   in vacuum the orbit is a circle of the gyroradius
+ok   more field means more turns (water, 3 T against 0.35 T)
+ok   displacement = field error / gradient: 5.25 uT at 5 mT/m is 1.05 mm
+ok   dose to water D = M N kQ kB
+--- pages
+ok   page #mrl opens and has content
+ok   page #mrl-gyro opens and has content
+ok   page #mrl-ere opens and has content
+ok   page #mrl-cavity opens and has content
+ok   page #mrl-lung opens and has content
+ok   page #mrl-opposed opens and has content
+ok   page #mrl-profile opens and has content
+ok   page #mrl-streaming opens and has content
+ok   page #mrl-chamber opens and has content
+ok   page #mrl-distortion opens and has content
+ok   presets registered
+ok   gyro page shows the 3.16 mm radius
+ok   distortion page shows 1.05 mm
+ok   run on page mrl-ere (field sweep) finishes and fills in   Done: 8,000 histories per run.
+ok   run on page mrl-cavity (cavity sweep) finishes and fills in   Done: 8,000 histories per run.
+ok   run on page mrl-lung (lung sweep) finishes and fills in   Done: 8,000 histories per run.
+ok   run on page mrl-opposed (opposed beams) finishes and fills in   Done: 8,000 histories per run.
+ok   run on page mrl-profile (profile) finishes and fills in   Done: 8,000 histories per run.
+ok   run on page mrl-streaming (streaming) finishes and fills in   Done: 8,000 histories per run.
+ok   run on page mrl-chamber (chamber) finishes and fills in   Done: 8,000 histories per run.
+ok   run on page mrl-chamber (air gap) finishes and fills in   Done: 8,000 histories per run.
+ok   kernel run finishes
+ok   leaving a page in the middle of a run leaves nothing running
+--- the electron return effect with this module's scene (12 cm water, 5 cm air, 6 MV point source)
+  B = 0 T: exit face 57.2 +- 1.0% of the maximum zone, re-entry face 43.6 +- 0.9%, reference band 68.5%   (600 k histories, 13 s)
+  B = 1.5 T: exit face 83.5 +- 1.6% of the maximum zone, re-entry face 18.7 +- 0.5%, reference band 69.1%   (600 k histories, 13 s)
+  exit-face dose ratio, 1.5 T / 0 T = 1.453 +- 0.034;  re-entry face ratio = 0.427
+ok   the dose at the exit face rises with the field, by more than 5 standard errors   rise 45.3%
+ok   the exit-face rise is between 15% and 70%
+ok   the dose at the re-entry face falls with the field   ratio 0.427
+ok   the reference band is almost unchanged by the field (within 5%)
+all checks passed
+exit code 0 | wall 47 s
