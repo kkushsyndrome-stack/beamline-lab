@@ -48,7 +48,9 @@
     num(v) { return typeof v === 'number' && isFinite(v) ? v : null; },
     stars(n) { return Math.max(1, Math.min(3, n)); },
     // one short line above the picture: what to do now
-    hint(wb, id, text) { try { const p = h('p', { id: id, style: 'margin:0 0 12px;padding:9px 14px;border-left:3px solid var(--accent);background:var(--tint);border-radius:var(--r-s);font-size:13.5px;line-height:1.45;color:var(--ink)' }, h('b', { text: 'Try this: ' }), text); wb.stageEl.parentNode.insertBefore(p, wb.stageEl); return p; } catch (e) { return null; } },
+    // one quiet line (the workbench's own hint line; a page of tabs has none, so the line goes under its tabs)
+    hint(wb, id, text) { try { if (wb && typeof wb.hint === 'function') { const q = wb.hint('Try this: ' + text); if (q) { if (id) q.id = id; return q; } } } catch (e) { /* fall back to the plain line */ } return W3.hintLine(wb, id, text); },
+    hintLine(wb, id, text) { try { const p = BL.ui.hint('Try this: ' + text, { id: id }); wb.stageEl.parentNode.insertBefore(p, wb.stageEl.nextSibling); return p; } catch (e) { return null; } },
   };
   const qa = BL.qa = { tabs: {}, presets: {} };
 
@@ -945,8 +947,11 @@
       let tab = pre ? pre[0] : (store().tab || 'iso'), sub = pre ? pre[1] : '';
       if (!qa.tabs[tab]) tab = 'iso';
       const tabs = BL.ui.tabs({ id: 'qa-tab', items: TABS.filter(t => qa.tabs[t[0]]), value: tab, label: 'Machine QA tests', onChange: t => show(t, '') }), body = h('div', { class: 'stack', id: 'qa-body' });
-      wrap.appendChild(tabs); wrap.appendChild(body);
-      W3.hint({ stageEl: tabs }, 'qa-try', 'Winston-Lutz: press Acquire the standard set of 10, then read the isocentre radius and the couch correction. Guess the radius first, and see how close you get.');
+      // the tabs, with the section's missions button at their right end (so no idle mission bar), then one quiet line, then the page
+      const tabRow = h('div', { class: 'tabrow-qa', id: 'qa-tabrow' }, h('div', { class: 'grow' }, tabs), wb.dock && wb.dock.button ? wb.dock.button : null);
+      BL.addStyle('qa-calm', '.tabrow-qa{display:flex;align-items:center;gap:10px}.tabrow-qa>.grow{flex:1 1 auto;min-width:0}#qa-body .card,#qa-body .panel{background:transparent;border-width:1px 0 0;border-radius:0;box-shadow:none}#qa-body .card.pad{padding-left:0;padding-right:0}#qa-body .panel>header,#qa-body .panel>.body{padding-left:0;padding-right:0}#qa-body .qa-tools .field{max-width:none}#qa-body .seg:not(.block){background:transparent;border-color:transparent;padding:0}#qa-body .qa-faults{border-width:1px 0 0;border-radius:0;padding-left:0;padding-right:0}');
+      wrap.appendChild(tabRow); wrap.appendChild(body);
+      W3.hint({ stageEl: tabRow }, 'qa-try', 'guess the isocentre radius, then press Acquire the standard set of 10 on the Winston-Lutz page.');
       function show(t, s) {
         if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; }
         tab = t; save({ tab: t });

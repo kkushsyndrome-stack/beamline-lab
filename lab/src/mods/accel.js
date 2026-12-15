@@ -1325,6 +1325,7 @@
         limits: 'These are teaching models with typical machine values, not those of any product: the field build-up, capture, bunching and loading are simple models, the beam transport is a first-order optics calculation, and the target runs use this program’s own transport code in a reduced geometry. Nothing here replaces a manufacturer’s documentation.',
         about: [h('p', { html: 'The <a href="#linac">Linac</a> section walks through the parts of the machine; this section explains the physics behind them. For the effect of a steering error on the beam see <a href="#qa">Machine QA</a>. Further reading: the IAEA handbook <i>Radiation Oncology Physics</i>, chapter 5.' }),
           h('p', { html: 'The machine drawn and modelled here is a generic isocentric linac. Where named designs differ, for example in the bending system (a 270° achromat, a slalom or none at all), see <a href="#machines-bending">Treatment machines: bending systems</a> and the <a href="#machines-gallery">machine gallery</a>.' })] });
+      BL.calmL2.setup(wb);
       root.appendChild(wb.root);
       const body = h('div', { class: 'stack accel-body' });
       let draws = [], leaves = [], raf = 0, last = 0, simT = 0, playing = !reduced(), dirty = true, alive = true;
@@ -1363,7 +1364,7 @@
         const r0 = body.querySelector('.readouts'); BL.clear(wb.tiles);
         if (r0) { wb.tiles.classList.add('accel-host'); wb.tiles.appendChild(r0); } else wb.tiles.classList.remove('accel-host');
         const key = st.tab + (st[st.tab] && st[st.tab].sub ? ':' + st[st.tab].sub : ''), tl = W3() && (W3().TRYLINE[key] || W3().TRYLINE[st.tab]);
-        if (tl) body.insertBefore(ux.callout('tip', h('p', { class: 'small', text: tl }), { title: 'Try this' }), body.firstChild);
+        BL.calmL2.hint(wb, 'accel-try', tl ? tl.charAt(0).toLowerCase() + tl.slice(1) : '');
         dirty = true;
       }
       const loop = ts => {

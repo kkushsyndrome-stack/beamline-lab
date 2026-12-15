@@ -3,6 +3,8 @@
 // Needs the dev server: py -3 -m http.server 8777 --bind 127.0.0.1 --directory lab   (then `node build.mjs` after changes)
 //   node tools/calm_shots.mjs <outdir> [route ...]        default routes: home tank module-photonbeams
 // Writes <outdir>/<route>_<width>_<theme>.png for 1280 x 800 and 375 x 812, light and dark, and <outdir>/measures.json.
+// BL_SIZES=320x640 (comma-separated WxH list) replaces the sizes: 320 x 640 is the reflow size (WCAG 1.4.10): a line ends with OVERFLOW
+// when the page is wider than the window, and BL_AUDIT=1 names what sticks out.
 // A fresh browser profile is used each run, so nothing touches anyone's saved progress. The pathway is set to ROMP and
 // the tour marked done, as for a trainee who has chosen a pathway.
 // Measures, all in the first view (no scrolling), inside <main> only (the sidebar and top bar are left out):
@@ -84,7 +86,7 @@ try {
       const m = await evalJs(MEASURE); m.theme = theme; m.size = sz.w + 'x' + sz.h; measures.push(m);
       const shot = await send('Page.captureScreenshot', { format: 'png' });
       const f = join(out, `${r}_${sz.w}_${theme}.png`); writeFileSync(f, Buffer.from(shot.data, 'base64'));
-      console.log(`${r.padEnd(20)} ${m.size} ${theme.padEnd(5)} boxes ${m.boxes} (${m.nested}) buttons ${m.buttons} share ${m.share}% picY ${m.picY} head ${m.headH} h1 ${m.h1px} docW ${m.docW}`);
+      console.log(`${r.padEnd(20)} ${m.size} ${theme.padEnd(5)} boxes ${m.boxes} (${m.nested}) buttons ${m.buttons} share ${m.share}% picY ${m.picY} head ${m.headH} h1 ${m.h1px} docW ${m.docW}${m.docW > sz.w ? ' OVERFLOW ' + (m.docW - sz.w) : ''}`);
     }
     // BL_AUDIT=1: also run the layout audit (tools/ui_audit.js) on the same routes at this size and theme
     if (process.env.BL_AUDIT) {

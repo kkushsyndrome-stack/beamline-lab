@@ -43,7 +43,9 @@
     num(v) { return typeof v === 'number' && isFinite(v) ? v : null; },
     stars(n) { return Math.max(1, Math.min(3, n)); },
     // one short line above the picture: what to do now
-    hint(wb, id, text) { try { const p = h('p', { id: id, style: 'margin:0 0 12px;padding:9px 14px;border-left:3px solid var(--accent);background:var(--tint);border-radius:var(--r-s);font-size:13.5px;line-height:1.45;color:var(--ink)' }, h('b', { text: 'Try this: ' }), text); wb.stageEl.parentNode.insertBefore(p, wb.stageEl); return p; } catch (e) { return null; } },
+    // one quiet line (the workbench's own hint line; a page of tabs has none, so the line goes under its tabs)
+    hint(wb, id, text) { try { if (wb && typeof wb.hint === 'function') { const q = wb.hint('Try this: ' + text); if (q) { if (id) q.id = id; return q; } } } catch (e) { /* fall back to the plain line */ } return W3.hintLine(wb, id, text); },
+    hintLine(wb, id, text) { try { const p = BL.ui.hint('Try this: ' + text, { id: id }); wb.stageEl.parentNode.insertBefore(p, wb.stageEl.nextSibling); return p; } catch (e) { return null; } },
   };
   const R2 = Math.SQRT2, FW = 2 * Math.sqrt(2 * Math.log(2)), Z80 = 0.8416212335729143, Z90 = 1.2815515655446004, SPI = Math.sqrt(Math.PI);
   const erf = x => { const s = x < 0 ? -1 : 1, a = Math.abs(x), t = 1 / (1 + 0.3275911 * a); return s * (1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-a * a)); };
@@ -889,7 +891,7 @@
         limits: 'The profiles and output factors come from dose-spread functions fitted to this program’s own Monte Carlo engine (a two-dimensional slice, no Rayleigh scattering or fluorescence) and a Gaussian source behind an ideal collimator: no head scatter, no leakage, no leaf-end shape. Detector sizes are typical of each class; the density and energy terms are illustrative trends. Not for clinical use.',
         aboutMore: 'Where the numbers come from', about: [h('p', { text: 'Dose and collision-kerma spread functions fitted to this program’s own Monte Carlo runs (800 000 histories per spectrum) give the profile of every field; source occlusion is plain geometry. Equations from IAEA TRS-483 were checked against two lecture decks that reproduce them; the report itself could not be opened from the build machine.' }), BL.ui.notice({ id: 'small-machnote' })] });
       root.appendChild(wb.root);
-      W3.hint(wb, 'small-try', 'open Detectors or Output factor, make the field 1 cm and watch what a detector as wide as the field does to the profile. Guess the output factor before you measure it.');
+      W3.hint(wb, 'small-try', 'make the field 1 cm and watch what a detector as wide as the field does to the profile.');
       const canvas = h('canvas', { id: 'small-canvas', role: 'img', 'aria-label': 'Field profile with the detector' });
       wb.stage.appendChild(canvas);
       const stg = BL.ui.stage(canvas, { aspect: 0.36, minH: 200, maxH: 300, zoom: false, draw: drawProfile });
@@ -917,6 +919,8 @@
         stg.redraw();
       };
       const tabs = BL.ui.tabs({ id: 'small-tab', items: TABS, value: st.tab, label: 'Small-field pages', onChange: t => show(t) });
+      // regions are split by a hairline, not boxed (calm layout)
+      BL.addStyle('small-calm', '#small-body .card,#small-body .panel{background:transparent;border-width:1px 0 0;border-radius:0;box-shadow:none}#small-body .card.pad{padding-left:0;padding-right:0}#small-body .panel>header,#small-body .panel>.body{padding-left:0;padding-right:0}');
       const body = h('div', { class: 'stack', id: 'small-body' });
       wb.panels.appendChild(h('div', { class: 'span-all stack' }, tabs, body));
       function railBeam() {

@@ -449,7 +449,7 @@
     enter(root, arg) {
       const ui = BL.ui, st = { tab: ['plan', 'setup', 'remind', 'supervisor'].indexOf(arg) >= 0 ? arg : 'plan', view: arg === 'month' ? 'month' : 'timeline', month: today().slice(0, 7), msg: '' };
       let body = null, tiles = null, alive = true;
-      const wrap = h('div', { class: 'wrap stack', id: 'plan' });
+      const wrap = h('div', { class: 'wrap stack pg', id: 'plan' });
       root.appendChild(wrap);
       const tabs = ui.tabs({ id: 'plan-tabs', label: 'Study plan sections', items: [['plan', 'Plan'], ['setup', 'Set up'], ['remind', 'Reminders'], ['supervisor', 'Supervisor']], value: st.tab, onChange: v => { st.tab = v; render(); } });
       const tile = (id, label, unit) => ui.tile({ id: id, label: label, unit: unit || '' });

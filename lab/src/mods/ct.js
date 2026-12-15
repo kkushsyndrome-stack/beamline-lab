@@ -551,8 +551,8 @@
   ];
   BL.addPresets('ct', PRESETS.map(p => ({ id: p.id, title: p.title })));
   BL.addSection('imaging', 'ct', 'CT simulator', 30, ['romp', 'dimp']);
-  BL.addStyle('ct', '.ct-views{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1px;background:var(--screen-line)}' +
-    '.ct-pane{position:relative;background:var(--screen);min-width:0}.ct-pane canvas{display:block;width:100%;touch-action:none}' +
+  BL.addStyle('ct', '.ct-views{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0}' +
+    '.ct-pane{position:relative;min-width:0;box-shadow:0 0 0 .5px var(--screen-line)}.ct-pane canvas{display:block;width:100%;touch-action:none}' +
     '.ct-pane canvas.ct-img{cursor:crosshair}.ct-cap{position:absolute;left:9px;top:6px;font-family:var(--font-d);font-weight:600;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--screen-dim);pointer-events:none}' +
     '.ct-status{padding:6px 12px;font-size:13px;color:var(--screen-dim);border-top:1px solid var(--screen-line)}.ct-probe{font-family:var(--font-m);font-size:12px;color:var(--screen-dim)}' +
     '.ct-sub{margin:0 0 16px}.ct-sub>h4{margin:0 0 6px;font-family:var(--font-d);font-size:16px}.ct-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}' +
@@ -750,6 +750,7 @@
       about: [h('p', { text: 'Phantoms are ellipses and rectangles of real materials (attenuation from the engine’s NIST tables). Rays are traced analytically through the shapes and the detector signal is summed over a computed spectrum, so beam hardening, photon starvation and partial-volume averaging are real, not painted on. The image is made by filtered back-projection written for this program.' }),
         h('p', { text: 'What a fan beam changes: a clinical scanner uses a fan of rays from a point source. Each view then mixes directions, so the ramp filter needs a weighting for the fan angle (or the data are re-sorted into parallel rays first); opposite views interleave rather than repeat, which a quarter-detector offset uses to double the sampling; magnification makes the focal-spot size matter; and the bow-tie works along the fan angle. Hardening, starvation, rings, truncation and noise behave as they do here.' }),
         h('p', { text: 'Soft-tissue substitutes are water scaled in density, which misses the lower atomic number of real fat; coherent scattering counts as absorption. Your own images are analysed by the same functions that measure the simulated ones: CT numbers are taken as stored in the file (after the rescale slope and intercept), and pixel size is read from the file or entered by you.' })] });
+    BL.calmL2.setup(wb);
     root.appendChild(wb.root);
     V.can = h('canvas', { class: 'ct-img', id: 'ct-image', role: 'img', 'aria-label': 'Reconstructed CT image' });
     V.sin = h('canvas', { id: 'ct-sinogram', role: 'img', 'aria-label': 'Sinogram: one row for each projection' });

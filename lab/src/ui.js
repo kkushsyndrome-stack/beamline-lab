@@ -22,6 +22,50 @@
   // the sidebar takes its share of the width (the same widths as the CSS in page.html)
   const narrow = () => { try { return !!(window.matchMedia && window.matchMedia('(max-width: 999.98px), (min-width: 1024px) and (max-width: 1179.98px)').matches); } catch (e) { return false; } };
   ui.reduced = reduced; ui.uid = uid; ui.parse = num; ui.safeId = safeId;
+
+  // ================================================================ the status region and motion that starts by itself
+  // announce(text): one polite, visually hidden status region in the shell (#announcer, role=status). The last text said within
+  // 60 ms wins; text said again later is announced again (the region is emptied first). Page changes use it (core.js), and
+  // so can a page: announceResults(text) is for a result a person is waiting for (it waits 500 ms so a burst of updates is
+  // said once). Toasts have their own live region and are not repeated here.
+  let announceT = 0, announceClear = 0;
+  function announcer() {
+    let el = BL.$('announcer'); if (el) return el;
+    el = h('div', { id: 'announcer', class: 'sr', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
+    (BL.$('app') || document.body).appendChild(el);
+    return el;
+  }
+  ui.announce = function (text, o) {
+    const el = announcer(), msg = String(text === undefined || text === null ? '' : text).replace(/\s+/g, ' ').trim();
+    clearTimeout(announceT); clearTimeout(announceClear);
+    el.textContent = '';
+    if (!msg) return;
+    announceT = setTimeout(() => { el.textContent = msg; announceClear = setTimeout(() => { el.textContent = ''; }, 10000); }, o && o.delay >= 0 ? o.delay : 60);
+  };
+  ui.announceResults = function (text) { ui.announce(text, { delay: 500 }); };
+  // Motion: ui.motionPaused() is true when the person asked for reduced motion (the system setting or the program's) or pressed
+  // "Pause motion" (remembered in BL.store as motionPaused). Anything that moves by itself for more than a moment (a loop, a
+  // ticker, a beam that keeps travelling) calls ui.animates() when it starts, so the button shows for that page, and checks
+  // ui.motionPaused() each frame, or uses stage.loop(fn), which does both. ui.onMotion(fn) hears the change (and returns its
+  // off). Short one-time effects (a ring, a pop) are not covered: they are brief and stop under reduced motion.
+  const motion = { subs: new Set(), seq: -1 };
+  ui.motionPaused = () => reduced() || !!BL.store.get('motionPaused', false);
+  ui.onMotion = fn => { motion.subs.add(fn); return () => motion.subs.delete(fn); };
+  function motionButton() { return BL.$('top-motion'); }
+  function paintMotion() {
+    const b = motionButton(); if (!b) return;
+    const on = !!BL.store.get('motionPaused', false), live = motion.seq === BL.navSeq;
+    b.hidden = !live || reduced();
+    b.setAttribute('aria-pressed', String(on));
+    document.documentElement.setAttribute('data-motion-paused', on ? 'true' : 'false');
+  }
+  ui.setMotionPaused = function (on) {
+    BL.store.set('motionPaused', !!on); paintMotion();
+    for (const fn of Array.from(motion.subs)) { try { fn(ui.motionPaused()); } catch (e) { console.error(e); } }
+    ui.announce(on ? 'Motion paused' : 'Motion running');
+  };
+  ui.animates = function () { motion.seq = BL.navSeq; paintMotion(); };
+  ui.pageChanged = function () { paintMotion(); };
   ui.toast = (t) => BL.toast(t);
 
   // value, set, onChange on any element
@@ -917,6 +961,7 @@
     const S = { canvas: canvas, ctx: canvas.getContext('2d'), w: 0, h: 0, dpr: 1, view: { k: 1, x: 0, y: 0 }, opts: o, fonts: [], raf: 0, dead: false };
     let world = Object.assign({ x0: 0, x1: 100, y0: 0, y1: 60 }, o.world), base = { s: 1, ox: 0, oy: 0 };
     canvas.classList.add('ui-stage-canvas');
+    if (o.label) { canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', String(o.label)); }
     if (o.zoom !== false || o.pan) { if (!canvas.hasAttribute('tabindex')) canvas.setAttribute('tabindex', '0'); }
     canvas.style.touchAction = o.pan ? 'none' : o.zoom !== false ? 'pan-x pan-y' : 'auto';
     const padOf = () => { const p = o.pad === undefined ? 12 : o.pad; return typeof p === 'number' ? { l: p, r: p, t: p, b: p } : Object.assign({ l: 0, r: 0, t: 0, b: 0 }, p); };
@@ -958,6 +1003,19 @@
       if (o.draw) o.draw(c, S);
     };
     S.redraw = function () { if (S.dead || S.raf) return; S.raf = requestAnimationFrame(() => S.drawNow()); };
+    // loop(fn(ts, dt)): fn on every frame for motion the stage makes by itself. It tells the shell (so "Pause motion" shows),
+    // runs no frame while motion is paused or the tab is hidden (the stage is drawn once more, still), and starts again on
+    // resume. Returns stop(); destroy() stops every loop.
+    S.loops = new Set();
+    S.loop = function (fn) {
+      let on = true, id = 0, last = 0;
+      const tick = ts => { id = 0; if (!on || S.dead || ui.motionPaused()) return; if (!document.hidden) fn(ts, last ? ts - last : 0); last = ts; id = requestAnimationFrame(tick); };
+      const start = () => { if (!id && on && !S.dead && !ui.motionPaused()) { last = 0; id = requestAnimationFrame(tick); } };
+      const off = ui.onMotion(() => { if (ui.motionPaused()) { if (id) cancelAnimationFrame(id); id = 0; S.redraw(); } else start(); });
+      const stop = () => { on = false; if (id) cancelAnimationFrame(id); id = 0; off(); S.loops.delete(stop); };
+      S.loops.add(stop); ui.animates(); start();
+      return stop;
+    };
 
     // --- drawing helpers, in CSS pixels
     const fam = mono => (mono ? BL.css('--font-m') : BL.css('--font-b')) || (mono ? 'monospace' : 'sans-serif');
@@ -1099,7 +1157,7 @@
     const wheel = ev => { if (o.zoom === false || !(ev.ctrlKey || ev.metaKey)) return; ev.preventDefault(); const p = local(ev); S.zoomAt(Math.exp(-clamp(ev.deltaY, -120, 120) * 0.0035), p[0], p[1]); };
     const key = ev => {
       if (o.onKey && o.onKey(ev, S) === true) { ev.preventDefault(); return; }
-      if (o.zoom === false) return;
+      if (o.zoom === false || ev.ctrlKey || ev.metaKey || ev.altKey) return;           // Ctrl with + - 0 is the browser's own zoom
       if (ev.key === '+' || ev.key === '=') { ev.preventDefault(); S.zoomAt(1.25); } else if (ev.key === '-' || ev.key === '_') { ev.preventDefault(); S.zoomAt(0.8); } else if (ev.key === '0') { ev.preventDefault(); S.fit(); }
       else if (o.pan && /^Arrow/.test(ev.key)) { ev.preventDefault(); const d = 24; if (ev.key === 'ArrowLeft') S.view.x += d; if (ev.key === 'ArrowRight') S.view.x -= d; if (ev.key === 'ArrowUp') S.view.y += d; if (ev.key === 'ArrowDown') S.view.y -= d; S.redraw(); }
     };
@@ -1110,7 +1168,7 @@
     let ro = null, lastW = -1;
     if (window.ResizeObserver) { ro = new ResizeObserver(() => { const w = canvas.clientWidth || 0; if (Math.abs(w - lastW) > 0.5) { lastW = w; S.redraw(); } }); ro.observe(canvas.parentNode || canvas); }
     S.destroy = function () {
-      S.dead = true; if (S.raf) cancelAnimationFrame(S.raf); offTheme(); if (ro) ro.disconnect();
+      S.dead = true; if (S.raf) cancelAnimationFrame(S.raf); offTheme(); if (ro) ro.disconnect(); for (const stop of Array.from(S.loops)) stop();
       canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up);
       canvas.removeEventListener('pointerleave', leave); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('keydown', key);
     };
@@ -1457,8 +1515,10 @@
     return dock;
   };
 
-  // ================================================================ the command palette (Ctrl+K or Cmd+K, or the search button)
-  const KIND_ORDER = { Section: 0, 'Set-up': 1, Tutorial: 2, Module: 3 };
+  // ================================================================ the command palette (Ctrl+K or Cmd+K, the "/" key, or the search button)
+  // The one search. With src/mods/search.js loaded, its results fill the list, kept in kind order: sections, set-ups, tutorials,
+  // lessons, lesson text, question stems. A page that loads no search file lists titles only (paletteItems and paletteFilter).
+  const KIND_ORDER = { Section: 0, 'Set-up': 1, Tutorial: 2, Lesson: 3, Module: 3, 'Lesson text': 4, Question: 5 };
   ui.paletteItems = function () {
     const out = [], gname = {}, secs = BL.sections ? BL.sections(null, true) : [];
     for (const g of BL.GROUPS || []) gname[g[0]] = g[1];
@@ -1470,7 +1530,7 @@
     }
     if (BL.views.tutorial) for (const t of BL.TUTORIALS || []) out.push({ kind: 'Tutorial', title: t.title, sub: t.minutes ? t.minutes + ' min' : '', route: 'tutorial-' + t.id });
     const area = {}; for (const a of BL.AREAS || []) area[a[0]] = a[1];
-    if (BL.views.module) for (const m of BL.MODULES || []) out.push({ kind: 'Module', title: m.title, sub: area[m.area] || '', route: 'module-' + m.id });
+    if (BL.views.module) for (const m of BL.MODULES || []) out.push({ kind: 'Lesson', title: m.title, sub: area[m.area] || '', route: 'module-' + m.id });
     return out.filter(x => /^[a-z]+(-[a-z0-9-]+)?$/.test(x.route));
   };
   // score of an item against a query: 0 means no match; every word of the query must appear somewhere
@@ -1489,42 +1549,93 @@
   ui.paletteFilter = function (items, q, n) {
     return items.map(it => [ui.paletteScore(it, q), it]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0] || (KIND_ORDER[a[1].kind] - KIND_ORDER[b[1].kind]) || a[1].title.localeCompare(b[1].title)).slice(0, n || 60).map(x => x[1]);
   };
-  const PAL = { m: null, input: null, list: null, items: [], shown: [], active: 0 };
+  BL.addStyle('cmdk2', `
+    .cmdk-list .cmdk-opt { grid-template-columns: 92px minmax(0, 1fr) minmax(0, max-content); }
+    .cmdk-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .cmdk-snip { font-size: var(--t-s); color: var(--ink-2); line-height: 1.45; overflow-wrap: anywhere; }
+    .cmdk-snip mark { background: var(--tint); color: var(--ink); border-radius: 2px; padding: 0 1px; }
+    .cmdk-sep { height: 0; margin: 4px 8px; border-top: 1px solid var(--line); list-style: none; }
+    .cmdk-head { padding: 6px 10px 2px; font-size: 12px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); list-style: none; }
+    .cmdk-note { padding: 4px 10px 2px; font-size: var(--t-s); color: var(--ink-3); list-style: none; }
+    .cmdk-empty { list-style: none; }
+    .cmdk-keys { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; padding: 0; list-style: none; }
+    .cmdk-keys kbd { font: inherit; font-size: 12px; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink-2); }
+    @media (max-width: 560px) { .cmdk-list .cmdk-opt { grid-template-columns: minmax(0, 1fr); } }
+    @media (pointer: coarse) { .cmdk-keys { display: none; } }
+  `);
+  const PAL = { m: null, input: null, list: null, count: null, items: [], shown: [], active: 0, opener: null };
+  const PER = { section: 6, setup: 6, tutorial: 5, lesson: 5, text: 5, question: 5 };
+  const RECENT_KEY = 'cmdkRecent';
+  let palSayT = 0;
+  function palSay(text) {      // one spoken line when the typing pauses, through BL.ui.announce when the page has it
+    clearTimeout(palSayT);
+    palSayT = setTimeout(() => { if (BL.ui && BL.ui.announce) BL.ui.announce(text); }, 350);
+  }
+  function palFind(qt) {
+    if (BL.search && BL.search.search) {
+      try {
+        const r = BL.search.search(qt, { per: PER }), rows = [];
+        for (const g of r.groups) for (const it of g.items) rows.push({ kind: g.one, title: it.title, sub: it.sub, route: it.route, snippet: it.snippet });
+        return { rows: rows, corrected: r.corrected || [] };
+      } catch (e) { /* the title-only list below still works */ }
+    }
+    return { rows: ui.paletteFilter(PAL.items, qt, 60), corrected: [] };
+  }
+  function palRecents() {
+    const list = BL.store.get(RECENT_KEY, []), out = [], seen = new Set();
+    for (const r of Array.isArray(list) ? list : []) if (r && typeof r.r === 'string' && !seen.has(r.r)) { seen.add(r.r); out.push({ kind: r.k || 'Section', title: r.t || r.r, sub: r.s || '', route: r.r }); }
+    if (BL.places) for (const p of BL.places()) { if (out.length >= 6) break; if (seen.has(p.r)) continue; const it = PAL.items.find(x => x.route === p.r); if (it) { seen.add(p.r); out.push(it); } }
+    return out.slice(0, 6);
+  }
   function palRender() {
     const q = PAL.input.value, qt = q.trim();
-    PAL.shown = ui.paletteFilter(PAL.items, q, 60);
-    const nReal = PAL.shown.length;
-    // the palette is the one search: with words typed it also offers the full-text search of lessons and questions
-    if (qt && BL.views.search) PAL.shown = PAL.shown.concat([{ kind: 'Search', title: 'Search all lessons, tutorials and questions for “' + qt + '”', sub: '', route: 'search', query: qt }]);
-    PAL.active = Math.min(PAL.active, Math.max(0, PAL.shown.length - 1));
+    let rows, note = '';
+    if (!qt) rows = palRecents();
+    else { const f = palFind(qt); rows = f.rows; if (f.corrected.length) note = 'Showing results for ' + f.corrected.map(c => '“' + c[1] + '”').join(', ') + ' (you typed ' + f.corrected.map(c => '“' + c[0] + '”').join(', ') + ').'; }
+    PAL.shown = rows;
+    PAL.active = Math.min(PAL.active, Math.max(0, rows.length - 1));
     BL.clear(PAL.list);
-    if (!nReal) PAL.list.appendChild(h('li', { class: 'cmdk-empty', role: 'presentation', text: 'No section, set-up, tutorial or module matches “' + q + '”.' }));
-    PAL.shown.forEach((it, i) => {
-      const li = h('li', { role: 'option', id: 'cmdk-opt-' + i, class: 'cmdk-opt' + (it.query !== undefined ? ' is-search' : ''), 'aria-selected': String(i === PAL.active), 'data-route': it.route },
-        h('span', { class: 'cmdk-kind', text: it.kind }), h('span', { class: 'cmdk-title', text: it.title }), it.sub ? h('span', { class: 'cmdk-sub', text: it.sub }) : null);
+    if (!qt && rows.length) PAL.list.appendChild(h('li', { class: 'cmdk-head', role: 'presentation', 'aria-hidden': 'true', text: 'Recent' }));
+    if (note) PAL.list.appendChild(h('li', { class: 'cmdk-note', role: 'presentation', text: note }));
+    if (!rows.length) PAL.list.appendChild(h('li', { class: 'cmdk-empty', role: 'presentation', text: qt ? 'Nothing matches “' + q + '”. Try fewer words or another spelling.' : 'Type to search sections, set-ups, tutorials, lessons and questions. For example: gamma index, inverse square.' }));
+    rows.forEach((it, i) => {
+      if (qt && i > 0 && rows[i - 1].kind !== it.kind) PAL.list.appendChild(h('li', { class: 'cmdk-sep', role: 'presentation', 'aria-hidden': 'true' }));
+      const sn = it.snippet;
+      const li = h('li', { role: 'option', id: 'cmdk-opt-' + i, class: 'cmdk-opt', 'aria-selected': String(i === PAL.active), 'data-route': it.route, 'data-kind': it.kind },
+        h('span', { class: 'cmdk-kind', text: it.kind }),
+        h('span', { class: 'cmdk-main' }, h('span', { class: 'cmdk-title', text: it.title }), sn ? h('span', { class: 'cmdk-snip' }, sn[0], sn[1] ? h('mark', { text: sn[1] }) : null, sn[2]) : null),
+        it.sub ? h('span', { class: 'cmdk-sub', text: it.sub }) : null);
       li.addEventListener('pointermove', () => { if (PAL.active !== i) { PAL.active = i; palMark(); } });
       li.addEventListener('click', () => palGo(i));
       PAL.list.appendChild(li);
     });
+    PAL.input.setAttribute('aria-expanded', String(rows.length > 0));
     palMark();
-    PAL.count.textContent = nReal + (nReal === 1 ? ' result' : ' results');
+    const n = rows.length;
+    PAL.count.textContent = qt ? n + (n === 1 ? ' result' : ' results') : n ? n + ' recent' : '';
+    if (qt) palSay(PAL.count.textContent + (note ? '. ' + note : ''));
   }
   function palMark() {
-    for (const li of PAL.list.children) { const i = +String(li.id || '').replace('cmdk-opt-', ''); li.setAttribute('aria-selected', String(i === PAL.active)); if (i === PAL.active) { try { li.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ } } }
+    for (const li of PAL.list.children) {
+      if (li.getAttribute('role') !== 'option') continue;
+      const i = +String(li.id || '').replace('cmdk-opt-', '');
+      li.setAttribute('aria-selected', String(i === PAL.active));
+      if (i === PAL.active) { try { li.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ } }
+    }
     if (PAL.shown.length) PAL.input.setAttribute('aria-activedescendant', 'cmdk-opt-' + PAL.active); else PAL.input.removeAttribute('aria-activedescendant');
   }
   function palGo(i) {
     const it = PAL.shown[i]; if (!it) return;
+    const old = BL.store.get(RECENT_KEY, []);
+    BL.store.set(RECENT_KEY, [{ r: it.route, k: it.kind, t: it.title.length > 90 ? it.title.slice(0, 90) + '…' : it.title, s: it.sub || '' }].concat((Array.isArray(old) ? old : []).filter(x => x && x.r !== it.route)).slice(0, 8));
     PAL.m.close('go');
-    if (it.query === undefined) { BL.go(it.route); return; }
-    const slug = it.query.toLowerCase().replace(/\s+/g, '-');
-    if (BL.search) BL.search.pending = it.query;
-    BL.go(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) ? 'search-' + slug : 'search');
+    BL.go(it.route);
   }
   ui.palette = {
     open(q) {
       if (!PAL.m) {
-        PAL.input = h('input', { class: 'cmdk-input', id: 'cmdk-input', type: 'text', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'cmdk-list', 'aria-autocomplete': 'list', autocomplete: 'off', spellcheck: 'false', placeholder: BL.views.search ? 'Go to a section, set-up or module, or search the lessons' : 'Go to a section, set-up, tutorial or module', 'aria-label': 'Search Beamline Lab' });
+        const mac = /Mac|iPhone|iPad/.test(String(navigator.platform || navigator.userAgent || '')), K = mac ? '⌘ K' : 'Ctrl K';
+        PAL.input = h('input', { class: 'cmdk-input', id: 'cmdk-input', type: 'text', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'cmdk-list', 'aria-haspopup': 'listbox', 'aria-autocomplete': 'list', autocomplete: 'off', spellcheck: 'false', placeholder: 'Search sections, set-ups, tutorials, lessons and questions', 'aria-label': 'Search Beamline Lab' });
         PAL.list = h('ul', { class: 'cmdk-list', id: 'cmdk-list', role: 'listbox', 'aria-label': 'Results' });
         PAL.count = h('span', { class: 'cmdk-count', role: 'status' });
         PAL.input.addEventListener('input', () => { PAL.active = 0; palRender(); });
@@ -1534,10 +1645,15 @@
           else if (ev.key === 'ArrowUp') { ev.preventDefault(); if (n) { PAL.active = (PAL.active - 1 + n) % n; palMark(); } }
           else if (ev.key === 'Enter') { ev.preventDefault(); palGo(PAL.active); }
           else if (ev.key === 'Escape') { ev.preventDefault(); PAL.m.close('escape'); }
+          else if (ev.key === 'Tab') { ev.preventDefault(); try { PAL.input.focus(); } catch (e) { /* ignore */ } }   // the box is the only stop: focus stays inside the dialog
         });
-        PAL.m = ui.modal({ id: 'cmdk', title: 'Go to', body: h('div', { class: 'cmdk' }, h('div', { class: 'cmdk-search' }, ui.icon('search'), PAL.input), PAL.list, h('div', { class: 'cmdk-foot' }, h('span', { text: 'Arrow keys to move, Enter to open, Esc to close' }), PAL.count)) });
+        const keys = [['↑ ↓', 'move'], ['Enter', 'open'], ['Esc', 'close'], [K, 'open or close'], ['/', 'open'], ['?', 'all shortcuts']];
+        const foot = h('div', { class: 'cmdk-foot' }, h('ul', { class: 'cmdk-keys', 'aria-label': 'Keyboard shortcuts' }, keys.map(k => h('li', null, h('kbd', { text: k[0] }), ' ' + k[1]))), PAL.count);
+        PAL.m = ui.modal({ id: 'cmdk', title: 'Search', onClose: why => { const o = PAL.opener; PAL.opener = null; if (why !== 'go' && o && o !== document.body && o.isConnected !== false && document.activeElement !== o) { try { o.focus(); } catch (e) { /* ignore */ } } }, body: h('div', { class: 'cmdk' }, h('div', { class: 'cmdk-search' }, ui.icon('search'), PAL.input), PAL.list, foot) });
         PAL.m.el.classList.add('cmdk-dialog');
+        PAL.m.el.setAttribute('role', 'dialog'); PAL.m.el.setAttribute('aria-modal', 'true'); PAL.m.el.setAttribute('aria-label', 'Search Beamline Lab'); PAL.m.el.removeAttribute('aria-labelledby');
       }
+      if (!PAL.m.isOpen) PAL.opener = document.activeElement;
       PAL.items = ui.paletteItems(); PAL.active = 0; PAL.input.value = q || '';
       PAL.m.open(); palRender();
       try { PAL.input.focus(); } catch (e) { /* ignore */ }
@@ -1605,7 +1721,7 @@
       if (!a || !open) return;
       set(false);
       const v = BL.$('view');      // the page that opens takes the focus, so the keyboard carries on from there
-      if (v) setTimeout(() => { try { v.setAttribute('tabindex', '-1'); v.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 0);
+      if (v) setTimeout(() => { try { if (v.contains(document.activeElement) && document.activeElement !== v) return; v.setAttribute('tabindex', '-1'); v.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 0);
     });
     side.addEventListener('keydown', ev => {
       if (!open) return;
@@ -1638,9 +1754,15 @@
     const topIn = document.querySelector('.top-in'), meta = BL.$('top-meta');
     let tools = BL.$('top-tools');
     if (!tools && topIn) { tools = h('div', { class: 'top-tools', id: 'top-tools' }); if (meta && meta.parentNode === topIn) topIn.insertBefore(tools, meta); else topIn.appendChild(tools); }
-    if (tools && !BL.$('top-search')) tools.appendChild(h('button', { type: 'button', class: 'top-search', id: 'top-search', 'aria-label': 'Search (Ctrl+K): go to a section, set-up, tutorial or module', 'aria-keyshortcuts': 'Control+K Meta+K' }, ui.icon('search'), h('span', { class: 'top-search-text', text: 'Search' }), h('kbd', { class: 'top-kbd', text: /Mac|iPhone|iPad/.test(String(navigator.platform || navigator.userAgent || '')) ? '⌘ K' : 'Ctrl K' })));
+    if (tools && !BL.$('top-search')) tools.appendChild(h('button', { type: 'button', class: 'top-search', id: 'top-search', 'aria-label': 'Search (Ctrl+K): find a section, set-up, tutorial, lesson or question','aria-keyshortcuts': 'Control+K Meta+K' }, ui.icon('search'), h('span', { class: 'top-search-text', text: 'Search' }), h('kbd', { class: 'top-kbd', text: /Mac|iPhone|iPad/.test(String(navigator.platform || navigator.userAgent || '')) ? '⌘ K' : 'Ctrl K' })));
     const sb = BL.$('top-search'); if (sb && !sb.dataset.wired) { sb.dataset.wired = '1'; sb.addEventListener('click', () => ui.palette.open()); }
+    if (tools && !BL.$('top-motion')) {
+      const mb = h('button', { type: 'button', class: 'top-btn', id: 'top-motion', hidden: true, 'aria-pressed': 'false', 'aria-label': 'Pause motion', title: 'Pause the motion on this page' }, ui.icon('pause'));
+      mb.addEventListener('click', () => ui.setMotionPaused(!BL.store.get('motionPaused', false)));
+      tools.appendChild(mb);
+    }
     if (tools && !BL.$('top-theme')) tools.appendChild(themeButton());
+    paintMotion();
     const menuBtn = BL.$('top-menu'), closeBtn = BL.$('side-close');
     if (menuBtn && !menuBtn.firstChild) menuBtn.appendChild(ui.icon('menu', { size: 20 }));
     if (closeBtn && !closeBtn.firstChild) closeBtn.appendChild(ui.icon('close', { size: 20 }));

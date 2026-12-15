@@ -23,6 +23,21 @@ if (!/^\d+\.\d+(\.\d+)?$/.test(VERSION)) throw new Error('lab/VERSION must hold 
 // the benchmark registry (lab/validation/benchmarks.json), embedded as data for the Validation centre
 const benchFile = join(here, 'validation', 'benchmarks.json');
 const BENCH = existsSync(benchFile) ? JSON.parse(readFileSync(benchFile, 'utf8')) : null;
+// the search index (src/mods/search.js: a word index over lesson text, tutorials and question stems, plus the sections and set-ups
+// with their keywords), made by loading the sources in the stand-in browser of tools/dom.mjs. If that fails the page is still
+// built: the program makes the same index when the palette is first opened.
+let searchIndex = '';
+try {
+  const { boot } = await import('./tools/dom.mjs');
+  const realErr = console.error;
+  const app = boot({ mods: 'all', content: 'all', start: false, quiet: true });
+  console.error = realErr;
+  if (!globalThis.BL || !globalThis.BL.search || !globalThis.BL.search.exportIndex) throw new Error('the search file did not load');
+  searchIndex = globalThis.BL.search.exportIndex();
+  JSON.parse(searchIndex);
+  console.log('  search index ' + (searchIndex.length / 1024).toFixed(0) + ' KB');
+  void app;
+} catch (e) { searchIndex = ''; console.log('  (no search index: ' + (e && e.message ? e.message : e) + ')'); }
 const parts = [], leftOut = [];
 for (const f of ORDER) {
   if (!existsSync(join(src, f))) { console.log('  (no ' + f + ' yet)'); if (f === 'app.js') leftOut.push(f); continue; }
@@ -37,6 +52,7 @@ for (const f of ORDER) {
     if (existsSync(bankDir)) for (const b of readdirSync(bankDir).filter(x => x.endsWith('.json')).sort()) bank = bank.concat(JSON.parse(readFileSync(join(bankDir, b), 'utf8')));
     parts.push(isolate('(version)', "window.BL.VERSION = '" + VERSION + "'; window.BL.BUILD = '" + new Date().toISOString().slice(0, 10) + "';"));
     if (BENCH) parts.push(isolate('(benchmark registry)', 'window.BL.BENCHMARKS = ' + JSON.stringify(BENCH).replace(/<\//g, '<\\/').replace(/<!--/g, '<\\!--') + ';'));
+    if (searchIndex) parts.push(isolate('(search index)', 'window.BL.SEARCH_INDEX = ' + JSON.stringify(searchIndex).replace(/<\//g, '<\\/').replace(/<!--/g, '<\\!--') + ';'));
     parts.push(isolate('(question bank, ' + bank.length + ' items)', 'window.BL.BANK = ' + JSON.stringify(bank).replace(/<\//g, '<\\/').replace(/<!--/g, '<\\!--') + ';'));
   }
 }

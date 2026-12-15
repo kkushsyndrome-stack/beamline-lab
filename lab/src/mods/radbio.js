@@ -981,7 +981,7 @@
   let WB = null;
   BL.views.radbio = {
     enter(root, arg) {
-      W3.add(MISSIONS); BL.addStyle('radbio3', '.rb-try{margin:0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--tint);border-radius:0 var(--r-s) var(--r-s) 0;font-size:var(--t-s);color:var(--ink-2)}.rb-try b{color:var(--ink);font-family:var(--font-d)}');
+      W3.add(MISSIONS);
       const saved = BL.store.get('radbio', {}) || {};
       const state = {};
       for (const k of Object.keys(DEF)) state[k] = Object.assign(clone(DEF[k]), saved.st && saved.st[k] ? saved.st[k] : {});
@@ -992,6 +992,7 @@
         presets: { view: 'radbio', current: FNS[arg] ? arg : tab }, stage: 'surface', stageTitle: 'Curves',
         limits: ILL,
         about: [p1('Every curve is computed from the formula named beside it, with the values you set. The linear-quadratic model is reliable up to a few gray per fraction; the dose-volume models describe one endpoint of one organ with illustrative parameters. Data you load stays in this browser.')] });
+      BL.calmL2.setup(WB, { stageless: true });
       root.appendChild(WB.root);
       const tabs = BL.ui.tabs({ id: 'radbio-tab', label: 'Radiobiology pages', items: TABS.map(t => [t[0], t[1]]), value: tab, onChange: v => show(v) });
       WB.root.insertBefore(tabs, WB.root.querySelector('.wb-body'));
@@ -1004,7 +1005,7 @@
         for (const k of ['rail', 'stage', 'toolbar', 'tiles', 'panels']) BL.clear(WB[k]);
         WB.stageEl.style.display = 'none'; WB.tiles.style.display = 'none';
         const inner = h('div', { class: 'stack', style: 'grid-column:1 / -1' }); WB.panels.appendChild(inner);
-        if (TRY[t]) inner.appendChild(h('p', { class: 'rb-try', id: 'radbio-try' }, h('b', { text: 'Try this: ' }), h('span', { text: TRY[t] })));
+        if (TRY[t]) inner.appendChild(BL.calmL2.line('radbio-try').say(TRY[t]));
         FNS[t](inner, state[t], ctx);
         BL.radbio.state = state; BL.radbio.tab = t; BL.radbio.ctx = ctx;
       }

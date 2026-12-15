@@ -1696,6 +1696,7 @@
         presets: { view: 'tps', current: st.preset || arg || null }, actions: [h('span', { class: 'tps-mark', id: 'tps-mark', text: MARK })],
         limits: 'One transverse slice of a drawn phantom, not a patient, with no patient data. Every field is a long strip, so it has the output and depth dose of a square field about twice as wide. The dose engines are simplified teaching versions fitted to this program\'s own Monte Carlo and beam models, not a vendor\'s commissioned algorithms. The commissioning check compares them with the beam model, not with a measurement, unless you bring your own measurements. ' + MARK,
         about: [h('p', { text: 'The slice is seen from the feet of a supine patient, anterior at the top. Gantry angles follow IEC 61217. The colour wash uses one colour scale from 0 to 110% of the reference (the prescription, or the maximum when nothing is normalised); labelled lines mark the isodose levels you choose. Monte Carlo results show their statistical noise. Settings you change in the administrator panel apply to your calculations only and are flagged until you reset them.' })] });
+      BL.calmL2.setup(wb);
       root.appendChild(wb.root);
       V.banner = h('div', { class: 'stack', id: 'tps-banner', style: 'gap:8px' }); V.task = h('div', { id: 'tps-taskbox' });
       wb.stageEl.parentNode.insertBefore(V.task, wb.stageEl); wb.stageEl.parentNode.insertBefore(V.banner, V.task);

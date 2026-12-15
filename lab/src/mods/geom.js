@@ -662,6 +662,7 @@
         limits: 'Every part is an idealised solid with nominal or typical dimensions and no drawing is a manufacturer’s design. The radiograph is a parallel, single-energy, primary-only projection, exp(−Σ μt), with no scatter, divergence or detector response.',
         about: [h('p', { text: 'Parts are analytic solids (boxes, cones, spheres, solids of revolution, prisms) combined by union, difference and intersection, and the pictures are made by casting rays through the part list. Welds, threads, glue, wiring and tolerances are left out. Attenuation uses the total coefficients in the engine’s NIST tables; a material that is not in those tables borrows the coefficient per gram of the nearest one that is, at its own typical density, and is listed whenever it is used.' }),
           h('p', null, 'Use it to understand construction, not as an engineering reference. For the named Varian and Elekta designs, and how the bending system and collimation differ between families, see ', h('a', { href: '#machines', text: 'Treatment machines' }), '.')] });
+      BL.calmL2.setup(wb);
       root.appendChild(wb.root);
 
       // ----- the picture: one hidden canvas holds the rendered pixels, the stage canvas shows them with labels on top

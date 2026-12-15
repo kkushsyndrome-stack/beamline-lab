@@ -791,6 +791,7 @@
         limits: LIMITS[S.tab], aboutMore: 'How the numbers are made, and what is left out',
         about: [h('p', { text: 'Stopping power and range come from the engine’s proton tables (Bethe’s formula). Bragg peaks are the engine’s Monte Carlo, run in slices, with the uncertainty from groups of histories; the fast curve is built from the same tables, a nuclear model and a Gaussian range spread, and is not fitted to the Monte Carlo. Multiple scattering is Highland’s formula, integrated along the path with Fermi–Eyges theory.' }),
           h('p', { text: 'Nothing here is a clinical beam model. Clinical ranges, margins and RBE come from the institution’s own commissioning and protocols.' })] });
+      BL.calmL2.setup(wb);
       root.appendChild(wb.root);
       wb.stageEl.parentNode.id = 'pt-body';
       const tabs = ux.tabs({ id: 'pt-tab', items: TABS.map(t => [t[0], t[1]]), value: S.tab, onChange: v => show(v) });

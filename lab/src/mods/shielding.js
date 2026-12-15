@@ -1010,7 +1010,7 @@
   }
   function build() {
     if (stopMC) stopMC();
-    if (tryEl) { BL.clear(tryEl); tryEl.appendChild(h('b', { text: 'Try this: ' })); tryEl.appendChild(h('span', { text: TRY[st.tab] || '' })); }
+    if (tryEl) tryEl.say(TRY[st.tab] || '');
     refreshers = []; ui = { charts: ui.charts || [] };
     for (const k of ['rail', 'stage', 'toolbar', 'tiles', 'panels']) BL.clear(WB[k]);
     WB.stageEl.style.display = 'none'; WB.tiles.style.display = 'none';
@@ -1039,12 +1039,12 @@
         presets: { view: 'shielding', current: arg },
         limits: 'A teaching calculator that follows the method in the IAEA handbook (Podgorsak 2005, chapter 16) and the structure of IAEA SRS-47 and NCRP 151. Those two reports were not opened for this page (NCRP 151 values are as reproduced in the documents named), so tenth-value layers, scatter fractions and reflection coefficients come from the sources named beside each number, or are values you enter. Limits and occupancy are set by your regulator. Not for use in a real design.',
         about: [h('p', { text: 'Barriers are designed to the weekly limit P with the workload, use and occupancy you enter, then checked as instantaneous dose rates. The plan is drawn to scale from the distances you type. The imaging and nuclear medicine worksheets do the arithmetic only: the air kerma per patient and the tenth-value layer come from the method you follow, or are clearly marked teaching values. Survey readings you load are compared with the design in the same units, and stay in this browser.' })] });
+      BL.calmL2.setup(WB);
       r.appendChild(WB.root);
       bodyEl = WB.panels;
       TABSEL = BL.ui.tabs({ id: 'shield-tab', label: 'Shielding pages', items: TABS.map(t => [t[0], t[1]]), value: st.tab, onChange: v => show(v) });
-      tryEl = h('p', { class: 'sh-try', id: 'shield-try' });
+      tryEl = BL.calmL2.line('shield-try');
       WB.root.insertBefore(TABSEL, WB.root.querySelector('.wb-body')); WB.root.insertBefore(tryEl, WB.root.querySelector('.wb-body'));
-      BL.addStyle('shield3', '.sh-try{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--tint);border-radius:0 var(--r-s) var(--r-s) 0;font-size:var(--t-s);color:var(--ink-2)}.sh-try b{color:var(--ink);font-family:var(--font-d)}');
       W3.add(MISSIONS);
       if (arg && PRESET[arg]) load(arg); else build();
     },

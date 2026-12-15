@@ -443,6 +443,7 @@
         h('p', { text: 'The beams in the compare charts are the same models as on the Beam models page, read through the beam interface; this page copies none of their numbers. Leaf rows in the MLC view follow the pair counts and widths published for each MLC; the effect of leaf width on a circular target is a geometric calculation, not a dose calculation: it shows how closely the leaf edges can follow the target outline, and does not include leaf transmission, the rounded leaf end, or the tongue-and-groove effect.' }),
         h('p', { text: 'A part of the schematic is clickable. Hover or focus shows a part; a click or Enter keeps it selected.' })] });
     ST.wb = wb;
+    BL.calmL2.setup(wb);
     root.appendChild(wb.root);
     // the trademark and independence notice, always visible under the title
     const note = U.notice({ id: 'machines-notice', textId: 'machines-notice-text', class: 'mach-notice' });

@@ -1861,7 +1861,6 @@
       const tabs = BL.ui.tabs({ id: 'hpf-tabs', label: 'Survey and field lab', items: TABS, value: V.tab, onChange: v => { V.set = {}; V.arg = ''; mount(v, DEFAULT_MODE[v]); } });
       tabs.panel.appendChild(V.host); wrap.appendChild(tabs.panel);   // the tabs themselves move into each page, under its head
       V.tabs = tabs; W3.add(MISSIONS);
-      V.try = h('p', { class: 'hpf-try', id: 'hpf-try' });
       function mount(tab, mode) {
         if (V.page) { try { V.page.k.destroy(); } catch (e) { /* gone */ } V.page = null; }
         BL.clear(V.host);
@@ -1869,11 +1868,10 @@
         BL.store.set('hpfield', { tab: tab, mode: mode });
         const ctx = { tab: tab, mode: mode, arg: V.arg, set: V.set, setMode: m => { V.set = {}; V.arg = ''; mount(tab, m); } };
         const pg = BUILD[tab][mode](ctx);
-        V.page = pg; V.host.appendChild(pg.wb.root);
+        V.page = pg; BL.calmL2.setup(pg.wb); V.host.appendChild(pg.wb.root);
         if (V.tabs && V.tabs.value !== tab) V.tabs.value = tab;
-        BL.clear(V.try); V.try.appendChild(h('b', { text: 'Try this: ' })); V.try.appendChild(h('span', { text: TRY[tab + '-' + mode] || '' }));
         const body = pg.wb.root.querySelector('.wb-body');   // page head first, then the page tabs, then the one-line start
-        pg.wb.root.insertBefore(V.tabs, body); pg.wb.root.insertBefore(V.try, body);
+        pg.wb.root.insertBefore(V.tabs, body); BL.calmL2.hintIn(pg.wb.root, 'hpf-try', TRY[tab + '-' + mode]);
       }
       V.mount = mount;
       mount(V.tab, V.mode);
@@ -1881,7 +1879,6 @@
     leave() { if (VIEW && VIEW.page) { try { VIEW.page.k.destroy(); } catch (e) { /* gone */ } } VIEW = null; }
   };
   BL.addSection('protect', 'hpfield', 'Survey and field lab', 10, ['hp', 'dimp', 'romp']);
-  BL.addStyle('hpfield3', '.hpf-try{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--tint);border-radius:0 var(--r-s) var(--r-s) 0;font-size:var(--t-s);color:var(--ink-2)}.hpf-try b{color:var(--ink);font-family:var(--font-d)}');
   BL.addStyle('hpfield', '.hpf-databar{flex-wrap:wrap;gap:var(--sp-2)}.hpf .hpf-chart{width:100%}.hpf .bar{height:8px;background:var(--well);border-radius:4px;min-width:60px}.hpf .bar>i{display:block;height:100%;background:var(--accent);border-radius:4px}#hpf-tabs{margin-bottom:var(--sp-4)}.hpf .wb-tiles-inner{display:contents}');
 
   BL.hpfield = {

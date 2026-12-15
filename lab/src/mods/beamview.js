@@ -39,7 +39,9 @@
     num(v) { return typeof v === 'number' && isFinite(v) ? v : null; },
     stars(n) { return Math.max(1, Math.min(3, n)); },
     // one short line above the picture: what to do now
-    hint(wb, id, text) { try { const p = h('p', { id: id, style: 'margin:0 0 12px;padding:9px 14px;border-left:3px solid var(--accent);background:var(--tint);border-radius:var(--r-s);font-size:13.5px;line-height:1.45;color:var(--ink)' }, h('b', { text: 'Try this: ' }), text); wb.stageEl.parentNode.insertBefore(p, wb.stageEl); return p; } catch (e) { return null; } },
+    // one quiet line (the workbench's own hint line; a page of tabs has none, so the line goes under its tabs)
+    hint(wb, id, text) { try { if (wb && typeof wb.hint === 'function') { const q = wb.hint('Try this: ' + text); if (q) { if (id) q.id = id; return q; } } } catch (e) { /* fall back to the plain line */ } return W3.hintLine(wb, id, text); },
+    hintLine(wb, id, text) { try { const p = BL.ui.hint('Try this: ' + text, { id: id }); wb.stageEl.parentNode.insertBefore(p, wb.stageEl.nextSibling); return p; } catch (e) { return null; } },
   };
 
   // ====================================================================================================================
@@ -641,7 +643,7 @@
     wb.panels.appendChild(impCard);
     const impDisc = ux.disclosure('Compare your own curve with this model: load a file, choose columns, test with gamma', null, { id: 'beams-imp-disc', open: !!(preset && preset.toImport) || ses.curves.length > 0 });
     try { const ib = impCard.querySelector('.beams-imp'); if (ib && ib.parentNode) { ib.parentNode.replaceChild(impDisc, ib); impDisc.body.appendChild(ib); } } catch (e) { /* the panel stays open */ }
-    W3.hint(wb, 'beams-try', 'lock in a guess of the depth dose at 10 cm below, then read it off the chart. Pick another beam from the list on the left and see how the curve, the numbers and the guess change.');
+    W3.hint(wb, 'beams-try', 'lock in a guess of the depth dose at 10 cm below, then read it off the chart.');
     const chA = new BL.Chart(boxA, { aspect: 0.5, maxH: 360, minH: 240 }), chG = new BL.Chart(boxG, { aspect: 0.3, maxH: 190, minH: 150 });
     me.charts.push(chA, chG);
     // a table from the importer (a file, a drop or its sample) becomes a curve here, just as a pasted one does
@@ -794,8 +796,12 @@
       if (!what) return;
       try { me.url = URL.createObjectURL(new Blob([text], { type: 'text/tab-separated-values' })); } catch (e) { me.url = null; }
       me.text = text;
-      expRow.appendChild(ux.button({ id: 'beams-copy', label: 'Copy', icon: 'copy', kind: 'quiet', size: 'small', title: 'Copy ' + what + ' as tab-separated text', onClick: () => BL.copy(text, 'Copied: paste into a spreadsheet') }));
-      if (me.url) expRow.appendChild(h('a', { class: 'btn small quiet', id: 'beams-download', href: me.url, download: file, title: 'Download ' + what + ' as ' + file }, ux.icon('download', { size: 16 }), h('span', { text: 'Download' })));
+      // copy and download are in the "More" menu (it opens by keyboard: Enter, or the arrow keys)
+      const url = me.url, moreBtn = ux.button({ id: 'beams-more', icon: 'more', kind: 'quiet', size: 'small', title: 'More', ariaLabel: 'More: copy or download ' + what });
+      expRow.appendChild(moreBtn);
+      const items = [{ id: 'beams-copy', label: 'Copy ' + what + ' as text', sub: 'Tab-separated: paste into a spreadsheet', onSelect: () => BL.copy(text, 'Copied: paste into a spreadsheet') }];
+      if (url) items.push({ id: 'beams-download', label: 'Download ' + what, sub: file, onSelect: () => { try { const a = h('a', { href: url, download: file }); document.body.appendChild(a); a.click(); a.remove(); } catch (e) { BL.toast('The download did not start.'); } } });
+      ux.menu(moreBtn, { id: 'beams-more-menu', label: 'More actions', items: items });
     }
 
     // ---------- the isodose picture (the stage kit draws it) ----------

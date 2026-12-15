@@ -33,7 +33,9 @@
     num(v) { return typeof v === 'number' && isFinite(v) ? v : null; },
     stars(n) { return Math.max(1, Math.min(3, n)); },
     // one short line above the picture: what to do now
-    hint(wb, id, text) { try { const p = h('p', { id: id, style: 'margin:0 0 12px;padding:9px 14px;border-left:3px solid var(--accent);background:var(--tint);border-radius:var(--r-s);font-size:13.5px;line-height:1.45;color:var(--ink)' }, h('b', { text: 'Try this: ' }), text); wb.stageEl.parentNode.insertBefore(p, wb.stageEl); return p; } catch (e) { return null; } },
+    // one quiet line (the workbench's own hint line; a page of tabs has none, so the line goes under its tabs)
+    hint(wb, id, text) { try { if (wb && typeof wb.hint === 'function') { const q = wb.hint('Try this: ' + text); if (q) { if (id) q.id = id; return q; } } } catch (e) { /* fall back to the plain line */ } return W3.hintLine(wb, id, text); },
+    hintLine(wb, id, text) { try { const p = BL.ui.hint('Try this: ' + text, { id: id }); wb.stageEl.parentNode.insertBefore(p, wb.stageEl.nextSibling); return p; } catch (e) { return null; } },
   };
 
   // ---------- numbers the models use ----------
@@ -1435,8 +1437,11 @@
       const wrap = h('div', { class: 'wrap wb stack', id: 'det' }, wb.head, wb.dock);
       root.appendChild(wrap);
       const tabs = BL.ui.tabs({ id: 'det-tab', items: TABS.map(t => [t[0], t[1]]), value: S.tab, label: 'Detector families', onChange: t => show(t) }), body = h('div', { class: 'stack', id: 'det-body' });
-      wrap.appendChild(tabs); wrap.appendChild(body);
-      W3.hint({ stageEl: tabs }, 'det-try', 'open the saturation curve on the Chambers page and change the operating voltage: watch the collected charge climb to its plateau. Guess the loss at 150 V first.');
+      // the tabs, with the section's missions button at their right end (so no idle mission bar), then one quiet line, then the page
+      const tabRow = h('div', { class: 'tabrow-det', id: 'det-tabrow' }, h('div', { class: 'grow' }, tabs), wb.dock && wb.dock.button ? wb.dock.button : null);
+      BL.addStyle('det-calm', '.tabrow-det{display:flex;align-items:center;gap:10px}.tabrow-det>.grow{flex:1 1 auto;min-width:0}#det-body .card,#det-body .panel{background:transparent;border-width:1px 0 0;border-radius:0;box-shadow:none}#det-body .card.pad{padding-left:0;padding-right:0}#det-body .panel>header,#det-body .panel>.body{padding-left:0;padding-right:0}');
+      wrap.appendChild(tabRow); wrap.appendChild(body);
+      W3.hint({ stageEl: tabRow }, 'det-try', 'guess the loss at 150 V, then change the operating voltage on the saturation curve (Chambers page).');
       const show = t => {
         killCharts(); S.tab = t; save();
         if (tabs.set) tabs.set(t);

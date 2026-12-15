@@ -573,7 +573,7 @@
     enter(root, arg) {
       BL.addStyle('about', CSS);
       const key = BUILDERS[arg] ? arg : 'about';
-      const wrap = h('div', { class: 'wrap stack', style: 'gap:18px', id: 'about-page', 'data-page': key });
+      const wrap = h('div', { class: 'wrap stack pg', style: 'gap:18px', id: 'about-page', 'data-page': key });
       root.appendChild(wrap);
       const t = TITLES[key];
       wrap.appendChild(head(t[0], t[1], t[2]));

@@ -964,6 +964,7 @@
         about: [P('The orbit pictures are the mean path of an electron slowing down in a uniform field, with no scattering and no delta rays. The Monte Carlo pages run the engine on a world built here, with the field set on every cell. Uncertainties are one standard error from batches of histories, and the results of a run fill in as each run finishes.'),
           BL.ui.notice({ id: 'mrl-machnote', text: BL.machines && BL.machines.notice ? BL.machines.notice : 'Machine names in the references are used only to identify the published work; the program is not affiliated with any manufacturer.' }),
           h('p', { class: 'small' }, 'How the real MR-linacs are built, and what differs from this generic picture: ', h('a', { href: '#machines-ring', text: 'Treatment machines, Halcyon and Unity' }), '.')] });
+      BL.calmL2.setup(wb);
       root.appendChild(wb.root);
       V = { wb: wb, stages: [], dyn: null };
       const tabBox = h('div', { class: 'stack' });

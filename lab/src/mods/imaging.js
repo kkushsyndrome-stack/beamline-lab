@@ -1511,7 +1511,6 @@
     us: 'raise the frequency and watch the penetration fall while the resolution improves.',
     own: 'load the sample phantom image to see the uniformity, the signal to noise and the distortion measured.',
   };
-  const tryLine = t => h('p', { class: 'prose', id: 'imaging-try', style: 'margin:0' }, h('b', { text: 'Try this: ' }), t);
   function predictGroup(o) {
     if (!U.predict) return null;
     let p = null;
@@ -1619,6 +1618,7 @@
         presets: { view: 'imaging', current: arg },
         limits: 'Signal equations assume ideal pulses and one value of each parameter per tissue; phantoms are drawn from simple shapes; tissue parameters are typical, rounded values, not measurements. Your own images are measured as stored: no corrections are applied.',
         about: [h('p', { text: 'Each topic states its own limits at the foot of its page. The image panels have a region tool (mean and standard deviation), a window you can drag (Window tool, or hold Shift), an automatic window, and a colour bar.' })] });
+      BL.calmL2.setup(wb, { stageless: true });
       root.appendChild(wb.root);
       wb.stageEl.style.display = 'none'; wb.tiles.style.display = 'none';
       const tabs = U.tabs({ id: 'imaging-tab', label: 'Topics of the imaging page', items: TABS.map(t => [t[0], t[1]]), value: S.tab, onChange: v => show(v) }), body = h('div', { class: 'stack', style: 'grid-column:1/-1' });
@@ -1635,7 +1635,7 @@
         try { tabs.value = id; } catch (e) { /* the tab control is already in step */ }
         BL.clear(body);
         TABS.find(t => t[0] === id)[2](body);
-        if (TRY[id]) body.insertBefore(tryLine(TRY[id]), body.firstChild);
+        if (TRY[id]) body.insertBefore(BL.calmL2.line('imaging-try').say(TRY[id]), body.firstChild);
       }
       SHOW = show;
       show(S.tab);

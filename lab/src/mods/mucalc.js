@@ -44,7 +44,9 @@
     num(v) { return typeof v === 'number' && isFinite(v) ? v : null; },
     stars(n) { return Math.max(1, Math.min(3, n)); },
     // one short line above the picture: what to do now
-    hint(wb, id, text) { try { const p = h('p', { id: id, style: 'margin:0 0 12px;padding:9px 14px;border-left:3px solid var(--accent);background:var(--tint);border-radius:var(--r-s);font-size:13.5px;line-height:1.45;color:var(--ink)' }, h('b', { text: 'Try this: ' }), text); wb.stageEl.parentNode.insertBefore(p, wb.stageEl); return p; } catch (e) { return null; } },
+    // one quiet line (the workbench's own hint line; a page of tabs has none, so the line goes under its tabs)
+    hint(wb, id, text) { try { if (wb && typeof wb.hint === 'function') { const q = wb.hint('Try this: ' + text); if (q) { if (id) q.id = id; return q; } } } catch (e) { /* fall back to the plain line */ } return W3.hintLine(wb, id, text); },
+    hintLine(wb, id, text) { try { const p = BL.ui.hint('Try this: ' + text, { id: id }); wb.stageEl.parentNode.insertBefore(p, wb.stageEl.nextSibling); return p; } catch (e) { return null; } },
   };
 
   // ---------- teaching values defined here (typical orders of magnitude, not measurements) ----------
@@ -1016,7 +1018,7 @@
         limits: 'The data book is generated from the program’s beam models (smooth analytic stand-ins, or models matched to published data for the named machines); wedge and tray factors and the cobalt and kilovoltage data are stated teaching values. Your own tables, when you load them, replace the model only for the factors they contain. Not for clinical use.',
         aboutMore: 'How the calculation is laid out, and what it leaves out', about: [h('p', { text: 'The formalism follows AAPM TG-71 as understood from its abstract and index; the full text was not read here, so the layout of each factor is this program’s own account of the standard formalism. The independent-check levels are typical: AAPM TG-114 is cited but was not read.' }), BL.ui.notice({ id: 'mu-machnote' })] });
       root.appendChild(wb.root);
-      W3.hint(wb, 'mu-try', 'open the Calculator tab, change the field size or the depth and watch the monitor units and every factor in the equation respond. Then try a 60° wedge and see what it costs.');
+      W3.hint(wb, 'mu-try', 'open the Calculator tab, change the field size or the depth and watch the monitor units respond.');
       const canvas = h('canvas', { id: 'mu-canvas', role: 'img', 'aria-label': 'Calculation geometry' });
       wb.stage.appendChild(canvas);
       const stg = BL.ui.stage(canvas, { aspect: 0.4, minH: 220, maxH: 340, zoom: false, draw: drawGeom });
@@ -1035,7 +1037,10 @@
         stg.redraw();
       }
       REFRESH = refresh;
-      wb.toolbar.appendChild(BL.ui.button({ id: 'mu-copycalc', label: 'Copy the calculation', icon: 'copy', onClick: () => { if (!LAST) { BL.toast('Choose a photon beam first.'); return; } BL.copy(equationText(LAST.factors, 'MU', '') + '\n' + LAST.factors.filter(f => f.val !== null).map(f => f.sym + ' = ' + f4(f.val) + '  (' + f.how + ')').join('\n') + '\nMU = ' + f1(LAST.mu), 'Calculation copied'); } }));
+      // the one quiet action is in the "More" menu, at the right-hand end of the toolbar
+      const muMore = BL.ui.button({ id: 'mu-more', icon: 'more', kind: 'quiet', size: 'small', title: 'More', ariaLabel: 'More: copy the calculation' });
+      (wb.toolbar.querySelector('.wb-toolbar-end') || wb.toolbar).appendChild(muMore);
+      BL.ui.menu(muMore, { id: 'mu-more-menu', label: 'More actions', items: [{ id: 'mu-copycalc', label: 'Copy the calculation', onSelect: () => { if (!LAST) { BL.toast('Choose a photon beam first.'); return; } BL.copy(equationText(LAST.factors, 'MU', '') + '\n' + LAST.factors.filter(f => f.val !== null).map(f => f.sym + ' = ' + f4(f.val) + '  (' + f.how + ')').join('\n') + '\nMU = ' + f1(LAST.mu), 'Calculation copied'); } }] });
       // ---- the rail
       let railBox = null;
       function railBeam() {
@@ -1068,6 +1073,8 @@
       function renderRail() { BL.clear(wb.rail); wb.rail.appendChild(railBeam()); wb.rail.appendChild(railMine()); }
       function afterMine(skipRail) { if (!skipRail) renderRail(); refresh(); rebuildTab(); }
       // ---- the tabs
+      // regions are split by a hairline, not boxed (calm layout)
+      BL.addStyle('mu-calm', '#mu-body .card,#mu-body .panel{background:transparent;border-width:1px 0 0;border-radius:0;box-shadow:none}#mu-body .card.pad{padding-left:0;padding-right:0}#mu-body .panel>header,#mu-body .panel>.body{padding-left:0;padding-right:0}');
       const body = h('div', { class: 'stack', id: 'mu-body' });
       const tabs = BL.ui.tabs({ id: 'mu-tab', items: TABS, value: S.tab, label: 'Monitor-unit pages', onChange: t => show(t) });
       wb.panels.appendChild(h('div', { class: 'span-all stack' }, tabs, body));

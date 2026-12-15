@@ -53,8 +53,10 @@ table and the page agree.
 `--s1` blue, `--s2` orange, `--s3` aqua, `--s4` magenta, in that order, never cycled, **at most four on one chart**.
 Validated (OKLab ΔE, colour-vision deficiency simulation) for all pairs in both themes against `--surface`: worst
 CVD ΔE 8.8, worst normal-vision ΔE 18 or more. (`--s4` was violet; it failed against blue for protan and deutan
-viewers, so it is now magenta.) `--s3` is below 3:1 on the light surface: a chart that uses it keeps its legend, its
-tooltip and its table or CSV export (BL.Chart always has all three). When a model and a measurement share a chart, the
+viewers, so it is now magenta.) On the light theme every series colour is at least 3:1 on `--bg`, `--surface`, `--surface-2` and
+`--well` (`--s2` was raised from `#eb6834` to `#d2501c` and `--s3` from `#1baf7a` to `#12875a`, the same hues; `--s1` against
+`--s4` and `--s2` against `--s3` are as far apart for protan and deutan viewers as before; `tools/t_calm2_a11y.mjs` checks both).
+A chart keeps its legend, its tooltip, its table and its CSV export (BL.Chart always has all four). When a model and a measurement share a chart, the
 model is solid and the measurement dashed or with markers, so the two differ by more than colour; a reference curve
 that is not a series of its own (the true dose under a simulated scan) is drawn in the ink colour, dashed.
 
@@ -93,7 +95,8 @@ dense tick labels on charts and stage axes (canvas text), never for HTML text.
   border. Never draw a box in a box in a box.
 - Motion: `--t-fast` 120 ms (hover, press), `--t-mid` 180 ms (open, close), `--ease`. Only state changes animate; the
   stage animates only what the physics does (a scan moving, particles). With `prefers-reduced-motion` every transition
-  and animation is off (global rule) and simulations jump to their result (`BL.ui.reduced()`).
+  and animation is off (global rule) and simulations jump to their result (`BL.ui.reduced()`). A page change fades the
+  content area for 90 to 180 ms (see "Page changes" in section 7); motion that starts by itself can be paused (section 7).
 
 ## 3. Layouts
 
@@ -319,7 +322,14 @@ per chart, `diff: { label, unit, series, min, max }` (a second panel for differe
 saved PNG), `keepZoom: false` (forget the zoom on the next `set`), and `screen: true` in the options for a chart drawn
 on the stage (it uses the stage tokens and `--ss1` to `--ss4`). `BL.chartTicks` exposes the tick and number formats. Every chart has a legend whose items hide and show
 series, a crosshair whose tooltip lists every series at that x (arrow keys move it when the chart has focus), drag
-across the plot to zoom in x (double-click or "Reset zoom" to undo), and a menu to copy the data as CSV or download a PNG.
+across the plot to zoom in x (double-click or "Reset zoom" to undo), and a menu to copy the data as CSV, download a PNG or show
+the data as a table. With the chart focused the keys do what the pointer does: arrows, Home and End move the crosshair, `+` and
+`-` zoom about it, `0` resets (Ctrl or Cmd with these keys is left to the browser). The table (`.chart-table`, under the chart,
+in a focusable region that scrolls) has one column per series with the unit in the header and the same rows as the CSV (the first
+1000, with a note, for a longer one). The canvas's `aria-label`, and a visually hidden paragraph, are one sentence made from the
+data: the label first, then the series, the ranges with units, and for one series where its maximum is; it follows the data, the
+series shown and the zoom. Both are built once in `BL.Chart`, so a section gets them with no work. The stage kit's `label` option
+(`BL.ui.stage(canvas, { label })`) gives the canvas `role="img"` and that name; the kit's own `+`, `-`, `0` leave Ctrl and Cmd to the browser.
 
 ## 6. Data visualisation
 
@@ -375,7 +385,42 @@ across the plot to zoom in x (double-click or "Reset zoom" to undo), and a menu 
 - Colour is never the only carrier: status has an icon and a word; series have a legend, and dash or markers when
   two could be confused.
 - Motion: respect `prefers-reduced-motion` (global CSS rule plus `BL.ui.reduced()` for canvas animation).
-- Width: everything works at 375 px: columns stack, the rail collapses, wide tables scroll in their own box.
+- Width: everything works at 375 px and at 320 px (WCAG 1.4.10, 320 x 640): columns stack, the rail collapses, wide tables
+  scroll in their own box, and the page never scrolls sideways. Check it with `BL_SIZES=320x640 node tools/calm_shots.mjs <outdir>
+  <routes>` (a line says OVERFLOW when the page is wider than the window; `BL_AUDIT=1` names what sticks out).
+
+### Page changes: transition, focus, announcement (core.js `BL.swapView`, ui.js `BL.ui.announce`)
+
+- **One place.** Every page change goes through `BL.swapView(fn)`; `fn` (the route function) leaves the old page, builds the new one and
+  scrolls to the top, and is called exactly once per change. With `document.startViewTransition`, `BL.ui.reduced()` false, a visible
+  document, a page that is not the first and no other change running, the content area (`#view`, named `page` only while a change
+  runs, by the class `vt-page` on `html`) fades out in 90 ms and in over 160 ms (the group lasts 180 ms; `page.html`). The stage and
+  its canvas are never named. Otherwise `fn` runs at once. A change that starts while one runs skips the old one; a browser that
+  throws or never calls back still gets its page (after 500 ms at most). The page is frozen while `fn` runs, so the time it takes
+  is measured (`BL.swapStats = { last, max, count }`, in ms) and a build over 150 ms switches the animation off for the next change.
+- **Focus (WCAG 2.4.3).** After the page is built, a new section moves the focus to the page's `h1` (given `tabindex="-1"`; no
+  ring unless `:focus-visible`), or to `#view` when there is none. The first page does not. When only the argument changes and it names a
+  set-up (`BL.PRESETS`), the focus stays on the control it was on (found again by its id) and nothing else moves. Pages should
+  keep stable ids on their set-up controls.
+- **Announcement (WCAG 4.1.3).** One polite status region, `#announcer` (visually hidden, `role="status"`). `BL.ui.announce(text)`
+  puts text in it: the last text said within 60 ms wins, and text said again later is announced again (the region is emptied first).
+  A new section says "<Page title>, page loaded" and a set-up change "Set-up: <title>". A page that has a result a person is
+  waiting for calls `BL.ui.announceResults(text)` (it waits 500 ms, so a burst is said once): say what changed in one plain sentence,
+  never a table. Toasts have their own live region (`#toasts`), so they are not repeated through `announce`.
+- **Motion that starts by itself (WCAG 2.2.2).** `BL.ui.motionPaused()` is true when motion is reduced (the system setting or the
+  program's) or the person pressed "Pause motion" (the button `#top-motion` in the top bar, remembered as `motionPaused` in
+  `BL.store`). A page that moves by itself for more than a moment calls `BL.ui.animates()` when it starts, so the button shows for
+  that page only, and checks `motionPaused()` each frame; `BL.ui.onMotion(fn)` hears a change. The stage kit does it all:
+  `const stop = st.loop((ts, dt) => …)` runs one function per frame, none while paused or hidden (it draws one still frame when
+  paused), starts again on resume, and `st.destroy()` stops it. Simulations that run on a click, jobs with a progress bar, and
+  effects under a second (a ring, a pop) are not covered: the first two are the person's own action and the last stop under reduced
+  motion. Loops that still run on their own and do not yet use `st.loop` or `motionPaused()`: the electron flow in `mods/xray.js`, the particle dots in `linac.js`, `LIVE.loops` in `mods/nm.js`, the play loop in `mods/accel.js`, the bench loop in `bench.js`, and the 3D views (`gl*.js`, `particles_3d.js`).
+- **Forced colours (WCAG 1.4.11).** `@media (forced-colors: active)` in `page.html` gives each state that is only a colour a system
+  colour and a border: the focus ring and slider thumb ring in `Highlight`; the switch, slider fill, selected segment and current
+  navigation link in `Highlight` and `HighlightText`; bars, rings, stars, mission dots in `Highlight` inside a `CanvasText` border;
+  tile state bars and chips by thickness and dash as well as colour. Canvases (charts, stages) keep their own colours; their
+  legends, tooltips, tables and text carry the meaning. `@media (prefers-contrast: more)` makes muted text the body ink and lines one
+  step stronger. `tools/t_calm2_a11y.mjs` reads the CSS and checks a rule exists for each state.
 
 ## 8. Migration: what to replace with what
 

@@ -1440,8 +1440,6 @@
     own: 'Load two dose planes, or use the samples, to see gamma between them.', fl: 'Load a measured fluence, or use the sample, to compare it with the calculation.' };
   const PRE = { leaf: { tab: 'col', mode: 'leaf' }, tongue: { tab: 'col', mode: 'tongue' }, dlg: { tab: 'col', mode: 'dlg' }, sliding: { tab: 'seq', seq: { mode: 'sliding' } }, stepshoot: { tab: 'seq', seq: { mode: 'step' } }, inverse: { tab: 'inv' }, vmat: { tab: 'vmat' }, verify: { tab: 'ver', ver: { err: 'bank' } }, gap: { tab: 'dose' }, owngamma: { tab: 'own' }, ownfluence: { tab: 'fl' } };
   const CSS = ['.mlc-bar{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12px;color:var(--screen-dim,var(--ink-3))}',
-    '.mlc-try{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--tint);border-radius:0 var(--r-s) var(--r-s) 0;font-size:var(--t-s);color:var(--ink-2)}',
-    '.mlc-try b{color:var(--ink);font-family:var(--font-d)}',
     '.mlc-bar-grad{flex:1;height:9px;border-radius:2px;min-width:60px}',
     '.mlc-bar .mono{font-family:var(--font-m)}',
     '#mlc-body .ui-stage-canvas{width:100%;display:block}',
@@ -1459,9 +1457,10 @@
         about: [h('p', { text: 'The inverse planner is a teaching slice with parallel beams and one attenuation coefficient. Gamma on your own planes and fluence runs the same function as the verification page. The pass mark of ' + M.TEACH.pass + ' % at ' + M.TEACH.dd + ' % / ' + M.TEACH.dta + ' mm is a teaching value, not a protocol: your local protocol sets the real criteria and action level.' }),
           h('p', null, 'Reading: ', ['mlc_convery', 'mlc_bortfeld', 'mlc_losasso', 'mlc_webb', 'mlc_engel', 'mlc_otto', 'mlc_mcniven', 'mlc_low', 'tg218', 'icru83'].map((k, i) => { const r = BL.REFS[k]; return r ? h('span', { class: 'small' }, (i ? '; ' : '') + r.cite) : null; }))] });
       wb.about.insertBefore(BL.ui.notice({ id: 'mlc-about-notice' }), wb.about.firstChild);
+      BL.calmL2.setup(wb, { stageless: true });
       root.appendChild(wb.root);
       wb.stageEl.remove(); wb.tiles.remove();
-      const body = h('div', { class: 'stack', id: 'mlc-body' }), tryEl = h('p', { class: 'mlc-try', id: 'mlc-try' });
+      const body = h('div', { class: 'stack', id: 'mlc-body' }), tryEl = BL.calmL2.line('mlc-try');
       const tabs = BL.ui.tabs({ id: 'mlc-tab', label: 'Pages of the MLC lab', items: TABS.map(t => [t[0], t[1]]), value: TABS.some(t => t[0] === S.tab) ? S.tab : 'col', onChange: v => show(v) });
       wb.panels.appendChild(tabs); wb.panels.appendChild(tryEl); wb.panels.appendChild(body);
       wb.panels.style.display = 'block'; body.style.marginTop = '12px';
@@ -1470,7 +1469,7 @@
         if (X) { if (X.stop) X.stop(); for (const c of X.charts) c.destroy(); }
         S.tab = t; save(); BL.clear(body);
         if (String(tabs.value) !== t) tabs.value = t;
-        BL.clear(tryEl); tryEl.appendChild(h('b', { text: 'Try this: ' })); tryEl.appendChild(h('span', { text: TRY[t] || '' }));
+        tryEl.say(TRY[t] || '');
         X = { charts: [], stages: [], rebuild: () => show(S.tab), tab: t }; cur = X;
         const def = TABS.find(x => x[0] === t) || TABS[0];
         def[2](body, X);

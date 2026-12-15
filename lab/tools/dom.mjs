@@ -348,6 +348,7 @@ function skeleton(o) {
   mk('button', 'top-menu', topIn, 'top-btn top-menu').setAttribute('type', 'button'); mk('nav', 'crumbs', topIn, 'crumbs');
   mk('div', 'top-tools', topIn, 'top-tools'); mk('div', 'top-meta', topIn, 'top-meta');
   mk('main', 'view', shell).setAttribute('tabindex', '-1'); mk('div', 'toasts', appEl);
+  { const an = mk('div', 'announcer', appEl, 'sr'); an.setAttribute('role', 'status'); an.setAttribute('aria-live', 'polite'); an.setAttribute('aria-atomic', 'true'); }      // the shell's status region
   unguardStorage();                                       // a guard from an earlier boot in this process is lifted first
   if (o.storage) for (const k of Object.keys(o.storage)) G.localStorage.setItem(k, o.storage[k]);
   if (o.storageFails) guardStorage(o.storageFails);       // after the fill, so a stored state can exist that then cannot be read

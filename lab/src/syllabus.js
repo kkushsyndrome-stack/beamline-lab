@@ -430,6 +430,30 @@
     @media (min-width: 1100px) { .rd > .rd-head { display: grid; grid-template-columns: minmax(0, 72ch) 240px; column-gap: 32px; justify-content: center; max-width: none; } .rd > .rd-head > * { grid-column: 1; } }
     @media (max-width: 560px) { .hb-row { grid-template-columns: minmax(0, 1fr) 4.2em; } .hb-row .hb-track { grid-column: 1 / -1; grid-row: 2; } .hb-row .hb-sub { grid-column: 1 / -1; } h1.pg-title.pg-h1 { font-size: 28px; } .pg-title { font-size: 26px; } }
   `);
+  // The calm page (DESIGN.md 3b/3c, R1 to R10): hairlines and space instead of boxes, one 34 px title (28 on a phone), one accent,
+  // tiles as one strip. It applies to every page built on .pg (questions, missions, tutorials, data, assignments, plan, map,
+  // library, the MR physics hub and the rest); a page that needs something louder says so in its own rule.
+  BL.addStyle('pg-calm', `
+    .pg [hidden] { display: none !important; }
+    h1.pg-title { font-size: 34px; line-height: 1.15; }
+    .pg-head { gap: 6px 28px; }
+    .pg-lead { font-size: var(--t-m); line-height: 1.5; color: var(--ink-2); max-width: 68ch; }
+    .pg .ui-tiles, .pg .ui-tiles.dense { gap: var(--sp-2) var(--sp-6); margin-left: 0; clip-path: none; padding: var(--sp-3) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
+    .pg .ui-tiles .ui-tile, .pg .ui-tiles.dense .ui-tile, .pg .panel .ui-tiles.dense .ui-tile, .pg .card .ui-tiles.dense .ui-tile { background: none; border: 0; border-radius: 0; padding: 0; box-shadow: none; }
+    .pg .ui-tiles .ui-tile[data-state] { padding-left: 10px; border-left: 3px solid var(--line-2); }
+    .pg .ui-tiles .ui-tile[data-state="good"] { border-left-color: var(--good); } .pg .ui-tiles .ui-tile[data-state="warn"] { border-left-color: var(--warn); } .pg .ui-tiles .ui-tile[data-state="bad"] { border-left-color: var(--bad); }
+    .pg .ui-tiles.dense .ui-tile-num, .pg .ui-tiles .ui-tile-num { font-size: 20px; }
+    .pg .ui-tiles .ui-tile::before { display: none; }
+    .pg .panel, .pg .card, .pg .ui-panel { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+    .pg .callout, .pg .callout.warn, .pg .callout.good, .pg .callout.bad, .pg .callout.tip { background: none; border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; border-radius: 0; padding: 6px 0 6px 14px; }
+    .syl-lesson .callout, .syl-lesson .callout.warn, .syl-lesson .callout.good, .syl-lesson .callout.bad, .syl-lesson .callout.tip { background: none; border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; border-radius: 0; padding: 6px 0 6px 14px; }
+    .pg .ui-disc { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+    .pg .ui-disc > .ui-disc-body { padding-inline: 0; }
+    .pg .card.pad, .pg .pad { padding: var(--sp-4) 0; }
+    .pg .panel > header { border-bottom: 0; padding: var(--sp-3) 0 0; min-height: 0; }
+    .pg .panel > .body { padding: var(--sp-3) 0 var(--sp-2); }
+    @media (max-width: 560px) { h1.pg-title { font-size: 28px; } .pg-head { gap: 4px; } }
+  `);
   const pgBar = (f, cls) => { const b = h('div', { class: 'bar' + (cls ? ' ' + cls : ''), role: 'presentation' }, h('i')); b.firstChild.style.width = Math.round(100 * Math.max(0, Math.min(1, f || 0))) + '%'; return b; };
   // pgHead({ eyebrow, title, lead, h1, id, titleId, leadId, after, side }): the title row of a page. The title is the page's h1 unless h1 is false;
   // h1: true (the home page) also uses the larger size.
@@ -952,6 +976,30 @@
     wrap.appendChild(BL.ui.callout('warn', h('p', null, h('b', { text: arg ? 'No module called “' + arg + '”. ' : 'No module chosen. ' }), h('a', { href: '#home', text: 'Back to the syllabus' }))));
   }
 
+  // A paragraph of more than 150 words is shown as two or three shorter ones, cut where a sentence ends outside any inline tag.
+  // The words are the same; only the paragraph break is new (a reading aid, not an edit of the lesson).
+  function splitLong(root) {
+    const wc = t => t.replace(/<[^>]*>/g, ' ').split(/\s+/).filter(Boolean).length;
+    for (const p of Array.from(root.querySelectorAll('.prose > p'))) {
+      const html = p.innerHTML;
+      if (wc(html) <= 150) continue;
+      const cuts = [], re = /([.!?])(\s+)(?=[A-Z])/g; let m;
+      while ((m = re.exec(html))) {
+        const head = html.slice(0, m.index + 1), open = (head.match(/<(?!\/)[a-z][^>]*>/gi) || []).length, close = (head.match(/<\/[a-z][^>]*>/gi) || []).length;
+        if (open === close) cuts.push([m.index + 1, m.index + 1 + m[2].length, wc(head)]);
+      }
+      if (!cuts.length) continue;
+      const total = wc(html), n = Math.ceil(total / 90), picks = [];
+      for (let k = 1; k < n; k++) { const want = total * k / n; let best = null; for (const c of cuts) if (picks.indexOf(c) < 0 && (!best || Math.abs(c[2] - want) < Math.abs(best[2] - want))) best = c; if (best) picks.push(best); }
+      picks.sort((a, b) => a[0] - b[0]);
+      let pos = 0; const parts = [];
+      for (const c of picks) { parts.push(html.slice(pos, c[0])); pos = c[1]; }
+      parts.push(html.slice(pos));
+      if (parts.length < 2) continue;
+      p.innerHTML = parts[0];
+      let at = p; for (let i = 1; i < parts.length; i++) { const q = document.createElement('p'); q.innerHTML = parts[i]; at.parentNode.insertBefore(q, at.nextSibling); at = q; }
+    }
+  }
   // Calls onEnd once when `el` (a marker after the last line of a lesson) comes into view. Returns a function that stops watching.
   function watchEnd(el, onEnd) {
     let io = null, off = null, over = false;
@@ -998,6 +1046,7 @@
         try { for (const t of el.querySelectorAll('table')) { const w = h('div', { class: 'scroll-x' }); t.parentNode.insertBefore(w, t); w.appendChild(t); } } catch (e) { /* not fatal */ }
         rd.body.appendChild(el);
       });
+      splitLong(rd.body);
       if (!lesson.length) rd.body.appendChild(h('p', { class: 'muted', text: 'This module has no lesson text yet.' }));
       if (arr(m.facts).length) rd.body.appendChild(BL.ui.callout('note', h('ul', { class: 'prose', id: 'mod-facts' }, arr(m.facts).map(f => h('li', { html: str(f) }))), { title: 'Worth remembering', id: 'mod-facts-callout' }));
       const endMark = h('div', { id: 'mod-end', 'aria-hidden': 'true', style: 'height:1px' }); rd.body.appendChild(endMark);

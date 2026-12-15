@@ -1,0 +1,189 @@
+// Accessibility of the platform (stage 2): node tools/t_calm2_a11y.mjs
+// Focus and one announcement on a page change; the shell status region; the chart's summary, table and keyboard zoom; motion
+// that starts by itself and its pause; forced colours and more contrast; the light series colours.
+import { boot } from './dom.mjs';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const app = boot({ mods: [], quiet: true });
+if (app.errors.length) { console.log(app.errors); process.exit(1); }
+const BL = app.BL, U = BL.ui, h = BL.h, doc = app.document;
+let bad = 0, n = 0;
+const ok = (c, msg, info) => { n++; if (!c) { bad++; console.log('FAIL  ' + msg + (info !== undefined ? '   ' + info : '')); } };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const say = () => (doc.getElementById('announcer') || { textContent: '' }).textContent;
+const here = BL.$('view');
+
+// ---- the first page: no focus move, no announcement
+await sleep(150);
+ok(say() === '', 'the first page announces nothing', JSON.stringify(say()));
+ok(!doc.activeElement || doc.activeElement.localName !== 'h1', 'the first page does not move the focus');
+
+// ---- the status region
+{
+  const a = doc.getElementById('announcer');
+  ok(!!a && a.getAttribute('role') === 'status' && a.getAttribute('aria-live') === 'polite' && /\bsr\b/.test(a.className), 'the shell has one polite status region, visually hidden');
+  U.announce('One'); U.announce('Two');
+  await sleep(120);
+  ok(say() === 'Two', 'the last text said within the debounce wins', say());
+  U.announce('Two');
+  ok(say() === '', 'text said again is cleared first, so it is announced again');
+  await sleep(120);
+  ok(say() === 'Two', 'and then said again', say());
+  U.announceResults('Dose 2.0 Gy at 10 cm');
+  await sleep(150); ok(say() !== 'Dose 2.0 Gy at 10 cm', 'announceResults waits so a burst is said once');
+  await sleep(500); ok(say() === 'Dose 2.0 Gy at 10 cm', 'announceResults says the result', say());
+  ok(doc.querySelectorAll('#announcer').length === 1, 'one region only');
+}
+
+// ---- focus and announcement on a page change
+BL.views.focusa = { title: 'Focus A', enter(el) { el.appendChild(h('h1', { text: 'Focus A' })); el.appendChild(h('button', { id: 'focusa-btn', type: 'button', text: 'A' })); } };
+BL.views.focusnone = { title: 'No heading', enter(el) { el.appendChild(h('p', { text: 'no heading here' })); } };
+BL.PRESETS = BL.PRESETS || {};
+BL.PRESETS.focusp = [{ id: 'one', title: 'First set-up' }, { id: 'two', title: 'Second set-up' }];
+BL.views.focusp = { title: 'Focus P', enter(el, arg) { el.appendChild(h('h1', { text: 'Focus P' })); el.appendChild(h('nav', { id: 'focusp-presets' }, BL.PRESETS.focusp.map(p => h('button', { id: 'focusp-preset-' + p.id, type: 'button', text: p.title })))); } };
+{
+  window.location.hash = '#focusa';
+  const hd = here.querySelector('h1');
+  ok(doc.activeElement === hd && hd.getAttribute('tabindex') === '-1', 'a new section moves the focus to its h1 (tabindex -1)');
+  await sleep(120);
+  ok(say() === 'Focus A, page loaded', 'and says the page loaded once', say());
+  window.location.hash = '#focusnone'; await sleep(120);
+  ok(doc.activeElement === here, 'a page without a heading takes the focus on the content area itself');
+  ok(say() === 'No heading, page loaded', say());
+  // the same section, another set-up: the focus stays on the same control; "Set-up: title"
+  window.location.hash = '#focusp'; await sleep(120);
+  ok(say() === 'Focus P, page loaded', 'a new section, again: ' + say());
+  doc.getElementById('focusp-preset-one').focus();
+  window.location.hash = '#focusp-two'; await sleep(120);
+  ok(doc.activeElement && doc.activeElement.id === 'focusp-preset-one' && doc.activeElement.isConnected, 'a set-up change keeps the focus on the control it was on', doc.activeElement && doc.activeElement.id);
+  ok(say() === 'Set-up: Second set-up', 'and says "Set-up: <title>" once', say());
+  const el1 = doc.activeElement;
+  window.location.hash = '#focusp-one'; await sleep(120);
+  ok(say() === 'Set-up: First set-up' && doc.activeElement !== el1, 'the next set-up is said too', say());
+  // the same route again: nothing is said
+  U.announce(''); await sleep(120);
+  BL.go('focusp-one'); await sleep(120);
+  ok(say() === '', 'asking for the page already open says nothing', say());
+}
+
+// ---- the chart: summary, table, keys
+{
+  const host = h('div', { id: 'c2-host' }); doc.body.appendChild(host);
+  const el = h('div'); host.appendChild(el);
+  const ch = new BL.Chart(el, {});
+  ch.set({ label: 'Depth dose', x: { name: 'Depth', unit: 'cm', min: 0 }, y: { name: 'Dose', unit: '%' }, series: [{ name: 'Model', color: '--s1', pts: [[0, 40], [1.5, 100], [5, 80], [10, 50]] }] });
+  const lab = ch.canvas.getAttribute('aria-label');
+  ok(/^Depth dose\./.test(lab), 'the label stays the first part of the summary', lab);
+  ok(/Model/.test(lab) && /Depth from 0 to 10 cm/.test(lab) && /Dose from 40 to 100%/.test(lab), 'it names the series and the ranges with units', lab);
+  ok(/maximum is 100% at Depth 1\.5 cm/.test(lab), 'a single series: where the maximum is', lab);
+  ok(ch.sum.textContent === lab && /\bsr\b/.test(ch.sum.className), 'the same sentence is in visually hidden text');
+  ch.set({ label: 'Depth dose', x: { name: 'Depth', unit: 'cm', min: 0 }, y: { name: 'Dose', unit: '%' }, series: [{ name: 'Model', color: '--s1', pts: [[0, 40], [1.5, 100], [5, 80], [10, 50]] }, { name: 'Measured', color: '--s2', pts: [[0, 38], [1.5, 99], [5, 82], [10, 52]] }] });
+  const lab2 = ch.canvas.getAttribute('aria-label');
+  ok(lab2 !== lab && /2 series: Model, Measured/.test(lab2) && !/maximum/.test(lab2), 'the summary changes with the data', lab2);
+  // the table
+  const items = ch.menu.querySelectorAll('button');
+  ok(items.length === 3 && /Show the data as a table/.test(items[2].textContent), 'the chart menu offers "Show the data as a table"');
+  ok(ch.tableBox.hidden, 'the table is not shown at first');
+  items[2].click();
+  const tb = ch.tableBox.querySelector('table');
+  ok(!ch.tableBox.hidden && !!tb, 'the table is shown under the chart');
+  const heads = tb.querySelectorAll('thead th').map(x => x.textContent);
+  ok(heads.length === 3 && heads[0] === 'Depth (cm)' && heads[1] === 'Model (%)' && heads[2] === 'Measured (%)', 'one column per series, units in the headers', heads.join(' | '));
+  const rows = tb.querySelectorAll('tbody tr').map(r => r.querySelectorAll('td').map(c => c.textContent).join(','));
+  const csvRows = ch.csv().trim().split('\n').slice(1);
+  ok(rows.length === 4 && rows.join('\n') === csvRows.join('\n'), 'the same rows as the CSV', rows.join(' / '));
+  ok(/Hide the table/.test(items[2].textContent), 'the menu item now hides it');
+  ch.hidden.add('Measured'); ch.refreshTable();
+  ok(ch.tableBox.querySelectorAll('thead th').length === 2, 'the table follows the series shown');
+  ch.hidden.delete('Measured');
+  items[2].click();
+  ok(ch.tableBox.hidden && !ch.tableBox.querySelector('table') && /Show the data as a table/.test(items[2].textContent), 'Hide the table removes it');
+  ok(ch.csv().split('\n')[0] === 'Depth (cm),Model (%),Measured (%)', 'the CSV is unchanged', ch.csv().split('\n')[0]);
+  // different x values per series: long form
+  ch.set({ x: { name: 'x', unit: 'cm' }, y: { name: 'y' }, series: [{ name: 'A', pts: [[0, 1], [1, 2]] }, { name: 'B', pts: [[0, 3], [2, 4], [3, 5]] }] });
+  ch.showTable(true);
+  ok(ch.tableBox.querySelectorAll('tbody tr').length === 5 && ch.tableBox.querySelectorAll('thead th').length === 3, 'series with their own x values: series, x, value', ch.tableBox.querySelectorAll('tbody tr').length);
+  ch.showTable(false);
+  // keys: + and - about the crosshair, 0 resets, Home and End move the crosshair
+  ch.set({ label: 'Keys', x: { name: 'x', min: 0, max: 100 }, y: { name: 'y' }, series: [{ name: 'S', pts: [[0, 0], [50, 10], [100, 0]] }] });
+  const key = (k, extra) => { const ev = app.document.createElement('div'); void ev; app.fire(ch.canvas, 'keydown', Object.assign({ key: k }, extra || {})); };
+  const g0 = ch.geo; ok(!!g0 && g0.ok, 'the chart has been drawn');
+  key('End'); ok(ch.hover && Math.abs(ch.hover[0] - (g0.L + g0.pw)) < 1, 'End moves the crosshair to the right end');
+  key('Home'); ok(ch.hover && Math.abs(ch.hover[0] - g0.L) < 1, 'Home moves it to the left end');
+  for (let i = 0; i < 5; i++) key('ArrowRight', { shiftKey: true });
+  const hx = ch.hover[0], frac = (hx - g0.L) / g0.pw, xAt = frac * 100;
+  key('+');
+  ok(!!ch.zoomX && ch.zoomX[1] - ch.zoomX[0] < 100 * 0.7, 'plus zooms in', JSON.stringify(ch.zoomX));
+  const z = ch.zoomX, back = z[0] + frac * (z[1] - z[0]);
+  ok(Math.abs(back - xAt) < 0.01, 'about the crosshair: its x stays where it is', back + ' vs ' + xAt);
+  ok(!ch.resetBtn.hidden && /zoomed in/i.test(ch.canvas.getAttribute('aria-label')), 'the Reset zoom button shows and the summary says zoomed in');
+  key('+'); const span2 = ch.zoomX[1] - ch.zoomX[0];
+  key('-'); ok(ch.zoomX && ch.zoomX[1] - ch.zoomX[0] > span2, 'minus zooms out');
+  key('-'); key('-'); key('-'); ok(!ch.zoomX, 'zooming out past the whole range resets it');
+  key('+'); key('0'); ok(!ch.zoomX && ch.resetBtn.hidden, '0 resets');
+  key('+', { shiftKey: true }); ok(!!ch.zoomX, 'plus works with shift (it needs shift on many keyboards)'); key('0');
+  const keep = ch.zoomX; app.fire(ch.canvas, 'keydown', { key: '0', ctrlKey: true }); key('+', { ctrlKey: true }); ok(ch.zoomX === keep, 'Ctrl with these keys is left to the browser');
+  ok(/zoom/i.test(ch.live.textContent) || ch.live.textContent === '', 'zoom is announced through the chart’s own live text', ch.live.textContent);
+  ch.destroy();
+}
+
+// ---- the stage kit: a name, loops that honour the pause
+{
+  const cv = h('canvas', { id: 'c2-stage' }); doc.body.appendChild(cv);
+  const S = U.stage(cv, { label: 'A test picture', draw() {} });
+  ok(cv.getAttribute('role') === 'img' && cv.getAttribute('aria-label') === 'A test picture', 'ui.stage option label sets role=img and the name');
+  const bt = BL.$('top-motion');
+  ok(!!bt && bt.hidden, 'the "Pause motion" button is in the top bar and hidden on a page with no motion of its own', bt && String(bt.hidden));
+  let frames = 0; const stop = S.loop(() => { frames++; });
+  ok(!bt.hidden, 'a stage loop makes the button show');
+  app.pump(5); ok(frames === 5, 'the loop runs every frame', frames);
+  ok(U.motionPaused() === false, 'motion is not paused at first');
+  let heard = null; const off = U.onMotion(p => { heard = p; });
+  bt.click();
+  ok(U.motionPaused() === true && BL.store.get('motionPaused') === true && bt.getAttribute('aria-pressed') === 'true' && heard === true, 'the button pauses motion, remembered in the store, and tells the listeners');
+  const f1 = frames; app.pump(5); ok(frames === f1, 'no frame runs while motion is paused', frames - f1);
+  bt.click();
+  ok(U.motionPaused() === false && heard === false, 'it resumes');
+  const f2 = frames; app.pump(3); ok(frames === f2 + 3, 'frames run again after resume', frames - f2);
+  doc.documentElement.setAttribute('data-motion', 'reduce');
+  ok(U.motionPaused() === true && bt.hidden === false, 'reduced motion counts as paused');
+  doc.documentElement.setAttribute('data-motion', 'system');
+  stop(); const f3 = frames; app.pump(3); ok(frames === f3, 'stop() ends the loop');
+  const S2 = U.stage(h('canvas'), { draw() {} }); let c2 = 0; S2.loop(() => { c2++; }); app.pump(2); S2.destroy(); app.pump(3); ok(c2 === 2, 'destroy() stops every loop', c2);
+  off();
+  window.location.hash = '#focusa'; await sleep(10);
+  ok(bt.hidden, 'the button hides again on a page with no motion of its own');
+  // a key on the stage canvas: Ctrl with + - 0 is the browser's
+  let zoomed = 0; const S3 = U.stage(h('canvas'), { zoom: true, draw() {}, onView() { zoomed++; } });
+  const ev = { key: '+', ctrlKey: true, preventDefault() { zoomed += 100; } };
+  S3.canvas.dispatchEvent(Object.assign(new Event('keydown'), ev)); ok(zoomed < 100, 'the stage kit leaves Ctrl and plus to the browser');
+}
+
+// ---- CSS: forced colours, more contrast, series colours
+{
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'page.html'), 'utf8').split('</style>')[0].replace(/\/\*[\s\S]*?\*\//g, '');
+  const at = css.indexOf('@media (forced-colors: active)'); ok(at > 0, 'there is an @media (forced-colors: active) block');
+  const fc = css.slice(at, css.indexOf('\n}\n', at));
+  for (const [state, pat] of [['the focus ring in Highlight', /:focus-visible[^{]*\{[^}]*outline:[^;]*Highlight/], ['the switch', /\.ui-switch[^{]*\{[^}]*ButtonText/], ['the switch when on', /\.ui-switch:checked\s*\{[^}]*Highlight/], ['the slider fill', /\.ui-range::-webkit-slider-runnable-track\s*\{[^}]*Highlight/], ['the selected segment', /\.ui-seg\[role="group"\] button\[aria-pressed="true"\][^{]*\{[^}]*Highlight[^}]*HighlightText/],
+    ['progress bars', /\.bar > i[^{]*\{[^}]*Highlight/], ['a bar’s border', /\.bar[^{]*\{[^}]*border:[^;]*CanvasText/], ['stars', /\.ui-stars \.on\s*\{[^}]*Highlight/], ['mission dots', /\.ms-dots i\.on\s*\{[^}]*Highlight/], ['tile states', /\.ui-tile\[data-state="bad"\]::before/], ['chip states', /\.chip\.warn/], ['the progress ring', /\.ui-ring-arc[^{]*\{[^}]*Highlight/]]) ok(pat.test(fc), 'forced colours keep ' + state + ' visible');
+  ok(/@media \(prefers-contrast: more\)/.test(css), 'there is an @media (prefers-contrast: more) block');
+  // the light series colours: --s2 and --s3 at least 3:1 on every light casework background; --s1 against --s4 still apart for colour-blind readers
+  const light = {}; for (const m of css.matchAll(/(:root)\s*\{([^{}]*)\}/g)) for (const d of m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)) light[d[1]] = d[2].trim().toLowerCase();
+  const lin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  const rgb = hx => { const v = parseInt(hx.slice(1), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255].map(lin); };
+  const lum = v => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  const cr = (a, b) => { const x = lum(rgb(a)), y = lum(rgb(b)); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  for (const t of ['--s1', '--s2', '--s3', '--s4']) { const w = Math.min(...['--bg', '--surface', '--surface-2', '--well'].map(g => cr(light[t], light[g]))); ok(w >= 3, 'light: ' + t + ' (' + light[t] + ') at least 3:1 on every casework background', w.toFixed(2) + ':1'); }
+  const prot = [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]], deut = [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]];
+  const sim = (v, m) => m.map(r => Math.max(0, Math.min(1, r[0] * v[0] + r[1] * v[1] + r[2] * v[2])));
+  const lab = v => { const X = (0.4124 * v[0] + 0.3576 * v[1] + 0.1805 * v[2]) / 0.95047, Y = lum(v), Z = (0.0193 * v[0] + 0.1192 * v[1] + 0.9505 * v[2]) / 1.08883, f = t => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); return [116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z))]; };
+  const dE = (a, b) => Math.hypot(...lab(a).map((x, i) => x - lab(b)[i]));
+  const d14 = [prot, deut].map(m => dE(sim(rgb(light['--s1']), m), sim(rgb(light['--s4']), m))), d23 = [prot, deut].map(m => dE(sim(rgb(light['--s2']), m), sim(rgb(light['--s3']), m)));
+  ok(Math.min(...d14) >= 18, 'colour-blind check: --s1 and --s4 stay apart (protan and deutan colour distance ' + d14.map(x => x.toFixed(0)).join(', ') + ')');
+  ok(Math.min(...d23) >= 24, 'colour-blind check: --s2 and --s3 stay as far apart as before (' + d23.map(x => x.toFixed(0)).join(', ') + ')');
+  ok(!!BL.$('announcer') && /id="announcer"/.test(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'page.html'), 'utf8')), 'page.html carries the status region');
+}
+
+console.log((bad ? 'FAILED: ' + bad + ' of ' : 'ok: all ') + n + ' checks');
+process.exit(bad ? 1 : 0);

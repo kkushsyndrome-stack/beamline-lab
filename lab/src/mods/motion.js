@@ -869,7 +869,7 @@
     if (!body) return;
     destroyCharts(); BL.clear(body); BL.clear(ctl);
     if (String(tabsEl.value) !== tab) tabsEl.value = tab;
-    BL.clear(tryEl); tryEl.appendChild(h('b', { text: 'Try this: ' })); tryEl.appendChild(h('span', { text: TRY[tab] || '' }));
+    tryEl.say(TRY[tab] || '');
     const tmp = h('div');
     DRAW[tab](tmp);
     for (const ch of Array.from(tmp.children)) { const c = (ch.getAttribute && ch.getAttribute('class')) || ''; (/(^|\s)(row|field|ui-field)(\s|$)/.test(c) ? ctl : body).appendChild(ch); }
@@ -887,10 +887,11 @@
         presets: { view: 'motion', current: arg },
         limits: 'The CTV is a sphere (or a slab in one dimension) inside a larger concentric dose region, and errors are independent and Gaussian unless a page says otherwise: results are statements about geometry and blurring, not about a particular plan. Populations are simulated, so percentages carry a sampling uncertainty (shown as a band where it matters).',
         about: [h('p', { text: 'Margins here mean the distance from the CTV surface to the 95% isodose of the static plan. The dose edge is a Gaussian (error function) of the stated penumbra width. Controls for the current topic are in the rail; the pictures and tables follow the settings.' })] });
+      BL.calmL2.setup(wb, { stageless: true });
       root.appendChild(wb.root);
       wb.stageEl.style.display = 'none'; wb.tiles.style.display = 'none';
       tabsEl = U.tabs({ id: 'mo-tab', label: 'Topic', items: TABS, value: tab, onChange: v => { tab = v; st.tab = tab; save(); redraw(); } });
-      tryEl = h('p', { class: 'mo-try', id: 'mo-try' });
+      tryEl = BL.calmL2.line('mo-try');
       body = h('div', { class: 'stack', style: 'grid-column:1/-1' }); ctl = h('div', { class: 'stack' });
       wb.rail.appendChild(U.group('Settings', ctl)); wb.panels.appendChild(h('div', { style: 'grid-column:1/-1;min-width:0' }, tabsEl, tryEl)); wb.panels.appendChild(body);
       redraw();

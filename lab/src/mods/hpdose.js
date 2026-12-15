@@ -492,7 +492,7 @@
       limits: 'Every member decays by a first-order process into the next with the branching fraction you give; nothing else enters or leaves except the elutions. Half-lives are the recommended values read from the LNHB tables (Mo-99, Tc-99m, Sr-90, Y-90, Ra-226, Rn-222) and Julian years are used; the equal-half-life and five-member chains are illustrative.',
       about: [h('p', { html: 'The solution is the matrix exponential of the decay matrix, summed as a series of terms that are all positive. The textbook Bateman formula divides by differences of decay constants, so it loses its digits (and then fails) when two half-lives are equal or nearly equal; this page does not use it for the plots, only for the comparison in the method check panel.' }),
         h('p', { html: 'Branching: the Mo-99 to Tc-99m branch (87.6 %) and the half-lives of Mo-99 (2.7479 d), Tc-99m (6.0067 h) and Tc-99 (211.5 thousand years) are from the LNHB/CEA table for Mo-99 (read 1 December 2026). That table also gives the transient equilibrium ratio A(Tc-99m) / A(Mo-99) = 0.963 (21); this page computes 0.964 from the same numbers.' })] });
-    body.appendChild(wb.root);
+    BL.calmL2.setup(wb); body.appendChild(wb.root);
     const rows = [], names = [];
     const upd = () => update();
     // controls
@@ -626,7 +626,7 @@
       limits: 'The compartment model and its rates are illustrative teaching values chosen to give typical qualitative behaviour; they are not the ICRP biokinetic models. The committed dose is a whole-body average from an energy per decay and a mass that you set, so it is a teaching estimate, not a dose coefficient. No regulatory dose coefficient is used: Table 1 of Appendix B to 10 CFR Part 20 is published as page images and could not be read here.',
       about: [h('p', { html: 'Compartments: lung, gut, blood, a long-term organ and a soft-tissue pool, with urine and faeces as sinks. Every compartment also loses activity by radioactive decay. Retention and excretion are the matrix exponential of the transfer matrix, so any mix of rates is solved without approximation. The 50-year integral of the activity in the body gives the number of decays, and dose = decays × energy absorbed per decay ÷ mass.' }),
         h('p', { html: 'Regulatory definitions (read from 10 CFR 20.1003, CFR 2024 edition, govinfo): an annual limit on intake (ALI) is the intake that would give a committed effective dose equivalent of 5 rem (0.05 Sv); a DAC-hour is the concentration as a fraction of the derived air concentration multiplied by the hours of exposure, and 2000 DAC-hours represent one ALI. The introduction to Appendix B gives the DAC as the inhalation ALI divided by 2.4 × 10<sup>9</sup> mL, the air breathed in a working year at 2 × 10<sup>4</sup> mL per minute. Those definitions are used below for the “model ALI” and “model DAC”, but with the model’s own dose coefficient.' })] });
-    body.appendChild(wb.root);
+    BL.calmL2.setup(wb); body.appendChild(wb.root);
     const nucItems = NUCS_INT.map(k => [k, k + ' (T½ ' + NUC[k].t + ' ' + NUC[k].u + ')']);
     wb.rail.appendChild(U().group('Material and intake', [
       SELECT('hpdose-i-nuc', 'Radionuclide (half-life read)', nucItems, st.nuc, v => { st.nuc = v; upd(); }),
@@ -749,7 +749,7 @@
       limits: 'Jurisdiction: United States, 49 CFR (eCFR text of 1 November 2026, read 1 December 2026): sections 172.403 (label categories), 173.403 (transport index), 173.421 (excepted package surface limit), 173.431 and 173.433 (Type A limits and mixtures), 173.435 (A1 and A2) and 173.441 (dose-rate limits). The US values come from the IAEA transport regulations; other jurisdictions use the same scheme with their own wording, which was not read here. The dose rates are a point source at the centre of a box, in narrow-beam attenuation, so they are indicative; always measure the real package.',
       about: [h('p', { html: 'Transport index (49 CFR 173.403): the maximum dose rate in mSv/h at 1 m from the surface, multiplied by 100 and rounded up to the next tenth; a value not above 0.05 is taken as zero (172.403(c), note 2). The label is the higher of the category given by the transport index and the one given by the surface dose rate: WHITE-I up to 0.005 mSv/h, YELLOW-II up to 0.5 mSv/h, YELLOW-III up to 2 mSv/h (and a TI above 1); a package with a TI above 10 or a surface rate above 2 mSv/h must travel under exclusive use, and 10 mSv/h at the surface is the ceiling (173.441).' }),
         h('p', { html: 'A Type A package may hold at most A<sub>1</sub> of special form material or A<sub>2</sub> of other (normal) form (173.431). For a mixture of known nuclides, A<sub>2</sub> of the mixture is 1 ÷ Σ(f<sub>i</sub> ÷ A<sub>2,i</sub>) with f<sub>i</sub> the fraction of the activity (173.433(d)(5)). The dose-rate calculation uses the photon lines and the NIST attenuation data in this program, and a coefficient from air kerma to ambient dose equivalent that depends on photon energy: the ICRP Publication 74 values as reproduced in the Chinese standard GBZ/T 144-2002 and, at 0.66 and 1.25 MeV, in the Japan Radioisotope Association reference sheet of 2019 (1.20 and 1.16), applied to each photon line (about 1.2 near 0.6 to 0.8 MeV, 1.17 near 1 MeV, 1.5 at 140 keV and 1.0 at 27 keV). The original ICRP table was not read. Switch it off under Assumptions to use one flat value instead.' })] });
-    body.appendChild(wb.root);
+    BL.calmL2.setup(wb); body.appendChild(wb.root);
     const upd = () => update();
     wb.rail.appendChild(U().group('Contents', [SELECT('hpdose-t-nuc', 'Radionuclide', DOSE_NUC.map(k => [k, k]), st.nuc, v => { st.nuc = v; upd(); }),
       SL('hpdose-t-act', 'Activity (TBq)', st.act, { min: 1e-4, max: 100, log: true, unit: 'TBq', onChange: v => { st.act = v; upd(); } }),
@@ -886,7 +886,7 @@
       limits: 'A point source with inverse-square falloff and narrow-beam attenuation through a uniform shield or wall (with an optional crude build-up factor), no scatter from the ground or air, no skyshine, and only the photon lines that were read. The strength comes from the source activity and an air-kerma rate constant computed here from those lines; the conversion from air kerma to ambient dose equivalent uses the ICRP Publication 74 coefficient for each photon line, as reproduced in the Chinese standard GBZ/T 144-2002 (two of its values checked against the Japan Radioisotope Association sheet of 2019): the original ICRP table was not read, and the standard’s rounding applies. Behind a shield each photon line is attenuated and given its own coefficient, so the effective coefficient falls as the shield hardens the spectrum. It is the ambient dose equivalent for a point in free air, not a personal or organ dose. Guidance values are US ones: emergency worker guidelines, Table 3-1, and the public protective action guide, Table 2-1, of the EPA PAG Manual (EPA-400/R-17/001, January 2017). The shelter factor and the evacuation delay are teaching values.',
       about: [h('p', { html: 'The dose rate at distance r from a bare point source is its strength divided by r<sup>2</sup>. A shield multiplies it by the transmission of the photon spectrum, calculated line by line from the NIST attenuation data of this program and weighted by each line’s share of the air kerma. A wall is a segment: points whose line of sight from the source crosses it are attenuated along the slanting path through it, and the others are not, which makes the shadow.' }),
         h('p', { html: 'EPA PAG Manual, Table 3-1: 5 rem (50 mSv) for all occupational exposures when all reasonably achievable actions have been taken; 10 rem (100 mSv) to protect critical infrastructure and 25 rem (250 mSv) for lifesaving or protecting large populations, where exceeding 5 rem is unavoidable, monitoring is available and the person is informed of the risks. Table 2-1: sheltering or evacuation of the public is justified when the projected dose is 1 rem (10 mSv) over four days; the range of the guide is 1 to 5 rem. The projected dose is the external dose plus the committed dose from inhaled material (only the external part is calculated here).' })] });
-    body.appendChild(wb.root);
+    BL.calmL2.setup(wb); body.appendChild(wb.root);
     const upd = () => update();
     wb.rail.appendChild(U().group('Source', [SELECT('hpdose-e-nuc', 'Radionuclide', DOSE_NUC.filter(k => k !== 'I-125').map(k => [k, k]), st.nuc, v => { st.nuc = v; upd(); }),
       SL('hpdose-e-act', 'Activity (GBq)', st.A, { min: 0.1, max: 1e5, log: true, unit: 'GBq', onChange: v => { st.A = v; upd(); } }),
@@ -1076,15 +1076,13 @@
     live.body = body;
     live.remount = (name, st) => { teardown(); BL.clear(body); live.tab = name; API.live = {}; TABS[name](body, st ? { st: st.st || st } : null); };
     const tabs = U().tabs({ id: 'hpdose-tabs', label: 'Dose assessment and emergencies', items: TAB_LIST, value: tab, onChange: v => { BL.store.set('hpdose', { tab: v }); live.arg = ''; live.remount(v, null); } });
-    const tryEl = h('p', { class: 'hpdose-try', id: 'hpdose-try' });
     // the page head comes first; the page tabs and the one-line start sit under it, above the controls
     const place = () => {
-      BL.clear(tryEl); tryEl.appendChild(h('b', { text: 'Try this: ' })); tryEl.appendChild(h('span', { text: TRY[live.tab] || '' }));
       const w = body.querySelector('.wb'), under = w && w.querySelector('.wb-body');
-      if (w && under) { w.insertBefore(tabs, under); w.insertBefore(tryEl, under); } else { root.insertBefore(tabs, body); root.insertBefore(tryEl, body); }
+      if (w && under) w.insertBefore(tabs, under); else root.insertBefore(tabs, body);
+      BL.calmL2.hintIn(w, 'hpdose-try', TRY[live.tab]);
     };
     live.remount = (name, st) => { teardown(); BL.clear(body); live.tab = name; API.live = {}; TABS[name](body, st ? { st: st.st || st } : null); place(); };
-    BL.addStyle('hpdose3', '.hpdose-try{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--tint);border-radius:0 var(--r-s) var(--r-s) 0;font-size:var(--t-s);color:var(--ink-2)}.hpdose-try b{color:var(--ink);font-family:var(--font-d)}');
     W3.add(MISSIONS);
     root.appendChild(body);
     TABS[tab](body, pre ? { st: pre.st } : null); place();

@@ -151,40 +151,47 @@ B2.addModule({ id: 'searchmod', area: 'qa', title: 'Searchable module', topics: 
 B2.addTutorial({ id: 'quokka', title: 'Quokka calibration walk', summary: 'Walk the quokka.', modules: ['searchmod'], steps: [{ h: 'Step', body: 'x' }] });
 B2.BANK.push({ id: 'zz-001', t: 'searchtopic', lv: 2, q: 'Which detector shows the frobnicate effect most strongly?', o: ['a', 'b', 'c', 'd'], a: 0, x: 'x' });
 const R = B2.search;
-ok(R.search('wibblewobble').groups.some(g => g.kind === 'lesson' && g.items[0].href === '#module-searchmod'), 'search finds a word in a lesson');
+ok(R.search('wibblewobble').groups.some(g => g.kind === 'text' && g.items[0].href === '#module-searchmod'), 'search finds a word in a lesson');
 ok(R.search('quokka').groups.some(g => g.kind === 'tutorial' && g.items[0].href === '#tutorial-quokka'), 'search finds a tutorial title');
 ok(R.search('frobnicate').groups.some(g => g.kind === 'question' && g.items[0].href === '#questions-searchtopic'), 'search finds a question stem and links to its topic');
 ok(R.search('qqzzxxvv').total === 0, 'nonsense returns nothing');
 ok(R.search('').total === 0 && R.search('   ').total === 0 && R.search('%%%').total === 0, 'empty and punctuation-only queries return nothing and do not throw');
-ok(R.search('ionisation').groups.some(g => g.kind === 'lesson'), 'spelling variant: ionisation finds ionization');
-ok(R.search('searchable').groups[0].kind === 'module', 'a title match is listed in the Modules group, first');
+ok(R.search('ionisation').groups.some(g => g.kind === 'text'), 'spelling variant: ionisation finds ionization');
+ok(R.search('searchable').groups[0].kind === 'lesson', 'a title match is listed in the Lessons group, first');
 ok(R.search('depth').groups.length > 1, 'groups by kind (' + R.search('depth').groups.map(g => g.kind + ' ' + g.total).join(', ') + ')');
-ok(R.search('photon').groups.find(g => g.kind === 'module').items[0].title.toLowerCase().indexOf('photon') >= 0, 'a title hit ranks first');
+ok(R.search('photon').groups.find(g => g.kind === 'lesson').items[0].title.toLowerCase().indexOf('photon') >= 0, 'a title hit ranks first');
 // 2000 questions
 for (let i = 0; i < 2000; i++) B2.BANK.push({ id: 'big-' + i, t: 'searchtopic', lv: 1, q: 'Question number ' + i + ' about dose, kerma and the ' + letters(i) + ' chamber with a stem of ordinary length.', o: ['a', 'b', 'c', 'd'], a: 0, x: 'x' });
 let tt = Date.now(); const r1 = R.search('kerma chamber'); const tFirst = Date.now() - tt;
 tt = Date.now(); for (let i = 0; i < 20; i++) R.search('kerma ' + letters(i * 7)); const tAvg = (Date.now() - tt) / 20;
 ok(r1.total > 1000 && tFirst < 1500 && tAvg < 60, 'with 2,300+ questions: first query incl. index build ' + tFirst + ' ms, later queries ' + tAvg.toFixed(1) + ' ms');
-A.visit('search');
-ok(!!A.$('#search-q'), 'the search page opens');
-A.input('#search-q', 'wibblewobble');
-ok(!!A.$('#search-g-lesson') && A.$$('#search-g-lesson a').length === 1, 'the page lists the hit as a link');
-A.input('#search-q', 'qqzzxxvv');
+// #search is kept as a plain results page from the same engine, and opens the palette (the one search box)
+const PAL = () => A.BL.ui.palette;
+A.visit('search-wibblewobble');
+ok(!!A.$('#search-results') && !PAL().isOpen(), 'the results page opens for an address like #search-wibblewobble, with the palette closed');
+ok(!!A.$('#search-g-text') && A.$$('#search-g-text a').length === 1, 'the page lists the hit as a link');
+A.visit('search-qqzzxxvv');
 ok(!!A.$('#search-none'), 'the page says nothing was found');
 A.visit('search-quokka');
-ok(A.$('#search-q').value === 'quokka' && !!A.$('#search-g-tutorial'), 'an address like #search-quokka runs the search');
+ok(!!A.$('#search-g-tutorial') && !PAL().isOpen(), 'an address like #search-quokka runs the search');
+A.visit('search');
+ok(PAL().isOpen() && PAL().state.input.value === '' && !!A.$('#search-hint'), 'a bare #search opens the palette, empty');
+PAL().close();
 A.visit('home'); A.input('#home-search', 'quokka'); A.fire('#home-search', 'keydown', { key: 'Enter' });
-ok(A.window.location.hash === '#search-quokka', 'the home search box opens the search (' + A.window.location.hash + ')');
+ok(A.window.location.hash === '#search-quokka' && PAL().isOpen() && PAL().state.input.value === 'quokka' && Array.from(PAL().state.list.querySelectorAll('[role="option"]')).some(o => o.getAttribute('data-route') === 'tutorial-quokka'),
+  'the home search box opens the palette with the typed words, which lists the tutorial (' + A.window.location.hash + ')');
+PAL().close();
 // the / key
 A.visit('home');
 A.document.dispatchEvent(makeEvent('keydown', { key: '/' }));
-ok(A.window.location.hash === '#search', 'the / key opens the search');
-A.visit('search');
-A.fire('#search-q', 'keydown', { key: '/' });
-ok(A.window.location.hash === '#search', 'the / key typed in the search box does nothing');
+ok(PAL().isOpen() && A.window.location.hash === '#home', 'the / key opens the palette (' + A.window.location.hash + ')');
+PAL().state.input.value = 'ab';
+A.document.dispatchEvent(makeEvent('keydown', { key: '/', target: PAL().state.input }));
+ok(PAL().isOpen() && PAL().state.input.value === 'ab', 'the / key typed in the palette box does nothing');
+PAL().close();
 A.visit('home');
 A.fire('#home-search', 'keydown', { key: '/' });
-ok(A.window.location.hash === '#home', 'the / key typed in a field is left alone (' + A.window.location.hash + ')');
+ok(A.window.location.hash === '#home' && !PAL().isOpen(), 'the / key typed in a field is left alone (' + A.window.location.hash + ')');
 ok(!B2.sections().some(s => s.id === 'search'), 'search has no tab of its own');
 
 console.log('\n' + (fails ? fails + ' of ' + checks + ' checks FAILED' : 'all ' + checks + ' checks passed'));

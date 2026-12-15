@@ -354,13 +354,17 @@
 
   // ---------- style ----------
   BL.addStyle('quiz', `
-    .qz-modes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
-    .qz-mode { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+    .qz-modes { display: flex; flex-direction: column; }
+    .qz-mode { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px var(--sp-5); align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
+    .qz-mode > .row:last-child { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+    .qz-hero .qz-mode { border-top: 0; padding: var(--sp-4) 0; } .qz-hero .qz-mode-h h3 { font-size: var(--t-xl); }
+    .qz-hero .qz-mode .btn { min-height: 44px; padding-inline: 28px; }
+    #quiz-search-panel, #quiz-review, #quiz-papers, #quiz-topics-disc { border-top: 1px solid var(--line); padding-top: var(--sp-4); }
+    @media (max-width: 560px) { .qz-mode { grid-template-columns: minmax(0, 1fr); } .qz-mode > .row:last-child { grid-column: 1; grid-row: auto; } }
     .qz-mode-h { display: flex; align-items: center; gap: 10px; }
     .qz-mode-h h3 { font-size: var(--t-l); }
     .qz-mi { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-s); background: var(--tint); color: var(--accent); }
     .qz-mode p { color: var(--ink-2); font-size: var(--t-m); }
-    .qz-mode > .row:last-child { margin-top: auto; }
     .qz-paper { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 10px; }
     .qz-paper h4 { font-size: var(--t-m); }
     #quiz-papers .ui-disc { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
@@ -485,13 +489,14 @@
     const picked = () => new Set(withItems.filter(k => !gone(k)));
     const poolOf = kind => (kind ? ix[kind] : ix.all).filter(q => !gone(q.t));
     const nWp = ix.wp.length, nSa = ix.sa.length;
-    wrap.appendChild(PGQ().head({ eyebrow: 'Questions', title: 'Examination trainer', lead: ix.all.length + ' original questions in ' + withItems.length + ' topics: ' + ix.mcq.length + ' multiple choice with explanations, ' + nSa + ' written answers with marking points and ' + nWp + ' worked problems with step-by-step solutions. Calculation drills draw new numbers every time. None is taken from a past paper.' }));
+    wrap.appendChild(PGQ().head({ eyebrow: 'Questions', title: 'Examination trainer', lead: ix.all.length + ' original questions in ' + withItems.length + ' topics, none from a past paper. Feedback at once, no clock.' }));
+    // the figures and the rule behind them appear with the first attempt: before that they would all be zero
+    const active = !!(st.attempts || st.tried || st.due || st.flagged);
     wrap.appendChild(BL.ui.tiles([BL.ui.tile({ id: 'qz-t-tried', label: 'Attempted', value: st.tried + ' / ' + st.total }), BL.ui.tile({ id: 'qz-t-right', label: 'Secure', value: st.right + ' / ' + st.total, unit: '' }),
       BL.ui.tile({ id: 'qz-t-acc', label: 'Accuracy, all attempts', value: st.attempts ? Math.round(100 * st.correct / st.attempts) : '–', unit: st.attempts ? '%' : '', sub: st.attempts ? st.attempts + ' attempts' : '' }),
       BL.ui.tile({ id: 'qz-t-due', label: 'Due for review today', value: String(st.due), state: st.due ? 'warn' : '', stateLabel: 'Review' }), BL.ui.tile({ id: 'qz-t-flag', label: 'Flagged', value: String(st.flagged) })], { id: 'quiz-tiles' }));
-    wrap.appendChild(h('p', { class: 'small dim', id: 'quiz-progress-rule', text: BL.syllabus && BL.syllabus.progressRule ? BL.syllabus.progressRule : '' }));
-    const strip = BL.ui.missionStrip ? BL.ui.missionStrip('questions') : null; if (strip) wrap.appendChild(strip);
-    wrap.appendChild(h('p', { class: 'small muted', id: 'quiz-limits', text: 'Limits: the papers here are practice in the style of the ACPSEM and ABR examinations, built from this program’s own questions. They are not official papers, they do not predict a result, and their length and timing are this program’s own choices. You mark your own written work.' }));
+    wrap.lastChild.hidden = !active;
+    wrap.appendChild(h('p', { class: 'small dim', id: 'quiz-progress-rule', hidden: !active, text: BL.syllabus && BL.syllabus.progressRule ? BL.syllabus.progressRule : '' }));
 
     // search
     const hits = h('div', { id: 'quiz-hits' });
@@ -508,29 +513,29 @@
     };
     sbox.addEventListener('input', doSearch);
 
-    const left = h('div', { class: 'pg' }), right = h('div', { class: 'stack' });
-    wrap.appendChild(h('div', { class: 'split wide-side' }, left, right));
-    left.appendChild(BL.ui.panel('Search the questions', [sbox, hits], { id: 'quiz-search-panel' }));
-    const mode = (title, text, controls, buttons, icon) => h('div', { class: 'card qz-mode' }, h('div', { class: 'qz-mode-h' }, h('span', { class: 'qz-mi' }, ic(icon || 'play', 18)), h('h3', { text: title })), h('p', { text: text }), controls, h('div', { class: 'row' }, buttons));
+    const left = wrap, right = h('div', { class: 'qz-topics' });
+    const mode = (title, text, controls, buttons, icon) => h('div', { class: 'qz-mode' }, h('div', { class: 'qz-mode-h' }, h('span', { class: 'qz-mi' }, ic(icon || 'play', 18)), h('h3', { text: title })), h('p', { text: text }), controls, h('div', { class: 'row' }, buttons));
     const need = (items, what) => { if (!items.length) { BL.toast('No ' + what + ' in the topics ticked.'); return false; } return true; };
 
     // practice
+    const quick = mode('Quick ten', 'Ten multiple-choice questions from the topics ticked, leaning towards ones that are due, were wrong or are new. Each answer is explained at once.', null,
+        btn('go-ten', 'Start', 'primary', () => { const p = poolOf('mcq'); if (need(p, 'multiple-choice questions')) session(wrap, draw(p, 10), { title: 'Quick ten' }); }, 'play'), 'play');
     const practice = h('div', { class: 'qz-modes' },
-      mode('Quick ten', 'Ten multiple-choice questions from the topics ticked, leaning towards ones that are due, were wrong or are new. Each answer is explained at once.', null,
-        btn('go-ten', 'Start', 'primary', () => { const p = poolOf('mcq'); if (need(p, 'multiple-choice questions')) session(wrap, draw(p, 10), { title: 'Quick ten' }); }, 'play'), 'play'),
       mode('Rapid fire', 'Twenty quick multiple-choice questions and a streak to keep alive. A right answer moves on by itself; a wrong one stops and shows the worked explanation.',
         BL.ui.toggle({ id: 'quiz-auto', label: 'Move on by itself after a right answer', check: true, value: optsOf().auto !== false, onChange: v => saveOpt('auto', v) }),
-        btn('go-rapid', 'Start', 'primary', () => { const p = poolOf('mcq'); if (need(p, 'multiple-choice questions')) session(wrap, draw(p, 20), { title: 'Rapid fire', rapid: true }); }, 'play'), 'bolt'),
+        btn('go-rapid', 'Start', '', () => { const p = poolOf('mcq'); if (need(p, 'multiple-choice questions')) session(wrap, draw(p, 20), { title: 'Rapid fire', rapid: true }); }, 'play'), 'bolt'),
       mode('By level', 'Ten multiple-choice questions at one level: recall, understanding, or reasoning and calculation.',
         segc('quiz-level', [[1, 'Recall'], [2, 'Understanding'], [3, 'Reasoning']], opts.level, v => saveOpt('level', v)),
-        btn('go-level', 'Start', 'primary', () => { const lv = optsOf().level, p = poolOf('mcq').filter(q => q.lv === lv); if (need(p, LEVEL[lv].toLowerCase() + ' questions')) session(wrap, draw(p, 10), { title: LEVEL[lv] + ' questions' }); }, 'play'), 'layers'),
+        btn('go-level', 'Start', '', () => { const lv = optsOf().level, p = poolOf('mcq').filter(q => q.lv === lv); if (need(p, LEVEL[lv].toLowerCase() + ' questions')) session(wrap, draw(p, 10), { title: LEVEL[lv] + ' questions' }); }, 'play'), 'layers'),
       mode('Worked problems', 'Exam-type calculations. Work on paper, enter your final number if you like, then reveal the solution a step at a time or all at once, and mark yourself.', null,
-        btn('go-wp', 'Start (5 problems)', 'primary', () => { const p = poolOf('wp'); if (need(p, 'worked problems')) session(wrap, draw(p, 5), { title: 'Worked problems' }); }, 'play'), 'ruler'),
+        btn('go-wp', 'Start (5 problems)', '', () => { const p = poolOf('wp'); if (need(p, 'worked problems')) session(wrap, draw(p, 5), { title: 'Worked problems' }); }, 'play'), 'ruler'),
       mode('Written answers', 'Short-answer prompts. Write your answer, then tick the marking points your answer made.', null,
-        btn('go-written', 'Start (6 prompts)', 'primary', () => { const p = poolOf('sa'); if (need(p, 'written questions')) session(wrap, draw(p, 6), { title: 'Written answers' }); }, 'play'), 'book'),
+        btn('go-written', 'Start (6 prompts)', '', () => { const p = poolOf('sa'); if (need(p, 'written questions')) session(wrap, draw(p, 6), { title: 'Written answers' }); }, 'play'), 'book'),
       mode('Calculation drills', 'One-line and two-step calculations with fresh numbers each time: decay, attenuation, inverse square, BED, monitor units, barrier thickness, margins, counting statistics. Type the answer; see the working.', null,
-        btn('go-calc', 'Start', 'primary', () => { const t = Array.from(picked()); BL.drillSession(wrap, t, () => menu(wrap)); }, 'play'), 'grid'));
-    left.appendChild(h('section', { class: 'pg-sec' }, h('div', { class: 'pg-sec-h' }, h('h2', { text: 'Practise' }), h('span', { class: 'small dim', text: 'Feedback at once, no clock.' })), practice));
+        btn('go-calc', 'Start', '', () => { const t = Array.from(picked()); BL.drillSession(wrap, t, () => menu(wrap)); }, 'play'), 'grid'));
+    left.appendChild(h('section', { class: 'pg-sec qz-hero', id: 'quiz-start' }, quick));
+    left.appendChild(h('section', { class: 'pg-sec' }, h('div', { class: 'pg-sec-h' }, h('h2', { text: 'Other ways to practise' })), practice));
+    left.appendChild(BL.ui.panel('Search the questions', [sbox, hits], { id: 'quiz-search-panel' }));
 
     // review
     const wrong = ix.all.filter(q => { const p = perf(q, r); return p && !p.last; }), flaggedItems = ix.all.filter(q => flagged(q, r)), due = dueItems(now);
@@ -549,17 +554,17 @@
       h('p', { class: 'muted', text: 'Timed, with no feedback until the end. Each is practice in the style of an examination described in the ACPSEM and ABR documents, drawn from this program’s questions and the topics ticked. They are not official papers.' }),
       paperBox('ACPSEM-style written paper', 'quiz-paper-1', segc('quiz-marks', [[30, '30'], [60, '60'], [100, '100']], opts.marks, v => saveOpt('marks', v), 'Paper size, in marks (1.5 minutes a mark)'),
         h('p', { class: 'small muted', text: 'Written questions and worked problems from the Key Areas the ACPSEM written examinations cover (2, 3, 4, 5, 6, 7 and 9), spread across them, with marks. Self-marked against marking points.' }),
-        h('div', { class: 'row' }, btn('go-paper-acpsem', 'Start the written paper', 'primary', () => {
+        h('div', { class: 'row' }, btn('go-paper-acpsem', 'Start the written paper', '', () => {
           if (!kaPool.length) return BL.toast('No written questions or worked problems in the Key Areas covered, in the topics ticked.');
           const m = optsOf().marks, b = buildPaper(kaPool, { marks: m, group: kaGroup });
           writtenExam(wrap, { title: 'ACPSEM-style written paper', items: b.items, minutes: Math.ceil(m * 1.5), group: kaGroup, groupName: g => 'Key Area ' + g + ' ' + (KA_NAME[g] || ''), kind: 'acpsem' });
         }, 'play'))),
       paperBox('ABR-style multiple-choice blocks', 'quiz-paper-2', segc('quiz-size', [[20, '20'], [40, '40'], [60, '60']], opts.size, v => saveOpt('size', v), 'Block size, in questions (1.5 minutes each)'),
         h('p', { class: 'small muted', text: 'ABR Part 1-style and Part 2-style: blocks of multiple-choice questions spread across content areas, no feedback until the end, then a breakdown by content area, topic and level. The content areas are this program’s approximate mapping of its topics onto the ABR content headings.' }),
-        h('div', { class: 'row' }, btn('go-paper-abr1', 'Part 1-style block', 'primary', () => mcqBlock('abr1'), 'play'), btn('go-paper-abr2', 'Part 2-style block', 'primary', () => mcqBlock('abr2'), 'play'), btn('go-paper', 'Mixed block (all areas)', '', () => mcqBlock('mixed')))),
+        h('div', { class: 'row' }, btn('go-paper-abr1', 'Part 1-style block', '', () => mcqBlock('abr1'), 'play'), btn('go-paper-abr2', 'Part 2-style block', '', () => mcqBlock('abr2'), 'play'), btn('go-paper', 'Mixed block (all areas)', '', () => mcqBlock('mixed')))),
       paperBox('Oral-style prompts', 'quiz-paper-3', segc('quiz-think', [[30, '30'], [60, '60'], [120, '120']], opts.think, v => saveOpt('think', v), 'Think time before the marking points, in seconds'),
         h('p', { class: 'small muted', text: 'A written prompt as an examiner would ask it, time to think, then the marking points as a checklist. ACPSEM-style: ten prompts, two each from Key Areas 2, 3, 4 and 5 and two from Key Areas 6, 9 or 7 (CT only), as the ACPSEM handbook describes its oral examination. ABR-style: ten prompts over five categories.' }),
-        h('div', { class: 'row' }, btn('go-oral-acpsem', 'ACPSEM-style oral', 'primary', () => oralStart('acpsem'), 'play'), btn('go-oral-abr', 'ABR-style oral', 'primary', () => oralStart('abr'), 'play')))], { id: 'quiz-papers' });
+        h('div', { class: 'row' }, btn('go-oral-acpsem', 'ACPSEM-style oral', '', () => oralStart('acpsem'), 'play'), btn('go-oral-abr', 'ABR-style oral', '', () => oralStart('abr'), 'play')))], { id: 'quiz-papers' });
     left.appendChild(papers);
 
     function mcqBlock(style) {
@@ -580,7 +585,11 @@
     }
 
     // topics, by area
-    right.appendChild(topicPanel(wrap, off, st, withItems.filter(k => !hid.has(k)), ix, hid.size));
+    right.appendChild(BL.ui.disclosure('Choose the topics (' + (withItems.length - hid.size - Array.from(off).filter(k => withItems.indexOf(k) >= 0 && !hid.has(k)).length) + ' of ' + (withItems.length - hid.size) + ' ticked)', topicPanel(wrap, off, st, withItems.filter(k => !hid.has(k)), ix, hid.size), { id: 'quiz-topics-disc' }));
+    left.appendChild(right);
+    // the missions of this page and the limits come last: a quiet footer, not a stack of notices above the work
+    const strip = BL.ui.missionStrip ? BL.ui.missionStrip('questions') : null; if (strip) left.appendChild(strip);
+    left.appendChild(h('p', { class: 'small muted', id: 'quiz-limits', text: 'Limits: the papers here are practice in the style of the ACPSEM and ABR examinations, built from this program’s own questions. They are not official papers, they do not predict a result, and their length and timing are this program’s own choices. You mark your own written work. ' + ix.mcq.length + ' questions are multiple choice with explanations, ' + nSa + ' are written answers with marking points and ' + nWp + ' are worked problems with step-by-step solutions.' }));
   }
 
   function topicPanel(wrap, off, st, withItems, ix, nHidden) {

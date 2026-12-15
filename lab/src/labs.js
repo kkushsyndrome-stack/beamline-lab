@@ -329,6 +329,7 @@
       const picker = U.select({ id: 'scene-select', label: 'Experiment', items: groups, value: sc.id, onChange: v => BL.go('bench-' + v) });
       const variantBox = h('div', { id: 'bench-variants', class: 'bench-variants' });
       const wb = U.workbench({ id: 'bench', eyebrow: sc.group, title: sc.title, purpose: sc.blurb || 'A Monte Carlo experiment: build it, fire the beam, measure.', stageTitle: 'Monte Carlo bench', actions: [picker, variantBox], limits: LIMITS, about: ABOUT(), railTitle: 'Source and build' });
+      BL.calmL2.setup(wb);
       root.appendChild(wb.root);
       // rail: the source, then the build tools
       const srcG = U.group('Source', [], { id: 'bench-g-source', collapsible: true, open: true }), buildG = U.group('Build', [], { id: 'bench-g-build', collapsible: true, open: true });
@@ -355,9 +356,8 @@
       wb.panels.appendChild(instr);
       // wave 3: one line saying what to do first, a prediction on the key number, and the missions' hook on a finished run
       try {
-        const tryBox = U.callout('tip', h('p', { class: 'small', text: sc.try || TRY[sc.id] || 'Press Run for a full measurement, then read the panels below the picture. The beam is already live.' }), { title: 'Try this' });
-        tryBox.id = 'bench-try';
-        if (wb.tiles && wb.tiles.parentNode) wb.tiles.parentNode.insertBefore(tryBox, wb.tiles);
+        const tt = sc.try || TRY[sc.id] || 'Press Run for a full measurement, then read the panels below the picture. The beam is already live.';
+        BL.calmL2.hint(wb, 'bench-try', tt.charAt(0).toLowerCase() + tt.slice(1));
       } catch (e) { /* the page works without the line */ }
       const pd = PREDICT[sc.id];
       const pred = pd && BL.s2 ? BL.s2.predict(pd.opts) : null;

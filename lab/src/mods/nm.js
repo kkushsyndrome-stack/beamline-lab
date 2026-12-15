@@ -87,7 +87,6 @@
       stars: ['82 % recovery at 10 % noise or less', '86 % recovery at 8 % noise or less', '92 % recovery at 5 % noise or less'] },
   ];
   if (BL.addMission) for (const m of MISSIONS) { try { BL.addMission(m); } catch (e) { /* the framework reports duplicates */ } }
-  const tryLine = t => h('div', { class: 'wb-stage-foot', id: 'nm-try' }, h('b', { text: 'Try this: ' }), t);
   const TRY = {
     const: 'switch the behaviour to Drift and shorten the days of readings to see the earliest day the trend shows.',
     lin: 'raise the loss at high activity and watch the line bend away from the straight decay.',
@@ -174,7 +173,7 @@
   function makeBuilder(tab, sub, title, purpose, limits, about) {
     const wb = ui.workbench({ id: 'nm-' + tab, eyebrow: AREA, title: title, purpose: purpose, stageTitle: title, limits: limits, about: about,
       presets: { view: 'nm', items: PRESETS.filter(p => p.tab === tab).map(p => ({ id: p.id, title: p.title })), current: CUR, title: 'Set-ups' } });
-    if (TRY[sub]) wb.stageEl.appendChild(tryLine(TRY[sub]));
+    BL.calmL2.setup(wb); if (TRY[sub]) BL.calmL2.hint(wb, 'nm-try', TRY[sub]);
     const B = { wb: wb, tab: tab, sub: sub, n: 0, upd: () => {}, draw: null, stg: null, cv: null, loops: [] };
     const pid = p => 'nm-' + sub + '-' + p;
     B.id = pid;

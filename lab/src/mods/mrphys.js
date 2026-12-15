@@ -272,7 +272,23 @@
   function tabsFor(cur, list) {
     const items = [['overview', 'Overview']].concat(list.map(p => [p.id, p.tab || p.title]));
     const t = UI().tabs({ id: SEC + '-tab', label: 'Parts of the MR physics lab', items: items, value: cur, onChange: v => BL.go(v === 'overview' ? SEC : SEC + '-' + v) });
-    return h('div', { class: 'mrphys-tabs', id: SEC + '-tabs' }, t);
+    const box = h('div', { class: 'mrphys-tabs', id: SEC + '-tabs' }, t);
+    // ten tabs are one quiet strip that scrolls sideways, with the current part brought into view (not three wrapped rows)
+    setTimeout(() => { try { const sel = t.querySelector('[aria-selected="true"]'); if (sel && t.scrollWidth > t.clientWidth) t.scrollLeft = Math.max(0, sel.offsetLeft - 48); } catch (e) { /* no layout */ } }, 0);
+    return box;
+  }
+  // The rail of a part: the first group stays open, the rest are folded (R4). A group is a titled section; it becomes a details
+  // element with the same body (the controls are moved, never rebuilt), so every control id and every held reference still works.
+  function foldRail(rail) {
+    if (!rail || !rail.querySelectorAll) return;
+    const groups = Array.from(rail.querySelectorAll('section.ui-group')).filter(g => !g.closest('details'));
+    groups.forEach((g, i) => {
+      if (i === 0) return;
+      const title = g.querySelector(':scope > .ui-group-title'), body = g.querySelector(':scope > .ui-group-body');
+      if (!title || !body) return;
+      const UIx = UI(), d = h('details', { class: 'ui-group collapsible', id: g.id || null }, h('summary', { class: 'ui-group-title' }, h('span', null, title.textContent), UIx.icon('chevron-down', { size: 16, class: 'ui-group-chev' })), body);
+      d.body = body; g.parentNode.replaceChild(d, g);
+    });
   }
   const numberOf = (p, list) => (p.order >= 1 && p.order <= TOTAL && Math.round(p.order) === p.order ? p.order : list.indexOf(p) + 1);
 
@@ -294,6 +310,7 @@
     try {
       const lv = part.enter(wb, preset ? preset.id : null, ctx);
       if (V && V.ctx === ctx) V.leave = typeof lv === 'function' ? lv : null;
+      foldRail(wb.rail);
     } catch (e) {
       console.error(e);
       wb.stage.appendChild(ui.callout('warn', 'This part failed to open (' + (e && e.message ? e.message : String(e)) + '). The other parts of the lab still work.', { title: 'Part failed' }));
@@ -309,8 +326,8 @@
       next ? link(next, 'next', 'Next, part ' + numberOf(next, list) + ': ' + next.title, 'chevron-right', true) : link(null, 'next', 'Back to the overview', 'chevron-right', true));
   }
 
-  const LEAD = 'Nine connected simulators. They begin with the image and why tissues differ in it, go down to the spins that make the signal, ' +
-    'and come back up through spatial encoding and k-space to artefacts, fast imaging, diffusion, safety and quality assurance.';
+  const LEAD = 'Nine connected simulators, from the image and why tissues differ in it, down to the spins that make the signal, and back up through ' +
+    'encoding and k-space to artefacts, fast imaging, diffusion, safety and quality assurance.';
   const LIMITS = 'A teaching instrument, not a scanner. Signals come from the Bloch equation and from closed-form signal equations; tissue values are ' +
     'typical unless a source is shown beside them; phantoms are drawn from simple shapes. Nothing here is clinical advice: in practice the site’s own ' +
     'procedures, the scanner’s operating modes and each device’s conditions decide.';
@@ -332,12 +349,14 @@
     let dock = null; try { dock = ui.missionDock ? ui.missionDock(SEC) : null; } catch (e) { console.error(e); }
     if (dock) wrap.appendChild(dock);
     if (r.missing) wrap.appendChild(ui.callout('warn', 'There is no part or set-up called "' + r.missing + '" in this build. Choose a part below.', { title: 'Not found' }));
-    wrap.appendChild(ui.tiles([
+    const tiles = ui.tiles([
       ui.tile({ id: SEC + '-tile-parts', label: 'Parts in this build', value: list.length + ' of ' + TOTAL }),
       ui.tile({ id: SEC + '-tile-setups', label: 'Set-ups opened', value: opened + ' of ' + setups }),
       ui.tile({ id: SEC + '-tile-missions', label: 'Missions done', value: mDone + ' of ' + mTotal }),
       ui.tile({ id: SEC + '-tile-stars', label: 'Stars', value: stars + ' of ' + 3 * mTotal }),
-    ], { id: SEC + '-tiles' }));
+    ], { id: SEC + '-tiles' });
+    tiles.hidden = !(opened || mDone || stars);        // the four figures are zero or fixed until the first set-up is opened
+    wrap.appendChild(tiles);
     // start here (a newcomer) or carry on (someone who has been here)
     let start;
     if (!first) start = ui.callout('note', 'No part of the lab is in this build yet. The path below shows what is planned.', { title: 'Being built' });
@@ -370,9 +389,9 @@
           h('h3', { class: 'mrphys-step-t' }, h('a', { href: '#' + SEC + '-' + p.id, id: SEC + '-ov-' + p.id + '-link' }, h('span', { class: 'sr', text: 'Part ' + num + ': ' }), p.title)),
           p.blurb ? h('p', { class: 'mrphys-step-b', text: p.blurb }) : null,
           h('div', { class: 'mrphys-step-meta' },
-            h('span', { class: 'mrphys-step-m', id: SEC + '-ov-' + p.id + '-setups' }, bar, ' Set-ups opened: ' + nSeen + ' of ' + p.presets.length),
-            h('span', { class: 'mrphys-step-m', id: SEC + '-ov-' + p.id + '-missions' }, ms.length ? [ui.stars(nStars, { max: 3 * ms.length, size: 13 }), ' Missions done: ' + done + ' of ' + ms.length] : 'No missions yet')),
-          p.presets.length ? h('div', { class: 'mrphys-step-sets' }, p.presets.map(q => h('a', { class: 'ui-chip' + (seen[q.id] ? ' is-seen' : ''), href: '#' + SEC + '-' + q.id, 'data-preset': q.id, id: SEC + '-ov-set-' + q.id, text: q.title }))) : null)));
+            h('span', { class: 'mrphys-step-m', id: SEC + '-ov-' + p.id + '-setups' }, 'Set-ups opened: ' + nSeen + ' of ' + p.presets.length),
+            h('span', { class: 'mrphys-step-m', id: SEC + '-ov-' + p.id + '-missions' }, ms.length ? 'Missions done: ' + done + ' of ' + ms.length + ', stars ' + nStars + ' of ' + 3 * ms.length : 'No missions yet')),
+          p.presets.length ? h('div', { class: 'mrphys-step-sets' }, p.presets.slice(0, 2).map(q => h('a', { class: 'ui-chip' + (seen[q.id] ? ' is-seen' : ''), href: '#' + SEC + '-' + q.id, 'data-preset': q.id, id: SEC + '-ov-set-' + q.id, text: q.title }))) : null)));
     }
     wrap.appendChild(ol);
     // reading and the related pages elsewhere in the program
@@ -687,18 +706,19 @@
 
   // ================================================================ styles (classes prefixed mrphys-; tissue colour tokens --mrp-*)
   BL.addStyle(SEC, ':root{--mrp-wm:#e9e1cc;--mrp-gm:#a196b8;--mrp-csf:#4f9fe0;--mrp-fat:#f0bf4c;--mrp-muscle:#c9583f;--mrp-lesion:#df5fbf;--mrp-bone:#8b9196;--mrp-fill:#6cc4c4;--mrp-feature:#3a4446;--mrp-air:#05080a}' +
-    '.mrphys-tabs{margin:0 0 var(--sp-4,16px)}.mrphys-tabs .tabs{margin:0}' +
-    '.mrphys-ov{display:flex;flex-direction:column;gap:var(--sp-5,24px)}.mrphys-ov-head .wb-title{margin:0}.mrphys-lead{max-width:84ch;color:var(--ink-2);margin:var(--sp-2,8px) 0 0}' +
-    '.mrphys-start{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-4,16px);padding:var(--sp-4,16px);border:1px solid var(--line);border-radius:var(--r,10px);background:var(--tint)}' +
+    '.mrphys-tabs{margin:0 0 var(--sp-4,16px)}.mrphys-tabs .tabs{margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}.mrphys-tabs [role=tab]{flex:none;white-space:nowrap}' +
+    '.mrphys-ov{display:flex;flex-direction:column;gap:var(--sp-5,24px)}.mrphys-ov-head .wb-title{margin:0}.mrphys-lead{max-width:68ch;color:var(--ink-2);margin:var(--sp-2,8px) 0 0}' +
+    '.mrphys-start{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3,12px) var(--sp-5,24px);padding:var(--sp-4,16px) 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.mrphys-start .btn{min-height:44px;padding-inline:28px}' +
     '.mrphys-start-text{flex:1 1 260px;min-width:0}.mrphys-start h3{margin:0 0 4px;font-size:var(--t-l,16px)}.mrphys-start p{margin:0;color:var(--ink-2)}' +
     '.mrphys-path{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-3,12px);grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}' +
-    '.mrphys-step{display:flex;gap:var(--sp-3,12px);padding:var(--sp-3,12px) var(--sp-4,16px);border:1px solid var(--line);border-radius:var(--r,10px);background:var(--surface);min-width:0}' +
-    '.mrphys-step.is-missing{background:var(--surface-2);color:var(--ink-3)}.mrphys-step.is-seen{border-color:var(--accent)}' +
+    '.mrphys-step{display:flex;gap:var(--sp-3,12px);padding:var(--sp-3,12px) 0;border-top:1px solid var(--line);min-width:0}' +
+    '.mrphys-step.is-missing{color:var(--ink-3)}' +
     '.mrphys-step-n{flex:0 0 32px;height:32px;border-radius:50%;display:grid;place-items:center;font-family:var(--font-m);font-size:var(--t-m,14px);border:1px solid var(--line-2);color:var(--ink-2)}' +
     '.mrphys-step.is-seen .mrphys-step-n{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}' +
     '.mrphys-step-body{flex:1;min-width:0}.mrphys-step-t{margin:2px 0 4px;font-size:var(--t-l,16px)}.mrphys-step-b{margin:0 0 6px;color:var(--ink-2);font-size:var(--t-s,13px)}' +
     '.mrphys-step-meta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:var(--t-xs,12px);color:var(--ink-3);align-items:center}.mrphys-step-m{display:inline-flex;align-items:center;gap:6px}.mrphys-step-m .bar{width:48px}' +
     '.mrphys-step-sets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mrphys-step-sets .ui-chip.is-seen{border-color:var(--accent)}' +
+    '.mrphys-ov{gap:var(--sp-6,32px)}.mrphys-ov [hidden]{display:none!important}.mrphys-ov .ui-tiles{gap:var(--sp-2,8px) var(--sp-6,32px);padding:var(--sp-3,12px) 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.mrphys-ov .ui-tile{background:none;border:0;border-radius:0;padding:0}.mrphys-ov .ui-tile::before{display:none}.mrphys-ov-grid .panel{background:none;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}' +
     '.mrphys-ref{font-size:var(--t-s,13px)}.mrphys-note{color:var(--ink-3);font-size:var(--t-xs,12px)}.mrphys-also{margin:0;padding-left:18px}' +
     '.mrphys-pn{display:flex;flex-wrap:wrap;gap:var(--sp-2,8px);align-items:center;margin-top:var(--sp-5,24px)}.mrphys-pn .sep{flex:1}' +
     '.mrphys-pic{background:var(--screen);border-radius:var(--r-s,6px);min-width:0}.mrphys-pic canvas{display:block;width:100%}' +

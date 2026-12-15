@@ -466,3 +466,109 @@
     return bench.on('scene', render);
   };
 })();
+
+// ---------- calm interface, stage 2: shared page furniture for the simulator pages of the second group
+// (kept in this base file so a page works whichever plug-in files are loaded)
+// For the simulator pages of the second group (x-ray, planning, protection, radiobiology, brachytherapy and so on).
+// What every one of those pages shares, so each file needs only a line or two:
+//   BL.calmL2.setup(wb, { stageless })   marks the page (class calm2: regions split by hairlines, not boxes); on a page that has dropped
+//                                        its picture area the Missions button moves into the page head, so no idle missions line is shown
+//   BL.calmL2.hint(wb, id, text)         "Try this: ..." as the one quiet line under the stage (wb.hint), keeping the old id
+//   BL.calmL2.line(id)                   the same line for a page with no stage: an element for under the tabs; el.say(text) sets or hides it
+//   BL.calmL2.menu(wb, prefix, items)    a "More" menu at the right-hand end of the stage toolbar (or the head, when there is no stage)
+// Nothing here touches a model or a drawing; it only restyles and re-homes page furniture.
+(function () {
+  'use strict';
+  const BL = window.BL, h = BL.h;
+  const CSS = [
+    // regions: hairlines and space, not boxes
+    '.calm2 .wb-stage.surface{background:transparent;border:0;border-radius:0;box-shadow:none}',
+    '.calm2 .wb-stage.surface .wb-toolbar{background:transparent;border-radius:0;padding-inline:0;border-bottom:1px solid var(--line)}',
+    '.calm2 .wb-stage.surface .wb-stage-body{padding:var(--sp-3) 0}',
+    '.calm2 .tbl th{background:transparent}',
+    '.calm2 .ui-predict{border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:var(--sp-3) 0}',
+    '.calm2 .ui-predict:not([data-state="open"]) .ui-numbox{background:transparent}',
+    '.calm2 :is(.card,.panel):not(.ui-panel):not(.wb-stage){background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}',
+    '.calm2 .card.pad{padding:var(--sp-3) 0}',
+    '.calm2 .panel:not(.ui-panel)>header{padding-inline:0}',
+    '.calm2 .panel:not(.ui-panel)>.body{padding-inline:0}',
+    '.calm2 :is(.card,.panel,.wb-rail,.ui-disc-body) .ui-tile,.calm2 .wb-rail .ui-tile{background:transparent;border-radius:0;padding-inline:0}',
+    '.calm2 :is(.card,.panel,.wb-rail,.ui-disc-body) .ui-tiles.dense .ui-tile{background:transparent;border-radius:0;border-bottom:1px solid var(--line)}',
+    '.calm2 .wb-eyebrow.has-tool{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}',
+    '.calm2 .wb-eyebrow .btn.ms-tool{margin-block:-9px;text-transform:none;letter-spacing:0}',
+    '.calm2 .wb-head-actions .ui-field{flex-direction:row;align-items:center;gap:var(--sp-2)}',
+    '.calm2 .wb-head-actions .btn.ms-tool{font-size:var(--t-s)}',
+    '.calm2 .wb-head-actions .btn.ms-tool .btn-label{font-family:var(--font-m);font-weight:500;letter-spacing:0}',
+    '.calm2 .calm2-try{margin:var(--sp-2) 0 var(--sp-3)}',
+    '.calm2 .wb-panels>.calm2-try{grid-column:1/-1}',
+  ].join('\n');
+
+  const api = {
+    setup(wb, o) {
+      o = o || {};
+      if (!wb || !wb.root) return wb;
+      BL.addStyle('calm_l2', CSS);
+      wb.root.classList.add('calm2');
+      if (o.stageless) api.missionsToHead(wb);
+      return wb;
+    },
+    // a page with no picture area has no toolbar, so its Missions button goes beside the title (the workbench would otherwise show the idle line)
+    missionsToHead(wb) {
+      try {
+        const b = wb.dock && wb.dock.button, row = wb.head && wb.head.querySelector('.wb-title-row'), eb = wb.head && wb.head.querySelector('.wb-eyebrow');
+        if (!b) return;
+        if (eb) { eb.classList.add('has-tool'); eb.appendChild(b); return; }
+        if (!row) return;
+        let act = row.querySelector('.wb-head-actions');
+        if (!act) { act = h('div', { class: 'wb-head-actions' }); row.appendChild(act); }
+        act.appendChild(b);
+      } catch (e) { console.error(e); }
+    },
+    // for a hand-built page head: the purpose clamped to one line with "Show more", as the workbench does
+    purposeRow(id, text) {
+      const ui = BL.ui, p = h('p', { class: 'wb-purpose is-clamped', id: id, text: text });
+      const label = h('span', { text: 'Show more' });
+      const more = h('button', { type: 'button', class: 'wb-more', id: id + '-more', 'aria-expanded': 'false', 'aria-controls': id, hidden: true }, label, ui.icon('chevron-down', { size: 14 }));
+      more.addEventListener('click', () => { const on = more.getAttribute('aria-expanded') !== 'true'; more.setAttribute('aria-expanded', String(on)); p.classList.toggle('is-clamped', !on); label.textContent = on ? 'Show less' : 'Show more'; });
+      const check = () => { if (more.getAttribute('aria-expanded') !== 'true' && p.isConnected) more.hidden = !(p.scrollHeight > p.clientHeight + 2); };
+      let frame = 0;
+      try { if (window.ResizeObserver) new ResizeObserver(() => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; check(); }); }).observe(p); } catch (e) { /* the text is still there */ }
+      try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(check); } catch (e) { /* ignore */ }
+      return h('div', { class: 'wb-purpose-row' }, p, more);
+    },
+    hint(wb, id, text) {
+      try {
+        if (wb && typeof wb.hint === 'function' && !text) { wb.hint(null); return null; }
+        if (wb && typeof wb.hint === 'function') { const q = wb.hint('Try this: ' + text); if (q) { if (id) q.id = id; return q; } }
+      } catch (e) { /* the page works without its hint */ }
+      return null;
+    },
+    // the same line placed in the hint slot of an existing workbench root (when the workbench object is not at hand)
+    hintIn(rootEl, id, text) {
+      const slot = rootEl && rootEl.querySelector('.wb-hint-slot');
+      if (!slot || !text) return null;
+      BL.clear(slot);
+      const el = BL.ui.hint('Try this: ' + text, { id: id });
+      slot.appendChild(el);
+      return el;
+    },
+    line(id) {
+      const el = BL.ui.hint('', { id: id, class: 'calm2-try' });
+      el.say = t => { el.set(t ? 'Try this: ' + t : null); el.hidden = !t; return el; };
+      el.hidden = true;
+      return el;
+    },
+    // items: [{ id, label, onSelect }]; the button is a quiet "more" button with an accessible name
+    menu(wb, prefix, items, o) {
+      o = o || {};
+      const ux = BL.ui;
+      const btn = ux.button({ id: prefix + '-more', icon: 'more', kind: 'quiet', size: 'small', title: 'More', ariaLabel: o.label || 'More actions' });
+      ux.menu(btn, { id: prefix + '-more-menu', label: 'More actions', items: items });
+      const end = wb.toolbar && wb.toolbar.querySelector('.wb-toolbar-end');
+      if (end && wb.toolbar.isConnected !== false && wb.stageEl && wb.stageEl.parentNode) end.insertBefore(btn, end.firstChild);
+      else { const row = wb.head && wb.head.querySelector('.wb-title-row'); if (row) { let act = row.querySelector('.wb-head-actions'); if (!act) { act = h('div', { class: 'wb-head-actions' }); row.appendChild(act); } act.appendChild(btn); } }
+      return btn;
+    },
+  };
+  BL.calmL2 = api;
+})();
