@@ -723,6 +723,7 @@
     for (const k of Object.keys(V.charts)) V.charts[k].destroy();
     if (V.stI) V.stI.destroy(); if (V.stS) V.stS.destroy();
     if (V.vol3d) { try { V.vol3d.destroy(); } catch (e) { /* gone */ } }
+    if (V.room3d) { try { V.room3d.destroy(); } catch (e) { /* gone */ } }
     V = null;
   }
   function usePreset(id, quiet) {
@@ -783,6 +784,7 @@
     V.charts.prof = new BL.Chart(V.profBox, { aspect: 0.36, maxH: 240, minH: 150 });
     buildViewRail(); buildScanRail(); renderTop(); renderTab(); fitWorld();
     V.vol3d = null; try { V.vol3d = vol3dMount(wb); } catch (e) { console.error(e); V.vol3d = null; }
+    V.room3d = null; try { V.room3d = room3dMount(wb); } catch (e) { console.error(e); V.room3d = null; }
   }
   function syncView() {
     const st = V.st, c = V.cv; if (!c) return;
@@ -1359,6 +1361,194 @@
     apply();
     return M;
   }
+  // ====================================================================================================================
+  // The scanner room in 3D (own panel, after "The phantom in 3D"): a generic CT scanner, schematic, built from the kit's own
+  // shapes, with no manufacturer's look. It draws geometry and states the page's own numbers (the phantom, the slice thickness, the
+  // scan field, the tube potential); it computes nothing that the scan scores. The page's scan model traces parallel rays, so the
+  // fan is the geometry of a clinical scanner, drawn as light; the tube turns once over a scan, following the projection the page
+  // is acquiring (read from the running job, never written to it), and stays still with reduced motion.
+  // Axes: x to the right and y up as seen from the foot of the couch (the axial image's own), z along the couch, towards its foot.
+  // ====================================================================================================================
+  const ROOM = { floor: -100, bore: 35, outer: 92, half: 30, gap: 6, src: 57, sid: 97, rotIn: 38, rotOut: 86, plane: 37, len: 100, zc: 20, couchW: 46, exag: 4, rest: 20 };
+  const roomOutline = (id, metal) => { const s = phantom(id, { metal: metal }).shapes[0]; return { a: s.a, b: s.b }; };
+  const roomMotion = c => (c.mode === 'turning' ? 'turning with the scan: projection ' + c.view + ' of ' + c.nproj : c.mode === 'still' ? 'scanning (projection ' + c.view + ' of ' + c.nproj + '); not animated, because motion is reduced' : c.mode === 'done' ? 'stopped after the last projection of ' + c.nproj : 'at rest, no scan running');
+  const room3dText = {
+    fanHalf: sfov => Math.asin(Math.min(0.95, sfov / 2 / ROOM.src)) * 180 / Math.PI,
+    angle: (view, n) => (n > 0 ? 360 * Math.max(0, Math.min(view, n)) / n : 0),
+    outline: roomOutline,
+    drawn: slice => ROOM.exag * slice / 10,                                         // cm: the slice as drawn, exaggerated so that it shows
+    gantry: () => 'bore ' + fmt.fix(2 * ROOM.bore, 0) + ' cm across, housing ' + fmt.fix(2 * ROOM.outer, 0) + ' cm across and ' + fmt.fix(2 * ROOM.half + 2 * ROOM.gap, 0) + ' cm deep, split in two, the front half drawn clear so the turning part shows (typical sizes)',
+    tube: c => 'x-ray tube at ' + fmt.fix(c.angle, 0) + '° (0° is straight above the patient, clockwise seen from the foot of the couch), ' + fmt.fix(ROOM.src, 0) + ' cm from the isocentre, ' + fmt.fix(c.kvp, 0) + ' kV; ' + roomMotion(c),
+    detector: c => 'arc of detector modules opposite the tube, ' + fmt.fix(ROOM.sid, 0) + ' cm from it, wide enough for the fan of ±' + fmt.fix(room3dText.fanHalf(c.sfov), 1) + '°',
+    fan: c => 'fan of ±' + fmt.fix(room3dText.fanHalf(c.sfov), 1) + '° from the tube to the detector, drawn as light (x-rays are invisible); the page’s model traces parallel rays',
+    scanplane: c => 'slice thickness ' + f1v(c.slice) + ' mm (drawn ' + ROOM.exag + ' times thicker so that it shows), centred at z 0 cm, the scan position',
+    sfov: c => 'diameter ' + f1v(c.sfov) + ' cm: the scan field of view set on this page',
+    couch: c => 'top ' + fmt.fix(ROOM.couchW, 0) + ' cm wide, raised to put the phantom’s centre on the isocentre (its surface ' + fmt.fix(c.b, 1) + ' cm below it)',
+    phantom: c => c.phantom + ', drawn as an elliptic cylinder ' + f1v(2 * c.a) + ' × ' + f1v(2 * c.b) + ' cm and ' + fmt.fix(ROOM.len, 0) + ' cm long (the model scans one slice of it)',
+    lasers: () => 'on: three planes through the isocentre, as lines on the couch and the phantom; the axial one marks the scan plane'
+  };
+  function room3dMount(wb) {
+    const G = BL.gl, st = V.st, m = G && G.m4, g = G && G.geo, D2R = Math.PI / 180, R = ROOM;
+    const bar = h('div', { class: 'wb-toolbar ctroom-bar', role: 'toolbar', 'aria-label': 'Scanner room tools' }), box = h('div', { class: 'ctroom-stage screen', id: 'ct-room-stage' }, bar);
+    const foot = h('div', { class: 'wb-stage-foot', id: 'ct-room-foot' }, h('span', { text: 'Generic CT scanner, schematic: not any manufacturer’s machine. Sizes are typical, in centimetres.' }));
+    const panel = U.panel('The scanner room in 3D', [box, h('p', { class: 'small dim', id: 'ct-room-note', text: 'A generic scanner drawn for this page. The front half of the gantry is drawn clear, as in a cut-away, so that the turning tube and detector show; the amber disc is the scanned slice, drawn four times thicker than its thickness in the rail so that it can be seen, and the glowing wedge is the fan of x-rays, drawn as light. The scan model on this page traces parallel rays; the fan is the geometry of a clinical scanner. While the page acquires its projections the tube turns once round the bore, and it stays still if motion is reduced. The phantom is drawn as a long elliptic cylinder of the outline the page uses; the model scans one slice of it.' })], { id: 'ct-room', span: 'all', help: 'The room shows where the parts of a CT scanner are and which of them the page’s numbers describe: the slice thickness, the scan field of view and the phantom. Nothing here changes the scan.' });
+    const anchor = V.vol3d && V.vol3d.el && V.vol3d.el.parentNode ? V.vol3d.el : V.noteBox;
+    anchor.parentNode.insertBefore(panel, anchor.nextSibling);
+    const v = G && G.view(box, { id: 'ct-room-view', aspect: 0.6, minH: 280, maxH: 560, radius: 330, dprMax: 1.5,
+      camera: { target: [0, -10, 20], dist: 392, yaw: 48, pitch: 15, fov: 34, minDist: 50, maxDist: 900, minPitch: -5, maxPitch: 89 },
+      shadows: { center: [0, -40, 20], radius: 240, dir: [0.18, 1, 0.32] }, fog: [470, 1250, 0.5], label: 'The CT scanner room in 3D', vignette: 0.3 });
+    box.appendChild(foot);
+    const M = { v: v, el: panel, angle: R.rest, mode: 'rest', view: 0, nproj: 0, N: {}, L: {}, key: '', gkey: '', a: 0, b: 0 };
+    BL.addStyle('ctroom', '.ctroom-stage{position:relative;min-width:0}.ctroom-bar{min-height:44px}');
+    if (!v) { box.insertBefore(BL.gl ? BL.gl.note('This browser does not offer WebGL 2, so there is no 3D room; the image above is the scan.', { id: 'ct-room-nogl' }) : h('p', { text: '3D room not available.' }), foot); bar.hidden = true; }
+    const N = M.N, L = M.L, reduced = () => (U.reduced ? U.reduced() : !!V.still);
+    const ctx = () => { const s = V.st, j = V.job && V.job.pj; return { phantom: PH[s.phantom] ? PH[s.phantom].name : s.phantom, a: M.a, b: M.b, slice: s.slice, sfov: s.sfov, kvp: s.kvp, angle: M.angle, mode: M.mode, view: M.mode === 'done' ? M.nproj : M.view, nproj: M.nproj || (j ? j.nproj : 0) }; };
+    const rotPart = k => k === 'tube' || k === 'coll' || k === 'det' || k === 'fan';
+    const PK = { gantry: { id: 'gantry', name: 'Gantry' }, tube: { id: 'tube', name: 'X-ray tube' }, detector: { id: 'detector', name: 'Detector' }, couch: { id: 'couch', name: 'Couch' }, phantom: { id: 'phantom', name: 'Phantom' },
+        fan: { id: 'fan', name: 'Fan of x-rays', weak: true }, scanplane: { id: 'scanplane', name: 'Scan plane', weak: true }, sfov: { id: 'sfov', name: 'Scan field of view', weak: true } };
+    if (v) {
+      const hw = { spec: [0.32, 46], rim: 0.16, lasers: false }, F = R.floor;
+      const mk = (key, geom, mat, pk) => { N[key] = v.mesh(geom, Object.assign({}, hw, mat, pk ? { pick: pk } : {})); return N[key]; };
+      const arc = (cx, cy, r, a0, a1, n) => { const o = []; for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * D2R; o.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return o; };
+      const front = geom => g.merge([[geom, m.chain(m.T(0, 0, R.gap), m.RX(Math.PI / 2))]]), back = geom => g.merge([[geom, m.chain(m.T(0, 0, -R.gap), m.RX(-Math.PI / 2))]]);
+      const both = geom => g.merge([[geom, m.chain(m.T(0, 0, R.gap), m.RX(Math.PI / 2))], [geom, m.chain(m.T(0, 0, -R.gap), m.RX(-Math.PI / 2))]]);
+      // the room: floor (with the kit's grid), the wall behind the gantry and the wall to the left; the lasers fall on them
+      mk('floor', g.plane(1100, 1100, 1, 1), { color: '#161e2a', grid: [50, 0.34], spec: [0.12, 16], rim: 0, cast: false, lasers: true }).setM(m.T(0, F, 0));
+      mk('wallB', g.plane(1100, 380, 1, 1), { color: '#1b2533', spec: [0.04, 8], rim: 0, cast: false }).setM(m.chain(m.T(0, F + 190, -300), m.RX(Math.PI / 2)));
+      mk('wallL', g.plane(380, 1100, 1, 1), { color: '#19222f', spec: [0.04, 8], rim: 0, cast: false }).setM(m.chain(m.T(-380, F + 190, 0), m.RZ(-Math.PI / 2)));
+      // the gantry: two rounded rings with a gap between them, a plinth, a darker bore liner and a recessed ring on each front
+      const c = 7, Ri = R.bore, Ro = R.outer, d = R.half;
+      const housing = g.lathe([[Ri, 0]].concat(arc(Ro - c, c, c, -90, 0, 6), arc(Ro - c, d - c, c, 0, 90, 6), [[Ri + 16, d], [Ri + 16, d - 1.5], [Ri + 5, d - 1.5], [Ri, d - 5]]), 96);
+      // the back half is solid; the front half is clear, as in a cut-away drawing, so that the turning parts show through it
+      mk('housing', back(housing), { color: '#cfd4da' }, PK.gantry);
+      mk('housingF', front(housing), { color: '#cfd4da', alpha: 0.26, cull: false, cast: false, rim: 0.3, spec: [0.4, 40], order: 2 }, PK.gantry);
+      mk('liner', both(g.lathe([[Ri, d - 5], [Ri, 0]], 96)), { color: '#9aa2ac', spec: [0.2, 20] }, PK.gantry);
+      mk('trim', both(g.lathe([[Ri + 15.8, d - 1.45], [Ri + 5.2, d - 1.45]], 96)), { color: '#434a55', spec: [0.1, 10] }, PK.gantry);
+      mk('plinth', g.roundBox(150, 14, 76, 4, 4), { color: '#b3bac3' }, PK.gantry).setM(m.T(0, F + 7, 0));
+      // the turning frame: a clear plate (so that the tube and the detector show through) with a rim at each edge
+      mk('rotor', g.lathe([[R.rotIn, -2.5], [R.rotOut, -2.5], [R.rotOut, 2.5], [R.rotIn, 2.5], [R.rotIn, -2.5]], 96), { color: '#b8bfc9', alpha: 0.3, cull: false, cast: false, rim: 0, spec: [0.1, 10] }, PK.gantry).setM(m.RX(Math.PI / 2));
+      mk('rotorRim', g.merge([[g.torus(R.rotOut, 1.1, 96, 8), m.RX(Math.PI / 2)], [g.torus(R.rotIn, 0.9, 96, 8), m.RX(Math.PI / 2)]]), { color: '#8e96a1' }, PK.gantry);
+      // the turning parts, drawn with the tube straight above the isocentre: the tube, its slit, the detector arc and the fan
+      mk('tube', g.merge([[g.roundBox(17, 20, 11, 4, 4), m.T(0, 69, 0)]]), { color: '#d6dade' }, PK.tube);
+      mk('coll', g.merge([[g.roundBox(11, 5, 8, 1.5, 4), m.T(0, 56, 0)]]), { color: '#434a55' }, PK.tube);
+      mk('det', g.roundBox(4, 6, 8, 1.2, 4), { color: '#4d5560', spec: [0.25, 30] }, PK.detector);
+      mk('fan', g.roundBox(1, 1, 1, 0.2, 2), { mode: 'glow', color: '--lamp', alpha: 0.9, cast: false, spec: [0, 1] }, PK.fan);
+      // the scan plane: a thin amber disc (and two outlines) at the scan position, and the scan field's circle
+      mk('plane', g.roundBox(1, 1, 1, 0.2, 2), { color: '--lamp', alpha: 0.18, emit: '--lamp', emitK: 0.25, cast: false, cull: false, rim: 0, spec: [0, 1] }, PK.scanplane);
+      // the couch and the phantom (rebuilt when the phantom's outline changes)
+      mk('top', g.box(1, 1, 1), { color: '#343b46', spec: [0.5, 70], lasers: true, rim: 0.1 }, PK.couch);
+      mk('carriage', g.box(1, 1, 1), { color: '#cfd4da' }, PK.couch);
+      mk('column', g.box(1, 1, 1), { color: '#a7aeb7' }, PK.couch);
+      mk('base', g.roundBox(64, 14, 92, 6, 4), { color: '#c3c8ce' }, PK.couch).setM(m.T(0, F + 7, 105));
+      mk('phantom', g.box(1, 1, 1), { color: '#8fbbe8', alpha: 0.5, spec: [0.9, 90], rim: 0.55, lasers: true, cast: false, order: 1 }, PK.phantom);
+      N.iso = v.points(G.pts().add([0, 0, 0], [1, 1, 1], 0.95, 9).done(), { depthTest: false });
+      // labels: [anchor, options]; the tube's and the detector's follow the turn
+      const lab = (key, text, p, o) => { L[key] = v.label(text, p, o); L[key].anchor = p; };
+      lab('gantry', 'Gantry', [-R.outer * 0.62, R.outer * 0.62, R.gap + R.half], { align: 'right', dx: -4, priority: 4 });
+      lab('tube', 'X-ray tube', [0, 84, 0], { priority: 4 });
+      lab('detector', 'Detector', [0, -R.sid + R.src - 8, 0], { priority: 3 });
+      lab('couch', 'Couch', [R.couchW / 2 + 2, -30, 150], { align: 'left', dx: 6, priority: 4 });
+      lab('phantom', 'Phantom', [-14, 0, 38], { align: 'right', dx: -6, priority: 3 });
+      lab('plane', 'Scanned slice', [R.plane * 0.7, R.plane * 0.7, 0], { class: 'lamp', align: 'left', dx: 8, priority: 5 });
+      lab('iso', 'Isocentre', [0, 0, 0], { class: 'lamp', align: 'left', dx: 12, dy: 18, priority: 6 });
+      lab('lasers', 'Lasers', [-70, F, 0], { class: 'dim', align: 'right', dx: -8, priority: 1 });
+    }
+    // what depends on the phantom's outline (the couch rises to put its centre on the isocentre) and on the page's slice and field
+    function place() {
+      const s = V.st, o = roomOutline(s.phantom, s.metal), a = o.a, b = o.b, F = R.floor;
+      if (a !== M.a || b !== M.b || !M.placed) {
+        M.a = a; M.b = b; M.placed = true;
+        N.phantom.setData(g.merge([[g.cylinder(1, 1, R.len, 72), m.chain(m.T(0, 0, R.zc), m.S(a, b, 1), m.RX(Math.PI / 2))]]));
+        const top = -b, yc = top - 2, slabTop = top - 4, colTop = slabTop - 9, colBot = F + 14;
+        N.top.setData(g.merge([[g.roundBox(R.couchW, 4, 215, 1.8, 4), m.T(0, yc, 40)]]));
+        N.carriage.setData(g.merge([[g.roundBox(40, 9, 96, 3, 4), m.T(0, slabTop - 4.5, 105)]]));
+        N.column.setData(g.merge([[g.roundBox(24, colTop - colBot, 28, 5, 4), m.T(0, (colTop + colBot) / 2, 105)]]));
+        L.couch.move([R.couchW / 2 + 2, top - 30, 150]); L.couch.anchor = [R.couchW / 2 + 2, top - 30, 150];
+        L.phantom.move([-a * 0.55, b * 0.2, 38]);
+      }
+      const gk = s.sfov + '|' + s.slice;
+      if (gk !== M.gkey) {
+        M.gkey = gk;
+        const half = room3dText.fanHalf(s.sfov), t = room3dText.drawn(s.slice), Rd = R.plane, K = 28, P = [], pos = [], nrm = [], idx = [];
+        // the detector arc: modules every 3° on a circle round the tube, covering the fan and a little more
+        const step = 3, n = Math.ceil((half + 2) / step), parts = [];
+        for (let i = -n; i <= n; i++) { const f = i * step * D2R; parts.push([g.roundBox(R.sid * step * D2R - 0.35, 6, 8, 1.2, 4), m.chain(m.T(R.sid * Math.sin(f), R.src - R.sid * Math.cos(f), 0), m.RZ(f))]); }
+        N.det.setData(g.merge(parts));
+        // the fan: a wedge (two sheets, the arc face and the two sides) from the focal spot to the detector, 0.6 of the slice thick
+        for (let i = 0; i <= K; i++) { const f = (-half + 2 * half * i / K) * D2R; P.push([R.sid * Math.sin(f), R.src - R.sid * Math.cos(f), Math.sin(f), -Math.cos(f)]); }
+        const z = 0.3 * t, vx = (p, zz, nx, ny, nz) => { pos.push(p[0], p[1], zz); nrm.push(nx, ny, nz); return pos.length / 3 - 1; };
+        for (const sg of [1, -1]) { const a0 = vx([0, R.src], sg * z, 0, 0, sg), ids = P.map(p => vx(p, sg * z, 0, 0, sg)); for (let i = 0; i < K; i++) idx.push(a0, ids[i], ids[i + 1]); }
+        for (let i = 0; i < K; i++) { const a1 = vx(P[i], z, P[i][2], P[i][3], 0), b1 = vx(P[i + 1], z, P[i + 1][2], P[i + 1][3], 0), b2 = vx(P[i + 1], -z, P[i + 1][2], P[i + 1][3], 0), a2 = vx(P[i], -z, P[i][2], P[i][3], 0); idx.push(a1, b1, b2, a1, b2, a2); }
+        for (const e of [P[0], P[K]]) { const ex = e[0], ey = e[1] - R.src, l = Math.hypot(ex, ey) || 1; let nx = ey / l, ny = -ex / l; if (nx * (e === P[0] ? 1 : -1) > 0) { nx = -nx; ny = -ny; }
+          const q = [vx([0, R.src], z, nx, ny, 0), vx(e, z, nx, ny, 0), vx(e, -z, nx, ny, 0), vx([0, R.src], -z, nx, ny, 0)]; idx.push(q[0], q[1], q[2], q[0], q[2], q[3]); }
+        N.fan.setData(g.fixWinding({ pos: new Float32Array(pos), nrm: new Float32Array(nrm), uv: new Float32Array(pos.length / 3 * 2), idx: new Uint32Array(idx) }));
+        // the scan plane: the disc and its two outlines, and the scan field's circle (dashed)
+        N.plane.setData(g.merge([[g.cylinder(Rd, Rd, t, 96), m.RX(Math.PI / 2)]]));
+        const ring = (r, zz) => { const o = []; for (let i = 0; i < 96; i++) o.push([r * Math.cos(2 * Math.PI * i / 96), r * Math.sin(2 * Math.PI * i / 96), zz]); return o; };
+        const sp = G.segs(), lamp = G.col('--lamp'); for (const zz of [-t / 2, t / 2]) sp.path(ring(Rd, zz), lamp, 0.95, 1.6, true);
+        if (N.planeL) N.planeL.setData(sp.done()); else N.planeL = v.lines(sp.done(), { pick: PK.scanplane });
+        const sf = G.segs(); sf.path(ring(s.sfov / 2, 0), G.col('--lightfield'), 0.9, 1.5, true);
+        if (N.sfovL) N.sfovL.setData(sf.done()); else N.sfovL = v.lines(sf.done(), { dash: [2, 1.4], pick: PK.sfov });
+      }
+    }
+    // the turn: the tube, its slit, the detector and the fan share one matrix; the fan's glow falls off from the focal spot
+    function turn(angle) {
+      M.angle = ((angle % 360) + 360) % 360;
+      const Rm = m.RZ(-M.angle * D2R);
+      for (const k of ['tube', 'coll', 'det', 'fan']) N[k].setM(Rm);
+      N.fan.set({ glow: m.apply(Rm, [0, R.src, 0]).concat([95]) });
+      for (const k of ['tube', 'detector']) L[k].move(m.apply(Rm, L[k].anchor));
+    }
+    const jobOn = () => !!(V && V.job && V.job.stage === 'project' && V.job.pj);
+    function follow() {
+      if (!v || M.stop || !jobOn()) return;
+      if (reduced()) { M.mode = 'still'; M.view = V.job.pj.view; M.nproj = V.job.pj.nproj; return; }
+      M.mode = 'turning'; M.nproj = V.job.pj.nproj; M.view = V.job.pj.view; turn(room3dText.angle(M.view, M.nproj)); N.fan.set({ alpha: 1.6 });
+      M.stop = v.animate(() => {
+        if (!V || !jobOn()) { M.stop = null; M.mode = 'done'; N.fan.set({ alpha: 0.9 }); v.updateObjects(); return false; }
+        M.view = V.job.pj.view; M.nproj = V.job.pj.nproj; turn(room3dText.angle(M.view, M.nproj)); v.updateObjects(); return true;
+      });
+    }
+    function update() {
+      if (!v || !V) return;
+      place();
+      if (M.mode === 'still' && !jobOn()) M.mode = 'rest';
+      follow();
+      if (M.mode === 'rest' && !M.turned) { turn(R.rest); M.turned = true; }
+      v.setLasers({ iso: [0, 0, 0] });
+      const c = ctx();
+      v.setLabel('The CT scanner room in 3D, a generic scanner, schematic: gantry with a ' + fmt.fix(2 * R.bore, 0) + ' cm bore, couch, the ' + c.phantom.toLowerCase() + ' on it, the scanned slice ' + f1v(c.slice) + ' mm thick at the isocentre, scan field ' + f1v(c.sfov) + ' cm, tube at ' + fmt.fix(M.angle, 0) + ' degrees.');
+      v.updateObjects();
+    }
+    if (v) {
+      const T = room3dText;
+      const pos = id => { if (id === 'tube') return m.apply(m.RZ(-M.angle * D2R), [0, 69, 0]); if (id === 'detector') return m.apply(m.RZ(-M.angle * D2R), [0, R.src - R.sid, 0]); if (id === 'fan') return m.apply(m.RZ(-M.angle * D2R), [0, (R.src + (R.src - R.sid)) / 2, 0]); return null; };
+      const info = (id, name, state, extra) => v.objectInfo(id, Object.assign({ name: name, state: () => state(ctx()) }, extra || {}));
+      info('gantry', 'Gantry', T.gantry, { position: () => [0, 0, 0] });
+      info('tube', 'X-ray tube', T.tube, { position: () => pos('tube') });
+      info('detector', 'Detector', T.detector, { position: () => pos('detector') });
+      info('fan', 'Fan of x-rays', T.fan, { position: () => pos('fan') });
+      info('scanplane', 'Scan plane', T.scanplane, { position: () => [0, 0, 0] });
+      info('sfov', 'Scan field of view', T.sfov, { position: () => [0, 0, 0] });
+      info('couch', 'Couch', T.couch, { position: () => [0, -M.b - 2, 40] });
+      info('phantom', 'Phantom', T.phantom, { position: () => [0, 0, R.zc] });
+      info('lasers', 'Lasers', T.lasers, { virtual: true, position: () => [0, 0, 0], highlight: lv => { L.lasers.set('Lasers', lv ? 'lamp' : 'dim'); } });
+      v.presets(['front', 'side', 'top', { id: 'bore', label: 'Down the bore', sub: 'Along the couch, through the gantry', title: 'Look along the couch, through the bore, at the scan plane', camera: () => ({ target: [0, 0, 0], dist: 150, yaw: 4, pitch: 5 }) }]);
+      v.clipSource({ seconds: 9, fps: 30, file: 'ct-scanner-room', title: 'Record a turn round the room as a video and save it' });
+      v.enableObjects({ units: 'cm', axes: 'Positions are in centimetres from the isocentre, the centre of the scanned slice: x to the right and y up as seen from the foot of the couch (the axial image’s own axes), z along the couch, positive towards its foot and away from the gantry. The lasers are an effect on surfaces, so they are listed and not clicked.' });
+      for (const b of v.tools('ct-room', 'ct-scanner-room.png')) bar.appendChild(b);
+    }
+    // the page's other 3D view updates this one (the phantom, the scan field, the slice thickness), and a press on Scan starts a turn
+    const vm = V.vol3d;
+    if (vm && !vm.roomChained) { vm.roomChained = true; const u = vm.update; vm.update = function () { const r = u.apply(this, arguments); try { M.update(); } catch (e) { console.error(e); } return r; }; }
+    if (V.bScan) V.bScan.addEventListener('click', () => { M.t = setTimeout(() => { try { M.update(); } catch (e) { console.error(e); } }, 0); });
+    M.update = update; M.turn = turn;
+    M.destroy = () => { clearTimeout(M.t); clearTimeout(M.t0); if (M.stop) { M.stop(); M.stop = null; } if (v) v.destroy(); };
+    M.t0 = setTimeout(() => { try { M.update(); } catch (e) { console.error(e); } }, 0);      // the first scan starts after the page is built
+    update();
+    if (v) v.reset(false);
+    return M;
+  }
   if (BL.addMission) BL.addMission({ id: 'ct-tumour3d', section: 'ct', title: 'Find the lung tumour in 3D', level: 2, roles: ['romp', 'dimp'], preset: 'thorax',
     goal: 'In the 3D view of the thorax, use the window as a transfer function: clear the lung away so that the tumour stands out, and cut through it.',
     steps: ['Switch the 3D view to composite', 'Clear the lung with the window', 'Cut through the tumour'],
@@ -1367,7 +1557,7 @@
     stars: ['Tumour in view, lung cleared', 'With a soft-tissue window that keeps tissue grey, not white', 'Compared with a maximum intensity projection'] });
 
   BL.views.ct = { enter: enter, leave: leave };
-  BL.ct = { volume: volumeOf, tfOf: tfOf, vol3dText: vol3dText, VOL: VOL, project: project, reconstruct: reconstruct, hu: hu, scan: scan, projector: projector, reconstructor: reconstructor, applyNoise: applyNoise, spectrum: spectrum, expectedHU: expectedHU, red: red, density: density,
+  BL.ct = { volume: volumeOf, tfOf: tfOf, vol3dText: vol3dText, room3dText: room3dText, ROOM: ROOM, VOL: VOL, project: project, reconstruct: reconstruct, hu: hu, scan: scan, projector: projector, reconstructor: reconstructor, applyNoise: applyNoise, spectrum: spectrum, expectedHU: expectedHU, red: red, density: density,
     phantom: phantom, profile: profile, wire: wire, fitCurve: fitCurve, redOf: redOf, predictedCurve: predictedCurve, ctdi: ctdi, CTDI100: CTDI100, CTDI_REF: CTDI_REF, bowtie: bowtieT, MATERIALS: MDEF, KERNELS: KERNELS, PHANTOMS: PH, PRESETS: PRESETS, state: () => V,
     own: { image: ownImage, autoCentre: autoCentre, uniformity: uniformity, mtf: ownMtf, calibrate: calibrate, noiseMap: noiseMap, sample: samplePhantom, SAMPLE: SAMPLE, data: OWN, clear: clearOwn } };
 })();

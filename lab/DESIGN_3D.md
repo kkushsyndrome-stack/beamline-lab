@@ -251,17 +251,18 @@ Everything here is added to a view by `BL.gl.view` and is absent without WebGL 2
 
 ## 6. The views built on it
 
-Five views use the kit: the treatment room, the planning dose view, the CT volume, the proton tracks and the MR spins.
+Six views use the kit: the treatment room, the planning dose view, the CT volume, the CT scanner room, the proton tracks and the MR spins.
 
 | Section | View | Data shown |
 |---|---|---|
 | Treatment machines, view "3D room" (`#machines-room`, `-arc`, `-bev`) | generic C-arm linac, couch, phantom, lasers, light field, beam glow shaped by jaws or a generic 40-pair MLC fitted to the target, beam's-eye-view inset, collision check of boxes with a red warning, arc animation | geometry of this page (typical sizes); IEC 61217 scales as read by this program |
 | Planning system, panel "3D dose view" | isodose surfaces of the calculated dose (marching cubes), body and structures, beams, a slice plane that cuts the model away | the planning system's one slice, repeated over 16 cm along the couch and faded at the ends |
 | CT simulator, panel "The phantom in 3D" | MIP or composite ray marching; the window is the transfer function; cut planes; the scanned slice marked | the phantom's shapes at the CT numbers the scanner model predicts for each material (`expectedHU`) |
+| CT simulator, panel "The scanner room in 3D" (`#ct-room`, its own panel right after the volume's; `src/mods/ct.js`, `room3dMount`) | a generic CT scanner built from the kit's shapes: floor with the kit's grid, a split gantry (a rounded ring, its front half drawn clear as in a cut-away) with a 70 cm bore, a rotating frame carrying the tube and a detector arc, the couch (top, carriage, column, base), the page's phantom lying on it, an amber disc for the scanned slice, the scan field's circle, the fan of x-rays as a glowing wedge, the lasers | geometry and the page's own numbers only: the phantom (its first shape's outline), the slice thickness, the scan field of view, the tube potential, the projection being acquired; typical sizes, labelled schematic |
 | Proton and ion lab, tab "Tracks in 3D" (`#particles-tracks`) | the engine's tracks (protons and electrons glowing, photons dashed), replay in the engine's order, depth fade, relief of the energy deposited | `W.trace` of the engine for the first histories; `W.edep` of many more |
 | MR physics lab, part "Spins and signal" (`#mrphys-spins`, `#mrphys-spins-3d`; `src/mods/mrphys_spins.js`, `make3d` and `update3d`) | the fan of isochromats as lines from the origin with dots at their tips, the net magnetisation as an amber arrow with its label, the path of its tip, B1 as an arrow while a pulse is on, a disc and axes; the frame is the rotating or the laboratory one, and Play, step and speed drive it | the engine's Bloch simulation (`BL.mr.runner`, set up by `BL.mr.spins.plan`): a drawn subset of the simulated isochromats, their mean as the net magnetisation; nothing is drawn that the engine did not compute |
 
-### What the three later views offer (graphics slice 2, 15 Dec 2026)
+### What the later views offer (graphics slice 2, 15 Dec 2026)
 
 - **Planning dose view** (`src/mods/tps_3d.js`; pure text in `BL.tps3d`: `posText`, `structId`, `structState`, `bodyState`, `beamState`,
   `shellState`, `planeState`, `texel`). Objects: `plane` (the slice plane), `body`, `struct-<name>`, `beam-N` (the glow meshes, `weak`, `tint: false`: the beam's label turns to the lamp colour on hover, list hover or selection), and
@@ -284,6 +285,23 @@ Five views use the kit: the treatment room, the planning dose view, the CT volum
   (the volume, the cut plane) centres the camera on the volume's middle or the cut at the page's own distance (`frame`); an entry with
   neither a node nor a `frame` keeps the camera's distance. The open list follows the window, the rendering and the cut (`apply` calls
   `v.updateObjects()`). Viewpoints Front, Side, Top. No clip.
+- **CT scanner room** (`src/mods/ct.js`, `room3dMount`, one contiguous block after `vol3dMount`; pure text and numbers in `BL.ct.room3dText`, sizes in `BL.ct.ROOM`). The label reads "Generic CT scanner, schematic: not any
+  manufacturer's machine. Sizes are typical, in centimetres." (rule 2). It is the CT page's second view (`BL.gl.views[1]`, id `ct-room-view`), mounted by one call in `build` and freed by one in `leave`;
+  it is told of a new phantom, field or slice by `vol3d.update` (which the page already calls from `set`), wrapped once, and of a press on Scan by a listener on the button. **It reads the page, never writes it**: the phantom
+  and the slice, scan field and tube potential from `V.st`, the projection being acquired from `V.job.pj` (`view`, `nproj`). Nothing in it enters a calculation. Objects (nine, all listed with real numbers): `gantry`, `tube`,
+  `detector`, `fan` (the glow, `weak`), `scanplane` (the amber disc and its two outlines, `weak`), `sfov` (the scan field's circle, dashed, `weak`), `couch`, `phantom`, and `lasers` (virtual). Positions are in cm from
+  the isocentre, the centre of the scanned slice: x to the right and y up as seen from the foot of the couch (the axial image's own axes), z along the couch, positive towards its foot and away from the gantry, and the list's
+  sentence says so. Geometry: bore 70 cm across, housing 184 cm across and 72 cm deep with a 12 cm slot in which the turning frame (a clear plate with a rim at each edge) carries the tube 57 cm from the isocentre and
+  detector modules every 3° on a circle round the tube (97 cm), so the detector is 40 cm from the isocentre on the axis. The couch rises or falls so that the phantom's centre is on the isocentre (a different outline moves it:
+  the head's 9.5 cm against the thorax's 12 cm); the phantom is the outline of the first shape of the page's phantom as an elliptic cylinder 100 cm long (the model has one slice and no length; the list says so). The fan's half-angle
+  is `asin(field / 2 / 57)` for the page's scan field (20.5° for 40 cm), so it covers the field; the amber disc is the slice thickness drawn 4 times thicker so that a 1 to 10 mm slice shows (the list says so). The page's scan model
+  traces parallel rays, so the fan is the geometry of a clinical scanner, drawn as light, and the list and the page's note say that. **Motion:** while the page's job is in its projection stage the tube, detector and fan turn once, the angle
+  being 360° times the projection acquired over the number of projections (`v.animate`, read-only); with reduced motion (`BL.ui.reduced()`) they stay at the angle they had (the state reads "not animated, because motion is reduced"),
+  and when the acquisition ends the tube stops where it is ("stopped after the last projection of n"). At rest it stands at 20° from the top. Viewpoints: Front, Side, Top and "Down the bore" (the isocentre, 150 cm out along the couch).
+  Save is a menu: the picture and an orbit clip (no `start`, so the camera turns once). The room draws the lasers on the floor, the couch top and the phantom (three planes through the isocentre, the axial one on the scan plane;
+  the walls carry none, so the three lines stay readable). The fan glows (bloom), nothing in the room is data. Without WebGL 2 the panel shows one line (`ct-room-nogl`) and nothing throws (the Node tier checks it).
+  Frame time (15 Dec 2026, RTX 4060 Ti, Edge headless, 697 × 418, dpr 1, 120 frames, camera turning each frame, three runs): default path median 1.3, 1.1, 1.1 ms and 95th percentile 3.1, 2.9, 2.8 ms; `?glbasic` median 1.0, 1.1, 1.0 ms and
+  95th percentile 1.5, 1.7, 1.7 ms.
 - **MR spins** (`src/mods/mrphys_spins.js`, `make3d`, `update3d`, `access3d`; pure text in `BL.mrSpins3d`). Objects: `net` (line and cone head),
   `fan` (the isochromat lines), `b1` (listed always, state "off: no RF pulse now"; its nodes are hidden then so it cannot be picked),
   `trace` (the tip's path), `frame` (disc and axes, `weak`). Positions are the magnetisation as a fraction of its equilibrium value,
@@ -293,9 +311,9 @@ Five views use the kit: the treatment room, the planning dose view, the CT volum
   own camera (yaw 120) stays the default and Reset view. A clip records Play from the start to the end of the sequence (the speed
   as set), through `BL.save` as `spins-and-signal.webm`. The open list follows the simulation (`update3d` calls `v.updateObjects()`, a pause of 120 ms between redraws).
 - **Colour on every view.** The browser tier (section 7) puts a flat `data: true` patch of a known colour of the dose map beside a bright
-  glowing strip into each of the five real views, on both paths, and reads it back. Measured (15 Dec 2026, Edge headless, 1280 px): the data
-  patches differ from their exact sRGB value by 0/255 on all five views and both paths; the unmarked patch of the same colour differs by 49
-  to 51/255 on the default path (so the test can fail) and by 1/255 on `?glbasic`, which has no bloom. The planning view's slice texels equal
+  glowing strip into each of the six real views (the CT scanner room is the CT page's second view), on both paths, and reads it back. Measured (15 Dec 2026, Edge headless, 1280 px): the data
+  patches differ from their exact sRGB value by 0/255 on all six views and both paths; the unmarked patch of the same colour differs by 49
+  to 51/255 on the default path (57/255 in the scanner room; so the test can fail) and by 1/255 on `?glbasic`, which has no bloom. The planning view's slice texels equal
   the CT grey washed with `BL.ui.colormap('dose')` (0.5 level, rounding), and the plane seen straight on shows them within 0.6/255 at eight
   places (with the translucent isodose surfaces drawn over it a pixel shows their mix, by design); isodose-surface and plane pixels beside
   the beams' glow (which stays added over them, idle or not) are unchanged by 0/255 when the bloom is switched off, or the body, a structure or
@@ -324,7 +342,7 @@ the view falls back to null).
 The Node tests have no WebGL, so the pictures and the colour are checked in a real browser (Edge or Chrome, found by `tools/browser.mjs`; set `BL_BROWSER` to choose one; when none is found the checks skip with a note).
 
 - `node tools/t_gl.mjs --browser` builds the page if it is older than the kit's sources, then checks that data colours (`data: true`) reach the canvas unchanged beside a bright glowing beam (largest difference 2/255 allowed, and an unmarked patch must differ so the check can fail), on the default and the `?glbasic` path, after a lost and restored context, and the scene access and clips of the room and the tracks. `node tools/t_gl.mjs` runs it as a child.
-- `node tools/t_gl.mjs --browser-views` (also a child of the full run, about 3 minutes): the colour patch test of section 6 on all five views on both paths, and the scene access of the planning view, the CT volume and the MR spins: the list, viewpoints, picking, one-row toolbar, the plane's texels, bloom on and off, hover and selection leaving data unchanged, the volume against `BL.gl.march`, and the MR clip saved through `BL.save`. The Node tier tests the pure text functions of the three views and `pick.keep`.
-- `tools/browser.mjs` drives the browser over the DevTools protocol with Node's built-ins (no package). Its commands are `shot`, `frames`, `errors` and `probe`; its functions (`launch`, `openView`, `waitView`, `canvasPixels`, `frameTimes`) and the steps that reach each of the five views (`VIEWS`) are described in its header.
+- `node tools/t_gl.mjs --browser-views` (also a child of the full run, about 3 minutes): the colour patch test of section 6 on all six views on both paths, the CT scanner room's list, viewpoints, picking, redraw on a new phantom, field and slice, the tube turning during a scan and still with reduced motion, glow and clip (`BL_VIEWS_ONLY=ctroom` runs that view alone while developing), and the scene access of the planning view, the CT volume and the MR spins: the list, viewpoints, picking, one-row toolbar, the plane's texels, bloom on and off, hover and selection leaving data unchanged, the volume against `BL.gl.march`, and the MR clip saved through `BL.save`. The Node tier tests the pure text functions of the three views and `pick.keep`.
+- `tools/browser.mjs` drives the browser over the DevTools protocol with Node's built-ins (no package). Its commands are `shot`, `frames`, `errors` and `probe`; its functions (`launch`, `openView`, `waitView`, `canvasPixels`, `frameTimes`) and the steps that reach each of the six views (`VIEWS`; an entry's `vi` is the view's place in `BL.gl.views`, 1 for the scanner room) are described in its header.
 - `tools/feature_probe.html` opens from disk and lists what the browser offers for the graphics (WebGL 2, float colour buffers, multisampling, the timer query, recording); `node tools/browser.mjs probe` prints it.
 - Frame times: `node tools/browser.mjs frames <view>`, or `?fps` in the address for the kit's own meter (`view.stats()`). The before and after figures of the upgrade are in `briefs/graphics_baseline/`.

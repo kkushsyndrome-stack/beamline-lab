@@ -44,6 +44,8 @@ app.visit('machines'); ok(BL.machlab.state.view === 'gallery', 'without WebGL th
 app.visit('machines-room'); ok(!!BL.$('machines-room-note') && !!BL.$('machines-room-2d'), 'the room shows the one-line note and its 2D drawing');
 app.visit('tps-opposed'); ok(!!BL.$('tps-3d-nogl') && !!BL.$('tps-stage'), 'the planning system keeps its 2D slice and notes that there is no 3D view');
 app.visit('particles-tracks'); app.pump(2); ok(!!BL.$('pt-tr-nogl') && !!BL.$('pt-tr-2d'), 'the particle lab draws the tracks in 2D, with the note');
+app.visit('ct-thorax'); app.pump(3); ok(!!BL.$('ct-3d-nogl') && !!BL.$('ct-room-nogl') && !!BL.$('ct-room') && BL.$('ct-room').textContent.includes('Generic CT scanner, schematic: not any manufacturer’s machine. Sizes are typical'), 'the CT page keeps its image and notes that there is no 3D room (one line), and the room panel and its label are still there');
+{ const kids = Array.from(BL.$('ct-room').parentNode.children); ok(kids.indexOf(BL.$('ct-room')) === kids.indexOf(BL.$('ct-3d')) + 1, 'the room panel comes right after "The phantom in 3D"'); }
 
 // ---- 2. marching cubes on an analytic sphere
 const sphere = (N, r, L) => { const dx = 2 * L / (N - 1), v = new Float32Array(N * N * N); for (let k = 0; k < N; k++) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) v[i + N * (j + N * k)] = r - Math.hypot(-L + i * dx, -L + j * dx, -L + k * dx); return { nx: N, ny: N, nz: N, x0: -L, y0: -L, z0: -L, dx: dx, v: v }; };
@@ -389,6 +391,20 @@ function near0(x) { return Math.abs(x) < 1e-6; }
     ok(T.phantom(c) === 'Thorax, maximum intensity projection, window 1500 HU at -600 HU' && /composite rendering/.test(T.phantom(Object.assign({}, c, { mode: 'composite' }))), 'CT list: the phantom reads its name, rendering and window');
     ok(T.slice(c) === 'thickness 5.0 mm, centred at z 0 cm (the scan position)' && T.box(c) === 'field of view 40.0 × 40.0 cm, 12.0 cm long along the couch', 'CT list: the slice outline and the scan field read their sizes');
     ok(/^transverse plane at z 1\.5 cm/.test(T.cut(c)) && /^coronal plane at y -2\.0 cm/.test(T.cut(Object.assign({}, c, { clip: 'coronal', pos: -2 }))) && /^sagittal plane at x 0\.0 cm/.test(T.cut(Object.assign({}, c, { clip: 'sagittal', pos: 0 }))) && /^none/.test(T.cut(Object.assign({}, c, { clip: 'none' }))), 'CT list: the cut plane reads which plane and where, or none');
+  }
+  // the words of the CT room's object list, and its numbers (BL.ct.room3dText)
+  {
+    const T = BL.ct.room3dText, R = BL.ct.ROOM, c = { phantom: 'Thorax', a: 17, b: 12, slice: 5, sfov: 40, kvp: 120, angle: 20, mode: 'rest', view: 0, nproj: 720 };
+    near(T.fanHalf(40), Math.asin(20 / R.src) * 180 / Math.PI, 1e-9, 'CT room: the fan half-angle covers the page\'s scan field from the tube (asin(field/2 / source distance))');
+    ok(T.fanHalf(25) < T.fanHalf(40) && T.fanHalf(40) < T.fanHalf(50) && T.fanHalf(50) < 30, 'CT room: a larger scan field gives a wider fan (' + [25, 40, 50].map(x => T.fanHalf(x).toFixed(1)).join(', ') + '°)');
+    ok(T.angle(0, 720) === 0 && T.angle(180, 720) === 90 && T.angle(720, 720) === 360 && T.angle(5, 0) === 0, 'CT room: the tube angle is 360° times the projection acquired over the number of projections');
+    ok(T.outline('thorax').a === 17 && T.outline('thorax').b === 12 && T.outline('head').a === 7.5 && T.outline('head').b === 9.5 && T.outline('nonsense').a === 10, 'CT room: the phantom is drawn with the outline the page\'s model uses (its first shape), water for an unknown name');
+    ok(T.drawn(5) === 2 && T.drawn(1) === 0.4, 'CT room: the slice is drawn ' + R.exag + ' times thicker than its thickness (5 mm: 2 cm)');
+    ok(/^bore 70 cm across, housing 184 cm across and 72 cm deep/.test(T.gantry()) && /^x-ray tube at 20° \(0° is straight above the patient, clockwise seen from the foot of the couch\), 57 cm from the isocentre, 120 kV; at rest, no scan running$/.test(T.tube(c)), 'CT room: the gantry reads its bore and the tube its angle, distance, potential and motion', T.tube(c));
+    ok(/turning with the scan: projection 180 of 720$/.test(T.tube(Object.assign({}, c, { mode: 'turning', view: 180 }))) && /not animated, because motion is reduced$/.test(T.tube(Object.assign({}, c, { mode: 'still', view: 9 }))) && /stopped after the last projection of 720$/.test(T.tube(Object.assign({}, c, { mode: 'done' }))), 'CT room: the tube reads whether it is turning, still because motion is reduced, or stopped');
+    ok(T.fan(c) === 'fan of ±20.5° from the tube to the detector, drawn as light (x-rays are invisible); the page’s model traces parallel rays' && /±20\.5°\.?$/.test(T.detector(c)) && T.sfov(c) === 'diameter 40.0 cm: the scan field of view set on this page', 'CT room: the fan, the detector and the scan field read the page\'s scan field', T.fan(c));
+    ok(T.scanplane(c) === 'slice thickness 5.0 mm (drawn 4 times thicker so that it shows), centred at z 0 cm, the scan position' && T.phantom(c) === 'Thorax, drawn as an elliptic cylinder 34.0 × 24.0 cm and 100 cm long (the model scans one slice of it)' && /surface 12\.0 cm below it\)$/.test(T.couch(c)) && /^on: three planes/.test(T.lasers()), 'CT room: the scan plane, the phantom, the couch and the lasers read the page\'s numbers', T.phantom(c));
+    ok(!/(Siemens|Philips|Canon|Toshiba|Hitachi|Somatom|Revolution|Aquilion|Varian|Elekta)/i.test(Object.values(T).filter(f => typeof f === 'function').map(f => { try { return f(c); } catch (e) { return ''; } }).join(' ')), 'CT room: no manufacturer is named in its text');
   }
   // the words of the MR spins list (BL.mrSpins3d), when that section is loaded
   if (BL.mrSpins3d) {
@@ -972,7 +988,7 @@ async function browserViewsCheck() {
   window.__saved = []; BL.save = (f, b, m) => { window.__saved.push({ f: f, size: b.size, type: b.type }); return Promise.resolve(true); };
   window.__menu = (btnId, item) => { const b = document.getElementById(btnId); b.click(); const m = document.getElementById(b.getAttribute('aria-controls')); const it = m && m.querySelector('.ui-menu-item[data-preset="' + item + '"]'); if (!it) return false; it.click(); return true; };
   true;`;
-  const VIEWS5 = [['machines-room', 'the room'], ['particles-tracks', 'the tracks'], ['tps3d', 'the planning view'], ['ct3d', 'the CT volume'], ['mrspins', 'the MR spins']];
+  const VIEWS5 = [['machines-room', 'the room'], ['particles-tracks', 'the tracks'], ['tps3d', 'the planning view'], ['ct3d', 'the CT volume'], ['mrspins', 'the MR spins'], ['ctroom', 'the CT scanner room']].filter(x => !process.env.BL_VIEWS_ONLY || process.env.BL_VIEWS_ONLY.split(',').includes(x[0]));      // BL_VIEWS_ONLY=ctroom: one view while developing
   const cross = {}; let S;
   try {
     for (const q of ['', 'glbasic']) {
@@ -983,8 +999,9 @@ async function browserViewsCheck() {
         if (!(await S.eval('!!(BL.gl && BL.gl.supported())'))) { console.log('skip  the views checks: no WebGL 2'); await S.close(); S = null; return; }
         await S.eval(LIB);
         // ---- (i) a data patch of a known colour beside a glowing strip, in this real view
-        const r = await S.eval('__inj(0)');
-        const px = await S.canvasPixels(0, 0, 0, r.w, r.h);
+        const vi = (B.VIEWS[name] && B.VIEWS[name].vi) || 0;       // the CT room is the CT page's second view
+        const r = await S.eval('__inj(' + vi + ')');
+        const px = await S.canvasPixels(vi, 0, 0, r.w, r.h);
         let worst = 0, where = '', ctlD = 0;
         r.pts.forEach((p, i) => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const got = at(px, p[0] + dx, p[1] + dy), d = dmax(got, r.want[i]); if (i < 3 && d > worst) { worst = d; where = 'patch ' + i + ': got ' + got.join(',') + ', colour bar ' + r.want[i].join(','); } if (i === 3 && d > ctlD) ctlD = d; } });
         const strip = at(px, r.strip[0], r.strip[1]);
@@ -993,11 +1010,12 @@ async function browserViewsCheck() {
         ok(worst <= 2, label + ': three data patches of the dose map show their exact colour within 2/255 beside the glowing strip', where);
         if (r.path === 'hdr') ok(ctlD >= 4, label + ': the same colour unmarked differs by at least 4/255 (' + ctlD + '/255), so the data check can fail');
         console.log('      views colour check, ' + nice + ', ' + r.path + ' path: data patches largest difference ' + worst + '/255; unmarked control differs by ' + ctlD + '/255');
-        await S.eval('__injDone(0)');
+        await S.eval('__injDone(' + vi + ')');
         // ---- (ii) the views' own data, and their scene access
         if (name === 'tps3d') await tpsChecks(S, q, label);
         else if (name === 'ct3d') await ctChecks(S, q, label);
         else if (name === 'mrspins') await mrChecks(S, q, label);
+        else if (name === 'ctroom') await ctRoomChecks(S, q, label);
         const er = S.errors().filter(e => !/favicon/i.test(e));
         ok(er.length === 0, label + ': no console error', er.slice(0, 2).join(' | '));
       }
@@ -1195,6 +1213,84 @@ async function browserViewsCheck() {
     ok(wo >= 0 && wo <= 1, label + ': glowing strips beside the volume leave its fully opaque pixels unchanged (largest ' + wo + '/255), so bloom does not touch them');
     ok(!!(await S.eval('BL.gl.views[0].nodes.every(n => !(n.kind === "points" || (n.kind === "lines" && n.mat.add) || n.mat.mode === "glow"))')), label + ': nothing in the CT view glows, so nothing in it can bloom');
     console.log('      CT volume, ' + (q ? '8-bit' : 'default') + ' path: pixels against the CPU ray march ' + wv.toFixed(1) + '/255 at ' + cp.picks.length + ' places; a glowing strip beside an opaque pixel changes it by ' + wo + '/255, beside a half-transparent one (windowed value ' + mid.m.toFixed(2) + ') by ' + wg + '/255');
+  }
+
+  // ---------------- the CT scanner room (the CT page's second view, BL.gl.views[1], beside the volume)
+  async function ctRoomChecks(S, q, label) {
+    const hdr = !q, V1 = 'BL.gl.views[1]';
+    ok(await S.eval('BL.gl.views.length === 2 && BL.gl.views[0].opts.id === "ct-3d-view" && BL.gl.views[1].opts.id === "ct-room-view" && !!BL.ct.state().room3d && BL.ct.state().room3d.v === BL.gl.views[1]'), label + ': the CT page holds two views, the volume and the scanner room, and the room is in BL.gl.views');
+    const info = JSON.parse(await S.eval('JSON.stringify(' + V1 + '.objectsInfo())')), ids = info.map(o => o.id), st = id => (info.find(o => o.id === id) || {}).state || '';
+    ok(['gantry', 'tube', 'detector', 'fan', 'scanplane', 'sfov', 'couch', 'phantom', 'lasers'].every(i => ids.includes(i)) && ids.length === 9, label + ': the list holds the gantry, tube, detector, fan, scan plane, scan field, couch, phantom and lasers', ids.join(','));
+    if (!hdr) return;
+    const pg = JSON.parse(await S.eval('JSON.stringify(BL.ct.state().st)')), f1 = x => x.toFixed(1), half = Math.asin(pg.sfov / 2 / 57) * 180 / Math.PI;
+    ok(/^bore 70 cm across/.test(st('gantry')) && /^x-ray tube at \d+° .*57 cm from the isocentre, \d+ kV; /.test(st('tube')) && st('tube').includes(pg.kvp + ' kV') && st('fan').includes('±' + f1(half) + '°') && st('scanplane').startsWith('slice thickness ' + f1(pg.slice) + ' mm') && st('sfov') === 'diameter ' + f1(pg.sfov) + ' cm: the scan field of view set on this page' && /^Thorax, drawn as an elliptic cylinder 34\.0 × 24\.0 cm/.test(st('phantom')) && /^top 46 cm wide, raised/.test(st('couch')) && /^on: three planes/.test(st('lasers')), label + ': entries state real numbers from the page (the tube potential ' + pg.kvp + ' kV, the fan ±' + f1(half) + '°, the slice ' + f1(pg.slice) + ' mm, the field ' + f1(pg.sfov) + ' cm, the phantom)', [st('tube'), st('fan')].join(' | '));
+    await S.eval('document.querySelector("#ct-room details.gl-objs").open = true'); await S.wait(300);
+    const ent = JSON.parse(await S.eval('JSON.stringify(Array.from(document.querySelectorAll("#ct-room .gl-obj")).map(b => [b.tagName, b.tabIndex >= 0, b.getAttribute("aria-pressed"), b.textContent.length > 8, /\\d/.test(b.querySelector(".gl-obj-pos").textContent) || b.dataset.id === "lasers"]))'));
+    ok(ent.length === 9 && ent.every(e => e[0] === 'BUTTON' && e[1] && e[2] === 'false' && e[3] && e[4]), label + ': each entry is a focusable button with a name and a position', ent.length + ' entries ' + JSON.stringify(ent.filter(e => !(e[0] === 'BUTTON' && e[1] && e[2] === 'false' && e[3] && e[4]))));
+    ok(/z along the couch, positive towards its foot/.test(await S.eval('document.querySelector("#ct-room .gl-objs-note").textContent')) && /^x -?[\d.]+, y -?[\d.]+, z -?[\d.]+ cm$/.test(await S.eval('document.querySelector("#ct-room .gl-obj[data-id=couch] .gl-obj-pos").textContent')), label + ': the axes sentence says where x, y and z point, and a position is in cm from the isocentre');
+    // toolbar: View menu with the three viewpoints and Down the bore, Save menu (picture and clip), one row, text of 12 px or more
+    const tb = JSON.parse(await S.eval('(() => { const b = document.getElementById("ct-room-views"); b.click(); const m = document.getElementById(b.getAttribute("aria-controls")), items = Array.from(m.querySelectorAll(".ui-menu-item")).map(i => i.dataset.preset + ":" + i.textContent.trim().slice(0, 14)); b.click(); const bar = b.parentNode, els = Array.from(bar.children).filter(e => !e.hidden && e.offsetParent), mids = els.map(e => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }); return JSON.stringify({ items: items, save: !!document.getElementById("ct-room-save"), mids: mids, small: Math.min.apply(null, Array.from(bar.querySelectorAll("button, span")).filter(e => e.offsetParent).map(e => parseFloat(getComputedStyle(e).fontSize))) }); })()'));
+    ok(tb.items.map(i => i.split(':')[0]).join() === 'home,front,side,top,bore' && /Down the bore/.test(tb.items[4]) && tb.save && Math.max(...tb.mids) - Math.min(...tb.mids) <= 6 && tb.small >= 12, label + ': the View menu has Reset view, Front, Side, Top and Down the bore; Save is a menu; one row, text 12 px or more', JSON.stringify(tb));
+    // each viewpoint moves the camera
+    const cams = {}; cams.home = JSON.parse(await S.eval('JSON.stringify(' + V1 + '.cam)'));
+    for (const id of ['front', 'side', 'top', 'bore']) { await S.eval('__menu("ct-room-views", "' + id + '")'); await S.wait(900); cams[id] = JSON.parse(await S.eval('JSON.stringify(' + V1 + '.cam)')); }
+    const same = (a, b) => Math.abs(a.yaw - b.yaw) < 0.5 && Math.abs(a.pitch - b.pitch) < 0.5 && Math.abs(a.dist - b.dist) < 1;
+    ok(Math.abs(cams.front.yaw) < 0.5 && Math.abs(cams.side.yaw - 90) < 0.5 && cams.top.pitch > 87.5 && Math.abs(cams.bore.dist - 150) < 1 && Math.hypot.apply(null, cams.bore.target) < 0.5 && ['front', 'side', 'top', 'bore'].every(k => !same(cams[k], cams.home)) && ['side', 'top', 'bore'].every(k => !same(cams[k], cams.front)), label + ': each viewpoint moves the camera (Front yaw ' + cams.front.yaw.toFixed(0) + ', Side ' + cams.side.yaw.toFixed(0) + ', Top pitch ' + cams.top.pitch.toFixed(0) + ', Down the bore at ' + cams.bore.dist.toFixed(0) + ' cm from the isocentre)');
+    // picking: a point on each part picks it (the tube and detector are in the slot between the gantry's halves: seen from above, with the tube at the top and then at the bottom)
+    await S.eval('(() => { const v = ' + V1 + ', M = BL.ct.state().room3d; v.reset(false); M.turn(20); v.renderNow(); })()');
+    const pick = async (cam, js, pts) => JSON.parse(await S.eval('(() => { const v = ' + V1 + ', M = BL.ct.state().room3d; ' + js + '; v.setCamera(' + JSON.stringify(cam) + ', false); v.renderNow(); const out = ' + JSON.stringify(pts) + '.map(p => { const q = v.project(p), a = v.pickAt(q[0], q[1]); return a && a.id; }); return JSON.stringify(out); })()'));
+    const home = { yaw: cams.home.yaw, pitch: cams.home.pitch, dist: cams.home.dist, target: cams.home.target };
+    const ph = await pick(home, 'M.turn(20)', [[0, 91.5, 28], [0, -12, 120], [0, 12, 55], [0, -12, 100]]);
+    ok(ph[0] === 'gantry' && ph[1] === 'couch' && ph[2] === 'phantom' && ph[3] === 'couch', label + ': a point on the gantry, the couch and the phantom picks it (' + ph.join(', ') + ')');
+    const pt = await pick({ yaw: 0, pitch: 89, dist: 200, target: [0, 0, 0] }, 'M.turn(0)', [[0, 79, 4]]), pd = await pick({ yaw: 0, pitch: 89, dist: 200, target: [0, 0, 0] }, 'M.turn(180)', [[0, 43, 3.5]]);
+    ok(pt[0] === 'tube' && pd[0] === 'detector', label + ': from above, a point on the tube (turned to the top) picks "tube" and on the detector (turned to the top by half a turn) picks "detector" (' + pt[0] + ', ' + pd[0] + ')');
+    // the scan plane (weak: picked where nothing else is) and the fan, each with the other hidden, looking down the bore
+    const bore = { yaw: 4, pitch: 5, dist: 150, target: [0, 0, 0] };
+    const pp = await pick(bore, 'M.turn(20); v.nodes.filter(n => n.mat.pick && n.mat.pick.id === "fan").forEach(n => n.show(false))', [[0, 25, 0]]);
+    const pf = await pick(bore, 'v.nodes.filter(n => n.mat.pick && n.mat.pick.id === "fan").forEach(n => n.show(true)); v.nodes.filter(n => n.mat.pick && n.mat.pick.id === "scanplane").forEach(n => n.show(false))', [[Math.sin(20 * Math.PI / 180) * 30, Math.cos(20 * Math.PI / 180) * 30, 0]]);
+    await S.eval(V1 + '.nodes.forEach(n => n.show(true))');
+    ok(pp[0] === 'scanplane' && pf[0] === 'fan', label + ': looking down the bore, the amber disc picks "scanplane" (fan hidden) and the fan picks "fan" (disc hidden) (' + pp[0] + ', ' + pf[0] + ')');
+    // the list follows the page: another phantom (and its outline), the field and the slice thickness
+    await S.eval(V1 + '.reset(false)');
+    const bnd = async id => JSON.parse(await S.eval('(() => { const n = ' + V1 + '.nodes.find(n => n.mat.pick && n.mat.pick.id === "' + id + '"), b = BL.gl.nodeBounds(n); return JSON.stringify({ lo: b.lo, hi: b.hi }); })()'));
+    const b0 = await bnd('phantom');
+    await S.eval('(() => { const e = document.getElementById("ct-phantom"); e.value = "head"; e.dispatchEvent(new Event("change", { bubbles: true })); })()');
+    await S.waitFor('BL.ct.state().st.phantom === "head" && /^Head/.test(' + V1 + '.objectsInfo().find(o => o.id === "phantom").state)', 20000);
+    const b1 = await bnd('phantom'), s1 = JSON.parse(await S.eval('JSON.stringify(' + V1 + '.objectsInfo().find(o => o.id === "phantom"))')), c1 = JSON.parse(await S.eval('JSON.stringify(' + V1 + '.objectsInfo().find(o => o.id === "couch"))'));
+    ok(Math.abs((b0.hi[0] - b0.lo[0]) - 34) < 0.1 && Math.abs((b1.hi[0] - b1.lo[0]) - 15) < 0.1 && Math.abs((b1.hi[1] - b1.lo[1]) - 19) < 0.1 && /^Head at the level of the teeth, drawn as an elliptic cylinder 15\.0 × 19\.0 cm/.test(s1.state) && /surface 9\.5 cm below it\)$/.test(c1.state), label + ': choosing the head phantom redraws it (34 cm wide before, ' + (b1.hi[0] - b1.lo[0]).toFixed(1) + ' × ' + (b1.hi[1] - b1.lo[1]).toFixed(1) + ' cm after), lowers the couch to 9.5 cm and the list says so', s1.state + ' | ' + c1.state);
+    await S.waitFor('!BL.ct.state().job', 60000);
+    await S.eval('(() => { for (const [id, v] of [["ct-sfov", "25"], ["ct-slice", "10"]]) { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })); } })()');
+    await S.waitFor('BL.ct.state().st.sfov === 25 && BL.ct.state().st.slice === 10 && /±12\\.7°/.test(' + V1 + '.objectsInfo().find(o => o.id === "fan").state) && /^slice thickness 10\\.0 mm/.test(' + V1 + '.objectsInfo().find(o => o.id === "scanplane").state)', 20000);
+    const bp = await bnd('scanplane'), bs = await bnd('sfov');
+    ok(Math.abs((bp.hi[2] - bp.lo[2]) - 4) < 0.15 && Math.abs((bs.hi[0] - bs.lo[0]) - 25) < 0.5, label + ': a 25 cm field and a 10 mm slice redraw the scan field ring (' + (bs.hi[0] - bs.lo[0]).toFixed(1) + ' cm across) and the amber disc ' + (bp.hi[2] - bp.lo[2]).toFixed(1) + ' cm thick (10 mm drawn 4 times thicker), the fan reads ±12.7°');
+    await S.waitFor('!BL.ct.state().job', 60000);
+    // the tube turns while the page acquires its projections, and stays still with reduced motion
+    await S.eval('document.getElementById("ct-sfov").value = "40"; document.getElementById("ct-sfov").dispatchEvent(new Event("change", { bubbles: true }))'); await S.waitFor('!BL.ct.state().job', 60000);
+    await S.eval('document.getElementById("ct-scan").click()');
+    const seen = []; for (let i = 0; i < 80; i++) { const a = JSON.parse(await S.eval('JSON.stringify({ job: !!BL.ct.state().job, stage: BL.ct.state().job && BL.ct.state().job.stage, angle: BL.ct.state().room3d.angle, mode: BL.ct.state().room3d.mode, view: BL.ct.state().room3d.view, tube: ' + V1 + '.objectsInfo().find(o => o.id === "tube").state })')); seen.push(a); if (!a.job) break; await S.wait(120); }
+    const turning = seen.filter(a => a.stage === 'project' && a.mode === 'turning'), angs = Array.from(new Set(turning.map(a => Math.round(a.angle))));
+    ok(turning.length >= 3 && angs.length >= 3 && turning.every((a, i) => i === 0 || a.angle >= turning[i - 1].angle - 1e-9) && /turning with the scan: projection \d+ of \d+$/.test(turning[turning.length - 1].tube), label + ': pressing Scan turns the tube with the projections being acquired (' + angs.length + ' different angles seen, from ' + (angs[0] || 0) + '° to ' + (angs[angs.length - 1] || 0) + '°; "' + (turning.length ? turning[turning.length - 1].tube.replace(/^.*kV; /, '') : '') + '")');
+    await S.waitFor('!BL.ct.state().job', 60000); await S.wait(200);
+    ok(await S.eval('BL.ct.state().room3d.mode === "done" && /stopped after the last projection of \\d+$/.test(' + V1 + '.objectsInfo().find(o => o.id === "tube").state)'), label + ': when the acquisition ends the tube stops and says so');
+    await S.eval('document.documentElement.setAttribute("data-motion", "reduce"); BL.ct.state().room3d.turn(20)');
+    await S.eval('document.getElementById("ct-scan").click()');
+    const still = []; for (let i = 0; i < 25; i++) { still.push(JSON.parse(await S.eval('JSON.stringify({ job: !!BL.ct.state().job, angle: BL.ct.state().room3d.angle, mode: BL.ct.state().room3d.mode })'))); if (!still[still.length - 1].job) break; await S.wait(150); }
+    await S.eval('document.documentElement.removeAttribute("data-motion")');
+    ok(still.length >= 2 && still.every(a => a.angle === 20), label + ': with motion reduced the tube stays at a fixed angle during a scan (' + still.length + ' samples, all at ' + still[0].angle + '°, mode ' + (still.find(a => a.job) || still[0]).mode + ')');
+    await S.waitFor('!BL.ct.state().job', 60000);
+    // the glow and the lasers: the fan blooms (switching the bloom off changes pixels), and the red laser lines are drawn on the couch
+    await S.eval('(() => { const v = ' + V1 + ', M = BL.ct.state().room3d; v.reset(false); M.turn(20); v.renderNow(); })()');
+    const W = await S.eval(V1 + '.canvas.width'), H = await S.eval(V1 + '.canvas.height'), base = await S.canvasPixels(1, 0, 0, W, H);
+    await S.eval(V1 + '.setBloom(0)'); const nb = await S.canvasPixels(1, 0, 0, W, H); await S.eval(V1 + '.setBloom(1)');
+    let bl = 0, red = 0; for (let i = 0; i < base.data.length; i += 4) { if (Math.abs(base.data[i] - nb.data[i]) + Math.abs(base.data[i + 1] - nb.data[i + 1]) + Math.abs(base.data[i + 2] - nb.data[i + 2]) > 12) bl++; if (base.data[i] > 200 && base.data[i + 1] < 120 && base.data[i + 2] < 130) red++; }
+    ok(bl > 200 && red > 100, label + ': the fan and the lasers glow (switching the bloom off changes ' + bl + ' pixels) and the red laser lines are drawn (' + red + ' red pixels)');
+    // the clip: no start() of its own, so the camera makes one turn; saved through BL.save
+    await S.eval('__saved.length = 0; __menu("ct-room-save", "clip")'); await S.wait(500);
+    ok(/Recording/.test(await S.eval('document.getElementById("ct-room-rec").textContent')), label + ': the clip item starts recording the orbit');
+    await S.waitFor('__saved.length === 1', 60000).catch(() => {});
+    const sv = JSON.parse(await S.eval('JSON.stringify(__saved)'));
+    ok(sv.length === 1 && sv[0].f === 'ct-scanner-room.webm' && sv[0].size > 2000, label + ': the orbit clip is saved (ct-scanner-room.webm)', JSON.stringify(sv));
+    console.log('      CT room: nine objects with real numbers, five viewpoints, picking of the gantry, couch, phantom, tube, detector, scan plane and fan, redraw on a new phantom, field and slice, the tube turning ' + angs.length + ' angles during a scan, still with reduced motion, glow ' + bl + ' pixels, ' + red + ' laser pixels');
   }
 
   // ---------------- the MR spins
