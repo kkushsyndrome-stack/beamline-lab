@@ -250,7 +250,7 @@
     V.frameObject = function (id, animate) {
       const o = objs.get(id); if (!o) return;
       let f = o.info.frame; if (typeof f === 'function') f = f();
-      if (!f) { const c = centre(o); if (!c) return; f = { target: c, dist: clamp(extent(o) * 2.2, V.cam.minDist, V.cam.dist) }; }
+      if (!f) { const c = centre(o); if (!c) return; const x = extent(o); f = { target: c, dist: x > 0 ? clamp(x * 2.2, V.cam.minDist, V.cam.dist) : V.cam.dist }; }   // an entry without a node has no size: the camera keeps its distance
       V.setCamera(f, animate !== false);
     };
 

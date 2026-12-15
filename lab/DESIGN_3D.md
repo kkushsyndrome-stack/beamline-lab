@@ -154,8 +154,13 @@ would cover the inset or a label of higher priority moves a row or waits out of 
 - **Tone curve** (`BL.gl.tonemap(rgb)` on the CPU): the identity while the brightest linear channel is at or below 0.9; above,
   a shoulder of the same slope towards 1, hue kept, very bright cores lean to white. White 1.0 shows at 249 of 255.
 - **`data: true`** on a material (volumes are data unless `data: false`): the exact sRGB encoding on both paths, no tone curve,
-  no fog, no highlight, no bloom on those pixels (nor bleeding onto them). A flat data surface shows its colour-bar colour
-  exactly; `t_gl.mjs` checks it in a real browser. Set on the isodose shells, the planning slice texture and the particle
+  no fog, no highlight, and the mask is written whole over opaque data, so bloom never reaches an opaque data pixel. A half-transparent
+  data pixel (a volume that is part clear) is the one exception: its mask alpha is blended like its colour, so it takes a neighbour's
+  bloom in proportion to its transparency (section 6 gives the measured 54/255). A flat data surface shows its colour-bar colour
+  exactly; `t_gl.mjs` checks it in a real browser. A data *texture* (`mode: 'tex'`) is cut out, never part-transparent: a texel is drawn
+  whole (interpolated alpha of a half or more) or not at all, so every texel drawn holds the colour it was given. The texture may be a
+  canvas or an `ImageData`; give a cut-out texture as `ImageData`, because a canvas keeps colour premultiplied and moves texels of a low
+  alpha by up to 16 levels. Set on the isodose shells, the planning slice texture and the particle
   lab's relief.
 - **Draw order keeps data clean.** Opaque meshes, volumes, plain lines, translucent meshes that are not data, then opaque data,
   then translucent data (each translucent group: back faces, then front faces in reverse `order`), then light (glowing meshes,
@@ -168,7 +173,15 @@ would cover the inset or a label of higher priority moves a row or waits out of 
   the mask marks the pixel and the composite writes that mix unchanged, the same on both paths (`t_gl.mjs`: translucent data
   over the beam and a lit textured patch match across paths within 2/255). An object behind translucent data that is hovered or
   selected would show its highlight through it, so such an object is marked `pick: { ..., tint: false }`: it is listed and
-  picked, and its label or list entry shows the hover instead of a tint (the particle lab's water under the relief).
+  picked, and its label or list entry shows the hover instead of a tint (the particle lab's water under the relief). The same holds
+  for an object that is light added over data: the planning beams' glow, whose lift (1 + 0.8 times the highlight) would land on the
+  isodose surfaces behind it. Their *unhovered* glow is still added over the data (up to 145/255 over most of an isodose surface's
+  pixels in the default view, as a beam through the dose does); only the highlight is kept off, so the pixels of a hovered or selected
+  beam equal those of the idle scene.
+- **Lines over volumes.** Plain lines and overlays are drawn after volumes, so a line that crosses a volume covers its pixels, and a
+  hovered one grows and brightens over them. The CT view's scan-field box is `tint: false` for this (its label shows the hover); the
+  amber outline of the scanned slice is an overlay mark by design and is lit while hovered, over the volume's pixels too. Marks are
+  not data, but they do hide the pixels they cross.
   A translucent data shell writes the full mask over whatever lies behind it, so a glowing beam behind a shell is clamped
   there without bloom (data is never changed; beams just look harder inside shells). Separate blending for the mask would
   need `OES_draw_buffers_indexed`, which is not everywhere.
@@ -251,20 +264,26 @@ Five views use the kit: the treatment room, the planning dose view, the CT volum
 ### What the three later views offer (graphics slice 2, 15 Dec 2026)
 
 - **Planning dose view** (`src/mods/tps_3d.js`; pure text in `BL.tps3d`: `posText`, `structId`, `structState`, `bodyState`, `beamState`,
-  `shellState`, `planeState`, `texel`). Objects: `plane` (the slice plane), `body`, `struct-<name>`, `beam-N` (the glow meshes, `weak`), and
+  `shellState`, `planeState`, `texel`). Objects: `plane` (the slice plane), `body`, `struct-<name>`, `beam-N` (the glow meshes, `weak`, `tint: false`: the beam's label turns to the lamp colour on hover, list hover or selection), and
   `iso-<level>` (data, so never tinted). Each entry states real numbers: a structure's kind, its area in the slice and the highest
   dose in it as a percentage of the reference; a beam's gantry angle (IEC 61217), field, MU and energy; a surface's level in % and
   cGy. Positions are in the page's slice frame (x to the right and y down from the slice's top left corner, z along the couch from the
-  middle), as the 2D picture and the beams' isocentre fields give them, and the list's sentence says so. The body and the structures
-  are `tint: false` (they lie over or under translucent data), so their hover shows in the list and the labels, not as a tint. The plane
+  middle), as the 2D picture and the beams' isocentre fields give them, and the list's sentence says so. The body, the structures
+  and the beams are `tint: false` (they lie over or under translucent data, or are light added over it), so their hover shows in the list and
+  the labels, not as a tint; the body and the unlabelled structures have no label, so their hover shows in the list entry only (a known limit). The plane
   is picked with `keep` (not in the texture's cut-out corners). Viewpoints: Front (along the couch, as the 2D slice), Side, Top. No
-  clip (Save stays a picture button). The slice texture's alpha is 255 (it was 240): a canvas keeps colour premultiplied, so 240
-  moved texels by 1 to 2 levels; the opaque pass reads alpha only for the cut-out, so nothing looks different. Page beam selection is
+  clip (Save stays a picture button). The slice texture is an `ImageData` whose alpha is the outline's smoothed edge (0 to 255) and whose colour is exact in every texel,
+  the rim's and the cut-out ones' too (as a canvas it was premultiplied, and the 5 % of rim texels were off by up to 16.5 levels); the shader draws a
+  data texel whole at an alpha of a half or more (the 0.5 contour of the smoothed outline, a fraction of a cell inside the old cut-out edge), so every drawn texel
+  is the colour map's colour. The plane's slider, its clamp and the list's text share one limit, `BL.tps3d.planeLim`: 8 cm along the couch, and half the slice
+  across it rounded down to the slider's 0.5 cm (the slider ran to 20 cm while the plane stopped at 15, so the list said y -3.0 for a plane at y 0.0). Page beam selection is
   unchanged (it is inline in `tps.js`).
 - **CT volume** (`src/mods/ct.js`, `vol3dMount`; pure text in `BL.ct.vol3dText`). Objects: `phantom` (virtual: rendering, window), `slice` (the
   amber outline lines, picked), `cut` (virtual: the cut plane), `box` (the scan field's lines, `weak`). **The volume is ray marched, so it
-  has no surface to pick**: a click on it picks nothing, the list says so, and its entry is a virtual one. Viewpoints Front, Side, Top.
-  No clip.
+  has no surface to pick**: a click on it picks nothing, the list says so, and its entry is a virtual one. Pressing the virtual entries
+  (the volume, the cut plane) centres the camera on the volume's middle or the cut at the page's own distance (`frame`); an entry with
+  neither a node nor a `frame` keeps the camera's distance. The open list follows the window, the rendering and the cut (`apply` calls
+  `v.updateObjects()`). Viewpoints Front, Side, Top. No clip.
 - **MR spins** (`src/mods/mrphys_spins.js`, `make3d`, `update3d`, `access3d`; pure text in `BL.mrSpins3d`). Objects: `net` (line and cone head),
   `fan` (the isochromat lines), `b1` (listed always, state "off: no RF pulse now"; its nodes are hidden then so it cannot be picked),
   `trace` (the tip's path), `frame` (disc and axes, `weak`). Positions are the magnetisation as a fraction of its equilibrium value,
@@ -272,18 +291,25 @@ Five views use the kit: the treatment room, the planning dose view, the CT volum
   no lengths and its sentence says so. The points at the isochromats' tips and the labels are not picked. Viewpoints: Front, Side and Top
   (pitch 89, looking down B0, so the disc is the 2D transverse plane; the camera's pitch limit was raised from 85 to 89 for it); the page's
   own camera (yaw 120) stays the default and Reset view. A clip records Play from the start to the end of the sequence (the speed
-  as set), through `BL.save` as `spins-and-signal.webm`.
+  as set), through `BL.save` as `spins-and-signal.webm`. The open list follows the simulation (`update3d` calls `v.updateObjects()`, a pause of 120 ms between redraws).
 - **Colour on every view.** The browser tier (section 7) puts a flat `data: true` patch of a known colour of the dose map beside a bright
   glowing strip into each of the five real views, on both paths, and reads it back. Measured (15 Dec 2026, Edge headless, 1280 px): the data
   patches differ from their exact sRGB value by 0/255 on all five views and both paths; the unmarked patch of the same colour differs by 49
   to 51/255 on the default path (so the test can fail) and by 1/255 on `?glbasic`, which has no bloom. The planning view's slice texels equal
   the CT grey washed with `BL.ui.colormap('dose')` (0.5 level, rounding), and the plane seen straight on shows them within 0.6/255 at eight
   places (with the translucent isodose surfaces drawn over it a pixel shows their mix, by design); isodose-surface and plane pixels beside
-  the beams' glow are unchanged by 0/255 when the bloom is switched off, or the body or a structure is hovered or selected, and equal on the two
-  paths within 1/255. The CT volume's pixels equal `BL.gl.march` over the background within 1/255 (the value `s + (1 - s)` times the
+  the beams' glow (which stays added over them, idle or not) are unchanged by 0/255 when the bloom is switched off, or the body, a structure or
+  a beam is hovered (by the pointer or in the list) or selected, and equal on the two paths within 1/255. A beam left tinted would change
+  them (the test's control: up to 46/255 on 2442 of 2591 isodose pixels before the fix), so the check can fail. The CT volume's pixels equal `BL.gl.march` over the background within 1/255 (the value `s + (1 - s)` times the
   background in maximum-intensity mode); a glowing strip beside a fully opaque pixel changes it by 0/255. **Not exact:** a half-transparent
   volume pixel takes the bloom of a strong neighbour in proportion to its transparency on the default path (54/255 at 0.52 beside six stacked
   strips), because the volume's mask alpha is blended like its colour; nothing in the CT view glows, so nothing there ever blooms (a check).
+
+### Known limits of the three later views
+
+- Hovering the body or a structure without a label shows only in the list entry (6 in the review of 15 Dec 2026).
+- The inset's post-path fallback catches a shader failure, not an incomplete framebuffer of its second chain (`fboTex` checks no status) (10).
+- Picking ignores the z-fade and texture cut-outs except through `keep`.
 
 ## 7. Testing and checking
 

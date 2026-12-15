@@ -48,7 +48,9 @@
   T3.bodyState = (name, area) => 'outline of the ' + name.toLowerCase() + ', ' + f1(area) + ' cm² in the slice';
   T3.beamState = (b, model) => 'gantry ' + fmt.fix(b.gantry, b.gantry % 1 ? 1 : 0) + '° (IEC 61217), field ' + f1(b.width) + ' cm at the isocentre, ' + fmt.fix(b.mu, 0) + ' MU' + (model ? ', ' + model : '');
   T3.shellState = (L, ref, mode) => L + '% of ' + (mode === 'none' ? 'the highest dose' : 'the prescription') + ', ' + fmt.sig(L * ref / 100, 3) + ' cGy: the surface encloses the dose at or above it';
-  T3.planeState = (dir, pos, G) => dir === 'transverse' ? 'transverse plane, ' + f1(pos) + ' cm along the couch' : dir === 'coronal' ? 'coronal plane at y ' + f1(G.ny * G.h / 2 - pos) + ' cm, cut away in front' : dir === 'sagittal' ? 'sagittal plane at x ' + f1(pos + G.nx * G.h / 2) + ' cm, cut away on the right' : 'none';
+  // how far the slice plane can go from the middle (cm, to the slider's 0.5 cm step): the length shown along the couch, or half the slice across it. The slider, the plane and the list's text all use it
+  T3.planeLim = (dir, G) => (dir === 'transverse' ? LEN / 2 : dir === 'coronal' ? Math.floor(G.ny * G.h / 2 * 2) / 2 : dir === 'sagittal' ? Math.floor(G.nx * G.h / 2 * 2) / 2 : 0);
+  T3.planeState = (dir, pos0, G) => { const pos = clamp(pos0, -T3.planeLim(dir, G), T3.planeLim(dir, G)); return dir === 'transverse' ? 'transverse plane, ' + f1(pos) + ' cm along the couch' : dir === 'coronal' ? 'coronal plane at y ' + f1(G.ny * G.h / 2 - pos) + ' cm, cut away in front' : dir === 'sagittal' ? 'sagittal plane at x ' + f1(pos + G.nx * G.h / 2) + ' cm, cut away on the right' : 'none'; };
   // the slice plane's colour at one cell: the CT number as grey and the dose washed over it, f the dose as a fraction of 1.1 of the reference (rgb 0 to 255)
   T3.texel = function (hu, f, lut) {
     const gv = clamp((hu + 160) / 400, 0, 1) * 200 + 20; let R = gv, Gc = gv, B = gv;
@@ -75,13 +77,15 @@
     if (!v) { box.insertBefore(BL.gl ? BL.gl.note('This browser does not offer WebGL 2, so there is no 3D view; the slice above is the calculation.', { id: 'tps-3d-nogl' }) : h('p', { text: '3D view not available.' }), foot); bar.hidden = true; }
     else { access(); for (const b of v.tools('tps-3d', 'planning-3d.png')) bar.appendChild(b); }
     // controls: which isodose surfaces, the body, the structures, the beams and a slice plane
+    // the plane's reach follows the slice (a new phantom or grid changes it), so the slider is made again when it does
+    const planeLim = () => T3.planeLim(S.plane, BL.tps.grid()), planePos = () => clamp(S.pos, -planeLim(), planeLim());
     function buildCtl() {
-      BL.clear(ctl);
+      BL.clear(ctl); M.limKey = S.plane + '|' + planeLim();
       const lv = st.levels.slice();
       if (!Array.isArray(S.shells)) S.shells = lv.filter(l => l >= 95 && l <= 100).slice(0, 1).concat(lv.filter(l => l === 80 || l === 50 || l === 20));
       ctl.appendChild(U.seg({ id: 'tps-3d-levels', label: 'Isodose surfaces (%)', multi: true, size: 'small', items: lv.map(l => [l, String(l)]), value: S.shells.filter(l => lv.indexOf(l) >= 0), onChange: a => { S.shells = a.map(Number); save(); M.keys.dose = ''; update(true); } }));
       ctl.appendChild(U.seg({ id: 'tps-3d-plane', label: 'Slice plane', size: 'small', items: [['none', 'None'], ['transverse', 'Transverse'], ['coronal', 'Coronal'], ['sagittal', 'Sagittal']], value: S.plane, onChange: p => { S.plane = p; S.pos = 0; save(); M.keys.plane = ''; buildCtl(); update(true); } }));
-      if (S.plane !== 'none') ctl.appendChild(U.slider({ id: 'tps-3d-pos', label: S.plane === 'transverse' ? 'Plane along the couch' : S.plane === 'coronal' ? 'Plane front to back' : 'Plane left to right', min: -LEN / 2 * (S.plane === 'transverse') - (S.plane !== 'transverse') * 20, max: LEN / 2 * (S.plane === 'transverse') + (S.plane !== 'transverse') * 20, step: 0.5, value: S.pos, unit: 'cm', onChange: x => { S.pos = x; save(); M.keys.plane = ''; update(true); } }));
+      if (S.plane !== 'none') ctl.appendChild(U.slider({ id: 'tps-3d-pos', label: S.plane === 'transverse' ? 'Plane along the couch' : S.plane === 'coronal' ? 'Plane front to back' : 'Plane left to right', min: -planeLim(), max: planeLim(), step: 0.5, value: planePos(), unit: 'cm', onChange: x => { S.pos = x; save(); M.keys.plane = ''; update(true); } }));
       ctl.appendChild(U.toggle({ id: 'tps-3d-body', label: 'Body outline', value: S.body, onChange: x => { S.body = x; save(); vis(); } }));
       ctl.appendChild(U.toggle({ id: 'tps-3d-structs', label: 'Structures', value: S.structs, onChange: x => { S.structs = x; save(); vis(); } }));
       ctl.appendChild(U.toggle({ id: 'tps-3d-beams', label: 'Beams', value: S.beams, onChange: x => { S.beams = x; save(); vis(); } }));
@@ -102,11 +106,11 @@
     // the cell of the slice under a world point on the plane (or -1)
     function cellAt(p, G) {
       const nx = G.nx, ny = G.ny, hh = G.h; let ix = Math.floor((p[0] + nx * hh / 2) / hh), iy = Math.floor((ny * hh / 2 - p[1]) / hh);
-      if (S.plane === 'coronal') iy = clamp(Math.floor((ny * hh / 2 - S.pos) / hh), 0, ny - 1); else if (S.plane === 'sagittal') ix = clamp(Math.floor((S.pos + nx * hh / 2) / hh), 0, nx - 1);
+      if (S.plane === 'coronal') iy = clamp(Math.floor((ny * hh / 2 - planePos()) / hh), 0, ny - 1); else if (S.plane === 'sagittal') ix = clamp(Math.floor((planePos() + nx * hh / 2) / hh), 0, nx - 1);
       return ix < 0 || iy < 0 || ix >= nx || iy >= ny ? -1 : iy * nx + ix;
     }
     function access() {
-      v.objectInfo('plane', { state: () => T3.planeState(S.plane, S.pos, BL.tps.grid()) });
+      v.objectInfo('plane', { state: () => T3.planeState(S.plane, S.pos, BL.tps.grid()) });   // planeState clamps as the plane does
       const ref = () => ({ target: v.home.target.slice(), dist: v.home.dist });
       v.presets([{ id: 'front', label: 'Front', sub: 'Along the couch, as the 2D slice', title: 'Look along the couch from the feet: the slice as the 2D picture shows it', camera: () => Object.assign(ref(), { yaw: 0, pitch: 0 }) },
         { id: 'side', label: 'Side', sub: 'Across the slice, from the right of the picture', title: 'Look along the slice from the right of the 2D picture', camera: () => Object.assign(ref(), { yaw: 90, pitch: 0 }) },
@@ -166,31 +170,32 @@
         const bg = BL.tps.beamGeom ? BL.tps.beamGeom(b, G) : null, t0 = Math.max(sad - 45, bg && isFinite(bg.ssd) ? bg.ssd - 12 : sad - 45);
         const poly = [P(t0, lo), P(t0, hi), P(sad + 30, hi), P(sad + 30, lo)];
         const geom = gl3.geo.extrude(poly, LEN * 0.96, { caps: false }), sel = i === st.sel;
-        const n = v.mesh(geom, { mode: 'glow', color: sel ? '--lamp' : '#9fb0cc', alpha: sel ? 0.24 : 0.14, zfade: [0, LEN / 2, LEN * 0.25], clip: true, pick: { id: 'beam-' + (i + 1), name: 'Beam ' + (i + 1), weak: true } });
-        v.objectInfo('beam-' + (i + 1), { position: () => { const bb = (st.beams[i] || b), q = toW(bb.iso[0], bb.iso[1], BL.tps.grid()); return [q[0], q[1], 0]; }, state: () => { const bb = st.beams[i] || b, mm = BL.beams && BL.beams.get(bb.beam); return T3.beamState(bb, mm && mm.name); } });
+        // the glow is light added over whatever lies behind it, data included, so its highlight would land on the isodose surfaces and the plane: tint: false, and the beam's label shows the hover or the selection instead
+        const bid = 'beam-' + (i + 1), btext = (i + 1) + ': ' + fmt.fix(b.gantry, b.gantry % 1 ? 1 : 0) + '°', bbase = sel ? 'lamp' : null;
+        const n = v.mesh(geom, { mode: 'glow', color: sel ? '--lamp' : '#9fb0cc', alpha: sel ? 0.24 : 0.14, zfade: [0, LEN / 2, LEN * 0.25], clip: true, pick: { id: bid, name: 'Beam ' + (i + 1), weak: true, tint: false } });
+        v.objectInfo(bid, { highlight: L => { for (const l of M.labels) if (l.bid === bid) l.set(btext, L ? 'lamp' : l.base); }, position: () => { const bb = (st.beams[i] || b), q = toW(bb.iso[0], bb.iso[1], BL.tps.grid()); return [q[0], q[1], 0]; }, state: () => { const bb = st.beams[i] || b, mm = BL.beams && BL.beams.get(bb.beam); return T3.beamState(bb, mm && mm.name); } });
         n.show(S.beams); N.beams.push(n);
-        const e = P(sad - 30, b.offset), l = v.label((i + 1) + ': ' + fmt.fix(b.gantry, b.gantry % 1 ? 1 : 0) + '°', [e[0], e[1], LEN / 2 * 0.7], { class: sel ? 'lamp' : null, priority: sel ? 4 : 3 });
-        l.kind = 'beam'; l.show(S.beams); M.labels.push(l);
+        const e = P(sad - 30, b.offset), l = v.label(btext, [e[0], e[1], LEN / 2 * 0.7], { class: lblClass(bid, bbase), priority: sel ? 4 : 3 });
+        l.kind = 'beam'; l.bid = bid; l.base = bbase; l.show(S.beams); M.labels.push(l);
       });
     }
-    // the slice plane: the CT number and the dose wash, as the 2D picture shows them
+    // the slice plane: the CT number and the dose wash, as the 2D picture shows them. The texture is an ImageData, not a canvas: a canvas keeps
+    // colour premultiplied, which moved the texels of a low alpha by up to 16 levels. Every texel, the cut-out ones too, holds its exact colour;
+    // alpha is the outline's smoothed edge, and a data texture is drawn only where it is at least a half (whole texels, never a blend)
     function planeCanvas(G, r) {
-      const c = document.createElement('canvas'), dir = S.plane, nx = G.nx, ny = G.ny;
+      const dir = S.plane, nx = G.nx, ny = G.ny;
       const W = dir === 'transverse' ? nx : dir === 'coronal' ? nx : ny, Hh = dir === 'transverse' ? ny : 2;
-      c.width = W; c.height = Hh;
-      const x = c.getContext('2d'), im = x.createImageData(W, Hh), d = im.data, lut = BL.ui.colormap('dose').lut, k = r ? BL.tps.normK(r) : 0, ref = M.ref || 1;
+      const im = new ImageData(W, Hh), d = im.data, lut = BL.ui.colormap('dose').lut, k = r ? BL.tps.normK(r) : 0, ref = M.ref || 1;
       const at = (ix, iy) => iy * nx + ix;
-      const fixX = clamp(Math.floor((S.pos + nx * G.h / 2) / G.h), 0, nx - 1), fixY = clamp(Math.floor((ny * G.h / 2 - S.pos) / G.h), 0, ny - 1);
+      const fixX = clamp(Math.floor((planePos() + nx * G.h / 2) / G.h), 0, nx - 1), fixY = clamp(Math.floor((ny * G.h / 2 - planePos()) / G.h), 0, ny - 1);
       if (!G._soft) G._soft = soft(G.body, nx, ny);                     // the outline's edge, smoothed, so the cut face has no saw-tooth
       for (let jj = 0; jj < Hh; jj++) for (let ii = 0; ii < W; ii++) {
         const cell = dir === 'transverse' ? at(ii, jj) : dir === 'coronal' ? at(ii, fixY) : at(fixX, ny - 1 - ii), o = 4 * (jj * W + ii), edge = clamp((G._soft[cell] - 0.3) / 0.4, 0, 1);
-        if (edge <= 0) { d[o + 3] = 0; continue; }
         const hu = G.body[cell] ? G.hu[cell] : 0;                       // just outside the outline: the edge's grey
         const c3 = T3.texel(hu, r ? r.dose[cell] * k / (1.1 * ref) : 0, r ? lut : null);
-        d[o] = c3[0]; d[o + 1] = c3[1]; d[o + 2] = c3[2]; d[o + 3] = Math.round(255 * edge);     // full alpha inside: a canvas keeps colour premultiplied, so a lower alpha would shift the colour by a level or two
+        d[o] = c3[0]; d[o + 1] = c3[1]; d[o + 2] = c3[2]; d[o + 3] = Math.round(255 * edge);     // outside the outline the colour is the edge's grey (alpha 0), so the filter has no dark fringe
       }
-      x.putImageData(im, 0, 0);
-      return c;
+      return im;
     }
     function scenePlane(r) {
       const N = M.nodes, gl3 = BL.gl, G = BL.tps.grid(), m4 = gl3.m4;
@@ -199,9 +204,9 @@
       const w = G.nx * G.h, hh = G.ny * G.h, tex = planeCanvas(G, r);
       let geom, M4, pl;
       // a plane mesh lies in x-z facing +y, its texture u along x and v along z; everything in front of the plane is cut away
-      if (S.plane === 'transverse') { const z = clamp(S.pos, -LEN / 2, LEN / 2); geom = gl3.geo.plane(w, hh, 1, 1); M4 = m4.chain(m4.T(0, 0, z), m4.RX(Math.PI / 2)); pl = [0, 0, 1, -z - 0.01]; }
-      else if (S.plane === 'coronal') { const y = clamp(S.pos, -hh / 2, hh / 2); geom = gl3.geo.plane(w, LEN, 1, 1); M4 = m4.T(0, y, 0); pl = [0, 1, 0, -y - 0.01]; }
-      else { const x = clamp(S.pos, -w / 2, w / 2); geom = gl3.geo.plane(hh, LEN, 1, 1); M4 = m4.chain(m4.T(x, 0, 0), m4.RZ(Math.PI / 2)); pl = [1, 0, 0, -x - 0.01]; }
+      if (S.plane === 'transverse') { const z = planePos(); geom = gl3.geo.plane(w, hh, 1, 1); M4 = m4.chain(m4.T(0, 0, z), m4.RX(Math.PI / 2)); pl = [0, 0, 1, -z - 0.01]; }
+      else if (S.plane === 'coronal') { const y = planePos(); geom = gl3.geo.plane(w, LEN, 1, 1); M4 = m4.T(0, y, 0); pl = [0, 1, 0, -y - 0.01]; }
+      else { const x = planePos(); geom = gl3.geo.plane(hh, LEN, 1, 1); M4 = m4.chain(m4.T(x, 0, 0), m4.RZ(Math.PI / 2)); pl = [1, 0, 0, -x - 0.01]; }
       // picked only where the texture is not clear (the corners outside the body outline are cut out)
       const keep = p => { const c = cellAt(p, G); return c >= 0 && G._soft && G._soft[c] > 0.5; };
       N.plane = v.mesh(geom, { mode: 'tex', texture: tex, transform: M4, cull: false, cast: false, data: true, pick: { id: 'plane', name: 'Slice plane', keep: keep } });
@@ -214,7 +219,8 @@
       const now = performance.now(), r = BL.tps.current(), ok = r && r.dose && r.dose.length && (r.done || r.running || r.stopped);
       if (!force && r && r.running && now - M.last < 350) { clearTimeout(M.pend); M.pend = setTimeout(() => update(true), 360); return; }
       M.last = now;
-      const G = BL.tps.grid(), kA = G, kD = ok ? [r.id, r.ver, BL.tps.normK(r), st.rx.mode, st.rx.dose, st.levels.join(','), S.shells.join(',')].join('|') : 'none', kB = JSON.stringify([st.beams, st.sel]), kP = [kD, S.plane, S.pos, st.phantom].join('|');
+      const G = BL.tps.grid(), kA = G, kD = ok ? [r.id, r.ver, BL.tps.normK(r), st.rx.mode, st.rx.dose, st.levels.join(','), S.shells.join(',')].join('|') : 'none', kB = JSON.stringify([st.beams, st.sel]), kP = [kD, S.plane, planePos(), st.phantom].join('|');
+      if (M.limKey !== S.plane + '|' + planeLim()) buildCtl();
       if (M.keys.anat !== kA) { M.keys.anat = kA; sceneAnatomy(G); M.keys.cam = M.keys.cam || (v.setHome({ dist: Math.max(60, 1.45 * Math.max(G.nx, G.ny) * G.h) }), v.reset(false), 'set'); }
       if (M.keys.dose !== kD) { M.keys.dose = kD; sceneDose(ok ? r : null); }
       if (M.keys.beams !== kB) { M.keys.beams = kB; sceneBeams(); }

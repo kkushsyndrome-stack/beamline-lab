@@ -117,7 +117,7 @@ export async function launch(o = {}) {
   const exe = findBrowser();
   if (!exe) throw new Error('No Edge or Chrome found (set BL_BROWSER to the browser program).');
   const opt = Object.assign({ headless: true, width: 1280, height: 900, dpr: 1, raf: 'auto' }, o);
-  const port = opt.port || await freePort(), dir = mkdtempSync(join(tmpdir(), 'bl-browser-'));
+  const port = opt.port || await freePort(), dir = mkdtempSync(join(tmpdir(), 'bl-browser-' + process.pid + '-'));
   // (no --remote-allow-origins: Node's WebSocket sends no Origin, so the debugging port need not accept other local pages)
   const args = ['--remote-debugging-port=' + port, '--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check',
     '--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update', '--disable-features=msEdgeSidebarV2',

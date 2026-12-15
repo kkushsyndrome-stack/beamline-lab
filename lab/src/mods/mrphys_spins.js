@@ -674,6 +674,7 @@
     else { b1.add(o, [0, 0, 1e-6], cB, 0, 1); g.b1head.show(false); }
     g.b1.setData(b1.done()); g.b1.show(!!D.b1);
     g.lx.set(D.lab ? 'x' : 'x′'); g.ly.set(D.lab ? 'y' : 'y′');
+    g.v.updateObjects();                     // an open list keeps up with the simulation (a short pause between redraws; nothing while it is closed)
   }
 
   // ---------------------------------------------------------------- the 2D view (no WebGL 2): an oblique view and the transverse plane

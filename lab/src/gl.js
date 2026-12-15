@@ -563,7 +563,8 @@ void main() {
   vec3 C0 = vIC.a > 0.5 ? vIC.rgb : uCol;
   if (uZf.w > 0.5) a *= 1.0 - smoothstep(uZf.y - uZf.z, uZf.y, abs(vW.z - uZf.x));
   float fg = uFog.w > 0.5 && uData < 0.5 ? smoothstep(uFog.x, uFog.y, vD) * uFog.z : 0.0;      // no fog on data: the depth cue is not worth a wrong colour
-  if (uMode == 3) { vec4 t = texture(uTex, vUv); if (t.a * a < 0.02) discard; oC = vec4(mix(t.rgb, pow(uFogCol, vec3(0.4545)), fg), t.a * a); BLOOM(vec3(0.0), uData); return; }
+  if (uMode == 3) { vec4 t = texture(uTex, vUv); float ta = uData > 0.5 ? step(0.5, t.a) : t.a; if (ta * a < 0.02) discard; oC = vec4(mix(t.rgb, pow(uFogCol, vec3(0.4545)), fg), ta * a);      // data: a texel is drawn whole or not at all, so every texel drawn holds its exact colour
+     BLOOM(vec3(0.0), uData); return; }
   vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
   vec3 V = normalize(uEye - vW);
   if (uMode == 1) {
@@ -1061,7 +1062,7 @@ void main() {
       g.texSrc = src; n.texDirty = false;
     }
     const add = n => { V.nodes.push(n); V.dirty = true; shadowDirty = true; schedule(); return n; };
-    // mesh(geometry, { color, alpha, emit, spec: [strength, shininess], rim, mode: 'lit' | 'glow' | 'flat' | 'tex', texture (canvas),
+    // mesh(geometry, { color, alpha, emit, spec: [strength, shininess], rim, mode: 'lit' | 'glow' | 'flat' | 'tex', texture (canvas or ImageData),
     //   lasers, field, clip, zfade: [centre z, half length, fade], grid: [spacing, strength], cast (shadow), cull, glow: [x, y, z, k],
     //   layer: 'both' | 'main' | 'inset', order, transform })
     V.mesh = (g, mat) => add(new Node('mesh', g, mat));

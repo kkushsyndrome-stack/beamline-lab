@@ -1286,10 +1286,13 @@
     // triangles to hit, so it is listed (with its rendering and window) but not picked. Nothing animates: Save stays a picture.
     function access() {
       const T = BL.ct.vol3dText, now = () => ({ phantom: PH[V.st.phantom] ? PH[V.st.phantom].name : V.st.phantom, mode: S.mode, wl: V.st.wl, ww: V.st.ww, slice: V.st.slice, sfov: V.st.sfov, len: VOL.len, clip: S.clip, pos: S.pos, slab: S.slab });
-      v.objectInfo('phantom', { name: 'Phantom (volume)', virtual: true, position: () => [0, 0, 0], state: () => T.phantom(now()) });
+      // the two virtual entries have no node to frame: the camera keeps its distance and looks at the volume or at the cut
+      const homeD = () => v.home.dist, cutAt = () => (S.clip === 'transverse' ? [0, 0, S.pos] : S.clip === 'coronal' ? [0, S.pos, 0] : S.clip === 'sagittal' ? [S.pos, 0, 0] : [0, 0, 0]);
+      v.objectInfo('phantom', { name: 'Phantom (volume)', virtual: true, position: () => [0, 0, 0], frame: () => ({ target: [0, 0, 0], dist: homeD() }), state: () => T.phantom(now()) });
       v.objectInfo('slice', { name: 'Scanned slice', state: () => T.slice(now()) });
-      v.objectInfo('cut', { name: 'Cut plane', virtual: true, visible: () => true, position: () => (S.clip === 'transverse' ? [0, 0, S.pos] : S.clip === 'coronal' ? [0, S.pos, 0] : S.clip === 'sagittal' ? [S.pos, 0, 0] : [0, 0, 0]), state: () => T.cut(now()) });
-      v.objectInfo('box', { name: 'Scan field', state: () => T.box(now()) });
+      v.objectInfo('cut', { name: 'Cut plane', virtual: true, visible: () => true, position: cutAt, frame: () => ({ target: cutAt(), dist: homeD() }), state: () => T.cut(now()) });
+      // the field's edges are drawn over the volume's pixels (plain lines come after volumes), so their hover lifts nothing: tint: false, and the label "Along the couch" shows it
+      v.objectInfo('box', { name: 'Scan field', state: () => T.box(now()), highlight: L => { if (M.labF) M.labF.set('Along the couch', L ? 'lamp' : 'dim'); } });
       const home = () => ({ target: v.home.target.slice(), dist: v.home.dist });
       v.presets([{ id: 'front', label: 'Front', sub: 'Along the couch, as the axial image', title: 'Look along the couch from the feet: the phantom as the axial image shows it', camera: () => Object.assign(home(), { yaw: 0, pitch: 0 }) },
         { id: 'side', label: 'Side', sub: 'Across the couch, from the right of the image', title: 'Look across the couch from the right of the axial image', camera: () => Object.assign(home(), { yaw: 90, pitch: 0 }) },
@@ -1325,7 +1328,7 @@
         // the outlines are lines: picked within 7 px; the slice's outline is left out of the scene (and the list) while it is not marked
         if (!S.slab) { if (M.slab) { M.slab.remove(); M.slab = null; } }
         else if (M.slab) M.slab.setData(sg.done()); else M.slab = v.lines(sg.done(), { depthTest: false, pick: { id: 'slice', name: 'Scanned slice' } });
-        if (M.box) M.box.setData(bx.done()); else M.box = v.lines(bx.done(), { pick: { id: 'box', name: 'Scan field', weak: true } });
+        if (M.box) M.box.setData(bx.done()); else M.box = v.lines(bx.done(), { pick: { id: 'box', name: 'Scan field', weak: true, tint: false } });
         if (!M.lab) { M.lab = v.label('Scanned slice', [R, R, 0], { class: 'lamp', align: 'left', dx: 6, priority: 3 }); M.labA = v.label('Anterior', [0, R, -L], { class: 'dim', priority: 1 }); M.labF = v.label('Along the couch', [R, -R, L], { class: 'dim', align: 'left', priority: 1 }); }
         M.lab.move([R, R, 0]); M.lab.show(S.slab); M.labA.move([0, R, -L]); M.labF.move([R, -R, L]);
         v.setLabel('The ' + (PH[s.phantom] || PH.water).name.toLowerCase() + ' in 3D, ' + (S.mode === 'mip' ? 'maximum intensity projection' : 'composite rendering') + ', window ' + Math.round(s.ww) + ' HU at ' + Math.round(s.wl) + ' HU' + (clip ? ', cut ' + S.clip : '') + '.');
@@ -1333,6 +1336,7 @@
       const hu = M.vol.hu, names = Object.keys(hu).sort((a, b) => hu[a] - hu[b]);
       foot.textContent = 'Window ' + Math.round(lo) + ' to ' + Math.round(hi) + ' HU. ' + names.filter(k => k !== 'air').map(k => MDEF[k].name + ' ' + Math.round(hu[k]) + ' HU: ' + (tfOf(hu[k], s) <= 0 ? 'clear' : tfOf(hu[k], s) >= 1 ? 'opaque' : Math.round(100 * tfOf(hu[k], s)) + '%')).join(' · ');
       mission();
+      if (v) v.updateObjects();                   // an open list keeps up with the window, the rendering and the cut (cheap while it is closed)
     }
     // the mission: the tumour in the thorax, seen in 3D with the lung cleared away
     function mission() {
