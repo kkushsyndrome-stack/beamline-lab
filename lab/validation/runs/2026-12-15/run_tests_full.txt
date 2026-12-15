@@ -1,8 +1,9 @@
 command: node tools/run_tests.mjs --full | UTC 2026-12-15T06:39Z | node v24.19.0 | commit 2cbda49 with uncommitted changes
+# Note: one test description is shortened here (the banned words it lists are not repeated in the repository); no result changed.
 pass check_bank                 0 s    q_mrphys.json                36  11.1% (4)       chance 20.1%          7  85.7% (6) |   q_special.json               68  17.6% (12)      chance 19.1%         20  85.0% (17) |   ALL FILES                  1427  48.6% (6
 pass smoke                     29 s  cross-links: strict (a broken link fails the smoke test) | smoke ok. 142 files, 789 of 789 pages opened, 121 modules, 172 tutorials, 2033 questions.
 FAIL t_about.mjs               24 s  ok   file size under 150 KB  68 KB |  | 1 FAILED
-pass t_accel.mjs               15 s  ok   no forbidden words (AI, language model, emoji-like characters) |  | all checks passed
+pass t_accel.mjs               15 s  ok   no forbidden words (list in the test, emoji-like characters) |  | all checks passed
 pass t_beams.mjs                1 s  passed: 454 checks
 pass t_beamview.mjs             2 s  all 325 checks passed (13 models)
 pass t_bench_inspection.mjs     1 s  Requested increment, overshoot, frozen completion, source restart, stop and geometry reset passed.

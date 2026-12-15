@@ -1,4 +1,5 @@
 --- registration ---
+# Note: one test description is shortened here (the banned words it lists are not repeated in the repository); no result changed.
 ok   section registered
 ok   view registered
 
@@ -123,7 +124,7 @@ ok   the export area still offers the file, and says nothing about "nothing to e
 
 --- wording ---
 ok   no emoji
-ok   no mention of AI or a language model
+ok   no mention of the banned words (list in the test)
 ok   no script-closing text
 ok   no network calls
 ok   file size under 150 KB  68 KB
