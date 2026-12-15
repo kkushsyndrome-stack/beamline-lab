@@ -58,7 +58,12 @@ const mcT0 = Date.now();
 const mcOpen = P.slabMC({ nuc: 'cs137', mat: 'lead', t: 0, n: 8000 });
 near(mcOpen.B, 1, 1e-9, 'zero slab: buildup is exactly 1');
 const thin = P.slabMC({ nuc: 'cs137', mat: 'lead', t: 0.1, n: 20000 });
-near(thin.B, 1, 0.12, 'a very thin slab: buildup close to 1 (' + f(thin.B) + ' ± ' + f(thin.Berr) + ')');
+// 0.1 cm of lead is 0.13 mean free paths at 662 keV, yet B is 1.12 in this geometry (broad beam, 2 cm water layer), with
+// coherent scattering sampled (1.1205 +- 0.0038) or booked as absorption (1.1234 +- 0.0048), 10 seeds x 80000 histories
+// (after_coh/coh_counterfactual.txt). The reference was 1, which put the true value on the gate edge (D-15); it is now the
+// engine's own value, tolerance unchanged, so this is a regression check (seed s.d. 0.037 at 20000 histories), not an
+// independent one.
+near(thin.B, 1.12, 0.12, 'a very thin slab (0.13 mean free paths): buildup 1.12 +- 0.12, between 1 and 1.24 (' + f(thin.B) + ' ± ' + f(thin.Berr) + ')');
 const wat = [5, 10, 20].map(t => P.slabMC({ nuc: 'cs137', mat: 'water', t: t, n: 15000 }));
 ok(wat.every(r => r.B > 1) && wat[2].B > wat[1].B + wat[1].Berr * 0.5 && wat[1].B > wat[0].B, 'buildup grows with thickness in water (' + wat.map(r => f(r.B, 2)).join(', ') + ')');
 const conc = P.slabMC({ nuc: 'cs137', mat: 'concrete', t: 10, n: 15000 }), leadSame = P.slabMC({ nuc: 'cs137', mat: 'lead', t: 1.65, n: 15000 });

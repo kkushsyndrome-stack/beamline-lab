@@ -202,7 +202,9 @@ function fmtT(m) { return m.trak.toFixed(2) + ' uGy m2'; }
   const t0 = Date.now(), job = X.beyondJob({ kind: 'shield', nuc: 'ir192', thick: 3 }, 400000, 4); while (job.step(2000) < 1);
   const prof = X.beyondProfiles(job, { kind: 'shield' }), dn = prof[0].pts.find(p => p[0] === 2)[1], up = prof[1].pts.find(p => p[0] === 2)[1];
   ok('3 mm tungsten behind the source cuts the dose on that side to less than 40%, and the open side stays within 15% of 1', dn < 0.4 && up > 0.85 && up < 1.15, 'shielded ' + dn.toFixed(3) + ', open ' + up.toFixed(3) + ', ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s');
-  const jb = X.beyondJob({ kind: 'skin', nuc: 'ir192', depth: 1.0 }, 400000, 4); while (jb.step(2000) < 1);
+  // D-17 (open): the 0.93 gate on side2 sits at the engine's mean (0.922 +- 0.010, seed s.d. 0.033 at 400000 histories;
+// 0.933 +- 0.010 with coherent booked as absorption), so it fails on about half of the random streams. Gate not changed.
+const jb = X.beyondJob({ kind: 'skin', nuc: 'ir192', depth: 1.0 }, 400000, 4); while (jb.step(2000) < 1);
   const pbs = X.beyondProfiles(jb, { kind: 'skin', depth: 1.0 }), side2 = pbs[0].pts.find(p => p[0] === 2)[1], down2 = pbs[1].pts.find(p => p[0] === 2)[1], side3 = pbs[0].pts.find(p => p[0] === 3)[1];
   ok('near the skin surface the dose in the top 5 mm falls below the water value, by more than it does straight down', side2 < 0.93 && side3 < 0.95 && down2 > side2, 'surface layer 2 cm ' + side2.toFixed(3) + ', 3 cm ' + side3.toFixed(3) + '; straight down 2 cm ' + down2.toFixed(3));
   const ja = X.beyondJob({ kind: 'air', nuc: 'i125', air: 1.5 }, 400000, 4); while (ja.step(2000) < 1);

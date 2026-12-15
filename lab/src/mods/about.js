@@ -35,7 +35,7 @@
   }
 
   const METHOD = ['Every row above comes from the same Monte Carlo engine that drives the bench, run on the slice geometry described under Limits. Each result is compared with a published table or measurement, with a quantity that can be worked out exactly (a Fano test must give a ratio of 1; narrow-beam attenuation must follow exp(−μx)), or, where the table says so, only reported. A statistical uncertainty is shown where one was measured. The checks are kept in the program’s source as three regression suites that run in Node; they are run again whenever the engine changes, and the report is updated from what they give.',
-    'The regression suites accept 2% for the electron ranges and the cavity dose ratio, 2.5% for the kerma comparison and, for the Fano tests, 2.5% or three standard errors, whichever is larger. That is looser than a research code (about 0.1%) and tight enough that a mistake in a cross-section or in the step-size control shows. The Fano results at a 2 mm gap fall within 1%, which is what the verdicts above report; the tests themselves do not demand 1%. The 6 mm gap result is kept in the table on purpose: it shows a bias that a trainee should expect from a condensed-history code in a large cavity.',
+    'The regression suites accept 2% for the electron ranges and the cavity dose ratio, 1.5% on the mean of three seeds for the kerma comparison and, for the Fano tests, 2.5% or three standard errors, whichever is larger. That is looser than a research code (about 0.1%) and tight enough that a mistake in a cross-section or in the step-size control shows. The Fano results at a 2 mm gap fall within 1%, which is what the verdicts above report; the tests themselves do not demand 1%. The 6 mm gap result is kept in the table on purpose: it shows a bias that a trainee should expect from a condensed-history code in a large cavity.',
     'This is a report from the developers, not a certification. It says the engine reproduces published numbers for the cases listed; it does not say the engine is right for another case. The live panel below lets you repeat three of the checks in your own browser.'];
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -92,7 +92,7 @@
         };
         return r;
       } },
-    { id: 'r50', title: 'Electron R50 at 10 MeV in water, against EGS4', hist: 8000,
+    { id: 'r50', title: 'Electron R50 at 10 MeV in water, against EGS4', hist: 32000,
       what: 'The depth where the dose has fallen to half its maximum for a broad 10 MeV electron beam, against 4.138 cm from Rogers and Bielajew (1986), Table III.',
       make(seed) {
         const B = reg(), E = 10, hh = 0.05, nx = Math.round((0.62 * E + 1) / hh), W = B.createWorld(nx, 40, hh), N = this.hist;
@@ -372,7 +372,7 @@
 
   const LIMITS = [
     ['Two-dimensional slice', 'The engine works on a slice that is uniform into the screen, on a grid of square cells, with three-dimensional directions. A field is therefore a strip, and a strip scatters like a square of about twice its width. Depth doses, profiles and penumbrae have the right shapes, but field-size dependence, output factors and the dose in small or irregular fields will not match a three-dimensional field of the same nominal size.'],
-    ['Photons', 'Compton scattering uses the Klein-Nishina formula for free electrons, pair production is the remainder above threshold, and everything else is treated as photoelectric absorption. There is no Rayleigh scattering and no fluorescence, so kilovoltage results in heavy elements are rough.'],
+    ['Photons', 'Compton scattering uses the Klein-Nishina formula for free electrons, pair production is the remainder above threshold, and everything else is treated as photoelectric absorption. Coherent (Rayleigh) scattering is sampled as a change of direction with no energy transfer, using an approximate angular distribution (atomic form factors are not carried), and there is no fluorescence, so kilovoltage results in heavy elements are rough.'],
     ['Electrons and positrons', 'Transport is condensed-history: collisions above 30 keV are followed one by one, the rest is a continuous loss, and multiple scattering is a Gaussian approximation. It reproduces the electron ranges and Fano results in the validation report, including the bias of about 2% (gas reading low) for a 6 mm cavity, and nothing finer than that is claimed. There is no energy-loss straggling below 30 keV and no annihilation in flight.'],
     ['Protons', 'A simple nuclear model (a fixed interaction length per element, one secondary proton followed) and no neutrons: no neutron dose is calculated and the dose from nuclear secondaries is only roughly placed. Stopping power has no shell corrections.'],
     ['Beam models', 'The analytic beam models are generic and matched to published data. They are not any one manufacturer’s machine and not a model of any one department’s beam. Where a model is not yet matched to published data it is a typical-value stand-in, and its page says so.'],

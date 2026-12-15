@@ -287,3 +287,45 @@ Notes for the next agent:
 - `provenance` is `read` only if the source was opened in that session.
 - The smoke harness, run on a single file, fails on other modules' reference keys under strict cross-links. This was
   already so before this session; run the whole tier for that check.
+
+## Handover (14 December 2026, second part: the D-03 engine change)
+
+Approved by the project's controller on 14 December 2026 under the owner's delegation; built on branch
+`MVDW/pe-validation-872a15` on top of `project-excellence` 62f4ff4. This section supersedes roadmap items 5 and 8 of
+the handover above for D-03. D-01 (the scattering-kick scheme) is not adopted; its checks wait until after the weekly
+usage reset.
+
+What changed:
+- `src/engine.js`: each material carries a coherent (Rayleigh) mass cross-section mixed by weight from the NIST XCOM
+  element tables read on 14 December 2026 (`validation/runs/2026-12-14/xcom/xcom_elements.txt`, 20 elements; GET was
+  refused, so the public XCOM form was queried by POST, no personal data). Total attenuation, Compton and pair shares
+  are bit-identical to before (`after_coh/partition.txt`). Coherent events change direction with no energy transfer;
+  angle: per element, Z² times the Thomson distribution inside a forward cone sized so that its integral equals the
+  XCOM atomic cross-section (no form factors; stated in the engine header and on About > Limits).
+- Analytic paths aligned: `hpfield.js` detector response (photoelectric only) and the kV primary-dose line (`kv.js`);
+  `make_xray_ct.mjs` restores the coherent share. User-facing texts that said Rayleigh scattering is absorbed or
+  absent are corrected (DEV.md, About, data, labs, chamber, accel, brachy, hpfield, kv, scenes2, tps_calc, uncert,
+  t_bench, t_hpfield, REFERENCE_RUNS.md).
+- Tests (before, after and reason for each in `validation/runs/2026-12-14/after_coh/NOTES.md`): the kerma test
+  prints the mean ± s.e. of three seeds; its gate stays at the committed 2.5 %, now on the three-seed mean (a 1.5 %
+  gate was tried and not supported at 14.7 MeV). `test_engine.mjs` gains deterministic checks of the coherent
+  coefficient and of no energy transfer. The About page's live 10 MeV R50 check runs 32,000 histories instead of
+  8,000 (seed spread 0.44 % put the 2 % gate only 1.6 sd away; now 3.7 sd); gate unchanged. The hpfield thin-slab
+  reference moved from an unsourced 1 to the engine's 1.12 (tolerance unchanged): a regression check now (D-15). The
+  Ir-192 dose behind 2.2 cm lead in the brachy test moved from 168 to 221 µGy; the +32 % matches lead's coherent share
+  (6.3 to 7.4 %) taken out of about 4 mean free paths (×1.286 predicted, ×1.285 ± 0.08 measured).
+
+Numbers (collision kerma against fluence times mu_en, BM-KNIST-001): before 1.0142, 1.0065, 1.0123 at 1.26, 5.95 and
+14.7 MeV; after, the suite's three-seed means 0.9938 ± 0.0024, 0.9941 ± 0.0044, 1.016 ± 0.0017. At 14.7 MeV two six-seed
+sets differ by 1.9 s.e. (1.0030 ± 0.0039 and 1.0148 ± 0.0048; about 1.009 ± 0.003 together), so a residual there stays
+open (candidates: annihilation in flight, bound incoherent; D-16). Verdict `bias`.
+
+Open after this change: D-03 residual at 14.7 MeV; D-13 (remaining analytic paths); D-14 (brachy tables in
+`brachy_data.js` predate the change: regenerate, 9 to 16 minutes); D-16 (photoelectric remainder is mostly the
+Klein-Nishina against bound-incoherent difference); D-17 (the `t_brachy.mjs` skin-surface check has its gate at the
+engine's mean, 0.922 ± 0.010 over ten seeds, so about half of streams fail; it fails on the current stream at 0.937;
+needs an independent reference for the surface deficit or about 100 times the histories; the gate was not changed).
+Performance (referee, water slab): no change at 1.25 and 6 MeV; about 20 % fewer histories per second at 50 to
+100 keV, mostly because photons that used to stop at a coherent event now travel on.
+
+Full tier after the change: `node tools/run_tests.mjs --full`: 101 of 102 passed in 19 minutes (08:59 to 09:18 UTC), output in `lab/validation/runs/2026-12-14/after_coh/run_tests_full.txt`. The one failure is `t_brachy.mjs` (105 of 106 checks): the skin-surface check of D-17, left failing on purpose because its gate was not changed; CI will show it as failing until D-17 is settled. A first full tier (`run_tests_full_first.txt`, 99 of 102) also failed `t_shielding.mjs` and `t_w1_engine.mjs`, whose expected values encoded the old booking; they were updated with before, after and reason in `after_coh/NOTES.md` (steel 10 cm transmission reference 9.671 % to 9.851 %, from eight seeds; 9.707 % with coherent booked as absorption). The cobalt-60, 6 and 18 MV depth doses and the steel TVL were rerun on the new engine (`after_coh/truth_pdd.txt`, `truth_tvl.txt`): 6 MV D10 66.7 to 67.3 %, cobalt-60 D10 58.7 % unchanged, steel TVL 9.59 to 9.53 cm at 6 MV and 10.71 to 10.73 cm at 18 MV.

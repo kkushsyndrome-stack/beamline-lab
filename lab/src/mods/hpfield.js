@@ -420,11 +420,14 @@
     }
     return mat(d.key).muRho(E) * d.rho;
   }
-  function detFrac(d, E) {               // photoelectric, Compton and pair shares of the interactions
+  function detFrac(d, E) {               // photoelectric, Compton, pair and coherent shares of the interactions
     const key = d.key === 'ge' ? 'crystal' : d.key, m = mat(key), x = BL.B.gi(Math.max(E, 0.011)), i = Math.round(x);
     let pc = m.pC[i], pp = m.pP[i];
     if (d.key === 'ge') { const k = BL.B.kleinNishina(E) * 6.022e23 * 0.4407; pc = clamp(k / (detMu(d, E) / d.rho), 0, 1); pp = E > 1.022 ? clamp(0.5 * (E - 1.022) / (E + 4) * 0.5, 0, 0.3) : 0; pc = Math.min(pc, 1 - pp); }
-    return { pe: Math.max(0, 1 - pc - pp), pc: pc, pp: pp };
+    // coherent scattering (the engine's share pR) is a change of direction, not an absorption: it is not part of pe.
+    // Not for germanium: its shares above are estimated here and the engine holds no germanium table ('crystal' is another material)
+    const pr = m.pR && d.key !== 'ge' ? Math.min(m.pR[i], Math.max(0, 1 - pc - pp)) : 0;
+    return { pe: Math.max(0, 1 - pc - pp - pr), pc: pc, pp: pp, pr: pr };
   }
   const chord = d => 2 * d.r * d.L / (d.r + d.L);
   // KN shape: dsigma/d(eps), eps = scattered photon energy / E
@@ -1604,7 +1607,7 @@
       title: 'Shielding a source: narrow-beam attenuation and Monte Carlo buildup',
       purpose: 'Compare the narrow-beam attenuation exp(−μx), which assumes scattered photons are removed, with the dose a broad beam really gives behind a slab, computed by this program\'s Monte Carlo.',
       stage: 'surface', stageTitle: 'Dose behind the slab',
-      limits: 'A broad parallel beam on an infinite slab (mirror edges), with the dose scored as energy in a 2 cm layer of water behind it. Buildup = Monte Carlo / narrow-beam. Photons only (Rayleigh scattering and fluorescence are not modelled), with the engine\'s NIST tables; statistics shown as ±1σ. A point source behind a finite shield has slightly different buildup.',
+      limits: 'A broad parallel beam on an infinite slab (mirror edges), with the dose scored as energy in a 2 cm layer of water behind it. Buildup = Monte Carlo / narrow-beam. Photons only (coherent scattering has approximate angles and fluorescence is not modelled), with the engine\'s NIST tables; statistics shown as ±1σ. A point source behind a finite shield has slightly different buildup.',
       about: [P('The narrow-beam transmission of a line of energy E through a slab of thickness x is exp(−μ(E) x), with μ from the NIST tables: only photons that have not interacted reach the detector. A real, broad beam also delivers photons that scattered in the slab. The dose buildup factor B is the real dose divided by the narrow-beam dose. Using exp(−μx) alone under-designs a shield, by a factor that grows with thickness in low-Z materials.'),
         P('The curve points are the Monte Carlo at thicknesses chosen to give narrow-beam transmissions of 0.5, 0.2, 0.1, 0.03 and 0.01, plus the thickness you set. The open-beam run (no slab) gives the reference; every result is a ratio to it. More histories lower the error bars; the deepest points are the noisiest. The half-value and tenth-value layers shown are narrow-beam values.')].concat(ABOUT_COMMON()),
       defaults: { nuc: 'cs137', mat: 'lead', t: 2, n: 15000 }
@@ -1663,7 +1666,7 @@
       title: 'Beta shielding and bremsstrahlung',
       purpose: 'Stop the betas, and see how much of their energy comes out as bremsstrahlung from different shield materials.',
       stage: 'surface', stageTitle: 'Bremsstrahlung from the shield',
-      limits: 'Monte Carlo of electrons with an allowed beta spectrum (no Coulomb correction) on a slab, with the engine\'s physics (electron cut-off 30 keV, no Rayleigh). The forward bremsstrahlung energy is a fraction of the beta energy; its dose at a distance also depends on the photon energies and is not computed here.',
+      limits: 'Monte Carlo of electrons with an allowed beta spectrum (no Coulomb correction) on a slab, with the engine\'s physics (electron cut-off 30 keV, approximate coherent-scattering angles). The forward bremsstrahlung energy is a fraction of the beta energy; its dose at a distance also depends on the photon energies and is not computed here.',
       about: [P('An electron of 2 MeV has a range of about 1 g/cm² in low-Z material, so a few millimetres of plastic or aluminium stops all the betas of P-32 or Y-90. A beta loses a share of its energy to bremsstrahlung that grows with the atomic number of the stopping material and with the electron energy: the yield is roughly proportional to Z E. A lead shield for a beta emitter therefore makes more penetrating radiation than it removes. Good practice is a low-Z layer to stop the betas, then a high-Z layer outside it for the bremsstrahlung.'),
         P('Compare the four materials at the same thickness: transmitted electron energy (the shield is too thin if this is not near zero), forward bremsstrahlung energy, and the bremsstrahlung per unit of Z. The CSDA range of the maximum energy is a conservative stopping thickness.')].concat(ABOUT_COMMON()),
       defaults: { em: 'p32', t: 0.6, n: 6000 }

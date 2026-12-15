@@ -122,16 +122,20 @@ function kn(E) {
 // what the engine samples (grid tables, linear between grid points, as in flyPhoton and photonHistory)
 function engine(E) {
   const tot = B.tab(W0.mu, E) / W0.rho, pC = B.tab(W0.pC, E), pP = B.tab(W0.pP, E);
-  const c = tot * pC, p = tot * pP, a = tot - c - p, K = kn(E);
+  // a: the absorption (photoelectric) share; once the engine carries coherent (W0.pR) it is not part of a
+  const c = tot * pC, p = tot * pP, a = tot - c - p - (W0.pR ? tot * B.tab(W0.pR, E) : 0), K = kn(E);
   const tr = c * K.str / K.s + p * (1 - 2 * ME / E) + a;             // mean energy given to charged particles / E
   return { tot, c, p, a, tr, knRatio: K.str / K.s };
 }
+// true for the engine before 14 Dec 2026 (no coherent share pR): only then do the rows 'coherent booked as absorption' and 'predicted' mean anything
+const OLD_ENGINE = !W0.pR;
 const llInterp = (pts, E) => B.muAt(pts, E);
 function linInterp(pts, E) { let j = 0; while (j < pts.length - 2 && pts[j + 1][0] <= E) j++; const a = pts[j], b = pts[j + 1]; return a[1] + (b[1] - a[1]) * (E - a[0]) / (b[0] - a[0]); }
 const enPts = W0.enSrc.split(';').map(p => p.split(' ').map(Number));
 const muEn = E => W0.muEn(Math.min(E, 20));
 const header = (cmd, extra) => { lines.length = 0; out(`command: ${cmd}`); out(`date: ${new Date().toISOString()}`); out(`node: ${process.version}`); out(extra); };
-const DIR = new URL('../validation/runs/2026-12-14/kerma/', import.meta.url);
+// KERMA_OUT (optional): output folder relative to lab/, e.g. validation/runs/2026-12-14/kerma_after
+const DIR = process.env.KERMA_OUT ? new URL(process.env.KERMA_OUT.replace(/\/?$/, '/'), new URL('../', import.meta.url)) : new URL('../validation/runs/2026-12-14/kerma/', import.meta.url);
 const save = name => { mkdirSync(DIR, { recursive: true }); writeFileSync(new URL(name, DIR), lines.join('\n') + '\n'); };
 
 // ---------- deterministic checks ----------
@@ -169,6 +173,7 @@ function mc(E0, n, variant, seed = 24, quiet = false) {
   for (let iy = 0; iy < W.ny; iy++) for (let ix = 0; ix < W.nx; ix++) { const x = (ix + 0.5) * W.h; if (x >= 10 && x < 12) W.reg[iy * W.nx + ix] = 1; }
   W.fluReg = 1;
   const N = W.reg.length; W.kC = new Float64Array(N); W.kP = new Float64Array(N); W.kA = new Float64Array(N); W.kCut = new Float64Array(N); W.kAs = new Float64Array(B.NG);
+  if (variant === 'nocoh' && !OLD_ENGINE) { console.error('variant nocoh describes the engine before 14 Dec 2026; this engine samples coherent scattering'); process.exit(1); }
   if (variant === 'nocoh') W.cohP = e => { const a = engine(e).a; return a > 0 ? Math.min(1, coh(e) / a) : 0; };
   const t0 = Date.now();
   B.seed(seed); B.run(W, { q: 0, E, x: 0.001, y: 5, width: 10 }, n);
@@ -205,10 +210,10 @@ function mc(E0, n, variant, seed = 24, quiet = false) {
   out(`candidate: interpolation (see det.txt)`);
   out(`engine-consistent sum F*Em*mu_tr,eng(Em) / K             ${f(refTr / K, 5)} (track length against collision estimate; 1 if the fluence and kerma tallies agree)`);
   out(`spectrum-averaged mu_tr,eng / mu_en                       ${f(refTr / ref, 5)}`);
-  out(`  of which coherent booked as absorption, sum F*Em*coh/ref  ${f(100 * cohT / ref, 3)} %`);
+  if (OLD_ENGINE) out(`  of which coherent booked as absorption, sum F*Em*coh/ref  ${f(100 * cohT / ref, 3)} %`);
   out(`spectrum-averaged mu_tr,NIST* / mu_en (derived g*)       ${f(refTrN / ref, 5)}  -> g* ${f(1 - ref / refTrN, 4)} against g_eng ${f(R / K, 4)}`);
-  out(`predicted ratio = (refTr/ref) x (1 - g_eng) x (K/refTr)  ${f(refTr / ref * (1 - R / K) * (K / refTr), 5)}`);
-  out(`predicted ratio with coherent removed from the absorbing branch, from tallies: (K - R - cohT*(K/refTr)) / ref = ${f((col - cohT * K / refTr) / ref, 5)}`);
+  if (OLD_ENGINE) out(`predicted ratio = (refTr/ref) x (1 - g_eng) x (K/refTr)  ${f(refTr / ref * (1 - R / K) * (K / refTr), 5)}`);
+  if (OLD_ENGINE) out(`predicted ratio with coherent removed from the absorbing branch, from tallies: (K - R - cohT*(K/refTr)) / ref = ${f((col - cohT * K / refTr) / ref, 5)}`);
   save(`mc_${variant}_${E0}MeV_${n}.txt`);
   return res;
 }
@@ -223,11 +228,11 @@ function set(E0, n, variant, k) {
   out(`time ${f(rs.reduce((a, r) => a + r.sec, 0), 3)} s;  per-seed ratios: ${rs.map(r => f(r.ratio, 4)).join(' ')}`);
   pr('ratio (K-R)/ref, as the test', 'ratio');
   pr('K / sum F*Em*mu_tr,eng (estimator agreement, expect 1)', 'estim');
-  pr('predicted = <mu_tr,eng/mu_en> x (1 - g_eng)', 'pred');
-  out('decomposition of the predicted excess, as a share of ref:');
-  pr('  coherent booked as absorption (all energies)', 'coh', 1);
-  pr('    of which photons below 0.2 MeV', 'cohLow', 1);
-  pr('    of which the primary bin', 'cohPrim', 1);
+  if (OLD_ENGINE) pr('predicted = <mu_tr,eng/mu_en> x (1 - g_eng)', 'pred');
+  out(OLD_ENGINE ? 'decomposition of the predicted excess, as a share of ref:' : 'decomposition (the coherent and predicted rows describe the engine before 14 Dec 2026 and are not printed for this engine):');
+  if (OLD_ENGINE) pr('  coherent booked as absorption (all energies)', 'coh', 1);
+  if (OLD_ENGINE) pr('    of which photons below 0.2 MeV', 'cohLow', 1);
+  if (OLD_ENGINE) pr('    of which the primary bin', 'cohPrim', 1);
   pr('  absorption share beyond coh+photo (mu - KN - pair - coh - pe)', 'aRest', 1);
   pr('  Compton transfer, KN against XCOM incoherent', 'cDiff', 1);
   pr('  pair, engine against XCOM', 'pDiff', 1);

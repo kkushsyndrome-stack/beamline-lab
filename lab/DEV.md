@@ -115,7 +115,7 @@ Keep one plug-in file under about 150 KB; split into `name.js`, `name_data.js` i
   `BL.bench.mount(el); BL.bench.load(scene); const off = BL.instruments(BL.bench, box, ['depth', 'profile']);` and in
   `leave`: `off(); BL.bench.unmount();`. Scene fields are listed at the top of `src/labs.js`.
   The engine is a 2D slice (uniform in z) with 3D directions: a strip beam scatters like a square of about twice its
-  width. It has no Rayleigh scattering or fluorescence. Say so where it matters.
+  width. Coherent (Rayleigh) scattering is sampled with an approximate angular distribution (atomic form factors are not carried; the engine header gives the approximation), and there is no fluorescence. Say so where it matters.
 
 ## 4. Look and feel
 

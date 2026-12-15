@@ -80,15 +80,26 @@ for (const E of [1.0, 6]) {
 for (const E0 of [1.25, 6, 15]) {
   // collision kerma two ways in a slab of an infinitely wide water phantom: from the interactions themselves,
   // and from the photon fluence spectrum times the NIST energy-absorption coefficient
-  const E = binCentre(E0), W = B.createWorld(120, 40, 0.25, { kerma: true }); fill(W, 'water', 0, Infinity);
-  W.mirrorY = true; region(W, 1, 10, 12); W.fluReg = 1;
-  B.seed(24); const n = 300000; B.run(W, { q: 0, E, x: 0.001, y: 5, width: 10 }, n);
-  let K = 0, R = 0, D = 0;
-  for (let i = 0; i < W.reg.length; i++) if (W.reg[i] === 1) { K += W.kerma[i]; R += W.krad[i]; D += W.edep[i]; }
-  let viaFluence = 0;
-  for (let i = 0; i < B.NG - 1; i++) { const Em = Math.sqrt(B.EGRID[i] * B.EGRID[i + 1]); if (W.fluP[i] > 0 && Em >= 0.01) viaFluence += W.fluP[i] * Em * M.water.muEn(Math.min(Em, 20)); }
-  check(`collision kerma against fluence times the NIST absorption coefficient, water, ${f(E, 3)} MeV`, Math.abs((K - R) / viaFluence - 1) < 0.025, `ratio ${f((K - R) / viaFluence)}`);
-  check(`  dose to collision kerma beyond the build-up`, D / (K - R) > 0.985 && D / (K - R) < 1.08, `ratio ${f(D / (K - R))}`);
+  // Three seeds of 300000 histories; the gate is the committed 2.5 %, applied to their mean (single-seed s.d. about
+  // 0.5 to 1.1 %, D-03 runs of 14 Dec 2026). Not tighter: at 14.7 MeV two six-seed sets gave 1.0030 and 1.0148, so a
+  // residual near +0.9 % remains (D-03, D-16) and 1.5 % on three seeds failed a stream (1.016). The dose check uses
+  // the first seed, as before.
+  const E = binCentre(E0), ratios = [];
+  let D1 = 0, C1 = 0;
+  for (const sd of [24, 25, 26]) {
+    const W = B.createWorld(120, 40, 0.25, { kerma: true }); fill(W, 'water', 0, Infinity);
+    W.mirrorY = true; region(W, 1, 10, 12); W.fluReg = 1;
+    B.seed(sd); const n = 300000; B.run(W, { q: 0, E, x: 0.001, y: 5, width: 10 }, n);
+    let K = 0, R = 0, D = 0;
+    for (let i = 0; i < W.reg.length; i++) if (W.reg[i] === 1) { K += W.kerma[i]; R += W.krad[i]; D += W.edep[i]; }
+    let viaFluence = 0;
+    for (let i = 0; i < B.NG - 1; i++) { const Em = Math.sqrt(B.EGRID[i] * B.EGRID[i + 1]); if (W.fluP[i] > 0 && Em >= 0.01) viaFluence += W.fluP[i] * Em * M.water.muEn(Math.min(Em, 20)); }
+    ratios.push((K - R) / viaFluence);
+    if (sd === 24) { D1 = D; C1 = K - R; }
+  }
+  const kn = ratios.length, km = ratios.reduce((a, b) => a + b, 0) / kn, kse = Math.sqrt(ratios.reduce((a, b) => a + (b - km) ** 2, 0) / (kn - 1) / kn);
+  check(`collision kerma against fluence times the NIST absorption coefficient, water, ${f(E, 3)} MeV`, Math.abs(km - 1) < 0.025, `ratio ${f(km)} +- ${f(kse, 2)} (mean +- s.e. of seeds 24 to 26: ${ratios.map(r => f(r)).join(', ')})`);
+  check(`  dose to collision kerma beyond the build-up`, D1 / C1 > 0.985 && D1 / C1 < 1.08, `ratio ${f(D1 / C1)}`);
 }
 
 // ---------- electron ranges against EGS4 ----------

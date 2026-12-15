@@ -992,7 +992,7 @@
     const B = ENG(), grid = job.grid, nf = grid.nx * grid.ny, S0 = merged(job.beams[0].beam, job.settings), pool = opts && opts.local ? null : poolGet();
     const g = S0.mcGrid / 10, f = g > grid.h * 1.4 ? Math.round(g / grid.h) : 1;
     const cgrid = f > 1 ? { nx: Math.ceil(grid.nx / f), ny: Math.ceil(grid.ny / f), h: grid.h * f, f } : null, cg = cgrid || { nx: grid.nx, ny: grid.ny, h: grid.h }, n = cg.nx * cg.ny;
-    const notes = ['Monte Carlo: photons, electrons and positrons followed by the program\'s engine in the slice; no Rayleigh scattering or fluorescence. Dose is calibrated once in water at 10 cm depth for the reference strip.',
+    const notes = ['Monte Carlo: photons, electrons and positrons followed by the program\'s engine in the slice; coherent (Rayleigh) scattering with approximate angles and no fluorescence. Dose is calibrated once in water at 10 cm depth for the reference strip.',
       'Slice geometry: every field is a long strip; a strip of width w has the depth dose and output of a 2w square field.',
       'The engine has fixed materials: each cell is air, lung (0.26 g/cm3), water or bone (1.92 g/cm3) by its density, unless the job gives materials. The CT offset does not apply.'];
     if (cgrid) notes.push('Dose is scored on a ' + (10 * cg.h).toFixed(1) + ' mm grid (setting "Monte Carlo scoring grid") and interpolated back to the calculation grid: coarser cells average more histories, so the noise falls by the ratio of the cell sizes, and details smaller than a cell are lost.');

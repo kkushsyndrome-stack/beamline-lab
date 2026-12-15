@@ -95,10 +95,14 @@ is('survey reading at the gap is far above background', S.surveyReading(m, m.at,
 app.visit('shielding-hdr'); app.pump(2);
 is('HDR worksheet shows the workload', /3\.42e\+5|3\.4e\+5/.test(app.document.getElementById('view').textContent.replace(/\s/g, '')) || /342/.test(app.document.getElementById('view').textContent));
 
-// --- Monte Carlo against the program's earlier result: steel, 10 cm, 6 MV, 9.67 % +- 0.31 %
+// --- Monte Carlo against the program's own reference: steel, 10 cm, 6 MV, 9.851 % +- 0.028 % (eight seeds of 300 000
+// histories, validation/runs/2026-12-14/after_coh/steel_mc_ref.txt, node tools/steel_mc_ref.mjs). Before the
+// coherent-scattering change of 14 December 2026 the reference was 9.671 % +- 0.31 % (relative); with coherent booked as
+// absorption the same eight seeds give 9.707 % +- 0.013 %, so the +1.5 % shift is coherent photons that now go on
+// through the steel. The gate (3 combined standard uncertainties) is unchanged.
 const t0 = Date.now();
 const r = S.mcTransmission('steel', 'mv6', 10, 300000, 5);
-const ref = 0.09671, tol = 3 * Math.hypot(r.rel, 0.0031) * ref;
+const ref = 0.09851, tol = 3 * Math.hypot(r.rel, 0.0028) * ref;
 near('Monte Carlo 6 MV steel 10 cm (' + (100 * r.share).toFixed(3) + ' % +- ' + (100 * r.rel).toFixed(2) + ' %, ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s)', r.share, ref, 0, tol);
 const tv = S.transmission(10, 9.9, 9.7);
 near('tenth-value layer estimate for the same slab (9.9 cm first layer)', tv, 0.1 * Math.pow(10, -(10 - 9.9) / 9.7), 1e-9);
