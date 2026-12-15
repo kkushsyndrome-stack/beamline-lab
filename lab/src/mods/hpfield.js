@@ -412,7 +412,10 @@
     hpge: { name: 'HPGe (germanium), 5 cm long, 3 cm radius', key: 'ge', rho: 5.323, L: 5, r: 3, dead: 0.07, shield: 0.1, fwhm: E => Math.sqrt(1 + 5.546 * 0.1 * 0.00296 * E * 1000) , res: 'FWHM from electronic noise (1.0 keV) and charge statistics with a Fano factor of 0.1, typical for coaxial germanium' },
     bgo: { name: 'BGO scintillator, 5 cm long, 2.5 cm radius', key: 'crystal', rho: 7.13, L: 5, r: 2.5, dead: 0, shield: 0.1, fwhm: E => 0.10 * 662 * Math.sqrt(E / 0.662), res: 'FWHM 10% at 662 keV and proportional to the square root of the energy, typical for BGO' }
   };
-  let geMu = null;
+  let geMu = null, geCoh = null;
+  // Germanium coherent (Rayleigh) mass cross-section, cm2/g, NIST XCOM element Z = 32, as printed in
+  // validation/runs/2026-12-14/xcom/xcom_elements.txt (columns E in MeV and coh); rows 0.015 to 4 MeV, interpolated log-log.
+  const GE_COH = '0.015 0.9878;0.02 0.6767;0.03 0.3804;0.04 0.2411;0.05 0.1664;0.06 0.1223;0.08 0.07468;0.1 0.05045;0.15 0.02408;0.2 0.014;0.3 0.006433;0.4 0.003675;0.5 0.002372;0.6 0.001655;0.8 0.0009364;1 0.0006006;1.25 0.0003851;1.5 0.0002676;2 0.0001507;3 0.00006701;4 0.0000377';
   function detMu(d, E) {                 // linear attenuation coefficient, 1/cm
     if (d.key === 'ge') {
       if (!geMu) geMu = BL.B.ELEMENT_MU[32].split(';').map(p => p.split(' ').map(Number));
@@ -424,9 +427,12 @@
     const key = d.key === 'ge' ? 'crystal' : d.key, m = mat(key), x = BL.B.gi(Math.max(E, 0.011)), i = Math.round(x);
     let pc = m.pC[i], pp = m.pP[i];
     if (d.key === 'ge') { const k = BL.B.kleinNishina(E) * 6.022e23 * 0.4407; pc = clamp(k / (detMu(d, E) / d.rho), 0, 1); pp = E > 1.022 ? clamp(0.5 * (E - 1.022) / (E + 4) * 0.5, 0, 0.3) : 0; pc = Math.min(pc, 1 - pp); }
-    // coherent scattering (the engine's share pR) is a change of direction, not an absorption: it is not part of pe.
-    // Not for germanium: its shares above are estimated here and the engine holds no germanium table ('crystal' is another material)
-    const pr = m.pR && d.key !== 'ge' ? Math.min(m.pR[i], Math.max(0, 1 - pc - pp)) : 0;
+    // coherent scattering is a change of direction, not an absorption: it is not part of pe.
+    // Other detectors: the engine's share pR. Germanium: the engine holds no germanium share for this use, so the share is
+    // the XCOM coherent mass cross-section of Z = 32 over the total mass cross-section used above (GE_COH below).
+    let pr = 0;
+    if (d.key === 'ge') { if (!geCoh) geCoh = GE_COH.split(';').map(p => p.split(' ').map(Number)); pr = Math.min(BL.B.muAt(geCoh, Math.max(E, 0.011)) / (detMu(d, E) / d.rho), Math.max(0, 1 - pc - pp)); }
+    else if (m.pR) pr = Math.min(m.pR[i], Math.max(0, 1 - pc - pp));
     return { pe: Math.max(0, 1 - pc - pp - pr), pc: pc, pp: pp, pr: pr };
   }
   const chord = d => 2 * d.r * d.L / (d.r + d.L);

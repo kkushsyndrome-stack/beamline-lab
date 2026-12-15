@@ -8,13 +8,15 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 const here = dirname(fileURLToPath(import.meta.url));
-const MODS = ['mods/a_beams.js', 'mods/a_machines.js', 'mods/machines.js', 'mods/ct.js', 'mods/tps.js', 'mods/tps_3d.js', 'mods/tps_calc.js', 'mods/particles.js', 'mods/particles_3d.js'];
+const MODS = ['mods/mrphys.js', 'mods/mrphys_bloch.js', 'mods/mrphys_spins.js', 'mods/a_beams.js', 'mods/a_machines.js', 'mods/machines.js', 'mods/ct.js', 'mods/tps.js', 'mods/tps_3d.js', 'mods/tps_calc.js', 'mods/particles.js', 'mods/particles_3d.js'];
 let fails = 0, n = 0;
 const ok = (c, msg, extra) => { n++; if (!c) { fails++; console.log('FAIL  ' + msg + (extra !== undefined ? '  (' + extra + ')' : '')); } };
 const near = (a, b, tol, msg) => { n++; if (!(Math.abs(a - b) <= tol)) { fails++; console.log('FAIL  ' + msg + ': got ' + a + ', want ' + b + ' +/- ' + tol); } };
 // section 10 (the real browser) runs as `node tools/t_gl.mjs --browser`, a child of this test: the Node stand-in below replaces
 // globals (Event and others) that Node's own WebSocket needs, so the two cannot share a process
-if (process.argv.includes('--browser')) { await browserColourCheck(); await browserSceneCheck(); console.log('browser checks: ' + (n - fails) + ' of ' + n + ' passed'); process.exit(fails ? 1 : 0); }
+if (process.argv.includes('--browser-views')) { await browserViewsCheck(); console.log('browser checks: ' + (n - fails) + ' of ' + n + ' passed'); process.exit(fails ? 1 : 0); }
+if (process.argv.includes('--browser-inset')) { await browserInsetCheck(); console.log('browser checks: ' + (n - fails) + ' of ' + n + ' passed'); process.exit(fails ? 1 : 0); }
+if (process.argv.includes('--browser')) { await browserColourCheck(); await browserSceneCheck(); await browserInsetCheck(); console.log('browser checks: ' + (n - fails) + ' of ' + n + ' passed'); process.exit(fails ? 1 : 0); }
 const app = boot({ mods: MODS, quiet: true });
 if (app.errors.length) { console.log(app.errors); process.exit(1); }
 const BL = app.BL, G = BL.gl, m4 = G.m4, v3 = G.v3;
@@ -42,6 +44,8 @@ app.visit('machines'); ok(BL.machlab.state.view === 'gallery', 'without WebGL th
 app.visit('machines-room'); ok(!!BL.$('machines-room-note') && !!BL.$('machines-room-2d'), 'the room shows the one-line note and its 2D drawing');
 app.visit('tps-opposed'); ok(!!BL.$('tps-3d-nogl') && !!BL.$('tps-stage'), 'the planning system keeps its 2D slice and notes that there is no 3D view');
 app.visit('particles-tracks'); app.pump(2); ok(!!BL.$('pt-tr-nogl') && !!BL.$('pt-tr-2d'), 'the particle lab draws the tracks in 2D, with the note');
+app.visit('ct-thorax'); app.pump(3); ok(!!BL.$('ct-3d-nogl') && !!BL.$('ct-room-nogl') && !!BL.$('ct-room') && BL.$('ct-room').textContent.includes('Generic CT scanner, schematic: not any manufacturer’s machine. Sizes are typical'), 'the CT page keeps its image and notes that there is no 3D room (one line), and the room panel and its label are still there');
+{ const kids = Array.from(BL.$('ct-room').parentNode.children); ok(kids.indexOf(BL.$('ct-room')) === kids.indexOf(BL.$('ct-3d')) + 1, 'the room panel comes right after "The phantom in 3D"'); }
 
 // ---- 2. marching cubes on an analytic sphere
 const sphere = (N, r, L) => { const dx = 2 * L / (N - 1), v = new Float32Array(N * N * N); for (let k = 0; k < N; k++) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) v[i + N * (j + N * k)] = r - Math.hypot(-L + i * dx, -L + j * dx, -L + k * dx); return { nx: N, ny: N, nz: N, x0: -L, y0: -L, z0: -L, dx: dx, v: v }; };
@@ -357,6 +361,59 @@ function near0(x) { return Math.abs(x) < 1e-6; }
     ok(G.pickMime(() => { throw new Error('no'); }) === null, 'recording type: a throwing check counts as not supported');
     ok(G.pickMime(sup(['video/webm;codecs=vp9'])).ext === 'webm', 'recording type: .webm for webm');
   }
+  // pick.keep: a part of a surface the material says is cut out (a texture that is clear there) is not hit
+  {
+    const bx2 = G.geo.box(2, 2, 2), nk = { kind: 'mesh', data: bx2, M: m4.T(0, 0, -10), visible: true, alpha: 1, layer: 'both', mat: { pick: { id: 'k', keep: p => p[0] < 0 } } };
+    ok(G.pickHits([nk], [-0.5, 0, 5], [0, 0, -1]).length === 1 && G.pickHits([nk], [0.5, 0, 5], [0, 0, -1]).length === 0, 'pickHits: pick.keep(point) false means the part is not hit (a cut-out corner of a slice plane)');
+    nk.mat.pick.keep = () => { throw new Error('x'); };
+    ok(G.pickHits([nk], [0.5, 0, 5], [0, 0, -1]).length === 1, 'pickHits: a pick.keep that throws counts as keep');
+  }
+  // the words of the planning view's object list (BL.tps3d): positions in the slice's own frame, levels in percent and cGy
+  {
+    const T3 = BL.tps3d, Gd = { nx: 176, ny: 120, h: 0.25 };
+    ok(T3.posText([-11, 3, 0.04], Gd) === 'x 11.0, y 12.0, z 0.0 cm', 'planning list: a position is x from the left edge and y down from the top, in cm', T3.posText([-11, 3, 0.04], Gd));
+    const used = new Set(), a1 = T3.structId('Right lung (less the tumour)', 1, used), a2 = T3.structId('Right lung (less the tumour)', 3, used);
+    ok(a1 === 'struct-right-lung-less-the-tumour' && a2 === a1 + '-3' && T3.structId('!!', 5) === 'struct-n5', 'planning list: structure ids are made from the name, and are unique', a1 + ' ' + a2);
+    ok(T3.structState({ kind: 'oar', area: 7.43 }, 104.2) === 'organ at risk, 7.4 cm² in the slice, highest dose 104% of the reference' && T3.structState({ kind: 'target', area: 13.06 }, null) === 'target, 13.1 cm² in the slice', 'planning list: a structure reads its kind, area and highest dose (none before a calculation)');
+    ok(T3.beamState({ gantry: 320, width: 6, mu: 100 }, '6 MV') === 'gantry 320° (IEC 61217), field 6.0 cm at the isocentre, 100 MU, 6 MV' && /^gantry 92\.5°/.test(T3.beamState({ gantry: 92.5, width: 4, mu: 80 })), 'planning list: a beam reads its gantry angle, field size, MU and model');
+    ok(T3.shellState(95, 200, 'point') === '95% of the prescription, 190 cGy: the surface encloses the dose at or above it' && /^50% of the highest dose, 61\.5 cGy/.test(T3.shellState(50, 123, 'none')), 'planning list: an isodose surface reads its level and what it is of, with the dose in cGy');
+    ok(T3.planeState('transverse', 1.5, Gd) === 'transverse plane, 1.5 cm along the couch' && /^coronal plane at y 12\.0 cm/.test(T3.planeState('coronal', 3, Gd)) && /^sagittal plane at x 22\.0 cm/.test(T3.planeState('sagittal', 0, Gd)) && T3.planeState('none', 0, Gd) === 'none', 'planning list: the slice plane reads its kind and place');
+    ok(T3.planeLim('transverse', Gd) === 8 && T3.planeLim('coronal', Gd) === 15 && T3.planeLim('sagittal', Gd) === 22 && T3.planeLim('none', Gd) === 0, 'planning list: the plane reaches 8 cm along the couch and half the slice across it (the slider, the plane and the text share the limit)');
+    ok(T3.planeState('coronal', 18, Gd) === T3.planeState('coronal', 15, Gd) && /^coronal plane at y 0\.0 cm/.test(T3.planeState('coronal', 18, Gd)) && /^transverse plane, 8\.0 cm/.test(T3.planeState('transverse', 30, Gd)) && /^sagittal plane at x 0\.0 cm/.test(T3.planeState('sagittal', -40, Gd)), 'planning list: a position beyond the slice reads as the plane at its edge, where the plane is drawn');
+    const lut = BL.ui.colormap('dose').lut, tx = T3.texel(0, 0.5, lut), q = Math.round(255 * 0.5);
+    near(tx[0], 100 * 0.2 + lut[3 * q] * 0.8, 1e-9, 'slice plane texel: grey from the CT number, washed 80% with the dose colour map at the dose fraction (red)');
+    near(tx[2], 100 * 0.2 + lut[3 * q + 2] * 0.8, 1e-9, 'slice plane texel: and blue');
+    ok(T3.texel(1000, 0, lut)[0] === 220 && T3.texel(-1000, 0.01, lut)[1] === 20, 'slice plane texel: no dose below 2% of the scale leaves the CT grey (20 to 220)');
+  }
+  // the words of the CT volume's object list
+  {
+    const T = BL.ct.vol3dText, c = { phantom: 'Thorax', mode: 'mip', wl: -600, ww: 1500, slice: 5, sfov: 40, len: 12, clip: 'transverse', pos: 1.5 };
+    ok(T.phantom(c) === 'Thorax, maximum intensity projection, window 1500 HU at -600 HU' && /composite rendering/.test(T.phantom(Object.assign({}, c, { mode: 'composite' }))), 'CT list: the phantom reads its name, rendering and window');
+    ok(T.slice(c) === 'thickness 5.0 mm, centred at z 0 cm (the scan position)' && T.box(c) === 'field of view 40.0 × 40.0 cm, 12.0 cm long along the couch', 'CT list: the slice outline and the scan field read their sizes');
+    ok(/^transverse plane at z 1\.5 cm/.test(T.cut(c)) && /^coronal plane at y -2\.0 cm/.test(T.cut(Object.assign({}, c, { clip: 'coronal', pos: -2 }))) && /^sagittal plane at x 0\.0 cm/.test(T.cut(Object.assign({}, c, { clip: 'sagittal', pos: 0 }))) && /^none/.test(T.cut(Object.assign({}, c, { clip: 'none' }))), 'CT list: the cut plane reads which plane and where, or none');
+  }
+  // the words of the CT room's object list, and its numbers (BL.ct.room3dText)
+  {
+    const T = BL.ct.room3dText, R = BL.ct.ROOM, c = { phantom: 'Thorax', a: 17, b: 12, slice: 5, sfov: 40, kvp: 120, angle: 20, mode: 'rest', view: 0, nproj: 720 };
+    near(T.fanHalf(40), Math.asin(20 / R.src) * 180 / Math.PI, 1e-9, 'CT room: the fan half-angle covers the page\'s scan field from the tube (asin(field/2 / source distance))');
+    ok(T.fanHalf(25) < T.fanHalf(40) && T.fanHalf(40) < T.fanHalf(50) && T.fanHalf(50) < 30, 'CT room: a larger scan field gives a wider fan (' + [25, 40, 50].map(x => T.fanHalf(x).toFixed(1)).join(', ') + '°)');
+    ok(T.angle(0, 720) === 0 && T.angle(180, 720) === 90 && T.angle(720, 720) === 360 && T.angle(5, 0) === 0, 'CT room: the tube angle is 360° times the projection acquired over the number of projections');
+    ok(T.outline('thorax').a === 17 && T.outline('thorax').b === 12 && T.outline('head').a === 7.5 && T.outline('head').b === 9.5 && T.outline('nonsense').a === 10, 'CT room: the phantom is drawn with the outline the page\'s model uses (its first shape), water for an unknown name');
+    ok(T.drawn(5) === 2 && T.drawn(1) === 0.4, 'CT room: the slice is drawn ' + R.exag + ' times thicker than its thickness (5 mm: 2 cm)');
+    ok(/^bore 70 cm across, housing 184 cm across and 72 cm deep/.test(T.gantry()) && /^x-ray tube at 20° \(0° is straight above the patient, clockwise seen from the foot of the couch\), 57 cm from the isocentre, 120 kV; at rest, no scan running$/.test(T.tube(c)), 'CT room: the gantry reads its bore and the tube its angle, distance, potential and motion', T.tube(c));
+    ok(/turning with the scan: projection 180 of 720$/.test(T.tube(Object.assign({}, c, { mode: 'turning', view: 180 }))) && /not animated, because motion is reduced$/.test(T.tube(Object.assign({}, c, { mode: 'still', view: 9 }))) && /stopped after the last projection of 720$/.test(T.tube(Object.assign({}, c, { mode: 'done' }))), 'CT room: the tube reads whether it is turning, still because motion is reduced, or stopped');
+    ok(T.fan(c) === 'fan of ±20.5° from the tube to the detector, drawn as light (x-rays are invisible); the page’s model traces parallel rays' && /±20\.5°\.?$/.test(T.detector(c)) && T.sfov(c) === 'diameter 40.0 cm: the scan field of view set on this page', 'CT room: the fan, the detector and the scan field read the page\'s scan field', T.fan(c));
+    ok(T.scanplane(c) === 'slice thickness 5.0 mm (drawn 4 times thicker so that it shows), centred at z 0 cm, the scan position' && T.phantom(c) === 'Thorax, drawn as an elliptic cylinder 34.0 × 24.0 cm and 100 cm long (the model scans one slice of it)' && /surface 12\.0 cm below it\)$/.test(T.couch(c)) && /^on: three planes/.test(T.lasers()), 'CT room: the scan plane, the phantom, the couch and the lasers read the page\'s numbers', T.phantom(c));
+    ok(!/(Siemens|Philips|Canon|Toshiba|Hitachi|Somatom|Revolution|Aquilion|Varian|Elekta)/i.test(Object.values(T).filter(f => typeof f === 'function').map(f => { try { return f(c); } catch (e) { return ''; } }).join(' ')), 'CT room: no manufacturer is named in its text');
+  }
+  // the words of the MR spins list (BL.mrSpins3d), when that section is loaded
+  if (BL.mrSpins3d) {
+    const T = BL.mrSpins3d;
+    ok(JSON.stringify(T.toPhys([1, 2, 3])) === '[1,-3,2]', 'MR list: the view\'s axes (y up) turn back into physics (z along B0)');
+    ok(T.mText([0.5, 0.25, 0.9], false) === 'Mx′ 0.50, My′ 0.25, Mz 0.90' && /^Mx 0\.50, My 0\.25/.test(T.mText([0.5, 0.25, 0.9], true)), 'MR list: the magnetisation reads Mx, My, Mz in the frame shown (primed in the rotating frame)');
+    ok(T.net([0.3, 0.4, 0.5], false) === '|Mxy| 0.50, Mz 0.50, rotating frame' && /laboratory frame$/.test(T.net([0, 0, 1], true)), 'MR list: the net magnetisation reads |Mxy|, Mz and the frame');
+    ok(/^16 isochromats drawn/.test(T.fan(16)) && T.b1(null, false) === 'off: no RF pulse now' && /^on, 90° from x′/.test(T.b1([0, 1, 0], false)) && /switched off/.test(T.trace(0, false)) && /12 points/.test(T.trace(12, true)), 'MR list: the fan, B1 (on or off) and the path of the tip read their state');
+  }
   // without WebGL there is no view, so no list, no presets, no clip button, and nothing throws
   ok(G.canRecord() === false, 'no MediaRecorder in the Node stand-in: canRecord() is false');
   ok(app.document.querySelector('.gl-objs') === null && app.document.querySelector('.gl-presets') === null && app.document.querySelector('.gl-rec') === null, 'without WebGL the pages show no object list, viewpoints or clip button');
@@ -364,16 +421,34 @@ function near0(x) { return Math.abs(x) < 1e-6; }
   for (const r of ['machines-room', 'particles-tracks']) { const e0 = errs(); try { app.visit(r); app.pump(3); app.visit('machines'); } catch (e) { ok(false, '#' + r + ' opens without WebGL (scene access)', e.message); } ok(errs() === e0, '#' + r + ' opens without WebGL (scene access) and logs no error'); }
 }
 
+// a child that timed out is killed by Node, but not the Edge it started (Windows): its profile folder is named bl-browser-<its pid>-, so
+// the leftovers are found by it and stopped (only that child's; nothing else's)
+function reapBrowsers(pid) {
+  if (process.platform !== 'win32' || !pid) return;
+  try { spawnSyncTop('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*bl-browser-" + pid + "-*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"], { stdio: 'ignore', timeout: 30000 }); } catch (e) { /* nothing to stop */ }
+}
+const spawnSyncTop = (await import('node:child_process')).spawnSync;
 // ---- 10. in a real browser (Edge or Chrome, if found): colour-mapped data shows exactly the colour of its colour bar on both
 // paths, even beside a bright glowing beam; a patch of the same colour that is not marked as data shows what the mask prevents
 {
   const { spawnSync } = await import('node:child_process');
   const run = () => spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--browser'], { cwd: join(here, '..'), encoding: 'utf8', timeout: 240000 });
   let r = run();
-  if (r.status !== 0 && /timed out|ETIMEDOUT/i.test(String(r.error || '') + r.stdout)) r = run();      // a busy machine: once more
+  if (r.status !== 0 && /timed out|ETIMEDOUT/i.test(String(r.error || '') + r.stdout)) { reapBrowsers(r.pid); r = run(); }      // a busy machine: once more
   for (const line of String(r.stdout || '').split('\n')) if (line.trim() && !/^browser checks:/.test(line)) console.log(line);
   const m = /browser checks: (\d+) of (\d+) passed/.exec(r.stdout || '');
   n += m ? +m[2] : 1; if (!m) { fails++; console.log('FAIL  the browser checks did not finish  (' + (r.error ? r.error.message : 'exit ' + r.status) + ' ' + String(r.stderr || '').slice(0, 300) + ')'); } else fails += +m[2] - +m[1];
+}
+// ---- 12. (a second child) the five views' colour checks and the scene access of the planning view, the CT volume and the MR spins
+{
+  const { spawnSync } = await import('node:child_process');
+  const run = () => spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--browser-views'], { cwd: join(here, '..'), encoding: 'utf8', timeout: 900000 });
+  let r = run();
+  if (r.status !== 0 && /timed out|ETIMEDOUT/i.test(String(r.error || '') + r.stdout)) { reapBrowsers(r.pid); r = run(); }
+  if (r.error) reapBrowsers(r.pid);
+  for (const line of String(r.stdout || '').split('\n')) if (line.trim() && !/^browser checks:/.test(line)) console.log(line);
+  const m = /browser checks: (\d+) of (\d+) passed/.exec(r.stdout || '');
+  n += m ? +m[2] : 1; if (!m) { fails++; console.log('FAIL  the views checks did not finish  (' + (r.error ? r.error.message : 'exit ' + r.status) + ' ' + String(r.stderr || '').slice(0, 300) + ')'); } else fails += +m[2] - +m[1];
 }
 async function browserColourCheck() {
   let B;
@@ -757,6 +832,509 @@ async function browserSceneCheck() {
     console.log('      scene access checks: the room (default and 8-bit path) and the tracks, with a clip of each');
   } catch (e) { ok(false, 'the scene access checks ran', e.message); }
   finally { if (S) await S.close(); }
+}
+// ---- 12. in a real browser: the room's beam's-eye inset. The bloom of the main view must not cross the inset's border, nor the
+// inset's bloom the other way (two blur chains while an inset is on), data stays exact on both sides, a view without an inset
+// pays nothing, and the real room in Beam's-eye logs no error. BL_INSET_PAGE=<built page> runs the same scene on another build
+// (the check then reports the leak it measures; used once against the build from before the fix to see that the test can fail).
+async function browserInsetCheck() {
+  let B;
+  try { B = await import('./browser.mjs'); } catch (e) { return; }
+  if (!B.findBrowser()) { console.log('skip  the inset checks: no Edge or Chrome found'); return; }
+  const { existsSync } = await import('node:fs');
+  const page = process.env.BL_INSET_PAGE || join(here, '..', 'beamline-lab.html');
+  if (!existsSync(page)) { console.log('skip  the inset checks: no built page'); return; }
+  const dmax = (a, b) => Math.max(...[0, 1, 2].map(c => Math.abs(a[c] - b[c])));
+  let S;
+  try {
+    S = await B.launch({ width: 1000, height: 800, dpr: 1 });
+    await S.open(page, '');
+    if (!(await S.eval('!!(BL.gl && BL.gl.supported())'))) { console.log('skip  the inset checks: the page reports no WebGL 2'); return; }
+    // the scene: a main view with an inset in its top right corner (top-down cameras, 10 and 6.9 px per world unit). M: a glowing
+    // line in the main view 8 px outside the inset's left edge; I: a glowing line in the inset 8 px inside it. A data patch beside
+    // each (30 and 25 px away, inside the glow's skirt). withInset false: the same main scene with no inset (the control).
+    const r = await S.eval(`(() => {
+      const G = BL.gl, m4 = G.m4, out = {};
+      const build = withInset => {
+        const box = document.createElement('div'); box.id = 't-inset-box' + (withInset ? 'A' : 'B'); box.style.cssText = 'position:fixed;left:0;top:0;width:900px;z-index:99999;background:#000';
+        document.body.appendChild(box);
+        const v = G.view(box, { id: 't-inset-view' + (withInset ? 'A' : 'B'), aspect: 0.5, minH: 300, maxH: 600, radius: 30, hint: false, vignette: 0, camera: { target: [0, 0, 0], dist: 62, yaw: 0, pitch: 89, fov: 40, maxPitch: 89.5 } });
+        const rc = { x: 900 - 250, y: 30, w: 230, h: 200 }, ic = { eye: [0, 40, 0], target: [0, 0, 0], up: [0, 0, -1], fov: 40, near: 5, far: 200 };
+        if (withInset) v.setInset({ title: 'Inset', rect: () => rc, camera: () => ic });
+        v.renderNow();
+        const view = m4.lookAt(ic.eye, ic.target, ic.up), proj = m4.persp(ic.fov * Math.PI / 180, rc.w / rc.h, ic.near, ic.far), VPm = m4.mul(proj, view);
+        const ip = p => { const o = [0, 1, 2, 3].map(i => VPm[i] * p[0] + VPm[4 + i] * p[1] + VPm[8 + i] * p[2] + VPm[12 + i]); return [rc.x + (o[0] / o[3] * 0.5 + 0.5) * rc.w, rc.y + (0.5 - o[1] / o[3] * 0.5) * rc.h]; };
+        const solve = (f, px) => { const a = f(0), b = f(10); return 10 * (px - a) / (b - a); };
+        const xm = solve(x => v.project([x, 0.6, 0])[0], rc.x - 8), xi = solve(x => ip([x, 0.6, 0])[0], rc.x + 8);
+        const xdm = solve(x => v.project([x, 0, 0])[0], rc.x - 8 - 30), xdi = solve(x => ip([x, 0, 0])[0], rc.x + 8 + 25);
+        const lamp = G.col('--lamp'), line = (x, layer) => { const s = G.segs(); for (let k = 0; k < 6; k++) s.add([x, 0.6, -40], [x, 0.6, 40], lamp, 1, 10); return v.lines(s.done(), { add: true, glow: 1, layer: layer }); };
+        const nM = line(xm, 'main'), nI = withInset ? line(xi, 'inset') : null;
+        const f = BL.ui.colormap('dose'), cm = f(0.35), ci = f(0.8);
+        v.mesh(G.geo.plane(3.2, 3.2), { mode: 'flat', color: cm, data: true, layer: 'main', transform: m4.T(xdm, 0, 0) });
+        if (withInset) v.mesh(G.geo.plane(3.2, 3.2), { mode: 'flat', color: ci, data: true, layer: 'inset', transform: m4.T(xdi, 0, 0) });
+        v.renderNow();
+        const k = v.dpr, px = q => [Math.round(q[0] * k), Math.round(q[1] * k)];
+        return { v: v, nM: nM, nI: nI, idx: G.views.indexOf(v), w: v.canvas.width, h: v.canvas.height, rect: [rc.x * k, rc.y * k, (rc.x + rc.w) * k, (rc.y + rc.h) * k], dpr: k, path: v.path(),
+          dm: px(v.project([xdm, 0, 0])), di: px(ip([xdi, 0, 0])), cm: cm, ci: ci };
+      };
+      window.__ti = { A: build(true), B: build(false) };
+      const strip = o => ({ idx: o.idx, w: o.w, h: o.h, rect: o.rect, dpr: o.dpr, path: o.path, dm: o.dm, di: o.di, cm: o.cm, ci: o.ci });
+      return { A: strip(__ti.A), B: strip(__ti.B) };
+    })()`);
+    if (r.A.path !== 'hdr') { console.log('skip  the inset checks: the view is not on the post path (' + r.A.path + ')'); return; }
+    const set = async (o, m, i) => { await S.eval('(() => { const o = __ti.' + o + '; o.nM.show(' + m + '); if (o.nI) o.nI.show(' + i + '); })()'); };
+    const cap = async o => S.canvasPixels(r[o].idx, 0, 0, r[o].w, r[o].h);
+    const [x0, y0, x1, y1] = r.A.rect;
+    const inRect = (x, y) => x >= x0 && x < x1 && y >= y0 && y < y1;
+    // the largest difference per channel over the pixels chosen by sel(x, y)
+    const worst = (a, b, sel) => { let m = 0, at = ''; for (let y = 0; y < a.height; y++) for (let x = 0; x < a.width; x++) { if (!sel(x, y)) continue; const o = 4 * (y * a.width + x), d = Math.max(Math.abs(a.data[o] - b.data[o]), Math.abs(a.data[o + 1] - b.data[o + 1]), Math.abs(a.data[o + 2] - b.data[o + 2])); if (d > m) { m = d; at = x + ',' + y; } } return { d: m, at: at }; };
+    await set('A', true, true); const both = await cap('A');
+    await set('A', false, true); const noM = await cap('A');
+    await set('A', true, false); const noI = await cap('A');
+    await set('A', true, true);
+    const leakIn = worst(both, noM, inRect), leakOut = worst(both, noI, (x, y) => !inRect(x, y));
+    // the glow is really there and strong enough to leak: the pixels just inside the left edge differ by a lot where the inset's own glow is removed, and the pixels
+    // just outside by a lot where the main glow is removed
+    const selNearIn = (x, y) => inRect(x, y) && x < x0 + 22, selNearOut = (x, y) => !inRect(x, y) && x >= x0 - 22 && x < x0 && y >= y0 && y < y1;
+    const ownIn = worst(both, noI, selNearIn), ownOut = worst(both, noM, selNearOut);
+    // the control: without an inset the same main glow reaches the pixels where the inset would be (what the two chains prevent)
+    await set('B', true, true); const cB1 = await cap('B'); await set('B', false, true); const cB0 = await cap('B'); await set('B', true, true);
+    const reach = worst(cB1, cB0, selNearIn);
+    console.log('      inset bloom check: main glow leaks into the inset by ' + leakIn.d + '/255 (largest, at ' + leakIn.at + '), inset glow out of it by ' + leakOut.d + '/255 (at ' + leakOut.at + '); the same main glow reaches ' + reach.d + '/255 into where an inset would be without one; own glow beside the border: ' + ownIn.d + ' (inset) and ' + ownOut.d + ' (main) /255');
+    if (process.env.BL_INSET_PAGE) return;       // another build: the numbers only
+    ok(leakIn.d <= 1, 'inset: with the main view\'s glow present or removed, every pixel inside the inset is the same within 1/255 (largest ' + leakIn.d + ' at ' + leakIn.at + ')');
+    ok(leakOut.d <= 1, 'inset: with the inset\'s glow present or removed, every pixel outside the inset is the same within 1/255 (largest ' + leakOut.d + ' at ' + leakOut.at + ')');
+    ok(ownIn.d >= 40 && ownOut.d >= 40, 'inset: each side\'s own glow shows beside the border (inside ' + ownIn.d + '/255, outside ' + ownOut.d + '/255), so the test sees glow');
+    ok(reach.d >= 8, 'inset: control, a view with no inset: the main glow reaches the pixels where the inset would be by ' + reach.d + '/255 (well over the 1/255 allowed), so the two checks above can fail');
+    // data is exact on both sides with both glows beside it
+    const at = (px, p) => { const o = 4 * (p[1] * px.width + p[0]); return [px.data[o], px.data[o + 1], px.data[o + 2]]; };
+    let dw = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) dw = Math.max(dw, dmax(at(both, [r.A.dm[0] + dx, r.A.dm[1] + dy]), r.A.cm), dmax(at(both, [r.A.di[0] + dx, r.A.di[1] + dy]), r.A.ci));
+    ok(dw <= 2, 'inset: a colour-map data patch outside and one inside the inset, each 25 to 30 px from a bright glow, show their colour-bar colours within 2/255 (largest ' + dw + ')');
+    // a view without an inset pays nothing: the same GL calls as before (two resolves, no new program, texture or framebuffer), and an inset adds one resolve-sized copy
+    const cnt = await S.eval(`(() => {
+      const P = WebGL2RenderingContext.prototype, names = ['blitFramebuffer', 'createProgram', 'createTexture', 'createFramebuffer', 'drawArrays', 'scissor'], saved = {}, c = {};
+      for (const n of names) { saved[n] = P[n]; P[n] = function () { c[n] = (c[n] || 0) + 1; return saved[n].apply(this, arguments); }; }
+      const run = o => { for (const n of names) c[n] = 0; __ti[o].v.renderNow(); const x = {}; for (const n of names) x[n] = c[n] || 0; return x; };
+      let res; try { res = { B: run('B'), A: run('A') }; } finally { for (const n of names) P[n] = saved[n]; }
+      return res; })()`);
+    ok(cnt.B.blitFramebuffer === 2 && cnt.B.createProgram === 0 && cnt.B.createTexture === 0 && cnt.B.createFramebuffer === 0 && cnt.B.scissor === 0, 'inset: a view with no inset resolves twice and makes no program, texture, framebuffer or scissor of the second chain', JSON.stringify(cnt.B));
+    ok(cnt.A.blitFramebuffer === 3 && cnt.A.createProgram === 0 && cnt.A.createTexture === 0 && cnt.A.createFramebuffer === 0 && cnt.A.drawArrays > cnt.B.drawArrays, 'inset: a view with an inset, once it has run, adds one copy and the second chain\'s passes and allocates nothing', JSON.stringify(cnt.A));
+    ok(S.errors().filter(e => /BL\.gl|shader|WebGL|GL_/i.test(e)).length === 0, 'inset: the synthetic views log no shader or WebGL message', S.errors().slice(0, 2).join(' | '));
+    // a lost and restored context: the second chain is made again, and the border still holds
+    await S.eval('(() => { const x = __ti.A.v.gl.getExtension("WEBGL_lose_context"); __ti.x = x; x.loseContext(); })()');
+    await S.waitFor('__ti.A.v.lost === true', 5000).catch(() => {});
+    await S.eval('__ti.x.restoreContext()');
+    await S.waitFor('__ti.A.v.lost === false', 8000).catch(() => {});
+    await S.wait(300);
+    await set('A', true, true); const both2 = await cap('A'); await set('A', false, true); const noM2 = await cap('A'); await set('A', true, true);
+    const leak2 = worst(both2, noM2, inRect);
+    ok(leak2.d <= 1 && worst(both2, noM2, (x, y) => !inRect(x, y)).d >= 40, 'inset: after a lost and restored context the second chain holds again (inside differs by ' + leak2.d + '/255)');
+    await S.eval('__ti.A.v.destroy(); __ti.B.v.destroy(); document.getElementById("t-inset-boxA").remove(); document.getElementById("t-inset-boxB").remove()');
+    // the real room, Beam's-eye: the inset is there, drawn, and the console stays clean
+    await S.close(); S = await B.launch({ width: 1280, height: 1000, dpr: 1 });
+    await B.openView(S, page, 'machines-room', {});
+    await S.eval('(() => { const b = document.getElementById("machines-3d-views"); b.click(); const m = document.getElementById(b.getAttribute("aria-controls")), it = m.querySelector(".ui-menu-item[data-preset=bev]"); it.click(); })()');
+    await S.wait(1500); await S.eval('BL.gl.views.forEach(v => { v.renderNow(); v.renderNow(); })');
+    ok(await S.eval('!!BL.gl.views[0].insetFrame() && BL.gl.views[0].path() === "hdr"'), 'inset: the room in Beam\'s-eye shows its inset on the post path');
+    const rp = await S.canvasPixels(0, 0, 0, 1, 1);
+    ok(rp.width > 0, 'inset: the room in Beam\'s-eye renders');
+    ok(S.errors().length === 0, 'inset: the room in Beam\'s-eye logs no console error', S.errors().slice(0, 3).join(' | '));
+    console.log('      inset checks: two chains in a synthetic view with an inset, the control view, the data patches and the room in Beam\'s-eye');
+  } catch (e) { ok(false, 'the inset checks ran', e.message); }
+  finally { if (S) await S.close(); }
+}
+// ---- 12. in a real browser: the colour rules and the scene access on the planning view, the CT volume and the MR spins, and the
+// colour rules on all five views, on both paths. Into each real view a flat data patch of a known colour is put beside a bright
+// glowing strip (with an unmarked control patch of the same colour); the data patch must read as its exact sRGB value.
+async function browserViewsCheck() {
+  let B;
+  try { B = await import('./browser.mjs'); } catch (e) { return; }
+  if (!B.findBrowser()) { console.log('skip  the views checks: no Edge or Chrome found'); return; }
+  const { existsSync } = await import('node:fs');
+  const page = join(here, '..', 'beamline-lab.html');
+  if (!existsSync(page)) { console.log('skip  the views checks: no built page'); return; }
+  const dmax = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
+  const at = (px, x, y) => { const o = 4 * (y * px.width + x); return [px.data[o], px.data[o + 1], px.data[o + 2]]; };
+  const diffSum = (a, b) => { let s = 0; for (let i = 0; i < a.length; i += 4) s += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); return s; };
+  // the page's side: __un(vi) maps a pixel of the view to a point on a plane in front of everything (so a patch drawn there is never hidden);
+  // __inj(vi) puts three data patches and one control patch in a row between two glowing strips; __injDone removes them
+  const LIB = `
+  window.__un = vi => { const G = BL.gl, v = G.views[vi], m4 = G.m4, v3 = G.v3, M = v.matrices(), inv = m4.inv(M.vp), eye = M.eye, fwd = v3.norm(v3.sub(v.cam.target, eye)), Dz = M.near * 1.05 + 0.02;
+    const f = (x, y) => { const r = G.screenRay(inv, x, y, v.w, v.h); return v3.add(eye, v3.scale(r.d, Dz / v3.dot(r.d, fwd))); }; f.n = v3.scale(fwd, -1); return f; };
+  window.__inj = vi => {
+    const G = BL.gl, v = G.views[vi], cm = BL.ui.colormap('dose'); v.renderNow();
+    const un = __un(vi), n3 = un.n, W = v.w, H = v.h, nodes = [];
+    const quad = (x0, y0, x1, y1, col, data) => { const a = un(x0, y0), b = un(x1, y0), c = un(x1, y1), d = un(x0, y1);
+      nodes.push(v.mesh({ pos: new Float32Array([].concat(a, b, c, d)), nrm: new Float32Array([].concat(n3, n3, n3, n3)), uv: new Float32Array(8), idx: new Uint32Array([0, 1, 2, 0, 2, 3]) }, Object.assign({ mode: 'flat', color: col, cull: false }, data ? { data: true } : {}))); };
+    const ts = [0.25, 0.55, 0.85, 0.55], cols = ts.map(t => cm(t)), cx = Math.round(W * 0.42), cy = Math.round(H * 0.5), P = 36, GAP = 10, x0 = cx - Math.round((4 * P + 3 * GAP) / 2), y0 = cy - P / 2;
+    ts.forEach((t, i) => quad(x0 + i * (P + GAP), y0, x0 + i * (P + GAP) + P, y0 + P, cols[i], i < 3));
+    const S = G.segs(), lamp = G.col('--lamp'), xa = x0 - 30, xb = x0 + 4 * P + 3 * GAP + 30;
+    for (let k = 0; k < 6; k++) { S.add(un(xa, y0 - 12), un(xb, y0 - 12), lamp, 1, 12); S.add(un(xa, y0 + P + 12), un(xb, y0 + P + 12), lamp, 1, 12); }
+    nodes.push(v.lines(S.done(), { add: true, glow: 1 }));
+    window.__injNodes = nodes; v.renderNow();
+    const k = v.dpr;
+    return { path: v.path(), w: v.canvas.width, h: v.canvas.height, want: cols, pts: ts.map((t, i) => [Math.round((x0 + i * (P + GAP) + P / 2) * k), Math.round((y0 + P / 2) * k)]), strip: [Math.round(cx * k), Math.round((y0 - 12) * k)] };
+  };
+  window.__injDone = vi => { for (const n of window.__injNodes || []) n.remove(); window.__injNodes = []; BL.gl.views[vi].renderNow(); };
+  // two glowing strips above and below a pixel, 6 px clear of it (CSS px)
+  window.__glowAround = (vi, x, y) => { const G = BL.gl, un = __un(vi), S = G.segs(), lamp = G.col('--lamp'); for (let k = 0; k < 6; k++) { S.add(un(x - 45, y - 14), un(x + 45, y - 14), lamp, 1, 12); S.add(un(x - 45, y + 14), un(x + 45, y + 14), lamp, 1, 12); }
+    window.__injNodes = [BL.gl.views[vi].lines(S.done(), { add: true, glow: 1 })]; BL.gl.views[vi].renderNow(); };
+  window.__t = {
+    v: () => BL.gl.views[0],
+    fire(type, x, y, o) { const v = this.v(), r = v.canvas.getBoundingClientRect(); v.canvas.dispatchEvent(new PointerEvent(type, Object.assign({ clientX: r.left + x, clientY: r.top + y, pointerType: 'mouse', pointerId: 1, buttons: 0, button: 0, bubbles: true }, o || {}))); },
+    hover(x, y) { this.fire('pointermove', x, y); return new Promise(r => setTimeout(r, 120)); },
+    click(x, y) { this.fire('pointerdown', x, y, { buttons: 1 }); this.fire('pointerup', x, y); }
+  };
+  window.__saved = []; BL.save = (f, b, m) => { window.__saved.push({ f: f, size: b.size, type: b.type }); return Promise.resolve(true); };
+  window.__menu = (btnId, item) => { const b = document.getElementById(btnId); b.click(); const m = document.getElementById(b.getAttribute('aria-controls')); const it = m && m.querySelector('.ui-menu-item[data-preset="' + item + '"]'); if (!it) return false; it.click(); return true; };
+  true;`;
+  const VIEWS5 = [['machines-room', 'the room'], ['particles-tracks', 'the tracks'], ['tps3d', 'the planning view'], ['ct3d', 'the CT volume'], ['mrspins', 'the MR spins'], ['ctroom', 'the CT scanner room']].filter(x => !process.env.BL_VIEWS_ONLY || process.env.BL_VIEWS_ONLY.split(',').includes(x[0]));      // BL_VIEWS_ONLY=ctroom: one view while developing
+  const cross = {}; let S;
+  try {
+    for (const q of ['', 'glbasic']) {
+      S = await B.launch({ width: 1280, height: 1000, dpr: 1 });
+      for (const [name, nice] of VIEWS5) {
+        const label = nice + (q ? ' (?glbasic, the 8-bit path)' : ' (the default path)');
+        await B.openView(S, page, name, { query: q });
+        if (!(await S.eval('!!(BL.gl && BL.gl.supported())'))) { console.log('skip  the views checks: no WebGL 2'); await S.close(); S = null; return; }
+        await S.eval(LIB);
+        // ---- (i) a data patch of a known colour beside a glowing strip, in this real view
+        const vi = (B.VIEWS[name] && B.VIEWS[name].vi) || 0;       // the CT room is the CT page's second view
+        const r = await S.eval('__inj(' + vi + ')');
+        const px = await S.canvasPixels(vi, 0, 0, r.w, r.h);
+        let worst = 0, where = '', ctlD = 0;
+        r.pts.forEach((p, i) => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const got = at(px, p[0] + dx, p[1] + dy), d = dmax(got, r.want[i]); if (i < 3 && d > worst) { worst = d; where = 'patch ' + i + ': got ' + got.join(',') + ', colour bar ' + r.want[i].join(','); } if (i === 3 && d > ctlD) ctlD = d; } });
+        const strip = at(px, r.strip[0], r.strip[1]);
+        ok(!q ? r.path === 'hdr' : r.path === 'basic', label + ': the view takes the path asked for', r.path);
+        ok(strip[0] > 150, label + ': the glowing strip beside the patches is drawn and bright (' + strip.join(',') + ')');
+        ok(worst <= 2, label + ': three data patches of the dose map show their exact colour within 2/255 beside the glowing strip', where);
+        if (r.path === 'hdr') ok(ctlD >= 4, label + ': the same colour unmarked differs by at least 4/255 (' + ctlD + '/255), so the data check can fail');
+        console.log('      views colour check, ' + nice + ', ' + r.path + ' path: data patches largest difference ' + worst + '/255; unmarked control differs by ' + ctlD + '/255');
+        await S.eval('__injDone(' + vi + ')');
+        // ---- (ii) the views' own data, and their scene access
+        if (name === 'tps3d') await tpsChecks(S, q, label);
+        else if (name === 'ct3d') await ctChecks(S, q, label);
+        else if (name === 'mrspins') await mrChecks(S, q, label);
+        else if (name === 'ctroom') await ctRoomChecks(S, q, label);
+        const er = S.errors().filter(e => !/favicon/i.test(e));
+        ok(er.length === 0, label + ': no console error', er.slice(0, 2).join(' | '));
+      }
+      await S.close(); S = null;
+    }
+    if (cross.tps && cross.tps.hdr && cross.tps.basic) {
+      let w = 0, cnt = 0; for (const key of Object.keys(cross.tps.basic)) { const x = cross.tps.hdr[key].vals, y = cross.tps.basic[key].vals; x.forEach((v, i) => { w = Math.max(w, dmax(v, y[i])); cnt++; }); }
+      ok(cnt >= 8 && w <= 2, 'planning view: ' + cnt + ' pixels of isodose surfaces and the slice plane, with the beam glow over them, are the same on the default and 8-bit paths within 2/255 (largest ' + w + '/255)');
+      console.log('      planning view data pixels, default against 8-bit path: largest difference ' + w + '/255 over ' + cnt + ' pixels');
+    }
+  } catch (e) { ok(false, 'the views checks ran', e.stack ? e.stack.split('\n').slice(0, 3).join(' / ') : e.message); }
+  finally { if (S) await S.close(); }
+
+  // ---------------- the planning view
+  async function tpsChecks(S, q, label) {
+    const hdr = !q;
+    // the list: every kind of object, with real numbers in its state
+    const info = JSON.parse(await S.eval('JSON.stringify(BL.gl.views[0].objectsInfo())')), ids = info.map(o => o.id), st = id => (info.find(o => o.id === id) || {}).state || '';
+    if (hdr) {
+      ok(ids.includes('plane') && ids.includes('body') && ids.includes('beam-1') && ids.includes('beam-2') && ids.some(i => /^struct-/.test(i)) && ids.some(i => /^iso-\d+$/.test(i)), label + ': the list holds the slice plane, the body, the beams, the structures and the isodose surfaces', ids.join(','));
+      ok(/^gantry \d+° \(IEC 61217\), field [\d.]+ cm at the isocentre, \d+ MU/.test(st('beam-1')) && /^\d+% of the prescription, [\d.]+ cGy/.test(st(ids.find(i => /^iso-/.test(i)))) && /^(target|organ at risk|bone|lung|metal insert), [\d.]+ cm² in the slice/.test(st(ids.find(i => /^struct-/.test(i)))), label + ': entries state a gantry angle, a level in % and cGy, and a structure\'s kind and area', st('beam-1') + ' | ' + st(ids.find(i => /^iso-/.test(i))));
+      await S.eval('document.querySelector("#tps-3d-view details.gl-objs, details.gl-objs").open = true'); await S.wait(300);
+      const ent = JSON.parse(await S.eval('JSON.stringify(Array.from(document.querySelectorAll(".gl-obj")).map(b => [b.tagName, b.tabIndex >= 0, b.getAttribute("aria-pressed"), b.textContent.length > 8]))'));
+      ok(ent.length === ids.length && ent.every(e => e[0] === 'BUTTON' && e[1] && e[2] === 'false' && e[3]), label + ': each entry is a focusable button with a name', ent.length + ' of ' + ids.length);
+      ok((await S.eval('document.querySelector(".gl-objs-note").textContent')).includes('y down from the slice'), label + ': the axes sentence says where x, y and z point');
+      ok(/^x [\d.]+, y [\d.]+, z -?[\d.]+ cm$/.test(await S.eval('document.querySelector(".gl-obj[data-id=beam-1] .gl-obj-pos").textContent')), label + ': a position is written in the slice\'s own cm');
+      // toolbar: View menu (home, front, side, top), a plain picture button, one row
+      const tb = JSON.parse(await S.eval('(() => { const b = document.getElementById("tps-3d-views"); b.click(); const m = document.getElementById(b.getAttribute("aria-controls")), items = Array.from(m.querySelectorAll(".ui-menu-item")).map(i => i.dataset.preset); b.click(); const bar = b.parentNode, els = Array.from(bar.children).filter(e => !e.hidden && e.offsetParent), mids = els.map(e => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }); return JSON.stringify({ items: items, png: !!document.getElementById("tps-3d-png"), save: !!document.getElementById("tps-3d-save"), mids: mids, small: Math.min.apply(null, Array.from(bar.querySelectorAll("button, span")).filter(e => e.offsetParent).map(e => parseFloat(getComputedStyle(e).fontSize))) }); })()'));
+      ok(tb.items.join() === 'home,front,side,top' && tb.png && !tb.save, label + ': the View menu has Reset view, Front, Side and Top; Save stays a plain picture button (no clip)', JSON.stringify(tb.items));
+      ok(Math.max(...tb.mids) - Math.min(...tb.mids) <= 6 && tb.small >= 12, label + ': the toolbar is one row, text 12 px or more (' + tb.mids.length + ' items, smallest ' + tb.small + ' px)', JSON.stringify(tb.mids));
+      const cams = {};
+      for (const id of ['front', 'side', 'top']) { await S.eval('__menu("tps-3d-views", "' + id + '")'); await S.wait(900); cams[id] = JSON.parse(await S.eval('JSON.stringify(BL.gl.views[0].cam)')); }
+      ok(Math.abs(cams.front.yaw) < 0.5 && Math.abs(cams.front.pitch) < 0.5 && Math.abs(cams.side.yaw - 90) < 0.5 && cams.top.pitch > 87.5, label + ': Front looks along the couch (yaw 0, pitch 0), Side across it (yaw 90) and Top from above', JSON.stringify([cams.front.yaw, cams.side.yaw, cams.top.pitch]));
+    }
+    // the slice plane: the texels are the CT grey washed with the dose colour map (BL.ui.colormap('dose')), and the screen shows them exactly.
+    // Beams hidden (their glow is light over the plane), the camera along the couch so the plane is seen straight on.
+    const pl = await S.eval(`(() => {
+      const v = BL.gl.views[0], T = BL.tps3d.active, G = BL.tps.grid(), r = BL.tps.current(), k = BL.tps.normK(r), ref = T.ref, lut = BL.ui.colormap('dose').lut;
+      T.nodes.beams.forEach(n => n.show(false)); v.setCamera({ yaw: 0, pitch: 0 }, false); v.renderNow();
+      const node = v.nodes.find(n => n.mat.pick && n.mat.pick.id === 'plane'), nx = G.nx, ny = G.ny, h = G.h, tex = node.mat.texture, arr = tex.data, tx = c => [arr[4 * c], arr[4 * c + 1], arr[4 * c + 2]], want = c => BL.tps3d.texel(G.body[c] ? G.hu[c] : 0, r.dose[c] * k / (1.1 * ref), lut);
+      // every texel that is drawn (alpha above 0, the rim's included: no skipping of the low-alpha ones) holds the colour map's colour; rim: the part-alpha ones
+      let cnt = 0, worstF = 0, nRim = 0, nImg = tex.constructor.name === 'ImageData' ? 1 : 0; const cand = [], rimC = [];
+      for (let c = 0; c < nx * ny; c++) { if (arr[4 * c + 3] === 0) continue; const e = want(c), t = tx(c); cnt++; worstF = Math.max(worstF, Math.abs(e[0] - t[0]), Math.abs(e[1] - t[1]), Math.abs(e[2] - t[2])); if (arr[4 * c + 3] < 255) { nRim++; if (arr[4 * c + 3] >= 200 && c % nx > 1 && c % nx < nx - 2 && Math.floor(c / nx) > 1 && Math.floor(c / nx) < ny - 2) rimC.push(c); } }
+      for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+        const c = j * nx + i; if (arr[4 * c + 3] < 254) continue;       // (only the picks below need clean neighbours; the exactness loop above skips nothing)
+        const f = r.dose[c] * k / (1.1 * ref), t = tx(c);
+        let g = 0, good = true; for (const d of [-1, 1, -nx, nx]) { if (arr[4 * (c + d) + 3] < 254) { good = false; break; } const u = tx(c + d); g = Math.max(g, Math.abs(u[0] - t[0]), Math.abs(u[1] - t[1]), Math.abs(u[2] - t[2])); }
+        if (good && f > 0.25) cand.push({ c: c, i: i, j: j, f: f, g: g, t: t });
+      }
+      const bands = [[0.25, 0.5], [0.5, 0.75], [0.75, 0.95], [0.95, 9]], picks = [];
+      // the expected colour at a screen pixel is the texture filtered linearly at the point of the plane under the pixel's centre
+      const Mx = v.matrices(), inv = BL.gl.m4.inv(Mx.vp), kd = v.dpr, bil = (X, Y) => { const u = (X + nx * h / 2) / h - 0.5, w = (ny * h / 2 - Y) / h - 0.5, i0 = Math.floor(u), j0 = Math.floor(w), fu = u - i0, fw = w - j0, o = [0, 0, 0];
+        for (const [di, dj, wt] of [[0, 0, (1 - fu) * (1 - fw)], [1, 0, fu * (1 - fw)], [0, 1, (1 - fu) * fw], [1, 1, fu * fw]]) { const c = Math.min(ny - 1, Math.max(0, j0 + dj)) * nx + Math.min(nx - 1, Math.max(0, i0 + di)); for (let q = 0; q < 3; q++) o[q] += wt * arr[4 * c + q]; } return o; };
+      for (const b of bands) { const l = cand.filter(x => x.f >= b[0] && x.f < b[1]).sort((a, c) => a.g - c.g).slice(0, 2); for (const m of l) { const q = v.project([-nx * h / 2 + (m.i + 0.5) * h, ny * h / 2 - (m.j + 0.5) * h, 0]), px = [Math.round(q[0] * kd), Math.round(q[1] * kd)], r = BL.gl.screenRay(inv, (px[0] + 0.5) / kd, (px[1] + 0.5) / kd, v.w, v.h), s = -r.o[2] / r.d[2]; picks.push({ f: m.f, g: m.g, t: bil(r.o[0] + s * r.d[0], r.o[1] + s * r.d[1]), px: px }); } }
+      // the rim: texels of part alpha, seen on the screen; the expected colour is the colour map's, filtered linearly (not read from the texture)
+      const bilE = (X, Y) => { const u = (X + nx * h / 2) / h - 0.5, w = (ny * h / 2 - Y) / h - 0.5, i0 = Math.floor(u), j0 = Math.floor(w), fu = u - i0, fw = w - j0, o = [0, 0, 0];
+        for (const [di, dj, wt] of [[0, 0, (1 - fu) * (1 - fw)], [1, 0, fu * (1 - fw)], [0, 1, (1 - fu) * fw], [1, 1, fu * fw]]) { const e = want(Math.min(ny - 1, Math.max(0, j0 + dj)) * nx + Math.min(nx - 1, Math.max(0, i0 + di))); for (let q = 0; q < 3; q++) o[q] += wt * e[q]; } return o; };
+      const rimPicks = []; for (let q0 = 0; q0 < rimC.length && rimPicks.length < 12; q0 += Math.max(1, Math.floor(rimC.length / 12))) { const c = rimC[q0], i = c % nx, j = Math.floor(c / nx), q = v.project([-nx * h / 2 + (i + 0.5) * h, ny * h / 2 - (j + 0.5) * h, 0]), px = [Math.round(q[0] * kd), Math.round(q[1] * kd)], r2 = BL.gl.screenRay(inv, (px[0] + 0.5) / kd, (px[1] + 0.5) / kd, v.w, v.h), s2 = -r2.o[2] / r2.d[2]; rimPicks.push({ a: arr[4 * c + 3], t: bilE(r2.o[0] + s2 * r2.d[0], r2.o[1] + s2 * r2.d[1]), px: px }); }
+      const hu = G.hu; v.renderNow();
+      return { cnt: cnt, nRim: nRim, nImg: nImg, rimPicks: rimPicks, worstF: worstF, picks: picks, w: v.canvas.width, h: v.canvas.height, corner: v.project([-nx * h / 2 + 0.5, ny * h / 2 - 0.5, 0]), centre: v.project([0, 0, 0]) };
+    })()`);
+    const ppx = await S.canvasPixels(0, 0, 0, pl.w, pl.h);
+    const per = pl.picks.map(p => dmax(at(ppx, p.px[0], p.px[1]), p.t)), wAll = Math.max(...per);
+    await S.eval('BL.tps3d.active.nodes.shells.forEach(n => n.show(false))');
+    const ppx2 = await S.canvasPixels(0, 0, 0, pl.w, pl.h); let wp = 0; for (const p of pl.picks) wp = Math.max(wp, dmax(at(ppx2, p.px[0], p.px[1]), p.t));
+    await S.eval('BL.tps3d.active.nodes.shells.forEach(n => n.show(true))');
+    ok(pl.picks.length >= 3, label + ': the slice plane has texels at several dose levels to compare (' + pl.picks.length + ')');
+    ok(pl.nRim > 50 && pl.nImg === 1, label + ': the plane\'s texture has a rim of part-alpha texels (' + pl.nRim + ') and keeps them unpremultiplied (an ImageData), so the next check covers them');
+    ok(pl.worstF <= 2 / 255 * 255 && pl.worstF <= 1, label + ': every drawn texel of the slice plane (' + pl.cnt + ', ' + pl.nRim + ' of them on the rim, none skipped) equals the CT grey washed with BL.ui.colormap(\'dose\') to within one level (largest ' + pl.worstF.toFixed(2) + ')');
+    let wrim = 0; for (const p of pl.rimPicks) wrim = Math.max(wrim, dmax(at(ppx2, p.px[0], p.px[1]), p.t));
+    ok(pl.rimPicks.length >= 6 && wrim <= 2, label + ': the plane\'s rim texels (alpha 200 to 254, ' + pl.rimPicks.length + ' of them) show the colour map\'s colour on the screen within 2/255 (largest ' + wrim.toFixed(1) + ')');
+    console.log('      planning plane rim, ' + (q ? '8-bit' : 'default') + ' path: ' + pl.nRim + ' of ' + pl.cnt + ' drawn texels are rim texels; texel against colour map ' + pl.worstF.toFixed(2) + ' levels; ' + pl.rimPicks.length + ' rim texels on screen against the colour map ' + wrim.toFixed(1) + '/255');
+    ok(wp <= 2, label + ': the plane seen straight on (isodose surfaces hidden, as they are drawn over it) shows its texels within 2/255 at ' + pl.picks.length + ' dose levels (' + pl.picks.map(p => (100 * p.f).toFixed(0) + '%').join(', ') + ' of the scale), largest ' + wp + '/255');
+    console.log('      planning plane, ' + (q ? '8-bit' : 'default') + ' path: texel against colour map ' + pl.worstF.toFixed(2) + ' levels; screen against texel ' + wp + '/255 at ' + pl.picks.length + ' dose levels (' + wAll + '/255 with the isodose surfaces drawn over it, per pick ' + per.join(',') + ')');
+    if (hdr) {
+      // picking the plane: inside the body it is the plane; in the corner outside the outline (cut out by the texture) it is not
+      const pc = await S.eval('(() => { const v = BL.gl.views[0], c = ' + JSON.stringify(pl.centre) + ', k = ' + JSON.stringify(pl.corner) + ', a = v.pickAt(c[0], c[1]), b = v.pickAt(k[0], k[1]); return { centre: a && a.id, corner: b && b.id }; })()');
+      ok(pc.centre === 'plane' && pc.corner !== 'plane', label + ': the plane is picked inside the body outline and not in the cut-out corner (' + pc.centre + ', ' + pc.corner + ')');
+    }
+    // the data in the scene, with the beams' glow over it: the plane (default view), then the isodose surfaces (plane off). Bloom on and
+    // off, and a hover or a selection of the body or a structure (translucent covers), must not change a pixel of the data.
+    await S.eval('(() => { const v = BL.gl.views[0], T = BL.tps3d.active; T.nodes.beams.forEach(n => n.show(true)); v.reset(false); v.renderNow(); })()');
+    const scan = async kindOf => S.eval('(() => { const v = BL.gl.views[0], W = v.w, H = v.h, out = []; const kind = ' + kindOf + ';' +
+      ' for (let y = 24; y < H - 24; y += 16) for (let x = 24; x < W - 24; x += 16) { if (out.length >= 10) return out; const a = v.pickAt(x, y), k = a && kind(a.id); if (!k) continue; if ([[5, 0], [-5, 0], [0, 5], [0, -5]].every(d => { const b = v.pickAt(x + d[0], y + d[1]); return b && b.id === a.id; })) out.push([x, y, a.id]); } return out; })()');
+    const dpr = await S.eval('BL.gl.views[0].dpr'), dev = p => [Math.round(p[0] * dpr), Math.round(p[1] * dpr)], W = await S.eval('BL.gl.views[0].canvas.width'), H = await S.eval('BL.gl.views[0].canvas.height');
+    const read = async () => S.canvasPixels(0, 0, 0, W, H);
+    const nb = (pts, a, b) => { let w = 0; for (const p of pts) { const [x, y] = dev(p); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) w = Math.max(w, dmax(at(a, x + dx, y + dy), at(b, x + dx, y + dy))); } return w; };
+    const hv = async (id, how) => { await S.eval('(() => { const v = BL.gl.views[0]; v.hover(null); v.select(null); ' + (how === 'select' ? 'v.select("' + id + '")' : how === 'list' ? 'v.hover("' + id + '", "list")' : 'v.hover("' + id + '")') + '; v.renderNow(); })()'); const p = await read(); await S.eval('(() => { const v = BL.gl.views[0]; v.hover(null); v.select(null); })()'); return p; };
+    const stage = async (key, what) => {
+      let pts;
+      if (hdr) pts = await scan(key === 'plane' ? 'id => id === "plane"' : 'id => /^iso-/.test(id)'); else pts = ((cross.tps || {}).hdr || {})[key] ? cross.tps.hdr[key].pts : [];
+      const base = await read();
+      if (hdr) {
+        ok(pts.length >= 4, label + ': ' + what + ' can be found by picking in the default view (' + pts.length + ' points)');
+        await S.eval('BL.gl.views[0].setBloom(0)'); const noBloom = await read(); await S.eval('BL.gl.views[0].setBloom(1)');
+        const wb = nb(pts, base, noBloom); let bloomPx = 0; for (let i = 0; i < base.data.length; i += 4) if (Math.abs(base.data[i] - noBloom.data[i]) + Math.abs(base.data[i + 1] - noBloom.data[i + 1]) + Math.abs(base.data[i + 2] - noBloom.data[i + 2]) > 6) bloomPx++;
+        ok(wb <= 1, label + ': switching the bloom off changes no pixel of ' + what + ' beside the beams\' glow (largest ' + wb + '/255 over ' + pts.length + ' points)');
+        ok(bloomPx > 50, label + ': the same switch changes the picture elsewhere (' + bloomPx + ' pixels), so the bloom is on and the check can fail');
+        // the covers (body, structures) and the beams' glow: hovered by the pointer, hovered in the list and selected. A beam's glow is light added over
+        // the data, so its highlight must not lift it (tint: false: the beam's label shows it); the unhovered glow is still there, in base and in every state
+        const covers = ['body'].concat(ids.filter(i => /^struct-/.test(i)), ids.filter(i => /^beam-/.test(i)));
+        let wc = 0, wBeam = 0; for (const id of covers) for (const how of ['hover', 'list', 'select']) { const d = nb(pts, base, await hv(id, how)); wc = Math.max(wc, d); if (/^beam-/.test(id)) wBeam = Math.max(wBeam, d); }
+        ok(wc === 0, label + ': hovering (pointer or list) or selecting the body, any structure or any beam leaves every pixel of ' + what + ' unchanged (' + covers.length + ' objects, largest ' + wc + '/255, beams ' + wBeam + '/255)');
+        console.log('      planning view, ' + what + ' beside the beams\' glow: bloom on against off changes them by ' + wb + '/255 (' + bloomPx + ' other pixels change); hovering or selecting a cover changes them by ' + wc + '/255');
+        if (key === 'shell') {
+          // the control: the same hover on a beam that is not marked tint: false does lift its glow over the data, so the check above can fail
+          await S.eval('BL.tps3d.active.nodes.beams.forEach(n => { n.mat.pick.tint = true; })');
+          const bm = await hv('beam-1', 'list'); let bc = 0, bw = 0; for (const p of pts) { const [x, y] = dev(p); const d = dmax(at(base, x, y), at(bm, x, y)); if (d > 0) bc++; bw = Math.max(bw, d); }
+          await S.eval('BL.tps3d.active.nodes.beams.forEach(n => { n.mat.pick.tint = false; })');
+          ok(bc >= 4 && bw >= 4, label + ': a beam that is not tint: false does lift its glow over the isodose surfaces when hovered (' + bc + ' of ' + pts.length + ' points change, up to ' + bw + '/255), so the beam check above can fail');
+          console.log('      planning view, isodose surfaces: hovering or selecting a beam changes them by ' + wBeam + '/255 (a beam left tinted changes ' + bc + ' of ' + pts.length + ' points, up to ' + bw + '/255)');
+          // the beam's label shows the hover and the selection instead
+          const lb = async (how, id) => { await S.eval('(() => { const v = BL.gl.views[0]; v.hover(null); v.hover(null, "list"); v.select(null); ' + (how === 'select' ? 'v.select("' + id + '")' : how === 'list' ? 'v.hover("' + id + '", "list")' : 'v.hover("' + id + '")') + '; })()'); const c = await S.eval('(BL.tps3d.active.labels.find(l => l.bid === "' + id + '") || { el: { className: "?" } }).el.className'); await S.eval('(() => { const v = BL.gl.views[0]; v.hover(null); v.hover(null, "list"); v.select(null); })()'); return c; };
+          const bid = await S.eval('(BL.tps3d.active.labels.find(l => l.kind === "beam" && !l.base) || {}).bid');
+          const cH = await lb('hover', bid), cL = await lb('list', bid), cS = await lb('select', bid), c0 = await S.eval('(BL.tps3d.active.labels.find(l => l.bid === "' + bid + '")).el.className');
+          ok(/lamp/.test(cH) && /lamp/.test(cL) && /lamp/.test(cS) && !/lamp/.test(c0), label + ': a beam\'s label turns to the lamp colour when it is hovered, hovered in the list or selected, and back afterwards (' + bid + ': ' + [cH, cL, cS, c0].join(' | ') + ')');
+          await S.eval('__t.click(' + pts[0][0] + ',' + pts[0][1] + ')');
+          ok((await S.eval('BL.gl.views[0].selected()')) === pts[0][2], label + ': a click on an isodose surface selects it (' + pts[0][2] + ')');
+          await S.eval('BL.gl.views[0].select(null)');
+        }
+        cross.tps = cross.tps || {}; (cross.tps.hdr = cross.tps.hdr || {})[key] = { pts: pts, vals: pts.map(p => { const d = dev(p); return at(base, d[0], d[1]); }) };
+      } else if (pts.length) { (cross.tps.basic = cross.tps.basic || {})[key] = { vals: pts.map(p => { const d = dev(p); return at(base, d[0], d[1]); }) }; }
+    };
+    await stage('plane', 'the slice plane');
+    await S.eval('document.getElementById("tps-3d-plane-none").click()'); await S.wait(500); await S.eval('BL.gl.views[0].reset(false); BL.gl.views[0].renderNow()');
+    await stage('shell', 'the isodose surfaces');
+    if (hdr) {
+      // the structures can be picked too (the target is looked through the translucent body)
+      const prostate = ids.find(i => /struct-(prostate|tumour|target|gtv)/.test(i)) || ids.find(i => /^struct-/.test(i));
+      const pick = await S.eval('(() => { const v = BL.gl.views[0], o = v.objectsInfo().find(x => x.id === "' + prostate + '"), q = v.project(o.position), a = v.pickAt(q[0], q[1]); return a && a.id; })()');
+      ok(!!pick, label + ': a point at the centre of ' + prostate + ' picks something in the scene (' + pick + ')');
+      // the coronal and sagittal planes: the slider's range, the plane's limit and the list's text are one and the same
+      for (const dir of ['coronal', 'sagittal']) {
+        const pp = JSON.parse(await S.eval('(() => { document.getElementById("tps-3d-plane-' + dir + '").click(); const i = document.getElementById("tps-3d-pos-range"), v = BL.gl.views[0], G = BL.tps.grid(); const lim = BL.tps3d.planeLim("' + dir + '", G), smax = +i.max, smin = +i.min; i.value = i.max; i.dispatchEvent(new Event("input", { bubbles: true })); v.renderNow(); const n = v.nodes.find(n => n.mat.pick && n.mat.pick.id === "plane"), o = v.objectsInfo().find(x => x.id === "plane"); const at = "' + dir + '" === "coronal" ? G.ny * G.h / 2 - n.M[13] : n.M[12] + G.nx * G.h / 2; return JSON.stringify({ lim: lim, smax: smax, smin: smin, half: "' + dir + '" === "coronal" ? G.ny * G.h / 2 : G.nx * G.h / 2, at: at, state: o.state, want: BL.fmt.fix(at, 1) }); })()'));
+        ok(pp.smax === pp.lim && pp.smin === -pp.lim && pp.lim <= pp.half && pp.lim > pp.half - 0.5 && pp.state.includes(' ' + pp.want + ' cm'), label + ': the ' + dir + ' plane at the slider\'s end: the slider reaches ' + pp.smax + ' cm, the limit is ' + pp.lim + ' (half the slice ' + pp.half + '), the plane is at ' + pp.want + ' cm and the list says "' + pp.state + '"');
+      }
+    }
+  }
+
+  // ---------------- the CT volume
+  async function ctChecks(S, q, label) {
+    const hdr = !q;
+    const info = JSON.parse(await S.eval('JSON.stringify(BL.gl.views[0].objectsInfo())')), ids = info.map(o => o.id), st = id => (info.find(o => o.id === id) || {}).state || '';
+    if (hdr) {
+      ok(['phantom', 'slice', 'cut', 'box'].every(i => ids.includes(i)), label + ': the list holds the phantom, the scanned slice, the cut plane and the scan field', ids.join(','));
+      ok(/^Thorax, (composite rendering|maximum intensity projection), window \d+ HU at -?\d+ HU$/.test(st('phantom')) && /^thickness [\d.]+ mm/.test(st('slice')) && /^field of view [\d.]+ × [\d.]+ cm/.test(st('box')) && /^(none|transverse|coronal|sagittal)/.test(st('cut')), label + ': entries state the rendering and window, the slice thickness, the field and the cut', [st('phantom'), st('slice')].join(' | '));
+      await S.eval('document.querySelector("details.gl-objs").open = true'); await S.wait(300);
+      ok((await S.eval('document.querySelector(".gl-objs-note").textContent')).includes('ray marching'), label + ': the list says the volume is ray marched and cannot be clicked');
+      ok(await S.eval('Array.from(document.querySelectorAll(".gl-obj")).length === ' + ids.length + ' && Array.from(document.querySelectorAll(".gl-obj")).every(b => b.tagName === "BUTTON" && b.tabIndex >= 0)'), label + ': each entry is a focusable button');
+      const tb = JSON.parse(await S.eval('(() => { const b = document.getElementById("ct-3d-views"); b.click(); const m = document.getElementById(b.getAttribute("aria-controls")), items = Array.from(m.querySelectorAll(".ui-menu-item")).map(i => i.dataset.preset); b.click(); const bar = b.parentNode, els = Array.from(bar.children).filter(e => !e.hidden && e.offsetParent), mids = els.map(e => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }); return JSON.stringify({ items: items, png: !!document.getElementById("ct-3d-png"), save: !!document.getElementById("ct-3d-save"), mids: mids }); })()'));
+      ok(tb.items.join() === 'home,front,side,top' && tb.png && !tb.save && Math.max(...tb.mids) - Math.min(...tb.mids) <= 6, label + ': View menu (Reset view, Front, Side, Top), a plain picture button, one row', JSON.stringify(tb));
+      // the amber slice outline and the scan field can be picked (they are lines); the volume cannot
+      const pk = await S.eval('(() => { const v = BL.gl.views[0], R = BL.ct.state().st.sfov / 2, t = BL.ct.state().st.slice / 20, p = (q) => { const x = v.pickAt(q[0], q[1]); return x && x.id; }; const edges = [[R, R], [-R, R], [R, -R], [-R, -R]].map(e => p(v.project([e[0], e[1], 4.5]))).concat([[R, R], [-R, R], [R, -R], [-R, -R]].map(e => p(v.project([e[0], e[1], -4.5])))); return { slice: p(v.project([0, R, t])), box: edges.includes("box") ? "box" : edges.join(), middle: p(v.project([0, 0, 0])) }; })()');
+      ok(pk.slice === 'slice' && pk.box === 'box' && pk.middle === null, label + ': a point on the amber outline picks "slice", on the field\'s edge "box", and the middle of the volume picks nothing (' + JSON.stringify(pk) + ')');
+      const cams = {};
+      for (const id of ['front', 'side', 'top']) { await S.eval('__menu("ct-3d-views", "' + id + '")'); await S.wait(900); cams[id] = JSON.parse(await S.eval('JSON.stringify(BL.gl.views[0].cam)')); }
+      ok(Math.abs(cams.front.yaw) < 0.5 && Math.abs(cams.front.pitch) < 0.5 && Math.abs(cams.side.yaw - 90) < 0.5 && cams.top.pitch > 87.5, label + ': Front looks along the couch, Side across it, Top from above', JSON.stringify([cams.front.yaw, cams.side.yaw, cams.top.pitch]));
+      // the open list keeps up with the page's own controls: the window, the rendering and the cut
+      await S.eval('(() => { const Vc = BL.ct.state(); Vc.st.wl = 40; Vc.st.ww = 400; document.getElementById("ct-3d-mode-mip").click(); document.getElementById("ct-3d-clip-coronal").click(); })()'); await S.wait(450);
+      const ls = JSON.parse(await S.eval('JSON.stringify({ phantom: document.querySelector(".gl-obj[data-id=phantom] .gl-obj-state").textContent, cut: document.querySelector(".gl-obj[data-id=cut] .gl-obj-state").textContent })'));
+      ok(/maximum intensity projection, window 400 HU at 40 HU$/.test(ls.phantom) && /^coronal plane at y 0\.0 cm/.test(ls.cut), label + ': the open list follows a new window, rendering and cut (' + ls.phantom + ' | ' + ls.cut + ')');
+      // an entry without a node (the volume, the cut plane) looks at its place and keeps the camera's distance, it does not zoom to the minimum
+      const fr = {};
+      for (const id of ['phantom', 'cut']) { fr[id] = JSON.parse(await S.eval('(() => { const v = BL.gl.views[0]; v.select(null); v.setCamera({ target: [3, 2, 1], dist: 70, yaw: 38, pitch: 22 }, false); document.querySelector(".gl-obj[data-id=' + id + ']").click(); return JSON.stringify({ home: v.home.dist }); })()')); await S.wait(1400); fr[id].cam = JSON.parse(await S.eval('JSON.stringify({ dist: BL.gl.views[0].cam.dist, target: Array.from(BL.gl.views[0].cam.target) })')); }
+      ok(['phantom', 'cut'].every(id => fr[id].cam.dist > 0.8 * fr[id].home && Math.hypot.apply(null, fr[id].cam.target) < 0.5), label + ': pressing "Phantom (volume)" or "Cut plane" in the list centres the camera on it at the page\'s own distance, not at the nearest zoom (' + JSON.stringify([fr.phantom.cam.dist, fr.cut.cam.dist, fr.phantom.home]) + ')');
+      const nd = JSON.parse(await S.eval('(() => { const v = BL.gl.views[0]; v.objectInfo("t-virt", { name: "A virtual entry", virtual: true, position: () => [2, 0, 0] }); v.select(null); v.setCamera({ target: [0, 0, 0], dist: 70 }, false); v.select("t-virt", { frame: true }); return JSON.stringify({ a: v.cam.dist }); })()'));
+      await S.wait(1400); const nd2 = JSON.parse(await S.eval('JSON.stringify({ dist: BL.gl.views[0].cam.dist, x: BL.gl.views[0].cam.target[0] })'));
+      ok(Math.abs(nd2.dist - 70) < 0.5 && Math.abs(nd2.x - 2) < 0.2, label + ': a virtual entry with no frame of its own is looked at without changing the distance (' + JSON.stringify(nd2) + ')');
+      await S.eval('(() => { const v = BL.gl.views[0]; v.select(null); v.reset(false); })()');
+    }
+    // the volume against the CPU's ray march: maximum intensity projection, so the pixel is s + (1 - s) times the background, with s the
+    // windowed maximum along the ray (BL.gl.march). A window across soft tissue puts the pixels at mid grey.
+    const cp = await S.eval(`(() => {
+      const G = BL.gl, v = G.views[0], Vc = BL.ct.state(), M = Vc.vol3d, vol = M.vol, hu = vol.hu, mats = Object.keys(hu).filter(k => k !== 'air');
+      document.getElementById('ct-3d-mode-mip').click(); document.getElementById('ct-3d-clip-none').click();
+      const soft = mats.slice().sort((a, b) => Math.abs(hu[a] - 40) - Math.abs(hu[b] - 40))[0];
+      Vc.st.wl = 0; Vc.st.ww = 2200; M.update(); v.setCamera({ yaw: 0, pitch: 0 }, false); v.renderNow();
+      const node = v.nodes.find(n => n.kind === 'volume'), lo = node.mat.lo, hi = node.mat.hi, Mx = v.matrices(), inv = G.m4.inv(Mx.vp), eye = Mx.eye, W = v.w, H = v.h;
+      const val = (x, y) => { const r = G.screenRay(inv, x, y, W, H); return G.march(vol, eye, r.d, { mode: 'mip', lo: lo, hi: hi, steps: 512 }).value; };
+      const cand = [];
+      for (let y = 30; y < H - 30; y += 5) for (let x = 30; x < W - 30; x += 5) { const m = val(x, y); if (m < 0.1 || m > 0.9) continue; if ([[4, 0], [-4, 0], [0, 4], [0, -4]].every(d => Math.abs(val(x + d[0], y + d[1]) - m) < 0.012)) cand.push({ x: x, y: y, m: m }); }
+      cand.sort((a, b) => a.m - b.m); const picks = []; for (const c of cand) if (!picks.length || c.m - picks[picks.length - 1].m > 0.03) picks.push(c);
+      const op = []; for (let y = 30; y < H - 30; y += 5) for (let x = 30; x < W - 30; x += 5) { if (op.length) break; if (val(x, y) > 0.995 && [[4, 0], [-4, 0], [0, 4], [0, -4]].every(d => val(x + d[0], y + d[1]) > 0.995)) op.push({ x: x, y: y, m: 1 }); }
+      const k = v.dpr; return { soft: soft, hu: hu[soft], lo: lo, hi: hi, mode: node.mat.mode, w: v.canvas.width, h: v.canvas.height, opaque: op.map(c => ({ css: [c.x, c.y], px: [Math.round(c.x * k), Math.round(c.y * k)] })), picks: picks.slice(0, 6).map(c => ({ m: c.m, css: [c.x, c.y], px: [Math.round(c.x * k), Math.round(c.y * k)] })) };
+    })()`);
+    ok(cp.mode === 'mip' && cp.picks.length >= 3, label + ': the volume is in maximum-intensity mode with a soft-tissue window and has ' + cp.picks.length + ' smooth mid-grey places to compare (' + cp.soft + ', window ' + cp.lo + ' to ' + cp.hi + ' HU)');
+    await S.eval('BL.gl.views[0].nodes.find(n => n.kind === "volume").show(false)'); const bg = await S.canvasPixels(0, 0, 0, cp.w, cp.h);
+    await S.eval('BL.gl.views[0].nodes.find(n => n.kind === "volume").show(true)'); const withV = await S.canvasPixels(0, 0, 0, cp.w, cp.h);
+    let wv = 0, wd = '';
+    for (const p of cp.picks) { const b = at(bg, p.px[0], p.px[1]), g = at(withV, p.px[0], p.px[1]), want = b.map(c => p.m * 255 + (1 - p.m) * c), d = Math.max(...g.map((c, i) => Math.abs(c - want[i]))); if (d > wv) { wv = d; wd = 'm ' + p.m.toFixed(3) + ': got ' + g.join(',') + ', march ' + want.map(x => x.toFixed(1)).join(','); } }
+    ok(wv <= 2, label + ': the volume\'s pixels equal the CPU ray march (BL.gl.march) over the background within 2/255 at ' + cp.picks.length + ' places (windowed value ' + cp.picks.map(p => p.m.toFixed(2)).join(', ') + '), largest ' + wv.toFixed(1) + '/255', wd);
+    // a glowing strip 14 px above and below one of the pixels: the volume's pixel does not change (no bloom on data), though the same strip lights an unmarked one
+    const glowAt = async c => { await S.eval('__glowAround(0, ' + c.css[0] + ', ' + c.css[1] + ')'); const g = await S.canvasPixels(0, 0, 0, cp.w, cp.h); await S.eval('__injDone(0)'); let w = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) w = Math.max(w, dmax(at(g, c.px[0] + dx, c.px[1] + dy), at(withV, c.px[0] + dx, c.px[1] + dy))); return w; };
+    const mid = cp.picks[Math.floor(cp.picks.length / 2)], wg = await glowAt(mid), wo = cp.opaque.length ? await glowAt(cp.opaque[0]) : -1;
+    ok(wo >= 0 && wo <= 1, label + ': glowing strips beside the volume leave its fully opaque pixels unchanged (largest ' + wo + '/255), so bloom does not touch them');
+    ok(!!(await S.eval('BL.gl.views[0].nodes.every(n => !(n.kind === "points" || (n.kind === "lines" && n.mat.add) || n.mat.mode === "glow"))')), label + ': nothing in the CT view glows, so nothing in it can bloom');
+    console.log('      CT volume, ' + (q ? '8-bit' : 'default') + ' path: pixels against the CPU ray march ' + wv.toFixed(1) + '/255 at ' + cp.picks.length + ' places; a glowing strip beside an opaque pixel changes it by ' + wo + '/255, beside a half-transparent one (windowed value ' + mid.m.toFixed(2) + ') by ' + wg + '/255');
+  }
+
+  // ---------------- the CT scanner room (the CT page's second view, BL.gl.views[1], beside the volume)
+  async function ctRoomChecks(S, q, label) {
+    const hdr = !q, V1 = 'BL.gl.views[1]';
+    ok(await S.eval('BL.gl.views.length === 2 && BL.gl.views[0].opts.id === "ct-3d-view" && BL.gl.views[1].opts.id === "ct-room-view" && !!BL.ct.state().room3d && BL.ct.state().room3d.v === BL.gl.views[1]'), label + ': the CT page holds two views, the volume and the scanner room, and the room is in BL.gl.views');
+    const info = JSON.parse(await S.eval('JSON.stringify(' + V1 + '.objectsInfo())')), ids = info.map(o => o.id), st = id => (info.find(o => o.id === id) || {}).state || '';
+    ok(['gantry', 'tube', 'detector', 'fan', 'scanplane', 'sfov', 'couch', 'phantom', 'lasers'].every(i => ids.includes(i)) && ids.length === 9, label + ': the list holds the gantry, tube, detector, fan, scan plane, scan field, couch, phantom and lasers', ids.join(','));
+    if (!hdr) return;
+    const pg = JSON.parse(await S.eval('JSON.stringify(BL.ct.state().st)')), f1 = x => x.toFixed(1), half = Math.asin(pg.sfov / 2 / 57) * 180 / Math.PI;
+    ok(/^bore 70 cm across/.test(st('gantry')) && /^x-ray tube at \d+° .*57 cm from the isocentre, \d+ kV; /.test(st('tube')) && st('tube').includes(pg.kvp + ' kV') && st('fan').includes('±' + f1(half) + '°') && st('scanplane').startsWith('slice thickness ' + f1(pg.slice) + ' mm') && st('sfov') === 'diameter ' + f1(pg.sfov) + ' cm: the scan field of view set on this page' && /^Thorax, drawn as an elliptic cylinder 34\.0 × 24\.0 cm/.test(st('phantom')) && /^top 46 cm wide, raised/.test(st('couch')) && /^on: three planes/.test(st('lasers')), label + ': entries state real numbers from the page (the tube potential ' + pg.kvp + ' kV, the fan ±' + f1(half) + '°, the slice ' + f1(pg.slice) + ' mm, the field ' + f1(pg.sfov) + ' cm, the phantom)', [st('tube'), st('fan')].join(' | '));
+    await S.eval('document.querySelector("#ct-room details.gl-objs").open = true'); await S.wait(300);
+    const ent = JSON.parse(await S.eval('JSON.stringify(Array.from(document.querySelectorAll("#ct-room .gl-obj")).map(b => [b.tagName, b.tabIndex >= 0, b.getAttribute("aria-pressed"), b.textContent.length > 8, /\\d/.test(b.querySelector(".gl-obj-pos").textContent) || b.dataset.id === "lasers"]))'));
+    ok(ent.length === 9 && ent.every(e => e[0] === 'BUTTON' && e[1] && e[2] === 'false' && e[3] && e[4]), label + ': each entry is a focusable button with a name and a position', ent.length + ' entries ' + JSON.stringify(ent.filter(e => !(e[0] === 'BUTTON' && e[1] && e[2] === 'false' && e[3] && e[4]))));
+    ok(/z along the couch, positive towards its foot/.test(await S.eval('document.querySelector("#ct-room .gl-objs-note").textContent')) && /^x -?[\d.]+, y -?[\d.]+, z -?[\d.]+ cm$/.test(await S.eval('document.querySelector("#ct-room .gl-obj[data-id=couch] .gl-obj-pos").textContent')), label + ': the axes sentence says where x, y and z point, and a position is in cm from the isocentre');
+    // toolbar: View menu with the three viewpoints and Down the bore, Save menu (picture and clip), one row, text of 12 px or more
+    const tb = JSON.parse(await S.eval('(() => { const b = document.getElementById("ct-room-views"); b.click(); const m = document.getElementById(b.getAttribute("aria-controls")), items = Array.from(m.querySelectorAll(".ui-menu-item")).map(i => i.dataset.preset + ":" + i.textContent.trim().slice(0, 14)); b.click(); const bar = b.parentNode, els = Array.from(bar.children).filter(e => !e.hidden && e.offsetParent), mids = els.map(e => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }); return JSON.stringify({ items: items, save: !!document.getElementById("ct-room-save"), mids: mids, small: Math.min.apply(null, Array.from(bar.querySelectorAll("button, span")).filter(e => e.offsetParent).map(e => parseFloat(getComputedStyle(e).fontSize))) }); })()'));
+    ok(tb.items.map(i => i.split(':')[0]).join() === 'home,front,side,top,bore' && /Down the bore/.test(tb.items[4]) && tb.save && Math.max(...tb.mids) - Math.min(...tb.mids) <= 6 && tb.small >= 12, label + ': the View menu has Reset view, Front, Side, Top and Down the bore; Save is a menu; one row, text 12 px or more', JSON.stringify(tb));
+    // each viewpoint moves the camera
+    const cams = {}; cams.home = JSON.parse(await S.eval('JSON.stringify(' + V1 + '.cam)'));
+    for (const id of ['front', 'side', 'top', 'bore']) { await S.eval('__menu("ct-room-views", "' + id + '")'); await S.wait(900); cams[id] = JSON.parse(await S.eval('JSON.stringify(' + V1 + '.cam)')); }
+    const same = (a, b) => Math.abs(a.yaw - b.yaw) < 0.5 && Math.abs(a.pitch - b.pitch) < 0.5 && Math.abs(a.dist - b.dist) < 1;
+    ok(Math.abs(cams.front.yaw) < 0.5 && Math.abs(cams.side.yaw - 90) < 0.5 && cams.top.pitch > 87.5 && Math.abs(cams.bore.dist - 150) < 1 && Math.hypot.apply(null, cams.bore.target) < 0.5 && ['front', 'side', 'top', 'bore'].every(k => !same(cams[k], cams.home)) && ['side', 'top', 'bore'].every(k => !same(cams[k], cams.front)), label + ': each viewpoint moves the camera (Front yaw ' + cams.front.yaw.toFixed(0) + ', Side ' + cams.side.yaw.toFixed(0) + ', Top pitch ' + cams.top.pitch.toFixed(0) + ', Down the bore at ' + cams.bore.dist.toFixed(0) + ' cm from the isocentre)');
+    // picking: a point on each part picks it (the tube and detector are in the slot between the gantry's halves: seen from above, with the tube at the top and then at the bottom)
+    await S.eval('(() => { const v = ' + V1 + ', M = BL.ct.state().room3d; v.reset(false); M.turn(20); v.renderNow(); })()');
+    const pick = async (cam, js, pts) => JSON.parse(await S.eval('(() => { const v = ' + V1 + ', M = BL.ct.state().room3d; ' + js + '; v.setCamera(' + JSON.stringify(cam) + ', false); v.renderNow(); const out = ' + JSON.stringify(pts) + '.map(p => { const q = v.project(p), a = v.pickAt(q[0], q[1]); return a && a.id; }); return JSON.stringify(out); })()'));
+    const home = { yaw: cams.home.yaw, pitch: cams.home.pitch, dist: cams.home.dist, target: cams.home.target };
+    const ph = await pick(home, 'M.turn(20)', [[0, 91.5, 28], [0, -12, 120], [0, 12, 55], [0, -12, 100]]);
+    ok(ph[0] === 'gantry' && ph[1] === 'couch' && ph[2] === 'phantom' && ph[3] === 'couch', label + ': a point on the gantry, the couch and the phantom picks it (' + ph.join(', ') + ')');
+    const pt = await pick({ yaw: 0, pitch: 89, dist: 200, target: [0, 0, 0] }, 'M.turn(0)', [[0, 79, 4]]), pd = await pick({ yaw: 0, pitch: 89, dist: 200, target: [0, 0, 0] }, 'M.turn(180)', [[0, 43, 3.5]]);
+    ok(pt[0] === 'tube' && pd[0] === 'detector', label + ': from above, a point on the tube (turned to the top) picks "tube" and on the detector (turned to the top by half a turn) picks "detector" (' + pt[0] + ', ' + pd[0] + ')');
+    // the scan plane (weak: picked where nothing else is) and the fan, each with the other hidden, looking down the bore
+    const bore = { yaw: 4, pitch: 5, dist: 150, target: [0, 0, 0] };
+    const pp = await pick(bore, 'M.turn(20); v.nodes.filter(n => n.mat.pick && n.mat.pick.id === "fan").forEach(n => n.show(false))', [[0, 25, 0]]);
+    const pf = await pick(bore, 'v.nodes.filter(n => n.mat.pick && n.mat.pick.id === "fan").forEach(n => n.show(true)); v.nodes.filter(n => n.mat.pick && n.mat.pick.id === "scanplane").forEach(n => n.show(false))', [[Math.sin(20 * Math.PI / 180) * 30, Math.cos(20 * Math.PI / 180) * 30, 0]]);
+    await S.eval(V1 + '.nodes.forEach(n => n.show(true))');
+    ok(pp[0] === 'scanplane' && pf[0] === 'fan', label + ': looking down the bore, the amber disc picks "scanplane" (fan hidden) and the fan picks "fan" (disc hidden) (' + pp[0] + ', ' + pf[0] + ')');
+    // the list follows the page: another phantom (and its outline), the field and the slice thickness
+    await S.eval(V1 + '.reset(false)');
+    const bnd = async id => JSON.parse(await S.eval('(() => { const n = ' + V1 + '.nodes.find(n => n.mat.pick && n.mat.pick.id === "' + id + '"), b = BL.gl.nodeBounds(n); return JSON.stringify({ lo: b.lo, hi: b.hi }); })()'));
+    const b0 = await bnd('phantom');
+    await S.eval('(() => { const e = document.getElementById("ct-phantom"); e.value = "head"; e.dispatchEvent(new Event("change", { bubbles: true })); })()');
+    await S.waitFor('BL.ct.state().st.phantom === "head" && /^Head/.test(' + V1 + '.objectsInfo().find(o => o.id === "phantom").state)', 20000);
+    const b1 = await bnd('phantom'), s1 = JSON.parse(await S.eval('JSON.stringify(' + V1 + '.objectsInfo().find(o => o.id === "phantom"))')), c1 = JSON.parse(await S.eval('JSON.stringify(' + V1 + '.objectsInfo().find(o => o.id === "couch"))'));
+    ok(Math.abs((b0.hi[0] - b0.lo[0]) - 34) < 0.1 && Math.abs((b1.hi[0] - b1.lo[0]) - 15) < 0.1 && Math.abs((b1.hi[1] - b1.lo[1]) - 19) < 0.1 && /^Head at the level of the teeth, drawn as an elliptic cylinder 15\.0 × 19\.0 cm/.test(s1.state) && /surface 9\.5 cm below it\)$/.test(c1.state), label + ': choosing the head phantom redraws it (34 cm wide before, ' + (b1.hi[0] - b1.lo[0]).toFixed(1) + ' × ' + (b1.hi[1] - b1.lo[1]).toFixed(1) + ' cm after), lowers the couch to 9.5 cm and the list says so', s1.state + ' | ' + c1.state);
+    await S.waitFor('!BL.ct.state().job', 60000);
+    await S.eval('(() => { for (const [id, v] of [["ct-sfov", "25"], ["ct-slice", "10"]]) { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })); } })()');
+    await S.waitFor('BL.ct.state().st.sfov === 25 && BL.ct.state().st.slice === 10 && /±12\\.7°/.test(' + V1 + '.objectsInfo().find(o => o.id === "fan").state) && /^slice thickness 10\\.0 mm/.test(' + V1 + '.objectsInfo().find(o => o.id === "scanplane").state)', 20000);
+    const bp = await bnd('scanplane'), bs = await bnd('sfov');
+    ok(Math.abs((bp.hi[2] - bp.lo[2]) - 4) < 0.15 && Math.abs((bs.hi[0] - bs.lo[0]) - 25) < 0.5, label + ': a 25 cm field and a 10 mm slice redraw the scan field ring (' + (bs.hi[0] - bs.lo[0]).toFixed(1) + ' cm across) and the amber disc ' + (bp.hi[2] - bp.lo[2]).toFixed(1) + ' cm thick (10 mm drawn 4 times thicker), the fan reads ±12.7°');
+    await S.waitFor('!BL.ct.state().job', 60000);
+    // the tube turns while the page acquires its projections, and stays still with reduced motion
+    await S.eval('document.getElementById("ct-sfov").value = "40"; document.getElementById("ct-sfov").dispatchEvent(new Event("change", { bubbles: true }))'); await S.waitFor('!BL.ct.state().job', 60000);
+    await S.eval('document.getElementById("ct-scan").click()');
+    const seen = []; for (let i = 0; i < 80; i++) { const a = JSON.parse(await S.eval('JSON.stringify({ job: !!BL.ct.state().job, stage: BL.ct.state().job && BL.ct.state().job.stage, angle: BL.ct.state().room3d.angle, mode: BL.ct.state().room3d.mode, view: BL.ct.state().room3d.view, tube: ' + V1 + '.objectsInfo().find(o => o.id === "tube").state })')); seen.push(a); if (!a.job) break; await S.wait(120); }
+    const turning = seen.filter(a => a.stage === 'project' && a.mode === 'turning'), angs = Array.from(new Set(turning.map(a => Math.round(a.angle))));
+    ok(turning.length >= 3 && angs.length >= 3 && turning.every((a, i) => i === 0 || a.angle >= turning[i - 1].angle - 1e-9) && /turning with the scan: projection \d+ of \d+$/.test(turning[turning.length - 1].tube), label + ': pressing Scan turns the tube with the projections being acquired (' + angs.length + ' different angles seen, from ' + (angs[0] || 0) + '° to ' + (angs[angs.length - 1] || 0) + '°; "' + (turning.length ? turning[turning.length - 1].tube.replace(/^.*kV; /, '') : '') + '")');
+    await S.waitFor('!BL.ct.state().job', 60000); await S.wait(200);
+    ok(await S.eval('BL.ct.state().room3d.mode === "done" && /stopped after the last projection of \\d+$/.test(' + V1 + '.objectsInfo().find(o => o.id === "tube").state)'), label + ': when the acquisition ends the tube stops and says so');
+    await S.eval('document.documentElement.setAttribute("data-motion", "reduce"); BL.ct.state().room3d.turn(20)');
+    await S.eval('document.getElementById("ct-scan").click()');
+    const still = []; for (let i = 0; i < 25; i++) { still.push(JSON.parse(await S.eval('JSON.stringify({ job: !!BL.ct.state().job, angle: BL.ct.state().room3d.angle, mode: BL.ct.state().room3d.mode })'))); if (!still[still.length - 1].job) break; await S.wait(150); }
+    await S.eval('document.documentElement.removeAttribute("data-motion")');
+    ok(still.length >= 2 && still.every(a => a.angle === 20), label + ': with motion reduced the tube stays at a fixed angle during a scan (' + still.length + ' samples, all at ' + still[0].angle + '°, mode ' + (still.find(a => a.job) || still[0]).mode + ')');
+    await S.waitFor('!BL.ct.state().job', 60000);
+    // the glow and the lasers: the fan blooms (switching the bloom off changes pixels), and the red laser lines are drawn on the couch
+    await S.eval('(() => { const v = ' + V1 + ', M = BL.ct.state().room3d; v.reset(false); M.turn(20); v.renderNow(); })()');
+    const W = await S.eval(V1 + '.canvas.width'), H = await S.eval(V1 + '.canvas.height'), base = await S.canvasPixels(1, 0, 0, W, H);
+    await S.eval(V1 + '.setBloom(0)'); const nb = await S.canvasPixels(1, 0, 0, W, H); await S.eval(V1 + '.setBloom(1)');
+    let bl = 0, red = 0; for (let i = 0; i < base.data.length; i += 4) { if (Math.abs(base.data[i] - nb.data[i]) + Math.abs(base.data[i + 1] - nb.data[i + 1]) + Math.abs(base.data[i + 2] - nb.data[i + 2]) > 12) bl++; if (base.data[i] > 200 && base.data[i + 1] < 120 && base.data[i + 2] < 130) red++; }
+    ok(bl > 200 && red > 100, label + ': the fan and the lasers glow (switching the bloom off changes ' + bl + ' pixels) and the red laser lines are drawn (' + red + ' red pixels)');
+    // the clip: no start() of its own, so the camera makes one turn; saved through BL.save
+    await S.eval('__saved.length = 0; __menu("ct-room-save", "clip")'); await S.wait(500);
+    ok(/Recording/.test(await S.eval('document.getElementById("ct-room-rec").textContent')), label + ': the clip item starts recording the orbit');
+    await S.waitFor('__saved.length === 1', 60000).catch(() => {});
+    const sv = JSON.parse(await S.eval('JSON.stringify(__saved)'));
+    ok(sv.length === 1 && sv[0].f === 'ct-scanner-room.webm' && sv[0].size > 2000, label + ': the orbit clip is saved (ct-scanner-room.webm)', JSON.stringify(sv));
+    console.log('      CT room: nine objects with real numbers, five viewpoints, picking of the gantry, couch, phantom, tube, detector, scan plane and fan, redraw on a new phantom, field and slice, the tube turning ' + angs.length + ' angles during a scan, still with reduced motion, glow ' + bl + ' pixels, ' + red + ' laser pixels');
+  }
+
+  // ---------------- the MR spins
+  async function mrChecks(S, q, label) {
+    const hdr = !q;
+    if (!hdr) return;
+    const info = JSON.parse(await S.eval('JSON.stringify(BL.gl.views[0].objectsInfo())')), ids = info.map(o => o.id), st = id => (info.find(o => o.id === id) || {}).state || '';
+    ok(['frame', 'fan', 'trace', 'net', 'b1'].every(i => ids.includes(i)), label + ': the list holds the frame, the fan, the path, the net magnetisation and B1 (listed even while off)', ids.join(','));
+    ok(/^\|Mxy\| [\d.]+, Mz [\d.-]+, (rotating|laboratory) frame$/.test(st('net')) && /^\d+ isochromats drawn/.test(st('fan')) && st('b1') === 'off: no RF pulse now', label + ': entries state |Mxy|, Mz and the frame, the number drawn, and B1 off', [st('net'), st('fan'), st('b1')].join(' | '));
+    const ob = JSON.parse(await S.eval('JSON.stringify(BL.gl.views[0].objectsInfo().find(o => o.id === "net"))'));
+    await S.eval('document.querySelector("details.gl-objs").open = true'); await S.wait(300);
+    ok(/^Mx′ [\d.-]+, My′ [\d.-]+, Mz [\d.-]+$/.test(await S.eval('document.querySelector(".gl-obj[data-id=net] .gl-obj-pos").textContent')), label + ': the net magnetisation\'s position is written as Mx′, My′, Mz', JSON.stringify(ob.position));
+    ok((await S.eval('document.querySelector(".gl-objs-note").textContent')).includes('no lengths'), label + ': the axes sentence says the view has no lengths');
+    // what is not drawn is not pickable (B1 is hidden while off), and the net arrow or the fan is found at the tip of M
+    ok(await S.eval('BL.gl.views[0].nodes.filter(n => n.mat.pick && n.mat.pick.id === "b1").every(n => !n.visible)'), label + ': B1 is hidden, so it cannot be picked, while no pulse is on');
+    const tip = await S.eval('(() => { const v = BL.gl.views[0], o = v.objectsInfo().find(x => x.id === "net"), q = v.project([o.position[0] * 0.5, o.position[1] * 0.5, o.position[2] * 0.5]), a = v.pickAt(q[0], q[1]); return a && a.id; })()');
+    ok(tip === 'net' || tip === 'fan', label + ': a point half way up the net arrow picks the arrow or the fan it lies on (' + tip + ')');
+    const rim = await S.eval('(() => { const v = BL.gl.views[0], q = v.project([1, 0, 0]), a = v.pickAt(q[0], q[1]); return a && a.id; })()');
+    ok(rim === 'frame', label + ': a point on the disc\'s rim picks the frame (' + rim + ')');
+    // the toolbar and the viewpoints
+    const tb = JSON.parse(await S.eval('(() => { const b = document.getElementById("mrphys-spins-3d-views"); b.click(); const m = document.getElementById(b.getAttribute("aria-controls")), items = Array.from(m.querySelectorAll(".ui-menu-item")).map(i => i.dataset.preset); b.click(); const els = ["mrphys-spins-play", "mrphys-spins-step", "mrphys-spins-3d-views", "mrphys-spins-3d-zoom-in", "mrphys-spins-3d-save"].map(i => document.getElementById(i)).filter(e => e && e.offsetParent), mids = els.map(e => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }); return JSON.stringify({ items: items, save: !!document.getElementById("mrphys-spins-3d-save"), mids: mids }); })()'));
+    ok(tb.items.join() === 'home,front,side,top' && tb.save, label + ': the View menu (Reset view, Front, Side, Top) and a Save menu are on the toolbar', JSON.stringify(tb.items));
+    ok(Math.max(...tb.mids) - Math.min(...tb.mids) <= 6, label + ': the toolbar is one row at 1280 px (' + tb.mids.length + ' items)', JSON.stringify(tb.mids));
+    const home = JSON.parse(await S.eval('JSON.stringify(BL.gl.views[0].cam)'));
+    ok(Math.abs(home.yaw - 120) < 0.5, label + ': the page\'s own camera (yaw 120) is still the default (' + home.yaw + ')');
+    const cams = {};
+    for (const id of ['front', 'side', 'top']) { await S.eval('__menu("mrphys-spins-3d-views", "' + id + '")'); await S.wait(900); cams[id] = JSON.parse(await S.eval('JSON.stringify(BL.gl.views[0].cam)')); }
+    ok(Math.abs(cams.front.yaw) < 0.5 && Math.abs(cams.side.yaw - 90) < 0.5 && cams.top.pitch > 88 && Math.abs(cams.top.yaw) < 0.5, label + ': Top looks down B0 (pitch 89, yaw 0 as the 2D transverse plane), Front and Side across it', JSON.stringify([cams.front.yaw, cams.side.yaw, cams.top.pitch]));
+    // the open list keeps up with the simulation: three steps (done after the picking checks, which need B1 off) change the net magnetisation, and the entry reads the new numbers
+    const sBefore = await S.eval('document.querySelector(".gl-obj[data-id=net] .gl-obj-state").textContent');
+    await S.eval('for (let i = 0; i < 3; i++) document.getElementById("mrphys-spins-step").click()');
+    await S.waitFor('document.querySelector(".gl-obj[data-id=net] .gl-obj-state").textContent !== ' + JSON.stringify(sBefore), 6000).catch(() => {}); await S.wait(500);
+    const sAfter = await S.eval('document.querySelector(".gl-obj[data-id=net] .gl-obj-state").textContent'), sLive = await S.eval('BL.gl.views[0].objectsInfo().find(o => o.id === "net").state');
+    ok(sAfter !== sBefore && sAfter === sLive, label + ': the open list follows the simulation ("' + sBefore + '" became "' + sAfter + '", the live value is "' + sLive + '")');
+    // the clip: Play from the start to the end, at 4x, saved through BL.save
+    await S.eval('document.getElementById("mrphys-spins-speed-4").click()');
+    await S.eval('__saved.length = 0; __menu("mrphys-spins-3d-save", "clip")'); await S.wait(600);
+    ok(/Recording/.test(await S.eval('document.getElementById("mrphys-spins-3d-rec").textContent')) && (await S.eval('document.getElementById("mrphys-spins-3d-clip-cancel").hidden')) === false, label + ': the clip item starts recording (a "Recording" line, "Cancel clip" in the Save button\'s place)');
+    ok(await S.eval('!!document.getElementById("mrphys-spins-play") && /Pause/.test(document.getElementById("mrphys-spins-play").textContent)'), label + ': the page\'s own Play runs during the clip');
+    await S.waitFor('__saved.length === 1', 90000).catch(() => {});
+    const sv = JSON.parse(await S.eval('JSON.stringify(__saved)'));
+    ok(sv.length === 1 && sv[0].f === 'spins-and-signal.webm' && sv[0].size > 2000, label + ': the clip is saved when the sequence ends (spins-and-signal.webm)', JSON.stringify(sv));
+    ok(await S.eval('!/Pause/.test(document.getElementById("mrphys-spins-play").textContent)'), label + ': Play has finished when the clip is saved');
+  }
 }
 console.log((fails ? 'FAILED ' + fails + ' of ' : 'ok: all ') + n + ' checks of the 3D kit and views.');
 process.exit(fails ? 1 : 0);

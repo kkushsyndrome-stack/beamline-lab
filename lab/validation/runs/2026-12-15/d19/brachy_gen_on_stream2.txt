@@ -1,0 +1,14 @@
+# command: node validation/runs/2026-12-15/d19/brachy_gen_on.mjs on pd103:1e5 i125:6e6 pd103:6e6 > validation/runs/2026-12-15/d19/gen_on_stream2.json   (variance check: the dummy pd103:1e5 first only shifts the random stream)
+# date: 2026-12-15T07:22:05Z  node v24.19.0  commit 1ebd0b5 with uncommitted change; src/engine.js sha256 838fbbde8c1764d284abbd705ef00e23f484723012b8022ef2261af6856825f1
+engine options {"boundIncoh":true}, water Compton share at 0.03 MeV 0.48683
+pd103 done
+i125 done
+pd103 done
+i125 2 stream1 1.0242 stream2 1.0241 +- 0.0040
+i125 3 stream1 1.0516 stream2 1.0508 +- 0.0042
+i125 5 stream1 1.0823 stream2 1.0812 +- 0.0046
+i125 10 stream1 1.1335 stream2 1.1323 +- 0.0049
+pd103 2 stream1 1.0132 stream2 1.0130 +- 0.0030
+pd103 3 stream1 1.0248 stream2 1.0245 +- 0.0036
+pd103 5 stream1 1.0233 stream2 1.0233 +- 0.0078
+pd103 10 stream1 0.8013 stream2 0.8013 +- 0.0160

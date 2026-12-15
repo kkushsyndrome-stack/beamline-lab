@@ -16,7 +16,7 @@
 //   session.canvasPixels(i, x, y, w, h)  renders view i and reads w*h RGBA bytes from its canvas in the same task (y from the top)
 //   session.frameTimes(i, n = 120)   -> { n, median, p95, mean, min, max, renderer } in ms: turn the camera, renderNow, 1-pixel readPixels
 //   session.version                  e.g. 'Edg/159.0.0.0'     session.close()
-//   openView(session, file, name, { query, theme })   the exact steps for one of the five 3D views (see VIEWS)
+//   openView(session, file, name, { query, theme })   the exact steps for one of the six 3D views (see VIEWS; `vi` is the view's index in BL.gl.views, 0 when absent)
 //
 // CLI:  node tools/browser.mjs shot <route|viewname> <out.png> [--page file] [--theme dark|light] [--dpr n] [--query nogl]
 //       node tools/browser.mjs frames <route|viewname> [--page file] [--n 120]
@@ -47,7 +47,7 @@ export function findBrowser() {
 }
 const freePort = () => new Promise((res, rej) => { const s = createServer(); s.on('error', rej); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
 
-// ---------------------------------------------------------------- the five 3D views and the steps that reach them
+// ---------------------------------------------------------------- the six 3D views and the steps that reach them
 // route: the hash. steps: JavaScript evaluated in the page after the route has opened. ready: an expression that is true once the
 // view is built and has what it draws. These are the steps used for the "before" and every later capture, so they stay together here.
 export const VIEWS = {
@@ -60,7 +60,9 @@ export const VIEWS = {
   'tps3d': { route: 'tps-opposed', steps: "document.getElementById('tps-calc').click()", ready: "BL.tps.current() && BL.tps.current().done && BL.gl.views.length > 0", view: '#tps-3d-view' },
   // CT: the scan runs on Scan; the volume view is drawn once the scan has finished (an image and no job)
   'ct3d': { route: 'ct-thorax', steps: "document.getElementById('ct-scan').click()", ready: "BL.ct.state() && !BL.ct.state().job && BL.ct.state().img && BL.gl.views.length > 0", view: '#ct-3d-view' },
-  'mrspins': { route: 'mrphys-spins', steps: '', ready: 'BL.gl.views.length > 0', view: '#mrphys-spins-3d' }
+  'mrspins': { route: 'mrphys-spins', steps: '', ready: 'BL.gl.views.length > 0', view: '#mrphys-spins-3d' },
+  // the CT scanner room is the CT page's second 3D view (BL.gl.views[1], vi: 1), built after the volume; the first scan runs on entry
+  'ctroom': { route: 'ct-thorax', vi: 1, steps: '', ready: 'BL.ct.state() && !BL.ct.state().job && BL.ct.state().img && BL.gl.views.length > 1', view: '#ct-room-view' }
 };
 
 // ---------------------------------------------------------------- a small PNG decoder (8-bit grey, RGB, RGBA, grey+alpha; not interlaced)
@@ -117,7 +119,7 @@ export async function launch(o = {}) {
   const exe = findBrowser();
   if (!exe) throw new Error('No Edge or Chrome found (set BL_BROWSER to the browser program).');
   const opt = Object.assign({ headless: true, width: 1280, height: 900, dpr: 1, raf: 'auto' }, o);
-  const port = opt.port || await freePort(), dir = mkdtempSync(join(tmpdir(), 'bl-browser-'));
+  const port = opt.port || await freePort(), dir = mkdtempSync(join(tmpdir(), 'bl-browser-' + process.pid + '-'));
   // (no --remote-allow-origins: Node's WebSocket sends no Origin, so the debugging port need not accept other local pages)
   const args = ['--remote-debugging-port=' + port, '--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check',
     '--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update', '--disable-features=msEdgeSidebarV2',
@@ -283,7 +285,7 @@ async function cli(argv) {
     };
     if (cmd === 'shot') { await open(pos[0]); await S.screenshot(resolve(pos[1])); console.log(pos[1] + '  errors: ' + S.errors().length); return S.errors().length ? 1 : 0; }
     if (cmd === 'frames') {
-      await open(pos[0]); await S.waitView(0); const r = await S.frameTimes(0, flags.n ? +flags.n : 120);
+      await open(pos[0]); const vi = (VIEWS[pos[0]] && VIEWS[pos[0]].vi) || 0; await S.waitView(vi); const r = await S.frameTimes(vi, flags.n ? +flags.n : 120);
       console.log(JSON.stringify(r)); return 0;
     }
     if (cmd === 'errors') { await open(pos[0]); const e = S.errors(); for (const x of e) console.log(x); return e.length ? 1 : 0; }

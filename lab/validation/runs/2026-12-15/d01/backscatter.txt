@@ -1,0 +1,7 @@
+command: node validation/runs/2026-12-15/d01/backscatter.mjs | date: 2026-12-15T06:13:36Z | node v24.19.0 | HEAD 2cbda49 with the uncommitted kick change (working tree also has another agent's uncommitted edits to src/content/t_hpfield.js and src/mods/hpfield.js) | sha256 src/engine.js 521f21dc4c0618fae6b006da41e3f4c2aee70eed1a8d16018c29a9ccf3f7d058
+graphite   backscattered electrons per incident electron 0.0178 +- 0.0005  (Data page 0.009)
+aluminium  backscattered electrons per incident electron 0.0744 +- 0.0011  (Data page 0.062)
+copper     backscattered electrons per incident electron 0.1903 +- 0.0016  (Data page 0.181)
+lead       backscattered electrons per incident electron 0.3797 +- 0.0020  (Data page 0.37)
+wall 28.3 s
+exit code 0 | wall 29 s

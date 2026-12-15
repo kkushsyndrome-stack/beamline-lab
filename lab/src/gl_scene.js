@@ -1,6 +1,6 @@
 /* Beamline Lab 3D kit, scene access and clips (extends BL.gl and its views; loaded right after gl.js). Read DESIGN_3D.md, section 5b.
  *
- *   Picking          a node made with pick: { id, name, weak, front } in its material is an object of the scene. The pointer's ray
+ *   Picking          a node made with pick: { id, name, weak, front, tint, keep(point) } in its material is an object of the scene. The pointer's ray
  *                    is tested on the CPU against the triangles of each pickable mesh (and, for lines, against the segments in
  *                    screen space); hover lifts the object with a warm rim and a lift of its light, a click selects it. A drag
  *                    that moves the camera is not a click. Colour-mapped data (data: true) is listed and picked, never tinted.
@@ -128,6 +128,8 @@
     for (const n of nodes) {
       const pk = n.mat && n.mat.pick; if (!pk || !pk.id || !n.visible || n.layer === 'inset') continue;
       const t = n.kind === 'mesh' ? meshHit(n, o, d, cp && n.mat.clip ? kept : null) : n.kind === 'lines' && ctx && ctx.project ? lineHit(n, o, d, ctx) : -1;
+      // pick.keep(point): false where the surface is cut out (a texture that is clear there), so that part is not hit
+      if (t >= 0 && pk.keep && n.kind === 'mesh') { let ok = true; try { ok = pk.keep([o[0] + t * d[0], o[1] + t * d[1], o[2] + t * d[2]]); } catch (e) { ok = true; } if (!ok) continue; }
       if (t >= 0) hits.push({ node: n, id: pk.id, t: t });
     }
     return hits.sort((a, b) => a.t - b.t);
@@ -248,7 +250,7 @@
     V.frameObject = function (id, animate) {
       const o = objs.get(id); if (!o) return;
       let f = o.info.frame; if (typeof f === 'function') f = f();
-      if (!f) { const c = centre(o); if (!c) return; f = { target: c, dist: clamp(extent(o) * 2.2, V.cam.minDist, V.cam.dist) }; }
+      if (!f) { const c = centre(o); if (!c) return; const x = extent(o); f = { target: c, dist: x > 0 ? clamp(x * 2.2, V.cam.minDist, V.cam.dist) : V.cam.dist }; }   // an entry without a node has no size: the camera keeps its distance
       V.setCamera(f, animate !== false);
     };
 

@@ -1,0 +1,1 @@
+coh skin: 400000 histories, seeds 24..33: side 2 cm 0.937 0.973 0.906 0.888 0.962 0.926 0.954 0.893 0.879 0.907 mean 0.9224 sd 0.0330 s.e. 0.0104; side 3 cm mean 0.8656 sd 0.0362; down 2 cm mean 0.9731 sd 0.0313  (53 s)

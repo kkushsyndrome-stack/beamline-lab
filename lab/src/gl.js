@@ -20,7 +20,9 @@
  * clamped where light adds up), 1 is RGBA8 with the glow that feeds the bloom in rgb and the data mask in alpha. The kit
  * resolves both (blitFramebuffer), blurs the glow in a short chain of half-size steps, and a composite pass writes the canvas:
  * decode, add the bloom, tone curve, encode; where the mask is set (materials with data: true, and volumes) it writes the
- * stored colour unchanged and adds no bloom, so colour-mapped data shows exactly the colour of its colour bar. Without float
+ * stored colour unchanged and adds no bloom, so colour-mapped data shows exactly the colour of its colour bar. With an inset the
+ * glow is blurred in two chains (the inset's rectangle zeroed, and the inset's glow alone), so neither view's glow crosses the
+ * inset's border. Without float
  * buffers, or with BL.gl.basic, the view draws straight into the canvas as before (the 8-bit path).
  */
 (function () {
@@ -561,7 +563,8 @@ void main() {
   vec3 C0 = vIC.a > 0.5 ? vIC.rgb : uCol;
   if (uZf.w > 0.5) a *= 1.0 - smoothstep(uZf.y - uZf.z, uZf.y, abs(vW.z - uZf.x));
   float fg = uFog.w > 0.5 && uData < 0.5 ? smoothstep(uFog.x, uFog.y, vD) * uFog.z : 0.0;      // no fog on data: the depth cue is not worth a wrong colour
-  if (uMode == 3) { vec4 t = texture(uTex, vUv); if (t.a * a < 0.02) discard; oC = vec4(mix(t.rgb, pow(uFogCol, vec3(0.4545)), fg), t.a * a); BLOOM(vec3(0.0), uData); return; }
+  if (uMode == 3) { vec4 t = texture(uTex, vUv); float ta = uData > 0.5 ? step(0.5, t.a) : t.a; if (ta * a < 0.02) discard; oC = vec4(mix(t.rgb, pow(uFogCol, vec3(0.4545)), fg), ta * a);      // data: a texel is drawn whole or not at all, so every texel drawn holds its exact colour
+     BLOOM(vec3(0.0), uData); return; }
   vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
   vec3 V = normalize(uEye - vW);
   if (uMode == 1) {
@@ -701,13 +704,23 @@ void main() { vec2 t = uTx;
   oC = vec4(c / 12.0, 1.0); }`;
   // decode, add the bloom, the tone curve (G.tonemap), encode; data pixels (mask in the second attachment's alpha) keep their
   // stored colour and take no bloom. A faint dither only where the bloom is, against banding in its soft edge.
+  // INSET (compiled only for a view that has an inset): inside the inset's rectangle (uRect, device pixels, x0 y0 x1 y1) the bloom
+  // comes from a second chain that saw only the inset's glow; outside it from the chain that saw only the main view's.
   const COMP_FS = HEAD + `in vec2 vUv; uniform sampler2D uCol, uAux, uBloom; uniform float uBk, uKnee; out vec4 oC;
+#ifdef INSET
+uniform sampler2D uBloomB; uniform vec4 uRect;
+#endif
 vec3 tone(vec3 c) { c = max(c, vec3(0.0)); float p = max(c.r, max(c.g, c.b)); if (p <= uKnee) return c;
   float d = 1.0 - uKnee, np = 1.0 - d * d / (p - uKnee + d); c *= np / p; float w = 1.0 - 1.0 / (0.15 * (p - np) + 1.0); return mix(c, vec3(np), w); }
 void main() {
   ivec2 ip = ivec2(gl_FragCoord.xy);
   vec3 c = texelFetch(uCol, ip, 0).rgb; float m = clamp(texelFetch(uAux, ip, 0).a, 0.0, 1.0);
+#ifdef INSET
+  bool ins = gl_FragCoord.x >= uRect.x && gl_FragCoord.x < uRect.z && gl_FragCoord.y >= uRect.y && gl_FragCoord.y < uRect.w;
+  vec3 b = uBk > 0.0 ? (ins ? textureLod(uBloomB, vUv, 0.0) : textureLod(uBloom, vUv, 0.0)).rgb * uBk : vec3(0.0);
+#else
   vec3 b = uBk > 0.0 ? texture(uBloom, vUv).rgb * uBk : vec3(0.0);
+#endif
   vec3 o = pow(tone(pow(max(c, vec3(0.0)), vec3(2.2)) + b), vec3(1.0 / 2.2));
   float nz = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
   o += nz / 255.0 * clamp(max(b.r, max(b.g, b.b)) * 60.0, 0.0, 1.0);
@@ -829,15 +842,15 @@ void main() {
     V.bloom = clamp(o.bloom === undefined ? 1 : +o.bloom || 0, 0, 1);
     function postInit() {
       if (!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))) throw new Error('BL.gl post target: no float colour buffers in this context');
-      PP = { comp: compile(FS_VS, COMP_FS, 'post composite'), down: compile(FS_VS, DOWN_FS, 'post bloom down'), up: compile(FS_VS, UP_FS, 'post bloom up') };
+      PP = { comp: compile(FS_VS, COMP_FS, 'post composite'), down: compile(FS_VS, DOWN_FS, 'post bloom down'), up: compile(FS_VS, UP_FS, 'post bloom up'), compI: null, insetFail: false };
       T = { w: 0, h: 0 };
     }
     function postFree() {
       if (!T || V.lost) { T = T && { w: 0, h: 0 }; return; }
-      for (const f of ['ms', 'r0', 'r1']) if (T[f]) gl.deleteFramebuffer(T[f]);
+      for (const f of ['ms', 'r0', 'r1', 'r2']) if (T[f]) gl.deleteFramebuffer(T[f]);
       for (const r of ['rbC', 'rbA', 'rbD']) if (T[r]) gl.deleteRenderbuffer(T[r]);
-      for (const t of ['tC', 'tA']) if (T[t]) gl.deleteTexture(T[t]);
-      for (const L of T.lv || []) { gl.deleteFramebuffer(L.fb); gl.deleteTexture(L.tex); }
+      for (const t of ['tC', 'tA', 'tB']) if (T[t]) gl.deleteTexture(T[t]);
+      for (const L of (T.lv || []).concat(T.lvB || [])) { gl.deleteFramebuffer(L.fb); gl.deleteTexture(L.tex); }
       T = { w: 0, h: 0 };
     }
     function tex2(w, hh, fmt, type, filter) {
@@ -874,8 +887,37 @@ void main() {
       if (post) { gl.clearBufferfv(gl.COLOR, 0, [c[0], c[1], c[2], 1]); gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]); gl.clearBufferfv(gl.DEPTH, 0, [1]); }
       else { gl.clearColor(c[0], c[1], c[2], 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
     }
-    // resolve both attachments, blur the glow, compose the canvas
-    function postFinish(W, H) {
+    // The glow's blur chain: the dual filter down the half-size levels, then up again (added). box (or null): the rectangle, in
+    // device pixels [x0, y0, x1, y1], that the passes are limited to (a scissor, grown by BLOOM_PAD texels of each level); the
+    // rest of the level textures must then have been cleared. Called with a box only for the inset's chain.
+    const BLOOM_PAD = 6;
+    function blurChain(src0, lv, W, H, box) {
+      const at = (k, L) => { const s = 2 << k; gl.scissor(Math.max(0, Math.floor(box[0] / s) - BLOOM_PAD), Math.max(0, Math.floor(box[1] / s) - BLOOM_PAD), Math.min(L.w, Math.ceil(box[2] / s) + BLOOM_PAD) - Math.max(0, Math.floor(box[0] / s) - BLOOM_PAD), Math.min(L.h, Math.ceil(box[3] / s) + BLOOM_PAD) - Math.max(0, Math.floor(box[1] / s) - BLOOM_PAD)); };
+      let p = PP.down, src = src0, sw = W, sh = H; gl.useProgram(p.p); gl.uniform1i(p.u('uSrc'), 0);
+      for (let k = 0; k < lv.length; k++) { const L = lv[k]; gl.bindFramebuffer(gl.FRAMEBUFFER, L.fb); gl.viewport(0, 0, L.w, L.h); if (box) at(k, L); gl.bindTexture(gl.TEXTURE_2D, src); gl.uniform2f(p.u('uTx'), 1 / sw, 1 / sh); gl.drawArrays(gl.TRIANGLES, 0, 3); src = L.tex; sw = L.w; sh = L.h; }
+      p = PP.up; gl.useProgram(p.p); gl.uniform1i(p.u('uSrc'), 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+      for (let i = lv.length - 1; i >= 1; i--) { const S = lv[i], D = lv[i - 1]; gl.bindFramebuffer(gl.FRAMEBUFFER, D.fb); gl.viewport(0, 0, D.w, D.h); if (box) at(i - 1, D); gl.bindTexture(gl.TEXTURE_2D, S.tex); gl.uniform2f(p.u('uTx'), 0.5 / S.w, 0.5 / S.h); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+      gl.disable(gl.BLEND);
+    }
+    // The second blur chain, made on the first frame that has an inset (and kept until the canvas changes size): the composite
+    // variant with the rectangle test, a full-size RGBA8 texture that holds the inset's glow alone, and its own chain of levels.
+    // False (once logged) if any of it fails: the view then blurs one chain, as a view without an inset does.
+    function insetPost() {
+      if (PP.insetFail) return false;
+      try {
+        if (!PP.compI) PP.compI = compile(FS_VS, COMP_FS, 'post composite (inset)', '#define INSET 1');
+        if (!T.tB) {
+          T.tB = tex2(T.w, T.h, gl.RGBA8, gl.UNSIGNED_BYTE, gl.LINEAR); T.r2 = fboTex(T.tB);
+          T.lvB = T.lv.map(L => ({ w: L.w, h: L.h, tex: tex2(L.w, L.h, gl.RGBA16F, gl.HALF_FLOAT, gl.LINEAR), fb: 0 }));
+          for (const L of T.lvB) L.fb = fboTex(L.tex);
+        }
+        return true;
+      } catch (e) { console.error(e && e.message ? e.message : e); PP.insetFail = true; return false; }
+    }
+    // resolve both attachments, blur the glow, compose the canvas. With an inset (ir: its rectangle in device pixels) the glow is
+    // blurred in two chains, so that neither view's glow crosses the border into the other: the main view's glow is blurred with
+    // the rectangle zeroed and shows outside it, the inset's alone is blurred in a second chain and shows inside it.
+    function postFinish(W, H, ir) {
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.CULL_FACE); gl.depthMask(true);
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.ms);
       gl.readBuffer(gl.COLOR_ATTACHMENT0); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.r0); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
@@ -883,21 +925,32 @@ void main() {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.ms); gl.readBuffer(gl.COLOR_ATTACHMENT0);
       gl.bindVertexArray(R.bgVao);
       const bk = V.bloom * BLOOM_GAIN, lv = T.lv, useBloom = bk > 0 && lv.length > 0;
+      const two = useBloom && !!ir && insetPost();
       gl.activeTexture(gl.TEXTURE0);
       if (useBloom) {
-        let p = PP.down, src = T.tA, sw = W, sh = H; gl.useProgram(p.p); gl.uniform1i(p.u('uSrc'), 0);
-        for (const L of lv) { gl.bindFramebuffer(gl.FRAMEBUFFER, L.fb); gl.viewport(0, 0, L.w, L.h); gl.bindTexture(gl.TEXTURE_2D, src); gl.uniform2f(p.u('uTx'), 1 / sw, 1 / sh); gl.drawArrays(gl.TRIANGLES, 0, 3); src = L.tex; sw = L.w; sh = L.h; }
-        p = PP.up; gl.useProgram(p.p); gl.uniform1i(p.u('uSrc'), 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
-        for (let i = lv.length - 1; i >= 1; i--) { const S = lv[i], D = lv[i - 1]; gl.bindFramebuffer(gl.FRAMEBUFFER, D.fb); gl.viewport(0, 0, D.w, D.h); gl.bindTexture(gl.TEXTURE_2D, S.tex); gl.uniform2f(p.u('uTx'), 0.5 / S.w, 0.5 / S.h); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-        gl.disable(gl.BLEND);
+        if (two) {
+          // the inset's glow goes to a texture of its own (cleared, then the rectangle copied); in the main texture the rectangle's
+          // glow (rgb only: the alpha is the data mask, which the composite still needs) is zeroed
+          gl.bindFramebuffer(gl.FRAMEBUFFER, T.r2); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
+          gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.r1); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.r2);
+          gl.blitFramebuffer(ir[0], ir[1], ir[2], ir[3], ir[0], ir[1], ir[2], ir[3], gl.COLOR_BUFFER_BIT, gl.NEAREST);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, T.r1); gl.enable(gl.SCISSOR_TEST); gl.scissor(ir[0], ir[1], ir[2] - ir[0], ir[3] - ir[1]);
+          gl.colorMask(true, true, true, false); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); gl.colorMask(true, true, true, true); gl.disable(gl.SCISSOR_TEST);
+          gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.ms);
+          for (const L of T.lvB) { gl.bindFramebuffer(gl.FRAMEBUFFER, L.fb); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); }
+        }
+        blurChain(T.tA, lv, W, H, null);
+        if (two) { gl.enable(gl.SCISSOR_TEST); gl.activeTexture(gl.TEXTURE0); blurChain(T.tB, T.lvB, W, H, ir); gl.disable(gl.SCISSOR_TEST); }
       }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
-      const p = PP.comp; gl.useProgram(p.p);
+      const p = two ? PP.compI : PP.comp; gl.useProgram(p.p);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.tC); gl.uniform1i(p.u('uCol'), 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T.tA); gl.uniform1i(p.u('uAux'), 1);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, useBloom ? lv[0].tex : T.tA); gl.uniform1i(p.u('uBloom'), 2);
+      if (two) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, T.lvB[0].tex); gl.uniform1i(p.u('uBloomB'), 3); gl.uniform4f(p.u('uRect'), ir[0], ir[1], ir[2], ir[3]); }
       gl.uniform1f(p.u('uBk'), useBloom ? bk : 0); gl.uniform1f(p.u('uKnee'), G.TONE_KNEE);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (two) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, null); }
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
       gl.bindVertexArray(null);
     }
@@ -1009,7 +1062,7 @@ void main() {
       g.texSrc = src; n.texDirty = false;
     }
     const add = n => { V.nodes.push(n); V.dirty = true; shadowDirty = true; schedule(); return n; };
-    // mesh(geometry, { color, alpha, emit, spec: [strength, shininess], rim, mode: 'lit' | 'glow' | 'flat' | 'tex', texture (canvas),
+    // mesh(geometry, { color, alpha, emit, spec: [strength, shininess], rim, mode: 'lit' | 'glow' | 'flat' | 'tex', texture (canvas or ImageData),
     //   lasers, field, clip, zfade: [centre z, half length, fade], grid: [spacing, strength], cast (shadow), cull, glow: [x, y, z, k],
     //   layer: 'both' | 'main' | 'inset', order, transform })
     V.mesh = (g, mat) => add(new Node('mesh', g, mat));
@@ -1409,6 +1462,7 @@ void main() {
     }
     function draw() {
       const W = canvas.width, H = canvas.height, c = camMats(cam, W / H);
+      let insetPx = null;                       // the inset's rectangle in device pixels (clipped to the canvas), for the post path
       c.fov = cam.fov; VIEW = c.view; PROJ = c.proj; VP = m4.mul(c.proj, c.view); EYE = c.eye; NEAR = c.near;
       if (post) { try { postSize(W, H); } catch (e) { dropPost(e); } }      // (before the shadow: a dropped post path makes everything again)
       if (B8) { try { b8Size(W, H); } catch (e) { console.error(e && e.message ? e.message : e); b8Free(); B8 = null; } }
@@ -1429,10 +1483,11 @@ void main() {
         const bgc = TH.top; clearAll([bgc[0] * 0.6, bgc[1] * 0.6, bgc[2] * 0.6]);
         scene(cc, 'inset', [x, y, w, hh]);
         gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, W, H);
+        insetPx = [Math.max(0, x), Math.max(0, y), Math.min(W, x + w), Math.min(H, y + hh)]; if (insetPx[2] <= insetPx[0] || insetPx[3] <= insetPx[1]) insetPx = null;
         const f = inset.frame; f.style.left = r.x + 'px'; f.style.top = r.y + 'px'; f.style.width = r.w + 'px'; f.style.height = r.h + 'px';
         if (inset.onDraw) inset.onDraw(cc, r);
       }
-      if (post) postFinish(W, H); else if (B8) b8Finish(W, H);
+      if (post) postFinish(W, H, insetPx); else if (B8) b8Finish(W, H);
     }
 
     // ---- frame times (always kept, cheap): CPU time of a draw, time between drawn frames; GPU time only while the meter is on
