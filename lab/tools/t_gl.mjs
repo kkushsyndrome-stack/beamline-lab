@@ -783,7 +783,10 @@ async function browserSceneCheck() {
     ok((await S.eval('__t.v().hovered()')) === 'tracks-p', 'tracks: a pointer move over a proton track makes the proton tracks the hovered object');
     // the relief is data: listed and picked, never tinted
     const rp = await S.eval('(() => { const v = __t.v(), W = v.w, H = v.h; const at = (x, y) => { const p = v.pickAt(x, y); return !!p && p.id === "relief"; }; for (let y = 12; y < H - 12; y += 6) for (let x = 12; x < W - 12; x += 6) if (at(x, y) && at(x - 8, y) && at(x + 8, y) && at(x, y - 8) && at(x, y + 8)) return [x, y]; return null; })()');
-    await S.wait(1500);
+    // the replay of the tracks (about 6 s) moves the glow that shows through the relief, so a patch read while it runs drifts by a
+    // unit or two whichever way the pointer is; read the patches once the replay has ended
+    await S.waitFor('__t.v().nodes.every(n => !n.mat.timed || n.mat.time >= 1e8)', 40000).catch(() => {});
+    await S.wait(500);
     ok(!!rp, 'tracks: the relief can be picked');
     if (rp) {
       await S.eval('__t.v().hover(null)');
