@@ -355,6 +355,129 @@ ok(!!$('#go-ten') && !!$('#go-paper-acpsem') && !!$('#quiz-search'), 'the menu o
 }
 
 
+// ---------- 8. wave 2a: typed numbers, drills, and the time choice ----------
+{
+  const attr = (sel, a) => { const e = $(sel); return e ? e.getAttribute(a) : undefined; };
+  const wrapEl = () => $('.wrap');
+  // drills read typed numbers with the same reader as the worked problems
+  BL.DRILLS.push({ id: 'tstexp', t: 'zzdrill', gen: () => ({ q: 'A fixed drill for the test.', ans: 3.2e-5, unit: 'Gy', tol: 0.01, x: 'The answer is <b>3.2 × 10<sup>-5</sup> Gy</b>.' }) });
+  app.visit('questions');
+  BL.drillSession(wrapEl(), ['zzdrill'], () => {});
+  app.input('#drill-answer', '3.2 × 10^-5'); app.click('#drill-check');
+  ok(/Correct/.test(app.text('.wrap')) && !!$('#drill-next'), 'drills: "3.2 × 10^-5" is read as 3.2e-5, not as 3.2');
+  BL.drillSession(wrapEl(), ['zzdrill'], () => {});
+  app.input('#drill-answer', '3,2 × 10<sup>-5</sup>'); app.click('#drill-check');
+  ok(/Correct/.test(app.text('.wrap')), 'drills: a decimal comma and a superscript exponent are read');
+  BL.drillSession(wrapEl(), ['zzdrill'], () => {});
+  app.input('#drill-answer', '3.2'); app.click('#drill-check');
+  ok(/Not within/.test(app.text('.wrap')), 'drills: a plain 3.2 is no longer taken for 3.2 × 10^-5');
+  BL.drillSession(wrapEl(), ['zzdrill'], () => {});
+  app.input('#drill-answer', 'abc'); app.click('#drill-check');
+  const dm = attr('#drill-answer', 'aria-describedby');
+  ok(attr('#drill-answer', 'aria-invalid') === 'true' && dm && !!app.$('#' + dm) && /number/i.test(app.text('#' + dm)) && !$('#drill-next'), 'drills: an unreadable number is reported inline (aria-invalid, aria-describedby) and the drill stays open');
+  app.input('#drill-answer', '3.2e-5'); app.click('#drill-check');
+  ok(attr('#drill-answer', 'aria-invalid') === null && /Correct/.test(app.text('.wrap')), 'drills: a good entry clears the invalid state');
+  BL.DRILLS.pop();
+}
+// the time choice, on the synthetic bank
+{
+  BL.store.set('quizOff', []); BL.store.set('quizOpts', {});
+  app.visit('questions');
+  const vals = ['1', '1.25', '1.5', '0'];
+  ok(vals.every(v => !!$('#quiz-timex [data-v="' + v + '"]')), 'time choice: standard, 1.25 times, 1.5 times and untimed are offered beside the paper sizes');
+  ok(/Standard/i.test(app.text('#quiz-timex')) && /Untimed/i.test(app.text('#quiz-timex')), 'time choice: the options are labelled');
+  const clock = () => app.text('#paper-clock');
+  const startWritten = f => { app.visit('questions'); app.click('#quiz-timex [data-v="' + f + '"]'); app.click('#quiz-marks [data-v="60"]'); app.click('#go-paper-acpsem'); };
+  app.click('#quiz-timex [data-v="1.25"]');
+  ok(BL.store.get('quizOpts', {}).time === 1.25, 'time choice: saved with the other options (quizOpts.time = ' + BL.store.get('quizOpts', {}).time + ')');
+  app.visit('questions'); ok($('#quiz-timex [data-v="1.25"]').getAttribute('aria-checked') === 'true', 'time choice: the saved choice is shown again when the page is opened');
+  startWritten('1'); ok(clock() === '90:00', 'time choice: standard gives 1.5 minutes a mark (' + clock() + ')');
+  startWritten('1.25'); ok(clock() === '113:00', 'time choice: 1.25 times a 60-mark paper is 113 minutes (' + clock() + ')');
+  startWritten('1.5'); ok(clock() === '135:00', 'time choice: 1.5 times is 135 minutes (' + clock() + ')');
+  app.click('#paper-hand');
+  // the result line names the time used
+  const lastTime = () => app.text('.pg-sub');
+  app.click('#exam-finish');
+  ok(/1\.5 times the standard time/.test(lastTime()), 'time choice: the result line says which was used (' + lastTime() + ')');
+  // an MCQ block
+  app.visit('questions'); app.click('#quiz-timex [data-v="1.25"]'); app.click('#quiz-size [data-v="40"]'); app.click('#go-paper-abr1');
+  ok(clock() === '75:00', 'time choice: a 40-question block at 1.25 times is 75 minutes (' + clock() + ')');
+  app.click('#paper-hand'); app.click('#paper-hand');
+  ok(/1\.25 times the standard time/.test(lastTime()), 'time choice: the block result line says 1.25 times (' + lastTime() + ')');
+  // untimed: never ends by itself, and the time taken is still recorded
+  app.visit('questions'); app.click('#quiz-timex [data-v="0"]'); app.click('#quiz-size [data-v="20"]'); Q.tickMs = 4; Q.tickStep = 100000;
+  app.click('#go-paper-abr1');
+  const ticked = await app.until(() => clock() !== '0:00', 5000);
+  ok(ticked && !$('#exam-score') && !!$('#paper-hand'), 'time choice: an untimed paper keeps going after a tick that would have ended any timed paper (' + clock() + ')');
+  ok(/Time taken/i.test(app.text('.qz-clock')) && /^\d+:\d\d$/.test(clock()) && clock() !== '0:00', 'time choice: an untimed paper shows the time taken so far (' + clock() + ')');
+  app.click('#paper-hand'); app.click('#paper-hand'); Q.tickMs = 1000; Q.tickStep = 1;
+  ok(/untimed/i.test(lastTime()) && !!$('#qz-e-time'), 'time choice: the untimed result says so and still shows the time used (' + lastTime() + ')');
+  const lastPaper = Q.rec().papers[Q.rec().papers.length - 1];
+  ok(lastPaper.secs > 0 && lastPaper.tx === 0, 'time choice: the time taken is recorded for an untimed paper (' + lastPaper.secs + ' s)');
+  // orals: the think time is stretched, or counts up
+  app.visit('questions'); app.click('#quiz-timex [data-v="1.5"]'); app.click('#quiz-think [data-v="60"]'); app.click('#go-oral-abr');
+  ok(app.text('#oral-clock') === '1:30', 'time choice: think time of 60 seconds at 1.5 times is 1:30 (' + app.text('#oral-clock') + ')');
+  app.visit('questions'); app.click('#quiz-timex [data-v="0"]'); app.click('#go-oral-abr');
+  ok(/no time limit/i.test(app.text('#oral-msg')) && !!$('#oral-show'), 'time choice: an untimed oral has no think-time limit');
+  app.visit('questions'); app.click('#quiz-timex [data-v="1"]');
+}
+// worked problems with typed numbers, on a hand-made bank
+{
+  const stem = 'qqzzhand';
+  const wpNum = { id: 'tst-p01', t: 'planning', kind: 'wp', marks: 8, q: stem + ' first: three results are asked for, with all the data given in the stem.', steps: ['Step one of the working for the hand-made item', 'Step two of the working for the hand-made item', 'Step three of the working'],
+    ans: '(a) 1.37 mSv/h; (b) 25 µGy; (c) 3.2 × 10<sup>-4</sup> Gy', num: [{ label: '(a)', v: '1.37', unit: 'mSv/h' }, { label: '(b)', v: '25', unit: 'µGy' }, { label: '(c)', v: '3.2 × 10<sup>-4</sup>', unit: 'Gy' }] };
+  const wpOld = { id: 'tst-p02', t: 'planning', kind: 'wp', marks: 8, q: stem + ' second: one numeric answer and no num field in the item.', steps: ['Step one of the working for the second item', 'Step two of the working for the second item'], ans: '12.4 cm' };
+  const wpNone = { id: 'tst-p03', t: 'planning', kind: 'wp', marks: 8, q: stem + ' third: the answer is in words and says so.', steps: ['Step one of the working for the third item', 'Step two of the working for the third item'], ans: 'Report and disclose', num: [], numNone: 'the answer is words' };
+  const keep = BL.BANK; BL.BANK = [wpNum, wpOld, wpNone]; BL.store.set('quiz', { seen: {}, sa: {}, calc: {} }); BL.store.set('quizOff', []);
+  const start = id => { app.visit('questions'); app.input('#quiz-search', stem); const at = Q.search(stem).findIndex(q => q.id === id); app.click('#search-go-' + at); };
+  const attr = (sel, a) => { const e = $(sel); return e ? e.getAttribute(a) : undefined; };
+  start('tst-p01');
+  ok(!!$('#wp-num-0') && !!$('#wp-num-1') && !!$('#wp-num-2') && !$('#wp-answer'), 'num: one box per entry, and no single final-answer box');
+  ok(/\(a\)/.test(app.text('.qz-card')) && /mSv\/h/.test(app.text('.qz-card')) && /µGy/.test(app.text('.qz-card')), 'num: each box shows its label and its unit');
+  ok(attr('#wp-verdict-0', 'role') === 'status' && attr('#wp-verdict-2', 'role') === 'status', 'num: a verdict has role="status"');
+  app.click('#wp-all');
+  ok(!!$('#wp-got') && $('#wp-got').disabled === true && $('#wp-part').disabled === false && $('#wp-not').disabled === false, 'num: "Got it" is unavailable before the numbers are checked; "Partly" and "Not yet" are not');
+  app.input('#wp-num-0', '9'); app.input('#wp-num-1', '9'); app.input('#wp-num-2', '9'); app.click('#wp-check');
+  ok([0, 1, 2].every(k => /Does not match/.test(app.text('#wp-verdict-' + k))), 'num: three wrong numbers each get their own verdict beside the box');
+  ok($('#wp-got').disabled === true, 'num: "Got it" stays unavailable while the numbers are wrong');
+  app.input('#wp-num-0', '1.37'); app.input('#wp-num-1', '25.5'); app.input('#wp-num-2', '3.0 x 10^-4'); app.click('#wp-check');
+  ok(/Matches/.test(app.text('#wp-verdict-0')) && /Matches/.test(app.text('#wp-verdict-1')) && /Does not match/.test(app.text('#wp-verdict-2')), 'num: 1.37 and 25.5 (within 2%) match, 3.0 × 10^-4 (two units out) does not');
+  ok($('#wp-got').disabled === true, 'num: two of three right is not enough for "Got it"');
+  app.input('#wp-num-1', 'abc'); app.click('#wp-check');
+  const dm = attr('#wp-num-1', 'aria-describedby');
+  ok(attr('#wp-num-1', 'aria-invalid') === 'true' && dm && !!app.$('#' + dm) && /number/i.test(app.text('#' + dm)), 'num: an unreadable number is reported inline (aria-invalid and aria-describedby, with text)');
+  ok($('#wp-got').disabled === true, 'num: an unreadable number does not unlock "Got it"');
+  app.input('#wp-num-1', '25'); app.input('#wp-num-2', '3,3 × 10<sup>-4</sup>'); app.click('#wp-check');
+  ok(attr('#wp-num-1', 'aria-invalid') === null && attr('#wp-num-1', 'aria-describedby') === null, 'num: a good entry clears aria-invalid and aria-describedby');
+  ok([0, 1, 2].every(k => /Matches/.test(app.text('#wp-verdict-' + k))) && $('#wp-got').disabled === false, 'num: with all three right "Got it" is available');
+  app.click('#wp-got'); ok(Q.rec().wp['tst-p01'].ok === 1 && Q.rec().srs['tst-p01'] === undefined, 'num: "Got it" records a secure answer');
+  // changing a number after the check locks it again until it is checked
+  start('tst-p01'); app.click('#wp-all');
+  app.input('#wp-num-0', '1.37'); app.input('#wp-num-1', '25'); app.input('#wp-num-2', '3.2e-4'); app.click('#wp-check'); ok($('#wp-got').disabled === false, 'num: right numbers unlock "Got it" (second attempt)');
+  app.input('#wp-num-2', '4'); ok($('#wp-got').disabled === true, 'num: editing a number locks "Got it" until it is checked again');
+  app.click('#wp-part'); ok(Q.rec().wp['tst-p01'].part === 1, 'num: "Partly" is always available and is recorded');
+  // an item with no num behaves as today
+  start('tst-p02'); ok(!!$('#wp-answer') && !$('#wp-num-0'), 'no num: the single optional number box is kept');
+  app.click('#wp-all'); ok($('#wp-got').disabled === false, 'no num: "Got it" needs no check');
+  app.input('#wp-answer', 'abc'); app.click('#wp-check');
+  ok(attr('#wp-answer', 'aria-invalid') === 'true' && attr('#wp-verdict', 'role') === 'status', 'no num: the one box also reports an unreadable number inline, and its verdict has role="status"');
+  start('tst-p03'); ok(!$('#wp-answer') && !$('#wp-num-0'), 'numNone: no number box when the answer is in words');
+  app.click('#wp-all'); ok($('#wp-got').disabled === false, 'numNone: "Got it" is available');
+  // the timed written paper
+  app.visit('questions'); app.click('#quiz-marks [data-v="30"]'); app.click('#go-paper-acpsem');
+  const at = Q.lastItems.findIndex(q => q.id === 'tst-p01'), n = Q.lastItems.length;
+  ok(at >= 0 && n === 3, 'paper: the hand-made items make a paper (' + n + ' items)');
+  for (let j = 0; j < n; j++) { app.click('#nav-' + j); if (Q.lastItems[j].id === 'tst-p01') { ok(!!$('#exam-num-0') && !!$('#exam-num-1') && !!$('#exam-num-2') && !$('#exam-num'), 'paper: one box per entry, with its label and unit'); app.input('#exam-num-0', '1.37'); app.input('#exam-num-1', 'xyz'); app.input('#exam-num-2', '3.2 × 10^-4'); const d = attr('#exam-num-1', 'aria-describedby'); ok(attr('#exam-num-1', 'aria-invalid') === 'true' && d && !!app.$('#' + d), 'paper: an unreadable number is reported inline without saying whether numbers are right'); ok(!/match/i.test(app.text('.qz-card')), 'paper: no verdict is shown during the paper'); app.input('#exam-num-1', '25'); ok(attr('#exam-num-1', 'aria-invalid') === null, 'paper: a good entry clears it'); } }
+  app.click('#paper-hand');
+  ok(!!$('#mk-nums-' + at), 'paper: the marking phase says how many numbers were right for the question that has them');
+  ok(/numbers right: 3 of 3/i.test(app.text('#mk-nums-' + at)), 'paper: "numbers right: 3 of 3" (' + app.text('#mk-nums-' + at) + ')');
+  ok([0, 1, 2].every(k => /Matches|match/.test(app.text('#mk-num-' + at + '-' + k))), 'paper: each number has its verdict beside the steps');
+  app.click('#exam-finish');
+  ok(!!$('#exam-numbers') && /3 of 3/.test(app.text('#exam-numbers')), 'paper: the result page says "numbers right" for the question (' + app.text('#exam-numbers') + ')');
+  ok(/numbers right: 3 of 3/i.test(app.text('.pg-sub')), 'paper: the result line gives the total of numbers right');
+  BL.BANK = keep;
+}
+
 {
   // an older save that listed ticked topics, then an empty bank, then a bank that is not there at all
   BL.store.set('quizOff', undefined); BL.store.set('quizTopics', ['atomic', 'photon']);

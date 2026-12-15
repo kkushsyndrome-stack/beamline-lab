@@ -26,7 +26,16 @@ const TOPICS = ['atomic', 'photon', 'charged', 'quantities', 'cavity', 'linac', 
 const BANNED = [/all of the above/i, /none of the above/i, /both a and b/i, /\b(a|b|c|d) and (a|b|c|d)\b only/i, /\$[^$]*\$/, /\\(frac|mu|rho|times|cdot)/];
 const TAGS = /<\/?(sub|sup|i|b|br)\s*\/?>/g;
 const ids = new Map();
-let bad = 0, total = 0;
+let bad = 0, total = 0, wpTotal = 0, wpNum = 0, wpNone = 0;
+// The first number in a string as src/quiz.js leadingNumber reads it (typographic minus, "× 10<sup>n</sup>", thousands commas); null if there is none.
+function leadingNumber(str) {
+  let s = String(str === undefined || str === null ? '' : str).replace(/^\s*(?:<[^>]+>\s*)*/, '').replace(/[−–]/g, '-').replace(/^[≈~]\s*/, '').replace(/&minus;/g, '-');
+  s = s.replace(/\s*[x×*]\s*10\s*<sup>\s*([+-]?\d+)\s*<\/sup>/i, 'e$1').replace(/\s*[x×*]\s*10\s*\^\s*\{?\s*([+-]?\d+)\s*\}?/i, 'e$1');
+  const m = /^\s*([+-]?)\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)(?:\s*[eE]\s*([+-]?\d+))?/.exec(s);
+  if (!m) return null;
+  const v = (m[1] === '-' ? -1 : 1) * parseFloat(m[2].replace(/,/g, '') + 'e' + (m[3] ? parseInt(m[3], 10) : 0));
+  return isFinite(v) ? v : null;
+}
 const counts = {};
 const err = (f, id, msg) => { bad++; console.log('  ' + basename(f) + ' ' + (id || '?') + ': ' + msg); };
 
@@ -62,6 +71,25 @@ for (const f of files) {
       text(f, it, 'ans', 2, 400);
       if (it.x !== undefined) text(f, it, 'x', 20, 1300);
       if (it.marks !== undefined && (!Number.isInteger(it.marks) || it.marks < 2 || it.marks > 25)) err(f, it.id, 'marks must be an integer from 2 to 25');
+      // typed numeric answers (optional for now): one entry per numeric final answer, in the order of ans
+      wpTotal++;
+      if (it.numNone !== undefined && (typeof it.numNone !== 'string' || !it.numNone.trim())) err(f, it.id, 'numNone must be a non-empty string');
+      if (it.num !== undefined) {
+        if (!Array.isArray(it.num)) err(f, it.id, 'num must be an array');
+        else {
+          if (it.num.length) wpNum++;
+          it.num.forEach((e, k) => {
+            const at = 'num entry ' + (k + 1);
+            if (!e || typeof e !== 'object') { err(f, it.id, at + ' is not an object'); return; }
+            if (typeof e.v !== 'string' || leadingNumber(e.v) === null) err(f, it.id, at + ': v must be a string that reads as a finite number');
+            if (typeof e.label !== 'string') err(f, it.id, at + ': label must be a string');
+            if (typeof e.unit !== 'string') err(f, it.id, at + ': unit must be a string');
+            if (e.tol !== undefined && !(typeof e.tol === 'number' && e.tol > 0 && isFinite(e.tol))) err(f, it.id, at + ': tol must be a positive number');
+            if (e.tol !== undefined && (typeof e.tolWhy !== 'string' || !e.tolWhy.trim())) err(f, it.id, at + ': tol needs a tolWhy');
+          });
+        }
+      }
+      if (it.numNone !== undefined) wpNone++;
       continue;
     }
     if (it.kind === 'sa') {
@@ -90,6 +118,7 @@ for (const f of files) {
 }
 console.log('\nBy topic:');
 for (const t of TOPICS) if (counts[t]) console.log('  ' + t.padEnd(14) + counts[t].mcq + ' multiple choice, ' + counts[t].sa + ' written, ' + counts[t].wp + ' worked');
+console.log('\nWorked problems with a num list: ' + wpNum + ' of ' + wpTotal + ' (' + wpNone + ' with numNone; one without either is not yet an error)');
 console.log('\n' + total + ' items, ' + bad + ' problems');
 
 // ---- Cue report (it prints only and never changes the exit code) ----

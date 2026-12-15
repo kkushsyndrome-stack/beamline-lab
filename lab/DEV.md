@@ -275,6 +275,10 @@ answers are wrong. Written (`sa`): 3 to 8 marks, exam style ("Explain…", "Comp
 Worked problems (`wp`): exam-type calculations with a full solution, 2 to 12 steps, numbers carried with units; check
 every number by running the arithmetic in Node or Python before you finish. Allowed tags in question text: `sub, sup,
 i, b, br`. No LaTeX. All questions are original.
+A worked problem may add `"num": [{ "label": "(a)", "v": "1.37", "unit": "mSv/h" }]`: one entry per numeric final answer, in the order of
+`ans`; `v` is the number exactly as printed in `ans` (its quoted digits set the tolerance, 2% or one unit of the last digit), `unit` as printed.
+An optional `"tol"` (absolute, in that unit) needs a `"tolWhy"`. A problem with no numeric final answer has `"num": []` and a `"numNone"` reason.
+Only `num` and `numNone` may be added to an existing item; `tools/t_w2a_num.mjs` checks them and `check_bank.mjs` reports how many items have one.
 
 **Tutorial** (a guided practical on one of the simulators), in `src/content/<yours>.js`:
 
