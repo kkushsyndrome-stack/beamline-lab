@@ -1,13 +1,76 @@
 # Changelog
 
-## Unreleased (branch project-excellence)
+## 3.0 (2026-12-16)
 
-- Validation centre (`#validation`): the benchmark registry with references and their provenance, seeds and
-  histories, results quoted from named runs, uncertainty bands, residuals and a register of open discrepancies.
-- The version is set in one place, `lab/VERSION`; a release check confirms the installer, the change log, the
-  guides and the built pages agree, that nothing loads from the network, and the release checksums.
-- Continuous integration workflow (`.github/workflows/ci.yml`).
-- The About page's validation method no longer says the Fano tests use a 1% tolerance: the suite accepts 2.5%.
+The calm interface
+- Calm page layout on every section: boxes in the first view at 1280 px fall from 141 to 41 across the 41 routes, and from
+  15 to 4 on the most crowded page. Secondary panels are folded and secondary actions sit in More menus.
+- Ctrl+K is the one search, from an index built at build time.
+- Page changes animate through the view transition (BL.swapView), behind the reduced-motion setting.
+- The layout audit is clean at 1280, 1024, 768 and 375 px in light and dark.
+
+Accessibility
+- Every page change moves focus to the heading and makes one announcement; results go through one status region.
+- Every chart has a table, a one-sentence summary and keyboard zoom.
+- Motion that starts by itself can be paused. The particle-track replay stands still under Pause motion and reduced
+  motion, showing the complete tracks at once; a recorded clip still plays its replay.
+- Forced-colors and contrast rules are in, --s2 and --s3 reach 3:1 on the light theme, and pages reflow at 320 px.
+- Keyboard ways for the MLC pattern, the Winston-Lutz ball, the bench, the contrast map, the imaging window and the
+  image-quality regions.
+
+The 3D views
+- A high-dynamic-range drawing path, picking, preset views, an object list and clips on the 3D views.
+- Planning, CT and MR views use the new drawing path; the CT room is a sixth view, labelled "Generic CT scanner,
+  schematic: not any manufacturer's machine".
+- The colour test reads 0/255 on all six 3D views on both drawing paths. The inset no longer takes the main view's glow
+  (0/255, was 87 and 130/255). Hovering a beam no longer changes isodose pixels (a difference of up to 46/255 was fixed).
+
+Physics and validation
+- Validation centre (#validation): the benchmark registry (18 benchmarks) with references and their provenance, seeds
+  and histories, results quoted from named runs, uncertainty bands, residuals and a register of discrepancies.
+- The About > Validation table is generated from the registry. The About page no longer says the Fano tests use a 1%
+  tolerance: the suite accepts 2.5% or 3 standard errors.
+- Coherent scattering (D-03): Rayleigh events scatter with no energy deposited. Collision kerma at 1.26 and 5.95 MeV is
+  now within 0.6% of fluence times mu_en (was +1.4% and +0.65%). Every moved test value is recorded in
+  validation/runs/2026-12-14/after_coh/NOTES.md.
+- The germanium detector branch subtracts the coherent share (D-13). The brachytherapy tables were regenerated (D-14).
+  The thin-slab and skin-surface checks are labelled regression checks (D-15, D-17).
+- Open limitations:
+  - D-01: the large-cavity Fano result stays at a 2% limitation. The scattering-kick scheme removed the 6 mm deficit but
+    failed the electron R50 gates (+2.9% at 5 MeV and +2.1% at 10 MeV against 2%), so the path-length correction stays.
+    A fix that keeps thin-layer scattering, and the thin-gap excess, remain open.
+  - D-19: the regenerated I-125 table read above the TG-43U1 consensus (1.052 at 2 cm to 1.290 at 10 cm), cause not
+    established. The I-125 and Pd-103 tables are the earlier ones restored, with a label on the brachytherapy page and in
+    About > Limits; Ir-192, Co-60 and Cs-137 stay as regenerated. The bound-incoherent change halves the I-125 excess
+    but leaves 3 cm over the 5% gate, so it was not adopted.
+  - D-03: a residual at 14.7 MeV is open. D-16: the photoelectric remainder is mostly the difference between
+    Klein-Nishina and bound-incoherent scattering (low priority).
+  - D-05: the two-dimensional slice approximation is not quantified; a 3D reference is needed.
+  - D-09: the generic 18 MV beam is harder than typical clinical values and has not been rerun.
+  - D-10: the cobalt-60 depth dose is compared across different field geometries (strip against 10 x 10 cm2).
+  - D-11: the Spencer-Attix reference 1.133 cannot be separated from the ICRU 90 value; TRS-398 Revision 1 was not opened.
+  - D-12: the steel tenth-value layer is not like-for-like (material density and quantity read).
+  - D-17: the brachytherapy skin-surface check has no sourced reference.
+  - D-18: the nuclear-medicine water-sphere photon walk books coherent scattering as absorbed.
+
+The learner record and missions
+- A mission credits only what the trainee does after Start, and a completed mission says how many steps were taken. Start
+  restores the mission's set-up on every mission (137 missions clean, none on the known-gap list).
+- The record compares written answers with the model answer, takes a module's practical share from the questions of its
+  finished tutorials, and never raises a module on an older record.
+- A table by learning outcome, with CSV.
+- Kept MU data is never discarded on Start.
+
+Questions and papers
+- Worked problems take typed numbers (all 325 have numerical entries).
+- New papers for the imaging and health physics pathways; a time choice on every paper.
+- Papers record a worked problem as secure only when its numbers were right, and orals are not topped up from outside
+  their categories.
+
+Build and release
+- The version is set in one place, `lab/VERSION`; a release check confirms the installer, the change log, the guides and
+  the built pages agree, that nothing loads from the network, and the release checksums.
+- Continuous integration workflow (`.github/workflows/ci.yml`). Full tier 115 of 115.
 
 ## 2.1 (2026-12-08, tagged v2.1)
 

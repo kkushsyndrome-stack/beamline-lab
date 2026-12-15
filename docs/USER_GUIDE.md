@@ -4,7 +4,7 @@ Beamline Lab is an offline teaching simulator for medical physics trainees in th
 
 ## Installing
 
-**Windows setup.** Run `BeamlineLab-Setup-2.1.exe`. Setup shows the licence, installs for your Windows user only (no administrator rights), adds Start menu and desktop shortcuts, and adds an entry under Settings > Apps for removal. Beamline Lab then opens in its own window using Microsoft Edge. The setup program is not digitally signed, so Windows may warn you before it runs.
+**Windows setup.** Run `BeamlineLab-Setup-3.0.exe`. Setup shows the licence, installs for your Windows user only (no administrator rights), adds Start menu and desktop shortcuts, and adds an entry under Settings > Apps for removal. Beamline Lab then opens in its own window using Microsoft Edge. The setup program is not digitally signed, so Windows may warn you before it runs.
 
 **Any modern browser.** The whole program is one HTML page. Open it in the browser; nothing needs installing. A page opened this way keeps its own record, separate from the installed app window.
 
@@ -18,10 +18,11 @@ A five-step tour then runs once: the navigation, search, a simulator's set-ups, 
 
 ## Finding things
 
-- Press `/` to search lessons, tutorials, simulators and questions.
-- Press `Ctrl+K` to jump to a section, set-up, tutorial or module.
+- Press `Ctrl+K` for the one search. It finds sections, set-ups, tutorials, modules and lessons from a single box.
 - The questions page has its own search of question stems.
 - The navigation groups sections by area.
+- Each page opens calm: the main control and result come first, secondary panels are folded (open one with its heading), and less common actions sit in a More menu at the end of a row.
+- Each page change moves the keyboard focus to the page heading and announces the new page once.
 
 ## Simulators and their limits
 
@@ -35,10 +36,19 @@ Each simulator has a panel, "About this model and its limits". The About page ha
 
 ## Missions, practicals, questions and papers
 
-- **Missions** are short goals with up to three stars. Start one from a simulator's mission dock, or open the Missions page from the Help menu. A mission only credits what you do after you start it. Some learning missions count wherever you are.
+- **Missions** are short goals with up to three stars. Start one from a simulator's mission dock, or open the Missions page from the Help menu. Start puts every control back at the mission's set-up, and a mission only credits what you do after you press it. A finished mission says how many steps you took. Some learning missions count wherever you are.
 - **Tutorials** are guided practicals on one simulator, with a numeric check or a model answer at each step. **Assignments** send you to a simulator for readings and end with a short written answer that you compare with a model answer.
 - **Questions** offer a quick ten, rapid fire, questions by level, worked problems, written answers and calculation drills. Anything you get wrong comes back for review after 1, 3, 7, 16 and 35 days as you keep getting it right.
-- **Timed papers and orals** are practice in the style of the ACPSEM and ABR examinations: a written paper, multiple-choice blocks and oral-style prompts. There is no feedback until the end, and a paper is handed in when the clock reaches zero. They are not official papers, they do not predict a result, and their length and timing are this program's own choices. You mark your written work yourself.
+- **Timed papers and orals** are practice in the style of the ACPSEM and ABR examinations: a written paper, multiple-choice blocks and oral-style prompts. There are papers for the radiation oncology, imaging and health physics pathways. You can choose the time before you start: standard, 1.25 times, 1.5 times or untimed. There is no feedback until the end, and a timed paper is handed in when the clock reaches zero. They are not official papers, they do not predict a result, and their length and timing are this program's own choices. You mark your written work yourself.
+
+## Your record
+
+The Progress file page (Help menu, or About) shows your record.
+
+- For a written answer, the page shows the model answer beside yours and you mark yourself.
+- A module's practical share comes from the questions of its tutorials that you have finished.
+- "By learning outcome" is a table of your progress against the outcomes of a curriculum, and you can save it as a CSV file.
+- The optional name or trainee ID is kept on this device. It goes into a progress file only while "Put my name in the file" is ticked.
 
 ## The study plan
 
@@ -60,7 +70,7 @@ If you load your own measurements, they are read inside the page and are not upl
 
 ## Keyboard use
 
-`?` lists every shortcut. Escape closes a dialog or menu. Arrow keys move through tabs and choices. In questions, `A` to `D` (or `1` to `4`) answers and `Enter` moves on. On the bench, `Ctrl+Z` and `Ctrl+Y` undo and redo. "Reduce motion" is a switch in the navigation footer.
+`?` lists every shortcut. Escape closes a dialog or menu. Arrow keys move through tabs and choices. In questions, `A` to `D` (or `1` to `4`) answers and `Enter` moves on. On the bench, `Ctrl+Z` and `Ctrl+Y` undo and redo. "Reduce motion" is a switch in the navigation footer. The Pause motion button at the top stops motion that starts by itself, on the page you are on. Every chart has a table and a one-sentence summary.
 
 ## Troubleshooting
 
