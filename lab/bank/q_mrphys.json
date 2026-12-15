@@ -848,8 +848,8 @@
       "t ≥ (14 − 5.76)/16 = 0.515 ms.",
       "Check at t = 0.515 ms: dB/dt = 14/0.515 = 27.2 T/s; the threshold is 20 × (1 + 0.36/0.515) = 34.0 T/s, and 80% of it is 27.2 T/s, which matches."
     ],
-    "ans": "(a) 200 T/m/s; (b) 70 T/s; (c) threshold 56 T/s, 125% of it, beyond first level; (d) about 0.51 ms",
-    "num": [{ "label": "(a)", "v": "200", "unit": "T/m/s" }, { "label": "(b)", "v": "70", "unit": "T/s" }, { "label": "(c)", "v": "56", "unit": "T/s" }, { "label": "(c)", "v": "125", "unit": "%" }, { "label": "(d)", "v": "0.51", "unit": "ms" }],
+    "ans": "(a) 200 T/m/s; (b) 70 T/s; (c) threshold 56 T/s, 125% of it, beyond first level; (d) 0.515 ms",
+    "num": [{ "label": "(a)", "v": "200", "unit": "T/m/s" }, { "label": "(b)", "v": "70", "unit": "T/s" }, { "label": "(c)", "v": "56", "unit": "T/s" }, { "label": "(c)", "v": "125", "unit": "%" }, { "label": "(d)", "v": "0.515", "unit": "ms" }],
     "x": "This is a one-point, one-axis idealisation: the guidance also weights the axes and treats the cardiac limit separately. The scanner's own estimate and the site's procedures decide in practice. Mistake: using the rise time in seconds in an equation written for milliseconds."
   },
   {

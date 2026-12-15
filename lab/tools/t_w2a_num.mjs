@@ -12,6 +12,10 @@ import { execFileSync } from 'node:child_process';
 // starts. Until then it is the commit that was current when this test was written.
 const BASE_REF = '8d3c36f844e721f9a0f7dec95a6b6d21ec78946d';
 
+// Answers corrected on purpose after the base commit, with the text they must now have. mrp-p08: the limit is exactly 0.515 ms (14 / t = 0.8 x 20 x (1 + 0.36 / t)),
+// and a safety limit is not rounded to its unsafe side.
+const ANS_FIXED = { 'mrp-p08': '(a) 200 T/m/s; (b) 70 T/s; (c) threshold 56 T/s, 125% of it, beyond first level; (d) 0.515 ms' };
+
 const here = dirname(fileURLToPath(import.meta.url)), lab = join(here, '..'), bankDir = join(lab, 'bank');
 console.log('comparing every other field with the bank at ' + BASE_REF + (BASE_REF === '8d3c36f844e721f9a0f7dec95a6b6d21ec78946d' ? ' (the commit current when this test was written; the coordinator sets it for stage 2)' : ''));
 
@@ -90,7 +94,7 @@ for (const f of readdirSync(bankDir).filter(x => x.endsWith('.json')).sort()) {
     compared++;
     const a = Object.assign({}, q), c = Object.assign({}, b); delete a.num; delete a.numNone; delete c.num; delete c.numNone;
     const keys = new Set(Object.keys(a).concat(Object.keys(c)));
-    for (const k of keys) ok(JSON.stringify(a[k]) === JSON.stringify(c[k]), 'other fields', q.id + ': field "' + k + '" differs from the base commit');
+    for (const k of keys) ok(JSON.stringify(a[k]) === JSON.stringify(c[k]) || (ANS_FIXED[q.id] && k === 'ans' && a[k] === ANS_FIXED[q.id]), 'other fields', q.id + ': field "' + k + '" differs from the base commit');
   }
 }
 ok(wpCount > 300, 'bank', 'expected more than 300 worked problems (found ' + wpCount + ')');
