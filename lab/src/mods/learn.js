@@ -1,7 +1,7 @@
 /* Beamline Lab, Learn area: the tutorial list and runner (#tutorials, #tutorial-<id>), the reading library and reading
  * plan (#library, #library-plan-<area>), and the curriculum map (#map, #map-teap, #map-abr, #map-aapm).
  * Data it reads: BL.TUTORIALS, BL.MODULES, BL.REFS, BL.AREAS, BL.CURRICULA and BL.CURRICULA_PLAN (src/content/00_curricula.js).
- * Saved state: BL.store 'tutorials' = { <id>: { step, max, done, a: { 'step.ask': { v, ok, n, shown, text } } }, _back: { id, step }, _f: filters }.
+ * Saved state: BL.store 'tutorials' = { <id>: { step, max, done, a: { 'step.ask': { v, ok, n, shown, text, sf, mk, mt } } }, _back: { id, step }, _f: filters }.
  * Pure helpers for tests are on BL.learn. Three tutorials written for this file sit at the end. */
 (function () {
   'use strict';
@@ -38,14 +38,20 @@
   }
   const tstate = (r, id) => { const x = r[id] || (r[id] = { step: 0, max: 0, done: false, a: {} }); if (!x.a) x.a = {}; return x; };
   const tutById = id => (BL.TUTORIALS || []).find(t => t.id === id);
-  // A question is answered when a number was right or when the trainee wrote something of their own: at least 12 letters or digits,
-  // so one character per question does not work a tutorial through. This is a stopgap until written answers are compared with the
-  // model answer, which is why the box says the answer is not marked. Looking at the model answer or the expected number is not an
-  // answer, and a wrong number is not progress. (Records saved before 7 Dec 2026 that finished a tutorial by looking at model
-  // answers, or later with a shorter written answer, keep their finished flag; nothing is taken back: see workedThrough.)
+  // A question is answered when a number was right, or when the trainee compared a written answer with the model answer and marked it
+  // themselves as covered or partly (BL.syllabus.askCredit holds the rule, which the module figure uses too). To open the model answer
+  // with "Compare with the model answer" the trainee's own answer must hold at least 12 letters or digits (WRITTEN_MIN), so one
+  // character per question does not work a tutorial through; "Show the model answer without answering" opens it too, and a mark
+  // given after that counts at most as partly. The mark is the trainee's own and is not checked. Looking at the expected number is
+  // not an answer, and a wrong number is not progress. (A tutorial recorded as finished stays finished, with whatever it holds;
+  // nothing is taken back: see workedThrough. In an unfinished one an unmarked written answer no longer counts.)
   const WRITTEN_MIN = 12;
   const written = e => (String((e && e.text) || '').match(/[\p{L}\p{N}]/gu) || []).length >= WRITTEN_MIN;
-  const answered = (q, e) => !!e && (isNumeric(q) ? e.ok === true : written(e));
+  const credit = (q, e) => (BL.syllabus && BL.syllabus.askCredit ? BL.syllabus.askCredit(q, e) : (isNumeric(q) ? (e && e.ok === true ? 1 : 0) : 0));
+  const answered = (q, e) => !!e && credit(q, e) >= 0.5;
+  const MARK_WORDS = { 2: 'covered', 1: 'partly', 0: 'missed' };
+  const HINT_WRITTEN = 'Write your answer, then compare it with the model answer and mark it yourself; the mark is not checked.';
+  const GATE_TEXT = 'Write a few words of your own first (at least 12 letters or digits), then compare. Or show the model answer without answering: a mark then counts at most as partly.';
   // is a step finished: every question of it answered
   function stepDone(t, st, k) {
     const s = stepsOf(t)[k], a = st.a || {};
@@ -99,6 +105,13 @@
     .tut-ask .q-stem { font-size: var(--t-l); }
     .tut-ask .input-unit { max-width: 240px; }
     .tut-why { border-top: 1px solid var(--line); padding-top: var(--sp-3); font-size: var(--t-m); }
+    .tut-err { color: var(--bad); margin: 0; }
+    .tut-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+    .tut-cmp-col { min-width: 0; background: var(--well); border-radius: var(--r-s); padding: 10px 12px; font-size: var(--t-m); overflow-wrap: anywhere; }
+    .tut-cmp-col .legend { margin-bottom: 4px; }
+    .tut-mine { white-space: pre-wrap; margin: 0; }
+    @media (max-width: 767px) { .tut-compare { grid-template-columns: minmax(0, 1fr); } }
+    .tut-ask input[aria-invalid="true"] { border-color: var(--bad); }
     .tut-model { background: var(--well); border-radius: var(--r-s); padding: 10px 12px; font-size: var(--t-m); }
     .tut-text { width: 100%; min-height: 96px; font: inherit; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: var(--r-s); background: var(--surface); color: var(--ink); }
     .tut-nav { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: var(--sp-5); padding-top: var(--sp-4); border-top: 1px solid var(--line); }
@@ -402,16 +415,25 @@
         if (isNumeric(q)) {
           const inp = h('input', { class: 'input num', type: 'text', inputmode: 'decimal', id: 'tut-in-' + p + '-' + i, autocomplete: 'off', 'aria-label': 'Your answer' + (q.unit ? ' in ' + q.unit : '') });
           inp.value = e0.v === undefined ? '' : e0.v;
+          // a number the program cannot read is told beside the field (aria-invalid, aria-describedby), and once through the status region
+          const errId = 'tut-err-' + p + '-' + i, errBox = h('div', { class: 'tut-err-box' });
+          const clearErr = () => { BL.clear(errBox); inp.removeAttribute('aria-invalid'); inp.removeAttribute('aria-describedby'); };
+          const showErr = text => {
+            BL.clear(errBox); errBox.appendChild(h('p', { class: 'small tut-err', id: errId, text: text }));
+            inp.setAttribute('aria-invalid', 'true'); inp.setAttribute('aria-describedby', errId);
+            try { if (BL.ui && BL.ui.announce) BL.ui.announce(text); } catch (e2) { /* the message is on the page */ }
+          };
           const go = () => {
             const e = (rec()[t.id] || st).a[key] || e0, res = check(q, inp.value);
             e.v = inp.value; e.n = (e.n || 0) + 1;
-            if (res.bad) { e.ok = undefined; e.n -= 1; BL.toast('Type a number. A decimal comma is fine.'); }
-            else { e.ok = res.ok; markActive('tutorial'); }
+            if (res.bad) { e.ok = undefined; e.n -= 1; showErr('Type a number, for example 1.5. A decimal comma is fine.'); }
+            else { clearErr(); e.ok = res.ok; markActive('tutorial'); }
             st.a[key] = e; save(r); showFb(); rail();
             if (!res.bad) { try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(res.ok ? 'Correct' : 'Not within the accepted range'); } catch (e2) { /* the page still shows the result */ } }
           };
           box.appendChild(h('div', { class: 'row', style: 'align-items:center' }, q.unit ? h('div', { class: 'input-unit' }, inp, h('span', { text: q.unit })) : inp,
             h('button', { class: 'btn primary', type: 'button', id: 'tut-check-' + p + '-' + i, text: 'Check', on: { click: go } })));
+          box.appendChild(errBox);
           inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') go(); });
           var showFb = function () {
             BL.clear(feedback);
@@ -426,17 +448,53 @@
           };
           box.appendChild(feedback); showFb();
         } else {
-          const ta = h('textarea', { class: 'tut-text', id: 'tut-text-' + p + '-' + i, 'aria-label': 'Your answer', placeholder: 'Write your answer here before you look at the model answer.' });
+          // the trainee writes, compares with the model answer and marks their own answer; only a mark of covered or partly counts
+          const hintId = 'tut-hint-' + p + '-' + i, gateId = 'tut-gate-' + p + '-' + i;
+          const ta = h('textarea', { class: 'tut-text', id: 'tut-text-' + p + '-' + i, 'aria-label': 'Your answer', 'aria-describedby': hintId, placeholder: 'Write your answer here.' });
           ta.value = e0.text || '';
-          ta.addEventListener('input', () => { st.a[key] = Object.assign(st.a[key] || {}, { text: ta.value }); save(r); });
+          let gate = false;
+          ta.addEventListener('input', () => { st.a[key] = Object.assign(st.a[key] || {}, { text: ta.value }); gate = false; save(r); showM(); });
           box.appendChild(ta);
-          box.appendChild(h('p', { class: 'small muted', id: 'tut-hint-' + p + '-' + i, text: 'Write at least a few words. Your answer is not marked: compare it with the model answer.' }));
-          var showM = function () {
+          box.appendChild(h('p', { class: 'small muted', id: hintId, text: HINT_WRITTEN }));
+          const noteBox = h('div', { id: 'tut-notebox-' + p + '-' + i });
+          // what the answer is worth now: the mark, or what to do to have it counted
+          const drawNote = () => {
+            BL.clear(noteBox);
+            const e = st.a[key] || {}, mk = typeof e.mk === 'number' ? Math.max(0, Math.min(2, Math.round(e.mk))) : null;
+            if (mk !== null) noteBox.appendChild(h('p', { class: 'small', id: 'tut-marked-' + p + '-' + i, text: 'Self-marked as ' + MARK_WORDS[mk] + '. ' + (mk === 0 ? 'It does not count.' : e.sf === true && mk === 2 ? 'Because you looked at the model answer first, it counts as partly.' : mk === 1 ? 'It counts as partly.' : 'It counts as answered.') }));
+            else if (!st.done && written(e)) noteBox.appendChild(h('p', { class: 'small muted', id: 'tut-note-' + p + '-' + i, text: 'Compare with the model answer to count this answer.' }));
+            else if (!st.done && e.shown) noteBox.appendChild(h('p', { class: 'small muted', id: 'tut-note-' + p + '-' + i, text: 'Mark your answer to count it. The mark is your own and is not checked.' }));
+          };
+          var showM = function (focusId) {
             BL.clear(feedback);
-            const e = st.a[key] || {};
-            feedback.appendChild(h('div', null, h('button', { class: 'btn small', type: 'button', id: 'tut-model-' + p + '-' + i, text: e.shown ? 'Hide the model answer' : 'Show a model answer', on: { click: () => { e.shown = !e.shown; st.a[key] = e; save(r); if (e.shown) markActive('tutorial'); showM(); rail(); } } })));
-            if (e.shown && q.model) feedback.appendChild(h('div', { class: 'tut-model prose', html: q.model }));
-            if (e.shown && q.why) feedback.appendChild(h('div', { class: 'tut-why prose explain', html: q.why }));
+            const e = st.a[key] || (st.a[key] = {});
+            const mid = 'tut-model-' + p + '-' + i;
+            if (!e.shown) {
+              const open = how => { e.shown = true; if (how === 'peek' && e.mk === undefined) e.sf = true; gate = false; st.a[key] = e; save(r); markActive('tutorial'); showM('tut-compare-' + p + '-' + i); rail(); };
+              feedback.appendChild(h('div', { class: 'row', style: 'align-items:center' },
+                h('button', { class: 'btn', type: 'button', id: mid, text: 'Compare with the model answer', on: { click: () => {
+                  if (!written(e)) { gate = true; showM(); try { if (BL.ui && BL.ui.announce) BL.ui.announce(GATE_TEXT); } catch (e2) { /* the message is on the page */ } return; }
+                  open('compare'); } } }),
+                h('button', { class: 'btn small quiet', type: 'button', id: 'tut-peek-' + p + '-' + i, text: 'Show the model answer without answering', on: { click: () => open('peek') } })));
+              if (gate) feedback.appendChild(h('p', { class: 'small tut-err', id: gateId, text: GATE_TEXT }));
+              ta.setAttribute('aria-describedby', gate ? hintId + ' ' + gateId : hintId);
+            } else {
+              ta.setAttribute('aria-describedby', hintId);
+              const cmp = h('div', { class: 'tut-compare', id: 'tut-compare-' + p + '-' + i, role: 'group', 'aria-label': 'Your answer and the model answer', tabindex: '-1' },
+                h('div', { class: 'tut-cmp-col' }, h('div', { class: 'legend', text: 'Your answer' }), String(e.text || '').trim() ? h('p', { class: 'tut-mine', text: e.text }) : h('p', { class: 'small muted', text: 'Nothing written.' })),
+                h('div', { class: 'tut-cmp-col tut-model prose' }, h('div', { class: 'legend', text: 'Model answer' }), q.model ? h('div', { html: q.model }) : h('p', { class: 'small muted', text: 'This question has no model answer.' })));
+              feedback.appendChild(cmp);
+              if (q.why) feedback.appendChild(h('div', { class: 'tut-why prose explain', html: q.why }));
+              const seg = BL.ui.seg({ id: 'tut-mark-' + p + '-' + i, label: 'Mark your own answer', items: [['2', 'I covered it'], ['1', 'Partly'], ['0', 'I missed it']], value: typeof e.mk === 'number' ? String(Math.max(0, Math.min(2, Math.round(e.mk)))) : '',
+                onChange: v => { const x = st.a[key] || (st.a[key] = {}); x.mk = Number(v); x.mt = Date.now(); save(r); markActive('tutorial'); drawNote(); rail();
+                  try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults('Self-marked as ' + MARK_WORDS[x.mk]); } catch (e2) { /* the page shows it */ } } });
+              feedback.appendChild(seg);
+              feedback.appendChild(noteBox);
+              feedback.appendChild(h('div', null, h('button', { class: 'btn small quiet', type: 'button', id: mid, text: 'Hide the model answer', on: { click: () => { e.shown = false; st.a[key] = e; save(r); showM(mid); rail(); } } })));
+            }
+            drawNote();
+            if (!e.shown) feedback.appendChild(noteBox);
+            if (focusId) { const f = BL.$(focusId); if (f && f.focus) f.focus(); }
           };
           box.appendChild(feedback); showM();
         }

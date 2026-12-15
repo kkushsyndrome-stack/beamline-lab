@@ -158,7 +158,7 @@ BL.addTutorial({ id: 'tw1wr', title: 'Written answers test', area: 'beams', leve
   const doneNow = () => (BL.store.get('tutorials', {}).tw1wr || {}).done === true;
   const wrapAfter = (a, b) => { reset(); app.visit('tutorial-tw1wr'); app.input('#tut-text-0-0', a); app.click('#tut-rail-1'); app.input('#tut-text-1-0', b); app.click('#tut-rail-wrap'); };
   reset(); app.visit('tutorial-tw1wr');
-  ok(!!app.$('#tut-hint-0-0') && app.text('#tut-hint-0-0') === 'Write at least a few words. Your answer is not marked: compare it with the model answer.', 'the written box says what it needs and that the answer is not marked', app.$('#tut-hint-0-0') ? app.text('#tut-hint-0-0') : 'no #tut-hint-0-0');
+  ok(!!app.$('#tut-hint-0-0') && app.text('#tut-hint-0-0') === 'Write your answer, then compare it with the model answer and mark it yourself; the mark is not checked.', 'the written box says what it needs and that the mark is the trainee\'s own', app.$('#tut-hint-0-0') ? app.text('#tut-hint-0-0') : 'no #tut-hint-0-0');
   wrapAfter('a', 'b');
   ok(!doneNow(), 'one character in each written box does not finish the tutorial');
   wrapAfter('abcdefghijk', 'abcdefghijk');
@@ -166,9 +166,11 @@ BL.addTutorial({ id: 'tw1wr', title: 'Written answers test', area: 'beams', leve
   wrapAfter('a b c d e f g h i j k !!!', '..........  ,,,,,,,');
   ok(!doneNow(), 'spaces and punctuation are not counted (eleven letters, and only punctuation)');
   wrapAfter('abcdefghijkl', 'xyz');
-  ok(doneNow(), 'twelve letters in one of the two boxes (half of the questions) finishes it');
+  ok(!doneNow(), 'twelve letters in one of the two boxes with no mark do not finish it (the answer is compared with the model answer and marked: t_w2a_record.mjs)');
   wrapAfter('123456789012', 'x');
-  ok(doneNow(), 'twelve digits count');
+  ok(!doneNow(), 'twelve digits with no mark do not finish it either');
+  reset(); app.visit('tutorial-tw1wr'); app.input('#tut-text-0-0', '123456789012'); app.click('#tut-model-0-0'); app.click('#tut-mark-0-0-1'); app.click('#tut-rail-wrap');
+  ok(doneNow(), 'twelve digits, compared with the model answer and marked partly (half of the questions): finishes it');
   // an older record that finished it with a short answer stays finished, on the page and in the saved state
   reset();
   BL.store.set('tutorials', { tw1wr: { step: 0, max: 1, done: true, a: { '0.0': { text: 'x' } } }, _f: {} });

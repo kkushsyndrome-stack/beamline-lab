@@ -270,29 +270,77 @@
 
   // ---------- progress ----------
   const prog = () => { const p = BL.store.get('modules', {}); return p && typeof p === 'object' ? p : {}; };
-  function flags(m) {
-    const all = prog(), p = {};
+  // The flags of one module in a saved 'modules' record (the module's own and those of the modules it replaces).
+  function flagsIn(all, m) {
+    const p = {}; if (!all || typeof all !== 'object') return p;
     for (const id of idsFor(m)) { const o = all[id]; if (!o || typeof o !== 'object') continue; for (const k of Object.keys(o)) { if (k === 't') p.t = Math.max(p.t || 0, o.t || 0); else if (o[k]) p[k] = o[k]; } }
     return p;
   }
+  const flags = m => flagsIn(prog(), m);
   function tutorialsFor(m) {
     const mine = new Set(idsFor(m)), named = new Set(arr(m.tutorials).map(String)), out = [];
     for (const t of arr(BL.TUTORIALS)) if (t && t.id && (named.has(String(t.id)) || arr(t.modules).some(x => mine.has(String(x))))) out.push(t);
     return out;
   }
-  function tutorialDone(id, p) {
-    const st = BL.store.get('tutorials', {}), e = st && typeof st === 'object' ? st[id] : null;
+  function tutorialDoneIn(st, id, p) {
+    const e = st && typeof st === 'object' ? st[id] : null;
     if (e === true || (e && typeof e === 'object' && (e.done || e.complete || e.finished))) return true;
     return !!(p && p.tut && p.tut[id]);
+  }
+  const tutorialDone = (id, p) => tutorialDoneIn(BL.store.get('tutorials', {}), id, p);
+  // ---------- practical questions: what each answer is worth ----------
+  // The questions of a tutorial are its `ask` entries; a trainee's answers are in the saved 'tutorials' record under
+  // <tutorial id>.a['<step>.<question>']. A question with a number as its answer counts 1 when the latest check was right. A written
+  // question counts when the trainee marked it themselves (`mk`: 2 covered, 1 partly, 0 missed): 1 for covered, 0.5 for partly. A mark
+  // given after the model answer was seen first (`sf`) counts at most as partly. An unmarked written answer, a wrong number and a
+  // number not yet checked count nothing. The mark is the trainee's own and is not checked.
+  const asksOf = s => (s && s.ask ? (Array.isArray(s.ask) ? s.ask : [s.ask]) : []);
+  const isNumAsk = a => !!a && a.ans !== undefined && a.ans !== null && isFinite(Number(a.ans));
+  function writtenMark(e) {            // the mark that counts: 0, 1 or 2 (a mark after the model answer was seen first is at most 1); -1 for none
+    const mk = e && typeof e.mk === 'number' && isFinite(e.mk) ? Math.max(0, Math.min(2, Math.round(e.mk))) : -1;
+    return mk >= 0 && e.sf === true ? Math.min(mk, 1) : mk;
+  }
+  function askCredit(q, e) {
+    if (!q || !e || typeof e !== 'object') return 0;
+    if (isNumAsk(q)) return e.ok === true ? 1 : 0;
+    const mk = writtenMark(e);
+    return mk >= 2 ? 1 : mk === 1 ? 0.5 : 0;
+  }
+  const tutorialAsks = t => { const out = []; arr(t && t.steps).forEach((s, k) => asksOf(s).forEach((q, i) => out.push({ key: k + '.' + i, q: q }))); return out; };
+  // The practical questions of some tutorials against a saved 'tutorials' record: every question is one item worth up to 1; a tutorial with
+  // no questions is one item, worth 1 when finished (`finished(id)`). { items, questions, credit, qCredit, share }: share = credit / items;
+  // qCredit is the credit of the questions alone.
+  function practicalOf(tuts, rec, finished) {
+    const st = rec && typeof rec === 'object' ? rec : {}, out = { items: 0, questions: 0, credit: 0, qCredit: 0, share: 0 };
+    for (const t of tuts) {
+      const asks = tutorialAsks(t), e = st[t.id], a = e && typeof e === 'object' && e.a && typeof e.a === 'object' ? e.a : {};
+      const fin = !!(finished && finished(t.id));
+      out.items++; out.questions += asks.length;
+      if (!fin) continue;                                  // a tutorial's answers count only once it is finished
+      if (!asks.length) { out.credit++; continue; }        // a finished tutorial with no questions counts 1
+      let c = 0; for (const x of asks) c += askCredit(x.q, a[x.key]);
+      out.qCredit += c; out.credit += c / asks.length;
+    }
+    out.share = out.items ? out.credit / out.items : 0;
+    return out;
+  }
+  // The practical share of one module: the mean over its tutorials of (finished ? questions secure / questions : 0). rec: a saved 'tutorials' record, modsRec: a saved 'modules'
+  // record (both the saved ones when left out).
+  function practicalShare(m, rec, modsRec) {
+    const st = rec === undefined ? BL.store.get('tutorials', {}) : rec, p = flagsIn(modsRec === undefined ? prog() : modsRec, m);
+    return practicalOf(tutorialsFor(m), st, id => p.tutorial === true || tutorialDoneIn(st, id, p));
   }
   // What counts, in one rule (shown on the home page, the module page and the study plan, from PROGRESS_RULE below):
   //   a lesson is read when the trainee scrolls to its end (opening it is only "opened"); a question is secure when the latest
   //   answer to it was right (attempted is every question answered at least once); a tutorial is finished when at least half of
-  //   its questions were answered, as the tutorial page itself requires.
+  //   its questions were answered, as the tutorial page itself requires, and a module's practical share is the mean over its tutorials
+  //   of (finished ? the share of its practical questions that are secure : 0), a right number 1, a written answer marked covered 1, partly 0.5
+  //   (see askCredit); a finished tutorial with no questions counts 1. Answers in an unfinished tutorial count nothing, so the share is never above
+  //   the share of finished tutorials.
   // Saved progress from before this rule loads unchanged. A record that holds only `read: true` was written when opening a
   // lesson set it, so it now counts as opened, not read; a question answered wrong at its latest attempt is attempted, not secure.
   // So no module's value rises on loading an older record, and the study plan's ticks follow the same figures.
-  const PROGRESS_RULE = 'A lesson counts as read when you scroll to its end, a question counts as secure only when your latest answer to it was right, and a tutorial counts when you work through its questions; opening a page or answering wrongly adds nothing.';
+  const PROGRESS_RULE = 'A lesson counts as read when you scroll to its end, a question counts as secure only when your latest answer to it was right, and a practical question counts when its number was right or you marked your own written answer as covered (half for partly) once you have finished its tutorial; opening a page or answering wrongly adds nothing.';
   // 0 not attempted, 1 attempted but the latest answer was not right, 2 secure. kind: 'mc', 'sa' or 'wp'. rec is the saved 'quiz' record.
   function qState(rec, kind, id) {
     if (kind === 'mc') {
@@ -342,10 +390,10 @@
     parts.push([0.2, read ? 1 : 0]);
     if (hasLab || nAs) parts.push([0.25, ((hasLab ? (p.lab ? 1 : 0) : 0) + (nAs ? adone / nAs : 0)) / ((hasLab ? 1 : 0) + (nAs ? 1 : 0))]);
     if (tot) parts.push([0.35, Math.min(1, secure / Math.min(tot, 20))]);
-    const tuts = tutorialsFor(m), tdone = tuts.filter(t => tutorialDone(t.id, p)).length;
-    if (tuts.length) parts.push([0.2, p.tutorial === true ? 1 : tdone / tuts.length]);
+    const tuts = tutorialsFor(m), tdone = tuts.filter(t => tutorialDone(t.id, p)).length, pr = practicalShare(m);
+    if (tuts.length) parts.push([0.2, pr.share]);        // mean over the tutorials of (finished ? share of its questions secure : 0)
     let w = 0, v = 0; for (const x of parts) { w += x[0]; v += x[0] * x[1]; }
-    return { value: w ? Math.min(1, v / w) : 0, tried: tried, attempted: tried, secure: secure, total: tot, read: read, opened: !!(p.opened || p.read || p.end), lab: !!p.lab, assigned: adone, tutorials: tuts.length, tutorialsDone: p.tutorial === true ? tuts.length : tdone };
+    return { value: w ? Math.min(1, v / w) : 0, tried: tried, attempted: tried, secure: secure, total: tot, read: read, opened: !!(p.opened || p.read || p.end), lab: !!p.lab, assigned: adone, tutorials: tuts.length, tutorialsDone: p.tutorial === true ? tuts.length : tdone, practical: { questions: pr.questions, secure: pr.qCredit, share: pr.share } };
   };
   // what: 'opened' (the page was opened), 'read' (the end of the lesson was reached), 'lab', 'tutorial' or 'assign'. 'read' also writes
   // the `end` flag that the progress figures look for, so an older record with only `read` is not counted as read to the end.
@@ -378,7 +426,7 @@
     return loCache;
   }
 
-  BL.syllabus = { visible: visible, all: allModules, byArea: byArea, flat: flat, orderIn: orderIn, areaName: areaName, tutorialsFor: tutorialsFor, tutorialDone: tutorialDone, counts: qCounts, questionStats: questionStats, countRecord: countRecord, topicsOf: topicsOf, progressRule: PROGRESS_RULE, overall: overall, loText: id => loMap()[id],
+  BL.syllabus = { visible: visible, all: allModules, byArea: byArea, flat: flat, orderIn: orderIn, areaName: areaName, tutorialsFor: tutorialsFor, tutorialDone: tutorialDone, askCredit: askCredit, practicalShare: practicalShare, counts: qCounts, questionStats: questionStats, countRecord: countRecord, topicsOf: topicsOf, progressRule: PROGRESS_RULE, overall: overall, loText: id => loMap()[id],
     rolesOf: rolesOf, applyRoles: applyRoles, topicServes: topicServes, tutorialRoles: tutorialRoles, tutorialServes: tutorialServes, roleMap: ROLE_MAP, curriculumRoles: curRoles, curriculaFor: curriculaFor };
   BL.alias('role', 'home');
   // Study-plan items (BL.plan, when that section exists): { over: [...], soon: [...] }, not done, for the chosen pathway.
@@ -394,6 +442,60 @@
     } catch (e) { /* the plan is optional */ }
     return out;
   }
+  // ---------- by learning outcome ----------
+  // The nine curricula, and which three belong to each pathway. A record with no pathway is offered all nine.
+  const OUTCOME_CURRICULA = ['teap', 'abr', 'aapm', 'dimp_teap', 'dimp_abr', 'dimp_aapm', 'hp_iaea', 'hp_abhp', 'hp_anz'];
+  const ROLE_CURRICULA = { romp: ['teap', 'abr', 'aapm'], dimp: ['dimp_teap', 'dimp_abr', 'dimp_aapm'], hp: ['hp_iaea', 'hp_abhp', 'hp_anz'] };
+  const isObj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+  const isoDate = ms => { const d = new Date(ms); return isFinite(d.getTime()) ? d.toISOString().slice(0, 10) : ''; };
+  // The curricula a saved state is read against: the three of its pathway (state.role), else all nine (only those the program holds).
+  function outcomeCurricula(state) {
+    const C = BL.CURRICULA || {}, role = isObj(state) ? state.role : null, have = k => !!(C[k] && isObj(C[k]) && arr(C[k].areas).length);
+    return (ROLE_CURRICULA[role] || OUTCOME_CURRICULA).filter(have);
+  }
+  // One row per learning outcome of a curriculum, in the curriculum's own order, read from a saved state ({ quiz, modules, tutorials, ... }).
+  // The modules of an outcome are those of the Curriculum map page (BL.learn.mapIndex), so the two pages never disagree. Over those modules
+  // (a module replaced by a successor counts as the successor, once): read = lessons read to the end; attempted, secure and total = their
+  // questions by the one counting rule (countRecord); practicalSecure and practicalTotal = their practical questions (askCredit: a right
+  // number 1, a written answer marked covered 1, partly 0.5); last = the date of the latest activity the record holds (YYYY-MM-DD), '' when none.
+  function byOutcome(state, key) {
+    const st = isObj(state) ? state : {}, C = (BL.CURRICULA || {})[key];
+    if (!C || !Array.isArray(C.areas)) return [];
+    const quiz = isObj(st.quiz) ? st.quiz : {}, modsRec = isObj(st.modules) ? st.modules : {}, tutRec = isObj(st.tutorials) ? st.tutorials : {};
+    const ix = BL.learn && typeof BL.learn.mapIndex === 'function' ? (BL.learn.mapIndex().idx[key] || {}) : {};
+    const all = allModules(), byId = new Map(all.map(m => [String(m.id), m]));
+    const resolve = id => { let m = byId.get(String(id)), n = 0; while (m && m.supersededBy && String(m.supersededBy) !== String(m.id) && byId.has(String(m.supersededBy)) && n++ < 4) m = byId.get(String(m.supersededBy)); return m || null; };
+    const stamp = v => (isObj(v) && typeof v.t === 'number' && isFinite(v.t) ? v.t : 0);
+    const per = new Map(), tutFlags = {};                                                    // per module: what does not depend on the outcome
+    const of = m => {
+      const k = String(m.id); let e = per.get(k); if (e) return e;
+      const qs = []; for (const t of topicsOf(m)) { const c = qCounts(t); for (const kd of ['mc', 'sa', 'wp']) for (const id of c[kd]) qs.push({ id: id, kind: kd }); }
+      const f = flagsIn(modsRec, m);
+      const tuts = tutorialsFor(m); for (const t of tuts) tutFlags[t.id] = f;
+      e = { m: m, read: !!f.end, t: f.t || 0, qs: qs, tuts: tuts }; per.set(k, e); return e;
+    };
+    const rows = [];
+    for (const a of C.areas) for (const tp of arr(a.topics)) for (const l of arr(tp.los)) {
+      const mods = ix[l.id] ? ix[l.id].mods.slice() : [], seen = new Set(), es = [];
+      for (const id of mods) { const m = resolve(id); if (m && !seen.has(String(m.id))) { seen.add(String(m.id)); es.push(of(m)); } }
+      const qseen = new Set(), qs = [], tseen = new Set(), tuts = [];
+      let last = 0, read = 0;
+      for (const e of es) {
+        if (e.read) read++;
+        last = Math.max(last, e.t);
+        for (const q of e.qs) if (!qseen.has(q.id)) { qseen.add(q.id); qs.push(q); }
+        for (const t of e.tuts) if (!tseen.has(String(t.id))) { tseen.add(String(t.id)); tuts.push(t); }
+      }
+      const c = countRecord(quiz, qs);
+      for (const q of qs) { const v = q.kind === 'sa' ? (quiz.sa || {})[q.id] : q.kind === 'wp' ? (quiz.wp || {})[q.id] : (quiz.seen || {})[q.id]; last = Math.max(last, stamp(v)); }
+      const pr = practicalOf(tuts, tutRec, id => !!(tutFlags[id] && tutFlags[id].tutorial === true) || tutorialDoneIn(tutRec, id, tutFlags[id]));
+      const pTotal = pr.questions, pSecure = pr.qCredit;
+      for (const t of tuts) { const e = tutRec[t.id], rec = isObj(e) && isObj(e.a) ? e.a : {}; for (const x of tutorialAsks(t)) { const r = rec[x.key]; if (isObj(r) && typeof r.mt === 'number') last = Math.max(last, r.mt); } }
+      rows.push({ id: l.id, text: str(l.text), area: str(a.title), modules: mods, moduleCount: es.length, read: read, attempted: c.attempted, secure: c.secure, total: c.total, practicalSecure: pSecure, practicalTotal: pTotal, last: last ? isoDate(last) : '' });
+    }
+    return rows;
+  }
+  BL.syllabus.byOutcome = byOutcome; BL.syllabus.outcomeCurricula = outcomeCurricula;
   BL.syllabus.dueItems = dueItems;
 
   // Shared page furniture for the front door, learning and assessment pages (DESIGN.md 3c and 3b): a page head, meters,
@@ -1069,7 +1171,7 @@
       const tick = (on, text) => h('div', null, h('span', { class: 'syl-tick' + (on ? ' on' : '') }, on ? icon('check', 16) : h('span', { text: '·' })), h('span', { text: text }));
       const makeProg = p => BL.ui.panel('Your progress', h('div', { class: 'stack', style: 'gap:12px' }, pgMeter('This module', p.value, pctText(p), 'mod-progress'),
         h('div', { class: 'syl-ticks', id: 'mod-ticks' }, tick(p.read, p.read ? 'Lesson read to the end' : p.opened ? 'Lesson opened, not yet read to the end' : 'Lesson not opened'), tick(!!fl.lab || (arr(m.scenes).length + arr(m.links).length === 0 && arr(m.assign).length === 0), 'Experiments opened'), tick(p.total ? p.secure >= Math.min(p.total, 20) : false, p.total ? 'Questions attempted: ' + p.tried + ' of ' + p.total + '; secure: ' + p.secure + ' of ' + p.total : 'No questions yet'),
-          p.tutorials ? tick(p.tutorialsDone >= p.tutorials, 'Tutorials finished: ' + p.tutorialsDone + ' of ' + p.tutorials) : null), h('p', { class: 'small dim', id: 'mod-progress-rule', text: PROGRESS_RULE })), { id: 'mod-progress-panel' });
+          p.tutorials ? tick(p.tutorialsDone >= p.tutorials, 'Tutorials finished: ' + p.tutorialsDone + ' of ' + p.tutorials) : null, p.practical && p.practical.questions ? tick(p.practical.secure >= p.practical.questions, 'Practical questions secure: ' + (Math.round(p.practical.secure * 2) / 2) + ' of ' + p.practical.questions) : null), h('p', { class: 'small dim', id: 'mod-progress-rule', text: PROGRESS_RULE })), { id: 'mod-progress-panel' });
       const sits = BL.ui.panel('Where this sits', h('div', { class: 'stack', style: 'gap:10px' },
         other || (role && mr && !serves(m)) ? BL.ui.callout('note', h('p', { class: 'small', id: 'mod-roles', text: (mr ? 'This module serves ' + mr.map(roleShort).join(', ') + '.' : 'This module serves every pathway.') + (other ? (curriculaFor(role).some(k => arr(BL.CURRICULA[k].areas).length) ? ' Open the curriculum map for where your framework places it. ' : ' The dedicated ' + PATHWAYS[role].name + ' syllabus is being written, so no framework placement is given for your pathway yet. ') + (m.roleNote && m.roleNote[role] ? m.roleNote[role] : '') + ' The placements below are those of radiation oncology.' : ' It is outside your chosen pathway.') })) : null,
         h('div', null, h('div', { class: 'small', style: 'font-weight:600', text: 'ACPSEM TEAP' }), h('p', { class: 'small muted', id: 'mod-teap', text: str(m.teap) || 'Not placed in the TEAP framework by this module.' })),

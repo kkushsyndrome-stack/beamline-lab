@@ -58,11 +58,11 @@ ok(saved.tqa && saved.tqa.a['0.0'].ok === true && saved.tqa.a['0.0'].v === '1,6'
 ok(L.stepDone(BL.TUTORIALS.find(t => t.id === 'tqa'), saved.tqa, 0), 'step 1 counts as done');
 app.click('#tut-next');
 ok(app.text('#tut-step').indexOf('Step 2 of 3') >= 0, 'next goes to step 2');
-app.input('#tut-text-1-0', 'my words'); app.click('#tut-model-1-0');
-ok(app.text('#tut-fb-1-0').indexOf('the model') >= 0, 'model answer on request');
+app.input('#tut-text-1-0', 'my own words here'); app.click('#tut-model-1-0');
+ok(!!app.$('#tut-compare-1-0') && app.text('#tut-compare-1-0').indexOf('the model') >= 0, 'model answer on request, beside the trainee\'s own answer');
 app.visit('tutorials'); app.visit('tutorial-tqa');
 ok(app.text('#tut-step').indexOf('Step 2 of 3') >= 0, 'step restored after leaving');
-ok(app.$('#tut-text-1-0').value === 'my words', 'written answer restored');
+ok(app.$('#tut-text-1-0').value === 'my own words here', 'written answer restored');
 app.click('#tut-rail-0');
 ok(app.$('#tut-in-0-0').value === '1,6' && app.text('#tut-fb-0-0').indexOf('Correct') >= 0, 'numeric answer restored');
 app.click('#tut-next'); app.click('#tut-next'); app.click('#tut-next');
