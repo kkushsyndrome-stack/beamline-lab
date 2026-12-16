@@ -42,3 +42,14 @@ back before any such data is added. No reference was chosen, and the D-19 gate w
 - No prediction is made for Pd-103: the average over 17 models mixes designs that soften and designs that harden.
 - What a pass shows: only that the average seed is softer than the bare lines. It does not quantify the 6711, and it
   can neither pass nor fail the D-19 gate.
+
+## Result
+`mean_energy.txt`: bare I-125 lines, number-weighted mean 28.37 keV, above the 27.68 keV seed average, as predicted
+(weak and directional: an average over 22 models, not the 6711). Pd-103 bare lines: 20.74 keV against the 20.55 keV
+average over 17 models; no prediction was made.
+
+## Status
+D-19 stays open. Its cause is now most likely a comparison that is not like-for-like: a bare nuclide against two
+encapsulated seed designs, with the signs as predicted above. That is not yet tested quantitatively. The decisive test
+needs the emergent spectra of the 6711 and of the model 200 (new published data), or a seed model in the engine, which
+its two-dimensional slice cannot represent. Until then, the D-16 option stays off and the fallback tables stay.

@@ -24,6 +24,16 @@ redistribute these data has not been sought. The data are therefore not covered 
 code, CC BY 4.0 for the teaching content), and anyone who reuses or redistributes them must check NIST's terms
 themselves.
 
+## NIST XCOM photon cross-section data
+
+The coherent (Rayleigh) and incoherent cross-sections per element that the engine embeds (`lab/src/engine.js`, tables
+COH and INCOH) come from the NIST XCOM element tables (physics.nist.gov/cgi-bin/Xcom/xcom3_1), read on 14 December 2026
+(run file `lab/validation/runs/2026-12-14/xcom/xcom_elements.txt`; the result page printed no version).
+
+As for the X-ray attenuation data above, NIST asserts copyright in its Standard Reference Data and permission to
+redistribute these data has not been sought. The data are therefore not covered by this repository's licences, and
+anyone who reuses or redistributes them must check NIST's terms themselves.
+
 ## Other published data
 
 Beam data and other physical constants come from published, cited sources, such as peer-reviewed commissioning papers.

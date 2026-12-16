@@ -1,0 +1,2 @@
+i125 bare-line number-weighted mean 28.37 keV
+pd103 bare-line number-weighted mean 20.74 keV
