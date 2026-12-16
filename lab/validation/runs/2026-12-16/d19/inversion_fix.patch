@@ -1,0 +1,72 @@
+diff --git a/lab/src/mods/brachy.js b/lab/src/mods/brachy.js
+index 7bdb596..9b508c8 100644
+--- a/lab/src/mods/brachy.js
++++ b/lab/src/mods/brachy.js
+@@ -270,7 +270,12 @@
+   // ----- Monte Carlo: radial dose function from a line-source run (Abel inversion) -----
+   // The engine runs a slice that is uniform in z, so a source "point" is a line along z. If D_point(r) = y(r) / r^2 then
+   // the line-source dose is D_line(d) = (2 / d) * integral from 0 to pi/2 of y(d / cos(phi)) dphi.
+-  const R_NODES = (() => { const a = []; for (let j = 0; j <= 38; j++) a.push(0.25 * Math.pow(60 / 0.25, j / 38)); return a; })();
++  // Nodes for y (D-19 correction, 16 Dec 2026). Every reporting radius in G_RADII is a node, so g there is read off the
++  // solution rather than interpolated linearly between nodes (the earlier 39 log-spaced nodes, 0.25 to 60 cm, read a
++  // steeply falling y up to 6 % (I-125) and 11 % (Pd-103) high at 10 cm from that interpolation alone). Inside the tallied
++  // range the spacing is never finer than the 0.2 cm bins: finer nodes near 1 cm were not fixed by the data, so y(1 cm),
++  // the normalisation, was set by the smoothing. Nodes past the tallied range carry the tail of the line integral.
++  const R_NODES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 9, 10, 11, 12, 13.5, 15, 16.5, 18, 20, 23, 27, 32, 38, 45, 52, 60];
+   function abelRow(d, nodes, nphi) {
+     const M = nodes.length, row = new Array(M).fill(0), rmax = nodes[M - 1];
+     const phimax = d >= rmax ? 0 : Math.acos(d / rmax), n = nphi || 700;
+@@ -284,18 +289,46 @@
+     }
+     return row.map(v => v * 2 / d);
+   }
++  // Scale of y on the nodes, from the data alone: a local straight-line fit of ln(d D) against ln d (y ~ d D for a power
++  // law), over the bins between the neighbouring nodes (at least 4), or over the end bins outside the tallied range.
++  function yScale(nodes, d, D) {
++    const P = []; d.forEach((x, k) => { if (D[k] > 0) P.push([Math.log(x), Math.log(x * D[k])]); });
++    const m = P.length, M = nodes.length;
++    const fit = (t, lo, hi) => { let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0; for (let k = lo; k <= hi; k++) { n++; sx += P[k][0]; sy += P[k][1]; sxx += P[k][0] * P[k][0]; sxy += P[k][0] * P[k][1]; } const den = n * sxx - sx * sx, sl = den > 0 ? (n * sxy - sx * sy) / den : 0; return Math.exp((sy - sl * sx) / n + sl * t); };
++    return nodes.map((r, i) => {
++      const t = Math.log(r), a = Math.log(nodes[Math.max(i - 1, 0)]), c = Math.log(nodes[Math.min(i + 1, M - 1)]);
++      if (t < P[0][0]) return fit(t, 0, Math.min(m - 1, 5));
++      if (t > P[m - 1][0]) return fit(t, Math.max(0, m - 20), m - 1);
++      let lo = 0, hi = m - 1; while (lo < m - 1 && P[lo][0] < a) lo++; while (hi > 0 && P[hi][0] > c) hi--;
++      while (hi - lo < 3 && (lo > 0 || hi < m - 1)) { if (lo > 0) lo--; if (hi < m - 1) hi++; }
++      return fit(t, lo, hi);
++    });
++  }
+   // y on the nodes (smooth, non-negative-ish) from line-source doses D at distances d with standard errors sig.
++  // D-19 correction (16 Dec 2026), numerical method only. Before, the smoothing penalised second differences of y itself
++  // with one weight for all nodes. y spans several decades from 1 to 10 cm and the far bins carry little weight (error
++  // floor), so the smoothing outweighed the data far out and bent y there (the closure test of the TG-43U1 consensus read
++  // Pd-103 at 0.79 of the truth at 10 cm). Now y = s u, with s the scale from the data (yScale), and the smoothing acts on
++  // u: second differences in ln r (exact on the uneven node grid), each row weighted by lam times the data information
++  // on its node (diagonal of the normal matrix, floored at 1e-6 of its largest value for nodes the data barely see), so
++  // the balance of smoothing against data is the same at every distance. Default lam 1e-2 (the old 3e-3 was relative to
++  // the mean information, so it does not carry over): closure within 0.3 % at 2 to 10 cm with a noise spread near the old.
+   function invertLine(d, D, sig, lam) {
+-    const nodes = R_NODES, M = nodes.length, m = d.length;
+-    const A = d.map(x => abelRow(x, nodes));
++    const nodes = R_NODES, M = nodes.length, m = d.length, sc = yScale(nodes, d, D);
++    const A = d.map(x => abelRow(x, nodes).map((a, i) => a * sc[i]));
+     const N = []; for (let i = 0; i < M; i++) N.push(new Array(M).fill(0));
+     const b = new Array(M).fill(0);
+     for (let k = 0; k < m; k++) { const w = 1 / (sig[k] * sig[k]); for (let i = 0; i < M; i++) { const ai = A[k][i]; if (!ai) continue; b[i] += w * ai * D[k]; for (let j = 0; j < M; j++) N[i][j] += w * ai * A[k][j]; } }
+-    let tr = 0; for (let i = 0; i < M; i++) tr += N[i][i]; const s = (lam === undefined ? 3e-3 : lam) * tr / M;
+-    for (let i = 1; i < M - 1; i++) { const c = [1, -2, 1]; for (let p = 0; p < 3; p++) for (let q = 0; q < 3; q++) N[i - 1 + p][i - 1 + q] += s * c[p] * c[q]; }
+-    for (let i = 0; i < M; i++) N[i][i] += 1e-9 * tr / M;
+-    const y = solve(N, b);
+-    return y ? { nodes: nodes, y: y } : null;
++    const L = lam === undefined ? 1e-2 : lam, dmax = Math.max.apply(null, N.map((row, i) => row[i])), info = N.map((row, i) => Math.max(row[i], 1e-6 * dmax));
++    const t = nodes.map(Math.log), hb = (t[M - 1] - t[0]) / (M - 1);
++    for (let i = 1; i < M - 1; i++) {
++      const h1 = t[i] - t[i - 1], h2 = t[i + 1] - t[i], c = [2 * hb * hb / (h1 * (h1 + h2)), -2 * hb * hb / (h1 * h2), 2 * hb * hb / (h2 * (h1 + h2))];
++      const s = L * info[i] * (h1 + h2) / (2 * hb);
++      for (let p = 0; p < 3; p++) for (let q = 0; q < 3; q++) N[i - 1 + p][i - 1 + q] += s * c[p] * c[q];
++    }
++    for (let i = 0; i < M; i++) N[i][i] += 1e-9 * info[i];
++    const u = solve(N, b);
++    return u ? { nodes: nodes, y: u.map((v, i) => v * sc[i]) } : null;
+   }
+   const lineForward = (nodes, y, d) => abelRow(d, nodes).reduce((s, a, i) => s + a * y[i], 0);
+   const yAt = (nodes, y, r) => { const pts = nodes.map((x, i) => [x, y[i]]); return interp(pts, r); };

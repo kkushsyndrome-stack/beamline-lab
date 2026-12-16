@@ -1,0 +1,29 @@
+# closure_after.mjs 2026-12-16T09:35:32.956Z node v24.19.0 boundIncoh {"boundIncoh":true}
+# format: recovered g / consensus; 20 seeds: mean+-sd over seeds
+# OLD nodes: 39 log-spaced 0.25-60 cm; NEW nodes: 0.25 0.5 0.75 1 1.25 1.5 1.75 2 2.5 3 3.5 4 4.5 5 5.5 6 6.5 7 7.5 8 9 10 11 12 13.5 15 16.5 18 20 23 27 32 38 45 52 60
+
+## i125: noise per bin from the 3e6 chunk spread scaled to 12e6 (min 8.60e-4, max 2.82e-2)
+  old noise-free: 0.5cm 0.9348  1cm 1.0000  2cm 1.0053  3cm 1.0048  5cm 1.0173  7cm 1.0023  10cm 1.0282
+  old 20 seeds  : 0.5cm 0.9343+-0.0014  1cm 1.0000+-0.0000  2cm 1.0054+-0.0023  3cm 1.0048+-0.0020  5cm 1.0167+-0.0010  7cm 1.0023+-0.0029  10cm 1.0280+-0.0019
+  new noise-free: 0.5cm 1.0002  1cm 1.0000  2cm 0.9997  3cm 0.9996  5cm 1.0011  7cm 1.0020  10cm 1.0002
+  new 20 seeds  : 0.5cm 1.0001+-0.0018  1cm 1.0000+-0.0000  2cm 0.9997+-0.0028  3cm 1.0002+-0.0023  5cm 1.0008+-0.0018  7cm 1.0026+-0.0026  10cm 1.0006+-0.0024
+  new, pre-registered limit (noise-free within 0.5 % at 2, 3, 10 cm): worst 0.04 % -> PASS
+
+## pd103: noise per bin from the 3e6 chunk spread scaled to 12e6 (min 7.79e-4, max 1.40e-1)
+  old noise-free: 0.5cm 0.9235  1cm 1.0000  2cm 1.0132  3cm 1.0119  5cm 1.0382  7cm 1.0066  10cm 0.7936
+  old 20 seeds  : 0.5cm 0.9231+-0.0011  1cm 1.0000+-0.0000  2cm 1.0135+-0.0021  3cm 1.0119+-0.0024  5cm 1.0372+-0.0021  7cm 1.0066+-0.0067  10cm 0.7910+-0.0171
+  new noise-free: 0.5cm 1.0002  1cm 1.0000  2cm 0.9999  3cm 0.9996  5cm 0.9998  7cm 1.0130  10cm 0.9972
+  new 20 seeds  : 0.5cm 1.0001+-0.0014  1cm 1.0000+-0.0000  2cm 1.0001+-0.0021  3cm 1.0004+-0.0026  5cm 0.9991+-0.0027  7cm 1.0136+-0.0047  10cm 0.9980+-0.0069
+  new, pre-registered limit (noise-free within 0.5 % at 2, 3, 10 cm): worst 0.28 % -> PASS
+
+# closure limit of pre-registration 3: PASS for both nuclides
+
+## supplementary: module convention y = g_P (D_point = g_P / r^2); same noise, seeds, sig and floor
+  i125 old noise-free: 0.5cm 1.0020  1cm 1.0000  2cm 0.9992  3cm 1.0034  5cm 1.0068  7cm 1.0067  10cm 1.0247
+  i125 old 20 seeds  : 0.5cm 1.0002+-0.0039  1cm 1.0000+-0.0000  2cm 0.9990+-0.0025  3cm 1.0033+-0.0022  5cm 1.0060+-0.0014  7cm 1.0068+-0.0035  10cm 1.0244+-0.0024
+  i125 new noise-free: 0.5cm 1.0003  1cm 1.0000  2cm 0.9998  3cm 0.9998  5cm 1.0005  7cm 1.0014  10cm 1.0006
+  i125 new 20 seeds  : 0.5cm 0.9991+-0.0036  1cm 1.0000+-0.0000  2cm 0.9996+-0.0047  3cm 1.0001+-0.0039  5cm 0.9998+-0.0021  7cm 1.0019+-0.0039  10cm 1.0010+-0.0033
+  pd103 old noise-free: 0.5cm 1.0052  1cm 1.0000  2cm 1.0039  3cm 1.0072  5cm 1.0178  7cm 1.0233  10cm 1.0512
+  pd103 old 20 seeds  : 0.5cm 1.0041+-0.0024  1cm 1.0000+-0.0000  2cm 1.0039+-0.0021  3cm 1.0072+-0.0025  5cm 1.0164+-0.0022  7cm 1.0235+-0.0072  10cm 1.0516+-0.0093
+  pd103 new noise-free: 0.5cm 1.0003  1cm 1.0000  2cm 1.0002  3cm 1.0009  5cm 1.0000  7cm 1.0111  10cm 1.0011
+  pd103 new 20 seeds  : 0.5cm 0.9996+-0.0025  1cm 1.0000+-0.0000  2cm 1.0000+-0.0032  3cm 1.0013+-0.0039  5cm 0.9989+-0.0029  7cm 1.0116+-0.0057  10cm 1.0016+-0.0130
