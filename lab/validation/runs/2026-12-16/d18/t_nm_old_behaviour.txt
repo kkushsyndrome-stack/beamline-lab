@@ -1,0 +1,3 @@
+FAIL  sphere MC (D-18): thin sphere at 30 keV, energy absorbed per interacting photon is the first-collision transfer share (coherent deposits nothing)  [got 0.50240, want 0.37334964161573614 ± 0.02]
+FAIL  sphere MC (D-18): the share of first interactions that are coherent is the engine's coherent share at 30 keV  [got NaN, want 0.1243819996535986 ± 0.012409367025896782]
+230 of 232 checks passed, 2 FAILED

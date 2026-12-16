@@ -353,3 +353,11 @@ Full tier: 100 of 102 passed (`lab/validation/runs/2026-12-15/run_tests_full.txt
 - **Files changed:** `lab/src/mods/brachy_data.js`, `lab/src/mods/brachy.js`, `lab/src/mods/about.js`, `lab/validation/benchmarks.json`, `docs/PROJECT_EXCELLENCE.md`, new `lab/validation/runs/2026-12-15/d19/` (notes, compare, patch, run files). No test file changed. `node build.mjs`, `run_tests.mjs brachy` (4 of 4) and `t_about.mjs` pass.
 
 Full tier: 102 of 102 passed (`lab/validation/runs/2026-12-15/d19/run_tests_full.txt`, started 07:28 UTC, about 25 minutes).
+
+## Handover (16 December 2026, D-18, for 3.0.1)
+
+- **D-18 closed.** `NM.sphereAF` in `lab/src/mods/a_nm.js` (the water-sphere photon walk behind the nuclear-medicine absorbed fractions and S values) now treats a coherent event as the engine does since D-03: a new direction from the engine's coherent data (element from the cumulative shares, Thomson inside that element's forward cone, no form factors), no energy deposited, and the photon continues. In a thin sphere at 30 keV the energy absorbed per interacting photon is 0.3752 against the engine's first-collision transfer share 0.3733 (before 0.5024). Two new checks in `t_nm.mjs` fail on the old walk.
+- **Moved.** Photon absorbed fractions fall, most at low energy and in large spheres (112.9 keV: 30 mL 0.0424 to 0.0357, R 20 cm 0.4529 to 0.4000). S values move by under 0.1 % (Lu-177 30 mL 2.5679 to 2.5663; I-131 30 mL 3.7497 to 3.7481 mGy per MBq h). No test expected value changed; the lesion example text reads S 2.56 (was 2.57). Every number: `lab/validation/runs/2026-12-16/d18/NOTES.md`.
+- **Reference.** The module cites no published absorbed-fraction reference. Against the NIST mu_en/mu of water (thin-sphere limit) the walk moves from 1.20 to 0.90 at 30 keV, 1.09 to 0.93 at 112.9 keV and 1.025 to 0.994 at 208.4 keV. The shortfall below about 150 keV is D-16 (free-electron Compton), not touched.
+- **Texts.** The sphere page's method note names coherent scattering; the collimator page no longer says the engine has no Rayleigh scattering. About > Limits does not mention this walk and is unchanged.
+- **Open:** D-03 residual at 14.7 MeV; D-16; D-17 (no sourced reference); D-19.
