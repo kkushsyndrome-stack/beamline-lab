@@ -80,17 +80,39 @@ for (let i = 1; i < 10; i++) app.click('#linac-stage-' + i);
 ok(st().steps.every(Boolean) && st().done !== false, 'all ten stages in order tick all three steps', JSON.stringify(st().steps));
 ok(BL.missions.state('linac-tour').stars >= 2, 'and give the stars for the stages and the order', String(BL.missions.state('linac-tour').stars));
 
-// ---- the tank: the same fault on every first run, a different one the next time the page opens
-BL.store.reset(); BL.missions.reset();
-app.visit('tank-fault'); app.pump(3);
-const f1 = BL.tank.state.fault && BL.tank.state.fault.id;
+// ---- the tank's find-the-fault order: it differs between trainees, stays the same for one trainee, and repeats with a fixed seed
+// A record keeps a random offset (fo, 0 to 15, no personal data) chosen on first use and a count of openings (fn); the fault seed is (fo + 5 fn) mod 16.
+const faultOf = rec => { BL.store.reset(); BL.missions.reset(); if (rec) BL.store.set('tank', rec); app.visit('home'); app.visit('tank-fault'); app.pump(3); return BL.tank.state.fault && BL.tank.state.fault.id; };
+const order16 = fo => Array.from({ length: 16 }, (_, k) => BL.tank.faultSeed(fo, k));
+ok(typeof BL.tank.faultSeed === 'function', 'the fault seed is a pure function of the record offset and the count');
+ok(order16(3).join() === order16(3).join(), 'the same seed gives the same order');
+ok(order16(3).join() !== order16(9).join() && order16(3)[0] !== order16(9)[0], 'two seeds give different orders', order16(3).slice(0, 4) + ' / ' + order16(9).slice(0, 4));
+ok(new Set(order16(5)).size === 16, 'one seed visits all 16 faults before repeating');
+ok(BL.tank.faultSeed(3, 2) === (2 * 5 + 3) % 16, 'seed 3 is the rotation the program used before this change');
+// a fixed seed in the record: the same fault each time, and the next visit another
+const f1 = faultOf({ fo: 3, fn: 0 });
+BL.store.set('tank', { fo: 3, fn: 0 }); app.visit('home'); app.visit('tank-fault'); app.pump(3);
+const f1b = BL.tank.state.fault && BL.tank.state.fault.id;
 app.visit('home'); app.visit('tank-fault'); app.pump(3);
 const f2 = BL.tank.state.fault && BL.tank.state.fault.id;
-BL.store.reset(); BL.missions.reset();
-app.visit('home'); app.visit('tank-fault'); app.pump(3);
-const f3 = BL.tank.state.fault && BL.tank.state.fault.id;
-ok(f1 && f1 === f3, 'a first run opens the same fault each time', f1 + ' / ' + f3);
+ok(f1 && f1 === f1b, 'a record with a fixed seed opens the same first fault each time', f1 + ' / ' + f1b);
 ok(f2 && f2 !== f1, 'the next visit opens another fault', f1 + ' then ' + f2);
+ok(BL.store.get('tank', {}).fo === 3, 'a stored offset is never changed by visits');
+// an older record (a count, no offset) keeps the rotation it had: the offset 3
+const fOld = faultOf({ fn: 2 }), fNew = faultOf({ fo: 3, fn: 2 });
+ok(fOld && fOld === fNew, 'an older record without an offset keeps its rotation', fOld + ' / ' + fNew);
+ok(BL.store.get('tank', {}).fo === 3, 'and the offset 3 is written into it');
+// fresh records pick their own offset: they differ between trainees, and each stays the same for its trainee
+const firsts = new Set(); let stable = true, inRange = true;
+for (let i = 0; i < 14; i++) {
+  firsts.add(faultOf(null));
+  const fo = BL.store.get('tank', {}).fo; if (!(Number.isInteger(fo) && fo >= 0 && fo <= 15)) inRange = false;
+  app.visit('home'); app.visit('tank-fault'); app.pump(3);
+  if (BL.store.get('tank', {}).fo !== fo) stable = false;
+}
+ok(inRange, 'a fresh record stores an offset from 0 to 15');
+ok(stable, 'and keeps it for the next visit');
+ok(firsts.size > 1, 'fresh records do not all open the same first fault', firsts.size + ' different first faults in 14 records');
 
 // ---- the monitor-unit page: Start never discards kept data, even when it did not build a data book
 BL.store.reset(); BL.missions.reset();

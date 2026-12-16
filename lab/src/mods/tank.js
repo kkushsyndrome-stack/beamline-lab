@@ -393,7 +393,7 @@
 
   // ---------------------------------------------------------------- the pure interface
   BL.tank = {
-    DET: DET, DET_LIST: DET_LIST, FAULTS: FAULTS, DEF: DEF, rng: rng, kernel: kernel, epomShift: epomShift, effective: effective, plan: plan, scan: scan, analyse: analyse, swAir: swAir, ionToDose: ionToDose,
+    DET: DET, DET_LIST: DET_LIST, FAULTS: FAULTS, faultSeed: faultSeed, DEF: DEF, rng: rng, kernel: kernel, epomShift: epomShift, effective: effective, plan: plan, scan: scan, analyse: analyse, swAir: swAir, ionToDose: ionToDose,
     lin: lin, peakOf: peakOf, volumeDose: volumeDose, machine: machine, state: { cfg: Object.assign({}, DEF), running: false, done: false, last: null, log: [], fault: null },
   };
 
@@ -622,14 +622,19 @@
     },
   };
   function stopAnim() { if (ui && ui.raf) { cancelAnimationFrame(ui.raf); ui.raf = 0; } }
-  const saveCfg = () => { const c = Object.assign({}, S.cfg); delete c.hidden; const old = BL.store.get('tank', null) || {}; BL.store.set('tank', { cfg: c, truth: S.showTruth, fn: old.fn | 0 }); };
-  // The fault a "Find the fault" page opens with follows a count kept with the page's settings (the 8 faults come round in a fixed order, each with either sign, a
-  // different one each time the page is opened), not a chance draw: a fault changes some controls (the detector, the scan type, the field), so a
-  // draw made the set-up after Start differ from run to run, and a mission test could not tell that from a set-up that was not put back.
+  const saveCfg = () => { const c = Object.assign({}, S.cfg); delete c.hidden; const old = BL.store.get('tank', null) || {}; BL.store.set('tank', Object.assign({}, old, { cfg: c, truth: S.showTruth, fn: old.fn | 0 })); };
+  // The fault a "Find the fault" page opens with follows a fixed rotation, not a chance draw at each opening: a fault changes some controls (the
+  // detector, the scan type, the field), so a draw made the set-up after Start differ from run to run, and a mission test could not tell that from a
+  // set-up that was not put back. The rotation is (fo + 5 fn) mod 16: fn counts the openings and is kept with the page's settings; fo is an offset
+  // from 0 to 15, drawn once for each saved record on first use (no personal data), so trainees meet the faults in different orders while each
+  // trainee's order is the same every time. A test sets fo in the record to fix the order. A record with a count but no offset (made before the
+  // offset existed) takes 3, the start of the rotation it was using, so it carries on as before.
+  function faultSeed(fo, n) { return ((fo | 0) + (n | 0) * 5 + 160) % 16; }
   function nextFaultSeed() {
     const old = BL.store.get('tank', null) || {}, n = old.fn | 0;
-    try { BL.store.set('tank', Object.assign({}, old, { fn: n + 1 })); } catch (e) { /* storage may be unavailable */ }
-    return (n * 5 + 3) % 16;
+    const fo = Number.isInteger(old.fo) && old.fo >= 0 && old.fo <= 15 ? old.fo : (n > 0 ? 3 : Math.floor(Math.random() * 16));
+    try { BL.store.set('tank', Object.assign({}, old, { fn: n + 1, fo: fo })); } catch (e) { /* storage may be unavailable */ }
+    return faultSeed(fo, n);
   }
 
   function loadPreset(p) {

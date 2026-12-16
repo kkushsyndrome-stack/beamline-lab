@@ -66,9 +66,11 @@ async function settle(app, section, short) {
   }
 }
 
+// The tank's find-the-fault page opens a fault from a rotation whose start is drawn once for each saved record (tank.js, faultSeed): a first run here
+// sets that start, so the reference run and the disturbed run open the same fault.
 function firstRun(app) {
   const BL = app.BL;
-  try { app.visit('home'); BL.missions.stop(); BL.store.reset(); BL.missions.reset(); BL.setRole(undefined, true); app.visit('home'); } catch (e) { /* a first run has nothing saved */ }
+  try { app.visit('home'); BL.missions.stop(); BL.store.reset(); BL.missions.reset(); BL.store.set('tank', { fo: 3, fn: 0 }); BL.setRole(undefined, true); app.visit('home'); } catch (e) { /* a first run has nothing saved */ }
   app.errors.length = 0;
 }
 
