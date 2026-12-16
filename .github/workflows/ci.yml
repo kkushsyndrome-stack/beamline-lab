@@ -38,7 +38,7 @@ jobs:
       - name: Question bank
         run: node tools/check_bank.mjs
       - name: Every section test, bank check and smoke test (strict cross-links)
-        run: node tools/run_tests.mjs --strict
+        run: node tools/run_tests.mjs --no-build --strict
       - name: Page checksums
         run: sha256sum beamline-lab.html Beamline-Lab-desktop.html preview.html | tee page-sha256.txt
       - uses: actions/upload-artifact@v7
