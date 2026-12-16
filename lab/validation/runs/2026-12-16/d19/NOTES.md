@@ -84,3 +84,44 @@ Written before running. These are diagnostics; the D-19 gate itself is not rerun
   `gFromChunks` does, and g read at the G_RADII. No direction is predicted. If the inversion is unbiased, the result
   reproduces the consensus within 2 s.e. out to 10 cm for both sources; a departure at 10 cm alone would point to a
   tail artefact of the inversion.
+
+## Results of pre-registration 2
+Script `checks.mjs`, output `checks.txt` (boundIncoh on, 12e6 histories for P and H, 8 chunks, default nx 200, h 0.2 cm, dmax 18). Entries are g / consensus (TG-43U1 point-source column), with the standard error / consensus in brackets. Baseline is `d16/gen_on.json`.
+
+Sanity check of the script's copy of lineJob/mcRadial with no air change (3e6 histories, against `gen_on.json`): the largest difference over all radii was 2.3 combined s.e. for I-125 (at 0.75 cm; next 1.7 at 5 cm) and 1.7 for Pd-103. All other radii were within 1.1 s.e. Not every radius is within 2 s.e. (one is at 2.3).
+
+| Source and run | 2 cm | 3 cm | 5 cm | 10 cm |
+|---|---|---|---|---|
+| I-125 baseline | 1.025 (0.002) | 1.052 (0.003) | 1.063 (0.003) | 1.087 (0.004) |
+| I-125 P (air beyond 15 cm) | 1.024 (0.004) | 1.050 (0.003) | 1.062 (0.005) | 1.075 (0.005) |
+| Pd-103 baseline | 1.008 (0.003) | 1.014 (0.003) | 0.998 (0.006) | 0.753 (0.016) |
+| Pd-103 P (air beyond 15 cm) | 1.007 (0.003) | 1.010 (0.003) | 0.996 (0.005) | 0.760 (0.006) |
+| Pd-103 H (lines at or below 30 keV only) | 1.005 (0.001) | 1.007 (0.003) | 0.980 (0.002) | 0.614 (0.005) |
+
+**P.** I-125 g(10 cm) fell by 1.1 % (1.087 to 1.075), not by about 2 to 6 %. Pd-103 g(10 cm) did not fall (0.753 to 0.760, within the baseline s.e. of 0.016), so the deficit did not deepen. Prediction: "g(10 cm) falls for both sources, for I-125 by about 2 to 6 %. For Pd-103 the deficit deepens." It did not hold.
+
+**H.** Pd-103 g(10 cm) fell by 18 % (0.753 to 0.614), not by about 5 to 10 %; g(5 cm) changed by 1.8 % (0.998 to 0.980). Prediction: "Pd-103 g(10 cm) falls by about 5 to 10 %, with little change at 5 cm." The size of the fall at 10 cm did not hold; the 5 cm part held.
+
+**C.** Inversion closure (no Monte Carlo; forward push of consensus g_P/r^2 to the default line-source bins, inverted as gFromChunks does, g = y r^2 / y(1)). Noise per bin: the relative chunk spread of the 3e6 sanity run (8 chunks) scaled by sqrt(3/12) to 12e6, 20 seeds. Recovered / consensus:
+
+| Source | 2 cm | 3 cm | 5 cm | 10 cm |
+|---|---|---|---|---|
+| I-125 noise-free | 1.005 | 1.005 | 1.017 | 1.028 |
+| I-125 mean ± sd, 20 seeds | 1.005 ± 0.002 | 1.005 ± 0.002 | 1.017 ± 0.001 | 1.028 ± 0.002 |
+| Pd-103 noise-free | 1.013 | 1.012 | 1.038 | 0.794 |
+| Pd-103 mean ± sd, 20 seeds | 1.014 ± 0.002 | 1.012 ± 0.002 | 1.037 ± 0.002 | 0.791 ± 0.017 |
+
+Prediction: "If the inversion is unbiased, the result reproduces the consensus within 2 s.e. out to 10 cm for both sources; a departure at 10 cm alone would point to a tail artefact of the inversion." The inversion did not reproduce the consensus within 2 s.e. (the noise-free departure is 2.8 % for I-125 and 20.6 % for Pd-103 at 10 cm, many times the seed spread), and for Pd-103 the departure is also present at 4 and 5 cm (1.021, 1.038), so it is not at 10 cm alone.
+
+## What the three checks show (coordinator's reading, after the results above)
+- The inversion is not neutral. Fed the exact consensus with no noise, it returns Pd-103 at 0.794 of the consensus at
+  10 cm and 1.038 at 5 cm, and I-125 at 1.005 at 2 to 3 cm and 1.028 at 10 cm. So most of the Pd-103 deficit at 10 cm
+  (measured 0.753) is an artefact of the line-source inversion on a steeply falling function, not physics. That is a
+  likely cause of the Pd-103 tail, and it should be fixed in `invertLine` / `gFromChunks` (the smoothing or the node
+  range) before any Pd-103 table is judged.
+- For I-125 the inversion accounts for about +0.5 % at 2 to 3 cm and +3 % at 10 cm. Phantom size accounts for about
+  +1 % at 10 cm and nothing at 3 cm. The I-125 excess at 3 cm (+5.2 %) remains. The not-like-for-like source (bare lines
+  against the 6711 with Ag K x-rays) is still a plausible contributor, untested without the seed's emergent spectrum.
+- Pd-103's lines above 30 keV carry 18 % of g at 10 cm; they are in the TG-43U1 nuclide table and stay.
+- D-19 stays open. Next steps: fix the inversion bias (no new data needed), then rerun the D-19 gate with the D-16 option
+  on; for I-125, the 6711's emergent spectrum would be new data (ask first).
