@@ -6,7 +6,7 @@ using System.Reflection;
 static class Common
 {
     public const string AppName = "Beamline Lab";
-    public const string Version = "3.0";
+    public const string Version = "3.0.1";
     // Both copyright holders, in the order of AUTHORS.md; the Settings > Apps entry shows this as the publisher.
     public const string Publisher = "Marchant Van der Walt and Ariadne Brodmann";
 

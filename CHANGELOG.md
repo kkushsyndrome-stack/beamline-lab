@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.0.1 (2026-12-16)
+
+Physics
+- Nuclear medicine (D-18, closed): the water-sphere photon walk no longer books coherent scattering as absorbed. A
+  coherent event now changes the photon's direction and deposits nothing, using the engine's coherent data and angular
+  sampling. Energy absorbed per interacting photon in a thin sphere at 30 keV falls from 0.5024 to 0.3752 (the
+  engine's own value is 0.3733). Absorbed fractions in 30 mL: 0.0424 to 0.0357 at 112.9 keV and 0.0437 to 0.0423 at
+  208.4 keV. S values in 30 mL (mGy per MBq h): Lu-177 2.5679 to 2.5663 and I-131 3.7497 to 3.7481; the lesion
+  example moves from 19.724 to 19.716 Gy. Every moved number is in validation/runs/2026-12-16/d18/NOTES.md; no
+  expected test value changed.
+- Open (D-16): with coherent scattering no longer counted, the free-electron Compton treatment at low energy shows in
+  this walk: thin-sphere absorption is 0.84 to 0.96 of what the NIST energy-absorption coefficients imply at 60 to
+  140 keV.
+
+Tests and build
+- The test runner builds the page before testing; `--no-build` skips that, and continuous integration, which builds
+  first, passes it.
+- The worked-problem number test skips its comparison with the earlier question bank when that commit is not in the
+  checkout. Continuous integration checks out a single commit, and the 3.0 check failed there for this reason alone.
+
 ## 3.0 (2026-12-16)
 
 The calm interface

@@ -13,7 +13,7 @@ For users and educators: [docs/USER_GUIDE.md](docs/USER_GUIDE.md) and
 
 ## Install on Windows
 
-Run `BeamlineLab-Setup-3.0.exe` (build it as below). Setup shows the licence for information, installs for the current Windows user
+Run `BeamlineLab-Setup-3.0.1.exe` (build it as below). Setup shows the licence for information, installs for the current Windows user
 without administrator rights, adds Start menu and desktop shortcuts, and appears in Settings > Apps for removal.
 Beamline Lab opens in its own window (Microsoft Edge app mode) and keeps the trainee's progress in its own profile;
 on a computer without Edge it opens in the default browser.
@@ -39,7 +39,7 @@ cd lab
 powershell -NoProfile -ExecutionPolicy Bypass -File installer\make-installer.ps1
 ```
 
-It writes `lab/dist/BeamlineLab-Setup-3.0.exe` and prints its SHA-256.
+It writes `lab/dist/BeamlineLab-Setup-3.0.1.exe` and prints its SHA-256.
 
 ## Layout
 

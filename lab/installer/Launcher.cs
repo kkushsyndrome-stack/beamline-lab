@@ -13,8 +13,8 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Beamline Lab")]
 [assembly: AssemblyCompany("Marchant Van der Walt and Ariadne Brodmann")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Marchant Van der Walt and Ariadne Brodmann.")]
-[assembly: AssemblyVersion("3.0.0.0")]
-[assembly: AssemblyFileVersion("3.0.0.0")]
+[assembly: AssemblyVersion("3.0.1.0")]
+[assembly: AssemblyFileVersion("3.0.1.0")]
 
 static class Launcher
 {
