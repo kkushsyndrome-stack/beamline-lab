@@ -71,11 +71,17 @@ function faults(item) {
 
 // ---------- the bank ----------
 const git = f => execFileSync('git', ['show', BASE_REF + ':lab/bank/' + f], { cwd: lab, encoding: 'utf8', maxBuffer: 1 << 28 });
+// The comparison with the base commit needs the project's git history. A shallow clone (as continuous integration
+// makes) or a copy without git has no base commit, so there the comparison is skipped and the test says so; every
+// other check still runs.
+let haveBase = true;
+try { execFileSync('git', ['cat-file', '-e', BASE_REF + '^{commit}'], { cwd: lab, stdio: 'ignore' }); } catch (e) { haveBase = false; }
+if (!haveBase) console.log('the base commit ' + BASE_REF.slice(0, 7) + ' is not in this checkout (a shallow clone, or no git), so the comparison with it is skipped');
 let wpCount = 0, withNum = 0, withNone = 0, compared = 0;
 for (const f of readdirSync(bankDir).filter(x => x.endsWith('.json')).sort()) {
   const now = JSON.parse(readFileSync(join(bankDir, f), 'utf8'));
   let was = null;
-  try { was = JSON.parse(git(f)); } catch (e) { ok(false, 'base', f + ': not readable at ' + BASE_REF + ' (' + String(e.message).split('\n')[0] + ')'); }
+  if (haveBase) { try { was = JSON.parse(git(f)); } catch (e) { ok(false, 'base', f + ': not readable at ' + BASE_REF + ' (' + String(e.message).split('\n')[0] + ')'); } }
   const byId = new Map((was || []).map(q => [q.id, q]));
   if (was) ok(was.length === now.length, 'other fields', f + ': the number of items changed (' + was.length + ' before, ' + now.length + ' now)');
   for (const q of now) {
