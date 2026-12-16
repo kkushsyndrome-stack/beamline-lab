@@ -1,0 +1,118 @@
+pass check_bank                 0 s    q_mrphys.json                36  11.1% (4)       chance 20.1%          7  85.7% (6) |   q_special.json               68  17.6% (12)      chance 19.1%         20  85.0% (17) |   ALL FILES                  1427  48.6% (6
+pass smoke                     49 s  cross-links: strict (a broken link fails the smoke test) | smoke ok. 142 files, 789 of 789 pages opened, 121 modules, 172 tutorials, 2033 questions.
+pass t_about.mjs               23 s  ok   file size under 150 KB  76 KB |  | all passed
+pass t_accel.mjs               15 s  ok   no forbidden words (AI, language model, emoji-like characters) |  | all checks passed
+pass t_beams.mjs                1 s  passed: 454 checks
+pass t_beamview.mjs             2 s  all 325 checks passed (13 models)
+pass t_bench_inspection.mjs    11 s  Requested increment, overshoot, frozen completion, source restart, stop and geometry reset passed.
+pass t_bench_tut.mjs           29 s  ok    step 2: TPR20,10 is 0.669 within 0.015 (0.6640) | ok    steps 3 and 4 are open questions with model answers | 7 checks, 0 failed
+pass t_bench.mjs                7 s  ok    the linear scale button works | ok    twelve scenes open without errors | 46 checks, 0 failed
+pass t_benchmarks.mjs           0 s  ok   no network calls | ok   leaving destroys the chart without errors | all checks passed
+pass t_brachy_gen.mjs           0 s  {}
+pass t_brachy.mjs              52 s  ok    page logged no errors  [0 ] |  | 106 of 106 checks passed
+pass t_calm2_a11y.mjs          10 s  ok: all 124 checks
+pass t_calm2_canvas.mjs        82 s  ok   27 other visible canvases have no name (allowed: 27) |  | all checks passed
+pass t_calm2_lessons.mjs        5 s  ok    the Next block comes after the lesson text, not inside it |  | all 19 checks passed
+pass t_calm2_search.mjs         4 s  ok    the built page tolerates one typing error |  | all 59 checks passed
+pass t_calm2_swap.mjs           2 s  ok: all 40 checks
+pass t_chamber.mjs             30 s  ok    the result callout is shown | ok    six challenges open without errors ([]) | 47 checks, 0 failed
+pass t_ct.mjs                 122 s  PASS measured curve returns the cortical-bone red within 0.08  [HU 1448 red 1.778 true 1.781] | PASS no page errors  [[]] | elapsed 122.0 s; failures 0
+pass t_curricula_dimp.mjs       0 s  ok    dimp_abr: plan cites every item and only defined items | ok    dimp_aapm: plan cites every item and only defined items | ok    ROMP curricula still present; dimp roles set
+pass t_detectors.mjs            1 s  ok    no errors were logged by the views  [] |  | all 63 checks passed
+pass t_dosimetry.mjs            1 s  ok    switching back gives the simulated bunker | ok    the beam picker lists the named machines and the notice is on the page | all checks passed
+pass t_geom.mjs                27 s  pages: 24 opened in 4 views | scene from the Farmer slice: grid 275 x 146 x 0.05, 45 ops | 1716 checks, 0 failed
+pass t_gl.mjs                 214 s        views colour check, the CT scanner room, basic path: data patches largest difference 0/255; unmarked control differs by 1/255 |       planning view data pixels, default against 8-bit path: largest difference 1/255 
+pass t_hpdose.mjs               8 s  PASS  every numeric tutorial answer is reproduced by the page’s own functions within its tolerance   21 answers | PASS  the tiles show the numbers the tutorials ask for   248 0.101 1.7 | all checks passed
+pass t_hpfield.mjs             19 s  ok    the runner opens hpfieldspec |  | all 320 checks passed
+pass t_imaging.mjs              1 s  ok    Leaving the page leaves no error |  | all checks passed
+pass t_import.mjs               3 s  --- Uncertainty and statistics: own data | --- Detector lab: own data | 180 checks, 0 failures
+pass t_instrument_sources.mjs   1 s  PASS contribution uses same superposition, absolute tolerance 1e-12 cGy: 74.96870046201131 cGy; sum of contributions 74.96870046201131 | PASS no runtime errors through teardown: [] | 18/18 instrument interaction checks p
+pass t_iq.mjs                  11 s  ok    at least twenty numeric questions are checked against the page   27 |  | 223 of 223 checks passed in 10.6 s
+pass t_kv.mjs                   7 s  ok    the quality picker is grouped | ok    the headline tiles are on every page | all kilovoltage checks passed
+pass t_learn_truth.mjs          0 s  
+pass t_learn.mjs                1 s  ok    plan has 59 modules | ok    every id in the data file is in the plan | all learn checks passed
+pass t_linac.mjs                0 s  ok   BL.headScene is still available | ok   leaving raises no error | all checks passed
+pass t_machines_view.mjs        2 s  all ok: 1540 checks
+pass t_machines.mjs             1 s   | check rows of the named beams: 281 in the pass test (6 of them typical or second-hand), 79 shown for information, 0 outside their tolerance | passed: 1147 checks
+pass t_missions.mjs             1 s  all 146 checks passed
+pass t_mlc.mjs                  6 s  info  collimator readouts: Dosimetric leaf gap0.4mmBlocked, between leaves1.60%Arc zone of the end2.3mmLeaf-travel MU per cm33.33MU/cmThe offset between the two lines is the DLG: 0.4 mm. At zero gap the leaves still pass
+pass t_mlcown.mjs               6 s  ok    upgmlcgamma: route mlc-owngamma opens | ok    upgmlcfluence: route mlc-ownfluence opens | all checks passed
+pass t_motion.mjs              29 s  ok    fractions row: from 5 fractions it falls well below the simulation for large random error | ok    page text does not claim the fractions row errs on the safe side | ALL CHECKS PASSED
+pass t_mrl_tank_small_workbench.mjs   5 s  PASS small scan plane updates  | PASS centring updates stage reading  | PASS no runtime errors []
+pass t_mrl.mjs                 46 s  ok   the dose at the re-entry face falls with the field   ratio 0.453 | ok   the reference band is almost unchanged by the field (within 5%) | all checks passed
+pass t_mrphys_engine.mjs        1 s  ok    noise-only magnitude mean is 1.2533 sigma within sampling error  [1.25613 (4 SE = 0.00586)] | ok    noise-only magnitude SD is 0.6551 sigma within sampling error  [0.65694 (4 SE = 0.00439)] | engine tests ok: 82 pa
+pass t_mrphys_p1.mjs            2 s  ok    and four averages agree with it (2) |  | 191 passed, 0 failed
+pass t_mrphys_p2.mjs            3 s  ok    leaving the phase page before or after its object is built raises no errors | ok    opening every set-up and leaving at once, with work still running, raises no errors | p2 tests ok: 178 passed, 0 failed.
+pass t_mrphys_p3.mjs            6 s  ok    opening and leaving the set-ups three times in a row raises no errors |  | 141 checks passed, 0 failed
+pass t_mrphys_p4.mjs            1 s  ok    the diffusion page is gone after leaving it |  | 235 checks passed, 0 failed.
+pass t_mrphys_p5.mjs           19 s  ok    nothing in the file says how it was written |  | 203 checks passed, 0 failed.
+pass t_mrphys_shell.mjs         1 s  ok    every route of the lab opens and closes without errors | ok    all 7 routes rendered a page  [7 of 7] | shell tests ok: 69 passed, 0 failed.
+pass t_mrphys_spins.mjs         6 s  ok    leaving while playing stops the animation (no page left to draw)  [frames drawn before leaving 7] | ok    no errors were thrown or logged during the whole test  [0 errors, 0 logged] | spins tests ok: 60 passed, 0 f
+pass t_mrphys_tut.mjs           3 s  400 checks passed, 0 failed. | Checked: nine practicals registered with valid modules; 64 numeric questions recomputed through the lab; page reads skipped (use --pages); every go target resolved. | Elapsed 3.2 s.
+pass t_mucalc.mjs               1 s  ok   the data book page shows the loaded tables | ok   Clear my data removes them | all checks passed
+pass t_nm.mjs                  15 s  ok    no console errors in the whole run |  | 236 of 236 checks passed.
+pass t_own_data.mjs             1 s  ok    Clear my data removes the curves | ok    no errors collected   []  | all 33 checks passed
+pass t_particles.mjs           19 s  ok    leaving the page raises no error |  | all 91 checks passed
+pass t_plan.mjs                 2 s  ok    no errors raised by the plan pages |  | 131 of 131 checks passed
+pass t_qa.mjs                   1 s  ok    beam sub-test output opens | ok    QA day: feedback appears after finishing | all 94 checks passed
+pass t_quiz.mjs                 4 s  drills ok: 78 generators |  | 291 checks, 0 failed
+pass t_radbio.mjs               1 s  ok    unknown argument opens the saved tab |  | all 130 checks passed
+pass t_release.mjs              0 s  ok   Beamline-Lab-desktop.html loads nothing from the network  13.97 MB, self-contained | note no lab/dist/SHA256SUMS: release checksums not checked (the release step writes it) | all release checks passed
+pass t_roles.mjs                5 s  ok    no error was logged |  | all 100 checks passed
+pass t_scenes2.mjs             22 s  laminated          4 variant(s)    48646 histories/s  Protection: scatter and barriers | groups: Interfaces and heterogeneities; Electron beams in practice; Kilovoltage beams; Beam shaping and the machine; Detectors: per
+pass t_set1.mjs                 2 s  ok    depthgamma: 6 numeric answers, 6 reproduced | ok    no page errors overall | all 231 checks passed
+pass t_set2.mjs               181 s  ok    numeric answers of ptstopcal were reproduced |  | elapsed 181 s; all 319 checks passed
+pass t_set3.mjs                 3 s  ok    detchoose #4 Farmer score: computed 2, answer 2 +- 0.4 |  | all set-3 checks passed
+pass t_set5.mjs                 1 s  ok    rbserialparallel: 6 numeric answers, 6 reproduced | ok    no page errors overall | all 297 checks passed
+pass t_set6.mjs                16 s  ok    numeric asks checked: 98 (reproductions computed: 98) | ok    every reproduction belongs to a numeric ask | all 394 checks passed
+pass t_set7.mjs                93 s  ok    mlere: all 5 numeric answers reproduced (5 checked) | ok    mlchamber: all 4 numeric answers reproduced (4 checked) | all 309 checks passed
+pass t_set8.mjs                 1 s  ok    no errors were raised while driving the pages |  | 353 of 353 checks passed
+pass t_shielding.mjs            9 s  ok   Monte Carlo 6 MV steel 10 cm (9.909 % +- 0.68 %, 8 s): 0.09908528059246874 (expected 0.09851) | ok   tenth-value layer estimate for the same slab (9.9 cm first layer): 0.09765415392560974 (expected 0.097654153925609
+pass t_small_planes.mjs         0 s  PASS plotted inline profile uses fixed crossline offset  | PASS aria reports linked coordinates and detector width  | PASS no runtime errors []
+pass t_small.mjs                3 s  ok   Clear my data empties the page | ok   no page errors overall | all passed
+pass t_syllabus.mjs             4 s  ok    search has no tab of its own |  | all 70 checks passed
+pass t_tank_sw.mjs            289 s  e20 z/R50 1.1 z 9.13 s 1.1109 | e20 z/R50 1.2 z 9.96 s 1.1129 | e20 {"r50":8.3,"co":[0.9362,0.1449,0.0083],"maxres":0.0093}
+pass t_tank.mjs                50 s  PASS  picture at 800 px: all text is 11 CSS px or more, captions 12; backing store = width x pixel ratio   sizes 11, 12 px; backing 1600 x 1280 | PASS  picture at 1280 px: all text is 11 CSS px or more, captions 12; back
+pass t_tps.mjs                 15 s  ok    commissioning check runs: 41 of 41 tests pass | ok    with a changed setting the check also shows the commissioned model: 37 of 41 tests pass / Commissioned model: 41 of 41 | T_TPS passed: 122 checks
+pass t_tpscalc.mjs             24 s  PASS dvh: uniform dose ramp gives a straight cumulative histogram, D50 = 50, mean 49.95  [D50 50.00, V25 75.0%] |  | all checks passed
+pass t_tpsown.mjs               9 s  ok    tutorial step 3: readings within tolerance with a hard spectrum (5.0000 vs 5.0000, tol 1.5) | ok    tutorial step 3: gamma pass rate with a hard spectrum (42.857 vs 43.000, tol 10) | T_TPSOWN passed: 32 checks
+pass t_tpstut.mjs              18 s  ok    tpscommission.4.0: stored 12 (tol 5), computed 12.000 | ok    tpscommission.5.0: stored 4 (tol 3), computed 4.000 | T_TPSTUT passed: 148 checks
+pass t_ui.mjs                   1 s  all 273 checks passed
+pass t_uncert.mjs               5 s  ok    no console errors during the tour    |  | 217 passed, 0 failed
+pass t_upg_bsr.mjs              1 s  ok    bsrdvh: all 4 numeric answers were checked (4) | ok    bsrnucmed: all 5 numeric answers were checked (5) | all 135 checks passed
+pass t_upg_dos.mjs              1 s  ok    upgkvown answer 5 (dose rate at the surface): page value 3.962 against 3.96 +- 0.03 | ok    upgkvown: the room, N_K and corrected reading quoted are the example's | all 71 checks passed
+pass t_upg_img.mjs              3 s  PASS upgmotpdf opens and steps to the end without error  [[]] | PASS upgmotitv opens and steps to the end without error  [[]] | failures 0
+pass t_w1_beams.mjs            47 s  PASS  at five fractions it is closer   recipe 9.1 mm, simulated 9.4 mm | PASS  the population page says what the formula approximates and by how much it differs   for these settings it differs from the simulated margin b
+pass t_w1_clinical.mjs          1 s  ok   implant limits: the radial dose function and anisotropy are consensus values, not computed by this program | ok   implant page says the Pd-103 phi_an at 0.25 and 0.5 cm are italic (candidate-dataset) values in Table
+pass t_w1_content.mjs           1 s  PASS  the bank still has 2033 items and 0 problems |  | all checks passed
+pass t_w1_engine.mjs           11 s  ok   Bench limits: Rayleigh sizes, fixed cone and backscatter are stated |  | all checks passed
+pass t_w1_imaging.mjs           1 s  PASS emergency page: a shield and a wall in line (path 20 cm along the axis) follow the line sum  [0.0021549 mSv/h at 10 m] | PASS emergency page with no shield: unchanged (kerma rate times effConv) | all passed
+pass t_w1_missions.mjs        286 s  self-check: the synthetic always-met mission passes case a and is flagged in cases b-key, b-click, c-key, c-click and d |  | 137 clean, 0 with a known step-only gap, 0 failing  (137 missions, run time 286 s)
+pass t_w1_missions2.mjs        37 s  PASS spect: Hann cut-off 1 with 3,000,000 counts (about 94 % at 4.5 % noise) earns three stars  [{"done":true,"stars":3,"result":3,"steps":[1,2,3],"progress":1}] |  | all 33 checks passed
+pass t_w1_paint.mjs            72 s  note: canvases whose only drawing was a putImageData that is entirely black or transparent: 0 (none) |  | all checks passed
+pass t_w1_platform.mjs         13 s  ok   no installer file names one holder alone |  | all checks passed
+pass t_w1_record.mjs            2 s  ok    importing the older file restores its own data on this device |  | all 63 checks passed
+pass t_w1_worker.mjs           27 s  ok   stated uncertainty within 0.55 to 1.8 times the true spread  ratio 0.93 |  | all checks passed
+pass t_w2a_m1.mjs              51 s  PASS no page error was thrown  [[]] |  | all 90 checks passed
+pass t_w2a_m2a.mjs              2 s  ok    and leaves the keep switch on | ok    with nothing kept in the importer the keep switch goes off | 31 checks, 0 failed
+pass t_w2a_m2b.mjs              2 s  ok    mrl-edge: three tests bracketed after the restart complete it, ticking all three steps | ok    mrl-edge: choosing a test with the starting deviation of 1 brackets nothing   1 | all checks passed
+pass t_w2a_num.mjs              2 s  comparing every other field with the bank at 8d3c36f844e721f9a0f7dec95a6b6d21ec78946d (the commit current when this test was written; the coordinator sets it for stage 2) | 325 worked problems; 325 with entries, 0 with n
+pass t_w2a_papers.mjs           2 s  after, hp: hp-1 155 of 534; hp-2 73 of 218 |  | 128 checks, 0 failed
+pass t_w2a_record.mjs           2 s  ok    and carries the same plain first line and a CSV button |  | all 134 checks passed
+pass t_w2a_start.mjs          251 s  self-check: the synthetic section that keeps a setting across visits is flagged (1 control(s) not put back by Start: zkeep-in: 5 -> 7.5...) and the one that puts it back on Start passes |  | 127 clean, 0 with a known ste
+pass t_w2a_steps.mjs            0 s  pass  the missions page: its card says "1 of 3 steps taken" |  | all 27 checks passed
+pass t_w2accel.mjs              1 s  ok   page opens: accel-waveguide | ok   page opens: accel-rfsources | all checks passed
+pass t_w2geom.mjs               1 s  36 checks, 0 failed
+pass t_w2mrl.mjs                1 s  ok   stage canvas present | ok   no errors while visiting | all checks passed
+pass t_w2part.mjs               1 s  ok   tutorial w2ptown is registered with numeric questions and an open question | ok   its go-link is a particles preset | all checks passed
+pass t_w3s1.mjs                19 s  ok    no errors were logged while the pages ran    |  | all 219 checks passed
+pass t_w3s2.mjs                24 s  ok    mrl-radius: 1.8 MeV at 1.5 T is 5.0 mm ({"stars":3,"value":5.011902729796893,"unit":"mm","note":"1.8 MeV at 1.5 T"}) | ok    the QA page opens | all 234 checks passed
+pass t_w3s3.mjs                 8 s  ok    shielding: page tab names are short enough for one row at 1280 px   86 characters |  | all checks passed
+pass t_w3s4.mjs                 4 s  PASS imaging PVE: the recovery prediction answers  [The model: 0.86 for a sphere of 12 mm at] | PASS no errors or console errors  [[]] | all passed
+pass t_xray.mjs                 6 s  PASS own data: CTDI sample analysed  [true] | PASS own data: CTDI clear | done in 5.6 s; all passed
+pass test_engine.mjs           43 s  ok   all-coherent water: every photon leaves with its energy  escaped 2000 MeV of 2000 |  | all checks passed
+pass test_lab.mjs             403 s  ok   dose ratio water/air against the stopping-power ratio over the electron fluence  dose ratio 1.121 +- 0.017; restricted (30 keV) stopping-power ratio 1.130, unrestricted 1.128; the Spencer-Attix value for Co-60 is ab
+pass test_levels.mjs           86 s  ok   antimatter   **  cost   552 of  2500  0.26%   [1 round(s), 7.3 s each] |  | all levels sound (2 take more than 6 s a round here)
+
+115 of 115 passed
+exit 0

@@ -148,3 +148,6 @@ Not adopted. The option stays in the engine, off by default. With it off the eng
 6. The gates were applied as written. The "3.0" column showed the rerun (0.865), not the limit's 0.849. Now labelled.
 7. "The remaining excess is not in the shares nor the energy transfer" overclaimed. Reworded as above, and the 20 keV
    point was added as a diagnostic.
+
+## Full tier
+`node tools/run_tests.mjs --full` (builds first) on `e75f1e2`, the final code: 115 of 115 passed, 08:20 to 08:48 UTC (`run_tests_full.txt`). The run on `e33f21e`, with the first element draw, also passed 115 of 115 (`run_tests_full_e33f21e.txt`). No expected value moved: with the option off the engine is unchanged, and the only new checks are in `t_nm.mjs`.
