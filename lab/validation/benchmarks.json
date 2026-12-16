@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "program_version": "3.0.1",
+ "program_version": "3.0.2",
  "updated": "2026-12-14",
  "note": "Machine-readable benchmark registry of the Beamline Lab Monte Carlo engine. Results and plotted calculated values are written only by tools/bench_record.mjs from the run files in validation/runs; the patterns in 'match' say which line each value comes from. tools/t_benchmarks.mjs checks every quoted line is in its run file. No benchmark has yet been compared with independently generated EGSnrc or Geant4 data.",
  "tiers": {

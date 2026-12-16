@@ -1,5 +1,27 @@
 # Changelog
 
+## 3.0.2 (2026-12-16)
+
+Missions
+- The water tank's "find the fault" order now differs between trainees and stays the same for one trainee. Each saved
+  record keeps a random offset (no personal data), and a trainee sees all 16 faults before any repeats. Older records
+  keep their rotation.
+
+Physics and validation
+- The engine has a bound-incoherent scattering option (D-16), off by default: XCOM incoherent totals with Klein-Nishina
+  angles weighted by S(x,Z)/Z (the exact 1s form for hydrogen, a two-parameter fit to the XCOM totals for the other
+  elements). With it on, thin-sphere absorption in water is within 3% of NIST mu_en/mu from 30 to 140.5 keV (0.84 to
+  0.96 with it off). It stays off because the pre-registered brachytherapy gate (D-19) fails: with it on, Pd-103 at
+  10 cm reads 0.753 of the model 200 consensus (0.721 with the corrected inversion below) against a limit of 0.849.
+  With the option off, every result is unchanged.
+- D-19: the brachytherapy sources are bare nuclide lines in water, compared with consensus data for encapsulated seeds
+  (Pd-103 model 200; for I-125 the 6711, identified from its dose-rate constant), so the comparison is not
+  like-for-like. A corrected line-to-point inversion closes within 0.28% but is kept as a patch, because it takes an
+  Ir-192 noise check past its limit. Records: validation/runs/2026-12-16/d16 and d19.
+
+Data and notices
+- THIRD_PARTY_NOTICES.md and About > Data name the NIST XCOM element tables that the engine embeds.
+
 ## 3.0.1 (2026-12-16)
 
 Physics
