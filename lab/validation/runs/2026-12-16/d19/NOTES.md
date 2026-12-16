@@ -125,3 +125,12 @@ Prediction: "If the inversion is unbiased, the result reproduces the consensus w
 - Pd-103's lines above 30 keV carry 18 % of g at 10 cm; they are in the TG-43U1 nuclide table and stay.
 - D-19 stays open. Next steps: fix the inversion bias (no new data needed), then rerun the D-19 gate with the D-16 option
   on; for I-125, the 6711's emergent spectrum would be new data (ask first).
+
+## Pre-registration 3: fixing the line-to-point inversion (written before any fix is tried)
+- Acceptance limit for a fix (numerical method only; no physics or data change): the noise-free closure test of
+  `checks.mjs` (consensus g_P pushed forward to the line-source bins, inverted as `gFromChunks` does) must return the
+  consensus within 0.5 % at every gate distance, 2, 3 and 10 cm, for both I-125 and Pd-103. The test is run exactly as
+  in pre-registration 2, except for the fix. A fix that does not meet this is not accepted.
+- Then the D-19 gate is rerun exactly as pre-registered in `../d16/NOTES.md` (1a and 1b, limits unchanged), with the D-16
+  option on, 12 million histories each, through `../d16/brachy_gen_on.mjs` and `../d16/compare.mjs`.
+- Adoption only if the closure limit and every gate pass; otherwise the option stays off and the results are recorded.
