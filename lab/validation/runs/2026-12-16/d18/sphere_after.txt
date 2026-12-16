@@ -1,0 +1,30 @@
+== test and page values (same calls, same seeds)
+t_nm escape R=0.5 0.9528 quad 0.9511 phi 0.01060
+t_nm escape R=3 0.7513 quad 0.7521 phi 0.06452
+t_nm escape R=20 0.2615 quad 0.2593 phi 0.39106
+page check table escape R=0.5 0.9523
+page check table escape R=3 0.7428
+page check table escape R=20 0.2647
+t_nm p1 208.4 R3 n8000 0.0648 p2 R20 0.3952 p3 R150 n3000 0.8898
+t_nm lo 30 keV R0.5 n8000 0.0555
+S lu177 30 mL (6000,11) mGy/MBq h 2.5663 photon share % 0.892 parts 0.99095 0.04273 0.03772
+S lu177 300 mL (6000,11) 0.2603 ratio S300*10/S30 1.0145
+S i131 30 mL (6000,11) = tutorial 3.7481 MeV/decay 0.19495 photon share % 8.095 parts 0.98499 0.04605 0.04580
+case lesion lu177 30 mL (2500,5) S 2.5649 area 7686.7 D Gy 19.716
+case kidneys lu177 300 mL (2500,5) S 0.2604 D Gy 3.336
+MIRD page lu177 30 mL (1500,5) S 2.5636
+== chart lines (hist 3000 seed 3), volumes 0.2..3000 mL
+lu177 208.4 keV 0.0072 0.0100 0.0143 0.0220 0.0335 0.0435 0.0652 0.0912 0.1274 0.1839
+lu177 112.9 keV 0.0053 0.0084 0.0126 0.0174 0.0246 0.0361 0.0533 0.0786 0.1153 0.1772
+i131 364.5 keV 0.0091 0.0106 0.0126 0.0206 0.0304 0.0506 0.0750 0.0962 0.1416 0.1871
+i131 637 keV 0.0073 0.0111 0.0126 0.0199 0.0316 0.0430 0.0688 0.0970 0.1436 0.1988
+== high-statistics absorbed fractions (200000 histories, seed 7): phi +- 1 sd
+30 keV R0.5 0.05265+-0.00048  R1.93 0.19850+-0.00087  R4.15 0.38743+-0.00106  R20 0.81706+-0.00085
+112.9 keV R0.5 0.00902+-0.00010  R1.93 0.03569+-0.00021  R4.15 0.07830+-0.00032  R20 0.39999+-0.00083
+208.4 keV R0.5 0.01110+-0.00013  R1.93 0.04227+-0.00026  R4.15 0.09058+-0.00038  R20 0.39268+-0.00078
+364.5 keV R0.5 0.01244+-0.00016  R1.93 0.04635+-0.00031  R4.15 0.09731+-0.00044  R20 0.39517+-0.00080
+637 keV R0.5 0.01199+-0.00017  R1.93 0.04631+-0.00034  R4.15 0.09720+-0.00048  R20 0.38638+-0.00083
+== thin sphere (R 0.02 cm, 2e6 histories): phi/(1-esc0) against first-collision mu_tr/mu and NIST mu_en/mu
+30 keV ratio 0.3752 interacting 11311 mu_tr/mu (coherent not absorbed) 0.3733 (coherent absorbed) 0.4977 pC 0.5298 pR 0.1244 NIST mu_en/mu 0.4145
+60 keV ratio 0.1275 interacting 6090 mu_tr/mu (coherent not absorbed) 0.1299 (coherent absorbed) 0.1975 pC 0.8854 pR 0.0676 NIST mu_en/mu 0.1549
+140.5 keV ratio 0.1702 interacting 4652 mu_tr/mu (coherent not absorbed) 0.1712 (coherent absorbed) 0.1878 pC 0.9834 pR 0.0166 NIST mu_en/mu 0.1776

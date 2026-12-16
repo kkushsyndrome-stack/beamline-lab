@@ -1,11 +1,12 @@
 // Runs every section's own test (tools/t_*.mjs), the question-bank check and the smoke test, two at a time,
-// and prints one line per test.   node tools/run_tests.mjs [--full] [--loose] [--list] [name-filter]
+// and prints one line per test.   node tools/run_tests.mjs [--full] [--loose] [--list] [--no-build] [name-filter]
 //   --full    also the three physics suites (test_engine.mjs, test_lab.mjs, test_levels.mjs; slow)
 //   --loose   the smoke test reports broken cross-links as notes (strict is the default; --strict is still accepted)
 //   --list    print the tests that would run, and run none
+//   --no-build  skip the `node build.mjs` that otherwise runs first (several tests read the built page; CI builds before it calls this)
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { lab } from './files.mjs';
 
@@ -22,6 +23,10 @@ export function testList(args) {
 async function main() {
   const args = process.argv.slice(2), tests = testList(args);
   if (args.includes('--list')) { for (const t of tests) console.log(t[0] + ' ' + t[1].join(' ')); return 0; }
+  if (!args.includes('--no-build')) {
+    const b = spawnSync(process.execPath, ['build.mjs'], { cwd: lab, encoding: 'utf8' });
+    if (b.status !== 0) { console.error('run_tests: the build (node build.mjs) failed, so no test was run (use --no-build to skip it)\n' + ((b.stdout || '') + (b.stderr || '') + (b.error ? String(b.error) : '')).trim().split('\n').slice(-15).join('\n')); return 1; }
+  }
   const out = [];
   function one(t) {
     return new Promise(res => {

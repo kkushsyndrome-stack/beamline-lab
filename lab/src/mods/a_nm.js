@@ -615,37 +615,56 @@
 
   // ---------------------------------------------------------------- radionuclide therapy: absorbed fraction in a sphere, S value, time-activity curves
   // photon absorbed fraction in a water sphere of radius R (cm) for a uniform source: a 3D Monte Carlo written for this program on the engine's attenuation data.
-  // Photoelectric and pair-free; Compton scatter follows Klein-Nishina; the electron set in motion is absorbed where it starts; photons below 10 keV are absorbed.
+  // Pair-free (the lines used are below 1.022 MeV). Each interaction is Compton, coherent or photoelectric in the shares of the engine's water tables: Compton
+  // scatter follows Klein-Nishina and the electron set in motion is absorbed where it starts; coherent (Rayleigh) scattering changes the direction only, with
+  // no energy deposited, sampled as the engine does it (the element struck, then Thomson inside that element's forward cone: no atomic form factors; D-18);
+  // photoelectric absorption deposits the photon's energy; photons below 10 keV are absorbed.
   NM.sphereAF = function (keV, R, n, seed) {
     const e = EN(), w = matOf('water'); if (!e || !w) return null;
-    const r = rng(seed || 91), E0 = keV / 1000;
-    let sum = 0, sum2 = 0, esc0 = 0;
+    const r = rng(seed || 91), E0 = keV / 1000, NG = e.NG, nc = w.cohN;
+    let sum = 0, sum2 = 0, esc0 = 0, coh1 = 0, nCoh = 0, cos1 = 0, escE = 0, lost = 0;
     for (let i = 0; i < n; i++) {
       let rr = R * Math.cbrt(r.u()), ct = 2 * r.u() - 1, ph = 2 * Math.PI * r.u(), st = Math.sqrt(1 - ct * ct);
       let x = rr * st * Math.cos(ph), y = rr * st * Math.sin(ph), z = rr * ct;
       ct = 2 * r.u() - 1; ph = 2 * Math.PI * r.u(); st = Math.sqrt(1 - ct * ct);
-      let u = st * Math.cos(ph), v = st * Math.sin(ph), q = ct, E = E0, dep = 0, first = true;
-      for (let guard = 0; guard < 200; guard++) {
-        if (E < 0.010) { dep += E; break; }
+      let u = st * Math.cos(ph), v = st * Math.sin(ph), q = ct, E = E0, dep = 0, first = true, ended = false;
+      for (let guard = 0; guard < 1000; guard++) {
+        if (E < 0.010) { dep += E; ended = true; break; }
         const gi = e.gi(E), i0 = gi | 0, f = gi - i0, mu = w.mu[i0] + f * (w.mu[i0 + 1] - w.mu[i0]), pC = w.pC[i0] + f * (w.pC[i0 + 1] - w.pC[i0]);
         const b = x * u + y * v + z * q, c = x * x + y * y + z * z - R * R, sb = -b + Math.sqrt(Math.max(0, b * b - c)), s = -Math.log(r.u()) / mu;
-        if (s >= sb) { if (first) esc0++; break; }
+        if (s >= sb) { if (first) esc0++; escE += E; ended = true; break; }
+        const firstHere = first;
         first = false; x += u * s; y += v * s; z += q * s;
-        if (r.u() >= pC) { dep += E; break; }
-        const k = E / 0.51099895, emin = 1 / (1 + 2 * k), fmax = 1 / emin + emin;
-        let eps, cs;
-        for (let tr = 0; tr < 200; tr++) { eps = emin + (1 - emin) * r.u(); cs = 1 - (1 / eps - 1) / k; const f2 = 1 / eps + eps - (1 - cs * cs); if (r.u() * fmax <= f2) break; }
-        dep += E * (1 - eps); E *= eps;
+        const pR = w.pR[i0] + f * (w.pR[i0 + 1] - w.pR[i0]), rk = r.u();
+        if (rk >= pC + pR) { dep += E; ended = true; break; }
+        let cs;
+        if (rk >= pC) {
+          // coherent: the element is drawn from the cumulative shares at grid point i0 or i0 + 1 (probability 1 - f or f), and its cone cosine is interpolated
+          const g1 = i0 + 1, gs = nc > 1 && r.u() < f ? g1 : i0;
+          let j = 0;
+          if (nc > 1) { const rj = r.u(); while (j < nc - 1 && rj >= w.cohCum[j * NG + gs]) j++; }
+          const c0 = w.cohCos[j * NG + i0] + f * (w.cohCos[j * NG + g1] - w.cohCos[j * NG + i0]);
+          do { cs = c0 + (1 - c0) * r.u(); } while (2 * r.u() > 1 + cs * cs);
+          nCoh++; if (firstHere) { coh1++; cos1 += cs; }
+        } else {
+          const k = E / 0.51099895, emin = 1 / (1 + 2 * k), fmax = 1 / emin + emin;
+          let eps;
+          for (let tr = 0; tr < 200; tr++) { eps = emin + (1 - emin) * r.u(); cs = 1 - (1 / eps - 1) / k; const f2 = 1 / eps + eps - (1 - cs * cs); if (r.u() * fmax <= f2) break; }
+          dep += E * (1 - eps); E *= eps;
+        }
         const sn = Math.sqrt(Math.max(0, 1 - cs * cs)), p2 = 2 * Math.PI * r.u(), cp = Math.cos(p2), sp = Math.sin(p2);
         let nu, nv, nq;
         if (Math.abs(q) > 0.99999) { nu = sn * cp; nv = sn * sp; nq = cs * Math.sign(q); }
         else { const den = Math.sqrt(1 - q * q); nu = sn * (u * q * cp - v * sp) / den + u * cs; nv = sn * (v * q * cp + u * sp) / den + v * cs; nq = -sn * cp * den + q * cs; }
         const nn = Math.sqrt(nu * nu + nv * nv + nq * nq); u = nu / nn; v = nv / nn; q = nq / nn;
       }
+      if (!ended) lost++;
       const a = dep / E0; sum += a; sum2 += a * a;
     }
     const m = sum / n, sd = Math.sqrt(Math.max(0, sum2 / n - m * m) / Math.max(1, n - 1));
-    return { phi: m, err: sd, escUncollided: esc0 / n, n: n };
+    // coherentFirst: the share of first interactions that were coherent, and coherentFirstCos their mean cosine (to compare with the engine's data at the
+    // starting energy); escaped: the mean fraction of E0 that leaves the sphere (phi + escaped = 1 unless a history hits the guard, counted in lost)
+    return { phi: m, err: sd, escUncollided: esc0 / n, n: n, coherentFirst: n > esc0 ? coh1 / (n - esc0) : 0, coherentFirstCos: coh1 ? cos1 / coh1 : 0, coherentPerPhoton: nCoh / n, escaped: escE / E0 / n, lost: lost };
   };
   // probability that a photon from a uniform source in a sphere leaves without interacting (numerical quadrature, to check the Monte Carlo)
   NM.escapeUncollided = function (keV, R) {

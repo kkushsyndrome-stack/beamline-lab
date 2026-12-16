@@ -145,6 +145,23 @@ near('Tc-99m half-life as read (h)', HL.tc99m.hl, 6.0067, 1e-9); near('I-131 hal
   console.log('      (septa runs took ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s)'); }
 { for (const R of [0.5, 3, 20]) { const a = N.sphereAF(208.4, R, 20000, 3), q = N.escapeUncollided(208.4, R); check('sphere MC: escape without interaction agrees with the quadrature, R = ' + R + ' cm', Math.abs(a.escUncollided - q) < 4 * Math.sqrt(q * (1 - q) / a.n) + 0.002, 'MC ' + a.escUncollided.toFixed(4) + ', quadrature ' + q.toFixed(4)); }
   const p1 = N.sphereAF(208.4, 3, 8000, 3).phi, p2 = N.sphereAF(208.4, 20, 8000, 3).phi, p3 = N.sphereAF(208.4, 150, 3000, 3).phi; check('sphere MC: the photon absorbed fraction rises with the size and tends to one (slowly: the absorption length is about 30 cm)', p1 < p2 && p2 < p3 && p3 > 0.85 && p3 < 1 && p1 < 0.15, p1.toFixed(3) + ', ' + p2.toFixed(3) + ', ' + p3.toFixed(3));
+  // D-18: coherent scattering changes the direction and deposits nothing. In a thin sphere (R = 0.02 cm) almost every photon that interacts does so once,
+  // so the energy absorbed per interacting photon is the first-collision transfer share of the engine's water data, 1 - pC - pR + pC <T>/E (Klein-Nishina
+  // mean transfer by quadrature). At 30 keV that is 0.373; booking coherent scattering as absorbed gives 0.498, which this check rejects (1 s.d. of the Monte Carlo about 0.004 at 2 million histories).
+  { const e = globalThis.BeamEngine, w = e.MATS.find(m => m.key === 'water'), E = 0.03, k = E / 0.51099895, pC = e.tab(w.pC, E), pR = e.tab(w.pR, E);
+    let num = 0, den = 0; for (let i = 0; i < 4000; i++) { const c = -1 + 2 * (i + 0.5) / 4000, eps = 1 / (1 + k * (1 - c)), d = eps * eps * (eps + 1 / eps - (1 - c * c)); num += d * (1 - eps); den += d; }
+    const tr = 1 - pC - pR + pC * num / den, a = N.sphereAF(30, 0.02, 2000000, 5), nInt = a.n * (1 - a.escUncollided);
+    near('sphere MC (D-18): thin sphere at 30 keV, energy absorbed per interacting photon is the first-collision transfer share (coherent deposits nothing)', a.phi / (1 - a.escUncollided), tr, 0.02);
+    near('sphere MC (D-18): the share of first interactions that are coherent is the engine\'s coherent share at 30 keV', a.coherentFirst, pR, 4 * Math.sqrt(pR * (1 - pR) / nInt));
+    // the angles: the mean cosine of first coherent events against the engine's data (element shares mixed between the two grid points, each element's cone
+    // cosine interpolated, Thomson 1 + c^2 inside the cone), with a 5 s.d. tolerance from the same mixture
+    const NG = e.NG, gx = e.gi(E), g0 = gx | 0, gf = gx - g0, sh = (j, g) => w.cohCum[j * NG + g] - (j ? w.cohCum[(j - 1) * NG + g] : 0);
+    let m1 = 0, m2 = 0; for (let j = 0; j < w.cohN; j++) { const P = (1 - gf) * sh(j, g0) + gf * sh(j, g0 + 1), c0 = w.cohCos[j * NG + g0] + gf * (w.cohCos[j * NG + g0 + 1] - w.cohCos[j * NG + g0]), nz = (1 - c0) + (1 - c0 ** 3) / 3;
+      m1 += P * ((1 - c0 ** 2) / 2 + (1 - c0 ** 4) / 4) / nz; m2 += P * ((1 - c0 ** 3) / 3 + (1 - c0 ** 5) / 5) / nz; }
+    near('sphere MC (D-18): the mean cosine of coherent scattering at 30 keV is the engine\'s (element cones, Thomson inside)', a.coherentFirstCos, m1, 5 * Math.sqrt(Math.max(0, m2 - m1 * m1) / Math.max(1, a.coherentFirst * nInt)));
+    // energy is conserved history by history in a sphere where photons scatter many times: what is not absorbed leaves (a coherent event that ended the
+    // history with nothing deposited would fail this)
+    const b = N.sphereAF(30, 5, 20000, 9); check('sphere MC (D-18): absorbed plus escaped energy is the emitted energy, 30 keV, R = 5 cm, no history stopped by the guard', Math.abs(b.phi + b.escaped - 1) < 1e-9 && b.lost === 0, 'absorbed ' + b.phi.toFixed(4) + ', escaped ' + b.escaped.toFixed(4) + ', stopped ' + b.lost); }
   const lo = N.sphereAF(30, 0.5, 8000, 3); check('sphere MC: a 30 keV photon in a small sphere is mostly absorbed where its energy is deposited, never above one', lo.phi > 0 && lo.phi <= 1);
   near('beta absorbed fraction: overlap of two spheres at x = 1', 1 - 0.75 + 1 / 16, 0.3125, 1e-12); check('beta absorbed fraction: tends to one for a large sphere, to zero when the range is twice the radius', N.betaAF(133.5, 100).phi > 0.99 && N.betaAF(1000, 0.05).phi === 0);
   check('beta absorbed fraction: falls as the sphere shrinks', N.betaAF(934, 0.5).phi < N.betaAF(934, 2).phi && N.betaAF(934, 2).phi < N.betaAF(934, 10).phi);
