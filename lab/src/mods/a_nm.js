@@ -621,7 +621,7 @@
   // photoelectric absorption deposits the photon's energy; photons below 10 keV are absorbed.
   NM.sphereAF = function (keV, R, n, seed) {
     const e = EN(), w = matOf('water'); if (!e || !w) return null;
-    const r = rng(seed || 91), E0 = keV / 1000, NG = e.NG, nc = w.cohN;
+    const r = rng(seed || 91), E0 = keV / 1000, NG = e.NG, nc = w.cohN, bound = !!(e.opts && e.opts.boundIncoh), U = () => r.u();
     let sum = 0, sum2 = 0, esc0 = 0, coh1 = 0, nCoh = 0, cos1 = 0, escE = 0, lost = 0;
     for (let i = 0; i < n; i++) {
       let rr = R * Math.cbrt(r.u()), ct = 2 * r.u() - 1, ph = 2 * Math.PI * r.u(), st = Math.sqrt(1 - ct * ct);
@@ -649,7 +649,11 @@
         } else {
           const k = E / 0.51099895, emin = 1 / (1 + 2 * k), fmax = 1 / emin + emin;
           let eps;
-          for (let tr = 0; tr < 200; tr++) { eps = emin + (1 - emin) * r.u(); cs = 1 - (1 / eps - 1) / k; const f2 = 1 / eps + eps - (1 - cs * cs); if (r.u() * fmax <= f2) break; }
+          // with the engine's bound incoherent option, the Klein-Nishina sample is kept with probability S(x,Z)/Z, as in the engine
+          for (;;) {
+            for (let tr = 0; tr < 200; tr++) { eps = emin + (1 - emin) * r.u(); cs = 1 - (1 / eps - 1) / k; const f2 = 1 / eps + eps - (1 - cs * cs); if (r.u() * fmax <= f2) break; }
+            if (!bound || e.incohAccept(w, E, cs, U)) break;
+          }
           dep += E * (1 - eps); E *= eps;
         }
         const sn = Math.sqrt(Math.max(0, 1 - cs * cs)), p2 = 2 * Math.PI * r.u(), cp = Math.cos(p2), sp = Math.sin(p2);

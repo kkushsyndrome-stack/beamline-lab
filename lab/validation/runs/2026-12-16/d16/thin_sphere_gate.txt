@@ -1,0 +1,14 @@
+switch ON, engine opts {"boundIncoh":true}
+  30 keV  absorbed/interacting 0.4173 +- 0.0026  NIST mu_en/mu 0.4145  ratio 1.0065 +- 0.0064  interacting 56160  pC 0.4849  PASS
+  60 keV  absorbed/interacting 0.1545 +- 0.0016  NIST mu_en/mu 0.1549  ratio 0.9969 +- 0.0105  interacting 30965  pC 0.8595  PASS
+  100 keV  absorbed/interacting 0.1494 +- 0.0013  NIST mu_en/mu 0.1492  ratio 1.0014 +- 0.0085  interacting 25654  pC 0.9519  PASS
+  140.5 keV  absorbed/interacting 0.1791 +- 0.0015  NIST mu_en/mu 0.1776  ratio 1.0088 +- 0.0083  interacting 22866  pC 0.9746  PASS
+switch off, engine opts {"boundIncoh":false}
+  30 keV  absorbed/interacting 0.3746 +- 0.0025  NIST mu_en/mu 0.4145  ratio 0.9036 +- 0.0060  interacting 56232  pC 0.5298  (off: reference)
+  60 keV  absorbed/interacting 0.1299 +- 0.0014  NIST mu_en/mu 0.1549  ratio 0.8386 +- 0.0088  interacting 30870  pC 0.8854  (off: reference)
+  100 keV  absorbed/interacting 0.1375 +- 0.0011  NIST mu_en/mu 0.1492  ratio 0.9220 +- 0.0073  interacting 25714  pC 0.9648  (off: reference)
+  140.5 keV  absorbed/interacting 0.1711 +- 0.0014  NIST mu_en/mu 0.1776  ratio 0.9634 +- 0.0076  interacting 22993  pC 0.9834  (off: reference)
+
+real	0m14.732s
+user	0m0.000s
+sys	0m0.015s

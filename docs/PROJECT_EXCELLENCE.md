@@ -364,3 +364,11 @@ Full tier: 102 of 102 passed (`lab/validation/runs/2026-12-15/d19/run_tests_full
 - **Runner.** `run_tests.mjs` builds the page first (`--no-build` skips it; CI passes it). `calm_fold_check.mjs` not added: it passes but takes 2 min 19 s and needs headless Chrome and a dev server on 127.0.0.1:8791, and without them it skips and exits 0. The imagingrisk paragraph (section 2, 151 words) is one sentence, which `t_calm2_lessons.mjs` deliberately leaves whole up to 160 words (it is a note, not a failure), so it was not shortened; its text is generated (`c_dm_dose.js`).
 
 Full tier: 115 of 115 passed (`lab/validation/runs/2026-12-16/d18/run_tests_full.txt`, 05:59 to 06:26 UTC).
+
+## Handover (16 December 2026, D-16 and D-19 test, for 3.1)
+
+- **Test.** Bound incoherent scattering: the XCOM incoherent totals with the angle from Klein-Nishina x S(x,Z)/Z. S for hydrogen is the exact 1s form; for other elements it is a two-parameter fit to the XCOM totals, not the published S(x,Z). No new data source. Gates were pre-registered and committed before any run (`lab/validation/runs/2026-12-16/d16/NOTES.md`).
+- **Gate 2 passed.** Thin water sphere / NIST mu_en/mu at 30, 60, 100, 140.5 keV: 1.0065, 0.9969, 1.0014, 1.0088 (gate 3 %; option off 0.904, 0.839, 0.922, 0.963).
+- **Gate 1 failed.** g_P / consensus, I-125 2, 3, 5, 10 cm: 1.026, 1.052, 1.071, 1.093; Pd-103: 1.011, 1.014, 0.988, 0.753. I-125 at 3 cm is over the 5 % gate, and Pd-103 at 10 cm moves further from the consensus.
+- **Decision: not adopted.** The engine keeps the option `boundIncoh`, off by default and bit-identical to 3.0.1 when off. The fallback tables stay, and D-16 and D-19 stay open. The first-collision physics of water matches NIST with the option on, so the remaining I-125 excess at 2 to 3 cm lies elsewhere. Untested candidates: the coherent cone model, the line-source inversion, the source spectra and encapsulation, and the 10 keV cut-off.
+- **Notice gap (open).** `THIRD_PARTY_NOTICES.md` names NIST SRD 126 only. The XCOM data (SRD 8) embedded in the engine since D-03 (coherent) and now incoherent totals are not named there.

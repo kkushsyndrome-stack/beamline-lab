@@ -17,6 +17,9 @@
  *             times A / N_A, A from the NIST Z/A table). This keeps the cross-section exact and the angles
  *             forward-peaked as the form factor makes them, but gives a sharp cut where the form factor falls
  *             smoothly.
+ *             Option boundIncoh (off by default; D-16): the Compton share from the XCOM incoherent totals and
+ *             the angle from Klein-Nishina x S(x,Z)/Z, with S fitted to those totals (see SX). It was tested and
+ *             not adopted (validation/runs/2026-12-16/d16/NOTES.md).
  *   Electrons collision losses from the Bethe formula (ICRU 37 form) with the Sternheimer-Peierls density
  *             effect: collisions that give an atomic electron more than DCUT are followed one by one as
  *             delta rays (Moller cross-section) and the rest is a continuous loss at the restricted
@@ -117,6 +120,32 @@
     83: '5.066e0 3.372e0 2.388e0 1.406e0 9.406e-1 6.7e-1 5.017e-1 3.153e-1 2.179e-1 1.076e-1 6.42e-2 3.066e-2 1.794e-2 1.175e-2 8.285e-3 4.752e-3 3.075e-3 2.948e-3 1.986e-3 1.387e-3 7.847e-4 7.515e-4 3.507e-4 1.976e-4 1.266e-4 8.795e-5 6.464e-5 4.948e-5 3.91e-5 3.167e-5 2.619e-5 2.2e-5 1.875e-5 1.617e-5 1.409e-5 1.238e-5 9.78e-6 7.925e-6 | 0.01342:3.807e0 0.01571:3.202e0 0.01605:3.125e0 0.01639:3.049e0 0.09053:2.572e-1',
   };
 
+  // Incoherent (bound Compton) mass cross-sections, cm2/g: the same XCOM element tables and run file as COH, same layout
+  // (one value per energy of COH_E, then the edge rows as E:value; incoherent is continuous at the edges). Used for the
+  // Compton share only when OPTS.boundIncoh is on (see photonAtE). Interpolated log-log.
+  const INCOH = {
+    1: '3.581e-1 3.642e-1 3.625e-1 3.539e-1 3.441e-1 3.344e-1 3.253e-1 3.087e-1 2.941e-1 2.65e-1 2.428e-1 2.112e-1 1.893e-1 1.728e-1 1.599e-1 1.405e-1 1.263e-1 1.25e-1 1.129e-1 1.026e-1 8.759e-2 8.651e-2 6.889e-2 5.748e-2 4.964e-2 4.387e-2 3.943e-2 3.589e-2 3.299e-2 3.057e-2 2.851e-2 2.674e-2 2.519e-2 2.383e-2 2.262e-2 2.154e-2 1.969e-2 1.816e-2',
+    6: '1.352e-1 1.51e-1 1.595e-1 1.655e-1 1.653e-1 1.63e-1 1.598e-1 1.531e-1 1.466e-1 1.327e-1 1.219e-1 1.062e-1 9.521e-2 8.699e-2 8.047e-2 7.07e-2 6.358e-2 6.292e-2 5.686e-2 5.169e-2 4.41e-2 4.356e-2 3.47e-2 2.894e-2 2.499e-2 2.209e-2 1.985e-2 1.807e-2 1.661e-2 1.539e-2 1.435e-2 1.346e-2 1.268e-2 1.2e-2 1.139e-2 1.084e-2 9.912e-3 9.14e-3',
+    7: '1.33e-1 1.483e-1 1.567e-1 1.634e-1 1.639e-1 1.619e-1 1.591e-1 1.527e-1 1.463e-1 1.326e-1 1.218e-1 1.062e-1 9.523e-2 8.698e-2 8.049e-2 7.073e-2 6.359e-2 6.294e-2 5.688e-2 5.168e-2 4.411e-2 4.355e-2 3.471e-2 2.895e-2 2.5e-2 2.21e-2 1.986e-2 1.808e-2 1.662e-2 1.54e-2 1.436e-2 1.347e-2 1.269e-2 1.2e-2 1.139e-2 1.085e-2 9.919e-3 9.145e-3',
+    8: '1.294e-1 1.454e-1 1.54e-1 1.613e-1 1.624e-1 1.609e-1 1.584e-1 1.522e-1 1.46e-1 1.325e-1 1.218e-1 1.062e-1 9.523e-2 8.702e-2 8.051e-2 7.076e-2 6.365e-2 6.297e-2 5.691e-2 5.172e-2 4.415e-2 4.359e-2 3.473e-2 2.897e-2 2.502e-2 2.211e-2 1.987e-2 1.809e-2 1.663e-2 1.541e-2 1.437e-2 1.348e-2 1.269e-2 1.201e-2 1.14e-2 1.086e-2 9.922e-3 9.15e-3',
+    11: '1.101e-1 1.3e-1 1.397e-1 1.484e-1 1.509e-1 1.506e-1 1.489e-1 1.44e-1 1.386e-1 1.262e-1 1.162e-1 1.015e-1 9.105e-2 8.322e-2 7.701e-2 6.769e-2 6.088e-2 6.022e-2 5.443e-2 4.948e-2 4.223e-2 4.17e-2 3.324e-2 2.771e-2 2.394e-2 2.116e-2 1.902e-2 1.731e-2 1.591e-2 1.474e-2 1.375e-2 1.289e-2 1.215e-2 1.149e-2 1.091e-2 1.039e-2 9.496e-3 8.757e-3',
+    12: '1.107e-1 1.318e-1 1.422e-1 1.515e-1 1.544e-1 1.543e-1 1.528e-1 1.48e-1 1.426e-1 1.301e-1 1.198e-1 1.046e-1 9.393e-2 8.585e-2 7.946e-2 6.985e-2 6.281e-2 6.214e-2 5.617e-2 5.107e-2 4.358e-2 4.304e-2 3.429e-2 2.859e-2 2.47e-2 2.183e-2 1.962e-2 1.786e-2 1.642e-2 1.521e-2 1.419e-2 1.331e-2 1.253e-2 1.186e-2 1.126e-2 1.072e-2 9.799e-3 9.036e-3',
+    13: '1.058e-1 1.265e-1 1.371e-1 1.464e-1 1.494e-1 1.496e-1 1.483e-1 1.439e-1 1.388e-1 1.267e-1 1.168e-1 1.021e-1 9.162e-2 8.374e-2 7.754e-2 6.814e-2 6.129e-2 6.064e-2 5.482e-2 4.982e-2 4.252e-2 4.201e-2 3.346e-2 2.79e-2 2.411e-2 2.13e-2 1.915e-2 1.743e-2 1.602e-2 1.484e-2 1.384e-2 1.298e-2 1.223e-2 1.157e-2 1.099e-2 1.046e-2 9.562e-3 8.818e-3',
+    14: '1.076e-1 1.289e-1 1.402e-1 1.501e-1 1.534e-1 1.538e-1 1.526e-1 1.483e-1 1.432e-1 1.309e-1 1.207e-1 1.055e-1 9.475e-2 8.663e-2 8.019e-2 7.05e-2 6.34e-2 6.274e-2 5.671e-2 5.155e-2 4.4e-2 4.346e-2 3.461e-2 2.888e-2 2.494e-2 2.204e-2 1.981e-2 1.803e-2 1.657e-2 1.536e-2 1.432e-2 1.343e-2 1.266e-2 1.197e-2 1.137e-2 1.082e-2 9.893e-3 9.124e-3',
+    15: '1.03e-1 1.233e-1 1.346e-1 1.446e-1 1.48e-1 1.485e-1 1.475e-1 1.436e-1 1.387e-1 1.27e-1 1.172e-1 1.025e-1 9.202e-2 8.415e-2 7.789e-2 6.848e-2 6.159e-2 6.095e-2 5.508e-2 5.008e-2 4.274e-2 4.221e-2 3.364e-2 2.806e-2 2.423e-2 2.141e-2 1.925e-2 1.752e-2 1.61e-2 1.492e-2 1.392e-2 1.305e-2 1.229e-2 1.163e-2 1.104e-2 1.051e-2 9.611e-3 8.862e-3',
+    16: '1.05e-1 1.254e-1 1.372e-1 1.479e-1 1.515e-1 1.521e-1 1.512e-1 1.474e-1 1.425e-1 1.306e-1 1.206e-1 1.055e-1 9.478e-2 8.667e-2 8.025e-2 7.056e-2 6.346e-2 6.278e-2 5.675e-2 5.159e-2 4.404e-2 4.35e-2 3.465e-2 2.89e-2 2.496e-2 2.207e-2 1.983e-2 1.805e-2 1.659e-2 1.537e-2 1.434e-2 1.345e-2 1.267e-2 1.198e-2 1.138e-2 1.083e-2 9.903e-3 9.131e-3',
+    17: '1e-1 1.191e-1 1.305e-1 1.411e-1 1.446e-1 1.454e-1 1.447e-1 1.411e-1 1.366e-1 1.253e-1 1.158e-1 1.013e-1 9.105e-2 8.327e-2 7.71e-2 6.779e-2 6.098e-2 6.034e-2 5.454e-2 4.958e-2 4.231e-2 4.18e-2 3.329e-2 2.777e-2 2.398e-2 2.12e-2 1.906e-2 1.734e-2 1.594e-2 1.477e-2 1.378e-2 1.292e-2 1.217e-2 1.152e-2 1.093e-2 1.041e-2 9.516e-3 8.775e-3',
+    18: '9.288e-2 1.105e-1 1.213e-1 1.316e-1 1.351e-1 1.359e-1 1.353e-1 1.322e-1 1.28e-1 1.176e-1 1.087e-1 9.518e-2 8.554e-2 7.822e-2 7.244e-2 6.369e-2 5.73e-2 5.67e-2 5.125e-2 4.658e-2 3.977e-2 3.927e-2 3.13e-2 2.609e-2 2.254e-2 1.993e-2 1.791e-2 1.63e-2 1.498e-2 1.388e-2 1.295e-2 1.214e-2 1.144e-2 1.082e-2 1.027e-2 9.784e-3 8.942e-3 8.246e-3',
+    19: '9.984e-2 1.182e-1 1.297e-1 1.41e-1 1.449e-1 1.458e-1 1.453e-1 1.421e-1 1.377e-1 1.266e-1 1.171e-1 1.026e-1 9.222e-2 8.434e-2 7.811e-2 6.868e-2 6.178e-2 6.113e-2 5.526e-2 5.024e-2 4.288e-2 4.236e-2 3.375e-2 2.816e-2 2.431e-2 2.149e-2 1.931e-2 1.757e-2 1.616e-2 1.497e-2 1.396e-2 1.31e-2 1.234e-2 1.167e-2 1.108e-2 1.055e-2 9.644e-3 8.893e-3',
+    20: '1.024e-1 1.206e-1 1.322e-1 1.439e-1 1.481e-1 1.491e-1 1.486e-1 1.454e-1 1.411e-1 1.298e-1 1.201e-1 1.053e-1 9.465e-2 8.66e-2 8.019e-2 7.052e-2 6.344e-2 6.278e-2 5.675e-2 5.158e-2 4.403e-2 4.349e-2 3.465e-2 2.891e-2 2.496e-2 2.207e-2 1.983e-2 1.805e-2 1.659e-2 1.537e-2 1.434e-2 1.345e-2 1.267e-2 1.198e-2 1.138e-2 1.084e-2 9.904e-3 9.133e-3',
+    26: '8.541e-2 1.047e-1 1.162e-1 1.286e-1 1.338e-1 1.355e-1 1.355e-1 1.332e-1 1.296e-1 1.2e-1 1.114e-1 9.788e-2 8.81e-2 8.065e-2 7.472e-2 6.575e-2 5.916e-2 5.853e-2 5.292e-2 4.811e-2 4.107e-2 4.057e-2 3.232e-2 2.697e-2 2.329e-2 2.059e-2 1.85e-2 1.684e-2 1.547e-2 1.434e-2 1.337e-2 1.254e-2 1.182e-2 1.118e-2 1.062e-2 1.011e-2 9.239e-3 8.52e-3',
+    29: '7.725e-2 9.761e-2 1.098e-1 1.231e-1 1.289e-1 1.311e-1 1.313e-1 1.295e-1 1.262e-1 1.171e-1 1.088e-1 9.581e-2 8.626e-2 7.899e-2 7.319e-2 6.441e-2 5.797e-2 5.735e-2 5.187e-2 4.716e-2 4.026e-2 3.976e-2 3.168e-2 2.643e-2 2.283e-2 2.018e-2 1.814e-2 1.651e-2 1.517e-2 1.405e-2 1.312e-2 1.23e-2 1.158e-2 1.096e-2 1.041e-2 9.913e-3 9.057e-3 8.352e-3',
+    32: '7.115e-2 9.049e-2 1.027e-1 1.161e-1 1.223e-1 1.248e-1 1.254e-1 1.239e-1 1.21e-1 1.125e-1 1.048e-1 9.231e-2 8.319e-2 7.62e-2 7.063e-2 6.218e-2 5.596e-2 5.537e-2 5.008e-2 4.553e-2 3.887e-2 3.839e-2 3.06e-2 2.552e-2 2.204e-2 1.948e-2 1.752e-2 1.594e-2 1.466e-2 1.358e-2 1.266e-2 1.188e-2 1.119e-2 1.058e-2 1.005e-2 9.571e-3 8.742e-3 8.065e-3 | 0.0111:7.614e-2',
+    74: '4.792e-2 6.197e-2 7.246e-2 8.644e-2 9.427e-2 9.863e-2 1.01e-1 1.026e-1 1.02e-1 9.738e-2 9.185e-2 8.212e-2 7.458e-2 6.866e-2 6.384e-2 5.641e-2 5.087e-2 5.031e-2 4.556e-2 4.147e-2 3.544e-2 3.502e-2 2.791e-2 2.33e-2 2.012e-2 1.779e-2 1.599e-2 1.455e-2 1.338e-2 1.24e-2 1.156e-2 1.085e-2 1.022e-2 9.666e-3 9.175e-3 8.739e-3 7.986e-3 7.363e-3 | 0.01021:4.861e-2 0.01085:5.07e-2 0.01154:5.28e-2 0.01182:5.36e-2 0.0121:5.441e-2 0.06953:1.022e-1',
+    82: '4.54e-2 5.92e-2 6.897e-2 8.228e-2 9.019e-2 9.478e-2 9.734e-2 9.923e-2 9.894e-2 9.484e-2 8.966e-2 8.036e-2 7.31e-2 6.734e-2 6.263e-2 5.537e-2 4.993e-2 4.944e-2 4.476e-2 4.075e-2 3.482e-2 3.441e-2 2.744e-2 2.29e-2 1.978e-2 1.749e-2 1.572e-2 1.431e-2 1.315e-2 1.219e-2 1.137e-2 1.066e-2 1.004e-2 9.504e-3 9.022e-3 8.591e-3 7.853e-3 7.243e-3 | 0.01304:5.435e-2 0.0152:5.964e-2 0.01553:6.037e-2 0.01586:6.112e-2 0.088:9.928e-2',
+    83: '4.55e-2 5.933e-2 6.907e-2 8.23e-2 9.025e-2 9.486e-2 9.746e-2 9.939e-2 9.913e-2 9.507e-2 8.991e-2 8.06e-2 7.331e-2 6.755e-2 6.285e-2 5.556e-2 5.011e-2 4.959e-2 4.493e-2 4.089e-2 3.495e-2 3.452e-2 2.753e-2 2.298e-2 1.985e-2 1.755e-2 1.578e-2 1.436e-2 1.32e-2 1.223e-2 1.141e-2 1.07e-2 1.008e-2 9.535e-3 9.054e-3 8.622e-3 7.881e-3 7.268e-3 | 0.01342:5.547e-2 0.01571:6.092e-2 0.01605:6.164e-2 0.01639:6.236e-2 0.09053:9.942e-2',
+  };
+
   // Density (g/cm3), mean excitation energy (eV), <Z/A> and composition by weight: NIST tables 1 and 2,
   // and the NIST ESTAR composition page for bismuth germanate.
   const MATERIAL_DATA = [
@@ -210,15 +239,33 @@
     return a[1] * Math.pow(b[1] / a[1], Math.log(E / a[0]) / Math.log(b[0] / a[0]));
   }
   // Coherent table of element Z as sorted [E, cm2/g] pairs, the edge rows merged in.
-  const COH_PTS = {};
-  function cohTable(Z) {
-    if (COH_PTS[Z]) return COH_PTS[Z];
-    const g = COH_E.split(' ').map(Number), parts = COH[Z].split(' | ');
+  const COH_PTS = {}, INCOH_PTS = {};
+  function xcomTable(src, cache, Z) {
+    if (cache[Z]) return cache[Z];
+    const g = COH_E.split(' ').map(Number), parts = src[Z].split(' | ');
     const pts = parts[0].split(' ').map((v, i) => [g[i], +v]);
     if (parts[1]) for (const s of parts[1].split(' ')) { const q = s.split(':'); pts.push([+q[0], +q[1]]); }
     pts.sort((a, b) => a[0] - b[0]);
-    return (COH_PTS[Z] = pts);
+    return (cache[Z] = pts);
   }
+  const cohTable = Z => xcomTable(COH, COH_PTS, Z);
+  const incohTable = Z => xcomTable(INCOH, INCOH_PTS, Z);
+  // Engine options that change the material tables. Set before the engine loads with globalThis.BeamEngineOptions, or
+  // afterwards with BeamEngine.configure({...}), which rebuilds the material tables in place.
+  //   boundIncoh: Compton interaction probability from XCOM bound incoherent (mixture rule) instead of free-electron
+  //               Klein-Nishina; the angle and energy are still sampled from Klein-Nishina. Off by default.
+  //   With boundIncoh on, the incoherent angle is also bound: Klein-Nishina accepted with probability S(x,Z)/Z of an element
+  //               drawn by its share of the incoherent cross-section (Waller-Hartree; no Doppler broadening, the scattered
+  //               energy keeps the Compton formula). See SX.
+  const OPTS = { boundIncoh: false };
+  // Incoherent scattering function, as S(x,Z)/Z = 1 - (1 + (x/b)^2)^-p with x = sin(theta/2)/lambda (1/angstrom): [b, p].
+  // Hydrogen: the exact hydrogen-atom (1s) form, b = 1/(2 pi a0), p = 4 (physics, not a table). Every other element: a
+  // FIT, not the published S(x,Z): b and p chosen so that Klein-Nishina x S/Z integrated over angle reproduces that
+  // element's XCOM incoherent total (INCOH) from 0.01 to 1 MeV; rms residual 0.5 to 1.1 % up to Z = 32, 2.6 to 2.9 % for
+  // W, Pb and Bi (validation/runs/2026-12-16/d16/fit_sx.mjs and fit_sx.txt). The totals themselves stay XCOM's.
+  const SX = { 1: [0.30076, 4], 6: [0.27042, 0.92806], 7: [0.26333, 0.85898], 8: [0.26046, 0.80006], 11: [0.31623, 0.78585], 12: [0.32016, 0.76128], 13: [0.32597, 0.74636], 14: [0.32489, 0.72086], 15: [0.32067, 0.69189], 16: [0.31952, 0.67378], 17: [0.3198, 0.65998], 18: [0.31708, 0.64039], 19: [0.31064, 0.62006], 20: [0.30416, 0.60213], 26: [0.34853, 0.5896], 29: [0.39525, 0.60763], 32: [0.40968, 0.59209], 74: [0.45933, 0.44376], 82: [0.49333, 0.44301], 83: [0.49301, 0.44039] };
+  const HC = 0.0123984198;                // h c, MeV angstrom
+  if (root.BeamEngineOptions) for (const k of Object.keys(OPTS)) if (k in root.BeamEngineOptions) OPTS[k] = !!root.BeamEngineOptions[k];
   // Cone of the coherent-scattering model (see the header): Z^2 times the Thomson distribution r_e^2 (1 + cos^2) / 2,
   // integrated over cos from c to 1, is set equal to the XCOM atomic cross-section sig (cm2 per atom). With x = 1 - c,
   // pi r_e^2 Z^2 (2x - x^2 + x^3 / 3) = sig; the left side rises monotonically from 0 (x = 0) to 8/3 pi r_e^2 Z^2 (x = 2).
@@ -352,13 +399,28 @@
     const cohEl = Object.keys(d.comp).map(zs => [d.comp[zs], cohTable(+zs), +zs]);
     const cohRho = E => { let s = 0; for (const q of cohEl) s += q[0] * muAt(q[1], E); return s; };
     m.cohRho = cohRho;
+    // incoherent (bound Compton), cm2/g: the mixture rule over the XCOM element tables (used when OPTS.boundIncoh)
+    const incEl = Object.keys(d.comp).map(zs => [d.comp[zs], incohTable(+zs)]);
+    const incohRho = E => { let s = 0; for (const q of incEl) s += q[0] * muAt(q[1], E); return s; };
+    m.incohRho = incohRho;
+    // incoherent angles (OPTS.boundIncoh): per grid energy, the cumulative share w_i incoh_i of each element, and its [b, p]
+    const incZ = Object.keys(d.comp).map(Number);
+    m.incN = incZ.length; m.incB = incZ.map(Z => SX[Z][0]); m.incP = incZ.map(Z => SX[Z][1]); m.incCum = new Float64Array(m.incN * NG);
+    for (let i = 0; i < NG; i++) {
+      const E = Math.max(EGRID[i], 0.01); let s = 0;
+      for (let j = 0; j < m.incN; j++) { s += incEl[j][0] * muAt(incEl[j][1], E); m.incCum[j * NG + i] = s; }
+      for (let j = 0; j < m.incN; j++) m.incCum[j * NG + i] /= s;
+    }
+    const bound = OPTS.boundIncoh;
     // Total, Compton, pair and coherent shares at one energy, straight from the tables (no grid in between). The total
     // is the NIST table's; Compton and pair are as before; coherent is taken from what is left, and the photoelectric
-    // share is the rest, max(0, mu - KN - pair - coh) (coherent is cut back where that would go negative).
+    // share is the rest, max(0, mu - KN - pair - coh) (coherent is cut back where that would go negative). With
+    // OPTS.boundIncoh the Compton share is XCOM incoherent instead of KN (cut to what pair leaves); pair is unchanged.
     const photonAtE = (E0, out) => {
-      const E = Math.max(E0, 0.01), tot = muRho(E), c = Math.min(tot, comp(E));
+      const E = Math.max(E0, 0.01), tot = muRho(E), kn = Math.min(tot, comp(E));
       let pair = 0;
-      if (E > 2 * ME) pair = Math.max(0, tot - c - (pePow ? a10 * Math.pow(E, -pePow) : 0));
+      if (E > 2 * ME) pair = Math.max(0, tot - kn - (pePow ? a10 * Math.pow(E, -pePow) : 0));
+      const c = bound ? Math.min(incohRho(E), tot - pair) : kn;
       const r = Math.min(cohRho(E), Math.max(0, tot - c - pair));
       out[0] = tot * d.rho; out[1] = c / tot; out[2] = pair / tot; out[3] = r / tot;
     };
@@ -488,6 +550,23 @@
     return m;
   }
   MATERIAL_DATA.forEach((d, i) => MATS.push(buildMaterial(d, i)));
+  // Bound incoherent angle: true with probability S(x,Z)/Z for a photon of energy E (MeV) scattered to cosine c in material
+  // M, the element drawn from M's incoherent shares at the two grid points around E (probability 1 - f, f). u() is the
+  // caller's uniform generator. Used after a Klein-Nishina sample, which is kept only when this returns true.
+  function incohAccept(M, E, c, u) {
+    let j = 0;
+    if (M.incN > 1) { const gx = gi(E), g0 = gx | 0, gs = u() < gx - g0 ? g0 + 1 : g0, r = u(); while (j < M.incN - 1 && r >= M.incCum[j * NG + gs]) j++; }
+    const x = E / HC * Math.sqrt(Math.max(0, 0.5 * (1 - c))), b = M.incB[j];
+    return u() < 1 - Math.pow(1 + x * x / (b * b), -M.incP[j]);
+  }
+  // Change engine options (OPTS) and rebuild the material tables in place; worlds made before keep working (they hold
+  // material indices). Returns the options now in force.
+  function configure(o) {
+    let changed = false;
+    for (const k of Object.keys(OPTS)) if (o && k in o && OPTS[k] !== !!o[k]) { OPTS[k] = !!o[k]; changed = true; }
+    if (changed) MATERIAL_DATA.forEach((d, i) => { MATS[i] = buildMaterial(d, i); });
+    return Object.assign({}, OPTS);
+  }
   const NMAT = MATS.length;
   const DET = MATS.findIndex(m => m.detector), XTAL = MATS.findIndex(m => m.crystal), COL = MATS.findIndex(m => m.ideal);
 
@@ -654,9 +733,13 @@
         const k = E / ME, e0 = 1 / (1 + 2 * k), a1 = -Math.log(e0), a2 = 0.5 * (1 - e0 * e0);
         let eps, t;
         for (;;) {
-          if (a1 / (a1 + a2) > rand()) eps = Math.exp(-a1 * rand()); else eps = Math.sqrt(e0 * e0 + (1 - e0 * e0) * rand());
-          t = (1 - eps) / (k * eps);
-          if (1 - eps * t * (2 - t) / (1 + eps * eps) >= rand()) break;
+          for (;;) {
+            if (a1 / (a1 + a2) > rand()) eps = Math.exp(-a1 * rand()); else eps = Math.sqrt(e0 * e0 + (1 - e0 * e0) * rand());
+            t = (1 - eps) / (k * eps);
+            if (1 - eps * t * (2 - t) / (1 + eps * eps) >= rand()) break;
+          }
+          // bound incoherent: keep the Klein-Nishina sample with probability S(x,Z)/Z (no extra random numbers when off)
+          if (!OPTS.boundIncoh || incohAccept(M, E, 1 - t, rand)) break;
         }
         const E1 = eps * E, T = E - E1, ou = p.u, ov = p.v, ow = p.w;
         rotate(p, 1 - t, 2 * Math.PI * rand());
@@ -1091,5 +1174,6 @@
     seed: seed, rand: rand, tab: tab, ptab: ptab, pinv: pinv, createWorld: createWorld, resetTallies: resetTallies,
     run: run, reading: reading, peak: peak, takeTallies: takeTallies, addTallies: addTallies,
     muAt: muAt, kleinNishina: kleinNishina,
+    configure: configure, incohAccept: incohAccept, get opts() { return Object.assign({}, OPTS); },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
