@@ -134,3 +134,39 @@ Prediction: "If the inversion is unbiased, the result reproduces the consensus w
 - Then the D-19 gate is rerun exactly as pre-registered in `../d16/NOTES.md` (1a and 1b, limits unchanged), with the D-16
   option on, 12 million histories each, through `../d16/brachy_gen_on.mjs` and `../d16/compare.mjs`.
 - Adoption only if the closure limit and every gate pass; otherwise the option stays off and the results are recorded.
+
+## Correction to "What the three checks show" (the inversion does NOT explain the Pd-103 tail)
+The closure test of pre-registration 2 (`checks.mjs`, test C) inverted y = g_P/r^2. The module inverts y = g: in
+`gFromChunks` the point dose is y/r^2 and g = y/y(1). In the module's own convention the old inversion reads Pd-103 at
+10 cm high (1.051), not low (`closure_after.txt`, supplementary section). So the reading above, that most of the Pd-103
+deficit at 10 cm is an inversion artefact, was wrong and is withdrawn. The register entries carrying it are corrected.
+
+## Results of pre-registration 3
+A numerical fix of `invertLine` (`inversion_fix.patch`): nodes that include every G_RADII value and are never finer than the
+bins, solving for y over a scale taken from the data, smoothing in ln r weighted by the data, lam 1e-2. Causes found:
+- linear interpolation between log-spaced nodes;
+- nodes finer than the bins near 1 cm, so the normalisation y(1) was set by the smoothing;
+- smoothing on raw y, which spans decades.
+- **Closure as pre-registered** (checks.mjs convention): within 0.28 % at 2, 3 and 10 cm for both nuclides, so the limit
+  is met. In the module's convention the fix also closes (supplementary section of `closure_after.txt`). But the
+  pre-registered test used the wrong convention, so meeting it shows less than intended.
+- **Cost:** noisier at low statistics. `t_brachy` goes to 105 of 106: the fresh 1.2-million-history Ir-192 check fails at
+  5.30 % against 5 % (old 3.79 %).
+- **D-19 gate with the fix and the D-16 option on** (12 million histories each; `gen_on_invfix.json`, `compare_invfix.txt`):
+
+| source | 2 cm | 3 cm | 5 cm | 10 cm |
+|---|---|---|---|---|
+| I-125 | 1.023 | 1.046 | 1.055 | 1.067 |
+| Pd-103 | 0.998 | 1.001 | 0.984 | 0.721 (s.e. 0.016) |
+
+  1a passes (I-125 within 5 % at 2 and 3 cm). 1b fails: |0.721 - 1| = 0.279 against 0.151 for Pd-103.
+- **Decision:** not adopted. The option stays off. The inversion fix is not applied to `brachy.js`: it would fail a
+  `t_brachy` check, and it does not change the D-19 verdict. It is kept as `inversion_fix.patch` with this evidence.
+  Neither the brachy page nor its stored tables were changed.
+- **What remains:**
+  - Pd-103 reads about 0.70 of the consensus at 10 cm with a near-unbiased inversion. That is real in the engine and
+    unexplained.
+  - The high-energy lines carry 18 % of g there (check H).
+  - The model 200's filtration would raise g far out, not lower it, so the not-like-for-like source does not explain it
+    either.
+  - I-125 now passes 1a with the option on.
