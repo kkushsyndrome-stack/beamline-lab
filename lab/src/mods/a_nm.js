@@ -649,10 +649,11 @@
         } else {
           const k = E / 0.51099895, emin = 1 / (1 + 2 * k), fmax = 1 / emin + emin;
           let eps;
-          // with the engine's bound incoherent option, the Klein-Nishina sample is kept with probability S(x,Z)/Z, as in the engine
+          // with the engine's bound incoherent option: the element once per event, then Klein-Nishina kept with probability S(x,Z)/Z, as in the engine
+          const jI = bound ? e.incohElement(w, E, U) : 0;
           for (;;) {
             for (let tr = 0; tr < 200; tr++) { eps = emin + (1 - emin) * r.u(); cs = 1 - (1 / eps - 1) / k; const f2 = 1 / eps + eps - (1 - cs * cs); if (r.u() * fmax <= f2) break; }
-            if (!bound || e.incohAccept(w, E, cs, U)) break;
+            if (!bound || e.incohKeep(w, jI, E, cs, U)) break;
           }
           dep += E * (1 - eps); E *= eps;
         }

@@ -165,9 +165,11 @@ near('Tc-99m half-life as read (h)', HL.tc99m.hl, 6.0067, 1e-9); near('I-131 hal
   // D-16 option (off by default): with the engine's bound incoherent scattering (XCOM totals, Klein-Nishina x S(x,Z)/Z angles) the thin
   // sphere at 60 keV reads the NIST mu_en/mu of water (0.1549) within 5 % (1 s.d. about 1.5 % at 4 million histories); off, it reads
   // 0.84 of it. The option is switched back off and the tables rebuilt, so the checks after this one see the default engine.
-  { const e = globalThis.BeamEngine; e.configure({ boundIncoh: true }); const w = e.MATS.find(m => m.key === 'water'), en = w.muEn(0.06) / w.muRho(0.06), a = N.sphereAF(60, 0.02, 4000000, 5);
-    near('sphere MC (D-16 option on): thin sphere at 60 keV, absorbed per interacting photon over NIST mu_en/mu', a.phi / (1 - a.escUncollided) / en, 1, 0.05);
-    const o = e.configure({ boundIncoh: false }); check('engine option boundIncoh is back off after the check', o.boundIncoh === false && !e.opts.boundIncoh); }
+  { const e = globalThis.BeamEngine;
+    try { e.configure({ boundIncoh: true }); const w = e.MATS.find(m => m.key === 'water'), en = w.muEn(0.06) / w.muRho(0.06), a = N.sphereAF(60, 0.02, 4000000, 5);
+      near('sphere MC (D-16 option on): thin sphere at 60 keV, absorbed per interacting photon over NIST mu_en/mu', a.phi / (1 - a.escUncollided) / en, 1, 0.05); }
+    finally { e.configure({ boundIncoh: false }); }
+    const o = e.opts; check('engine option boundIncoh is back off after the check', o.boundIncoh === false && !e.opts.boundIncoh); }
   const lo = N.sphereAF(30, 0.5, 8000, 3); check('sphere MC: a 30 keV photon in a small sphere is mostly absorbed where its energy is deposited, never above one', lo.phi > 0 && lo.phi <= 1);
   near('beta absorbed fraction: overlap of two spheres at x = 1', 1 - 0.75 + 1 / 16, 0.3125, 1e-12); check('beta absorbed fraction: tends to one for a large sphere, to zero when the range is twice the radius', N.betaAF(133.5, 100).phi > 0.99 && N.betaAF(1000, 0.05).phi === 0);
   check('beta absorbed fraction: falls as the sphere shrinks', N.betaAF(934, 0.5).phi < N.betaAF(934, 2).phi && N.betaAF(934, 2).phi < N.betaAF(934, 10).phi);

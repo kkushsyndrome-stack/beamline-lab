@@ -550,12 +550,17 @@
     return m;
   }
   MATERIAL_DATA.forEach((d, i) => MATS.push(buildMaterial(d, i)));
-  // Bound incoherent angle: true with probability S(x,Z)/Z for a photon of energy E (MeV) scattered to cosine c in material
-  // M, the element drawn from M's incoherent shares at the two grid points around E (probability 1 - f, f). u() is the
-  // caller's uniform generator. Used after a Klein-Nishina sample, which is kept only when this returns true.
-  function incohAccept(M, E, c, u) {
+  // Bound incoherent angle, in two steps. incohElement draws, once per event, the element struck from M's incoherent shares
+  // n_Z I_Z (I_Z the bound cross-section) at the two grid points around E (probability 1 - f, f). incohKeep is then true with
+  // probability S(x,Z)/Z for a Klein-Nishina sample of cosine c; the caller resamples Klein-Nishina with the SAME element
+  // until it is kept. That samples n_Z KN S_Z exactly. Redrawing the element on each rejection would count each element's
+  // mean acceptance twice (validation/runs/2026-12-16/d16/element_draw_check.mjs). u() is the caller's uniform generator.
+  function incohElement(M, E, u) {
     let j = 0;
     if (M.incN > 1) { const gx = gi(E), g0 = gx | 0, gs = u() < gx - g0 ? g0 + 1 : g0, r = u(); while (j < M.incN - 1 && r >= M.incCum[j * NG + gs]) j++; }
+    return j;
+  }
+  function incohKeep(M, j, E, c, u) {
     const x = E / HC * Math.sqrt(Math.max(0, 0.5 * (1 - c))), b = M.incB[j];
     return u() < 1 - Math.pow(1 + x * x / (b * b), -M.incP[j]);
   }
@@ -732,6 +737,7 @@
         // Compton: sample the Klein-Nishina distribution
         const k = E / ME, e0 = 1 / (1 + 2 * k), a1 = -Math.log(e0), a2 = 0.5 * (1 - e0 * e0);
         let eps, t;
+        const jI = OPTS.boundIncoh ? incohElement(M, E, rand) : 0;
         for (;;) {
           for (;;) {
             if (a1 / (a1 + a2) > rand()) eps = Math.exp(-a1 * rand()); else eps = Math.sqrt(e0 * e0 + (1 - e0 * e0) * rand());
@@ -739,7 +745,7 @@
             if (1 - eps * t * (2 - t) / (1 + eps * eps) >= rand()) break;
           }
           // bound incoherent: keep the Klein-Nishina sample with probability S(x,Z)/Z (no extra random numbers when off)
-          if (!OPTS.boundIncoh || incohAccept(M, E, 1 - t, rand)) break;
+          if (!OPTS.boundIncoh || incohKeep(M, jI, E, 1 - t, rand)) break;
         }
         const E1 = eps * E, T = E - E1, ou = p.u, ov = p.v, ow = p.w;
         rotate(p, 1 - t, 2 * Math.PI * rand());
@@ -1174,6 +1180,6 @@
     seed: seed, rand: rand, tab: tab, ptab: ptab, pinv: pinv, createWorld: createWorld, resetTallies: resetTallies,
     run: run, reading: reading, peak: peak, takeTallies: takeTallies, addTallies: addTallies,
     muAt: muAt, kleinNishina: kleinNishina,
-    configure: configure, incohAccept: incohAccept, get opts() { return Object.assign({}, OPTS); },
+    configure: configure, incohElement: incohElement, incohKeep: incohKeep, get opts() { return Object.assign({}, OPTS); },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

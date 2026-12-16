@@ -12,7 +12,7 @@ const cons = { i125: eval(br.match(/const G125P = (\[[^;]+\]);/)[1]), pd103: eva
 const T = {
   'pre-D-03 (git 7099023)': tables(execSync('git show 7099023:lab/src/mods/brachy_data.js', { encoding: 'utf8' })),
   'brachy_data.js now': tables(readFileSync(root('src/mods/brachy_data.js'), 'utf8')),
-  'engine 3.0 (d19 off)': JSON.parse(readFileSync(new URL('../../2026-12-15/d19/gen_off.json', import.meta.url), 'utf8')),
+  '3.0 rerun (d19, off)': JSON.parse(readFileSync(new URL('../../2026-12-15/d19/gen_off.json', import.meta.url), 'utf8')),
   'd19 KN angles': JSON.parse(readFileSync(new URL('../../2026-12-15/d19/gen_on.json', import.meta.url), 'utf8')),
   'd16 S(x,Z) angles': JSON.parse(readFileSync(here('gen_on.json'), 'utf8')),
 };
