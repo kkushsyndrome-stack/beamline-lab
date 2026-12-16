@@ -73,3 +73,6 @@ A separate reviewer read the change against `src/engine.js` and ran `t_nm.mjs`. 
 2. A history that reaches the guard loses its energy without trace. Done: counted in `lost`, checked to be zero.
 3. `t_nm.mjs` expects 2.57 for the Lu-177 30 mL S value while the lesion text now says 2.56. Not changed: the check runs 6000 histories, seed 11 (2.5663, which rounds to 2.57), the lesion example 2500 histories, seed 5 (2.5649, shown as 2.56); both are right for their own call.
 4. `CHANGELOG.md` lists D-18 as an open gap in the 3.0 notes. Not changed here: it needs a 3.0.1 entry, which the release does.
+
+## Full tier
+`node build.mjs`, then `node tools/run_tests.mjs --full` (which now builds first): 115 of 115 passed, 05:59 to 06:26 UTC (`run_tests_full.txt`).

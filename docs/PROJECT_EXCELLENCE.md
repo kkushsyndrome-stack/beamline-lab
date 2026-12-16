@@ -361,3 +361,6 @@ Full tier: 102 of 102 passed (`lab/validation/runs/2026-12-15/d19/run_tests_full
 - **Reference.** The module cites no published absorbed-fraction reference. Against the NIST mu_en/mu of water (thin-sphere limit) the walk moves from 1.20 to 0.90 at 30 keV, 1.09 to 0.93 at 112.9 keV and 1.025 to 0.994 at 208.4 keV. The shortfall below about 150 keV is D-16 (free-electron Compton), not touched.
 - **Texts.** The sphere page's method note names coherent scattering; the collimator page no longer says the engine has no Rayleigh scattering. About > Limits does not mention this walk and is unchanged.
 - **Open:** D-03 residual at 14.7 MeV; D-16; D-17 (no sourced reference); D-19.
+- **Runner.** `run_tests.mjs` builds the page first (`--no-build` skips it; CI passes it). `calm_fold_check.mjs` not added: it passes but takes 2 min 19 s and needs headless Chrome and a dev server on 127.0.0.1:8791, and without them it skips and exits 0. The imagingrisk paragraph (section 2, 151 words) is one sentence, which `t_calm2_lessons.mjs` deliberately leaves whole up to 160 words (it is a note, not a failure), so it was not shortened; its text is generated (`c_dm_dose.js`).
+
+Full tier: 115 of 115 passed (`lab/validation/runs/2026-12-16/d18/run_tests_full.txt`, 05:59 to 06:26 UTC).
