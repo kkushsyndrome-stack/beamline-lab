@@ -622,21 +622,21 @@
   NM.sphereAF = function (keV, R, n, seed) {
     const e = EN(), w = matOf('water'); if (!e || !w) return null;
     const r = rng(seed || 91), E0 = keV / 1000, NG = e.NG, nc = w.cohN;
-    let sum = 0, sum2 = 0, esc0 = 0, coh1 = 0, nCoh = 0;
+    let sum = 0, sum2 = 0, esc0 = 0, coh1 = 0, nCoh = 0, cos1 = 0, escE = 0, lost = 0;
     for (let i = 0; i < n; i++) {
       let rr = R * Math.cbrt(r.u()), ct = 2 * r.u() - 1, ph = 2 * Math.PI * r.u(), st = Math.sqrt(1 - ct * ct);
       let x = rr * st * Math.cos(ph), y = rr * st * Math.sin(ph), z = rr * ct;
       ct = 2 * r.u() - 1; ph = 2 * Math.PI * r.u(); st = Math.sqrt(1 - ct * ct);
-      let u = st * Math.cos(ph), v = st * Math.sin(ph), q = ct, E = E0, dep = 0, first = true;
+      let u = st * Math.cos(ph), v = st * Math.sin(ph), q = ct, E = E0, dep = 0, first = true, ended = false;
       for (let guard = 0; guard < 1000; guard++) {
-        if (E < 0.010) { dep += E; break; }
+        if (E < 0.010) { dep += E; ended = true; break; }
         const gi = e.gi(E), i0 = gi | 0, f = gi - i0, mu = w.mu[i0] + f * (w.mu[i0 + 1] - w.mu[i0]), pC = w.pC[i0] + f * (w.pC[i0 + 1] - w.pC[i0]);
         const b = x * u + y * v + z * q, c = x * x + y * y + z * z - R * R, sb = -b + Math.sqrt(Math.max(0, b * b - c)), s = -Math.log(r.u()) / mu;
-        if (s >= sb) { if (first) esc0++; break; }
+        if (s >= sb) { if (first) esc0++; escE += E; ended = true; break; }
         const firstHere = first;
         first = false; x += u * s; y += v * s; z += q * s;
         const pR = w.pR[i0] + f * (w.pR[i0 + 1] - w.pR[i0]), rk = r.u();
-        if (rk >= pC + pR) { dep += E; break; }
+        if (rk >= pC + pR) { dep += E; ended = true; break; }
         let cs;
         if (rk >= pC) {
           // coherent: the element is drawn from the cumulative shares at grid point i0 or i0 + 1 (probability 1 - f or f), and its cone cosine is interpolated
@@ -645,7 +645,7 @@
           if (nc > 1) { const rj = r.u(); while (j < nc - 1 && rj >= w.cohCum[j * NG + gs]) j++; }
           const c0 = w.cohCos[j * NG + i0] + f * (w.cohCos[j * NG + g1] - w.cohCos[j * NG + i0]);
           do { cs = c0 + (1 - c0) * r.u(); } while (2 * r.u() > 1 + cs * cs);
-          nCoh++; if (firstHere) coh1++;
+          nCoh++; if (firstHere) { coh1++; cos1 += cs; }
         } else {
           const k = E / 0.51099895, emin = 1 / (1 + 2 * k), fmax = 1 / emin + emin;
           let eps;
@@ -658,11 +658,13 @@
         else { const den = Math.sqrt(1 - q * q); nu = sn * (u * q * cp - v * sp) / den + u * cs; nv = sn * (v * q * cp + u * sp) / den + v * cs; nq = -sn * cp * den + q * cs; }
         const nn = Math.sqrt(nu * nu + nv * nv + nq * nq); u = nu / nn; v = nv / nn; q = nq / nn;
       }
+      if (!ended) lost++;
       const a = dep / E0; sum += a; sum2 += a * a;
     }
     const m = sum / n, sd = Math.sqrt(Math.max(0, sum2 / n - m * m) / Math.max(1, n - 1));
-    // coherentFirst: the share of first interactions that were coherent (to compare with the engine's coherent share at the starting energy)
-    return { phi: m, err: sd, escUncollided: esc0 / n, n: n, coherentFirst: n > esc0 ? coh1 / (n - esc0) : 0, coherentPerPhoton: nCoh / n };
+    // coherentFirst: the share of first interactions that were coherent, and coherentFirstCos their mean cosine (to compare with the engine's data at the
+    // starting energy); escaped: the mean fraction of E0 that leaves the sphere (phi + escaped = 1 unless a history hits the guard, counted in lost)
+    return { phi: m, err: sd, escUncollided: esc0 / n, n: n, coherentFirst: n > esc0 ? coh1 / (n - esc0) : 0, coherentFirstCos: coh1 ? cos1 / coh1 : 0, coherentPerPhoton: nCoh / n, escaped: escE / E0 / n, lost: lost };
   };
   // probability that a photon from a uniform source in a sphere leaves without interacting (numerical quadrature, to check the Monte Carlo)
   NM.escapeUncollided = function (keV, R) {

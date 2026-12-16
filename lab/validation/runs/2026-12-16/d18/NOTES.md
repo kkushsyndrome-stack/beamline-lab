@@ -59,8 +59,17 @@ High-statistics absorbed fractions (200000 histories, seed 7; 1 s.d. 0.0001 to 0
 In large spheres the change is bigger than the coherent share at the starting energy, because photons that have scattered down to low energy have a large coherent share, and each such event used to end the history as absorbed.
 
 ## New check (fails on the old behaviour)
-`tools/t_nm.mjs`, two checks marked D-18: in a thin sphere at 30 keV the energy absorbed per interacting photon must equal the engine's 1 - pC - pR + pC <T>/E (0.3733, tolerance 0.02; the Monte Carlo s.d. is about 0.004), and the share of first interactions that are coherent must equal the engine's pR at 30 keV (0.1244, 4 s.d.). With the old `a_nm.js` both fail: 0.5024, and no coherent events (`t_nm_old_behaviour.txt`). After: 0.3752 and 0.1277; `t_nm.mjs` 232 of 232.
+`tools/t_nm.mjs`, two checks marked D-18: in a thin sphere at 30 keV the energy absorbed per interacting photon must equal the engine's 1 - pC - pR + pC <T>/E (0.3733, tolerance 0.02; the Monte Carlo s.d. is about 0.004), and the share of first interactions that are coherent must equal the engine's pR at 30 keV (0.1244, 4 s.d.). With the old `a_nm.js` both fail: 0.5024, and no coherent events (`t_nm_old_behaviour.txt`). After: 0.3752 and 0.1277.
+
+Added after the review: the mean cosine of first coherent events at 30 keV against the engine's data (element shares mixed between grid points, interpolated cone cosines, Thomson inside; 0.97792 against 0.97798, tolerance 5 s.d. = 0.0017), and energy conservation history by history at 30 keV, R = 5 cm (absorbed 0.4433 + escaped 0.5567 = 1, no history stopped by the guard). `sphereAF` now also returns `coherentFirstCos`, `escaped` and `lost` (histories stopped by the interaction guard). Mutation tests: a coherent event that ends the history with nothing deposited fails the conservation check (0.3869 + 0.4875) and the existing size check; isotropic coherent angles fail the cosine check (-0.011). `t_nm.mjs` 234 of 234. These additions change no sampled number (`measure_sphere.mjs` output identical).
 
 ## Open
 - D-16 (free-electron Compton at low energy) now shows in this walk as absorbed fractions below what NIST mu_en implies under about 150 keV (thin-sphere limit 0.84 to 0.96 of NIST at 60 to 140 keV). Before, booking coherent as absorbed hid it by error in the other direction.
 - No atomic form factors in the coherent angles (as in the engine).
+
+## Independent review (16 Dec 2026)
+A separate reviewer read the change against `src/engine.js` and ran `t_nm.mjs`. No defect found in the partition, the random-number use, the coherent sampling (line for line the engine's branch; the engine's top-of-grid guard is not needed because `gi` caps i0 at NG - 2; c0 = -1 cannot occur in water, smallest cone cosine 0.760), the rotation or the energy bookkeeping; the guard never binds (at most 27 to 34 interactions per history at R = 150 cm). Findings and action:
+1. The D-18 checks would pass if a coherent event ended the history with nothing deposited, or with wrong angles. Done: the cosine and conservation checks above.
+2. A history that reaches the guard loses its energy without trace. Done: counted in `lost`, checked to be zero.
+3. `t_nm.mjs` expects 2.57 for the Lu-177 30 mL S value while the lesion text now says 2.56. Not changed: the check runs 6000 histories, seed 11 (2.5663, which rounds to 2.57), the lesion example 2500 histories, seed 5 (2.5649, shown as 2.56); both are right for their own call.
+4. `CHANGELOG.md` lists D-18 as an open gap in the 3.0 notes. Not changed here: it needs a 3.0.1 entry, which the release does.
