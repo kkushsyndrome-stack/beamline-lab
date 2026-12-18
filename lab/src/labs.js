@@ -392,8 +392,9 @@
         tiles();
       }
       load(vkey);
+      const releaseReplay = BL.ui.benchReplay && BL.ui.benchReplay(bench, wb.toolbar);
       offSrc = BL.sourcePanel(bench, srcG.body); offBuild = BL.buildPanel(bench, buildG.body, shapeG.body);
-      cleanup = [() => { offDone(); for (const f of offSteps) f(); for (const f of offT) f(); if (offSrc) offSrc(); if (offBuild) offBuild(); if (offInstr) offInstr(); bench.unmount(); }];
+      cleanup = [() => { if (releaseReplay) releaseReplay(); offDone(); for (const f of offSteps) f(); for (const f of offT) f(); if (offSrc) offSrc(); if (offBuild) offBuild(); if (offInstr) offInstr(); bench.unmount(); }];
     },
     leave() { for (const f of cleanup) f(); cleanup = []; },
   };

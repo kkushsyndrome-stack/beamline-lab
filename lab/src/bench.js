@@ -110,7 +110,10 @@
       this.changed = false; this.dirty = true; this.lastDose = 0; this.lastEmit = 0; this.k = 1; this.raf = 0; this.mounted = false;
       this.needDraw = true; this.trAlive = 0; this.stat = null;
       this.segs = { '0': [], '-1': [], '1': [], '2': [] };
-      this.addSeg = (q, x0, y0, x1, y1) => { this.segs[q].push(x0, y0, x1, y1); };
+      this.addSeg = (q, x0, y0, x1, y1) => {
+        this.segs[q].push(x0, y0, x1, y1);
+        if (this.historyRecorder) this.historyRecorder.record(this.W.nPrim, q, x0, y0, x1, y1);
+      };
       this.loop = ts => { this.tick(ts); if (this.mounted) this.raf = requestAnimationFrame(this.loop); };
     }
     on(ev, fn) { (this.subs[ev] = this.subs[ev] || new Set()).add(fn); return () => this.subs[ev].delete(fn); }
@@ -345,7 +348,9 @@
         this.statTick();
         this.emit('update');
       }
-      if (moved || this.needDraw || this.trAlive > 0) { this.needDraw = false; this.sk.drawNow(); }
+      // A modal replay fully covers the stage. Keep every tally and layer current,
+      // and composite the bench again when the viewer closes.
+      if (!this.replayOpen && (moved || this.needDraw || this.trAlive > 0)) { this.needDraw = false; this.sk.drawNow(); }
     }
 
     // ---------- pictures ----------
