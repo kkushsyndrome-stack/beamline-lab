@@ -134,7 +134,9 @@
     return box;
   }
   // A control that cannot act now is marked aria-disabled, not disabled, so keyboard focus stays where it is.
-  const setOff = (el, on) => el.setAttribute('aria-disabled', String(!!on));
+  const setOff = (el, on) => { const v = String(!!on); if (el.getAttribute('aria-disabled') !== v) el.setAttribute('aria-disabled', v); };
+  // Write a value only when it has changed: a write that changes nothing still costs style and layout in the next frame.
+  const put = (el, v) => { if (el.textContent !== v) el.textContent = v; };
   const isOff = el => el.getAttribute('aria-disabled') === 'true';
   const plural = (n, word) => BL.fmt.int(n) + ' ' + word + (n === 1 ? '' : 's');
   function subset(s, q) {
@@ -150,7 +152,7 @@
     const best = records.reduce((a, r) => r.score > a.score ? r : a);
     const state = { current:best, q:null, context:true, focus:'Detail', data:[], index:0, options };
     const full = [0, 0, w.nx * w.h, w.ny * w.h];
-    let view, ratio, track, backdrop, frames, observer, media, offTheme, offMotion, fraction = 0;
+    let view, ratio, track, backdrop, frames, observer, media, offTheme, offMotion, fraction = 0, readAt = 0, stale = false, markAt = '', markColour = '';
     const backend = h('span', { id:'ve-backend' });
     const play = button('play', 'Play', toggle, 'play');
     const previous = iconButton('prev', 'Previous segment', 'chevron-left', () => { if (!isOff(previous)) seek(state.index - 1); });
@@ -328,22 +330,32 @@
       track.draw(view,ratio,n,options.mode);
       const px=view.x(x), py=view.y(y), dx=x-s[i+1], dy=y-s[i+2];
       const inside=px>=0 && px<=view.width && py>=0 && py<=view.height;
-      marker.hidden=!inside;
-      marker.style.transform='translate('+px+'px,'+py+'px) rotate('+Math.atan2(dy,dx)+'rad)';
-      marker.style.color=T.colours[q+1];
-      marker.firstChild.hidden=dx===0 && dy===0;
+      if(marker.hidden===inside) marker.hidden=!inside;
+      const at='translate('+px+'px,'+py+'px) rotate('+Math.atan2(dy,dx)+'rad)';
+      if(at!==markAt) { markAt=at; marker.style.transform=at; }
+      if(T.colours[q+1]!==markColour) { markColour=T.colours[q+1]; marker.style.color=markColour; }
+      const still=dx===0 && dy===0;
+      if(marker.firstChild.hidden!==still) marker.firstChild.hidden=still;
+      // The picture and the marker move every frame. The numbers beside them are text, and text costs layout, so while playing they are
+      // written about ten times a second (from the same segment, never ahead of it); at every stop, seek and choice they are exact.
+      const now=performance.now();
+      if(!frames.playing || now-readAt>=100) { readAt=now; readouts(); } else stale=true;
+      if(state.observeDraw) state.observeDraw(performance.now()-start);
+    }
+    function readouts() {
+      stale=false;
+      const n=state.index, s=state.data, i=(n-1)*5, q=s[i], x=s[i+3], y=s[i+4];
+      const px=view.x(x), py=view.y(y), inside=px>=0 && px<=view.width && py>=0 && py<=view.height;
       const k=T.cell(w,(s[i+1]+x)/2,(s[i+2]+y)/2);
       const field=k<0?null:w.bz[k];
-      name.textContent=species[q+1];
-      xRead.lastChild.textContent=x.toFixed(4); yRead.lastChild.textContent=y.toFixed(4);
-      bRead.lastChild.textContent=field===null?'–':(field>0?'+':'')+BL.fmt.sig(field,4);
-      medium.textContent=k<0?'Outside grid':BL.B.MATS[w.mat[k]].name+' at midpoint'+(field?(field>0?' · Into plane':' · Out of plane'):'');
-      const label='History '+state.current.id+' · '+species[q+1]+(inside?'':' · Endpoint outside detail');
-      if(status.textContent!==label) status.textContent=label;
-      progress.value=String(n);
-      count.textContent=int(n)+' / '+int(s.length/5);
+      put(name,species[q+1]);
+      put(xRead.lastChild,x.toFixed(4)); put(yRead.lastChild,y.toFixed(4));
+      put(bRead.lastChild,field===null?'–':(field>0?'+':'')+BL.fmt.sig(field,4));
+      put(medium,k<0?'Outside grid':BL.B.MATS[w.mat[k]].name+' at midpoint'+(field?(field>0?' · Into plane':' · Out of plane'):''));
+      put(status,'History '+state.current.id+' · '+species[q+1]+(inside?'':' · Endpoint outside detail'));
+      if(progress.value!==String(n)) progress.value=String(n);
+      put(count,int(n)+' / '+int(s.length/5));
       setOff(previous,n===1); setOff(next,n===s.length/5);
-      if(state.observeDraw) state.observeDraw(performance.now()-start);
     }
     function seek(i, quiet) {
       frames.stop(); fraction=0;
@@ -354,6 +366,7 @@
       const paused=ui.motionPaused();
       sampling();
       if (paused) frames.stop();
+      if(stale && !frames.playing) readouts();
       const running=frames.playing;
       play.setLabel(running?'Pause':'Play'); play.setPressed(running);
       setOff(play,paused || state.data.length===5);

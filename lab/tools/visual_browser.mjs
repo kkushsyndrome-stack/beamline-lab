@@ -3,7 +3,7 @@
 // Keep local/visual-v2/baseline.html from the unmodified build. Never use the user's profile.
 // Timing options by environment: BL_VIEW=1920x1080 (or 1440x900), BL_NOGL=1 for the Canvas 2D fallback,
 // BL_SWIFT=1 (software GL, SwiftShader), BL_THROTTLE=4 (CPU throttling rate), BL_REPLAY=closed (the candidate without opening the replay),
-// BL_SCENES=shower,orbits,ere, BL_CSS=text (extra style rules, for finding what costs layout), BL_MODE=cinematic|scientific|educational (replay presentation, default as stored), BL_TAG=name (suffix of the JSON record).
+// BL_SCENES=shower,orbits,ere, BL_CSS=text (extra style rules, for finding what costs layout), BL_JS=code (run in the page once the replay is open, for trying a change before making it), BL_MODE=cinematic|scientific|educational (replay presentation, default as stored), BL_TAG=name (suffix of the JSON record).
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync, existsSync, rmSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -81,6 +81,7 @@ async function setup(scene, w, h, noGL=false, reduce=false) {
   if(!before && process.env.BL_REPLAY!=='closed') {
     await evaluate('document.getElementById("bench-replay").click()');
     await waitFor('!!(document.querySelector("#ve-replay[open]") && document.getElementById("ve-backend")?.textContent)');
+    if(process.env.BL_JS) await evaluate(process.env.BL_JS);
     if(process.env.BL_CSS) await evaluate('document.head.appendChild(Object.assign(document.createElement("style"),{textContent:'+JSON.stringify(process.env.BL_CSS)+'}))');
     if(process.env.BL_MODE) await evaluate('document.getElementById("ve-'+process.env.BL_MODE+'").click()');
     await sleep(300);
@@ -149,7 +150,7 @@ async function timing(scene, pass) {
     const elapsed=st.intervals.reduce((a,b)=>a+b,0);
     return {fps:+(1000*st.intervals.length/elapsed).toFixed(2),elapsed,frames:st.intervals.length,interval:stats(st.intervals),
       benchDraw:stats(st.draw),replayDraw:stats(st.replayDraw),backend:document.getElementById('ve-backend')?.textContent || 'Canvas 2D',
-      longFrames:st.intervals.filter(x=>x>25).length,finalHistories:BL.bench.W.nPrim};
+      longFrames:st.intervals.filter(x=>x>25).length,finalHistories:BL.bench.W.nPrim,probe:typeof window.__probe==='function'?window.__probe():null};
   });
   const d=k=>m1[k]-m0[k], frames=result.frames;
   result.browser={taskMsPerFrame:+(1000*d('TaskDuration')/frames).toFixed(3),scriptMsPerFrame:+(1000*d('ScriptDuration')/frames).toFixed(3),
