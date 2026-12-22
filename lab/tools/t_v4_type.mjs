@@ -4,8 +4,8 @@
 //   3. no literal pixel text size comes back: font-size, the font shorthand and line-height in the style files
 //      (src/styles/*.css) and page.html, in CSS strings and
 //      in inline styles of src/*.js, src/mods/*.js and src/content/*.js must use a token (var(--t-xs) ...) or
-//      calc(Npx * var(--ts)). A size computed in code ('font-size:' + n + 'px') counts too. Canvas text (ctx.font = ...) is
-//      not seen by these patterns and is separate. The few places left alone are in the allow-list below, with exact counts.
+//      calc(Npx * var(--ts)) (or var(--ts, 1), the same with its default written out). A size computed in code
+//      ('font-size:' + n + 'px') counts too. Canvas text (ctx.font = ...) is not seen by these patterns and is separate. The few places left alone are in the allow-list below, with exact counts.
 //   4. the scanner itself, on labelled synthetic strings (it must flag the forms above and pass the scaled ones)
 //   5. the style files (src/styles/*.css, the toast and motion files among them): every line height is a --lh token (or 0, no
 //      line box), every text size a type token, calc(Npx * var(--ts)) of 12 px or more, inherit, or the max() of sub and sup
@@ -30,7 +30,7 @@ const OTHER = [   // forms not used today; caught so that they do not slip in
   /\.style\.(?:fontSize|font|lineHeight)\s*=\s*['"`][^'"`]*\d+px/g,
   /setProperty\(\s*['"](?:font-size|font|line-height)['"]\s*,\s*['"`][^'"`]*\d+px/g,
 ];
-const scaled = v => v.replace(/var\(--t-[a-z0-9]+\s*,[^)]*\)/g, '').replace(/calc\([^()]*var\(--ts\)\)/g, '');
+const scaled = v => v.replace(/var\(--t-[a-z0-9]+\s*,[^)]*\)/g, '').replace(/calc\([^()]*var\(--ts(?:\s*,\s*1)?\)\)/g, '');
 const hasPx = v => /(^|[^\w.])(\d*\.?\d+)px/.test(scaled(v).replace(/(^|[^\w.])0px/g, ''));
 function printRanges(text) {
   const out = [], re = /@media\s+print\s*\{/g; let m;
@@ -58,11 +58,12 @@ export function scanText(text) {
 {
   const flag = ['.a { font-size: 12px; }', '.a{font:600 13px var(--font-d)}', '.a { font-size: max(12px, .75em); }', "style: 'font-size:12.5px'",
     "style: 'font-size:' + n + 'px'", '.a { line-height: 18px; }', '.a { font-size: clamp(40px, 9vw, 72px); }', "el.style.fontSize = '12px'",
-    "s.setProperty('font-size', '15px')", '<b style="font-size: 28px">', '.a { font: 12px/1.3 var(--font-b); }'];
+    "s.setProperty('font-size', '15px')", '<b style="font-size: 28px">', '.a { font: 12px/1.3 var(--font-b); }',
+    '.a { font-size: calc(13px * var(--ts, 2)); }'];
   const pass = ['.a { font-size: var(--t-xs); }', '.a { font-size: var(--t-xs, 12px); }', '.a { font-size: calc(12.5px * var(--ts)); }',
     '.a { font: 600 calc(20px * var(--ts))/1 var(--font-b); }', '.a { font-size: max(var(--t-xs), .8em); }', "c.font = '12px ' + fb;",
     '.a { font-size: clamp(calc(40px * var(--ts)), 9vw, calc(72px * var(--ts))); }', '.a { line-height: 1.5; font: inherit; }',
-    '@media print { .a { font-size: 10px; } }', '.a { font-size: .92em; }'];
+    '@media print { .a { font-size: 10px; } }', '.a { font-size: .92em; }', '.a { font-size: calc(13px * var(--ts, 1)); }'];
   const f = flag.filter(s => scanText(s).length !== 1), p = pass.filter(s => scanText(s).length !== 0);
   ok('the scanner flags ' + flag.length + ' literal or computed pixel sizes (synthetic strings)', !f.length, f.join(' | '));
   ok('the scanner passes ' + pass.length + ' scaled, relative, canvas and print forms (synthetic strings)', !p.length, p.join(' | '));
