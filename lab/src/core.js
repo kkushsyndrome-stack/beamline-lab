@@ -852,8 +852,10 @@
   // page (push), the entry the program last showed is a repeat, any other is a step back or forward through the history
   // (back); the first page is a load. A push or a load starts at the top with the focus on the h1; a step back or forward
   // restores the scroll position (tried over frames for up to 1.5 s, given up as soon as the trainee scrolls or types) and
-  // the element that had the focus. Positions are kept in memory and, a little later, in the entry's own state, so they
-  // survive a reload. BL.navKind() gives 'load', 'push' or 'back' for the page being built.
+  // the element that had the focus. Positions are kept in memory and, a little later (at once when the page is left), in the
+  // entry's own state, so they survive a reload: a load of an entry that already has a saved place (a reload, or Back to a
+  // page opened from a file after leaving it) goes back to that place, as 3.0.2 did; a load with none stays at the top.
+  // BL.navKind() gives 'load', 'push' or 'back' for the page being built.
   const HIST = { seq: 0, cur: null, kind: 'load', mem: {}, started: false, target: null, persistT: 0 };
   try { if (window.history && 'scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) { /* the browser restores as it likes */ }
   const histState = () => { try { const s = history.state; return s && typeof s === 'object' && typeof s.bl === 'number' ? s : null; } catch (e) { return null; } };
@@ -878,13 +880,14 @@
     try { if (el.tagName === 'H1' && !el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } catch (e) { return false; }
     return document.activeElement === el;
   }
+  function persistNow() {
+    if (HIST.persistT) { clearTimeout(HIST.persistT); HIST.persistT = 0; }
+    const c = HIST.cur; if (!c || location.hash !== c.hash) return;
+    const m = HIST.mem[c.bl] || {}; putState({ bl: c.bl, y: m.y || 0, f: focusDesc() });
+  }
   function persistSoon() {
     if (HIST.persistT) return;
-    HIST.persistT = setTimeout(() => {
-      HIST.persistT = 0;
-      const c = HIST.cur; if (!c || location.hash !== c.hash) return;
-      const m = HIST.mem[c.bl] || {}; putState({ bl: c.bl, y: m.y || 0, f: focusDesc() });
-    }, 400);
+    HIST.persistT = setTimeout(persistNow, 400);
   }
   try {
     window.addEventListener('scroll', () => {
@@ -893,6 +896,7 @@
       persistSoon();
     }, { passive: true });
     document.addEventListener('focusin', () => { if (HIST.cur && location.hash === HIST.cur.hash) persistSoon(); });
+    window.addEventListener('pagehide', () => { if (HIST.persistT) persistNow(); });     // a reload within 400 ms of a scroll keeps it
   } catch (e) { /* the place is not kept */ }
   function navStart() {
     if (HIST.cur) { const m = HIST.mem[HIST.cur.bl] = HIST.mem[HIST.cur.bl] || {}; m.f = focusDesc(); }
@@ -905,6 +909,8 @@
     if (bl === null) { HIST.seq = Math.max(HIST.seq + 1, Date.now()); bl = HIST.seq; putState({ bl: bl }); }
     HIST.target = null;
     if (kind === 'back') { const m = HIST.mem[bl], y = m && isFinite(m.y) ? m.y : st && isFinite(st.y) ? st.y : 0; HIST.target = { y: y, f: m && m.f !== undefined ? m.f : st ? st.f : null }; }
+    // a load of an entry with a saved place below the top (a reload; Back to a page opened from a file): that place again
+    else if (kind === 'load' && st && isFinite(st.y) && st.y > 0) HIST.target = { y: +st.y, f: st.f || null };
     HIST.cur = { bl: bl, hash: location.hash };
     HIST.kind = kind;
     return kind;
@@ -930,19 +936,21 @@
   // a fresh load: the browser's own jump to an element whose id equals the route (A-06) is undone once the page has loaded,
   // unless the trainee has scrolled or typed in the meantime (the window and the boxes around that element). The same jump takes the focus off the h1 (the browser moves its
   // focus starting point to that element and leaves the focus on the body): it goes back to the h1, without the ring.
-  function holdTopOnLoad(root) {
-    const cur = HIST.cur; let user = false;
+  // A load that restores a saved place (target { y, f }) holds that place instead of the top, and gives the focus back to the
+  // element that had it there when it is found (else the h1).
+  function holdTopOnLoad(root, target) {
+    const cur = HIST.cur, y0 = target && isFinite(target.y) ? target.y : 0; let user = false;
     const off = onFirstInput(() => { user = true; });
     const reset = () => {
       if (user || HIST.cur !== cur) return;
-      if ((window.scrollY || window.pageYOffset || 0) !== 0) { try { window.scrollTo(0, 0); } catch (e) { /* ignore */ } }
+      if (Math.abs((window.scrollY || window.pageYOffset || 0) - y0) > 2) { try { window.scrollTo(0, y0); } catch (e) { /* ignore */ } }
       // the jump also scrolls the boxes around that element (a control rail, a panel): they go back to their start too
       try {
         const t = document.getElementById(decodeURIComponent((location.hash || '').slice(1)));
         for (let p = t && t.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) { if (p.scrollTop) p.scrollTop = 0; if (p.scrollLeft) p.scrollLeft = 0; }
       } catch (e) { /* a convenience */ }
       const a = document.activeElement;
-      if (root && root.isConnected && (!a || a === document.body || a === document.documentElement)) focusView(root, true);
+      if (root && root.isConnected && (!a || a === document.body || a === document.documentElement)) { if (!(target && focusFrom(target.f))) focusView(root, true); }
     };
     const later = () => { reset(); requestAnimationFrame(() => requestAnimationFrame(reset)); setTimeout(() => { reset(); off(); }, 600); };
     if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true });
@@ -1022,7 +1030,7 @@
     const say = text => { try { if (BL.ui && BL.ui.announce) BL.ui.announce(text); } catch (e) { /* the announcement is a convenience */ } };
     // the unknown-argument line is a sentence of its own after the page's words
     const note = argNote ? '. ' + argNote : '';
-    if (!prev) { focusView(root, true); if (argNote) say(argNote); return; }
+    if (!prev) { if (!(kind === 'load' && HIST.target && focusFrom(HIST.target.f))) focusView(root, true); if (argNote) say(argNote); return; }
     const parts = pageParts(r, root);
     if (kind === 'back' && HIST.target && focusFrom(HIST.target.f)) { say(parts.join(', ') + ', page loaded' + note); return; }
     if (prev.name === r.name && prev.arg === r.arg) { if (!root.contains(document.activeElement)) focusView(root); return; }
@@ -1066,9 +1074,9 @@
     syncSide();
     drawCrumbs(r, root);
     try { document.title = pageTitle(r, root); } catch (e) { /* the title is a convenience */ }
-    if (kind === 'back' && HIST.target) restoreScroll(HIST.target.y || 0);
+    if (HIST.target) restoreScroll(HIST.target.y || 0);
     else { try { window.scrollTo(0, 0); } catch (e) { /* ignore */ } }
-    if (kind === 'load') holdTopOnLoad(root);
+    if (kind === 'load') holdTopOnLoad(root, HIST.target);
     try { pageArrived(r, prev, keep, root, kind); } catch (e) { /* focus and announcement are conveniences */ }
   }
   // The window title names the page: "<set-up or page> · <section> · Beamline Lab" (the set-up, module, tutorial or other

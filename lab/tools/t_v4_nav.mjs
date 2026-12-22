@@ -86,6 +86,21 @@ else {
     await S.eval('history.forward()'); await sleep(1600);
     const fwd = await J("(() => ({ kind: BL.navKind(), route: BL.route().name, y: scrollY }))()");
     ok(fwd.route === 'data' && fwd.kind === 'back' && Math.abs(fwd.y - 400) <= 40, 'Forward: the data page comes back at its own scroll position (400 px)', fwd);
+    // b2. a reload keeps the place (as 3.0.2 did): the lesson scrolled to 1500 px and reloaded comes back at 1500 px; so does
+    //     Back to it after leaving the page for another document. A fresh load with no saved place stays at the top (a. above).
+    const built = "window.BL && BL.route && document.getElementById('view') && document.getElementById('view').children.length > 0 && !document.getElementById('boot')";
+    await fresh('module-photonbeams');
+    await S.eval('scrollTo(0, 1500)'); await sleep(700);
+    const y15 = await S.eval('Math.round(scrollY)');
+    await S.send('Page.reload', {}); await sleep(400);
+    await S.waitFor(built, 15000).catch(() => {}); await sleep(1800);
+    const rl = await J("(() => ({ kind: BL.navKind(), route: BL.route().name, y: Math.round(scrollY) }))()");
+    ok(y15 >= 1450 && rl.route === 'module' && rl.kind === 'load' && Math.abs(rl.y - y15) <= 40, 'a reload of the lesson scrolled to ' + y15 + ' px comes back at that place (navKind load)', rl);
+    await S.send('Page.navigate', { url: 'about:blank' }); await sleep(600);
+    await S.eval('history.back()').catch(() => {}); await sleep(400);
+    await S.waitFor(built, 15000).catch(() => {}); await sleep(1800);
+    const lb = await J("(() => ({ route: BL.route().name, y: Math.round(scrollY) }))()").catch(e => ({ err: e.message }));
+    ok(lb.route === 'module' && Math.abs(lb.y - y15) <= 40, 'leaving the page for another document and pressing Back comes back at ' + y15 + ' px', lb);
     // c. the rail at 1440 x 900: 64 px, 96 px at 150 % text; no short name cut
     for (const t of ['100', '150']) {
       await fresh('tank', { extra: t === '100' ? '' : " BL.store.set('text', '150');" });
