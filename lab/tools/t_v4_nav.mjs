@@ -163,6 +163,12 @@ else {
     await key('Escape'); await sleep(120);
     // e. the fly-out (1440 x 900, dark, then light for the contrast)
     await size(1440, 900);
+    // the sidebar folds to the rail before a simulator is built: #mlc opened from Home draws its leaf picture at the width it is
+    // shown (drawn width = shown width x the pixel ratio), not at the width before the fold
+    await fresh('home'); await S.eval("location.hash = 'mlc'; true");
+    await S.waitFor("!!document.querySelector('#view canvas.mlc-img')", 15000).catch(() => {}); await sleep(900);
+    const lv = await J("(() => { const c = Array.from(document.querySelectorAll('#view canvas.mlc-img')).find(x => x.getClientRects().length); return c ? { id: c.id, drawn: c.width, shown: c.getBoundingClientRect().width, dpr: devicePixelRatio, side: document.documentElement.getAttribute('data-side-now') } : null; })()");
+    ok(!!lv && lv.side === 'rail' && Math.abs(lv.drawn - lv.shown * lv.dpr) <= 1, '#mlc opened from Home at 1440 x 900: the leaf picture\'s drawn width equals its shown width times the pixel ratio (the sidebar folded before it measured)', lv);
     await fresh('tank');
     const closed0 = await J("(() => { const l = document.getElementById('nav-list-beamlab'); return { hidden: l.hidden, display: getComputedStyle(l).display }; })()");
     ok(closed0.hidden && closed0.display === 'none', 'a closed list is display: none (out of the accessibility tree)', closed0);

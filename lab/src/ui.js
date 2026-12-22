@@ -1067,6 +1067,7 @@
     });
     SIM.info = I;
     document.documentElement.setAttribute('data-page', 'simulator');
+    try { if (BL.sideNow) BL.sideNow(); } catch (e) { /* the sidebar then folds once the page is built */ }
     // "Skip to the read-outs" shows only while the strip holds something
     const syncSkip = () => { if (SIM.info !== I) return; const a = BL.$('skip-tiles'); if (a) a.hidden = !W.tiles.firstElementChild; };
     syncSkip();

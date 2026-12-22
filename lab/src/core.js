@@ -621,6 +621,9 @@
     if (navForm !== null && f !== navForm && navTop !== null) drawNav(navTop);
     return f;
   }
+  // BL.sideNow(): the sidebar takes its form at once (ui.workbench calls it when it marks a simulator page), so a page that
+  // measures itself while it is built measures the width it will keep, not the width before the sidebar folds
+  BL.sideNow = () => syncSide();
   try {
     for (const q of [MQ.drawer, MQ.mid, MQ.wide]) { const m = window.matchMedia ? window.matchMedia(q) : null; if (m && m.addEventListener) m.addEventListener('change', () => syncSide()); }
     if (window.MutationObserver) new MutationObserver(() => syncSide()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-side', 'data-page'] });
@@ -1079,6 +1082,7 @@
     const root = clear(BL.$('view'));
     BL.navSeq++;
     try { if (BL.ui && BL.ui.pageChanged) BL.ui.pageChanged(); else document.documentElement.removeAttribute('data-page'); } catch (e) { /* the pause button is a convenience */ }
+    syncSide();         // the form for a page that is not a simulator, before it is built (a simulator's comes from ui.workbench)
     try { view.enter(root, r.arg); try { noteVisit(routeOf(r)); } catch (e2) { /* the visit log is a convenience */ } }
     catch (e) {
       console.error(e);
