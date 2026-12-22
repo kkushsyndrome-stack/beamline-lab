@@ -197,6 +197,8 @@
     return { segments: n, end: end };
   }
 
+  // radius and drawArc are reserved: nothing in the program calls them yet. They are the planned labelled, dashed illustration
+  // of an ideal arc fed from source settings (never from recorded traces), and are kept, tested and documented until that lands.
   BL.visualField = Object.freeze({
     version: 1,
     constants: Object.freeze({ restMeV: ME, kappa: KAPPA, minGapPx: MIN_GAP, glyphRadiusPx: R_GLYPH }),
