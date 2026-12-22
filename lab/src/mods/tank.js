@@ -610,7 +610,7 @@
       try { const r = BL.importer && BL.importer.recall ? BL.importer.recall('tank') : null; if (r) S.own = own.fromTable(r, S.ownOpts); } catch (e) { S.own = null; }
       build(arg);
       if (pre) loadPreset(pre);
-      else drawIdle();
+      else { if (arg && BL.unknownArg) BL.unknownArg('tank', arg); drawIdle(); }
     },
     leave() {
       if (!ui) return;

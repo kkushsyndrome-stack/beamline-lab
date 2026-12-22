@@ -15,10 +15,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const say = () => (doc.getElementById('announcer') || { textContent: '' }).textContent;
 const here = BL.$('view');
 
-// ---- the first page: no focus move, no announcement
+// ---- the first page: the focus is on its h1 (a fresh load starts there, SPEC 3 history), no announcement
 await sleep(150);
 ok(say() === '', 'the first page announces nothing', JSON.stringify(say()));
-ok(!doc.activeElement || doc.activeElement.localName !== 'h1', 'the first page does not move the focus');
+ok(!!doc.activeElement && doc.activeElement === here.querySelector('h1'), 'the first page puts the focus on its h1', doc.activeElement && doc.activeElement.localName);
 
 // ---- the status region
 {

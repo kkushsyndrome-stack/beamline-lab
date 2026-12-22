@@ -189,7 +189,7 @@
     catch (e) { BL.toast('Copy is blocked here. Select the text and copy it by hand.'); }
   };
 
-  // ---------- theme: charts redraw when the tokens change ----------
+  // ---------- theme: charts redraw when the tokens change (the theme and the display settings that reach a canvas) ----------
   const themeSubs = new Set();
   function themeChanged() { cssCache = {}; for (const f of themeSubs) f(); }
   let cssCache = {};
@@ -198,7 +198,7 @@
     return cssCache[name];
   };
   try {
-    new MutationObserver(themeChanged).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    new MutationObserver(themeChanged).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-text', 'data-contrast', 'data-size', 'data-marks', 'data-map'] });
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeChanged);
   } catch (e) { /* older browsers: charts keep the first palette */ }
   BL.onTheme = f => { themeSubs.add(f); return () => themeSubs.delete(f); };
@@ -437,64 +437,519 @@
     reset(id) { const s = mLoad(); if (id) { delete s.m[id]; if (s.active === id) s.active = null; } else { s.m = {}; s.active = null; } mPut(s); mEmit({ type: 'reset', id: id || null }); },
   };
 
-  // ---------- places: the simulators, tutorials and modules opened most recently ("continue where you left off") ----------
-  const PLACE_GROUPS = ['physics', 'beamlab', 'planning', 'imaging', 'clinic', 'protect'];
-  function notePlace(r) {
-    const sec = sections.find(s => s.id === r.name), isPlace = (sec && PLACE_GROUPS.indexOf(sec.group) >= 0) || (r.arg && (r.name === 'tutorial' || r.name === 'module' || r.name === 'challenge'));
-    if (!isPlace) return;
-    const route = r.name + (r.arg ? '-' + r.arg : ''), key = r.name === 'tutorial' || r.name === 'module' ? route : r.name;
-    let list = BL.store.get('places', []); if (!Array.isArray(list)) list = [];
-    list = [{ r: route, t: Date.now() }].concat(list.filter(p => p && typeof p.r === 'string' && (p.r.indexOf('tutorial-') === 0 || p.r.indexOf('module-') === 0 ? p.r : p.r.split('-')[0]) !== key)).slice(0, 8);
-    BL.store.set('places', list);
+  // ---------- names: the sidebar name of a section is its title in the section facts (BL.meta: two renames, home and bench) ----------
+  function nameOf(id) {
+    try { const m = BL.meta ? BL.meta(id) : null; if (m && m.title) return m.title; } catch (e) { /* the registry name stands */ }
+    const s = sections.find(x => x.id === id);
+    return s ? s.title : (BL.views[id] && BL.views[id].title) || (id ? id.charAt(0).toUpperCase() + id.slice(1) : '');
   }
-  BL.places = () => { const l = BL.store.get('places', []); return Array.isArray(l) ? l.filter(p => p && typeof p.r === 'string') : []; };
+  const groupName = g => { const x = BL.GROUPS.find(y => y[0] === g); return x ? x[1] : ''; };
+  const groupShort = g => { try { const m = BL.meta && BL.meta.group ? BL.meta.group(g) : null; if (m && m.short) return m.short; } catch (e) { /* the full name */ } return groupName(g); };
+  const icon = (name, o) => { try { return BL.ui && BL.ui.icon ? BL.ui.icon(name, o) : null; } catch (e) { return null; } };
+  const glyphOf = (id, size) => { try { return BL.glyph && BL.meta && BL.meta(id) ? BL.glyph(id, { size: size || 24 }) : null; } catch (e) { return null; } };
+  function splitRoute(route) { const m = String(route || '').match(/^([a-z]+)(?:-([a-z0-9-]+))?$/); return m ? { name: m[1], arg: m[2] || '' } : null; }
+  const routeOf = r => r.name + (r.arg ? '-' + r.arg : '');
+  // the name of what a route opens: the set-up, lesson, tutorial, assignment or scene, else the section or page
+  function routeName(route) {
+    const r = splitRoute(route); if (!r) return '';
+    const find = list => { const x = (list || []).find(y => y && y.id === r.arg); return x ? String(x.title || x.name || '') : ''; };
+    if (r.arg && r.name === 'module') return find(BL.MODULES);
+    if (r.arg && r.name === 'tutorial') return find(BL.TUTORIALS);
+    if (r.arg && r.name === 'assignment') return find(BL.ASSIGNMENTS);
+    const sub = r.arg ? (find(BL.PRESETS && BL.PRESETS[r.name]) || (r.name === 'bench' ? find(BL.SCENES) : '')) : '';
+    if (sub) return sub;
+    if (r.name === 'labs') return r.arg ? groupName(r.arg) : 'All labs';
+    return sections.some(s => s.id === r.name) ? nameOf(r.name) : (BL.views[r.name] && BL.views[r.name].title) || '';
+  }
+
+  // ---------- visits: one log of the pages opened (store key visits, newest first, at most 200) ----------
+  // Each visit is { r: route, t: when it opened (ms), d: how long it stayed open (ms; null for one read in from 3.0.2) }. The
+  // first reading fills the log once from what 3.0.2 kept: the places, the palette's recent rows (cmdkRecent) and the lesson
+  // and tutorial records, so a returning trainee's Continue is never empty. BL.places(), Continue (BL.resume), Recent and the
+  // palette read it; the old keys are left as they were.
+  const PLACE_GROUPS = ['physics', 'beamlab', 'planning', 'imaging', 'clinic', 'protect'];
+  const VISIT_MAX = 200, DWELL_MIN = 5000, PIN_MAX = 8, RECENT_N = 3;
+  function placeKey(route) {
+    const r = splitRoute(route); if (!r) return null;
+    const sec = sections.find(s => s.id === r.name);
+    if (sec && PLACE_GROUPS.indexOf(sec.group) >= 0) return r.name;
+    if (r.arg && (r.name === 'tutorial' || r.name === 'module')) return route;
+    if (r.arg && r.name === 'challenge') return r.name;
+    return null;
+  }
+  function seedVisits() {
+    const out = [], add = (r, t) => { if (typeof r === 'string' && splitRoute(r) && isFinite(t) && t > 0) out.push({ r: r, t: +t, d: null }); };
+    const pl = BL.store.get('places', []);
+    if (Array.isArray(pl)) for (const p of pl) if (p) add(p.r, p.t);
+    const mods = BL.store.get('modules', {});
+    if (mods && typeof mods === 'object') for (const id of Object.keys(mods)) { const m = mods[id]; if (m && isFinite(m.t)) add('module-' + id, m.t); }
+    const tut = BL.store.get('tutorials', {});
+    if (tut && typeof tut === 'object') for (const id of Object.keys(tut)) {
+      const x = tut[id]; if (id === '_f' || !x || typeof x !== 'object' || !(x.step > 0 || x.max > 0 || x.done)) continue;
+      let t = isFinite(x.t) ? +x.t : 0;
+      if (x.a && typeof x.a === 'object') for (const k of Object.keys(x.a)) { const e = x.a[k]; if (e && isFinite(e.mt) && e.mt > t) t = +e.mt; }
+      add('tutorial-' + id, t || 1);
+    }
+    // the palette's rows carry no time: they keep their order, just older than everything above
+    const oldest = out.reduce((m, v) => Math.min(m, v.t), Date.now());
+    const ck = BL.store.get('cmdkRecent', []);
+    if (Array.isArray(ck)) ck.forEach((x, i) => { if (x && !/^action-/.test(String(x.r))) add(x.r, oldest - 1000 * (i + 1)); });
+    out.sort((a, b) => b.t - a.t);
+    const seen = new Set(), log = out.filter(v => { if (seen.has(v.r)) return false; seen.add(v.r); return true; }).slice(0, VISIT_MAX);
+    BL.store.set('visits', log);
+    return log;
+  }
+  function visitList() {
+    const raw = BL.store.get('visits', null);
+    const l = Array.isArray(raw) ? raw : seedVisits();
+    return l.filter(v => v && typeof v.r === 'string' && isFinite(v.t));
+  }
+  let visitNow = null;                  // the visit being made: { r, t }
+  function dwellNow(final) {
+    if (!visitNow) return;
+    const l = visitList(), v = l.find(x => x.r === visitNow.r && x.t === visitNow.t);
+    if (v) { v.d = Math.max(0, Date.now() - v.t); BL.store.set('visits', l); }
+    if (final) visitNow = null;
+  }
+  function noteVisit(route) {
+    if (!splitRoute(route) || /^lost\b/.test(route)) return;
+    const v = { r: route, t: Date.now(), d: 0 };
+    BL.store.set('visits', [v].concat(visitList()).slice(0, VISIT_MAX));
+    visitNow = v;
+  }
+  try {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { dwellNow(false); BL.store.flush(); } });
+    window.addEventListener('pagehide', () => { dwellNow(false); BL.store.flush(); });
+  } catch (e) { /* the dwell is counted at the next page */ }
+  // BL.visits(): the log, newest first (a copy)
+  BL.visits = () => visitList().map(v => ({ r: v.r, t: v.t, d: v.d === undefined ? null : v.d }));
+  // BL.places(): the simulators, tutorials, modules and challenges opened most recently, one per section, at most eight,
+  // as 3.0.2 gave them: [{ r: route, t: time }]
+  BL.places = function () {
+    const out = [], seen = new Set();
+    for (const v of visitList()) { const k = placeKey(v.r); if (!k || seen.has(k)) continue; seen.add(k); out.push({ r: v.r, t: v.t }); if (out.length >= 8) break; }
+    return out;
+  };
+  // BL.resume(): where Continue goes: the newest place that is not the page open now, { r, t, name }, or null
+  BL.resume = function () {
+    const cur = current ? currentRoute() : '', ck = cur ? placeKey(cur) : null;
+    for (const p of BL.places()) {
+      if (p.r === cur || (ck && placeKey(p.r) === ck)) continue;
+      const sp = splitRoute(p.r); if (!sp || !BL.views[sp.name]) continue;
+      const nm = routeName(p.r); if (nm) return { r: p.r, t: p.t, name: nm };
+    }
+    return null;
+  };
+  // the three newest pages that stayed open at least 5 s, other than the page open now, Home, All labs and Continue's place
+  function recentList(cur) {
+    const res = BL.resume(), out = [], skip = new Set([cur, res ? res.r : '', 'home', 'labs']);
+    for (const v of visitList()) {
+      if (out.length >= RECENT_N) break;
+      if (skip.has(v.r) || !(v.d === null || v.d === undefined || v.d >= DWELL_MIN)) continue;
+      const sp = splitRoute(v.r); if (!sp || !BL.views[sp.name] || sp.name === 'lost') continue;
+      const nm = routeName(v.r); if (!nm) continue;
+      skip.add(v.r); out.push({ r: v.r, name: nm });
+    }
+    return out;
+  }
+
+  // ---------- pins: up to eight sections kept at the top of the sidebar (store key pins) ----------
+  const pinSubs = new Set();
+  function pinList() {
+    const l = BL.store.get('pins', []);
+    return Array.isArray(l) ? l.filter((x, i) => typeof x === 'string' && l.indexOf(x) === i && sections.some(s => s.id === x)).slice(0, PIN_MAX) : [];
+  }
+  BL.pins = {
+    list: () => pinList(),
+    has: id => pinList().indexOf(id) >= 0,
+    // toggle(id, on): pins or unpins a section (on: true or false forces it); gives whether it is pinned afterwards
+    toggle(id, on) {
+      const l = pinList(), at = l.indexOf(id), want = on === undefined ? at < 0 : !!on;
+      if (!sections.some(s => s.id === id)) return false;
+      if (want && at < 0) {
+        if (l.length >= PIN_MAX) { BL.toast('Up to eight sections can be pinned. Unpin one first.'); return false; }
+        l.push(id);
+      } else if (!want && at >= 0) l.splice(at, 1);
+      BL.store.set('pins', l);
+      drawPins();
+      try { if (BL.ui && BL.ui.announce) BL.ui.announce(nameOf(id) + (want ? ' pinned' : ' unpinned')); } catch (e) { /* the announcement is a convenience */ }
+      for (const f of Array.from(pinSubs)) { try { f(l.slice()); } catch (e) { console.error(e); } }
+      return want;
+    },
+    // on(fn): fn(list) after every change; gives its off
+    on(fn) { if (typeof fn === 'function') pinSubs.add(fn); return () => pinSubs.delete(fn); },
+  };
   BL.navSeq = 0;
 
   let current = null;
+  // A plain #name or #name-argument. No hash is home; a name no view has, or an address of another form, opens the lost page.
   function parseHash() {
     const raw = (location.hash || '').replace(/^#/, '');
+    if (!raw) return { name: 'home', arg: '' };
     const m = raw.match(/^([a-z]+)(?:-([a-z0-9-]+))?$/);
-    if (!m || !BL.views[m[1]]) return { name: 'home', arg: '' };
+    if (!m || !BL.views[m[1]]) return { name: 'lost', arg: '', asked: raw };
     return { name: m[1], arg: m[2] || '' };
   }
-  // The navigation (#nav, the sidebar): every group (area) that has sections for the chosen pathway, as a button that opens
-  // and closes the list of its sections. The group of the current section opens; one the trainee opened or closed keeps
-  // its state (BL.store navOpen). Exactly one element per group carries data-g. The breadcrumb (#crumbs) says where you
-  // are: area, then section (a link back to the section when a set-up or a sub-page is open).
-  let navGroup = null;
+
+  // ---------- the sidebar's form: drawer under 1024 px, rail to 1279, from 1280 as html[data-side] says ----------
+  // html[data-side-now] is the form in use ('drawer', 'rail' or 'open'); 11-nav.css keys on it. Auto (no data-side, or 'auto')
+  // gives the rail on a simulator and on All labs (html[data-page] 'simulator' or 'launcher'), the open sidebar elsewhere.
+  const MQ = { drawer: '(max-width: 1023.98px)', mid: '(min-width: 1024px) and (max-width: 1279.98px)', wide: '(min-width: 1280px)' };
+  const mq = q => { try { return !!(window.matchMedia && window.matchMedia(q).matches); } catch (e) { return false; } };
+  function sideForm() {
+    if (mq(MQ.drawer)) return 'drawer';
+    if (mq(MQ.mid)) return 'rail';
+    if (!mq(MQ.wide)) return 'open';
+    const root = document.documentElement, s = root.getAttribute('data-side') || 'auto';
+    if (s === 'rail' || s === 'open') return s;
+    return /^(simulator|launcher)$/.test(root.getAttribute('data-page') || '') ? 'rail' : 'open';
+  }
+  let navForm = null, navTop = null;
+  function syncSide() {
+    const f = sideForm();
+    try { if (document.documentElement.getAttribute('data-side-now') !== f) document.documentElement.setAttribute('data-side-now', f); } catch (e) { /* the attribute only styles the shell */ }
+    if (navForm !== null && f !== navForm && navTop !== null) drawNav(navTop);
+    return f;
+  }
+  try {
+    for (const q of [MQ.drawer, MQ.mid, MQ.wide]) { const m = window.matchMedia ? window.matchMedia(q) : null; if (m && m.addEventListener) m.addEventListener('change', () => syncSide()); }
+    if (window.MutationObserver) new MutationObserver(() => syncSide()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-side', 'data-page'] });
+  } catch (e) { /* the form is set again at each page */ }
+
+  // ---------- the rail's fly-out: the group's own list (#nav-list-<g>), shown beside the rail ----------
+  // A group button opens it; the focus goes to the current (or first) section; arrows, Home and End move; Escape closes it and
+  // returns to the button; it closes when the focus leaves it (Tab past the last link lands on the next rail button), on a
+  // click outside and on a page change. Closed, the list is hidden (display: none, out of the accessibility tree).
+  let fly = null;
+  function flyOutside(ev) { if (fly && !fly.ul.contains(ev.target) && !fly.btn.contains(ev.target)) closeFly(false); }
+  function placeFly() {
+    if (!fly) return;
+    let b; try { b = fly.btn.getBoundingClientRect(); } catch (e) { return; }
+    const vh = window.innerHeight || 800, topBar = document.querySelector('.top'), tb = topBar ? topBar.getBoundingClientRect().bottom : 0;
+    fly.ul.style.maxHeight = Math.max(160, vh - 16) + 'px';
+    const hh = fly.ul.offsetHeight || 0;
+    let top = Math.max(b.top, tb + 4, 8);
+    if (top + hh > vh - 8) top = Math.max(8, vh - 8 - hh);
+    fly.ul.style.top = Math.round(top) + 'px';
+  }
+  // The sidebar's foot (#side-foot: pathway, "Show all sections", "Reduce motion", version) has no room in the rail: there the
+  // rail's last button, #nav-more ("More"), opens it as a fly-out in the same way. The foot is never hidden by this code (in
+  // the open sidebar and the drawer it stays where it is); in the rail 11-nav.css shows it only while it is a fly-out.
+  const isFoot = el => !!el && el.id === 'side-foot';
+  function openFly(btn, ul) {
+    closeFly(false);
+    if (!isFoot(ul)) ul.hidden = false;
+    ul.classList.add('flyout', 'casework'); ul.setAttribute('data-state', 'enter');
+    btn.setAttribute('aria-expanded', 'true');
+    const L = { el: ul, kind: 'menu', close: why => closeFly(why === 'escape') };
+    fly = { btn: btn, ul: ul, L: L };
+    placeFly();
+    try { if (BL.ui && BL.ui.layers) BL.ui.layers.push(L); } catch (e) { /* Escape is also handled by the list */ }
+    document.addEventListener('pointerdown', flyOutside, true);
+    window.addEventListener('resize', placeFly);
+    const nav = BL.$('nav'); if (nav) nav.addEventListener('scroll', placeFly);
+    const shown = e => !!e && e.getClientRects().length > 0;
+    const cur = ul.querySelector('a[aria-current="page"]'), first = isFoot(ul) ? Array.from(ul.querySelectorAll('a[href], button, input, select')).find(shown) : ul.querySelector('a[href]');
+    try { (cur || first || ul).focus(); } catch (e) { /* focus is a nicety */ }
+  }
+  function closeFly(focusBack) {
+    if (!fly) return;
+    const f = fly; fly = null;
+    if (!isFoot(f.ul)) f.ul.hidden = true;
+    f.ul.classList.remove('flyout', 'casework'); f.ul.removeAttribute('data-state');
+    f.ul.style.top = ''; f.ul.style.maxHeight = '';
+    f.btn.setAttribute('aria-expanded', 'false');
+    try { if (BL.ui && BL.ui.layers) BL.ui.layers.remove(f.L); } catch (e) { /* ignore */ }
+    document.removeEventListener('pointerdown', flyOutside, true);
+    window.removeEventListener('resize', placeFly);
+    const nav = BL.$('nav'); if (nav) nav.removeEventListener('scroll', placeFly);
+    if (focusBack) { try { f.btn.focus(); } catch (e) { /* ignore */ } }
+  }
+  function flyKeys(ev, ul) {
+    if (!fly || fly.ul !== ul) return;
+    if (ev.key === 'Escape') { ev.preventDefault(); if (ev.stopPropagation) ev.stopPropagation(); closeFly(true); return; }
+    const links = Array.from(ul.querySelectorAll('a[href]')), i = links.indexOf(document.activeElement);
+    let j = -1;
+    if (ev.key === 'ArrowDown') j = i < 0 ? 0 : (i + 1) % links.length;
+    else if (ev.key === 'ArrowUp') j = i < 0 ? links.length - 1 : (i - 1 + links.length) % links.length;
+    else if (ev.key === 'Home') j = 0; else if (ev.key === 'End') j = links.length - 1;
+    if (j >= 0 && links[j]) { ev.preventDefault(); links[j].focus(); }
+  }
+
+  // ---------- the navigation (#nav, the sidebar) ----------
+  // Top to bottom: #nav-home, #nav-labs, #nav-resume (Continue), #nav-pins, #nav-recent, then every group (area) that has
+  // sections for the chosen pathway: #nav-g-<g> (data-g, aria-controls nav-list-<g>) over #nav-list-<g> of a.side-link[data-s].
+  // Open (and in the drawer) a group button opens and closes its list; the current section's group opens; one the trainee
+  // opened or closed keeps its state (BL.store navOpen). In the rail a group button opens its list as a fly-out. Exactly one
+  // element carries aria-current="page" (none on the lost page). Everything is drawn from the store on each page change.
+  function navRow(o) {
+    return h('a', { class: 'nav-row' + (o.cls ? ' ' + o.cls : ''), id: o.id || null, href: o.href, 'data-s': o.s || null, 'aria-current': o.current ? 'page' : null, 'aria-label': o.aria || null },
+      o.icon ? h('span', { class: 'nav-well', 'aria-hidden': 'true' }, icon(o.icon, { size: 20 })) : o.glyph ? h('span', { class: 'nav-well', 'aria-hidden': 'true' }, glyphOf(o.glyph, 20)) : null,
+      h('span', { class: 'nav-label', text: o.label }), o.end ? h('span', { class: 'nav-end', text: o.end }) : null);
+  }
+  function blockOf(id, title, rows) {
+    const box = BL.$(id) || h('div', { class: 'nav-block', id: id });
+    clear(box);
+    box.hidden = !rows.length;
+    if (rows.length) box.appendChild(h('p', { class: 'nav-eyebrow', id: id + '-h', text: title }));
+    if (rows.length) box.appendChild(h('ul', { class: 'nav-list', 'aria-labelledby': id + '-h' }, rows.map(r => h('li', null, r))));
+    return box;
+  }
+  function drawPins() {
+    const rows = pinList().filter(id => BL.views[id]).map(id => navRow({ href: '#' + id, label: nameOf(id), glyph: id, cls: 'nav-sub' }));
+    return blockOf('nav-pins', 'Pinned', rows);
+  }
+  function drawRecent(cur) {
+    const rows = recentList(cur).map(v => navRow({ href: '#' + v.r, label: v.name, cls: 'nav-sub' }));
+    return blockOf('nav-recent', 'Recent', rows);
+  }
+  // Continue: the newest place (BL.resume). With nothing opened yet the row reads "Start" and leads to the first lesson of the
+  // pathway (the same id, #nav-resume).
+  function resumeRow() {
+    let res = BL.resume(), word = 'Continue';
+    if (!res) {         // nothing opened yet: the first lesson of the pathway, in the syllabus order Home suggests it
+      let first = null;
+      try { const s = BL.store.get('syllabus', {}); first = BL.syllabus && BL.syllabus.flat ? BL.syllabus.flat(s && s.pathway === 'abr' ? 'abr' : 'teap')[0] : null; } catch (e) { first = null; }
+      const m = first || (BL.MODULES || []).find(x => x && BL.serves(x)) || (BL.MODULES || [])[0];
+      if (m && BL.views.module) { res = { r: 'module-' + m.id, name: String(m.title || '') }; word = 'Start'; }
+    }
+    if (!res) return null;
+    // a field size such as "10 x 10" is kept on one line (no-break spaces round the times sign)
+    const nb = String.fromCharCode(160), end = res.name.replace(/(\d) \u00d7 (\d)/g, '$1' + nb + String.fromCharCode(215) + nb + '$2');
+    return navRow({ id: 'nav-resume', href: '#' + res.r, label: word, end: end, icon: 'next', cls: 'nav-solo nav-resume', aria: word + ': ' + res.name });
+  }
   function drawNav(top) {
-    const nav = BL.$('nav'), crumbs = BL.$('crumbs'), sec = sections.find(s => s.id === top), g = sec ? sec.group : null;
-    const icon = (name, o) => { try { return BL.ui && BL.ui.icon ? BL.ui.icon(name, o) : null; } catch (e) { return null; } };
+    const nav = BL.$('nav'), sec = sections.find(s => s.id === top), g = sec ? sec.group : null;
+    const form = sideForm(), rail = form === 'rail';
+    closeFly(false);
+    navForm = form; navTop = top;
+    try { document.documentElement.setAttribute('data-side-now', form); } catch (e) { /* the attribute only styles the shell */ }
     const icons = (BL.ui && BL.ui.GROUP_ICON) || {};
     let open = BL.store.get('navOpen', {});
     if (!open || typeof open !== 'object') open = {};
     if (g && g !== navGroup) { navGroup = g; if (open[g] === false) { open = Object.assign({}, open); delete open[g]; BL.store.set('navOpen', open); } }
+    const tg = BL.$('side-toggle');
+    if (tg && !tg.firstChild) { const ic = icon('sidebar', { size: 20 }); if (ic) { tg.appendChild(ic); tg.hidden = false; } }
     if (nav) {
+      const cur = current ? currentRoute() : '', onHome = top === 'home' && (!cur || cur === 'home');
       clear(nav);
+      const count = sections.filter(s => BL.views[s.id]).length;
+      nav.appendChild(h('ul', { class: 'nav-list nav-top' },
+        h('li', null, navRow({ id: 'nav-home', href: '#home', s: 'home', label: nameOf('home'), icon: 'home', current: top === 'home', cls: 'nav-solo', aria: nameOf('home') })),
+        BL.views.labs ? h('li', null, navRow({ id: 'nav-labs', href: '#labs', label: 'All labs', end: String(count), icon: 'labs', current: top === 'labs', cls: 'nav-solo', aria: 'All labs, ' + count + ' sections' })) : null,
+        h('li', null, resumeRow())));
+      nav.appendChild(drawPins());
+      nav.appendChild(drawRecent(cur));
+      nav.appendChild(h('div', { class: 'nav-sep', 'aria-hidden': 'true' }));
       for (const gr of BL.GROUPS) {
-        const list = BL.sections(gr[0]).filter(s => BL.views[s.id]);
+        const list = BL.sections(gr[0]).filter(s => BL.views[s.id] && s.id !== 'home');
         if (!list.length) continue;
-        const isOpen = open[gr[0]] === undefined ? gr[0] === g : !!open[gr[0]], lid = 'nav-list-' + gr[0];
-        const btn = h('button', { type: 'button', class: 'side-gh' + (gr[0] === g ? ' is-current' : ''), id: 'nav-g-' + gr[0], 'data-g': gr[0], 'aria-expanded': String(isOpen), 'aria-controls': lid },
-          icon(icons[gr[0]] || 'book', { size: 18, class: 'side-gi' }), h('span', { class: 'side-gt', text: gr[1] }), icon('chevron-down', { size: 16, class: 'side-chev' }));
-        const ul = h('ul', { class: 'side-list', id: lid, hidden: !isOpen },
-          list.map(s => h('li', null, h('a', { class: 'side-link', href: '#' + s.id, 'data-s': s.id, 'aria-current': s.id === top ? 'page' : null, text: s.title }))));
+        const isOpen = !rail && (open[gr[0]] === undefined ? gr[0] === g : !!open[gr[0]]), lid = 'nav-list-' + gr[0];
+        // the name holds the words shown: in the rail a short name the full one does not contain comes first ("Beams, Beam lab")
+        const sh = groupShort(gr[0]), gname = rail && sh && gr[1].toLowerCase().indexOf(sh.toLowerCase()) < 0 ? sh + ', ' + gr[1] : gr[1];
+        // on Home itself the Home row is the one current place: its group (Learn) is not marked a second time
+        const btn = h('button', { type: 'button', class: 'side-gh' + (gr[0] === g && !onHome ? ' is-current' : ''), id: 'nav-g-' + gr[0], 'data-g': gr[0], 'aria-expanded': String(isOpen), 'aria-controls': lid, 'aria-label': gname },
+          h('span', { class: 'nav-well', 'aria-hidden': 'true' }, icon(icons[gr[0]] || 'book', { size: 20, class: 'side-gi' })), h('span', { class: 'side-gt', text: gr[1] }),
+          h('span', { class: 'nav-short', 'aria-hidden': 'true', text: groupShort(gr[0]) }), icon('chevron-down', { size: 16, class: 'side-chev' }));
+        const ul = h('ul', { class: 'side-list', id: lid, hidden: !isOpen, 'aria-label': gr[1] },
+          h('li', { class: 'flyout-h', 'aria-hidden': 'true' }, h('span', { class: 'flyout-name', text: gr[1] }), h('span', { class: 'flyout-count', text: list.length + (list.length === 1 ? ' section' : ' sections') })),
+          list.map(s => h('li', null, h('a', { class: 'side-link', href: '#' + s.id, 'data-s': s.id, 'aria-current': s.id === top ? 'page' : null },
+            h('span', { class: 'side-glyph', 'aria-hidden': 'true' }, glyphOf(s.id, 20)), h('span', { class: 'side-lt', text: nameOf(s.id) })))));
         btn.addEventListener('click', () => {
+          if (navForm === 'rail') { if (fly && fly.ul === ul) closeFly(false); else openFly(btn, ul); return; }
           const on = btn.getAttribute('aria-expanded') !== 'true', o = Object.assign({}, BL.store.get('navOpen', {}));
           btn.setAttribute('aria-expanded', String(on)); ul.hidden = !on; o[gr[0]] = on; BL.store.set('navOpen', o);
         });
+        ul.addEventListener('keydown', ev => flyKeys(ev, ul));
+        ul.addEventListener('focusout', ev => { const to = ev.relatedTarget; if (fly && fly.ul === ul && to && !ul.contains(to)) closeFly(false); });
         nav.appendChild(h('div', { class: 'side-group' }, btn, ul));
       }
-    }
-    if (crumbs) {
-      clear(crumbs);
-      const gr = BL.GROUPS.find(x => x[0] === g), r = parseHash(), atRoot = !!sec && r.name === sec.id && !r.arg;
-      const own = !sec && top ? (BL.views[top] && BL.views[top].title) || top.charAt(0).toUpperCase() + top.slice(1) : '';
-      crumbs.appendChild(h('ol', null, gr ? h('li', { class: 'crumb-area', text: gr[1] }) : null,
-        sec ? h('li', { class: 'crumb-sec' }, atRoot ? h('span', { 'aria-current': 'page', text: sec.title }) : h('a', { href: '#' + sec.id, text: sec.title }))
-          : own ? h('li', { class: 'crumb-sec' }, h('span', { 'aria-current': 'page', text: own })) : null));
+      // the rail's last button: the sidebar's foot as a fly-out (11-nav.css shows the button in the rail only)
+      const foot = BL.$('side-foot');
+      if (foot) {
+        const more = h('button', { type: 'button', class: 'nav-more', id: 'nav-more', 'aria-expanded': 'false', 'aria-controls': 'side-foot', 'aria-label': 'More: pathway, all sections, motion' },
+          h('span', { class: 'nav-well', 'aria-hidden': 'true' }, icon('more', { size: 20 })), h('span', { class: 'nav-short', 'aria-hidden': 'true', text: 'More' }));
+        more.addEventListener('click', () => { if (fly && fly.ul === foot) closeFly(false); else openFly(more, foot); });
+        nav.appendChild(more);
+        if (!foot.dataset.fly) {
+          foot.dataset.fly = '1';
+          foot.addEventListener('keydown', ev => { if (ev.key === 'Escape' && fly && fly.ul === foot) { ev.preventDefault(); if (ev.stopPropagation) ev.stopPropagation(); closeFly(true); } });
+          foot.addEventListener('focusout', ev => { const to = ev.relatedTarget; if (fly && fly.ul === foot && to && !foot.contains(to)) closeFly(false); });
+        }
+      }
+      railCut();
     }
   }
+  // the rail scrolls when the window is short: a fade at its foot says there is more below (class is-more-below on #nav)
+  function railCut() {
+    const nav = BL.$('nav'); if (!nav) return;
+    let more = false;
+    // more than the rail's own end padding (8 px) left below: a focused last item scrolled into view leaves only that padding
+    try { more = navForm === 'rail' && nav.scrollHeight - nav.clientHeight - nav.scrollTop > 12; } catch (e) { more = false; }
+    if (nav.classList.contains('is-more-below') !== more) nav.classList.toggle('is-more-below', more);
+  }
+  try {
+    const nav0 = BL.$('nav');
+    if (nav0) nav0.addEventListener('scroll', railCut, { passive: true });
+    window.addEventListener('resize', railCut);
+    if (window.ResizeObserver && nav0) new ResizeObserver(() => railCut()).observe(nav0);
+  } catch (e) { /* the fade is a hint */ }
+  let navGroup = null;
+
+  // ---------- the breadcrumb (#crumbs): Area › Section › Here ----------
+  // The area is a menu button (#crumb-area) listing the area's sections with their glyphs and "All of this area"; the section
+  // is a link back when something below it is open; the last part (#crumb-here, or the section itself) is the page
+  // (aria-current). A lesson is named after the area, without "Home". Below 600 px a back chevron and the last part show.
+  let crumbMenu = null, crumbHere = '';
+  function drawCrumbs(r, root) {
+    const crumbs = BL.$('crumbs'); if (!crumbs) return;
+    if (crumbMenu && crumbMenu.isOpen()) { try { crumbMenu.close(false); } catch (e) { /* ignore */ } }
+    crumbMenu = null;
+    clear(crumbs);
+    const top = ALIAS[r.name] || r.name, sec = sections.find(s => s.id === top), g = sec ? sec.group : null;
+    let here = '';
+    if (r.name === 'labs') here = r.arg ? groupName(r.arg) : '';      // an unknown area is All labs itself (BL.unknownArg says so)
+    else if (crumbHere) here = crumbHere;
+    else if (!(sec && r.name === sec.id && !r.arg)) { const pp = pageParts(r, root); here = pp.length > 1 ? pp[pp.length - 1] : (sec && r.name !== top ? (root ? pp[0] : routeName(routeOf(r))) : ''); }
+    const items = [];
+    let back = null;
+    if (g && r.name !== 'home') {          // Home is the crumb's only part on Home
+      const btn = h('button', { type: 'button', class: 'crumb-btn', id: 'crumb-area' }, h('span', { text: groupName(g) }), icon('chevron-down', { size: 16 }));
+      items.push(h('li', { class: 'crumb-area' }, btn));
+      const secs = BL.sections(g).filter(s => BL.views[s.id]);
+      try {
+        if (BL.ui && BL.ui.menu) crumbMenu = BL.ui.menu(btn, { id: 'crumb-menu', label: groupName(g), title: groupName(g) + ' · ' + secs.length + (secs.length === 1 ? ' section' : ' sections'),
+          items: () => secs.map(s => ({ label: nameOf(s.id), href: '#' + s.id, current: s.id === top })).concat(BL.views.labs ? [{ label: 'All of this area', href: '#labs-' + g, id: 'crumb-menu-all' }] : []),
+          onOpen: M => { for (const it of M.el.querySelectorAll('.ui-menu-item')) { const id = (it.getAttribute('href') || '').replace(/^#/, ''); const gl = id.indexOf('labs-') === 0 ? icon('labs', { size: 20 }) : glyphOf(id, 20); if (gl) it.insertBefore(h('span', { class: 'crumb-gl', 'aria-hidden': 'true' }, gl), it.firstChild); } } });
+      } catch (e) { crumbMenu = null; }
+    }
+    const showSec = sec && !(top === 'home' && r.name !== 'home');
+    if (showSec) {
+      items.push(h('li', { class: 'crumb-sec' }, here ? h('a', { href: '#' + sec.id, text: nameOf(sec.id) }) : h('span', { 'aria-current': 'page', text: nameOf(sec.id) })));
+      back = here ? { href: '#' + sec.id, name: nameOf(sec.id) } : (BL.views.labs ? { href: '#labs-' + g, name: groupName(g) } : null);
+    } else if (r.name === 'labs') {
+      items.push(h('li', { class: 'crumb-sec' }, here ? h('a', { href: '#labs', text: 'All labs' }) : h('span', { 'aria-current': 'page', text: 'All labs' })));
+      if (here) back = { href: '#labs', name: 'All labs' };
+    } else if (!sec) {
+      const own = r.name === 'lost' ? 'Page not found' : (BL.views[r.name] && BL.views[r.name].title) || (root && root.querySelector && root.querySelector('h1') ? String(root.querySelector('h1').textContent || '').trim() : '') || r.name.charAt(0).toUpperCase() + r.name.slice(1);
+      items.push(h('li', { class: 'crumb-sec' }, h('span', { 'aria-current': 'page', text: own })));
+      here = '';
+    } else if (here) back = { href: '#home', name: nameOf('home') };
+    if (back && top === 'home' && !here) back = null;
+    if (here) items.push(h('li', { class: 'crumb-here' }, h('span', { id: 'crumb-here', 'aria-current': 'page', text: here })));
+    if (items.length) {
+      items[items.length - 1].classList.add('is-last');
+      // below 600 px the last part keeps to one line and may end in an ellipsis (11-nav.css): the whole name is the page's h1 or
+      // its set-up switcher just below, and the window title; screen readers read the whole text. The page test allows this cut.
+      const kid = items[items.length - 1].firstElementChild; if (kid) kid.setAttribute('data-v4-allow-clip', 'crumb');
+    }
+    if (back) items.unshift(h('li', { class: 'crumb-back' }, h('a', { class: 'crumb-back-link', href: back.href, 'aria-label': 'Back to ' + back.name }, icon('chevron-left', { size: 20 }))));
+    crumbs.appendChild(h('ol', null, items));
+  }
+
+  // ---------- history: every entry keeps its place ----------
+  // history.scrollRestoration is manual; each entry carries a counter (history.state.bl). An entry with no counter is a new
+  // page (push), the entry the program last showed is a repeat, any other is a step back or forward through the history
+  // (back); the first page is a load. A push or a load starts at the top with the focus on the h1; a step back or forward
+  // restores the scroll position (tried over frames for up to 1.5 s, given up as soon as the trainee scrolls or types) and
+  // the element that had the focus. Positions are kept in memory and, a little later, in the entry's own state, so they
+  // survive a reload. BL.navKind() gives 'load', 'push' or 'back' for the page being built.
+  const HIST = { seq: 0, cur: null, kind: 'load', mem: {}, started: false, target: null, persistT: 0 };
+  try { if (window.history && 'scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) { /* the browser restores as it likes */ }
+  const histState = () => { try { const s = history.state; return s && typeof s === 'object' && typeof s.bl === 'number' ? s : null; } catch (e) { return null; } };
+  function putState(extra) {
+    try { const s = history.state && typeof history.state === 'object' ? history.state : {}; history.replaceState(Object.assign({}, s, extra), '', location.href); } catch (e) { /* the place is kept in memory only */ }
+  }
+  function focusDesc() {
+    const a = document.activeElement, app = BL.$('app') || document.body;
+    if (!a || a === document.body || a === document.documentElement || !app || !app.contains(a)) return null;
+    const path = [];
+    for (let n = a; n && n !== app; n = n.parentElement) { const p = n.parentElement; if (!p) return null; path.unshift(Array.prototype.indexOf.call(p.children, n)); }
+    return { id: a.id || '', tag: a.tagName, path: path };
+  }
+  function focusFrom(d) {
+    if (!d || !Array.isArray(d.path)) return false;
+    let n = BL.$('app') || document.body;
+    for (const i of d.path) { n = n && n.children ? n.children[i] : null; if (!n) break; }
+    let el = n && n.tagName === d.tag && (n.id || '') === d.id ? n : null;
+    if (!el && d.id && !/\d$/.test(d.id)) { const e = document.getElementById(d.id); if (e && e.tagName === d.tag) el = e; }
+    if (!el && n && n.tagName === d.tag) el = n;
+    if (!el || (el.closest && el.closest('[hidden]'))) return false;
+    try { if (el.tagName === 'H1' && !el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } catch (e) { return false; }
+    return document.activeElement === el;
+  }
+  function persistSoon() {
+    if (HIST.persistT) return;
+    HIST.persistT = setTimeout(() => {
+      HIST.persistT = 0;
+      const c = HIST.cur; if (!c || location.hash !== c.hash) return;
+      const m = HIST.mem[c.bl] || {}; putState({ bl: c.bl, y: m.y || 0, f: focusDesc() });
+    }, 400);
+  }
+  try {
+    window.addEventListener('scroll', () => {
+      const c = HIST.cur; if (!c || location.hash !== c.hash) return;
+      (HIST.mem[c.bl] = HIST.mem[c.bl] || {}).y = window.scrollY || window.pageYOffset || 0;
+      persistSoon();
+    }, { passive: true });
+    document.addEventListener('focusin', () => { if (HIST.cur && location.hash === HIST.cur.hash) persistSoon(); });
+  } catch (e) { /* the place is not kept */ }
+  function navStart() {
+    if (HIST.cur) { const m = HIST.mem[HIST.cur.bl] = HIST.mem[HIST.cur.bl] || {}; m.f = focusDesc(); }
+    const st = histState();
+    let kind;
+    if (!HIST.started) { kind = 'load'; HIST.started = true; }
+    else if (!st || (HIST.cur && st.bl === HIST.cur.bl)) kind = 'push';
+    else kind = 'back';
+    let bl = st ? st.bl : null;
+    if (bl === null) { HIST.seq = Math.max(HIST.seq + 1, Date.now()); bl = HIST.seq; putState({ bl: bl }); }
+    HIST.target = null;
+    if (kind === 'back') { const m = HIST.mem[bl], y = m && isFinite(m.y) ? m.y : st && isFinite(st.y) ? st.y : 0; HIST.target = { y: y, f: m && m.f !== undefined ? m.f : st ? st.f : null }; }
+    HIST.cur = { bl: bl, hash: location.hash };
+    HIST.kind = kind;
+    return kind;
+  }
+  BL.navKind = () => HIST.kind;
+  const INPUTS = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+  function onFirstInput(fn) {
+    const once = () => { for (const t of INPUTS) window.removeEventListener(t, once, true); fn(); };
+    for (const t of INPUTS) window.addEventListener(t, once, { capture: true, passive: true });
+    return once;
+  }
+  function restoreScroll(y) {
+    const cur = HIST.cur, t0 = performance.now(); let stop = false;
+    const off = onFirstInput(() => { stop = true; });
+    const step = () => {
+      if (stop || HIST.cur !== cur) return;
+      try { window.scrollTo(0, y); } catch (e) { return; }
+      if (Math.abs((window.scrollY || window.pageYOffset || 0) - y) <= 2 || performance.now() - t0 > 1500) { stop = true; off(); return; }
+      requestAnimationFrame(step);
+    };
+    step();
+  }
+  // a fresh load: the browser's own jump to an element whose id equals the route (A-06) is undone once the page has loaded,
+  // unless the trainee has scrolled or typed in the meantime (the window and the boxes around that element). The same jump takes the focus off the h1 (the browser moves its
+  // focus starting point to that element and leaves the focus on the body): it goes back to the h1, without the ring.
+  function holdTopOnLoad(root) {
+    const cur = HIST.cur; let user = false;
+    const off = onFirstInput(() => { user = true; });
+    const reset = () => {
+      if (user || HIST.cur !== cur) return;
+      if ((window.scrollY || window.pageYOffset || 0) !== 0) { try { window.scrollTo(0, 0); } catch (e) { /* ignore */ } }
+      // the jump also scrolls the boxes around that element (a control rail, a panel): they go back to their start too
+      try {
+        const t = document.getElementById(decodeURIComponent((location.hash || '').slice(1)));
+        for (let p = t && t.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) { if (p.scrollTop) p.scrollTop = 0; if (p.scrollLeft) p.scrollLeft = 0; }
+      } catch (e) { /* a convenience */ }
+      const a = document.activeElement;
+      if (root && root.isConnected && (!a || a === document.body || a === document.documentElement)) focusView(root, true);
+    };
+    const later = () => { reset(); requestAnimationFrame(() => requestAnimationFrame(reset)); setTimeout(() => { reset(); off(); }, 600); };
+    if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true });
+    requestAnimationFrame(() => requestAnimationFrame(reset));
+  }
+
+  // ---------- page changes ----------
   // Every page change goes through BL.swapView(fn): the one place where the animated page change lives. fn leaves the old view,
   // builds the new one and scrolls to the top; it is called exactly once per change, at once or a frame later. The change is
   // animated with document.startViewTransition only when the browser has it, motion is not reduced and not paused (the system
@@ -543,77 +998,99 @@
       setTimeout(() => { if (!called) { try { vt.skipTransition(); } catch (e) { /* ignore */ } run(); } }, 500);     // a browser that never calls back still gets its page
     } catch (e) { over(); run(); }
   };
-  // The focus and the announcement after a page is built (WCAG 2.4.3 and 4.1.3). A new section moves the focus to the page's
-  // h1 (tabindex -1, no ring unless :focus-visible) and says "<Title>, page loaded" once. A change inside the same section
-  // keeps the focus on the control it was on when that control (found again by id) is still there: a set-up says
-  // "Set-up: <title>", any other sub-page (the tabs of mrphys or about, a tutorial) says only its title, so a keyboard user
-  // moving along a tab list stays on the tab. The first page does neither.
-  let lastShown = null;
+  // The focus and the announcement after a page is built (WCAG 2.4.3 and 4.1.3). A fresh load puts the focus on the page's h1
+  // (tabindex -1, no ring unless :focus-visible) and says nothing. A new section moves the focus to the h1 and says
+  // "<Title>, page loaded" once. A change inside the same section keeps the focus on the control it was on when that control
+  // (found again by id) is still there: a set-up says "Set-up: <title>", any other sub-page (the tabs of mrphys or about, a
+  // tutorial) says only its title, so a keyboard user moving along a tab list stays on the tab. A step back or forward puts
+  // the focus back where it was on that page, else on the h1. A view that could not use its argument adds one line
+  // (BL.unknownArg), which is said after the title.
+  let lastShown = null, argNote = '';
+  const currentRoute = () => (lastShown ? routeOf(lastShown) : '');
   function focusState() {
     const a = document.activeElement, v = BL.$('view');
     if (!a || a === document.body || !v || !v.contains(a)) return null;
     const up = a.parentNode && a.parentNode.closest ? a.parentNode.closest('[id]') : null;
     return { id: a.id || '', parent: up && up !== v ? up.id : '' };
   }
-  function focusView(root) {
+  function focusView(root, quiet) {
     const head = root.querySelector('h1'), t = head || root;
-    try { if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); } catch (e) { /* the page is open anyway */ }
+    // on a fresh load nothing was pressed yet: the focus goes to the h1 without the ring (focusVisible: false)
+    try { if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1'); t.focus(quiet ? { preventScroll: true, focusVisible: false } : { preventScroll: true }); } catch (e) { /* the page is open anyway */ }
   }
-  function pageArrived(r, prev, keep, root) {
-    if (!prev) return;
+  function pageArrived(r, prev, keep, root, kind) {
     const say = text => { try { if (BL.ui && BL.ui.announce) BL.ui.announce(text); } catch (e) { /* the announcement is a convenience */ } };
+    // the unknown-argument line is a sentence of its own after the page's words
+    const note = argNote ? '. ' + argNote : '';
+    if (!prev) { focusView(root, true); if (argNote) say(argNote); return; }
+    const parts = pageParts(r, root);
+    if (kind === 'back' && HIST.target && focusFrom(HIST.target.f)) { say(parts.join(', ') + ', page loaded' + note); return; }
     if (prev.name === r.name && prev.arg === r.arg) { if (!root.contains(document.activeElement)) focusView(root); return; }
-    const parts = pageParts(r, root), presets = BL.PRESETS && BL.PRESETS[r.name];
+    const presets = BL.PRESETS && BL.PRESETS[r.name];
     const isPreset = prev.name === r.name && presets && (!r.arg || presets.some(x => x && x.id === r.arg));
     if (prev.name === r.name) {
       let el = keep && keep.id ? document.getElementById(keep.id) : null;
       if (!el && isPreset && keep && keep.parent) { const p = document.getElementById(keep.parent); el = p && p.querySelector ? p.querySelector('button, a[href], [tabindex="0"]') : null; }
       if (el && root.contains(el)) {
-        try { el.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
-        say((isPreset ? 'Set-up: ' : '') + parts[parts.length - 1]);
+        // the kept element may be the new page's h1 (same id), which has no tabindex yet; a focus that fails goes to the h1
+        try { if (el.tagName === 'H1' && !el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+        if (document.activeElement !== el) focusView(root);
+        say((isPreset ? 'Set-up: ' : '') + parts[parts.length - 1] + note);
         return;
       }
-      if (isPreset) { say('Set-up: ' + parts[parts.length - 1]); return; }
+      if (isPreset) { const a = document.activeElement; if (!a || a === document.body || !a.isConnected) focusView(root); say('Set-up: ' + parts[parts.length - 1] + note); return; }
     }
     focusView(root);
-    say(parts.join(', ') + ', page loaded');
+    say(parts.join(', ') + ', page loaded' + note);
   }
   function navigate() { BL.swapView(showRoute); }
   function showRoute() {
+    const kind = navStart();
     const r = parseHash(), view = BL.views[r.name], keep = focusState();
     if (current && current.leave) { try { current.leave(); } catch (e) { console.error(e); } }
-    current = view;
+    dwellNow(true);
+    current = view; argNote = ''; crumbHere = ''; titleText = ''; linkName = ''; lostAsked = r.asked || '';
+    const prev = lastShown; lastShown = { name: r.name, arg: r.arg };
     try { document.documentElement.setAttribute('data-route', r.name); } catch (e) { /* the attribute only styles the shell */ }
     drawNav(ALIAS[r.name] || r.name);
+    drawCrumbs(r, null);
     const root = clear(BL.$('view'));
     BL.navSeq++;
-    try { if (BL.ui && BL.ui.pageChanged) BL.ui.pageChanged(); } catch (e) { /* the pause button is a convenience */ }
-    try { view.enter(root, r.arg); try { notePlace(r); } catch (e2) { /* the list of places is a convenience */ } }
+    try { if (BL.ui && BL.ui.pageChanged) BL.ui.pageChanged(); else document.documentElement.removeAttribute('data-page'); } catch (e) { /* the pause button is a convenience */ }
+    try { view.enter(root, r.arg); try { noteVisit(routeOf(r)); } catch (e2) { /* the visit log is a convenience */ } }
     catch (e) {
       console.error(e);
       clear(root).appendChild(h('div', { class: 'wrap' }, h('div', { class: 'callout warn' }, h('b', { text: 'This section failed to open. ' }), 'The rest of the program still works. Details: ' + (e && e.message ? e.message : String(e)))));
       if (BL.onViewError) BL.onViewError(r.name, e);
     }
+    syncSide();
+    drawCrumbs(r, root);
     try { document.title = pageTitle(r, root); } catch (e) { /* the title is a convenience */ }
-    window.scrollTo(0, 0);
-    const prev = lastShown; lastShown = { name: r.name, arg: r.arg };
-    try { pageArrived(r, prev, keep, root); } catch (e) { /* focus and announcement are conveniences */ }
+    if (kind === 'back' && HIST.target) restoreScroll(HIST.target.y || 0);
+    else { try { window.scrollTo(0, 0); } catch (e) { /* ignore */ } }
+    if (kind === 'load') holdTopOnLoad(root);
+    try { pageArrived(r, prev, keep, root, kind); } catch (e) { /* focus and announcement are conveniences */ }
   }
-  // The window title names the page: "Section, set-up | Beamline Lab" (the set-up, module, tutorial or other sub-page from
-  // the registries, else the page's own heading).
+  // The window title names the page: "<set-up or page> · <section> · Beamline Lab" (the set-up, module, tutorial or other
+  // sub-page from the registries, else the page's own heading); BL.setTitle(text) puts a page's own state in front.
   function pageParts(r, root) {
     const sec = sections.find(s => s.id === r.name), head = root && root.querySelector ? root.querySelector('h1') : null;
     const headText = head ? String(head.textContent || '').replace(/\s+/g, ' ').trim() : '';
-    const first = sec ? sec.title : r.name === 'home' ? 'Home' : (BL.views[r.name] && BL.views[r.name].title) || headText || r.name.charAt(0).toUpperCase() + r.name.slice(1);
-    let sub = '';
-    if (r.arg) {
+    const first = sec ? nameOf(sec.id) : r.name === 'home' ? 'Home' : (BL.views[r.name] && BL.views[r.name].title) || headText || r.name.charAt(0).toUpperCase() + r.name.slice(1);
+    let sub = linkName;                 // the name BL.link was given, else the registries, else the h1
+    if (!sub && r.arg) {
       const find = (list, key) => { const x = (list || []).find(y => y && y.id === r.arg); return x ? String(x[key || 'title'] || x.name || '') : ''; };
-      sub = find(BL.PRESETS && BL.PRESETS[r.name]) || (r.name === 'module' ? find(BL.MODULES) : r.name === 'tutorial' ? find(BL.TUTORIALS) : r.name === 'assignment' ? find(BL.ASSIGNMENTS) : r.name === 'bench' ? find(BL.SCENES) : '') || headText;
+      sub = find(BL.PRESETS && BL.PRESETS[r.name]) || (r.name === 'module' ? find(BL.MODULES) : r.name === 'tutorial' ? find(BL.TUTORIALS) : r.name === 'assignment' ? find(BL.ASSIGNMENTS) : r.name === 'bench' ? find(BL.SCENES) : r.name === 'labs' ? groupName(r.arg) : '') || headText;
     }
     const parts = [first]; if (sub && sub !== first) parts.push(sub);
     return parts;
   }
-  function pageTitle(r, root) { return pageParts(r, root).join(', ') + ' | Beamline Lab'; }
+  let titleText = '', lostAsked = '', linkName = '';
+  function pageTitle(r, root) {
+    const parts = pageParts(r, root);
+    if (titleText) { if (parts.length > 1) parts[parts.length - 1] = titleText; else if (titleText !== parts[0]) parts.push(titleText); }
+    return parts.slice().reverse().join(' · ') + ' · Beamline Lab';
+  }
   // The name of the page being built, as the window title will give it ("Section, set-up"), for a canvas whose maker gave it
   // no name of its own (BL.ui.stage and BL.Chart use it: "<page name> picture"). Safe to call while the page is still being built.
   BL.pageName = function () {
@@ -621,6 +1098,126 @@
   };
   BL.route = () => parseHash();
   BL.go = function (name) { if (location.hash === '#' + name) navigate(); else location.hash = name; };
+  // BL.link(route): the address becomes #route in place (history.replaceState, keeping history.state) for a tab or set-up a
+  // page changes by itself: the crumb's last part and the window title follow and the visit is logged; the view is not
+  // entered again and no hashchange fires. Gives false for a route no view has, and for a route of another view than the one
+  // on screen (that is a page change: BL.go). name (optional) is the name of what the route now shows (a tab's own title); without
+  // it the name comes from the registries (set-up, lesson, tutorial), else from the h1 on screen at the moment of the call, so
+  // a caller with no registry entry passes name, or swaps its content first, or follows with BL.setTitle.
+  BL.link = function (route, name) {
+    const r = splitRoute(String(route || '').replace(/^#/, ''));
+    if (!r || !BL.views[r.name] || !lastShown || r.name !== lastShown.name) return false;
+    try { history.replaceState(history.state, '', '#' + routeOf(r)); } catch (e) { return false; }
+    if (HIST.cur) HIST.cur.hash = '#' + routeOf(r);
+    const root = BL.$('view'), same = lastShown.arg === r.arg, nm = name ? String(name).replace(/\s+/g, ' ').trim() : '';
+    if (same && nm === linkName) return true;
+    linkName = nm;
+    if (same) { drawCrumbs(r, root); try { document.title = pageTitle(r, root); } catch (e) { /* the title is a convenience */ } return true; }
+    dwellNow(true);
+    lastShown = { name: r.name, arg: r.arg }; crumbHere = ''; titleText = '';
+    drawCrumbs(r, root);
+    try { document.title = pageTitle(r, root); } catch (e) { /* the title is a convenience */ }
+    try { noteVisit(routeOf(r)); } catch (e) { /* the visit log is a convenience */ }
+    return true;
+  };
+  // BL.setTitle(text): the page's own state (a question in a session, a tab) as the first part of the window title and the
+  // crumb's last part, until the next page change; no text gives the page's own name back.
+  BL.setTitle = function (text) {
+    const r = lastShown || parseHash(), root = BL.$('view');
+    titleText = text ? String(text).replace(/\s+/g, ' ').trim() : '';
+    crumbHere = titleText;
+    drawCrumbs(r, root);
+    try { document.title = pageTitle(r, root); } catch (e) { /* the title is a convenience */ }
+  };
+  // BL.unknownArg(name, arg, what): a view handed an argument it does not know opens as usual and calls this: one line under
+  // the page's heading says so (#unknown-arg), and it is said after the page's title. what names the kind (default "set-up").
+  BL.unknownArg = function (name, arg, what) {
+    const root = BL.$('view'); if (!root) return null;
+    const old = BL.$('unknown-arg'); if (old && old.parentNode) old.parentNode.removeChild(old);
+    const text = 'The ' + (what || 'set-up') + ' “' + String(arg).slice(0, 60) + '” was not found in ' + nameOf(name) + ', so it opens as usual.';
+    const p = h('p', { class: 'unknown-arg', id: 'unknown-arg', text: text });
+    const h1 = root.querySelector('h1'), at = h1 ? (h1.parentNode && h1.parentNode !== root && h1.parentNode.parentNode ? h1.parentNode : h1) : null;
+    if (at && at.parentNode) at.parentNode.insertBefore(p, at.nextSibling); else root.insertBefore(p, root.firstChild);
+    argNote = text;
+    return p;
+  };
+
+  // ---------- two views without a section: the lost page and a plain list of every lab (b1-labs replaces the list) ----------
+  function similar(a, b) {
+    a = String(a || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); b = String(b || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    if (!a || !b) return 0;
+    if (a === b) return 2;
+    const grams = s => { const g = new Map(), t = ' ' + s + ' '; for (let i = 0; i < t.length - 1; i++) { const k = t.slice(i, i + 2); g.set(k, (g.get(k) || 0) + 1); } return g; };
+    const ga = grams(a), gb = grams(b); let both = 0, na = 0, nb = 0;
+    for (const v of ga.values()) na += v; for (const v of gb.values()) nb += v;
+    for (const [k, v] of ga) if (gb.has(k)) both += Math.min(v, gb.get(k));
+    return 2 * both / (na + nb) + (b.indexOf(a) >= 0 || a.indexOf(b) >= 0 ? 0.5 : 0);
+  }
+  function nearest(asked, n) {
+    const q = String(asked || '').replace(/[-_]+/g, ' '), cands = [];
+    // the old names of the two renamed sections (SPEC section 14) still find them
+    const ALSO = { home: ['syllabus'], bench: ['bench', 'monte carlo'] };
+    for (const s of sections) if (BL.views[s.id]) cands.push({ r: s.id, name: nameOf(s.id), sub: groupName(s.group), also: ALSO[s.id] || [] });
+    for (const id of Object.keys(BL.PRESETS || {})) if (BL.views[id]) for (const p of BL.PRESETS[id] || []) if (p && p.id && p.title && /^[a-z0-9-]+$/.test(p.id)) cands.push({ r: id + '-' + p.id, name: String(p.title), sub: nameOf(id) });
+    if (BL.views.module) for (const m of BL.MODULES || []) if (m && m.id) cands.push({ r: 'module-' + m.id, name: String(m.title || m.id), sub: 'Lesson' });
+    if (BL.views.tutorial) for (const t of BL.TUTORIALS || []) if (t && t.id) cands.push({ r: 'tutorial-' + t.id, name: String(t.title || t.id), sub: 'Tutorial' });
+    for (const c of cands) c.score = Math.max(similar(q, c.r.replace(/-/g, ' ')), similar(q, c.name), ...(c.also || []).map(w => similar(q, w))) + (c.r.indexOf('-') < 0 ? 0.05 : 0);
+    // one row a name: a set-up that shares its name with another section's set-up shows once (the better match)
+    const seen = new Set();
+    return cands.sort((x, y) => y.score - x.score || x.name.localeCompare(y.name)).filter(c => { const k = c.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, n);
+  }
+  BL.views.lost = {
+    title: 'Page not found',
+    enter(root) {
+      const asked = lostAsked, near = nearest(asked, 5), words = String(asked || '').replace(/[-_#]+/g, ' ').trim().slice(0, 60);
+      // search is the next step for a mistyped address: it opens the palette with the asked words
+      let find = null;
+      try {
+        if (BL.ui && BL.ui.button && BL.ui.palette) find = BL.ui.button({ id: 'lost-search', label: words ? 'Search for “' + words + '”' : 'Search', icon: 'search', kind: 'primary', class: 'lost-search', onClick: () => BL.ui.palette.open(words) });
+      } catch (e) { find = null; }
+      root.appendChild(h('div', { class: 'wrap lost' },
+        h('h1', { class: 'lost-h', text: 'Page not found' }),
+        h('p', { class: 'lost-lead', text: asked ? 'Nothing in Beamline Lab is at the address “#' + asked.slice(0, 60) + '”. It may be mistyped, or from another version.' : 'Nothing in Beamline Lab is at this address.' }),
+        find ? h('p', { class: 'lost-find' }, find) : null,
+        h('h2', { class: 'lost-h2', id: 'lost-near-h', text: 'Nearest matches' }),
+        h('ul', { class: 'lost-list', id: 'lost-list', 'aria-labelledby': 'lost-near-h' }, near.map(c => h('li', null, h('a', { href: '#' + c.r }, h('span', { class: 'lost-name', text: c.name }), h('span', { class: 'lost-sub', text: c.sub }))))),
+        h('p', { class: 'lost-more' }, 'Or go to ', h('a', { href: '#labs', text: 'All labs' }), ' or ', h('a', { href: '#home', text: 'Home' }), '.')));
+    },
+  };
+  BL.views.labs = {
+    title: 'All labs',
+    enter(root, arg) {
+      try { document.documentElement.setAttribute('data-page', 'launcher'); } catch (e) { /* the attribute only styles the shell */ }
+      const groups = BL.GROUPS.filter(g => !arg || g[0] === arg), wrap = h('div', { class: 'wrap labs' });
+      if (arg && !groups.length) { BL.views.labs.enter(root, ''); BL.unknownArg('labs', arg, 'area'); return; }
+      const all = sections.filter(s => BL.views[s.id]);
+      wrap.appendChild(h('h1', { class: 'labs-h', text: arg ? groupName(arg) : 'All labs' }));
+      wrap.appendChild(h('p', { class: 'labs-lead', text: arg ? 'The sections of this area. Pin one to keep it at the top of the sidebar.'
+        : all.length + ' sections in ' + BL.GROUPS.length + ' areas. Pin a section to keep it at the top of the sidebar.' }));
+      const paint = () => { for (const b of wrap.querySelectorAll('[data-pin]')) { const on = BL.pins.has(b.getAttribute('data-pin')); b.setAttribute('aria-pressed', String(on)); clear(b).appendChild(icon(on ? 'pinned' : 'pin', { size: 18 }) || document.createTextNode(on ? 'Pinned' : 'Pin')); } };
+      for (const g of groups) {
+        const list = BL.sections(g[0], true).filter(s => BL.views[s.id]);
+        if (!list.length) continue;
+        const hid = 'labs-h-' + g[0];
+        wrap.appendChild(h('section', { class: 'labs-band', id: 'labsband-' + g[0], 'aria-labelledby': hid },
+          arg ? null : h('h2', { class: 'labs-h2', id: hid }, h('a', { href: '#labs-' + g[0], text: g[1] }), h('span', { class: 'labs-n', text: ' · ' + list.length + (list.length === 1 ? ' section' : ' sections') })),
+          arg ? h('h2', { class: 'sr', id: hid, text: g[1] }) : null,
+          h('ul', { class: 'labs-grid' }, list.map(s => {
+            const m = BL.meta ? BL.meta(s.id) : null;
+            const pin = h('button', { type: 'button', class: 'labs-pin', id: 'labs-pin-' + s.id, 'data-pin': s.id, 'aria-pressed': 'false', 'aria-label': 'Pin ' + nameOf(s.id) });
+            pin.addEventListener('click', () => { BL.pins.toggle(s.id); });
+            return h('li', { class: 'labs-tile' }, h('span', { class: 'labs-gl', 'aria-hidden': 'true' }, glyphOf(s.id, 24)),
+              h('span', { class: 'labs-txt' }, h('a', { class: 'labs-a', id: 'labs-t-' + s.id, href: '#' + s.id, text: nameOf(s.id) }), m && m.blurb ? h('span', { class: 'labs-blurb', text: m.blurb }) : null), pin);
+          }))));
+      }
+      if (arg) wrap.appendChild(h('p', { class: 'labs-more' }, h('a', { href: '#labs', text: 'All labs' })));
+      root.appendChild(wrap);
+      paint();
+      const off = BL.pins.on(paint);
+      BL.views.labs.leave = () => { off(); };
+    },
+  };
+
   BL.start = function () {
     window.addEventListener('hashchange', navigate);
     navigate();
@@ -939,6 +1536,8 @@
     }
     // draws everything; exporting leaves out the crosshair and the tooltip
     render(c, w, hh, dpr, exporting) {
+      // lettering follows the text size the trainee chose (BL.ui.px), and so do the margins that hold it
+      const tsk = exporting || !(BL.ui && BL.ui.px) ? 1 : Math.max(1, BL.ui.px(1)), fz = n => (Math.round(n * tsk * 10) / 10) + 'px ';
       const spec = this.spec, D = spec.diff && spec.diff.series ? spec.diff : null, scr = this.screen;
       const ink3 = BL.css(scr ? '--screen-dim' : '--ink-3'), ink2 = BL.css(scr ? '--screen-dim' : '--ink-2'), ink = BL.css(scr ? '--screen-ink' : '--ink');
       const grid = BL.css(scr ? '--screen-grid' : '--grid'), axis = BL.css(scr ? '--screen-line' : '--axis'), surf = BL.css(scr ? '--screen' : '--surface');
@@ -961,9 +1560,9 @@
       if (Y.log && any) { if (Y.min === undefined) y0 = Math.max(y0, y1 * (Y.decades ? Math.pow(10, -Y.decades) : 1e-4)); y1 *= 1.6; y0 /= 1.3; }
       // layout: the y label sits above the plot, left aligned; x ticks and label below the lowest panel
       const yt = Y.log && any ? logTicks(y0, y1) : niceTicks(y0, y1, 5), yf = tickFormat(yt);
-      c.font = '11px ' + fm;
+      c.font = fz(11) + fm;
       let lw = 0; for (const v of yt) lw = Math.max(lw, c.measureText(yf(v)).width);
-      const dmain = this.mainH || hh, T = 26, Bm = 40, L = Math.max(42, Math.ceil(lw) + 14), R = 16, pw = Math.max(40, w - L - R);
+      const dmain = this.mainH || hh, T = Math.round(26 * tsk), Bm = Math.round(40 * tsk), L = Math.max(42, Math.ceil(lw) + 14), R = 16, pw = Math.max(40, w - L - R);
       const gap = D ? 30 : 0, ph = D ? Math.max(40, dmain - 8 - T) : Math.max(40, hh - T - Bm), T2 = T + ph + gap, ph2 = D ? Math.max(48, hh - T2 - Bm) : 0, bottom = D ? T2 + ph2 : T + ph;
       const ok = any && x1 > x0 && y1 > y0;
       const lx = X.log, ly = Y.log;
@@ -972,7 +1571,7 @@
       this.geo = { L: L, T: T, pw: pw, ph: ph, bottom: bottom, x0: x0, x1: x1, lx: lx, ok: ok };
       this.map = { sx: sx, x0: x0, x1: x1, L: L, pw: pw, lx: lx };
       if (!ok) {
-        c.fillStyle = ink3; c.font = '13px ' + fb; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillStyle = ink3; c.font = fz(13) + fb; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.fillText(vis.length || !spec.series.length ? spec.empty || 'Run the beam to fill this in.' : 'Every series is hidden: press a name above to show it.', L + pw / 2, T + ph / 2);
         c.strokeStyle = axis; c.lineWidth = 1; c.beginPath(); c.moveTo(snap(L, 1), T); c.lineTo(snap(L, 1), snap(T + ph, 1)); c.lineTo(L + pw, snap(T + ph, 1)); c.stroke();
         if (!exporting) this.tip.hidden = true;
@@ -984,19 +1583,19 @@
         c.lineWidth = hair; c.strokeStyle = grid;
         if (minor) { c.globalAlpha = 0.55; c.beginPath(); for (const v of minor) { const y = snap(sc(v), hair); c.moveTo(L, y); c.lineTo(L + pw, y); } c.stroke(); c.globalAlpha = 1; }
         c.beginPath(); for (const v of ticks) { const y = snap(sc(v), hair); if (y < top - 0.5 || y > top + height + 0.5) continue; c.moveTo(L, y); c.lineTo(L + pw, y); } c.stroke();
-        c.font = '11px ' + fm; c.fillStyle = ink3; c.textAlign = 'right'; c.textBaseline = 'middle';
+        c.font = fz(11) + fm; c.fillStyle = ink3; c.textAlign = 'right'; c.textBaseline = 'middle';
         for (const v of ticks) { const y = sc(v); if (y < top - 0.5 || y > top + height + 0.5) continue; c.fillText(f(v), L - 7, y); }
       };
       panelGrid(T, ph, yt, yf, sy, yt.minor);
       const xAxis = (yb, labels) => {
         c.strokeStyle = axis; c.lineWidth = 1; c.beginPath();
         for (const v of xt) { const x = snap(sx(v), 1); if (x < L - 0.5 || x > L + pw + 0.5) continue; c.moveTo(x, yb); c.lineTo(x, yb + 4); } c.stroke();
-        if (labels) { c.font = '11px ' + fm; c.fillStyle = ink3; c.textAlign = 'center'; c.textBaseline = 'top'; let last = -Infinity; for (const v of xt) { const x = sx(v), t = xf(v), tw = c.measureText(t).width; if (x < L - 0.5 || x > L + pw + 0.5 || x - tw / 2 < last + 6) continue; c.fillText(t, Math.min(w - tw / 2 - 2, x), yb + 7); last = x + tw / 2; } }
+        if (labels) { c.font = fz(11) + fm; c.fillStyle = ink3; c.textAlign = 'center'; c.textBaseline = 'top'; let last = -Infinity; for (const v of xt) { const x = sx(v), t = xf(v), tw = c.measureText(t).width; if (x < L - 0.5 || x > L + pw + 0.5 || x - tw / 2 < last + 6) continue; c.fillText(t, Math.min(w - tw / 2 - 2, x), yb + 7); last = x + tw / 2; } }
         c.strokeStyle = axis; c.lineWidth = 1; c.beginPath(); c.moveTo(snap(L, 1), yb - (yb === T + ph ? ph : ph2)); c.lineTo(snap(L, 1), snap(yb, 1)); c.lineTo(L + pw, snap(yb, 1)); c.stroke();
       };
       xAxis(T + ph, !D);
-      c.fillStyle = ink2; c.font = '12px ' + fb;
-      if (X.label || X.unit) { c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillText(axisText(X), L + pw, bottom + 34); }
+      c.fillStyle = ink2; c.font = fz(12) + fb;
+      if (X.label || X.unit) { c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillText(axisText(X), L + pw, bottom + Math.round(34 * tsk)); }
       if (Y.label || Y.unit) { c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(axisText(Y), Math.max(4, L - lw - 10), T - 10); }
       if (!ly && y0 < 0 && y1 > 0) { c.strokeStyle = axis; c.lineWidth = 1; c.beginPath(); c.moveTo(L, snap(sy(0), 1)); c.lineTo(L + pw, snap(sy(0), 1)); c.stroke(); }
       // the series: bands first, then lines, then markers
@@ -1063,12 +1662,12 @@
         panelGrid(T2, ph2, dt, df, syD, null);
         if (dmin < 0 && dmax > 0) { c.strokeStyle = axis; c.lineWidth = 1; c.beginPath(); c.moveTo(L, snap(syD(0), 1)); c.lineTo(L + pw, snap(syD(0), 1)); c.stroke(); }
         xAxis(T2 + ph2, true);
-        c.fillStyle = ink2; c.font = '12px ' + fb; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+        c.fillStyle = ink2; c.font = fz(12) + fb; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
         c.fillText(axisText({ label: D.label || 'Difference', unit: D.unit }), Math.max(4, L - lw - 10), T2 - 9);
         drawSeries(dl, syD, T2, ph2, false);
       }
       // mark labels
-      c.font = '600 12px ' + fd; c.textBaseline = 'top';
+      c.font = '600 ' + fz(12) + fd; c.textBaseline = 'top';
       (spec.marks || []).forEach((m, k) => { if (!(m.x >= x0 && m.x <= x1) || !m.label) return; const x = sx(m.x), right = x > L + pw - 70; c.fillStyle = this.col(m.color || (scr ? '--screen-ink' : '--ink-2')); c.textAlign = right ? 'right' : 'left'; c.fillText(m.label, x + (right ? -5 : 5), T + 4 + 15 * (k % 3)); });
       if (exporting) return;
       // the drag-to-zoom selection

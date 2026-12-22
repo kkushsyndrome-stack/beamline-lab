@@ -10,8 +10,9 @@ const check = (name, ok, detail) => { if (!ok) failures++; console.log((ok ? 'ok
 if (app.errors.length) { console.log(app.errors); process.exit(1); }
 const BL = app.BL, A = BL.about, G = globalThis;
 const txt = () => app.text('#view');
-// The saved state now carries a version key (_v); the comparisons are about the records, so it is left out.
-const noV = x => (x && typeof x === 'object' && !Array.isArray(x)) ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== '_v')) : x;
+// The saved state now carries a version key (_v) and the navigation's visit log (visits, written on every page change since
+// version 4); the comparisons are about the records, so both are left out. The export is checked to carry the log.
+const noV = x => (x && typeof x === 'object' && !Array.isArray(x)) ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== '_v' && k !== 'visits')) : x;
 const same = (a, b) => JSON.stringify(noV(a)) === JSON.stringify(noV(b));
 
 console.log('--- registration ---');
@@ -142,6 +143,7 @@ app.visit('about-progress');
 const exportText = app.$('#about-export-text').value;
 const env = JSON.parse(exportText);
 check('export file has the marker, format, time and state', env.app === 'beamline-lab' && env.format === 1 && /^\d{4}-\d\d-\d\dT/.test(env.exported) && same(env.state, original) && env.version === '2.0' && env.build === '2026-12-01', 'check ' + env.check);
+check('the saved state carries the visit log of the page change (visits, newest first)', Array.isArray(A.readAll().visits) && A.readAll().visits[0].r === 'about-progress');
 check('download link and copy button exist', !!app.$('#about-export-link') && /^beamline-lab-progress-\d{4}-\d\d-\d\d\.json$/.test(app.$('#about-export-link').getAttribute('download')) && !!app.$('#about-export-copy'));
 let copied = null; Object.defineProperty(G.navigator.clipboard, 'writeText', { value: async s => { copied = s; }, configurable: true });
 app.click('#about-export-copy');
@@ -205,13 +207,14 @@ for (const [name, text] of bad) {
 check('an untouched good file is accepted', A.parseProgress(JSON.stringify(good)).ok && A.parseProgress(JSON.stringify(Object.assign({}, good, { check: undefined }))).ok);
 check('a file with no check value is accepted', A.parseProgress(mutate(o => { delete o.check; o.state.extra = { a: 1 }; })).ok);
 check('Object prototype was not polluted', ({}).x === undefined);
-// the same through the page
+// the same through the page (the visit writes the visit log, so the state is taken after it and compared byte for byte)
 app.visit('about-progress');
+const beforeImport = JSON.stringify(A.readAll());
 app.input('#about-import-text', 'this is not json'); app.click('#about-import-text-go');
 check('the page shows the error and offers no import', !!app.$('#about-import-error') && /not valid JSON/.test(app.text('#about-import-error')) && !app.$('#about-import-confirm') && /Nothing on this device was changed/.test(app.text('#about-import-error')));
 app.input('#about-import-text', mutate(o => { o.format = 7; })); app.click('#about-import-text-go');
 check('a newer-format file is explained', /newer version/.test(app.text('#about-import-error')));
-check('a rejected file left the saved state alone', JSON.stringify(A.readAll()) === before);
+check('a rejected file left the saved state alone', JSON.stringify(A.readAll()) === beforeImport);
 
 console.log('\n--- storage that cannot be read ---');
 {

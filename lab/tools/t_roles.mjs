@@ -155,7 +155,7 @@ ok(BL.showAll() === false && S.visible().length < allMods.length, 'the toggle tu
 
 // ---- progress chip follows the visible list ----
 BL.setRole('dimp', false);
-const pct = () => parseInt(app.text('#top-progress'), 10);
+const pct = () => { const t = app.text('#top-progress'); return /^\s*Start\b/.test(t) ? 0 : parseInt(t, 10); };     // at 0 % the chip reads "Start"
 BL.touchModule('imagingfundamentals', 'read');
 const before = pct();
 ok(before >= 0 && before <= 100, 'the progress chip reads a percentage (' + app.text('#top-progress') + ')');

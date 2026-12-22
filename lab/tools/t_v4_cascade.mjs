@@ -179,7 +179,9 @@ const page = read('src/page.html');
   const gArr = eval('(' + (script.match(/var G = (\[[^\]]*\])/) || [])[1] + ')'), tObj = eval('(' + (script.match(/var T = (\{[\s\S]*?\});/) || [])[1] + ')');
   const keys = BL.GROUPS.map(g => g[0]), wrong = [];
   const secs = BL.sections(null, true);
-  for (const s of secs) { const t = tObj[s.id]; if (!t) wrong.push(s.id + ' missing'); else if (t[1] !== s.title || keys[t[0]] !== s.group) wrong.push(s.id + ': ' + JSON.stringify(t) + ' vs ' + s.title + ' in ' + s.group); }
+  // the sidebar name is the title in the section facts (BL.meta: home is "Home", bench "Monte Carlo bench"), else the registry's
+  const sideName = s => (BL.meta && BL.meta(s.id) && BL.meta(s.id).title) || s.title;
+  for (const s of secs) { const t = tObj[s.id]; if (!t) wrong.push(s.id + ' missing'); else if (t[1] !== sideName(s) || keys[t[0]] !== s.group) wrong.push(s.id + ': ' + JSON.stringify(t) + ' vs ' + sideName(s) + ' in ' + s.group); }
   for (const id of Object.keys(tObj)) if (!secs.some(s => s.id === id)) wrong.push(id + ' is not a section');
   ok('the boot title table has every section with its sidebar title and area (' + secs.length + ' sections)', !wrong.length && JSON.stringify(gArr) === JSON.stringify(G), wrong.slice(0, 8).join(' | '));
   if (app.close) app.close();

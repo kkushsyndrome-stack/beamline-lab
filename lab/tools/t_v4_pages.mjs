@@ -1,13 +1,21 @@
 // A real-browser regression net for the interface redesign: every route, several window sizes, light and dark. It drives headless
 // Edge or Chrome through tools/browser.mjs (Node built-ins only) and runs the same in-page checks on every page.
 //   node tools/t_v4_pages.mjs [--page <file or URL>] [--all] [--only <regex>] [--sizes 1440x900,375x812] [--themes dark,light]
-//                             [--json <file>] [--baseline <file>] [--against <file>]
+//                             [--json <file>] [--baseline <file>] [--against <file>] [--spacing wcag]
 //   --page      the built page: a file (default ../beamline-lab.html) or a URL such as http://127.0.0.1:8791/preview.html
 //   --all       every section (BL.GROUPS, BL.sections(group, true): all pathways), one set-up route per section that has presets,
-//               a lesson and a tutorial; sizes 1440x900 1024x768 768x1024 375x812 320x640 in dark, and 1440x900 and 375x812 in light.
+//               a lesson and a tutorial, All labs (labs), one area of it (labs-beamlab) and a wrong address (nosuchpage, the lost
+//               page); sizes 1440x900 1024x768 768x1024 375x812 320x640 in dark, and 1440x900 and 375x812 in light.
 //               Without --all: a quick set of 12 routes (home tank bench machines-room tps mrphys detectors questions
 //               module-photonbeams plan about uncert) at 1440x900 and 375x812, dark.
-//   --only      a regular expression: only routes whose name matches        --sizes WxH,WxH   and   --themes dark,light  replace the sets
+//   --only      a plain route name runs that route alone (labs: only labs, not labs-beamlab); anything else is a regular
+//               expression matched anywhere in the route name, as in 3.0.2 (^(small|kv) takes small, small-<set-up>, kv and
+//               kv-<set-up>), among all the routes of --all; none matching: the test fails, exit 1. Sizes follow --all as usual
+//   --list      print the routes that would run (one "route: <name>" line each) and stop, exit 0 (with --only: what it selects)
+//   --sizes WxH,WxH   and   --themes dark,light  replace the sets
+//   --spacing wcag   the text spacing of WCAG 1.4.12 is forced on every page (line height 1.5, letter spacing 0.12em, word
+//               spacing 0.16em, 2em after a paragraph, all !important) and only text that is cut or text boxes that overlap are
+//               reported (checks spacing-clipped, spacing-overlap). A report: it is not held against a baseline and exits 0.
 //   --json      write every failure found (not only new ones) to this file
 //   --baseline  write the failures of this run to a file (the known state of a page), then exit 0
 //   --against   fail only on failures that are not in that file (a new fault); list those that have gone (fixed). The quick run
@@ -19,10 +27,13 @@
 //   shape     main#view is empty; not exactly one visible h1; the title does not name the page
 //   fold      the h1, or the first picture, control or table of the page, starts below the first view
 //   clipped   text cut by overflow hidden/clip or an ellipsis (scroll size over box by more than 1 px), except the ALLOW list below
-//   overlap   two interactive elements of the first view overlap by more than 2 px, or one sits outside the window sideways
+//   overlap   two interactive elements of the first view overlap by more than 2 px, or one sits outside the window sideways; the
+//             part of a box that shows is measured (cut by every ancestor that scrolls or clips, as in the spacing check)
 //   target    an interactive element of the first view under 24 x 24 px (links in running text left out); at 375 and 320 wide the
 //             top-bar controls, and the drawer's controls once the drawer is opened (route "(drawer)"), need 36 px in one dimension
 //   fontsize  visible HTML text under 12 px computed (SVG text and canvases are not seen)
+//   fresh     a fresh load is not at the top of the page (scrollY 0) or the focus is not on the page's h1 (measured before the
+//             test scrolls; an id equal to the route makes the browser jump to it, A-06)
 //   shell     #side or #top-menu missing, #crumbs empty, no #skip-link, no main landmark, or not exactly one aria-current="page" in #nav
 // Output: one line per failure, then "ok: N checks on R routes" or "FAILED: k new failures"; exit code 1 on a new failure. With
 // no Edge or Chrome (or no page) it prints a note and exits 0. Time: about 3 s a route and size; the quick set about a minute,
@@ -37,13 +48,21 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
 const flag = n => { const i = argv.indexOf('--' + n); return i < 0 ? null : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true); };
 const ALL = flag('all') === true;
-const ONLY = typeof flag('only') === 'string' ? new RegExp(flag('only')) : null;
+const ONLY_RAW = flag('only');
+// a plain route name (letters, digits, hyphens) is that route alone; anything else is a regular expression, unanchored as in 3.0.2
+const ONLY = typeof ONLY_RAW === 'string' ? (/^[a-z0-9-]+$/.test(ONLY_RAW) ? { test: r => r === ONLY_RAW } : new RegExp(ONLY_RAW)) : null;
 const PAGE = typeof flag('page') === 'string' ? flag('page') : join(HERE, '..', 'beamline-lab.html');
 const DEFAULT_BASE = join(HERE, 'v4_pages_baseline.json');
 const BASELINE_OUT = typeof flag('baseline') === 'string' ? resolve(flag('baseline')) : null;
-const AGAINST = typeof flag('against') === 'string' ? resolve(flag('against')) : (!BASELINE_OUT && existsSync(DEFAULT_BASE) ? DEFAULT_BASE : null);
+const AGAINST = typeof flag('against') === 'string' ? resolve(flag('against')) : (!BASELINE_OUT && flag('spacing') !== 'wcag' && existsSync(DEFAULT_BASE) ? DEFAULT_BASE : null);
 const JSON_OUT = typeof flag('json') === 'string' ? resolve(flag('json')) : null;
 const QUICK_ROUTES = ['home', 'tank', 'bench', 'machines-room', 'tps', 'mrphys', 'detectors', 'questions', 'module-photonbeams', 'plan', 'about', 'uncert'];
+const SPACING = flag('spacing') === 'wcag';
+// an overlap of two elements is the same fault whichever comes first in the page: its key names the pair in sorted order
+const pairKey = (check, sel) => /overlap$/.test(check) && typeof sel === 'string' && sel.indexOf(' x ') > 0 ? sel.split(' x ').sort().join(' x ') : sel;
+const keyOf = k => { const a = String(k).split('|'); if (a.length >= 5) a[4] = pairKey(a[0], a.slice(4).join('|')); return a.slice(0, 5).join('|'); };
+// WCAG 1.4.12 Text Spacing, forced over the page's own rules
+const SPACING_CSS = '*, *::before, *::after { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }';
 const parseSizes = s => s.split(',').map(x => { const [w, h] = x.split('x').map(Number); return { w, h }; });
 const SIZES_ALL = parseSizes('1440x900,1024x768,768x1024,375x812,320x640');
 let combos;                                         // [{ w, h, theme }]
@@ -93,7 +112,7 @@ function inPage(opt) {
   if (!view || !view.children.length || !(view.innerText || '').trim()) add('shape', 'main#view', 'main#view is empty');
   const h1s = [...document.querySelectorAll('h1')].filter(vis);
   if (h1s.length !== 1) add('shape', 'h1', h1s.length + ' visible h1 elements (want 1)' + (h1s.length ? ': ' + h1s.map(txt).join(' / ') : ''));
-  if (!/\S.*\| Beamline Lab$/.test(document.title)) add('shape', 'title', 'the title does not name the page: "' + document.title + '"');
+  if (!/\S.*(\||·) Beamline Lab$/.test(document.title)) add('shape', 'title', 'the title does not name the page: "' + document.title + '"');
   // d. fold
   const h1 = h1s[0];
   if (h1) { const b = h1.getBoundingClientRect(); if (b.top > H - 40) add('fold', sel(h1), 'the h1 starts at ' + Math.round(b.top) + ' px, below the first view (' + H + ' px)'); }
@@ -123,10 +142,15 @@ function inPage(opt) {
   const inText = el => { if (el.tagName !== 'A') return false; const p = el.closest('p, li, dd, td, .prose, .callout, .wb-purpose, blockquote'); if (!p) return false;
     const rest = (p.innerText || '').replace(el.innerText || '', '').replace(/\s+/g, ' ').trim(); return rest.length > 12; };
   const rects = ints.map(el => ({ el, b: el.getBoundingClientRect() }));
+  // the part of a box that shows: cut by every ancestor that scrolls or clips (a control rail scrolled by its page, a tab strip)
+  const shown = el => { const r = el.getBoundingClientRect(); let L = r.left, T = r.top, R = r.right, B = r.bottom;
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue; const q = p.getBoundingClientRect(); L = Math.max(L, q.left); T = Math.max(T, q.top); R = Math.min(R, q.right); B = Math.min(B, q.bottom); }
+    return { left: L, top: T, right: R, bottom: B }; };
+  for (const r of rects) r.s = shown(r.el);
   for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
     const a = rects[i], c = rects[j]; if (a.el.contains(c.el) || c.el.contains(a.el)) continue;
     if ((a.el.tagName === 'INPUT' && c.el.tagName === 'LABEL') || (c.el.tagName === 'INPUT' && a.el.tagName === 'LABEL')) continue;
-    const ox = Math.min(a.b.right, c.b.right) - Math.max(a.b.left, c.b.left), oy = Math.min(a.b.bottom, c.b.bottom) - Math.max(a.b.top, c.b.top);
+    const ox = Math.min(a.s.right, c.s.right) - Math.max(a.s.left, c.s.left), oy = Math.min(a.s.bottom, c.s.bottom) - Math.max(a.s.top, c.s.top);
     if (ox > 2 && oy > 2) add('overlap', sel(a.el) + ' x ' + sel(c.el), '"' + txt(a.el) + '" and "' + txt(c.el) + '" overlap by ' + Math.round(ox) + ' x ' + Math.round(oy) + ' px');
   }
   for (const r of rects) {
@@ -153,6 +177,27 @@ function inPage(opt) {
   if (!document.querySelector('main, [role=main]')) add('shell', 'main', 'no main landmark');
   if (opt.inSection) { const n = document.querySelectorAll('#nav [aria-current="page"]').length; if (n !== 1) add('shell', '#nav', n + ' elements in #nav have aria-current="page" (want 1)'); }
   return out;
+}
+
+// text boxes of the first view that overlap (for --spacing wcag): the shown part of the boxes of elements that hold text of
+// their own, not nested in one another, overlapping by more than 2 px both ways
+function textOverlap() {
+  const out = [], H = innerHeight, W = document.documentElement.clientWidth;
+  const own = el => [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+  const vis = el => { try { if (!el.checkVisibility({ checkVisibilityCSS: true })) return false; } catch (e) { if (!el.getClientRects().length) return false; } const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
+  const sel = el => el.tagName.toLowerCase() + (el.id ? '#' + el.id.replace(/-\d+$/, '-N') : el.classList.length ? '.' + [...el.classList].filter(x => !/^is-/.test(x)).slice(0, 2).join('.') : '');
+  // the part of a box that shows: cut by every ancestor that clips (a scrolling sidebar, a tab strip)
+  const shown = el => { const r = el.getBoundingClientRect(); let L = r.left, T = r.top, R = r.right, B = r.bottom;
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue; const q = p.getBoundingClientRect(); L = Math.max(L, q.left); T = Math.max(T, q.top); R = Math.min(R, q.right); B = Math.min(B, q.bottom); }
+    return { left: L, top: T, right: R, bottom: B, width: R - L, height: B - T }; };
+  const els = [...document.querySelectorAll('body *')].filter(el => !el.closest('script,style,svg,canvas,.sr,[hidden],.skip-link') && own(el) && vis(el)).map(el => ({ el, b: shown(el) })).filter(o => o.b.width > 0 && o.b.height > 0)
+    .filter(o => o.b.bottom > 0 && o.b.top < H && o.b.left < W && o.b.right > 0 && getComputedStyle(o.el).position !== 'fixed').slice(0, 600);
+  for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
+    const a = els[i], c = els[j]; if (a.el.contains(c.el) || c.el.contains(a.el)) continue;
+    const ox = Math.min(a.b.right, c.b.right) - Math.max(a.b.left, c.b.left), oy = Math.min(a.b.bottom, c.b.bottom) - Math.max(a.b.top, c.b.top);
+    if (ox > 2 && oy > 2) out.push({ sel: sel(a.el) + ' x ' + sel(c.el), what: '"' + (a.el.textContent || '').trim().slice(0, 24) + '" and "' + (c.el.textContent || '').trim().slice(0, 24) + '" overlap by ' + Math.round(ox) + ' x ' + Math.round(oy) + ' px' });
+  }
+  return out.slice(0, 30);
 }
 
 // the drawer's controls on a phone: open it, measure the links and buttons, close it
@@ -182,17 +227,21 @@ try {
   await S.open(PAGE, 'home'); await sleep(500);
   // discovery
   let routes;
-  if (ALL) {
+  if (ALL || ONLY) {
     routes = JSON.parse(await S.eval(`JSON.stringify((() => {
       const out = [], seen = new Set(), add = r => { if (!seen.has(r)) { seen.add(r); out.push(r); } };
       for (const g of BL.GROUPS) for (const s of BL.sections(g[0], true)) { if (!BL.views[s.id]) continue; add(s.id);
         const p = (BL.PRESETS[s.id] || [])[0]; if (p && /^[a-z]+-[a-z0-9-]+$/.test(s.id + '-' + p.id)) add(s.id + '-' + p.id); }
       if (BL.MODULES.length) add('module-' + (BL.MODULES.find(m => m.id === 'photonbeams') || BL.MODULES[0]).id);
       if (BL.TUTORIALS.length) add('tutorial-' + BL.TUTORIALS[0].id);
+      if (BL.views.labs) { add('labs'); add('labs-beamlab'); }
+      add('nosuchpage');
       return out; })())`));
     for (const q of QUICK_ROUTES) if (!routes.includes(q)) routes.push(q);
   } else routes = QUICK_ROUTES.slice();
   if (ONLY) routes = routes.filter(r => ONLY.test(r));
+  if (!routes.length) { console.log('FAILED: --only ' + flag('only') + ' matches no route'); try { await S.close(); } catch (e) { /* gone */ } process.exit(1); }
+  if (flag('list') === true) { for (const r of routes) console.log('route: ' + r); console.log('list: ' + routes.length + ' routes'); try { await S.close(); } catch (e) { /* gone */ } process.exit(0); }
   const sections = new Set(await S.eval('BL.sections(null, true).map(s => s.id)'));
   console.log('v4 pages: ' + routes.length + ' routes, ' + combos.length + ' size and theme sets, page ' + (isUrl ? PAGE : resolve(PAGE)));
   const allow = ALLOW_CLIPPED.map(a => a[0]);
@@ -202,7 +251,7 @@ try {
     await S.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: c.theme }, { name: 'prefers-reduced-motion', value: 'reduce' }] });
     const size = c.w + 'x' + c.h;
     for (const route of routes) {
-      const rec = (check, selr, what) => { const key = [check, route, size, c.theme, check === 'wide' || check === 'console' || check === 'shape' && selr === 'h1' ? '' : selr].join('|');
+      const rec = (check, selr, what) => { selr = pairKey(check, selr); const key = [check, route, size, c.theme, check === 'wide' || check === 'console' || check === 'shape' && selr === 'h1' ? '' : selr].join('|');
         if (seenKeys.has(key)) return; seenKeys.add(key); failures.push({ key, check, route, size, theme: c.theme, sel: selr, what }); };
       ranCells.add(route + '|' + size + '|' + c.theme); routesRun.add(route);
       try {
@@ -211,7 +260,15 @@ try {
         await S.eval('document.fonts && document.fonts.ready ? document.fonts.ready.then(() => true) : true');
         await S.waitFor("document.getElementById('view') && document.getElementById('view').children.length > 0", 8000).catch(() => { });
         await sleep(450);
+        // fresh load: at the top, the focus on the h1 (before anything here scrolls or presses)
+        if (!SPACING) {
+          const fr = JSON.parse(await S.eval("JSON.stringify((() => { const a = document.activeElement, h = [...document.querySelectorAll('h1')].find(e => e.getClientRects().length); return { y: Math.round(scrollY), h1: !!h && a === h, at: a ? a.tagName.toLowerCase() + (a.id ? '#' + a.id : '') : 'none' }; })())"));
+          checks++;
+          if (fr.y !== 0) rec('fresh', 'scroll', 'a fresh load is scrolled to ' + fr.y + ' px (want 0)');
+          if (!fr.h1) rec('fresh', 'focus', 'a fresh load leaves the focus on ' + fr.at + ' (want the h1)');
+        }
         if (await S.eval("document.documentElement.getAttribute('data-theme')") !== c.theme) { try { await S.setTheme(c.theme); await sleep(150); } catch (e) { /* reported by the colour checks */ } }
+        if (SPACING) { await S.eval('(() => { const s = document.createElement("style"); s.id = "t-spacing-wcag"; s.textContent = ' + JSON.stringify(SPACING_CSS) + '; document.head.appendChild(s); return true; })()'); await sleep(350); }
         await S.eval('scrollTo(0, 0)');
         // a. console
         const errs = S.errors(), le = await S.eval('(window.BL && BL.loadErrors || []).map(String)');
@@ -219,6 +276,12 @@ try {
         const rt = await S.eval('BL.route().name');
         const found = JSON.parse(await S.eval('JSON.stringify((' + inPage.toString() + ')(' + JSON.stringify({ route, allow, inSection: sections.has(rt) }) + '))'));
         checks += 8;
+        if (SPACING) {
+          for (const f of found) if (f.check === 'clipped') rec('spacing-clipped', f.sel, f.what);
+          for (const f of JSON.parse(await S.eval('JSON.stringify((' + textOverlap.toString() + ')())'))) rec('spacing-overlap', f.sel, f.what);
+          checks++;
+          continue;
+        }
         for (const f of found) rec(f.check, f.sel, f.what);
         if (c.w <= 420 && !drawerDone.has(size + c.theme)) {
           drawerDone.add(size + c.theme); checks++;
@@ -245,11 +308,16 @@ if (BASELINE_OUT) {
   console.log('baseline written: ' + BASELINE_OUT + ' (' + failures.length + ' failures: ' + Object.entries(by).map(([k, v]) => k + ' ' + v).join(', ') + '), ' + checks + ' checks on ' + routesRun.size + ' routes, ' + secs);
   process.exit(0);
 }
+if (SPACING) {
+  for (const f of failures) console.log('A-21  ' + f.route + '  ' + f.size + '  ' + f.theme + '  ' + f.check + '  ' + f.what + (f.sel ? '  [' + f.sel + ']' : ''));
+  console.log('spacing wcag: ' + failures.length + ' text boxes cut or overlapping on ' + routesRun.size + ' routes (a report, not held against a baseline)  (' + secs + ')');
+  process.exit(0);
+}
 let shown = failures, gone = [];
 if (AGAINST) {
-  const base = JSON.parse(readFileSync(AGAINST, 'utf8')), known = new Set(base.failures.map(f => f.key));
+  const base = JSON.parse(readFileSync(AGAINST, 'utf8')), known = new Set(base.failures.map(f => keyOf(f.key)));
   shown = failures.filter(f => !known.has(f.key));
-  gone = base.failures.filter(f => ranCells.has(f.route + '|' + f.size + '|' + f.theme) && !seenKeys.has(f.key));
+  gone = base.failures.filter(f => ranCells.has(f.route + '|' + f.size + '|' + f.theme) && !seenKeys.has(keyOf(f.key)));
 }
 for (const f of shown) console.log('FAIL  ' + f.route + '  ' + f.size + '  ' + f.theme + '  ' + f.check + '  ' + f.what + (f.sel ? '  [' + f.sel + ']' : ''));
 for (const f of gone.slice(0, 40)) console.log('fixed ' + f.route + '  ' + f.size + '  ' + f.theme + '  ' + f.check + '  ' + (f.sel || f.what).slice(0, 80));

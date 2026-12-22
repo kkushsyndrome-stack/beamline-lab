@@ -59,8 +59,8 @@
       <script>
       (function () {
         var G = ['Learn', 'Physics lab', 'Beam lab', 'Planning', 'Imaging lab', 'Brachytherapy', 'Radiation protection', 'Assess', 'Reference'];
-        var T = { home: [0, 'Syllabus'], plan: [0, 'Study plan'], tutorials: [0, 'Tutorials'], map: [0, 'Curriculum map'], library: [0, 'Library'],
-          bench: [1, 'Bench'], linac: [1, 'Linac'], machines: [1, 'Treatment machines'], accel: [1, 'Accelerator physics'], geom: [1, 'Geometry viewer'],
+        var T = { home: [0, 'Home'], plan: [0, 'Study plan'], tutorials: [0, 'Tutorials'], map: [0, 'Curriculum map'], library: [0, 'Library'],
+          bench: [1, 'Monte Carlo bench'], linac: [1, 'Linac'], machines: [1, 'Treatment machines'], accel: [1, 'Accelerator physics'], geom: [1, 'Geometry viewer'],
           chamber: [1, 'Chamber lab'], detectors: [1, 'Detector lab'], particles: [1, 'Proton and ion lab'], mrl: [1, 'MR-linac lab'],
           beams: [2, 'Beam models'], tank: [2, 'Water tank'], dosimetry: [2, 'Reference dosimetry'], mu: [2, 'Monitor units'], small: [2, 'Small fields'],
           kv: [2, 'Kilovoltage'], qa: [2, 'Machine QA'],
@@ -71,7 +71,7 @@
           questions: [7, 'Questions'], missions: [7, 'Missions'], assignments: [7, 'Assignments'], challenges: [7, 'Challenges'],
           data: [8, 'Data'], uncert: [8, 'Uncertainty and statistics'], about: [8, 'About and validation'], validation: [8, 'Validation centre'] };
         // a lesson, tutorial, assignment or challenge has its own title, which the table does not know: the frame shows its area only
-        var V = { module: [0, ''], tutorial: [0, ''], role: [0, 'Choose your pathway'], search: [-1, 'Search'], assignment: [7, ''], challenge: [7, ''] };
+        var V = { module: [0, ''], tutorial: [0, ''], role: [0, 'Choose your pathway'], search: [-1, 'Search'], assignment: [7, ''], challenge: [7, ''], labs: [-1, 'All labs'] };
         try {
           var m = /^#([a-z]+)/.exec(location.hash || '#home'), t = m && (T[m[1]] || V[m[1]]);
           if (t) { document.getElementById('boot-title').textContent = t[1]; if (t[0] >= 0) document.getElementById('boot-area').textContent = G[t[0]]; }

@@ -241,11 +241,11 @@ const SCENARIOS = {
     check('the page language is en-AU', doc.documentElement.getAttribute('lang') === 'en-AU');
     const tank = BL.sections(null, true).find(s => s.id === 'tank'), pre = (BL.PRESETS.tank || []).find(p => p.id === 'pdd6');
     app.visit('tank-pdd6');
-    check('a set-up has its own window title', doc.title === tank.title + ', ' + pre.title + ' | Beamline Lab', doc.title);
+    check('a set-up has its own window title', doc.title === pre.title + ' · ' + tank.title + ' · Beamline Lab', doc.title);
     app.visit('tank');
-    check('a section has its own window title', doc.title === tank.title + ' | Beamline Lab', doc.title);
+    check('a section has its own window title', doc.title === tank.title + ' · Beamline Lab', doc.title);
     const m = BL.MODULES[0]; app.visit('module-' + m.id);
-    check('a module has its own window title', doc.title === m.title + ' | Beamline Lab', doc.title);
+    check('a module has its own window title', doc.title === m.title + ' · Beamline Lab', doc.title);
     const seen = new Set(), routes = ['home', 'tank', 'tank-pdd6', 'module-' + m.id, 'questions', 'missions', 'data', 'about', 'beams', 'brachy'].filter(r => BL.views[r.split('-')[0]]);
     for (const r of routes) { app.visit(r); seen.add(doc.title); }
     check('ten routes, ten different titles', seen.size === routes.length, seen.size + ' of ' + routes.length);

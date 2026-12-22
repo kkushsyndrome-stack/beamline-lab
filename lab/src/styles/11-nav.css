@@ -1,0 +1,194 @@
+/* ---------- the navigation of version 4 (core.js: drawNav, drawCrumbs, the lost page and the plain list of labs).
+   The sidebar has three forms, set by core.js on html[data-side-now]: "drawer" under 1024 px (10-shell.css), "rail" from
+   1024 to 1279 px and, from 1280, when html[data-side] asks for it (auto: on a simulator and on All labs), "open" otherwise.
+   The open sidebar is --side-w wide, the rail --rail-w (64 px times the text scale). Before core.js has run the column
+   follows the window and html[data-side]. */
+@media (min-width: 1024px) {
+  html[data-side-now="rail"] .app { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+  html[data-side-now="open"] .app { grid-template-columns: var(--side-w) minmax(0, 1fr); }
+  .side { z-index: var(--z-bar); }
+}
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  html:not([data-side-now]) .app { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+  html:not([data-side-now]) .boot-groups, html:not([data-side-now]) .brand-name { display: none; }
+}
+@media (min-width: 1280px) {
+  html:not([data-side-now])[data-side="rail"] .app { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+  html:not([data-side-now])[data-side="rail"] .boot-groups, html:not([data-side-now])[data-side="rail"] .brand-name { display: none; }
+}
+
+/* the head of the sidebar is as high as the top bar (48 px; ui.js writes the measured height into --top-h) */
+.top-in { min-height: calc(var(--sp-7) - 1px); padding-top: var(--sp-1); padding-bottom: var(--sp-1); }
+.side-head { min-height: var(--top-h); gap: var(--sp-2); padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-4); }
+.side-toggle { margin-left: auto; flex: none; }
+/* at larger text the name wraps ("Beamline / Lab") rather than run under the toggle */
+.side-head .brand { flex: 0 1 auto; min-width: 0; }
+.side-head .brand-name { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 1279.98px) { .side-toggle { display: none; } }
+html[data-side-now="rail"] .side-head { justify-content: center; padding: 0; }
+html[data-side-now="rail"] .brand-name { display: none; }
+html[data-side-now="rail"] .side-toggle { margin: 0; }
+@media (min-width: 1280px) { html[data-side-now="rail"] .side-head .brand { display: none; } }
+
+/* ---------- the open sidebar (and the drawer): Home, All labs, Continue, Pinned, Recent, then the areas ---------- */
+.side-nav { display: flex; flex-direction: column; gap: var(--sp-0); padding: var(--sp-2); }
+.nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-0); }
+.nav-row { position: relative; display: flex; align-items: center; gap: var(--sp-3); min-height: var(--row); padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-s); color: var(--ink-2); font-size: var(--t-m); line-height: var(--lh-head); text-decoration: none; }
+.nav-row:hover { background: var(--well); color: var(--ink); }
+.nav-row:focus-visible, .side-gh:focus-visible, .side-link:focus-visible { outline-offset: calc(-1 * var(--focus-w)); }
+.nav-top .nav-row { font-family: var(--font-d); font-weight: var(--w-head); color: var(--ink); }
+.nav-well { display: inline-grid; place-items: center; flex: none; color: var(--ink-2); }
+.nav-label { flex: none; max-width: 100%; overflow-wrap: anywhere; }
+.nav-end { flex: 1 1 auto; min-width: 0; margin-left: auto; color: var(--ink-3); font: var(--w-body) var(--t-xs)/var(--lh-head) var(--font-b); text-align: right; overflow-wrap: anywhere; }
+html:not([data-side-now="rail"]) #nav-resume { flex-wrap: wrap; row-gap: 0; }
+html:not([data-side-now="rail"]) #nav-resume .nav-end { flex: 1 0 100%; margin-left: 0; padding-left: calc(var(--sp-4) + var(--sp-1) + var(--sp-3)); text-align: left; overflow-wrap: break-word; }
+.nav-row[aria-current="page"] { background: var(--here); color: var(--ink); font-weight: var(--w-head); }
+.nav-row[aria-current="page"] .nav-well { color: var(--accent); }
+.nav-row[aria-current="page"]::before, .side-link[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: var(--sp-2); bottom: var(--sp-2); width: 3px; border-radius: var(--r-xs); background: var(--accent); }
+.nav-sub { font-family: var(--font-b); }
+.nav-block { display: flex; flex-direction: column; gap: var(--sp-0); margin-top: var(--sp-2); }
+.nav-block .nav-row:not(:has(.nav-well)) { padding-left: calc(var(--sp-6) + var(--sp-3)); }
+.nav-eyebrow { margin: 0; padding: var(--sp-1) var(--sp-3); color: var(--ink-3); font: var(--w-head) var(--t-xs)/var(--lh) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; }
+.nav-sep { flex: none; height: 1px; margin: var(--sp-2) var(--sp-3); background: var(--line); }
+.nav-short, .side-glyph, .flyout-h { display: none; }
+/* an area: its button in the display face, its sections in the body face, indented under the button's words */
+.side-group + .side-group { margin-top: var(--sp-0); }
+.side-gh { position: relative; gap: var(--sp-3); min-height: var(--row); padding: var(--sp-1) var(--sp-3); color: var(--ink);
+  font: var(--w-head) var(--t-m)/var(--lh-head) var(--font-d); }
+.side-gh .nav-well, .side-gh .side-gi { color: var(--ink-2); }
+.side-gh.is-current .nav-well, .side-gh.is-current .side-gi { color: var(--accent); }
+.side-gt { overflow-wrap: anywhere; }
+.side-chev { margin-left: auto; }
+.side-list { margin: var(--sp-0) 0 var(--sp-2); gap: var(--sp-0); }
+.side-link { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--row); padding: var(--sp-1) var(--sp-3) var(--sp-1) calc(var(--sp-6) + var(--sp-3));
+  font-size: var(--t-m); line-height: var(--lh-head); overflow-wrap: anywhere; }
+.side-link[aria-current="page"] { background: var(--here); }
+.side-link[aria-current="page"]::before { left: 0; }
+.side-lt { min-width: 0; }
+/* the boot frame's area names sit where the area buttons will be drawn */
+.boot-groups { padding-top: calc(3 * var(--row) + 2 * var(--sp-0) + 2 * var(--sp-2) + 1px); }
+.boot-groups li { padding: var(--sp-1) var(--sp-3) var(--sp-1) calc(var(--sp-6) + var(--sp-3)); color: var(--ink); font: var(--w-head) var(--t-m)/var(--lh-head) var(--font-d); }
+.boot-groups li + li { margin-top: var(--sp-0); }
+
+/* ---------- the rail: an icon over the area's short name; Home, All labs and Continue as icons alone ---------- */
+html[data-side-now="rail"] .side-nav { padding: var(--sp-2) 0; gap: 0; scrollbar-width: none; }
+html[data-side-now="rail"] .nav-top { gap: 0; }
+html[data-side-now="rail"] #nav-pins, html[data-side-now="rail"] #nav-recent, html[data-side-now="rail"] .side-foot:not(.flyout), html[data-side-now="rail"] .nav-solo .nav-end,
+html[data-side-now="rail"] .side-gh .side-gt, html[data-side-now="rail"] .side-gh .side-chev { display: none; }
+html[data-side-now="rail"] .nav-sep { margin: var(--sp-1) var(--sp-3); }
+html[data-side-now="rail"] .nav-row.nav-solo, html[data-side-now="rail"] .side-gh, html[data-side-now="rail"] .nav-more { display: grid; justify-items: center; align-content: center; gap: var(--sp-0);
+  width: 100%; min-height: 0; padding: var(--sp-1) var(--sp-0); border: 0; border-radius: 0; background: transparent; color: var(--ink-2); cursor: pointer;
+  font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); text-align: center; }
+html[data-side-now="rail"] .nav-row.nav-solo:hover, html[data-side-now="rail"] .side-gh:hover, html[data-side-now="rail"] .nav-more:hover { background: transparent; color: var(--ink); }
+html[data-side-now="rail"] .nav-well { width: calc(var(--sp-6) + var(--sp-2)); height: var(--sp-6); border-radius: var(--r-s); }
+html[data-side-now="rail"] .nav-row.nav-solo:hover .nav-well, html[data-side-now="rail"] .side-gh:hover .nav-well, html[data-side-now="rail"] .nav-more:hover .nav-well { background: var(--well); color: var(--ink); }
+html[data-side-now="rail"] .nav-short, html[data-side-now="rail"] .nav-solo .nav-label { display: block; max-width: 100%; overflow-wrap: anywhere; }
+html[data-side-now="rail"] .nav-row.nav-solo[aria-current="page"], html[data-side-now="rail"] .side-gh.is-current { color: var(--ink); }
+html[data-side-now="rail"] .nav-row.nav-solo[aria-current="page"] .nav-well, html[data-side-now="rail"] .side-gh.is-current .nav-well { background: var(--here); color: var(--accent); }
+html[data-side-now="rail"] .side-gh[aria-expanded="true"], html[data-side-now="rail"] .nav-more[aria-expanded="true"] { color: var(--ink); }
+html[data-side-now="rail"] .side-gh[aria-expanded="true"] .nav-well, html[data-side-now="rail"] .nav-more[aria-expanded="true"] .nav-well { background: var(--raised); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink); }
+html[data-side-now="rail"] .nav-row.nav-solo[aria-current="page"]::before, html[data-side-now="rail"] .side-gh.is-current::before {
+  content: ""; position: absolute; left: 0; top: var(--sp-1); bottom: auto; height: var(--sp-6); width: 3px; border-radius: 0 var(--r-xs) var(--r-xs) 0; background: var(--accent); }
+html[data-side-now="rail"] .nav-row:focus-visible, html[data-side-now="rail"] .side-gh:focus-visible, html[data-side-now="rail"] .nav-more:focus-visible { outline-offset: calc(-1 * var(--focus-w)); }
+/* More: the rail's last button, the sidebar's foot as its fly-out (not shown in the open sidebar or the drawer, where the foot is) */
+.nav-more { display: none; }
+html[data-side-now="rail"] .nav-more { flex: none; margin-top: var(--sp-1); }
+/* the rail scrolls when the window is short: a fade over its last rows while there is more below (core.js: is-more-below) */
+html[data-side-now="rail"] .side-nav.is-more-below::after { content: ""; position: sticky; bottom: 0; flex: none; height: var(--sp-6); margin-top: calc(-1 * var(--sp-6)); pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--surface-2)); }
+
+/* the fly-out of a rail area: the area's own list, beside the rail, in casework colours */
+.side-list.flyout, .side-foot.flyout { position: fixed; left: calc(var(--rail-w) + var(--sp-1)); z-index: var(--z-menu); display: flex; flex-direction: column; gap: var(--sp-0);
+  width: max-content; min-width: var(--side-w); max-width: min(34ch, calc(100vw - var(--rail-w) - var(--sp-4))); margin: 0; padding: var(--sp-2); overflow-y: auto;
+  border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: var(--e2); background: var(--raised); color: var(--ink); }
+/* the foot as a fly-out: its own rhythm, as in the open sidebar */
+.side-foot.flyout { gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); color: var(--ink-2); }
+.flyout .flyout-h { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-1) var(--sp-3) var(--sp-2); }
+.flyout-name { color: var(--ink-2); font: var(--w-head) var(--t-xs)/var(--lh) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; }
+.flyout-count { color: var(--ink-3); font: var(--w-body) var(--t-xs)/var(--lh) var(--font-b); white-space: nowrap; }
+.flyout .side-link { min-height: calc(var(--sp-6) + var(--sp-2)); padding: var(--sp-1) var(--sp-3); color: var(--ink); }
+.flyout .side-link:hover { background: var(--surface-2); color: var(--ink); }
+.flyout .side-glyph { display: inline-grid; place-items: center; flex: none; color: var(--ink-2); }
+.flyout .side-link[aria-current="page"] .side-glyph { color: var(--ink); }
+
+/* ---------- the breadcrumb: Area (a menu) › Section › Here; below 600 px a back chevron and the last part ---------- */
+.crumbs ol { align-items: center; column-gap: var(--sp-1); row-gap: 0; }
+.crumbs li + li::before { margin-right: var(--sp-1); }
+.crumbs li.crumb-back { display: none; }
+.crumbs li.crumb-back + li::before { content: none; }
+.crumb-area, .crumb-sec, .crumb-here { color: var(--ink-2); font: var(--w-body) var(--t-m)/var(--lh-head) var(--font-b); letter-spacing: 0; }
+.crumbs a { display: inline-flex; align-items: center; min-height: var(--sp-5); padding: 0 var(--sp-1); }
+.crumbs [aria-current="page"] { display: inline-block; padding: var(--sp-1); color: var(--ink); font-weight: var(--w-head); }
+.crumb-btn { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--sp-5); padding: 0 var(--sp-1); border: 0; border-radius: var(--r-xs);
+  background: transparent; color: var(--ink-2); font: inherit; cursor: pointer; }
+.crumb-btn:hover, .crumb-btn[aria-expanded="true"] { background: var(--well); color: var(--ink); }
+.crumb-btn:focus-visible { outline-offset: 0; }
+#crumb-menu .ui-menu-item { align-items: center; min-height: calc(var(--sp-6) + var(--sp-2)); gap: var(--sp-3); }
+#crumb-menu .ui-menu-item::before { display: none; }
+.crumb-gl { display: inline-grid; place-items: center; flex: none; color: var(--ink-2); }
+#crumb-menu .ui-menu-item[aria-current="true"] .crumb-gl { color: var(--accent); }
+.crumbs .crumb-back-link { display: inline-grid; place-items: center; min-width: var(--hit); min-height: var(--hit); padding: 0; color: var(--ink); }
+@media (max-width: 767.98px) {
+  .crumbs .crumb-area { display: block; }
+  .crumbs li + li::before { content: "\203A"; }
+  .crumbs li.crumb-back + li::before { content: none; }
+  .crumb-sec { font-size: var(--t-m); }
+}
+@media (max-width: 599.98px) {
+  .crumbs li, .crumbs .crumb-area { display: none; }
+  .crumbs li.crumb-back, .crumbs li.is-last { display: block; }
+  .crumbs li.is-last::before { content: none; }
+  .crumbs ol { flex-wrap: nowrap; }
+  .crumbs li.crumb-back { flex: none; }
+  .crumbs li.is-last { flex: 0 1 auto; min-width: 0; }
+  /* one line: the whole name is the page's h1 or set-up switcher just below, and the window title (core.js marks the cut) */
+  .crumbs li.is-last > span, .crumbs li.is-last > a { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+}
+
+/* ---------- one line on a page that was handed an argument it does not know (BL.unknownArg) ---------- */
+.unknown-arg { max-width: 70ch; margin: var(--sp-2) 0; padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--warn); border-radius: var(--r-s);
+  background: var(--warn-bg); color: var(--ink); font-size: var(--t-s); line-height: var(--lh); }
+
+/* ---------- the lost page ---------- */
+.lost-h, .labs-h { margin: 0; color: var(--ink); font: var(--w-head) var(--t-3xl)/var(--lh-head) var(--font-b); letter-spacing: var(--ls-head); }
+.lost-lead, .labs-lead { max-width: 70ch; margin: var(--sp-2) 0 0; color: var(--ink-2); font-size: var(--t-l); line-height: var(--lh); }
+.lost-find { margin: var(--sp-4) 0 0; }
+.lost-h2 { margin: var(--sp-6) 0 var(--sp-3); color: var(--ink); font: var(--w-head) var(--t-xl)/var(--lh-head) var(--font-d); }
+.lost-list { list-style: none; max-width: 70ch; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.lost-list a { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-1) var(--sp-3); min-height: var(--row); padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--ink); text-decoration: none; }
+.lost-list a:hover { border-color: var(--line-2); background: var(--surface-2); }
+.lost-name { font-weight: var(--w-head); font-size: var(--t-m); line-height: var(--lh-head); }
+.lost-sub { color: var(--ink-3); font-size: var(--t-s); line-height: var(--lh-head); }
+.lost-more { margin: var(--sp-5) 0 0; color: var(--ink-2); font-size: var(--t-m); line-height: var(--lh); }
+
+/* ---------- the plain list of labs (All labs and one area); b1-labs replaces it ---------- */
+.labs-band { margin-top: var(--sp-6); }
+.labs-h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1); margin: 0 0 var(--sp-3); color: var(--ink); font: var(--w-head) var(--t-xl)/var(--lh-head) var(--font-d); }
+.labs-h2 a { display: inline-flex; align-items: center; min-height: var(--sp-6); color: inherit; text-decoration: none; }
+.labs-h2 a:hover { color: var(--accent); text-decoration: underline; }
+.labs-n { color: var(--ink-3); font: var(--w-body) var(--t-s)/var(--lh) var(--font-b); }
+.labs-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--side-w) + var(--sp-6))), 1fr)); }
+.labs-tile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--sp-3); padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.labs-gl { color: var(--ink-2); padding-top: var(--sp-0); }
+.labs-txt { min-width: 0; }
+.labs-a { color: var(--ink); font: var(--w-head) var(--t-l)/var(--lh-head) var(--font-b); text-decoration: none; overflow-wrap: anywhere; }
+.labs-a:hover { color: var(--accent); text-decoration: underline; }
+.labs-blurb { display: block; margin-top: var(--sp-1); color: var(--ink-2); font-size: var(--t-s); line-height: var(--lh); }
+.labs-pin { display: inline-grid; place-items: center; width: var(--hit); height: var(--hit); margin: calc(-1 * var(--sp-1)) calc(-1 * var(--sp-1)) 0 0; border: 1px solid transparent; border-radius: var(--r-s);
+  background: transparent; color: var(--ink-3); cursor: pointer; }
+.labs-pin:hover { background: var(--well); color: var(--ink); }
+.labs-pin[aria-pressed="true"] { color: var(--accent); }
+.labs-more { margin: var(--sp-5) 0 0; font-size: var(--t-m); line-height: var(--lh); }
+.labs-more a, .lost-more a { display: inline-flex; align-items: center; min-height: var(--sp-5); }
+
+@media (forced-colors: active) {
+  .nav-row[aria-current="page"]::before, .side-link[aria-current="page"]::before, html[data-side-now="rail"] .side-gh.is-current::before { background: Highlight; }
+  .side-list.flyout, .side-foot.flyout { border-color: CanvasText; }
+  /* the current section of a fly-out: Highlight with HighlightText, as in the open sidebar (82-touch.css), glyph included */
+  .side-list.flyout .side-link[aria-current="page"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .side-list.flyout .side-link[aria-current="page"] .side-glyph { color: HighlightText; }
+  html[data-side-now="rail"] .nav-row.nav-solo[aria-current="page"] .nav-well, html[data-side-now="rail"] .side-gh.is-current .nav-well { outline: 1px solid Highlight; }
+  html[data-side-now="rail"] .nav-more[aria-expanded="true"] .nav-well, html[data-side-now="rail"] .side-gh[aria-expanded="true"] .nav-well { outline: 1px solid CanvasText; }
+}
