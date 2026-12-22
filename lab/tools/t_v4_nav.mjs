@@ -365,6 +365,10 @@ const DAY = 86400000, NOW = Date.now();
   // the progress chip at 0 %
   const chip = $('#top-progress');
   ok(!chip || (/^Start/.test(chip.textContent.trim()) ? /^Start/.test(chip.getAttribute('aria-label')) : chip.getAttribute('aria-label').indexOf(chip.textContent.trim().replace(/\s+/g, ' ')) === 0), '#top-progress: its name begins with its visible words', chip && (chip.textContent + ' / ' + chip.getAttribute('aria-label')));
+  { // the first lesson read: a share under 0.5 % reads 1 %, not "Start"
+    const m0 = BL.syllabus.flat('teap')[0]; BL.touchModule(m0.id, 'read'); BL.setRole(BL.role());
+    const c = $('#top-progress'), t = c ? c.textContent.trim().replace(/\s+/g, ' ') : '';
+    ok(!!c && t === '1% done' && /^1% done/.test(c.getAttribute('aria-label')), 'after the first lesson the progress chip reads "1% done", not "Start"', c && (t + ' / ' + c.getAttribute('aria-label'))); }
   if (app.close) app.close();
   const app2 = boot({ mods: 'all', content: 'all', quiet: true, storage: { [KEY]: saved } });
   ok(app2.BL.pins.list().join() === 'tank,mu' && app2.$$('#nav-pins a').length === 2, 'the pins survive a reload');

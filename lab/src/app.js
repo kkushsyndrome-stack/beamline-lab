@@ -99,8 +99,9 @@
     if (!list || !list.length || !BL.moduleProgress) return;
     const v = list.reduce((s, m) => s + BL.moduleProgress(m).value, 0) / list.length;
     const pb = h('span', { class: 'top-prog', 'aria-hidden': 'true' }, h('i')); pb.firstChild.style.width = Math.round(100 * v) + '%';
-    // at 0 % the chip reads "Start"; its name begins with the words it shows (WCAG 2.5.3)
-    const pc = Math.round(100 * v);
+    // at 0 % the chip reads "Start"; its name begins with the words it shows (WCAG 2.5.3). Any work done shows at least 1 %, so
+    // the first lesson (a share under 0.5 %) no longer reads "Start: none of the syllabus is done"
+    const pc = v > 0 ? Math.max(1, Math.round(100 * v)) : 0;
     box.appendChild(h('a', { class: 'top-pill top-progress', href: '#home', id: 'top-progress', title: 'Share of the syllabus done on this device', 'aria-label': pc ? pc + '% done: the share of the syllabus done on this device' : 'Start: none of the syllabus is done on this device yet' },
       pb, pc ? pc + '%' : 'Start', pc ? h('span', { class: 'top-prog-word', text: ' done' }) : null));
   }
