@@ -1,29 +1,56 @@
-/* ---------- charts ---------- */
+/* ---------- charts (BL.Chart: one plot for the whole program) ---------- */
 .chart { position: relative; min-width: 0; }
 .chart canvas { display: block; width: 100%; outline-offset: 3px; }
-.chart-top { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 4px; min-height: 24px; }
-.chart-legend { display: flex; flex-wrap: wrap; gap: 2px 4px; font-size: var(--t-s); color: var(--ink-2); margin-bottom: 6px; flex: 1; min-width: 0; }
-.chart-top .chart-legend { margin-bottom: 0; }
+/* the head: the tools float at the right of the legend's first row, so the legend's later rows take the whole width */
+.chart-top { display: flow-root; margin-bottom: 4px; min-height: 28px; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 2px 4px; font-size: var(--t-s); color: var(--ink-2); margin-bottom: 6px; flex: 1 1 16em; min-width: 0; }
+.chart-top .chart-legend { display: block; margin-bottom: 0; }
 .chart-legend span, .chart-legend button { display: inline-flex; align-items: center; gap: 6px; }
+.chart-top .chart-legend > span, .chart-top .chart-legend > button { vertical-align: top; margin: 0 4px 2px 0; max-width: 100%; }
+.chart-top .chart-legend > button { min-height: 28px; }
+/* uncert's own plotter (UPlot) keys its series with an i swatch inside .chart-legend */
+.chart-legend i { width: 16px; height: 3px; border-radius: 2px; flex: none; }
 .chart-legend button { border: 0; background: transparent; color: inherit; font: inherit; padding: 3px 7px; border-radius: var(--r-xs); cursor: pointer; text-align: left; }
 .chart-legend button:hover { background: var(--surface-2); color: var(--ink); }
 .chart-legend button[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
-.chart-legend i { width: 16px; height: 3px; border-radius: 2px; flex: none; }
-.chart-tools { display: flex; gap: 2px; flex: none; margin-left: auto; }
-.chart-tools .btn { min-height: 26px; padding: 2px 6px; font-size: var(--t-s); }
+.chart-sw { flex: none; width: 26px; height: 12px; overflow: visible; }
+.chart-tools { display: flex; align-items: center; gap: 2px; flex: none; margin-left: auto; }
+.chart-top > .chart-tools { float: right; margin: 0 0 2px var(--sp-2); }
+.chart-tools .btn { min-height: 28px; padding: 2px 6px; font-size: var(--t-s); }
 .chart-tools .btn.icon-only { width: 28px; }
-.chart-menu { position: absolute; right: 0; top: 30px; z-index: 6; display: flex; flex-direction: column; min-width: 190px; padding: 4px; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-s); box-shadow: var(--e2); }
-.chart-menu button { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; text-align: left; padding: 7px 10px; border-radius: var(--r-xs); cursor: pointer; font-size: var(--t-s); color: var(--ink); }
-.chart-menu button:hover, .chart-menu button:focus-visible { background: var(--surface-2); }
-.chart-tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); padding: 7px 10px; border-radius: var(--r-s); font-family: var(--font-m); font-size: var(--t-xs); line-height: var(--lh); white-space: nowrap; z-index: 5; transform: translate(-50%, -100%); box-shadow: var(--e2); }
-.chart-tip div { display: flex; align-items: center; gap: 7px; }
-.chart-tip i { width: 10px; height: 3px; border-radius: 2px; flex: none; }
-.chart-tip .tip-x { opacity: .75; }
+.chart-tools .btn[aria-disabled="true"] { opacity: .45; cursor: default; }
+.chart-menu-btn { gap: 6px; padding: 2px 8px; border: 1px solid var(--line-2); }
+/* a lean plot: the menu button shows its icon and chevron (BL.Chart gives its word the class sr, so speech keeps it) */
+.chart.is-lean .chart-menu-btn { padding: 2px 6px; }
+.chart-menu-btn::after { content: ""; flex: none; width: 6px; height: 6px; margin: -3px 2px 0 2px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
+/* the chart menu is a BL.ui.menu: its items carry icons, not the kit's dot */
+.chart-menu .ui-menu-item { align-items: center; }
+.chart-menu .ui-menu-item::before { display: none; }
+.chart-menu-ic { flex: none; color: var(--ink-3); }
+/* the crosshair chip: a plate beside the line at the top of the plot */
+.chart-tip { position: absolute; pointer-events: none; background: var(--raised); color: var(--ink); border: 1px solid var(--line-2); padding: 6px 10px; border-radius: var(--r-s); font-family: var(--font-b); font-size: var(--t-xs); line-height: var(--lh); white-space: nowrap; z-index: 5; box-shadow: var(--e1); }
+.chart-tip div { display: flex; align-items: center; gap: 6px; }
+.chart-tip .chart-sw { width: 20px; }
+.chart-tip .tip-n { color: var(--ink-2); }
+.chart-tip b { margin-left: auto; padding-left: 8px; font-family: var(--font-m); font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart-tip .tip-x { font-family: var(--font-m); color: var(--ink-2); }
+/* on the stage: stage tokens */
 .screen .chart-legend, .chart.on-screen .chart-legend { color: var(--screen-dim); }
 .screen .chart-legend button:hover, .chart.on-screen .chart-legend button:hover { background: var(--screen-3); color: var(--screen-ink); }
-.chart.on-screen .chart-menu { background: var(--screen-2); border-color: var(--screen-line); }
-.chart.on-screen .chart-menu button { color: var(--screen-ink); } .chart.on-screen .chart-menu button:hover { background: var(--screen-3); }
-.chart.on-screen .chart-tip { background: #e8eef7; color: #0b1018; }
+.chart.on-screen .chart-tools .btn { color: var(--screen-ink); }
+.chart.on-screen .chart-menu-btn { border-color: var(--screen-line); }
+.chart.on-screen .chart-tools .btn:hover { background: var(--screen-3); }
+.chart.on-screen .chart-tip { background: var(--screen-2); color: var(--screen-ink); border-color: var(--screen-line); }
+.chart.on-screen .chart-tip .tip-n, .chart.on-screen .chart-tip .tip-x { color: var(--screen-dim); }
+/* a lit plate: a picture, nothing to press */
+.chart.is-plate .chart-top { min-height: 0; }
+.chart.is-plate .chart-legend { font-size: var(--t-xs); }
+/* forced colours: system colours throughout (the canvas reads them through BL.Chart) */
+@media (forced-colors: active) {
+  .chart-tip, .chart.on-screen .chart-tip { background: Canvas; color: CanvasText; border-color: CanvasText; }
+  .chart-tip .tip-n, .chart-tip .tip-x, .chart-legend, .chart.on-screen .chart-legend { color: CanvasText; }
+  .chart-menu-btn, .chart.on-screen .chart-menu-btn { border-color: ButtonText; }
+}
 
 /* the chart's data table and summary (BL.Chart menu: "Show the data as a table") */
 .chart-table-wrap { margin-top: 8px; max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); }

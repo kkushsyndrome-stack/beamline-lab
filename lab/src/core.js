@@ -1257,9 +1257,24 @@
   //              band: [[x, lo, hi], ...], bandStyle: 'area' | 'bars', markers: true | 'circle' | 'square' | 'triangle' | 'diamond' }],
   //   marks: [{ x, label, color }], legendAlways, label, empty, file,
   //   diff: { label, unit, name, series: [...], min, max, symmetric, share } }   (a second panel below, sharing x)
-  // options: new BL.Chart(el, { aspect, maxH, minH, screen: true for a chart drawn on the dark stage })
-  // The legend hides and shows series; a crosshair lists every series at that x (arrow keys move it when the chart has
-  // focus); dragging across the plot zooms in x (double-click or "Reset zoom" to undo); the menu copies CSV or saves a PNG.
+  // A stored run may also come as columns: { x: [x values], series: [{ name, y: [y values] }] } (lastRun); it is read as
+  // points, nothing is computed again.
+  // options: new BL.Chart(el, { aspect, maxH, minH, screen, plate, fill, label })
+  //   screen   true: stage colours; false: paper; left out: stage colours inside a dark stage's body (.wb-stage-body in .screen)
+  //   plate    a lit plate (home's lit window): stage colours, no tools, no keys, not a Tab stop, role img with the label as its
+  //            name; it draws what it is handed and computes nothing
+  //   fill     the plot takes the height it has room for: in a stage body the room under --stage-h, else the parent's height
+  // Size: width x aspect between minH and maxH. Inside a stage body the cap is --stage-h instead of maxH: the whole chart (its
+  // legend row, the plot and a second panel) fits under the stage budget, a chart in a pane (.wb-pane) fills it, and at the
+  // compact tier the first picture of a stage is at least 240 px high. Every stage chart measures again on bl:stagebudget.
+  // Lines: a lab's own dashes stand; a series with no dash takes the kit's (solid, dashed, dotted, dash-dot, the widest line
+  // first); whenever two series share a dash each takes a marker (squares, triangles, diamonds, circles) in the plot, the
+  // legend and the crosshair chip; html[data-marks="always"] marks every series. In forced colours it draws in system colours.
+  // The legend hides and shows series; the crosshair stands on the x values of the data (arrow keys move it when the chart has
+  // focus, Escape clears it) and lists every series at that x in a chip; chart.onCursor(fn) hears it and chart.cursorTo(x)
+  // moves it; zoom by the buttons, by + - 0 or by dragging across the plot; the chart menu (BL.ui.menu) copies CSV, saves a
+  // PNG or shows the data as a table. A plot narrower than 420 px times the text scale is lean: no axis titles, the unit on
+  // the last tick of each axis, tags cut to their first words.
   const SUPER = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
   const pow10 = e => '10' + String(e).split('').map(ch => SUPER[ch] || ch).join('');
   function niceStep(span, n) { const raw = span / Math.max(1, n), mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag; return (f < 1.4 ? 1 : f < 2.2 ? 2 : f < 3.1 ? 2.5 : f < 7 ? 5 : 10) * mag; }
@@ -1308,38 +1323,172 @@
   const plainCell = v => (typeof v === 'number' ? (isFinite(v) ? String(+v.toPrecision(7)) : '') : String(v === undefined || v === null ? '' : v));
   const TABLE_ROWS = 1000;
   let chartSeq = 0;
+  // the kit's line forms: dashes for series that set none (the first is solid), marker shapes, and the stage order of the series
+  // colours (on a lit plate the second series is --ss4 and the orange --ss2, close to the lamp's amber, comes last)
+  const KIT_DASH = [[], [7, 4], [2, 3], [9, 3, 2, 3]];
+  const SHAPES = ['square', 'triangle', 'diamond', 'circle'];
+  const STAGE_ORDER = ['--ss1', '--ss4', '--ss3', '--ss2'], PAPER_ORDER = ['--s1', '--s2', '--s3', '--s4'];
+  // a dash is read by its look, as a greyscale photo shows it: solid, dashed (long), dotted (short) or dash-dot; [6,4] and [7,4]
+  // are the same dash
+  const dashKey = d => (!d || !d.length ? 'solid' : d.length >= 4 ? 'dashdot' : d[0] >= 4 ? 'dashed' : 'dotted');
+  const isLine = s => !!(s && s.type !== 'bars' && s.pts && s.pts.length > 1);
+  const NBSP = '\u00a0';
+  const unitOf = A => (A && A.unit ? NBSP + A.unit : '');
+  // how each series is drawn: { dash, marker, kit } for the line series of one panel (a Map by series)
+  function lineForms(list, always) {
+    const out = new Map(), lines = list.filter(isLine), used = new Map();
+    const add = k => used.set(k, (used.get(k) || 0) + 1);
+    for (const s of lines) if (s.dash !== undefined) { out.set(s, { dash: s.dash || [], kit: false }); add(dashKey(s.dash)); }
+    const free = lines.filter(s => s.dash === undefined).map((s, i) => [s, i]).sort((a, b) => (b[0].width || 2) - (a[0].width || 2) || a[1] - b[1]).map(a => a[0]);
+    for (const s of free) {
+      let pick = KIT_DASH.find(d => !used.has(dashKey(d)));
+      // none free: the least used, the solid last of equals (the lead line keeps it to itself where it can)
+      if (!pick) pick = KIT_DASH.slice(1).concat([KIT_DASH[0]]).sort((a, b) => (used.get(dashKey(a)) || 0) - (used.get(dashKey(b)) || 0))[0];
+      add(dashKey(pick)); out.set(s, { dash: pick, kit: true });
+    }
+    const groups = new Map();
+    for (const s of lines) { const k = dashKey(out.get(s).dash); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
+    const need = new Set();
+    for (const g of groups.values()) if (g.length > 1) for (const s of g) need.add(s);
+    if (always) for (const s of lines) need.add(s);
+    const taken = new Set();
+    for (const s of lines) if (s.markers) { const f = out.get(s); f.marker = s.markers === true ? 'circle' : s.markers; taken.add(f.marker); }
+    let k = 0;
+    for (const s of lines) {
+      const f = out.get(s);
+      if (f.marker || !need.has(s)) continue;
+      const mates = new Set(groups.get(dashKey(f.dash)).map(x => out.get(x).marker).filter(Boolean));
+      const shape = SHAPES.find(x => !taken.has(x) && !mates.has(x)) || SHAPES.find(x => !mates.has(x)) || SHAPES[k % SHAPES.length];
+      f.marker = shape; f.kitMarker = true; taken.add(shape); k++;
+    }
+    return out;
+  }
+  // a marker shape on a canvas, centred at x, y, of radius r
+  function markerPath(c, shape, x, y, r) {
+    c.beginPath();
+    if (shape === 'square') c.rect(x - r, y - r, 2 * r, 2 * r);
+    else if (shape === 'triangle') { c.moveTo(x, y - r * 1.25); c.lineTo(x + r * 1.15, y + r * 0.85); c.lineTo(x - r * 1.15, y + r * 0.85); c.closePath(); }
+    else if (shape === 'diamond') { c.moveTo(x, y - r * 1.3); c.lineTo(x + r * 1.3, y); c.lineTo(x, y + r * 1.3); c.lineTo(x - r * 1.3, y); c.closePath(); }
+    else c.arc(x, y, r, 0, 6.2832);
+  }
+  // the same shape as an SVG path (the legend's and the chip's swatches)
+  function markerD(shape, x, y, r) {
+    const f = v => Math.round(v * 100) / 100;
+    if (shape === 'square') return 'M' + f(x - r) + ' ' + f(y - r) + 'h' + f(2 * r) + 'v' + f(2 * r) + 'h' + f(-2 * r) + 'z';
+    if (shape === 'triangle') return 'M' + f(x) + ' ' + f(y - r * 1.25) + 'L' + f(x + r * 1.15) + ' ' + f(y + r * 0.85) + 'L' + f(x - r * 1.15) + ' ' + f(y + r * 0.85) + 'z';
+    if (shape === 'diamond') return 'M' + f(x) + ' ' + f(y - r * 1.3) + 'L' + f(x + r * 1.3) + ' ' + f(y) + 'L' + f(x) + ' ' + f(y + r * 1.3) + 'L' + f(x - r * 1.3) + ' ' + f(y) + 'z';
+    return 'M' + f(x - r) + ' ' + f(y) + 'a' + f(r) + ' ' + f(r) + ' 0 1 0 ' + f(2 * r) + ' 0a' + f(r) + ' ' + f(r) + ' 0 1 0 ' + f(-2 * r) + ' 0z';
+  }
+  // a swatch of a series as an inline SVG drawn in currentColor: its line with its dash (or a block for bars, a band behind a
+  // banded line) and its marker; hidden from speech (the name is the text beside it)
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function swatch(s, form, colour) {
+    const sv = document.createElementNS(SVGNS, 'svg');
+    sv.setAttribute('class', 'chart-sw'); sv.setAttribute('width', '26'); sv.setAttribute('height', '12'); sv.setAttribute('viewBox', '0 0 26 12');
+    sv.setAttribute('aria-hidden', 'true'); sv.setAttribute('focusable', 'false');
+    if (colour) sv.style.color = colour;
+    const el = (tag, a) => { const e = document.createElementNS(SVGNS, tag); for (const k in a) e.setAttribute(k, a[k]); sv.appendChild(e); return e; };
+    if (s.type === 'bars') el('rect', { x: '7', y: '2', width: '12', height: '9', fill: 'currentColor' });
+    else {
+      // a series drawn as points only (a hair-thin line, or one point) shows its marker alone, so the legend promises no line
+      const dotsOnly = (s.width !== undefined && s.width < 0.5) || !(s.pts && s.pts.length > 1);
+      if (s.band && s.bandStyle !== 'bars') el('rect', { x: '1', y: '2', width: '24', height: '8', fill: 'currentColor', 'fill-opacity': '0.22' });
+      const d = form ? form.dash : s.dash || [];
+      if (!dotsOnly) el('line', { x1: '1', y1: '6', x2: '25', y2: '6', stroke: 'currentColor', 'stroke-width': '2', 'stroke-dasharray': d && d.length ? d.join(' ') : 'none' });
+      const mk = (form && form.marker) || (s.markers ? (s.markers === true ? 'circle' : s.markers) : null) || (dotsOnly ? 'circle' : null);
+      if (mk) el('path', { d: markerD(mk, 13, 6, dotsOnly ? 3.8 : 3.4), fill: 'currentColor' });
+    }
+    return sv;
+  }
+  // the chart's zoom icons, in the icon grammar of BL.ui.icon (24 x 24, 1.8 px round strokes in currentColor): the two ends of
+  // the x range with a plus (in), a minus (out) or arrows to both ends (the whole range)
+  const RANGE_ICON = { in: 'M3.5 6v12M20.5 6v12M8 12h8M12 8v8', out: 'M3.5 6v12M20.5 6v12M8 12h8', all: 'M3.5 6v12M20.5 6v12M7 12h10M9.5 9.5L7 12l2.5 2.5M14.5 9.5L17 12l-2.5 2.5' };
+  function rangeIcon(k) {
+    const sv = document.createElementNS(SVGNS, 'svg'), at = { viewBox: '0 0 24 24', width: 16, height: 16, class: 'ui-icon', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' };
+    for (const a in at) sv.setAttribute(a, String(at[a]));
+    const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', RANGE_ICON[k]); sv.appendChild(p);
+    return sv;
+  }
+  // a stored run handed over as columns ({ x: [...], series: [{ name, y: [...] }] }) read as points; any other spec as it is
+  function asPoints(spec) {
+    if (!spec || !Array.isArray(spec.x)) return spec;
+    const xs = spec.x, out = Object.assign({}, spec, { x: Object.assign({}, spec.xAxis || {}) });
+    out.series = (spec.series || []).map(s => (s && !s.pts && Array.isArray(s.y) ? Object.assign({}, s, { pts: xs.map((x, i) => [x, s.y[i]]).filter(p => isFinite(p[0]) && isFinite(p[1])) }) : s));
+    if (spec.yAxis) out.y = spec.yAxis; else if (!spec.y || Array.isArray(spec.y)) out.y = {};
+    return out;
+  }
+  // system colours for forced-colours mode, resolved to rgb through a probe (a canvas cannot read the keywords itself)
+  let sysCache = null;
+  function sysColours() {
+    if (sysCache) return sysCache;
+    const out = {};
+    try {
+      const p = document.createElement('span'); p.style.cssText = 'position:absolute;visibility:hidden;forced-color-adjust:none'; document.body.appendChild(p);
+      for (const k of ['Canvas', 'CanvasText', 'GrayText', 'Highlight', 'HighlightText']) { p.style.color = k; out[k] = getComputedStyle(p).color || k; }
+      p.remove();
+    } catch (e) { for (const k of ['Canvas', 'CanvasText', 'GrayText', 'Highlight', 'HighlightText']) out[k] = k; }
+    return (sysCache = out);
+  }
+  const forcedNow = () => { try { return !!(window.matchMedia && window.matchMedia('(forced-colors: active)').matches); } catch (e) { return false; } };
+  try { if (window.matchMedia) window.matchMedia('(forced-colors: active)').addEventListener('change', () => { sysCache = null; themeChanged(); }); } catch (e) { /* charts keep the colours they had */ }
+  try { if (window.matchMedia) window.matchMedia('(prefers-contrast: more)').addEventListener('change', themeChanged); } catch (e) { /* as above */ }
   class Chart {
     constructor(el, opts) {
       const o = opts || {};
-      this.el = el; el.classList.add('chart');
-      if (o.screen) el.classList.add('on-screen');
-      this.opts = o; this.screen = !!o.screen;
-      this.aspect = o.aspect || 0.5; this.maxH = o.maxH || 320; this.minH = o.minH || 170;
-      this.legend = h('div', { class: 'chart-legend', role: 'group', 'aria-label': 'Series: press to hide or show' });
+      this.el = el; el.classList.add('chart'); el.blChart = this;          // el.blChart: the chart drawn in this element (home's lit window and the tests read it)
+      this.opts = o; this.plate = !!o.plate;
+      this.screen = this.plate || !!o.screen;
+      if (this.screen) el.classList.add('on-screen');
+      if (this.plate) el.classList.add('is-plate');
+      this.aspect = o.aspect || 0.5; this.maxH = o.maxH || 320; this.minH = o.minH || (this.plate ? 120 : 170);
+      this.legend = h('div', { class: 'chart-legend', role: this.plate ? null : 'group', 'aria-label': this.plate ? null : 'Series: press to hide or show', 'aria-hidden': this.plate ? 'true' : null });
       this.tools = h('div', { class: 'chart-tools' });
-      this.top = h('div', { class: 'chart-top' }, this.legend, this.tools);
-      this.canvas = h('canvas', { role: 'img', tabindex: '0', 'aria-label': (o.label || (BL.pageName ? BL.pageName() : 'This page') + ' chart') });   // a name from the start; draw() replaces it with the summary
+      this.top = h('div', { class: 'chart-top' }, this.plate ? null : this.tools, this.legend);     // the tools first: they float at the right of the legend's first row
+      this.baseLabel = o.label || (BL.pageName ? BL.pageName() : 'This page') + ' chart';
+      this.canvas = h('canvas', { role: 'img', tabindex: this.plate ? null : '0', 'aria-label': this.baseLabel });   // a name from the start; draw() replaces it with the spec's label
       this.tip = h('div', { class: 'chart-tip', hidden: true });
       this.live = h('div', { class: 'sr', 'aria-hidden': 'true' });          // the last thing said (zoom, keyboard readout); it is spoken through BL.ui.announce, the one status region
       this.sum = h('p', { class: 'sr chart-summary', id: 'chart-sum-' + (++chartSeq) });
-      this.canvas.setAttribute('aria-describedby', this.sum.id); this.baseLabel = o.label || (BL.pageName ? BL.pageName() : 'This page') + ' chart'; this.sumStale = true;
+      this.seq = chartSeq;
+      if (!this.plate) this.canvas.setAttribute('aria-describedby', this.sum.id);
+      this.sumStale = true;
       this.tableBox = h('div', { class: 'chart-table-wrap', role: 'region', tabindex: '0', 'aria-label': 'Chart data as a table', hidden: true });
-      el.appendChild(this.top); el.appendChild(this.canvas); el.appendChild(this.sum); el.appendChild(this.tip); el.appendChild(this.live); el.appendChild(this.tableBox);
-      this.spec = null; this.hover = null; this.hidden = new Set(); this.zoomX = null; this.sel = null; this.geo = null; this.dead = false;
-      const icon = n => (BL.ui && BL.ui.icon ? BL.ui.icon(n, { size: 15 }) : null);
-      this.resetBtn = h('button', { type: 'button', class: 'btn small quiet', hidden: true, title: 'Show the whole x range again (or double-click the chart)', on: { click: () => this.resetZoom() } }, icon('fit'), 'Reset zoom');
-      this.menuBtn = h('button', { type: 'button', class: 'btn small quiet icon-only', 'aria-label': 'Export this chart', title: 'Export: copy the data as CSV or save a picture', 'aria-haspopup': 'menu', 'aria-expanded': 'false', on: { click: ev => { ev.stopPropagation(); this.toggleMenu(); } } }, icon('download') || '⋯');
-      this.menu = h('div', { class: 'chart-menu', role: 'menu', hidden: true },
-        h('button', { type: 'button', role: 'menuitem', on: { click: () => { this.toggleMenu(false); BL.copy(this.csv(), 'Copied the chart data as CSV: paste it into a spreadsheet'); } } }, icon('copy'), 'Copy data as CSV'),
-        h('button', { type: 'button', role: 'menuitem', on: { click: () => { this.toggleMenu(false); this.downloadPNG(); } } }, icon('image'), 'Download as PNG'),
-        this.tableItem = h('button', { type: 'button', role: 'menuitem', 'data-chart-table': '', on: { click: () => { this.toggleMenu(false); this.showTable(this.tableBox.hidden); try { this.menuBtn.focus(); } catch (e) { /* ignore */ } } } }, icon('table'), 'Show the data as a table'));
-      this.tools.appendChild(this.resetBtn); this.tools.appendChild(this.menuBtn); this.el.appendChild(this.menu);
-      this.closeMenu = ev => { if (!this.menu.hidden && !this.menu.contains(ev.target) && ev.target !== this.menuBtn) this.toggleMenu(false); };
-      this.menu.addEventListener('keydown', ev => { if (ev.key === 'Escape') { this.toggleMenu(false); this.menuBtn.focus(); } });
+      el.appendChild(this.top); el.appendChild(this.canvas);
+      if (!this.plate) { el.appendChild(this.sum); el.appendChild(this.tip); el.appendChild(this.live); el.appendChild(this.tableBox); }
+      this.spec = null; this.hover = null; this.curX = null; this.hidden = new Set(); this.zoomX = null; this.sel = null; this.geo = null; this.dead = false;
+      this.cursorFns = []; this.forms = new Map();
       this.off = BL.onTheme(() => { this.dirty = true; this.drawLegend(); this.draw(); });
       // the redraw waits for the next frame: drawing inside the observer changes the chart's height, which the browser
       // reports as a "ResizeObserver loop" error
-      if (window.ResizeObserver) { this.ro = new ResizeObserver(() => { if (this.roFrame) return; this.roFrame = requestAnimationFrame(() => { this.roFrame = 0; if (this.dead) return; const w = this.el.clientWidth || 0; if (Math.abs(w - (this.lastW || 0)) > 0.5) { this.dirty = true; this.draw(); } }); }); this.ro.observe(el); }
+      this.soon = () => { if (this.roFrame || this.dead) return; this.roFrame = requestAnimationFrame(() => { this.roFrame = 0; if (!this.dead) { this.dirty = true; this.draw(); } }); };
+      if (window.ResizeObserver) { this.ro = new ResizeObserver(() => { const w = this.el.clientWidth || 0; if (Math.abs(w - (this.lastW || 0)) > 0.5) this.soon(); }); this.ro.observe(el); }
+      // the stage budget: a chart on the stage measures again whenever what --stage-h is made of changes (one event, at most once a frame)
+      this.onBudget = () => { if (this.el.closest && this.el.closest('.wb-stage-body')) this.soon(); };
+      document.addEventListener('bl:stagebudget', this.onBudget); window.addEventListener('resize', this.onBudget);
+      if (this.plate) return;
+      const icon = n => (BL.ui && BL.ui.icon ? BL.ui.icon(n, { size: 16 }) : null);
+      // the chart's zoom acts on its x range: its icons are a plus, a minus and two arrows between two bars (the ends of the
+      // range), so they are not taken for the stage toolbar's magnifiers
+      const tool = (cls, ic, label, title, fn) => h('button', { type: 'button', class: 'btn small quiet icon-only ' + cls, 'aria-label': label, title: title, on: { click: fn } }, rangeIcon(ic));
+      this.zoomInBtn = tool('chart-zoom-in', 'in', 'Zoom in on the chart', 'Zoom in on the chart (or + with the chart focused)', () => this.zoomBy(1 / 1.6, this.crossPx()));
+      this.zoomOutBtn = tool('chart-zoom-out', 'out', 'Zoom out of the chart', 'Zoom out of the chart (or -)', () => { if (this.zoomX) this.zoomBy(1.6, this.crossPx()); });
+      this.resetBtn = tool('chart-zoom-reset', 'all', 'Show the whole chart', 'Show the whole x range again (or 0, or double-click the chart)', () => this.resetZoom());
+      this.resetBtn.hidden = true;
+      this.zoomOutBtn.setAttribute('aria-disabled', 'true'); this.zoomInBtn.setAttribute('aria-disabled', 'true');     // live once there is data to zoom
+      this.menuBtn = h('button', { type: 'button', class: 'btn small quiet chart-menu-btn', title: 'Copy the data, save a picture or show the data as a table' }, icon('download'), this.menuWord = h('span', { class: 'chart-menu-word', text: 'Chart' }), h('span', { class: 'sr', text: ' options' }));
+      for (const b of [this.zoomInBtn, this.zoomOutBtn, this.resetBtn, this.menuBtn]) this.tools.appendChild(b);
+      const items = () => [
+        { id: 'chart-' + this.seq + '-csv', label: 'Copy data as CSV', onSelect: () => { BL.copy(this.csv(), 'Copied the chart data as CSV: paste it into a spreadsheet'); } },
+        { id: 'chart-' + this.seq + '-png', label: 'Download as PNG', onSelect: () => { this.downloadPNG(); } },
+        { id: 'chart-' + this.seq + '-table', label: this.tableBox.hidden ? 'Show the data as a table' : 'Hide the table', onSelect: () => { this.showTable(this.tableBox.hidden); } }];
+      const ICON_OF = { csv: 'copy', png: 'image', table: 'table' };
+      if (BL.ui && BL.ui.menu) {
+        this.M = BL.ui.menu(this.menuBtn, { id: 'chart-' + this.seq + '-menu', label: 'Chart options', items: items,
+          onOpen: M => { for (const it of M.el.querySelectorAll('.ui-menu-item')) { const k = String(it.id).split('-').pop(), ic = ICON_OF[k] && BL.ui.icon(ICON_OF[k], { size: 16 }); if (ic) { ic.classList.add('chart-menu-ic'); it.insertBefore(ic, it.firstChild); } } } });
+        this.menu = this.M.el; this.menu.classList.add('chart-menu');
+        // 3.0.2's menu was hidden when shut; this one leaves the page. chart.menu.hidden still tells whether it is shut.
+        try { const M = this.M; Object.defineProperty(this.menu, 'hidden', { configurable: true, get: () => !M.isOpen(), set: () => {} }); } catch (e) { /* a reader then sees the attribute */ }
+      } else this.menu = h('div', { class: 'chart-menu', hidden: true });
       const can = this.canvas, pos = ev => { const r = can.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
       can.style.touchAction = 'pan-y';
       can.addEventListener('pointerdown', ev => {
@@ -1347,59 +1496,153 @@
         if (!g || ev.button > 0 || ev.pointerType === 'touch' || p[0] < g.L || p[0] > g.L + g.pw || p[1] < g.T || p[1] > g.bottom) return;
         this.sel = { a: p[0], b: p[0], id: ev.pointerId }; try { can.setPointerCapture(ev.pointerId); } catch (e) { /* not essential */ }
       });
-      can.addEventListener('pointermove', ev => { const p = pos(ev); this.hover = p; this.keyX = null; if (this.sel) this.sel.b = p[0]; this.draw(); });
+      can.addEventListener('pointermove', ev => { const p = pos(ev); this.hover = p; this.curX = null; this.keyX = null; this.byCode = false; this.dropLayer(); if (this.sel) this.sel.b = p[0]; this.draw(); });
       can.addEventListener('pointerup', ev => { const s = this.sel; this.sel = null; if (s && Math.abs(s.b - s.a) > 8) this.zoomTo(s.a, s.b); else this.draw(); });
       can.addEventListener('pointercancel', () => { this.sel = null; this.draw(); });
-      can.addEventListener('pointerleave', () => { if (this.sel) return; this.hover = null; this.draw(); });
+      can.addEventListener('pointerleave', () => { if (this.sel || this.keyX) return; this.hover = null; this.draw(); this.tellCursor(null); });
       can.addEventListener('dblclick', () => this.resetZoom());
+      // a crosshair made by keys goes when the focus leaves the chart (its tools and menu are part of it), as in 3.0.2; one
+      // placed by cursorTo stays, because its caller owns it
+      this.el.addEventListener('focusout', () => { setTimeout(() => { if (this.dead || !this.keyX || this.byCode) return; const a = document.activeElement; if (a && a !== document.body && this.el.contains(a)) return; this.clearCursor(); }, 0); });
       can.addEventListener('keydown', ev => {
         const g = this.geo; if (!g) return;
-        const k = ev.key, step = g.pw * (ev.shiftKey ? 0.1 : 0.02);
-        let x = this.hover ? this.hover[0] : g.L + g.pw / 2;
-        if (k === 'ArrowRight') x += step; else if (k === 'ArrowLeft') x -= step; else if (k === 'Home') x = g.L; else if (k === 'End') x = g.L + g.pw;
-        else if (k === 'Escape') { this.hover = null; this.draw(); return; }
-        else if ((k === '+' || k === '=' || k === '-' || k === '_' || k === '0') && !(ev.ctrlKey || ev.metaKey || ev.altKey)) {       // keyboard zoom about the crosshair (Ctrl with these keys is the browser's own zoom)
+        const k = ev.key;
+        if (k === 'Escape') { if (!this.hover) return; ev.preventDefault(); this.clearCursor(); return; }
+        if ((k === '+' || k === '=' || k === '-' || k === '_' || k === '0') && !(ev.ctrlKey || ev.metaKey || ev.altKey)) {       // keyboard zoom about the crosshair (Ctrl with these keys is the browser's own zoom)
           ev.preventDefault();
-          if (k === '0') this.resetZoom(); else this.zoomBy(k === '-' || k === '_' ? 1.6 : 1 / 1.6, x);
+          if (k === '0') this.resetZoom(); else this.zoomBy(k === '-' || k === '_' ? 1.6 : 1 / 1.6, this.crossPx());
           return;
-        } else return;
-        ev.preventDefault(); x = Math.max(g.L, Math.min(g.L + g.pw, x));
-        this.hover = [x, g.T + g.ph * 0.35]; this.keyX = true; this.draw();
+        }
+        if (k !== 'ArrowRight' && k !== 'ArrowLeft' && k !== 'Home' && k !== 'End') return;
+        ev.preventDefault();
+        this.stepCursor(k, ev.shiftKey);
       });
-      can.addEventListener('blur', () => { if (this.keyX) { this.hover = null; this.keyX = null; this.draw(); } });
     }
-    destroy() { this.dead = true; clearTimeout(this.tableT); this.tableT = 0; this.off(); if (this.ro) this.ro.disconnect(); if (this.roFrame) { cancelAnimationFrame(this.roFrame); this.roFrame = 0; } document.removeEventListener('pointerdown', this.closeMenu); }
+    destroy() {
+      this.dead = true; clearTimeout(this.tableT); this.tableT = 0; this.off(); if (this.ro) this.ro.disconnect(); if (this.roFrame) { cancelAnimationFrame(this.roFrame); this.roFrame = 0; }
+      document.removeEventListener('bl:stagebudget', this.onBudget); window.removeEventListener('resize', this.onBudget);
+      if (this.M && this.M.isOpen()) this.M.close(false);
+      this.dropLayer(); this.cursorFns = [];
+    }
     // what the chart tells a listener (zoom, the keyboard crosshair): kept in this.live and said through the one status region
     say(text) { this.live.textContent = text; try { if (BL.ui && BL.ui.announce) BL.ui.announce(text); } catch (e) { /* the text is still in this.live */ } }
-    set(spec) { this.spec = spec; this.dirty = true; this.sumStale = true; if (this.zoomX && spec && spec.keepZoom === false) this.zoomX = null; this.drawLegend(); this.refreshTable(); this.draw(); }
-    col(c) { const t = c || '--s1'; return BL.css(this.screen && /^--s[1-4]$/.test(t) ? '--ss' + t.slice(3) : t) || t; }
+    set(spec) { spec = asPoints(spec); this.spec = spec; this.dirty = true; this.sumStale = true; this.gridX = null; if (this.zoomX && spec && spec.keepZoom === false) this.zoomX = null; this.drawLegend(); this.refreshTable(); this.draw(); }
+    // a colour token: a series with none takes the next of the order (paper s1 to s4; on the stage and a plate ss1, ss4, ss3, ss2,
+    // the orange last); a paper token on the stage is its stage twin; in forced colours every series is the system's text colour
+    col(c, i) {
+      if (this.forced) return sysColours().CanvasText;
+      let t = this.plate && i !== undefined ? STAGE_ORDER[i % 4] : c || (this.screen ? STAGE_ORDER : PAPER_ORDER)[(i || 0) % 4];   // a plate takes the stage order whatever it was handed
+      if (this.screen && /^--s[1-4]$/.test(t)) t = '--ss' + t.slice(3);          // a lab's own colour keeps its hue on the stage (its text may name it)
+      return BL.css(t) || t;
+    }
     visible(list) { return (list || []).filter(s => !(s.name && this.hidden.has(s.name))); }
+    // the line forms of both panels, worked out again whenever the series, the hidden set or data-marks change
+    formsNow() {
+      const spec = this.spec; if (!spec) return this.forms;
+      const always = document.documentElement.getAttribute('data-marks') === 'always';
+      const f = lineForms(spec.series || [], always);
+      if (spec.diff && spec.diff.series) for (const [k, v] of lineForms(spec.diff.series, always)) f.set(k, v);
+      this.forms = f; return f;
+    }
+    // stage or paper: a chart that was not told takes the stage's colours inside a dark stage's body
+    stageNow() {
+      if (this.plate || this.opts.screen !== undefined) return;
+      const on = !!(this.el.closest && this.el.closest('.wb-stage-body') && this.el.closest('.screen'));
+      if (on !== this.screen) { this.screen = on; this.el.classList.toggle('on-screen', on); this.dirty = true; this.drawLegend(); }
+    }
     drawLegend() {
       clear(this.legend);
       if (!this.spec) return;
-      const s = this.spec.series.filter(x => x.name).concat(this.spec.diff && this.spec.diff.series ? this.spec.diff.series.filter(x => x.name && !this.spec.series.some(y => y.name === x.name)) : []);
+      this.forced = forcedNow();
+      const forms = this.formsNow(), all = this.spec.series.map((x, i) => [x, i]);
+      const s = all.filter(x => x[0].name).concat(this.spec.diff && this.spec.diff.series ? this.spec.diff.series.map((x, i) => [x, i]).filter(x => x[0].name && !this.spec.series.some(y => y.name === x[0].name)) : []);
       this.legend.hidden = s.length < 2 && !this.spec.legendAlways;
-      for (const x of s) {
-        const c = this.col(x.color), i = h('i');
-        i.style.background = x.dash ? 'repeating-linear-gradient(90deg,' + c + ' 0 4px,transparent 4px 7px)' : c;
-        if (x.markers) { i.style.height = '7px'; i.style.width = '7px'; i.style.borderRadius = '50%'; }
-        const on = !this.hidden.has(x.name);
-        this.legend.appendChild(h('button', { type: 'button', 'aria-pressed': String(on), title: (on ? 'Hide ' : 'Show ') + x.name, on: { click: () => { if (this.hidden.has(x.name)) this.hidden.delete(x.name); else this.hidden.add(x.name); this.dirty = true; this.sumStale = true; this.drawLegend(); this.refreshTable(); this.draw(); } } }, i, x.name));
+      for (const [x, i] of s) {
+        const sw = swatch(x, forms.get(x), this.col(x.color, i)), on = !this.hidden.has(x.name);
+        if (this.plate) { this.legend.appendChild(h('span', null, sw, x.name)); continue; }
+        this.legend.appendChild(h('button', { type: 'button', 'aria-pressed': String(on), title: (on ? 'Hide ' : 'Show ') + x.name, on: { click: () => { if (this.hidden.has(x.name)) this.hidden.delete(x.name); else this.hidden.add(x.name); this.dirty = true; this.sumStale = true; this.gridX = null; this.drawLegend(); this.refreshTable(); this.draw(); } } }, sw, x.name));
       }
     }
     toggleMenu(on) {
-      const show = on === undefined ? this.menu.hidden : !!on;
-      this.menu.hidden = !show; this.menuBtn.setAttribute('aria-expanded', String(show));
-      if (show) { document.addEventListener('pointerdown', this.closeMenu); const f = this.menu.querySelector('button'); if (f) try { f.focus(); } catch (e) { /* ignore */ } } else document.removeEventListener('pointerdown', this.closeMenu);
+      if (!this.M) return;
+      const show = on === undefined ? !this.M.isOpen() : !!on;
+      if (show) this.M.open(); else this.M.close(true);
     }
+    // the crosshair: a pixel x (this.hover) drawn on the nearest x of the data (curX once set by keys or cursorTo)
+    crossPx() { const g = this.geo; if (!g || !this.hover) return null; return this.hover[0]; }
+    // the x values the cursor stands on: those of the lead series (the widest line, the first of equals) in the view
+    cursorGrid() {
+      if (this.gridX) return this.gridX;
+      const list = this.visible(this.spec ? this.spec.series : []).filter(s => s.pts && s.pts.length);
+      let lead = null; for (const s of list) if (!lead || (s.width || 2) > (lead.width || 2)) lead = s;
+      const xs = lead ? lead.pts.map(p => p[0]).filter(v => isFinite(v)) : [];
+      xs.sort((a, b) => a - b);
+      return (this.gridX = xs.filter((v, i) => i === 0 || v !== xs[i - 1]));
+    }
+    snapX(x, inView) {
+      const g = this.geo, xs = this.cursorGrid().filter(v => !inView || !g || (v >= g.x0 - 1e-12 && v <= g.x1 + 1e-12));
+      if (!xs.length) return x;
+      let best = xs[0];
+      for (const v of xs) if (Math.abs(v - x) < Math.abs(best - x)) best = v;
+      return best;
+    }
+    pxToX(px) { const g = this.geo; const f = Math.max(0, Math.min(1, (px - g.L) / g.pw)); return g.lx ? g.x0 * Math.pow(g.x1 / g.x0, f) : g.x0 + f * (g.x1 - g.x0); }
+    xToPx(x) { const g = this.geo; return g.L + g.pw * (g.lx ? Math.log(x / g.x0) / Math.log(g.x1 / g.x0) : (x - g.x0) / (g.x1 - g.x0)); }
+    stepCursor(k, big) {
+      const g = this.geo; if (!g || !g.ok) return;
+      const xs = this.cursorGrid().filter(v => v >= g.x0 - 1e-12 && v <= g.x1 + 1e-12);
+      const now = this.curX !== null ? this.curX : this.hover ? this.pxToX(this.hover[0]) : this.pxToX(g.L + g.pw / 2);
+      let x;
+      if (!xs.length) {
+        let px = this.xToPx(now) + (k === 'ArrowRight' ? 1 : k === 'ArrowLeft' ? -1 : 0) * g.pw * (big ? 0.1 : 0.02);
+        if (k === 'Home') px = g.L; else if (k === 'End') px = g.L + g.pw;
+        x = this.pxToX(Math.max(g.L, Math.min(g.L + g.pw, px)));
+      } else if (k === 'Home') x = xs[0];
+      else if (k === 'End') x = xs[xs.length - 1];
+      else {
+        const dir = k === 'ArrowRight' ? 1 : -1, px = Math.max(g.L, Math.min(g.L + g.pw, this.xToPx(now) + dir * g.pw * (big ? 0.1 : 0.02)));
+        x = this.snapX(this.pxToX(px), true);
+        if (!(dir > 0 ? x > now + 1e-12 : x < now - 1e-12)) { const nx = dir > 0 ? xs.find(v => v > now + 1e-12) : xs.slice().reverse().find(v => v < now - 1e-12); x = nx !== undefined ? nx : x; }
+      }
+      const r = this.putCursor(x, true);
+      // the reading is said once for each new x, here and nowhere else (a redraw, a new data set or cursorTo says nothing)
+      if (r && r.x !== this.saidX) { this.saidX = r.x; this.say(r.xHead + ': ' + r.rows.map(q => q.name + ' ' + q.yText).join('; ')); }
+    }
+    // chart.cursorTo(x): the crosshair to the data x nearest x (zoomed out first if x is outside the view); fires onCursor
+    cursorTo(x) {
+      if (!this.spec || !isFinite(x)) return null;
+      if (this.zoomX && (x < this.zoomX[0] || x > this.zoomX[1])) { this.zoomX = null; if (this.resetBtn) this.resetBtn.hidden = true; this.dirty = true; this.sumStale = true; }
+      if (!this.geo) this.draw();
+      return this.putCursor(this.snapX(x, false), false);
+    }
+    putCursor(x, byKey) {
+      const g = this.geo; if (!g) return null;
+      this.curX = x; this.keyX = true; this.byCode = !byKey; this.hover = [this.xToPx(x), g.T + g.ph * 0.35];
+      this.holdLayer(); this.draw();
+      return this.lastCursor || null;
+    }
+    // chart.onCursor(fn): fn({ x, xText, rows: [{ name, y, yText, marker, dash, color }] }) when the crosshair moves, fn(null)
+    // when it goes; returns off()
+    onCursor(fn) { this.cursorFns.push(fn); return () => { this.cursorFns = this.cursorFns.filter(f => f !== fn); }; }
+    tellCursor(r) {
+      const key = r ? r.x + '|' + r.rows.map(q => q.y).join(',') : '';
+      if (key === this.cursorKey) return;
+      this.cursorKey = key; this.lastCursor = r;
+      for (const f of this.cursorFns.slice()) { try { f(r); } catch (e) { console.error(e); } }
+    }
+    clearCursor() { this.hover = null; this.curX = null; this.keyX = null; this.byCode = false; this.saidX = undefined; this.dropLayer(); this.draw(); this.tellCursor(null); }
+    // a crosshair set by keys or cursorTo is a layer: Escape closes the innermost open thing first, then the crosshair
+    holdLayer() { if (this.layerOff || !(BL.ui && BL.ui.layers)) return; this.layerOff = BL.ui.layers.push(this.el, { kind: 'cursor', close: () => this.clearCursor() }); }
+    dropLayer() { if (this.layerOff) { const f = this.layerOff; this.layerOff = null; f(); } }
     zoomTo(pa, pb) {
       const g = this.geo; if (!g) return;
-      const inv = px => { const f = Math.max(0, Math.min(1, (px - g.L) / g.pw)); return g.lx ? g.x0 * Math.pow(g.x1 / g.x0, f) : g.x0 + f * (g.x1 - g.x0); };
+      const inv = px => this.pxToX(px);
       const a = inv(Math.min(pa, pb)), b = inv(Math.max(pa, pb));
-      if (b > a) { this.zoomX = [a, b]; this.resetBtn.hidden = false; this.dirty = true; this.sumStale = true; }
+      if (b > a) { this.zoomX = [a, b]; this.zoomed(true); this.dirty = true; this.sumStale = true; }
       this.draw();
     }
-    resetZoom() { if (!this.zoomX) return; this.zoomX = null; this.resetBtn.hidden = true; this.dirty = true; this.sumStale = true; this.draw(); this.say('Zoom reset: the whole x range is shown'); }
+    zoomed(on) { if (this.resetBtn) this.resetBtn.hidden = !on; if (this.zoomOutBtn) this.zoomOutBtn.setAttribute('aria-disabled', String(!on)); }
+    resetZoom() { if (!this.zoomX) return; if (this.resetBtn && document.activeElement === this.resetBtn) this.zoomInBtn.focus(); this.zoomX = null; this.zoomed(false); this.dirty = true; this.sumStale = true; this.draw(); this.say('Zoom reset: the whole x range is shown'); }
     // zoom about a pixel (the crosshair): f below 1 zooms in, above 1 out; zooming out past the whole range resets
     zoomBy(f, px) {
       const g = this.geo; if (!g || !g.ok) return;
@@ -1410,9 +1653,20 @@
       if (full && (g.lx ? a <= full[0] * 1.0001 && b >= full[1] / 1.0001 : a <= full[0] + (full[1] - full[0]) * 1e-4 && b >= full[1] - (full[1] - full[0]) * 1e-4)) { this.resetZoom(); return; }
       if (full) { a = Math.max(a, full[0]); b = Math.min(b, full[1]); }
       if (!(b > a) || (full && (g.lx ? b / a < 1.002 : b - a < (full[1] - full[0]) * 1e-3))) return;          // no deeper than a thousandth of the range
-      this.zoomX = [a, b]; this.resetBtn.hidden = false; this.dirty = true; this.sumStale = true; this.draw();
+      this.zoomX = [a, b]; this.zoomed(true); this.dirty = true; this.sumStale = true; this.draw();
       const X = this.spec.x || {}, u = X.unit ? (X.unit === '%' ? '%' : ' ' + X.unit) : '';
       this.say('Zoomed: ' + (X.name || X.label || 'x') + ' from ' + fmt.sig(a, 4) + ' to ' + fmt.sig(b, 4) + u);
+    }
+    // a run as home's lit window keeps it (lastRun): the axes and at most max visible line series (the lead first) of at most
+    // n points each, taken from the points plotted (the first, the last and evenly between); nothing is computed
+    snapshot(n, max) {
+      const spec = this.spec; if (!spec) return null;
+      n = n || 64; max = max || 2;
+      const list = this.visible(spec.series).filter(isLine);
+      let lead = null; for (const s of list) if (!lead || (s.width || 2) > (lead.width || 2)) lead = s;
+      const pick = (lead ? [lead] : []).concat(list.filter(s => s !== lead)).slice(0, max);
+      const thin = pts => { if (pts.length <= n) return pts.slice(); const out = []; for (let i = 0; i < n; i++) out.push(pts[Math.round(i * (pts.length - 1) / (n - 1))]); return out; };
+      return { x: Object.assign({}, spec.x || {}), y: Object.assign({}, spec.y || {}), label: spec.label || '', series: pick.map(s => ({ name: s.name || '', color: s.color, dash: s.dash, pts: thin(s.pts) })) };
     }
     // the rows of the data of the visible series (what the CSV and the table both show): one x column when the series share
     // their x values, otherwise series, x and value per row
@@ -1431,8 +1685,7 @@
     }
     // the data as an HTML table under the chart (the chart menu: "Show the data as a table"); at most TABLE_ROWS rows are drawn
     showTable(on) {
-      this.tableBox.hidden = !on; this.tableItem.lastChild.textContent = on ? 'Hide the table' : 'Show the data as a table';
-      this.tableItem.setAttribute('aria-pressed', String(!!on));
+      this.tableBox.hidden = !on;
       clearTimeout(this.tableT); this.tableT = 0;
       if (on) this.buildTable();
       else clear(this.tableBox);
@@ -1491,9 +1744,10 @@
       const main = Math.round(Math.max(this.minH, Math.min(this.maxH, w * this.aspect)));
       const H = main + (D ? Math.round(Math.max(110, main * (D.share || 0.42))) : 0);
       const cv = document.createElement('canvas'), c = cv.getContext('2d');
-      const fb = BL.css('--font-b'), ink = BL.css(this.screen ? '--screen-ink' : '--ink-2');
-      const entries = spec ? this.visible(spec.series).filter(s => s.name).map(s => ({ series: s, prefix: '' })) : [];
-      if (D) for (const s of this.visible(D.series).filter(s => s.name)) entries.push({ series: s, prefix: 'Residual: ' });
+      const fb = BL.css('--font-b'), ink = this.forced ? sysColours().CanvasText : BL.css(this.screen ? '--screen-ink' : '--ink-2');
+      const forms = this.formsNow();
+      const entries = spec ? this.visible(spec.series).filter(s => s.name).map(s => ({ series: s, prefix: '', i: spec.series.indexOf(s) })) : [];
+      if (D) for (const s of this.visible(D.series).filter(s => s.name)) entries.push({ series: s, prefix: 'Residual: ', i: D.series.indexOf(s) });
       // Measure before resizing: every legend entry owns its rows, including long names.
       c.font = '12px ' + fb;
       const wrap = (value, max) => {
@@ -1508,25 +1762,27 @@
         return lines;
       };
       const title = spec && spec.label ? wrap(spec.label, w - 32) : [];
-      const legend = entries.map(e => ({ series: e.series, lines: wrap(e.prefix + e.series.name + (e.series.band ? (e.series.bandStyle === 'bars' ? ' (uncertainty bars)' : ' (uncertainty band)') : ''), w - 76) }));
+      const legend = entries.map(e => ({ series: e.series, i: e.i, lines: wrap(e.prefix + e.series.name + (e.series.band ? (e.series.bandStyle === 'bars' ? ' (uncertainty bars)' : ' (uncertainty band)') : ''), w - 76) }));
       const top = 12 + title.length * 18 + (title.length ? 8 : 0);
       const legendH = legend.reduce((n, e) => n + Math.max(22, e.lines.length * 17 + 5), 0);
       const offset = top + legendH + 8;
       cv.width = Math.round(w * k); cv.height = Math.round((H + offset + 12) * k);
       c.setTransform(k, 0, 0, k, 0, 0);
-      c.fillStyle = BL.css(this.screen ? '--screen' : '--surface') || '#fff'; c.fillRect(0, 0, w, H + offset + 12);
+      c.fillStyle = this.forced ? sysColours().Canvas : BL.css(this.screen ? '--screen' : '--surface') || '#fff'; c.fillRect(0, 0, w, H + offset + 12);
       c.font = '12px ' + fb; c.textBaseline = 'top'; c.fillStyle = ink;
       title.forEach((line, i) => c.fillText(line, 16, 12 + i * 18));
       let y = top;
       for (const entry of legend) {
-        const s = entry.series, colour = this.col(s.color), mid = y + 8;
+        const s = entry.series, colour = this.col(s.color, entry.i), mid = y + 8, f = forms.get(s);
         if (s.band && s.bandStyle !== 'bars') { c.globalAlpha = 0.18; c.fillStyle = colour; c.fillRect(16, mid - 5, 30, 10); c.globalAlpha = 1; }
         c.strokeStyle = colour; c.fillStyle = colour; c.lineWidth = s.width || 2;
-        c.setLineDash(s.dash || []); c.beginPath(); c.moveTo(16, mid); c.lineTo(46, mid); c.stroke(); c.setLineDash([]);
-        if (s.band && s.bandStyle === 'bars') { c.lineWidth = 1.2; c.beginPath(); c.moveTo(31, mid-6); c.lineTo(31,mid+6); c.moveTo(27,mid-6); c.lineTo(35,mid-6); c.moveTo(27,mid+6); c.lineTo(35,mid+6); c.stroke(); }
-        if (s.markers) { c.beginPath(); if (s.markers === 'square') c.rect(28,mid-3,6,6); else if (s.markers === 'diamond') { c.moveTo(31,mid-4); c.lineTo(35,mid); c.lineTo(31,mid+4); c.lineTo(27,mid); c.closePath(); } else if (s.markers === 'triangle') { c.moveTo(31,mid-4); c.lineTo(35,mid+3); c.lineTo(27,mid+3); c.closePath(); } else c.arc(31,mid,3,0,Math.PI*2); c.fill(); }
-        c.fillStyle = ink; entry.lines.forEach((line,i) => c.fillText(line, 58, y+i*17));
-        y += Math.max(22, entry.lines.length*17+5);
+        const dotsOnly = s.type !== 'bars' && ((s.width !== undefined && s.width < 0.5) || !(s.pts && s.pts.length > 1));
+        if (!dotsOnly) { c.setLineDash(f ? f.dash : s.dash || []); c.beginPath(); c.moveTo(16, mid); c.lineTo(46, mid); c.stroke(); c.setLineDash([]); }
+        if (s.band && s.bandStyle === 'bars') { c.lineWidth = 1.2; c.beginPath(); c.moveTo(31, mid - 6); c.lineTo(31, mid + 6); c.moveTo(27, mid - 6); c.lineTo(35, mid - 6); c.moveTo(27, mid + 6); c.lineTo(35, mid + 6); c.stroke(); }
+        const mk = (f && f.marker) || (s.markers ? (s.markers === true ? 'circle' : s.markers) : null) || (dotsOnly ? 'circle' : null);
+        if (mk) { markerPath(c, mk, 31, mid, 3.4); c.fill(); }
+        c.fillStyle = ink; entry.lines.forEach((line, i) => c.fillText(line, 58, y + i * 17));
+        y += Math.max(22, entry.lines.length * 17 + 5);
       }
       c.translate(0, offset);
       // render uses mainH and updates pointer transforms; an export must not change the live chart.
@@ -1542,34 +1798,84 @@
         try { cv.toBlob(done, 'image/png'); } catch (e) { BL.toast('This browser would not make the picture.'); res(null); }
       });
     }
+    // the room a chart has on the stage: null off the stage; else { room (px for the plot and its second panel), floor, fill }
+    stageRoom() {
+      const body = this.el.closest ? this.el.closest('.wb-stage-body') : null;
+      const fillOpt = this.opts.fill;
+      if (!body) {
+        if (fillOpt === true && this.el.parentNode && this.el.parentNode.clientHeight) { const top = this.top.hidden || !this.top.offsetHeight ? 0 : this.top.offsetHeight + 4; return { room: this.el.parentNode.clientHeight - top - 2, floor: 0, fill: true, free: true }; }
+        return null;
+      }
+      let cap = Infinity;
+      try {
+        if (!this.capProbe) this.capProbe = h('div', { 'aria-hidden': 'true', style: 'position:absolute;left:0;top:0;visibility:hidden;width:0;height:var(--stage-h)' });
+        this.el.appendChild(this.capProbe); const v = this.capProbe.offsetHeight; this.capProbe.remove();
+        if (v > 0) cap = v;
+      } catch (e) { cap = Infinity; }
+      // the first picture of the stage at the compact tier is at least 240 px high (need N11)
+      let floor = 0;
+      try {
+        if (BL.ui && BL.ui.tier && BL.ui.tier() === 'compact') {
+          let first = true;
+          for (const c of body.querySelectorAll('canvas')) { if (c === this.canvas) break; if (c.offsetHeight > 0) { first = false; break; } }
+          if (first) floor = 240;
+        }
+      } catch (e) { floor = 0; }
+      const pane = this.el.closest('.wb-pane'), box = pane || body;
+      let off = 0;
+      try { off = Math.max(0, this.el.getBoundingClientRect().top - box.getBoundingClientRect().top); } catch (e) { off = 0; }
+      if (!(off < cap / 2)) off = 0;           // a chart under another picture: the cap is for the chart itself
+      const top = this.top.hidden || !this.top.offsetHeight ? 0 : this.top.offsetHeight + 4;
+      return { room: cap - off - top - 2, floor: floor, fill: fillOpt === true || (fillOpt !== false && !!pane) };
+    }
+    // the height of the main plot for a canvas w wide (the second panel goes under it)
+    mainHeight(w, D) {
+      const nat = w * this.aspect, share = D ? (D.share || 0.42) : 0, st = this.plate && this.opts.fill !== true ? null : this.stageRoom();
+      if (!st || !isFinite(st.room)) { let m = Math.max(this.minH, Math.min(this.maxH, nat)); if (st && st.floor) m = Math.max(m, st.floor); return Math.round(m); }
+      let fit = st.room;
+      if (D) { const a = st.room / (1 + share); fit = a * share >= 110 ? a : st.room - 110; }
+      let m = st.fill ? fit : Math.min(nat, fit);
+      m = Math.max(m, st.free ? 60 : this.minH, st.floor || 0);
+      return Math.round(m);
+    }
     draw() {
       const spec = this.spec, can = this.canvas;
       if (!spec || this.dead) return;
-      const w = Math.max(160, this.el.clientWidth || 320), main = Math.round(Math.max(this.minH, Math.min(this.maxH, w * this.aspect)));
-      const D = spec.diff && spec.diff.series ? spec.diff : null, hh = main + (D ? Math.round(Math.max(110, main * (D.share || 0.42))) : 0), dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+      this.stageNow();
+      const fc = forcedNow(); if (fc !== this.forced) { this.forced = fc; this.drawLegend(); }
+      const w = Math.max(160, this.el.clientWidth || 320), D = spec.diff && spec.diff.series ? spec.diff : null;
+      const main = this.mainHeight(w, D);
+      const hh = main + (D ? Math.round(Math.max(110, main * (D.share || 0.42))) : 0), dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
       if (can.width !== Math.round(w * dpr) || can.height !== Math.round(hh * dpr)) { can.width = Math.round(w * dpr); can.height = Math.round(hh * dpr); this.dirty = true; }
       can.style.height = hh + 'px';
       this.lastW = w; this.lastH = hh; this.mainH = main;
       const c = can.getContext('2d');
       c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, hh);
       this.render(c, w, hh, dpr, false);
+      // a lean plot shows its menu button as icon and chevron (the name stays); Zoom in is live once there is data to zoom
+      const g = this.geo || {};
+      if (this.el.classList.contains('is-lean') !== !!g.lean) { this.el.classList.toggle('is-lean', !!g.lean); if (this.menuWord) this.menuWord.classList.toggle('sr', !!g.lean); }
+      if (this.zoomInBtn && this.zoomInBtn.getAttribute('aria-disabled') !== String(!g.ok)) this.zoomInBtn.setAttribute('aria-disabled', String(!g.ok));
       if (this.sumStale) {            // the name and the description change with the data, the zoom and the hidden series, not on every hover
         this.sumStale = false;
-        can.setAttribute('aria-label', spec.label ? String(spec.label).replace(/[.\s]+$/, '') : this.baseLabel);
-        const sum = this.summary(true);
-        if (this.sum.textContent !== sum) this.sum.textContent = sum;
+        can.setAttribute('aria-label', this.plate && this.opts.label ? this.opts.label : spec.label ? String(spec.label).replace(/[.\s]+$/, '') : this.baseLabel);
+        if (!this.plate) { const sum = this.summary(true); if (this.sum.textContent !== sum) this.sum.textContent = sum; }
       }
     }
     // draws everything; exporting leaves out the crosshair and the tooltip
     render(c, w, hh, dpr, exporting) {
       // lettering follows the text size the trainee chose (BL.ui.px), and so do the margins that hold it
       const tsk = exporting || !(BL.ui && BL.ui.px) ? 1 : Math.max(1, BL.ui.px(1)), fz = n => (Math.round(n * tsk * 10) / 10) + 'px ';
-      const spec = this.spec, D = spec.diff && spec.diff.series ? spec.diff : null, scr = this.screen;
-      const ink3 = BL.css(scr ? '--screen-dim' : '--ink-3'), ink2 = BL.css(scr ? '--screen-dim' : '--ink-2'), ink = BL.css(scr ? '--screen-ink' : '--ink');
-      const grid = BL.css(scr ? '--screen-grid' : '--grid'), axis = BL.css(scr ? '--screen-line' : '--axis'), surf = BL.css(scr ? '--screen' : '--surface');
+      const spec = this.spec, D = spec.diff && spec.diff.series ? spec.diff : null, scr = this.screen, fc = !!this.forced && !exporting, sys = fc ? sysColours() : null;
+      const ink3 = fc ? sys.CanvasText : BL.css(scr ? '--screen-dim' : '--ink-3'), ink2 = fc ? sys.CanvasText : BL.css(scr ? '--screen-dim' : '--ink-2'), ink = fc ? sys.CanvasText : BL.css(scr ? '--screen-ink' : '--ink');
+      const grid = fc ? sys.GrayText : BL.css(scr ? '--screen-grid' : '--grid'), axis = fc ? sys.CanvasText : BL.css(scr ? '--screen-line' : '--axis'), surf = fc ? sys.Canvas : BL.css(scr ? '--screen' : '--surface');
+      const plateBg = fc ? sys.Canvas : BL.css(scr ? '--screen-2' : '--raised'), plateLine = fc ? sys.CanvasText : BL.css(scr ? '--screen-line' : '--line-2');
       const fm = BL.css('--font-m'), fb = BL.css('--font-b'), fd = BL.css('--font-d');
       const hair = Math.max(1, Math.round(dpr * 0.6)) / dpr, snap = (v, lw) => { const d = Math.round(lw * dpr); return Math.round(v * dpr) / dpr + (d % 2 ? 0.5 / dpr : 0); };
       const X = spec.x || {}, Y = spec.y || {}, vis = this.visible(spec.series), base = vis.length ? vis : spec.series;
+      const forms = this.formsNow(), idx = new Map(); spec.series.forEach((s, i) => idx.set(s, i)); if (D) D.series.forEach((s, i) => idx.set(s, i));
+      const colOf = s => this.col(s.color, idx.get(s));
+      const TK = 12, lineH = Math.round(TK * tsk * 1.25);
       // ranges
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, any = false;
       const zx = this.zoomX;
@@ -1580,89 +1886,143 @@
       for (const s of base) {
         for (const p of s.pts) { if (!isFinite(p[0]) || !isFinite(p[1]) || (Y.log && !(p[1] > 0)) || !inX(p[0])) continue; any = true; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
         if (s.band) for (const b of s.band) { if (!inX(b[0])) continue; if (isFinite(b[1]) && (!Y.log || b[1] > 0) && b[1] < y0) y0 = b[1]; if (isFinite(b[2]) && b[2] > y1) y1 = b[2]; }
+        // zoomed: a line's values at the edges of the view count too (a view between two points still shows the line)
+        if (zx && isLine(s)) for (const e of [x0, x1]) { const v = valueAt(s.pts, e, s.type); if (!isFinite(v) || (Y.log && !(v > 0))) continue; any = true; if (v < y0) y0 = v; if (v > y1) y1 = v; }
       }
       if (!Y.log && y0 > 0 && Y.min === undefined) y0 = 0;
       if (Y.min !== undefined) y0 = Y.min; if (Y.max !== undefined) y1 = Y.max; else if (!Y.log && any) y1 = y1 + (y1 - y0) * 0.06;
       if (Y.log && any) { if (Y.min === undefined) y0 = Math.max(y0, y1 * (Y.decades ? Math.pow(10, -Y.decades) : 1e-4)); y1 *= 1.6; y0 /= 1.3; }
-      // layout: the y label sits above the plot, left aligned; x ticks and label below the lowest panel
-      const yt = Y.log && any ? logTicks(y0, y1) : niceTicks(y0, y1, 5), yf = tickFormat(yt);
-      c.font = fz(11) + fm;
-      let lw = 0; for (const v of yt) lw = Math.max(lw, c.measureText(yf(v)).width);
-      const dmain = this.mainH || hh, T = Math.round(26 * tsk), Bm = Math.round(40 * tsk), L = Math.max(42, Math.ceil(lw) + 14), R = 16, pw = Math.max(40, w - L - R);
-      const gap = D ? 30 : 0, ph = D ? Math.max(40, dmain - 8 - T) : Math.max(40, hh - T - Bm), T2 = T + ph + gap, ph2 = D ? Math.max(48, hh - T2 - Bm) : 0, bottom = D ? T2 + ph2 : T + ph;
+      // layout: the y title sits above the plot, left aligned; x ticks and title below the lowest panel. The tick count follows
+      // the room (a label at least 24 px from the next); a plot narrower than 420 px times the text scale is lean.
+      const yDraft = Y.log && any ? logTicks(y0, y1) : niceTicks(y0, y1, 5), yfDraft = tickFormat(yDraft);
+      c.font = fz(TK) + fm;
+      let lw = 0; for (const v of yDraft) lw = Math.max(lw, c.measureText(yfDraft(v)).width);
+      const L0 = Math.max(Math.round(42 * tsk), Math.ceil(lw) + Math.round(14 * tsk)), R = Math.round(16 * tsk), pw0 = Math.max(40, w - L0 - R);
+      const lean = this.plate || (!exporting && pw0 < 420 * tsk);
+      const T = lean ? Math.round(12 * tsk) : Math.round(26 * tsk), Bm = lean ? Math.round(26 * tsk) : Math.round(40 * tsk);
+      const dmain = this.mainH || hh, gap = D ? Math.round(30 * tsk) : 0;
+      const ph = D ? Math.max(40, dmain - 8 - T) : Math.max(40, hh - T - Bm);
+      // y ticks for the room this panel has
+      const yGap = Math.max(24, lineH + 6);
+      const yt = Y.log && any ? logTicks(y0, y1) : niceTicks(y0, y1, Math.max(2, Math.min(6, Math.floor(ph / (yGap * 1.6))))), yf0 = tickFormat(yt);
+      // the unit on the top tick when lean
+      const yTop = yt.length ? yt[yt.length - 1] : null, yf = v => yf0(v) + (lean && v === yTop && Y.unit ? unitOf(Y) : '');
+      lw = 0; for (const v of yt) lw = Math.max(lw, c.measureText(yf(v)).width);
+      const L = Math.max(Math.round(42 * tsk), Math.ceil(lw) + Math.round(14 * tsk)), pw = Math.max(40, w - L - R);
+      const T2 = T + ph + gap, ph2 = D ? Math.max(48, hh - T2 - Bm) : 0, bottom = D ? T2 + ph2 : T + ph;
       const ok = any && x1 > x0 && y1 > y0;
       const lx = X.log, ly = Y.log;
       const sx = v => L + pw * (lx ? Math.log(v / x0) / Math.log(x1 / x0) : (v - x0) / (x1 - x0));
       const sy = v => T + ph - ph * (ly ? Math.log(v / y0) / Math.log(y1 / y0) : (v - y0) / (y1 - y0));
-      this.geo = { L: L, T: T, pw: pw, ph: ph, bottom: bottom, x0: x0, x1: x1, lx: lx, ok: ok };
+      // the geometry the pointer and the keys use; labels and tickPx tell what lettering was drawn where (read by the tests)
+      const lbls = [];
+      this.geo = { L: L, T: T, pw: pw, ph: ph, bottom: bottom, x0: x0, x1: x1, lx: lx, ok: ok, lean: lean, labels: lbls, tickPx: TK * tsk };
       this.map = { sx: sx, x0: x0, x1: x1, L: L, pw: pw, lx: lx };
+      const axisLines = (yb, top) => { c.strokeStyle = axis; c.lineWidth = 1; c.beginPath(); c.moveTo(snap(L, 1), top); c.lineTo(snap(L, 1), snap(yb, 1)); c.lineTo(L + pw, snap(yb, 1)); c.stroke(); };
+      const titles = (yb) => {
+        if (lean) return;
+        c.fillStyle = ink2; c.font = fz(12) + fb;
+        if (X.label || X.unit) { c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillText(axisText(X), L + pw, yb + Math.round(34 * tsk)); }
+        if (Y.label || Y.unit) { c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(axisText(Y), Math.max(4, L - lw - 10), T - Math.round(10 * tsk)); }
+      };
       if (!ok) {
+        // an empty chart: its axes, their titles and one sentence
+        axisLines(T + ph, T); titles(T + ph);
         c.fillStyle = ink3; c.font = fz(13) + fb; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText(vis.length || !spec.series.length ? spec.empty || 'Run the beam to fill this in.' : 'Every series is hidden: press a name above to show it.', L + pw / 2, T + ph / 2);
-        c.strokeStyle = axis; c.lineWidth = 1; c.beginPath(); c.moveTo(snap(L, 1), T); c.lineTo(snap(L, 1), snap(T + ph, 1)); c.lineTo(L + pw, snap(T + ph, 1)); c.stroke();
-        if (!exporting) this.tip.hidden = true;
+        c.fillText(vis.length || !spec.series.length ? spec.empty || 'Run the beam to fill this in.' : 'Every series is hidden: press a name above to show it.', L + pw / 2, T + ph / 2, Math.max(60, pw - 16));
+        if (!exporting) { this.tip.hidden = true; if (this.hover) this.tellCursor(null); }
         return;
       }
-      // x ticks
-      const xt = lx ? logTicks(x0, x1) : niceTicks(x0, x1, Math.max(2, Math.round(pw / 90))), xf = tickFormat(xt);
-      const panelGrid = (top, height, ticks, f, sc, minor) => {
+      // log axes: a minor line only where a decade has 40 px, a label on every n-th decade so labels stand 24 px apart
+      const decStep = (span, px, need) => { const per = px / Math.max(1e-9, Math.log10(span)); return { per: per, n: Math.max(1, Math.ceil(need / Math.max(1e-9, per))) }; };
+      const decOk = (v, n) => n <= 1 || Math.round(Math.log10(v)) % n === 0;
+      // x ticks: as many as the labels allow
+      c.font = fz(TK) + fm;
+      const xDraft = lx ? logTicks(x0, x1) : niceTicks(x0, x1, 5), xfD = tickFormat(xDraft);
+      let xw = 0; for (const v of xDraft) xw = Math.max(xw, c.measureText(xfD(v)).width);
+      const xt = lx ? logTicks(x0, x1) : niceTicks(x0, x1, Math.max(2, Math.min(12, Math.floor(pw / (xw + 28 * tsk))))), xf0 = tickFormat(xt);
+      const xLast = (() => { for (let i = xt.length - 1; i >= 0; i--) { const x = sx(xt[i]); if (x >= L - 0.5 && x <= L + pw + 0.5) return xt[i]; } return null; })();
+      const xf = v => xf0(v) + (lean && v === xLast && X.unit ? unitOf(X) : '');
+      const xLog = lx ? decStep(x1 / x0, pw, xw + 12 * tsk) : null, yLog = ly ? decStep(y1 / y0, ph, yGap) : null;
+      const panelGrid = (top, height, ticks, f, sc, minor, logInfo) => {
         c.lineWidth = hair; c.strokeStyle = grid;
-        if (minor) { c.globalAlpha = 0.55; c.beginPath(); for (const v of minor) { const y = snap(sc(v), hair); c.moveTo(L, y); c.lineTo(L + pw, y); } c.stroke(); c.globalAlpha = 1; }
+        if (minor && (!logInfo || logInfo.per >= 40)) { c.globalAlpha = 0.55; c.beginPath(); for (const v of minor) { const y = snap(sc(v), hair); c.moveTo(L, y); c.lineTo(L + pw, y); } c.stroke(); c.globalAlpha = 1; }
         c.beginPath(); for (const v of ticks) { const y = snap(sc(v), hair); if (y < top - 0.5 || y > top + height + 0.5) continue; c.moveTo(L, y); c.lineTo(L + pw, y); } c.stroke();
-        c.font = fz(11) + fm; c.fillStyle = ink3; c.textAlign = 'right'; c.textBaseline = 'middle';
-        for (const v of ticks) { const y = sc(v); if (y < top - 0.5 || y > top + height + 0.5) continue; c.fillText(f(v), L - 7, y); }
+        c.font = fz(TK) + fm; c.fillStyle = ink3; c.textAlign = 'right'; c.textBaseline = 'middle';
+        let last = Infinity;
+        for (const v of ticks) { const y = sc(v); if (y < top - 0.5 || y > top + height + 0.5) continue; if (logInfo && !decOk(v, logInfo.n)) continue; if (last - y < lineH && last !== Infinity) continue; const t = f(v), tw = c.measureText(t).width, xr = L - Math.round(7 * tsk); c.fillText(t, xr, y); lbls.push({ axis: 'y', t: t, x0: xr - tw, x1: xr, y0: y - lineH / 2, y1: y + lineH / 2 }); last = y; }
       };
-      panelGrid(T, ph, yt, yf, sy, yt.minor);
+      if (lx && xLog && xLog.per >= 40 && xt.minor) { c.lineWidth = hair; c.strokeStyle = grid; c.globalAlpha = 0.4; c.beginPath(); for (const v of xt.minor) { const x = snap(sx(v), hair); c.moveTo(x, T); c.lineTo(x, bottom); } c.stroke(); c.globalAlpha = 1; }
+      panelGrid(T, ph, yt, yf, sy, yt.minor, yLog);
       const xAxis = (yb, labels) => {
         c.strokeStyle = axis; c.lineWidth = 1; c.beginPath();
         for (const v of xt) { const x = snap(sx(v), 1); if (x < L - 0.5 || x > L + pw + 0.5) continue; c.moveTo(x, yb); c.lineTo(x, yb + 4); } c.stroke();
-        if (labels) { c.font = fz(11) + fm; c.fillStyle = ink3; c.textAlign = 'center'; c.textBaseline = 'top'; let last = -Infinity; for (const v of xt) { const x = sx(v), t = xf(v), tw = c.measureText(t).width; if (x < L - 0.5 || x > L + pw + 0.5 || x - tw / 2 < last + 6) continue; c.fillText(t, Math.min(w - tw / 2 - 2, x), yb + 7); last = x + tw / 2; } }
-        c.strokeStyle = axis; c.lineWidth = 1; c.beginPath(); c.moveTo(snap(L, 1), yb - (yb === T + ph ? ph : ph2)); c.lineTo(snap(L, 1), snap(yb, 1)); c.lineTo(L + pw, snap(yb, 1)); c.stroke();
+        if (labels) {
+          c.font = fz(TK) + fm; c.fillStyle = ink3; c.textBaseline = 'top';
+          // every label that fits, the last one (with the unit when lean) always; none touches the next
+          const items = []; for (const v of xt) { const x = sx(v); if (x < L - 0.5 || x > L + pw + 0.5) continue; if (xLog && !decOk(v, xLog.n) && v !== xLast) continue; const t = xf(v), tw = c.measureText(t).width; const cx = Math.max(tw / 2 + 2, Math.min(w - tw / 2 - 2, x)); items.push({ t: t, a: cx - tw / 2, b: cx + tw / 2, cx: cx }); }
+          const keep = []; const lastIt = items[items.length - 1];
+          for (const it of items) { if (it === lastIt) break; if (keep.length && it.a < keep[keep.length - 1].b + 8 * tsk) continue; if (lastIt && it.b > lastIt.a - 8 * tsk) continue; keep.push(it); }
+          if (lastIt) keep.push(lastIt);
+          c.textAlign = 'center'; for (const it of keep) { c.fillText(it.t, it.cx, yb + Math.round(7 * tsk)); lbls.push({ axis: 'x', t: it.t, x0: it.a, x1: it.b, y0: yb + Math.round(7 * tsk), y1: yb + Math.round(7 * tsk) + lineH }); }
+        }
+        axisLines(yb, yb - (yb === T + ph ? ph : ph2));
       };
       xAxis(T + ph, !D);
-      c.fillStyle = ink2; c.font = fz(12) + fb;
-      if (X.label || X.unit) { c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillText(axisText(X), L + pw, bottom + Math.round(34 * tsk)); }
-      if (Y.label || Y.unit) { c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(axisText(Y), Math.max(4, L - lw - 10), T - 10); }
+      titles(bottom);
       if (!ly && y0 < 0 && y1 > 0) { c.strokeStyle = axis; c.lineWidth = 1; c.beginPath(); c.moveTo(L, snap(sy(0), 1)); c.lineTo(L + pw, snap(sy(0), 1)); c.stroke(); }
       // the series: bands first, then lines, then markers
-      const drawSeries = (list, sY, top, height, yLog) => {
+      const drawSeries = (list, sY, top, height, yLogS) => {
         c.save(); c.beginPath(); c.rect(L, top - 1, pw, height + 2); c.clip();
         for (const s of list) {
-          const colr = this.col(s.color);
+          const colr = colOf(s);
           if (s.band && s.band.length) {
             c.fillStyle = colr; c.strokeStyle = colr;
             if (s.bandStyle === 'bars') { c.lineWidth = 1.2; c.globalAlpha = 0.85; c.beginPath(); for (const b of s.band) { if (!isFinite(b[1]) || !isFinite(b[2])) continue; const x = sx(b[0]), ya = sY(b[1]), yb = sY(b[2]); c.moveTo(x, ya); c.lineTo(x, yb); c.moveTo(x - 3, ya); c.lineTo(x + 3, ya); c.moveTo(x - 3, yb); c.lineTo(x + 3, yb); } c.stroke(); }
-            else { c.globalAlpha = scr ? 0.24 : 0.16; c.beginPath(); let started = false; for (const b of s.band) { if (!isFinite(b[2])) continue; const x = sx(b[0]), y = sY(b[2]); if (!started) { c.moveTo(x, y); started = true; } else c.lineTo(x, y); } for (let i = s.band.length - 1; i >= 0; i--) { const b = s.band[i]; if (!isFinite(b[1])) continue; c.lineTo(sx(b[0]), sY(yLog ? Math.max(b[1], 1e-300) : b[1])); } c.closePath(); c.fill(); }
+            else { c.globalAlpha = fc ? 0.12 : scr ? 0.24 : 0.16; c.beginPath(); let started = false; for (const b of s.band) { if (!isFinite(b[2])) continue; const x = sx(b[0]), y = sY(b[2]); if (!started) { c.moveTo(x, y); started = true; } else c.lineTo(x, y); } for (let i = s.band.length - 1; i >= 0; i--) { const b = s.band[i]; if (!isFinite(b[1])) continue; c.lineTo(sx(b[0]), sY(yLogS ? Math.max(b[1], 1e-300) : b[1])); } c.closePath(); c.fill(); }
             c.globalAlpha = 1;
           }
         }
+        // a lit plate shades the area under its first series, fading down
+        if (this.plate && !fc && list[0] && isLine(list[0]) && c.createLinearGradient) {
+          const s = list[0], colr = colOf(s), gr = c.createLinearGradient(0, top, 0, top + height);
+          gr.addColorStop(0, colr); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          c.save(); c.globalAlpha = 0.22; c.fillStyle = gr; c.beginPath(); let st = false, lastX = 0;
+          for (const p of s.pts) { if (!isFinite(p[0]) || !isFinite(p[1]) || (yLogS && !(p[1] > 0))) continue; const x = sx(p[0]), y = sY(p[1]); if (!st) { c.moveTo(x, top + height); c.lineTo(x, y); st = true; } else c.lineTo(x, y); lastX = x; }
+          if (st) { c.lineTo(lastX, top + height); c.closePath(); c.fill(); }
+          c.restore();
+        }
         for (const s of list) {
-          const colr = this.col(s.color);
-          c.strokeStyle = colr; c.fillStyle = colr; c.lineWidth = s.width || 2; c.lineJoin = 'round'; c.lineCap = 'round'; c.setLineDash(s.dash || []);
+          const colr = colOf(s), f = forms.get(s);
+          c.strokeStyle = colr; c.fillStyle = colr; c.lineWidth = s.width || 2; c.lineJoin = 'round'; c.lineCap = f && f.dash.length ? 'butt' : 'round'; c.setLineDash(f ? f.dash : s.dash || []);
           if (s.type === 'bars') {
             const bw = Math.max(1, pw / Math.max(1, s.pts.length) - 2);
-            for (const p of s.pts) { if (yLog && !(p[1] > 0)) continue; const y = sY(p[1]); c.fillRect(Math.round(sx(p[0]) - bw / 2), y, Math.max(1, Math.round(bw)), top + height - y); }
+            for (const p of s.pts) { if (yLogS && !(p[1] > 0)) continue; const y = sY(p[1]); c.fillRect(Math.round(sx(p[0]) - bw / 2), y, Math.max(1, Math.round(bw)), top + height - y); }
+            if (fc) { c.lineWidth = 1; c.strokeStyle = surf; for (const p of s.pts) { if (yLogS && !(p[1] > 0)) continue; const y = sY(p[1]); c.strokeRect(Math.round(sx(p[0]) - bw / 2) + 0.5, y + 0.5, Math.max(1, Math.round(bw)) - 1, top + height - y - 1); } }
             continue;
           }
           c.beginPath();
           let pen = false, py = 0;
           for (const p of s.pts) {
-            if (!isFinite(p[1]) || !isFinite(p[0]) || (yLog && !(p[1] > 0))) { pen = false; continue; }
+            if (!isFinite(p[1]) || !isFinite(p[0]) || (yLogS && !(p[1] > 0))) { pen = false; continue; }
             const x = sx(p[0]), y = sY(p[1]);
             if (!pen) { c.moveTo(x, y); pen = true; } else { if (s.type === 'step') c.lineTo(x, py); c.lineTo(x, y); }
             py = y;
           }
           c.stroke(); c.setLineDash([]);
-          if (s.fill && s.pts.length > 1) { c.globalAlpha = scr ? 0.14 : 0.09; c.lineTo(sx(s.pts[s.pts.length - 1][0]), top + height); c.lineTo(sx(s.pts[0][0]), top + height); c.closePath(); c.fill(); c.globalAlpha = 1; }
-          if (s.markers) {
-            const shape = s.markers === true ? 'circle' : s.markers, r = s.markerSize || 3.5, every = Math.max(1, Math.ceil(s.pts.length / 60));
+          if (s.fill && s.pts.length > 1) { c.globalAlpha = fc ? 0.08 : scr ? 0.14 : 0.09; c.lineTo(sx(s.pts[s.pts.length - 1][0]), top + height); c.lineTo(sx(s.pts[0][0]), top + height); c.closePath(); c.fill(); c.globalAlpha = 1; }
+          const shape = f && f.marker ? f.marker : s.markers ? (s.markers === true ? 'circle' : s.markers) : null;
+          if (shape) {
+            const r = s.markerSize || 3.5, kitM = !!(f && f.kitMarker);
+            // a lab's markers on every n-th point; the kit's about every 44 px, each series set off from the others
+            const every = Math.max(1, Math.ceil(s.pts.length / 60)), step = 44 * tsk, phase = kitM ? ((idx.get(s) || 0) * 11 * tsk) % step : 0;
+            let nextX = -Infinity;
             s.pts.forEach((p, i) => {
-              if (i % every || !isFinite(p[1]) || (yLog && !(p[1] > 0))) return;
+              if (!isFinite(p[1]) || !isFinite(p[0]) || (yLogS && !(p[1] > 0))) return;
               const x = sx(p[0]), y = sY(p[1]);
               if (x < L - r || x > L + pw + r) return;
-              c.beginPath();
-              if (shape === 'square') c.rect(x - r, y - r, 2 * r, 2 * r); else if (shape === 'triangle') { c.moveTo(x, y - r * 1.2); c.lineTo(x + r * 1.1, y + r * 0.8); c.lineTo(x - r * 1.1, y + r * 0.8); c.closePath(); }
-              else if (shape === 'diamond') { c.moveTo(x, y - r * 1.25); c.lineTo(x + r * 1.25, y); c.lineTo(x, y + r * 1.25); c.lineTo(x - r * 1.25, y); c.closePath(); } else c.arc(x, y, r, 0, 6.2832);
+              if (kitM) { if (nextX === -Infinity) nextX = L + phase; if (x < nextX) return; nextX = x + step; } else if (i % every) return;
+              markerPath(c, shape, x, y, r);
               c.fillStyle = colr; c.fill(); c.lineWidth = 1.5; c.strokeStyle = surf; c.stroke();
             });
           }
@@ -1671,7 +2031,7 @@
       };
       // marks
       c.save(); c.beginPath(); c.rect(L, T, pw, bottom - T); c.clip();
-      for (const m of spec.marks || []) { if (!(m.x >= x0 && m.x <= x1)) continue; const x = snap(sx(m.x), 1); c.strokeStyle = this.col(m.color || (scr ? '--screen-dim' : '--ink-3')); c.lineWidth = 1; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(x, T); c.lineTo(x, bottom); c.stroke(); c.setLineDash([]); }
+      for (const m of spec.marks || []) { if (!(m.x >= x0 && m.x <= x1)) continue; const x = snap(sx(m.x), 1); c.strokeStyle = fc ? sys.CanvasText : this.col(m.color || (scr ? '--screen-dim' : '--ink-3')); c.lineWidth = 1; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(x, T); c.lineTo(x, bottom); c.stroke(); c.setLineDash([]); }
       c.restore();
       drawSeries(vis, sy, T, ph, ly);
       // the difference panel
@@ -1684,51 +2044,91 @@
         if (D.symmetric !== false) { const m = Math.max(Math.abs(lo), Math.abs(hi), 1e-9) * 1.15; lo = -m; hi = m; } else { const pad = (hi - lo || 1) * 0.1; lo -= pad; hi += pad; }
         dmin = D.min !== undefined ? D.min : lo; dmax = D.max !== undefined ? D.max : hi;
         syD = v => T2 + ph2 - ph2 * (v - dmin) / (dmax - dmin);
-        const dt = niceTicks(dmin, dmax, Math.max(2, Math.round(ph2 / 34))), df = tickFormat(dt);
-        panelGrid(T2, ph2, dt, df, syD, null);
+        const dt = niceTicks(dmin, dmax, Math.max(3, Math.min(5, Math.floor(ph2 / (yGap * 1.4))))), df = tickFormat(dt);     // at least three ticks: a short panel still has a scale (the label pass drops any too close)
+        panelGrid(T2, ph2, dt, df, syD, null, null);
         if (dmin < 0 && dmax > 0) { c.strokeStyle = axis; c.lineWidth = 1; c.beginPath(); c.moveTo(L, snap(syD(0), 1)); c.lineTo(L + pw, snap(syD(0), 1)); c.stroke(); }
         xAxis(T2 + ph2, true);
         c.fillStyle = ink2; c.font = fz(12) + fb; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-        c.fillText(axisText({ label: D.label || 'Difference', unit: D.unit }), Math.max(4, L - lw - 10), T2 - 9);
+        c.fillText(axisText({ label: D.label || 'Difference', unit: lean ? '' : D.unit }) + (lean && D.unit ? ' (' + D.unit + ')' : ''), Math.max(4, L - lw - 10), T2 - Math.round(9 * tsk));
         drawSeries(dl, syD, T2, ph2, false);
       }
-      // mark labels
-      c.font = '600 ' + fz(12) + fd; c.textBaseline = 'top';
-      (spec.marks || []).forEach((m, k) => { if (!(m.x >= x0 && m.x <= x1) || !m.label) return; const x = sx(m.x), right = x > L + pw - 70; c.fillStyle = this.col(m.color || (scr ? '--screen-ink' : '--ink-2')); c.textAlign = right ? 'right' : 'left'; c.fillText(m.label, x + (right ? -5 : 5), T + 4 + 15 * (k % 3)); });
-      if (exporting) return;
+      // mark labels: tags on a solid plate; a lean plot keeps their first two words
+      c.font = '600 ' + fz(12) + fd; c.textBaseline = 'middle';
+      const tagH = Math.round(12 * tsk * 1.5), tags = [];
+      (spec.marks || []).forEach((m, k) => {
+        if (!(m.x >= x0 && m.x <= x1) || !m.label) return;
+        const label = lean ? String(m.label).split(/\s+/).slice(0, 2).join(' ') : String(m.label);
+        const x = sx(m.x), tw = c.measureText(label).width + 8 * tsk, right = x + 5 + tw > L + pw;
+        const bx = right ? x - 5 - tw : x + 5, by = T + 3 + (tagH + 3) * (k % 3);
+        tags.push({ x0: bx, x1: bx + tw, y0: by, y1: by + tagH });
+        c.fillStyle = plateBg; c.fillRect(bx, by, tw, tagH); c.strokeStyle = plateLine; c.lineWidth = 1; c.strokeRect(snap(bx, 1), snap(by, 1), Math.round(tw), tagH);
+        c.fillStyle = fc ? sys.CanvasText : this.col(m.color || (scr ? '--screen-ink' : '--ink-2')); c.textAlign = 'left'; c.fillText(label, bx + 4 * tsk, by + tagH / 2 + 0.5);
+      });
+      this.geo.tags = tags;            // the boxes of the mark tags (the chip keeps clear of them; read by the tests)
+      if (exporting || this.plate) return;
       // the drag-to-zoom selection
-      if (this.sel) { const a = Math.max(L, Math.min(this.sel.a, this.sel.b)), b = Math.min(L + pw, Math.max(this.sel.a, this.sel.b)); c.fillStyle = BL.css(scr ? '--lamp' : '--accent'); c.globalAlpha = 0.13; c.fillRect(a, T, b - a, bottom - T); c.globalAlpha = 1; }
-      // crosshair and tooltip: every series at this x
+      if (this.sel) { const a = Math.max(L, Math.min(this.sel.a, this.sel.b)), b = Math.min(L + pw, Math.max(this.sel.a, this.sel.b)); c.fillStyle = fc ? sys.Highlight : BL.css(scr ? '--screen-accent' : '--accent'); c.globalAlpha = 0.16; c.fillRect(a, T, b - a, bottom - T); c.globalAlpha = 1; }
+      // crosshair and its chip: every series at the data x nearest the pointer (or the x set by keys or cursorTo)
       const hv = this.hover;
-      if (hv && hv[0] >= L && hv[0] <= L + pw && hv[1] >= T - 4 && hv[1] <= bottom + 4) {
-        const f = (hv[0] - L) / pw, xv = lx ? x0 * Math.pow(x1 / x0, f) : x0 + f * (x1 - x0), xs = snap(hv[0], 1);
-        c.strokeStyle = scr ? BL.css('--screen-dim') : ink3; c.lineWidth = 1; c.globalAlpha = 0.8; c.beginPath(); c.moveTo(xs, T); c.lineTo(xs, bottom); c.stroke(); c.globalAlpha = 1;
-        const rows = [], dot = (x, y, colr) => { c.fillStyle = surf; c.beginPath(); c.arc(x, y, 5, 0, 6.2832); c.fill(); c.fillStyle = colr; c.beginPath(); c.arc(x, y, 3.3, 0, 6.2832); c.fill(); };
-        const one = (s, A, sY, yLog) => {
+      const inPlot = hv && (this.curX !== null || (hv[0] >= L && hv[0] <= L + pw && hv[1] >= T - 4 && hv[1] <= bottom + 4));
+      if (inPlot) {
+        let xv = this.curX !== null ? this.curX : this.pxToX(hv[0]);
+        if (this.curX === null) xv = this.snapX(xv, true);
+        if (!(xv >= x0 - 1e-12 && xv <= x1 + 1e-12)) { this.tip.hidden = true; return; }
+        const xs = snap(sx(xv), 1); hv[0] = sx(xv);
+        c.strokeStyle = fc ? sys.Highlight : scr ? BL.css('--screen-datum') : ink3; c.lineWidth = 1; c.globalAlpha = fc ? 1 : 0.85; c.beginPath(); c.moveTo(xs, T); c.lineTo(xs, bottom); c.stroke(); c.globalAlpha = 1;
+        const rows = [], out = [];
+        const dot = (x, y, colr, shape) => { markerPath(c, shape || 'circle', x, y, 5); c.fillStyle = surf; c.fill(); markerPath(c, shape || 'circle', x, y, 3.3); c.fillStyle = colr; c.fill(); };
+        const one = (s, A, sY, yLogS) => {
           if (!s.pts.length) return;
           const v = valueAt(s.pts, xv, s.type);
           if (!isFinite(v)) return;
           let e = '';
           if (s.band) { const lo = valueAt(s.band, xv, s.type, 1), hi = valueAt(s.band, xv, s.type, 2); if (isFinite(lo) && isFinite(hi)) e = ' ± ' + fmt.sig((hi - lo) / 2, 2); }
-          rows.push([this.col(s.color), (s.name || A.name || 'y') + ' ', fmt.sig(v, 4).replace(/^-/, '−') + e + (A.unit ? (A.unit === '%' ? '%' : ' ' + A.unit) : '')]);
-          if (!(yLog && !(v > 0))) dot(sx(xv), sY(v), this.col(s.color));
+          const f = forms.get(s), mk = f && f.marker ? f.marker : s.markers ? (s.markers === true ? 'circle' : s.markers) : null;
+          const yText = fmt.sig(v, 4).replace(/^-/, '−') + e + (A.unit ? (A.unit === '%' ? '%' : ' ' + A.unit) : '');
+          rows.push({ s: s, f: f, colr: colOf(s), name: (s.name || A.name || 'y') + ' ', val: yText });
+          out.push({ name: s.name || A.name || 'y', y: v, yText: yText, marker: mk, dash: f ? f.dash.slice() : (s.dash || []).slice(), color: s.color || null });
+          if (!(yLogS && !(v > 0))) dot(sx(xv), sY(v), colOf(s), mk);
         };
         for (const s of vis) one(s, Y, sy, ly);
         if (D) for (const s of this.visible(D.series)) one(s, { name: D.name || 'difference', unit: D.unit }, syD, false);
         clear(this.tip);
-        const head = (X.name || X.label || 'x') + ' ' + fmt.sig(xv, 4) + (X.unit ? ' ' + X.unit : '');
+        const xText = fmt.sig(xv, 4).replace(/^-/, '−') + (X.unit ? ' ' + X.unit : '');
+        const head = (X.name || X.label || 'x') + ' ' + xText;
         this.tip.appendChild(h('div', { class: 'tip-x', text: head }));
-        for (const r of rows) { const i = h('i'); i.style.background = r[0]; this.tip.appendChild(h('div', null, i, r[1] + r[2])); }
+        for (const r of rows) this.tip.appendChild(h('div', null, swatch(r.s, r.f, r.colr), h('span', { class: 'tip-n', text: r.name }), h('b', { text: r.val })));
         this.tip.hidden = !rows.length && !this.keyX;
-        const top = this.canvas.offsetTop + Math.max(T + 8, Math.min(bottom, hv[1]));
-        this.tip.style.left = Math.max(80, Math.min(w - 80, hv[0])) + 'px';
-        this.tip.style.top = (top - 12) + 'px';
-        if (this.keyX) this.say(head + ': ' + rows.map(r => r[1] + r[2]).join('; '));
-      } else this.tip.hidden = true;
+        // the chip stands beside the cursor: right or left of it, just above or below the lead line's point there, or at the
+        // top or the foot of the plot; it takes the place that covers no mark tag and the fewest plotted points (the nearest
+        // to the point of equals), so the peak and its tag stay in sight
+        const tw = this.tip.offsetWidth || 160, th = this.tip.offsetHeight || 60, px = hv[0];
+        let lead = null; for (const s of vis) if (isLine(s) && (!lead || (s.width || 2) > (lead.width || 2))) lead = s;
+        const lv = lead ? valueAt(lead.pts, xv, lead.type) : NaN, py = isFinite(lv) && !(ly && !(lv > 0)) ? sy(lv) : T + ph * 0.35;
+        const dots = [];
+        const addDots = (list, sY, yLogS) => { for (const s of list) { if (!s.pts) continue; const st = Math.max(1, Math.floor(s.pts.length / 400)); for (let i = 0; i < s.pts.length; i += st) { const p = s.pts[i]; if (!isFinite(p[0]) || !isFinite(p[1]) || (yLogS && !(p[1] > 0)) || p[0] < x0 || p[0] > x1) continue; dots.push(sx(p[0]), sY(p[1])); } } };
+        addDots(vis, sy, ly); if (D) addDots(this.visible(D.series), syD, false);
+        let best = null;
+        for (const side of ['right', 'left']) for (const vert of ['above', 'below', 'top', 'foot']) {
+          let x = side === 'right' ? px + 12 : px - 12 - tw, cost = 0;
+          let y = vert === 'above' ? py - 12 - th : vert === 'below' ? py + 12 : vert === 'top' ? T + 4 : T + ph - th - 4;
+          cost += Math.abs(y + th / 2 - py) / 1000;
+          if (x < 2 || x + tw > w - 2) { cost += 500; x = Math.max(2, Math.min(w - 2 - tw, x)); }
+          if (y < T + 2 || y + th > bottom - 2) { cost += 40; y = Math.max(T + 2, Math.min(bottom - 2 - th, y)); }
+          if (x < px + 4 && x + tw > px - 4) cost += 200;                       // pushed over the cursor line
+          for (let i = 0; i < dots.length; i += 2) if (dots[i] >= x - 3 && dots[i] <= x + tw + 3 && dots[i + 1] >= y - 3 && dots[i + 1] <= y + th + 3) cost += 1;
+          for (const t of tags) if (t.x0 < x + tw && x < t.x1 && t.y0 < y + th && y < t.y1) cost += 1000;
+          if (!best || cost < best.cost) best = { cost: cost, x: x, y: y, side: side, vert: vert };
+        }
+        this.tip.style.left = Math.round(best.x) + 'px';
+        this.tip.style.top = Math.round(this.canvas.offsetTop + best.y) + 'px';
+        this.tip.setAttribute('data-side', best.side); this.tip.setAttribute('data-vert', best.vert);
+        this.tellCursor({ x: xv, xText: xText, xHead: head, rows: out });
+      } else { this.tip.hidden = true; if (this.lastCursor && !this.hover) this.tellCursor(null); }
     }
   }
   BL.Chart = Chart;
-  BL.chartTicks = { nice: niceTicks, log: logTicks, format: tickFormat, valueAt: valueAt, axisText: axisText, tickText: tickText };
+  BL.chartTicks = { nice: niceTicks, log: logTicks, format: tickFormat, valueAt: valueAt, axisText: axisText, tickText: tickText, lineForms: lineForms };
 
   // ---------- the simulation runner ----------
   // Histories are run on worker threads where the browser allows it, and the tallies are added into the world on

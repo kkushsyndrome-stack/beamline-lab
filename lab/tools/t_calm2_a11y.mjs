@@ -125,10 +125,13 @@ BL.views.focusp = { title: 'Focus P', enter(el, arg) { el.appendChild(h('h1', { 
   const lab2 = ch.sum.textContent;
   ok(lab2 !== lab && /2 series: Model, Measured/.test(lab2) && !/maximum/.test(lab2), 'the summary changes with the data', lab2);
   // the table
-  const items = ch.menu.querySelectorAll('button');
+  // the chart menu is a BL.ui.menu (v4): its items are made each time it opens, so it is opened before each choice
+  const menuItems = () => { if (ch.menu.hidden) app.click(ch.menuBtn); return ch.menu.querySelectorAll('button'); };
+  let items = menuItems();
   ok(items.length === 3 && /Show the data as a table/.test(items[2].textContent), 'the chart menu offers "Show the data as a table"');
   ok(ch.tableBox.hidden, 'the table is not shown at first');
   items[2].click();
+  ok(ch.menu.hidden, 'choosing an item closes the menu');
   const tb = ch.tableBox.querySelector('table');
   ok(!ch.tableBox.hidden && !!tb, 'the table is shown under the chart');
   const heads = tb.querySelectorAll('thead th').map(x => x.textContent);
@@ -136,7 +139,9 @@ BL.views.focusp = { title: 'Focus P', enter(el, arg) { el.appendChild(h('h1', { 
   const rows = tb.querySelectorAll('tbody tr').map(r => r.querySelectorAll('td').map(c => c.textContent).join(','));
   const csvRows = ch.csv().trim().split('\n').slice(1);
   ok(rows.length === 4 && rows.join('\n') === csvRows.join('\n'), 'the same rows as the CSV', rows.join(' / '));
+  items = menuItems();
   ok(/Hide the table/.test(items[2].textContent), 'the menu item now hides it');
+  ch.toggleMenu(false);
   ch.hidden.add('Measured'); ch.refreshTable(); ch.refreshTable(); ch.refreshTable();
   ok(ch.tableBox.querySelectorAll('thead th').length === 3, 'a table refresh is not done at once (it is coalesced)');
   await sleep(250);
@@ -145,8 +150,10 @@ BL.views.focusp = { title: 'Focus P', enter(el, arg) { el.appendChild(h('h1', { 
     for (let i = 0; i < 40; i++) ch.set(ch.spec); await sleep(250);
     ok(builds === 1, 'forty set() calls while the table is open rebuild it once', builds); ch.buildTable = rb; }
   ch.hidden.delete('Measured');
-  items[2].click();
+  items = menuItems(); items[2].click();
+  items = menuItems();
   ok(ch.tableBox.hidden && !ch.tableBox.querySelector('table') && /Show the data as a table/.test(items[2].textContent), 'Hide the table removes it');
+  ch.toggleMenu(false);
   ok(ch.csv().split('\n')[0] === 'Depth (cm),Model (%),Measured (%)', 'the CSV is unchanged', ch.csv().split('\n')[0]);
   // different x values per series: long form
   ch.set({ x: { name: 'x', unit: 'cm' }, y: { name: 'y' }, series: [{ name: 'A', pts: [[0, 1], [1, 2]] }, { name: 'B', pts: [[0, 3], [2, 4], [3, 5]] }] });
