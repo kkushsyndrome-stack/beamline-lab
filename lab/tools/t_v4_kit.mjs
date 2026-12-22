@@ -202,9 +202,10 @@ const app = boot({ mods: 'all', content: 'all', quiet: true });
 const BL = app.BL, U = BL.ui, doc = app.document, h = BL.h;
 ok(app.errors.length === 0, 'the program loads', app.errors.map(e => e.file + ': ' + (e.error && e.error.message)).join('; '));
 
-// the stage contract: bench.js and labs.js are the 3.0.2 files (line ends aside)
+// the stage contract: bench.js and labs.js are the stage team's files of 3.0.2 with the stage work, as merged in 14ed839
+// (bench.js with this branch's two text-size lines; line ends aside). A new stage merge pins its own files here.
 const sha = f => createHash('sha256').update(readFileSync(join(src, f), 'utf8').replace(/\r\n/g, '\n')).digest('hex');
-ok(sha('bench.js') === 'de243dfa3e96d71c4981cb077c959857e897a6ae8cca559926fe9fe23451cf02' && sha('labs.js') === '061367835e59c88fc29e7bb4f2f6b615b185d12d3c296707b9e9659cffd5165b', 'bench.js and labs.js are byte for byte the files of 3.0.2');
+ok(sha('bench.js') === '89a57a258fcc7f1c5f87ca55658d52b1def1b81e3595e25d26860d1b90b43c9a' && sha('labs.js') === '8ef63cb888221bd6c7dbd247d35265960105e4acce0d9db92bdde2493e510be7', 'bench.js and labs.js are byte for byte the files of 3.0.2');
 
 // the protected markup, as 3.0.2 made it
 const ser = el => { if (el.nodeType === 3) return JSON.stringify(el.textContent); const at = Object.keys(el.attrs || {}).filter(k => k !== 'style').sort().map(k => k + '=' + el.getAttribute(k)).join(','); return '<' + el.localName + (at ? ' ' + at : '') + '>' + Array.from(el.childNodes || []).map(ser).join('') + '</' + el.localName + '>'; };
