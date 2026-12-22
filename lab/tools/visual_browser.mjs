@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
+import { findBrowser } from './browser.mjs';
 import { createHash } from 'node:crypto';
 
 const [phase, task, seconds = '30', repeats = '3'] = process.argv.slice(2);
@@ -20,7 +21,7 @@ mkdirSync(out, {recursive:true});
 const file = before ? join(out, 'baseline.html') : resolve('Beamline-Lab-desktop.html');
 const info = { phase, task, fileHash: createHash('sha256').update(readFileSync(file)).digest('hex'),
   seed:9, started:new Date().toISOString(), runs:[] };
-const exe = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync);
+const exe = findBrowser();
 assert(exe, 'Chrome or Edge required');
 const profile = mkdtempSync(join(tmpdir(), 'bl-visual-'));
 const chrome = spawn(exe, ['--headless=new','--no-first-run','--no-default-browser-check','--disable-background-networking',
