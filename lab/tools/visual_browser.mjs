@@ -1,6 +1,8 @@
 // Offline browser QA, using the project's calm_shots.mjs Chrome DevTools pattern.
 // From lab: node tools/visual_browser.mjs before|after shots|timing [seconds=30] [repeats=3]
 // Keep local/visual-v2/baseline.html from the unmodified build. Never use the user's profile.
+// Timing options by environment: BL_VIEW=1920x1080 (or 1440x900), BL_NOGL=1 for the Canvas 2D fallback,
+// BL_SCENES=shower,orbits,ere, BL_TAG=name (suffix of the JSON record).
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync, existsSync, rmSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -12,6 +14,8 @@ import { createHash } from 'node:crypto';
 const [phase, task, seconds = '30', repeats = '3'] = process.argv.slice(2);
 assert(['before','after'].includes(phase) && ['shots','timing'].includes(task));
 const out = resolve('local/visual-v2'), before = phase === 'before';
+const [viewW, viewH] = (process.env.BL_VIEW || '1920x1080').split('x').map(Number), forceNoGL = process.env.BL_NOGL === '1';
+const tag = process.env.BL_TAG ? '-' + process.env.BL_TAG : '';
 mkdirSync(out, {recursive:true});
 const file = before ? join(out, 'baseline.html') : resolve('Beamline-Lab-desktop.html');
 const info = { phase, task, fileHash: createHash('sha256').update(readFileSync(file)).digest('hex'),
@@ -44,7 +48,7 @@ async function waitFor(expression) {
 function record(row) {
   console.log(JSON.stringify(row));
   info.runs.push(row);
-  writeFileSync(join(out,phase+'-'+task+'.json'), JSON.stringify({...info,errors},null,2));
+  writeFileSync(join(out,phase+'-'+task+tag+'.json'), JSON.stringify({...info,errors},null,2));
 }
 async function setup(scene, w, h, noGL=false, reduce=false) {
   await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:w<600});
@@ -79,7 +83,7 @@ async function setup(scene, w, h, noGL=false, reduce=false) {
   return data;
 }
 async function timing(scene, pass) {
-  const data=await setup(scene,1920,1080);
+  const data=await setup(scene,viewW,viewH,forceNoGL);
   const result=await invoke(async (duration,replay) => {
     const b=BL.bench, W=b.W;
     const play=document.getElementById('ve-play');
@@ -121,8 +125,8 @@ async function timing(scene, pass) {
       stage:[...document.querySelectorAll('#ve-lines:not([hidden]),#ve-fallback:not([hidden])')].map(c=>[c.width,c.height]),
       longFrames:intervals.filter(x=>x>25).length,finalHistories:W.nPrim};
   },Number(seconds)*1000,!before);
-  record({scene,pass,...data,...result});
-  if(!before) assert(result.replayDraw?.n>0 && result.backend==='WebGL 2','Active hardware replay required');
+  record({scene,pass,view:viewW+'x'+viewH,nogl:forceNoGL,...data,...result});
+  if(!before) assert(result.replayDraw?.n>0 && result.backend===(forceNoGL?'Canvas 2D':'WebGL 2'),'Replay on the requested back end required, got '+result.backend);
 }
 async function shot(name) {
   const png=await send('Page.captureScreenshot',{format:'png'});
@@ -228,7 +232,7 @@ try {
   info.gpu=await evaluate("(()=>{const g=document.createElement('canvas').getContext('webgl2');const x=g?.getExtension('WEBGL_debug_renderer_info');return x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):'Unavailable';})()");
   console.log(info.browser,info.gpu);
   if(task==='timing') {
-    for(const scene of ['shower','orbits']) for(let pass=1;pass<=Number(repeats);pass++) await timing(scene,pass);
+    for(const scene of (process.env.BL_SCENES||'shower,orbits,ere').split(',')) for(let pass=1;pass<=Number(repeats);pass++) await timing(scene,pass);
   } else await screenshots();
   assert.deepEqual(errors,[]);
 } finally {
