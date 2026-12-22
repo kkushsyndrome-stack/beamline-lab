@@ -596,7 +596,8 @@
     const raw = (location.hash || '').replace(/^#/, '');
     if (!raw) return { name: 'home', arg: '' };
     const m = raw.match(/^([a-z]+)(?:-([a-z0-9-]+))?$/);
-    if (!m || !BL.views[m[1]]) return { name: 'lost', arg: '', asked: raw };
+    // the lost page reads the address as typed: escapes are decoded (#Water%20tank asks for "Water tank")
+    if (!m || !BL.views[m[1]]) { let asked = raw; try { asked = decodeURIComponent(raw); } catch (e) { /* a broken escape stays as it is */ } return { name: 'lost', arg: '', asked: asked }; }
     return { name: m[1], arg: m[2] || '' };
   }
 

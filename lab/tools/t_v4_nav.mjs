@@ -305,6 +305,10 @@ const DAY = 86400000, NOW = Date.now();
   app.visit('nosuchpage');
   ok(BL.route().name === 'lost' && /Page not found/.test(app.text('#view h1')) && $$('#lost-list li a').length === 5 && $$('#lost-list li a').every(a => BL.views[a.getAttribute('href').slice(1).split('-')[0]]), '#nosuchpage shows the lost view with five matches that open');
   ok(BL.sections(null, true).length === 43 && !BL.sections(null, true).some(s => s.id === 'lost' || s.id === 'labs'), 'lost and labs are views without a section (43 stay 43)');
+  { // an address with escapes is read as typed: #Water%20tank asks for "Water tank"
+    app.visit('Water%20tank'); const lead = app.text('.lost-lead'), srch = $('#lost-search') ? $('#lost-search').textContent : '', near = $$('#lost-list a').map(a => a.getAttribute('href'));
+    ok(BL.route().name === 'lost' && lead.indexOf('#Water tank') >= 0 && /Water tank/.test(srch) && !/%20/.test(lead + srch) && near.indexOf('#tank') >= 0, 'the lost page decodes escapes: #Water%20tank searches for "Water tank" and finds the water tank', { lead, srch, near }); }
+  app.visit('nosuchpage');
   const lostNames = $$('#lost-list .lost-name').map(e => e.textContent.toLowerCase());
   ok(!!$('#lost-search') && /nosuchpage/.test($('#lost-search').textContent) && new Set(lostNames).size === lostNames.length, 'the lost page offers a search for the asked words, and its five matches have five different names', lostNames.join(' | '));
   app.visit('syllabus');
