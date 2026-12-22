@@ -187,7 +187,7 @@ function callListeners(map, node, ev) {
   const list = map[ev.type]; if (!list) return;
   for (const l of list.slice()) { if (ev._stopNow) break; ev.currentTarget = node; if (typeof l.fn === 'function') l.fn.call(node, ev); else if (l.fn && l.fn.handleEvent) l.fn.handleEvent(ev); if (l.once) { const i = list.indexOf(l); if (i >= 0) list.splice(i, 1); } }
 }
-const addL = (map, t, fn, o) => { if (!fn) return; (map[t] = map[t] || []).push({ fn, once: !!(o && o.once) }); };
+const addL = (map, t, fn, o) => { if (!fn) return; (map[t] = map[t] || []).push({ fn, once: !!(o && o.once), capture: o === true || !!(o && o.capture) }); };
 const remL = (map, t, fn) => { const l = map[t]; if (!l) return; const i = l.findIndex(x => x.fn === fn); if (i >= 0) l.splice(i, 1); };
 
 class FElement extends FNode {
@@ -241,6 +241,8 @@ class FElement extends FNode {
   removeEventListener(t, fn) { remL(this.listeners, t, fn); }
   dispatchEvent(ev) {
     if (!ev.target) ev.target = this;
+    // an event that does not bubble (close, toggle, focus) still reaches a capturing listener on the document first, as in a browser
+    if (ev.bubbles === false && this.isConnected && docListeners[ev.type]) callListeners({ [ev.type]: docListeners[ev.type].filter(l => l.capture) }, G.document, ev);
     const outer = G.event; G.event = ev;                  // window.event: the event being dispatched, as in a browser
     try {
       for (let n = this; n && n.nodeType === 1; n = n.parentNode) { callListeners(n.listeners, n, ev); const on = n['on' + ev.type]; if (typeof on === 'function') on.call(n, ev); if (ev._stop || ev.bubbles === false) return !ev.defaultPrevented; }

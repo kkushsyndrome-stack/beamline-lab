@@ -391,9 +391,11 @@
         BL.store.set('lab', Object.assign({}, st, { scene: sc.id, variants: Object.assign({}, st.variants || {}, { [sc.id]: eff.variant }) }));
         tiles();
       }
+      let releaseReplay = null;
+      cleanup = [() => { try { if (releaseReplay) releaseReplay(); } catch (e) { console.warn('History replay did not release cleanly', e); } offDone(); for (const f of offSteps) f(); for (const f of offT) f(); if (offSrc) offSrc(); if (offBuild) offBuild(); if (offInstr) offInstr(); bench.unmount(); }];
       load(vkey);
+      releaseReplay = BL.visual && BL.visual.benchReplay ? BL.visual.benchReplay(bench) : null;
       offSrc = BL.sourcePanel(bench, srcG.body); offBuild = BL.buildPanel(bench, buildG.body, shapeG.body);
-      cleanup = [() => { offDone(); for (const f of offSteps) f(); for (const f of offT) f(); if (offSrc) offSrc(); if (offBuild) offBuild(); if (offInstr) offInstr(); bench.unmount(); }];
     },
     leave() { for (const f of cleanup) f(); cleanup = []; },
   };

@@ -101,17 +101,74 @@
   };
 
 
+  // restLoop(fn, { host, busy }): the frame loop of the bench, shaped like the stage kit's loop call that replaces it at the merge.
+  // It calls fn(ts, { draw, still, fresh }) and returns { wake(force), off(), id(), quiet() }.
+  //   Quiet means the canvas is out of view, the tab is hidden, motion is paused (or reduced), or a modal dialog that does not
+  //   hold the canvas is open. While busy() is true fn is called every frame, with draw false when quiet (and no frame at all
+  //   while the tab is hidden). While busy() is false fn is called every frame when not quiet; when quiet it is called once
+  //   with draw true (still: the one still frame) and the loop rests, asking for no frames, until a cause ends (back in view,
+  //   the tab shown, motion on, the dialog closed) or wake() is called. wake(true) makes the next call draw even when quiet,
+  //   for a person's own action. fresh is true when the picture may be out of date (frames were skipped, or this is the still frame).
+  function restLoop(fn, o) {
+    const host = o.host, busy = o.busy, ui = BL.ui;
+    let id = 0, inView = true, dead = false, inFn = false, again = false, skipped = false, force = false, io = null;
+    const covered = () => { const ds = document.querySelectorAll('dialog'); for (let i = 0; i < ds.length; i++) if (ds[i].open && !ds[i].contains(host)) return true; return false; };
+    const quiet = () => !inView || !!document.hidden || !!(ui.motionPaused && ui.motionPaused()) || covered();
+    const frame = ts => {
+      id = 0;
+      if (dead) return;
+      const run = !!busy();
+      if (run && document.hidden) return;               // a run rests while the tab is hidden; visibilitychange wakes it
+      const q = quiet(), still = !run && q, draw = still || !q || force, fresh = draw && (skipped || still);
+      force = false; skipped = !draw;
+      inFn = true; again = false;
+      try { fn(ts, { draw: draw, still: still, fresh: fresh }); } catch (e) { console.error(e); }
+      inFn = false;
+      if (dead) return;
+      if (run || !q || again) id = requestAnimationFrame(frame);
+    };
+    const wake = f => {
+      if (dead) return;
+      if (f) force = true;
+      if (inFn) { again = true; return; }
+      if (!id) id = requestAnimationFrame(frame);
+    };
+    const onVis = () => wake(), onClose = () => wake(), onSize = () => wake(true);
+    const offMotion = ui.onMotion ? ui.onMotion(() => wake()) : null;
+    document.addEventListener('visibilitychange', onVis);
+    document.addEventListener('close', onClose, true);   // close does not bubble
+    window.addEventListener('resize', onSize);
+    if (typeof IntersectionObserver === 'function') {
+      try { io = new IntersectionObserver(es => { const e = es[es.length - 1]; if (!e) return; const was = inView; inView = !!e.isIntersecting; if (inView && !was) wake(true); }); io.observe(host); } catch (e) { io = null; }
+    }
+    id = requestAnimationFrame(frame);
+    return {
+      wake: wake, quiet: quiet, id: () => id,
+      off: () => {
+        dead = true; if (id) cancelAnimationFrame(id); id = 0;
+        document.removeEventListener('visibilitychange', onVis); document.removeEventListener('close', onClose, true); window.removeEventListener('resize', onSize);
+        if (offMotion) offMotion(); if (io) io.disconnect();
+      }
+    };
+  }
+
   class Bench {
+    // A change that needs a draw (needDraw) or an edit to apply (changed) wakes the resting loop; a person's own action draws even when it rests.
+    get needDraw() { return this._nd; } set needDraw(v) { this._nd = v; if (v && this.rest) this.rest.wake(true); }
+    get changed() { return this._ch; } set changed(v) { this._ch = v; if (v && this.rest) this.rest.wake(true); }
+    get raf() { return this.rest ? this.rest.id() : 0; }
     constructor() {
       this.W = null; this.scene = null; this.subs = {};
       this.tool = { kind: 'mat', key: 'water' }; this.shape = 'brush'; this.brush = 3; this.mirror = false; this.fieldB = 1; this.fieldSign = 1;
       this.show = { tracks: true, dose: true, field: true, iso: false, lin: false, live: !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) };
       this.running = false; this.beams = []; this.src = null; this.undo = []; this.redo = []; this.drag = null; this.hover = null;
-      this.changed = false; this.dirty = true; this.lastDose = 0; this.lastEmit = 0; this.k = 1; this.raf = 0; this.mounted = false;
-      this.needDraw = true; this.trAlive = 0; this.stat = null;
+      this.dirty = true; this.lastDose = 0; this.lastEmit = 0; this.k = 1; this.mounted = false; this.rest = null; this._nd = true; this._ch = false;
+      this.trAlive = 0; this.stat = null;
       this.segs = { '0': [], '-1': [], '1': [], '2': [] };
-      this.addSeg = (q, x0, y0, x1, y1) => { this.segs[q].push(x0, y0, x1, y1); };
-      this.loop = ts => { this.tick(ts); if (this.mounted) this.raf = requestAnimationFrame(this.loop); };
+      this.addSeg = (q, x0, y0, x1, y1) => {
+        this.segs[q].push(x0, y0, x1, y1);
+        if (this.historyRecorder) this.historyRecorder.record(this.W.nPrim, q, x0, y0, x1, y1);
+      };
     }
     on(ev, fn) { (this.subs[ev] = this.subs[ev] || new Set()).add(fn); return () => this.subs[ev].delete(fn); }
     emit(ev, a) { const s = this.subs[ev]; if (s) for (const f of Array.from(s)) f(a); }
@@ -164,7 +221,7 @@
       this.syncToggles();
       if (this.W) { this.makeLayers(); this.fitWorld(); }
       this.syncTouch(); this.needDraw = true;
-      this.raf = requestAnimationFrame(this.loop);
+      this.rest = restLoop((ts, o) => this.frame(ts, o), { host: this.canvas, busy: () => this.running });
       if (BL.ui.animates) BL.ui.animates();
       if (this.offMotion) this.offMotion();
       this.offMotion = BL.ui.onMotion ? BL.ui.onMotion(() => { this.needDraw = true; }) : null;
@@ -174,7 +231,7 @@
       this.stop();
       this.mounted = false;
       if (this.releaseInspector) { this.releaseInspector(); this.releaseInspector = null; }
-      cancelAnimationFrame(this.raf);
+      if (this.rest) { this.rest.off(); this.rest = null; }
       if (this.sk) { this.sk.destroy(); this.sk = null; }
       if (this.tbItems) for (const n of this.tbItems) if (n.parentNode) n.parentNode.removeChild(n);
       this.tbItems = null;
@@ -318,24 +375,27 @@
       this.lamp.lastChild.textContent = this.running ? 'Beam on' : 'Beam off';
       this.btnRun.setLabel(this.running ? 'Stop' : 'Run');
       try { const old = this.btnRun.querySelector('svg'); if (old) { const ic = BL.ui.icon(this.running ? 'stop' : 'play', { size: 18 }); old.parentNode.replaceChild(ic, old); } } catch (e) { /* the label says it */ }
-      this.needDraw = true;
+      if (this.running && this.rest) this.rest.wake(); else this.needDraw = true;   // a run draws at its end only when the picture is not being watched
     }
 
-    tick(ts) {
+    // One frame of the loop: o.draw false is the computation alone; o.fresh asks for the picture to be redrawn.
+    frame(ts, o) { if (o && o.fresh) this._nd = true; this.tick(ts, o); }
+    tick(ts, o) {
+      const draw = !o || o.draw !== false;
       const W = this.W;
       if (!W || !this.root || !this.sk) return;
       let moved = false;
-      this.fadeTracks();
+      if (draw) this.fadeTracks();
       if (this.changed && !this.drag) this.worldChanged(); else if (this.changed) { this.matDirty = this.fieldDirty = true; moved = true; }
       if (this.running) { BL.sim.frame(); this.dirty = true; moved = true; }
-      else if (this.show.live && !this.changed && this.beams.length && !document.hidden && !(BL.ui.motionPaused && BL.ui.motionPaused())) {       // the live trickle starts by itself, so it stands still when motion is paused
+      else if (draw && this.show.live && !this.changed && this.beams.length && !document.hidden && !(BL.ui.motionPaused && BL.ui.motionPaused()) && !(this.rest && this.rest.quiet())) {       // the live trickle starts by itself, so it stands still when motion is paused
         W.trace = this.show.tracks ? this.addSeg : null;
         const t0 = performance.now();
         let n = 0;
         do { B.run(W, this.beams, 2); n += 2; } while (n < 24 && performance.now() - t0 < 4);
         W.trace = null; this.dirty = true; moved = true;
       }
-      if (this.drawSegs()) moved = true;
+      if (draw) { if (this.drawSegs()) moved = true; } else for (const q in this.segs) this.segs[q].length = 0;   // nothing is drawn, so no tracks are kept
       if (this.dirty && ts - this.lastDose > 220) {
         this.renderDose(); this.lastDose = ts; this.dirty = false; moved = true;
         this.nOut.textContent = fmt.int(W.nPrim);
@@ -345,7 +405,9 @@
         this.statTick();
         this.emit('update');
       }
-      if (moved || this.needDraw || this.trAlive > 0) { this.needDraw = false; this.sk.drawNow(); }
+      // A modal replay fully covers the stage. Keep every tally and layer current,
+      // and composite the bench again when the viewer closes.
+      if (draw && !this.replayOpen && (moved || this._nd || this.trAlive > 0)) { this._nd = false; this.sk.drawNow(); }
     }
 
     // ---------- pictures ----------
@@ -551,7 +613,17 @@
       if (this.show.dose) { c.imageSmoothingEnabled = true; c.drawImage(this.dcan, p0[0], p0[1], rw, rh); }
       if (this.show.field) {
         c.imageSmoothingEnabled = false; c.drawImage(this.fcan, p0[0], p0[1], rw, rh);
-        if (this.fieldSyms && this.fieldSyms.length) {
+        let glyphs = false;
+        if (BL.visualField && BL.visualField.version === 1) {
+          // One glyph style for the bench and the replay (BL.visualField), through the stage's own mapping. A fault in it
+          // must not stop the bench: the old glyphs are drawn instead and the clip stays balanced.
+          c.save();
+          try {
+            BL.visualField.draw(c, W, { width: st.w, height: st.h, scale: PX, ox: p0[0], oy: p0[1], x: v => st.toScreen(v, 0)[0], y: v => st.toScreen(0, v)[1] });
+            glyphs = true;
+          } catch (e) { glyphs = false; } finally { c.restore(); }
+        }
+        if (!glyphs && this.fieldSyms && this.fieldSyms.length) {
           c.lineWidth = 1.2;
           for (const s of this.fieldSyms) {
             const x = p0[0] + s[0] * cell, y = p0[1] + s[1] * cell, b = s[2];

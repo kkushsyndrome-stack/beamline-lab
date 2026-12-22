@@ -346,3 +346,7 @@ The Node tests have no WebGL, so the pictures and the colour are checked in a re
 - `tools/browser.mjs` drives the browser over the DevTools protocol with Node's built-ins (no package). Its commands are `shot`, `frames`, `errors` and `probe`; its functions (`launch`, `openView`, `waitView`, `canvasPixels`, `frameTimes`) and the steps that reach each of the six views (`VIEWS`; an entry's `vi` is the view's place in `BL.gl.views`, 1 for the scanner room) are described in its header.
 - `tools/feature_probe.html` opens from disk and lists what the browser offers for the graphics (WebGL 2, float colour buffers, multisampling, the timer query, recording); `node tools/browser.mjs probe` prints it.
 - Frame times: `node tools/browser.mjs frames <view>`, or `?fps` in the address for the kit's own meter (`view.stats()`). The before and after figures of the upgrade are in `briefs/graphics_baseline/`.
+
+### Planned optional tool: an offline geometry check
+
+A Blender-side script that reads a chamber mesh and independently checks its bounds and volume against the tank model is planned as an optional offline development tool. It would live outside the build and the test runner (`lab/tools/visual_blender/`) and be added only together with the asset it checks, the generator that makes the asset, and a README that records where both came from. None of that is committed yet, so the tool is not part of the program.
