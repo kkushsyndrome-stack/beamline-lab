@@ -56,5 +56,19 @@ try {
     ok(errs.length === 0, label + ': no errors', errs.join(' | '));
   }
 } finally { await S.close(); }
+// A 320 px wide screen: the viewer does not overflow sideways and every visible control is at least 30 px high.
+const N = await B.launch({ width: 320, height: 640, dpr: 1 });
+try {
+  await N.open(page, 'bench-orbits');
+  await N.waitFor('!!(window.BL && BL.started && BL.bench && BL.bench.scene && BL.bench.scene.id === "orbits" && BL.bench.sk && BL.bench.sk.w)', 30000);
+  const r = await N.eval(`(async () => { const b = BL.bench; b.show.live = false; cancelAnimationFrame(b.raf); b.clearTallies(); BL.B.seed(9);
+    const W = b.W; for (let i = 0; i < 8; i += 2) { W.trace = b.addSeg; BL.B.run(W, b.beams, 2); W.trace = null; }
+    b.tick(performance.now() + 300); document.getElementById('bench-replay').click(); await new Promise(r => setTimeout(r, 800));
+    const body = document.querySelector('#ve-replay .ui-modal-body');
+    const small = [...document.querySelectorAll('#ve-replay button,#ve-replay select')].filter(e => e.getClientRects().length && e.getBoundingClientRect().height < 30).map(e => e.id);
+    return { over: body.scrollWidth - body.clientWidth, small }; })()`);
+  ok(r.over <= 1, '320 px: the viewer does not overflow sideways (' + r.over + ' px)');
+  ok(r.small.length === 0, '320 px: every visible control is at least 30 px high', r.small.join(','));
+} finally { await N.close(); }
 console.log('browser checks: ' + (n - fails) + ' of ' + n + ' passed');
 process.exit(fails ? 1 : 0);
