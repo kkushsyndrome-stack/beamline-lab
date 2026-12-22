@@ -1,12 +1,57 @@
 # Visual Engine 2.0: timing against the contract's acceptance section (22 Dec 2026)
 
-Candidate: branch `stage-v2`, source commit `62d2b45` (the tool commit `db6af3b` only adds a mode switch to the measuring script; the bench glyph commit `ae7237e` came after this run and is covered by its own paired draw-cost check at the end). Baseline: the unmodified release 3.0.2 (`ee1bd53`) built from a clean export, the bench without the replay.
+## Re-timing of the tip (main-thread work per frame)
 
-Method, as the contract asks: the same GPU, seed 9 and paired workload (two real main-thread histories per animation callback, tracks on, no workers, no screenshots); 2.5 s warm-up then 30 s measured; each run in a fresh browser process and profile (isolated); three runs per cell, baseline and candidate alternating. Scenes: shower in lead (24 histories recorded), orbits in vacuum, electron return (1.5 T variant, 96 histories). Viewports 1440 x 900 and 1920 x 1080 at device scale 1, on WebGL 2 and on the Canvas 2D fallback (`?nogl`). The candidate runs have the replay open and playing, at the default Educational mode, High quality. Tool: `lab/tools/visual_browser.mjs` (headless Chrome 159, NVIDIA GeForce RTX 4060 Ti through ANGLE/Direct3D 11, a 144 Hz display clock). The raw per-run JSON files are not committed (they live in the ignored `lab/local/visual-v2/`); the table below is their complete summary.
+Builds. Baseline: release 3.0.2 (`ee1bd53`) built from a clean export, the bench without the replay (page sha256 `1da3e899f1fea27d1415f448614f82d77cd86bf16ea09372b84b8acda2ee839a`). Candidate: branch `stage-v2` at `96ff8bb` (page sha256 `27df4927ed62c850b5bf31a2d6e6eabaeb1b35581a04c31ffd8ec4ba7fe6e13d`), measured with the replay closed (the recorder hook and the new field glyphs only) and with it open and playing. Browser: Edge 159 headless, shared `findBrowser()`; hardware GPU NVIDIA GeForce RTX 4060 Ti through ANGLE/Direct3D 11, a 144 Hz display clock; the other condition uses SwiftShader software GL.
 
-Reading the numbers. The medians of three runs are given in each cell, with the three values. "Interval" is the browser's animation-callback interval. "Draw" is the synchronous time to submit one frame in the page's own code: the bench's picture for the baseline, the replay's drawing for the candidate (the bench picture is not drawn while the replay covers it). GPU completion time is not measured. The headless browser holds the interval at the 144 Hz refresh (6.9 ms) whenever the frame fits, so an interval that does not move shows headroom, and the draw cost is the number that can show cost.
+Method. 3 scenes (shower in lead, orbits in vacuum, electron return 1.5 T), 1440 x 900 at device scale 1, two conditions (CPU throttled 4x with the hardware GPU; SwiftShader unthrottled), three isolated runs of 30 s per cell (a fresh browser process each), three builds alternating in a rotating order: 54 runs. Each run: 2.5 s warm-up, then the browser's own `Performance.getMetrics` (`TaskDuration`, `ScriptDuration`) read before and after the 30 s window and divided by the number of animation frames in it. Paired workload as before (two real histories per frame, tracks on, no workers, seed 9). "Frames that draw" counts frames in which the bench picture (baseline, replay closed) or the replay drawing (replay open) was produced. At the start of each run the number of node and browser processes using more than 5 % of a CPU was recorded: it was 0 to 5 (other sessions share this machine), so the cells are indicative and each carries its three values. Software GL runs on the GPU process, so its task time is the main thread only. Scripts: `run_timing_matrix.sh` and `aggregate_timing.mjs` in this folder; raw JSON is in the ignored `lab/local/visual-v2/`.
 
-## Results
+### Results
+
+| Condition | Scene | Build | Runs | Task ms per frame (3 runs; median) | Script ms per frame (median) | Frames in 30 s (median) | Frames that draw (median) | Interval p95 ms (median) | Draw median / p95 ms | Busy processes at start |
+|---|---|---|---|---|---|---|---|---|---|---|
+| CPU 4x slower, hardware GPU | shower | Baseline (release, no replay) | 3 | 13.55, 13.36, 13.39 (13.39) | 11.99 | 2227 | 2227 | 20.9 | 1.4 / 4.3 | 1, 2, 2 |
+| CPU 4x slower, hardware GPU | shower | Candidate, replay closed | 3 | 13.47, 13.55, 13.36 (13.47) | 12.06 | 2215 | 2215 | 20.9 | 1.5 / 4.4 | 3, 1, 0 |
+| CPU 4x slower, hardware GPU | shower | Candidate, replay open | 3 | 17.00, 16.84, 17.14 (17.00) | 11.18 | 1747 | 1748 | 27.7 | 0.4 / 0.7 | 4, 2, 4 |
+| CPU 4x slower, hardware GPU | orbits | Baseline (release, no replay) | 3 | 6.50, 6.51, 6.56 (6.51) | 4.71 | 4234 | 4234 | 7.1 | 2.7 / 4.1 | 4, 4, 0 |
+| CPU 4x slower, hardware GPU | orbits | Candidate, replay closed | 3 | 4.38, 4.39, 4.42 (4.39) | 3.23 | 4307 | 4307 | 7.0 | 1.2 / 2.0 | 2, 2, 1 |
+| CPU 4x slower, hardware GPU | orbits | Candidate, replay open | 3 | 6.96, 7.10, 7.05 (7.05) | 2.41 | 4051 | 3391 | 13.8 | 0.4 / 0.7 | 3, 2, 3 |
+| CPU 4x slower, hardware GPU | ere | Baseline (release, no replay) | 3 | 6.50, 6.49, 6.37 (6.49) | 4.34 | 3982 | 3982 | 7.1 | 3.1 / 4.2 | 1, 1, 0 |
+| CPU 4x slower, hardware GPU | ere | Candidate, replay closed | 3 | 4.13, 4.11, 4.12 (4.12) | 2.72 | 4028 | 4028 | 7.1 | 1.4 / 2.3 | 5, 1, 4 |
+| CPU 4x slower, hardware GPU | ere | Candidate, replay open | 3 | 2.50, 2.49, 2.50 (2.50) | 1.23 | 4043 | 347 | 7.1 | 0.5 / 0.7 | 3, 1, 1 |
+| SwiftShader | shower | Baseline (release, no replay) | 3 | 6.13, 6.09, 6.03 (6.09) | 4.77 | 202 | 202 | 222.2 | 0.7 / 1.5 | 3, 2, 3 |
+| SwiftShader | shower | Candidate, replay closed | 3 | 5.94, 5.91, 5.99 (5.94) | 4.75 | 203 | 203 | 215.3 | 0.7 / 1.5 | 2, 2, 2 |
+| SwiftShader | shower | Candidate, replay open | 3 | 7.35, 7.30, 7.42 (7.35) | 5.14 | 230 | 231 | 194.5 | 0.2 / 0.3 | 2, 3, 3 |
+| SwiftShader | orbits | Baseline (release, no replay) | 3 | 4.00, 3.89, 3.94 (3.94) | 2.42 | 224 | 224 | 139.0 | 1.8 / 3.0 | 2, 2, 4 |
+| SwiftShader | orbits | Candidate, replay closed | 3 | 2.64, 2.64, 2.60 (2.64) | 1.39 | 311 | 311 | 104.2 | 0.5 / 1.4 | 2, 3, 3 |
+| SwiftShader | orbits | Candidate, replay open | 3 | 4.05, 4.02, 4.07 (4.05) | 1.29 | 442 | 440 | 76.5 | 0.2 / 0.3 | 2, 2, 3 |
+| SwiftShader | ere | Baseline (release, no replay) | 3 | 4.46, 4.46, 4.43 (4.46) | 2.70 | 300 | 300 | 111.1 | 1.3 / 3.2 | 1, 2, 0 |
+| SwiftShader | ere | Candidate, replay closed | 3 | 2.92, 3.02, 2.93 (2.93) | 1.55 | 491 | 491 | 69.5 | 0.5 / 0.7 | 3, 3, 1 |
+| SwiftShader | ere | Candidate, replay open | 3 | 0.91, 0.90, 0.93 (0.91) | 0.40 | 2479 | 348 | 41.7 | 0.1 / 0.2 | 2, 2, 3 |
+
+| Condition | Scene | Baseline task ms/frame | Candidate closed (change) | Candidate open (change) | Baseline p95 ms | Closed p95 ms | Open p95 ms |
+|---|---|---|---|---|---|---|---|
+| CPU 4x slower | shower | 13.39 | 13.47 (0.6 %) | 17.00 (26.9 %) | 20.9 | 20.9 | 27.7 |
+| CPU 4x slower | orbits | 6.51 | 4.39 (-32.6 %) | 7.05 (8.4 %) | 7.1 | 7.0 | 13.8 |
+| CPU 4x slower | ere | 6.49 | 4.12 (-36.6 %) | 2.50 (-61.5 %) | 7.1 | 7.1 | 7.1 |
+| SwiftShader | shower | 6.09 | 5.94 (-2.5 %) | 7.35 (20.6 %) | 222.2 | 215.3 | 194.5 |
+| SwiftShader | orbits | 3.94 | 2.64 (-33.1 %) | 4.05 (2.6 %) | 139.0 | 104.2 | 76.5 |
+| SwiftShader | ere | 4.46 | 2.93 (-34.2 %) | 0.91 (-79.6 %) | 111.1 | 69.5 | 41.7 |
+
+
+(Task time is the browser main thread per frame, in ms. The change columns are against the baseline. Under SwiftShader the interval is dominated by software rendering and is not a main-thread measure; the task time is.)
+
+### Judgement against the contract
+
+What the method supports:
+
+- The contract's limit is a p95 regression of at most 10 % with no dropped selected-history samples. With the **replay closed** the candidate does less work per frame than the baseline in both orbits and electron return (the field glyphs are cheaper) and the same in the shower; its p95 interval equals the baseline's. That meets the limit.
+- With the **replay open**, at 4x CPU slowdown the shower costs 17.0 ms of main-thread work per frame against 13.4 ms (+27 %) and its p95 interval is 27.7 ms against 20.9 ms (+33 %); orbits costs +8 % work and its p95 interval is 13.8 ms against 7.1 ms. **These miss the 10 % ceiling.** The breakdown of the open shower run shows script time unchanged or lower and layout plus style rising from about 0.2 to 1.7 ms per frame: the cost is the viewer's page layout (readouts, marker, scrubber), not its drawing, whose JavaScript cost is 0.4 ms median. Writing text only when it changes and containing the panels were tried and did not reduce it, so they were not kept. Electron return meets the limit (work and interval below the baseline), but its replay drew on only about 8 % of frames, because playback of that short history ends quickly.
+- Under SwiftShader the open replay costs +21 % (shower) and +3 % (orbits) main-thread work and its interval is lower than the baseline's in all three scenes; the shower task rise is above 10 % in work but the p95 interval does not rise.
+- Dropped selected-history samples: none by construction (every recorded segment of the selected history is retained at every quality and mode; tests `t_visual_replay`, `t_visual_run`).
+- Not measured: GPU completion time on the hardware GPU, other GPUs and displays, Chrome (this run used Edge), and arbitrary workloads. A viewer that costs 1.7 ms of layout per frame on a machine 4x slower than this one is a fault to fix before release; nothing here weakens the limit.
+
+## Earlier run: frame intervals at the 144 Hz cap (superseded)
 
 | View | Back end | Scene | Build | Runs | Interval median ms | Interval p95 ms (3 runs; median) | FPS (median) | Frames over 25 ms | Bench draw median / p95 ms | Replay draw median / p95 ms |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -64,13 +109,9 @@ Cinematic mode (soft halo; `shadowBlur` on the Canvas 2D fallback) at 1920 x 108
 | 1920x1080 | WebGL 2 orbits | 6.9, 6.9, 6.9 | 7.1, 7.1, 7.1 (7.1) | 0, 0, 0 | 0.1 / 0.2 |
 | 1920x1080 | WebGL 2 shower | 6.9, 6.9, 6.9 | 7.1, 7.1, 7 (7.1) | 1, 0, 0 | 0.1 / 0.2 |
 
-## Judgement against the contract
+### What the earlier run does and does not show
 
-- Contract limit: a p95 regression of at most 10 % against the paired baseline, and no dropped selected-history samples. In all 12 cells (3 scenes x 2 viewports x 2 back ends) the candidate's median p95 interval is within 1.4 % of the baseline (largest rise +1.4 %; one cell is 33 % lower because the baseline had two slow runs). All 12 meet the limit.
-- Cinematic on the Canvas 2D fallback, the case the review singled out, is also at the 144 Hz clock with a replay draw median of 0.2 ms.
-- Dropped samples: none by construction. The viewer keeps every recorded segment of the selected history at every quality and mode (`t_visual_replay`, `t_visual_run`); quality changes the render resolution only.
-- Some runs show isolated slow frames (for example 1920 x 1080 Canvas 2D shower, third run: p95 13.9 ms baseline and 20.6 ms candidate; 1440 x 900 WebGL shower, first candidate run p95 9.3 ms, 28 frames over 25 ms). Slow frames of the same kind occur in the baseline runs (for example 29 over 25 ms for WebGL electron return, first run). With three runs per cell they are not separable from machine noise; they are reported, not excluded.
-- Not measured: GPU completion time, other GPUs, display rates other than 144 Hz, and smoothness under heavier workloads. These limits stand.
+It shows no frame overrun at the 144 Hz display clock on one desktop GPU, with the replay open. It does not show more: the interval cannot rise above the 6.9 ms clock until the work per frame passes about 6 ms, so a 10 % ceiling on the p95 interval is not tested by it, and in the electron return scene the replay drew on only about 8 % of the frames (the history is short and playback ends). The comparison also pairs a replay that covers the bench with a bench that draws its picture. The run is kept for the record; the section above replaces it as the evidence.
 
 ## Bench glyph adapter (optional item), paired draw cost
 
