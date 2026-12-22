@@ -284,7 +284,7 @@
    "title": "Chamber lab",
    "short": "Chamber",
    "kind": "simulator",
-   "blurb": "Test why an ionisation chamber reads dose to water, then run a reference session with a virtual electrometer.",
+   "blurb": "See how a chamber’s charge becomes dose to water, then run a reference session with a virtual electrometer.",
    "keywords": [
     "ionisation chamber",
     "fano",
