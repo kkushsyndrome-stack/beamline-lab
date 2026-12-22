@@ -11,7 +11,8 @@ if (app.errors.length) { console.log(app.errors); process.exit(1); }
 const BL = app.BL, A = BL.about, G = globalThis;
 const txt = () => app.text('#view');
 // The saved state now carries a version key (_v) and the navigation's visit log (visits, written on every page change since
-// version 4); the comparisons are about the records, so both are left out. The export is checked to carry the log.
+// version 4); the comparisons are about the records, so both are left out. The saved state is checked to carry the log, and the
+// progress file never to carry it (it is handed in); a file made before that rule, with the log in it, still imports.
 const noV = x => (x && typeof x === 'object' && !Array.isArray(x)) ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== '_v' && k !== 'visits')) : x;
 const same = (a, b) => JSON.stringify(noV(a)) === JSON.stringify(noV(b));
 
@@ -144,6 +145,7 @@ const exportText = app.$('#about-export-text').value;
 const env = JSON.parse(exportText);
 check('export file has the marker, format, time and state', env.app === 'beamline-lab' && env.format === 1 && /^\d{4}-\d\d-\d\dT/.test(env.exported) && same(env.state, original) && env.version === '2.0' && env.build === '2026-12-01', 'check ' + env.check);
 check('the saved state carries the visit log of the page change (visits, newest first)', Array.isArray(A.readAll().visits) && A.readAll().visits[0].r === 'about-progress');
+check('the progress file leaves the visit log out (the page shows it as it is saved, and buildExport of any state)', !('visits' in env.state) && !/"visits"/.test(exportText) && !('visits' in A.buildExport({ levels: { l1: 1 }, visits: [{ r: 'tank', t: 1700000000000, d: 60000 }] }, null, { ownData: true, name: true }).state));
 check('download link and copy button exist', !!app.$('#about-export-link') && /^beamline-lab-progress-\d{4}-\d\d-\d\d\.json$/.test(app.$('#about-export-link').getAttribute('download')) && !!app.$('#about-export-copy'));
 let copied = null; Object.defineProperty(G.navigator.clipboard, 'writeText', { value: async s => { copied = s; }, configurable: true });
 app.click('#about-export-copy');
@@ -186,6 +188,20 @@ BL.store.reset();
   app.click('#about-import-file-go'); await app.until(() => !!app.$('#about-import-confirm'), 2000);
   app.click('#about-import-confirm');
   check('import from a file round-trips', same(A.readAll(), original));
+}
+// a progress file made before the visit log was left out: it carries `visits` and a check value over them; it still imports
+{
+  const fnv = s => { let a = 2166136261; for (let i = 0; i < s.length; i++) { a ^= s.charCodeAt(i); a = Math.imul(a, 16777619) >>> 0; } return ('00000000' + a.toString(16)).slice(-8); };
+  const old = JSON.parse(exportText), log = [{ r: 'tank-pdd6', t: 1700000300000, d: 90000 }, { r: 'module-photons', t: 1700000000000, d: 240000 }];
+  old.state.visits = log; old.check = fnv(JSON.stringify(old.state));
+  const oldText = JSON.stringify(old, null, 1);
+  BL.store.reset();
+  check('a file made before the rule (with visits and a check over them) is accepted', A.parseProgress(oldText).ok);
+  app.input('#about-import-text', oldText); app.click('#about-import-text-go'); app.click('#about-import-confirm');
+  check('and imports: the records come back', same(A.readAll(), original) && BL.store.get('levels').l1 === 3);
+  check('and its visit log is kept on this device', JSON.stringify(BL.store.get('visits')) === JSON.stringify(log));
+  app.visit('about-progress');
+  check('a new export after that import still leaves the log out', !('visits' in JSON.parse(app.$('#about-export-text').value).state) && Array.isArray(A.readAll().visits));
 }
 
 console.log('\n--- malformed files are rejected with a clear message ---');

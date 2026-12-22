@@ -161,8 +161,12 @@
   // opts.ownData: true puts the own-data parts into the file (the trainee ticked the box). The file says so in `ownData`.
   // opts.name: true puts the learner name into the file (the trainee ticked "Put my name in the file"); otherwise the key is left out,
   // as own data is, and a blank name is never written.
+  // The navigation's visit log (key `visits`: up to 200 pages, when each was opened and how long it stayed open) is never put into
+  // the file: a progress file is handed in, and the log is a browsing record, not progress. A file made before this rule may carry
+  // it; such a file is still read and imported as it is.
   function buildExport(state, when, opts) {
     const full = state || readAll() || {}, incl = !!(opts && opts.ownData), st = Object.assign({}, incl ? full : withoutOwnData(full));
+    delete st.visits;
     if (has(st, 'learner')) { const nm = nameOf(st); if (opts && opts.name === true && nm) st.learner = { name: nm }; else delete st.learner; }
     return { app: 'beamline-lab', format: FORMAT, exported: (when || new Date()).toISOString(), version: BL.VERSION || 'development', build: BL.BUILD || null, ownData: incl && ownDataIn(full).length > 0, check: hash32(JSON.stringify(st)), state: st };
   }
