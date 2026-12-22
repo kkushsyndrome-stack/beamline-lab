@@ -2,8 +2,9 @@
 // From lab: node tools/visual_browser.mjs before|after shots|timing [seconds=30] [repeats=3]
 // Keep local/visual-v2/baseline.html from the unmodified build. Never use the user's profile.
 // Timing options by environment: BL_VIEW=1920x1080 (or 1440x900), BL_NOGL=1 for the Canvas 2D fallback,
+// BL_SWIFT=1 (software GL, SwiftShader), BL_THROTTLE=4 (CPU throttling rate), BL_REPLAY=closed (the candidate without opening the replay),
 // BL_SCENES=shower,orbits,ere, BL_MODE=cinematic|scientific|educational (replay presentation, default as stored), BL_TAG=name (suffix of the JSON record).
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync, existsSync, rmSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -25,6 +26,7 @@ const exe = findBrowser();
 assert(exe, 'Chrome or Edge required');
 const profile = mkdtempSync(join(tmpdir(), 'bl-visual-'));
 const chrome = spawn(exe, ['--headless=new','--no-first-run','--no-default-browser-check','--disable-background-networking',
+  ...(process.env.BL_SWIFT === '1' ? ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] : []),
   '--remote-debugging-port=0','--user-data-dir='+profile, '--hide-scrollbars', 'about:blank'], {stdio:['ignore','ignore','pipe']});
 let diagnostics='';
 chrome.stderr.on('data', chunk=>{ diagnostics=(diagnostics+chunk).slice(-1500); });
@@ -76,7 +78,7 @@ async function setup(scene, w, h, noGL=false, reduce=false) {
       loadErrors:BL.loadErrors,docWidth:document.documentElement.scrollWidth};
   },scene);
   assert.deepEqual(data.loadErrors,[]);
-  if(!before) {
+  if(!before && process.env.BL_REPLAY!=='closed') {
     await evaluate('document.getElementById("bench-replay").click()');
     await waitFor('!!(document.querySelector("#ve-replay[open]") && document.getElementById("ve-backend")?.textContent)');
     if(process.env.BL_MODE) await evaluate('document.getElementById("ve-'+process.env.BL_MODE+'").click()');
@@ -84,51 +86,77 @@ async function setup(scene, w, h, noGL=false, reduce=false) {
   }
   return data;
 }
+// Busy node and browser processes on this machine when a run starts (other sessions share it). Windows only; null elsewhere.
+function busyProcesses() {
+  if (process.platform !== 'win32') return null;
+  try {
+    const out = execFileSync('powershell.exe', ['-NoProfile','-NonInteractive','-Command',
+      "Get-CimInstance Win32_PerfFormattedData_PerfProc_Process | Where-Object { $_.Name -match '^(node|chrome|msedge)' -and $_.PercentProcessorTime -gt 5 } | Measure-Object | ForEach-Object Count"],
+      {encoding:'utf8', timeout:20000});
+    return Number(out.trim());
+  } catch { return null; }
+}
+const metricsOf = async () => Object.fromEntries((await send('Performance.getMetrics')).metrics.map(m=>[m.name,m.value]));
 async function timing(scene, pass) {
+  const busy=busyProcesses();
+  const throttle=Number(process.env.BL_THROTTLE||1), openReplay=!before && process.env.BL_REPLAY!=='closed';
   const data=await setup(scene,viewW,viewH,forceNoGL);
-  const result=await invoke(async (duration,replay) => {
-    const b=BL.bench, W=b.W;
-    const play=document.getElementById('ve-play');
-    const intervals=[], draw=[], replayDraw=[];
-    const original=b.sk.drawNow;
-    b.sk.drawNow=function(...args) {
-      const t=performance.now();
-      const result=original.apply(this,args);
-      if (measuring) draw.push(performance.now()-t);
-      return result;
+  await send('Performance.enable');
+  if(throttle>1) await send('Emulation.setCPUThrottlingRate',{rate:throttle});
+  // One page-side loop, run twice: a warm-up that is not counted, then the measured window. Browser task and script time
+  // are read between the two, so they cover the measured window only.
+  await invoke(()=>{
+    const b=BL.bench, W=b.W, original=b.sk.drawNow;
+    const st=window.__vt={intervals:[],draw:[],replayDraw:[],measuring:false,frames:0};
+    b.sk.drawNow=function(...args){
+      const t=performance.now(), r=original.apply(this,args);
+      if(st.measuring) st.draw.push(performance.now()-t);
+      return r;
     };
-    let measuring=false, start, last;
-    // Bracket the synchronous replay drawing work in the app, excluding layout and GPU completion.
-    const renderer=window.BL.visual?.active;
-    if(renderer) renderer.observeDraw=ms=>{if(measuring) replayDraw.push(ms);};
-    await new Promise(resolve=>{
-      function frame(t) {
-        if (start===undefined) start=t;
-        if(!measuring && t-start>=2500) { measuring=true; start=t; last=t; }
-        else if (measuring) { intervals.push(t-last); last=t; }
-        if(measuring && t-start>=duration) { resolve(); return; }
-        // Same paired main-thread work for each frame of both builds. No workers or adaptive live budgets.
+    st.restore=()=>{b.sk.drawNow=original;};
+    const renderer=BL.visual?.active;
+    if(renderer) renderer.observeDraw=ms=>{if(st.measuring) st.replayDraw.push(ms);};
+    st.loop=(duration,measure)=>new Promise(resolve=>{
+      let start, last;
+      st.measuring=measure;
+      function frame(t){
+        if(start===undefined){ start=t; last=t; }
+        else if(measure){ st.intervals.push(t-last); last=t; }
+        if(t-start>=duration){ st.measuring=false; resolve(); return; }
+        // Same paired main-thread work for each frame of every build. No workers or adaptive live budgets.
         W.trace=b.addSeg; BL.B.run(W,b.beams,2); W.trace=null;
         b.dirty=true; b.tick(t);
-        if(replay && play.getAttribute('aria-pressed')!=='true') play.click();
+        const play=document.getElementById('ve-play');
+        if(play && play.getAttribute('aria-pressed')!=='true') play.click();
         requestAnimationFrame(frame);
       }
       requestAnimationFrame(frame);
     });
-    b.sk.drawNow=original;
+  });
+  await evaluate('window.__vt.loop(2500,false)');
+  const m0=await metricsOf();
+  await evaluate('window.__vt.loop('+Number(seconds)*1000+',true)');
+  const m1=await metricsOf();
+  if(throttle>1) await send('Emulation.setCPUThrottlingRate',{rate:1});
+  const result=await invoke(()=>{
+    const st=window.__vt; st.restore();
     const stats=values=>{
       if(!values.length) return null;
       const sorted=values.slice().sort((a,b)=>a-b), p=f=>+sorted[Math.ceil(f*sorted.length)-1].toFixed(3);
       return {n:values.length,median:p(.5),p95:p(.95),p99:p(.99)};
     };
-    const elapsed=intervals.reduce((a,b)=>a+b,0);
-    return {fps:+(1000*intervals.length/elapsed).toFixed(2),elapsed,interval:stats(intervals),benchDraw:stats(draw),
-      replayDraw:stats(replayDraw),backend:document.getElementById('ve-backend')?.textContent || 'Canvas 2D',
-      stage:[...document.querySelectorAll('#ve-lines:not([hidden]),#ve-fallback:not([hidden])')].map(c=>[c.width,c.height]),
-      longFrames:intervals.filter(x=>x>25).length,finalHistories:W.nPrim};
-  },Number(seconds)*1000,!before);
-  record({scene,pass,view:viewW+'x'+viewH,nogl:forceNoGL,mode:process.env.BL_MODE||'default',...data,...result});
-  if(!before) assert(result.replayDraw?.n>0 && result.backend===(forceNoGL?'Canvas 2D':'WebGL 2'),'Replay on the requested back end required, got '+result.backend);
+    const elapsed=st.intervals.reduce((a,b)=>a+b,0);
+    return {fps:+(1000*st.intervals.length/elapsed).toFixed(2),elapsed,frames:st.intervals.length,interval:stats(st.intervals),
+      benchDraw:stats(st.draw),replayDraw:stats(st.replayDraw),backend:document.getElementById('ve-backend')?.textContent || 'Canvas 2D',
+      longFrames:st.intervals.filter(x=>x>25).length,finalHistories:BL.bench.W.nPrim};
+  });
+  const d=k=>m1[k]-m0[k], frames=result.frames;
+  result.browser={taskMsPerFrame:+(1000*d('TaskDuration')/frames).toFixed(3),scriptMsPerFrame:+(1000*d('ScriptDuration')/frames).toFixed(3),
+    layoutMsPerFrame:+(1000*d('LayoutDuration')/frames).toFixed(3),styleMsPerFrame:+(1000*d('RecalcStyleDuration')/frames).toFixed(3)};
+  result.drawingFrames=openReplay?(result.replayDraw?.n||0):(result.benchDraw?.n||0);
+  record({scene,pass,view:viewW+'x'+viewH,nogl:forceNoGL,swiftshader:process.env.BL_SWIFT==='1',throttle,replay:before?'none':openReplay?'open':'closed',
+    mode:process.env.BL_MODE||'default',busyProcessesAtStart:busy,...data,...result});
+  if(openReplay) assert(result.replayDraw?.n>0 && result.backend===(forceNoGL?'Canvas 2D':'WebGL 2'),'Replay on the requested back end required, got '+result.backend);
 }
 async function shot(name) {
   const png=await send('Page.captureScreenshot',{format:'png'});
