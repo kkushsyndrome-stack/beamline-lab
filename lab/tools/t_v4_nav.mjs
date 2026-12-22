@@ -49,9 +49,9 @@ else {
     await sleep(o.wait || 700);
   };
   const key = async (k, shift) => {
-    const vk = { Tab: 9, ArrowDown: 40, ArrowUp: 38, Home: 36, End: 35, Escape: 27, Enter: 13 }[k];
-    const base = { key: k, code: k, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers: shift ? 8 : 0 };
-    await S.send('Input.dispatchKeyEvent', Object.assign(k === 'Enter' ? { type: 'keyDown', text: '\r', unmodifiedText: '\r' } : { type: 'rawKeyDown' }, base));
+    const vk = { Tab: 9, ArrowDown: 40, ArrowUp: 38, Home: 36, End: 35, Escape: 27, Enter: 13, ' ': 32 }[k];
+    const base = { key: k, code: k === ' ' ? 'Space' : k, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers: shift ? 8 : 0 };
+    await S.send('Input.dispatchKeyEvent', Object.assign(k === 'Enter' ? { type: 'keyDown', text: '\r', unmodifiedText: '\r' } : k === ' ' ? { type: 'keyDown', text: ' ', unmodifiedText: ' ' } : { type: 'rawKeyDown' }, base));
     await S.send('Input.dispatchKeyEvent', Object.assign({ type: 'keyUp' }, base));
     await sleep(40);
   };
@@ -152,6 +152,15 @@ else {
     await key('Escape'); await sleep(120);
     const m1 = await J("(() => ({ focus: document.activeElement.id, exp: document.getElementById('nav-more').getAttribute('aria-expanded'), shown: getComputedStyle(document.getElementById('side-foot')).display }))()");
     ok(m1.focus === 'nav-more' && m1.exp === 'false' && m1.shown === 'none', 'Escape closes the foot fly-out and returns the focus to More; closed, the foot is out of the accessibility tree', m1);
+    // "Show all sections" used by Space inside the fly-out redraws the sidebar: the fly-out stays open and the focus stays on it
+    const allState = "(() => { const f = document.getElementById('side-foot'), a = document.activeElement; return { focus: a && a.id, open: getComputedStyle(f).display !== 'none' && /flyout/.test(f.className), exp: document.getElementById('nav-more').getAttribute('aria-expanded'), all: !!BL.store.get('navAll', false) }; })()";
+    await key('Enter'); await sleep(200);
+    await S.eval("document.getElementById('side-showall').focus(); true"); const sa0 = await J(allState);
+    await key(' '); await sleep(200); const sa1 = await J(allState);
+    await key(' '); await sleep(200); const sa2 = await J(allState);
+    ok(sa1.focus === 'side-showall' && sa1.open && sa1.exp === 'true' && sa1.all === !sa0.all && sa2.focus === 'side-showall' && sa2.open && sa2.all === sa0.all,
+      'Space on "Show all sections" in the rail\'s More fly-out switches it and leaves the fly-out open with the focus on the switch', [sa0, sa1, sa2]);
+    await key('Escape'); await sleep(120);
     // e. the fly-out (1440 x 900, dark, then light for the contrast)
     await size(1440, 900);
     await fresh('tank');

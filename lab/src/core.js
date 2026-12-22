@@ -218,8 +218,12 @@
     if (r !== undefined) BL.store.set('role', r);
     if (all !== undefined) BL.store.set('navAll', !!all);
     BL.store.flush();
+    // a switch used inside the rail's More fly-out (the foot) keeps the fly-out open and the focus on it across the redraw
+    const inFoot = fly && isFoot(fly.ul) && fly.ul.contains(document.activeElement) ? document.activeElement : null;
     for (const f of roleSubs) { try { f(BL.role()); } catch (e) { console.error(e); } }
     const cur = parseHash(); drawNav(ALIAS[cur.name] || cur.name);
+    const more = BL.$('nav-more'), foot = BL.$('side-foot');
+    if (inFoot && navForm === 'rail' && more && foot && !fly) { openFly(more, foot); if (inFoot.isConnected) { try { inFoot.focus(); } catch (e) { /* focus is a nicety */ } } }
   };
   const sections = [];
   const ALIAS = { module: 'home', assignment: 'assignments', challenge: 'challenges' };
