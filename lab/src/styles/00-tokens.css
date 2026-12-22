@@ -1,0 +1,54 @@
+/* Beamline Lab: a calm scientific instrument. Light or dark casework around one dark stage where the physics happens.
+   Tokens first; every rule below uses them. The design rules and the component catalogue are in DESIGN.md. */
+:root {
+  --bg: #f2f4f3; --surface: #fbfcfb; --surface-2: #f5f7f6; --well: #e9edeb; --ink: #101817; --ink-2: #44504e; --ink-3: #5f6b69;
+  --line: #dde3e1; --line-2: #c3ccc9; --accent: #0a6266; --accent-2: #084b4f; --on-accent: #ffffff; --tint: #dcefef; --focus: #0b7177;
+  --line-ctl: #768481;   /* the edge of a form control: 3:1 or more on every casework background (WCAG 1.4.11) */
+  --good: #0a6b23; --good-bg: #dcf1e1; --warn: #7a5200; --warn-bg: #fbefcc; --bad: #a8261f; --bad-bg: #f9e0dd; --star: #a87200;
+  --s1: #2a78d6; --s2: #d2501c; --s3: #12875a; --s4: #b5429f; --grid: #e4e9e7; --axis: #b0bbb8; --overlay: rgba(10, 16, 17, .46);
+  /* the stage: dark in both themes */
+  --screen: #0b1018; --screen-2: #111824; --screen-3: #18212f; --screen-ink: #e3eaf4; --screen-dim: #97a5bb; --screen-line: #243046; --screen-grid: #172131;
+  --ss1: #3987e5; --ss2: #d95926; --ss3: #199e70; --ss4: #c858b4;
+  --lamp: #f2b759; --lamp-off: #3a4254; --laser: #ff4d5e; --lightfield: #ffe7a3; --water: #2f78c4;
+  --font-d: "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif;
+  --font-b: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-m: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  /* text scale: every HTML text size is a type token or calc(Npx * var(--ts)); 1 by default, set by html[data-text] below */
+  --ts: 1;
+  --t-xs: calc(12px * var(--ts)); --t-s: calc(13px * var(--ts)); --t-m: calc(14px * var(--ts)); --t-l: calc(16px * var(--ts));
+  --t-xl: calc(19px * var(--ts)); --t-2xl: calc(24px * var(--ts)); --t-3xl: calc(30px * var(--ts));
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+  --r-xs: 3px; --r-s: 6px; --r: 10px; --r-l: 14px;
+  /* the shell: sidebar width, top bar height (measured and updated by ui.js), page gutter */
+  --side-w: 252px; --top-h: 53px; --gutter: 16px;
+  --e1: 0 1px 2px rgba(15, 23, 22, .04);
+  --e2: 0 2px 6px rgba(15, 23, 22, .08), 0 12px 32px rgba(15, 23, 22, .12);
+  --e3: 0 4px 12px rgba(15, 23, 22, .12), 0 24px 64px rgba(15, 23, 22, .22);
+  --shadow: var(--e1);
+  --t-fast: 120ms; --t-mid: 180ms; --ease: cubic-bezier(.2, .8, .2, 1);
+}
+/* the text size setting: html[data-text] scales every HTML text size (canvas text is separate) */
+html[data-text="110"] { --ts: 1.1; } html[data-text="125"] { --ts: 1.25; } html[data-text="150"] { --ts: 1.5; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0a1011; --surface: #121a1b; --surface-2: #162021; --well: #0d1415; --ink: #e9f0ef; --ink-2: #b4c1bf; --ink-3: #8d9b99;
+    --line: #243031; --line-2: #364446; --accent: #5cc5c7; --accent-2: #8adbdc; --on-accent: #042022; --tint: #113235; --focus: #7fd9db;
+    --line-ctl: #677a7f;
+    --good: #56d477; --good-bg: #10301a; --warn: #f2bd4b; --warn-bg: #33270a; --bad: #f4887c; --bad-bg: #3a1613; --star: #f2bd4b;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c858b4; --grid: #1e2829; --axis: #3d4b4d; --overlay: rgba(0, 0, 0, .62);
+    --e1: 0 1px 2px rgba(0, 0, 0, .3); --e2: 0 2px 8px rgba(0, 0, 0, .5), 0 12px 32px rgba(0, 0, 0, .4); --e3: 0 4px 16px rgba(0, 0, 0, .55), 0 24px 64px rgba(0, 0, 0, .55);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0a1011; --surface: #121a1b; --surface-2: #162021; --well: #0d1415; --ink: #e9f0ef; --ink-2: #b4c1bf; --ink-3: #8d9b99;
+  --line: #243031; --line-2: #364446; --accent: #5cc5c7; --accent-2: #8adbdc; --on-accent: #042022; --tint: #113235; --focus: #7fd9db;
+  --line-ctl: #677a7f;
+  --good: #56d477; --good-bg: #10301a; --warn: #f2bd4b; --warn-bg: #33270a; --bad: #f4887c; --bad-bg: #3a1613; --star: #f2bd4b;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c858b4; --grid: #1e2829; --axis: #3d4b4d; --overlay: rgba(0, 0, 0, .62);
+  --e1: 0 1px 2px rgba(0, 0, 0, .3); --e2: 0 2px 8px rgba(0, 0, 0, .5), 0 12px 32px rgba(0, 0, 0, .4); --e3: 0 4px 16px rgba(0, 0, 0, .55), 0 24px 64px rgba(0, 0, 0, .55);
+  color-scheme: dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
+@media (min-width: 1024px) { :root { --gutter: 24px; } }
+

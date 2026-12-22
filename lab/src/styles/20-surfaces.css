@@ -1,0 +1,25 @@
+/* ---------- surfaces ---------- */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--e1); min-width: 0; }
+.card.pad, .pad { padding: 16px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); min-width: 0; box-shadow: var(--e1); }
+.panel > header { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+.panel > header > :first-child { flex: 1; min-width: 0; }
+.panel > .body { padding: 14px; }
+/* Flat nesting: a card or panel inside another card, panel or the rail loses its box (border, shadow, background); spacing
+   and its heading carry the grouping. A disclosure inside one becomes a plain row under a hairline. */
+:is(.card, .panel, .wb-rail, .ui-disc-body) :is(.card, .panel) { border-color: transparent; box-shadow: none; background: transparent; border-radius: 0; }
+:is(.card, .panel, .wb-rail, .ui-disc-body) .panel > header { min-height: 0; padding: 2px 0 8px; border-bottom: 0; }
+:is(.card, .panel, .wb-rail, .ui-disc-body) .panel > .body { padding: 0; }
+:is(.card, .panel, .wb-rail, .ui-disc-body) .card.pad { padding: 0; }
+:is(.card, .panel, .ui-disc-body) .ui-disc { border-width: 1px 0 0; border-radius: 0; background: transparent; }
+:is(.card, .panel, .ui-disc-body) .ui-disc > .ui-disc-sum { padding-inline: 0; border-radius: 0; }
+:is(.card, .panel, .ui-disc-body) .ui-disc > .ui-disc-body { padding-inline: 0; }
+:is(.card, .panel, .ui-disc-body) .ui-disc-sum:hover { background: transparent; color: var(--accent); }
+.well { background: var(--well); border-radius: var(--r-s); padding: 10px 12px; }
+.callout { display: block; border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); border-left: 3px solid var(--accent); background: var(--tint); border-radius: var(--r-s); padding: 10px 14px; }
+.callout.warn { border-color: color-mix(in srgb, var(--warn) 28%, transparent); border-left-color: var(--warn); background: var(--warn-bg); }
+.callout.good { border-color: color-mix(in srgb, var(--good) 28%, transparent); border-left-color: var(--good); background: var(--good-bg); }
+.callout.bad { border-color: color-mix(in srgb, var(--bad) 28%, transparent); border-left-color: var(--bad); background: var(--bad-bg); }
+.callout.tip { border-color: var(--line); border-left-color: var(--s1); background: var(--surface-2); }
+.rule { height: 1px; background: var(--line); border: 0; margin: 2px 0; }
+

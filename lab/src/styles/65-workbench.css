@@ -1,0 +1,64 @@
+/* ================================================================ the workbench layout =============================== */
+.wb { display: flex; flex-direction: column; gap: 16px; }
+/* the page head: eyebrow, title (and actions), a purpose clamped to two lines with "Show more", then one line of set-ups */
+.wb-head { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.wb-head-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.wb-eyebrow { font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.wb-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-width: 0; }
+.wb-title { flex: 1 1 auto; min-width: 0; font-size: calc(28px * var(--ts)); letter-spacing: 0; }
+.wb-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.wb-purpose { color: var(--ink-2); font-size: var(--t-m); line-height: 1.5; max-width: 84ch; margin-top: 2px; }
+.wb-purpose.is-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.wb-more { align-self: flex-start; display: inline-flex; align-items: center; gap: 2px; min-height: 24px; padding: 0 2px; margin-left: -2px; border: 0; border-radius: var(--r-xs); background: none; color: var(--accent); font: inherit; font-size: var(--t-s); font-weight: 500; cursor: pointer; }
+.wb-more:hover { color: var(--accent-2); text-decoration: underline; text-underline-offset: 2px; }
+.wb-more .ui-icon { transition: transform var(--t-mid) var(--ease); }
+.wb-more[aria-expanded="true"] .ui-icon { transform: rotate(180deg); }
+.wb-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.wb-rail { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--e1); min-width: 0; }
+.wb-rail-toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 14px; border: 0; background: transparent; cursor: pointer; font-family: var(--font-d); font-weight: 600; font-size: var(--t-m); letter-spacing: .02em; color: var(--ink); border-radius: var(--r); text-align: left; }
+.wb-rail-toggle:hover { background: var(--surface-2); }
+.wb-rail-chev { transition: transform var(--t-mid) var(--ease); color: var(--ink-3); }
+.wb-rail.is-collapsed .wb-rail-chev { transform: rotate(-90deg); }
+.wb-rail.is-collapsed .wb-rail-body { display: none; }
+.wb-rail:not(.is-collapsed) .wb-rail-toggle { border-bottom: 1px solid var(--line); border-radius: var(--r) var(--r) 0 0; }
+.wb-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.wb-stage { display: flex; flex-direction: column; min-width: 0; }
+.wb-stage.surface { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--e1); }
+.wb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 48px; padding: 7px 10px; background: var(--screen-2); border-bottom: 1px solid var(--screen-line); }
+.wb-toolbar:empty { display: none; }
+.wb-stage.surface .wb-toolbar { background: var(--surface-2); border-bottom-color: var(--line); border-radius: var(--r) var(--r) 0 0; }
+.wb-toolbar .sep { flex: 1 1 auto; min-width: 8px; }
+.wb-toolbar .vr { width: 1px; align-self: stretch; margin: 4px 4px; background: var(--screen-line); }
+.wb-stage.surface .wb-toolbar .vr { background: var(--line); }
+.wb-status { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-m); font-size: var(--t-xs); color: var(--screen-dim); min-width: 0; }
+.wb-stage.surface .wb-status { color: var(--ink-2); }
+.wb-stage-body { position: relative; min-width: 0; }
+.wb-stage.surface .wb-stage-body { padding: 14px; }
+.wb-stage-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 7px 12px; border-top: 1px solid var(--screen-line); background: var(--screen-2); font-family: var(--font-m); font-size: var(--t-xs); color: var(--screen-dim); min-height: 34px; }
+.ui-stage-canvas { display: block; width: 100%; background: var(--screen); }
+.ui-stage-canvas:focus-visible { outline: 2px solid var(--lamp); outline-offset: -2px; }
+.ui-stage-canvas.is-panning { cursor: grabbing; }
+.wb-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; align-items: start; }
+.wb-panels:empty, .wb-panels > :empty { display: none; }
+.wb-panels > .span-all, .wb-panels > .wb-slot > .span-all { grid-column: 1 / -1; }
+.wb-slot { display: contents; }
+/* in the scrolling rail a help popover opens under its label row, across the full width, so it is never clipped */
+.wb-rail { overflow-x: hidden; }
+.wb-rail .ui-helpwrap { position: static; }
+.wb-rail .ui-field-head, .wb-rail .ui-toggle-row { position: relative; }
+.wb-rail .ui-pop, .wb-rail .ui-pop.right { left: 0; right: 0; width: auto; max-width: none; }
+.wb-about { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; border-top: 1px solid var(--line); }
+.wb-about-title { font-size: var(--t-l); }
+.wb-limits { color: var(--ink-2); max-width: 90ch; }
+/* the rail sits beside the stage when the content column is wide enough: from 1000 px without the sidebar, and from
+   1180 px with it (ui.js narrow() uses the same widths to start the stacked rail collapsed) */
+@media (min-width: 1000px) and (max-width: 1023.98px), (min-width: 1180px) {
+  .wb-body { grid-template-columns: 280px minmax(0, 1fr); }
+  .wb-body.rail-right { grid-template-columns: minmax(0, 1fr) 280px; } .wb-body.rail-right > .wb-rail { order: 2; }
+  .wb-rail { position: sticky; top: calc(var(--top-h) + 12px); max-height: calc(100vh - var(--top-h) - 24px); overflow: auto; scrollbar-width: thin; }
+  .wb-rail-toggle { display: none; }
+  .wb-rail.is-collapsed .wb-rail-body { display: block; }
+}
+@media (min-width: 1440px) { .wb-body { grid-template-columns: 300px minmax(0, 1fr); } .wb-body.rail-right { grid-template-columns: minmax(0, 1fr) 300px; } }
+@media (max-width: 640px) { .wb-title { font-size: var(--t-2xl); } .wb-purpose { font-size: var(--t-m); } .wb { gap: 14px; } }
+

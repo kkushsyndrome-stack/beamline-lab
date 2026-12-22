@@ -15,7 +15,7 @@ const parses = (code, name) => { try { new vm.Script(code, { filename: name }); 
 const isolate = (f, code) => '// ---- ' + f + '\ntry {\n' + code + '\n} catch (e) { (window.BL_LOAD_ERRORS = window.BL_LOAD_ERRORS || []).push({ file: ' + JSON.stringify(f) +
   ', message: String(e && e.message ? e.message : e) }); try { console.error(' + JSON.stringify('Beamline Lab: ' + f + ' did not load') + ', e); } catch (e2) { /* no console */ } }';
 
-import { sources, styles } from './tools/files.mjs';
+import { sources, styleSheet } from './tools/files.mjs';
 const ORDER = sources();
 // the program's version, kept in one place (lab/VERSION); tools/t_release.mjs checks the installer and documents agree
 const VERSION = readFileSync(join(here, 'VERSION'), 'utf8').trim();
@@ -71,9 +71,8 @@ const fontCss = '/* Barlow Semi Condensed: Copyright 2017 The Barlow Project Aut
   fonts.map(f => "@font-face{font-family:'" + f.family + "';font-style:" + f.style + ';font-weight:' + f.weight + ';font-display:swap;src:url(data:font/woff2;base64,' +
     readFileSync(join(fontDir, f.file)).toString('base64') + ") format('woff2');unicode-range:" + f.range + '}').join('');
 put('<!--__FONTS__-->', fonts.length ? '<style id="bl-fonts">' + fontCss + '</style>' : '');
-// the style sheets kept as their own files (src/styles/*.css, in name order) go at the end of the page's style sheet
-const safeCss = (s, name) => { if (/<\/style/i.test(s)) throw new Error(name + ' contains a closing style tag'); return s; };
-put('/*__STYLES__*/', styles().map(f => '/* ---- ' + f + ' */\n' + safeCss(read(f), f)).join('\n'));
+// the style sheet: src/styles/*.css joined in name order (tools/files.mjs)
+put('/*__STYLES__*/', styleSheet());
 put('/*__ENGINE__*/', safe(read('engine.js'), 'engine.js'));
 put('/*__LEVELS__*/', safe(read('levels.js'), 'levels.js'));
 put('/*__SCRIPTS__*/', joined);

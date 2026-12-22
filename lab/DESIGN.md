@@ -1,6 +1,6 @@
 # Beamline Lab design system
 
-Every section is built from the same tokens (in `src/page.html`), the same components (`BL.ui`, in `src/ui.js`) and
+Every section is built from the same tokens (in `src/styles/00-tokens.css`), the same components (`BL.ui`, in `src/ui.js`) and
 the same three layouts. The two reference sections are the **Water tank** (`src/mods/tank.js`) and **Beam models**
 (`src/mods/beamview.js`): copy their structure. DEV.md section 1 still applies in full.
 
@@ -81,10 +81,10 @@ they wrap: a value is never cut. In the rail and in `tiles({ dense: true })`: 19
 dense tick labels on charts and stage axes (canvas text), never for HTML text.
 
 Text size scale. Every HTML text size is a product of one root property, `--ts` (text scale, 1 by default, declared with
-the tokens in `src/page.html`): each token is `calc(12px * var(--ts))` and so on, and `html[data-text="110"]`, `"125"` and
+the tokens in `src/styles/00-tokens.css`): each token is `calc(12px * var(--ts))` and so on, and `html[data-text="110"]`, `"125"` and
 `"150"` set `--ts` to 1.1, 1.25 and 1.5 (the groundwork for a text size setting; at 1 nothing moves). The pixel sizes in
 the table and in this section are the sizes at 1. Rule for new code: HTML text takes a token, or `calc(Npx * var(--ts))`
-for a size between the tokens (13.5, 15, 22, 34), in `page.html`, in `BL.addStyle` CSS and in inline styles alike; a
+for a size between the tokens (13.5, 15, 22, 34), in the style files, in `BL.addStyle` CSS and in inline styles alike; a
 floor scales too (`max(var(--t-xs), .75em)`), and so do the pixel bounds of a `clamp()` and a line height given in
 pixels. Never a bare pixel size for HTML text: `tools/t_v4_type.mjs` fails on one. Canvas text (`ctx.font`, the stage
 kit, the charts) and the text of SVG pictures drawn in code are separate and keep their pixel sizes.

@@ -1,7 +1,8 @@
 // Text scale (v4): every HTML text size in lab/src scales with one custom property, --ts (1 by default).
 //   1. the type tokens are products of --ts, --ts is 1 at the root, and html[data-text="110" | "125" | "150"] set it
 //   2. DESIGN.md's type table gives the same pixel sizes as the tokens
-//   3. no literal pixel text size comes back: font-size, the font shorthand and line-height in page.html, in CSS strings and
+//   3. no literal pixel text size comes back: font-size, the font shorthand and line-height in the style files
+//      (src/styles/*.css) and page.html, in CSS strings and
 //      in inline styles of src/*.js, src/mods/*.js and src/content/*.js must use a token (var(--t-xs) ...) or
 //      calc(Npx * var(--ts)). A size computed in code ('font-size:' + n + 'px') counts too. Canvas text (ctx.font = ...) is
 //      not seen by these patterns and is separate. The few places left alone are in the allow-list below, with exact counts.
@@ -9,6 +10,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pageSource, styles } from './files.mjs';
 
 const LAB = join(dirname(fileURLToPath(import.meta.url)), '..'), SRC = join(LAB, 'src');
 const read = p => readFileSync(join(LAB, p), 'utf8');
@@ -65,15 +67,15 @@ export function scanText(text) {
 }
 
 // ------------------------------------------------------------------ 1. tokens and the data-text rules
-const page = read('src/page.html'), css = (page.split('</style>')[0] || '').replace(/\/\*[\s\S]*?\*\//g, '');
+const page = pageSource(), css = (page.split('</style>')[0] || '').replace(/\/\*[\s\S]*?\*\//g, '');
 const root = (css.match(/:root\s*\{([^{}]*)\}/) || [])[1] || '';
 const TOKENS = [['xs', 12], ['s', 13], ['m', 14], ['l', 16], ['xl', 19], ['2xl', 24], ['3xl', 30]];
-ok('--ts is declared with the tokens at the top of page.html and is 1', /(^|[;\s])--ts:\s*1;/.test(root));
+ok('--ts is declared with the tokens (src/styles/00-tokens.css) and is 1', /(^|[;\s])--ts:\s*1;/.test(root));
 const tokBad = TOKENS.filter(([k, px]) => !new RegExp('--t-' + k + ':\\s*calc\\(' + px + 'px \\* var\\(--ts\\)\\);').test(root));
 ok('the seven type tokens are calc(Npx * var(--ts)) with 12 13 14 16 19 24 30 px', !tokBad.length, tokBad.map(t => '--t-' + t[0]).join(', '));
 for (const [v, s] of [['110', '1.1'], ['125', '1.25'], ['150', '1.5']])
   ok('html[data-text="' + v + '"] sets --ts to ' + s, new RegExp('html\\[data-text="' + v + '"\\]\\s*\\{\\s*--ts:\\s*' + s.replace('.', '\\.') + ';?\\s*\\}').test(css));
-const srcFiles = ['src/page.html', ...['', 'mods', 'content'].flatMap(d => readdirSync(join(SRC, d)).filter(f => f.endsWith('.js')).sort().map(f => 'src/' + (d ? d + '/' : '') + f))];
+const srcFiles = ['src/page.html', ...styles().map(f => 'src/' + f), ...['', 'mods', 'content'].flatMap(d => readdirSync(join(SRC, d)).filter(f => f.endsWith('.js')).sort().map(f => 'src/' + (d ? d + '/' : '') + f))];
 const defs = [], tsDefs = [];
 for (const f of srcFiles) {
   const t = read(f).replace(/\/\*[\s\S]*?\*\//g, '');

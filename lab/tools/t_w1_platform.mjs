@@ -16,6 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import vm from 'node:vm';
+import { pageSource } from './files.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), lab = join(here, '..');
 const KEY = 'beamline-lab-v1';
@@ -397,7 +398,7 @@ console.log('\n--- 4. accessibility basics ---');
 await scenario('a11y');
 await scenario('headings');
 {
-  const page = read('src/page.html'), css = (page.split('</style>')[0] || '').replace(/\/\*[\s\S]*?\*\//g, '');
+  const page = pageSource(), css = (page.split('</style>')[0] || '').replace(/\/\*[\s\S]*?\*\//g, '');
   // the tokens the page ships: light = every :root block in order; dark = light plus the dark blocks (by attribute, and by the system setting)
   const light = {}, dark = {}, auto = {};
   for (const m of css.matchAll(/(:root(?:\[data-theme="?dark"?\]|:not\(\[data-theme="?light"?\]\)|\[data-theme="?light"?\])?)\s*\{([^{}]*)\}/g)) {

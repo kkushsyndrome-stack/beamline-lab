@@ -1,0 +1,11 @@
+/* ---------- home ---------- */
+.hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); gap: 22px; align-items: center; }
+@media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); } }
+.hero p.lead { font-size: calc(16.5px * var(--ts)); color: var(--ink-2); max-width: 56ch; margin-top: 10px; }
+.module { display: flex; flex-direction: column; gap: 9px; padding: 15px 16px; text-align: left; cursor: pointer; text-decoration: none; color: inherit; transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+.module:hover { border-color: var(--line-2); box-shadow: var(--e2); color: inherit; }
+.module .no { font-family: var(--font-m); font-size: var(--t-xs); color: var(--ink-3); }
+.module p { color: var(--ink-2); font-size: var(--t-m); }
+.module .foot { display: flex; align-items: center; gap: 10px; margin-top: auto; }
+.module .foot .bar { flex: 1; }
+

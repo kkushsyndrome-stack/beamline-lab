@@ -147,7 +147,7 @@ install('ok');
 // ---- the CSS: only the content area is named, 150 to 220 ms, off under reduced motion
 {
   const { readFileSync } = await import('node:fs'), { dirname, join } = await import('node:path'), { fileURLToPath } = await import('node:url');
-  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'page.html'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = (await import('./files.mjs')).pageSource().replace(/\/\*[\s\S]*?\*\//g, '');
   const names = [...css.matchAll(/([^{}]+)\{[^{}]*view-transition-name:\s*([\w-]+)/g)].map(m => m[1].trim() + ' => ' + m[2]);
   ok(names.length === 1 && /#view/.test(names[0]), 'one element is named: #view (the stage and its canvas are not)', names.join(' | '));
   const g = /::view-transition-group\(page\)\s*\{[^}]*animation-duration:\s*(\d+)ms/.exec(css);

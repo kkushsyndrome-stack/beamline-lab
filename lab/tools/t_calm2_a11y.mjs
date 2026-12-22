@@ -2,6 +2,7 @@
 // Focus and one announcement on a page change; the shell status region; the chart's summary, table and keyboard zoom; motion
 // that starts by itself and its pause; forced colours and more contrast; the light series colours.
 import { boot } from './dom.mjs';
+import { pageSource } from './files.mjs';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -209,7 +210,7 @@ BL.views.focusp = { title: 'Focus P', enter(el, arg) { el.appendChild(h('h1', { 
 
 // ---- CSS: forced colours, more contrast, series colours
 {
-  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'page.html'), 'utf8').split('</style>')[0].replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = pageSource().split('</style>')[0].replace(/\/\*[\s\S]*?\*\//g, '');
   const at = css.indexOf('@media (forced-colors: active)'); ok(at > 0, 'there is an @media (forced-colors: active) block');
   const fc = css.slice(at, css.indexOf('\n}\n', at));
   for (const [state, pat] of [['the focus ring in Highlight', /:focus-visible[^{]*\{[^}]*outline:[^;]*Highlight/], ['the switch', /\.ui-switch[^{]*\{[^}]*ButtonText/], ['the switch when on', /\.ui-switch:checked\s*\{[^}]*Highlight/], ['the slider fill', /\.ui-range::-webkit-slider-runnable-track\s*\{[^}]*Highlight/], ['the selected segment', /\.ui-seg\[role="group"\] button\[aria-pressed="true"\][^{]*\{[^}]*Highlight[^}]*HighlightText/],

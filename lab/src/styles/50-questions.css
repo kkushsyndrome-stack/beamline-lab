@@ -1,0 +1,19 @@
+/* ---------- questions ---------- */
+.q-stem { font-size: var(--t-l); line-height: 1.55; max-width: 72ch; }
+.opts { display: flex; flex-direction: column; gap: 8px; }
+.opt { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; text-align: left; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: var(--r-s); background: var(--surface); cursor: pointer; line-height: 1.45; transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
+.opt:hover:not(:disabled) { border-color: var(--accent); background: var(--surface-2); }
+.opt .key { font-family: var(--font-m); font-weight: 500; width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid var(--line-2); border-radius: 50%; font-size: var(--t-xs); }
+.opt:disabled { cursor: default; }
+.opt.right { border-color: var(--good); background: var(--good-bg); } .opt.right .key { background: var(--good); border-color: var(--good); color: var(--surface); }
+.opt.wrong { border-color: var(--bad); background: var(--bad-bg); } .opt.wrong .key { background: var(--bad); border-color: var(--bad); color: var(--surface); }
+.opt.faded { opacity: .6; }
+.explain { border-top: 1px solid var(--line); padding-top: 12px; }
+.topic-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(70px, 1fr) auto; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.topic-row:last-child { border-bottom: 0; }
+.steps { counter-reset: st; display: flex; flex-direction: column; gap: 12px; }
+.step { border: 1px solid var(--line); border-radius: var(--r-s); padding: 12px 14px; background: var(--surface); }
+.step.done { border-color: var(--good); }
+.step h4 { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.step h4::before { counter-increment: st; content: counter(st); font-family: var(--font-m); font-size: var(--t-xs); font-weight: 500; color: var(--ink-3); }
+
