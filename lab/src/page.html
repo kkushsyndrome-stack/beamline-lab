@@ -14,6 +14,9 @@
       if ((typeof v === 'string' || typeof v === 'number') && /^[a-z0-9-]{1,16}$/i.test(String(v))) html.setAttribute('data-' + keys[i], String(v));
     }
     if (s.theme === 'light' || s.theme === 'dark') html.setAttribute('data-theme', s.theme);
+    /* the two switches of Display and access stored as true or false: Pause motion and single-key shortcuts */
+    if (s.motionPaused === true) html.setAttribute('data-motion-paused', 'true');
+    if (s.keys1 === false) html.setAttribute('data-keys1', 'off');
   } catch (e) { /* no storage: the defaults stand */ }
 })();
 </script>
@@ -59,22 +62,27 @@
       <script>
       (function () {
         var G = ['Learn', 'Physics lab', 'Beam lab', 'Planning', 'Imaging lab', 'Brachytherapy', 'Radiation protection', 'Assess', 'Reference'];
+        /* [area, title, page]: page 1 marks a section that opens on a simulator (ui.workbench sets html data-page="simulator" when
+           it builds one), 2 the launcher (All labs). The mark goes on html at once, so a lab loaded fresh at 1280 px
+           and wider paints the rail from the first frame (11-nav.css), not the open sidebar. t_v4_display.mjs checks the marks
+           against the running program. */
         var T = { home: [0, 'Home'], plan: [0, 'Study plan'], tutorials: [0, 'Tutorials'], map: [0, 'Curriculum map'], library: [0, 'Library'],
-          bench: [1, 'Monte Carlo bench'], linac: [1, 'Linac'], machines: [1, 'Treatment machines'], accel: [1, 'Accelerator physics'], geom: [1, 'Geometry viewer'],
-          chamber: [1, 'Chamber lab'], detectors: [1, 'Detector lab'], particles: [1, 'Proton and ion lab'], mrl: [1, 'MR-linac lab'],
-          beams: [2, 'Beam models'], tank: [2, 'Water tank'], dosimetry: [2, 'Reference dosimetry'], mu: [2, 'Monitor units'], small: [2, 'Small fields'],
-          kv: [2, 'Kilovoltage'], qa: [2, 'Machine QA'],
-          tps: [3, 'Planning system'], mlc: [3, 'MLC and IMRT'], motion: [3, 'Motion and margins'], radbio: [3, 'Radiobiology'],
-          xray: [4, 'X-ray imaging lab'], iq: [4, 'Image quality lab'], ct: [4, 'CT simulator'], nm: [4, 'Nuclear medicine lab'], mrphys: [4, 'MR physics lab'], imaging: [4, 'MR and PET'],
-          brachy: [5, 'Brachytherapy'],
-          hpfield: [6, 'Survey and field lab'], hpdose: [6, 'Dose assessment and emergencies'], shielding: [6, 'Shielding design'],
+          bench: [1, 'Monte Carlo bench', 1], linac: [1, 'Linac', 1], machines: [1, 'Treatment machines', 1], accel: [1, 'Accelerator physics', 1], geom: [1, 'Geometry viewer', 1],
+          chamber: [1, 'Chamber lab', 1], detectors: [1, 'Detector lab', 1], particles: [1, 'Proton and ion lab', 1], mrl: [1, 'MR-linac lab', 1],
+          beams: [2, 'Beam models', 1], tank: [2, 'Water tank', 1], dosimetry: [2, 'Reference dosimetry', 1], mu: [2, 'Monitor units', 1], small: [2, 'Small fields', 1],
+          kv: [2, 'Kilovoltage', 1], qa: [2, 'Machine QA', 1],
+          tps: [3, 'Planning system', 1], mlc: [3, 'MLC and IMRT', 1], motion: [3, 'Motion and margins', 1], radbio: [3, 'Radiobiology', 1],
+          xray: [4, 'X-ray imaging lab', 1], iq: [4, 'Image quality lab', 1], ct: [4, 'CT simulator', 1], nm: [4, 'Nuclear medicine lab', 1], mrphys: [4, 'MR physics lab'], imaging: [4, 'MR and PET', 1],
+          brachy: [5, 'Brachytherapy', 1],
+          hpfield: [6, 'Survey and field lab', 1], hpdose: [6, 'Dose assessment and emergencies', 1], shielding: [6, 'Shielding design', 1],
           questions: [7, 'Questions'], missions: [7, 'Missions'], assignments: [7, 'Assignments'], challenges: [7, 'Challenges'],
-          data: [8, 'Data'], uncert: [8, 'Uncertainty and statistics'], about: [8, 'About and validation'], validation: [8, 'Validation centre'] };
+          data: [8, 'Data'], uncert: [8, 'Uncertainty and statistics'], about: [8, 'About and validation'], validation: [8, 'Validation centre', 1] };
         // a lesson, tutorial, assignment or challenge has its own title, which the table does not know: the frame shows its area only
-        var V = { module: [0, ''], tutorial: [0, ''], role: [0, 'Choose your pathway'], search: [-1, 'Search'], assignment: [7, ''], challenge: [7, ''], labs: [-1, 'All labs'] };
+        var V = { module: [0, ''], tutorial: [0, ''], role: [0, 'Choose your pathway'], search: [-1, 'Search'], assignment: [7, ''], challenge: [7, ''], labs: [-1, 'All labs', 2] };
         try {
           var m = /^#([a-z]+)/.exec(location.hash || '#home'), t = m && (T[m[1]] || V[m[1]]);
           if (t) { document.getElementById('boot-title').textContent = t[1]; if (t[0] >= 0) document.getElementById('boot-area').textContent = G[t[0]]; }
+          if (t && t[2]) document.documentElement.setAttribute('data-page', t[2] === 2 ? 'launcher' : 'simulator');
         } catch (e) { /* the frame keeps its plain title */ }
       })();
       </script>

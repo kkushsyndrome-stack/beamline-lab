@@ -15,6 +15,10 @@
 @media (min-width: 1280px) {
   html:not([data-side-now])[data-side="rail"] .app { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
   html:not([data-side-now])[data-side="rail"] .boot-groups, html:not([data-side-now])[data-side="rail"] .brand-name { display: none; }
+  /* a lab or All labs loaded fresh: page.html's boot script marks html[data-page] from the route, so the rail is there from the
+     first frame when the sidebar is automatic (b1-display) */
+  html:not([data-side-now]):not([data-side="open"])[data-page] .app { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+  html:not([data-side-now]):not([data-side="open"])[data-page] .boot-groups, html:not([data-side-now]):not([data-side="open"])[data-page] .brand-name { display: none; }
 }
 
 /* the head of the sidebar is as high as the top bar (48 px; ui.js writes the measured height into --top-h) */
@@ -192,3 +196,9 @@ html[data-side-now="rail"] .side-nav.is-more-below::after { content: ""; positio
   html[data-side-now="rail"] .nav-row.nav-solo[aria-current="page"] .nav-well, html[data-side-now="rail"] .side-gh.is-current .nav-well { outline: 1px solid Highlight; }
   html[data-side-now="rail"] .nav-more[aria-expanded="true"] .nav-well, html[data-side-now="rail"] .side-gh[aria-expanded="true"] .nav-well { outline: 1px solid CanvasText; }
 }
+
+/* the switch of the sidebar foot (Show all sections) is a 24 px target (WCAG 2.5.8), its knob as in 60-kit.css (b1-display) */
+.side-foot .ui-switch { width: 40px; height: 24px; }
+.side-foot .ui-switch::after { top: 4px; left: 4px; }
+.side-foot .ui-switch:checked::after { transform: translateX(16px); }
+.side-foot .side-display { justify-content: flex-start; align-self: flex-start; }

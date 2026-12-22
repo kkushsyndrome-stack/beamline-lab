@@ -1,0 +1,209 @@
+/* ---------- display and access (mods/display.js, SPEC section 10): one sheet beside the live page, never over it.
+   From 768 px it is a column at the right of the window, 360 px wide (400 px from 1280), and the page narrows beside it:
+   the shell grid (10-shell.css, 11-nav.css) gains a last column while html[data-sheet="display"]. Below 768 px it is a sheet
+   along the bottom, 60 % of the window (40 % with Smaller), above the bottom bar; display.js writes its height into --sheet-h
+   and the page is padded by it, so nothing of the page is left under the sheet and a focused control scrolls clear of it.
+   Under 480 px of window height nothing is pinned (SPEC section 3): the sheet stands in the page's flow, after the page. */
+
+/* the column: a third (or, below 1024 px, a second) column of the shell grid */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  html[data-sheet="display"] .app { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: start; }
+}
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  html[data-sheet="display"] .app,
+  html[data-sheet="display"][data-side-now="rail"] .app,
+  html[data-sheet="display"][data-side-now="open"] .app { grid-template-columns: var(--rail-w) minmax(0, 1fr) 360px; }
+}
+@media (min-width: 1280px) {
+  html[data-sheet="display"] .app,
+  html[data-sheet="display"][data-side-now="open"] .app { grid-template-columns: var(--side-w) minmax(0, 1fr) 400px; }
+  html[data-sheet="display"][data-side-now="rail"] .app { grid-template-columns: var(--rail-w) minmax(0, 1fr) 400px; }
+}
+.display { display: flex; flex-direction: column; min-width: 0; background: var(--surface); color: var(--ink); }
+.display[hidden] { display: none; }
+@media (min-width: 768px) {
+  .display { position: sticky; top: 0; height: 100vh; height: 100dvh; border-left: 1px solid var(--line-2); z-index: var(--z-sheet); }
+  .display .sheet-grip, .display .dsp-smaller { display: none; }
+  /* one scrollbar in view: the page's own stands at the window's edge, so the column's track shows only while the pointer or
+     the focus is in it (it keeps its room, so nothing moves when it shows) */
+  .display .dsp-body { scrollbar-width: thin; scrollbar-gutter: stable; scrollbar-color: transparent transparent; }
+  .display .dsp-body:hover, .display .dsp-body:focus-within { scrollbar-color: var(--line-ctl) transparent; }
+  /* the toasts stay centred on the page, not on the window */
+  html[data-sheet="display"] #toasts { left: calc(50% - 180px); }
+}
+@media (min-width: 1280px) { html[data-sheet="display"] #toasts { left: calc(50% - 200px); } }
+
+/* the sheet below 768 px: above the bottom bar, the page padded by its height. The sheet scrolls as one, under its head (and, in
+   a window 700 px high or more, above its foot), so its settings keep the room a short window leaves */
+@media (max-width: 767.98px) {
+  .display { position: fixed; left: 0; right: 0; bottom: var(--tab-h); height: calc(60dvh - var(--tab-h)); z-index: var(--z-sheet); overflow-y: auto; overscroll-behavior: contain;
+    background: var(--raised); border: 1px solid var(--line-2); border-bottom: 0; border-radius: var(--r-l) var(--r-l) 0 0; box-shadow: var(--e3); }
+  .display.is-small { height: calc(max(40dvh, min(60dvh, 320px)) - var(--tab-h)); }
+  .display .dsp-head { position: sticky; top: 0; z-index: 1; min-height: 52px; padding-top: var(--sp-2); background: var(--raised); border-radius: var(--r-l) var(--r-l) 0 0; }
+  .display .dsp-body { flex: none; overflow: visible; }
+  .display .dsp-foot { background: var(--raised); }
+  .display .sheet-grip { position: absolute; left: 50%; top: var(--sp-1); width: 36px; height: 4px; margin-left: -18px; border-radius: var(--r-xs); background: var(--line-ctl); }
+  html[data-sheet="display"] #view { padding-bottom: calc(var(--tab-h) + var(--sheet-h) + var(--sp-6)); }
+  html[data-sheet="display"] { scroll-padding-bottom: calc(var(--tab-h) + var(--sheet-h) + var(--sp-3)); }
+  html[data-sheet="display"] #toasts { bottom: calc(var(--tab-h) + var(--sheet-h) + var(--sp-4)); }
+}
+@media (max-width: 767.98px) and (min-height: 700px) { .display .dsp-foot { position: sticky; bottom: 0; z-index: 1; } }
+/* a lab: the picture stays under the top bar, above the sheet, while it fits the room left there (display.js measures it and
+   marks the workbench .wb[data-dsp-pin]; the budget --stage-h on .wb is that room) */
+@media (max-width: 767.98px) and (min-height: 480px) {
+  html[data-sheet="display"] .wb[data-dsp-pin] .wb-stage { position: sticky; top: var(--top-h); z-index: var(--z-sticky); }
+}
+/* a short window (a phone on its side, 400 % zoom): nothing pinned; the sheet follows the page in its flow and the page scrolls as one */
+@media (max-width: 767.98px) and (max-height: 479.98px) {
+  .display { position: static; height: auto; overflow: visible; border-width: 1px 0 0; border-radius: 0; box-shadow: none; background: var(--surface); }
+  .display .dsp-head { position: static; border-radius: 0; background: var(--surface); }
+  .display .dsp-foot { background: var(--surface); }
+  .display .sheet-grip, .display .dsp-smaller { display: none; }
+}
+
+/* the head: the title, Smaller (below 768 px) and Close */
+.dsp-head { position: relative; display: flex; align-items: center; gap: var(--sp-1); flex: none; min-height: var(--top-h); padding: 0 var(--sp-2) 0 var(--sp-4); border-bottom: 1px solid var(--line); }
+.dsp-title { margin: 0 auto 0 0; font-family: var(--font-b); font-weight: var(--w-head); font-size: var(--t-l); line-height: var(--lh-head); letter-spacing: 0; }
+.dsp-title:focus { outline: none; }
+.dsp-title:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-off); border-radius: var(--r-xs); }
+/* buttons of the sheet follow the control size (Large: 44 px) */
+.display .btn { min-height: var(--row); }
+.display .btn.icon-only { min-width: var(--row); }
+.dsp-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 var(--sp-4); }
+
+/* one setting: its name and a line that says what it does, then its choices on their own row (a switch sits beside the name) */
+.dsp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2) var(--sp-3); align-items: center; padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
+.dsp-row:last-child { border-bottom: 0; }
+.dsp-row[hidden] { display: none; }
+.dsp-lbl { display: grid; gap: var(--sp-0); min-width: 0; }
+.dsp-name { font-family: var(--font-b); font-weight: var(--w-head); font-size: var(--t-m); line-height: var(--lh-head); color: var(--ink); }
+.dsp-hint { display: block; font-weight: var(--w-body); font-size: var(--t-xs); line-height: var(--lh); color: var(--ink-3); }
+.dsp-hint kbd { margin: 0 var(--sp-0); }
+.dsp-more { grid-column: 1 / -1; }
+.dsp-more .btn { padding-inline: var(--sp-2); }
+
+/* the choices: equal parts of the row while each fits; four sit in one row while each keeps 76 px, else in two rows of two */
+.dsp-row .dsp-seg { grid-column: 1 / -1; display: flex; flex-wrap: wrap; width: 100%; }
+.dsp-row .dsp-seg button { flex: 1 1 0; min-width: fit-content; justify-content: center; min-height: calc(var(--row) - 6px); white-space: nowrap; }
+.dsp-row .dsp-seg:has(> button:nth-child(4)) { display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(calc(76px * var(--ts, 1)), calc((304px * var(--ts, 1) + 8px - 100%) * 999), calc(50% - 1px)), 1fr)); }
+.dsp-row .dsp-seg button[aria-checked="true"] { background: var(--tint); color: var(--ink); box-shadow: inset 0 0 0 2px var(--accent); }
+.dsp-row .dsp-seg button:disabled { cursor: not-allowed; }
+/* a touch screen: every choice is a 36 px target (SPEC section 1) */
+@media (pointer: coarse) { .dsp-row .dsp-seg button { min-height: max(36px, calc(var(--row) - 6px)); } }
+
+/* a switch: a button with role switch, its state as a word beside a squared track */
+.dsp-switch { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--row); min-width: var(--row); padding: 0 var(--sp-1); border: 0; border-radius: var(--r-s);
+  background: transparent; color: var(--ink-3); font-family: var(--font-m); font-weight: var(--w-num); font-size: var(--t-xs); line-height: var(--lh-head); cursor: pointer; }
+.dsp-switch:hover { color: var(--ink); }
+.dsp-track { position: relative; flex: none; width: 36px; height: 20px; border: 1px solid var(--line-ctl); border-radius: var(--r-s); background: var(--well); }
+.dsp-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: var(--r-xs); background: var(--ink-3); }
+.dsp-switch[aria-checked="true"] .dsp-track { background: var(--accent); border-color: var(--accent); }
+.dsp-switch[aria-checked="true"] .dsp-track::after { transform: translateX(16px); background: var(--on-accent); }
+.dsp-switch[aria-checked="true"] { color: var(--ink); }
+.dsp-state { min-width: 3ch; text-align: right; }
+
+/* the foot: what happens to a change, and Reset */
+.dsp-foot { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line);
+  font-size: var(--t-xs); line-height: var(--lh); color: var(--ink-3); }
+.dsp-note { flex: 1 1 20ch; margin: 0; }
+
+/* ---------- control size on the whole page (SPEC section 10: --row and --hit are 44 px with Large, 32 px with Compact on a
+   fine pointer). Standard keeps the sizes of 25-controls.css and 60-kit.css; these rules weigh one attribute more. */
+html[data-size="large"] :is(.btn, .btn.small, .top-search, .ui-chip, .ui-chips-more, .ui-chips-open, .ui-menu-item, input.input, select.input) { min-height: var(--row); }
+html[data-size="large"] :is(.btn.icon-only, .btn.small.icon-only) { width: auto; min-width: var(--row); }
+html[data-size="large"] .top-btn { width: auto; height: auto; min-width: var(--row); min-height: var(--row); }
+html[data-size="large"] :is(.seg button, .seg.small button, .tabs.sub button, .tabs.sub a) { min-height: calc(var(--row) - 6px); }
+html[data-size="large"] .tabs:not(.sub) > :is(button, a) { min-height: var(--row); }
+html[data-size="large"] :is(.ui-numbox, .ui-numbox.wide) { height: var(--row); }
+html[data-size="large"] :is(input.ui-range, input[type="range"]) { min-height: var(--hit); height: var(--hit); }
+html[data-size="large"] :is(.ui-toggle, .check) { min-height: var(--hit); }
+html[data-size="large"] button.ui-help { width: var(--hit); height: var(--hit); min-width: var(--hit); min-height: var(--hit); }
+html[data-size="large"] :is(.wb-more, .lab-jump) { display: inline-flex; align-items: center; min-height: var(--hit); }
+@media (pointer: fine) {
+  html[data-size="compact"] :is(.btn:not(.small), .top-search, input.input, select.input) { min-height: var(--row); }
+  html[data-size="compact"] :is(.btn:not(.small), input.input, select.input) { padding-block: 3px; }
+  html[data-size="compact"] .btn.icon-only:not(.small) { width: var(--row); }
+  html[data-size="compact"] .top-btn { width: var(--row); height: var(--row); }
+  html[data-size="compact"] .ui-numbox.wide { height: var(--row); }
+  html[data-size="compact"] :is(.seg button, .tabs.sub button, .tabs.sub a) { min-height: calc(var(--row) - 6px); }
+}
+
+/* ---------- the top bar: Display carries its word from 1024 px; with words beside icons the word is not said twice */
+.top-display-word { display: none; font-family: var(--font-d); font-weight: var(--w-head); font-size: var(--t-s); line-height: var(--lh-head); }
+@media (min-width: 1024px) {
+  #top-display { display: inline-flex; flex-direction: row; align-items: center; gap: var(--sp-2); width: auto; min-width: 36px; padding-inline: var(--sp-2); }
+  #top-display .top-display-word { display: inline; }
+  html[data-labels="on"] #top-display:has(.top-display-word)::after { content: none; }
+}
+#top-display[aria-expanded="true"] { background: var(--tint); color: var(--ink); box-shadow: inset 0 0 0 1px var(--accent); }
+/* below 768 px the theme button gives its room to the page's name (SPEC section 3): Theme is the first row of Display and access */
+@media (max-width: 767.98px) { #top-theme { display: none; } }
+
+/* the top bar beside the column: it takes the forms of a narrower window from the width the page has left (the rules of
+   10-shell.css, 11-nav.css and app.js for the window's width, here for the shell's width while the column is open). The widths
+   are in em of the shell's text (14 px times the text scale), so larger text takes the narrower forms sooner. */
+@media (min-width: 768px) {
+  html[data-sheet="display"] .shell { container: dsp-shell / inline-size; }
+}
+@container dsp-shell (max-width: 91.42em) { #top-progress .top-prog-word { display: none; } }
+@container dsp-shell (max-width: 64.28em) {
+  .top-search-text, .top-kbd { display: none; }
+  .top-search { padding: 0; justify-content: center; width: 36px; border-color: transparent; background: transparent; }
+  html[data-labels="on"] .top-search .top-search-text { display: inline; padding-right: 0; }
+  html[data-labels="on"] .top-search { width: auto; padding-inline: var(--sp-2); }
+}
+@container dsp-shell (max-width: 45.71em) {
+  #top-progress { display: none; }
+  .role-chip > .ui-icon:first-child, .role-chip-text { display: none; }
+  .role-chip::before { content: attr(data-short); }
+  /* the sheet is open, and Theme is its first row */
+  #top-theme { display: none; }
+}
+@container dsp-shell (max-width: 42.85em) {
+  .crumbs { flex: 1 1 0; min-width: calc(44px + 4ch); }
+  .crumbs ol { flex-wrap: nowrap; min-width: 0; }
+  .crumbs li, .crumbs .crumb-area { display: none; }
+  .crumbs li.crumb-back, .crumbs li.is-last { display: block; }
+  .crumbs li.is-last::before { content: none; }
+  .crumbs li.crumb-back { flex: none; }
+  .crumbs li.is-last { flex: 1 1 auto; min-width: 4ch; }
+  .crumbs li.is-last > span, .crumbs li.is-last > a { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+}
+@container dsp-shell (max-width: 34.28em) { .brand-mini { display: none; } }
+
+/* words beside icons on a narrow window: the top bar keeps to the window (the words of its buttons take a second line), and the
+   search button, an icon there, shows its word */
+@media (max-width: 899.98px) {
+  html[data-labels="on"] .top-search .top-search-text { display: inline; padding-right: 0; }
+  html[data-labels="on"] .top-search { width: auto; padding-inline: var(--sp-2); }
+}
+@media (max-width: 767.98px) {
+  html[data-labels="on"] .top-in { flex-wrap: wrap; row-gap: var(--sp-1); }
+  html[data-labels="on"] .top-tools { flex-wrap: wrap; justify-content: flex-end; min-width: 0; max-width: 100%; }
+}
+
+/* ---------- the keys sheet (app.js), built from the one registry (its grid and rows are 80-engagement.css's). From 1280 px
+   three columns, so the whole list fits a 1440 x 900 window; one scroller only (the dialog's border is inside its height). */
+.keys-combo { display: inline-flex; align-items: center; gap: var(--sp-0); }
+.keys-word { font-size: var(--t-xs); color: var(--ink-3); white-space: pre; }
+.keys-off { grid-column: 1 / -1; column-span: all; margin: 0 0 var(--sp-4); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line-2); border-radius: var(--r-s); background: var(--well); font-size: var(--t-s); line-height: var(--lh); }
+.keys-off .keys-on { margin-left: var(--sp-1); }
+dialog#keys .ui-modal-in { max-height: calc(min(86vh, 900px) - 2px); }
+@media (min-width: 1280px) {
+  dialog#keys.ui-modal.wide { width: min(1200px, calc(100vw - 48px)); }
+  #keys-list.keys { display: block; column-count: 3; column-gap: var(--sp-6); }
+  #keys-list .keys-g { break-inside: avoid; margin-bottom: var(--sp-4); }
+}
+
+/* forced colours: the switches and the chosen choice keep their meaning without colour */
+@media (forced-colors: active) {
+  .display { border-color: CanvasText; }
+  .dsp-track { forced-color-adjust: none; background: Canvas; border: 2px solid ButtonText; }
+  .dsp-track::after { background: ButtonText; }
+  .dsp-switch[aria-checked="true"] .dsp-track { background: Highlight; border-color: Highlight; }
+  .dsp-switch[aria-checked="true"] .dsp-track::after { background: HighlightText; }
+  .dsp-row .dsp-seg button[aria-checked="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
+/* words beside icons in the rail: the sidebar toggle's word sits under its icon, inside the 64 px column */
+html[data-labels="on"][data-side-now="rail"] .side-head .top-btn { flex-direction: column; gap: 0; width: auto; height: auto; min-height: 36px; padding: var(--sp-0); }

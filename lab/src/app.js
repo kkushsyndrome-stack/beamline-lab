@@ -18,6 +18,7 @@
     .top-due.warn { color: var(--warn); background: var(--warn-bg); border-color: transparent; }
     .top-due.accent { color: var(--accent); background: var(--tint); border-color: transparent; }
     .top-prog { display: inline-block; width: 30px; height: 5px; border-radius: 3px; background: var(--well); overflow: hidden; } .top-prog > i { display: block; height: 100%; background: var(--accent); }
+    @media (forced-colors: active) { .top-prog { border: 1px solid CanvasText; background: Canvas; } .top-prog > i { forced-color-adjust: none; background: Highlight; } }
     @media (max-width: 1279.98px) { #top-progress .top-prog-word { display: none; } }
     @media (max-width: 639.98px) { #top-progress { display: none; } }
     @media (max-width: 559.98px) { .role-chip > .ui-icon:first-child, .role-chip-text { display: none; } .role-chip::before { content: attr(data-short); } .top-pill { padding: 0 8px; } }
@@ -62,23 +63,19 @@
   let openMenu = null;
   document.addEventListener('click', ev => { if (openMenu && openMenu.close && !(openMenu.contains && openMenu.contains(ev.target))) openMenu.close(); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && openMenu && openMenu.close) openMenu.close(); });
-  // The sidebar footer: which pathway the sections follow, and the switch that shows every section. Built once, then updated
-  // in place, so the switch keeps the focus when it is used.
+  // The sidebar footer: help (its first row in the drawer, below 640 px, where the top bar has no help button), which pathway
+  // the sections follow, the switch that shows every section, and the way to Display and access (which holds Reduce motion,
+  // #side-motion, since version 4). Built once, then updated in place, so the switch keeps the focus when it is used.
   let sideAll = null, sidePath = null;
   function sideFoot() {
     const box = BL.$('side-foot'); if (!box) return;
     if (!sideAll) {
-      sidePath = h('div', { class: 'side-path', id: 'side-path' });
-      sideAll = BL.ui.toggle({ id: 'side-showall', label: 'Show all sections', onChange: v => BL.setRole(undefined, v) });
-      BL.clear(box); box.appendChild(sidePath); box.appendChild(sideAll);
-      const motion = BL.ui.toggle({ id: 'side-motion', label: 'Reduce motion', value: BL.store.get('motion','system') === 'reduce', onChange: value => {
-        const mode = value ? 'reduce' : 'system';
-        document.documentElement.setAttribute('data-motion', mode); BL.store.set('motion', mode);
-      } });
-      box.appendChild(motion);
       const help = BL.ui.button({ id: 'side-help', label: 'Help and shortcuts', icon: 'help', kind: 'quiet', size: 'small', class: 'side-help' });
       BL.ui.menu(help, { id: 'side-help-menu', label: 'Help', title: 'Help', items: () => helpItems() });
-      box.appendChild(help);
+      sidePath = h('div', { class: 'side-path', id: 'side-path' });
+      sideAll = BL.ui.toggle({ id: 'side-showall', label: 'Show all sections', onChange: v => BL.setRole(undefined, v) });
+      const disp = BL.ui.button({ id: 'side-display', label: 'Display and access', icon: 'display', kind: 'quiet', size: 'small', class: 'side-display', onClick: (ev, b) => { if (BL.ui.display) BL.ui.display.open(b); } });
+      BL.clear(box); box.appendChild(help); box.appendChild(sidePath); box.appendChild(sideAll); box.appendChild(disp);
       if (BL.VERSION) box.appendChild(h('div', { class: 'side-ver', text: 'Version ' + BL.VERSION + (BL.BUILD ? ', ' + BL.BUILD : '') }));
     }
     const role = BL.role();
@@ -126,33 +123,73 @@
     tps: R.romp, mlc: R.romp, ct: R.rd, imaging: R.rd, motion: R.romp, radbio: R.all, brachy: R.romp, shielding: R.all, uncert: R.all };
   for (const id of Object.keys(ROLE_OF)) if (BL.sections(null, true).some(s => s.id === id && !s.roles)) BL.sectionRoles(id, ROLE_OF[id]);
   // ---------- help: the keyboard shortcuts (the ? key), the first-run tour, and the help menu that opens both ----------
-  const typing = t => { const tag = t && t.tagName ? String(t.tagName).toUpperCase() : ''; return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!(t && (t.isContentEditable || (t.getAttribute && t.getAttribute('contenteditable') === 'true'))); };
   const isMac = /Mac|iPhone|iPad/.test(String(navigator.platform || navigator.userAgent || ''));
+  // The keys sheet (the ? key and Help, Keyboard shortcuts): built afresh at each opening from the one registry, ui.keys.list(),
+  // so it lists every key the program listens for on this page (and the keys that parts handle themselves, ui.keys.describe:
+  // the controls, charts, 3D views, questions, the bench and the tour), grouped by where they act.
   let keysModal = null;
+  const KEY_NAMES = { ctrl: isMac ? '\u2318' : 'Ctrl', shift: 'Shift', alt: isMac ? 'Option' : 'Alt', escape: 'Esc', esc: 'Esc', enter: 'Enter', ' ': 'Space', space: 'Space',
+    arrowleft: '\u2190', arrowright: '\u2192', arrowup: '\u2191', arrowdown: '\u2193', pageup: 'PgUp', pagedown: 'PgDn', home: 'Home', end: 'End', delete: 'Delete', backspace: 'Backspace', '-': '\u2212' };
+  const WORDS = /^(drag|wheel|pinch|double-click)$/i;
+  const WHERE_ORDER = ['Everywhere', 'Simulators', 'Controls', 'Pictures and charts', '3D views', 'Questions', 'Monte Carlo bench', 'Tour'];
+  // one key combination ('Ctrl+K', 'Shift+r', 'ArrowLeft', 'Ctrl+wheel') as kbd elements
+  function keyCombo(k) {
+    const parts = String(k).split(/\+(?=.)/), out = [];
+    parts.forEach((p, i) => {
+      const l = p.toLowerCase(), word = WORDS.test(p), t = KEY_NAMES[l] || (p.length === 1 ? p.toUpperCase() : p.charAt(0).toUpperCase() + p.slice(1));
+      if (i) out.push(document.createTextNode(word ? ' + ' : ' '));
+      out.push(word ? h('span', { class: 'keys-word', text: p.toLowerCase() }) : h('kbd', { text: t }));
+    });
+    return out;
+  }
+  const word = t => h('span', { class: 'keys-word', text: t });
+  const single = k => /^[a-z0-9]$/i.test(k);
+  // the keys of one entry, as a person reads them: a run of three or more letters or digits as "A to D", Shift with each of the
+  // four arrows as "Shift with an arrow", two alternatives with "or", more of them side by side; a sign that some keyboards type
+  // with Shift is registered both ways ('?' and 'Shift+?') and shown once
+  function keysCell(keys) {
+    const ks = keys.filter(k => !/^shift\+[^a-z0-9]$/i.test(k)), cell = h('span', { class: 'keys-k' });
+    const add = nodes => { for (const x of nodes) cell.appendChild(x); };
+    const run = ks.length >= 3 && ks.every(single) && ks.every((k, i) => !i || k.toLowerCase().charCodeAt(0) === ks[i - 1].toLowerCase().charCodeAt(0) + 1);
+    if (run) { add(keyCombo(ks[0])); cell.appendChild(word(' to ')); add(keyCombo(ks[ks.length - 1])); return cell; }
+    if (ks.length >= 2 && ks.every(k => /^shift\+arrow(left|right|up|down)$/i.test(k))) { cell.appendChild(h('kbd', { text: 'Shift' })); cell.appendChild(word(' with an arrow')); return cell; }
+    ks.forEach((k, i) => { if (i) cell.appendChild(ks.length === 2 ? word(' or ') : document.createTextNode(' ')); cell.appendChild(h('span', { class: 'keys-combo' }, keyCombo(k))); });
+    return cell;
+  }
+  function keysBody() {
+    // the second keys of "g" are held only for a moment after it (display.js): they are shown under "g" itself
+    const list = (BL.ui.keys && BL.ui.keys.list ? BL.ui.keys.list() : []).filter(e => !/^disp-go-[a-z]$/.test(e.id));
+    const groups = new Map();
+    for (const e of list) { const w = e.where || 'Everywhere'; if (!groups.has(w)) groups.set(w, []); groups.get(w).push(e); }
+    const order = Array.from(groups.keys()).sort((x, y) => { const i = WHERE_ORDER.indexOf(x), j = WHERE_ORDER.indexOf(y); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || x.localeCompare(y); });
+    const singleOff = BL.ui.keys && BL.ui.keys.single && !BL.ui.keys.single();
+    const head = singleOff ? h('p', { class: 'keys-off', id: 'keys-off' }, 'Single-key shortcuts are off, so the keys shown with one letter or sign do nothing. Keys with Ctrl, Escape and the arrows still work. ',
+      BL.ui.button({ id: 'keys-on', label: 'Turn them on', kind: 'quiet', size: 'small', class: 'keys-on', onClick: () => { BL.ui.keys.single(true); if (BL.ui.display) BL.ui.display.set('keys1', true); keysModal.close(); openKeys(); } })) : null;
+    const GO = [['h', 'Home'], ['l', 'All labs'], ['c', 'Continue where you left off']];
+    const row = (id, cell, label) => h('tr', { 'data-key-id': id }, h('td', null, cell), h('td', { text: label }));
+    return h('div', { class: 'keys', id: 'keys-list' }, head, order.map(w => h('section', { class: 'keys-g', 'data-where': w }, h('h3', { text: w }),
+      h('table', { class: 'tbl dense keys-t' }, h('tbody', null, groups.get(w).map(e => {
+        // "g" is shown as its three places: g then h, g then l, g then c
+        if (e.id === 'disp-go') return GO.map(([k, label], i) => row(i ? 'disp-go-' + k : e.id, h('span', { class: 'keys-k' }, h('kbd', { text: 'G' }), word(' then '), h('kbd', { text: k.toUpperCase() })), label));
+        return row(e.id, keysCell(e.keys), e.label);
+      }).flat())))));
+  }
   function openKeys() {
-    if (!keysModal) {
-      const K = s => ({ k: s }), mod = isMac ? '⌘' : 'Ctrl';
-      const kb = parts => h('span', { class: 'keys-k' }, parts.map(p => (p && p.k ? h('kbd', { text: p.k }) : String(p))));
-      const KEYS = [
-        ['Anywhere', [[[K('/')], 'Open the search'], [[K(mod), ' ', K('K')], 'Search sections, set-ups, tutorials, lessons and questions'], [[K('?')], 'Show this list'], [[K('Esc')], 'Close a dialog, a menu or the navigation drawer']]],
-        ['Controls', [[[K('←'), ' ', K('→')], 'Move between the choices of a segmented control or a row of tabs'], [[K('↑'), ' ', K('↓')], 'Step a slider or a number box (with Shift, ten steps)'], [[K('PgUp'), ' ', K('PgDn')], 'Ten steps at a time'], [[K('Home'), ' ', K('End')], 'A slider to either end'], [[K('Esc')], 'Put back the last value in a number box']]],
-        ['Pictures and charts', [[[K('+'), ' ', K('−'), ' ', K('0')], 'Zoom in, zoom out and fit a focused picture'], [[K(mod), ' + wheel'], 'Zoom about the pointer (or pinch)'], [[K('←'), ' ', K('→')], 'Move the crosshair of a focused chart'], ['drag', 'Across a chart: zoom in; a double-click resets it']]],
-        ['Questions', [[[K('A'), ' to ', K('D')], 'Answer a multiple-choice question (or 1 to 4)'], [[K('Enter')], 'Go to the next question']]],
-        ['Bench', [[[K(mod), ' ', K('Z')], 'Undo a change to the geometry'], [[K(mod), ' ', K('Y')], 'Redo it']]],
-        ['Tour', [[[K('→'), ' or ', K('Enter')], 'Next step'], [[K('←')], 'Back a step'], [[K('Esc')], 'Leave the tour']]]];
-      const body = h('div', { class: 'keys', id: 'keys-list' }, KEYS.map(g => h('section', { class: 'keys-g' }, h('h3', { text: g[0] }),
-        h('table', { class: 'tbl dense keys-t' }, h('tbody', null, g[1].map(r => h('tr', null, h('td', null, typeof r[0] === 'string' ? h('span', { class: 'keys-k', text: r[0] }) : kb(r[0])), h('td', { text: r[1] }))))))));
-      keysModal = BL.ui.modal({ id: 'keys', title: 'Keyboard shortcuts', wide: true, sheet: true, body: body });
-    }
+    if (!keysModal) keysModal = BL.ui.modal({ id: 'keys', title: 'Keyboard shortcuts', wide: true, sheet: true, class: 'keys-dialog', body: h('div') });
+    BL.clear(keysModal.body); keysModal.body.appendChild(keysBody());
     keysModal.open();
     return keysModal;
   }
-  document.addEventListener('keydown', ev => {
-    if (ev.key !== '?' || ev.ctrlKey || ev.metaKey || ev.altKey || typing(ev.target)) return;
-    if (document.querySelector('dialog[open]') && !(keysModal && keysModal.isOpen)) return;
-    ev.preventDefault();
-    if (keysModal && keysModal.isOpen) keysModal.close(); else openKeys();
-  });
+  // "/" opens search from anywhere (search.js listens for it only when nothing has taken it: BL.__searchKey)
+  BL.__searchKey = true;
+  BL.ui.keys.add({ id: 'disp-search', keys: ['/', 'Shift+/'], global: true, label: 'Search sections, set-ups, tutorials, lessons and questions',
+    when: () => !!(BL.ui.palette && !BL.ui.palette.isOpen()), run: () => BL.ui.palette.open() });
+  // "?" opens and closes the sheet: one registered key (single keys off, typing or another dialog open: nothing happens). It acts
+  // inside the keys sheet too (inDialog), so the check for typing is its own.
+  BL.ui.keys.add({ id: 'app-keys', keys: ['?', 'Shift+?'], global: true, inDialog: true, label: 'Show this list of keys',
+    when: ev => { const t = ev && ev.target; if (t && t.closest && (t.isContentEditable || t.closest('input, textarea, select, [contenteditable="true"], [role="textbox"], [role="combobox"], [role="searchbox"], [role="spinbutton"]'))) return false;
+      const d = Array.from(document.querySelectorAll('dialog')).filter(x => x.open || x.hasAttribute('open')); return !d.length || (keysModal && keysModal.isOpen && d.every(x => x === keysModal.el)); },
+    run: () => { if (keysModal && keysModal.isOpen) keysModal.close(); else openKeys(); } });
 
   // The tour: after the pathway is chosen (and from the help menu), five short steps that point at the navigation, the search,
   // a simulator's set-ups, its mission dock and its results, then the first mission. The rest of the page is dimmed and inert
@@ -298,7 +335,11 @@
     BL.views.about ? { label: 'Your progress file', sub: 'Save, move or hand in what you have done', href: '#about-progress' } : null].filter(Boolean);
   function helpButtons() {
     const tools = BL.$('top-tools');
-    if (tools && !BL.$('top-help')) { const b = h('button', { type: 'button', class: 'top-btn', id: 'top-help', 'aria-label': 'Help: the tour and keyboard shortcuts', title: 'Help: the tour and keyboard shortcuts' }, BL.ui.icon('help')); tools.appendChild(b); BL.ui.menu(b, { id: 'help-menu', label: 'Help', title: 'Help', items: helpItems }); }
+    if (tools && !BL.$('top-help')) {
+      // help stays in one place: before Display (and the theme) in the top bar from 640 px, on every page
+      const b = h('button', { type: 'button', class: 'top-btn', id: 'top-help', 'data-short': 'Help', 'aria-label': 'Help: the tour and keyboard shortcuts', title: 'Help: the tour and keyboard shortcuts' }, BL.ui.icon('help'));
+      tools.insertBefore(b, BL.$('top-display') || BL.$('top-theme') || null); BL.ui.menu(b, { id: 'help-menu', label: 'Help', title: 'Help', items: helpItems });
+    }
   }
   BL.addStyle('help', `
     @media (max-width: 639.98px) { #top-help { display: none; } }
