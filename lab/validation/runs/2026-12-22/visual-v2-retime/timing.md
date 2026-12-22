@@ -65,7 +65,27 @@ The limit is a p95 regression of at most 10 % against the baseline.
 
 - **Orbits: meets it now.** Replay open: task 4.42 ms against a baseline of 6.85 (-35 %), p95 7.1 ms against 7.2. In the first run it was 13.8 ms against 7.1.
 - **Electron return: met it before and still does** (p95 7.1 ms in both; task 2.43 ms against 6.50). Its replay still draws on only about 8 % of frames, because playback of that short history ends quickly.
-- **Shower: work meets it, the p95 interval does not.** Replay open: task 14.84 ms against 14.18 (+4.7 %; it was +27 %). Layout plus style fell from 1.74 to 0.67 ms a frame. The p95 interval is still 27.7 ms against 20.9 (+32 %, the same as before). But in this run the candidate with the replay closed shows the same p95 (27.6 ms, runs 20.9, 27.6, 27.7) with 14.69 ms of task per frame against 14.18 for the baseline, so the p95 is not caused by the open replay: the shower at 4x slowdown sits at about 14 ms of main-thread work per frame on a 60 Hz clock, a frame that takes 14.5 ms instead of 14.0 ms most likely tips more of the slowest 5 % over the next vsync (20.9 to 27.7 ms; the interval p95 only takes values near multiples of the 60 Hz clock, which this run did not test directly). The first run's closed candidate measured 13.47 ms and sat on 20.9. The open replay costs the same as the closed one here (14.84 against 14.69 ms; 27.7 against 27.6 ms).
+- **Shower: work meets it, the p95 interval does not.** Replay open: task 14.84 ms against 14.18 (+4.7 %; it was +27 %). Layout plus style fell from 1.74 to 0.67 ms a frame. The p95 interval is still 27.7 ms against 20.9 (+32 %, the same as before). But in this run the candidate with the replay closed shows the same p95 (27.6 ms, runs 20.9, 27.6, 27.7) with 14.69 ms of task per frame against 14.18 for the baseline, so the p95 is not caused by the open replay. The frame intervals in these runs come in whole periods of the display's 144 Hz refresh (6.94 ms: 7.1, 13.8, 20.9 and 27.7 ms are one, two, three and four periods), so a p95 interval can only move in steps, and at the shower's size one step is about a third. The shower at 4x slowdown sits at about 14 ms of main-thread work a frame, so most frames take three periods; a frame that takes 14.5 ms instead of 14.0 ms most likely tips more of the slowest 5 % over into a fourth (20.9 to 27.7 ms). This run did not test that directly. The first run's closed candidate measured 13.47 ms and sat on 20.9. The open replay costs the same as the closed one here (14.84 against 14.69 ms; 27.7 against 27.6 ms).
   Whether the shower's p95 meets the ceiling therefore cannot be decided from this run. It needs a re-run on a quiet machine, where the closed candidate and the baseline can be told apart. What this run does show is that the cost the replay added (layout and style) has been cut by about two thirds, and that open and closed are now the same within the noise.
 - What remains in the open replay's frame: layout 0.14 to 0.32 ms and style 0.23 to 0.36 ms a frame (the marker's transform, the readouts written ten times a second). They could be cut further by drawing the marker into the replay canvas, but the test that places the marker by its element (`verifyMarker`) and the screen-reader summary rely on it as an element, so that was not done.
-- Not measured: the SwiftShader condition, other GPUs and displays, Chrome (this run used Edge), and the bench behind the replay under the new rest rule (the timing script calls the bench's tick itself, so it never rests).
+- Not measured: the SwiftShader condition, other GPUs and displays, Chrome (this run used Edge), and the time of the bench behind the replay under the new rest rule (the timing script calls the bench's tick itself, so it never rests). Its behaviour was checked; see the next section.
+
+## The rest rule in a real browser (checked after the re-timing)
+
+Edge 159 headless, 1440 x 900, `bench-orbits`, no throttling, the page built from commit `906d851`. The bench's frames, its picture draws (`drawNow`) and the engine's frame slices (`BL.sim.frame`) were counted for 1.5 s in each state, after 0.4 s to settle. This browser ran at 144 frames a second.
+
+| State | Bench frames | Picture draws | Engine slices | Histories added |
+|---|---|---|---|---|
+| Idle, in view (the live trickle) | 217 | 217 | 0 | 4,930 |
+| Idle, out of view | 0 | 0 | 0 | 0 |
+| Idle, motion paused | 0 | 0 | 0 | 0 |
+| Idle, behind the replay | 0 | 0 | 0 | 0 |
+| Run, watched | 214 | 214 | 214 | 100,294 |
+| Run, behind the replay | 215 | 0 | 215 | 113,792 |
+| Run, out of view | 211 | 0 | 211 | 108,712 |
+| Run, motion paused | 210 | 0 | 210 | 97,296 |
+
+- Every idle state woke again when its cause ended: 216, 216 and 217 frames.
+- A run stopped while motion was paused drew exactly once.
+- The page logged no errors.
+- The same check now runs with the tests: `tools/t_visual_rest_page.mjs`.
