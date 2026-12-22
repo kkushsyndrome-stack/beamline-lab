@@ -291,7 +291,7 @@
   const table = (head, rows) => h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' },
     h('thead', null, h('tr', null, head.map((t, k) => h('th', { class: k ? 'n' : null, text: t })))),
     h('tbody', null, rows.map(r => h('tr', null, r.map((c, k) => h('td', { class: k ? 'n' : null, text: c })))))));
-  const big = (label, value, sub) => h('div', { class: 'card pad stack' }, h('span', { class: 'legend', text: label }), h('b', { class: 'num', style: 'font-size:28px;letter-spacing:-.01em', text: value }), sub ? h('span', { class: 'small muted', text: sub }) : null);
+  const big = (label, value, sub) => h('div', { class: 'card pad stack' }, h('span', { class: 'legend', text: label }), h('b', { class: 'num', style: 'font-size:calc(28px * var(--ts));letter-spacing:-.01em', text: value }), sub ? h('span', { class: 'small muted', text: sub }) : null);
   const f1 = x => fmt.fix(x, 1), f2 = x => fmt.fix(x, 2), f3 = x => fmt.fix(x, 3);
   const sci = x => (x === 0 ? '0' : x < 1e-3 || x >= 1e5 ? x.toExponential(2).replace('e+', 'e') : fmt.sig(x, 3));
   const logS = x => (x > 0 ? fmt.fix(Math.log10(x), 2) : '< -300');

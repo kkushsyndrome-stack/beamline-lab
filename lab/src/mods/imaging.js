@@ -399,14 +399,14 @@
     '.img-cv{display:block;width:100%;height:auto;image-rendering:pixelated;background:#000}' +
     '.img-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.img-two{grid-template-columns:1fr}}' +
     '.img-sl{display:grid;grid-template-columns:minmax(110px,150px) 1fr 74px;gap:8px;align-items:center}' +
-    '.img-sl output{font-family:var(--font-m);font-size:13px;text-align:right}' +
+    '.img-sl output{font-family:var(--font-m);font-size:var(--t-s);text-align:right}' +
     '.img-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px 18px}' +
     '.img-pre{display:flex;flex-wrap:wrap;gap:6px}' +
     '.img-tbl input.input{width:74px;padding:3px 6px}.img-tbl td,.img-tbl th{white-space:nowrap}' +
     '.img-sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}' +
     '.img-opt{display:block;width:100%;text-align:left;margin:4px 0}' +
     '.img-opt.right{border-color:var(--good);background:var(--good-bg)}.img-opt.wrong{border-color:var(--bad);background:var(--bad-bg)}' +
-    '.img-note{font-size:13px;color:var(--ink-2)}');
+    '.img-note{font-size:var(--t-s);color:var(--ink-2)}');
 
   const S = {};     // the saved state, filled on enter
   const save = () => { try { BL.store.set('imaging', S); } catch (e) { /* storage may be unavailable */ } };

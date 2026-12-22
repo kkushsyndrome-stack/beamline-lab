@@ -138,6 +138,7 @@ Rules that every section follows:
 - Every control has an `id` (tests use it) and a visible label; units are always shown; Monte Carlo results show their
   uncertainty or the number of histories; everything works at 375 px wide and with a keyboard; nothing animates under
   `prefers-reduced-motion` (`BL.ui.reduced()`); text is 12 px or larger (11 px only for dense tick labels).
+- Text sizes scale with `--ts`: HTML text takes a type token or `calc(Npx * var(--ts))`, never a bare pixel size (DESIGN.md, Typography); canvas text is separate.
 - `leave()` destroys what `enter()` made: `stage.destroy()`, `chart.destroy()`, cancelled frames, removed listeners.
 - Own data: use `BL.importer` (section 4b), show `BL.importer.privacyNote()` and a "Clear my data" button, and run the
   same analysis functions as on simulated data.

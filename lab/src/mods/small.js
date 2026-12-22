@@ -844,7 +844,7 @@
   }
 
   const BUILD = { own: tabOwn, lcpe: tabLcpe, occlusion: tabOcclusion, averaging: tabAveraging, fwhm: tabFwhm, detectors: tabDetectors, output: tabOutput, centring: tabCentring, msr: tabMsr };
-  BL.addStyle('small', '.small-eq { font-family: var(--font-m); font-size: 13px; background: var(--well); border-radius: var(--r-s); padding: 8px 12px; overflow-x: auto; white-space: nowrap; max-width: 100%; }');
+  BL.addStyle('small', '.small-eq { font-family: var(--font-m); font-size: var(--t-s); background: var(--well); border-radius: var(--r-s); padding: 8px 12px; overflow-x: auto; white-space: nowrap; max-width: 100%; }');
   // the profile of the field on the stage, with the detector drawn at its true width
   const stageWidth = () => st.tab === 'lcpe' ? st.w : st.field;
   const stageModel = b => st.tab === 'lcpe' ? { kern: KERN[b.spec], w: st.w, wy: Infinity, sp: 0 } : fieldOf(KERN[b.spec], st.field, st.src, st.scd);

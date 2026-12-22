@@ -8,7 +8,7 @@
   const TIER = { regression: ['Internal consistency', ''], analytic: ['Analytic expectation', 'accent'], published: ['Published reference', 'accent'], independent: ['Independent validation', 'good'] };
   const VERDICT = { pass: ['Agrees', 'good'], bias: ['Known bias', 'warn'], unresolved: ['Unresolved', 'warn'], fail: ['Fails', 'bad'], reported: ['Reported only', ''], pending: ['Needs reference data', 'warn'] };
   const CSS = '.valc-desc p{margin:0 0 8px}.valc-kv{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 14px;margin:0}.valc-kv dt{color:var(--ink-3)}.valc-kv dd{margin:0}' +
-    '.valc-code{font-family:var(--mono,monospace);font-size:12px;background:var(--bg-2);padding:6px 8px;border-radius:6px;overflow-x:auto;white-space:pre}.valc-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}';
+    '.valc-code{font-family:var(--mono,monospace);font-size:var(--t-xs);background:var(--bg-2);padding:6px 8px;border-radius:6px;overflow-x:auto;white-space:pre}.valc-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}';
   const V = { chart: null };
   const reg = () => BL.BENCHMARKS || { benchmarks: [], discrepancies: [] };
   const routeId = id => String(id).toLowerCase().replace(/[^a-z0-9-]/g, '-');

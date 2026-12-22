@@ -68,7 +68,7 @@ characters for prose, about 84 for a page's purpose line.
 
 | Token | px | Used for |
 |---|---|---|
-| `--t-xs` | 12 | **the minimum for any text**: units, hints, eyebrows and group titles (uppercase, tracked), table heads, slider scales, tile sub-lines, the version line. Subscripts and superscripts never go below it (`max(12px, .75em)`) |
+| `--t-xs` | 12 | **the minimum for any text**: units, hints, eyebrows and group titles (uppercase, tracked), table heads, slider scales, tile sub-lines, the version line. Subscripts and superscripts never go below it (`max(var(--t-xs), .75em)`) |
 | `--t-s` | 13 | secondary text: list sub-lines, help popovers, the breadcrumb's area, tile labels (13, display face) |
 | `--t-m` | 14 | the default: body text, controls, menus, the sidebar (13.5) |
 | `--t-l` | 16 | reading text in lessons; panel titles; list headings (area rows, module titles) |
@@ -79,6 +79,15 @@ characters for prose, about 84 for a page's purpose line.
 Numbers in tiles: 22 px, one step smaller (18) for a value of 11 to 13 characters and two steps (15) beyond that, then
 they wrap: a value is never cut. In the rail and in `tiles({ dense: true })`: 19, 16, 14. 11 px is allowed only for
 dense tick labels on charts and stage axes (canvas text), never for HTML text.
+
+Text size scale. Every HTML text size is a product of one root property, `--ts` (text scale, 1 by default, declared with
+the tokens in `src/page.html`): each token is `calc(12px * var(--ts))` and so on, and `html[data-text="110"]`, `"125"` and
+`"150"` set `--ts` to 1.1, 1.25 and 1.5 (the groundwork for a text size setting; at 1 nothing moves). The pixel sizes in
+the table and in this section are the sizes at 1. Rule for new code: HTML text takes a token, or `calc(Npx * var(--ts))`
+for a size between the tokens (13.5, 15, 22, 34), in `page.html`, in `BL.addStyle` CSS and in inline styles alike; a
+floor scales too (`max(var(--t-xs), .75em)`), and so do the pixel bounds of a `clamp()` and a line height given in
+pixels. Never a bare pixel size for HTML text: `tools/t_v4_type.mjs` fails on one. Canvas text (`ctx.font`, the stage
+kit, the charts) and the text of SVG pictures drawn in code are separate and keep their pixel sizes.
 
 ### Space, radius, elevation, motion
 

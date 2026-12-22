@@ -492,7 +492,7 @@
     adapt: 'Move the drift and see when a re-plan pays for itself.', own: 'Load your own breathing trace, or the sample, and see its density, gating trade-off and margins.' };
   const IMG = { kv: ['kV planar pair', 1], cbct: ['kV cone-beam CT', 10], mv: ['MV portal pair', 30] };    // typical dose per imaging session, mGy: order of magnitude only
 
-  BL.addStyle('motion', '.mo-note{font-size:13px;color:var(--ink-2)}.mo-in{max-width:104px}.mo-cmb td{padding:4px 6px}.mo-cmb input{width:68px}.mo-hl td{background:var(--tint)}');
+  BL.addStyle('motion', '.mo-note{font-size:var(--t-s);color:var(--ink-2)}.mo-in{max-width:104px}.mo-cmb td{padding:4px 6px}.mo-cmb input{width:68px}.mo-hl td{background:var(--tint)}');
 
   let st = null, tab = 'pop', charts = [], body = null, tabsEl = null, tryEl = null;
   const save = () => BL.store.set('motion', st);

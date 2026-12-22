@@ -979,7 +979,7 @@
   }
 
   const BUILD = { databook: tabDatabook, calc: tabCalc, multi: tabMulti, electrons: tabElectrons, timers: tabTimers, practice: tabPractice, check: tabCheck, limits: tabLimits };
-  BL.addStyle('mucalc', '.mu-box{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-s)}.mu-eq{font-family:var(--font-m);font-size:13px;background:var(--well);border-radius:var(--r-s);padding:8px 12px;overflow-x:auto;white-space:nowrap;max-width:100%}.mu-sym{font-family:var(--font-m);white-space:nowrap}.mu-fac td.n{white-space:nowrap}.mu-mine-list{margin:0;padding-left:18px;font-size:var(--t-s);color:var(--ink-2)}');
+  BL.addStyle('mucalc', '.mu-box{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-s)}.mu-eq{font-family:var(--font-m);font-size:var(--t-s);background:var(--well);border-radius:var(--r-s);padding:8px 12px;overflow-x:auto;white-space:nowrap;max-width:100%}.mu-sym{font-family:var(--font-m);white-space:nowrap}.mu-fac td.n{white-space:nowrap}.mu-mine-list{margin:0;padding-left:18px;font-size:var(--t-s);color:var(--ink-2)}');
 
   // the set-up of the calculator drawn on the stage: the vertical scale of the patient is true, the distance above it is not
   function drawGeom(c, s) {

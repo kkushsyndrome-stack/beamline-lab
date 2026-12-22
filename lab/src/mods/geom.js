@@ -613,21 +613,21 @@
 .geom-stagebox canvas.geom-ov { display: block; width: 100%; cursor: grab; }
 .geom-stagebox canvas.geom-ov:active { cursor: grabbing; }
 .geom-img { display: none; }
-.geom-probe { font-family: var(--font-m); font-size: 12px; color: var(--screen-dim); margin-left: auto; min-height: 16px; }
+.geom-probe { font-family: var(--font-m); font-size: var(--t-xs); color: var(--screen-dim); margin-left: auto; min-height: 16px; }
 .geom-parts { display: flex; flex-direction: column; gap: 2px; max-height: 460px; overflow-y: auto; }
-.geom-layer-h { font-family: var(--font-d); font-weight: 600; font-size: 12px; letter-spacing: .04em; color: var(--ink-3); text-transform: uppercase; padding: 8px 4px 2px; }
+.geom-layer-h { font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); letter-spacing: .04em; color: var(--ink-3); text-transform: uppercase; padding: 8px 4px 2px; }
 .geom-layer-h:first-child { padding-top: 0; }
 .geom-part { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 2px 6px; min-height: 34px; border-radius: var(--r-s); border: 1px solid transparent; }
 .geom-part[aria-current="true"] { border-color: var(--accent); background: var(--tint); }
 .geom-part input { accent-color: var(--accent); width: 16px; height: 16px; }
 .geom-part button { border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; padding: 6px 0; font: inherit; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .geom-part button:hover { color: var(--accent); }
-.geom-part small { color: var(--ink-3); font-family: var(--font-m); font-size: 12px; white-space: nowrap; }
+.geom-part small { color: var(--ink-3); font-family: var(--font-m); font-size: var(--t-xs); white-space: nowrap; }
 .geom-part.off button { color: var(--ink-3); text-decoration: line-through; }
 .geom-why { display: grid; gap: 14px 22px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 .geom-why h4 { margin-bottom: 4px; }
 .geom-why p { color: var(--ink-2); }
-.geom-keys { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink-2); }
+.geom-keys { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--t-xs); color: var(--ink-2); }
 .geom-keys span { display: inline-flex; align-items: center; gap: 6px; }
 .geom-objnav { display: flex; gap: 6px; }
 .geom-objnav .btn { flex: 1; }

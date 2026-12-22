@@ -91,7 +91,7 @@
     .grp-b { display: flex; flex-direction: column; gap: var(--sp-3); padding: 4px 0 var(--sp-4); min-width: 0; }
     .grp-b[hidden] { display: none; }
     .grp-more { align-self: flex-start; }
-    .tut-body sub, .tut-body sup, .lib-list sub, .lib-list sup, .map-lo sub, .map-lo sup { font-size: max(12px, .8em); line-height: 0; }
+    .tut-body sub, .tut-body sup, .lib-list sub, .lib-list sup, .map-lo sub, .map-lo sup { font-size: max(var(--t-xs), .8em); line-height: 0; }
     .tut-count { color: var(--ink-3); font-size: var(--t-s); }
     .tut-card .tut-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: var(--t-s); color: var(--ink-3); }
     .tut-rail { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0 0 var(--sp-4); list-style: none; }
@@ -119,14 +119,14 @@
     @media (max-width: 560px) { .tut-nav .btn.primary { flex: 1 1 100%; } .tut-nav #tut-prev { flex: 1 1 auto; } }
     .tut-side { display: flex; flex-direction: column; gap: 10px; }
     .tut-side ol { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; counter-reset: ts; }
-    .tut-side li button { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; width: 100%; text-align: left; padding: 5px 6px; border: 0; background: none; border-radius: var(--r-xs); color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; }
+    .tut-side li button { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; width: 100%; text-align: left; padding: 5px 6px; border: 0; background: none; border-radius: var(--r-xs); color: var(--ink-2); font: inherit; font-size: var(--t-s); cursor: pointer; }
     .tut-side li button:hover { background: var(--well); color: var(--ink); }
     .tut-side li button[aria-current="step"] { color: var(--ink); font-weight: 600; background: var(--tint); }
     .tut-side li button .n { font-family: var(--font-m); color: var(--ink-3); } .tut-side li button.done .n { color: var(--good); }
     .learn-back { position: fixed; left: 12px; bottom: 12px; z-index: 40; display: flex; align-items: center; gap: 6px; max-width: calc(100vw - 24px); padding: 6px 8px 6px 14px; background: var(--ink); color: var(--bg); border-radius: 22px; box-shadow: var(--e2); }
     .learn-back[hidden] { display: none; }
     .learn-back a { color: var(--bg); font-family: var(--font-d); font-weight: 600; text-decoration: underline; min-height: 32px; display: inline-flex; align-items: center; }
-    .learn-back button { border: 0; background: transparent; color: var(--bg); min-width: 32px; min-height: 32px; cursor: pointer; font-size: 18px; line-height: 1; }
+    .learn-back button { border: 0; background: transparent; color: var(--bg); min-width: 32px; min-height: 32px; cursor: pointer; font-size: calc(18px * var(--ts)); line-height: 1; }
     body.learn-bar-on #view { padding-bottom: 72px; }
     .lib-list { list-style: none; padding: 0; margin: 0; }
     .lib-entry { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); min-width: 0; overflow-wrap: anywhere; }
@@ -149,15 +149,15 @@
     .map-lo { display: grid; grid-template-columns: 72px minmax(0, 1fr) minmax(0, 0.9fr); gap: 4px 14px; padding: 9px 0; border-top: 1px solid var(--line); align-items: start; font-size: var(--t-m); }
     .map-lo[hidden] { display: none; }
     .map-lo > * { min-width: 0; overflow-wrap: anywhere; }
-    .map-lo .id { font-family: var(--font-m); font-size: 12.5px; color: var(--ink-2); word-break: break-all; }
+    .map-lo .id { font-family: var(--font-m); font-size: calc(12.5px * var(--ts)); color: var(--ink-2); word-break: break-all; }
     .map-lo .mods { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; }
     .map-lo .chip, .map-area .chip { white-space: normal; text-align: left; }
     .map-body, .map-area, .map-area > header > * { min-width: 0; }
-    .map-chip { display: inline-flex; align-items: center; min-height: 24px; max-width: 100%; padding: 2px 9px; border-radius: 12px; border: 1px solid var(--line-2); font-size: 12.5px; line-height: 1.3; text-decoration: none; color: var(--accent); background: var(--surface); white-space: normal; overflow-wrap: anywhere; }
+    .map-chip { display: inline-flex; align-items: center; min-height: 24px; max-width: 100%; padding: 2px 9px; border-radius: 12px; border: 1px solid var(--line-2); font-size: calc(12.5px * var(--ts)); line-height: 1.3; text-decoration: none; color: var(--accent); background: var(--surface); white-space: normal; overflow-wrap: anywhere; }
     a.map-chip:hover { border-color: var(--accent); background: var(--tint); }
     .map-chip.plan { color: var(--ink-3); border-style: dashed; }
-    .map-els { grid-column: 2 / -1; font-size: 13.5px; color: var(--ink-2); }
-    .map-g { grid-column: 1 / -1; font-family: var(--font-d); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); padding-top: 8px; }
+    .map-els { grid-column: 2 / -1; font-size: calc(13.5px * var(--ts)); color: var(--ink-2); }
+    .map-g { grid-column: 1 / -1; font-family: var(--font-d); font-size: var(--t-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); padding-top: 8px; }
     @media (max-width: 640px) { .map-lo { grid-template-columns: 64px minmax(0, 1fr); } .map-lo .mods { grid-column: 1 / -1; } .tut-ask .input-unit { max-width: 100%; } .map-area > header { grid-template-columns: minmax(0, 1fr); } .map-area > header .map-chips { justify-content: flex-start; } }
     #map-uncovered .chip, #map-unmapped .chip, .map-exams .chip { white-space: normal; text-align: left; }
     #map-uncovered li, #map-unmapped li { overflow-wrap: anywhere; }
@@ -166,7 +166,7 @@
     .tut-progress .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; }
     .tut-progress .bar > i { border-radius: 3px; transition: width .35s var(--ease); }
     .tut-progress b { font-family: var(--font-d); font-weight: 600; letter-spacing: .02em; color: var(--ink); }
-    .tut-progress .tut-left { font-family: var(--font-m); font-size: 12.5px; color: var(--ink-3); white-space: nowrap; }
+    .tut-progress .tut-left { font-family: var(--font-m); font-size: calc(12.5px * var(--ts)); color: var(--ink-3); white-space: nowrap; }
     .tut-enter-next { animation: tut-in-next .26s var(--ease) both; } .tut-enter-prev { animation: tut-in-prev .26s var(--ease) both; }
     @keyframes tut-in-next { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
     @keyframes tut-in-prev { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
@@ -176,14 +176,14 @@
     @media (max-width: 560px) { .tut-bar .tut-grow { max-width: none; } }
     .tut-done-head { display: flex; align-items: center; gap: 14px; }
     .tut-done-mark { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--good-bg); color: var(--good); }
-    .tut-done-head h3 { margin: 0; font-size: 22px; }
+    .tut-done-head h3 { margin: 0; font-size: calc(22px * var(--ts)); }
     .tut-done-stats { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: var(--t-s); color: var(--ink-2); }
     .tut-done-stats b { font-family: var(--font-m); font-weight: 500; color: var(--ink); }
     .tut-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; }
     .tut-next-i { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 2px 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface-2); color: var(--ink); text-decoration: none; text-align: left; font: inherit; cursor: pointer; transition: border-color var(--t-fast) var(--ease); }
     .tut-next-i:hover, .tut-next-i:focus-visible { border-color: var(--accent); color: var(--ink); }
     .tut-next-i .ic { grid-row: 1 / 3; display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--r-s); background: var(--tint); color: var(--accent); }
-    .tut-next-i b { font-family: var(--font-d); font-size: 15px; letter-spacing: .02em; line-height: 1.25; } .tut-next-i .small { grid-column: 2; color: var(--ink-3); }
+    .tut-next-i b { font-family: var(--font-d); font-size: calc(15px * var(--ts)); letter-spacing: .02em; line-height: 1.25; } .tut-next-i .small { grid-column: 2; color: var(--ink-3); }
   `);
 
   // ================= the return bar: shown on every page except the tutorial it points to =================

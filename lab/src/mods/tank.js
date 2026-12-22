@@ -37,7 +37,7 @@
     stars(n) { return Math.max(1, Math.min(3, n)); },
     // one quiet line under the stage: what to do now (the workbench's own hint line when it has one)
     hint(wb, id, text) { try { if (wb && typeof wb.hint === 'function') { const q = wb.hint('Try this: ' + text); if (q) { if (id) q.id = id; return q; } } } catch (e) { /* fall back to the callout */ } return W3.hintBox(wb, id, text); },
-    hintBox(wb, id, text) { try { const p = h('p', { id: id, style: 'margin:0 0 12px;padding:9px 14px;border-left:3px solid var(--accent);background:var(--tint);border-radius:var(--r-s);font-size:13.5px;line-height:1.45;color:var(--ink)' }, h('b', { text: 'Try this: ' }), text); wb.stageEl.parentNode.insertBefore(p, wb.stageEl); return p; } catch (e) { return null; } },
+    hintBox(wb, id, text) { try { const p = h('p', { id: id, style: 'margin:0 0 12px;padding:9px 14px;border-left:3px solid var(--accent);background:var(--tint);border-radius:var(--r-s);font-size:calc(13.5px * var(--ts));line-height:1.45;color:var(--ink)' }, h('b', { text: 'Try this: ' }), text); wb.stageEl.parentNode.insertBefore(p, wb.stageEl); return p; } catch (e) { return null; } },
   };
 
   // ---------------------------------------------------------------- random numbers (seeded, so a scan can be repeated)
@@ -449,10 +449,10 @@
 @media (max-width: 1239px) { .tank-chartbox { border-top: 1px solid var(--screen-line); } }
 .tank-cv { display: block; width: 100%; background: var(--screen); }
 .tank-chartbox { padding: 12px 14px 10px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.tank-chart-title { font-family: var(--font-d); font-weight: 600; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--screen-dim); }
+.tank-chart-title { font-family: var(--font-d); font-weight: 600; font-size: var(--t-s); letter-spacing: .08em; text-transform: uppercase; color: var(--screen-dim); }
 .tank-tbl td.n { white-space: nowrap; }
 .tank-bad { color: var(--bad); font-weight: 600; } .tank-ok { color: var(--good); }
-.tank-note { font-size: 13.5px; color: var(--ink-2); }
+.tank-note { font-size: calc(13.5px * var(--ts)); color: var(--ink-2); }
 .tank-note li { margin: 3px 0; }
 .tank-notes { display: flex; flex-direction: column; gap: 8px; }
 .tank-notes:empty { display: none; }

@@ -511,7 +511,7 @@
     .qz-paper h4 { font-size: var(--t-m); }
     #quiz-papers .ui-disc { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
     #quiz-papers .ui-disc:first-of-type { border-top: 0; }
-    .pg sub, .pg sup, .qz-card sub, .qz-card sup, .opt sub, .opt sup, .explain sub, .explain sup, .q-stem sub, .q-stem sup { font-size: max(12px, .8em); line-height: 0; }
+    .pg sub, .pg sup, .qz-card sub, .qz-card sup, .opt sub, .opt sup, .explain sub, .explain sup, .q-stem sub, .q-stem sup { font-size: max(var(--t-xs), .8em); line-height: 0; }
     .qz-modes, .qz-mode, .quiz-hit, .qz-chips { min-width: 0; }
     .qz-chips .chip { white-space: normal; text-align: left; }
     .qz-mode .btn, .quiz-hit .btn { white-space: normal; height: auto; }
@@ -527,7 +527,7 @@
     .quiz-nav .btn.has-answer { border-color: var(--accent); background: var(--tint); }
     .quiz-nav .btn.to-review { border-style: dashed; border-color: var(--warn); }
     .quiz-nav .btn.primary { background: var(--accent); color: var(--on-accent); }
-    .quiz-clock { font-family: var(--font-m); font-size: 22px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+    .quiz-clock { font-family: var(--font-m); font-size: calc(22px * var(--ts)); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
     .qz-clock { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink-2); }
     .qz-clock.low { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); } .qz-clock.low .quiz-clock { color: var(--warn); }
     .qz-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; max-width: 860px; }
@@ -536,7 +536,7 @@
     .qz-prog { display: flex; flex-direction: column; gap: 6px; max-width: 860px; }
     .qz-card { max-width: 860px; padding: 22px 24px; gap: 16px; }
     @media (max-width: 560px) { .qz-card { padding: 16px; } }
-    .qz-card .q-stem { font-size: 17px; line-height: 1.6; max-width: none; }
+    .qz-card .q-stem { font-size: calc(17px * var(--ts)); line-height: 1.6; max-width: none; }
     .qz-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .qz-card .opt, .card .opts .opt { grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; padding: 12px 14px; font-size: var(--t-m); }
     .qz-card .opt .key { flex: none; }
@@ -559,12 +559,12 @@
     .qz-nv { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 36px; font-size: var(--t-s); }
     .qz-wp .steps { gap: 10px; }
     /* the streak in a practice set, rapid fire, and what moved at the end of a set */
-    .qz-streak { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 12px 2px 9px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface); color: var(--ink-2); font-family: var(--font-d); font-weight: 600; font-size: 13.5px; letter-spacing: .02em; white-space: nowrap; }
-    .qz-streak b { font-family: var(--font-m); font-weight: 500; font-size: 15px; color: var(--ink); min-width: 1.2em; text-align: center; }
+    .qz-streak { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 12px 2px 9px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface); color: var(--ink-2); font-family: var(--font-d); font-weight: 600; font-size: calc(13.5px * var(--ts)); letter-spacing: .02em; white-space: nowrap; }
+    .qz-streak b { font-family: var(--font-m); font-weight: 500; font-size: calc(15px * var(--ts)); color: var(--ink); min-width: 1.2em; text-align: center; }
     .qz-streak .ui-icon { color: var(--ink-3); }
     .qz-streak.hot { border-color: color-mix(in srgb, var(--star) 60%, transparent); background: color-mix(in srgb, var(--star) 12%, var(--surface)); }
     .qz-streak.hot .ui-icon { color: var(--star); }
-    .qz-streak .dim { font-family: var(--font-b); font-weight: 400; font-size: 12.5px; letter-spacing: 0; }
+    .qz-streak .dim { font-family: var(--font-b); font-weight: 400; font-size: calc(12.5px * var(--ts)); letter-spacing: 0; }
     .qz-auto { display: inline-flex; align-items: center; gap: 8px; font-size: var(--t-s); color: var(--ink-3); }
     .qz-auto-bar { position: relative; display: inline-block; width: 64px; height: 4px; border-radius: 2px; background: var(--well); overflow: hidden; }
     .qz-auto-bar > i { position: absolute; inset: 0; background: var(--accent); transform-origin: left; animation: qz-auto var(--qz-auto, 1.6s) linear forwards; }
@@ -576,7 +576,7 @@
     .qz-mv:first-child { border-top: 0; }
     .qz-mv .qz-mv-n { font-family: var(--font-m); font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
     .qz-mv .chip { min-width: 64px; justify-content: center; }
-    .qz-mv-h { font-family: var(--font-d); font-weight: 600; font-size: 12px; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); padding-top: 10px; }
+    .qz-mv-h { font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); padding-top: 10px; }
   `);
 
   // ---------- saved choices ----------
@@ -1377,7 +1377,7 @@
   }
   function exportView(wrap) {
     stopAll(); BL.clear(wrap);
-    const text = exportText(), ta = h('textarea', { class: 'input', id: 'quiz-export-text', rows: '24', readOnly: true, 'aria-label': 'Your record as text', style: 'font-family:var(--font-m);font-size:12.5px' });
+    const text = exportText(), ta = h('textarea', { class: 'input', id: 'quiz-export-text', rows: '24', readOnly: true, 'aria-label': 'Your record as text', style: 'font-family:var(--font-m);font-size:calc(12.5px * var(--ts))' });
     ta.value = text;
     wrap.appendChild(PGQ().head({ eyebrow: 'Questions', title: 'Export your record', lead: 'Plain text, kept on this page only. Copy it into a log book or an email to your supervisor.' }));
     wrap.appendChild(BL.ui.panel('Record', [ta, h('div', { class: 'row' }, btn('quiz-copy', 'Copy to the clipboard', 'primary', () => BL.copy(text, 'Record copied'), 'copy'),

@@ -100,7 +100,7 @@
     .as-step { counter-increment: as; position: relative; padding: 16px 4px 16px 48px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; display: flex; min-width: 0; overflow-wrap: anywhere; flex-direction: column; gap: 10px; font-size: var(--t-m); line-height: 1.55; }
     .as-step::before { content: counter(as); position: absolute; left: 4px; top: 16px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-2); font-family: var(--font-m); font-size: var(--t-s); color: var(--ink-2); background: var(--surface-2); }
     .as-step:first-child { border-top: 0; }
-    .as-step sub, .as-step sup, .as-q sub, .as-q sup, .tut-why sub, .tut-why sup, .pg sub, .pg sup, .rd-body sub, .rd-body sup { font-size: max(12px, .8em); line-height: 0; }
+    .as-step sub, .as-step sup, .as-q sub, .as-q sup, .tut-why sub, .tut-why sup, .pg sub, .pg sup, .rd-body sub, .rd-body sup { font-size: max(var(--t-xs), .8em); line-height: 0; }
     .as-step .callout { background: transparent; border-color: var(--line); }
     .as-step .row { min-width: 0; } .as-step .badge, .as-step .chip { white-space: normal; }
     .as-step.done::before { content: "\\2713"; border-color: var(--good); background: var(--good-bg); color: var(--good); }
@@ -114,7 +114,7 @@
     .as-grid .foot .chip { white-space: normal; text-align: center; }
     .as-side { display: flex; flex-direction: column; gap: 10px; }
     .as-side ol { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; }
-    .as-side li a { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; padding: 5px 6px; border-radius: var(--r-xs); color: var(--ink-2); font-size: 13px; text-decoration: none; }
+    .as-side li a { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; padding: 5px 6px; border-radius: var(--r-xs); color: var(--ink-2); font-size: var(--t-s); text-decoration: none; }
     .as-side li a:hover { background: var(--well); color: var(--ink); } .as-side li a .n { font-family: var(--font-m); color: var(--ink-3); } .as-side li a.done .n { color: var(--good); }
   `);
   BL.views.assignments = {

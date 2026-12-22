@@ -771,7 +771,7 @@
     { id: 'trs398', title: 'TRS-398 kilovoltage exercise' },
     { id: 'timer', title: 'Treatment time practice problem' }]);
 
-  BL.addStyle('kv', '.kv-note{font-size:12.5px;color:var(--ink-3);line-height:1.5}.kv-tbl td.n,.kv-tbl th.n{white-space:nowrap}.kv-eq{font-family:var(--font-m);font-size:13px;padding:8px 10px;background:var(--well);border-radius:var(--r-s);overflow-x:auto}.kv-work{font-family:var(--font-m);font-size:12.5px;line-height:1.55;white-space:pre-wrap}');
+  BL.addStyle('kv', '.kv-note{font-size:calc(12.5px * var(--ts));color:var(--ink-3);line-height:1.5}.kv-tbl td.n,.kv-tbl th.n{white-space:nowrap}.kv-eq{font-family:var(--font-m);font-size:var(--t-s);padding:8px 10px;background:var(--well);border-radius:var(--r-s);overflow-x:auto}.kv-work{font-family:var(--font-m);font-size:calc(12.5px * var(--ts));line-height:1.55;white-space:pre-wrap}');
 
   const MATNAME = { aluminium: 'aluminium', copper: 'copper' };
   const DEF = { tab: 'beam', qid: 'k100', kvp: 100, angle: 30, be: 0.8, al0: 0, sn: 0, cu: 0, al: 1, rev: false, lines: true,

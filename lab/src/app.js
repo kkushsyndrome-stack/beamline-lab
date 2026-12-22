@@ -8,7 +8,7 @@
   // the pathway button (with its menu), the due count and the progress chip at the right of the top bar; the sidebar footer
   BL.addStyle('topmeta', `
     .role-wrap { position: relative; }
-    .top-pill { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: var(--r-s); background: var(--surface); color: var(--ink-2); font-family: var(--font-d); font-weight: 600; font-size: 14px; letter-spacing: .03em; line-height: 1; white-space: nowrap; text-decoration: none; cursor: pointer; transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+    .top-pill { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: var(--r-s); background: var(--surface); color: var(--ink-2); font-family: var(--font-d); font-weight: 600; font-size: var(--t-m); letter-spacing: .03em; line-height: 1; white-space: nowrap; text-decoration: none; cursor: pointer; transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
     a.top-pill { color: var(--ink-2); }
     .top-pill:hover { border-color: var(--ink-3); color: var(--ink); }
     .role-chip .ui-icon { color: var(--ink-3); }
@@ -24,11 +24,11 @@
     .role-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: 300px; max-width: calc(100vw - 24px); padding: 8px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: var(--e2); }
     @media (max-width: 559.98px) { .role-menu { position: fixed; left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-width: none; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: var(--r-l); box-shadow: var(--e3); } }
     .role-menu[hidden] { display: none; }
-    .role-menu-h { padding: 4px 8px 6px; font-family: var(--font-d); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .09em; color: var(--ink-3); }
+    .role-menu-h { padding: 4px 8px 6px; font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .09em; color: var(--ink-3); }
     .role-opt { display: flex; flex-direction: column; gap: 1px; width: 100%; text-align: left; padding: 8px 10px; border: 1px solid transparent; border-radius: var(--r-s); background: none; color: var(--ink); cursor: pointer; font: inherit; }
     .role-opt:hover, .role-opt:focus-visible { background: var(--well); }
     .role-opt[aria-checked="true"] { border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--tint); }
-    .role-opt b { font-family: var(--font-d); font-size: 15px; letter-spacing: .02em; }
+    .role-opt b { font-family: var(--font-d); font-size: calc(15px * var(--ts)); letter-spacing: .02em; }
     .role-opt .small { color: var(--ink-2); }
     .role-menu-foot { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; padding: 8px 8px 2px; border-top: 1px solid var(--line); }
     .role-menu-foot .small { color: var(--ink-3); }

@@ -10,14 +10,14 @@
   const stars = n => '★'.repeat(n) + '☆'.repeat(3 - n);
   const starEl = (n, id) => h('span', { class: 'chl-stars' + (n ? ' got' : ''), id: id || null, role: 'img', 'aria-label': n + ' of 3 stars', text: stars(n) });
 
-  BL.addStyle('chl', '.chl-stars{font-size:16px;letter-spacing:.12em;color:var(--ink-3);white-space:nowrap}.chl-stars.got{color:var(--warn)}' +
+  BL.addStyle('chl', '.chl-stars{font-size:var(--t-l);letter-spacing:.12em;color:var(--ink-3);white-space:nowrap}.chl-stars.got{color:var(--warn)}' +
     '.chl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px;align-items:start}' +
     '.chl-list{display:flex;flex-direction:column;gap:6px}.chl-card{display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center;padding:9px 12px;min-height:52px;border:1px solid var(--line-2);border-radius:var(--r-s);background:var(--surface);color:var(--ink);text-decoration:none}' +
-    '.chl-card:hover{background:var(--surface-2);border-color:var(--accent)}.chl-card .chl-n{font-family:var(--font-m);color:var(--ink-3);font-size:13px;grid-row:1 / 3}.chl-card .chl-t{font-weight:500}.chl-card .chl-s{grid-column:2;font-size:12px;color:var(--ink-3)}.chl-card .chl-stars{grid-column:3;grid-row:1 / 3}' +
+    '.chl-card:hover{background:var(--surface-2);border-color:var(--accent)}.chl-card .chl-n{font-family:var(--font-m);color:var(--ink-3);font-size:var(--t-s);grid-row:1 / 3}.chl-card .chl-t{font-weight:500}.chl-card .chl-s{grid-column:2;font-size:var(--t-xs);color:var(--ink-3)}.chl-card .chl-stars{grid-column:3;grid-row:1 / 3}' +
     '.chl-card.done{border-left:3px solid var(--good)}' +
     '.chl-goal{display:flex;align-items:flex-start;gap:10px}.chl-goal .chip{flex:none;min-width:70px;justify-content:center}' +
     '.chl-meter{position:relative;height:14px;border-radius:7px;background:var(--well);margin:6px 0 24px}.chl-meter>i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:var(--accent)}.chl-meter>i.over{background:var(--bad)}' +
-    '.chl-tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink-2)}.chl-tick span{position:absolute;top:19px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--ink-2);white-space:nowrap}');
+    '.chl-tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink-2)}.chl-tick span{position:absolute;top:19px;left:50%;transform:translateX(-50%);font-size:var(--t-xs);color:var(--ink-2);white-space:nowrap}');
 
   BL.views.challenges = {
     enter(root) {

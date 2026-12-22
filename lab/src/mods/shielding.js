@@ -925,7 +925,7 @@
   };
 
   BUILD.report = function (body) {
-    const pre = h('pre', { id: 'shield-report', class: 'well', style: 'white-space:pre-wrap;font-family:var(--font-m);font-size:12.5px;overflow-x:auto' });
+    const pre = h('pre', { id: 'shield-report', class: 'well', style: 'white-space:pre-wrap;font-family:var(--font-m);font-size:calc(12.5px * var(--ts));overflow-x:auto' });
     body.appendChild(h('div', { class: 'stack' }, h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', id: 'shield-copy', text: 'Copy the report', on: { click: () => BL.copy(S.report(), 'Report copied') } }),
       h('button', { type: 'button', class: 'btn', id: 'shield-load', text: 'Load the worked example', on: { click: () => { load('example'); } } }),
       h('button', { type: 'button', class: 'btn', id: 'shield-blank', text: 'Start a blank design', on: { click: () => { blank(); } } })), pre));

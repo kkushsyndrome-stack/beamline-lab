@@ -150,7 +150,7 @@
   // ================================================================ styles (the page's tokens; the list sits on the page, not on the stage)
   const CSS = `
 .gl-menu-btn .ui-icon:last-child { margin-left: -2px; opacity: .8; }
-.gl-rec { font: 12px/1.3 var(--font-b); color: var(--screen-dim, var(--ink-2)); font-variant-numeric: tabular-nums; padding: 0 var(--sp-1); white-space: nowrap; }
+.gl-rec { font: var(--t-xs)/1.3 var(--font-b); color: var(--screen-dim, var(--ink-2)); font-variant-numeric: tabular-nums; padding: 0 var(--sp-1); white-space: nowrap; }
 .gl-rec::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--laser, var(--bad)); margin-right: 6px; }
 .gl-objs { margin: 0; border-top: 1px solid var(--screen-line); font-size: var(--t-s); color: var(--screen-dim); background: var(--screen); }
 .gl-objs > summary { cursor: pointer; padding: var(--sp-2) var(--sp-3); min-height: 32px; display: flex; flex-wrap: wrap; gap: 2px var(--sp-2); align-items: baseline; list-style: none; color: var(--screen-ink); }

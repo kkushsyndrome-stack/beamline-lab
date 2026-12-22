@@ -52,8 +52,8 @@
     .dt-formulae section { min-width: 0; }
     .dt-formulae h3 { font-size: var(--t-l); margin: 0 0 var(--sp-2); padding-bottom: var(--sp-2); border-bottom: 1px solid var(--line); }
     .dt-formulae ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
-    .dt-formulae li { padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; } .dt-formulae li:first-child { border-top: 0; padding-top: 0; }
-    .dt-formulae sub, .dt-formulae sup, .dt-model sub, .dt-model sup, .dt-sec sub, .dt-sec sup, .dt-lookup sub, .dt-lookup sup { font-size: max(12px, .8em); line-height: 0; }
+    .dt-formulae li { padding: 8px 0; border-top: 1px solid var(--line); font-size: calc(15px * var(--ts)); line-height: 1.6; overflow-wrap: anywhere; } .dt-formulae li:first-child { border-top: 0; padding-top: 0; }
+    .dt-formulae sub, .dt-formulae sup, .dt-model sub, .dt-model sup, .dt-sec sub, .dt-sec sup, .dt-lookup sub, .dt-lookup sup { font-size: max(var(--t-xs), .8em); line-height: 0; }
     .dt-model dt { font-family: var(--font-d); font-weight: 600; letter-spacing: .03em; color: var(--ink); font-size: var(--t-m); }
     .dt-model dd { margin: 2px 0 12px; color: var(--ink-2); font-size: var(--t-m); line-height: 1.55; max-width: 80ch; }
     .dt-src { list-style: none; padding: 0; margin: 0; }
@@ -63,7 +63,7 @@
     .dt-sec { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
     .dt-sec > h2 { font-size: var(--t-xl); }
     .dt-sec .small, .dt-sec .dim { font-size: var(--t-s); }
-    .dt-checks .tbl td, .dt-checks .tbl th { font-size: 13px; }
+    .dt-checks .tbl td, .dt-checks .tbl th { font-size: var(--t-s); }
   `);
   let charts = [];
   BL.views.data = {

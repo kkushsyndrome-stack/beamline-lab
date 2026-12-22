@@ -32,11 +32,11 @@
 
   BL.addStyle('bench', '.bench-cv{display:block;width:100%;touch-action:none;cursor:crosshair}.bench-cv:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}' +
     '.bench-screen .wb-toolbar{border-radius:var(--r) var(--r) 0 0}.bench-foot{align-items:flex-start;gap:6px 18px}.bench-foot .probe{flex:1 1 220px;min-width:180px;min-height:18px}' +
-    '.bench-legend{display:flex;flex-wrap:wrap;gap:4px 14px;flex:2 1 260px;align-items:center}.bench-legend span{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--screen-dim)}' +
+    '.bench-legend{display:flex;flex-wrap:wrap;gap:4px 14px;flex:2 1 260px;align-items:center}.bench-legend span{display:inline-flex;align-items:center;gap:6px;font-size:var(--t-xs);color:var(--screen-dim)}' +
     '.bench-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid rgba(160,175,195,.45)}.bench-legend i.ln{height:3px;border:0;border-radius:2px;width:16px}' +
     '.bench-legend .gap{width:1px;height:14px;background:var(--screen-line)}.bench-tb-group{display:inline-flex;gap:2px;flex-wrap:wrap;align-items:center}' +
     '.wb-toolbar .btn[aria-pressed="true"].quiet{background:var(--screen-3);color:var(--lamp);box-shadow:inset 0 0 0 1px var(--lamp)}' +
-    '.bench-h4{font-family:var(--font-d);font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin:14px 0 4px}.bench-variants{display:flex;flex-wrap:wrap;align-items:flex-end}.wb-head-actions{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}.bench-nums{display:inline-flex;gap:4px 14px;flex-wrap:wrap;font-family:var(--font-m);font-size:12.5px;color:var(--screen-dim)}.bench-nums b{color:var(--screen-ink);font-weight:500}');
+    '.bench-h4{font-family:var(--font-d);font-size:var(--t-s);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin:14px 0 4px}.bench-variants{display:flex;flex-wrap:wrap;align-items:flex-end}.wb-head-actions{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}.bench-nums{display:inline-flex;gap:4px 14px;flex-wrap:wrap;font-family:var(--font-m);font-size:calc(12.5px * var(--ts));color:var(--screen-dim)}.bench-nums b{color:var(--screen-ink);font-weight:500}');
 
   // ---------- building a world from a scene ----------
   function eachRect(W, x0, x1, y0, y1, fn) {

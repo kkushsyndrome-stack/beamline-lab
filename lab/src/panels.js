@@ -521,7 +521,7 @@
     '.ui-group-body[hidden]{display:none}',
     '.calm2-moved{display:none!important}',
     // a phone: the title and the set-ups button share a row, so the head stays short
-    '@media (max-width:559.98px){.calm2 .wb-title{font-size:22px;line-height:1.15;flex:1 1 9em}.calm2 .wb-title-row{gap:4px 10px}.calm2 .wb-purpose-row:has(.wb-purpose.is-clamped){flex-wrap:nowrap;align-items:center}.calm2 .wb-purpose-row:has(.wb-purpose.is-clamped) .wb-purpose{flex:1 1 0}.calm2 .wb-title-row>.ui-chips{flex:0 1 auto;max-width:100%}.calm2 .wb-purpose-row{display:flex;align-items:center;gap:var(--sp-2)}.calm2 .wb-purpose-row>.wb-purpose{flex:1 1 0;min-width:0}.calm2 .wb-purpose-row>.wb-more{flex:none}}',
+    '@media (max-width:559.98px){.calm2 .wb-title{font-size:calc(22px * var(--ts));line-height:1.15;flex:1 1 9em}.calm2 .wb-title-row{gap:4px 10px}.calm2 .wb-purpose-row:has(.wb-purpose.is-clamped){flex-wrap:nowrap;align-items:center}.calm2 .wb-purpose-row:has(.wb-purpose.is-clamped) .wb-purpose{flex:1 1 0}.calm2 .wb-title-row>.ui-chips{flex:0 1 auto;max-width:100%}.calm2 .wb-purpose-row{display:flex;align-items:center;gap:var(--sp-2)}.calm2 .wb-purpose-row>.wb-purpose{flex:1 1 0;min-width:0}.calm2 .wb-purpose-row>.wb-more{flex:none}}',
   ].join('\n');
 
   const FOLDED = {}; let FOLDN = 0;   // a rail group the trainee opened or closed: page + title -> open

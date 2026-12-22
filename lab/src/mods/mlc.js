@@ -1497,7 +1497,7 @@
     vmat: 'Lower the maximum dose rate until the "Held by" column changes from gantry to dose rate.', ver: 'Choose "Stuck leaf" and tighten the gamma criterion until the plan fails.',
     own: 'Load two dose planes, or use the samples, to see gamma between them.', fl: 'Load a measured fluence, or use the sample, to compare it with the calculation.' };
   const PRE = { leaf: { tab: 'col', mode: 'leaf' }, tongue: { tab: 'col', mode: 'tongue' }, dlg: { tab: 'col', mode: 'dlg' }, sliding: { tab: 'seq', seq: { mode: 'sliding' } }, stepshoot: { tab: 'seq', seq: { mode: 'step' } }, inverse: { tab: 'inv' }, vmat: { tab: 'vmat' }, verify: { tab: 'ver', ver: { err: 'bank' } }, gap: { tab: 'dose' }, owngamma: { tab: 'own' }, ownfluence: { tab: 'fl' } };
-  const CSS = ['.mlc-bar{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12px;color:var(--screen-dim,var(--ink-3))}',
+  const CSS = ['.mlc-bar{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:var(--t-xs);color:var(--screen-dim,var(--ink-3))}',
     '.mlc-bar-grad{flex:1;height:9px;border-radius:2px;min-width:60px}',
     '.mlc-bar .mono{font-family:var(--font-m)}',
     '#mlc-body .ui-stage-canvas{width:100%;display:block}',

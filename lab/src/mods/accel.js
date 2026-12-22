@@ -318,7 +318,7 @@
     '.accel-fig { margin:0; min-width:0; } .accel-fig figcaption { font-size:var(--t-s); color:var(--ink-3); margin-top:6px; max-width:80ch; }',
     '.wb-stage .accel-fig figcaption { color:var(--screen-dim); padding:0 var(--sp-3) var(--sp-2); }',
     '.wb-stage .accel-fig .scroll-x { padding:var(--sp-2); }',
-    '.accel-eq { font-family:var(--font-m); font-size:13px; background:var(--well); border-radius:var(--r-s); padding:8px 12px; line-height:1.75; overflow-x:auto; }',
+    '.accel-eq { font-family:var(--font-m); font-size:var(--t-s); background:var(--well); border-radius:var(--r-s); padding:8px 12px; line-height:1.75; overflow-x:auto; }',
     '.accel-ctl { display:grid; grid-template-columns:1fr; gap:10px; }',
     '.accel-host { display:block; } .accel-host > .ui-tiles { margin:0; }',
     '.accel-body { grid-column:1 / -1; min-width:0; }',
