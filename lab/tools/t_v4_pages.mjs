@@ -98,7 +98,7 @@ function inPage(opt) {
   const h1 = h1s[0];
   if (h1) { const b = h1.getBoundingClientRect(); if (b.top > H - 40) add('fold', sel(h1), 'the h1 starts at ' + Math.round(b.top) + ' px, below the first view (' + H + ' px)'); }
   if (view) {
-    const task = [...view.querySelectorAll('canvas, .wb-stage, input:not([type=hidden]), select, textarea, table, [role=tablist], .ui-stage')].find(e => vis(e) && !e.closest('.sr'));
+    const task = [...view.querySelectorAll('canvas, .wb-stage, input:not([type=hidden]), select, textarea, table, [role=tablist], .ui-tabs, .ui-stage')].find(e => vis(e) && !e.closest('.sr'));
     if (task) { const b = task.getBoundingClientRect(); if (b.top + scrollY > H - 40) add('fold', sel(task), 'the first picture or control starts at ' + Math.round(b.top + scrollY) + ' px, below the first view (' + H + ' px)'); }
   }
   // e. clipped text

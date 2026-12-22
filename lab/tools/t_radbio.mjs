@@ -125,7 +125,7 @@ ok('all required presets exist', ['survival', 'assay', 'bed', 'compare', 'gap', 
 for (const p of presets) {
   const before = app.errors.length;
   app.visit('radbio-' + p); app.pump(3);
-  ok('preset page opens: radbio-' + p, app.errors.length === before && view().childNodes.length > 0 && !!app.document.getElementById('radbio-tab-' + p) && app.document.getElementById('radbio-tab-' + p).getAttribute('aria-selected') === 'true');
+  ok('preset page opens: radbio-' + p, app.errors.length === before && view().childNodes.length > 0 && !!app.document.getElementById('radbio-tab-' + p) && app.document.getElementById('radbio-tab-' + p).getAttribute(app.document.getElementById('radbio-tab').getAttribute('role') === 'tablist' ? 'aria-selected' : 'aria-pressed') === 'true');
 }
 // survival
 app.visit('radbio-survival'); app.pump(2);

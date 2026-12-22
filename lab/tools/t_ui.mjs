@@ -148,11 +148,24 @@ let threw = false; try { U.icon('nope'); } catch (e) { threw = true; } ok(threw,
 {
   const seen = [];
   const T = put(U.tabs({ id: 't-tab', items: [['pdd', 'Depth dose'], ['prof', 'Profiles'], ['iso', 'Isodoses']], value: 'prof', label: 'What to draw', onChange: v => seen.push(v) }));
+  put(T.panel); app.pump(2);
+  ok(app.$('#t-tab-prof').getAttribute('aria-controls') === 't-tab-panel' && T.panel.getAttribute('role') === 'tabpanel', 'tabs: with its panel in the page, each tab controls it');
   ok(app.$('#t-tab').getAttribute('role') === 'tablist' && app.$('#t-tab-prof').getAttribute('aria-selected') === 'true' && app.$('#t-tab-prof').tabIndex === 0 && app.$('#t-tab-pdd').tabIndex === -1, 'tabs: roles, selection, roving focus');
   app.click('#t-tab-iso'); ok(T.value === 'iso' && seen[0] === 'iso' && T.panel.getAttribute('aria-labelledby') === 't-tab-iso', 'tabs: click selects and labels the panel');
   app.$('#t-tab-iso').focus(); key('#t-tab-iso', 'ArrowRight'); ok(T.value === 'pdd' && doc.activeElement === app.$('#t-tab-pdd'), 'tabs: ArrowRight wraps and moves focus');
   key('#t-tab-pdd', 'End'); ok(T.value === 'iso', 'tabs: End');
   T.value = 'prof'; ok(seen.length === 3 && app.$('#t-tab-prof').getAttribute('aria-selected') === 'true', 'tabs: setting value does not fire');
+  // a row whose panel never reaches the page is a row of pressed buttons (tabs need a panel)
+  const seen2 = [];
+  const B = put(U.tabs({ id: 't-tb', items: [['a', 'A'], ['b', 'B']], value: 'a', label: 'Pages', onChange: v => seen2.push(v) })); app.pump(3);
+  ok(B.getAttribute('role') === 'group' && app.$('#t-tb-a').getAttribute('aria-pressed') === 'true' && !app.$('#t-tb-a').hasAttribute('role') && !app.$('#t-tb-a').hasAttribute('aria-selected') && !app.$('#t-tb-a').hasAttribute('aria-controls') && app.$$('[aria-controls="t-tb-panel"]').length === 0, 'tabs: with no panel in the page, a group of pressed buttons that controls nothing');
+  app.click('#t-tb-b'); ok(B.value === 'b' && seen2[0] === 'b' && app.$('#t-tb-b').getAttribute('aria-pressed') === 'true' && app.$('#t-tb-a').getAttribute('aria-pressed') === 'false', 'tabs: a pressed button chooses as a tab did');
+  ok(app.$('#t-tb-a').tabIndex === 0 && app.$('#t-tb-b').tabIndex === 0 && !B.hasAttribute('data-v4-allow-clip'), 'tabs: each pressed button is a Tab stop (nothing hides them from Tab), and the row is not exempt from the clip check');
+  const own = put(h('div', { id: 't-own-panel' }));
+  const P = put(U.tabs({ id: 't-tp', items: [['a', 'A'], ['b', 'B']], value: 'a', panel: own })); app.pump(2);
+  ok(P.panel === own && own.getAttribute('role') === 'tabpanel' && app.$('#t-tp-a').getAttribute('aria-controls') === 't-own-panel' && P.getAttribute('role') === 'tablist', 'tabs: panel: el takes the caller\'s own panel');
+  const N = put(U.tabs({ id: 't-tn', items: [['a', 'A'], ['b', 'B']], value: 'b', panel: false }));
+  ok(N.getAttribute('role') === 'group' && app.$('#t-tn-b').getAttribute('aria-pressed') === 'true', 'tabs: panel: false gives pressed buttons from the start');
 }
 // ---- modal
 {
@@ -179,8 +192,9 @@ let threw = false; try { U.icon('nope'); } catch (e) { threw = true; } ok(threw,
   app.click('#t-wb-rail-toggle'); ok(app.$('#t-wb-rail').className.indexOf('is-collapsed') >= 0 && app.$('#t-wb-rail-toggle').getAttribute('aria-expanded') === 'false', 'workbench: the rail collapses');
   app.click('#t-wb-rail-toggle'); ok(app.$('#t-wb-rail').className.indexOf('is-collapsed') < 0, 'and opens again');
   ok(U.workbench({ stage: 'surface' }).stageEl.className.indexOf('surface') >= 0, 'workbench: a light stage when asked');
-  const R = U.reading({ id: 't-rd', title: 'Lesson' }); R.body.appendChild(h('h3', { text: 'One' })); R.body.appendChild(h('h3', { text: 'Two' })); R.buildContents();
+  const R = U.reading({ id: 't-rd', title: 'Lesson' }); R.body.appendChild(h('h3', { text: 'One' })); R.body.appendChild(h('h3', { text: 'Two' })); R.buildContents(); doc.body.appendChild(R.root);
   ok(R.contents.hidden === false && R.root.querySelector('.rd-head').contains(R.contents) && R.side.querySelectorAll('a').length === 0 && /Contents/.test(R.contents.textContent), 'reading layout: the contents are a menu button on the meta line; the right column is left for asides');
+  ok(R.head === R.root.querySelector('.rd-head') && R.aside === R.side && R.spine && R.spine.hidden && R.progress && R.progress.hidden && R.progress.id === 't-rd-readline' && R.head.querySelector('h1').nextElementSibling === R.contents, 'reading layout: returns head, body, spine, aside and progress (side, buildContents and contents stay); Contents comes after the h1');
   app.click(R.contents); ok(app.$$('#t-rd-contents-menu .ui-menu-item').length === 2, 'reading layout: the contents menu lists the headings');
   app.fire(app.$$('#t-rd-contents-menu .ui-menu-item')[0], 'keydown', { key: 'Escape' });
 }
@@ -379,9 +393,10 @@ let threw = false; try { U.icon('nope'); } catch (e) { threw = true; } ok(threw,
   // the menu on its own
   let picked = 0; const mb = put(h('button', { id: 't-menu-btn', type: 'button', text: 'Actions' }));
   const M = U.menu(mb, { id: 't-menu', label: 'Actions', items: () => [{ label: 'First', onSelect: () => { picked = 1; } }, { label: 'Second', sub: 'with a note', onSelect: () => { picked = 2; } }] });
-  app.click('#t-menu-btn'); ok(M.isOpen() && app.$('#t-menu').parentNode === doc.body && app.$('#t-menu-btn').getAttribute('aria-controls') === 't-menu', 'menu: opens beside the page, controlled by its button');
+  ok(!app.$('#t-menu-btn').hasAttribute('aria-controls') && app.$('#t-menu-btn').getAttribute('aria-haspopup') === 'menu', 'menu: a closed menu is not in the page, so its button controls nothing yet');
+  app.click('#t-menu-btn'); ok(M.isOpen() && app.$('#t-menu-btn').nextElementSibling === app.$('#t-menu') && app.$('#t-menu-btn').getAttribute('aria-controls') === 't-menu', 'menu: opens right after its button (reading and Tab order), controlled by it');
   app.fire(app.$$('#t-menu .ui-menu-item')[0], 'keydown', { key: 'End' }); ok(doc.activeElement === app.$$('#t-menu .ui-menu-item')[1], 'menu: End goes to the last item');
-  app.click(app.$$('#t-menu .ui-menu-item')[1]); ok(picked === 2 && !M.isOpen(), 'menu: an item runs its action and closes the menu');
+  app.click(app.$$('#t-menu .ui-menu-item')[1]); ok(picked === 2 && !M.isOpen() && !app.$('#t-menu') && doc.activeElement === app.$('#t-menu-btn') && !app.$('#t-menu-btn').hasAttribute('aria-controls'), 'menu: an item runs its action, closes the menu and gives the focus back to the button');
   app.click('#t-menu-btn'); app.fire('body', 'pointerdown'); ok(!M.isOpen(), 'menu: a click outside closes it');
   app.fire('#t-menu-btn', 'keydown', { key: 'ArrowUp' }); ok(M.isOpen() && doc.activeElement === app.$$('#t-menu .ui-menu-item')[1], 'menu: ArrowUp on the button opens it at the last item'); M.close();
 }

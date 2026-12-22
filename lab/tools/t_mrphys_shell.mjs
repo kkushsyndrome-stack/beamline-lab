@@ -55,7 +55,7 @@ BL.setRole('romp', false);
 // ---------------------------------------------------------------- no part registered yet
 check(Array.isArray(BL.MRPARTS) && BL.MRPARTS.length === 0 && BL.mrphys.problems().length === 0, 'the registry exists and is empty, with no problems reported');
 noNewErrors(() => app.visit('mrphys'), 'the overview opens with no part registered, without errors');
-check(!!$('#mrphys-overview') && !!$('#mrphys-tab-overview') && app.$$('#mrphys-tab [role=tab]').length === 1, 'the overview has its page tabs (only "Overview" so far)');
+check(!!$('#mrphys-overview') && !!$('#mrphys-tab-overview') && app.$$('#mrphys-tab button').length === 1 && $('#mrphys-tab').getAttribute('role') === 'group', 'the overview has its page tabs (only "Overview" so far; a group of pressed buttons, as the row has no panel)');
 check(app.$$('#mrphys-path li').length === 9 && app.$$('#mrphys-path li.is-missing').length === 9 && $('#mrphys-ov-contrast').textContent.indexOf('Image and contrast') >= 0, 'the path lists the nine planned parts, all marked as not in this build');
 check(!!$('#mrphys-reading') && $('#mrphys-reading').textContent.indexOf('MRI from Picture to Proton') >= 0, 'the overview names the recommended reading');
 noNewErrors(() => app.visit('mrphys-contrast'), 'a part route that is not registered opens the overview, without errors');
@@ -117,7 +117,7 @@ check(!!link && link.getAttribute('href') === '#mrphys-testpart' && $('#mrphys-o
 check(!$('#mrphys-ov-testpart').classList.contains('is-missing') && $('#mrphys-ov-spins').classList.contains('is-missing'), 'registered parts are live; planned parts not yet built are marked');
 check(/Missions done: 0 of 1/.test($('#mrphys-ov-testpart-missions').textContent) && /Set-ups opened: 0 of 2/.test($('#mrphys-ov-testpart-setups').textContent), 'the overview shows set-ups opened and missions done per part');
 check(!!$('#mrphys-start') && $('#mrphys-start').getAttribute('href') === '#mrphys-otherpart' && /Start here/.test($('#mrphys-start-box').textContent), 'a newcomer gets "Start here", pointing at the first part');
-const tabs = app.$$('#mrphys-tab [role=tab]').map(b => b.id);
+const tabs = app.$$('#mrphys-tab button').map(b => b.id);
 check(tabs.join() === 'mrphys-tab-overview,mrphys-tab-otherpart,mrphys-tab-testpart' && $('#mrphys-tab-testpart').textContent === 'Test', 'page tabs: overview, then the parts in order (with the short tab label)', tabs.join(', '));
 check(!!$('#mrphys-tile-parts') && /2 of 9/.test($('#mrphys-tile-parts').textContent), 'the overview tiles count the parts in this build');
 
@@ -127,7 +127,7 @@ noNewErrors(() => app.visit('mrphys-testpart'), '#mrphys-testpart opens without 
 check(log.join() === 'enter testpart-one', '#mrphys-testpart opens the part at its first set-up', log.join(', '));
 check(!!$('#mrphys-testpart') && $('#mrphys-testpart .wb-eyebrow').textContent === 'MR physics lab, part 5 of 9' && $('#mrphys-testpart-title').textContent === 'Test part', 'one workbench per part, eyebrow "MR physics lab, part 5 of 9"');
 check($('#mrphys-preset-testpart-one').getAttribute('aria-current') === 'true' && !!$('#mrphys-preset-testpart-two') && !$('#mrphys-preset-otherpart-a') && $('#mrphys-preset-testpart-one').getAttribute('href') === '#mrphys-testpart-one', 'the workbench shows only this part\'s set-ups, as chips linking to #mrphys-<preset>');
-check($('#mrphys-tab-testpart').getAttribute('aria-selected') === 'true' && !!$('#mrphys-missions') && !!$('#mrphys-testpart-limits') && !!$('#mrphys-next') && !!$('#mrphys-prev'), 'the tab is selected; the mission dock, the limits and previous and next links are there');
+check($('#mrphys-tab-testpart').getAttribute('aria-pressed') === 'true' && app.$$('#mrphys-tab [aria-pressed="true"]').length === 1 && !!$('#mrphys-missions') && !!$('#mrphys-testpart-limits') && !!$('#mrphys-next') && !!$('#mrphys-prev'), 'the tab is selected; the mission dock, the limits and previous and next links are there');
 check($('#mrphys-testpart-limits').textContent === 'It models nothing.' && !!$('#mrphys-testpart-aboutp'), 'the part\'s limits and about() reach the workbench');
 log.length = 0;
 noNewErrors(() => app.visit('mrphys-testpart-two'), '#mrphys-testpart-two opens without errors');

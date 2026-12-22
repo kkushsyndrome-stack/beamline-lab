@@ -99,7 +99,20 @@
     ui.announce(on ? 'Motion paused' : 'Motion running');
   };
   ui.animates = function () { motion.seq = BL.navSeq; paintMotion(); };
-  ui.pageChanged = function () { paintMotion(); };
+  // before a page opens: the old page's keys, layers, palette and simulator marks go
+  ui.pageChanged = function () {
+    paintMotion();
+    try {
+      kstate.viewOpen = true;
+      for (let i = KEYS.length - 1; i >= 0; i--) if (KEYS[i].view) KEYS.splice(i, 1);
+      for (let i = KDESC.length - 1; i >= 0; i--) if (KDESC[i].view) KDESC.splice(i, 1);
+      ui.layers.closeAll();
+      if (ui.palette && ui.palette.isOpen()) ui.palette.close();
+      if (SIM.info) { const I = SIM.info; SIM.info = null; fireWb(I, { leaving: true }); }
+      { const st = BL.$('skip-tiles'); if (st) st.hidden = true; }
+      document.documentElement.removeAttribute('data-page');
+    } catch (e) { console.error(e); }
+  };
   ui.toast = (t) => BL.toast(t);
 
   // value, set, onChange on any element
@@ -159,7 +172,13 @@
     flag: [P('M5.5 21V4'), P('M5.5 4.5h11.5l-2.2 3.7 2.2 3.8H5.5')], clock: [C(12, 12, 8.5), P('M12 7.5V12l3 2')],
     help: [C(12, 12, 9), P('M9.6 9.3a2.5 2.5 0 0 1 4.9.7c0 1.8-2.5 2.2-2.5 4'), P('M12 17.2v.1')],
     keyboard: [R(2.5, 6, 19, 12, 2), P('M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9')],
-    compass: [C(12, 12, 9), P('M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z')], repeat: [P('M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19'), P('M16 3l3 3-3 3'), P('M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5'), P('M8 21l-3-3 3-3')],
+    compass: [C(12, 12, 9), P('M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z')],
+    expand: [P('M14 4h6v6M10 20H4v-6'), P('M20 4l-6.5 6.5M4 20l6.5-6.5')], collapse: [P('M14.5 4v5.5H20M9.5 20v-5.5H4'), P('M14.5 9.5L20.5 3.5M9.5 14.5L3.5 20.5')],
+    pin: [P('M9 3.5h6M10 3.5v5.5L7 13h10l-3-4V3.5'), P('M12 13v7.5')], pinned: [P('M9 3.5h6M10 3.5v5.5L7 13h10l-3-4V3.5', F), P('M12 13v7.5')],
+    trace: [P('M3.5 17.5c3-1 4-9 7-9s3 6 6 6 2.5-4 4-5'), C(3.5, 17.5, 1.3, F), C(20.5, 9.5, 1.3, F)], controls: [P('M6 4v16M12 4v16M18 4v16'), R(4, 13, 4, 3, 1, F), R(10, 7, 4, 3, 1, F), R(16, 15, 4, 3, 1, F)],
+    results: [R(3.5, 4.5, 7.5, 6.5, 1.5), R(13, 4.5, 7.5, 6.5, 1.5), P('M3.5 15h17M3.5 19h11')], sidebar: [R(3.5, 4.5, 17, 15, 2), P('M9 4.5v15'), P('M5.5 8.5h1.5M5.5 11.5h1.5')],
+    display: [R(3, 4.5, 18, 12, 2), P('M9 20.5h6M12 16.5v4'), P('M7.5 11l2.5-3 2.5 3 2-2 2 2')], learn: [P('M2.5 9L12 4.5 21.5 9 12 13.5z'), P('M6.5 11v4.5c3 2.5 8 2.5 11 0V11'), P('M21.5 9v5')],
+    next: [P('M5 12h13'), P('M13 6.5l5.5 5.5-5.5 5.5')], labs: [R(4, 4, 7, 7, 1.5), R(13, 4, 7, 7, 1.5), R(4, 13, 7, 7, 1.5), C(16.5, 16.5, 3.5)], repeat: [P('M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19'), P('M16 3l3 3-3 3'), P('M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5'), P('M8 21l-3-3 3-3')],
   };
   ui.ICONS = Object.keys(ICONS);
   // the icon of each navigation group (core.js drawNav reads it when it draws the sidebar)
@@ -204,15 +223,35 @@
 
   // A text box for numbers: accepts decimal commas and a Unicode minus; arrow keys step (Shift: 10 steps; PageUp and
   // PageDown: 10 steps); Escape puts back the last good value. commit(v) receives a finite number.
-  function numBox(o, id, show, get, commit, nudge) {
+  // A typed number outside [lo, hi] is set to the nearest end, and the box says so: a message under it (id-msg), said once,
+  // with aria-invalid until an entry in range.
+  function numBox(o, id, show, get, commit, nudge, lo, hi) {
     const inp = h('input', { class: 'input num ui-num', id: id, type: 'text', inputmode: 'decimal', autocomplete: 'off', spellcheck: 'false', 'aria-describedby': o.hint ? id + '-hint' : null, 'aria-label': o.ariaLabel || null, style: o.width ? 'width:' + o.width : null });
-    inp.addEventListener('change', () => { const v = num(inp.value); if (isFinite(v)) commit(v); else if (o.empty && String(inp.value).trim() === '') commit(null); else inp.value = show(get()); });
+    const msg = h('p', { class: 'ui-range-msg', id: id + '-msg', hidden: true });
+    const desc = on => { const ids = String(inp.getAttribute('aria-describedby') || '').split(/\s+/).filter(x => x && x !== id + '-msg'); if (on) ids.push(id + '-msg'); if (ids.length) inp.setAttribute('aria-describedby', ids.join(' ')); else inp.removeAttribute('aria-describedby'); };
+    inp.rangeOk = function () { if (!inp.hasAttribute('aria-invalid')) return; inp.removeAttribute('aria-invalid'); msg.hidden = true; msg.textContent = ''; desc(false); };
+    function outOfRange(v) {
+      const hasLo = isFinite(lo), hasHi = isFinite(hi);
+      if (!(hasLo && v < lo) && !(hasHi && v > hi)) return false;
+      const u = o.unit ? ' ' + o.unit : '', end = hasLo && v < lo ? lo : hi, name = textOf(o.label) || o.ariaLabel || 'This value';
+      const span = hasLo && hasHi ? 'from ' + show(lo) + ' to ' + show(hi) + u : hasLo ? 'of ' + show(lo) + u + ' or more' : 'of ' + show(hi) + u + ' or less';
+      const text = name + ' takes a value ' + span + '. Set to ' + show(end) + u + '.';
+      msg.textContent = text; msg.hidden = false; inp.setAttribute('aria-invalid', 'true'); desc(true);
+      ui.announce(text);
+      return true;
+    }
+    inp.addEventListener('change', () => {
+      const v = num(inp.value);
+      if (isFinite(v)) { if (!outOfRange(v)) inp.rangeOk(); commit(v); }
+      else if (o.empty && String(inp.value).trim() === '') { inp.rangeOk(); commit(null); } else inp.value = show(get());
+    });
+    inp.msg = msg;
     inp.addEventListener('keydown', ev => {
       const k = ev.key; let d = 0;
       if (k === 'ArrowUp') d = 1; else if (k === 'ArrowDown') d = -1; else if (k === 'PageUp') d = 10; else if (k === 'PageDown') d = -10;
       else if (k === 'Escape') { inp.value = show(get()); return; }
       if (!d) return;
-      ev.preventDefault();
+      ev.preventDefault(); inp.rangeOk();
       const cur = isFinite(num(inp.value)) ? num(inp.value) : get();
       commit(nudge(isFinite(cur) ? cur : 0, ev.shiftKey ? d * 10 : d));
     });
@@ -240,7 +279,7 @@
     };
     let val = snap(isFinite(+o.value) ? +o.value : min), last = val;
     const range = h('input', { type: 'range', class: 'ui-range', id: id + '-range', min: String(log ? 0 : min), max: String(log ? N : max), step: log ? '1' : step ? String(step) : 'any', 'aria-label': textOf(o.label) || id });
-    const box = numBox(o, id, show, () => val, v => put(v, true), nudge);
+    const box = numBox(o, id, show, () => val, v => put(v, true), nudge, min, max);
     const valBox = h('span', { class: 'ui-numbox' }, box, o.unit ? h('span', { class: 'ui-unit', text: o.unit }) : null);
     function paint() {
       box.value = show(val); range.value = String(toPos(val));
@@ -253,17 +292,18 @@
       val = snap(+v); paint();
       if (fire && val !== last) { last = val; el.emit(val); } else if (!fire) last = val;
     }
-    range.addEventListener('input', () => { const v = snap(fromPos(+range.value)); if (o.live === false) { val = v; box.value = show(v); return; } put(v, true); });
-    range.addEventListener('change', () => put(fromPos(+range.value), true));
+    range.addEventListener('input', () => { box.rangeOk(); const v = snap(fromPos(+range.value)); if (o.live === false) { val = v; box.value = show(v); return; } put(v, true); });
+    range.addEventListener('change', () => (box.rangeOk(), put)(fromPos(+range.value), true));
     range.addEventListener('keydown', ev => {
       const k = ev.key; let nv = null;
       if (k === 'ArrowUp' || k === 'ArrowRight') nv = nudge(val, ev.shiftKey ? 10 : 1); else if (k === 'ArrowDown' || k === 'ArrowLeft') nv = nudge(val, ev.shiftKey ? -10 : -1);
       else if (k === 'PageUp') nv = nudge(val, 10); else if (k === 'PageDown') nv = nudge(val, -10); else if (k === 'Home') nv = min; else if (k === 'End') nv = max;
       if (nv === null) return;
-      ev.preventDefault(); put(nv, true);
+      ev.preventDefault(); box.rangeOk(); put(nv, true);
     });
     const scale = o.scale === false ? null : h('div', { class: 'ui-scale', 'aria-hidden': 'true' }, h('span', { text: show(min) }), h('span', { text: show(max) + (o.unit ? ' ' + o.unit : '') }));
     const el = valued(fieldBox('slider', o, id, h('div', { class: 'ui-slider-track' }, range, scale), valBox, id), () => val, put);
+    el.appendChild(box.msg);
     el.input = box; el.range = range;
     el.setDisabled = d => { box.disabled = !!d; range.disabled = !!d; el.classList.toggle('is-disabled', !!d); };
     paint();
@@ -277,7 +317,7 @@
     const id = o.id || uid('num'), min = isFinite(+o.min) && o.min !== null && o.min !== undefined ? +o.min : -Infinity, max = isFinite(+o.max) && o.max !== null && o.max !== undefined ? +o.max : Infinity, step = +o.step > 0 ? +o.step : 1;
     const show = v => (v === null || v === undefined || !isFinite(v) ? '' : o.format ? o.format(v) : o.decimals !== undefined ? v.toFixed(o.decimals) : String(+(+v).toFixed(10)));
     let val = o.value === null || o.value === undefined || !isFinite(+o.value) ? (o.empty ? null : clamp(0, min, max)) : clamp(+o.value, min, max), last = val;
-    const box = numBox(o, id, show, () => val, v => put(v, true), (v, d) => clamp(+(v + d * step).toFixed(10), min, max));
+    const box = numBox(o, id, show, () => val, v => put(v, true), (v, d) => clamp(+(v + d * step).toFixed(10), min, max), min, max);
     function put(v, fire) {
       if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) { if (!o.empty) { box.value = show(val); return; } val = null; }
       else if (!isFinite(+v)) { box.value = show(val); return; } else val = clamp(+v, min, max);
@@ -286,6 +326,7 @@
     }
     const ctl = o.unit ? h('span', { class: 'ui-numbox wide' }, box, h('span', { class: 'ui-unit', text: o.unit })) : box;
     const el = valued(o.label ? fieldBox('number', o, id, ctl, null, id) : h('span', { class: 'ui-field ui-number bare', id: id + '-field' }, ctl), () => val, put);
+    el.appendChild(box.msg);
     el.input = box; el.setDisabled = d => { box.disabled = !!d; };
     box.value = show(val);
     if (o.onChange) el.onChange(o.onChange);
@@ -390,17 +431,20 @@
 
   // menu(button, { id, label, title, items: [...] or () => [...], onOpen }): a menu of links or actions that opens under its
   // button (a sheet along the bottom of a phone screen). Items: { label, sub, href, current, preset, onSelect(ev) }.
-  // The button gets aria-haspopup, aria-expanded and aria-controls. Focus moves to the current (or first) item; the arrow
-  // keys, Home and End move; Escape closes and returns focus to the button; Tab or a click outside closes.
+  // The menu sits in the page right after its button (so it follows it in reading and Tab order) and is placed on screen
+  // with fixed coordinates. The button gets aria-haspopup and aria-expanded, and aria-controls while the menu is open. Focus
+  // moves to the current (or first) item; the arrow keys, Home and End move; Escape closes and returns focus to the button,
+  // as does choosing an item; Tab closes and moves on. A menu inside a dark stage carries .casework (its own colours).
   // Returns { el, open(), close(returnFocus), isOpen(), button }.
   ui.menu = function (btn, o) {
     o = o || {};
     const id = o.id || uid('menu');
     const el = h('div', { class: 'ui-menu', id: id, role: 'menu', tabindex: '-1', 'aria-label': o.label || null });
     const scrim = h('div', { class: 'ui-menu-scrim', 'aria-hidden': 'true' });
-    btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', id);
+    btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false'); btn.removeAttribute('aria-controls');
     let isOpen = false, opener = null;      // opener: the key press that opened the menu, which its own key handler ignores
     const M = { el: el, button: btn, isOpen: () => isOpen };
+    const L = { el: el, kind: 'menu', close: why => close(why === 'escape') };
     const itemEls = () => Array.from(el.querySelectorAll('.ui-menu-item'));
     const sheet = () => (window.innerWidth || 1280) < 560;
     function build() {
@@ -409,7 +453,7 @@
       for (const it of (typeof o.items === 'function' ? o.items() : o.items) || []) {
         const b = h(it.href ? 'a' : 'button', { id: it.id || null, class: 'ui-menu-item', role: 'menuitem', tabindex: '-1', href: it.href || null, type: it.href ? null : 'button', 'aria-current': it.current ? 'true' : null, 'data-preset': it.preset !== undefined && it.preset !== null ? String(it.preset) : null },
           h('span', null, h('span', { class: 'ui-menu-label', text: it.label }), it.sub ? h('span', { class: 'ui-menu-sub', text: it.sub }) : null));
-        b.addEventListener('click', ev => { close(false); if (it.onSelect) it.onSelect(ev); });
+        b.addEventListener('click', ev => { close(!it.href); if (it.onSelect) it.onSelect(ev); });
         el.appendChild(b);
       }
     }
@@ -418,32 +462,40 @@
       el.classList.toggle('is-sheet', sh);
       if (sh) { el.style.left = ''; el.style.top = ''; return; }
       let r; try { r = btn.getBoundingClientRect(); } catch (e) { r = { left: 0, right: 0, top: 0, bottom: 0 }; }
-      const sx = window.scrollX || window.pageXOffset || 0, sy = window.scrollY || window.pageYOffset || 0;
       const vw = (document.documentElement && document.documentElement.clientWidth) || window.innerWidth || 1280, vh = window.innerHeight || 800;
       const w = el.offsetWidth || 260, hh = el.offsetHeight || 200;
-      let left = r.left + sx; if (left + w > sx + vw - 8) left = Math.max(sx + 8, r.right + sx - w);
+      let left = r.left; if (left + w > vw - 8) left = Math.max(8, r.right - w);
       const above = r.bottom + hh + 8 > vh && r.top - hh - 8 > 0;
-      el.style.left = Math.round(left) + 'px'; el.style.top = Math.round(above ? r.top + sy - hh - 6 : r.bottom + sy + 6) + 'px';
+      el.style.left = Math.round(left) + 'px'; el.style.top = Math.round(above ? r.top - hh - 6 : r.bottom + 6) + 'px';
     }
     const outside = ev => { if (!el.contains(ev.target) && !btn.contains(ev.target)) close(false); };
     const onResize = () => close(false);
+    const onScroll = ev => { if (isOpen && !(ev && ev.target && el.contains && ev.target !== document && el.contains(ev.target))) place(); };
     function onKey(ev) {
       if (!isOpen || ev === opener) return;
       if (ev.key === 'Escape') { ev.preventDefault(); if (ev.stopPropagation) ev.stopPropagation(); close(true); return; }
-      if (ev.key === 'Tab') { close(false); return; }
+      if (ev.key === 'Tab') { close(false); try { btn.focus(); } catch (e) { /* ignore */ } return; }
       const items = itemEls(), i = items.indexOf(document.activeElement);
       let j = -1;
       if (ev.key === 'ArrowDown') j = i < 0 ? 0 : (i + 1) % items.length; else if (ev.key === 'ArrowUp') j = i < 0 ? items.length - 1 : (i - 1 + items.length) % items.length;
       else if (ev.key === 'Home') j = 0; else if (ev.key === 'End') j = items.length - 1;
       if (j >= 0 && items[j]) { ev.preventDefault(); items[j].focus(); }
     }
+    el.addEventListener('keydown', onKey);
+    // the menu closes when the focus moves to anything outside it and its button
+    el.addEventListener('focusout', ev => { const to = ev.relatedTarget; if (isOpen && to && !el.contains(to) && !btn.contains(to)) close(false); });
     function open(last) {
       if (isOpen) return M;
       build(); isOpen = true;
-      if (sheet()) document.body.appendChild(scrim);
-      document.body.appendChild(el); place();
-      btn.setAttribute('aria-expanded', 'true');
-      document.addEventListener('pointerdown', outside, true); document.addEventListener('keydown', onKey, true); window.addEventListener('resize', onResize);
+      el.classList.toggle('casework', !!(btn.closest && btn.closest('.screen, .wb-stage.screen')));
+      const host = btn.parentNode || document.body, after = btn.parentNode ? btn.nextSibling : null;
+      if (sheet()) host.insertBefore(scrim, after);
+      host.insertBefore(el, sheet() ? scrim.nextSibling : after);
+      el.setAttribute('data-state', 'enter');
+      place();
+      btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-controls', id);
+      ui.layers.push(L);
+      document.addEventListener('pointerdown', outside, true); window.addEventListener('resize', onResize); window.addEventListener('scroll', onScroll, true);
       const items = itemEls(), cur = items.find(x => x.getAttribute('aria-current') === 'true'), f = last ? items[items.length - 1] : cur || items[0];
       try { (f || el).focus(); } catch (e) { /* focus is a nicety */ }
       if (o.onOpen) o.onOpen(M);
@@ -451,12 +503,18 @@
     }
     function close(returnFocus) {
       if (!isOpen) return;
-      isOpen = false; el.remove(); scrim.remove(); btn.setAttribute('aria-expanded', 'false');
-      document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', onKey, true); window.removeEventListener('resize', onResize);
+      isOpen = false; ui.layers.remove(L);
+      btn.setAttribute('aria-expanded', 'false'); btn.removeAttribute('aria-controls');
+      document.removeEventListener('pointerdown', outside, true); window.removeEventListener('resize', onResize); window.removeEventListener('scroll', onScroll, true);
+      scrim.remove();
+      layerOut(el, () => { if (!isOpen) { el.remove(); el.removeAttribute('data-state'); } });
       if (returnFocus) { try { btn.focus(); } catch (e) { /* ignore */ } }
     }
     btn.addEventListener('click', ev => { ev.preventDefault(); if (isOpen) close(true); else open(); });
-    btn.addEventListener('keydown', ev => { if (!isOpen && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) { ev.preventDefault(); opener = ev; open(ev.key === 'ArrowUp'); } });
+    btn.addEventListener('keydown', ev => {
+      if (!isOpen && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) { ev.preventDefault(); opener = ev; open(ev.key === 'ArrowUp'); }
+      else if (isOpen && ev.key === 'Escape') { ev.preventDefault(); close(true); }
+    });
     scrim.addEventListener('click', () => close(true));
     M.open = open; M.close = close;
     return M;
@@ -676,16 +734,17 @@
   };
 
   // ================================================================ explaining
-  // help(text, { id, label }): an "i" button that opens a short explanation (a toggletip; Escape or a click outside closes it)
+  // help(text, { id, label }): an "i" button that opens a short explanation (a toggletip; Escape or a click outside closes it).
+  // The text is said once through the announcer when it opens; the pop-over is not a live region of its own.
   ui.help = function (text, o) {
     o = o || {};
     const id = o.id || uid('help'), pid = id + '-pop', name = textOf(o.label);
-    const pop = h('span', { class: 'ui-pop', id: pid, role: 'status', hidden: true });
+    const pop = h('span', { class: 'ui-pop', id: pid, hidden: true });
     const btn = h('button', { type: 'button', class: 'ui-help', id: id, 'aria-label': name ? 'About ' + name : 'More information', 'aria-expanded': 'false', 'aria-controls': pid }, ui.icon('info', { size: 16 }));
     const wrap = h('span', { class: 'ui-helpwrap' }, btn, pop);
     let isOpen = false;
     const outside = ev => { if (!wrap.contains(ev.target)) set(false); };
-    const esc = ev => { if (ev.key === 'Escape') { set(false); btn.focus(); } };
+    const L = { el: pop, kind: 'popover', close: why => { set(false); if (why === 'escape') { try { btn.focus(); } catch (e) { /* ignore */ } } } };
     function set(on) {
       if (on === isOpen) return;
       isOpen = on; btn.setAttribute('aria-expanded', String(on)); pop.hidden = !on; BL.clear(pop);
@@ -693,8 +752,9 @@
         pop.appendChild(typeof text === 'string' ? document.createTextNode(text) : text && text.cloneNode ? text.cloneNode(true) : document.createTextNode(String(text)));
         let right = false; try { const r = wrap.getBoundingClientRect(); right = r.left + 300 > (window.innerWidth || 1280) - 16; } catch (e) { right = false; }
         pop.classList.toggle('right', right);
-        document.addEventListener('pointerdown', outside); document.addEventListener('keydown', esc);
-      } else { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', esc); }
+        document.addEventListener('pointerdown', outside); ui.layers.push(L);
+        ui.announce(pop.textContent);
+      } else { document.removeEventListener('pointerdown', outside); ui.layers.remove(L); }
     }
     btn.addEventListener('click', ev => { ev.preventDefault(); set(!isOpen); });
     wrap.addEventListener('focusout', ev => { if (ev.relatedTarget && !wrap.contains(ev.relatedTarget)) set(false); });
@@ -724,36 +784,74 @@
     return d;
   };
 
-  // tabs({ id, items: [[value, label], ...] or [{ value, label, icon }], value, label, sub, onChange }): a tablist with roving focus.
-  // Tabs are id-value. el.panel is a tabpanel element (put the tab's content in it, or ignore it). Page tabs are underline
-  // tabs; sub: true draws the second level as a small segmented control (never more than two levels in a page).
+  // tabs({ id, items: [[value, label], ...] or [{ value, label, icon }], value, label, sub, panel, hash, scroll, onChange }): a
+  // tablist with roving focus. Tabs are id-value. el.panel is the tabpanel: the caller's own element (panel: el), or one made
+  // here (put the tab's content in it). A row whose panel is never put in the page (panel: false, or el.panel left unused)
+  // is a row of pressed buttons instead (role group, aria-pressed, each a Tab stop), since tabs need a panel. Page tabs are underline tabs;
+  // sub: true draws the second level as a small segmented control (never more than two levels in a page). hash: a prefix or a
+  // function of the value; choosing a tab then writes that address in place (no new history entry). scroll (default true):
+  // the row may scroll sideways and keeps the chosen tab in view.
   ui.tabs = function (o) {
     const id = o.id || uid('tabs');
     const list = h('div', { class: 'tabs ui-tabs' + (o.sub ? ' sub' : ''), role: 'tablist', id: id, 'aria-label': o.label || null });
-    const panel = h('div', { class: 'ui-tabpanel', role: 'tabpanel', id: id + '-panel', tabindex: '0' });
-    let val = o.value;
+    const own = o.panel && o.panel.nodeType === 1;
+    const panel = own ? o.panel : h('div', { class: 'ui-tabpanel', id: id + '-panel', tabindex: '0' });
+    if (!panel.id) panel.id = id + '-panel';
+    let val = o.value, mode = o.panel === false ? 'buttons' : 'tabs';
     const btns = [];
     for (const it of o.items || []) {
       const arr = Array.isArray(it), v = arr ? it[0] : it.value, t = arr ? it[1] : it.label;
-      const b = h('button', { type: 'button', role: 'tab', id: id + '-' + safeId(v), 'aria-controls': id + '-panel', 'data-v': String(v) }, !arr && it.icon ? ui.icon(it.icon, { size: 16 }) : null, t);
+      const b = h('button', { type: 'button', id: id + '-' + safeId(v), 'data-v': String(v) }, !arr && it.icon ? ui.icon(it.icon, { size: 16 }) : null, t);
       b.addEventListener('click', () => select(v, true));
       btns.push([v, b]); list.appendChild(b);
     }
     function paint() {
       if (!btns.some(b => String(b[0]) === String(val)) && btns.length) val = btns[0][0];
-      for (const [v, b] of btns) { const on = String(v) === String(val); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; if (on) panel.setAttribute('aria-labelledby', b.id); }
+      const tabsOn = mode === 'tabs';
+      list.setAttribute('role', tabsOn ? 'tablist' : 'group');
+      if (tabsOn) panel.setAttribute('role', 'tabpanel'); else if (!own) panel.removeAttribute('role');
+      for (const [v, b] of btns) {
+        const on = String(v) === String(val);
+        b.tabIndex = on || !tabsOn ? 0 : -1;      // tabs: one Tab stop (arrows move); pressed buttons: each is a Tab stop
+        if (tabsOn) { b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(on)); b.removeAttribute('aria-pressed'); if (panel.isConnected) b.setAttribute('aria-controls', panel.id); else b.removeAttribute('aria-controls'); if (on) panel.setAttribute('aria-labelledby', b.id); }
+        else { b.removeAttribute('role'); b.removeAttribute('aria-selected'); b.removeAttribute('aria-controls'); b.setAttribute('aria-pressed', String(on)); }
+      }
     }
-    function select(v, fire) { const changed = String(v) !== String(val); val = v; paint(); if (fire && changed) list.emit(v); }
+    function reveal() {
+      if (o.scroll === false) return;
+      const b = btns.find(x => String(x[0]) === String(val)); if (!b) return;
+      // the row only: the page itself never moves
+      const eb = b[1].getBoundingClientRect(), lb = list.getBoundingClientRect(), l = eb.left - lb.left + list.scrollLeft, r = l + eb.width;
+      if (list.scrollWidth > list.clientWidth + 1) { if (l < list.scrollLeft) list.scrollLeft = l; else if (r > list.scrollLeft + list.clientWidth) list.scrollLeft = r - list.clientWidth; }
+    }
+    function select(v, fire) {
+      const changed = String(v) !== String(val); val = v; paint();
+      if (fire && changed) {
+        if (o.hash) { try { const href = typeof o.hash === 'function' ? o.hash(v) : o.hash + v; if (href && typeof BL.link === 'function') BL.link(String(href).replace(/^#/, '')); else if (href) history.replaceState(history.state, '', href.charAt(0) === '#' ? href : '#' + href); } catch (e) { /* the address is a convenience */ } }
+        reveal(); list.emit(v);
+      }
+    }
     list.addEventListener('keydown', ev => {
       const i = btns.findIndex(b => b[1] === document.activeElement);
       if (i < 0) return;
       let j = -1;
       if (ev.key === 'ArrowRight') j = (i + 1) % btns.length; else if (ev.key === 'ArrowLeft') j = (i - 1 + btns.length) % btns.length; else if (ev.key === 'Home') j = 0; else if (ev.key === 'End') j = btns.length - 1;
       if (j < 0) return;
-      ev.preventDefault(); btns[j][1].focus(); select(btns[j][0], true);
+      ev.preventDefault();
+      if (mode === 'tabs') { btns[j][1].focus(); select(btns[j][0], true); }
+      else btns[j][1].focus();
     });
     valued(list, () => val, select);
     list.panel = panel;
+    // once the row is in the page: tabs keep their panel only if it was put in the page too
+    let checks = 0;
+    const settle = () => {
+      if (!list.isConnected) { if (++checks < 120) requestAnimationFrame(settle); return; }
+      if (mode === 'tabs' && !panel.isConnected) mode = 'buttons';
+      paint();
+      if (o.scroll !== false) requestAnimationFrame(reveal);
+    };
+    if (mode === 'tabs') requestAnimationFrame(settle);
     paint();
     if (o.onChange) list.onChange(o.onChange);
     return list;
@@ -786,7 +884,16 @@
       m.isOpen = false;
       try { dlg.close(); } catch (e) { dlg.removeAttribute('open'); }
       dlg.remove();
-      if (prev && prev.focus && prev.isConnected !== false) { try { prev.focus(); } catch (e) { /* the old focus may be gone */ } }
+      // focus goes back where it was; if that button is now out of sight (moved into a "More" menu, hidden or gone), to the
+      // "More" button of its toolbar, else to the first button of that toolbar
+      const seen = e => !!(e && e.focus && e.isConnected !== false && !(e.closest && e.closest('[hidden], .calm2-moved')));
+      let back = prev;
+      if (back && !seen(back)) {
+        const tb = back.closest && back.closest('.wb-toolbar, [role="toolbar"]');
+        const more = tb && tb.querySelector('[id$="-more"][aria-haspopup="menu"]');
+        back = seen(more) ? more : tb ? Array.from(tb.querySelectorAll('button, a[href], select, input')).find(b => seen(b) && !b.disabled) || null : null;
+      }
+      if (back && back.focus && back.isConnected !== false) { try { back.focus(); } catch (e) { /* the old focus may be gone */ } }
       if (o.onClose) o.onClose(why);
     };
     dlg.addEventListener('cancel', ev => { ev.preventDefault(); m.close('escape'); });
@@ -843,13 +950,21 @@
       try { if (window.ResizeObserver) new ResizeObserver(() => { if (!checkFrame) checkFrame = requestAnimationFrame(() => { checkFrame = 0; check(); }); }).observe(purpose); } catch (e) { /* the full text is one click away in the about section anyway */ }
       try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(check); } catch (e) { /* ignore */ }
     }
+    // the h1 is the section's name (BL.meta) when the workbench is a section's own; a different title from the caller (the
+    // scene, the part) follows it as #<id>-subtitle
+    // (o.section names the section when the workbench id is not a section id, as on the planning system's 'tpsw'). The
+    // subtitle sits at the start of the purpose line, so the head keeps its height.
+    const secId = o.section || id;
+    const meta = BL.meta ? BL.meta(secId) : null, h1Text = meta && meta.title ? meta.title : o.title || '';
+    const subtitle = meta && meta.title && o.title && String(o.title) !== meta.title ? h('p', { class: 'wb-subtitle', id: id + '-subtitle', text: o.title }) : null;
     const head = h('header', { class: 'wb-head' },
       h('div', { class: 'wb-head-main' }, o.eyebrow ? h('div', { class: 'wb-eyebrow', text: o.eyebrow }) : null,
-        h('div', { class: 'wb-title-row' }, h('h1', { class: 'wb-title', id: id + '-title', text: o.title || '' }), wrapChips ? null : chips, o.actions ? h('div', { class: 'wb-head-actions' }, o.actions) : null),
-        purpose ? h('div', { class: 'wb-purpose-row' }, purpose, more) : null), wrapChips ? chips : null);
+        h('div', { class: 'wb-title-row' }, h('h1', { class: 'wb-title', id: id + '-title', text: h1Text }), wrapChips ? null : chips, o.actions ? h('div', { class: 'wb-head-actions' }, o.actions) : null),
+        purpose || subtitle ? h('div', { class: 'wb-purpose-row' + (subtitle ? ' has-subtitle' : '') }, subtitle, purpose, more) : null), wrapChips ? chips : null);
     const railBody = h('div', { class: 'wb-rail-body', id: id + '-rail-body' });
     const tog = h('button', { type: 'button', class: 'wb-rail-toggle', id: id + '-rail-toggle', 'aria-expanded': 'true', 'aria-controls': id + '-rail-body' }, ui.icon('settings'), h('span', { class: 'grow', text: o.railTitle || 'Controls' }), ui.icon('chevron-down', { class: 'wb-rail-chev' }));
-    const rail = h('aside', { class: 'wb-rail', id: id + '-rail', 'aria-label': o.railTitle || 'Controls' }, tog, railBody);
+    // the dock's heading for speech ("Set up", SPEC 5): its group titles (h3) then sit one level under it
+    const rail = h('aside', { class: 'wb-rail', id: id + '-rail', 'aria-label': o.railTitle || 'Controls' }, h('h2', { class: 'sr wb-rail-title', id: id + '-rail-title', text: 'Set up' }), tog, railBody);
     const setRail = open => { tog.setAttribute('aria-expanded', String(open)); rail.classList.toggle('is-collapsed', !open); };
     tog.addEventListener('click', () => setRail(tog.getAttribute('aria-expanded') !== 'true'));
     if (narrow() && o.railStartsOpen !== true) setRail(false);
@@ -887,12 +1002,79 @@
     const main = h('div', { class: 'wb-main' }, stage, under, tiles, panels);
     const root = h('div', { class: 'wrap wb', id: id }, head, dock, h('div', { class: 'wb-body' + (o.railSide === 'right' ? ' rail-right' : '') }, rail, main), about);
     if (ui.instrumentLayout) ui.instrumentLayout(rail.parentNode, rail, main, root, stage, panels, about, o, { toolbar: toolbar, end: end, links: links, under: under, sync: syncUnder });
-    return { root: root, head: head, rail: railBody, railEl: rail, stage: stageBody, stageEl: stage, toolbar: toolbar, tiles: tiles, panels: panels, about: aboutBody, aboutEl: about, chips: chips, setRail: setRail, dock: dock, hint: hint, under: under };
+    const W = { root: root, head: head, rail: railBody, railEl: rail, stage: stageBody, stageEl: stage, toolbar: toolbar, tiles: tiles, panels: panels, about: aboutBody, aboutEl: about, chips: chips, setRail: setRail, dock: dock, hint: hint, under: under };
+    simulator(W, id, toolbar, end, o.section);
+    return W;
   };
+  // The simulator contract on a workbench (not enumerable, so the sixteen keys stay as they are):
+  //   wb.primary()          the page's main action: the first primary button of the toolbar (else of the stage, else the rail)
+  //   wb.busy(on, { stop }) a run is under way: aria-busy on the stage; the primary is aria-disabled (never disabled) unless
+  //                         stop: true (the Run button that has become Stop stays live)
+  //   wb.setup(arg, apply)  apply a set-up from the address, except when the page was reached by going back; returns applied
+  //   wb.trace(o)           record a step of the page's working (handed on to BL.trace when it exists)
+  // html[data-page="simulator"] while the page is open; the event bl:workbench { id, wb, primary, busy } is sent once the page
+  // has mounted its tools (two frames after the build), when the primary button changes, at each change of busy and when the
+  // page is left (leaving: true, with the last primary seen). id is the section (o.section, else the workbench id when it is
+  // a section, else the route); wb is the workbench id. Toolbar rule: nothing the kit makes wraps a toolbar child, the end
+  // group is kept last, and the arrow keys move between the tools.
+  function simulator(W, id, toolbar, end, section) {
+    let sec = section || id;
+    if (!section && !(BL.meta && BL.meta(id))) { try { const r = BL.route && BL.route(); if (r && r.name && BL.meta && BL.meta(r.name)) sec = r.name; } catch (e) { /* keep the workbench id */ } }
+    const I = { id: sec, wbId: id, wb: W, busy: false, setups: [], traces: [], lastPrimary: null, built: false };
+    I.primary = () => toolbar.querySelector('.btn.primary') || W.stageEl.querySelector('.btn.primary') || W.railEl.querySelector('.btn.primary') || null;
+    const def = (k, fn) => Object.defineProperty(W, k, { value: fn, enumerable: false, configurable: true, writable: true });
+    def('primary', I.primary);
+    def('busy', function (on, o) {
+      on = !!on; I.busy = on;
+      if (on) W.stageEl.setAttribute('aria-busy', 'true'); else W.stageEl.removeAttribute('aria-busy');
+      const b = I.primary();
+      if (b) { if (on && !(o && o.stop)) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); }
+      fireWb(I);
+      return on;
+    });
+    def('setup', function (arg, apply) {
+      const back = typeof BL.navKind === 'function' && BL.navKind() === 'back';
+      I.setups.push({ arg: arg, applied: !back });
+      if (!back && typeof apply === 'function') apply(arg);
+      return !back;
+    });
+    def('trace', function (o) { I.traces.push(o); if (typeof BL.trace === 'function') { try { BL.trace(o); } catch (e) { console.error(e); } } return o; });
+    def('setups', () => I.setups.slice());
+    def('traces', () => I.traces.slice());
+    // the end group stays last whatever a page appends after it
+    const endLast = () => { const l = toolbar.lastElementChild; if (end.parentNode === toolbar && l !== end && !(l.classList.contains('ui-menu') || l.classList.contains('ui-menu-scrim'))) toolbar.appendChild(end); };
+    // the event once the page has mounted its tools, and again whenever the primary button changes
+    const primaryNow = () => { if (SIM.info !== I || !I.built) return; const p = I.primary(); if (p && p !== I.lastPrimary) fireWb(I); };
+    try { if (window.MutationObserver) new MutationObserver(() => { endLast(); primaryNow(); }).observe(toolbar, { childList: true }); } catch (e) { /* the order is a nicety */ }
+    requestAnimationFrame(() => { endLast(); requestAnimationFrame(() => { endLast(); if (SIM.info === I && !I.built) { I.built = true; fireWb(I); } }); });     // after the page has mounted its tools
+    // the arrow keys move between the tools (a radio group counts as one stop; arrows inside a box, a list or a radio group stay there)
+    toolbar.addEventListener('keydown', ev => {
+      const k = ev.key; if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(k) < 0 || ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      const t = ev.target; if (!t || !t.closest || t.closest('input, select, textarea, [role="radiogroup"], [role="menu"], [role="tablist"], [role="slider"]')) return;
+      const seen = e => !e.disabled && !e.closest('[hidden], .calm2-moved, .ui-menu') && e.getAttribute('tabindex') !== '-1';
+      const stops = []; const groups = new Set();
+      for (const e of Array.from(toolbar.querySelectorAll('button, a[href], select, input, [tabindex="0"]'))) {
+        const rg = e.closest('[role="radiogroup"]');
+        if (rg) { if (groups.has(rg)) continue; const pick = rg.querySelector('[aria-checked="true"]') || rg.querySelector('[role="radio"]'); if (pick && !pick.disabled) { groups.add(rg); stops.push(pick); } continue; }
+        if (seen(e)) stops.push(e);
+      }
+      const i = stops.indexOf(t); if (i < 0 || !stops.length) return;
+      const j = k === 'Home' ? 0 : k === 'End' ? stops.length - 1 : (i + (k === 'ArrowRight' ? 1 : -1) + stops.length) % stops.length;
+      ev.preventDefault(); try { stops[j].focus(); } catch (e) { /* ignore */ }
+    });
+    SIM.info = I;
+    document.documentElement.setAttribute('data-page', 'simulator');
+    // "Skip to the read-outs" shows only while the strip holds something
+    const syncSkip = () => { if (SIM.info !== I) return; const a = BL.$('skip-tiles'); if (a) a.hidden = !W.tiles.firstElementChild; };
+    syncSkip();
+    try { if (window.MutationObserver) new MutationObserver(syncSkip).observe(W.tiles, { childList: true }); } catch (e) { /* the link then stays as it was */ }
+  }
 
-  // reading({ id, eyebrow, title, lead, toc: true }) for lessons: returns { root, body, side, buildContents, contents }.
-  // One meta line sits above the title: the eyebrow (a consumer may insert its own first in .rd-head) and, once buildContents()
-  // has run, a "Contents" menu button built from the h3 headings of the body (a popover; a sheet on a phone), at every width.
+  // reading({ id, eyebrow, title, lead, toc: true }) for lessons: returns { root, head, body, spine, aside, progress } and,
+  // for older callers, side (= aside), buildContents and contents (the Contents button).
+  // The head holds the eyebrow (a consumer may insert its own first in .rd-head), the h1 and then, once buildContents() has
+  // run, a "Contents" menu button built from the h3 headings of the body (a popover; a sheet on a phone), at every width.
+  // spine (the outline beside the text) and progress (the reading line) start empty and hidden, for the reading frame to fill.
   // `side` is the right-hand column (from 1100 px) for asides such as "Key point" and a tutorial's steps; it is empty and
   // out of sight until something is put in it.
   ui.reading = function (o) {
@@ -903,14 +1085,16 @@
     let heads = [];
     const go = x => { try { x.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); } catch (e) { /* ignore */ } try { if (!x.hasAttribute('tabindex')) x.setAttribute('tabindex', '-1'); x.focus({ preventScroll: true }); } catch (e) { /* the page has scrolled anyway */ } };
     ui.menu(cbtn, { id: id + '-contents-menu', label: 'Contents', title: 'On this page', items: () => heads.map(x => ({ label: x.textContent, onSelect: () => go(x) })) });
-    const root = h('div', { class: 'wrap rd', id: id }, h('header', { class: 'rd-head' }, o.eyebrow ? h('div', { class: 'wb-eyebrow', text: o.eyebrow }) : null, cbtn, h('h1', { class: 'rd-title', text: o.title || '' }), o.lead ? h('p', { class: 'rd-lead', text: o.lead }) : null),
-      h('div', { class: 'rd-grid' }, body, o.toc === false ? null : side));
+    const head = h('header', { class: 'rd-head' }, o.eyebrow ? h('div', { class: 'wb-eyebrow', text: o.eyebrow }) : null, h('h1', { class: 'rd-title', text: o.title || '' }), cbtn, o.lead ? h('p', { class: 'rd-lead', text: o.lead }) : null);
+    const spine = h('nav', { class: 'rd-spine', id: id + '-spine', 'aria-label': 'Contents', hidden: true });
+    const progress = h('div', { class: 'rd-progress', id: id + '-readline', 'aria-hidden': 'true', hidden: true });
+    const root = h('div', { class: 'wrap rd', id: id }, progress, head, h('div', { class: 'rd-grid' }, spine, body, o.toc === false ? null : side));
     const build = () => {
       heads = Array.from(body.querySelectorAll('h3'));
       heads.forEach((x, i) => { if (!x.id) x.id = id + '-s' + (i + 1); });
       cbtn.hidden = !heads.length;
     };
-    return { root: root, body: body, side: side, buildContents: build, contents: cbtn };
+    return { root: root, head: head, body: body, spine: spine, aside: side, progress: progress, side: side, buildContents: build, contents: cbtn };
   };
   // figure(content, caption, { id, n }): a numbered figure with a caption; equation(html, { n }): a displayed equation
   ui.figure = (content, caption, o) => h('figure', { class: 'ui-figure', id: (o && o.id) || null }, content, caption ? h('figcaption', null, o && o.n ? h('b', { text: 'Figure ' + o.n + '. ' }) : null, caption) : null);
@@ -1017,31 +1201,60 @@
     let world = Object.assign({ x0: 0, x1: 100, y0: 0, y1: 60 }, o.world), base = { s: 1, ox: 0, oy: 0 };
     canvas.classList.add('ui-stage-canvas');
     // every picture has a name: the caller's label, else a name the markup gave it, else "<page name> picture" ("... picture 2"
-    // for the next one on the same page). A picture that takes the pointer or keys (onPointer, onKey, pan) is not announced as an
-    // image: it is a group, and when the kit itself answers keys its name ends with them. A still picture stays role=img.
+    // for the next one on the same page). Every picture is a Tab stop. A picture that takes the pointer or keys (onPointer,
+    // onKey, pan, zoom, keys) is not announced as an image: it is a group, and when the kit itself answers keys its name ends
+    // with them. A still picture stays role=img. A name the markup gave is kept as it is unless the caller passes describe or
+    // keys. Its state is one sentence in a description (id-state), always there: describe(s) gives it, else the first sentence
+    // of the name followed by the zoom ("Water tank picture. Whole picture shown.") or, for a still picture, "Still picture.".
+    let nameBase = '';
     {
-      const live = !!(o.onPointer || o.onKey || o.pan);
-      let name = o.label ? String(o.label) : canvas.getAttribute('aria-label');
+      const live = !!(o.onPointer || o.onKey || o.pan || o.zoom !== false || o.keys);
+      const given = canvas.getAttribute('aria-label'), keep = !!given && !o.label && !o.describe && !o.keys;
+      let name = o.label ? String(o.label) : given;
       if (!name && !canvas.getAttribute('aria-labelledby')) {
         const base = (BL.pageName ? BL.pageName() : 'This page') + ' picture';
-        let k = 1; try { for (const c of Array.from(document.querySelectorAll('canvas'))) if (c !== canvas && c.isConnected !== false) { const l = c.getAttribute('aria-label') || ''; if (l === base || (l.indexOf(base + ' ') === 0 && /^\d+$/.test(l.slice(base.length + 1)))) k++; } } catch (e) { k = 1; }
+        let k = 1; try { for (const c of Array.from(document.querySelectorAll('canvas'))) if (c !== canvas && c.isConnected !== false) { const l = c.getAttribute('aria-label') || ''; if (l.indexOf(base) === 0 && /^( \d+)?(\.|$)/.test(l.slice(base.length))) k++; } } catch (e) { k = 1; }
         name = k > 1 ? base + ' ' + k : base;
       }
-      if (name && live) {
-        const keys = o.pan ? 'Drag or use the arrow keys to move, plus and minus to zoom.' : o.zoom !== false ? 'Plus and minus zoom.' : '';
+      nameBase = String(name || canvas.getAttribute('aria-label') || '').split(/\.\s/)[0].replace(/[.\s]+$/, '');
+      if (name && live && !keep) {
+        const keys = o.keys ? String(o.keys) : o.pan ? 'Drag or use the arrow keys to move, plus and minus to zoom.' : o.zoom !== false ? 'Plus and minus zoom.' : '';
         if (keys && name.indexOf(keys) < 0) name = name.replace(/[.\s]+$/, '') + '. ' + keys;
       }
       if (name) canvas.setAttribute('aria-label', name);
       const had = canvas.getAttribute('role');
       if (!had || had === 'img') canvas.setAttribute('role', live ? 'group' : 'img');
     }
-    if (o.zoom !== false || o.pan) { if (!canvas.hasAttribute('tabindex')) canvas.setAttribute('tabindex', '0'); }
+    if (!canvas.hasAttribute('tabindex') || canvas.getAttribute('tabindex') === '-1') canvas.setAttribute('tabindex', '0');
+    // the state sentence: a visually hidden line after the canvas, named by aria-describedby
+    const stateEl = h('span', { class: 'sr ui-stage-state', id: (canvas.id || uid('stage')) + '-state' });
+    function stateSay() {
+      let t = '';
+      try { t = o.describe ? String(o.describe(S) || '') : ''; } catch (e) { t = ''; }
+      if (!t) t = (nameBase ? nameBase + '. ' : '') + (o.zoom !== false || o.pan ? (S.zoomed && S.zoomed() ? 'Zoomed in to ' + Math.round(100 * S.view.k) + ' per cent.' : 'Whole picture shown.') : 'Still picture.');
+      if (canvas.parentNode && canvas.nextSibling !== stateEl) { if (stateEl.parentNode) stateEl.parentNode.removeChild(stateEl); canvas.parentNode.insertBefore(stateEl, canvas.nextSibling); }
+      if (stateEl.textContent !== t) stateEl.textContent = t;
+      const d = String(canvas.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+      if (d.indexOf(stateEl.id) < 0) { d.push(stateEl.id); canvas.setAttribute('aria-describedby', d.join(' ')); }
+    }
+    S.say = stateSay;
+    // a height cap from the page: --stage-h on the canvas or above it (any CSS length), measured with a probe element
+    let capProbe = null;
+    function heightCap() {
+      let v = '';
+      try { v = String(getComputedStyle(canvas).getPropertyValue('--stage-h') || '').trim(); } catch (e) { v = ''; }
+      if (!v || !/^(calc|min|max|clamp)\(|^[\d.]+(px|vh|svh|dvh|lvh|rem|em|%)$/.test(v) || !canvas.parentNode) return Infinity;
+      if (!capProbe) capProbe = h('div', { 'aria-hidden': 'true', style: 'position:absolute;visibility:hidden;width:0;height:var(--stage-h)' });
+      canvas.parentNode.appendChild(capProbe);
+      const hh = capProbe.offsetHeight; capProbe.remove();
+      return hh > 0 ? hh : Infinity;
+    }
     canvas.style.touchAction = o.pan ? 'none' : o.zoom !== false ? 'pan-x pan-y' : 'auto';
     const padOf = () => { const p = o.pad === undefined ? 12 : o.pad; return typeof p === 'number' ? { l: p, r: p, t: p, b: p } : Object.assign({ l: 0, r: 0, t: 0, b: 0 }, p); };
     function measure() {
       const parent = canvas.parentNode, cw = Math.max(160, Math.round(canvas.clientWidth || (parent && parent.clientWidth) || 640));
       let ch = o.height ? (typeof o.height === 'function' ? o.height(cw) : o.height) : cw * (o.aspect || 0.6);
-      ch = Math.round(clamp(ch, o.minH || 160, o.maxH || 720));
+      ch = Math.round(clamp(Math.min(ch, heightCap()), o.minH || 160, o.maxH || 720));
       const dpr = clamp(window.devicePixelRatio || 1, 1, 3), bw = Math.round(cw * dpr), bh = Math.round(ch * dpr);
       if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
       canvas.style.height = ch + 'px';
@@ -1074,6 +1287,7 @@
       if (o.background !== false) { c.fillStyle = o.background || BL.css('--screen') || '#070b12'; c.fillRect(0, 0, S.w, S.h); }
       S.fonts = [];
       if (o.draw) o.draw(c, S);
+      stateSay();
     };
     S.redraw = function () { if (S.dead || S.raf) return; S.raf = requestAnimationFrame(() => S.drawNow()); };
     // loop(fn(ts, dt)): fn on every frame for motion the stage makes by itself. It tells the shell (so "Pause motion" shows),
@@ -1251,7 +1465,7 @@
         ui.button({ id: prefix + '-zoom-out', icon: 'zoom-out', kind: 'quiet', size: 'small', ariaLabel: 'Zoom out (or -)', onClick: () => S.zoomAt(0.8) }),
         ui.button({ id: prefix + '-fit', icon: 'fit', kind: 'quiet', size: 'small', ariaLabel: 'Fit to the picture (or 0)', onClick: () => S.fit() })];
     };
-    measure();
+    measure(); stateSay();
     return S;
   };
 
@@ -1306,14 +1520,14 @@
     const tolOf = a => (rel ? Math.abs(a) * relTol : t0);
     const input = h('input', { class: 'input num ui-num', id: id + '-input', type: 'text', inputmode: 'decimal', autocomplete: 'off', spellcheck: 'false', 'aria-labelledby': id + '-prompt', 'aria-describedby': id + '-result', placeholder: 'Your guess' });
     const lockBtn = ui.button({ id: id + '-lock', label: 'Lock in', size: 'small', kind: 'primary', onClick: () => { if (state === 'open') lock(); else unlock(); } });
-    const out = h('div', { class: 'ui-predict-out', id: id + '-result', role: 'status', 'aria-live': 'polite' });
+    const out = h('div', { class: 'ui-predict-out', id: id + '-result' });     // said through the announcer, not a live region
     const prompt = h('p', { class: 'ui-predict-q', id: id + '-prompt' }, o.prompt && o.prompt.nodeType ? o.prompt : String(o.prompt || 'What do you expect to see?'));
     const el = h('div', { class: 'ui-predict', id: id, 'data-state': 'open', role: 'group', 'aria-labelledby': id + '-kicker' },
       h('div', { class: 'ui-predict-head' }, ui.icon('target', { size: 16 }), h('span', { class: 'ui-predict-kicker', id: id + '-kicker', text: o.label || 'Predict first' })),
       prompt, h('div', { class: 'ui-predict-row' }, h('span', { class: 'ui-numbox wide' }, input, unit ? h('span', { class: 'ui-unit', text: unit }) : null), lockBtn), out);
     let pred = null, state = 'open', counted = false, last = null;
     const setState = s => { state = s; el.setAttribute('data-state', s); };
-    const note = (cls, kids) => { BL.clear(out); out.appendChild(h('p', { class: cls || null }, kids)); };
+    const note = (cls, kids) => { BL.clear(out); out.appendChild(h('p', { class: cls || null }, kids)); ui.announce(out.textContent); };
     function lock(v) {
       const x = v !== undefined ? +v : num(input.value);
       if (!isFinite(x)) { note('ui-predict-hint', 'Type a number first, then lock it in.'); try { input.focus(); } catch (e) { /* ignore */ } return false; }
@@ -1347,6 +1561,7 @@
       out.appendChild(h('div', { class: 'ui-predict-verdict is-' + level }, ui.badge(verdict[1], verdict[2] === 'accent' ? 'accent' : verdict[2]),
         h('span', { class: 'ui-predict-nums' }, 'You said ', h('b', { text: withUnit(pred) }), '; measured ', h('b', { text: withUnit(a) }),
           ae === 0 ? '.' : ': ' + withUnit(ae) + (err > 0 ? ' high' : ' low') + (isFinite(relE) && a !== 0 ? ' (' + fmt.sig(100 * relE, 2) + ' %)' : '') + '.')));
+      ui.announce(out.textContent);
       out.appendChild(scale(pred, a, T));
       out.appendChild(h('div', { class: 'ui-predict-foot' }, h('span', { class: 'ui-predict-hint', text: 'Counted as close within ± ' + withUnit(T) + '.' }),
         ui.button({ id: id + '-again', label: 'Predict again', kind: 'quiet', size: 'small', icon: 'repeat', onClick: () => api.reset() })));
@@ -1451,13 +1666,13 @@
     const M = BL.missions;
     if (!M || !section || !M.list(section).length) return null;
     const id = o.id || section + '-missions', seq = BL.navSeq;
-    const inner = h('div', { class: 'ms-inner' }), live = h('div', { class: 'sr', 'aria-live': 'polite', id: id + '-live' });
+    const inner = h('div', { class: 'ms-inner' }), live = h('div', { class: 'sr', 'aria-hidden': 'true', id: id + '-live' });     // a record of the last line said; the announcer speaks it
     const dock = h('section', { class: 'ms-dock', id: id, 'data-section': section, 'aria-labelledby': id + '-title', hidden: true }, inner, live);
     const btn = ui.button({ id: id + '-btn', label: 'Missions', icon: 'flag', kind: 'quiet', size: 'small', class: 'ms-tool' });
     btn.setAttribute('aria-haspopup', 'dialog');
     let open = null, raf = 0, sheet = null, cheer = null, off = null, twin = false;
     const secTitle = sectionTitle;
-    const say = t => { live.textContent = t; };
+    const say = t => { live.textContent = t; if (t) ui.announce(t); };
     const current = () => { const a = M.active(), m = a ? M.get(a) : null; return m && m.section === section ? m : null; };
     const go = m => { M.start(m.id); };
     const starsWhy = (m, got) => h('ul', { class: 'ms-crit' }, m.stars.map((t, i) => h('li', { class: got > i ? 'on' : null },
@@ -1601,7 +1816,17 @@
   // ================================================================ the command palette (Ctrl+K or Cmd+K, the "/" key, or the search button)
   // The one search. With src/mods/search.js loaded, its results fill the list, kept in kind order: sections, set-ups, tutorials,
   // lessons, lesson text, question stems. A page that loads no search file lists titles only (paletteItems and paletteFilter).
-  const KIND_ORDER = { Section: 0, 'Set-up': 1, Tutorial: 2, Lesson: 3, Module: 3, 'Lesson text': 4, Question: 5 };
+  const KIND_ORDER = { Action: 0, Section: 0, 'Set-up': 1, Tutorial: 2, Lesson: 3, Module: 3, 'Lesson text': 4, Question: 5 };
+  // more rows from other packages: palette.addSource(fn) (fn() gives { kind, title, sub, route } rows), palette.addAction({ id,
+  // label, keys, run }) (a row that runs instead of opening a page) and palette.setPreview(fn) (fn(row) hears the active row)
+  const PAL_SRC = [], PAL_ACT = [];
+  let palPreview = null;
+  function palExtra() {
+    const out = [];
+    for (const a of PAL_ACT) out.push({ kind: 'Action', title: a.label, sub: a.keys || '', route: 'action-' + a.id, run: a.run });
+    for (const fn of PAL_SRC) { try { for (const r of fn() || []) if (r && r.title && r.route) out.push({ kind: r.kind || 'Section', title: String(r.title), sub: r.sub || '', route: String(r.route) }); } catch (e) { console.error(e); } }
+    return out;
+  }
   ui.paletteItems = function () {
     const out = [], gname = {}, secs = BL.sections ? BL.sections(null, true) : [];
     for (const g of BL.GROUPS || []) gname[g[0]] = g[1];
@@ -1614,6 +1839,7 @@
     if (BL.views.tutorial) for (const t of BL.TUTORIALS || []) out.push({ kind: 'Tutorial', title: t.title, sub: t.minutes ? t.minutes + ' min' : '', route: 'tutorial-' + t.id });
     const area = {}; for (const a of BL.AREAS || []) area[a[0]] = a[1];
     if (BL.views.module) for (const m of BL.MODULES || []) out.push({ kind: 'Lesson', title: m.title, sub: area[m.area] || '', route: 'module-' + m.id });
+    for (const r of palExtra()) out.push(r);
     return out.filter(x => /^[a-z]+(-[a-z0-9-]+)?$/.test(x.route));
   };
   // score of an item against a query: 0 means no match; every word of the query must appear somewhere
@@ -1651,14 +1877,14 @@
       try {
         const r = BL.search.search(qt, { per: PER }), rows = [];
         for (const g of r.groups) for (const it of g.items) rows.push({ kind: g.one, title: it.title, sub: it.sub, route: it.route, snippet: it.snippet });
-        return { rows: rows, corrected: r.corrected || [] };
+        return { rows: ui.paletteFilter(palExtra(), qt, 8).concat(rows), corrected: r.corrected || [] };
       } catch (e) { /* the title-only list below still works */ }
     }
     return { rows: ui.paletteFilter(PAL.items, qt, 60), corrected: [] };
   }
   function palRecents() {
     const list = BL.store.get(RECENT_KEY, []), out = [], seen = new Set();
-    for (const r of Array.isArray(list) ? list : []) if (r && typeof r.r === 'string' && !seen.has(r.r)) { seen.add(r.r); out.push({ kind: r.k || 'Section', title: r.t || r.r, sub: r.s || '', route: r.r }); }
+    for (const r of Array.isArray(list) ? list : []) if (r && typeof r.r === 'string' && !/^action-/.test(r.r) && !seen.has(r.r)) { seen.add(r.r); out.push({ kind: r.k || 'Section', title: r.t || r.r, sub: r.s || '', route: r.r }); }
     if (BL.places) for (const p of BL.places()) { if (out.length >= 6) break; if (seen.has(p.r)) continue; const it = PAL.items.find(x => x.route === p.r); if (it) { seen.add(p.r); out.push(it); } }
     return out.slice(0, 6);
   }
@@ -1698,11 +1924,14 @@
       if (i === PAL.active) { try { li.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ } }
     }
     if (PAL.shown.length) PAL.input.setAttribute('aria-activedescendant', 'cmdk-opt-' + PAL.active); else PAL.input.removeAttribute('aria-activedescendant');
+    if (palPreview) { try { palPreview(PAL.shown[PAL.active] || null); } catch (e) { console.error(e); } }
   }
   function palGo(i) {
     const it = PAL.shown[i]; if (!it) return;
+    // an action runs and is not kept among the recent places (it has no address to go back to)
+    if (typeof it.run === 'function') { PAL.m.close('go'); try { it.run(); } catch (e) { console.error(e); } return; }
     const old = BL.store.get(RECENT_KEY, []);
-    BL.store.set(RECENT_KEY, [{ r: it.route, k: it.kind, t: it.title.length > 90 ? it.title.slice(0, 90) + '…' : it.title, s: it.sub || '' }].concat((Array.isArray(old) ? old : []).filter(x => x && x.r !== it.route)).slice(0, 8));
+    BL.store.set(RECENT_KEY, [{ r: it.route, k: it.kind, t: it.title.length > 90 ? it.title.slice(0, 90) + '…' : it.title, s: it.sub || '' }].concat((Array.isArray(old) ? old : []).filter(x => x && x.r !== it.route && !/^action-/.test(String(x.r)))).slice(0, 8));
     PAL.m.close('go');
     BL.go(it.route);
   }
@@ -1721,6 +1950,7 @@
           else if (ev.key === 'ArrowUp') { ev.preventDefault(); if (n) { PAL.active = (PAL.active - 1 + n) % n; palMark(); } }
           else if (ev.key === 'Enter') { ev.preventDefault(); palGo(PAL.active); }
           else if (ev.key === 'Escape') { ev.preventDefault(); PAL.m.close('escape'); }
+          else if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && String(ev.key).toLowerCase() === 'k') { ev.preventDefault(); PAL.m.close('escape'); }
           else if (ev.key === 'Tab') { ev.preventDefault(); try { PAL.input.focus(); } catch (e) { /* ignore */ } }   // the box is the only stop: focus stays inside the dialog
         });
         const keys = [['↑ ↓', 'move'], ['Enter', 'open'], ['Esc', 'close'], [K, 'open or close'], ['/', 'open'], ['?', 'all shortcuts']];
@@ -1737,8 +1967,288 @@
     },
     close() { if (PAL.m) PAL.m.close('api'); },
     isOpen() { return !!(PAL.m && PAL.m.isOpen); },
+    addSource(fn) { if (typeof fn !== 'function') return null; PAL_SRC.push(fn); return () => { const i = PAL_SRC.indexOf(fn); if (i >= 0) PAL_SRC.splice(i, 1); }; },
+    addAction(a) { if (!a || !a.id || typeof a.run !== 'function' || PAL_ACT.some(x => x.id === a.id)) return null; const A = { id: safeId(a.id).toLowerCase().replace(/_/g, '-'), label: a.label || a.id, keys: a.keys || '', run: a.run }; PAL_ACT.push(A); return () => { const i = PAL_ACT.indexOf(A); if (i >= 0) PAL_ACT.splice(i, 1); }; },
+    setPreview(fn) { palPreview = typeof fn === 'function' ? fn : null; },
     state: PAL,
   };
+
+  // ================================================================ layers, keys, tiers and the simulator page
+  // ui.px(n): a pixel size scaled by the text size the person chose (html data-text in per cent, else the --ts token).
+  ui.px = function (n) {
+    let t = NaN;
+    try { t = parseFloat(document.documentElement.getAttribute('data-text')) / 100; if (!(t > 0)) t = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ts')); } catch (e) { t = NaN; }
+    return (+n || 0) * (t > 0 && isFinite(t) ? t : 1);
+  };
+  // Width tiers of the page area (#view), from one ResizeObserver: compact < 600, medium < 900, expanded < 1280, wide < 1700,
+  // ultra. #view carries data-tier; ui.tier() gives it; ui.onTier(fn) hears a change (and returns its off).
+  const TIERS = [['compact', 600], ['medium', 900], ['expanded', 1280], ['wide', 1700], ['ultra', Infinity]];
+  const tierS = { now: null, subs: new Set() };
+  const tierOf = w => { for (const t of TIERS) if (w < t[1]) return t[0]; return 'ultra'; };
+  function tierSet(w) {
+    if (!(w > 0)) return;
+    const t = tierOf(w), v = BL.$('view');
+    if (v && v.getAttribute('data-tier') !== t) v.setAttribute('data-tier', t);
+    if (t === tierS.now) return;
+    tierS.now = t;
+    for (const fn of Array.from(tierS.subs)) { try { fn(t); } catch (e) { console.error(e); } }
+  }
+  ui.tier = function () { if (!tierS.now) { const v = BL.$('view'); tierSet((v && v.clientWidth) || window.innerWidth || 1280); } return tierS.now; };
+  ui.onTier = fn => { tierS.subs.add(fn); return () => tierS.subs.delete(fn); };
+
+  // Layers: what Escape closes, innermost first (menus, pop-overs, sheets, the drawer).
+  //   push(el, { close(why), kind })  an open layer (also push({ el, close, kind }), the kit's own form); returns its remove()
+  //   remove(el)                      takes it off the stack (by its element, or by the object pushed)
+  //   top()                           the innermost live layer as { el, close, kind }, or null; list() all of them
+  //   closeAll(kind)                  closes every layer of that kind, or every layer when no kind is given
+  // A layer whose element has left the page or is hidden no longer counts. With no close, closing hides the element.
+  const LAYERS = [];
+  const layerLive = L => !!(L && L.el && L.el.isConnected !== false && !L.el.hidden);
+  const layerFind = x => LAYERS.findIndex(L => L === x || L.el === x || (x && x.el && L.el === x.el));
+  ui.layers = {
+    push(a, o) {
+      const isEl = !!(a && a.nodeType === 1);
+      const el = isEl ? a : a && a.el; if (!el) return () => {};
+      o = isEl ? (o || {}) : a;
+      const L = isEl ? { el: el, close: typeof o.close === 'function' ? o.close : () => { el.hidden = true; }, kind: o.kind || '' } : a;
+      if (!isEl && !('kind' in L)) L.kind = '';
+      ui.layers.remove(el); LAYERS.push(L);
+      return () => ui.layers.remove(L);
+    },
+    remove(x) { let i; while ((i = layerFind(x)) >= 0) LAYERS.splice(i, 1); },
+    top() { for (let i = LAYERS.length - 1; i >= 0; i--) { if (layerLive(LAYERS[i])) return LAYERS[i]; LAYERS.splice(i, 1); } return null; },
+    list() { return LAYERS.filter(layerLive); },
+    closeAll(kind) {
+      for (const L of LAYERS.slice().reverse()) {
+        if (kind && L.kind !== kind) continue;
+        const i = LAYERS.indexOf(L); if (i >= 0) LAYERS.splice(i, 1);
+        try { L.close(kind ? 'kind' : 'all'); } catch (e) { console.error(e); }
+      }
+    },
+  };
+  // a layer that animates: data-state="enter" while it opens, "exit" while it closes; removed at once when no animation runs
+  function layerOut(el, done) {
+    el.setAttribute('data-state', 'exit');
+    let ms = 0;
+    try { const cs = getComputedStyle(el), d = String(cs.animationDuration || '0s').split(',')[0].trim(); ms = /ms$/.test(d) ? parseFloat(d) : parseFloat(d) * 1000; if (cs.animationName === 'none' || !isFinite(ms)) ms = 0; } catch (e) { ms = 0; }
+    if (!(ms > 0) || reduced()) { done(); return; }
+    let fin = false; const end = () => { if (fin) return; fin = true; done(); };
+    el.addEventListener('animationend', end, { once: true }); setTimeout(end, ms + 60);
+  }
+  ui.layerOut = layerOut;
+
+  // Keyboard shortcuts: one listener on the document (bubble phase). ui.keys.add({ id, keys: 'Ctrl+K' | ['r', 'Shift+r'],
+  // when(ev), run(ev), label, where, global }) returns its remove(), or null (with a console note) when a key already has an
+  // owner or is a function key or Alt with an arrow. A registration made while a page is open belongs to that page and goes
+  // when the page changes (global: true keeps it). Ctrl stands for Ctrl or Cmd. A key press already handled (defaultPrevented)
+  // or made inside an open dialog is left alone; a single key (no Ctrl or Alt) does nothing while a person types or while any
+  // dialog is open. ui.keys.list() gives { id, keys, label, where } of each; ui.keys.describe(...) adds a line that only
+  // describes keys handled elsewhere (the keys dialog lists them).
+  const KEYS = [], KDESC = [];
+  const KEYNAME = { esc: 'escape', return: 'enter', spacebar: ' ', space: ' ', del: 'delete', left: 'arrowleft', right: 'arrowright', up: 'arrowup', down: 'arrowdown' };
+  function keyNorm(s) {
+    const parts = String(s).trim().split(/\s*\+\s*|\s+/).filter(Boolean);
+    let ctrl = false, shift = false, alt = false, key = '';
+    for (const p of parts) {
+      const l = p.toLowerCase();
+      if (l === 'ctrl' || l === 'control' || l === 'cmd' || l === 'meta' || l === 'mod') ctrl = true; else if (l === 'shift') shift = true; else if (l === 'alt' || l === 'option') alt = true;
+      else key = KEYNAME[l] || l;
+    }
+    return (ctrl ? 'ctrl+' : '') + (alt ? 'alt+' : '') + (shift ? 'shift+' : '') + key;
+  }
+  function keyOfEvent(ev) {
+    let k = String(ev.key || ''); if (!k) return '';
+    k = k.length === 1 ? k.toLowerCase() : (KEYNAME[k.toLowerCase()] || k.toLowerCase());
+    return ((ev.ctrlKey || ev.metaKey) ? 'ctrl+' : '') + (ev.altKey ? 'alt+' : '') + (ev.shiftKey ? 'shift+' : '') + k;
+  }
+  const keyRefused = k => /(^|\+)f\d{1,2}$/.test(k) || /alt\+.*arrow/.test(k);
+  const kstate = { viewOpen: false };
+  const singleKeysOn = () => { try { return BL.store.get('keys1', true) !== false; } catch (e) { return true; } };
+  ui.keys = {
+    add(o) {
+      o = o || {};
+      const keys = (Array.isArray(o.keys) ? o.keys : [o.keys]).filter(Boolean).map(keyNorm);
+      if (!o.id || !keys.length || typeof o.run !== 'function') { console.warn('BL.ui.keys.add: needs an id, keys and run'); return null; }
+      for (const k of keys) {
+        if (keyRefused(k)) { console.warn('BL.ui.keys.add: ' + o.id + ' may not use ' + k + ' (no function keys, no Alt with an arrow)'); return null; }
+        const other = KEYS.find(r => r.keys.indexOf(k) >= 0);
+        if (other) { console.warn('BL.ui.keys.add: ' + k + ' already belongs to ' + other.id + '; ' + o.id + ' was not added'); return null; }
+      }
+      if (KEYS.some(r => r.id === o.id)) { console.warn('BL.ui.keys.add: the id ' + o.id + ' is taken'); return null; }
+      const R = { id: o.id, keys: keys, when: o.when, run: o.run, label: o.label || '', where: o.where || 'Everywhere', view: !o.global && kstate.viewOpen, inDialog: !!o.inDialog, show: (Array.isArray(o.keys) ? o.keys : [o.keys]).map(String) };
+      KEYS.push(R);
+      return () => { const i = KEYS.indexOf(R); if (i >= 0) KEYS.splice(i, 1); };
+    },
+    list() { return KEYS.map(r => ({ id: r.id, keys: r.show.slice(), label: r.label, where: r.where })).concat(KDESC.map(d => ({ id: d.id, keys: d.keys.slice(), label: d.label, where: d.where, described: true }))); },
+    describe(o) {
+      o = o || {}; if (!o.id) return null;
+      const i = KDESC.findIndex(d => d.id === o.id); if (i >= 0) KDESC.splice(i, 1);
+      const D = { id: o.id, keys: (Array.isArray(o.keys) ? o.keys : [o.keys]).filter(Boolean).map(String), label: o.label || '', where: o.where || '', view: !o.global && kstate.viewOpen };
+      KDESC.push(D);
+      return () => { const j = KDESC.indexOf(D); if (j >= 0) KDESC.splice(j, 1); };
+    },
+    norm: keyNorm,
+    // single(): whether single-key shortcuts act (store key keys1, on by default); single(on) sets it. A character key
+    // (r, Shift r, /, ?, [, ], ., f, t) does nothing while it is off; keys with Ctrl, Escape, Enter and the arrows still act.
+    single(on) { if (on !== undefined) BL.store.set('keys1', !!on); return singleKeysOn(); },
+    isSingle: k => { const n = keyNorm(k); return !/^(ctrl|alt)\+/.test(n) && n.replace(/^shift\+/, '').length === 1; },
+  };
+  // app.js sets BL.ui.keys = { open, close, isOpen } (the keys dialog): those join the registry instead of replacing it
+  { const KR = ui.keys; Object.defineProperty(ui, 'keys', { configurable: true, enumerable: true, get: () => KR, set: v => { if (v && typeof v === 'object' && v !== KR) for (const k of Object.keys(v)) if (!(k in KR) || ['open', 'close', 'isOpen'].indexOf(k) >= 0) KR[k] = v[k]; } }); }
+  const typingIn = t => !!(t && t.closest && (t.isContentEditable || t.closest('input, textarea, select, [contenteditable="true"], [role="textbox"], [role="combobox"], [role="searchbox"], [role="spinbutton"]')));
+  function keyDispatch(ev) {
+    if (ev.defaultPrevented) return;
+    const k = keyOfEvent(ev); if (!k) return;
+    const dlg = openDialog(), t = ev.target, inDlg = !!(dlg && t && dlg.contains && dlg.contains(t));
+    const single = !/^(ctrl|alt)\+/.test(k), charKey = single && k.replace(/^shift\+/, '').length === 1;
+    // a character key acts only while single-key shortcuts are on (keys1), and never while the focus is in an open layer
+    if (charKey) {
+      if (!singleKeysOn()) return;
+      const L = ui.layers.top(); if (L && t && L.el.contains && L.el.contains(t)) return;
+    }
+    for (const R of KEYS.slice()) {
+      if (R.keys.indexOf(k) < 0) continue;
+      if (inDlg && !R.inDialog) return;
+      if (single && (dlg || typingIn(t)) && !R.inDialog) return;
+      if (R.when && !R.when(ev)) return;
+      let r; try { r = R.run(ev); } catch (e) { console.error(e); }
+      if (r !== false) ev.preventDefault();
+      return;
+    }
+  }
+
+  // The simulator page: the workbench of the open page (null elsewhere), its primary action and its regions.
+  const SIM = { wb: null, info: null };
+  const fireWb = (info, extra) => {
+    let p = null; try { p = info.primary(); } catch (e) { p = null; }
+    if (p && p.isConnected !== false) info.lastPrimary = p; else p = info.lastPrimary || p || null;     // leaving: the last primary seen
+    try { document.dispatchEvent(new CustomEvent('bl:workbench', { detail: Object.assign({ id: info.id, wb: info.wbId, primary: p, busy: info.busy }, extra || {}) })); } catch (e) { /* the event is for listeners that may not exist */ }
+  };
+  ui.workbenchNow = () => SIM.info;
+  const REGIONS = [['rail', 'Set up'], ['stage', 'Stage'], ['tiles', 'Read-outs'], ['panels', 'Analysis']];
+  // the region elements of the open simulator (null when not a simulator page)
+  const regionEls = () => { const I = SIM.info; if (!I || !I.wb) return null; const W = I.wb; return { rail: W.railEl, stage: W.stageEl, tiles: W.tiles, panels: W.panels }; };
+  // go to one region by name (the skip links); false when the page has no such region
+  function regionTo(name) {
+    const els = regionEls(), el = els && els[name], r = REGIONS.find(x => x[0] === name);
+    if (!el || el.isConnected === false || el.closest('[hidden]') || (name === 'tiles' && !el.firstElementChild)) return false;
+    if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+    try { el.focus({ preventScroll: false }); } catch (e) { el.focus(); }
+    ui.announce(r ? r[1] : name);
+    return true;
+  }
+  ui.regionTo = regionTo;
+  function regionGo(step) {
+    const I = SIM.info; if (!I || !I.wb) return false;
+    const els = regionEls();
+    const live = REGIONS.filter(r => { const e = els[r[0]]; return e && e.isConnected !== false && !e.closest('[hidden]') && (r[0] !== 'tiles' || e.firstElementChild) && (r[0] !== 'panels' || e.firstElementChild); });
+    if (!live.length) return false;
+    const a = document.activeElement, cur = live.findIndex(r => els[r[0]].contains(a));
+    const n = live[((cur < 0 ? (step > 0 ? -1 : 0) : cur) + step + live.length) % live.length], el = els[n[0]];
+    if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+    try { el.focus({ preventScroll: false }); } catch (e) { el.focus(); }
+    ui.announce(n[1]);
+    return true;
+  }
+
+  // sheet({ id, title, side: 'bottom' | 'right', body, host, onClose }): a panel that is not modal (a labelled region): the page
+  // behind it stays usable. open(opener) puts it in the page right after o.host, else after the opener (after the toolbar when
+  // the opener is a tool), and moves the focus to its heading; Escape or the close button shuts it and gives the focus back.
+  // While open it sets --sheet-h on the page (0px when shut) so content can keep clear of it.
+  // Returns { el, body, open, close, isOpen, onClose }.
+  ui.sheet = function (o) {
+    o = o || {};
+    const id = o.id || uid('sheet'), subs = [];
+    const title = h('h2', { class: 'ui-sheet-title', id: id + '-title', tabindex: '-1', text: o.title || '' });
+    const S = { isOpen: () => open };
+    const x = ui.button({ id: id + '-close', icon: 'close', kind: 'quiet', size: 'small', ariaLabel: 'Close', onClick: () => S.close('button') });
+    const body = h('div', { class: 'ui-sheet-body', id: id + '-body' }, o.body || null);
+    const el = h('section', { class: 'ui-sheet side-' + (o.side === 'right' ? 'right' : 'bottom'), id: id, role: 'region', 'aria-labelledby': id + '-title', hidden: true }, h('div', { class: 'ui-sheet-head' }, title, x), body);
+    let open = false, prev = null, ro = null;
+    const L = { el: el, kind: 'sheet', close: why => S.close(why) };
+    const setH = () => { try { document.documentElement.style.setProperty('--sheet-h', open && o.side !== 'right' ? Math.round(el.getBoundingClientRect().height) + 'px' : '0px'); } catch (e) { /* ignore */ } };
+    S.el = el; S.body = body;
+    S.onClose = fn => { subs.push(fn); return () => { const i = subs.indexOf(fn); if (i >= 0) subs.splice(i, 1); }; };
+    if (o.onClose) subs.push(o.onClose);
+    S.open = function (opener) {
+      if (open) return S;
+      prev = opener || document.activeElement; open = true;
+      {
+        let at = o.host || opener || null;
+        if (at && at.closest && at.closest('.wb-toolbar')) at = at.closest('.wb-toolbar');
+        if (at && at.parentNode && at.isConnected !== false) { if (at.nextSibling !== el) at.parentNode.insertBefore(el, at.nextSibling); }
+        else if (!el.isConnected) (BL.$('app') || document.body).appendChild(el);
+      }
+      el.classList.toggle('casework', !!(el.parentNode && el.parentNode.closest && el.parentNode.closest('.screen')));
+      el.hidden = false; el.setAttribute('data-state', 'enter');
+      ui.layers.push(L); setH();
+      try { if (window.ResizeObserver) { ro = new ResizeObserver(setH); ro.observe(el); } } catch (e) { ro = null; }
+      try { title.focus(); } catch (e) { /* ignore */ }
+      return S;
+    };
+    S.close = function (why) {
+      if (!open) return;
+      open = false; ui.layers.remove(L); if (ro) { ro.disconnect(); ro = null; }
+      const back = prev; prev = null;
+      layerOut(el, () => { if (!open) { el.hidden = true; el.removeAttribute('data-state'); } });
+      setH();
+      if (back && back.focus && back.isConnected !== false && !(back.closest && back.closest('[hidden]'))) { try { back.focus(); } catch (e) { /* ignore */ } }
+      for (const fn of subs.slice()) { try { fn(why); } catch (e) { console.error(e); } }
+    };
+    return S;
+  };
+
+  // heading levels and group names in the page: a kit heading (group, panel, about) that would skip a level under the one
+  // before it is given the level that follows, and its sibling titles of the same kind in the same block take the same level;
+  // a radio group with no name takes the name of its field or block, or a heading or label right before it. An icon-only
+  // button with no short name gets one (data-short: its name up to a bracket or a colon, one word if longer than two) for the
+  // labels-on setting.
+  const KIT_HEAD = /(^|\s)(ui-group-title|ui-panel-title|wb-about-title|ms-title)(\s|$)/;
+  const KIT_BOX = '.wb-rail-body, .wb-panels, .ui-tabpanel, [role="tabpanel"], .wb-about, section, aside, article, main';
+  // "Zoom in (Ctrl and the wheel, or +)" gives "Zoom in", "More: load my own scans" "More", "Fit to the picture" "Fit"
+  const shortName = t => { const s = String(t || '').split(/\s*[(:]/)[0].replace(/[.,;\s]+$/, '').trim(), w = s.split(/\s+/); return w.length > 2 ? w[0] : s; };
+  function tidyPage(root) {
+    root = root || BL.$('view'); if (!root || !root.querySelectorAll) return;
+    let prev = 0;
+    const firstOf = new Map();
+    // a heading not laid out (hidden, in a closed dialog, or under display: none) is left out of the count
+    const laidOut = (() => { try { return document.documentElement.getClientRects().length > 0; } catch (e) { return false; } })();
+    for (const x of Array.from(root.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"]'))) {
+      if (x.closest('[hidden], dialog')) continue;
+      if (laidOut) { let gone = false; try { gone = x.getClientRects().length === 0; } catch (e) { gone = false; } if (gone) continue; }
+      const own = /^H[1-6]$/i.test(x.tagName) ? +x.tagName[1] : (parseInt(x.getAttribute('aria-level'), 10) || 2);
+      let lv = x.hasAttribute('aria-level') ? parseInt(x.getAttribute('aria-level'), 10) || own : own;
+      const kc = KIT_HEAD.exec(x.className || '');
+      if (kc) {
+        const box = (x.parentNode && x.parentNode.closest && x.parentNode.closest(KIT_BOX)) || root, key = kc[2] + own;
+        let m = firstOf.get(box); if (!m) { m = new Map(); firstOf.set(box, m); }
+        const fresh = prev ? Math.min(own, prev + 1) : own, want = m.has(key) ? Math.min(m.get(key), fresh) : fresh;     // never a skip
+        if (!m.has(key)) m.set(key, want);
+        if (want !== own) { x.setAttribute('aria-level', String(want)); x.setAttribute('data-kit-level', '1'); }
+        else if (x.getAttribute('data-kit-level')) { x.removeAttribute('aria-level'); x.removeAttribute('data-kit-level'); }
+        lv = want;
+      }
+      prev = lv;
+    }
+    for (const g of Array.from(root.querySelectorAll('[role="radiogroup"], [role="group"].ui-seg'))) {
+      if (g.getAttribute('aria-label') || g.getAttribute('aria-labelledby')) continue;
+      // the field's label (BL.ui or the older BL.field), else the title of its block, else a heading or label just before it
+      const f = g.closest('.ui-field, .field'), lab = f && (f.querySelector('.ui-label') || Array.from(f.children).find(c => c.localName === 'label'));
+      const grp = !lab && g.closest('.ui-group, .ui-panel'), gt = grp && grp.querySelector('.ui-group-title, .ui-panel-title');
+      const pv = g.previousElementSibling, near = !lab && !gt && pv && /^(h[2-6]|label|legend)$/i.test(pv.localName) && (pv.textContent || '').trim() ? pv : null;
+      const src = lab || gt || near;
+      if (src) { if (!src.id) src.id = uid('name'); g.setAttribute('aria-labelledby', src.id); }
+      else if (g.title) g.setAttribute('aria-label', g.title);
+      else {      // no name anywhere near (a section to name it in the sweep): say what the choice is between
+        const opts = Array.from(g.querySelectorAll('[role="radio"], button')).map(b => (b.textContent || '').trim()).filter(Boolean);
+        if (opts.length > 1) g.setAttribute('aria-label', 'Choose one: ' + opts.slice(0, -1).join(', ') + ' or ' + opts[opts.length - 1]);
+      }
+    }
+    for (const b of Array.from(root.querySelectorAll('.btn.icon-only[aria-label]:not([data-short])'))) { const s = shortName(b.getAttribute('aria-label')); if (s) b.setAttribute('data-short', s); }
+  }
+  ui.tidyPage = tidyPage;
+  let tidyT = 0;
+  const tidySoon = () => { if (tidyT) return; tidyT = requestAnimationFrame(() => { tidyT = 0; tidyPage(); }); };
 
   // ================================================================ start-up wiring: palette keys, top-bar buttons, theme, navigation polish
   const THEMES = [['auto', 'contrast', 'Theme follows the system'], ['light', 'sun', 'Light theme'], ['dark', 'moon', 'Dark theme']];
@@ -1747,7 +2257,7 @@
     if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t); else root.removeAttribute('data-theme');
   }
   function themeButton() {
-    const b = h('button', { type: 'button', class: 'top-btn', id: 'top-theme' });
+    const b = h('button', { type: 'button', class: 'top-btn', id: 'top-theme', 'data-short': 'Theme' });
     const paint = () => { const t = BL.store.get('theme', 'auto'), d = THEMES.find(x => x[0] === t) || THEMES[0]; BL.clear(b); b.appendChild(ui.icon(d[1])); b.setAttribute('aria-label', d[2] + '. Change theme'); b.title = d[2]; };
     b.addEventListener('click', () => { const t = BL.store.get('theme', 'auto'), i = THEMES.findIndex(x => x[0] === t), n = THEMES[(i + 1) % THEMES.length][0]; BL.store.set('theme', n); applyTheme(n); paint(); });
     paint();
@@ -1773,7 +2283,8 @@
     if (!side) return null;
     const isDrawer = () => { try { return !!(window.matchMedia && window.matchMedia(DRAWER).matches); } catch (e) { return false; } };
     const focusables = () => Array.from(side.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex="0"]')).filter(e => !e.closest('[hidden]'));
-    let open = false, animT = 0;
+    let open = false, animT = 0, backTo = null;
+    const D = { el: side, kind: 'drawer', close: () => set(false, true) };
     function set(on, focusBack) {
       const d = isDrawer();
       on = !!on && d;
@@ -1787,7 +2298,9 @@
       if (on) { side.setAttribute('role', 'dialog'); side.setAttribute('aria-modal', 'true'); } else { side.removeAttribute('role'); side.removeAttribute('aria-modal'); }
       document.documentElement.classList.toggle('drawer-open', on);
       if (on) { revealCurrent(); const cur = side.querySelector('.side-link[aria-current="page"]'), f = cur && !cur.closest('[hidden]') ? cur : focusables()[0]; try { (f || side).focus(); } catch (e) { /* ignore */ } }
-      else if (focusBack && btn) { try { btn.focus(); } catch (e) { /* ignore */ } }
+      else if (focusBack) { const t = backTo && backTo.focus && backTo.isConnected !== false && !(backTo.closest && backTo.closest('[hidden]')) ? backTo : btn; if (t) { try { t.focus(); } catch (e) { /* ignore */ } } }
+      if (!on) backTo = null;
+      if (on) ui.layers.push(D); else ui.layers.remove(D);
     }
     if (btn) btn.addEventListener('click', () => set(!open));
     if (shut) shut.addEventListener('click', () => set(false, true));
@@ -1811,7 +2324,8 @@
     window.addEventListener('hashchange', () => { if (open) set(false); });
     try { window.matchMedia(DRAWER).addEventListener('change', () => set(false)); } catch (e) { /* older browsers: the drawer closes on navigation */ }
     set(false);
-    return { open: () => set(true), close: () => set(false, true), isOpen: () => open };
+    // open(opener): the focus goes back to opener (else the menu button) when the drawer closes
+    return { open: opener => { backTo = opener && opener.focus ? opener : null; set(true); }, close: () => set(false, true), isOpen: () => open };
   }
   ui.install = function () {
     if (ui.installed) return;
@@ -1827,13 +2341,22 @@
       skip.dataset.wired = '1';
       skip.addEventListener('click', ev => { ev.preventDefault(); const v = BL.$('view'); if (!v) return; v.setAttribute('tabindex', '-1'); try { v.focus({ preventScroll: false }); } catch (e) { v.focus(); } });
     }
+    // on a simulator page three more skip links follow it: the stage, the read-outs and set up (shown by html[data-page])
+    if (skip && skip.parentNode && !BL.$('skip-stage')) {
+      let at = skip;
+      for (const [rid, name, text] of [['skip-stage', 'stage', 'Skip to the stage'], ['skip-tiles', 'tiles', 'Skip to the read-outs'], ['skip-rail', 'rail', 'Skip to set up']]) {
+        const a = h('a', { class: 'skip-link kit-skip', id: rid, href: '#view', 'data-region': name, text: text });
+        a.addEventListener('click', ev => { ev.preventDefault(); if (!regionTo(name)) { const v = BL.$('view'); if (v) { v.setAttribute('tabindex', '-1'); v.focus(); } } });
+        at.parentNode.insertBefore(a, at.nextSibling); at = a;
+      }
+    }
     const topIn = document.querySelector('.top-in'), meta = BL.$('top-meta');
     let tools = BL.$('top-tools');
     if (!tools && topIn) { tools = h('div', { class: 'top-tools', id: 'top-tools' }); if (meta && meta.parentNode === topIn) topIn.insertBefore(tools, meta); else topIn.appendChild(tools); }
     if (tools && !BL.$('top-search')) tools.appendChild(h('button', { type: 'button', class: 'top-search', id: 'top-search', 'aria-label': 'Search (Ctrl+K): find a section, set-up, tutorial, lesson or question','aria-keyshortcuts': 'Control+K Meta+K' }, ui.icon('search'), h('span', { class: 'top-search-text', text: 'Search' }), h('kbd', { class: 'top-kbd', text: /Mac|iPhone|iPad/.test(String(navigator.platform || navigator.userAgent || '')) ? '⌘ K' : 'Ctrl K' })));
     const sb = BL.$('top-search'); if (sb && !sb.dataset.wired) { sb.dataset.wired = '1'; sb.addEventListener('click', () => ui.palette.open()); }
     if (tools && !BL.$('top-motion')) {
-      const mb = h('button', { type: 'button', class: 'top-btn', id: 'top-motion', hidden: true, 'aria-pressed': 'false', 'aria-label': 'Pause motion', title: 'Pause the motion on this page' }, ui.icon('pause'));
+      const mb = h('button', { type: 'button', class: 'top-btn', id: 'top-motion', 'data-short': 'Motion', hidden: true, 'aria-pressed': 'false', 'aria-label': 'Pause motion', title: 'Pause the motion on this page' }, ui.icon('pause'));
       mb.addEventListener('click', () => ui.setMotionPaused(!BL.store.get('motionPaused', false)));
       tools.appendChild(mb);
     }
@@ -1843,9 +2366,55 @@
     if (menuBtn && !menuBtn.firstChild) menuBtn.appendChild(ui.icon('menu', { size: 20 }));
     if (closeBtn && !closeBtn.firstChild) closeBtn.appendChild(ui.icon('close', { size: 20 }));
     ui.drawer = drawer();
-    document.addEventListener('keydown', ev => {
-      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && String(ev.key).toLowerCase() === 'k') { ev.preventDefault(); if (ui.palette.isOpen()) ui.palette.close(); else ui.palette.open(); }
-    });
+    // the keys of the kit: Ctrl K (search), Escape (the innermost layer), Ctrl Enter (the page's primary action), r and
+    // Shift r (the regions of a simulator page)
+    document.addEventListener('keydown', keyDispatch);
+    ui.keys.add({ id: 'kit-search', keys: 'Ctrl+K', global: true, label: 'Open or close search', run: () => { if (ui.palette.isOpen()) ui.palette.close(); else ui.palette.open(); } });
+    ui.keys.add({ id: 'kit-escape', keys: 'Escape', global: true, inDialog: true, label: 'Close the open menu, pop-over or sheet',
+      when: ev => { const L = ui.layers.top(), dlg = openDialog(); return !!L && (!dlg || dlg.contains(L.el)) && !(dlg && ev.target && !dlg.contains(ev.target)); },
+      run: () => { const L = ui.layers.top(); if (L) L.close('escape'); } });
+    ui.keys.add({ id: 'kit-primary', keys: 'Ctrl+Enter', global: true, label: 'Run the main action of the page', where: 'Simulators',
+      when: () => { const b = SIM.info && SIM.info.primary(); return !!(b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && !b.closest('[hidden]')); },
+      run: () => { SIM.info.primary().click(); } });
+    ui.keys.add({ id: 'kit-region', keys: ['r', 'Shift+r'], global: true, label: 'Move to the next or previous part of the page: set up, stage, read-outs, analysis', where: 'Simulators',
+      when: () => !!SIM.info, run: ev => regionGo(ev.shiftKey ? -1 : 1) });
+    const view0 = BL.$('view');
+    if (view0) {
+      try { if (window.ResizeObserver) new ResizeObserver(en => { const r = en && en[0] && en[0].contentRect; tierSet(r && r.width ? r.width : view0.clientWidth); }).observe(view0); } catch (e) { /* ui.tier() measures on demand */ }
+      try { if (window.MutationObserver) new MutationObserver(tidySoon).observe(view0, { childList: true, subtree: true }); } catch (e) { /* tidied when a page opens */ }
+    }
+    // the motion setting can change from anywhere (the settings page writes html data-motion): listeners hear it
+    try {
+      if (window.MutationObserver) new MutationObserver(() => { paintMotion(); const p = ui.motionPaused(); for (const fn of Array.from(motion.subs)) { try { fn(p); } catch (e) { console.error(e); } } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
+    } catch (e) { /* ui.motionPaused() is read every frame anyway */ }
+    // the display button and the sidebar switch: made here, shown by the packages that give them their work
+    if (tools && !BL.$('top-display')) {
+      const db = h('button', { type: 'button', class: 'top-btn', id: 'top-display', 'data-short': 'Display', hidden: true, 'aria-label': 'Display settings', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, ui.icon('display'));
+      db.addEventListener('click', () => { if (typeof ui.display === 'function') ui.display(db); });
+      tools.insertBefore(db, BL.$('top-theme') || null);
+    }
+    // short names for the labels-on setting (the full name stays the accessible name)
+    setTimeout(() => { const hb = BL.$('top-help'); if (hb && !hb.hasAttribute('data-short')) hb.setAttribute('data-short', 'Help'); }, 0);
+    // the sidebar switch: html[data-side] is auto (the default: a rail in a lab and on All labs, open elsewhere), open or rail
+    // (store key side). Nothing stored: the attribute is left as the pre-paint script left it (unset means auto). The button
+    // folds or unfolds the sidebar as it is shown now and is pressed while the rail shows.
+    const sideT = BL.$('side-toggle');
+    if (sideT && !sideT.dataset.wired) {
+      sideT.dataset.wired = '1';
+      const root = document.documentElement;
+      const sideNow = () => { const s = BL.store.get('side', null); return s === 'open' || s === 'rail' ? s : 'auto'; };
+      const railShown = () => {
+        const w = window.innerWidth || 1280; if (w < 1024) return false; if (w < 1280) return true;
+        const s = sideNow(); return s === 'rail' || (s === 'auto' && /^(simulator|launcher)$/.test(root.getAttribute('data-page') || ''));
+      };
+      const paintSide = () => { const s = sideNow(); if (s === 'auto') { if (root.getAttribute('data-side') !== 'auto' && root.hasAttribute('data-side')) root.setAttribute('data-side', 'auto'); } else if (root.getAttribute('data-side') !== s) root.setAttribute('data-side', s); sideT.setAttribute('aria-pressed', String(railShown())); };
+      sideT.addEventListener('click', () => { BL.store.set('side', railShown() ? 'open' : 'rail'); paintSide(); });
+      try { if (window.MutationObserver) new MutationObserver(paintSide).observe(root, { attributes: true, attributeFilter: ['data-page'] }); } catch (e) { /* painted on each click */ }
+      window.addEventListener('resize', paintSide);
+      paintSide();
+    }
+    // the mount points of the page (b0-styles): the display panel and the bottom bar, empty and hidden until their packages fill them
+    ui.mounts = { display: BL.$('display') || null, tabbar: BL.$('tabbar') || null };
     const top = document.querySelector('.top');
     if (top && window.ResizeObserver) new ResizeObserver(() => { try { document.documentElement.style.setProperty('--top-h', Math.round(top.getBoundingClientRect().height) + 'px'); } catch (e) { /* ignore */ } }).observe(top);
     // faded edges on tabs that scroll: on scroll, on resize, and (at most every 250 ms) when the page changes

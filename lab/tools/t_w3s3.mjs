@@ -118,9 +118,11 @@ mission('uncert-roc-flags', () => { app.visit('uncert-roc'); app.input('#un-rc-t
   const w2 = BL.$('hpdose-decay'), k2 = Array.from(w2.children), j = k2.indexOf(BL.$('hpdose-tabs')), jh = k2.findIndex(k => /wb-head/.test(k.getAttribute('class') || ''));
   ok(jh >= 0 && j > jh, 'hpdose: the page head comes before the page tabs', 'head ' + jh + ', tabs ' + j);
   app.click('#hpdose-tabs-emerg'); ok(!!BL.$('hpdose-em') && !!BL.$('hpdose-tabs'), 'hpdose: the tabs follow the page to another tab');
-  app.visit('uncert-budget'); ok(!!BL.$('un-tab-budget') && !!BL.$('un-tab-roc') && /tablist/.test(BL.$('un-tab').getAttribute('role') || ''), 'uncert: the tabs are BL.ui.tabs (role tablist, ids un-tab-<page>)');
-  app.visit('motion-population'); ok(!!BL.$('mo-tab-pop') && /tablist/.test(BL.$('mo-tab').getAttribute('role') || ''), 'motion: the tabs are BL.ui.tabs (ids mo-tab-<page>)');
-  app.visit('mlc-dlg'); ok(!!BL.$('mlc-tab-col') && /tablist/.test(BL.$('mlc-tab').getAttribute('role') || ''), 'mlc: the tabs are BL.ui.tabs (ids mlc-tab-<page>)');
+  // BL.ui.tabs is a tab list while its panel is in the page, else a group of pressed buttons; the row is the kit's either way
+  const kitTabs = (row, b) => !!row && /\bui-tabs\b/.test(row.className) && !!b && ((row.getAttribute('role') === 'tablist' && b.getAttribute('role') === 'tab' && !!BL.$(b.getAttribute('aria-controls') || '-')) || (row.getAttribute('role') === 'group' && (b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-pressed') === 'false') && !b.hasAttribute('aria-controls')));
+  app.visit('uncert-budget'); ok(!!BL.$('un-tab-budget') && !!BL.$('un-tab-roc') && kitTabs(BL.$('un-tab'), BL.$('un-tab-budget')), 'uncert: the tabs are BL.ui.tabs (a tab list with its panel, or pressed buttons; ids un-tab-<page>)');
+  app.visit('motion-population'); ok(!!BL.$('mo-tab-pop') && kitTabs(BL.$('mo-tab'), BL.$('mo-tab-pop')), 'motion: the tabs are BL.ui.tabs (ids mo-tab-<page>)');
+  app.visit('mlc-dlg'); ok(!!BL.$('mlc-tab-col') && kitTabs(BL.$('mlc-tab'), BL.$('mlc-tab-col')), 'mlc: the tabs are BL.ui.tabs (ids mlc-tab-<page>)');
   const longest = { mlc: 'mlc-tab', radbio: 'radbio-tab', brachy: 'brachy-tab', shielding: 'shield-tab' };
   for (const [route, id] of Object.entries(longest)) { app.visit(route); const t = BL.$(id); const total = Array.from(t.children).reduce((a, b) => a + (b.textContent || '').length, 0); ok(total <= 95, route + ': page tab names are short enough for one row at 1280 px', total + ' characters'); }
 }

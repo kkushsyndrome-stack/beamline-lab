@@ -180,7 +180,18 @@ BL.views.focusp = { title: 'Focus P', enter(el, arg) { el.appendChild(h('h1', { 
 {
   const cv = h('canvas', { id: 'c2-stage' }); doc.body.appendChild(cv);
   const S = U.stage(cv, { label: 'A test picture', draw() {} });
-  ok(cv.getAttribute('role') === 'img' && cv.getAttribute('aria-label') === 'A test picture', 'ui.stage option label sets role=img and the name');
+  ok(cv.getAttribute('role') === 'group' && cv.getAttribute('aria-label') === 'A test picture. Plus and minus zoom.' && cv.getAttribute('tabindex') === '0', 'ui.stage option label sets the name; a picture that zooms answers keys, so it is a group, a Tab stop, and its name says the keys');
+  app.pump(2);
+  const st = doc.getElementById('c2-stage-state');
+  ok(!!st && cv.nextSibling === st && /\bsr\b/.test(st.className) && (cv.getAttribute('aria-describedby') || '').split(' ').indexOf('c2-stage-state') >= 0 && st.textContent === 'A test picture. Whole picture shown.', 'its state is one sentence in a description right after it, naming what is shown', st && st.textContent);
+  S.zoomAt(2); app.pump(2); ok(/^A test picture\. Zoomed in to 200 per cent\.$/.test(st.textContent), 'the state sentence follows the zoom', st.textContent); S.fit(); app.pump(2);
+  { const cs = h('canvas', { id: 'c2-still' }); doc.body.appendChild(cs); U.stage(cs, { label: 'A still one', zoom: false, draw() {} }); app.pump(2);
+    const ss = doc.getElementById('c2-still-state');
+    ok(cs.getAttribute('role') === 'img' && cs.getAttribute('aria-label') === 'A still one' && cs.getAttribute('tabindex') === '0' && !!ss && cs.nextSibling === ss && (cs.getAttribute('aria-describedby') || '').split(' ').indexOf('c2-still-state') >= 0 && ss.textContent === 'A still one. Still picture.', 'a still picture (no zoom, no keys) is an image, still a Tab stop, and has its state line too', ss && ss.textContent); }
+  { const cd = h('canvas', { id: 'c2-desc', 'aria-label': 'Given name' }); doc.body.appendChild(cd); U.stage(cd, { zoom: false, describe: () => 'Three beams shown.', keys: 'Arrow keys move the cursor.', draw() {} }); app.pump(2);
+    ok(cd.getAttribute('role') === 'group' && cd.getAttribute('aria-label') === 'Given name. Arrow keys move the cursor.' && doc.getElementById('c2-desc-state').textContent === 'Three beams shown.', 'describe and keys: the keys join the name and describe() gives the state', cd.getAttribute('aria-label')); }
+  { const ck = h('canvas', { id: 'c2-keep', 'aria-label': 'The page names this one. Arrows move.' }); doc.body.appendChild(ck); U.stage(ck, { onKey() { return false; }, draw() {} });
+    ok(ck.getAttribute('aria-label') === 'The page names this one. Arrows move.' && ck.getAttribute('role') === 'group', 'a name the page gave is kept as it is when neither describe nor keys is passed', ck.getAttribute('aria-label')); }
   const bt = BL.$('top-motion');
   ok(!!bt && bt.hidden, 'the "Pause motion" button is in the top bar and hidden on a page with no motion of its own', bt && String(bt.hidden));
   let frames = 0; const stop = S.loop(() => { frames++; });
@@ -261,20 +272,21 @@ BL.views.focusp = { title: 'Focus P', enter(el, arg) { el.appendChild(h('h1', { 
   BL.views.namedcv = { title: 'Named picture', enter(el) { const cv = h('canvas', { id: 'cv-plain' }), cv2 = h('canvas', { id: 'cv-own', 'aria-label': 'My own name', role: 'img' }); el.appendChild(h('h1', { text: 'Named picture' })); el.appendChild(cv); el.appendChild(cv2); U.stage(cv, { draw() {} }); U.stage(cv2, { draw() {} }); const box = h('div'); el.appendChild(box); new BL.Chart(box, {}); } };
   BL.go('namedcv'); await sleep(100);
   const cv = doc.getElementById('cv-plain'), cv2 = doc.getElementById('cv-own');
-  ok(cv.getAttribute('role') === 'img' && cv.getAttribute('aria-label') === 'Named picture picture', 'a stage with no label is named from the page', cv.getAttribute('aria-label'));
+  ok(cv.getAttribute('role') === 'group' && cv.getAttribute('aria-label') === 'Named picture picture. Plus and minus zoom.', 'a stage with no label is named from the page', cv.getAttribute('aria-label'));
   ok(cv2.getAttribute('aria-label') === 'My own name', 'a name given in the markup is kept');
   {
     BL.views.namedmany = { title: 'Many pictures', enter(el) {
       el.appendChild(h('h1', { text: 'Many pictures' }));
       const mk = id => { const c = h('canvas', { id: id }); el.appendChild(c); return c; };
-      U.stage(mk('mp-1'), { draw() {} }); U.stage(mk('mp-2'), { draw() {} }); U.stage(mk('mp-3'), { draw() {}, onPointer() { return false; }, zoom: false }); U.stage(mk('mp-4'), { draw() {}, pan: true });
+      U.stage(mk('mp-1'), { draw() {} }); U.stage(mk('mp-2'), { draw() {} }); U.stage(mk('mp-3'), { draw() {}, onPointer() { return false; }, zoom: false }); U.stage(mk('mp-4'), { draw() {}, pan: true }); U.stage(mk('mp-5'), { draw() {}, zoom: false });
     } };
     BL.go('namedmany'); await sleep(100);
     const nm = id => doc.getElementById(id).getAttribute('aria-label'), rl = id => doc.getElementById(id).getAttribute('role');
-    ok(nm('mp-1') === 'Many pictures picture' && nm('mp-2') === 'Many pictures picture 2', 'several default names on one page are numbered', nm('mp-1') + ' / ' + nm('mp-2'));
-    ok(rl('mp-1') === 'img' && rl('mp-2') === 'img', 'a still picture is an image');
+    ok(nm('mp-1') === 'Many pictures picture. Plus and minus zoom.' && nm('mp-2') === 'Many pictures picture 2. Plus and minus zoom.' && nm('mp-5') === 'Many pictures picture 5', 'several default names on one page are numbered', nm('mp-1') + ' / ' + nm('mp-2') + ' / ' + nm('mp-5'));
+    ok(rl('mp-5') === 'img' && rl('mp-1') === 'group' && rl('mp-2') === 'group', 'a still picture is an image; one that zooms with plus and minus is a group');
+    ok(['mp-1', 'mp-2', 'mp-3', 'mp-4', 'mp-5'].every(i => doc.getElementById(i).getAttribute('tabindex') === '0'), 'every picture is a Tab stop');
     ok(rl('mp-3') === 'group' && rl('mp-4') === 'group', 'a picture that takes the pointer or keys is not announced as an image', rl('mp-3') + ' / ' + rl('mp-4'));
-    ok(/arrow keys/.test(nm('mp-4')) && new Set(['mp-1', 'mp-2', 'mp-3', 'mp-4'].map(nm)).size === 4, 'a panning picture names its keys; all four names differ', nm('mp-4'));
+    ok(/arrow keys/.test(nm('mp-4')) && new Set(['mp-1', 'mp-2', 'mp-3', 'mp-4', 'mp-5'].map(nm)).size === 5, 'a panning picture names its keys; all four names differ', nm('mp-4'));
     BL.go('namedcv'); await sleep(100);
   }
   const chartCv = doc.querySelectorAll('#view .chart canvas')[0];
@@ -288,21 +300,27 @@ BL.views.focusp = { title: 'Focus P', enter(el, arg) { el.appendChild(h('h1', { 
   const d2 = app2.document, say2 = () => (d2.getElementById('announcer') || { textContent: '' }).textContent;
   for (const [label, start, tabPrefix, section] of [['mrphys', 'mrphys', 'mrphys-tab-', 'mrphys'], ['about', 'about', 'about-tab-', 'about']]) {
     app2.visit(start); await sleep(150);
-    const tabs = Array.from(d2.querySelectorAll('[role="tab"]')).filter(t => t.id.indexOf(tabPrefix) === 0);
-    ok(tabs.length >= 3, label + ': the page has a tab list', tabs.length);
+    // a row of page tabs: a tab list when its panel is in the page, else a group of pressed buttons (BL.ui.tabs); either way the
+    // keyboard moves along the row, choosing changes the sub-page, the focus stays on the chosen one and only its title is said
+    const tabs = Array.from(d2.querySelectorAll('[role="tab"], [aria-pressed]')).filter(t => t.id.indexOf(tabPrefix) === 0);
+    const isTabs = tabs.length > 0 && tabs[0].getAttribute('role') === 'tab', chosen = t => !!t && t.getAttribute(isTabs ? 'aria-selected' : 'aria-pressed') === 'true';
+    const inRow = t => !!t && t.id.indexOf(tabPrefix) === 0 && t.isConnected && (isTabs ? t.getAttribute('role') === 'tab' : t.hasAttribute('aria-pressed') && t.parentNode.getAttribute('role') === 'group');
+    ok(tabs.length >= 3 && (isTabs ? tabs[0].parentNode.getAttribute('role') === 'tablist' : tabs[0].parentNode.getAttribute('role') === 'group'), label + ': the page has a row of page tabs (' + (isTabs ? 'a tab list with its panel' : 'pressed buttons, no panel') + ')', tabs.length);
     if (tabs.length < 3) continue;
-    const t0 = tabs.find(t => t.getAttribute('aria-selected') === 'true') || tabs[0];
+    const t0 = tabs.find(chosen) || tabs[0];
     t0.focus();
     app2.fire(t0, 'keydown', { key: 'ArrowRight' }); await sleep(250);
+    if (!isTabs) { const nx = d2.activeElement; ok(inRow(nx) && nx !== t0, label + ': ArrowRight moves along the buttons', nx && nx.id); app2.click(nx); await sleep(250); }
     const act = d2.activeElement, hash = app2.window.location.hash;
-    ok(/^#/.test(hash) && hash !== '#' + start, label + ': ArrowRight on the tab changed the sub-page', hash);
-    ok(!!act && act.getAttribute('role') === 'tab' && act.id.indexOf(tabPrefix) === 0 && act.isConnected, label + ': the focus stays on a tab (not the heading)', act && act.localName + '#' + act.id);
-    ok(act && act.getAttribute('aria-selected') === 'true', label + ': and it is the chosen tab', act && act.id);
+    ok(/^#/.test(hash) && hash !== '#' + start, label + ': ' + (isTabs ? 'ArrowRight on the tab' : 'choosing the next button') + ' changed the sub-page', hash);
+    ok(inRow(act), label + ': the focus stays on the row (not the heading)', act && act.localName + '#' + act.id);
+    ok(chosen(act), label + ': and it is the chosen one', act && act.id);
     const said = say2();
     ok(said !== '' && !/page loaded/.test(said) && !/^Set-up/.test(said), label + ': only the sub-page title is said, not "page loaded"', JSON.stringify(said));
     app2.fire(act, 'keydown', { key: 'End' }); await sleep(250);
+    if (!isTabs) { const nx = d2.activeElement; ok(inRow(nx), label + ': End goes to the last button', nx && nx.id); app2.click(nx); await sleep(250); }
     const act2 = d2.activeElement;
-    ok(!!act2 && act2.getAttribute('role') === 'tab' && act2.getAttribute('aria-selected') === 'true', label + ': End moves along the tabs and the focus stays', act2 && act2.id);
+    ok(inRow(act2) && chosen(act2), label + ': End moves along the row and the focus stays', act2 && act2.id);
     void section;
   }
 }

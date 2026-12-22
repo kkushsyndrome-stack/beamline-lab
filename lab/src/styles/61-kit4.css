@@ -1,0 +1,111 @@
+/* 61-kit4: the kit's fourth round (package b0-kit): menus placed after their button, the case-work colours of a menu on a
+   dark stage, the selected tool in a stage toolbar, the range message of a number box, the sheet, the stage's state line,
+   the workbench subtitle, the reading frame's empty parts and the smallest sizes of small targets.
+   Timed rules live in 94-motion.css; tokens only in 00-tokens.css. */
+
+/* a menu sits in the page right after its button and is placed with fixed coordinates (ui.menu sets left and top) */
+.ui-menu:not(.is-sheet) { position: fixed; }
+.ui-menu[data-state="exit"] { pointer-events: none; }
+
+/* a layer opened over the dark stage (a menu, the chart menu, a sheet) is casework in both themes: paper, ink and the casework
+   ring (SPEC 2, rules of use); the stage's own colours are set back inside it */
+.ui-menu.casework, .ui-sheet.casework { background: var(--raised); border-color: var(--line-2); color: var(--ink); }
+.screen .casework .ui-menu-title, .screen .casework .ui-menu-sub { color: var(--ink-3); }
+.screen .casework .ui-menu-item { color: var(--ink); }
+.screen .casework .link { color: var(--ink); }
+.screen .casework .btn { background: var(--surface); border-color: var(--line-ctl); color: var(--ink); }
+.screen .casework .btn.quiet { background: none; border-color: transparent; color: var(--ink-2); }
+.screen .casework .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.screen .chart .chart-menu { background: var(--raised); border-color: var(--line-2); color: var(--ink); }
+.screen .chart .chart-menu button { color: var(--ink); }
+.screen .chart .chart-menu button:hover, .screen .chart .chart-menu button:focus-visible { background: var(--surface-2); color: var(--ink); }
+
+/* a menu item shows its focus with a real outline (set in by its width), so it stays in forced colours; .casework (35-stage)
+   gives a layer on the stage the casework ring, and the chart menu, which has no such class yet (b1-chart), takes its colour */
+.ui-menu .ui-menu-item:focus-visible, .chart-menu button:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: calc(-1 * var(--focus-w)); box-shadow: none; }
+.screen .chart .chart-menu button:focus-visible { outline-color: var(--focus-c); }
+
+/* the selected tool in a stage toolbar: tinted, in the stage's accent, with an accent edge (not the lamp, which is a reading) */
+.wb .wb-toolbar .btn[aria-pressed="true"].quiet { background: var(--screen-tint); color: var(--screen-accent-2); box-shadow: inset 0 0 0 1px var(--screen-accent); }
+.wb .wb-toolbar .btn[aria-pressed="true"].quiet:focus-visible { box-shadow: inset 0 0 0 1px var(--screen-accent), 0 0 0 var(--focus-off) var(--screen-2), 0 0 0 calc(var(--focus-off) + var(--focus-w)) var(--screen-focus); }
+.wb .wb-stage.surface .wb-toolbar .btn[aria-pressed="true"].quiet { background: var(--tint); color: var(--ink); box-shadow: inset 0 0 0 1px var(--accent); }
+
+/* selection marks on the stage are the accent, not the lamp (the lamp is kept for readings) */
+.screen .seg button[aria-checked="true"][role], .screen .seg button[aria-pressed="true"][type] { background: var(--screen-tint); color: var(--screen-accent-2); box-shadow: inset 0 0 0 1px var(--screen-accent); }
+.screen .ui-switch:checked { background-color: var(--screen-accent); border-color: var(--screen-accent); }
+.screen .check input:checked, .screen .ui-check:checked { accent-color: var(--screen-accent); }
+
+/* a number typed outside its range: the message under the box */
+.ui-range-msg { margin: 4px 0 0; font-size: var(--t-xs); line-height: var(--lh-head); color: var(--ink-2); }
+.ui-range-msg::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--warn); vertical-align: 1px; }
+.screen .ui-range-msg, .wb-rail .ui-range-msg { color: var(--ink-2); }
+.ui-num[aria-invalid="true"] { border-color: var(--warn); }
+
+/* the search box shows where the focus is: an outline round the box (set in, so the dialog's edge never cuts it; it stays in
+   forced colours) */
+.cmdk-dialog .cmdk-search:focus-within { outline: var(--focus-w) solid var(--focus); outline-offset: calc(-1 * var(--focus-w)); border-radius: var(--r-s); }
+.cmdk-dialog input.cmdk-input:focus-visible { outline: none; }
+
+/* small targets: at least 24 x 24, and 36 on a touch screen */
+button.ui-help { min-width: 24px; min-height: 24px; width: 24px; height: 24px; }
+input.ui-range { min-height: 24px; height: 24px; }
+a.ui-notice-more, .ui-notice-more { display: inline-flex; align-items: center; min-height: 24px; min-width: 24px; }
+@media (pointer: coarse) {
+  button.ui-help { min-width: 36px; min-height: 36px; width: 36px; height: 36px; }
+  input.ui-range { min-height: 36px; height: 36px; }
+  a.ui-notice-more, .ui-notice-more { min-height: 36px; }
+}
+
+/* the sheet: not modal, along the bottom (or the right); --sheet-h tells the page how much it covers */
+.ui-sheet { position: fixed; z-index: var(--z-sheet); left: 0; right: 0; bottom: 0; max-height: min(60vh, 560px); display: flex; flex-direction: column; background: var(--surface); color: var(--ink); border-top: 1px solid var(--line-2); border-radius: var(--r-l) var(--r-l) 0 0; box-shadow: var(--e3); }
+.ui-sheet.side-right { left: auto; top: var(--top-h); width: min(380px, 100vw); max-height: none; border-top: 0; border-left: 1px solid var(--line-2); border-radius: var(--r-l) 0 0 var(--r-l); }
+.ui-sheet[hidden] { display: none; }
+.ui-sheet-head { display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 4px 8px 4px 16px; border-bottom: 1px solid var(--line); }
+.ui-sheet-title { flex: 1; margin: 0; font-family: var(--font-d); font-size: var(--t-m); font-weight: 600; }
+.ui-sheet-title:focus { outline: none; }
+.ui-sheet-title:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 2px; }
+.ui-sheet-body { overflow: auto; padding: 12px 16px 16px; overscroll-behavior: contain; }
+
+/* the workbench subtitle: the scene or part, at the start of the purpose line (so the head keeps its height) */
+.wb-purpose-row .wb-subtitle { flex: 0 1 auto; min-width: 0; margin: 0; font-family: var(--font-d); font-weight: 600; font-size: var(--t-m); line-height: var(--lh); color: var(--ink); max-width: 100%; }
+
+/* the reading frame's spine and reading line start empty and hidden */
+.rd-spine[hidden], .rd-progress[hidden] { display: none; }
+
+/* the stage regions reached with r take the focus without a ring of their own when it came from the pointer */
+.wb-rail:focus:not(:focus-visible), .wb-stage:focus:not(:focus-visible), .wb-tiles:focus:not(:focus-visible), .wb-panels:focus:not(:focus-visible) { outline: none; }
+.wb-rail:focus-visible, .wb-stage:focus-visible, .wb-tiles:focus-visible, .wb-panels:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 2px; }
+
+/* forced colours: the selected tool and the case-work menu keep a visible edge */
+@media screen and (forced-colors: active) {
+  .wb .wb-toolbar .btn[aria-pressed="true"].quiet { border: 2px solid Highlight; }
+  .ui-menu.casework { border: 1px solid CanvasText; }
+  .ui-num[aria-invalid="true"] { border: 2px solid Mark; }
+}
+
+/* labels on (html data-labels="on", the display setting): every icon-only button shows its name beside the icon */
+html[data-labels="on"] .btn.icon-only, html[data-labels="on"] .top-btn, html[data-labels="on"] button.ui-help { display: inline-flex; align-items: center; width: auto; min-width: 0; padding-inline: 8px; gap: 6px; }
+html[data-labels="on"] .btn.icon-only::after, html[data-labels="on"] .top-btn::after { content: attr(aria-label); font-size: var(--t-xs); line-height: var(--lh-head); white-space: nowrap; }
+html[data-labels="on"] .btn.icon-only[data-short]::after, html[data-labels="on"] .top-btn[data-short]::after { content: attr(data-short); }
+/* with the names shown the stage toolbar stays one row: it scrolls sideways inside itself rather than wrap */
+html[data-labels="on"] .wb-toolbar { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+html[data-labels="on"] .wb-toolbar > :not(.wb-toolbar-label) { flex-shrink: 0; }
+
+/* a tab row without a panel in the page is a row of pressed buttons (ui.tabs): it keeps the look of the chosen tab */
+.tabs button[aria-pressed="true"] { color: var(--ink); }
+.tabs button[aria-pressed="true"]::after { background: var(--accent); }
+.tabs.sub button[aria-pressed="true"] { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2), var(--e1); }
+/* a small segmented row of tabs on the stage takes the stage's tokens in both themes (the chosen one: the selection rule) */
+.screen .tabs.sub { background: var(--screen-3); border-color: var(--screen-line); }
+.screen .tabs.sub button { color: var(--screen-dim); }
+.screen .tabs.sub button:hover { background: var(--screen-2); color: var(--screen-ink); }
+.screen .tabs.sub button[aria-pressed="true"], .screen .tabs.sub button[aria-selected="true"] { background: var(--screen-tint); color: var(--screen-accent-2); box-shadow: inset 0 0 0 1px var(--screen-accent); }
+@media screen and (forced-colors: active) { .tabs [aria-pressed="true"] { text-decoration: underline; text-decoration-thickness: 2px; } }
+
+/* the Missions button beside the eyebrow is taller than the eyebrow line: room below it so a short title's Set-ups button never sits under it */
+.wb .wb-head .wb-eyebrow.has-tool { margin-bottom: 10px; }
+
+/* the skip links of a simulator page ("Skip to the stage", "to the read-outs", "to set up"): only where there is a simulator */
+.skip-link.kit-skip { display: none; }
+html[data-page="simulator"] .skip-link.kit-skip { display: block; }
+html[data-page="simulator"] .skip-link.kit-skip[hidden] { display: none; }
