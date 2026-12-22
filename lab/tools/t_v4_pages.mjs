@@ -158,10 +158,15 @@ function inPage(opt) {
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue; const q = p.getBoundingClientRect(); L = Math.max(L, q.left); T = Math.max(T, q.top); R = Math.min(R, q.right); B = Math.min(B, q.bottom); }
     return { left: L, top: T, right: R, bottom: B }; };
   for (const r of rects) r.s = shown(r.el);
+  const stickyIn = el => { for (let p = el; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.position === 'sticky') return p; if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') return null; } return null; };
+  const underSticky = (top, low) => { const st = stickyIn(top); if (!st || st.contains(low)) return false; const sc = st.parentElement; if (!sc || !sc.contains(low)) return false; const cs = getComputedStyle(sc); return (cs.overflowX === 'auto' || cs.overflowX === 'scroll') && sc.scrollWidth > sc.clientWidth + 1; };
   for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
     const a = rects[i], c = rects[j]; if (a.el.contains(c.el) || c.el.contains(a.el)) continue;
     if (inBar(a.el) !== inBar(c.el)) continue;
     if ((a.el.tagName === 'INPUT' && c.el.tagName === 'LABEL') || (c.el.tagName === 'INPUT' && a.el.tagName === 'LABEL')) continue;
+    // a tool scrolled under the held (position: sticky) part of the row that scrolls it lies beneath that part, not beside it: the
+    // workbench toolbar holds its primary and its end group in sight while the rest scrolls (b1-workbench)
+    if (underSticky(a.el, c.el) || underSticky(c.el, a.el)) continue;
     const ox = Math.min(a.s.right, c.s.right) - Math.max(a.s.left, c.s.left), oy = Math.min(a.s.bottom, c.s.bottom) - Math.max(a.s.top, c.s.top);
     if (ox > 2 && oy > 2) add('overlap', sel(a.el) + ' x ' + sel(c.el), '"' + txt(a.el) + '" and "' + txt(c.el) + '" overlap by ' + Math.round(ox) + ' x ' + Math.round(oy) + ' px');
   }
@@ -295,12 +300,21 @@ try {
         await S.eval('document.fonts && document.fonts.ready ? document.fonts.ready.then(() => true) : true');
         await S.waitFor("document.getElementById('view') && document.getElementById('view').children.length > 0", 8000).catch(() => { });
         await sleep(450);
-        // fresh load: at the top, the focus on the h1 (before anything here scrolls or presses)
+        // fresh load: at the top, the focus on the h1 (before anything here scrolls or presses). One area of All labs (labs-<area>,
+        // SPEC section 4) is the exception: its rack's heading (#labs-h-<area>) takes the focus, in view under the top bar.
         if (!SPACING) {
+          const area = /^labs-([a-z]+)$/.exec(route);
+          if (area) await sleep(900);
           const fr = JSON.parse(await S.eval("JSON.stringify((() => { const a = document.activeElement, h = [...document.querySelectorAll('h1')].find(e => e.getClientRects().length); return { y: Math.round(scrollY), h1: !!h && a === h, at: a ? a.tagName.toLowerCase() + (a.id ? '#' + a.id : '') : 'none' }; })())"));
           checks++;
-          if (fr.y !== 0) rec('fresh', 'scroll', 'a fresh load is scrolled to ' + fr.y + ' px (want 0)');
-          if (!fr.h1) rec('fresh', 'focus', 'a fresh load leaves the focus on ' + fr.at + ' (want the h1)');
+          if (area) {
+            const ar = JSON.parse(await S.eval("JSON.stringify((() => { const hd = document.getElementById('labs-h-" + area[1] + "'), bar = document.querySelector('header.top'); if (!hd) return { f: false, inView: false }; const b = hd.getBoundingClientRect(), top = bar ? bar.getBoundingClientRect().bottom : 0; return { f: document.activeElement === hd, inView: b.top >= top - 1 && b.bottom <= innerHeight }; })())"));
+            if (!ar.f) rec('fresh', 'focus', 'a fresh load of an area leaves the focus on ' + fr.at + ' (want #labs-h-' + area[1] + ')');
+            if (!ar.inView) rec('fresh', 'scroll', 'a fresh load of an area leaves its heading out of view (scrollY ' + fr.y + ')');
+          } else {
+            if (fr.y !== 0) rec('fresh', 'scroll', 'a fresh load is scrolled to ' + fr.y + ' px (want 0)');
+            if (!fr.h1) rec('fresh', 'focus', 'a fresh load leaves the focus on ' + fr.at + ' (want the h1)');
+          }
         }
         if (await S.eval("document.documentElement.getAttribute('data-theme')") !== c.theme) { try { await S.setTheme(c.theme); await sleep(150); } catch (e) { /* reported by the colour checks */ } }
         if (SPACING) { await S.eval('(() => { const s = document.createElement("style"); s.id = "t-spacing-wcag"; s.textContent = ' + JSON.stringify(SPACING_CSS) + '; document.head.appendChild(s); return true; })()'); await sleep(350); }

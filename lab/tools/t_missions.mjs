@@ -105,7 +105,8 @@ BL.store.set('missions', {});
 app.visit('mtest');
 const dock = () => $('#mtest-missions');
 ok(!!dock() && dock().getAttribute('data-section') === 'mtest', 'the workbench adds the mission dock for its section');
-ok(dock().parentNode === BL.mtestWb.root && dock().previousSibling === BL.mtestWb.head && BL.mtestWb.dock === dock(), 'the dock sits under the page head');
+// since b1-workbench the dock sits in the frame's guide slot, which is the next element after the page head
+ok(dock().parentNode === $('#mtest-guide-slot') && dock().parentNode.parentNode === BL.mtestWb.root && dock().parentNode.previousSibling === BL.mtestWb.head && BL.mtestWb.dock === dock(), 'the dock sits under the page head');
 ok(dock().hidden === true && !!$('#mtest-missions-btn') && !!$('#mtest-toolbar-end') && $('#mtest-missions-btn').parentNode === $('#mtest-toolbar-end'), 'idle: no dock line; the dock exists but is hidden, and its button is in the stage toolbar');
 ok(/Missions 0\/4/.test(app.text('#mtest-missions-btn')) && $('#mtest-missions-btn').getAttribute('aria-haspopup') === 'dialog', 'idle: the toolbar button says how many missions are done');
 app.click('#mtest-missions-btn'); app.pump(1);   // what a trainee sees: the first card in the opened missions sheet

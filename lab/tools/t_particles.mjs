@@ -107,7 +107,7 @@ near('range uncertainty 3.5% + 1 mm of 15 cm', P.rangeUnc(15, 3.5, 1), 0.625, 1e
 
 // ---- the pages
 const errs = () => app.errors.length - baseErrors + app.consoleErrors.length;
-for (const p of ['range', 'bragg', 'sobp', 'scattering', 'scanning', 'robust', 'let', 'hu', 'carbon']) { app.visit('particles-' + p); app.pump(3); ok('preset #particles-' + p + ' opens without errors', errs() === 0 && app.text('#pt-body').length > 500); }
+for (const p of ['range', 'bragg', 'sobp', 'scattering', 'scanning', 'robust', 'let', 'hu', 'carbon']) { app.visit('particles-' + p); app.pump(3); ok('preset #particles-' + p + ' opens without errors', errs() === 0 && (app.text('#pt-body') + app.text('#pt-read-col')).length > 500); }   // the analysis panels sit in the frame's read column (#pt-read-col) since b1-workbench
 ok('all nine presets are registered', (BL.PRESETS.particles || []).length === 9);
 for (const t of ['range', 'bragg', 'sobp', 'delivery', 'robust', 'biology', 'ct', 'ions', 'dosimetry']) { app.click('#pt-tab-' + t); app.pump(2); ok('tab ' + t + ' builds', errs() === 0 && !!app.document.getElementById('pt-body').childNodes.length); }
 app.visit('particles-range'); app.input('#pt-range-E', '200'); ok('range page responds to the energy field (200 MeV: about 25.9 cm)', /25\.\d\d/.test(app.text('#pt-range-out')), app.text('#pt-range-out').slice(0, 60));

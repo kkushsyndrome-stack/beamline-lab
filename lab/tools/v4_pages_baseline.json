@@ -102,96 +102,6 @@
    "what": "text is cut: by 342 px sideways by 20 px downwards (\"Press / anywhere to search, or Ctrl K to\")"
   },
   {
-   "key": "target|home|1440x900|dark|input#side-showall",
-   "check": "target",
-   "route": "home",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|home|1440x900|dark|input#side-motion",
-   "check": "target",
-   "route": "home",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|plan|1440x900|dark|input#side-showall",
-   "check": "target",
-   "route": "plan",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|plan|1440x900|dark|input#side-motion",
-   "check": "target",
-   "route": "plan",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|tutorials|1440x900|dark|input#side-showall",
-   "check": "target",
-   "route": "tutorials",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|tutorials|1440x900|dark|input#side-motion",
-   "check": "target",
-   "route": "tutorials",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|map|1440x900|dark|input#side-showall",
-   "check": "target",
-   "route": "map",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|map|1440x900|dark|input#side-motion",
-   "check": "target",
-   "route": "map",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|library|1440x900|dark|input#side-showall",
-   "check": "target",
-   "route": "library",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|library|1440x900|dark|input#side-motion",
-   "check": "target",
-   "route": "library",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
    "key": "target|library|1440x900|dark|input#lib-f-free",
    "check": "target",
    "route": "library",
@@ -390,24 +300,6 @@
    "what": "\"on\" is 16 x 16 px (want 24 x 24)"
   },
   {
-   "key": "target|mrphys|1440x900|dark|input#side-showall",
-   "check": "target",
-   "route": "mrphys",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|mrphys|1440x900|dark|input#side-motion",
-   "check": "target",
-   "route": "mrphys",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
    "key": "target|imaging|1440x900|dark|input#mr-tr",
    "check": "target",
    "route": "imaging",
@@ -462,24 +354,6 @@
    "what": "\"on\" is 34 x 20 px (want 24 x 24)"
   },
   {
-   "key": "target|questions|1440x900|dark|input#side-showall",
-   "check": "target",
-   "route": "questions",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|questions|1440x900|dark|input#side-motion",
-   "check": "target",
-   "route": "questions",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
    "key": "target|questions|1440x900|dark|input#quiz-auto",
    "check": "target",
    "route": "questions",
@@ -487,24 +361,6 @@
    "theme": "dark",
    "sel": "input#quiz-auto",
    "what": "\"on\" is 16 x 16 px (want 24 x 24)"
-  },
-  {
-   "key": "target|missions|1440x900|dark|input#side-showall",
-   "check": "target",
-   "route": "missions",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|missions|1440x900|dark|input#side-motion",
-   "check": "target",
-   "route": "missions",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
   },
   {
    "key": "target|missions|1440x900|dark|a",
@@ -516,78 +372,6 @@
    "what": "\"Bench\" is 40 x 19 px (want 24 x 24)"
   },
   {
-   "key": "target|assignments|1440x900|dark|input#side-showall",
-   "check": "target",
-   "route": "assignments",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|assignments|1440x900|dark|input#side-motion",
-   "check": "target",
-   "route": "assignments",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|challenges|1440x900|dark|input#side-showall",
-   "check": "target",
-   "route": "challenges",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|challenges|1440x900|dark|input#side-motion",
-   "check": "target",
-   "route": "challenges",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|data|1440x900|dark|input#side-showall",
-   "check": "target",
-   "route": "data",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|data|1440x900|dark|input#side-motion",
-   "check": "target",
-   "route": "data",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|uncert|1440x900|dark|input#side-showall",
-   "check": "target",
-   "route": "uncert",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|uncert|1440x900|dark|input#side-motion",
-   "check": "target",
-   "route": "uncert",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
    "key": "target|uncert|1440x900|dark|input#un-bud-rel-N",
    "check": "target",
    "route": "uncert",
@@ -595,24 +379,6 @@
    "theme": "dark",
    "sel": "input#un-bud-rel-N",
    "what": "\"on\" is 16 x 16 px (want 24 x 24)"
-  },
-  {
-   "key": "target|uncert-budget|1440x900|dark|input#side-showall",
-   "check": "target",
-   "route": "uncert-budget",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|uncert-budget|1440x900|dark|input#side-motion",
-   "check": "target",
-   "route": "uncert-budget",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
   },
   {
    "key": "target|uncert-budget|1440x900|dark|input#un-bud-rel-N",
@@ -624,60 +390,6 @@
    "what": "\"on\" is 16 x 16 px (want 24 x 24)"
   },
   {
-   "key": "target|about|1440x900|dark|input#side-showall",
-   "check": "target",
-   "route": "about",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|about|1440x900|dark|input#side-motion",
-   "check": "target",
-   "route": "about",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|module-photonbeams|1440x900|dark|input#side-showall",
-   "check": "target",
-   "route": "module-photonbeams",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|module-photonbeams|1440x900|dark|input#side-motion",
-   "check": "target",
-   "route": "module-photonbeams",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|tutorial-attenlead|1440x900|dark|input#side-showall",
-   "check": "target",
-   "route": "tutorial-attenlead",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|tutorial-attenlead|1440x900|dark|input#side-motion",
-   "check": "target",
-   "route": "tutorial-attenlead",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
    "key": "target|tutorial-attenlead|1440x900|dark|div.wb-eyebrow > a",
    "check": "target",
    "route": "tutorial-attenlead",
@@ -685,24 +397,6 @@
    "theme": "dark",
    "sel": "div.wb-eyebrow > a",
    "what": "\"TUTORIALS\" is 66 x 14 px (want 24 x 24)"
-  },
-  {
-   "key": "target|nosuchpage|1440x900|dark|input#side-showall",
-   "check": "target",
-   "route": "nosuchpage",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|nosuchpage|1440x900|dark|input#side-motion",
-   "check": "target",
-   "route": "nosuchpage",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
   },
   {
    "key": "clipped|home|1024x768|dark|div#home-search-hint",
@@ -2532,96 +2226,6 @@
    "what": "text is cut: by 342 px sideways by 20 px downwards (\"Press / anywhere to search, or Ctrl K to\")"
   },
   {
-   "key": "target|home|1440x900|light|input#side-showall",
-   "check": "target",
-   "route": "home",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|home|1440x900|light|input#side-motion",
-   "check": "target",
-   "route": "home",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|plan|1440x900|light|input#side-showall",
-   "check": "target",
-   "route": "plan",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|plan|1440x900|light|input#side-motion",
-   "check": "target",
-   "route": "plan",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|tutorials|1440x900|light|input#side-showall",
-   "check": "target",
-   "route": "tutorials",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|tutorials|1440x900|light|input#side-motion",
-   "check": "target",
-   "route": "tutorials",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|map|1440x900|light|input#side-showall",
-   "check": "target",
-   "route": "map",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|map|1440x900|light|input#side-motion",
-   "check": "target",
-   "route": "map",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|library|1440x900|light|input#side-showall",
-   "check": "target",
-   "route": "library",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|library|1440x900|light|input#side-motion",
-   "check": "target",
-   "route": "library",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
    "key": "target|library|1440x900|light|input#lib-f-free",
    "check": "target",
    "route": "library",
@@ -2820,24 +2424,6 @@
    "what": "\"on\" is 16 x 16 px (want 24 x 24)"
   },
   {
-   "key": "target|mrphys|1440x900|light|input#side-showall",
-   "check": "target",
-   "route": "mrphys",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|mrphys|1440x900|light|input#side-motion",
-   "check": "target",
-   "route": "mrphys",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
    "key": "target|imaging|1440x900|light|input#mr-tr",
    "check": "target",
    "route": "imaging",
@@ -2892,24 +2478,6 @@
    "what": "\"on\" is 34 x 20 px (want 24 x 24)"
   },
   {
-   "key": "target|questions|1440x900|light|input#side-showall",
-   "check": "target",
-   "route": "questions",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|questions|1440x900|light|input#side-motion",
-   "check": "target",
-   "route": "questions",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
    "key": "target|questions|1440x900|light|input#quiz-auto",
    "check": "target",
    "route": "questions",
@@ -2917,24 +2485,6 @@
    "theme": "light",
    "sel": "input#quiz-auto",
    "what": "\"on\" is 16 x 16 px (want 24 x 24)"
-  },
-  {
-   "key": "target|missions|1440x900|light|input#side-showall",
-   "check": "target",
-   "route": "missions",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|missions|1440x900|light|input#side-motion",
-   "check": "target",
-   "route": "missions",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
   },
   {
    "key": "target|missions|1440x900|light|a",
@@ -2946,78 +2496,6 @@
    "what": "\"Bench\" is 40 x 19 px (want 24 x 24)"
   },
   {
-   "key": "target|assignments|1440x900|light|input#side-showall",
-   "check": "target",
-   "route": "assignments",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|assignments|1440x900|light|input#side-motion",
-   "check": "target",
-   "route": "assignments",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|challenges|1440x900|light|input#side-showall",
-   "check": "target",
-   "route": "challenges",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|challenges|1440x900|light|input#side-motion",
-   "check": "target",
-   "route": "challenges",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|data|1440x900|light|input#side-showall",
-   "check": "target",
-   "route": "data",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|data|1440x900|light|input#side-motion",
-   "check": "target",
-   "route": "data",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|uncert|1440x900|light|input#side-showall",
-   "check": "target",
-   "route": "uncert",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|uncert|1440x900|light|input#side-motion",
-   "check": "target",
-   "route": "uncert",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
    "key": "target|uncert|1440x900|light|input#un-bud-rel-N",
    "check": "target",
    "route": "uncert",
@@ -3025,24 +2503,6 @@
    "theme": "light",
    "sel": "input#un-bud-rel-N",
    "what": "\"on\" is 16 x 16 px (want 24 x 24)"
-  },
-  {
-   "key": "target|uncert-budget|1440x900|light|input#side-showall",
-   "check": "target",
-   "route": "uncert-budget",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|uncert-budget|1440x900|light|input#side-motion",
-   "check": "target",
-   "route": "uncert-budget",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
   },
   {
    "key": "target|uncert-budget|1440x900|light|input#un-bud-rel-N",
@@ -3054,60 +2514,6 @@
    "what": "\"on\" is 16 x 16 px (want 24 x 24)"
   },
   {
-   "key": "target|about|1440x900|light|input#side-showall",
-   "check": "target",
-   "route": "about",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|about|1440x900|light|input#side-motion",
-   "check": "target",
-   "route": "about",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|module-photonbeams|1440x900|light|input#side-showall",
-   "check": "target",
-   "route": "module-photonbeams",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|module-photonbeams|1440x900|light|input#side-motion",
-   "check": "target",
-   "route": "module-photonbeams",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|tutorial-attenlead|1440x900|light|input#side-showall",
-   "check": "target",
-   "route": "tutorial-attenlead",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|tutorial-attenlead|1440x900|light|input#side-motion",
-   "check": "target",
-   "route": "tutorial-attenlead",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
    "key": "target|tutorial-attenlead|1440x900|light|div.wb-eyebrow > a",
    "check": "target",
    "route": "tutorial-attenlead",
@@ -3115,24 +2521,6 @@
    "theme": "light",
    "sel": "div.wb-eyebrow > a",
    "what": "\"TUTORIALS\" is 66 x 14 px (want 24 x 24)"
-  },
-  {
-   "key": "target|nosuchpage|1440x900|light|input#side-showall",
-   "check": "target",
-   "route": "nosuchpage",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-showall",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|nosuchpage|1440x900|light|input#side-motion",
-   "check": "target",
-   "route": "nosuchpage",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#side-motion",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
   },
   {
    "key": "clipped|home|375x812|light|div#home-search-hint",

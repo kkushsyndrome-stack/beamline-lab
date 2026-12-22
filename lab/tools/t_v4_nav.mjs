@@ -5,7 +5,7 @@
 //      and at 1024 x 768 it scrolls and every item is reached by Tab in view; the fly-out opens, moves with the arrows, Home
 //      and End, closes on Escape and when Tab leaves it (landing on the next rail button), is out of the accessibility tree
 //      closed and has text of at least 4.5:1 in light, and its current row is readable in forced colours; Home, All labs and
-//      Continue carry their words in the rail; the rail fades at its foot while it scrolls; the foot (Reduce motion) is a
+//      Continue carry their words in the rail; the rail fades at its foot while it scrolls; the foot (Display and access, which holds Reduce motion) is a
 //      fly-out of the rail's More button, reached by Tab at 1024 x 768; at 150 % text the brand name stays clear of the toggle
 //      and Continue's place has a row of its own; the crumb menu's rows are 40 px; a set-up chosen by address keeps the focus
 //      on the h1; at 375 and 320 x 256 the crumb's last part is one line; the sidebar and view widths at 1440 x 900; a change
@@ -62,6 +62,13 @@ else {
     // a. a fresh load: at the top, the focus on the h1 (the routes of A-06 and a few more)
     for (const r of ['bench-atten', 'machines-room', 'small-own', 'about-limits', 'plan-month', 'hpdose-motc', 'tank', 'labs-beamlab', 'nosuchpage']) {
       await fresh(r);
+      // one area of All labs (labs-<area>, SPEC section 4) puts the focus on its rack's heading, in view, instead of the h1
+      if (r === 'labs-beamlab') {
+        await sleep(900);
+        const g = await J("(() => { const hd = document.getElementById('labs-h-beamlab'), b = hd ? hd.getBoundingClientRect() : null; return { f: !!hd && document.activeElement === hd, inView: !!b && b.top >= 0 && b.bottom <= innerHeight, at: document.activeElement && document.activeElement.tagName, kind: BL.navKind() }; })()");
+        ok(g.f && g.inView && g.kind === 'load', 'a fresh load of #labs-beamlab puts the focus on the Beam lab heading, in view (navKind load)', g);
+        continue;
+      }
       const f = await J("(() => { const a = document.activeElement, h = [...document.querySelectorAll('h1')].find(e => e.getClientRects().length); return { y: scrollY, h1: !!h && a === h, at: a && a.tagName, kind: BL.navKind() }; })()");
       ok(f.y === 0 && f.h1 && f.kind === 'load', 'a fresh load of #' + r + ' is at the top with the focus on the h1 (navKind load)', f);
     }
@@ -140,15 +147,17 @@ else {
     await S.eval("document.getElementById('nav').scrollTop = 0; true"); await sleep(150); const f0 = await fade();
     await S.eval("document.getElementById('nav').scrollTop = 1e5; true"); await sleep(150); const f1 = await fade();
     ok(f0.cls && f0.after !== 'none' && !f1.cls, 'the scrolling rail shows a fade at its foot while there is more below, and none at its end', [f0, f1]);
-    // the sidebar's foot in the rail: More opens it as a fly-out; Reduce motion is reached by Tab; Escape returns to More
+    // the sidebar's foot in the rail: More opens it as a fly-out; Display and access (where Reduce motion, #side-motion, moved) is reached by Tab; Escape returns to More
     await fresh('tank');
     await S.eval("document.getElementById('nav-more').focus(); true");
     await key('Enter'); await sleep(200);
     const m0 = await J("(() => { const f = document.getElementById('side-foot'), b = document.getElementById('nav-more'); return { exp: b.getAttribute('aria-expanded'), ctl: b.getAttribute('aria-controls'), open: getComputedStyle(f).display !== 'none' && /flyout/.test(f.className), name: b.getAttribute('aria-label'), h: Math.round(b.getBoundingClientRect().height) }; })()");
     ok(m0.exp === 'true' && m0.ctl === 'side-foot' && m0.open && /^More/.test(m0.name) && m0.h >= 40, 'at 1024 x 768 the rail\'s More button (at least 40 px tall) opens the sidebar foot as a fly-out', m0);
     let motion = null;
-    for (let i = 0; i < 8 && !motion; i++) { const id = await S.eval('document.activeElement && document.activeElement.id'); if (id === 'side-motion') motion = await J("(() => { const b = document.activeElement.getBoundingClientRect(); return { id: document.activeElement.id, inView: b.top >= 0 && b.bottom <= innerHeight && b.width > 0 }; })()"); else await key('Tab'); }
-    ok(!!motion && motion.inView, 'Reduce motion (#side-motion) is reached by Tab in the rail at 1024 x 768, in view', motion);
+    for (let i = 0; i < 8 && !motion; i++) { const id = await S.eval('document.activeElement && document.activeElement.id'); if (id === 'side-display') motion = await J("(() => { const b = document.activeElement.getBoundingClientRect(); return { id: document.activeElement.id, inView: b.top >= 0 && b.bottom <= innerHeight && b.width > 0 }; })()"); else await key('Tab'); }
+    ok(!!motion && motion.inView, 'Display and access (#side-display, the way to Reduce motion) is reached by Tab in the rail at 1024 x 768, in view', motion);
+    { const rm = await J("(() => { const b = document.getElementById('side-display'); return { name: b && b.textContent.trim(), inSheet: !!document.querySelector('#display #side-motion[role=radiogroup]') }; })()");
+      ok(rm.name === 'Display and access' && rm.inSheet, 'the foot names it Display and access, and Reduce motion (#side-motion) is in that sheet', rm); }
     await key('Escape'); await sleep(120);
     const m1 = await J("(() => ({ focus: document.activeElement.id, exp: document.getElementById('nav-more').getAttribute('aria-expanded'), shown: getComputedStyle(document.getElementById('side-foot')).display }))()");
     ok(m1.focus === 'nav-more' && m1.exp === 'false' && m1.shown === 'none', 'Escape closes the foot fly-out and returns the focus to More; closed, the foot is out of the accessibility tree', m1);
@@ -235,9 +244,11 @@ else {
     const widths = {};
     for (const r of ['tank', 'home', 'beams']) {
       await fresh(r);
-      widths[r] = await J("(() => { const g = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gutter')); return { form: document.documentElement.getAttribute('data-side-now'), side: Math.round(document.getElementById('side').getBoundingClientRect().width), view: Math.round(document.getElementById('view').getBoundingClientRect().width - 2 * g) }; })()");
+      widths[r] = await J("(() => { const g = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gutter')); return { form: document.documentElement.getAttribute('data-side-now'), side: Math.round(document.getElementById('side').getBoundingClientRect().width), view: Math.round(document.getElementById('view').getBoundingClientRect().width - 2 * g), sg: (() => { const H = document.documentElement, vw = () => document.getElementById('view').getBoundingClientRect().width, w1 = vw(); H.style.scrollbarGutter = 'auto'; const w0 = vw(); H.style.scrollbarGutter = ''; return Math.round(w0 - w1); })() }; })()");
     }
-    ok(widths.tank.form === 'rail' && widths.tank.side === 64 && widths.tank.view === 1328, 'in a lab the sidebar is the rail and the view is 1328 px inside its gutters', widths.tank);
+    // a simulator page keeps its scrollbar's gutter (scrollbar-gutter: stable, COORDINATOR_NOTES section 13): the view is 1328 px
+    // less the width that gutter takes (measured by turning it off: 0 to 20 px), which a hidden scrollbar still keeps
+    ok(widths.tank.form === 'rail' && widths.tank.side === 64 && widths.tank.sg >= 0 && widths.tank.sg <= 20 && widths.tank.view === 1328 - widths.tank.sg, 'in a lab the sidebar is the rail and the view is 1328 px inside its gutters (less the scrollbar gutter)', widths.tank);
     ok(widths.home.form === 'open' && widths.home.side === 248 && widths.home.view === 1144, 'on Home the sidebar is 248 px and the view 1144 px inside its gutters', widths.home);
     ok(widths.beams.form === 'rail', 'beams (a simulator called "reference" in the facts) gets the rail', widths.beams);
     // g. html data-text clears BL.css and redraws a chart (a canvas pixel differs)

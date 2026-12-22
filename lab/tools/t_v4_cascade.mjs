@@ -56,16 +56,12 @@ const TOKENS_SHA256 = 'f35523f0ef8b8a6b3ceac2b7e7d07568d93920123bc05dc1cf2aca824
 // ------------------------------------------------------------------ 3. hex colours
 // Allowed today, file by file, with the exact count (the brief leaves these to the stage and kit packages):
 // - 25-controls.css #000: the opaque end of the mask gradients that fade a scrolling tab row
-// - 35-stage.css: the stage's own button, segmented-control and pressed colours (.screen .btn, .screen .seg)
-// - 40-charts.css: the tooltip of a chart drawn on the stage (light box, dark text)
 // - 45-home.css: the stroke colours of the three pathway pictures on the home page
 // - 60-kit.css: the switch knob (#fff) and the switch track on the stage
 // - 82-touch.css: #fff, the page background in the print rule
 // A new hex colour anywhere fails; a colour moved to a token must be taken off this list (the list only shrinks).
 const HEX_ALLOW = {
   'styles/25-controls.css': { '#000': 8 },
-  'styles/35-stage.css': { '#1f2a3b': 1, '#263552': 1, '#2b3a55': 1, '#2e3a50': 2, '#4a6290': 1, '#6f7f9c': 1, '#fff': 2 },
-  'styles/40-charts.css': { '#0b1018': 1, '#e8eef7': 1 },
   'styles/45-home.css': { '#97d6c7': 1, '#9fc1ea': 1, '#e4c284': 1 },
   'styles/60-kit.css': { '#33405a': 1, '#fff': 1 },
   'styles/82-touch.css': { '#fff': 1 },
