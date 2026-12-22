@@ -1,0 +1,99 @@
+/* ---------- the bottom bar for phones and tablets (nav#tabbar, src/mods/phonebar.js; specification section 3) ----------
+   Below 1024 px of window width with at least 480 px of height: five keys of equal width along the foot, each an icon over one
+   word, at least 56 px plus the safe area, growing with the text. phonebar.js sets html[data-tabbar="on"] while it shows and
+   writes its measured height into --tab-h on <html> (0px from the tokens while it is hidden); every height that leaves room
+   for it reads --tab-h. The lab's Run is the one filled key; the toolbar's own primary goes quiet while the bar shows. */
+#tabbar { display: none; }
+html[data-tabbar="on"] #tabbar:not([hidden]) {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bar);
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: stretch;
+  min-height: calc(56px + env(safe-area-inset-bottom, 0px));
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  background: var(--surface); border-top: 1px solid var(--line-2);
+}
+html[data-actionbar] #tabbar { display: none; }
+.tab[hidden] { display: none; }
+/* a slot kept empty (a lab with no set-up switcher): the key holds its place so Run stays in the middle, but it is not seen,
+   not reached by Tab and not read out */
+.tab[data-void] { visibility: hidden; pointer-events: none; }
+.tab {
+  position: relative; display: grid; place-items: center; min-width: 0; min-height: 56px; margin: 0; padding: var(--sp-1) 0;
+  border: 0; border-radius: 0; background: transparent; color: var(--ink-2); text-decoration: none; cursor: pointer;
+  font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: 0;
+}
+.tab-key {
+  display: grid; justify-items: center; align-content: center; gap: var(--sp-0);
+  width: calc(100% - var(--sp-1)); min-height: 44px; padding: var(--sp-1) 0; border-radius: var(--r-s);
+}
+.tab-ic { display: grid; place-items: center; height: 22px; }
+.tab-ic .ui-icon { width: 22px; height: 22px; }
+.tab-word { display: block; white-space: nowrap; }
+.tab:hover { color: var(--ink); }
+.tab:hover .tab-key { background: var(--well); }
+.tab:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: calc(-1 * var(--focus-w)); border-radius: var(--r-s); }
+/* the page in view, or the layer a key holds open: ink and a 3 px accent bar along the top edge */
+.tab[aria-current], .tab[aria-expanded="true"], .tab[data-here] { color: var(--ink); }
+.tab[aria-current]::before, .tab[aria-expanded="true"]::before, .tab[data-here]::before {
+  content: ""; position: absolute; top: -1px; left: var(--sp-3); right: var(--sp-3); height: 3px;
+  background: var(--accent); border-radius: 0 0 var(--r-xs) var(--r-xs);
+}
+/* Next: the Continue target, in the accent (the page's own primary stays the one filled button) */
+.tab-next { color: var(--accent); }
+.tab-next:hover { color: var(--accent-2); }
+/* Run: the one filled key of a lab; Stop while busy; a Run that cannot be pressed says so by its look and aria-disabled */
+.tab-run .tab-key { background: var(--accent); color: var(--on-accent); box-shadow: var(--e1); max-width: calc(96px * var(--ts)); }
+.tab-run:hover .tab-key { background: var(--accent-2); }
+.tab-run[aria-busy="true"] .tab-key { background: var(--surface-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-ctl); }
+.tab-run[aria-disabled="true"] { cursor: default; }
+.tab-run[aria-disabled="true"] .tab-key, .tab-run[aria-disabled="true"]:hover .tab-key { background: var(--surface-2); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+/* the filled key's focus ring stands outside the fill, with a gap in the bar's colour, so it never meets the fill */
+.tab-run:focus-visible { outline: none; }
+.tab-run:focus-visible .tab-key, .tab-run:focus-visible:hover .tab-key { box-shadow: 0 0 0 2px var(--surface), 0 0 0 calc(2px + var(--focus-w)) var(--focus); }
+
+/* ---------- what the bar changes around it ---------- */
+/* the page scrolls clear of the bar and of an open sheet: its foot, and whatever the keyboard brings into view */
+html { scroll-padding-bottom: calc(var(--tab-h) + var(--sheet-h) + 12px); }
+html[data-tabbar="on"] #view, html[data-actionbar] #view { padding-bottom: calc(var(--tab-h) + var(--sheet-h)); }
+html[data-tabbar="on"] #toasts { bottom: calc(var(--tab-h) + var(--sheet-h) + var(--sp-4)); }
+/* a sheet along the foot stands on the bar, not under it */
+html[data-tabbar="on"] .ui-sheet.side-bottom { bottom: var(--tab-h); max-height: min(calc(85dvh - var(--tab-h) - var(--top-h)), 560px); }
+html[data-tabbar="on"] .ui-sheet.side-right { bottom: var(--tab-h); }
+/* the bar holds the menu and search: the top bar drops them, so the page name has the room */
+html[data-tabbar="on"] #top-menu, html[data-tabbar="on"] #top-search { display: none; }
+/* at compact a long page name takes two lines rather than an ellipsis, as the look book draws it; the top bar keeps its height */
+@media (max-width: 599.98px) {
+  html[data-tabbar="on"] .crumbs li.is-last > span, html[data-tabbar="on"] .crumbs li.is-last > a {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: break-word; line-height: var(--lh-head);
+  }
+}
+/* the theme moves into Display and access below 768 px, once that panel is there */
+@media (max-width: 767.98px) {
+  html[data-tabbar="on"] .top-tools:has(> #top-display:not([hidden])) > #top-theme { display: none; }
+}
+/* help is the first row of the drawer's foot below 640 px (the top bar's Help shows from there) */
+@media (max-width: 639.98px) { .side-foot .side-help { order: -1; } }
+/* one accent Run a screen: while the bar shows, the toolbar's primary is quiet, stays where it is, and shows only its icon;
+   its words stay its own text, kept for speech (a lab renames it with setLabel). With words beside icons on, they show. */
+html[data-tabbar="on"] .wb-toolbar > .btn.primary,
+html[data-tabbar="on"] .wb-toolbar > .btn.primary:hover:not(:disabled) { background: var(--screen-3); border-color: var(--screen-ctl); color: var(--screen-ink); box-shadow: none; }
+html[data-tabbar="on"]:not([data-labels="on"]) .wb-toolbar > .btn.primary:has(> svg) { min-width: max(36px, var(--hit)); padding-inline: 0; justify-content: center; gap: 0; }
+html[data-tabbar="on"]:not([data-labels="on"]) .wb-toolbar > .btn.primary:has(> svg) > .btn-label {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+/* ---------- a window under 480 px high (a phone on its side, 400 % zoom): no bar, and nothing pinned or sticky ---------- */
+@media (max-height: 479.98px) {
+  .top, .wb-rail, .wb-stage, .lab-split, .rd-side { position: relative; top: auto; bottom: auto; }
+}
+
+/* ---------- forced colours: an edge for the bar, Highlight for the place and the Run key, a plain toolbar primary ---------- */
+@media (forced-colors: active) {
+  html[data-tabbar="on"] #tabbar:not([hidden]) { border-top-color: CanvasText; }
+  .tab[aria-current]::before, .tab[aria-expanded="true"]::before, .tab[data-here]::before { forced-color-adjust: none; background: Highlight; }
+  .tab-run .tab-key { forced-color-adjust: none; background: Highlight; color: HighlightText; box-shadow: none; }
+  .tab-run[aria-busy="true"] .tab-key { forced-color-adjust: none; background: Canvas; color: CanvasText; box-shadow: inset 0 0 0 2px Highlight; }
+  .tab-run[aria-disabled="true"] .tab-key, .tab-run[aria-disabled="true"]:hover .tab-key { forced-color-adjust: none; background: Canvas; color: GrayText; box-shadow: inset 0 0 0 1px GrayText; }
+  .tab:focus-visible { outline-color: Highlight; }
+  .tab-run:focus-visible .tab-key, .tab-run:focus-visible:hover .tab-key { box-shadow: none; outline: var(--focus-w) solid CanvasText; outline-offset: 2px; }
+  html[data-tabbar="on"] .wb-toolbar > .btn.primary, html[data-tabbar="on"] .wb-toolbar > .btn.primary:hover:not(:disabled) { forced-color-adjust: auto; background: ButtonFace; color: ButtonText; border-color: ButtonText; }
+}

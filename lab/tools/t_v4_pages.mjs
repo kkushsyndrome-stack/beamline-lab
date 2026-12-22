@@ -35,6 +35,12 @@
 //   fresh     a fresh load is not at the top of the page (scrollY 0) or the focus is not on the page's h1 (measured before the
 //             test scrolls; an id equal to the route makes the browser jump to it, A-06)
 //   shell     #side or #top-menu missing, #crumbs empty, no #skip-link, no main landmark, or not exactly one aria-current="page" in #nav
+//   covered   Tab from the h1 through the page (real key presses, at most 160 stops, until the focus reaches the bottom bar or
+//             leaves the page): a focused element that lies, wholly or in part, under the bottom bar (nav#tabbar), the top bar or
+//             an open sheet (points of its visible part tested with elementFromPoint; a bar that holds the element does not count;
+//             an element taller than the room between the bars counts only when wholly covered). Every route, every size
+//   The drawer's targets (route "(drawer)") are measured after opening it as a person would: #tab-menu while the bottom bar
+//   shows, else #top-menu.
 // Output: one line per failure, then "ok: N checks on R routes" or "FAILED: k new failures"; exit code 1 on a new failure. With
 // no Edge or Chrome (or no page) it prints a note and exits 0. Time: about 3 s a route and size; the quick set about a minute,
 // --all (76 routes, 7 sizes and themes) about 11 minutes. Next: fix the pages named, or after a deliberate change write a
@@ -82,6 +88,7 @@ const ALLOW_CLIPPED = [
   ['.skip-link', 'the skip link is moved out of the window until it takes focus'],
   ['canvas, svg, img, video', 'a picture crops its own contents; it holds no HTML text'],
   ['[data-v4-allow-clip]', 'a marker a page may carry for a deliberate clip, with the reason in its source'],
+  ['html[data-tabbar="on"] .wb-toolbar > .btn.primary > .btn-label', 'while the bottom bar shows its Run, the toolbar\'s primary shows only its icon; its words stay as its own text, visually hidden like .sr (b1-phone)'],
 ];
 
 // ---------------------------------------------------------------- the in-page half (serialised and run in the page)
@@ -143,12 +150,17 @@ function inPage(opt) {
     const rest = (p.innerText || '').replace(el.innerText || '', '').replace(/\s+/g, ' ').trim(); return rest.length > 12; };
   const rects = ints.map(el => ({ el, b: el.getBoundingClientRect() }));
   // the part of a box that shows: cut by every ancestor that scrolls or clips (a control rail scrolled by its page, a tab strip)
+  // A pair made of one key of the bottom bar (nav#tabbar, fixed along the foot of the window) and one page element is not an
+  // overlap: the page scrolls under the bar by design, and whether the focus can land under it is the check "covered". Two page
+  // elements, or two keys of the bar, that overlap each other are still reported, wherever they are.
+  const tbar = document.getElementById('tabbar'), inBar = e => !!(tbar && tbar.contains(e));
   const shown = el => { const r = el.getBoundingClientRect(); let L = r.left, T = r.top, R = r.right, B = r.bottom;
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue; const q = p.getBoundingClientRect(); L = Math.max(L, q.left); T = Math.max(T, q.top); R = Math.min(R, q.right); B = Math.min(B, q.bottom); }
     return { left: L, top: T, right: R, bottom: B }; };
   for (const r of rects) r.s = shown(r.el);
   for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
     const a = rects[i], c = rects[j]; if (a.el.contains(c.el) || c.el.contains(a.el)) continue;
+    if (inBar(a.el) !== inBar(c.el)) continue;
     if ((a.el.tagName === 'INPUT' && c.el.tagName === 'LABEL') || (c.el.tagName === 'INPUT' && a.el.tagName === 'LABEL')) continue;
     const ox = Math.min(a.s.right, c.s.right) - Math.max(a.s.left, c.s.left), oy = Math.min(a.s.bottom, c.s.bottom) - Math.max(a.s.top, c.s.top);
     if (ox > 2 && oy > 2) add('overlap', sel(a.el) + ' x ' + sel(c.el), '"' + txt(a.el) + '" and "' + txt(c.el) + '" overlap by ' + Math.round(ox) + ' x ' + Math.round(oy) + ' px');
@@ -190,10 +202,13 @@ function textOverlap() {
   const shown = el => { const r = el.getBoundingClientRect(); let L = r.left, T = r.top, R = r.right, B = r.bottom;
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue; const q = p.getBoundingClientRect(); L = Math.max(L, q.left); T = Math.max(T, q.top); R = Math.min(R, q.right); B = Math.min(B, q.bottom); }
     return { left: L, top: T, right: R, bottom: B, width: R - L, height: B - T }; };
+  // a pair made of one word of the bottom bar and one page text is not an overlap (the page scrolls under the bar by design)
+  const tbar = document.getElementById('tabbar'), inBar = e => !!(tbar && tbar.contains(e));
   const els = [...document.querySelectorAll('body *')].filter(el => !el.closest('script,style,svg,canvas,.sr,[hidden],.skip-link') && own(el) && vis(el)).map(el => ({ el, b: shown(el) })).filter(o => o.b.width > 0 && o.b.height > 0)
     .filter(o => o.b.bottom > 0 && o.b.top < H && o.b.left < W && o.b.right > 0 && getComputedStyle(o.el).position !== 'fixed').slice(0, 600);
   for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
     const a = els[i], c = els[j]; if (a.el.contains(c.el) || c.el.contains(a.el)) continue;
+    if (inBar(a.el) !== inBar(c.el)) continue;
     const ox = Math.min(a.b.right, c.b.right) - Math.max(a.b.left, c.b.left), oy = Math.min(a.b.bottom, c.b.bottom) - Math.max(a.b.top, c.b.top);
     if (ox > 2 && oy > 2) out.push({ sel: sel(a.el) + ' x ' + sel(c.el), what: '"' + (a.el.textContent || '').trim().slice(0, 24) + '" and "' + (c.el.textContent || '').trim().slice(0, 24) + '" overlap by ' + Math.round(ox) + ' x ' + Math.round(oy) + ' px' });
   }
@@ -202,7 +217,9 @@ function textOverlap() {
 
 // the drawer's controls on a phone: open it, measure the links and buttons, close it
 function drawerCheck() {
-  const out = [], b0 = document.getElementById('top-menu'); if (!b0 || !b0.offsetParent) return out;
+  // the drawer's opener: the bottom bar's Menu while the bar shows (#top-menu is not displayed then), else the top bar's menu button
+  const out = [], tb = document.getElementById('tab-menu'), b0 = tb && tb.offsetParent ? tb : document.getElementById('top-menu');
+  if (!b0 || !b0.offsetParent) { out.push({ check: 'shell', sel: '#tab-menu', what: 'nothing opens the drawer at this width (#tab-menu and #top-menu are both hidden)' }); return out; }
   b0.click();
   const side = document.getElementById('side'); if (!side) return out;
   for (const el of side.querySelectorAll('a[href], button')) {
@@ -212,6 +229,24 @@ function drawerCheck() {
   const c = document.getElementById('side-close'); if (c) c.click();
   return out;
 }
+
+// the element that has the focus: is it under the bottom bar, the top bar or an open sheet? (null: the focus is on no element)
+function coveredNow() {
+  const a = document.activeElement; if (!a || a === document.body || a === document.documentElement) return null;
+  const sel = a.tagName.toLowerCase() + (a.id ? '#' + a.id.replace(/-\d+$/, '-N') : a.classList.length ? '.' + [...a.classList].filter(x => !/^is-/.test(x)).slice(0, 2).join('.') : '');
+  const top = document.querySelector('header.top'), bar = document.getElementById('tabbar');
+  const bars = [bar, top].concat([...document.querySelectorAll('.ui-sheet:not([hidden])')]).filter(b => b && b.getClientRects().length && !b.contains(a));
+  const r = a.getBoundingClientRect(), L = Math.max(0, r.left), R = Math.min(innerWidth, r.right), T = Math.max(0, r.top), B = Math.min(innerHeight, r.bottom);
+  if (R - L < 1 || B - T < 1) return { sel, hit: 0, inBar: !!(bar && bar.contains(a)) };
+  let hit = 0, tot = 0;
+  for (let i = 1; i <= 3; i++) for (let j = 1; j <= 3; j++) { const e = document.elementFromPoint(L + (R - L) * i / 4, T + (B - T) * j / 4); tot++; if (e && bars.some(b => b.contains(e))) hit++; }
+  // the room between the bars: an element taller than it cannot be shown whole, so it counts only when wholly covered
+  const tb = top && getComputedStyle(top).position !== 'static' && top.getBoundingClientRect().bottom > 0 ? top.getBoundingClientRect().bottom : 0;
+  const bb = bar && bar.getClientRects().length && getComputedStyle(bar).display !== 'none' ? bar.getBoundingClientRect().top : innerHeight;
+  const fits = r.height <= bb - tb;
+  return { sel, hit: fits ? hit : (hit === tot ? hit : 0), tot, inBar: !!(bar && bar.contains(a)), top: Math.round(r.top), bottom: Math.round(r.bottom) };
+}
+const MAX_TAB = 160;
 
 // ---------------------------------------------------------------- main
 const t0 = Date.now();
@@ -283,6 +318,22 @@ try {
           continue;
         }
         for (const f of found) rec(f.check, f.sel, f.what);
+        // covered: Tab from the h1 (where a fresh load puts the focus) through the page
+        {
+          checks++;
+          await S.eval("(() => { const h = [...document.querySelectorAll('h1')].find(e => e.getClientRects().length); if (h && document.activeElement !== h) { if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } scrollTo(0, 0); return true; })()");
+          let seen = 0;
+          for (let i = 0; i < MAX_TAB; i++) {
+            await S.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
+            await S.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
+            const f = JSON.parse(await S.eval('JSON.stringify((' + coveredNow.toString() + ')())'));
+            if (!f) { if (seen) break; continue; }
+            seen++;
+            if (f.inBar) break;
+            if (f.hit) rec('covered', f.sel, 'the focused element lies under a bar (' + f.hit + ' of ' + f.tot + ' points; ' + f.top + ' to ' + f.bottom + ' px in a ' + c.h + ' px window)');
+          }
+          await S.eval('scrollTo(0, 0)');
+        }
         if (c.w <= 420 && !drawerDone.has(size + c.theme)) {
           drawerDone.add(size + c.theme); checks++;
           const d = JSON.parse(await S.eval('JSON.stringify((' + drawerCheck.toString() + ')())'));
