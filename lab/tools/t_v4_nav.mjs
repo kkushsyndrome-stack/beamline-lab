@@ -110,6 +110,8 @@ else {
       ok(r.names >= 9 && r.shown === r.names && !r.cut.length, 'at ' + t + ' % every short name shows and none is cut', r);
       const solo = await J("['nav-home', 'nav-labs', 'nav-resume'].map(id => { const e = document.querySelector('#' + id + ' .nav-label'); return { id, text: e && e.textContent, shown: !!e && e.getClientRects().length > 0, cut: !!e && (e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight + 1) }; })");
       ok(solo.every(s => s.shown && !s.cut && s.text), 'at ' + t + ' % Home, All labs and Continue carry their word under the icon in the rail, none cut', solo);
+      if (t === '100') { const rc = await J("(() => { const b = document.getElementById('nav-g-beamlab'), others = [...document.querySelectorAll('#nav [data-g]')].filter(x => x !== b && x.hasAttribute('aria-current')).length, a = document.querySelector('#nav [aria-current=\"page\"]'); return { cur: b.getAttribute('aria-current'), others, pageShown: !!a && a.getClientRects().length > 0 }; })()");
+        ok(rc.cur === 'true' && !rc.others && !rc.pageShown, 'in the rail the current area button (Beam lab on tank) carries aria-current="true" while the page\'s own link is hidden', rc); }
       if (t === '100') { const lin = await J("[...document.querySelectorAll('#nav [data-g]')].filter(b => !b.getAttribute('aria-label').toLowerCase().includes(b.querySelector('.nav-short').textContent.toLowerCase())).map(b => b.getAttribute('aria-label'))");
         ok(!lin.length, 'each rail group button\'s name holds the short name it shows (label in name)', lin); }
     }
@@ -263,6 +265,15 @@ const DAY = 86400000, NOW = Date.now();
   ok(cur('home').join() === 'nav-home', 'on Home exactly one aria-current, on #nav-home');
   ok(cur('tank-pdd6').join() === 'tank', 'on a set-up exactly one aria-current, on its section');
   ok(cur('nosuchpage').length === 0, 'on the lost page no aria-current');
+  { app.visit('tank'); const b = $('#nav-g-beamlab'), was = b.getAttribute('aria-current');
+    app.click('#nav-g-beamlab'); const closed = [b.getAttribute('aria-current'), $('#nav-list-beamlab').hidden];
+    app.click('#nav-g-beamlab'); const opened = [b.getAttribute('aria-current'), $('#nav-list-beamlab').hidden];
+    app.visit('tank'); const redrawn = $('#nav-g-beamlab').getAttribute('aria-current'); app.click('#nav-g-beamlab');
+    // a page change inside the area (no visit through Home, which would open the area's list again) draws the list closed
+    app.window.location.hash = 'tank-pdd6'; app.pump(2);
+    const kept = $('#nav-g-beamlab').getAttribute('aria-current'); app.click('#nav-g-beamlab');
+    ok(was === null && closed[0] === 'true' && closed[1] === true && opened[0] === null && opened[1] === false && redrawn === null && kept === 'true' && $$('#nav [data-g][aria-current]').length === 0,
+      'the open sidebar: the current area\'s button carries aria-current="true" only while its list is closed (also when drawn closed), and no other button does', { was, closed, opened, redrawn, kept }); }
   // names, crumb, title
   ok($('#nav-home').textContent.trim() === 'Home' && $('#nav a[data-s="bench"]').textContent.trim() === 'Monte Carlo bench', 'the sidebar names come from the section facts: "Home", "Monte Carlo bench"');
   ok(BL.sections(null, true).length === 43 && BL.sections(null, true).find(s => s.id === 'home').title === 'Syllabus', 'BL.sections keeps its 43 entries and its titles (the facts carry the new names)');

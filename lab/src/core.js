@@ -681,7 +681,9 @@
   // sections for the chosen pathway: #nav-g-<g> (data-g, aria-controls nav-list-<g>) over #nav-list-<g> of a.side-link[data-s].
   // Open (and in the drawer) a group button opens and closes its list; the current section's group opens; one the trainee
   // opened or closed keeps its state (BL.store navOpen). In the rail a group button opens its list as a fly-out. Exactly one
-  // element carries aria-current="page" (none on the lost page). Everything is drawn from the store on each page change.
+  // element carries aria-current="page" (none on the lost page). While the current section's list is hidden (the rail, or its
+  // group closed), its group button carries aria-current="true", so the visible sidebar still says where the page is.
+  // Everything is drawn from the store on each page change.
   function navRow(o) {
     return h('a', { class: 'nav-row' + (o.cls ? ' ' + o.cls : ''), id: o.id || null, href: o.href, 'data-s': o.s || null, 'aria-current': o.current ? 'page' : null, 'aria-label': o.aria || null },
       o.icon ? h('span', { class: 'nav-well', 'aria-hidden': 'true' }, icon(o.icon, { size: 20 })) : o.glyph ? h('span', { class: 'nav-well', 'aria-hidden': 'true' }, glyphOf(o.glyph, 20)) : null,
@@ -748,7 +750,8 @@
         // the name holds the words shown: in the rail a short name the full one does not contain comes first ("Beams, Beam lab")
         const sh = groupShort(gr[0]), gname = rail && sh && gr[1].toLowerCase().indexOf(sh.toLowerCase()) < 0 ? sh + ', ' + gr[1] : gr[1];
         // on Home itself the Home row is the one current place: its group (Learn) is not marked a second time
-        const btn = h('button', { type: 'button', class: 'side-gh' + (gr[0] === g && !onHome ? ' is-current' : ''), id: 'nav-g-' + gr[0], 'data-g': gr[0], 'aria-expanded': String(isOpen), 'aria-controls': lid, 'aria-label': gname },
+        const here = gr[0] === g && !onHome;
+        const btn = h('button', { type: 'button', class: 'side-gh' + (here ? ' is-current' : ''), id: 'nav-g-' + gr[0], 'data-g': gr[0], 'aria-expanded': String(isOpen), 'aria-controls': lid, 'aria-label': gname, 'aria-current': here && !isOpen ? 'true' : null },
           h('span', { class: 'nav-well', 'aria-hidden': 'true' }, icon(icons[gr[0]] || 'book', { size: 20, class: 'side-gi' })), h('span', { class: 'side-gt', text: gr[1] }),
           h('span', { class: 'nav-short', 'aria-hidden': 'true', text: groupShort(gr[0]) }), icon('chevron-down', { size: 16, class: 'side-chev' }));
         const ul = h('ul', { class: 'side-list', id: lid, hidden: !isOpen, 'aria-label': gr[1] },
@@ -759,6 +762,7 @@
           if (navForm === 'rail') { if (fly && fly.ul === ul) closeFly(false); else openFly(btn, ul); return; }
           const on = btn.getAttribute('aria-expanded') !== 'true', o = Object.assign({}, BL.store.get('navOpen', {}));
           btn.setAttribute('aria-expanded', String(on)); ul.hidden = !on; o[gr[0]] = on; BL.store.set('navOpen', o);
+          if (here) { if (on) btn.removeAttribute('aria-current'); else btn.setAttribute('aria-current', 'true'); }
         });
         ul.addEventListener('keydown', ev => flyKeys(ev, ul));
         ul.addEventListener('focusout', ev => { const to = ev.relatedTarget; if (fly && fly.ul === ul && to && !ul.contains(to)) closeFly(false); });
