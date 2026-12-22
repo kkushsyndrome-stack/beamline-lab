@@ -53,6 +53,14 @@ else {
       r1.after = { inv: i.getAttribute('aria-invalid'), hidden: m.hidden, said: said.filter(x => /takes a value/.test(x)).length }; BL.ui.announce = a0; return JSON.stringify(r1); })()`));
     ok(nb.v === '40.0' && nb.inv === 'true' && /from 0\.5 to 40(\.0)? cm/.test(nb.msg || '') && nb.shown && /tank-fx-msg/.test(nb.desc || '') && nb.said === 1, '999 in the field-size box: set to 40, the range message shows and is said once, aria-invalid', JSON.stringify(nb));
     ok(nb.after.inv === null && nb.after.hidden === true && nb.after.said === 1, 'an entry in range clears the message and aria-invalid', JSON.stringify(nb.after));
+    // Ctrl Enter with a value typed but not entered: the box is committed (its change event) before the main button is pressed
+    await s.eval(`(() => { const i = document.getElementById('tank-fx'); window.__ce = []; i.addEventListener('change', () => window.__ce.push('change ' + i.value), { once: true });
+      document.addEventListener('click', ev => { const b = ev.target && ev.target.closest ? ev.target.closest('button') : null; if (b) window.__ce.push('click ' + b.id + ' ' + i.value); }, { capture: true, once: true });
+      i.focus(); i.select(); return true; })()`);
+    await s.send('Input.insertText', { text: '17' }); await s.wait(100);
+    await press('Enter', 2); await s.wait(300);
+    const ce = JSON.parse(await s.eval(`JSON.stringify({ log: window.__ce, primary: (BL.ui.workbenchNow() && BL.ui.workbenchNow().primary() || {}).id || null, focus: document.activeElement && document.activeElement.id })`));
+    ok(ce.log.length === 2 && /^change 17(\.0)?$/.test(ce.log[0]) && ce.log[1].indexOf('click ' + ce.primary + ' 17') === 0 && ce.focus === 'tank-fx', 'Ctrl Enter after typing 17 in the field size (no Enter or Tab): the box is committed at 17 before the main button is pressed, and keeps the focus', JSON.stringify(ce));
     // target sizes
     const sz = JSON.parse(await s.eval(`JSON.stringify(['button.ui-help', 'input.ui-range', 'a.ui-notice-more'].map(q => { const e = Array.from(document.querySelectorAll(q)).find(x => x.getClientRects().length); if (!e) return [q, null]; const r = e.getBoundingClientRect(); return [q, Math.round(r.width), Math.round(r.height)]; }))`));
     ok(sz.every(x => x[1] === null || (x[1] >= 24 && x[2] >= 24)) && sz.some(x => x[1] !== null), 'small targets are at least 24 x 24', JSON.stringify(sz));

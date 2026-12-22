@@ -2096,6 +2096,13 @@
   // app.js sets BL.ui.keys = { open, close, isOpen } (the keys dialog): those join the registry instead of replacing it
   { const KR = ui.keys; Object.defineProperty(ui, 'keys', { configurable: true, enumerable: true, get: () => KR, set: v => { if (v && typeof v === 'object' && v !== KR) for (const k of Object.keys(v)) if (!(k in KR) || ['open', 'close', 'isOpen'].indexOf(k) >= 0) KR[k] = v[k]; } }); }
   const typingIn = t => !!(t && t.closest && (t.isContentEditable || t.closest('input, textarea, select, [contenteditable="true"], [role="textbox"], [role="combobox"], [role="searchbox"], [role="spinbutton"]')));
+  // Ctrl Enter takes the key the box would have read as Enter, so a value typed and not yet entered (no Enter or Tab) would be
+  // left out of the run: the focused box is committed first, as leaving it would (its change event fires), and keeps the focus.
+  function commitTyped() {
+    const a = document.activeElement;
+    if (!a || !(a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|color|file)$/i.test(a.type || '')))) return;
+    try { a.blur(); a.focus({ preventScroll: true }); } catch (e) { /* the run goes ahead with what the box last committed */ }
+  }
   function keyDispatch(ev) {
     if (ev.defaultPrevented) return;
     const k = keyOfEvent(ev); if (!k) return;
@@ -2375,7 +2382,7 @@
       run: () => { const L = ui.layers.top(); if (L) L.close('escape'); } });
     ui.keys.add({ id: 'kit-primary', keys: 'Ctrl+Enter', global: true, label: 'Run the main action of the page', where: 'Simulators',
       when: () => { const b = SIM.info && SIM.info.primary(); return !!(b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && !b.closest('[hidden]')); },
-      run: () => { SIM.info.primary().click(); } });
+      run: () => { commitTyped(); SIM.info.primary().click(); } });
     ui.keys.add({ id: 'kit-region', keys: ['r', 'Shift+r'], global: true, label: 'Move to the next or previous part of the page: set up, stage, read-outs, analysis', where: 'Simulators',
       when: () => !!SIM.info, run: ev => regionGo(ev.shiftKey ? -1 : 1) });
     const view0 = BL.$('view');
