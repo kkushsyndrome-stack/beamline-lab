@@ -167,6 +167,13 @@ const S = G.S, P = G.part;
   window.devicePixelRatio = 1;
   app.visit('geom-farmer'); app.pump(2); G.view.finish();
   const z0 = G.view.st.zoom;
+  { // the picture answers its own keys: a group named with them, and a state sentence that says the view (not "Still picture.")
+    const ovc = app.$('#geom-overlay'), st0 = (app.$('#geom-overlay-state') || {}).textContent || '';
+    app.fire('#geom-overlay', 'keydown', { key: 'ArrowLeft' }); G.view.finish(); app.pump(2);
+    const st1 = (app.$('#geom-overlay-state') || {}).textContent || '', desc = ovc.getAttribute('aria-describedby') || '';
+    ok(ovc.getAttribute('role') === 'group' && /arrow keys to turn/.test(ovc.getAttribute('aria-label')) && desc.split(/\s+/).indexOf('geom-overlay-state') >= 0 && !/Still picture/.test(st0 + st1) && / view, turned to -?\d+ degrees and tilted -?\d+ degrees, at \d+ per cent\.$/.test(st0) && st1 !== st0,
+      'the geometry picture is a group named with its keys, and its state sentence says the view and follows a turn   ' + JSON.stringify({ role: ovc.getAttribute('role'), label: ovc.getAttribute('aria-label'), desc, st0, st1 }));
+    app.fire('#geom-overlay', 'keydown', { key: '0' }); G.view.finish(); app.pump(2); }
   app.fire('#geom-overlay', 'wheel', { deltaY: -300 }); ok(G.view.st.zoom === z0, 'a plain wheel does not zoom');
   app.fire('#geom-overlay', 'wheel', { deltaY: -300, ctrlKey: true }); ok(G.view.st.zoom > z0 * 1.2, 'ctrl + wheel zooms');
   ok(app.text('#geom-hint').indexOf('Ctrl + wheel') === 0, 'the zoom hint is shown');

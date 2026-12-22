@@ -858,7 +858,12 @@
         if (st.chords) { if (st.chords.h) dimLine(st.chords.h[0], st.chords.h[1], len(st.chords.h[2])); if (st.chords.v) dimLine(st.chords.v[0], st.chords.v[1], len(st.chords.v[2])); }
         if (st.ruler) dimLine(st.ruler[0], st.ruler[1], len(Math.hypot(st.ruler[1][0] - st.ruler[0][0], st.ruler[1][1] - st.ruler[0][1])));
       }
-      kit = ux.stage(ov, { zoom: false, pan: false, pad: 0, aspect: 0.68, minH: 160, maxH: 4000, draw: drawStage });
+      // the picture turns and zooms by its own keys (the keydown below): the kit makes it a group whose name carries them (the name
+      // given above already does), and its state sentence says the view, not "Still picture."
+      const MODE_SAY = { solid: 'Solid view', xray: 'X-ray view', layers: 'Layers view', slice: 'Slice view' };
+      const viewSay = () => def.title + '. ' + (MODE_SAY[st.mode] || 'View') + (st.mode === 'slice' ? ', at ' + Math.round(100 * st.slice.zoom) + ' per cent.'
+        : ', turned to ' + Math.round(st.yaw) + ' degrees and tilted ' + Math.round(st.pitch) + ' degrees, at ' + Math.round(100 * st.zoom) + ' per cent.');
+      kit = ux.stage(ov, { zoom: false, pan: false, pad: 0, aspect: 0.68, minH: 160, maxH: 4000, draw: drawStage, keys: 'arrow keys to turn, plus and minus to zoom', describe: viewSay });
       ov.style.touchAction = 'none';
 
       // ----- tiles and the layer panel
