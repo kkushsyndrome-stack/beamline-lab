@@ -9,12 +9,12 @@
     #ve-replay::backdrop { background:var(--screen); -webkit-backdrop-filter:none; backdrop-filter:none }
     #ve-replay .ui-modal-head { display:none }
     #ve-replay .ui-modal-body { padding:0; max-height:95vh; overflow:auto }
-    .ve-workspace { --ve-accent:var(--lamp); --ve-active:var(--screen); font:calc(14px * var(--ts, 1))/1.45 var(--font-b); color:var(--screen-ink) }
+    .ve-workspace { --ve-accent:var(--screen-accent, var(--lamp)); --ve-active:var(--screen); --focus:var(--screen-focus, #9be3c9); font:calc(14px * var(--ts, 1))/1.45 var(--font-b); color:var(--screen-ink) }
     .ve-workspace :is(button,select) { color:var(--screen-ink); font:500 calc(14px * var(--ts, 1))/1.2 var(--font-d); background:var(--screen-3); border:1px solid var(--screen-line); border-radius:6px; min-height:34px; padding:6px 11px; cursor:pointer; white-space:nowrap }
     .ve-workspace :is(button,select):hover:not(:disabled):not([aria-disabled=true]) { color:var(--ve-accent); background:var(--ve-active) }
     .ve-workspace button[aria-pressed=true] { color:var(--ve-accent); border-color:var(--ve-accent); background:var(--ve-active); box-shadow:inset 0 0 0 1px var(--ve-accent) }
     .ve-workspace :disabled,.ve-workspace [aria-disabled=true] { opacity:.54; cursor:default }
-    .ve-workspace :focus-visible { outline:2px solid var(--focus); outline-offset:2px }
+    .ve-workspace :focus-visible { outline:var(--focus-w, 2px) solid var(--focus); outline-offset:var(--focus-off, 2px) }
     .ve-workspace .btn.icon-only { width:34px; min-width:34px; padding:0; justify-content:center }
     .ve-top,.ve-actions,.ve-viewbar,.ve-tag,.ve-field,.ve-choose,.ve-ghost,.ve-playback,.ve-buttons,.ve-readline,.ve-note,.ve-switch {display:flex; align-items:center; gap:8px}
     .ve-top,.ve-viewbar,.ve-field,.ve-readline,.ve-note {justify-content:space-between}
@@ -66,7 +66,7 @@
     #ve-ribbon {width:calc(100% - 14px); height:4px; position:absolute; left:7px; bottom:0; pointer-events:none}
     #ve-count {color:var(--screen-ink); font:calc(13px * var(--ts, 1)) var(--font-m); min-width:110px; text-align:right}
     .ve-note {font-size:calc(12px * var(--ts, 1)); margin-top:10px; color:var(--screen-dim); flex-wrap:wrap}
-    #ve-reduced {color:var(--lamp)}
+    #ve-reduced {color:var(--screen-warn, var(--lamp))}
     .ve-table-wrap {margin-top:10px; max-height:260px; overflow:auto; border:1px solid var(--screen-line)}
     .ve-table-wrap[hidden] {display:none}
     .ve-table {border-collapse:collapse; width:100%; font:calc(12px * var(--ts, 1)) var(--font-m); color:var(--screen-ink)}
