@@ -345,6 +345,12 @@ const DAY = 86400000, NOW = Date.now();
   // visits: the cap, the 5 s rule, Recent
   for (let i = 0; i < 500; i++) app.visit(i % 2 ? 'mu' : 'small');
   ok(BL.visits().length === 200, 'after 500 visits the log holds the newest 200', BL.visits().length);
+  { // the same page again (the same address, the page drawn again for a pathway change) goes on with its visit: no second row
+    BL.store.set('visits', []); app.visit('mu'); const a = BL.visits(), top = a[0];
+    BL.go('mu'); const b = BL.visits();
+    app.visit('home'); const c = BL.visits(); BL.setRole(BL.role()); const d = BL.visits();
+    ok(top && top.r === 'mu' && b.length === a.length && b[0].t === top.t && c[0].r === 'home' && d.length === c.length && d[0].t === c[0].t && d.filter(v => v.r === 'home').length === c.filter(v => v.r === 'home').length,
+      'the same address again and a pathway change log no second visit of the page', { a: a.map(v => v.r), b: b.map(v => v.r), c: c.map(v => v.r), d: d.map(v => v.r) }); }
   const t = Date.now();
   BL.store.set('visits', [{ r: 'home', t: t, d: 0 }, { r: 'kv', t: t - 1000, d: 8000 }, { r: 'qa', t: t - 9000, d: 1200 }, { r: 'tank', t: t - 20000, d: 6000 }, { r: 'tps', t: t - 30000, d: 7000 }, { r: 'questions', t: t - 40000, d: 9000 }]);
   app.visit('data');

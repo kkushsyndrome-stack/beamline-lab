@@ -508,18 +508,22 @@
     const l = Array.isArray(raw) ? raw : seedVisits();
     return l.filter(v => v && typeof v.r === 'string' && isFinite(v.t));
   }
-  let visitNow = null;                  // the visit being made: { r, t }
+  let visitNow = null;                  // the visit being made: { r, t, d0: dwell before this stretch, at: start of this stretch }
   function dwellNow(final) {
     if (!visitNow) return;
     const l = visitList(), v = l.find(x => x.r === visitNow.r && x.t === visitNow.t);
-    if (v) { v.d = Math.max(0, Date.now() - v.t); BL.store.set('visits', l); }
+    if (v) { v.d = Math.max(0, visitNow.d0 + Date.now() - visitNow.at); BL.store.set('visits', l); }
     if (final) visitNow = null;
   }
+  // The same page as the newest visit (a reload, the same address again, the page drawn again for a pathway change) goes on
+  // with that visit, adding to its dwell, rather than logging the page a second time.
   function noteVisit(route) {
     if (!splitRoute(route) || /^lost\b/.test(route)) return;
-    const v = { r: route, t: Date.now(), d: 0 };
-    BL.store.set('visits', [v].concat(visitList()).slice(0, VISIT_MAX));
-    visitNow = v;
+    const l = visitList(), top = l[0], now = Date.now();
+    if (top && top.r === route) { visitNow = { r: top.r, t: top.t, d0: isFinite(top.d) && top.d > 0 ? +top.d : 0, at: now }; return; }
+    const v = { r: route, t: now, d: 0 };
+    BL.store.set('visits', [v].concat(l).slice(0, VISIT_MAX));
+    visitNow = { r: v.r, t: v.t, d0: 0, at: now };
   }
   try {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { dwellNow(false); BL.store.flush(); } });
