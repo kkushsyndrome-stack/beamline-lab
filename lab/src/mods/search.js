@@ -4,7 +4,12 @@
    inverted word index (word -> the texts that hold it). build.mjs makes that index once and embeds it in the page
    (BL.SEARCH_INDEX, read on first use); with no embedded index, or one that does not match the registries, the same index is
    made from the registries at first use. Snippets always come from the live text, so the index holds no copy of it.
-   "/" and the box on the home page open the palette; #search still resolves, to a plain results page built from the same engine. */
+   "/" and the box on the home page open the palette; #search still resolves, to a plain results page built from the same engine.
+
+   The palette itself (BL.ui.palette, Ctrl+K) is built at the end of this file and replaces the plain one that ui.js makes: the same
+   names (open, close, isOpen, addSource, addAction, setPreview, state), with an empty state (Continue, Pinned, Recent; four starts
+   for a newcomer), results in groups with glyphs, actions, rows that open exactly what they show (a question, the passage of a
+   lesson, a set-up), scope chips (the first character: > @ # ?) and, from the medium tier, a preview pane. */
 (function () {
   'use strict';
   const BL = window.BL, h = BL.h;
@@ -63,6 +68,23 @@
     radbio: 'radiobiology bed eqd2 lq model alpha beta ntcp tcp fractionation survival curve',
     mrl: 'mr-linac magnetic field electron return effect mr guided',
   };
+  // words a trainee types for a section that neither its title nor BL.meta keywords hold (added to both)
+  const KW2 = {
+    kv: 'half value layer half-value layer hvl',
+    xray: 'half value layer half-value layer hvl',
+    bench: 'attenuation narrow beam',
+    hpfield: 'inverse square law inverse-square distance dose rate',
+    tps: 'isodose isodose lines isodose curves dose distribution',
+    questions: 'quiz quizzes test yourself quick ten rapid fire revision',
+    plan: 'reminders calendar ics export dates',
+    about: 'model limits disclaimer progress file export',
+    home: 'continue next step',
+  };
+  // everything that names a section besides its title: BL.meta keywords, the words above, the extra words
+  function kwOf(id) {
+    let m = null; try { m = BL.meta ? BL.meta(id) : null; } catch (e) { m = null; }
+    return [m && Array.isArray(m.keywords) ? m.keywords.join(' ') : '', KW[id] || '', KW2[id] || ''].filter(Boolean).join(' ');
+  }
 
   // ---- words ----
   const TOK = /[a-z0-9µα-ω]+(?:\.[0-9]+)?/g;
@@ -139,7 +161,7 @@
   const enc = a => { let p = 0; return a.map(o => { const d = o - p; p = o; return d.toString(36); }).join(','); };
   // the index as text for the page: sections (with their keywords) and set-ups for anyone who reads it, the word index for the program
   function serialise(ix) {
-    const secs = BL.sections(null, true).filter(s => BL.views[s.id]).map(s => [s.id, s.title, s.group, KW[s.id] || '']);
+    const secs = BL.sections(null, true).filter(s => BL.views[s.id]).map(s => [s.id, s.title, s.group, kwOf(s.id)]);
     const sets = []; for (const v of Object.keys(BL.PRESETS || {})) for (const p of arr(BL.PRESETS[v])) if (p && p.id) sets.push([v + '-' + p.id, str(p.title || p.id)]);
     return JSON.stringify({ v: 1, n: [ix.nL, ix.nT, ix.nQ], m: ix.m, t: ix.t, q: ix.q, s: secs, p: sets, w: ix.words.join(' '), x: ix.post.map(enc).join(' ') });
   }
@@ -188,8 +210,8 @@
     const gname = {}; for (const g of arr(BL.GROUPS)) gname[g[0]] = g[1];
     const secs = BL.sections(null, true), docs = [];
     const ok = r => /^[a-z]+(-[a-z0-9-]+)?$/.test(r);
-    const add = (k, title, sub, route, o) => { if (!ok(route)) return; o = o || {}; docs.push({ k: k, title: str(title), sub: str(sub), route: route, T: field(title), S: o.searchSub ? field(sub) : null, K: o.kw ? field(o.kw) : null, R: o.route ? field(route) : null, rt: o.roles || null, tord: o.tord === undefined ? -1 : o.tord, n: docs.length }); };
-    for (const s of secs) if (BL.views[s.id]) add('section', s.title, gname[s.group] || '', s.id, { searchSub: true, kw: ix.kw[s.id] || KW[s.id] || '', roles: s.roles, route: true });
+    const add = (k, title, sub, route, o) => { if (!ok(route)) return; o = o || {}; docs.push({ k: k, title: str(title), sub: str(sub), route: route, T: field(title), S: o.searchSub ? field(sub) : null, K: o.kw ? field(o.kw) : null, R: o.route ? field(route) : null, K2: o.kw2 ? field(o.kw2) : null, rt: o.roles || null, tord: o.tord === undefined ? -1 : o.tord, n: docs.length, sec: o.sec === undefined ? -1 : o.sec }); };
+    for (const s of secs) if (BL.views[s.id]) add('section', s.title, gname[s.group] || '', s.id, { searchSub: true, kw: kwOf(s.id), kw2: (KW[s.id] || '') + ' ' + (KW2[s.id] || ''), roles: s.roles, route: true });
     for (const v of Object.keys(BL.PRESETS || {})) {
       if (!BL.views[v]) continue;
       const sec = secs.find(s => s.id === v);
@@ -201,7 +223,7 @@
       const r = rolesOf(m), area = S.areaName ? S.areaName(m.area || 'other') : str(m.area), title = str(m.title) || str(m.id);
       for (const t of arr(m.topics).length ? arr(m.topics) : [m.id]) { if (topicRoles[t] === null) continue; if (!r) topicRoles[t] = null; else topicRoles[t] = Array.from(new Set((topicRoles[t] || []).concat(r))); }
       add('lesson', title, area, 'module-' + m.id, { searchSub: true, roles: r });
-      for (const s of arr(m.lesson)) { const hd = Array.isArray(s) ? str(s[0]) : ''; if (hd) add('lesson', hd, title, 'module-' + m.id, { roles: r }); }
+      arr(m.lesson).forEach((s, si) => { const hd = Array.isArray(s) ? str(s[0]) : ''; if (hd) add('lesson', hd, title, 'module-' + m.id, { roles: r, sec: si }); });
     }
     ix.topicRoles = topicRoles;
     return (TITLES = docs);
@@ -262,6 +284,7 @@
       for (const a of qw[i].alts) {
         let v = tier(d.T, a.w); if (v) best = Math.max(best, 100 * TF[v] * a.f);
         if (d.K) { v = tier(d.K, a.w); if (v) best = Math.max(best, 80 * TF[v] * a.f); }
+        if (d.K2) { v = tier(d.K2, a.w); if (v >= 3) best = Math.max(best, 80 * TF[v] * a.f + 1.5); }   // a word that this file chose for the section outranks a tie with the section facts' words
         if (d.S) { v = tier(d.S, a.w); if (v) best = Math.max(best, 30 * TF[v] * a.f); }
         if (d.R) { v = tier(d.R, a.w); if (v) best = Math.max(best, 20 * TF[v] * a.f); }
       }
@@ -307,10 +330,15 @@
     }
     // The kinds keep their order, with one exception: if the whole phrase is in a title or keyword of the best item of a later kind
     // and not of the first kind's best item, that later kind leads ("inverse square" lists the lesson on the inverse square law
-    // before a tutorial that only has "inverse" in its title).
-    if (phrase && res.groups.length > 1 && !(res.groups[0].items[0] && res.groups[0].items[0].phrase)) {
-      const at = res.groups.findIndex(g => g.items[0] && g.items[0].phrase);
-      if (at > 0) res.groups.unshift(res.groups.splice(at, 1)[0]);
+    // before a tutorial that only has "inverse" in its title). A section that holds the phrase stays first: then a tutorial
+    // that does not is passed in the same way.
+    if (phrase && res.groups.length > 1) {
+      const ph = g => !!(g.items[0] && g.items[0].phrase);
+      let from = 0; while (from < res.groups.length && res.groups[from].kind === 'section' && ph(res.groups[from])) from++;
+      if (from < res.groups.length && !ph(res.groups[from]) && (from === 0 || res.groups[from].kind === 'tutorial')) {
+        const at = res.groups.findIndex((g, i) => i > from && ph(g));
+        if (at > from) res.groups.splice(from, 0, res.groups.splice(at, 1)[0]);
+      }
     }
     return res;
   }
@@ -378,12 +406,12 @@
         if (x.d) {
           const d = x.d; let snippet = null;
           if (d.k === 'tutorial' && x.byText) snippet = snippetOf(tutorialBody(ix.tuts[d.tord]), qw);
-          return { kind: k, title: d.title, sub: d.sub, route: d.route, href: '#' + d.route, score: x.score, other: !!x.other, snippet: snippet, phrase: !!x.ph };
+          return { kind: k, title: d.title, sub: d.sub, route: d.route, href: '#' + d.route, score: x.score, other: !!x.other, snippet: snippet, phrase: !!x.ph, sec: d.sec };
         }
         const t = textOf(x.ord);
-        if (t.mod) return { kind: k, title: t.head || str(t.mod.title) || t.mod.id, sub: str(t.mod.title) || t.mod.id, route: 'module-' + t.mod.id, href: '#module-' + t.mod.id, score: x.score, other: !!x.other, snippet: snippetOf(t.body, qw) };
-        const q = t.q, route = 'questions' + (q.t && /^[a-z0-9-]+$/.test(q.t) ? '-' + q.t : '');
-        return { kind: k, title: t.body.length > 160 ? t.body.slice(0, 160) + '…' : t.body, sub: (q.kind === 'sa' ? 'Written' : q.kind === 'wp' ? 'Worked problem' : 'Multiple choice') + (q.t ? ', ' + modTitle(q.t) : ''), route: route, href: '#' + route, score: x.score, other: !!x.other, snippet: null };
+        if (t.mod) { const la = ix.lessonAt[x.ord], at = la ? la[1] - (overview(t.mod) ? 1 : 0) : -1; return { kind: k, title: t.head || str(t.mod.title) || t.mod.id, sub: str(t.mod.title) || t.mod.id, route: 'module-' + t.mod.id, href: '#module-' + t.mod.id, score: x.score, other: !!x.other, snippet: snippetOf(t.body, qw), sec: at, head: t.head || '' }; }
+        const q = t.q, qid = str(q.id), route = 'questions' + (q.t && /^[a-z0-9-]+$/.test(q.t) ? '-' + q.t : ''), qroute = /^[a-z0-9-]+$/.test(qid) ? 'questions-' + qid : route;   // route: the topic's page; qroute: this question
+        return { kind: k, title: t.body.length > 160 ? t.body.slice(0, 160) + '…' : t.body, sub: (q.kind === 'sa' ? 'Written' : q.kind === 'wp' ? 'Worked problem' : 'Multiple choice') + (q.t ? ', ' + modTitle(q.t) : ''), route: route, href: '#' + route, score: x.score, other: !!x.other, snippet: null, qid: qid, qroute: qroute, topic: str(q.t) };
       });
       kinds[k] = { total: total, items: items };
     }
@@ -430,7 +458,7 @@
       else {
         out.appendChild(h('p', { class: 'small dim', id: 'search-count', text: r.total + (r.total === 1 ? ' result' : ' results') + (r.corrected.length ? ', allowing for “' + r.corrected.map(c => c[0] + '” as “' + c[1]).join('”, “') + '”' : '') }));
         for (const g of r.groups) {
-          const list = h('div', { class: 'stack', style: 'gap:2px' }, g.items.map(it => h('a', { class: 'syl-hit', href: it.href },
+          const list = h('div', { class: 'stack', style: 'gap:2px' }, g.items.map(it => h('a', { class: 'syl-hit', href: it.qroute ? '#' + it.qroute : it.href },
             h('span', { class: 'si' }, BL.ui.icon(ICON[g.kind] || 'search', { size: 16 })),
             h('div', null, h('b', { text: it.title.length > 160 ? it.title.slice(0, 160) + '…' : it.title }), it.sub || it.other ? h('span', { class: 'search-sub', text: '  ' + [it.sub, it.other ? 'other pathway' : ''].filter(Boolean).join(', ') }) : null),
             it.snippet ? h('div', { class: 'search-snip' }, it.snippet[0], it.snippet[1] ? h('mark', { text: it.snippet[1] }) : null, it.snippet[2]) : null)));
@@ -451,6 +479,563 @@
       if (!BL.ui || !BL.ui.palette || BL.ui.palette.isOpen()) return;
       ev.preventDefault();
       BL.ui.palette.open();
+    });
+  }
+
+  // ================================================================ exact targets: the passage of a lesson, a question, a practice mode
+  // A row that opens a lesson at a passage hands the place over here: BL.search.target = { route, sec, words }. When the page has
+  // been built, the passage (a lesson section, id syl-sec-<n>) is scrolled to, marked with a tag and its words underlined,
+  // and said once through the announcer. The mark goes with the page: the next page is built afresh.
+  const ui = BL.ui;
+  let ARRIVE = 0;
+  function noteTarget(it, w) {
+    BL.search.target = it && it.sec >= 0 && /^module-/.test(it.route) ? { route: it.route, sec: it.sec, words: w || [], head: it.head || '' } : null;
+  }
+  function followTarget(seq0) {
+    const t = BL.search.target; if (!t) return;
+    const id = ++ARRIVE; let n = 0;
+    const tick = () => {
+      if (id !== ARRIVE || BL.search.target !== t) return;
+      const view = BL.$('view'), el = BL.navSeq > seq0 && view ? view.querySelector('#syl-sec-' + t.sec) : null;
+      if (el) { BL.search.target = null; markPassage(el, t); return; }
+      if (++n < 60) setTimeout(tick, 50); else BL.search.target = null;
+    };
+    setTimeout(tick, 0);
+  }
+  function wrapWords(root, ws) {
+    // a short word ("up", "dose") is underlined only as a whole word (or its plural), never inside a longer one ("upstream"); a longer
+    // word may be the start of one, since the search finds words from their first letters
+    const list = Array.from(new Set(ws.filter(w => w && w.length >= 2))).sort((a, b) => b.length - a.length).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (w.length <= 3 ? '(?=s?(?:[^a-z0-9µα-ω]|$))' : ''));
+    if (!root || !list.length) return 0;
+    const re = new RegExp('(^|[^a-z0-9µα-ω])(' + list.join('|') + ')', 'gi');
+    const nodes = [];
+    const walk = el => { for (const c of Array.from(el.childNodes || [])) { if (c.nodeType === 3) { if (c.nodeValue) nodes.push(c); } else if (c.nodeType === 1 && !/^(MARK|SCRIPT|STYLE|BUTTON|SVG)$/i.test(c.nodeName)) walk(c); } };
+    walk(root);
+    let made = 0;
+    for (const nd of nodes) {
+      if (made >= 24) break;
+      const text = nd.nodeValue; re.lastIndex = 0;
+      let last = 0, m, frag = null;
+      while (made < 24 && (m = re.exec(text))) {
+        const at = m.index + m[1].length;
+        frag = frag || document.createDocumentFragment();
+        frag.appendChild(document.createTextNode(text.slice(last, at)));
+        frag.appendChild(h('mark', { class: 'search-mark', text: m[2] }));
+        last = at + m[2].length; made++;
+      }
+      if (frag) { frag.appendChild(document.createTextNode(text.slice(last))); nd.parentNode.replaceChild(frag, nd); }
+    }
+    return made;
+  }
+  function markPassage(el, t) {
+    for (const old of Array.from(document.querySelectorAll('.search-hit'))) old.classList.remove('search-hit');
+    el.classList.add('search-hit');
+    const head = el.querySelector('h3, h2'), name = (head && head.textContent) || t.head || 'this passage';
+    if (!el.querySelector('.search-hit-tag')) el.insertBefore(h('p', { class: 'search-hit-tag', text: 'Found by your search' }), el.firstChild);
+    wrapWords(el, t.words || []);
+    try { el.setAttribute('tabindex', '-1'); el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); } catch (e) { /* the mark is still there */ }
+    try { if (ui && ui.announce) ui.announce('Found by your search: ' + name); } catch (e) { /* a convenience */ }
+  }
+  // A question by its id (questions-<id>) and the practice modes that have no route of their own (questions-ten and the rest).
+  // quiz.js builds the menu and keeps its sessions private, so the menu is built and the button of the mode, or the "Try" button
+  // of the question found by its own words, is pressed. Where the question's topic is hidden by the pathway, the menu stays with
+  // the words typed in its search box.
+  const QMODE = { ten: 'go-ten', worked: 'go-wp', written: 'go-written', calc: 'go-calc', wrong: 'go-wrong', flagged: 'go-flagged', level: 'go-level' };
+  const bankById = id => { for (const q of arr(BL.BANK)) if (q && str(q.id) === id) return q; return null; };
+  if (BL.views.questions && !BL.views.questions.__byRow) {
+    const QV = BL.views.questions, orig = QV.enter;
+    QV.__byRow = true;
+    QV.enter = function (root, arg) {
+      const mode = arg && QMODE[arg] ? QMODE[arg] : '', q = !mode && arg ? bankById(arg) : null;
+      const r = orig.call(this, root, mode || q ? '' : arg);
+      try {
+        if (mode) { const b = root.querySelector('#' + mode); if (b) b.click(); }
+        else if (q) {
+          // the whole stem is typed (the quiz search wants every word), and the hit is the one whose line is the stem itself: two
+          // stems can share their first 60 characters, so a prefix of the line is not enough
+          const stem = plain(q.q).replace(/\s+/g, ' ').trim(), box = root.querySelector('#quiz-search');
+          if (box) {
+            box.value = stem;
+            box.dispatchEvent(new Event('input', { bubbles: true }));
+            const lines = Array.from(root.querySelectorAll('.quiz-hit')).map(el => ({ el: el, t: plain((el.querySelector('.small') || el).textContent).replace(/\s+/g, ' ').replace(/…$/, '').trim() })).filter(x => x.t && stem.indexOf(x.t) === 0);
+            const exact = lines.filter(x => x.t === stem), pick = exact.length ? exact[0] : lines.sort((a, b) => b.t.length - a.t.length)[0];
+            const go = pick && pick.el.querySelector('button');
+            if (go) go.click();
+          }
+        }
+      } catch (e) { console.error(e); }
+      return r;
+    };
+  }
+
+  // ================================================================ the palette
+  const PAL_SRC = [], PAL_ACT = [];
+  let palPreview = null, palSayT = 0;
+  const PAL = { m: null, input: null, list: null, count: null, say: null, chips: null, pane: null, items: [], shown: [], groups: [], active: 0, opener: null, scope: 'all' };
+  const metaOf = id => { try { return BL.meta ? BL.meta(id) : null; } catch (e) { return null; } };
+  const splitRoute = r => { const m = /^([a-z]+)(?:-([a-z0-9-]+))?$/.exec(str(r)); return m ? { name: m[1], arg: m[2] || '' } : null; };
+  const secTitle = id => { const m = metaOf(id); if (m && m.title) return m.title; const s = BL.sections(null, true).find(x => x.id === id); return s ? s.title : ''; };
+  const hasView = id => !!(BL.views && BL.views[id]);
+  const kindWord = id => { const m = metaOf(id), k = m && m.kind; return k === 'simulator' ? 'Lab' : k === 'reference' ? 'Reference' : k === 'reading' ? 'Reading' : k === 'planner' ? 'Planner' : k === 'assessment' ? 'Assessment' : 'Section'; };
+  const ago = t => { const d = Math.floor((Date.now() - t) / 86400000); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 14 ? d + ' days ago' : d < 60 ? Math.round(d / 7) + ' weeks ago' : 'a while ago'; };
+  const total = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  const iconOk = n => !!(ui.ICONS && ui.ICONS.indexOf(n) >= 0);
+  // what a route opens, for the empty state: { kind, title, sub, glyph, icon }
+  function routeInfo(route) {
+    const r = splitRoute(route); if (!r) return null;
+    const find = list => arr(list).find(y => y && y.id === r.arg) || null;
+    if (r.name === 'module' && r.arg) { const m = find(BL.MODULES); return m ? { kind: 'Lesson', title: str(m.title) || m.id, sub: 'Lesson', icon: 'book' } : null; }
+    if (r.name === 'tutorial' && r.arg) { const t = find(BL.TUTORIALS); return t ? { kind: 'Tutorial', title: str(t.title) || t.id, sub: 'Tutorial', icon: 'flask' } : null; }
+    if (r.name === 'assignment' && r.arg) { const a = find(BL.ASSIGNMENTS); return a ? { kind: 'Assignment', title: str(a.title), sub: 'Assignment', icon: 'clipboard' } : null; }
+    if (r.name === 'challenge' && r.arg) { const c = find(BL.G && BL.G.LEVELS); return c ? { kind: 'Challenge', title: str(c.title), sub: 'Challenge', icon: 'target' } : null; }
+    if (r.name === 'labs') return { kind: 'Section', title: 'All labs', sub: 'Every lab and set-up', icon: 'labs' };
+    if (!hasView(r.name) || r.name === 'lost') return null;
+    const sec = secTitle(r.name);
+    if (r.arg) { const p = find(BL.PRESETS && BL.PRESETS[r.name]); if (p) return { kind: 'Set-up', title: str(p.title || p.id), sub: 'Set-up · ' + (sec || r.name), glyph: r.name, icon: 'settings' }; }
+    if (!sec) return null;
+    const ms = metaOf(r.name);
+    return { kind: 'Section', title: sec, sub: kindWord(r.name) + (ms && ms.setups ? ' · ' + total(ms.setups, 'set-up', 'set-ups') : ''), glyph: r.name, icon: 'labs' };
+  }
+  // ---- scoring of the rows that do not come from the engine (sources and actions): every word must match, in the title, the words or the sub
+  const qWords = qt => { let t = words(qt); if (t.some(w => !STOP.has(w))) t = t.filter(w => !STOP.has(w)); return t; };
+  function scoreRow(r, qw) {
+    if (!qw.length) return 1;
+    r._T = r._T || field(r.title); r._K = r._K || field(r.words || ''); r._S = r._S || field(r.sub || '');
+    let sum = 0, strong = true;
+    for (const w of qw) {
+      let best = 0, top = 0;
+      for (const a of variants(w)) for (const f of [[r._T, 100], [r._K, 80], [r._S, 25]]) { const v = tier(f[0], a); if (v) { best = Math.max(best, f[1] * TF[v]); if (f[1] > 25) top = Math.max(top, v); } }
+      if (!best) return 0;
+      if (top < 3) strong = false;
+      sum += best;
+    }
+    r.strong = strong;
+    const v = sum - Math.min(8, r.title.length / 15);
+    return r.use ? Math.max(0.5, v * 0.3) : v;   // an action that would change nothing now follows the others that match
+  }
+  const rowOf = o => Object.assign({ kind: 'Section', title: '', sub: '', route: '', icon: '', glyph: '', snippet: null, sec: -1, words: null }, o);
+  function actionRows() {
+    const out = [];
+    for (const a of PAL_ACT) {
+      let on = true, now = false;
+      try { on = !a.when || !!a.when(); } catch (e) { on = true; }
+      try { now = !!(a.use && a.use()); } catch (e) { now = false; }
+      if (on) out.push(rowOf({ kind: 'Action', title: a.label, sub: now ? 'In use now' : a.sub || '', route: 'action-' + a.id, run: a.run, keys: a.keys, words: a.words || '', icon: a.icon || 'bolt', id: a.id, use: now }));
+    }
+    return out;
+  }
+  function sourceRows() {
+    const out = [];
+    for (const fn of PAL_SRC) { try { for (const r of fn() || []) if (r && r.title && (r.route || r.run)) out.push(rowOf({ kind: r.kind || 'Section', title: str(r.title), sub: str(r.sub), route: str(r.route) || 'action-source', run: r.run, words: str(r.words), glyph: r.glyph || '', icon: r.icon || '', pv: r.preview || null })); } catch (e) { console.error(e); } }
+    return out;
+  }
+  const GROUP_OF = { Section: 'section', 'Set-up': 'setup', Page: 'page', Tutorial: 'tutorial', Lesson: 'lesson', 'Lesson text': 'lesson', Question: 'question', Mission: 'task', Challenge: 'task', Assignment: 'task', Action: 'action' };
+  const GROUP_LABEL = { section: 'Sections', setup: 'Set-ups', page: 'Pages', tutorial: 'Tutorials', lesson: 'Lessons', task: 'Missions and challenges', question: 'Questions', action: 'Actions' };
+  const GROUP_RANK = { section: 1, setup: 2, page: 3, tutorial: 4, lesson: 5, task: 6, question: 7, action: 8 };
+  const groupKey = kind => GROUP_OF[kind] || str(kind).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const groupLabel = (key, kind) => GROUP_LABEL[key] || (str(kind) + 's');
+  const KIND_WORD = { section: 'Section', setup: 'Set-up', tutorial: 'Tutorial', lesson: 'Lesson', text: 'Lesson', question: 'Question' };
+  const PER = { section: 5, setup: 6, tutorial: 4, lesson: 5, text: 8, question: 5 };
+  // one row for each lesson, however many of its passages match: the best of them leads and says how many more there are
+  function lessonRows(items, qw) {
+    const by = new Map(), order = [];
+    for (const it of items) {
+      let g = by.get(it.route);
+      if (!g) { g = { best: it, n: 0, text: null }; by.set(it.route, g); order.push(g); }
+      g.n++;
+      if (it.score > g.best.score) g.best = it;
+      if (it.snippet && (!g.text || it.score > g.text.score)) g.text = it;
+    }
+    const ix = load();
+    return order.map(g => {
+      const b = g.best, mod = ix.mods.find(m => 'module-' + m.id === b.route) || null, mt = mod ? str(mod.title) || mod.id : b.sub || b.title;
+      const parts = mod ? arr(mod.lesson) : [];
+      // the passage: the best hit's own section, or (for a hit on the module title) the section of the best text hit
+      let sec = typeof b.sec === 'number' ? b.sec : -1;
+      if (sec < 0 && g.text && typeof g.text.sec === 'number') sec = g.text.sec;
+      const head = sec >= 0 && Array.isArray(parts[sec]) ? str(parts[sec][0]) : '';
+      const more = g.n - 1, tx = g.text || b;
+      return rowOf({ kind: 'Lesson', title: sec >= 0 && head ? head : mt, route: b.route, sec: sec, head: head, icon: 'book', score: b.score, words: qw, snippet: tx.snippet || null, other: !!b.other,
+        sub: (sec >= 0 && head ? mt + ' · section ' + (sec + 1) : 'Lesson') + (more > 0 ? ' · ' + total(more, 'more match', 'more matches') : '') });
+    });
+  }
+  function engineGroups(qt, only) {
+    const res = { groups: [], corrected: [], lead: '' };
+    let r = null;
+    try { r = search(qt, { per: PER }); } catch (e) { console.error(e); return res; }
+    res.corrected = r.corrected || [];
+    const qw = words(qt).concat(res.corrected.map(c => c[1]));
+    const lessonItems = []; let lessonAt = -1;
+    for (const g of r.groups) {
+      if (only && only.indexOf(g.kind) < 0) continue;
+      if (g.kind === 'lesson' || g.kind === 'text') {
+        for (const it of g.items) lessonItems.push(it);
+        if (lessonAt < 0) { lessonAt = res.groups.length; res.groups.push({ key: 'lesson', kind: 'Lesson', rows: null, total: 0 }); }
+        res.groups[lessonAt].total += g.total; continue;
+      }
+      const rows = g.items.map(it => {
+        if (g.kind === 'section') return rowOf({ kind: 'Section', title: it.title, sub: it.sub, route: it.route, glyph: it.route, icon: 'labs', score: it.score, other: it.other });
+        if (g.kind === 'setup') return rowOf({ kind: 'Set-up', title: it.title, sub: it.sub, route: it.route, glyph: it.route.split('-')[0], icon: 'settings', score: it.score, other: it.other });
+        if (g.kind === 'tutorial') return rowOf({ kind: 'Tutorial', title: it.title, sub: it.sub, route: it.route, icon: 'flask', snippet: it.snippet, words: qw, score: it.score, other: it.other });
+        return rowOf({ kind: 'Question', title: it.title, sub: it.sub, route: it.qroute || it.route, icon: 'help', qid: it.qid, topic: it.topic, score: it.score, other: it.other });
+      });
+      res.groups.push({ key: groupKey(KIND_WORD[g.kind]), kind: KIND_WORD[g.kind], rows: rows, total: g.total });
+    }
+    if (lessonAt >= 0) res.groups[lessonAt].rows = lessonRows(lessonItems, qw).slice(0, PER.lesson);
+    res.lead = r.groups.length ? groupKey(KIND_WORD[r.groups[0].kind]) : '';
+    return res;
+  }
+  // the typed words, and the scope its first character picks: > actions, @ set-ups, # lessons, ? questions
+  const SCOPES = [['all', 'All', ''], ['actions', 'Actions', '>'], ['setups', 'Set-ups', '@'], ['lessons', 'Lessons', '#'], ['questions', 'Questions', '?']];
+  function scopeOf(v) {
+    const s = str(v), c = s.charAt(0), hit = SCOPES.find(x => x[2] && x[2] === c);
+    return hit ? { name: hit[0], rest: s.slice(1), ch: c } : { name: 'all', rest: s, ch: '' };
+  }
+  const SCOPE_KINDS = { setups: ['section', 'setup'], lessons: ['lesson', 'text', 'tutorial'], questions: ['question'] };
+  const SCOPE_GROUPS = { setups: ['section', 'setup'], lessons: ['lesson', 'tutorial'], questions: ['question'] };
+  function findGroups(sc, qt) {
+    const out = { groups: [], corrected: [], total: 0 }, qw = qWords(qt);
+    const only = SCOPE_KINDS[sc.name] || null, onlyG = SCOPE_GROUPS[sc.name] || null;
+    if (sc.name === 'all' || sc.name === 'actions') {
+      const a = actionRows().map(r => [scoreRow(r, qw), r]).filter(x => x[0] > 0).sort((x, y) => y[0] - x[0]);
+      if (a.length) out.groups.push({ key: 'action', kind: 'Action', rows: a.slice(0, sc.name === 'actions' ? 12 : 4).map(x => x[1]), total: a.length, lead: sc.name === 'actions' || (qw.length <= 3 && a[0][1].strong) });
+    }
+    if (sc.name === 'actions') { out.total = out.groups.reduce((n, g) => n + g.rows.length, 0); return out; }
+    let eg = { groups: [], corrected: [], lead: '' };
+    if (qw.length) eg = engineGroups(qt, only);
+    out.corrected = eg.corrected;
+    const byKey = {};
+    for (const g of eg.groups) { byKey[g.key] = g; out.groups.push(g); }
+    // rows from sources (pages, missions, challenges, assignments and whatever else is registered): their own groups, or a group of the engine
+    const sr = sourceRows().map(r => [scoreRow(r, qw), r]).filter(x => x[0] > 0 && (!onlyG || onlyG.indexOf(groupKey(x[1].kind)) >= 0)).sort((x, y) => y[0] - x[0]);
+    for (const x of sr) {
+      const k = groupKey(x[1].kind); let g = byKey[k];
+      if (!g) { g = byKey[k] = { key: k, kind: x[1].kind, rows: [], total: 0 }; out.groups.push(g); }
+      g.total++; if (g.rows.length < (k === 'task' ? 4 : 5)) g.rows.push(x[1]);
+    }
+    out.groups = out.groups.filter(g => g.rows && g.rows.length);
+    // the order: the actions first when the words name them outright; then by rank, except that the kind the engine put first (a phrase found whole in a title) keeps its lead
+    const rank = g => (g.lead ? 0 : g.key === eg.lead ? 0.5 : GROUP_RANK[g.key] || 9);
+    out.groups.sort((a, b) => rank(a) - rank(b));
+    out.total = out.groups.reduce((n, g) => n + g.rows.length, 0);
+    return out;
+  }
+  // ---- the empty state: Continue, Pinned and Recent; four starts for a newcomer
+  function dueRow() {
+    let n = 0; try { n = BL.quizDue ? BL.quizDue() : 0; } catch (e) { n = 0; }
+    return n > 0 && hasView('questions') ? rowOf({ kind: 'Action', title: 'Review the ' + total(n, 'question that is', 'questions that are') + ' due', sub: 'Questions · spaced review', route: 'questions-due', icon: 'repeat' }) : null;
+  }
+  function recentRows(skip) {
+    const out = [], seen = new Set(skip);
+    try { const cur = BL.route(); seen.add(cur.name + (cur.arg ? '-' + cur.arg : '')); } catch (e) { /* no current page */ }
+    seen.add('home'); seen.add('labs');
+    for (const v of BL.visits ? BL.visits() : []) {
+      if (out.length >= 4) break;
+      if (seen.has(v.r) || /^(lost$|questions-)/.test(v.r) || (v.d !== null && v.d !== undefined && v.d < 5000)) continue;
+      const i = routeInfo(v.r); if (!i) continue;
+      seen.add(v.r); out.push(rowOf({ kind: i.kind, title: i.title, sub: i.sub + ' · ' + ago(v.t), route: v.r, glyph: i.glyph || '', icon: i.icon }));
+    }
+    return out;
+  }
+  function startRows() {
+    const out = [], role = BL.role ? BL.role() : null;
+    let first = null;
+    try { first = BL.syllabus && BL.syllabus.flat ? BL.syllabus.flat(role || 'romp')[0] : null; } catch (e) { first = null; }
+    first = first || arr(BL.MODULES).find(x => x && BL.serves(x)) || arr(BL.MODULES)[0];
+    if (first && hasView('module')) {
+      const wc = arr(first.lesson).reduce((a, s) => a + plain(Array.isArray(s) ? s[1] : s).split(/\s+/).filter(Boolean).length, 0);
+      out.push(rowOf({ kind: 'Lesson', title: 'Read your first lesson: ' + (str(first.title) || first.id), sub: 'Lesson' + (wc ? ' · about ' + Math.max(1, Math.round(wc / 200)) + ' minutes' : ''), route: 'module-' + first.id, icon: 'book' }));
+    }
+    let feat = null; try { feat = BL.syllabus && BL.syllabus.featured ? BL.syllabus.featured(role || 'romp', 1)[0] : null; } catch (e) { feat = null; }
+    const fid = feat && (feat.id || feat);
+    if (fid && hasView(fid)) { const pr = arr(BL.PRESETS && BL.PRESETS[fid])[0]; out.push(rowOf({ kind: pr ? 'Set-up' : 'Section', title: 'Run your first lab: ' + secTitle(fid), sub: pr ? 'Set-up · ' + str(pr.title || pr.id) : kindWord(fid), route: fid + (pr && pr.id ? '-' + pr.id : ''), glyph: fid, icon: 'labs' })); }
+    if (hasView('questions')) out.push(rowOf({ kind: 'Action', title: 'Answer ten questions', sub: 'Quick ten · explained as you go', route: 'questions-ten', icon: 'bolt' }));
+    if (!role && hasView('role')) out.push(rowOf({ kind: 'Action', title: 'Choose your pathway', sub: 'It decides which lessons and labs come first', route: 'role', icon: 'compass' }));
+    else if (hasView('labs')) out.push(rowOf({ kind: 'Section', title: 'See every lab', sub: 'All labs · every set-up in one place', route: 'labs', icon: 'labs' }));
+    return out.slice(0, 4);
+  }
+  function emptyGroups() {
+    const groups = [], res = BL.resume ? BL.resume() : null;
+    const resRow = res ? (() => { const i = routeInfo(res.r) || { kind: 'Section', title: res.name, sub: '', icon: 'next' }; return rowOf({ kind: i.kind, title: res.name || i.title, sub: (i.sub ? i.sub + ' · ' : '') + ago(res.t), route: res.r, glyph: i.glyph || '', icon: i.icon || 'next' }); })() : null;
+    const due = dueRow(), pins = BL.pins ? BL.pins.list().filter(hasView) : [];
+    const cont = [resRow, due].filter(Boolean);
+    const pinned = pins.filter(id => !res || res.r !== id).slice(0, 4).map(id => { const m = metaOf(id); return rowOf({ kind: 'Section', title: secTitle(id), sub: kindWord(id) + (m && m.setups ? ' · ' + total(m.setups, 'set-up', 'set-ups') : ''), route: id, glyph: id, icon: 'labs' }); });
+    const recent = recentRows([res ? res.r : ''].concat(pinned.map(r => r.route)));   // each place once: Continue, then Pinned, then Recent
+    if (!cont.length && !pinned.length && !recent.length) groups.push({ key: 'start', kind: 'Start', label: 'Start here', rows: startRows() });
+    else {
+      if (cont.length) groups.push({ key: 'continue', kind: 'Continue', label: 'Continue', rows: cont });
+      if (pinned.length) groups.push({ key: 'pinned', kind: 'Pinned', label: 'Pinned', rows: pinned });
+      if (recent.length) groups.push({ key: 'recent', kind: 'Recent', label: 'Recent', rows: recent });
+    }
+    return groups;
+  }
+  // ---- drawing
+  function markText(text, qw) {
+    text = str(text);
+    if (!qw || !qw.length) return [text];
+    const lo = lower(text), spans = [];
+    for (const w0 of qw) for (const w of variants(w0)) { const p = atWord(lo, w); if (p >= 0) { spans.push([p, p + w.length]); break; } }
+    if (!spans.length) return [text];
+    spans.sort((a, b) => a[0] - b[0]);
+    const merged = []; for (const s of spans) { const l = merged[merged.length - 1]; if (l && s[0] <= l[1]) l[1] = Math.max(l[1], s[1]); else merged.push(s.slice()); }
+    const out = []; let at = 0;
+    for (const s of merged) { if (s[0] > at) out.push(text.slice(at, s[0])); out.push(h('mark', { text: text.slice(s[0], s[1]) })); at = s[1]; }
+    if (at < text.length) out.push(text.slice(at));
+    return out;
+  }
+  function visual(row) {
+    if (row.glyph && BL.litWindow && metaOf(row.glyph)) return h('span', { class: 'cmdk-ic is-lit', 'aria-hidden': 'true' }, BL.litWindow(row.glyph, { size: 36 }));
+    return h('span', { class: 'cmdk-ic', 'aria-hidden': 'true' }, ui.icon(iconOk(row.icon) ? row.icon : 'search', { size: 20 }));
+  }
+  // the count is said once for each settled query (after a short wait), through the one live region of the dialog
+  function say(text) {
+    clearTimeout(palSayT);
+    if (!PAL.say) return;
+    if (!text) { PAL.say.textContent = ''; return; }
+    palSayT = setTimeout(() => { if (PAL.say) PAL.say.textContent = text; }, 350);
+  }
+  function render() {
+    const sc = scopeOf(PAL.input.value), qt = sc.rest.trim(), qw = qWords(qt);
+    PAL.scope = sc.name;
+    let groups, note = '', nres = 0;
+    if (!qt && sc.name === 'all') groups = emptyGroups();
+    else if (!qt && sc.name !== 'actions') groups = [];
+    else {
+      const f = findGroups(sc, qt);
+      groups = f.groups.map(g => ({ key: g.key, kind: g.kind, label: groupLabel(g.key, g.kind), rows: g.rows, total: g.total }));
+      if (f.corrected.length) note = 'Showing results for ' + f.corrected.map(c => '“' + c[1] + '”').join(', ') + ' (you typed ' + f.corrected.map(c => '“' + c[0] + '”').join(', ') + ').';
+      nres = f.groups.reduce((n, g) => n + Math.max(g.total || 0, g.rows.length), 0);
+    }
+    PAL.groups = groups;
+    PAL.shown = []; for (const g of groups) for (const r of g.rows) PAL.shown.push(r);
+    PAL.active = Math.min(PAL.active, Math.max(0, PAL.shown.length - 1));
+    BL.clear(PAL.list);
+    if (note) PAL.list.appendChild(h('li', { class: 'cmdk-note', role: 'presentation', text: note }));
+    if (!PAL.shown.length) {
+      PAL.list.appendChild(h('li', { class: 'cmdk-empty', role: 'presentation', text: qt ? 'Nothing matches “' + qt + '”. Try fewer words or another spelling.' : sc.name === 'setups' ? 'Type the name of a lab or a set-up. For example: water tank, 6 MV depth dose.' : sc.name === 'lessons' ? 'Type a topic to find lessons and tutorials. For example: inverse square.' : sc.name === 'questions' ? 'Type words from a question. For example: gamma index.' : 'Type to search sections, set-ups, tutorials, lessons and questions.' }));
+    }
+    let i = 0, gi = 0;
+    for (const g of groups) {
+      // the group's name is read with its first row (aria-describedby), so a listener hears Continue, Pinned, Recent or Actions
+      const hid = 'cmdk-h-' + gi++;
+      PAL.list.appendChild(h('li', { class: 'cmdk-h', role: 'presentation' }, h('span', { id: hid, text: g.label }), h('span', { class: 'num', text: qt && g.total > g.rows.length ? g.rows.length + ' of ' + g.total : String(g.rows.length) })));
+      let firstRow = true;
+      for (const it of g.rows) { const o = optionOf(it, i, qw); if (firstRow) { o.setAttribute('aria-describedby', hid); firstRow = false; } PAL.list.appendChild(o); i++; }
+    }
+    PAL.input.setAttribute('aria-expanded', String(PAL.shown.length > 0));
+    paintChips();
+    palMark(true);
+    const n = PAL.shown.length;
+    if (qt || sc.name === 'actions') {
+      // the rows shown, and how many matches there are in all when each group shows only its best
+      PAL.count.textContent = nres > n ? n + ' shown of ' + nres + ' matches' : n + (n === 1 ? ' result' : ' results');
+      say(PAL.count.textContent + (note ? '. ' + note : ''));
+    } else {
+      PAL.count.textContent = PAL.groups[0] && PAL.groups[0].key === 'start' ? 'Four ways to start' : total(n, 'place', 'places');
+      say('');
+    }
+  }
+  function optionOf(it, i, qw) {
+    const sn = it.snippet;
+    const li = h('li', { role: 'option', id: 'cmdk-opt-' + i, class: 'cmdk-opt', 'aria-selected': String(i === PAL.active), 'data-route': it.route, 'data-kind': it.kind },
+      visual(it),
+      h('span', { class: 'cmdk-main' }, h('span', { class: 'cmdk-title' }, markText(it.title, it.kind === 'Question' ? [] : qw)), it.sub ? h('span', { class: 'cmdk-sub', text: it.sub }) : null,
+        sn ? h('span', { class: 'cmdk-snip' }, sn[0], sn[1] ? h('mark', { text: sn[1] }) : null, sn[2]) : null),
+      h('span', { class: 'cmdk-end' }, it.keys && it.kind === 'Action' ? h('kbd', { class: 'cmdk-keycap', text: str(it.keys) }) : null, h('span', { class: 'cmdk-kind', text: it.kind }),
+        h('span', { class: 'cmdk-open', 'aria-hidden': 'true', text: it.kind === 'Action' || typeof it.run === 'function' ? 'Run ⏎' : 'Open ⏎' })));
+    li.addEventListener('pointermove', () => { if (PAL.active !== i) { PAL.active = i; palMark(true); } });
+    li.addEventListener('click', () => go(i));
+    return li;
+  }
+  function palMark(still) {
+    for (const li of PAL.list.children) {
+      if (li.getAttribute('role') !== 'option') continue;
+      const i = +String(li.id || '').replace('cmdk-opt-', '');
+      li.setAttribute('aria-selected', String(i === PAL.active));
+      if (i === PAL.active && !still) { try { li.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ } }
+    }
+    if (PAL.shown.length) PAL.input.setAttribute('aria-activedescendant', 'cmdk-opt-' + PAL.active); else PAL.input.removeAttribute('aria-activedescendant');
+    const row = PAL.shown[PAL.active] || null;
+    paintPane(row);
+    if (palPreview) { try { palPreview(row); } catch (e) { console.error(e); } }
+  }
+  function go(i) {
+    const it = PAL.shown[i]; if (!it) return;
+    const typed = PAL.input.value, w = it.words && it.words.length && typeof it.words !== 'string' ? it.words : qWords(scopeOf(typed).rest);
+    if (typeof it.run === 'function') { PAL.m.close('go'); try { it.run(it); } catch (e) { console.error(e); } return; }
+    if (!/^action-/.test(it.route)) {
+      const old = BL.store.get('cmdkRecent', []);
+      BL.store.set('cmdkRecent', [{ r: it.route, k: it.kind, t: it.title.length > 90 ? it.title.slice(0, 90) + '…' : it.title, s: it.sub || '' }].concat((Array.isArray(old) ? old : []).filter(x => x && x.r !== it.route && !/^action-/.test(String(x.r)))).slice(0, 8));
+    }
+    PAL.m.close('go');
+    noteTarget(it, w);
+    const seq0 = BL.navSeq;
+    BL.go(it.route);
+    followTarget(seq0);
+  }
+  // ---- scope chips: the first character of the box is the scope; a chip writes or removes it
+  function setScope(name) {
+    const sc = scopeOf(PAL.input.value), hit = SCOPES.find(x => x[0] === name) || SCOPES[0];
+    PAL.input.value = hit[2] + sc.rest; PAL.active = 0; render();
+    try { PAL.input.focus(); } catch (e) { /* the chip keeps it */ }
+  }
+  function paintChips() {
+    if (!PAL.chips) return;
+    for (const b of PAL.chips.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.getAttribute('data-scope') === PAL.scope));
+  }
+  // ---- the preview pane (the medium tier and up): what the row in focus opens
+  const paneOn = () => { try { return ui.tier() !== 'compact'; } catch (e) { return false; } };
+  function previewOf(row) {
+    if (!row) return null;
+    if (row.pv) return row.pv;
+    const r = splitRoute(row.route), m = r ? metaOf(r.name) : null;
+    if (row.kind === 'Section' && m) return { glyph: r.name, eyebrow: kindWord(r.name), title: row.title, body: m.blurb, facts: [m.setups ? total(m.setups, 'set-up', 'set-ups') : '', m.missions ? total(m.missions, 'mission', 'missions') : '', m.has3d ? '3D view' : ''].filter(Boolean) };
+    if (row.kind === 'Set-up' && r) { const p = arr(BL.PRESETS && BL.PRESETS[r.name]).find(x => x && x.id === r.arg); return { glyph: r.name, eyebrow: 'Set-up', title: row.title, body: plain(p && p.blurb) || ('Opens ' + (secTitle(r.name) || r.name) + ' with this set-up loaded.'), facts: [secTitle(r.name)].filter(Boolean) }; }
+    if (row.kind === 'Lesson' && r) {
+      const mod = arr(BL.MODULES).find(x => x && x.id === r.arg), sn = row.snippet ? row.snippet.join('') : '';
+      return { icon: 'book', eyebrow: 'Lesson', title: row.title, body: sn || plain(mod && mod.blurb), facts: [row.sec >= 0 ? 'Opens at this passage' : '', mod ? total(arr(mod.lesson).length, 'section', 'sections') : ''].filter(Boolean) };
+    }
+    if (row.kind === 'Question') { const q = bankById(row.qid || ''); return { icon: 'help', eyebrow: 'Question', title: q ? plain(q.q) : row.title, body: '', facts: [row.sub, 'Opens this question'].filter(Boolean) }; }
+    if (row.kind === 'Tutorial' && r) { const t = arr(BL.TUTORIALS).find(x => x && x.id === r.arg); return { icon: 'flask', eyebrow: 'Tutorial', title: row.title, body: plain(t && t.summary), facts: [t && t.minutes ? t.minutes + ' minutes' : '', t ? total(arr(t.steps).length, 'step', 'steps') : ''].filter(Boolean) }; }
+    return { icon: row.icon || 'bolt', eyebrow: row.kind, title: row.title, body: row.sub, facts: [] };
+  }
+  function paintPane(row) {
+    const p = PAL.pane; if (!p) return;
+    const on = paneOn(); p.hidden = !on;
+    if (PAL.m) PAL.m.el.classList.toggle('has-preview', on);
+    if (!on) return;
+    BL.clear(p);
+    const pv = previewOf(row);
+    if (!pv) { p.appendChild(h('p', { class: 'cmdk-pv-none', text: 'Nothing selected' })); return; }
+    p.appendChild(pv.glyph && BL.litWindow && metaOf(pv.glyph) ? h('span', { class: 'cmdk-pv-ic is-lit' }, BL.litWindow(pv.glyph, { size: 148 })) : h('span', { class: 'cmdk-pv-ic' }, ui.icon(iconOk(pv.icon) ? pv.icon : 'search', { size: 32 })));
+    p.appendChild(h('p', { class: 'cmdk-pv-eye', text: pv.eyebrow || '' }));
+    p.appendChild(h('p', { class: 'cmdk-pv-title', text: pv.title || '' }));
+    if (pv.body) p.appendChild(h('p', { class: 'cmdk-pv-body', text: pv.body.length > 420 ? pv.body.slice(0, 420) + '…' : pv.body }));
+    if (pv.facts && pv.facts.length) p.appendChild(h('p', { class: 'cmdk-pv-facts', text: pv.facts.join(' · ') }));
+  }
+  // ---- the palette object
+  // the box's hint: the whole list of what it finds; shorter on a phone, and just "Search" at 125 % text and above
+  function hint() {
+    let big = false, small = false;
+    try { big = parseFloat(document.documentElement.getAttribute('data-text')) >= 125; } catch (e) { big = false; }
+    try { small = ui.tier() === 'compact' || window.innerWidth < 560; } catch (e) { small = false; }
+    return big ? 'Search' : small ? 'Search or jump to' : 'Search labs, set-ups, lessons, questions and actions';
+  }
+  function build() {
+    const mac = /Mac|iPhone|iPad/.test(String(navigator.platform || navigator.userAgent || '')), K = mac ? '⌘ K' : 'Ctrl K';
+    PAL.input = h('input', { class: 'cmdk-input', id: 'cmdk-input', type: 'text', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'cmdk-list', 'aria-haspopup': 'listbox', 'aria-autocomplete': 'list', autocomplete: 'off', spellcheck: 'false', placeholder: 'Search labs, set-ups, lessons, questions and actions', 'aria-label': 'Search Beamline Lab' });
+    PAL.list = h('ul', { class: 'cmdk-list', id: 'cmdk-list', role: 'listbox', 'aria-label': 'Results' });
+    PAL.count = h('span', { class: 'cmdk-count' });
+    PAL.say = h('span', { class: 'sr', id: 'cmdk-say', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
+    PAL.chips = h('div', { class: 'cmdk-scope', role: 'group', 'aria-label': 'Search in' }, SCOPES.map(s => {
+      const b = h('button', { type: 'button', class: 'cmdk-chip', id: 'cmdk-scope-' + s[0], 'data-scope': s[0], 'aria-pressed': String(s[0] === 'all') }, h('span', { text: s[1] }), s[2] ? h('kbd', { 'aria-hidden': 'true', text: s[2] }) : null);
+      b.addEventListener('click', () => setScope(s[0]));
+      return b;
+    }));
+    PAL.pane = h('aside', { class: 'cmdk-preview', id: 'cmdk-preview', 'aria-label': 'Preview', hidden: true });
+    PAL.input.addEventListener('input', () => { PAL.active = 0; render(); });
+    PAL.input.addEventListener('keydown', ev => {
+      const n = PAL.shown.length;
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); if (n) { PAL.active = (PAL.active + 1) % n; palMark(); } }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); if (n) { PAL.active = (PAL.active - 1 + n) % n; palMark(); } }
+      else if (ev.key === 'PageDown' || ev.key === 'PageUp') {
+        ev.preventDefault();
+        if (n) {
+          const starts = []; let k = 0; for (const g of PAL.groups) { starts.push(k); k += g.rows.length; }
+          let gi = 0; for (let j = 0; j < starts.length; j++) if (PAL.active >= starts[j]) gi = j;
+          gi = ev.key === 'PageDown' ? (gi + 1) % starts.length : (gi - 1 + starts.length) % starts.length;
+          PAL.active = starts[gi]; palMark();
+        }
+      }
+      else if (ev.key === 'Enter') { ev.preventDefault(); go(PAL.active); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); PAL.m.close('escape'); }
+      else if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && String(ev.key).toLowerCase() === 'k') { ev.preventDefault(); PAL.m.close('escape'); }
+    });
+    const keys = [['↑ ↓', 'move'], ['Enter', 'open'], ['Esc', 'close'], [K, 'open or close'], ['/', 'open'], ['?', 'all shortcuts']];
+    const foot = h('div', { class: 'cmdk-foot' }, h('ul', { class: 'cmdk-keys', 'aria-label': 'Keyboard shortcuts' }, keys.map(k => h('li', null, h('kbd', { text: k[0] }), ' ' + k[1]))), PAL.count, PAL.say);
+    const body = h('div', { class: 'cmdk' }, h('div', { class: 'cmdk-search' }, ui.icon('search'), PAL.input, h('kbd', { class: 'cmdk-esc', 'aria-hidden': 'true', text: 'Esc' })), PAL.chips, h('div', { class: 'cmdk-body' }, PAL.list, PAL.pane), foot);
+    PAL.m = ui.modal({ id: 'cmdk', title: 'Search', onClose: why => { const o = PAL.opener; PAL.opener = null; if (why !== 'go' && o && o !== document.body && o.isConnected !== false && document.activeElement !== o) { try { o.focus(); } catch (e) { /* ignore */ } } }, body: body });
+    PAL.m.el.classList.add('cmdk-dialog');
+    PAL.m.el.setAttribute('role', 'dialog'); PAL.m.el.setAttribute('aria-modal', 'true'); PAL.m.el.setAttribute('aria-label', 'Search Beamline Lab'); PAL.m.el.removeAttribute('aria-labelledby');
+    try { ui.onTier(() => { if (PAL.m && PAL.m.isOpen) paintPane(PAL.shown[PAL.active] || null); }); } catch (e) { /* the pane follows the next move */ }
+  }
+  const palette = {
+    open(q) {
+      if (!PAL.m) build();
+      if (!PAL.m.isOpen) PAL.opener = document.activeElement;
+      PAL.active = 0; PAL.input.value = q || ''; PAL.input.setAttribute('placeholder', hint());
+      PAL.m.open(); render();
+      try { PAL.input.focus(); } catch (e) { /* ignore */ }
+      return PAL;
+    },
+    close() { if (PAL.m) PAL.m.close('api'); },
+    isOpen() { return !!(PAL.m && PAL.m.isOpen); },
+    // addSource(fn): fn() gives rows { kind, title, sub, route | run, words, glyph, icon, preview }; returns remove()
+    addSource(fn) { if (typeof fn !== 'function') return null; PAL_SRC.push(fn); return () => { const i = PAL_SRC.indexOf(fn); if (i >= 0) PAL_SRC.splice(i, 1); }; },
+    // addAction({ id, label, keys, sub, words, icon, when, use, run }): a row that runs; words are what else it is called; when() says
+    // whether it is offered; use() says it would change nothing now (the row says so and sorts after the others that match)
+    addAction(a) {
+      if (!a || !a.id || typeof a.run !== 'function') return null;
+      const id = String(a.id).toLowerCase().replace(/_/g, '-').replace(/[^a-z0-9-]/g, '-');
+      if (PAL_ACT.some(x => x.id === id)) return null;
+      const A = { id: id, label: a.label || a.id, keys: a.keys || '', sub: a.sub || '', words: a.words || '', icon: a.icon || 'bolt', when: a.when, use: a.use, run: a.run };
+      PAL_ACT.push(A); return () => { const i = PAL_ACT.indexOf(A); if (i >= 0) PAL_ACT.splice(i, 1); };
+    },
+    setPreview(fn) { palPreview = typeof fn === 'function' ? fn : null; },
+    state: PAL,
+  };
+  // Whatever was registered with the palette that ui.js made, before this file loaded, is taken over when that palette lets the lists
+  // be read (ui.palette.sources() and ui.palette.actions(); see the report's needs). A registration made after this point lands here.
+  if (ui) {
+    const prev = ui.palette;
+    ui.palette = palette;
+    try {
+      if (prev && prev !== palette) {
+        if (typeof prev.sources === 'function') for (const fn of prev.sources()) palette.addSource(fn);
+        if (typeof prev.actions === 'function') for (const a of prev.actions()) palette.addAction(a);
+      }
+    } catch (e) { console.error(e); }
+  }
+  // ---- what the program offers as actions
+  const themeNow = () => { try { return BL.store.get('theme', 'auto'); } catch (e) { return 'auto'; } };
+  function setTheme(want) {
+    const b = BL.$('top-theme');
+    if (b) { for (let i = 0; i < 3 && themeNow() !== want; i++) b.click(); return; }
+    BL.store.set('theme', want); const root = document.documentElement;
+    if (want === 'light' || want === 'dark') root.setAttribute('data-theme', want); else root.removeAttribute('data-theme');
+  }
+  if (ui && ui.palette) {
+    const A = a => ui.palette.addAction(a);
+    A({ id: 'pal-theme-dark', label: 'Use the dark theme', sub: 'Dark mode', words: 'theme dark mode night appearance colour scheme', icon: 'moon', use: () => themeNow() === 'dark', run: () => setTheme('dark') });
+    A({ id: 'pal-theme-light', label: 'Use the light theme', sub: 'Light mode', words: 'theme light mode day appearance colour scheme', icon: 'sun', use: () => themeNow() === 'light', run: () => setTheme('light') });
+    A({ id: 'pal-theme-auto', label: 'Follow the system theme', sub: 'Dark or light as your device is set', words: 'theme system automatic mode appearance colour scheme', icon: 'contrast', use: () => themeNow() === 'auto', run: () => setTheme('auto') });
+    A({ id: 'pal-display', label: 'Open display and access', sub: 'Theme, text size, contrast, motion', words: 'display access accessibility text size contrast motion settings spacing', icon: 'display', when: () => typeof ui.display === 'function', run: () => ui.display(BL.$('top-display')) });
+    A({ id: 'pal-motion', label: 'Pause or resume motion', sub: 'Stops animation on this page', words: 'motion pause animation reduce stop', icon: 'pause', run: () => ui.setMotionPaused(!BL.store.get('motionPaused', false)) });
+    A({ id: 'pal-shortcuts', label: 'Keyboard shortcuts', sub: 'Every key, by page', keys: '?', words: 'shortcuts keys keyboard hotkeys help', icon: 'keyboard', when: () => !!(ui.keys && ui.keys.open), run: () => ui.keys.open() });
+    A({ id: 'pal-tour', label: 'Take the tour', sub: 'A short walk through the program', words: 'tour help welcome introduction walkthrough first run guide', icon: 'help', when: () => !!(ui.tour && ui.tour.start), run: () => ui.tour.start() });
+    A({ id: 'pal-export', label: 'Export your progress file', sub: 'Save, move or hand in what you have done', words: 'export progress file save backup download restore import', icon: 'download', when: () => hasView('about'), run: () => BL.go('about-progress') });
+    A({ id: 'pal-pathway', label: 'Change your pathway', sub: 'ROMP, DIMP or health physics', words: 'pathway role romp dimp health physics change choose', icon: 'compass', when: () => hasView('role'), run: () => BL.go('role') });
+    A({ id: 'pal-quick-ten', label: 'Start a quick ten', sub: 'Ten questions from your pathway', words: 'quick ten questions practice test', icon: 'bolt', when: () => hasView('questions'), run: () => BL.go('questions-ten') });
+    A({ id: 'pal-due', label: 'Review the questions that are due', sub: 'Spaced review of what you missed', words: 'due review questions spaced repetition', icon: 'repeat', when: () => hasView('questions') && (BL.quizDue ? BL.quizDue() > 0 : false), run: () => BL.go('questions-due') });
+    A({ id: 'pal-continue', label: 'Continue where you left off', sub: 'Back to your last place', words: 'continue resume last carry on', icon: 'next', when: () => !!(BL.resume && BL.resume()), run: () => { const r = BL.resume(); if (r) BL.go(r.r); } });
+    A({ id: 'pal-labs', label: 'Open All labs', sub: 'Every lab and set-up in one view', words: 'labs map all laboratory simulators', icon: 'labs', when: () => hasView('labs'), run: () => BL.go('labs') });
+    A({ id: 'pal-pin', label: 'Pin or unpin this section', sub: 'Keeps it at the top of the sidebar', words: 'pin unpin favourite bookmark keep sidebar', icon: 'pin',
+      when: () => { try { const r = BL.route(); return !!(r && BL.pins && BL.sections(null, true).some(s => s.id === r.name)); } catch (e) { return false; } }, run: () => { const r = BL.route(); if (r && BL.pins) BL.pins.toggle(r.name); } });
+    // pages that have no row of their own among the sections: the About pages, the study plan's tabs, the practice modes
+    ui.palette.addSource(() => {
+      const out = [];
+      if (hasView('about')) for (const p of [['about', 'About this program', 'version licence credits what it is'], ['about-validation', 'Validation report', 'benchmarks checks published data accuracy'], ['about-limits', 'Model limits', 'limits what it is not disclaimer'], ['about-sources', 'Sources and licences', 'references licence credits data'], ['about-instructors', 'For instructors', 'teachers marking classes'], ['about-progress', 'Your progress file', 'export import save backup restore progress']]) out.push({ kind: 'Page', title: p[1], sub: 'About', route: p[0], words: p[2], icon: 'info' });
+      if (hasView('plan')) for (const p of [['plan-plan', 'Study plan: your plan', 'timeline items due'], ['plan-month', 'Study plan: month view', 'calendar month timetable'], ['plan-setup', 'Study plan: set up', 'exam dates targets items add'], ['plan-remind', 'Study plan: reminders', 'calendar ics reminders export dates phone'], ['plan-supervisor', 'Study plan: supervisor sheet', 'supervisor report print']]) out.push({ kind: 'Page', title: p[1], sub: 'Learn', route: p[0], words: p[2], icon: 'calendar' });
+      if (hasView('questions')) for (const p of [['questions-ten', 'Quick ten', 'ten questions quiz practice'], ['questions-rapid', 'Rapid fire', 'twenty quick questions streak quiz'], ['questions-due', 'Questions due for review', 'review spaced repetition due'], ['questions-worked', 'Worked problems', 'calculations exam problems'], ['questions-written', 'Written answers', 'short answer prompts essay'], ['questions-calc', 'Calculation drills', 'drills arithmetic numbers decay attenuation'], ['questions-wrong', 'Review your mistakes', 'wrong mistakes errors'], ['questions-flagged', 'Review flagged questions', 'flagged marked'], ['questions-dash', 'Questions dashboard', 'dashboard statistics accuracy progress']]) out.push({ kind: 'Page', title: p[1], sub: 'Questions · practice mode', route: p[0], words: p[2], icon: 'bolt' });
+      return out;
+    });
+    // missions, challenges and assignments
+    ui.palette.addSource(() => {
+      const out = [];
+      try { if (BL.missions) for (const m of BL.missions.list(null, true)) { const sid = str(m.section); out.push({ kind: 'Mission', title: str(m.title), sub: (secTitle(sid) || sid) + ' · mission, level ' + (m.level || 1), words: 'mission goal stars ' + plain(m.goal), glyph: sid, icon: 'flag', run: () => BL.missions.start(m.id) }); } } catch (e) { /* missions are optional */ }
+      try { if (hasView('challenge') && BL.G && BL.G.LEVELS) BL.G.LEVELS.forEach((L, i) => out.push({ kind: 'Challenge', title: str(L.title), sub: 'Challenge ' + (i + 1) + ' of ' + BL.G.LEVELS.length, route: 'challenge-' + L.id, words: 'challenge design budget stars ' + plain(L.brief), icon: 'target' })); } catch (e) { /* challenges are optional */ }
+      try { if (hasView('assignment')) for (const a of arr(BL.ASSIGNMENTS)) out.push({ kind: 'Assignment', title: str(a.title), sub: 'Assignment' + (a.time ? ' · ' + a.time : ''), route: 'assignment-' + a.id, words: 'assignment measure readings homework ' + plain(a.brief), icon: 'clipboard' }); } catch (e) { /* assignments are optional */ }
+      return out;
     });
   }
 })();

@@ -1,27 +1,123 @@
-/* ================================================================ the command palette ================================ */
-dialog.cmdk-dialog { width: min(640px, calc(100vw - 24px)); margin-top: 10vh; }
+/* ================================================================ the command palette (src/mods/search.js) ================================
+   A dialog over the page: the box, the scope chips, the rows in groups (a glyph or icon, a title, one line under it, the kind at the
+   end) and, from the medium tier up, the pane that shows what the row in focus opens. Tokens only. The box's focus ring is drawn
+   round the whole box (61-kit4.css names it; here it is moved out of the box, into the space round it). */
+dialog.cmdk-dialog { width: min(640px, calc(100vw - 24px)); max-height: none; margin: min(96px, 8vh) auto 0; background: var(--raised); overflow: hidden; }
+dialog.cmdk-dialog.has-preview { width: min(920px, calc(100vw - 24px)); }
+dialog.cmdk-dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
 dialog.cmdk-dialog .ui-modal-head { display: none; }
-dialog.cmdk-dialog .ui-modal-body { padding: 0; }
-.cmdk { display: flex; flex-direction: column; max-height: min(70vh, 640px); }
-.cmdk-search { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--line); color: var(--ink-3); }
-.cmdk-input { flex: 1; min-width: 0; height: 52px; border: 0; background: transparent; font-size: var(--t-l); color: var(--ink); outline: none; }
-.cmdk-list { list-style: none; margin: 0; padding: 6px; overflow: auto; }
-.cmdk-opt { display: grid; grid-template-columns: 92px minmax(0, 1fr) minmax(0, max-content); align-items: baseline; gap: 10px; padding: 8px 10px; border-radius: var(--r-s); cursor: pointer; line-height: var(--lh); }
-.cmdk-opt[aria-selected="true"] { background: var(--tint); box-shadow: inset 3px 0 0 var(--accent); }
-.cmdk-kind { font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
-.cmdk-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.cmdk-title { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
-.cmdk-sub { font-size: var(--t-s); color: var(--ink-3); max-width: 200px; text-align: right; overflow-wrap: anywhere; }
-.cmdk-snip { font-size: var(--t-s); color: var(--ink-2); line-height: var(--lh); overflow-wrap: anywhere; }
-.cmdk-snip mark { background: var(--tint); color: var(--ink); border-radius: 2px; padding: 0 1px; }
-.cmdk-opt.is-search .cmdk-title { color: var(--accent); }
-.cmdk-sep { height: 0; margin: 4px 8px; border-top: 1px solid var(--line); list-style: none; }
-.cmdk-head { padding: 6px 10px 2px; font-size: var(--t-xs); font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); list-style: none; }
-.cmdk-note { padding: 4px 10px 2px; font-size: var(--t-s); color: var(--ink-3); list-style: none; }
-.cmdk-empty { padding: 18px; text-align: center; color: var(--ink-3); list-style: none; }
-.cmdk-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 8px 16px; border-top: 1px solid var(--line); font-size: var(--t-xs); color: var(--ink-3); background: var(--surface-2); }
-.cmdk-keys { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; padding: 0; list-style: none; }
-.cmdk-keys kbd { font: inherit; font-size: var(--t-xs); padding: 0 5px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface); color: var(--ink-2); }
-@media (max-width: 560px) { .cmdk-opt { grid-template-columns: minmax(0, 1fr); gap: 0; } .cmdk-sub { max-width: none; text-align: left; } .cmdk-keys { display: none; } .cmdk-foot { justify-content: flex-end; } }
-@media (pointer: coarse) { .cmdk-keys { display: none; } }
+dialog.cmdk-dialog .ui-modal-body { padding: 0; overflow: visible; }
+dialog.cmdk-dialog .ui-modal-in { max-height: none; }
+.cmdk { display: flex; flex-direction: column; max-height: calc(100dvh - min(96px, 8vh) - var(--sp-4)); }
 
+/* the box */
+.cmdk-search { display: flex; align-items: center; gap: var(--sp-3); min-height: 56px; margin: var(--sp-2) var(--sp-2) 0; padding: 0 var(--sp-3); border: 1px solid var(--line-ctl); border-radius: var(--r); background: var(--well); color: var(--ink-3); }
+.cmdk-search .ui-icon { flex: none; }
+.cmdk-input { flex: 1; min-width: 0; min-height: 52px; border: 0; background: transparent; font: inherit; font-size: var(--t-l); color: var(--ink); outline: none; }
+.cmdk-input::placeholder { color: var(--ink-3); opacity: 1; }
+.cmdk-dialog .cmdk-search:focus-within { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-off); border-radius: var(--r); }
+.cmdk-dialog input.cmdk-input:focus-visible { outline: none; }
+
+/* the scope chips: the first character of the box says the same (> actions, @ set-ups, # lessons, ? questions) */
+.cmdk-scope { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); padding: var(--sp-2) var(--sp-3) var(--sp-1); }
+.cmdk-chip { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 32px; padding: 0 var(--sp-3); border: 1px solid var(--line-ctl); border-radius: var(--r-s); background: transparent; color: var(--ink-2); font: inherit; font-size: var(--t-s); cursor: pointer; }
+.cmdk-chip kbd { font-size: var(--t-xs); padding: 0 var(--sp-1); border-bottom-width: 1px; }
+.cmdk-chip:hover { background: var(--surface-2); color: var(--ink); }
+.cmdk-chip[aria-pressed="true"] { background: var(--tint); border-color: var(--accent); color: var(--ink); font-weight: var(--w-head); }
+.cmdk-chip:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-off); }
+
+/* the list and the pane */
+.cmdk-body { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; border-top: 1px solid var(--line); margin-top: var(--sp-1); }
+.has-preview .cmdk-body { grid-template-columns: minmax(0, 1fr) minmax(220px, 36%); }
+.cmdk-list { list-style: none; margin: 0; padding: 0 var(--sp-2) var(--sp-2); overflow: auto; max-height: min(560px, calc(100dvh - 300px)); min-height: 120px; overscroll-behavior: contain; }
+.cmdk-list > li { max-width: none; }   /* the 72ch base rule on li would stop a heading's count short of the row edge */
+.cmdk-h { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-3) var(--sp-1); font-family: var(--font-d); font-size: var(--t-xs); font-weight: var(--w-head); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-3); list-style: none; }
+.cmdk-h .num { font-family: var(--font-m); font-weight: var(--w-num); letter-spacing: 0; text-transform: none; }
+.cmdk-note { padding: var(--sp-2) var(--sp-3) 0; font-size: var(--t-s); color: var(--ink-2); list-style: none; }
+.cmdk-empty { padding: var(--sp-5) var(--sp-4); text-align: center; color: var(--ink-2); list-style: none; }
+
+/* a row */
+.cmdk-opt { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; column-gap: var(--sp-3); align-items: center; min-height: 48px; padding: var(--sp-1) var(--sp-3) var(--sp-1) var(--sp-2); border-radius: var(--r-s); cursor: pointer; line-height: var(--lh-head); }
+.cmdk-opt:hover { background: var(--surface-2); }
+.cmdk-opt[aria-selected="true"] { background: var(--here); box-shadow: inset 3px 0 0 var(--accent); }
+.cmdk-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-s); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+.cmdk-ic.is-lit { box-shadow: none; }
+.cmdk-ic .gl-lit { border-radius: var(--r-s); }
+.cmdk-main { min-width: 0; display: flex; flex-direction: column; gap: var(--sp-0); }
+.cmdk-title { color: var(--ink); font-weight: var(--w-head); overflow-wrap: anywhere; }
+.cmdk-title mark, .cmdk-snip mark { background: none; color: inherit; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.cmdk-sub { font-size: var(--t-xs); color: var(--ink-3); overflow-wrap: anywhere; }
+.cmdk-snip { font-size: var(--t-s); color: var(--ink-2); line-height: var(--lh); overflow-wrap: anywhere; }
+.cmdk-end { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); min-width: 4.5em; font-size: var(--t-xs); color: var(--ink-3); white-space: nowrap; }
+.cmdk-kind { font-weight: var(--w-body); }
+.cmdk-esc { flex: none; color: var(--ink-2); }
+.cmdk-keycap { font-size: var(--t-xs); }
+.cmdk-open { display: none; text-align: right; font-family: var(--font-m); }
+/* the row in focus says what Enter does, in the place of its kind (look book page 08) */
+.cmdk-opt[aria-selected="true"] .cmdk-open { display: inline; }
+.cmdk-opt[aria-selected="true"] .cmdk-kind { display: none; }
+.cmdk-opt[aria-selected="true"] .cmdk-sub, .cmdk-opt[aria-selected="true"] .cmdk-end { color: var(--ink-2); }
+
+/* the pane: what the row in focus opens (medium tier and up) */
+.cmdk-preview { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-4); border-left: 1px solid var(--line); background: var(--surface-2); overflow: auto; max-height: min(560px, calc(100dvh - 300px)); min-height: 120px; }
+.cmdk-preview[hidden] { display: none; }
+.cmdk-preview p { margin: 0; }
+.cmdk-pv-ic { display: grid; place-items: center; align-self: flex-start; width: 148px; max-width: 100%; height: 96px; border-radius: var(--r-s); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+.cmdk-pv-ic.is-lit { height: auto; box-shadow: none; }
+.cmdk-pv-eye { font-family: var(--font-d); font-size: var(--t-xs); font-weight: var(--w-head); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-3); }
+.cmdk-pv-title { font-size: var(--t-l); font-weight: var(--w-head); line-height: var(--lh-head); overflow-wrap: anywhere; }
+.cmdk-pv-body { font-size: var(--t-s); color: var(--ink-2); line-height: var(--lh); overflow-wrap: anywhere; }
+.cmdk-pv-facts, .cmdk-pv-none { font-size: var(--t-xs); color: var(--ink-3); }
+
+/* the foot */
+.cmdk-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); min-height: 40px; padding: var(--sp-1) var(--sp-4); border-top: 1px solid var(--line); background: var(--surface-2); font-size: var(--t-xs); color: var(--ink-2); }
+.cmdk-keys { display: flex; flex-wrap: wrap; gap: var(--sp-0) var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.cmdk-keys kbd { font: inherit; font-size: var(--t-xs); padding: 0 var(--sp-1); border: 1px solid var(--line-2); border-radius: var(--r-xs); background: var(--surface); color: var(--ink-2); }
+.cmdk-count { font-family: var(--font-m); }
+
+/* a phone: the rows wrap, the kind stays at the end of the row, the key list and the Enter hint give way (nobody has Enter) */
+@media (max-width: 560px) {
+  dialog.cmdk-dialog { margin-top: var(--sp-2); }
+  .cmdk-opt { min-height: 56px; padding-top: var(--sp-2); padding-bottom: var(--sp-2); }
+  .cmdk-end { min-width: 0; }
+  .cmdk-keys, .cmdk-esc, .cmdk-opt .cmdk-open, .cmdk-opt[aria-selected="true"] .cmdk-open { display: none; }
+  .cmdk-opt[aria-selected="true"] .cmdk-kind { display: inline; }
+  .cmdk-chip { min-height: 44px; }
+  .cmdk-chip kbd { display: none; }
+}
+@media (pointer: coarse) { .cmdk-keys, .cmdk-esc, .cmdk-opt .cmdk-open, .cmdk-opt[aria-selected="true"] .cmdk-open { display: none; } .cmdk-opt[aria-selected="true"] .cmdk-kind { display: inline; } .cmdk-chip { min-height: 44px; } .cmdk-opt { min-height: 56px; } }
+
+/* a window that is short (400 % zoom on a laptop is 320 x 256): the dialog scrolls as one, with the box kept in sight; the chips and the key list
+   give way (the first characters > @ # ? still pick a scope) */
+@media (max-height: 480px) {
+  dialog.cmdk-dialog { margin-top: var(--sp-2); max-height: calc(100dvh - var(--sp-4)); overflow-y: auto; overflow-x: hidden; }
+  .cmdk { max-height: none; }
+  .cmdk-search { position: sticky; top: 0; z-index: 2; margin-top: 0; box-shadow: 0 0 0 var(--sp-2) var(--raised); }
+  .cmdk-scope, .cmdk-foot .cmdk-keys { display: none; }
+  .cmdk-body { overflow: visible; }
+  .cmdk-list, .cmdk-preview { max-height: none; min-height: 0; overflow: visible; }
+}
+
+/* the passage that a search row opened (src/mods/search.js marks it when the lesson has been drawn) */
+.search-hit { scroll-margin-top: calc(var(--top-h, 92px) + var(--sp-4)); background: var(--tint); box-shadow: inset 3px 0 0 var(--accent); border-radius: var(--r-s); padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4); }
+.search-hit:focus { outline: none; }
+.search-hit:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-off); }
+.search-hit-tag { margin: 0 0 var(--sp-1); font-size: var(--t-xs); font-weight: var(--w-head); color: var(--ink-2); }
+.search-mark { background: none; color: inherit; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+@media (forced-colors: active) {
+  dialog.cmdk-dialog { border: 1px solid CanvasText; }
+  .cmdk-chip { border-color: CanvasText; }
+  .cmdk-chip[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  .cmdk-chip[aria-pressed="true"] kbd { color: HighlightText; border-color: HighlightText; background: transparent; }
+  .cmdk-opt[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .cmdk-ic, .cmdk-pv-ic { box-shadow: none; border: 1px solid CanvasText; }
+  .cmdk-preview { border-left-color: CanvasText; background: Canvas; }
+  .search-hit { background: Canvas; border-left: 4px solid Highlight; box-shadow: none; }
+  /* a matched word keeps its own ground, so it never reads as text on the page's black; on the selected row it stays legible too */
+  .search-mark, .cmdk-title mark, .cmdk-snip mark { forced-color-adjust: none; background: Mark; color: MarkText; text-decoration: none; }
+  .cmdk-opt[aria-selected="true"], .cmdk-opt[aria-selected="true"] .cmdk-title, .cmdk-opt[aria-selected="true"] .cmdk-sub, .cmdk-opt[aria-selected="true"] .cmdk-snip, .cmdk-opt[aria-selected="true"] .cmdk-end, .cmdk-opt[aria-selected="true"] .cmdk-open, .cmdk-opt[aria-selected="true"] .cmdk-kind { forced-color-adjust: none; color: HighlightText; }
+  .cmdk-opt[aria-selected="true"] { background: Highlight; outline: none; }
+  .cmdk-opt[aria-selected="true"] .cmdk-ic { color: HighlightText; border-color: HighlightText; }
+  .search-hit-tag { color: CanvasText; }
+}

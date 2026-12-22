@@ -75,7 +75,8 @@ const rows = () => Array.from(U.palette.state.list.querySelectorAll('[role="opti
   const iv = S.search('inverse square', { per: 6 }), flat = iv.groups.reduce((a, g) => a.concat(g.items), []);
   const iT = flat.findIndex(i => i.route === 'module-dxshielding'), iP = flat.findIndex(i => i.route === 'tutorial-mlcinverse');
   ok(iT >= 0 && iT < 3 && iP > iT, '"inverse square" lists the lesson on the inverse square law within the first 3 (at ' + iT + '), above "Inverse planning trade-offs" (at ' + iP + ')');
-  ok(iv.groups[0].kind === 'lesson' && iv.groups.map(g => KIND_KEYS.indexOf(g.kind)).filter((x, i, a) => i > 0 && a[i - 1] > x).length <= 1, 'only the phrase-bearing kind moves up; the others keep their order: ' + iv.groups.map(g => g.kind).join(', '));
+  const rest = iv.groups.slice(2).map(g => KIND_KEYS.indexOf(g.kind));
+  ok(iv.groups[0].kind === 'section' && iv.groups[1].kind === 'lesson' && rest.every((x, i, a) => i === 0 || a[i - 1] < x), 'the section for the phrase leads, then the one kind that holds it whole; the others keep their order: ' + iv.groups.map(g => g.kind + (g.items[0].phrase ? '*' : '')).join(', '));
   ok(iv.groups[0].items[0].phrase === true, 'the first item carries the phrase flag');
   // the bonus for a phrase in a tutorial's steps: the same tutorial scores higher for the phrase typed whole than for the two words typed apart in reverse
   const fw = S.search('inverse square', { all: true }).groups.find(g => g.kind === 'tutorial').items.find(i => i.route === 'tutorial-kvinair');
@@ -99,7 +100,9 @@ const rows = () => Array.from(U.palette.state.list.querySelectorAll('[role="opti
 // ---- the palette
 {
   doc.activeElement && doc.activeElement.blur && doc.activeElement.blur();
-  app.visit('tank'); app.visit('qa');
+  app.visit('tank'); app.visit('qa'); app.visit('mu');
+  // Recent counts pages that stayed open at least 5 s: the log says so for the two before this one
+  BL.store.set('visits', [{ r: 'mu', t: Date.now(), d: null }, { r: 'qa', t: Date.now() - 2000, d: 60000 }, { r: 'tank', t: Date.now() - 4000, d: 60000 }]);
   const opener = app.$('#top-search'); opener.focus();
   const said = []; U.announce = t => said.push(t);
   app.fire('body', 'keydown', { key: 'k', ctrlKey: true });
@@ -107,9 +110,9 @@ const rows = () => Array.from(U.palette.state.list.querySelectorAll('[role="opti
   const dlg = app.$('#cmdk'), inp = app.$('#cmdk-input');
   ok(dlg.getAttribute('role') === 'dialog' && !!dlg.getAttribute('aria-label') && dlg.getAttribute('aria-modal') === 'true', 'the palette is a dialog with a name');
   ok(inp.getAttribute('role') === 'combobox' && inp.getAttribute('aria-controls') === 'cmdk-list' && inp.getAttribute('aria-autocomplete') === 'list' && app.$('#cmdk-list').getAttribute('role') === 'listbox', 'the box is a combobox over a listbox');
-  // empty box: the places visited
+  // empty box: Continue (the newest place that is not this page), then Recent (the places before it, latest first)
   const r0 = rows().map(x => x.getAttribute('data-route'));
-  ok(r0.indexOf('qa') === 0 && r0.indexOf('tank') === 1 && /Recent/.test(U.palette.state.list.textContent), 'an empty box lists the places visited, latest first: ' + r0.join(', '));
+  ok(r0.indexOf('qa') === 0 && r0.indexOf('tank') === 1 && r0.indexOf('mu') < 0 && /Continue/.test(U.palette.state.list.textContent) && /Recent/.test(U.palette.state.list.textContent), 'an empty box lists Continue and then the places visited, latest first: ' + r0.join(', '));
   ok(inp.getAttribute('aria-activedescendant') === 'cmdk-opt-0', 'the first row is active (aria-activedescendant)');
   // typing
   app.input('#cmdk-input', 'gamma index');
@@ -118,24 +121,24 @@ const rows = () => Array.from(U.palette.state.list.querySelectorAll('[role="opti
   const kinds = rs.map(x => x.getAttribute('data-kind')), order = ['Section', 'Set-up', 'Tutorial', 'Lesson', 'Lesson text', 'Question'];
   ok(kinds.every((k, i) => i === 0 || order.indexOf(kinds[i - 1]) <= order.indexOf(k)) && rs.length <= 30 && rs.every(x => x.querySelector('.cmdk-kind').textContent === x.getAttribute('data-kind')), 'every row shows its kind, rows are grouped by kind and capped (' + rs.length + ' rows: ' + Array.from(new Set(kinds)).join(', ') + ')');
   const withSnip = rs.filter(x => x.querySelector('.cmdk-snip'));
-  ok(withSnip.length > 0 && withSnip.every(x => ['Lesson text', 'Tutorial'].indexOf(x.getAttribute('data-kind')) >= 0) && withSnip.some(x => x.querySelector('mark')), 'text hits show a snippet with the match marked');
-  ok(/results?$/.test(app.$('.cmdk-count').textContent), 'the results count is shown: ' + app.$('.cmdk-count').textContent);
+  ok(withSnip.length > 0 && withSnip.every(x => ['Lesson', 'Lesson text', 'Tutorial'].indexOf(x.getAttribute('data-kind')) >= 0) && withSnip.some(x => x.querySelector('mark')), 'text hits show a snippet with the match marked');
+  ok(/\d+ results?$|\d+ shown of \d+ matches$/.test(app.$('.cmdk-count').textContent), 'the results count is shown (the rows shown, and how many matches there are when each group shows its best): ' + app.$('.cmdk-count').textContent);
   ok(/Ctrl K|⌘ K/.test(app.$('.cmdk-keys').textContent) && /Enter/.test(app.$('.cmdk-keys').textContent) && /Esc/.test(app.$('.cmdk-keys').textContent) && /\//.test(app.$('.cmdk-keys').textContent) && /\?/.test(app.$('.cmdk-keys').textContent) && /↑ ↓/.test(app.$('.cmdk-keys').textContent), 'the foot lists the keyboard shortcuts');
   await app.sleep(450);
   // one speaker: a status region inside the dialog (the page behind a modal dialog is hidden from assistive technology); the visible
   // count is not live and the palette does not also call BL.ui.announce
   const say = app.$('#cmdk-say');
   ok(!!say && say.getAttribute('role') === 'status' && dlg.contains(say) && !app.$('.cmdk-count').getAttribute('role') && !app.$('.cmdk-count').getAttribute('aria-live') && app.$$('#cmdk [role="status"], #cmdk [aria-live]').filter(e => !e.hasAttribute('data-announcer')).length === 1, 'the palette has exactly one live region of its own, inside the dialog (the page announcer may add its own inside an open dialog), and the visible count is not live');
-  ok(/^\d+ results?$/.test(say.textContent) && say.textContent === app.$('.cmdk-count').textContent && said.length === 0, 'the result count is spoken once, by that region, not through BL.ui.announce: "' + say.textContent + '" (' + said.length + ' announce calls)');
+  ok(/^\d+ results?$|^\d+ shown of \d+ matches$/.test(say.textContent) && say.textContent === app.$('.cmdk-count').textContent && said.length === 0, 'the result count is spoken once, by that region, not through BL.ui.announce: "' + say.textContent + '" (' + said.length + ' announce calls)');
   app.input('#cmdk-input', 'gama index'); await app.sleep(450);
   ok(/Showing results for “gamma”/.test(say.textContent) && /you typed “gama”/.test(say.textContent) && /Showing results for/.test(U.palette.state.list.textContent) && said.length === 0, 'the spelling note is spoken with the count: "' + say.textContent + '"');
   app.input('#cmdk-input', 'gamma index'); await app.sleep(450);
   // arrows, Enter, the recent list
   key('#cmdk-input', 'ArrowDown'); ok(app.$('#cmdk-opt-1').getAttribute('aria-selected') === 'true' && inp.getAttribute('aria-activedescendant') === 'cmdk-opt-1', 'ArrowDown moves the active row');
-  key('#cmdk-input', 'Tab'); ok(doc.activeElement === inp, 'Tab keeps the focus in the palette');
+  key('#cmdk-input', 'Tab'); ok(U.palette.isOpen() && app.$$('#cmdk .cmdk-chip').length === 5 && dlg.contains(app.$('#cmdk-scope-all')), 'Tab does not leave the palette: the box is followed by the scope chips, all inside the dialog (the real Tab walk is in tools/t_v4_palette.mjs)');
   app.input('#cmdk-input', 'water tank'); key('#cmdk-input', 'Enter');
   ok(!U.palette.isOpen() && app.window.location.hash === '#tank', 'Enter goes to the chosen result and closes the palette (' + app.window.location.hash + ')');
-  opener.focus(); app.fire('body', 'keydown', { key: 'k', ctrlKey: true });
+  app.visit('qa'); opener.focus(); app.fire('body', 'keydown', { key: 'k', ctrlKey: true });
   ok(rows()[0].getAttribute('data-route') === 'tank' && BL.store.get('cmdkRecent', []).length >= 1, 'what was opened from the palette comes first in the recents');
   key('#cmdk-input', 'Escape');
   ok(!U.palette.isOpen() && doc.activeElement === opener, 'Esc closes the palette and the focus returns to what opened it');
