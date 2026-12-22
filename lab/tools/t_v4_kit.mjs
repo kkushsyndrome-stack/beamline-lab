@@ -53,6 +53,11 @@ else {
       r1.after = { inv: i.getAttribute('aria-invalid'), hidden: m.hidden, said: said.filter(x => /takes a value/.test(x)).length }; BL.ui.announce = a0; return JSON.stringify(r1); })()`));
     ok(nb.v === '40.0' && nb.inv === 'true' && /from 0\.5 to 40(\.0)? cm/.test(nb.msg || '') && nb.shown && /tank-fx-msg/.test(nb.desc || '') && nb.said === 1, '999 in the field-size box: set to 40, the range message shows and is said once, aria-invalid', JSON.stringify(nb));
     ok(nb.after.inv === null && nb.after.hidden === true && nb.after.said === 1, 'an entry in range clears the message and aria-invalid', JSON.stringify(nb.after));
+    // the range message follows the value: the same value written back keeps it, another value set by code clears it
+    const rk = JSON.parse(await s.eval(`(async () => { const i = document.getElementById('tank-fx'), f = document.getElementById('tank-fx-field'), m = document.getElementById('tank-fx-msg'), st = () => ({ inv: i.getAttribute('aria-invalid'), hidden: m.hidden, v: i.value });
+      i.value = '999'; i.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(r => setTimeout(r, 50)); const a = st();
+      f.set(f.value); const b = st(); f.set(10); const c = st(); return JSON.stringify({ a, b, c }); })()`));
+    ok(rk.a.inv === 'true' && !rk.a.hidden && rk.b.inv === 'true' && !rk.b.hidden && rk.c.inv === null && rk.c.hidden && /^10/.test(rk.c.v), 'the range message stays when the page writes the same value back, and goes when code sets another value (aria-invalid too)', JSON.stringify(rk));
     // Ctrl Enter with a value typed but not entered: the box is committed (its change event) before the main button is pressed
     await s.eval(`(() => { const i = document.getElementById('tank-fx'); window.__ce = []; i.addEventListener('change', () => window.__ce.push('change ' + i.value), { once: true });
       document.addEventListener('click', ev => { const b = ev.target && ev.target.closest ? ev.target.closest('button') : null; if (b) window.__ce.push('click ' + b.id + ' ' + i.value); }, { capture: true, once: true });

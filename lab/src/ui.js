@@ -224,12 +224,15 @@
   // A text box for numbers: accepts decimal commas and a Unicode minus; arrow keys step (Shift: 10 steps; PageUp and
   // PageDown: 10 steps); Escape puts back the last good value. commit(v) receives a finite number.
   // A typed number outside [lo, hi] is set to the nearest end, and the box says so: a message under it (id-msg), said once,
-  // with aria-invalid until an entry in range.
+  // with aria-invalid until an entry in range, or until code sets the control to another value than the one the entry was set to
+  // (box.rangeAt; the control's put() checks it, so a page that writes the same value back right after the entry keeps the message).
   function numBox(o, id, show, get, commit, nudge, lo, hi) {
     const inp = h('input', { class: 'input num ui-num', id: id, type: 'text', inputmode: 'decimal', autocomplete: 'off', spellcheck: 'false', 'aria-describedby': o.hint ? id + '-hint' : null, 'aria-label': o.ariaLabel || null, style: o.width ? 'width:' + o.width : null });
     const msg = h('p', { class: 'ui-range-msg', id: id + '-msg', hidden: true });
     const desc = on => { const ids = String(inp.getAttribute('aria-describedby') || '').split(/\s+/).filter(x => x && x !== id + '-msg'); if (on) ids.push(id + '-msg'); if (ids.length) inp.setAttribute('aria-describedby', ids.join(' ')); else inp.removeAttribute('aria-describedby'); };
-    inp.rangeOk = function () { if (!inp.hasAttribute('aria-invalid')) return; inp.removeAttribute('aria-invalid'); msg.hidden = true; msg.textContent = ''; desc(false); };
+    inp.rangeAt = null;
+    inp.rangeOk = function () { inp.rangeAt = null; if (!inp.hasAttribute('aria-invalid')) return; inp.removeAttribute('aria-invalid'); msg.hidden = true; msg.textContent = ''; desc(false); };
+    inp.rangeKeep = function (v) { if (inp.rangeAt !== null && v !== inp.rangeAt) inp.rangeOk(); };
     function outOfRange(v) {
       const hasLo = isFinite(lo), hasHi = isFinite(hi);
       if (!(hasLo && v < lo) && !(hasHi && v > hi)) return false;
@@ -242,7 +245,7 @@
     }
     inp.addEventListener('change', () => {
       const v = num(inp.value);
-      if (isFinite(v)) { if (!outOfRange(v)) inp.rangeOk(); commit(v); }
+      if (isFinite(v)) { inp.rangeAt = null; const out = outOfRange(v); if (!out) inp.rangeOk(); commit(v); if (out) inp.rangeAt = get(); }
       else if (o.empty && String(inp.value).trim() === '') { inp.rangeOk(); commit(null); } else inp.value = show(get());
     });
     inp.msg = msg;
@@ -289,7 +292,7 @@
     }
     function put(v, fire) {
       if (v === null || v === undefined || !isFinite(+v)) { paint(); return; }
-      val = snap(+v); paint();
+      val = snap(+v); paint(); box.rangeKeep(val);
       if (fire && val !== last) { last = val; el.emit(val); } else if (!fire) last = val;
     }
     range.addEventListener('input', () => { box.rangeOk(); const v = snap(fromPos(+range.value)); if (o.live === false) { val = v; box.value = show(v); return; } put(v, true); });
@@ -321,7 +324,7 @@
     function put(v, fire) {
       if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) { if (!o.empty) { box.value = show(val); return; } val = null; }
       else if (!isFinite(+v)) { box.value = show(val); return; } else val = clamp(+v, min, max);
-      box.value = show(val);
+      box.value = show(val); box.rangeKeep(val);
       if (fire && val !== last) { last = val; el.emit(val); } else if (!fire) last = val;
     }
     const ctl = o.unit ? h('span', { class: 'ui-numbox wide' }, box, h('span', { class: 'ui-unit', text: o.unit })) : box;
