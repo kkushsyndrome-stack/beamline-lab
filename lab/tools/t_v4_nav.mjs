@@ -345,6 +345,12 @@ const DAY = 86400000, NOW = Date.now();
   // visits: the cap, the 5 s rule, Recent
   for (let i = 0; i < 500; i++) app.visit(i % 2 ? 'mu' : 'small');
   ok(BL.visits().length === 200, 'after 500 visits the log holds the newest 200', BL.visits().length);
+  { // a challenge has a name, so it can be Continue's place and a row of Recent
+    const L = BL.G && BL.G.LEVELS && BL.G.LEVELS[1], cr = L ? 'challenge-' + L.id : '';
+    if (L) { BL.store.set('visits', []); app.visit(cr); BL.store.set('visits', BL.visits().map(v => v.r === cr ? Object.assign({}, v, { d: 60000 }) : v)); app.visit('data'); }
+    const res = BL.resume();
+    ok(!!L && !!res && res.r === cr && res.name === L.title && /^Continue/.test($('#nav-resume').getAttribute('aria-label')) && $('#nav-resume').getAttribute('aria-label').indexOf(L.title) >= 0,
+      'a challenge (challenge-<id>) is named by its title, so Continue leads back to it', res); }
   { // the same page again (the same address, the page drawn again for a pathway change) goes on with its visit: no second row
     BL.store.set('visits', []); app.visit('mu'); const a = BL.visits(), top = a[0];
     BL.go('mu'); const b = BL.visits();

@@ -460,6 +460,7 @@
     if (r.arg && r.name === 'module') return find(BL.MODULES);
     if (r.arg && r.name === 'tutorial') return find(BL.TUTORIALS);
     if (r.arg && r.name === 'assignment') return find(BL.ASSIGNMENTS);
+    if (r.arg && r.name === 'challenge') return find(BL.G && BL.G.LEVELS);       // a challenge: its level's title
     const sub = r.arg ? (find(BL.PRESETS && BL.PRESETS[r.name]) || (r.name === 'bench' ? find(BL.SCENES) : '')) : '';
     if (sub) return sub;
     if (r.name === 'labs') return r.arg ? groupName(r.arg) : 'All labs';
