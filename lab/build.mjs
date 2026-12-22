@@ -3,8 +3,8 @@
 // Each source file runs in its own try block, so an error while one file loads is recorded (window.BL_LOAD_ERRORS, read
 // by core.js as BL.loadErrors) and the files after it, app.js included, still run. A file that does not parse is left out
 // and the build exits with code 1 (the pages are still written, for a look at what is there).
-import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 const here = dirname(fileURLToPath(import.meta.url)), src = join(here, 'src');
@@ -15,7 +15,7 @@ const parses = (code, name) => { try { new vm.Script(code, { filename: name }); 
 const isolate = (f, code) => '// ---- ' + f + '\ntry {\n' + code + '\n} catch (e) { (window.BL_LOAD_ERRORS = window.BL_LOAD_ERRORS || []).push({ file: ' + JSON.stringify(f) +
   ', message: String(e && e.message ? e.message : e) }); try { console.error(' + JSON.stringify('Beamline Lab: ' + f + ' did not load') + ', e); } catch (e2) { /* no console */ } }';
 
-import { sources } from './tools/files.mjs';
+import { sources, styles } from './tools/files.mjs';
 const ORDER = sources();
 // the program's version, kept in one place (lab/VERSION); tools/t_release.mjs checks the installer and documents agree
 const VERSION = readFileSync(join(here, 'VERSION'), 'utf8').trim();
@@ -71,17 +71,24 @@ const fontCss = '/* Barlow Semi Condensed: Copyright 2017 The Barlow Project Aut
   fonts.map(f => "@font-face{font-family:'" + f.family + "';font-style:" + f.style + ';font-weight:' + f.weight + ';font-display:swap;src:url(data:font/woff2;base64,' +
     readFileSync(join(fontDir, f.file)).toString('base64') + ") format('woff2');unicode-range:" + f.range + '}').join('');
 put('<!--__FONTS__-->', fonts.length ? '<style id="bl-fonts">' + fontCss + '</style>' : '');
+// the style sheets kept as their own files (src/styles/*.css, in name order) go at the end of the page's style sheet
+const safeCss = (s, name) => { if (/<\/style/i.test(s)) throw new Error(name + ' contains a closing style tag'); return s; };
+put('/*__STYLES__*/', styles().map(f => '/* ---- ' + f + ' */\n' + safeCss(read(f), f)).join('\n'));
 put('/*__ENGINE__*/', safe(read('engine.js'), 'engine.js'));
 put('/*__LEVELS__*/', safe(read('levels.js'), 'levels.js'));
 put('/*__SCRIPTS__*/', joined);
 // a host adapter kept on this machine only (local/host.html, not part of the source) goes at the top of the page that is
 // published to a hosted viewer; the preview and the desktop program do not need it
 const hostFile = join(here, 'local', 'host.html');
-writeFileSync(join(here, 'beamline-lab.html'), (existsSync(hostFile) ? readFileSync(hostFile, 'utf8') : '') + page);
+// BL_OUT=<folder> writes the three pages into that folder instead of lab/: a check build that leaves the pages in lab/ alone, so
+// several people can build from the same sources at once
+const out = process.env.BL_OUT ? resolve(process.env.BL_OUT) : here;
+if (out !== here) mkdirSync(out, { recursive: true });
+writeFileSync(join(out, 'beamline-lab.html'), (existsSync(hostFile) ? readFileSync(hostFile, 'utf8') : '') + page);
 const wrapped = '<!doctype html><html lang="en-AU"><head><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>' + page + '</body></html>';
-writeFileSync(join(here, 'preview.html'), wrapped);
+writeFileSync(join(out, 'preview.html'), wrapped);
 // the desktop copy: one file that opens from disk in any modern browser, no server and no network needed
-writeFileSync(join(here, 'Beamline-Lab-desktop.html'), wrapped.replace('<head>', '<head><title>Beamline Lab</title>'));
+writeFileSync(join(out, 'Beamline-Lab-desktop.html'), wrapped.replace('<head>', '<head><title>Beamline Lab</title>'));
 console.log('beamline-lab.html', (page.length / 1024).toFixed(1) + ' KB');
 if (leftOut.length) {
   console.log('BUILD INCOMPLETE: ' + leftOut.length + ' file(s) left out: ' + leftOut.join(', ') + '. The pages were written but must not be released.');
