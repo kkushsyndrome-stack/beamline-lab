@@ -132,7 +132,11 @@ ok('the program loads with no load error', app.errors.length === 0 && !(globalTh
   const OWNER = { 'mods/machines.js': 'machines', 'mods/ct.js': 'ct', 'mods/tps_3d.js': 'tps', 'mods/particles_3d.js': 'particles', 'mods/mrphys_spins.js': 'mrphys' };
   const files = ['app.js', 'core.js', 'ui.js', 'bench.js', 'panels.js', 'labs.js', 'linac.js', 'chamber.js', 'quiz.js', 'drills.js', 'assign.js', 'syllabus.js', 'data.js', 'challenges.js']
     .concat(readdirSync(join(LAB, 'src', 'mods')).filter(f => f.endsWith('.js')).map(f => 'mods/' + f), readdirSync(join(LAB, 'src', 'content')).filter(f => f.endsWith('.js')).map(f => 'content/' + f));
-  const callers = files.filter(f => /\bBL\.gl\b/.test(read('src/' + f)) && f !== 'mods/a_meta.js');
+  // sources that use BL.gl only to ask whether WebGL works (BL.gl && BL.gl.supported()) and draw no 3D view of a section
+  const PROBE = { 'mods/visual.js': 'the stage\'s line drawing for the bench replay: WebGL 2 when BL.gl.supported(), else Canvas 2D' };
+  const probeOnly = f => !/\bBL\.gl\b/.test(read('src/' + f).replace(/\bBL\.gl\s*&&\s*BL\.gl\.supported\(\)/g, ''));
+  ok('the sources that only probe BL.gl (' + Object.keys(PROBE).join() + ') do nothing else with it', Object.keys(PROBE).every(f => /\bBL\.gl\b/.test(read('src/' + f)) && probeOnly(f)));
+  const callers = files.filter(f => /\bBL\.gl\b/.test(read('src/' + f)) && f !== 'mods/a_meta.js' && !(PROBE[f] && probeOnly(f)));
   ok('every source that calls BL.gl is one this test maps to a section (a new 3D file must be added to the map)', callers.every(f => OWNER[f]) && Object.keys(OWNER).every(f => callers.includes(f)), callers.join());
   const want = new Set(Object.values(OWNER));
   ok('has3d is true for exactly machines, ct, tps, particles and mrphys', BL.meta.all().every(m => m.has3d === want.has(m.id)) && BL.meta.all().filter(m => m.has3d).length === 5);
