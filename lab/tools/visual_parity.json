@@ -1,0 +1,79 @@
+{
+  "commit": "e32b8751a312dc21d9f3c418f54d46c3bf73f7ca",
+  "node": "v24.19.0",
+  "platform": "win32-x64",
+  "seed": 9,
+  "runs": {
+    "shower": {
+      "nPrim": 12,
+      "segments": 31247,
+      "counts": {
+        "0": 283,
+        "1": 917,
+        "-1": 30047
+      },
+      "geometry": "b43687c2e56c4b2f7b5aa8d0fd8457876ef4648ac31c603245076a6a5eeeafa2",
+      "trace": "483bd75811a93871c34af1c1677a348915be2ec7a11eac1e84ef36c36923ea82",
+      "edep": "4085e0dbbe7c0915c25fdf2a1ce939ae39c0a0e31e4f402712d6c11ea41819a3",
+      "eIn": 240,
+      "deposited": 237.503197767471,
+      "esc": [2.1697389455508285, 0, 0, 0.3270632869787281],
+      "lost": 0,
+      "nuc": 0,
+      "trapped": 0,
+      "nextRandom": [0.30694796924944967, 0.13388908619526774, 0.24242959928233176, 0.07045457081403583]
+    },
+    "orbits": {
+      "nPrim": 4,
+      "segments": 4012,
+      "counts": {
+        "-1": 4012
+      },
+      "geometry": "a713b5ee90fb6990dc4ecd8fbc74a38fabf58bfeac74991f01fb40915331f8b0",
+      "trace": "a8d2823775a3f844864bc1e9a65ebf5bace9fb6bfff523ace3c3577395afaf89",
+      "edep": "eec19bc6af0b3b6dfb97a08782c65f4bb3c3203e789a015d2008b0d689ad08be",
+      "eIn": 12,
+      "deposited": 0,
+      "esc": [0, 0, 0, 0],
+      "lost": 0,
+      "nuc": 0,
+      "trapped": 12,
+      "nextRandom": [0.8191405400866643, 0.3256108363857493, 0.08833134348969907, 0.8600178429624066]
+    },
+    "orbitsReversed": {
+      "nPrim": 4,
+      "segments": 4006,
+      "counts": {
+        "-1": 4006
+      },
+      "geometry": "64599b44e6e2465e7ad22bf301b655fd0a3941136c991ecbad52cef93c78c10f",
+      "trace": "763efeefec55131a719acd23917f8c4743199516d765f29e9d0fd0200b08c478",
+      "edep": "eec19bc6af0b3b6dfb97a08782c65f4bb3c3203e789a015d2008b0d689ad08be",
+      "eIn": 12,
+      "deposited": 0,
+      "esc": [0, 0, 0, 0],
+      "lost": 0,
+      "nuc": 0,
+      "trapped": 12,
+      "nextRandom": [0.8191405400866643, 0.3256108363857493, 0.08833134348969907, 0.8600178429624066]
+    },
+    "ere": {
+      "nPrim": 96,
+      "segments": 6457,
+      "counts": {
+        "0": 551,
+        "-1": 5906
+      },
+      "geometry": "59b21e367d0b2c9d1c1b2da3252f3a6367a81a34e00acd1f62760b3a3afd24b8",
+      "trace": "bf4b6b2041ae197f16e6956a02570c3fdffae5e303bc831096bc23d68dbbbc96",
+      "edep": "324a0ef74ebb559465fb6a8f3f69f880306d7da2ccbc9f4ec9005f9d3e70221d",
+      "eIn": 176.36909999999983,
+      "deposited": 109.86712222465077,
+      "esc": [2.093777764110603, 35.338312052210696, 6.100895658720297, 5.785935644096881],
+      "lost": 0,
+      "nuc": 0,
+      "trapped": 0,
+      "nextRandom": [0.2870960965519771, 0.5524431989761069, 0.4754457619274035, 0.5998302168445662]
+    }
+  }
+}
