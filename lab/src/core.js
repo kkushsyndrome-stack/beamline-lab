@@ -500,7 +500,7 @@
     if (Array.isArray(ck)) ck.forEach((x, i) => { if (x && !/^action-/.test(String(x.r))) add(x.r, oldest - 1000 * (i + 1)); });
     out.sort((a, b) => b.t - a.t);
     const seen = new Set(), log = out.filter(v => { if (seen.has(v.r)) return false; seen.add(v.r); return true; }).slice(0, VISIT_MAX);
-    BL.store.set('visits', log);
+    if (log.length) BL.store.set('visits', log);      // nothing to seed writes nothing, so reading an erased state leaves it empty
     return log;
   }
   function visitList() {

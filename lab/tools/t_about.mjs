@@ -167,7 +167,11 @@ app.click('#about-erase');
 check('erase asks first and nothing is erased yet', !!app.$('#about-erase-ask') && same(A.readAll(), original));
 app.click('#about-erase-cancel');
 check('keep it leaves the record alone', same(A.readAll(), original) && !app.$('#about-erase-ask'));
+// the sidebar is drawn from the store: a pin made before the erase must be gone at once after it, not at the next page change
+const pinView = Object.keys(BL.views).find(v => v !== 'home' && BL.sections(null, true).some(x => x.id === v));
+BL.pins.toggle(pinView); const pinnedBefore = app.$$('#nav-pins a').length;
 app.click('#about-erase'); app.click('#about-erase-confirm');
+check('after an erase the sidebar is drawn again at once: Pinned is empty and Continue reads Start', !!pinView && pinnedBefore === 1 && app.$$('#nav-pins a').length === 0 && app.$('#nav-pins').hidden && /^Start/.test(app.$('#nav-resume').getAttribute('aria-label')), [pinView, pinnedBefore, app.$$('#nav-pins a').length, app.$('#nav-resume') && app.$('#nav-resume').getAttribute('aria-label')]);
 check('erase empties the saved state', same(A.readAll(), {}) && BL.store.get('quiz', null) === null && G.localStorage.getItem(A.KEY) === '{}');
 check('the page says so', /erased/.test(app.text('#about-progress-status')));
 // import by pasted text
@@ -179,6 +183,13 @@ check('cancel changes nothing', same(A.readAll(), {}) && !app.$('#about-import-c
 app.input('#about-import-text', exportText); app.click('#about-import-text-go'); app.click('#about-import-confirm');
 check('confirmed import restores the state, in memory and in storage', same(A.readAll(), original) && same(BL.store.get('quiz'), original.quiz) && same(JSON.parse(G.localStorage.getItem(A.KEY)), original) && BL.store.get('levels').l1 === 3);
 check('the view is redrawn from the new state', /Questions attempted/.test(app.text('#about-sheet')) && /1 \/ /.test(app.text('#about-sheet')));
+{ // an imported file's pins show in the sidebar at once (another section than the one pinned before the erase)
+  const pinView2 = Object.keys(BL.views).find(v => v !== 'home' && v !== pinView && BL.sections(null, true).some(x => x.id === v));
+  const withPin = JSON.stringify(A.buildExport(Object.assign({}, original, { pins: [pinView2] }), null, { ownData: true }));
+  app.input('#about-import-text', withPin); app.click('#about-import-text-go'); app.click('#about-import-confirm');
+  const shown = app.$$('#nav-pins a').map(a => a.getAttribute('href')).join();
+  check('after an import the sidebar is drawn from the imported state at once (Pinned)', !!pinView2 && shown === '#' + pinView2, shown);
+  app.input('#about-import-text', exportText); app.click('#about-import-text-go'); app.click('#about-import-confirm'); }
 // import from a file input
 BL.store.reset();
 {

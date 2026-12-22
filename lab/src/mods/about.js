@@ -196,6 +196,9 @@
     if (typeof env.check === 'string' && env.check !== hash32(JSON.stringify(env.state))) return fail('The check value in the file does not match its contents, so it was damaged in transit or edited. Export it again from the original device.');
     return { ok: true, env: env, state: env.state, empty: keys.length === 0 };
   }
+  // After an import or an erase the shell is drawn again from the new state: the sidebar (Continue, Pinned, Recent, the
+  // pathway) and the top bar's chips. BL.setRole() with no arguments changes nothing and redraws both.
+  function shellAgain() { try { BL.setRole(); } catch (e) { /* the next page change draws them */ } }
   // Replaces everything saved on this device with the given state.
   function applyState(state) {
     BL.store.reset();
@@ -590,7 +593,7 @@
         if (mode === 'import') {
           const go = h('button', { class: 'btn danger', type: 'button', id: 'about-import-confirm', text: 'Replace progress on this device with this file' }), cancel = h('button', { class: 'btn quiet', type: 'button', id: 'about-import-cancel', text: 'Cancel' });
           const ask = h('div', { class: 'callout warn stack', id: 'about-import-ask' }, h('p', { class: 'small', text: 'Importing replaces everything saved on this device with the contents of this file, including any measured data you chose to keep here if the file does not carry it. Export first if you want to keep the present record.' }), h('div', { class: 'row' }, go, cancel));
-          go.addEventListener('click', () => { applyState(r.state); nameIn.value = nameOf(readAll()); nameOn = true; BL.clear(out); drawSheet(); drawExport(); say('Progress imported: ' + Object.keys(r.state).filter(k => k !== '_v').length + ' records now saved on this device.', false); BL.toast('Progress imported'); });
+          go.addEventListener('click', () => { applyState(r.state); shellAgain(); nameIn.value = nameOf(readAll()); nameOn = true; BL.clear(out); drawSheet(); drawExport(); say('Progress imported: ' + Object.keys(r.state).filter(k => k !== '_v').length + ' records now saved on this device.', false); BL.toast('Progress imported'); });
           cancel.addEventListener('click', () => { BL.clear(out); say('Import cancelled. Nothing was changed.', false); });
           out.appendChild(ask);
         }
@@ -608,7 +611,7 @@
       b.addEventListener('click', () => {
         BL.clear(eraseBox);
         const yes = h('button', { class: 'btn danger', type: 'button', id: 'about-erase-confirm', text: 'Yes, erase everything on this device' }), no = h('button', { class: 'btn quiet', type: 'button', id: 'about-erase-cancel', text: 'Keep it' });
-        yes.addEventListener('click', () => { BL.store.reset(); /* writes an empty state; the key is not removed, so another open window finds an empty state, not a missing one */ nameIn.value = ''; nameOn = true; drawSheet(); drawExport(); drawErase(); say('Progress erased from this device.', false); BL.toast('Progress erased'); });
+        yes.addEventListener('click', () => { BL.store.reset(); /* writes an empty state; the key is not removed, so another open window finds an empty state, not a missing one */ shellAgain(); nameIn.value = ''; nameOn = true; drawSheet(); drawExport(); drawErase(); say('Progress erased from this device.', false); BL.toast('Progress erased'); });
         no.addEventListener('click', () => { drawErase(); say('Nothing was erased.', false); });
         eraseBox.appendChild(h('div', { class: 'callout warn stack', id: 'about-erase-ask' }, h('p', { class: 'small', text: 'This deletes every answer, assignment entry, setting and bit of progress saved in this browser. It cannot be undone. Export a progress file first if you may want it back.' }), h('div', { class: 'row' }, yes, no)));
       });
