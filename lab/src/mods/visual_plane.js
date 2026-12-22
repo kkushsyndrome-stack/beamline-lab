@@ -1,9 +1,9 @@
 // Material, field and reference histories are cached separately from the selected trace.
 (function () {
   'use strict';
-  const BL = window.BL, V = BL.visual;
-  if (!V) return;
-  const colours = ['#62d2e8', '#f2b759', '#f07fa9', '#b6a1ff']; // bench QCOL, indexed by q + 1
+  const BL = window.BL;
+  // Species data colours, the same as the bench's QCOL (a data code, not a theme colour), indexed by q + 1.
+  const colours = ['#62d2e8', '#f2b759', '#f07fa9', '#b6a1ff'];
   const cell = (w, x, y) => {
     const i = Math.floor(x / w.h), j = Math.floor(y / w.h);
     return i >= 0 && i < w.nx && j >= 0 && j < w.ny ? i + w.nx * j : -1;
@@ -47,26 +47,9 @@
     const step = 74 / scale, p = Math.pow(10, Math.floor(Math.log10(step)));
     return [1, 2, 5, 10].find(n => n * p >= step) * p;
   }
-  // Glyph density depends on display scale, never on field strength. Sign follows the bench.
+  // One glyph style, drawn by BL.visualField (the sign of Bz is carried by the shape, not by colour).
   function field(c, w, v) {
-    // The field plug-in is optional in the standalone replay build.
-    if (BL.visualField?.version === 1) return BL.visualField.draw(c, w, v);
-    const pitch = Math.max(1, Math.ceil(66 / (w.h * v.scale)));
-    c.save(); c.lineWidth = 1.1;
-    for (let j = Math.floor(pitch / 2); j < w.ny; j += pitch) for (let i = Math.floor(pitch / 2); i < w.nx; i += pitch) {
-      const f = w.bz[j * w.nx + i];
-      if (!f) continue;
-      const x = v.x((i + 0.5) * w.h), y = v.y((j + 0.5) * w.h);
-      if (x < 0 || x > v.width || y < 0 || y > v.height) continue;
-      c.strokeStyle = c.fillStyle = f > 0 ? 'rgba(158,181,255,.42)' : 'rgba(255,184,128,.48)';
-      c.beginPath(); c.arc(x, y, 4.7, 0, 2 * Math.PI); c.stroke();
-      c.beginPath();
-      if (f > 0) {
-        c.moveTo(x - 2.4, y - 2.4); c.lineTo(x + 2.4, y + 2.4);
-        c.moveTo(x - 2.4, y + 2.4); c.lineTo(x + 2.4, y - 2.4); c.stroke();
-      } else { c.arc(x, y, 1.5, 0, 2 * Math.PI); c.fill(); }
-    }
-    c.restore();
+    if (BL.visualField && BL.visualField.version === 1) BL.visualField.draw(c, w, v);
   }
   function axes(c, w, v, step) {
     const xMax = w.nx * w.h, yMax = w.ny * w.h;
@@ -102,7 +85,7 @@
     c.restore();
   }
   function plane(canvas, w) {
-    const base = raster(w);
+    const V = BL.visual, base = raster(w);
     return (v, ratio, mode, context) => {
       V.size(canvas, v, ratio);
       const c = canvas.getContext('2d'), sci = mode === 'Scientific', cinema = mode === 'Cinematic';
@@ -115,8 +98,8 @@
       c.globalAlpha = 1;
       if (cinema) {
         const light = c.createRadialGradient(v.width / 2, v.height / 2, 0, v.width / 2, v.height / 2, v.width * 0.6);
-        light.addColorStop(0, 'rgba(64,110,156,.13)'); light.addColorStop(1, 'rgba(0,4,12,.58)');
-        c.fillStyle = light; c.fillRect(0, 0, v.width, v.height);
+        light.addColorStop(0, 'transparent'); light.addColorStop(1, BL.css('--screen'));
+        c.fillStyle = light; c.globalAlpha = 0.58; c.fillRect(0, 0, v.width, v.height); c.globalAlpha = 1;
       }
       c.beginPath();
       for (let i = 0; i * step <= w.nx * w.h; i++) { const x = v.x(i * step); c.moveTo(x, 0); c.lineTo(x, v.height); }
@@ -134,5 +117,5 @@
       if (mode === 'Educational') materialLabels(c, w, v);
     };
   }
-  V.transport = { colours, cell, analyse, plane };
+  BL.visualPlane = { colours, cell, analyse, plane };
 })();

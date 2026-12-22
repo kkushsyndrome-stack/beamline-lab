@@ -391,10 +391,11 @@
         BL.store.set('lab', Object.assign({}, st, { scene: sc.id, variants: Object.assign({}, st.variants || {}, { [sc.id]: eff.variant }) }));
         tiles();
       }
-      load(vkey);
-      const releaseReplay = BL.ui.benchReplay && BL.ui.benchReplay(bench, wb.toolbar);
-      offSrc = BL.sourcePanel(bench, srcG.body); offBuild = BL.buildPanel(bench, buildG.body, shapeG.body);
+      let releaseReplay = null;
       cleanup = [() => { if (releaseReplay) releaseReplay(); offDone(); for (const f of offSteps) f(); for (const f of offT) f(); if (offSrc) offSrc(); if (offBuild) offBuild(); if (offInstr) offInstr(); bench.unmount(); }];
+      load(vkey);
+      releaseReplay = BL.visual && BL.visual.benchReplay ? BL.visual.benchReplay(bench) : null;
+      offSrc = BL.sourcePanel(bench, srcG.body); offBuild = BL.buildPanel(bench, buildG.body, shapeG.body);
     },
     leave() { for (const f of cleanup) f(); cleanup = []; },
   };

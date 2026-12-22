@@ -1,9 +1,7 @@
 // Selected histories from the existing bench callback. No simulation, seeding or scoring here.
 (function () {
   'use strict';
-  const BL = window.BL, ui = BL.ui, h = BL.h, V = BL.visual;
-  if (!V || !V.transport) return;
-  const T = V.transport;
+  const BL = window.BL, ui = BL.ui, h = BL.h;
   const species = ['Electron', 'Photon', 'Positron', 'Proton'];
   BL.addStyle('visual-transport', `
     #bench-replay.btn { color:var(--screen-ink); border-color:var(--screen-line); background:var(--screen-3) }
@@ -11,54 +9,54 @@
     #ve-replay::backdrop { background:var(--screen); -webkit-backdrop-filter:none; backdrop-filter:none }
     #ve-replay .ui-modal-head { display:none }
     #ve-replay .ui-modal-body { padding:0; max-height:95vh; overflow:auto }
-    .ve-workspace { --ve-accent:#85e5c9; --ve-active:#183b39; font:14px/1.45 var(--font-b); color:var(--screen-ink) }
-    .ve-workspace :is(button,select) { color:var(--screen-ink); font:500 14px/1.2 var(--font-d); background:var(--screen-3); border:1px solid var(--screen-line); border-radius:6px; min-height:34px; padding:6px 11px; cursor:pointer; white-space:nowrap }
+    .ve-workspace { --ve-accent:var(--lamp); --ve-active:var(--screen); font:calc(14px * var(--ts, 1))/1.45 var(--font-b); color:var(--screen-ink) }
+    .ve-workspace :is(button,select) { color:var(--screen-ink); font:500 calc(14px * var(--ts, 1))/1.2 var(--font-d); background:var(--screen-3); border:1px solid var(--screen-line); border-radius:6px; min-height:34px; padding:6px 11px; cursor:pointer; white-space:nowrap }
     .ve-workspace :is(button,select):hover:not(:disabled) { color:var(--ve-accent); background:var(--ve-active) }
-    .ve-workspace button[aria-pressed=true] { color:var(--ve-accent); border-color:var(--ve-active); background:var(--ve-active) }
+    .ve-workspace button[aria-pressed=true] { color:var(--ve-accent); border-color:var(--ve-accent); background:var(--ve-active); box-shadow:inset 0 0 0 1px var(--ve-accent) }
     .ve-workspace :disabled { opacity:.54; cursor:default }
-    .ve-workspace :focus-visible { outline:2px solid var(--ve-accent); outline-offset:2px }
+    .ve-workspace :focus-visible { outline:2px solid var(--focus); outline-offset:2px }
     .ve-workspace .btn.icon-only { width:34px; min-width:34px; padding:0; justify-content:center }
     .ve-top,.ve-actions,.ve-viewbar,.ve-tag,.ve-field,.ve-choose,.ve-ghost,.ve-playback,.ve-buttons,.ve-readline,.ve-note,.ve-switch {display:flex; align-items:center; gap:8px}
     .ve-top,.ve-viewbar,.ve-field,.ve-readline,.ve-note {justify-content:space-between}
     .ve-top { background:var(--screen-2); padding:18px 22px; gap:22px; flex-wrap:wrap; border-bottom:1px solid var(--screen-line) }
     .ve-heading {flex:1}
-    .ve-heading h2 { color:var(--screen-ink); font:600 27px/1.12 var(--font-d); margin:3px 0 0 }
-    .ve-overline { font:600 12px var(--font-d); letter-spacing:.14em; text-transform:uppercase; color:var(--ve-accent) }
+    .ve-heading h2 { color:var(--screen-ink); font:600 calc(27px * var(--ts, 1))/1.12 var(--font-d); margin:3px 0 0 }
+    .ve-overline { font:600 calc(12px * var(--ts, 1)) var(--font-d); letter-spacing:.14em; text-transform:uppercase; color:var(--ve-accent) }
     .ve-actions {gap:20px; flex-wrap:wrap}
-    .ve-actions label {color:var(--screen-dim); font-size:13px}
+    .ve-actions label {color:var(--screen-dim); font-size:calc(13px * var(--ts, 1))}
     #ve-quality {margin-left:5px}
     .ve-switch {background:var(--screen); padding:3px; gap:2px; border-radius:8px; border:1px solid var(--screen-line)}
-    .ve-switch .btn { min-height:29px; background:transparent; border:1px solid transparent; color:var(--screen-dim); padding:5px 10px }
+    .ve-switch .btn { min-height:30px; background:transparent; border:1px solid transparent; color:var(--screen-dim); padding:5px 10px }
     .ve-main {display:grid; grid-template-columns:minmax(0,1fr) 286px}
     .ve-screen {min-width:0}
-    .ve-viewbar,.ve-readline {padding:10px 18px; color:var(--screen-dim); font:13px var(--font-b)}
-    .ve-tag { color:var(--screen-ink); font-family:var(--font-m); font-size:12px }
+    .ve-viewbar,.ve-readline {padding:10px 18px; color:var(--screen-dim); font:calc(13px * var(--ts, 1)) var(--font-b)}
+    .ve-tag { color:var(--screen-ink); font-family:var(--font-m); font-size:calc(12px * var(--ts, 1)) }
     #ve-backend {color:var(--screen-dim); border-left:1px solid var(--screen-line); padding-left:10px; margin-left:4px}
     .ve-stage {position:relative; isolation:isolate; overflow:hidden; width:100%; height:clamp(320px,calc(90vh - 300px),780px); background:var(--screen); outline-offset:-2px!important}
     .ve-stage canvas {position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
     #ve-marker {position:absolute; left:-8px; top:-8px; z-index:2; pointer-events:none; width:16px; height:16px; border-radius:50%; border:1.5px solid currentColor; box-shadow:0 0 0 2px var(--screen); background:var(--screen)}
     #ve-marker::before {content:''; position:absolute; width:5px; height:5px; border-radius:50%; top:50%; left:50%; transform:translate(-50%,-50%); background:currentColor}
     #ve-marker i {position:absolute; left:17px; top:50%; margin-top:-4px; border:4px solid transparent; border-left:7px solid currentColor}
-    #ve-status {color:var(--screen-ink); font:12px var(--font-m)}
-    #ve-source {font-size:12px}
+    #ve-status {color:var(--screen-ink); font:calc(12px * var(--ts, 1)) var(--font-m)}
+    #ve-source {font-size:calc(12px * var(--ts, 1))}
     .ve-panel {min-width:0; background:var(--screen-2); padding:22px 18px; border-left:1px solid var(--screen-line)}
-    .ve-field {font:600 16px var(--font-d); margin-bottom:12px}
-    .ve-field>span:last-child {font:12px var(--font-m); color:var(--screen-dim)}
+    .ve-field {font:600 calc(16px * var(--ts, 1)) var(--font-d); margin-bottom:12px}
+    .ve-field>span:last-child {font:calc(12px * var(--ts, 1)) var(--font-m); color:var(--screen-dim)}
     .ve-choose {gap:5px; margin-bottom:24px}
     #ve-history {min-width:0; flex:1; padding:6px 5px}
-    #ve-all {min-height:28px; font-size:13px; padding:4px 8px}
+    #ve-all {min-height:30px; font-size:calc(13px * var(--ts, 1)); padding:4px 8px}
     .ve-filters {display:grid; gap:4px}
-    .ve-filters button {display:flex; align-items:center; gap:10px; min-height:38px; color:var(--screen-ink); background:transparent; border:1px solid transparent; font:14px var(--font-b); text-align:left}
+    .ve-filters button {display:flex; align-items:center; gap:10px; min-height:38px; color:var(--screen-ink); background:transparent; border:1px solid transparent; font:calc(14px * var(--ts, 1)) var(--font-b); text-align:left}
     .ve-filters i {display:inline-block; width:24px; height:0; border-top:2px solid var(--species)}
     #ve-q1 i {border-top-style:dashed}
-    .ve-filters b {margin-left:auto; font:13px var(--font-m)}
-    .ve-ghost {margin:12px 0 20px; color:var(--screen-dim); font-size:13px; cursor:pointer}
+    .ve-filters b {margin-left:auto; font:calc(13px * var(--ts, 1)) var(--font-m)}
+    .ve-ghost {margin:12px 0 20px; color:var(--screen-dim); font-size:calc(13px * var(--ts, 1)); cursor:pointer}
     .ve-ghost input {accent-color:var(--ve-accent); width:16px; height:16px; margin:0 4px 0 0}
     .ve-readout {border-top:1px solid var(--screen-line); padding:18px 0; border-bottom:1px solid var(--screen-line)}
     .ve-readout dl {display:grid; grid-template-columns:1fr 1fr .8fr; margin:0 0 10px; gap:5px}
-    .ve-readout dt,#ve-medium {color:var(--screen-dim); font-size:12px}
-    .ve-readout dd {font:14px var(--font-m); margin:3px 0 0; font-variant-numeric:tabular-nums}
-    .ve-panel p {font-size:13px; color:var(--screen-dim); line-height:1.55; margin:16px 0 0}
+    .ve-readout dt,#ve-medium {color:var(--screen-dim); font-size:calc(12px * var(--ts, 1))}
+    .ve-readout dd {font:calc(14px * var(--ts, 1)) var(--font-m); margin:3px 0 0; font-variant-numeric:tabular-nums}
+    .ve-panel p {font-size:calc(13px * var(--ts, 1)); color:var(--screen-dim); line-height:1.55; margin:16px 0 0}
     .ve-controls {background:var(--screen-2); border-top:1px solid var(--screen-line); padding:16px 18px}
     .ve-playback {gap:16px}
     .ve-buttons {gap:5px}
@@ -66,14 +64,25 @@
     .ve-timeline {flex:1; position:relative; min-width:60px; height:34px; display:flex; align-items:center}
     #ve-scrub {width:100%; height:26px; cursor:pointer; margin:0; accent-color:var(--ve-accent); background:transparent}
     #ve-ribbon {width:calc(100% - 14px); height:4px; position:absolute; left:7px; bottom:0; pointer-events:none}
-    #ve-count {color:var(--screen-ink); font:13px var(--font-m); min-width:110px; text-align:right}
-    .ve-note {font-size:12px; margin-top:10px; color:var(--screen-dim); flex-wrap:wrap}
+    #ve-count {color:var(--screen-ink); font:calc(13px * var(--ts, 1)) var(--font-m); min-width:110px; text-align:right}
+    .ve-note {font-size:calc(12px * var(--ts, 1)); margin-top:10px; color:var(--screen-dim); flex-wrap:wrap}
     #ve-reduced {color:var(--lamp)}
+    .ve-table-wrap {margin-top:10px; max-height:260px; overflow:auto; border:1px solid var(--screen-line)}
+    .ve-table-wrap[hidden] {display:none}
+    .ve-table {border-collapse:collapse; width:100%; font:calc(12px * var(--ts, 1)) var(--font-m); color:var(--screen-ink)}
+    .ve-table th,.ve-table td {padding:3px 8px; text-align:right; border-bottom:1px solid var(--screen-line); font-variant-numeric:tabular-nums}
+    .ve-table th {position:sticky; top:0; background:var(--screen-2); color:var(--screen-dim); font-weight:600}
+    .ve-table-note {margin:0; padding:6px 8px; color:var(--screen-dim)}
+    .ve-filters i {forced-color-adjust:none}
+    @media (forced-colors:active) {
+      .ve-workspace button[aria-pressed=true] { background:Highlight; color:HighlightText; border-color:HighlightText; forced-color-adjust:none; box-shadow:inset 0 0 0 2px HighlightText }
+      #ve-marker {forced-color-adjust:none}
+    }
     @media(max-width:1050px) {
       .ve-main {grid-template-columns:minmax(0,1fr) 258px}
       .ve-top {gap:10px; padding:12px 14px}
       .ve-actions {gap:10px}
-      .ve-heading h2 {font-size:22px}
+      .ve-heading h2 {font-size:calc(22px * var(--ts, 1))}
       .ve-panel {padding:18px 12px}
       .ve-playback {gap:8px}
       .ve-controls {padding:12px}
@@ -95,19 +104,19 @@
       .ve-overline {letter-spacing:.06em}
       .ve-top {padding:10px; gap:8px}
       .ve-heading {flex:1 1 175px}
-      .ve-heading h2 {font-size:20px}
-      .ve-workspace .ve-switch button {font-size:13px; padding:5px 7px}
+      .ve-heading h2 {font-size:calc(20px * var(--ts, 1))}
+      .ve-workspace .ve-switch button {font-size:calc(13px * var(--ts, 1)); padding:5px 7px}
       .ve-viewbar,.ve-readline {padding:6px 10px}
       .ve-tag {gap:5px}
       .ve-viewbar svg {display:none}
       #ve-backend {padding-left:5px; margin-left:0}
       .ve-playback {flex-wrap:wrap; justify-content:space-between}
       .ve-timeline {flex-basis:100%; order:-1}
-      #ve-count {min-width:0; font-size:12px}
+      #ve-count {min-width:0; font-size:calc(12px * var(--ts, 1))}
       #ve-play {width:67px; padding:4px; gap:3px}
       #ve-speed {padding:5px}
       .ve-choose {margin-bottom:12px}
-      .ve-ghost,.ve-panel p {font-size:13px}
+      .ve-ghost,.ve-panel p {font-size:calc(13px * var(--ts, 1))}
       .ve-panel,.ve-controls {padding:10px}
       .ve-filters button {gap:6px; padding:5px}
       .ve-filters i {width:16px}
@@ -131,6 +140,7 @@
     return out;
   }
   function viewer(b, list, overflow, onClose) {
+    const V = BL.visual, T = BL.visualPlane;
     const w = b.W, scene = b.scene.id, options = V.settings(BL.store.get('visual', {}));
     const records = list.map(h => T.analyse(w, scene, h));
     const best = records.reduce((a, r) => r.score > a.score ? r : a);
@@ -142,8 +152,8 @@
     const previous = iconButton('prev', 'Previous segment', 'chevron-left', () => seek(state.index - 1));
     const next = iconButton('next', 'Next segment', 'chevron-right', () => seek(state.index + 1));
     const progress = h('input', { id:'ve-scrub', type:'range', min:1, step:1, 'aria-label':'Recorded segment',
-      on:{input:() => seek(+progress.value)} });
-    const count = h('output', { id:'ve-count', for:progress.id });
+      on:{input:() => seek(+progress.value, true), change:() => say(position())} });
+    const count = h('span', { id:'ve-count' });
     const ribbon = h('canvas', { id:'ve-ribbon', 'aria-hidden':'true', width:2048, height:4 });
     const speed = select('speed','Replay speed',[[0.25,'¼×'],[0.5,'½×'],[1,'1×'],[2,'2×']],1,()=>{});
     const name = h('span', { id:'ve-kind' }), status = h('div', { id:'ve-status' });
@@ -152,7 +162,8 @@
     const medium = h('span', { id:'ve-medium' });
     const marker = h('div',{ id:'ve-marker','aria-hidden':'true' }, h('i'));
     const image = h('canvas',{ id:'ve-grid','aria-hidden':'true' });
-    const stage = h('div',{ class:'ve-stage', id:'ve-stage', tabindex:0, role:'group',
+    const summary = h('p',{ id:'ve-summary', class:'sr' });
+    const stage = h('div',{ class:'ve-stage', id:'ve-stage', tabindex:0, role:'group', 'aria-describedby':'ve-summary',
       'aria-label':'Recorded XY tracks. Left and right step through segments. Space plays or pauses. Home and End jump to the first and last segment.' },image,marker);
     const selector = select('history','Recorded history',records.map(r=>[r.id,'#'+r.id+'  ·  '+int(r.samples.length/5)+' segments']),
       best.id, id => choose(records.find(r=>r.id === +id)));
@@ -160,15 +171,17 @@
     const ahead = iconButton('following','Next history','chevron-right',()=>cycle(1));
     const filters = species.map((label,i) => {
       const el = h('button',{id:'ve-q'+i,type:'button',style:'--species:'+T.colours[i],
-        on:{click:()=>{state.q = state.q === i-1 ? null : i-1; reload();}}},h('i'),label,h('b'));
+        on:{click:()=>{state.q = state.q === i-1 ? null : i-1; reload(); sayFilter();}}},h('i'),label,h('b'));
       return el;
     });
-    const all = button('all','All species',()=>{state.q=null;reload();});
+    const all = button('all','All species',()=>{state.q=null;reload();sayFilter();});
     const context = h('input',{id:'ve-context',type:'checkbox',checked:true,on:{change:()=>{state.context=context.checked;redraw();}}});
     const settings = V.modes.map(mode => button(mode.toLowerCase(),mode,()=>{options.mode=mode;preferences();}));
     const quality = select('quality','Graphics quality',V.qualities.map(q=>[q,q]),options.quality,q=>{options.quality=q;preferences();});
     const camera = ['Detail','Full grid'].map(label=>button(label==='Detail'?'detail':'full',label,()=>{state.focus=label;redraw();}));
     const help = h('p',{id:'ve-help'});
+    const tableBox = h('div',{ id:'ve-table-box', class:'ve-table-wrap', role:'region', tabindex:0, 'aria-label':'Recorded segments as a table', hidden:true });
+    const tableButton = ui.button({ id:'ve-table', label:'Show as table', kind:'quiet', size:'small', onClick:() => showTable(tableBox.hidden) });
     const sceneTitle = h('h2',{text:b.scene.title});
     const reduced = h('span',{id:'ve-reduced',text:'Motion paused. Use the arrows or scrubber.'});
     const actions = row('actions',row('switch',settings),h('label',{for:quality.id},'Quality ',quality));
@@ -182,11 +195,11 @@
       help,overflow?h('p',{text:'The recording buffer filled. Only complete histories are listed.'}):null);
     const playback = row('playback',row('buttons',play,previous,next),
       row('timeline',ribbon,progress),count,speed);
-    const controls = row('controls',playback,row('note',h('span',{text:'Recorded order only · No physical time or particle ancestry'}), reduced));
+    const controls = row('controls',playback,row('note',h('span',{text:'Recorded order only · No physical time or particle ancestry'}), reduced, tableButton), tableBox);
     const content = row('workspace',
       row('top',row('heading',h('div',{class:'ve-overline',text:'Particle transport  /  History replay'}),sceneTitle),actions,
         button('return','Back to bench',()=>modal.close(),'close')),
-      row('main',row('screen',row('viewbar',row('tag',ui.icon('layers', {size:16}),'XY plane',backend),row('switch',camera)),stage,
+      row('main',row('screen',summary,row('viewbar',row('tag',ui.icon('layers', {size:16}),'XY plane',backend),row('switch',camera)),stage,
         row('readline',status,h('span',{id:'ve-source'})),controls),panel));
     const modal = ui.modal({id:'ve-replay',title:'Particle transport · '+b.scene.title,body:content,onClose:dispose});
     modal.el.addEventListener('keydown', ev => {
@@ -197,6 +210,53 @@
       else return;
       ev.stopPropagation(); ev.preventDefault();
     });
+    const say = text => { try { ui.announce(text); } catch (e) { /* the status region is optional */ } };
+    const fieldWords = (() => {
+      let g = [];
+      try { if (BL.visualField && BL.visualField.version === 1) g = BL.visualField.glyphs(w, V.projection(800, 450, full)); } catch (e) { g = []; }
+      let into = false, out = false, top = 0;
+      for (const p of g) { if (p.bz > 0) into = true; else if (p.bz < 0) out = true; top = Math.max(top, Math.abs(p.bz)); }
+      if (!into && !out) return 'no magnetic field';
+      return (into && out ? 'a magnetic field into the plane in some places and out of it in others' : 'a magnetic field ' + (into ? 'into' : 'out of') + ' the plane') + ', up to ' + BL.fmt.sig(top, 3) + ' T';
+    })();
+    function describe() {
+      const r = state.current, s = r.samples, c = r.counts;
+      let l = Infinity, t = Infinity, rt = -Infinity, bt = -Infinity;
+      for (let i = 0; i < s.length; i += 5) {
+        l = Math.min(l, s[i+1], s[i+3]); rt = Math.max(rt, s[i+1], s[i+3]);
+        t = Math.min(t, s[i+2], s[i+4]); bt = Math.max(bt, s[i+2], s[i+4]);
+      }
+      const kinds = species.map((n, i) => c[i] ? c[i] + ' ' + n.toLowerCase() : '').filter(Boolean).join(', ');
+      summary.textContent = 'History ' + r.id + ' has ' + int(s.length / 5) + ' segments (' + kinds + '), spanning ' +
+        BL.fmt.sig(rt - l, 3) + ' cm across and ' + BL.fmt.sig(bt - t, 3) + ' cm down, with ' + fieldWords + '.';
+    }
+    function position() {
+      const n = state.index, s = state.data, i = (n - 1) * 5;
+      return 'Segment ' + int(n) + ' of ' + int(s.length / 5) + ', ' + species[s[i] + 1].toLowerCase() + ', ending at x ' + s[i+3].toFixed(2) + ', y ' + s[i+4].toFixed(2) + ' cm.';
+    }
+    function sayFilter() {
+      say((state.q === null ? 'All species' : species[state.q + 1] + ' only') + ': ' + int(state.data.length / 5) + ' segments.');
+    }
+    function buildTable() {
+      BL.clear(tableBox);
+      const n = state.data.length / 5, rows = Math.min(n, 1000), body = h('tbody');
+      for (let i = 0; i < rows; i++) {
+        const p = i * 5, s = state.data;
+        body.appendChild(h('tr', {}, h('td', { text:String(i + 1) }), h('td', { text:species[s[p] + 1] }),
+          ...[1,2,3,4].map(k => h('td', { text:s[p + k].toFixed(4) }))));
+      }
+      tableBox.appendChild(h('table', { class:'ve-table' },
+        h('caption', { class:'sr', text:'History ' + state.current.id + ', recorded segments in order' }),
+        h('thead', {}, h('tr', {}, ['Segment','Species','Start x (cm)','Start y (cm)','End x (cm)','End y (cm)'].map(t => h('th', { scope:'col', text:t })))), body));
+      if (n > rows) tableBox.appendChild(h('p', { class:'ve-table-note', text:'The first ' + rows + ' of ' + int(n) + ' segments are shown.' }));
+    }
+    function showTable(on) {
+      tableBox.hidden = !on;
+      tableButton.setLabel(on ? 'Hide table' : 'Show as table'); tableButton.setPressed(on);
+      if (on) buildTable(); else BL.clear(tableBox);
+      say(on ? 'The segment table is shown below the controls.' : 'The segment table is hidden.');
+    }
+    function halted() { motion(); say(ui.motionPaused() ? 'Playback stopped because motion is paused.' : 'Replay finished.'); }
     function cycle(d) {
       choose(records[(records.indexOf(state.current)+d+records.length)%records.length]);
     }
@@ -204,6 +264,7 @@
       state.current=rec; selector.value=String(rec.id);
       if (state.q !== null && !rec.counts[state.q+1]) state.q=null;
       reload();
+      say('History ' + rec.id + ', ' + int(state.data.length / 5) + ' segments.');
     }
     function reload() {
       frames.stop();
@@ -227,6 +288,8 @@
         c.fillStyle=T.colours[q+1];
         c.fillRect(from/n*ribbon.width,0,(i-from)/n*ribbon.width,4);
       }
+      describe();
+      if (!tableBox.hidden) buildTable();
       redraw(); motion();
     }
     function preferences() {
@@ -262,7 +325,7 @@
       const inside=px>=0 && px<=view.width && py>=0 && py<=view.height;
       marker.hidden=!inside;
       marker.style.transform='translate('+px+'px,'+py+'px) rotate('+Math.atan2(dy,dx)+'rad)';
-      marker.style.color=name.style.color=T.colours[q+1];
+      marker.style.color=T.colours[q+1];
       marker.firstChild.hidden=dx===0 && dy===0;
       const k=T.cell(w,(s[i+1]+x)/2,(s[i+2]+y)/2);
       const field=k<0?null:w.bz[k];
@@ -277,9 +340,10 @@
       previous.disabled=n===1; next.disabled=n===s.length/5;
       if(state.observeDraw) state.observeDraw(performance.now()-start);
     }
-    function seek(i) {
+    function seek(i, quiet) {
       frames.stop(); fraction=0;
       state.index=Math.min(state.data.length/5,Math.max(1,i)); draw(); motion();
+      if (!quiet) say(position());
     }
     function motion() {
       const paused=ui.motionPaused();
@@ -300,10 +364,11 @@
     function toggle() {
       if (frames.playing) frames.stop();
       else if (!ui.motionPaused() && state.data.length>5) {
-        if (state.index===state.data.length/5) seek(1);
+        if (state.index===state.data.length/5) seek(1, true);
         frames.start();
       }
       motion();
+      say(frames.playing ? 'Playing.' : 'Paused.');
     }
     function advance(dt) {
       const total=state.data.length/5;
@@ -313,20 +378,21 @@
       return state.index<total;
     }
     function dispose() {
-      offDone();
-      if(frames) frames.destroy();
-      if(observer) observer.disconnect();
-      if(offMotion) offMotion();
-      if(offTheme) offTheme();
-      if(media?.removeEventListener) media.removeEventListener('change',motion);
-      if(track) track.destroy();
-      V.active=null; onClose();
+      try {
+        offDone();
+        if(frames) frames.destroy();
+        if(observer) observer.disconnect();
+        if(offMotion) offMotion();
+        if(offTheme) offTheme();
+        if(media?.removeEventListener) media.removeEventListener('change',motion);
+        if(track) track.destroy();
+      } finally { V.active=null; onClose(); }
     }
     modal.open();
     try {
       backdrop=T.plane(image,w);
       track=V.lines(stage,T.colours,t=>{backend.textContent=t;});
-      frames=V.clock(stage,advance,motion);
+      frames=V.clock(stage,advance,halted);
       offMotion=ui.onMotion(motion); offTheme=BL.onTheme(redraw);
       media=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
       if(media?.addEventListener) media.addEventListener('change',motion);
@@ -337,15 +403,21 @@
     return modal;
   }
 
-  ui.benchReplay = (b, toolbar) => {
+  function benchReplay(b) {
     if (!['shower','orbits','ere'].includes(b.scene.id)) return;
+    const V = BL.visual;
     const recorder=V.createRecorder(b.scene.id==='ere'?1024:24);
-    let modal=null, auto=/[?&]replay\b/.test(String(window.location?.search || ''));
-    const launch=ui.button({id:'bench-replay',label:'History replay',icon:'step',kind:'quiet',size:'small',onClick:open});
-    launch.setAttribute('aria-haspopup','dialog');
-    toolbar.insertBefore(launch,b.btnRun.nextSibling);
+    const off=[];
+    let modal=null, launch=null;
+    function release() {
+      off.splice(0).forEach(f=>f());
+      if(modal) modal.close();
+      b.historyRecorder=null;
+      if(launch) launch.remove();
+    }
     function open() {
-      if (modal || b.changed || b.drag) return;
+      if (modal) return;
+      if (b.changed || b.drag) { BL.toast('Finish the current edit or drag, then open History replay.'); return; }
       if (!recorder.histories.length) {
         BL.toast(recorder.overflow?'Recording capacity reached. Reset counts and try a shorter history.':'Turn on Tracks, then press Run to record histories.');
         return;
@@ -359,12 +431,16 @@
     }
     function update() {
       if (recorder.full) b.historyRecorder=null;
-      if (auto && recorder.histories.length && (recorder.full || recorder.histories.length>=24 || (!b.running && !b.show.live)) && !b.changed && !b.drag) {
-        auto=false; open();
-      }
     }
-    const off=[b.on('scene',reset),b.on('edit',reset),b.on('resetCounts',reset),b.on('source',reset),b.on('update',update)];
-    reset();
-    return ()=>{ off.forEach(f=>f()); if(modal) modal.close(); b.historyRecorder=null; launch.remove(); };
-  };
+    try {
+      launch=ui.button({id:'bench-replay',label:'History replay',icon:'step',kind:'quiet',size:'small',onClick:open});
+      launch.setAttribute('aria-haspopup','dialog');
+      b.btnRun.after(launch);
+      off.push(b.on('scene',reset),b.on('edit',reset),b.on('resetCounts',reset),b.on('source',reset),b.on('update',update));
+      reset();
+    } catch (e) { release(); throw e; }
+    return release;
+  }
+  // Registration only: the bench page reads BL.visual.benchReplay when it mounts.
+  if (BL.visual) BL.visual.benchReplay = benchReplay;
 })();
