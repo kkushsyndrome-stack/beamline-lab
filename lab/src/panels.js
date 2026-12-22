@@ -695,7 +695,13 @@
         }
         return out.length ? 'Result: ' + out.join('; ') + '.' : '';
       };
-      const fire = () => { timer = 0; if (!host.isConnected) return; const t = text(); if (t && armed) api.say(t); armed = true; };
+      // on a workbench the sentence also shows under the strip (wb.words) and is said once: the kit says nothing twice within 3 s
+      const fire = () => {
+        timer = 0; if (!host.isConnected) return;
+        const t = text();
+        if (t && wb && typeof wb.words === 'function' && host === wb.tiles) { wb.words(t, { say: armed }); armed = true; return; }
+        if (t && armed) api.say(t); armed = true;
+      };
       new MutationObserver(() => { if (timer) clearTimeout(timer); timer = setTimeout(fire, 1200); }).observe(host, { childList: true, subtree: true, characterData: true });
       setTimeout(() => { armed = true; }, 2500);
       return wb;

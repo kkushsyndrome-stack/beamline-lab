@@ -1,0 +1,10 @@
+{
+  "section": "accel",
+  "known": [
+    {
+      "route": "accel",
+      "size": "1440x900",
+      "reason": "the default pulses picture is short (its own fixed height), so the stage covers under half the view; the section sweep sizes it by --stage-h"
+    }
+  ]
+}

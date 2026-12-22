@@ -121,7 +121,9 @@
     Object.defineProperty(el, 'value', { configurable: true, enumerable: true, get: get, set: v => put(v, false) });
     el.set = (v, fire) => put(v, !!fire);
     el.onChange = fn => { if (typeof fn === 'function') subs.push(fn); return () => { const i = subs.indexOf(fn); if (i >= 0) subs.splice(i, 1); }; };
-    el.emit = (v, info) => { for (const f of subs.slice()) { try { f(v, el, info); } catch (e) { console.error(e); } } };
+    // each new value also goes up the page as bl:control (the workbench marks a set-up "changed" from it: a slider moved by its
+    // arrow keys sends no input event of its own)
+    el.emit = (v, info) => { for (const f of subs.slice()) { try { f(v, el, info); } catch (e) { console.error(e); } } try { el.dispatchEvent(new CustomEvent('bl:control', { bubbles: true, detail: { value: v } })); } catch (e) { /* no listener needs it */ } };
     return el;
   }
   ui.valued = valued;
@@ -453,7 +455,9 @@
     function build() {
       BL.clear(el);
       if (o.title) el.appendChild(h('div', { class: 'ui-menu-title', 'aria-hidden': 'true', text: o.title }));
-      for (const it of (typeof o.items === 'function' ? o.items() : o.items) || []) {
+      // a toolbar that folds puts its folded tools first (btn.foldItems, set by the workbench), in their order
+      const folded = typeof btn.foldItems === 'function' ? (btn.foldItems() || []) : [];
+      for (const it of folded.concat((typeof o.items === 'function' ? o.items() : o.items) || [])) {
         const b = h(it.href ? 'a' : 'button', { id: it.id || null, class: 'ui-menu-item', role: 'menuitem', tabindex: '-1', href: it.href || null, type: it.href ? null : 'button', 'aria-current': it.current ? 'true' : null, 'data-preset': it.preset !== undefined && it.preset !== null ? String(it.preset) : null },
           h('span', null, h('span', { class: 'ui-menu-label', text: it.label }), it.sub ? h('span', { class: 'ui-menu-sub', text: it.sub }) : null));
         b.addEventListener('click', ev => { close(!it.href); if (it.onSelect) it.onSelect(ev); });
@@ -556,6 +560,7 @@
       openText.textContent = cur ? cur.title : countText;
       if (cur) { openBtn.setAttribute('aria-label', 'Set-ups (' + list.length + '): ' + cur.title); openBtn.title = 'Set-ups (' + list.length + '): ' + cur.title; } else { openBtn.removeAttribute('aria-label'); openBtn.removeAttribute('title'); }
     };
+    if (o.switcher) return setupSwitcher(o, nav, list, row, nid, countText, () => current, c => { current = c; }, go);
     labelOpen();
     const itemsOf = onlyHidden => chips.filter(c => !onlyHidden || c.classList.contains('is-over')).map(c => {
       const pid = c.getAttribute('data-preset'), p = list.find(x => String(x.id) === pid) || {};
@@ -596,6 +601,161 @@
     }
     return nav;
   };
+
+  // The set-up switcher of a workbench head (ui.chips with switcher: <workbench id>; one for all labs). A disclosure, not a
+  // menu: #<nid>-open (aria-expanded) shows the current set-up's name and "3 of 7" in mono; #<wb>-setup-prev and -next step
+  // through the set-ups; its panel #<wb>-setup-panel (.casework, not modal) holds a labelled filter box above eight set-ups, a
+  // role="listbox" #<wb>-setup-list grouped by each set-up's group (headings in the order first met; two columns in an inner
+  // .setup-cols above eight, one at compact) and "Reset set-up". Arrows move, Enter picks, Escape closes; focus goes back to the
+  // button. A set-up with hidden: true is left out of the list, its count, the steps and the palette (still known to
+  // wb.setup); short: a shorter name for the button below the expanded tier. The chip links #<view>-preset-<p> stay in the
+  // page, hidden. nav.setCurrent(id), nav.setChanged(bool), nav.step(+1 | -1), nav.open(), nav.close(), nav.fit() (nothing to
+  // measure), nav.onReset (set by the workbench before "Reset set-up" goes to the set-up again).
+  function setupSwitcher(o, nav, list, row, nid, countText, getCur, setCur, go) {
+    const wbId = o.switcher, view = o.view;
+    nav.classList.add('is-menu', 'setup');
+    nav.setAttribute('aria-label', o.ariaLabel || 'Set-ups');
+    const shown = () => list.filter(p => !p.hidden);
+    const cur = () => { const c = getCur(); return c === null ? null : list.find(p => String(p.id) === c) || null; };
+    let changed = false, isOpen = false, active = -1, filterText = '';
+    // at compact the words are hidden text (the count shows): data-v4-allow-clip marks that clip as meant
+    const nameEl = h('span', { class: 'nm ui-chips-open-text', 'data-v4-allow-clip': '' }), shortEl = h('span', { class: 'nm-short', 'aria-hidden': 'true', 'data-v4-allow-clip': '' });
+    const nEl = h('span', { class: 'n' }), chEl = h('span', { class: 'chip accent setup-changed', text: 'changed', hidden: true });
+    const openBtn = h('button', { type: 'button', class: 'btn ui-chips-open setup-open', id: nid + '-open', 'aria-expanded': 'false', 'aria-controls': wbId + '-setup-panel' }, ui.icon('layers', { size: 16, class: 'setup-ic' }), nameEl, shortEl, chEl, nEl, ui.icon('chevron-down', { size: 14 }));
+    const prev = ui.button({ id: wbId + '-setup-prev', icon: 'chevron-left', ariaLabel: 'Previous set-up', class: 'icon-only setup-step', onClick: () => step(-1) });
+    const next = ui.button({ id: wbId + '-setup-next', icon: 'chevron-right', ariaLabel: 'Next set-up', class: 'icon-only setup-step', onClick: () => step(1) });
+    const filter = h('input', { type: 'search', class: 'setup-filter-input', id: wbId + '-setup-filter', autocomplete: 'off', spellcheck: 'false', 'aria-controls': wbId + '-setup-list' });
+    const filterBox = h('label', { class: 'ui-input setup-filter' }, ui.icon('search', { size: 16 }), h('span', { class: 'sr', text: 'Filter the set-ups' }), filter);
+    const listEl = h('div', { class: 'setup-list', id: wbId + '-setup-list', role: 'listbox', tabindex: '0', 'aria-label': 'Set-ups' });
+    const reset = ui.button({ id: wbId + '-setup-reset', label: 'Reset set-up', kind: 'quiet', size: 'small', icon: 'reset', onClick: () => doReset() });
+    const foot = h('div', { class: 'setup-foot' }, h('span', { text: 'A set-up replaces the controls, not your results.' }), reset);
+    const panel = h('div', { class: 'setup-panel casework', id: wbId + '-setup-panel', hidden: true }, filterBox, listEl, foot);
+    BL.clear(nav);
+    nav.appendChild(row); nav.appendChild(prev); nav.appendChild(openBtn); nav.appendChild(next); nav.appendChild(panel);
+    let opts = [];
+    function label() {
+      const all = shown(), c = cur(), i = c ? all.indexOf(c) : -1;
+      const nm = c ? c.title : countText.replace(/\(\d+\)/, '(' + all.length + ')');
+      nameEl.textContent = nm;
+      shortEl.textContent = c && c.short ? c.short : nm; shortEl.hidden = !(c && c.short);
+      nav.classList.toggle('has-short', !!(c && c.short));
+      // with no set-up chosen the count stands alone (shown at compact, where the name is not)
+      nEl.textContent = i >= 0 ? (i + 1) + ' of ' + all.length : all.length + ' set-ups'; nEl.hidden = !c && !all.length; nEl.classList.toggle('is-count', i < 0);
+      if (c && i < 0) nEl.hidden = true;
+      chEl.hidden = !(c && changed);
+      openBtn.setAttribute('aria-label', c ? 'Set-up: ' + c.title + (changed ? ', changed' : '') + (i >= 0 ? ', ' + (i + 1) + ' of ' + all.length : '') : nm);
+      const stepOk = all.length > 1 || (all.length === 1 && i < 0);
+      prev.setAttribute('aria-disabled', String(!stepOk)); next.setAttribute('aria-disabled', String(!stepOk));
+      prev.hidden = next.hidden = all.length < 2 && i >= 0;
+      reset.hidden = !c;
+      nav.hidden = !list.length;
+    }
+    function build() {
+      BL.clear(listEl); opts = [];
+      const all = shown(), q = filterText.trim().toLowerCase(), c = cur();
+      filterBox.hidden = all.length <= 8;
+      filter.placeholder = 'Filter ' + all.length + ' set-ups';
+      const groups = [], byName = new Map();
+      all.forEach((p, i) => {
+        const hay = (p.title + ' ' + (p.hint || '') + ' ' + (p.group || '')).toLowerCase();
+        if (q && hay.indexOf(q) < 0) return;
+        const g = p.group || '';
+        if (!byName.has(g)) { byName.set(g, []); groups.push(g); }
+        byName.get(g).push([p, i]);
+      });
+      const cols = h('div', { class: 'setup-cols' + (all.length > 8 ? ' is-two' : '') });
+      const optEl = (p, i) => {
+        const on = c === p, sid = wbId + '-setup-opt-' + safeId(p.id);
+        const el = h('div', { class: 'setup-opt', id: sid, role: 'option', 'aria-selected': String(on), 'data-preset': String(p.id), 'aria-posinset': String(i + 1), 'aria-setsize': String(all.length) },
+          h('span', { class: 'k', 'aria-hidden': 'true', text: String(i + 1) }),
+          h('span', { class: 't' }, p.title, on && changed ? h('span', { class: 'chip accent changed', text: 'changed' }) : null, p.hint ? h('span', { class: 'hint', text: p.hint }) : null),
+          on ? ui.icon('check', { size: 16 }) : null);
+        el.addEventListener('pointerdown', ev => ev.preventDefault());       // the list keeps the focus
+        el.addEventListener('click', ev => pick(p, ev));
+        el.addEventListener('pointermove', () => { const k = opts.indexOf(el); if (k >= 0 && k !== active) setActive(k, false); });
+        opts.push(el);
+        return el;
+      };
+      if (groups.length === 1 && groups[0] === '') { for (const [p, i] of byName.get('')) cols.appendChild(optEl(p, i)); }
+      else groups.forEach((g, gi) => {
+        const hid = wbId + '-setup-g' + gi, items = byName.get(g);
+        cols.appendChild(h('div', { class: 'setup-g', role: 'group', 'aria-labelledby': hid },
+          h('div', { class: 'setup-h', id: hid }, h('span', { class: 'eyebrow', text: g || 'Other' }), h('span', { class: 'n', text: String(items.length), 'aria-hidden': 'true' })),
+          items.map(([p, i]) => optEl(p, i))));
+      });
+      if (!opts.length) cols.appendChild(h('p', { class: 'setup-none', text: 'No set-up matches.' }));
+      listEl.appendChild(cols);
+      const ci = opts.findIndex(e => e.getAttribute('aria-selected') === 'true');
+      setActive(ci >= 0 ? ci : opts.length ? 0 : -1, true);
+    }
+    function setActive(k, scroll) {
+      opts.forEach((e, j) => e.classList.toggle('is-active', j === k));
+      active = k;
+      const e = opts[k];
+      if (e) { listEl.setAttribute('aria-activedescendant', e.id); filter.setAttribute('aria-activedescendant', e.id); if (scroll) { try { e.scrollIntoView({ block: 'nearest' }); } catch (er) { /* ignore */ } } }
+      else { listEl.removeAttribute('aria-activedescendant'); filter.removeAttribute('aria-activedescendant'); }
+    }
+    let offLayer = null;
+    const outside = ev => { if (!nav.contains(ev.target)) close(false); };
+    function open() {
+      if (isOpen) return;
+      isOpen = true; filterText = ''; filter.value = '';
+      build(); panel.hidden = false; openBtn.setAttribute('aria-expanded', 'true');
+      offLayer = ui.layers.push(panel, { close: () => close(true), kind: 'setup' });
+      document.addEventListener('pointerdown', outside, true);
+      try { (filterBox.hidden ? listEl : filter).focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+      const a = opts[active]; if (a) { try { a.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ } }
+    }
+    function close(focusBack) {
+      if (!isOpen) return;
+      isOpen = false; panel.hidden = true; openBtn.setAttribute('aria-expanded', 'false');
+      if (offLayer) { offLayer(); offLayer = null; }
+      document.removeEventListener('pointerdown', outside, true);
+      if (focusBack) { try { openBtn.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+    }
+    function pick(p, ev) {
+      if (ev && (ev.ctrlKey || ev.metaKey || ev.shiftKey)) return;
+      close(true);
+      // the page arrives with the focus on the element of the same id (core.js), so the trainee stays on the switcher
+      go(p.id, ev);
+    }
+    function step(d) {
+      const all = shown(); if (!all.length) return;
+      const c = cur(), i = c ? all.indexOf(c) : -1;
+      const j = i < 0 ? (d > 0 ? 0 : all.length - 1) : (i + d + all.length) % all.length;
+      if (j === i) return;
+      go(all[j].id);
+    }
+    function doReset() {
+      const c = cur(); if (!c) return;
+      close(true);
+      if (typeof nav.onReset === 'function') nav.onReset();
+      if (o.onPick) o.onPick(c.id); else BL.go(view + '-' + c.id);
+    }
+    openBtn.addEventListener('click', () => { if (isOpen) close(true); else open(); });
+    openBtn.addEventListener('keydown', ev => { if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && !isOpen) { ev.preventDefault(); open(); } });
+    const keys = ev => {
+      const k = ev.key;
+      if (k === 'ArrowDown' || k === 'ArrowUp') { ev.preventDefault(); if (!opts.length) return; setActive(active < 0 ? 0 : clamp(active + (k === 'ArrowDown' ? 1 : -1), 0, opts.length - 1), true); }
+      else if ((k === 'Home' || k === 'End') && ev.currentTarget === listEl) { ev.preventDefault(); setActive(k === 'Home' ? 0 : opts.length - 1, true); }
+      else if (k === 'Enter') { ev.preventDefault(); const e = opts[active]; if (e) { const p = list.find(x => String(x.id) === e.getAttribute('data-preset')); if (p) pick(p); } }
+      else if (k === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(true); }
+      else if (k === 'Tab') { close(false); }
+    };
+    listEl.addEventListener('keydown', keys); filter.addEventListener('keydown', keys);
+    filter.addEventListener('input', () => { filterText = filter.value; build(); });
+    panel.addEventListener('focusout', ev => { const t = ev.relatedTarget; if (t && !nav.contains(t)) close(false); });
+    nav.fit = () => {};
+    nav.setCurrent = c => {
+      setCur(c === undefined || c === null ? null : String(c));
+      for (const a of Array.from(row.children)) { if (a.getAttribute('data-preset') === getCur()) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }
+      label(); if (isOpen) build();
+    };
+    nav.setChanged = on => { on = !!on; if (on === changed) return; changed = on; label(); if (isOpen) build(); };
+    nav.step = step; nav.open = open; nav.close = close; nav.button = openBtn; nav.panel = panel;
+    label();
+    return nav;
+  }
 
   // notice({ id, textId, text, class }): the statement about named machines as ONE quiet line beside the machine picker: "Matched to
   // published data, not the manufacturer's; not affiliated with or endorsed by any manufacturer." and a link, "About these data", to the full statement
@@ -887,6 +1047,8 @@
       m.isOpen = false;
       try { dlg.close(); } catch (e) { dlg.removeAttribute('open'); }
       dlg.remove();
+      // a frame loop this dialog covered goes on (the close event of a dialog no longer in the page never reaches the document)
+      try { if (ui.loop && ui.loop.wakeAll) ui.loop.wakeAll(); } catch (e) { /* loops then wake on wake() */ }
       // focus goes back where it was; if that button is now out of sight (moved into a "More" menu, hidden or gone), to the
       // "More" button of its toolbar, else to the first button of that toolbar
       const seen = e => !!(e && e.focus && e.isConnected !== false && !(e.closest && e.closest('[hidden], .calm2-moved')));
@@ -931,63 +1093,103 @@
   };
 
   // ================================================================ the workbench layout
-  // workbench({ id, eyebrow, title, purpose, presets: { view, current, items }, actions, railTitle, stageTitle, stage: 'screen' | 'surface',
-  //   limits: 'one short paragraph', about: node(s), aboutTitle, railSide: 'left' })
-  // returns { root, head, rail, stage, toolbar, tiles, panels, about, chips, hint, ... }: put groups in rail, the picture in stage, ...
-  // The head is short: eyebrow, then the title with the set-ups as one menu button beside it, then the purpose on one line
-  // ("Show more"). Missions are one quiet button at the right end of the stage toolbar; a slim bar shows only while one is
-  // under way. Under the stage is one line: wb.hint(content) on the left, "Results" and "Model limits" links on the right.
+  // workbench({ id, section, eyebrow, title, purpose, presets: { view, current, items }, actions, railTitle, stageTitle,
+  //   stage: 'screen' | 'surface', limits, about, aboutTitle, aboutMore, aboutOpen, missions, railSide, mark })
+  // returns { root, head, rail, railEl, stage, stageEl, toolbar, tiles, panels, about, aboutEl, chips, setRail, dock, hint, under }
+  // (the sixteen keys of 3.0.2) and, not enumerable, the frame of version 4: primary, busy, setup, trace, strip, words, notice,
+  // predictSlot, guide, panes, learn, expand, topics, status, own, clearOwn, reset, run, wide.
+  // The head: eyebrow; one row of a 36 px lit tile, the h1 (the section's name), the set-up switcher, the Learn slot and the
+  // head actions; the purpose on one line with "Show more"; a topic row last (wb.topics). The head's height is measured into
+  // --wb-head-h. Then the guide strip's slot, then the body: the stage column first in the page (toolbar, run line, stage body,
+  // status line; the read-out strip; the result in words; the line under the stage; the prediction slot), the dock (shown at
+  // its left from the expanded tier) and the analysis. --stage-h caps every picture in the stage body (65-workbench.css).
+  const WBK = { applied: new Set(), changed: new Map(), force: false, keysOff: null, said: { t: '', at: 0 } };
+  const entryNo = () => { try { const s = history.state; return s && typeof s === 'object' && s.bl !== undefined && s.bl !== null ? String(s.bl) : ''; } catch (e) { return ''; } };
+  const storeGet = (k, d) => { try { const v = BL.store.get(k, d); return v === undefined || v === null ? d : v; } catch (e) { return d; } };
+  const storeSet = (k, v) => { try { BL.store.set(k, v); } catch (e) { /* kept for this visit only */ } };
+  const sizeWatch = (el, fn) => { try { if (window.ResizeObserver) { const r = new ResizeObserver(fn); r.observe(el); return r; } } catch (e) { /* measured once */ } return null; };
+  const frame = fn => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(fn, 16));
+  // the stage budget is an event: one bl:stagebudget a frame at most, whenever what --stage-h is made of changes (the
+  // measured head and extra, a sheet, the full window, the tier, the window); every ui.stage in a stage body measures again
+  let budgetFrame = 0;
+  ui.stageBudget = function () {
+    if (budgetFrame) return;
+    budgetFrame = frame(() => { budgetFrame = 0; try { document.dispatchEvent(new CustomEvent('bl:stagebudget')); } catch (e) { /* no listener needs it */ } });
+  };
+  // say a sentence once: the same words again within 3 s are not said twice (the kit and calmL2 may both have them)
+  const sayOnce = text => { const t = String(text || '').trim(); if (!t) return false; const now = Date.now(); if (WBK.said.t === t && now - WBK.said.at < 3000) return false; WBK.said = { t: t, at: now }; ui.announce(t); return true; };
   ui.workbench = function (o) {
     o = o || {};
     const id = o.id || uid('wb');
+    const secId = o.section || id;
+    const meta = BL.meta ? BL.meta(secId) : null, h1Text = meta && meta.title ? meta.title : o.title || '';
     const wrapChips = !!(o.presets && o.presets.wrap);
-    const chips = o.presets ? ui.chips(Object.assign({ id: id + '-presets', menu: true }, o.presets)) : null;
+    const chips = o.presets ? ui.chips(Object.assign({ id: id + '-presets', menu: true }, o.presets, wrapChips ? {} : { switcher: id })) : null;
     // the purpose is clamped to one line; "Show more" appears only when the text is longer than that (measured in the browser)
     const purpose = o.purpose ? h('p', { class: 'wb-purpose is-clamped', id: id + '-purpose', text: o.purpose }) : null;
     const moreText = h('span', { text: 'Show more' });
     const more = purpose ? h('button', { type: 'button', class: 'wb-more', id: id + '-purpose-more', 'aria-expanded': 'false', 'aria-controls': id + '-purpose', hidden: true }, moreText, ui.icon('chevron-down', { size: 14 })) : null;
     if (more) {
       more.addEventListener('click', () => { const on = more.getAttribute('aria-expanded') !== 'true'; more.setAttribute('aria-expanded', String(on)); purpose.classList.toggle('is-clamped', !on); moreText.textContent = on ? 'Show less' : 'Show more'; });
-      const check = () => { if (more.getAttribute('aria-expanded') !== 'true' && purpose.isConnected) more.hidden = !(purpose.scrollHeight > purpose.clientHeight + 2); };
+      const check = () => { if (more.getAttribute('aria-expanded') !== 'true' && purpose.isConnected) more.hidden = !(purpose.scrollHeight > purpose.clientHeight + 2 || purpose.scrollWidth > purpose.clientWidth + 2); };
       let checkFrame = 0;      // on the next frame, so showing the button does not resize what is observed within the same frame
-      try { if (window.ResizeObserver) new ResizeObserver(() => { if (!checkFrame) checkFrame = requestAnimationFrame(() => { checkFrame = 0; check(); }); }).observe(purpose); } catch (e) { /* the full text is one click away in the about section anyway */ }
+      sizeWatch(purpose, () => { if (!checkFrame) checkFrame = requestAnimationFrame(() => { checkFrame = 0; check(); }); });
       try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(check); } catch (e) { /* ignore */ }
     }
-    // the h1 is the section's name (BL.meta) when the workbench is a section's own; a different title from the caller (the
-    // scene, the part) follows it as #<id>-subtitle
-    // (o.section names the section when the workbench id is not a section id, as on the planning system's 'tpsw'). The
-    // subtitle sits at the start of the purpose line, so the head keeps its height.
-    const secId = o.section || id;
-    const meta = BL.meta ? BL.meta(secId) : null, h1Text = meta && meta.title ? meta.title : o.title || '';
+    // the h1 is the section's name (BL.meta); a different title from the caller (the scene, the part) is #<id>-subtitle at the
+    // start of the purpose line, so the head keeps its height
     const subtitle = meta && meta.title && o.title && String(o.title) !== meta.title ? h('p', { class: 'wb-subtitle', id: id + '-subtitle', text: o.title }) : null;
+    let glyph = null;
+    if (meta && BL.litWindow) { try { glyph = BL.litWindow(secId, { size: 36 }); glyph.classList.add('wb-glyph'); glyph.setAttribute('aria-hidden', 'true'); } catch (e) { glyph = null; } }
+    const learn = h('span', { class: 'wb-learn', id: id + '-learn-slot' });
+    const topics = h('div', { class: 'wb-topics', id: id + '-topics', hidden: true });
     const head = h('header', { class: 'wb-head' },
       h('div', { class: 'wb-head-main' }, o.eyebrow ? h('div', { class: 'wb-eyebrow', text: o.eyebrow }) : null,
-        h('div', { class: 'wb-title-row' }, h('h1', { class: 'wb-title', id: id + '-title', text: h1Text }), wrapChips ? null : chips, o.actions ? h('div', { class: 'wb-head-actions' }, o.actions) : null),
-        purpose || subtitle ? h('div', { class: 'wb-purpose-row' + (subtitle ? ' has-subtitle' : '') }, subtitle, purpose, more) : null), wrapChips ? chips : null);
-    const railBody = h('div', { class: 'wb-rail-body', id: id + '-rail-body' });
+        h('div', { class: 'wb-title-row' }, glyph, h('h1', { class: 'wb-title', id: id + '-title', text: h1Text }), wrapChips ? null : chips, learn, o.actions ? h('div', { class: 'wb-head-actions' }, o.actions) : null),
+        purpose || subtitle ? h('div', { class: 'wb-purpose-row' + (subtitle ? ' has-subtitle' : '') }, subtitle, purpose, more) : null), wrapChips ? chips : null, topics);
+    // the dock: "Set up" (h2), its groups (h3), the named-machine notice at its foot (wb.notice)
+    // the dock scrolls up and down on its own beside the stage (never sideways): what is below is reached by scrolling, which
+    // data-v4-allow-clip tells the page test
+    const railBody = h('div', { class: 'wb-rail-body', id: id + '-rail-body', 'data-v4-allow-clip': '' });
+    const noticeSlot = h('div', { class: 'wb-notice-slot', id: id + '-notice-slot', hidden: true });
     const tog = h('button', { type: 'button', class: 'wb-rail-toggle', id: id + '-rail-toggle', 'aria-expanded': 'true', 'aria-controls': id + '-rail-body' }, ui.icon('settings'), h('span', { class: 'grow', text: o.railTitle || 'Controls' }), ui.icon('chevron-down', { class: 'wb-rail-chev' }));
-    // the dock's heading for speech ("Set up", SPEC 5): its group titles (h3) then sit one level under it
-    const rail = h('aside', { class: 'wb-rail', id: id + '-rail', 'aria-label': o.railTitle || 'Controls' }, h('h2', { class: 'sr wb-rail-title', id: id + '-rail-title', text: 'Set up' }), tog, railBody);
+    const rail = h('aside', { class: 'wb-rail', id: id + '-rail', 'aria-labelledby': id + '-rail-title' }, h('div', { class: 'wb-rail-head', 'data-v4-allow-clip': '' }, h('h2', { class: 'wb-rail-title', id: id + '-rail-title', text: 'Set up' })), tog, railBody, noticeSlot);
     const setRail = open => { tog.setAttribute('aria-expanded', String(open)); rail.classList.toggle('is-collapsed', !open); };
     tog.addEventListener('click', () => setRail(tog.getAttribute('aria-expanded') !== 'true'));
     if (narrow() && o.railStartsOpen !== true) setRail(false);
-    // the mission dock: the section's missions. Idle it is hidden (its button is in the toolbar); under way it is a slim bar
-    // between the page head and the controls. The section is o.missions (a route name; false for none), else the set-ups'
-    // view, else the route being opened.
+    // the guide strip's slot: the mission dock (idle it is hidden; its button is in the toolbar), and a tutorial step (b2-kit)
     let dock = null;
     if (o.missions !== false && BL.missions) {
       const sec = typeof o.missions === 'string' ? o.missions : (o.presets && o.presets.view) || (BL.route ? BL.route().name : '');
       try { dock = sec ? ui.missionDock(sec) : null; } catch (e) { console.error(e); dock = null; }
     }
+    const guide = h('div', { class: 'wb-guide', id: id + '-guide-slot' }, dock);
     const end = h('div', { class: 'wb-toolbar-end', id: id + '-toolbar-end' }, dock && dock.button ? dock.button : null);
     const toolbar = h('div', { class: 'wb-toolbar', role: 'toolbar', id: id + '-toolbar', 'aria-label': (o.stageTitle || 'Picture') + ' tools' }, end);
+    const runline = h('div', { class: 'wb-runline', id: id + '-runline', role: 'progressbar', 'aria-label': 'Run in progress', 'aria-valuemin': '0', 'aria-valuemax': '100', hidden: true }, h('i', { class: 'wb-runline-bar' }));
     const stageBody = h('div', { class: 'wb-stage-body', id: id + '-stage-body' });
-    const stage = h('section', { class: 'wb-stage ' + (o.stage === 'surface' ? 'surface' : 'screen'), id: id + '-stage', 'aria-label': o.stageTitle || 'Simulation' }, toolbar, stageBody);
+    const lampWord = h('span', { class: 'wb-lamp-word', text: 'Ready' });
+    const lamp = h('span', { class: 'lamp wb-lamp', id: id + '-runlamp', 'data-lamp': 'off' }, h('i', { 'aria-hidden': 'true' }), lampWord);
+    const statusText = h('span', { class: 'txt', id: id + '-status-text' });
+    const statusChip = h('span', { class: 'wb-status-chip', id: id + '-status-chip' });
+    const limit = o.mark === false ? null : h('span', { class: 'lim', id: id + '-limit', text: 'Teaching model. Not for clinical use.' });
+    const status = h('div', { class: 'wb-statusline', id: id + '-statusline' }, lamp, statusText, h('span', { class: 'end' }, statusChip, limit));
+    const ready = h('button', { type: 'button', class: 'wb-ready', id: id + '-ready', hidden: true }, ui.icon('chevron-down', { size: 16 }), h('span', { text: 'Results ready' }));
+    const stage = h('section', { class: 'wb-stage ' + (o.stage === 'surface' ? 'surface' : 'screen'), id: id + '-stage', 'aria-label': o.stageTitle || 'Simulation' },
+      h('h2', { class: 'sr wb-stage-title', id: id + '-stage-heading', text: 'Stage' }), toolbar, runline, stageBody, status, ready);
+    // the read-out strip directly under the stage: "Read-outs" for speech (the focus after a run), then the tiles
+    const tilesTitle = h('h2', { class: 'sr wb-tiles-title', id: id + '-tiles-title', tabindex: '-1', text: 'Read-outs' });
     const tiles = h('div', { class: 'ui-tiles wb-tiles', id: id + '-tiles' });
+    const strip = h('div', { class: 'wb-strip', id: id + '-strip' }, tilesTitle, tiles);
+    const words = h('p', { class: 'wb-words', id: id + '-words', hidden: true });
+    const predict = h('div', { class: 'wb-predict-slot', id: id + '-predict-slot', hidden: true });
     const panels = h('div', { class: 'wb-panels', id: id + '-panels' });
+    const panelsTitle = h('h2', { class: 'wb-h2 wb-panels-title', id: id + '-panels-title', text: 'Analysis', hidden: true });
+    const read = h('div', { class: 'wb-read', id: id + '-read-col' }, panelsTitle, panels);
+    const wide = h('div', { class: 'wb-wide', id: id + '-wide', hidden: true });
     const aboutBody = h('div', { class: 'prose stack' }, o.about || null);
     const about = h('section', { class: 'wb-about', id: id + '-about', 'aria-labelledby': id + '-about-title' },
-      h('h3', { class: 'wb-about-title', id: id + '-about-title', text: o.aboutTitle || 'About this model and its limits' }),
+      h('h2', { class: 'wb-about-title', id: id + '-about-title', text: o.aboutTitle || 'About this model and its limits' }),
       o.limits ? h('p', { class: 'wb-limits', id: id + '-limits', text: o.limits }) : null,
       ui.disclosure(o.aboutMore || 'How it works, and what it leaves out', aboutBody, { id: id + '-about-more', open: !!o.aboutOpen }));
     // the one line under the stage: the hint, and quiet links to the results and the model limits
@@ -1002,77 +1204,655 @@
       syncUnder();
       return hintEl;
     };
-    const main = h('div', { class: 'wb-main' }, stage, under, tiles, panels);
-    const root = h('div', { class: 'wrap wb', id: id }, head, dock, h('div', { class: 'wb-body' + (o.railSide === 'right' ? ' rail-right' : '') }, rail, main), about);
-    if (ui.instrumentLayout) ui.instrumentLayout(rail.parentNode, rail, main, root, stage, panels, about, o, { toolbar: toolbar, end: end, links: links, under: under, sync: syncUnder });
+    const main = h('div', { class: 'wb-main', id: id + '-main' }, stage, strip, predict, words, under);
+    const body = h('div', { class: 'wb-body' + (o.railSide === 'right' ? ' rail-right' : '') }, main, rail, read);
+    const root = h('div', { class: 'wrap wb', id: id }, head, guide, body, wide, about);
+    // the stage budget of SPEC section 5, on the root: the window less the top bar, the tab bar, the head, the guide strip and
+    // the stage chrome (--wb-chrome: toolbar, status line, strip, gaps), less --wb-extra; 240 to 760 px. --wb-head-h and
+    // --wb-extra start at the head's usual 84 px and 0, and are measured once the page is in place
+    root.style.setProperty('--wb-head-h', '84px'); root.style.setProperty('--wb-extra', '0px');
+    root.style.setProperty('--stage-h', 'clamp(240px, calc(100dvh - var(--top-h) - var(--tab-h) - var(--wb-head-h) - var(--wb-guide-h, 0px) - var(--wb-chrome) - var(--wb-extra)), 760px)');
+    if (ui.instrumentLayout) ui.instrumentLayout(body, rail, main, root, stage, read, about, o, { id: id, toolbar: toolbar, end: end, links: links, under: under, sync: syncUnder });
     const W = { root: root, head: head, rail: railBody, railEl: rail, stage: stageBody, stageEl: stage, toolbar: toolbar, tiles: tiles, panels: panels, about: aboutBody, aboutEl: about, chips: chips, setRail: setRail, dock: dock, hint: hint, under: under };
-    simulator(W, id, toolbar, end, o.section);
+    simulator(W, id, toolbar, end, o.section, { o: o, h1Text: h1Text, head: head, guide: guide, body: body, main: main, read: read, runline: runline, lamp: lamp, lampWord: lampWord,
+      status: status, statusText: statusText, statusChip: statusChip, ready: ready, strip: strip, tilesTitle: tilesTitle, words: words, predict: predict, panelsTitle: panelsTitle,
+      wide: wide, learn: learn, topics: topics, noticeSlot: noticeSlot, chips: chips });
     return W;
   };
   // The simulator contract on a workbench (not enumerable, so the sixteen keys stay as they are):
   //   wb.primary()          the page's main action: the first primary button of the toolbar (else of the stage, else the rail)
-  //   wb.busy(on, { stop }) a run is under way: aria-busy on the stage; the primary is aria-disabled (never disabled) unless
-  //                         stop: true (the Run button that has become Stop stays live)
-  //   wb.setup(arg, apply)  apply a set-up from the address, except when the page was reached by going back; returns applied
-  //   wb.trace(o)           record a step of the page's working (handed on to BL.trace when it exists)
+  //   wb.busy(on, o)        on: { label, value, max, text, stop, by }: aria-busy on the stage, aria-disabled (never disabled) on
+  //                         the primary (or on o.by, the button that started the run) unless stop: true; the run line, moved by
+  //                         transform; the lamp; "<label> started" said once. Called again while busy it only moves the run line.
+  //                         off: { done, say }: the lamp says Done for 2 s, the strip lands, lastRun is stored; when the focus was
+  //                         on the button or lost it goes to #<id>-tiles-title, and the result sentence is said 300 ms later;
+  //                         with the strip out of view a "Results ready" chip shows on the stage
+  //   wb.run(label, job, o) busy, two frames (none under reduced motion), then job() once, or job(ms) -> fraction | true in
+  //                         12 ms slices a frame; then busy(false)
+  //   wb.setup(arg, apply)  apply a set-up when it is picked or first opened: never on going back, never twice for one history
+  //                         entry (a rebuild in the same visit keeps the trainee's values), again after "Reset set-up"
+  //   wb.trace(o)           record the main chart (handed on to BL.trace when it exists); wb.trace(null) clears
+  //   wb.strip              { el, tiles, title, set(list, { lead }), clear() }; wb.words(text, { say }); wb.notice(el);
+  //                         wb.predictSlot(el | null); wb.status(text | node, { chip: { text, kind } }); wb.topics(tabs | null);
+  //                         wb.panes(list, o); wb.own(node), wb.clearOwn(), wb.reset(); slots wb.guide, wb.learn, wb.wide, wb.expand
   // html[data-page="simulator"] while the page is open; the event bl:workbench { id, wb, primary, busy } is sent once the page
   // has mounted its tools (two frames after the build), when the primary button changes, at each change of busy and when the
   // page is left (leaving: true, with the last primary seen). id is the section (o.section, else the workbench id when it is
   // a section, else the route); wb is the workbench id. Toolbar rule: nothing the kit makes wraps a toolbar child, the end
-  // group is kept last, and the arrow keys move between the tools.
-  function simulator(W, id, toolbar, end, section) {
+  // group is kept last, the toolbar is one Tab stop (a roving tabindex) and the arrow keys move between the tools.
+  function simulator(W, id, toolbar, end, section, K) {
     let sec = section || id;
     if (!section && !(BL.meta && BL.meta(id))) { try { const r = BL.route && BL.route(); if (r && r.name && BL.meta && BL.meta(r.name)) sec = r.name; } catch (e) { /* keep the workbench id */ } }
-    const I = { id: sec, wbId: id, wb: W, busy: false, setups: [], traces: [], lastPrimary: null, built: false };
+    const I = { id: sec, wbId: id, wb: W, busy: false, busyBy: null, setups: [], traces: [], lastPrimary: null, built: false, owned: [], panes: null, doneT: 0 };
+    const root = W.root, stage = W.stageEl, o = K.o;
     I.primary = () => toolbar.querySelector('.btn.primary') || W.stageEl.querySelector('.btn.primary') || W.railEl.querySelector('.btn.primary') || null;
     const def = (k, fn) => Object.defineProperty(W, k, { value: fn, enumerable: false, configurable: true, writable: true });
-    def('primary', I.primary);
-    def('busy', function (on, o) {
-      on = !!on; I.busy = on;
-      if (on) W.stageEl.setAttribute('aria-busy', 'true'); else W.stageEl.removeAttribute('aria-busy');
-      const b = I.primary();
-      if (b) { if (on && !(o && o.stop)) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); }
+    const view = o.presets && o.presets.view ? o.presets.view : sec;
+    const current = () => { const a = o.presets && o.presets.current; return a === undefined || a === null ? null : String(a); };
+    // ---- the primary action
+    let ownPrimary = null;
+    def('primary', function (b) {
+      if (arguments.length) { ownPrimary = b || null; if (SIM.info === I) fireWb(I); return ownPrimary; }
+      return ownPrimary && ownPrimary.isConnected !== false ? ownPrimary : I.primary();
+    });
+    I.primary = (p => () => (ownPrimary && ownPrimary.isConnected !== false ? ownPrimary : p()))(I.primary);
+    // ---- run state
+    const lampSet = (state, word) => { K.lamp.setAttribute('data-lamp', state); K.lampWord.textContent = word; };
+    const lineSet = r => {
+      const has = r && isFinite(r.value) && isFinite(r.max === undefined ? 100 : r.max), max = r && r.max !== undefined ? +r.max : 100, f = has ? clamp(+r.value / (max || 1), 0, 1) : 1;
+      const bar = K.runline.firstChild; if (bar && bar.style) bar.style.transform = 'scaleX(' + f.toFixed(4) + ')';
+      if (has) { K.runline.setAttribute('aria-valuenow', String(Math.round(100 * f))); K.runline.classList.remove('is-open'); } else { K.runline.removeAttribute('aria-valuenow'); K.runline.classList.add('is-open'); }
+      if (r && r.text) K.runline.setAttribute('aria-valuetext', String(r.text)); else K.runline.removeAttribute('aria-valuetext');
+    };
+    const inView = el => { try { const r = el.getBoundingClientRect(), vh = window.innerHeight || 800; return r.height > 0 && r.top < vh && r.bottom > 0; } catch (e) { return true; } };
+    const resultSentence = () => {
+      const out = [];      // read from the tiles as they stand now (the words under the strip may still be the last run's)
+      for (const tl of Array.from(W.tiles.querySelectorAll('.ui-tile'))) {
+        const lab = tl.querySelector('.ui-tile-label > span'), n = tl.querySelector('.ui-tile-num'), u = tl.querySelector('.ui-tile-unit'), v = n && n.textContent.trim();
+        if (!lab || !v || v === '-' || v === '–') continue;
+        out.push(lab.textContent.trim() + ' ' + v + (u && u.textContent.trim() ? ' ' + u.textContent.trim() : ''));
+        if (out.length >= 3) break;
+      }
+      return out.length ? 'Result: ' + out.join('; ') + '.' : '';
+    };
+    def('busy', function (on, b) {
+      on = !!on; b = b || {};
+      if (on && I.busy) {      // a repeated call moves the run line and says nothing; stop or by re-points which button is held
+        if (b.stop !== undefined || b.by) {
+          const was = I.busyBy, by = b.stop ? null : (b.by && b.by.nodeType === 1 ? b.by : I.primary());
+          if (was && was !== by && was.getAttribute('data-kit-off') !== 'true') was.removeAttribute('aria-disabled');
+          I.busyBy = by; if (by) by.setAttribute('aria-disabled', 'true');
+        }
+        lineSet(b); if (b.text) K.statusText.textContent = String(b.text); return true;
+      }
+      if (!on && !I.busy) { return false; }
+      I.busy = on;
+      if (on) {
+        clearTimeout(I.doneT);
+        stage.setAttribute('aria-busy', 'true'); stage.setAttribute('data-run', 'on');
+        const by = b.by && b.by.nodeType === 1 ? b.by : I.primary(); I.busyBy = b.stop ? null : by;
+        if (I.busyBy) I.busyBy.setAttribute('aria-disabled', 'true');
+        K.runline.hidden = false; lineSet(b); lampSet('on', b.lamp || 'Running');
+        if (b.text) K.statusText.textContent = String(b.text);
+        K.ready.hidden = true;
+        sayOnce((b.label || 'Run') + ' started');
+      } else {
+        stage.removeAttribute('aria-busy'); stage.removeAttribute('data-run');
+        const by = I.busyBy; I.busyBy = null;
+        for (const x of [by, I.primary()]) if (x && x.getAttribute('aria-disabled') === 'true' && x.getAttribute('data-kit-off') !== 'true') x.removeAttribute('aria-disabled');
+        K.runline.hidden = true;
+        if (b.done === false) lampSet('off', 'Ready');
+        else {
+          lampSet('done', 'Done'); I.doneT = setTimeout(() => { if (!I.busy) lampSet('off', 'Ready'); }, 2000);
+          W.tiles.setAttribute('data-state', 'land'); setTimeout(() => W.tiles.removeAttribute('data-state'), 1200);
+          storeLastRun();
+          const a = document.activeElement, lost = !a || a === document.body || a.isConnected === false || (by && (a === by || by.contains(a))) || a === I.primary();
+          const filled = !!W.tiles.querySelector('.ui-tile');
+          if (lost && filled) { try { K.tilesTitle.focus({ preventScroll: false }); } catch (e) { /* ignore */ } }
+          const said = b.say || resultSentence();
+          if (said) setTimeout(() => sayOnce(said), lost && filled ? 300 : 0);
+          if (filled && !inView(K.strip)) K.ready.hidden = false;
+        }
+      }
       fireWb(I);
       return on;
     });
+    K.ready.addEventListener('click', () => { K.ready.hidden = true; try { K.tilesTitle.focus({ preventScroll: true }); K.strip.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) { /* ignore */ } });
+    def('run', function (label, job, r) {
+      r = r || {};
+      W.busy(true, { label: label, stop: r.stop, by: r.by, text: r.text });
+      let t0 = 0;
+      const end = ok => { if (I.busy) W.busy(false, { done: ok !== false }); };
+      const step = () => {
+        if (!I.busy || !root.isConnected) return;
+        if (job.length === 0) { let v; try { v = job(); } catch (e) { console.error(e); end(false); return; } end(v); return; }
+        const until = performance.now() + 12; let f = 0;
+        try { while (performance.now() < until) { f = job(12); if (f === true) break; } } catch (e) { console.error(e); end(false); return; }
+        if (f === true || f >= 1) { end(); return; }
+        W.busy(true, { value: 100 * f, max: 100 }); frame(step);
+      };
+      if (reduced()) frame(step); else frame(() => frame(() => { t0 = performance.now(); step(); }));
+      return t0;
+    });
+    // ---- set-ups: applied when picked or first opened; never on Back, never twice for one history entry
     def('setup', function (arg, apply) {
       const back = typeof BL.navKind === 'function' && BL.navKind() === 'back';
-      I.setups.push({ arg: arg, applied: !back });
-      if (!back && typeof apply === 'function') apply(arg);
-      return !back;
+      const key = entryNo() + '|' + sec + '|' + (arg === undefined || arg === null ? '' : String(arg));
+      const again = !WBK.force && entryNo() !== '' && WBK.applied.has(key);
+      const go = WBK.force || (!back && !again);
+      WBK.force = false;
+      I.setups.push({ arg: arg, applied: go });
+      if (go) { WBK.applied.add(key); WBK.applying = true; try { if (typeof apply === 'function') apply(arg); } finally { WBK.applying = false; } WBK.changed.delete(entryNo() + '|' + sec); }
+      I.lastApply = { arg: arg, apply: apply };
+      if (K.chips && K.chips.setChanged) K.chips.setChanged(WBK.changed.get(entryNo() + '|' + sec) === true);
+      return go;
     });
-    def('trace', function (o) { I.traces.push(o); if (typeof BL.trace === 'function') { try { BL.trace(o); } catch (e) { console.error(e); } } return o; });
     def('setups', () => I.setups.slice());
+    // "changed": a dock control changed by the trainee since the set-up was applied
+    // a trusted input or change in the dock, or a kit control's new value (bl:control) within 1.5 s of the trainee's own key or
+    // pointer in the dock (so a value code sets while the page builds, or while a set-up is applied, does not count)
+    let userAt = 0;
+    const touched = ev => { if (ev.isTrusted !== false) userAt = Date.now(); };
+    for (const t of ['keydown', 'pointerdown', 'input']) W.railEl.addEventListener(t, touched, true);
+    const markChanged = ev => {
+      if (WBK.applying) return;
+      if (ev.type === 'bl:control') { if (!userAt || Date.now() - userAt > 1500) return; }
+      else if (!ev.isTrusted && ev.isTrusted !== undefined) return;
+      WBK.changed.set(entryNo() + '|' + sec, true); if (K.chips && K.chips.setChanged) K.chips.setChanged(true);
+    };
+    W.railEl.addEventListener('input', markChanged); W.railEl.addEventListener('change', markChanged); W.railEl.addEventListener('bl:control', markChanged);
+    if (K.chips && K.chips.setChanged) K.chips.setChanged(WBK.changed.get(entryNo() + '|' + sec) === true);
+    if (K.chips) K.chips.onReset = () => { WBK.force = true; WBK.changed.delete(entryNo() + '|' + sec); };
+    // ---- trace and lastRun
+    def('trace', function (t) {
+      if (t === null) { I.traces = []; return null; }
+      I.traces.push(t); if (typeof BL.trace === 'function') { try { BL.trace(t); } catch (e) { console.error(e); } } return t;
+    });
     def('traces', () => I.traces.slice());
-    // the end group stays last whatever a page appends after it
+    function storeLastRun() {
+      try {
+        const T = I.traces.slice().reverse().find(x => x && x.chart && x.chart.spec && x.chart.spec.series);
+        if (!T) return null;
+        const spec = T.chart.spec, ser = spec.series.filter(s => s && s.pts && s.pts.length && !/prediction/i.test(String(s.name || ''))).slice(0, 2);
+        if (!ser.length) return null;
+        const sample = pts => { const n = pts.length; if (n <= 64) return pts.map(p => [+p[0], +p[1]]); const out = []; for (let i = 0; i < 64; i++) { const p = pts[Math.round(i * (n - 1) / 63)]; out.push([+p[0], +p[1]]); } return out; };
+        const lead = [];
+        for (const tl of Array.from(W.tiles.querySelectorAll('.ui-tile'))) {
+          const lab = tl.querySelector('.ui-tile-label > span'), n = tl.querySelector('.ui-tile-num'), u = tl.querySelector('.ui-tile-unit'), v = n && n.textContent.trim();
+          if (!lab || !v || v === '–' || v === '-') continue;
+          lead.push({ label: lab.textContent.trim(), value: v, unit: u ? u.textContent.trim() : '' });
+          if (lead.length >= 3) break;
+        }
+        const setupTitle = (() => { const c = current(); const it = c && ((o.presets && o.presets.items) || (BL.PRESETS && BL.PRESETS[view]) || []).find(p => String(p.id) === c); return it ? it.title : ''; })();
+        const rec = { id: sec, setup: current(), title: K.h1Text + (setupTitle ? ' · ' + setupTitle : ''), when: Date.now(), lead: lead,
+          x: { label: spec.x && spec.x.label || '', unit: spec.x && spec.x.unit || '' }, y: { label: spec.y && spec.y.label || '', unit: spec.y && spec.y.unit || '' },
+          series: ser.map(s => ({ name: String(s.name || ''), dash: !!s.dash, pts: sample(s.pts) })) };
+        storeSet('lastRun', rec);
+        return rec;
+      } catch (e) { console.error(e); return null; }
+    }
+    I.storeLastRun = storeLastRun;
+    // ---- the strip, the words, the slots
+    const strip = { el: K.strip, tiles: W.tiles, title: K.tilesTitle };
+    strip.clear = () => { BL.clear(W.tiles); return strip; };
+    strip.set = (list, so) => {
+      BL.clear(W.tiles); list = (list || []).filter(Boolean);
+      const li = so && so.lead !== undefined ? (typeof so.lead === 'number' ? so.lead : list.indexOf(so.lead)) : -1;
+      list.forEach((t, i) => { if (li >= 0) t.classList.toggle('lead', i === li); W.tiles.appendChild(t); });
+      return strip;
+    };
+    def('strip', strip);
+    def('words', function (text, wo) {
+      const t = text === undefined || text === null || text === false ? '' : typeof text === 'object' && text.nodeType ? text : String(text);
+      BL.clear(K.words); if (t) K.words.appendChild(typeof t === 'string' ? document.createTextNode(t) : t);
+      K.words.hidden = !t;
+      if (t && wo && wo.say) sayOnce(K.words.textContent);
+      return K.words;
+    });
+    def('notice', function (el) { BL.clear(K.noticeSlot); if (el) K.noticeSlot.appendChild(el); K.noticeSlot.hidden = !el; return el || null; });
+    def('predictSlot', function (el) { if (arguments.length) { BL.clear(K.predict); if (el) K.predict.appendChild(el); K.predict.hidden = !el; } return K.predict; });
+    W.predictSlot.el = K.predict;
+    def('guide', K.guide);
+    def('learn', K.learn);
+    def('wide', K.wide);
+    def('expand', Array.from(end.querySelectorAll('button')).find(b => b.getAttribute('aria-label') === 'Focus the experiment' || /-expand$/.test(b.id || '')) || null);
+    def('topics', function (tabs) {
+      BL.clear(K.topics); if (tabs) K.topics.appendChild(tabs); K.topics.hidden = !tabs;
+      if (tabs) topicEdges(K.topics);
+      return tabs || null;
+    });
+    // ---- the status line: words, and a chip on the stage (good, warn, bad, accent); while a chip speaks the lamp gives way
+    def('status', function (text, so) {
+      BL.clear(K.statusText); if (text !== undefined && text !== null && text !== false) K.statusText.appendChild(typeof text === 'object' && text.nodeType ? text : document.createTextNode(String(text)));
+      BL.clear(K.statusChip);
+      const c = so && so.chip;
+      if (c && c.text) { const ic = { good: 'check', warn: 'warning', bad: 'warning', accent: 'check' }[c.kind]; K.statusChip.appendChild(h('span', { class: 'chip' + (c.kind ? ' ' + c.kind : '') }, ic ? ui.icon(ic, { size: 13, stroke: 2.2 }) : null, c.text)); }
+      K.status.classList.toggle('has-chip', !!(c && c.text));
+      return K.status;
+    });
+    // ---- the toolbar: what a lab adds and takes away again (N4)
+    def('own', function (node) { if (!node) return null; toolbar.insertBefore(node, end.parentNode === toolbar ? end : null); I.owned.push(node); return node; });
+    def('clearOwn', function () { for (const n of I.owned) if (n.parentNode === toolbar) toolbar.removeChild(n); I.owned = []; });
+    def('reset', function () {
+      W.clearOwn(); W.strip.clear(); W.words(null); W.predictSlot(null); W.trace(null); W.status(null); W.primary(null); W.topics(null);
+      if (I.panes) W.panes(null);
+      if (I.busy) W.busy(false, { done: false });
+      return W;
+    });
+    def('panes', function (list, po) { return panes(W, I, id, sec, list, po); });
+    // ---- the toolbar: the end group stays last; one Tab stop; fold, then scroll
     const endLast = () => { const l = toolbar.lastElementChild; if (end.parentNode === toolbar && l !== end && !(l.classList.contains('ui-menu') || l.classList.contains('ui-menu-scrim'))) toolbar.appendChild(end); };
-    // the event once the page has mounted its tools, and again whenever the primary button changes
+    const statusLast = () => { if (K.status.parentNode !== stage) return; const kids = Array.from(stage.children); const i = kids.indexOf(K.status); if (kids.slice(i + 1).some(k => k !== K.ready)) { stage.appendChild(K.status); stage.appendChild(K.ready); } };
     const primaryNow = () => { if (SIM.info !== I || !I.built) return; const p = I.primary(); if (p && p !== I.lastPrimary) fireWb(I); };
-    try { if (window.MutationObserver) new MutationObserver(() => { endLast(); primaryNow(); }).observe(toolbar, { childList: true }); } catch (e) { /* the order is a nicety */ }
-    requestAnimationFrame(() => { endLast(); requestAnimationFrame(() => { endLast(); if (SIM.info === I && !I.built) { I.built = true; fireWb(I); } }); });     // after the page has mounted its tools
-    // the arrow keys move between the tools (a radio group counts as one stop; arrows inside a box, a list or a radio group stay there)
+    const shapeChanged = muts => muts.some(m => (m.type === 'attributes' && m.attributeName !== 'tabindex' && m.target !== toolbar) || Array.from(m.addedNodes).concat(Array.from(m.removedNodes)).some(n => n.nodeType === 1));
+    // what the toolbar's changes need is done once a frame, not at each change (a lab builds its toolbar in many steps)
+    let tbFrame = 0, tbShape = false;
+    const tbSoon = muts => { if (shapeChanged(muts)) tbShape = true; if (tbFrame) return; tbFrame = frame(() => { tbFrame = 0; endLast(); primaryNow(); roveSync(); if (tbShape) { tbShape = false; fold(); } }); };
+    try { if (window.MutationObserver) { new MutationObserver(tbSoon).observe(toolbar, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'tabindex'] }); new MutationObserver(statusLast).observe(stage, { childList: true }); } } catch (e) { /* the order is a nicety */ }
+    frame(() => { endLast(); statusLast(); roveSync(); frame(() => { endLast(); statusLast(); roveSync(); fold(); if (SIM.info === I && !I.built) { I.built = true; fireWb(I); } }); });     // after the page has mounted its tools
+    const stopsOf = () => {
+      const seen = e => !e.disabled && !(e.closest && e.closest('[hidden], .calm2-moved, .ui-menu, [data-folded]')) && !(e.getClientRects && document.body.contains(e) && e.getClientRects().length === 0 && typeof window.ResizeObserver === 'function');
+      const stops = [], groups = new Set();
+      for (const e of Array.from(toolbar.querySelectorAll('button, a[href], select, input, textarea, [tabindex]'))) {
+        if (e.getAttribute('tabindex') === '-1' && !e.hasAttribute('data-rove')) continue;
+        const rg = e.closest('[role="radiogroup"], [role="tablist"]');
+        if (rg && toolbar.contains(rg)) { if (groups.has(rg)) continue; const pick = rg.querySelector('[aria-checked="true"], [aria-selected="true"]') || rg.querySelector('[role="radio"], [role="tab"]'); if (pick && seen(pick)) { groups.add(rg); stops.push(pick); } continue; }
+        if (seen(e)) stops.push(e);
+      }
+      return stops;
+    };
+    // one Tab stop: every tool but one carries tabindex -1 (marked data-rove, so the kit can give it back); a radio group or a
+    // tab row counts as one stop, its checked item standing for it
+    let roveAt = null;
+    function roveSync() {
+      if (!toolbar.isConnected && toolbar.isConnected !== undefined) return;
+      const stops = stopsOf(); if (!stops.length) return;
+      if (!roveAt || stops.indexOf(roveAt) < 0) { const p = I.primary(); roveAt = p && stops.indexOf(p) >= 0 ? p : stops[0]; }
+      for (const e of stops) {
+        if (e === roveAt) { if (e.hasAttribute('data-rove')) { e.removeAttribute('data-rove'); e.setAttribute('tabindex', '0'); } else if (e.getAttribute('tabindex') === '-1') e.setAttribute('tabindex', '0'); }
+        else if (e.getAttribute('tabindex') !== '-1') { e.setAttribute('data-rove', e.getAttribute('tabindex') === null ? '' : e.getAttribute('tabindex')); e.setAttribute('tabindex', '-1'); }
+      }
+      // a radio group or tab row stands for itself: the kit leaves its inner stops as the group set them
+    }
+    toolbar.addEventListener('focusin', ev => {
+      const t = ev.target, stops = stopsOf();
+      let s = stops.indexOf(t) >= 0 ? t : null;
+      if (!s) { const g = t.closest && t.closest('[role="radiogroup"], [role="tablist"]'); if (g) s = stops.find(x => g.contains(x)) || null; if (!s && g) s = t; }
+      if (s && s !== roveAt) { roveAt = s; roveSync(); }
+    });
+    // the arrow keys move between the tools (a radio group counts as one stop; arrows inside a box, a list or a radio group stay
+    // there); the children are read afresh at each key press
     toolbar.addEventListener('keydown', ev => {
       const k = ev.key; if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(k) < 0 || ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey) return;
       const t = ev.target; if (!t || !t.closest || t.closest('input, select, textarea, [role="radiogroup"], [role="menu"], [role="tablist"], [role="slider"]')) return;
-      const seen = e => !e.disabled && !e.closest('[hidden], .calm2-moved, .ui-menu') && e.getAttribute('tabindex') !== '-1';
-      const stops = []; const groups = new Set();
-      for (const e of Array.from(toolbar.querySelectorAll('button, a[href], select, input, [tabindex="0"]'))) {
-        const rg = e.closest('[role="radiogroup"]');
-        if (rg) { if (groups.has(rg)) continue; const pick = rg.querySelector('[aria-checked="true"]') || rg.querySelector('[role="radio"]'); if (pick && !pick.disabled) { groups.add(rg); stops.push(pick); } continue; }
-        if (seen(e)) stops.push(e);
-      }
+      const stops = stopsOf();
       const i = stops.indexOf(t); if (i < 0 || !stops.length) return;
       const j = k === 'Home' ? 0 : k === 'End' ? stops.length - 1 : (i + (k === 'ArrowRight' ? 1 : -1) + stops.length) % stops.length;
-      ev.preventDefault(); try { stops[j].focus(); } catch (e) { /* ignore */ }
+      ev.preventDefault(); roveAt = stops[j]; roveSync(); try { stops[j].focus(); stops[j].scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* ignore */ }
     });
+    // fold before scroll: when the row is too narrow, (1) its label goes as soon as it no longer shows whole (never cut short),
+    // (2) the plain buttons at its end (zoom, fit, full window, copy: those of the end group, then those a lab put last in the
+    // row) go into More one at a time, the last first, and stand in that menu as its first items in their order, (3) the
+    // Missions button keeps its count and drops its word; only a row that still overflows scrolls (is-cut), with the primary
+    // and the end group (More, Controls, Missions) held in sight. The fold set is worked out from widths measured while each
+    // tool was shown, and only what changes is written, so a fold settles in one pass and an idle page writes nothing.
+    let foldT = 0, kitMore = null, foldW = -1;
+    function foldSoon() { if (!foldT) foldT = frame(() => { foldT = 0; fold(); }); }
+    const nameOfBtn = b => (b.getAttribute('aria-label') || b.title || b.textContent || '').trim();
+    const moreBtn = () => Array.from(end.querySelectorAll('button')).find(b => b.getAttribute('aria-haspopup') === 'menu' && /^more\b/i.test(nameOfBtn(b)) && !b.hasAttribute('data-folded') && !b.closest('[hidden], .calm2-moved')) || null;
+    const plainBtn = b => b.tagName === 'BUTTON' && b !== kitMore && !b.getAttribute('aria-haspopup') && !b.classList.contains('primary') && !b.classList.contains('ms-tool') && !b.classList.contains('wb-controls') && b.getAttribute('aria-pressed') !== 'true' && !b.hidden && !b.classList.contains('calm2-moved') && b.getAttribute('role') !== 'radio' && b.getAttribute('role') !== 'tab';
+    const skipKid = c => c === end || c.hidden || c.classList.contains('calm2-moved') || c.classList.contains('ui-menu') || c.classList.contains('ui-menu-scrim') || c.classList.contains('vr') || c.classList.contains('sep');
+    // in folding order: the end group's plain buttons from the last, then the plain buttons a lab put at the end of the row, from
+    // the last back to the first tool that is not one (a lamp, a counter, a switch or a choice stops it)
+    function foldOrder() {
+      const out = Array.from(end.children).filter(plainBtn).reverse();
+      const kids = Array.from(toolbar.children);
+      for (let i = kids.length - 1; i >= 0; i--) {
+        const c = kids[i];
+        if (skipKid(c)) continue;
+        if (!plainBtn(c)) break;
+        out.push(c);
+      }
+      return out;
+    }
+    const setFold = (b, on) => { if (on === b.hasAttribute('data-folded')) return; if (on) b.setAttribute('data-folded', 'more'); else b.removeAttribute('data-folded'); };
+    const setClass = (el, cls, on) => { if (el && el.classList.contains(cls) !== on) el.classList.toggle(cls, on); };
+    const widthOf = el => { try { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width + (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0); } catch (e) { return 0; } };
+    // the room left in a row that fits: the client width less what its shown tools need (a spacer at its least, the end group
+    // without its automatic margin)
+    function slack() {
+      let cs; try { cs = getComputedStyle(toolbar); } catch (e) { return 0; }
+      const gap = parseFloat(cs.columnGap) || 0;
+      let used = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0), n = 0;
+      for (const c of Array.from(toolbar.children)) {
+        if (!c.getClientRects().length) continue;
+        let ccs; try { ccs = getComputedStyle(c); } catch (e) { continue; }
+        if (ccs.position === 'absolute' || ccs.position === 'fixed') continue;
+        n++;
+        if (c === end) { used += c.getBoundingClientRect().width + (parseFloat(ccs.marginRight) || 0); continue; }
+        if (c.classList.contains('sep') || c.classList.contains('grow')) { used += parseFloat(ccs.minWidth) || 0; continue; }
+        used += widthOf(c);
+      }
+      used += gap * Math.max(0, n - 1);
+      return toolbar.clientWidth - used;
+    }
+    function ensureMore() {
+      if (moreBtn()) return;
+      if (!kitMore) { kitMore = ui.button({ id: id + '-tb-more', icon: 'more', kind: 'quiet', size: 'small', title: 'More', ariaLabel: 'More tools' }); ui.menu(kitMore, { id: id + '-tb-more-menu', label: 'More tools', items: () => [] }); }
+      if (kitMore.parentNode !== end) end.appendChild(kitMore);
+    }
+    function fold() {
+      if (!toolbar.isConnected || typeof window.ResizeObserver !== 'function') return;
+      foldW = toolbar.clientWidth;
+      const order = foldOrder();
+      for (const b of Array.from(toolbar.querySelectorAll('[data-folded]'))) if (order.indexOf(b) < 0) setFold(b, false);     // no longer a plain tool
+      for (const b of order) if (!b.hasAttribute('data-folded') && b.getClientRects().length) b._kitW = widthOf(b);
+      const gap = (() => { try { return parseFloat(getComputedStyle(toolbar).columnGap) || 0; } catch (e) { return 0; } })();
+      const lab = toolbar.querySelector('.wb-toolbar-label');
+      const ms = Array.from(end.querySelectorAll('.ms-tool')).find(b => b.getClientRects().length) || null;
+      const over = () => toolbar.scrollWidth - toolbar.clientWidth > 1;
+      // (1) the label: it goes once it no longer shows whole; its whole width is kept for its return
+      if (lab && !lab.classList.contains('is-squeezed') && lab.getClientRects().length) {
+        lab._kitW = lab.scrollWidth;
+        if (lab.scrollWidth - lab.clientWidth > 1) setClass(lab, 'is-squeezed', true);
+      }
+      if (over()) {
+        // (2) fold, the last first, then (3) the Missions word
+        for (const b of order) { if (!over()) break; if (b.hasAttribute('data-folded') || !b.getClientRects().length) continue; setFold(b, true); ensureMore(); }
+        if (ms && over() && !ms.classList.contains('is-squeezed')) { const w0 = ms.getBoundingClientRect().width; setClass(ms, 'is-squeezed', true); ms._kitGain = Math.max(0, w0 - ms.getBoundingClientRect().width); }
+      } else {
+        // room again: the Missions word back first, then the folded tools in the reverse order, then the label; each only when
+        // the room left holds it, so a row never folds and unfolds by turns
+        let s = slack();
+        if (ms && ms.classList.contains('is-squeezed') && s - (ms._kitGain || 72) >= 1) { setClass(ms, 'is-squeezed', false); s = slack(); }
+        if (!(ms && ms.classList.contains('is-squeezed'))) {
+          const folded = order.filter(b => b.hasAttribute('data-folded')).reverse();
+          folded.forEach((b, i) => {
+            if (s === null) return;
+            const back = i === folded.length - 1 && kitMore && kitMore.parentNode === end ? widthOf(kitMore) + gap : 0;
+            const need = (b._kitW || 36) + gap - back;
+            if (s - need < 1) { s = null; return; }
+            setFold(b, false); s -= need;
+          });
+          if (s !== null && lab && lab.classList.contains('is-squeezed') && !toolbar.querySelector('[data-folded]') && s - (lab._kitW || 40) - gap >= 1 && (lab._kitW || 40) <= 0.4 * toolbar.clientWidth) setClass(lab, 'is-squeezed', false);
+        }
+      }
+      if (kitMore && !toolbar.querySelector('[data-folded]') && kitMore.parentNode) kitMore.remove();
+      const host = moreBtn() || kitMore;
+      if (host) host.foldItems = () => Array.from(toolbar.querySelectorAll('[data-folded]')).map(b => ({ id: b.id ? b.id + '-folded' : null, label: nameOfBtn(b).replace(/\s*\(.*\)\s*$/, ''), onSelect: () => b.click() }));
+      edgesOf();
+      // a row that scrolls and opens with its primary beyond the end group (tabs or switches before it) is scrolled once so the
+      // primary stands at its left edge: what goes out of sight on the left is behind the faded edge, never under the primary
+      const p = I.primary();
+      if (!primaryShown && p && p.parentNode === toolbar && toolbar.classList.contains('is-scroll') && p.getClientRects().length) {
+        primaryShown = true;
+        const room = toolbar.clientWidth - (end.parentNode === toolbar ? end.getBoundingClientRect().width : 0);
+        if (p.offsetLeft + p.offsetWidth > toolbar.scrollLeft + room) { toolbar.scrollLeft = Math.max(0, p.offsetLeft - (parseFloat(getComputedStyle(toolbar).paddingLeft) || 0)); edgesOf(); }
+      }
+      roveSync();
+    }
+    let primaryShown = false;
+    // a row that still scrolls holds its primary and its end group in sight: the end group sticks at the right edge, and the
+    // primary at the left; their widths (--tb-pri-w, --tb-end-w) are the row's scroll padding, so a tool the arrow keys reach is
+    // scrolled clear of both
+    function edgesOf() {
+      const max = toolbar.scrollWidth - toolbar.clientWidth;
+      setClass(toolbar, 'is-cut', max > 1 && toolbar.scrollLeft < max - 1);
+      setClass(toolbar, 'is-cut-start', max > 1 && toolbar.scrollLeft > 1);
+      setClass(toolbar, 'is-scroll', max > 1);
+      const ew = max > 1 && end.parentNode === toolbar && end.getClientRects().length ? Math.round(end.getBoundingClientRect().width) + 'px' : '';
+      if (toolbar.style.getPropertyValue('--tb-end-w') !== ew) { if (ew) toolbar.style.setProperty('--tb-end-w', ew); else toolbar.style.removeProperty('--tb-end-w'); }
+      const p = max > 1 ? I.primary() : null, pw = p && p.parentNode === toolbar && p.getClientRects().length ? Math.round(p.getBoundingClientRect().width + 8) + 'px' : '';
+      if (toolbar.style.getPropertyValue('--tb-pri-w') !== pw) { if (pw) toolbar.style.setProperty('--tb-pri-w', pw); else toolbar.style.removeProperty('--tb-pri-w'); }
+    }
+    toolbar.addEventListener('scroll', edgesOf, { passive: true });
+    // the observer folds again only when the row's width has changed since the last fold (a fold changes what is inside the
+    // row, never its width)
+    try { if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(toolbar.clientWidth - foldW) >= 1) foldSoon(); }).observe(toolbar); } catch (e) { /* measured on a change of the tools */ }
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(foldSoon); } catch (e) { /* ignore */ }
+    // ---- the measures of the stage budget: --wb-head-h (the head as it wrapped) and --wb-extra (the status line beyond
+    // --status-h, the strip or the prediction slot beyond --strip-h from a 1024 px window, the guide strip), whole pixels, written
+    // only when they change; then one bl:stagebudget
+    const px = (el, prop) => { try { return parseFloat(getComputedStyle(el).getPropertyValue(prop)) || 0; } catch (e) { return 0; } };
+    const hOf = el => (el && !el.hidden && el.isConnected ? el.getBoundingClientRect().height : 0);
+    let lastHead = -1, lastExtra = -1;
+    function measureBudget() {
+      if (!root.isConnected) return;
+      const hh = Math.round(hOf(K.head));
+      const winW = window.innerWidth || 1280, statusX = Math.max(0, hOf(K.status) - px(root, '--status-h'));
+      // the strip counts to the end of its first row of tiles (the first-view rule asks for that row only)
+      const tiles = Array.from(W.tiles.querySelectorAll('.ui-tile')).filter(t => t.getClientRects().length);
+      let stripH = 0;
+      if (tiles.length && !K.strip.hidden) {
+        const rs = tiles.map(t => t.getBoundingClientRect()), top = Math.min.apply(null, rs.map(r => r.top));
+        stripH = Math.max.apply(null, rs.filter(r => r.top - top < 2).map(r => r.bottom)) - K.strip.getBoundingClientRect().top;
+      } else if (!K.predict.hidden) stripH = hOf(K.predict);
+      const stripX = winW >= 1024 ? Math.max(0, stripH - px(root, '--strip-h')) : 0;
+      // what a section adds to the stage section beside the toolbar, run line, stage body and status line (a foot line, an
+      // apparatus strip), and what it puts in the stage column above the stage (a tab row): they stand in the window too
+      let addX = 0;
+      const stEl = W.stageEl, skip = [toolbar, K.runline, W.stage, K.status, K.ready];
+      for (const c of Array.from(stEl.children)) {
+        if (skip.indexOf(c) >= 0 || c.hidden || !c.getClientRects().length) continue;
+        let pos = ''; try { pos = getComputedStyle(c).position; } catch (e) { pos = ''; }
+        if (pos === 'absolute' || pos === 'fixed') continue;
+        addX += c.getBoundingClientRect().height;
+      }
+      if (stEl.parentNode === K.main) addX += Math.max(0, stEl.getBoundingClientRect().top - K.main.getBoundingClientRect().top);
+      const extra = Math.round(statusX + stripX + addX + hOf(K.guide));
+      let changed = false;
+      if (hh > 0 && hh !== lastHead) { lastHead = hh; root.style.setProperty('--wb-head-h', hh + 'px'); changed = true; }
+      if (extra !== lastExtra) { lastExtra = extra; root.style.setProperty('--wb-extra', extra + 'px'); changed = true; }
+      if (changed) ui.stageBudget();
+    }
+    let budgetT = 0;
+    const budgetSoon = () => { if (!budgetT) budgetT = frame(() => { budgetT = 0; measureBudget(); }); };
+    const ro = sizeWatch(K.head, budgetSoon);
+    if (ro) { for (const el of [K.status, K.strip, K.predict, K.guide, W.stageEl]) ro.observe(el); }
+    frame(budgetSoon);
+    // the Analysis heading shows while the panels hold something; "Skip to the read-outs" while the strip does
+    const syncRead = () => { const any = Array.from(W.panels.children).some(c => !c.hidden && (c.textContent.trim() || c.querySelector('canvas, svg, img, table'))); K.panelsTitle.hidden = !any; };
+    // the dock: no sideways scroll; when it is taller than the window its later groups start closed (store key groups, by
+    // section: what the trainee opened or closed is kept)
+    const GKEY = 'groups', gst = () => storeGet(GKEY, {}) || {};
+    function foldGroups() {
+      if (!W.railEl.isConnected || typeof window.ResizeObserver !== 'function') return;
+      const groups = Array.from(W.rail.querySelectorAll('details.ui-group')); if (groups.length < 2) return;
+      const mine = gst()[sec] || {}, titleOf = d => { const s = d.querySelector('summary'); return s ? s.textContent.replace(/\s+/g, ' ').trim() : ''; };
+      const tall = W.rail.scrollHeight > (window.innerHeight || 900) - px(root, '--top-h') - 24;
+      groups.forEach((d, i) => {
+        const t = titleOf(d);
+        if (Object.prototype.hasOwnProperty.call(mine, t)) d.open = !!mine[t];
+        else if (tall && i > 0 && !d.querySelector('[aria-invalid="true"]') && !d.contains(document.activeElement)) d.open = false;
+        if (!d._kitWatch) { d._kitWatch = true; d.addEventListener('toggle', () => { if (!d._kitUser) return; const all = gst(); all[sec] = Object.assign({}, all[sec] || {}, { [titleOf(d)]: d.open }); storeSet(GKEY, all); }); d.querySelector('summary') && d.querySelector('summary').addEventListener('click', () => { d._kitUser = true; setTimeout(() => { d._kitUser = false; }, 0); }); }
+      });
+    }
+    frame(() => frame(foldGroups));
     SIM.info = I;
     document.documentElement.setAttribute('data-page', 'simulator');
     try { if (BL.sideNow) BL.sideNow(); } catch (e) { /* the sidebar then folds once the page is built */ }
+    // the tier as the view is now that the sidebar has folded: the frame takes its columns from it before the section draws,
+    // so a picture sized at build time keeps its size (the observer of #view would tell a frame late)
+    try { const v0 = BL.$('view'); if (v0 && v0.clientWidth) tierSet(v0.clientWidth); } catch (e) { /* measured later */ }
     // "Skip to the read-outs" shows only while the strip holds something
     const syncSkip = () => { if (SIM.info !== I) return; const a = BL.$('skip-tiles'); if (a) a.hidden = !W.tiles.firstElementChild; };
-    syncSkip();
-    try { if (window.MutationObserver) new MutationObserver(syncSkip).observe(W.tiles, { childList: true }); } catch (e) { /* the link then stays as it was */ }
+    // before a first run the prediction stands where the strip will be (amendment 12.1); after it, under the line under the stage
+    const seatPredict = () => { const fresh = !W.tiles.querySelector('.ui-tile'), want = fresh ? K.strip.nextSibling : null; if (fresh) { if (K.predict.previousSibling !== K.strip) K.main.insertBefore(K.predict, want); } else if (K.main.lastChild !== K.predict) K.main.appendChild(K.predict); };
+    seatPredict();
+    syncSkip(); syncRead();
+    try { if (window.MutationObserver) { new MutationObserver(() => { syncSkip(); seatPredict(); budgetSoon(); }).observe(W.tiles, { childList: true }); new MutationObserver(syncRead).observe(W.panels, { childList: true, subtree: true, characterData: true }); } } catch (e) { /* the link then stays as it was */ }
+    // [ and ]: the previous and next set-up (one owner at a time: a new workbench takes the keys over)
+    if (WBK.keysOff) { try { WBK.keysOff(); } catch (e) { /* gone */ } WBK.keysOff = null; }
+    if (K.chips && K.chips.step) {
+      const off1 = ui.keys.add({ id: 'wb-setup-prev', keys: '[', label: 'Previous set-up', where: 'Simulators', when: () => SIM.info === I && root.isConnected, run: () => K.chips.step(-1) });
+      const off2 = ui.keys.add({ id: 'wb-setup-next', keys: ']', label: 'Next set-up', where: 'Simulators', when: () => SIM.info === I && root.isConnected, run: () => K.chips.step(1) });
+      WBK.keysOff = () => { if (off1) off1(); if (off2) off2(); };
+    }
   }
+  // the topic row: real tabs in the head's last line; wider than its box it scrolls and fades at the edge with more beyond
+  function topicEdges(box) {
+    const sc = box.querySelector('.tabs, [role="tablist"], .ui-tabs') || box.firstElementChild; if (!sc) return;
+    const paint = () => { const max = sc.scrollWidth - sc.clientWidth; box.classList.toggle('is-cut', max > 1 && sc.scrollLeft < max - 1); box.classList.toggle('is-cut-start', max > 1 && sc.scrollLeft > 1); };
+    if (!sc._kitEdges) {
+      sc._kitEdges = true; sc.addEventListener('scroll', paint, { passive: true }); sizeWatch(sc, paint);
+      // chevrons for a pointer at a cut edge (the arrow keys already move along the tabs): not Tab stops, not read out
+      const by = d => { try { sc.scrollBy({ left: d * Math.max(120, sc.clientWidth * 0.7), behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) { sc.scrollLeft += d * 160; } };
+      for (const [cls, d] of [['tabs-back', -1], ['tabs-more', 1]]) {
+        if (box.querySelector('.' + cls)) continue;
+        const b = h('button', { type: 'button', class: 'btn quiet small icon-only ' + cls, tabindex: '-1', 'aria-hidden': 'true' }, ui.icon('chevron-down', { size: 16 }));
+        b.addEventListener('click', () => by(d)); box.appendChild(b);
+      }
+    }
+    frame(() => { const sel = sc.querySelector('[aria-selected="true"], [aria-pressed="true"]'); if (sel && sc.scrollWidth > sc.clientWidth) { try { sc.scrollLeft = Math.max(0, sel.offsetLeft - (sc.clientWidth - sel.offsetWidth) / 2); } catch (e) { /* ignore */ } } paint(); });
+  }
+  // wb.panes([{ id, title, el, min, onShow(first), caption, destroy }], { layouts: ['single', 'two', 'four'], layout }): the stage
+  // body as a grid of panes inside --stage-h. While each pane has its min (400 px by default) they sit side by side (two-up, or
+  // 2 x 2 for four); otherwise one shows and a switch of pane titles joins the toolbar. With more than two panes a layout control
+  // offers single, two-up and four-up, stored by section (store key panes). wb.panes(null) takes them away.
+  function panes(W, I, id, sec, list, po) {
+    po = po || {};
+    const body = W.stage, P = I.panes;
+    if (P) { P.off(); for (const p of P.list) { if (typeof p.destroy === 'function') { try { p.destroy(); } catch (e) { console.error(e); } } } BL.clear(body); body.classList.remove('has-panes'); body.removeAttribute('data-layout'); if (P.sw && P.sw.parentNode) P.sw.remove(); if (P.lay && P.lay.parentNode) P.lay.remove(); I.panes = null; }
+    if (!list || !list.length) return null;
+    const S = { list: list.map(p => Object.assign({ min: 400 }, p)), shown: 0, seen: new Set(), on: new Set(), layout: null };
+    const els = S.list.map((p, i) => {
+      const pid = p.id || 'p' + (i + 1);
+      const title = h('div', { class: 'wb-pane-title' }, h('h3', { class: 'eyebrow wb-pane-name', id: id + '-pane-' + pid + '-title', text: p.title || '' }));
+      const box = h('div', { class: 'wb-pane-box' }, p.el || null);
+      const cap = p.caption ? h('p', { class: 'wb-pane-caption cap', id: id + '-pane-' + pid + '-caption' }, p.caption) : null;
+      return h('section', { class: 'wb-pane', id: id + '-pane-' + pid, 'aria-labelledby': id + '-pane-' + pid + '-title' }, title, box, cap);
+    });
+    body.classList.add('has-panes');
+    for (const e of els) body.appendChild(e);
+    const stored = (storeGet('panes', {}) || {})[sec];
+    const layouts = po.layouts || (S.list.length > 2 ? ['single', 'two', 'four'] : S.list.length === 2 ? ['single', 'two'] : ['single']);
+    S.layout = stored && layouts.indexOf(stored) >= 0 ? stored : po.layout && layouts.indexOf(po.layout) >= 0 ? po.layout : layouts[layouts.length - 1];
+    // the switch of pane titles (shown when not every pane fits), and the layout control (more than two panes)
+    const sw = ui.seg({ id: id + '-pane-switch', ariaLabel: 'Picture shown', size: 'small', items: S.list.map((p, i) => ({ value: String(i), label: p.title || 'Pane ' + (i + 1) })), value: '0', onChange: v => { S.shown = +v; apply(true); } });
+    sw.classList.add('wb-pane-switch'); sw.hidden = true;
+    let lay = null;
+    if (S.list.length > 2) { lay = ui.seg({ id: id + '-pane-layout', ariaLabel: 'Layout of the pictures', size: 'small', items: layouts.map(l => ({ value: l, label: l === 'single' ? 'One' : l === 'two' ? 'Two' : 'Four' })), value: S.layout, onChange: v => { S.layout = v; const all = storeGet('panes', {}) || {}; all[sec] = v; storeSet('panes', all); apply(true); } }); lay.classList.add('wb-pane-layout'); }
+    const tb = W.toolbar, endEl = tb.querySelector('.wb-toolbar-end');
+    tb.insertBefore(sw, endEl); if (lay) tb.insertBefore(lay, endEl);
+    // the layout is worked out again only when what it rests on has changed (the body's width, the stage budget, the layout
+    // or the pane shown); a pane's own --stage-h is written only when its box has another height, and only then does the page
+    // hear bl:stagebudget; onShow(first) is called when a pane comes into view, not at every measure. So panes never feed
+    // their own events.
+    let lastKey = '', measureT = 0;
+    const budgetPx = () => { try { const v = parseFloat(getComputedStyle(body).height); return isFinite(v) ? Math.round(v) : 0; } catch (e) { return 0; } };
+    function apply(force) {
+      const w = body.clientWidth || 0, n = S.list.length, m = Math.max(...S.list.map(p => p.min || 400));
+      let cols = 1, show = [S.shown];
+      const want = S.layout === 'single' ? 1 : S.layout === 'two' ? Math.min(2, n) : Math.min(4, n);
+      if (w && want >= 3 && w >= 2 * m) { cols = 2; show = [0, 1, 2, 3].slice(0, n); }
+      else if (w && want >= 2 && w >= 2 * m) { cols = 2; const a = n === 2 ? 0 : Math.min(S.shown, n - 2); show = [a, a + 1]; }
+      const key = [w, budgetPx(), cols, show.join(',')].join('|');
+      if (key === lastKey && force !== true) return;
+      lastKey = key;
+      const many = show.length, lay = many >= 3 ? 'four' : many === 2 ? 'two' : 'single';
+      if (body.getAttribute('data-layout') !== lay) body.setAttribute('data-layout', lay);
+      els.forEach((e, i) => { const hide = show.indexOf(i) < 0; if (e.hidden !== hide) e.hidden = hide; });
+      if (sw.hidden !== (many >= n)) sw.hidden = many >= n;
+      const rows = many >= 3 ? '2' : '1';
+      if (body.style.getPropertyValue('--pane-cols') !== String(cols)) body.style.setProperty('--pane-cols', String(cols));
+      if (body.style.getPropertyValue('--pane-rows') !== rows) body.style.setProperty('--pane-rows', rows);
+      if (!measureT) measureT = frame(() => {
+        measureT = 0;
+        let moved = false;
+        els.forEach((e, i) => {
+          if (e.hidden) { S.on.delete(i); return; }
+          const bx = e.querySelector('.wb-pane-box'), hgt = Math.max(160, Math.round(bx.getBoundingClientRect().height)) + 'px';
+          if (e.style.getPropertyValue('--stage-h') !== hgt) { e.style.setProperty('--stage-h', hgt); moved = true; }
+          if (!S.on.has(i)) {
+            S.on.add(i);
+            const first = !S.seen.has(i); S.seen.add(i);
+            const p = S.list[i]; if (typeof p.onShow === 'function') { try { p.onShow(first); } catch (er) { console.error(er); } }
+          }
+        });
+        if (moved) ui.stageBudget();
+      });
+    }
+    const ro = sizeWatch(body, () => frame(apply));
+    const onBudget = () => frame(apply);
+    document.addEventListener('bl:stagebudget', onBudget);
+    S.off = () => { if (ro) ro.disconnect(); if (measureT) { try { cancelAnimationFrame(measureT); } catch (e) { /* gone */ } measureT = 0; } document.removeEventListener('bl:stagebudget', onBudget); };
+    S.sw = sw; S.lay = lay; S.els = els; S.apply = apply;
+    I.panes = S;
+    apply();
+    return { el: body, panes: els, show: i => { S.shown = clamp(+i || 0, 0, S.list.length - 1); apply(true); }, layout: () => S.layout, apply: () => apply(true) };
+  }
+
+  // the frame loop of the kit (N8, stage team's ask): ui.loop(fn, { host, busy: () => bool }) calls fn(ts, { draw, still, fresh })
+  // and gives { wake(force), off(), id(), quiet(), running }: the shape of the bench's restLoop, so the stage team's swap is a
+  // few lines.
+  //   Quiet means host is out of view, the page is hidden, motion is paused or reduced, or host is covered (an open dialog
+  //   that does not hold it).
+  //   Not busy (decoration): while quiet it makes one call with draw: true (still: true, the one still frame) and rests, asking
+  //   for no frames, until the cause ends (back in view, the page shown, motion on, the dialog closed: each wakes it) or wake()
+  //   is called; a wake while still quiet gives one more still call.
+  //   Busy (a run the trainee asked for is a computation): it calls every frame, with draw: false while quiet, and makes one
+  //   call with draw: true when the run ends or the host is seen again; it rests while the page is hidden.
+  //   wake(true) makes the next call draw even while quiet (a person's own action); fresh is true when the picture may be out of
+  //   date (frames were skipped, or this is the still frame). id() is the frame asked for (0 while resting); quiet() says
+  //   whether it would rest now. The loop ends by itself once its host has left the page.
+  // ui.inView(el, cb) -> off: cb(true | false) when el comes into or leaves the window (one IntersectionObserver for all).
+  const VIEWS = { io: null, subs: new Map() };
+  ui.inView = function (el, cb) {
+    if (!el || typeof cb !== 'function') return () => {};
+    if (!VIEWS.io && typeof window.IntersectionObserver === 'function') {
+      VIEWS.io = new IntersectionObserver(list => { for (const en of list) { const s = VIEWS.subs.get(en.target); if (s) { s.v = en.isIntersecting; for (const f of Array.from(s.fns)) { try { f(s.v); } catch (e) { console.error(e); } } } } });
+    }
+    let s = VIEWS.subs.get(el);
+    if (!s) { s = { v: true, fns: new Set() }; VIEWS.subs.set(el, s); if (VIEWS.io) VIEWS.io.observe(el); }
+    s.fns.add(cb);
+    return () => { s.fns.delete(cb); if (!s.fns.size) { VIEWS.subs.delete(el); if (VIEWS.io) VIEWS.io.unobserve(el); } };
+  };
+  ui.inView.now = el => { const s = VIEWS.subs.get(el); return s ? s.v : true; };
+  // every loop wakes when the page is shown again and when a dialog closes (ui.modal tells them directly: its dialog has left
+  // the page before its close event fires, so that event never reaches the document); a change of window size draws once
+  const LOOPS = new Set();
+  const loopsWake = force => { for (const L of Array.from(LOOPS)) L.wake(force); };
+
+  try {
+    document.addEventListener('visibilitychange', () => loopsWake());
+    document.addEventListener('close', () => loopsWake(), true);
+    window.addEventListener('resize', () => loopsWake(true));
+  } catch (e) { /* loops then wake on wake() */ }
+  ui.loop = function (fn, o) {
+    o = o || {};
+    const host = o.host || null;
+    const isBusy = () => { try { return !!(o.busy && o.busy()); } catch (e) { return false; } };
+    let on = true, rid = 0, seen = true, inFn = false, again = false, skipped = false, force = false, wasConnected = false;
+    const covered = () => { if (!host) return false; const d = openDialog(); return !!(d && !(d.contains && d.contains(host))); };
+    const quiet = () => !seen || !!document.hidden || ui.motionPaused() || covered();
+    function tick(ts) {
+      rid = 0; if (!on) return;
+      if (host) { if (host.isConnected) wasConnected = true; else if (wasConnected) { L.off(); return; } }
+      const run = isBusy();
+      if (run && document.hidden) return;              // a run rests while the page is hidden; visibilitychange wakes it
+      const q = quiet(), still = !run && q, draw = still || !q || force, fresh = draw && (skipped || still);
+      force = false; skipped = !draw;
+      inFn = true; again = false;
+      try { fn(ts, { draw: draw, still: still, fresh: fresh }); } catch (e) { console.error(e); }
+      inFn = false;
+      if (!on) return;
+      if (run || !q || again) rid = frame(tick);
+    }
+    const L = {
+      wake(f) { if (!on) return; if (f) force = true; if (inFn) { again = true; return; } if (!rid) rid = frame(tick); },
+      off() { on = false; if (rid) { try { cancelAnimationFrame(rid); } catch (e) { /* gone */ } } rid = 0; offMotion(); offView(); LOOPS.delete(L); },
+      id: () => rid,
+      quiet: quiet,
+      get running() { return !!rid; },
+    };
+    const offMotion = ui.onMotion(() => L.wake());
+    const offView = host ? ui.inView(host, v => { const was = seen; seen = v; if (v && !was) L.wake(true); }) : () => {};
+    LOOPS.add(L);
+    ui.animates();
+    L.wake();
+    return L;
+  };
+  ui.loop.wakeAll = loopsWake;      // wake every loop now (ui.modal calls it when it closes)
 
   // reading({ id, eyebrow, title, lead, toc: true }) for lessons: returns { root, head, body, spine, aside, progress } and,
   // for older callers, side (= aside), buildContents and contents (the Contents button).
@@ -1258,7 +2038,14 @@
     function measure() {
       const parent = canvas.parentNode, cw = Math.max(160, Math.round(canvas.clientWidth || (parent && parent.clientWidth) || 640));
       let ch = o.height ? (typeof o.height === 'function' ? o.height(cw) : o.height) : cw * (o.aspect || 0.6);
-      ch = Math.round(clamp(Math.min(ch, heightCap()), o.minH || 160, o.maxH || 720));
+      // in a workbench's stage body the budget (--stage-h) wins over the caller's own minimum; at compact the picture keeps
+      // 240 px (N11) and the uniform scale letterboxes it. Elsewhere the cap stays a cap and minH a floor, as before.
+      const inBody = !!(canvas.closest && canvas.closest('.wb-stage-body')), cap = heightCap();
+      if (inBody) {
+        ch = Math.min(clamp(ch, o.minH || 160, o.maxH || 720), cap);
+        if (ui.tier && ui.tier() === 'compact') ch = Math.max(ch, Math.min(240, cap));
+        ch = Math.round(Math.max(ch, 120));
+      } else ch = Math.round(clamp(Math.min(ch, cap), o.minH || 160, o.maxH || 720));
       const dpr = clamp(window.devicePixelRatio || 1, 1, 3), bw = Math.round(cw * dpr), bh = Math.round(ch * dpr);
       if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
       canvas.style.height = ch + 'px';
@@ -1297,14 +2084,22 @@
     // loop(fn(ts, dt)): fn on every frame for motion the stage makes by itself. It tells the shell (so "Pause motion" shows),
     // runs no frame while motion is paused or the tab is hidden (the stage is drawn once more, still), and starts again on
     // resume. Returns stop(); destroy() stops every loop.
+    // loop(fn(ts, dt, { draw }), { busy: () => bool }) follows ui.loop's rules with the canvas as its host: decoration rests out of
+    // view, covered, paused, reduced or hidden (after one last call); a busy run keeps going (draw: false) except while hidden.
+    // stop.wake(force) starts a resting loop again (force: one drawn frame even while it must rest); stop.id() and stop.quiet() are
+    // those of the ui.loop handle.
     S.loops = new Set();
-    S.loop = function (fn) {
-      let on = true, id = 0, last = 0;
-      const tick = ts => { id = 0; if (!on || S.dead || ui.motionPaused()) return; if (!document.hidden) fn(ts, last ? ts - last : 0); last = ts; id = requestAnimationFrame(tick); };
-      const start = () => { if (!id && on && !S.dead && !ui.motionPaused()) { last = 0; id = requestAnimationFrame(tick); } };
-      const off = ui.onMotion(() => { if (ui.motionPaused()) { if (id) cancelAnimationFrame(id); id = 0; S.redraw(); } else start(); });
-      const stop = () => { on = false; if (id) cancelAnimationFrame(id); id = 0; off(); S.loops.delete(stop); };
-      S.loops.add(stop); ui.animates(); start();
+    S.loop = function (fn, lo) {
+      lo = lo || {};
+      let last = 0;
+      const L = ui.loop((ts, st) => {
+        if (S.dead) { stop(); return; }
+        const dt = last && ts - last < 250 ? ts - last : 0; last = ts;
+        fn(ts, dt, st);
+      }, { host: canvas, busy: lo.busy });
+      const stop = () => { L.off(); S.loops.delete(stop); };
+      stop.wake = f => { last = 0; L.wake(f); }; stop.id = L.id; stop.quiet = L.quiet;
+      S.loops.add(stop);
       return stop;
     };
 
@@ -1313,7 +2108,7 @@
     S.font = (size, weight, mono) => (weight || 500) + ' ' + size + 'px ' + fam(mono);
     S.text = function (str, x, y, t) {
       t = t || {};
-      const c = S.ctx, size = Math.max(11, t.size || 12);
+      const c = S.ctx, size = ui.px(Math.max(12, t.size || 12));
       S.fonts.push(size);
       c.save();
       c.font = S.font(size, t.weight, t.mono); c.textAlign = t.align || 'left'; c.textBaseline = t.baseline || 'alphabetic';
@@ -1323,6 +2118,9 @@
       c.restore();
       return wdt;
     };
+    // the width S.text would draw str at (the text scale and the 12 px floor included), so a box drawn round a label can be sized
+    // before it is drawn
+    S.textWidth = function (str, t) { t = t || {}; const c = S.ctx; c.save(); c.font = S.font(ui.px(Math.max(12, t.size || 12)), t.weight, t.mono); const w = c.measureText(String(str)).width; c.restore(); return w; };
     S.arrow = function (x1, y1, x2, y2, t) {
       t = t || {};
       const c = S.ctx, hd = t.head || 7, a = Math.atan2(y2 - y1, x2 - x1);
@@ -1339,7 +2137,7 @@
       const a1 = [x1 + nx * off, y1 + ny * off], a2 = [x2 + nx * off, y2 + ny * off], c = S.ctx;
       if (off && t.ext !== false) { c.save(); c.strokeStyle = col; c.lineWidth = 1; c.globalAlpha = 0.6; c.beginPath(); c.moveTo(x1 + nx * Math.sign(off) * 3, y1 + ny * Math.sign(off) * 3); c.lineTo(a1[0] + nx * Math.sign(off) * 4, a1[1] + ny * Math.sign(off) * 4); c.moveTo(x2 + nx * Math.sign(off) * 3, y2 + ny * Math.sign(off) * 3); c.lineTo(a2[0] + nx * Math.sign(off) * 4, a2[1] + ny * Math.sign(off) * 4); c.stroke(); c.restore(); }
       S.arrow(a1[0], a1[1], a2[0], a2[1], { color: col, width: 1, head: 6, both: true });
-      if (label) S.text(label, (a1[0] + a2[0]) / 2 + nx * (t.labelGap || 10), (a1[1] + a2[1]) / 2 + ny * (t.labelGap || 10), { size: t.size || 11, color: t.textColor || BL.css('--screen-ink'), align: 'center', baseline: 'middle', mono: true });
+      if (label) S.text(label, (a1[0] + a2[0]) / 2 + nx * (t.labelGap || 10), (a1[1] + a2[1]) / 2 + ny * (t.labelGap || 10), { size: t.size || 12, color: t.textColor || BL.css('--screen-ink'), align: 'center', baseline: 'middle', mono: true });
     };
     // scale bar: a nice length in world units (cm), drawn at (x, y) in pixels, at most maxPx long
     S.scaleBar = function (t) {
@@ -1348,22 +2146,36 @@
       c.save(); c.strokeStyle = col; c.lineWidth = 2; c.lineCap = 'butt';
       c.beginPath(); c.moveTo(x, y); c.lineTo(x + px, y); c.moveTo(x + 0.5, y - 4); c.lineTo(x + 0.5, y + 4); c.moveTo(x + px - 0.5, y - 4); c.lineTo(x + px - 0.5, y + 4); c.stroke(); c.restore();
       const unit = t.unit || 'cm', lab = unit === 'cm' && L < 1 ? fmt.sig(L * 10, 2) + ' mm' : fmt.sig(L, 3) + ' ' + unit;
-      S.text(lab, x + px / 2, y - 7, { size: 11, align: 'center', mono: true, color: col });
+      S.text(lab, x + px / 2, y - 7, { size: t.size || 12, align: 'center', mono: true, color: col });
       return L;
     };
-    // ticks along one edge of a world rectangle: axis({ edge: 'left' | 'bottom' | 'top' | 'right', from, to, step, at (world coordinate of the edge), label, unit })
+    // ticks along one edge of a world rectangle: axis({ edge: 'left' | 'bottom' | 'top' | 'right', from, to, step, at (world coordinate of the edge), label, unit, size })
+    // In the caller's own mapping (N10): world: v => [px, py] places each value itself (pixels), or box: { x, y, w, h } (pixels) maps
+    // from..to linearly along that box's edge (left to right; bottom to top for a vertical edge). A horizontal axis has its label
+    // centred under the tick row.
     S.axis = function (t) {
-      const c = S.ctx, col = t.color || BL.css('--screen-dim'), step = t.step || ui.nice((t.to - t.from) / 5), vert = t.edge === 'left' || t.edge === 'right';
+      const c = S.ctx, col = t.color || BL.css('--screen-dim'), step = t.step || ui.nice((t.to - t.from) / 5), vert = t.edge === 'left' || t.edge === 'right', fs = t.size || 12;
+      const span = t.to - t.from || 1, B = t.box;
+      const at = typeof t.world === 'function' ? v => t.world(v)
+        : B ? v => { const f = (v - t.from) / span; return vert ? [t.edge === 'right' ? B.x + B.w : B.x, B.y + B.h - f * B.h] : [B.x + f * B.w, t.edge === 'top' ? B.y : B.y + B.h]; }
+        : v => (vert ? S.toScreen(t.at, v) : S.toScreen(v, t.at));
+      const own = typeof t.world === 'function' || !!B;
       c.save(); c.strokeStyle = col; c.lineWidth = 1;
+      let lo = Infinity, hi = -Infinity;
       for (let v = Math.ceil(t.from / step - 1e-9) * step; v <= t.to + 1e-9; v += step) {
-        const p = vert ? S.toScreen(t.at, v) : S.toScreen(v, t.at), sg = t.edge === 'left' || t.edge === 'top' ? -1 : 1;
+        const p = at(v), sg = t.edge === 'left' || t.edge === 'top' ? -1 : 1;
         c.beginPath(); if (vert) { c.moveTo(p[0], Math.round(p[1]) + 0.5); c.lineTo(p[0] + sg * 5, Math.round(p[1]) + 0.5); } else { c.moveTo(Math.round(p[0]) + 0.5, p[1]); c.lineTo(Math.round(p[0]) + 0.5, p[1] + sg * 5); } c.stroke();
         const txt = fmt.sig(+v.toFixed(10), 4);
-        if (vert) S.text(txt, p[0] + sg * 8, p[1], { size: 11, align: sg < 0 ? 'right' : 'left', baseline: 'middle', mono: true, color: col, halo: false });
-        else S.text(txt, p[0], p[1] + sg * 9, { size: 11, align: 'center', baseline: sg < 0 ? 'bottom' : 'top', mono: true, color: col, halo: false });
+        if (vert) S.text(txt, p[0] + sg * 8, p[1], { size: fs, align: sg < 0 ? 'right' : 'left', baseline: 'middle', mono: true, color: col, halo: false });
+        else S.text(txt, p[0], p[1] + sg * 9, { size: fs, align: 'center', baseline: sg < 0 ? 'bottom' : 'top', mono: true, color: col, halo: false });
+        lo = Math.min(lo, vert ? p[1] : p[0]); hi = Math.max(hi, vert ? p[1] : p[0]);
       }
       c.restore();
-      if (t.label) { const e = vert ? S.toScreen(t.at, t.to) : S.toScreen(t.to, t.at); S.text(t.label + (t.unit ? ' (' + t.unit + ')' : ''), e[0] + (vert ? 0 : 0), e[1] + (vert ? -12 : 26), { size: 11, align: vert ? 'center' : 'right', color: col, halo: false }); }
+      if (!t.label) return;
+      const lab = t.label + (t.unit ? ' (' + t.unit + ')' : '');
+      if (own && !vert && isFinite(lo)) { const p = at(t.from), sg = t.edge === 'top' ? -1 : 1; S.text(lab, (lo + hi) / 2, p[1] + sg * (9 + ui.px(fs) + 8), { size: fs, align: 'center', baseline: sg < 0 ? 'bottom' : 'top', color: col, halo: false }); return; }
+      const e = own ? at(t.to) : vert ? S.toScreen(t.at, t.to) : S.toScreen(t.to, t.at);
+      S.text(lab, e[0], e[1] + (vert ? -12 : 26), { size: fs, align: vert ? 'center' : 'right', color: col, halo: false });
     };
     // a world grid (for example 1 cm squares)
     S.grid = function (t) {
@@ -1383,10 +2195,10 @@
       c.save(); c.fillStyle = g; c.fillRect(x, y, w, hh); c.strokeStyle = BL.css('--screen-line'); c.lineWidth = 1; c.strokeRect(x + 0.5, y + 0.5, w - 1, hh - 1); c.restore();
       for (const v of t.ticks || [lo, (lo + hi) / 2, hi]) {
         const f = (v - lo) / (hi - lo || 1);
-        if (vert) S.text(fmt.sig(v, 3), x + w + 6, y + hh - f * hh, { size: 11, baseline: 'middle', mono: true, halo: false, color: BL.css('--screen-dim') });
-        else S.text(fmt.sig(v, 3), x + f * w, y + hh + 13, { size: 11, align: 'center', mono: true, halo: false, color: BL.css('--screen-dim') });
+        if (vert) S.text(fmt.sig(v, 3), x + w + 6, y + hh - f * hh, { size: t.size || 12, baseline: 'middle', mono: true, halo: false, color: BL.css('--screen-dim') });
+        else S.text(fmt.sig(v, 3), x + f * w, y + hh + 14, { size: t.size || 12, align: 'center', mono: true, halo: false, color: BL.css('--screen-dim') });
       }
-      if (t.label) S.text(t.label + (t.unit ? ' (' + t.unit + ')' : ''), x, y - 8, { size: 11, halo: false, color: BL.css('--screen-dim') });
+      if (t.label) S.text(t.label + (t.unit ? ' (' + t.unit + ')' : ''), x, y - 8, { size: t.size || 12, halo: false, color: BL.css('--screen-dim') });
     };
     // paint a grid of values as an image in world coordinates: image(grid, map, { min, max, alpha: number | t => alpha, smooth })
     S.image = function (g, map, t) {
@@ -1458,8 +2270,11 @@
     const offTheme = BL.onTheme(() => S.redraw());
     let ro = null, lastW = -1;
     if (window.ResizeObserver) { ro = new ResizeObserver(() => { const w = canvas.clientWidth || 0; if (Math.abs(w - lastW) > 0.5) { lastW = w; S.redraw(); } }); ro.observe(canvas.parentNode || canvas); }
+    // the stage budget changed (a sheet, the full window, the tier, the head): measure again, so an idle stage takes its new height
+    const onBudget = () => { if (!S.dead && canvas.isConnected) S.redraw(); };
+    try { document.addEventListener('bl:stagebudget', onBudget); } catch (e) { /* measured on a width change only */ }
     S.destroy = function () {
-      S.dead = true; if (S.raf) cancelAnimationFrame(S.raf); offTheme(); if (ro) ro.disconnect(); for (const stop of Array.from(S.loops)) stop();
+      S.dead = true; if (S.raf) cancelAnimationFrame(S.raf); offTheme(); if (ro) ro.disconnect(); try { document.removeEventListener('bl:stagebudget', onBudget); } catch (e) { /* gone */ } for (const stop of Array.from(S.loops)) stop();
       canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up);
       canvas.removeEventListener('pointerleave', leave); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('keydown', key);
     };
@@ -1746,7 +2561,9 @@
       // a page that drops its stage (and with it the toolbar holding the button) keeps the idle line, so missions stay reachable
       const orphan = dock.isConnected && !btn.isConnected;
       dock.hidden = (!cur && !orphan) || twin;
-      btn.setLabel('Missions ' + sum.done + '/' + sum.total);
+      // the word and the count apart: a toolbar short of room drops the word (kept as hidden text), never the count
+      const msN = sum.done + '/' + sum.total;
+      if (btn.textContent !== 'Missions ' + msN) { btn.setLabel(''); const lb = btn.querySelector('.btn-label'); if (lb) { lb.appendChild(h('span', { class: 'ms-word', 'data-v4-allow-clip': '', text: 'Missions' })); lb.appendChild(document.createTextNode(' ')); lb.appendChild(h('span', { class: 'ms-n', text: msN })); } }
       btn.title = sum.done + ' of ' + sum.total + ' missions done in this section';
       const nextOpen = cur ? null : list.find(m => !M.state(m.id).done);
       if (open === null) open = false;
@@ -1838,7 +2655,7 @@
     for (const v of Object.keys(BL.PRESETS || {})) {
       if (!BL.views[v]) continue;
       const sec = secs.find(s => s.id === v);
-      for (const p of BL.PRESETS[v]) out.push({ kind: 'Set-up', title: p.title, sub: sec ? sec.title : v, route: v + '-' + p.id });
+      for (const p of BL.PRESETS[v]) if (!p.hidden) out.push({ kind: 'Set-up', title: p.title, sub: sec ? sec.title : v, route: v + '-' + p.id });
     }
     if (BL.views.tutorial) for (const t of BL.TUTORIALS || []) out.push({ kind: 'Tutorial', title: t.title, sub: t.minutes ? t.minutes + ' min' : '', route: 'tutorial-' + t.id });
     const area = {}; for (const a of BL.AREAS || []) area[a[0]] = a[1];
@@ -2177,7 +2994,7 @@
     const el = h('section', { class: 'ui-sheet side-' + (o.side === 'right' ? 'right' : 'bottom'), id: id, role: 'region', 'aria-labelledby': id + '-title', hidden: true }, h('div', { class: 'ui-sheet-head' }, title, x), body);
     let open = false, prev = null, ro = null;
     const L = { el: el, kind: 'sheet', close: why => S.close(why) };
-    const setH = () => { try { document.documentElement.style.setProperty('--sheet-h', open && o.side !== 'right' ? Math.round(el.getBoundingClientRect().height) + 'px' : '0px'); } catch (e) { /* ignore */ } };
+    const setH = () => { try { const v = open && o.side !== 'right' ? Math.round(el.getBoundingClientRect().height) + 'px' : '0px'; if (document.documentElement.style.getPropertyValue('--sheet-h') !== v) { document.documentElement.style.setProperty('--sheet-h', v); if (ui.stageBudget) ui.stageBudget(); } } catch (e) { /* ignore */ } };
     S.el = el; S.body = body;
     S.onClose = fn => { subs.push(fn); return () => { const i = subs.indexOf(fn); if (i >= 0) subs.splice(i, 1); }; };
     if (o.onClose) subs.push(o.onClose);
@@ -2308,7 +3125,7 @@
       if (d && !on) side.setAttribute('inert', ''); else side.removeAttribute('inert');
       if (on) { side.setAttribute('role', 'dialog'); side.setAttribute('aria-modal', 'true'); } else { side.removeAttribute('role'); side.removeAttribute('aria-modal'); }
       document.documentElement.classList.toggle('drawer-open', on);
-      if (on) { revealCurrent(); const cur = side.querySelector('.side-link[aria-current="page"]'), f = cur && !cur.closest('[hidden]') ? cur : focusables()[0]; try { (f || side).focus(); } catch (e) { /* ignore */ } }
+      if (on) { revealCurrent(); const cur = side.querySelector('.side-link[aria-current="page"], .nav-row[aria-current="page"]'), f = cur && !cur.closest('[hidden]') ? cur : focusables()[0]; try { (f || side).focus(); } catch (e) { /* ignore */ } }
       else if (focusBack) { const t = backTo && backTo.focus && backTo.isConnected !== false && !(backTo.closest && backTo.closest('[hidden]')) ? backTo : btn; if (t) { try { t.focus(); } catch (e) { /* ignore */ } } }
       if (!on) backTo = null;
       if (on) ui.layers.push(D); else ui.layers.remove(D);
@@ -2380,7 +3197,7 @@
     // the keys of the kit: Ctrl K (search), Escape (the innermost layer), Ctrl Enter (the page's primary action), r and
     // Shift r (the regions of a simulator page)
     document.addEventListener('keydown', keyDispatch);
-    ui.keys.add({ id: 'kit-search', keys: 'Ctrl+K', global: true, label: 'Open or close search', run: () => { if (ui.palette.isOpen()) ui.palette.close(); else ui.palette.open(); } });
+    ui.keys.add({ id: 'kit-search', keys: 'Ctrl+K', global: true, inDialog: true, label: 'Open or close search', run: () => { if (ui.palette.isOpen()) ui.palette.close(); else ui.palette.open(); } });
     ui.keys.add({ id: 'kit-escape', keys: 'Escape', global: true, inDialog: true, label: 'Close the open menu, pop-over or sheet',
       when: ev => { const L = ui.layers.top(), dlg = openDialog(); return !!L && (!dlg || dlg.contains(L.el)) && !(dlg && ev.target && !dlg.contains(ev.target)); },
       run: () => { const L = ui.layers.top(); if (L) L.close('escape'); } });

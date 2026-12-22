@@ -1,32 +1,52 @@
 /* ---------- the stage (a dark screen in both themes) ---------- */
+/* every text on the stage takes the stage's ink, 4.5 : 1 or better in light and dark; a link is --screen-ink with a --screen-ctl
+   underline; a control on the stage takes the stage's form */
 .screen { --focus: var(--screen-focus); background: var(--screen); color: var(--screen-ink); border-radius: var(--r); border: 1px solid var(--screen-line); overflow: hidden; min-width: 0; box-shadow: var(--e1); }
-.screen-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 8px 12px; background: var(--screen-2); border-bottom: 1px solid var(--screen-line); font-family: var(--font-m); font-size: calc(12.5px * var(--ts)); color: var(--screen-dim); }
-.screen-bar b { color: var(--screen-ink); font-weight: 500; }
-.lamp { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-d); font-weight: 700; font-size: var(--t-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--screen-dim); }
-.lamp i { width: 10px; height: 10px; border-radius: 50%; background: var(--lamp-off); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
-.lamp.on { color: var(--lamp); } .lamp.on i { background: var(--lamp); box-shadow: 0 0 10px var(--lamp); }
+.screen a:not(.btn) { color: var(--screen-ink); text-decoration: underline; text-decoration-color: var(--screen-ctl); text-underline-offset: var(--sp-0); }
+.screen a:not(.btn):hover { text-decoration-color: var(--screen-ink); }
+.screen .eyebrow, .screen .cap { color: var(--screen-dim); }
+/* the casework's quiet words (.muted, .dim: --ink-2 and --ink-3, dark in the light theme) take the stage's own on the stage (review R) */
+.screen .muted, .screen .dim { color: var(--screen-dim); }
+.screen .casework .muted { color: var(--ink-2); } .screen .casework .dim { color: var(--ink-3); }
+.screen-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); padding: var(--sp-2) var(--sp-3); background: var(--screen-2); border-bottom: 1px solid var(--screen-line); font-family: var(--font-m); font-size: var(--t-xs); color: var(--screen-dim); }
+.screen-bar b { color: var(--screen-ink); font-weight: var(--w-num); }
+.lamp { display: inline-flex; align-items: center; gap: var(--sp-2); font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--screen-dim); white-space: nowrap; }
+.lamp i { width: var(--sp-2); height: var(--sp-2); border-radius: 50%; background: var(--lamp-off); box-shadow: 0 0 0 1px var(--screen-ctl); flex: none; }
+.lamp.on, .lamp[data-lamp="on"] { color: var(--lamp); }
+.lamp.on i, .lamp[data-lamp="on"] i { background: var(--lamp); box-shadow: none; outline: 1px solid var(--lamp); outline-offset: var(--sp-0); }
+.lamp[data-lamp="done"] { color: var(--screen-ink); }
+.lamp[data-lamp="done"] i { background: var(--screen-good); box-shadow: none; }
 .stage-box { position: relative; line-height: 0; }
 canvas.stage { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; background: var(--screen); }
-.screen-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 12px; background: var(--screen-2); border-top: 1px solid var(--screen-line); }
-.screen-foot .probe { font-family: var(--font-m); font-size: var(--t-xs); color: var(--screen-dim); min-height: 18px; flex: 1; min-width: 180px; text-align: right; }
-.screen .btn { background: var(--screen-3); border-color: #2e3a50; color: var(--screen-ink); }
-.screen .btn:hover:not(:disabled) { border-color: #6f7f9c; background: #1f2a3b; }
+.screen-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding: var(--sp-2) var(--sp-3); background: var(--screen-2); border-top: 1px solid var(--screen-line); }
+.screen-foot .probe { font-family: var(--font-m); font-size: var(--t-xs); color: var(--screen-dim); min-height: var(--sp-4); flex: 1; min-width: 180px; text-align: right; }
+.screen .btn { background: var(--screen-3); border-color: var(--screen-ctl); color: var(--screen-ink); }
+.screen .btn:hover:not(:disabled) { border-color: var(--screen-dim); background: var(--screen-2); }
 .screen .btn.quiet, .screen .btn.ghost { background: transparent; border-color: transparent; color: var(--screen-dim); }
 .screen .btn.quiet:hover:not(:disabled) { background: var(--screen-3); color: var(--screen-ink); }
-.screen .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--on-accent) 28%, transparent); }
-.screen .btn.primary:hover:not(:disabled) { background: var(--accent-2); border-color: var(--accent-2); color: var(--on-accent); }
-.screen .btn[aria-pressed="true"] { background: #263552; border-color: #4a6290; color: #fff; }
+.screen .btn.primary { background: var(--screen-accent); border-color: var(--screen-accent); color: var(--screen-on-accent); }
+.screen .btn.primary:hover:not(:disabled) { background: var(--screen-accent-2); border-color: var(--screen-accent-2); color: var(--screen-on-accent); }
+.screen .btn[aria-pressed="true"], .screen .btn[aria-expanded="true"] { background: var(--screen-tint); border-color: var(--screen-accent); color: var(--screen-accent-2); }
+.screen .btn[aria-disabled="true"] { background: transparent; border-color: var(--screen-line); color: var(--screen-dim); }
 .screen .check { color: var(--screen-dim); font-size: var(--t-s); } .screen .check input { accent-color: var(--lamp); }
-.screen .seg { background: var(--screen-3); border-color: #2e3a50; }
+.screen .seg { background: var(--screen-3); border-color: var(--screen-ctl); }
 .screen .seg button { color: var(--screen-dim); }
-.screen .seg button[aria-checked="true"], .screen .seg button[aria-pressed="true"] { background: #2b3a55; color: #fff; box-shadow: inset 0 0 0 1.5px var(--lamp); }
+.screen .seg button[aria-checked="true"], .screen .seg button[aria-pressed="true"] { background: var(--screen-tint); color: var(--screen-ink); box-shadow: inset 0 0 0 1px var(--screen-accent); }
+/* chips on the stage: a 1 px ring on --screen-2, never a filled tint; warn in the stage's ink with a control ring (never amber);
+   the accent chip (yours, changed) alone is filled */
+.screen .chip { background: var(--screen-2); border-color: transparent; color: var(--screen-dim); box-shadow: inset 0 0 0 1px var(--screen-line); }
+.screen .chip.good { color: var(--screen-good); background: var(--screen-2); box-shadow: inset 0 0 0 1px var(--screen-good); }
+.screen .chip.warn { color: var(--screen-ink); background: var(--screen-2); box-shadow: inset 0 0 0 1px var(--screen-ctl); }
+.screen .chip.bad { color: var(--screen-bad); background: var(--screen-2); box-shadow: inset 0 0 0 1px var(--screen-bad); }
+.screen .chip.accent { color: var(--screen-ink); background: var(--screen-tint); box-shadow: inset 0 0 0 1px var(--screen-accent); }
 /* a casework layer inside the stage (a menu, pop-over or sheet the kit puts there): casework colours and the casework ring */
 .casework { --focus: var(--focus-c); background: var(--raised); color: var(--ink); }
-.swatch { width: 14px; height: 14px; border-radius: 3px; flex: none; border: 1px solid rgba(128, 140, 150, .45); }
-.palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; }
-.palette button { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; align-items: center; text-align: left; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); cursor: pointer; min-width: 0; }
+.screen .casework .eyebrow, .screen .casework .cap { color: var(--ink-3); }
+.screen .casework a:not(.btn) { color: var(--accent); text-decoration-color: currentColor; }
+.swatch { width: var(--sp-3); height: var(--sp-3); border-radius: var(--r-xs); flex: none; border: 1px solid var(--line-2); }
+.palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: var(--sp-1); }
+.palette button { display: grid; grid-template-columns: auto 1fr; gap: 0 var(--sp-2); align-items: center; text-align: left; padding: var(--sp-1) var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); cursor: pointer; min-width: 0; }
 .palette button:hover { border-color: var(--line-2); background: var(--surface-2); }
 .palette button small { grid-column: 2; color: var(--ink-3); font-family: var(--font-m); font-size: var(--t-xs); line-height: var(--lh); overflow-wrap: anywhere; }
-.palette button span.nm { font-weight: 500; line-height: var(--lh); overflow-wrap: anywhere; }
+.palette button span.nm { font-weight: var(--w-body); line-height: var(--lh); overflow-wrap: anywhere; }
 .palette button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--tint); }
-

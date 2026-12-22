@@ -1,0 +1,15 @@
+{
+  "section": "particles",
+  "known": [
+    {
+      "route": "particles",
+      "size": "1440x900",
+      "reason": "the particle picture is shorter than --stage-h (the section sizes it), so the stage covers under half the view; the section sweep sizes it by --stage-h"
+    },
+    {
+      "route": "particles",
+      "size": "375x812",
+      "reason": "the particle picture is 180 px high at 375 px (its own aspect), under the 240 px floor; the section sweep sizes it through ui.stage"
+    }
+  ]
+}

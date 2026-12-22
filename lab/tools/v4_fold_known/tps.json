@@ -1,0 +1,10 @@
+{
+  "section": "tps",
+  "known": [
+    {
+      "route": "tps",
+      "size": "1440x900",
+      "reason": "the dose picture fills --stage-h and the section puts its legend lines inside the stage body below it, so the first strip row ends below the window; the tps sweep moves the legend out of the body"
+    }
+  ]
+}

@@ -1,142 +1,336 @@
-/* ================================================================ the workbench layout =============================== */
-.wb { display: flex; flex-direction: column; gap: 16px; }
-/* the page head: eyebrow, title (and actions), a purpose clamped to two lines with "Show more", then one line of set-ups */
-.wb-head { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.wb-head-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.wb-eyebrow { font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
-.wb-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-width: 0; }
-.wb-title { flex: 1 1 auto; min-width: 0; font-size: calc(28px * var(--ts)); letter-spacing: 0; }
-.wb-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
-.wb-purpose { color: var(--ink-2); font-size: var(--t-m); line-height: var(--lh); max-width: 72ch; margin-top: 2px; }
-.wb-purpose.is-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.wb-more { align-self: flex-start; display: inline-flex; align-items: center; gap: 2px; min-height: 24px; padding: 0 2px; margin-left: -2px; border: 0; border-radius: var(--r-xs); background: none; color: var(--accent); font: inherit; font-size: var(--t-s); font-weight: 500; cursor: pointer; }
-.wb-more:hover { color: var(--accent-2); text-decoration: underline; text-underline-offset: 2px; }
+/* ================================================================ the workbench: the one frame of every simulator ===== */
+/* Order in the page: head (eyebrow; lit tile, h1, switcher, Learn, actions; purpose; topics), guide strip, body (the stage
+   column first: toolbar, run line, stage body, status line; strip; prediction; words; the line under the stage; then the dock
+   and the analysis), the wide region, about. The stage budget --stage-h caps every picture in the stage body; the kit sets it
+   on the workbench root with --wb-head-h and --wb-extra, which it measures (whole pixels), and bl:stagebudget tells the
+   pictures to measure again. Motion (the run line's sweep, the read-outs landing) belongs to 94-motion.css. */
+html[data-page="simulator"] { scrollbar-gutter: stable; }
+.wb {
+  display: flex; flex-direction: column; gap: var(--sp-3); }
+.wrap.wb { padding-top: 0; }
+#view[data-tier="ultra"] .wrap.wb { max-width: none; }
+#view[data-tier="wide"] .wrap.wb, #view[data-tier="expanded"] .wrap.wb { max-width: none; }
+
+/* ---------- head: about 84 px at wide; it grows with its text and is measured into --wb-head-h ---------- */
+.wb-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-0); padding: var(--sp-2) 0 0; min-width: 0; }
+.wb-head-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; min-width: 0; }
+.wb-eyebrow { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-3); }
+.wb-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); min-width: 0; min-height: calc(var(--sp-6) + var(--sp-1)); }
+.wb-glyph { flex: none; }
+.wb-title { flex: 0 1 auto; min-width: 0; font: var(--w-head) var(--t-3xl)/var(--lh-head) var(--font-b); letter-spacing: var(--ls-head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-block: var(--sp-0); margin-block: calc(-1 * var(--sp-0)); }
+/* at compact and with larger text the title wraps (never cut); the switcher then takes its own line below it */
+#view[data-tier="compact"] .wb-title, html[data-text] .wb-title { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; text-wrap: balance; }
+.wb-learn:empty { display: none; }
+.wb-learn { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.wb-head-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); min-width: 0; max-width: 100%; }
+.wb-head-actions .btn { white-space: nowrap; }
+.wb-purpose-row { display: flex; align-items: baseline; gap: 0 var(--sp-3); min-width: 0; margin-top: var(--sp-0); color: var(--ink-2); line-height: var(--lh); }
+.wb-purpose { flex: 0 1 auto; min-width: 0; max-width: none; margin: 0; font-size: var(--t-m); line-height: var(--lh); color: var(--ink-2); }
+.wb-purpose.is-clamped { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-purpose-row:has(.wb-purpose:not(.is-clamped)) { flex-wrap: wrap; }
+.wb-purpose:not(.is-clamped) { white-space: normal; max-width: 80ch; }
+/* the button keeps the purpose's line height (the head stays 84 px); its 24 px target comes from 82-touch.css's ::after */
+.wb-more { position: relative; flex: none; display: inline-flex; align-items: center; gap: var(--sp-0); padding: 0 var(--sp-0); border: 0; border-radius: var(--r-xs); background: none; color: var(--accent); font: var(--w-body) var(--t-s)/var(--lh) var(--font-b); white-space: nowrap; cursor: pointer; }
+/* 24 px tall to the pointer without growing the purpose line */
+.wb-more { min-height: var(--sp-5); margin-block: calc(-1 * var(--sp-0)); }
+.wb-more:hover { color: var(--accent-2); text-decoration: underline; text-underline-offset: var(--sp-0); }
 .wb-more[aria-expanded="true"] .ui-icon { transform: rotate(180deg); }
-.wb-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-.wb-rail { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--e1); min-width: 0; }
-.wb-rail-toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 14px; border: 0; background: transparent; cursor: pointer; font-family: var(--font-d); font-weight: 600; font-size: var(--t-m); letter-spacing: .02em; color: var(--ink); border-radius: var(--r); text-align: left; }
-.wb-rail-toggle:hover { background: var(--surface-2); }
+.wb-more[hidden] { display: none; }
+/* the topic row: real tabs in the head's last line; cut, it fades at the edge and offers a chevron */
+.wb-topics { position: relative; margin-top: var(--sp-2); min-width: 0; }
+.wb-topics[hidden] { display: none; }
+.wb-topics .tabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.wb-topics .tabs [role="tab"] { min-height: var(--hit); white-space: nowrap; }
+.wb-topics.is-cut .tabs { -webkit-mask-image: linear-gradient(90deg, var(--ink) calc(100% - var(--sp-7)), transparent calc(100% - var(--sp-5))); mask-image: linear-gradient(90deg, var(--ink) calc(100% - var(--sp-7)), transparent calc(100% - var(--sp-5))); }
+.wb-topics.is-cut-start .tabs { -webkit-mask-image: linear-gradient(90deg, transparent var(--sp-5), var(--ink) var(--sp-7)); mask-image: linear-gradient(90deg, transparent var(--sp-5), var(--ink) var(--sp-7)); }
+.wb-topics.is-cut.is-cut-start .tabs { -webkit-mask-image: linear-gradient(90deg, transparent var(--sp-5), var(--ink) var(--sp-7), var(--ink) calc(100% - var(--sp-7)), transparent calc(100% - var(--sp-5))); mask-image: linear-gradient(90deg, transparent var(--sp-5), var(--ink) var(--sp-7), var(--ink) calc(100% - var(--sp-7)), transparent calc(100% - var(--sp-5))); }
+.wb-topics .tabs-more, .wb-topics .tabs-back { position: absolute; bottom: var(--sp-0); z-index: var(--z-stage); display: none; min-width: var(--hit); min-height: var(--hit); background: var(--bg); }
+.wb-topics .tabs-more { right: 0; } .wb-topics .tabs-back { left: 0; }
+.wb-topics .tabs-back .ui-icon { transform: rotate(90deg); } .wb-topics .tabs-more .ui-icon { transform: rotate(-90deg); }
+.wb-topics.is-cut .tabs-more, .wb-topics.is-cut-start .tabs-back { display: inline-flex; }
+
+/* ---------- the set-up switcher: a disclosure with previous and next ---------- */
+.ui-chips.setup { position: relative; isolation: isolate; display: inline-flex; align-items: stretch; gap: 0; min-width: 0; flex: 0 1 auto; }
+.ui-chips.setup[hidden] { display: none; }
+.ui-chips.setup:has(> .setup-panel:not([hidden])) { z-index: var(--z-menu); }
+.wb-head:has(.setup-panel:not([hidden])) { position: relative; z-index: var(--z-menu); }
+.ui-chips.setup > .ui-chips-row { display: none; }
+.ui-chips.setup > .btn { border-radius: 0; margin-left: -1px; min-height: var(--hit); }
+.ui-chips.setup > .btn:first-of-type { border-radius: var(--r-s) 0 0 var(--r-s); margin-left: 0; }
+.ui-chips.setup > .btn:last-of-type { border-radius: 0 var(--r-s) var(--r-s) 0; }
+.ui-chips.setup > .btn[hidden] { display: none; }
+.ui-chips.setup > .setup-step { min-width: var(--hit); padding: 0; }
+.ui-chips.setup > .setup-step[aria-disabled="true"] { color: var(--ink-3); }
+.ui-chips.setup > .ui-chips-open.setup-open { display: inline-flex; gap: var(--sp-2); min-width: 0; max-width: 100%; padding: var(--sp-1) var(--sp-3); border: 1px solid var(--line-ctl); background: var(--surface); color: var(--ink); font: var(--w-body) var(--t-m)/var(--lh-head) var(--font-b); text-align: left; white-space: normal; }
+.ui-chips.setup > .setup-open:hover, .ui-chips.setup > .setup-open[aria-expanded="true"] { border-color: var(--accent); color: var(--ink); z-index: var(--z-stage); }
+.setup-open .setup-ic { color: var(--ink-3); flex: none; }
+.setup-open .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: var(--lh); padding-block: 1px; margin-block: -1px; }
+.setup-open .nm-short { display: none; }
+.setup-open .n { flex: none; font: var(--w-num) var(--t-xs)/var(--lh-head) var(--font-m); color: var(--ink-3); padding-left: var(--sp-2); border-left: 1px solid var(--line-2); white-space: nowrap; }
+.setup-open .n[hidden], .setup-open .setup-changed[hidden] { display: none; }
+.setup-open .n.is-count { display: none; }
+#view[data-tier="compact"] .setup-open .n.is-count { display: inline; }
+.setup-panel { position: absolute; top: calc(100% + var(--sp-1)); left: 0; width: max-content; min-width: min(400px, calc(100vw - 2 * var(--gutter))); max-width: min(680px, calc(100vw - 2 * var(--gutter))); z-index: var(--z-menu); padding: var(--sp-2) var(--sp-2) var(--sp-1); border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: var(--e2); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
+.setup-panel[hidden] { display: none; }
+.setup-filter { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-1); }
+.setup-filter[hidden] { display: none; }
+.setup-filter input { flex: 1; min-width: 0; }
+/* the list is the scroller and scrolls only up and down; the racks are an inner .setup-cols, so a multicol element never carries a
+   height limit */
+.setup-list { max-height: max(9rem, min(560px, calc(100dvh - var(--top-h) - var(--tab-h) - 220px))); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--r-s); }
+/* the list keeps the focus and its active option shows it (aria-activedescendant) */
+.setup-list:focus { outline: none; }
+.setup-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-0); }
+.setup-cols.is-two { display: block; columns: 2 280px; column-gap: var(--sp-2); }
+#view[data-tier="compact"] .setup-cols.is-two { columns: auto; }
+.setup-g { break-inside: avoid; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-0); padding-bottom: var(--sp-2); }
+.setup-h { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-2) var(--sp-2) var(--sp-1); }
+.setup-h .n { font: var(--w-num) var(--t-xs)/var(--lh-head) var(--font-m); color: var(--ink-3); }
+.setup-opt { display: grid; grid-template-columns: var(--sp-5) minmax(0, 1fr) auto; column-gap: var(--sp-2); align-items: start; min-height: var(--hit); padding: var(--sp-2); border-radius: var(--r-s); cursor: pointer; break-inside: avoid; }
+.setup-opt .k { font: var(--w-num) var(--t-xs)/var(--lh) var(--font-m); color: var(--ink-3); padding-top: 1px; }
+.setup-opt .t { font-weight: var(--w-head); min-width: 0; overflow-wrap: anywhere; }
+.setup-opt .hint { display: block; font-size: var(--t-xs); color: var(--ink-3); font-weight: var(--w-body); }
+.setup-opt .changed { margin-left: var(--sp-2); }
+.setup-opt[aria-selected="true"] { background: var(--here); }
+.setup-opt[aria-selected="true"] .k { color: var(--accent); }
+.setup-opt.is-active { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+.setup-list:focus .setup-opt.is-active, .setup-filter:focus-within ~ .setup-list .setup-opt.is-active { outline: var(--focus-w) solid var(--focus); outline-offset: calc(-1 * var(--focus-w)); box-shadow: none; }
+.setup-none { padding: var(--sp-2); color: var(--ink-3); font-size: var(--t-s); }
+.setup-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-2) var(--sp-2) var(--sp-1); border-top: 1px solid var(--line); margin-top: var(--sp-1); font-size: var(--t-xs); color: var(--ink-3); }
+.setup-foot .btn[hidden] { display: none; }
+/* on a phone the crumb names the set-up: the switcher is its count (and its accessible name keeps the set-up's name) */
+#view[data-tier="compact"] .wb-title-row .ui-chips.setup { margin-left: auto; }
+#view[data-tier="compact"] .ui-chips.setup > .setup-step { display: none; }
+#view[data-tier="compact"] .ui-chips.setup > .setup-open { border-radius: var(--r-s); min-height: var(--hit); }
+#view[data-tier="compact"] .setup-open .nm, #view[data-tier="compact"] .setup-open .nm-short, #view[data-tier="compact"] .setup-open .setup-ic { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#view[data-tier="compact"] .setup-open .n { padding-left: 0; border-left: 0; }
+#view[data-tier="compact"] .setup-panel { position: fixed; left: var(--gutter); right: var(--gutter); top: calc(var(--top-h) + var(--sp-2)); min-width: 0; width: auto; max-width: none; }
+/* a short window (400 % zoom): the list keeps at least 9rem and the panel itself scrolls within the window */
+@media (max-height: 399.98px) {
+  .setup-panel { max-height: calc(100dvh - var(--top-h) - var(--sp-2)); overflow-y: auto; overscroll-behavior: contain; }
+  #view[data-tier="compact"] .setup-panel { max-height: calc(100dvh - var(--top-h) - var(--sp-3)); }
+  .setup-list { max-height: none; overflow-y: visible; }
+}
+#view[data-tier="medium"] .ui-chips.setup.has-short .setup-open .nm { display: none; }
+#view[data-tier="medium"] .ui-chips.setup.has-short .setup-open .nm-short { display: inline; }
+
+/* ---------- the guide strip's slot (missions and tutorial steps) ---------- */
+.wb-guide:empty { display: none; }
+.wb-guide > .ms-dock:not([hidden]) { margin-top: 0; }
+
+/* ---------- the body: columns by tier ---------- */
+.wb-body { position: relative; display: grid; grid-template-columns: var(--instrument-rail, var(--dock-w)) minmax(0, 1fr); grid-template-areas: "dock main" "dock read"; column-gap: var(--sp-5); row-gap: var(--sp-5); align-items: start; min-width: 0; }
+.wb-body > .wb-main { grid-area: main; }
+.wb-body > .wb-rail { grid-area: dock; }
+.wb-body > .wb-read { grid-area: read; }
+#view[data-tier="expanded"] .wb-body { grid-template-columns: var(--instrument-rail, 264px) minmax(0, 1fr); }
+#view[data-tier="ultra"] .wb-body { grid-template-columns: var(--instrument-rail, 312px) minmax(0, 1fr) var(--read-w); grid-template-areas: "dock main read"; column-gap: var(--sp-5); }
+#view[data-tier="medium"] .wb-body, #view[data-tier="compact"] .wb-body { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "dock" "read"; row-gap: var(--sp-4); }
+.wb-body.rail-right { grid-template-columns: minmax(0, 1fr) var(--instrument-rail, var(--dock-w)); grid-template-areas: "main dock" "read dock"; }
+@media (min-height: 720px) { #view[data-tier="ultra"] .wb-body > .wb-main { position: sticky; top: calc(var(--top-h) + var(--sp-3)); } }
+.wb-main { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.wb-read { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); min-width: 0; align-content: start; }
+.wb-read:not(:has(.wb-panels > *)) { display: none; }
+/* the grip between the dock and the stage: a 24 px hit area in the gap; hidden whenever the dock is not beside the stage */
+.lab-split { grid-area: dock; justify-self: end; align-self: start; position: sticky; top: calc(var(--top-h) + var(--sp-3)); z-index: var(--z-stage); width: var(--sp-5); height: calc(var(--tb-h) + var(--stage-h) + var(--status-h)); margin-right: calc(-1 * var(--sp-5)); display: grid; place-items: center; cursor: col-resize; touch-action: none; border-radius: var(--r-s); }
+.lab-split::after { content: ""; width: var(--sp-1); height: var(--sp-7); border-radius: var(--r-xs); background: var(--line-2); }
+.lab-split:hover::after, .lab-split:focus-visible::after { background: var(--accent); }
+.lab-split:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: calc(-1 * var(--focus-w)); }
+#view[data-tier="medium"] .lab-split, #view[data-tier="compact"] .lab-split { display: none; }
+.wb-body:has(> .wb-rail[hidden], > .wb-rail[style*="display: none"]) > .lab-split, .wb-body[style*="display: block"] > .lab-split { display: none; }
+.wb-body.rail-right > .lab-split { grid-area: dock; justify-self: start; margin-right: 0; margin-left: calc(-1 * var(--sp-5)); }
+/* the focus mode: the experiment alone */
+.lab-focused .wb-rail, .lab-focused .lab-split, .lab-focused .wb-guide, .lab-focused .wb-under { display: none !important; }
+.lab-focused .wb-body { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "read"; }
+#view[data-tier="ultra"] .lab-focused .wb-body { grid-template-columns: minmax(0, 1fr) var(--read-w); grid-template-areas: "main read"; }
+
+/* ---------- the dock ---------- */
+.wb-rail { position: sticky; top: calc(var(--top-h) + var(--sp-3)); display: flex; flex-direction: column; min-width: 0; max-height: calc(100dvh - var(--top-h) - var(--tab-h) - var(--sp-5)); background: var(--surface); box-shadow: var(--e0); border-radius: var(--r); overflow: hidden; }
+.wb-rail-head { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--tb-h); padding: 0 var(--sp-2) 0 var(--sp-4); border-bottom: 1px solid var(--line); flex: none; }
+.wb-rail-title { margin-right: auto; font: var(--w-head) var(--t-l)/var(--lh-head) var(--font-d); letter-spacing: 0; }
+.wb-rail-title:focus { outline: none; }
+.wb-rail-title:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-off); }
+.wb-rail-toggle { display: none; align-items: center; gap: var(--sp-2); width: 100%; min-height: var(--hit); padding: var(--sp-2) var(--sp-4); border: 0; background: transparent; cursor: pointer; font: var(--w-head) var(--t-m)/var(--lh-head) var(--font-d); color: var(--ink); text-align: left; }
+.wb-rail-toggle:hover { color: var(--accent); }
 .wb-rail-chev { color: var(--ink-3); }
 .wb-rail.is-collapsed .wb-rail-chev { transform: rotate(-90deg); }
-.wb-rail.is-collapsed .wb-rail-body { display: none; }
-.wb-rail:not(.is-collapsed) .wb-rail-toggle { border-bottom: 1px solid var(--line); border-radius: var(--r) var(--r) 0 0; }
-.wb-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.wb-stage { display: flex; flex-direction: column; min-width: 0; }
-.wb-stage.surface { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--e1); }
-.wb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 48px; padding: 7px 10px; background: var(--screen-2); border-bottom: 1px solid var(--screen-line); }
-.wb-toolbar:empty { display: none; }
-.wb-stage.surface .wb-toolbar { background: var(--surface-2); border-bottom-color: var(--line); border-radius: var(--r) var(--r) 0 0; }
-.wb-toolbar .sep { flex: 1 1 auto; min-width: 8px; }
-.wb-toolbar .vr { width: 1px; align-self: stretch; margin: 4px 4px; background: var(--screen-line); }
-.wb-stage.surface .wb-toolbar .vr { background: var(--line); }
-.wb-status { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-m); font-size: var(--t-xs); color: var(--screen-dim); min-width: 0; }
-.wb-stage.surface .wb-status { color: var(--ink-2); }
-.wb-stage-body { position: relative; min-width: 0; }
-.wb-stage.surface .wb-stage-body { padding: 14px; }
-.wb-stage-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 7px 12px; border-top: 1px solid var(--screen-line); background: var(--screen-2); font-family: var(--font-m); font-size: var(--t-xs); color: var(--screen-dim); min-height: 34px; }
-.ui-stage-canvas { display: block; width: 100%; background: var(--screen); }
-.ui-stage-canvas:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: calc(-1 * var(--focus-w)); }
-.ui-stage-canvas.is-panning { cursor: grabbing; }
-.wb-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; align-items: start; }
-.wb-panels:empty, .wb-panels > :empty { display: none; }
-.wb-panels > .span-all, .wb-panels > .wb-slot > .span-all { grid-column: 1 / -1; }
-.wb-slot { display: contents; }
-/* in the scrolling rail a help popover opens under its label row, across the full width, so it is never clipped */
-.wb-rail { overflow-x: hidden; }
+/* the dock gives room to a 3 px focus ring and its 2 px gap at both edges (review item Q): no sideways scroll, nothing cut */
+.wb-rail-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-inline: var(--sp-2); padding-top: var(--sp-3); scrollbar-width: thin; }
+.wb-notice-slot { flex: none; padding: var(--sp-2) var(--sp-4) var(--sp-3); border-top: 1px solid var(--line); }
+.wb-notice-slot[hidden] { display: none; }
+.wb-notice-slot .ui-notice { border-top: 0; margin: 0; }
+#view[data-tier="medium"] .wb-rail, #view[data-tier="compact"] .wb-rail { position: static; max-height: none; overflow: visible; }
+#view[data-tier="medium"] .wb-rail-head, #view[data-tier="compact"] .wb-rail-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; min-height: 0; padding: 0; border: 0; }
+#view[data-tier="medium"] .wb-rail-toggle, #view[data-tier="compact"] .wb-rail-toggle { display: flex; }
+#view[data-tier="medium"] .wb-rail:not(.is-collapsed) .wb-rail-toggle, #view[data-tier="compact"] .wb-rail:not(.is-collapsed) .wb-rail-toggle { border-bottom: 1px solid var(--line); }
+#view[data-tier="medium"] .wb-rail.is-collapsed .wb-rail-body, #view[data-tier="compact"] .wb-rail.is-collapsed .wb-rail-body,
+#view[data-tier="medium"] .wb-rail.is-collapsed .wb-notice-slot, #view[data-tier="compact"] .wb-rail.is-collapsed .wb-notice-slot { display: none; }
+/* in the scrolling dock a help pop-over opens under its label row, across the full width, so it is never clipped */
 .wb-rail .ui-helpwrap { position: static; }
 .wb-rail .ui-field-head, .wb-rail .ui-toggle-row { position: relative; }
 .wb-rail .ui-pop, .wb-rail .ui-pop.right { left: 0; right: 0; width: auto; max-width: none; }
-.wb-about { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; border-top: 1px solid var(--line); }
-.wb-about-title { font-size: var(--t-l); }
-.wb-limits { color: var(--ink-2); max-width: 72ch; }
-/* the rail sits beside the stage when the content column is wide enough: from 1000 px without the sidebar, and from
-   1180 px with it (ui.js narrow() uses the same widths to start the stacked rail collapsed) */
-@media (min-width: 1000px) and (max-width: 1023.98px), (min-width: 1180px) {
-  .wb-body { grid-template-columns: 280px minmax(0, 1fr); }
-  .wb-body.rail-right { grid-template-columns: minmax(0, 1fr) 280px; } .wb-body.rail-right > .wb-rail { order: 2; }
-  .wb-rail { position: sticky; top: calc(var(--top-h) + 12px); max-height: calc(100vh - var(--top-h) - 24px); overflow: auto; scrollbar-width: thin; }
-  .wb-rail-toggle { display: none; }
-  .wb-rail.is-collapsed .wb-rail-body { display: block; }
-}
-@media (min-width: 1440px) { .wb-body { grid-template-columns: 300px minmax(0, 1fr); } .wb-body.rail-right { grid-template-columns: minmax(0, 1fr) 300px; } }
-@media (max-width: 640px) { .wb-title { font-size: var(--t-2xl); } .wb-purpose { font-size: var(--t-m); } .wb { gap: 14px; } }
-/* the instrument workbench: head, split, focus, run strip, inspector (folded from 84-instrument.css) */
-.wb-head { padding-bottom:12px; border-bottom:1px solid var(--line); }
-.wb-title { font-family:var(--font-b); font-weight:600; letter-spacing:-.043em; line-height:var(--lh-head); }
-.wb-title { font-size:calc(34px * var(--ts)); }
-.lab-jump { border:0; border-radius:4px; background:transparent; color:var(--ink-2); padding:6px; cursor:pointer; font:500 var(--t-xs) var(--font-b); }
-.lab-jump:hover { color:var(--accent); background:var(--tint); }
-.wb-stage, .wb-panels, .wb-about { scroll-margin-top:calc(var(--top-h) + 12px); }
-.lab-split { display:none; }
-@media(min-width:1000px) and (max-width:1023.98px),(min-width:1180px) {
-  .wb-body:has(.lab-split) { grid-template-columns:minmax(0,var(--instrument-rail, 270px)) 14px minmax(0,1fr); gap:0; }
-  .wb-body.rail-right:has(.lab-split) { grid-template-columns:minmax(0,1fr) 14px minmax(0,var(--instrument-rail, 270px)); }
-  .lab-split { display:block; grid-column:2; grid-row:1; position:sticky; top:calc(var(--top-h) + 16px); height:clamp(120px,56vh,620px); cursor:col-resize; touch-action:none; border-radius:4px; }
-  .lab-split::after { content:''; position:absolute; width:3px; height:34px; top:44%; left:5px; border-radius:3px; background:var(--line-2); }
-  .lab-split:hover::after,.lab-split:focus-visible::after { background:var(--accent); }
-  .wb-body:has(.lab-split) > .wb-main { grid-row:1; grid-column:3; }
-  .wb-body.rail-right:has(.lab-split) > .wb-main { grid-column:1; }
-  .wb-body.rail-right:has(.lab-split) > .wb-rail { grid-column:3; grid-row:1; }
-}
-/* the grip stands only between a dock and the stage: not when a page hides its dock or lays its body out as one column (A-12) */
-.wb-body:has(> .wb-rail[hidden], > .wb-rail[style*="display: none"]) > .lab-split, .wb-body[style*="display: block"] > .lab-split { display: none; }
-.lab-focused .wb-rail,.lab-focused .lab-split,.lab-focused > .ms-dock,.lab-focused .wb-under { display:none!important; }
-.lab-focused .wb-body:has(.lab-split) { display:block; }
-@media(max-width:560px) { .lab-jump {padding:5px 3px;} }
-.lab-run-strip { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; padding:8px 12px; border-top:1px solid var(--screen-line); background:var(--screen-2); color:var(--screen-ink); }
-.lab-run-status { font:600 var(--t-s) var(--font-b); }
-.lab-run-status::before { content:''; display:inline-block; height:7px; width:7px; margin-right:7px; border:1px solid var(--screen-dim); border-radius:50%; }
-.lab-run-strip[data-state=active] .lab-run-status::before { background:var(--lamp); border-color:var(--lamp); }
-.lab-run-strip[data-state=done] .lab-run-status::before { background:var(--ss3); }
-.lab-run-strip progress { width:min(90px,22vw); height:5px; accent-color:var(--lamp); }
-.lab-run-meta { flex:1; font:var(--t-xs) var(--font-m); color:var(--screen-dim); }
-.lab-inspector { padding:15px; background:var(--surface); color:var(--ink); }
-.lab-section-head,.lab-slice-control { display:flex; align-items:center; gap:10px; justify-content:space-between; }
-.lab-section-head h3 { font-size:calc(20px * var(--ts)); }
-.lab-section-grid { display:grid; grid-template-columns:minmax(0,1.8fr) minmax(160px,1fr); gap:16px; align-items:center; margin:12px 0; }
-.lab-section-canvas { display:block; width:100%; border-radius:5px; background:var(--screen); }
-.lab-slice-control { margin-top:7px; font:500 var(--t-xs) var(--font-b); }
-.lab-slice-control input { min-width:30px; flex:1; accent-color:var(--accent); }
-.lab-slice-control output { font-family:var(--font-m); }
-.lab-checks { margin:0; display:grid; grid-template-columns:auto 1fr; gap:6px 9px; font-size:var(--t-xs); }
-.lab-checks dt,.lab-journal {color:var(--ink-3);} .lab-checks dd {margin:0; color:var(--ink); overflow-wrap:anywhere;}
-.lab-section-table {max-height:200px;overflow:auto;} .lab-journal {padding:0; list-style:none;font:var(--t-xs)/var(--lh-read) var(--font-m); margin:8px 0 0;}
-@media(max-width:760px){.lab-section-grid{grid-template-columns:1fr;}.lab-run-meta{flex-basis:42%;}}
-@media (max-width: 559.98px) { .wb-head { padding-bottom: 8px; } }
-/* the calm interface: page head, regions, toolbar ends, the line under the stage (folded from 86-calm.css) */
-/* the page head: eyebrow, then the title with the set-ups menu beside it, then the purpose on one line */
-.wb-head { gap: 0; padding-bottom: 10px; }
-.wb-head-main { gap: 2px; }
-.wb-eyebrow { font-size: var(--t-xs); }
-.wb-title-row { flex-wrap: wrap; gap: 4px 14px; }
-.wb-title { flex: 0 1 auto; }
-.wb-title-row > .ui-chips { flex: 0 1 auto; min-width: 0; }
-.wb-head-actions { margin-left: auto; }
-.wb-purpose-row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; min-width: 0; }
-.wb-purpose { font-size: var(--t-m); line-height: var(--lh); margin-top: 0; flex: 0 1 auto; min-width: 0; max-width: 72ch; }
-.wb-purpose.is-clamped { -webkit-line-clamp: 1; line-clamp: 1; }
-.wb-purpose:not(.is-clamped) { flex-basis: 100%; }
-.wb-more { flex: none; align-self: auto; }
-/* regions: space and hairlines, not boxes */
-.wb { gap: var(--sp-5); }
-.wb-body { gap: var(--sp-6); }
-.wb-main { gap: var(--sp-5); }
-.wb-rail { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
-.wb-rail:not(.is-collapsed) .wb-rail-toggle { border-bottom: 1px solid var(--line); border-radius: 0; }
-.wb-rail-toggle { padding-inline: 0; }
-.wb-rail-toggle:hover { background: transparent; color: var(--accent); }
-/* the stage toolbar: its label at the left end, the quiet buttons (Missions, Focus) at the right end */
+
+/* ---------- the stage: dark in both themes, one bezel round toolbar, picture and status line ---------- */
+.wb-stage { position: relative; display: flex; flex-direction: column; min-width: 0; scroll-margin-top: calc(var(--top-h) + var(--sp-3)); }
+.wb-stage.screen { border: 0; box-shadow: var(--seat); overflow: visible; }
+.wb-stage.screen::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--bezel); pointer-events: none; z-index: var(--z-stage); }
+@media (forced-colors: active) { .wb-stage.screen { border: 1px solid CanvasText; } .wb-stage.screen::after { display: none; } }
+.wb-stage.surface { background: var(--surface); border-radius: var(--r); box-shadow: var(--e0); }
+/* the toolbar: one row, one Tab stop (a roving tabindex), arrow keys; folds its end into More before it scrolls */
+.wb-toolbar { position: relative; z-index: calc(var(--z-stage) + 1); display: flex; flex-wrap: nowrap; align-items: center; gap: var(--sp-1); min-height: var(--tb-h); padding: 0 var(--sp-2); overflow-x: auto; overflow-y: auto; overscroll-behavior-x: contain; scrollbar-width: none; background: var(--screen-2); border-bottom: 1px solid var(--screen-line); border-radius: var(--r) var(--r) 0 0; }
+.wb-toolbar::-webkit-scrollbar { display: none; }
+.wb-stage.surface .wb-toolbar { background: var(--surface-2); border-bottom-color: var(--line); }
 .wb-toolbar:has(> .wb-toolbar-end:only-child:empty) { display: none; }
-.wb-toolbar-label { order: -1; flex: 0 1 auto; min-width: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 6px; font-family: var(--font-d); font-weight: 600; font-size: var(--t-s); letter-spacing: .03em; color: var(--screen-dim); }
+.wb-toolbar > * { flex: none; }
+.wb-toolbar .btn { min-height: var(--sp-6); white-space: nowrap; flex: none; }
+.wb-toolbar .btn.icon-only { min-width: var(--sp-6); }
+.wb-toolbar .btn.primary { margin-right: var(--sp-1); padding: 0 var(--sp-3); }
+.wb-toolbar [data-folded] { display: none !important; }
+.wb-toolbar .seg { flex: none; }
+.wb-toolbar .seg button { white-space: nowrap; }
+.wb-toolbar .sep { flex: 1 1 auto; min-width: var(--sp-2); }
+.wb-toolbar .vr { width: 1px; align-self: stretch; margin: var(--sp-1); background: var(--screen-line); }
+.wb-stage.surface .wb-toolbar .vr { background: var(--line); }
+/* the label at the left end gives way first, to an ellipsis */
+.wb-toolbar-label { order: -1; flex: 0 1 auto !important; min-width: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 var(--sp-2) 0 var(--sp-1); font: var(--w-head) var(--t-s)/var(--lh-head) var(--font-d); color: var(--screen-dim); }
 .wb-stage.surface .wb-toolbar-label { color: var(--ink-2); }
-.wb-toolbar-end { order: 99; display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.wb-toolbar-label.is-squeezed { display: none; }
+.wb-toolbar-end { order: 99; margin-left: auto; display: inline-flex; align-items: center; gap: var(--sp-1); flex: none; }
 .wb-toolbar-end:empty { display: none; }
 .wb-toolbar .btn.ms-tool { font-size: var(--t-s); }
-.wb-toolbar .btn.ms-tool .btn-label { font-family: var(--font-m); font-weight: 500; letter-spacing: 0; }
-/* the one line under the stage: a hint, and quiet links to the results and the model limits */
-.wb-under { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 20px; min-width: 0; margin-top: calc(var(--sp-2) - var(--sp-5)); font-size: var(--t-s); }
+.wb-toolbar .btn.ms-tool .btn-label { font-family: var(--font-m); font-weight: var(--w-num); letter-spacing: 0; }
+.wb-controls { display: none !important; }
+html:not([data-tabbar="on"]) #view[data-tier="medium"] .wb-controls, html:not([data-tabbar="on"]) #view[data-tier="compact"] .wb-controls { display: inline-flex !important; }
+/* only a toolbar that still overflows scrolls (.is-scroll): its cut edges fade, and the primary and the end group (More,
+   Controls, Missions) stay in sight, held by position: sticky. The end group sticks at the right edge with the fade before it;
+   the primary sticks at the left edge (a row that opens with its primary beyond the end group is scrolled to it once). A menu opened from the row is fixed to the window, so the row keeps its own scroll. */
+.wb-toolbar:is(.is-cut, .is-cut-start)::before, .wb-toolbar:is(.is-cut, .is-cut-start)::after { content: ""; position: sticky; z-index: calc(var(--z-stage) + 1); flex: none; align-self: stretch; width: var(--sp-6); pointer-events: none; }
+.wb-toolbar.is-cut::after { order: 100; right: calc(-1 * var(--sp-2)); margin-left: calc(-1 * var(--sp-6)); background: linear-gradient(90deg, transparent, var(--screen-2)); }
+.wb-toolbar.is-cut-start::before { order: -1; left: 0; margin-right: calc(-1 * var(--sp-6)); background: linear-gradient(90deg, var(--screen-2), transparent); }
+.wb-toolbar:not(.is-cut)::after, .wb-toolbar:not(.is-cut-start)::before { display: none; }
+.wb-toolbar.is-cut:has(> .wb-toolbar-end > :not([hidden]):not([data-folded]))::after { display: none; }
+.wb-stage.surface .wb-toolbar.is-cut::after { background: linear-gradient(90deg, transparent, var(--surface-2)); }
+.wb-stage.surface .wb-toolbar.is-cut-start::before { background: linear-gradient(90deg, var(--surface-2), transparent); }
+.wb-toolbar.is-scroll { scroll-padding-inline: var(--tb-pri-w, 0px) var(--tb-end-w, 0px); }
+.wb-toolbar.is-scroll > .btn.primary { position: sticky; left: 0; z-index: calc(var(--z-stage) + 2); box-shadow: calc(-1 * var(--sp-2)) 0 0 var(--screen-2), var(--sp-1) 0 0 var(--screen-2); }
+.wb-stage.surface .wb-toolbar.is-scroll > .btn.primary { box-shadow: calc(-1 * var(--sp-2)) 0 0 var(--surface-2), var(--sp-1) 0 0 var(--surface-2); }
+.wb-toolbar.is-scroll > .wb-toolbar-end { position: sticky; right: calc(-1 * var(--sp-2)); z-index: calc(var(--z-stage) + 3); align-self: stretch; padding: 0 var(--sp-2) 0 var(--sp-1); margin-right: calc(-1 * var(--sp-2)); background: var(--screen-2); }
+.wb-stage.surface .wb-toolbar.is-scroll > .wb-toolbar-end { background: var(--surface-2); }
+.wb-toolbar.is-cut > .wb-toolbar-end::before { content: ""; position: absolute; top: 0; bottom: 0; right: 100%; width: var(--sp-6); pointer-events: none; background: linear-gradient(90deg, transparent, var(--screen-2)); }
+.wb-stage.surface .wb-toolbar.is-cut > .wb-toolbar-end::before { background: linear-gradient(90deg, transparent, var(--surface-2)); }
+/* the Missions button short of room keeps its flag and its count; the word stays as hidden text */
+.wb-toolbar .ms-tool.is-squeezed .ms-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* where the bottom bar shows, its Run is the one accent Run of the screen: the toolbar's primary goes quiet and icon-only, its
+   name kept as its own visually hidden text (the bench renames it with setLabel) */
+html[data-tabbar="on"] .wb-toolbar .btn.primary { background: var(--screen-3); border-color: var(--screen-ctl); color: var(--screen-ink); padding: 0; min-width: var(--sp-6); margin-right: 0; }
+html[data-tabbar="on"] .wb-toolbar .btn.primary .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* the status words a lab puts in its toolbar (the tank's lamp) */
+.wb-status { display: inline-flex; align-items: center; gap: var(--sp-2); font-family: var(--font-m); font-size: var(--t-xs); color: var(--screen-dim); min-width: 0; }
+.wb-stage.surface .wb-status { color: var(--ink-2); }
+/* run state: the amber line under the toolbar and the lamp are the only amber on the page */
+.wb-runline { position: relative; height: 0; z-index: calc(var(--z-stage) + 1); }
+.wb-runline[hidden] { display: none; }
+.wb-runline-bar { position: absolute; left: 0; right: 0; top: -1px; height: var(--sp-0); background: var(--lamp); transform-origin: 0 50%; transform: scaleX(0); }
+/* a run of unknown length: the whole line, quieter (a sweep, if any, is 94-motion.css's) */
+.wb-runline.is-open .wb-runline-bar { transform: none; opacity: .6; }
+/* the stage body is as tall as its content: every picture in it is capped by --stage-h (ui.stage, BL.Chart); panes fill it */
+.wb-stage-body { position: relative; min-width: 0; }
+.wb-stage.surface .wb-stage-body { padding: var(--sp-3); }
+.wb-stage-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); min-height: var(--sp-6); padding: var(--sp-1) var(--sp-3); border-top: 1px solid var(--screen-line); background: var(--screen-2); font-family: var(--font-m); font-size: var(--t-xs); color: var(--screen-dim); }
+.wb-stage-foot:not(:has(:not(:empty))) { display: none; }
+.ui-stage-canvas { display: block; width: 100%; background: var(--screen); }
+.ui-stage-canvas:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: calc(-1 * var(--focus-w)); }
+.ui-stage-canvas.is-panning { cursor: grabbing; }
+/* the status line: the lamp, the words (they wrap; 28 px is a minimum), a chip, and the model limit at the end */
+.wb-statusline { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); min-height: var(--status-h); padding: var(--sp-1) var(--sp-3); background: var(--screen-2); border-top: 1px solid var(--screen-line); border-radius: 0 0 var(--r) var(--r); font-size: var(--t-xs); line-height: var(--lh-head); color: var(--screen-dim); min-width: 0; }
+.wb-stage.surface .wb-statusline { background: var(--surface-2); border-top-color: var(--line); color: var(--ink-2); }
+.wb-statusline .txt { flex: 1 1 24ch; min-width: 0; }
+.wb-statusline .txt:empty { flex-basis: 0; }
+.wb-statusline .end { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); }
+.wb-statusline b { color: var(--screen-ink); font-family: var(--font-m); font-weight: var(--w-num); }
+.wb-statusline .lim { display: inline-flex; align-items: center; min-height: var(--sp-4); padding: 0 var(--sp-2); border-radius: var(--r-xs); box-shadow: inset 0 0 0 1px var(--screen-line); color: var(--screen-dim); white-space: nowrap; }
+.wb-status-chip:empty { display: none; }
+.wb-statusline.has-chip .wb-lamp { display: none; }
+.wb-stage:has(.wb-toolbar .lamp) .wb-lamp, .wb-stage:has(.wb-stage-foot .lamp) .wb-lamp { display: none; }
+#view[data-tier="compact"] .wb-statusline .txt, #view[data-tier="medium"] .wb-statusline .txt { order: 3; flex-basis: 100%; }
+#view[data-tier="compact"] .wb-statusline .txt:empty { display: none; }
+html[data-sheet="open"] #view[data-tier="compact"] .wb-statusline .txt { display: none; }
+.wb-lamp { font-size: var(--t-xs); }
+.wb-lamp[data-lamp="on"] { color: var(--lamp); }
+.wb-lamp[data-lamp="on"] i { background: var(--lamp); box-shadow: none; outline: 1px solid var(--lamp); outline-offset: var(--sp-0); }
+.wb-lamp[data-lamp="done"] { color: var(--screen-ink); }
+.wb-lamp[data-lamp="done"] i { background: var(--screen-good); box-shadow: none; }
+/* the "Results ready" chip on the stage edge, when the strip is out of view after a run */
+.wb-ready { position: absolute; right: var(--sp-3); bottom: calc(var(--status-h) + var(--sp-2)); z-index: calc(var(--z-stage) + 1); display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--hit); padding: 0 var(--sp-3); border: 0; border-radius: 999px; background: var(--screen-tint); box-shadow: inset 0 0 0 1px var(--screen-accent); color: var(--screen-ink); font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; cursor: pointer; }
+.wb-ready[hidden] { display: none; }
+
+/* ---------- the read-out strip: a wrapping flex row on a casework panel, hairlines between; the lead tile is twice as wide ---------- */
+.wb-strip { min-width: 0; }
+.wb-strip:not(:has(.ui-tile)) { display: none; }
+.wb-tiles-title:focus { outline: none; }
+.wb-tiles.ui-tiles { display: flex; flex-wrap: wrap; gap: 0; margin: 0; clip-path: none; border: 0; background: var(--surface); box-shadow: var(--e0); border-radius: var(--r); overflow: hidden; }
+.wb-tiles.ui-tiles:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-off); }
+.wb-tiles > .ui-tile { flex: 1 1 148px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; align-content: start; row-gap: var(--sp-0); min-width: 0; min-height: var(--strip-h); margin: -1px 0 0 -1px; padding: var(--sp-2) var(--sp-4) var(--sp-3); background: transparent; border: 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+.wb-tiles > .ui-tile.lead, .wb-tiles:not(:has(> .ui-tile.lead)) > .ui-tile:first-child { flex: 2 1 312px; }
+.wb-tiles .ui-tile-label { min-height: var(--sp-5); font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-2); }
+.wb-tiles .ui-tile-num { font-size: var(--t-xl); padding-block: 2px; margin-block: -2px; }
+.wb-tiles .ui-tile.is-long .ui-tile-num { font-size: var(--t-l); }
+.wb-tiles .ui-tile.is-xlong .ui-tile-num { font-size: var(--t-m); }
+.wb-tiles > .ui-tile.lead .ui-tile-num, .wb-tiles:not(:has(> .ui-tile.lead)) > .ui-tile:first-child .ui-tile-num { font-size: var(--t-num); }
+.wb-tiles > .ui-tile.lead.is-long .ui-tile-num, .wb-tiles:not(:has(> .ui-tile.lead)) > .ui-tile.is-long:first-child .ui-tile-num { font-size: var(--t-xl); }
+.wb-tiles .ui-tile-unit { font-size: var(--t-s); }
+.wb-tiles .ui-tile-sub { align-self: end; color: var(--ink-2); }
+.wb-tiles > .ui-tile[data-state]::before { left: 0; }
+/* the result in words, then the line under the stage */
+.wb-words { margin: 0; padding: var(--sp-1) var(--sp-4); max-width: 80ch; font-size: var(--t-l); line-height: var(--lh); color: var(--ink); }
+.wb-words[hidden] { display: none; }
+.wb-under { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-0) var(--sp-4); min-width: 0; padding: 0 var(--sp-4); font-size: var(--t-s); color: var(--ink-2); }
 .wb-under[hidden] { display: none; }
 .wb-hint-slot { flex: 1 1 280px; min-width: 0; }
-.wb-links { display: inline-flex; flex-wrap: wrap; gap: 0 4px; margin-left: auto; }
-.lab-jump { font: 500 var(--t-s) var(--font-b); padding: 4px 8px; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+.wb-links { display: inline-flex; flex-wrap: wrap; gap: 0 var(--sp-1); margin-left: auto; }
+.lab-jump { display: inline-flex; align-items: center; min-height: var(--hit); border: 0; border-radius: var(--r-xs); background: transparent; padding: 0 var(--sp-2); cursor: pointer; font: var(--w-body) var(--t-s)/var(--lh) var(--font-b); color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: var(--sp-0); }
 .lab-jump:hover { color: var(--accent); background: transparent; text-decoration-color: var(--accent); }
+/* the prediction: from the expanded tier up, before a first run, it takes the strip's slot (the kit puts it there) */
+.wb-predict-slot[hidden] { display: none; }
+#view:is([data-tier="expanded"], [data-tier="wide"], [data-tier="ultra"]) .wb-main:not(:has(.wb-tiles > .ui-tile)) > .wb-predict-slot { min-height: var(--strip-h); display: grid; align-content: center; }
+/* the analysis: an h2 "Analysis", then the panels; in the Read column of the ultra tier one column */
+.wb-h2, .wb-panels-title { padding: 0 var(--sp-4); font: var(--w-head) var(--t-l)/var(--lh-head) var(--font-d); }
+.wb-panels-title[hidden] { display: none; }
+.wb-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: var(--sp-4); align-items: start; min-width: 0; }
+#view[data-tier="ultra"] .wb-read .wb-panels { grid-template-columns: minmax(0, 1fr); }
+.wb-panels:empty, .wb-panels > :empty { display: none; }
+.wb-panels > .span-all, .wb-panels > .wb-slot > .span-all { grid-column: 1 / -1; }
+.wb-slot { display: contents; }
+/* the full-width region under the dock and the stage (tables with controls in their cells) */
+.wb-wide { min-width: 0; }
+.wb-wide[hidden], .wb-wide:empty { display: none; }
+/* about the model */
+.wb-about { display: flex; flex-direction: column; gap: var(--sp-2); padding-top: var(--sp-3); margin-top: var(--sp-4); border-top: 1px solid var(--line); }
+.wb-about-title { font: var(--w-head) var(--t-l)/var(--lh-head) var(--font-d); }
+.wb-limits { color: var(--ink-2); max-width: 72ch; }
+.wb-stage, .wb-panels, .wb-about, .wb-strip, .wb-rail { scroll-margin-top: calc(var(--top-h) + var(--sp-3)); }
+@media (max-width: 559.98px) { .lab-jump { padding: 0 var(--sp-1); } }
+
+/* ---------- labs' own pieces kept in this file ---------- */
+.lab-run-strip { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); align-items: center; padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--screen-line); background: var(--screen-2); color: var(--screen-ink); }
+.lab-run-status { font: var(--w-head) var(--t-s) var(--font-b); }
+.lab-run-status::before { content: ""; display: inline-block; height: var(--sp-2); width: var(--sp-2); margin-right: var(--sp-2); border: 1px solid var(--screen-dim); border-radius: 50%; }
+.lab-run-strip[data-state=active] .lab-run-status::before { background: var(--lamp); border-color: var(--lamp); }
+.lab-run-strip[data-state=done] .lab-run-status::before { background: var(--screen-good); }
+.lab-run-strip progress { width: min(90px, 22vw); height: var(--sp-1); accent-color: var(--lamp); }
+.lab-run-meta { flex: 1; font: var(--t-xs) var(--font-m); color: var(--screen-dim); }
+.lab-inspector { padding: var(--sp-4); background: var(--surface); color: var(--ink); }
+.lab-section-head, .lab-slice-control { display: flex; align-items: center; gap: var(--sp-2); justify-content: space-between; }
+.lab-section-head h3 { font-size: var(--t-xl); }
+.lab-section-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(160px, 1fr); gap: var(--sp-4); align-items: center; margin: var(--sp-3) 0; }
+.lab-section-canvas { display: block; width: 100%; border-radius: var(--r); background: var(--screen); }
+.lab-slice-control { margin-top: var(--sp-2); font: var(--w-body) var(--t-xs) var(--font-b); }
+.lab-slice-control input { min-width: var(--sp-6); flex: 1; accent-color: var(--accent); }
+.lab-slice-control output { font-family: var(--font-m); }
+.lab-checks { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--sp-1) var(--sp-2); font-size: var(--t-xs); }
+.lab-checks dt, .lab-journal { color: var(--ink-3); } .lab-checks dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.lab-section-table { max-height: 200px; overflow: auto; } .lab-journal { padding: 0; list-style: none; font: var(--t-xs)/var(--lh-read) var(--font-m); margin: var(--sp-2) 0 0; }
+@media (max-width: 760px) { .lab-section-grid { grid-template-columns: 1fr; } .lab-run-meta { flex-basis: 42%; } }
+/* the Controls button keeps its word from the medium tier; at compact it is its icon, its name kept as hidden text */
+#view[data-tier="compact"] .wb-controls .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#view[data-tier="compact"] .wb-controls { min-width: var(--sp-6); padding: 0; }

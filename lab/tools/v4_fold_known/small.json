@@ -1,0 +1,10 @@
+{
+  "section": "small",
+  "known": [
+    {
+      "route": "small",
+      "size": "1440x900",
+      "reason": "the small-field picture is shorter than --stage-h (the section sizes it), so the stage covers under half the view; the section sweep sizes it by --stage-h"
+    }
+  ]
+}

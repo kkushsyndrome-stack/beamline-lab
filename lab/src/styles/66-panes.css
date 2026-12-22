@@ -1,0 +1,16 @@
+/* ================================================================ panes: the stage body as a grid inside --stage-h ====== */
+/* wb.panes([{ id, title, el, min, onShow, caption }], { layouts }) lays the stage body out as one, two-up or 2 x 2 panes.
+   Each pane carries its own --stage-h (its box's height), so a ui.stage or chart in it is capped to its pane. */
+.wb-stage-body.has-panes { display: grid; height: var(--stage-h); grid-template-columns: repeat(var(--pane-cols, 1), minmax(0, 1fr)); grid-template-rows: repeat(var(--pane-rows, 1), minmax(0, 1fr)); }
+.wb-pane { position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.wb-pane[hidden] { display: none; }
+.wb-stage-body[data-layout="two"] .wb-pane:not([hidden]) ~ .wb-pane:not([hidden]),
+.wb-stage-body[data-layout="four"] .wb-pane:nth-child(2n) { border-left: 1px solid var(--screen-line); }
+.wb-stage-body[data-layout="four"] .wb-pane:nth-child(n + 3) { border-top: 1px solid var(--screen-line); }
+.wb-pane-title { flex: none; display: flex; align-items: center; gap: var(--sp-2); min-height: var(--sp-6); padding: var(--sp-1) var(--sp-3) 0; }
+.wb-pane-title .eyebrow, .wb-pane-name { margin: 0; color: var(--screen-dim); }
+.wb-pane-box { position: relative; flex: 1 1 auto; min-height: 0; min-width: 0; overflow: hidden; }
+.wb-pane-caption { flex: none; margin: 0; padding: 0 var(--sp-3) var(--sp-2); font-size: var(--t-xs); line-height: var(--lh-head); color: var(--screen-dim); }
+/* a pane's tools that would meet its title band drop to a row of their own under it */
+.wb-pane-tools { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-left: auto; }
+.wb-toolbar .wb-pane-switch[hidden] { display: none; }

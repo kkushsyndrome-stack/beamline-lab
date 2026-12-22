@@ -1,0 +1,15 @@
+{
+  "section": "brachy",
+  "known": [
+    {
+      "route": "brachy",
+      "size": "1440x900",
+      "reason": "the default tab draws nothing on the workbench stage (the section hides the stage and the strip, or mounts only the head and the dock); the section sweep gives it a stage picture"
+    },
+    {
+      "route": "brachy",
+      "size": "375x812",
+      "reason": "the default tab draws nothing on the workbench stage (the section hides the stage and the strip, or mounts only the head and the dock); the section sweep gives it a stage picture"
+    }
+  ]
+}

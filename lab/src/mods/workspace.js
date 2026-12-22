@@ -29,51 +29,96 @@
     return figure;
   };
   const layoutKey = 'instrumentLayout';
-  function readLayout() {   // a stored rail side is ignored: the rail is always on the left now
+  const STEPS = [264, 296, 360];
+  function readLayout() {   // a stored rail side is ignored: the rail is always on the left now; no stored width = the tier's own
     const p = BL.store.get(layoutKey, {}) || {};
-    return { dock: null, width: Math.max(220, Math.min(410, Number(p.width) || 270)) };
+    const w = Number(p.width);
+    return { dock: null, width: w >= 220 && w <= 410 ? Math.round(w) : null };
   }
-  // ctx: { toolbar, end, links, under, sync } from the workbench: the stage title labels the toolbar, Focus joins the right-hand end of
-  // it, and "Results" and "Model limits" are two quiet links in the line under the stage.
+  // ctx: { id, toolbar, end, links, under, sync } from the workbench: the stage title labels the toolbar, Focus joins the
+  // right-hand end of it, and "Results" and "Model limits" are two quiet links in the line under the stage.
+  // The grip (.lab-split, role separator) sits in the gap between the dock and the stage with a 24 px hit area: the arrow keys
+  // resize by 12 px (Home and End go to the ends), a click or Enter steps the dock through 264, 296 and 360 px, a drag sets
+  // any width from 220 to 410. A width the trainee chose is stored (instrumentLayout); without one the tier's own (--dock-w)
+  // stands. CSS hides the grip whenever the dock is not beside the stage.
   ui.instrumentLayout = function (body, rail, main, root, stage, result, about, o, ctx) {
+    ctx = ctx || {};
+    const id = ctx.id || root.id;
     const prefs = readLayout();
     const right = () => body.classList.contains('rail-right');
-    if (prefs.dock) body.classList.toggle('rail-right', prefs.dock === 'right');
+    const now = () => prefs.width || Math.round(rail.getBoundingClientRect().width) || 296;
     function width(value, persist) {
       prefs.width = Math.max(220, Math.min(410, Math.round(value)));
       body.style.setProperty('--instrument-rail', prefs.width + 'px');
-      divider.setAttribute('aria-valuenow', String(prefs.width));
-      divider.setAttribute('aria-valuetext', prefs.width + ' pixels');
-      if (persist) BL.store.set(layoutKey, prefs);
+      say();
+      if (persist) BL.store.set(layoutKey, { width: prefs.width });
+      if (ui.stageBudget) ui.stageBudget();
     }
-    const divider = h('div', { class: 'lab-split', role: 'separator', tabindex: '0', 'aria-orientation':'vertical',
-      'aria-label':'Resize controls', 'aria-valuemin':'220','aria-valuemax':'410', title:'Drag to resize controls, or use the arrow keys' });
-    body.insertBefore(divider, main);
-    width(prefs.width, false);
-    let drag = null;
+    function say() {
+      const w = prefs.width || now();
+      divider.setAttribute('aria-valuenow', String(w));
+      divider.setAttribute('aria-valuetext', 'Controls ' + w + ' pixels wide');
+    }
+    const divider = h('div', { class: 'lab-split', id: id + '-split', role: 'separator', tabindex: '0', 'aria-orientation': 'vertical', 'aria-controls': rail.id || null,
+      'aria-label': 'Resize controls', 'aria-valuemin': '220', 'aria-valuemax': '410', title: 'Click or press Enter to change the width of the controls; the arrow keys resize them' });
+    body.insertBefore(divider, rail);
+    // the grip has a value from the start: the dock's width as drawn (measured once the page is in place), said in pixels
+    const tell = w => { divider.setAttribute('aria-valuenow', String(w)); divider.setAttribute('aria-valuetext', 'Controls ' + w + ' pixels wide' + (prefs.width ? '' : ', set by the window')); };
+    if (prefs.width) width(prefs.width, false);
+    else {
+      tell(296);
+      requestAnimationFrame(() => requestAnimationFrame(() => { const w = Math.round(rail.getBoundingClientRect().width); if (!prefs.width && w >= 220 && w <= 410) tell(w); }));
+    }
+    const stepOn = () => { const w = now(), next = STEPS.find(s => s > w + 1); width(next || STEPS[0], true); };
+    let drag = null, moved = false;
     divider.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
-      divider.setPointerCapture(e.pointerId); drag = { x:e.clientX, width:prefs.width }; e.preventDefault();
+      try { divider.setPointerCapture(e.pointerId); } catch (er) { /* a drag without capture still works inside the grip */ }
+      drag = { x: e.clientX, width: now() }; moved = false; e.preventDefault();
     });
-    divider.addEventListener('pointermove', e => { if (drag) width(drag.width + (e.clientX - drag.x) * (right() ? -1 : 1), false); });
-    for (const event of ['lostpointercapture','pointercancel']) divider.addEventListener(event, () => {
-      if (drag) width(prefs.width, true); drag = null;
+    divider.addEventListener('pointermove', e => { if (!drag) return; const d = e.clientX - drag.x; if (Math.abs(d) > 3) moved = true; if (moved) width(drag.width + d * (right() ? -1 : 1), false); });
+    for (const event of ['lostpointercapture', 'pointercancel', 'pointerup']) divider.addEventListener(event, () => {
+      if (!drag) return;
+      const was = moved; drag = null;
+      if (was) width(prefs.width, true);
     });
+    divider.addEventListener('click', () => { if (moved) { moved = false; return; } stepOn(); try { divider.focus({ preventScroll: true }); } catch (e) { /* ignore */ } });
     divider.addEventListener('keydown', e => {
-      const step = right() ? -12 : 12;
-      const sizes = { ArrowLeft:prefs.width-step, ArrowRight:prefs.width+step, Home:220, End:410 };
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stepOn(); return; }
+      const w = now(), step = right() ? -12 : 12;
+      const sizes = { ArrowLeft: w - step, ArrowRight: w + step, Home: 220, End: 410 };
       if (e.key in sizes) { e.preventDefault(); width(sizes[e.key], true); }
     });
     const focus = ui.button({icon:'eye',size:'small',kind:'quiet',pressed:false,ariaLabel:'Focus the experiment',onClick:() => {
       const on = root.classList.toggle('lab-focused'); focus.setPressed(on); focus.title = on ? 'Restore workspace' : 'Focus the experiment';
+      if (ui.stageBudget) ui.stageBudget();
     }});
     const jump = (text, target) => h('button',{type:'button',class:'lab-jump',text,on:{click:() => {
       target.setAttribute('tabindex','-1'); target.focus({preventScroll:true}); target.scrollIntoView({block:'start',behavior:ui.reduced()?'auto':'smooth'});
     }}});
-    ctx = ctx || {};
-    if (ctx.toolbar && o.stageTitle) ctx.toolbar.insertBefore(h('span', { class: 'wb-toolbar-label', id: root.id + '-toolbar-label', text: o.stageTitle }), ctx.toolbar.firstChild);
+    if (ctx.toolbar && o.stageTitle) ctx.toolbar.insertBefore(h('span', { class: 'wb-toolbar-label', id: id + '-toolbar-label', text: o.stageTitle }), ctx.toolbar.firstChild);
     if (ctx.end) ctx.end.appendChild(focus);
     if (ctx.links) { ctx.links.appendChild(jump('Results', result)); ctx.links.appendChild(jump('Model limits', about)); if (ctx.sync) ctx.sync(); }
+    // "Controls" (amendment 12.8): where the dock is not beside the stage and there is no bottom bar, the toolbar carries a button
+    // that brings the dock to the trainee (opens it, moves the focus to its heading). Made only when the tier first needs it;
+    // CSS shows it only there.
+    let ctl = null;
+    const needCtl = t => t === 'compact' || t === 'medium';
+    function makeCtl() {
+      if (ctl || !ctx.end) return;
+      ctl = ui.button({ id: id + '-dock-open', icon: 'controls', label: 'Controls', size: 'small', kind: 'quiet', class: 'wb-controls', onClick: () => {
+        const tog = rail.querySelector('.wb-rail-toggle'); if (tog && tog.getAttribute('aria-expanded') !== 'true') tog.click();
+        const t = rail.querySelector('.wb-rail-title') || rail;
+        if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+        try { t.focus({ preventScroll: true }); rail.scrollIntoView({ block: 'start', behavior: ui.reduced() ? 'auto' : 'smooth' }); } catch (e) { /* ignore */ }
+      } });
+      // at compact the word is hidden text beside the icon (the name stays text): data-v4-allow-clip marks that clip as meant
+      const lw = ctl.querySelector('.btn-label'); if (lw) lw.setAttribute('data-v4-allow-clip', '');
+      ctx.end.insertBefore(ctl, ctx.end.firstChild);
+    }
+    if (ui.tier && needCtl(ui.tier()) && ui.onTier) makeCtl();
+    let seen = false;
+    if (ui.onTier) { const off = ui.onTier(t => { if (root.isConnected) seen = true; else if (seen) { off(); return; } if (needCtl(t)) makeCtl(); }); }
     return ctx.toolbar;
   };
 })();
