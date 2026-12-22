@@ -1,0 +1,371 @@
+{
+ "home": {
+  "title": "Syllabus",
+  "idea": "a signpost: two boards that point to different pathways",
+  "els": [
+   ["path",{"d":"M12 8.5V12M12 17v4M9 21h6"}],
+   ["path",{"d":"M6.5 3.5h10l3 2.5-3 2.5h-10z","class":"a"}],
+   ["path",{"d":"M17.5 12h-10l-3 2.5 3 2.5h10z"}]
+  ]
+ },
+ "plan": {
+  "title": "Study plan",
+  "idea": "a calendar with planned work and the exam day marked",
+  "els": [
+   ["rect",{"x":4,"y":5.5,"width":16,"height":14.5,"rx":2}],
+   ["path",{"d":"M4 10h16M8.5 3.5v4M15.5 3.5v4"}],
+   ["path",{"d":"M7.5 15H10"}],
+   ["circle",{"cx":15,"cy":15,"r":1.5,"fill":"currentColor","class":"a"}]
+  ]
+ },
+ "tutorials": {
+  "title": "Tutorials",
+  "idea": "a staircase: one step at a time, the first step marked",
+  "els": [
+   ["path",{"d":"M3 19.5h5v-5","class":"a"}],
+   ["path",{"d":"M8 14.5h5v-5h5v-5h3"}]
+  ]
+ },
+ "map": {
+  "title": "Curriculum map",
+  "idea": "a folded map",
+  "els": [
+   ["path",{"d":"M3.5 6.5L9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5-5.5 2.5z"}],
+   ["path",{"d":"M9 4v13.5M15 6.5V20","class":"a"}]
+  ]
+ },
+ "library": {
+  "title": "Library",
+  "idea": "a closed book with a ribbon marker",
+  "els": [
+   ["path",{"d":"M5 19V5.5a2 2 0 0 1 2-2h11.5V21H7a2 2 0 0 1 0-4h11.5"}],
+   ["path",{"d":"M10 3.5V10l2.2-1.8 2.3 1.8V3.5","class":"a"}]
+  ]
+ },
+ "bench": {
+  "title": "Bench",
+  "idea": "an experiment on the bench: three rays meet a slab and one comes through",
+  "els": [
+   ["rect",{"x":9.5,"y":3.5,"width":5,"height":17,"rx":1.2}],
+   ["path",{"d":"M3 7.5h5.5M3 12h5.5M3 16.5h5.5M15.5 12H21","class":"a"}]
+  ]
+ },
+ "linac": {
+  "title": "Linac",
+  "idea": "an isocentric linac from the side: stand, arm and head, and the beam down to the floor",
+  "els": [
+   ["path",{"d":"M3.5 21V5.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2V11h-6V8H8.5v13z"}],
+   ["path",{"d":"M13.5 11l-2 10M17.5 11l2 10","class":"a"}],
+   ["path",{"d":"M8.5 21H21"}]
+  ]
+ },
+ "machines": {
+  "title": "Treatment machines",
+  "idea": "a treatment machine in its room: the gantry, the beam and the couch under it",
+  "els": [
+   ["path",{"d":"M20.5 21V5.5a2 2 0 0 0-2-2h-11a2 2 0 0 0-2 2V11h6V8h4v13z"}],
+   ["path",{"d":"M7 11l-1.2 6.5M10 11l1.2 6.5","class":"a"}],
+   ["path",{"d":"M3 17.5h10.5"}]
+  ]
+ },
+ "accel": {
+  "title": "Accelerator physics",
+  "idea": "the radiofrequency pulse and the gun pulse timed inside it",
+  "els": [
+   ["path",{"d":"M3 10.5h3.5v-6h11v6H21"}],
+   ["path",{"d":"M3 19.5h6.5v-5h5v5H21","class":"a"}]
+  ]
+ },
+ "geom": {
+  "title": "Geometry viewer",
+  "idea": "a solid body seen in three dimensions, with its origin marked",
+  "els": [
+   ["path",{"d":"M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"}],
+   ["path",{"d":"M4.2 7.5L12 12l7.8-4.5M12 12v9"}],
+   ["circle",{"cx":12,"cy":12,"r":1.5,"fill":"currentColor","class":"a"}]
+  ]
+ },
+ "chamber": {
+  "title": "Chamber lab",
+  "idea": "a thimble chamber: wall, central electrode and stem",
+  "els": [
+   ["path",{"d":"M15 7H8.5a5 5 0 0 0 0 10H15z"}],
+   ["path",{"d":"M8 12h7"}],
+   ["path",{"d":"M15 9.5h4v5h-4"}],
+   ["path",{"d":"M19 12h2"}]
+  ]
+ },
+ "detectors": {
+  "title": "Detector lab",
+  "idea": "what every detector does: radiation goes in, a signal comes out",
+  "els": [
+   ["path",{"d":"M3 12C3.9 14.4 4.8 14.4 5.7 12C6.5 9.6 7.4 9.6 8.3 12","class":"a"}],
+   ["rect",{"x":9,"y":6,"width":6.5,"height":12,"rx":1.5}],
+   ["path",{"d":"M15.5 12h1V7.5H20V12h1"}]
+  ]
+ },
+ "particles": {
+  "title": "Proton and ion lab",
+  "idea": "a Bragg curve over the depth axis",
+  "els": [
+   ["path",{"d":"M3 19.5h18"}],
+   ["path",{"d":"M3 15.5c6-.5 10.5-2.5 12.5-11 1.3 4 1.2 15 3 15","class":"a"}]
+  ]
+ },
+ "mrl": {
+  "title": "MR-linac lab",
+  "idea": "an electron that spirals in a magnetic field as it loses energy",
+  "els": [
+   ["path",{"d":"M3 18.5h10a7 7 0 0 0 0-14 5 5 0 0 0 0 10 3 3 0 0 0 0-6","class":"a"}]
+  ]
+ },
+ "beams": {
+  "title": "Beam models",
+  "idea": "a depth dose curve of a model with measured points on it",
+  "els": [
+   ["path",{"d":"M3 14.5c1.5-7.5 2.5-9.5 4.5-9.5 3.5 0 7.5 8.5 13.5 12.5","class":"a"}],
+   ["circle",{"cx":12.2,"cy":8.6,"r":1.2,"fill":"currentColor"}],
+   ["circle",{"cx":17.6,"cy":14.7,"r":1.2,"fill":"currentColor"}]
+  ]
+ },
+ "tank": {
+  "title": "Water tank",
+  "idea": "a water tank with its water line and a scanned profile",
+  "els": [
+   ["path",{"d":"M3 4.5v15A1.5 1.5 0 0 0 4.5 21h15a1.5 1.5 0 0 0 1.5-1.5v-15"}],
+   ["path",{"d":"M3 8.5h18"}],
+   ["path",{"d":"M6.5 17.5c2 0 1.7-5.5 3.7-5.5h3.6c2 0 1.7 5.5 3.7 5.5","class":"a"}]
+  ]
+ },
+ "dosimetry": {
+  "title": "Reference dosimetry",
+  "idea": "the reference set-up: a chamber at depth in water on the axis of the beam",
+  "els": [
+   ["path",{"d":"M3 5.5v14A1.5 1.5 0 0 0 4.5 21h15a1.5 1.5 0 0 0 1.5-1.5v-14"}],
+   ["path",{"d":"M3 9.5h18"}],
+   ["rect",{"x":8.5,"y":12.8,"width":7,"height":4.8,"rx":2.4}],
+   ["path",{"d":"M15.5 15.2H21"}],
+   ["path",{"d":"M12 3v9.8","class":"a"}]
+  ]
+ },
+ "mu": {
+  "title": "Monitor units",
+  "idea": "a calculator with its result in the display",
+  "els": [
+   ["rect",{"x":5,"y":3,"width":14,"height":18,"rx":2.5}],
+   ["path",{"d":"M8.5 7.5h7","class":"a"}],
+   ["path",{"d":"M8.5 12.2h.1M12 12.2h.1M15.5 12.2h.1M8.5 16.5h.1M12 16.5h.1M15.5 16.5h.1"}]
+  ]
+ },
+ "small": {
+  "title": "Small fields",
+  "idea": "a collimator with a narrow channel, a pencil of beam and a small detector on the surface",
+  "els": [
+   ["path",{"d":"M3 3.5h18V10h-5.5V7.3h-7V10H3z"}],
+   ["path",{"d":"M12 7.3v6.2","class":"a"}],
+   ["circle",{"cx":12,"cy":18,"r":1.1,"fill":"currentColor"}],
+   ["path",{"d":"M5 20.5h14"}]
+  ]
+ },
+ "kv": {
+  "title": "Kilovoltage",
+  "idea": "a kilovoltage spectrum: the filtered bremsstrahlung hump and two characteristic lines",
+  "els": [
+   ["path",{"d":"M3 20h18"}],
+   ["path",{"d":"M4.5 20C5.5 13 7 9 9.5 9c3.5 0 7 6.5 11 11M12.7 10.5v-7M15.9 14.2V8","class":"a"}]
+  ]
+ },
+ "qa": {
+  "title": "Machine QA",
+  "idea": "a constancy record between its tolerance limits, with the last point out of tolerance",
+  "els": [
+   ["path",{"d":"M3 6.5h18M3 17.5h18"}],
+   ["path",{"d":"M3 14l4-2.5 4 3 4-4L20.5 3","class":"a"}]
+  ]
+ },
+ "tps": {
+  "title": "Planning system",
+  "idea": "a planning workstation that shows an isodose line",
+  "els": [
+   ["rect",{"x":3,"y":3.5,"width":18,"height":13,"rx":2}],
+   ["path",{"d":"M12 16.5v4M8 20.5h8"}],
+   ["path",{"d":"M7.5 10c0-1.5 2-2.4 4.5-2.4s4.5.9 4.5 2.4-2 2.4-4.5 2.4-4.5-.9-4.5-2.4z","class":"a"}]
+  ]
+ },
+ "mlc": {
+  "title": "MLC and IMRT",
+  "idea": "leaf pairs that shape an aperture around the target",
+  "els": [
+   ["path",{"d":"M3.4 3.5h6.2v1.4H3.4zM3.4 8.7h2.7v1.4H3.4zM3.4 13.9h2.2v1.4H3.4zM3.4 19.1h5.2v1.4H3.4z","fill":"currentColor"}],
+   ["path",{"d":"M15.9 3.5h4.7v1.4h-4.7zM18.4 8.7h2.2v1.4h-2.2zM16.4 13.9h4.2v1.4h-4.2zM14.4 19.1h6.2v1.4h-6.2z","fill":"currentColor"}],
+   ["circle",{"cx":11.3,"cy":12,"r":1,"fill":"currentColor","class":"a"}]
+  ]
+ },
+ "motion": {
+  "title": "Motion and margins",
+  "idea": "a target inside its margin, above a breathing trace",
+  "els": [
+   ["circle",{"cx":12,"cy":7.3,"r":4.4}],
+   ["circle",{"cx":12,"cy":7.3,"r":1.2,"fill":"currentColor"}],
+   ["path",{"d":"M3 19.5h1.5c1.6 0 1.6-4 3.2-4s1.6 4 3.2 4h2.2c1.6 0 1.6-4 3.2-4s1.6 4 3.2 4H21","class":"a"}]
+  ]
+ },
+ "radbio": {
+  "title": "Radiobiology",
+  "idea": "a DNA double helix",
+  "els": [
+   ["path",{"d":"M6.5 3c0 4.5 11 4.5 11 9s-11 4.5-11 9","class":"a"}],
+   ["path",{"d":"M17.5 3c0 4.5-11 4.5-11 9s11 4.5 11 9"}],
+   ["path",{"d":"M7.6 5.2h8.8M6.5 12h11M7.6 18.8h8.8"}]
+  ]
+ },
+ "xray": {
+  "title": "X-ray imaging lab",
+  "idea": "a chest radiograph: two lungs on an image receptor",
+  "els": [
+   ["rect",{"x":3.5,"y":3,"width":17,"height":18,"rx":2}],
+   ["path",{"d":"M10.2 7.5c-2 .6-3.2 3.3-3.2 6.5v2.5h3.2zM13.8 7.5c2 .6 3.2 3.3 3.2 6.5v2.5h-3.2z","fill":"currentColor","class":"a"}]
+  ]
+ },
+ "iq": {
+  "title": "Image quality lab",
+  "idea": "a sharp edge and the blurred edge response measured across it",
+  "els": [
+   ["path",{"d":"M3 18.5h9v-13h9"}],
+   ["path",{"d":"M3 18.5h3.5c5.5 0 5.5-13 11-13H21","class":"a"}]
+  ]
+ },
+ "ct": {
+  "title": "CT simulator",
+  "idea": "the gantry ring with the tube on it and the fan beam across the opening",
+  "els": [
+   ["circle",{"cx":12,"cy":12,"r":9.2}],
+   ["circle",{"cx":5.5,"cy":5.5,"r":1.7,"fill":"currentColor"}],
+   ["path",{"d":"M5.5 5.5L20.9 14.4M5.5 5.5L14.4 20.9","class":"a"}]
+  ]
+ },
+ "nm": {
+  "title": "Nuclear medicine lab",
+  "idea": "radioactive decay: the activity falling by half in each half-life",
+  "els": [
+   ["path",{"d":"M4.5 20.5V4M9.8 20.5v-8.2M15.1 20.5v-4.1M20.4 20.5v-2"}],
+   ["path",{"d":"M4.5 4c1.3 7.5 6.4 13.5 15.9 14.5","class":"a"}]
+  ]
+ },
+ "mrphys": {
+  "title": "MR physics lab",
+  "idea": "a free induction decay: the signal of the precessing spins as it dies away",
+  "els": [
+   ["path",{"d":"M3 12c1.2-10.7 2.4-10.7 3.6 0 1.2 7.5 2.4 7.5 3.6 0 1.2-5 2.4-5 3.6 0 1.2 3.2 2.4 3.2 3.6 0 1.2-1.6 2.4-1.6 3.6 0","class":"a"}]
+  ]
+ },
+ "imaging": {
+  "title": "MR and PET",
+  "idea": "a chequerboard of two image sets: how a registration is checked",
+  "els": [
+   ["rect",{"x":3.5,"y":3.5,"width":17,"height":17,"rx":2}],
+   ["path",{"d":"M5.5 3.5H12V12H3.5V5.5a2 2 0 0 1 2-2zM12 12h8.5v6.5a2 2 0 0 1-2 2H12z","fill":"currentColor","class":"a"}]
+  ]
+ },
+ "brachy": {
+  "title": "Brachytherapy",
+  "idea": "a tandem and ring applicator inside its pear-shaped isodose",
+  "els": [
+   ["path",{"d":"M12 6.5v10M8.5 16.5h7"}],
+   ["path",{"d":"M12 2.5c2.2 0 3 2.5 3.6 6 .5 2.5 4.9 4.5 4.9 8.3 0 3.4-3.8 4.2-8.5 4.2s-8.5-.8-8.5-4.2c0-3.8 4.4-5.8 4.9-8.3.6-3.5 1.4-6 3.6-6z","class":"a"}]
+  ]
+ },
+ "hpfield": {
+  "title": "Survey and field lab",
+  "idea": "a survey meter: the case, the scale and the needle",
+  "els": [
+   ["rect",{"x":3,"y":5.5,"width":18,"height":13,"rx":2}],
+   ["path",{"d":"M7 15.5a5 5 0 0 1 10 0"}],
+   ["path",{"d":"M12 15.5l3.2-4.4","class":"a"}]
+  ]
+ },
+ "hpdose": {
+  "title": "Dose assessment and emergencies",
+  "idea": "the trefoil of a radioactive source",
+  "els": [
+   ["circle",{"cx":12,"cy":12,"r":1.4,"fill":"currentColor"}],
+   ["path",{"d":"M7.6 11.8L2.7 11.5A9.3 9.3 0 0 1 6.9 4.2L9.6 8.3A4.4 4.4 0 0 0 7.6 11.8zM14.4 8.3L17.1 4.2A9.3 9.3 0 0 1 21.3 11.5L16.4 11.8A4.4 4.4 0 0 0 14.4 8.3zM14 15.9L16.2 20.3A9.3 9.3 0 0 1 7.8 20.3L10 15.9A4.4 4.4 0 0 0 14 15.9z","class":"a"}]
+  ]
+ },
+ "shielding": {
+  "title": "Shielding design",
+  "idea": "a bunker in plan: the walls, the maze and the source inside",
+  "els": [
+   ["path",{"d":"M20.5 20.5v-17h-17v17H16v-12H9"}],
+   ["circle",{"cx":10,"cy":14.5,"r":1.2,"fill":"currentColor","class":"a"}]
+  ]
+ },
+ "questions": {
+  "title": "Questions",
+  "idea": "a multiple-choice question with one option chosen",
+  "els": [
+   ["circle",{"cx":5.2,"cy":5,"r":1.7}],
+   ["circle",{"cx":5.2,"cy":12,"r":1.7,"fill":"currentColor","class":"a"}],
+   ["circle",{"cx":5.2,"cy":19,"r":1.7}],
+   ["path",{"d":"M10.5 5H21M10.5 12H21M10.5 19H21"}]
+  ]
+ },
+ "missions": {
+  "title": "Missions",
+  "idea": "a flag planted at the goal",
+  "els": [
+   ["path",{"d":"M7 21V3M4.5 21h5"}],
+   ["path",{"d":"M7 4h12.5l-2.8 4.2 2.8 4.3H7","class":"a"}]
+  ]
+ },
+ "assignments": {
+  "title": "Assignments",
+  "idea": "a page of written work with a pencil",
+  "els": [
+   ["path",{"d":"M11 20.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5h9.5A1.5 1.5 0 0 1 16 5v4.5"}],
+   ["path",{"d":"M7 8h5.5M7 12h3"}],
+   ["path",{"d":"M12.5 20.5l.9-3.6 5.4-5.4 2.7 2.7-5.4 5.4z","class":"a"}]
+  ]
+ },
+ "challenges": {
+  "title": "Challenges",
+  "idea": "a jigsaw piece",
+  "els": [
+   ["path",{"d":"M3.3 8H8a2.6 2.6 0 1 1 3.6 0h4.7v3.7a2.6 2.6 0 1 1 0 3.6V20H3.3v-4.2a2.6 2.6 0 1 0 0-3.6z"}]
+  ]
+ },
+ "data": {
+  "title": "Data",
+  "idea": "a store of data",
+  "els": [
+   ["path",{"d":"M4.5 6.5a7.5 3 0 1 0 15 0a7.5 3 0 1 0-15 0z"}],
+   ["path",{"d":"M4.5 6.5v11c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-11"}],
+   ["path",{"d":"M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3","class":"a"}]
+  ]
+ },
+ "uncert": {
+  "title": "Uncertainty and statistics",
+  "idea": "a histogram of repeated readings on its axis, the mean picked out",
+  "els": [
+   ["path",{"d":"M3 20.5h18"}],
+   ["path",{"d":"M5 20.5V16M8.5 20.5V10M15.5 20.5V10M19 20.5V16"}],
+   ["path",{"d":"M12 20.5V4","class":"a"}]
+  ]
+ },
+ "about": {
+  "title": "About and validation",
+  "idea": "a label tied to the instrument: what it is and which version",
+  "els": [
+   ["path",{"d":"M3.5 12V5A1.5 1.5 0 0 1 5 3.5h7l8.4 8.4a1.5 1.5 0 0 1 0 2.2l-6.3 6.3a1.5 1.5 0 0 1-2.2 0z"}],
+   ["circle",{"cx":8,"cy":8,"r":1.3,"fill":"currentColor","class":"a"}]
+  ]
+ },
+ "validation": {
+  "title": "Validation centre",
+  "idea": "a seal with a tick: checked against a reference",
+  "els": [
+   ["path",{"d":"M12 2.6L15 4.7L18.6 5.4L19.3 9L21.4 12L19.3 15L18.6 18.6L15 19.3L12 21.4L9 19.3L5.4 18.6L4.7 15L2.6 12L4.7 9L5.4 5.4L9 4.7z"}],
+   ["path",{"d":"M8.2 12.2l2.7 2.7 5-5.5","class":"a"}]
+  ]
+ }
+}

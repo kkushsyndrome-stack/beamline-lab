@@ -1,0 +1,25 @@
+/* Section glyphs and the lit window (src/mods/a_meta.js: BL.glyph, BL.litWindow). Tokens only.
+   A glyph draws in currentColor; its one accent element (class "a") in the accent. On a stage plate the stage tokens take over.
+   The fallbacks after --screen-accent and --bezel serve until the version 4 token block is installed; they change nothing after it. */
+.gl { display: block; flex: none; color: inherit; }
+.gl .a { stroke: var(--accent); }
+.gl .a[fill] { fill: var(--accent); }
+
+/* the lit window: a small stage plate, dark in both themes. Its side is --lw (set inline: 36, 40, 56, 148 or 168 px). */
+.gl-lit { display: block; flex: none; position: relative; box-sizing: border-box; width: var(--lw, 56px); height: var(--lw, 56px); border-radius: var(--r);
+  background-color: var(--screen); box-shadow: var(--bezel, inset 0 0 0 1px var(--screen-line)); color: var(--screen-ink); overflow: hidden;
+  background-image: linear-gradient(var(--screen-grid) 1px, transparent 1px), linear-gradient(90deg, var(--screen-grid) 1px, transparent 1px);
+  background-size: calc(var(--lw, 56px) / 4) calc(var(--lw, 56px) / 4); background-position: center; }
+.gl-lit-l { background-size: calc(var(--lw, 148px) / 6) calc(var(--lw, 148px) / 6); }
+.gl-lit .gl { position: absolute; inset: 0; margin: auto; color: var(--screen-ink); }
+.gl-lit .gl .a { stroke: var(--screen-accent, var(--accent)); }
+.gl-lit .gl .a[fill] { fill: var(--screen-accent, var(--accent)); }
+
+/* forced colours: shadows are removed, so the edge is a border; plate and glyph take the system colours, so a light scheme cannot leave
+   light ink on a light plate; the accent element is drawn in the highlight colour */
+@media screen and (forced-colors: active) {
+  .gl-lit { border: 1px solid CanvasText; background-color: Canvas; background-image: none; }
+  .gl-lit .gl { color: CanvasText; }
+  .gl .a, .gl-lit .gl .a { stroke: Highlight; }
+  .gl .a[fill], .gl-lit .gl .a[fill] { fill: Highlight; }
+}
