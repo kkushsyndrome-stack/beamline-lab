@@ -861,6 +861,7 @@
             }
             L = tp; continue;
           }
+          if (pass === 1 && L > 0 && tb > 1.5 * L) { L = Math.sqrt(L * (tb < tl ? tb : tl)); continue; }   // grazing: the passes swing
           if (tb >= tl) { t = tl; break; }
           if (pass) { t = tb; kind = 0; break; }
           L = tb;
@@ -1020,6 +1021,7 @@
             }
             L = tp; continue;
           }
+          if (pass === 1 && L > 0 && tb > 1.5 * L) { L = Math.sqrt(L * (tb < tl ? tb : tl)); continue; }   // grazing: the passes swing
           if (tb >= tl) { t = tl; break; }
           if (pass) { t = tb; kind = 0; break; }
           L = tb;

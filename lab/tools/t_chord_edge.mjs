@@ -3,7 +3,8 @@
 //  1. a particle that starts on a cell edge turns the same way as one that starts a hair off it: the first chord at -0.5 T
 //     mirrors the first chord at +0.5 T;
 //  2. a grazing entry into a field half-plane leaves at minus the entry angle (a circle meets a straight line symmetrically);
-//  3. neither case loops, and nothing is booked as lost.
+//  3. neither case loops, and nothing is booked as lost;
+//  4. a grazing exit from a field half-plane lands on the exact exit angle (the third pass for grazing crossings).
 const enginePath = process.env.ENGINE || new URL('../src/engine.js', import.meta.url).href;
 await import(enginePath.startsWith('file:') ? enginePath : 'file:///' + enginePath.replace(/\\/g, '/'));
 const B = globalThis.BeamEngine;
@@ -41,6 +42,13 @@ check('grazing entry at 0.01 rad leaves at minus 0.01 rad (within 1e-4)', Math.a
 const lost = Math.abs(P.W.lost) + Math.abs(M.W.lost) + Math.abs(G.W.lost);
 check('no loop: fewer than 2000 chords and nothing booked as lost', P.segs.length < 2000 && M.segs.length < 2000 && G.segs.length < 2000 && lost === 0,
   `chords ${P.segs.length} / ${M.segs.length} / ${G.segs.length}, lost ${f(lost, 3)} MeV`);
+
+// 4. grazing exit: field for y >= 12.5 cm, the electron starts d above the edge, turns down through it and leaves in vacuum
+const d = 1e-4, X = trace({ y0: 12.5 + d, x0: 5.1, bz: -0.5, rows: 50 });
+let last = null; for (const s of X.segs) if (moved(s)) last = s;
+const exitAng = Math.atan2(last[3] - last[1], last[2] - last[0]), truth = -Math.acos(1 - d / R);
+check('grazing exit at d = 1e-4 cm lands within 0.002 rad of the exact angle', Math.abs(exitAng - truth) < 0.002,
+  `exit ${f(exitAng)} rad, exact ${f(truth)} rad`);
 
 console.log(failures ? failures + ' FAILED' : 'all passed');
 process.exit(failures ? 1 : 0);
