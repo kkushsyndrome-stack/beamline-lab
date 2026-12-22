@@ -792,7 +792,7 @@
     const h = W.h, nx = W.nx, ny = W.ny, mat = W.mat, bz = W.bz, pos = p.q > 0, trace = W.trace;
     const sp = pos ? 2 : 1, rest = pos ? 2 * ME : 0, sgn = pos ? 1 : -1;
     const ECUT = W.ecut, fr = W.fluReg, reg = W.reg, prim = p.first && ptW !== null, TH = W.thMax;
-    let x = p.x, y = p.y, ix = p.ix, iy = p.iy, E = p.E, turn = 0, zc = 0;
+    let x = p.x, y = p.y, ix = p.ix, iy = p.iy, E = p.E, turn = 0, zc = 0, bn = 0, bu = 0;
     for (let guard = 0; guard < 400000 && E > ECUT; guard++) {
       const cell = iy * nx + ix, m = mat[cell];
       if (prim) wgt = ptWeight(x, y);
@@ -843,11 +843,16 @@
           tx = cu > 0 ? ((ix + 1) * h - x) / cu : (cu < 0 ? (ix * h - x) / cu : Infinity);
           ty = cv > 0 ? ((iy + 1) * h - y) / cv : (cv < 0 ? (iy * h - y) / cv : Infinity);
           const tb = tx < ty ? tx : ty;
-          if (!pass && tb <= 0 && zc < 2) {
+          if (!pass && tb <= 0 && zc < 2 && bn < 16) {
+            bn++; bu = 1;
             // A particle on the edge its chord leaves by has tb = 0 in pass 0, which would give L = 0 and a pass 1 along
             // that edge (a straight step with a turned direction). It crosses at once unless its tangent points into the
             // cell; then the arc stays inside for s = 2 th / |kap| and comes back to the same edge, so that stretch is
             // taken as one chord along the edge and the particle crosses after it. zc stops a loop of zero steps.
+            // bn counts the steps in a row that took this branch (an ordinary step resets it). Along an interface where the
+            // fields push towards each other the true path is a snake orbit of many tiny arcs, and this branch would repeat
+            // with steps of positive length; after 16 the step takes the old path, which approximates that orbit with arcs of
+            // up to DPHI.
             const ye = !(tx < ty), nIn = ye ? (cv < 0 ? v : -v) : (cu < 0 ? u : -u);
             if (!(nIn > 0)) { t = 0; kind = 0; break; }
             const s = 2 * Math.asin(Math.min(1, nIn / Math.sqrt(u * u + v * v))) / (kap < 0 ? -kap : kap);
@@ -896,7 +901,7 @@
         else { if (cv > 0) { iy++; yn = iy * h; } else { yn = iy * h; iy--; } }
       }
       if (trace) trace(p.q, x, y, xn, yn);
-      x = xn; y = yn; zc = t > 0 ? 0 : zc + 1;
+      x = xn; y = yn; zc = t > 0 ? 0 : zc + 1; if (bu) bu = 0; else bn = 0;
       if (kap !== 0) {
         const a = kap * t, ca = Math.cos(a), sa = Math.sin(a);
         p.u = u * ca + v * sa; p.v = v * ca - u * sa;
@@ -972,7 +977,7 @@
   function protonHistory(W, p) {
     const h = W.h, nx = W.nx, ny = W.ny, mat = W.mat, bz = W.bz, trace = W.trace;
     const prim = p.first && ptW !== null;
-    let x = p.x, y = p.y, ix = p.ix, iy = p.iy, E = p.E, turn = 0, zc = 0;
+    let x = p.x, y = p.y, ix = p.ix, iy = p.iy, E = p.E, turn = 0, zc = 0, bn = 0, bu = 0;
     for (let guard = 0; guard < 200000 && E > HCUT; guard++) {
       const cell = iy * nx + ix, m = mat[cell];
       if (prim) wgt = ptWeight(x, y);
@@ -1003,11 +1008,16 @@
           tx = cu > 0 ? ((ix + 1) * h - x) / cu : (cu < 0 ? (ix * h - x) / cu : Infinity);
           ty = cv > 0 ? ((iy + 1) * h - y) / cv : (cv < 0 ? (iy * h - y) / cv : Infinity);
           const tb = tx < ty ? tx : ty;
-          if (!pass && tb <= 0 && zc < 2) {
+          if (!pass && tb <= 0 && zc < 2 && bn < 16) {
+            bn++; bu = 1;
             // A particle on the edge its chord leaves by has tb = 0 in pass 0, which would give L = 0 and a pass 1 along
             // that edge (a straight step with a turned direction). It crosses at once unless its tangent points into the
             // cell; then the arc stays inside for s = 2 th / |kap| and comes back to the same edge, so that stretch is
             // taken as one chord along the edge and the particle crosses after it. zc stops a loop of zero steps.
+            // bn counts the steps in a row that took this branch (an ordinary step resets it). Along an interface where the
+            // fields push towards each other the true path is a snake orbit of many tiny arcs, and this branch would repeat
+            // with steps of positive length; after 16 the step takes the old path, which approximates that orbit with arcs of
+            // up to DPHI.
             const ye = !(tx < ty), nIn = ye ? (cv < 0 ? v : -v) : (cu < 0 ? u : -u);
             if (!(nIn > 0)) { t = 0; kind = 0; break; }
             const s = 2 * Math.asin(Math.min(1, nIn / Math.sqrt(u * u + v * v))) / (kap < 0 ? -kap : kap);
@@ -1050,7 +1060,7 @@
         else { if (cv > 0) { iy++; yn = iy * h; } else { yn = iy * h; iy--; } }
       }
       if (trace) trace(2, x, y, xn, yn);
-      x = xn; y = yn; zc = t > 0 ? 0 : zc + 1;
+      x = xn; y = yn; zc = t > 0 ? 0 : zc + 1; if (bu) bu = 0; else bn = 0;
       if (kap !== 0) {
         const a = kap * t, ca = Math.cos(a), sa = Math.sin(a);
         p.u = u * ca + v * sa; p.v = v * ca - u * sa;

@@ -10,10 +10,34 @@ history. All numbers below were measured for this note, with node v24.19.0, on t
    tangent, which is parallel to that edge, so the full step went straight while the direction still turned. Now such a particle
    crosses at once if its tangent is parallel to the edge or points out of the cell. If the tangent points into the cell, the arc
    stays inside for s = 2 th / |kappa| and returns to the same edge; that stretch is taken as one chord along the edge and the
-   particle then crosses. A counter (`zc`) ends any run of zero-length steps after two.
+   particle then crosses. A counter (`zc`) ends any run of zero-length steps after two. A second counter (`bn`) counts the steps in a row that took the branch
+   and is reset by any ordinary step; after 16 the step takes the old path. Without it, fields that push towards each other along an
+   interface (a snake orbit of many tiny arcs) made the branch repeat with steps of positive length: 3 MeV electrons from (20, 12.5) at
+   angles of 1e-12 to 1e-7 rad took 400000 steps and were booked as lost. With it: 200, 200 and 202 chords, nothing lost (release: 184);
+   the mirror case (uniform -0.5 T, `mirrorY`, start y = 0, angle 1e-9) takes 200 chords (release 184).
 2. **Grazing third pass.** If pass 1 leaves L > 0 and the edge found is more than 1.5 L away, L is replaced by the geometric mean of
-   L and the nearer of the edge and the field step, and the search runs once more. This stops the two passes swinging at grazing
-   incidence.
+   L and the nearer of the edge and the field step, and the search runs once more. This reduces the errors at grazing incidence and
+   leaves residuals (next section); it does not remove them.
+
+## Residuals after both changes
+
+Measured with `measure_residuals.mjs` (below), release against branch + pass; seeds in the script.
+
+| quantity | before | after |
+|---|---|---|
+| steps more than 1e-3 cm off the exact helix, 1000 vacuum histories of a 3 MeV electron at 0.5 T (seed 4, about 1.15 million steps) | 168 | 31 |
+| worst step | 7.41e-3 cm | 7.36e-3 cm |
+| grazing entry at 0.003 rad: crossing positions (of 200) off the exact exit angle by more than 0.005 rad | 200 | 4 |
+| grazing entry at 0.01 rad | 200 | 14 (worst 0.069 rad) |
+| grazing entry at 0.03 rad | 200 | 47 |
+| grazing exit from d = 1e-5 cm | 187 | 5 |
+| grazing exit from d = 1e-4 cm | 186 | 39 |
+| grazing exit from d = 1e-3 cm | 189 | 56 (worst 0.0115 rad) |
+
+The bound on a step error is unchanged. The 31 remaining steps start on one edge and nearly parallel to a second edge a short
+distance away; most are a full step with a direction found for a shorter arc.
+
+**Follow-up.** An exact arc-edge intersection for axis-aligned edges (a closed form) would replace the passes.
 
 ## Test `lab/tools/t_chord_edge.mjs`
 
@@ -35,8 +59,45 @@ ok   no loop: fewer than 2000 chords and nothing booked as lost  chords 1180 / 1
 ok   grazing exit at d = 1e-4 cm lands within 0.002 rad of the exact angle  exit -0.010327 rad, exact -0.0092901 rad
 ```
 
-All four cases are single histories in vacuum (160 x 100 cells of 0.25 cm, 3 MeV electron), seed 9, command
+Checks 1 to 4 are single histories in vacuum (160 x 100 cells of 0.25 cm, 3 MeV electron), seed 9, command
 `cd lab && node tools/t_chord_edge.mjs`.
+
+Further checks, each added to catch a particular kind of fault (all pass on the final engine):
+
+- Check 5: the first chord from a start on each of the four edges (uniform field, and a field on one side of the line only), for
+  electrons, positrons and protons, both field signs, w = 0 and 0.6, mid-edge and 0.0005 cm from the end of the edge: 960 cases, the
+  direction within 1e-5 cm of the exact helix (worst 1.7e-6 cm, an old error of steps that end on another edge; the release gives
+  6e-3 cm), and the chord ends inside its cell.
+- Check 6: converging fields and the mirror case above: at most 201 chords, nothing lost (the version of 067147e and 665b666 without the
+  `bn` guard gives 400000 chords and 3 MeV lost).
+- Checks 7 and 8: checks 2 and 4 from 200 start positions across a cell. Measured: 185 and 144 of 200 within 0.005 rad (release 3.0.2:
+  0 and 11). The thresholds, 180 and 140, are a guard against regression and not a claim of accuracy.
+
+Mutants of the final engine (not committed), each run with `ENGINE=<mutant>`:
+
+| mutant | caught by |
+|---|---|
+| no `bn` guard (the version before this follow-up) | check 6 |
+| nIn sign flipped on vertical edges | check 5 |
+| forced crossing flipped on vertical edges | check 5 |
+| vertical-edge branch takes a zero step | check 5 (one-sided field cases) |
+| `L = tp; continue` replaced by the full step | check 5 (chord leaves its cell) |
+| branch removed from the proton history | check 5 |
+| s multiplied by 1.1 | checks 2 and 5 |
+| third-pass threshold 1.5 changed to 3 | check 8 |
+| third pass removed | checks 4, 7 and 8 |
+| third-pass threshold 1.5 changed to 1.1 | not caught: a tuning choice, not a fault; on 800 grazing cases it is as accurate (722 against 712 within 0.005 rad) |
+| `zc < 2` removed | not caught: the `bn` guard now bounds any loop, so `zc` only changes rare chains (106 of 1.25 million chords in checkerboard fields; the escape tallies of 1500 MeV shift by 3 MeV); no right answer to test against |
+
+## Scripts
+
+Run from `lab`; each takes the path of an engine.js as an optional argument (default `src/engine.js`; the release engine is
+`git show ee1bd53:lab/src/engine.js` saved to a file):
+
+- `validation/runs/2026-12-22/b1/measure_orbits.mjs`: orbit diameters, proton sag, 90 degree bend, field-free hashes;
+- `validation/runs/2026-12-22/b1/measure_frequency.mjs`: entries to the on-edge branch (needs an engine that has the branch);
+- `validation/runs/2026-12-22/b1/measure_residuals.mjs`: the residual table above;
+- `validation/runs/2026-12-22/b1/load_engine.mjs`: the loader they share (patches hooks in memory, writes nothing).
 
 ## Orbits and sag (uniform field, vacuum)
 
