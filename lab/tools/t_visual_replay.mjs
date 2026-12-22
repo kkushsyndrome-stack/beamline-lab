@@ -52,7 +52,7 @@ for (const scene of ['shower','orbits','ere']) {
   click('following'); assert.notEqual(s.current.id,id);
   click('prior'); assert.equal(s.current.id,id);
   click('play'); assert.equal(app.text('#ve-play'),'Pause');
-  app.BL.ui.setMotionPaused(true); assert.equal(app.text('#ve-play'),'Play'); assert(app.$('#ve-play').disabled);
+  app.BL.ui.setMotionPaused(true); assert.equal(app.text('#ve-play'),'Play'); assert.equal(app.$('#ve-play').getAttribute('aria-disabled'),'true');
   app.BL.ui.setMotionPaused(false);
   assert.deepEqual(recorded.histories,actual);
   assert.deepEqual({edep:w.edep,dose:b.dimg.data,eIn:w.eIn,grid:w.mat,bz:w.bz},initial);

@@ -195,7 +195,7 @@ async function controls() {
   await setup('orbits',375,812,true,true);
   const fallback=await verifyMarker();
   assert.equal(fallback.backend,'Canvas 2D');
-  assert(await evaluate("document.getElementById('ve-play').disabled"));
+  assert.equal(await evaluate("document.getElementById('ve-play').getAttribute('aria-disabled')"),'true');
   await shot('reduced-fallback');
   record({test:'controls',keyboard:true,loss,...checks,fallback});
 }

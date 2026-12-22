@@ -556,10 +556,17 @@
       if (this.show.dose) { c.imageSmoothingEnabled = true; c.drawImage(this.dcan, p0[0], p0[1], rw, rh); }
       if (this.show.field) {
         c.imageSmoothingEnabled = false; c.drawImage(this.fcan, p0[0], p0[1], rw, rh);
+        let glyphs = false;
         if (BL.visualField && BL.visualField.version === 1) {
-          // One glyph style for the bench and the replay (BL.visualField), through the stage's own mapping.
-          BL.visualField.draw(c, W, { width: st.w, height: st.h, scale: PX, ox: p0[0], oy: p0[1], x: v => st.toScreen(v, 0)[0], y: v => st.toScreen(0, v)[1] });
-        } else if (this.fieldSyms && this.fieldSyms.length) {
+          // One glyph style for the bench and the replay (BL.visualField), through the stage's own mapping. A fault in it
+          // must not stop the bench: the old glyphs are drawn instead and the clip stays balanced.
+          c.save();
+          try {
+            BL.visualField.draw(c, W, { width: st.w, height: st.h, scale: PX, ox: p0[0], oy: p0[1], x: v => st.toScreen(v, 0)[0], y: v => st.toScreen(0, v)[1] });
+            glyphs = true;
+          } catch (e) { glyphs = false; } finally { c.restore(); }
+        }
+        if (!glyphs && this.fieldSyms && this.fieldSyms.length) {
           c.lineWidth = 1.2;
           for (const s of this.fieldSyms) {
             const x = p0[0] + s[0] * cell, y = p0[1] + s[1] * cell, b = s[2];

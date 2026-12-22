@@ -11,9 +11,9 @@
     #ve-replay .ui-modal-body { padding:0; max-height:95vh; overflow:auto }
     .ve-workspace { --ve-accent:var(--lamp); --ve-active:var(--screen); font:calc(14px * var(--ts, 1))/1.45 var(--font-b); color:var(--screen-ink) }
     .ve-workspace :is(button,select) { color:var(--screen-ink); font:500 calc(14px * var(--ts, 1))/1.2 var(--font-d); background:var(--screen-3); border:1px solid var(--screen-line); border-radius:6px; min-height:34px; padding:6px 11px; cursor:pointer; white-space:nowrap }
-    .ve-workspace :is(button,select):hover:not(:disabled) { color:var(--ve-accent); background:var(--ve-active) }
+    .ve-workspace :is(button,select):hover:not(:disabled):not([aria-disabled=true]) { color:var(--ve-accent); background:var(--ve-active) }
     .ve-workspace button[aria-pressed=true] { color:var(--ve-accent); border-color:var(--ve-accent); background:var(--ve-active); box-shadow:inset 0 0 0 1px var(--ve-accent) }
-    .ve-workspace :disabled { opacity:.54; cursor:default }
+    .ve-workspace :disabled,.ve-workspace [aria-disabled=true] { opacity:.54; cursor:default }
     .ve-workspace :focus-visible { outline:2px solid var(--focus); outline-offset:2px }
     .ve-workspace .btn.icon-only { width:34px; min-width:34px; padding:0; justify-content:center }
     .ve-top,.ve-actions,.ve-viewbar,.ve-tag,.ve-field,.ve-choose,.ve-ghost,.ve-playback,.ve-buttons,.ve-readline,.ve-note,.ve-switch {display:flex; align-items:center; gap:8px}
@@ -133,6 +133,10 @@
     box.value = String(value);
     return box;
   }
+  // A control that cannot act now is marked aria-disabled, not disabled, so keyboard focus stays where it is.
+  const setOff = (el, on) => el.setAttribute('aria-disabled', String(!!on));
+  const isOff = el => el.getAttribute('aria-disabled') === 'true';
+  const plural = (n, word) => BL.fmt.int(n) + ' ' + word + (n === 1 ? '' : 's');
   function subset(s, q) {
     if (q === null) return s;
     const out = [];
@@ -149,8 +153,8 @@
     let view, ratio, track, backdrop, frames, observer, media, offTheme, offMotion, fraction = 0;
     const backend = h('span', { id:'ve-backend' });
     const play = button('play', 'Play', toggle, 'play');
-    const previous = iconButton('prev', 'Previous segment', 'chevron-left', () => seek(state.index - 1));
-    const next = iconButton('next', 'Next segment', 'chevron-right', () => seek(state.index + 1));
+    const previous = iconButton('prev', 'Previous segment', 'chevron-left', () => { if (!isOff(previous)) seek(state.index - 1); });
+    const next = iconButton('next', 'Next segment', 'chevron-right', () => { if (!isOff(next)) seek(state.index + 1); });
     const progress = h('input', { id:'ve-scrub', type:'range', min:1, step:1, 'aria-label':'Recorded segment',
       on:{input:() => seek(+progress.value, true), change:() => say(position())} });
     const count = h('span', { id:'ve-count' });
@@ -171,17 +175,18 @@
     const ahead = iconButton('following','Next history','chevron-right',()=>cycle(1));
     const filters = species.map((label,i) => {
       const el = h('button',{id:'ve-q'+i,type:'button',style:'--species:'+T.colours[i],
-        on:{click:()=>{state.q = state.q === i-1 ? null : i-1; reload(); sayFilter();}}},h('i'),label,h('b'));
+        on:{click:()=>{ if (isOff(el)) return; state.q = state.q === i-1 ? null : i-1; reload(); sayFilter();}}},h('i'),label,h('b'));
       return el;
     });
     const all = button('all','All species',()=>{state.q=null;reload();sayFilter();});
     const context = h('input',{id:'ve-context',type:'checkbox',checked:true,on:{change:()=>{state.context=context.checked;redraw();}}});
     const settings = V.modes.map(mode => button(mode.toLowerCase(),mode,()=>{options.mode=mode;preferences();}));
     const quality = select('quality','Graphics quality',V.qualities.map(q=>[q,q]),options.quality,q=>{options.quality=q;preferences();});
-    const camera = ['Detail','Full grid'].map(label=>button(label==='Detail'?'detail':'full',label,()=>{state.focus=label;redraw();}));
+    const camera = ['Detail','Full grid'].map(label=>button(label==='Detail'?'detail':'full',label,()=>{ if (label==='Detail' && !state.current.detail) return; state.focus=label;redraw();}));
     const help = h('p',{id:'ve-help'});
     const tableBox = h('div',{ id:'ve-table-box', class:'ve-table-wrap', role:'region', tabindex:0, 'aria-label':'Recorded segments as a table', hidden:true });
     const tableButton = ui.button({ id:'ve-table', label:'Show as table', kind:'quiet', size:'small', onClick:() => showTable(tableBox.hidden) });
+    tableButton.setAttribute('aria-expanded','false'); tableButton.setAttribute('aria-controls','ve-table-box');
     const sceneTitle = h('h2',{text:b.scene.title});
     const reduced = h('span',{id:'ve-reduced',text:'Motion paused. Use the arrows or scrubber.'});
     const actions = row('actions',row('switch',settings),h('label',{for:quality.id},'Quality ',quality));
@@ -203,7 +208,7 @@
         row('readline',status,h('span',{id:'ve-source'})),controls),panel));
     const modal = ui.modal({id:'ve-replay',title:'Particle transport · '+b.scene.title,body:content,onClose:dispose});
     modal.el.addEventListener('keydown', ev => {
-      if (ev.altKey || ev.ctrlKey || ev.metaKey || /^(SELECT|INPUT)$/.test(ev.target.tagName)) return;
+      if (ev.altKey || ev.ctrlKey || ev.metaKey || /^(SELECT|INPUT)$/.test(ev.target.tagName) || tableBox.contains(ev.target)) return;
       if (ev.key==='ArrowRight' || ev.key==='ArrowLeft') seek(state.index+(ev.key==='ArrowLeft'?-1:1));
       else if (ev.key==='Home' || ev.key==='End') seek(ev.key==='Home'?1:state.data.length/5);
       else if (ev.code==='Space' && ev.target === stage) toggle();
@@ -226,8 +231,8 @@
         l = Math.min(l, s[i+1], s[i+3]); rt = Math.max(rt, s[i+1], s[i+3]);
         t = Math.min(t, s[i+2], s[i+4]); bt = Math.max(bt, s[i+2], s[i+4]);
       }
-      const kinds = species.map((n, i) => c[i] ? c[i] + ' ' + n.toLowerCase() : '').filter(Boolean).join(', ');
-      summary.textContent = 'History ' + r.id + ' has ' + int(s.length / 5) + ' segments (' + kinds + '), spanning ' +
+      const kinds = species.map((n, i) => c[i] ? plural(c[i], n.toLowerCase()) : '').filter(Boolean).join(', ');
+      summary.textContent = 'History ' + r.id + ' has ' + plural(s.length / 5, 'segment') + ' (' + kinds + '), spanning ' +
         BL.fmt.sig(rt - l, 3) + ' cm across and ' + BL.fmt.sig(bt - t, 3) + ' cm down, with ' + fieldWords + '.';
     }
     function position() {
@@ -246,13 +251,13 @@
           ...[1,2,3,4].map(k => h('td', { text:s[p + k].toFixed(4) }))));
       }
       tableBox.appendChild(h('table', { class:'ve-table' },
-        h('caption', { class:'sr', text:'History ' + state.current.id + ', recorded segments in order' }),
+        h('caption', { class:'sr', text:'History ' + state.current.id + ', ' + (state.q === null ? 'all species' : species[state.q + 1].toLowerCase() + ' only') + ', recorded segments in order' }),
         h('thead', {}, h('tr', {}, ['Segment','Species','Start x (cm)','Start y (cm)','End x (cm)','End y (cm)'].map(t => h('th', { scope:'col', text:t })))), body));
       if (n > rows) tableBox.appendChild(h('p', { class:'ve-table-note', text:'The first ' + rows + ' of ' + int(n) + ' segments are shown.' }));
     }
     function showTable(on) {
       tableBox.hidden = !on;
-      tableButton.setLabel(on ? 'Hide table' : 'Show as table'); tableButton.setPressed(on);
+      tableButton.setAttribute('aria-expanded', String(on));
       if (on) buildTable(); else BL.clear(tableBox);
       say(on ? 'The segment table is shown below the controls.' : 'The segment table is hidden.');
     }
@@ -275,7 +280,7 @@
       track.set(state.data);
       progress.max=String(state.index);
       for (let i=0;i<4;i++) {
-        filters[i].disabled=!r.counts[i];
+        setOff(filters[i],!r.counts[i]);
         filters[i].lastChild.textContent=int(r.counts[i]);
         filters[i].setAttribute('aria-pressed',String(state.q===i-1));
       }
@@ -304,7 +309,7 @@
       ratio=V.resolution(options.quality,window.devicePixelRatio || 1);
       quality.title='Render scale '+Math.round(ratio*100)+'% of CSS size. All recorded segments are retained.';
       settings.forEach((b,i)=>b.setPressed(options.mode===V.modes[i]));
-      camera[0].disabled=!detail; camera[0].setPressed(!!focus); camera[1].setPressed(!focus);
+      setOff(camera[0],!detail); camera[0].setPressed(!!focus); camera[1].setPressed(!focus);
       const others=state.context?records.filter(r=>r!==state.current).slice(0,24).map(r=>subset(r.samples,state.q)):[];
       backdrop(view,ratio,options.mode,others);
       const hints={
@@ -337,7 +342,7 @@
       if(status.textContent!==label) status.textContent=label;
       progress.value=String(n);
       count.textContent=int(n)+' / '+int(s.length/5);
-      previous.disabled=n===1; next.disabled=n===s.length/5;
+      setOff(previous,n===1); setOff(next,n===s.length/5);
       if(state.observeDraw) state.observeDraw(performance.now()-start);
     }
     function seek(i, quiet) {
@@ -351,7 +356,7 @@
       if (paused) frames.stop();
       const running=frames.playing;
       play.setLabel(running?'Pause':'Play'); play.setPressed(running);
-      play.disabled=paused || state.data.length===5;
+      setOff(play,paused || state.data.length===5);
       reduced.hidden=!paused;
       const icon=play.querySelector('svg');
       if(icon) play.replaceChild(ui.icon(running?'pause':'play',{size:16}),icon);
@@ -362,6 +367,8 @@
     }
     const offDone=b.on('done',sampling);
     function toggle() {
+      if (!frames.playing && ui.motionPaused()) { say('Play is off because reduced motion is on. Use the arrow keys or the scrubber.'); return; }
+      if (!frames.playing && state.data.length <= 5) { say('This history has one segment, so there is nothing to play.'); return; }
       if (frames.playing) frames.stop();
       else if (!ui.motionPaused() && state.data.length>5) {
         if (state.index===state.data.length/5) seek(1, true);
@@ -410,10 +417,13 @@
     const off=[];
     let modal=null, launch=null;
     function release() {
-      off.splice(0).forEach(f=>f());
-      if(modal) modal.close();
-      b.historyRecorder=null;
-      if(launch) launch.remove();
+      try {
+        off.splice(0).forEach(f=>f());
+        if(modal) modal.close();
+      } finally {
+        b.historyRecorder=null;
+        if(launch) launch.remove();
+      }
     }
     function open() {
       if (modal) return;

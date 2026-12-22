@@ -392,7 +392,7 @@
         tiles();
       }
       let releaseReplay = null;
-      cleanup = [() => { if (releaseReplay) releaseReplay(); offDone(); for (const f of offSteps) f(); for (const f of offT) f(); if (offSrc) offSrc(); if (offBuild) offBuild(); if (offInstr) offInstr(); bench.unmount(); }];
+      cleanup = [() => { try { if (releaseReplay) releaseReplay(); } catch (e) { console.warn('History replay did not release cleanly', e); } offDone(); for (const f of offSteps) f(); for (const f of offT) f(); if (offSrc) offSrc(); if (offBuild) offBuild(); if (offInstr) offInstr(); bench.unmount(); }];
       load(vkey);
       releaseReplay = BL.visual && BL.visual.benchReplay ? BL.visual.benchReplay(bench) : null;
       offSrc = BL.sourcePanel(bench, srcG.body); offBuild = BL.buildPanel(bench, buildG.body, shapeG.body);
