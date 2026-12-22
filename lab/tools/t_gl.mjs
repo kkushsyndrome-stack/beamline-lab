@@ -1217,7 +1217,8 @@ async function browserViewsCheck() {
       const node = v.nodes.find(n => n.kind === 'volume'), lo = node.mat.lo, hi = node.mat.hi, Mx = v.matrices(), inv = G.m4.inv(Mx.vp), eye = Mx.eye, W = v.w, H = v.h;
       const val = (x, y) => { const r = G.screenRay(inv, x, y, W, H); return G.march(vol, eye, r.d, { mode: 'mip', lo: lo, hi: hi, steps: 512 }).value; };
       const cand = [];
-      for (let y = 30; y < H - 30; y += 5) for (let x = 30; x < W - 30; x += 5) { const m = val(x, y); if (m < 0.1 || m > 0.9) continue; if ([[4, 0], [-4, 0], [0, 4], [0, -4]].every(d => Math.abs(val(x + d[0], y + d[1]) - m) < 0.012)) cand.push({ x: x, y: y, m: m }); }
+      // a 4 px grid (5 px until v4): the view is 14 px narrower beside the 248 px sidebar, and a 5 px grid then missed the third grey level
+      for (let y = 30; y < H - 30; y += 4) for (let x = 30; x < W - 30; x += 4) { const m = val(x, y); if (m < 0.1 || m > 0.9) continue; if ([[4, 0], [-4, 0], [0, 4], [0, -4]].every(d => Math.abs(val(x + d[0], y + d[1]) - m) < 0.012)) cand.push({ x: x, y: y, m: m }); }
       cand.sort((a, b) => a.m - b.m); const picks = []; for (const c of cand) if (!picks.length || c.m - picks[picks.length - 1].m > 0.03) picks.push(c);
       const op = []; for (let y = 30; y < H - 30; y += 5) for (let x = 30; x < W - 30; x += 5) { if (op.length) break; if (val(x, y) > 0.995 && [[4, 0], [-4, 0], [0, 4], [0, -4]].every(d => val(x + d[0], y + d[1]) > 0.995)) op.push({ x: x, y: y, m: 1 }); }
       const k = v.dpr; return { soft: soft, hu: hu[soft], lo: lo, hi: hi, mode: node.mat.mode, w: v.canvas.width, h: v.canvas.height, opaque: op.map(c => ({ css: [c.x, c.y], px: [Math.round(c.x * k), Math.round(c.y * k)] })), picks: picks.slice(0, 6).map(c => ({ m: c.m, css: [c.x, c.y], px: [Math.round(c.x * k), Math.round(c.y * k)] })) };

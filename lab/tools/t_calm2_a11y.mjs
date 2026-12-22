@@ -211,13 +211,16 @@ BL.views.focusp = { title: 'Focus P', enter(el, arg) { el.appendChild(h('h1', { 
 // ---- CSS: forced colours, more contrast, series colours
 {
   const css = pageSource().split('</style>')[0].replace(/\/\*[\s\S]*?\*\//g, '');
-  const at = css.indexOf('@media (forced-colors: active)'); ok(at > 0, 'there is an @media (forced-colors: active) block');
-  const fc = css.slice(at, css.indexOf('\n}\n', at));
+  // every forced-colours block of the sheet (v4: the token file has its own, for the tokens; the rules are in 82-touch.css)
+  const fcAt = [...css.matchAll(/@media \(forced-colors: active\)/g)].map(m => m.index); ok(fcAt.length > 0, 'there is an @media (forced-colors: active) block', fcAt.length + ' blocks');
+  const fc = fcAt.map(at => css.slice(at, css.indexOf('\n}\n', at))).join('\n');
   for (const [state, pat] of [['the focus ring in Highlight', /:focus-visible[^{]*\{[^}]*outline:[^;]*Highlight/], ['the switch', /\.ui-switch[^{]*\{[^}]*ButtonText/], ['the switch when on', /\.ui-switch:checked\s*\{[^}]*Highlight/], ['the slider fill', /\.ui-range::-webkit-slider-runnable-track\s*\{[^}]*Highlight/], ['the selected segment', /\.ui-seg\[role="group"\] button\[aria-pressed="true"\][^{]*\{[^}]*Highlight[^}]*HighlightText/],
     ['progress bars', /\.bar > i[^{]*\{[^}]*Highlight/], ['a bar’s border', /\.bar[^{]*\{[^}]*border:[^;]*CanvasText/], ['stars', /\.ui-stars \.on\s*\{[^}]*Highlight/], ['mission dots', /\.ms-dots i\.on\s*\{[^}]*Highlight/], ['tile states', /\.ui-tile\[data-state="bad"\]::before/], ['chip states', /\.chip\.warn/], ['the progress ring', /\.ui-ring-arc[^{]*\{[^}]*Highlight/]]) ok(pat.test(fc), 'forced colours keep ' + state + ' visible');
   ok(/@media \(prefers-contrast: more\)/.test(css), 'there is an @media (prefers-contrast: more) block');
   // the light series colours: --s2 and --s3 at least 3:1 on every light casework background; --s1 against --s4 still apart for colour-blind readers
-  const light = {}; for (const m of css.matchAll(/(:root)\s*\{([^{}]*)\}/g)) for (const d of m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)) light[d[1]] = d[2].trim().toLowerCase();
+  // v4 tokens: dark is the base :root block, the light theme is :root:where([data-theme="light"]) over it
+  const light = {}; for (const m of [/\n:root \{([^{}]*)\}/.exec('\n' + css), /:root:where\(\[data-theme="light"\]\) \{([^{}]*)\}/.exec(css)]) if (m) for (const d of m[1].matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)) light[d[1]] = d[2].trim().toLowerCase();
+  ok(/^#[0-9a-f]{6}$/.test(light['--s1'] || '') && /^#[0-9a-f]{6}$/.test(light['--bg'] || ''), 'the light tokens are read (the base block and the light block)', light['--s1'] + ' ' + light['--bg']);
   const lin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
   const rgb = hx => { const v = parseInt(hx.slice(1), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255].map(lin); };
   const lum = v => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];

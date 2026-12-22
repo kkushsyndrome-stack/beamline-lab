@@ -1,4 +1,4 @@
-/* ---------- touch screens: larger targets ---------- */
+/* ---------- the media that change the whole sheet: touch screens (larger targets), print, more contrast, forced colours ---------- */
 @media (pointer: coarse) {
   .btn.small, .seg button, .ui-chip, .ui-chips-more, .seg.small button, .tabs.sub button { min-height: 36px; }
   .ui-numbox { height: 36px; } .ui-help { width: 32px; height: 32px; }
@@ -8,5 +8,73 @@
   .ui-range { height: 36px; margin-block: -3px; }
   .side-link { padding-block: 9px; } .side-gh { min-height: 42px; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
 @media print { .side, .side-scrim, .top, .wb-rail, .wb-toolbar, .chart-tools { display: none !important; } .app { display: block !important; } .wb-body { grid-template-columns: 1fr !important; } body { background: #fff; } }
+/* phone widths and touch screens: every target at least 36 px (a tick box 24 px inside a 36 px label row); the hit area
+   of "Show more" and the set-up jump buttons grows without moving the layout */
+@media (max-width: 767.98px), (pointer: coarse) {
+  .btn.small { min-height: 36px; }
+  .btn.small.icon-only, .chart-tools .btn.icon-only { width: 36px; }
+  .wb-more, .lab-jump { position: relative; }
+  .wb-more::after { content: ""; position: absolute; inset: -6px -4px; }
+  .lab-jump { min-width: 36px; } .lab-jump::after { content: ""; position: absolute; inset: -6px 0; }
+  .check, .ui-toggle, .side-foot .ui-toggle { min-height: 36px; }
+  input[type="checkbox"]:not(.ui-switch), input[type="radio"] { width: 24px; height: 24px; }
+}
+/* more contrast asked for by the system: muted text and lines one step stronger (later than the theme blocks, so it wins) */
+@media (prefers-contrast: more) {
+  a { text-decoration: underline; }
+  .card, .ui-tile, .chart-table-wrap, .btn, .ui-seg { border-color: var(--line-ctl); }
+}
+/* the same when the setting asks for it (html data-contrast="more", written by the pre-paint script from the store) */
+:where(:root[data-contrast="more"]) a { text-decoration: underline; }
+:where(:root[data-contrast="more"]) :is(.card, .ui-tile, .chart-table-wrap, .btn, .ui-seg) { border-color: var(--line-ctl); }
+/* forced colours (Windows contrast themes): states that are only a colour get a system colour and a border, and the focus ring is Highlight */
+@media (forced-colors: active) {
+  :focus-visible, .ui-stage-canvas:focus-visible { outline: var(--focus-w) solid Highlight; }
+  .btn.primary, a.btn.primary { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+  .btn.primary:disabled { background: Canvas; border-color: GrayText; color: GrayText; }
+  .lamp i, .lab-run-status::before { forced-color-adjust: none; background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
+  .lamp.on i, .lab-run-strip[data-state] .lab-run-status::before { background: Highlight; border-color: Highlight; }
+  .lab-split::after { forced-color-adjust: none; background: CanvasText; } .lab-split:hover::after, .lab-split:focus-visible::after { background: Highlight; }
+  .ui-switch { forced-color-adjust: none; background: Canvas; border: 2px solid ButtonText; }
+  .ui-switch::after { background: ButtonText; box-shadow: none; }
+  .ui-switch:checked { background: Highlight; border-color: Highlight; }
+  .ui-switch:checked::after { background: HighlightText; }
+  .ui-switch:disabled { border-color: GrayText; opacity: 1; }
+  .ui-range { forced-color-adjust: none; }
+  .ui-range::-webkit-slider-runnable-track { background: linear-gradient(to right, Highlight 0 var(--fill, 50%), ButtonText var(--fill, 50%) 100%); }
+  .ui-range::-moz-range-track { background: ButtonText; } .ui-range::-moz-range-progress { background: Highlight; }
+  .ui-range::-webkit-slider-thumb { background: Canvas; border: 2px solid ButtonText; box-shadow: none; }
+  .ui-range::-moz-range-thumb { background: Canvas; border: 2px solid ButtonText; box-shadow: none; }
+  .ui-range:focus-visible::-webkit-slider-thumb, .ui-range:focus-visible::-moz-range-thumb { box-shadow: none; outline: var(--focus-w) solid Highlight; outline-offset: var(--focus-off); }
+  .ui-seg[role="group"] button[aria-pressed="true"], .side-link[aria-current="page"] { forced-color-adjust: none; background: Highlight; color: HighlightText; box-shadow: none; }
+  /* the inset ring of the current sidebar row would vanish into its Highlight fill: there it is HighlightText, set in by one more
+     ring width so a band of Highlight stays outside it and it never meets the page colour */
+  .side-link[aria-current="page"]:focus-visible { outline-color: HighlightText; outline-offset: calc(-2 * var(--focus-w)); }
+  /* a menu item shows its focus by an inset shadow, which forced colours drop: an inset ring instead */
+  .ui-menu-item:focus-visible { outline: var(--focus-w) solid Highlight; outline-offset: calc(-1 * var(--focus-w)); }
+  .tabs [aria-selected="true"], [role="tab"][aria-selected="true"] { text-decoration: underline; text-decoration-thickness: 2px; }
+  .bar, .ms-prog { border: 1px solid CanvasText; background: Canvas; }
+  .bar > i, .ms-prog > i { forced-color-adjust: none; background: Highlight; }
+  .ui-ring-track { stroke: GrayText; } .ui-ring-arc, .ui-ring.is-star .ui-ring-arc { stroke: Highlight; }
+  .ui-stars { forced-color-adjust: none; color: GrayText; } .ui-stars .on { color: Highlight; }
+  .ms-dots i { forced-color-adjust: none; background: Canvas; box-shadow: none; border: 1px solid CanvasText; }
+  .ms-dots i.on { background: Highlight; border-color: Highlight; }
+  .ui-tile[data-state]::before { forced-color-adjust: none; background: CanvasText; }
+  .ui-tile[data-state="good"]::before { background: Highlight; }
+  .ui-tile[data-state="warn"]::before { background: CanvasText; width: 3px; }
+  .ui-tile[data-state="bad"]::before { background: LinkText; width: 5px; }
+  .chip.good, .chip.warn, .chip.bad { border: 1px solid CanvasText; }
+  .chip.warn { border-style: dashed; } .chip.bad { border-width: 2px; border-style: double; }
+  .chart-table thead th { background: Canvas; }
+  /* a chosen option of any segmented control (radio or toggle button), toggled button, chip, palette swatch or palette row: Highlight */
+  .seg button[aria-pressed="true"], .seg button[aria-checked="true"], .btn[aria-pressed="true"], .flow button[aria-pressed="true"], .palette button[aria-pressed="true"],
+  .ui-chip[aria-current="true"], .cmdk-opt[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  .ui-chip[aria-current="true"]::before { background: HighlightText; }
+  .cmdk-opt[aria-selected="true"] * { color: HighlightText; }
+  .cmdk-opt[aria-selected="true"] mark { background: Mark; color: MarkText; }
+  .ui-menu-item[aria-current="true"]::before { forced-color-adjust: none; background: Highlight; }
+  .ui-menu-item[aria-current="true"] { text-decoration: underline; }
+  .cmdk-keys kbd { border-color: CanvasText; }
+}

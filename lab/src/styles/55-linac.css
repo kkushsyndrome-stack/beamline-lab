@@ -10,5 +10,5 @@
 .flow { display: flex; flex-wrap: wrap; gap: 6px; }
 .flow button { border: 1px solid var(--line-2); background: var(--surface); border-radius: 999px; padding: 4px 11px; font-family: var(--font-d); font-weight: 600; font-size: var(--t-s); letter-spacing: .03em; color: var(--ink-2); cursor: pointer; }
 .flow button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-figure { margin: 0; } figcaption { color: var(--ink-2); font-size: var(--t-s); margin-top: 8px; max-width: 80ch; }
+figure { margin: 0; } figcaption { color: var(--ink-2); font-size: var(--t-s); margin-top: 8px; max-width: 72ch; }
 

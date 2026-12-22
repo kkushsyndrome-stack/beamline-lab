@@ -1,0 +1,7 @@
+/* ---------- toasts (BL.toast): a short note at the foot of the window; a mission's toast carries its stars and a link.
+   #toasts is not a live region (one #announcer speaks for the page). The entrance is in 94-motion.css. */
+#toasts { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 80; pointer-events: none; }
+.toast { background: var(--ink); color: var(--bg); padding: 9px 15px; border-radius: var(--r-s); font-size: var(--t-m); box-shadow: var(--e2); max-width: min(560px, 90vw); }
+.toast.ms-toast { display: flex; align-items: center; gap: 10px; pointer-events: auto; }
+.ms-toast .ui-stars, .ms-toast .ui-stars .on { color: var(--bg); } .ms-toast .ui-stars :not(.on) { opacity: .45; }
+.ms-toast a { color: var(--bg); font-weight: 600; text-decoration: underline; white-space: nowrap; }

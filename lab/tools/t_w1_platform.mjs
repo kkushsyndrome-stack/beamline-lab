@@ -399,13 +399,16 @@ await scenario('a11y');
 await scenario('headings');
 {
   const page = pageSource(), css = (page.split('</style>')[0] || '').replace(/\/\*[\s\S]*?\*\//g, '');
-  // the tokens the page ships: light = every :root block in order; dark = light plus the dark blocks (by attribute, and by the system setting)
-  const light = {}, dark = {}, auto = {};
-  for (const m of css.matchAll(/(:root(?:\[data-theme="?dark"?\]|:not\(\[data-theme="?light"?\]\)|\[data-theme="?light"?\])?)\s*\{([^{}]*)\}/g)) {
-    const v = {}; for (const d of m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)) v[d[1]] = d[2].trim().toLowerCase();
-    if (m[1] === ':root') Object.assign(light, v); else if (/dark/.test(m[1])) Object.assign(dark, v); else if (/:not/.test(m[1])) Object.assign(auto, v);
-  }
-  const T = { light, dark: Object.assign({}, light, dark), auto: Object.assign({}, light, auto) };
+  // the tokens the page ships (SPEC section 2): dark = the first :root block (the base); light = the base plus the light block by
+  // attribute (:root:where([data-theme="light"])); auto = the base plus the light block of the system setting; var() resolved
+  const base = {}, lightAttr = {}, lightSys = {};
+  const vars = t => { const v = {}; for (const d of t.matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)) v[d[1]] = d[2].trim().toLowerCase(); return v; };
+  { const m = /\n:root \{([^{}]*)\}/.exec('\n' + css); if (m) Object.assign(base, vars(m[1])); }
+  { const m = /:root:where\(\[data-theme="light"\]\) \{([^{}]*)\}/.exec(css); if (m) Object.assign(lightAttr, vars(m[1])); }
+  { const m = /@media \(prefers-color-scheme: light\) \{\s*:root:where\(:not\(\[data-theme="dark"\]\)\) \{([^{}]*)\}/.exec(css); if (m) Object.assign(lightSys, vars(m[1])); }
+  const resolve = t => { const o = {}; const get = (k, d = 0) => { const v = t[k], r = /^var\((--[\w-]+)\)$/.exec(v || ''); return r && d < 8 ? get(r[1], d + 1) : v; }; for (const k of Object.keys(t)) o[k] = get(k); return o; };
+  const T = { dark: resolve(base), light: resolve(Object.assign({}, base, lightAttr)), auto: resolve(Object.assign({}, base, lightSys)) };
+  check('the token block has a dark base and a light theme by attribute and by the system setting', Object.keys(base).length > 80 && Object.keys(lightAttr).length > 20 && Object.keys(lightSys).length > 20, Object.keys(base).length + ', ' + Object.keys(lightAttr).length + ', ' + Object.keys(lightSys).length + ' tokens');
   const hex = s => { s = String(s).replace('#', ''); return [0, 2, 4].map(i => parseInt(s.slice(i, i + 2), 16) / 255); };
   const lin = c => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
   const lum = s => { const [r, g, b] = hex(s).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -421,7 +424,7 @@ await scenario('headings');
     check(th + ': --focus and --accent-2 in the accent’s hue (within 6 degrees)', dh('--focus') <= 6 && dh('--accent-2') <= 6, 'focus ' + dh('--focus').toFixed(1) + ', hover ' + dh('--accent-2').toFixed(1) + ' degrees');
     check(th + ': text on the primary button’s hover at least 4.5:1', cr(t['--on-accent'], t['--accent-2']) >= 4.5, cr(t['--on-accent'], t['--accent-2']).toFixed(2) + ':1');
   }
-  check('the dark tokens by attribute and by the system setting agree', Object.keys(T.dark).every(k => T.dark[k] === T.auto[k]));
+  check('the light tokens by attribute and by the system setting agree', Object.keys(T.light).every(k => T.light[k] === T.auto[k]));
   // DESIGN.md, section 2: every colour it documents is the colour the page ships
   const design = read('DESIGN.md'), wrong = []; let n = 0;
   for (const line of design.split('\n').filter(l => /^\| `--/.test(l))) {
@@ -431,7 +434,8 @@ await scenario('headings');
   }
   check('DESIGN.md documents the colours the page ships', n >= 24 && wrong.length === 0, n + ' values compared' + (wrong.length ? '; differ: ' + wrong.join(', ') : ''));
   const rule = sel => { const i = css.indexOf('\n' + sel + ' {'); return i < 0 ? '' : css.slice(i, css.indexOf('}', i)); };
-  check('the slider focus is a solid 2 px ring of --focus with a 2 px gap', /box-shadow:\s*0 0 0 2px var\(--surface\),\s*0 0 0 4px var\(--focus\)/.test(rule('.ui-range:focus-visible::-webkit-slider-thumb')) && /0 0 0 4px var\(--focus\)/.test(rule('.ui-range:focus-visible::-moz-range-thumb')));
+  const ring = /box-shadow:\s*0 0 0 var\(--focus-off\) var\(--surface\),\s*0 0 0 calc\(var\(--focus-off\) \+ var\(--focus-w\)\) var\(--focus\)/;
+  check('the slider focus is a solid ring of --focus, --focus-w wide with a --focus-off gap (' + T.dark['--focus-w'] + ', ' + T.dark['--focus-off'] + ')', ring.test(rule('.ui-range:focus-visible::-webkit-slider-thumb')) && ring.test(rule('.ui-range:focus-visible::-moz-range-thumb')) && /^\d+px$/.test(T.dark['--focus-w'] || '') && /^\d+px$/.test(T.dark['--focus-off'] || ''));
   check('inputs, selects, number boxes, segmented controls and switches use --line-ctl', ['.input, select.input', '.input-unit span', '.ui-numbox', '.seg', '.ui-switch'].every(s => /var\(--line-ctl\)/.test(rule(s))));
   const phone = (css.match(/@media \(max-width: 767\.98px\), \(pointer: coarse\) \{([\s\S]*?)\n\}/) || [])[1] || '';
   check('below 768 px and on touch screens: small and icon buttons, label rows 36 px; tick boxes 24 px', /\.btn\.small \{ min-height: 36px; \}/.test(phone) && /\.btn\.small\.icon-only[^{]*\{ width: 36px; \}/.test(phone) && /\.check, \.ui-toggle[^{]*\{ min-height: 36px; \}/.test(phone) && /width: 24px; height: 24px/.test(phone) && /\.wb-more::after/.test(phone) && /\.lab-jump::after/.test(phone));

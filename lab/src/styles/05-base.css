@@ -2,16 +2,18 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 html { scroll-padding-top: calc(var(--top-h) + 12px); }
-body { background: var(--bg); color: var(--ink); font-family: var(--font-b); font-size: var(--t-m); line-height: 1.5; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-b); font-size: var(--t-m); line-height: var(--lh); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface); }
-h1, h2, h3, h4 { font-family: var(--font-d); font-weight: 600; letter-spacing: .005em; line-height: 1.15; margin: 0; text-wrap: balance; }
+h1, h2, h3, h4 { font-family: var(--font-d); font-weight: 600; letter-spacing: .005em; line-height: var(--lh-head); margin: 0; text-wrap: balance; }
 h1 { font-size: calc(34px * var(--ts)); } h2 { font-size: var(--t-2xl); } h3 { font-size: calc(18px * var(--ts)); } h4 { font-size: calc(15px * var(--ts)); }
 p { margin: 0; } ul, ol { margin: 0; padding-left: 1.2em; }
 a { color: var(--accent); text-underline-offset: 2px; }
 a:hover { color: var(--accent-2); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+/* the focus ring (SPEC section 2): its width, gap and colour are tokens; on the stage .screen gives --focus the stage colour */
+:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-off); border-radius: var(--r-xs); }
+::placeholder { color: var(--ink-3); opacity: 1; }
 ::selection { background: var(--tint); color: var(--ink); }
 sub, sup { font-size: max(var(--t-xs), .75em); line-height: 0; }
 kbd { font-family: var(--font-m); font-size: var(--t-xs); padding: 1px 5px; border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: var(--r-xs); background: var(--surface); color: var(--ink-2); }
@@ -19,9 +21,13 @@ kbd { font-family: var(--font-m); font-size: var(--t-xs); padding: 1px 5px; bord
 .legend { font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); }
 .muted { color: var(--ink-2); } .dim { color: var(--ink-3); } .small { font-size: var(--t-s); }
 .prose { max-width: 68ch; } .prose p + p, .prose p + ul, .prose ul + p, .prose p + ol, .prose ol + p { margin-top: .7em; } .prose li + li { margin-top: .25em; }
+/* the measure of running text (L10): a paragraph, list item, definition or caption is at most 72 characters wide */
+:where(p, li, dd, figcaption) { max-width: 72ch; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 [hidden] { display: none !important; }
 /* reflow (WCAG 1.4.10): a long web address or code word in running text breaks instead of widening the page (not inside a table, which scrolls) */
 :where(#view) :where(p, li, dd, dt, figcaption, blockquote):not(:where(td, th) *) { overflow-wrap: anywhere; }
 .ui-icon { flex: none; display: inline-block; vertical-align: -3px; }
 
+/* the page heading takes the focus on a page change (tabindex -1): a ring only when the browser would show one */
+#view h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }

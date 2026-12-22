@@ -6,13 +6,13 @@ dialog.cmdk-dialog .ui-modal-body { padding: 0; }
 .cmdk-search { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--line); color: var(--ink-3); }
 .cmdk-input { flex: 1; min-width: 0; height: 52px; border: 0; background: transparent; font-size: var(--t-l); color: var(--ink); outline: none; }
 .cmdk-list { list-style: none; margin: 0; padding: 6px; overflow: auto; }
-.cmdk-opt { display: grid; grid-template-columns: 92px minmax(0, 1fr) minmax(0, max-content); align-items: baseline; gap: 10px; padding: 8px 10px; border-radius: var(--r-s); cursor: pointer; line-height: 1.35; }
+.cmdk-opt { display: grid; grid-template-columns: 92px minmax(0, 1fr) minmax(0, max-content); align-items: baseline; gap: 10px; padding: 8px 10px; border-radius: var(--r-s); cursor: pointer; line-height: var(--lh); }
 .cmdk-opt[aria-selected="true"] { background: var(--tint); box-shadow: inset 3px 0 0 var(--accent); }
 .cmdk-kind { font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
 .cmdk-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .cmdk-title { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
 .cmdk-sub { font-size: var(--t-s); color: var(--ink-3); max-width: 200px; text-align: right; overflow-wrap: anywhere; }
-.cmdk-snip { font-size: var(--t-s); color: var(--ink-2); line-height: 1.45; overflow-wrap: anywhere; }
+.cmdk-snip { font-size: var(--t-s); color: var(--ink-2); line-height: var(--lh); overflow-wrap: anywhere; }
 .cmdk-snip mark { background: var(--tint); color: var(--ink); border-radius: 2px; padding: 0 1px; }
 .cmdk-opt.is-search .cmdk-title { color: var(--accent); }
 .cmdk-sep { height: 0; margin: 4px 8px; border-top: 1px solid var(--line); list-style: none; }

@@ -1,54 +1,96 @@
-/* Beamline Lab: a calm scientific instrument. Light or dark casework around one dark stage where the physics happens.
-   Tokens first; every rule below uses them. The design rules and the component catalogue are in DESIGN.md. */
+/* Beamline Lab 4 tokens. Dark is the base; the order of the blocks is the cascade. */
 :root {
-  --bg: #f2f4f3; --surface: #fbfcfb; --surface-2: #f5f7f6; --well: #e9edeb; --ink: #101817; --ink-2: #44504e; --ink-3: #5f6b69;
-  --line: #dde3e1; --line-2: #c3ccc9; --accent: #0a6266; --accent-2: #084b4f; --on-accent: #ffffff; --tint: #dcefef; --focus: #0b7177;
-  --line-ctl: #768481;   /* the edge of a form control: 3:1 or more on every casework background (WCAG 1.4.11) */
-  --good: #0a6b23; --good-bg: #dcf1e1; --warn: #7a5200; --warn-bg: #fbefcc; --bad: #a8261f; --bad-bg: #f9e0dd; --star: #a87200;
-  --s1: #2a78d6; --s2: #d2501c; --s3: #12875a; --s4: #b5429f; --grid: #e4e9e7; --axis: #b0bbb8; --overlay: rgba(10, 16, 17, .46);
-  /* the stage: dark in both themes */
+  --bg: #0b1114; --surface: #10181c; --surface-2: #162127; --well: #080d10; --raised: #1b282e;
+  --ink: #e9f0ef; --ink-2: #b5c2c0; --ink-3: #8f9d9b;
+  --line: #1f2b30; --line-2: #2c3a40; --line-ctl: #667c82;
+  --hc-ink-2: #e9f0ef; --hc-ink-3: #b5c2c0; --hc-line: #2c3a40; --hc-line-2: #667c82;
+  --accent: #83d6ba; --accent-2: #a6e6cf; --on-accent: #052019; --tint: #15302a; --focus-c: #9be3c9; --focus: var(--focus-c);
+  --good: #56d477; --good-bg: #10301a; --warn: #f2bd4b; --warn-bg: #33270a; --bad: #f4887c; --bad-bg: #3a1613; --star: #f2bd4b;
+  --live-ink: #f2b759;
+  --path: var(--accent); --path-rest: var(--line-ctl); --here: var(--tint);
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c858b4; --grid: #1a2529; --axis: #667c82; --overlay: rgba(2,5,6,.66);
+  /* the stage, dark in both themes: 3.0.2 values */
   --screen: #0b1018; --screen-2: #111824; --screen-3: #18212f; --screen-ink: #e3eaf4; --screen-dim: #97a5bb; --screen-line: #243046; --screen-grid: #172131;
   --ss1: #3987e5; --ss2: #d95926; --ss3: #199e70; --ss4: #c858b4;
   --lamp: #f2b759; --lamp-off: #3a4254; --laser: #ff4d5e; --lightfield: #ffe7a3; --water: #2f78c4;
+  /* new on the stage */
+  --screen-ctl: #6b7fa3; --screen-accent: #83d6ba; --screen-accent-2: #a6e6cf; --screen-on-accent: #052019; --screen-tint: #17332d;
+  --screen-focus: #9be3c9; --screen-datum: #ffffff; --screen-good: #56d477; --screen-warn: #f2bd4b; --screen-bad: #f4887c;
   --font-d: "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif;
   --font-b: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-m: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
-  /* text scale: every HTML text size is a type token or calc(Npx * var(--ts)); 1 by default, set by html[data-text] below */
   --ts: 1;
   --t-xs: calc(12px * var(--ts)); --t-s: calc(13px * var(--ts)); --t-m: calc(14px * var(--ts)); --t-l: calc(16px * var(--ts));
-  --t-xl: calc(19px * var(--ts)); --t-2xl: calc(24px * var(--ts)); --t-3xl: calc(30px * var(--ts));
-  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
-  --r-xs: 3px; --r-s: 6px; --r: 10px; --r-l: 14px;
-  /* the shell: sidebar width, top bar height (measured and updated by ui.js), page gutter */
-  --side-w: 252px; --top-h: 53px; --gutter: 16px;
-  --e1: 0 1px 2px rgba(15, 23, 22, .04);
-  --e2: 0 2px 6px rgba(15, 23, 22, .08), 0 12px 32px rgba(15, 23, 22, .12);
-  --e3: 0 4px 12px rgba(15, 23, 22, .12), 0 24px 64px rgba(15, 23, 22, .22);
+  --t-read: calc(17px * var(--ts)); --t-xl: calc(20px * var(--ts)); --t-2xl: calc(26px * var(--ts)); --t-3xl: calc(34px * var(--ts));
+  --t-4xl: calc(44px * var(--ts)); --t-num: calc(28px * var(--ts));
+  --w-body: 400; --w-num: 500; --w-head: 600;
+  --lh: 1.5; --lh-read: 1.65; --lh-head: 1.15; --ls: 0em; --ls-head: -.03em; --ls-cap: .08em; --ws: 0em; --para: .7em;
+  --num: tabular-nums;
+  --sp-0: 2px; --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px;
+  --r-xs: 2px; --r-s: 4px; --r: 6px; --r-l: 10px;
+  --row: 36px; --hit: 36px; --focus-w: 3px; --focus-off: 2px;
+  --side-w: 248px; --rail-w: calc(64px * max(1, var(--ts))); --top-h: 48px; --tab-h: 0px; --sheet-h: 0px; --gutter: 16px;
+  --dock-w: 296px; --read-w: 400px; --tb-h: 44px; --status-h: 28px; --strip-h: 96px; --wb-chrome: 204px;
+  --e0: 0 0 0 1px var(--line);
+  --e1: 0 1px 2px rgba(0,0,0,.3);
+  --e2: 0 2px 8px rgba(0,0,0,.5), 0 12px 32px rgba(0,0,0,.4);
+  --e3: 0 4px 16px rgba(0,0,0,.55), 0 24px 64px rgba(0,0,0,.55);
+  --bezel: inset 0 0 0 1px var(--screen-line), inset 0 1px 0 rgba(255,255,255,.04);
+  --seat: 0 0 0 1px var(--line);
   --shadow: var(--e1);
-  --t-fast: 120ms; --t-mid: 180ms; --ease: cubic-bezier(.2, .8, .2, 1);
-}
-/* the text size setting: html[data-text] scales every HTML text size (canvas text is separate) */
-html[data-text="110"] { --ts: 1.1; } html[data-text="125"] { --ts: 1.25; } html[data-text="150"] { --ts: 1.5; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0a1011; --surface: #121a1b; --surface-2: #162021; --well: #0d1415; --ink: #e9f0ef; --ink-2: #b4c1bf; --ink-3: #8d9b99;
-    --line: #243031; --line-2: #364446; --accent: #5cc5c7; --accent-2: #8adbdc; --on-accent: #042022; --tint: #113235; --focus: #7fd9db;
-    --line-ctl: #677a7f;
-    --good: #56d477; --good-bg: #10301a; --warn: #f2bd4b; --warn-bg: #33270a; --bad: #f4887c; --bad-bg: #3a1613; --star: #f2bd4b;
-    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c858b4; --grid: #1e2829; --axis: #3d4b4d; --overlay: rgba(0, 0, 0, .62);
-    --e1: 0 1px 2px rgba(0, 0, 0, .3); --e2: 0 2px 8px rgba(0, 0, 0, .5), 0 12px 32px rgba(0, 0, 0, .4); --e3: 0 4px 16px rgba(0, 0, 0, .55), 0 24px 64px rgba(0, 0, 0, .55);
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #0a1011; --surface: #121a1b; --surface-2: #162021; --well: #0d1415; --ink: #e9f0ef; --ink-2: #b4c1bf; --ink-3: #8d9b99;
-  --line: #243031; --line-2: #364446; --accent: #5cc5c7; --accent-2: #8adbdc; --on-accent: #042022; --tint: #113235; --focus: #7fd9db;
-  --line-ctl: #677a7f;
-  --good: #56d477; --good-bg: #10301a; --warn: #f2bd4b; --warn-bg: #33270a; --bad: #f4887c; --bad-bg: #3a1613; --star: #f2bd4b;
-  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c858b4; --grid: #1e2829; --axis: #3d4b4d; --overlay: rgba(0, 0, 0, .62);
-  --e1: 0 1px 2px rgba(0, 0, 0, .3); --e2: 0 2px 8px rgba(0, 0, 0, .5), 0 12px 32px rgba(0, 0, 0, .4); --e3: 0 4px 16px rgba(0, 0, 0, .55), 0 24px 64px rgba(0, 0, 0, .55);
+  --z-stage: 1; --z-sticky: 10; --z-bar: 20; --z-pop: 40; --z-full: 60; --z-sheet: 62; --z-scrim: 65; --z-drawer: 70;
+  --z-menu: 76; --z-toast: 80; --z-tour: 85; --z-fx: 90; --z-skip: 300;
+  --t-press: 80ms; --t-fast: 120ms; --t-exit: 140ms; --t-mid: 180ms; --t-enter: 220ms; --t-slow: 280ms;
+  --t-draw: 600ms; --t-long: 900ms; --t-loop: 1400ms;
+  --ease: cubic-bezier(.2,.8,.2,1); --ease-out: cubic-bezier(.16,1,.3,1);
   color-scheme: dark;
 }
-:root[data-theme="light"] { color-scheme: light; }
+@media (prefers-color-scheme: light) {
+  :root:where(:not([data-theme="dark"])) {
+    --bg: #f3f5f4; --surface: #fbfcfb; --surface-2: #ebefed; --well: #e5e9e7; --raised: #ffffff;
+    --ink: #0e1615; --ink-2: #3f4b49; --ink-3: #586462;
+    --line: #dce1df; --line-2: #c2cac7; --line-ctl: #6e7c79;
+    --hc-ink-2: #0e1615; --hc-ink-3: #3f4b49; --hc-line: #c2cac7; --hc-line-2: #6e7c79;
+    --accent: #066351; --accent-2: #044a3c; --on-accent: #ffffff; --tint: #d8ece5; --focus-c: #076f5b;
+    --good: #0a6b23; --good-bg: #dcf1e1; --warn: #7a5200; --warn-bg: #fbefcc; --bad: #a8261f; --bad-bg: #f9e0dd; --star: #a87200;
+    --live-ink: #7d4f00;
+    --s1: #2a78d6; --s2: #d2501c; --s3: #12875a; --s4: #b5429f; --grid: #e4e9e7; --axis: #6e7c79; --overlay: rgba(10,16,17,.46);
+    --e1: 0 1px 2px rgba(15,23,22,.05);
+    --e2: 0 2px 6px rgba(15,23,22,.08), 0 12px 32px rgba(15,23,22,.12);
+    --e3: 0 4px 12px rgba(15,23,22,.12), 0 24px 64px rgba(15,23,22,.22);
+    --seat: 0 0 0 1px #0b1018, 0 10px 28px rgba(15,23,22,.18);
+    color-scheme: light;
+  }
+}
+:root:where([data-theme="light"]) {
+  --bg: #f3f5f4; --surface: #fbfcfb; --surface-2: #ebefed; --well: #e5e9e7; --raised: #ffffff;
+  --ink: #0e1615; --ink-2: #3f4b49; --ink-3: #586462;
+  --line: #dce1df; --line-2: #c2cac7; --line-ctl: #6e7c79;
+  --hc-ink-2: #0e1615; --hc-ink-3: #3f4b49; --hc-line: #c2cac7; --hc-line-2: #6e7c79;
+  --accent: #066351; --accent-2: #044a3c; --on-accent: #ffffff; --tint: #d8ece5; --focus-c: #076f5b;
+  --good: #0a6b23; --good-bg: #dcf1e1; --warn: #7a5200; --warn-bg: #fbefcc; --bad: #a8261f; --bad-bg: #f9e0dd; --star: #a87200;
+  --live-ink: #7d4f00;
+  --s1: #2a78d6; --s2: #d2501c; --s3: #12875a; --s4: #b5429f; --grid: #e4e9e7; --axis: #6e7c79; --overlay: rgba(10,16,17,.46);
+  --e1: 0 1px 2px rgba(15,23,22,.05);
+  --e2: 0 2px 6px rgba(15,23,22,.08), 0 12px 32px rgba(15,23,22,.12);
+  --e3: 0 4px 12px rgba(15,23,22,.12), 0 24px 64px rgba(15,23,22,.22);
+  --seat: 0 0 0 1px #0b1018, 0 10px 28px rgba(15,23,22,.18);
+  color-scheme: light;
+}
+html[data-text="110"] { --ts: 1.1; } html[data-text="125"] { --ts: 1.25; } html[data-text="150"] { --ts: 1.5; }
+html[data-space="roomy"] { --lh: 1.7; --lh-read: 1.8; --ls: .03em; --ws: .12em; --para: 1.2em; }
+html[data-size="large"] { --row: 44px; --hit: 44px; }
+@media (pointer: fine) { html[data-size="compact"] { --row: 32px; --hit: 32px; } }
+:root:where([data-contrast="more"]) { --ink-2: var(--hc-ink-2); --ink-3: var(--hc-ink-3); --line: var(--hc-line); --line-2: var(--hc-line-2); --screen-dim: var(--screen-ink); --focus-w: 4px; }
+@media (prefers-contrast: more) { :root { --ink-2: var(--hc-ink-2); --ink-3: var(--hc-ink-3); --line: var(--hc-line); --line-2: var(--hc-line-2); --screen-dim: var(--screen-ink); --focus-w: 4px; } }
+:root:where([data-motion="reduce"]) { --t-press: 0ms; --t-fast: 0ms; --t-exit: 0ms; --t-mid: 0ms; --t-enter: 0ms; --t-slow: 0ms; --t-draw: 0ms; --t-long: 0ms; --t-loop: 0ms; }
+@media (prefers-reduced-motion: reduce) { :root { --t-press: 0ms; --t-fast: 0ms; --t-exit: 0ms; --t-mid: 0ms; --t-enter: 0ms; --t-slow: 0ms; --t-draw: 0ms; --t-long: 0ms; --t-loop: 0ms; } }
 @media (min-width: 1024px) { :root { --gutter: 24px; } }
-
+@media (min-width: 1680px) { :root { --gutter: 32px; } }
+/* last, so it wins in both themes */
+@media (forced-colors: active) {
+  :root { --accent: Highlight; --accent-2: Highlight; --on-accent: HighlightText; --focus-c: Highlight; --tint: Canvas; --here: Canvas;
+    --line: CanvasText; --line-2: CanvasText; --line-ctl: CanvasText; --path: Highlight; --path-rest: CanvasText; --star: CanvasText;
+    --screen-ctl: CanvasText; --screen-accent: Highlight; --screen-accent-2: Highlight; --screen-on-accent: HighlightText;
+    --screen-tint: Canvas; --screen-focus: Highlight; --screen-datum: CanvasText; --screen-line: CanvasText; }
+}

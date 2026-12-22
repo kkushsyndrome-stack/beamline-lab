@@ -1,5 +1,5 @@
 /* ---------- the stage (a dark screen in both themes) ---------- */
-.screen { background: var(--screen); color: var(--screen-ink); border-radius: var(--r); border: 1px solid var(--screen-line); overflow: hidden; min-width: 0; box-shadow: var(--e1); }
+.screen { --focus: var(--screen-focus); background: var(--screen); color: var(--screen-ink); border-radius: var(--r); border: 1px solid var(--screen-line); overflow: hidden; min-width: 0; box-shadow: var(--e1); }
 .screen-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 8px 12px; background: var(--screen-2); border-bottom: 1px solid var(--screen-line); font-family: var(--font-m); font-size: calc(12.5px * var(--ts)); color: var(--screen-dim); }
 .screen-bar b { color: var(--screen-ink); font-weight: 500; }
 .lamp { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-d); font-weight: 700; font-size: var(--t-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--screen-dim); }
@@ -20,12 +20,13 @@ canvas.stage { display: block; width: 100%; height: auto; touch-action: none; cu
 .screen .seg { background: var(--screen-3); border-color: #2e3a50; }
 .screen .seg button { color: var(--screen-dim); }
 .screen .seg button[aria-checked="true"], .screen .seg button[aria-pressed="true"] { background: #2b3a55; color: #fff; box-shadow: inset 0 0 0 1.5px var(--lamp); }
-.screen :focus-visible { outline-color: var(--lamp); }
+/* a casework layer inside the stage (a menu, pop-over or sheet the kit puts there): casework colours and the casework ring */
+.casework { --focus: var(--focus-c); background: var(--raised); color: var(--ink); }
 .swatch { width: 14px; height: 14px; border-radius: 3px; flex: none; border: 1px solid rgba(128, 140, 150, .45); }
 .palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; }
 .palette button { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; align-items: center; text-align: left; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); cursor: pointer; min-width: 0; }
 .palette button:hover { border-color: var(--line-2); background: var(--surface-2); }
-.palette button small { grid-column: 2; color: var(--ink-3); font-family: var(--font-m); font-size: var(--t-xs); line-height: 1.3; overflow-wrap: anywhere; }
-.palette button span.nm { font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+.palette button small { grid-column: 2; color: var(--ink-3); font-family: var(--font-m); font-size: var(--t-xs); line-height: var(--lh); overflow-wrap: anywhere; }
+.palette button span.nm { font-weight: 500; line-height: var(--lh); overflow-wrap: anywhere; }
 .palette button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--tint); }
 

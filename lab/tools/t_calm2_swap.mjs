@@ -150,8 +150,11 @@ install('ok');
   const css = (await import('./files.mjs')).pageSource().replace(/\/\*[\s\S]*?\*\//g, '');
   const names = [...css.matchAll(/([^{}]+)\{[^{}]*view-transition-name:\s*([\w-]+)/g)].map(m => m[1].trim() + ' => ' + m[2]);
   ok(names.length === 1 && /#view/.test(names[0]), 'one element is named: #view (the stage and its canvas are not)', names.join(' | '));
-  const g = /::view-transition-group\(page\)\s*\{[^}]*animation-duration:\s*(\d+)ms/.exec(css);
-  ok(g && +g[1] >= 150 && +g[1] <= 220, 'the group animates for 150 to 220 ms', g && g[1]);
+  // v4: the duration is a motion token (00-tokens.css), read from the base :root block
+  const root = (/\n:root \{([^{}]*)\}/.exec('\n' + css) || [])[1] || '';
+  const ms = v => { const t = /^var\((--[\w-]+)\)$/.exec(v); if (t) { const d = new RegExp('(^|[;\\s])' + t[1] + ':\\s*([^;]+);').exec(root); return d ? ms(d[2].trim()) : NaN; } const m = /^(\d+)ms$/.exec(v); return m ? +m[1] : NaN; };
+  const g = /::view-transition-group\(page\)\s*\{[^}]*animation-duration:\s*([^;}]+?)\s*[;}]/.exec(css), gms = g ? ms(g[1].replace(/\s*!important$/, '')) : NaN;
+  ok(gms >= 150 && gms <= 220, 'the group animates for 150 to 220 ms', g && g[1] + ' = ' + gms + ' ms');
   ok(/@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*::view-transition-group\(\*\)[^}]*animation: none/.test(css), 'the view transition is off under prefers-reduced-motion');
 }
 

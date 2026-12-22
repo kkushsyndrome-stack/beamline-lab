@@ -1,0 +1,75 @@
+/* Motion: every keyframe and every timed transition of the style sheet, and only here (tools/t_v4_cascade.mjs checks it).
+   Each duration is a motion token of 00-tokens.css (--t-press to --t-loop), so "reduce motion" (the setting or the system) makes
+   them all instant. Rules are in the order of the files they came from, so a later one still wins at equal weight. */
+/* shell (each heading names the file the rules came from) */
+.side-gh { transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.side-chev { transition: transform var(--t-mid) var(--ease); }
+.side-link { transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+@media (max-width: 1023.98px) { .drawer-anim .side { transition: transform var(--t-mid) var(--ease), visibility 0s linear var(--t-mid); } }
+@media (max-width: 1023.98px) { .drawer-anim .side.is-open { transition: transform var(--t-mid) var(--ease); } }
+.top-btn { transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.top-search { transition: border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+/* controls */
+.btn { transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+.seg button { transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.input, select.input { transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+.tabs button, .tabs a { transition: color var(--t-fast) var(--ease); }
+.tabs button::after, .tabs a::after { transition: background-color var(--t-fast) var(--ease); }
+/* pieces */
+.toast { animation: ui-rise var(--t-mid) var(--ease); }
+@keyframes ui-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* home */
+.module { transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+/* questions */
+.opt { transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
+/* kit */
+.ui-numbox { transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+.ui-range::-webkit-slider-thumb { transition: transform var(--t-fast) var(--ease); }
+.ui-switch { transition: background-color var(--t-fast) var(--ease); }
+.ui-switch::after { transition: transform var(--t-fast) var(--ease); }
+.ui-chip { transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.ui-sort .ui-sort-ind { transition: transform var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease); }
+.ui-disc-chev { transition: transform var(--t-mid) var(--ease); }
+dialog.ui-modal[open] { animation: ui-pop-in var(--t-mid) var(--ease); }
+@keyframes ui-pop-in { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+.ui-group-chev { transition: transform var(--t-mid) var(--ease); }
+/* workbench */
+.wb-more .ui-icon { transition: transform var(--t-mid) var(--ease); }
+.wb-rail-chev { transition: transform var(--t-mid) var(--ease); }
+/* engagement */
+.ui-cel-small { animation: ui-cel-ring var(--t-draw) var(--ease) 1; }
+.ui-cel-big { animation: ui-cel-ring-big calc(2 * var(--t-draw)) var(--ease) 1, ui-cel-lift var(--t-draw) var(--ease) 1; }
+@keyframes ui-cel-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 50%, transparent); } 100% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--accent) 0%, transparent); } }
+@keyframes ui-cel-ring-big { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--star) 55%, transparent); } 100% { box-shadow: 0 0 0 22px color-mix(in srgb, var(--star) 0%, transparent); } }
+@keyframes ui-cel-lift { 0% { transform: none; } 35% { transform: translateY(-2px); } 100% { transform: none; } }
+.ui-sparks i { animation: ui-spark var(--t-draw) var(--ease) var(--d) forwards; }
+@keyframes ui-spark { 0% { opacity: 0; transform: rotate(var(--a)) translateY(-8px) scaleY(.4); } 20% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-42px) scaleY(1); } }
+.ui-predict-pin > i { transition: left var(--t-mid) var(--ease); }
+.ms-dots i { transition: background-color var(--t-mid) var(--ease); }
+.ms-prog > i { transition: width var(--t-mid) var(--ease); }
+.ms-chip { transition: border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.ui-ring-arc { transition: stroke-dasharray var(--t-long) var(--ease); }
+.ms-tick { transition: background-color var(--t-mid) var(--ease), border-color var(--t-mid) var(--ease); }
+.ms-bigstars.pop .on { animation: ms-star-pop var(--t-draw) var(--ease) both; }
+.ms-bigstars.pop .on:nth-child(2) { animation-delay: var(--t-fast); }
+.ms-bigstars.pop .on:nth-child(3) { animation-delay: calc(2 * var(--t-fast)); }
+@keyframes ms-star-pop { 0% { transform: scale(.3) rotate(-24deg); opacity: 0; } 70% { transform: scale(1.16); opacity: 1; } 100% { transform: none; } }
+@media (max-width: 767.98px) { dialog.ui-modal.is-sheet[open] { animation: ui-sheet-in var(--t-mid) var(--ease); } }
+@keyframes ui-sheet-in { from { opacity: .4; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+.tour-hole { transition: left var(--t-mid) var(--ease), top var(--t-mid) var(--ease), width var(--t-mid) var(--ease), height var(--t-mid) var(--ease); }
+.tour-card { transition: left var(--t-mid) var(--ease), top var(--t-mid) var(--ease); animation: ui-pop-in var(--t-mid) var(--ease); }
+.tour-dots i { transition: width var(--t-mid) var(--ease), background-color var(--t-mid) var(--ease); }
+/* reduced motion asked for by the system: nothing moves (82-touch.css held this) */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* the program's own "reduce motion" setting (folded from 84-instrument.css) */
+:root[data-motion=reduce] *, :root[data-motion=reduce] *::before, :root[data-motion=reduce] *::after { animation-duration:var(--t-press)!important; transition-duration:var(--t-press)!important; scroll-behavior:auto!important; }
+/* an animated page change (BL.swapView): only the content area is named, while a change runs; the stage and its canvas are not */
+html.vt-page #view { view-transition-name: page; }
+::view-transition-old(root) { display: none; }
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-group(page) { animation-duration: var(--t-mid); animation-timing-function: ease-out; }
+::view-transition-old(page) { animation: vt-page-out var(--t-press) ease-in both; mix-blend-mode: normal; }
+::view-transition-new(page) { animation: vt-page-in var(--t-mid) ease-out both; mix-blend-mode: normal; }
+@keyframes vt-page-out { to { opacity: 0; } }
+@keyframes vt-page-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }

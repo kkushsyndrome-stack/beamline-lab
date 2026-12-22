@@ -7,6 +7,8 @@
 //      calc(Npx * var(--ts)). A size computed in code ('font-size:' + n + 'px') counts too. Canvas text (ctx.font = ...) is
 //      not seen by these patterns and is separate. The few places left alone are in the allow-list below, with exact counts.
 //   4. the scanner itself, on labelled synthetic strings (it must flag the forms above and pass the scaled ones)
+//   5. the style files (src/styles/*.css, the toast and motion files among them): every line height is a --lh token (or 0, no
+//      line box), every text size a type token, calc(Npx * var(--ts)) of 12 px or more, inherit, or the max() of sub and sup
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -69,29 +71,29 @@ export function scanText(text) {
 // ------------------------------------------------------------------ 1. tokens and the data-text rules
 const page = pageSource(), css = (page.split('</style>')[0] || '').replace(/\/\*[\s\S]*?\*\//g, '');
 const root = (css.match(/:root\s*\{([^{}]*)\}/) || [])[1] || '';
-const TOKENS = [['xs', 12], ['s', 13], ['m', 14], ['l', 16], ['xl', 19], ['2xl', 24], ['3xl', 30]];
+const TOKENS = [['xs', 12], ['s', 13], ['m', 14], ['l', 16], ['read', 17], ['xl', 20], ['2xl', 26], ['3xl', 34], ['4xl', 44], ['num', 28]];
 ok('--ts is declared with the tokens (src/styles/00-tokens.css) and is 1', /(^|[;\s])--ts:\s*1;/.test(root));
 const tokBad = TOKENS.filter(([k, px]) => !new RegExp('--t-' + k + ':\\s*calc\\(' + px + 'px \\* var\\(--ts\\)\\);').test(root));
-ok('the seven type tokens are calc(Npx * var(--ts)) with 12 13 14 16 19 24 30 px', !tokBad.length, tokBad.map(t => '--t-' + t[0]).join(', '));
+ok('the ten type tokens are calc(Npx * var(--ts)) with ' + TOKENS.map(t => t[1]).join(' ') + ' px (SPEC section 2)', !tokBad.length, tokBad.map(t => '--t-' + t[0]).join(', '));
 for (const [v, s] of [['110', '1.1'], ['125', '1.25'], ['150', '1.5']])
   ok('html[data-text="' + v + '"] sets --ts to ' + s, new RegExp('html\\[data-text="' + v + '"\\]\\s*\\{\\s*--ts:\\s*' + s.replace('.', '\\.') + ';?\\s*\\}').test(css));
 const srcFiles = ['src/page.html', ...styles().map(f => 'src/' + f), ...['', 'mods', 'content'].flatMap(d => readdirSync(join(SRC, d)).filter(f => f.endsWith('.js')).sort().map(f => 'src/' + (d ? d + '/' : '') + f))];
 const defs = [], tsDefs = [];
 for (const f of srcFiles) {
   const t = read(f).replace(/\/\*[\s\S]*?\*\//g, '');
-  for (const m of t.matchAll(/--t-(xs|s|m|l|xl|2xl|3xl)\s*:\s*([^;}'"]+)/g)) defs.push(f + ' --t-' + m[1] + ': ' + m[2].trim());
+  for (const m of t.matchAll(/--t-(xs|s|m|l|read|xl|2xl|3xl|4xl|num)\s*:\s*([^;}'"]+)/g)) defs.push(f + ' --t-' + m[1] + ': ' + m[2].trim());
   for (const m of t.matchAll(/--ts\s*:\s*([^;}'"]+)/g)) tsDefs.push(f + ' ' + m[1].trim());
 }
-ok('no other place redefines a type token', defs.length === 7 && defs.every(d => /calc\(\d+px \* var\(--ts\)\)$/.test(d)), defs.length + ' definitions' + (defs.length !== 7 ? ': ' + defs.join('; ') : ''));
+ok('no other place redefines a type token', defs.length === TOKENS.length && defs.every(d => /calc\(\d+px \* var\(--ts\)\)$/.test(d)), defs.length + ' definitions' + (defs.length !== TOKENS.length ? ': ' + defs.join('; ') : ''));
 ok('--ts is set only at the root and by the three data-text rules', tsDefs.length === 4, tsDefs.join('; '));
 ok('the body text takes its size from a token', /\nbody \{[^}]*font-size: var\(--t-m\)/.test(css));
 
 // ------------------------------------------------------------------ 2. DESIGN.md's type table
 {
   const design = read('DESIGN.md'), rows = {};
-  for (const m of design.matchAll(/^\| `--t-(xs|s|m|l|xl|2xl|3xl)` \| (\d+) \|/gm)) rows[m[1]] = +m[2];
+  for (const m of design.matchAll(/^\| `--t-(xs|s|m|l|read|xl|2xl|3xl|4xl|num)` \| (\d+) \|/gm)) rows[m[1]] = +m[2];
   const wrong = TOKENS.filter(([k, px]) => rows[k] !== px);
-  ok('DESIGN.md gives the same pixel size as the page for each of the seven tokens', !wrong.length, wrong.map(w => '--t-' + w[0] + ' ' + rows[w[0]] + ' (page ' + w[1] + ')').join(', '));
+  ok('DESIGN.md gives the same pixel size as the page for each of the ten tokens', !wrong.length, wrong.map(w => '--t-' + w[0] + ' ' + rows[w[0]] + ' (page ' + w[1] + ')').join(', '));
   ok('DESIGN.md states the rule for new code (tokens or calc(Npx * var(--ts)))', /calc\(Npx \* var\(--ts\)\)/.test(design) && /data-text/.test(design));
 }
 
@@ -123,6 +125,27 @@ const ALLOW = [
   ok('the allow-list is exact (' + ALLOW.length + ' entries, ' + ALLOW.reduce((s, a) => s + a.n, 0) + ' places: SVG pictures and gl.js only)', !off.length, off.join(' | '));
   const scaledCount = srcFiles.reduce((s, f) => s + (read(f).match(/calc\(\d*\.?\d+px \* var\(--ts\)\)/g) || []).length, 0);
   ok('the scaled sizes are in place (calc(Npx * var(--ts)) at least 75 times)', scaledCount >= 75, scaledCount + ' found');
+}
+
+// ------------------------------------------------------------------ 5. line heights and text sizes of the style files come from the tokens
+{
+  const files = styles().filter(f => f !== 'styles/00-tokens.css');
+  for (const want of ['styles/33-toast.css', 'styles/94-motion.css']) ok(want + ' is one of the style files the build joins and this test reads', files.includes(want));
+  ok('84-instrument.css, 86-calm.css and 88-calm2.css are gone (folded into the component files)', !styles().some(f => /\/(84-instrument|86-calm|88-calm2)\.css$/.test(f)));
+  const LH = /^(var\(--lh(-read|-head)?\)|0)$/, lhBad = [], fsBad = [], small = [];
+  const fsOk = v => /^var\(--t-(xs|s|m|l|read|xl|2xl|3xl|4xl|num)\)$/.test(v) || /^calc\(\d*\.?\d+px \* var\(--ts\)\)$/.test(v) || v === 'inherit' || /^max\(var\(--t-xs\), \.?\d*\.?\d+em\)$/.test(v);
+  for (const f of files) {
+    const t = read('src/' + f).replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const m of t.matchAll(/(?<![\w-])line-height\s*:\s*([^;}]+)/g)) if (!LH.test(m[1].trim().replace(/\s*!important$/, ''))) lhBad.push(f + ': line-height: ' + m[1].trim());
+    for (const m of t.matchAll(/(?<![\w-])font\s*:\s*([^;}]+)/g)) { const lh = /\)\s*\/\s*([^\s]+)/.exec(m[1]); if (lh && !LH.test(lh[1])) lhBad.push(f + ': font: ' + m[1].trim()); }
+    for (const m of t.matchAll(/(?<![\w-])font-size\s*:\s*([^;}]+)/g)) { const v = m[1].trim().replace(/\s*!important$/, ''); if (!fsOk(v)) fsBad.push(f + ': ' + v); }
+    for (const m of t.matchAll(/calc\((\d*\.?\d+)px \* var\(--ts\)\)/g)) if (+m[1] < 12) small.push(f + ': ' + m[0]);
+  }
+  ok('every line height in ' + files.length + ' style files is --lh, --lh-read or --lh-head (or 0: no line box)', !lhBad.length, lhBad.slice(0, 8).join(' | '));
+  ok('every text size in the style files is a type token, calc(Npx * var(--ts)), inherit or max(var(--t-xs), Nem)', !fsBad.length, fsBad.slice(0, 8).join(' | '));
+  ok('no scaled text size in the style files starts under 12 px', !small.length, small.join(' | '));
+  const probe = ['.a { line-height: 1.3; }', '.a { font: 600 var(--t-s)/1.2 var(--font-b); }'].filter(x => { const m = /line-height:\s*([^;}]+)|\)\/([^\s]+)/.exec(x); return LH.test((m[1] || m[2]).trim()); });
+  ok('the line-height rule refuses a bare number in both forms (synthetic strings)', !probe.length, probe.join(' | '));
 }
 
 console.log((bad ? 'FAILED: ' + bad + ' of ' : 'ok: all ') + n + ' checks');

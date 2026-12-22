@@ -15,7 +15,7 @@
 .chart-menu { position: absolute; right: 0; top: 30px; z-index: 6; display: flex; flex-direction: column; min-width: 190px; padding: 4px; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-s); box-shadow: var(--e2); }
 .chart-menu button { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; text-align: left; padding: 7px 10px; border-radius: var(--r-xs); cursor: pointer; font-size: var(--t-s); color: var(--ink); }
 .chart-menu button:hover, .chart-menu button:focus-visible { background: var(--surface-2); }
-.chart-tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); padding: 7px 10px; border-radius: var(--r-s); font-family: var(--font-m); font-size: var(--t-xs); line-height: 1.55; white-space: nowrap; z-index: 5; transform: translate(-50%, -100%); box-shadow: var(--e2); }
+.chart-tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); padding: 7px 10px; border-radius: var(--r-s); font-family: var(--font-m); font-size: var(--t-xs); line-height: var(--lh); white-space: nowrap; z-index: 5; transform: translate(-50%, -100%); box-shadow: var(--e2); }
 .chart-tip div { display: flex; align-items: center; gap: 7px; }
 .chart-tip i { width: 10px; height: 3px; border-radius: 2px; flex: none; }
 .chart-tip .tip-x { opacity: .75; }
@@ -25,3 +25,10 @@
 .chart.on-screen .chart-menu button { color: var(--screen-ink); } .chart.on-screen .chart-menu button:hover { background: var(--screen-3); }
 .chart.on-screen .chart-tip { background: #e8eef7; color: #0b1018; }
 
+/* the chart's data table and summary (BL.Chart menu: "Show the data as a table") */
+.chart-table-wrap { margin-top: 8px; max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); }
+.chart-table { width: 100%; border-collapse: collapse; font-family: var(--font-m); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
+.chart-table th, .chart-table td { padding: 4px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.chart-table thead th { position: sticky; top: 0; background: var(--surface-2); color: var(--ink); font-weight: 600; z-index: 1; }
+.chart-table tbody th { text-align: left; font-weight: 500; color: var(--ink-2); }
+.chart-table-note { margin: 0; padding: 6px 10px; font-size: var(--t-xs); color: var(--ink-2); }

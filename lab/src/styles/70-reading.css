@@ -3,7 +3,7 @@
 .rd-title { font-size: var(--t-3xl); }
 .rd-lead { font-size: var(--t-l); color: var(--ink-2); }
 .rd-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
-.rd-body { font-size: var(--t-l); line-height: 1.65; }
+.rd-body { font-size: var(--t-l); line-height: var(--lh-read); }
 .rd-body h3 { font-size: var(--t-xl); margin: 1.6em 0 .5em; scroll-margin-top: calc(var(--top-h, 92px) + 16px); }
 .rd-body > .callout, .rd-body > .ui-figure, .rd-body > .ui-eq { margin: 1em 0; }
 .rd-side { display: none; }
@@ -14,3 +14,22 @@
   .rd-side-title { font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 4px; }
 }
 
+/* the calm interface: reading (folded from 86-calm.css) */
+/* reading: one meta line (eyebrow and Contents) above the title; the right column is for asides */
+.rd-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-4); align-items: center; gap: 6px var(--sp-4); max-width: 76ch; margin-bottom: var(--sp-5); }
+.rd-head > * { grid-column: 1 / -1; grid-row: auto; }
+.rd-head > :not(.rd-title):not(.rd-lead):not(.rd-contents) { grid-column: 1; grid-row: 1; }
+.rd-head > .rd-contents { grid-column: 2; grid-row: 1; justify-self: end; }
+.rd-head > .rd-contents[hidden] { display: none; }
+.rd-title { font-size: calc(34px * var(--ts)); grid-row: 2; }
+.rd-lead { font-size: var(--t-l); line-height: var(--lh); grid-row: 3; }
+.rd-body h3 { font-size: var(--t-xl); }
+.rd-side:empty { display: none; }
+.rd-side { border-left: 0; padding-left: 0; }
+/* the page title of every page below 640 px (workbench, home, lesson), kept as one rule; from 86-calm.css */
+@media (max-width: 640px) {
+  .wb-title, .home > .pg-head h1, .rd-title { font-size: calc(28px * var(--ts)); }
+  .wb-body { gap: var(--sp-5); }
+  .wb-toolbar-label { display: none; }
+  .btn.syl-act { white-space: normal; }
+}

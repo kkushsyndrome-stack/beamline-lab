@@ -2,10 +2,21 @@
 .hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); gap: 22px; align-items: center; }
 @media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); } }
 .hero p.lead { font-size: calc(16.5px * var(--ts)); color: var(--ink-2); max-width: 56ch; margin-top: 10px; }
-.module { display: flex; flex-direction: column; gap: 9px; padding: 15px 16px; text-align: left; cursor: pointer; text-decoration: none; color: inherit; transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+.module { display: flex; flex-direction: column; gap: 9px; padding: 15px 16px; text-align: left; cursor: pointer; text-decoration: none; color: inherit; }
 .module:hover { border-color: var(--line-2); box-shadow: var(--e2); color: inherit; }
 .module .no { font-family: var(--font-m); font-size: var(--t-xs); color: var(--ink-3); }
 .module p { color: var(--ink-2); font-size: var(--t-m); }
 .module .foot { display: flex; align-items: center; gap: 10px; margin-top: auto; }
 .module .foot .bar { flex: 1; }
-
+/* home in the instrument shell (folded from 84-instrument.css) */
+.home .pg-title { font-family:var(--font-b); font-weight:600; letter-spacing:-.043em; line-height:var(--lh-head); }
+.home > .pg-head { padding:12px 0 20px; border-bottom:1px solid var(--line); }
+.home > .pg-head h1 { font-size:calc(34px * var(--ts)); }
+.home .syl-chooser { padding:clamp(16px,2vw,30px); border:1px solid var(--line); box-shadow:none; }
+.syl-roles .syl-role { position:relative; overflow:hidden; background:var(--surface); border-radius:7px; }
+.lab-pathway-art { display:block; width:100%; height:76px; background:var(--screen-2); color:#97d6c7; border-radius:4px; margin:0 0 8px; }
+.syl-role[data-role=dimp] .lab-pathway-art { color:#9fc1ea; }
+.syl-role[data-role=hp] .lab-pathway-art { color:#e4c284; }
+@media(max-width:560px) { .lab-pathway-art {height:45px;} }
+/* the 72ch measure is for running text: the rows of "Today" and the steps of "A first hour" are layout rows and span their list */
+.home-plan > li, .syl-steps > li { max-width: none; }

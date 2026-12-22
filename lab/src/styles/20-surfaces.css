@@ -16,6 +16,8 @@
 :is(.card, .panel, .ui-disc-body) .ui-disc > .ui-disc-body { padding-inline: 0; }
 :is(.card, .panel, .ui-disc-body) .ui-disc-sum:hover { background: transparent; color: var(--accent); }
 .well { background: var(--well); border-radius: var(--r-s); padding: 10px 12px; }
+/* a well that is itself a paragraph fills its row; its text keeps the 72ch measure through the end padding */
+p.well { max-width: none; padding-inline-end: max(12px, calc(100% - 72ch)); }
 .callout { display: block; border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); border-left: 3px solid var(--accent); background: var(--tint); border-radius: var(--r-s); padding: 10px 14px; }
 .callout.warn { border-color: color-mix(in srgb, var(--warn) 28%, transparent); border-left-color: var(--warn); background: var(--warn-bg); }
 .callout.good { border-color: color-mix(in srgb, var(--good) 28%, transparent); border-left-color: var(--good); background: var(--good-bg); }
@@ -23,3 +25,7 @@
 .callout.tip { border-color: var(--line); border-left-color: var(--s1); background: var(--surface-2); }
 .rule { height: 1px; background: var(--line); border: 0; margin: 2px 0; }
 
+/* a notice above the page: progress is not being saved, or part of the program did not load */
+.save-warn { display: flex; align-items: flex-start; gap: 10px; margin: 10px max(var(--gutter), env(safe-area-inset-left, 0px)) 0 max(var(--gutter), env(safe-area-inset-left, 0px)); }
+.save-warn > p { flex: 1; min-width: 0; }
+.save-warn[hidden] { display: none; }

@@ -1,4 +1,22 @@
 <title>Beamline Lab</title>
+<script>
+/* Before the first paint: the display settings saved on this device go onto <html>, so the first frame is drawn with them.
+   A setting is stored under the name of its attribute (text, space, size, contrast, motion, side, labels, marks, map) and is
+   written as it is when it is a short plain word; data-theme only for a stored Light or Dark, as ui.js applyTheme() does
+   (no attribute: the system decides). Nothing here throws: without storage the defaults stand. */
+(function () {
+  try {
+    var s = JSON.parse(localStorage.getItem('beamline-lab-v1') || 'null'), html = document.documentElement;
+    if (!s || typeof s !== 'object') return;
+    var keys = ['text', 'space', 'size', 'contrast', 'motion', 'side', 'labels', 'marks', 'map'];
+    for (var i = 0; i < keys.length; i++) {
+      var v = s[keys[i]];
+      if ((typeof v === 'string' || typeof v === 'number') && /^[a-z0-9-]{1,16}$/i.test(String(v))) html.setAttribute('data-' + keys[i], String(v));
+    }
+    if (s.theme === 'light' || s.theme === 'dark') html.setAttribute('data-theme', s.theme);
+  } catch (e) { /* no storage: the defaults stand */ }
+})();
+</script>
 <!--__FONTS__-->
 <style>
 /* The style sheet is kept as files: src/styles/*.css, joined here in name order by build.mjs (tokens first). */
@@ -13,9 +31,13 @@
         <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#142c2c"/><g fill="none" stroke="#93ddc0" stroke-width="1.6" stroke-linejoin="round"><path d="m5 22 12-6 5 3-12 6zM11 26l12-6 5 3-12 6zM15 13l9-5 7 4-9 5z"/><path d="m8 12 11 6" stroke="#edc884"/></g></svg>
         <span class="brand-name">Beamline <span>Lab</span></span>
       </a>
+      <button type="button" class="top-btn side-toggle" id="side-toggle" aria-label="Fold the sidebar" hidden></button>
       <button type="button" class="top-btn side-close" id="side-close" aria-label="Close the navigation"></button>
     </div>
-    <nav class="side-nav" id="nav" aria-label="Areas and sections"></nav>
+    <nav class="side-nav" id="nav" aria-label="Areas and sections">
+      <!-- the boot frame, part 1: the nine areas as plain text until core.js draws the navigation over them -->
+      <ul class="boot-groups" aria-hidden="true"><li>Learn</li><li>Physics lab</li><li>Beam lab</li><li>Planning</li><li>Imaging lab</li><li>Brachytherapy</li><li>Radiation protection</li><li>Assess</li><li>Reference</li></ul>
+    </nav>
     <div class="side-foot" id="side-foot"></div>
   </aside>
   <div class="side-scrim" id="side-scrim" hidden></div>
@@ -29,8 +51,37 @@
         <div class="top-meta" id="top-meta"></div>
       </div>
     </header>
-    <main id="view" tabindex="-1"></main>
+    <main id="view" tabindex="-1">
+      <!-- the boot frame, part 2: the area and the title of the page asked for, over a hairline, until the first view is built
+           (core.js empties #view before it builds a view). The table is the sidebar names of the 43 sections; t_v4_cascade.mjs
+           checks it against the running program. -->
+      <div class="wrap boot" id="boot" aria-hidden="true"><p class="boot-area" id="boot-area"></p><p class="boot-title" id="boot-title">Beamline Lab</p><div class="boot-rule"></div></div>
+      <script>
+      (function () {
+        var G = ['Learn', 'Physics lab', 'Beam lab', 'Planning', 'Imaging lab', 'Brachytherapy', 'Radiation protection', 'Assess', 'Reference'];
+        var T = { home: [0, 'Syllabus'], plan: [0, 'Study plan'], tutorials: [0, 'Tutorials'], map: [0, 'Curriculum map'], library: [0, 'Library'],
+          bench: [1, 'Bench'], linac: [1, 'Linac'], machines: [1, 'Treatment machines'], accel: [1, 'Accelerator physics'], geom: [1, 'Geometry viewer'],
+          chamber: [1, 'Chamber lab'], detectors: [1, 'Detector lab'], particles: [1, 'Proton and ion lab'], mrl: [1, 'MR-linac lab'],
+          beams: [2, 'Beam models'], tank: [2, 'Water tank'], dosimetry: [2, 'Reference dosimetry'], mu: [2, 'Monitor units'], small: [2, 'Small fields'],
+          kv: [2, 'Kilovoltage'], qa: [2, 'Machine QA'],
+          tps: [3, 'Planning system'], mlc: [3, 'MLC and IMRT'], motion: [3, 'Motion and margins'], radbio: [3, 'Radiobiology'],
+          xray: [4, 'X-ray imaging lab'], iq: [4, 'Image quality lab'], ct: [4, 'CT simulator'], nm: [4, 'Nuclear medicine lab'], mrphys: [4, 'MR physics lab'], imaging: [4, 'MR and PET'],
+          brachy: [5, 'Brachytherapy'],
+          hpfield: [6, 'Survey and field lab'], hpdose: [6, 'Dose assessment and emergencies'], shielding: [6, 'Shielding design'],
+          questions: [7, 'Questions'], missions: [7, 'Missions'], assignments: [7, 'Assignments'], challenges: [7, 'Challenges'],
+          data: [8, 'Data'], uncert: [8, 'Uncertainty and statistics'], about: [8, 'About and validation'], validation: [8, 'Validation centre'] };
+        // a lesson, tutorial, assignment or challenge has its own title, which the table does not know: the frame shows its area only
+        var V = { module: [0, ''], tutorial: [0, ''], role: [0, 'Choose your pathway'], search: [-1, 'Search'], assignment: [7, ''], challenge: [7, ''] };
+        try {
+          var m = /^#([a-z]+)/.exec(location.hash || '#home'), t = m && (T[m[1]] || V[m[1]]);
+          if (t) { document.getElementById('boot-title').textContent = t[1]; if (t[0] >= 0) document.getElementById('boot-area').textContent = G[t[0]]; }
+        } catch (e) { /* the frame keeps its plain title */ }
+      })();
+      </script>
+    </main>
+    <nav class="tabbar" id="tabbar" aria-label="Bottom bar" hidden></nav>
   </div>
+  <aside class="display" id="display" aria-label="Display and access" hidden></aside>
   <div id="toasts"></div>
   <div id="announcer" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
 </div>

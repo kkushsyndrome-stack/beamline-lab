@@ -23,21 +23,25 @@ on `BL.onTheme` (the stage kit and BL.Chart do this for you).
 
 ### Colour roles (casework)
 
-The values are the ones the page ships (the token blocks at the top of `src/page.html` and the instrument-shell lines
-near the end of its stylesheet, which set the background, surfaces and accent); `tools/t_w1_platform.mjs` checks that this
-table and the page agree.
+The values are the ones the page ships. `src/styles/00-tokens.css` is `briefs/v4/tokens_v4.css` byte for byte (SPEC section 2),
+and it is the only file that declares a token: dark is the base `:root`, light comes from the system setting
+(`@media (prefers-color-scheme: light)`, unless `data-theme="dark"`) or from `html[data-theme="light"]`, and the settings
+(`data-text`, `data-space`, `data-size`, `data-contrast="more"`, `data-motion="reduce"`) and the forced-colours block
+follow. `tools/t_v4_cascade.mjs` checks the copy and the one-file rule; `tools/t_w1_platform.mjs` checks that this table
+and the page agree.
 
 | Token | Role | Light | Dark |
 |---|---|---|---|
-| `--bg` | page background | `#f3f6f4` | `#0e161a` |
-| `--surface` | cards, panels, inputs | `#fbfcfb` | `#162025` |
-| `--surface-2` | rail, table heads, hover | `#edf2f0` | `#19262b` |
-| `--well` | wells, tracks, quiet fills | `#e9edeb` | `#101b20` |
-| `--ink`, `--ink-2`, `--ink-3` | text: primary, secondary, muted (all at least 4.5:1 on `--surface`) | `#101817` `#44504e` `#5f6b69` | `#e9f0ef` `#b4c1bf` `#8d9b99` |
-| `--line`, `--line-2` | hairlines; quiet edges (cards, menus, table heads) | `#dde3e1` `#c3ccc9` | `#2b393d` `#364446` |
-| `--line-ctl` | the edge of a form control: inputs, selects, number boxes, segmented controls, the switch and slider tracks (at least 3:1 on `--bg`, `--surface`, `--surface-2` and `--well`) | `#768481` | `#677a7f` |
-| `--accent`, `--accent-2`, `--on-accent`, `--tint` | current choice, primary action, its hover, text on it, its soft fill | `#086756` `#05503f` `#ffffff` `#dceee7` | `#83d6ba` `#a6e6cf` `#042022` `#203e37` |
-| `--focus` | focus ring, in the accent's hue (at least 3:1 on every casework background) | `#097a65` | `#9be3c9` |
+| `--bg` | page background | `#f3f5f4` | `#0b1114` |
+| `--surface` | cards, panels, inputs | `#fbfcfb` | `#10181c` |
+| `--surface-2` | rail, table heads, hover | `#ebefed` | `#162127` |
+| `--well` | wells, tracks, quiet fills | `#e5e9e7` | `#080d10` |
+| `--raised` | casework raised over the stage (`.casework`: popovers and sheets that open over the dark screen) | `#ffffff` | `#1b282e` |
+| `--ink`, `--ink-2`, `--ink-3` | text: primary, secondary, muted (all at least 4.5:1 on `--surface`; `--ink-3` is also the placeholder colour) | `#0e1615` `#3f4b49` `#586462` | `#e9f0ef` `#b5c2c0` `#8f9d9b` |
+| `--line`, `--line-2` | hairlines; quiet edges (cards, menus, table heads) | `#dce1df` `#c2cac7` | `#1f2b30` `#2c3a40` |
+| `--line-ctl` | the edge of a form control: inputs, selects, number boxes, segmented controls, the switch and slider tracks (at least 3:1 on `--bg`, `--surface`, `--surface-2` and `--well`) | `#6e7c79` | `#667c82` |
+| `--accent`, `--accent-2`, `--on-accent`, `--tint` | current choice, primary action, its hover, text on it, its soft fill | `#066351` `#044a3c` `#ffffff` `#d8ece5` | `#83d6ba` `#a6e6cf` `#052019` `#15302a` |
+| `--focus` | focus ring, in the accent's hue (at least 3:1 on every casework background); `--focus-c` holds the casework value and `.screen` sets `--focus` to `--screen-focus` | `#076f5b` | `#9be3c9` |
 | `--good`/`--good-bg`, `--warn`/`--warn-bg`, `--bad`/`--bad-bg` | status only (pass, check, fail): always with an icon and a word | | |
 | `--star` | earned stars and the "complete" edge of a mission (at least 3:1 on `--surface` in both themes) | `#a87200` | `#f2bd4b` |
 | `--overlay` | behind dialogs, sheets and the tour | | |
@@ -45,7 +49,7 @@ table and the page agree.
 ### The stage (dark in both themes)
 
 `--screen` (background), `--screen-2` (bars), `--screen-3` (raised: toolbar buttons), `--screen-ink`, `--screen-dim`,
-`--screen-line`, `--screen-grid`; beam light `--lamp` (amber) and `--lamp-off`; `--laser` (red laser lines),
+`--screen-line`, `--screen-grid`, `--screen-focus` (the focus ring on the stage); beam light `--lamp` (amber) and `--lamp-off`; `--laser` (red laser lines),
 `--lightfield` (the light field), `--water` (water in a tank). Series on the stage: `--ss1` … `--ss4`.
 
 ### Series (categorical) colours
@@ -63,18 +67,25 @@ that is not a series of its own (the true dose under a simulated scan) is drawn 
 ### Typography
 
 Display `--font-d` (Barlow Semi Condensed: headings, buttons, labels), body `--font-b` (IBM Plex Sans), numbers
-`--font-m` (IBM Plex Mono, tabular). Line height 1.5 for body text, 1.15 to 1.25 for headings and numbers. Measure: 68
-characters for prose, about 84 for a page's purpose line.
+`--font-m` (IBM Plex Mono, tabular). Line heights come only from three tokens: `--lh` 1.5 (body text, controls),
+`--lh-read` 1.65 (reading text in lessons and journals) and `--lh-head` 1.15 (headings, numbers, one-line labels); 0 is
+allowed for a box with no line of text. Measure: `p`, `li`, `dd` and `figcaption` are capped at 72 characters (`72ch`)
+everywhere, and so are a page's purpose line, its limits note and the hint line of a panel. A list item that is a layout row
+(the home page's "Today" rows and "A first hour" steps) spans its list instead, and a well that is itself a paragraph
+(`p.well`) fills its row while its end padding keeps the text to 72ch.
 
 | Token | px | Used for |
 |---|---|---|
 | `--t-xs` | 12 | **the minimum for any text**: units, hints, eyebrows and group titles (uppercase, tracked), table heads, slider scales, tile sub-lines, the version line. Subscripts and superscripts never go below it (`max(var(--t-xs), .75em)`) |
 | `--t-s` | 13 | secondary text: list sub-lines, help popovers, the breadcrumb's area, tile labels (13, display face) |
 | `--t-m` | 14 | the default: body text, controls, menus, the sidebar (13.5) |
-| `--t-l` | 16 | reading text in lessons; panel titles; list headings (area rows, module titles) |
-| `--t-xl` | 19 | dashboard section headings, dialog titles |
-| `--t-2xl` | 24 | titles of a block inside a page (the "continue" card); page titles on a phone |
-| `--t-3xl` | 30 | a heading between the page title and a block title (the page title itself, the one h1, is 34 px on every page: workbench, lesson and home; 28 px below 640 px) |
+| `--t-l` | 16 | panel titles; list headings (area rows, module titles) |
+| `--t-read` | 17 | reading text in lessons |
+| `--t-xl` | 20 | dashboard section headings, dialog titles |
+| `--t-2xl` | 26 | titles of a block inside a page (the "continue" card); page titles on a phone |
+| `--t-3xl` | 34 | the page title (the one h1) and the title of the boot frame; a page keeps 34 px (28 px below 640 px) where it states its own size |
+| `--t-4xl` | 44 | the largest display size (none in use yet) |
+| `--t-num` | 28 | large numbers in a readout |
 
 Numbers in tiles: 22 px, one step smaller (18) for a value of 11 to 13 characters and two steps (15) beyond that, then
 they wrap: a value is never cut. In the rail and in `tiles({ dense: true })`: 19, 16, 14. 11 px is allowed only for
@@ -95,17 +106,43 @@ kit, the charts) and the text of SVG pictures drawn in code are separate and kee
   4 between an icon and its text; 8 between related controls and chips; 12 between fields in a group; 16 between
   cards and panels (and the page gutter `--gutter` on phones); 24 between page regions (the stage, the results strip and the
   panels in a workbench; also the gutter from 1024 px); 32 between the rail and the stage; 48 only for large breaks.
-- Radius: `--r-xs` 3 (chips inside controls), `--r-s` 6 (controls), `--r` 10 (cards, stage), `--r-l` 14 (dialogs, sheets).
+- Radius: `--r-xs` 2 (chips inside controls, the focus ring), `--r-s` 4 (controls), `--r` 6 (cards, stage), `--r-l` 10 (dialogs, sheets).
 - Elevation: `--e1` cards (in effect a hairline: surfaces are separated by their border, not by shadow), `--e2` popovers
   and menus, `--e3` dialogs, sheets and the navigation drawer. Nothing inside the stage casts a shadow. `--shadow` is
   kept and equals `--e1`.
 - Flat nesting: a card or panel inside another card, panel, the rail or a disclosure loses its box (border, shadow,
   background); its heading and the spacing carry the grouping. Tiles inside a box sit on `--surface-2` without a
   border. Never draw a box in a box in a box.
-- Motion: `--t-fast` 120 ms (hover, press), `--t-mid` 180 ms (open, close), `--ease`. Only state changes animate; the
-  stage animates only what the physics does (a scan moving, particles). With `prefers-reduced-motion` every transition
-  and animation is off (global rule) and simulations jump to their result (`BL.ui.reduced()`). A page change fades the
-  content area for 90 to 180 ms (see "Page changes" in section 7); motion that starts by itself can be paused (section 7).
+- Motion: every duration is a token: `--t-press` 80 ms (press, the reduced-motion stub), `--t-fast` 120 (hover),
+  `--t-exit` 140, `--t-mid` 180 (open, close, the page change), `--t-enter` 220, `--t-slow` 280, `--t-draw` 600 (a
+  line drawing itself, a celebration), `--t-long` 900, `--t-loop` 1400 (a repeating hint); `--ease`. Every
+  `@keyframes`, `transition` and `animation` of the page is in one file, `src/styles/94-motion.css` (zero durations
+  excepted, such as the drawer's `visibility 0s`); `tools/t_v4_cascade.mjs` fails on a duration literal or a timed rule
+  anywhere else. Only state changes animate; the stage animates only what the physics does (a scan moving, particles).
+  With `prefers-reduced-motion` or `data-motion="reduce"` every token is 0 ms and every transition and animation is
+  cut to a stub, and simulations jump to their result (`BL.ui.reduced()`). A page change fades the content area for 80
+  to 180 ms (see "Page changes" in section 7); motion that starts by itself can be paused (section 7).
+- Focus: one ring everywhere, `outline: var(--focus-w) solid var(--focus)` (3 px) with `outline-offset: var(--focus-off)`
+  (2 px); inside a box that clips it (the stage canvas, a tab row) the offset is `calc(-1 * var(--focus-w))`. On the stage
+  the ring takes `--screen-focus`; casework opened over the stage (`.casework`) takes the casework value back.
+  In forced colours the ring, control edges and the primary button use the system colours (`Highlight`, `ButtonText`).
+  Where an inset ring would fall on a `Highlight` fill (the current sidebar row) it is `HighlightText`, set in by two ring
+  widths so a band of `Highlight` stays outside it; a menu item, whose focus is an inset shadow that forced colours drop, takes
+  an inset `Highlight` ring.
+- Toasts: `src/styles/33-toast.css` (their entrance is in the motion file). `#toasts` is not a live region: the one
+  `#announcer` speaks for the page.
+
+### First paint
+
+`src/page.html` carries a short script before the style sheet that copies the display settings saved on this device
+(`beamline-lab-v1`: text, space, size, contrast, motion, side, labels, marks, map) onto `<html>` as `data-*`
+attributes, and `data-theme` for a stored Light or Dark only, so the first frame is drawn with them (no flash of the
+wrong theme or size). Until the first view is built the page shows a boot frame: the nine area names in the navigation,
+the area and title of the page asked for (a lesson, tutorial, assignment or challenge shows its area only, since its
+own title is not in the table) and a hairline, all plain text, hidden from speech and with nothing to focus.
+Its title table follows the sidebar names of the sections; `tools/t_v4_cascade.mjs` checks it against the program.
+The page also carries three empty mount points for later stages: `aside#display`, `nav#tabbar` (after `main`) and
+`button#side-toggle` in the sidebar head, all hidden.
 
 ## 3. Layouts
 
@@ -453,8 +490,9 @@ gives the canvas that name (see section 5, Names); the kit's own `+`, `-`, `0` l
   control (`aria-checked` or `aria-pressed`), a pressed button, swatch or flow button, the current chip, the current navigation link
   and the chosen row of the palette in `Highlight` and `HighlightText` (checked in a browser with the emulation on, 15 Dec 2026); bars, rings, stars, mission dots in `Highlight` inside a `CanvasText` border;
   tile state bars and chips by thickness and dash as well as colour. Canvases (charts, stages) keep their own colours; their
-  legends, tooltips, tables and text carry the meaning. `@media (prefers-contrast: more)` makes muted text the body ink and lines one
-  step stronger. `tools/t_calm2_a11y.mjs` reads the CSS and checks a rule exists for each state. A new control whose chosen state
+  legends, tooltips, tables and text carry the meaning. `@media (prefers-contrast: more)` and the setting `html[data-contrast="more"]` make muted text the body ink and
+  lines one step stronger, underline links, and give cards, tiles, chart tables, buttons and segmented controls the control edge
+  colour. `tools/t_calm2_a11y.mjs` reads the CSS and checks a rule exists for each state. A new control whose chosen state
   is a background colour needs a line in that block.
 - **Reflow and text spacing (WCAG 1.4.10, 1.4.12).** Running text (`p`, `li`, `dd`, `figcaption`, outside tables) breaks a long
   web address or code word (`overflow-wrap: anywhere`, one rule in `page.html`); a wide table scrolls in its own wrapper. Checked at
