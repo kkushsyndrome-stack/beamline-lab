@@ -371,6 +371,20 @@ else {
       ok(!r.cut && r.sw <= r.cw + 1 && !r.overlap, 'at 375 x 812 in the full window the toolbar fits its row: nothing cut, the lamp word not under the end group', JSON.stringify(r));
       ok(r.ex[0] >= 36 && r.ex[1] >= 36, 'at 375 x 812 the pressed Full window button is at least 36 x 36', JSON.stringify(r.ex)); }
     await press('t'); await press('f');
+    // (join of wave 1B2A) the kit's controls sheet open on the phone, then the full window: the sheet closes first, and the full
+    // window's Controls panel has one head and one Close, not the sheet's as well
+    await s.eval("document.getElementById('tab-controls').click()"); await s.wait(700);
+    { const before = J(await s.eval("JSON.stringify({ open: !!(BL.ui.controlsSheet && BL.ui.controlsSheet.isOpen()), sheet: document.documentElement.getAttribute('data-sheet') })"));
+      await s.eval("document.getElementById('tank-expand').focus()"); await press('f'); await s.wait(500);
+      const r = J(await s.eval(`(() => { const rail = document.querySelector('#tank .wb-rail');
+        return JSON.stringify({ full: document.documentElement.getAttribute('data-focus'), open: BL.ui.controlsSheet.isOpen(), sheet: document.documentElement.getAttribute('data-sheet'), sheetRail: rail.classList.contains('is-sheet') }); })()`));
+      ok(before.open && before.sheet === 'controls' && r.full === 'stage' && !r.open && r.sheet === null && !r.sheetRail, 'at 375 x 812 the full window closes the kit\'s open controls sheet first', JSON.stringify([before, r]));
+      await s.eval("document.getElementById('tank-dock-open').click()"); await s.wait(500);
+      const q = J(await s.eval(`(() => { const rail = document.querySelector('#tank .wb-rail'), vis = e => e.getClientRects().length > 0;
+        return JSON.stringify({ dock: rail.classList.contains('is-full-dock'), closes: Array.from(rail.querySelectorAll('button')).filter(b => vis(b) && /^Close/.test(b.getAttribute('aria-label') || b.textContent.trim())).map(b => b.id), sheetActs: Array.from(rail.querySelectorAll('.sheet-acts, .sheet-grip, .sheet-fold')).filter(vis).length }); })()`));
+      ok(q.dock && q.closes.length === 1 && q.sheetActs === 0, 'at 375 x 812 the full window\'s Controls panel, opened after the sheet, has one Close and none of the sheet\'s tools', JSON.stringify(q));
+      await s.eval("document.getElementById('tank-dock-open').click()"); await s.wait(300);
+      await s.eval("document.getElementById('tank-expand').focus()"); await press('f'); await s.wait(300); }
 
     // ================================================================ 2. 320 x 256 (400 % zoom): the stage column scrolls itself
     // (under 480 px of height the fixed box that scrolls is the workbench root, so a mission's guide strip scrolls with the stage

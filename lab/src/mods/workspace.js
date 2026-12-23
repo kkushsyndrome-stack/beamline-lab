@@ -226,6 +226,9 @@
       if (on) {
         if (FULL.exit && FULL.root !== root) FULL.exit();
         scrollY0 = window.scrollY || 0;
+        // the kit's controls sheet (a phone or tablet) closes first: the full window has its own Controls panel, and the sheet's
+        // head and casework would be drawn into it
+        if (ui.controlsSheet && ui.controlsSheet.isOpen && ui.controlsSheet.isOpen()) ui.controlsSheet.close({ focus: false });
         makeCtl();
         root.classList.add('lab-focused'); docEl.setAttribute('data-focus', 'stage');
         watchFull(true);
