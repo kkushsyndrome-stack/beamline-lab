@@ -14,7 +14,7 @@
 .btn.icon-only { padding: 0; width: 36px; } .btn.small.icon-only { width: 30px; }
 .btn[aria-pressed="true"] { background: var(--tint); border-color: var(--accent); color: var(--ink); }
 .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--line-ctl); border-radius: var(--r-s); background: var(--well); max-width: 100%; }
-.seg button { display: inline-flex; align-items: center; gap: 5px; border: 0; border-radius: calc(var(--r-s) - 2px); background: transparent; padding: 4px 11px; min-height: 30px; font-family: var(--font-d); font-weight: 600; font-size: var(--t-s); letter-spacing: .03em; color: var(--ink-2); cursor: pointer; }
+.seg button { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; gap: 5px; border: 0; border-radius: calc(var(--r-s) - 2px); background: transparent; padding: 4px 11px; min-height: 30px; font-family: var(--font-d); font-weight: 600; font-size: var(--t-s); letter-spacing: .03em; color: var(--ink-2); cursor: pointer; }
 .seg button:hover:not(:disabled) { color: var(--ink); background: color-mix(in srgb, var(--surface) 60%, transparent); }
 .seg button[aria-pressed="true"], .seg button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--accent), 0 1px 2px rgba(0, 0, 0, .1); }
 .ui-seg[role="group"] button[aria-pressed="true"] { background: var(--tint); color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
@@ -33,6 +33,7 @@ select.input { -webkit-appearance: none; appearance: none; padding-right: 30px; 
 .input-unit .input { border-radius: var(--r-s) 0 0 var(--r-s); }
 .input-unit span { display: flex; align-items: center; padding: 0 9px; border: 1px solid var(--line-ctl); border-left: 0; border-radius: 0 var(--r-s) var(--r-s) 0; background: var(--surface-2); color: var(--ink-2); font-family: var(--font-m); font-size: var(--t-xs); white-space: nowrap; }
 input[type="range"] { width: 100%; accent-color: var(--accent); }
+input[type="range"]:not(.ui-range) { height: 24px; margin: 0; }
 .check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; min-height: 28px; }
 .check input { accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
 textarea.input { min-height: 84px; resize: vertical; line-height: var(--lh); }

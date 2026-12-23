@@ -15,6 +15,7 @@ html[data-page="simulator"] { scrollbar-gutter: stable; }
 .wb-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-0); padding: var(--sp-2) 0 0; min-width: 0; }
 .wb-head-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; min-width: 0; }
 .wb-eyebrow { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-3); }
+.wb-eyebrow a { display: inline-flex; align-items: center; min-height: 24px; margin-block: -5px; }
 .wb-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); min-width: 0; min-height: calc(var(--sp-6) + var(--sp-1)); }
 .wb-glyph { flex: none; }
 .wb-title { flex: 0 1 auto; min-width: 0; font: var(--w-head) var(--t-3xl)/var(--lh-head) var(--font-b); letter-spacing: var(--ls-head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-block: var(--sp-0); margin-block: calc(-1 * var(--sp-0)); }

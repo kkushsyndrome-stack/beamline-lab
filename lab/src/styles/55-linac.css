@@ -1,8 +1,12 @@
 /* ---------- linac ---------- */
 .linac-fig { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px; min-width: 0; }
-.linac-fig { overflow-x: auto; }
+.linac-scroll { overflow-x: auto; }
 .linac-fig svg { display: block; width: 100%; height: auto; }
-.linac-fig svg.wide { min-width: 660px; }
+.linac-fig svg.wide { min-width: 605px; }   /* its words are 11 px at this width */
+.linac-fig svg:not(.wide) { max-width: 640px; min-width: 312px; margin-inline: auto; }   /* the treatment head fits in one window; its bands are 24 px high at the least width */
+/* under a finger the small pieces of the head leave the press to the button they lie on */
+#view[data-tier="compact"] .linac-fig .headbits { pointer-events: none; }
+@media (pointer: coarse) { .linac-fig .headbits { pointer-events: none; } }
 .linac-fig .part { cursor: pointer; }
 .linac-fig .part:hover .hit, .linac-fig .part.sel .hit { stroke: var(--accent); stroke-width: 2.4; }
 .linac-fig .part.dim { opacity: .28; }

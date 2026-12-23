@@ -170,9 +170,13 @@ function inPage(opt) {
     const ox = Math.min(a.s.right, c.s.right) - Math.max(a.s.left, c.s.left), oy = Math.min(a.s.bottom, c.s.bottom) - Math.max(a.s.top, c.s.top);
     if (ox > 2 && oy > 2) add('overlap', sel(a.el) + ' x ' + sel(c.el), '"' + txt(a.el) + '" and "' + txt(c.el) + '" overlap by ' + Math.round(ox) + ' x ' + Math.round(oy) + ' px');
   }
+  // a check box or a radio button is pressed through the label beside it as well: the two together are the target
+  const hitOf = r => { const el = r.el; if (el.tagName !== 'INPUT' || !/^(checkbox|radio)$/.test(el.type) || !el.labels) return r.b; let L = r.b.left, T = r.b.top, R = r.b.right, B = r.b.bottom;
+    for (const l of el.labels) { const q = l.getBoundingClientRect(); if (!q.width || !q.height || !vis(l) || q.left > R + 12 || q.right < L - 12 || q.top > B + 4 || q.bottom < T - 4) continue; L = Math.min(L, q.left); T = Math.min(T, q.top); R = Math.max(R, q.right); B = Math.max(B, q.bottom); }
+    return { width: R - L, height: B - T }; };
   for (const r of rects) {
     if ((r.b.right > W + 1 || r.b.left < -1) && !inScroller(r.el)) add('overlap', sel(r.el), '"' + txt(r.el) + '" sits outside the window sideways (' + Math.round(r.b.left) + ' to ' + Math.round(r.b.right) + ' of ' + W + ')');
-    if (r.b.width < 24 || r.b.height < 24) { if (inText(r.el)) continue; add('target', sel(r.el), '"' + txt(r.el) + '" is ' + Math.round(r.b.width) + ' x ' + Math.round(r.b.height) + ' px (want 24 x 24)'); }
+    const t = hitOf(r); if (t.width < 24 || t.height < 24) { if (inText(r.el)) continue; add('target', sel(r.el), '"' + txt(r.el) + '" is ' + Math.round(t.width) + ' x ' + Math.round(t.height) + ' px (want 24 x 24)'); }
   }
   if (W <= 420) for (const el of document.querySelectorAll('header.top button, header.top a[href], header.top [role=button]')) {
     if (!vis(el) || el.closest('.sr')) continue; const b = el.getBoundingClientRect();
