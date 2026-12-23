@@ -104,7 +104,7 @@ ok('the body text takes its size from a token', /\nbody \{[^}]*font-size: var\(-
 const ALLOW = [
   // SVG pictures drawn in code: their text is in the picture's own units and scales with the viewBox, not with --ts
   { file: 'src/linac.js', re: /S\('text', \{ x: x, y: y, style: 'font-size:' \+ FS \+ 'px'/, n: 1, why: 'linac diagram: SVG label size' },
-  { file: 'src/linac.js', re: /S\('text', \{[^}]*'font-size:11px/, n: 1, why: 'linac diagram: the number in an SVG badge' },
+  { file: 'src/linac.js', re: /S\('text', \{[^}]*'font-size:16px/, n: 1, why: 'linac diagram: the number in an SVG badge' },
   { file: 'src/linac.js', re: /LBL = 'font-size:12\.5px'/, n: 1, why: 'linac diagram: an SVG label style constant' },
   { file: 'src/mods/machines.js', re: /\.mach-svg \.mach-lbl/, n: 3, why: 'machine diagram: style rules for its SVG text' },
   { file: 'src/mods/machines.js', re: /S\('text', \{[^}]*style: 'font-size:' \+ fs\.toFixed\(3\) \+ 'px'/, n: 1, why: 'machine diagram: the 1 cm scale label (SVG)' },
