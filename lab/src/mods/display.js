@@ -10,7 +10,8 @@
    Also here: the navigation keys of section 3 through the one registry (ui.keys): "g h", "g l", "g c" (Home, All labs,
    Continue) and the backslash (the sidebar). "/" (search) and "?" (the keys sheet) are registered by app.js.
    Names: BL.ui.display(opener) opens or closes it; BL.ui.display.open(opener), .close({ focus }), .isOpen(), .reset(), .get(key),
-   .set(key, value), .settings (the twelve, in order). Store keys: theme, text, space, size, contrast, motion, motionPaused,
+   .set(key, value), .refresh() (puts the stored settings on the page, for a store replaced by an import or an erase), .settings (the
+   twelve, in order). Store keys: theme, text, space, size, contrast, motion, motionPaused,
    labels, marks, map, side, keys1. */
 (function () {
   'use strict';
@@ -99,7 +100,6 @@
     const rail = w < 1024 ? false : w < 1280 ? true : s === 'rail' || (s === 'auto' && /^(simulator|launcher)$/.test(root.getAttribute('data-page') || ''));
     t.setAttribute('aria-pressed', String(rail));
   }
-  const labMotion = () => { const m = BL.store.get('motion', undefined); return !!m && typeof m === 'object'; };
   // set one setting: the store and html at once (and the code that owns it, where there is one)
   function set(key, v, o) {
     const s = byKey(key); if (!s) return;
@@ -107,13 +107,7 @@
     else v = String(v);
     if (s.key === 'motionPaused') { if (read(s) !== v || o && o.force) ui.setMotionPaused(v); else paintAttr(s, v); }
     else if (s.key === 'keys1') { if (ui.keys && ui.keys.single) ui.keys.single(v); else BL.store.set('keys1', v); paintAttr(s, v); }
-    else if (s.key === 'motion' && labMotion() && v === 'system') paintAttr(s, v);   // the Motion and margins lab's own state stays
-    else {
-      // Reduce over the Motion and margins lab's own state (an object, as 3.0.2 saved it): the object is kept under 'motionLab' first,
-      // the key that lab is to read once it moves off 'motion' (package b3-planning), so a saved set-up is not lost
-      if (s.key === 'motion' && labMotion() && BL.store.get('motionLab', undefined) === undefined) BL.store.set('motionLab', BL.store.get('motion'));
-      BL.store.set(s.key, v); paintAttr(s, v);
-    }
+    else { BL.store.set(s.key, v); paintAttr(s, v); }
     if (s.key === 'theme') paintTopTheme();
     if (s.key === 'side') { if (BL.sideNow) BL.sideNow(); paintToggle(); }
     if (!(o && o.quiet)) paint();
@@ -201,7 +195,18 @@
     let v = '0px';
     if (D.open && D.el && pinned()) { try { v = Math.round(D.el.getBoundingClientRect().height) + 'px'; } catch (e) { v = '0px'; } }
     if (root.style.getPropertyValue('--sheet-h') !== v) root.style.setProperty('--sheet-h', v);
+    padScroll();
     pinStage();
+  }
+  // The sheet scrolls as one under its sticky head and above its sticky foot, so a control focused by Tab must stop clear of both:
+  // the scroll padding of the sheet (90-display.css) is their heights, as they stand (a wrapped note, larger text).
+  function padScroll() {
+    if (!D.el || !D.open) return;
+    for (const [name, sel] of [['--dsp-head-h', '.dsp-head'], ['--dsp-foot-h', '.dsp-foot']]) {
+      const e = D.el.querySelector(sel); let px = '';
+      if (e) { try { px = Math.ceil(e.getBoundingClientRect().height) + 'px'; } catch (x) { px = ''; } }
+      if (px && D.el.style.getPropertyValue(name) !== px) D.el.style.setProperty(name, px);
+    }
   }
   // A sheet over a compact page (rule 7 of COORDINATOR_NOTES section 12): the stage budget (--stage-h on the workbench root) is
   // the room above the sheet, and the stage is pinned under the top bar only while it fits in that room (.wb[data-dsp-pin],
@@ -261,9 +266,9 @@
     D.el.hidden = false; D.el.setAttribute('data-state', 'enter');
     root.setAttribute('data-sheet', 'display');
     const tb = topBtn(); if (tb) { tb.setAttribute('aria-expanded', 'true'); tb.setAttribute('aria-controls', 'display'); }
-    D.layer = { el: D.el, kind: 'sheet', close: why => close(why) };
+    D.layer = { el: D.el, kind: 'sheet', stay: true, close: why => close(why) };
     ui.layers.push(D.layer);
-    try { if (window.ResizeObserver && !D.ro) { D.ro = new ResizeObserver(() => measure()); D.ro.observe(D.el); } } catch (e) { D.ro = null; }
+    try { if (window.ResizeObserver && !D.ro) { D.ro = new ResizeObserver(() => measure()); D.ro.observe(D.el); for (const x of D.el.querySelectorAll('.dsp-head, .dsp-foot')) D.ro.observe(x); } } catch (e) { D.ro = null; }
     measure();
     // below 768 px on a lab: the picture comes up under the top bar, above the sheet, so a setting and what it changes share the screen
     if (pinned()) {
@@ -280,8 +285,6 @@
   const pageField = a => !!(a && a.closest && !(D.el && D.el.contains(a)) && (a.isContentEditable || a.closest('input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]), textarea, select, [role="textbox"], [role="combobox"], [role="searchbox"], [role="spinbutton"]')));
   function close(why) {
     if (!D.open) return;
-    // a page change closes every layer; this sheet stays beside the next page
-    if (why === 'all' && D.el && D.el.isConnected) { const L = D.layer; setTimeout(() => { if (D.open && L) ui.layers.push(L); }, 0); return; }
     const act = document.activeElement;
     if (why === 'escape' && pageField(act)) return;
     D.open = false;
@@ -305,9 +308,29 @@
     paint();
     ui.announce('Display and access: every setting is back to its default.');
   }
+  // The saved settings were replaced under the page (a progress file imported, progress erased): the page takes them now, as a load
+  // would (the pre-paint script's work, then the parts that paint themselves). Writes nothing it does not have to.
+  function refresh() {
+    for (const s of S) {
+      const v = read(s);
+      if (s.key === 'motionPaused') {
+        if ((root.getAttribute('data-motion-paused') === 'true') !== v) {
+          // the pause button, the loops and the pictures hear it through the motion subscribers; the store keeps what the file said
+          const had = BL.store.get('motionPaused', undefined);
+          ui.setMotionPaused(v);
+          if (had === undefined) BL.store.set('motionPaused', undefined);
+        } else paintAttr(s, v);
+      } else paintAttr(s, v);
+    }
+    paintTopTheme();
+    if (BL.sideNow) BL.sideNow();
+    paintToggle();
+    paint();
+    return api;
+  }
   const api = function (opener) { if (D.open) close('button'); else open(opener); return api; };
   // close(o): o.focus === false leaves the focus where it is (another sheet taking the place of this one)
-  api.open = open; api.close = o => close(o && o.focus === false ? 'quiet' : 'button'); api.isOpen = () => D.open; api.reset = reset;
+  api.open = open; api.close = o => close(o && o.focus === false ? 'quiet' : 'button'); api.isOpen = () => D.open; api.reset = reset; api.refresh = refresh;
   api.get = k => { const s = byKey(k); return s ? read(s) : undefined; };
   api.set = (k, v) => set(k, v);
   api.settings = S.map(s => s.key);

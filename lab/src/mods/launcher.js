@@ -165,6 +165,17 @@
 
   // ---------------------------------------------------------------- the key "." (registered once, for every page)
   let S = null;              // the state of the page while All labs is open
+  // The filter and the chip of All labs, kept in the history entry itself (history.state.labs, beside the scroll place and the focus that
+  // core.js keeps there): a step Back (or forward) to the page, also after a reload, finds the same rows; a new visit starts clean.
+  // The entry is the counter core.js keeps in history.state.
+  const entryOf = () => { try { const s = history.state; return s && typeof s === 'object' && s.bl !== undefined && s.bl !== null ? String(s.bl) : ''; } catch (e) { return ''; } };
+  function keep(q, chip) {
+    try {
+      const s = history.state && typeof history.state === 'object' ? history.state : null;
+      if (!s || String(s.bl) !== S.entry || (s.labs && s.labs.q === q && s.labs.chip === chip)) return;
+      history.replaceState(Object.assign({}, s, { labs: { q: q, chip: chip } }), '', location.href);
+    } catch (e) { /* the filter is then not kept */ }
+  }
   function pinKey() {
     const a = document.activeElement;
     let id = '';
@@ -484,6 +495,7 @@
   function apply(speak) {
     const sets = chipSets(), test = sets[S.chip] || sets.all, words = norm(S.q).split(' ').filter(Boolean);
     let n = 0;
+    if (S.entry) keep(S.q, S.chip);
     for (const t of S.tiles.values()) {
       const ok = test(t.id) && (!words.length || words.every(w => t.hay.indexOf(w) >= 0));
       t.li.hidden = !ok; if (ok) n++;
@@ -509,7 +521,7 @@
   function build(root) {
     const list = every(), next = nextTarget(), byGroup = new Map();
     for (const s of list) { if (!byGroup.has(s.group)) byGroup.set(s.group, []); byGroup.get(s.group).push(s); }
-    S = { tiles: new Map(), chips: [], chip: 'all', q: '', shown: '', from: '', via: false, sh: null, sheetFor: '', sheetOpener: null, offs: [], panelWas: null, sayT: 0 };
+    S = { entry: entryOf(), tiles: new Map(), chips: [], chip: 'all', q: '', shown: '', from: '', via: false, sh: null, sheetFor: '', sheetOpener: null, offs: [], panelWas: null, sayT: 0 };
     // the h1 shows "All labs 43" and is named "All labs, 43 sections" (a visually hidden comma would be read with a space before it)
     const count = h('span', { class: 'labs-count' }, String(list.length));
     const input = h('input', { id: 'labs-filter', type: 'search', class: 'labs-input', placeholder: 'Filter by name', autocomplete: 'off', spellcheck: 'false' });
@@ -552,6 +564,8 @@
     setPanel();
     fixStops();
     paintPins(wrap);
+    const kept = S.entry && BL.navKind && BL.navKind() === 'back' && history.state ? history.state.labs : null;
+    if (kept) { S.q = String(kept.q || ''); S.chip = S.chips.some(c => c.k === kept.chip) ? kept.chip : 'all'; input.value = S.q; }
     apply(false);
     // on arrival the panel shows the Continue target (for a newcomer the suggested mission's lab), else the first lab of the
     // chosen pathway, else the first lab
