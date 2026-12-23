@@ -495,7 +495,20 @@
   BL.addStyle('motion', '.mo-note{font-size:var(--t-s);color:var(--ink-2)}.mo-in{max-width:104px}.mo-cmb td{padding:4px 6px}.mo-cmb input{width:68px}.mo-hl td{background:var(--tint)}');
 
   let st = null, tab = 'pop', charts = [], body = null, tabsEl = null, tryEl = null;
-  const save = () => BL.store.set('motion', st);
+  // The lab's numbers are kept under 'motionLab'. Up to 3.0.2 they stood under 'motion', the key of the Motion setting (system or
+  // reduce), so opening the lab wiped that choice. A store saved like that is put right on loading: the numbers move, and the choice is
+  // read back from its letters, which stand among them as 0, 1, 2 and so on.
+  const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+  {
+    const was = BL.store.get('motion', undefined);
+    if (isObj(was)) {
+      const o = Object.assign({}, was); let word = '';
+      for (let i = 0; typeof o[i] === 'string'; i++) { word += o[i]; delete o[i]; }
+      if (!isObj(BL.store.get('motionLab', undefined))) BL.store.set('motionLab', o);
+      BL.store.set('motion', word === 'reduce' ? word : 'system');
+    }
+  }
+  const save = () => BL.store.set('motionLab', st);
   const clampv = (v, a, b) => Math.max(a, Math.min(b, v));
   function numIn(key, label, min, max, step, unit) {
     return U.number({ id: 'mo-' + key, label: label, value: st[key], min: min, max: max, step: step, unit: unit, onChange: v => { st[key] = v; save(); redraw(); } });
@@ -877,7 +890,8 @@
   BL.views.motion = {
     enter(root, arg) {
       W3.add(MISSIONS);
-      st = Object.assign({}, DEF, BL.store.get('motion', {}));
+      const kept = BL.store.get('motionLab', undefined);
+      st = Object.assign({}, DEF, isObj(kept) ? kept : null);
       if (!Array.isArray(st.cmb) || st.cmb.length !== 4 || st.cmb.some(r => !Array.isArray(r) || r.length !== 7)) st.cmb = JSON.parse(JSON.stringify(DEF.cmb));
       if (arg && PRE[arg]) { const base = Object.assign({}, DEF, { cmb: st.cmb }); Object.assign(st, base, PRE[arg]); }
       if (!DRAW[st.tab]) st.tab = 'pop';
