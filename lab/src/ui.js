@@ -762,8 +762,10 @@
       else if ((k === 'Home' || k === 'End') && ev.currentTarget === listEl) { ev.preventDefault(); setActive(k === 'Home' ? 0 : opts.length - 1, true); }
       else if (k === 'Enter') { ev.preventDefault(); const e = opts[active]; if (e) { const p = list.find(x => String(x.id) === e.getAttribute('data-preset')); if (p) pick(p); } }
       else if (k === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(true); }
-      else if (k === 'Tab') { close(false); }
+      // Tab goes on to Reset set-up while it shows (the panel stays open until the focus leaves it); else out, and the panel closes
+      else if (k === 'Tab') { if (!ev.shiftKey && !reset.hidden) { ev.preventDefault(); reset.focus(); } else close(false); }
     };
+    reset.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(true); } });
     listEl.addEventListener('keydown', keys); filter.addEventListener('keydown', keys);
     filter.addEventListener('input', () => { filterText = filter.value; build(); });
     panel.addEventListener('focusout', ev => { const t = ev.relatedTarget; if (t && !nav.contains(t)) close(false); });
@@ -1177,7 +1179,7 @@
   };
 
   // ================================================================ the workbench layout
-  // workbench({ id, section, eyebrow, title, purpose, presets: { view, current, items }, actions, railTitle, stageTitle,
+  // workbench({ id, section, eyebrow, title, purpose, presets: { view, current, items, restores }, actions, railTitle, stageTitle,
   //   stage: 'screen' | 'surface', limits, about, aboutTitle, aboutMore, aboutOpen, missions, railSide, mark })
   // returns { root, head, rail, railEl, stage, stageEl, toolbar, tiles, panels, about, aboutEl, chips, setRail, dock, hint, under }
   // (the sixteen keys of 3.0.2) and, not enumerable, the frame of version 4: primary, busy, setup, trace, strip, words, notice,
@@ -1495,12 +1497,15 @@
     // "Reset set-up" puts the set-up back. When a set-up opens (once the page has mounted, not on Back), the value of every kit
     // control in the dock is recorded by its id (VALUED). The page itself may still set a value after that, so the record is
     // taken once more at the trainee's first key or pointer press in the workbench, before that press does anything. From then on
-    // a recorded value that differs means the trainee changed the set-up, whichever way (a button of the page's own may set values
-    // without a word): it is marked, never recorded; only controls new to the dock are added. Reset opens the route again; once
-    // the page has mounted, each kit control whose value still differs is set back through its own set(v, true), so the page
-    // hears the change. The changed mark and Reset show only while that can be done: the record holds a control, and nothing but
-    // kit controls was changed. A control the kit does not know (a page's own box) changed by the trainee, or a value still off
-    // after a Reset, keeps both away from that set-up for this visit's entry.
+    // it only grows, by controls new to the dock. A control the trainee changes marks the set-up as changed, and so does a button
+    // of the page's own in the dock whose click changed a value; a value the page moves by itself (an arc that plays, an automatic
+    // window) does not. The mark goes when the dock shows every recorded control with the set-up's value again (one that another
+    // view hides may still be changed, so then the mark stays). Reset opens the route again; once the page has
+    // mounted, each kit control whose value still differs, whoever moved it, is set back through its own set(v, true), so the
+    // page hears the change. The changed mark and Reset show only while that can be done: the record holds a control, or the page
+    // says that it puts its own controls back (presets.restores), and nothing but kit controls was changed. A control the kit
+    // does not know (a page's own box) changed by the trainee, or a value still off after a Reset, keeps both away from that
+    // set-up for this visit's entry.
     const ek = () => entryNo() + '|' + sec;
     const snapKey = () => ek() + '|' + (current() || '');
     const kitCtls = () => Array.from(W.railEl.querySelectorAll('[id]')).filter(e => VALUED.has(e));
@@ -1513,7 +1518,7 @@
     // its view changes, leaves that record behind), and only for a dock that is in the page (detectors and qa take only the
     // head: their own controls are not the kit's to set back)
     const shownSetup = () => { const c = K.chips && typeof K.chips.current === 'function' ? K.chips.current() : current(); return c === undefined || c === null ? null : String(c); };
-    const resettable = () => { const m = WBK.snaps.get(snapKey()); return !!(current() && shownSetup() === current() && W.railEl.isConnected && m && m.size && !WBK.noReset.has(snapKey())); };
+    const resettable = () => { const m = WBK.snaps.get(snapKey()); return !!(current() && shownSetup() === current() && W.railEl.isConnected && m && (m.size || (o.presets && o.presets.restores)) && !WBK.noReset.has(snapKey())); };
     function paintChanged() {
       if (!K.chips || !K.chips.setChanged) return;
       const ok = resettable();
@@ -1525,7 +1530,16 @@
     I.snapNow = () => {
       const k = snapKey();
       if (current() && !(typeof BL.navKind === 'function' && BL.navKind() === 'back') && !WBK.snaps.has(k) && !isChanged()) WBK.snaps.set(k, takeSnap());
-      paintChanged();
+      settle(); paintChanged();
+    };
+    // unmarked: a control new to the dock joins the record; marked: the mark goes when the dock shows the whole record again
+    // (set back by hand or by a button of the page's own, or applied again on Back)
+    const settle = () => {
+      const m = WBK.snaps.get(snapKey());
+      if (!m || WBK.applying || SIM.info !== I || !W.railEl.isConnected) return;
+      const now = kitCtls(), fresh = now.filter(e => !m.has(e.id));
+      if (!isChanged()) { for (const e of fresh) m.set(e.id, valOf(e)); }
+      else if (m.size && !fresh.length && !differs(m) && Array.from(m.keys()).every(id => now.some(e => e.id === id))) { WBK.changed.delete(ek()); paintChanged(); }
     };
     // set back what differs, the first control first (a page may build its dock again after a change, so the controls are
     // looked up afresh each time); then look again over a few frames, as a page may redraw its dock a frame later. null is the
@@ -1548,7 +1562,7 @@
       frame(() => frame(() => { if (!root.isConnected) return; if (off()) { tries.clear(); pass(); }
         frame(() => frame(() => { if (!root.isConnected) return; WBK.changed.delete(ek()); if (off()) WBK.noReset.add(k); paintChanged(); })); }));
     };
-    let userAt = 0;
+    let userAt = 0, before = null;      // before: the dock as the trainee's last press found it
     // the first press anywhere in the workbench: what the dock shows until then is the set-up, so the record is taken once more
     const firstPress = ev => {
       const k = snapKey();
@@ -1556,22 +1570,22 @@
       WBK.pressed.add(k);
       if (!isChanged()) { WBK.snaps.set(k, takeSnap()); paintChanged(); }
     };
-    // later: a recorded value that differs is the trainee's change; a control new to the dock joins the record
-    const look = () => {
-      const k = snapKey(), m = WBK.snaps.get(k);
-      if (!m || WBK.applying || isChanged() || !WBK.pressed.has(k) || SIM.info !== I || !W.railEl.isConnected) return;
-      if (differs(m)) { mark(); return; }
-      for (const e of kitCtls()) if (!m.has(e.id)) m.set(e.id, valOf(e));
-    };
     const touched = ev => {
       if (ev.isTrusted === false) return;
       userAt = Date.now();
-      if (ev.type !== 'input') { firstPress(ev); look(); }
+      if (ev.type !== 'input') { firstPress(ev); settle(); before = isChanged() ? null : takeSnap(); }
     };
     for (const t of ['keydown', 'pointerdown']) root.addEventListener(t, firstPress, true);
     for (const t of ['keydown', 'pointerdown', 'input']) W.railEl.addEventListener(t, touched, true);
-    // a button of the page's own in the dock (add a beam, a quick setting) may have set values by the time its click is over
-    W.railEl.addEventListener('click', ev => { if (ev.isTrusted !== false) frame(() => frame(look)); });
+    // a button of the page's own in the dock (add a beam, a quick setting) sets values without a word: what its click changed is
+    // the trainee's change. What has moved between the press and its click, before any handler of the click, the page is moving by
+    // itself (an arc that plays): that is left out
+    W.railEl.addEventListener('click', ev => {
+      if (ev.isTrusted === false || !before) return;
+      const at = takeSnap(), was = new Map(Array.from(before).filter(e => at.get(e[0]) === e[1]));
+      frame(() => frame(() => { if (!isChanged() && WBK.snaps.has(snapKey()) && SIM.info === I && W.railEl.isConnected && differs(was)) mark(); }));
+    }, true);
+    root.addEventListener('click', ev => { if (ev.isTrusted !== false) frame(() => frame(settle)); });
     // "changed": a dock control changed by the trainee since the set-up was applied
     // a trusted input or change in the dock, or a kit control's new value (bl:control) within 1.5 s of the trainee's own key or
     // pointer in the dock (so a value code sets while the page builds, or while a set-up is applied, does not count)
