@@ -437,7 +437,7 @@ await scenario('headings');
   const ring = /box-shadow:\s*0 0 0 var\(--focus-off\) var\(--surface\),\s*0 0 0 calc\(var\(--focus-off\) \+ var\(--focus-w\)\) var\(--focus\)/;
   check('the slider focus is a solid ring of --focus, --focus-w wide with a --focus-off gap (' + T.dark['--focus-w'] + ', ' + T.dark['--focus-off'] + ')', ring.test(rule('.ui-range:focus-visible::-webkit-slider-thumb')) && ring.test(rule('.ui-range:focus-visible::-moz-range-thumb')) && /^\d+px$/.test(T.dark['--focus-w'] || '') && /^\d+px$/.test(T.dark['--focus-off'] || ''));
   check('inputs, selects, number boxes, segmented controls and switches use --line-ctl', ['.input, select.input', '.input-unit span', '.ui-numbox', '.seg', '.ui-switch'].every(s => /var\(--line-ctl\)/.test(rule(s))));
-  const phone = (css.match(/@media \(max-width: 767\.98px\), \(pointer: coarse\) \{([\s\S]*?)\n\}/) || [])[1] || '';
+  const phone = (css.match(/@media \(max-width: 767\.98px\), \(pointer: coarse\) \{\r?\n([\s\S]*?)\n\}/) || [])[1] || '';
   check('below 768 px and on touch screens: small and icon buttons, label rows 36 px; tick boxes 24 px', /\.btn\.small \{ min-height: 36px; \}/.test(phone) && /\.btn\.small\.icon-only[^{]*\{ width: 36px; \}/.test(phone) && /\.check, \.ui-toggle[^{]*\{ min-height: 36px; \}/.test(phone) && /width: 24px; height: 24px/.test(phone) && /\.wb-more::after/.test(phone) && /\.lab-jump::after/.test(phone));
   // since b1-workbench (v4) the head has no bottom padding at any width, so on a phone it is shorter still than the 8 px of before
   check('the page head is 4 px shorter on a phone (the 262 px chamber head)', /\n\.wb-head \{[^}]*padding: var\(--sp-2\) 0 0;/.test(css) && !/\.wb-head \{[^}]*padding-bottom: (?!0)/.test(css));
