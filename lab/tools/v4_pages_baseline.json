@@ -1,6 +1,6 @@
 {
  "page": "beamline-lab.html",
- "made": "2026-12-22T18:26:40.574Z",
+ "made": "2026-12-23T01:25:53.760Z",
  "sets": [
   "1440x900 dark",
   "1024x768 dark",
@@ -126,7 +126,7 @@
    "size": "1440x900",
    "theme": "dark",
    "sel": "svg.wide > g.part x svg.wide > g.part",
-   "what": "\"RF source\" and \"Circulator\" overlap by 26 x 14 px"
+   "what": "\"RF source\" and \"Circulator\" overlap by 25 x 14 px"
   },
   {
    "key": "overlap|linac|1440x900|dark|svg.wide > g.part x svg.wide > g.part.sel",
@@ -135,7 +135,7 @@
    "size": "1440x900",
    "theme": "dark",
    "sel": "svg.wide > g.part x svg.wide > g.part.sel",
-   "what": "\"Circulator\" and \"Accelerating waveguide\" overlap by 8 x 44 px"
+   "what": "\"Circulator\" and \"Accelerating waveguide\" overlap by 8 x 43 px"
   },
   {
    "key": "target|linac|1440x900|dark|g.part",
@@ -144,7 +144,7 @@
    "size": "1440x900",
    "theme": "dark",
    "sel": "g.part",
-   "what": "\"X-ray target\" is 15 x 4 px (want 24 x 24)"
+   "what": "\"X-ray target\" is 14 x 4 px (want 24 x 24)"
   },
   {
    "key": "overlap|linac-x6|1440x900|dark|svg.wide > g.part x svg.wide > g.part",
@@ -153,7 +153,7 @@
    "size": "1440x900",
    "theme": "dark",
    "sel": "svg.wide > g.part x svg.wide > g.part",
-   "what": "\"RF source\" and \"Circulator\" overlap by 26 x 14 px"
+   "what": "\"RF source\" and \"Circulator\" overlap by 25 x 14 px"
   },
   {
    "key": "overlap|linac-x6|1440x900|dark|svg.wide > g.part x svg.wide > g.part.sel",
@@ -162,7 +162,7 @@
    "size": "1440x900",
    "theme": "dark",
    "sel": "svg.wide > g.part x svg.wide > g.part.sel",
-   "what": "\"Circulator\" and \"Accelerating waveguide\" overlap by 8 x 44 px"
+   "what": "\"Circulator\" and \"Accelerating waveguide\" overlap by 8 x 43 px"
   },
   {
    "key": "target|linac-x6|1440x900|dark|g.part",
@@ -171,7 +171,7 @@
    "size": "1440x900",
    "theme": "dark",
    "sel": "g.part",
-   "what": "\"X-ray target\" is 15 x 4 px (want 24 x 24)"
+   "what": "\"X-ray target\" is 14 x 4 px (want 24 x 24)"
   },
   {
    "key": "target|geom|1440x900|dark|button#geom-cut-axis-x",
@@ -226,24 +226,6 @@
    "theme": "dark",
    "sel": "button#geom-cut-axis-z",
    "what": "\"z\" is 22 x 26 px (want 24 x 24)"
-  },
-  {
-   "key": "fold|beams|1440x900|dark|select#beams-cmp",
-   "check": "fold",
-   "route": "beams",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "select#beams-cmp",
-   "what": "the first picture or control starts at 1000 px, below the first view (900 px)"
-  },
-  {
-   "key": "fold|beams-x6pdd|1440x900|dark|select#beams-cmp",
-   "check": "fold",
-   "route": "beams-x6pdd",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "select#beams-cmp",
-   "what": "the first picture or control starts at 1000 px, below the first view (900 px)"
   },
   {
    "key": "target|mu|1440x900|dark|input#mu-mine",
@@ -396,7 +378,7 @@
    "size": "1440x900",
    "theme": "dark",
    "sel": "div.wb-eyebrow > a",
-   "what": "\"TUTORIALS\" is 66 x 14 px (want 24 x 24)"
+   "what": "\"TUTORIALS\" is 62 x 14 px (want 24 x 24)"
   },
   {
    "key": "clipped|home|1024x768|dark|div#home-search-hint",
@@ -432,7 +414,7 @@
    "size": "1024x768",
    "theme": "dark",
    "sel": "svg.wide > g.part x svg.wide > g.part",
-   "what": "\"RF source\" and \"Circulator\" overlap by 35 x 19 px"
+   "what": "\"RF source\" and \"Circulator\" overlap by 23 x 13 px"
   },
   {
    "key": "overlap|linac|1024x768|dark|svg.wide > g.part x svg.wide > g.part.sel",
@@ -441,7 +423,7 @@
    "size": "1024x768",
    "theme": "dark",
    "sel": "svg.wide > g.part x svg.wide > g.part.sel",
-   "what": "\"Circulator\" and \"Accelerating waveguide\" overlap by 11 x 60 px"
+   "what": "\"Circulator\" and \"Accelerating waveguide\" overlap by 7 x 40 px"
   },
   {
    "key": "target|linac|1024x768|dark|g.part",
@@ -450,7 +432,7 @@
    "size": "1024x768",
    "theme": "dark",
    "sel": "g.part",
-   "what": "\"X-ray target\" is 20 x 5 px (want 24 x 24)"
+   "what": "\"X-ray target\" is 13 x 4 px (want 24 x 24)"
   },
   {
    "key": "overlap|linac-x6|1024x768|dark|svg.wide > g.part x svg.wide > g.part",
@@ -459,7 +441,7 @@
    "size": "1024x768",
    "theme": "dark",
    "sel": "svg.wide > g.part x svg.wide > g.part",
-   "what": "\"RF source\" and \"Circulator\" overlap by 35 x 19 px"
+   "what": "\"RF source\" and \"Circulator\" overlap by 23 x 13 px"
   },
   {
    "key": "overlap|linac-x6|1024x768|dark|svg.wide > g.part x svg.wide > g.part.sel",
@@ -468,7 +450,7 @@
    "size": "1024x768",
    "theme": "dark",
    "sel": "svg.wide > g.part x svg.wide > g.part.sel",
-   "what": "\"Circulator\" and \"Accelerating waveguide\" overlap by 11 x 60 px"
+   "what": "\"Circulator\" and \"Accelerating waveguide\" overlap by 7 x 40 px"
   },
   {
    "key": "target|linac-x6|1024x768|dark|g.part",
@@ -477,7 +459,7 @@
    "size": "1024x768",
    "theme": "dark",
    "sel": "g.part",
-   "what": "\"X-ray target\" is 20 x 5 px (want 24 x 24)"
+   "what": "\"X-ray target\" is 13 x 4 px (want 24 x 24)"
   },
   {
    "key": "target|geom|1024x768|dark|button#geom-cut-axis-x",
@@ -552,6 +534,15 @@
    "what": "\"on\" is 16 x 16 px (want 24 x 24)"
   },
   {
+   "key": "target|hpdose|1024x768|dark|input#hpdose-d-stable",
+   "check": "target",
+   "route": "hpdose",
+   "size": "1024x768",
+   "theme": "dark",
+   "sel": "input#hpdose-d-stable",
+   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
+  },
+  {
    "key": "target|questions|1024x768|dark|input#quiz-auto",
    "check": "target",
    "route": "questions",
@@ -576,7 +567,7 @@
    "size": "1024x768",
    "theme": "dark",
    "sel": "input#tut-in-0-N",
-   "what": "the first picture or control starts at 833 px, below the first view (768 px)"
+   "what": "the first picture or control starts at 829 px, below the first view (768 px)"
   },
   {
    "key": "target|tutorial-attenlead|1024x768|dark|div.wb-eyebrow > a",
@@ -585,7 +576,7 @@
    "size": "1024x768",
    "theme": "dark",
    "sel": "div.wb-eyebrow > a",
-   "what": "\"TUTORIALS\" is 66 x 14 px (want 24 x 24)"
+   "what": "\"TUTORIALS\" is 62 x 14 px (want 24 x 24)"
   },
   {
    "key": "clipped|home|768x1024|dark|div#home-search-hint",
@@ -783,7 +774,7 @@
    "size": "768x1024",
    "theme": "dark",
    "sel": "div.wb-eyebrow > a",
-   "what": "\"TUTORIALS\" is 66 x 14 px (want 24 x 24)"
+   "what": "\"TUTORIALS\" is 62 x 14 px (want 24 x 24)"
   },
   {
    "key": "clipped|home|375x812|dark|div#home-search-hint",
@@ -1011,51 +1002,6 @@
    "what": "text is cut: by 299 px sideways (\"Chambers Diodes TLD, OSL Film Solid stat\")"
   },
   {
-   "key": "clipped|mrl-gyro|375x812|dark|#mrl-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "mrl-gyro",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "#mrl-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 42 px sideways (\"Gyroradius against energy and field, and\")"
-  },
-  {
-   "key": "clipped|beams|375x812|dark|div#beams-tab",
-   "check": "clipped",
-   "route": "beams",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#beams-tab",
-   "what": "text is cut: by 296 px sideways (\"Depth dose Profiles TPR Output factors I\")"
-  },
-  {
-   "key": "clipped|beams-x6pdd|375x812|dark|div#beams-tab",
-   "check": "clipped",
-   "route": "beams-x6pdd",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#beams-tab",
-   "what": "text is cut: by 296 px sideways (\"Depth dose Profiles TPR Output factors I\")"
-  },
-  {
-   "key": "clipped|tank|375x812|dark|section#tank-stage",
-   "check": "clipped",
-   "route": "tank",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "section#tank-stage",
-   "what": "text is cut: by 6 px sideways (\"Run scan Stop READY Missions 0/4 Side vi\")"
-  },
-  {
-   "key": "clipped|tank-pdd6|375x812|dark|section#tank-stage",
-   "check": "clipped",
-   "route": "tank-pdd6",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "section#tank-stage",
-   "what": "text is cut: by 6 px sideways (\"Run scan Stop READY Missions 0/4 Side vi\")"
-  },
-  {
    "key": "clipped|mu|375x812|dark|div#mu-tab",
    "check": "clipped",
    "route": "mu",
@@ -1081,15 +1027,6 @@
    "theme": "dark",
    "sel": "div#small-tab",
    "what": "text is cut: by 430 px sideways (\"Equilibrium Occlusion Averaging Field si\")"
-  },
-  {
-   "key": "clipped|small-own|375x812|dark|#small-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "small-own",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "#small-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 136 px sideways (\"Your own readings: output factors with v\")"
   },
   {
    "key": "clipped|small-own|375x812|dark|div#small-tab",
@@ -1137,15 +1074,6 @@
    "what": "text is cut: by 415 px sideways (\"Isocentre MLC Beam Mechanical Imaging Ga\")"
   },
   {
-   "key": "clipped|tps-lung|375x812|dark|#tpsw-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "tps-lung",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "#tpsw-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 56 px sideways (\"Small tumour in lung: pencil beam, super\")"
-  },
-  {
    "key": "clipped|mlc|375x812|dark|div#mlc-tab",
    "check": "clipped",
    "route": "mlc",
@@ -1171,15 +1099,6 @@
    "theme": "dark",
    "sel": "div#mo-tab",
    "what": "text is cut: by 409 px sideways (\"Population Recipe Combine Guidance Breat\")"
-  },
-  {
-   "key": "clipped|motion-population|375x812|dark|#motion-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "motion-population",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "#motion-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 60 px sideways (\"Population: systematic and random set-up\")"
   },
   {
    "key": "clipped|motion-population|375x812|dark|div#mo-tab",
@@ -1431,7 +1350,7 @@
    "size": "375x812",
    "theme": "dark",
    "sel": "div.scroll-x > table.tbl",
-   "what": "the first picture or control starts at 1020 px, below the first view (812 px)"
+   "what": "the first picture or control starts at 1003 px, below the first view (812 px)"
   },
   {
    "key": "fold|tutorial-attenlead|375x812|dark|input#tut-in-0-N",
@@ -1440,7 +1359,7 @@
    "size": "375x812",
    "theme": "dark",
    "sel": "input#tut-in-0-N",
-   "what": "the first picture or control starts at 1094 px, below the first view (812 px)"
+   "what": "the first picture or control starts at 1087 px, below the first view (812 px)"
   },
   {
    "key": "target|tutorial-attenlead|375x812|dark|div.wb-eyebrow > a",
@@ -1449,7 +1368,7 @@
    "size": "375x812",
    "theme": "dark",
    "sel": "div.wb-eyebrow > a",
-   "what": "\"TUTORIALS\" is 66 x 14 px (want 24 x 24)"
+   "what": "\"TUTORIALS\" is 62 x 14 px (want 24 x 24)"
   },
   {
    "key": "clipped|home|320x640|dark|div#home-search-hint",
@@ -1476,7 +1395,7 @@
    "size": "320x640",
    "theme": "dark",
    "sel": "div#plan-tabs",
-   "what": "the first picture or control starts at 888 px, below the first view (640 px)"
+   "what": "the first picture or control starts at 883 px, below the first view (640 px)"
   },
   {
    "key": "clipped|map|320x640|dark|div#map-tab",
@@ -1596,22 +1515,13 @@
    "what": "\"X-ray target\" is 6 x 2 px (want 24 x 24)"
   },
   {
-   "key": "clipped|accel-pulses|320x640|dark|#accel-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "accel-pulses",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "#accel-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 15 px sideways (\"The pulse chain: PRF, pulse width, dose \")"
-  },
-  {
    "key": "clipped|geom|320x640|dark|button#geom-part-sleeve",
    "check": "clipped",
    "route": "geom",
    "size": "320x640",
    "theme": "dark",
    "sel": "button#geom-part-sleeve",
-   "what": "text is cut: by 6 px sideways (\"Waterproof sleeve\")"
+   "what": "text is cut: by 4 px sideways (\"Waterproof sleeve\")"
   },
   {
    "key": "target|geom|320x640|dark|button#geom-cut-axis-x",
@@ -1704,60 +1614,6 @@
    "what": "text is cut: by 354 px sideways (\"Chambers Diodes TLD, OSL Film Solid stat\")"
   },
   {
-   "key": "clipped|mrl-gyro|320x640|dark|#mrl-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "mrl-gyro",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "#mrl-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 97 px sideways (\"Gyroradius against energy and field, and\")"
-  },
-  {
-   "key": "clipped|beams|320x640|dark|div#beams-tab",
-   "check": "clipped",
-   "route": "beams",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#beams-tab",
-   "what": "text is cut: by 351 px sideways (\"Depth dose Profiles TPR Output factors I\")"
-  },
-  {
-   "key": "clipped|beams-x6pdd|320x640|dark|div#beams-tab",
-   "check": "clipped",
-   "route": "beams-x6pdd",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#beams-tab",
-   "what": "text is cut: by 351 px sideways (\"Depth dose Profiles TPR Output factors I\")"
-  },
-  {
-   "key": "clipped|tank|320x640|dark|section#tank-stage",
-   "check": "clipped",
-   "route": "tank",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "section#tank-stage",
-   "what": "text is cut: by 61 px sideways (\"Run scan Stop READY Missions 0/4 Side vi\")"
-  },
-  {
-   "key": "clipped|tank-pdd6|320x640|dark|section#tank-stage",
-   "check": "clipped",
-   "route": "tank-pdd6",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "section#tank-stage",
-   "what": "text is cut: by 61 px sideways (\"Run scan Stop READY Missions 0/4 Side vi\")"
-  },
-  {
-   "key": "clipped|dosimetry-photon398|320x640|dark|#dos-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "dosimetry-photon398",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "#dos-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 41 px sideways (\"Photon output with the TRS-398 worksheet\")"
-  },
-  {
    "key": "clipped|mu|320x640|dark|div#mu-tab",
    "check": "clipped",
    "route": "mu",
@@ -1765,15 +1621,6 @@
    "theme": "dark",
    "sel": "div#mu-tab",
    "what": "text is cut: by 325 px sideways (\"Data book Calculator Fields Electrons Co\")"
-  },
-  {
-   "key": "clipped|mu-databook|320x640|dark|#mu-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "mu-databook",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "#mu-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 45 px sideways (\"The data book of a beam: depth dose, TMR\")"
   },
   {
    "key": "clipped|mu-databook|320x640|dark|div#mu-tab",
@@ -1794,15 +1641,6 @@
    "what": "text is cut: by 485 px sideways (\"Equilibrium Occlusion Averaging Field si\")"
   },
   {
-   "key": "clipped|small-own|320x640|dark|#small-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "small-own",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "#small-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 191 px sideways (\"Your own readings: output factors with v\")"
-  },
-  {
    "key": "clipped|small-own|320x640|dark|div#small-tab",
    "check": "clipped",
    "route": "small-own",
@@ -1819,15 +1657,6 @@
    "theme": "dark",
    "sel": "div#kv-tab",
    "what": "text is cut: by 245 px sideways (\"Beam HVL Dose in water Tissue, lead Dosi\")"
-  },
-  {
-   "key": "clipped|kv-own|320x640|dark|#kv-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "kv-own",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "#kv-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 17 px sideways (\"Your own HVL and in-air calibration read\")"
   },
   {
    "key": "clipped|kv-own|320x640|dark|div#kv-tab",
@@ -1848,15 +1677,6 @@
    "what": "text is cut: by 470 px sideways (\"Isocentre MLC Beam Mechanical Imaging Ga\")"
   },
   {
-   "key": "clipped|qa-wl|320x640|dark|#qa-wb-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "qa-wl",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "#qa-wb-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 19 px sideways (\"Winston-Lutz: find the ball and the isoc\")"
-  },
-  {
    "key": "clipped|qa-wl|320x640|dark|div#qa-tab",
    "check": "clipped",
    "route": "qa-wl",
@@ -1872,16 +1692,7 @@
    "size": "320x640",
    "theme": "dark",
    "sel": "select#tps-f-s-hetero",
-   "what": "the first picture or control starts at 729 px, below the first view (640 px)"
-  },
-  {
-   "key": "clipped|tps-lung|320x640|dark|#tpsw-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "tps-lung",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "#tpsw-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 111 px sideways (\"Small tumour in lung: pencil beam, super\")"
+   "what": "the first picture or control starts at 608 px, below the first view (640 px)"
   },
   {
    "key": "clipped|mlc|320x640|dark|div#mlc-tab",
@@ -1911,15 +1722,6 @@
    "what": "text is cut: by 464 px sideways (\"Population Recipe Combine Guidance Breat\")"
   },
   {
-   "key": "clipped|motion-population|320x640|dark|#motion-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "motion-population",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "#motion-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 115 px sideways (\"Population: systematic and random set-up\")"
-  },
-  {
    "key": "clipped|motion-population|320x640|dark|div#mo-tab",
    "check": "clipped",
    "route": "motion-population",
@@ -1929,15 +1731,6 @@
    "what": "text is cut: by 464 px sideways (\"Population Recipe Combine Guidance Breat\")"
   },
   {
-   "key": "clipped|radbio|320x640|dark|#radbio-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "radbio",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "#radbio-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 30 px sideways (\"Survival curves: LQ, multi-target, fract\")"
-  },
-  {
    "key": "clipped|radbio|320x640|dark|div#radbio-tab",
    "check": "clipped",
    "route": "radbio",
@@ -1945,15 +1738,6 @@
    "theme": "dark",
    "sel": "div#radbio-tab",
    "what": "text is cut: by 460 px sideways (\"Survival Assay BED Schedules Gaps Dose r\")"
-  },
-  {
-   "key": "clipped|radbio-survival|320x640|dark|#radbio-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "radbio-survival",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "#radbio-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 30 px sideways (\"Survival curves: LQ, multi-target, fract\")"
   },
   {
    "key": "clipped|radbio-survival|320x640|dark|div#radbio-tab",
@@ -2064,15 +1848,6 @@
    "what": "text is cut: by 476 px sideways (\"MR contrast k-space Geometry MR safety P\")"
   },
   {
-   "key": "clipped|imaging-contrast|320x640|dark|#imaging-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "imaging-contrast",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "#imaging-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 22 px sideways (\"MR contrast: T1, T2, proton density and \")"
-  },
-  {
    "key": "clipped|imaging-contrast|320x640|dark|div#imaging-tab",
    "check": "clipped",
    "route": "imaging-contrast",
@@ -2160,7 +1935,7 @@
    "size": "320x640",
    "theme": "dark",
    "sel": "input#quiz-auto",
-   "what": "the first picture or control starts at 625 px, below the first view (640 px)"
+   "what": "the first picture or control starts at 621 px, below the first view (640 px)"
   },
   {
    "key": "clipped|uncert|320x640|dark|div#un-tab",
@@ -2196,7 +1971,7 @@
    "size": "320x640",
    "theme": "dark",
    "sel": "div.scroll-x > table.tbl",
-   "what": "the first picture or control starts at 1149 px, below the first view (640 px)"
+   "what": "the first picture or control starts at 1138 px, below the first view (640 px)"
   },
   {
    "key": "fold|tutorial-attenlead|320x640|dark|input#tut-in-0-N",
@@ -2205,7 +1980,7 @@
    "size": "320x640",
    "theme": "dark",
    "sel": "input#tut-in-0-N",
-   "what": "the first picture or control starts at 1219 px, below the first view (640 px)"
+   "what": "the first picture or control starts at 1212 px, below the first view (640 px)"
   },
   {
    "key": "target|tutorial-attenlead|320x640|dark|div.wb-eyebrow > a",
@@ -2214,7 +1989,7 @@
    "size": "320x640",
    "theme": "dark",
    "sel": "div.wb-eyebrow > a",
-   "what": "\"TUTORIALS\" is 66 x 14 px (want 24 x 24)"
+   "what": "\"TUTORIALS\" is 62 x 14 px (want 24 x 24)"
   },
   {
    "key": "clipped|home|1440x900|light|div#home-search-hint",
@@ -2250,7 +2025,7 @@
    "size": "1440x900",
    "theme": "light",
    "sel": "svg.wide > g.part x svg.wide > g.part",
-   "what": "\"RF source\" and \"Circulator\" overlap by 26 x 14 px"
+   "what": "\"RF source\" and \"Circulator\" overlap by 25 x 14 px"
   },
   {
    "key": "overlap|linac|1440x900|light|svg.wide > g.part x svg.wide > g.part.sel",
@@ -2259,7 +2034,7 @@
    "size": "1440x900",
    "theme": "light",
    "sel": "svg.wide > g.part x svg.wide > g.part.sel",
-   "what": "\"Circulator\" and \"Accelerating waveguide\" overlap by 8 x 44 px"
+   "what": "\"Circulator\" and \"Accelerating waveguide\" overlap by 8 x 43 px"
   },
   {
    "key": "target|linac|1440x900|light|g.part",
@@ -2268,7 +2043,7 @@
    "size": "1440x900",
    "theme": "light",
    "sel": "g.part",
-   "what": "\"X-ray target\" is 15 x 4 px (want 24 x 24)"
+   "what": "\"X-ray target\" is 14 x 4 px (want 24 x 24)"
   },
   {
    "key": "overlap|linac-x6|1440x900|light|svg.wide > g.part x svg.wide > g.part",
@@ -2277,7 +2052,7 @@
    "size": "1440x900",
    "theme": "light",
    "sel": "svg.wide > g.part x svg.wide > g.part",
-   "what": "\"RF source\" and \"Circulator\" overlap by 26 x 14 px"
+   "what": "\"RF source\" and \"Circulator\" overlap by 25 x 14 px"
   },
   {
    "key": "overlap|linac-x6|1440x900|light|svg.wide > g.part x svg.wide > g.part.sel",
@@ -2286,7 +2061,7 @@
    "size": "1440x900",
    "theme": "light",
    "sel": "svg.wide > g.part x svg.wide > g.part.sel",
-   "what": "\"Circulator\" and \"Accelerating waveguide\" overlap by 8 x 44 px"
+   "what": "\"Circulator\" and \"Accelerating waveguide\" overlap by 8 x 43 px"
   },
   {
    "key": "target|linac-x6|1440x900|light|g.part",
@@ -2295,7 +2070,7 @@
    "size": "1440x900",
    "theme": "light",
    "sel": "g.part",
-   "what": "\"X-ray target\" is 15 x 4 px (want 24 x 24)"
+   "what": "\"X-ray target\" is 14 x 4 px (want 24 x 24)"
   },
   {
    "key": "target|geom|1440x900|light|button#geom-cut-axis-x",
@@ -2350,24 +2125,6 @@
    "theme": "light",
    "sel": "button#geom-cut-axis-z",
    "what": "\"z\" is 22 x 26 px (want 24 x 24)"
-  },
-  {
-   "key": "fold|beams|1440x900|light|select#beams-cmp",
-   "check": "fold",
-   "route": "beams",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "select#beams-cmp",
-   "what": "the first picture or control starts at 1000 px, below the first view (900 px)"
-  },
-  {
-   "key": "fold|beams-x6pdd|1440x900|light|select#beams-cmp",
-   "check": "fold",
-   "route": "beams-x6pdd",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "select#beams-cmp",
-   "what": "the first picture or control starts at 1000 px, below the first view (900 px)"
   },
   {
    "key": "target|mu|1440x900|light|input#mu-mine",
@@ -2520,7 +2277,7 @@
    "size": "1440x900",
    "theme": "light",
    "sel": "div.wb-eyebrow > a",
-   "what": "\"TUTORIALS\" is 66 x 14 px (want 24 x 24)"
+   "what": "\"TUTORIALS\" is 62 x 14 px (want 24 x 24)"
   },
   {
    "key": "clipped|home|375x812|light|div#home-search-hint",
@@ -2748,51 +2505,6 @@
    "what": "text is cut: by 299 px sideways (\"Chambers Diodes TLD, OSL Film Solid stat\")"
   },
   {
-   "key": "clipped|mrl-gyro|375x812|light|#mrl-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "mrl-gyro",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "#mrl-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 42 px sideways (\"Gyroradius against energy and field, and\")"
-  },
-  {
-   "key": "clipped|beams|375x812|light|div#beams-tab",
-   "check": "clipped",
-   "route": "beams",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#beams-tab",
-   "what": "text is cut: by 296 px sideways (\"Depth dose Profiles TPR Output factors I\")"
-  },
-  {
-   "key": "clipped|beams-x6pdd|375x812|light|div#beams-tab",
-   "check": "clipped",
-   "route": "beams-x6pdd",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#beams-tab",
-   "what": "text is cut: by 296 px sideways (\"Depth dose Profiles TPR Output factors I\")"
-  },
-  {
-   "key": "clipped|tank|375x812|light|section#tank-stage",
-   "check": "clipped",
-   "route": "tank",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "section#tank-stage",
-   "what": "text is cut: by 6 px sideways (\"Run scan Stop READY Missions 0/4 Side vi\")"
-  },
-  {
-   "key": "clipped|tank-pdd6|375x812|light|section#tank-stage",
-   "check": "clipped",
-   "route": "tank-pdd6",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "section#tank-stage",
-   "what": "text is cut: by 6 px sideways (\"Run scan Stop READY Missions 0/4 Side vi\")"
-  },
-  {
    "key": "clipped|mu|375x812|light|div#mu-tab",
    "check": "clipped",
    "route": "mu",
@@ -2818,15 +2530,6 @@
    "theme": "light",
    "sel": "div#small-tab",
    "what": "text is cut: by 430 px sideways (\"Equilibrium Occlusion Averaging Field si\")"
-  },
-  {
-   "key": "clipped|small-own|375x812|light|#small-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "small-own",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "#small-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 136 px sideways (\"Your own readings: output factors with v\")"
   },
   {
    "key": "clipped|small-own|375x812|light|div#small-tab",
@@ -2874,15 +2577,6 @@
    "what": "text is cut: by 415 px sideways (\"Isocentre MLC Beam Mechanical Imaging Ga\")"
   },
   {
-   "key": "clipped|tps-lung|375x812|light|#tpsw-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "tps-lung",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "#tpsw-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 56 px sideways (\"Small tumour in lung: pencil beam, super\")"
-  },
-  {
    "key": "clipped|mlc|375x812|light|div#mlc-tab",
    "check": "clipped",
    "route": "mlc",
@@ -2908,15 +2602,6 @@
    "theme": "light",
    "sel": "div#mo-tab",
    "what": "text is cut: by 409 px sideways (\"Population Recipe Combine Guidance Breat\")"
-  },
-  {
-   "key": "clipped|motion-population|375x812|light|#motion-presets-open > span.ui-chips-open-text",
-   "check": "clipped",
-   "route": "motion-population",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "#motion-presets-open > span.ui-chips-open-text",
-   "what": "text is cut: by 60 px sideways (\"Population: systematic and random set-up\")"
   },
   {
    "key": "clipped|motion-population|375x812|light|div#mo-tab",
@@ -3168,7 +2853,7 @@
    "size": "375x812",
    "theme": "light",
    "sel": "div.scroll-x > table.tbl",
-   "what": "the first picture or control starts at 1020 px, below the first view (812 px)"
+   "what": "the first picture or control starts at 1003 px, below the first view (812 px)"
   },
   {
    "key": "fold|tutorial-attenlead|375x812|light|input#tut-in-0-N",
@@ -3177,7 +2862,7 @@
    "size": "375x812",
    "theme": "light",
    "sel": "input#tut-in-0-N",
-   "what": "the first picture or control starts at 1094 px, below the first view (812 px)"
+   "what": "the first picture or control starts at 1087 px, below the first view (812 px)"
   },
   {
    "key": "target|tutorial-attenlead|375x812|light|div.wb-eyebrow > a",
@@ -3186,7 +2871,7 @@
    "size": "375x812",
    "theme": "light",
    "sel": "div.wb-eyebrow > a",
-   "what": "\"TUTORIALS\" is 66 x 14 px (want 24 x 24)"
+   "what": "\"TUTORIALS\" is 62 x 14 px (want 24 x 24)"
   }
  ]
 }
