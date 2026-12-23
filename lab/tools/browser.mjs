@@ -27,7 +27,7 @@
 //   Expected output: shot prints the path and the number of errors; frames prints one line of numbers; errors prints nothing
 //   and exits 0 when the page logged none.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rm, rmSync, readFileSync, writeFileSync, readdirSync, statSync, openSync, readSync, closeSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
@@ -104,6 +104,35 @@ export function decodePng(buf) {
 
 // ---------------------------------------------------------------- launching and the session
 const live = new Map();                                   // every browser this run started: pid -> its profile folder, killed on exit
+const ending = new Map();                                 // asked to close, still writing their profile away: child process -> folder
+const PREFIX = 'bl-browser-', alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+// the profile folders of runs that were killed: the next run takes a few of them away (never one whose run still lives, nor a young one)
+let swept = false;
+const sweep = () => {
+  if (swept) return; swept = true; const t0 = Date.now();
+  try {
+    for (const f of readdirSync(tmpdir())) {
+      const m = /^bl-browser-(\d+)-\w+$/.exec(f); if (!m || Date.now() - t0 > 1500) continue;
+      const d = join(tmpdir(), f);
+      try { if (alive(+m[1]) || Date.now() - statSync(d).mtimeMs < 600000 || existsSync(join(d, 'lockfile'))) continue; rmSync(d, { recursive: true, force: true }); } catch { /* in use: another time */ }
+    }
+  } catch { /* no temporary folder to read */ }
+};
+// beamline-lab.html is a fragment (no doctype, no charset: build.mjs adds them only in preview.html and the desktop copy), so a browser
+// reads it as Latin-1 in quirks mode. It is wrapped as build.mjs does, once a run and again only when the file has changed: the page is
+// 14 MB, and a copy for every page opened filled the disk and kept the virus scanner busy.
+const wraps = new Map(); let wrapDir = '';
+const wrapped = f => {
+  const st = statSync(f), key = f + '|' + st.size + '|' + st.mtimeMs; if (wraps.has(key)) return wraps.get(key);
+  const b = Buffer.alloc(400), h = openSync(f, 'r'); let n = 0; try { n = readSync(h, b, 0, 400, 0); } finally { closeSync(h); }
+  let w = f;
+  if (!/<!doctype/i.test(b.subarray(0, n).toString('latin1'))) {
+    if (!wrapDir || !existsSync(wrapDir)) wrapDir = mkdtempSync(join(tmpdir(), PREFIX + process.pid + '-'));
+    w = join(wrapDir, 'wrapped_' + (wraps.size + 1) + '.html');
+    writeFileSync(w, '<!doctype html><html lang="en-AU"><head><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>' + readFileSync(f, 'utf8') + '</body></html>');
+  }
+  wraps.set(key, w); return w;
+};
 // kills the process tree, then any browser process still carrying this run's profile folder (the launcher's pid is not always the
 // browser's, so the folder name in the command line is the sure way to find them)
 const killTree = (pid, dir) => {
@@ -112,17 +141,26 @@ const killTree = (pid, dir) => {
   const tag = dir.split(/[\\/]/).pop();
   try { spawnSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*" + tag + "*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"], { stdio: 'ignore' }); } catch { /* gone */ }
 };
-process.on('exit', () => { for (const [pid, dir] of live) killTree(pid, dir); });
+const remove = (dir, n) => { try { rmSync(dir, { recursive: true, force: true, maxRetries: n, retryDelay: 100 }); } catch { /* still held: the sweep of a later run takes it */ } };
+process.on('exit', () => {
+  for (const [pid, dir] of live) { killTree(pid, dir); remove(dir, 10); }
+  for (const [proc, dir] of ending) { try { proc.kill('SIGKILL'); } catch { /* gone */ } remove(dir, 0); }
+  if (wrapDir) remove(wrapDir, 10);
+});
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(130));
 
 export async function launch(o = {}) {
   const exe = findBrowser();
   if (!exe) throw new Error('No Edge or Chrome found (set BL_BROWSER to the browser program).');
   const opt = Object.assign({ headless: true, width: 1280, height: 900, dpr: 1, raf: 'auto' }, o);
-  const port = opt.port || await freePort(), dir = mkdtempSync(join(tmpdir(), 'bl-browser-' + process.pid + '-'));
+  sweep();
+  const port = opt.port || await freePort(), dir = mkdtempSync(join(tmpdir(), PREFIX + process.pid + '-'));
   // (no --remote-allow-origins: Node's WebSocket sends no Origin, so the debugging port need not accept other local pages)
   const args = ['--remote-debugging-port=' + port, '--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check',
-    '--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update', '--disable-features=msEdgeSidebarV2',
+    '--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update', '--disable-breakpad', '--disable-default-apps',
+    '--disable-component-extensions-with-background-pages', '--disable-client-side-phishing-detection', '--metrics-recording-only', '--no-service-autorun',
+    // no page kept for going back and no spare page: with them one session held nine copies of the page
+    '--disable-features=msEdgeSidebarV2,BackForwardCache,SpareRendererForSitePerProcess,OptimizationHints,Translate,MediaRouter',
     '--window-size=' + opt.width + ',' + opt.height, 'about:blank'];
   if (opt.headless) args.unshift('--headless=new');
   const proc = spawn(exe, args, { stdio: 'ignore', windowsHide: true });
@@ -130,12 +168,21 @@ export async function launch(o = {}) {
   let closed = false;
   const cleanup = async () => {
     if (closed) return; closed = true;
-    try { ws && ws.close(); } catch { /* closed */ }
-    const gone = new Promise(r => proc.once('exit', r));
-    killTree(proc.pid, dir); live.delete(proc.pid);
-    await Promise.race([gone, sleep(3000)]);
-    await sleep(300);
-    for (let i = 0; i < 20; i++) { try { rmSync(dir, { recursive: true, force: true }); break; } catch { await sleep(300); } }
+    // asked to close, the browser takes its pages with it at once. Writing its profile away can take it ten seconds more on a busy
+    // computer: nobody waits for that. Its folder is removed when it has ended, or else by the sweep of a later run
+    let asked = false;
+    if (ws && ws.readyState === 1) {
+      const off = new Promise(r => ws.addEventListener('close', () => r(true), { once: true }));
+      try { ws.send(JSON.stringify({ id: 1e9, method: 'Browser.close' })); asked = await Promise.race([off, sleep(4000).then(() => false)]); } catch { /* the socket went first */ }
+    }
+    if (!asked) { try { ws && ws.close(); } catch { /* closed */ } killTree(proc.pid, dir); await sleep(300); }
+    if (asked && proc.exitCode === null && proc.signalCode === null) {
+      live.delete(proc.pid); ending.set(proc, dir); proc.unref();
+      proc.once('exit', () => { ending.delete(proc); rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }, () => { }); });
+      return;
+    }
+    live.delete(proc.pid);
+    for (let i = 0; i < 40; i++) { try { rmSync(dir, { recursive: true, force: true }); break; } catch { await sleep(150); } }
   };
   let ws = null;
   try {
@@ -152,7 +199,7 @@ export async function launch(o = {}) {
 }
 
 async function makeSession(ws, opt, cleanup, dir) {
-  let id = 0, wrapN = 0, errs = [], waiters = new Map(), loaded = false;
+  let id = 0, errs = [], waiters = new Map(), loaded = false;
   ws.addEventListener('message', ev => {
     const m = JSON.parse(ev.data);
     if (m.id && waiters.has(m.id)) { const w = waiters.get(m.id); waiters.delete(m.id); m.error ? w.rej(new Error(m.method + ' ' + m.error.message)) : w.res(m.result); return; }
@@ -188,16 +235,7 @@ async function makeSession(ws, opt, cleanup, dir) {
     let [base, query = ''] = fileOrUrl.replace(/#.*$/, '').split('?'), url;
     if (/^file:/i.test(base)) base = fileURLToPath(base);
     if (/^(http|https|about):/i.test(base)) url = base;
-    else {
-      // beamline-lab.html is a fragment (no doctype, no charset: build.mjs adds them only in preview.html and the desktop copy), so a
-      // browser reads it as Latin-1 in quirks mode. Wrap it as build.mjs does, in a temp copy beside the profile.
-      const f = resolve(base), head = readFileSync(f).subarray(0, 400).toString('latin1');
-      if (!/<!doctype/i.test(head)) {
-        const w = join(dir, 'wrapped_' + (++wrapN) + '.html');
-        writeFileSync(w, '<!doctype html><html lang="en-AU"><head><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>' + readFileSync(f, 'utf8') + '</body></html>');
-        url = pathToFileURL(w).href;
-      } else url = pathToFileURL(f).href;
-    }
+    else url = pathToFileURL(wrapped(resolve(base))).href;
     if (query) url += '?' + query;
     if (route) url += '#' + route.replace(/^#/, '');
     await send('Page.navigate', { url: 'about:blank' }); await sleep(50);
