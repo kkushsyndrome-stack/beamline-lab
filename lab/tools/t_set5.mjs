@@ -4,7 +4,7 @@ import { boot } from './dom.mjs';
 import fs from 'node:fs';
 const contentDir = new URL('../src/content/', import.meta.url);
 const tFiles = fs.readdirSync(contentDir).filter(f => /^t_.*\.js$/.test(f)).map(f => 'content/' + f);
-const app = boot({ mods: ['mods/a_beams.js', 'mods/mucalc.js', 'mods/shielding.js', 'mods/radbio.js'], content: ['content/00_refs.js', 'content/c_qa_b.js'].concat(tFiles), quiet: true });
+const app = boot({ mods: ['mods/a_beams.js', 'mods/mucalc.js', 'mods/shielding.js', 'mods/radbio.js'], content: ['content/00_refs.js'].concat(tFiles), quiet: true });
 if (app.errors.length) { console.log(app.errors); process.exit(1); }
 const BL = app.BL, C = BL.mucalc, S = BL.shielding, R = BL.radbio;
 let fails = 0, n = 0;

@@ -4,8 +4,6 @@
   const BL = window.BL;
 
   BL.addRefs({
-    // Open-access full text: PMC9512346.
-    mppg5b: { kind: 'report', free: true, cite: 'Geurts M W, Jacqmin D J, Jones L E, Kry S F, Mihailidis D N, Ohrt J D, Ritter T, Smilowitz J B, Wingreen N E (2022). AAPM Medical Physics Practice Guideline 5.b: commissioning and QA of treatment planning dose calculations, megavoltage photon and electron beams. Journal of Applied Clinical Medical Physics 23(9), e13641. doi:10.1002/acm2.13641.', checked: true },
     tg275: { kind: 'report', cite: 'Ford E et al. (2020). Strategies for effective physics plan and chart review in radiation therapy: report of AAPM Task Group 275. Medical Physics 47, e236–e272.', checked: true },
     mppg11a: { kind: 'report', free: true, cite: 'Xia P, Sintay B J, Colussi V C, Chuang C, Lo Y-C, Schofield D, Wells M, Zhou S (2021). AAPM Medical Physics Practice Guideline 11.a: plan and chart review in external beam radiotherapy and brachytherapy. Journal of Applied Clinical Medical Physics 22(9), 4–19. doi:10.1002/acm2.13366.', checked: true },
     tg119: { kind: 'report', cite: 'Ezzell G A et al. (2009). IMRT commissioning: multiple institution planning and dosimetry comparisons, a report from AAPM Task Group 119. Medical Physics 36, 5359–5373.', checked: true },
