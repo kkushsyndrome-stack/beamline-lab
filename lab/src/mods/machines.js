@@ -1093,14 +1093,15 @@
     L('gantry', 'Gantry', [0, 118, -40], 'gantry', { priority: 4 });
     L('coll', 'Collimator', [31, 48, 0], 'coll', { align: 'left', dx: 6, dy: 4, priority: 4 });
     L('couch', 'Couch', [26, -60, 112], 'couch', { align: 'left', dx: 6, priority: 4 });
-    L('phantom', 'Phantom', [-PHA, 6, 22], 'couch', { align: 'right', dx: -6, priority: 3 });
+    // on a phone's stage (under 430 px wide) three labels stand elsewhere, so that the inset and the lamp leave each of them a place at any height
+    const small = () => v.w > 0 && v.w < 430;
+    L('phantom', 'Phantom', [-PHA, 6, 22], 'couch', { align: 'right', dx: -6, get dy() { return small() ? 8 : -8; }, priority: 3 });
     L('iso', 'Isocentre', [0, 0, 0], 'room', { align: 'left', dx: 12, dy: 18, class: 'lamp', priority: 6 });
     L('target', 'Target', [-TGT[0], 1, 0], 'couch', { align: 'right', dx: -12, dy: 4, priority: 5 });
     // these two tell the trainee which way the patient lies (a mission rests on them), so they go before the names of the machine's
-    // parts; on a very small stage the head end's stands to the left, clear of the inset
-    const tiny = () => v.w > 0 && v.w < 300;
-    L('left', 'Patient’s left', [PHA + 1, -2, 26], 'couch', { align: 'left', dx: 6, get dy() { return tiny() ? 44 : 34; }, class: 'dim', priority: 5.8 });
-    L('head', 'Head end', [0, PHB + 1, -PHL / 2], 'couch', { get align() { return tiny() ? 'right' : 'left'; }, get dx() { return tiny() ? -6 : 6; }, get dy() { return tiny() ? -10 : 6; }, class: 'dim', priority: 5.7 });
+    // parts; on a small stage the head end's stands to the left, clear of the inset
+    L('left', 'Patient’s left', [PHA + 1, -2, 26], 'couch', { align: 'left', dx: 6, get dy() { return small() ? 44 : 34; }, class: 'dim', priority: 5.8 });
+    L('head', 'Head end', [0, PHB + 1, -PHL / 2], 'couch', { get align() { return small() ? 'right' : 'left'; }, get dx() { return small() ? -6 : 6; }, get dy() { return small() ? -10 : 6; }, class: 'dim', priority: 5.7 });
     L('lasers', 'Lasers', [-439, 6, 28], 'room', { class: 'dim', priority: 1 });
     L('warn', 'Collision', [0, 0, 0], 'room', { class: 'warn', priority: 10, always: true }); Lb.warn.show(false);
     // the inset: looking from the source along the beam (the field turns with the collimator; the patient does not)
