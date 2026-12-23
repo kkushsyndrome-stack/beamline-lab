@@ -151,12 +151,12 @@ try {
   }
   // a press of #tab-run runs the tank's scan through its primary
   await fresh('tank', { wait: 900 });
-  const runT = await J(`(async () => { const p = document.getElementById('tank-run'); let clicks = 0; p.addEventListener('click', () => clicks++); document.getElementById('tab-run').click(); await new Promise(r => setTimeout(r, 300)); return { clicks, running: !!(BL.tank && BL.tank.state && BL.tank.state.running) || p.disabled || /Scanning/.test(p.textContent) }; })()`);
+  const runT = await J(`(async () => { const p = document.getElementById('tank-run'); let clicks = 0; p.addEventListener('click', () => clicks++); document.getElementById('tab-run').click(); await new Promise(r => setTimeout(r, 300)); return { clicks, running: !!(BL.tank && BL.tank.state && BL.tank.state.running) }; })()`);
   ok(runT.clicks === 1 && runT.running, 'tank: a press of #tab-run presses the Run button and the scan starts', JSON.stringify(runT));
   const runT2 = await J(`(() => { const r = document.getElementById('tab-run'); return { dis: r.getAttribute('aria-disabled'), name: r.textContent.replace(/\\s+/g, ' ').trim() }; })()`);
-  ok(runT2.dis === 'true' && /Scanning/.test(runT2.name), 'tank: while its Run is disabled the key is aria-disabled and names the primary\'s new label', JSON.stringify(runT2));
+  ok(runT2.dis === null && /^Stop/.test(runT2.name), 'tank: while the scan runs the key reads Stop, as the primary does, and is live', JSON.stringify(runT2));
   // after the scan: Results takes the focus to the read-outs, and carries the place marker while they are in view
-  await s.waitFor("!document.getElementById('tank-run').disabled && document.getElementById('tank-tiles').children.length > 0", 60000).catch(() => { });
+  await s.waitFor("!BL.tank.state.running && document.getElementById('tank-tiles').children.length > 0", 60000).catch(() => { });
   const rd = await J(`(async () => { scrollTo(0, 0); await new Promise(r => setTimeout(r, 200)); const k = document.getElementById('tab-results'), before = k.hasAttribute('data-here');
     k.click(); await new Promise(r => setTimeout(r, 600)); const a = document.activeElement, r = a.getBoundingClientRect(), bar = document.getElementById('tabbar').getBoundingClientRect().top, top = document.querySelector('header.top').getBoundingClientRect().bottom;
     return { before, here: k.hasAttribute('data-here'), cur: k.getAttribute('aria-current'), at: a.id, inView: r.top >= top - 1 && r.top < bar - 20, mark: getComputedStyle(k, '::before').height, dis: document.getElementById('tab-run').getAttribute('aria-disabled') }; })()`);
@@ -213,9 +213,9 @@ try {
   const rf0 = await J(`Math.round(document.getElementById('tank-stage').getBoundingClientRect().bottom)`);
   await s.eval("document.getElementById('tab-run').focus()"); await press('Enter'); await s.wait(400);
   const rf = await J(`(() => { const st = document.getElementById('tank-stage').getBoundingClientRect(), tb = document.querySelector('#tank-stage .wb-toolbar').getBoundingClientRect(), top = document.querySelector('header.top').getBoundingClientRect().bottom, bar = document.getElementById('tabbar').getBoundingClientRect().top;
-    return { tb: [Math.round(tb.top), Math.round(tb.bottom)], top: Math.round(top), bar: Math.round(bar), seen: Math.round(Math.min(st.bottom, bar) - Math.max(st.top, top)), at: document.activeElement.id, run: document.getElementById('tank-run').disabled }; })()`);
+    return { tb: [Math.round(tb.top), Math.round(tb.bottom)], top: Math.round(top), bar: Math.round(bar), seen: Math.round(Math.min(st.bottom, bar) - Math.max(st.top, top)), at: document.activeElement.id, run: BL.tank.state.running }; })()`);
   ok(rf0 < 0 && rf.tb[0] >= rf.top - 1 && rf.tb[1] <= rf.bar && rf.seen >= 240 && rf.at === 'tab-run' && rf.run, 'tank: Run pressed from the foot shows the toolbar and at least 240 px of the stage, the scan starts and the focus stays on the key', JSON.stringify({ rf0, rf }));
-  await s.waitFor("!document.getElementById('tank-run').disabled", 60000).catch(() => { });
+  await s.waitFor("!BL.tank.state.running", 60000).catch(() => { });
   // the focus ring of the filled Run key: outside the fill, a gap in the bar's colour, a ring of 3 : 1 or more against the bar
   const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(x => { x = +x / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
   const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
