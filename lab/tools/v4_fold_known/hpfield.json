@@ -5,11 +5,6 @@
       "route": "hpfield",
       "size": "1440x900",
       "reason": "the field picture is shorter than --stage-h (the section sizes it), so the stage covers under half the view; the section sweep sizes it by --stage-h"
-    },
-    {
-      "route": "hpfield",
-      "size": "375x812",
-      "reason": "the field picture is 220 px high at 375 px (its own aspect), under the 240 px floor; the section sweep sizes it through ui.stage"
     }
   ]
 }
