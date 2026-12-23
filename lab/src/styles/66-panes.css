@@ -2,6 +2,8 @@
 /* wb.panes([{ id, title, el, min, onShow, caption }], { layouts }) lays the stage body out as one, two-up or 2 x 2 panes.
    Each pane carries its own --stage-h (its box's height), so a ui.stage or chart in it is capped to its pane. */
 .wb-stage-body.has-panes { display: grid; height: var(--stage-h); grid-template-columns: repeat(var(--pane-cols, 1), minmax(0, 1fr)); grid-template-rows: repeat(var(--pane-rows, 1), minmax(0, 1fr)); }
+/* one pane on a phone is as tall as what stands in it: a legend of several lines pushed the picture out of the fixed height */
+#view[data-tier="compact"] .wb-stage-body.has-panes[data-layout="single"] { height: auto; min-height: var(--stage-h); }
 .wb-pane { position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .wb-pane[hidden] { display: none; }
 .wb-stage-body[data-layout="two"] .wb-pane:not([hidden]) ~ .wb-pane:not([hidden]),

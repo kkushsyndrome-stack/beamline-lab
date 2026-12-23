@@ -12,6 +12,7 @@
 //   stage         the stage team's faults: the floor of --stage-h at 150 % text, the fold at 1024 x 768 (bench, beams), ui.foldBar, both
 //                 messages of a run and a mission heard, the full window's focus
 //   trace         the Trace: new data gives new numbers, small values never read as 0, no listener left behind, wb.trace(null)
+//   after         the topic row's arrows beside the topics, one pane on a phone as tall as its content, units in a record, wb.changed()
 //   reading  N19  ui.reading: spine, progress, meta;   predict N26  the lock waits for a number;   roving N30  one Tab stop
 //   node tools/t_v4_kit3.mjs [--page <file or URL>] [--only svg,gl,...]   (about 3 min)
 // Expected output: one line per failed check and a few notes, then "ok: all N checks" (exit 0) or "FAILED: k of N checks" (exit 1).
@@ -343,5 +344,50 @@ if (want('predict')) await at('1440x900', 0, async s => {
     ok(q.off === 'true' && !q.dis && !q.prim && q.same && q.on !== 'true' && q.back === 'true', r + ': the prediction\'s lock is quiet and waits for a number', q);
   }
 });
+// ------------------------------------------------------------------ the topic row, one pane on a phone, units in a record, wb.changed()
+if (want('after')) {
+  const tap = async (s, x, y) => { for (const type of ['mousePressed', 'mouseReleased']) await s.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); };
+  const TOPICS = "(() => { const U = BL.ui; U.workbenchNow().wb.topics(U.tabs({ id: 'k3-top', label: 'Topics', items: [['a', 'Depth dose'], ['b', 'Range and energy'], ['c', 'Spread-out peak'], ['d', 'Lateral spread'], ['e', 'Biological weight'], ['f', 'Neutrons']], value: 'a', panel: BL.h('div') })); return true; })()";
+  const EDGE = `(() => { const box = document.querySelector('.wb-topics'), row = box.querySelector('.tabs, [role="tablist"], .ui-tabs'), R = e => e.getBoundingClientRect(), rr = R(row);
+    const tabs = Array.from(row.querySelectorAll('button')).map(R).map(r => ({ l: Math.max(r.left, rr.left), r: Math.min(r.right, rr.right), t: r.top, b: r.bottom })).filter(r => r.r - r.l > 1);
+    const ar = Array.from(box.querySelectorAll('.tabs-back, .tabs-more')).filter(e => e.getClientRects().length).map(e => ({ more: e.classList.contains('tabs-more'), dim: +getComputedStyle(e).opacity < 1, q: R(e) })), m = ar.find(a => a.more);
+    const over = ar.filter(a => tabs.some(t => Math.min(a.q.right, t.r) - Math.max(a.q.left, t.l) > 0.5 && Math.min(a.q.bottom, t.b) - Math.max(a.q.top, t.t) > 0.5)).length;
+    return { n: ar.length, over, out: ar.filter(a => a.q.right > R(box).right + 1).length, dim: ar.filter(a => a.dim).map(a => (a.more ? 'more' : 'back')).join(), at: Math.round(row.scrollLeft), end: Math.round(row.scrollWidth - row.clientWidth), x: m ? m.q.left + m.q.width / 2 : 0, y: m ? m.q.top + m.q.height / 2 : 0, page: document.documentElement.scrollWidth - innerWidth }; })()`;
+  for (const size of ['375x812', '320x640', '1440x900']) await at(size, 0, async (s, L) => {
+    await go(s, 'linac'); await s.eval(TOPICS); await s.wait(600);
+    let q = await J(s, EDGE);
+    if (size === '1440x900') { ok(q.n === 0, L + ' topics: a row that fits has no arrows', q); return; }
+    ok(q.n === 2 && !q.over && !q.out && q.page <= 0, L + ' topics: both arrows stand beside the row, over no topic', q);
+    ok(q.dim === 'back', L + ' topics: at the start only the way back is dimmed', q);
+    for (let i = 0; i < 9 && q.at < q.end - 1; i++) { await tap(s, q.x, q.y); await s.wait(650); q = await J(s, EDGE); }
+    ok(q.at >= q.end - 1 && q.n === 2 && !q.over && q.dim === 'more', L + ' topics: presses on the arrow lead to the last topic', q);
+  });
+  const PANES = `(() => { const U = BL.ui, w = U.workbenchNow().wb; for (const c of Array.from(w.stage.children)) c.remove();
+    const mk = (id, k) => { const host = BL.h('div', { id: id }), c = new BL.Chart(host, { aspect: 0.6 }); return { host, draw: () => c.set({ x: { label: 'Depth', unit: 'cm' }, y: { label: 'Dose', unit: '%' }, series: Array.from({ length: 6 }, (_, i) => ({ name: 'Proton beam of ' + (60 + 30 * i) + ' MeV in water', pts: Array.from({ length: 21 }, (_, j) => [j, k * (i + 1) * j]) })) }) }; };
+    const A = mk('k3-pa', 1), C = mk('k3-pb', 2);
+    w.panes([{ id: 'a', title: 'Dose with depth', el: A.host, onShow: A.draw }, { id: 'b', title: 'Range', el: C.host, onShow: C.draw }], { layouts: ['single', 'two'], layout: 'two' }); return true; })()`;
+  const PREAD = `(() => { const b = document.querySelector('.wb-stage-body.has-panes'); return { body: b.getBoundingClientRect().height, cap: BL.ui.stage.cap(b), panes: Array.from(b.querySelectorAll('.wb-pane')).filter(e => !e.hidden).map(p => { const x = p.querySelector('.wb-pane-box'), c = x.querySelector('canvas'), q = c && c.getBoundingClientRect(); return { cut: x.scrollHeight - x.clientHeight, canvas: q ? q.height : 0, below: q ? q.bottom - x.getBoundingClientRect().bottom : 0, own: p.style.getPropertyValue('--stage-h') }; }) }; })()`;
+  for (const size of ['375x812', '320x640', '1440x900']) await at(size, 0, async (s, L) => {
+    await go(s, 'linac'); await s.eval(PANES); await s.wait(900);
+    const q = await J(s, PREAD); await s.wait(1200); const r = await J(s, PREAD);
+    ok(r.panes.length === (size === '1440x900' ? 2 : 1) && r.panes.every(p => p.cut <= 1 && p.below <= 1 && p.canvas >= 160), L + ' panes: the picture under a legend of several lines is whole', r);
+    ok(Math.abs(q.body - r.body) <= 1, L + ' panes: the height comes to rest', [q.body, r.body]);
+    if (size === '1440x900') ok(Math.abs(r.body - r.cap) <= 1, L + ' panes: two panes keep the stage budget', r);
+  });
+  await at('375x812', 0, async (s, L) => {
+    await go(s, 'about');
+    await s.eval("(() => { const host = BL.h('div'); document.getElementById('view').prepend(host); host.appendChild(BL.ui.table({ id: 'k3-tb', label: 'Beams', columns: [{ label: 'Beam' }, { label: 'Energy', unit: 'MeV' }, { label: 'Depth', unit: '(cm)' }, { label: 'Dose', unit: '%' }, { label: 'Note' }], rows: [['A', '6', '1.5', '100', 'open']] })); return true; })()"); await s.wait(500);
+    const q = await J(s, "Array.from(document.querySelectorAll('#k3-tb tbody tr:first-child > *')).map(c => c.getAttribute('data-label'))");
+    ok(q.slice(1).join('|') === 'Energy (MeV)|Depth (cm)|Dose (%)|Note', L + ' table: a record names its column with the unit in brackets', q);
+  });
+  await at('1440x900', 0, async (s, L) => {
+    await go(s, await s.eval("'linac-' + BL.PRESETS.linac[0].id"), 1800);
+    const M = "(() => ({ mark: Array.from(document.querySelectorAll('.setup-changed')).some(e => e.getClientRects().length), hash: location.hash }))()";
+    const a = await J(s, M); await s.eval('BL.ui.workbenchNow().wb.changed()'); await s.wait(1200); const b = await J(s, M);
+    ok(!a.mark && b.mark && b.hash === a.hash, L + ' wb.changed(): the set-up is marked as changed, and stays so', [a, b]);
+    await s.eval("document.querySelector('[id$=\"-setup-reset\"]').click()"); await s.wait(1800); const c = await J(s, M);
+    ok(!c.mark && c.hash === a.hash, L + ' wb.changed(): Reset set-up takes the mark away', c);
+  });
+}
 console.log(bad ? 'FAILED: ' + bad + ' of ' + n + ' checks' : 'ok: all ' + n + ' checks');
 process.exit(bad ? 1 : 0);

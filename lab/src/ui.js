@@ -1387,6 +1387,8 @@
   //                         12 ms slices a frame; then busy(false)
   //   wb.setup(arg, apply)  apply a set-up when it is picked or first opened: never on going back, never twice for one history
   //                         entry (a rebuild in the same visit keeps the trainee's values), again after "Reset set-up"
+  //   wb.changed()          the trainee changed the set-up where no control of the dock shows it, on a page that gives no
+  //                         presets.state: the changed mark then stays until the set-up is applied again
   //   wb.trace(o)           record the main chart (handed on to BL.trace when it exists); wb.trace(null) clears
   //   wb.strip              { el, tiles, title, set(list, { lead }), clear() }; wb.words(text, { say }); wb.notice(el);
   //                         wb.predictSlot(el | null); wb.status(text | node, { chip: { text, kind } }); wb.topics(tabs | null);
@@ -1532,7 +1534,7 @@
     const valOf = e => { try { return JSON.stringify(e.value === undefined ? null : e.value); } catch (er) { return String(e.value); } };
     const takeSnap = () => { const m = new Map(); for (const e of kitCtls()) m.set(e.id, valOf(e)); return m; };
     const differs = m => kitCtls().some(x => m.has(x.id) && valOf(x) !== m.get(x.id));
-    const isChanged = () => WBK.changed.get(ek()) === true;
+    const isChanged = () => !!WBK.changed.get(ek());
     const kitOwner = t => { for (let n = t; n && n !== W.railEl; n = n.parentElement) if (VALUED.has(n)) return n; return null; };
     // only for the set-up the record was taken for (a page that moves its switcher to another set-up, as machines does when
     // its view changes, leaves that record behind), and only for a dock that is in the page (detectors and qa take only the
@@ -1548,7 +1550,10 @@
       if (K.chips.setResettable) K.chips.setResettable(ok);
       K.chips.setChanged(ok && isChanged());
     }
-    const mark = () => { WBK.changed.set(ek(), true); paintChanged(); };
+    const mark = by => { WBK.changed.set(ek(), by || WBK.changed.get(ek()) || true); paintChanged(); };
+    // wb.changed(): a page without a state of its own (presets.state) says that the trainee changed the set-up where no control of
+    // the dock shows it. The mark then stays until the set-up is applied again
+    def('changed', () => { if (!WBK.applying && current()) mark('page'); });
     I.snapKey = snapKey;
     I.snapNow = () => {
       const k = snapKey();
@@ -1567,7 +1572,7 @@
         return;
       }
       if (!isChanged()) { r.text = W.railEl.textContent; return; }
-      if (!r.set.size || W.railEl.textContent !== r.text) return;
+      if (WBK.changed.get(ek()) === 'page' || !r.set.size || W.railEl.textContent !== r.text) return;
       for (const [id, v] of r.set) if (r.last.get(id) !== v) return;
       WBK.changed.delete(ek()); paintChanged();
     };
@@ -2151,7 +2156,8 @@
         let moved = false;
         els.forEach((e, i) => {
           if (e.hidden) { S.on.delete(i); return; }
-          const bx = e.querySelector('.wb-pane-box'), hgt = Math.max(160, Math.round(bx.getBoundingClientRect().height)) + 'px';
+          // never more than the stage's own budget: one pane on a phone is as tall as its content, and would feed itself
+          const bx = e.querySelector('.wb-pane-box'), hgt = Math.max(160, Math.round(Math.min(ui.stage.cap(body), bx.getBoundingClientRect().height))) + 'px';
           if (e.style.getPropertyValue('--stage-h') !== hgt) { e.style.setProperty('--stage-h', hgt); moved = true; }
           if (!S.on.has(i)) {
             S.on.add(i);
@@ -4318,7 +4324,9 @@
       if (!hr) continue;
       for (const th of Array.from(t.tHead.querySelectorAll('th'))) { if (!th.getAttribute('scope')) th.setAttribute('scope', th.colSpan > 1 ? 'colgroup' : 'col'); symHead(th); }
       const labels = [];
-      for (const th of Array.from(hr.cells)) { const txt = (th.textContent || '').replace(/\s+/g, ' ').trim(); for (let k = 0; k < (th.colSpan || 1); k++) labels.push(txt); }
+      // a unit stands in an element of its own (span.u): in one line of text it follows in brackets
+      const headText = th => { const u = th.querySelector('.u'); if (!u || !/\S/.test(u.textContent)) return th.textContent || ''; const c = th.cloneNode(true), v = c.querySelector('.u'), t = v.textContent.trim(); v.textContent = ' ' + (/^\(.*\)$/.test(t) ? t : '(' + t + ')') + ' '; return c.textContent; };
+      for (const th of Array.from(hr.cells)) { const txt = headText(th).replace(/\s+/g, ' ').trim(); for (let k = 0; k < (th.colSpan || 1); k++) labels.push(txt); }
       const n = labels.length;
       if (n >= 6 && t.getAttribute('data-frozen') !== 'no') t.classList.add('frozen');
       const stack = n >= 5 && t.getAttribute('data-stack') !== 'no';

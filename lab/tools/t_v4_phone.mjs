@@ -126,6 +126,11 @@ try {
     const cut = await J(`(() => { const e = document.querySelector('.crumbs li.is-last > *'); return e ? { cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1, t: e.textContent.trim(), top: Math.round(document.querySelector('header.top').getBoundingClientRect().height) } : null; })()`);
     ok(cut && !cut.cut && cut.top <= 56, 'at 320 the page name in the top bar is whole on ' + r + ' (two lines at most) and the top bar keeps its height', JSON.stringify(cut));
   }
+  // a name too long for two lines ends in an ellipsis, and nothing of its third line shows under them
+  await size(375, 812); await fresh('small-own');
+  const third = await J(`(() => { const e = document.querySelector('.crumbs li.is-last > *'), g = document.createRange(); g.selectNodeContents(e); const b = e.getBoundingClientRect(), L = [...g.getClientRects()];
+    return { lines: L.length, seen: L.filter(r => r.top < b.bottom - 2 && r.bottom > b.bottom + 2).map(r => Math.round(10 * (b.bottom - r.top)) / 10), h: Math.round(b.height) }; })()`);
+  ok(third.lines >= 3 && !third.seen.length, 'at 375 a page name of three lines shows two whole lines and no edge of the third', JSON.stringify(third));
 
   // ------------------------------------------------------------------ 3. labs: Run on tank, tps and bench
   await size(375, 812);
