@@ -56,6 +56,11 @@ async function lettering(S, route, tag) {
     ok(count > 8 && r.box && r.keyN >= 2, tag + ' ' + route + ' at ' + label + ': the picture draws its texts and a colour key', count + ' texts, key ' + r.box);
     ok(r.bad.length === 0, tag + ' ' + route + ' at ' + label + ': no two texts of the picture overlap and none is cut', r.bad.slice(0, 4).join('; '));
     ok(r.key.length === 0, tag + ' ' + route + ' at ' + label + ': every text of the colour key is inside its box', r.key.join(', '));
+    // dose lines that end at the picture's edges, left and right in turn: their labels stay on the picture, clear of the axis numbers (a challenge may draw none)
+    const iso = await J(S, `(() => { const b = BL.bench, W = b.W, q = (b.isoSegs || []).filter(L => L.lab), was = q.map(L => L.lab); q.forEach((L, i) => { L.lab = [i % 2 ? W.nx : 0, W.ny * (i + 1) / (q.length + 1)]; }); const n = ${SPY};
+      const st = b.sk, a0 = st.toScreen(0, 0), a1 = st.toScreen(W.nx * W.h, W.ny * W.h), t = window.__texts.filter((t, i) => /^\\d+%$/.test(t.s) && !(i >= window.__k0 && i < window.__k1)), kept = q.every(L => (b.isoSegs || []).includes(L)); q.forEach((L, i) => { L.lab = was[i]; });
+      return { lines: q.length, kept: kept, drawn: t.length, out: t.filter(t => t.x < a0[0] - 0.5 || t.x + t.w > a1[0] + 0.5 || t.y < a0[1] - 2).map(t => t.s + '@' + Math.round(t.x) + ',' + Math.round(t.y)), left: Math.round(a0[0]), right: Math.round(a1[0]) }; })()`);
+    if (iso.lines || /^bench-/.test(route)) ok(iso.lines > 0 && iso.kept && iso.drawn > 0 && iso.out.length === 0, tag + ' ' + route + ' at ' + label + ': the labels of dose lines at the edges stay on the picture', JSON.stringify(iso));
     ok(!r.zoomed && !r.over && /^(beside|above)$/.test(r.place) && r.strings.some(t => /^Dose/.test(t)), tag + ' ' + route + ' at ' + label + ': the colour key covers none of the picture and says what it shows', JSON.stringify({ place: r.place, over: r.over }));
     // a region under the colour key keeps its name: it stands below the key, whole and clear of it
     const lab = await J(S, `(() => { const b = BL.bench, k = window.__key, st = b.sk, was = b.outlines; if (!k) return { none: true };
