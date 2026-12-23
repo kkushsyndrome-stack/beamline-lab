@@ -31,7 +31,7 @@
   "id": "dqa-003",
   "t": "qaxray",
   "lv": 3,
-  "q": "A mammography unit with a tungsten target and a rhodium filter gives a half-value layer of 0.62 mm Al at 29 kV. The IAEA programme accepts kV/100 + 0.03 ≤ HVL ≤ kV/100 + <i>C</i> in mm Al, with <i>C</i> = 0.12 for Mo/Mo, 0.19 for Mo/Rh, 0.22 for Rh/Rh and 0.30 for W/Rh. What is the verdict?",
+  "q": "A mammography unit with a tungsten target and a rhodium filter gives a half-value layer of 0.62 mm Al at 29 kV, measured with the compression paddle in the beam. The IAEA programme accepts kV/100 + 0.03 ≤ HVL ≤ kV/100 + <i>C</i> in mm Al, with <i>C</i> = 0.12 for Mo/Mo, 0.19 for Mo/Rh, 0.22 for Rh/Rh and 0.30 for W/Rh. What is the verdict?",
   "o": [
    "Passes: the window is 0.32 to 0.62 mm Al",
    "Fails: the window is 0.32 to 0.48 mm Al",
@@ -255,7 +255,7 @@
   "id": "dqa-019",
   "t": "qamrus",
   "lv": 3,
-  "q": "The measurements on a primary display are <i>L</i><sub>max</sub> = 350, <i>L</i><sub>min</sub> = 0.9 and <i>L</i><sub>amb</sub> = 0.7 cd/m<sup>2</sup>. TG18 asks for an observed maximum luminance <i>L</i>′<sub>max</sub> above 171 cd/m<sup>2</sup>, an observed luminance ratio LR′ of at least 250, and <i>L</i><sub>amb</sub> below <i>L</i><sub>min</sub>/1.5. Which of these does the display meet?",
+  "q": "The measurements on a primary display are <i>L</i><sub>max</sub> = 350, <i>L</i><sub>min</sub> = 0.9 and <i>L</i><sub>amb</sub> = 0.7 cd/m<sup>2</sup>. TG18 (2005) asks for an observed maximum luminance <i>L</i>′<sub>max</sub> above 171 cd/m<sup>2</sup>, an observed luminance ratio LR′ of at least 250, and <i>L</i><sub>amb</sub> below <i>L</i><sub>min</sub>/1.5. Which of these does the display meet?",
   "o": [
    "<i>L</i>′<sub>max</sub> and LR′",
    "<i>L</i>′<sub>max</sub> and <i>L</i><sub>amb</sub>",
@@ -263,7 +263,7 @@
    "Only <i>L</i>′<sub>max</sub>"
   ],
   "a": 3,
-  "x": "The observed values include the ambient light: <i>L</i>′<sub>max</sub> = 350.7 cd/m<sup>2</sup>, which passes, and <i>L</i>′<sub>min</sub> = 0.9 + 0.7 = 1.6 cd/m<sup>2</sup>, so LR′ = 350.7/1.6 = 219, below 250. The ambient limit is 0.9/1.5 = 0.6 cd/m<sup>2</sup>, and 0.7 is above it. The remedy is less room light. Passing LR′ comes from leaving out the ambient light: 350/0.9 = 389. Passing <i>L</i><sub>amb</sub> comes from comparing 0.7 with <i>L</i><sub>min</sub> itself and forgetting the factor of 1.5. Passing all three makes both mistakes."
+  "x": "The observed values include the ambient light: <i>L</i>′<sub>max</sub> = 350.7 cd/m<sup>2</sup>, which passes, and <i>L</i>′<sub>min</sub> = 0.9 + 0.7 = 1.6 cd/m<sup>2</sup>, so LR′ = 350.7/1.6 = 219, below 250. The ambient limit is 0.9/1.5 = 0.6 cd/m<sup>2</sup>, and 0.7 is above it. The remedy is less room light. Passing LR′ comes from leaving out the ambient light: 350/0.9 = 389. Passing <i>L</i><sub>amb</sub> comes from comparing 0.7 with <i>L</i><sub>min</sub> itself and forgetting the factor of 1.5. Passing all three makes both mistakes. For a flat-panel diagnostic display AAPM Report 270 (2019) is the newer guidance: LR′ of 350 (250 to 450) and <i>L</i>′<sub>max</sub> of at least 300 cd/m<sup>2</sup>. This display would miss its LR′ too."
  },
  {
   "id": "dqa-020",
@@ -341,7 +341,7 @@
    "Measure the 18 TG18-LN levels, convert them to JND indices and compare the contrast response with the GSDF, within 10% for a primary display",
    "Measure uniformity at five points with TG18-UNL (200 (L<sub>max</sub> − L<sub>min</sub>)/(L<sub>max</sub> + L<sub>min</sub>) below 30%), compare paired monitors (L′<sub>max</sub> within 10%) and record the results as the baseline"
   ],
-  "x": "Show the TG18 patterns pixel for pixel at the full window, since scaling would spoil the findings, and inspect TG18-QC for resolution, distortion and artefacts. Measure the ambient illuminance and, with a calibrated luminance meter, L<sub>max</sub> and L<sub>min</sub>. Add the ambient luminance to both to give L′<sub>max</sub>, L′<sub>min</sub> and their ratio LR′. For a primary display TG18 asks for LR′ of at least 250, L′<sub>max</sub> above 171 cd/m<sup>2</sup> and L<sub>amb</sub> ideally below 0.25 L<sub>min</sub>. Measure the 18 TG18-LN levels, convert them to JND indices and compare the contrast response with the GSDF (within 10%). Measure five points on TG18-UNL: 200 (L<sub>max</sub> − L<sub>min</sub>)/(L<sub>max</sub> + L<sub>min</sub>) should be below 30%. L′<sub>max</sub> of paired monitors should agree within 10%. Record the results as the baseline. TG18 dates from 2005: for a modern diagnostic display AAPM Report 270 (2019) recommends L<sub>max</sub> of 350 cd/m<sup>2</sup> (at least 300) and a luminance ratio of 350 (250 to 450), so say which report the limits come from."
+  "x": "Show the TG18 patterns pixel for pixel at the full window, since scaling would spoil the findings, and inspect TG18-QC for resolution, distortion and artefacts. Measure the ambient illuminance and, with a calibrated luminance meter, L<sub>max</sub> and L<sub>min</sub>. Add the ambient luminance to both to give L′<sub>max</sub>, L′<sub>min</sub> and their ratio LR′. For a primary display TG18 asks for LR′ of at least 250, L′<sub>max</sub> above 171 cd/m<sup>2</sup> and L<sub>amb</sub> ideally below 0.25 L<sub>min</sub>. Measure the 18 TG18-LN levels, convert them to JND indices and compare the contrast response with the GSDF (within 10%). Measure five points on TG18-UNL: 200 (L<sub>max</sub> − L<sub>min</sub>)/(L<sub>max</sub> + L<sub>min</sub>) should be below 30%. L′<sub>max</sub> of paired monitors should agree within 10%. Record the results as the baseline. TG18 dates from 2005: for a modern diagnostic display AAPM Report 270 (2019) recommends L′<sub>max</sub> of 350 cd/m<sup>2</sup> (at least 300) and a luminance ratio of 350 (250 to 450), so say which report the limits come from."
  },
  {
   "id": "dqa-p01", "t": "qaxray", "kind": "wp", "marks": 7,
@@ -357,12 +357,12 @@
    "An HVL of 1.9 mm Al (μ = 0.365 mm<sup>−1</sup>) is a softer beam: the filtration is too low or a filter has been removed or mis-set, which raises skin dose; check the kVp reading first, then the added filtration against the regulation's minimum."
   ],
   "ans": "(a) HVL = 2.45 mm Al; (b) μ = 0.283 mm⁻¹; (c) about 49% transmitted; (d) a softer beam, so check kVp and filtration.",
-  "num": [{"label": "(a)", "v": "2.45", "unit": "mm"}, {"label": "(b)", "v": "0.283", "unit": "mm⁻¹"}, {"label": "(c)", "v": "49", "unit": "%"}],
+  "num": [{"label": "(a)", "of": "half-value layer in aluminium", "v": "2.45", "unit": "mm"}, {"label": "(b)", "of": "effective linear attenuation coefficient", "v": "0.283", "unit": "mm⁻¹"}, {"label": "(c)", "of": "fraction transmitted through 2.5 mm Al", "v": "49", "unit": "%"}],
   "x": "Linear interpolation of the readings would give 2.48 mm, a little high because the attenuation is exponential. The beam hardens, so the fall per millimetre should shrink with thickness (0.288 then 0.260 per mm here), a useful check on the data. Common errors are using the unfiltered reading instead of half of it, using 1 mm steps that do not bracket X<sub>0</sub>/2, and measuring too close to the filters, which lets scatter increase the reading."
  },
  {
   "id": "dqa-p02", "t": "qaxray", "kind": "wp", "marks": 8,
-  "q": "An annual mammography test (IAEA digital mammography programme values: HVL window kV/100 + 0.03 to kV/100 + 0.30 mm Al for W/Rh; powered compression 150 to 200 N; displayed thickness within 8 mm (acceptable) or 5 mm (achievable) of a slab; mean glandular dose for 45 mm PMMA at most 2.5 mGy (acceptable) or 2.0 mGy (achievable); repeat rate below 5% (acceptable) or 2% (achievable), from at least 250 patients) gives: 29 kV W/Rh HVL = 0.55 mm Al; maximum powered compression 185 N; a 45 mm slab is displayed as 51 mm; mean glandular dose for 45 mm PMMA 2.3 mGy; last quarter 1 040 images, 42 repeated, from 260 patients. Assess each result and give an overall decision.",
+  "q": "An annual mammography test (IAEA digital mammography programme values: HVL window, with the compression paddle in the beam, kV/100 + 0.03 to kV/100 + 0.30 mm Al for W/Rh; powered compression 150 to 200 N; displayed thickness within 8 mm (acceptable) or 5 mm (achievable) of a slab; mean glandular dose for 45 mm PMMA at most 2.5 mGy (acceptable) or 2.0 mGy (achievable); repeat rate below 5% (acceptable) or 2% (achievable), from at least 250 patients) gives: 29 kV W/Rh HVL = 0.55 mm Al (paddle in the beam); maximum powered compression 185 N; a 45 mm slab is displayed as 51 mm; mean glandular dose for 45 mm PMMA 2.3 mGy; last quarter 1 040 images, 42 repeated, from 260 patients. Assess each result and give an overall decision.",
   "steps": [
    "HVL: window = 0.29 + 0.03 = 0.32 mm to 0.29 + 0.30 = 0.59 mm Al; 0.55 lies inside, so it passes.",
    "Compression: 185 N lies in 150 to 200 N, so it passes.",
@@ -374,7 +374,7 @@
    "Report with the instruments and calibration, each result against its tolerance, and the actions with dates."
   ],
   "ans": "All five results are within the acceptable tolerances; thickness (+6 mm), dose (2.3 mGy) and repeat rate (4.0%) are outside the achievable level, so continue use, monitor and recalibrate the thickness display.",
-  "num": [{"label":"","v":"+6","unit":"mm"},{"label":"","v":"4.0","unit":"%"}],
+  "num": [{"label":"","of":"displayed thickness error, with sign","v":"+6","unit":"mm"},{"label":"","of":"repeat rate","v":"4.0","unit":"%"}],
   "x": "Common mistakes: treating the achievable level as a pass/fail limit, quoting the repeat rate per patient and not per image, and using the HVL lower limit alone."
  },
  {
@@ -389,7 +389,7 @@
    "Actions: repeat the noise and uniformity measurements (averaging several scans, since noise varies by up to 15% between scans), look for ring or cupping artefacts, run the air and water calibrations, then service for any remaining failure; check the dose measurement set-up, then report the display error to the manufacturer."
   ],
   "ans": "ROI diameters about 20 mm (CT number) and 80 mm (noise); CT number passes (+3.7); noise (+32.5%), uniformity (10.8 at one edge) and the displayed CTDI (+27.7%) fail; repeat, calibrate, then call service.",
-  "num": [{"label":"ROI diameter for CT number","v":"20","unit":"mm"},{"label":"ROI diameter for noise","v":"80","unit":"mm"},{"label":"CT number, difference from baseline","v":"+3.7","unit":""},{"label":"noise, difference from baseline","v":"+32.5","unit":"%"},{"label":"largest centre-to-edge difference, without sign","v":"10.8","unit":""},{"label":"displayed CTDIvol, difference from measured","v":"+27.7","unit":"%"}],
+  "num": [{"label":"ROI diameter for CT number","v":"20","unit":"mm"},{"label":"ROI diameter for noise","v":"80","unit":"mm"},{"label":"CT number, difference from baseline","of":"CT number minus baseline","v":"+3.7","unit":""},{"label":"noise, difference from baseline","of":"noise, percentage difference from baseline","v":"+32.5","unit":"%"},{"label":"largest centre-to-edge difference, without sign","v":"10.8","unit":""},{"label":"displayed CTDIvol, difference from measured","of":"displayed CTDIvol, percentage difference from measured","v":"+27.7","unit":"%"}],
   "x": "Errors seen: using a noise ROI that is too small (a larger ROI averages better), measuring in helical mode, taking the CTDI difference as a percentage of the displayed value (21.7%) when the criterion is against the measured value, and treating an achievable-level miss as a failure."
  },
  {
@@ -406,7 +406,7 @@
    "Record all values as baselines for the QC programme, with coil, sequence and phantom position."
   ],
   "ans": "Slice thickness 4.96 mm (pass); SNR 194.8 (baseline); PIU 92.2% (pass); ghosting 0.35% (pass); distortion 1.33% passes 2%; the 2.5 mm error passes the 2022 ACR limit of 3.0 mm but exceeds the 2 mm figure quoted in 2010, so state the edition applied, repeat and watch the trend.",
-  "num": [{"label":"slice thickness","v":"4.96","unit":"mm"},{"label":"SNR","v":"194.8","unit":""},{"label":"PIU","v":"92.2","unit":"%"},{"label":"ghosting ratio","v":"0.35","unit":"%"},{"label":"distortion","v":"1.33","unit":"%"},{"label":"geometric error","v":"2.5","unit":"mm"}],
+  "num": [{"label":"slice thickness","of":"measured slice thickness","v":"4.96","unit":"mm"},{"label":"SNR","of":"signal-to-noise ratio SNR","v":"194.8","unit":""},{"label":"PIU","of":"percent integral uniformity PIU","v":"92.2","unit":"%"},{"label":"ghosting ratio","v":"0.35","unit":"%"},{"label":"distortion","of":"distortion as percentage of measured diameter","v":"1.33","unit":"%"},{"label":"geometric error","of":"diameter error in length, without sign","v":"2.5","unit":"mm"}],
   "x": "Common mistakes: using the ramp widths directly as the thickness, forgetting √2 in the NEMA SNR, dividing by S<sub>max</sub> only in PIU, judging geometry by percentage alone when the accreditation limit is in millimetres, and quoting an ACR limit without saying which edition it comes from."
  },
  {
@@ -422,7 +422,7 @@
    "Per 8-bit step: 587/255 = 2.3 JNDs, so adjacent pixel values are separated by a little over two just-noticeable differences."
   ],
   "ans": "L′max = 380.35, L′min = 1.17, LR′ = 325 (pass); ambient light misses the ideal (0.35 against 0.205) but is under the limit of 0.55; non-uniformity 17.5% (pass); 587 JNDs, or 2.3 per 8-bit step.",
-  "num": [{"label":"L′max, in cd/m²","v":"380.35","unit":""},{"label":"L′min, in cd/m²","v":"1.17","unit":""},{"label":"LR′","v":"325","unit":""},{"label":"non-uniformity","v":"17.5","unit":"%"},{"label":"JND span","v":"587","unit":"JNDs"},{"label":"JNDs per 8-bit step","v":"2.3","unit":""}],
-  "x": "Common errors: forgetting to add the ambient light before the ratio, using the ambient limit against L′<sub>min</sub> instead of L<sub>min</sub>, and using 100 (max − min)/(max + min) in place of 200 (max − min)/(max + min), which halves the result. TG18 dates from 2005: for a diagnostic display AAPM Report 270 (2019) recommends L<sub>max</sub> of 350 cd/m<sup>2</sup> (at least 300) and a luminance ratio of 350 (250 to 450), with L<sub>amb</sub>/L<sub>min</sub> of 1/4 or less. This display meets the first two but not the third (0.43)."
+  "num": [{"label":"L′max, in cd/m²","of":"maximum luminance with ambient, L′max","v":"380.35","unit":""},{"label":"L′min, in cd/m²","of":"minimum luminance with ambient, L′min","v":"1.17","unit":""},{"label":"LR′","of":"luminance ratio LR′","v":"325","unit":""},{"label":"non-uniformity","of":"luminance non-uniformity","v":"17.5","unit":"%"},{"label":"JND span","of":"JND span from L′min to L′max","v":"587","unit":"JNDs"},{"label":"JNDs per 8-bit step","v":"2.3","unit":""}],
+  "x": "Common errors: forgetting to add the ambient light before the ratio, using the ambient limit against L′<sub>min</sub> instead of L<sub>min</sub>, and using 100 (max − min)/(max + min) in place of 200 (max − min)/(max + min), which halves the result. TG18 dates from 2005: for a diagnostic display AAPM Report 270 (2019) recommends L′<sub>max</sub> of 350 cd/m<sup>2</sup> (at least 300) and a luminance ratio of 350 (250 to 450), with L<sub>amb</sub>/L<sub>min</sub> of 1/4 or less. This display meets the first two but not the third (0.43)."
  }
 ]

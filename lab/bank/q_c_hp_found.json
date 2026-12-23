@@ -146,13 +146,13 @@
   "marks": 5,
   "q": "Explain the meaning of secular and transient radioactive equilibrium, and describe one practical consequence of each.",
   "points": [
-   "The daughter activity grows in as the parent decays, following A<sub>2</sub> = A<sub>1</sub>(0) λ<sub>2</sub>/(λ<sub>2</sub> − λ<sub>1</sub>) (e<sup>−λ1t</sup> − e<sup>−λ2t</sup>) for a parent with decay constant λ<sub>1</sub> and daughter λ<sub>2</sub>.",
-   "Secular equilibrium needs the parent half-life much longer than the daughter's, and the activities become equal (A<sub>2</sub> ≈ A<sub>1</sub>) after about seven daughter half-lives.",
+   "The daughter activity grows in as the parent decays, following A<sub>2</sub> = b A<sub>1</sub>(0) λ<sub>2</sub>/(λ<sub>2</sub> − λ<sub>1</sub>) (e<sup>−λ1t</sup> − e<sup>−λ2t</sup>) for a parent with decay constant λ<sub>1</sub> and daughter λ<sub>2</sub>, where b is the fraction of parent decays that feed the daughter (b = 1 in a simple chain).",
+   "Secular equilibrium needs the parent half-life much longer than the daughter's, and the activities become equal (A<sub>2</sub> ≈ A<sub>1</sub>, or b A<sub>1</sub> with branching) after about seven daughter half-lives.",
    "Practical consequence of secular equilibrium: an old sealed radium-226 source carries its radon-222 and gamma-emitting progeny (for example bismuth-214), so the external dose rate does not decline and the capsule can leak radon.",
-   "Transient equilibrium needs the parent half-life longer than, but comparable with, the daughter's, and the ratio of daughter to parent activity then settles at λ<sub>2</sub>/(λ<sub>2</sub> − λ<sub>1</sub>), which is above one (the more so the closer the two half-lives are), with both decaying at the parent's half-life.",
+   "Transient equilibrium needs the parent half-life longer than, but comparable with, the daughter's, and the ratio of daughter to parent activity then settles at b λ<sub>2</sub>/(λ<sub>2</sub> − λ<sub>1</sub>), which is above one if b = 1 (the more so the closer the two half-lives are), with both decaying at the parent's half-life.",
    "Practical consequence of transient equilibrium: in a 99Mo/99mTc generator (66 h and 6 h) the ratio is about 1.10 (0.96 once the 87.5% branching to <sup>99m</sup>Tc is included) and the daughter peaks about 23 h after elution, so the generator is eluted about once a day and the Tc-99m yield can be predicted."
   ],
-  "x": "Both cases arise when a radioactive parent feeds a radioactive daughter. The daughter activity follows A<sub>2</sub>(t) = b A<sub>1</sub>(0) λ<sub>2</sub>/(λ<sub>2</sub> − λ<sub>1</sub>) (e<sup>−λ1t</sup> − e<sup>−λ2t</sup>), where b is the fraction of parent decays that feed the daughter. When the parent half-life is much longer than the daughter's, secular equilibrium is reached after about seven daughter half-lives and A<sub>2</sub> ≈ A<sub>1</sub>; the radium-226 series is the standard example, and it explains why an old radium source gives a steady gamma dose rate and releases radon if it leaks. When the parent is longer lived but comparable, transient equilibrium is reached: both activities then fall with the parent's half-life, and their ratio settles at λ<sub>2</sub>/(λ<sub>2</sub> − λ<sub>1</sub>), which is 1.10 for the molybdenum and technetium pair (0.96 once the 87.5% branching is applied), and the time of maximum daughter activity is ln(λ<sub>2</sub>/λ<sub>1</sub>)/(λ<sub>2</sub> − λ<sub>1</sub>), about 23 h, which sets the interval between elutions. If the parent were shorter lived, no equilibrium would occur."
+  "x": "Both cases arise when a radioactive parent feeds a radioactive daughter. The daughter activity follows A<sub>2</sub>(t) = b A<sub>1</sub>(0) λ<sub>2</sub>/(λ<sub>2</sub> − λ<sub>1</sub>) (e<sup>−λ1t</sup> − e<sup>−λ2t</sup>), where b is the fraction of parent decays that feed the daughter. When the parent half-life is much longer than the daughter's, secular equilibrium is reached after about seven daughter half-lives and A<sub>2</sub> ≈ b A<sub>1</sub>, equal activities when b = 1; the radium-226 series is the standard example, and it explains why an old radium source gives a steady gamma dose rate and releases radon if it leaks. When the parent is longer lived but comparable, transient equilibrium is reached: both activities then fall with the parent's half-life, and their ratio settles at b λ<sub>2</sub>/(λ<sub>2</sub> − λ<sub>1</sub>), which for the molybdenum and technetium pair is 1.10 without the branching and 0.96 with b = 0.875, and the time of maximum daughter activity is ln(λ<sub>2</sub>/λ<sub>1</sub>)/(λ<sub>2</sub> − λ<sub>1</sub>), about 23 h, which sets the interval between elutions. If the parent were shorter lived, no equilibrium would occur."
  },
  {
   "id": "hfa-w02",
@@ -185,7 +185,7 @@
    "Ratio at 24 h: 6.88/7.77 = 0.885. The long-time limit of this ratio is b × 1.100 = 0.9625, so the generator is still approaching equilibrium."
   ],
   "ans": "(a) 6.88 GBq of <sup>99m</sup>Tc at 24 h; (b) maximum at about 22.8 h; (c) <sup>99</sup>Mo 7.77 GBq and a ratio of 0.885.",
-  "num": [{ "label": "(a)", "v": "6.88", "unit": "GBq" }, { "label": "(b)", "v": "22.8", "unit": "h" }, { "label": "(c)", "v": "7.77", "unit": "GBq" }, { "label": "(c)", "v": "0.885", "unit": "" }],
+  "num": [{ "label": "(a)", "of": "Tc-99m activity at 24 h", "v": "6.88", "unit": "GBq" }, { "label": "(b)", "of": "time of peak Tc-99m activity", "v": "22.8", "unit": "h" }, { "label": "(c)", "of": "Mo-99 activity at 24 h", "v": "7.77", "unit": "GBq" }, { "label": "(c)", "of": "ratio of Tc-99m to Mo-99 activity", "v": "0.885", "unit": "" }],
   "x": "Common mistakes: using the secular-equilibrium assumption (A<sub>2</sub> = A<sub>1</sub>) when the daughter half-life is not negligible; forgetting the branching fraction; mixing half-lives in hours with times in days."
  },
  {
@@ -203,7 +203,7 @@
    "Check: 59 y is 11.2 half-lives, and 2<sup>11.2</sup> = 2350, consistent with 2330. At 1 GBq the rate at 1 m would be 0.31 mGy h<sup>−1</sup>."
   ],
   "ans": "(a) R = 1.9 × 10<sup>13</sup> s<sup>−1</sup>, A = 2.3 TBq; (b) about 0.72 Gy h<sup>−1</sup> at 1 m; (c) about 59 y.",
-  "num": [{ "label": "(a)", "v": "1.9 × 10<sup>13</sup>", "unit": "s<sup>−1</sup>" }, { "label": "(a)", "v": "2.3", "unit": "TBq" }, { "label": "(b)", "v": "0.72", "unit": "Gy h<sup>−1</sup>" }, { "label": "(c)", "v": "59", "unit": "y" }],
+  "num": [{ "label": "(a)", "of": "production rate of Co-60", "v": "1.9 × 10<sup>13</sup>", "unit": "s<sup>−1</sup>" }, { "label": "(a)", "of": "Co-60 activity at end of irradiation", "v": "2.3", "unit": "TBq" }, { "label": "(b)", "of": "air kerma rate at 1 m", "v": "0.72", "unit": "Gy h<sup>−1</sup>" }, { "label": "(c)", "of": "storage time to reach 1 GBq", "v": "59", "unit": "y" }],
   "x": "Common mistakes: using the saturation activity as the activity reached (the half-life is long compared with the irradiation); mixing years and seconds; forgetting that the dose rate is directly proportional to activity when reasoning about decay in store."
  },
  {
@@ -220,7 +220,7 @@
    "The activity actually delivered would be 0.750 mL × 485.6 MBq mL<sup>−1</sup> = 364 MBq, which is 66% of the intended 555 MBq."
   ],
   "ans": "(a) 1214 MBq and 485.6 MBq mL<sup>−1</sup>; (b) 1.14 mL; (c) 364 MBq, only 66% of the prescribed activity.",
-  "num": [{ "label": "(a)", "v": "1214", "unit": "MBq" }, { "label": "(a)", "v": "485.6", "unit": "MBq mL<sup>−1</sup>" }, { "label": "(b)", "v": "1.14", "unit": "mL" }, { "label": "(c)", "v": "364", "unit": "MBq" }, { "label": "(c)", "v": "66", "unit": "%" }],
+  "num": [{ "label": "(a)", "of": "activity in the vial on Saturday", "v": "1214", "unit": "MBq" }, { "label": "(a)", "of": "activity concentration on Saturday", "v": "485.6", "unit": "MBq mL<sup>−1</sup>" }, { "label": "(b)", "of": "volume to be drawn", "v": "1.14", "unit": "mL" }, { "label": "(c)", "of": "activity delivered if decay is ignored", "v": "364", "unit": "MBq" }, { "label": "(c)", "of": "delivered fraction of the prescribed activity", "v": "66", "unit": "%" }],
   "x": "Common mistakes: counting the elapsed time as 5 days, using 8.02 hours for the half-life, or multiplying the calibration volume by the decay factor instead of dividing by it."
  },
  {
@@ -409,7 +409,7 @@
    "Interpretation: although the neutron fluences are modest, they dominate the dose, so a gamma-only dosimeter would have under-recorded the exposure by about four times; the worker needs a dosimeter with a neutron response and neutron-specific calibration."
   ],
   "ans": "(a) 5.1 mSv (0.5 MeV) and 5.0 mSv (thermal); (b) 13.1 mSv, about 26% of the limit; (c) 77% is neutron dose, so neutron-sensitive dosimetry is essential.",
-  "num": [{ "label": "(a)", "v": "5.1", "unit": "mSv" }, { "label": "(a)", "v": "5.0", "unit": "mSv" }, { "label": "(b)", "v": "13.1", "unit": "mSv" }, { "label": "(b)", "v": "26", "unit": "%" }, { "label": "(c)", "v": "77", "unit": "%" }],
+  "num": [{ "label": "(a)", "of": "dose equivalent from 0.5 MeV neutrons", "v": "5.1", "unit": "mSv" }, { "label": "(a)", "of": "dose equivalent from thermal neutrons", "v": "5.0", "unit": "mSv" }, { "label": "(b)", "of": "total dose including gamma radiation", "v": "13.1", "unit": "mSv" }, { "label": "(b)", "of": "total as fraction of annual limit", "v": "26", "unit": "%" }, { "label": "(c)", "of": "neutron fraction of the total dose", "v": "77", "unit": "%" }],
   "x": "Common mistakes: treating rem as mSv without multiplying by 10; adding fluences instead of doses; using the unknown-energy value of 25 million per rem when the energies are known."
  },
  {
@@ -427,7 +427,7 @@
    "Practical meaning: the distance is long enough that walls or shielding are needed in practice; shielding is the sensible control, not simply keeping people away."
   ],
   "ans": "(a) 12.4 mGy h<sup>−1</sup> at 1 m and 1.38 mGy h<sup>−1</sup> at 3 m; (b) about 1.5 mSv h<sup>−1</sup>; (c) 4.0 min; (d) about 43 m.",
-  "num": [{ "label": "(a)", "v": "12.4", "unit": "mGy h<sup>−1</sup>" }, { "label": "(a)", "v": "1.38", "unit": "mGy h<sup>−1</sup>" }, { "label": "(b)", "v": "1.5", "unit": "mSv h<sup>−1</sup>" }, { "label": "(c)", "v": "4.0", "unit": "min" }, { "label": "(d)", "v": "43", "unit": "m" }],
+  "num": [{ "label": "(a)", "of": "air kerma rate at 1 m", "v": "12.4", "unit": "mGy h<sup>−1</sup>" }, { "label": "(a)", "of": "air kerma rate at 3 m", "v": "1.38", "unit": "mGy h<sup>−1</sup>" }, { "label": "(b)", "of": "H*(10) rate at 3 m", "v": "1.5", "unit": "mSv h<sup>−1</sup>" }, { "label": "(c)", "of": "stay time at 3 m", "v": "4.0", "unit": "min" }, { "label": "(d)", "of": "distance for 7.5 μSv per hour", "v": "43", "unit": "m" }],
   "x": "Common mistakes: forgetting to convert GBq to MBq; applying the inverse-square law to the distance instead of its square; omitting the conversion from air kerma to dose equivalent."
  },
  {
@@ -444,7 +444,7 @@
    "Extra lead: reducing the transmission by a factor of 2 needs one more HVL, ln 2/1.2 = 0.58 cm, so about 4.7 cm in total (build-up changes slowly with thickness, so this is an estimate)."
   ],
   "ans": "(a) 4.1 cm of lead; (b) 7.1 HVL or 2.1 TVL; (c) 15 μSv h<sup>−1</sup>, needing roughly 0.6 cm more lead (about 4.7 cm in total).",
-  "num": [{ "label": "(a)", "v": "4.1", "unit": "cm" }, { "label": "(b)", "v": "7.1", "unit": "HVL" }, { "label": "(b)", "v": "2.1", "unit": "TVL" }, { "label": "(c)", "v": "15", "unit": "μSv h<sup>−1</sup>" }, { "label": "(c)", "v": "0.6", "unit": "cm" }],
+  "num": [{ "label": "(a)", "of": "lead thickness without build-up", "v": "4.1", "unit": "cm" }, { "label": "(b)", "of": "lead thickness in half-value layers", "v": "7.1", "unit": "HVL" }, { "label": "(b)", "of": "lead thickness in tenth-value layers", "v": "2.1", "unit": "TVL" }, { "label": "(c)", "of": "transmitted dose rate with build-up", "v": "15", "unit": "μSv h<sup>−1</sup>" }, { "label": "(c)", "of": "extra lead thickness for build-up", "v": "0.6", "unit": "cm" }],
   "x": "Common mistakes: using the HVL as the thickness for a given factor without counting layers, using a base-10 logarithm with a natural-log coefficient, and ignoring build-up in thick barriers."
  },
  {
@@ -535,7 +535,7 @@
   "id": "hfa-027",
   "t": "hpbioeffects",
   "lv": 3,
-  "q": "A study compares two groups: one received 10 mSv, the other nothing. The risk is 5% per sievert and the baseline lifetime cancer risk is <i>p</i> = 0.20. To see an excess Δ<i>p</i> at about two standard errors, each group needs <i>N</i> ≈ 8<i>p</i>(1 − <i>p</i>)/Δ<i>p</i><sup>2</sup> people. How large is <i>N</i>?",
+  "q": "A study compares two groups: one received 10 mSv, the other nothing. The risk of fatal cancer is taken as 5% per sievert and the baseline lifetime risk of dying of cancer is <i>p</i> = 0.20. To see an excess Δ<i>p</i> at about two standard errors, each group needs <i>N</i> ≈ 8<i>p</i>(1 − <i>p</i>)/Δ<i>p</i><sup>2</sup> people. How large is <i>N</i>?",
   "o": [
    "5.1 × 10<sup>6</sup>",
    "2.6 × 10<sup>3</sup>",
@@ -543,7 +543,7 @@
    "2.0 × 10<sup>5</sup>"
   ],
   "a": 0,
-  "x": "The excess risk is Δ<i>p</i> = 0.05 × 0.010 = 5 × 10<sup>−4</sup>. Then <i>N</i> = 8 × 0.20 × 0.80/(5 × 10<sup>−4</sup>)<sup>2</sup> = 1.28/(2.5 × 10<sup>−7</sup>) = 5.1 × 10<sup>6</sup> people in each group. Without the square on Δ<i>p</i> the result is 2.6 × 10<sup>3</sup>. Without the factor 8 it is 6.4 × 10<sup>5</sup>. Using the relative excess Δ<i>p</i>/<i>p</i> = 2.5 × 10<sup>−3</sup> in place of the absolute one gives 2.0 × 10<sup>5</sup>. This is why epidemiology can neither confirm nor exclude the risk at doses typical of protection, even before confounders such as smoking are considered."
+  "x": "The excess risk is Δ<i>p</i> = 0.05 × 0.010 = 5 × 10<sup>−4</sup>. Then <i>N</i> = 8 × 0.20 × 0.80/(5 × 10<sup>−4</sup>)<sup>2</sup> = 1.28/(2.5 × 10<sup>−7</sup>) = 5.1 × 10<sup>6</sup> people in each group. Without the square on Δ<i>p</i> the result is 2.6 × 10<sup>3</sup>. Without the factor 8 it is 6.4 × 10<sup>5</sup>. Using the relative excess Δ<i>p</i>/<i>p</i> = 2.5 × 10<sup>−3</sup> in place of the absolute one gives 2.0 × 10<sup>5</sup>. This is why a study of ordinary size can neither confirm nor exclude the risk at doses typical of protection, even before confounders such as smoking are considered. Very large pooled cohorts come closer: INWORKS (2023, about 310 000 workers) found an association also below 100 mGy, with a wide uncertainty."
  },
  {
   "id": "hfa-028",
@@ -613,27 +613,27 @@
    "LNT assumes cancer and heritable risk rises in proportion to dose with no threshold, even at low doses, so doses can be added and risk is proportional to effective dose.",
    "The basis is the single-cell origin of cancer, the lack of a repair mechanism that is certain to remove all damage, and a linear relationship in epidemiological data above about 100 mSv.",
    "ICRP 103 combines LNT with a DDREF of 2 for solid cancers, halving the risk per unit dose at low doses or dose rates relative to high acute exposures, giving a detriment of about 5% per sievert.",
-   "At low doses the model cannot be tested: detecting an excess of 5 × 10<sup>−4</sup> needs millions of people in each group (about five million for a baseline risk of 0.2, at two standard errors), so the risk is inferred by extrapolation, and the true low-dose risk may be higher, lower or zero.",
+   "At low doses a study of ordinary size cannot test the model: detecting an excess of 5 × 10<sup>−4</sup> needs millions of people in each group (about five million for a baseline risk of 0.2, at two standard errors), so the risk is inferred by extrapolation, and the true low-dose risk may be higher, lower or zero.",
    "LNT is a prudent basis for optimisation, limits and comparing options; the risk is a population average, so it should not be applied to predict the number of cases in a small group or the outcome for an individual."
   ],
-  "x": "The LNT model assumes that the risk of cancer and heritable effects rises in proportion to dose with no threshold, so that the effective doses from separate exposures can be added. It rests on mechanism (a cancer can start from a single damaged cell, and no repair is certain to remove all damage) and on the roughly linear data above about 100 mSv. At low dose and low dose rate the cell has more chance to repair damage, so ICRP divides the risk per unit dose measured at high doses by a DDREF of 2 for solid cancers. The resulting detriment of around 5% per sievert is a rounded, population-averaged value. To detect risks of 10<sup>−4</sup> to 10<sup>−3</sup>, epidemiology would need millions of people or more in each group, so the model cannot be checked in the range of occupational and public exposure, and the true risk there may be higher, lower or zero. LNT is therefore a prudent assumption for setting limits, optimising protection and comparing options. Applied to a small group at occupational doses, the arithmetic gives about one case or fewer, which is lost in the ordinary variation of the cancer rate, and it cannot say what will happen to an individual."
+  "x": "The LNT model assumes that the risk of cancer and heritable effects rises in proportion to dose with no threshold, so that the effective doses from separate exposures can be added. It rests on mechanism (a cancer can start from a single damaged cell, and no repair is certain to remove all damage) and on the roughly linear data above about 100 mSv. At low dose and low dose rate the cell has more chance to repair damage, so ICRP divides the risk per unit dose measured at high doses by a DDREF of 2 for solid cancers. The resulting detriment of around 5% per sievert is a rounded, population-averaged value. To detect risks of 10<sup>−4</sup> to 10<sup>−3</sup>, a study needs millions of people or more in each group. Very large pooled cohorts of workers come closer, but with a wide uncertainty, so the risk at occupational and public doses is still largely extrapolated and may be higher, lower or zero. LNT is therefore a prudent assumption for setting limits, optimising protection and comparing options. Applied to a small group at occupational doses, the arithmetic gives about one case or fewer, which is lost in the ordinary variation of the cancer rate, and it cannot say what will happen to an individual."
  },
  {
   "id": "hfa-p07",
   "t": "hpbioeffects",
   "kind": "wp",
   "marks": 6,
-  "q": "A facility employs 2000 workers, each of whom receives an effective dose of 12 mSv in a year. Take a rounded nominal risk coefficient of 5% per sievert (ICRP 103, whole population; somewhat lower for adult workers) and an illustrative baseline lifetime cancer risk of 0.20 (typical; it varies with country and with how cases are counted). Treat the number of cancers in a group as binomial. (a) What is the notional lifetime risk to one worker from this dose? (b) How many extra cancers are expected among the 2000 workers? (c) How many cancers are expected from other causes, and what is the statistical fluctuation (one standard deviation)? (d) Can the extra cancers be detected in this group? (e) How many people would be needed in each of two groups to detect this excess at about two standard errors?",
+  "q": "A facility employs 2000 workers, each of whom receives an effective dose of 12 mSv in a year. Take a rounded nominal risk coefficient of 5% per sievert (ICRP 103, whole population; somewhat lower for adult workers), read here as a risk of fatal cancer, and an illustrative baseline lifetime risk of dying of cancer of 0.20 (typical; it varies with country). Treat the number of cancer deaths in a group as binomial. (a) What is the notional lifetime risk to one worker from this dose? (b) How many extra cancer deaths does the coefficient give for the 2000 workers? (c) How many cancer deaths are expected from other causes, and what is the statistical fluctuation (one standard deviation)? (d) Can the extra deaths be detected in this group? (e) How many people would be needed in each of two groups to detect this excess at about two standard errors?",
   "steps": [
    "(a) Risk = 0.05 Sv<sup>−1</sup> × 0.012 Sv = 6.0 × 10<sup>−4</sup>, about 1 in 1700.",
-   "(b) Extra cancers = 2000 × 6.0 × 10<sup>−4</sup> = 1.2.",
-   "(c) Baseline cancers = 2000 × 0.20 = 400. The binomial standard deviation is √(2000 × 0.20 × 0.80) = √320 = 17.9.",
+   "(b) Extra cancer deaths = 2000 × 6.0 × 10<sup>−4</sup> = 1.2.",
+   "(c) Baseline cancer deaths = 2000 × 0.20 = 400. The binomial standard deviation is √(2000 × 0.20 × 0.80) = √320 = 17.9.",
    "(d) The excess (1.2) is 0.07 of one standard deviation of the baseline count, so it is completely hidden in ordinary variation; the group cannot show the effect.",
    "(e) The standard error of the difference between two groups of N people is √(2p(1 − p)/N). Setting the excess Δp equal to two standard errors gives N ≈ 8p(1 − p)/Δp<sup>2</sup> = 8 × 0.20 × 0.80/(6.0 × 10<sup>−4</sup>)<sup>2</sup> = 1.28/(3.6 × 10<sup>−7</sup>) = 3.6 × 10<sup>6</sup> per group.",
-   "Conclusion: the risk is real in the sense of the LNT assumption but can only be estimated by extrapolation, and it must be explained to workers as a notional figure for a population."
+   "Conclusion: the risk is real in the sense of the LNT assumption but can only be estimated by extrapolation, and it must be explained to workers as a notional figure for a population. The 1.2 deaths show the size of the risk only: ICRP advises against predicting cases from a collective dose."
   ],
-  "ans": "Risk to one worker 6 × 10<sup>−4</sup>; 1.2 extra cancers; 400 cancers expected from other causes, standard deviation 18; the extra cancers cannot be detected in this group; about 3.6 million people per group needed.",
-  "num": [{ "label": "(a)", "v": "6 × 10<sup>−4</sup>", "unit": "" }, { "label": "(b)", "v": "1.2", "unit": "extra cancers" }, { "label": "(c) expected number", "v": "400", "unit": "" }, { "label": "(c) standard deviation", "v": "18", "unit": "" }, { "label": "(e)", "v": "3.6", "unit": "million" }],
+  "ans": "Risk to one worker 6 × 10<sup>−4</sup>; 1.2 extra cancer deaths; 400 cancer deaths expected from other causes, standard deviation 18; the extra deaths cannot be detected in this group; about 3.6 million people per group needed.",
+  "num": [{ "label": "(a)", "of": "notional lifetime risk to one worker", "v": "6 × 10<sup>−4</sup>", "unit": "" }, { "label": "(b)", "of": "extra cancer deaths expected among the workers", "v": "1.2", "unit": "extra cancer deaths" }, { "label": "(c) expected number", "of": "cancer deaths expected from other causes", "v": "400", "unit": "" }, { "label": "(c) standard deviation", "of": "statistical fluctuation of these deaths", "v": "18", "unit": "" }, { "label": "(e)", "of": "people needed in each group", "v": "3.6", "unit": "million" }],
   "x": "Common mistakes: reading the nominal coefficient as a prediction for the group, forgetting that the risk is a lifetime risk, and treating a small excess as detectable because it is nonzero."
  },
  {
@@ -651,7 +651,7 @@
    "Meaning: sterilising a whole stem-cell compartment needs a very high dose, and a tissue reaction appears only when enough cells are lost for function to fail, which is why it has a threshold."
   ],
   "ans": "(a) S = 0.247, about 2.5 × 10<sup>6</sup> survivors; (b) S = 0.301; (c) about 20.9 Gy.",
-  "num": [{ "label": "(a)", "v": "0.247", "unit": "" }, { "label": "(a)", "v": "2.5 × 10<sup>6</sup>", "unit": "survivors" }, { "label": "(b)", "v": "0.301", "unit": "" }, { "label": "(c)", "v": "20.9", "unit": "Gy" }],
+  "num": [{ "label": "(a)", "of": "surviving fraction, single dose of 4 Gy", "v": "0.247", "unit": "" }, { "label": "(a)", "of": "number of survivors after 4 Gy", "v": "2.5 × 10<sup>6</sup>", "unit": "survivors" }, { "label": "(b)", "of": "surviving fraction, two doses of 2 Gy", "v": "0.301", "unit": "" }, { "label": "(c)", "of": "single dose leaving one surviving cell", "v": "20.9", "unit": "Gy" }],
   "x": "Common mistakes: using the linear term only, adding the logarithms of the two fractions without exponentiating, and forgetting to square the dose in the quadratic term."
  }
 ]

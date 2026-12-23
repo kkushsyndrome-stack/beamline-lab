@@ -25,7 +25,7 @@
    "LiF:Mg,Ti"
   ],
   "a": 3,
-  "x": "LiF:Mg,Ti has an effective atomic number of about 8 and soft tissue about 7.4, so its photon energy response is nearly that of tissue. CaSO<sub>4</sub>:Dy (about 15) and CaF<sub>2</sub>:Dy (about 16 to 17) are more sensitive and serve in environmental monitoring, but they over-respond strongly to low-energy photons unless filtered. Al<sub>2</sub>O<sub>3</sub>:C (about 10 to 11) also over-responds at low energy, and in personal dosimetry it is used mainly as an optically stimulated material, read with light instead of heat."
+  "x": "LiF:Mg,Ti has an effective atomic number of about 8 and soft tissue about 7.4, so its response varies less with photon energy than that of the other three phosphors, though it still reads about 40% high near 30 keV compared with <sup>137</sup>Cs. CaSO<sub>4</sub>:Dy (about 15) and CaF<sub>2</sub>:Dy (about 16 to 17) are more sensitive and serve in environmental monitoring, but they over-respond strongly to low-energy photons unless filtered. Al<sub>2</sub>O<sub>3</sub>:C (about 10 to 11) also over-responds at low energy, and in personal dosimetry it is used mainly as an optically stimulated material, read with light instead of heat."
  },
  {
   "id": "hdo-003",
@@ -383,7 +383,7 @@
    "Action: the effective dose is not the limiting quantity. Require leaded glasses (and a ceiling-suspended shield and table curtain where possible), consider a dosimeter worn at eye level to measure H<sub>p</sub>(3), and review the working practices and the dose in the next period."
   ],
   "ans": "E = 0.71 mSv per period (2.84 mSv per year); unprotected lens dose about 49.6 mSv per year, about 12.4 mSv per year with glasses.",
-  "num": [{ "label": "", "v": "0.71", "unit": "mSv" }, { "label": "", "v": "49.6", "unit": "mSv" }, { "label": "", "v": "12.4", "unit": "mSv" }],
+  "num": [{ "label": "", "of": "effective dose for one wear period", "v": "0.71", "unit": "mSv" }, { "label": "", "of": "annual lens dose without leaded glasses", "v": "49.6", "unit": "mSv" }, { "label": "", "of": "annual lens dose with leaded glasses", "v": "12.4", "unit": "mSv" }],
   "x": "A common error is to apply the algorithm to the annual badge readings and then stop: the effective dose is small, but the lens is the limiting organ for this worker. Another is to use the collar reading as the effective dose, which overstates it by a factor of about 17 here (12.4 against 0.71 mSv)."
  },
  {
@@ -401,7 +401,7 @@
    "The result exceeds the 1 mSv investigation level even at the lower end (2.5 mSv), so the RSO investigates the tasks, wearing position and any incident, records the outcome, and reviews optimisation measures."
   ],
   "ans": "2.95 mSv ± 0.44 mSv (1 SD) for the quarter; 11.8 mSv per year if repeated; investigation required.",
-  "num": [{ "label": "", "v": "2.95", "unit": "mSv" }, { "label": "", "v": "0.44", "unit": "mSv" }, { "label": "", "v": "11.8", "unit": "mSv" }],
+  "num": [{ "label": "", "of": "dose of record for the quarter", "v": "2.95", "unit": "mSv" }, { "label": "", "of": "standard uncertainty of the quarterly dose", "v": "0.44", "unit": "mSv" }, { "label": "", "of": "annualised dose", "v": "11.8", "unit": "mSv" }],
   "x": "A frequent slip is to multiply by the sensitivity instead of dividing: a chip that is less sensitive than the batch mean reads low for a given dose, so its reading is corrected upwards. Another is to apply the calibration factor to the gross reading, which leaves the background in the dose of record."
  },
  {
@@ -419,7 +419,7 @@
    "Distance for 0.1 mSv in 12 min: d = 4.5 × √(1.13 / 0.1) = 4.5 × 3.36 = 15.1 m."
   ],
   "ans": "Calculated dose 1.13 mSv against a recorded 1.2 mSv; 0.1 mSv would be received at about 15 m.",
-  "num": [{ "label": "", "v": "1.13", "unit": "mSv" }, { "label": "", "v": "15", "unit": "m" }],
+  "num": [{ "label": "", "of": "expected dose at the worker's position", "v": "1.13", "unit": "mSv" }, { "label": "", "of": "distance for 0.1 mSv in 12 min", "v": "15", "unit": "m" }],
   "x": "The distance error matters more than the time error, because dose varies as 1/d<sup>2</sup>. Do not use the badge to correct the calculation: the badge is the measurement of record, and the reconstruction is a cross-check on the story and the geometry."
  },
  {
@@ -437,7 +437,7 @@
    "Check using DAC-hours: 9.54 / 2000 = 0.00477 of an ALI, and 0.00477 × 20 mSv = 0.095 mSv, which agrees. This is 0.48% of the 20 mSv annual limit."
   ],
   "ans": "DAC = 417 Bq/m<sup>3</sup>; 9.5 DAC-h; intake 4.8 kBq; committed effective dose 0.095 mSv (0.48% of 20 mSv).",
-  "num": [{ "label": "", "v": "417", "unit": "Bq/m<sup>3</sup>" }, { "label": "", "v": "9.5", "unit": "DAC-h" }, { "label": "", "v": "4.8", "unit": "kBq" }, { "label": "", "v": "0.095", "unit": "mSv" }],
+  "num": [{ "label": "", "of": "derived air concentration (DAC)", "v": "417", "unit": "Bq/m<sup>3</sup>" }, { "label": "", "of": "DAC-hours for the week", "v": "9.5", "unit": "DAC-h" }, { "label": "", "of": "intake for the week", "v": "4.8", "unit": "kBq" }, { "label": "", "of": "committed effective dose", "v": "0.095", "unit": "mSv" }],
   "x": "Common mistakes: applying the protection factor to the whole week instead of the 15 h the respirator was worn; using 40 h instead of 2000 h when deriving the DAC; and reporting 15 Bq/m<sup>3</sup> as the concentration in the room: the respirator lowers what is breathed, not what is in the room air. The DAC-hour route and the intake route must give the same dose, which is a useful check."
  },
  {
@@ -455,7 +455,7 @@
    "Interpretation: 79 µSv is a small fraction of the annual limit, but the process should be reviewed since the intake was avoidable."
   ],
   "ans": "C<sub>0</sub> = 105 kBq/L; intake 4.4 MBq; E(50) = 79 µSv; urine at 1 kBq/L after about 67 d.",
-  "num": [{ "label": "", "v": "105", "unit": "kBq/L" }, { "label": "", "v": "4.4", "unit": "MBq" }, { "label": "", "v": "79", "unit": "µSv" }, { "label": "", "v": "67", "unit": "d" }],
+  "num": [{ "label": "", "of": "urine concentration at time of intake", "v": "105", "unit": "kBq/L" }, { "label": "", "of": "intake of tritiated water", "v": "4.4", "unit": "MBq" }, { "label": "", "of": "committed effective dose", "v": "79", "unit": "µSv" }, { "label": "", "of": "time until urine falls to 1 kBq/L", "v": "67", "unit": "d" }],
   "x": "Common mistakes: using the physical half-life of tritium (12.3 y) instead of the biological half-time for the elimination, forgetting that the sample was taken at 3 d and not at t = 0, and using litres of urine rather than litres of body water to convert concentration to intake."
  },
  {
@@ -473,7 +473,7 @@
    "Nearly all the dose goes to the thyroid, whose tissue weighting factor is small, so the thyroid equivalent dose is much higher than the effective dose, and a thyroid-specific investigation level and rapid blocking (stable iodine within hours, if taken in time) are used in practice."
   ],
   "ans": "T<sub>eff</sub> = 7.3 d; intake about 25 kBq; committed effective dose about 0.19 mSv (about 1% of an ALI).",
-  "num": [{ "label": "", "v": "7.3", "unit": "d" }, { "label": "", "v": "25", "unit": "kBq" }, { "label": "", "v": "0.19", "unit": "mSv" }],
+  "num": [{ "label": "", "of": "effective half-life in the thyroid", "v": "7.3", "unit": "d" }, { "label": "", "of": "intake of I-131", "v": "25", "unit": "kBq" }, { "label": "", "of": "committed effective dose", "v": "0.19", "unit": "mSv" }],
   "x": "The most common error is to divide the count by the fraction deposited at day 0 instead of the retained fraction at day 4, which underestimates the intake by about 30%. Real assessment uses the full respiratory and iodine models, so treat this as an estimate."
  },
  {
@@ -487,10 +487,10 @@
    "Committed effective dose: 1.46 × 10<sup>4</sup> Bq × 1.3 × 10<sup>−8</sup> Sv/Bq = 1.90 × 10<sup>−4</sup> Sv = 0.19 mSv.",
    "Fraction of the 1 mSv limit: 0.19 / 1 = 19%.",
    "Concentration for 1 mSv per year: 1 × 10<sup>−3</sup> Sv / (730 L × 1.3 × 10<sup>−8</sup> Sv/Bq) = 105 Bq/L.",
-   "Comment: the limit applies to the sum of all sources and pathways (other foods, external exposure). A single source is therefore given only a fraction of the limit as a dose constraint. Infants have a different water intake and dose coefficient, so the assessment is made for the representative person (the more highly exposed individuals, formerly the critical group), with age-specific data."
+   "Comment: the limit applies to the sum of all planned sources and pathways (other foods, external exposure); natural background and medical exposure of patients are not counted. A single source is therefore given only a fraction of the limit as a dose constraint. Infants have a different water intake and dose coefficient, so the assessment is made for the representative person (the more highly exposed individuals, formerly the critical group), with age-specific data."
   ],
   "ans": "Intake 14.6 kBq per year; 0.19 mSv (19% of the limit); 105 Bq/L would alone give 1 mSv per year.",
-  "num": [{ "label": "", "v": "14.6", "unit": "kBq" }, { "label": "", "v": "0.19", "unit": "mSv" }, { "label": "", "v": "105", "unit": "Bq/L" }],
+  "num": [{ "label": "", "of": "annual intake of Cs-137", "v": "14.6", "unit": "kBq" }, { "label": "", "of": "committed effective dose per year", "v": "0.19", "unit": "mSv" }, { "label": "", "of": "water concentration giving 1 mSv per year", "v": "105", "unit": "Bq/L" }],
   "x": "Do not compare the concentration in Bq/L directly with the limit in mSv per year: the yearly intake and the dose coefficient link the two. Another error is to compare the annual dose with the occupational limit (20 mSv): the public limit is 1 mSv, so the same dose is a much larger fraction of it."
  }
 ]

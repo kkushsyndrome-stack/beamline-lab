@@ -830,7 +830,7 @@
    "The depth of maximum dose moves deeper, which lengthens the build-up region"
   ],
   "a": 1,
-  "x": "Much of the surface dose of a megavoltage beam comes from electrons that are set in motion upstream of the patient, in the flattening filter, the collimators, any tray and the air. A larger field exposes more of these sources, so the electron contamination, and with it the surface dose, increases with field size. Photons backscattered from the phantom also increase, but at 6 MV they contribute much less. The spectrum of the primary photons on the axis hardly depends on the jaw opening. The depth of maximum dose moves towards the surface in a large field; a longer build-up region would lower the surface dose, not raise it."
+  "x": "Part of the surface dose of a megavoltage beam comes from electrons that are set in motion upstream of the patient, in the flattening filter, the collimators, any tray and the air. In a small field this part is small. A larger field exposes more of these sources, so the electron contamination, and with it the surface dose, increases with field size. Photons backscattered from the phantom also increase, but at 6 MV they contribute much less. The spectrum of the primary photons on the axis hardly depends on the jaw opening. The depth of maximum dose moves towards the surface in a large field; a longer build-up region would lower the surface dose, not raise it."
  },
  {
   "id": "xb-021",
@@ -1123,7 +1123,7 @@
   "id": "eb-011",
   "t": "ebeam",
   "lv": 3,
-  "q": "An electron beam is measured at its depth of maximum dose (2.0 cm), first with the phantom at the standard position (reading I<sub>0</sub>) and then with an extra air gap of 10 cm (reading I<sub>g</sub>). The ratio I<sub>0</sub>/I<sub>g</sub> is 1.266. Assuming inverse-square behaviour from a virtual point source, what is the effective SSD?",
+  "q": "An electron beam is measured at its depth of maximum dose (2.0 cm), first with the phantom at the standard position (reading I<sub>0</sub>) and then with an extra air gap of 10 cm (reading I<sub>g</sub>). The ratio I<sub>0</sub>/I<sub>g</sub> is 1.266. Assuming inverse-square behaviour from an effective point source, what is the effective SSD?",
   "o": [
    "78 cm",
    "36 cm",
@@ -1254,13 +1254,13 @@
   "marks": 5,
   "q": "Explain why the inverse-square law cannot be applied to an electron beam from the nominal source position, what is meant by the effective SSD, and how it is measured.",
   "points": [
-   "The electron beam does not diverge from a single point: electrons are scattered in the scattering foils, monitor chamber, air and collimators, so the beam appears to come from a virtual source",
-   "The effective SSD is the distance from a virtual point source to the surface which, used in the inverse-square law, correctly predicts the change of output with air gap",
+   "The electron beam does not diverge from a single point: electrons are scattered in the scattering foils, monitor chamber, air and collimators, so the output does not fall off as if from the nominal source position",
+   "The effective SSD is the distance from an effective point source to the surface which, used in the inverse-square law, correctly predicts the change of output with air gap",
    "Measurement: readings at the depth of maximum dose with the phantom at the standard position (I<sub>0</sub>) and with a series of air gaps g (I<sub>g</sub>)",
    "Plot √(I<sub>0</sub>/I<sub>g</sub>) against g: a straight line of slope 1/(f + d<sub>max</sub>), so f = 1/slope − d<sub>max</sub>",
    "The effective SSD is usually shorter than the nominal SSD and depends on energy and field size (shorter for low energies and small fields), so it must be measured for each"
   ],
-  "x": "Electrons leaving the accelerator are scattered by the foils, the monitor chamber, the air and the collimating surfaces, so at the patient they do not appear to diverge from the nominal source position, and electrons scattered from the applicator add a component that falls off quickly with distance. The effective SSD is the distance to a virtual point source that makes the inverse-square law reproduce the measured change in output with air gap. To find it, the reading at the depth of maximum dose is taken at the standard SSD, I<sub>0</sub>, and with several gaps g, I<sub>g</sub>. Plotting √(I<sub>0</sub>/I<sub>g</sub>) against g gives a straight line of slope 1/(f + d<sub>max</sub>), from which f follows. It is generally less than the nominal SSD, especially for low energies and small fields, so it is determined for each energy and applicator."
+  "x": "Electrons leaving the accelerator are scattered by the foils, the monitor chamber, the air and the collimating surfaces, so at the patient they do not appear to diverge from the nominal source position, and electrons scattered from the applicator add a component that falls off quickly with distance. The effective SSD is the distance from the surface to an effective point source, placed so that the inverse-square law reproduces the measured change in output with air gap. (The virtual source, found from the divergence of the field edges, is not the same point.) To find it, the reading at the depth of maximum dose is taken at the standard SSD, I<sub>0</sub>, and with several gaps g, I<sub>g</sub>. Plotting √(I<sub>0</sub>/I<sub>g</sub>) against g gives a straight line of slope 1/(f + d<sub>max</sub>), from which f follows. It is generally less than the nominal SSD, especially for low energies and small fields, so it is determined for each energy and field size (cut-out)."
  },
  {
   "id": "eb-w03",

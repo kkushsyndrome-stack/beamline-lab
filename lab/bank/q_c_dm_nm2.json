@@ -235,7 +235,7 @@
    "The I-131 decays more slowly in the remnant"
   ],
   "a": 0,
-  "x": "TSH raises the activity of the sodium-iodide symporter in thyroid cells, and a low-iodine diet removes stable iodine that would compete with I-131 for uptake. Both raise the fraction of the activity that enters the remnant, and with it the dose. The salivary glands also take up iodide, but TSH does not control them and less stable iodine does not spare them; hydration and sour sweets are used for that. The aim is more uptake, not a change in the radiosensitivity of the cells. The physical half-life of 8.02 d belongs to the nuclide and does not depend on where it is."
+  "x": "TSH raises the activity of the sodium-iodide symporter in thyroid cells, and a low-iodine diet removes stable iodine that would compete with I-131 for uptake. Both raise the fraction of the activity that enters the remnant, and with it the dose. The salivary glands also take up iodide, but TSH does not control them and less stable iodine does not spare them. Hydration is advised to reduce the dose to other tissues; the evidence that sour sweets protect the salivary glands conflicts, and early use may raise their dose. The aim is more uptake, not a change in the radiosensitivity of the cells. The physical half-life of 8.02 d belongs to the nuclide and does not depend on where it is."
  },
  {
   "id": "dnb-018",
@@ -395,7 +395,7 @@
   "id": "dnb-029",
   "t": "nmprotection",
   "lv": 3,
-  "q": "A PET patient holds 400 MBq of F-18 (half-life 1.8289 h) at the start of a stay of 1.5 h. The dose-rate constant is 0.143 μSv m<sup>2</sup> MBq<sup>−1</sup> h<sup>−1</sup>. What is the unshielded dose at 2.0 m over the stay, with the patient as a point source and decay included?",
+  "q": "A PET patient holds 400 MBq of F-18 (half-life 1.8289 h) at the start of a stay of 1.5 h. The dose-rate constant is 0.143 μSv m<sup>2</sup> MBq<sup>−1</sup> h<sup>−1</sup>. What is the unshielded dose at 2.0 m over the stay, with the patient as a bare point source and decay included?",
   "o": [
    "21 μSv",
    "33 μSv",
@@ -403,7 +403,7 @@
    "16 μSv"
   ],
   "a": 3,
-  "x": "The initial rate at 2.0 m is 0.143 × 400 ÷ 2.0<sup>2</sup> = 14.3 μSv/h. With λ = 0.693 ÷ 1.8289 = 0.379 h<sup>−1</sup>, the effective time is (1 − e<sup>−0.379 × 1.5</sup>)/0.379 = 1.144 h, so the dose is 14.3 × 1.144 = 16 μSv. Using the clock time of 1.5 h ignores the decay and gives 21 μSv. Dividing by the distance instead of its square gives 33 μSv. Leaving out the distance gives 65 μSv, the dose at 1 m."
+  "x": "The initial rate at 2.0 m is 0.143 × 400 ÷ 2.0<sup>2</sup> = 14.3 μSv/h. With λ = 0.693 ÷ 1.8289 = 0.379 h<sup>−1</sup>, the effective time is (1 − e<sup>−0.379 × 1.5</sup>)/0.379 = 1.144 h, so the dose is 14.3 × 1.144 = 16 μSv. This is a cautious upper value, because the constant is for a bare source and the patient's own body absorbs roughly a third. Using the clock time of 1.5 h ignores the decay and gives 21 μSv. Dividing by the distance instead of its square gives 33 μSv. Leaving out the distance gives 65 μSv, the dose at 1 m."
  },
  {
   "id": "dnb-w01",
@@ -446,13 +446,13 @@
   "q": "A patient with Graves' disease is to be treated with I-131. Describe the mechanism of action, the preparation and counselling, and the radiation safety advice you would give.",
   "points": [
    "Iodide is concentrated by the sodium-iodide symporter and organified in the gland; the beta particles (range about a millimetre) irradiate the thyroid and destroy follicular cells, giving about 90% of the dose.",
-   "Pregnancy must be excluded by testing and breast-feeding stopped; both are contraindications.",
+   "Pregnancy must be excluded by testing, and breast-feeding must have stopped well before the treatment, not on the day; both are contraindications.",
    "Anti-thyroid drugs and iodine-containing agents or contrast are stopped for a defined period so that uptake is high (a strict low-iodine diet belongs to thyroid cancer treatment and is not usually needed here); uptake and gland size may be measured to choose the activity.",
    "Effects include later hypothyroidism, which is expected and treated with thyroxine, neck tenderness for a short time in a few patients, and new or worse Graves' eye disease, especially in smokers; patients are told this beforehand.",
    "Release is decided against the regulatory dose criterion, using the measured dose rate or retained activity, the effective half-life and the contacts and circumstances at home.",
    "Written instructions cover distance from others (especially children and pregnant women), sleeping apart, hygiene and flushing the toilet, travel and work, and the date when normal contact resumes."
   ],
-  "x": "Iodide is trapped by the sodium-iodide symporter and organified, so I-131 accumulates in the overactive gland. Its beta particles, with a range of about a millimetre, destroy follicular cells and give about 90% of the dose, and the gamma ray is mainly relevant for protection. Before treatment, pregnancy is excluded by a test and breast-feeding is stopped. Anti-thyroid drugs and iodine-containing agents are stopped for a defined period so that uptake is high, and uptake and gland size may be measured to choose the activity. The patient is warned that hypothyroidism is expected later and is treated with thyroxine, that the neck may be tender for a short time, and that Graves' eye disease can appear or worsen, especially in smokers. The physicist advises on release against the regulatory dose criterion, which uses the measured dose rate, the effective half-life and the contacts at home, and provides written instructions on distance from others, sleeping arrangements, hygiene, flushing the toilet, travel and work, and avoiding young children and pregnant women until the time given."
+  "x": "Iodide is trapped by the sodium-iodide symporter and organified, so I-131 accumulates in the overactive gland. Its beta particles, with a range of about a millimetre, destroy follicular cells and give about 90% of the dose, and the gamma ray is mainly relevant for protection. Before treatment, pregnancy is excluded by a test. Breast-feeding must have stopped well before (for hyperthyroidism the American Thyroid Association advises at least 6 weeks, and more reliably 3 months), because the lactating breast takes up iodide. Anti-thyroid drugs and iodine-containing agents are stopped for a defined period so that uptake is high, and uptake and gland size may be measured to choose the activity. The patient is warned that hypothyroidism is expected later and is treated with thyroxine, that the neck may be tender for a short time, and that Graves' eye disease can appear or worsen, especially in smokers. The physicist advises on release against the regulatory dose criterion, which uses the measured dose rate, the effective half-life and the contacts at home, and provides written instructions on distance from others, sleeping arrangements, hygiene, flushing the toilet, travel and work, and avoiding young children and pregnant women until the time given."
  },
  {
   "id": "dnb-w04",
@@ -520,7 +520,7 @@
    "(d) With 320 MBq and no corrections: 12.4 × 10<sup>3</sup> × 78 000 / 320 × 10<sup>6</sup> = 3.02, an underestimate of 39%."
   ],
   "ans": "(a) 286.0 MBq at 09:00; (b) 195.8 MBq at 10:00; (c) SUV = 4.9; (d) 3.0, which is 39% too low",
-  "num": [{"label":"(a)","v":"286.0","unit":"MBq"},{"label":"(b)","v":"195.8","unit":"MBq"},{"label":"(c)","v":"4.9","unit":""},{"label":"(d)","v":"3.0","unit":""},{"label":"(d)","v":"39","unit":"%"}],
+  "num": [{"label":"(a)","of":"net activity injected, at 09:00","v":"286.0","unit":"MBq"},{"label":"(b)","of":"activity at 10:00","v":"195.8","unit":"MBq"},{"label":"(c)","of":"SUV with the corrected activity","v":"4.9","unit":""},{"label":"(d)","of":"SUV with the uncorrected assay value","v":"3.0","unit":""},{"label":"(d)","of":"size of the uncorrected SUV's percentage error","v":"39","unit":"%"}],
   "x": "Common mistakes: subtracting the residual without decaying it to the injection time, using the assay activity as the injected activity, and forgetting to decay the injected activity to the scan reference time. If only the decay from 09:00 to 10:00 were left out (286.0 MBq used) the SUV would be 3.38."
  },
  {
@@ -540,7 +540,7 @@
    "(b) Activity = 0.1031 MBq/mL × 12.0 mL = 1.24 MBq."
   ],
   "ans": "Calibration factor 39.8 cps/MBq; tumour activity 1.24 MBq (103 kBq/mL), at the scan start",
-  "num": [{"label": "", "v": "39.8", "unit": "cps/MBq"}, {"label": "", "v": "1.24", "unit": "MBq"}],
+  "num": [{"label": "", "of": "calibration factor", "v": "39.8", "unit": "cps/MBq"}, {"label": "", "of": "activity in the tumour", "v": "1.24", "unit": "MBq"}],
   "x": "Common mistakes: not subtracting the decayed residual, leaving the phantom activity at 13:00 instead of decaying it to the scan start (which would give 33.5 cps/MBq), forgetting the voxel volume, and leaving out the recovery correction, which would give 0.99 MBq. The factor holds only for the collimator, window and reconstruction used for the calibration."
  },
  {
@@ -558,7 +558,7 @@
    "Per 100 g of tissue of unit density: 0.169 × 100 = 16.9 μmol/min/100 g."
   ],
   "ans": "K<sub>i</sub> = 0.025 mL/min/mL; intercept 0.55 mL/mL; MR<sub>glu</sub> = 0.169 μmol/min/mL (16.9 μmol/min/100 g)",
-  "num": [{"label": "", "v": "0.025", "unit": "mL/min/mL"}, {"label": "", "v": "0.55", "unit": "mL/mL"}, {"label": "", "v": "0.169", "unit": "μmol/min/mL"}],
+  "num": [{"label": "", "of": "Ki, the net uptake rate", "v": "0.025", "unit": "mL/min/mL"}, {"label": "", "of": "intercept of the Patlak plot", "v": "0.55", "unit": "mL/mL"}, {"label": "", "of": "glucose metabolic rate", "v": "0.169", "unit": "μmol/min/mL"}],
   "x": "A common mistake is to include the early points, which lie below the line: a fit through all six points gives a slope of 0.030 and an intercept of 0.40, so K<sub>i</sub> is about 20% too high. Another is to forget that mmol/L equals μmol/mL when computing the metabolic rate."
  },
  {
@@ -577,7 +577,7 @@
    "With gamma adding 10%: dose per MBq = 0.302 Gy/MBq, A<sub>0</sub> = 397 MBq."
   ],
   "ans": "About 437 MBq (0.44 GBq); about 397 MBq if gamma rays add 10%",
-  "num": [{"label": "", "v": "437", "unit": "MBq"}, {"label": "", "v": "397", "unit": "MBq"}],
+  "num": [{"label": "", "of": "activity to give, gamma rays neglected", "v": "437", "unit": "MBq"}, {"label": "", "of": "activity to give, gamma rays included", "v": "397", "unit": "MBq"}],
   "x": "The steps put the 55% in the gland at time zero and let it fall from there. A gland that takes up iodine over hours and holds 55% at 24 h has a larger time-integrated activity (by about 10% or more), so the dose from 437 MBq would then be higher than the target; a biological half-life shorter than assumed would lower it. The gland mass uncertainty (ultrasound) is often 20% or more. A common mistake is to use the half-life in hours with decays in days, or to use T<sub>p</sub> in place of T<sub>eff</sub>, which would give 187 MBq."
  },
  {
@@ -597,7 +597,7 @@
    "Comment: the effective half-life of 77.5 h is shorter than the physical half-life of about 160 h because of biological removal (a biological half-life of about 150 h)."
   ],
   "ans": "T<sub>eff</sub> = 77.5 h; Ã = 2.05 × 10<sup>4</sup> MBq h; S = 0.274 mGy/(MBq h); D = 5.6 Gy per cycle; four cycles (22.4 Gy)",
-  "num": [{"label": "", "v": "77.5", "unit": "h"}, {"label": "", "v": "2.05 × 10<sup>4</sup>", "unit": "MBq h"}, {"label": "", "v": "0.274", "unit": "mGy/(MBq h)"}, {"label": "", "v": "5.6", "unit": "Gy"}],
+  "num": [{"label": "", "of": "effective half-life in the kidneys", "v": "77.5", "unit": "h"}, {"label": "", "of": "time-integrated activity in the kidneys", "v": "2.05 × 10<sup>4</sup>", "unit": "MBq h"}, {"label": "", "of": "S value for the kidneys", "v": "0.274", "unit": "mGy/(MBq h)"}, {"label": "", "of": "kidney dose per cycle", "v": "5.6", "unit": "Gy"}],
   "x": "The result assumes instant uptake and ignores the dose from gamma photons and cross-dose from other organs, which are small for a beta-dominated kidney dose. The limit of 23 Gy is a commonly used constraint taken from external beam experience; radiobiological modelling (biologically effective dose) is often preferred because of the low dose rate."
  },
  {
@@ -615,7 +615,7 @@
    "Note: using the 8.0233 d physical half-life would give 2.08 mSv for E = 0.25, a more conservative result."
   ],
   "ans": "(a) 1.30 mSv; (b) release is allowed and written instructions are required; (c) 23.1 μSv/h; (d) 5.19 mSv, which exceeds 5 mSv",
-  "num": [{"label": "(a)", "v": "1.30", "unit": "mSv"}, {"label": "(c)", "v": "23.1", "unit": "μSv/h"}, {"label": "(d)", "v": "5.19", "unit": "mSv"}],
+  "num": [{"label": "(a)", "of": "dose to the partner", "v": "1.30", "unit": "mSv"}, {"label": "(c)", "of": "highest release dose rate", "v": "23.1", "unit": "μSv/h"}, {"label": "(d)", "of": "dose if always at 1 m", "v": "5.19", "unit": "mSv"}],
   "x": "A common mistake is to omit the 1.4427 factor (the integral of the exponential), which underestimates the dose by 31%. The occupancy factor is an assumption that must be documented, and the instructions then restrict contact so that it holds."
  },
  {
@@ -623,7 +623,7 @@
   "t": "nmprotection",
   "kind": "wp",
   "marks": 10,
-  "q": "A PET uptake room is to be shielded. Each patient is injected with 370 MBq of F-18 and rests for 1 h in the room. Twenty-five patients are scanned per week. The nearest occupied space beyond a wall is 2.0 m from the patient's chair and has an occupancy factor of 1 and a weekly design constraint of 0.02 mSv. Use Γ = 0.143 μSv m<sup>2</sup> MBq<sup>−1</sup> h<sup>−1</sup>, F-18 half-life 1.8289 h and a lead tenth-value layer of 17 mm for 511 keV (an illustrative value). Find the unshielded weekly dose, the required transmission, the number of tenth-value layers and the thickness of lead.",
+  "q": "A PET uptake room is to be shielded. Each patient is injected with 370 MBq of F-18 and rests for 1 h in the room. Twenty-five patients are scanned per week. The nearest occupied space beyond a wall is 2.0 m from the patient's chair and has an occupancy factor of 1 and a weekly design constraint of 0.02 mSv. Use Γ = 0.143 μSv m<sup>2</sup> MBq<sup>−1</sup> h<sup>−1</sup>, F-18 half-life 1.8289 h and a lead tenth-value layer of 17 mm for 511 keV (an illustrative value). Treat the patient as a bare point source, which is cautious because absorption in the body is ignored. Find the unshielded weekly dose, the required transmission, the number of tenth-value layers and the thickness of lead.",
   "steps": [
    "Decay constant λ = ln 2/1.8289 = 0.3790 h<sup>−1</sup>.",
    "Effective time for a 1 h stay: (1 − e<sup>−0.3790</sup>)/0.3790 = 0.3154/0.3790 = 0.832 h.",
@@ -635,7 +635,7 @@
    "Check without decay (1 h × 370 MBq): 25 × 0.143 × 370 × 1/4 = 331 μSv, 20% higher, which would give B = 0.0605 and 20.7 mm: the decay correction saves 1.3 mm here."
   ],
   "ans": "Unshielded 0.275 mSv per week; B = 0.073; 1.14 TVL; about 19 mm of lead",
-  "num": [{"label": "", "v": "0.275", "unit": "mSv"}, {"label": "", "v": "0.073", "unit": ""}, {"label": "", "v": "1.14", "unit": "TVL"}, {"label": "", "v": "19", "unit": "mm"}],
+  "num": [{"label": "", "of": "unshielded weekly dose", "v": "0.275", "unit": "mSv"}, {"label": "", "of": "required transmission", "v": "0.073", "unit": ""}, {"label": "", "of": "number of tenth-value layers", "v": "1.14", "unit": "TVL"}, {"label": "", "of": "thickness of lead", "v": "19", "unit": "mm"}],
   "x": "Common mistakes: using the clock time (1 h) instead of the effective time, using the distance from the injection room instead of from the chair, forgetting that real designs include other sources (patients leaving, the toilet), and using the Tc-99m TVL for 511 keV."
  },
  {
@@ -643,7 +643,7 @@
   "t": "nmprotection",
   "kind": "wp",
   "marks": 8,
-  "q": "An I-131 therapy room holds a patient given 3700 MBq. In the room the effective half-life is 60 h and the stay is 72 h. The dose-rate constant is 0.06 μSv m<sup>2</sup> MBq<sup>−1</sup> h<sup>−1</sup> and the patient is treated as a point source 2.5 m from the nearest occupied point, which is in a corridor beyond the wall. The design constraint is 300 μSv per admission with an occupancy of 1, and the concrete tenth-value layer is taken as 12 cm (illustrative; the narrow-beam value for 364 keV from published attenuation data is about 9.6 cm). Find the unshielded dose, the transmission, and the concrete thickness.",
+  "q": "An I-131 therapy room holds a patient given 3700 MBq. In the room the effective half-life is 60 h and the stay is 72 h. The dose-rate constant is 0.06 μSv m<sup>2</sup> MBq<sup>−1</sup> h<sup>−1</sup> and the patient is treated as a point source 2.5 m from the nearest occupied point, which is in a corridor beyond the wall. The design constraint is 300 μSv per admission with an occupancy of 1, and the broad-beam tenth-value layer of concrete is taken as 16 cm (illustrative). Find the unshielded dose, the transmission, and the concrete thickness.",
   "steps": [
    "Initial dose rate: 0.06 × 3700/2.5<sup>2</sup> = 35.5 μSv/h.",
    "Effective decay constant: λ = 0.6931/60 = 0.011552 h<sup>−1</sup>.",
@@ -651,11 +651,11 @@
    "Unshielded dose: 35.5 × 48.9 = 1736 μSv (1.74 mSv).",
    "Transmission: B = 300/1736 = 0.173.",
    "Tenth-value layers: n = log<sub>10</sub>(1/0.173) = 0.763.",
-   "Thickness: 0.763 × 12 cm = 9.2 cm of concrete."
+   "Thickness: 0.763 × 16 cm = 12.2 cm of concrete, or 13 cm when rounded up to a whole centimetre."
   ],
-  "ans": "Unshielded 1.74 mSv per admission; B = 0.173 (0.76 TVL); about 9 cm of concrete",
-  "num": [{"label": "", "v": "1.74", "unit": "mSv"}, {"label": "", "v": "0.173", "unit": ""}, {"label": "", "v": "9", "unit": "cm"}],
-  "x": "The point-source geometry ignores attenuation in the patient's body and the size of the patient; the fall by decay and excretion is already in the effective half-life. Using the dose rate at the start for the whole stay would overestimate the dose by a factor of 1.5 (72 h × 35.5 μSv/h = 2556 μSv). The first tenth-value layer is usually larger than later ones."
+  "ans": "Unshielded 1.74 mSv per admission; B = 0.173 (0.76 TVL); about 12.2 cm of concrete",
+  "num": [{"label": "", "of": "unshielded dose per admission", "v": "1.74", "unit": "mSv"}, {"label": "", "of": "required transmission", "v": "0.173", "unit": ""}, {"label": "", "of": "concrete thickness", "v": "12.2", "unit": "cm", "tol": 0.85, "tolWhy": "A design thickness is rounded up to a whole centimetre, 13 cm."}],
+  "x": "The point-source geometry ignores attenuation in the patient's body and the size of the patient; the fall by decay and excretion is already in the effective half-life. Using the dose rate at the start for the whole stay would overestimate the dose by a factor of 1.5 (72 h × 35.5 μSv/h = 2556 μSv). The narrow-beam tenth-value layer, about 9.6 cm, leaves out the photons scattered in the wall and would give only 7.3 cm, which is much too thin. The result is a first estimate: scatter build-up makes the first centimetres of a wall less effective than a single tenth-value layer suggests, so the thickness is checked against a broad-beam transmission curve."
  },
  {
   "id": "dnb-p09",
@@ -672,7 +672,7 @@
    "In practice, the bag is also surveyed against background before it leaves the store, and the record notes the date, the nuclide and the reading."
   ],
   "ans": "(a) 54.9 h; (b) no, 221 Bq/g remains at 48 h; (c) 60.1 h, leaving 54.9 Bq/g",
-  "num": [{"label": "(a)", "v": "54.9", "unit": "h"}, {"label": "(b)", "v": "221", "unit": "Bq/g"}, {"label": "(c)", "v": "60.1", "unit": "h"}, {"label": "(c)", "v": "54.9", "unit": "Bq/g"}],
+  "num": [{"label": "(a)", "of": "shortest hold time before clearance", "v": "54.9", "unit": "h"}, {"label": "(b)", "of": "concentration remaining after 48 h", "v": "221", "unit": "Bq/g"}, {"label": "(c)", "of": "hold time by the ten-half-life rule", "v": "60.1", "unit": "h"}, {"label": "(c)", "of": "concentration remaining after ten half-lives", "v": "54.9", "unit": "Bq/g"}],
   "x": "A common mistake is to apply the clearance level to the activity of the bag and not to the concentration, or to apply the concentration limit to the dry mass of the contents only. The local rule states the mass basis. Waste with a longer-lived contaminant must be held according to that nuclide."
  }
 ]

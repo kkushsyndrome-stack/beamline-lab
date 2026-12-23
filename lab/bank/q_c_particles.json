@@ -45,15 +45,15 @@
   "id": "par-004",
   "t": "proton",
   "lv": 2,
-  "q": "How does the relative biological effectiveness (RBE) of protons vary with depth in a spread-out Bragg peak, and what explains it?",
+  "q": "How does the relative biological effectiveness (RBE) of protons for cell survival vary with depth in a spread-out Bragg peak, and what explains it?",
   "o": [
-   "It is about 1.1 in the middle and falls at the distal edge, as the dose falls",
+   "It is about 1.15 in the middle and falls at the distal edge, as the dose falls",
    "It is highest at the entrance and falls with depth, as the fluence falls",
-   "It is about 1.1 in the middle and rises at the distal edge, as the LET rises",
+   "It is about 1.15 in the middle and rises at the distal edge, as the LET rises",
    "It is about 1.1 from the entrance to the distal edge, as the LET stays low"
   ],
   "a": 2,
-  "x": "The LET of protons climbs as they slow down, and the RBE follows it: a little below 1.1 near the entrance, about 1.1 in the middle of the peak and higher over the last millimetres, with values of 1.5 or more reported. This makes the biological range slightly longer than the physical range. The falling dose does not lower the RBE; the RBE tends to be higher at a low dose. Fluence sets the dose, not the effect per gray. A value of 1.1 at all depths is the convention used in planning, not what is measured: the LET rises from about 0.5 keV/µm at the entrance to a few keV/µm at the distal edge."
+  "x": "The LET of protons climbs as they slow down, and the RBE follows it. Averages for cell survival are about 1.1 near the entrance, 1.15 in the middle of the peak, 1.35 at the distal edge and 1.7 in the distal fall-off (Paganetti, 2014). This makes the biological range slightly longer than the physical range. The falling dose does not lower the RBE; the RBE tends to be higher at a low dose. Fluence sets the dose, not the effect per gray. A value of 1.1 at all depths is the convention used in planning, not what is measured: the LET rises from about 0.5 keV/µm at the entrance to a few keV/µm at the distal edge."
  },
  {
   "id": "par-005",
@@ -81,7 +81,7 @@
    "The nominal energy; 3 g/cm² in the plateau"
   ],
   "a": 0,
-  "x": "TRS-398 (2000) uses the residual range R<sub>res</sub> = R<sub>p</sub> − z, where z is the measurement depth and R<sub>p</sub> the practical range, the depth at which the distal dose falls to 10% of the maximum. For a modulated beam the reference depth is the middle of the SOBP. The depth of 3 g/cm² in the plateau is for a monoenergetic beam. The nominal energy is not used as the index, because it does not describe the protons at the measurement depth after modulation and range shifting. A revised edition was issued in 2024; use the edition that the department has adopted."
+  "x": "TRS-398 (2000) uses the residual range R<sub>res</sub> = R<sub>p</sub> − z, where z is the measurement depth and R<sub>p</sub> the practical range, the depth at which the distal dose falls to 10% of the maximum. For a modulated beam the reference depth is the middle of the SOBP. The depth of 3 g/cm² in the plateau is for a monoenergetic beam in that edition. The nominal energy is not used as the index, because it does not describe the protons at the measurement depth after modulation and range shifting. The revised edition of 2024 keeps the middle of the SOBP, but it measures a scanned single-energy layer at 2 g/cm², or at 1 g/cm² if R<sub>p</sub> is below 5 g/cm². Use the edition that the department has adopted."
  },
  {
   "id": "par-007",
@@ -159,7 +159,7 @@
    "(d) σ<sub>R</sub> = 0.011 × 17.53 = 0.19 cm = 1.9 mm."
   ],
   "ans": "(a) 17.5 cm; (b) 141 MeV; (c) 14.5 cm remaining, 144 MeV; (d) 1.9 mm.",
-  "num": [{ "label": "(a)", "v": "17.5", "unit": "cm" }, { "label": "(b)", "v": "141", "unit": "MeV" }, { "label": "(c)", "v": "14.5", "unit": "cm" }, { "label": "(c)", "v": "144", "unit": "MeV" }, { "label": "(d)", "v": "1.9", "unit": "mm" }],
+  "num": [{ "label": "(a)", "of": "range of 160 MeV protons", "v": "17.5", "unit": "cm" }, { "label": "(b)", "of": "energy for a range of 14.0 cm", "v": "141", "unit": "MeV" }, { "label": "(c)", "of": "range remaining after the range shifter", "v": "14.5", "unit": "cm" }, { "label": "(c)", "of": "proton energy leaving the range shifter", "v": "144", "unit": "MeV" }, { "label": "(d)", "of": "standard deviation of range straggling", "v": "1.9", "unit": "mm" }],
   "x": "A common slip is to take the energy lost in the shifter as proportional to its thickness: the loss per centimetre rises as the protons slow, so the energy cannot be found by subtracting a fixed MeV per cm. The power-law fit is an approximation to the tabulated ranges."
  },
  {
@@ -175,7 +175,7 @@
    "(d) Planned physical dose = 54.0/1.1 = 49.09 Gy. With RBE 1.20: 49.09 × 1.20 = 58.9 Gy(RBE), which exceeds the 54.0 Gy(RBE) constraint by 4.9 Gy(RBE) (9.1%)."
   ],
   "ans": "(a) 54.5 Gy physical, 1.82 Gy per fraction; (b) 65.5 Gy(RBE), 9.1% above 60; (c) 56.7 Gy(RBE); (d) 58.9 Gy(RBE), 9.1% over the constraint.",
-  "num": [{ "label": "(a)", "v": "54.5", "unit": "Gy" }, { "label": "(a)", "v": "1.82", "unit": "Gy" }, { "label": "(b)", "v": "65.5", "unit": "Gy(RBE)" }, { "label": "(b)", "v": "9.1", "unit": "%" }, { "label": "(c)", "v": "56.7", "unit": "Gy(RBE)" }, { "label": "(d)", "v": "58.9", "unit": "Gy(RBE)" }, { "label": "(d)", "v": "9.1", "unit": "%" }],
+  "num": [{ "label": "(a)", "of": "total physical dose to the target", "v": "54.5", "unit": "Gy" }, { "label": "(a)", "of": "physical dose per fraction", "v": "1.82", "unit": "Gy" }, { "label": "(b)", "of": "biological dose, distal-edge voxel", "v": "65.5", "unit": "Gy(RBE)" }, { "label": "(b)", "of": "distal-edge voxel, percentage difference from 60 Gy(RBE)", "v": "9.1", "unit": "%" }, { "label": "(c)", "of": "biological dose, voxel at LETd 1.0 keV/µm", "v": "56.7", "unit": "Gy(RBE)" }, { "label": "(d)", "of": "biological dose, organ at risk", "v": "58.9", "unit": "Gy(RBE)" }, { "label": "(d)", "of": "organ at risk, percentage difference from constraint", "v": "9.1", "unit": "%" }],
   "x": "The linear model with 0.04 per keV/µm is illustrative only and is not a clinical model. The point is that a constant 1.1 hides a spatially varying factor: a distal-edge organ at risk can receive more biological dose than the plan reports."
  },
  {
@@ -191,7 +191,7 @@
    "(d) The primary fluence falls with depth and the secondary protons, neutrons and photons give a low dose that extends laterally and beyond the peak. The algorithm must model this nuclear halo and the fall of the primary fluence, or the dose at depth and the output factors of small fields will be wrong."
   ],
   "ans": "(a) 0.87 Gy; (b) 0.85, so 15% lost; (c) 6.8 × 10<sup>8</sup> cm⁻²; (d) the dose calculation must include the nuclear halo and the loss of primaries.",
-  "num": [{ "label": "(a)", "v": "0.87", "unit": "Gy" }, { "label": "(b)", "v": "0.85", "unit": "" }, { "label": "(b)", "v": "15", "unit": "%" }, { "label": "(c)", "v": "6.8 × 10<sup>8</sup>", "unit": "cm⁻²" }],
+  "num": [{ "label": "(a)", "of": "entrance dose", "v": "0.87", "unit": "Gy" }, { "label": "(b)", "of": "fraction of primaries remaining at 15 cm", "v": "0.85", "unit": "" }, { "label": "(b)", "of": "percentage of primaries lost by that depth", "v": "15", "unit": "%" }, { "label": "(c)", "of": "entrance fluence for 2.0 Gy peak dose", "v": "6.8 × 10<sup>8</sup>", "unit": "cm⁻²" }],
   "x": "Check that the dose is in Gy, not mGy: the factor 1000 converts grams to kilograms. The 3.4 ratio is typical of a pristine 150 MeV peak and falls as the peak is widened."
  },
  {
@@ -207,7 +207,7 @@
    "(d) For carbon, Φ = D/[(S/ρ) × 1.602 × 10⁻¹³ × 1000] = 1.0/(161.6 × 1.602 × 10⁻¹⁰) = 3.86 × 10⁷ cm⁻². For protons, Φ = 1.0/(4.49 × 1.602 × 10⁻¹⁰) = 1.39 × 10⁹ cm⁻². That is 36 times the carbon fluence, so one carbon ion does the work of 36 protons of the same speed."
   ],
   "ans": "(a) 200 MeV, 26.0 cm; (b) about 8.7 cm; (c) about 162 MeV cm² g⁻¹; (d) 3.9 × 10<sup>7</sup> cm⁻² of carbon ions, 1.4 × 10<sup>9</sup> cm⁻² of protons, 36 times as many.",
-  "num": [{ "label": "(a)", "v": "200", "unit": "MeV" }, { "label": "(a)", "v": "26.0", "unit": "cm" }, { "label": "(b)", "v": "8.7", "unit": "cm" }, { "label": "(c)", "v": "162", "unit": "MeV cm² g⁻¹" }, { "label": "(d)", "v": "3.9 × 10<sup>7</sup>", "unit": "cm⁻²" }, { "label": "(d)", "v": "1.4 × 10<sup>9</sup>", "unit": "cm⁻²" }, { "label": "(d)", "v": "36", "unit": "" }],
+  "num": [{ "label": "(a)", "of": "proton energy at the same speed", "v": "200", "unit": "MeV" }, { "label": "(a)", "of": "proton range at the same speed", "v": "26.0", "unit": "cm" }, { "label": "(b)", "of": "carbon ion range", "v": "8.7", "unit": "cm" }, { "label": "(c)", "of": "carbon ion stopping power", "v": "162", "unit": "MeV cm² g⁻¹" }, { "label": "(d)", "of": "carbon ion fluence for 1.0 Gy", "v": "3.9 × 10<sup>7</sup>", "unit": "cm⁻²" }, { "label": "(d)", "of": "proton fluence for 1.0 Gy", "v": "1.4 × 10<sup>9</sup>", "unit": "cm⁻²" }, { "label": "(d)", "of": "ratio of proton to carbon fluence", "v": "36", "unit": "" }],
   "x": "Carbon ions have a range-energy relation that is only approximately given by this scaling, and fragmentation gives a dose tail beyond the peak that protons do not have. Do not conclude that the same number of ions gives the same dose."
  },
  {
@@ -411,7 +411,7 @@
    "(d) Beam power at extraction = 694.4 pA × 250 MV = 173.6 mW. At the nozzle = 83.3 pA × 150 MV = 12.5 mW. The difference of 161 mW is deposited in the degrader, collimators and magnets, where it produces heat, neutrons and induced radioactivity, which is why the degrader and the energy selection system need shielding and are the main source of activation."
   ],
   "ans": "(a) 3.12 × 10<sup>10</sup> protons; (b) 5.00 nC, 83 pA; (c) 694 pA; (d) 174 mW at extraction against 12.5 mW at the nozzle; the difference is lost in the degrader and beam line.",
-  "num": [{ "label": "(a)", "v": "3.12 × 10<sup>10</sup>", "unit": "protons" }, { "label": "(b)", "v": "5.00", "unit": "nC" }, { "label": "(b)", "v": "83", "unit": "pA" }, { "label": "(c)", "v": "694", "unit": "pA" }, { "label": "(d)", "v": "174", "unit": "mW" }, { "label": "(d)", "v": "12.5", "unit": "mW" }],
+  "num": [{ "label": "(a)", "of": "number of protons needed", "v": "3.12 × 10<sup>10</sup>", "unit": "protons" }, { "label": "(b)", "of": "proton charge at the nozzle", "v": "5.00", "unit": "nC" }, { "label": "(b)", "of": "mean beam current at the nozzle", "v": "83", "unit": "pA" }, { "label": "(c)", "of": "mean current extracted from the cyclotron", "v": "694", "unit": "pA" }, { "label": "(d)", "of": "beam power at extraction", "v": "174", "unit": "mW" }, { "label": "(d)", "of": "beam power at the nozzle", "v": "12.5", "unit": "mW" }],
   "x": "The beam currents are tiny (picoamperes to nanoamperes) but each proton is energetic, so the power is small and the radiation hazard comes from the neutrons made where the lost protons stop. Do not use the nominal 150 MeV for the energy per proton in the target when some of the energy leaves the target."
  },
  {
@@ -427,7 +427,7 @@
    "(d) Options: change the beam angle so that the beam does not end in or just short of the brainstem; reduce the margin only if the CT calibration and robust analysis justify it; use several beams, so that no beam of large weight stops just in front of the organ at risk; check the stopping-power calibration and the quality of the planning CT; and evaluate the dose to the organ at risk in the range-error scenarios and, if needed, constrain it in a robust optimisation."
   ],
   "ans": "(a) 5.9 mm, planned range 14.59 cm; (b) 140.9 MeV without, 144.2 MeV with the margin; (c) worst case 15.20 cm, 12.0 mm past the target edge and 3.0 mm beyond the organ's surface, so it is reached; (d) change beam direction or use robust optimisation with a constraint on the organ at risk.",
-  "num": [{ "label": "(a)", "v": "5.9", "unit": "mm" }, { "label": "(a)", "v": "14.59", "unit": "cm" }, { "label": "(b)", "v": "140.9", "unit": "MeV" }, { "label": "(b)", "v": "144.2", "unit": "MeV" }, { "label": "(c)", "v": "15.20", "unit": "cm" }, { "label": "(c)", "v": "12.0", "unit": "mm" }, { "label": "(c)", "v": "3.0", "unit": "mm" }],
+  "num": [{ "label": "(a)", "of": "distal margin", "v": "5.9", "unit": "mm" }, { "label": "(a)", "of": "planned range", "v": "14.59", "unit": "cm" }, { "label": "(b)", "of": "beam energy without the margin", "v": "140.9", "unit": "MeV" }, { "label": "(b)", "of": "beam energy with the margin", "v": "144.2", "unit": "MeV" }, { "label": "(c)", "of": "worst-case true range", "v": "15.20", "unit": "cm" }, { "label": "(c)", "of": "worst-case Bragg peak distance past target edge", "v": "12.0", "unit": "mm" }, { "label": "(c)", "of": "worst-case Bragg peak distance from organ surface", "v": "3.0", "unit": "mm" }],
   "x": "The margin found here is for the distal edge. The same recipe gives a smaller margin at the proximal edge, because its depth is smaller. The 3.5% plus 1 mm figure is a commonly quoted example and not a universal rule."
  },
  {
@@ -443,7 +443,7 @@
    "(d) Four fields: 4 × 51.0 = 204 s, about 3.4 min. This leaves out gantry rotation, couch moves, imaging, repainting (which multiplies the layer time), changes in spot count between layers, the time the beam is paused for gating, and the spill structure of a synchrotron."
   ],
   "ans": "(a) 13 layers; (b) 103 to 141 MeV, steps of about 3.2 MeV; (c) 51 s per field; (d) about 204 s (3.4 min) of beam-on and switching for four fields, without gantry moves, imaging or repainting.",
-  "num": [{ "label": "(a)", "v": "13", "unit": "layers" }, { "label": "(b)", "v": "103", "unit": "" }, { "label": "(b)", "v": "141", "unit": "MeV" }, { "label": "(b)", "v": "3.2", "unit": "MeV" }, { "label": "(c)", "v": "51", "unit": "s" }, { "label": "(d)", "v": "204", "unit": "s" }],
+  "num": [{ "label": "(a)", "of": "number of energy layers", "v": "13", "unit": "layers" }, { "label": "(b)", "of": "lowest beam energy", "v": "103", "unit": "" }, { "label": "(b)", "of": "highest beam energy", "v": "141", "unit": "MeV" }, { "label": "(b)", "of": "mean energy step", "v": "3.2", "unit": "MeV" }, { "label": "(c)", "of": "time for one field", "v": "51", "unit": "s" }, { "label": "(d)", "of": "time for the four-field plan", "v": "204", "unit": "s" }],
   "x": "Energy steps are not equal: because the stopping power is higher at low energy, the energy step for a fixed range step is larger at low energy (about 3.6 MeV between 8.0 and 8.5 cm, about 2.9 MeV between 13.5 and 14.0 cm). The 8.0 to 14.0 cm layer ranges describe the Bragg-peak positions only; the spot weights in each layer determine the dose."
  },
  {
@@ -538,11 +538,11 @@
   "o": [
    "When the beam is switched off, as the field falls with the beam",
    "When the gantry is parked, as the field turns with the linac",
-   "When it is labelled MR-conditional, as the field stays on",
+   "When its MR label covers this field, as the field stays on",
    "When it stays outside the bore, as the field ends at the bore"
   ],
   "a": 2,
-  "x": "The magnet is superconducting and its field stays on day and night, with or without a beam. Equipment may enter only if it is labelled MR-conditional and is used within its stated conditions, here a field of 1.5 T. A steel cylinder is pulled to the bore with great force and can kill a person in its path. Switching off the beam changes nothing, because the magnet is a separate system. Parking the gantry does not help either: the linac turns around the magnet, and the magnet stands still. The field does not end at the bore; the fringe field extends into the room, and the pull rises steeply near the magnet."
+  "x": "The magnet is superconducting and its field stays on day and night, with or without a beam. Equipment may enter only if it is labelled MR Safe, or MR Conditional and used within its stated conditions, which must include a field of 1.5 T. A steel cylinder is pulled to the bore with great force and can kill a person in its path. Switching off the beam changes nothing, because the magnet is a separate system. Parking the gantry does not help either: the linac turns around the magnet, and the magnet stands still. The field does not end at the bore; the fringe field extends into the room, and the pull rises steeply near the magnet."
  },
  {
   "id": "par-027",
@@ -588,9 +588,9 @@
    "The electron return effect increases the dose at tissue-air interfaces such as skin at the beam exit and air cavity walls, so the skin dose and cavity walls are evaluated in planning; opposed beams reduce the effect.",
    "Detector response changes with the field and the orientation, and an air gap matters; reference dosimetry uses a water phantom, a cylindrical chamber axis parallel to the field, TPR20,10 as the quality index and a factor kB,Q in addition to kQ.",
    "QA covers the linac (output constancy, profiles, beam quality, leaf positions, field size, radiation isocentre), the MR system (geometric distortion, image quality), and the link between them (MR-to-MV coincidence), with the output measured against gantry angle because of the cryostat and couch.",
-   "Tolerances and frequencies follow published consortium guidance and the departmental programme (for example daily output constancy of 3% and monthly leaf position of 1 mm), and all tests must use MR-conditional equipment."
+   "Tolerances and frequencies follow published consortium guidance and the departmental programme (for example daily output constancy of 3% and monthly leaf position of 1 mm), and all test equipment must be MR Safe, or MR Conditional and used within its stated conditions."
   ],
-  "x": "The Lorentz force on secondary electrons (radius about 3 mm at 1 MeV, 1.5 T) shortens the build-up, shifts and skews the profiles by millimetres, and causes the electron return effect at tissue-air interfaces. Chamber response depends on orientation, so reference dosimetry uses water, an axis parallel to the field, TPR20,10 and kB,Q. QA covers the linac, the MR system and their coincidence, with output against gantry angle (cryostat and couch), tolerances set by consortium guidance and local policy, and MR-conditional equipment."
+  "x": "The Lorentz force on secondary electrons (radius about 3 mm at 1 MeV, 1.5 T) shortens the build-up, shifts and skews the profiles by millimetres, and causes the electron return effect at tissue-air interfaces. Chamber response depends on orientation, so reference dosimetry uses water, an axis parallel to the field, TPR20,10 and kB,Q. QA covers the linac, the MR system and their coincidence, with output against gantry angle (cryostat and couch), tolerances set by consortium guidance and local policy, and test equipment that is MR Safe, or MR Conditional and used within its stated conditions."
  },
  {
   "id": "par-p08",
@@ -605,7 +605,7 @@
    "(d) The diameter is 2r = 6.3 mm at 1.5 T and 27.1 mm at 0.35 T. At 1.5 T an electron returns within about 6 mm; at 0.35 T the return distance is about 27 mm, so the field is much less effective at returning electrons to a nearby surface and the effect on dose near air cavities is correspondingly smaller. The radius scales as 1/B, but the number of electrons that return also depends on the cavity size and the angular distribution."
   ],
   "ans": "(a) 1.9, 3.2, 5.5 mm; (b) 13.6 mm; (c) 14.2 GHz, 70 ps; (d) 6.3 mm at 1.5 T against 27.1 mm at 0.35 T, so the effect on dose near air cavities is smaller at the lower field.",
-  "num": [{ "label": "(a)", "v": "1.9", "unit": "" }, { "label": "(a)", "v": "3.2", "unit": "" }, { "label": "(a)", "v": "5.5", "unit": "mm" }, { "label": "(b)", "v": "13.6", "unit": "mm" }, { "label": "(c)", "v": "14.2", "unit": "GHz" }, { "label": "(c)", "v": "70", "unit": "ps" }, { "label": "(d)", "v": "6.3", "unit": "mm" }, { "label": "(d)", "v": "27.1", "unit": "mm" }],
+  "num": [{ "label": "(a)", "of": "radius at 0.5 MeV, 1.5 T", "v": "1.9", "unit": "" }, { "label": "(a)", "of": "radius at 1.0 MeV, 1.5 T", "v": "3.2", "unit": "" }, { "label": "(a)", "of": "radius at 2.0 MeV, 1.5 T", "v": "5.5", "unit": "mm" }, { "label": "(b)", "of": "radius at 1.0 MeV, 0.35 T", "v": "13.6", "unit": "mm" }, { "label": "(c)", "of": "orbital frequency at 1.0 MeV, 1.5 T", "v": "14.2", "unit": "GHz" }, { "label": "(c)", "of": "orbital period at 1.0 MeV, 1.5 T", "v": "70", "unit": "ps" }, { "label": "(d)", "of": "maximum return distance at 1.5 T", "v": "6.3", "unit": "mm" }, { "label": "(d)", "of": "maximum return distance at 0.35 T", "v": "27.1", "unit": "mm" }],
   "x": "The non-relativistic momentum underestimates r by about 29% at 1 MeV. The relative size of the radius and of the cavity or air gap decides how large the dose effect is."
  },
  {
@@ -621,7 +621,7 @@
    "(d) The deviation is (0.9908 − 1.000)/1.000 = −0.92%. This is within the 1% action level, so the output is acceptable and no adjustment is required; the result is recorded, and the output history and the monthly and annual constancy limits would be consulted before any adjustment is made."
   ],
   "ans": "(a) 1.0121; (b) 0.9979; (c) corrected reading 18.86 nC, dose 0.991 Gy per 100 MU; (d) −0.92%, within the 1% action level.",
-  "num": [{ "label": "(a)", "v": "1.0121", "unit": "" }, { "label": "(b)", "v": "0.9979", "unit": "" }, { "label": "(c)", "v": "18.86", "unit": "nC" }, { "label": "(c)", "v": "0.991", "unit": "Gy" }, { "label": "(d)", "v": "−0.92", "unit": "%", "tol": 0.03, "tolWhy": "the dose rounded to 0.991 Gy, as in (c), gives −0.90%" }],
+  "num": [{ "label": "(a)", "of": "temperature and pressure correction kTP", "v": "1.0121", "unit": "" }, { "label": "(b)", "of": "polarity correction kpol", "v": "0.9979", "unit": "" }, { "label": "(c)", "of": "corrected chamber reading", "v": "18.86", "unit": "nC" }, { "label": "(c)", "of": "measured dose for 100 MU", "v": "0.991", "unit": "Gy" }, { "label": "(d)", "of": "deviation from expected dose, with sign", "v": "−0.92", "unit": "%", "tol": 0.03, "tolWhy": "the dose rounded to 0.991 Gy, as in (c), gives −0.90%" }],
   "x": "A common slip is to forget kB,Q, which raises the result by about 0.6%, or to use it as a divisor, which raises it by about 1.2%. The values of kQ and kB,Q are those quoted in a published commissioning for this type of chamber and are used here as data; the departmental protocol and the chamber's own factors govern. TRS-398 was revised in 2024 (Rev. 1): use the edition that the department has adopted."
  },
  {
@@ -637,7 +637,7 @@
    "(d) Mode D has the lowest RPN but the highest severity (9): delivering the wrong plan is a serious error. In a prospective risk analysis, severity is examined separately from the product, and a mode with very high severity needs a robust barrier whatever its RPN; the automatic check that was added is the right kind of control. Mode A has the highest RPN and should also be treated with priority."
   ],
   "ans": "(a) A 240, B 147, C 108, D 72; (b) 120, 63, 48, 18; (c) 567 to 249, a fall of 56%; (d) D, because severity 9 needs a strong barrier regardless of the RPN.",
-  "num": [{ "label": "(a)", "v": "240", "unit": "" }, { "label": "(a)", "v": "147", "unit": "" }, { "label": "(a)", "v": "108", "unit": "" }, { "label": "(a)", "v": "72", "unit": "" }, { "label": "(b)", "v": "120", "unit": "" }, { "label": "(b)", "v": "63", "unit": "" }, { "label": "(b)", "v": "48", "unit": "" }, { "label": "(b)", "v": "18", "unit": "" }, { "label": "(c)", "v": "567", "unit": "" }, { "label": "(c)", "v": "249", "unit": "" }, { "label": "(c)", "v": "56", "unit": "%" }],
+  "num": [{ "label": "(a)", "of": "RPN of mode A before controls", "v": "240", "unit": "" }, { "label": "(a)", "of": "RPN of mode B before controls", "v": "147", "unit": "" }, { "label": "(a)", "of": "RPN of mode C before controls", "v": "108", "unit": "" }, { "label": "(a)", "of": "RPN of mode D before controls", "v": "72", "unit": "" }, { "label": "(b)", "of": "RPN of mode A after controls", "v": "120", "unit": "" }, { "label": "(b)", "of": "RPN of mode B after controls", "v": "63", "unit": "" }, { "label": "(b)", "of": "RPN of mode C after controls", "v": "48", "unit": "" }, { "label": "(b)", "of": "RPN of mode D after controls", "v": "18", "unit": "" }, { "label": "(c)", "of": "total RPN before controls", "v": "567", "unit": "" }, { "label": "(c)", "of": "total RPN after controls", "v": "249", "unit": "" }, { "label": "(c)", "of": "percentage fall in total RPN", "v": "56", "unit": "%" }],
   "x": "The RPN is a ranking aid: different combinations of O, S and D can give the same number, and a low RPN with a high severity must not be ignored. The scores here are illustrative and are not published values."
  }
 ]

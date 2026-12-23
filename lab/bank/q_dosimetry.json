@@ -829,7 +829,7 @@
    "The percentage depth dose at 10 cm due to the photons, without contaminant electrons"
   ],
   "a": 3,
-  "x": "The subscript x marks the photon component. Contaminant electrons raise the dose near the maximum and so lower the measured percentage at 10 cm; %dd(10)<sub>x</sub> excludes them. The value measured in the open beam, %dd(10), equals %dd(10)<sub>x</sub> only below 10 MV. The value measured with the lead foil is %dd(10)<sub>Pb</sub>, from which %dd(10)<sub>x</sub> is calculated for high-energy beams. A ratio of the doses at 20 cm and 10 cm is the basis of the TRS-398 specifier TPR<sub>20,10</sub>, which is measured at a fixed distance from source to chamber."
+  "x": "The subscript x marks the photon component. Contaminant electrons raise the dose near the maximum and so lower the measured percentage at 10 cm; %dd(10)<sub>x</sub> excludes them. The value measured in the open beam, %dd(10), equals %dd(10)<sub>x</sub> only below 10 MV in beams with a flattening filter. The value measured with the lead foil is %dd(10)<sub>Pb</sub>, from which %dd(10)<sub>x</sub> can be calculated for high-energy beams, and by the 2014 addendum for flattening-filter-free beams of every energy. A ratio of the doses at 20 cm and 10 cm is the basis of the TRS-398 specifier TPR<sub>20,10</sub>, which is measured at a fixed distance from source to chamber."
  },
  {
   "id": "rd-010",

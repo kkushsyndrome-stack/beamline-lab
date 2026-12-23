@@ -559,7 +559,7 @@
    "Increase = 392.5/333.3 − 1 = 17.7%."
   ],
   "ans": "About 392 MU, an increase of about 18% over the nominal-SSD value of 333 MU",
-  "num": [{"label": "", "v": "392", "unit": "MU"}, {"label": "", "v": "18", "unit": "%"}, {"label": "", "v": "333", "unit": "MU"}],
+  "num": [{"label": "", "of": "monitor units at the longer SSD", "v": "392", "unit": "MU"}, {"label": "", "of": "percentage increase in monitor units", "v": "18", "unit": "%"}, {"label": "", "of": "monitor units at the nominal SSD", "v": "333", "unit": "MU"}],
   "x": "A common mistake is to use the inverse-square law with the nominal SSD (100 cm) instead of the effective SSD, or to leave out d<sub>max</sub> from the distances. At a long gap the penumbra also widens and the output depends on field size in another way, so in practice the output is measured at the extended SSD or checked by a second method."
  },
  {
@@ -576,7 +576,7 @@
    "MU scale needed = 1/(1 − 0.01067) = 1.0108, that is about 1.1% more MU."
   ],
   "ans": "About 77.2 Gy is delivered (1.1% low); the MU would need to rise by about 1.1%",
-  "num": [{"label": "", "v": "77.2", "unit": "Gy"}, {"label": "", "v": "1.1", "unit": "%"}],
+  "num": [{"label": "", "of": "dose actually delivered at the isocentre", "v": "77.2", "unit": "Gy"}, {"label": "", "of": "percentage rise in monitor units needed", "v": "1.1", "unit": "%"}],
   "x": "The attenuation of a single beam (about 3.2%) must be weighted by the fraction of the MU that passes through the couch; applying it to the whole arc overstates the effect. In practice the couch is added to the planning image or modelled, so the optimiser compensates, and the measured transmission is compared with the model."
  },
  {
@@ -594,7 +594,7 @@
    "Volume before = (4/3)π(29.60)³ = 108.6 cm³; after = 72.4 cm³; ratio after/before = 0.67."
   ],
   "ans": "(a) 1.5 mm; (b) 9.6 mm before and 5.85 mm after; (c) PTV volume falls to 0.67 of the original (33% smaller)",
-  "num": [{"label": "(a)", "v": "1.5", "unit": "mm"}, {"label": "(b)", "v": "9.6", "unit": "mm"}, {"label": "(b)", "v": "5.85", "unit": "mm"}, {"label": "(c)", "v": "0.67", "unit": ""}],
+  "num": [{"label": "(a)", "of": "residual systematic error after correction", "v": "1.5", "unit": "mm"}, {"label": "(b)", "of": "CTV-to-PTV margin before the protocol", "v": "9.6", "unit": "mm"}, {"label": "(b)", "of": "CTV-to-PTV margin after the protocol", "v": "5.85", "unit": "mm"}, {"label": "(c)", "of": "PTV volume ratio, after to before", "v": "0.67", "unit": ""}],
   "x": "The recipe assumes many fractions and a penumbra like that of a photon beam in water (σ<sub>p</sub> about 3.2 mm); for a much sharper edge the weight of σ rises from 0.7 towards 1.64. It gives a margin for 90% of the population to receive at least 95% of the dose in the CTV. A mistake is to apply the 1/√N reduction to the random error as well; online correction would be needed for that."
  },
  {
@@ -611,7 +611,7 @@
    "Seven scans: 7 × 1.583 = 11.1 cGy = 0.111 Gy, that is 0.17% of 66 Gy."
   ],
   "ans": "(a) 1.58 cGy; (b) about 52 cGy (0.79% of 66 Gy); (c) 11.1 cGy (0.17%)",
-  "num": [{"label": "(a)", "v": "1.58", "unit": "cGy"}, {"label": "(b)", "v": "52", "unit": "cGy"}, {"label": "(c)", "v": "11.1", "unit": "cGy"}],
+  "num": [{"label": "(a)", "of": "weighted dose index CTDIw", "v": "1.58", "unit": "cGy"}, {"label": "(b)", "of": "cumulative imaging dose, daily CBCT", "v": "52", "unit": "cGy"}, {"label": "(c)", "of": "cumulative imaging dose, 7 scans", "v": "11.1", "unit": "cGy"}],
   "x": "The central value is weighted by 1/3 and the periphery by 2/3, because the periphery of the phantom cross-section represents more of its area than the centre does. Averaging the five readings with equal weight gives a wrong value. CTDI<sub>w</sub> in a phantom is an index of dose in the scan volume, not an organ dose: doses to organs outside the scan volume are lower, and bone doses at kV are higher than in soft tissue."
  },
  {
@@ -629,7 +629,7 @@
    "4.8 mm is greater than 3 mm, so the tolerance is not met by translation alone: correct the rotation (a six-degree-of-freedom couch), reposition the patient, or accept the error with a margin that covers it. With the other sign or order conventions the exact result lies between 4.8 and 6.1 mm, so the conclusion does not change."
   ],
   "ans": "Translation 2.29 mm; rotation-induced residual of the node about 4.8 mm for the stated convention (yaw 5.0 mm, roll 2.2 mm); the 3 mm tolerance is not met",
-  "num": [{"label": "", "v": "2.29", "unit": "mm"}, {"label": "", "v": "4.8", "unit": "mm"}],
+  "num": [{"label": "", "of": "length of the translation vector", "v": "2.29", "unit": "mm"}, {"label": "", "of": "total node displacement, exact combined rotation", "v": "4.8", "unit": "mm"}],
   "x": "Rotation errors are small at the registration point but grow with distance from it; a cranial registration applied to a distant node, or the reverse, can give a large error even when the shifts look small."
  },
  {
@@ -647,7 +647,7 @@
    "Margin = 2.5 × 1.608 + 0.7 × 1.273 = 4.02 + 0.89 = 4.91 mm."
   ],
   "ans": "Σ = 1.61 mm, σ = 1.27 mm, margin about 4.9 mm (population mean 0.42 mm)",
-  "num": [{"label": "", "v": "1.61", "unit": "mm"}, {"label": "", "v": "1.27", "unit": "mm"}, {"label": "", "v": "4.9", "unit": "mm"}],
+  "num": [{"label": "", "of": "systematic error Σ", "v": "1.61", "unit": "mm"}, {"label": "", "of": "random error σ", "v": "1.27", "unit": "mm"}, {"label": "", "of": "CTV-to-PTV margin", "v": "4.9", "unit": "mm"}],
   "x": "Common mistakes: using the standard deviation of all 30 values as Σ (that mixes the two components), averaging the standard deviations instead of their squares, and including the population mean in the margin."
  },
  {
@@ -665,7 +665,7 @@
    "The delineation term (2.5 mm) is the largest contribution, with 53% of the variance in Σ, so it is best reduced (by observer training, a protocol, or fusion with other imaging); the margin falls with Σ, and the quadrature sum means that the largest term is worth the most."
   ],
   "ans": "Σ = 3.43 mm, σ = 3.20 mm; margin 10.8 mm (simple recipe) or 10.7 mm (with penumbra); reduce the delineation component first",
-  "num": [{"label": "", "v": "3.43", "unit": "mm"}, {"label": "", "v": "3.20", "unit": "mm"}, {"label": "", "v": "10.8", "unit": "mm"}, {"label": "", "v": "10.7", "unit": "mm"}],
+  "num": [{"label": "", "of": "combined systematic error Σ", "v": "3.43", "unit": "mm"}, {"label": "", "of": "combined random error σ", "v": "3.20", "unit": "mm"}, {"label": "", "of": "margin from the simple recipe", "v": "10.8", "unit": "mm"}, {"label": "", "of": "margin from the form with penumbra", "v": "10.7", "unit": "mm"}],
   "x": "Components must be combined in quadrature within the systematic group and within the random group; the two groups are never mixed before the weights are applied."
  },
  {
@@ -683,7 +683,7 @@
    "Residual motion in the window is 4 mm peak to peak instead of 16 mm, so the internal margin in this direction falls from about 8 mm to about 2 mm on each side of the middle of the motion (half the range, as for an ITV), provided that the surrogate-to-target relation holds; the saving is paid for in treatment time."
   ],
   "ans": "Duty cycle 33.3%; beam-on 80 s; gated treatment time about 282 s (4.7 min); residual motion 4 mm",
-  "num": [{"label": "", "v": "33.3", "unit": "%"}, {"label": "", "v": "80", "unit": "s"}, {"label": "", "v": "282", "unit": "s"}],
+  "num": [{"label": "", "of": "duty cycle before the delay", "v": "33.3", "unit": "%"}, {"label": "", "of": "beam-on time", "v": "80", "unit": "s"}, {"label": "", "of": "total treatment time with gating", "v": "282", "unit": "s"}],
   "x": "Using the ratio of window to amplitude (25%) as the duty cycle underestimates it, because a sinusoid dwells near its extremes. System delay, which is lost beam-on time, is often forgotten."
  },
  {
@@ -701,7 +701,7 @@
    "The true union of a sphere moved along a path is a sphere swept along the path (a capsule), not an ellipsoid, and the path is not a straight line (hysteresis); the ellipsoid is only a first estimate and the ITV should be contoured from the images."
   ],
   "ans": "GTV 4.19 cm³; ITV about 9.83 cm³ (2.35 × GTV); gated ITV about 5.49 cm³ (1.31 × GTV)",
-  "num": [{"label": "", "v": "4.19", "unit": "cm³"}, {"label": "", "v": "9.83", "unit": "cm³"}, {"label": "", "v": "5.49", "unit": "cm³"}],
+  "num": [{"label": "", "of": "GTV volume", "v": "4.19", "unit": "cm³"}, {"label": "", "of": "ITV volume without gating", "v": "9.83", "unit": "cm³"}, {"label": "", "of": "ITV volume with gating", "v": "5.49", "unit": "cm³"}],
   "x": "The ranges are peak-to-peak, so only half goes on each side of the GTV; adding the whole range to the radius double-counts the motion."
  }
 ]

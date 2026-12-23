@@ -325,15 +325,15 @@
   "id": "hem-024",
   "t": "hptraining",
   "lv": 2,
-  "q": "A radiation safety officer tells a worried group without technical training that each of them received 0.1 mSv. The world average of natural background is 2.4 mSv per year. Which way of saying it is best?",
+  "q": "A radiation safety officer tells a worried group without technical training that each of them received 0.1 mSv. The world average of natural background is about 3.0 mSv per year. Which way of saying it is best?",
   "o": [
-   "Compare it with 15 days of natural background, and say that it carries no risk",
+   "Compare it with 12 days of natural background, and say that it carries no risk",
    "Give it as 0.0001 Sv, and refer the group to the dose limits in the regulations",
    "Give no figure yet, and say that a report on the exposure will be published",
-   "Compare it with 15 days of natural background, and say the risk is very small"
+   "Compare it with 12 days of natural background, and say the risk is very small"
   ],
   "a": 3,
-  "x": "Background gives 2.4 mSv in 365 days, so 0.1 mSv corresponds to 0.1/2.4 × 365 = 15 days. The group gets the figure, a familiar comparison and an honest statement of the risk: at about 5% per sievert it is near 1 in 200 000. Saying that it carries no risk conflicts with the linear no-threshold model on which protection is based, and trust is lost when somebody points this out. A figure in sievert with a reference to the regulations is correct but tells the group nothing about its meaning. Giving no figure leaves people to imagine the worst."
+  "x": "Background gives about 3.0 mSv in 365 days (UNSCEAR 2024; older books give 2.4 mSv), so 0.1 mSv corresponds to 0.1/3.0 × 365 = 12 days. The group gets the figure, a familiar comparison and an honest statement of the risk: at about 5% per sievert it is near 1 in 200 000. Saying that it carries no risk conflicts with the linear no-threshold model on which protection is based, and trust is lost when somebody points this out. A figure in sievert with a reference to the regulations is correct but tells the group nothing about its meaning. Giving no figure leaves people to imagine the worst."
  },
  {
   "id": "hem-025",
@@ -484,7 +484,7 @@
    "(e) Assumptions: point source, no scatter or shielding, and that the rate at 1 m was measured with a suitable instrument (an ionisation chamber, not a saturating Geiger-Müller tube)."
   ],
   "ans": "(a) 17.8 mSv/h; (b) 1.19 mSv; (c) 16.9 min each, 2 people (4.4 mSv each for 15 min); (d) 444 mSv/h, 7.4 mSv per minute; (e) point source, no scatter or shielding, reading from an ionisation chamber.",
-  "num": [{ "label": "(a)", "v": "17.8", "unit": "mSv/h" }, { "label": "(b)", "v": "1.19", "unit": "mSv" }, { "label": "(c)", "v": "16.9", "unit": "min" }, { "label": "(c)", "v": "2", "unit": "people" }, { "label": "(d)", "v": "444", "unit": "mSv/h" }, { "label": "(d)", "v": "7.4", "unit": "mSv per minute" }],
+  "num": [{ "label": "(a)", "of": "dose rate at 1.5 m", "v": "17.8", "unit": "mSv/h" }, { "label": "(b)", "of": "dose for the 4 minute task", "v": "1.19", "unit": "mSv" }, { "label": "(c)", "of": "working time allowed per person", "v": "16.9", "unit": "min" }, { "label": "(c)", "of": "number of people needed", "v": "2", "unit": "people" }, { "label": "(d)", "of": "dose rate at 0.3 m", "v": "444", "unit": "mSv/h" }, { "label": "(d)", "of": "dose per minute at 0.3 m", "v": "7.4", "unit": "mSv per minute" }],
   "x": "Common errors: forgetting to square the distance ratio, rounding the number of workers down, and ignoring that a rate measured at 1 m on a saturating instrument can read low."
  },
  {
@@ -502,7 +502,7 @@
    "(d) The OIL depends on the nuclide mix (short-lived nuclides give a faster fall and a different dose per unit rate), the time after release, weathering, the shielding and occupancy factor for the population, and the instrument response; if any of these differ from the assumptions the OIL changes."
   ],
   "ans": "(a) about 89 mSv; (b) not exceeded; (c) OIL of about 34 µSv/h; (d) nuclide mix and time after release, shielding or occupancy, weathering.",
-  "num": [{ "label": "(a)", "v": "89", "unit": "mSv" }, { "label": "(c)", "v": "34", "unit": "µSv/h" }],
+  "num": [{ "label": "(a)", "of": "projected first-year dose", "v": "89", "unit": "mSv" }, { "label": "(c)", "of": "OIL, dose rate at 5 days", "v": "34", "unit": "µSv/h" }],
   "x": "Common errors: multiplying by 8760 h without the decay integral (this gives 105 mSv and the wrong conclusion), using the physical half-life only, and forgetting the occupancy and shielding factor."
  },
  {
@@ -519,7 +519,7 @@
    "Action: the workers at 2 m and 4 m go to hospital first for medical assessment; the others are examined and counted, and none is released without a dose estimate."
   ],
   "ans": "(a) 2.0 Gy at 4 m, 0.65 Gy at 7 m, 0.32 Gy at 10 m; (b) workers at 2 m and 4 m; (c) 5.7 m; (d) inverse square is a first estimate only; the workers at 2 m and 4 m go to hospital first, and nobody is released without a dose estimate.",
-  "num": [{ "label": "(a)", "v": "2.0", "unit": "Gy" }, { "label": "(a)", "v": "0.65", "unit": "Gy" }, { "label": "(a)", "v": "0.32", "unit": "Gy" }, { "label": "(b)", "v": "2", "unit": "m" }, { "label": "(b)", "v": "4", "unit": "m" }, { "label": "(c)", "v": "5.7", "unit": "m" }],
+  "num": [{ "label": "(a)", "of": "dose at 4 m", "v": "2.0", "unit": "Gy" }, { "label": "(a)", "of": "dose at 7 m, unshielded", "v": "0.65", "unit": "Gy" }, { "label": "(a)", "of": "dose at 10 m", "v": "0.32", "unit": "Gy" }, { "label": "(b)", "of": "vessel to nearest worker above 1 Gy", "v": "2", "unit": "m" }, { "label": "(b)", "of": "vessel to farthest worker above 1 Gy", "v": "4", "unit": "m" }, { "label": "(c)", "of": "distance where the dose is 1 Gy", "v": "5.7", "unit": "m" }],
   "x": "Common errors: using a linear fall with distance, treating a quick-sort estimate as a dose assessment, and assuming that doses under 1 Gy need no medical follow-up."
  },
  {
@@ -537,7 +537,7 @@
    "(d) The independent calculation overstates the benefit of the second monitor: with common cause the improvement is a factor of about 8.6 (3.0 × 10<sup>−6</sup> to 3.5 × 10<sup>−7</sup>) instead of 50. Reduce the common cause with diverse monitors (a different type or supply), separate power, and a test interval, because the monitor failure is unrevealed. Further gains then need the door interlock and source return (G1) and the human step (D) to be improved."
   ],
   "ans": "(a) 1.5 × 10<sup>−3</sup>; 2.0 × 10<sup>−3</sup>; 3.0 × 10<sup>−6</sup> per entry, 1.8 × 10<sup>−3</sup> per year; (b) 6.0 × 10<sup>−8</sup> per entry; (c) 3.5 × 10<sup>−7</sup> per entry (2.1 × 10<sup>−4</sup> per year); (d) common cause limits the gain to about a factor of 9.",
-  "num": [{ "label": "(a)", "v": "1.5 × 10<sup>−3</sup>", "unit": "" }, { "label": "(a)", "v": "2.0 × 10<sup>−3</sup>", "unit": "" }, { "label": "(a)", "v": "3.0 × 10<sup>−6</sup>", "unit": "per entry" }, { "label": "(a)", "v": "1.8 × 10<sup>−3</sup>", "unit": "per year" }, { "label": "(b)", "v": "6.0 × 10<sup>−8</sup>", "unit": "per entry" }, { "label": "(c)", "v": "3.5 × 10<sup>−7</sup>", "unit": "per entry" }, { "label": "(d)", "v": "9", "unit": "" }],
+  "num": [{ "label": "(a)", "of": "probability of G1", "v": "1.5 × 10<sup>−3</sup>", "unit": "" }, { "label": "(a)", "of": "probability of G2", "v": "2.0 × 10<sup>−3</sup>", "unit": "" }, { "label": "(a)", "of": "top-event probability per entry", "v": "3.0 × 10<sup>−6</sup>", "unit": "per entry" }, { "label": "(a)", "of": "top-event probability per year", "v": "1.8 × 10<sup>−3</sup>", "unit": "per year" }, { "label": "(b)", "of": "top-event probability, two independent monitors", "v": "6.0 × 10<sup>−8</sup>", "unit": "per entry" }, { "label": "(c)", "of": "top-event probability with common cause", "v": "3.5 × 10<sup>−7</sup>", "unit": "per entry" }, { "label": "(d)", "of": "reduction factor, second monitor, common cause", "v": "9", "unit": "" }],
   "x": "Common errors: adding where an AND needs multiplying, using q<sup>2</sup> for redundant channels that share a cause, and mixing per-demand and per-year probabilities."
  },
  {
@@ -554,7 +554,7 @@
    "In Panama the changed method of entering shielding blocks gave times about twice the correct values, there was no verification test, 28 patients were treated between August 2000 and March 2001, technologists did not question treatment times about twice those of similar patients, and the error was found only when continuing symptoms led to an investigation in March 2001."
   ],
   "ans": "(a) 3.64 min; (b) +100%, fails the 5% tolerance; (c) 4.00 Gy per fraction, 80 Gy over 20 fractions against 40 Gy; (d) independent verification of the changed procedure.",
-  "num": [{ "label": "(a)", "v": "3.64", "unit": "min" }, { "label": "(b)", "v": "+100", "unit": "%" }, { "label": "(c)", "v": "4.00", "unit": "Gy" }, { "label": "(c)", "v": "80", "unit": "Gy" }],
+  "num": [{ "label": "(a)", "of": "treatment time by hand", "v": "3.64", "unit": "min" }, { "label": "(b)", "of": "deviation of the printed time", "v": "+100", "unit": "%" }, { "label": "(c)", "of": "dose per fraction with printed time", "v": "4.00", "unit": "Gy" }, { "label": "(c)", "of": "total dose over 20 fractions, printed time", "v": "80", "unit": "Gy" }],
   "x": "Common errors: omitting the transmission factor, and treating the planning system printout as independent evidence of its own correctness."
  },
  {
@@ -571,7 +571,7 @@
    "For safety-critical tasks such as using an instrument, require a practical pass in each task instead of relying on the mean score."
   ],
   "ans": "(a) g = 0.59; (b) p = 0.60, D = 0.50; (c) 3.5 of 5 (70%), so 4 of 5 needed; (d) level 2 measured; add 1, 3 and 4, and a practical pass in each safety-critical task.",
-  "num": [{ "label": "(a)", "v": "0.59", "unit": "" }, { "label": "(b)", "v": "0.60", "unit": "" }, { "label": "(b)", "v": "0.50", "unit": "" }, { "label": "(c)", "v": "3.5", "unit": "" }, { "label": "(c)", "v": "4", "unit": "" }, { "label": "(d)", "v": "2", "unit": "" }],
+  "num": [{ "label": "(a)", "of": "normalised gain", "v": "0.59", "unit": "" }, { "label": "(b)", "of": "item 7 difficulty (fraction correct, all trainees)", "v": "0.60", "unit": "" }, { "label": "(b)", "of": "discrimination index of item 7", "v": "0.50", "unit": "" }, { "label": "(c)", "of": "Angoff cut score in items", "v": "3.5", "unit": "" }, { "label": "(c)", "of": "whole number of items needed", "v": "4", "unit": "" }, { "label": "(d)", "of": "Kirkpatrick level measured", "v": "2", "unit": "" }],
   "x": "Common errors: dividing the gain by the maximum score instead of by the room for improvement, mixing up difficulty and discrimination, and averaging away a failed critical task."
  }
 ]
