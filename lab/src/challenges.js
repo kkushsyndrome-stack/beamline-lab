@@ -69,7 +69,7 @@
       for (const t of [tCost, tStars, tGoals]) wb.tiles.appendChild(t);
       const brief = h('div', { class: 'stack', id: 'chl-brief' });
       wb.panels.appendChild(U.panel('Goals, cost and test', [brief], { id: 'chl-panel', span: 'all' }));
-      let result = null, fails = 0, ref = null, busy = false, verdict = '', rounds = 0, pump = 0;
+      let result = null, fails = 0, ref = null, busy = false, going = false, verdict = '', rounds = 0, pump = 0;      // busy: a test is on; going: its own run is on (before that, its reference)
       const needRef = G.needsReference(L), nGoals = L.goals.filter(g => !g.info).length;
       function cost() { return G.cost(bench.W, bench.edit); }
       function draw() {
@@ -107,13 +107,13 @@
         const P = prog(); if (st > (P[L.id] || 0)) { P[L.id] = st; BL.store.set('levels', P); }
         if (st && BL.missions) { try { BL.missions.complete('challenges-first', { stars: st, note: L.title, value: c, unit: 'cost units' }); } catch (e) { /* missions are optional */ } }
         try { if (BL.activity) BL.activity.mark('challenge'); } catch (e) { /* the streak is a convenience */ }
-        busy = false; draw();
+        busy = going = false; draw();
         verdict = r.pass ? 'Challenge passed' + (st ? ' with ' + st + (st === 1 ? ' star' : ' stars') : '') + '.' : 'Not passed yet: change the set-up and test again.';      // the frame says it
       }
       function test() {
         if (busy) return;
         busy = true; result = null; verdict = ''; rounds = 1; draw();
-        const go = () => { bench.stop(); if (bench.changed) bench.worldChanged(); B.resetTallies(bench.W); bench.clearTracks(); bench.run(L.n); };
+        const go = () => { bench.stop(); if (bench.changed) bench.worldChanged(); B.resetTallies(bench.W); bench.clearTracks(); going = true; bench.run(L.n); };
         if (needRef && !ref) {
           const W = B.createWorld(G.NX, G.NY, G.H), ed = G.setup(W, L); G.prepare(W, L, ed);
           bench.stop();
@@ -121,11 +121,14 @@
           pump = setInterval(() => BL.sim.frame(), 16);
         } else go();
       }
-      const offDone = bench.on('done', () => { if (busy) finish(); });
+      const offDone = bench.on('done', () => { if (going) finish(); });
+      // Stop during a test, or Run while its reference is worked out, calls the test off: no verdict, and it can be started again.
+      // The look comes a microtask later, because Reset counts and an edit stop the run and start it again at once: the test goes on.
+      const offState = bench.on('state', () => Promise.resolve().then(() => { if (busy && going !== bench.running) { clearInterval(pump); busy = going = false; draw(); } }));
       const offEdit = bench.on('edit', () => { if (!busy) { result = null; draw(); } });
       draw();
       BL.challenge = { test: test, level: L, get result() { return result; }, get busy() { return busy; } };
-      cleanup = () => { clearInterval(pump); offDone(); offEdit(); offBuild(); bench.unmount(); };
+      cleanup = () => { clearInterval(pump); busy = going = false; offDone(); offState(); offEdit(); offBuild(); bench.unmount(); };
     },
     leave() { if (cleanup) { cleanup(); cleanup = null; } },
   };

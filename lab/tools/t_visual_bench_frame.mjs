@@ -223,6 +223,24 @@ try {
     const said = (await J(S, 'window.__said')).filter(t => !/started$/.test(t));
     ok(said.length === 1 && want.test(said[0]), route + ', ' + start + ': one finish is announced once, in the words of the page', JSON.stringify(said));
   }
+  // a challenge's test that is called off: Stop half-way, or Run while its reference is worked out. Reset counts keeps it going
+  const btn = () => J(S, "(() => { const b = document.getElementById('btn-test'); return { busy: BL.challenge.busy, off: b.disabled, label: b.textContent.trim(), running: !!BL.bench.running }; })()");
+  const free = b => !b.busy && !b.off && b.label === 'Test the design';
+  await go(S, 'challenge'); await S.eval('BL.challenge.test()'); await S.waitFor('BL.bench.running', 30000); await S.eval('BL.bench.clearTallies()'); await sleep(200);
+  const on = await btn(); ok(on.busy && on.running && on.off, 'challenge: Reset counts during a test keeps the test going', JSON.stringify(on));
+  await S.eval('BL.bench.stop()'); await sleep(200);
+  const half = await btn(); ok(free(half), 'challenge: Stop during a test gives the test button back', JSON.stringify(half));
+  await S.eval(HEAR); await S.eval('BL.bench.run(20000)'); await S.waitFor('!BL.bench.running', 60000); await sleep(1800);
+  const next = await J(S, '({ said: window.__said, result: BL.challenge.result })'); next.said = next.said.filter(t => !/started$/.test(t));
+  ok(next.said.length === 1 && /^Run finished/.test(next.said[0]) && next.result === null, 'challenge: the run after a stopped test is not judged as the test', JSON.stringify(next));
+  const withRef = await S.eval('(G => (G.LEVELS.find(G.needsReference) || {}).id || "")(BL.G)');
+  ok(!!withRef, 'there is a challenge with a reference to work out');
+  if (withRef) {
+    await go(S, 'challenge-' + withRef); await S.eval('BL.challenge.test()'); const r0 = await btn(); await S.eval('BL.bench.run(20000)'); await sleep(200); const r1 = await btn();
+    ok(r0.busy && !r0.running && free(r1), 'challenge with a reference: Run while the reference is worked out calls the test off', JSON.stringify([r0, r1]));
+    await S.waitFor('!BL.bench.running', 60000); await sleep(300); ok((await J(S, 'BL.challenge.result')) === null, 'challenge with a reference: that run is not judged as the test');
+    await S.eval('BL.challenge.test()'); await S.waitFor('!BL.challenge.busy', 120000).catch(() => {}); ok(!!(await J(S, 'BL.challenge.result')), 'challenge with a reference: the test can be started again and gives its verdict');
+  }
 } finally { await S.close(); }
 
 // ------------------------------------------------------------------------------------------------------ 375 x 812
