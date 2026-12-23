@@ -90,6 +90,12 @@ ok(Math.abs(wk.ic125.full / tr - 1) < 0.1, 'corrected chamber value within 10% o
   ok(l[0] < l[1] && l[1] < l[2] && l[2] > 0.02, 'centring error loses signal in a 0.5 cm field (0.5, 1, 2 mm: ' + l.map(v => (100 * v).toFixed(1) + '%').join(', ') + ')');
 }
 
+// the two read-outs a tutorial asks for by name, on the page it opens
+{
+  app.visit('small-lcpe'); ok(/^Fitted function/.test(app.text('#small-tile-fit')) && /^Wide strip \(4 cm\)/.test(app.text('#small-tile-wide')), 'Fitted function and Wide strip (4 cm) are read-outs of the equilibrium page');
+  S.state.w = 0.4; app.click('#small-tab-output'); app.click('#small-tab-lcpe'); const n = id => parseFloat(app.text(id + '-value')), q = n('#small-tile-fit') / n('#small-tile-wide'); ok(Math.abs(q - 0.695) < 0.04, 'their ratio for the 0.4 cm strip is the answer of the tutorial: ' + q.toFixed(3));
+}
+
 // your own readings (upgrade)
 {
   const smp = S.ownSample('x6'), names = Array.from(new Set(smp.rows.map(r => r[0])));
@@ -116,9 +122,36 @@ ok(Math.abs(wk.ic125.full / tr - 1) < 0.1, 'corrected chamber value within 10% o
   app.click('#small-tab-lcpe'); app.click('#small-tab-own');
   ok(/Unshielded diode/.test(app.text('#small-owntable')) && !!app.document.getElementById('small-ownchart'), 'the page shows the table and the chart for the loaded readings');
   ok(app.text('#small-tile-fwhm').length > 3, 'the headline tiles are on the page');
+  { const r = S.state.ownR.detectors.filter(d => d.name !== S.own.chamber).flatMap(d => d.rows).filter(x => isFinite(x.best)).sort((p, q) => p.s - q.s)[0];
+    ok(app.text('#small-own-of').includes(r.best.toFixed(3)) && app.text('#small-own-of').includes('model ' + r.model.toFixed(3)) && app.text('#small-own-diff').includes(Math.abs(r.diff).toFixed(1)), 'the strip leads with the trainee\'s own output factor: ' + app.text('#small-own-of')); }
   app.click('#small-ownclear'); ok(S.own.rows.length === 0 && !!app.document.getElementById('small-ownempty'), 'Clear my data empties the page');
 }
 
+// every plotted value is the one the page plotted before its curves moved onto the stage (count and digest of each array, recorded on
+// version 3.0.2's code): a curve may move or change its colour, never its data
+{
+  const digest = s => { let a = 2166136261; for (const ch of JSON.stringify(s)) { a ^= ch.charCodeAt(0); a = Math.imul(a, 16777619) >>> 0; } return a.toString(16); };
+  const sig = pts => pts.length + ':' + digest(pts.map(p => p.map(v => (typeof v === 'number' && isFinite(v) ? Number(v.toPrecision(8)) : 'gap'))));
+  const WAS = {
+    'small': {"Dose on the axis per unit fluence against strip width | Fitted spread function":"79:c89a7061","Dose divided by collision kerma on the axis against strip width | Fitted spread functions":"79:aff4b9cd"},
+    'small-own': {"stage profile | profile":"241:c0c945d6"},
+    'small-lcpe': {"Dose on the axis per unit fluence against strip width | Fitted spread function":"79:c89a7061","Dose divided by collision kerma on the axis against strip width | Fitted spread functions":"79:aff4b9cd","stage profile | profile":"241:9544c17e"},
+    'small-occlusion': {"Fluence across the field with a point source and with the real source | Point source":"241:a861d016","Fluence across the field with a point source and with the real source | Fluence, this source":"241:c2fe86f8","Fluence across the field with a point source and with the real source | Dose at 10 cm, ÷ its centre":"241:77eb0f26","Output against field setting for four source sizes | 1 mm source":"59:fcb6061","Output against field setting for four source sizes | 2 mm source":"59:a24499e0","Output against field setting for four source sizes | 3 mm source":"59:8a6f18cb","Output against field setting for four source sizes | 4 mm source":"59:4fc87df4","stage profile | profile":"241:a96f64b4"},
+    'small-averaging': {"True profile and the profile the detector records | Dose in water":"301:b004db7c","True profile and the profile the detector records | As this detector records it":"301:71e13e35","Volume-averaging correction against field size for four detectors | Chamber 0.125 cm³":"75:535e7001","Volume-averaging correction against field size for four detectors | Micro-chamber":"75:6fd477a2","Volume-averaging correction against field size for four detectors | Synthetic diamond":"75:dd894eab","Volume-averaging correction against field size for four detectors | Unshielded diode":"75:e86539a0","stage profile | profile":"241:c0c945d6"},
+    'small-fwhm': {"Measured full width at half maximum against the collimator setting | FWHM = setting":"2:5be08d55","Measured full width at half maximum against the collimator setting | Dose at 10 cm depth":"59:8ca71c6e","Measured full width at half maximum against the collimator setting | Fluence in air":"59:8bb045dc","stage profile | profile":"241:9bd90aac"},
+    'small-detectors': {"Model output correction factor against field size | Unshielded diode":"37:f55aa305","Model output correction factor against field size | Shielded diode":"37:3605d144","Model output correction factor against field size | Synthetic diamond":"37:50703fa8","Model output correction factor against field size | Film":"37:549b06be","stage profile | profile":"241:c0c945d6"},
+    'small-output': {"stage profile | profile":"241:c0c945d6"},
+    'small-centring': {"Reading against centring error for three field sizes | 0.5 cm field":"21:9837f1d3","Reading against centring error for three field sizes | 1 cm field":"21:40a952de","Reading against centring error for three field sizes | 2 cm field":"21:18fe6b3f","Scans through the present detector position | Cross-plane scan (x)":"201:c0febb6d","Scans through the present detector position | In-plane scan (y)":"201:58a2bb83","stage profile | profile":"241:9ba6b561"},
+    'small-msr': {"stage profile | profile":"241:c0c945d6"} };
+  let got = {}; const set0 = BL.Chart.prototype.set;
+  BL.Chart.prototype.set = function (s) { for (const q of (s && s.series) || []) if (q.pts && q.pts.length) got[(s.label || '?') + ' | ' + q.name] = sig(q.pts); return set0.apply(this, arguments); };
+  for (const r of Object.keys(WAS)) {
+    got = {}; for (const x of [r]) { BL.store.reset(); app.visit(x); app.pump(4); }
+    got['stage profile | profile'] = sig(S.stageSnapshot().pts);
+    const off = Object.keys(WAS[r]).filter(k => got[k] !== WAS[r][k]); ok(!off.length, r + ': the ' + Object.keys(WAS[r]).length + ' plotted curves keep every value' + (off.length ? ' (not: ' + off.join('; ') + ')' : ''));
+  }
+  BL.Chart.prototype.set = set0;
+}
 ok(app.errors.length === 0, 'no page errors overall');
 console.log(fails ? fails + ' FAILED' : 'all passed');
 process.exit(fails ? 1 : 0);

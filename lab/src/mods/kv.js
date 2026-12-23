@@ -759,142 +759,209 @@
   W3.missions(MISSIONS); BL.kv.missions = MISSIONS;
   BL.addSection('beamlab', 'kv', 'Kilovoltage', 50, ['romp']);
   BL.addPresets('kv', [
-    { id: 'own', title: 'Your own HVL and in-air calibration readings' },
-    { id: 'spectrum', title: 'The tube and its spectrum, 100 kV' },
-    { id: 'hvl', title: 'Measure a half-value layer, 100 kV' },
-    { id: 'depthdose', title: 'Depth dose at 50, 70 and 100 kV, 2 cm applicator' },
-    { id: 'backscatter', title: 'Backscatter factor, 5 cm applicator' },
-    { id: 'bone', title: 'Bone and muscle against water' },
-    { id: 'lead', title: 'Lead eye shield and cut-out' },
-    { id: 'tg61air', title: 'TG-61 in-air worksheet, 70 kV' },
-    { id: 'tg61phantom', title: 'TG-61 in-phantom worksheet (computed chain), 100 kV' },
-    { id: 'trs398', title: 'TRS-398 kilovoltage exercise' },
-    { id: 'timer', title: 'Treatment time practice problem' }]);
+    { id: 'own', group: 'My readings', title: 'Your own HVL and in-air calibration readings' },
+    { id: 'spectrum', group: 'Beam', title: 'The tube and its spectrum, 100 kV' },
+    { id: 'hvl', group: 'HVL', title: 'Measure a half-value layer, 100 kV' },
+    { id: 'depthdose', group: 'Dose in water', title: 'Depth dose at 50, 70 and 100 kV, 2 cm applicator' },
+    { id: 'backscatter', group: 'Dose in water', title: 'Backscatter factor, 5 cm applicator' },
+    { id: 'bone', group: 'Tissue, lead', title: 'Bone and muscle against water' },
+    { id: 'lead', group: 'Tissue, lead', title: 'Lead eye shield and cut-out' },
+    { id: 'tg61air', group: 'Dosimetry', title: 'TG-61 in-air worksheet, 70 kV' },
+    { id: 'tg61phantom', group: 'Dosimetry', title: 'TG-61 in-phantom worksheet (computed chain), 100 kV' },
+    { id: 'trs398', group: 'Dosimetry', title: 'TRS-398 kilovoltage exercise' },
+    { id: 'timer', group: 'Time', title: 'Treatment time practice problem' }]);
 
-  BL.addStyle('kv', '.kv-note{font-size:calc(12.5px * var(--ts));color:var(--ink-3);line-height:1.5}.kv-tbl td.n,.kv-tbl th.n{white-space:nowrap}.kv-eq{font-family:var(--font-m);font-size:var(--t-s);padding:8px 10px;background:var(--well);border-radius:var(--r-s);overflow-x:auto}.kv-work{font-family:var(--font-m);font-size:calc(12.5px * var(--ts));line-height:1.55;white-space:pre-wrap}');
+  // the page's own pieces: a worked calculation in the number face, number rows (label left, box right) and a three-column choice in the dock
+  BL.addStyle('num-rows', '.num-rows{display:grid;gap:var(--sp-2)}.num-rows .ui-field{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--sp-2);row-gap:var(--sp-1)}.num-rows .ui-numbox.wide{width:calc(112px * var(--ts))}.num-rows .ui-numbox.wide .ui-num{width:4ch}.num-rows .ui-field>.ui-num{width:calc(112px * var(--ts));text-align:right}.num-rows :is(.ui-hint,.ui-range-msg){grid-column:1/-1}'
+    + '.seg-thirds .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.seg-thirds .seg button{padding-inline:var(--sp-1)}'
+    // on a phone the bottom bar has the run button: without it in the toolbar the whole switch of pictures shows
+    + '#view[data-tier="compact"] #kv-shield-run{display:none}#view[data-tier="compact"] #kv-tview button{padding-inline:var(--sp-1)}');
+  // a head with a row of topics is 53 px taller than the budget of the stage counts on: the gap under the strip goes to the picture, and on a
+  // phone the picture keeps its 240 px under whatever stands over it in its pane (--pane-top, measured by the page: headWatch)
+  BL.addStyle('topic-lab', '.wb.topic-lab{--wb-chrome:192px}#view[data-tier="compact"] .wb.topic-lab .wb-stage-body.has-panes{height:max(var(--stage-h),calc(240px + var(--pane-top,calc(40px*var(--ts)))))}'
+    // a chart measures its room from the top of the pane, title included, though its budget is the box under the title: its element starts
+    // above the box (cut off there, and empty), so the plot reaches the foot of the pane
+    + '.topic-lab .wb-pane-box>.chart{margin-top:calc(-72px*var(--ts));padding-top:calc(72px*var(--ts))}'
+    // the arrows of a topic row that scrolls stand beside the topics, not over them
+    + '.topic-lab .wb-topics:is(.is-cut,.is-cut-start) .tabs{margin-right:calc(2*var(--hit));-webkit-mask-image:none;mask-image:none}.topic-lab .wb-topics .tabs-back{left:auto;right:var(--hit)}.topic-lab .wb-topics:is(.is-cut,.is-cut-start) :is(.tabs-more,.tabs-back){display:inline-flex}.topic-lab .wb-topics.is-cut:not(.is-cut-start) .tabs-back,.topic-lab .wb-topics.is-cut-start:not(.is-cut) .tabs-more{opacity:.45}'
+    // the prediction in the strip's place is as low as the strip: its answer stands beside the question
+    + '#view:is([data-tier="expanded"],[data-tier="wide"],[data-tier="ultra"]) .topic-lab .wb-predict-slot .ui-predict{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);column-gap:var(--sp-6)}#view:is([data-tier="expanded"],[data-tier="wide"],[data-tier="ultra"]) .topic-lab .wb-predict-slot :is(.ui-predict-head,.ui-predict-q){grid-column:1}#view:is([data-tier="expanded"],[data-tier="wide"],[data-tier="ultra"]) .topic-lab .wb-predict-slot .ui-predict-row{grid-area:1/2/3/3}#view:is([data-tier="expanded"],[data-tier="wide"],[data-tier="ultra"]) .topic-lab .wb-predict-slot .ui-predict-out{grid-column:1/-1}');
+  BL.addStyle('kv', '.kv-work{font-family:var(--font-m);font-size:var(--t-s);line-height:var(--lh);white-space:pre-wrap;overflow-wrap:anywhere}'
+    + '.kv-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sp-1) var(--sp-3);align-items:baseline}.kv-line .ui-disc{grid-column:1/-1}');
 
   const MATNAME = { aluminium: 'aluminium', copper: 'copper' };
   const DEF = { tab: 'beam', qid: 'k100', kvp: 100, angle: 30, be: 0.8, al0: 0, sn: 0, cu: 0, al: 1, rev: false, lines: true,
-    hmat: 'aluminium', hgeom: 'good', hdiam: 2, hdist: 50, sel: ['k50', 'k70', 'k100'], mdiam: 2, mssd: 15, mn: 500000, tq: 'cur', pbmm: 0.5,
+    hmat: 'aluminium', hgeom: 'good', hdiam: 2, hdist: 50, sel: ['k50', 'k70', 'k100'], mdiam: 2, mssd: 15, mn: 500000, tq: 'cur', tview: 'bone', pbmm: 0.5,
     wmode: 'air', wq: 'k70', wseed: 1, pseed: 1, sdiam: 2, sssd: 15, gap: 2, nom: 15 };
-  const clamp2 = clamp;
+  // the topic each set-up opens on
+  const TAB_OF = { spectrum: 'beam', hvl: 'hvl', depthdose: 'dose', backscatter: 'dose', bone: 'tissue', lead: 'tissue', tg61air: 'dosim', tg61phantom: 'dosim', trs398: 'dosim', timer: 'time', own: 'own' };
 
-  function drawKvSpec(c, g, b, st, specPts) {
-    const f = b.beam, t = b.tube, W = g.w, H = g.h, x0 = 44, x1 = W - 16, y0 = H - 34, y1 = 18, kvp = Math.max(30, st.kvp);
-    const ink = BL.css('--screen-ink'), dim = BL.css('--screen-dim'), lamp = BL.css('--lamp'), line = BL.css('--screen-line'), s1 = BL.css('--ss1') || lamp, s2 = BL.css('--ss2') || dim;
-    const X = e => x0 + e / kvp * (x1 - x0), norm = Math.max.apply(null, t.w.slice(0, t.nc)) / t.dE, Y = v => y0 - Math.min(1.02, v) * (y0 - y1);
-    c.strokeStyle = line; c.lineWidth = 1; c.beginPath(); for (const v of [0.25, 0.5, 0.75, 1]) { c.moveTo(x0, Math.round(Y(v)) + 0.5); c.lineTo(x1, Math.round(Y(v)) + 0.5); } c.stroke();
-    const draw = (spec, col, fill) => {
-      const pts = specPts(spec, norm); c.beginPath(); pts.forEach((p, i) => { if (i) c.lineTo(X(p[0]), Y(p[1])); else c.moveTo(X(p[0]), Y(p[1])); });
-      c.strokeStyle = col; c.lineWidth = 2; c.stroke();
-      if (fill) { c.save(); c.globalAlpha = 0.16; c.fillStyle = col; c.lineTo(X(pts[pts.length - 1][0]), y0); c.lineTo(X(pts[0][0]), y0); c.closePath(); c.fill(); c.restore(); }
-    };
-    try { draw(t, s2, false); draw(f, s1, true); } catch (e) { /* the spectrum could not be drawn */ }
-    g.axis({ edge: 'bottom', from: 0, to: kvp, at: 0, label: 'Photon energy', unit: 'keV' });
-    g.text('Tube, inherent filter', x1 - 4, y1 + 12, { size: 11, color: s2, align: 'right', halo: false }); g.text('After the added filters', x1 - 4, y1 + 28, { size: 11, color: s1, align: 'right', halo: false });
-  }
   BL.views.kv = {
     enter(root, arg) {
-      const saved = BL.store.get('kv', {});
+      const U = BL.ui, saved = BL.store.get('kv', {});
       const st = Object.assign({}, DEF, saved && typeof saved === 'object' ? saved : {});
       BL.kv.state = st;
       const save = () => { try { BL.store.set('kv', st); } catch (e) { /* storage may be unavailable */ } };
-      const wb = BL.ui.workbench({ id: 'kv', eyebrow: 'Beam lab', title: 'Kilovoltage', stageTitle: 'Photon spectrum of the beam', railTitle: 'Beam quality',
+      const known = !!(arg && TAB_OF[arg]);
+      const wb = U.workbench({ id: 'kv', eyebrow: 'Beam lab', title: 'Kilovoltage', stageTitle: 'Tube and beam', railTitle: 'Set up',
         purpose: 'Build a beam from a tube potential and filters, measure its half-value layer, see what it does in water, tissue and lead, and work through the dosimetry and the treatment time. Or enter your own HVL readings and in-air calibration readings.',
         presets: { view: 'kv', current: arg }, limits: "" + "Limits of this page. The photon spectrum is a model (thick-target bremsstrahlung with anode self-absorption; the tungsten K lines are approximate). Attenuation and energy-absorption coefficients are the NIST tables. Dose in water comes from this program’s Monte Carlo engine, which is a two-dimensional slice (a strip beam stands in for a circular applicator), samples coherent (Rayleigh) scattering with approximate angles (the default runs here use a water table without it; the coherent option switches it on) and has no fluorescence, and here lets every electron stop where it is made. At 30 to 100 keV in water that is a small error for dose (electron ranges are well under a millimetre), but it removes the electron effects at interfaces. Published values are quoted only where the project notes mark them as read, with their source.",
-        aboutMore: 'About the machines and the data', about: [h('p', { text: 'Kilovoltage tubes are not part of the named-linac set: the Varian and Elekta machines of the megavoltage pages are linear accelerators, and no published kilovoltage tube data is matched here. The beam qualities below are the published qualities of the dosimetry papers cited on each page, and a custom beam you build yourself.' }), BL.ui.notice({ id: 'kv-machnote' })] });
-      root.appendChild(wb.root);
+        aboutMore: 'About the machines and the data', about: [h('p', { text: 'Kilovoltage tubes are not part of the named-linac set: the Varian and Elekta machines of the megavoltage pages are linear accelerators, and no published kilovoltage tube data is matched here. The beam qualities below are the published qualities of the dosimetry papers cited on each page, and a custom beam you build yourself.' }), U.notice({ id: 'kv-machnote' })] });
+      wb.root.classList.add('topic-lab'); root.appendChild(wb.root);
+      if (arg && !known && BL.unknownArg) BL.unknownArg('kv', arg);
+      wb.notice(U.notice({ id: 'kv-mach' }));
       W3.hint(wb, 'kv-try', 'drag the tube potential or add filtration on the Beam page and watch the spectrum harden.');
-      // regions are split by a hairline, not boxed (calm layout)
-      BL.addStyle('kv-calm', '#kv-body .card,#kv-body .panel{background:transparent;border-width:1px 0 0;border-radius:0;box-shadow:none}#kv-body .card.pad{padding-left:0;padding-right:0}#kv-body .panel>header,#kv-body .panel>.body{padding-left:0;padding-right:0}');
-      const body = h('div', { class: 'stack', id: 'kv-body' }), tabsHost = h('div'); let tabsEl = null;
-      wb.panels.appendChild(h('div', { class: 'span-all stack' }, tabsHost, body));
-      const canvas = h('canvas', { id: 'kv-canvas', role: 'img', 'aria-label': 'Photon spectrum of the beam' });
-      wb.stage.appendChild(canvas);
-      const stg = BL.ui.stage(canvas, { aspect: 0.34, minH: 190, maxH: 280, zoom: false, draw: (c, g) => drawKvSpec(c, g, build(cur()), st, specPts) });
-      const ktl = { hvl1: BL.ui.tile({ id: 'kv-tile-hvl1', label: 'First HVL', unit: 'mm Al', format: x => fmt.sig(x, 3) }), hvl2: BL.ui.tile({ id: 'kv-tile-hvl2', label: 'Second HVL', unit: 'mm Al', format: x => fmt.sig(x, 3) }),
-        hc: BL.ui.tile({ id: 'kv-tile-hc', label: 'Homogeneity coefficient', unit: '', format: x => fmt.fix(x, 3) }), em: BL.ui.tile({ id: 'kv-tile-emean', label: 'Mean photon energy', unit: 'keV', format: x => fmt.sig(x, 3) }) };
-      for (const k of Object.keys(ktl)) wb.tiles.appendChild(ktl[k]);
-      /* the status region hears the headline numbers after a change, never on the first draw (waits 500 ms, so a drag is said once) */
-      let said0 = false; const say = t => { if (!said0) { said0 = true; return; } try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(t); } catch (e) { /* ignore */ } };
-      function refreshKv() {
-        const b = build(cur()), ha = hvl(b.beam, 'aluminium');
-        ktl.hvl1.update({ value: ha.hvl1, sub: st.kvp + ' kV, ' + describeFilt() }); ktl.hvl2.update({ value: ha.hvl2 }); ktl.hc.update({ value: ha.hc, sub: 'HVL1 ÷ HVL2' }); ktl.em.update({ value: meanEnergy(b.beam), sub: 'effective ' + fmt.sig(effectiveEnergy(b.beam, 'aluminium'), 3) + ' keV' });
-        canvas.setAttribute('aria-label', 'Photon spectrum of the ' + st.kvp + ' kV beam with ' + describeFilt() + '; first HVL ' + fmt.sig(ha.hvl1, 3) + ' mm aluminium.');
-        stg.redraw();
-        say('Beam updated: ' + st.kvp + ' kV, first HVL ' + fmt.sig(ha.hvl1, 3) + ' mm aluminium, homogeneity coefficient ' + fmt.fix(ha.hc, 3) + ', mean energy ' + fmt.sig(meanEnergy(b.beam), 3) + ' keV');
-      }
-      function renderRail() {
-        BL.clear(wb.rail);
-        const qs = QUALS.filter(q => q.pub).map(q => [q.id, q.name]), qo = QUALS.filter(q => !q.pub).map(q => [q.id, q.name]).concat([['custom', 'Custom (built on the Beam page)']]);
-        wb.rail.appendChild(BL.ui.group('Beam quality', [BL.ui.select({ id: 'kv-qrail', label: 'Quality', items: [{ group: 'Published qualities', items: qs }, { group: 'Other qualities', items: qo }], value: st.qid, onChange: v => { if (v !== 'custom') applyQuality(v); else { st.qid = 'custom'; save(); } render(); } }),
-          h('p', { class: 'ui-hint', id: 'kv-qinfo', text: st.kvp + ' kV, ' + describeFilt() + '.' }),
-          BL.ui.notice({ id: 'kv-mach' })], { id: 'kv-g-beam' }));
-        wb.rail.appendChild(BL.ui.group('Your own readings', [h('p', { class: 'ui-hint', text: 'HVL readings and an in-air calibration are on the “Your readings” page.' }), BL.ui.button({ id: 'kv-goown', label: 'Open the page', icon: 'arrow-right', size: 'small', onClick: () => { st.tab = 'own'; save(); render(); } })], { id: 'kv-g-own' }));
-      }
-      const charts = []; let raf = 0, alive = true, mcState = null;
-      const mkChart = (box, o) => { const c = new BL.Chart(box, o); charts.push(c); return c; };
-      const stopRun = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } };
-      const killCharts = () => { while (charts.length) charts.pop().destroy(); };
+
+      // ----- the beam
       const cur = () => ({ kvp: st.kvp, angle: st.angle, be: st.be, al0: st.al0, sn: st.sn, cu: st.cu, al: st.al, rev: st.rev, lines: st.lines, dE: st.kvp > 150 ? 1 : 0.5 });
       const curBeam = () => build(cur());
       const beamOf = id => (id === 'cur' ? curBeam() : qBeam(id));
       const nameOf = id => (id === 'cur' ? 'Current beam (' + st.kvp + ' kV)' : QUALS.find(q => q.id === id).name);
       const kvOf = id => (id === 'cur' ? st.kvp : QUALS.find(q => q.id === id).kvp);
-
-      // ----- small controls
-      function numField(label, id, key, unit, lo, hi, step, after) {
-        return BL.ui.number({ id: id, label: label, unit: unit, value: st[key], min: lo, max: hi, step: step || 1, onChange: v => { st[key] = clamp(v, lo, hi); save(); (after || render)(); } });
-      }
-      const chip = (ok, text) => h('span', { class: 'chip ' + (ok ? 'good' : 'bad'), text: text });
-      const dots = (arr, n) => arr.map(v => (isFinite(v) ? fmt.sig(v, n || 3) : '–'));
-      function table(head, rows, cls) {
-        return h('div', { class: 'scroll-x' }, h('table', { class: 'tbl kv-tbl' }, h('thead', null, h('tr', null, head.map((t, i) => h('th', { class: i ? 'n' : '', text: t })))),
-          h('tbody', null, rows.map(r => h('tr', null, r.map((c, i) => h('td', { class: i ? 'n' : '', text: c })))))));
-      }
+      const filtOf = o => { const f = []; if (o.sn > 0) f.push(fmt.sig(o.sn, 3) + ' mm Sn'); if (o.cu > 0) f.push(fmt.sig(o.cu, 3) + ' mm Cu'); if (o.al > 0) f.push(fmt.sig(o.al, 3) + ' mm Al'); return (o.be > 0 ? fmt.sig(o.be, 2) + ' mm Be window' : 'no window') + (f.length ? ' + ' + f.join(' + ') : ''); };
+      const describeFilt = () => filtOf(st);
       function applyQuality(id) { const p = qParams(id); Object.assign(st, p, { qid: id }); save(); }
-      function qualityPick(onPick) {
-        return BL.seg('kv-q', QUALS.map(q => [q.id, q.short]).concat([['custom', 'Custom']]), st.qid, id => { if (id !== 'custom') applyQuality(id); else { st.qid = 'custom'; save(); } (onPick || render)(); });
-      }
       function specPts(s, norm) {
         const n = s.nc, d = s.dE, pts = s.E.slice(0, n).map((E, i) => [E, s.w[i] / d / norm]);
         for (let i = n; i < s.E.length; i++) { let j = 0, best = 1e9; for (let k = 0; k < n; k++) { const dd = Math.abs(s.E[k] - s.E[i]); if (dd < best) { best = dd; j = k; } } pts[j][1] += s.w[i] / d / norm; }
         return pts;
       }
-      const beamHead = id => h('p', { class: 'kv-note', text: 'Beam: ' + (id === 'cur' ? 'the one built on the Beam page (' + st.kvp + ' kV, ' + describeFilt() + ')' : nameOf(id)) + '.' });
-      function describeFilt() { const f = []; if (st.sn > 0) f.push(fmt.sig(st.sn, 3) + ' mm Sn'); if (st.cu > 0) f.push(fmt.sig(st.cu, 3) + ' mm Cu'); if (st.al > 0) f.push(fmt.sig(st.al, 3) + ' mm Al'); return (st.be > 0 ? fmt.sig(st.be, 2) + ' mm Be window' : 'no window') + (f.length ? ' + ' + f.join(' + ') : ''); }
-      function beamPicker(key, after) {
-        return BL.field('Beam', BL.seg('kv-beam-' + key, [['cur', 'Beam page']].concat(QUALS.map(q => [q.id, q.short])), st[key], id => { st[key] = id; save(); (after || render)(); }));
+
+      // ----- the parts of the page: topics in the head, controls in the dock, one picture on the stage, the strip, panels under it
+      const body = wb.panels;
+      let alive = true, built = '', pic = null, picId = '', stat = null;
+      const charts = [], dockSync = [];
+      const mkChart = (box, o) => { const c = new BL.Chart(box, o); charts.push(c); return c; };
+      const killCharts = () => { while (charts.length) charts.pop().destroy(); };
+      const note = (text, id) => h('p', { class: 'small muted', id: id || null, text: text });
+      const fold = (title, text, id) => U.disclosure(title, note(text, id ? id + '-text' : null), { id: id });
+      const num = v => fmt.sig(v, 3);
+      // what stands over a picture in its pane (the title, a chart's own head), measured, so a phone can add it to the 240 px of the picture
+      const headRO = window.ResizeObserver ? new ResizeObserver(() => {
+        const p = wb.stage.querySelector('.wb-pane:not([hidden])'); if (!p) return;
+        let n = 10; for (const e of p.querySelectorAll('.wb-pane-title,.chart-top')) n += e.offsetHeight || 0;
+        if (wb.stage.style.getPropertyValue('--pane-top') !== n + 'px') { wb.stage.style.setProperty('--pane-top', n + 'px'); if (U.stageBudget) U.stageBudget(); }
+      }) : null;
+      const headWatch = () => { if (!headRO) return; headRO.disconnect(); for (const e of wb.stage.querySelectorAll('.wb-pane-title,.chart-top')) headRO.observe(e); };
+      // the picture of a topic: one named pane with one chart; the chart stays while the picture is the same
+      function stageChart(id, title, datum) {
+        if (pic && picId === id) return pic;
+        dropStage(); picId = id;
+        const box = h('div', { id: 'kv-' + id + '-chart' });
+        wb.panes([{ id: id, title: title, el: box }], { layouts: ['single'] });
+        pic = new BL.Chart(box, { fill: true, minH: 160 }); headWatch();
+        wb.trace(null); wb.trace({ chart: pic, datum: datum });
+        return pic;
+      }
+      function dropStage() { if (pic) { pic.destroy(); pic = null; } if (picId) { picId = ''; wb.panes(null); } }
+      // one short sentence in the status line; it keeps its element, so a run can count in it
+      function status(id, text) { if (!stat || stat.id !== id || !stat.isConnected) { stat = h('span', { id: id }); wb.status(stat); } stat.textContent = text; }
+      // the focus stays on the control that was used when the panels are built again
+      function keepFocus(fn) {
+        const a = document.activeElement, id = a && a.id; fn();
+        if (id && document.activeElement !== a) { const b = BL.$(id); if (b && b.focus) { try { b.focus({ preventScroll: true }); } catch (e) { /* the focus is a nicety */ } } }
+      }
+      // the status region hears the headline numbers after a change, never on the first draw (it waits 500 ms, so a drag is said once)
+      let said0 = false; const say = t => { if (!said0) { said0 = true; return; } heard(t); };
+      const heard = t => { try { if (U.announceResults) U.announceResults(t); } catch (e) { /* ignore */ } };
+
+      // ----- the four headline numbers of a beam
+      const T = (id, label, unit, format, o) => U.tile(Object.assign({ id: id, label: label, unit: unit, format: format }, o));
+      const ktl = { hvl1: T('kv-tile-hvl1', 'First HVL', 'mm Al', num), hvl2: T('kv-tile-hvl2', 'Second HVL', 'mm Al', num), hc: T('kv-tile-hc', 'Homogeneity coefficient', '', x => fmt.fix(x, 3)), em: T('kv-tile-emean', 'Mean photon energy', 'keV', num) };
+      function beamTiles(b, kvp, o) {
+        const ha = hvl(b.beam, 'aluminium');
+        ktl.hvl1.update({ value: ha.hvl1, sub: kvp + ' kV, ' + filtOf(o) }); ktl.hvl2.update({ value: ha.hvl2, sub: 'the next layer that halves it' }); ktl.hc.update({ value: ha.hc, sub: 'HVL1 ÷ HVL2' }); ktl.em.update({ value: meanEnergy(b.beam), sub: 'effective ' + num(effectiveEnergy(b.beam, 'aluminium')) + ' keV' });
+        return [ktl.hvl1, ktl.hvl2, ktl.hc, ktl.em];
+      }
+      const beamParams = id => (id === 'cur' ? st : qParams(id));
+
+      // ----- runs in slices of a frame: a computation, so it goes on when motion is paused (it then draws only its end) and rests while the page is hidden
+      let raf = 0, run = null;
+      const still = () => { try { return U.motionPaused(); } catch (e) { return false; } };
+      const face = (b, label, icon) => { b.setLabel(label); const old = b.querySelector('svg'); if (old) b.replaceChild(U.icon(icon), old); };
+      // a run that is stopped (by its button, by a change of a control or by leaving the topic) says so and keeps what it has: o.mark().
+      // Its picture is drawn again here only for the button; the other two draw the page themselves.
+      function stopRun(byHand) {
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        if (!run) return;
+        const r = run; run = null; face(r.btn, r.label, 'play'); r.mark(); if (byHand) r.redraw(); wb.busy(false, { done: false });
+      }
+      function startRun(o) {
+        stopRun(); run = o; face(o.btn, 'Stop', 'stop'); wb.busy(true, { label: o.name, stop: true, value: 0, max: 100 });
+        const step = () => {
+          raf = 0; if (!alive || run !== o) return;
+          const t0 = performance.now(); let f = 0;
+          do f = o.slice(); while (f < 1 && performance.now() - t0 < 10);
+          if (f >= 1) { run = null; face(o.btn, o.label, 'play'); o.end(); wb.busy(false); return; }
+          o.tick(still()); wb.busy(true, { value: 100 * f, max: 100 });
+          raf = requestAnimationFrame(step);
+        };
+        raf = requestAnimationFrame(step);
+      }
+      const runButton = (id, label, start) => { const b = U.button({ id: id, label: label, icon: 'play', kind: 'primary', onClick: () => { if (run) stopRun(true); else start(b); } }); return b; };
+
+      // ----- small controls
+      const nums = kids => h('div', { class: 'num-rows' }, kids);
+      // a number of the state; one of the tube or its filters makes the beam a custom one
+      function numField(label, id, key, unit, lo, hi, step, after, tube) {
+        const el = U.number({ id: id, label: label, unit: unit, value: st[key], min: lo, max: hi, step: step || 1, format: v => String(+v.toFixed(3)), onChange: v => { st[key] = clamp(v, lo, hi); if (tube) st.qid = 'custom'; save(); (after || update)(); } });
+        dockSync.push(() => el.set(st[key])); return el;
+      }
+      const synced = (el, get) => { dockSync.push(() => el.set(get())); return el; };
+      const table = (id, caption, head, rows) => U.table({ id: id, caption: caption, dense: true, columns: head.map((t, i) => ({ label: t, num: i > 0, rowHeader: i === 0 })), rows: rows });
+      const pubQ = () => QUALS.filter(q => q.pub).map(q => [q.id, q.name]), otherQ = () => QUALS.filter(q => !q.pub).map(q => [q.id, q.name]);
+      const beamPicker = key => synced(U.select({ id: 'kv-beam-' + key, label: 'Beam', items: [{ group: 'Your beam', items: [['cur', 'The beam built on the Beam page']] }, { group: 'Published qualities', items: pubQ() }, { group: 'Other qualities', items: otherQ() }], value: st[key] || 'cur', onChange: v => { st[key] = v; save(); update(); } }), () => st[key] || 'cur');
+      // the beam built on the Beam page, changed from another topic
+      function builtBeam(open) {
+        const hintEl = h('p', { class: 'ui-hint', id: 'kv-qinfo' });
+        dockSync.push(() => { hintEl.textContent = st.kvp + ' kV, ' + describeFilt() + '.'; });
+        const pick = U.select({ id: 'kv-qrail', label: 'Quality', items: [{ group: 'Published qualities', items: pubQ() }, { group: 'Other qualities', items: otherQ().concat([['custom', 'Custom (built on the Beam page)']]) }], value: st.qid, onChange: v => { if (v !== 'custom') applyQuality(v); else { st.qid = 'custom'; save(); } update(); } });
+        return U.group('The beam built on the Beam page', [synced(pick, () => st.qid), hintEl], { id: 'kv-g-beam', collapsible: true, open: !!open });
+      }
+      const ownGroup = () => U.group('Your own readings', [h('p', { class: 'ui-hint', text: 'HVL readings and an in-air calibration are on the “My readings” page.' }), U.button({ id: 'kv-goown', label: 'Open the page', icon: 'arrow-right', size: 'small', onClick: () => topics.set('own', true) })], { id: 'kv-g-own', collapsible: true, open: false });
+
+      // the spectrum of a beam, tube and filtered, on one scale. Its K lines are named in the status line: a mark of the chart is a line and a
+      // tag, and both would stand on the peaks they name.
+      const kLinesShow = t => t.kLines > 0.01 * t.w.reduce((a, x) => a + x, 0) && t.E.length > t.nc;
+      function spectrumSpec(b, kvp) {
+        const t = b.tube, f = b.beam, nrm = Math.max.apply(null, t.w.slice(0, t.nc)) / t.dE, marks = [{ x: meanEnergy(f), label: 'mean ' + num(meanEnergy(f)) + ' keV' }];
+        return { x: { label: 'Photon energy (keV)', name: 'energy', unit: 'keV', min: 0, max: kvp }, y: { label: 'Photons per keV, relative', min: 0 }, marks: marks,
+          series: [{ name: 'Tube, inherent filter', color: '--ss4', dash: [6, 4], pts: specPts(t, nrm), type: 'line' }, { name: 'After the filters', color: '--s1', pts: specPts(f, nrm), type: 'line', fill: true }], label: 'X-ray spectrum before and after filtration', legendAlways: true };
       }
 
       // ===== 1. the tube and the beam =====
-      function beamTab() {
-        const o = cur(), b = build(o), t = b.tube, f = b.beam, ha = hvl(f, 'aluminium'), hc = hvl(f, 'copper');
-        const ctl = h('div', { class: 'stack' }, BL.field('Quality', qualityPick()),
-          h('div', { class: 'grid tight' }, numField('Tube potential', 'kv-kvp', 'kvp', 'kV', 50, 300, 1), numField('Anode angle', 'kv-angle', 'angle', 'deg', 10, 45, 1), numField('Beryllium window (inherent)', 'kv-be', 'be', 'mm', 0, 3, 0.1),
-            numField('Inherent aluminium', 'kv-al0', 'al0', 'mm', 0, 5, 0.1), numField('Added tin', 'kv-sn', 'sn', 'mm', 0, 3, 0.05), numField('Added copper', 'kv-cu', 'cu', 'mm', 0, 3, 0.05), numField('Added aluminium', 'kv-al', 'al', 'mm', 0, 10, 0.1)),
-          h('div', { class: 'row' }, BL.field('Order of a compound filter', BL.seg('kv-order', [['ok', 'Tin, copper, aluminium'], ['rev', 'Reversed']], st.rev ? 'rev' : 'ok', v => { st.rev = v === 'rev'; st.qid = 'custom'; save(); render(); })),
-            BL.field('Tungsten K lines', BL.seg('kv-lines', [['on', 'On'], ['off', 'Off']], st.lines ? 'on' : 'off', v => { st.lines = v === 'on'; st.qid = 'custom'; save(); render(); }))));
-        const note = st.rev ? 'Reversed: the tin is now last, so its K x-rays (about 25 keV, a rough estimate here) leave with the beam and add to the soft end. ' + (b.fluor > 0 ? 'About ' + fmt.sig(100 * b.fluor, 2) + '% of the photons in the beam are tin K x-rays.' : '')
-          : 'In the usual order each filter is followed by one of lower atomic number, which absorbs the K fluorescence of the one before (tin first, then copper, then aluminium nearest the patient). With only the inherent filter and no compound filter the order does not matter.';
-        const spBox = h('div'), trBox = h('div');
-        const outs = h('div', { class: 'readouts' }, BL.readout('First HVL', fmt.sig(ha.hvl1, 3), 'mm Al'), BL.readout('Second HVL', fmt.sig(ha.hvl2, 3), 'mm Al'), BL.readout('Homogeneity coefficient', fmt.sig(ha.hc, 3), 'HVL1 / HVL2'),
-          BL.readout('First HVL', fmt.sig(hc.hvl1, 3), 'mm Cu'), BL.readout('Mean photon energy', fmt.sig(meanEnergy(f), 3), 'keV'), BL.readout('Effective energy', fmt.sig(effectiveEnergy(f, 'aluminium', ha.hvl1), 3), 'keV (same HVL in Al)'),
-          BL.readout('Unfiltered mean energy', fmt.sig(meanEnergy(t), 3), 'keV, inherent filter only'), BL.readout('Tungsten K lines in tube beam', fmt.sig(100 * t.kLines / t.w.reduce((a, c) => a + c, 0), 2), '% of photons'));
-        const el = h('div', { class: 'stack' }, h('div', { class: 'split even' }, BL.card('The tube and its filters', ctl), BL.card('Beam quality', [outs, h('p', { class: 'kv-note', text: 'Half-value layers are narrow-beam and weighted by air kerma (each photon counts as its energy times the air energy-absorption coefficient), from the NIST coefficients. The homogeneity coefficient is HVL1 / HVL2: it tends to 1 as the beam hardens and approaches a single energy.' })])),
-          BL.card('Photon spectrum leaving the tube and after the filters', [spBox, h('p', { class: 'kv-note', text: 'Relative photons per keV, both curves on the same scale. Tungsten K line intensities and positions are approximate: the model gives a lower estimate (direct K ionisation by the electrons is left out). The edge of a tin filter at 29.2 keV and of tungsten at 69.5 keV shows as a step.' })]),
-          BL.card('Why the order of a compound filter matters', h('p', { class: 'prose', text: note })),
-          BL.card('Air-kerma transmission through aluminium', [trBox, h('p', { class: 'kv-note', text: 'The curve bends because the soft photons go first: the second half-value layer is longer than the first. A single-energy beam would give a straight line on this scale.' })]));
-        body.appendChild(el);
-        mkChart(spBox, { aspect: 0.42, maxH: 340 }).set({ x: { label: 'photon energy, keV', name: 'energy', unit: 'keV', min: 0, max: st.kvp }, y: { label: 'relative photons per keV', min: 0 },
-          series: [{ name: 'Tube, inherent filter', color: '--s2', pts: specPts(t, Math.max.apply(null, t.w.slice(0, t.nc)) / t.dE), type: 'line' }, { name: 'After the filters', color: '--s1', pts: specPts(f, Math.max.apply(null, t.w.slice(0, t.nc)) / t.dE), type: 'line', fill: true }], label: 'X-ray spectrum before and after filtration', legendAlways: true });
-        const tmax = Math.max(1, ha.hvl1 + ha.hvl2 * 2.2);
-        mkChart(trBox, { aspect: 0.4, maxH: 300 }).set({ x: { label: 'aluminium absorber, mm', unit: 'mm', min: 0, max: tmax }, y: { label: 'air kerma, relative to open beam', min: 0.05, max: 1, log: true },
-          series: [{ name: 'Air-kerma transmission', color: '--s1', pts: transCurve(f, 'aluminium', tmax, 60) }, { name: 'Single energy with the same first HVL', color: '--s3', dash: [5, 4], pts: [[0, 1], [tmax, Math.pow(0.5, tmax / ha.hvl1)]] }], marks: [{ x: ha.hvl1, label: 'HVL1' }], label: 'Transmission against aluminium thickness', legendAlways: true });
-      }
+      const beamTopic = {
+        dock() {
+          const q = U.seg({ id: 'kv-q', label: 'Quality', hint: ' ', items: QUALS.map(x => [x.id, x.short, x.name]).concat([['custom', 'Custom', 'The numbers below, as you set them']]), value: st.qid, onChange: v => { if (v !== 'custom') applyQuality(v); else { st.qid = 'custom'; save(); } update(); } });
+          q.classList.add('seg-thirds');
+          const hintEl = q.querySelector('.ui-hint'); if (hintEl) { hintEl.id = 'kv-qinfo'; q.group.setAttribute('aria-describedby', 'kv-qinfo'); dockSync.push(() => { hintEl.textContent = st.kvp + ' kV, ' + describeFilt() + '.'; }); }
+          const f = (label, id, key, unit, lo, hi, step) => numField(label, id, key, unit, lo, hi, step, null, true);
+          return [U.group('The tube and its filters', [synced(q, () => st.qid),
+            nums([f('Tube potential', 'kv-kvp', 'kvp', 'kV', 50, 300, 1), f('Anode angle', 'kv-angle', 'angle', 'deg', 10, 45, 1), f('Beryllium window (inherent)', 'kv-be', 'be', 'mm', 0, 3, 0.1),
+              f('Inherent aluminium', 'kv-al0', 'al0', 'mm', 0, 5, 0.1), f('Added tin', 'kv-sn', 'sn', 'mm', 0, 3, 0.05), f('Added copper', 'kv-cu', 'cu', 'mm', 0, 3, 0.05), f('Added aluminium', 'kv-al', 'al', 'mm', 0, 10, 0.1)]),
+            synced(U.seg({ id: 'kv-lines', label: 'Tungsten K lines', block: true, items: [['on', 'On'], ['off', 'Off']], value: st.lines ? 'on' : 'off', onChange: v => { st.lines = v === 'on'; st.qid = 'custom'; save(); update(); } }), () => (st.lines ? 'on' : 'off')),
+            synced(U.seg({ id: 'kv-order', label: 'Order of a compound filter', block: true, items: [['ok', 'Sn, Cu, Al', 'Tin, copper, aluminium'], ['rev', 'Reversed', 'Aluminium, copper, tin']], value: st.rev ? 'rev' : 'ok', onChange: v => { st.rev = v === 'rev'; st.qid = 'custom'; save(); update(); } }), () => (st.rev ? 'rev' : 'ok'))], { id: 'kv-g-tube' }), ownGroup()];
+        },
+        update() {
+          const b = build(cur()), t = b.tube, f = b.beam, ha = hvl(f, 'aluminium'), hc = hvl(f, 'copper');
+          stageChart('spectrum', 'Photon spectrum of the beam', 'energy').set(spectrumSpec(b, st.kvp));
+          wb.strip.set(beamTiles(b, st.kvp, st), { lead: ktl.hvl1 });
+          status('kv-state', 'The ' + st.kvp + ' kV beam: ' + describeFilt() + '. Both curves are on one scale.' + (kLinesShow(t) ? ' The sharp peaks are the tungsten K lines.' : ''));
+          say('Beam updated: ' + st.kvp + ' kV, first HVL ' + num(ha.hvl1) + ' mm aluminium, homogeneity coefficient ' + fmt.fix(ha.hc, 3) + ', mean energy ' + num(meanEnergy(f)) + ' keV');
+          const trBox = h('div');
+          body.appendChild(U.panel('Air-kerma transmission through aluminium', [trBox, note('The curve bends because the soft photons go first: the second half-value layer is longer than the first. A single-energy beam would give a straight line on this scale.')], { id: 'kv-p-trans' }));
+          body.appendChild(U.panel('More about this beam', [U.tiles([T('kv-tile-hvlcu', 'First HVL in copper', 'mm Cu', num, { value: hc.hvl1, sub: 'narrow beam' }), T('kv-tile-eeff', 'Effective energy', 'keV', num, { value: effectiveEnergy(f, 'aluminium', ha.hvl1), sub: 'same HVL in Al' }), T('kv-tile-tubemean', 'Unfiltered mean energy', 'keV', num, { value: meanEnergy(t), sub: 'inherent filter only' }), T('kv-tile-kshare', 'Tungsten K lines in tube beam', '%', x => fmt.sig(x, 2), { value: 100 * t.kLines / t.w.reduce((a, x) => a + x, 0), sub: 'of the photons' })], { dense: true }),
+            note('Half-value layers are narrow-beam and weighted by air kerma (each photon counts as its energy times the air energy-absorption coefficient), from the NIST coefficients. The homogeneity coefficient is HVL1 / HVL2: it tends to 1 as the beam hardens and approaches a single energy.'),
+            fold('About the spectrum', 'Relative photons per keV, both curves on the same scale. Tungsten K line intensities and positions are approximate: the model gives a lower estimate (direct K ionisation by the electrons is left out). The edge of a tin filter at 29.2 keV and of tungsten at 69.5 keV shows as a step.', 'kv-specnote')], { id: 'kv-p-more' }));
+          body.appendChild(U.panel('Why the order of a compound filter matters', note(st.rev ? 'Reversed: the tin is now last, so its K x-rays (about 25 keV, a rough estimate here) leave with the beam and add to the soft end. ' + (b.fluor > 0 ? 'About ' + fmt.sig(100 * b.fluor, 2) + '% of the photons in the beam are tin K x-rays.' : '')
+            : 'In the usual order each filter is followed by one of lower atomic number, which absorbs the K fluorescence of the one before (tin first, then copper, then aluminium nearest the patient). With only the inherent filter and no compound filter the order does not matter.'), { id: 'kv-p-order' }));
+          const tmax = Math.max(1, ha.hvl1 + ha.hvl2 * 2.2);
+          mkChart(trBox, { aspect: 0.55, maxH: 300 }).set({ x: { label: 'Aluminium absorber (mm)', name: 'absorber', unit: 'mm', min: 0, max: tmax }, y: { label: 'Air kerma, relative to open beam', min: 0.05, max: 1, log: true },
+            series: [{ name: 'Air-kerma transmission', color: '--s1', pts: transCurve(f, 'aluminium', tmax, 60) }, { name: 'Single energy with the same first HVL', color: '--s3', dash: [5, 4], pts: [[0, 1], [tmax, Math.pow(0.5, tmax / ha.hvl1)]] }], marks: [{ x: ha.hvl1, label: 'HVL1' }], label: 'Transmission against aluminium thickness', legendAlways: true });
+        } };
 
       // ===== 2. the virtual HVL measurement =====
-      let hpts = [], hstack = 0, hkey = '';
+      let hpts = [], hstack = 0, hkey = '', laid = false;
       // predict first: how far a poor geometry (wide beam, chamber close to the absorber) pushes the half-value layer up
       let hpred = null;
       function poorErr() {
@@ -905,195 +972,202 @@
       }
       function hvlPredict() {
         if (!hpred) hpred = W3.predictNow({ id: 'kv-predict-poor', prompt: 'Before you measure: with a wide beam (12 cm) and the chamber only 4 cm behind the absorber, by what percentage will the half-value layer read too high?', unit: '%', tolerance: 4, format: v => fmt.fix(v, 1) }, poorErr, () => W3.step('kv-hvl', 0));
-        return hpred && hpred.el ? h('div', { class: 'stack', id: 'kv-predict' }, hpred.el) : null;
+        return hpred && hpred.el ? hpred.el : null;
       }
       function hvlMission(est, truth, n) {
         if (!isFinite(est) || !(truth > 0) || n < 4) return;
         const e = Math.abs(est / truth - 1) * 100;
         if (e <= 3) { W3.step('kv-hvl', 1); W3.step('kv-hvl', 2); W3.done('kv-hvl', { stars: e <= 0.5 ? 3 : e <= 1.5 ? 2 : 1, value: est, unit: 'mm', note: 'Your HVL ' + fmt.fix(est, 3) + ' mm against ' + fmt.fix(truth, 3) + ' mm true' }); }
       }
-      function hvlTab() {
-        { const pb = hvlPredict(); if (pb) body.appendChild(pb); }
-        const key = [st.beamH, st.hmat, st.hgeom, st.hdiam, st.hdist, st.kvp, st.sn, st.cu, st.al, st.rev, st.qid].join('|');
-        if (key !== hkey) { hkey = key; hpts = [[0, 1]]; hstack = 0; }
-        if (!st.beamH) st.beamH = 'cur';
-        const beam = beamOf(st.beamH).beam, m = st.hmat, truth = hvl(beam, m), geom = st.hgeom === 'good' ? { diam: st.hdiam, dist: st.hdist } : { diam: st.hdiam, dist: st.hdist };
-        const sheets = m === 'aluminium' ? [0.1, 0.2, 0.5, 1] : [0.05, 0.1, 0.25, 0.5];
-        const addBtns = sheets.map((s, i) => h('button', { type: 'button', class: 'btn small', id: 'kv-add-' + i, text: '+ ' + s + ' mm', on: { click: () => { hstack = +(hstack + s).toFixed(4); hpts.push([hstack, measure(beam, m, hstack, geom, st.wseed)]); render(); } } }));
-        const est = hvlFromPoints(hpts), reads = hpts.map(p => [fmt.fix(p[0], 2), fmt.sig(p[1], 4), fmt.sig(100 * p[1], 3)]);
-        hvlMission(est, truth.hvl1, hpts.length);
-        const plain = hpts.map(p => [p[0], p[1]]);
-        const chartBox = h('div');
-        const ctl = h('div', { class: 'stack' }, beamPicker('beamH'),
-          h('div', { class: 'row' }, BL.field('Absorber', BL.seg('kv-hmat', [['aluminium', 'Aluminium'], ['copper', 'Copper']], m, v => { st.hmat = v; save(); render(); })),
-            BL.field('Geometry', BL.seg('kv-hgeom', [['good', 'Good: narrow beam, chamber far away'], ['poor', 'Poor: wide beam, chamber close']], st.hgeom, v => { st.hgeom = v; if (v === 'good') { st.hdiam = 2; st.hdist = 50; } else { st.hdiam = 12; st.hdist = 4; } save(); render(); }))),
-          h('div', { class: 'grid tight' }, numField('Beam diameter at the absorber', 'kv-hdiam', 'hdiam', 'cm', 0.5, 30, 0.5), numField('Absorber to chamber', 'kv-hdist', 'hdist', 'cm', 1, 100, 1)),
-          h('div', { class: 'row' }, addBtns, h('button', { type: 'button', class: 'btn small quiet', id: 'kv-hundo', text: 'Remove last', on: { click: () => { if (hpts.length > 1) { hpts.pop(); hstack = hpts[hpts.length - 1][0]; render(); } } } }),
-            h('button', { type: 'button', class: 'btn small quiet', id: 'kv-hreset', text: 'Start again', on: { click: () => { hpts = [[0, 1]]; hstack = 0; render(); } } })));
-        const gShare = hpts.length > 1 ? scatterGeometry(geom.diam, geom.dist) : 0;
-        const res = h('div', { class: 'stack' }, h('div', { class: 'readouts' }, BL.readout('Absorber in the beam', fmt.fix(hstack, 2), 'mm'), BL.readout('Your HVL', isFinite(est) ? fmt.fix(est, 3) : '–', 'mm ' + MATNAME[m]), BL.readout('True narrow-beam HVL', fmt.sig(truth.hvl1, 3), 'mm ' + MATNAME[m]),
-          BL.readout('Difference', isFinite(est) ? fmt.fix(100 * (est / truth.hvl1 - 1), 1) : '–', '%')),
-          isFinite(est) ? h('p', { class: 'prose', id: 'kv-hmsg', text: Math.abs(est / truth.hvl1 - 1) < 0.03 ? 'Within 3% of the narrow-beam value: the geometry is adequate for an HVL.' : (est > truth.hvl1 ? 'Too high: scattered photons from the absorber reach the chamber, so the beam looks harder than it is. Narrow the beam or move the chamber away from the absorber.' : 'Lower than the true value: the reading points are too coarse. Use smaller steps near the half-value reading.') }) : h('p', { class: 'muted', id: 'kv-hmsg', text: 'Add sheets until the reading falls below 50%; the HVL is then found by interpolating on the logarithm of the reading.' }),
-          table(['Absorber, mm', 'Reading (relative)', 'Reading, %'], reads));
-        body.appendChild(h('div', { class: 'stack' }, h('div', { class: 'split even' }, BL.card('Set up the measurement', [ctl, h('p', { class: 'kv-note', text: 'The chamber reads air kerma. A thin absorber also scatters photons toward the chamber; the scatter added here is the singly scattered share, using the Klein-Nishina cross-section and a Thomson-shaped angular spread (' + (gShare ? 'about ' + fmt.sig(100 * gShare, 2) + '% of the Compton interactions per unit thickness for this geometry' : 'no absorber yet') + '). Readings carry a repeatable noise of about 0.15%.' })]),
-          BL.card('Readings', res)), BL.card('Chamber reading against absorber', [chartBox])));
-        const tmax = Math.max(truth.hvl1 * 3, hstack * 1.1, 0.3);
-        mkChart(chartBox, { aspect: 0.36, maxH: 300 }).set({ x: { label: 'absorber, mm ' + MATNAME[m], unit: 'mm', min: 0, max: tmax }, y: { label: 'reading, relative to open beam', min: 0.05, max: 1.05, log: true },
-          series: [{ name: 'Your readings', color: '--s1', pts: plain, width: 2 }, { name: 'Narrow-beam truth', color: '--s3', dash: [5, 4], pts: transCurve(beam, m, tmax, 50) }], marks: [{ x: truth.hvl1, label: 'true HVL' }], label: 'Half-value layer measurement', legendAlways: true });
-      }
+      const SHEETS = { aluminium: [0.1, 0.2, 0.5, 1], copper: [0.05, 0.1, 0.25, 0.5] };
+      const hgeomNow = () => ({ diam: st.hdiam, dist: st.hdist });
+      const htl = {};
+      const hvlTopic = {
+        dock() {
+          return [U.group('The measurement', [beamPicker('beamH'),
+            synced(U.seg({ id: 'kv-hmat', label: 'Absorber', block: true, items: [['aluminium', 'Aluminium'], ['copper', 'Copper']], value: st.hmat, onChange: v => { st.hmat = v; save(); update(); } }), () => st.hmat),
+            synced(U.seg({ id: 'kv-hgeom', label: 'Geometry', block: true, hint: 'Good: a narrow beam, the chamber far away. Poor: a wide beam, the chamber close.', items: [['good', 'Good'], ['poor', 'Poor']], value: st.hgeom, onChange: v => { st.hgeom = v; if (v === 'good') { st.hdiam = 2; st.hdist = 50; } else { st.hdiam = 12; st.hdist = 4; } save(); update(); } }), () => st.hgeom),
+            nums([numField('Beam diameter at the absorber', 'kv-hdiam', 'hdiam', 'cm', 0.5, 30, 0.5), numField('Absorber to chamber', 'kv-hdist', 'hdist', 'cm', 1, 100, 1)])], { id: 'kv-g-hvl' }), builtBeam(false), ownGroup()];
+        },
+        // the sheets are laid in the beam from the toolbar, beside the picture they change
+        tools() {
+          const add = i => { const s = SHEETS[st.hmat][i], beam = beamOf(st.beamH).beam; hstack = +(hstack + s).toFixed(4); hpts.push([hstack, measure(beam, st.hmat, hstack, hgeomNow(), st.wseed)]); update(); };
+          const b = SHEETS[st.hmat].map((s, i) => U.button({ id: 'kv-add-' + i, label: '+ ' + s + ' mm', size: 'small', title: 'Add a sheet of this thickness', onClick: () => add(i) }));
+          dockSync.push(() => b.forEach((x, i) => x.setLabel('+ ' + SHEETS[st.hmat][i] + ' mm')));
+          return b.concat([U.button({ id: 'kv-hundo', label: 'Remove last', kind: 'quiet', size: 'small', onClick: () => { if (hpts.length > 1) { hpts.pop(); hstack = hpts[hpts.length - 1][0]; update(); } } }), U.button({ id: 'kv-hreset', label: 'Start again', kind: 'quiet', size: 'small', onClick: () => { hpts = [[0, 1]]; hstack = 0; update(); } })]);
+        },
+        update() {
+          if (!st.beamH) st.beamH = 'cur';
+          const key = [st.beamH, st.hmat, st.hgeom, st.hdiam, st.hdist, st.kvp, st.sn, st.cu, st.al, st.rev, st.qid].join('|');
+          if (key !== hkey) { hkey = key; hpts = [[0, 1]]; hstack = 0; }
+          const beam = beamOf(st.beamH).beam, m = st.hmat, truth = hvl(beam, m), geom = hgeomNow(), last = hpts[hpts.length - 1];
+          const est = hvlFromPoints(hpts), got = isFinite(est), reads = hpts.map(p => [fmt.fix(p[0], 2), fmt.sig(p[1], 4), num(100 * p[1])]);
+          hvlMission(est, truth.hvl1, hpts.length);
+          const gShare = hpts.length > 1 ? scatterGeometry(geom.diam, geom.dist) : 0;
+          if (!htl.own) { htl.own = T('kv-tile-yourhvl', 'Your HVL', '', x => fmt.fix(x, 3)); htl.diff = T('kv-tile-hdiff', 'Difference', '%', x => (x >= 0 ? '+' : '−') + fmt.fix(Math.abs(x), 1), { sub: 'from the true value' }); htl.truth = T('kv-tile-htrue', 'True narrow-beam HVL', '', num); htl.stack = T('kv-tile-hstack', 'Absorber in the beam', 'mm', x => fmt.fix(x, 2)); }
+          htl.own.update({ value: got ? est : null, unit: got ? 'mm ' + MATNAME[m] : '', sub: got ? 'from your readings' : 'needs a reading below 50%' });
+          htl.diff.update({ value: got ? 100 * (est / truth.hvl1 - 1) : null, unit: got ? '%' : '' }); htl.truth.update({ value: truth.hvl1, unit: 'mm ' + MATNAME[m], sub: kvOf(st.beamH) + ' kV beam, no scatter' }); htl.stack.update({ value: hstack, sub: 'reading ' + num(100 * last[1]) + '% of the open beam' });
+          // before the first sheet the prediction has the strip's place where there is room for it; from the first sheet on the read-outs stand there
+          if (hpts.length > 1) laid = true;
+          const tier = U.tier ? U.tier() : '';
+          if (!laid && hpred && hpred.el && tier && tier !== 'compact' && tier !== 'medium') wb.strip.clear(); else wb.strip.set([htl.own, htl.diff, htl.truth, htl.stack], { lead: htl.own });
+          const tmax = Math.max(truth.hvl1 * 3, hstack * 1.1, 0.3);
+          stageChart('hvl', 'Chamber reading against absorber', 'absorber').set({ x: { label: 'Absorber (mm ' + MATNAME[m] + ')', name: 'absorber', unit: 'mm', min: 0, max: tmax }, y: { label: 'Reading, relative to open beam', min: 0.05, max: 1.05, log: true },
+            series: [{ name: 'Your readings', color: '--s1', pts: hpts.map(p => [p[0], p[1]]), width: 2, markers: 'circle' }, { name: 'Narrow-beam truth', color: '--ss4', dash: [5, 4], pts: transCurve(beam, m, tmax, 50) }], marks: [{ x: truth.hvl1, label: 'true HVL' }], label: 'Half-value layer measurement', legendAlways: true });
+          status('kv-state', hpts.length > 1 ? 'Absorber ' + fmt.fix(hstack, 2) + ' mm: the chamber reads ' + num(100 * last[1]) + '% of the open beam.' : 'No absorber in the beam yet. Add sheets from the toolbar.');
+          wb.words(h('span', { id: 'kv-hmsg', text: got ? (Math.abs(est / truth.hvl1 - 1) < 0.03 ? 'Within 3% of the narrow-beam value: the geometry is adequate for an HVL.' : (est > truth.hvl1 ? 'Too high: scattered photons from the absorber reach the chamber, so the beam looks harder than it is. Narrow the beam or move the chamber away from the absorber.' : 'Lower than the true value: the reading points are too coarse. Use smaller steps near the half-value reading.')) : 'Add sheets until the reading falls below 50%; the HVL is then found by interpolating on the logarithm of the reading.' }));
+          body.appendChild(U.panel('Readings', table('kv-hreads', 'Chamber readings against absorber', ['Absorber, mm', 'Reading (relative)', 'Reading, %'], reads), { id: 'kv-p-reads' }));
+          body.appendChild(U.panel('What the chamber sees', note('The chamber reads air kerma. A thin absorber also scatters photons toward the chamber; the scatter added here is the singly scattered share, using the Klein-Nishina cross-section and a Thomson-shaped angular spread (' + (gShare ? 'about ' + fmt.sig(100 * gShare, 2) + '% of the Compton interactions per unit thickness for this geometry' : 'no absorber yet') + '). Readings carry a repeatable noise of about 0.15%.'), { id: 'kv-p-hnote' }));
+        } };
 
       // ===== 3. dose in water =====
       const MC = { res: [], runs: [], n: 0, N: 0, status: '' };
-      function pickToggle(id, label) {
-        const on = st.sel.includes(id);
-        return h('button', { type: 'button', class: 'btn small' + (on ? ' primary' : ' quiet'), id: 'kv-sel-' + id, 'aria-pressed': String(on), text: label, on: { click: () => { const s = new Set(st.sel); if (s.has(id)) s.delete(id); else if (s.size < 4) s.add(id); st.sel = Array.from(s); save(); render(); } } });
-      }
-      function doseTab() {
-        const ids = st.sel.length ? st.sel : ['k100'];
-        const ctl = h('div', { class: 'stack' }, BL.field('Qualities to compare (at most four)', h('div', { class: 'row' }, QUALS.map(q => pickToggle(q.id, q.short)).concat([pickToggle('cur', 'Beam page')]))),
-          h('div', { class: 'grid tight' }, numField('Applicator diameter', 'kv-mdiam', 'mdiam', 'cm', 1, 10, 0.5, () => { MC.res = []; render(); }), numField('Source to surface distance', 'kv-mssd', 'mssd', 'cm', 10, 50, 1, () => { MC.res = []; render(); })),
-          BL.field('Histories per quality', BL.seg('kv-mn', [[200000, '0.2 M'], [500000, '0.5 M'], [1000000, '1 M'], [2000000, '2 M']], st.mn, v => { st.mn = v; save(); render(); })),
-          h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', id: 'kv-run', text: 'Run the Monte Carlo', on: { click: () => startDose(ids) } }), h('button', { type: 'button', class: 'btn quiet', id: 'kv-stop', text: 'Stop', on: { click: () => { stopRun(); MC.status = 'Stopped.'; drawDose(); } } })));
-        const out = h('div', { class: 'stack', id: 'kv-doseout' });
-        body.appendChild(h('div', { class: 'stack' }, BL.card('Dose in water: the Monte Carlo engine', [ctl, h('p', { class: 'kv-note', text: 'A point source at the SSD irradiates a water phantom through a strip beam standing in for the applicator; the strip is about 0.44 times the applicator diameter so that it scatters like a circle. The engine samples coherent (Rayleigh) scattering with approximate angles (the default runs use a water table rebuilt without it; the coherent option keeps it), has no fluorescence, and is a 2D slice. Depth doses are given relative to the surface dose, which includes backscatter. Uncertainties are one standard error from the batches.' })]), out));
-        drawDose();
-      }
-      function startDose(ids) {
-        stopRun();
-        const diam = st.mdiam, ssd = st.mssd;
+      const doseIds = () => (st.sel.length ? st.sel : ['k100']);
+      const shortOf = id => (id === 'cur' ? 'Beam page' : QUALS.find(q => q.id === id).short);
+      const mcText = () => (MC.status || 'Not run yet.') + (MC.N && !/^Done/.test(MC.status) ? ' ' + fmt.count(MC.n) + ' of ' + fmt.count(MC.N) + ' histories.' : '');
+      const doseTopic = {
+        dock() {
+          const changed = () => { stopRun(); MC.res = []; MC.N = 0; MC.n = 0; MC.status = ''; update(); };
+          const sel = U.seg({ id: 'kv-sel', label: 'Qualities to compare', hint: 'At most four.', multi: true, items: QUALS.map(q => [q.id, q.short, q.name]).concat([['cur', 'Beam page', 'The beam built on the Beam page']]), value: st.sel, onChange: v => { if (v.length > 4) { sel.set(st.sel); BL.toast('At most four qualities at a time.'); return; } st.sel = v; save(); update(); } });
+          sel.classList.add('seg-thirds');
+          return [U.group('The runs', [synced(sel, () => st.sel), nums([numField('Applicator diameter', 'kv-mdiam', 'mdiam', 'cm', 1, 10, 0.5, changed), numField('Source to surface distance', 'kv-mssd', 'mssd', 'cm', 10, 50, 1, changed)]),
+            synced(U.seg({ id: 'kv-mn', label: 'Histories per quality', block: true, items: [[200000, '0.2 M'], [500000, '0.5 M'], [1000000, '1 M'], [2000000, '2 M']], value: st.mn, onChange: v => { st.mn = +v; save(); update(); } }), () => st.mn)], { id: 'kv-g-dose' }), builtBeam(false), ownGroup()];
+        },
+        tools() { return [runButton('kv-run', 'Run the Monte Carlo', startDose)]; },
+        update() { drawDose(); } };
+      function startDose(btn) {
+        const ids = doseIds(), diam = st.mdiam, ssd = st.mssd;
         MC.res = []; MC.runs = ids.map(id => { const bm = beamOf(id), kv = kvOf(id); return { id: id, kv: kv, job: mcJob({ spec: bm.beam, diam: diam, ssd: ssd, depth: kv > 120 ? 12 : 6 }), target: st.mn }; });
-        MC.diam = diam; MC.ssd = ssd; MC.N = st.mn * ids.length; MC.status = 'Running.';
+        MC.diam = diam; MC.ssd = ssd; MC.n = 0; MC.N = st.mn * ids.length; MC.status = 'Running.';
         let k = 0, tick = 0;
-        const step = () => {
-          if (!alive) return;
-          const t0 = performance.now();
-          while (k < MC.runs.length && performance.now() - t0 < 10) {
-            const r = MC.runs[k]; mcRun(r.job, 1000);
-            if (r.job.nb * r.job.bn >= r.target) k++;
-          }
-          MC.n = MC.runs.reduce((a, r) => a + r.job.nb * r.job.bn, 0);
-          if (k >= MC.runs.length) { raf = 0; MC.status = 'Done: ' + fmt.count(MC.n) + ' histories.'; MC.res = MC.runs.map(r => ({ id: r.id, kv: r.kv, res: mcResult(r.job) })); drawDose(); return; }
-          if (++tick % 25 === 0) { MC.res = MC.runs.map(r => ({ id: r.id, kv: r.kv, res: mcResult(r.job) })); }
-          drawDose(true);
-          raf = requestAnimationFrame(step);
-        };
-        raf = requestAnimationFrame(step);
+        const results = () => { MC.res = MC.runs.map(r => ({ id: r.id, kv: r.kv, res: mcResult(r.job) })); };
+        keepFocus(drawDose);
+        startRun({ btn: btn, name: 'Depth-dose run', label: 'Run the Monte Carlo', mark: () => { MC.status = 'Stopped.'; results(); }, redraw: () => keepFocus(drawDose),
+          slice() { const r = MC.runs[k]; mcRun(r.job, 1000); if (r.job.nb * r.job.bn >= r.target) k++; MC.n = MC.runs.reduce((a, x) => a + x.job.nb * x.job.bn, 0); return k >= MC.runs.length ? 1 : Math.min(0.999, MC.n / MC.N); },
+          tick(quiet) { status('kv-progtxt', mcText()); if (++tick % 25 === 0 && !quiet) { results(); if (MC.res.length && MC.res[0].res.z.length) updateDoseChart(); } },
+          end() { MC.status = 'Done: ' + fmt.count(MC.n) + ' histories.'; results(); keepFocus(drawDose); } });
       }
-      let doseChart = null;
-      function drawDose(light) {
-        const out = BL.$('kv-doseout'); if (!out) return;
-        const prog = MC.N ? Math.min(1, MC.n / MC.N) : 0;
-        if (light && doseChart && BL.$('kv-prog')) { BL.$('kv-prog').firstChild.style.width = (100 * prog) + '%'; BL.$('kv-progtxt').textContent = MC.status + ' ' + fmt.count(MC.n) + ' of ' + fmt.count(MC.N) + ' histories.'; if (MC.res.length && MC.res[0].res.z.length) updateDoseChart(); return; }
-        BL.clear(out);
-        if (doseChart) { const i = charts.indexOf(doseChart); if (i >= 0) charts.splice(i, 1); doseChart.destroy(); doseChart = null; }
-        out.appendChild(h('div', { class: 'stack' }, h('div', { class: 'bar', id: 'kv-prog' }, h('i', { style: 'width:' + (100 * prog) + '%' })), h('p', { class: 'kv-note', id: 'kv-progtxt', text: (MC.status || 'Not run yet.') + (MC.N ? ' ' + fmt.count(MC.n) + ' of ' + fmt.count(MC.N) + ' histories.' : '') })));
-        const box = h('div'); out.appendChild(BL.card('Percentage depth dose, ' + (MC.diam || st.mdiam) + ' cm applicator, SSD ' + (MC.ssd || st.mssd) + ' cm', [box]));
-        doseChart = mkChart(box, { aspect: 0.42, maxH: 340 });
+      function drawDose() {
+        const ids = doseIds(), done = MC.res.filter(r => isFinite(r.res.bsf)), diam = MC.diam, comparable = MC.ssd === 15;
+        BL.clear(body);
+        status('kv-progtxt', mcText());
         updateDoseChart();
-        const done = MC.res.filter(r => isFinite(r.res.bsf));
-        if (!done.length) return;
-        // depth-dose table against the published columns (SSD 15 cm only)
-        const diam = MC.diam, comparable = MC.ssd === 15;
-        const rows = [];
-        for (const r of done) {
-          const q = r.id === 'cur' ? null : QUALS.find(x => x.id === r.id), nm = r.id === 'cur' ? 'Beam page' : q.short;
-          for (const z of PUB.depths) {
-            const p = pddAt(r.res, z); if (!isFinite(p.v)) continue;
-            const pub = q && q.pub && comparable ? pubPDD(q.pub, z, diam) : NaN;
-            rows.push([nm, fmt.fix(z, 1), fmt.sig(p.v, 3) + ' ± ' + fmt.sig(p.u, 2), isFinite(pub) ? fmt.sig(pub, 3) : 'not read', isFinite(pub) ? (p.v - pub >= 0 ? '+' : '') + fmt.fix(p.v - pub, 1) : '–']);
+        wb.strip.set(done.length ? done.map(r => { const p = pddAt(r.res, 2); return T('kv-tile-bw-' + r.id, 'Backscatter factor, ' + shortOf(r.id), '', x => fmt.fix(x, 3), { value: r.res.bsf, sub: '± ' + fmt.fix(r.res.bsfErr, 3) + (isFinite(p.v) ? '; dose at 2 cm ' + num(p.v) + '% of surface' : '') }); })
+          : ids.map(id => { const b = beamOf(id).beam; return T('kv-tile-first-' + id, 'First HVL, ' + shortOf(id), 'mm Al', num, { value: hvl(b, 'aluminium').hvl1, sub: 'mean energy ' + num(meanEnergy(b)) + ' keV' }); }), { lead: 0 });
+        const out = h('div', { class: 'wb-slot', id: 'kv-doseout' }); body.appendChild(out);
+        if (done.length) {
+          // depth-dose table against the published columns (SSD 15 cm only)
+          const rows = [];
+          for (const r of done) {
+            const q = r.id === 'cur' ? null : QUALS.find(x => x.id === r.id);
+            for (const z of PUB.depths) {
+              const p = pddAt(r.res, z); if (!isFinite(p.v)) continue;
+              const pub = q && q.pub && comparable ? pubPDD(q.pub, z, diam) : NaN;
+              rows.push([shortOf(r.id), fmt.fix(z, 1), num(p.v) + ' ± ' + fmt.sig(p.u, 2), isFinite(pub) ? num(pub) : 'not read', isFinite(pub) ? (p.v - pub >= 0 ? '+' : '') + fmt.fix(p.v - pub, 1) : '–']);
+            }
           }
+          out.appendChild(U.panel('Depth dose against published values', [table('kv-pddtable', 'Depth dose, Monte Carlo and published', ['Quality', 'Depth, cm', 'Monte Carlo, %', 'Published, %', 'Difference, points'], rows),
+            fold('Where the published values come from, and why they differ', 'Published: ' + PUB.cite + ' (Table 7, a commissioned 50 to 100 kV skin unit, SSD 15 cm; columns between the tabulated applicator diameters are interpolated here). The qualities are matched to the vendor half-value layers, but the unit\'s filtration is not stated, so the spectrum shape differs. The engine is a 2D slice with a strip standing in for the circular applicator. In these runs the Monte Carlo depth dose is typically higher than the published one, by several points at 50 kV and fewer at 100 kV. Part of that is the model: the photon tables start at 10 keV, so the soft tail that a real 50 kV beam has below 10 keV (which is absorbed in the first fraction of a millimetre and makes the surface dose higher) is missing. Nothing has been tuned to close the gap. It is also a lesson: a half-value layer does not fix a depth dose.', 'kv-pddnote')], { id: 'kv-p-pdd' }));
+          const brow = done.map(r => {
+            const q = r.id === 'cur' ? null : QUALS.find(x => x.id === r.id), pb = q && q.pub ? PUB.bw[q.pub] : null, bm = beamOf(r.id).beam, hcu = hvl(bm, 'copper').hvl1;
+            const t1 = tg61Bw(hcu, diam, 10), t2 = tg61Bw(hcu, diam, 100);
+            return [shortOf(r.id), fmt.fix(r.res.bsf, 3) + ' ± ' + fmt.fix(r.res.bsfErr, 3),
+              pb && comparable && Math.abs(diam - 5) < 0.01 ? fmt.fix(pb[0], 3) + ' to ' + fmt.fix(pb[1], 3) : (pb ? 'for 5 cm only' : 'not read'),
+              isFinite(t1) ? fmt.fix(Math.min(t1, t2), 3) + ' to ' + fmt.fix(Math.max(t1, t2), 3) : 'outside', num(hcu)];
+          });
+          out.appendChild(U.panel('Backscatter factor', [table('kv-bwtable', 'Backscatter factor, Monte Carlo and published', ['Quality', 'Monte Carlo', 'Sheu 2015', 'Table IVb', 'HVL, mm Cu'], brow),
+            note('Monte Carlo: B_w, the surface dose over the free-in-air collision kerma. Sheu 2015: TG-61 by HVL, 5 cm applicator, SSD 15 cm. Table IVb: the subset of the TG-61 table read, SSD 10 to 100 cm; “outside” is outside it. HVL: the first one, in copper.'),
+            fold('How B_w is found, and its sources', 'B_w is the surface dose in the phantom divided by the water collision kerma in free air at the same point; the Monte Carlo value is fitted over the first 1.5 cm. Sources: ' + PUB.cite + ' (Table 4); ' + PUB.tg61.cite + ' The table subset read covers HVLs of 0.1 to 5 mm Cu and field diameters of 1 to 20 cm at SSDs of 10 and 100 cm, so the 50 to 100 kV qualities lie outside it; the range shown is its SSD 10 and SSD 100 cm values at this HVL and diameter. Backscatter grows with field size and falls as the beam hardens beyond about 1 mm Cu.', 'kv-bwnote')], { id: 'kv-p-bw' }));
         }
-        out.appendChild(BL.card('Depth dose against published values', [table(['Quality', 'Depth, cm', 'Monte Carlo, %', 'Published, %', 'Difference, points'], rows),
-          h('p', { class: 'kv-note', id: 'kv-pddnote', text: 'Published: ' + PUB.cite + ' (Table 7, a commissioned 50 to 100 kV skin unit, SSD 15 cm; columns between the tabulated applicator diameters are interpolated here). The qualities are matched to the vendor half-value layers, but the unit\'s filtration is not stated, so the spectrum shape differs. The engine is a 2D slice with a strip standing in for the circular applicator. In these runs the Monte Carlo depth dose is typically higher than the published one, by several points at 50 kV and fewer at 100 kV. Part of that is the model: the photon tables start at 10 keV, so the soft tail that a real 50 kV beam has below 10 keV (which is absorbed in the first fraction of a millimetre and makes the surface dose higher) is missing. Nothing has been tuned to close the gap. It is also a lesson: a half-value layer does not fix a depth dose.' })]));
-        const brow = done.map(r => {
-          const q = r.id === 'cur' ? null : QUALS.find(x => x.id === r.id), pb = q && q.pub ? PUB.bw[q.pub] : null, bm = beamOf(r.id).beam, hcu = hvl(bm, 'copper').hvl1;
-          const t1 = tg61Bw(hcu, diam, 10), t2 = tg61Bw(hcu, diam, 100);
-          return [r.id === 'cur' ? 'Beam page' : q.short, fmt.fix(r.res.bsf, 3) + ' ± ' + fmt.fix(r.res.bsfErr, 3),
-            pb && comparable && Math.abs(diam - 5) < 0.01 ? fmt.fix(pb[0], 3) + ' to ' + fmt.fix(pb[1], 3) : (pb ? 'for 5 cm only' : 'not read'),
-            isFinite(t1) ? fmt.fix(Math.min(t1, t2), 3) + ' to ' + fmt.fix(Math.max(t1, t2), 3) + ' (HVL ' + fmt.sig(hcu, 2) + ' mm Cu)' : 'outside the table read'];
-        });
-        out.appendChild(BL.card('Backscatter factor', [table(['Quality', 'Monte Carlo B_w (surface dose / free-in-air collision kerma)', 'Sheu 2015 (TG-61 by HVL), 5 cm, SSD 15 cm', 'TG-61 Table IVb subset, SSD 10 to 100 cm'], brow),
-          h('p', { class: 'kv-note', id: 'kv-bwnote', text: 'B_w is the surface dose in the phantom divided by the water collision kerma in free air at the same point; the Monte Carlo value is fitted over the first 1.5 cm. Sources: ' + PUB.cite + ' (Table 4); ' + PUB.tg61.cite + ' The table subset read covers HVLs of 0.1 to 5 mm Cu and field diameters of 1 to 20 cm at SSDs of 10 and 100 cm, so the 50 to 100 kV qualities lie outside it; the range shown is its SSD 10 and SSD 100 cm values at this HVL and diameter. Backscatter grows with field size and falls as the beam hardens beyond about 1 mm Cu.' })]));
+        body.appendChild(U.panel('Dose in water: the Monte Carlo engine', note('A point source at the SSD irradiates a water phantom through a strip beam standing in for the applicator; the strip is about 0.44 times the applicator diameter so that it scatters like a circle. The engine samples coherent (Rayleigh) scattering with approximate angles (the default runs use a water table rebuilt without it; the coherent option keeps it), has no fluorescence, and is a 2D slice. Depth doses are given relative to the surface dose, which includes backscatter. Uncertainties are one standard error from the batches.'), { id: 'kv-p-engine' }));
       }
       function updateDoseChart() {
-        if (!doseChart) return;
-        const series = [];
-        const cols = ['--s1', '--s2', '--s3', '--s4'];
-        (MC.res.length ? MC.res : []).forEach((r, i) => { if (!r.res.z.length) return; const pts = []; for (let k = 0; k < r.res.z.length; k++) if (r.res.z[k] <= (r.kv > 120 ? 8 : 5)) pts.push([r.res.z[k], r.res.pdd[k]]); series.push({ name: nameOf(r.id).split(',')[0], color: cols[i % 4], pts: pts }); });
-        doseChart.set({ x: { label: 'depth in water, cm', unit: 'cm', min: 0 }, y: { label: '% of surface dose', unit: '%', min: 0, max: 100 }, series: series, label: 'Percentage depth dose', empty: 'Run the Monte Carlo to see depth doses.', legendAlways: true });
+        const c = stageChart('dose', 'Percentage depth dose', 'depth'), series = [], cols = ['--s1', '--ss4', '--s3', '--s2'];
+        const el = BL.$('kv-pane-dose-title'); if (el) el.textContent = 'Percentage depth dose, ' + (MC.N ? MC.diam : st.mdiam) + ' cm applicator, SSD ' + (MC.N ? MC.ssd : st.mssd) + ' cm';
+        MC.res.forEach((r, i) => { if (!r.res.z.length) return; const pts = []; for (let k = 0; k < r.res.z.length; k++) if (r.res.z[k] <= (r.kv > 120 ? 8 : 5)) pts.push([r.res.z[k], r.res.pdd[k]]); series.push({ name: nameOf(r.id).split(',')[0], color: cols[i % 4], pts: pts }); });
+        c.set({ x: { label: 'Depth in water (cm)', name: 'depth', unit: 'cm', min: 0 }, y: { label: 'Dose, % of surface dose', unit: '%', min: 0, max: 100 }, series: series, label: 'Percentage depth dose', empty: 'Run the Monte Carlo to see depth doses.', legendAlways: true });
       }
 
       // ===== 4. tissue and shielding =====
-      let shield = null;
-      function tissueTab() {
-        const id = st.tq, bm = beamOf(id).beam, wat = mat('water'), bone = mat('bone'), mus = mat('muscle');
-        const E = [], rb = [], rm = [];
-        for (let e = 10; e <= 300; e += 2) { E.push(e); rb.push([e, bone.en(e) / wat.en(e)]); rm.push([e, mus.en(e) / wat.en(e)]); }
-        let pk = rb[0]; for (const p of rb) if (p[1] > pk[1]) pk = p;
-        const bBox = h('div'), pBox = h('div'), tBox = h('div');
-        const ratioBeam = enRatio(bm, 'bone', 'water'), ratioMus = enRatio(bm, 'muscle', 'water');
-        const t = st.pbmm, T = transmission(bm, 'lead', t), t5 = thicknessFor(bm, 'lead', 0.05), t1 = thicknessFor(bm, 'lead', 0.01);
-        const gapCard = (() => {
-          const f = standOff(st.nom, st.gap);
-          return BL.card('Stand-off and stand-in', [h('div', { class: 'grid tight' }, numField('Nominal source to surface distance', 'kv-nom', 'nom', 'cm', 5, 60, 1), numField('Surface beyond nominal (negative: nearer)', 'kv-gap', 'gap', 'cm', -3, 20, 0.5)),
-            h('div', { class: 'readouts' }, BL.readout('Distance to the surface', fmt.fix(st.nom + st.gap, 1), 'cm'), BL.readout('Inverse-square factor', fmt.fix(f, 4), ''), BL.readout('Dose-rate change', (f >= 1 ? '+' : '') + fmt.fix(100 * (f - 1), 1), '%'),
-              BL.readout('Extra air kerma loss in the gap (this beam)', fmt.fix(100 * (1 - transmission(bm, 'air', Math.abs(st.gap) * 10)), 2), '%')),
-            h('p', { class: 'kv-note', text: 'The dose rate follows the inverse square of the distance from the focal spot. A bulge such as a nose that stands in toward the tube raises the dose rate (stand-in, negative gap); a surface that falls away, or an applicator that does not touch the skin, lowers it (stand-off). The depth dose also changes slightly with distance, which this simple factor ignores. The loss in the air gap is small at these energies.' })]);
-        })();
-        body.appendChild(h('div', { class: 'stack' }, beamPicker('tq'), beamHead(id),
-          BL.card('Bone and muscle against water', [bBox, h('div', { class: 'readouts' }, BL.readout('Peak of bone / water', fmt.fix(pk[1], 2), 'at ' + pk[0] + ' keV'), BL.readout('Bone / water for this beam', fmt.fix(ratioBeam, 3), ''), BL.readout('Muscle / water for this beam', fmt.fix(ratioMus, 3), '')),
-            h('p', { class: 'kv-note', text: 'The ratio of mass energy-absorption coefficients is the dose to the tissue per unit photon fluence relative to water. Photoelectric absorption goes as about Z cubed over E cubed, so the calcium in bone absorbs far more than water at low energy: bone receives several times the dose of the neighbouring soft tissue below about 100 keV, and the ratio falls towards 1 (Compton interactions depend on electrons per gram, which are almost the same) above about 200 keV. Muscle stays within a few per cent of water. Bone is the engine\'s cortical bone (NIST tables); muscle is NIST skeletal muscle (ICRU 44). The ratio of the dose at a bone surface also depends on electron range: bone more than a few tenths of a millimetre thick behind a soft-tissue interface is within the electron equilibrium that this page assumes.' })]),
-          BL.card('Lead: transmission, eye shields and cut-outs', [h('div', { class: 'grid tight' }, numField('Lead thickness', 'kv-pb', 'pbmm', 'mm', 0.05, 5, 0.05)),
-            h('div', { class: 'readouts' }, BL.readout('Air-kerma transmission', fmt.sig(100 * T, 3), '%'), BL.readout('Lead for 5% transmission', fmt.sig(t5, 2), 'mm'), BL.readout('Lead for 1% transmission', fmt.sig(t1, 2), 'mm')), pBox,
-            h('p', { class: 'kv-note', text: 'Narrow-beam, primary photons only. Lead has its K edge at 88 keV: a beam with plenty of photons just above it is attenuated much more than one just below it, so the transmission curve is not a straight line. The wedge between the curves for different qualities shows why a thickness chosen for 100 kV can be too thin at 250 kV.' })]),
-          BL.card('Dose at the edge of a lead shield (Monte Carlo)', [h('div', { class: 'grid tight' }, numField('Applicator diameter', 'kv-sdiam', 'sdiam', 'cm', 1, 8, 0.5), numField('Source to surface distance', 'kv-sssd', 'sssd', 'cm', 10, 50, 1)),
-            h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', id: 'kv-shield-run', text: 'Run the edge profile', on: { click: () => startShield(bm) } })),
-            h('div', { id: 'kv-shieldout', class: 'stack' }),
-            h('p', { class: 'kv-note', text: 'A lead sheet of the thickness above covers the upper half of the beam, sitting on water. The chart shows the dose averaged over 1 to 6 mm below the sheet, relative to the same position with no lead. Under the lead the dose falls to the transmitted primary plus scatter from the open half, which dominates for a thick sheet; beside the edge on the open side it is lower than in the open field, because the lead no longer returns scatter from the covered side (the loss of backscatter and side scatter at the edge). In this engine electrons stop where they are made, so the extra dose a patient receives from electrons that leave the lead (photoelectrons from the lead surface, which can add substantially to the dose within a fraction of a millimetre of the interface) is not simulated. In practice a lead shield on the surface is coated or backed with a lower-atomic-number layer (wax, plastic or aluminium) that absorbs those electrons and the lead K x-rays on the skin side. This estimate is for a thin sheet at the skin surface, not a shield inside the eyelid.' })]),
-          gapCard));
-        mkChart(bBox, { aspect: 0.4, maxH: 300 }).set({ x: { label: 'photon energy, keV', unit: 'keV', min: 10, max: 300 }, y: { label: 'mass energy-absorption ratio to water', min: 0.5 },
-          series: [{ name: 'Bone / water', color: '--s1', pts: rb }, { name: 'Muscle / water', color: '--s2', pts: rm }], marks: [{ x: pk[0], label: 'peak' }], label: 'Bone and muscle to water energy-absorption ratios', legendAlways: true });
-        const cs = [['cur', '--s1'], ['k50', '--s2'], ['k100', '--s3'], ['k250', '--s4']].filter((c, i, a) => a.findIndex(d => d[0] === c[0]) === i);
-        mkChart(pBox, { aspect: 0.4, maxH: 300 }).set({ x: { label: 'lead, mm', unit: 'mm', min: 0, max: 3 }, y: { label: 'air-kerma transmission', min: 1e-4, max: 1, log: true },
-          series: cs.map(c => ({ name: c[0] === 'cur' ? 'Selected beam' : QUALS.find(q => q.id === c[0]).short, color: c[1], pts: transCurve(c[0] === 'cur' ? bm : qBeam(c[0]).beam, 'lead', 3, 40) })), label: 'Lead transmission', legendAlways: true });
-        drawShield();
+      let shield = null, shieldBtn = null;
+      const EDGE_TITLE = 'Dose across the edge of a lead shield';
+      const tissueTopic = {
+        dock() {
+          return [U.group('Beam and lead', [beamPicker('tq'), nums([numField('Lead thickness', 'kv-pb', 'pbmm', 'mm', 0.05, 5, 0.05)])], { id: 'kv-g-tissue' }),
+            U.group('Edge of a lead shield', nums([numField('Applicator diameter', 'kv-sdiam', 'sdiam', 'cm', 1, 8, 0.5), numField('Source to surface distance', 'kv-sssd', 'sssd', 'cm', 10, 50, 1)]), { id: 'kv-g-edge' }), builtBeam(false), ownGroup()];
+        },
+        tools() {
+          shieldBtn = runButton('kv-shield-run', 'Run the edge profile', b => { if (st.tview !== 'edge') { st.tview = 'edge'; save(); update(); } startShield(b, beamOf(st.tq).beam); });
+          const view = U.seg({ id: 'kv-tview', ariaLabel: 'Picture shown', size: 'small', items: [['bone', 'Tissue', 'Bone and muscle'], ['lead', 'Lead', 'Transmission through lead'], ['edge', 'Edge', 'Edge of a lead shield']], value: st.tview, onChange: v => { st.tview = v; save(); linkNow(); update(); } });
+          return [shieldBtn, synced(view, () => st.tview)];
+        },
+        update() {
+          const bm = beamOf(st.tq).beam, wat = mat('water'), bone = mat('bone'), mus = mat('muscle'), view = st.tview;
+          shieldBtn.hidden = view === 'bone';
+          const who = st.tq === 'cur' ? 'the beam built on the Beam page, ' + st.kvp + ' kV, ' + describeFilt() : nameOf(st.tq);
+          const firstHvl = () => beamTiles({ beam: bm }, kvOf(st.tq), beamParams(st.tq))[0];
+          if (view === 'edge') drawShield();
+          else if (view === 'lead') {
+            const Tr = transmission(bm, 'lead', st.pbmm), t5 = thicknessFor(bm, 'lead', 0.05), t1 = thicknessFor(bm, 'lead', 0.01);
+            const cs = [['cur', '--s1'], ['k50', '--ss4'], ['k100', '--s3'], ['k250', '--s2']];
+            stageChart('lead', 'Air-kerma transmission through lead', 'lead').set({ x: { label: 'Lead (mm)', name: 'lead', unit: 'mm', min: 0, max: 3 }, y: { label: 'Air-kerma transmission', min: 1e-4, max: 1, log: true }, marks: st.pbmm <= 3 ? [{ x: st.pbmm, label: 'your sheet' }] : [],
+              series: cs.map(q => ({ name: q[0] === 'cur' ? 'Selected beam' : shortOf(q[0]), color: q[1], pts: transCurve(q[0] === 'cur' ? bm : qBeam(q[0]).beam, 'lead', 3, 40) })), label: 'Lead transmission', legendAlways: true });
+            wb.strip.set([T('kv-tile-pbt', 'Air-kerma transmission', '%', num, { value: 100 * Tr, sub: 'through ' + fmt.fix(st.pbmm, 2) + ' mm of lead' }), T('kv-tile-pb5', 'Lead for 5% transmission', 'mm', x => fmt.sig(x, 2), { value: t5, sub: 'narrow beam' }), T('kv-tile-pb1', 'Lead for 1% transmission', 'mm', x => fmt.sig(x, 2), { value: t1, sub: 'narrow beam' }), firstHvl()], { lead: 0 });
+            status('kv-state', 'Beam: ' + who + '.');
+          } else {
+            const rb = [], rm = [];
+            for (let e = 10; e <= 300; e += 2) { rb.push([e, bone.en(e) / wat.en(e)]); rm.push([e, mus.en(e) / wat.en(e)]); }
+            let pk = rb[0]; for (const p of rb) if (p[1] > pk[1]) pk = p;
+            stageChart('bone', 'Bone and muscle against water', 'energy').set({ x: { label: 'Photon energy (keV)', name: 'energy', unit: 'keV', min: 10, max: 300 }, y: { label: 'Mass energy-absorption ratio to water', min: 0.5 },
+              series: [{ name: 'Bone / water', color: '--s1', pts: rb }, { name: 'Muscle / water', color: '--ss4', pts: rm }], marks: [{ x: pk[0], label: 'peak' }], label: 'Bone and muscle to water energy-absorption ratios', legendAlways: true });
+            wb.strip.set([T('kv-tile-bonepeak', 'Peak of bone / water', 'at ' + pk[0] + ' keV', x => fmt.fix(x, 2), { value: pk[1], sub: 'ratio of energy absorbed per gram' }), T('kv-tile-bonebeam', 'Bone / water for this beam', '', x => fmt.fix(x, 3), { value: enRatio(bm, 'bone', 'water'), sub: 'over its spectrum' }), T('kv-tile-musbeam', 'Muscle / water for this beam', '', x => fmt.fix(x, 3), { value: enRatio(bm, 'muscle', 'water'), sub: 'over its spectrum' }), firstHvl()], { lead: 0 });
+            status('kv-state', 'Beam: ' + who + '.');
+          }
+          const parts = {
+            bone: U.panel('Why bone takes more dose', note('The ratio of mass energy-absorption coefficients is the dose to the tissue per unit photon fluence relative to water. Photoelectric absorption goes as about Z cubed over E cubed, so the calcium in bone absorbs far more than water at low energy: bone receives several times the dose of the neighbouring soft tissue below about 100 keV, and the ratio falls towards 1 (Compton interactions depend on electrons per gram, which are almost the same) above about 200 keV. Muscle stays within a few per cent of water. Bone is the engine\'s cortical bone (NIST tables); muscle is NIST skeletal muscle (ICRU 44). The ratio of the dose at a bone surface also depends on electron range: bone more than a few tenths of a millimetre thick behind a soft-tissue interface is within the electron equilibrium that this page assumes.'), { id: 'kv-p-bone' }),
+            lead: U.panel('Lead: transmission, eye shields and cut-outs', note('Narrow-beam, primary photons only. Lead has its K edge at 88 keV: a beam with plenty of photons just above it is attenuated much more than one just below it, so the transmission curve is not a straight line. The wedge between the curves for different qualities shows why a thickness chosen for 100 kV can be too thin at 250 kV.'), { id: 'kv-p-lead' }),
+            edge: U.panel('The edge of a lead shield (Monte Carlo)', note('A lead sheet of the thickness above covers the upper half of the beam, sitting on water. The chart shows the dose averaged over 1 to 6 mm below the sheet, relative to the same position with no lead. Under the lead the dose falls to the transmitted primary plus scatter from the open half, which dominates for a thick sheet; beside the edge on the open side it is lower than in the open field, because the lead no longer returns scatter from the covered side (the loss of backscatter and side scatter at the edge). In this engine electrons stop where they are made, so the extra dose a patient receives from electrons that leave the lead (photoelectrons from the lead surface, which can add substantially to the dose within a fraction of a millimetre of the interface) is not simulated. In practice a lead shield on the surface is coated or backed with a lower-atomic-number layer (wax, plastic or aluminium) that absorbs those electrons and the lead K x-rays on the skin side. This estimate is for a thin sheet at the skin surface, not a shield inside the eyelid.'), { id: 'kv-p-edge' }) };
+          body.appendChild(parts[view]); body.appendChild(standOffPanel(bm)); for (const k of ['bone', 'lead', 'edge']) if (k !== view) body.appendChild(parts[k]);
+        } };
+      // a small calculation with its own two numbers: the numbers it gives stand beside them
+      function standOffPanel(bm) {
+        const out = h('div'), draw = () => { const f = standOff(st.nom, st.gap); BL.clear(out); out.appendChild(U.tiles([T('kv-tile-dist', 'Distance to the surface', 'cm', x => fmt.fix(x, 1), { value: st.nom + st.gap, sub: 'nominal plus the gap' }), T('kv-tile-inv', 'Inverse-square factor', '', x => fmt.fix(x, 4), { value: f, sub: 'relative to nominal' }), T('kv-tile-rate', 'Dose-rate change', '%', x => (x >= 0 ? '+' : '−') + fmt.fix(Math.abs(x), 1), { value: 100 * (f - 1), sub: 'from distance alone' }), T('kv-tile-gaploss', 'Extra air kerma loss in the gap', '%', x => fmt.fix(x, 2), { value: 100 * (1 - transmission(bm, 'air', Math.abs(st.gap) * 10)), sub: 'this beam' })], { dense: true })); };
+        const own = (label, id, key, lo, hi, step) => U.number({ id: id, label: label, unit: 'cm', value: st[key], min: lo, max: hi, step: step, onChange: v => { st[key] = clamp(v, lo, hi); save(); draw(); } });
+        draw();
+        return U.panel('Stand-off and stand-in', [h('div', { class: 'grid tight' }, own('Nominal source to surface distance', 'kv-nom', 'nom', 5, 60, 1), own('Surface beyond nominal (negative: nearer)', 'kv-gap', 'gap', -3, 20, 0.5)), out,
+          note('The dose rate follows the inverse square of the distance from the focal spot. A bulge such as a nose that stands in toward the tube raises the dose rate (stand-in, negative gap); a surface that falls away, or an applicator that does not touch the skin, lowers it (stand-off). The depth dose also changes slightly with distance, which this simple factor ignores. The loss in the air gap is small at these energies.')], { id: 'kv-p-gap' });
       }
-      let shChart = null;
-      function startShield(bm) {
-        stopRun();
+      // the set-up a run was made with: the curve and its numbers stay until the next run, so the status line says when they are of another set-up
+      const shieldKey = () => JSON.stringify([st.pbmm, st.sdiam, st.sssd, st.tq, st.tq === 'cur' ? cur() : 0]);
+      function shieldText() {
+        if (!shield) return 'Not run yet. A lead sheet covers half of the beam, sitting on water.';
+        const lead = fmt.sig(shield.mm, 3) + ' mm of lead.', other = !/^Running/.test(shield.status) && shield.key !== shieldKey() ? ' The set-up has changed: run again.' : '';
+        return (/^Done/.test(shield.status) ? shield.status + ', ' : shield.status + ' ' + fmt.count(shield.jl.nb * shield.jl.bn) + ' of ' + fmt.count(shield.N) + ' histories, ') + lead + other;
+      }
+      function startShield(btn, bm) {
         const o = { spec: bm, diam: st.sdiam, ssd: st.sssd, tmm: st.pbmm, depth: 1.5, win: [0.1, 0.6] };
         const jl = shieldJob(o, true), jo = shieldJob(o, false), N = 300000;
-        shield = { jl: jl, jo: jo, N: N, res: null, status: 'Running.' };
-        let tick = 0;
-        const step = () => {
-          if (!alive) return;
-          const t0 = performance.now();
-          while (performance.now() - t0 < 10 && jl.nb * jl.bn < N) { shieldRun(jl, 1000); shieldRun(jo, 1000); }
-          const done = jl.nb * jl.bn >= N;
-          if (done || ++tick % 20 === 0) shield.res = shieldResult(jl, jo, 2.5);
-          if (done) { shield.status = 'Done: ' + fmt.count(N) + ' histories in each run.'; raf = 0; drawShield(); return; }
-          drawShield(true);
-          raf = requestAnimationFrame(step);
-        };
-        raf = requestAnimationFrame(step);
+        shield = { jl: jl, jo: jo, N: N, res: null, status: 'Running.', mm: st.pbmm, key: shieldKey(), prim: 100 * transmission(bm, 'lead', st.pbmm) };
+        let tick = 0; drawShield();
+        startRun({ btn: btn, name: 'Shield-edge run', label: 'Run the edge profile', mark: () => { shield.status = 'Stopped.'; if (jl.nb) shield.res = shieldResult(jl, jo, 2.5); }, redraw: drawShield,
+          slice() { shieldRun(jl, 1000); shieldRun(jo, 1000); return jl.nb * jl.bn / N; },
+          tick(quiet) { status('kv-sprog', shieldText()); if (++tick % 20 === 0 && !quiet) { shield.res = shieldResult(jl, jo, 2.5); if (shield.res.x.length) pic.set(shieldSpec()); } },
+          end() { shield.res = shieldResult(jl, jo, 2.5); shield.status = 'Done: ' + fmt.count(N) + ' histories in each run'; drawShield(); } });
       }
-      function drawShield(light) {
-        const out = BL.$('kv-shieldout'); if (!out || !shield) return;
-        if (light && shChart && BL.$('kv-sprog')) { BL.$('kv-sprog').textContent = shield.status + ' ' + fmt.count(shield.jl.nb * shield.jl.bn) + ' of ' + fmt.count(shield.N) + ' histories.'; if (shield.res && shield.res.x.length) shChart.set(shieldSpec()); return; }
-        BL.clear(out);
-        if (shChart) { const i = charts.indexOf(shChart); if (i >= 0) charts.splice(i, 1); shChart.destroy(); shChart = null; }
-        const box = h('div'); out.appendChild(h('p', { class: 'kv-note', id: 'kv-sprog', text: shield.status + ' ' + fmt.count(shield.jl.nb * shield.jl.bn) + ' of ' + fmt.count(shield.N) + ' histories.' })); out.appendChild(box);
-        shChart = mkChart(box, { aspect: 0.4, maxH: 300 }); shChart.set(shieldSpec());
-        const R = shield.res;
-        if (R && R.x.length) {
-          const half = 0.5 * shield.jl.wid, pts = R.x.map((x, i) => [x, R.r[i], R.u[i]]), under = pts.filter(p => p[0] > 0.3 && p[0] < half - 0.2), open = pts.filter(p => p[0] < -0.1 && p[0] > -0.4);
-          const avg = a => a.reduce((s, p) => s + p[1], 0) / Math.max(1, a.length);
-          out.appendChild(h('div', { class: 'readouts' }, BL.readout('Under the lead, 3 mm in from the edge to the beam edge', fmt.sig(100 * avg(under), 2), '% of open'), BL.readout('Open side, within 4 mm of the edge', fmt.sig(100 * avg(open), 3), '% of open'), BL.readout('Narrow-beam primary transmission', fmt.sig(100 * transmission(beamOf(st.tq).beam, 'lead', st.pbmm), 2), '%')));
+      function drawShield() {
+        const R = shield && shield.res, none = !(R && R.x.length);
+        stageChart('edge', EDGE_TITLE, 'position').set(shieldSpec());
+        status('kv-sprog', shieldText());
+        let under = NaN, open = NaN, prim = 100 * transmission(beamOf(st.tq).beam, 'lead', st.pbmm);
+        if (!none) {
+          const half = 0.5 * shield.jl.wid, pts = R.x.map((x, i) => [x, R.r[i], R.u[i]]), avg = a => (a.length ? a.reduce((s, p) => s + p[1], 0) / a.length : NaN);          // no bin in the window: no number, not zero
+          under = 100 * avg(pts.filter(p => p[0] > 0.3 && p[0] < half - 0.2)); open = 100 * avg(pts.filter(p => p[0] < -0.1 && p[0] > -0.4)); prim = shield.prim;
         }
+        wb.strip.set([T('kv-tile-under', 'Under the lead', isFinite(under) ? '% of open' : '', x => fmt.sig(x, 2), { value: under, sub: none || isFinite(under) ? '3 mm in from the edge to the beam edge' : 'the beam ends less than 3 mm under the lead: use a wider applicator' }), T('kv-tile-open', 'Open side', none ? '' : '% of open', num, { value: open, sub: 'within 4 mm of the edge' }), T('kv-tile-prim', 'Narrow-beam primary transmission', '%', x => fmt.sig(x, 2), { value: prim, sub: 'no scatter' })], { lead: 0 });
       }
       function shieldSpec() {
-        const R = shield.res || { x: [], r: [], u: [] };
-        return { x: { label: 'distance from the shield edge, cm (positive: under the lead)', unit: 'cm', min: -2.5, max: 2.5 }, y: { label: 'dose relative to no lead', min: 1e-3, max: 1.5, log: true },
+        const R = (shield && shield.res) || { x: [], r: [], u: [] };
+        return { x: { label: 'Distance from the shield edge (cm; positive: under the lead)', name: 'position', unit: 'cm', min: -2.5, max: 2.5 }, y: { label: 'Dose relative to no lead', min: 1e-3, max: 1.5, log: true },
           series: [{ name: 'Dose, shielded / open', color: '--s1', pts: R.x.map((x, i) => [x, Math.max(1e-3, R.r[i])]) }], marks: [{ x: 0, label: 'edge' }], label: 'Dose across the edge of a lead shield', empty: 'Run the edge profile.' };
       }
 
@@ -1109,38 +1183,50 @@
         W3.step('kv-dosim', 2);
         W3.done('kv-dosim', { stars: all ? (wsPeek ? 2 : 3) : 1, note: all ? 'Every entry right' : 'Dose rate right; some intermediate lines were not' });
       }
-      function dosimTab() {
-        const mode = st.wmode, ipemb = mode === 'ipemb', chain = mode === 'phantom' || mode === 'trsm' ? 'phantom' : 'air';
-        const modes = [['air', 'TG-61 in air'], ['phantom', 'TG-61 in phantom'], ['trsl', 'TRS-398 low energy'], ['trsm', 'TRS-398 medium energy'], ['ipemb', 'IPEMB']];
-        const head = BL.seg('kv-wmode', modes, mode, v => { st.wmode = v; wsCheck = null; wsShow = false; save(); render(); });
-        if (ipemb) { body.appendChild(h('div', { class: 'stack' }, head, BL.card('The IPEMB code of practice, briefly', [h('p', { class: 'prose', text: 'The UK code (IPEMB 1996) covers x-rays up to 300 kV generating potential and divides the calibration by beam quality: a parallel-plate chamber at the surface for beams of half-value layer 0.035 to 1.0 mm Al; a chamber in air for 1.0 to 8.0 mm Al; and a chamber at 2 cm depth in a water phantom for 0.5 to 4 mm Cu. The addendum (Aukett 2005) changes the chamber factor for the very-low-energy range from 1 to tabulated values of 1.01 to 1.07, and allows the dose to be determined either at 2 cm depth or at the surface in the medium-energy range. Those ranges and the addendum change are what the project notes read from the abstracts; the equations and tables of the code were not read, so no factor table is printed here.' }), h('p', { class: 'kv-note', text: 'Sources: ' + BL.REFS.ipemb1996.cite + ' ' + BL.REFS.aukett2005.cite })]))); return; }
-        const sc = scenario(chain, st.wq, st.wseed), K = worksheetKey(sc);
-        const banner = {
-          air: 'The in-air (backscatter) method, as printed on slide 25 of the TG-61 overview slides by the protocol\'s chair (read for the project; the protocol text was not read): D_w = M N_K (mu_en/rho)w,air P_stem,air B_w, with M the corrected reading. The protocol recommends it for a point on the surface, 40 to 300 kV. P_stem,air is a given entry of 1.000 here. B_w and the energy-absorption ratio are the values Sheu et al. used for this quality (their Table 4, taken from TG-61 by HVL).',
-          phantom: 'The in-phantom method, as printed on slide 27 of the TG-61 overview slides (read for the project; the protocol text was not read): D_w = M N_K (mu_en/rho)w,air P_sheath P_Q,cham, at 2 cm depth, recommended for a point at depth from 100 to 300 kV. P_sheath and P_Q,cham are given entries of 1.000 here: the protocol\'s chamber-factor table could not be read cleanly. The water-to-air ratio at 2 cm is calculated in this program from the spectrum after 2 cm of water (primary photons, NIST coefficients).',
-          trsl: 'The TRS-398 kilovoltage sections were not available when this page was written (the project notes mark them not found), so their equations and factor tables are not reproduced. This exercise practises the measurement chain the low-energy methods share: reading corrections, calibration coefficient, conversion to dose in water at the surface. It uses this program\'s in-air chain (the TG-61 form); use TRS-398 itself for the factors.',
-          trsm: 'The TRS-398 kilovoltage sections were not available when this page was written (the project notes mark them not found), so their equations and factor tables are not reproduced. This exercise practises the chain for a measurement at 2 cm depth in water, using this program\'s in-phantom chain (the TG-61 form); use TRS-398 itself for the factors.' }[mode];
-        const given = [['Quality', nameOf(st.wq)], ['Applicator and distance', '5 cm applicator, SSD 15 cm'], ['Calibration coefficient N_K', fmt.sig(sc.NK, 4) + ' mGy per nC (a Farmer-type chamber, typical size)'], ['Reference conditions of N_K', sc.T0 + ' C and ' + sc.P0 + ' kPa'], ['Temperature and pressure now', sc.T + ' C, ' + sc.P + ' kPa'],
-          ['Readings at +' + sc.V1 + ' V (nC in 1 min)', sc.readings.join(', ')], ['Reading at -' + sc.V1 + ' V', String(sc.Mneg)], ['Reading at +' + sc.V2 + ' V', String(sc.M2)]];
-        if (chain === 'air') given.push(['P_stem,air (given)', '1.000'], ['B_w for this quality (Sheu 2015, Table 4)', fmt.fix(PUB.bw[sc.kv][0], 3) + ' to ' + fmt.fix(PUB.bw[sc.kv][1], 3) + ' (use the mean)'], ['(mu_en/rho) water to air, in air', fmt.fix(PUB.mu[sc.kv][0], 3) + ' to ' + fmt.fix(PUB.mu[sc.kv][1], 3) + ' (use the mean)']);
-        else given.push(['P_sheath and P_Q,cham (given)', '1.000'], ['Depth dose at 2 cm, 5 cm applicator (Sheu 2015, Table 7)', fmt.sig(sc.pdd2, 3) + '%'], ['Water-to-air ratio at 2 cm', 'calculate: enter your own, or press Show working']);
-        const entries = {}, ents = ENTRY[chain];
-        const fields = ents.map(e => { const i = h('input', { class: 'input num', id: 'kv-ws-' + e[0], type: 'text', inputmode: 'decimal', autocomplete: 'off' }); entries[e[0]] = i; return BL.field(e[1] + (e[2] ? ' (' + e[2] + ')' : ''), i, 'kv-ws-' + e[0]); });
-        const resBox = h('div', { class: 'stack', id: 'kv-wsres' });
-        const showRes = () => {
-          BL.clear(resBox);
-          if (wsCheck) { const g = h('div', { class: 'row' }); for (const k of Object.keys(wsCheck)) { const c = wsCheck[k]; g.appendChild(chip(c.ok, k + (c.ok ? ' ok' : isFinite(c.got) ? ' is off: expected about ' + fmt.sig(c.want, 4) : ' missing'))); } resBox.appendChild(g); if (wsCheck.D0 && wsCheck.D0.ok) resBox.appendChild(h('p', { class: 'prose', id: 'kv-wsok', text: 'The surface dose rate matches the hidden true output within ' + fmt.sig(100 * WS_TOL.D0, 2) + '%.' })); }
-          if (wsShow) resBox.appendChild(h('div', { class: 'kv-work', id: 'kv-work', text: workingLines(sc).join('\n') }));
-        };
-        const ctl = h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', id: 'kv-wscheck', text: 'Check my entries', on: { click: () => { const e = {}; for (const k of Object.keys(entries)) e[k] = entries[k].value; wsCheck = checkEntries(sc, e); dosimMission(wsCheck); showRes(); } } }),
-          h('button', { type: 'button', class: 'btn', id: 'kv-wswork', text: 'Show working', on: { click: () => { wsShow = !wsShow; if (wsShow) wsPeek = true; showRes(); } } }),
-          h('button', { type: 'button', class: 'btn quiet', id: 'kv-wsnew', text: 'New measurement', on: { click: () => { st.wseed++; wsCheck = null; wsShow = false; wsPeek = false; save(); render(); } } }));
-        body.appendChild(h('div', { class: 'stack' }, head, BL.field('Quality', BL.seg('kv-wq', QUALS.filter(q => q.pub).map(q => [q.id, q.short]), st.wq, v => { st.wq = v; wsCheck = null; save(); render(); })),
-          BL.card('What the protocol gives', [h('p', { class: 'prose', id: 'kv-wsbanner', text: banner }), h('p', { class: 'kv-note', text: 'References: ' + PUB.tg61.cite + ' ' + PUB.cite + ' ' + BL.REFS.tg61.cite + ' ' + BL.REFS.trs398.cite })]),
-          h('div', { class: 'split even' }, BL.card('The measurement', [table(['Item', 'Value'], given.map(g => [g[0], g[1]])), h('p', { class: 'kv-note', text: 'The correction for recombination uses 1/M = 1/M_sat + c/V^2 (a continuous beam), derived and applied in this program; the true output is hidden and is set by this measurement\'s seed (' + sc.seed + ').' })]),
-            BL.card('Your worksheet', [h('div', { class: 'grid tight' }, fields), ctl, resBox]))));
-        showRes();
+      // the two paper exercises keep the spectrum of their own beam on the stage: the half-value layer under it is what their tables are entered with
+      function qualityStage(id, words) {
+        const b = qBeam(id);
+        stageChart('spectrum', 'Photon spectrum of the beam', 'energy').set(spectrumSpec(b, kvOf(id)));
+        wb.strip.set(beamTiles(b, kvOf(id), qParams(id)), { lead: ktl.hvl1 });
+        status('kv-state', words);
       }
+      const dosimTopic = {
+        dock() {
+          const again = () => { wsCheck = null; wsShow = false; };
+          const wq = U.seg({ id: 'kv-wq', label: 'Quality', items: QUALS.filter(q => q.pub).map(q => [q.id, q.short, q.name]), value: st.wq, onChange: v => { st.wq = v; wsCheck = null; save(); update(); } }); wq.classList.add('seg-thirds');
+          return [U.group('The exercise', [synced(U.select({ id: 'kv-wmode', label: 'Protocol', items: [['air', 'TG-61 in air'], ['phantom', 'TG-61 in phantom'], ['trsl', 'TRS-398 low energy'], ['trsm', 'TRS-398 medium energy'], ['ipemb', 'IPEMB']], value: st.wmode, onChange: v => { st.wmode = v; again(); save(); linkNow(); update(); } }), () => st.wmode), synced(wq, () => st.wq),
+            h('div', { class: 'row' }, U.button({ id: 'kv-wsnew', label: 'New measurement', icon: 'repeat', size: 'small', onClick: () => { st.wseed++; again(); wsPeek = false; save(); update(); } }))], { id: 'kv-g-ws' }), ownGroup()];
+        },
+        update() {
+          const mode = st.wmode, ipemb = mode === 'ipemb', chain = mode === 'phantom' || mode === 'trsm' ? 'phantom' : 'air';
+          qualityStage(st.wq, ipemb ? 'The IPEMB code, briefly: the text is below.' : 'The beam of this worksheet. The measurement and the worksheet are below.');
+          if (ipemb) { body.appendChild(U.panel('The IPEMB code of practice, briefly', [h('p', { class: 'prose', text: 'The UK code (IPEMB 1996) covers x-rays up to 300 kV generating potential and divides the calibration by beam quality: a parallel-plate chamber at the surface for beams of half-value layer 0.035 to 1.0 mm Al; a chamber in air for 1.0 to 8.0 mm Al; and a chamber at 2 cm depth in a water phantom for 0.5 to 4 mm Cu. The addendum (Aukett 2005) changes the chamber factor for the very-low-energy range from 1 to tabulated values of 1.01 to 1.07, and allows the dose to be determined either at 2 cm depth or at the surface in the medium-energy range. Those ranges and the addendum change are what the project notes read from the abstracts; the equations and tables of the code were not read, so no factor table is printed here.' }), note('Sources: ' + BL.REFS.ipemb1996.cite + ' ' + BL.REFS.aukett2005.cite)], { id: 'kv-p-ipemb', span: 'all' })); return; }
+          const sc = scenario(chain, st.wq, st.wseed);
+          const banner = {
+            air: 'The in-air (backscatter) method, as printed on slide 25 of the TG-61 overview slides by the protocol\'s chair (read for the project; the protocol text was not read): D_w = M N_K (mu_en/rho)w,air P_stem,air B_w, with M the corrected reading. The protocol recommends it for a point on the surface, 40 to 300 kV. P_stem,air is a given entry of 1.000 here. B_w and the energy-absorption ratio are the values Sheu et al. used for this quality (their Table 4, taken from TG-61 by HVL).',
+            phantom: 'The in-phantom method, as printed on slide 27 of the TG-61 overview slides (read for the project; the protocol text was not read): D_w = M N_K (mu_en/rho)w,air P_sheath P_Q,cham, at 2 cm depth, recommended for a point at depth from 100 to 300 kV. P_sheath and P_Q,cham are given entries of 1.000 here: the protocol\'s chamber-factor table could not be read cleanly. The water-to-air ratio at 2 cm is calculated in this program from the spectrum after 2 cm of water (primary photons, NIST coefficients).',
+            trsl: 'The TRS-398 kilovoltage sections were not available when this page was written (the project notes mark them not found), so their equations and factor tables are not reproduced. This exercise practises the measurement chain the low-energy methods share: reading corrections, calibration coefficient, conversion to dose in water at the surface. It uses this program\'s in-air chain (the TG-61 form); use TRS-398 itself for the factors.',
+            trsm: 'The TRS-398 kilovoltage sections were not available when this page was written (the project notes mark them not found), so their equations and factor tables are not reproduced. This exercise practises the chain for a measurement at 2 cm depth in water, using this program\'s in-phantom chain (the TG-61 form); use TRS-398 itself for the factors.' }[mode];
+          const given = [['Quality', nameOf(st.wq)], ['Applicator and distance', '5 cm applicator, SSD 15 cm'], ['Calibration coefficient N_K', fmt.sig(sc.NK, 4) + ' mGy per nC (a Farmer-type chamber, typical size)'], ['Reference conditions of N_K', sc.T0 + ' C and ' + sc.P0 + ' kPa'], ['Temperature and pressure now', sc.T + ' C, ' + sc.P + ' kPa'],
+            ['Readings at +' + sc.V1 + ' V (nC in 1 min)', sc.readings.join(', ')], ['Reading at -' + sc.V1 + ' V', String(sc.Mneg)], ['Reading at +' + sc.V2 + ' V', String(sc.M2)]];
+          if (chain === 'air') given.push(['P_stem,air (given)', '1.000'], ['B_w for this quality (Sheu 2015, Table 4)', fmt.fix(PUB.bw[sc.kv][0], 3) + ' to ' + fmt.fix(PUB.bw[sc.kv][1], 3) + ' (use the mean)'], ['(mu_en/rho) water to air, in air', fmt.fix(PUB.mu[sc.kv][0], 3) + ' to ' + fmt.fix(PUB.mu[sc.kv][1], 3) + ' (use the mean)']);
+          else given.push(['P_sheath and P_Q,cham (given)', '1.000'], ['Depth dose at 2 cm, 5 cm applicator (Sheu 2015, Table 7)', num(sc.pdd2) + '%'], ['Water-to-air ratio at 2 cm', 'calculate: enter your own, or press Show working']);
+          const entries = {}, ents = ENTRY[chain];
+          const fields = ents.map(e => { const i = h('input', { class: 'input num', id: 'kv-ws-' + e[0], type: 'text', inputmode: 'decimal', autocomplete: 'off' }); entries[e[0]] = i; return U.field(e[1] + (e[2] ? ' (' + e[2] + ')' : ''), i, { id: 'kv-ws-' + e[0] }); });
+          const resBox = h('div', { class: 'stack', id: 'kv-wsres' });
+          const showRes = () => {
+            BL.clear(resBox);
+            if (wsCheck) { const g = h('div', { class: 'row' }); for (const k of Object.keys(wsCheck)) { const c = wsCheck[k]; g.appendChild(U.badge(k + (c.ok ? ' ok' : isFinite(c.got) ? ' is off: expected about ' + fmt.sig(c.want, 4) : ' missing'), c.ok ? 'good' : 'bad')); } resBox.appendChild(g); if (wsCheck.D0 && wsCheck.D0.ok) resBox.appendChild(h('p', { class: 'prose', id: 'kv-wsok', text: 'The surface dose rate matches the hidden true output within ' + fmt.sig(100 * WS_TOL.D0, 2) + '%.' })); }
+            if (wsShow) resBox.appendChild(h('div', { class: 'kv-work', id: 'kv-work', text: workingLines(sc).join('\n') }));
+          };
+          const told = () => { const k = Object.keys(wsCheck); heard(k.filter(x => wsCheck[x].ok).length + ' of ' + k.length + ' entries are right' + (wsCheck.D0 && wsCheck.D0.ok ? ', the surface dose rate among them' : '')); };
+          const ctl = h('div', { class: 'row' }, U.button({ id: 'kv-wscheck', label: 'Check my entries', kind: 'primary', onClick: () => { const e = {}; for (const k of Object.keys(entries)) e[k] = entries[k].value; wsCheck = checkEntries(sc, e); dosimMission(wsCheck); showRes(); told(); } }),
+            U.button({ id: 'kv-wswork', label: 'Show working', onClick: (ev, b) => { wsShow = !wsShow; b.setLabel(wsShow ? 'Hide working' : 'Show working'); if (wsShow) wsPeek = true; showRes(); } }));
+          body.appendChild(U.panel('The measurement', [table('kv-given', 'What was measured and what is given', ['Item', 'Value'], given), note('The correction for recombination uses 1/M = 1/M_sat + c/V^2 (a continuous beam), derived and applied in this program; the true output is hidden and is set by this measurement\'s seed (' + sc.seed + ').')], { id: 'kv-p-given' }));
+          body.appendChild(U.panel('Your worksheet', [h('div', { class: 'grid tight' }, fields), ctl, resBox], { id: 'kv-p-ws' }));
+          body.appendChild(U.panel('What the protocol gives', [h('p', { class: 'prose', id: 'kv-wsbanner', text: banner }), fold('References', 'References: ' + PUB.tg61.cite + ' ' + PUB.cite + ' ' + BL.REFS.tg61.cite + ' ' + BL.REFS.trs398.cite, 'kv-wsrefs')], { id: 'kv-p-protocol', span: 'all' }));
+          showRes();
+        } };
 
       // ===== 6. treatment time =====
       let probShow = false, probRes = null, probTries = 0, probStreak = 0;
@@ -1151,105 +1237,135 @@
         if (probTries === 1) probStreak++; else probStreak = 0;
         W3.done('kv-time', { stars: probTries === 1 ? (probStreak >= 2 ? 3 : 2) : 1, value: probTries, unit: probTries === 1 ? 'check' : 'checks', note: probTries === 1 ? 'Right first time' : 'Right on check ' + probTries });
       }
-      function timeTab() {
-        const p = problem(st.pseed), ans = h('input', { class: 'input num', id: 'kv-prob-answer', type: 'text', inputmode: 'decimal', autocomplete: 'off' });
-        const resBox = h('div', { class: 'stack', id: 'kv-prob-res' });
-        const show = () => { BL.clear(resBox); if (probRes) resBox.appendChild(probRes); if (probShow) resBox.appendChild(h('div', { class: 'kv-work', id: 'kv-prob-work', text: p.steps.join('\n') + '\nAnswer: ' + fmt.sig(p.seconds, 4) + ' s' })); };
-        body.appendChild(h('div', { class: 'stack' }, BL.card('Practice problem ' + st.pseed, [h('p', { class: 'prose', id: 'kv-prob-text', text: p.text }),
-          h('div', { class: 'grid tight' }, BL.field('Beam-on time (s)', ans, 'kv-prob-answer')),
-          h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', id: 'kv-prob-check', text: 'Check', on: { click: () => { const v = parseFloat(ans.value); const ok = isFinite(v) && Math.abs(v / p.seconds - 1) < 0.02; timeMission(v, ok); probRes = h('span', { class: 'chip ' + (ok ? 'good' : 'bad'), id: 'kv-prob-chip', text: ok ? 'Correct within 2%' : (isFinite(v) ? 'Not within 2%: try the working' : 'Enter a number') }); show(); } } }),
-            h('button', { type: 'button', class: 'btn', id: 'kv-prob-show', text: 'Show worked answer', on: { click: () => { probShow = !probShow; show(); } } }),
-            h('button', { type: 'button', class: 'btn quiet', id: 'kv-prob-new', text: 'New problem', on: { click: () => { st.pseed++; probTries = 0; probShow = false; probRes = null; save(); render(); } } })), resBox,
-          h('p', { class: 'kv-note', text: 'The air-kerma output in each problem is an exercise value. B_w, the water-to-air ratio, the applicator factors and the depth doses are the values read from ' + PUB.cite + ' (Tables 4, 5 and 7), for a 15 cm SSD. Mid-points are used where a range is quoted. In practice you would use your own unit\'s measured data.' })]),
-          BL.card('The chain, in words', h('p', { class: 'prose', text: 'Time = prescribed dose / dose rate at the prescription point. The dose rate at the prescription point is the surface dose rate in the reference applicator (air kerma times the water-to-air energy-absorption ratio times the backscatter factor), times the applicator factor, times the inverse-square factor for the real distance, times the cut-out factor, times the percentage depth dose. A shutter or timer end error, if the unit has one, is added to the time: it is not part of these problems.' }))));
-        show();
-      }
+      const timeTopic = {
+        dock() {
+          return [U.group('The exercise', [h('div', { class: 'row' }, U.button({ id: 'kv-prob-new', label: 'New problem', icon: 'repeat', size: 'small', onClick: () => { st.pseed++; probTries = 0; probShow = false; probRes = null; save(); update(); } })), h('p', { class: 'ui-hint', text: 'Each problem has its own beam, applicator, distance, depth and prescription.' })], { id: 'kv-g-time' }),
+            U.group('The chain, in words', h('p', { class: 'small muted', text: 'Time = prescribed dose / dose rate at the prescription point. The dose rate at the prescription point is the surface dose rate in the reference applicator (air kerma times the water-to-air energy-absorption ratio times the backscatter factor), times the applicator factor, times the inverse-square factor for the real distance, times the cut-out factor, times the percentage depth dose. A shutter or timer end error, if the unit has one, is added to the time: it is not part of these problems.' }), { id: 'kv-g-chain', collapsible: true, open: true }), ownGroup()];
+        },
+        update() {
+          const p = problem(st.pseed), ans = h('input', { class: 'input num', id: 'kv-prob-answer', type: 'text', inputmode: 'decimal', autocomplete: 'off' });
+          qualityStage('k' + p.kv, 'The ' + p.kv + ' kV beam of practice problem ' + st.pseed + '. The problem is below.');
+          const resBox = h('div', { class: 'stack', id: 'kv-prob-res' });
+          const show = () => { BL.clear(resBox); if (probRes) resBox.appendChild(probRes); if (probShow) resBox.appendChild(h('div', { class: 'kv-work', id: 'kv-prob-work', text: p.steps.join('\n') + '\nAnswer: ' + fmt.sig(p.seconds, 4) + ' s' })); };
+          const check = () => { const v = parseFloat(String(ans.value).replace(',', '.')), ok = isFinite(v) && Math.abs(v / p.seconds - 1) < 0.02, word = ok ? 'Correct within 2%' : (isFinite(v) ? 'Not within 2%: try the working' : 'Enter a number'); timeMission(v, ok); probRes = U.badge(word, ok ? 'good' : 'bad', { id: 'kv-prob-chip' }); show(); heard(word); };
+          body.appendChild(U.panel('Practice problem ' + st.pseed, [h('p', { class: 'prose', id: 'kv-prob-text', text: p.text }),
+            h('div', { class: 'grid tight' }, U.field('Beam-on time (s)', ans, { id: 'kv-prob-answer' })),
+            h('div', { class: 'row' }, U.button({ id: 'kv-prob-check', label: 'Check', kind: 'primary', onClick: check }), U.button({ id: 'kv-prob-show', label: probShow ? 'Hide worked answer' : 'Show worked answer', onClick: (ev, b) => { probShow = !probShow; b.setLabel(probShow ? 'Hide worked answer' : 'Show worked answer'); show(); } })), resBox,
+            note('The air-kerma output in each problem is an exercise value. B_w, the water-to-air ratio, the applicator factors and the depth doses are the values read from ' + PUB.cite + ' (Tables 4, 5 and 7), for a 15 cm SSD. Mid-points are used where a range is quoted. In practice you would use your own unit\'s measured data.')], { id: 'kv-p-prob', span: 'all' }));
+          show();
+        } };
 
       // ===== 7. your own readings =====
       function ownRemember() { if (BL.importer && BL.importer.remember) BL.importer.remember('kv-own', { kind: 'table', name: 'kilovoltage readings', columns: [], rows: [], hvl: OWNK.rows, cal: OWNK.cal, material: OWNK.material }, OWNK.keep); }
-      function ownTab() {
-        const O = OWNK, C = O.cal, bm = beamOf(O.beam), R = ownHVL({ rows: O.rows, material: O.material, spec: bm.beam }), fin = x => typeof x === 'number' && isFinite(x);
-        const kids = [];
-        const load = BL.ui.button({ id: 'kv-ownhvlload', label: 'Load my HVL readings', icon: 'table', kind: 'primary', onClick: () => BL.importer.open({ accept: ['table'], title: 'Your HVL readings', sample: () => ownHVLSample(bm.beam, O.material),
-          columns: [{ id: 'mm', label: 'Absorber thickness', units: [['mm', 1], ['cm', 10]], match: /thick|absorber|mm|filter/i, index: 0 }, { id: 'val', label: 'Reading', match: /read|signal|charge|nc|kerma|value/i, index: 1 }],
-          help: 'A table with the thickness of the absorber in the beam (mm) and the chamber reading, one row per measurement, including one with no absorber. Repeated readings at the same thickness are averaged.',
-          onData: res => { const m = res.map; if (m) { O.rows = res.rows.map((r, i) => [m.mm.values[i], m.val.values[i]]).filter(r => typeof r[0] === 'number' && typeof r[1] === 'number'); O.keep = !!res.keep || O.keep; ownRemember(); } render(); } }) });
-        const clear = BL.ui.button({ id: 'kv-ownclear', label: 'Clear my data', icon: 'close', kind: 'quiet', onClick: () => { O.rows = []; O.keep = false; if (BL.importer && BL.importer.forget) BL.importer.forget('kv-own'); BL.toast('Your data was cleared.'); render(); } });
-        const keep = BL.ui.toggle({ id: 'kv-ownkeep', label: 'Keep my data on this device', value: O.keep, check: true, hint: 'Off: forgotten when you leave the page.', onChange: v => { O.keep = v; ownRemember(); if (!v && BL.importer && BL.importer.forget) BL.importer.forget('kv-own'); } });
-        const beamItems = [{ group: 'Published qualities', items: QUALS.filter(q => q.pub).map(q => [q.id, q.name]) }, { group: 'Other qualities', items: QUALS.filter(q => !q.pub).map(q => [q.id, q.name]).concat([['cur', 'The beam built on the Beam page']]) }];
-        const hv = [BL.ui.panel('Half-value layer from your readings', [h('p', { class: 'small muted', text: 'Enter the readings of your own HVL measurement: the first and second half-value layers and the homogeneity coefficient are worked out from them and set beside the narrow-beam value of the beam you choose. Nothing leaves your browser.' }),
-          h('div', { class: 'grid tight' }, BL.ui.seg({ id: 'kv-ownmat', label: 'Absorber', items: [['aluminium', 'Aluminium'], ['copper', 'Copper']], value: O.material, onChange: v => { O.material = v; ownRemember(); render(); } }),
-            BL.ui.select({ id: 'kv-ownbeam', label: 'Compare with', items: beamItems, value: O.beam, onChange: v => { O.beam = v; render(); } })),
-          h('div', { class: 'row' }, load, clear, keep), BL.importer && BL.importer.privacyNote ? BL.importer.privacyNote() : null], { id: 'kv-ownhvl' })];
-        if (!O.rows.length) hv.push(BL.ui.callout('note', 'No readings loaded yet. “Load my HVL readings” opens a window with a file box, a paste box and a sample.', { id: 'kv-ownempty' }));
-        else if (!R.ok) hv.push(BL.ui.callout('bad', R.error, { id: 'kv-ownhvlerr' }));
-        else {
-          const mm = MATNAME[R.material], tr = R.truth, a = Math.abs(R.diff);
-          hv.push(h('div', { class: 'stack', id: 'kv-ownhvlwarn' }, R.warnings.map(w => BL.ui.callout('warn', w))));
-          hv.push(BL.ui.tiles([BL.ui.tile({ id: 'kv-own-hvl1', label: 'Your first HVL', value: R.hvl1, unit: 'mm ' + mm, format: x => fmt.sig(x, 3), sub: 'model ' + fmt.sig(tr.hvl1, 3) + ' mm', state: a <= 3 ? 'good' : a <= 6 ? 'warn' : 'bad', stateLabel: (R.diff >= 0 ? '+' : '−') + fmt.fix(a, 1) + '%' }),
-            BL.ui.tile({ id: 'kv-own-hvl2', label: 'Your second HVL', value: R.hvl2, unit: 'mm ' + mm, format: x => fmt.sig(x, 3), sub: 'model ' + fmt.sig(tr.hvl2, 3) + ' mm' }),
-            BL.ui.tile({ id: 'kv-own-hc', label: 'Homogeneity coefficient', value: R.hc, unit: '', format: x => fmt.fix(x, 3), sub: 'model ' + fmt.fix(tr.hc, 3) + ' (HVL1 ÷ HVL2)' })]));
-          const cbox = h('div'); hv.push(BL.ui.panel('Your readings against the model', [cbox, BL.ui.table({ id: 'kv-owntable', dense: true, columns: [{ key: 't', label: 'Absorber (mm)', num: true }, { key: 'r', label: 'Reading, relative to open beam', num: true }, { key: 'm', label: 'Model, narrow beam', num: true }],
-            rows: R.pts.map(p => ({ t: fmt.sig(p[0], 3), r: fmt.sig(p[1], 4), m: fmt.sig(transmission(bm.beam, R.material, p[0]), 4) })) }),
-          h('p', { class: 'kv-note', text: 'The first HVL is where the reading falls to half of the open-beam reading, by straight-line interpolation of the logarithm between the two readings that bracket it; the second HVL is the further thickness that halves it again. Assumes a narrow beam with the chamber far from the absorber (otherwise scatter makes the beam look harder), a chamber that reads air kerma, and a stable output. The model value is the narrow-beam HVL of the chosen beam; within 3% is a good match.' })], { id: 'kv-ownhvlres', span: 'all' }));
-          const tmax = Math.max(R.pts[R.pts.length - 1][0] * 1.05, 0.3);
-          kids.cbox = cbox; kids.tmax = tmax;
-        }
-        // in-air calibration through the TG-61 chain
-        const onum = (key, label, unit, o) => BL.ui.number({ id: 'kv-own-' + key, label: label, unit: unit || '', value: fin(C[key]) ? C[key] : null, empty: true, min: o && o.min, step: (o && o.step) || 1, hint: o && o.hint, onChange: v => { C[key] = v === null ? NaN : v; ownRemember(); drawCal(); } });
-        const calOut = h('div', { class: 'stack', id: 'kv-owncalout' });
-        function drawCal() {
-          BL.clear(calOut);
-          const r = ownTG61(C);
-          for (const c of r.checks) calOut.appendChild(BL.ui.callout(c.level === 'bad' ? 'bad' : c.level === 'warn' ? 'warn' : 'note', c.text));
-          if (!r.ok) return;
-          calOut.appendChild(BL.ui.tiles([BL.ui.tile({ id: 'kv-own-d0', label: 'Dose rate to water at the surface', value: r.N.D0, unit: 'Gy/min', format: x => fmt.sig(x, 4), sub: 'usual range 0.2 to 15 Gy/min (typical)', state: r.N.D0 >= 0.2 && r.N.D0 <= 15 ? 'good' : 'warn' }), BL.ui.tile({ id: 'kv-own-mcorr', label: 'Corrected reading', value: r.N.Mcorr, unit: 'nC/min', format: x => fmt.sig(x, 4) })]));
-          for (const l of r.lines) calOut.appendChild(h('div', { class: 'row' }, h('b', { text: l.label }), h('span', { class: 'kv-note', id: 'kv-own-val-' + l.id, text: fmt.sig(l.val, 5) + (l.unit ? ' ' + l.unit : '') }), BL.ui.disclosure('Working', h('p', { class: 'kv-note', id: 'kv-own-work-' + l.id, text: l.work }), { id: 'kv-own-wd-' + l.id })));
-          calOut.appendChild(h('p', { class: 'kv-note', text: 'Assumes an in-air measurement with a Farmer-type chamber at the reference point, the chamber calibration coefficient N_K for the quality of the beam, a continuous-beam recombination relation (1/M = 1/M_sat + c/V²), and B_w and the water-to-air ratio from the published ranges unless you enter your own (' + PUB.cite + '). The TG-61 protocol text was not read; the equation is as given on the project’s reference slides.' }));
-        }
-        const calForm = h('div', { class: 'dos-form-kv grid tight', id: 'kv-owncal' },
-          BL.ui.select({ id: 'kv-own-qid', label: 'Beam quality', items: QUALS.filter(q => q.pub).map(q => [q.id, q.name]), value: C.qid, onChange: v => { C.qid = v; ownRemember(); drawCal(); } }),
-          onum('NK', 'Calibration coefficient N_K', 'mGy/nC', { step: 0.1 }), onum('T', 'Temperature', '°C', { step: 0.1 }), onum('P', 'Pressure', '', { step: 0.01 }),
-          BL.ui.select({ id: 'kv-own-Pu', label: 'Pressure unit', items: [['kPa', 'kPa'], ['hPa', 'hPa'], ['mmHg', 'mmHg']], value: C.Pu, onChange: v => { C.Pu = v; ownRemember(); drawCal(); } }),
-          onum('T0', 'Certificate reference temperature', '°C', { step: 1 }), onum('P0', 'Certificate reference pressure', 'kPa', { step: 0.01 }),
-          BL.ui.field('Readings at +V1 (nC/min, separated by commas)', (() => { const i = h('input', { class: 'input', id: 'kv-own-readings', type: 'text', value: C.readings, autocomplete: 'off' }); const f = () => { C.readings = i.value; ownRemember(); drawCal(); }; i.addEventListener('change', f); i.addEventListener('input', f); return i; })(), { id: 'kv-own-readings' }),
-          onum('V1', 'Routine voltage V1', 'V', { step: 50 }), onum('Mneg', 'Reading at −V1 (magnitude)', 'nC/min', { step: 0.001 }), onum('V2', 'Lower voltage V2', 'V', { step: 50 }), onum('M2', 'Reading at +V2', 'nC/min', { step: 0.001 }),
-          onum('bw', 'B_w (blank: published mean)', '', { step: 0.001 }), onum('ratio', '(µen/ρ) water to air (blank: published mean)', '', { step: 0.001 }), onum('pst', 'P_stem,air', '', { step: 0.001 }));
-        const ex = BL.ui.button({ id: 'kv-ownexample', label: 'Load an example', icon: 'flask', onClick: () => { const sc = scenario('air', C.qid, 1); Object.assign(C, { NK: sc.NK, T: sc.T, P: sc.P, Pu: 'kPa', T0: sc.T0, P0: sc.P0, readings: sc.readings.join(', '), V1: sc.V1, V2: sc.V2, Mneg: sc.Mneg, M2: sc.M2, bw: NaN, ratio: NaN, pst: 1 }); ownRemember(); render(); } });
-        const cal = BL.ui.panel('In-air calibration from your readings (TG-61)', [h('p', { class: 'small muted', text: 'Type the numbers of your own in-air calibration. The same chain as the worksheet page is applied and every factor is shown with its working.' }), calForm, h('div', { class: 'row' }, ex, clear), calOut], { id: 'kv-owncalpanel', span: 'all' });
-        body.appendChild(h('div', { class: 'stack' }, hv, cal));
-        if (kids.cbox) mkChart(kids.cbox, { aspect: 0.4, maxH: 300 }).set({ x: { label: 'absorber, mm ' + MATNAME[R.material], unit: 'mm', min: 0, max: kids.tmax }, y: { label: 'reading, relative to open beam', min: 0.05, max: 1.05, log: true },
-          series: [{ name: 'Model, narrow beam', color: '--s1', pts: transCurve(bm.beam, R.material, kids.tmax, 50) }, { name: 'Your readings', color: '--s1', dash: [5, 4], markers: 'circle', pts: R.pts.map(p => [p[0], Math.max(p[1], 1e-4)]) }], marks: [{ x: R.hvl1, label: 'your HVL' }], legendAlways: true, label: 'Your half-value layer readings against the model' });
-        drawCal();
-      }
-      const TABS = [['beam', 'Beam', beamTab], ['hvl', 'HVL', hvlTab], ['dose', 'Dose in water', doseTab], ['tissue', 'Tissue, lead', tissueTab], ['dosim', 'Dosimetry', dosimTab], ['time', 'Time', timeTab], ['own', 'My readings', ownTab]];
-      function render() {
-        stopRun(); killCharts(); doseChart = null; shChart = null; BL.clear(body);
-        if (tabsEl && tabsEl.set) tabsEl.set(st.tab);
-        renderRail(); refreshKv();
-        const t = TABS.find(x => x[0] === st.tab) || TABS[0];
-        t[2]();
-      }
-      tabsEl = BL.ui.tabs({ id: 'kv-tab', items: TABS.map(t => [t[0], t[1]]), value: st.tab, label: 'Kilovoltage pages', onChange: t => { st.tab = t; save(); render(); } }); tabsHost.appendChild(tabsEl);
+      const forget = () => { if (BL.importer && BL.importer.forget) BL.importer.forget('kv-own'); };
+      const ownTopic = {
+        dock() {
+          const O = OWNK;
+          return [U.group('Half-value layer', [synced(U.seg({ id: 'kv-ownmat', label: 'Absorber', block: true, items: [['aluminium', 'Aluminium'], ['copper', 'Copper']], value: O.material, onChange: v => { O.material = v; ownRemember(); update(); } }), () => O.material),
+            synced(U.select({ id: 'kv-ownbeam', label: 'Compare with', items: [{ group: 'Published qualities', items: pubQ() }, { group: 'Other qualities', items: otherQ().concat([['cur', 'The beam built on the Beam page']]) }], value: O.beam, onChange: v => { O.beam = v; update(); } }), () => O.beam)], { id: 'kv-g-ownhvl' }),
+          U.group('Your data', [synced(U.toggle({ id: 'kv-ownkeep', label: 'Keep my data on this device', value: O.keep, check: true, hint: 'Off: forgotten when you leave the page.', onChange: v => { O.keep = v; ownRemember(); if (!v) forget(); } }), () => O.keep), BL.importer && BL.importer.privacyNote ? BL.importer.privacyNote() : null], { id: 'kv-g-data' }), builtBeam(false)];
+        },
+        tools() {
+          const O = OWNK;
+          return [U.button({ id: 'kv-ownhvlload', label: 'Load my HVL readings', icon: 'table', kind: 'primary', onClick: () => BL.importer.open({ accept: ['table'], title: 'Your HVL readings', sample: () => ownHVLSample(beamOf(O.beam).beam, O.material),
+            columns: [{ id: 'mm', label: 'Absorber thickness', units: [['mm', 1], ['cm', 10]], match: /thick|absorber|mm|filter/i, index: 0 }, { id: 'val', label: 'Reading', match: /read|signal|charge|nc|kerma|value/i, index: 1 }],
+            help: 'A table with the thickness of the absorber in the beam (mm) and the chamber reading, one row per measurement, including one with no absorber. Repeated readings at the same thickness are averaged.',
+            onData: res => { const m = res.map; if (m) { O.rows = res.rows.map((r, i) => [m.mm.values[i], m.val.values[i]]).filter(r => typeof r[0] === 'number' && typeof r[1] === 'number'); O.keep = !!res.keep || O.keep; ownRemember(); } update(); } }) }),
+          U.button({ id: 'kv-ownclear', label: 'Clear my data', icon: 'close', kind: 'quiet', onClick: () => { O.rows = []; O.keep = false; forget(); BL.toast('Your data was cleared.'); update(); } })];
+        },
+        update() {
+          const O = OWNK, C = O.cal, b = beamOf(O.beam), bm = b.beam, R = ownHVL({ rows: O.rows, material: O.material, spec: bm }), fin = x => typeof x === 'number' && isFinite(x), mm = MATNAME[O.material], ok = O.rows.length > 0 && R.ok;
+          const own = beamTiles(b, kvOf(O.beam), beamParams(O.beam)), tr = hvl(bm, O.material);
+          const tmax = ok ? Math.max(R.pts[R.pts.length - 1][0] * 1.05, 0.3) : Math.max(O.material === 'copper' ? 0.1 : 1, tr.hvl1 + tr.hvl2 * 2.2), series = [{ name: 'Model, narrow beam', color: '--s1', pts: transCurve(bm, O.material, tmax, 50) }];
+          if (ok) series.push({ name: 'Your readings', color: '--ss4', dash: [5, 4], markers: 'circle', pts: R.pts.map(p => [p[0], Math.max(p[1], 1e-4)]) });
+          stageChart('own', 'Your readings against the model', 'absorber').set({ x: { label: 'Absorber (mm ' + mm + ')', name: 'absorber', unit: 'mm', min: 0, max: tmax }, y: { label: 'Reading, relative to open beam', min: 0.05, max: 1.05, log: true }, series: series, marks: ok ? [{ x: R.hvl1, label: 'your HVL' }] : [{ x: tr.hvl1, label: 'model HVL' }], legendAlways: true, label: 'Your half-value layer readings against the model' });
+          status('kv-state', ok ? O.rows.length + ' readings loaded, compared with ' + nameOf(O.beam) + '.' : 'No readings of yours yet: the curve is the model for ' + nameOf(O.beam) + '.');
+          if (ok) {
+            const a = Math.abs(R.diff), t = R.truth;
+            wb.strip.set([T('kv-own-hvl1', 'Your first HVL', 'mm ' + mm, num, { value: R.hvl1, sub: 'model ' + num(t.hvl1) + ' mm', state: a <= 3 ? 'good' : a <= 6 ? 'warn' : 'bad', stateLabel: (R.diff >= 0 ? '+' : '−') + fmt.fix(a, 1) + '%' }), T('kv-own-hvl2', 'Your second HVL', 'mm ' + mm, num, { value: R.hvl2, sub: 'model ' + num(t.hvl2) + ' mm' }),
+              T('kv-own-hc', 'Homogeneity coefficient', '', x => fmt.fix(x, 3), { value: R.hc, sub: 'model ' + fmt.fix(t.hc, 3) + ' (HVL1 ÷ HVL2)' }), own[0]], { lead: 0 });
+          } else wb.strip.set(own, { lead: ktl.hvl1 });
+          const hv = [note('Enter the readings of your own HVL measurement: the first and second half-value layers and the homogeneity coefficient are worked out from them and set beside the narrow-beam value of the beam you choose. Nothing leaves your browser.')];
+          if (!O.rows.length) hv.push(U.callout('note', 'No readings loaded yet. “Load my HVL readings” opens a window with a file box, a paste box and a sample.', { id: 'kv-ownempty' }));
+          else if (!R.ok) hv.push(U.callout('bad', R.error, { id: 'kv-ownhvlerr' }));
+          else {
+            if (R.warnings.length) hv.push(h('div', { class: 'stack', id: 'kv-ownhvlwarn' }, R.warnings.map(w => U.callout('warn', w))));
+            hv.push(U.table({ id: 'kv-owntable', caption: 'Your readings against the model', dense: true, columns: [{ key: 't', label: 'Absorber (mm)', num: true }, { key: 'r', label: 'Reading, relative to open beam', num: true }, { key: 'm', label: 'Model, narrow beam', num: true }],
+              rows: R.pts.map(p => ({ t: num(p[0]), r: fmt.sig(p[1], 4), m: fmt.sig(transmission(bm, R.material, p[0]), 4) })) }));
+          }
+          hv.push(fold('How the half-value layer is found', 'The first HVL is where the reading falls to half of the open-beam reading, by straight-line interpolation of the logarithm between the two readings that bracket it; the second HVL is the further thickness that halves it again. Assumes a narrow beam with the chamber far from the absorber (otherwise scatter makes the beam look harder), a chamber that reads air kerma, and a stable output. The model value is the narrow-beam HVL of the chosen beam; within 3% is a good match.', 'kv-ownhow'));
+          body.appendChild(U.panel('Half-value layer from your readings', hv, { id: 'kv-ownhvl', span: 'all' }));
+          // in-air calibration through the TG-61 chain
+          const onum = (key, label, unit, o) => U.number({ id: 'kv-own-' + key, label: label, unit: unit || '', value: fin(C[key]) ? C[key] : null, empty: true, min: o && o.min, step: (o && o.step) || 1, hint: o && o.hint, onChange: v => { C[key] = v === null ? NaN : v; ownRemember(); drawCal(); } });
+          const calOut = h('div', { class: 'stack', id: 'kv-owncalout' });
+          function drawCal() {
+            BL.clear(calOut);
+            const r = ownTG61(C);
+            for (const k of r.checks) calOut.appendChild(U.callout(k.level === 'bad' ? 'bad' : k.level === 'warn' ? 'warn' : 'note', k.text));
+            if (!r.ok) return;
+            calOut.appendChild(U.tiles([T('kv-own-d0', 'Dose rate to water at the surface', 'Gy/min', x => fmt.sig(x, 4), { value: r.N.D0, sub: 'usual range 0.2 to 15 Gy/min (typical)', state: r.N.D0 >= 0.2 && r.N.D0 <= 15 ? 'good' : 'warn' }), T('kv-own-mcorr', 'Corrected reading', 'nC/min', x => fmt.sig(x, 4), { value: r.N.Mcorr, sub: 'the readings with the factors below' })]));
+            for (const l of r.lines) calOut.appendChild(h('div', { class: 'kv-line' }, h('b', { text: l.label }), h('span', { class: 'num', id: 'kv-own-val-' + l.id, text: fmt.sig(l.val, 5) + (l.unit ? ' ' + l.unit : '') }), U.disclosure('Working', note(l.work, 'kv-own-work-' + l.id), { id: 'kv-own-wd-' + l.id })));
+            calOut.appendChild(note('Assumes an in-air measurement with a Farmer-type chamber at the reference point, the chamber calibration coefficient N_K for the quality of the beam, a continuous-beam recombination relation (1/M = 1/M_sat + c/V²), and B_w and the water-to-air ratio from the published ranges unless you enter your own (' + PUB.cite + '). The TG-61 protocol text was not read; the equation is as given on the project’s reference slides.'));
+          }
+          const readings = h('input', { class: 'input', id: 'kv-own-readings', type: 'text', value: C.readings, autocomplete: 'off' }), readNow = () => { C.readings = readings.value; ownRemember(); drawCal(); };
+          readings.addEventListener('change', readNow); readings.addEventListener('input', readNow);
+          const calForm = h('div', { class: 'grid tight', id: 'kv-owncal' },
+            U.select({ id: 'kv-own-qid', label: 'Beam quality', items: pubQ(), value: C.qid, onChange: v => { C.qid = v; ownRemember(); drawCal(); } }),
+            onum('NK', 'Calibration coefficient N_K', 'mGy/nC', { step: 0.1 }), onum('T', 'Temperature', '°C', { step: 0.1 }), onum('P', 'Pressure', '', { step: 0.01 }),
+            U.select({ id: 'kv-own-Pu', label: 'Pressure unit', items: [['kPa', 'kPa'], ['hPa', 'hPa'], ['mmHg', 'mmHg']], value: C.Pu, onChange: v => { C.Pu = v; ownRemember(); drawCal(); } }),
+            onum('T0', 'Certificate reference temperature', '°C', { step: 1 }), onum('P0', 'Certificate reference pressure', 'kPa', { step: 0.01 }),
+            U.field('Readings at +V1 (nC/min, separated by commas)', readings, { id: 'kv-own-readings' }),
+            onum('V1', 'Routine voltage V1', 'V', { step: 50 }), onum('Mneg', 'Reading at −V1 (magnitude)', 'nC/min', { step: 0.001 }), onum('V2', 'Lower voltage V2', 'V', { step: 50 }), onum('M2', 'Reading at +V2', 'nC/min', { step: 0.001 }),
+            onum('bw', 'B_w (blank: published mean)', '', { step: 0.001 }), onum('ratio', '(µen/ρ) water to air (blank: published mean)', '', { step: 0.001 }), onum('pst', 'P_stem,air', '', { step: 0.001 }));
+          const ex = U.button({ id: 'kv-ownexample', label: 'Load an example', icon: 'flask', onClick: () => { const sc = scenario('air', C.qid, 1); Object.assign(C, { NK: sc.NK, T: sc.T, P: sc.P, Pu: 'kPa', T0: sc.T0, P0: sc.P0, readings: sc.readings.join(', '), V1: sc.V1, V2: sc.V2, Mneg: sc.Mneg, M2: sc.M2, bw: NaN, ratio: NaN, pst: 1 }); ownRemember(); update(); } });
+          body.appendChild(U.panel('In-air calibration from your readings (TG-61)', [note('Type the numbers of your own in-air calibration. The same chain as the worksheet page is applied and every factor is shown with its working.'), calForm, h('div', { class: 'row' }, ex), calOut], { id: 'kv-owncalpanel', span: 'all' }));
+          drawCal();
+        } };
 
-      // presets
+      // ----- the topics
+      const TOPICS = { beam: ['Beam', beamTopic], hvl: ['HVL', hvlTopic], dose: ['Dose in water', doseTopic], tissue: ['Tissue, lead', tissueTopic], dosim: ['Dosimetry', dosimTopic], time: ['Time', timeTopic], own: ['My readings', ownTopic] };
+      if (!TOPICS[st.tab]) st.tab = 'beam';
+      if (!{ bone: 1, lead: 1, edge: 1 }[st.tview]) st.tview = 'bone';
+      // the set-up a topic's address names (dose, tissue and dosimetry have more than one: the nearest to what is shown)
+      const routeOf = t => 'kv-' + { beam: 'spectrum', hvl: 'hvl', dose: st.mdiam === 5 ? 'backscatter' : 'depthdose', tissue: st.tview === 'bone' ? 'bone' : 'lead', dosim: st.wmode === 'air' ? 'tg61air' : st.wmode === 'phantom' ? 'tg61phantom' : 'trs398', time: 'timer', own: 'own' }[t];
+      const linkNow = () => { try { if (BL.link) BL.link(routeOf(st.tab)); } catch (e) { /* the address is a convenience */ } };
+      // a change of a control: the picture, the numbers and the panels; the dock stays as it is and follows the state
+      function update() {
+        stopRun();
+        keepFocus(() => { for (const f of dockSync) f(); killCharts(); BL.clear(body); TOPICS[st.tab][1].update(); });
+      }
+      function show(t) {
+        stopRun(); st.tab = t; save();
+        if (built !== t) {
+          built = t; dockSync.length = 0; stat = null; dropStage(); wb.clearOwn(); wb.words(null); BL.clear(wb.rail);
+          const o = TOPICS[t][1];
+          for (const g of o.dock()) wb.rail.appendChild(g);
+          for (const b of o.tools ? o.tools() : []) wb.own(b);
+          wb.predictSlot(t === 'hvl' ? hvlPredict() : null);
+        }
+        update();
+      }
+      const topics = U.tabs({ id: 'kv-tab', items: Object.keys(TOPICS).map(k => [k, TOPICS[k][0]]), value: st.tab, label: 'Kilovoltage topics', panel: body, hash: routeOf, onChange: show });
+      wb.topics(topics);
+
+      // ----- the set-ups: applied when picked or first opened; on going back the trainee's values stay and only the topic follows the address
       const P = {
-        spectrum: () => { st.tab = 'beam'; applyQuality('k100'); },
-        hvl: () => { st.tab = 'hvl'; applyQuality('k100'); st.beamH = 'cur'; st.hmat = 'aluminium'; st.hgeom = 'good'; st.hdiam = 2; st.hdist = 50; },
-        depthdose: () => { st.tab = 'dose'; st.sel = ['k50', 'k70', 'k100']; st.mdiam = 2; st.mssd = 15; },
-        backscatter: () => { st.tab = 'dose'; st.sel = ['k50', 'k70', 'k100']; st.mdiam = 5; st.mssd = 15; },
-        bone: () => { st.tab = 'tissue'; st.tq = 'k100'; },
-        lead: () => { st.tab = 'tissue'; st.tq = 'k100'; st.pbmm = 0.5; },
-        tg61air: () => { st.tab = 'dosim'; st.wmode = 'air'; st.wq = 'k70'; },
-        tg61phantom: () => { st.tab = 'dosim'; st.wmode = 'phantom'; st.wq = 'k100'; },
-        trs398: () => { st.tab = 'dosim'; st.wmode = 'trsl'; st.wq = 'k50'; },
-        timer: () => { st.tab = 'time'; },
-        own: () => { st.tab = 'own'; } };
-      if (arg && P[arg]) P[arg]();
-      MC.res = [];
+        spectrum: () => { applyQuality('k100'); },
+        hvl: () => { applyQuality('k100'); st.beamH = 'cur'; st.hmat = 'aluminium'; st.hgeom = 'good'; st.hdiam = 2; st.hdist = 50; },
+        depthdose: () => { st.sel = ['k50', 'k70', 'k100']; st.mdiam = 2; st.mssd = 15; },
+        backscatter: () => { st.sel = ['k50', 'k70', 'k100']; st.mdiam = 5; st.mssd = 15; },
+        bone: () => { st.tq = 'k100'; st.tview = 'bone'; },
+        lead: () => { st.tq = 'k100'; st.pbmm = 0.5; st.tview = 'lead'; },
+        tg61air: () => { st.wmode = 'air'; st.wq = 'k70'; },
+        tg61phantom: () => { st.wmode = 'phantom'; st.wq = 'k100'; },
+        trs398: () => { st.wmode = 'trsl'; st.wq = 'k50'; },
+        timer: () => {},
+        own: () => {} };
+      if (known) { wb.setup(arg, () => P[arg]()); st.tab = TAB_OF[arg]; if (st.tab === 'tissue' && routeOf('tissue') !== 'kv-' + arg) st.tview = arg; topics.set(st.tab); }
       if (!OWNK.rows.length && BL.importer && BL.importer.recall) { const r = BL.importer.recall('kv-own'); if (r && (r.hvl || r.cal)) { OWNK.rows = r.hvl || []; OWNK.keep = true; if (r.material) OWNK.material = r.material; if (r.cal) Object.keys(r.cal).forEach(k => { OWNK.cal[k] = r.cal[k] === null && typeof OWNK.cal[k] === 'number' ? NaN : r.cal[k]; }); } }
-      render();
-      this._off = () => { alive = false; stopRun(); killCharts(); stg.destroy(); };
+      show(st.tab);
+      const offTier = U.onTier ? U.onTier(() => { if (alive && st.tab === 'hvl' && !laid) update(); }) : null;
+      this._off = () => { alive = false; if (offTier) offTier(); stopRun(); if (headRO) headRO.disconnect(); killCharts(); dropStage(); };
     },
     leave() { if (this._off) { this._off(); this._off = null; } },
   };

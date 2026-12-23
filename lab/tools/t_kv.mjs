@@ -128,6 +128,15 @@ for (const [E, key] of [[30, 'aluminium'], [60, 'aluminium'], [100, 'aluminium']
   app.visit('kv-lead'); app.click('#kv-shield-run');
   const sd = await app.until(() => /Done/.test(app.text('#kv-sprog')), 120000);
   ok(sd, 'lead page: edge profile runs in slices and finishes');
+  // the status line tells the truth about a run: whose set-up it is, and that a run ended by a control or by leaving the topic has stopped
+  ok(/0\.5 mm of lead\.$/.test(app.text('#kv-sprog')), 'a finished edge profile names its lead: ' + app.text('#kv-sprog'));
+  app.input('#kv-pb', '1'); ok(/0\.5 mm of lead\. The set-up has changed: run again\.$/.test(app.text('#kv-sprog')), 'after a change of the lead it says that the set-up has changed');
+  app.click('#kv-shield-run'); app.pump(3); const on = app.text('#kv-sprog'); app.input('#kv-pb', '0.2');
+  ok(/^Running/.test(on) && /^Stopped/.test(app.text('#kv-sprog')), 'an edge profile ended by a change of the lead says that it stopped');
+  app.visit('kv-depthdose'); app.click('#kv-run'); app.pump(3); const on2 = app.text('#kv-progtxt'); app.click('#kv-sel-k50');
+  ok(/^Running/.test(on2) && /^Stopped/.test(app.text('#kv-progtxt')), 'a depth-dose run ended by a change of the qualities says that it stopped'); app.click('#kv-sel-k50');
+  app.click('#kv-run'); app.pump(3); app.click('#kv-tab-beam'); app.click('#kv-tab-dose'); ok(/^Stopped/.test(app.text('#kv-progtxt')), 'and so does one that was left for another topic');
+  app.click('#kv-run'); app.pump(3); app.input('#kv-mssd', '20'); ok(/^Not run yet/.test(app.text('#kv-progtxt')), 'a change of the distance clears the run'); app.input('#kv-mssd', '15');
   // worksheet through the page
   app.visit('kv-tg61air'); const sc = K.scenario('air', BL.kv.state.wq, BL.kv.state.wseed), key = K.worksheetKey(sc);
   for (const k of ['M', 'kTP', 'kpol', 'kion', 'bw', 'ratio', 'D0']) app.input('#kv-ws-' + k, String(key[k]));
@@ -178,5 +187,24 @@ for (const [E, key] of [[30, 'aluminium'], [60, 'aluminium'], [100, 'aluminium']
   ok(/50 kV/.test(app.text('#kv-qrail')), 'the quality picker is grouped'); ok(/\d/.test(app.text('#kv-tile-hvl1')), 'the headline tiles are on every page');
 }
 
+// every plotted value is the one the page plotted before its curves moved onto the stage (count and digest of each array, recorded on
+// version 3.0.2's code): a curve may move or change its colour, never its data
+{
+  const digest = s => { let a = 2166136261; for (const ch of JSON.stringify(s)) { a ^= ch.charCodeAt(0); a = Math.imul(a, 16777619) >>> 0; } return a.toString(16); };
+  const sig = pts => pts.length + ':' + digest(pts.map(p => p.map(v => (typeof v === 'number' && isFinite(v) ? Number(v.toPrecision(8)) : 'gap'))));
+  const WAS = {
+    'kv': {"X-ray spectrum before and after filtration | Tube, inherent filter":"180:76c13a9b","X-ray spectrum before and after filtration | After the filters":"180:f94f1750","Transmission against aluminium thickness | Air-kerma transmission":"61:491c5f97","Transmission against aluminium thickness | Single energy with the same first HVL":"2:8e9b45b6"},
+    'kv-spectrum': {"X-ray spectrum before and after filtration | Tube, inherent filter":"180:76c13a9b","X-ray spectrum before and after filtration | After the filters":"180:a8bd5653","Transmission against aluminium thickness | Air-kerma transmission":"61:37bdd6b2","Transmission against aluminium thickness | Single energy with the same first HVL":"2:3baf3a14"},
+    'kv-hvl': {"Half-value layer measurement | Your readings":"1:4675ee48","Half-value layer measurement | Narrow-beam truth":"51:3a4ca8d3"},
+    'kv-bone': {"Bone and muscle to water energy-absorption ratios | Bone / water":"146:e67fa78d","Bone and muscle to water energy-absorption ratios | Muscle / water":"146:d57475d6","Lead transmission | Selected beam":"41:a59ae09d","Lead transmission | 50 kV":"41:e6ab04a9","Lead transmission | 100 kV":"41:a59ae09d","Lead transmission | 250 kV Sn":"41:ca4261a7"},
+    'kv-lead': {"Bone and muscle to water energy-absorption ratios | Bone / water":"146:e67fa78d","Bone and muscle to water energy-absorption ratios | Muscle / water":"146:d57475d6","Lead transmission | Selected beam":"41:a59ae09d","Lead transmission | 50 kV":"41:e6ab04a9","Lead transmission | 100 kV":"41:a59ae09d","Lead transmission | 250 kV Sn":"41:ca4261a7"} };
+  let got = {}; const set0 = BL.Chart.prototype.set;
+  BL.Chart.prototype.set = function (s) { for (const q of (s && s.series) || []) if (q.pts && q.pts.length) got[(s.label || '?') + ' | ' + q.name] = sig(q.pts); return set0.apply(this, arguments); };
+  for (const r of Object.keys(WAS)) {
+    got = {}; for (const x of [r].concat({ 'kv-bone': 'kv-lead', 'kv-lead': 'kv-bone' }[r] || [])) { BL.store.reset(); app.visit(x); app.pump(4); }     // the two pictures of Tissue and lead are one a set-up
+    const off = Object.keys(WAS[r]).filter(k => got[k] !== WAS[r][k]); ok(!off.length, r + ': the ' + Object.keys(WAS[r]).length + ' plotted curves keep every value' + (off.length ? ' (not: ' + off.join('; ') + ')' : ''));
+  }
+  BL.Chart.prototype.set = set0;
+}
 console.log(bad ? 'FAILED: ' + bad + ' check(s)' : 'all kilovoltage checks passed');
 process.exit(bad ? 1 : 0);
