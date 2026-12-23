@@ -74,10 +74,12 @@ dialog.ui-modal[open] { animation: ui-pop-in var(--t-enter) var(--ease-out); }
    rise. Never both at once: the new one waits for the old one to go (its delay is the old one's time). The group itself keeps
    the new page's box at once, so nothing stretches. Only #view is named (view-transition-name, while a change runs), not the
    document itself: the shell around it stays live, changes at once and takes presses all the time; #view ends with no transform,
-   filter or containment. */
+   filter or containment. The browser lays the picture of the page over everything, whatever its z-index, so it is cut to the room
+   between the bars (a low window has no fixed top bar). */
 html.vt-page { view-transition-name: none; }
 html.vt-page #view { view-transition-name: page; }
-::view-transition { pointer-events: none; }
+::view-transition { pointer-events: none; clip-path: inset(var(--top-h) 0 calc(var(--tab-h) + var(--sheet-h)) 0); }
+@media (max-height: 479.98px) { ::view-transition { clip-path: none; } }
 ::view-transition-group(page) { animation: none; }
 ::view-transition-old(page) { animation-name: vt-page-out; animation-duration: var(--t-press); animation-timing-function: var(--ease); animation-fill-mode: both; mix-blend-mode: normal; }
 ::view-transition-new(page) { animation-name: vt-page-in; animation-duration: var(--t-mid); animation-delay: var(--t-press); animation-timing-function: var(--ease-out); animation-fill-mode: both; mix-blend-mode: normal; }
