@@ -1397,6 +1397,8 @@
   //   screen   true: stage colours; false: paper; left out: stage colours inside a dark stage's body (.wb-stage-body in .screen)
   //   plate    a lit plate (home's lit window): stage colours, no tools, no keys, not a Tab stop, role img with the label as its
   //            name; it draws what it is handed and computes nothing
+  //   titles   a plate with the titles of its axes where it is wide enough (a lesson's figure)
+  //   letter   fn(context, plot): a figure's own lettering, drawn last (src/mods/figures.js); x.ticks in the spec: at most so many marks
   //   fill     the plot takes the height it has room for: in a stage body the room under --stage-h, else the parent's height
   // Size: width x aspect between minH and maxH. Inside a stage body the cap is --stage-h instead of maxH: the whole chart (its
   // legend row, the plot and a second panel) fits under the stage budget, a chart in a pane (.wb-pane) fills it, and at the
@@ -1469,7 +1471,7 @@
   const dashOf = s => (s.dash === true ? [6, 4] : Array.isArray(s.dash) ? s.dash : []);
   const isLine = s => !!(s && s.type !== 'bars' && s.pts && s.pts.length > 1);
   const NBSP = '\u00a0';
-  const unitOf = A => (A && A.unit ? NBSP + A.unit : '');
+  const unitOf = A => (A && A.unit ? (A.unit === '%' ? '' : NBSP) + A.unit : '');
   // how each series is drawn: { dash, marker, kit } for the line series of one panel (a Map by series)
   function lineForms(list, always) {
     const out = new Map(), lines = list.filter(isLine), used = new Map();
@@ -2036,7 +2038,7 @@
       c.font = fz(TK) + fm;
       let lw = 0; for (const v of yDraft) lw = Math.max(lw, c.measureText(yfDraft(v)).width);
       const L0 = Math.max(Math.round(42 * tsk), Math.ceil(lw) + Math.round(14 * tsk)), R = Math.round(16 * tsk), pw0 = Math.max(40, w - L0 - R);
-      const lean = this.plate || (!exporting && pw0 < 420 * tsk);
+      const lean = (this.plate && !this.opts.titles) || (!exporting && pw0 < 420 * tsk);
       const T = lean ? Math.round(12 * tsk) : Math.round(26 * tsk), Bm = lean ? Math.round(26 * tsk) : Math.round(40 * tsk);
       const dmain = this.mainH || hh, gap = D ? Math.round(30 * tsk) : 0;
       const ph = D ? Math.max(40, dmain - 8 - T) : Math.max(40, hh - T - Bm);
@@ -2067,7 +2069,7 @@
       const xTicks = () => {
         c.font = fz(TK) + fm;
         const f0 = tickFormat(niceTicks(x0, x1, 5)); let w0 = 0; for (const v of niceTicks(x0, x1, 5)) w0 = Math.max(w0, c.measureText(f0(v)).width);
-        for (let n = Math.max(2, Math.min(12, Math.floor(pw / (w0 + 28 * tsk)))); ; n--) {
+        for (let n = Math.max(2, Math.min(X.ticks || 12, Math.floor(pw / (w0 + 28 * tsk)))); ; n--) {
           const list = niceTicks(x0, x1, n), f = tickFormat(list), seen = list.filter(v => sx(v) >= L - 0.5 && sx(v) <= L + pw + 0.5); let end = -Infinity, clear = true;
           seen.forEach((v, i) => { const tw = c.measureText(f(v) + (lean && i === seen.length - 1 && X.unit ? unitOf(X) : '')).width, cx = Math.max(tw / 2 + 2, Math.min(w - tw / 2 - 2, sx(v))); if (cx - tw / 2 < end + 8 * tsk) clear = false; end = cx + tw / 2; });
           if (clear || n <= 2) return list;
@@ -2232,6 +2234,7 @@
         c.fillStyle = fc ? sys.CanvasText : this.col(m.color || (scr ? '--screen-ink' : '--ink-2')); c.textAlign = 'left'; c.fillText(label, bx + 4 * tsk, by + tagH / 2 + 0.5);
       });
       this.geo.tags = tags;            // the boxes of the mark tags (the chip keeps clear of them; read by the tests)
+      if (this.opts.letter && ok) this.opts.letter(c, { L: L, T: T, pw: pw, ph: ph, x0: x0, x1: x1, lx: lx, ly: ly, sx: sx, sy: sy, k: tsk, fz: fz, fm: fm, fb: fb, fd: fd, ink: ink, dim: ink3, surf: surf, plateBg: plateBg, ctl: fc ? sys.CanvasText : BL.css('--screen-ctl'), accent: fc ? sys.CanvasText : BL.css('--screen-accent'), colOf: colOf, vis: vis, lean: lean, fc: fc });
       if (exporting || this.plate) return;
       // the drag-to-zoom selection
       if (this.sel) { const a = Math.max(L, Math.min(this.sel.a, this.sel.b)), b = Math.min(L + pw, Math.max(this.sel.a, this.sel.b)); c.fillStyle = fc ? sys.Highlight : BL.css(scr ? '--screen-accent' : '--accent'); c.globalAlpha = 0.16; c.fillRect(a, T, b - a, bottom - T); c.globalAlpha = 1; }

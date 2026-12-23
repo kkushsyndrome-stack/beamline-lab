@@ -255,7 +255,7 @@ else {
       ce.showTable(true); er.table = /No data/.test(ce.tableBox.textContent); ce.destroy(); e.remove();
       return JSON.stringify({ narrow: narrow, wide: wide, gaps: gaps, per: per, empty: er }); })()`));
     ok(ln.narrow.lean && !ln.wide.lean, 'a plot narrower than 420 px is lean, a wide one is not', JSON.stringify([ln.narrow.lean, ln.wide.lean]));
-    ok(ln.narrow.labels.some(t => /\u00a0cm$/.test(t)) && ln.narrow.labels.some(t => /\u00a0%$/.test(t)) && !ln.wide.labels.some(t => /cm$/.test(t)), 'a lean plot writes the unit on the last tick of each axis', JSON.stringify(ln.narrow.labels));
+    ok(ln.narrow.labels.some(t => /\u00a0cm$/.test(t)) && ln.narrow.labels.some(t => /\d%$/.test(t)) && !ln.wide.labels.some(t => /cm$/.test(t)), 'a lean plot writes the unit on the last tick of each axis', JSON.stringify(ln.narrow.labels));
     ok(ln.narrow.overlap.length === 0 && ln.wide.overlap.length === 0, 'no tick labels overlap', JSON.stringify([ln.narrow.overlap, ln.wide.overlap]));
     ok(ln.per < 40 && ln.gaps.length > 0 && Math.min.apply(null, ln.gaps) >= 24, 'log ticks: with decades under 40 px the labels skip decades and stand at least 24 px apart (N15)', JSON.stringify({ per: ln.per, gaps: ln.gaps }));
     ok(ln.empty.role === 'img' && ln.empty.name === 'Nothing yet' && ln.empty.desc && /No data yet/.test(ln.empty.sum) && ln.empty.table, 'an empty chart keeps its role, name, summary and table', JSON.stringify(ln.empty));
