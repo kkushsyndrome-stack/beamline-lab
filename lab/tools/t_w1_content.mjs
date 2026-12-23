@@ -29,7 +29,7 @@ const lessonText = m => m.lesson.map(s => s[0] + ' ' + s[1]).join(' ');
   check(/MPPG 8\.b of 2023 lists it annually/.test(plain(sec(L, 'Mechanical, safety and MLC tests in practice'))), 'the field-coincidence sentence no longer teaches "monthly" alone: it says what 8.b lists');
   check(/MPPG 8\.b \(2023, Table 4, item D2\)/.test(plain(sec(L, 'Photon and electron dosimetric features and metrics (4.1.5 b)'))), 'the profile-constancy sentence names the 8.b value beside the TG-142 one');
   check(!!s5 && /MPPG 5\.b/.test(s5) && /Table 6/.test(s5) && /Table 7/.test(s5) && /2 mm/.test(s5) && /3% of the maximum field dose/.test(plain(s5)), 'TPS lesson has the section for MPPG 5.b with its Table 6 and 7 values');
-  check(/does not itself list which tests or tolerances differ/.test(plain(s5)), 'the 5.b section says plainly that the text read does not list what changed from 5.a');
+  check(/updates MPPG 5\.a/.test(plain(s5)) && /penumbra is now judged at 2 mm distance to agreement, where 5\.a allowed 3 mm/.test(plain(s5)), 'the 5.b section says what changed from 5.a: the penumbra at 2 mm, not 3 mm');
   const r8 = BL.REFS.mppg8b2023, r5 = BL.REFS.mppg5b;
   check(r8 && /doi:10\.1002\/acm2\.14160/.test(r8.cite) && /24\(11\)/.test(r8.cite) && /Krauss/.test(r8.cite), 'MPPG 8.b is registered with a full citation and its DOI');
   check(r5 && /doi:10\.1002\/acm2\.13641/.test(r5.cite) && /23\(9\)/.test(r5.cite) && /Geurts/.test(r5.cite), 'MPPG 5.b is registered with a full citation and its DOI');
@@ -39,7 +39,7 @@ const lessonText = m => m.lesson.map(s => s[0] + ' ' + s[1]).join(' ');
   check(!!tut, 'the practical on the TPS comparison cites MPPG 5.b', tut ? tut.id : '');
   check(!!BL.REFS.bevins2020 && /Report 270/.test(BL.REFS.bevins2020.cite) && /mp\.14227/.test(BL.REFS.bevins2020.cite), 'the 2019 display report is cited through its summary paper, with the DOI');
   const d270 = plain(sec(mod('qamrus'), 'Display tests, test patterns and limits'));
-  check(/Report 270's own values are not used in this lesson: every limit in this section is TG18's from 2005/.test(d270) && /should take its limits from Report 270/.test(d270), 'the display lesson states, impersonally, that Report 270 values are not used and keeps TG18 as its source');
+  check(/Report 270 \(January 2019\) updates TG18/.test(d270) && /350 \(250 to 450 is acceptable\)/.test(d270) && /at least 1\.0 cd\/m/.test(d270) && /test a modern display against Report 270/.test(d270), 'the display lesson gives the limits of Report 270 (2019) beside the older ones of TG18 and says which to use');
   // no first person and no date of reading in the three lessons that had them (I, my, me, we, our as words; a roman numeral such as Part I is not a pronoun)
   for (const id of ['qamrus', 'tpsqa', 'hpwastetrans']) {
     const t = plain(lessonText(mod(id))), hits = [...t.matchAll(/(?<!(?:Part|Schedule|Category|Type|Group|Class) )\bI\b(?![-)])|\b(?:my|me|we|our)\b/gi)].filter(m => m[0] !== 'i').map(m => t.slice(Math.max(0, m.index - 12), m.index + 14));
@@ -57,13 +57,14 @@ const lessonText = m => m.lesson.map(s => s[0] + ' ' + s[1]).join(' ');
   check(/85% or more/.test(t) && /80% or more/.test(t) && /0\.030 \(3\.0%\)/.test(t), 'uniformity 85% / 80% and ghosting 3.0% are the ACR column');
   check(/90% or more, volume head coil at 2 T or below/.test(t) && /1% recommended at acceptance/.test(t), 'AAPM Report 100 targets (PIU 90%, ghosting 1%) stay in their own column');
   check(/19 October 2022/.test(t) && /not mixed/.test(t) || /must not be mixed/.test(t), 'the lesson states the two programmes must not be mixed and dates the ACR guidance');
-  // worked example: four slices 9 + 9 + 8 + 8 = 34 < 37 at 3 T
+  // worked example: four slices 7 + 8 + 9 + 10 = 34 < 37 at 3 T; the contrast rises from slice 8 to slice 11, so the count may not fall
   {
     // the four slice counts, their sum and the limits are read out of the lesson's own text; the arithmetic and the conclusion are then checked
-    const w = t.match(/(\d+) complete spokes in slice 8, (\d+) in slice 9, (\d+) in slice 10 and (\d+) in slice 11 scores (\d+), which fails at 3 T \((\d+) needed\)/), t1 = t.match(/T1 series at least (\d+)/);
+    const w = t.match(/(\d+) complete spokes in slice 8(?: \([^)]*\))?, (\d+) in slice 9, (\d+) in slice 10 and (\d+) in slice 11(?: \([^)]*\))? scores (\d+), .{0,30}?fails at 3 T \((\d+) needed\)/), t1 = t.match(/T1 series at least (\d+)/);
     check(!!w && !!t1, 'worked spokes example: the lesson states four slice counts, their total and the 3 T and T1 limits', w ? w[0].slice(0, 60) + '...' : 'sentence not found');
     if (w && t1) {
       const parts = w.slice(1, 5).map(Number), sum = +w[5], lim3 = +w[6], lim1 = +t1[1];
+      check(parts.every((v, i) => v <= 10 && (!i || v >= parts[i - 1])), 'worked spokes example: no slice has more than ten spokes, and the count does not fall while the contrast rises', parts.join(', '));
       check(parts.reduce((a, b) => a + b, 0) === sum, 'worked spokes example: the stated total is the sum of the four counts', parts.join(' + ') + ' = ' + sum);
       check(sum < lim3 && sum >= lim1, 'worked spokes example: the total fails the 3 T limit and would pass the lower T1 limit, as the lesson says', sum + ' against ' + lim3 + ' (3 T) and ' + lim1 + ' (T1)');
     }
