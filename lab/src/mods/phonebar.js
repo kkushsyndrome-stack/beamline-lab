@@ -126,13 +126,52 @@
     if (K.next.getAttribute('href') !== href) K.next.setAttribute('href', href);
     K.next.more(name);
   }
+  // what Controls opens: the dock while it holds something (the kit's sheet, else the dock in the page); else the controls a page
+  // put beside the frame (a page that takes only the workbench's head and dock: detectors, qa), the first brought into view
+  // with the focus; else the controls a page keeps in its analysis (imaging), a select or a slider first; else, with a workbench
+  // in the page, nothing, and the key is not offered (data-void: Run keeps the middle)
+  const CTL = 'select, input:not([type="hidden"]), textarea, [role="radio"], [role="slider"], [role="switch"], [role="checkbox"], [role="spinbutton"]';
+  const FRAME = '.wb-head, .wb-guide, .wb-main, .wb-wide, .wb-about, .wb-toolbar, .ms-dock, header, #tabbar';
+  const textBox = e => e.tagName === 'INPUT' && /^(text|number|search|email|tel|url|password|)$/i.test(e.getAttribute('type') || '');
+  function pageControl(id) {
+    const I = ui.workbenchNow && ui.workbenchNow(), head = I && I.wb && I.wb.head;
+    const host = head && head.isConnected ? (head.closest('.wrap') || $('view')) : (id && $(id)) || null;
+    if (!host) return null;
+    const all = Array.from(host.querySelectorAll(CTL)).filter(e => shownEl(e) && !e.disabled && !(e.closest && e.closest(FRAME)));
+    if (!all.length) return null;
+    const beside = all.filter(e => !(e.closest && e.closest('.wb-read'))), inRead = all.filter(e => beside.indexOf(e) < 0);
+    // a choice before a text box (a box given the focus would raise a phone's keyboard); a radio stands for its group; in the
+    // analysis a select or a slider before the image tools
+    const list = beside.length ? beside : inRead;
+    let c = (!beside.length ? list.find(e => e.tagName === 'SELECT' || (e.tagName === 'INPUT' && e.type === 'range') || e.getAttribute('role') === 'slider') : null) ||
+      list.find(e => !textBox(e)) || list[0];
+    const g = c.closest && c.closest('[role="radiogroup"]');
+    if (g) c = g.querySelector('[aria-checked="true"]') || g.querySelector('[tabindex="0"]') || c;
+    return c;
+  }
+  function ctlMode(id) {
+    const body = id ? $(id + '-rail-body') : null;
+    if (body && body.firstElementChild) return { kind: 'dock', body: body };
+    const el = pageControl(id);
+    if (el) return { kind: 'page', el: el };
+    return ui.workbenchNow && ui.workbenchNow() ? null : { kind: 'none' };
+  }
+  function paintControls(id) {
+    const K = S.keys, m = ctlMode(id);
+    if (!m) { K.controls.setAttribute('data-void', ''); K.controls.removeAttribute('aria-expanded'); K.controls.removeAttribute('aria-controls'); return m; }
+    K.controls.removeAttribute('data-void');
+    if (m.kind === 'page') { K.controls.removeAttribute('aria-expanded'); K.controls.removeAttribute('aria-controls'); return m; }
+    // Controls mirrors the dock's own toggle
+    const tog = id ? $(id + '-rail-toggle') : null;
+    K.controls.setAttribute('aria-expanded', String(!!tog && tog.getAttribute('aria-expanded') === 'true'));
+    if (m.body) K.controls.setAttribute('aria-controls', m.body.id); else K.controls.removeAttribute('aria-controls');
+    return m;
+  }
   function paintLab() {
     const K = S.keys, id = wbId();
-    // Controls mirrors the dock's own toggle; Set-ups shows when the lab has a switcher
+    // Controls: see ctlMode; Set-ups shows when the lab has a switcher
     const tog = id ? $(id + '-rail-toggle') : null, sw = id ? $(id + '-presets-open') : null;
-    K.controls.setAttribute('aria-expanded', String(!!tog && tog.getAttribute('aria-expanded') === 'true'));
-    const body = id ? $(id + '-rail-body') : null;
-    if (body) K.controls.setAttribute('aria-controls', body.id); else K.controls.removeAttribute('aria-controls');
+    paintControls(id);
     // Set-ups keeps its slot in every lab, so Run stays in the middle and Menu at the end: the switcher when there is one, else a
     // set-up select of the head (the bench's Experiment), else an empty slot (data-void: not seen, not reached, not read out)
     K.setups.hidden = false;
@@ -147,7 +186,7 @@
       K.setups.removeAttribute('aria-haspopup'); K.setups.removeAttribute('aria-expanded');
       K.setups.more(sel ? labelFor(sel) : '');
     }
-    watchLab(id, tog, hasSw ? sw : null);
+    watchLab(id, tog, hasSw ? sw : null, id ? $(id + '-rail-body') : null);
     watchHere(id);
     paintRun();
   }
@@ -166,19 +205,22 @@
     S.hereObs.observe(strip);
   }
   // the dock's toggle and the switcher change their own aria-expanded: the bar's keys follow
-  function watchLab(id, tog, sw) {
-    if (S.wbFor === id + '|' + (tog ? 1 : 0) + (sw ? 1 : 0)) return;
+  // (a dock a lab fills later makes Controls live: its body's children are watched too)
+  function watchLab(id, tog, sw, body) {
+    if (S.wbFor === id + '|' + (tog ? 1 : 0) + (sw ? 1 : 0) + (body ? 1 : 0)) return;
     if (S.wbObs) { S.wbObs.disconnect(); S.wbObs = null; }
-    S.wbFor = id + '|' + (tog ? 1 : 0) + (sw ? 1 : 0);
+    S.wbFor = id + '|' + (tog ? 1 : 0) + (sw ? 1 : 0) + (body ? 1 : 0);
     if (!window.MutationObserver) return;
     S.wbObs = new MutationObserver(() => {
       if (S.mode !== 'lab') return;
       const K = S.keys;
-      if (tog) K.controls.setAttribute('aria-expanded', String(tog.getAttribute('aria-expanded') === 'true'));
+      if (body) paintControls(id);
+      else if (tog) K.controls.setAttribute('aria-expanded', String(tog.getAttribute('aria-expanded') === 'true'));
       if (sw && !K.setups.hasAttribute('data-void')) K.setups.setAttribute('aria-expanded', String(sw.getAttribute('aria-expanded') === 'true'));
       if (sw && sw.getAttribute('aria-expanded') !== 'true') setupsBack(sw);
     });
     for (const el of [tog, sw]) if (el) S.wbObs.observe(el, { attributes: true, attributeFilter: ['aria-expanded'] });
+    if (body) S.wbObs.observe(body, { childList: true });
   }
   const labelOf = el => { if (!el) return ''; const l = el.querySelector && el.querySelector('.btn-label'); return String((l && l.textContent) || el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim(); };
   function paintRun() {
@@ -254,6 +296,10 @@
   // Controls: the dock opens (the Controls bar until the kit gives the compact sheet) and the focus goes to its toggle; a press
   // while it is open and in view folds it again
   function pressControls(ev, el) {
+    if (el.hasAttribute('data-void')) return;
+    const m = ctlMode(wbId());
+    if (!m) { paintControls(wbId()); return; }
+    if (m.kind === 'page') { focusTo(m.el); return; }      // the page's own controls: the first, in view, with the focus
     if (typeof S.onControls === 'function') { try { if (S.onControls(el) !== false) return; } catch (e) { console.error(e); } }
     const id = wbId(), tog = id ? $(id + '-rail-toggle') : null, rail = id ? $(id + '-rail') : null;
     if (!tog || !shownEl(tog)) { if (ui.regionTo && ui.regionTo('rail')) return; if (rail) focusTo(rail); return; }
@@ -319,7 +365,10 @@
     const head = id ? $(id + '-tiles-title') : null, strip = id ? $(id + '-tiles') : null;
     if (laid(head) || full(strip)) { focusTo(laid(head) ? head : strip); return; }
     const panels = id ? $(id + '-panels') : null, stage = id ? $(id + '-stage') : null;
-    const t = full(panels) ? panels : laid(stage) ? stage : null;
+    // the analysis by its heading ("Analysis", else the first heading laid out in it), never its bare box
+    const ph = id ? $(id + '-panels-title') : null;
+    const heading = full(panels) ? (laid(ph) ? ph : Array.from(panels.querySelectorAll('h2, h3, h4')).find(laid) || null) : null;
+    const t = heading || (full(panels) ? panels : laid(stage) ? stage : null);
     if (t) focusTo(t); else if (ui.regionTo) ui.regionTo('stage');
     ui.announce('No read-outs yet. They appear after a run.');
   }

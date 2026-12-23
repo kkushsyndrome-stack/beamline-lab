@@ -105,9 +105,12 @@
     ui.announce(on ? 'Motion paused' : 'Motion running');
   };
   ui.animates = function () { motion.seq = BL.navSeq; paintMotion(); };
-  // before a page opens: the old page's keys, layers, palette and simulator marks go
+  // before a page opens: the old page's keys, layers, palette and simulator marks go, and the document listeners its parts
+  // left (PAGE_OFF: a guide strip's bl:guide listener) are let go
+  const PAGE_OFF = new Set();
   ui.pageChanged = function () {
     paintMotion();
+    for (const f of Array.from(PAGE_OFF)) { PAGE_OFF.delete(f); try { f(); } catch (e) { console.error(e); } }
     try {
       kstate.viewOpen = true;
       for (let i = KEYS.length - 1; i >= 0; i--) if (KEYS[i].view) KEYS.splice(i, 1);
@@ -121,9 +124,15 @@
   };
   ui.toast = (t) => BL.toast(t);
 
-  // value, set, onChange on any element
+  // value, set, onChange on any element. Every such kit control is known to the kit (VALUED), so a workbench can put a set-up's
+  // values back through each control's own set() when "Reset set-up" is pressed
+  const VALUED = new WeakSet();
+  // a workbench toolbar's own end group (toolbar -> .wb-toolbar-end): a page that empties the toolbar takes it out, and the
+  // mission dock puts this same group back (never a second one), so the toolbar's fold, scroll padding and Missions word see it
+  const KIT_END = new WeakMap();
   function valued(el, get, put) {
     const subs = [];
+    VALUED.add(el);
     Object.defineProperty(el, 'value', { configurable: true, enumerable: true, get: get, set: v => put(v, false) });
     el.set = (v, fire) => put(v, !!fire);
     el.onChange = fn => { if (typeof fn === 'function') subs.push(fn); return () => { const i = subs.indexOf(fn); if (i >= 0) subs.splice(i, 1); }; };
@@ -615,15 +624,16 @@
   // .setup-cols above eight, one at compact) and "Reset set-up". Arrows move, Enter picks, Escape closes; focus goes back to the
   // button. A set-up with hidden: true is left out of the list, its count, the steps and the palette (still known to
   // wb.setup); short: a shorter name for the button below the expanded tier. The chip links #<view>-preset-<p> stay in the
-  // page, hidden. nav.setCurrent(id), nav.setChanged(bool), nav.step(+1 | -1), nav.open(), nav.close(), nav.fit() (nothing to
-  // measure), nav.onReset (set by the workbench before "Reset set-up" goes to the set-up again).
+  // page, hidden. nav.setCurrent(id), nav.setChanged(bool), nav.setResettable(bool) (Reset set-up shows only while true),
+  // nav.current() (the id shown, or null; nav.onCurrent() hears a change), nav.step(+1 | -1), nav.open(), nav.close(), nav.fit()
+  // (nothing to measure), nav.onReset (set by the workbench before "Reset set-up" goes to the set-up again).
   function setupSwitcher(o, nav, list, row, nid, countText, getCur, setCur, go) {
     const wbId = o.switcher, view = o.view;
     nav.classList.add('is-menu', 'setup');
     nav.setAttribute('aria-label', o.ariaLabel || 'Set-ups');
     const shown = () => list.filter(p => !p.hidden);
     const cur = () => { const c = getCur(); return c === null ? null : list.find(p => String(p.id) === c) || null; };
-    let changed = false, isOpen = false, active = -1, filterText = '';
+    let changed = false, canReset = false, isOpen = false, active = -1, filterText = '';
     // at compact the words are hidden text (the count shows): data-v4-allow-clip marks that clip as meant
     const nameEl = h('span', { class: 'nm ui-chips-open-text', 'data-v4-allow-clip': '' }), shortEl = h('span', { class: 'nm-short', 'aria-hidden': 'true', 'data-v4-allow-clip': '' });
     const nEl = h('span', { class: 'n' }), chEl = h('span', { class: 'chip accent setup-changed', text: 'changed', hidden: true });
@@ -653,7 +663,9 @@
       const stepOk = all.length > 1 || (all.length === 1 && i < 0);
       prev.setAttribute('aria-disabled', String(!stepOk)); next.setAttribute('aria-disabled', String(!stepOk));
       prev.hidden = next.hidden = all.length < 2 && i >= 0;
-      reset.hidden = !c;
+      // Reset set-up shows only where the workbench can put the set-up's values back (nav.setResettable); the sheet's Reset follows
+      reset.hidden = !c || !canReset;
+      const sheetReset = document.getElementById(wbId + '-sheet-reset'); if (sheetReset && sheetReset.hidden !== reset.hidden) sheetReset.hidden = reset.hidden;
       nav.hidden = !list.length;
     }
     function build() {
@@ -756,8 +768,11 @@
       setCur(c === undefined || c === null ? null : String(c));
       for (const a of Array.from(row.children)) { if (a.getAttribute('data-preset') === getCur()) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }
       label(); if (isOpen) build();
+      if (typeof nav.onCurrent === 'function') nav.onCurrent();
     };
+    nav.current = () => getCur();
     nav.setChanged = on => { on = !!on; if (on === changed) return; changed = on; label(); if (isOpen) build(); };
+    nav.setResettable = on => { on = !!on; if (on === canReset) return; canReset = on; label(); };
     nav.step = step; nav.open = open; nav.close = close; nav.button = openBtn; nav.panel = panel;
     label();
     return nav;
@@ -1168,7 +1183,16 @@
   // --wb-head-h. Then the guide strip's slot, then the body: the stage column first in the page (toolbar, run line, stage body,
   // status line; the read-out strip; the result in words; the line under the stage; the prediction slot), the dock (shown at
   // its left from the expanded tier) and the analysis. --stage-h caps every picture in the stage body (65-workbench.css).
-  const WBK = { applied: new Set(), changed: new Map(), force: false, keysOff: null, said: { t: '', at: 0 } };
+  const WBK = { applied: new Set(), changed: new Map(), force: false, keysOff: null, said: { t: '', at: 0 }, snaps: new Map(), noReset: new Set(), restore: null };
+  // a Reset set-up waiting for its page to open again (Reset opens the route anew): the workbench that mounts with the same entry,
+  // section and set-up sets its kit controls back (I.restoreTo); a Reset that no page answers within 4 s is dropped
+  function restorePending() {
+    const R = WBK.restore; if (!R) return;
+    if (Date.now() - R.t > 4000) { WBK.restore = null; return; }
+    const I = SIM.info;
+    if (!I || !I.built || !I.restoreTo || BL.navSeq === R.seq || !I.wb.root.isConnected || I.snapKey() !== R.key) return;
+    WBK.restore = null; I.restoreTo(R.key, R.snap);
+  }
   const entryNo = () => { try { const s = history.state; return s && typeof s === 'object' && s.bl !== undefined && s.bl !== null ? String(s.bl) : ''; } catch (e) { return ''; } };
   const storeGet = (k, d) => { try { const v = BL.store.get(k, d); return v === undefined || v === null ? d : v; } catch (e) { return d; } };
   const storeSet = (k, v) => { try { BL.store.set(k, v); } catch (e) { /* kept for this visit only */ } };
@@ -1280,6 +1304,7 @@
     syncGuideSlot(guide);
     const end = h('div', { class: 'wb-toolbar-end', id: id + '-toolbar-end' }, dock && dock.button ? dock.button : null);
     const toolbar = h('div', { class: 'wb-toolbar', role: 'toolbar', id: id + '-toolbar', 'aria-label': (o.stageTitle || 'Picture') + ' tools' }, end);
+    KIT_END.set(toolbar, end);
     const runline = h('div', { class: 'wb-runline', id: id + '-runline', role: 'progressbar', 'aria-label': 'Run in progress', 'aria-valuemin': '0', 'aria-valuemax': '100', hidden: true }, h('i', { class: 'wb-runline-bar' }));
     const stageBody = h('div', { class: 'wb-stage-body', id: id + '-stage-body' });
     const lampWord = h('span', { class: 'wb-lamp-word', text: 'Ready' });
@@ -1353,7 +1378,8 @@
   // has mounted its tools (two frames after the build), when the primary button changes, at each change of busy and when the
   // page is left (leaving: true, with the last primary seen). id is the section (o.section, else the workbench id when it is
   // a section, else the route); wb is the workbench id. Toolbar rule: nothing the kit makes wraps a toolbar child, the end
-  // group is kept last, the toolbar is one Tab stop (a roving tabindex) and the arrow keys move between the tools.
+  // group is kept last, the toolbar is one Tab stop (a roving tabindex; not where it holds a choice group, tabs, a select or a
+  // box, which keep the arrow keys: there each tool is a Tab stop) and the arrow keys move between the tools.
   function simulator(W, id, toolbar, end, section, K) {
     let sec = section || id;
     if (!section && !(BL.meta && BL.meta(id))) { try { const r = BL.route && BL.route(); if (r && r.name && BL.meta && BL.meta(r.name)) sec = r.name; } catch (e) { /* keep the workbench id */ } }
@@ -1458,25 +1484,79 @@
       I.setups.push({ arg: arg, applied: go });
       if (go) { WBK.applied.add(key); WBK.applying = true; try { if (typeof apply === 'function') apply(arg); } finally { WBK.applying = false; } WBK.changed.delete(entryNo() + '|' + sec); }
       I.lastApply = { arg: arg, apply: apply };
-      if (K.chips && K.chips.setChanged) K.chips.setChanged(WBK.changed.get(entryNo() + '|' + sec) === true);
+      paintChanged();
       return go;
     });
     def('setups', () => I.setups.slice());
+    // "Reset set-up" puts the set-up back. When a set-up opens (once the page has mounted, not on Back), the value of every kit
+    // control in the dock is recorded by its id (VALUED), and again at each key or pointer press in the dock until something has
+    // changed. Reset opens the route again; once the page has mounted, each kit control whose value still differs is set back
+    // through its own set(v, true), so the page hears the change. The changed mark and Reset show only while that can be done: a
+    // record exists, and nothing but kit controls was changed. A control the kit does not know (a page's own box or button)
+    // changed by the trainee, or a value still off after a Reset, keeps both away from that set-up for this visit's entry.
+    const ek = () => entryNo() + '|' + sec;
+    const snapKey = () => ek() + '|' + (current() || '');
+    const kitCtls = () => Array.from(W.railEl.querySelectorAll('[id]')).filter(e => VALUED.has(e));
+    const valOf = e => { try { return JSON.stringify(e.value === undefined ? null : e.value); } catch (er) { return String(e.value); } };
+    const takeSnap = () => { const m = new Map(); for (const e of kitCtls()) m.set(e.id, valOf(e)); return m; };
+    const kitOwner = t => { for (let n = t; n && n !== W.railEl; n = n.parentElement) if (VALUED.has(n)) return n; return null; };
+    // only for the set-up the record was taken for (a page that moves its switcher to another set-up, as machines does when
+    // its view changes, leaves that record behind), and only for a dock that is in the page (detectors and qa take only the
+    // head: their own controls are not the kit's to set back)
+    const shownSetup = () => { const c = K.chips && typeof K.chips.current === 'function' ? K.chips.current() : current(); return c === undefined || c === null ? null : String(c); };
+    const resettable = () => !!(current() && shownSetup() === current() && W.railEl.isConnected && WBK.snaps.has(snapKey()) && !WBK.noReset.has(snapKey()));
+    function paintChanged() {
+      if (!K.chips || !K.chips.setChanged) return;
+      const ok = resettable();
+      if (K.chips.setResettable) K.chips.setResettable(ok);
+      K.chips.setChanged(ok && WBK.changed.get(ek()) === true);
+    }
+    I.snapKey = snapKey;
+    I.snapNow = () => {
+      const k = snapKey();
+      if (current() && !(typeof BL.navKind === 'function' && BL.navKind() === 'back') && !WBK.snaps.has(k) && WBK.changed.get(ek()) !== true) WBK.snaps.set(k, takeSnap());
+      paintChanged();
+    };
+    // set back what differs, the first control first (a page may build its dock again after a change, so the controls are
+    // looked up afresh each time); then look again over a few frames, as a page may redraw its dock a frame later
+    I.restoreTo = (k, snap) => {
+      const tries = new Map();
+      const pass = () => {
+        for (let n = 0; n < 60; n++) {
+          const e = kitCtls().find(x => snap.has(x.id) && valOf(x) !== snap.get(x.id) && (tries.get(x.id) || 0) < 3);
+          if (!e) return;
+          tries.set(e.id, (tries.get(e.id) || 0) + 1);
+          WBK.applying = true;
+          try { e.set(JSON.parse(snap.get(e.id)), true); } catch (er) { console.error(er); } finally { WBK.applying = false; }
+        }
+      };
+      const off = () => kitCtls().some(x => snap.has(x.id) && valOf(x) !== snap.get(x.id));
+      pass(); WBK.changed.delete(ek()); paintChanged();
+      frame(() => frame(() => { if (!root.isConnected) return; if (off()) { tries.clear(); pass(); }
+        frame(() => frame(() => { if (!root.isConnected) return; WBK.changed.delete(ek()); if (off()) WBK.noReset.add(k); paintChanged(); })); }));
+    };
+    let userAt = 0;
+    const touched = ev => {
+      if (ev.isTrusted === false) return;
+      userAt = Date.now();
+      // until the trainee changes something, what the dock shows is the set-up: the record follows it
+      if (ev.type !== 'input' && !WBK.applying && WBK.changed.get(ek()) !== true && WBK.snaps.has(snapKey())) WBK.snaps.set(snapKey(), takeSnap());
+    };
+    for (const t of ['keydown', 'pointerdown', 'input']) W.railEl.addEventListener(t, touched, true);
     // "changed": a dock control changed by the trainee since the set-up was applied
     // a trusted input or change in the dock, or a kit control's new value (bl:control) within 1.5 s of the trainee's own key or
     // pointer in the dock (so a value code sets while the page builds, or while a set-up is applied, does not count)
-    let userAt = 0;
-    const touched = ev => { if (ev.isTrusted !== false) userAt = Date.now(); };
-    for (const t of ['keydown', 'pointerdown', 'input']) W.railEl.addEventListener(t, touched, true);
     const markChanged = ev => {
       if (WBK.applying) return;
       if (ev.type === 'bl:control') { if (!userAt || Date.now() - userAt > 1500) return; }
       else if (!ev.isTrusted && ev.isTrusted !== undefined) return;
-      WBK.changed.set(entryNo() + '|' + sec, true); if (K.chips && K.chips.setChanged) K.chips.setChanged(true);
+      if (!kitOwner(ev.target)) WBK.noReset.add(snapKey());      // a control the kit cannot set back
+      WBK.changed.set(ek(), true); paintChanged();
     };
     W.railEl.addEventListener('input', markChanged); W.railEl.addEventListener('change', markChanged); W.railEl.addEventListener('bl:control', markChanged);
-    if (K.chips && K.chips.setChanged) K.chips.setChanged(WBK.changed.get(entryNo() + '|' + sec) === true);
-    if (K.chips) K.chips.onReset = () => { WBK.force = true; WBK.changed.delete(entryNo() + '|' + sec); };
+    paintChanged();
+    if (K.chips) K.chips.onCurrent = () => paintChanged();
+    if (K.chips) K.chips.onReset = () => { WBK.force = true; const k = snapKey(); WBK.changed.delete(ek()); WBK.restore = resettable() ? { key: k, snap: WBK.snaps.get(k), seq: BL.navSeq, t: Date.now() } : null; };
     // ---- trace and lastRun
     def('trace', function (t) {
       if (t === null) { I.traces = []; return null; }
@@ -1561,9 +1641,11 @@
     const shapeChanged = muts => muts.some(m => (m.type === 'attributes' && m.attributeName !== 'tabindex' && m.target !== toolbar) || Array.from(m.addedNodes).concat(Array.from(m.removedNodes)).some(n => n.nodeType === 1));
     // what the toolbar's changes need is done once a frame, not at each change (a lab builds its toolbar in many steps)
     let tbFrame = 0, tbShape = false;
-    const tbSoon = muts => { if (shapeChanged(muts)) tbShape = true; if (tbFrame) return; tbFrame = frame(() => { tbFrame = 0; endLast(); primaryNow(); roveSync(); if (tbShape) { tbShape = false; fold(); } }); };
+    const tbSoon = muts => { if (shapeChanged(muts)) tbShape = true; if (tbFrame) return; tbFrame = frame(() => { tbFrame = 0; endLast(); primaryNow(); roveSync(); dockSync(); if (tbShape) { tbShape = false; fold(); } }); };
+    // a page that empties its toolbar (BL.clear) takes the Missions button with it: the dock lends it to the toolbar again
+    const dockSync = () => { const d = W.dock; if (d && d.button && d.render && d.isConnected && d._orphan !== undefined && !d.button.isConnected) d.render(); };
     try { if (window.MutationObserver) { new MutationObserver(tbSoon).observe(toolbar, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'tabindex'] }); new MutationObserver(statusLast).observe(stage, { childList: true }); } } catch (e) { /* the order is a nicety */ }
-    frame(() => { endLast(); statusLast(); roveSync(); frame(() => { endLast(); statusLast(); roveSync(); fold(); if (SIM.info === I && !I.built) { I.built = true; fireWb(I); } }); });     // after the page has mounted its tools
+    frame(() => { endLast(); statusLast(); roveSync(); frame(() => { endLast(); statusLast(); roveSync(); fold(); if (SIM.info === I && !I.built) { I.built = true; fireWb(I); restorePending(); I.snapNow(); } }); });     // after the page has mounted its tools
     const stopsOf = () => {
       const seen = e => !e.disabled && !(e.closest && e.closest('[hidden], .calm2-moved, .ui-menu, [data-folded]')) && !(e.getClientRects && document.body.contains(e) && e.getClientRects().length === 0 && typeof window.ResizeObserver === 'function');
       const stops = [], groups = new Set();
@@ -1577,9 +1659,18 @@
     };
     // one Tab stop: every tool but one carries tabindex -1 (marked data-rove, so the kit can give it back); a radio group or a
     // tab row counts as one stop, its checked item standing for it
+    // A bar that holds a radio group, tabs, a select or a box is not one stop: such a part keeps the arrow keys for itself, so
+    // the arrows could never leave it for the tools after it. There every tool keeps its own Tab stop (the kit gives back any
+    // tabindex it took), the arrow keys still move between the plain tools, and a group stays one stop of its own.
+    const BLOCKS = '[role="radiogroup"], [role="tablist"], .ui-tabs, select, input:not([type="hidden"]), textarea, [role="slider"], [role="listbox"]';
+    const holdsBlock = () => Array.from(toolbar.querySelectorAll(BLOCKS)).some(e => !(e.closest && e.closest('[hidden], .calm2-moved, .ui-menu, [data-folded]')));
     let roveAt = null;
     function roveSync() {
       if (!toolbar.isConnected && toolbar.isConnected !== undefined) return;
+      if (holdsBlock()) {
+        for (const e of Array.from(toolbar.querySelectorAll('[data-rove]'))) { const v = e.getAttribute('data-rove'); e.removeAttribute('data-rove'); if (v === '') e.removeAttribute('tabindex'); else e.setAttribute('tabindex', v); }
+        roveAt = null; return;
+      }
       const stops = stopsOf(); if (!stops.length) return;
       if (!roveAt || stops.indexOf(roveAt) < 0) { const p = I.primary(); roveAt = p && stops.indexOf(p) >= 0 ? p : stops[0]; }
       for (const e of stops) {
@@ -1712,7 +1803,10 @@
     function edgesOf() {
       const max = toolbar.scrollWidth - toolbar.clientWidth;
       setClass(toolbar, 'is-cut', max > 1 && toolbar.scrollLeft < max - 1);
+      const cutStart = toolbar.classList.contains('is-cut-start');
       setClass(toolbar, 'is-cut-start', max > 1 && toolbar.scrollLeft > 1);
+      // the sticky primary takes a little more room once the row has scrolled: the focused tool is brought clear of the edges again
+      if (cutStart !== toolbar.classList.contains('is-cut-start') && toolbar.contains(document.activeElement)) { const a = document.activeElement; frame(() => { try { if (document.activeElement === a) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* ignore */ } }); }
       setClass(toolbar, 'is-scroll', max > 1);
       const ew = max > 1 && end.parentNode === toolbar && end.getClientRects().length ? Math.round(end.getBoundingClientRect().width) + 'px' : '';
       if (toolbar.style.getPropertyValue('--tb-end-w') !== ew) { if (ew) toolbar.style.setProperty('--tb-end-w', ew); else toolbar.style.removeProperty('--tb-end-w'); }
@@ -2778,6 +2872,29 @@
     let sheetBody = null;
     // the whole step: open or closed; Escape (the layer) closes it and the focus goes back to "Whole step"
     function setOpen(v, focusBack) { open = !!v; giveFocus = !!focusBack; render(); }
+    // lend the button (see render): to the toolbar's end group; when the page emptied it, the workbench's own end group is put
+    // back (what the page had put in it went with the page's tools), so the toolbar's fold, scroll padding and Missions word see
+    // it. With no toolbar in the dock's page, to the page head's eyebrow (as calmL2.missionsToHead), else to a holder (#<id>-lent,
+    // no strip) just before the dock. The button keeps its id, its class and its sheet.
+    function lend() {
+      const page = dock.closest('.wrap') || dock.parentNode, tb = page && page.querySelector('.wb-toolbar');
+      let to = tb ? tb.querySelector('.wb-toolbar-end') : null;
+      if (tb && !to) {
+        to = KIT_END.get(tb) || null;
+        if (to) { for (const c of Array.from(to.children)) if (c !== btn) c.remove(); }
+        else to = h('div', { class: 'wb-toolbar-end', id: tb.id ? tb.id + '-end' : id + '-toolbar-end' });
+        tb.appendChild(to);
+      }
+      const eb = !tb && page ? page.querySelector('header .wb-eyebrow') : null;
+      if (!to && eb) { eb.classList.add('has-tool'); to = eb; }
+      btn.setAttribute('data-lent', '');
+      if (to) { if (btn.parentNode !== to) to.appendChild(btn); if (lent && lent.isConnected) lent.remove(); return; }
+      if (!lent) lent = h('div', { class: 'ms-lent', id: id + '-lent' });
+      const at = dock.parentNode && dock.parentNode.classList && dock.parentNode.classList.contains('wb-guide') ? dock.parentNode : dock;
+      if (at.parentNode && lent.nextSibling !== at) at.parentNode.insertBefore(lent, at);
+      if (btn.parentNode !== lent) lent.appendChild(btn);
+    }
+    let lent = null;
     function render() {
       raf = 0;
       if (!dock.isConnected && BL.navSeq !== seq && dock._seen) { if (off) off(); return; }
@@ -2788,7 +2905,12 @@
       if (!list.length) { BL.clear(inner); dock.hidden = true; btn.hidden = true; syncGuideSlot(dock.parentNode); return; }
       btn.hidden = twin;
       const cur = current(), st = cur ? M.state(cur.id) : null, sum = M.summary(list), runDone = !!(st && st.result);
-      // no idle line: idle, the missions are the toolbar's "Missions n/m" (or, on a page with no stage toolbar, its sheet)
+      // no idle line: idle, the missions are the toolbar's "Missions n/m". A page that empties its stage toolbar (and with it
+      // the end group that held the button) or mounts the dock with no toolbar loses that way in, so the same button is lent:
+      // to the end of the toolbar of the dock's own page when it has one, else to a holder just before the dock
+      const orphan = dock.isConnected && (!btn.isConnected || btn.hasAttribute('data-lent'));
+      if (orphan && !twin) lend();
+      dock._orphan = orphan;
       dock.hidden = !cur || twin;
       // the word and the count apart: a toolbar short of room drops the word (kept as hidden text), never the count
       const msN = sum.done + '/' + sum.total;
@@ -2869,7 +2991,7 @@
       schedule();
     });
     // one dock per section on a page: a second workbench of the same section (a page built of tabs) shows none
-    requestAnimationFrame(() => { if (!dock.isConnected) return; const all = Array.from(document.querySelectorAll('.ms-dock[data-section="' + section + '"]')).filter(x => x.isConnected); if (all.length > 1 && all[0] !== dock) { twin = true; dock.hidden = true; btn.hidden = true; if (off) off(); syncGuideSlot(dock.parentNode); } });
+    requestAnimationFrame(() => { if (!dock.isConnected) return; if (!btn.isConnected) render(); const all = Array.from(document.querySelectorAll('.ms-dock[data-section="' + section + '"]')).filter(x => x.isConnected); if (all.length > 1 && all[0] !== dock) { twin = true; dock.hidden = true; btn.hidden = true; if (off) off(); syncGuideSlot(dock.parentNode); } });
     dock.render = render; dock.openSheet = openSheet; dock.button = btn; dock.setOpen = setOpen;
     render();
     return dock;
@@ -2941,8 +3063,10 @@
       if (giveFocus) { giveFocus = false; const w = document.getElementById(gid + '-whole'); if (w) try { w.focus(); } catch (e) { /* ignore */ } }
       else if (keepId && ae && !ae.isConnected) { const again = document.getElementById(keepId); const to = again && again.getClientRects().length ? again : on ? document.getElementById(gid + '-whole') : null; if (to) try { to.focus(); } catch (e) { /* ignore */ } }
     }
-    const onGuide = () => { if (!el.isConnected && el._seen && BL.navSeq !== seq) { document.removeEventListener('bl:guide', onGuide); return; } if (el.isConnected) el._seen = true; open = false; render(); };
+    const offGuide = () => { document.removeEventListener('bl:guide', onGuide); PAGE_OFF.delete(offGuide); };
+    const onGuide = () => { if (!el.isConnected && el._seen && BL.navSeq !== seq) { offGuide(); return; } if (el.isConnected) el._seen = true; open = false; render(); };
     document.addEventListener('bl:guide', onGuide);
+    PAGE_OFF.add(offGuide);      // the page's change lets it go, whether or not a step was told while the strip was in the page
     el.render = render;
     render();
     return el;
@@ -3438,7 +3562,7 @@
       H.taller.setAttribute('aria-pressed', String(CS.tall)); H.taller.setLabel(CS.tall ? 'Shorter' : 'Taller');
       H.grip.setAttribute('aria-expanded', String(!CS.folded)); H.grip.setAttribute('aria-label', CS.folded ? 'Show the controls' : 'Fold the controls'); H.grip.setAttribute('title', CS.folded ? 'Show the controls' : 'Fold the controls');
       const ic = H.grip.querySelector('svg'); if (ic) ic.style.transform = CS.folded ? 'rotate(180deg)' : '';
-      H.reset.hidden = !H.resetSrc();
+      const rs = H.resetSrc(); H.reset.hidden = !rs || rs.hidden;   // follows Reset set-up, shown only where it restores
       H.taller.hidden = CS.side !== 'bottom';      // the left sheet is as tall as the window already: no Taller there
     }
     W_rail(el => { el.classList.toggle('is-folded', CS.folded); el.classList.toggle('tall', CS.tall); });
@@ -3465,6 +3589,7 @@
   function csOpen(opener) {
     const I = SIM.info, W = I && I.wb;
     if (!W || !W.railEl || !W.root.isConnected || !csCan()) return false;
+    if (!W.rail || !W.rail.firstElementChild) return false;      // a dock with nothing in it is never opened as an empty sheet
     if (CS.open && CS.W === W) { if (CS.folded) unfold(true); else csTitle(); return true; }
     if (CS.open) csClose({ focus: false });
     try { if (ui.display && ui.display.isOpen && ui.display.isOpen()) ui.display.close({ focus: false }); } catch (e) { /* the display sheet closes itself */ }
