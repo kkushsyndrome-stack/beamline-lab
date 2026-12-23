@@ -246,6 +246,10 @@ const mkIn = (sym, x, dist, a, extra) => Object.assign({ sym: sym, x: x, type: '
 }
 
 // ---------------------------------------------------------------- 13. the pages
+// the long case pickers are selects now; each option keeps the id of the button it replaced (#un-bud-case-film)
+const choose = sel => { const op = app.$(sel), s = op.parentNode; s.value = op.value; app.fire(s, 'change'); };
+// the budget and the diagnostic tests keep their answer back until it is predicted or asked for: "Show the answer"
+const showAnswer = (a, id) => { const b = a.document.getElementById(id + '-skip'); if (b) a.click('#' + id + '-skip'); a.pump(2); };
 {
   const seen = {};
   for (const id of ['budget', 'montecarlo', 'readings', 'counting', 'compare', 'fit', 'spc', 'mcstats', 'roc']) {
@@ -253,33 +257,132 @@ const mkIn = (sym, x, dist, a, extra) => Object.assign({ sym: sym, x: x, type: '
   }
   ok('presets registered', ['budget', 'montecarlo', 'readings', 'counting', 'compare', 'fit', 'spc', 'mcstats', 'roc'].every(i => BL.PRESETS.uncert.some(p => p.id === i)));
   ok('section registered in the reference group', BL.sections('ref').some(s => s.id === 'uncert'));
-  app.visit('uncert-budget'); ok('budget page shows a result and a statement', /Result/.test(app.text('#view')) && /expanded uncertainty/.test(app.text('#un-bud-stmt')), app.text('#un-bud-stmt').slice(0, 90));
-  app.click('#un-bud-case-film'); ok('loading the film budget changes the equation', /c1/.test(BL.$('un-bud-eq').value));
+  app.visit('uncert-budget'); showAnswer(app, 'un-pred-bud'); ok('budget page shows a result and a statement', /Result/.test(app.text('#view')) && /expanded uncertainty/.test(app.text('#un-bud-stmt')), app.text('#un-bud-stmt').slice(0, 90));
+  choose('#un-bud-case-film'); ok('loading the film budget changes the equation', /c1/.test(BL.$('un-bud-eq').value));
   app.input('#un-bud-eq', 'D = s * t * (c1 * X +'); ok('a bad equation shows an error, not a crash', !!BL.$('un-bud-error'), app.text('#un-bud-error'));
   app.input('#un-bud-eq', 'D = s * t * (c1 * X + c2 * X^3)'); ok('and recovers', !BL.$('un-bud-error'));
-  app.click('#un-bud-case-refdos'); app.input('#un-bud-a-1', '0.0'); ok('editing an input updates the statement', /refdos|D = /.test(app.text('#un-bud-stmt')));
+  choose('#un-bud-case-refdos'); app.input('#un-bud-a-1', '0.0'); ok('editing an input updates the statement', /refdos|D = /.test(app.text('#un-bud-stmt')));
   app.click('#un-bud-add'); ok('an input can be added', !!BL.$('un-bud-sym-9'));
-  app.visit('uncert-montecarlo'); app.click('#un-mc-case-lin'); ok('Monte Carlo page, linear case: validated', /validated by Monte Carlo/.test(app.text('#un-mc-verdict')) && !/not validated/.test(app.text('#un-mc-verdict')), app.text('#un-mc-verdict'));
-  app.click('#un-mc-case-sq'); ok('Monte Carlo page, square case: not validated', /not validated/.test(app.text('#un-mc-verdict')), app.text('#un-mc-verdict'));
+  app.visit('uncert-montecarlo'); choose('#un-mc-case-lin'); ok('Monte Carlo page, linear case: validated', /validated by Monte Carlo/.test(app.text('#un-mc-verdict')) && !/not validated/.test(app.text('#un-mc-verdict')), app.text('#un-mc-verdict'));
+  choose('#un-mc-case-sq'); ok('Monte Carlo page, square case: not validated', /not validated/.test(app.text('#un-mc-verdict')), app.text('#un-mc-verdict'));
   app.visit('uncert-readings'); app.click('#un-rd-outl'); ok('readings page: injected bad reading is flagged', /flagged/.test(app.text('#view')));
   app.input('#un-rd-data', '20.01 20.02 19.99'); ok('readings page accepts typed data', /Standard error/.test(app.text('#view')) || /standard error/i.test(app.text('#view')));
   app.input('#un-rd-data', '1 2'); ok('too few readings are refused politely', /at least three/.test(app.text('#view')));
   app.visit('uncert-counting'); ok('counting page shows the Currie limits', /Detection limit/.test(app.text('#view')));
   app.input('#un-ct-b', '100'); ok('Currie limits update', /49\.2|49\.3/.test(app.text('#view')));
-  app.visit('uncert-compare'); app.click('#un-cm-set-unpaired'); ok('compare page, unpaired: Welch and Mann-Whitney reported', /Mann-Whitney/.test(app.text('#view')) && /Welch/.test(app.text('#view')));
-  app.click('#un-cm-set-paired'); ok('compare page, paired: Bland-Altman limits shown', /limits? of agreement|Lower limit of agreement/.test(app.text('#view')));
+  app.visit('uncert-compare'); choose('#un-cm-set-unpaired'); ok('compare page, unpaired: Welch and Mann-Whitney reported', /Mann-Whitney/.test(app.text('#view')) && /Welch/.test(app.text('#view')));
+  choose('#un-cm-set-paired'); ok('compare page, paired: Bland-Altman limits shown', /limits? of agreement|Lower limit of agreement/.test(app.text('#view')));
   app.input('#un-cm-b', '1\n2\n3'); ok('mismatched paired columns are refused', !!BL.$('un-cm-error'));
   app.visit('uncert-fit'); ok('fit page: parameters and read-back shown', /Standard uncertainty/.test(app.text('#view')) && /read back/i.test(app.text('#view')));
   app.input('#un-ft-y0', '9'); ok('fit page: a reading outside the calibration is refused', !!BL.$('un-ft-outside'));
   app.visit('uncert-spc'); ok('spc page: charts, capability and first signals shown', /Process capability/.test(app.text('#view')) && /First signal/.test(app.text('#view')));
   app.click('#un-sp-arl'); ok('spc page: run-length table appears', /Shewhart/.test(app.text('#view')));
-  app.visit('uncert-roc'); ok('roc page: predictive value stated', /flagged plan has a real error/.test(app.text('#un-rc-text')), app.text('#un-rc-text').slice(0, 100));
+  app.visit('uncert-roc'); showAnswer(app, 'un-pred-ppv'); ok('roc page: predictive value stated', /flagged plan has a real error/.test(app.text('#un-rc-text')), app.text('#un-rc-text').slice(0, 100));
   app.input('#un-rc-thr', '90'); ok('roc page: moving the action level changes the text', /90\.0%/.test(app.text('#un-rc-text')));
-  app.visit('uncert-mcstats'); app.click('#un-ms-total-20000'); app.click('#un-ms-run'); ok('mcstats page: run starts, run button is disabled', BL.$('un-ms-run').disabled === true);
+  app.visit('uncert-mcstats'); app.click('#un-ms-total-20000'); app.click('#un-ms-run'); ok('mcstats page: run starts, run button is held (aria-disabled, so the focus stays on it)', BL.$('un-ms-run').getAttribute('aria-disabled') === 'true' && !BL.$('un-ms-run').disabled && BL.$('un-stage').getAttribute('aria-busy') === 'true');
   const done = await app.until(() => /^Done/.test(app.text('#un-ms-status')), 60000); ok('mcstats page: 20 000-history run finishes in the page', done, app.text('#un-ms-status'));
   ok('mcstats page: results shown', /Efficiency/.test(app.text('#view')));
   app.visit('uncert-roc'); app.visit('uncert-mcstats'); app.click('#un-ms-run'); app.visit('uncert-budget'); ok('leaving a running simulation stops it cleanly', app.errors.length === 0, String(app.errors.length));
   ok('no console errors during the tour', app.consoleErrors.length === 0, app.consoleErrors.slice(0, 2).join(' | '));
+}
+
+// ---------------------------------------------------------------- 14. the pages on the workbench
+{
+  const IDS = ['budget', 'montecarlo', 'readings', 'counting', 'compare', 'fit', 'spc', 'mcstats', 'roc'], fs = await import('node:fs'), src = fs.readFileSync(new URL('../src/mods/uncert.js', import.meta.url), 'utf8');
+  const sq = s => String(s || '').replace(/\s+/g, ' ').trim();
+  // a fresh copy of the program: every page at the values it is written with
+  const fresh = boot({ mods: ['mods/uncert.js'], quiet: true }), F = q => Array.from(fresh.document.getElementById('view').querySelectorAll(q));
+  const byId = id => fresh.document.getElementById(id), take = sel => { const op = fresh.$(sel), s = op.parentNode; s.value = op.value; fresh.fire(s, 'change'); };
+  // what each page read before it moved to the workbench (every value and unit, spaces removed): each one is still on the page
+  const PINS = {
+    budget: ['1.0857Gy', '0.0071Gy', '∞', '1.960', '0.0139Gy'],
+    montecarlo: ['1', '0.404', '1.139', '0.492', '0.77'],
+    readings: ['20.01', '0.0343', '0.171%', '0.0108', '2.262', '19.986to20.035', '12', '14'],
+    counting: ['20.83±0.589s⁻¹', '2.5±0.144s⁻¹', '18.33±0.607s⁻¹', '3.31%', '30.2', '2.89', '0.458s⁻¹', '19.94', '19.33', '0.970', '22.1%', '23', '14.6to34.5', '18.2to27.8(68%)', '28.3counts', '46.5counts', '95.8counts', '1.6s⁻¹', '95.7counts', '14,286s⁻¹', '28.57%', '13,406s⁻¹', '32.97%', '18,394s⁻¹', '11,581s⁻¹', '9,749s⁻¹', '17,570s⁻¹', '50s⁻¹', '20.1µs', '20.0µs'],
+    compare: ['-0.01277', '0.0048', '-9.95', '<0.0001', '-0.0155to-0.01', '0.0001', '-0.0128', '-0.0222', '-0.00335', '-0.0030', '0.787', '0.9993', '0.9941', '64.2%', '0.0025', '0.106'],
+    fit: ['8', '5', '0.00458', '0.99948', '-0.772', '2.3866', '0.0627', '0.0549', '0.0303', '2.63%'],
+    spc: ['99.912', '0.185', '0.351', '99.36to100.47', 'point21', 'point24'],
+    roc: ['84.1%', '95.2%', '48.1%', '99.13%', '17.6', '0.167', '0.949', '0.993', '95.0%']
+  };
+  const HELD = { budget: { p: 'un-pred-bud', words: 'un-bud-stmt', no: [/0\.0139/, /± 0\.014/] }, roc: { p: 'un-pred-ppv', words: 'un-rc-text', no: [/48\.1/, /flagged plan has a real error/, /Flagged \(below the level\)/] } };
+  const LEAD = { budget: 'Result D', montecarlo: 'Monte Carlo standard deviation', readings: 'Mean', counting: 'Net rate', compare: 'Mean difference A − B', fit: 'Value read back x₀', spc: 'First signal, Shewhart rules', roc: 'Positive predictive value' };
+  for (const id of IDS) {
+    fresh.visit('uncert-' + id); fresh.pump(4);
+    if (HELD[id]) { const H = HELD[id], t = fresh.text('#view'); ok(id + ': the answer to the prediction is nowhere on the page before the guess', H.no.every(q => !q.test(t)) && !!byId(H.p + '-input') && !!byId(H.p + '-skip'), H.no.map(q => String(q) + (q.test(t) ? ' shows' : ' held')).join(', ')); showAnswer(fresh, H.p); ok(id + ': "Show the answer" gives it, and leaves a way back to the question', H.no.every(q => q.test(fresh.text('#view'))) && !!byId(H.words) && !!byId(H.p + '-ask')); }
+    const I = fresh.BL.ui.workbenchNow && fresh.BL.ui.workbenchNow();
+    ok(id + ': the page is a workbench of the kit, set-up ' + id + ' of nine', fresh.document.documentElement.getAttribute('data-page') === 'simulator' && !!I && I.wb.root.id === 'un' && F('.wb').length === 1);
+    const tabs = F('.wb-topics .tabs button').filter(b => /^un-tab-/.test(b.id)), on = tabs.filter(t => t.getAttribute('aria-selected') === 'true' || t.getAttribute('aria-pressed') === 'true');
+    ok(id + ': nine tabs in the topics row, this one chosen', tabs.length === 9 && on.length === 1 && on[0].id === 'un-tab-' + id);
+    const panes = F('.wb-stage-body .wb-pane'), stray = F('.wb-stage-body canvas').filter(c => !c.closest('.wb-pane'));
+    ok(id + ': every picture on the stage stands in a pane', panes.length >= 1 && stray.length === 0, panes.length + ' panes');
+    const tiles = F('.wb-tiles .ui-tile'), got = new Set(F('.ui-tile').map(t => (sq(t.querySelector('.ui-tile-num').textContent) + sq((t.querySelector('.ui-tile-unit') || {}).textContent)).replace(/[\s ]/g, '')));
+    if (PINS[id]) { const miss = PINS[id].filter(v => !got.has(v)); ok(id + ': every read-out keeps its value to the last digit', miss.length === 0, PINS[id].length + ' values' + (miss.length ? ', missing ' + miss.join(' ') : '')); }
+    if (LEAD[id]) {
+      ok(id + ': the strip has four or five tiles, the main result first and each with its line under it', tiles.length >= 4 && tiles.length <= 5 && sq(tiles[0].querySelector('.ui-tile-label').children[0].textContent) === LEAD[id] && tiles.every(t => sq((t.querySelector('.ui-tile-sub') || {}).textContent)), tiles.map(t => sq(t.querySelector('.ui-tile-label').textContent)).join(' | '));
+    } else ok(id + ': no read-out before the first run', tiles.length === 0);
+    ok(id + ': no button is disabled outright', F('button').every(b => !b.disabled && !b.hasAttribute('disabled')));
+    ok(id + ': the page says what the model leaves out and what to try', !!F('#un-try').length && F('#un-limits, [id^="un-limits"]').length > 0);
+  }
+  ok('the fresh tour left no error', fresh.errors.length === 0 && fresh.consoleErrors.length === 0, String(fresh.errors[0] || fresh.consoleErrors[0] || ''));
+
+  // the budget table: a header for every row and column, a caption, and names on the inputs
+  fresh.visit('uncert-budget'); ok('budget: the relative uncertainty stands under the combined one', F('.wb-tiles .ui-tile-sub').some(e => /0\.65%/.test(e.textContent)));
+  const tb = fresh.document.getElementById('un-bud-table');
+  ok('budget: the table of results has a caption, column heads and a head in every row', !!tb && !!tb.querySelector('caption') && Array.from(tb.querySelectorAll('thead th')).every(t => t.getAttribute('scope') === 'col') && Array.from(tb.querySelectorAll('tbody tr')).every(r => !!r.querySelector('th[scope="row"]')));
+  const inp = F('#un-wide input, #un-wide select, #un-wide textarea');
+  ok('budget: every input of the table has a name', inp.length > 50 && inp.every(e => e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.closest('label') || F('label').some(l => l.getAttribute('for') === e.id)), inp.length + ' inputs');
+  ok('budget: the meaning of an input stands in a box that wraps', F('#un-wide .un-what').length === 9 && F('#un-wide .un-what').every(e => e.localName === 'textarea'));
+
+  // the points of the difference plot: they were never drawn before, because the pairs were written into a number array
+  const C = fresh.BL.uncert.UPlot, set0 = C.prototype.set; let ba = null;
+  C.prototype.set = function (s) { if (/Bland-Altman/.test(s.label || '')) ba = s; return set0.call(this, s); };
+  fresh.visit('uncert-compare'); take('#un-cm-set-agree'); ba = null; take('#un-cm-set-paired'); C.prototype.set = set0;
+  const pts = ba && ba.layers.find(l => l.t === 'pts');
+  ok('compare: the difference plot draws one point a pair, each at finite numbers', !!pts && pts.pts.length === 14 && pts.pts.every(p => p.length >= 2 && isFinite(p[0]) && isFinite(p[1])), pts ? pts.pts.length + ' points' : 'none');
+
+  // Draw again brings its own picture into view, and the switch of pictures says so
+  fresh.visit('uncert-counting'); fresh.click('#un-ct-draw'); fresh.pump(3);
+  const pois = byId('un-pane-poisson'); ok('counting: Draw again brings the Poisson picture into view', !!pois && !pois.hidden);
+  // values survive leaving the page; an unknown set-up says so
+  fresh.input('#un-ct-ng', '2000'); fresh.visit('uncert-fit'); fresh.visit('uncert-counting'); ok('counting: a value entered is still there after another page', byId('un-ct-ng').value === '2000', byId('un-ct-ng').value);
+  const e0 = fresh.errors.length; fresh.visit('uncert-nosuchpage'); fresh.pump(3); ok('an unknown set-up is named, not guessed', fresh.errors.length === e0 && /nosuchpage/.test(fresh.text('#view')));
+  ok('and the first page stands under that line, whole: one h1, one workbench, Budget chosen', F('h1').length === 1 && F('.wb').length === 1 && [byId('un-tab-budget')].every(t => t.getAttribute('aria-selected') === 'true' || t.getAttribute('aria-pressed') === 'true') && F('.wb-tiles .ui-tile').length >= 4);
+  // the prediction: locking in gives the answer and the verdict together; asking again puts the answer away; a first run gives it too
+  const rocTiles = () => F('.wb-tiles .ui-tile').length;
+  fresh.visit('uncert-roc'); fresh.click('#un-pred-ppv-ask'); fresh.pump(2); ok('roc: Make a prediction puts the answer away', rocTiles() === 0);
+  fresh.input('#un-pred-ppv-input', '50'); fresh.click('#un-pred-ppv-lock'); const told = await fresh.until(() => /You said/.test(fresh.text('#un-pred-ppv')), 2000); ok('roc: Lock in reveals the answer at once', told && rocTiles() === 4, fresh.text('#un-pred-ppv').slice(-150));
+  fresh.click('#un-pred-ppv-again'); fresh.pump(2); ok('roc: Predict again puts the answer away', rocTiles() === 0 && !byId('un-rc-text') && byId('un-pred-ppv-input').value === '');
+  fresh.click('#un-rc-new'); fresh.pump(2); ok('roc: the first run shows the answer', rocTiles() === 4 && !!byId('un-rc-text'));
+  fresh.visit('uncert-fit'); fresh.visit('uncert-roc'); ok('roc: an answer already shown stays shown on the next visit', rocTiles() === 4 && !!byId('un-pred-ppv-ask'));
+  // "Put the values back" builds the table again and keeps the focus
+  for (const [pg, pre] of [['budget', 'un-bud'], ['montecarlo', 'un-mc']]) { fresh.visit('uncert-' + pg); fresh.pump(2); const b = byId(pre + '-restore'); b.focus(); fresh.click('#' + pre + '-restore'); fresh.pump(2); ok(pg + ': the focus is on Put the values back after the press', byId(pre + '-restore') !== b && fresh.document.activeElement === byId(pre + '-restore')); }
+  // an equation that cannot be read marks its box, points at the message and is said once
+  const said = [], ann = fresh.BL.ui.announce, wait = ms => new Promise(q => setTimeout(q, ms)); fresh.BL.ui.announce = t => { said.push(String(t)); return ann.call(fresh.BL.ui, t); };
+  fresh.visit('uncert-budget'); const eq = byId('un-bud-eq'), good = eq.value; said.length = 0;
+  fresh.input('#un-bud-eq', 'D = M * (N'); fresh.input('#un-bud-eq', 'D = M * (N *'); await wait(1000); fresh.pump(2);
+  ok('budget: a bad equation is marked, described by its message and said once', eq.getAttribute('aria-invalid') === 'true' && String(eq.getAttribute('aria-describedby')).split(' ').includes('un-bud-error') && !!byId('un-bud-error') && said.length === 1 && said[0] === fresh.text('#un-bud-error'), said.join(' | '));
+  fresh.input('#un-bud-eq', good); ok('budget: and free again when it can be read', !eq.hasAttribute('aria-invalid') && !String(eq.getAttribute('aria-describedby') || '').includes('un-bud-error'));
+  // the main button of each page says its result
+  for (const [pg, b] of [['montecarlo', 'un-mc-run'], ['readings', 'un-rd-new'], ['counting', 'un-ct-draw'], ['spc', 'un-sp-new'], ['roc', 'un-rc-new']]) { fresh.visit('uncert-' + pg); fresh.pump(2); said.length = 0; fresh.click('#' + b); fresh.pump(2); ok(pg + ': the main button says what came of it', said.length === 1 && /\d/.test(said[0]), said.join(' | ')); }
+  // Monte Carlo dose: while one calculation runs both buttons are held, and Stop ends either
+  fresh.visit('uncert-mcstats'); const off = id => byId(id).getAttribute('aria-disabled') === 'true';
+  fresh.click('#un-ms-lat'); ok('mcstats: during the reuse test both buttons are held and Stop is there', off('un-ms-lat') && off('un-ms-run') && !byId('un-ms-stop').hidden);
+  fresh.click('#un-ms-stop'); ok('mcstats: Stop ends the reuse test and frees both', !off('un-ms-lat') && !off('un-ms-run') && byId('un-ms-stop').hidden && /Stopped/.test(fresh.text('#un-ms-status')));
+  fresh.click('#un-ms-total-20000'); fresh.click('#un-ms-run'); ok('mcstats: during a run both buttons are held', off('un-ms-lat') && off('un-ms-run')); fresh.click('#un-ms-stop');
+  ok('mcstats: and free after Stop', !off('un-ms-lat') && !off('un-ms-run'));
+  fresh.BL.ui.announce = ann;
+  // the names of the reference lines cover no point and no other name; every plot keeps the boxes it drew
+  { const plots = [], set1 = C.prototype.set; C.prototype.set = function (q) { if (!plots.includes(this)) plots.push(this); return set1.call(this, q); };
+    fresh.visit('uncert-compare'); fresh.pump(3); const over = [];
+    for (const p of plots) for (const n of p.names || []) { if ((p.dots || []).some(d => d[0] + d[2] > n.x0 && d[0] - d[2] < n.x1 && d[1] + d[2] > n.y0 && d[1] - d[2] < n.y1)) over.push(n.t); if (p.names.some(m => m !== n && m.x1 > n.x0 && m.x0 < n.x1 && m.y1 > n.y0 && m.y0 < n.y1)) over.push(n.t + ' (name)'); }
+    const count = plots.reduce((t, p) => t + (p.names || []).length, 0); ok('compare: no name of a reference line covers a point or another name', count >= 3 && over.length === 0, count + ' names' + (over.length ? ', covering: ' + over.join(', ') : ''));
+    // what a plot says of itself: the data first, a curve by its name and never as so many points
+    plots.length = 0; fresh.visit('uncert-fit'); fresh.pump(3); C.prototype.set = set1; const say = plots.map(p => p.describe()).join(' '); ok('fit: the plot is described as its data and a named curve', /8 data points/.test(say) && /Curve/.test(say) && !/\b(?:60|61|80|81|100|101|120|121|200|201) points/.test(say), say.slice(0, 220)); }
+  // settings: motion and text size come from the kit
+  ok('no listener for keys on the document, no motion of its own, no bare text size', !/document\.addEventListener\('key/.test(src) && !/prefers-reduced-motion/.test(src) && !/font-size:\s*[\d.]+px/.test(src) && !/\.disabled\s*=/.test(src));
+  fresh.visit('uncert-budget'); const px0 = fresh.BL.ui.px(12); document_text('150'); const px1 = fresh.BL.ui.px(12); document_text(null);
+  ok('at 150 % text a 12 px label of a picture is 1.5 times as large', Math.abs(px1 / px0 - 1.5) < 0.001, px0 + ' to ' + px1);
+  function document_text(v) { const e = fresh.document.documentElement; if (v) e.setAttribute('data-text', v); else e.removeAttribute('data-text'); try { fresh.BL.store.set('text', v || '100'); } catch (x) { /* the attribute is enough */ } fresh.pump(2); }
 }
 
 console.log('\n' + passes + ' passed, ' + fails + ' failed');
