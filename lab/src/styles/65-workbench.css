@@ -246,9 +246,9 @@ html[data-tabbar="on"] .wb-toolbar .btn.primary .btn-label { position: absolute;
 .wb-stage.surface .wb-statusline { background: var(--surface-2); border-top-color: var(--line); color: var(--ink-2); }
 .wb-statusline .txt { flex: 1 1 24ch; min-width: 0; }
 .wb-statusline .txt:empty { flex-basis: 0; }
-.wb-statusline .end { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); }
+.wb-statusline .end { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); min-width: 0; max-width: 100%; }
 .wb-statusline b { color: var(--screen-ink); font-family: var(--font-m); font-weight: var(--w-num); }
-.wb-statusline .lim { display: inline-flex; align-items: center; min-height: var(--sp-4); padding: 0 var(--sp-2); border-radius: var(--r-xs); box-shadow: inset 0 0 0 1px var(--screen-line); color: var(--screen-dim); white-space: nowrap; }
+.wb-statusline .lim { display: inline-flex; align-items: center; min-height: var(--sp-4); padding: 0 var(--sp-2); border-radius: var(--r-xs); box-shadow: inset 0 0 0 1px var(--screen-line); color: var(--screen-dim); }
 .wb-status-chip:empty { display: none; }
 .wb-statusline.has-chip .wb-lamp { display: none; }
 .wb-stage:has(.wb-toolbar .lamp) .wb-lamp, .wb-stage:has(.wb-stage-foot .lamp) .wb-lamp { display: none; }
