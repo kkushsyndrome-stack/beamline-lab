@@ -213,15 +213,15 @@
   "id": "prb-016",
   "t": "roomshielding",
   "lv": 3,
-  "q": "A CT simulator performs 120 scans per week with an average DLP of 600 mGy·cm. Take the scatter kerma at 1 m from the isocentre as 1.2 × 10<sup>−4</sup> mGy per mGy·cm. What is the unshielded scatter kerma per week at a point 4.0 m from the isocentre?",
+  "q": "A CT simulator performs 120 body scans per week with an average DLP of 600 mGy·cm. Take the scatter kerma at 1 m from the isocentre as 3.6 × 10<sup>−4</sup> mGy per mGy·cm. What is the unshielded scatter kerma per week at a point 4.0 m from the isocentre?",
   "o": [
-   "0.54 mGy",
-   "0.14 mGy",
-   "0.35 mGy",
-   "0.034 mGy"
+   "1.6 mGy",
+   "0.41 mGy",
+   "1.0 mGy",
+   "0.10 mGy"
   ],
   "a": 0,
-  "x": "The weekly DLP is 120 × 600 = 72 000 mGy·cm, and the scatter kerma at 1 m is 72 000 × 1.2 × 10<sup>−4</sup> = 8.64 mGy. At 4.0 m the inverse-square factor is 1/16, which gives 0.54 mGy. Counting the 4.0 m from the 1 m point, so that the distance becomes 5.0 m, gives 0.35 mGy. Applying a use factor of 0.25, as for a linac primary beam, gives 0.14 mGy; scatter reaches every wall in every scan, so U = 1. Applying the inverse-square factor twice gives 0.034 mGy."
+  "x": "The weekly DLP is 120 × 600 = 72 000 mGy·cm, and the scatter kerma at 1 m is 72 000 × 3.6 × 10<sup>−4</sup> = 25.9 mGy. At 4.0 m the inverse-square factor is 1/16, which gives 1.6 mGy. Counting the 4.0 m from the 1 m point, so that the distance becomes 5.0 m, gives 1.0 mGy. Applying a use factor of 0.25, as for a linac primary beam, gives 0.41 mGy; scatter reaches every wall in every scan, so U = 1. Applying the inverse-square factor twice gives 0.10 mGy."
  },
  {
   "id": "prb-017",
@@ -330,7 +330,7 @@
    "(b) At 10 MV the same B and n apply, so t = 41 + 3.47 × 37 = 169 cm. The higher energy sets the design: the barrier is 18 cm thicker."
   ],
   "ans": "(a) B = 3.42 × 10<sup>-5</sup>, n = 4.47, t = 151 cm of concrete; (b) 169 cm at 10 MV.",
-  "num": [{ "label": "(a)", "v": "3.42 × 10<sup>-5</sup>", "unit": "" }, { "label": "(a)", "v": "4.47", "unit": "" }, { "label": "(a)", "v": "151", "unit": "cm" }, { "label": "(b)", "v": "169", "unit": "cm" }],
+  "num": [{ "label": "(a)", "of": "transmission needed", "v": "3.42 × 10<sup>-5</sup>", "unit": "" }, { "label": "(a)", "of": "number of tenth-value layers", "v": "4.47", "unit": "" }, { "label": "(a)", "of": "concrete thickness at 6 MV", "v": "151", "unit": "cm" }, { "label": "(b)", "of": "concrete thickness at 10 MV", "v": "169", "unit": "cm" }],
   "x": "Common errors: forgetting to square d, using TVL₁ for all layers (which gives a thicker barrier), or taking the thickness for the lower energy when the room will run at 10 MV."
  },
  {
@@ -347,7 +347,7 @@
    "Barrier thickness = 606 + 84 = 690 mm, rounded up in practice to 0.7 m."
   ],
   "ans": "About 690 mm of concrete (use 0.7 m): leakage governs (606 mm), scatter needs 412 mm, and an HVL is added.",
-  "num": [{ "label": "", "v": "690", "unit": "mm" }, { "label": "", "v": "606", "unit": "mm" }, { "label": "", "v": "412", "unit": "mm" }],
+  "num": [{ "label": "", "of": "final barrier thickness", "v": "690", "unit": "mm" }, { "label": "", "of": "thickness for leakage alone", "v": "606", "unit": "mm" }, { "label": "", "of": "thickness for patient scatter alone", "v": "412", "unit": "mm" }],
   "x": "Do not use the scatter TVL for the leakage thickness: leakage is harder than scattered radiation at 90°. Also remember U = 1 for both secondary components."
  },
  {
@@ -364,7 +364,7 @@
    "(c) No. The primary beam dose delivered at the isocentre is the same for IMRT and conventional treatments of equal prescription, so W<sub>pri</sub> is unchanged; only the leakage rises. Patient scatter is set by the dose delivered in the patient, not by the MU, so it does not carry C<sub>I</sub> either."
   ],
   "ans": "(a) W<sub>L</sub> = 1360 Gy/week; (b) 615 mm before, 763 mm after, an extra 148 mm of concrete; (c) the primary barrier does not change.",
-  "num": [{ "label": "(a)", "v": "1360", "unit": "Gy/week" }, { "label": "(b)", "v": "615", "unit": "mm" }, { "label": "(b)", "v": "763", "unit": "mm" }, { "label": "(b)", "v": "148", "unit": "mm" }],
+  "num": [{ "label": "(a)", "of": "leakage workload", "v": "1360", "unit": "Gy/week" }, { "label": "(b)", "of": "leakage barrier thickness, before the change", "v": "615", "unit": "mm" }, { "label": "(b)", "of": "leakage barrier thickness, after the change", "v": "763", "unit": "mm" }, { "label": "(b)", "of": "extra thickness needed", "v": "148", "unit": "mm" }],
   "x": "A frequent mistake is to multiply the primary workload by C<sub>I</sub>. Only the leakage workload carries it."
  },
  {
@@ -381,7 +381,7 @@
    "The wall must be increased by 12 cm, or the workload, use factor or occupancy restricted instead."
   ],
   "ans": "(a) B = 6.08 × 10<sup>-5</sup>, weekly dose 0.043 mSv; (b) no, it is 2.2 × the goal; (c) 172 cm needed, an increase of 12 cm.",
-  "num": [{ "label": "(a)", "v": "6.08 × 10<sup>-5</sup>", "unit": "" }, { "label": "(a)", "v": "0.043", "unit": "mSv" }, { "label": "(b)", "v": "2.2", "unit": "" }, { "label": "(c)", "v": "172", "unit": "cm" }, { "label": "(c)", "v": "12", "unit": "cm" }],
+  "num": [{ "label": "(a)", "of": "transmission of the existing wall", "v": "6.08 × 10<sup>-5</sup>", "unit": "" }, { "label": "(a)", "of": "weekly dose beyond the existing wall", "v": "0.043", "unit": "mSv" }, { "label": "(b)", "of": "ratio of weekly dose to goal", "v": "2.2", "unit": "" }, { "label": "(c)", "of": "wall thickness needed", "v": "172", "unit": "cm" }, { "label": "(c)", "of": "increase in wall thickness", "v": "12", "unit": "cm" }],
   "x": "The existing wall's thickness is converted to TVLs with TVL₁ for the first layer and TVLe for the rest, not by dividing the thickness by one TVL."
  },
  {
@@ -399,7 +399,7 @@
    "The goal is 0.02 mSv per week, so the door is 72 times better than needed for neutrons alone; the photon (capture gamma) component would be added in a real design."
   ],
   "ans": "0.37 mSv/week at the door with no layer; 0.0022 mSv/week with 100 mm of borated polyethylene (0.00028 mSv/week with T = 1/8), well below 0.02 mSv/week.",
-  "num": [{ "label": "", "v": "0.37", "unit": "mSv/week" }, { "label": "", "v": "0.0022", "unit": "mSv/week" }, { "label": "", "v": "0.00028", "unit": "mSv/week" }],
+  "num": [{ "label": "", "of": "neutron dose equivalent, no layer", "v": "0.37", "unit": "mSv/week" }, { "label": "", "of": "neutron dose equivalent, with the layer", "v": "0.0022", "unit": "mSv/week" }, { "label": "", "of": "weekly dose with layer and occupancy factor", "v": "0.00028", "unit": "mSv/week" }],
   "x": "The expressions are those of the published empirical maze method (with the head transmission factor taken as 1); the 100 mm layer and its 45 mm TVL are illustrative data. Real doors are also designed for photons and capture gamma rays, which may govern the lead layer."
  },
  {
@@ -415,7 +415,7 @@
    "(c) Both criteria are met, but the weekly dose is 94 % of the goal. Because the margin is under 10 %, I would review the assumed workload, the use factor and instrument uncertainty, record the result, and consider added shielding or a restriction on use, rather than accept it without comment."
   ],
   "ans": "(a) 12.5 µSv in any hour; (b) 18.75 µSv per week with T = 0.2 (94 µSv/week before T); (c) acceptable but marginal (94 % of the weekly goal).",
-  "num": [{ "label": "(a)", "v": "12.5", "unit": "µSv" }, { "label": "(b)", "v": "18.75", "unit": "µSv" }],
+  "num": [{ "label": "(a)", "of": "dose in any one hour", "v": "12.5", "unit": "µSv" }, { "label": "(b)", "of": "weekly dose to a person", "v": "18.75", "unit": "µSv" }],
   "x": "T applies to the person, not the instrument: the measured IDR and the in-any-hour comparison do not include T."
  },
  {
@@ -423,17 +423,17 @@
   "t": "roomshielding",
   "kind": "wp",
   "marks": 8,
-  "q": "A radiotherapy CT simulator performs 80 scans per week with an average DLP of 900 mGy·cm. Scatter kerma at 1 m is κ = 1.4×10⁻⁴ mGy per mGy·cm of DLP. The protected point is in an uncontrolled corridor 3.2 m from the isocentre with T = 1/5 and P = 0.02 mSv/week (take 1 mGy as 1 mSv). Lead transmission at the maximum tube potential is modelled by the Archer equation B(x) = [(1 + β/α) e<sup>αγx</sup> − β/α]<sup>−1/γ</sup> with illustrative parameters α = 2.2 mm⁻¹, β = 7.9 mm⁻¹, γ = 0.55 (x in mm), whose inverse is x = ln[(B<sup>−γ</sup> + β/α)/(1 + β/α)]/(αγ). (a) Find the transmission required. (b) Find the lead thickness. (c) If a protocol change doubles the weekly DLP, what is the new thickness?",
+  "q": "A radiotherapy CT simulator performs 80 body scans per week with an average DLP of 900 mGy·cm. Scatter kerma at 1 m is κ = 3.6×10⁻⁴ mGy per mGy·cm of DLP. The protected point is in an uncontrolled corridor 3.2 m from the isocentre with T = 1/5 and P = 0.02 mSv/week (take 1 mGy as 1 mSv). Lead transmission at the maximum tube potential is modelled by the Archer equation B(x) = [(1 + β/α) e<sup>αγx</sup> − β/α]<sup>−1/γ</sup> with illustrative parameters α = 2.2 mm⁻¹, β = 7.9 mm⁻¹, γ = 0.55 (x in mm), whose inverse is x = ln[(B<sup>−γ</sup> + β/α)/(1 + β/α)]/(αγ). (a) Find the transmission required. (b) Find the lead thickness. (c) If a protocol change doubles the weekly DLP, what is the new thickness?",
   "steps": [
-   "Total DLP = 80 × 900 = 72000 mGy·cm. Scatter kerma at 1 m = 72000 × 1.4×10⁻⁴ = 10.08 mGy per week.",
-   "At 3.2 m: K = 10.08 / 3.2² = 0.984 mGy per week.",
-   "(a) B = P / (K T) = 0.02 / (0.984 × 0.2) = 0.1016.",
-   "(b) B<sup>−γ</sup> = 0.1016<sup>−0.55</sup> = 3.518; β/α = 3.591; x = ln[(3.518 + 3.591)/(1 + 3.591)]/(2.2 × 0.55) = 0.36 mm of lead.",
-   "(c) Doubling the DLP doubles K and halves B to 0.0508; B<sup>−γ</sup> = 5.150; x = 0.53 mm of lead.",
+   "Total DLP = 80 × 900 = 72000 mGy·cm. Scatter kerma at 1 m = 72000 × 3.6×10⁻⁴ = 25.92 mGy per week.",
+   "At 3.2 m: K = 25.92 / 3.2² = 2.53 mGy per week.",
+   "(a) B = P / (K T) = 0.02 / (2.53 × 0.2) = 0.0395.",
+   "(b) B<sup>−γ</sup> = 0.0395<sup>−0.55</sup> = 5.914; β/α = 3.591; x = ln[(5.914 + 3.591)/(1 + 3.591)]/(2.2 × 0.55) = 0.60 mm of lead.",
+   "(c) Doubling the DLP doubles K and halves B to 0.01975; B<sup>−γ</sup> = 8.658; x = 0.81 mm of lead.",
    "In practice the thickness is rounded up to the next available sheet (for example 1.0 mm or 1.5 mm lead). Leakage needs no separate calculation, because the scatter factor κ of the DLP method already allows for it."
   ],
-  "ans": "(a) B = 0.102; (b) 0.36 mm of lead; (c) 0.53 mm of lead (the parameters are illustrative, not from a design document).",
-  "num": [{ "label": "(a)", "v": "0.102", "unit": "" }, { "label": "(b)", "v": "0.36", "unit": "mm" }, { "label": "(c)", "v": "0.53", "unit": "mm" }],
+  "ans": "(a) B = 0.0395; (b) 0.60 mm of lead; (c) 0.81 mm of lead (the parameters are illustrative, not from a design document).",
+  "num": [{ "label": "(a)", "of": "transmission required", "v": "0.0395", "unit": "" }, { "label": "(b)", "of": "lead thickness, original DLP", "v": "0.60", "unit": "mm" }, { "label": "(c)", "of": "lead thickness, doubled DLP", "v": "0.81", "unit": "mm" }],
   "x": "A different tube potential changes α, β and γ, so the parameters for the actual kV must be used in a real design."
  },
  {
@@ -449,7 +449,7 @@
    "(c) Doubling W adds log₁₀ 2 = 0.301 TVL, i.e. 0.301 × 3.0 = 0.90 mm, to give 15.5 mm."
   ],
   "ans": "(a) 48 Gy per week; (b) B = 2.04 × 10<sup>-5</sup>, n = 4.69, about 14.6 mm of lead; (c) an extra 0.9 mm (15.5 mm).",
-  "num": [{ "label": "(a)", "v": "48", "unit": "Gy per week" }, { "label": "(b)", "v": "2.04 × 10<sup>-5</sup>", "unit": "" }, { "label": "(b)", "v": "4.69", "unit": "" }, { "label": "(b)", "v": "14.6", "unit": "mm" }, { "label": "(c)", "v": "0.9", "unit": "mm" }, { "label": "(c)", "v": "15.5", "unit": "mm" }],
+  "num": [{ "label": "(a)", "of": "workload at 1 m", "v": "48", "unit": "Gy per week" }, { "label": "(b)", "of": "transmission needed", "v": "2.04 × 10<sup>-5</sup>", "unit": "" }, { "label": "(b)", "of": "number of tenth-value layers", "v": "4.69", "unit": "" }, { "label": "(b)", "of": "lead thickness, original beam time", "v": "14.6", "unit": "mm" }, { "label": "(c)", "of": "extra lead for doubled beam time", "v": "0.9", "unit": "mm" }, { "label": "(c)", "of": "lead thickness, doubled beam time", "v": "15.5", "unit": "mm" }],
   "x": "For a low-kV beam the TVLs are not constant, so these illustrative figures cannot be reused for a different tube potential."
  },
  {
@@ -466,7 +466,7 @@
    "(c) With T = 1: B = 0.02 / 36.51 = 5.48 × 10<sup>-4</sup>; n = 3.26; concrete 49 cm, which is 15 × log₁₀ 5 = 10.5 cm more."
   ],
   "ans": "(a) 41.1 mGy/h at 1 m; 36.5 mGy per week at the wall; (b) B = 2.74 × 10<sup>-3</sup>, n = 2.56, 38 cm concrete or 5.1 cm lead; (c) 49 cm of concrete.",
-  "num": [{ "label": "(a)", "v": "41.1", "unit": "mGy/h" }, { "label": "(a)", "v": "36.5", "unit": "mGy per week" }, { "label": "(b)", "v": "2.74 × 10<sup>-3</sup>", "unit": "" }, { "label": "(b)", "v": "2.56", "unit": "" }, { "label": "(b)", "v": "38", "unit": "cm" }, { "label": "(b)", "v": "5.1", "unit": "cm" }, { "label": "(c)", "v": "49", "unit": "cm" }],
+  "num": [{ "label": "(a)", "of": "air-kerma rate at 1 m", "v": "41.1", "unit": "mGy/h" }, { "label": "(a)", "of": "unshielded weekly kerma at the wall", "v": "36.5", "unit": "mGy per week" }, { "label": "(b)", "of": "required transmission", "v": "2.74 × 10<sup>-3</sup>", "unit": "" }, { "label": "(b)", "of": "number of tenth-value layers", "v": "2.56", "unit": "" }, { "label": "(b)", "of": "concrete thickness, original occupancy", "v": "38", "unit": "cm" }, { "label": "(b)", "of": "lead thickness, original occupancy", "v": "5.1", "unit": "cm" }, { "label": "(c)", "of": "concrete thickness, full-time occupancy", "v": "49", "unit": "cm" }],
   "x": "The source strength used is the maximum at exchange, not the average over the source's life, and the walls are all treated as primary."
  },
  {
@@ -483,7 +483,7 @@
    "(c) 2.76 mSv is 14 % of 20 mSv; it is acceptable for an emergency, but the estimate ignores the hands (which are closer and get a higher local dose), delays in the procedure, any scatter and the dose to the patient, and the dose must be recorded and reported to the radiation safety officer."
   ],
   "ans": "(a) about 2.8 mSv (0.03 mGy at 3 m plus 2.74 mGy at 0.5 m); (b) about 2.5 mSv for the tongs step; (c) 14 % of 20 mSv, excluding hand dose, delays and scatter.",
-  "num": [{ "label": "(a)", "v": "2.8", "unit": "mSv" }, { "label": "(b)", "v": "2.5", "unit": "mSv" }, { "label": "(c)", "v": "14", "unit": "%" }],
+  "num": [{ "label": "(a)", "of": "physicist's dose, manual retraction plan", "v": "2.8", "unit": "mSv" }, { "label": "(b)", "of": "dose for the long tongs step", "v": "2.5", "unit": "mSv" }, { "label": "(c)", "of": "share of the annual limit", "v": "14", "unit": "%" }],
   "x": "The dose rate rises as 1/d² at short distances, so distance and time dominate: halving the distance quadruples the dose rate."
  }
 ]

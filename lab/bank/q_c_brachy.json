@@ -115,7 +115,7 @@
   "id": "bra-009",
   "t": "brachysources",
   "lv": 3,
-  "q": "A well-chamber assay of a new HDR source is 7.6% below the certificate decayed to the same time. The chamber passed its constancy check; the action level is 5%. What is the right decision, and why?",
+  "q": "A well-chamber assay of a new HDR source is 7.6% below the certificate decayed to the same time. The chamber passed its constancy check; the action level is 3%. What is the right decision, and why?",
   "o": [
    "Hold the source and find the cause: entering the lower value could underdose patients by 8%",
    "Enter the certificate value: entering the lower value could overdose patients by 8%",
@@ -598,10 +598,10 @@
    "Locate the sweet spot by stepping the source through the well, and measure there, so position errors have least effect.",
    "Allow the chamber to equilibrate with room temperature and pressure; record background or leakage, and repeat the reading several times to check reproducibility.",
    "Calculate S<sub>K</sub> = M N<sub>SK</sub> P<sub>TP</sub> P<sub>ion</sub> P<sub>elec</sub>, correcting for temperature and pressure, ion recombination and electrometer calibration as required.",
-   "Decay the vendor's certificate to the time of the measurement and compare; investigate (set-up, second chamber, vendor) if the difference exceeds the department's action level, typically 3% to 5%; a source that differs by more than 5% is not used until the cause is found.",
+   "Decay the vendor's certificate to the time of the measurement and compare; investigate (set-up, second chamber, vendor) if the difference exceeds the department's action level, typically 3%; a source that differs by more than 5% is not used until the cause is found.",
    "Record the result, enter the strength and reference date and time into the afterloader and planning system with a second-person check, and verify chamber constancy with a long-lived check source."
   ],
-  "x": "Use a well chamber and electrometer whose N<sub>SK</sub> is traceable to a standards laboratory for this type of source, with the same holder. Let the chamber reach room temperature and pressure, and record the leakage. Step the source through the well to find the sweet spot, where the response is highest and position errors matter least, and repeat the reading there several times. The strength is S<sub>K</sub> = M N<sub>SK</sub> P<sub>TP</sub> P<sub>ion</sub> P<sub>elec</sub>, in U. Decay the vendor's certificate to the time of the measurement, because a comparison of values at different times is meaningless. A difference beyond the action level (typically 3% to 5%) is investigated: set-up, second chamber, vendor. A source that differs by more than 5% is not used until the cause is found. Record the result, enter the strength with its reference date and time into the afterloader and the planning system, and have a second person check both entries. A long-lived check source verifies the constancy of the chamber."
+  "x": "Use a well chamber and electrometer whose N<sub>SK</sub> is traceable to a standards laboratory for this type of source, with the same holder. Let the chamber reach room temperature and pressure, and record the leakage. Step the source through the well to find the sweet spot, where the response is highest and position errors matter least, and repeat the reading there several times. The strength is S<sub>K</sub> = M N<sub>SK</sub> P<sub>TP</sub> P<sub>ion</sub> P<sub>elec</sub>, in U. Decay the vendor's certificate to the time of the measurement, because a comparison of values at different times is meaningless. A difference beyond the action level (typically 3%) is investigated: set-up, second chamber, vendor. A source that differs by more than 5% is not used until the cause is found. Record the result, enter the strength with its reference date and time into the afterloader and the planning system, and have a second person check both entries. A long-lived check source verifies the constancy of the chamber."
  },
  {
   "id": "bra-w02",
@@ -612,14 +612,14 @@
   "points": [
    "Source positional accuracy: image the source or a dummy marker against a scale in every channel type; tolerance about ±1 mm.",
    "Dwell-time accuracy and linearity: compare programmed and measured times, including the transit effect for short dwells; typically within about 1% or a small absolute time.",
-   "Source strength: well-chamber assay compared with the decayed certificate, action level typically 3% to 5%, repeated at each source exchange.",
+   "Source strength: well-chamber assay compared with the decayed certificate, tolerance typically 3% (5% at most), repeated at each source exchange.",
    "Safety interlocks: door interlock stops the treatment and retracts the source; emergency stop; console key; each tested in operation (for example, opening the door during a test run must retract the source, confirmed on the room monitor).",
    "Emergency retraction: battery backup retracts the source on power failure, and the manual hand-crank retraction is rehearsed and its location known.",
    "Transfer tubes and applicators: length of each transfer tube and applicator (within about ±1 mm), connection integrity and indexer function checked against the stated values.",
    "Daily checks before first use: indicator lights, intercom and viewing, area monitor response, timer, computer date and time and decayed activity.",
    "End-to-end test and records: a plan is made, transferred and delivered to a test applicator to confirm positions and times; results are documented and reviewed, with a radiation survey of the loaded safe and a leak test at source exchange."
   ],
-  "x": "Acceptance shows that the unit meets its specification, and routine tests repeat the same measurements against that baseline. Source position is imaged against a scale in every channel type (±1 mm). The length of each transfer tube and applicator (±1 mm), the connections and the indexer are checked, because an offset of a few millimetres changes the dose to nearby tissue by tens of percent. Programmed and measured dwell times are compared, with the transit effect for short dwells (about 1%). At each source exchange the strength is measured in a well chamber and compared with the decayed certificate (action level typically 3% to 5%), the loaded safe is surveyed and a leak test is made. During a test run, opening the door and pressing the emergency stop must each retract the source; the console key is tested too. The battery must retract the source when the mains power fails, and staff rehearse the hand crank and know where it is. Before the first patient each day: indicator lights, intercom and viewing, area monitor, timer, date and time, decayed activity. In an end-to-end test a plan is made, transferred and delivered to a test applicator to confirm positions and times. All results are recorded and reviewed."
+  "x": "Acceptance shows that the unit meets its specification, and routine tests repeat the same measurements against that baseline. Source position is imaged against a scale in every channel type (±1 mm). The length of each transfer tube and applicator (±1 mm), the connections and the indexer are checked, because an offset of a few millimetres changes the dose to nearby tissue by tens of percent. Programmed and measured dwell times are compared, with the transit effect for short dwells (about 1%). At each source exchange the strength is measured in a well chamber and compared with the decayed certificate (tolerance typically 3%, 5% at most), the loaded safe is surveyed and a leak test is made. During a test run, opening the door and pressing the emergency stop must each retract the source; the console key is tested too. The battery must retract the source when the mains power fails, and staff rehearse the hand crank and know where it is. Before the first patient each day: indicator lights, intercom and viewing, area monitor, timer, date and time, decayed activity. In an end-to-end test a plan is made, transferred and delivered to a test applicator to confirm positions and times. All results are recorded and reviewed."
  },
  {
   "id": "bra-w03",
@@ -731,7 +731,7 @@
    "(c) 15,000 = 40,800 × 0.5<sup>t/73.83</sup>, so t = 73.83 × log<sub>2</sub>(40,800/15,000) = 73.83 × log<sub>2</sub>(2.720) = 73.83 × 1.4436 = 106.6 days, so about 107 days after 1 March."
   ],
   "ans": "(a) 24,117 U; (b) 59.1% of the prescription (an underdose of 40.9%); (c) about 107 days.",
-  "num": [{"label": "(a)", "v": "24,117", "unit": "U"}, {"label": "(b)", "v": "59.1", "unit": "%"}, {"label": "(c)", "v": "107", "unit": "days"}],
+  "num": [{"label": "(a)", "of": "air-kerma strength on 26 April", "v": "24,117", "unit": "U"}, {"label": "(b)", "of": "percentage of prescribed dose delivered", "v": "59.1", "unit": "%"}, {"label": "(c)", "of": "time from 1 March to source exchange", "v": "107", "unit": "days"}],
   "x": "A frequent error is to use T½ as a mean life. The strength must be decayed to the treatment time before the plan is made, or the plan must be recalculated."
  },
  {
@@ -739,16 +739,16 @@
   "t": "brachysources",
   "kind": "wp",
   "marks": 8,
-  "q": "A well chamber (calibration factor N<sub>SK</sub> = 1,038.4 U per nA at 22.0 °C and 101.325 kPa, P<sub>elec</sub> = 1.000) gives a mean current of 39.46 nA with the HDR source at the sweet spot. The room is at 23.4 °C and 100.2 kPa, and the recombination correction is P<sub>ion</sub> = 1.002. The vendor's certificate gives 44,600 U 12 days before the measurement (Ir-192 half-life 73.83 days). (a) Calculate the air-kerma strength. (b) Compare it with the decayed certificate and say whether it is within a 5% action level. (c) Using a dose-rate constant of 1.109 cGy h⁻¹ U⁻¹, what is the dose rate to water at 1 cm on the transverse axis?",
+  "q": "A well chamber (calibration factor N<sub>SK</sub> = 1,038.4 U per nA at 22.0 °C and 101.325 kPa, P<sub>elec</sub> = 1.000) gives a mean current of 39.46 nA with the HDR source at the sweet spot. The room is at 23.4 °C and 100.2 kPa, and the recombination correction is P<sub>ion</sub> = 1.002. The vendor's certificate gives 44,600 U 12 days before the measurement (Ir-192 half-life 73.83 days). (a) Calculate the air-kerma strength. (b) Compare it with the decayed certificate and say what follows, if the department accepts a source within 3%, investigates a difference between 3% and 5%, and does not use a source beyond 5% until the cause is found. (c) Using a dose-rate constant of 1.109 cGy h⁻¹ U⁻¹, what is the dose rate to water at 1 cm on the transverse axis?",
   "steps": [
    "(a) P<sub>TP</sub> = [(273.15 + 23.4)/(273.15 + 22.0)] × [101.325/100.2] = 1.00474 × 1.01123 = 1.0160.",
    "S<sub>K</sub> = M N<sub>SK</sub> P<sub>TP</sub> P<sub>ion</sub> P<sub>elec</sub> = 39.46 × 1,038.4 × 1.0160 × 1.002 × 1.000 = 41,715 U.",
    "(b) Decayed certificate = 44,600 × 0.5<sup>12/73.83</sup> = 44,600 × 0.8935 = 39,848 U.",
-   "Difference = (41,715 − 39,848)/39,848 = +4.69%, which is within the 5% action level, so the measurement supports the certificate.",
+   "Difference = (41,715 − 39,848)/39,848 = +4.69%, which is between 3% and 5%, so the difference is investigated before the source is accepted.",
    "(c) Dose rate at 1 cm (transverse axis, where G and F equal 1 relative to the reference point and g(1 cm) = 1) = S<sub>K</sub> Λ = 41,715 × 1.109 = 46,262 cGy/h = 462.6 Gy/h = 12.85 cGy/s."
   ],
-  "ans": "(a) 41,715 U; (b) +4.69% against the decayed certificate, within 5%; (c) 462.6 Gy/h (0.1285 Gy/s) at 1 cm.",
-  "num": [{"label": "(a)", "v": "41,715", "unit": "U"}, {"label": "(b)", "v": "+4.69", "unit": "%"}, {"label": "(c)", "v": "462.6", "unit": "Gy/h"}],
+  "ans": "(a) 41,715 U; (b) +4.69% against the decayed certificate, between 3% and 5%, so it is investigated before the source is accepted; (c) 462.6 Gy/h (0.1285 Gy/s) at 1 cm.",
+  "num": [{"label": "(a)", "of": "measured air-kerma strength", "v": "41,715", "unit": "U"}, {"label": "(b)", "of": "difference from the decayed certificate", "v": "+4.69", "unit": "%"}, {"label": "(c)", "of": "dose rate to water at 1 cm", "v": "462.6", "unit": "Gy/h"}],
   "x": "Forgetting to decay the certificate to the measurement date, or applying the temperature and pressure correction as the inverse ratio, are the usual errors."
  },
  {
@@ -764,7 +764,7 @@
    "(c) Inverse square: 40.8 mGy/h / 3² = 4.53 mGy/h at 3 m."
   ],
   "ans": "(a) 40.8 mGy/h; (b) about 368 GBq (about 9.9 Ci); (c) 4.53 mGy/h.",
-  "num": [{"label":"(a)","v":"40.8","unit":"mGy/h"},{"label":"(b)","v":"368","unit":"GBq"},{"label":"(b)","v":"9.9","unit":"Ci"},{"label":"(c)","v":"4.53","unit":"mGy/h"}],
+  "num": [{"label":"(a)","of":"reference air-kerma rate at 1 m","v":"40.8","unit":"mGy/h"},{"label":"(b)","of":"apparent activity in GBq","v":"368","unit":"GBq"},{"label":"(b)","of":"apparent activity in curie","v":"9.9","unit":"Ci"},{"label":"(c)","of":"air-kerma rate at 3 m","v":"4.53","unit":"mGy/h"}],
   "x": "The derived activity is an apparent activity: it depends on the constant used and is less than the activity inside the capsule, which is why strength is specified as S<sub>K</sub> and not in curie."
  },
  {
@@ -780,7 +780,7 @@
    "(c) The check compares the displayed decayed activity with an independent calculation and the date with a reference, so a clock or entry error is found before the first patient, when it would otherwise affect every fraction until noticed."
   ],
   "ans": "(a) 0.5<sup>3/73.83</sup> = 0.9722 (strength too low); (b) overdose of 2.86%; (c) it finds clock or decay-entry errors before treatment.",
-  "num": [{"label": "(a)", "v": "0.9722", "unit": ""}, {"label": "(b)", "v": "2.86", "unit": "%"}],
+  "num": [{"label": "(a)", "of": "ratio of used to true strength", "v": "0.9722", "unit": ""}, {"label": "(b)", "of": "size of the delivered dose error today", "v": "2.86", "unit": "%"}],
   "x": "A date error in the other direction would underdose by about the same percentage; and the error grows by 0.94% per day."
  },
  {
@@ -798,7 +798,7 @@
    "The extra thickness required is 31.4 − 20 = 11.4 cm of concrete, so at least 12 cm more."
   ],
   "ans": "(a) 2.50 h/week; (b) B = 0.00803, 31.4 cm of concrete (say 32 cm); (c) 0.116 mSv/week (5.8 mSv/year), so at least 12 cm more concrete.",
-  "num": [{"label":"(a)","v":"2.50","unit":"h/week"},{"label":"(b)","v":"0.00803","unit":""},{"label":"(b)","v":"31.4","unit":"cm"},{"label":"(c)","v":"0.116","unit":"mSv/week"},{"label":"(c)","v":"5.8","unit":"mSv/year"},{"label":"(c)","v":"12","unit":"cm"}],
+  "num": [{"label":"(a)","of":"weekly workload in hours","v":"2.50","unit":"h/week"},{"label":"(b)","of":"required transmission of the wall","v":"0.00803","unit":""},{"label":"(b)","of":"required concrete thickness","v":"31.4","unit":"cm"},{"label":"(c)","of":"weekly dose with the existing wall","v":"0.116","unit":"mSv/week"},{"label":"(c)","of":"annual dose with the existing wall","v":"5.8","unit":"mSv/year"},{"label":"(c)","of":"extra concrete, rounded up to whole centimetres","v":"12","unit":"cm"}],
   "x": "The occupancy factor multiplies the unshielded dose in the calculation of the dose received and divides the constraint when finding B; applying it in the wrong place is the usual error."
  },
  {
@@ -815,7 +815,7 @@
    "(c) Rehearse the task so the time at 0.4 m is minimal; use long forceps or a tool so that the distance is larger (dose falls as 1/r²), and use a shielded container for the source."
   ],
   "ans": "(a) 0.090, 2.852 and 0.090 mSv, total 3.03 mSv; (b) 15.2% of 20 mSv; (c) rehearse to cut time, and increase distance with tools (and use shielding).",
-  "num": [{"label": "(a)", "v": "0.090", "unit": ""}, {"label": "(a)", "v": "2.852", "unit": ""}, {"label": "(a)", "v": "0.090", "unit": "mSv"}, {"label": "(a)", "v": "3.03", "unit": "mSv"}, {"label": "(b)", "v": "15.2", "unit": "%"}],
+  "num": [{"label": "(a)", "of": "dose in mSv while walking in", "v": "0.090", "unit": ""}, {"label": "(a)", "of": "dose in mSv taking the applicator out", "v": "2.852", "unit": ""}, {"label": "(a)", "of": "dose while leaving", "v": "0.090", "unit": "mSv"}, {"label": "(a)", "of": "total dose for all phases", "v": "3.03", "unit": "mSv"}, {"label": "(b)", "of": "total as share of the annual limit", "v": "15.2", "unit": "%"}],
   "x": "The 0.4 m phase dominates, which is why a few extra seconds there or a few centimetres of added distance matter more than the walk in and out."
  },
  {
@@ -831,7 +831,7 @@
    "The true dose in that time = 107.360 Gy/h × 0.06392 h = 6.86 Gy, which is 1/1.02 = 0.980 of the 7.0 Gy prescribed: an underdose of 2.0%."
   ],
   "ans": "(a) 107.36 Gy/h; (b) 235 s (about 3.9 min); (c) 230 s, giving 6.86 Gy, an underdose of 2%.",
-  "num": [{"label": "(a)", "v": "107.36", "unit": "Gy/h"}, {"label": "(b)", "v": "235", "unit": "s"}, {"label": "(c)", "v": "230", "unit": "s"}, {"label": "(c)", "v": "6.86", "unit": "Gy"}, {"label": "(c)", "v": "2", "unit": "%"}],
+  "num": [{"label": "(a)", "of": "dose rate at the point", "v": "107.36", "unit": "Gy/h"}, {"label": "(b)", "of": "dwell time for the prescribed dose", "v": "235", "unit": "s"}, {"label": "(c)", "of": "dwell time with the wrong strength", "v": "230", "unit": "s"}, {"label": "(c)", "of": "dose received with the wrong strength", "v": "6.86", "unit": "Gy"}, {"label": "(c)", "of": "size of the resulting dose error", "v": "2", "unit": "%"}],
   "x": "A strength entered 2% too high shortens the times and underdoses; one entered too low overdoses. The sign of the error is the reverse of that of the entry."
  },
  {
@@ -849,7 +849,7 @@
    "(c) 67.4 Gy is below the 70 Gy aim, so the aim is met."
   ],
   "ans": "(a) Target EQD2 44.2 + 39.7 = 83.9 Gy; (b) rectum 43.2 + 24.2 = 67.4 Gy; (c) met (67.4 Gy is below 70 Gy).",
-  "num": [{"label": "(a)", "v": "44.2", "unit": ""}, {"label": "(a)", "v": "39.7", "unit": ""}, {"label": "(a)", "v": "83.9", "unit": "Gy"}, {"label": "(b)", "v": "43.2", "unit": ""}, {"label": "(b)", "v": "24.2", "unit": ""}, {"label": "(b)", "v": "67.4", "unit": "Gy"}],
+  "num": [{"label": "(a)", "of": "target EQD2 in Gy, external beam", "v": "44.2", "unit": ""}, {"label": "(a)", "of": "target EQD2 in Gy, HDR part", "v": "39.7", "unit": ""}, {"label": "(a)", "of": "target EQD2, total", "v": "83.9", "unit": "Gy"}, {"label": "(b)", "of": "rectum EQD2 in Gy, external beam", "v": "43.2", "unit": ""}, {"label": "(b)", "of": "rectum EQD2 in Gy, HDR part", "v": "24.2", "unit": ""}, {"label": "(b)", "of": "rectum EQD2, total", "v": "67.4", "unit": "Gy"}],
   "x": "The 45 Gy of external beam is almost exactly its own EQD2 (43.2 Gy for α/β = 3), so it is the HDR fractions that carry the biological uplift. The limits used clinically vary by protocol."
  },
  {
@@ -864,10 +864,10 @@
    "(b) Outer dwell: 36,200 × 1.109 × 1.0069 × (12/3600) / 5.00 = 26.9 cGy = 0.269 Gy, and the same again for the other outer dwell.",
    "Centre dwell: 36,200 × 1.109 × 1.0058 × (18/3600) / 4.00 = 50.5 cGy = 0.505 Gy.",
    "Total = 2 × 0.269 + 0.505 = 1.044 Gy.",
-   "(c) The difference from the planning system is (1.062 − 1.0437)/1.0437 = +1.8% (with the total before rounding), which is within the 3% tolerance."
+   "(c) The difference from the planning system is (1.062 − 1.0437)/1.0437 = +1.8% (with the total before rounding; the rounded 1.044 Gy gives +1.7%), which is within the 3% tolerance."
   ],
   "ans": "(a) 2.236 cm and 2.000 cm; (b) 0.269 Gy from each outer dwell, 0.505 Gy from the centre, 1.044 Gy total; (c) the TPS value differs by +1.8%, which is within 3%.",
-  "num": [{"label": "(a)", "v": "2.236", "unit": "cm"}, {"label": "(a)", "v": "2.000", "unit": "cm"}, {"label": "(b)", "v": "0.269", "unit": "Gy"}, {"label": "(b)", "v": "0.505", "unit": "Gy"}, {"label": "(b)", "v": "1.044", "unit": "Gy"}, {"label": "(c)", "v": "+1.8", "unit": "%"}],
+  "num": [{"label": "(a)", "of": "distance from each outer dwell", "v": "2.236", "unit": "cm"}, {"label": "(a)", "of": "distance from the centre dwell", "v": "2.000", "unit": "cm"}, {"label": "(b)", "of": "dose from each outer dwell", "v": "0.269", "unit": "Gy"}, {"label": "(b)", "of": "dose from the centre dwell", "v": "0.505", "unit": "Gy"}, {"label": "(b)", "of": "total dose from all dwells", "v": "1.044", "unit": "Gy"}, {"label": "(c)", "of": "planning system difference from your total", "v": "+1.8", "unit": "%"}],
   "x": "A point-source model ignores the line-source geometry, which matters close to the source, and the anisotropy, which matters near the long axis of the source at any distance (F is about 0.6 to 0.8 within 10° of the axis). The check is good to a few percent for points 1 cm or more from the dwells and well to the side of the line of dwells, but not for points near that line."
  },
  {
@@ -883,7 +883,7 @@
    "The dominant component is the reconstruction (geometric) uncertainty, 10.0% against 5.0% for the dwell position and 2.0% for each of the other two: its square is 75% of the total variance."
   ],
   "ans": "(a) 10.0% and 5.0%; (b) 11.5% (k = 1); (c) 23.1% at k = 2, dominated by applicator reconstruction.",
-  "num": [{"label": "(a)", "v": "10.0", "unit": "%"}, {"label": "(a)", "v": "5.0", "unit": "%"}, {"label": "(b)", "v": "11.5", "unit": "%"}, {"label": "(c)", "v": "23.1", "unit": "%"}],
+  "num": [{"label": "(a)", "of": "dose uncertainty from applicator reconstruction", "v": "10.0", "unit": "%"}, {"label": "(a)", "of": "dose uncertainty from dwell-position accuracy", "v": "5.0", "unit": "%"}, {"label": "(b)", "of": "combined standard uncertainty", "v": "11.5", "unit": "%"}, {"label": "(c)", "of": "expanded uncertainty", "v": "23.1", "unit": "%"}],
   "x": "The assumed component values are typical teaching values and not data from a report. The geometric terms depend on distance as 1/r, so at 5 cm the reconstruction term would be about 4%."
  },
  {
@@ -899,7 +899,7 @@
    "(d) 1 − e<sup>−t/τ</sup> = 0.90 gives t = τ ln 10 = 2056.7 × 2.3026 = 4736 h = 197 days."
   ],
   "ans": "(a) 2057 h; (b) 145 Gy; (c) 29.5% by day 30 and 65.0% by day 90; (d) 197 days.",
-  "num": [{"label": "(a)", "v": "2057", "unit": "h"}, {"label": "(b)", "v": "145", "unit": "Gy"}, {"label": "(c)", "v": "29.5", "unit": "%"}, {"label": "(c)", "v": "65.0", "unit": "%"}, {"label": "(d)", "v": "197", "unit": "days"}],
+  "num": [{"label": "(a)", "of": "mean life of I-125", "v": "2057", "unit": "h"}, {"label": "(b)", "of": "dose to infinity", "v": "145", "unit": "Gy"}, {"label": "(c)", "of": "dose share in the first 30 days", "v": "29.5", "unit": "%"}, {"label": "(c)", "of": "dose share in the first 90 days", "v": "65.0", "unit": "%"}, {"label": "(d)", "of": "time to deliver 90% of the dose", "v": "197", "unit": "days"}],
   "x": "Dose by time t is D<sub>∞</sub>(1 − e<sup>−t/τ</sup>); using the half-life in the exponent of e is the common error."
  },
  {
@@ -914,7 +914,7 @@
    "(c) Total = 88 × 0.4914 = 43.2 U (using the measured mean it would be 43.7 U, +1.1%)."
   ],
   "ans": "(a) 0.491 U per seed; (b) +1.1%, within 3%; (c) 43.2 U in total.",
-  "num": [{"label":"(a)","v":"0.491","unit":"U"},{"label":"(b)","v":"+1.1","unit":"%","tol":0.15,"tolWhy":"The difference of two close numbers: with the certificate strength rounded to 0.491 U it is +1.2%."},{"label":"(c)","v":"43.2","unit":"U"}],
+  "num": [{"label":"(a)","of":"certificate strength per seed at implant","v":"0.491","unit":"U"},{"label":"(b)","of":"difference of measured mean from the certificate","v":"+1.1","unit":"%","tol":0.15,"tolWhy":"The difference of two close numbers: with the certificate strength rounded to 0.491 U it is +1.2%."},{"label":"(c)","of":"total implanted strength","v":"43.2","unit":"U"}],
   "x": "The comparison is made at one time: the certificate value must be decayed to the date of the measurement, or the measurement to the date of the certificate."
  },
  {
@@ -930,7 +930,7 @@
    "(c) At 0.5 m the dose rate is 4 times as large, so the dose is 1.03 × 4 = 4.11 mSv, which is below 5 mSv."
   ],
   "ans": "(a) 1.03 mSv; (b) within the 5 mSv criterion but above 1 mSv, so written instructions are needed; (c) 4.11 mSv, below the criterion.",
-  "num": [{"label": "(a)", "v": "1.03", "unit": "mSv"}, {"label": "(c)", "v": "4.11", "unit": "mSv"}],
+  "num": [{"label": "(a)", "of": "dose to infinite time at 1 m", "v": "1.03", "unit": "mSv"}, {"label": "(c)", "of": "dose to infinite time at 0.5 m", "v": "4.11", "unit": "mSv"}],
   "x": "The measurement at 1 m includes the shielding of the patient's own tissue, and the inverse-square law is an approximation at 0.5 m; a conservative estimate is made for real cases. Other jurisdictions' criteria govern locally."
  }
 ]

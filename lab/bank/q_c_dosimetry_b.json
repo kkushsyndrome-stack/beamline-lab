@@ -199,7 +199,7 @@
    "Direction: with the same field at the surface, the field at 10 cm depth is smaller at the longer SSD (10 × 130/120 = 10.83 cm against 10 × 110/100 = 11.0 cm), so there is slightly less phantom scatter at depth than the factor assumes. The Mayneord factor therefore slightly overestimates the increase, and 68.5% is likely to be a small overestimate (typically within about 1% for a 6 MV beam and a change of 20 cm; larger for big fields, deep points and large SSD changes). A PDD measured at the treatment SSD is preferred."
   ],
   "ans": "F = 1.0259; PDD at 10 cm, SSD 120 cm = 68.5% (about 1.7 percentage points higher than at SSD 100 cm), likely a small overestimate because the scatter at depth falls slightly at the longer SSD.",
-  "num": [{ "label": "", "v": "1.0259", "unit": "" }, { "label": "", "v": "68.5", "unit": "%" }],
+  "num": [{ "label": "", "of": "Mayneord F factor", "v": "1.0259", "unit": "" }, { "label": "", "of": "PDD at 10 cm, SSD 120 cm", "v": "68.5", "unit": "%" }],
   "x": "Common mistakes: applying the factor as an inverse, using the depth of dose maximum as zero, and applying it to the TPR (which does not change with SSD)."
  },
  {
@@ -217,7 +217,7 @@
    "Electron error = gradient × shift = 42.9 × 0.15 = 6.4 percentage points of the maximum, an overestimate again, much larger than for photons because the gradient is more than ten times larger (about 3.3 percentage points per cm at 10 cm in the photon beam)."
   ],
   "ans": "Shifts 0.18 cm (photons) and 0.15 cm (electrons); photon PDD at 10 cm over-read by about 0.9%; electron curve over-read by about 6.4 percentage points between R80 and R50.",
-  "num": [{ "label": "", "v": "0.18", "unit": "cm" }, { "label": "", "v": "0.15", "unit": "cm" }, { "label": "", "v": "0.9", "unit": "%" }, { "label": "", "v": "6.4", "unit": "percentage points" }],
+  "num": [{ "label": "", "of": "effective-point shift, photon beam", "v": "0.18", "unit": "cm" }, { "label": "", "of": "effective-point shift, electron beam", "v": "0.15", "unit": "cm" }, { "label": "", "of": "photon PDD error at 10 cm", "v": "0.9", "unit": "%" }, { "label": "", "of": "electron dose error, R80 to R50", "v": "6.4", "unit": "percentage points" }],
   "x": "Common mistakes: shifting the curve the wrong way (downstream), using the diameter instead of the radius, and quoting the electron error as a per cent of the local dose instead of the maximum. The shift matters little for the photon depth dose at 10 cm but is a real distortion in the steep fall-off of an electron beam. This is one reason why a plane-parallel chamber, with its point of measurement at the front window, is preferred for electrons."
  },
  {
@@ -225,17 +225,18 @@
   "t": "reldosimetry",
   "kind": "wp",
   "marks": 6,
-  "q": "A PDD at nominal 10 cm water-equivalent depth is to be measured in a plastic phantom whose relative electron density to water is 1.04. The 6 MV PDD is 86.0% at 5 cm and 67.0% at 10 cm. (a) What physical thickness of plastic is needed above the chamber centre? (b) A colleague uses 10.0 cm of plastic instead: estimate the size of the error in the measured PDD, as a percentage of its value, and say whether the reading is too high or too low. Take the reading as the PDD in water at the water-equivalent depth, with the exponential fall found between 5 and 10 cm. (c) State two further checks that should be made on the plastic stack.",
+  "q": "A PDD at nominal 10 cm water-equivalent depth is to be measured in a plastic phantom whose relative electron density to water is 1.04. The 6 MV PDD at SSD 100 cm is 86.0% at 5 cm and 67.0% at 10 cm. (a) What physical thickness of plastic is needed above the chamber centre? (b) A colleague uses 10.0 cm of plastic instead, at the same SSD: estimate the size of the error in the measured PDD, as a percentage of its value, and say whether the reading is too high or too low. Between 5 and 10 cm, take the part of the fall that is not inverse square as exponential. (c) State two further checks that should be made on the plastic stack.",
   "steps": [
    "Water-equivalent depth = physical thickness × relative electron density. For 10 cm of water: physical thickness = 10.0/1.04 = 9.62 cm.",
-   "With 10.0 cm of plastic the water-equivalent depth is 10.0 × 1.04 = 10.4 cm, which is 0.4 cm too deep.",
-   "Attenuation coefficient between 5 and 10 cm: μ = ln(86.0/67.0)/5 = 0.0499 cm<sup>−1</sup>.",
-   "Error factor = exp(−0.0499 × 0.4) = 0.9802, that is −2.0% (the reading is too low by about 2.0%).",
+   "With 10.0 cm of plastic the water-equivalent depth is 10.0 × 1.04 = 10.4 cm, which is 0.4 cm too deep. The chamber is still 110 cm from the source, as in 10.0 cm of water, so only attenuation and scatter change the reading, not the inverse-square factor.",
+   "Remove the inverse-square part of the fall between 5 and 10 cm: (67.0/86.0) × (110/105)<sup>2</sup> = 0.7791 × 1.0975 = 0.855.",
+   "Effective attenuation coefficient between 5 and 10 cm: μ = −ln(0.855)/5 = 0.0313 cm<sup>−1</sup>.",
+   "Error factor = exp(−0.0313 × 0.4) = 0.9876, that is −1.2% (the reading is too low by about 1.2%).",
    "Further checks: the absence of air gaps between slabs and around the chamber (a gap adds distance but almost no attenuation, and it disturbs the electron fluence at the chamber); the batch density and uniformity of the slabs (for example by CT or weighing), and slab thickness tolerance."
   ],
-  "ans": "(a) 9.62 cm of plastic; (b) PDD about 2.0% too low; (c) air gaps and slab density and thickness.",
-  "num": [{ "label": "(a)", "v": "9.62", "unit": "cm" }, { "label": "(b)", "v": "2.0", "unit": "%" }],
-  "x": "Common mistake: multiplying 10 cm by 1.04 to get the plastic thickness (10.4 cm of plastic is 10.8 cm of water, twice the error) instead of dividing; the plastic has more electrons per cm than water, so a thinner stack is needed. The 2.0% is a simple estimate: part of the fall of a PDD is inverse square, and 10.0 cm of plastic puts the chamber at the same distance from the source as 10.0 cm of water. At SSD 100 cm only the extra attenuation acts, and the error is nearer 1.2%."
+  "ans": "(a) 9.62 cm of plastic; (b) PDD about 1.2% too low; (c) air gaps and slab density and thickness.",
+  "num": [{ "label": "(a)", "of": "thickness of plastic above chamber centre", "v": "9.62", "unit": "cm" }, { "label": "(b)", "of": "size of the error in PDD", "v": "1.2", "unit": "%" }],
+  "x": "Common mistakes: multiplying 10 cm by 1.04 to get the plastic thickness (10.4 cm of plastic is 10.8 cm of water, twice the error) instead of dividing; the plastic has more electrons per cm than water, so a thinner stack is needed. Using the whole fall of the PDD, ln(86.0/67.0)/5 = 0.0499 cm<sup>−1</sup>, gives 2.0%: it counts an inverse-square loss that does not occur, because 10.0 cm of plastic puts the chamber at the same distance from the source as 10.0 cm of water."
  },
  {
   "id": "dsb-012",
@@ -428,16 +429,16 @@
   "t": "smallfields",
   "kind": "wp",
   "marks": 6,
-  "q": "For a 1 × 1 cm<sup>2</sup> field the readings ratio M<sub>clin</sub>/M<sub>msr</sub> is 0.652 for an unshielded diode (output correction factor k = 0.962) and 0.589 for a microchamber (k = 1.065). (a) Calculate the output factor from each detector. (b) Find the percentage difference, with its sign, of the diode result from the microchamber result. (c) Taking the mean as the result, say what the uncorrected diode would have overstated by.",
+  "q": "For a 0.8 × 0.8 cm<sup>2</sup> field the readings ratio M<sub>clin</sub>/M<sub>msr</sub> is 0.652 for an unshielded diode (output correction factor k = 0.962) and 0.589 for a microchamber (k = 1.065); the values are illustrative. (a) Calculate the output factor from each detector. (b) Find the percentage difference, with its sign, of the diode result from the microchamber result. (c) Taking the mean as the result, say what the uncorrected diode would have overstated by.",
   "steps": [
    "Diode: Ω<sub>d</sub> = 0.652 × 0.962 = 0.6272.",
    "Microchamber: Ω<sub>c</sub> = 0.589 × 1.065 = 0.6273.",
-   "Difference: (0.6272 − 0.6273)/0.6273 × 100 = −0.01%, which is well inside the expected agreement of about 1%.",
+   "Difference: (0.6272 − 0.6273)/0.6273 × 100 = −0.01%, which is well inside the expected agreement of about 2% for a field near 1 cm.",
    "Mean output factor = (0.6272 + 0.6273)/2 = 0.6273.",
    "Uncorrected diode: 0.652 against the mean 0.6273: an overstatement of 3.9%."
   ],
   "ans": "Ω = 0.627 (diode) and 0.627 (microchamber); difference −0.01%; mean 0.627. The uncorrected diode would overstate by 3.9%.",
-  "num": [{ "label": "", "v": "0.627", "unit": "" }, { "label": "", "v": "0.627", "unit": "" }, { "label": "", "v": "−0.01", "unit": "%" }, { "label": "", "v": "0.627", "unit": "" }, { "label": "", "v": "3.9", "unit": "%" }],
+  "num": [{ "label": "", "of": "output factor from the diode", "v": "0.627", "unit": "" }, { "label": "", "of": "output factor from the microchamber", "v": "0.627", "unit": "" }, { "label": "", "of": "difference of diode from microchamber", "v": "−0.01", "unit": "%" }, { "label": "", "of": "mean output factor", "v": "0.627", "unit": "" }, { "label": "", "of": "overstatement by the uncorrected diode", "v": "3.9", "unit": "%" }],
   "x": "Common mistakes: dividing by k, applying the factor to one detector only, and using the readings of different detectors in the numerator and denominator. The uncorrected microchamber would understate by 6.1% (0.589 against 0.6273); the opposite signs are why such a pair of detectors is a good check."
  },
  {
@@ -455,7 +456,7 @@
    "Mean over a width 0.6 cm: σ√(2π) erf(0.3/(σ√2))/0.6 = 0.9065 of the true central dose."
   ],
   "ans": "FWHM = 9.02 mm; centre offset −0.09 mm; the 0.6 cm detector would read about 0.907 of the true central dose.",
-  "num": [{ "label": "", "v": "9.02", "unit": "mm" }, { "label": "", "v": "−0.09", "unit": "mm" }, { "label": "", "v": "0.907", "unit": "" }],
+  "num": [{ "label": "", "of": "FWHM of the profile", "v": "9.02", "unit": "mm" }, { "label": "", "of": "position of the field centre", "v": "−0.09", "unit": "mm" }, { "label": "", "of": "second detector reading, fraction of true dose", "v": "0.907", "unit": "" }],
   "x": "Common mistakes: interpolating between the wrong pair of points (the 50% level must lie between the two values used; extrapolating from the 2 mm and 4 mm points gives 4.43 mm), reading the FWHM from the 80% points, forgetting the offset of the profile centre, and using the field size set on the collimator."
  },
  {
@@ -472,7 +473,7 @@
    "Reduction: use two or more detectors and average, which lowers the correction-factor uncertainty when the detectors are independent; centre the detector from profiles to reduce the positioning uncertainty; measure the FWHM of the field in both planes to reduce the field size component. Repeat readings reduce only the small random terms."
   ],
   "ans": "Combined standard uncertainty 1.53%; expanded (coverage factor 2) 3.1%; the correction factor dominates.",
-  "num": [{ "label": "", "v": "1.53", "unit": "%" }, { "label": "", "v": "3.1", "unit": "%" }],
+  "num": [{ "label": "", "of": "combined standard uncertainty", "v": "1.53", "unit": "%" }, { "label": "", "of": "expanded uncertainty, coverage factor 2", "v": "3.1", "unit": "%" }],
   "x": "Common mistakes: adding the components linearly (which gives 3.3%) and forgetting to square before summing."
  },
  {
@@ -660,7 +661,7 @@
    "Compare with the action level: the magnitude of the deviation is smaller than 5%, so no immediate action is needed under the stated level; the value is recorded for the trend of this technique."
   ],
   "ans": "F<sub>T</sub> = 0.9794; entrance dose 195.5 cGy; deviation −2.3%, within ±5%: no action, record the value.",
-  "num": [{ "label": "", "v": "0.9794", "unit": "" }, { "label": "", "v": "195.5", "unit": "cGy" }, { "label": "", "v": "−2.3", "unit": "%" }],
+  "num": [{ "label": "", "of": "temperature factor", "v": "0.9794", "unit": "" }, { "label": "", "of": "measured entrance dose", "v": "195.5", "unit": "cGy" }, { "label": "", "of": "deviation from the expected dose", "v": "−2.3", "unit": "%" }],
   "x": "Common mistakes: multiplying instead of dividing by the temperature change, and comparing the dose at the surface with the plan dose at dmax without conversion. Leaving out the temperature factor would give −0.2% instead of −2.3% and hide a deviation of about 2 percentage points."
  },
  {
@@ -678,7 +679,7 @@
    "Recommendation: look for a systematic cause (diode calibration or correction factors for this technique, the calculation point, the dose model in the planning system), correct it, and repeat the analysis after a further group of patients; report to the quality committee."
   ],
   "ans": "SE 0.53%; t = −3.39 (significant); 95% interval −2.8% to −0.8%; 11.4% of measurements beyond ±5% (about twice the rate with no offset); a systematic offset, to be investigated.",
-  "num": [{ "label": "", "v": "0.53", "unit": "%" }, { "label": "", "v": "−3.39", "unit": "" }, { "label": "", "v": "−2.8", "unit": "%" }, { "label": "", "v": "−0.8", "unit": "%" }, { "label": "", "v": "11.4", "unit": "%" }],
+  "num": [{ "label": "", "of": "standard error of the mean", "v": "0.53", "unit": "%" }, { "label": "", "of": "test statistic t for the mean", "v": "−3.39", "unit": "" }, { "label": "", "of": "95% confidence interval, lower end", "v": "−2.8", "unit": "%" }, { "label": "", "of": "95% confidence interval, upper end", "v": "−0.8", "unit": "%" }, { "label": "", "of": "fraction of measurements beyond the action level", "v": "11.4", "unit": "%" }],
   "x": "Common mistake: using the SD instead of the SE in the test of the mean. The SD describes single measurements, the SE the precision of the mean."
  }
 ]

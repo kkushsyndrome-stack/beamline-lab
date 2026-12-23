@@ -32,6 +32,13 @@ function faults(item) {
   if (!Array.isArray(n)) return ['num is not an array'];
   if (!n.length) { if (typeof item.numNone !== 'string' || !item.numNone.trim()) out.push('an empty num needs a numNone reason'); return out; }
   if (item.numNone !== undefined) out.push('numNone beside a non-empty num');
+  // A box says which quantity it is for: `of`, plain words; two boxes of one item never look the same.
+  const seen = new Set();
+  n.forEach((e, k) => { const l = e.label || '', o = e.of || '', name = (l.split(' ')[0] + ' ' + (o || l)).toLowerCase(), at = k + 1;
+    if (n.length > 1 && !o && !/[a-z]{4}|[A-Z]{2}/.test(l)) out.push('entry ' + at + ': one of several boxes without a name (of)');
+    if (seen.has(name)) out.push('entry ' + at + ': a second box with the name "' + (o || l) + '"'); seen.add(name);
+    if (o && (o.length > 60 || /[<>=]/.test(o) || o.trim() !== o)) out.push('entry ' + at + ': the name "' + o + '" is longer than 60 characters or holds < > =');
+    if (/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]/.test(e.v) || /\d[ \u00a0\u2009\u202f]\d{3}/.test(e.v)) out.push('entry ' + at + ': write "' + e.v + '" with <sup>, or with commas between thousands'); });
   const parts = new Set(ans.match(LABELS) || []);
   let from = 0;
   n.forEach((e, k) => {
@@ -54,14 +61,17 @@ function faults(item) {
 {
   const t = (item, want, msg) => ok(JSON.stringify(faults(item)) === JSON.stringify(want), 'rule', msg + ' (got ' + JSON.stringify(faults(item)) + ')');
   t({ ans: '1.37 mSv/h', num: [{ label: '', v: '1.37', unit: 'mSv/h' }] }, [], 'one number with no part labels');
-  t({ ans: '(a) 1.37 mSv/h; (b) 2.5 × 10<sup>−3</sup> Gy', num: [{ label: '(a)', v: '1.37', unit: 'mSv/h' }, { label: '(b)', v: '2.5 × 10<sup>−3</sup>', unit: 'Gy' }] }, [], 'two parts with an exponent');
-  t({ ans: '(a) 1.37 mSv/h; (b) 5 Gy', num: [{ label: '(b)', v: '5', unit: 'Gy' }, { label: '(a)', v: '1.37', unit: 'mSv/h' }] }, ['entry 2: "1.37" is not in ans after the previous entry (missing or out of order)'], 'entries out of order are caught');
+  t({ ans: '(a) 1.37 mSv/h; (b) 2.5 × 10<sup>−3</sup> Gy', num: [{ label: '(a)', v: '1.37', unit: 'mSv/h', of: 'dose rate' }, { label: '(b)', v: '2.5 × 10<sup>−3</sup>', unit: 'Gy', of: 'dose' }] }, [], 'two parts with an exponent');
+  t({ ans: '(a) 1.37 mSv/h; (b) 5 Gy', num: [{ label: '(b)', v: '5', unit: 'Gy', of: 'dose' }, { label: '(a)', v: '1.37', unit: 'mSv/h', of: 'dose rate' }] }, ['entry 2: "1.37" is not in ans after the previous entry (missing or out of order)'], 'entries out of order are caught');
   t({ ans: '(a) 1.37 mSv/h', num: [{ label: '(c)', v: '1.37', unit: 'mSv/h' }] }, ['entry 1: label "(c)" is not a part label of ans'], 'a label that ans does not have is caught');
   t({ ans: '12.4 cm of lead and then some words', num: [{ label: '', v: '12.4', unit: 'mm' }] }, ['entry 1: unit "mm" does not follow the number within three characters'], 'a wrong unit is caught');
   t({ ans: 'Report and disclose', num: [], numNone: 'the answer is words' }, [], 'an empty num with a reason is sound');
   t({ ans: 'Report and disclose', num: [] }, ['an empty num needs a numNone reason'], 'an empty num without a reason is caught');
   t({ ans: '5 Gy', num: [{ label: '', v: '5', unit: 'Gy', tol: 0.1 }] }, ['entry 1: tol must be positive and come with tolWhy'], 'tol without tolWhy is caught');
   t({ ans: '5 Gy' }, ['has no num or numNone'], 'an item with neither is caught');
+  t({ ans: '5 Gy; 6 Gy', num: [{ label: '', v: '5', unit: 'Gy', of: 'dose at 1 m' }, { label: '', v: '6', unit: 'Gy' }] }, ['entry 2: one of several boxes without a name (of)'], 'a box without a name is caught');
+  t({ ans: '5 Gy; 6 Gy', num: [{ label: '', v: '5', unit: 'Gy', of: 'dose' }, { label: '', v: '6', unit: 'Gy', of: 'Dose' }] }, ['entry 2: a second box with the name "Dose"'], 'two boxes with one name are caught');
+  t({ ans: '5 × 10⁴ m', num: [{ label: '', v: '5 × 10⁴', unit: 'm' }] }, ['entry 1: write "5 × 10⁴" with <sup>, or with commas between thousands'], 'raised characters are caught');
 }
 
 // ---------- the bank ----------

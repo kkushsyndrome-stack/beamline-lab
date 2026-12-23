@@ -184,7 +184,7 @@
    "The 95% interval is ±1.96σ = ±1.03 Bq, that is 16.8 ± 1.0 Bq (16.8 Bq, 95% interval about 15.8 to 17.8 Bq)."
   ],
   "ans": "(a) 252 cpm ± 7.9 cpm. (b) 16.8 Bq ± 0.52 Bq (1σ, counting only). (c) 16.8 Bq ± 1.0 Bq at about 95%.",
-  "num": [{ "label": "(a)", "v": "252", "unit": "cpm" }, { "label": "(a)", "v": "7.9", "unit": "cpm" }, { "label": "(b)", "v": "16.8", "unit": "Bq" }, { "label": "(b)", "v": "0.52", "unit": "Bq" }, { "label": "(c)", "v": "16.8", "unit": "Bq" }, { "label": "(c)", "v": "1.0", "unit": "Bq" }],
+  "num": [{ "label": "(a)", "of": "net count rate", "v": "252", "unit": "cpm" }, { "label": "(a)", "of": "standard uncertainty of net count rate", "v": "7.9", "unit": "cpm" }, { "label": "(b)", "of": "activity of the sample", "v": "16.8", "unit": "Bq" }, { "label": "(b)", "of": "standard uncertainty of the activity", "v": "0.52", "unit": "Bq" }, { "label": "(c)", "of": "central value of the 95% interval", "v": "16.8", "unit": "Bq" }, { "label": "(c)", "of": "half-width of the 95% interval", "v": "1.0", "unit": "Bq" }],
   "x": "Do not use √(net counts) or subtract standard deviations. This result excludes the uncertainty of the efficiency, which must be combined in quadrature before the result is reported as a complete uncertainty."
  },
  {
@@ -203,7 +203,7 @@
    "σ(net) = √(82 + 60) = 11.9 counts, so the uncertainty is 11.9/(0.30 × 600) = 0.066 Bq, a relative uncertainty of 54%."
   ],
   "ans": "σ0 = 10.95 counts; L_C = 18.0 counts; L_D = 38.8 counts; MDA = 0.215 Bq. A net of 22 counts is detected, but the result, 0.12 Bq ± 0.07 Bq, is poorly quantified.",
-  "num": [{ "label": "σ0", "v": "10.95", "unit": "counts" }, { "label": "L_C", "v": "18.0", "unit": "counts" }, { "label": "L_D", "v": "38.8", "unit": "counts" }, { "label": "MDA", "v": "0.215", "unit": "Bq" }, { "label": "net count of the sample", "v": "22", "unit": "counts" }, { "label": "activity of the sample", "v": "0.12", "unit": "Bq" }, { "label": "uncertainty of the activity", "v": "0.07", "unit": "Bq" }],
+  "num": [{ "label": "σ0", "of": "standard deviation when no activity is present", "v": "10.95", "unit": "counts" }, { "label": "L_C", "of": "critical level in counts", "v": "18.0", "unit": "counts" }, { "label": "L_D", "of": "detection limit in counts", "v": "38.8", "unit": "counts" }, { "label": "MDA", "of": "minimum detectable activity", "v": "0.215", "unit": "Bq" }, { "label": "net count of the sample", "of": "net count in 10 min", "v": "22", "unit": "counts" }, { "label": "activity of the sample", "of": "activity in the counted sample", "v": "0.12", "unit": "Bq" }, { "label": "uncertainty of the activity", "of": "standard uncertainty of the sample activity", "v": "0.07", "unit": "Bq" }],
   "x": "A common error is using σ0 = √B and so understating the limits. Another is reporting a below-L_C result as zero rather than as a number with its uncertainty compared with the MDA."
  },
  {
@@ -220,7 +220,7 @@
    "Equal split (22.5 min each): σ = √(320/22.5 + 20/22.5) = √(14.22 + 0.889) = 3.89 cpm (1.30%)."
   ],
   "ans": "Count the sample for 36 min and the background for 9 min. σ = 3.33 cpm (1.1%), compared with 3.89 cpm (1.3%) for an equal split.",
-  "num": [{ "label": "time for the gross count", "v": "36", "unit": "min" }, { "label": "time for the background count", "v": "9", "unit": "min" }, { "label": "σ for the best split", "v": "3.33", "unit": "cpm" }, { "label": "σ for an equal split", "v": "3.89", "unit": "cpm" }],
+  "num": [{ "label": "time for the gross count", "of": "counting time for source plus background", "v": "36", "unit": "min" }, { "label": "time for the background count", "of": "counting time for background alone", "v": "9", "unit": "min" }, { "label": "σ for the best split", "of": "net rate uncertainty, best split", "v": "3.33", "unit": "cpm" }, { "label": "σ for an equal split", "of": "net rate uncertainty, equal split", "v": "3.89", "unit": "cpm" }],
   "x": "A common error is to divide the time in the ratio of the rates (16 to 1) instead of the ratio of their square roots (4 to 1); this gives 3.89 cpm, no better than an equal split. The best split lowers the uncertainty by 14% here. The gain is close to zero when the gross rate is close to the background rate, and it approaches 29% when the source is much stronger than the background."
  },
  {
@@ -237,7 +237,7 @@
    "Control limits use the Poisson σ = 63.2 counts: warning at 4,000 ± 126 (3,874 to 4,126) and action at 4,000 ± 190 (3,810 to 4,190)."
   ],
   "ans": "Mean 4,000; observed σ 46.0 against Poisson 63.2; χ² = 3.71 (7 degrees of freedom), inside the band; warning limits 3,874 to 4,126 and action limits 3,810 to 4,190.",
-  "num": [{ "label": "mean", "v": "4,000", "unit": "" }, { "label": "observed standard deviation", "v": "46.0", "unit": "" }, { "label": "Poisson expectation", "v": "63.2", "unit": "" }, { "label": "χ²", "v": "3.71", "unit": "" }, { "label": "lower warning limit", "v": "3,874", "unit": "" }, { "label": "upper warning limit", "v": "4,126", "unit": "" }, { "label": "lower action limit", "v": "3,810", "unit": "" }, { "label": "upper action limit", "v": "4,190", "unit": "" }],
+  "num": [{ "label": "mean", "of": "mean of the eight counts", "v": "4,000", "unit": "" }, { "label": "observed standard deviation", "of": "standard deviation of the eight counts", "v": "46.0", "unit": "" }, { "label": "Poisson expectation", "of": "Poisson standard deviation", "v": "63.2", "unit": "" }, { "label": "χ²", "of": "chi-squared of the eight counts", "v": "3.71", "unit": "" }, { "label": "lower warning limit", "of": "warning limit below the mean", "v": "3,874", "unit": "" }, { "label": "upper warning limit", "of": "warning limit above the mean", "v": "4,126", "unit": "" }, { "label": "lower action limit", "of": "action limit below the mean", "v": "3,810", "unit": "" }, { "label": "upper action limit", "of": "action limit above the mean", "v": "4,190", "unit": "" }],
   "x": "The observed scatter is a little below the Poisson value, which is normal for only eight readings and lies inside the band. A χ² near zero or very much higher would each need explanation."
  },
  {
@@ -405,11 +405,11 @@
    "Check the instrument on a check source and read the background in a clean area before starting.",
    "Search with the most sensitive gamma detector (a NaI(Tl) scintillation probe or GM on its most sensitive range) at walking pace, note where the reading rises, and change to an ionisation chamber if the field becomes high, because a sensitive probe can saturate and read low.",
    "Move toward the peak and take readings at two distances; a fall as 1/d² shows a point-like source, and a smaller exponent suggests an extended source, scatter or shielding.",
-   "Identify the radiation: a hand-held gamma spectrometer names a gamma-emitting nuclide, or absorbers show the type: paper or a few centimetres of air removes alpha, a few millimetres of aluminium removes beta but barely changes gamma, and the fall in reading through lead gives the half-value layer and an estimate of the photon energy.",
+   "Identify the radiation: a hand-held gamma spectrometer names a gamma-emitting nuclide, or absorbers show the type: paper or a few centimetres of air removes alpha (paper also removes more than half of the softest betas, C-14 and S-35, so alpha is confirmed with an alpha probe), a few millimetres of aluminium removes beta but barely changes gamma, and the fall in reading through lead gives the half-value layer and an estimate of the photon energy.",
    "Use the inverse-square law to find the distance at which the dose rate falls to the criterion, mark and cordon the area, and limit the time near the source.",
    "Do not touch or move the source; secure the area, record readings, positions and instruments, and report to the radiation safety officer."
   ],
-  "x": "The search is systematic: the instrument is confirmed, the background is taken, a sensitive detector finds the area, and the position is refined by moving toward higher readings, with an ionisation chamber once the field is high. The inverse-square test confirms a point source. Absorbers identify the radiation type (alpha, beta or gamma), a spectrometer gives the nuclide, and the dose rate at one distance gives the safe distance for any criterion: a source giving 20 µSv/h at 1 m falls to 1 µSv/h at 4.5 m. The area is cordoned at that distance and the time near the source is limited. The source is not handled, and the finding is recorded and reported."
+  "x": "The search is systematic: the instrument is confirmed, the background is taken, a sensitive detector finds the area, and the position is refined by moving toward higher readings, with an ionisation chamber once the field is high. The inverse-square test confirms a point source. Absorbers identify the radiation type (alpha, beta or gamma), an alpha probe confirms alpha because paper also weakens soft betas, a spectrometer gives the nuclide, and the dose rate at one distance gives the safe distance for any criterion: a source giving 20 µSv/h at 1 m falls to 1 µSv/h at 4.5 m. The area is cordoned at that distance and the time near the source is limited. The source is not handled, and the finding is recorded and reported."
  },
  {
   "id": "hin-p05",
@@ -426,7 +426,7 @@
    "The reading of 14.0 Bq/cm² exceeds the action level of 4 Bq/cm² by a factor 3.5, so the area must be decontaminated and re-surveyed; the detection limit (1.04 Bq/cm²) is about a quarter of the action level, so the method is fit for purpose."
   ],
   "ans": "(a) 14.0 Bq/cm², 1,400 Bq per 100 cm². (b) L_D = 28.2 counts = 1.04 Bq/cm². (c) The area exceeds the action level and needs decontamination; the method's detection limit is suitably low.",
-  "num": [{ "label": "(a)", "v": "14.0", "unit": "Bq/cm²" }, { "label": "(a)", "v": "1,400", "unit": "Bq" }, { "label": "(b)", "v": "28.2", "unit": "counts" }, { "label": "(b)", "v": "1.04", "unit": "Bq/cm²" }],
+  "num": [{ "label": "(a)", "of": "surface contamination per cm²", "v": "14.0", "unit": "Bq/cm²" }, { "label": "(a)", "of": "activity in 100 cm²", "v": "1,400", "unit": "Bq" }, { "label": "(b)", "of": "detection limit in counts", "v": "28.2", "unit": "counts" }, { "label": "(b)", "of": "detection limit as surface contamination", "v": "1.04", "unit": "Bq/cm²" }],
   "x": "Forgetting the source efficiency understates the contamination by a factor of two here."
  },
  {
@@ -444,7 +444,7 @@
    "True rate of the combined source = 4,660 cps. Loss = m12 τ = 14.2% of the true rate (the reading is 14.2% lower than true)."
   ],
   "ans": "(a) τ = 35 µs. (b) True combined rate 4,660 cps; the reading of 4,000 cps is 14% low.",
-  "num": [{ "label": "(a)", "v": "35", "unit": "µs" }, { "label": "(b)", "v": "4,660", "unit": "cps" }, { "label": "(b)", "v": "14", "unit": "%" }],
+  "num": [{ "label": "(a)", "of": "dead time of the detector", "v": "35", "unit": "µs" }, { "label": "(b)", "of": "true rate, both sources together", "v": "4,660", "unit": "cps" }, { "label": "(b)", "of": "percentage loss, both sources together", "v": "14", "unit": "%" }],
   "x": "The simple approximation τ ≈ (m1 + m2 − m12)/(2 m1 m2) gives 32.9 µs here, 7% too low, because the losses are not small; use the full expression when the dead-time loss is more than a few per cent."
  },
  {
@@ -461,7 +461,7 @@
    "A metal energy-compensation sleeve or filter around the detector absorbs low-energy photons preferentially and flattens the response; it is only partial at 60 keV here (relative response still 1.6), so the correction of step 3 is still needed."
   ],
   "ans": "(a) N = 0.870. (b) True dose rate about 33.7 µSv/h. (c) Photoelectric absorption in the high-Z detector exceeds that in air at low energy, so the meter over-reads; a compensation filter reduces, but here does not remove, the over-response.",
-  "num": [{ "label": "(a)", "v": "0.870", "unit": "" }, { "label": "(b)", "v": "33.7", "unit": "µSv/h" }],
+  "num": [{ "label": "(a)", "of": "calibration factor for Cs-137", "v": "0.870", "unit": "" }, { "label": "(b)", "of": "true dose rate near X-ray source", "v": "33.7", "unit": "µSv/h" }],
   "x": "Reading × N is correct only at the calibration energy. Dividing by the relative response is the extra step."
  },
  {
@@ -532,7 +532,7 @@
    "To let chemiluminescence in the filter fade"
   ],
   "a": 1,
-  "x": "Dust in ordinary air carries radon progeny, which give a large alpha and beta count. Pb-214 has a half-life of 26.8 min and is down to 0.2% after 4 h. Thoron progeny (Pb-212, 10.6 h) take longer. Pu-239 decays to U-235, which has a half-life of 704 million years, so no useful alpha activity grows in within hours. Static charge can be removed in seconds and is no reason to wait for hours. Chemiluminescence is a problem of liquid scintillation samples, not of a dry filter."
+  "x": "Dust in ordinary air carries radon progeny, which give a large alpha and beta count. Pb-214 has a half-life of 26.8 min and is down to 0.2% after 4 h; the alpha count from its daughters Bi-214 and Po-214 is then down to about 1% or less. Thoron progeny (Pb-212, 10.6 h) take longer. Pu-239 decays to U-235, which has a half-life of 704 million years, so no useful alpha activity grows in within hours. Static charge can be removed in seconds and is no reason to wait for hours. Chemiluminescence is a problem of liquid scintillation samples, not of a dry filter."
  },
  {
   "id": "hin-026",
@@ -613,13 +613,13 @@
   "q": "Describe a procedure to survey a piece of laboratory equipment for release from radiation control, including the sampling and measurement choices.",
   "points": [
    "Establish the criteria from the regulator or licence and identify, from the history of use, the nuclides and chemical forms that may be present.",
-   "Choose methods whose detection limit is well below the criterion; if only low-energy beta emitters such as H-3 may be present, direct survey is not adequate and swipes counted by liquid scintillation are needed.",
+   "Choose methods whose detection limit is well below the criterion; if the nuclide emits only very low-energy beta particles (H-3), a probe with a window cannot see it and swipes counted by liquid scintillation are needed; they show only the removable part.",
    "Take the background on a similar clean item in a low-background area, and check the instrument on a check source.",
    "Scan all accessible surfaces, including joints, undersides and interiors (opened where needed), with a suitable probe held close and moved slowly.",
    "Make static counts at defined points and at the worst spots, and take swipes of 100 cm² at representative points to measure removable contamination.",
    "Compare results and detection limits with the criterion, release only if below it, and record the nuclides, instruments, calibration, results and the person who authorised release, then remove radiation labels."
   ],
-  "x": "A defensible release survey is planned from the criterion backwards, with the nuclides known from the history of use. The method is chosen so that its detection limit is a small fraction of the criterion, otherwise a result of 'not detected' says little. The instrument is checked on a check source and the background is taken on a similar clean item. All accessible surfaces, joints and undersides are scanned slowly with the probe close, then static counts and 100 cm² swipes are taken at defined points and at the worst spots. Direct measurements find fixed and removable activity together, while swipes isolate the removable fraction and allow counting by methods that suit low-energy emitters. Inaccessible places such as the inside of equipment must be opened or the item treated as contaminated. The item is released only if the results are below the criterion. A record of the nuclides, instruments, results and the person who authorised release allows the decision to be defended later."
+  "x": "A defensible release survey is planned from the criterion backwards, with the nuclides known from the history of use. The method is chosen so that its detection limit is a small fraction of the criterion, otherwise a result of 'not detected' says little. The instrument is checked on a check source and the background is taken on a similar clean item. All accessible surfaces, joints and undersides are scanned slowly with the probe close, then static counts and 100 cm² swipes are taken at defined points and at the worst spots. Direct measurements find fixed and removable activity together, while swipes show only the removable part. A probe with a window cannot see H-3, so swipes are counted for it by liquid scintillation. Inaccessible places such as the inside of equipment must be opened or the item treated as contaminated. The item is released only if the results are below the criterion. A record of the nuclides, instruments, results and the person who authorised release allows the decision to be defended later."
  },
  {
   "id": "hin-p08",
@@ -636,7 +636,7 @@
    "Relative counting uncertainty = 1/√1,500 = 2.6% (background neglected)."
   ],
   "ans": "(a) 6.0 m³. (b) 27.1 Bq. (c) 4.75 Bq/m³. (d) 45.6 Bq. (e) 2.6% (counting statistics only).",
-  "num": [{ "label": "(a)", "v": "6.0", "unit": "m³" }, { "label": "(b)", "v": "27.1", "unit": "Bq" }, { "label": "(c)", "v": "4.75", "unit": "Bq/m³" }, { "label": "(d)", "v": "45.6", "unit": "Bq" }, { "label": "(e)", "v": "2.6", "unit": "%" }],
+  "num": [{ "label": "(a)", "of": "air volume sampled", "v": "6.0", "unit": "m³" }, { "label": "(b)", "of": "cartridge activity at end of sampling", "v": "27.1", "unit": "Bq" }, { "label": "(c)", "of": "activity concentration in air", "v": "4.75", "unit": "Bq/m³" }, { "label": "(d)", "of": "intake of the worker", "v": "45.6", "unit": "Bq" }, { "label": "(e)", "of": "relative counting uncertainty", "v": "2.6", "unit": "%" }],
   "x": "Forgetting the decay correction understates the concentration by 23%. Dividing by the collection efficiency is a separate step from the counting efficiency. Decay during the 1 h sampling (the true mean concentration is about 3% higher than calculated) and during the 10 min count (under 1%) has been neglected."
  },
  {
@@ -655,7 +655,7 @@
    "The result of 0.095 Bq/cm² is below the exercise criterion of 0.4 Bq/cm² by a factor of 4, and the detection limit (0.057 Bq/cm²) is about a seventh of the criterion. The uncertainty of the removal fraction (a factor of two or more) is larger than the counting uncertainty, so a margin of 4 is reasonable but not large."
   ],
   "ans": "(a) 16.0 cpm ± 3.3 cpm. (b) 0.95 Bq on the swab; 0.095 Bq/cm². (c) L_C = 22.5 counts, L_D = 47.8 counts, detection limit 0.057 Bq/cm². (d) Below the exercise criterion with an adequate detection limit; the removal fraction dominates the uncertainty.",
-  "num": [{ "label": "(a)", "v": "16.0", "unit": "cpm" }, { "label": "(a)", "v": "3.3", "unit": "cpm" }, { "label": "(b)", "v": "0.95", "unit": "Bq" }, { "label": "(b)", "v": "0.095", "unit": "Bq/cm²" }, { "label": "(c)", "v": "22.5", "unit": "counts" }, { "label": "(c)", "v": "47.8", "unit": "counts" }, { "label": "(c)", "v": "0.057", "unit": "Bq/cm²" }],
+  "num": [{ "label": "(a)", "of": "net count rate", "v": "16.0", "unit": "cpm" }, { "label": "(a)", "of": "standard uncertainty of net count rate", "v": "3.3", "unit": "cpm" }, { "label": "(b)", "of": "activity on the swab", "v": "0.95", "unit": "Bq" }, { "label": "(b)", "of": "surface contamination of the bench", "v": "0.095", "unit": "Bq/cm²" }, { "label": "(c)", "of": "critical level L_C in counts", "v": "22.5", "unit": "counts" }, { "label": "(c)", "of": "detection limit L_D in counts", "v": "47.8", "unit": "counts" }, { "label": "(c)", "of": "detection limit as surface contamination", "v": "0.057", "unit": "Bq/cm²" }],
   "x": "The 0.1 removal fraction is an assumption; a smooth surface may give a larger fraction, and a rough one smaller. Quote the assumption. Using σ0 = √(2B) here would treat the background as counted for only 5 min and overstate the limits (L_D 54.7 counts)."
  }
 ]

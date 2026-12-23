@@ -179,7 +179,7 @@
       "A copy of the contours in which the UID of the MR is replaced by that of the CT"
     ],
     "a": 0,
-    "x": "Series with the same Frame of Reference UID share an origin and axes. Different UIDs mean that the positions of the two are not tied together, so a registration must supply the transformation, and its result must be checked. Resampling changes the grid of the MR but not its origin or the position of the patient. DICOM contour points are already in millimetres in the patient system, in both series. Replacing the UID only claims a common frame: the numbers stay as they were, and the contours appear in the wrong place without a warning."
+    "x": "Series with the same Frame of Reference UID share an origin and axes, so contours can pass between them without a registration if the patient and organs have not moved. Different UIDs mean that the positions of the two are not tied together, so a registration must supply the transformation, and its result must be checked. Resampling changes the grid of the MR but not its origin or the position of the patient. DICOM contour points are already in millimetres in the patient system, in both series. Replacing the UID only claims a common frame: the numbers stay as they were, and the contours appear in the wrong place without a warning."
   },
   {
     "id": "pfb-014",
@@ -199,7 +199,7 @@
     "id": "pfb-015",
     "t": "informatics",
     "lv": 2,
-    "q": "A DICOM echo from a CT scanner to the planning system succeeds, but each attempt to send a CT series is refused while the association is being negotiated. What is the most likely cause?",
+    "q": "A DICOM echo from a CT scanner to the planning system succeeds. When a CT series is sent, the association opens, but its presentation context is rejected and nothing is transferred. What is the most likely cause?",
     "o": [
       "The scanner is set up with a wrong IP address for the planning system",
       "The planning system is not set up to accept the CT image storage class",
@@ -207,7 +207,7 @@
       "The patient ID of the series does not yet exist in the planning system"
     ],
     "a": 1,
-    "x": "An echo needs a complete association, so its success shows that the address, the port and the AE titles work. In the negotiation the sender then proposes a storage class with its transfer syntaxes, and the receiver refuses if it accepts none of them. The remedy is in the configuration of the receiver, or in the transfer syntax that the sender offers. A wrong IP address or a blocked port would stop the echo as well. The patient ID is sent with the images, after the association has been accepted, so an unknown ID gives an error at import and not in the negotiation."
+    "x": "An echo needs a complete association, so its success shows that the address, the port and the AE titles work. For a CT series the sender proposes the storage class with its transfer syntaxes (a presentation context). The receiver rejects this proposal alone, within an accepted association, if it does not support the class or any of the syntaxes. The remedy is in the configuration of the receiver, or in the transfer syntax that the sender offers. A wrong IP address or a blocked port would stop the echo as well. The patient ID is sent with the images, after the association has been accepted, so an unknown ID gives an error at import and not in the negotiation."
   },
   {
     "id": "pfb-016",
@@ -459,9 +459,9 @@
       "Blinding where possible; because radiotherapy arms are usually visible, endpoints and images are assessed by independent blinded reviewers.",
       "Radiotherapy quality assurance: credentialing of centres, benchmark or dummy-run plans, dosimetry audit and central plan review, so that differences reflect the schedule and not the quality of delivery.",
       "Sample size from the significance level (usually 0.05 two-sided), the power (80 to 90%), the control-arm rate and the smallest clinically important improvement (or, in a non-inferiority trial, the margin: the largest loss that is acceptable); for survival endpoints the number of events is what matters, with an allowance for loss to follow-up.",
-      "A pre-specified analysis plan: intention to treat, Kaplan–Meier, log-rank and Cox methods for time to event, and interim analyses controlled by an independent monitoring committee with alpha-spending."
+      "A pre-specified analysis plan: intention to treat (in a non-inferiority trial with a per-protocol analysis beside it), Kaplan–Meier, log-rank and Cox methods for time to event, and interim analyses controlled by an independent monitoring committee with alpha-spending."
     ],
-    "x": "A good answer states the question and primary endpoint first, since every later choice depends on them. Randomisation, stratification and concealment prevent selection bias and balance prognostic factors; because staff and patients usually know the schedule, independent assessment of endpoints replaces blinding. The radiotherapy-specific element is quality assurance, without which a negative trial may only show poor delivery. The sample size is calculated from α, power, the control-arm result and the smallest worthwhile difference (or the non-inferiority margin), and for survival comparisons from the number of events, then inflated for dropout. The analysis is fixed before the data are seen: intention to treat, Kaplan–Meier, log-rank and Cox methods, and interim analyses with alpha-spending under an independent monitoring committee. Ethics approval, trial registration and reporting to the CONSORT standard earn credit if mentioned."
+    "x": "A good answer states the question and primary endpoint first, since every later choice depends on them. Randomisation, stratification and concealment prevent selection bias and balance prognostic factors; because staff and patients usually know the schedule, independent assessment of endpoints replaces blinding. The radiotherapy-specific element is quality assurance, without which a negative trial may only show poor delivery. The sample size is calculated from α, power, the control-arm result and the smallest worthwhile difference (or the non-inferiority margin), and for survival comparisons from the number of events, then inflated for dropout. The analysis is fixed before the data are seen: intention to treat (with a per-protocol analysis beside it in a non-inferiority trial), Kaplan–Meier, log-rank and Cox methods, and interim analyses with alpha-spending under an independent monitoring committee. Ethics approval, trial registration and reporting to the CONSORT standard earn credit if mentioned."
   },
   {
     "id": "pfb-w02",
@@ -572,7 +572,7 @@
       "σ = √(30.0/198.7 + 2.0/51.3) = √(0.1510 + 0.0390) = 0.436 counts per second, which is 1.56% of 28.0. An equal split of 125 s each gives 0.506 counts per second."
     ],
     "ans": "(a) Net rate 28.0 ± 0.71 counts per second. (b) 2.55%. (c) The best split is about 199 s on the sample and 51 s on the background, giving ± 0.44 counts per second (1.6%).",
-    "num": [{ "label": "(a)", "v": "28.0", "unit": "" }, { "label": "(a)", "v": "0.71", "unit": "counts per second" }, { "label": "(b)", "v": "2.55", "unit": "%" }, { "label": "(c)", "v": "199", "unit": "s" }, { "label": "(c)", "v": "51", "unit": "s" }, { "label": "(c)", "v": "0.44", "unit": "counts per second" }, { "label": "(c)", "v": "1.6", "unit": "%" }],
+    "num": [{ "label": "(a)", "of": "net count rate, counts per second", "v": "28.0", "unit": "" }, { "label": "(a)", "of": "standard uncertainty of the net rate", "v": "0.71", "unit": "counts per second" }, { "label": "(b)", "of": "percentage uncertainty, original counting times", "v": "2.55", "unit": "%" }, { "label": "(c)", "of": "best counting time, sample", "v": "199", "unit": "s" }, { "label": "(c)", "of": "best counting time, background", "v": "51", "unit": "s" }, { "label": "(c)", "of": "uncertainty of net rate, best split", "v": "0.44", "unit": "counts per second" }, { "label": "(c)", "of": "percentage uncertainty, best split", "v": "1.6", "unit": "%" }],
     "x": "Common mistakes: using the gross counts for the uncertainty of the net rate (the background must be included), dividing the net rate by √N, and counting the background for as long as the sample. The optimal split spends most of the time on the sample because its rate is much larger than the background rate."
   },
   {
@@ -590,7 +590,7 @@
       "AUC = Φ(d′/√2) = Φ(1.836/1.414) = Φ(1.298) = 0.903."
     ],
     "ans": "(a) Sensitivity 80%, specificity 84%, PPV 83% and accuracy 82% in the study. (b) PPV falls to 36% at 10% prevalence. (c) d′ = 1.84 and AUC = 0.90.",
-    "num": [{ "label": "(a)", "v": "80", "unit": "%" }, { "label": "(a)", "v": "84", "unit": "%" }, { "label": "(a)", "v": "83", "unit": "%" }, { "label": "(a)", "v": "82", "unit": "%" }, { "label": "(b)", "v": "36", "unit": "%" }, { "label": "(c)", "v": "1.84", "unit": "" }, { "label": "(c)", "v": "0.90", "unit": "" }],
+    "num": [{ "label": "(a)", "of": "sensitivity, reader study", "v": "80", "unit": "%" }, { "label": "(a)", "of": "specificity, reader study", "v": "84", "unit": "%" }, { "label": "(a)", "of": "positive predictive value, reader study", "v": "83", "unit": "%" }, { "label": "(a)", "of": "accuracy, reader study", "v": "82", "unit": "%" }, { "label": "(b)", "of": "positive predictive value, population", "v": "36", "unit": "%" }, { "label": "(c)", "of": "d′ (detectability index)", "v": "1.84", "unit": "" }, { "label": "(c)", "of": "area under the ROC curve", "v": "0.90", "unit": "" }],
     "x": "The study PPV of 83% is high only because half the cases are positive. Sensitivity, specificity, d′ and the AUC do not depend on prevalence, whereas the predictive values do. The d′ and AUC values assume equal-variance Gaussian distributions and are estimated from a single operating point."
   },
   {
@@ -608,7 +608,7 @@
       "ln 0.70 = −0.3567, and its square is 0.1272. d = 4 × 7.851 / 0.1272 = 246.9, so 247 events are needed."
     ],
     "ans": "(a) 291 patients per arm. (b) 324 patients per arm, to allow for 10% loss. (c) 247 events for a hazard ratio of 0.70.",
-    "num": [{ "label": "(a)", "v": "291", "unit": "patients per arm" }, { "label": "(b)", "v": "324", "unit": "patients per arm" }, { "label": "(c)", "v": "247", "unit": "events" }],
+    "num": [{ "label": "(a)", "of": "patients needed, before loss to follow-up", "v": "291", "unit": "patients per arm" }, { "label": "(b)", "of": "patients to recruit, allowing for loss", "v": "324", "unit": "patients per arm" }, { "label": "(c)", "of": "events needed, time-to-event endpoint", "v": "247", "unit": "events" }],
     "x": "Common mistakes: using the standard arm's variance for both arms (330 patients per arm instead of 291), forgetting to square the sum of the z values, applying the loss to follow-up as a subtraction (291 × 0.90) instead of a division, and treating the number of patients as the quantity that controls a survival analysis when it is the number of events."
   },
   {
@@ -625,7 +625,7 @@
       "Interpretation: the shift of the mean reading from baseline is more than random scatter, although the test cannot exclude a systematic error of the measuring device. The mean is within the action level, so it does not by itself require action. The interval describes the mean, not single days: with s = 0.6%, about 9% of individual daily readings would exceed +2% if they were Gaussian, so each day's reading is still compared with the action level. The shift should be confirmed with an independent measurement, followed for a trend, and corrected through the department's procedure before it approaches the action level."
     ],
     "ans": "(a) t = 6.32, so the shift is significant. (b) 95% confidence interval 1.0077 to 1.0163. (c) The mean reading is above baseline by more than random scatter, but the whole interval lies within the 2% action level.",
-    "num": [{ "label": "(a)", "v": "6.32", "unit": "" }, { "label": "(b)", "v": "1.0077", "unit": "" }, { "label": "(b)", "v": "1.0163", "unit": "" }],
+    "num": [{ "label": "(a)", "of": "t statistic", "v": "6.32", "unit": "" }, { "label": "(b)", "of": "lower limit of the confidence interval", "v": "1.0077", "unit": "" }, { "label": "(b)", "of": "upper limit of the confidence interval", "v": "1.0163", "unit": "" }],
     "x": "Statistical significance answers whether a difference exists and not whether it matters, and a confidence interval for the mean says nothing about the spread of single readings. Consecutive daily readings may also be correlated (drift), which makes the t-test optimistic. With a small standard error even a small shift is significant; whether to act depends on the tolerance and on the trend, not on the p-value."
   },
   {
@@ -644,7 +644,7 @@
       "The smallest scaling that avoids overflow is 72.4 / 65 535 = 0.001105 Gy per unit (about 1.1 mGy). A scaling of 0.0010 would need 72 400 and would overflow."
     ],
     "ans": "(a) x = 43.1 mm, y = −54.6 mm, z = 187.5 mm. (b) The grid spans 15.0 L and the array is 3.84 MB. (c) 62.76 Gy; the maximum fits; the smallest workable scaling is 0.001105 Gy per unit.",
-    "num": [{ "label": "(a)", "v": "43.1", "unit": "mm" }, { "label": "(a)", "v": "-54.6", "unit": "mm" }, { "label": "(a)", "v": "187.5", "unit": "mm" }, { "label": "(b)", "v": "15.0", "unit": "L" }, { "label": "(b)", "v": "3.84", "unit": "MB" }, { "label": "(c)", "v": "62.76", "unit": "Gy" }, { "label": "(c)", "v": "0.001105", "unit": "Gy per unit" }],
+    "num": [{ "label": "(a)", "of": "x coordinate of the voxel centre", "v": "43.1", "unit": "mm" }, { "label": "(a)", "of": "y coordinate of the voxel centre", "v": "-54.6", "unit": "mm" }, { "label": "(a)", "of": "z coordinate of the voxel centre", "v": "187.5", "unit": "mm" }, { "label": "(b)", "of": "volume spanned by the dose grid", "v": "15.0", "unit": "L" }, { "label": "(b)", "of": "size of the dose array", "v": "3.84", "unit": "MB" }, { "label": "(c)", "of": "dose for the stored value", "v": "62.76", "unit": "Gy" }, { "label": "(c)", "of": "smallest workable DoseGridScaling", "v": "0.001105", "unit": "Gy per unit" }],
     "x": "Common mistakes: swapping the row and column spacings, adding the slice index instead of the slice index minus one, and choosing a scaling that makes the largest stored value exceed the integer range, which wraps the highest doses to low values."
   },
   {
@@ -661,7 +661,7 @@
       "Limitation: different combinations of O, S and D can give the same product, so a high-severity failure with a low RPN can be ranked below a trivial one; the scales are ordinal, not true numbers, and the scores are subjective. Severity should be examined separately and the failure modes with high S should be controlled regardless of the product."
     ],
     "ans": "(a) RPN 108 (FM1), 126 (FM2) and 80 (FM3), so the order is FM2, FM1, FM3. (b) The RPN of FM2 falls to 42, so the order is FM1, FM3, FM2. (c) The product hides severity and uses subjective ordinal scores.",
-    "num": [{ "label": "(a)", "v": "108", "unit": "(FM1)" }, { "label": "(a)", "v": "126", "unit": "(FM2)" }, { "label": "(a)", "v": "80", "unit": "(FM3)" }, { "label": "(b)", "v": "42", "unit": "" }],
+    "num": [{ "label": "(a)", "of": "RPN, old plan version imported", "v": "108", "unit": "(FM1)" }, { "label": "(a)", "of": "RPN, tolerance table mismatch", "v": "126", "unit": "(FM2)" }, { "label": "(a)", "of": "RPN, monitor units overwritten", "v": "80", "unit": "(FM3)" }, { "label": "(b)", "of": "new RPN of FM2", "v": "42", "unit": "" }],
     "x": "Better detection (a lower D score) is often the cheapest improvement, but the best mitigations lower occurrence or severity (for example by locking imported values so that they cannot be overwritten). Re-score after every change."
   },
   {
@@ -680,7 +680,7 @@
       "Comment: accuracy is dominated by the large number of passing plans and is almost no better than passing everything; with sensitivity of 75% the tool cannot replace measurement. It may be used to prioritise measurement or to guide planning, subject to prospective validation, and any change of policy needs a risk analysis."
     ],
     "ans": "(a) 21 true positives, 19 false positives, 7 false negatives, 353 true negatives. (b) Sensitivity 75%, specificity 95%, PPV 52.5%, accuracy 93.5%. (c) Passing every plan has an accuracy of 93.0%. (d) 90% of measurements saved, but 7 failing plans (a quarter of them) would go unmeasured.",
-    "num": [{ "label": "(a)", "v": "21", "unit": "true positives" }, { "label": "(a)", "v": "19", "unit": "false positives" }, { "label": "(a)", "v": "7", "unit": "false negatives" }, { "label": "(a)", "v": "353", "unit": "true negatives" }, { "label": "(b)", "v": "75", "unit": "%" }, { "label": "(b)", "v": "95", "unit": "%" }, { "label": "(b)", "v": "52.5", "unit": "%" }, { "label": "(b)", "v": "93.5", "unit": "%" }, { "label": "(c)", "v": "93.0", "unit": "%" }, { "label": "(d)", "v": "90", "unit": "%" }, { "label": "(d)", "v": "7", "unit": "failing plans" }],
+    "num": [{ "label": "(a)", "of": "failing plans that were flagged", "v": "21", "unit": "true positives" }, { "label": "(a)", "of": "passing plans that were flagged", "v": "19", "unit": "false positives" }, { "label": "(a)", "of": "failing plans that were not flagged", "v": "7", "unit": "false negatives" }, { "label": "(a)", "of": "passing plans that were not flagged", "v": "353", "unit": "true negatives" }, { "label": "(b)", "of": "sensitivity of the model", "v": "75", "unit": "%" }, { "label": "(b)", "of": "specificity of the model", "v": "95", "unit": "%" }, { "label": "(b)", "of": "positive predictive value", "v": "52.5", "unit": "%" }, { "label": "(b)", "of": "accuracy of the model", "v": "93.5", "unit": "%" }, { "label": "(c)", "of": "accuracy of passing every plan", "v": "93.0", "unit": "%" }, { "label": "(d)", "of": "fraction of measurements saved", "v": "90", "unit": "%" }, { "label": "(d)", "of": "failing plans left unmeasured", "v": "7", "unit": "failing plans" }],
     "x": "Common mistakes: reporting the accuracy as if it showed success when the outcome is rare, and calling the specificity the false-positive rate (it is 1 minus it). The tool must be judged on sensitivity and positive predictive value at an operating point chosen for the clinical consequence of a missed failure."
   },
   {
@@ -699,7 +699,7 @@
       "Recommendation: accept for clinical use with review of every contour (the criteria were met and the outputs are reviewed anyway), record the edit time, and extend the test set with further cases to narrow the interval. A larger test set does not remove the review of each contour."
     ],
     "ans": "(a) Mean 0.873, SD 0.043. (b) 95% confidence interval 0.845 to 0.900. (c) The criteria are met. (d) No: the lower limit of the interval is slightly below 0.85, so use the tool with full review and collect more cases.",
-    "num": [{ "label": "(a)", "v": "0.873", "unit": "" }, { "label": "(a)", "v": "0.043", "unit": "" }, { "label": "(b)", "v": "0.845", "unit": "" }, { "label": "(b)", "v": "0.900", "unit": "" }],
+    "num": [{ "label": "(a)", "of": "mean Dice coefficient", "v": "0.873", "unit": "" }, { "label": "(a)", "of": "sample standard deviation", "v": "0.043", "unit": "" }, { "label": "(b)", "of": "lower limit of the confidence interval", "v": "0.845", "unit": "" }, { "label": "(b)", "of": "upper limit of the confidence interval", "v": "0.900", "unit": "" }],
     "x": "A small test set gives a wide interval. A pre-stated criterion on the mean is a practical rule, not a statistical proof, and Dice does not by itself show that a contour is clinically acceptable, so edit time and expert review are added."
   }
 ]

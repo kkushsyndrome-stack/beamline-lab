@@ -518,15 +518,15 @@
   "t": "xraygen",
   "kind": "wp",
   "marks": 6,
-  "q": "A three-phase generator (heat-unit factor 1.35) makes a series of 10 identical exposures of 90 kV, 320 mA and 0.20 s. The anode holds 120 000 HU before the series and its capacity is 300 000 HU. (a) Find the heat units for one exposure. (b) Find the stored heat after the series, as a percentage of the capacity, ignoring cooling during the series. (c) After a further 90 s, the anode has cooled at an average of 700 HU/s; find the stored heat. (d) A rating limit allows 40 000 HU in a single exposure at 90 kV and 320 mA: find the longest time.",
+  "q": "A three-phase generator (heat-unit factor 1.35) makes a series of 10 identical exposures of 90 kV, 320 mA and 0.20 s. The anode holds 120,000 HU before the series and its capacity is 300,000 HU. (a) Find the heat units for one exposure. (b) Find the stored heat after the series, as a percentage of the capacity, ignoring cooling during the series. (c) After a further 90 s, the anode has cooled at an average of 700 HU/s; find the stored heat. (d) A rating limit allows 40,000 HU in a single exposure at 90 kV and 320 mA: find the longest time.",
   "steps": [
    "(a) HU = kV × mA × s × 1.35 = 90 × 320 × 0.20 × 1.35 = 7776 HU.",
-   "(b) Added heat = 10 × 7776 = 77 760 HU, so the stored heat is 120 000 + 77 760 = 197 760 HU, which is 197 760/300 000 = 65.9% of the capacity.",
-   "(c) Heat removed = 90 s × 700 HU/s = 63 000 HU, so the stored heat is 197 760 − 63 000 = 134 760 HU.",
-   "(d) t = 40 000/(90 × 320 × 1.35) = 40 000/38 880 = 1.03 s."
+   "(b) Added heat = 10 × 7776 = 77,760 HU, so the stored heat is 120,000 + 77,760 = 197,760 HU, which is 197,760/300,000 = 65.9% of the capacity.",
+   "(c) Heat removed = 90 s × 700 HU/s = 63,000 HU, so the stored heat is 197,760 − 63,000 = 134,760 HU.",
+   "(d) t = 40,000/(90 × 320 × 1.35) = 40,000/38,880 = 1.03 s."
   ],
-  "ans": "(a) 7776 HU; (b) 197 760 HU, 65.9% of capacity; (c) 134 760 HU; (d) 1.03 s.",
-  "num": [{"label": "(a)", "v": "7776", "unit": "HU"}, {"label": "(b)", "v": "197 760", "unit": "HU"}, {"label": "(b)", "v": "65.9", "unit": "%"}, {"label": "(c)", "v": "134 760", "unit": "HU"}, {"label": "(d)", "v": "1.03", "unit": "s"}],
+  "ans": "(a) 7776 HU; (b) 197,760 HU, 65.9% of capacity; (c) 134,760 HU; (d) 1.03 s.",
+  "num": [{"label": "(a)", "of": "heat units for one exposure", "v": "7776", "unit": "HU"}, {"label": "(b)", "of": "stored heat after the series", "v": "197,760", "unit": "HU"}, {"label": "(b)", "of": "stored heat as percentage of capacity", "v": "65.9", "unit": "%"}, {"label": "(c)", "of": "stored heat after the further cooling", "v": "134,760", "unit": "HU"}, {"label": "(d)", "of": "longest exposure time allowed", "v": "1.03", "unit": "s"}],
   "x": "A common mistake is to omit the waveform factor (1.35 here) or to treat the cooling rate as constant: real cooling is faster at high anode temperature, so the mean rate is an assumption and the thermal characteristic chart should be used."
  },
  {
@@ -543,7 +543,7 @@
    "(e) The second HVL is larger than the first and the homogeneity coefficient is below 1, so the beam is polyenergetic and hardens in the aluminium. Two first HVLs (6.49 mm) would give 25% if μ were constant, but the data give about 26.5%."
   ],
   "ans": "(a) 3.24 mm Al; (b) 3.55 mm Al; (c) 0.91; (d) 0.214 mm<sup>-1</sup>; (e) polyenergetic, hardening beam.",
-  "num": [{"label": "(a)", "v": "3.24", "unit": "mm"}, {"label": "(b)", "v": "3.55", "unit": "mm"}, {"label": "(c)", "v": "0.91", "unit": ""}, {"label": "(d)", "v": "0.214", "unit": "mm<sup>-1</sup>"}],
+  "num": [{"label": "(a)", "of": "first HVL", "v": "3.24", "unit": "mm"}, {"label": "(b)", "of": "second HVL", "v": "3.55", "unit": "mm"}, {"label": "(c)", "of": "homogeneity coefficient", "v": "0.91", "unit": ""}, {"label": "(d)", "of": "attenuation coefficient from the first HVL", "v": "0.214", "unit": "mm<sup>-1</sup>"}],
   "x": "Reading the HVL as a thickness for any 50% reduction, rather than the first one from the unfiltered beam, is a common error. The coefficient in (d) is an effective value, correct only for thicknesses near the first HVL."
  },
  {
@@ -561,7 +561,7 @@
    "(c) Output describes the beam leaving the tube. The receptor dose also depends on the transmission through the patient, which rises steeply with kVp, so a change in technique must be judged with the patient attenuation (or measured on a phantom), not with the output alone."
   ],
   "ans": "(a) 2133 µGy and 2880 µGy; (b) 2187 µGy, a ratio of 0.76; (c) the receptor dose depends on patient transmission as well.",
-  "num": [{"label": "(a)", "v": "2133", "unit": "µGy"}, {"label": "(a)", "v": "2880", "unit": "µGy"}, {"label": "(b)", "v": "2187", "unit": "µGy"}, {"label": "(b)", "v": "0.76", "unit": ""}],
+  "num": [{"label": "(a)", "of": "incident air kerma at 80 kV", "v": "2133", "unit": "µGy"}, {"label": "(a)", "of": "ESAK at 80 kV", "v": "2880", "unit": "µGy"}, {"label": "(b)", "of": "ESAK at 90 kV", "v": "2187", "unit": "µGy"}, {"label": "(b)", "of": "ratio of new ESAK to old", "v": "0.76", "unit": ""}],
   "x": "Applying the inverse-square factor the wrong way round (using 0.75<sup>2</sup>) and quoting the incident kerma as the ESAK are the two usual errors."
  },
  {
@@ -578,7 +578,7 @@
    "(e) mAs = 8 × 4.0 = 32 mAs, and the entrance dose rises by the same factor of 4."
   ],
   "ans": "(a) transmission 0.25, B = 4.0; (b) SPR 3 to 0.43, SF 0.75 to 0.30; (c) 0.25 to 0.70, K = 2.8; (d) 7.0; (e) 32 mAs.",
-  "num": [{"label": "(a)", "v": "0.25", "unit": ""}, {"label": "(a)", "v": "4.0", "unit": ""}, {"label": "(b)", "v": "3", "unit": ""}, {"label": "(b)", "v": "0.43", "unit": ""}, {"label": "(b)", "v": "0.75", "unit": ""}, {"label": "(b)", "v": "0.30", "unit": ""}, {"label": "(c)", "v": "0.25", "unit": ""}, {"label": "(c)", "v": "0.70", "unit": ""}, {"label": "(c)", "v": "2.8", "unit": ""}, {"label": "(d)", "v": "7.0", "unit": ""}, {"label": "(e)", "v": "32", "unit": "mAs"}],
+  "num": [{"label": "(a)", "of": "total transmission of the grid", "v": "0.25", "unit": ""}, {"label": "(a)", "of": "Bucky factor", "v": "4.0", "unit": ""}, {"label": "(b)", "of": "scatter-to-primary ratio without grid", "v": "3", "unit": ""}, {"label": "(b)", "of": "scatter-to-primary ratio with grid", "v": "0.43", "unit": ""}, {"label": "(b)", "of": "scatter fraction without grid", "v": "0.75", "unit": ""}, {"label": "(b)", "of": "scatter fraction with grid", "v": "0.30", "unit": ""}, {"label": "(c)", "of": "relative contrast without grid", "v": "0.25", "unit": ""}, {"label": "(c)", "of": "relative contrast with grid", "v": "0.70", "unit": ""}, {"label": "(c)", "of": "contrast improvement factor", "v": "2.8", "unit": ""}, {"label": "(d)", "of": "selectivity of the grid", "v": "7.0", "unit": ""}, {"label": "(e)", "of": "mAs needed with the grid", "v": "32", "unit": "mAs"}],
   "x": "Do not quote the Bucky factor as the reciprocal of primary transmission only (1.43 here): it includes the transmitted scatter."
  },
  {
@@ -595,7 +595,7 @@
    "(e) The receptor kerma varies as 1/distance<sup>2</sup>: (100/150)<sup>2</sup> = 0.44, so the same mAs gives less than half the dose, and the mAs must be raised by 2.25 to compensate."
   ],
   "ans": "(a) M = 1.15, image 5.8 mm; (b) 0.15 mm; (c) 0.21 mm; (d) 0.09 mm and 0.18 mm; (e) 0.44.",
-  "num": [{"label": "(a)", "v": "1.15", "unit": ""}, {"label": "(a)", "v": "5.8", "unit": "mm"}, {"label": "(b)", "v": "0.15", "unit": "mm"}, {"label": "(c)", "v": "0.21", "unit": "mm"}, {"label": "(d)", "v": "0.09", "unit": "mm"}, {"label": "(d)", "v": "0.18", "unit": "mm"}, {"label": "(e)", "v": "0.44", "unit": ""}],
+  "num": [{"label": "(a)", "of": "magnification of the object", "v": "1.15", "unit": ""}, {"label": "(a)", "of": "image size of the object", "v": "5.8", "unit": "mm"}, {"label": "(b)", "of": "geometric unsharpness, 1.0 mm focal spot", "v": "0.15", "unit": "mm"}, {"label": "(c)", "of": "combined unsharpness, 1.0 mm focal spot", "v": "0.21", "unit": "mm"}, {"label": "(d)", "of": "geometric unsharpness, 0.6 mm focal spot", "v": "0.09", "unit": "mm"}, {"label": "(d)", "of": "combined unsharpness, 0.6 mm focal spot", "v": "0.18", "unit": "mm"}, {"label": "(e)", "of": "receptor air kerma relative to 100 cm", "v": "0.44", "unit": ""}],
   "x": "When two blurs are comparable, improving one gives limited gain; here the receptor blur sets a floor of 0.15 mm."
  },
  {
@@ -611,7 +611,7 @@
    "(d) Quantum SNR varies as the square root of the kerma: √(500/800) = 0.79, so image 2 has about 21% lower SNR than the target."
   ],
   "ans": "(a) +1.94 and -2.04; (b) review technique for image 1, review noise for image 2; (c) 8.0 mAs and 10.1 mAs; (d) 0.79.",
-  "num": [{"label":"(a)","v":"+1.94","unit":"","tol":0.05,"tolWhy":"A deviation index is reported to one decimal."},{"label":"(a)","v":"-2.04","unit":""},{"label":"(c)","v":"8.0","unit":"mAs"},{"label":"(c)","v":"10.1","unit":"mAs"},{"label":"(d)","v":"0.79","unit":""}],
+  "num": [{"label":"(a)","of":"deviation index DI of image 1","v":"+1.94","unit":"","tol":0.05,"tolWhy":"A deviation index is reported to one decimal."},{"label":"(a)","of":"deviation index DI of image 2","v":"-2.04","unit":""},{"label":"(c)","of":"mAs for the target, image 1","v":"8.0","unit":"mAs"},{"label":"(c)","of":"mAs for the target, image 2","v":"10.1","unit":"mAs"},{"label":"(d)","of":"relative signal-to-noise ratio, image 2","v":"0.79","unit":""}],
   "x": "The DI says nothing about the patient dose: the mAs scaling assumes that the kVp, geometry, filtration and grid are unchanged."
  },
  {
@@ -619,16 +619,16 @@
   "t": "dxdetectors",
   "kind": "wp",
   "marks": 8,
-  "q": "A detector is measured at an air kerma of 2.5 µGy. Take the fluence as 30 000 photons per mm<sup>2</sup> per µGy (a typical value for the radiographic test beam). At 1 lp/mm, MTF = 0.80 and NNPS = 1.6 × 10<sup>-5</sup> mm<sup>2</sup>. At 3 lp/mm, MTF = 0.35 and NNPS = 0.7 × 10<sup>-5</sup> mm<sup>2</sup>. (a) Find the fluence q. (b) Find the DQE at 1 and 3 lp/mm. (c) Find the NEQ at both frequencies. (d) At a kerma of 0.5 µGy the NNPS at 1 lp/mm rises to 1.0 × 10<sup>-4</sup> mm<sup>2</sup> and the MTF is unchanged: find the DQE and explain the change.",
+  "q": "A detector is measured at an air kerma of 2.5 µGy. Take the fluence as 30,000 photons per mm<sup>2</sup> per µGy (a typical value for the radiographic test beam). At 1 lp/mm, MTF = 0.80 and NNPS = 1.6 × 10<sup>-5</sup> mm<sup>2</sup>. At 3 lp/mm, MTF = 0.35 and NNPS = 0.7 × 10<sup>-5</sup> mm<sup>2</sup>. (a) Find the fluence q. (b) Find the DQE at 1 and 3 lp/mm. (c) Find the NEQ at both frequencies. (d) At a kerma of 0.5 µGy the NNPS at 1 lp/mm rises to 1.0 × 10<sup>-4</sup> mm<sup>2</sup> and the MTF is unchanged: find the DQE and explain the change.",
   "steps": [
-   "(a) q = 30 000 × 2.5 = 75 000 photons/mm<sup>2</sup>.",
-   "(b) DQE(1) = MTF<sup>2</sup>/(q × NNPS) = 0.64/(75 000 × 1.6 × 10<sup>-5</sup>) = 0.64/1.2 = 0.53. DQE(3) = 0.1225/(75 000 × 0.7 × 10<sup>-5</sup>) = 0.1225/0.525 = 0.23.",
-   "(c) NEQ = q × DQE = 75 000 × 0.533 = 40 000 per mm<sup>2</sup> at 1 lp/mm, and 75 000 × 0.233 = 17 500 per mm<sup>2</sup> at 3 lp/mm.",
-   "(d) q = 30 000 × 0.5 = 15 000 per mm<sup>2</sup>. DQE(1) = 0.64/(15 000 × 1.0 × 10<sup>-4</sup>) = 0.64/1.5 = 0.43.",
+   "(a) q = 30,000 × 2.5 = 75,000 photons/mm<sup>2</sup>.",
+   "(b) DQE(1) = MTF<sup>2</sup>/(q × NNPS) = 0.64/(75,000 × 1.6 × 10<sup>-5</sup>) = 0.64/1.2 = 0.53. DQE(3) = 0.1225/(75,000 × 0.7 × 10<sup>-5</sup>) = 0.1225/0.525 = 0.23.",
+   "(c) NEQ = q × DQE = 75,000 × 0.533 = 40,000 per mm<sup>2</sup> at 1 lp/mm, and 75,000 × 0.233 = 17,500 per mm<sup>2</sup> at 3 lp/mm.",
+   "(d) q = 30,000 × 0.5 = 15,000 per mm<sup>2</sup>. DQE(1) = 0.64/(15,000 × 1.0 × 10<sup>-4</sup>) = 0.64/1.5 = 0.43.",
    "If the noise were purely quantum, a fivefold fall in q would raise the NNPS fivefold, to 8.0 × 10<sup>-5</sup> mm<sup>2</sup>, and the DQE would stay at 0.53. The NNPS rose by 6.25 instead, because additive electronic noise does not fall with the exposure, so the DQE falls from 0.53 to 0.43: the detector is less efficient at low dose."
   ],
-  "ans": "(a) 75 000 mm<sup>-2</sup>; (b) 0.53 and 0.23; (c) 40 000 and 17 500 mm<sup>-2</sup>; (d) 0.43, lower because of electronic noise.",
-  "num": [{"label": "(a)", "v": "75 000", "unit": "mm<sup>−2</sup>"}, {"label": "(b)", "v": "0.53", "unit": ""}, {"label": "(b)", "v": "0.23", "unit": ""}, {"label": "(c)", "v": "40 000", "unit": ""}, {"label": "(c)", "v": "17 500", "unit": "mm<sup>−2</sup>"}, {"label": "(d)", "v": "0.43", "unit": ""}],
+  "ans": "(a) 75,000 mm<sup>-2</sup>; (b) 0.53 and 0.23; (c) 40,000 and 17,500 mm<sup>-2</sup>; (d) 0.43, lower because of electronic noise.",
+  "num": [{"label": "(a)", "of": "fluence q at 2.5 µGy", "v": "75,000", "unit": "mm<sup>−2</sup>"}, {"label": "(b)", "of": "DQE at 1 lp/mm, 2.5 µGy", "v": "0.53", "unit": ""}, {"label": "(b)", "of": "DQE at 3 lp/mm, 2.5 µGy", "v": "0.23", "unit": ""}, {"label": "(c)", "of": "NEQ at 1 lp/mm", "v": "40,000", "unit": ""}, {"label": "(c)", "of": "NEQ at 3 lp/mm", "v": "17,500", "unit": "mm<sup>−2</sup>"}, {"label": "(d)", "of": "DQE at 1 lp/mm, 0.5 µGy", "v": "0.43", "unit": ""}],
   "x": "NNPS must be in mm<sup>2</sup> and q in photons per mm<sup>2</sup>; mixing mm and cm is the usual slip. The MTF is squared, not used directly."
  },
  {
@@ -644,7 +644,7 @@
    "(d) An out-of-date gain map leaves fixed patterns (for example residual line or grid-like structure and ghost patterns); they show up as residual non-uniformity in a flat image."
   ],
   "ans": "(a) 1279; (b) 5.6% high; (c) 1277; (d) residual fixed-pattern non-uniformity.",
-  "num": [{"label": "(a)", "v": "1279", "unit": ""}, {"label": "(b)", "v": "5.6", "unit": "%"}, {"label": "(c)", "v": "1277", "unit": ""}],
+  "num": [{"label": "(a)", "of": "corrected pixel value S", "v": "1279", "unit": ""}, {"label": "(b)", "of": "percentage error with offset correction only", "v": "5.6", "unit": "%"}, {"label": "(c)", "of": "substitute value for the defective pixel", "v": "1277", "unit": ""}],
   "x": "Forgetting to subtract the dark image from the flat field before dividing changes the gain by several percent."
  }
 ]

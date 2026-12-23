@@ -185,7 +185,7 @@
    "The maximum photon energy is 120 keV, which exceeds the 69.5 keV K-shell binding energy of tungsten, so tungsten K characteristic lines are produced (filtration then removes the soft end of the spectrum but not these lines, which lie at about 58 to 69 keV)."
   ],
   "ans": "(a) 4.0 mm; (b) 0.62 mm (geometric only; applicator scatter adds to it); (c) x-ray power 16.0 W, heat 1784 W; (d) yes.",
-  "num": [{ "label": "(a)", "v": "4.0", "unit": "mm" }, { "label": "(b)", "v": "0.62", "unit": "mm" }, { "label": "(c)", "v": "16.0", "unit": "W" }, { "label": "(c)", "v": "1784", "unit": "W" }],
+  "num": [{ "label": "(a)", "of": "effective focal spot size", "v": "4.0", "unit": "mm" }, { "label": "(b)", "of": "geometric penumbra width at the skin", "v": "0.62", "unit": "mm" }, { "label": "(c)", "of": "x-ray power", "v": "16.0", "unit": "W" }, { "label": "(c)", "of": "heat power in the anode", "v": "1784", "unit": "W" }],
   "x": "Common mistakes: using cos instead of sin for the projected spot, taking the distance to the skin rather than the end-to-skin distance in the penumbra, and quoting the efficiency as a percentage inside the product."
  },
  {
@@ -369,7 +369,7 @@
    "Acceptance first: check mechanical function, the safety interlocks, warning lights, timers, applicators and filters against the specification, and the room survey.",
    "Verify tube potential accuracy with a non-invasive kV meter and check that the output is proportional to the mA.",
    "Measure the beam quality (HVL, and second HVL for the homogeneity coefficient) for every kV and filter combination in narrow-beam geometry.",
-   "Calibrate the unit with a chamber whose calibration is traceable to the standards laboratory, in the quantity that the chosen protocol uses (air kerma for TG-61, in-air or in-phantom, and for the IPEM code; absorbed dose to water for TRS-398), for each clinical quality at the reference applicator and distance.",
+   "Calibrate the unit with a chamber whose calibration is traceable to the standards laboratory, in the quantity that the chosen protocol uses (air kerma for TG-61, in-air or in-phantom, and for the IPEM code; absorbed dose to water for TRS-398, whose 2024 revision also accepts air kerma), for each clinical quality at the reference applicator and distance.",
    "Measure the timer linearity and end error from exposures at several set times.",
    "Measure or justify relative data: applicator (field size) factors, the inverse-square behaviour or effective source position at several distances, and the depth dose (PDD) and profiles for each quality.",
    "Determine backscatter factors (measured, or taken from published tables for the measured HVL, field size and SSD), and the transmission of the filters, cut-out material and lead sheets used clinically.",
@@ -408,7 +408,7 @@
    "Time for 2.00 Gy = 2.00/5.58 min = 21.5 s."
   ],
   "ans": "(a) 17.28 nC; (b) 5.58 Gy min⁻¹; (c) 21.5 s.",
-  "num": [{ "label": "(a)", "v": "17.28", "unit": "nC" }, { "label": "(b)", "v": "5.58", "unit": "Gy min⁻¹" }, { "label": "(c)", "v": "21.5", "unit": "s" }],
+  "num": [{ "label": "(a)", "of": "corrected reading", "v": "17.28", "unit": "nC" }, { "label": "(b)", "of": "dose rate to water at the surface", "v": "5.58", "unit": "Gy min⁻¹" }, { "label": "(c)", "of": "time to give 2.00 Gy", "v": "21.5", "unit": "s" }],
   "x": "Common mistakes: inverting k<sub>TP</sub> (multiply by T/T₀ and P₀/P), forgetting the conversion from 10 s to a minute, and omitting B<sub>w</sub> because it looks like a scatter factor and not a chamber factor."
  },
  {
@@ -425,7 +425,7 @@
    "A value well below 1 shows a heterogeneous spectrum that hardens in material: the soft photons are removed first, so the second HVL is larger than the first. Quote both HVLs with the tube potential when specifying the quality."
   ],
   "ans": "(a) HVL₁ = 1.20 mm Al; (b) 25 % at 2.89 mm, HVL₂ = 1.69 mm Al; (c) HC = 0.71, a heterogeneous beam.",
-  "num": [{ "label": "(a)", "v": "1.20", "unit": "mm Al" }, { "label": "(b)", "v": "2.89", "unit": "mm" }, { "label": "(b)", "v": "1.69", "unit": "mm Al" }, { "label": "(c)", "v": "0.71", "unit": "" }],
+  "num": [{ "label": "(a)", "of": "first HVL", "v": "1.20", "unit": "mm Al" }, { "label": "(b)", "of": "thickness for 25 % transmission", "v": "2.89", "unit": "mm" }, { "label": "(b)", "of": "second HVL", "v": "1.69", "unit": "mm Al" }, { "label": "(c)", "of": "homogeneity coefficient", "v": "0.71", "unit": "" }],
   "x": "Interpolating linearly in transmission rather than in its logarithm biases the HVL; the absorbers must be in narrow-beam geometry for the data to be valid."
  },
  {
@@ -442,7 +442,7 @@
    "For a 10 s treatment the error is 0.35/10 = 3.5 %, which is why the end error matters most for short exposures at high dose rate."
   ],
   "ans": "(a) +0.35 s; (b) 46.7 s; (c) 0.74 % for this treatment and 3.5 % for the 10 s treatment.",
-  "num": [{ "label": "(a)", "v": "+0.35", "unit": "s" }, { "label": "(b)", "v": "46.7", "unit": "s" }, { "label": "(c)", "v": "0.74", "unit": "%" }, { "label": "(c)", "v": "3.5", "unit": "%" }],
+  "num": [{ "label": "(a)", "of": "timer end error", "v": "+0.35", "unit": "s" }, { "label": "(b)", "of": "set time for 4.00 Gy", "v": "46.7", "unit": "s" }, { "label": "(c)", "of": "dose error for the 4.00 Gy treatment", "v": "0.74", "unit": "%" }, { "label": "(c)", "of": "dose error for the 10 s treatment", "v": "3.5", "unit": "%" }],
   "x": "Check the sign: a positive end effect means the set time must be reduced."
  },
  {
@@ -450,18 +450,18 @@
   "t": "kvdosimetry",
   "kind": "wp",
   "marks": 8,
-  "q": "At annual QA of a 100 kV superficial unit the output at the reference distance has risen from 5.00 to 5.21 Gy min⁻¹ and the first HVL has risen from 2.08 to 2.15 mm Al. The mA and the filter are unchanged. The department tolerance on output is ±2 %. Near 100 kV the HVL of this unit varies roughly as V<sup>1.8</sup>. (a) Find the percentage change in output and in HVL. (b) Estimate the increase in tube potential that would account for the output change if output ∝ V² and if output ∝ V³, and check whether it also accounts for the HVL change. (c) Say what the pattern suggests, what you would check and what you would do before the next patient.",
+  "q": "At annual QA of a 100 kV superficial unit the output at the reference distance has risen from 5.00 to 5.21 Gy min⁻¹ and the first HVL has risen from 2.08 to 2.12 mm Al. The mA and the filter are unchanged. The department tolerance on output is ±2 %. Near 100 kV, with a fixed filter, the HVL of this unit rises roughly in proportion to V. (a) Find the percentage change in output and in HVL. (b) Estimate the increase in tube potential that would account for the output change if output ∝ V² and if output ∝ V³, and check whether it also accounts for the HVL change. (c) Say what the pattern suggests, what you would check and what you would do before the next patient.",
   "steps": [
    "Output change = (5.21 − 5.00)/5.00 = +4.2 %, which is outside ±2 %.",
-   "HVL change = (2.15 − 2.08)/2.08 = +3.4 %.",
+   "HVL change = (2.12 − 2.08)/2.08 = +1.9 %.",
    "If output ∝ V²: V = 100 × 1.042^(1/2) = 102.1 kV, an increase of 2.1 kV. If output ∝ V³: V = 100 × 1.042^(1/3) = 101.4 kV, an increase of 1.4 kV.",
-   "With HVL ∝ V<sup>1.8</sup>, those potentials predict an HVL rise of 1.014<sup>1.8</sup> − 1 = +2.5 % to 1.021<sup>1.8</sup> − 1 = +3.8 %, which brackets the measured +3.4 %, so a rise of about 1.5 to 2 kV accounts for both changes.",
+   "With HVL ∝ V, those potentials predict an HVL rise of about +1.4 % to +2.1 %, which brackets the measured +1.9 %, so a rise of about 1.5 to 2 kV accounts for both changes.",
    "More output with a harder beam does not fit added filtration (which raises the HVL but reduces the output); it fits a higher actual kV, so the kV is suspect before the chamber or the filter.",
    "Check with a non-invasive kV meter and the unit's kV read-out, confirm the filter and applicator, repeat the output with a second chamber at the reference conditions, and repeat the HVL.",
    "Take the unit out of clinical use until the output is back within tolerance or it has been recalibrated, record the event, and review treatments given since the last good check."
   ],
-  "ans": "(a) +4.2 % in output and +3.4 % in HVL; (b) +2.1 kV (V²) or +1.4 kV (V³), which also accounts for the HVL rise (predicted +3.8 % or +2.5 %); (c) suspect a kV drift; stop clinical use and investigate.",
-  "num": [{ "label": "(a)", "v": "+4.2", "unit": "%" }, { "label": "(a)", "v": "+3.4", "unit": "%" }, { "label": "(b)", "v": "+2.1", "unit": "kV" }, { "label": "(b)", "v": "+1.4", "unit": "kV" }],
+  "ans": "(a) +4.2 % in output and +1.9 % in HVL; (b) +2.1 kV (V²) or +1.4 kV (V³), which also accounts for the HVL rise (predicted +2.1 % or +1.4 %); (c) suspect a kV drift; stop clinical use and investigate.",
+  "num": [{ "label": "(a)", "of": "percentage change in output", "v": "+4.2", "unit": "%" }, { "label": "(a)", "of": "percentage change in HVL", "v": "+1.9", "unit": "%" }, { "label": "(b)", "of": "tube potential increase, output as V²", "v": "+2.1", "unit": "kV" }, { "label": "(b)", "of": "tube potential increase, output as V³", "v": "+1.4", "unit": "kV" }],
   "x": "Adding filtration cannot raise output; a tolerance failure is a reason to stop and investigate, not to rescale. A much larger HVL rise than the kV estimate predicts would point to a second cause (extra filtration, or an HVL measured in broad-beam geometry)."
  },
  {
@@ -532,7 +532,7 @@
    "3.99 Gy/min"
   ],
   "a": 3,
-  "x": "The surface is at 30.0 − 4.0 = 26.0 cm, so the inverse-square law gives 3.00 × (30.0/26.0)<sup>2</sup> = 3.00 × 1.331 = 3.99 Gy/min, 33 % more than at the calibration distance. Leaving out the square gives 3.46 Gy/min. Turning the ratio over gives 2.25 Gy/min, or 2.60 Gy/min without the square: both say that the rate falls when the source is closer. The steep change is the reason to set the distance on the actual surface, and to consider bolus or a longer SSD for a curved one."
+  "x": "The surface is at 30.0 − 4.0 = 26.0 cm, so the inverse-square law gives 3.00 × (30.0/26.0)<sup>2</sup> = 3.00 × 1.331 = 3.99 Gy/min, 33 % more than at the calibration distance. Leaving out the square gives 3.46 Gy/min. Turning the ratio over gives 2.25 Gy/min, or 2.60 Gy/min without the square: both say that the rate falls when the source is closer. The steep change is the reason to set the distance on the actual surface, and to consider a longer SSD or angled fields for a curved one."
  },
  {
   "id": "kvt-027",
@@ -555,12 +555,12 @@
   "q": "A lead eye shield lies behind the eyelid during kilovoltage treatment of a lid lesion. What does the layer of wax or acrylic between the lead and the eyelid do?",
   "o": [
    "It hardens the primary beam before the photons reach the lead",
-   "It absorbs the photoelectrons and soft x-rays given off by lead",
+   "It stops the electrons that the photons release from the lead",
    "It adds enough attenuation for a thinner lead shield to be used",
    "It replaces the photon backscatter that the lead takes away"
   ],
   "a": 1,
-  "x": "Kilovoltage photons release photoelectrons and characteristic x-rays from lead. Without a cover, these deposit their energy in the first millimetre of the eyelid and raise its dose. A thin layer of low atomic number absorbs them and gives off very little of its own. Such a thin layer removes few primary photons, so it neither hardens the beam noticeably nor allows thinner lead. It is also too thin to replace the backscatter of the missing tissue, and its purpose is to lower the dose at the interface, not to raise it. A smooth cover is also more comfortable, but that does not affect the dose."
+  "x": "Kilovoltage photons release photoelectrons from lead. Without a cover, these raise the dose several times in the first fraction of a millimetre of the eyelid. About 1 mm of a material of low atomic number stops them and releases far fewer of its own. Most of the characteristic x-rays of lead pass through the layer: it is there for the electrons. Such a thin layer removes few primary photons, so it neither hardens the beam noticeably nor allows thinner lead. It is also too thin to replace the backscatter of the missing tissue, and its purpose is to lower the dose at the interface, not to raise it. A smooth cover is also more comfortable, but that does not affect the dose."
  },
  {
   "id": "kvt-029",
@@ -574,7 +574,7 @@
    "30 %"
   ],
   "a": 2,
-  "x": "The sheet is 0.50/0.15 = 3.33 HVLs thick, so it transmits 2<sup>−3.33</sup> = 0.099, or 9.9 %. Using e in place of 2, as if 0.15 mm were the thickness for a fall to 1/e, gives e<sup>−3.33</sup> = 3.6 %. Dividing 50 % by the number of HVLs gives 15 %, but each HVL halves what is left. The simple ratio 0.15/0.50 gives 30 %, which has no physical basis. A cut-out that must transmit well below 1 % needs more than 1 mm of lead in this beam, and scatter behind a real shield adds to the narrow-beam value."
+  "x": "The sheet is 0.50/0.15 = 3.33 HVLs thick, so it transmits 2<sup>−3.33</sup> = 0.099, or 9.9 %. Using e in place of 2, as if 0.15 mm were the thickness for a fall to 1/e, gives e<sup>−3.33</sup> = 3.6 %. Dividing 50 % by the number of HVLs gives 15 %, but each HVL halves what is left. The simple ratio 0.15/0.50 gives 30 %, which has no physical basis. A cut-out that must transmit well below 1 % needs more than 1 mm of lead in this beam, and more still if 0.15 mm is only the first HVL: a real beam hardens in lead, so each further HVL is thicker. Scatter behind a real shield adds to the narrow-beam value."
  },
  {
   "id": "kvt-030",
@@ -627,30 +627,30 @@
   "marks": 5,
   "q": "Describe how you would plan and verify shielding for a basal cell carcinoma of the lower eyelid treated with a 100 kV beam.",
   "points": [
-   "Protect the globe and lens with an internal lead or tungsten shield inserted under the lid, coated with a low-Z material to absorb electrons and characteristic x-rays that would raise the dose to adjacent tissue.",
+   "Protect the globe and lens with an internal lead or tungsten shield inserted under the lid, coated with a low-Z material to stop the electrons released from the metal, which would raise the dose to adjacent tissue.",
    "Use a lead cut-out on the skin of a thickness chosen for the beam so that the transmission is well below 1 %, with the aperture matched to the lesion plus margin.",
    "Find the transmission from a lead transmission curve for the beam or measure it in the clinical beam (the first HVL alone gives too low a value, because the beam hardens in the lead), and allow for scatter by checking the dose behind the shield with film or a diode.",
    "Check the fit, position and reproducibility at each fraction (eye position, shield orientation, cut-out alignment, applicator contact), and check that the cut-out does not change the output beyond the measured cut-out factor.",
    "Record the thicknesses and materials, estimate the lens dose and the cumulative dose to the shielded structures, and document the shielding in the prescription and the treatment record."
   ],
-  "x": "The globe is protected by an internal lead or tungsten shield under the lid, coated with a low-Z layer to absorb secondary electrons and characteristic x-rays from the metal; the skin side is protected by a lead cut-out whose thickness (about 1 to 2 mm at 100 kV, more for orthovoltage beams) brings transmission well below 1 %. The aperture matches the lesion plus margin, and its effect on the output is measured as the cut-out factor. Transmission is taken from a lead transmission curve for the beam, not from the first HVL alone, because the beam hardens in the lead; it is checked by measurement behind the shield with film or a diode. At each fraction the eye position, shield orientation, cut-out alignment and applicator contact are checked. The shield materials and thicknesses, the estimated lens dose and the cumulative dose to the shielded structures are recorded."
+  "x": "The globe is protected by an internal lead or tungsten shield under the lid, coated with a low-Z layer to stop the electrons released from the metal, which would raise the dose to adjacent tissue; the skin side is protected by a lead cut-out whose thickness (about 1 to 2 mm at 100 kV, more for orthovoltage beams) brings transmission well below 1 %. The aperture matches the lesion plus margin, and its effect on the output is measured as the cut-out factor. Transmission is taken from a lead transmission curve for the beam, not from the first HVL alone, because the beam hardens in the lead; it is checked by measurement behind the shield with film or a diode. At each fraction the eye position, shield orientation, cut-out alignment and applicator contact are checked. The shield materials and thicknesses, the estimated lens dose and the cumulative dose to the shielded structures are recorded."
  },
  {
   "id": "kvt-p07",
   "t": "kvplanning",
   "kind": "wp",
   "marks": 8,
-  "q": "A 70 kV beam gives 5.00 Gy min⁻¹ at the surface at SSD 20 cm for the 5 cm reference applicator. For a 3 cm applicator the applicator factor is 0.994. The lead cut-out has a measured cut-out factor of 0.985. The patient is treated at SSD 22 cm. The timer end error is +0.2 s. (a) Find the set time to give 4.00 Gy at the surface. (b) Find the set time if 4.00 Gy is instead prescribed at 0.5 cm depth, where the percentage depth dose is 65.2 % for this beam and applicator.",
+  "q": "A 70 kV beam gives 5.00 Gy min⁻¹ at the surface at SSD 20 cm for the 5 cm reference applicator. For a 3 cm applicator the applicator factor for surface dose (change of backscatter included) is 0.960. The lead cut-out has a measured cut-out factor of 0.985. The patient is treated at SSD 22 cm. The timer end error is +0.2 s. (a) Find the set time to give 4.00 Gy at the surface. (b) Find the set time if 4.00 Gy is instead prescribed at 0.5 cm depth, where the percentage depth dose is 65.2 % for this beam and applicator.",
   "steps": [
    "Inverse-square factor = (20/22)² = 0.8264.",
-   "Surface dose rate = 5.00 × 0.994 × 0.8264 × 0.985 = 4.046 Gy min⁻¹.",
-   "(a) Nominal time = 4.00/4.046 min = 59.3 s; set time = 59.3 − 0.2 = 59.1 s.",
-   "(b) The surface dose needed is 4.00/0.652 = 6.135 Gy, so the nominal time is 6.135/4.046 min = 91.0 s; set time = 90.8 s.",
+   "Surface dose rate = 5.00 × 0.960 × 0.8264 × 0.985 = 3.907 Gy min⁻¹.",
+   "(a) Nominal time = 4.00/3.907 min = 61.4 s; set time = 61.4 − 0.2 = 61.2 s.",
+   "(b) The surface dose needed is 4.00/0.652 = 6.135 Gy, so the nominal time is 6.135/3.907 min = 94.2 s; set time = 94.0 s.",
    "Check by comparison: the depth prescription needs 1/0.652 = 1.53 times the surface time, as expected; an independent second calculation should agree within about 1 to 2 %."
   ],
-  "ans": "(a) 59.1 s; (b) 90.8 s.",
-  "num": [{ "label": "(a)", "v": "59.1", "unit": "s" }, { "label": "(b)", "v": "90.8", "unit": "s" }],
-  "x": "Common mistakes: using the inverse-square factor the wrong way up (an SSD larger than the reference reduces the rate), and applying the end error with the wrong sign."
+  "ans": "(a) 61.2 s; (b) 94.0 s.",
+  "num": [{ "label": "(a)", "of": "set time, prescribed at the surface", "v": "61.2", "unit": "s" }, { "label": "(b)", "of": "set time, prescribed at 0.5 cm depth", "v": "94.0", "unit": "s" }],
+  "x": "Common mistakes: using the inverse-square factor the wrong way up (an SSD larger than the reference reduces the rate), and applying the end error with the wrong sign. In practice, an applicator factor measured in air must first be multiplied by the ratio of the backscatter factors of the two applicators."
  },
  {
   "id": "kvt-p08",
@@ -667,7 +667,7 @@
    "Choose by the balance: if the cartilage dose is the limiting concern use 70 kV; if skin tolerance is limiting use 100 kV. Record the decision and the dose at each point in the plan."
   ],
   "ans": "(a) 76.0 Gy (70 kV), 66.7 Gy (100 kV); (b) 27.0 Gy and 31.4 Gy; (c) 70 kV spares the cartilage, 100 kV spares the skin; decide on the limiting structure.",
-  "num": [{ "label": "(a)", "v": "76.0", "unit": "Gy" }, { "label": "(a)", "v": "66.7", "unit": "Gy" }, { "label": "(b)", "v": "27.0", "unit": "Gy" }, { "label": "(b)", "v": "31.4", "unit": "Gy" }],
+  "num": [{ "label": "(a)", "of": "surface dose needed, 70 kV", "v": "76.0", "unit": "Gy" }, { "label": "(a)", "of": "surface dose needed, 100 kV", "v": "66.7", "unit": "Gy" }, { "label": "(b)", "of": "dose at 1.5 cm, 70 kV", "v": "27.0", "unit": "Gy" }, { "label": "(b)", "of": "dose at 1.5 cm, 100 kV", "v": "31.4", "unit": "Gy" }],
   "x": "The depth-dose values are from one published unit and are for illustration; use the measured data for the unit being planned."
  },
  {
@@ -685,7 +685,7 @@
    "The calculation takes the HVL as constant, but the beam hardens in the lead, so the later HVLs are larger and the true transmission can be several times higher; a real beam may need more than 0.80 mm. The calculation also leaves out scatter from the field edge and the patient, and the electrons and fluorescent x-rays from the lead, and the shield may not cover the whole structure at every fraction; measure the transmission in the clinical beam and the dose behind the shield (film or diode) to confirm."
   ],
   "ans": "(a) 0.80 mm; (b) 0.31 % and 12.4 mGy; (c) 124 mGy, excluding beam hardening, scatter and positioning effects.",
-  "num": [{ "label": "(a)", "v": "0.80", "unit": "mm" }, { "label": "(b)", "v": "0.31", "unit": "%" }, { "label": "(b)", "v": "12.4", "unit": "mGy" }, { "label": "(c)", "v": "124", "unit": "mGy" }],
+  "num": [{ "label": "(a)", "of": "minimum lead thickness", "v": "0.80", "unit": "mm" }, { "label": "(b)", "of": "transmission of 1.0 mm lead", "v": "0.31", "unit": "%" }, { "label": "(b)", "of": "dose under the shield, one fraction", "v": "12.4", "unit": "mGy" }, { "label": "(c)", "of": "dose under the shield, 10 fractions", "v": "124", "unit": "mGy" }],
   "x": "Dividing the thickness by the HVL and then using the reciprocal (1/8.3 = 12 %) instead of a power of two is a common error."
  },
  {
@@ -702,7 +702,7 @@
    "Option 2: increase the SSD (the relative variation falls as the distance rises, but at SSD 50 cm it is still +8.5 % and −11.0 %), or treat with two or more fields angled so that each is nearly perpendicular to its part of the surface; the time calculation for each is then done separately and the field junctions are planned."
   ],
   "ans": "(a) +14.8 % and −17.4 %; (b) no; (c) turn the beam square to the surface, or use a larger SSD or two or more angled fields.",
-  "num": [{ "label": "(a)", "v": "+14.8", "unit": "%" }, { "label": "(a)", "v": "−17.4", "unit": "%" }],
+  "num": [{ "label": "(a)", "of": "dose-rate difference, edge at 28.0 cm", "v": "+14.8", "unit": "%" }, { "label": "(a)", "of": "dose-rate difference, edge at 33.0 cm", "v": "−17.4", "unit": "%" }],
   "x": "Obliquity also changes the backscatter and the depth dose, which the inverse-square calculation does not include."
  }
 ]

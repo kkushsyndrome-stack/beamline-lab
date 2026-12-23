@@ -129,7 +129,7 @@
   "id": "dfm-010",
   "t": "fluoroscopy",
   "lv": 3,
-  "q": "A procedure on a large patient, all with one fixed beam, shows a cumulative air kerma of 4.0 Gy at the reference point, 60 cm from the focus. The skin was 55 cm from the focus. The table and pad transmit 80% and the backscatter factor is 1.3. The display is accurate. What is the peak skin dose?",
+  "q": "A procedure on a large patient, all with one fixed beam, shows a cumulative air kerma of 4.0 Gy at the reference point, 60 cm from the focus. The skin was 55 cm from the focus. The table and pad transmit 80% and the backscatter factor is 1.3. The display is accurate. What is the peak skin dose, taking the ratio of dose in skin to air kerma (about 1.06) as 1?",
   "o": [
    "3.5 Gy",
    "3.8 Gy",
@@ -330,13 +330,13 @@
   "q": "A patient has had a long interventional procedure, and the system reports a cumulative air kerma of 4.5 Gy at the reference point. Describe how you would estimate the peak skin dose and what the department should do next. [6 marks]",
   "points": [
    "Obtain Ka,r, the KAP, and the gantry angles and field sizes of each run from the dose report or the DICOM radiation dose structured report.",
-   "Correct Ka,r to the skin: calibration of the displayed value, inverse square from the reference point to the skin, table and pad transmission, and backscatter factor.",
+   "Correct Ka,r to the skin: calibration of the displayed value, inverse square from the reference point to the skin, table and pad transmission, and backscatter factor; multiplying by the ratio of dose in skin to air kerma (about 1.06) as well is optional.",
    "Account for overlap of fields and changes of angle (a dose-mapping program, or film or OSL under the patient) to find the fraction of the dose at the worst skin site.",
    "State the uncertainty (of the order of 30% or more) and compare the estimate with the approximate thresholds for erythema, epilation and necrosis and with the local alert level.",
    "Inform the operator and the referring doctor, advise the patient about skin effects, record the dose and arrange clinical follow-up of the skin (for example at two to four weeks).",
    "Review the procedure for optimisation (pulse rate, magnification, field overlap, angle changes, collimation) and feed the lessons back to the operators."
   ],
-  "x": "The estimate starts from the reported Ka,r, with the KAP and the gantry angle and field size of each run taken from the dose report or the DICOM structured report. Ka,r is corrected for the calibration of the display, for the distance from the reference point to the skin by the inverse-square law, for the table and pad (typically 0.7 to 0.9 transmission) and for backscatter (typically 1.2 to 1.5), and then multiplied by the fraction of the dose delivered to the most exposed skin, found from the field and angle data, dose mapping or film. The result is compared with approximate thresholds (about 2 Gy for transient erythema, 3 Gy for epilation) and the local alert level, with an uncertainty of the order of 30% or more. The referring doctor and patient are told, the result is recorded, follow-up arranged, and the procedure reviewed so that dose can be reduced next time."
+  "x": "The estimate starts from the reported Ka,r, with the KAP and the gantry angle and field size of each run taken from the dose report or the DICOM structured report. Ka,r is corrected for the calibration of the display, for the distance from the reference point to the skin by the inverse-square law, for the table and pad (typically 0.7 to 0.9 transmission), for backscatter (typically 1.2 to 1.5) and, as a small step, for the ratio of dose in skin to air kerma (about 1.06), and then multiplied by the fraction of the dose delivered to the most exposed skin, found from the field and angle data, dose mapping or film. The result is compared with approximate thresholds (about 2 Gy for transient erythema, 3 Gy for epilation) and the local alert level, with an uncertainty of the order of 30% or more. The referring doctor and patient are told, the result is recorded, follow-up arranged, and the procedure reviewed so that dose can be reduced next time."
  },
  {
   "id": "dfm-w03",
@@ -403,7 +403,7 @@
    "Conclusion: KAP indicates total energy imparted (stochastic risk), not skin dose; use Ka,r with corrections, or a dose map, for the skin."
   ],
   "ans": "Ka = 0.694 Gy (A) and 0.174 Gy (B); skin doses about 0.90 Gy and 0.23 Gy; patient A is at greater skin risk; receptor field for A is 20 cm x 20 cm.",
-  "num": [{"label":"","v":"0.694","unit":"Gy"},{"label":"","v":"0.174","unit":"Gy","tol":0.005,"tolWhy":"two-figure rounding, 0.17 Gy, is accepted"},{"label":"","v":"0.90","unit":"Gy"},{"label":"","v":"0.23","unit":"Gy"},{"label":"","v":"20","unit":"cm"}],
+  "num": [{"label":"","of":"air kerma at reference point, patient A","v":"0.694","unit":"Gy"},{"label":"","of":"air kerma at reference point, patient B","v":"0.174","unit":"Gy","tol":0.005,"tolWhy":"two-figure rounding, 0.17 Gy, is accepted"},{"label":"","of":"skin dose, patient A","v":"0.90","unit":"Gy"},{"label":"","of":"skin dose, patient B","v":"0.23","unit":"Gy"},{"label":"","of":"field side at the receptor, patient A","v":"20","unit":"cm"}],
   "x": "Common mistake: assuming equal KAP means equal skin dose. If the beam is moved over several skin sites, the peak skin dose is lower than the single-site value, which is the upper limit used here."
  },
  {
@@ -421,7 +421,7 @@
    "Consequence (c): noise per frame is unchanged (same dose per pulse) but temporal resolution is lower, so moving devices look jerky and the display has less averaging; the lower rate is suitable only when the clinical task allows it."
   ],
   "ans": "(a) 0.70 Gy (702 mGy); (b) 0.46 Gy (459 mGy), a saving of about 35%; (c) poorer temporal sampling.",
-  "num": [{"label": "(a)", "v": "0.70", "unit": "Gy"}, {"label": "(b)", "v": "0.46", "unit": "Gy"}, {"label": "(b)", "v": "35", "unit": "%"}],
+  "num": [{"label": "(a)", "of": "total air kerma at the reference point", "v": "0.70", "unit": "Gy"}, {"label": "(b)", "of": "new total air kerma", "v": "0.46", "unit": "Gy"}, {"label": "(b)", "of": "percentage saving in air kerma", "v": "35", "unit": "%"}],
   "x": "The cine runs carry 31% of the original total although they last under one minute in all; a reduction in fluoroscopy rate does not touch them. Frame rate and dose per frame in acquisition modes are separate settings."
  },
  {
@@ -440,7 +440,7 @@
    "The entrance skin air kerma including backscatter (about 1.1) would be about 6.5 mGy, a different quantity that must not be used in the formula."
   ],
   "ans": "(a) K = 5.90 mGy; (b) MGD = 1.27 mGy; (c) mean 1.29 mGy.",
-  "num": [{"label": "(a)", "v": "5.90", "unit": "mGy"}, {"label": "(b)", "v": "1.27", "unit": "mGy"}, {"label": "(c)", "v": "1.29", "unit": "mGy"}],
+  "num": [{"label": "(a)", "of": "incident air kerma at the breast surface", "v": "5.90", "unit": "mGy"}, {"label": "(b)", "of": "mean glandular dose, first view", "v": "1.27", "unit": "mGy"}, {"label": "(c)", "of": "mean MGD of the two views", "v": "1.29", "unit": "mGy"}],
   "x": "Common mistakes: using an air kerma that includes backscatter, omitting the inverse-square correction from the measurement distance to the breast top, or applying g for the wrong thickness or HVL."
  },
  {
@@ -459,7 +459,7 @@
    "A synthetic 2D image computed from the tomosynthesis data would avoid the second exposure."
   ],
   "ans": "(a) 1.05 mm and 3.73 mm; (b) 3.8 mm and 1.1 mm; (c) 1.43 mGy for tomosynthesis alone and 2.9 mGy (1.98 times the 2D dose) for the combination.",
-  "num": [{"label":"(a)","v":"1.05","unit":"mm","tol":0.05,"tolWhy":"two-figure rounding, 1.1 mm, is accepted"},{"label":"(a)","v":"3.73","unit":"mm"},{"label":"(b)","v":"3.8","unit":"mm"},{"label":"(b)","v":"1.1","unit":"mm"},{"label":"(c)","v":"1.43","unit":"mGy","tol":0.03,"tolWhy":"two-figure rounding, 1.4 mGy, is accepted"},{"label":"(c)","v":"2.9","unit":"mGy"}],
+  "num": [{"label":"(a)","of":"blur width, 15 degree system","v":"1.05","unit":"mm","tol":0.05,"tolWhy":"two-figure rounding, 1.1 mm, is accepted"},{"label":"(a)","of":"blur width, 50 degree system","v":"3.73","unit":"mm"},{"label":"(b)","of":"sharp distance from plane, 15 degree system","v":"3.8","unit":"mm"},{"label":"(b)","of":"sharp distance from plane, 50 degree system","v":"1.1","unit":"mm"},{"label":"(c)","of":"MGD of the tomosynthesis view","v":"1.43","unit":"mGy","tol":0.03,"tolWhy":"two-figure rounding, 1.4 mGy, is accepted"},{"label":"(c)","of":"MGD of 2D plus tomosynthesis","v":"2.9","unit":"mGy"}],
   "x": "The blur formula is a geometric estimate; real depth resolution also depends on the reconstruction algorithm and detail contrast. Do not confuse the half-angle with the total angle."
  },
  {
@@ -477,7 +477,7 @@
    "Result: the lesion is at 17.9 +/- 0.8 mm above the receptor, so the height uncertainty from reading alone is close to 1 mm; this is why the localisation accuracy is checked with a phantom, and why a lesion of a few millimetres could be missed if the stage is not verified."
   ],
   "ans": "(a) 17.9 mm above the receptor; (b) 27.1 mm from the paddle; (c) about +/-0.8 mm.",
-  "num": [{"label": "(a)", "v": "17.9", "unit": "mm"}, {"label": "(b)", "v": "27.1", "unit": "mm"}, {"label": "(c)", "v": "0.8", "unit": "mm"}],
+  "num": [{"label": "(a)", "of": "lesion height above the image receptor", "v": "17.9", "unit": "mm"}, {"label": "(b)", "of": "needle depth from the compression paddle", "v": "27.1", "unit": "mm"}, {"label": "(c)", "of": "uncertainty in the lesion height", "v": "0.8", "unit": "mm"}],
   "x": "Common mistakes: using tan of the total angle instead of the half-angle, forgetting the factor 2, or measuring the depth from the receptor instead of from the paddle side where the needle enters."
  }
 ]

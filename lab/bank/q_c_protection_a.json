@@ -211,7 +211,7 @@
    "Year 6 may therefore be at most 100 − 73 = 27 mSv, which is below the 50 mSv ceiling, so 27 mSv is the answer."
   ],
   "ans": "(a) Met: mean 17.4 mSv, maximum 27 mSv. (b) At most 27 mSv in year 6.",
-  "num": [{ "label": "(a)", "v": "17.4", "unit": "mSv" }, { "label": "(a)", "v": "27", "unit": "mSv" }, { "label": "(b)", "v": "27", "unit": "mSv" }],
+  "num": [{ "label": "(a)", "of": "mean annual dose, first five years", "v": "17.4", "unit": "mSv" }, { "label": "(a)", "of": "highest single-year dose, first five years", "v": "27", "unit": "mSv" }, { "label": "(b)", "of": "largest dose allowed in year 6", "v": "27", "unit": "mSv" }],
   "x": "The average is taken over the defined period, so the first year drops out when the window moves. Practising departments set an investigation level well below these values; a dose near the limit would already call for an investigation."
  },
  {
@@ -227,7 +227,7 @@
    "(d) Largest weekly beam-on time = 20 µSv / (12 µSv/h × 0.25) = 6.67 h per week."
   ],
   "ans": "(a) 18 µSv per week passes; (b) 0.9 mSv a year passes with little margin; (c) 8 µSv in the hour passes; (d) 6.67 h of beam-on per week.",
-  "num": [{ "label": "(a)", "v": "18", "unit": "µSv" }, { "label": "(b)", "v": "0.9", "unit": "mSv" }, { "label": "(c)", "v": "8", "unit": "µSv" }, { "label": "(d)", "v": "6.67", "unit": "h" }],
+  "num": [{ "label": "(a)", "of": "weekly dose with occupancy", "v": "18", "unit": "µSv" }, { "label": "(b)", "of": "annual dose with occupancy", "v": "0.9", "unit": "mSv" }, { "label": "(c)", "of": "dose in the worst single hour", "v": "8", "unit": "µSv" }, { "label": "(d)", "of": "largest weekly beam-on time", "v": "6.67", "unit": "h" }],
   "x": "Two mistakes are common: applying the occupancy factor to the one-hour limit, and mixing µSv and mSv. At 7 h a week the design goal would be exceeded."
  },
  {
@@ -428,7 +428,7 @@
    "(d) Time = 1 mSv / 41.07 mSv/h = 0.0243 h = 1.46 min."
   ],
   "ans": "(a) 41.07 mGy/h at 1 m and 10.27 mGy/h at 2 m; (b) 0.86 mSv; (c) 0.76 mSv; (d) 1.5 min.",
-  "num": [{ "label": "(a)", "v": "41.07", "unit": "mGy/h" }, { "label": "(a)", "v": "10.27", "unit": "mGy/h" }, { "label": "(b)", "v": "0.86", "unit": "mSv" }, { "label": "(c)", "v": "0.76", "unit": "mSv" }, { "label": "(d)", "v": "1.5", "unit": "min" }],
+  "num": [{ "label": "(a)", "of": "air-kerma rate at 1 m", "v": "41.07", "unit": "mGy/h" }, { "label": "(a)", "of": "air-kerma rate at 2 m", "v": "10.27", "unit": "mGy/h" }, { "label": "(b)", "of": "dose without the apron", "v": "0.86", "unit": "mSv" }, { "label": "(c)", "of": "dose behind the apron", "v": "0.76", "unit": "mSv" }, { "label": "(d)", "of": "time to 1 mSv at 1 m", "v": "1.5", "unit": "min" }],
   "x": "The dose rate near a high-activity source is large: the safe and the room, not the apron, are the protection. Do not use the apron as justification for entering the room with an exposed source."
  },
  {
@@ -445,7 +445,7 @@
    "(c) Measures: increase the distance (sleeping apart, sitting 2 m away cuts the rate to about a quarter), limit the time close to the patient, and give written advice on hygiene and contact; children and pregnant women stay further away."
   ],
   "ans": "(a) About 318 µSv (0.32 mSv); (b) 6.4% of the constraint; (c) distance, time and written advice.",
-  "num": [{ "label": "(a)", "v": "318", "unit": "µSv" }, { "label": "(b)", "v": "6.4", "unit": "%" }],
+  "num": [{ "label": "(a)", "of": "dose to the carer", "v": "318", "unit": "µSv" }, { "label": "(b)", "of": "share of the carer dose constraint", "v": "6.4", "unit": "%" }],
   "x": "The assumption of physical decay only is conservative because excretion lowers the dose rate faster. The rate was measured at 1 m, so no point-source assumption is needed for the carer at 1 m; the inverse square law is only approximate for other distances, because the patient is an extended source, and, scaled from the rate at 1 m, it overestimates the rate at distances well below 1 m."
  },
  {
@@ -461,7 +461,7 @@
    "(d) Risk = 0.00067 Sv × 0.05 = 3.35e-05, about 3.4 in 100 000."
   ],
   "ans": "(a) 0.67 mSv for the year; (b) quarter 3; (c) 3.35%; (d) about 3.4e-05 (3.35e-05).",
-  "num": [{ "label": "(a)", "v": "0.67", "unit": "mSv" }, { "label": "(b)", "v": "3", "unit": "" }, { "label": "(c)", "v": "3.35", "unit": "%" }, { "label": "(d)", "v": "3.4e-05", "unit": "" }],
+  "num": [{ "label": "(a)", "of": "net dose for the year", "v": "0.67", "unit": "mSv" }, { "label": "(b)", "of": "number of the quarter to investigate", "v": "3", "unit": "" }, { "label": "(c)", "of": "fraction of the annual limit", "v": "3.35", "unit": "%" }, { "label": "(d)", "of": "added lifetime risk", "v": "3.4e-05", "unit": "" }],
   "x": "The reading is for the badge, not necessarily the person: a badge left in a room reads the room. The investigation should establish that before the dose is entered in the record."
  },
  {
@@ -664,7 +664,7 @@
    "Therefore C is kept under review, with a further independent safeguard or an engineered barrier, regardless of its rank."
   ],
   "ans": "(a) A 162, C 160, B 140, D 100; (b) B 140, D 100, A 81, C 80; (c) severity 10 stays unchanged and one occurrence would be catastrophic.",
-  "num": [{ "label": "(a)", "v": "162", "unit": "" }, { "label": "(a)", "v": "160", "unit": "" }, { "label": "(a)", "v": "140", "unit": "" }, { "label": "(a)", "v": "100", "unit": "" }, { "label": "(b)", "v": "140", "unit": "" }, { "label": "(b)", "v": "100", "unit": "" }, { "label": "(b)", "v": "81", "unit": "" }, { "label": "(b)", "v": "80", "unit": "" }],
+  "num": [{ "label": "(a)", "of": "RPN of A", "v": "162", "unit": "" }, { "label": "(a)", "of": "RPN of C", "v": "160", "unit": "" }, { "label": "(a)", "of": "RPN of B", "v": "140", "unit": "" }, { "label": "(a)", "of": "RPN of D", "v": "100", "unit": "" }, { "label": "(b)", "of": "RPN of B, after the check", "v": "140", "unit": "" }, { "label": "(b)", "of": "RPN of D, after the check", "v": "100", "unit": "" }, { "label": "(b)", "of": "RPN of A, after the check", "v": "81", "unit": "" }, { "label": "(b)", "of": "RPN of C, after the check", "v": "80", "unit": "" }],
   "x": "RPN is an aid to ranking, not a measure of risk. A common mistake is to treat a lower RPN as lower harm."
  },
  {
@@ -680,7 +680,7 @@
    "(d) r = 0.1 m × √(12 000 µSv/h ÷ 25 µSv/h) = 0.1 × √480 = 2.19 m."
   ],
   "ans": "(a) 0.12 mSv/h; (b) 5 min at 10 cm and 8.3 h at 1 m; (c) 0.04 mSv; (d) about 2.2 m.",
-  "num": [{ "label": "(a)", "v": "0.12", "unit": "mSv/h" }, { "label": "(b)", "v": "5", "unit": "min" }, { "label": "(b)", "v": "8.3", "unit": "h" }, { "label": "(c)", "v": "0.04", "unit": "mSv" }, { "label": "(d)", "v": "2.2", "unit": "m" }],
+  "num": [{ "label": "(a)", "of": "dose rate at 1 m", "v": "0.12", "unit": "mSv/h" }, { "label": "(b)", "of": "time to 1 mSv at 10 cm", "v": "5", "unit": "min" }, { "label": "(b)", "of": "time to 1 mSv at 1 m", "v": "8.3", "unit": "h" }, { "label": "(c)", "of": "dose during the stay at 1 m", "v": "0.04", "unit": "mSv" }, { "label": "(d)", "of": "distance for the exclusion radius", "v": "2.2", "unit": "m" }],
   "x": "The most common mistake is to use the ratio of distances instead of its square. The radius is a first estimate and must be checked by a survey, because scatter, shielding and an unknown geometry change the real dose rate. The person who finds the source should never pick it up."
  }
 ]

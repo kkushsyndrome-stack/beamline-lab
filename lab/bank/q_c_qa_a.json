@@ -585,7 +585,7 @@
    "Transmission = 0.493/100.0 = 0.49%"
   ],
   "ans": "(a) DLG about 1.6 mm; (b) transmission about 0.49%",
-  "num": [{ "label": "(a)", "v": "1.6", "unit": "mm" }, { "label": "(b)", "v": "0.49", "unit": "%" }],
+  "num": [{ "label": "(a)", "of": "dosimetric leaf gap", "v": "1.6", "unit": "mm" }, { "label": "(b)", "of": "average MLC transmission", "v": "0.49", "unit": "%" }],
   "x": "Common mistakes: taking the intercept b as the gap (the DLG is b divided by the slope), forgetting the units of mm, or reading the transmission as 0.0049%."
  },
  {
@@ -602,7 +602,7 @@
    "k_Q = 0.993 + (0.68 − 0.6745)/(0.68 − 0.65) × (0.995 − 0.993) = 0.993 + 0.1833 × 0.002 = 0.9934"
   ],
   "ans": "(a) PDD20,10 = 0.580, TPR20,10 = 0.6745; (b) −0.81%, within ±1.0%, accepted; (c) k_Q = 0.9934",
-  "num": [{ "label": "(a)", "v": "0.580", "unit": "" }, { "label": "(a)", "v": "0.6745", "unit": "" }, { "label": "(b)", "v": "-0.81", "unit": "%", "tol": 0.08, "tolWhy": "The deviation is a small difference of two nearly equal numbers: with PDD20,10 rounded to 0.580 it is −0.76%, with TPR20,10 rounded to 0.675 it is −0.74%." }, { "label": "(c)", "v": "0.9934", "unit": "" }],
+  "num": [{ "label": "(a)", "of": "PDD20,10 (depth-dose ratio)", "v": "0.580", "unit": "" }, { "label": "(a)", "of": "TPR20,10 (beam quality index)", "v": "0.6745", "unit": "" }, { "label": "(b)", "of": "deviation of TPR20,10 from vendor's reference", "v": "-0.81", "unit": "%", "tol": 0.08, "tolWhy": "The deviation is a small difference of two nearly equal numbers: with PDD20,10 rounded to 0.580 it is −0.76%, with TPR20,10 rounded to 0.675 it is −0.74%." }, { "label": "(c)", "of": "k_Q (beam quality factor)", "v": "0.9934", "unit": "" }],
   "x": "A revised edition of the code of practice exists (2024) and the department should use the edition it has adopted. A common error is to compare the PDD ratio with 0.680 instead of converting to TPR20,10."
  },
  {
@@ -620,7 +620,7 @@
    "The uncorrected reading appears 1.5% low; the apparent change is the air density, not the machine"
   ],
   "ans": "Corrected output is 0.9996 of baseline (−0.04%), so it passes; k_TP = 1.0148",
-  "num": [{ "label": "", "v": "0.9996", "unit": "" }, { "label": "", "v": "-0.04", "unit": "%", "tol": 0.04, "tolWhy": "The deviation is the small remainder of a ratio close to 1: with k_TP rounded to 1.015 it is −0.02%, with the pressure factor rounded to 1.004 it is −0.07%." }, { "label": "", "v": "1.0148", "unit": "" }],
+  "num": [{ "label": "", "of": "corrected output relative to baseline", "v": "0.9996", "unit": "" }, { "label": "", "of": "deviation of corrected output from baseline", "v": "-0.04", "unit": "%", "tol": 0.04, "tolWhy": "The deviation is the small remainder of a ratio close to 1: with k_TP rounded to 1.015 it is −0.02%, with the pressure factor rounded to 1.004 it is −0.07%." }, { "label": "", "of": "k_TP (temperature and pressure correction)", "v": "1.0148", "unit": "" }],
   "x": "Common mistake: applying the correction in the wrong direction (dividing by 1.0148 gives 0.9706, an apparent 2.9% drop that nearly reaches tolerance)."
  },
  {
@@ -638,7 +638,7 @@
    "Compare: 2 MU is within ±5% (the limit for 2 to 4 MU); 5, 10 and 50 MU are within ±2%; the test passes at every setting"
   ],
   "ans": "Deviations −3.85%, +0.26%, +0.36% and +0.22%; all within TG-142 limits, so the test passes",
-  "num": [{ "label": "", "v": "-3.85", "unit": "%" }, { "label": "", "v": "+0.26", "unit": "%", "tol": 0.04, "tolWhy": "The deviation is a small difference of two nearly equal readings: with the reference rounded to 0.01045 nC/MU it is +0.29%." }, { "label": "", "v": "+0.36", "unit": "%", "tol": 0.04, "tolWhy": "The deviation is a small difference of two nearly equal readings: with the reference rounded to 0.01045 nC/MU it is +0.38%." }, { "label": "", "v": "+0.22", "unit": "%", "tol": 0.08, "tolWhy": "The deviation is a small difference of two nearly equal readings: with the reference rounded to 0.01045 nC/MU it is +0.25%, and with 0.010476 also rounded to 0.01048 it is +0.29%." }],
+  "num": [{ "label": "", "of": "deviation at 2 MU", "v": "-3.85", "unit": "%" }, { "label": "", "of": "deviation at 5 MU", "v": "+0.26", "unit": "%", "tol": 0.04, "tolWhy": "The deviation is a small difference of two nearly equal readings: with the reference rounded to 0.01045 nC/MU it is +0.29%." }, { "label": "", "of": "deviation at 10 MU", "v": "+0.36", "unit": "%", "tol": 0.04, "tolWhy": "The deviation is a small difference of two nearly equal readings: with the reference rounded to 0.01045 nC/MU it is +0.38%." }, { "label": "", "of": "deviation at 50 MU", "v": "+0.22", "unit": "%", "tol": 0.08, "tolWhy": "The deviation is a small difference of two nearly equal readings: with the reference rounded to 0.01045 nC/MU it is +0.25%, and with 0.010476 also rounded to 0.01048 it is +0.29%." }],
   "x": "The 2 MU limit is looser, but the deviation is large: the low reading per MU at 2 MU suggests a monitor end effect and should be recorded and watched."
  },
  {
@@ -656,7 +656,7 @@
    "That is (102.0 − 101.38)/0.1817 = 3.4 weeks after the last reading, so the recalibration is scheduled before week 11"
   ],
   "ans": "Slope 0.182 %/week; fitted value 101.38% at week 8; 102% reached at week 11.4, about 3.4 weeks after the last reading",
-  "num": [{ "label": "", "v": "0.182", "unit": "%/week" }, { "label": "", "v": "101.38", "unit": "%" }, { "label": "", "v": "11.4", "unit": "" }, { "label": "", "v": "3.4", "unit": "weeks" }],
+  "num": [{ "label": "", "of": "slope of the fitted line", "v": "0.182", "unit": "%/week" }, { "label": "", "of": "fitted value at week 8", "v": "101.38", "unit": "%" }, { "label": "", "of": "week number when 102.0 is reached", "v": "11.4", "unit": "" }, { "label": "", "of": "time from last reading to the limit", "v": "3.4", "unit": "weeks" }],
   "x": "A common mistake is to say that the machine is fine because every reading is within 2%."
  },
  {
@@ -673,7 +673,7 @@
    "7 HU exceeds ±5 HU, so the scanner fails the test and needs an air calibration and a retest before use"
   ],
   "ans": "(a) 0.7%; (b) about 0.51% for 15 cm and 0.86% for 25 cm; (c) out of tolerance",
-  "num": [{ "label": "(a)", "v": "0.7", "unit": "%" }, { "label": "(b)", "v": "0.51", "unit": "%" }, { "label": "(b)", "v": "0.86", "unit": "%" }],
+  "num": [{ "label": "(a)", "of": "density error, water-like tissue", "v": "0.7", "unit": "%" }, { "label": "(b)", "of": "primary dose error, 15 cm path", "v": "0.51", "unit": "%" }, { "label": "(b)", "of": "primary dose error, 25 cm path", "v": "0.86", "unit": "%" }],
   "x": "This estimate covers the primary beam only and ignores scatter, which would reduce the effect slightly. The effect applies to every patient scanned, so it is systematic."
  },
  {
@@ -681,17 +681,17 @@
   "t": "imagingqa",
   "kind": "wp",
   "marks": 7,
-  "q": "A ball-bearing test of a CBCT system gives offsets of 0.6 mm (left-right), −0.9 mm (anterior-posterior) and 0.7 mm (superior-inferior). A separate test shows an uncorrected rotation of 0.5° about the vertical axis. (a) Calculate the offset vector length. (b) Calculate the displacement of a target 12 cm from the rotation axis due to the rotation. (c) Combine them in quadrature. (d) Compare with the TG-142 ≤2 mm (conventional) and ≤1 mm (SRS/SBRT) coincidence tolerances.",
+  "q": "A ball-bearing test of a CBCT system gives offsets of 0.6 mm (left-right), −0.9 mm (anterior-posterior) and 0.7 mm (superior-inferior). A separate test shows an uncorrected rotation of 0.5°. (a) Calculate the offset vector length. (b) Calculate the displacement of a target 12 cm from the rotation axis due to the rotation. (c) Both are known, fixed displacements. What is the total length in the worst case, when they point the same way? (d) Compare (a) and (c) with the TG-142 coincidence tolerances of ≤2 mm (conventional) and ≤1 mm (SRS/SBRT), which this department applies to the vector length.",
   "steps": [
    "Offset length = √(0.6² + 0.9² + 0.7²) = √(0.36 + 0.81 + 0.49) = √1.66 = 1.29 mm",
    "Rotation displacement = 120 mm × sin 0.5° = 1.05 mm",
-   "Combined in quadrature = √(1.288² + 1.047²) = 1.66 mm",
+   "Fixed displacements add as vectors; in the worst case they point the same way and the lengths add: 1.288 + 1.047 = 2.34 mm",
    "Offset alone (1.29 mm) passes ≤2 mm and fails ≤1 mm",
-   "Combined in quadrature (1.66 mm) passes ≤2 mm but fails ≤1 mm, and uses most of the allowance for a conventional treatment",
-   "The imaging system must be recalibrated for SRS/SBRT, and the rotation corrected by the couch if available"
+   "Worst case with the rotation (2.34 mm) fails both ≤2 mm and ≤1 mm",
+   "The imaging system must be recalibrated for SRS/SBRT, and the rotation must be corrected, also for conventional use"
   ],
-  "ans": "Offset 1.29 mm; rotation 1.05 mm; combined in quadrature 1.66 mm: acceptable only for conventional use (2 mm), not for SRS/SBRT (1 mm)",
-  "num": [{ "label": "", "v": "1.29", "unit": "mm" }, { "label": "", "v": "1.05", "unit": "mm" }, { "label": "", "v": "1.66", "unit": "mm" }],
-  "x": "Adding the two lengths gives 2.3 mm, an upper bound and not the quadrature sum asked for. Quadrature suits independent random errors; here it gives a typical size only, because the offset and the rotation are both fixed and add as vectors. In the worst direction the rotation adds to the horizontal part of the offset (0.92 mm), and the total is √((0.92 + 1.05)² + 0.9²) = 2.2 mm, more than 2 mm. So both are corrected."
+  "ans": "Offset 1.29 mm; rotation 1.05 mm; worst case together 2.34 mm. The offset alone is acceptable for conventional use (2 mm) but not for SRS/SBRT (1 mm); with the rotation in the worst case neither limit is met",
+  "num": [{ "label": "", "of": "offset vector length", "v": "1.29", "unit": "mm" }, { "label": "", "of": "target displacement due to the rotation", "v": "1.05", "unit": "mm" }, { "label": "", "of": "offset and rotation combined", "v": "2.34", "unit": "mm" }],
+  "x": "Combining the two in quadrature gives 1.66 mm and would wrongly pass the system for conventional use. Quadrature is for independent uncertainties (standard deviations), not for known offsets, which add as vectors with their directions. The true total depends on where the target lies: it is between 0.24 mm, when the two are opposite, and 2.34 mm. Judging the offset axis by axis (largest 0.9 mm) would pass the 1 mm limit, so the written procedure must say which is meant."
  }
 ]
