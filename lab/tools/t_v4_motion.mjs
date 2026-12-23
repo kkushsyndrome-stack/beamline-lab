@@ -139,6 +139,30 @@ try {
   // ============================================================ 4. a run: the run line and the lamp loop only while busy; landing
   await fresh('tank');
   ok(!(await J(IDLE)).length, 'the tank at rest: no loop');
+  // the tank's own scan, pressed on its Run button: its length is known, so the run line shows how far it is and does not sweep
+  await s.eval("document.getElementById('tank-run').click()");
+  await s.waitFor(RUNNING, 8000).catch(() => { });
+  ok(await J(RUNNING), 'a press of Run scan puts the stage in its running state (data-run="on")');
+  await s.wait(500);
+  const real = await J(`(() => document.getAnimations().filter(a => a.effect && a.effect.getComputedTiming().iterations === Infinity).map(a => ({ n: a.animationName, in: !!(a.effect.target && a.effect.target.closest && a.effect.target.closest('#view')) })))()`);
+  ok(real.every(a => a.in && a.n !== 'runline-sweep'), 'during a scan of known length only the lamp may loop, and the run line does not sweep', JSON.stringify(real));
+  const BAR = "(() => { const l = document.querySelector('#view .wb-runline'), b = l && l.querySelector('.wb-runline-bar'); return b && !l.hidden ? b.getBoundingClientRect().width / l.getBoundingClientRect().width : -1; })()";
+  const w1 = await J(BAR); await s.wait(900); const w2 = await J(BAR);
+  ok(w1 >= 0 && w2 > w1, 'the run line grows with the scan', JSON.stringify([w1, w2]));
+  await photo('tank__running__1440x900__dark.png');
+  // the still form of the same moment: Pause motion (the scan is a computation and goes on)
+  await s.eval("BL.ui.setMotionPaused(true)"); await s.wait(250);
+  ok(await J(RUNNING), 'Pause motion does not end the scan');
+  ok((await J(`document.getAnimations().length`)) === 0, 'Pause motion in the middle of the scan: getAnimations() is empty', await J(`document.getAnimations().map(a => a.animationName || a.transitionProperty)`));
+  await photo('tank__running-still__1440x900__dark.png');
+  await s.eval("BL.ui.setMotionPaused(false)");
+  await s.waitFor(`(() => { const t = document.querySelector('#view .wb-tiles'); return !!t && t.getAttribute('data-state') === 'land'; })()`, 60000).catch(() => { });
+  const own = await J(`(() => { const t = document.querySelector('#view .wb-tiles'), an = document.getAnimations().filter(a => a.animationName === 'tile-land'); return { state: t && t.getAttribute('data-state'), tiles: t ? t.querySelectorAll('.ui-tile').length : 0, moving: new Set(an.map(a => a.effect.target)).size, ends: Math.max(0, ...an.map(a => a.effect.getComputedTiming().endTime)) }; })()`);
+  ok(own.state === 'land' && own.tiles >= 3 && own.moving <= 6 && own.ends <= 500, 'the read-outs of the finished scan land: six tiles at most, within 500 ms', JSON.stringify(own));
+  await photo('tank__landed__1440x900__dark.png');
+  await s.wait(3000);
+  ok(!(await J(IDLE)).length, 'after the scan, within 3 s, nothing loops', JSON.stringify(await J(IDLE)));
+  // a run of unknown length, through the same contract (the page's own wb.busy)
   ok(await J(RUNBTN), 'the tank has a workbench to run (wb.busy)');
   await s.waitFor(RUNNING, 8000).catch(() => { });
   ok(await J(RUNNING), 'wb.busy(true) puts the stage in its running state (data-run="on")');
@@ -147,11 +171,9 @@ try {
   ok(run.length >= 1 && run.every(a => a.in), 'while busy the run line and the lamp loop, inside the workbench and nowhere else', JSON.stringify(run));
   ok(run.some(a => a.n === 'runline-sweep'), 'a run of unknown length sweeps the run line', JSON.stringify(run));
   ok((await J(`getComputedStyle(document.querySelector('#view .wb-lamp[data-lamp="on"] i')).animationName`)) === 'lamp-pulse', 'and its lamp is set to pulse (shown when the page has no lamp of its own)');
-  await photo('tank__running__1440x900__dark.png');
   // the still form of the same moment: Pause motion
   await s.eval("BL.ui.setMotionPaused(true)"); await s.wait(250);
   ok((await J(`document.getAnimations().length`)) === 0, 'Pause motion in the middle of a run: getAnimations() is empty (the still form is shown)', await J(`document.getAnimations().map(a => a.animationName || a.transitionProperty)`));
-  await photo('tank__running-still__1440x900__dark.png');
   await s.eval("BL.ui.setMotionPaused(false)");
   // the end of the run, then the landing
   await J(RUNEND);
@@ -170,7 +192,6 @@ try {
     ok(landed.ends <= 500, 'and it ends within 500 ms', landed.ends + ' ms');
     ok(landed.kf.some(k => /translateY\(6px\)|translate\(0(px)?, 6px\)/.test(String(k))) && landed.kf.every(k => !/translateY\((\d{2,}|[7-9])/.test(String(k))), 'each tile moves 6 px at most', JSON.stringify(landed.kf));
     ok(landed.fvn.every(v => /tabular-nums/.test(v)), 'the figures are tabular', JSON.stringify(landed.fvn));
-    await photo('tank__landed__1440x900__dark.png');
   }
   await s.wait(3000);
   ok(!(await J(IDLE)).length, 'after the run, within 3 s, the loops have stopped', JSON.stringify(await J(IDLE)));
