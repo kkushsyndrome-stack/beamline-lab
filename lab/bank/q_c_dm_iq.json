@@ -1,48 +1,158 @@
 [
- { "id": "diq-001", "t": "iqmetrics", "lv": 1,
-   "q": "Which measured function is Fourier transformed, and then normalised to unity at zero frequency, to give the one-dimensional modulation transfer function of an imaging system?",
-   "o": ["The edge spread function, used directly without differentiating it", "The noise power spectrum", "The line spread function", "The square of the point spread function"], "a": 2,
-   "x": "The MTF is the magnitude of the Fourier transform of the line spread function, normalised to 1 at zero frequency. An edge measurement gives the edge spread function, which must be differentiated to give the line spread function first. The noise power spectrum describes noise, not blur. The squared MTF (not the squared point spread function) appears in the DQE." },
- { "id": "diq-002", "t": "iqmetrics", "lv": 1,
-   "q": "A noise power spectrum is computed from uniform images with pixel values in arbitrary units (au) and a pixel spacing in millimetres. In which unit is the NPS expressed?",
-   "o": ["au² mm²", "au² per mm²", "au per mm", "It is dimensionless"], "a": 0,
-   "x": "The NPS is the variance of the signal multiplied by a pixel area, so its unit is (signal unit)² mm²; its integral over spatial frequency (in mm⁻²) returns the variance in au². Writing au² per mm² inverts the area factor. Even the normalised NPS, which divides by the squared mean signal, keeps the unit mm², so it is not dimensionless." },
- { "id": "diq-003", "t": "iqmetrics", "lv": 1,
-   "q": "A digital detector has a pixel pitch of 0.2 mm. What is its Nyquist frequency?",
-   "o": ["5.0 lp/mm", "10 lp/mm", "1.25 lp/mm", "2.5 lp/mm"], "a": 3,
-   "x": "The Nyquist frequency is 1/(2p) = 1/(2 × 0.2 mm) = 2.5 lp/mm. The value 5.0 per mm is the sampling frequency 1/p, which is twice the Nyquist frequency. A value of 10 lp/mm would need a pixel pitch of 0.05 mm, and 1.25 lp/mm results from dividing by 2 twice." },
- { "id": "diq-004", "t": "iqmetrics", "lv": 2,
-   "q": "In a quantum-limited radiographic image the dose to the detector is doubled with every other factor unchanged. What happens to the noise in the image, expressed relative to the mean signal?",
-   "o": ["It halves", "It falls to about 71% of its previous value", "It falls to 25% of its previous value", "It is unchanged, because the mean signal rises by the same factor"], "a": 1,
-   "x": "Quantum noise is Poisson, so the relative noise is 1/√N and doubling N reduces it by 1/√2, to about 71%. Halving the noise needs four times the dose, which is the usual misconception behind the first option. The fourth option confuses absolute and relative noise: the absolute standard deviation rises by √2 but the mean rises by 2." },
- { "id": "diq-005", "t": "iqmetrics", "lv": 2,
-   "q": "Two detectors have the same MTF and are exposed to the same air kerma in the same beam. At 3 lp/mm the normalised noise power spectrum of detector B is twice that of detector A. How does the DQE of B at 3 lp/mm compare with that of A?",
-   "o": ["The same", "Half as large", "Twice as large", "One quarter as large"], "a": 1,
-   "x": "DQE(f) = MTF²(f)/(q Ka NNPS(f)), so with MTF, q and Ka the same, DQE is inversely proportional to the NNPS and B has half the DQE of A. The DQE is not unchanged, because noise enters it directly. A quarter would apply to a halving of the MTF, which enters squared, but the MTF is the same here." },
- { "id": "diq-006", "t": "iqmetrics", "lv": 3,
-   "q": "In a reader study of 150 cases, a reader correctly marks 45 of the 50 abnormal cases as abnormal and wrongly marks 20 of the 100 normal cases as abnormal. What is the positive predictive value of the reader's positive calls in this sample?",
-   "o": ["0.33", "0.90", "0.80", "0.69"], "a": 3,
-   "x": "A positive call is correct in 45 of the 45 + 20 = 65 cases that were called positive, so PPV = 45/65 = 0.69. The value 0.90 is the sensitivity (45/50), 0.80 is the specificity (80/100) and 0.33 is the prevalence of abnormal cases in the sample (50/150). PPV depends on prevalence, so it will fall if the same reader works where disease is rarer." },
- { "id": "diq-007", "t": "iqmetrics", "lv": 2,
-   "q": "In the Rose model for a uniform disc against a uniform background in a quantum-limited image, the disc diameter is doubled while its contrast and the photon fluence stay the same. By what factor does the detection SNR change?",
-   "o": ["It increases by 2", "It is unchanged", "It increases by √2", "It increases by 4"], "a": 0,
-   "x": "In the Rose model SNR = C √(A Φ). Doubling the diameter multiplies the area A by 4, so the SNR rises by √4 = 2. A factor of 4 would follow if SNR were proportional to area, and √2 would follow from doubling the area rather than the diameter. This dependence is why large lesions are easier to see than small ones at the same contrast." },
- { "id": "diq-008", "t": "iqmetrics", "lv": 3,
-   "q": "A lesion region of interest has a mean pixel value of 120 and a background region has a mean of 100 and a standard deviation of 8, all in the same units. What are the contrast (as a fraction of the background) and the CNR?",
-   "o": ["0.20 and 2.5", "0.20 and 15", "2.5 and 0.20", "0.17 and 2.5"], "a": 0,
-   "x": "Contrast = (120 − 100)/100 = 0.20, and CNR = (120 − 100)/8 = 2.5. The value 15 is 120/8, which is an SNR of the lesion, not a CNR. The third option swaps the two quantities. The value 0.17 results from dividing the difference by the lesion mean instead of the background mean." },
- { "id": "diq-009", "t": "iqmetrics", "lv": 3,
-   "q": "The line spread function of a detector is Gaussian with a standard deviation of 0.20 mm. At about what spatial frequency does its MTF fall to 0.5?",
-   "o": ["0.80 lp/mm", "2.1 lp/mm", "2.5 lp/mm", "0.94 lp/mm"], "a": 3,
-   "x": "For a Gaussian LSF, MTF(f) = exp(−2π²σ²f²). Setting this to 0.5 gives f = √(ln 2/(2π²))/σ = 0.187/0.20 mm = 0.94 lp/mm. The value 2.1 lp/mm is 1/FWHM (FWHM = 0.47 mm), 2.5 lp/mm is 1/(2σ), and 0.80 lp/mm is 1/(2πσ), at which the MTF is still 0.61. None of these is the point where the MTF is 0.5." },
- { "id": "diq-010", "t": "iqmetrics", "lv": 2,
-   "q": "A CT image is reconstructed twice from the same projection data, first with a smooth soft-tissue kernel and then with a sharp bone kernel. Compared with the smooth kernel, the sharp kernel gives:",
-   "o": ["Higher image noise and a noise power spectrum peaking at higher spatial frequency", "Lower image noise and a noise power spectrum peaking at lower spatial frequency", "The same image noise, because the projection data are unchanged, with only the MTF altered", "Higher image noise but a noise power spectrum of unchanged shape"], "a": 0,
-   "x": "A sharp kernel passes more high-frequency signal and so also more high-frequency noise: the standard deviation rises and the NPS shifts toward higher frequency. Noise is not fixed by the raw data, because the kernel is a filter applied to them. A change in kernel alters the shape of the NPS as well as its integral, which is why the shape is reported and not just the standard deviation." },
- { "id": "diq-011", "t": "iqmetrics", "lv": 1,
-   "q": "An observer's ROC curve lies along the diagonal from (0, 0) to (1, 1), giving an area under the curve of 0.5. What does this mean?",
-   "o": ["The observer performs at chance: the test does not separate abnormal from normal cases", "The observer is correct in half of the abnormal cases at a false positive fraction of zero", "The test has a sensitivity of 50% and a specificity of 100%", "The test is perfect but the threshold was set at the midpoint"], "a": 0,
-   "x": "On the diagonal the true positive fraction equals the false positive fraction at every threshold, so the observer's calls carry no information about the truth and the AUC is 0.5. A perfect test has an AUC of 1. A single sensitivity and specificity pair describes one operating point, not the area under the curve." },
+ {
+  "id": "diq-001",
+  "t": "iqmetrics",
+  "lv": 1,
+  "q": "The magnitude of the Fourier transform of which measured function, normalised to 1 at zero frequency, gives the one-dimensional modulation transfer function (MTF) of an imaging system?",
+  "o": [
+   "The edge spread function",
+   "The noise autocovariance function",
+   "The line spread function",
+   "The signal transfer (response) function"
+  ],
+  "a": 2,
+  "x": "The MTF is the magnitude of the Fourier transform of the line spread function (LSF), normalised to 1 at zero frequency. An edge measurement gives the edge spread function; it must first be differentiated to give the LSF. The Fourier transform of the noise autocovariance is the noise power spectrum, which describes noise and not blur. The signal transfer function relates mean pixel value to detector air kerma; it is used to linearise the image before the MTF is calculated, and holds no spatial information."
+ },
+ {
+  "id": "diq-002",
+  "t": "iqmetrics",
+  "lv": 1,
+  "q": "A two-dimensional noise power spectrum is calculated from uniform images with pixel values in arbitrary units (au) and pixel spacing in mm, without division by the mean signal. In which unit is it given?",
+  "o": [
+   "au² mm²",
+   "au² mm⁻²",
+   "au mm²",
+   "mm²"
+  ],
+  "a": 0,
+  "x": "The spectrum is a variance (au²) multiplied by a pixel area (mm²), so its unit is au² mm². Its integral over the two spatial frequencies (mm⁻² in all) returns the variance in au². The unit au² mm⁻² has the area factor turned over: the integral would then not be a variance. The unit au mm² uses the standard deviation where the variance belongs. The unit mm² is that of the normalised noise power spectrum, which has been divided by the square of the mean signal."
+ },
+ {
+  "id": "diq-003",
+  "t": "iqmetrics",
+  "lv": 2,
+  "q": "A digital detector has a pixel pitch of 0.20 mm. What is its Nyquist frequency along the pixel rows?",
+  "o": [
+   "5.0 lp/mm",
+   "10 lp/mm",
+   "3.5 lp/mm",
+   "2.5 lp/mm"
+  ],
+  "a": 3,
+  "x": "The Nyquist frequency is 1/(2<i>p</i>) = 1/(2 × 0.20 mm) = 2.5 lp/mm: one line pair needs at least two pixels. The value 5.0 lp/mm is the sampling frequency 1/<i>p</i>, twice the Nyquist frequency. The value 10 lp/mm is 2/<i>p</i>, with the factor 2 on the wrong side of the fraction. The value 3.5 lp/mm is 1/(√2 <i>p</i>), the limit along the diagonal of the square pixel grid and not along the rows."
+ },
+ {
+  "id": "diq-004",
+  "t": "iqmetrics",
+  "lv": 2,
+  "q": "In a quantum-limited radiograph the air kerma at the detector is doubled at the same beam quality. What happens to the relative noise (standard deviation divided by mean signal)?",
+  "o": [
+   "It falls to 50%",
+   "It falls to 71%",
+   "It rises to 141%",
+   "It is unchanged"
+  ],
+  "a": 1,
+  "x": "Quantum noise follows Poisson statistics, so the relative noise is 1/√<i>N</i>. Twice the quanta give 1/√2 = 0.71, or 71% of the earlier value. A fall to 50% assumes that noise is inversely proportional to dose; it needs four times the dose. A rise to 141% is what happens to the absolute standard deviation, √<i>N</i>, but the mean signal rises by a factor of 2, so the ratio falls. An unchanged ratio would need a standard deviation proportional to the mean, as for uncorrected fixed-pattern noise."
+ },
+ {
+  "id": "diq-005",
+  "t": "iqmetrics",
+  "lv": 2,
+  "q": "Detectors A and B have the same MTF and receive the same air kerma from the same beam. At 3 lp/mm the normalised noise power spectrum of B is twice that of A. What is the DQE of B at 3 lp/mm divided by the DQE of A?",
+  "o": [
+   "1.0",
+   "0.50",
+   "2.0",
+   "0.25"
+  ],
+  "a": 1,
+  "x": "DQE(<i>f</i>) = MTF²(<i>f</i>)/(<i>q</i> K<sub>a</sub> NNPS(<i>f</i>)). With the MTF, <i>q</i> and K<sub>a</sub> equal, the DQE is inversely proportional to the normalised noise power spectrum (NNPS), so the ratio is 1/2 = 0.50. A ratio of 1.0 treats the DQE as a measure of resolution alone. A ratio of 2.0 puts the noise in the numerator. A ratio of 0.25 squares the NNPS, but it is a variance measure already; it is the MTF that enters squared."
+ },
+ {
+  "id": "diq-006",
+  "t": "iqmetrics",
+  "lv": 3,
+  "q": "In a reader study, 45 of 50 abnormal cases and 20 of 100 normal cases were called abnormal. The reader keeps the same sensitivity and specificity in a population where 5% of people have the disease. What is the positive predictive value there?",
+  "o": [
+   "0.69",
+   "0.045",
+   "0.90",
+   "0.19"
+  ],
+  "a": 3,
+  "x": "Sensitivity is 45/50 = 0.90 and specificity is 80/100 = 0.80. Of 1000 people, 50 have the disease and 45 of them are called positive; of the 950 without it, 0.20 × 950 = 190 are called positive. The positive predictive value is 45/(45 + 190) = 0.19. The value 0.69 is 45/65, which holds for the study sample with its prevalence of 33%. The value 0.90 is the sensitivity. The value 0.045 is the number of true positives divided by all people instead of by all positive calls."
+ },
+ {
+  "id": "diq-007",
+  "t": "iqmetrics",
+  "lv": 2,
+  "q": "The Rose model is applied to a uniform disc in a quantum-limited image. The disc diameter is doubled; its contrast and the photon fluence stay the same. By what factor is the detection SNR multiplied?",
+  "o": [
+   "2.0",
+   "1.0",
+   "1.4",
+   "4.0"
+  ],
+  "a": 0,
+  "x": "In the Rose model SNR = <i>C</i> √(<i>A</i>Φ). Doubling the diameter multiplies the area <i>A</i> by 4, so the SNR is multiplied by √4 = 2.0. A factor of 4.0 takes the SNR as proportional to the area and forgets the square root. A factor of 1.4 is √2, which would follow from doubling the area and not the diameter. A factor of 1.0 leaves out the size of the disc: more quanta fall in a larger disc, even at the same fluence and contrast."
+ },
+ {
+  "id": "diq-008",
+  "t": "iqmetrics",
+  "lv": 2,
+  "q": "A lesion region has a mean pixel value of 120. The background region has a mean of 100 and a standard deviation of 8. What are the contrast, as a fraction of the background signal, and the contrast-to-noise ratio (CNR)?",
+  "o": [
+   "0.20 and 2.5",
+   "0.20 and 15",
+   "0.17 and 15",
+   "0.17 and 2.5"
+  ],
+  "a": 0,
+  "x": "Contrast = (120 − 100)/100 = 0.20, and CNR = (120 − 100)/8 = 2.5. A contrast of 0.17 is 20/120: the difference is divided by the lesion signal and not by the background signal. A CNR of 15 is 120/8, the signal-to-noise ratio of the lesion region; the CNR uses the difference between the two means. The pairs with 0.17 or 15 contain one of these mistakes, or both."
+ },
+ {
+  "id": "diq-009",
+  "t": "iqmetrics",
+  "lv": 3,
+  "q": "The line spread function of a detector is Gaussian with a standard deviation of 0.20 mm. At what spatial frequency does its MTF fall to 0.50?",
+  "o": [
+   "5.9 lp/mm",
+   "2.1 lp/mm",
+   "2.5 lp/mm",
+   "0.94 lp/mm"
+  ],
+  "a": 3,
+  "x": "For a Gaussian line spread function, MTF(<i>f</i>) = exp(−2π²σ²<i>f</i>²). Setting this to 0.50 gives <i>f</i> = √(ln 2/(2π²))/σ = 0.187/0.20 mm = 0.94 lp/mm. The value 2.1 lp/mm is 1/FWHM, with FWHM = 2.355 × 0.20 = 0.47 mm; the MTF there is only 0.03. The value 2.5 lp/mm is 1/(2σ), which uses the Nyquist formula with σ as if it were a pixel pitch. The value 5.9 is √(2 ln 2)/σ, the angular frequency in radians per mm: it still has to be divided by 2π."
+ },
+ {
+  "id": "diq-010",
+  "t": "iqmetrics",
+  "lv": 2,
+  "q": "A CT image is reconstructed from the same projection data with a smooth soft-tissue kernel and then with a sharp bone kernel. How does the change to the sharp kernel affect the noise and the peak of the noise power spectrum (NPS)?",
+  "o": [
+   "Noise rises and the NPS peak moves to higher frequency",
+   "Noise falls and the NPS peak moves to higher frequency",
+   "Noise rises and the NPS peak moves to lower frequency",
+   "Noise falls and the NPS peak moves to lower frequency"
+  ],
+  "a": 0,
+  "x": "A sharp kernel passes more of the high spatial frequencies. Fine detail is better kept, but so is high-frequency noise: the standard deviation rises and the NPS peak moves to higher frequency. A fall in noise with a peak at lower frequency describes the opposite change, from sharp to smooth. The other two combinations do not fit a kernel that amplifies high frequencies: the added noise power lies at the high end, and it adds to the total variance. The same projection data do not fix the noise, because the kernel is a filter applied to them."
+ },
+ {
+  "id": "diq-011",
+  "t": "iqmetrics",
+  "lv": 1,
+  "q": "The ROC curve of a test lies along the diagonal from (0, 0) to (1, 1), so the area under it is 0.5. What does this say about the test?",
+  "o": [
+   "It separates abnormal from normal cases no better than chance",
+   "It has a sensitivity and a specificity that are fixed at 50%",
+   "It finds half of the abnormal cases without a false positive",
+   "It gives normal cases higher ratings than abnormal cases"
+  ],
+  "a": 0,
+  "x": "On the diagonal the true positive fraction equals the false positive fraction at each threshold, so a positive call says nothing about the truth. This is chance performance. Sensitivity and specificity are not fixed at 50%: they change with the threshold, for example to 80% and 20%. Finding half of the abnormal cases without a false positive is the point (0, 0.5), far above the diagonal. Higher ratings for the normal cases would put the curve below the diagonal, with an area under 0.5."
+ },
  { "id": "diq-w01", "t": "iqmetrics", "kind": "sa", "marks": 6,
    "q": "Explain what the MTF, the noise power spectrum and the DQE each measure, and how the DQE is related to the other two.",
    "points": ["The MTF is the normalised Fourier transform of the line spread function (from an edge or slit) and gives the fraction of the contrast of a sinusoidal pattern transferred at each spatial frequency, equal to 1 at zero frequency.", "The NPS shows how the noise variance is distributed over spatial frequency, measured from uniform images, in units of signal squared times area; its integral equals the variance and its shape shows the noise texture.", "The normalised NPS divides by the squared mean signal so that detectors with different gain can be compared, and it must be measured in the linear range of the detector with many regions.", "DQE(f) = SNR²out/SNR²in = MTF²(f)/(q Ka NNPS(f)), where q is the photon fluence per unit air kerma for the beam quality and Ka the air kerma at the detector.", "The noise-equivalent quanta NEQ(f) = MTF²/NNPS = q Ka DQE is the number of ideal quanta that would give the same SNR, so at fixed DQE it is proportional to dose.", "An ideal detector has DQE = 1; real DQE falls with frequency as the MTF falls and at low dose through electronic noise, and values compare only when the beam quality and method are the same."],
@@ -70,46 +180,146 @@
    "num": [{"label": "", "v": "1.99", "unit": ""}, {"label": "", "v": "0.92", "unit": ""}, {"label": "", "v": "0.22", "unit": ""}],
    "x": "Common mistakes: using d′ = 0.994, treating the AUC as the sensitivity, and quoting the PPV as if it were independent of prevalence." },
 
- { "id": "diq-012", "t": "imageproc", "lv": 1,
-   "q": "The central slice theorem states that the one-dimensional Fourier transform of a parallel projection of an object taken at angle θ is equal to:",
-   "o": ["the object's own profile at angle θ, with no transform needed", "the two-dimensional Fourier transform of the object, taken along a line through the origin at angle θ", "the sinogram value at angle θ + 90 degrees", "the backprojection of the object through the central slice"], "a": 1,
-   "x": "The theorem links the Radon transform to the Fourier transform: each projection's one-dimensional spectrum is one radial line of the two-dimensional spectrum of the object. Filling Fourier space with many such lines allows reconstruction. The other options mix up the domains (a profile and a spectrum are not equal) or confuse backprojection, which is the reconstruction step, with the theorem." },
- { "id": "diq-013", "t": "imageproc", "lv": 1,
-   "q": "Why is a ramp filter applied to the projections in filtered backprojection?",
-   "o": ["To remove beam hardening before the projections are backprojected", "To lower noise at high spatial frequencies", "To correct for the finite focal spot size", "To compensate for the 1/|f| over-representation of low frequencies produced by simple backprojection"], "a": 3,
-   "x": "Simple backprojection samples Fourier space more densely near the origin, so the result is the object blurred by 1/r. The ramp filter |f| exactly compensates that density. It increases high-frequency noise rather than lowering it, which is why it is multiplied by a roll-off window. It does not correct beam hardening or the focal spot." },
- { "id": "diq-014", "t": "imageproc", "lv": 1,
-   "q": "Aliasing in a digital image arises when:",
-   "o": ["the image is stored with too few grey levels", "the noise power spectrum is not flat", "the window width is narrower than the range of pixel values", "the object contains spatial frequencies above the Nyquist frequency of the sampling grid"], "a": 3,
-   "x": "Frequencies above 1/(2p) cannot be represented by samples spaced p apart and are folded to lower frequency, producing false patterns such as moiré. Too few grey levels cause banding, a narrow window clips values on display, and a coloured noise power spectrum is a property of the noise; none of these is aliasing." },
- { "id": "diq-015", "t": "imageproc", "lv": 3,
-   "q": "A pixel of 180 HU is displayed with a window width of 350 HU and a window level of 40 HU on a linear 8-bit grey scale (0 black, 255 white). What grey value does it receive?",
-   "o": ["102", "180", "230", "255"], "a": 2,
-   "x": "The window runs from 40 − 175 = −135 HU to 40 + 175 = 215 HU, so the grey value is (180 + 135)/350 × 255 = 229.5, displayed as 230. The value 102 results from measuring from the level (40 HU) instead of the lower window edge. The raw value 180 ignores the mapping. A value of 255 would require 215 HU or more, and 180 HU is inside the window, so it does not saturate." },
- { "id": "diq-016", "t": "imageproc", "lv": 2,
-   "q": "Compared with filtered backprojection at the same dose, statistical iterative reconstruction in CT generally:",
-   "o": ["lowers noise and many artefacts, but resolution depends on object contrast and the noise texture changes", "gives the same noise texture and a lower dose requirement without any need for testing", "raises spatial resolution equally for all objects while noise is unchanged", "removes the need for task-based evaluation because noise is reduced"], "a": 0,
-   "x": "Iterative methods model photon statistics and the system, so noise and some artefacts fall, but they are nonlinear: resolution depends on contrast and local noise, and the texture of the noise differs. A lower standard deviation therefore does not prove that low-contrast detectability is preserved, and task-based evaluation at the intended dose is still needed." },
- { "id": "diq-017", "t": "imageproc", "lv": 2,
-   "q": "What is the main effect of applying an edge-enhancing (unsharp mask) filter to a digital radiograph?",
-   "o": ["It raises edge contrast but also amplifies high-frequency noise and can create halos at edges", "It lowers the noise power at all spatial frequencies", "It raises the Nyquist frequency of the image", "It restores detail lost by aliasing"], "a": 0,
-   "x": "Unsharp masking adds a multiple of the difference between the original and a blurred copy, which boosts high spatial frequencies, so edges look sharper, high-frequency noise rises and overshoot can appear as a bright halo. It cannot change the Nyquist frequency, which is set by the pixel pitch, and it cannot restore information that was aliased." },
- { "id": "diq-018", "t": "imageproc", "lv": 1,
-   "q": "What is the purpose of calibrating a diagnostic display to the DICOM grayscale standard display function?",
-   "o": ["To make luminance proportional to pixel value", "To maximise the maximum luminance of the display", "So that equal changes in pixel value give equal perceived (just noticeable difference) steps across the grey scale", "To remove the effect of ambient light on the display"], "a": 2,
-   "x": "The GSDF is based on a model of human contrast sensitivity, and a calibrated display gives the same perceptual spacing of grey levels at the dark and bright ends and on different monitors. It is not a linear luminance response (which would waste steps at the bright end), it does not set the peak luminance, and ambient light still adds to the luminance of every level." },
- { "id": "diq-019", "t": "imageproc", "lv": 3,
-   "q": "A diagnostic monitor has a maximum luminance of 400 cd/m² and a minimum of 0.4 cd/m². Ambient light adds 0.8 cd/m² of reflected luminance. What is the luminance ratio in the room, to the nearest whole number?",
-   "o": ["1000", "500", "334", "250"], "a": 2,
-   "x": "The ratio with ambient light is (400 + 0.8)/(0.4 + 0.8) = 400.8/1.2 = 334, down from 1000 in the dark. A value of 500 results from dividing 400 by the ambient 0.8 alone and ignoring the black level, and 250 (400/1.6) from counting the ambient luminance twice and dropping the display's own black level. Reducing the ratio from 1000 to 334 loses many just noticeable differences in the dark end of the grey scale." },
- { "id": "diq-020", "t": "imageproc", "lv": 2,
-   "q": "Which similarity measure is the most suitable for the automatic rigid registration of a CT image of a patient to an MRI of the same patient?",
-   "o": ["Sum of squared differences of pixel values", "Mutual information", "Subtraction of the two images after windowing", "Mean pixel value in a region of interest"], "a": 1,
-   "x": "In different modalities the same tissue has unrelated grey levels (bone is bright on CT and dark on most MRI), so measures that assume the same intensities, such as the sum of squared differences or subtraction, fail. Mutual information measures statistical dependence between the intensity distributions without assuming a specific relationship, and so is the standard for multimodality registration." },
- { "id": "diq-021", "t": "imageproc", "lv": 3,
-   "q": "A parallel-beam scanner samples each projection with 512 detector samples across the field of view. About how many views over 180 degrees are needed so that the angular sampling at the edge of the field matches the radial sampling?",
-   "o": ["256", "512", "804", "1608"], "a": 2,
-   "x": "At the edge of the field the arc length between views must not exceed the sample spacing, which gives about (π/2) × N = 1.571 × 512 = 804 views over 180 degrees. Using N views (512) undersamples the edge, and 256 views fall further short. The value 1608 would double the requirement, for example by counting 360 degrees of views for parallel geometry." },
+ {
+  "id": "diq-012",
+  "t": "imageproc",
+  "lv": 1,
+  "q": "By the central slice theorem, the one-dimensional Fourier transform of a parallel projection taken at angle θ gives the values of which function, and where?",
+  "o": [
+   "The object's attenuation map, on a line through the centre at angle θ",
+   "The object's 2D Fourier transform, on a line through the origin at angle θ",
+   "The object's 2D Fourier transform, on a circle with a radius that is set by θ",
+   "The object's attenuation map, on a circle with a radius that is set by θ"
+  ],
+  "a": 1,
+  "x": "Each projection supplies one radial line of the two-dimensional Fourier transform of the object, so projections over 180° fill Fourier space and allow the object to be reconstructed. The theorem does not give the attenuation map directly: a spectrum is not a profile, and an inverse transform is still needed. The samples lie on a radial line and not on a circle; changing θ turns the line about the origin. The attenuation map on a circle contains both mistakes."
+ },
+ {
+  "id": "diq-013",
+  "t": "imageproc",
+  "lv": 1,
+  "q": "Which fault does the ramp filter correct in filtered backprojection?",
+  "o": [
+   "The hardening of the beam along the longer paths in the patient",
+   "The noise that plain backprojection adds at high spatial frequency",
+   "The blur that the finite focal spot adds to each projection",
+   "The excess weight of low frequencies in plain backprojection"
+  ],
+  "a": 3,
+  "x": "Projections sample Fourier space with a density proportional to 1/|<i>f</i>|. Plain backprojection therefore gives low frequencies too much weight, and the image is the object blurred by 1/<i>r</i>. The ramp |<i>f</i>| cancels this. It does not lower noise at high frequency: it amplifies it, which is why the ramp is combined with a roll-off window. Beam hardening needs its own correction of the projection values. Focal spot blur is part of the measured data, and the ramp filter does not model it."
+ },
+ {
+  "id": "diq-014",
+  "t": "imageproc",
+  "lv": 1,
+  "q": "What causes aliasing in a digital image?",
+  "o": [
+   "Storage of the image with too few grey levels",
+   "Noise that is correlated between neighbouring pixels",
+   "A display window narrower than the range of pixel values",
+   "Object frequencies above half the sampling frequency"
+  ],
+  "a": 3,
+  "x": "Samples a distance <i>p</i> apart can represent frequencies up to the Nyquist frequency 1/(2<i>p</i>), half the sampling frequency. Detail above it is folded back to a lower frequency and appears as a false pattern such as moiré. Too few grey levels cause banding in smooth areas. Correlated noise gives a noise power spectrum that is not flat; it changes the texture of the noise. A narrow window clips the values outside it to black or white, while the stored values stay correct."
+ },
+ {
+  "id": "diq-015",
+  "t": "imageproc",
+  "lv": 3,
+  "q": "A CT pixel of 180 HU is displayed with a window width of 350 HU and a level of 40 HU on a linear 8-bit grey scale (0 black, 255 white). Which grey value does it receive?",
+  "o": [
+   "102",
+   "180",
+   "230",
+   "131"
+  ],
+  "a": 2,
+  "x": "The lower edge of the window is 40 − 350/2 = −135 HU and the upper edge is 215 HU. The grey value is (180 + 135)/350 × 255 = 229.5, shown as 230. The value 102 is (180 − 40)/350 × 255: it measures from the level, which is the middle of the window, and not from its lower edge. The value 131 is 180/350 × 255, as if the window started at 0 HU. The value 180 takes the CT number as the grey value and ignores the window."
+ },
+ {
+  "id": "diq-016",
+  "t": "imageproc",
+  "lv": 2,
+  "q": "Low-contrast and high-contrast objects are scanned in CT. How do noise and spatial resolution behave when statistical iterative reconstruction replaces filtered backprojection at the same dose?",
+  "o": [
+   "Noise falls, and resolution depends on object contrast",
+   "Noise falls, and resolution does not depend on contrast",
+   "Noise is unchanged, and resolution depends on object contrast",
+   "Noise is unchanged, and resolution does not depend on contrast"
+  ],
+  "a": 0,
+  "x": "Statistical iterative reconstruction models the photon statistics and adds a prior that favours smooth images, so noise falls at the same dose. The method is nonlinear: a strong edge is kept, while a faint one is smoothed as if it were noise, so resolution depends on object contrast. Resolution that does not depend on contrast belongs to a linear method such as filtered backprojection. Unchanged noise would remove the reason for using the method. Because one MTF no longer describes the system, low-contrast detectability has to be tested by itself."
+ },
+ {
+  "id": "diq-017",
+  "t": "imageproc",
+  "lv": 2,
+  "q": "Unsharp masking adds to an image a multiple of the difference between the original and a blurred copy. How does it change edge contrast and high-frequency noise in a digital radiograph?",
+  "o": [
+   "Edge contrast rises and noise rises",
+   "Edge contrast rises and noise falls",
+   "Edge contrast falls and noise rises",
+   "Edge contrast falls and noise falls"
+  ],
+  "a": 0,
+  "x": "The difference between the original and its blurred copy holds the high spatial frequencies. Adding it back raises edges and high-frequency noise together, and overshoot can leave a halo along an edge. A gain in edge contrast with less noise is not possible with this linear filter, which treats signal and noise of the same frequency alike. A fall in both describes smoothing, for example with a uniform 3 × 3 kernel. A fall in edge contrast with more noise would need a filter that suppresses edges and passes noise, the reverse of what is wanted."
+ },
+ {
+  "id": "diq-018",
+  "t": "imageproc",
+  "lv": 1,
+  "q": "A display is calibrated to the DICOM grayscale standard display function (GSDF). What do equal steps in pixel value then produce?",
+  "o": [
+   "Steps equal in luminance (cd/m²)",
+   "Steps equal in luminance ratio",
+   "Steps equally visible to the observer",
+   "Steps that follow a power law of gamma 2.2"
+  ],
+  "a": 2,
+  "x": "The GSDF gives luminance as a function of an index of just noticeable differences, from a model of human contrast sensitivity. Equal steps in pixel value then cover equal numbers of just noticeable differences in dark and bright areas. Steps equal in luminance would be hard to see in bright areas and too coarse in dark ones. Steps equal in luminance ratio assume that the eye has the same relative sensitivity at all levels, which fails at low luminance. A power law of gamma 2.2 is close to that of ordinary computer and television displays, not the DICOM standard."
+ },
+ {
+  "id": "diq-019",
+  "t": "imageproc",
+  "lv": 3,
+  "q": "A monitor in a dark room emits at most 400 cd/m² and at least 0.40 cd/m². The room is then lit to 200 lx at the screen, whose diffuse reflection coefficient is 0.0040 cd m⁻² lx⁻¹. What is the luminance ratio in the lit room?",
+  "o": [
+   "1000",
+   "500",
+   "334",
+   "611"
+  ],
+  "a": 2,
+  "x": "The reflected luminance is 0.0040 × 200 = 0.80 cd/m², and it adds to both ends of the scale: (400 + 0.80)/(0.40 + 0.80) = 400.8/1.20 = 334. The ratio 1000 is 400/0.40, the value in the dark. The ratio 500 is 400/0.80: it takes the reflected light as the black level and forgets the 0.40 cd/m² that the monitor emits. The ratio 611 divides the reflected luminance by π as for a reflectance without a unit; a coefficient in cd m⁻² lx⁻¹ already includes this factor."
+ },
+ {
+  "id": "diq-020",
+  "t": "imageproc",
+  "lv": 2,
+  "q": "A CT image is to be registered to an MRI of the same patient by an automatic rigid method. Which similarity measure suits this pair best?",
+  "o": [
+   "Sum of squared grey-level differences",
+   "Mutual information of the grey levels",
+   "Linear correlation of the grey levels",
+   "Mean absolute grey-level difference"
+  ],
+  "a": 1,
+  "x": "Tissues have unrelated grey levels in CT and MRI: compact bone is bright in CT and dark in most MRI. Mutual information measures how well one grey level predicts the other without assuming a form for the relation, so it suits different modalities. The sum of squared differences and the mean absolute difference are smallest when matched points have the same value, which holds for CT to CT. Linear correlation allows a change of scale and offset, but still needs one straight-line relation for all tissues."
+ },
+ {
+  "id": "diq-021",
+  "t": "imageproc",
+  "lv": 3,
+  "q": "A parallel-beam scanner has a field of view 400 mm in diameter, and the samples in each projection are 0.50 mm apart. How many views over 180° give the same spacing at the edge of the field?",
+  "o": [
+   "About 510",
+   "About 630",
+   "About 1260",
+   "About 800"
+  ],
+  "a": 2,
+  "x": "Over 180° the edge of the field, 200 mm from the centre, moves through an arc of π × 200 = 628 mm. Steps of 0.50 mm need 628/0.50 = 1257 views, or π<i>N</i>/2 for <i>N</i> = 800 samples. About 800 is the number of samples in one projection; using it as the number of views leaves gaps of 0.79 mm at the edge. About 630 takes the arc as π × 100 mm, with half of the radius, or as its length in mm without dividing by the spacing. About 510 is 2<i>N</i>/π, with the factor π/2 turned over."
+ },
  { "id": "diq-w03", "t": "imageproc", "kind": "sa", "marks": 6,
    "q": "Compare filtered backprojection with iterative reconstruction in CT, and state the issues that arise with deep-learning reconstruction.",
    "points": ["FBP applies a ramp filter and a roll-off window to each projection and backprojects; it is fast and linear, and for a given kernel its resolution does not depend on object contrast or dose, so one MTF describes it.", "FBP assumes complete, low-noise line integrals, so it is sensitive to photon starvation, truncation, few views and beam hardening, giving streaks and noise.", "Iterative reconstruction uses a forward model, statistical weighting of the data and a regularising prior, updating the image repeatedly until convergence or a stopping rule.", "It lowers noise and some artefacts at the same dose, and can include attenuation, scatter and resolution models (as in OSEM for PET and SPECT).", "It is nonlinear: resolution depends on object contrast and local noise and the noise texture changes, so a single MTF and the standard deviation overstate low-contrast performance; it needs task-based evaluation.", "Deep-learning reconstruction can reduce noise greatly but may smooth or invent features and fail on cases unlike its training data, so it needs site-specific validation and change control."],
@@ -131,42 +341,132 @@
    "num": [{"label": "(a)", "v": "0.78", "unit": "mm"}, {"label": "(a)", "v": "0.64", "unit": "lp/mm"}, {"label": "(b)", "v": "804", "unit": "views"}, {"label": "(c)", "v": "0.08", "unit": "lp/mm"}, {"label": "(d)", "v": "142", "unit": ""}],
    "x": "Common mistakes: using the field of view divided by 511 or by 256, confusing the sampling frequency with the Nyquist frequency, and forgetting that the aliased frequency is folded about the Nyquist frequency (it appears at f<sub>s</sub> − f, not at f − f<sub>N</sub>)." },
 
- { "id": "diq-022", "t": "imageoptim", "lv": 1,
-   "q": "Which statement best describes optimisation of protection in diagnostic imaging?",
-   "o": ["Using the lowest dose that the equipment can deliver", "Using the highest image quality the equipment can produce", "Keeping every examination below the diagnostic reference level", "Keeping the dose as low as reasonably achievable while the image quality remains adequate for the clinical task"], "a": 3,
-   "x": "Optimisation balances dose against the image quality that the clinical question needs; neither the lowest dose nor the best image is the aim. Staying below a diagnostic reference level is not the definition, since a DRL is an investigation level for typical practice and a dose below it can still be higher than needed." },
- { "id": "diq-023", "t": "imageoptim", "lv": 1,
-   "q": "A diagnostic reference level for a radiography examination is best described as:",
-   "o": ["a dose limit that must never be exceeded for any patient", "a level at which a facility's practice is reviewed if its typical dose is consistently above it", "the optimal dose for every patient", "the dose that gives the best image quality"], "a": 1,
-   "x": "A DRL is an investigation level, commonly set from a survey of typical doses, that prompts a review of technique if typical practice exceeds it. It is not a limit for individual patients, who can need a higher dose for a large body size, and it is neither an optimum nor a target." },
- { "id": "diq-024", "t": "imageoptim", "lv": 1,
-   "q": "In a nuclear medicine study, which quantity is the main determinant of image noise for a given system and patient?",
-   "o": ["The matrix size of the display", "The number of counts collected", "The window and level settings", "The colour scale used"], "a": 1,
-   "x": "Counts follow Poisson statistics, so relative noise is 1/√(counts); the counts depend on administered activity, acquisition time and system sensitivity. Display matrix, windowing and the colour scale change the appearance of the same data, not the noise in them." },
- { "id": "diq-025", "t": "imageoptim", "lv": 2,
-   "q": "For an adult abdominal radiograph with AEC and a fixed detector exposure target, raising the tube voltage while keeping everything else the same will generally:",
-   "o": ["lower the entrance dose and the subject contrast", "raise both the entrance dose and the subject contrast", "lower the entrance dose but raise the subject contrast", "leave both unchanged because the AEC compensates"], "a": 0,
-   "x": "A more penetrating beam needs less entrance exposure to give the same detector signal, so the AEC terminates sooner and the patient dose falls. The harder beam also reduces the differences in attenuation, so subject contrast falls. The AEC compensates for the signal at the detector, not for the entrance dose or the contrast." },
- { "id": "diq-026", "t": "imageoptim", "lv": 2,
-   "q": "Why are paediatric diagnostic reference levels given by weight or age band rather than as a single value?",
-   "o": ["Because children are always given a fixed fraction of the adult exposure", "Because the exposure needed for a given detector signal depends strongly on patient size, which varies several-fold in children", "Because DRLs apply only to adults", "Because children's detectors have a lower DQE"], "a": 1,
-   "x": "Attenuation is exponential, so the entrance exposure for a given detector signal changes several-fold between a neonate and a teenager. A single value would be far too high for small children and too low for large ones, so DRLs and protocols are indexed by thickness, weight or age. There is no fixed fraction rule, DRLs do apply to children, and detectors are not different for children." },
- { "id": "diq-027", "t": "imageoptim", "lv": 3,
-   "q": "In a CT scan of a uniform phantom the noise is 12 HU. With kV, kernel and slice thickness fixed, by what factor must the mAs be increased to reduce the noise to 9 HU?",
-   "o": ["1.33", "0.56", "1.78", "2.67"], "a": 2,
-   "x": "Noise is proportional to 1/√mAs, so mAs is proportional to 1/σ² and the factor is (12/9)² = 1.78. The value 1.33 is the ratio of the noise values, which would hold if noise fell linearly with mAs. The value 0.56 is the inverse of the correct factor, and 2.67 follows from doubling the ratio of noise values." },
- { "id": "diq-028", "t": "imageoptim", "lv": 3,
-   "q": "A scan at 370 MBq for 10 minutes gives acceptable noise. Assuming counts are proportional to activity times time, and decay, motion and dead time are negligible, what acquisition time gives the same counts at 185 MBq?",
-   "o": ["5 minutes", "10 minutes", "20 minutes", "40 minutes"], "a": 2,
-   "x": "Counts are proportional to activity times time, so halving the activity needs twice the time: 20 minutes. Keeping 10 minutes would give half the counts and 41% more relative noise. A time of 40 minutes would give twice the counts of the reference scan. In practice patient motion and tolerance often limit how far time can be extended." },
- { "id": "diq-029", "t": "imageoptim", "lv": 2,
-   "q": "A site proposes to cut CT dose by 30% by raising the iterative reconstruction strength, because the measured noise in a uniform phantom is unchanged. What is the best next step?",
-   "o": ["Adopt it, because equal noise means equal image quality", "Check only that the displayed CTDIvol has fallen", "Increase the kernel sharpness to compensate", "Assess low-contrast detectability with a task-based phantom study or model observer, then review clinical images"], "a": 3,
-   "x": "Iterative reconstruction is nonlinear, so the standard deviation in a uniform region can stay the same while the resolution and detectability of low-contrast objects fall. A task-based evaluation at the new dose, followed by clinical review, is the appropriate validation. Checking the CTDIvol shows the dose change but not the image quality, and a sharper kernel would raise noise." },
- { "id": "diq-030", "t": "imageoptim", "lv": 3,
-   "q": "Technique A gives a CNR of 2.0 at an entrance air kerma of 100 µGy; technique B gives a CNR of 1.8 at 70 µGy. Using CNR² per unit dose as the figure of merit, which statement is correct?",
-   "o": ["A is better because its CNR is higher", "They are equal because both are quantum limited", "B is better, with a figure of merit about 50% higher", "B is better, with a figure of merit about 16% higher"], "a": 3,
-   "x": "The figure of merit is 4.0/100 = 0.040 per µGy for A and 3.24/70 = 0.046 per µGy for B, a ratio of 1.16, so B is about 16% better. B reaches CNR 2.0 at 86 µGy. A higher CNR alone does not win, because dose differs; a quantum-limited system still has a figure of merit that depends on the technique." },
+ {
+  "id": "diq-022",
+  "t": "imageoptim",
+  "lv": 1,
+  "q": "What is the aim when the protection of the patient in an imaging examination is optimised?",
+  "o": [
+   "The best possible image at the lowest possible dose",
+   "The best possible image at the diagnostic reference level",
+   "A dose below the reference level at unchanged image quality",
+   "The lowest dose that gives an image adequate for the task"
+  ],
+  "a": 3,
+  "x": "Optimisation keeps the dose as low as reasonably achievable for the image quality that the clinical question needs. The best possible image and the lowest possible dose cannot be had together: noise falls as dose rises, so one is traded for the other. The best possible image at the diagnostic reference level (DRL) may cost more dose than the task needs. A dose below the DRL is not proof of optimisation: the DRL is for review of practice, many examinations can be done well with less, and the present image quality may itself be higher than the task needs."
+ },
+ {
+  "id": "diq-023",
+  "t": "imageoptim",
+  "lv": 1,
+  "q": "What is a diagnostic reference level (DRL) for a radiographic examination?",
+  "o": [
+   "A limit that the dose to an individual patient must not pass",
+   "A value that prompts a review when typical doses exceed it",
+   "A target that the dose to each patient should match",
+   "A threshold above which tissue reactions are to be expected"
+  ],
+  "a": 1,
+  "x": "A diagnostic reference level is an investigation level, taken from a survey of practice. A facility compares its typical dose (the median for a group of patients) with it, and reviews its technique if the level is consistently exceeded. It is not a limit for one patient: patients have no dose limit, and a large patient may need more. It is not a target either, because good practice may need less. It has no link with tissue reactions, whose thresholds lie far above the doses of a radiographic examination."
+ },
+ {
+  "id": "diq-024",
+  "t": "imageoptim",
+  "lv": 1,
+  "q": "Which quantity sets the relative statistical noise in a planar nuclear medicine image acquired with a given pixel size?",
+  "o": [
+   "The peak count rate",
+   "The number of counts",
+   "The photon energy",
+   "The display window width"
+  ],
+  "a": 1,
+  "x": "Counts follow Poisson statistics, so the relative noise is 1/√(number of counts). The number depends on the administered activity, the acquisition time and the sensitivity of the system. The peak count rate does not set the noise by itself: a low rate for a long time gives the same counts as a high rate for a short time. The photon energy affects sensitivity and scatter, but at equal counts the statistical noise is the same. The window width changes how visible the noise is on the display, not the noise in the data."
+ },
+ {
+  "id": "diq-025",
+  "t": "imageoptim",
+  "lv": 2,
+  "q": "An adult abdominal radiograph is taken with automatic exposure control (AEC) that holds the detector signal constant. The tube voltage is raised and nothing else is changed. What happens to the entrance dose and the subject contrast?",
+  "o": [
+   "Entrance dose falls and subject contrast falls",
+   "Entrance dose rises and subject contrast rises",
+   "Entrance dose falls and subject contrast rises",
+   "Entrance dose rises and subject contrast falls"
+  ],
+  "a": 0,
+  "x": "At higher tube voltage more of the beam passes through the patient. The AEC therefore reaches its detector signal with less entrance dose. The attenuation coefficients of the tissues also lie closer together at higher photon energy, so subject contrast falls. A rise in entrance dose would be right for a fixed mAs, but here the AEC ends the exposure earlier. A rise in subject contrast belongs to a lower tube voltage, where photoelectric absorption has a larger share."
+ },
+ {
+  "id": "diq-026",
+  "t": "imageoptim",
+  "lv": 2,
+  "q": "Why are diagnostic reference levels for children given for bands of weight or age and not as one value?",
+  "o": [
+   "The level is set from the radiation risk per unit dose in each band",
+   "The exposure needed for a given signal varies several-fold with size",
+   "The legal dose limit for the patient is raised as the child grows",
+   "The detector signal needed for a diagnosis is higher in a larger child"
+  ],
+  "a": 1,
+  "x": "Attenuation is exponential in thickness. With μ = 0.2 cm⁻¹ (typical), 20 cm of tissue needs exp(0.2 × 10) = 7.4 times the entrance exposure of 10 cm for the same detector signal. One value would be far too high for a small child or too low for a large one. ICRP Publication 135 prefers weight bands for body examinations. The levels come from surveys of doses in practice, not from a risk per unit dose. Patients have no legal dose limit. A larger child does not need a higher detector signal; more entrance exposure is needed to reach the same one."
+ },
+ {
+  "id": "diq-027",
+  "t": "imageoptim",
+  "lv": 3,
+  "q": "A CT protocol gives a noise of 12 HU at 100 mAs with 5.0 mm slices. A new protocol needs 9.0 HU with 2.5 mm slices; tube voltage, pitch and kernel stay the same. Which mAs does it need (filtered backprojection, quantum noise)?",
+  "o": [
+   "178 mAs",
+   "133 mAs",
+   "356 mAs",
+   "267 mAs"
+  ],
+  "a": 2,
+  "x": "Noise is proportional to 1/√(mAs × slice thickness), so the mAs is proportional to 1/(σ² × thickness). The new value is 100 × (12/9)² × (5.0/2.5) = 100 × 1.78 × 2 = 356 mAs. The value 178 mAs leaves out the thinner slice, which collects half of the photons. The value 267 mAs includes it but uses the noise ratio 12/9 = 1.33 without the square. The value 133 mAs contains both mistakes."
+ },
+ {
+  "id": "diq-028",
+  "t": "imageoptim",
+  "lv": 3,
+  "q": "A PET scan with 370 MBq for 10 min has acceptable noise. The effective dose must be cut to 5.0 mSv; the dose coefficient is 0.020 mSv/MBq. Which scan time gives the same number of counts (ignore decay, dead time and randoms)?",
+  "o": [
+   "6.8 min",
+   "12 min",
+   "15 min",
+   "22 min"
+  ],
+  "a": 2,
+  "x": "The new activity is 5.0/0.020 = 250 MBq. Counts are proportional to activity × time, so the time is 10 × 370/250 = 14.8 min, or 15 min. The value 6.8 min is 10 × 250/370: the ratio is turned over, and less activity would be scanned for less time. The value 12 min is 10 × √(370/250): the square root belongs to the relation between counts and noise, not to that between activity and counts. The value 22 min is 10 × (370/250)², which squares a proportional relation."
+ },
+ {
+  "id": "diq-029",
+  "t": "imageoptim",
+  "lv": 2,
+  "q": "A site wants to cut the dose of its liver CT by 30% and raise the strength of iterative reconstruction, so that the noise in a uniform phantom stays the same. Which test shows best whether the new protocol is acceptable?",
+  "o": [
+   "Noise in uniform phantoms of several diameters",
+   "MTF measured with a high-contrast wire in a phantom",
+   "Displayed CTDI<sub>vol</sub> compared with the reference level",
+   "Detection of faint objects by readers or software"
+  ],
+  "a": 3,
+  "x": "Liver lesions have low contrast, and iterative reconstruction is nonlinear: it can hold the noise constant while faint objects are smoothed away. The test must therefore use the task itself, detection of faint objects at the new dose by readers or a model observer, followed by a review of clinical images. Noise in uniform phantoms, of one size or several, does not show this loss. An MTF from a high-contrast wire overstates the resolution for faint objects. The CTDI<sub>vol</sub> confirms the dose reduction but says nothing about the image."
+ },
+ {
+  "id": "diq-030",
+  "t": "imageoptim",
+  "lv": 3,
+  "q": "Technique A gives a CNR of 2.0 at an entrance air kerma of 100 µGy; technique B gives a CNR of 1.8 at 70 µGy. The figure of merit is CNR² per unit air kerma. What is the figure of merit of B divided by that of A?",
+  "o": [
+   "0.81",
+   "1.65",
+   "1.29",
+   "1.16"
+  ],
+  "a": 3,
+  "x": "The figure of merit is 2.0²/100 = 0.040 per µGy for A and 1.8²/70 = 0.0463 per µGy for B, so the ratio is 1.16: B gives 16% more for its dose, although its CNR is lower. B would reach a CNR of 2.0 at 70 × (2.0/1.8)² = 86 µGy. The value 0.81 is (1.8/2.0)², which leaves out the air kerma. The value 1.29 is the ratio of CNR per unit air kerma, without the square. The value 1.65 squares the air kerma as well as the CNR."
+ },
  { "id": "diq-w05", "t": "imageoptim", "kind": "sa", "marks": 7,
    "q": "Describe how you would optimise a routine adult radiographic or CT protocol, from the starting point to implementation and audit.",
    "points": ["Define the clinical task and the image quality it needs with the radiologist, and review the justification and indication.", "Measure the baseline dose indicators (entrance air kerma, kerma-area product, CTDIvol and DLP) and compare with the diagnostic reference level.", "Measure baseline image quality by physical metrics (noise, CNR, resolution) and by clinical scoring or reader assessment.", "Change one parameter at a time (for example kV, filtration, mAs, kernel, iterative strength) on a phantom first, using a figure of merit such as CNR² per dose.", "Evaluate the candidate against the task, using task-based phantom measurements or model observers and then clinical images read by radiologists.", "Implement the new protocol with a safety margin, document it, train staff and manage the change under version control.", "Audit afterwards: repeat the dose survey, review reject rates and exposure indices for dose creep, and revisit periodically."],

@@ -2,142 +2,142 @@
  {
   "id": "hin-001",
   "t": "hpcounting",
-  "lv": 1,
-  "q": "A scaler records 2,500 counts from a long-lived source in a single measurement. What is the relative standard uncertainty due to counting statistics alone?",
+  "lv": 2,
+  "q": "A scaler records 2,500 counts from a long-lived source in a single 10 min measurement. Background is negligible. What is the relative standard uncertainty of the count rate from counting statistics alone?",
   "o": [
    "4.0%",
+   "6.3%",
    "2.0%",
-   "0.04%",
    "50%"
   ],
-  "a": 1,
-  "x": "For Poisson counting the standard deviation is the square root of the count: √2,500 = 50 counts, so the relative uncertainty is 50/2,500 = 2.0%. A value of 4.0% is the half-width of the approximately 95% interval (two standard deviations), not the standard uncertainty. 0.04% comes from dividing 1 by the count instead of by its square root, and 50 is the absolute standard deviation in counts, not a percentage."
+  "a": 2,
+  "x": "For Poisson counting the standard deviation is the square root of the count: √2,500 = 50 counts, so the relative uncertainty is 50/2,500 = 2.0%. The counting time is taken as exact, so the rate has the same relative uncertainty. 4.0% is two standard deviations, the half-width of an interval of about 95%. 6.3% takes the square root of the rate (250 counts per minute) in place of the count. 50% reads the standard deviation of 50 counts as a percentage."
  },
  {
   "id": "hin-002",
   "t": "hpcounting",
   "lv": 1,
-  "q": "Which statement describes a Poisson distribution of counts with mean μ?",
+  "q": "Repeated counts of a stable source follow a Poisson distribution with mean μ. What is the standard deviation σ of the counts?",
   "o": [
-   "The standard deviation equals the mean",
-   "The variance equals the square of the mean",
-   "The standard deviation does not depend on the mean",
-   "The variance equals the mean"
+   "σ = μ",
+   "σ = √μ",
+   "σ = 1/√μ",
+   "σ = 1/μ"
   ],
-  "a": 3,
-  "x": "The defining property is that the variance equals the mean, so the standard deviation is √μ. It is not equal to the mean (that would give 100% uncertainty at every count), the variance is not the mean squared, and the standard deviation clearly grows, though only as the square root, as the mean rises."
+  "a": 1,
+  "x": "The variance of a Poisson distribution equals its mean, σ² = μ, so σ = √μ: a mean of 10,000 counts has σ = 100 counts. σ = μ takes the variance for the standard deviation. 1/√μ is the relative standard deviation σ/μ, here 1%, not the standard deviation in counts. 1/μ is the square of that relative value."
  },
  {
   "id": "hin-003",
   "t": "hpcounting",
   "lv": 1,
-  "q": "In detection-limit theory, a Type I error occurs when an analyst",
+  "q": "In the theory of detection limits, what has an analyst done who makes a Type I error?",
   "o": [
-   "declares activity present when the sample is a true blank",
-   "fails to detect activity that is really present",
-   "uses the wrong counting efficiency",
-   "counts the sample for too short a time"
+   "Reported no activity in a sample that contains some",
+   "Reported too much activity in a sample that contains some",
+   "Reported no activity in a sample that contains none",
+   "Reported activity in a sample that contains none"
   ],
-  "a": 0,
-  "x": "A Type I error is a false positive: the critical level is exceeded by chance when no activity is present, with probability α (usually 5%). Failing to detect real activity is a Type II error (false negative, probability β). A wrong efficiency or short counting time can degrade the result but are not what the two error types name."
+  "a": 3,
+  "x": "A Type I error is a false positive: a blank exceeds the critical level by chance and is declared to contain activity. Its probability is α, often set at 5%. Reporting no activity in a sample that contains some is a false negative, the Type II error with probability β. Reporting too much activity in an active sample is a bias or a random deviation of the result, not a wrong decision about its presence. Reporting no activity in a sample that contains none is the correct decision."
  },
  {
   "id": "hin-004",
   "t": "hpcounting",
   "lv": 2,
-  "q": "A sample gives 900 counts in 10 min and the background gives 100 counts in 10 min. What is the net count rate and its standard uncertainty?",
+  "q": "A sample gives 900 counts in 10 min, and the background gives 400 counts in 10 min. What is the standard uncertainty of the net count rate, in counts per minute (cpm)?",
   "o": [
-   "80 ± 2.0 cpm",
-   "80 ± 2.8 cpm",
-   "80 ± 3.2 cpm",
-   "80 ± 4.0 cpm"
+   "3.6 cpm",
+   "1.0 cpm",
+   "2.2 cpm",
+   "3.0 cpm"
   ],
-  "a": 2,
-  "x": "Net rate = (900 − 100)/10 = 80 cpm. The variances of the two counts add: σ = √(900 + 100)/10 = 3.16 cpm, so 80 ± 3.2 cpm. 2.0 comes from subtracting the standard deviations (30 − 10)/10, and 4.0 from adding them (30 + 10)/10. 2.8 uses √(net counts) = √800/10, which wrongly treats the net as a Poisson count; the background is subtracted, but its fluctuation still adds."
+  "a": 0,
+  "x": "The net rate is (900 − 400)/10 = 50 cpm. The two counts are independent, so their variances add: σ = √(900 + 400)/10 = 36.1/10 = 3.6 cpm. Subtracting the standard deviations, (30 − 20)/10, gives 1.0 cpm. Treating the net of 500 counts as a Poisson count, √500/10, gives 2.2 cpm. Using the gross count alone, √900/10, gives 3.0 cpm and leaves out the scatter of the background."
  },
  {
   "id": "hin-005",
   "t": "hpcounting",
   "lv": 2,
-  "q": "Source A gives 100 counts in 1 min. Source B gives 1,000 counts in 10 min. Which statement is correct?",
+  "q": "Source A gives 100 counts in 1 min. Source B gives 1,000 counts in 10 min. Background is negligible. How does B compare with A in count rate and in relative standard uncertainty?",
   "o": [
-   "Both have the same count rate, but B has the smaller relative uncertainty",
-   "B has a ten times higher count rate and the smaller relative uncertainty",
-   "Both have the same relative uncertainty because the rate is the same",
-   "A has the smaller relative uncertainty because it was counted for less time"
+   "Same rate, uncertainty lower by a factor of 10",
+   "10 times the rate, uncertainty lower by a factor of 3.2",
+   "Same rate, uncertainty lower by a factor of 3.2",
+   "10 times the rate, uncertainty lower by a factor of 10"
   ],
-  "a": 0,
-  "x": "Both rates are 100 cpm. Relative uncertainty is 1/√N: 10% for 100 counts and 3.2% for 1,000 counts, so B is the more precise measurement of the same rate. The rate depends on counts per unit time, not on the number of counts, and a longer count reduces the relative uncertainty of a rate."
+  "a": 2,
+  "x": "Both rates are 100 counts per minute. The relative uncertainty is 1/√N: 10% for 100 counts and 3.2% for 1,000 counts, so it is lower for B by √10 = 3.2. A factor of 10 in the uncertainty leaves out the square root: ten times the counts do not give ten times the precision. Ten times the rate confuses the number of counts with the counts per unit time, because B was also counted ten times longer."
  },
  {
   "id": "hin-006",
   "t": "hpcounting",
   "lv": 2,
-  "q": "After counting a sample, a technician compares the net count with the critical level L_C. What is the purpose of this comparison?",
+  "q": "After a measurement, the net count of a sample is compared with the critical level L<sub>C</sub>, set for a false-positive rate of 5%. Which question does this comparison answer?",
   "o": [
-   "To state the smallest activity the method can reliably detect",
-   "To give the 95% upper confidence limit of the activity",
-   "To subtract the background from the gross count",
-   "To decide, at a chosen false-positive rate, whether activity is present"
+   "Is the counting method sensitive enough?",
+   "Is there any activity to report?",
+   "Is the activity above the legal limit?",
+   "Has the background of the counter drifted?"
   ],
-  "a": 3,
-  "x": "The critical (decision) level is applied after the measurement to decide whether a result is distinguishable from a blank, with a set false-positive probability. The smallest activity the procedure can reliably detect is described by the detection limit L_D, which is stated beforehand. L_C is not a confidence limit and does not itself subtract the background."
+  "a": 1,
+  "x": "The critical level, or decision level, is applied after the measurement. A net count above L<sub>C</sub> is declared \"detected\", and a blank does this by chance in 5% of cases. Whether the method is sensitive enough is judged beforehand from the detection limit L<sub>D</sub> or the minimum detectable activity. A legal limit is set by regulations; L<sub>C</sub> comes only from the scatter of a blank. Drift of the background is found with repeated background counts and a control chart."
  },
  {
   "id": "hin-007",
   "t": "hpcounting",
   "lv": 2,
-  "q": "Ten repeated 1-min counts of a check source give χ² = 2.1 with 9 degrees of freedom. The 5th percentile of χ² for 9 degrees of freedom is 3.3. The most likely interpretation is that the",
+  "q": "Ten repeated 1 min counts of a check source give χ² = 2.1 with 9 degrees of freedom. The 5th and 95th percentiles of χ² are 3.3 and 16.9. What does this result say about the counter?",
   "o": [
-   "counter is performing better than pure counting statistics allow, so no action is needed",
-   "scatter is smaller than Poisson statistics predict, which suggests a fault such as a saturating scaler or non-independent counts",
-   "scatter is larger than expected, so the high voltage is drifting",
-   "result is consistent with Poisson statistics"
+   "Too little scatter: accept it, because the counter is very stable",
+   "Too much scatter: look for a fault, such as drifting high voltage",
+   "Normal scatter: accept it, because χ² is below the 95th percentile",
+   "Too little scatter: look for a fault, such as a saturating scaler"
   ],
-  "a": 1,
-  "x": "A χ² below the lower acceptance point means the readings scatter less than counting statistics must produce. Pure random decay cannot be that steady, so look for a fault: a scaler saturating or rounding, edited data, or counts that are not independent. High χ² indicates excess scatter (drift); 2.1 is below, not above, the acceptance band."
+  "a": 3,
+  "x": "χ² is close to 9 when the scatter is that of Poisson statistics. A value of 2.1 is below the 5th percentile: the readings scatter less than random decay should make them. A stable counter cannot remove the randomness of decay, so good stability is no reason to accept the result. Look for a saturating scaler, rounded or edited data, or counts that are not independent. Too much scatter would give χ² above 16.9. Being below the 95th percentile is not enough, because the acceptance band also has a lower end."
  },
  {
   "id": "hin-008",
   "t": "hpcounting",
   "lv": 3,
-  "q": "A sample and a background are each counted for the same time. The background count is B = 100. For α = β = 0.05, what is the critical level L_C (in counts above background)?",
+  "q": "A sample and a blank are counted for equal times. The background count is B = 100. What is the critical level L<sub>C</sub> of the net count for a false-positive rate of 5% (one-sided, factor 1.645)?",
   "o": [
-   "16.5 counts",
-   "14.1 counts",
    "23.3 counts",
-   "32.9 counts"
+   "16.5 counts",
+   "32.9 counts",
+   "49.2 counts"
   ],
-  "a": 2,
-  "x": "For an equal-time blank the standard deviation of a net count is σ0 = √(2B) = √200 = 14.1 counts, so L_C = 1.645 × 14.1 = 23.3 counts. 16.5 uses σ0 = √B and ignores that the background is also subtracted with its own fluctuation. 14.1 is σ0 itself, and 32.9 is 3.29√B, a part of the detection limit formula rather than the critical level."
+  "a": 0,
+  "x": "For equal times the net count of a blank has σ<sub>0</sub> = √(2B) = √200 = 14.1 counts, so L<sub>C</sub> = 1.645 × 14.1 = 23.3 counts. 16.5 counts uses σ<sub>0</sub> = √B = 10 and leaves out the scatter of the background that is subtracted. 32.9 counts adds the two standard deviations, 1.645 × (10 + 10), where the variances should be added. 49.2 counts is the detection limit L<sub>D</sub> = 2.71 + 3.29 × 14.1, which describes what the method can reliably detect."
  },
  {
   "id": "hin-009",
   "t": "hpcounting",
-  "lv": 3,
-  "q": "A Geiger–Müller counter with a non-paralysable dead time of 100 µs reads 3,000 cps. What is the true count rate?",
+  "lv": 2,
+  "q": "A Geiger–Müller counter with a non-paralysable dead time of 100 µs reads 3,000 counts per second (cps). What is the true count rate?",
   "o": [
-   "3,300 cps",
-   "3,900 cps",
-   "6,000 cps",
-   "4,286 cps"
+   "2,100 cps",
+   "2,310 cps",
+   "4,290 cps",
+   "3,900 cps"
   ],
-  "a": 3,
-  "x": "n = m/(1 − mτ) = 3,000/(1 − 3,000 × 100 × 10⁻⁶) = 3,000/0.70 = 4,286 cps. The first-order approximation m(1 + mτ) gives 3,900 cps, which is poor here because 30% of the pulses are lost. 3,300 adds only 10%, and 6,000 would require a 50% loss."
+  "a": 2,
+  "x": "The true rate is n = m/(1 − mτ). Here mτ = 3,000 × 100 × 10<sup>−6</sup> = 0.30, so n = 3,000/0.70 = 4,290 cps. Multiplying by 0.70 gives 2,100 cps, and dividing by 1.30 gives 2,310 cps: both apply the correction the wrong way, although the true rate must be above the reading. The first-order form m(1 + mτ) gives 3,900 cps, which is too low when 30% of the events are lost."
  },
  {
   "id": "hin-010",
   "t": "hpcounting",
   "lv": 3,
-  "q": "A check source has a baseline mean of 10,000 counts per measurement, with Poisson scatter only. Today's reading is 9,690 counts. What should be done?",
+  "q": "A long-lived check source has a baseline mean of 10,000 counts per measurement, with Poisson scatter only. The control chart has a warning limit at 2σ and an action limit at 3σ. Today's reading is 9,690 counts. What should be done?",
   "o": [
-   "Accept it: it is within 5% of the mean",
-   "Treat it as outside the 3σ action limit (9,700) and investigate before using the instrument",
-   "Treat it as only a warning (between 2σ and 3σ) and continue",
-   "Accept it, since the count is above 9,000"
+   "Carry on with a note: the reading is 2σ to 3σ low",
+   "Stop and investigate: the reading is more than 3σ low",
+   "Replace the source: it has decayed by 3.1%",
+   "Carry on as normal: the reading is less than 5% low"
   ],
   "a": 1,
-  "x": "With Poisson scatter σ = √10,000 = 100 counts. The 3σ action limit is 9,700, and 9,690 is 3.1σ below the mean, so the reading is beyond the action limit and needs investigation (repeat, check position, battery and high voltage). A fixed percentage band like 5% is not the statistical criterion: it is 5σ here, which is far too wide to be useful. A reading between 2σ and 3σ would be a warning only."
+  "x": "With Poisson scatter σ = √10,000 = 100 counts, so the warning limit is 9,800 and the action limit is 9,700. The reading is 310 counts, or 3.1σ, below the mean. It is beyond the action limit: repeat the count and check position, battery and high voltage before the instrument is used. A reading 2σ to 3σ low would lie between 9,700 and 9,800. A long-lived source does not lose 3.1% between checks, so decay does not explain the fall. The reading is indeed less than 5% low, but 5% is 5σ here, far too wide to be the criterion of this chart."
  },
  {
   "id": "hin-w01",
@@ -244,141 +244,141 @@
   "id": "hin-011",
   "t": "hpdetectors",
   "lv": 1,
-  "q": "Which gas-filled detector produces a pulse of the same size for every ionising event, irrespective of the type and energy of the radiation?",
+  "q": "In which operating region of a gas-filled detector do all ionising events give pulses of the same size, whatever the type and energy of the radiation?",
   "o": [
-   "Ionisation chamber",
-   "Proportional counter",
-   "Geiger–Müller tube",
-   "Gas-flow proportional counter at a low voltage"
+   "Recombination region",
+   "Ionisation region",
+   "Proportional region",
+   "Geiger–Müller region"
   ],
-  "a": 2,
-  "x": "In the Geiger–Müller region each primary ionisation triggers a complete avalanche discharge, so all pulses are the same size and carry no energy or type information. In an ionisation chamber and a proportional counter the signal is proportional to the energy deposited, which is why they can discriminate energy or radiation type."
+  "a": 3,
+  "x": "In the Geiger–Müller region each event starts a discharge that spreads along the whole anode, so all pulses have the same size and carry no information on energy or type. In the ionisation region the primary ion pairs are collected without multiplication, so the signal follows the energy deposited. In the proportional region each ion pair is multiplied by the same gas gain, so the pulse still follows the energy deposited. In the recombination region the voltage is so low that part of the ions recombine before they are collected, and the signal depends on the ionisation density."
  },
  {
   "id": "hin-012",
   "t": "hpdetectors",
   "lv": 1,
-  "q": "Which instrument is the best choice for measuring a dose rate of several hundred mSv per hour reliably?",
+  "q": "Which detector is the best choice in a hand-held meter for measuring a gamma dose rate of about 300 mSv/h?",
   "o": [
-   "Ionisation chamber survey meter",
-   "Pancake Geiger–Müller probe",
-   "NaI(Tl) scintillation probe",
-   "Liquid scintillation counter"
+   "Ionisation chamber",
+   "Pancake GM tube",
+   "NaI(Tl) scintillator",
+   "ZnS(Ag) scintillator"
   ],
   "a": 0,
-  "x": "An ionisation chamber has a wide range, a current proportional to dose rate and no paralysis at high rates. A GM tube and a NaI(Tl) probe have dead times that can cause them to read low or zero (a GM tube can paralyse), and a liquid scintillation counter is a laboratory instrument for samples, not a field dose-rate meter."
+  "x": "An ionisation chamber measures a current that is proportional to the dose rate. It has a wide range, a nearly flat energy response and no pulses to lose at high rates. A pancake GM tube is a sensitive contamination probe: at such a dose rate it loses most pulses in its dead time and can read low or even zero. A NaI(Tl) scintillator is made to find and identify weak sources; it also loses pulses at high rates, and its response depends strongly on energy. A thin ZnS(Ag) scintillator detects alpha particles and hardly responds to gamma rays."
  },
  {
   "id": "hin-013",
   "t": "hpdetectors",
   "lv": 1,
-  "q": "Which detector is the most suitable for monitoring alpha contamination on a bench surface?",
+  "q": "Which detector, held about 5 mm above a bench, is the most suitable for finding alpha contamination?",
   "o": [
-   "Thick-walled energy-compensated GM tube",
-   "NaI(Tl) crystal 5 cm thick",
-   "High-purity germanium detector",
-   "Thin ZnS(Ag) scintillation probe held close to the surface"
+   "NaI(Tl) scintillation probe",
+   "Energy-compensated GM tube",
+   "ZnS(Ag) scintillation probe",
+   "Pressurised ionisation chamber"
   ],
-  "a": 3,
-  "x": "Alpha particles have a range of only a few centimetres in air and cannot cross a thick wall, so a thin-window probe, such as ZnS(Ag) or gas-flow proportional, must be held within about 1 cm. A thick-walled GM tube, a thick NaI(Tl) crystal and a germanium detector are designed for photons."
+  "a": 2,
+  "x": "Alpha particles travel only a few centimetres in air and are stopped by a thin wall. A ZnS(Ag) probe has a very thin light-tight window and a thin scintillating layer, so it detects alpha particles and is almost blind to beta and gamma radiation. The metal can around a NaI(Tl) crystal, the metal sleeve and wall of an energy-compensated GM tube, and the thick wall of a pressurised ionisation chamber all stop alpha particles. These three instruments are made for photons."
  },
  {
   "id": "hin-014",
   "t": "hpdetectors",
   "lv": 2,
-  "q": "An uncompensated survey meter over-reads when exposed to 60 keV photons compared with 662 keV photons of the same air kerma. The main reason is that",
+  "q": "A survey meter with an uncompensated NaI(Tl) detector is calibrated at 662 keV. It over-reads at 60 keV for the same air kerma. Why?",
   "o": [
-   "60 keV photons have a higher dose rate per photon",
-   "photoelectric absorption in the high-Z detector material rises steeply at low energy, so more energy is absorbed per unit of air kerma",
-   "the dead time of the detector is shorter at low energy",
-   "the calibration source decays during the measurement"
+   "Compton scattering in the crystal rises steeply at low energy",
+   "Photoelectric absorption in the crystal rises steeply at low energy",
+   "The dead time of the detector becomes shorter at low energy",
+   "The detector window passes more of the photons at low energy"
   ],
   "a": 1,
-  "x": "The photoelectric cross-section varies roughly as Z³ to Z⁴ divided by E³, so a high-Z wall or crystal absorbs far more energy per unit air kerma at 60 keV than air does, and the instrument over-reads. The comparison is at equal air kerma, so the energy per photon is irrelevant (a 60 keV photon in fact carries less energy than a 662 keV one). Dead time depends on count rate rather than energy, and source decay does not change the response."
+  "x": "Photoelectric absorption varies roughly as Z<sup>3</sup> to Z<sup>4</sup> divided by E<sup>3</sup>. At 60 keV the high-Z crystal therefore absorbs far more energy per unit air kerma than air does, and the meter over-reads. Compton scattering changes slowly with energy and hardly depends on Z, so it would change the crystal and air in much the same way. Dead time is a property of the pulse and the electronics; its effect depends on the count rate. A window absorbs more, not less, at low energy, which would make the meter under-read."
  },
  {
   "id": "hin-015",
   "t": "hpdetectors",
-  "lv": 2,
-  "q": "In the relation A_s = R_n/(ε_i ε_s a) for contamination, the source efficiency ε_s accounts for",
+  "lv": 1,
+  "q": "Surface contamination is calculated from A<sub>s</sub> = R<sub>n</sub>/(ε<sub>i</sub> ε<sub>s</sub> a), where a is the area of the probe. What does the source efficiency ε<sub>s</sub> stand for?",
   "o": [
-   "the fraction of emitted particles detected by the probe",
-   "the area of the probe window",
-   "the electronic counting losses at high rates",
-   "the number of particles that leave the surface per decay, reduced by self-absorption and emission into the surface"
+   "Counts recorded per particle leaving the surface",
+   "Counts recorded per decay in the deposit",
+   "Particles reaching the probe per particle emitted",
+   "Particles leaving the surface per decay in the deposit"
   ],
   "a": 3,
-  "x": "ε_s is the ratio of particles emitted from the surface to the decays that occur in the deposit; it is below 1 because of self-absorption, absorption in the surface layer and emission into the surface. The detected fraction is the instrument efficiency ε_i, the window area is a, and counting losses are dead time."
+  "x": "ε<sub>s</sub> is the number of particles that leave the surface for each decay in the deposit. It is below 1 because some particles are absorbed in the deposit and others are emitted into the surface. Counts per particle leaving the surface is the instrument efficiency ε<sub>i</sub>. Counts per decay is the product ε<sub>i</sub> ε<sub>s</sub>, the total efficiency. Particles reaching the probe per particle emitted describes the geometry and the window, which are already part of ε<sub>i</sub>."
  },
  {
   "id": "hin-016",
   "t": "hpdetectors",
   "lv": 2,
-  "q": "At the start of the day a survey meter's reading on its check source is 40% lower than the value recorded at calibration. What is the correct action?",
+  "q": "A survey meter reads 40% below the reference value on its check source, and a repeat gives the same result. The procedure allows ±20%. What should be done with the meter?",
   "o": [
-   "Remove it from use and investigate (battery, high voltage, window, cable), then recheck it and repair or recalibrate if the result is confirmed",
-   "Apply a correction factor of 1.67 to all readings and continue",
-   "Use it anyway because the background reading is normal",
-   "Replace the battery and continue regardless of the result"
+   "Tag it out of service until the cause is found",
+   "Multiply its readings by 1.67 until it is recalibrated",
+   "Keep it for searches, and use another for dose rates",
+   "Record the new value and watch for a further fall"
   ],
   "a": 0,
-  "x": "A 40% fall is well outside a typical tolerance of about ±20%, and a fixed factor cannot be trusted because the cause (window damage, gas ageing, high-voltage drift) may change the response differently at different energies and rates. The instrument must be tagged out and investigated. A normal background does not show that the response to radiation is correct."
+  "x": "The deviation is twice the tolerance and it is confirmed by the repeat, so the meter no longer behaves as it did at calibration. It is tagged out, the cause is sought (battery, high voltage, cable, window, gas ageing), and it is repaired and recalibrated. A factor of 1/0.60 = 1.67 is not safe, because the fault may act differently at other energies and dose rates. Searches are not safe either: a meter that has lost 40% of its response can miss a source. Watching for a further fall leaves a meter in use that has already failed its check."
  },
  {
   "id": "hin-017",
   "t": "hpdetectors",
   "lv": 2,
-  "q": "A search with a pancake GM probe finds a hidden source. At 1 cm the reading is 400 cps. With a sheet of paper in front of the probe it is 390 cps, and behind 1 mm of aluminium it falls to 8 cps. The source is most probably",
+  "q": "A pancake GM probe reads 400 counts per second (cps) net at 1 cm from a hidden source. Behind a sheet of paper it reads 390 cps, and behind 1 mm of aluminium 8 cps. What is the source most probably?",
   "o": [
-   "an alpha emitter, because the reading falls in a thin absorber",
-   "a low-energy X-ray source of 30 keV, because aluminium stops X-rays",
-   "a beta emitter",
-   "a high-energy gamma emitter"
+   "An alpha emitter",
+   "A 30 keV photon emitter",
+   "A beta emitter",
+   "A 1 MeV photon emitter"
   ],
   "a": 2,
-  "x": "1 mm of aluminium stops or strongly attenuates beta particles but barely affects MeV gamma rays, so a factor of 50 fall indicates a beta emitter. An alpha emitter is ruled out because the paper, which would stop alpha particles, hardly changed the reading. A 30 keV photon beam is attenuated by 1 mm of aluminium by only about a factor of 1.4, not fifty, and a high-energy gamma emitter would hardly change at all."
+  "x": "The paper changes almost nothing, but 1 mm of aluminium reduces the reading by a factor of 50. This is the behaviour of beta particles: 1 mm of aluminium stops those of up to about 0.7 MeV. An alpha emitter is ruled out because paper stops alpha particles. For 30 keV photons 1 mm of aluminium reduces the intensity by a factor of only about 1.4. For 1 MeV photons it removes less than 2%."
  },
  {
   "id": "hin-018",
   "t": "hpdetectors",
   "lv": 3,
-  "q": "A non-paralysable detector of dead time 50 µs is exposed to a true rate of 8,000 cps. What is the observed rate?",
+  "q": "A Geiger–Müller survey meter with a non-paralysable dead time of 100 µs reads 2,000 counts per second (cps) at 2 m from a point source. What will it read at 1 m? Ignore background and scatter.",
   "o": [
-   "4,800 cps",
-   "5,714 cps",
-   "7,600 cps",
-   "8,000 cps"
+   "8,000 cps",
+   "10,000 cps",
+   "40,000 cps",
+   "5,000 cps"
   ],
-  "a": 1,
-  "x": "m = n/(1 + nτ) = 8,000/(1 + 8,000 × 50 × 10⁻⁶) = 8,000/1.4 = 5,714 cps. The form n(1 − nτ) = 4,800 cps is a first-order approximation that fails when 40% of events are lost. 7,600 and 8,000 correspond to a much smaller or no dead-time loss."
+  "a": 3,
+  "x": "First find the true rate at 2 m: n = m/(1 − mτ) = 2,000/(1 − 0.20) = 2,500 cps. At half the distance it is four times higher, 10,000 cps. The meter then reads m = n/(1 + nτ) = 10,000/(1 + 1.0) = 5,000 cps. 8,000 cps multiplies the reading by four and ignores the dead time. 10,000 cps is the true rate at 1 m, not the reading. 40,000 cps takes 8,000 cps for a reading and corrects it, 8,000/(1 − 0.80)."
  },
  {
   "id": "hin-019",
   "t": "hpdetectors",
   "lv": 3,
-  "q": "A pancake probe of area 20 cm² has an instrument efficiency of 0.40 and the source efficiency is 0.25. A net rate of 15 cps is read. What is the surface contamination?",
+  "q": "A contamination probe of area 20 cm<sup>2</sup> reads 18 counts per second (cps) on a surface and 3 cps on a clean one. The instrument efficiency is 0.40 and the source efficiency is 0.25. What is the surface contamination?",
   "o": [
-   "0.075 Bq/cm²",
-   "1.9 Bq/cm²",
-   "7.5 Bq/cm²",
-   "150 Bq/cm²"
+   "1.9 Bq/cm<sup>2</sup>",
+   "7.5 Bq/cm<sup>2</sup>",
+   "9.0 Bq/cm<sup>2</sup>",
+   "150 Bq/cm<sup>2</sup>"
   ],
-  "a": 2,
-  "x": "A_s = 15/(0.40 × 0.25 × 20) = 15/2.0 = 7.5 Bq/cm². Leaving out the source efficiency gives 1.9 Bq/cm². Leaving out the probe area gives 150 Bq/cm². Multiplying instead of dividing by the efficiencies gives 0.075 Bq/cm²."
+  "a": 1,
+  "x": "The net rate is 18 − 3 = 15 cps. Dividing by both efficiencies and the area gives A<sub>s</sub> = 15/(0.40 × 0.25 × 20) = 15/2.0 = 7.5 Bq/cm<sup>2</sup>. Leaving out the source efficiency gives 15/8.0 = 1.9 Bq/cm<sup>2</sup>. Using the gross rate of 18 cps gives 9.0 Bq/cm<sup>2</sup>. Leaving out the probe area gives 150, which is the activity in Bq under the whole probe and not the activity per cm<sup>2</sup>."
  },
  {
   "id": "hin-020",
   "t": "hpdetectors",
   "lv": 3,
-  "q": "A point source (unshielded) gives 20 µSv/h at 1 m. At what distance will the dose rate be 1 µSv/h?",
+  "q": "An unshielded point source gives 45 µSv/h at 1 m. A person has to stand near it for 2 h and may receive at most 10 µSv. What is the smallest distance allowed?",
   "o": [
-   "2.2 m",
-   "4.5 m",
-   "10 m",
-   "20 m"
+   "3.0 m",
+   "1.5 m",
+   "2.1 m",
+   "9.0 m"
   ],
-  "a": 1,
-  "x": "With the inverse-square law the dose rate falls as 1/d², so the distance for a factor of 20 reduction is √20 = 4.47 m, about 4.5 m. 20 m assumes a linear fall with distance, 10 m takes half of that, and 2.2 m is half of the correct value."
+  "a": 0,
+  "x": "The dose rate may be at most 10 µSv/2 h = 5.0 µSv/h, a factor of 9 below the rate at 1 m. By the inverse-square law the distance is √9 = 3.0 m. Multiplying the dose by the time, to get 20 µSv/h, gives √(45/20) = 1.5 m. Leaving out the time and aiming at 10 µSv/h gives √4.5 = 2.1 m. A dose rate that falls in proportion to distance, without the square, would give 9.0 m."
  },
  {
   "id": "hin-w03",
@@ -468,127 +468,127 @@
   "id": "hin-021",
   "t": "hpsampling",
   "lv": 1,
-  "q": "Which collection medium is normally used to sample radioiodine vapour in air?",
+  "q": "Which medium is normally used in an air sampler to collect radioiodine vapour?",
   "o": [
-   "Glass-fibre filter alone",
-   "Impregnated activated charcoal cartridge",
-   "Silica gel",
-   "Soda lime"
+   "Glass-fibre filter paper",
+   "Silica gel granules",
+   "Impregnated charcoal",
+   "Soda lime granules"
   ],
-  "a": 1,
-  "x": "Radioiodine is largely a vapour and passes through an ordinary particulate filter. Impregnated activated charcoal (or silver zeolite) retains it. Silica gel is used for water vapour (HTO), and soda lime for carbon dioxide (C-14)."
+  "a": 2,
+  "x": "Radioiodine in air is largely a vapour (molecular iodine and organic iodides). Activated charcoal impregnated with TEDA or a similar compound holds it; silver zeolite is an alternative. Glass-fibre filter paper stops particles, so it takes only the iodine that is bound to dust. Silica gel is a drying agent used for water vapour, such as tritiated water. Soda lime absorbs carbon dioxide and is used for carbon-14."
  },
  {
   "id": "hin-022",
   "t": "hpsampling",
   "lv": 1,
-  "q": "Tritiated water vapour (HTO) in room air is most commonly collected using",
+  "q": "A workplace air sampler draws room air through a column of silica gel. Which radioactive material is it meant to collect?",
   "o": [
-   "an activated charcoal cartridge",
-   "a membrane filter",
-   "a cellulose particulate filter",
-   "silica gel, a molecular sieve or a water bubbler"
+   "Tritium as hydrogen gas (HT)",
+   "Tritium as water vapour (HTO)",
+   "Carbon-14 as carbon dioxide (CO<sub>2</sub>)",
+   "Krypton-85 as a noble gas (Kr)"
   ],
-  "a": 3,
-  "x": "HTO is a vapour that is absorbed on a desiccant (silica gel or molecular sieve) or dissolved in water in a bubbler, and is then counted by liquid scintillation. Particulate filters pass it, and charcoal is for iodine and organic vapours."
+  "a": 1,
+  "x": "Silica gel is a drying agent, so it holds water vapour, and with it tritiated water (HTO). The water is then driven off and counted by liquid scintillation. A molecular sieve or a water bubbler does the same job. Hydrogen gas (HT) passes straight through unless a catalyst first oxidises it to water. Carbon dioxide is collected in a sodium hydroxide bubbler or on soda lime. Krypton is a noble gas and is measured in a flow-through chamber or collected on cooled charcoal."
  },
  {
   "id": "hin-023",
   "t": "hpsampling",
   "lv": 1,
-  "q": "A swipe (smear) test on a surface measures",
+  "q": "Which contamination does a dry swipe (smear) test of a bench measure?",
   "o": [
-   "removable contamination on the wiped area",
-   "total (fixed plus removable) contamination",
-   "airborne contamination",
-   "only alpha contamination"
+   "The removable part on the wiped area",
+   "The fixed part on the wiped area",
+   "The fixed and removable parts together",
+   "The airborne dust above the wiped area"
   ],
   "a": 0,
-  "x": "A swipe picks up only the activity that comes off in the wipe, which is the removable part and the part that can spread. Total contamination needs a direct measurement. A swipe has no direct sensitivity to airborne activity, and can be counted for any radiation type."
+  "x": "A swipe picks up the activity that comes off when the surface is rubbed. This is the removable part, which can spread to hands, food and clean areas. The fixed part stays on the bench by definition. The fixed and removable parts together are measured by holding a probe directly over the surface. Airborne dust is measured with an air sampler, which draws a known volume through a filter."
  },
  {
   "id": "hin-024",
   "t": "hpsampling",
-  "lv": 2,
-  "q": "An air sampler's flow falls from 100 to 80 L/min over a 1 h sample as the filter loads. The volume is calculated using the starting flow of 100 L/min. The concentration will be",
+  "lv": 3,
+  "q": "The flow of an air sampler falls steadily from 100 to 80 L/min during a 1 h sample, because the filter loads. The volume is calculated with the starting flow. How does the calculated concentration compare with the true one?",
   "o": [
-   "overestimated by about 10%",
-   "overestimated by about 20%",
-   "underestimated by about 10%",
-   "correct, because the flow is controlled"
+   "20% too low",
+   "10% too high",
+   "20% too high",
+   "10% too low"
   ],
-  "a": 2,
-  "x": "The true volume is about (100 + 80)/2 × 60 = 5.4 m³ for a linear fall, but the calculation used 6.0 m³. Concentration is activity divided by volume, so dividing by too large a volume underestimates the concentration by (6.0 − 5.4)/6.0 = 10%. Using the final flow for the whole period would instead overestimate it, by about 12%."
+  "a": 3,
+  "x": "The mean flow is 90 L/min, so the true volume is 90 × 60 = 5,400 L = 5.4 m<sup>3</sup>. The calculation used 100 × 60 = 6,000 L = 6.0 m<sup>3</sup>. Concentration is activity divided by volume, so the result is 5.4/6.0 = 0.90 of the true value, 10% too low. A 20% error takes the final flow of 80 L/min as the flow of the whole hour. A result that is too high has the direction wrong: dividing by a volume that is too large makes the concentration too small."
  },
  {
   "id": "hin-025",
   "t": "hpsampling",
   "lv": 2,
-  "q": "Why is an air filter often held for several hours before counting for long-lived alpha or beta emitters?",
+  "q": "A filter from a workplace air sampler is held for several hours before it is counted for a long-lived alpha emitter such as Pu-239. Why?",
   "o": [
-   "To let the filter dry out",
-   "To allow short-lived natural radon progeny, collected with the dust, to decay",
-   "To allow the nuclide of interest to grow in",
-   "To reduce self-absorption in the filter"
+   "To let progeny of the Pu-239 grow in",
+   "To let radon progeny on the filter decay",
+   "To let static charge on the filter leak away",
+   "To let chemiluminescence in the filter fade"
   ],
   "a": 1,
-  "x": "Dust carries radon progeny such as Pb-214 (half-life 26.8 min) and Bi-214 (19.9 min), which give a large alpha and beta count. After 4 h Pb-214 is down to 0.2% of its starting value, so the count then reflects the long-lived nuclide. The thoron progeny Pb-212 (10.6 h) takes longer, so some laboratories count twice and fit the decay curve."
+  "x": "Dust in ordinary air carries radon progeny, which give a large alpha and beta count. Pb-214 has a half-life of 26.8 min and is down to 0.2% after 4 h. Thoron progeny (Pb-212, 10.6 h) take longer. Pu-239 decays to U-235, which has a half-life of 704 million years, so no useful alpha activity grows in within hours. Static charge can be removed in seconds and is no reason to wait for hours. Chemiluminescence is a problem of liquid scintillation samples, not of a dry filter."
  },
  {
   "id": "hin-026",
   "t": "hpsampling",
   "lv": 2,
-  "q": "HEPA filters are tested with 0.3 µm test particles because this size is",
+  "q": "Why is the efficiency of a HEPA filter stated for particles of about 0.3 µm?",
   "o": [
-   "the typical size of airborne radioactive particles",
-   "the size that is most easily seen in a light-scattering instrument",
-   "the size that gives the lowest dose to the lung",
-   "close to the most penetrating particle size, so the filter performs at least as well for other sizes"
+   "This is the smallest size the filter can stop",
+   "This is the usual size of radioactive aerosols",
+   "This size passes through the filter most easily",
+   "This size deposits most easily in the lung"
   ],
-  "a": 3,
-  "x": "Diffusion captures smaller particles and interception and impaction capture larger ones, so penetration is greatest near a few tenths of a micrometre. A filter that meets its efficiency at 0.3 µm therefore performs at least as well at other sizes. The choice has nothing to do with the typical size of radioactive aerosols, the light-scattering instrument, or the lung dose."
+  "a": 2,
+  "x": "Diffusion carries small particles to the fibres, and interception and impaction catch large ones. In between, near 0.3 µm, both are weak and the penetration is greatest, so the filter does better at much smaller and much larger sizes. It is therefore not the smallest size that is stopped: a HEPA filter stops particles of 0.01 µm better, because diffusion is strong at that size. Radioactive aerosols cover a wide range of sizes; ICRP takes 5 µm as the default for workplaces. Deposition in the lung is low near 0.3 µm, for the same reason as in the filter."
  },
  {
   "id": "hin-027",
   "t": "hpsampling",
   "lv": 3,
-  "q": "A swipe of 100 cm² is counted for a net rate of 16.0 cpm with a counting efficiency of 0.28 counts per decay. The removal fraction is assumed to be 0.1. What is the surface contamination?",
+  "q": "A swipe of 100 cm<sup>2</sup> gives a net rate of 42 counts per minute. The counting efficiency is 0.35 counts per decay, and the removal fraction is taken as 0.10. What is the removable surface contamination?",
   "o": [
-   "0.095 Bq/cm²",
-   "0.95 Bq/cm²",
-   "0.0095 Bq/cm²",
-   "9.5 Bq/cm²"
+   "0.020 Bq/cm<sup>2</sup>",
+   "0.070 Bq/cm<sup>2</sup>",
+   "12 Bq/cm<sup>2</sup>",
+   "0.20 Bq/cm<sup>2</sup>"
   ],
-  "a": 0,
-  "x": "Activity on the swab = 16.0/60/0.28 = 0.952 Bq. Dividing by the removal fraction gives 9.52 Bq on the wiped area, and dividing by 100 cm² gives 0.095 Bq/cm². 0.0095 forgets the removal fraction, 9.5 forgets the area, and 0.95 forgets both the area and the correction."
+  "a": 3,
+  "x": "The net rate is 42/60 = 0.70 counts per second, so the swab holds 0.70/0.35 = 2.0 Bq. Only a tenth of the removable activity was picked up, so there were 2.0/0.10 = 20 Bq on the wiped area, or 20/100 = 0.20 Bq/cm<sup>2</sup>. Leaving out the removal fraction gives 0.020 Bq/cm<sup>2</sup>. Leaving out the counting efficiency gives 0.070 Bq/cm<sup>2</sup>. Taking counts per minute for counts per second gives 12 Bq/cm<sup>2</sup>, 60 times too high."
  },
  {
   "id": "hin-028",
   "t": "hpsampling",
-  "lv": 3,
-  "q": "A fume hood has a sash opening 0.9 m wide by 0.5 m high and a face velocity of 0.5 m/s. What is the air flow through the hood?",
+  "lv": 2,
+  "q": "The sash opening of a fume hood is 1.2 m wide and 0.40 m high. The mean face velocity is 0.50 m/s. What is the air flow through the hood?",
   "o": [
-   "162 m³/h",
-   "405 m³/h",
-   "810 m³/h",
-   "1,620 m³/h"
+   "864 m<sup>3</sup>/h",
+   "1,800 m<sup>3</sup>/h",
+   "2,880 m<sup>3</sup>/h",
+   "3,750 m<sup>3</sup>/h"
   ],
-  "a": 2,
-  "x": "Q = v × A = 0.5 m/s × (0.9 × 0.5) m² = 0.225 m³/s, and 0.225 × 3,600 = 810 m³/h. 405 uses half the area, 1,620 doubles it, and 162 would need a face velocity of only 0.1 m/s, a fifth of the stated value."
+  "a": 0,
+  "x": "The flow is velocity times open area: 0.50 m/s × (1.2 × 0.40) m<sup>2</sup> = 0.24 m<sup>3</sup>/s, and 0.24 × 3,600 = 864 m<sup>3</sup>/h. Leaving out the area, 0.50 × 3,600, gives 1,800. Adding width and height in place of multiplying them, 0.50 × 1.6 × 3,600, gives 2,880. Dividing the velocity by the area, 0.50/0.48 × 3,600, gives 3,750."
  },
  {
   "id": "hin-029",
   "t": "hpsampling",
   "lv": 3,
-  "q": "A well-mixed room of 60 m³ has a supply of 360 m³/h. A release stops. How long is needed for the airborne concentration to fall to 1% of its initial value?",
+  "q": "A well-mixed room of 90 m<sup>3</sup> is supplied with 450 m<sup>3</sup>/h of clean air. A release of activity stops. How long does it take until the airborne concentration has fallen to 1% of its value at that moment?",
   "o": [
-   "About 46 min",
-   "About 10 min",
-   "About 23 min",
-   "About 77 min"
+   "12 min",
+   "24 min",
+   "55 min",
+   "28 min"
   ],
-  "a": 0,
-  "x": "The room has 6 air changes per hour, so C = C0 exp(−6t) with t in hours, and 1% needs t = ln(100)/6 = 0.77 h = 46 min. 10 min is one air change (which leaves 37%), 23 min brings the concentration to 10%, and 77 min misreads 0.77 h as minutes."
+  "a": 2,
+  "x": "The room has 450/90 = 5 air changes per hour, so the concentration falls as e<sup>−5t</sup> with t in hours. For 1%, t = ln(100)/5 = 4.61/5 = 0.92 h = 55 min. 12 min is the time of one air change, which leaves 37% in a well-mixed room. 24 min uses the logarithm to base 10, 2/5 h. 28 min is the time to 10%, ln(10)/5 h: it takes a fall by 90% for a fall by 99%."
  },
  {
   "id": "hin-w05",

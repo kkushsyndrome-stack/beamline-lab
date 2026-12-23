@@ -272,14 +272,17 @@ chapter by its subject ("the chapter on electron beam therapy") unless you have 
 `lv`: 1 recall, 2 understanding, 3 reasoning or calculation; aim for a third each. Multiple choice: exactly four
 options, one unambiguously best, plausible distractors built from real misconceptions, no "all/none of the above", the
 correct answer spread evenly over positions, the explanation says why the key is right and why the tempting wrong
-answers are wrong. Written (`sa`): 3 to 8 marks, exam style ("Explain…", "Compare…", "Describe how you would…").
+answers are wrong. The options have equal form: the same grammar and detail and nearly the same length, so that the right one
+cannot be picked by its shape, and in a numeric item it is not in the middle more often than chance (`check_bank.mjs` gates both).
+Every wrong option is the result of a named mistake; the explanation names it by what it says, never by its place, because the
+options are shuffled. Written (`sa`): 3 to 8 marks, exam style ("Explain…", "Compare…", "Describe how you would…").
 Worked problems (`wp`): exam-type calculations with a full solution, 2 to 12 steps, numbers carried with units; check
 every number by running the arithmetic in Node or Python before you finish. Allowed tags in question text: `sub, sup,
 i, b, br`. No LaTeX. All questions are original.
 A worked problem may add `"num": [{ "label": "(a)", "v": "1.37", "unit": "mSv/h" }]`: one entry per numeric final answer, in the order of
 `ans`; `v` is the number exactly as printed in `ans` (its quoted digits set the tolerance, 2% or one unit of the last digit), `unit` as printed.
 An optional `"tol"` (absolute, in that unit) needs a `"tolWhy"`. A problem with no numeric final answer has `"num": []` and a `"numNone"` reason.
-Only `num` and `numNone` may be added to an existing item; `tools/t_w2a_num.mjs` checks them and `check_bank.mjs` reports how many items have one.
+Only `num` and `numNone` may be added to an existing worked or written item; `tools/t_w2a_num.mjs` checks them and `check_bank.mjs` reports how many items have one.
 
 **Tutorial** (a guided practical on one of the simulators), in `src/content/<yours>.js`:
 

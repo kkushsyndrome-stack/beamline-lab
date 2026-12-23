@@ -3,113 +3,113 @@
   "id": "dsa-001",
   "t": "cavity",
   "lv": 1,
-  "q": "A gas-filled detector is operated at a voltage far above the ion-chamber (saturation) region, in the Geiger-Müller region. How does its output differ from that of an ion chamber?",
+  "q": "Two events deposit 20 keV and 200 keV in the gas of a Geiger-Müller counter that has fully recovered before each of them. How do the two output pulses compare?",
   "o": [
-   "The pulse height remains proportional to the energy deposited, multiplied by a gas gain of a few thousand, as in a proportional counter",
-   "The collected charge equals the primary ionisation exactly, because recombination vanishes completely at the higher voltage",
-   "Each event produces a full avalanche, so the pulse size is the same whatever the energy deposited; the counter registers events but carries no energy information",
-   "The signal is proportional to the absorbed dose rate in the gas, so the counter becomes the preferred instrument for reference dosimetry"
+   "The 200 keV pulse is 10 times as high as the other",
+   "The 20 keV pulse is higher than the 200 keV pulse",
+   "The 200 keV pulse is higher, but not 10 times as high",
+   "The 20 keV pulse is as high as the 200 keV pulse"
   ],
-  "a": 2,
-  "x": "In the Geiger-Müller region the discharge spreads along the whole anode, so every ionising event, whatever its energy, gives a pulse of the same size and is followed by a dead time of order 100 µs. Proportional behaviour with energy information exists at lower voltages. An ion chamber collects the primary charge only, with no gas gain. Because of dead time and the loss of energy information, a GM counter is a survey rate meter, not a dosimeter."
+  "a": 3,
+  "x": "In the Geiger-Müller region the discharge spreads along the whole anode, so every event gives a pulse of the same height whatever energy it deposits. The counter registers events, but it carries no energy information. A pulse 10 times as high belongs to the proportional region, where the gas gain is constant. A pulse that is higher by less than 10 times belongs to the region of limited proportionality between the two. No region gives a higher pulse for the smaller energy. After each pulse there is a dead time of order 100 µs, so the counter serves for survey work and not for dosimetry."
  },
  {
   "id": "dsa-002",
   "t": "cavity",
   "lv": 1,
-  "q": "What is the main purpose of the guard electrode in a Farmer-type ionisation chamber?",
+  "q": "What is the purpose of the guard electrode in a Farmer-type ionisation chamber?",
   "o": [
-   "It intercepts leakage current across the insulator so that it does not reach the collecting electrode, and it keeps the electric field in the collecting volume well defined",
-   "It enlarges the sensitive volume of air, so that the chamber collects more charge per unit dose",
-   "It supplies the extra wall thickness needed for charged-particle equilibrium in a cobalt-60 beam",
-   "It reduces the polarity effect by collecting the Compton current produced in the stem and cable"
+   "To enlarge the air volume from which charge is collected",
+   "To keep leakage across the insulator off the collector",
+   "To add wall material for charged-particle equilibrium",
+   "To cancel the polarity effect of the stem and the cable"
   ],
-  "a": 0,
-  "x": "The guard sits between the collecting electrode and the polarising electrode and is held at the potential of the collector. Any leakage current flows from the polarising electrode to the guard and is carried away, instead of adding to the signal; it also straightens the field lines near the end of the collecting volume. It does not add sensitive volume or wall material (a build-up cap does that), and it does not remove the polarity effect, which is measured and corrected."
+  "a": 1,
+  "x": "The guard lies between the collecting and the polarising electrode and is held at the potential of the collector. Leakage across the insulator flows from the polarising electrode to the guard and is led away, so it does not add to the signal. The guard also keeps the field at the end of the collecting volume well defined. It defines the air volume and does not enlarge it. Wall material for equilibrium comes from a build-up cap. The polarity effect remains, and is measured and corrected with P<sub>pol</sub>."
  },
  {
   "id": "dsa-003",
   "t": "cavity",
   "lv": 2,
-  "q": "A Farmer-type chamber has a recombination correction of 1.003 at 300 V in a conventional pulsed 6 MV beam. Which change would increase the recombination loss most?",
+  "q": "A Farmer-type chamber at 300 V has a recombination correction of 1.003 at 10 cm depth in a flattened, pulsed 6 MV beam. Which single change increases the recombination loss?",
   "o": [
-   "Raising the polarising voltage from 300 V to 400 V, with the beam unchanged",
-   "Increasing the source-to-surface distance so that the dose per pulse falls",
-   "Halving the electrode separation of the chamber while keeping the voltage at 300 V",
-   "Moving to a flattening-filter-free beam that delivers several times more dose per pulse, with the voltage unchanged"
+   "Doubling the pulse repetition frequency of the beam",
+   "Moving the chamber from 10 cm to 20 cm depth",
+   "Taking the flattening filter out of the 6 MV beam",
+   "Raising the chamber voltage from 300 V to 400 V"
   ],
-  "a": 3,
-  "x": "In a pulsed beam the general (volume) recombination loss is, to a first approximation, proportional to the dose per pulse and to the square of the electrode spacing, and inversely proportional to the polarising voltage (in a continuous beam it falls with the square of the voltage instead). A flattening-filter-free beam at the same pulse repetition frequency has several times the dose per pulse, so the loss grows. A higher voltage, a larger distance (less dose per pulse) or a smaller electrode gap each reduce the loss; halving the gap at the same voltage cuts it to about a quarter."
+  "a": 2,
+  "x": "In a pulsed beam the general recombination loss is, to a first approximation, proportional to the dose per pulse and to the square of the electrode gap, and inversely proportional to the voltage. Without the flattening filter the dose per pulse is several times higher, so the loss grows. Doubling the pulse repetition frequency doubles the dose rate but leaves the dose per pulse as it was, and the ions of one pulse are collected before the next one comes. At 20 cm depth the dose per pulse is lower, so the loss falls. At 400 V the loss falls to about three quarters."
  },
  {
   "id": "dsa-004",
   "t": "cavity",
   "lv": 2,
-  "q": "Why must the length of cable irradiated be the same when a chamber is calibrated and when it is used, and be kept small in chamber comparisons?",
+  "q": "Why should the same length of stem and cable lie in the beam when a chamber is calibrated and when it is used?",
   "o": [
-   "The cable capacitance changes when it is irradiated, which alters the gain of the electrometer",
-   "Radiation produces a small current in the cable insulation and stem that is independent of the air cavity and varies with how much cable is in the field",
-   "The cable attenuates the beam in front of the chamber, so the fluence at the cavity depends on the cable path",
-   "The cable resistance rises with the temperature of the room, which produces a leakage proportional to field size"
+   "Radiation sets charge free in the irradiated insulation",
+   "Radiation changes the capacitance of the signal cable",
+   "The irradiated cable attenuates the beam at the cavity",
+   "The irradiated cable warms up and its resistance rises"
   ],
-  "a": 1,
-  "x": "Secondary electrons set in motion in the cable and stem insulation give a charge that adds to or subtracts from the signal, depending on the cable and the polarity. Its size scales with the irradiated length, so it changes with field size and with set-up. It is checked by irradiating the cable alone, and removed by positioning the cable out of the field. The effect on attenuation or on capacitance is negligible by comparison."
+  "a": 0,
+  "x": "Radiation sets electrons in motion in the insulation of the stem and cable. This charge adds to or subtracts from the signal of the air cavity, and it grows with the irradiated length, so it changes with field size and set-up. It is tested by irradiating the stem or cable alone, and it is kept small by leading the cable out of the field. A change of capacitance is negligible, because the charge is integrated on the feedback capacitor of the electrometer. The cable does not lie between the source and the cavity, so it does not attenuate the beam there. The dose warms the cable by far less than a degree, which has no effect on the reading."
  },
  {
   "id": "dsa-005",
   "t": "cavity",
   "lv": 3,
-  "q": "A Farmer-type chamber has an air cavity of 0.600 cm³, with air density 1.197 kg m⁻³. Taking W/e = 33.97 J C⁻¹, what charge is collected, at full collection efficiency, when the dose to the air is 1.00 Gy?",
+  "q": "A Farmer-type chamber has an air cavity of 0.600 cm³, filled with air of density 1.197 kg m⁻³. W/e is 33.97 J C⁻¹. What charge is collected, at full collection efficiency, when the dose to the air is 1.00 Gy?",
   "o": [
-   "24.4 µC",
+   "17.7 nC",
+   "10.6 nC",
    "21.1 nC",
-   "17.7 µC",
-   "21.1 µC"
+   "14.8 nC"
   ],
-  "a": 1,
-  "x": "Mass of air = 0.600 × 10⁻⁶ m³ × 1.197 kg m⁻³ = 7.18 × 10⁻⁷ kg. Q = D m/(W/e) = 1.00 × 7.18 × 10⁻⁷/33.97 = 2.11 × 10⁻⁸ C = 21.1 nC. Multiplying by W/e instead of dividing gives 24.4 µC; treating the volume as 0.600 g of air gives 17.7 µC; and converting 0.600 cm³ to 0.600 × 10⁻³ m³ (the litre factor in place of 10⁻⁶) gives 21.1 µC, a thousand times too large. About 20 nC per gray is the right order for a Farmer-type chamber."
+  "a": 2,
+  "x": "The mass of air is 0.600 × 10⁻⁶ m³ × 1.197 kg m⁻³ = 7.18 × 10⁻⁷ kg. The charge is Q = D m/(W/e) = 1.00 × 7.18 × 10⁻⁷/33.97 = 2.11 × 10⁻⁸ C = 21.1 nC. Leaving the density out (taking it as 1 kg m⁻³) gives 17.7 nC. Dividing the volume by the density gives 14.8 nC. Halving the result, because the electrode collects ions of one sign, gives 10.6 nC; but W is the energy for a whole ion pair, and each pair delivers one elementary charge to the collector. About 20 nC per gray is the right order for a Farmer-type chamber."
  },
  {
   "id": "dsa-006",
   "t": "cavity",
   "lv": 3,
-  "q": "A chamber has a sensitivity of 20.5 nC per gray. At a dose rate of 3.0 Gy per minute the electrometer also shows a steady leakage current of 1.5 pA. What is the leakage as a fraction of the signal current?",
+  "q": "A chamber gives 20.5 nC per gray. The electrometer shows a steady leakage current of 1.5 pA. At a dose rate of 3.0 Gy per minute, what is the leakage as a percentage of the signal current?",
   "o": [
-   "8.8%",
-   "0.015%",
    "0.44%",
-   "0.15%"
+   "0.15%",
+   "8.8%",
+   "1.5%"
   ],
-  "a": 3,
-  "x": "Signal current = 20.5 nC/Gy × 3.0 Gy/min ÷ 60 s/min = 1.025 nA = 1025 pA. Leakage fraction = 1.5/1025 = 0.15%, which is above the 0.1% that is commonly taken as a typical limit and would be investigated. Dividing by 60 twice gives 8.8%, using a dose rate of 1 Gy per minute instead of 3 gives 0.44%, and a factor-of-ten slip between nanoamperes and picoamperes gives 0.015%."
+  "a": 1,
+  "x": "The signal current is 20.5 nC/Gy × 3.0 Gy/min ÷ 60 s/min = 1.025 nC/s = 1025 pA. The leakage is 1.5/1025 = 1.5 × 10⁻³ = 0.15%. This is above the typical limit of 0.1%, so it would be investigated. Reading 1.5 × 10⁻³ as a percentage gives 1.5%. Leaving out the dose rate, as if it were 1 Gy per minute, gives 0.44%. Dividing by 60 twice gives 8.8%."
  },
  {
   "id": "dsa-007",
   "t": "cavity",
   "lv": 3,
-  "q": "A strontium-90 check source gave a baseline of 14.63 nC, referred to 22.0 °C and 101.33 kPa and corrected for the decay of the source to today's date. Today the raw reading is 14.52 nC at 19.5 °C and 99.00 kPa. The department investigates a change of more than 0.5%. What is the change from baseline after the temperature and pressure correction?",
+  "q": "A strontium-90 check source gave a baseline of 14.63 nC with a vented chamber, corrected to 22.0 °C and 101.33 kPa and for decay to today. Today the raw reading is 14.52 nC at 19.5 °C and 99.00 kPa. What is the change from the baseline once today's reading is corrected?",
   "o": [
-   "+0.7%, which exceeds the 0.5% level, so it is investigated",
-   "−0.75% (the raw readings compared), which is outside the 0.5% level but is the wrong figure to act on",
-   "−1.6% (temperature corrected, pressure ignored), which is outside the 0.5% level",
-   "+1.6% (pressure corrected, temperature ignored), which is outside the 0.5% level"
+   "−1.6%",
+   "+0.7%",
+   "−0.8%",
+   "+2.5%"
   ],
-  "a": 0,
-  "x": "k = [(273.2 + 19.5)/(295.2)] × [101.33/99.00] = 1.0149, so the corrected reading is 14.52 × 1.0149 = 14.74 nC, which is 0.72% above baseline. The raw comparison ignores that a lower pressure puts less air in the vented cavity. Applying only one of the two corrections gives the wrong size of change (−1.6% or +1.6%); both must be applied to a vented chamber."
+  "a": 1,
+  "x": "The correction is [(273.2 + 19.5)/(273.2 + 22.0)] × [101.33/99.00] = 0.9915 × 1.0235 = 1.0149. The corrected reading is 14.52 × 1.0149 = 14.74 nC, which is 0.7% above the baseline. With a typical action level of 0.5% this is investigated. Comparing the raw reading gives −0.8%, although the lower pressure puts less air in the cavity. Correcting for temperature and not for pressure gives −1.6%. Turning the temperature factor over gives +2.5%."
  },
  {
   "id": "dsa-008",
   "t": "cavity",
   "lv": 1,
-  "q": "Why is a build-up cap normally fitted to a Farmer-type chamber for a calibration in air in a cobalt-60 beam?",
+  "q": "Why is a build-up cap fitted to a Farmer-type chamber for a measurement in air in a cobalt-60 beam?",
   "o": [
-   "It shields the cavity from scattered photons coming from the walls of the room",
-   "It keeps the temperature of the air in the cavity constant during the measurement",
-   "The thin chamber wall alone is much thinner than the range of the secondary electrons, so the cap adds wall-equivalent material to establish charged-particle equilibrium",
-   "It removes the polarity effect by collecting the Compton electrons from the stem"
+   "To make the wall thick enough for electron equilibrium",
+   "To shield the cavity from photons scattered in the room",
+   "To give the cavity the scatter of a full water phantom",
+   "To harden the beam to the quality used at calibration"
   ],
-  "a": 2,
-  "x": "The graphite wall of a Farmer-type chamber is about 0.07 g cm⁻² thick, while the dose maximum for cobalt-60 lies near 0.5 g cm⁻² deep. Without a cap the cavity would sit in the build-up region and the reading would be too low and unstable. The cap provides the missing wall material; it does not shield against room scatter, regulate temperature or remove the polarity effect, which is measured separately."
+  "a": 0,
+  "x": "The wall of a Farmer-type chamber is about 0.07 g cm⁻² thick, while the dose maximum of cobalt-60 lies near 0.5 g cm⁻². Without a cap the cavity would sit in the build-up region and read too low. The cap supplies the missing wall material, so that the secondary electrons that cross the cavity are in equilibrium. A few millimetres of plastic do not shield against room scatter. They give far less scatter than a full phantom, and they do not change the beam quality noticeably."
  },
  {
   "id": "dsa-w01",
@@ -216,155 +216,155 @@
   "id": "dsa-009",
   "t": "detectors",
   "lv": 1,
-  "q": "Why is LiF:Mg,Ti widely used as a thermoluminescent dosimeter in clinical work?",
+  "q": "Which property makes LiF:Mg,Ti suitable as a thermoluminescent dosimeter for clinical photon beams?",
   "o": [
-   "Its glow curve has a single peak, so no annealing is needed between uses",
-   "Its response stays proportional to dose up to hundreds of gray",
-   "It is read by optical stimulation, which allows the dosimeter to be re-read many times",
-   "Its effective atomic number is close to that of tissue and water, so its photon energy dependence is modest compared with high-Z phosphors"
+   "Its response stays linear with dose up to about 100 Gy",
+   "Its dose can be read out many times with green light",
+   "Its effective atomic number is close to that of tissue",
+   "Its traps empty at readout, so annealing is not needed"
   ],
-  "a": 3,
-  "x": "LiF has an effective atomic number of about 8, close to the 7.4 of soft tissue, so the photoelectric over-response at low energies is small. Its glow curve has several peaks and the chips must be annealed with a defined cycle; its response becomes supralinear above about 1 Gy to a few gray (typical, depending on the material and the readout); and reading by heating empties the traps, so the dose is lost on readout. Optical stimulation and re-reading describe OSL dosimeters."
+  "a": 2,
+  "x": "LiF has an effective atomic number of about 8, close to that of soft tissue (about 7.4), so its photon energy dependence is modest. Its response becomes supralinear above about 1 Gy to a few gray, depending on the material and the readout, so it is not linear up to 100 Gy. Repeated readout with green light describes OSL dosimeters of Al₂O₃:C; heating a TLD erases its dose. Readout does not empty all the traps, so the chips are annealed in a defined cycle before they are used again."
  },
  {
   "id": "dsa-010",
   "t": "detectors",
   "lv": 1,
-  "q": "What is the main practical advantage of radiochromic film over radiographic (silver halide) film for radiotherapy dosimetry?",
+  "q": "What is a practical advantage of radiochromic film over radiographic (silver halide) film in megavoltage dosimetry?",
   "o": [
-   "It is more sensitive than silver halide film and is used mainly for doses of a few milligray",
-   "It darkens directly on exposure with no chemical processing and is nearly tissue-equivalent, so it has little energy dependence in megavoltage beams and can be handled in room light",
-   "It responds through the photoelectric effect in silver, which gives a larger signal at low photon energies",
-   "It needs development within minutes of exposure, because the image fades quickly"
+   "It gives its final reading at once after irradiation",
+   "It has a larger signal per gray at low photon energies",
+   "It measures doses of a few milligray more precisely",
+   "It darkens on exposure without chemical processing"
   ],
-  "a": 1,
-  "x": "Radiochromic film contains a colourless dye that polymerises on exposure and turns blue; the active layer is made of low-atomic-number material, so there is little energy dependence in megavoltage beams. Its useful range is of order 0.1 to 10 Gy (typical), not milligray. The photoelectric response in silver is the cause of the large low-energy over-response of radiographic film. Radiochromic film needs no development, although the colour keeps deepening for about a day."
+  "a": 3,
+  "x": "The active layer of radiochromic film polymerises and colours on exposure, so no processor is needed, and the film can be handled in room light. It is also nearly tissue-equivalent. Its reading is not final at once: the colour deepens for about a day, so films are scanned after a fixed delay. A large signal at low photon energies is a fault of radiographic film, caused by the photoelectric effect in silver. The useful range of radiochromic film is of order 0.1 to 10 Gy (typical); at a few milligray it hardly changes."
  },
  {
   "id": "dsa-011",
   "t": "detectors",
   "lv": 1,
-  "q": "In a typical amorphous-silicon electronic portal imaging device used for megavoltage images, what is the sequence of the signal path?",
+  "q": "What is the signal path in an amorphous-silicon electronic portal imaging device for megavoltage beams?",
   "o": [
-   "Gas-filled cell, amplifier, photomultiplier tube, analogue-to-digital converter",
-   "Phosphor screen, photomultiplier tube, metal build-up plate, readout electronics",
-   "Metal build-up plate, phosphor screen that converts radiation to light, a-Si photodiode matrix that converts light to charge, readout electronics",
-   "Metal build-up plate, selenium photoconductor that converts radiation directly to charge, readout electronics"
+   "Metal plate, phosphor screen, mirror, video camera",
+   "Metal plate, selenium layer, transistors, readout",
+   "Metal plate, phosphor screen, photomultiplier, readout",
+   "Metal plate, phosphor screen, photodiodes, readout"
   ],
-  "a": 2,
-  "x": "Most EPIDs detect indirectly: the metal plate (typically copper) gives build-up for the megavoltage photons, the phosphor (for example gadolinium oxysulphide) converts the deposited energy to light, and each pixel of the amorphous-silicon matrix has a photodiode and a thin-film transistor that stores and reads out the charge. Photomultiplier tubes and gas cells belong to other detectors, and direct-conversion selenium panels are used in diagnostic radiography, not in megavoltage portal imaging."
+  "a": 3,
+  "x": "The device detects indirectly. The metal plate (typically copper) gives build-up for the megavoltage photons, the phosphor screen turns the deposited energy into light, and each pixel of the amorphous-silicon matrix has a photodiode that turns the light into charge and a transistor that reads it out. The mirror and video camera belong to older camera-based portal imagers. A photomultiplier reads the light of a scintillation counter as one signal; it does not give a value for each pixel of a flat panel. A selenium layer turns radiation into charge directly; such panels are used in diagnostic radiography."
  },
  {
   "id": "dsa-012",
   "t": "detectors",
   "lv": 1,
-  "q": "In a NaI(Tl) scintillation well counter, to what is the size of the output pulse proportional?",
+  "q": "What is the height of a single output pulse of a NaI(Tl) scintillation counter proportional to, at a fixed tube voltage?",
   "o": [
-   "The energy absorbed in the crystal in that event, so a monoenergetic photon gives a photopeak in the pulse-height spectrum",
-   "The number of photons that interact in the crystal in the counting time, whatever their energy",
-   "The absorbed dose to water at the position of the crystal",
-   "Only the high voltage applied to the photomultiplier tube, as with a Geiger-Müller counter"
+   "The full energy of the photon that enters the crystal",
+   "The energy that the event deposits in the crystal",
+   "The number of photons that enter the crystal per second",
+   "The dose to water at the position of the crystal"
   ],
-  "a": 0,
-  "x": "The light output of a NaI(Tl) crystal is proportional to the energy deposited, and the photomultiplier converts it to a pulse of proportional height, so a pulse-height analyser can select a photopeak and reject scatter and background. The pulse size does not count events, it is not a dose measure, and it varies with the tube voltage only as a gain setting. Scintillation counters are used in well counters, gamma cameras and radionuclide calibrators for energy-selective counting."
+  "a": 1,
+  "x": "The light from the crystal is proportional to the energy deposited in it, and the photomultiplier turns the light into a pulse of proportional height. A pulse-height analyser can therefore select a photopeak. The full photon energy appears only if everything is absorbed; a photon that is scattered and escapes leaves a smaller pulse, in the Compton part of the spectrum. The number of photons per second sets the count rate, not the height of each pulse. Dose to water would need the energy per mass of water, and iodine (Z = 53) absorbs photons quite differently."
  },
  {
   "id": "dsa-013",
   "t": "detectors",
   "lv": 2,
-  "q": "An in vivo diode is fitted with a build-up cap whose thickness is matched to the beam energy. What is the reason?",
+  "q": "Why is an in vivo diode for megavoltage beams given a build-up cap that is matched to the beam energy?",
   "o": [
-   "The cap places the silicon at a depth of electronic equilibrium, so the reading relates to the dose at the depth of maximum dose rather than to the varying build-up region",
-   "The cap protects the diode from radiation damage, which would otherwise change its sensitivity within days",
-   "The cap hardens the beam and removes the diode over-response to scattered photons completely",
-   "The cap multiplies the signal and so reduces the noise from the electrometer"
+   "To protect the silicon from damage by the radiation",
+   "To place the silicon at a depth of electron equilibrium",
+   "To remove the over-response of silicon to scatter",
+   "To lower the dose to the skin underneath the diode"
   ],
-  "a": 0,
-  "x": "A diode on the skin sits in the build-up region, where the dose changes steeply with the amount of material above it and with electron contamination from the head and the air. A cap of a suitable thickness brings the silicon to equilibrium so that the reading is stable and can be related to the dose at the depth of maximum dose by a calibration. The cap does not prevent radiation damage, cannot remove the low-energy over-response completely, and does not amplify the signal."
+  "a": 1,
+  "x": "On the skin the dose changes steeply with the material above the detector and with electron contamination. The cap puts the silicon at electron equilibrium, so the reading is stable and can be related by calibration to the entrance dose at the depth of dose maximum. The cap does not stop the megavoltage photons, so radiation damage goes on. The over-response to low-energy scatter comes from the silicon itself; a high-Z shield or a correction factor deals with it. The skin dose under the cap rises, because the cap acts as bolus."
  },
  {
   "id": "dsa-014",
   "t": "detectors",
   "lv": 2,
-  "q": "Radiochromic film calibration strips and test films are scanned on a flatbed scanner. Which practice best reduces the scanner-related variation of the reading for a given dose?",
+  "q": "One day after exposure a radiochromic film is scanned at the centre of a flatbed scanner, turned by 90° and scanned again at the same place. How do the two readings compare?",
   "o": [
-   "Scan each film immediately after irradiation, before the colour develops, so that the value is comparable across films",
-   "Place each film at a different position on the scanner bed, so that the position errors average out",
-   "Scan every film, including the calibration pieces, in the same orientation and the central region of the scanner, a fixed time after exposure",
-   "Use a different batch of film for the calibration, so that the calibration is independent of the test films"
+   "They agree, because the active layer has no direction",
+   "They differ, because the lamp is dimmer at the bed edge",
+   "They differ, because the crystals in the film are aligned",
+   "They agree, because the scanner corrects for rotation"
   ],
   "a": 2,
-  "x": "The scanner light is partly polarised and the needle-like crystals of the active layer are aligned, so the reading depends on the orientation of the film and, through a lateral response artefact, on the distance from the central axis of the scanner. Both effects are removed by using one orientation and one place. The colour keeps darkening for about a day, so waiting a fixed time (typically at least a few hours) avoids a drift. The calibration must use the same batch as the test films."
+  "x": "The crystals of the active layer are aligned and the scanner light is partly polarised, so the reading depends on the orientation of the film. The active layer therefore does have a direction, and the scanner does not correct for it. The reading also changes with the distance from the centre of the bed (the lateral response artefact), but here both scans are made at the same place. In practice the calibration strips and the test films come from one batch and are scanned in one orientation, at the bed centre and after a fixed delay, because the colour deepens for about a day."
  },
  {
   "id": "dsa-015",
   "t": "detectors",
   "lv": 2,
-  "q": "A plastic scintillator on a long optical fibre reads higher as more of the fibre lies in the beam. What is the most likely cause?",
+  "q": "A plastic scintillator on a long optical fibre reads higher when more of the fibre lies in the beam, although the dose to the scintillator is the same. What is the most likely cause?",
   "o": [
-   "Polarity reversal in the photodetector, which adds the Compton current of the cable to the signal",
-   "Cerenkov light and fluorescence generated in the fibre by the radiation travel to the photodetector with the scintillation light",
-   "Thermal expansion of the scintillator with the heat of the beam, which increases its light yield",
-   "Volume recombination of the scintillation photons inside the fibre, which grows with the irradiated length"
+   "Cerenkov light produced in the irradiated fibre",
+   "Charge set free in the plastic jacket of the fibre",
+   "More light per gray from the warmed scintillator",
+   "Darkening of the fibre by the dose it has received"
   ],
-  "a": 1,
-  "x": "Charged particles in the fibre produce Cerenkov radiation and some fluorescence, a stem effect that depends on the irradiated length and the angle of the fibre. It is removed by a second, blank fibre without scintillator whose signal is subtracted, by spectral filtering, or by time gating. Scintillator light yield does not change with beam heating, and recombination and polarity effects belong to gas chambers, not to light detectors."
+  "a": 0,
+  "x": "Charged particles in the fibre produce Cerenkov light and some fluorescence, which travel to the photodetector together with the scintillation light. This stem effect grows with the irradiated length and depends on the angle of the fibre. It is removed with a second fibre without scintillator, by spectral filtering or by time gating. Charge set free in an insulator disturbs the cable of an ion chamber, but a fibre carries light. The dose warms the scintillator by far less than a degree. Darkening of the fibre would lower the reading, not raise it."
  },
  {
   "id": "dsa-016",
   "t": "detectors",
   "lv": 2,
-  "q": "Why must in vivo silicon diodes be recalibrated periodically?",
+  "q": "Why must silicon diodes for in vivo dosimetry be recalibrated at regular intervals?",
   "o": [
-   "Their sensitivity changes only with time on the shelf, not with the dose received",
-   "Their sensitivity depends on the air pressure in the room in the same way as a vented ion chamber",
-   "The calibration is lost each time the cable is disconnected from the electrometer",
-   "Radiation damage changes the sensitivity of the diode with accumulated dose, and the change depends on the diode type and the radiation"
+   "The dose fills traps that must be emptied by heating",
+   "The air pressure changes the mass in the cavity",
+   "The dose makes defects where the carriers recombine",
+   "The stored signal fades between two readings"
   ],
-  "a": 3,
-  "x": "Irradiation creates defects in the silicon lattice that act as recombination centres and so change the lifetime of the charge carriers and the sensitivity. The change is larger for n-type than for p-type diodes and for higher-energy radiation, and is tracked by regular comparison with a calibrated reference. Diodes also vary with temperature and dose rate. A diode is a solid-state device with no vented air cavity, so it has no pressure correction."
+  "a": 2,
+  "x": "Radiation makes defects in the silicon lattice. They act as recombination centres, so fewer of the charge carriers are collected and the sensitivity falls with accumulated dose. The change is larger for n-type than for p-type silicon and depends on the radiation. It is followed by regular comparison with a calibrated chamber. Traps that are emptied by heating, and a stored signal that fades, belong to thermoluminescent dosimeters; a diode gives its signal during the irradiation. Air pressure matters for a vented ion chamber, and a diode has no air cavity."
  },
  {
   "id": "dsa-017",
   "t": "detectors",
   "lv": 3,
-  "q": "A scintillation well counter registers 2500 counts in 60 s. Background is negligible. How long must it count to give a relative standard uncertainty of 0.5% from counting statistics alone?",
+  "q": "A scintillation well counter registers 2500 counts from a sample in 60 s. Background and decay are negligible. For how long must the sample be counted to reach a relative standard uncertainty (k = 1) of 0.5% from counting statistics?",
   "o": [
    "4 min",
    "64 min",
    "16 min",
-   "1 min"
+   "2 min"
   ],
   "a": 2,
-  "x": "For a Poisson process the standard deviation is √N, so the relative uncertainty is 1/√N. For 0.5%, N = 1/0.005² = 40 000 counts. The rate is 2500/60 = 41.67 s⁻¹, so the time is 40 000/41.67 = 960 s = 16 min. Using 10 000 counts gives only 1%, and 160 000 counts would give 0.25%; staying at 1 min keeps the 2% of the original 2500 counts."
+  "x": "For a Poisson process the relative standard uncertainty is 1/√N, so 0.5% needs N = 1/0.005² = 40 000 counts. The rate is 2500 per minute, so the time is 40 000/2500 = 16 min. As a check, 2500 counts give 2%, and a four times smaller uncertainty needs 4² = 16 times the counts. Taking the time as proportional to the improvement gives 4 min, which reaches 1%. Taking the square root of 4 in place of the square gives 2 min. Taking 0.5% as an expanded uncertainty (k = 2) gives 64 min."
  },
  {
   "id": "dsa-018",
   "t": "detectors",
   "lv": 3,
-  "q": "A 16-bit scanner gives pixel values proportional to transmitted light. An unexposed radiochromic film region reads 52 300 and an exposed region reads 41 000. In the dose range of interest the calibration is net OD = 0.0920 × D (D in gray). What is the dose?",
+  "q": "A 16-bit scanner gives pixel values proportional to the transmitted light. Unexposed radiochromic film reads 52 300 and an exposed film of the same batch reads 41 000. The calibration is net OD = 0.0920 D, with D in gray. What is the dose?",
   "o": [
    "2.65 Gy",
    "2.35 Gy",
-   "0.87 Gy",
+   "2.21 Gy",
    "1.15 Gy"
   ],
   "a": 3,
-  "x": "Optical density is the base-10 logarithm of the ratio of incident to transmitted light, so net OD = log<sub>10</sub>(52 300/41 000) = 0.1057 and D = 0.1057/0.0920 = 1.15 Gy. Using the natural logarithm gives 2.65 Gy, using the fractional drop in pixel value instead of the logarithm gives 2.35 Gy, and dividing the calibration slope by the net OD gives 0.87 Gy."
+  "x": "The net optical density is the base-10 logarithm of the ratio of the unexposed to the exposed pixel value: log<sub>10</sub>(52 300/41 000) = 0.1057. The dose is 0.1057/0.0920 = 1.15 Gy. The natural logarithm (0.2434) gives 2.65 Gy. The fraction of the light that is lost, 1 − 41 000/52 300 = 0.216, used as if it were the optical density, gives 2.35 Gy. Taking the full scale of the scanner (65 535) as the reference, so that the density of the unexposed film is not subtracted, gives 2.21 Gy."
  },
  {
   "id": "dsa-019",
   "t": "detectors",
   "lv": 3,
-  "q": "A silicon diode and an air-filled chamber have the same sensitive volume. Silicon has a density of 2330 kg m⁻³ and needs 3.6 eV per electron-hole pair; air has a density of 1.197 kg m⁻³ and needs 33.97 eV per ion pair. Roughly how many times more charge does the diode collect for the same dose?",
+  "q": "A silicon diode and an air-filled chamber have the same sensitive volume. Silicon has a density of 2330 kg m⁻³ and needs 3.6 eV per electron-hole pair. Air has a density of 1.197 kg m⁻³ and needs 33.97 eV per ion pair. For the same dose to each material, how many times more charge does the diode give?",
   "o": [
-   "About 1.8 × 10⁴",
-   "About 1.9 × 10³, from the ratio of the densities alone",
-   "About 9.4, from the ratio of the energies per pair alone",
-   "About 206, from dividing the density ratio by the energy ratio"
+   "210 times",
+   "18 000 times",
+   "9.4 times",
+   "1900 times"
   ],
-  "a": 0,
-  "x": "Charge per unit dose is proportional to the mass of the sensitive volume and inversely proportional to the energy spent per pair. Ratio = (2330/1.197) × (33.97/3.6) = 1947 × 9.44 = 18368, about 1.8 × 10⁴. Using only the density ratio omits the factor of 9.4 from the lower energy per pair; dividing instead of multiplying by the energy factor gives 206, and the energy factor alone gives 9.4. A diode with a sensitive volume of a few hundredths of a cubic millimetre (typical of a small-field diode; 0.03 mm³ × 18 368 ≈ 0.55 cm³) therefore gives about the charge of a Farmer-type chamber."
+  "a": 1,
+  "x": "The charge for a given dose is proportional to the mass of the sensitive volume and inversely proportional to the energy per pair. The ratio is (2330/1.197) × (33.97/3.6) = 1947 × 9.44 = 1.8 × 10⁴. Using the densities alone gives 1900 times, and the energies per pair alone give 9.4 times. Dividing the density ratio by the energy ratio gives 210 times, as if silicon needed more energy per pair than air. A diode with a sensitive volume of 0.03 mm³ therefore gives about the same charge per gray as a Farmer-type chamber of 0.6 cm³."
  },
  {
   "id": "dsa-w03",
@@ -455,113 +455,113 @@
   "id": "dsa-020",
   "t": "refdos",
   "lv": 1,
-  "q": "What is the role of a primary standards dosimetry laboratory in the calibration of a hospital ionisation chamber?",
+  "q": "Which task in the calibration chain for absorbed dose to water belongs to a primary standards laboratory, and not to a secondary one?",
   "o": [
-   "It measures the output of every hospital linac directly, so that no calibration is needed in the department",
-   "It realises the unit of absorbed dose to water with a primary standard, such as a calorimeter, and calibrates the chambers on which the secondary laboratories and ultimately the hospitals depend",
-   "It publishes the beam quality conversion factors of each clinical beam after measuring them on site",
-   "It verifies each patient treatment plan against its own measurements before the first fraction"
+   "Giving a hospital chamber its calibration coefficient",
+   "Publishing a code of practice with tables of k<sub>Q</sub>",
+   "Checking the output of hospital linacs by an audit",
+   "Realising the gray, for example with a calorimeter"
   ],
-  "a": 1,
-  "x": "The primary laboratory (in the United States, the national institute; in Australia ARPANSA) holds the primary standard of absorbed dose to water, compares it internationally, and calibrates reference chambers for secondary standards laboratories, whose calibration of a hospital chamber in a cobalt-60 beam passes the traceability down the chain. It does not measure individual linacs, derive the protocol factors for each beam, or check patient plans."
+  "a": 3,
+  "x": "A primary laboratory realises the unit by an absolute method, usually with a calorimeter, and compares its standard with those of other countries. In Australia this is ARPANSA. A secondary laboratory holds a chamber that was calibrated against a primary standard. A coefficient for a hospital chamber can come from either: secondary laboratories give it in many countries, while ARPANSA calibrates hospital chambers itself. Codes of practice with their k<sub>Q</sub> tables come from bodies such as the IAEA and the AAPM. Audits of linac output are run by audit services, and a primary standard is not needed for them."
  },
  {
   "id": "dsa-021",
   "t": "refdos",
   "lv": 2,
-  "q": "In the megavoltage photon protocols TG-51 and TRS-398 (2000), where is a cylindrical chamber placed for the reference dose measurement, and why?",
+  "q": "A cylindrical chamber is set up for the reference dose measurement in a 6 MV beam by TG-51 or TRS-398 (2000), with a reference depth of 10 cm. Where does the chamber go?",
   "o": [
-   "The chamber is moved 0.6 r<sub>cav</sub> deeper, so that its effective point of measurement lies at the reference depth, because k<sub>Q</sub> assumes the effective point",
-   "The centre of the cavity is placed at the reference depth, and no shift is made, because the effect of the dose gradient is included in the beam quality factor k<sub>Q</sub>",
-   "The chamber is moved 0.6 r<sub>cav</sub> shallower, because the chamber collects charge mostly from the side facing the source",
-   "The centre of the stem is placed at the reference depth, because the stem defines the reference point of a cylindrical chamber"
+   "The centre of its cavity 0.6 r<sub>cav</sub> shallower than 10 cm",
+   "The centre of its cavity 0.6 r<sub>cav</sub> deeper than 10 cm",
+   "The centre of its cavity at a depth of 10 cm",
+   "The front of its thimble at a depth of 10 cm"
   ],
-  "a": 1,
-  "x": "For photon beams the effective point of measurement lies about 0.6 r<sub>cav</sub> upstream of the centre, and older protocols shifted the chamber. TG-51 and TRS-398 instead place the centre of the cavity at the reference depth for the dose measurement and absorb the gradient effect into k<sub>Q</sub>, which was derived for that arrangement. The shift is applied only when depth-ionisation curves (for beam quality) are measured. For electron beams TG-51 handles the gradient with a measured P<sub>gr</sub> factor, whereas TRS-398 places the effective point of a cylindrical chamber at the reference depth."
+  "a": 2,
+  "x": "In photon beams both protocols put the centre of the cavity at the reference depth. The effect of the dose gradient across the cavity is already part of k<sub>Q</sub>, which was derived for this position. Placing the centre 0.6 r<sub>cav</sub> deeper brings the effective point of measurement to 10 cm; that is the shift for a depth-ionisation curve, and here it would count the gradient effect twice. Placing the centre 0.6 r<sub>cav</sub> shallower is the same shift with the wrong sign. The front of the thimble is not the reference point of a cylindrical chamber; the inner face of the entrance window is that of a plane-parallel chamber."
  },
  {
   "id": "dsa-022",
   "t": "refdos",
   "lv": 1,
-  "q": "Why is a hospital chamber calibrated in a cobalt-60 beam at the standards laboratory, and then used with a beam quality factor in a linac beam?",
+  "q": "Why is cobalt-60 the usual calibration beam for a hospital chamber that will be used in linac beams?",
   "o": [
-   "Cobalt-60 is stable, well characterised and available at standards laboratories, and the protocols supply k<sub>Q</sub> to convert the calibration to each clinical beam quality",
-   "The response of an ionisation chamber does not depend on beam quality, so any calibration beam gives the same coefficient",
-   "The spectrum of cobalt-60 is the same as that of a 6 MV linac beam after the flattening filter, so no conversion is needed",
-   "Linac beams are not allowed at standards laboratories because their output varies from pulse to pulse"
+   "It has a higher dose rate, so recombination is negligible",
+   "It has a constant spectrum, and k<sub>Q</sub> corrects for the linac",
+   "It has the spectrum of a 6 MV beam, so k<sub>Q</sub> is not needed",
+   "It gives a chamber the same response as every linac beam"
   ],
-  "a": 0,
-  "x": "The calibration coefficient N<sub>D,w</sub> is defined in a beam of well-known quality, almost always cobalt-60. The chamber response changes with beam quality (stopping-power ratios and perturbation factors vary), so the protocol factor k<sub>Q</sub>, calculated and checked against measurement, corrects from the calibration quality to the user quality. A 6 MV beam has a different spectrum from cobalt-60, and some laboratories offer calibrations in linac beams, but the cobalt route remains the most common."
+  "a": 1,
+  "x": "Cobalt-60 emits gamma rays of 1.17 and 1.33 MeV with a constant spectrum and a predictable output, so standards laboratories can use it as a common reference quality. The factor k<sub>Q</sub> of the protocol then converts the coefficient to the quality of the linac beam. The response of a chamber does change with beam quality, because stopping-power ratios and perturbation factors change. A 6 MV beam has a broad bremsstrahlung spectrum, so it also has a k<sub>Q</sub> that differs from 1. The dose rate of a cobalt-60 unit is lower than that of a linac. Some laboratories, ARPANSA among them, also calibrate in linac beams."
  },
  {
   "id": "dsa-023",
   "t": "refdos",
   "lv": 3,
-  "q": "A depth-ionisation curve of an electron beam, measured at 100 cm SSD with a plane-parallel chamber, has a half-value depth I<sub>50</sub> = 5.50 cm. Using the TG-51 expressions, what is the reference depth d<sub>ref</sub> for the dose measurement?",
+  "q": "A depth-ionisation curve of an electron beam, measured with a plane-parallel chamber at SSD 100 cm, has I<sub>50</sub> = 2.40 cm. TG-51 gives R<sub>50</sub> = 1.029 I<sub>50</sub> − 0.06 cm for I<sub>50</sub> from 2 to 10 cm, and R<sub>50</sub> = 1.059 I<sub>50</sub> − 0.37 cm above 10 cm. What is the reference depth d<sub>ref</sub>?",
   "o": [
-   "3.20 cm",
-   "3.36 cm",
-   "2.80 cm",
-   "3.26 cm"
+   "1.45 cm",
+   "1.55 cm",
+   "1.20 cm",
+   "1.35 cm"
   ],
   "a": 3,
-  "x": "The beam quality R<sub>50</sub> comes from I<sub>50</sub> as R<sub>50</sub> = 1.029 I<sub>50</sub> − 0.06 cm = 5.5995 cm (valid for I<sub>50</sub> from 2 to 10 cm). The reference depth is d<sub>ref</sub> = 0.6 R<sub>50</sub> − 0.1 cm = 3.260 cm. Using I<sub>50</sub> directly gives 3.20 cm, dropping the 0.1 cm gives 3.36 cm, and halving R<sub>50</sub> gives 2.80 cm."
+  "x": "R<sub>50</sub> = 1.029 × 2.40 − 0.06 = 2.41 cm. The reference depth is d<sub>ref</sub> = 0.6 R<sub>50</sub> − 0.1 cm = 1.446 − 0.1 = 1.35 cm. Leaving out the 0.1 cm gives 1.45 cm, and adding it gives 1.55 cm. The expression for I<sub>50</sub> above 10 cm gives R<sub>50</sub> = 2.17 cm and a depth of 1.20 cm, but it does not apply to this beam. At these low energies the dose falls steeply beyond the maximum, so an error of 1 mm in depth matters."
  },
  {
   "id": "dsa-024",
   "t": "refdos",
   "lv": 2,
-  "q": "Why is a field chamber cross-calibrated against a reference chamber in a clinical beam of the same department sound practice?",
+  "q": "A field chamber is cross-calibrated against the reference chamber in a 6 MV beam, and is then used for reference dosimetry in that same beam. Which item can be left out of the whole procedure?",
   "o": [
-   "It removes the need for any correction for temperature, pressure, recombination or polarity in either chamber",
-   "It makes the field chamber traceable to the primary standard without the reference chamber needing a calibration certificate",
-   "Both chambers see the same beam, so the ratio of their corrected readings transfers the reference chamber dose to the field chamber, which then needs no calculated k<sub>Q</sub> of its own in that beam",
-   "It allows the use of a chamber that has never been calibrated, because the beam output is known from the monitor"
+   "A temperature and pressure correction for the field chamber",
+   "A value of k<sub>Q</sub> calculated for the model of the field chamber",
+   "A set-up in water at the reference depth for the field chamber",
+   "A valid calibration certificate for the reference chamber"
   ],
-  "a": 2,
-  "x": "In a cross-calibration the corrected readings of both chambers in the same beam, together with the coefficient and k<sub>Q</sub> of the reference chamber, give the dose; the field chamber coefficient follows from the ratio. The reference chamber must itself have a valid traceable calibration, so the chain is not broken, and every influence correction is still needed for both chambers. Used in that same beam, the field chamber's own k<sub>Q</sub> cancels (it enters its coefficient and is multiplied back), so only the reference chamber's calibration and k<sub>Q</sub>, and their uncertainties, remain."
+  "a": 1,
+  "x": "The dose from the reference chamber, divided by the corrected reading of the field chamber, is a coefficient of the field chamber for this beam quality. Its own k<sub>Q</sub> is contained in that coefficient and cancels. If it is written out, it is divided out in the cross-calibration and multiplied back in use. The air density changes from day to day, so every reading needs its temperature and pressure correction. Reference dosimetry stays a measurement in water at the reference depth, whichever chamber is used. The chain to the primary standard runs through the reference chamber, so its calibration must be valid, and its uncertainty passes to the field chamber."
  },
  {
   "id": "dsa-025",
   "t": "refdos",
   "lv": 2,
-  "q": "The calibration certificate of an ionisation chamber states that the coefficient N<sub>D,w</sub> applies at negative polarity. In reference dosimetry at +300 V and −300 V the reading magnitudes are 15.11 nC and 15.19 nC. Which reading is M<sub>raw</sub>?",
+  "q": "The certificate of a plane-parallel chamber states that N<sub>D,w</sub> applies at negative polarity. In a 6 MeV electron beam the reading magnitudes are 10.24 nC at +200 V and 10.56 nC at −200 V. The dose is measured by TG-51 at the polarity of the certificate. What is the polarity correction P<sub>pol</sub>?",
   "o": [
-   "15.19 nC, the reading at the polarity of the calibration (negative)",
-   "15.11 nC, the smaller reading, because a charge collector should be at positive potential",
-   "15.15 nC, the average of the magnitudes, which removes the polarity effect",
-   "15.11 nC, the reading at the polarity used in the clinic for routine constancy checks"
+   "1.016",
+   "1.031",
+   "0.985",
+   "0.970"
   ],
-  "a": 0,
-  "x": "The calibration coefficient belongs to the chamber operated at the polarity of the calibration, so the reading at that polarity is M<sub>raw</sub>. The polarity correction P<sub>pol</sub> = (15.11 + 15.19)/(2 × 15.19) = 0.9974 then converts the reading to the one that would be obtained with the polarity effect removed. The average of the magnitudes (15.15 nC) is already the polarity-corrected reading M<sub>raw</sub> × P<sub>pol</sub>, so taking it as M<sub>raw</sub> and then applying P<sub>pol</sub> would correct twice; the routine polarity of other measurements is irrelevant to reference dosimetry."
+  "a": 2,
+  "x": "In TG-51 M<sub>raw</sub> is the reading at the polarity of the calibration, so it is 10.56 nC. The correction is P<sub>pol</sub> = (|M<sub>+</sub>| + |M<sub>−</sub>|)/(2 |M<sub>raw</sub>|) = (10.24 + 10.56)/(2 × 10.56) = 0.985. The corrected reading is the mean of the magnitudes, 10.40 nC. Taking the reading at +200 V as M<sub>raw</sub> gives 1.016. The plain ratio of the positive to the negative reading gives 0.970, and the ratio turned over gives 1.031; both correct for the whole difference between the polarities in place of half of it."
  },
  {
   "id": "dsa-026",
   "t": "refdos",
   "lv": 3,
-  "q": "The standard uncertainties (k = 1) in a reference dose determination are: calibration coefficient 0.6%, beam quality factor 0.7%, set-up and depth 0.3%, influence corrections 0.3%, and reading repeatability 0.2%. What is the combined standard uncertainty?",
+  "q": "The standard uncertainties (k = 1) in a reference dose determination are: calibration coefficient 0.6%, k<sub>Q</sub> 1.0%, reference conditions 0.4%, influence corrections 0.4%, reading relative to the monitor 0.6% and chamber stability 0.3%. They are independent. What is the combined standard uncertainty (k = 1)?",
   "o": [
+   "3.3%",
    "2.1%",
-   "1.07%",
-   "0.7%",
-   "1.03%"
+   "1.5%",
+   "2.9%"
   ],
-  "a": 3,
-  "x": "Independent standard uncertainties combine in quadrature: √(0.6² + 0.7² + 0.3² + 0.3² + 0.2²) = √1.07 = 1.03%. Adding them linearly gives 2.1%, which overstates the total; adding the squares without the root gives 1.07; and taking only the largest component gives 0.7%. The expanded uncertainty (k = 2) would be about 2.1%."
+  "a": 2,
+  "x": "Independent standard uncertainties are combined in quadrature: √(0.6² + 1.0² + 0.4² + 0.4² + 0.6² + 0.3²) = √2.13 = 1.46%, or 1.5%. Adding the components linearly gives 3.3%, as if all errors were at their full size with the same sign. Adding the squares and leaving out the root gives 2.1. The value of 2.9% is the expanded uncertainty for k = 2. The largest component, k<sub>Q</sub>, has almost half of the total variance, so a better k<sub>Q</sub> would help most."
  },
  {
   "id": "dsa-027",
   "t": "refdos",
   "lv": 3,
-  "q": "TRS-398 (2000) lists k<sub>Q</sub> for the NE 2571 Farmer chamber as 0.995 at TPR<sub>20,10</sub> = 0.65 and 0.993 at 0.68. What is k<sub>Q</sub> by linear interpolation at TPR<sub>20,10</sub> = 0.665?",
+  "q": "A photon beam has PDD<sub>10</sub> = 73.0% and PDD<sub>20</sub> = 45.3% at SSD 100 cm. TRS-398 (2000) gives TPR<sub>20,10</sub> = 1.2661 PDD<sub>20,10</sub> − 0.0595. For the NE 2571 chamber it lists these k<sub>Q</sub> values: 0.998 at TPR<sub>20,10</sub> = 0.62, 0.991 at 0.70, 0.989 at 0.72, 0.986 at 0.74, 0.975 at 0.78 and 0.969 at 0.80. What is k<sub>Q</sub> for this beam?",
   "o": [
-   "0.9930",
-   "0.9940",
-   "0.9950",
-   "0.9970"
+   "0.998",
+   "0.988",
+   "1.000",
+   "0.973"
   ],
   "a": 1,
-  "x": "Linear interpolation: k<sub>Q</sub> = 0.995 + (0.665 − 0.65)/(0.68 − 0.65) × (0.993 − 0.995) = 0.995 − 0.5 × 0.002 = 0.9940. Taking the value at 0.68 or at 0.65 ignores that 0.665 is midway; extrapolating the other way (adding the difference) gives 0.9970, which has k<sub>Q</sub> rising as the beam hardens, the opposite of the real trend."
+  "x": "PDD<sub>20,10</sub> = 45.3/73.0 = 0.6205, so TPR<sub>20,10</sub> = 1.2661 × 0.6205 − 0.0595 = 0.726. Between 0.72 and 0.74 interpolation gives k<sub>Q</sub> = 0.989 − (0.006/0.020) × 0.003 = 0.988. Entering the table with PDD<sub>20,10</sub> itself (0.62) gives 0.998. Leaving out the term 0.0595 gives TPR<sub>20,10</sub> = 0.786 and k<sub>Q</sub> = 0.973. A value of 1.000 means that the cobalt-60 coefficient is used without a quality correction. Each of these changes the dose by about 1% or more. The 2024 edition of TRS-398 has different tables."
  },
  {
   "id": "dsa-w05",

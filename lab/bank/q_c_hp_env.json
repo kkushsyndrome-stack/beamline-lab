@@ -1,88 +1,385 @@
 [
- { "id": "hen-001", "t": "hpwastetrans", "lv": 1, "q": "In the IAEA transport regulations, to which material does the activity value A<sub>2</sub> apply?",
-   "o": ["Special form radioactive material only", "Radioactive material that is not special form", "Only liquids and gases", "Only material with a half-life under one year"], "a": 1,
-   "x": "A<sub>1</sub> is the limit for special form material (solid or sealed in a capsule that will not disperse). A<sub>2</sub> applies to all other forms, whether solid, liquid or gas, and is the smaller value for nuclides that are hazardous when dispersed. A<sub>2</sub> is not restricted to liquids and gases, and it does not depend on half-life." },
- { "id": "hen-002", "t": "hpwastetrans", "lv": 1, "q": "How is the transport index (TI) of a single package determined?",
-   "o": ["The surface dose rate in µSv/h", "The dose rate at 1 m in µSv/h divided by 100", "The maximum dose rate at 1 m in mSv/h multiplied by 100", "The activity of the contents divided by A<sub>2</sub>"], "a": 2,
-   "x": "The TI is the highest dose rate at 1 m from the external surfaces in mSv/h, multiplied by 100, rounded up to one decimal place, with 0.05 or less allowed to count as zero (SSR-6 para. 523). It is not the surface dose rate, and not the ratio of activity to A<sub>2</sub>. A reading in µSv/h must be multiplied by 0.1 to give the TI: dividing it by 100 gives a value ten times too small, and quoting the µSv/h figure itself gives one ten times too large." },
- { "id": "hen-003", "t": "hpwastetrans", "lv": 1, "q": "Which package category applies when the TI is zero and the maximum surface dose rate is not more than 0.005 mSv/h?",
-   "o": ["II-YELLOW", "III-YELLOW", "Excepted package, with no label at all", "I-WHITE"], "a": 3,
-   "x": "I-WHITE is the lowest category: TI 0 and a surface dose rate not above 0.005 mSv/h. II-YELLOW needs a TI above 0 (to 1) or a surface rate above 0.005 mSv/h, and III-YELLOW applies above that. An excepted package is a separate classification by contents limit, and it is not assigned by dose rate." },
- { "id": "hen-004", "t": "hpwastetrans", "lv": 2, "q": "Why is A<sub>1</sub> for a nuclide larger than, or equal to, its A<sub>2</sub> value?",
-   "o": ["Special form material cannot readily disperse, so more may travel in one package", "Special form material emits less penetrating radiation than other forms", "A<sub>1</sub> applies to shorter-lived nuclides only, whatever their form", "A<sub>1</sub> includes an allowance for shielding by the package wall"], "a": 0,
-   "x": "A<sub>1</sub> is for special form material, which is solid or sealed so that it will not spread if the package is damaged; the hazard in an accident is mainly external dose, so a larger activity is acceptable. For Ra-226, A<sub>1</sub> is 0.2 TBq against an A<sub>2</sub> of 0.003 TBq, because dispersed radium is an inhalation and ingestion hazard. The emissions are the same in either form, and neither value depends on half-life alone or on package shielding." },
- { "id": "hen-005", "t": "hpwastetrans", "lv": 2, "q": "A package has a TI of 0.8 and a maximum surface dose rate of 0.7 mSv/h. Which category must be assigned?",
-   "o": ["II-YELLOW, because a TI not above 1 fixes the category", "III-YELLOW, because the surface dose rate sets the higher category", "I-WHITE, because the TI is below 1 and the surface rate is low", "II-YELLOW, because the average of the two conditions applies"], "a": 1,
-   "x": "A TI of 0.8 alone would give II-YELLOW, but a surface dose rate above 0.5 mSv/h and up to 2 mSv/h is III-YELLOW. When the two conditions give different categories, the higher one is assigned (SSR-6 para. 529(a)). Averaging is not allowed, and I-WHITE needs a TI of zero." },
- { "id": "hen-006", "t": "hpwastetrans", "lv": 2, "q": "Which waste is most suited to management by decay in store followed by release as ordinary waste?",
-   "o": ["A leaking Cs-137 source", "Radium-contaminated soil", "Syringes and swabs contaminated with F-18 and Tc-99m", "Spent Co-60 teletherapy source"], "a": 2,
-   "x": "F-18 (about 110 minutes) and Tc-99m (6 hours) decay to negligible levels within days, so storage then a survey is the usual route. Cs-137 (about 30 years), Ra-226 (about 1600 years) and Co-60 (5.27 years) are too long-lived for this, and sealed sources are returned to the supplier or sent to a licensed facility." },
- { "id": "hen-007", "t": "hpwastetrans", "lv": 3, "q": "A shipper measures a maximum dose rate of 0.062 mSv/h at 1 m from a package. What transport index is assigned?",
-   "o": ["0.62", "62", "7", "6.2"], "a": 3,
-   "x": "TI = 0.062 mSv/h × 100 = 6.2, which is already to one decimal place. 0.62 multiplies by 10 instead of 100, 62 multiplies by 1000, and 7 rounds to a whole number although the rule rounds up to the first decimal place." },
- { "id": "hen-008", "t": "hpwastetrans", "lv": 3, "q": "A non-special form package holds 0.1 TBq of Co-60 (A<sub>2</sub> = 0.4 TBq) and 0.3 TBq of Cs-137 (A<sub>2</sub> = 0.6 TBq). What is the correct conclusion about a Type A package?",
-   "o": ["Acceptable on activity: the sum of the ratios is 0.75, which is not above 1", "Not acceptable: the total activity of 0.4 TBq equals the Co-60 A<sub>2</sub>", "Not acceptable: the sum of the ratios is 1.25", "Acceptable only if the Cs-137 is special form"], "a": 0,
-   "x": "The test is the sum of A(i)/A<sub>2</sub>(i): 0.1/0.4 + 0.3/0.6 = 0.25 + 0.50 = 0.75, which does not exceed 1. Adding the activities and comparing with one nuclide's A<sub>2</sub> is wrong. A sum of 1.25 would follow only from using 0.3 TBq as the Cs-137 A<sub>2</sub>. Special form would use A<sub>1</sub>, but is not needed here." },
- { "id": "hen-009", "t": "hpwastetrans", "lv": 3, "q": "Waste has an I-131 concentration of 800 Bq/g and may be released as ordinary waste at 100 Bq/g. With T<sub>½</sub> = 8.02 d, about how long must it be stored?",
-   "o": ["8 days", "24 days", "64 days", "80 days"], "a": 1,
-   "x": "The required fall is a factor of 8 = 2<sup>3</sup>, so three half-lives: 3 × 8.02 d = 24 d. 8 d is one half-life, 64 d treats the factor of 8 as eight half-lives, and 80 d applies the ten half-lives rule of thumb (ten half-lives is a factor of about 1000, far more than needed)." },
+ {
+  "id": "hen-001",
+  "t": "hpwastetrans",
+  "lv": 1,
+  "q": "The activity in a Type A package is limited by A<sub>1</sub> or by A<sub>2</sub> (IAEA SSR-6). What puts the contents under A<sub>2</sub>?",
+  "o": [
+   "They are a liquid or a gas",
+   "They are not in special form",
+   "They emit alpha particles",
+   "They have a short half-life"
+  ],
+  "a": 1,
+  "x": "A<sub>1</sub> is the limit for special form material: an indispersible solid, or a sealed capsule that holds radioactive material. A<sub>2</sub> is the limit for everything else. Being a liquid or a gas does not decide: in a sealed capsule that meets the special form tests it is limited by A<sub>1</sub>, while a loose powder, which is a solid, is limited by A<sub>2</sub>. Alpha emission and half-life affect the size of the two values listed for a nuclide, not the choice between them: an alpha emitter in a special form capsule is still limited by A<sub>1</sub>."
+ },
+ {
+  "id": "hen-002",
+  "t": "hpwastetrans",
+  "lv": 1,
+  "q": "How is the transport index (TI) of a single package found from dose rate measurements (IAEA SSR-6)?",
+  "o": [
+   "Highest dose rate at the surface, in mSv/h, times 100",
+   "Highest dose rate at the surface, in µSv/h, times 100",
+   "Highest dose rate at 1 m, in mSv/h, times 100",
+   "Highest dose rate at 1 m, in µSv/h, times 100"
+  ],
+  "a": 2,
+  "x": "The TI is the highest dose rate at 1 m from the external surfaces in mSv/h, multiplied by 100 and rounded up to one decimal place; 0.05 or less may be taken as zero (SSR-6 para. 523). For example, 0.043 mSv/h gives a TI of 4.3. A reading in µSv/h multiplied by 100 is 1000 times too large: it should be divided by 10. The surface dose rate, in either unit, is a separate condition for the label category and does not enter the TI."
+ },
+ {
+  "id": "hen-003",
+  "t": "hpwastetrans",
+  "lv": 1,
+  "q": "A package has a TI of 0. Up to what maximum surface dose rate is it in category I-WHITE (IAEA SSR-6)?",
+  "o": [
+   "0.005 mSv/h",
+   "0.5 mSv/h",
+   "2 mSv/h",
+   "10 mSv/h"
+  ],
+  "a": 0,
+  "x": "I-WHITE is the lowest category. It needs a TI of 0 and a surface dose rate of not more than 0.005 mSv/h (5 µSv/h), from SSR-6 Table 8. The other values belong to higher categories: 0.5 mSv/h is the upper end of II-YELLOW, 2 mSv/h is the upper end of III-YELLOW, and 10 mSv/h is the ceiling for III-YELLOW packages carried under exclusive use."
+ },
+ {
+  "id": "hen-004",
+  "t": "hpwastetrans",
+  "lv": 2,
+  "q": "For a given nuclide A<sub>1</sub> is never smaller than A<sub>2</sub> (IAEA SSR-6). Which property of special form material is the reason?",
+  "o": [
+   "It emits radiation that is less penetrating",
+   "It has a shorter half-life than other forms",
+   "It travels in a package with more shielding",
+   "It does not disperse if the package is damaged"
+  ],
+  "a": 3,
+  "x": "Special form material is an indispersible solid or a sealed capsule. After an accident the hazard is then mainly external dose, so a larger activity is acceptable. Material in other forms can also be inhaled or swallowed, and A<sub>2</sub> allows for that. For Ra-226, SSR-6 Rev. 1 gives A<sub>1</sub> = 0.2 TBq and A<sub>2</sub> = 0.003 TBq. The nuclide is the same in both forms, so its half-life and the radiation it emits are the same, apart from what the capsule absorbs. Both values are derived for a damaged Type A package, so neither rests on extra shielding."
+ },
+ {
+  "id": "hen-005",
+  "t": "hpwastetrans",
+  "lv": 2,
+  "q": "A package has a TI of 0.8 and a maximum surface dose rate of 0.7 mSv/h. Which category is assigned, and which quantity decides it?",
+  "o": [
+   "III-YELLOW, decided by the surface dose rate",
+   "II-YELLOW, decided by the surface dose rate",
+   "III-YELLOW, decided by the transport index",
+   "II-YELLOW, decided by the transport index"
+  ],
+  "a": 0,
+  "x": "The TI of 0.8 (above 0 and up to 1) meets the condition for II-YELLOW. The surface dose rate of 0.7 mSv/h (above 0.5 and up to 2 mSv/h) meets the condition for III-YELLOW. When the two differ, the higher category is assigned (SSR-6 para. 529), so the surface dose rate decides. II-YELLOW from the TI ignores that rule. II-YELLOW from the surface dose rate would need 0.5 mSv/h or less, and III-YELLOW from the TI would need a TI above 1."
+ },
+ {
+  "id": "hen-006",
+  "t": "hpwastetrans",
+  "lv": 2,
+  "q": "Which waste is best managed by decay in store, followed by release as ordinary waste?",
+  "o": [
+   "Gloves contaminated with Ra-226",
+   "Gloves contaminated with Co-60",
+   "Gloves contaminated with I-131",
+   "Gloves contaminated with Cs-137"
+  ],
+  "a": 2,
+  "x": "I-131 has a half-life of 8.02 days. In 80 days, about ten half-lives, its activity falls by a factor of about 1000, so a store room and a final survey are enough. The other nuclides hardly change in a practical storage time: Co-60 has a half-life of 5.27 years, Cs-137 about 30 years and Ra-226 about 1600 years. Waste with these nuclides needs long-term management or disposal at an authorised facility, unless it is already below the clearance level."
+ },
+ {
+  "id": "hen-007",
+  "t": "hpwastetrans",
+  "lv": 2,
+  "q": "The maximum dose rate at 1 m from the surfaces of a package is 0.0112 mSv/h. What transport index is assigned under IAEA SSR-6?",
+  "o": [
+   "1.1",
+   "1.0",
+   "0.2",
+   "1.2"
+  ],
+  "a": 3,
+  "x": "TI = 0.0112 mSv/h × 100 = 1.12. The rule is to round up to the first decimal place, so the TI is 1.2 (SSR-6 para. 523). Ordinary rounding to the nearest tenth gives 1.1, which understates the dose rate, and rounding to the nearest whole number gives 1.0. Multiplying by 10 instead of 100 gives 0.112, which rounds up to 0.2. The difference matters near a boundary: a TI above 1 already means category III-YELLOW."
+ },
+ {
+  "id": "hen-008",
+  "t": "hpwastetrans",
+  "lv": 3,
+  "q": "A Type A package is to hold 0.10 TBq of Co-60 (A<sub>2</sub> = 0.4 TBq) and 0.30 TBq of Cs-137 (A<sub>2</sub> = 0.6 TBq), neither in special form. What fraction of the activity limit for this mixture is used?",
+  "o": [
+   "0.40",
+   "0.75",
+   "0.50",
+   "1.0"
+  ],
+  "a": 1,
+  "x": "For a known mixture the ratios of activity to A<sub>2</sub> are added: 0.10/0.4 + 0.30/0.6 = 0.25 + 0.50 = 0.75. This is below 1, so a Type A package is acceptable on activity. Dividing the total activity by the sum of the two limits (0.40/1.0) gives 0.40. Counting only the larger ratio gives 0.50. Dividing the total by the lower A<sub>2</sub> (0.40/0.4) gives 1.0, a rule for mixtures whose individual activities are not known. The limits are those of SSR-6 Rev. 1; Rev. 2 (2025) gives 0.5 TBq for Cs-137."
+ },
+ {
+  "id": "hen-009",
+  "t": "hpwastetrans",
+  "lv": 3,
+  "q": "A 40 kg batch of waste holds 32 MBq of I-131 (half-life 8.02 days). It may be released as ordinary waste at 100 Bq/g. How long must it be stored?",
+  "o": [
+   "80 days",
+   "17 days",
+   "24 days",
+   "64 days"
+  ],
+  "a": 2,
+  "x": "The concentration is 32 × 10<sup>6</sup> Bq / 40 000 g = 800 Bq/g. It must fall by a factor of 800/100 = 8 = 2<sup>3</sup>, which takes three half-lives: 3 × 8.02 = 24 days. The formula t = T<sub>½</sub> ln 8 / ln 2 gives the same; leaving out ln 2 gives 17 days. Taking the factor of 8 as eight half-lives gives 64 days. The rule of thumb of ten half-lives gives 80 days, but that is a reduction by about 1000, far more than is needed here."
+ },
  { "id": "hen-010", "t": "hpwastetrans", "lv": 2, "q": "Under the public exposure requirements of ARPANSA RPS C-1 clause 3.3, which material is within scope on activity concentration alone?",
    "o": ["Soil with Ra-226 at 0.6 Bq/g", "Fertiliser with K-40 at 8 Bq/g", "Sludge with Ra-228 at 2.5 Bq/g", "Rock with Th-232 at 0.9 Bq/g"], "a": 2,
    "x": "The code applies where any uranium or thorium chain nuclide exceeds 1 Bq/g, or K-40 exceeds 10 Bq/g (clause 3.3). Ra-228 (thorium chain) at 2.5 Bq/g exceeds 1 Bq/g. Ra-226 at 0.6, Th-232 at 0.9 and K-40 at 8 Bq/g are all below the thresholds, although a chain that is out of equilibrium could still hold another nuclide above 1 Bq/g, which is why the whole chain is checked in practice." },
- { "id": "hen-011", "t": "hpenviron", "lv": 1, "q": "What is the effective dose limit for members of the public in ARPANSA RPS C-1 Schedule B?",
-   "o": ["0.1 mSv per year", "5 mSv per year", "20 mSv per year", "1 mSv per year"], "a": 3,
-   "x": "Schedule B sets 1 mSv per year effective dose, 15 mSv per year to the lens of the eye and 50 mSv per year to the skin. The 20 mSv per year value is the occupational limit (averaged over five years), 5 mSv is not a public limit in the code, and 0.1 mSv is far below the limit. In special circumstances a higher value in one year is allowed if the five-year average does not exceed 1 mSv per year." },
- { "id": "hen-012", "t": "hpenviron", "lv": 1, "q": "What is the representative person in public dose assessment?",
-   "o": ["An individual whose dose is representative of the more highly exposed people in the population", "The average member of the national population, over all ages and habits", "The worker who handles the source, using the occupational limits", "The person nearest the boundary at any time of day, whatever their habits"], "a": 0,
-   "x": "The representative person is defined by habits (diet, time outdoors, location) and age, and is typical of those most exposed, not of the whole population. The average citizen would underestimate the dose, a worker is covered by occupational limits, and the nearest person at any time is an upper bound rather than a representative." },
- { "id": "hen-013", "t": "hpenviron", "lv": 1, "q": "What is the main purpose of a pre-operational environmental survey?",
-   "o": ["To train the monitoring staff", "To establish baseline levels against which later changes are judged", "To determine the authorised discharge limit directly", "To replace routine monitoring once operation starts"], "a": 1,
-   "x": "A baseline is needed to separate the contribution of a facility from natural radioactivity and fallout. It does not set the discharge limit directly (the dose assessment and the regulator do that) and it does not replace routine monitoring." },
- { "id": "hen-014", "t": "hpenviron", "lv": 2, "q": "How does raising the release height of an elevated source affect the ground-level concentration on the plume centreline close to the source?",
-   "o": ["It increases it, because the plume is closer to the sky", "It has no effect, because the same activity is released", "It reduces it strongly, through the factor exp(−H<sup>2</sup>/2σ<sub>z</sub><sup>2</sup>)", "It increases it, because wind speed is lower at height"], "a": 2,
-   "x": "Near the source σ<sub>z</sub> is small, so the exponential is small for a tall stack, and little of the plume reaches the ground. The total release is unchanged and the concentration farther away, where σ<sub>z</sub> has grown, is less affected. Wind speed generally rises with height, which also lowers the concentration." },
- { "id": "hen-015", "t": "hpenviron", "lv": 2, "q": "On a clear night with light wind (stability class F), what is expected for a ground-level release?",
-   "o": ["Rapid vertical mixing, so ground-level concentrations are low", "The plume spreads widely and quickly, so concentrations are low", "No dispersion model can be applied at night", "Little vertical spread, so high concentrations stay close to the ground along the plume axis"], "a": 3,
-   "x": "Stable conditions suppress vertical turbulence, so σ<sub>z</sub> grows slowly and concentrations on the centreline are high. Class A (unstable) gives rapid mixing and low concentrations. The Gaussian model applies in both cases, with different σ values." },
- { "id": "hen-016", "t": "hpenviron", "lv": 2, "q": "Why is milk sampled in a monitoring programme around a source of radioiodine?",
-   "o": ["The grass-cow-milk route concentrates iodine and is often the critical pathway, especially for children", "Milk is the only medium that can be counted by gamma spectrometry", "Iodine does not deposit on pasture", "Cows excrete iodine within minutes, so milk shows only current air levels"], "a": 0,
-   "x": "Cows graze large areas of pasture and secrete iodine in milk, which children drink in large amounts, and the child thyroid dose per unit intake is higher than the adult's. Many media can be gamma counted, iodine deposits readily on pasture, and milk integrates deposition over days rather than showing instantaneous air concentration." },
- { "id": "hen-017", "t": "hpenviron", "lv": 3, "q": "A ground-level release of 5 × 10<sup>5</sup> Bq/s with u = 2 m/s, σ<sub>y</sub> = 20 m and σ<sub>z</sub> = 10 m (H = 0) gives what centreline concentration?",
-   "o": ["About 200 Bq/m<sup>3</sup>", "About 400 Bq/m<sup>3</sup>", "About 800 Bq/m<sup>3</sup>", "About 1250 Bq/m<sup>3</sup>"], "a": 1,
-   "x": "χ = Q/(π σ<sub>y</sub> σ<sub>z</sub> u) = 5 × 10<sup>5</sup>/(π × 20 × 10 × 2) = 5 × 10<sup>5</sup>/1257 = 398 Bq/m<sup>3</sup>. Using 2π instead of π gives 199, and dropping π gives 1250. The exponential is 1 because H = 0." },
- { "id": "hen-018", "t": "hpenviron", "lv": 3, "q": "A waste store gives 8.0 µSv/h at 1 m. A fence is 20 m away and a person stands there for 4000 h per year. Using the inverse square law only, what is the annual dose?",
-   "o": ["1.6 µSv", "16 µSv", "80 µSv", "640 µSv"], "a": 2,
-   "x": "The dose rate at 20 m is 8.0 × (1/20)<sup>2</sup> = 0.020 µSv/h, and 0.020 × 4000 = 80 µSv. Dividing by 20 instead of 20 squared gives 0.4 µSv/h and 1600 µSv, while 16 and 1.6 µSv are slips in the powers of ten. 80 µSv is 8% of the 1 mSv limit." },
- { "id": "hen-019", "t": "hpenviron", "lv": 3, "q": "A background of 100 counts is recorded in the counting time. What is the Currie detection limit L<sub>D</sub> = 2.71 + 4.65 √B in counts?",
-   "o": ["49", "10", "23", "468"], "a": 0,
-   "x": "√100 = 10, so L<sub>D</sub> = 2.71 + 46.5 = 49.2 counts. 10 is just √B, 23 is the decision level 2.33√B (a different quantity from the detection limit), and 468 results from using B instead of √B in the second term." },
- { "id": "hen-020", "t": "hpexisting", "lv": 1, "q": "In GSR Part 3, reference levels for existing exposure situations are typically expressed as an annual effective dose to the representative person in which range?",
-   "o": ["0.01 to 0.1 mSv", "1 to 20 mSv", "20 to 100 mSv", "100 to 500 mSv"], "a": 1,
-   "x": "Para. 5.8 gives 1 to 20 mSv per year, chosen by the feasibility of control and experience. 20 to 100 mSv is the band associated with emergency exposure situations in ICRP guidance, and the others are not used for existing situations." },
- { "id": "hen-021", "t": "hpexisting", "lv": 1, "q": "What is the half-life of radon-222?",
-   "o": ["55.6 seconds", "about 3.1 minutes", "3.82 days", "about 22 years"], "a": 2,
-   "x": "Rn-222 has a half-life of 3.82 days. 55.6 s is thoron (Rn-220), about 3.1 min is Po-218, and about 22 y is Pb-210, which lies further down the chain." },
- { "id": "hen-022", "t": "hpexisting", "lv": 1, "q": "Why do the short-lived progeny, rather than radon gas itself, deliver most of the lung dose?",
-   "o": ["Radon gas emits only gamma rays, which pass out of the body", "Radon is absorbed completely in the blood, which carries it away", "Radon gas is not radioactive once it is inside the lung", "The solid progeny attach to aerosols, deposit in the airways and emit alpha particles there"], "a": 3,
-   "x": "Rn-222 is an inert gas and most of what is inhaled is breathed out. Po-218 and Po-214 are alpha emitters, and the solid progeny deposit in the bronchial epithelium. Radon itself emits an alpha particle, not gamma rays." },
- { "id": "hen-023", "t": "hpexisting", "lv": 2, "q": "GSR Part 3 states that, in general, the reference level for radon in dwellings should not exceed an annual average of what?",
-   "o": ["300 Bq/m<sup>3</sup>", "1000 Bq/m<sup>3</sup>", "100 Bq/m<sup>3</sup>", "3000 Bq/m<sup>3</sup>"], "a": 0,
-   "x": "Para. 5.20(a) gives 300 Bq/m<sup>3</sup> for dwellings and other high-occupancy buildings; the workplace ceiling in para. 5.27 is 1000 Bq/m<sup>3</sup>. 100 Bq/m<sup>3</sup> is a lower figure often recommended internationally where practicable, not the GSR Part 3 ceiling." },
- { "id": "hen-024", "t": "hpexisting", "lv": 2, "q": "What does the equilibrium factor F express for radon?",
-   "o": ["The ratio of radon in indoor air to radon in the soil gas below the building", "The ratio of the equilibrium equivalent concentration to the radon activity concentration", "The fraction of inhaled radon that decays inside the lung", "The ratio of Po-214 activity to Po-218 activity in the air"], "a": 1,
-   "x": "EEC = F × C, so F = EEC/C, and is typically 0.4 indoors. It measures how far the progeny are from equilibrium with radon because of removal by ventilation and deposition. It is not about soil gas or the lung." },
- { "id": "hen-025", "t": "hpexisting", "lv": 2, "q": "Which statement about cosmic radiation dose rates is correct?",
-   "o": ["They are the same at sea level and at 12 km", "They fall with altitude", "They rise with altitude and are higher at high geomagnetic latitudes than near the equator", "They are independent of latitude but depend on the season"], "a": 2,
-   "x": "At altitude the atmosphere shields less, and the geomagnetic field deflects more particles near the equator. Typical cruise rates are a few µSv/h against a few hundredths of a µSv/h at sea level." },
- { "id": "hen-026", "t": "hpexisting", "lv": 3, "q": "In a building with Rn-222 at 200 Bq/m<sup>3</sup>, F = 0.4, occupied 7000 h per year, what is the EEC exposure per year?",
-   "o": ["8.0 × 10<sup>4</sup> Bq h/m<sup>3</sup>", "1.4 × 10<sup>6</sup> Bq h/m<sup>3</sup>", "3.5 × 10<sup>3</sup> Bq h/m<sup>3</sup>", "5.6 × 10<sup>5</sup> Bq h/m<sup>3</sup>"], "a": 3,
-   "x": "EEC = F × C = 0.4 × 200 = 80 Bq/m<sup>3</sup>, and 80 × 7000 = 5.6 × 10<sup>5</sup> Bq h/m<sup>3</sup>. 1.4 × 10<sup>6</sup> leaves out F, and 8.0 × 10<sup>4</sup> forgets the occupancy." },
- { "id": "hen-027", "t": "hpexisting", "lv": 3, "q": "A building material has Ra-226 150, Th-232 100 and K-40 900 Bq/kg. Using I = C<sub>Ra</sub>/300 + C<sub>Th</sub>/200 + C<sub>K</sub>/3000, what is the conclusion?",
-   "o": ["I = 1.3, above 1, so it does not screen out", "I = 0.3, which screens out as acceptable", "I = 1.0, exactly at the screening value", "I = 0.65, which screens out as acceptable"], "a": 0,
-   "x": "I = 150/300 + 100/200 + 900/3000 = 0.5 + 0.5 + 0.3 = 1.3. A value above 1 means the screening does not clear the material, which then goes to a dose assessment for the actual use. The other values come from dropping terms or averaging." },
- { "id": "hen-028", "t": "hpexisting", "lv": 3, "q": "An aircrew member flies 750 h per year at an average of 3.5 µSv/h. What is the annual dose from cosmic radiation?",
-   "o": ["0.26 mSv", "2.6 mSv", "26 mSv", "2.6 µSv"], "a": 1,
-   "x": "3.5 µSv/h × 750 h = 2625 µSv = 2.6 mSv. 0.26 and 26 mSv are slips in the powers of ten, and 2.6 µSv confuses the units. GSR Part 3 requires the employer to assess and record doses where they are likely to exceed the reference level." },
+ {
+  "id": "hen-011",
+  "t": "hpenviron",
+  "lv": 1,
+  "q": "What is the effective dose limit for members of the public in ARPANSA RPS C-1, Schedule B?",
+  "o": [
+   "50 mSv per year",
+   "15 mSv per year",
+   "20 mSv per year",
+   "1 mSv per year"
+  ],
+  "a": 3,
+  "x": "Schedule B of this Australian code sets an effective dose of 1 mSv per year for members of the public. The other values are limits for other quantities or people: 15 mSv per year is the public limit for the equivalent dose to the lens of the eye, 50 mSv per year is the public limit for the equivalent dose to the skin, and 20 mSv per year (averaged over five years) is the occupational limit for effective dose."
+ },
+ {
+  "id": "hen-012",
+  "t": "hpenviron",
+  "lv": 1,
+  "q": "Who is the representative person in an assessment of public dose?",
+  "o": [
+   "One typical of the more highly exposed people in the population",
+   "One typical of the people with average exposure in the population",
+   "One with the highest exposure that extreme habits could produce",
+   "One typical of the people who work with the source at the facility"
+  ],
+  "a": 0,
+  "x": "The representative person receives a dose that is representative of the more highly exposed people in the population (ICRP 103). Location, diet, time outdoors and age group define this person. An average member of the population would hide the higher doses of those who live near the source or eat local food. Extreme habits of a single imagined person would overstate the dose, and the definition excludes them. People who work with the source are covered by the occupational limits, not by the assessment of public dose."
+ },
+ {
+  "id": "hen-013",
+  "t": "hpenviron",
+  "lv": 2,
+  "q": "Which question can be answered during operation if a pre-operational environmental survey was made, but hardly without it?",
+  "o": [
+   "Whether Cs-137 in nearby soil exceeds a set level",
+   "Whether Cs-137 in nearby soil came from the facility",
+   "Whether milk from nearby farms meets a food limit",
+   "Whether the stack releases meet the authorised limit"
+  ],
+  "a": 1,
+  "x": "A pre-operational survey gives the baseline: the natural activity and the fallout that were there before the facility started. Without it, a small Cs-137 concentration in soil cannot be told from fallout. The other questions compare a present value with a fixed number, so they need no history. Whether the soil exceeds a set level and whether the milk meets a food limit follow from a sample taken now, whatever the origin of the activity. The stack releases are measured at the stack, by source monitoring."
+ },
+ {
+  "id": "hen-014",
+  "t": "hpenviron",
+  "lv": 2,
+  "q": "A stack is made taller. Release rate, wind speed and stability class stay the same. How does the ground-level concentration on the plume centreline change?",
+  "o": [
+   "It falls little near the stack and strongly far downwind",
+   "It falls by the same factor near the stack and far downwind",
+   "It falls strongly near the stack and little far downwind",
+   "It is unchanged near the stack and rises far downwind"
+  ],
+  "a": 2,
+  "x": "The release height H enters through the factor exp(−H<sup>2</sup>/(2σ<sub>z</sub><sup>2</sup>)). Near the stack the vertical spread σ<sub>z</sub> is small compared with H, so a larger H lowers the factor strongly: the plume passes overhead. Far downwind σ<sub>z</sub> is large, the factor is close to 1, and H matters little. The effect is therefore not strongest far away. It is not the same factor everywhere, because σ<sub>z</sub> grows with distance. The concentration near the stack does change, and a larger H cannot raise it farther out."
+ },
+ {
+  "id": "hen-015",
+  "t": "hpenviron",
+  "lv": 2,
+  "q": "Compared with stability class A at the same wind speed and distance, what does a clear night of class F give for a ground-level release?",
+  "o": [
+   "More vertical spread and a lower centreline concentration",
+   "Less vertical spread and a lower centreline concentration",
+   "More vertical spread and a higher centreline concentration",
+   "Less vertical spread and a higher centreline concentration"
+  ],
+  "a": 3,
+  "x": "Class F is stable: cool air lies under warmer air and vertical turbulence is suppressed, so σ<sub>z</sub> grows slowly with distance. σ<sub>y</sub> is smaller as well. The centreline concentration at ground level is Q/(π σ<sub>y</sub> σ<sub>z</sub> u), so less spread means a higher concentration. More vertical spread with a lower concentration describes the unstable class A, on a sunny day with light wind. The other two combinations contradict the formula: for a ground-level release, less spread cannot lower the centreline concentration and more spread cannot raise it."
+ },
+ {
+  "id": "hen-016",
+  "t": "hpenviron",
+  "lv": 2,
+  "q": "Why is milk a key sample around a facility that releases radioiodine to the air?",
+  "o": [
+   "Iodine on pasture is eaten by cows and secreted in their milk",
+   "Iodine binds to fat, and milk holds more fat than grass does",
+   "Iodine decays more slowly in milk than it does on the grass",
+   "Iodine enters the milk from the air during milking and storage"
+  ],
+  "a": 0,
+  "x": "Iodine deposits on grass, a cow grazes a large area each day, and part of the iodine passes into the milk. Milk therefore collects the deposit of a whole pasture, and the grass-cow-milk-child route often dominates the dose from I-131. Iodine is carried mainly in the watery part of milk, not bound to the fat. Its physical half-life of 8.02 days is the same in milk and on grass. Direct uptake from the air during milking and storage is very small compared with what the cow takes in with the grass."
+ },
+ {
+  "id": "hen-017",
+  "t": "hpenviron",
+  "lv": 3,
+  "q": "A stack with an effective height H = 10 m releases 5.0 × 10<sup>5</sup> Bq/s into a wind of 2.0 m/s. At the receptor σ<sub>y</sub> = 20 m and σ<sub>z</sub> = 10 m. What is the ground-level concentration on the centreline, with full reflection at the ground?",
+  "o": [
+   "398 Bq/m<sup>3</sup>",
+   "241 Bq/m<sup>3</sup>",
+   "146 Bq/m<sup>3</sup>",
+   "758 Bq/m<sup>3</sup>"
+  ],
+  "a": 1,
+  "x": "χ = Q/(π σ<sub>y</sub> σ<sub>z</sub> u) × exp(−H<sup>2</sup>/(2σ<sub>z</sub><sup>2</sup>)). The first part is 5.0 × 10<sup>5</sup>/(π × 20 × 10 × 2.0) = 398 Bq/m<sup>3</sup>. The exponential is exp(−100/200) = 0.607, so χ = 241 Bq/m<sup>3</sup>. Leaving out the exponential, as for a release at ground level, gives 398 Bq/m<sup>3</sup>. Leaving out the 2 in the exponent gives a factor of 0.368 and 146 Bq/m<sup>3</sup>. Leaving out π gives 758 Bq/m<sup>3</sup>."
+ },
+ {
+  "id": "hen-018",
+  "t": "hpenviron",
+  "lv": 3,
+  "q": "A compact waste store gives 8.0 µSv/h at 1 m. A person spends 4000 h per year at a fence 20 m from it. What is the annual dose by the inverse square law, without attenuation?",
+  "o": [
+   "1.6 mSv",
+   "32 mSv",
+   "0.080 mSv",
+   "0.18 mSv"
+  ],
+  "a": 2,
+  "x": "The dose rate at 20 m is 8.0 × (1/20)<sup>2</sup> = 0.020 µSv/h. In 4000 h this gives 80 µSv = 0.080 mSv, which is 8% of the public limit of 1 mSv per year. Dividing by the distance instead of its square gives 0.40 µSv/h and 1.6 mSv. Leaving out the distance altogether gives 32 mSv. Using all 8760 hours of the year instead of the 4000 h at the fence gives 0.18 mSv."
+ },
+ {
+  "id": "hen-019",
+  "t": "hpenviron",
+  "lv": 2,
+  "q": "A background of 100 counts is recorded in the same counting time as the sample. What is the Currie detection limit, with 95% confidence for both types of error?",
+  "o": [
+   "36 counts",
+   "16 counts",
+   "23 counts",
+   "49 counts"
+  ],
+  "a": 3,
+  "x": "L<sub>D</sub> = 2.71 + 4.65 √B = 2.71 + 4.65 × 10 = 49 counts. The value 23 counts is the decision level, 2.33 √B: a net count above it is taken as a real signal, but a true signal of that size would be missed half of the time. The value 36 counts is 2.71 + 3.29 √B, which holds when the background is known exactly, not measured once for the same time. The value 16 counts is 1.645 √B, the decision level for an exactly known background."
+ },
+ {
+  "id": "hen-020",
+  "t": "hpexisting",
+  "lv": 1,
+  "q": "In GSR Part 3, in which range do reference levels for existing exposure situations typically lie (annual effective dose to the representative person)?",
+  "o": [
+   "100 to 500 mSv",
+   "1 to 20 mSv",
+   "0.1 to 1 mSv",
+   "20 to 100 mSv"
+  ],
+  "a": 1,
+  "x": "GSR Part 3 para. 5.8 gives 1 to 20 mSv per year. The value within the range depends on how feasible control is and on experience with similar situations. The range 20 to 100 mSv is typical of reference levels in emergency exposure situations. The range 0.1 to 1 mSv lies below the public dose limit, where dose constraints for planned situations are set. Values of 100 to 500 mSv are above the highest reference level that ICRP 103 recommends for planning (100 mSv)."
+ },
+ {
+  "id": "hen-021",
+  "t": "hpexisting",
+  "lv": 1,
+  "q": "What is the half-life of radon-222?",
+  "o": [
+   "3.82 days",
+   "3.10 minutes",
+   "22.2 years",
+   "55.6 seconds"
+  ],
+  "a": 0,
+  "x": "Rn-222 has a half-life of 3.82 days, long enough for the gas to move from the soil into a building. The other values belong to neighbours: 55.6 seconds is Rn-220 (thoron) from the thorium chain, 3.10 minutes is Po-218, the first decay product of Rn-222, and 22.2 years is Pb-210, which follows the short-lived progeny in the chain."
+ },
+ {
+  "id": "hen-022",
+  "t": "hpexisting",
+  "lv": 2,
+  "q": "Inhaled radon progeny give the lung a much larger dose than the radon gas itself. What is the reason?",
+  "o": [
+   "The gas emits gamma rays, the progeny emit alpha particles",
+   "The gas stays in the nose, the progeny reach the deep lung",
+   "The gas is breathed out, the progeny stay on the airways",
+   "The gas decays within minutes, the progeny remain for days"
+  ],
+  "a": 2,
+  "x": "Rn-222 is an inert gas, and most of what is inhaled is exhaled before it decays. Its progeny are solids, mostly attached to aerosol particles. They deposit on the airways, where Po-218 and Po-214 irradiate the epithelium with alpha particles. Radon itself is an alpha emitter too, not a gamma source. The gas is not held in the nose; it fills the whole lung. The half-lives are the other way round: 3.82 days for the gas, and less than half an hour for each of the short-lived progeny."
+ },
+ {
+  "id": "hen-023",
+  "t": "hpexisting",
+  "lv": 1,
+  "q": "According to GSR Part 3, the reference level for radon in dwellings should in general not exceed which annual average concentration?",
+  "o": [
+   "150 Bq/m<sup>3</sup>",
+   "100 Bq/m<sup>3</sup>",
+   "200 Bq/m<sup>3</sup>",
+   "300 Bq/m<sup>3</sup>"
+  ],
+  "a": 3,
+  "x": "GSR Part 3 para. 5.20 gives 300 Bq/m<sup>3</sup> for dwellings and other buildings with high occupancy; para. 5.27 gives 1000 Bq/m<sup>3</sup> for workplaces. The lower values come from other bodies: the WHO handbook of 2009 recommends 100 Bq/m<sup>3</sup> where conditions allow, the US EPA action level of 4 pCi/L is about 150 Bq/m<sup>3</sup>, and ARPANSA recommends 200 Bq/m<sup>3</sup> for Australian homes. A country may choose a lower level than the ceiling in GSR Part 3."
+ },
+ {
+  "id": "hen-024",
+  "t": "hpexisting",
+  "lv": 2,
+  "q": "The equilibrium factor F of radon in a room is 0.4. What does this say about the short-lived progeny in the air?",
+  "o": [
+   "Their potential alpha energy is 40% of its value at equilibrium",
+   "Their potential alpha energy is 40% below its value at equilibrium",
+   "The part of them attached to aerosol particles in the air is 40%",
+   "The part of them that deposits in the airways when inhaled is 40%"
+  ],
+  "a": 0,
+  "x": "F is the equilibrium equivalent concentration divided by the radon concentration. It compares the potential alpha energy of the progeny in the air with the value they would have in full equilibrium with the radon. With F = 0.4 it is 40% of that value, a typical figure indoors, because ventilation and deposition on surfaces remove progeny. A value 40% below equilibrium would be F = 0.6. The attached part of the progeny is a different quantity, and so is the part that deposits in the airways; both enter the dose per unit exposure, not F."
+ },
+ {
+  "id": "hen-025",
+  "t": "hpexisting",
+  "lv": 2,
+  "q": "How does the dose rate from cosmic radiation change with height above sea level, and from the equator towards high geomagnetic latitudes?",
+  "o": [
+   "It rises with height and falls towards high latitudes",
+   "It rises with height and rises towards high latitudes",
+   "It falls with height and rises towards high latitudes",
+   "It falls with height and falls towards high latitudes"
+  ],
+  "a": 1,
+  "x": "Higher up there is less atmosphere overhead to act as a shield, so the dose rate rises: from a few hundredths of a µSv/h at sea level to a few µSv/h at 11 to 12 km. The magnetic field of the Earth deflects charged particles best near the equator, so the dose rate also rises towards high geomagnetic latitudes. A fall with height describes radiation from the ground, not from space. A fall towards high latitudes would need the strongest magnetic shielding near the poles, where it is weakest."
+ },
+ {
+  "id": "hen-026",
+  "t": "hpexisting",
+  "lv": 3,
+  "q": "A building has an annual average of 200 Bq/m<sup>3</sup> of Rn-222, an equilibrium factor of 0.4 and an occupancy of 7000 h per year. What is the annual exposure in terms of the equilibrium equivalent concentration (EEC)?",
+  "o": [
+   "1.4 × 10<sup>6</sup> Bq h/m<sup>3</sup>",
+   "3.5 × 10<sup>6</sup> Bq h/m<sup>3</sup>",
+   "5.6 × 10<sup>5</sup> Bq h/m<sup>3</sup>",
+   "8.4 × 10<sup>5</sup> Bq h/m<sup>3</sup>"
+  ],
+  "a": 2,
+  "x": "EEC = F × C = 0.4 × 200 = 80 Bq/m<sup>3</sup>, and 80 × 7000 h = 5.6 × 10<sup>5</sup> Bq h/m<sup>3</sup>. Leaving out F gives the exposure to the radon gas, 1.4 × 10<sup>6</sup> Bq h/m<sup>3</sup>. Dividing by F instead of multiplying gives 3.5 × 10<sup>6</sup> Bq h/m<sup>3</sup>. Using 1 − F = 0.6, as if F were the missing part, gives 8.4 × 10<sup>5</sup> Bq h/m<sup>3</sup>."
+ },
+ {
+  "id": "hen-027",
+  "t": "hpexisting",
+  "lv": 3,
+  "q": "A building material holds Ra-226 150, Th-232 100 and K-40 900 Bq/kg. Use the index I = C<sub>Ra</sub>/300 + C<sub>Th</sub>/200 + C<sub>K</sub>/3000, where a value up to 1 passes the screen. What follows?",
+  "o": [
+   "I = 7.3, so the actual use has to be assessed",
+   "I = 1.0, so the material passes the screen",
+   "I = 0.33, so the material passes the screen",
+   "I = 1.3, so the actual use has to be assessed"
+  ],
+  "a": 3,
+  "x": "I = 150/300 + 100/200 + 900/3000 = 0.5 + 0.5 + 0.3 = 1.3. This is above 1, so the screen does not clear the material, and the dose is assessed for the actual thickness, room and occupancy. It is not a ban. Leaving out K-40 gives 1.0. Dividing the total concentration by the sum of the three reference values (1150/3500) gives 0.33. Turning each ratio over (2 + 2 + 3.3) gives 7.3, which leads to an assessment for the wrong reason."
+ },
+ {
+  "id": "hen-028",
+  "t": "hpexisting",
+  "lv": 2,
+  "q": "An aircrew member flies 750 h per year at an average cosmic dose rate of 3.5 µSv/h. What is the annual dose from flying?",
+  "o": [
+   "31 mSv",
+   "2.6 mSv",
+   "0.21 mSv",
+   "7.0 mSv"
+  ],
+  "a": 1,
+  "x": "The dose is 3.5 µSv/h × 750 h = 2625 µSv = 2.6 mSv. Using a full working year of 2000 h instead of the hours in the air gives 7.0 mSv, and using all 8760 hours of a year gives 31 mSv. Dividing 750 by 3.5 instead of multiplying gives 214, read as 0.21 mSv. The result is above the public limit of 1 mSv per year. GSR Part 3 deals with aircrew through a reference level: employers assess and record the doses of crew likely to exceed it."
+ },
  { "id": "hen-w01", "t": "hpwastetrans", "kind": "sa", "marks": 6, "q": "Describe the waste management arrangements you would expect in a nuclear medicine department that uses Tc-99m, F-18 and I-131.",
    "points": ["Minimise waste in activity and volume at source, by ordering and dispensing only what is needed.", "Segregate waste by half-life, form (solid, liquid, sharps) and activity before storage.", "Store short-lived waste to decay in labelled, shielded containers, with the date and contents recorded.", "Survey each container against background and the release level before release, and remove or deface radioactive labels.", "Keep an inventory and register of waste generated, stored, released and transferred.", "Dispose of liquid waste through authorised routes, such as the sewer within authorised limits, and return or transfer long-lived sources to a licensed facility."],
    "x": "The strategy follows GSR Part 3 Requirement 31: keep waste to the minimum practicable, process different types separately, manage it under the authorisation, and keep an inventory. Short-lived nuclides such as F-18 and Tc-99m decay in a few days, I-131 in a few weeks, so decay in store followed by a survey is the usual route. Any sealed or long-lived item goes to a licensed facility or back to its supplier. Records support audit and the regulator." },

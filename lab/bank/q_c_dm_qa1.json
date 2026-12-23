@@ -1,255 +1,297 @@
 [
  {
-  "id": "dqa-001", "t": "qaxray", "lv": 1,
-  "q": "Which statement best describes the difference in purpose between acceptance testing and constancy testing of an x-ray system?",
+  "id": "dqa-001",
+  "t": "qaxray",
+  "lv": 1,
+  "q": "With what are the results compared in acceptance testing, and with what in constancy testing, of an x-ray system?",
   "o": [
-   "Acceptance testing compares results with the baseline values; constancy testing compares them with the purchase specification",
-   "Acceptance testing is done only on patient images; constancy testing is done only with phantoms",
-   "Acceptance testing checks the system against its specification and the standards and fixes the baselines; constancy testing repeats a few sensitive tests and compares them with those baselines",
-   "Acceptance testing is repeated every year; constancy testing is done once, at installation"
+   "Acceptance: the baseline values. Constancy: the specification",
+   "Acceptance: the specification. Constancy: the specification",
+   "Acceptance: the specification. Constancy: the baseline values",
+   "Acceptance: the baseline values. Constancy: the baseline values"
   ],
   "a": 2,
-  "x": "Acceptance (with commissioning) shows that the delivered system meets the specification and standards, and records the baseline values with the set-up that produced them. Constancy tests are short, frequent and sensitive, and ask only whether the system has moved from that baseline. The first option reverses the two roles. Both kinds of test mostly use phantoms or test objects, and the frequencies in the last option are the wrong way round."
+  "x": "Acceptance testing shows that the delivered system meets the purchase specification and the standards. The baseline values are recorded in the same visit, with the set-up that produced them. Constancy tests are short and frequent, and ask only whether the system has moved from that baseline. Baseline first and specification later turns the two roles round. The specification for both would miss a slow drift that is still inside the specification. The baseline for both is impossible, because a new system has no baseline before it has been tested."
  },
  {
-  "id": "dqa-002", "t": "qaxray", "lv": 2,
-  "q": "An annual CT test on a water phantom uses the IAEA tolerances: CT number within ±5 of baseline, noise within ±25% of baseline, centre-to-edge uniformity within ±10 (achievable levels ±4, ±10% and ±4). The scanner gives a CT number 3 above baseline, noise 20% above baseline and a largest centre-to-edge difference of 8. Which conclusion is correct?",
+  "id": "dqa-002",
+  "t": "qaxray",
+  "lv": 2,
+  "q": "An annual CT test on a water phantom uses the IAEA acceptable tolerances, with the achievable levels in brackets: CT number within ±5 HU (±4 HU) of baseline, noise within ±25% (±10%) of baseline, centre-to-edge difference within ±10 HU (±4 HU). The CT number is 3 HU above baseline, the noise is 20% above baseline and the largest centre-to-edge difference is 8 HU. What is the result?",
   "o": [
-   "It fails, because the noise exceeds the achievable limit of ±10%",
-   "All three are within the acceptable tolerances; noise and uniformity miss the achievable levels and should be watched",
-   "It fails, because the uniformity must be smaller than the CT number tolerance of 5",
-   "No decision is possible, because the test must be done in helical mode"
+   "It passes, but noise and uniformity miss the achievable level",
+   "It passes, but the noise alone misses the achievable level",
+   "It fails, because noise and uniformity are out of tolerance",
+   "It fails, because the uniformity is out of tolerance"
   ],
-  "a": 1,
-  "x": "Acceptable is the limit for use: 3 is inside ±5, 20% is inside ±25% and 8 is inside ±10, so nothing fails. Noise (20% against 10%) and uniformity (8 against 4) are outside the better, achievable level, which is a reason to look at the trend, not to stop. Exceeding an achievable level is not a failure. Uniformity has its own tolerance and is not tied to the CT number tolerance. The standard test uses axial mode, not helical."
+  "a": 0,
+  "x": "The acceptable level is the limit for use: 3 HU is inside ±5 HU, 20% is inside ±25% and 8 HU is inside ±10 HU, so the scanner passes. The achievable level is the better performance expected in good conditions: 3 HU is inside ±4 HU, but 20% is outside ±10% and 8 HU is outside ±4 HU, so the trend of both is watched. Naming only the noise overlooks that 8 HU is twice the achievable ±4 HU. Failing noise and uniformity together uses the achievable level as the limit. Failing the uniformity alone applies the ±5 HU of the CT number to it. (IAEA Human Health Series No. 19.)"
  },
  {
-  "id": "dqa-003", "t": "qaxray", "lv": 3,
-  "q": "A mammography unit with a W/Rh target-filter combination at 29 kV gives a half-value layer of 0.62 mm Al. The IAEA digital mammography programme accepts kV/100 + 0.03 ≤ HVL ≤ kV/100 + C mm Al, with C = 0.30 for W/Rh. What is the correct verdict?",
+  "id": "dqa-003",
+  "t": "qaxray",
+  "lv": 3,
+  "q": "A mammography unit with a tungsten target and a rhodium filter gives a half-value layer of 0.62 mm Al at 29 kV. The IAEA programme accepts kV/100 + 0.03 ≤ HVL ≤ kV/100 + <i>C</i> in mm Al, with <i>C</i> = 0.12 for Mo/Mo, 0.19 for Mo/Rh, 0.22 for Rh/Rh and 0.30 for W/Rh. What is the verdict?",
   "o": [
-   "Passes, because 0.62 mm Al is above the lower limit of 0.32 mm Al",
-   "Fails, because it is below the lower limit of 0.32 mm Al, so the filtration is too thin",
-   "Passes, because a harder beam always lowers the dose",
-   "Fails, because it is above the upper limit of 0.59 mm Al, so the beam is harder than expected for that target and filter"
+   "Passes: the window is 0.32 to 0.62 mm Al",
+   "Fails: the window is 0.32 to 0.48 mm Al",
+   "Passes: the only limit is 0.32 mm Al or more",
+   "Fails: the window is 0.32 to 0.59 mm Al"
   ],
   "a": 3,
-  "x": "The window is 0.29 + 0.03 = 0.32 to 0.29 + 0.30 = 0.59 mm Al. 0.62 is above the top of the window, so the beam is too hard: contrast is lost and more mAs is needed. It is not below the lower limit of 0.32, so too little filtration is not the problem. Meeting only the lower limit is not enough, because the test is a window. A harder beam gives a lower skin dose for the same mAs, but mammography depends on soft-tissue contrast, so the upper limit protects the image quality."
+  "x": "For W/Rh at 29 kV the window runs from 0.29 + 0.03 = 0.32 to 0.29 + 0.30 = 0.59 mm Al. The measured 0.62 is above it: the beam is too hard, so soft-tissue contrast is lost. An upper limit of 0.62 adds both constants (0.29 + 0.03 + 0.30). An upper limit of 0.48 uses <i>C</i> = 0.19, which belongs to a molybdenum target with a rhodium filter. A minimum alone is the usual rule in general radiography, where the aim is enough filtration; in mammography the upper limit protects the contrast. (IAEA Human Health Series No. 17.)"
  },
  {
-  "id": "dqa-004", "t": "qaxray", "lv": 2,
-  "q": "Why does the IAEA CT quality assurance programme prefer axial mode to helical mode for measuring image noise at constancy tests?",
+  "id": "dqa-004",
+  "t": "qaxray",
+  "lv": 2,
+  "q": "Why does the IAEA CT quality assurance programme measure image noise in axial mode and not in helical mode at constancy tests?",
   "o": [
-   "In helical mode the noise depends on the z-interpolation weights and algorithm, so an axial baseline is more reproducible",
-   "A water phantom cannot be scanned in helical mode",
-   "Axial mode gives lower noise and therefore a better signal-to-noise ratio",
-   "Axial mode doubles the dose, which the standard requires for measurement"
-  ],
-  "a": 0,
-  "x": "Helical reconstruction interpolates between rotations, and the noise at a given position depends on the interpolation weights and algorithm. The axial acquisition removes that dependence, so the baseline is the same each time. Phantoms can be scanned in helical mode; axial mode does not give lower noise as a rule; and dose is not a reason for the choice."
- },
- {
-  "id": "dqa-005", "t": "qaxray", "lv": 1,
-  "q": "Five repeat exposures at fixed settings give air kerma readings of 0.512, 0.508, 0.515, 0.511 and 0.509 mGy. The coefficient of variation (standard deviation divided by the mean) of these readings is a test of which property of the generator and tube?",
-  "o": [
-   "Linearity of output with mAs",
-   "Reproducibility of output at fixed settings",
-   "Accuracy of the kVp",
-   "The half-value layer"
+   "Axial scans give less noise than helical scans at the same mAs",
+   "Helical noise depends on how the data are interpolated along <i>z</i>",
+   "The noise must be scaled to the CTDI, which is defined for axial scans",
+   "The water phantom is too short to be scanned over a helical range"
   ],
   "a": 1,
-  "x": "The coefficient of variation of repeat exposures at unchanged kVp, mAs and geometry measures reproducibility. Here it is 0.0027/0.511 = 0.0054. Linearity compares kerma per mAs at different mAs settings, kVp accuracy needs a kVp meter, and HVL needs added filters."
+  "x": "Helical reconstruction interpolates between rotations, and the noise depends on the interpolation weights and algorithm. An axial scan removes that dependence, so the result can be compared with the baseline. Axial noise is not lower as a rule: at the same mAs, helical noise can be higher or lower, depending on the interpolation. CTDI is indeed measured in axial scans, but the noise is compared directly with its baseline and is not scaled to the CTDI. The central part of a water phantom can be scanned in helical mode, so its length is not the reason."
  },
  {
-  "id": "dqa-006", "t": "qaxray", "lv": 3,
-  "q": "At 100 mA and 0.1 s the output is 0.100 mGy/mAs, and at 200 mA and 0.1 s it is 0.093 mGy/mAs. What is the coefficient of linearity |a − b|/(a + b) between the two settings?",
+  "id": "dqa-005",
+  "t": "qaxray",
+  "lv": 1,
+  "q": "Five air kerma readings are taken at the same kVp, mAs and distance. Their standard deviation divided by their mean is 0.0054. Which property of the generator and tube does this number describe?",
   "o": [
-   "0.070",
-   "0.073",
-   "0.036",
-   "0.007"
+   "Linearity of the output with mAs",
+   "Accuracy of the tube voltage",
+   "Reproducibility of the output",
+   "Accuracy of the exposure time"
   ],
   "a": 2,
-  "x": "|0.100 − 0.093| = 0.007 and 0.100 + 0.093 = 0.193, so the coefficient is 0.0363. Quoting the difference alone (0.007 mGy/mAs) forgets the denominator; dividing by the first reading gives 0.070; dividing by the mean gives 0.073, which is twice the correct value because the standard coefficient uses the sum, not the mean. A typical limit is about 0.1, so this result passes."
+  "x": "The standard deviation divided by the mean is the coefficient of variation. For repeat exposures with nothing changed it describes the reproducibility of the output, and 0.0054 is well inside the typical limit of 0.05. Linearity needs readings at two or more mAs settings and compares the kerma per mAs. The accuracy of the tube voltage or of the exposure time needs a meter that measures kV or time, compared with the set value: a generator with a constant error in either can still repeat perfectly."
  },
  {
-  "id": "dqa-007", "t": "qaxray", "lv": 3,
-  "q": "A digital radiography system reports an exposure index of 400 for an examination whose target exposure index is 250. The deviation index, DI = 10 log<sub>10</sub>(EI/EI<sub>T</sub>), is:",
+  "id": "dqa-006",
+  "t": "qaxray",
+  "lv": 3,
+  "q": "A tube gives an air kerma of 1.00 mGy at 10 mAs and 1.86 mGy at 20 mAs, at the same kVp and distance. What is the coefficient of linearity |<i>a</i> − <i>b</i>|/(<i>a</i> + <i>b</i>), where <i>a</i> and <i>b</i> are the outputs (kerma per mAs) at the two settings?",
   "o": [
-   "+2.0, meaning about 60% more detector signal than the target",
-   "−2.0, meaning about 60% less detector signal than the target",
-   "+0.2, meaning a slight overexposure",
-   "+1.6, meaning 1.6 times the target"
+   "0.036",
+   "0.0070",
+   "0.073",
+   "0.30"
   ],
   "a": 0,
-  "x": "EI/EI<sub>T</sub> = 1.6 and 10 log<sub>10</sub>(1.6) = 2.04, so DI = +2.0 and the signal is 60% above target. The sign is positive because EI exceeds the target. +0.2 is log<sub>10</sub> of the ratio without the factor of 10, and 1.6 is the ratio itself, which is not the index. A DI of +1 is already about 26% over target, so +2 is a large overexposure."
+  "x": "The outputs are 1.00/10 = 0.100 and 1.86/20 = 0.093 mGy/mAs. The coefficient is (0.100 − 0.093)/(0.100 + 0.093) = 0.007/0.193 = 0.036, inside the typical limit of 0.1. The value 0.0070 is the difference alone, in mGy/mAs, without the denominator. The value 0.073 divides by the mean of the two outputs (0.0965) and not by their sum, so it is twice too large. The value 0.30 puts the kermas themselves into the formula, 0.86/2.86, and so counts the change of mAs as an error."
  },
  {
-  "id": "dqa-008", "t": "qaxray", "lv": 2,
+  "id": "dqa-007",
+  "t": "qaxray",
+  "lv": 2,
+  "q": "A digital radiography system reports an exposure index of 250 for an examination whose target exposure index is 400. What is the deviation index?",
+  "o": [
+   "+2.0",
+   "−0.20",
+   "+0.20",
+   "−2.0"
+  ],
+  "a": 3,
+  "x": "The deviation index is DI = 10 log<sub>10</sub>(EI/EI<sub>T</sub>) = 10 log<sub>10</sub>(250/400) = 10 × (−0.204) = −2.0. The detector signal is 37.5% below the target, so the image is noisier than intended. The value +2.0 turns the ratio over and would report an overexposure. The value −0.20 leaves out the factor of 10. The value +0.20 makes both mistakes. For orientation, a DI of −1 is about 21% below the target and +1 about 26% above it."
+ },
+ {
+  "id": "dqa-008",
+  "t": "qaxray",
+  "lv": 2,
   "q": "Why is the automatic exposure rate control of a fluoroscopy system tested with PMMA slabs of several thicknesses and not with one thickness?",
   "o": [
-   "To reduce the scatter reaching the dosimeter",
-   "To check the alignment of the anti-scatter grid",
-   "To average out the energy dependence of the ionisation chamber",
-   "The control changes kVp, mA and entrance air kerma rate with patient thickness, so the whole response curve over the clinical range must be recorded"
+   "To confirm that the receptor signal falls in proportion to the attenuation",
+   "To record how kVp, mA and air kerma rate change as patient size increases",
+   "To find the backscatter factor needed to correct the dosimeter readings",
+   "To average the energy response of the dosimeter over several beam spectra"
   ],
-  "a": 3,
-  "x": "The purpose of the control is to hold the receptor signal as the patient thickness changes, and it does so by changing kVp, mA and pulse width, which also changes the entrance air kerma rate steeply. One thickness tests one point of that behaviour. Scatter, grid alignment and chamber energy response are separate issues that thickness variation does not address."
+  "a": 1,
+  "x": "The control holds the receptor signal as the patient changes, by changing kVp, mA and pulse width. The entrance air kerma rate then rises steeply with thickness. One thickness tests one point of that behaviour; several show the whole curve and whether the rate stays below its maximum. A receptor signal that falls with the attenuation would mean that the control has failed. Backscatter depends on the beam quality, field and distance, and is dealt with by the set-up or by a known factor. The energy response of the dosimeter is known from its calibration, and is applied to each reading, not averaged."
  },
  {
-  "id": "dqa-009", "t": "qaxray", "lv": 1,
-  "q": "In the IAEA digital mammography quality assurance programme, which range is given for the maximum compression force of a powered compression device?",
+  "id": "dqa-009",
+  "t": "qaxray",
+  "lv": 1,
+  "q": "The IAEA quality assurance programme for digital mammography (Human Health Series No. 17, 2011) sets a range for the maximum force of a powered compression device. Which range is it?",
   "o": [
+   "35 to 45 N",
    "80 to 120 N",
-   "250 to 300 N",
    "150 to 200 N",
-   "300 to 400 N"
+   "250 to 300 N"
   ],
   "a": 2,
-  "x": "The programme requires powered compression to reach no less than 150 N and no more than 200 N. Manual compression should stay below 300 N, which is the source of the tempting 300 N figure. A maximum force below 150 N means the compression device is not working as intended and should be calibrated or serviced."
+  "x": "Powered compression has to reach at least 150 N and must not exceed 200 N. The range 35 to 45 N is close to the same force in pounds-force (150 to 200 N is 34 to 45 lbf) with the wrong unit. The range 80 to 120 N is a force often applied to a patient; the device must be able to give more than that. The range 250 to 300 N comes from the limit for manual compression, which has to stay below 300 N, and is too high for a powered device. Other programmes use other ranges, so the protocol is named with the result."
  },
  {
-  "id": "dqa-010", "t": "qaxray", "lv": 2,
-  "q": "Why are detector response and noise measurements made on unprocessed (\"for processing\") images and not on the clinical images?",
+  "id": "dqa-010",
+  "t": "qaxray",
+  "lv": 2,
+  "q": "Why are the response and the noise of a digital detector measured on unprocessed (\"for processing\") images and not on the images shown to the radiologist?",
   "o": [
-   "Processed images are always larger files",
-   "Clinical processing (look-up tables, edge enhancement, contrast adjustment) changes pixel values non-linearly, so measurements would not describe the detector",
-   "Phantom images are never processed",
-   "Unprocessed images always have lower noise"
+   "Clinical processing changes the pixel values in a non-linear way",
+   "Clinical processing subtracts the detector offset that is under test",
+   "Clinical processing reduces the matrix size and averages the noise",
+   "Clinical processing sets the exposure index equal to its target value"
   ],
-  "a": 1,
-  "x": "Processing is built to alter appearance: it rescales the pixel values and sharpens edges, so the relationship between kerma and pixel value, and the noise, no longer belong to the detector. Using the raw data tests the detector. File size is irrelevant, phantom images are processed like any others unless a raw mode is chosen, and the noise in raw data is not always lower."
+  "a": 0,
+  "x": "Look-up tables, contrast adjustment and edge enhancement change the pixel values non-linearly, so neither the relation between kerma and pixel value nor the noise belongs to the detector any more. The offset is corrected before the \"for processing\" image is made, so both images have this correction; the offset is tested on a dark image. Clinical processing normally keeps the matrix, and edge enhancement raises the noise. The exposure index is calculated from the detector signal, before the clinical processing, and it stays off target when the exposure was wrong."
  },
  {
-  "id": "dqa-011", "t": "qaxray", "lv": 3,
-  "q": "In a quarter a radiography room acquires 1 480 images and 96 are rejected: 41 for positioning, 25 for exposure error and 30 for other causes. What is the rejection rate due to exposure errors?",
+  "id": "dqa-011",
+  "t": "qaxray",
+  "lv": 2,
+  "q": "In one quarter a radiography room acquires 1480 images and 96 of them are rejected: 41 for positioning, 25 for exposure errors and 30 for other causes. What is the reject rate due to exposure errors?",
   "o": [
-   "1.7%",
-   "6.5%",
    "2.8%",
-   "26%"
+   "6.5%",
+   "26%",
+   "1.7%"
   ],
-  "a": 0,
-  "x": "25/1 480 = 1.7% of all images. The total reject rate is 96/1 480 = 6.5%, positioning accounts for 41/1 480 = 2.8%, and 26% is the share of the rejects that were exposure errors (25/96), which is not a rate per image acquired. Rates are quoted per image acquired so that they can be compared between rooms and quarters."
+  "a": 3,
+  "x": "A reject rate is counted per image acquired: 25/1480 = 1.7%. In this way rooms and quarters with different workloads can be compared. The value 2.8% is the rate for positioning errors, 41/1480. The value 6.5% is the total reject rate, 96/1480. The value 26% is the share of the rejected images that had an exposure error, 25/96; it helps to decide where to train, but it can rise while the reject rate falls."
  },
  {
-  "id": "dqa-012", "t": "qamrus", "lv": 1,
-  "q": "Why is the signal-to-noise ratio considered a sensitive but non-specific test of an MRI system?",
+  "id": "dqa-012",
+  "t": "qamrus",
+  "lv": 2,
+  "q": "Why does AAPM Report 100 place global tests of an MRI scanner, such as the signal-to-noise ratio (SNR), after the tests of the single subsystems?",
   "o": [
-   "It changes only with RF coil faults",
-   "Every subsystem and parameter affects it, so a change is detected but its cause is not located",
-   "It can be measured only by the vendor",
-   "It depends only on the static field strength"
+   "The value changes too little to reveal a fault in one subsystem",
+   "A low value does not show which subsystem is at fault",
+   "The test needs a phantom image already corrected for geometry",
+   "The value is calculated from the results of the subsystem tests"
   ],
   "a": 1,
-  "x": "The SNR depends on the coil, the RF chain, the receiver, the gradients, the sequence and the phantom position, so it detects almost any fault but does not identify it. That is why AAPM Report 100 recommends testing independent subsystems first and global tests last. It is not limited to coil faults, it can be measured by the physicist with a phantom, and it depends on much more than the field strength."
+  "x": "The SNR depends on the coil, the RF chain, the receiver, the gradients, the sequence and the position of the phantom. It is therefore sensitive but not specific: it falls with almost any fault and does not say where the fault is. Subsystem tests done first find the place. A test that changes too little would be insensitive, which is the opposite of the SNR. The SNR is measured in a uniform region and needs no correction for geometry. The value is not calculated from the subsystem results: signal and noise are both measured on images of a phantom."
  },
  {
-  "id": "dqa-013", "t": "qamrus", "lv": 3,
-  "q": "The water peak of a spherical phantom has a full width at half maximum of 30 Hz at 1.5 T (γ/2π = 42.576 MHz/T). The field homogeneity expressed in ppm is:",
+  "id": "dqa-013",
+  "t": "qamrus",
+  "lv": 3,
+  "q": "The water peak of a spherical phantom has a full width at half maximum of 30 Hz at 1.5 T (γ/2π = 42.576 MHz/T). What is the field homogeneity in ppm?",
   "o": [
-   "0.70 ppm",
-   "20 ppm",
+   "0.075 ppm",
    "0.23 ppm",
-   "0.47 ppm"
-  ],
-  "a": 3,
-  "x": "The Larmor frequency is 42.576 × 10<sup>6</sup> × 1.5 = 63.86 MHz, and 30 Hz/63.86 MHz = 0.47 ppm. Dividing by the gyromagnetic ratio alone (no field strength) gives 0.70, dividing by 1.5 gives a meaningless 20, and 0.23 would be right at 3.0 T but not at 1.5 T. Remember that 1 ppm is 63.9 Hz at 1.5 T and 127.7 Hz at 3.0 T."
- },
- {
-  "id": "dqa-014", "t": "qamrus", "lv": 2,
-  "q": "AAPM Report 100 prefers measuring MR SNR by subtracting two identical images (NEMA method) rather than from the background of a single image. What is the main reason?",
-  "o": [
-   "The difference image removes fixed structure and non-uniformity, so its standard deviation measures random noise only, and no assumption about the background distribution is needed",
-   "It doubles the measured SNR",
-   "It removes the need for a uniform phantom",
-   "It removes the need for the two scans to share the same parameters"
-  ],
-  "a": 0,
-  "x": "Subtracting two images with identical parameters cancels the fixed signal pattern, so the standard deviation of the difference (divided by √2) is the random noise, and SNR = √2 S/σ<sub>diff</sub>. The single-image method uses the standard deviation of the background of a magnitude image, which is Rician and needs the 0.655 correction. The method does not double SNR, still uses a uniform phantom, and requires identical parameters."
- },
- {
-  "id": "dqa-015", "t": "qamrus", "lv": 3,
-  "q": "In the ACR phantom uniform slice the mean signals in small ROIs at the brightest and darkest areas are 1050 and 940. What is the percent image uniformity, PIU = 100[1 − (S<sub>max</sub> − S<sub>min</sub>)/(S<sub>max</sub> + S<sub>min</sub>)]?",
-  "o": [
-   "5.5%",
-   "89.5%",
-   "94.5%",
-   "111.7%"
+   "0.47 ppm",
+   "0.70 ppm"
   ],
   "a": 2,
-  "x": "(1050 − 940)/(1050 + 940) = 0.0553, so PIU = 100 × (1 − 0.0553) = 94.5%. A value of 5.5% forgets the 1 − term, 89.5% divides by S<sub>max</sub> only, and 111.7% is the ratio S<sub>max</sub>/S<sub>min</sub>. Report 100 suggests 90% or better for a volume head coil at 2 T or below, so this passes."
+  "x": "The Larmor frequency is 42.576 × 1.5 = 63.86 MHz, and 30 Hz/63.86 MHz = 0.47 × 10<sup>−6</sup> = 0.47 ppm. The value 0.70 ppm divides by 42.576 MHz and forgets the field strength. The value 0.23 ppm uses half the width (15 Hz); it is also the result for 30 Hz at 3.0 T. The value 0.075 ppm divides by 2π once more, as if γ/2π were still γ. A useful check: 1 ppm is 63.9 Hz at 1.5 T, so 30 Hz has to be just under half a ppm."
  },
  {
-  "id": "dqa-016", "t": "qamrus", "lv": 1,
-  "q": "In which direction are ghosts from intrascan signal instability seen on a spin-echo MR image?",
+  "id": "dqa-014",
+  "t": "qamrus",
+  "lv": 2,
+  "q": "AAPM Report 100 prefers to find the noise for the MR signal-to-noise ratio (SNR) from the difference of two identical images (NEMA method) and not from the background of one image. Why?",
   "o": [
-   "Along the frequency-encoding direction",
-   "Along the slice-select direction",
-   "Equally in both in-plane directions",
-   "Mainly along the phase-encoding direction"
+   "Fixed structure cancels, so only the random noise is left",
+   "The noise is averaged over two images, so a small region is enough",
+   "The signal doubles, so the SNR is higher by a factor of √2",
+   "The noise becomes Rician, so the 0.655 correction can be used"
+  ],
+  "a": 0,
+  "x": "Two images with the same parameters have the same signal pattern, including non-uniformity and fixed artefacts. Subtraction cancels it, and the standard deviation of the difference is √2 times the noise of one image, so SNR = √2 <i>S</i>/σ<sub>diff</sub>. The noise is not averaged: it is independent in the two images, so subtraction makes it √2 times larger, and the region still covers at least 75% of the phantom. The factor √2 corrects for the noise of two images; the result is the SNR of one image, not a higher one. The Rician distribution and the 0.655 belong to the background of a single magnitude image, which is the method that the subtraction avoids."
+ },
+ {
+  "id": "dqa-015",
+  "t": "qamrus",
+  "lv": 2,
+  "q": "In the uniform slice of the ACR MR phantom the mean signals in small regions at the brightest and darkest places are 1050 and 940. What is the percent image uniformity (PIU)?",
+  "o": [
+   "94.5%",
+   "5.5%",
+   "10.5%",
+   "89.5%"
+  ],
+  "a": 0,
+  "x": "PIU = 100 [1 − (<i>S</i><sub>max</sub> − <i>S</i><sub>min</sub>)/(<i>S</i><sub>max</sub> + <i>S</i><sub>min</sub>)] = 100 (1 − 110/1990) = 94.5%. AAPM Report 100 suggests 90% or better for a volume head coil at 2 T or below. The value 5.5% is the fraction 110/1990 itself, the non-uniformity, without the subtraction from 1. The value 89.5% divides by the maximum and not by the sum: 1 − 110/1050. The value 10.5% makes both mistakes, 110/1050."
+ },
+ {
+  "id": "dqa-016",
+  "t": "qamrus",
+  "lv": 1,
+  "q": "The signal of an MR scanner is unstable from one repetition to the next. In which direction are the ghosts displaced on a spin-echo image of a phantom?",
+  "o": [
+   "Frequency-encoding direction",
+   "Slice-select direction",
+   "Both in-plane directions",
+   "Phase-encoding direction"
   ],
   "a": 3,
-  "x": "Phase is encoded over many repetitions, so any instability between repetitions appears as coherent ghosts shifted along the phase-encoding direction. The frequency-encoding direction is read in one echo and does not show them. This is why the ghosting ratio compares background ROIs in the phase direction (ghost signal) with those in the frequency direction (noise)."
+  "x": "Each repetition fills one phase-encoding line, so a change between repetitions becomes an error along the phase-encoding axis of k-space and gives ghosts displaced in that direction. The frequency-encoding direction is read within one echo, in milliseconds, so a change between repetitions does not show there; for the same reason the ghosts are not found in both in-plane directions. The slice-select direction is fixed by the RF pulse and the gradient, and a ghost stays in its slice. The ghosting ratio uses this: it compares background regions in the phase direction with those in the frequency direction."
  },
  {
-  "id": "dqa-017", "t": "qamrus", "lv": 2,
-  "q": "Why is slice thickness measured on crossed ramps (two inclined planes at opposite angles)?",
+  "id": "dqa-017",
+  "t": "qamrus",
+  "lv": 2,
+  "q": "Why is MR slice thickness measured on two crossed ramps with opposite slopes and not on a single ramp?",
   "o": [
-   "To measure the thickness in two planes at once",
-   "The two profiles combine so that a tilt or rotation of the phantom cancels from the result",
-   "To double the signal in the ramps",
-   "To avoid the need for a long repetition time"
+   "The sum of the two profiles has twice the signal and so less noise",
+   "One ramp measures the RF pulse bandwidth and the other the gradient",
+   "A tilt of the phantom lengthens one profile and shortens the other",
+   "One ramp serves thick slices and the other serves thin ones"
+  ],
+  "a": 2,
+  "x": "With a tilted phantom one ramp crosses the slice at a smaller angle and the other at a larger one, so one profile is too long and the other too short. Their combination, <i>ab</i>/(5(<i>a</i> + <i>b</i>)) for the 10:1 ramps of the ACR phantom, almost removes the error; one ramp alone would give a wrong thickness. The profiles are measured one by one, and more signal is not the purpose. Bandwidth and gradient together set the thickness, and both ramps see the same slice. The two ramps are equally steep, so neither is made for thick or thin slices."
+ },
+ {
+  "id": "dqa-018",
+  "t": "qamrus",
+  "lv": 1,
+  "q": "On a display calibrated to the DICOM grayscale standard display function, what does each equal step in p-value produce?",
+  "o": [
+   "An equal change in luminance in cd/m<sup>2</sup>",
+   "An equal number of just-noticeable differences",
+   "An equal percentage change in luminance",
+   "An equal change in digital driving level"
   ],
   "a": 1,
-  "x": "A tilt lengthens one ramp's profile and shortens the other's, and the combination (for the ACR phantom, thickness = ab/(5(a + b))) is insensitive to it. The test still needs the long TR (above 3T<sub>1</sub>), still measures one plane at a time and does not change the signal."
+  "x": "The function is based on the Barten model of contrast sensitivity: equal steps in p-value give equal numbers of just-noticeable differences, so an image looks alike on different calibrated displays. Equal changes in cd/m<sup>2</sup> would be a linear display, on which steps in the dark regions are too easy to see and steps in the bright regions too hard. An equal percentage change would be right only if the eye had the same relative threshold at every luminance; one just-noticeable difference is about 0.75% at 100 cd/m<sup>2</sup> but 1.4% at 5 cd/m<sup>2</sup>. The driving levels are what the calibration table adjusts, in unequal steps."
  },
  {
-  "id": "dqa-018", "t": "qamrus", "lv": 1,
-  "q": "What does the DICOM grayscale standard display function (GSDF) specify?",
+  "id": "dqa-019",
+  "t": "qamrus",
+  "lv": 3,
+  "q": "The measurements on a primary display are <i>L</i><sub>max</sub> = 350, <i>L</i><sub>min</sub> = 0.9 and <i>L</i><sub>amb</sub> = 0.7 cd/m<sup>2</sup>. TG18 asks for an observed maximum luminance <i>L</i>′<sub>max</sub> above 171 cd/m<sup>2</sup>, an observed luminance ratio LR′ of at least 250, and <i>L</i><sub>amb</sub> below <i>L</i><sub>min</sub>/1.5. Which of these does the display meet?",
   "o": [
-   "Luminance that is proportional to pixel value",
-   "Luminance that follows a power law with exponent 2.2",
-   "A relationship in which equal steps in p-value correspond to equal numbers of just-noticeable differences in luminance",
-   "A fixed luminance ratio of 100 for every display"
+   "<i>L</i>′<sub>max</sub> and LR′",
+   "<i>L</i>′<sub>max</sub> and <i>L</i><sub>amb</sub>",
+   "<i>L</i>′<sub>max</sub>, LR′ and <i>L</i><sub>amb</sub>",
+   "Only <i>L</i>′<sub>max</sub>"
   ],
-  "a": 2,
-  "x": "The GSDF is based on the Barten model of contrast sensitivity, so that equal p-value steps are equally visible whatever the display. A power-law (gamma) response is how many displays behave by default, but it is not perceptually uniform. The GSDF does not fix the luminance ratio; that is set separately (at least 250 for primary-class displays in TG18)."
+  "a": 3,
+  "x": "The observed values include the ambient light: <i>L</i>′<sub>max</sub> = 350.7 cd/m<sup>2</sup>, which passes, and <i>L</i>′<sub>min</sub> = 0.9 + 0.7 = 1.6 cd/m<sup>2</sup>, so LR′ = 350.7/1.6 = 219, below 250. The ambient limit is 0.9/1.5 = 0.6 cd/m<sup>2</sup>, and 0.7 is above it. The remedy is less room light. Passing LR′ comes from leaving out the ambient light: 350/0.9 = 389. Passing <i>L</i><sub>amb</sub> comes from comparing 0.7 with <i>L</i><sub>min</sub> itself and forgetting the factor of 1.5. Passing all three makes both mistakes."
  },
  {
-  "id": "dqa-019", "t": "qamrus", "lv": 3,
-  "q": "A diagnostic display measures L<sub>max</sub> = 350, L<sub>min</sub> = 0.9 and L<sub>amb</sub> = 0.7 cd/m<sup>2</sup>. For the primary-class limits in TG18 (L′<sub>max</sub> above 171 cd/m<sup>2</sup>, LR′ at least 250), what is the result?",
-  "o": [
-   "LR′ = 219, below 250: it fails the luminance-ratio requirement",
-   "LR′ = 389, which passes",
-   "LR′ = 219, which passes because L′<sub>max</sub> exceeds 171 cd/m<sup>2</sup>",
-   "The ratio cannot be assessed without a TG18-QC image"
-  ],
-  "a": 0,
-  "x": "Ambient light adds to both luminances: L′<sub>max</sub> = 350.7 and L′<sub>min</sub> = 1.6, so LR′ = 219, below 250. Ignoring the ambient light gives 389. Both L′<sub>max</sub> and LR′ are separate requirements and each must be met. The ratio is calculated from the luminance measurements, not from a visual image. The ambient light also breaks the separate TG18 rule that L<sub>amb</sub> must stay below L<sub>min</sub>/1.5 = 0.6 cd/m<sup>2</sup> (0.7 is nearly as large as L<sub>min</sub>), so the remedy is to lower the room light."
- },
- {
-  "id": "dqa-020", "t": "qamrus", "lv": 3,
-  "q": "A wire in a tissue-mimicking phantom is truly at 100 mm depth. The speed of sound in the phantom is 1450 m/s, and the scanner assumes 1540 m/s. What depth does the scanner display?",
+  "id": "dqa-020",
+  "t": "qamrus",
+  "lv": 2,
+  "q": "A wire in a phantom is at a true depth of 100 mm. The speed of sound in the phantom is 1450 m/s, and the scanner assumes 1540 m/s. At what depth does the scanner show the wire?",
   "o": [
    "94 mm",
-   "100 mm",
-   "110 mm",
-   "106 mm"
+   "106 mm",
+   "53 mm",
+   "100 mm"
   ],
-  "a": 3,
-  "x": "The scanner converts the echo time t to depth with its assumed speed: d = c<sub>assumed</sub> t/2. The true depth is c<sub>true</sub> t/2, so the displayed depth is 100 × 1540/1450 = 106 mm, an over-read of 6.2%. 94 mm has the ratio inverted. The speed of sound does matter for depth, so 100 mm is wrong. This is why the phantom's speed of sound is part of its specification."
+  "a": 1,
+  "x": "The scanner measures the echo time and multiplies it by its assumed speed: shown depth = true depth × <i>c</i><sub>assumed</sub>/<i>c</i><sub>true</sub> = 100 × 1540/1450 = 106 mm, 6.2% too deep. The echo comes back later than in tissue, so the wire seems deeper. The value 94 mm turns the ratio over. The value 100 mm assumes that the speed of sound does not affect the depth scale. The value 53 mm halves the result for the two-way path a second time; the true echo time already contains both ways. This is why the speed of sound of a phantom is part of its specification."
  },
  {
-  "id": "dqa-021", "t": "qamrus", "lv": 2,
-  "q": "A uniform tissue-mimicking region in an ultrasound image shows a narrow vertical band of reduced signal from the transducer face to the bottom of the image. The most likely cause is:",
+  "id": "dqa-021",
+  "t": "qamrus",
+  "lv": 2,
+  "q": "A linear-array image of a uniform phantom region shows a narrow vertical band of reduced signal from the top of the image to the bottom. What is the most likely cause?",
   "o": [
-   "Too high a gain setting",
-   "Incorrect time-gain compensation",
-   "One or more inactive transducer elements, or a lens or coupling defect",
-   "Use of the wrong speed of sound"
+   "A wrong slope of the time-gain compensation",
+   "A focal zone set too close to the surface",
+   "A group of dead elements in the probe",
+   "A wrong speed of sound in the phantom"
   ],
   "a": 2,
-  "x": "A vertical dropout streak follows the scan line of the affected elements, which is what an element or lens fault gives. Gain affects the whole image. Time-gain compensation changes the signal with depth, giving horizontal bands. A wrong speed of sound alters depth scaling, not the signal along a line."
+  "x": "In a linear array each scan line is formed by the elements above it, so a group of dead elements weakens the lines below them over the whole depth: a vertical streak. A defect of the lens or a gap in the coupling can look the same. The time-gain compensation acts on depth, so an error gives horizontal bands or a gradient from top to bottom, over the full width. A focal zone that is too shallow changes the resolution and brightness at certain depths, again over the full width. A wrong speed of sound changes the depth scale and blurs the focus, but does not darken single lines."
  },
  {
   "id": "dqa-w01", "t": "qaxray", "kind": "sa", "marks": 6,
