@@ -112,7 +112,9 @@ mission('uncert-roc-flags', () => { app.visit('uncert-roc'); app.input('#un-rc-t
 // ---- the layout items ----
 {
   app.visit('hpfield-survey'); app.visit('hpfield-currie');
-  const wb = BL.$('hpf-wb'), kids = Array.from(wb.children), iT = kids.indexOf(BL.$('hpf-tabs')), iH = kids.findIndex(k => /wb-head/.test(k.getAttribute('class') || ''));
+  // the page tabs stand in the page head, under the title row, or (older pages) after the head
+  const wb = BL.$('hpf-wb'), kids = Array.from(wb.children), head = kids.find(k => /wb-head/.test(k.getAttribute('class') || '')), tabs = BL.$('hpf-tabs'), hAll = head ? Array.from(head.querySelectorAll('h1, #hpf-tabs')) : [];
+  const iH = kids.indexOf(head), iT = head && head.contains(tabs) ? (hAll.length === 2 && hAll[0].tagName === 'H1' ? iH + 1 : -1) : kids.indexOf(tabs);
   ok(iH >= 0 && iT > iH, 'hpfield: the page head comes before the page tabs', 'head ' + iH + ', tabs ' + iT);
   app.visit('hpdose-motc');
   const w2 = BL.$('hpdose-decay'), k2 = Array.from(w2.children), j = k2.indexOf(BL.$('hpdose-tabs')), jh = k2.findIndex(k => /wb-head/.test(k.getAttribute('class') || ''));

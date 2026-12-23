@@ -657,12 +657,13 @@
   }
 
   // ============================================================================================================
-  // 8. Page framework: tabs, modes, presets, shared helpers
+  // 8. Page framework: pages and their parts, set-ups, shared helpers
   // ============================================================================================================
+  const SECTION = 'Survey and field lab', AREA = 'Radiation protection';
   const TABS = [['survey', 'Survey instruments'], ['contam', 'Contamination'], ['counting', 'Counting and limits'], ['dose', 'External dose'], ['air', 'Air sampling']];
   // one line under the page head: where to start on each page
   const TRY = {
-    'survey-response': 'Move the photon energy down to 60 keV and compare the Geiger-Muller tube with the compensated one.', 'survey-cal': 'Calibrate the meter and look at how far its readings are from the reference.',
+    'survey-response': 'Compare the bare Geiger-Muller tube with the compensated one at 0.060 MeV, then move the photon energy up to 0.662 MeV.', 'survey-cal': 'Calibrate the meter and look at how far its readings are from the reference.',
     'survey-walk': 'Press "Take reading" at the corners, then walk towards a rising reading. Five readings give a hot-spot estimate.', 'survey-own': 'Load your own survey readings, or try the sample, to map them on the room plan.',
     'contam-probe': 'Move the probe away from the surface and watch the efficiency and the minimum detectable activity change.', 'contam-wipe': 'Change the wipe area and efficiency and see the removable activity.',
     'counting-limits': 'Predict how much the MDA falls if you count four times as long, then change the counting time and look.', 'counting-times': 'Move the split between sample and background time and find the best split.',
@@ -702,8 +703,22 @@
     'filter': { tab: 'air', mode: 'air', title: 'Radionuclide on a filter', set: { kind: 'single' } }
   };
   BL.addPresets('hpfield', Object.keys(PRE).map(id => ({ id: id, title: PRE[id].title })));
-  const presetsOf = tab => Object.keys(PRE).filter(id => PRE[id].tab === tab).map(id => ({ id: id, title: PRE[id].title }));
+  // the switcher lists every set-up under its page's name; picking one of another page opens that page
+  const pageName = tab => TABS.find(t => t[0] === tab)[1];
+  const SETUPS = Object.keys(PRE).map(id => ({ id: id, title: PRE[id].title, group: pageName(PRE[id].tab) }));
+  // the set-up a page opens with when it is chosen in the head: its values are the page's own starting values
+  const HOME = { 'survey-response': 'gm-bare', 'survey-cal': 'calibration', 'survey-walk': 'walkaround', 'survey-own': 'mysurvey', 'contam-probe': 'beta-probe', 'contam-wipe': 'wipe',
+    'counting-limits': 'currie', 'counting-times': 'times', 'counting-spectrum': 'spectrum', 'counting-eff': 'efficiency', 'counting-own': 'mycounts',
+    'dose-sources': 'extended', 'dose-shield': 'slab', 'dose-beta': 'betashield', 'dose-task': 'task', 'air-air': 'radon' };
   const DEFAULT_MODE = { survey: 'response', contam: 'probe', counting: 'limits', dose: 'sources', air: 'air' };
+  // What the trainee leaves on a page (values, readings, own data, finished runs) is kept for this visit under the history entry
+  // and the set-up, so Back and a change of page show it again. A set-up that is picked starts afresh; Reset set-up puts the
+  // controls back and leaves the results.
+  const KEPT = new Map();
+  // the set-up last shown: under the history entry (the plain address opens it again), and under the entry and the page's part
+  const LAST = new Map();
+  const lastSet = (k, v) => { LAST.delete(k); LAST.set(k, v); while (LAST.size > 200) LAST.delete(LAST.keys().next().value); };
+  const entryNo = () => { try { const s = history.state; return s && typeof s === 'object' && s.bl !== undefined && s.bl !== null ? String(s.bl) : ''; } catch (e) { return ''; } };
 
   // ---------- wave 3: missions and predictions ----------
   // Every call is guarded: the mission framework and BL.ui.predict may be missing (the Node harness, an older build).
@@ -719,7 +734,7 @@
       let p = null;
       try { p = BL.ui.predict(o); } catch (e) { return null; }
       if (!p || !p.el) return null;
-      const btn = BL.ui.button({ id: o.id + '-check', label: 'Check my prediction', kind: 'primary', size: 'small', onClick: () => {
+      const btn = BL.ui.button({ id: o.id + '-check', label: 'Check my prediction', size: 'small', onClick: () => {
         const a = actual();
         if (!isFinite(a)) return;
         let r = null;
@@ -727,7 +742,7 @@
         if (!r || r.predicted === null || r.predicted === undefined) { BL.toast('Type your prediction first.'); return; }   // reveal takes a typed number as the prediction
         if (after) after(r.predicted, a);
       } });
-      return h('div', { class: 'stack', id: o.id + '-card' }, p.el, btn);
+      return h('div', { class: 'hpf-predict', id: o.id + '-card' }, p.el, btn);
     },
     miss(v, a) { return Math.abs(v - a) / Math.max(Math.abs(a), 1e-9); },   // relative miss of a prediction: 0 is exact
   };
@@ -763,7 +778,8 @@
   function mk() {
     const dead = [];
     return {
-      chart(o) { const el = h('div', { class: 'hpf-chart' }), c = new BL.Chart(el, o || { aspect: 0.5, maxH: 340, minH: 200 }); dead.push(() => c.destroy()); return { el: el, set: s => c.set(s), chart: c }; },
+      chart(o, id) { const el = h('div', { class: 'hpf-chart', id: id || null }), c = new BL.Chart(el, o || { aspect: 0.62, maxH: 320, minH: 200 }); dead.push(() => c.destroy()); return { el: el, set: s => c.set(s), chart: c }; },
+      plot(id) { return this.chart({ screen: true, aspect: 0.5 }, id); },                // a chart on the dark stage: it fills its pane
       stage(canvas, o) { const s = BL.ui.stage(canvas, o); dead.push(() => s.destroy()); return s; },
       later(fn) { dead.push(fn); },
       destroy() { while (dead.length) { try { dead.pop()(); } catch (e) { /* already gone */ } } }
@@ -779,18 +795,42 @@
   const nucItems = ids => ids.map(id => [id, NUC[id].short]);
   const dieOn = (el, fn) => { el.__die = fn; return el; };
 
-  // build a workbench with the mode selector and preset chips in place
+  // The trainee's own data in a kept record: it goes when the data is cleared, on this page or for the whole program.
+  const ownMark = key => ({ box: BL.importer.mem, held: !!BL.importer.recall(key) });
+  const ownStands = (key, m) => !!m && m.box === BL.importer.mem && (!m.held || !!BL.importer.recall(key));
+  const dropOwn = names => { for (const rec of KEPT.values()) for (const n of names) delete rec.mem[n]; };
+
+  // build a page: the workbench with the pages in its head, and the state this page starts from
   function shell(ctx, o) {
-    const k = mk(), key = ctx.tab + '-' + ctx.mode;
     const wb = BL.ui.workbench({
-      id: 'hpf-wb', eyebrow: 'Survey and field lab', title: o.title, purpose: o.purpose, stage: o.stage || 'screen', stageTitle: o.stageTitle || o.title,
-      limits: o.limits, about: o.about, aboutMore: o.aboutMore, presets: { view: 'hpfield', items: presetsOf(ctx.tab), current: ctx.arg, idPrefix: 'hpfield-preset-' }
+      id: 'hpf-wb', section: 'hpfield', eyebrow: AREA, title: SECTION, purpose: o.purpose, stageTitle: o.title,
+      limits: o.limits, about: o.about, aboutMore: o.aboutMore, presets: { view: 'hpfield', items: SETUPS, current: ctx.id, idPrefix: 'hpfield-preset-' }
     });
-    const modes = MODES[ctx.tab];
-    if (modes.length > 1) wb.rail.appendChild(BL.ui.group('Workbench', [BL.ui.seg({ id: 'hpf-mode', label: 'Task', items: modes.map(m => [m[0], m[1], m[2]]), value: ctx.mode, onChange: v => ctx.setMode(v) })]));
-    const st = Object.assign({}, o.defaults, ctx.set);
-    return { k: k, wb: wb, st: st, key: key, upd: () => {} };
+    const tabs = BL.ui.tabs({ id: 'hpf-tabs', label: 'Pages of the ' + SECTION, items: TABS, value: ctx.tab, panel: wb.root.querySelector('.wb-body'), onChange: v => ctx.go(v, DEFAULT_MODE[v]) });
+    const parts = MODES[ctx.tab];
+    wb.topics(tabs);
+    // the parts of a page stand beside the pages, or under them on a phone: outside the kit's topic row, whose arrows and fade
+    // belong to the pages alone
+    const box = tabs.parentNode, row = h('div', { class: 'hpf-topics' });
+    box.parentNode.insertBefore(row, box); row.appendChild(box);
+    if (parts.length > 1) {
+      row.appendChild(BL.ui.tabs({ id: 'hpf-mode', label: 'Parts of ' + pageName(ctx.tab), sub: true, panel: false, items: parts.map(m => [m[0], m[1]]), value: ctx.mode, onChange: v => ctx.go(ctx.tab, v) }));
+      for (const m of parts) { const b = row.querySelector('#hpf-mode-' + m[0]); if (b) b.title = m[2]; }
+    }
+    const entry = entryNo(), key = entry + '|' + ctx.id, fresh = () => Object.assign({}, o.defaults, ctx.set);
+    let rec = KEPT.get(key);
+    // called when a set-up opens for the first time, and by Reset set-up; ctx.inside: a page chosen in the head, never a Reset
+    const start = () => { if (!rec || !entry) rec = { st: fresh(), mem: {} }; else if (!ctx.inside) rec.st = fresh(); };
+    wb.setup(ctx.id, start);
+    if (!rec) start();
+    KEPT.delete(key); KEPT.set(key, rec);
+    while (KEPT.size > 40) KEPT.delete(KEPT.keys().next().value);
+    const k = mk();
+    k.later(() => wb.panes(null));                                          // the panes listen on the document while they stand
+    return { k: k, wb: wb, st: rec.st, mem: rec.mem, hush: 0, upd: () => {} };
   }
+  // one picture on the stage, under its own title; el is a chart's box or a canvas
+  const picture = (pg, id, title, el) => pg.wb.panes([{ id: id, title: title, el: el }]);
   // slider bound to st[key]; the page's upd() runs after a change
   function sl(pg, id, label, min, max, key, unit, o) {
     o = o || {};
@@ -809,14 +849,20 @@
     o = o || {};
     return BL.ui.toggle(Object.assign({ id: 'hpf-' + id, label: label, value: !!pg.st[key], onChange: v => { pg.st[key] = v; if (o.after) o.after(v); pg.upd(); } }, o.opts || {}));
   }
-  const tile = (id, label, unit, o) => BL.ui.tile(Object.assign({ id: 'hpf-t-' + id, label: label, unit: unit }, o || {}));
+  // a read-out; a symbol in its label (σ, ε_i, L_C, t_sample) keeps its case where labels are set in capitals
+  const symLabel = t => { const p = t.split(/([^\s()]*[α-ω][^\s()]*|\b[A-Za-z]_[A-Za-z]+|\b[kM]eV\b)/); return p.length < 2 ? t : h('span', null, p.map((x, i) => (i % 2 ? h('span', { class: 'hpf-sym', text: x }) : x))); };
+  // The first row of the strip stays low so that the picture keeps its room: short words, and the badge beside the value.
+  const tile = (id, label, unit, o) => {
+    const t = BL.ui.tile(Object.assign({ id: 'hpf-t-' + id, label: symLabel(label), unit: unit }, o || {})), v = t.querySelector('.ui-tile-value'), s = t.querySelector('.ui-tile-state');
+    if (v && s) v.appendChild(s);
+    return t;
+  };
   const table = (id, cols, rows, o) => BL.ui.table(Object.assign({ id: 'hpf-' + id, columns: cols, rows: rows, dense: true }, o || {}));
   const chartSpec = (xl, yl, series, o) => Object.assign({ x: Object.assign({ label: xl.label, unit: xl.unit }, xl), y: Object.assign({ label: yl.label, unit: yl.unit }, yl), series: series }, o || {});
-  const SURFACE_CHART = { aspect: 0.5, maxH: 380, minH: 220 };
-  // an own-data panel: buttons to load, clear, and a privacy note
+  // the trainee's own data: buttons to load a table, to try a sample and to clear it. None is filled: a phone's bar would call it "Run"
   function dataBar(pg, key, o) {
     const bar = h('div', { class: 'row hpf-databar' });
-    bar.appendChild(BL.ui.button({ id: 'hpf-load-' + key, label: o.label || 'Use my own data', icon: 'plus', kind: 'primary', onClick: () => BL.importer.open({ accept: ['table'], title: o.title, help: o.help, columns: o.columns, sample: o.sample, onData: res => { BL.importer.remember('hpfield-' + key, res, res.keep); o.onData(res); } }) }));
+    bar.appendChild(BL.ui.button({ id: 'hpf-load-' + key, label: o.label || 'Use my own data', icon: 'plus', onClick: () => BL.importer.open({ accept: ['table'], title: o.title, help: o.help, columns: o.columns, sample: o.sample, onData: res => { BL.importer.remember('hpfield-' + key, res, res.keep); o.onData(res); } }) }));
     bar.appendChild(BL.ui.button({ id: 'hpf-sample-' + key, label: 'Try a sample', icon: 'flask', kind: 'quiet', onClick: () => o.onData(o.sample()) }));
     bar.appendChild(BL.importer.clearButton('hpfield-' + key, () => o.onClear()));
     return bar;
@@ -832,7 +878,6 @@
     const pg = shell(ctx, {
       title: 'Survey instruments: response, dead time and saturation',
       purpose: 'Choose a survey instrument and see how its reading follows photon energy, dose rate and time, and where it goes wrong.',
-      stage: 'surface', stageTitle: 'Energy response',
       limits: 'The responses are computed from simple wall, sleeve and crystal models using the NIST tables, normalised to 662 keV, and describe the type of instrument, not a product. Dead time, sensitivity and recombination figures are typical values you can change.',
       about: [P('Photon response is the reading per unit air kerma, relative to the reading at 662 keV (Cs-137), where a survey meter is usually calibrated. A thin wall lets low-energy photons in but hands the gas fewer electrons than a thick one; a steel wall converts low-energy photons far more efficiently than air does, which is why a bare Geiger-Muller tube over-reads by an order of magnitude near 50 keV. A sleeve of metal with an open fraction trims that peak.'),
         P('Geiger-Muller tubes are paralysable: at very high rates a new pulse arriving in the dead time extends it, so the count rate peaks at 1/(e tau) and then falls. An instrument reading a falling number in a rising field can show a dangerously low reading. Ionisation chambers do not count pulses, but ion recombination loses charge at high dose rates. Rate meters smooth counts with a time constant T; their relative fluctuation is 1/sqrt(2 n T) for a count rate n.'),
@@ -841,7 +886,7 @@
     });
     const st = pg.st, wb = pg.wb, I0 = () => INST[st.inst];
     const setDefaults = () => { const I = I0(); st.wall = I.t; st.ft = I.ft || 0.35; st.tau = I.tau; st.sens = I.sens; };
-    if (st.wall === null) setDefaults();
+    if (st.wall === null) setDefaults();                                   // a set-up names the instrument; the rest is its type's own
     const ctls = {};
     ctls.inst = sel(pg, 'inst', 'Instrument', INST_LIST.map(k => [k, INST[k].name]), 'inst', { after: () => { setDefaults(); ctls.wall.set(st.wall); ctls.ft.set(st.ft); ctls.tau.set(st.tau); ctls.sens.set(st.sens); note.textContent = I0().note; } });
     const note = h('p', { class: 'small muted', id: 'hpf-inst-note', text: I0().note });
@@ -856,12 +901,12 @@
     ctls.sens = sl(pg, 'sens', 'Sensitivity at 662 keV', 0.1, 1000, 'sens', 'cps per µGy/h', { opts: { log: true } });
     ctls.T = sl(pg, 'tc', 'Rate-meter time constant', 0.5, 30, 'T', 's', { opts: { log: true } });
     wb.rail.appendChild(BL.ui.group('Electronics', [ctls.tau, ctls.sens, ctls.T], { collapsible: true, open: false }));
-    const cE = pg.k.chart(SURFACE_CHART);
-    wb.stage.appendChild(cE.el);
-    const tiles = { r: tile('resp', 'Response at this energy', '', { help: 'Reading per unit air kerma relative to the reading at 662 keV.' }), rd: tile('read', 'Reading in this field', 'µGy/h'), loss: tile('loss', 'Counting or recombination loss', '%'), sd: tile('sd', 'Rate-meter noise (1σ)', '%') };
-    for (const t of Object.values(tiles)) wb.tiles.appendChild(t);
-    const cD = pg.k.chart({ aspect: 0.62, maxH: 320, minH: 200 }), cT = pg.k.chart({ aspect: 0.62, maxH: 320, minH: 200 });
-    wb.panels.appendChild(BL.ui.panel('Reading against true dose rate', cD.el, { id: 'hpf-p-sat' }));
+    const cE = pg.k.plot(), cD = pg.k.plot('hpf-p-sat');
+    wb.panes([{ id: 'energy', title: 'Energy response', el: cE.el }, { id: 'rate', title: 'Rate response', el: cD.el }]);
+    wb.trace({ chart: cE.chart });
+    const tiles = { r: tile('resp', 'Relative response', '', { help: 'Reading per unit air kerma relative to the reading at 662 keV.' }), rd: tile('read', 'Reading in this field', 'µGy/h'), loss: tile('loss', 'Loss at this rate', '%', { help: 'Counts lost in the dead time, or charge lost to ion recombination in a chamber. A Geiger-Muller tube is paralysable: its reading never exceeds 1/(e tau) counts per second, and falls once the true rate passes 1/tau.' }), sd: tile('sd', 'Rate-meter noise (1σ)', '%') };
+    wb.strip.set([tiles.rd, tiles.r, tiles.loss, tiles.sd], { lead: 0 });
+    const cT = pg.k.chart();
     wb.panels.appendChild(BL.ui.panel('Reading after the instrument enters the field', cT.el, { id: 'hpf-p-time' }));
     const params = () => ({ t: st.wall, ft: st.ft, L: st.L, tau: st.tau, sens: st.sens });
     pg.upd = () => {
@@ -869,24 +914,22 @@
       const Es = rem ? logSpace(1e-8, 100, 90) : logSpace(0.01, 3, 90);
       const pts = Es.map(E => [E, clamp(response(st.inst, E, p), 0.01, 50)]);
       cE.set(chartSpec({ label: rem ? 'Neutron energy' : 'Photon energy', unit: 'MeV', log: true, min: Es[0], max: Es[Es.length - 1] }, { label: 'Response relative to 662 keV', log: true, min: 0.01, max: 50 },
-        [{ name: I.short, color: '--s1', pts: pts }, { name: 'Ideal (flat)', color: '--s2', dash: [5, 4], pts: [[Es[0], 1], [Es[Es.length - 1], 1]] }],
+        [{ name: I.short, color: '--s1', pts: pts }, { name: 'Ideal (flat)', color: '--s4', dash: [5, 4], pts: [[Es[0], 1], [Es[Es.length - 1], 1]] }],
         { marks: rem ? [] : [{ x: st.E, label: 'This field' }], label: 'Energy response of ' + I.name, legendAlways: true }));
       const Dtrue = st.D, rd = readingAt(st.inst, Dtrue, st.E, p), r = response(st.inst, st.E, p), asRead = Dtrue * r;
       const Ds = logSpace(0.1, 1e8, 80), ptsD = Ds.map(D => [D, floorLog(readingAt(st.inst, D, st.E, p).reading)]);
       cD.set(chartSpec({ label: 'True dose rate', unit: 'µGy/h', log: true, min: 0.1, max: 1e8 }, { label: 'Reading', unit: 'µGy/h', log: true, min: 0.01, max: 1e9 },
-        [{ name: 'Instrument', color: '--s1', pts: ptsD }, { name: 'Reading = true', color: '--s2', dash: [5, 4], pts: [[0.1, 0.1], [1e8, 1e8]] }], { marks: [{ x: Dtrue, label: 'This field' }], label: 'Reading against true dose rate', legendAlways: true }));
+        [{ name: 'Instrument', color: '--s1', pts: ptsD }, { name: 'Reading = true', color: '--s4', dash: [5, 4], pts: [[0.1, 0.1], [1e8, 1e8]] }], { marks: [{ x: Dtrue, label: 'This field' }], label: 'Reading against true dose rate', legendAlways: true }));
       const sdRel = I.kind === 'current' ? 0.01 : rateMeterSD(rd.n === null ? 0 : rd.n, st.T), Tt = linSpace(0, 5 * st.T, 60);
       const r0 = rd.reading, sdv = isFinite(sdRel) ? Math.min(sdRel, 5) * r0 : 0;
       cT.set(chartSpec({ label: 'Time since entering the field', unit: 's', min: 0, max: 5 * st.T }, { label: 'Reading', unit: 'µGy/h', min: 0 },
         [{ name: 'Mean reading', color: '--s1', pts: Tt.map(t => [t, r0 * rateMeterAt(t, st.T)]), band: Tt.map(t => [t, Math.max(0, r0 * rateMeterAt(t, st.T) - sdv), r0 * rateMeterAt(t, st.T) + sdv]) },
           { name: 'True dose rate x response', color: '--s2', dash: [5, 4], pts: [[0, asRead], [5 * st.T, asRead]] }], { label: 'Rate-meter reading against time', legendAlways: true }));
-      tiles.r.update({ value: r, sub: st.inst === 'rem' ? 'schematic' : r > 1.5 ? 'over-reads' : r < 0.67 ? 'under-reads' : 'within about 33% of the 662 keV reading', state: r > 2 || r < 0.5 ? 'bad' : r > 1.33 || r < 0.75 ? 'warn' : 'good' });
+      tiles.r.update({ value: r, sub: st.inst === 'rem' ? 'schematic' : r > 1.5 ? 'over-reads' : r < 0.67 ? 'under-reads' : 'within a third of 662 keV', state: r > 2 || r < 0.5 ? 'bad' : r > 1.33 || r < 0.75 ? 'warn' : 'good' });
       const wrong = rd.reading / Math.max(Dtrue * (st.inst === 'rem' ? 1 : 1), 1e-12);
       tiles.rd.update({ value: rd.reading, unit: 'µGy/h', sub: 'true ' + esc3(Dtrue) + ' µGy/h; ratio ' + sig(wrong, 3), state: Math.abs(Math.log(wrong)) > Math.log(2) ? 'bad' : Math.abs(Math.log(wrong)) > Math.log(1.3) ? 'warn' : 'good' });
-      tiles.loss.update({ value: rd.loss * 100, unit: '%', sub: I.kind === 'gm' ? 'paralysable: a rate above 1/(e tau) reads low' : I.kind === 'current' ? 'ion recombination in the chamber' : 'non-paralysable dead time', state: rd.loss > 0.2 ? 'bad' : rd.loss > 0.05 ? 'warn' : 'good' });
-      tiles.sd.update({ value: isFinite(sdRel) ? sdRel * 100 : null, unit: '%', sub: I.kind === 'current' ? 'electrometer noise, typical' : 'count rate ' + esc3(rd.n || 0) + ' per s' });
-      const gp = I.kind === 'gm' ? gmPeak(st.tau, st.sens) : null;
-      cD.__gp = gp;
+      tiles.loss.update({ value: rd.loss * 100, unit: '%', sub: I.kind === 'gm' ? 'paralysable dead time' : I.kind === 'current' ? 'ion recombination' : 'non-paralysable', state: rd.loss > 0.2 ? 'bad' : rd.loss > 0.05 ? 'warn' : 'good' });
+      tiles.sd.update({ value: isFinite(sdRel) ? sdRel * 100 : null, unit: '%', sub: I.kind === 'current' ? 'electrometer, typical' : 'count rate ' + esc3(rd.n || 0) + ' per s' });
     };
     pg.upd();
     return pg;
@@ -897,7 +940,6 @@
     const pg = shell(ctx, {
       title: 'Calibrating a survey meter with a reference source',
       purpose: 'Measure a reference source at several distances, correct for room scatter and background by fitting the inverse-square law, and find the calibration factor.',
-      stage: 'surface', stageTitle: 'Reading against 1/d²',
       limits: 'The source is a point source with a known activity; the room adds a scatter term that does not fall with distance. The instrument has a hidden true calibration factor and a reading noise you set; one run is one set of readings, so repeat it to see the scatter in the result.',
       about: [P('If the reading is M(d) = N⁻¹ [K₁/d² + S], with K₁ the air kerma rate from the source alone at 1 m, S a constant from room scatter and natural background, and N the calibration factor (true value divided by indication), then plotting M against 1/d² gives a straight line with slope K₁/N and intercept S/N. The slope gives N without the bias from scatter. Using one distance with the 1/d² law alone biases N by the scatter fraction, worst at large distances where scatter is a bigger share.'),
         P('A calibration should also account for source uncertainty (activity and decay since the certificate), the effective centre of the detector (a fit parameter in real work), air attenuation and the source-to-detector geometry. They are mentioned, not modelled.')].concat(ABOUT_COMMON()),
@@ -906,11 +948,12 @@
     const st = pg.st, wb = pg.wb;
     wb.rail.appendChild(BL.ui.group('Reference source', [sel(pg, 'cal-nuc', 'Nuclide', nucItems(['cs137', 'co60', 'ba133', 'ir192']), 'nuc'), sl(pg, 'cal-a', 'Activity', 1, 1000, 'A', 'MBq', { opts: { log: true } })]));
     wb.rail.appendChild(BL.ui.group('Room and instrument', [sl(pg, 'cal-scat', 'Scatter at 1 m, share of the primary', 0, 0.2, 'scatter', '', { opts: { step: 0.005, decimals: 3 } }), sl(pg, 'cal-bg', 'Natural background', 0, 0.5, 'bg', 'µGy/h', { opts: { step: 0.01, decimals: 2 } }),
-      sl(pg, 'cal-noise', 'Reading noise (1σ, fraction)', 0.001, 0.1, 'noise', '', { opts: { log: true, decimals: 3 } }), BL.ui.button({ id: 'hpf-cal-new', label: 'Take new readings', icon: 'reset', onClick: () => { st.seed++; pg.upd(); } }),
+      sl(pg, 'cal-noise', 'Reading noise (1σ, fraction)', 0.001, 0.1, 'noise', '', { opts: { log: true, decimals: 3 } }),
       tog(pg, 'cal-reveal', 'Show the true calibration factor', 'reveal')]));
-    const ch = pg.k.chart(SURFACE_CHART); wb.stage.appendChild(ch.el);
-    const tiles = { N: tile('n', 'Calibration factor from the fit', '', { help: 'Reference air kerma rate divided by the indicated rate.' }), s: tile('scat', 'Scatter and background at 1 m', '%'), nv: tile('naive', 'Factor from 1 m alone', ''), err: tile('naiveerr', 'Error of the single-distance factor', '%') };
-    for (const t of Object.values(tiles)) wb.tiles.appendChild(t);
+    wb.toolbar.appendChild(BL.ui.button({ id: 'hpf-cal-new', label: 'Take new readings', icon: 'crosshair', kind: 'primary', onClick: () => { st.seed++; pg.upd(); } }));
+    const ch = pg.k.plot(); picture(pg, 'calibration', 'Reading against 1/d²', ch.el); wb.trace({ chart: ch.chart });
+    const tiles = { N: tile('n', 'Calibration factor from the fit', '', { help: 'Reference air kerma rate divided by the indicated rate.' }), s: tile('scat', 'Scatter and background', '%'), nv: tile('naive', 'Factor from 1 m alone', ''), err: tile('naiveerr', 'Error of the single-distance factor', '%') };
+    wb.strip.set([tiles.N, tiles.s, tiles.nv, tiles.err], { lead: 0 });
     const tbl = table('cal-table', [{ key: 'd', label: 'Distance (m)', num: true }, { key: 'prim', label: 'Primary rate (µGy/h)', num: true }, { key: 'M', label: 'Reading (µGy/h)', num: true }, { key: 'N', label: 'Factor if scatter ignored', num: true }], []);
     wb.panels.appendChild(BL.ui.panel('Readings', tbl, { id: 'hpf-p-cal', span: 'all' }));
     pg.upd = () => {
@@ -918,11 +961,11 @@
       pg.data = D; pg.fit = F;
       const pts = D.rows.map(r => [1 / (r.d * r.d), r.M]), xmax = 4.4;
       ch.set(chartSpec({ label: 'Inverse square of distance, 1/d²', unit: 'm⁻²', min: 0, max: xmax }, { label: 'Reading', unit: 'µGy/h', min: 0 },
-        [{ name: 'Readings', color: '--s1', pts: pts, type: 'line', markers: 'circle', width: 0 }, { name: 'Straight-line fit', color: '--s2', pts: [[0, F.fit.a], [xmax, F.fit.a + F.fit.b * xmax]] }], { label: 'Reading against 1/d²', legendAlways: true }));
+        [{ name: 'Readings', color: '--s1', pts: pts, type: 'line', markers: 'circle', width: 0.1 }, { name: 'Straight-line fit', color: '--s4', dash: [5, 4], pts: [[0, F.fit.a], [xmax, F.fit.a + F.fit.b * xmax]] }], { label: 'Reading against 1/d²', legendAlways: true }));
       tbl.setRows(D.rows.map((r, i) => ({ d: r.d, prim: D.prim1 / (r.d * r.d), M: r.M, N: F.naive[i].N })));
       const n1 = F.naive.find(x => x.d === 1).N, truth = st.cf;
       tiles.N.update({ value: F.N, sub: '± ' + sig(F.Nerr, 2) + (st.reveal ? '; true ' + truth : ''), state: st.reveal ? (Math.abs(F.N - truth) <= 2 * F.Nerr ? 'good' : 'warn') : '' });
-      tiles.s.update({ value: F.a / F.fit.b * 100, unit: '%', sub: 'intercept as a share of the 1 m primary' });
+      tiles.s.update({ value: F.a / F.fit.b * 100, unit: '%', sub: 'share of the 1 m primary' });
       tiles.nv.update({ value: n1, sub: 'primary / reading at 1 m' });
       tiles.err.update({ value: (n1 / F.N - 1) * 100, unit: '%', sub: 'relative to the fit', state: Math.abs(n1 / F.N - 1) > 0.05 ? 'warn' : 'good' });
     };
@@ -930,92 +973,140 @@
     return pg;
   }
 
+  // ---- the two maps of readings: one colour bar, one cross for an estimated source, one dot for a reading ----------------------------
+  const mapPad = () => { const px = BL.ui.px, small = BL.ui.tier() === 'compact'; return { l: px(small ? 6 : 40), r: px(small ? 66 : 84), t: px(small ? 22 : 28), b: px(small ? 10 : 40) }; };
+  const logShare = (v, lo, hi) => !(hi > lo * 1.02) ? 0.5 : clamp(Math.log(Math.max(v, 1e-9) / Math.max(lo, 1e-9)) / Math.max(Math.log(Math.max(hi, 1e-9) / Math.max(lo, 1e-9)), 1e-6), 0, 1);
+  // the scale of a map runs from the lowest reading above zero to the highest
+  const readRange = vs => { const up = vs.filter(v => v > 0); return up.length ? [Math.min(...up), Math.max(...up)] : [1, 1]; };
+  const doseShade = f => BL.ui.colormap('dose').css(0.15 + 0.8 * f);
+  function dot(s, x, y, f) {
+    const c = s.ctx, p = s.toScreen(x, y);
+    c.fillStyle = doseShade(f); c.beginPath(); c.arc(p[0], p[1], 7, 0, 7); c.fill(); c.strokeStyle = BL.css('--screen'); c.lineWidth = 1.5; c.stroke();
+  }
+  // words beside a mark, on its other side where they would run past the right edge (x1)
+  function sideText(s, text, x, y, gap, x1, color) {
+    const over = x + gap + s.textWidth(text) > x1;
+    s.text(text, over ? Math.max(x - gap, s.textWidth(text) + 4) : x + gap, y, { align: over ? 'right' : 'left', color: color });
+  }
+  function cross(s, wx, wy, text, x1) {
+    const c = s.ctx, p = s.toScreen(wx, wy), col = BL.css('--screen-accent');
+    c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); c.moveTo(p[0] - 12, p[1]); c.lineTo(p[0] + 12, p[1]); c.moveTo(p[0], p[1] - 12); c.lineTo(p[0], p[1] + 12); c.stroke();
+    sideText(s, text, p[0], p[1] - 8, 14, x1, col);
+  }
+  // the colours are in even steps of ln(reading), from the lowest value (bottom) to the highest (top); no bar until two readings differ
+  function doseBar(s, x, y0, room, lo, hi) {
+    if (!(hi > lo * 1.02)) return;
+    const y = y0 + BL.ui.px(14), len = Math.min(room - BL.ui.px(14), BL.ui.px(130));
+    const map = BL.ui.colormap('dose'), dim = BL.css('--screen-dim'), w = 12;
+    s.colorBar({ css: doseShade, map: map.map }, { x: x, y: y, h: len, w: w, ticks: [] });
+    s.text('Reading', x - 2, y - 8 - BL.ui.px(14), { halo: false, color: dim }); s.text('(µGy/h)', x - 2, y - 8, { halo: false, color: dim });
+    for (const f of [0, 0.5, 1]) s.text(sig(lo * Math.pow(hi / lo, f), 2), x + w + 5, y + len * (1 - f), { baseline: f === 1 ? 'top' : f ? 'middle' : 'bottom', halo: false, color: dim, mono: true });
+  }
+  // what an empty picture says, in as many lines as its width needs
+  function emptyText(s, text) {
+    const lines = ['']; for (const w of text.split(' ')) { const i = lines.length - 1, t = lines[i] ? lines[i] + ' ' + w : w; if (lines[i] && s.textWidth(t, { size: 14 }) > s.w - 32) lines.push(w); else lines[i] = t; }
+    lines.forEach((l, i) => s.text(l, s.w / 2, s.h / 2 + (i - (lines.length - 1) / 2) * BL.ui.px(20), { align: 'center', size: 14 }));
+  }
+
   // ---- walk-around -----------------------------------------------------------------------------------------------
   function pageWalk(ctx) {
     const pg = shell(ctx, {
       title: 'Walk-around survey of a room with hidden sources',
       purpose: 'Move the survey meter round the room, take readings, and find where the sources are. Reveal them to check.',
-      stage: 'screen', stageTitle: 'Room plan',
       limits: 'A plan view with sources 0.5 m from the meter height. Dose rate adds inverse-square fields from each source with the instrument\'s energy response, plus background. Counting noise follows the rate-meter time constant. Walls do not scatter, and one source may be shielded.',
       about: [P('The best search is systematic: walk a grid, look at the trend rather than one number, and move towards a rising reading. A low-energy source such as Am-241 hardly registers on an ionisation chamber or a compensated tube but gives a large reading on a bare Geiger-Muller tube. Change the instrument and walk the same path to see.'),
         P('The hot-spot estimate fits a point-source model, reading = background + A / (r² + 0.25), to all of your readings by a grid search over the source position. With fewer than five readings, or all on a line, it cannot locate a source.')].concat(ABOUT_COMMON()),
       defaults: { seed: 11, level: 2, inst: 'gmc', T: 3, reveal: false }
     });
     const st = pg.st, wb = pg.wb;
-    let room = makeRoom(st.seed, st.level), pos = [2, 2], log = [], est = null, count = 0;
-    const R = () => rng(room.seed * 1000 + count * 7 + 1);
-    const newRoom = () => { room = makeRoom(st.seed, st.level); log = []; est = null; count = 0; refresh(); };
-    wb.rail.appendChild(BL.ui.group('Survey', [sel(pg, 'walk-inst', 'Instrument', ['ion', 'tepc', 'gm', 'gmc', 'plast', 'crys'].map(k => [k, INST[k].name]), 'inst'), sl(pg, 'walk-tc', 'Reading time constant', 0.5, 20, 'T', 's', { opts: { log: true } }),
-      seg(pg, 'walk-level', 'Hidden sources', [[1, 'One'], [2, 'Two'], [3, 'Three']], 'level', { after: newRoom })]));
-    wb.rail.appendChild(BL.ui.group('Room', [BL.ui.button({ id: 'hpf-walk-new', label: 'New room', icon: 'reset', onClick: () => { st.seed++; newRoom(); } }), tog(pg, 'walk-reveal', 'Reveal the sources', 'reveal')]));
-    const canvas = h('canvas', { id: 'hpf-walk-canvas', role: 'img', tabindex: '0', 'aria-label': 'Plan of the room. Use the arrow keys to move the survey meter and Enter to read.' });
-    wb.stage.appendChild(canvas);
+    // mem: the room, the meter's place and the readings taken in it
+    const mem = pg.mem;
+    if (!mem.room || mem.level !== st.level) Object.assign(mem, { room: makeRoom(st.seed, st.level), level: st.level, pos: [2, 2], log: [], count: 0, last: null });
+    else st.seed = mem.room.seed;                                           // Reset set-up keeps the room and its readings
+    let est = null;
+    const R = () => rng(mem.room.seed * 1000 + mem.count * 7 + 1);
+    const newRoom = () => {
+      Object.assign(mem, { room: makeRoom(st.seed, st.level), level: st.level, log: [], count: 0, last: null }); st.reveal = false; reveal.set(false); refresh();
+      BL.ui.announce('A new room with ' + ['one hidden source', 'two hidden sources', 'three hidden sources'][st.level - 1] + '. No readings taken yet.');
+    };
+    const sources = () => mem.room.src.map(q => NUC[q.id].short + ' at ' + at([q.x, q.y])).join('; ') + '.';
+    const reveal = tog(pg, 'walk-reveal', 'Reveal the sources', 'reveal', { after: v => BL.ui.announce(v ? 'Sources shown: ' + sources() : 'Sources hidden.') });
+    wb.rail.appendChild(BL.ui.group('Survey', [sel(pg, 'walk-inst', 'Instrument', ['ion', 'tepc', 'gm', 'gmc', 'plast', 'crys'].map(k => [k, INST[k].name]), 'inst', { after: v => BL.ui.announce('The next reading is taken with: ' + INST[v].name + '.' + (mem.log.length ? ' The readings so far stay as they are.' : '')) }), sl(pg, 'walk-tc', 'Reading time constant', 0.5, 20, 'T', 's', { opts: { log: true } })]));
+    wb.rail.appendChild(BL.ui.group('Room', [seg(pg, 'walk-level', 'Hidden sources', [[1, 'One'], [2, 'Two'], [3, 'Three']], 'level', { after: newRoom }), reveal]));
+    const canvas = h('canvas', { id: 'hpf-walk-canvas' });
     wb.toolbar.appendChild(BL.ui.button({ id: 'hpf-walk-read', label: 'Take reading', icon: 'crosshair', kind: 'primary', onClick: () => read() }));
-    const walkClear = BL.ui.button({ id: 'hpf-walk-clear', label: 'Clear readings', icon: 'reset', kind: 'quiet', onClick: () => { log = []; est = null; refresh(); } });
-    wb.toolbar.appendChild(walkClear); BL.calmL2.more(wb, 'hpf-walk', [walkClear]);
-    const cmap = BL.ui.colormap('dose');
+    const walkNew = BL.ui.button({ id: 'hpf-walk-new', label: 'New room', icon: 'reset', kind: 'quiet', onClick: () => { st.seed++; newRoom(); } });
+    const walkClear = BL.ui.button({ id: 'hpf-walk-clear', label: 'Clear readings', icon: 'reset', kind: 'quiet', onClick: () => { mem.log = []; mem.last = null; refresh(); BL.ui.announce('Readings cleared.'); } });
+    wb.toolbar.appendChild(walkNew); wb.toolbar.appendChild(walkClear);
+    const at = p => p[0].toFixed(2) + ', ' + p[1].toFixed(2);
     const stg = pg.k.stage(canvas, {
-      world: { x0: 0, x1: room.W, y0: 0, y1: room.H }, yUp: true, pad: 28, aspect: 0.8, maxH: 560, zoom: false,
-      onPointer: (kind, w) => { if (kind === 'down' || kind === 'move') { pos = [clamp(w[0], 0, room.W), clamp(w[1], 0, room.H)]; stg.redraw(); return true; } return false; },
+      world: { x0: 0, x1: mem.room.W, y0: 0, y1: mem.room.H }, yUp: true, get pad() { return mapPad(); }, aspect: 0.8, maxH: 720, zoom: false,
+      label: 'Plan of the room', keys: 'Arrow keys move the survey meter (Shift for 1 metre steps) and Enter takes a reading.',
+      describe: () => 'Meter at ' + at(mem.pos) + ' metres. ' + (mem.log.length ? mem.log.length + (mem.log.length === 1 ? ' reading' : ' readings') + ' taken, the last ' + sig(mem.last.v, 3) + ' micrograys per hour.' : 'No readings taken yet.')
+        + (est ? ' Estimated source at ' + at([est.x0, est.y0]) + ' metres.' : '') + (st.reveal ? ' Sources: ' + sources() : ''),
+      onPointer: (kind, w) => { if (kind === 'down' || kind === 'move') { mem.pos = [clamp(w[0], 0, mem.room.W), clamp(w[1], 0, mem.room.H)]; stg.redraw(); return true; } return false; },
       onKey: ev => {
-        const stp = ev.shiftKey ? 1 : 0.25, k = ev.key;
+        const stp = ev.shiftKey ? 1 : 0.25, k = ev.key, pos = mem.pos.slice();
         if (k === 'ArrowLeft') pos[0] -= stp; else if (k === 'ArrowRight') pos[0] += stp; else if (k === 'ArrowUp') pos[1] += stp; else if (k === 'ArrowDown') pos[1] -= stp;
         else if (k === 'Enter' || k === ' ') { read(); ev.preventDefault(); return true; } else return false;
-        pos = [clamp(pos[0], 0, room.W), clamp(pos[1], 0, room.H)]; ev.preventDefault(); stg.redraw();
-        canvas.setAttribute('aria-label', walkLabel()); BL.ui.announce('Meter at ' + pos[0].toFixed(2) + ', ' + pos[1].toFixed(2) + ' metres');   // the keyboard way to walk: the position is spoken
+        mem.pos = [clamp(pos[0], 0, mem.room.W), clamp(pos[1], 0, mem.room.H)]; ev.preventDefault(); stg.redraw();
+        BL.ui.announce('Meter at ' + at(mem.pos) + ' metres');   // the keyboard way to walk: the position is spoken
         return true;
       },
       draw: (c, s) => {
-        const a = s.toScreen(0, room.H), b = s.toScreen(room.W, 0);
-        c.fillStyle = BL.css('--screen-2') || '#101826'; c.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
-        c.strokeStyle = BL.css('--screen-line') || '#33405a'; c.lineWidth = 1;
-        for (let x = 1; x < room.W; x++) { const p = s.toScreen(x, 0), q = s.toScreen(x, room.H); c.globalAlpha = 0.35; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); }
-        for (let y = 1; y < room.H; y++) { const p = s.toScreen(0, y), q = s.toScreen(room.W, y); c.globalAlpha = 0.35; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); }
-        c.globalAlpha = 1; c.lineWidth = 2; c.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
-        s.text('Room plan, 1 m grid', a[0], a[1] - 8, { size: 12, halo: false, color: BL.css('--screen-dim') });
-        const mx = Math.max(1e-3, ...log.map(l => l.v));
-        for (const l of log) {
-          const p = s.toScreen(l.x, l.y), f = clamp(Math.log(l.v / Math.max(room.bg, 0.05)) / Math.log(Math.max(mx / Math.max(room.bg, 0.05), 1.01)), 0, 1);
-          c.fillStyle = cmap.css(0.15 + 0.8 * f); c.beginPath(); c.arc(p[0], p[1], 7, 0, 7); c.fill(); c.strokeStyle = BL.css('--screen'); c.lineWidth = 1.5; c.stroke();
-        }
-        if (est) { const p = s.toScreen(est.x0, est.y0); c.strokeStyle = BL.css('--ss2') || '#f90'; c.lineWidth = 2; c.beginPath(); c.moveTo(p[0] - 10, p[1]); c.lineTo(p[0] + 10, p[1]); c.moveTo(p[0], p[1] - 10); c.lineTo(p[0], p[1] + 10); c.stroke(); s.text('estimate', p[0] + 12, p[1] - 8, { size: 12, color: BL.css('--ss2') || '#f90' }); }
+        const room = mem.room, a = s.toScreen(0, room.H), b = s.toScreen(room.W, 0), lamp = BL.css('--lamp');
+        c.fillStyle = BL.css('--screen-2'); c.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+        c.strokeStyle = BL.css('--screen-line'); c.lineWidth = 1; c.globalAlpha = 0.8; c.beginPath();
+        for (let x = 1; x < room.W; x++) { const p = s.toScreen(x, 0); c.moveTo(p[0], b[1]); c.lineTo(p[0], a[1]); }
+        for (let y = 1; y < room.H; y++) { const p = s.toScreen(0, y); c.moveTo(a[0], p[1]); c.lineTo(b[0], p[1]); }
+        c.stroke(); c.globalAlpha = 1; c.lineWidth = 2; c.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+        s.text('1 m grid', a[0], a[1] - 8, { halo: false, color: BL.css('--screen-dim') });
+        const [lo, hi] = readRange(mem.log.map(l => l.v));
+        for (const l of mem.log) dot(s, l.x, l.y, logShare(l.v, lo, hi));
+        if (mem.log.length) doseBar(s, b[0] + BL.ui.px(16), a[1], b[1] - a[1], lo, hi);
+        if (est) cross(s, est.x0, est.y0, 'estimate', b[0]);
+        // a revealed source is a ring in the colour of sources, the estimate a cross in the accent; their words tell them apart too
         if (st.reveal) for (const q of room.src) {
-          const p = s.toScreen(q.x, q.y); c.strokeStyle = BL.css('--lamp') || '#fb3'; c.lineWidth = 2; c.beginPath(); c.arc(p[0], p[1], 10, 0, 7); c.stroke();
-          s.text(NUC[q.id].short + ' ' + sig(q.A, 2) + ' MBq' + (q.shield < 1 ? ' (shielded)' : ''), p[0] + 14, p[1] + 4, { size: 12, color: BL.css('--lamp') || '#fb3' });
+          const p = s.toScreen(q.x, q.y); c.strokeStyle = lamp; c.lineWidth = 2; c.beginPath(); c.arc(p[0], p[1], 10, 0, 7); c.stroke(); c.beginPath(); c.arc(p[0], p[1], 2, 0, 7); c.stroke();
+          sideText(s, NUC[q.id].short + ' ' + sig(q.A, 2) + ' MBq' + (q.shield < 1 ? ' (shielded)' : ''), p[0], p[1] + 4, 14, b[0] + BL.ui.px(80), lamp);
         }
-        const p = s.toScreen(pos[0], pos[1]); c.strokeStyle = BL.css('--screen-ink') || '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(p[0], p[1], 9, 0, 7); c.moveTo(p[0] - 14, p[1]); c.lineTo(p[0] + 14, p[1]); c.moveTo(p[0], p[1] - 14); c.lineTo(p[0], p[1] + 14); c.stroke();
-        s.text('(' + pos[0].toFixed(2) + ', ' + pos[1].toFixed(2) + ') m', p[0] + 14, p[1] + 20, { size: 12, mono: true });
-        s.colorBar(cmap, { x: b[0] - 20, y: a[1] + 24, vertical: true, h: 120, min: 0, max: 1, ticks: [0, 1], label: 'Reading' });
+        const p = s.toScreen(mem.pos[0], mem.pos[1]); c.strokeStyle = BL.css('--screen-ink'); c.lineWidth = 2; c.beginPath(); c.arc(p[0], p[1], 9, 0, 7); c.moveTo(p[0] - 14, p[1]); c.lineTo(p[0] + 14, p[1]); c.moveTo(p[0], p[1] - 14); c.lineTo(p[0], p[1] + 14); c.stroke();
+        sideText(s, '(' + at(mem.pos) + ') m', p[0], Math.min(p[1] + BL.ui.px(20), s.h - 6), 14, b[0], BL.css('--screen-ink'));
       }
     });
-    const tiles = { n: tile('walk-n', 'Readings taken', ''), mx: tile('walk-max', 'Highest reading', 'µGy/h'), live: tile('walk-live', 'Reading here (expected)', 'µGy/h'), er: tile('walk-err', 'Hot spot estimate off by', 'm') };
-    for (const t of Object.values(tiles)) wb.tiles.appendChild(t);
+    picture(pg, 'room', 'Room plan', canvas);
+    const said = h('span', { id: 'hpf-walk-said' }); wb.status(said);
+    // the lead is what the meter showed; the noise-free value follows only when a reading has been taken, so moving the meter gives nothing away
+    const tiles = { last: tile('walk-last', 'Last reading', 'µGy/h'), n: tile('walk-n', 'Readings taken', ''), mx: tile('walk-max', 'Highest reading', 'µGy/h'), live: tile('walk-live', 'Expected at that place', 'µGy/h', { help: 'The reading without counting noise, for the instrument of the last reading.' }), er: tile('walk-err', 'Hot spot estimate off by', 'm') };
+    wb.strip.set([tiles.last, tiles.mx, tiles.er, tiles.n, tiles.live], { lead: 0 });
     const tbl = table('walk-table', [{ key: 'i', label: 'No.', num: true }, { key: 'x', label: 'x (m)', num: true }, { key: 'y', label: 'y (m)', num: true }, { key: 'v', label: 'Reading (µGy/h)', num: true }], []);
     wb.panels.appendChild(BL.ui.panel('Readings log', tbl, { id: 'hpf-p-walk', span: 'all' }));
     function read() {
-      const v = Math.max(0, roomReading(room, pos[0], pos[1], st.inst, st.T, R(), {}));
-      count++; log.push({ x: pos[0], y: pos[1], v: v });
-      if (log.length >= 5) est = locateSource(log); else est = null;
+      const pos = mem.pos, v = Math.max(0, roomReading(mem.room, pos[0], pos[1], st.inst, st.T, R(), {}));
+      mem.count++; mem.last = { x: pos[0], y: pos[1], v: v, inst: st.inst }; mem.log.push(mem.last);
       refresh();
-      BL.ui.announceResults('Reading ' + sig(v, 3) + ' micrograys per hour at ' + pos[0].toFixed(2) + ', ' + pos[1].toFixed(2) + ' metres. ' + log.length + (log.length === 1 ? ' reading' : ' readings') + ' taken.');
+      BL.ui.announceResults('Reading ' + sig(v, 3) + ' micrograys per hour at ' + at(pos) + ' metres. ' + mem.log.length + (mem.log.length === 1 ? ' reading' : ' readings') + ' taken.');
     }
-    function walkLabel() { return 'Plan of the room with ' + log.length + ' readings taken. Meter at ' + pos[0].toFixed(2) + ', ' + pos[1].toFixed(2) + ' metres. Arrow keys move the meter (Shift for 1 metre steps) and Enter takes a reading.'; }
     function refresh() {
+      const room = mem.room, log = mem.log;
+      est = log.length >= 5 ? locateSource(log) : null;
       tbl.setRows(log.map((l, i) => ({ i: i + 1, x: l.x, y: l.y, v: l.v })));
-      tiles.n.update({ value: log.length });
+      said.textContent = mem.last ? 'Reading ' + log.length + ': ' + sig(mem.last.v, 3) + ' µGy/h at (' + at([mem.last.x, mem.last.y]) + ') m' : 'Drag the meter, or tap where it should go, then take a reading.';
+      tiles.n.update({ value: log.length, sub: 'in this room' });
       const top = log.slice().sort((a, b) => b.v - a.v)[0];
       tiles.mx.update({ value: top ? top.v : null, sub: top ? 'at (' + top.x.toFixed(2) + ', ' + top.y.toFixed(2) + ') m' : 'take a reading' });
-      tiles.live.update({ value: roomField(room, pos[0], pos[1], st.inst, {}), sub: 'noise-free value at the meter' });
+      const l = mem.last;
+      tiles.last.update({ value: l ? l.v : null, sub: l ? 'at (' + l.x.toFixed(2) + ', ' + l.y.toFixed(2) + ') m' : 'take a reading' });
+      tiles.live.update({ value: l ? roomField(room, l.x, l.y, l.inst, {}) : null, sub: l ? 'without counting noise' : 'after a reading' });
       let e = null;
       if (est && room.src.length) { e = Math.min(...room.src.map(q => Math.hypot(q.x - est.x0, q.y - est.y0))); }
-      tiles.er.update({ value: st.reveal ? e : null, sub: st.reveal ? 'nearest true source' : est ? 'reveal the sources to compare' : 'needs five readings' });
+      tiles.er.update({ value: st.reveal ? e : null, sub: st.reveal ? 'nearest true source' : est ? 'reveal them to compare' : 'needs five readings' });
       if (!st.reveal && est && room.src.length) { const dm = Math.min(...room.src.map(q => Math.hypot(q.x - est.x0, q.y - est.y0))); if (dm <= 1) W3.done('hpfield-hotspot', { stars: 1 + (dm <= 0.5 ? 1 : 0) + (dm <= 0.5 && log.length <= 10 ? 1 : 0), value: dm, unit: 'm' }); }
       else if (!st.reveal && log.length) W3.prog('hpfield-hotspot', Math.min(0.8, log.length / 10));
       stg.redraw();
-      canvas.setAttribute('aria-label', walkLabel());
     }
     pg.upd = () => { refresh(); };
-    pg.room = () => room; pg.read = read; pg.setPos = (x, y) => { pos = [x, y]; refresh(); };
+    pg.room = () => mem.room; pg.read = read; pg.setPos = (x, y) => { mem.pos = [x, y]; refresh(); };
     pg.upd();
     return pg;
   }
@@ -1025,34 +1116,35 @@
     const pg = shell(ctx, {
       title: 'Map your own survey readings',
       purpose: 'Load position and reading pairs from a survey (a line or a grid) and find the hot spot.',
-      stage: 'screen', stageTitle: 'Survey map',
       limits: 'The map shows each reading where you took it. The hot-spot estimate fits one point source to all readings: it is a screening aid and will be wrong with several sources, shielding, or readings taken close to a large source.',
       about: [P('Columns: position x (and y if you walked a grid) in metres or centimetres, and the reading in a dose-rate unit. A table with only two columns is treated as a survey along a line. Readings in µSv/h and µGy/h are treated as equal for this fit; nSv/h and mSv/h are scaled. Only the shape of the field matters for the location; the amplitude is in the unit you gave.'),
         P('The fit assumes the readings come from one point source 0.5 m from the reading plane, a constant background, and the same instrument throughout. A reading much higher than the fit predicts, or a pattern of residuals, points to a second source or a changing background. Everything stays in your browser.')].concat(ABOUT_COMMON()),
       defaults: {}
     });
     const wb = pg.wb;
+    const mem = pg.mem;                                                             // mem.own: { pts, name } once a table is loaded
     let pts = [], est = null, name = '';
-    const canvas = h('canvas', { id: 'hpf-own-canvas', role: 'img', 'aria-label': 'Map of your survey readings' });
-    wb.stage.appendChild(canvas);
-    const cmap = BL.ui.colormap('dose');
+    const canvas = h('canvas', { id: 'hpf-own-canvas' });
     const stg = pg.k.stage(canvas, {
-      world: { x0: 0, x1: 10, y0: 0, y1: 8 }, yUp: true, pad: 34, aspect: 0.7, maxH: 540, zoom: false,
+      world: { x0: 0, x1: 10, y0: 0, y1: 8 }, yUp: true, get pad() { return mapPad(); }, aspect: 0.7, maxH: 720, zoom: false,
+      label: 'Map of your survey readings',
+      describe: () => { if (!pts.length) return 'No readings loaded yet.'; const top = pts.slice().sort((a, b) => b.v - a.v)[0]; return pts.length + ' readings, the highest ' + sig(top.v, 3) + ' at (' + top.x.toFixed(2) + ', ' + top.y.toFixed(2) + ') metres.' + (est ? ' Estimated source at (' + est.x0.toFixed(2) + ', ' + est.y0.toFixed(2) + ') metres.' : ''); },
       draw: (c, s) => {
-        if (!pts.length) { s.text('Load your readings, or try the sample.', s.w / 2, s.h / 2, { align: 'center', size: 14 }); return; }
-        const mx = Math.max(...pts.map(p => p.v)), mn = Math.min(...pts.map(p => p.v));
-        const ax = s.toScreen(world().x0, world().y0), bx = s.toScreen(world().x1, world().y1);
+        if (!pts.length) { emptyText(s, 'Load your readings, or try the sample.'); return; }
+        const [mn, mx] = readRange(pts.map(p => p.v)), W = world();
+        const ax = s.toScreen(W.x0, W.y0), bx = s.toScreen(W.x1, W.y1);
+        c.fillStyle = BL.css('--screen-2'); c.fillRect(ax[0], bx[1], bx[0] - ax[0], ax[1] - bx[1]);
         c.strokeStyle = BL.css('--screen-line'); c.lineWidth = 1; c.strokeRect(ax[0], bx[1], bx[0] - ax[0], ax[1] - bx[1]);
-        for (const p of pts) {
-          const q = s.toScreen(p.x, p.y), f = clamp((Math.log(Math.max(p.v, 1e-9)) - Math.log(Math.max(mn, 1e-9))) / Math.max(Math.log(Math.max(mx, 1e-9) / Math.max(mn, 1e-9)), 1e-6), 0, 1);
-          c.fillStyle = cmap.css(0.15 + 0.8 * f); c.beginPath(); c.arc(q[0], q[1], 8, 0, 7); c.fill(); c.strokeStyle = BL.css('--screen'); c.lineWidth = 1.5; c.stroke();
-        }
-        if (est) { const q = s.toScreen(est.x0, est.y0); c.strokeStyle = BL.css('--ss2') || '#f90'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(q[0] - 12, q[1]); c.lineTo(q[0] + 12, q[1]); c.moveTo(q[0], q[1] - 12); c.lineTo(q[0], q[1] + 12); c.stroke(); s.text('estimated source', q[0] + 14, q[1] - 8, { size: 12, color: BL.css('--ss2') || '#f90' }); }
-        s.text('x (m)', bx[0], ax[1] + 24, { align: 'right', size: 12, halo: false, color: BL.css('--screen-dim') }); s.text('y (m)', ax[0] - 6, bx[1] - 8, { size: 12, halo: false, color: BL.css('--screen-dim') });
-        s.text(sig(world().x0, 3), ax[0], ax[1] + 14, { size: 11, align: 'center', halo: false, color: BL.css('--screen-dim') }); s.text(sig(world().x1, 3), bx[0], ax[1] + 14, { size: 11, align: 'center', halo: false, color: BL.css('--screen-dim') });
-        s.colorBar(cmap, { x: bx[0] - 40, y: bx[1] + 20, vertical: true, h: 110, min: mn, max: mx, ticks: [mn, mx], label: 'Reading' });
+        const room = BL.ui.px(60), nice = (d, len) => BL.ui.nice(d / Math.max(1, Math.floor(len / room)));
+        s.axis({ edge: 'bottom', from: W.x0, to: W.x1, step: nice(W.x1 - W.x0, bx[0] - ax[0]), at: W.y0, label: 'x', unit: 'm' });
+        s.axis({ edge: 'left', from: W.y0, to: W.y1, step: nice(W.y1 - W.y0, ax[1] - bx[1]), at: W.x0 });
+        s.text('y (m)', ax[0], bx[1] - 8, { halo: false, color: BL.css('--screen-dim') });
+        for (const p of pts) dot(s, p.x, p.y, logShare(p.v, mn, mx));
+        doseBar(s, bx[0] + BL.ui.px(16), bx[1], ax[1] - bx[1], mn, mx);
+        if (est) cross(s, est.x0, est.y0, 'estimated source', bx[0]);
       }
     });
+    picture(pg, 'map', 'Survey map', canvas);
     function world() {
       if (!pts.length) return { x0: 0, x1: 10, y0: 0, y1: 8 };
       const xs = pts.map(p => p.x), ys = pts.map(p => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
@@ -1060,23 +1152,23 @@
       return { x0: x0 - px, x1: x1 + px, y0: y0 - py, y1: y1 + py };
     }
     const tiles = { n: tile('own-n', 'Readings', ''), mx: tile('own-max', 'Highest reading', ''), mean: tile('own-mean', 'Mean reading', ''), src: tile('own-src', 'Estimated source position', 'm'), bg: tile('own-bg', 'Fitted background', ''), rms: tile('own-rms', 'Fit scatter (rms)', '') };
-    for (const t of Object.values(tiles)) wb.tiles.appendChild(t);
+    wb.strip.set([tiles.src, tiles.mx, tiles.mean, tiles.bg, tiles.rms, tiles.n], { lead: 0 });
     const tbl = table('own-table', [{ key: 'i', label: 'No.', num: true }, { key: 'x', label: 'x (m)', num: true }, { key: 'y', label: 'y (m)', num: true }, { key: 'v', label: 'Reading', num: true }, { key: 'f', label: 'Fitted', num: true }], []);
     wb.panels.appendChild(BL.ui.panel('What the analysis assumes', BL.ui.callout('note', 'One point source 0.5 m from the reading plane, a constant background, one instrument, and readings in the same unit. The fit gives the position, an amplitude and a background; compare the scatter of the readings about it with the counting noise you expect (a few per cent for a rate meter reading several hundred counts per second).', { title: 'Assumptions' }), { id: 'hpf-p-assume' }));
     wb.panels.appendChild(BL.ui.panel('Readings and the point-source fit', tbl, { id: 'hpf-p-own', span: 'all' }));
     function analyse() {
       stg.setWorld(world());
       est = pts.length >= 4 ? locateSource(pts) : null;
-      tiles.n.update({ value: pts.length, sub: name || '' });
+      tiles.n.update({ value: pts.length, sub: name || 'none loaded yet' });
       const v = pts.map(p => p.v), top = pts.slice().sort((a, b) => b.v - a.v)[0];
-      tiles.mx.update({ value: top ? top.v : null, sub: top ? 'at (' + top.x.toFixed(2) + ', ' + top.y.toFixed(2) + ') m' : '' });
-      tiles.mean.update({ value: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null });
+      tiles.mx.update({ value: top ? top.v : null, sub: top ? 'at (' + top.x.toFixed(2) + ', ' + top.y.toFixed(2) + ') m' : 'load readings first' });
+      tiles.mean.update({ value: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null, sub: 'of all readings' });
       let rms = null;
       const fv = pts.map(p => (est ? est.b + est.A / ((p.x - est.x0) * (p.x - est.x0) + (p.y - est.y0) * (p.y - est.y0) + 0.25) : null));
       if (est) rms = Math.sqrt(est.ss / pts.length);
-      tiles.src.update({ value: est ? '(' + est.x0.toFixed(2) + ', ' + est.y0.toFixed(2) + ')' : null, sub: est ? 'amplitude ' + sig(est.A, 3) + ' per m²' : pts.length ? 'needs at least four readings with a rising and falling trend' : '' });
-      tiles.bg.update({ value: est ? est.b : null });
-      tiles.rms.update({ value: rms, sub: rms !== null && top ? 'as a share of the maximum: ' + sig(100 * rms / top.v, 2) + '%' : '' });
+      tiles.src.update({ value: est ? '(' + est.x0.toFixed(2) + ', ' + est.y0.toFixed(2) + ')' : null, sub: est ? 'amplitude ' + sig(est.A, 3) + ' per m²' : 'needs four readings or more, rising and falling' });
+      tiles.bg.update({ value: est ? est.b : null, sub: 'from the same fit' });
+      tiles.rms.update({ value: rms, sub: rms !== null && top ? 'as a share of the maximum: ' + sig(100 * rms / top.v, 2) + '%' : 'readings about the fit' });
       tbl.setRows(pts.map((p, i) => ({ i: i + 1, x: p.x, y: p.y, v: p.v, f: fv[i] })));
       stg.redraw();
     }
@@ -1084,19 +1176,21 @@
       const xs = colVals(res, 'x'), ys = colVals(res, 'y'), vs = colVals(res, 'v');
       if (!xs || !vs) { BL.toast('Choose the position and reading columns.'); return; }
       pts = []; for (let i = 0; i < xs.length; i++) { const x = +xs[i], y = ys ? +ys[i] : 0, v = +vs[i]; if (isFinite(x) && isFinite(y) && isFinite(v)) pts.push({ x: x, y: y, v: v }); }
-      name = res.name || 'your data'; analyse();
+      name = res.name || 'your data'; mem.own = { pts: pts, name: name, mark: ownMark('hpfield-survey') }; analyse();
     }
     const sample = () => {
       const R = rng(41), room = { bg: 0.12, src: [{ id: 'cs137', x: 6.2, y: 3.4, A: 3, shield: 1 }] }, rows = [];
       for (let ix = 0; ix < 6; ix++) for (let iy = 0; iy < 4; iy++) { const x = 1 + ix * 1.6, y = 1 + iy * 1.8, v = roomField(room, x, y, null) * (1 + 0.03 * R.g()); rows.push([+x.toFixed(2), +y.toFixed(2), +v.toFixed(3)]); }
       return { kind: 'table', name: 'Sample survey (synthetic)', fromSample: true, columns: [{ name: 'x', unit: 'm' }, { name: 'y', unit: 'm' }, { name: 'reading', unit: 'µGy/h' }], rows: rows, map: { x: { values: rows.map(r => r[0]) }, y: { values: rows.map(r => r[1]) }, v: { values: rows.map(r => r[2]) } } };
     };
-    wb.panels.insertBefore(BL.ui.panel('Your data', [dataBar(pg, 'survey', {
-      title: 'Load survey readings', help: 'A table with the position (and optionally a second position) and the reading at each point.', sample: sample, onData: take, onClear: () => { pts = []; est = null; name = ''; analyse(); },
+    wb.rail.appendChild(BL.ui.group('Your data', [dataBar(pg, 'survey', {
+      title: 'Load survey readings', help: 'A table with the position (and optionally a second position) and the reading at each point.', sample: sample, onData: take, onClear: () => { pts = []; est = null; name = ''; dropOwn(['own']); analyse(); },
       columns: [{ id: 'x', label: 'Position x', match: /^x|pos/i, index: 0, units: [['m', 1], ['cm', 0.01]] }, { id: 'y', label: 'Position y (optional)', match: /^y/i, required: false, units: [['m', 1], ['cm', 0.01]] },
         { id: 'v', label: 'Reading', match: /read|dose|rate|sv|gy/i, index: 2, units: [['µGy/h', 1], ['µSv/h', 1], ['nSv/h', 0.001], ['mSv/h', 1000]] }]
-    }), BL.importer.privacyNote()], { id: 'hpf-p-data', span: 'all' }), wb.panels.firstChild);
-    const kept = BL.importer.recall('hpfield-survey'); if (kept && kept.map) take(kept);
+    }), h('div', { id: 'hpf-p-data' }, BL.importer.privacyNote())]));
+    if (mem.own && !ownStands('hpfield-survey', mem.own.mark)) delete mem.own;
+    const kept = mem.own ? null : BL.importer.recall('hpfield-survey');
+    if (mem.own) { pts = mem.own.pts; name = mem.own.name; } else if (kept && kept.map) take(kept);
     pg.upd = analyse; pg.take = take; pg.sample = sample;
     analyse();
     return pg;
@@ -1129,7 +1223,6 @@
     const pg = shell(ctx, {
       title: 'Contamination probes and detection limits',
       purpose: 'See what a probe detects at what distance, how efficient it is on a surface, and the smallest contamination it can find while scanning or counting.',
-      stage: 'screen', stageTitle: 'Probe over a surface',
       limits: 'Geometry is computed for a probe disc over a flat source. Beta transmission uses an exponential with mu = ln(100) / R(Emax) from this program\'s electron range tables; alpha transmission uses a residual-range model; the source efficiency defaults are typical values. Real probes are calibrated against a source on the surface of interest.',
       about: [P('The count rate from contamination is the surface emission rate (the fraction of the activity that leaves the surface, the source efficiency ε_s, times the activity) times the instrument efficiency ε_i (the fraction of that reaching the probe and counted). For a source larger than the probe, the geometric fraction of 2π that reaches the probe area is one on average, so distance matters only through the absorption in air and the window. For a small spot it matters through geometry as well.'),
         P('A 5.5 MeV alpha has a range of about 4 cm in air, less after a window, so an alpha probe must nearly touch the surface; a beta of 150 keV (C-14) is absorbed by a few milligrams per square centimetre, so a window of 5 mg/cm² or a layer of dust matters much more than for P-32.'),
@@ -1139,6 +1232,7 @@
     const st = pg.st, wb = pg.wb;
     const ctl = {};
     const kindNucs = () => st.kind === 'alpha' ? Object.keys(ALPHA).map(k => [k, ALPHA[k].name + ', ' + ALPHA[k].E + ' MeV']) : st.kind === 'beta' ? Object.keys(BETA).map(k => [k, BETA[k].name + ', Emax ' + BETA[k].emax + ' MeV']) : GAMMA_PROBE.map(k => [k, NUC[k].short]);
+    const nucName = () => (st.kind === 'alpha' ? ALPHA[st.nucl].name : st.kind === 'beta' ? BETA[st.nucl].name : NUC[st.nucl].short);
     ctl.kind = seg(pg, 'kind', 'Radiation', [['alpha', 'Alpha'], ['beta', 'Beta'], ['gamma', 'Gamma']], 'kind', { after: v => { st.nucl = v === 'alpha' ? 'am241' : v === 'beta' ? 'p32' : 'cs137'; ctl.nucl.setItems(kindNucs()); ctl.nucl.set(st.nucl); } });
     ctl.nucl = sel(pg, 'nucl', 'Emitter', kindNucs(), 'nucl');
     wb.rail.appendChild(BL.ui.group('Contamination', [ctl.kind, ctl.nucl, sl(pg, 'act', 'Surface contamination', 0.001, 1000, 'a', 'Bq/cm²', { opts: { log: true } }),
@@ -1149,35 +1243,44 @@
     wb.rail.appendChild(BL.ui.group('Counting and scanning', [sl(pg, 'ct', 'Counting time', 1, 3600, 't', 's', { opts: { log: true } }), sl(pg, 'speed', 'Scan speed', 0.5, 20, 'speed', 'cm/s', { opts: { log: true } }),
       sl(pg, 'tp', 'True-positive rate', 0.5, 0.99, 'tp', '', { opts: { step: 0.01, decimals: 2 } }), sl(pg, 'fp', 'False-positive rate', 0.01, 0.9, 'fp', '', { opts: { step: 0.01, decimals: 2 } }),
       sl(pg, 'surv', 'Surveyor efficiency', 0.1, 1, 'p', '', { opts: { step: 0.05, decimals: 2 } }), sl(pg, 'lim', 'Limit to meet', 0.01, 100, 'lim', 'Bq/cm²', { opts: { log: true, help: 'Your own limit. No regulatory value is built in.' } })], { collapsible: true, open: false }));
-    const canvas = h('canvas', { id: 'hpf-probe-canvas', role: 'img', 'aria-label': 'Side view of a probe above a contaminated surface' });
-    wb.stage.appendChild(canvas);
+    const canvas = h('canvas', { id: 'hpf-probe-canvas' });
     let mdl = null;
     const stg = pg.k.stage(canvas, {
-      world: { x0: -10, x1: 10, y0: -2, y1: 8 }, yUp: true, pad: 24, aspect: 0.45, maxH: 360, zoom: false,
+      world: { x0: -10, x1: 10, y0: -2, y1: 8 }, yUp: true, pad: 12, aspect: 0.5, maxH: 720, zoom: false,
+      label: 'Side view of a probe above a contaminated surface',
+      describe: () => 'Probe of radius ' + sig(st.rp, 3) + ' cm, ' + sig(st.d, 3) + ' mm above ' + (st.spot ? 'a spot' : 'a surface') + ' contaminated with ' + nucName() + '. Instrument efficiency ' + sig(mdl.epsI, 3) + ', net count rate ' + sig(mdl.rate * st.a, 3) + ' counts per second.',
       draw: (c, s) => {
-        const rp = st.rp, d = Math.min(st.d / 10, 5), scale = 0.8, y0 = 0;
-        const p0 = s.toScreen(-9.5, 0), p1 = s.toScreen(9.5, -1.2);
+        const rp = st.rp, d = Math.min(st.d / 10, 5), lamp = BL.css('--lamp'), ink = BL.css('--screen-ink'), px = BL.ui.px;
+        const p0 = s.toScreen(-10, 0), p1 = s.toScreen(10, -1.2);
         c.fillStyle = BL.ui.mat('concrete'); c.fillRect(p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1]);
-        const sr = st.spot ? st.rs : 9.5, a = s.toScreen(-sr, 0), b = s.toScreen(sr, 0.18);
-        c.fillStyle = BL.css('--lamp') || '#e9b44c'; c.fillRect(a[0], a[1] - (b[1] - a[1]) * 0, b[0] - a[0], 4);
+        const sr = st.spot ? st.rs : 10, a = s.toScreen(-sr, 0), b = s.toScreen(sr, 0);
+        c.fillStyle = lamp; c.fillRect(a[0], a[1], b[0] - a[0], 4);                                       // the contamination
+        const m = mdl;
+        if (st.kind === 'alpha') { const R = 0.31 * Math.pow(m.E, 1.5), o = s.toScreen(0, 0), len = s.len(R); c.strokeStyle = lamp; c.setLineDash([5, 4]); c.lineWidth = 1.5; c.beginPath(); c.arc(o[0], o[1], len, Math.PI, 2 * Math.PI); c.stroke(); c.setLineDash([]); }
+        for (let i = 0; i < 6; i++) { const x = st.spot ? (i - 2.5) / 5 * st.rs * 1.6 : (i - 2.5) * 3; const f = s.toScreen(x, 0.1), e = s.toScreen(x * 0.7, Math.max(0.6, d * 0.9)); s.arrow(f[0], f[1], e[0], e[1], { color: lamp, width: 1.5, head: 5 }); }
         const q0 = s.toScreen(-rp, d + 2.2), q1 = s.toScreen(rp, d + 0.3);
         c.fillStyle = BL.ui.mat('plastic'); c.fillRect(q0[0], q0[1], q1[0] - q0[0], q1[1] - q0[1]);
         const w0 = s.toScreen(-rp, d + 0.3), w1 = s.toScreen(rp, d);
-        c.fillStyle = BL.css('--screen-ink'); c.globalAlpha = 0.7; c.fillRect(w0[0], w0[1], w1[0] - w0[0], Math.max(2, w1[1] - w0[1])); c.globalAlpha = 1;
-        s.text('window ' + sig(st.tw, 2) + ' mg/cm²', w1[0] + 8, w1[1] - 4, { size: 12, halo: true });
-        const m = mdl;
-        if (st.kind === 'alpha') { const R = 0.31 * Math.pow(m.E, 1.5), rr = s.toScreen(0, 0), re = s.toScreen(R, 0); c.strokeStyle = BL.css('--lamp'); c.setLineDash([5, 4]); c.lineWidth = 1.5; c.beginPath(); c.arc(rr[0], rr[1], Math.abs(re[0] - rr[0]), Math.PI, 2 * Math.PI); c.stroke(); c.setLineDash([]); s.text('alpha range in air ' + sig(R, 2) + ' cm', rr[0] + 8, rr[1] - Math.abs(re[0] - rr[0]) - 6, { size: 12 }); }
-        const sa = s.toScreen(0, 0), sb = s.toScreen(0, d); s.dim(sa[0] + 40, sa[1], sb[0] + 40, sb[1], sig(st.d, 3) + ' mm', { offset: 0, labelGap: 26 });
-        for (let i = 0; i < 6; i++) { const x = st.spot ? (i - 2.5) / 5 * st.rs * 1.6 : (i - 2.5) * 3; const f = s.toScreen(x, 0.1), tt = s.toScreen(x * 0.7, Math.max(0.6, d * 0.9)); s.arrow(f[0], f[1], tt[0], tt[1], { color: BL.css('--ss1') || '#6cf', width: 1.5, head: 5 }); }
-        s.text('Efficiency ε_i ' + sig(m.epsI, 3) + ' · source efficiency ε_s ' + sig(m.epsS, 2) + ' · total ' + sig(m.epsTot, 2), 14, 22, { size: 13, mono: true });
-        s.scaleBar();
+        c.fillStyle = ink; c.globalAlpha = 0.7; c.fillRect(w0[0], w0[1], w1[0] - w0[0], Math.max(2, w1[1] - w0[1])); c.globalAlpha = 1;
+        // the words: the window beside the probe, the distance beside its edge, the readings at the top
+        const right = s.toScreen(10, 0)[0], wt = 'window ' + sig(st.tw, 2) + ' mg/cm²', dt = sig(st.d, 3) + ' mm';
+        s.text(wt, Math.min(w1[0] + 10, right - s.textWidth(wt) - 4), w1[0] + 10 + s.textWidth(wt) > right ? q0[1] - 8 : w1[1] - px(4));
+        const dx = w0[0] - px(14), y0 = s.toScreen(0, 0)[1];
+        if (y0 - w1[1] > 3) s.arrow(dx, y0, dx, w1[1], { color: ink, width: 1, head: Math.min(6, (y0 - w1[1]) / 3), both: true });
+        s.text(dt, Math.max(dx - 8, s.textWidth(dt, { mono: true }) + 4), (q0[1] + w0[1]) / 2 + px(4), { align: 'right', mono: true });
+        const top = [['Instrument efficiency ' + sig(m.epsI, 3), BL.css('--screen-accent')], ['Net count rate ' + sig(m.rate * st.a, 3) + ' cps', BL.css('--screen-accent')]];
+        if (st.kind === 'alpha') top.push(['Dashed: alpha range in air ' + sig(0.31 * Math.pow(m.E, 1.5), 2) + ' cm', lamp]);
+        top.forEach((l, i) => s.text(l[0], 12, px(18) + i * px(17), { color: l[1] }));
+        s.scaleBar({ y: s.h - 8, x: 16 });
       }
     });
-    const tiles = { ei: tile('probe-ei', 'Instrument efficiency ε_i', '', { help: 'Counts per particle emitted from the surface (alpha, beta), or per photon emitted (gamma).' }), tot: tile('probe-tot', 'Total efficiency ε_i ε_s', ''), rate: tile('probe-rate', 'Net count rate from this contamination', 'cps'),
+    const cE = pg.k.plot('hpf-p-eff');
+    wb.panes([{ id: 'side', title: 'Side view', el: canvas }, { id: 'distance', title: 'Efficiency', el: cE.el }]);
+    wb.trace({ chart: cE.chart });
+    const tiles = { ei: tile('probe-ei', 'Efficiency ε_i', '', { help: 'The instrument efficiency: counts per particle emitted from the surface (alpha, beta), or per photon emitted (gamma).' }), tot: tile('probe-tot', 'Total efficiency ε_i ε_s', ''), rate: tile('probe-rate', 'Net count rate from this contamination', 'cps'),
       mda: tile('probe-mda', 'Static MDA (Currie)', 'Bq/100 cm²'), scan: tile('probe-scan', 'Scanning MDC', 'Bq/100 cm²'), res: tile('probe-res', 'Can it meet your limit?', '') };
-    for (const t of Object.values(tiles)) wb.tiles.appendChild(t);
-    const cE = pg.k.chart({ aspect: 0.62, maxH: 320, minH: 200 }), cM = pg.k.chart({ aspect: 0.62, maxH: 320, minH: 200 });
-    wb.panels.appendChild(BL.ui.panel('Efficiency against probe-to-surface distance', cE.el, { id: 'hpf-p-eff' }));
+    wb.strip.set([tiles.rate, tiles.mda, tiles.ei, tiles.tot, tiles.scan, tiles.res], { lead: 0 });
+    const cM = pg.k.chart();
     wb.panels.appendChild(BL.ui.panel('Detection limit against counting time', cM.el, { id: 'hpf-p-mda' }));
     pg.upd = () => {
       const base = Object.assign({}, st, { es: st.es > 0 ? st.es : null });
@@ -1185,15 +1288,15 @@
       const ds = linSpace(0, 40, 81), spotS = Object.assign({}, base, { spot: true });
       cE.set(chartSpec({ label: 'Probe to surface', unit: 'mm', min: 0, max: 40 }, { label: 'Efficiency ε_i', min: 0, max: 1 },
         [{ name: 'Large contaminated area', color: '--s1', pts: ds.map(x => [x, probeModel(Object.assign({}, base, { spot: false, d: x })).epsI]) },
-          { name: 'Spot, radius ' + sig(st.rs, 2) + ' cm (share of the spot\'s emission)', color: '--s2', dash: [5, 4], pts: ds.map(x => { const m = probeModel(Object.assign({}, spotS, { d: x })); return [x, m.g * m.tr * st.pdet]; }) }],
+          { name: 'Spot, radius ' + sig(st.rs, 2) + ' cm (share of the spot\'s emission)', color: '--s4', dash: [5, 4], pts: ds.map(x => { const m = probeModel(Object.assign({}, spotS, { d: x })); return [x, m.g * m.tr * st.pdet]; }) }],
         { marks: [{ x: st.d, label: 'This distance' }], label: 'Efficiency against distance', legendAlways: true }));
       const rb = st.bkg, mdaOf = t => staticMDA(rb, t, mdl.epsTot, mdl.Ap, st.al, st.be, true), ts = logSpace(1, 3600, 40);
       cM.set(chartSpec({ label: 'Counting time', unit: 's', log: true, min: 1, max: 3600 }, { label: 'MDA', unit: 'Bq/100 cm²', log: true },
         [{ name: 'Static MDA', color: '--s1', pts: ts.map(t => [t, floorLog(mdaOf(t).mda)]) }, { name: 'Decision level', color: '--s2', dash: [5, 4], pts: ts.map(t => [t, floorLog(mdaOf(t).mdaLc)]) }],
         { marks: [{ x: st.t, label: 'This time' }], label: 'Detection limit against counting time', legendAlways: true }));
       const m0 = mdaOf(st.t), dp = dPrime(st.tp, st.fp), iv = 2 * st.rp / st.speed, mdcr = scanMDCR(rb, iv, dp), scan = mdcr / (Math.sqrt(st.p) * mdl.epsTot * mdl.Ap / 100);
-      tiles.ei.update({ value: mdl.epsI, sub: st.kind === 'gamma' ? 'photons counted per photon emitted' : 'geometry ' + sig(mdl.g, 2) + ' · transmission ' + sig(mdl.tr, 3) });
-      tiles.tot.update({ value: mdl.epsTot, sub: st.kind === 'gamma' ? '' : 'source efficiency ' + sig(mdl.epsS, 2) });
+      tiles.ei.update({ value: mdl.epsI, sub: st.kind === 'gamma' ? 'per photon emitted' : (st.spot ? 'geometry ' + sig(mdl.g, 2) + ', ' : '') + 'transmission ' + sig(mdl.tr, 3) });
+      tiles.tot.update({ value: mdl.epsTot, sub: st.kind === 'gamma' ? 'the same as ε_i here' : 'source efficiency ' + sig(mdl.epsS, 2) });
       tiles.rate.update({ value: mdl.rate * st.a, sub: 'background ' + sig(rb, 2) + ' cps', state: mdl.rate * st.a > 3 * Math.sqrt(rb) ? 'good' : 'warn', stateLabel: mdl.rate * st.a > 3 * Math.sqrt(rb) ? 'Clear' : 'Marginal' });
       tiles.mda.update({ value: isFinite(m0.mda) ? m0.mda : null, sub: 'in ' + sig(st.t, 3) + ' s; ' + sig(m0.mda / 100, 3) + ' Bq/cm²' });
       tiles.scan.update({ value: isFinite(scan) ? scan : null, sub: "d' " + sig(dp, 3) + '; interval ' + sig(iv, 2) + ' s; ' + sig(scan / 100, 3) + ' Bq/cm²' });
@@ -1211,7 +1314,6 @@
     const pg = shell(ctx, {
       title: 'Wipe tests for removable contamination',
       purpose: 'Wipe a surface, count the wipe, and decide whether removable activity is present and how much, with the detection limit and the effect of the removal fraction.',
-      stage: 'surface', stageTitle: 'Net counts, with and without activity',
       limits: 'The removal fraction is the largest uncertainty of a wipe test: the activity on the wipe is a fraction of what was on the surface, and that fraction depends on the surface, the wiping method and the nuclide. The default of 0.1 is a commonly assumed value; measure or justify your own.',
       about: [P('The activity on the wipe is A_wipe = f_r × a × (area wiped / 100 cm²), with a the removable activity per 100 cm² and f_r the removal fraction. The result is reported as a_removable = A_wipe / (f_r (area / 100)), so the same count gives an activity that scales as 1/f_r: halve the assumed removal fraction and the reported contamination doubles.'),
         P('The decision threshold L_C is the net count above which you decide that activity is present with a false-positive probability α; the detection limit L_D is the true net count that you detect with probability 1 − β. Both follow Currie (1968) and are the same as on the Counting page. Counting the wipe longer lowers the activity corresponding to L_D, but not the removal-fraction uncertainty.')].concat(ABOUT_COMMON()),
@@ -1223,17 +1325,17 @@
     wb.rail.appendChild(BL.ui.group('Counter', [sl(pg, 'wipe-eff', 'Counting efficiency', 0.01, 1, 'eff', 'counts per decay', { opts: { log: true, decimals: 3 } }), sl(pg, 'wipe-t', 'Wipe counting time', 10, 7200, 't', 's', { opts: { log: true } }),
       sl(pg, 'wipe-tb', 'Background counting time', 10, 7200, 'tb', 's', { opts: { log: true } }), sl(pg, 'wipe-bkg', 'Background', 0.001, 5, 'bkg', 'cps', { opts: { log: true, decimals: 3 } }),
       sl(pg, 'wipe-lim', 'Limit to meet', 0.1, 1000, 'lim', 'Bq per 100 cm²', { opts: { log: true, help: 'Your own limit. No regulatory value is built in.' } })]));
-    const ch = pg.k.chart(SURFACE_CHART); wb.stage.appendChild(ch.el);
-    const tiles = { net: tile('wipe-net', 'Expected net counts', ''), lc: tile('wipe-lc', 'Decision threshold L_C', 'counts'), ld: tile('wipe-ld', 'Detection limit L_D', 'counts'), mda: tile('wipe-mda', 'MDA of the method', 'Bq per 100 cm²'), est: tile('wipe-est', 'Reported removable activity', 'Bq per 100 cm²') };
-    for (const t of Object.values(tiles)) wb.tiles.appendChild(t);
-    const cF = pg.k.chart({ aspect: 0.62, maxH: 320, minH: 200 });
+    const ch = pg.k.plot(); picture(pg, 'counts', 'Net counts, with and without activity', ch.el); wb.trace({ chart: ch.chart });
+    const tiles = { net: tile('wipe-net', 'Expected net counts', ''), lc: tile('wipe-lc', 'Decision threshold L_C', 'counts'), ld: tile('wipe-ld', 'Detection limit L_D', 'counts', { help: 'z² + 2 L_C when α = β and the wipe and the background are counted for the same time.' }), mda: tile('wipe-mda', 'MDA of the method', 'Bq per 100 cm²'), est: tile('wipe-est', 'Reported removable activity', 'Bq per 100 cm²') };
+    wb.strip.set([tiles.est, tiles.net, tiles.lc, tiles.ld, tiles.mda], { lead: 0 });
+    const cF = pg.k.chart();
     wb.panels.appendChild(BL.ui.panel('Reported activity against the assumed removal fraction', cF.el, { id: 'hpf-p-fr' }));
     pg.upd = () => {
       const w = wipe({ surf: st.surf, areaWiped: st.area, fr: st.fr, eff: st.eff, t: st.t, tb: st.tb, bkg: st.bkg, alpha: st.al, beta: st.be }), cur = w.cur;
       const s0 = cur.s0, mu = w.net, s1 = Math.sqrt(s0 * s0 + Math.max(mu, 0)), hi = Math.max(cur.Ld * 1.6, mu * 1.6, 5 * s0, 10), xs = linSpace(-4 * s0 - 2, hi, 160);
       const npdf = (x, m, s) => BL.stats.normalPdf((x - m) / s) / s;
       ch.set(chartSpec({ label: 'Net counts (sample minus scaled background)', unit: 'counts', min: xs[0], max: hi }, { label: 'Probability density', min: 0 },
-        [{ name: 'No activity present', color: '--s1', pts: xs.map(x => [x, npdf(x, 0, s0)]) }, { name: 'This wipe (expected)', color: '--s2', pts: xs.map(x => [x, npdf(x, mu, s1)]) }],
+        [{ name: 'No activity present', color: '--s1', pts: xs.map(x => [x, npdf(x, 0, s0)]) }, { name: 'This wipe (expected)', color: '--s4', dash: [5, 4], pts: xs.map(x => [x, npdf(x, mu, s1)]) }],
         { marks: [{ x: cur.Lc, label: 'L_C' }, { x: cur.Ld, label: 'L_D' }], label: 'Distributions of net counts', legendAlways: true }));
       const frs = logSpace(0.02, 1, 40), estAt = f => w.net / (st.eff * st.t) / (f * st.area / 100);
       cF.set(chartSpec({ label: 'Assumed removal fraction', log: true, min: 0.02, max: 1 }, { label: 'Reported activity', unit: 'Bq per 100 cm²', log: true },
@@ -1241,9 +1343,9 @@
         { marks: [{ x: st.fr, label: 'True removal fraction' }], label: 'Reported removable activity against assumed removal fraction', legendAlways: true }));
       const mdaW = cur.Ld / (st.eff * st.t * st.fr * st.area / 100);
       const detected = mu >= cur.Lc, estV = estAt(st.fr), uV = Math.sqrt(Math.max(mu, 0) + s0 * s0) / (st.eff * st.t * st.fr * st.area / 100);
-      tiles.net.update({ value: mu, sub: 'activity on the wipe ' + sig(w.Awipe, 3) + ' Bq' });
+      tiles.net.update({ value: mu, sub: sig(w.Awipe, 3) + ' Bq on the wipe' });
       tiles.lc.update({ value: cur.Lc, sub: 'α = ' + st.al });
-      tiles.ld.update({ value: cur.Ld, sub: 'β = ' + st.be + '; z² + 2 L_C when α = β and r = 1' });
+      tiles.ld.update({ value: cur.Ld, sub: 'β = ' + st.be });
       tiles.mda.update({ value: mdaW, sub: 'Ld / (efficiency × time × f_r × area / 100)', state: mdaW <= st.lim * 0.5 ? 'good' : mdaW <= st.lim ? 'warn' : 'bad' });
       tiles.est.update({ value: detected ? estV : null, sub: detected ? '± ' + sig(uV, 2) + ' (counting only; f_r not included)' : 'below the decision threshold: report less than ' + sig(mdaW, 2), state: detected ? (estV > st.lim ? 'bad' : 'good') : '' , stateLabel: detected ? (estV > st.lim ? 'Over limit' : 'Under limit') : '' });
       pg.result = { w: w, mda: mdaW, est: estV, detected: detected };
@@ -1259,7 +1361,6 @@
     const pg = shell(ctx, {
       title: 'Counting statistics: decision threshold and detection limit',
       purpose: 'Count a sample against a background and decide, with stated error rates, whether activity is present and how little you could have seen.',
-      stage: 'surface', stageTitle: 'Net-count distributions',
       limits: 'Counts are Poisson. The curves use the normal approximation, which is poor below about 10 background counts (the limits are still the usual Currie expressions). The decision depends on the error rates α and β you choose; there is no single correct pair.',
       about: [P('Let N_s be the gross count in time t_s and N_b the background count in t_b, with r = t_s / t_b. The net count is N = N_s − r N_b. When no activity is present its mean is zero and its variance is σ₀² = B (1 + r), with B the expected background in t_s.'),
         P('The critical level (decision threshold) is L_C = z₁₋α σ₀: a net count above it is called a detection, and exceeds it by chance with probability α. The detection limit L_D is the true net count for which the probability of exceeding L_C is 1 − β. Since the variance at a net L is σ₀² + L, L_D = L_C + z₁₋β sqrt(σ₀² + L_D). Solving the quadratic gives L_D = z₁₋β²/2 + z₁₋β sqrt(z₁₋β²/4 + L_C + σ₀²) ... squared form in the code; for α = β = 0.05 and r = 1 it reduces to L_D = 2.71 + 4.65 sqrt(B). The minimum detectable activity is L_D / (ε y t_s) for efficiency ε and emission probability y.'),
@@ -1272,10 +1373,10 @@
     wb.rail.appendChild(BL.ui.group('Error rates', [sl(pg, 'lim-al', 'False positive α', 0.001, 0.2, 'al', '', { opts: { log: true, decimals: 3 } }), sl(pg, 'lim-be', 'False negative β', 0.001, 0.5, 'be', '', { opts: { log: true, decimals: 3 } })]));
     wb.rail.appendChild(BL.ui.group('From counts to activity', [sl(pg, 'lim-eps', 'Counting efficiency', 0.001, 1, 'eps', 'counts per photon', { opts: { log: true, decimals: 3 } }), sl(pg, 'lim-y', 'Emission probability', 0.01, 1, 'y', 'photons per decay', { opts: { decimals: 2 } }),
       sl(pg, 'lim-vol', 'Sample size', 0.01, 100, 'vol', 'kg or L', { opts: { log: true } })]));
-    const ch = pg.k.chart(SURFACE_CHART); wb.stage.appendChild(ch.el);
-    const tiles = { B: tile('lim-B', 'Expected background counts B', ''), lc: tile('lim-lc', 'Decision threshold L_C', 'counts'), ld: tile('lim-ld', 'Detection limit L_D', 'counts'), mda: tile('lim-mda', 'MDA', 'Bq'), cons: tile('lim-cons', 'MDA per sample size', 'Bq per kg or L') };
-    for (const t of Object.values(tiles)) wb.tiles.appendChild(t);
-    const cL = pg.k.chart({ aspect: 0.62, maxH: 320, minH: 200 });
+    const ch = pg.k.plot(); picture(pg, 'counts', 'Net-count distributions', ch.el); wb.trace({ chart: ch.chart });
+    const tiles = { B: tile('lim-B', 'Background counts B', '', { help: 'The background counts expected in the sample time.' }), lc: tile('lim-lc', 'Decision threshold L_C', 'counts'), ld: tile('lim-ld', 'Detection limit L_D', 'counts'), mda: tile('lim-mda', 'MDA', 'Bq'), cons: tile('lim-cons', 'MDA per sample size', 'Bq per kg or L') };
+    wb.strip.set([tiles.mda, tiles.lc, tiles.ld, tiles.B, tiles.cons], { lead: 0 });
+    const cL = pg.k.chart();
     wb.panels.appendChild(BL.ui.panel('Detection limit against background counts', cL.el, { id: 'hpf-p-ldb' }));
     wb.panels.appendChild(BL.ui.panel('The formulas', [BL.ui.equation('L<sub>C</sub> = z<sub>1−α</sub> σ<sub>0</sub>,&nbsp; σ<sub>0</sub> = √[B (1 + r)]', { n: 1 }), BL.ui.equation('L<sub>D</sub> = L<sub>C</sub> + z<sub>1−β</sub> √(σ<sub>0</sub>² + L<sub>D</sub>)', { n: 2 }),
       PH('In (1), B is the background expected in the sample time and r = t<sub>s</sub> / t<sub>b</sub>. Equation (2) is solved exactly: with s = √(σ₀² + L<sub>D</sub>), s² − z<sub>1−β</sub> s − (L<sub>C</sub> + σ₀²) = 0. The activity limit is MDA = L<sub>D</sub> / (ε y t<sub>s</sub>).')], { id: 'hpf-p-eq' }));
@@ -1283,12 +1384,13 @@
     // 0.35 Bq, so the goal is not met by it. Progress is the share of the way from that MDA to 0.35 Bq (0 at the start; it was not reported
     // before), and the step "Change the counting time" ticks only when a counting time has moved from its starting value (by more than 2 %,
     // so a log slider re-entered at the value it shows is no change). It used to tick on every redraw.
-    let mdaBase = null;
+    // The base is kept with the page, so coming Back to changed values does not move the start.
+    let mdaBase = pg.mem.mdaBase || null;
     pg.upd = () => {
       const B = st.bkg * st.ts, r = st.ts / st.tb, c = currie(B, st.al, st.be, r), mda = c.Ld / (st.eps * st.y * st.ts);
       const s0 = c.s0, s1 = Math.sqrt(s0 * s0 + c.Ld), hi = c.Ld + 4 * s1, xs = linSpace(-4 * s0 - 1, hi, 160), npdf = (x, m, s) => BL.stats.normalPdf((x - m) / s) / s;
       ch.set(chartSpec({ label: 'Net counts', unit: 'counts', min: xs[0], max: hi }, { label: 'Probability density', min: 0 },
-        [{ name: 'No activity present', color: '--s1', pts: xs.map(x => [x, npdf(x, 0, s0)]) }, { name: 'Net equal to L_D', color: '--s2', pts: xs.map(x => [x, npdf(x, c.Ld, s1)]) }],
+        [{ name: 'No activity present', color: '--s1', pts: xs.map(x => [x, npdf(x, 0, s0)]) }, { name: 'Net equal to L_D', color: '--s4', dash: [5, 4], pts: xs.map(x => [x, npdf(x, c.Ld, s1)]) }],
         { marks: [{ x: c.Lc, label: 'L_C' }, { x: c.Ld, label: 'L_D' }], label: 'Net-count distributions with the decision threshold and detection limit', legendAlways: true }));
       const Bs = logSpace(0.1, 1e4, 40);
       cL.set(chartSpec({ label: 'Background counts B in the sample time', log: true, min: 0.1, max: 1e4 }, { label: 'Detection limit L_D', unit: 'counts', log: true },
@@ -1299,9 +1401,9 @@
       tiles.lc.update({ value: c.Lc, sub: 'z = ' + sig(c.za, 4) + '; σ₀ = ' + sig(c.s0, 3) });
       tiles.ld.update({ value: c.Ld, sub: 'z(β) = ' + sig(c.zb, 4) });
       tiles.mda.update({ value: mda, sub: sig(mda / st.ts, 3) + ' Bq per second of counting' });
-      tiles.cons.update({ value: mda / st.vol });
+      tiles.cons.update({ value: mda / st.vol, sub: 'MDA over the sample size' });
       pg.result = { B: B, c: c, mda: mda };
-      if (!mdaBase) mdaBase = { mda: mda, ts: st.ts, tb: st.tb };
+      if (!mdaBase) mdaBase = pg.mem.mdaBase = { mda: mda, ts: st.ts, tb: st.tb };
       const part = mdaBase.mda > 0.35 ? (mdaBase.mda - mda) / (mdaBase.mda - 0.35) : 0;
       W3.prog('hpfield-mda', st.al <= 0.05 + 1e-9 && st.be <= 0.05 + 1e-9 && part >= 0.02 ? Math.min(1, part) : 0, 'MDA ' + sig(mda, 3) + ' Bq with ' + sig(st.ts, 3) + ' s on the sample');
       if (Math.abs(st.ts / mdaBase.ts - 1) > 0.02 || Math.abs(st.tb / mdaBase.tb - 1) > 0.02) W3.step('hpfield-mda', 1);
@@ -1311,7 +1413,7 @@
     const mdaFour = () => { const c1 = currie(st.bkg * st.ts, st.al, st.be, st.ts / st.tb), c4 = currie(4 * st.bkg * st.ts, st.al, st.be, 4 * st.ts / st.tb); return (c4.Ld / (4 * st.ts)) / (c1.Ld / st.ts); };
     const pcLim = W3.predict({ id: 'hpf-pred-mda', prompt: 'Count the sample four times as long, with the background time unchanged. By what factor does the MDA change? (1 is no change; a half is half as much.)', unit: '×', relative: true, tolerance: 0.15, format: v => sig(v, 2) },
       mdaFour, () => { W3.step('hpfield-mda', 0); });
-    if (pcLim) wb.panels.insertBefore(pcLim, wb.panels.firstChild);
+    if (pcLim) wb.predictSlot(pcLim);
     pg.upd();
     return pg;
   }
@@ -1320,7 +1422,6 @@
     const pg = shell(ctx, {
       title: 'Counting time: sample against background',
       purpose: 'Share a fixed counting time between the sample and the background to give the smallest uncertainty in the net rate.',
-      stage: 'surface', stageTitle: 'Uncertainty of the net rate',
       limits: 'Constant rates and pure Poisson counting. Real counters add drift, dead time and background that changes between counts: check it with a control chart.',
       about: [P('With a gross rate R_g (sample plus background) counted for t_g and a background rate R_b counted for t_b, the net rate R = R_g − R_b has variance R_g / t_g + R_b / t_b. For a fixed total T = t_g + t_b the variance is smallest when t_g / t_b = sqrt(R_g / R_b): spend more time on the larger rate. For a weak sample on a high background the ratio approaches 1; for a strong sample the background needs far less time.'),
         P('At the optimum the standard uncertainty is (sqrt(R_g) + sqrt(R_b)) / sqrt(T). Halving the relative uncertainty needs four times the time.')].concat(ABOUT_COMMON()),
@@ -1330,18 +1431,18 @@
     wb.rail.appendChild(BL.ui.group('Rates', [sl(pg, 'tim-rg', 'Gross rate (sample + background)', 0.01, 1000, 'Rg', 'cps', { opts: { log: true, decimals: 3 } }), sl(pg, 'tim-rb', 'Background rate', 0.001, 100, 'Rb', 'cps', { opts: { log: true, decimals: 3 } })]));
     wb.rail.appendChild(BL.ui.group('Time', [sl(pg, 'tim-T', 'Total counting time', 10, 86400, 'T', 's', { opts: { log: true } }), sl(pg, 'tim-f', 'Share of the time on the sample', 0.02, 0.98, 'f', '', { opts: { step: 0.01, decimals: 2 } }),
       sl(pg, 'tim-tg', 'Target relative uncertainty of the net rate', 0.005, 0.5, 'target', '', { opts: { log: true, decimals: 3 } })]));
-    const ch = pg.k.chart(SURFACE_CHART); wb.stage.appendChild(ch.el);
-    const tiles = { opt: tile('tim-opt', 'Best t_sample / t_background', ''), u: tile('tim-u', 'Net rate at this split', 'cps'), u0: tile('tim-u0', 'Uncertainty at this split', 'cps'), ub: tile('tim-ub', 'Uncertainty at the best split', 'cps'), tn: tile('tim-tn', 'Time for the target uncertainty', 's') };
-    for (const t of Object.values(tiles)) wb.tiles.appendChild(t);
+    const ch = pg.k.plot(); picture(pg, 'split', 'Uncertainty of the net rate', ch.el); wb.trace({ chart: ch.chart });
+    const tiles = { opt: tile('tim-opt', 'Best t_sample / t_background', ''), u: tile('tim-u', 'Net rate at this split', 'cps'), u0: tile('tim-u0', 'Uncertainty, this split', 'cps'), ub: tile('tim-ub', 'Uncertainty, best split', 'cps'), tn: tile('tim-tn', 'Time for the target uncertainty', 's') };
+    wb.strip.set([tiles.opt, tiles.u, tiles.u0, tiles.ub, tiles.tn], { lead: 0 });
     pg.upd = () => {
       const net = st.Rg - st.Rb, fs = linSpace(0.02, 0.98, 97), fopt = Math.sqrt(st.Rg) / (Math.sqrt(st.Rg) + Math.sqrt(st.Rb));
       ch.set(chartSpec({ label: 'Share of the total time spent on the sample', min: 0, max: 1 }, { label: 'Standard uncertainty of the net rate', unit: 'cps', min: 0 },
         [{ name: 'Uncertainty of the net rate', color: '--s1', pts: fs.map(f => [f, netSD(st.Rg, st.Rb, st.T, f)]) }], { marks: [{ x: st.f, label: 'This split' }, { x: fopt, label: 'Best split' }], label: 'Uncertainty against time split' }));
       const u = netSD(st.Rg, st.Rb, st.T, st.f), ub = netSD(st.Rg, st.Rb, st.T, fopt), Tn = Math.pow((Math.sqrt(st.Rg) + Math.sqrt(st.Rb)) / (st.target * net), 2);
       tiles.opt.update({ value: optimalSplit(st.Rg, st.Rb), sub: 'sqrt(R_g / R_b); share on sample ' + sig(fopt, 3) });
-      tiles.u.update({ value: net });
+      tiles.u.update({ value: net, sub: 'gross less background' });
       tiles.u0.update({ value: u, sub: sig(100 * u / net, 3) + '% of the net rate' });
-      tiles.ub.update({ value: ub, sub: sig(100 * ub / net, 3) + '% of the net rate; ' + sig(100 * (1 - ub / u), 2) + '% smaller' });
+      tiles.ub.update({ value: ub, sub: sig(100 * ub / net, 3) + '% of it, ' + sig(100 * (1 - ub / u), 2) + '% smaller' });
       tiles.tn.update({ value: Tn, sub: sig(Tn / 3600, 3) + ' h at the best split' });
       pg.result = { fopt: fopt, ub: ub, u: u, Tn: Tn };
     };
@@ -1350,39 +1451,88 @@
   }
 
   // ---- gamma spectrum ----------------------------------------------------------------------------------------------
+  // the plot's margins, in the text's own scale
+  const specBox = () => ({ l: BL.ui.px(56), r: BL.ui.px(18), t: BL.ui.px(28), b: BL.ui.px(42) });
+  const specE = (o, i) => i * o.gain + o.off;                                        // keV at a channel
   function drawSpectrum(s, c, o) {
-    // o: { counts, gain, off, log, peaks (identified), hover, ymax }
-    const nch = o.counts.length, Emax = (nch * o.gain + o.off) / 1000, yv = o.counts;
+    // o: { counts, gain, off, log, peaks (identified), hover }
+    const nch = o.counts.length, Emax = specE(o, nch) / 1000, yv = o.counts, B = specBox(), px = BL.ui.px, dim = BL.css('--screen-dim'), mark = BL.css('--screen-accent');
     let ymax = 1; for (let i = 0; i < nch; i++) if (yv[i] > ymax) ymax = yv[i];
     const lo = o.log ? 0.5 : 0, hi = o.log ? Math.pow(10, Math.ceil(Math.log10(ymax * 1.5))) : ymax * 1.12;
-    const X = e => 56 + (e / Emax) * (s.w - 74), Y = v => { const t = o.log ? (Math.log10(Math.max(v, lo)) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo)) : v / hi; return s.h - 42 - t * (s.h - 70); };
-    c.strokeStyle = BL.css('--screen-line'); c.lineWidth = 1; c.fillStyle = BL.css('--screen-dim');
-    c.beginPath(); c.moveTo(X(0), Y(lo)); c.lineTo(X(Emax), Y(lo)); c.moveTo(X(0), Y(lo)); c.lineTo(X(0), Y(hi)); c.stroke();
-    const ex = BL.ui.nice(Emax / 6);
-    for (let e = 0; e <= Emax + 1e-9; e += ex) { c.globalAlpha = 0.3; c.beginPath(); c.moveTo(X(e), Y(lo)); c.lineTo(X(e), Y(hi)); c.stroke(); c.globalAlpha = 1; s.text(sig(e * 1000, 4), X(e), s.h - 24, { size: 11, align: 'center', halo: false, color: BL.css('--screen-dim'), mono: true }); }
-    s.text('Energy (keV)', s.w - 18, s.h - 6, { size: 12, align: 'right', halo: false, color: BL.css('--screen-dim') });
-    const ticks = []; if (o.log) { for (let v = 1; v <= hi; v *= 10) ticks.push(v); } else { const ys = BL.ui.nice(hi / 5); for (let v = 0; v <= hi; v += ys) ticks.push(v); }
-    for (const v of ticks) { c.globalAlpha = 0.3; c.beginPath(); c.moveTo(X(0), Y(v)); c.lineTo(X(Emax), Y(v)); c.stroke(); c.globalAlpha = 1; s.text(v >= 1e4 ? v.toExponential(0) : String(v), X(0) - 6, Y(v) + 4, { size: 11, align: 'right', halo: false, color: BL.css('--screen-dim'), mono: true }); }
-    s.text('Counts per channel', 12, 16, { size: 12, halo: false, color: BL.css('--screen-dim') });
-    c.strokeStyle = BL.css('--ss1') || '#6cf'; c.lineWidth = 1.4; c.beginPath();
-    for (let i = 0; i < nch; i++) { const e = (i * o.gain + o.off) / 1000, x0 = X(e), x1 = X(e + o.gain / 1000), y = Y(yv[i]); if (i === 0) c.moveTo(x0, y); else c.lineTo(x0, y); c.lineTo(x1, y); }
+    const X = e => B.l + (e / Emax) * (s.w - B.l - B.r), Y = v => { const t = o.log ? (Math.log10(Math.max(v, lo)) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo)) : v / hi; return s.h - B.b - t * (s.h - B.t - B.b); };
+    const line = (x0, y0, x1, y1) => { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
+    c.strokeStyle = BL.css('--screen-line'); c.lineWidth = 1;
+    line(X(0), Y(lo), X(Emax), Y(lo)); line(X(0), Y(lo), X(0), Y(hi));
+    const ex = BL.ui.nice(Emax / clamp(Math.floor((s.w - B.l - B.r) / px(64)), 2, 6));
+    for (let e = 0; e <= Emax + 1e-9; e += ex) { c.globalAlpha = 0.5; line(X(e), Y(lo), X(e), Y(hi)); c.globalAlpha = 1; s.text(sig(e * 1000, 4), X(e), s.h - px(24), { align: 'center', halo: false, color: dim, mono: true }); }
+    s.text('Energy (keV)', s.w - B.r, s.h - px(6), { align: 'right', halo: false, color: dim });
+    const ticks = []; if (o.log) { for (let v = 1; v <= hi; v *= 10) ticks.push(v); } else { const ys = BL.ui.nice(hi / clamp(Math.floor((s.h - B.t - B.b) / px(28)), 2, 5)); for (let v = 0; v <= hi; v += ys) ticks.push(v); }
+    for (const v of ticks) { c.globalAlpha = 0.5; line(X(0), Y(v), X(Emax), Y(v)); c.globalAlpha = 1; s.text(v >= 1e4 ? v.toExponential(0).replace('e+', 'e') : String(v), X(0) - 6, Y(v) + 4, { align: 'right', halo: false, color: dim, mono: true }); }
+    s.text('Counts per channel', 12, px(16), { halo: false, color: dim });
+    c.strokeStyle = BL.css('--ss1'); c.lineWidth = 1.4; c.beginPath();
+    for (let i = 0; i < nch; i++) { const x0 = X(specE(o, i) / 1000), x1 = X(specE(o, i + 1) / 1000), y = Y(yv[i]); if (i === 0) c.moveTo(x0, y); else c.lineTo(x0, y); c.lineTo(x1, y); }
     c.stroke();
-    if (o.fit) { c.strokeStyle = BL.css('--ss2') || '#f90'; c.lineWidth = 1.2; c.beginPath(); for (let i = 0; i < nch; i++) { const e = (i * o.gain + o.off) / 1000 + o.gain / 2000, y = Y(o.fit[i]); if (i === 0) c.moveTo(X(e), y); else c.lineTo(X(e), y); } c.stroke(); }
-    let lab = 0;
+    // the strongest peaks carry their name where there is room for it; every peak the finder reports has its tick and its row in the table
+    const placed = [], lh = px(14), T = { mono: true, color: mark, align: 'center' };
     for (const p of (o.peaks || []).slice().sort((a, b) => b.sig - a.sig)) {
-      if (lab >= 14) break;
-      const e = p.E, ch = Math.round((e * 1000 - o.off) / o.gain), v = yv[clamp(ch, 0, nch - 1)], name = p.matches && p.matches.length ? NUC[p.matches[0].id] ? NUC[p.matches[0].id].short : 'bg' : p.note ? 'escape' : '?';
-      const x = X(e), y = Y(v);
-      c.strokeStyle = BL.css('--lamp'); c.lineWidth = 1; c.beginPath(); c.moveTo(x, y - 4); c.lineTo(x, y - 14); c.stroke();
-      s.text(name + ' ' + (e * 1000).toFixed(0), x, y - 18 - (lab % 3) * 13, { size: 11, align: 'center', mono: true, color: BL.css('--lamp') }); lab++;
+      const e = p.E, v = yv[clamp(Math.round((e * 1000 - o.off) / o.gain), 0, nch - 1)], x = X(e), y = Y(v);
+      if (!(x >= X(0) && x <= X(Emax))) continue;
+      c.strokeStyle = mark; c.lineWidth = 1; line(x, y - 4, x, y - 14);
+      if (placed.length >= 14) continue;
+      const name = p.matches && p.matches.length ? (NUC[p.matches[0].id] ? NUC[p.matches[0].id].short : 'bg') : p.note ? 'escape' : '?', text = name + ' ' + (e * 1000).toFixed(0), w = s.textWidth(text, T) / 2 + 3;
+      const cx = clamp(x, X(0) + w, Math.max(X(0) + w, s.w - w));
+      for (let row = 0; row < 4; row++) {
+        const ty = Math.max(y - px(18), B.t + lh) - row * lh; if (ty < B.t + lh - 1 && row) break;
+        if (placed.some(q => Math.abs(q[0] - cx) < q[2] + w && Math.abs(q[1] - ty) < lh)) continue;
+        s.text(text, cx, ty, T); placed.push([cx, ty, w]); break;
+      }
     }
-    if (o.hover !== null && o.hover !== undefined) { const i = clamp(o.hover, 0, nch - 1), e = (i * o.gain + o.off) / 1000; c.strokeStyle = BL.css('--screen-ink'); c.globalAlpha = 0.6; c.beginPath(); c.moveTo(X(e), Y(lo)); c.lineTo(X(e), Y(hi)); c.stroke(); c.globalAlpha = 1; s.text((e * 1000).toFixed(1) + ' keV, channel ' + i + ', ' + yv[i] + ' counts', 62, 34, { size: 12, mono: true }); }
+    if (o.hover !== null && o.hover !== undefined) {
+      const i = clamp(o.hover, 0, nch - 1), e = specE(o, i) / 1000, text = (e * 1000).toFixed(1) + ' keV, channel ' + i + ', ' + yv[i] + ' counts', beside = s.textWidth(text, { mono: true }) + s.textWidth('Counts per channel') + 40 < s.w;
+      c.strokeStyle = BL.css('--screen-datum'); c.lineWidth = 1; line(X(e), Y(lo), X(e), Y(hi));
+      s.text(text, s.w - B.r, beside ? px(16) : px(32), { align: 'right', mono: true });
+    }
+  }
+  // The picture of a spectrum with its channel cursor, moved by the pointer or by keys. get() gives what drawSpectrum draws, or
+  // null while there is nothing to show; empty is what the picture says then.
+  function spectrumStage(pg, id, title, get, empty) {
+    const canvas = h('canvas', { id: id });
+    let at = null, byKey = false;
+    const kev = e => (e * 1000).toFixed(0) + ' keV', here = o => specE(o, at).toFixed(1) + ' keV, channel ' + at + ', ' + o.counts[at] + ' counts';
+    const s = pg.k.stage(canvas, {
+      world: { x0: 0, x1: 1, y0: 0, y1: 1 }, aspect: 0.55, maxH: 720, zoom: false, pad: 0, label: title,
+      keys: 'Left and right arrows move a cursor along the channels (Shift for 10 at a time), up and down go from peak to peak, Home and End go to the ends and Escape takes the cursor away.',
+      describe: () => { const o = get(); if (!o) return empty; return o.peaks.length + (o.peaks.length === 1 ? ' peak' : ' peaks') + ' found' + (o.peaks.length ? ', the strongest at ' + o.peaks.slice().sort((a, b) => b.sig - a.sig).slice(0, 6).map(p => kev(p.E)).join(', ') : '') + '.' + (at !== null && byKey ? ' Cursor at ' + here(o) + '.' : ''); },
+      onPointer: (kind, w, ev, p) => {
+        const o = get(); if (!o) return false;
+        if (kind === 'down' || kind === 'move' || kind === 'hover') { const B = specBox(); byKey = false; at = clamp(Math.round(((p[0] - B.l) / (s.w - B.l - B.r) * specE(o, o.counts.length) - o.off) / o.gain), 0, o.counts.length - 1); s.redraw(); }
+        else if (kind === 'leave' && !byKey) { at = null; s.redraw(); }
+        return false;
+      },
+      onKey: ev => {
+        const o = get(); if (!o) return false;
+        const n = o.counts.length, k = ev.key, i = at === null ? 0 : at, chs = o.peaks.map(p => clamp(Math.round((p.E * 1000 - o.off) / o.gain), 0, n - 1)).sort((a, b) => a - b);
+        let to = null;
+        if (k === 'ArrowRight') to = at === null ? 0 : i + (ev.shiftKey ? 10 : 1); else if (k === 'ArrowLeft') to = at === null ? n - 1 : i - (ev.shiftKey ? 10 : 1); else if (k === 'Home') to = 0; else if (k === 'End') to = n - 1;
+        else if (k === 'ArrowUp') to = chs.find(c => at === null || c > i); else if (k === 'ArrowDown') to = chs.slice().reverse().find(c => at === null || c < i);
+        else if (k === 'Escape' && at !== null) { at = null; s.redraw(); BL.ui.announce('Cursor off'); ev.preventDefault(); return true; } else return false;
+        ev.preventDefault();
+        if (to === null || to === undefined) { BL.ui.announce('No more peaks this way'); return true; }
+        at = clamp(to, 0, n - 1); byKey = true; s.redraw();
+        const pk = o.peaks.find(p => Math.abs((p.E * 1000 - o.off) / o.gain - at) <= 1), m = pk && pk.matches && pk.matches[0];
+        BL.ui.announce(here(o) + (pk ? ', peak' + (m ? ', ' + (NUC[m.id] ? NUC[m.id].short : 'background line') : '') : ''));
+        return true;
+      },
+      draw: (c, S) => { const o = get(); if (!o) { emptyText(S, empty); return; } drawSpectrum(S, c, Object.assign({ hover: at }, o)); }
+    });
+    s.forget = () => { at = null; };
+    picture(pg, 'spectrum', 'Counts against energy', canvas);
+    return s;
   }
   function pageSpectrum(ctx) {
     const pg = shell(ctx, {
       title: 'Gamma spectrum: peaks, continuum and nuclide identification',
       purpose: 'Choose a detector and a mix of sources, acquire a simulated spectrum, find the peaks and identify the nuclides from their energies.',
-      stage: 'screen', stageTitle: 'Gamma spectrum',
       limits: 'The spectrum is a model: photopeak, Klein-Nishina Compton continuum shaped by re-absorption, escape peaks, a backscatter peak and a natural background of typical lines, with Poisson noise. It is not a Monte Carlo of a real detector, and ignores summing, X-ray escape, dead time and the shape of the real peak tails.',
       about: [P('A photon that interacts in a detector can leave all its energy (the full-energy peak), part of it (the Compton continuum, with an edge at E × 2E / (E + 255 keV) ... the maximum electron energy), or after pair production give peaks 511 and 1022 keV below the line when annihilation photons escape. A germanium detector\'s resolution is limited by charge statistics and noise (FWHM about 2 keV at 1.33 MeV); a dense scintillator\'s is 7 to 10% at 662 keV, so nearby lines merge.'),
         P('Identification works in three steps: calibrate energy against channel, find peaks with a significance test (net area over its uncertainty), and compare the energies with a library of lines. Check the yields: Co-60 shows two lines of nearly equal height; a lone peak at 511 keV could be F-18, Na-22 or annihilation from a source with pair production. Library energies and yields are rounded teaching values.')].concat(ABOUT_COMMON()),
@@ -1392,19 +1542,13 @@
     const ctlGain = seg(pg, 'sp-gain', 'Gain', [[1, '1 keV/ch'], [2, '2 keV/ch'], [3, '3 keV/ch'], [4, '4 keV/ch']], 'gain');
     wb.rail.appendChild(BL.ui.group('Detector', [seg(pg, 'sp-det', 'Detector', [['hpge', 'Germanium'], ['bgo', 'BGO scintillator']], 'det', { after: v => { st.gain = v === 'bgo' ? 4 : 2; ctlGain.set(st.gain); } }), sl(pg, 'sp-dist', 'Source distance', 2, 50, 'dist', 'cm', { opts: { log: true } }), ctlGain]));
     wb.rail.appendChild(BL.ui.group('Sources', [BL.ui.seg({ id: 'hpf-sp-ids', label: 'Nuclides in the sample', multi: true, min: 0, items: ['cs137', 'co60', 'am241', 'ba133', 'na22', 'i131', 'ir192', 'tc99m'].map(k => [k, NUC[k].short]), value: st.ids, onChange: v => { st.ids = v; pg.upd(); } }),
-      sl(pg, 'sp-a', 'Activity of each', 0.1, 1000, 'A', 'kBq', { opts: { log: true } }), sl(pg, 'sp-t', 'Live time', 10, 7200, 't', 's', { opts: { log: true } }), tog(pg, 'sp-bg', 'Include natural background', 'bg'),
-      BL.ui.button({ id: 'hpf-sp-new', label: 'New acquisition', icon: 'reset', onClick: () => { st.seed++; pg.upd(); } })]));
-    wb.toolbar.appendChild(BL.ui.seg({ id: 'hpf-sp-scale', label: 'Counts', items: [['log', 'Log'], ['lin', 'Linear']], value: st.log ? 'log' : 'lin', size: 'small', onChange: v => { st.log = v === 'log'; pg.upd(); } }));
-    const canvas = h('canvas', { id: 'hpf-sp-canvas', role: 'img', 'aria-label': 'Gamma spectrum' });
-    wb.stage.appendChild(canvas);
-    let run = null, peaks = [], hover = null;
-    const stg = pg.k.stage(canvas, {
-      world: { x0: 0, x1: 1, y0: 0, y1: 1 }, aspect: 0.55, maxH: 520, zoom: false, pad: 0,
-      onPointer: (kind, w, ev, px) => { if (!run) return false; if (kind === 'move' || kind === 'hover') { const e = (px[0] - 56) / (stg.w - 74) * (run.counts.length * run.gain + run.off); hover = clamp(Math.round((e - run.off) / run.gain), 0, run.counts.length - 1); stg.redraw(); } else if (kind === 'leave') { hover = null; stg.redraw(); } return false; },
-      draw: (c, s) => { if (run) drawSpectrum(s, c, { counts: run.counts, gain: run.gain, off: run.off, log: st.log, peaks: peaks, hover: hover }); }
-    });
-    const tiles = { n: tile('sp-n', 'Total counts', ''), rate: tile('sp-rate', 'Count rate', 'cps'), pk: tile('sp-pk', 'Peaks found', ''), res: tile('sp-res', 'Resolution at 662 keV', 'keV FWHM') };
-    for (const t of Object.values(tiles)) wb.tiles.appendChild(t);
+      sl(pg, 'sp-a', 'Activity of each', 0.1, 1000, 'A', 'kBq', { opts: { log: true } }), sl(pg, 'sp-t', 'Live time', 10, 7200, 't', 's', { opts: { log: true } }), tog(pg, 'sp-bg', 'Include natural background', 'bg')]));
+    wb.toolbar.appendChild(BL.ui.button({ id: 'hpf-sp-new', label: 'New acquisition', icon: 'play', kind: 'primary', onClick: () => { st.seed++; pg.upd(); } }));
+    wb.toolbar.appendChild(BL.ui.seg({ id: 'hpf-sp-scale', ariaLabel: 'Scale of the counts', items: [['log', 'Log'], ['lin', 'Linear']], value: st.log ? 'log' : 'lin', size: 'small', onChange: v => { st.log = v === 'log'; pg.upd(); } }));
+    let run = null, peaks = [];
+    const stg = spectrumStage(pg, 'hpf-sp-canvas', 'Gamma spectrum', () => run && { counts: run.counts, gain: run.gain, off: run.off, log: st.log, peaks: peaks }, 'No spectrum yet.');
+    const tiles = { n: tile('sp-n', 'Total counts', ''), rate: tile('sp-rate', 'Count rate', 'cps'), pk: tile('sp-pk', 'Peaks found', ''), res: tile('sp-res', 'Resolution at 662 keV', 'keV', { help: 'The full width at half maximum (FWHM) of a peak. Germanium: electronic noise (1.0 keV) and charge statistics with a Fano factor of 0.1, typical for coaxial germanium. BGO: 10% at 662 keV and proportional to the square root of the energy, typical for BGO.' }) };
+    wb.strip.set([tiles.pk, tiles.n, tiles.rate, tiles.res], { lead: 0 });
     const tbl = table('sp-table', [{ key: 'E', label: 'Energy (keV)', num: true }, { key: 'net', label: 'Net area', num: true }, { key: 'unc', label: 'Uncertainty (1σ)', num: true }, { key: 'sig', label: 'Significance', num: true }, { key: 'fw', label: 'FWHM (keV)', num: true }, { key: 'id', label: 'Library match' }], []);
     wb.panels.appendChild(BL.ui.panel('Peaks found', tbl, { id: 'hpf-p-peaks', span: 'all' }));
     pg.upd = () => {
@@ -1412,9 +1556,8 @@
       peaks = identify(findPeaks(run.counts, {}), { gain: run.gain, off: run.off });
       tbl.setRows(peaks.map(p => ({ E: p.E * 1000, net: p.net, unc: p.unc, sig: p.sig, fw: p.fwhm * run.gain, id: p.matches.map(m => m.id === 'bg' ? 'background line ' + (m.E * 1000).toFixed(0) : NUC[m.id].short + ' ' + (m.E * 1000).toFixed(0)).join('; ') || p.note || 'none' })));
       const tot = run.counts.reduce((a, b) => a + b, 0);
-      tiles.n.update({ value: tot }); tiles.rate.update({ value: tot / st.t }); tiles.pk.update({ value: peaks.length, sub: 'above 4 sigma' });
-      tiles.res.update({ value: run.det.fwhm(0.662) * 1, sub: run.det.res.split(',')[0].slice(0, 70) });
-      canvas.setAttribute('aria-label', 'Gamma spectrum with ' + peaks.length + ' peaks found: ' + peaks.slice(0, 6).map(p => (p.E * 1000).toFixed(0) + ' keV').join(', '));
+      tiles.n.update({ value: tot, sub: 'in ' + sig(st.t, 3) + ' s' }); tiles.rate.update({ value: tot / st.t, sub: 'over the whole spectrum' }); tiles.pk.update({ value: peaks.length, sub: 'above 4 sigma' });
+      tiles.res.update({ value: run.det.fwhm(0.662) * 1, sub: st.det === 'bgo' ? 'FWHM, BGO scintillator' : 'FWHM, germanium' });
       pg.run = run; pg.peaks = peaks; stg.redraw();
     };
     pg.upd();
@@ -1426,19 +1569,18 @@
     const pg = shell(ctx, {
       title: 'Efficiency calibration of a gamma detector',
       purpose: 'Measure a mixed calibration source, turn each full-energy peak into an efficiency, fit a curve through them, and use it to find the activity of an unknown.',
-      stage: 'surface', stageTitle: 'Full-energy peak efficiency',
       limits: 'Germanium detector, point sources on the axis. The certified activity is taken as exact, so the efficiency uncertainties are counting only; a real calibration carries the certificate uncertainty (often 1 to 3%) into every efficiency. True coincidence summing and the peaks of the calibration source\'s X-rays are not modelled.',
       about: [P('The full-energy peak efficiency at energy E is ε(E) = N / (A t y), the net peak area divided by the number of photons emitted in the live time (activity A, emission probability y). Over a wide range it is fitted by a polynomial in ln ε against ln E; this page uses a weighted quadratic. The curve rises to a maximum near 100 keV and falls roughly as 1/E above a few hundred keV; the fall at low energy is absorption in the detector window and dead layer.'),
         P('The dashed line is the model\'s true efficiency (geometry, interaction probability, photopeak fraction): the gap between fit and truth is a measure of how well the calibration points constrain the curve. The unknown\'s activity is found at one of its peaks from the fitted efficiency.')].concat(ABOUT_COMMON()),
       defaults: { A: 30, t: 1800, dist: 10, seed: 17, unk: 'i131', Aun: 12 }
     });
     const st = pg.st, wb = pg.wb, det = DETS.hpge;
-    wb.rail.appendChild(BL.ui.group('Calibration source', [sl(pg, 'ef-a', 'Activity of each nuclide', 1, 1000, 'A', 'kBq', { opts: { log: true } }), sl(pg, 'ef-t', 'Live time', 60, 14400, 't', 's', { opts: { log: true } }), sl(pg, 'ef-d', 'Distance', 3, 50, 'dist', 'cm', { opts: { log: true } }),
-      BL.ui.button({ id: 'hpf-ef-new', label: 'New measurement', icon: 'reset', onClick: () => { st.seed++; pg.upd(); } })]));
+    wb.rail.appendChild(BL.ui.group('Calibration source', [sl(pg, 'ef-a', 'Activity of each nuclide', 1, 1000, 'A', 'kBq', { opts: { log: true } }), sl(pg, 'ef-t', 'Live time', 60, 14400, 't', 's', { opts: { log: true } }), sl(pg, 'ef-d', 'Distance', 3, 50, 'dist', 'cm', { opts: { log: true } })]));
     wb.rail.appendChild(BL.ui.group('Unknown sample', [sel(pg, 'ef-unk', 'Nuclide', nucItems(['i131', 'ir192', 'na22', 'tc99m', 'f18']), 'unk'), sl(pg, 'ef-aun', 'True activity (hidden answer)', 0.5, 200, 'Aun', 'kBq', { opts: { log: true } })]));
-    const ch = pg.k.chart(SURFACE_CHART); wb.stage.appendChild(ch.el);
-    const tiles = { n: tile('ef-n', 'Calibration points', ''), rms: tile('ef-rms', 'Scatter about the fit (rms)', '%'), unk: tile('ef-unk', 'Activity of the unknown', 'kBq'), dev: tile('ef-dev', 'Compared with the true value', '%') };
-    for (const t of Object.values(tiles)) wb.tiles.appendChild(t);
+    wb.toolbar.appendChild(BL.ui.button({ id: 'hpf-ef-new', label: 'New measurement', icon: 'play', kind: 'primary', onClick: () => { st.seed++; pg.upd(); } }));
+    const ch = pg.k.plot(); picture(pg, 'efficiency', 'Full-energy peak efficiency', ch.el); wb.trace({ chart: ch.chart });
+    const tiles = { n: tile('ef-n', 'Calibration points', ''), rms: tile('ef-rms', 'Fit scatter (rms)', '%'), unk: tile('ef-unk', 'Activity of the unknown', 'kBq'), dev: tile('ef-dev', 'Off the true value', '%') };
+    wb.strip.set([tiles.unk, tiles.dev, tiles.n, tiles.rms], { lead: 0 });
     const tbl = table('ef-table', [{ key: 'E', label: 'Energy (keV)', num: true }, { key: 'y', label: 'Emission probability', num: true }, { key: 'net', label: 'Net area', num: true }, { key: 'eff', label: 'Efficiency', num: true }, { key: 'u', label: 'Uncertainty (%)', num: true }, { key: 'fit', label: 'Fit', num: true }, { key: 'res', label: 'Residual (%)', num: true }], []);
     wb.panels.appendChild(BL.ui.panel('Calibration points', tbl, { id: 'hpf-p-effpts', span: 'all' }));
     const CAL = ['ba133', 'cs137', 'co60', 'am241'];
@@ -1456,9 +1598,9 @@
       let rms = null;
       if (coef) { for (const p of pts) { p.fit = effCurve(coef, p.E); p.res = (p.eff / p.fit - 1) * 100; } rms = Math.sqrt(pts.reduce((a, p) => a + p.res * p.res, 0) / pts.length); }
       const Es = logSpace(0.05, 1.5, 60);
-      const ser = [{ name: 'Measured points', color: '--s1', pts: pts.map(p => [p.E, p.eff]), markers: 'circle', type: 'line', width: 0, band: pts.map(p => [p.E, p.eff * (1 - p.u), p.eff * (1 + p.u)]), bandStyle: 'bars' }];
-      if (coef) ser.push({ name: 'Fitted curve', color: '--s2', pts: Es.map(E => [E, effCurve(coef, E)]) });
-      ser.push({ name: 'Model efficiency (truth)', color: '--s3', dash: [5, 4], pts: Es.map(E => [E, peakEff(det, E, st.dist)]) });
+      const ser = [{ name: 'Measured points', color: '--s1', pts: pts.map(p => [p.E, p.eff]), markers: 'circle', type: 'line', width: 0.1, band: pts.map(p => [p.E, p.eff * (1 - p.u), p.eff * (1 + p.u)]), bandStyle: 'bars' }];
+      if (coef) ser.push({ name: 'Fitted curve', color: '--s3', pts: Es.map(E => [E, effCurve(coef, E)]) });
+      ser.push({ name: 'Model efficiency (truth)', color: '--s4', dash: [5, 4], pts: Es.map(E => [E, peakEff(det, E, st.dist)]) });
       ch.set(chartSpec({ label: 'Photon energy', unit: 'MeV', log: true, min: 0.05, max: 1.5 }, { label: 'Full-energy peak efficiency', log: true }, ser, { label: 'Efficiency against energy', legendAlways: true }));
       tbl.setRows(pts.map(p => ({ E: p.E * 1000, y: p.y, net: p.net, eff: p.eff, u: p.u * 100, fit: p.fit, res: p.res })));
       // the unknown
@@ -1469,9 +1611,9 @@
         const E = upk.centroid * 2 / 1000; line = NUC[st.unk].lines.slice().sort((a, b) => Math.abs(a[0] - E) - Math.abs(b[0] - E))[0];
         act = upk.net / (st.t * line[1] * effCurve(coef, line[0])) / 1000; dev = (act / st.Aun - 1) * 100;
       }
-      tiles.n.update({ value: pts.length, sub: 'peaks with significance above 6' });
-      tiles.rms.update({ value: rms, state: rms === null ? '' : rms < 3 ? 'good' : 'warn' });
-      tiles.unk.update({ value: act, sub: line ? 'from the ' + (line[0] * 1000).toFixed(0) + ' keV line of ' + NUC[st.unk].short : '' });
+      tiles.n.update({ value: pts.length, sub: 'significance above 6' });
+      tiles.rms.update({ value: rms, sub: 'points about the curve', state: rms === null ? '' : rms < 3 ? 'good' : 'warn' });
+      tiles.unk.update({ value: act, sub: line ? 'from the ' + (line[0] * 1000).toFixed(0) + ' keV line of ' + NUC[st.unk].short : 'no line found yet' });
       tiles.dev.update({ value: dev, sub: 'true ' + st.Aun + ' kBq', state: dev === null ? '' : Math.abs(dev) < 5 ? 'good' : 'warn' });
       pg.result = { pts: pts, coef: coef, act: act, rms: rms };
     };
@@ -1484,44 +1626,41 @@
     const pg = shell(ctx, {
       title: 'Your own counts and spectra',
       purpose: 'Load sample and background counts to get net rates, uncertainties and detection decisions, or a spectrum (channel, counts) to find and identify peaks.',
-      stage: 'screen', stageTitle: 'Your spectrum',
       limits: 'Counts are treated as Poisson, with no dead-time correction. The decision uses Currie\'s threshold with the error rates you set. Peak finding is a simple significance test against a straight background; it is a screening aid, not a replacement for a spectrum analysis package.',
       about: [P('Counts table: one row per measurement, with gross counts and time, and background counts and time. For each row the program gives the net rate and its uncertainty (counts added in quadrature), the decision threshold L_C for that row, and whether the net count exceeds it. A detection is a statement about the background only; the detection limit tells you how much you could have missed.'),
         P('Spectrum: channel and counts. Give the energy calibration (keV per channel and the offset) or two known peaks. Peaks are found at several widths, identified against the library within a tolerance of 3 keV plus 0.15%, and escape and backscatter peaks are noted. Everything stays in your browser.')].concat(ABOUT_COMMON()),
       defaults: { al: 0.05, be: 0.05, gain: 2, off: 0, log: true, sig: 4 }
     });
     const st = pg.st, wb = pg.wb;
-    let rows = [], counts = null, hover = null, peaks = [], name = '';
+    const mem = pg.mem;                                                             // mem.rows, mem.counts: the tables loaded
+    if (mem.rows && !ownStands('hpfield-counts', mem.rowsMark)) { mem.rows = null; mem.name = ''; }
+    if (mem.counts && !ownStands('hpfield-spec', mem.specMark)) { mem.counts = null; mem.specName = ''; }
+    let rows = mem.rows || [], counts = mem.counts || null, peaks = [], name = mem.name || '', specName = mem.specName || '';
     const takeCounts = res => {
       const g = colVals(res, 'g'), tg = colVals(res, 'tg'), b = colVals(res, 'b'), tb = colVals(res, 'tb'), lab = colVals(res, 'label');
       if (!g || !tg || !b || !tb) { BL.toast('Choose the four columns.'); return; }
-      rows = g.map((v, i) => ({ label: lab ? String(lab[i]) : String(i + 1), g: +v, tg: +tg[i], b: +b[i], tb: +tb[i] })).filter(r => isFinite(r.g + r.tg + r.b + r.tb) && r.tg > 0 && r.tb > 0); name = res.name; pg.upd();
+      rows = g.map((v, i) => ({ label: lab ? String(lab[i]) : String(i + 1), g: +v, tg: +tg[i], b: +b[i], tb: +tb[i] })).filter(r => isFinite(r.g + r.tg + r.b + r.tb) && r.tg > 0 && r.tb > 0); name = res.name; mem.rows = rows; mem.name = name; mem.rowsMark = ownMark('hpfield-counts'); pg.upd();
     };
-    const takeSpec = res => { const n = colVals(res, 'n'); if (!n) { BL.toast('Choose the counts column.'); return; } counts = n.map(v => Math.max(0, +v) || 0); name = res.name; pg.upd(); };
+    const takeSpec = res => { const n = colVals(res, 'n'); if (!n) { BL.toast('Choose the counts column.'); return; } counts = n.map(v => Math.max(0, +v) || 0); specName = res.name; mem.counts = counts; mem.specName = specName; mem.specMark = ownMark('hpfield-spec'); stg.forget(); pg.upd(); };
     wb.rail.appendChild(BL.ui.group('Decision', [sl(pg, 'oc-al', 'False positive α', 0.001, 0.2, 'al', '', { opts: { log: true, decimals: 3 } }), sl(pg, 'oc-be', 'False negative β', 0.001, 0.5, 'be', '', { opts: { log: true, decimals: 3 } })]));
     wb.rail.appendChild(BL.ui.group('Spectrum calibration', [BL.ui.number({ id: 'hpf-oc-gain', label: 'Gain', value: st.gain, min: 0.01, max: 100, step: 0.1, unit: 'keV/channel', decimals: 3, onChange: v => { st.gain = v; pg.upd(); } }),
       BL.ui.number({ id: 'hpf-oc-off', label: 'Offset', value: st.off, min: -1000, max: 1000, step: 1, unit: 'keV', decimals: 2, onChange: v => { st.off = v; pg.upd(); } }),
       sl(pg, 'oc-sig', 'Peak significance threshold', 2, 10, 'sig', 'σ', { opts: { step: 0.5, decimals: 1 } }), tog(pg, 'oc-log', 'Logarithmic counts', 'log')]));
     wb.rail.appendChild(BL.ui.group('Your data', [dataBar(pg, 'counts', {
-      label: 'Load counts', title: 'Load sample and background counts', help: 'One row per measurement: gross counts, gross time, background counts, background time.', onClear: () => { rows = []; pg.upd(); },
+      label: 'Load counts', title: 'Load sample and background counts', help: 'One row per measurement: gross counts, gross time, background counts, background time.', onClear: () => { rows = []; name = ''; dropOwn(['rows', 'name']); pg.upd(); },
       sample: () => ({ kind: 'table', name: 'Sample counts (synthetic)', fromSample: true, columns: [{ name: 'sample', unit: '' }, { name: 'gross counts', unit: '' }, { name: 'gross time', unit: 's' }, { name: 'background counts', unit: '' }, { name: 'background time', unit: 's' }], rows: [['A', 112, 600, 61, 600], ['B', 74, 600, 61, 600], ['C', 66, 600, 61, 600], ['D', 410, 300, 28, 900], ['E', 31, 100, 12, 1000]], map: { g: { values: [112, 74, 66, 410, 31] }, tg: { values: [600, 600, 600, 300, 100] }, b: { values: [61, 61, 61, 28, 12] }, tb: { values: [600, 600, 600, 900, 1000] }, label: { values: ['A', 'B', 'C', 'D', 'E'] } } }),
       onData: res => takeCounts(res),
       columns: [{ id: 'label', label: 'Sample label (optional)', required: false, index: 0, match: /label|sample|id|name/i }, { id: 'g', label: 'Gross counts', match: /gross.*count|sample.*count|counts?$/i, index: 1 }, { id: 'tg', label: 'Gross time', index: 2, match: /gross.*time|sample.*time|^time/i, units: [['s', 1], ['min', 60], ['h', 3600]] },
         { id: 'b', label: 'Background counts', index: 3, match: /back.*count|bkg.*count|bg.*count/i }, { id: 'tb', label: 'Background time', index: 4, match: /back.*time|bkg.*time|bg.*time/i, units: [['s', 1], ['min', 60], ['h', 3600]] }]
     }), dataBar(pg, 'spec', {
-      label: 'Load spectrum', title: 'Load a spectrum', help: 'Two columns: channel and counts.', onClear: () => { counts = null; pg.upd(); },
+      label: 'Load spectrum', title: 'Load a spectrum', help: 'Two columns: channel and counts.', onClear: () => { counts = null; specName = ''; dropOwn(['counts', 'specName']); stg.forget(); pg.upd(); },
       sample: () => { const m = spectrumRun({ det: 'hpge', src: [{ id: 'cs137', A: 30 }, { id: 'co60', A: 10 }], t: 600, dist: 10, gain: 2, bg: true, seed: 8 }); return { kind: 'table', name: 'Sample spectrum (synthetic, 2 keV per channel)', fromSample: true, columns: [{ name: 'channel', unit: '' }, { name: 'counts', unit: '' }], rows: m.counts.map((v, i) => [i, v]), map: { ch: { values: m.counts.map((v, i) => i) }, n: { values: m.counts } } }; },
       onData: res => takeSpec(res),
       columns: [{ id: 'ch', label: 'Channel', required: false, index: 0, match: /chan/i }, { id: 'n', label: 'Counts', index: 1, match: /count|n$/i }]
     })]));
-    const canvas = h('canvas', { id: 'hpf-oc-canvas', role: 'img', 'aria-label': 'Your spectrum' }); wb.stage.appendChild(canvas);
-    const stg = pg.k.stage(canvas, {
-      world: { x0: 0, x1: 1, y0: 0, y1: 1 }, aspect: 0.5, maxH: 500, zoom: false, pad: 0,
-      onPointer: (kind, w, ev, px) => { if (!counts) return false; if (kind === 'move' || kind === 'hover') { const e = (px[0] - 56) / (stg.w - 74) * (counts.length * st.gain + st.off); hover = clamp(Math.round((e - st.off) / st.gain), 0, counts.length - 1); stg.redraw(); } else if (kind === 'leave') { hover = null; stg.redraw(); } return false; },
-      draw: (c, s) => { if (!counts) { s.text('Load a spectrum, or try the sample.', s.w / 2, s.h / 2, { align: 'center', size: 14 }); return; } drawSpectrum(s, c, { counts: counts, gain: st.gain, off: st.off, log: st.log, peaks: peaks, hover: hover }); }
-    });
+    const stg = spectrumStage(pg, 'hpf-oc-canvas', 'Your spectrum', () => counts && { counts: counts, gain: st.gain, off: st.off, log: st.log, peaks: peaks }, 'Load a spectrum, or try the sample.');
     const tiles = { n: tile('oc-n', 'Count rows', ''), det: tile('oc-det', 'Detections', ''), pk: tile('oc-pk', 'Peaks found', '') };
-    for (const t of Object.values(tiles)) wb.tiles.appendChild(t);
+    wb.strip.set([tiles.det, tiles.n, tiles.pk], { lead: 0 });
     const tbl = table('oc-table', [{ key: 'label', label: 'Sample' }, { key: 'net', label: 'Net rate (cps)', num: true }, { key: 'u', label: 'Uncertainty (cps)', num: true }, { key: 'lc', label: 'L_C (counts)', num: true }, { key: 'ld', label: 'L_D (counts)', num: true }, { key: 'dec', label: 'Decision' }], []);
     const tblP = table('oc-peaks', [{ key: 'E', label: 'Energy (keV)', num: true }, { key: 'net', label: 'Net area', num: true }, { key: 'unc', label: 'Uncertainty (1σ)', num: true }, { key: 'sig', label: 'Significance', num: true }, { key: 'id', label: 'Library match' }], []);
     wb.panels.appendChild(BL.ui.panel('What the analysis assumes', [BL.ui.callout('note', 'Counts are Poisson with no dead-time correction; the background is the count you gave, scaled by the time ratio; the threshold L_C is at the false-positive rate α you set, and L_D at the false-negative rate β. Peaks are significant at the threshold above, against a straight background from both sides.', { title: 'Assumptions' }), BL.importer.privacyNote()], { id: 'hpf-p-assume', span: 'all' }));
@@ -1535,11 +1674,11 @@
       tbl.setRows(out);
       tiles.n.update({ value: out.length, sub: name }); tiles.det.update({ value: out.filter(o => o.det).length, sub: 'of ' + out.length });
       if (counts) { peaks = identify(findPeaks(counts, { sig: st.sig }), { gain: st.gain, off: st.off }); tblP.setRows(peaks.map(p => ({ E: p.E * 1000, net: p.net, unc: p.unc, sig: p.sig, id: p.matches.map(m => m.id === 'bg' ? 'background ' + (m.E * 1000).toFixed(0) : NUC[m.id].short + ' ' + (m.E * 1000).toFixed(0)).join('; ') || p.note || 'none' }))); } else { peaks = []; tblP.setRows([]); }
-      tiles.pk.update({ value: counts ? peaks.length : null });
+      tiles.pk.update({ value: counts ? peaks.length : null, sub: counts ? specName : 'load a spectrum' });
       stg.redraw(); pg.out = out;
     };
     const kc = BL.importer.recall('hpfield-counts'), ks = BL.importer.recall('hpfield-spec');
-    if (kc && kc.map) takeCounts(kc); if (ks && ks.map) takeSpec(ks);
+    if (!mem.rows && kc && kc.map) takeCounts(kc); if (!mem.counts && ks && ks.map) takeSpec(ks);
     pg.upd();
     return pg;
   }
@@ -1547,37 +1686,59 @@
   // ============================================================================================================
   // 12. Tab 4: external dose
   // ============================================================================================================
-  // runs a queue of Monte Carlo jobs a little at a time on animation frames; calls onProgress(fraction) and onDone()
-  function jobRunner(pg) {
-    let q = [], cur = null, raf = 0, total = 0, doneN = 0, onProg = null, onDone = null, alive = true;
+  // Runs a queue of Monte Carlo jobs a little at a time on animation frames and shows it on the page: the run line and the lamp while
+  // it works, the result at the end. It is a calculation, not decoration, so it goes on under reduced or paused motion; it rests
+  // while the browser tab is hidden, which gives no frames. by() is the button that starts it, prog its line in the status. done()
+  // may return the sentence that is said at the end; without one the frame says the leading read-outs.
+  function jobRunner(pg, by, prog) {
+    let q = [], cur = null, raf = 0, total = 0, doneN = 0, onDone = null;
+    const busy = () => !!(cur || q.length);
     const frame = () => {
-      raf = 0; if (!alive) return;
-      const t0 = Date.now();
-      while (Date.now() - t0 < 12) {
-        if (!cur) { cur = q.shift(); if (!cur) break; }
-        const fin = cur.job.step(250);
-        if (fin) { cur.done(cur.job.result()); doneN++; cur = null; }
-        if (onProg) onProg((doneN + (cur ? cur.job.progress() : 0)) / total);
+      raf = 0;
+      try {
+        const t0 = Date.now();
+        while (Date.now() - t0 < 12) {
+          if (!cur) { cur = q.shift(); if (!cur) break; }
+          const fin = cur.job.step(250);
+          if (fin) { cur.done(cur.job.result()); doneN++; cur = null; }
+        }
+        if (busy()) {
+          const share = (doneN + (cur ? cur.job.progress() : 0)) / total;
+          prog.share(share); pg.wb.busy(true, { value: 100 * share, max: 100 });
+          raf = requestAnimationFrame(frame);
+          return;
+        }
+        const say = onDone();
+        pg.hush = Date.now() + 3000;                                        // the end is said here; the read-outs' own voice keeps quiet
+        pg.wb.busy(false, say ? { say: say } : {});
+      } catch (e) {                                                         // the stage and the button come free, whatever failed
+        console.error(e); q = []; cur = null;
+        prog.set('The run stopped before its end. Start it again.');
+        pg.wb.busy(false, { done: false }); BL.ui.announce('The run stopped before its end.');
       }
-      if (cur || q.length) raf = requestAnimationFrame(frame); else if (onDone) { const f = onDone; onDone = null; f(); }
     };
-    pg.k.later(() => { alive = false; if (raf) cancelAnimationFrame(raf); });
+    pg.k.later(() => { q = []; cur = null; if (raf) cancelAnimationFrame(raf); });
     return {
-      run(tasks, prog, done) {
-        q = tasks.slice(); cur = null; total = tasks.length; doneN = 0; onProg = prog; onDone = done;
-        if (BL.ui.reduced && BL.ui.reduced() && false) return;
-        if (!raf) raf = requestAnimationFrame(frame);
+      run(tasks, done) {
+        if (busy()) return;
+        q = tasks.slice(); total = tasks.length; doneN = 0; onDone = done;
+        prog.share(0); pg.wb.busy(true, { label: 'Monte Carlo run', value: 0, max: 100, by: by() });
+        raf = requestAnimationFrame(frame);
       },
-      busy: () => !!(cur || q.length)
+      busy: busy
     };
   }
-  const barCell = frac => h('div', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + clamp(frac * 100, 0, 100).toFixed(1) + '%' }));
+  // the one line of a run in the stage's status line
+  function runNote(pg, id) {
+    const el = h('span', { class: 'hpf-run-note', id: id });
+    pg.wb.status(el);
+    return { el: el, set: t => { if (el.textContent !== t) el.textContent = t; }, share: f => { el.textContent = 'Running: ' + Math.round(f * 100) + '%'; } };
+  }
 
   function pageSources(ctx) {
     const pg = shell(ctx, {
       title: 'External dose from point, line, disc and volume sources',
       purpose: 'See how the dose rate falls with distance from sources of different shapes, and where the inverse-square law for a point is a good approximation.',
-      stage: 'surface', stageTitle: 'Dose rate against distance',
       limits: 'Air-kerma rates from the line energies and the NIST energy-absorption coefficients of air. Line and disc sources are bare (no self-absorption); the sphere is uniform water with exponential self-attenuation and no buildup, so it under-reads a little. Air attenuation and scatter are ignored.',
       about: [P('For a point source of activity A the air kerma rate at distance d is Γ A / d², with Γ = Σ y E (μ_en/ρ)_air / 4π summed over the photon lines. A uniform line source of length L, seen on its perpendicular bisector at distance d, gives Γ A / (L d) × 2 arctan(L / 2d); a uniform disc of radius R seen on its axis gives Γ A / R² × ln(1 + R² / d²). Both reduce to the point result at large d.'),
         P('A rule of thumb is that a source is a point when the distance is at least three to five times its largest dimension: the ratio of extended to point dose rate then differs from one by a few per cent. Close in, the rate rises more slowly than 1/d². A sphere of water-like material also absorbs part of its own radiation, more for low-energy photons.')].concat(ABOUT_COMMON()),
@@ -1587,10 +1748,10 @@
     wb.rail.appendChild(BL.ui.group('Source', [sel(pg, 'src-nuc', 'Nuclide', nucItems(GAMMA_IDS), 'nuc'), sl(pg, 'src-a', 'Activity', 0.01, 1e5, 'A', 'MBq', { opts: { log: true } }),
       seg(pg, 'src-geom', 'Shape', [['point', 'Point'], ['line', 'Line'], ['disc', 'Disc'], ['sphere', 'Sphere']], 'geom'), sl(pg, 'src-size', 'Length, or radius', 1, 200, 'size', 'cm', { opts: { log: true } })]));
     wb.rail.appendChild(BL.ui.group('Position', [sl(pg, 'src-d', 'Distance from the source', 2, 1000, 'd', 'cm', { opts: { log: true, help: 'For a line, on its perpendicular bisector; for a disc, on its axis; for a sphere, from its centre.' } })]));
-    const ch = pg.k.chart(SURFACE_CHART); wb.stage.appendChild(ch.el);
-    const tiles = { pt: tile('src-pt', 'Point-source rate at this distance', 'µGy/h'), ex: tile('src-ex', 'This source', 'µGy/h'), ratio: tile('src-ratio', 'Ratio to the point formula', ''), far: tile('src-far', 'Point formula good to 5% beyond', '× the dimension') };
-    for (const t of Object.values(tiles)) wb.tiles.appendChild(t);
-    const cR = pg.k.chart({ aspect: 0.62, maxH: 320, minH: 200 });
+    const ch = pg.k.plot(); picture(pg, 'dose', 'Dose rate against distance', ch.el); wb.trace({ chart: ch.chart });
+    const tiles = { pt: tile('src-pt', 'A point source here', 'µGy/h', { help: 'The rate at this distance if all the activity sat in one point: Γ A / d².' }), ex: tile('src-ex', 'This source', 'µGy/h'), ratio: tile('src-ratio', 'Ratio to a point source', ''), far: tile('src-far', 'Point rule good beyond', '× the size', { help: 'The distance, as a multiple of the length or radius, from which the point-source formula is within 5%.' }) };
+    wb.strip.set([tiles.ex, tiles.pt, tiles.ratio, tiles.far], { lead: 0 });
+    const cR = pg.k.chart();
     wb.panels.appendChild(BL.ui.panel('Extended over point dose rate', cR.el, { id: 'hpf-p-ratio' }));
     const muW = id => { const lines = NUC[id].lines; let w = 0, s = 0; for (const l of lines) { const wt = l[1] * l[0] * muenAir(l[0]); w += wt; s += wt * mu1('water', l[0]); } return s / w; };
     const ratio = (geom, size, d) => {
@@ -1605,17 +1766,17 @@
       const G = gammaK(st.nuc), ds = logSpace(Math.max(2, st.size * (st.geom === 'sphere' ? 1.05 : 0.5)), 1000, 36);
       const pt = d => G * st.A / Math.pow(d / 100, 2), ex = d => pt(d) * ratio(st.geom, st.size, d);
       ch.set(chartSpec({ label: 'Distance from the source', unit: 'cm', log: true, min: ds[0], max: 1000 }, { label: 'Air kerma rate', unit: 'µGy/h', log: true },
-        [{ name: 'Point source (1/d²)', color: '--s2', dash: [5, 4], pts: ds.map(d => [d, floorLog(pt(d))]) }, { name: 'This source', color: '--s1', pts: ds.map(d => [d, floorLog(ex(d))]) }],
+        [{ name: 'Point source (1/d²)', color: '--s4', dash: [5, 4], pts: ds.map(d => [d, floorLog(pt(d))]) }, { name: 'This source', color: '--s1', pts: ds.map(d => [d, floorLog(ex(d))]) }],
         { marks: [{ x: st.d, label: 'Here' }, { x: Math.max(5 * st.size, 2), label: '5 × size' }], label: 'Dose rate against distance', legendAlways: true }));
       const rs = ds.map(d => [d / st.size, ratio(st.geom, st.size, d)]);
       cR.set(chartSpec({ label: 'Distance divided by the dimension', log: true, min: ds[0] / st.size, max: 1000 / st.size }, { label: 'Extended / point', min: 0, max: 1.1 },
         [{ name: 'Ratio', color: '--s1', pts: rs }, { name: '0.95', color: '--s3', dash: [5, 4], pts: [[ds[0] / st.size, 0.95], [1000 / st.size, 0.95]] }], { marks: [{ x: Math.max(0.1, st.d / st.size), label: 'Here' }], label: 'Ratio of extended to point dose rate' }));
       const r = ratio(st.geom, st.size, st.d);
       let far = null; if (st.geom === 'line' || st.geom === 'disc') { const q = rs.find(z => z[1] >= 0.95); far = q ? q[0] : null; }
-      tiles.pt.update({ value: pt(st.d), sub: 'Γ = ' + sig(G, 3) + ' µGy m² per MBq h' });
+      tiles.pt.update({ value: pt(st.d), sub: 'Γ = ' + sig(G, 3) + ' µGy m²/(MBq h)' });
       tiles.ex.update({ value: ex(st.d), sub: st.geom === 'sphere' ? 'with self-attenuation in water' : st.geom });
-      tiles.ratio.update({ value: r, state: st.geom === 'point' ? '' : Math.abs(r - 1) < 0.05 ? 'good' : 'warn', stateLabel: Math.abs(r - 1) < 0.05 ? 'Point is fine' : 'Not a point' });
-      tiles.far.update({ value: st.geom === 'sphere' ? null : far, sub: st.geom === 'sphere' ? 'the sphere also absorbs: see the ratio at large distance' : st.geom === 'point' ? '' : '' });
+      tiles.ratio.update({ value: r, sub: 'this shape over a point', state: st.geom === 'point' ? '' : Math.abs(r - 1) < 0.05 ? 'good' : 'warn', stateLabel: Math.abs(r - 1) < 0.05 ? 'Point is fine' : 'Not a point' });
+      tiles.far.update({ value: st.geom === 'sphere' ? null : far, sub: st.geom === 'sphere' ? 'never: a sphere absorbs' : st.geom === 'point' ? 'a point at any distance' : 'to within 5%' });
       pg.result = { r: r, G: G, pt: pt(st.d), ex: ex(st.d), muw: muW(st.nuc) };
     };
     pg.upd();
@@ -1626,7 +1787,6 @@
     const pg = shell(ctx, {
       title: 'Shielding a source: narrow-beam attenuation and Monte Carlo buildup',
       purpose: 'Compare the narrow-beam attenuation exp(−μx), which assumes scattered photons are removed, with the dose a broad beam really gives behind a slab, computed by this program\'s Monte Carlo.',
-      stage: 'surface', stageTitle: 'Dose behind the slab',
       limits: 'A broad parallel beam on an infinite slab (mirror edges), with the dose scored as energy in a 2 cm layer of water behind it. Buildup = Monte Carlo / narrow-beam. Photons only (coherent scattering has approximate angles and fluorescence is not modelled), with the engine\'s NIST tables; statistics shown as ±1σ. A point source behind a finite shield has slightly different buildup.',
       about: [P('The narrow-beam transmission of a line of energy E through a slab of thickness x is exp(−μ(E) x), with μ from the NIST tables: only photons that have not interacted reach the detector. A real, broad beam also delivers photons that scattered in the slab. The dose buildup factor B is the real dose divided by the narrow-beam dose. Using exp(−μx) alone under-designs a shield, by a factor that grows with thickness in low-Z materials.'),
         P('The curve points are the Monte Carlo at thicknesses chosen to give narrow-beam transmissions of 0.5, 0.2, 0.1, 0.03 and 0.01, plus the thickness you set. The open-beam run (no slab) gives the reference; every result is a ratio to it. More histories lower the error bars; the deepest points are the noisiest. The half-value and tenth-value layers shown are narrow-beam values.')].concat(ABOUT_COMMON()),
@@ -1636,47 +1796,52 @@
     wb.rail.appendChild(BL.ui.group('Source and shield', [sel(pg, 'sh-nuc', 'Nuclide', nucItems(['cs137', 'co60', 'i131', 'ir192', 'f18', 'ba133']), 'nuc'), sel(pg, 'sh-mat', 'Shield', Object.keys(MATKEYS).map(k => [k, MATKEYS[k]]), 'mat'),
       sl(pg, 'sh-t', 'Thickness', 0.1, 60, 't', 'cm', { opts: { log: true } })]));
     wb.rail.appendChild(BL.ui.group('Monte Carlo', [sl(pg, 'sh-n', 'Histories per point', 5000, 100000, 'n', '', { opts: { log: true, step: 1000, decimals: 0 } })]));
-    wb.toolbar.appendChild(BL.ui.button({ id: 'hpf-sh-run', label: 'Run Monte Carlo', icon: 'play', kind: 'primary', onClick: () => run() }));
-    const prog = h('span', { class: 'small', id: 'hpf-sh-prog', role: 'status', text: '' }); wb.toolbar.appendChild(prog);
-    const ch = pg.k.chart(SURFACE_CHART); wb.stage.appendChild(ch.el);
-    const tiles = { tn: tile('sh-tn', 'Narrow-beam transmission', ''), mc: tile('sh-mc', 'Broad-beam dose (Monte Carlo)', ''), b: tile('sh-b', 'Dose buildup factor', ''), hvl: tile('sh-hvl', 'Half-value layer (narrow beam)', 'cm'), tvl: tile('sh-tvl', 'Tenth-value layer (narrow beam)', 'cm') };
-    for (const t of Object.values(tiles)) wb.tiles.appendChild(t);
+    const runBtn = BL.ui.button({ id: 'hpf-sh-run', label: 'Run Monte Carlo', icon: 'play', kind: 'primary', onClick: () => run() });
+    wb.toolbar.appendChild(runBtn);
+    const prog = runNote(pg, 'hpf-sh-prog');
+    const ch = pg.k.plot(); picture(pg, 'slab', 'Dose behind the slab', ch.el); wb.trace({ chart: ch.chart });
+    const tiles = { tn: tile('sh-tn', 'Narrow-beam transmission', '', { help: 'The share exp(−μx) of the dose that a narrow beam leaves behind the slab.' }), mc: tile('sh-mc', 'Broad-beam dose (Monte Carlo)', ''), b: tile('sh-b', 'Dose buildup factor', '', { help: 'The real, broad-beam dose is this many times the narrow-beam estimate.' }), hvl: tile('sh-hvl', 'Half-value layer', 'cm'), tvl: tile('sh-tvl', 'Tenth-value layer', 'cm') };
+    wb.strip.set([tiles.mc, tiles.b, tiles.tn, tiles.tvl, tiles.hvl], { lead: 0 });
     const tbl = table('sh-table', [{ key: 't', label: 'Thickness (cm)', num: true }, { key: 'T', label: 'Narrow beam', num: true }, { key: 'R', label: 'Monte Carlo', num: true }, { key: 'e', label: '± (1σ)', num: true }, { key: 'B', label: 'Buildup B', num: true }, { key: 'Be', label: '± (1σ)', num: true }], []);
     wb.panels.appendChild(BL.ui.panel('Results', tbl, { id: 'hpf-p-shres', span: 'all' }));
-    const jr = jobRunner(pg);
-    let pts = [], key = '';
+    const jr = jobRunner(pg, () => runBtn, prog), mem = pg.mem;                  // mem: { pts, key } of the last finished run
     const keyOf = () => [st.nuc, st.mat, st.n].join('|');
     function thicknessFor(T) { let lo = 0, hi = 1; while (narrowT(st.nuc, st.mat, hi) > T && hi < 1000) hi *= 2; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (narrowT(st.nuc, st.mat, m) > T) lo = m; else hi = m; } return (lo + hi) / 2; }
     function run() {
+      if (jr.busy()) return;
       const lines = NUC[st.nuc].lines, n = st.n, seed = 12345;
       const ts = [0.5, 0.2, 0.1, 0.03, 0.01].map(thicknessFor).concat([st.t]).map(t => +t.toPrecision(3)).sort((a, b) => a - b);
       const res = [], tasks = [];
       let open = null;
       tasks.push({ job: slabStart({ mat: st.mat, t: 1, open: true, lines: lines, n: n, seed: seed, h: 0.1 }), done: r => { open = r; } });
       ts.forEach((t, i) => tasks.push({ job: slabStart({ mat: st.mat, t: t, lines: lines, n: n, seed: seed + 1 + i }), done: r => { res.push(slabNumbers(st.nuc, st.mat, t, lines, r, open, n)); } }));
-      key = keyOf(); pts = [];
-      document.getElementById('hpf-sh-run') && (document.getElementById('hpf-sh-run').disabled = true);
-      jr.run(tasks, f => { prog.textContent = 'Running: ' + Math.round(f * 100) + '%'; }, () => {
-        pts = res.sort((a, b) => a.t - b.t); prog.textContent = 'Done: ' + pts.length + ' thicknesses, ' + n + ' histories each.'; const b = document.getElementById('hpf-sh-run'); if (b) b.disabled = false; pg.upd(); });
+      const key = keyOf();
+      jr.run(tasks, () => {
+        mem.pts = res.sort((a, b) => a.t - b.t); mem.key = key; mem.n = n; pg.upd();
+        return mem.key !== keyOf() || !pg.here ? 'The Monte Carlo is done, but the set-up has changed since it began: run again.' : '';
+      });
     }
     pg.upd = () => {
-      const valid = key === keyOf() ? pts : [], tmax = Math.max(st.t * 1.2, thicknessFor(0.01) * 1.1), tt = linSpace(0, tmax, 60);
-      const series = [{ name: 'Narrow beam, exp(−μx)', color: '--s2', dash: [5, 4], pts: tt.map(t => [t, floorLog(narrowT(st.nuc, st.mat, t))]) }];
+      const fresh = !!mem.pts && mem.key === keyOf(), valid = fresh ? mem.pts : [], tmax = Math.max(st.t * 1.2, thicknessFor(0.01) * 1.1), tt = linSpace(0, tmax, 60);
+      const series = [{ name: 'Narrow beam, exp(−μx)', color: '--s4', dash: [5, 4], pts: tt.map(t => [t, floorLog(narrowT(st.nuc, st.mat, t))]) }];
       if (valid.length) series.push({ name: 'Monte Carlo, broad beam', color: '--s1', pts: valid.map(p => [p.t, floorLog(p.R)]), markers: 'circle', band: valid.map(p => [p.t, floorLog(Math.max(p.R - p.Rerr, 1e-6)), p.R + p.Rerr]), bandStyle: 'bars' });
       ch.set(chartSpec({ label: 'Thickness', unit: 'cm', min: 0, max: tmax }, { label: 'Dose behind the slab, relative to no slab', log: true, min: 0.003, max: 1.2 }, series,
         { marks: [{ x: st.t, label: 'Your thickness' }], label: 'Dose behind the slab against thickness', legendAlways: true }));
       const Tn = narrowT(st.nuc, st.mat, st.t), here = valid.find(p => Math.abs(p.t - st.t) < 1e-6 * st.t + 1e-9);
       tiles.tn.update({ value: Tn, sub: 'at ' + sig(st.t, 3) + ' cm' });
       tiles.mc.update({ value: here ? here.R : null, sub: here ? '± ' + sig(here.Rerr, 2) : 'run the Monte Carlo' });
-      tiles.b.update({ value: here ? here.B : null, sub: here ? '± ' + sig(here.Berr, 2) + '; the real dose is this many times the narrow-beam estimate' : '', state: here ? (here.B > 2 ? 'warn' : 'good') : '', stateLabel: here ? (here.B > 2 ? 'Large' : 'Modest') : '' });
-      tiles.hvl.update({ value: layer(st.nuc, st.mat, 0.5) }); tiles.tvl.update({ value: layer(st.nuc, st.mat, 0.1) });
+      tiles.b.update({ value: here ? here.B : null, sub: here ? '± ' + sig(here.Berr, 2) + ' (1σ)' : 'real over narrow-beam', state: here ? (here.B > 2 ? 'warn' : 'good') : '', stateLabel: here ? (here.B > 2 ? 'Large' : 'Modest') : '' });
+      // the two layers wait for the prediction (or for a finished run): the card asks for one of them
+      const told = !pcSh || !!mem.told || !!mem.pts, lay = f => (told ? { value: layer(st.nuc, st.mat, f), sub: 'narrow beam' } : { value: null, sub: 'predict it first' });
+      tiles.hvl.update(lay(0.5)); tiles.tvl.update(lay(0.1));
       tbl.setRows(valid.map(p => ({ t: p.t, T: p.T, R: p.R, e: p.Rerr, B: p.B, Be: p.Berr })));
-      pg.points = valid;
+      pg.points = valid; pg.here = here || null;
+      if (!jr.busy()) prog.set(fresh ? 'Done: ' + valid.length + ' thicknesses, ' + mem.n + ' histories each.' : mem.pts ? 'The source, shield or histories have changed: run again.' : 'Press "Run Monte Carlo" for the broad-beam dose.');
       if (here && here.R <= 0.1) { const tvl = layer(st.nuc, st.mat, 0.1); W3.done('hpfield-shield', { stars: 1 + (st.t <= 1.5 * tvl ? 1 : 0) + (st.t <= 1.2 * tvl ? 1 : 0), value: st.t, unit: 'cm' }); }
     };
     const pcSh = W3.predict({ id: 'hpf-pred-tvl', prompt: 'What is the narrow-beam tenth-value layer of this shield for this nuclide?', unit: 'cm', relative: true, tolerance: 0.25, format: v => sig(v, 3) },
-      () => layer(st.nuc, st.mat, 0.1), () => { W3.step('hpfield-shield', 0); });
-    if (pcSh) wb.panels.insertBefore(pcSh, wb.panels.firstChild);
+      () => layer(st.nuc, st.mat, 0.1), () => { W3.step('hpfield-shield', 0); mem.told = true; pg.upd(); });
+    if (pcSh) wb.predictSlot(pcSh);
     pg.upd(); pg.runNow = run;
     return pg;
   }
@@ -1685,7 +1850,6 @@
     const pg = shell(ctx, {
       title: 'Beta shielding and bremsstrahlung',
       purpose: 'Stop the betas, and see how much of their energy comes out as bremsstrahlung from different shield materials.',
-      stage: 'surface', stageTitle: 'Bremsstrahlung from the shield',
       limits: 'Monte Carlo of electrons with an allowed beta spectrum (no Coulomb correction) on a slab, with the engine\'s physics (electron cut-off 30 keV, approximate coherent-scattering angles). The forward bremsstrahlung energy is a fraction of the beta energy; its dose at a distance also depends on the photon energies and is not computed here.',
       about: [P('An electron of 2 MeV has a range of about 1 g/cm² in low-Z material, so a few millimetres of plastic or aluminium stops all the betas of P-32 or Y-90. A beta loses a share of its energy to bremsstrahlung that grows with the atomic number of the stopping material and with the electron energy: the yield is roughly proportional to Z E. A lead shield for a beta emitter therefore makes more penetrating radiation than it removes. Good practice is a low-Z layer to stop the betas, then a high-Z layer outside it for the bremsstrahlung.'),
         P('Compare the four materials at the same thickness: transmitted electron energy (the shield is too thin if this is not near zero), forward bremsstrahlung energy, and the bremsstrahlung per unit of Z. The CSDA range of the maximum energy is a conservative stopping thickness.')].concat(ABOUT_COMMON()),
@@ -1694,35 +1858,35 @@
     const st = pg.st, wb = pg.wb, MATS_B = ['pmma', 'aluminium', 'iron', 'lead'];
     wb.rail.appendChild(BL.ui.group('Emitter and shield', [sel(pg, 'be-em', 'Beta emitter', Object.keys(BETA).map(k => [k, BETA[k].name + ', Emax ' + BETA[k].emax + ' MeV']), 'em'), sl(pg, 'be-t', 'Shield thickness', 0.02, 2, 't', 'cm', { opts: { log: true } }),
       sl(pg, 'be-n', 'Histories per material', 2000, 50000, 'n', '', { opts: { log: true, step: 500, decimals: 0 } })]));
-    wb.toolbar.appendChild(BL.ui.button({ id: 'hpf-be-run', label: 'Run Monte Carlo', icon: 'play', kind: 'primary', onClick: () => run() }));
-    const prog = h('span', { class: 'small', id: 'hpf-be-prog', role: 'status', text: '' }); wb.toolbar.appendChild(prog);
-    const ch = pg.k.chart(SURFACE_CHART); wb.stage.appendChild(ch.el);
-    const tiles = { R: tile('be-r', 'CSDA range of the maximum energy', 'cm in PMMA'), m: tile('be-m', 'Mean beta energy', 'MeV'), pb: tile('be-pb', 'Forward bremsstrahlung, lead', '% of beta energy'), al: tile('be-al', 'Forward bremsstrahlung, PMMA', '% of beta energy') };
-    for (const t of Object.values(tiles)) wb.tiles.appendChild(t);
+    const runBtn = BL.ui.button({ id: 'hpf-be-run', label: 'Run Monte Carlo', icon: 'play', kind: 'primary', onClick: () => run() });
+    wb.toolbar.appendChild(runBtn);
+    const prog = runNote(pg, 'hpf-be-prog');
+    const ch = pg.k.plot(); picture(pg, 'brems', 'Bremsstrahlung from the shield', ch.el);
+    const tiles = { R: tile('be-r', 'CSDA range at Emax', 'cm in PMMA'), m: tile('be-m', 'Mean beta energy', 'MeV'), pb: tile('be-pb', 'Forward bremsstrahlung, lead', '% of beta energy'), al: tile('be-al', 'Forward bremsstrahlung, PMMA', '%') };
+    wb.strip.set([tiles.pb, tiles.al, tiles.R, tiles.m], { lead: 0 });
     const tbl = table('be-table', [{ key: 'm', label: 'Shield' }, { key: 'Z', label: 'Z (mean)', num: true }, { key: 'eT', label: 'Electrons transmitted (% of beta energy)', num: true }, { key: 'brF', label: 'Bremsstrahlung forward (%)', num: true }, { key: 'brA', label: 'Bremsstrahlung, all directions (%)', num: true }, { key: 'zr', label: 'Forward per Z (% per unit Z)', num: true }], []);
     wb.panels.appendChild(BL.ui.panel('Shield comparison', tbl, { id: 'hpf-p-beres', span: 'all' }));
-    const jr = jobRunner(pg);
-    let res = [], key = '';
+    const jr = jobRunner(pg, () => runBtn, prog), mem = pg.mem;                  // mem: { res, key } of the last finished run
     const keyOf = () => [st.em, st.t, st.n].join('|');
     const zMean = k => { const m = mat(k); let z = 0, ws = 0; for (const e of m.elements) { z += e.w * e.Z; ws += e.w; } return z / ws; };
     function run() {
-      const out = []; key = keyOf(); res = [];
-      const tasks = MATS_B.map((k, i) => ({ job: betaStart({ mat: k, t: st.t, emax: BETA[st.em].emax, n: st.n, seed: 777 + i }), done: r => { out.push(r); } }));
-      const b = document.getElementById('hpf-be-run'); if (b) b.disabled = true;
-      jr.run(tasks, f => { prog.textContent = 'Running: ' + Math.round(f * 100) + '%'; }, () => { res = out.sort((a, b2) => MATS_B.indexOf(a.mat) - MATS_B.indexOf(b2.mat)); prog.textContent = 'Done.'; const b3 = document.getElementById('hpf-be-run'); if (b3) b3.disabled = false; pg.upd(); });
+      if (jr.busy()) return;
+      const out = [], key = keyOf();
+      jr.run(MATS_B.map((k, i) => ({ job: betaStart({ mat: k, t: st.t, emax: BETA[st.em].emax, n: st.n, seed: 777 + i }), done: r => { out.push(r); } })),
+        () => { mem.res = out.sort((a, b) => MATS_B.indexOf(a.mat) - MATS_B.indexOf(b.mat)); mem.key = key; pg.upd(); return key === keyOf() ? '' : 'The Monte Carlo is done, but the set-up has changed since it began: run again.'; });
     }
     pg.upd = () => {
-      const em = BETA[st.em].emax, ok = key === keyOf() ? res : [];
+      const em = BETA[st.em].emax, fresh = !!mem.res && mem.key === keyOf(), ok = fresh ? mem.res : [];
       tiles.R.update({ value: csdaGcm2('pmma', em) / mat('pmma').rho, sub: sig(csdaGcm2('pmma', em), 3) + ' g/cm²' });
       tiles.m.update({ value: betaMean(em), sub: 'Emax ' + em + ' MeV' });
       const L = ok.find(r => r.mat === 'lead'), A = ok.find(r => r.mat === 'pmma');
-      tiles.pb.update({ value: L ? L.brFwd * 100 : null, sub: L ? '± ' + sig(L.brFwdErr * 100, 2) : 'run the Monte Carlo' }); tiles.al.update({ value: A ? A.brFwd * 100 : null, sub: A ? '± ' + sig(A.brFwdErr * 100, 2) : '' });
-      const xs = MATS_B.map((k, i) => [i + 1, 0]);
+      tiles.pb.update({ value: L ? L.brFwd * 100 : null, sub: L ? '± ' + sig(L.brFwdErr * 100, 2) : 'run the Monte Carlo' }); tiles.al.update({ value: A ? A.brFwd * 100 : null, sub: A ? '± ' + sig(A.brFwdErr * 100, 2) : 'run the Monte Carlo' });
       ch.set(chartSpec({ label: 'Shield: 1 PMMA, 2 aluminium, 3 iron, 4 lead', min: 0.5, max: 4.5 }, { label: 'Forward bremsstrahlung', unit: '% of beta energy', min: 0 },
-        [{ name: 'Bremsstrahlung energy forward', color: '--s1', type: 'bars', pts: ok.map(r => [MATS_B.indexOf(r.mat) + 1, r.brFwd * 100]) }, { name: 'Electron energy transmitted', color: '--s2', type: 'bars', pts: ok.map(r => [MATS_B.indexOf(r.mat) + 1 + 0.25, r.eT * 100]) }],
+        [{ name: 'Bremsstrahlung energy forward', color: '--s1', type: 'bars', pts: ok.map(r => [MATS_B.indexOf(r.mat) + 1, r.brFwd * 100]) }, { name: 'Electron energy transmitted', color: '--s4', type: 'bars', pts: ok.map(r => [MATS_B.indexOf(r.mat) + 1 + 0.25, r.eT * 100]) }],
         { label: 'Forward bremsstrahlung and transmitted electron energy by shield', legendAlways: true, empty: 'Run the Monte Carlo to compare the shields.' }));
       tbl.setRows(ok.map(r => ({ m: MATKEYS[r.mat] || r.mat === 'pmma' && 'PMMA' || r.mat, Z: zMean(r.mat), eT: r.eT * 100, brF: r.brFwd * 100, brA: r.brAll * 100, zr: r.brFwd * 100 / zMean(r.mat) })));
       pg.results = ok;
+      if (!jr.busy()) prog.set(fresh ? 'Done: ' + ok.length + ' shields compared.' : mem.res ? 'The emitter, thickness or histories have changed: run again.' : 'Press "Run Monte Carlo" to compare the shields.');
     };
     pg.upd(); pg.runNow = run;
     return pg;
@@ -1732,7 +1896,6 @@
     const pg = shell(ctx, {
       title: 'Time, distance and shielding for a task',
       purpose: 'Work out the dose to do a job near a source and see which of time, distance or shielding gives most for least.',
-      stage: 'surface', stageTitle: 'Dose by strategy',
       limits: 'Air kerma from a point source, narrow-beam shielding, and a Monte Carlo buildup only if you run it. Scatter from the room is ignored. Air kerma is not effective dose; set the conversion factor to the one your quantity needs. The constraint is yours: no limit is built in.',
       about: [P('Dose = rate × time. For a point source the rate falls as 1/d², so doubling the distance cuts it to a quarter: often the cheapest control. Halving the time halves the dose. A shield cuts the rate by exp(−μx) times a buildup factor B ≥ 1. Reporting the narrow-beam figure alone understates the rate behind a shield; run the Monte Carlo at your thickness to see B.'),
         P('ALARA means looking for the combination that meets the constraint with the least cost and the least added hazard: shielding a task with a thick lead shield may cost more dose in handling than it saves. The requirements below solve each control separately, holding the others at your settings.')].concat(ABOUT_COMMON()),
@@ -1742,28 +1905,33 @@
     wb.rail.appendChild(BL.ui.group('Source', [sel(pg, 'tk-nuc', 'Nuclide', nucItems(GAMMA_IDS), 'nuc'), sl(pg, 'tk-a', 'Activity', 1, 1e7, 'A', 'MBq', { opts: { log: true } })]));
     wb.rail.appendChild(BL.ui.group('The task', [sl(pg, 'tk-d', 'Working distance', 0.05, 20, 'd', 'm', { opts: { log: true } }), sl(pg, 'tk-min', 'Time at the position', 1, 600, 'min', 'min', { opts: { log: true } }),
       sl(pg, 'tk-cons', 'Dose constraint for the task', 1, 10000, 'cons', 'µGy', { opts: { log: true, help: 'Your own constraint, in air kerma. No limit is built in.' } })]));
+    const bBtn = BL.ui.button({ id: 'hpf-tk-b', label: 'Find the buildup by Monte Carlo', icon: 'play', onClick: () => findB() });
     wb.rail.appendChild(BL.ui.group('Shield', [sel(pg, 'tk-mat', 'Material', Object.keys(MATKEYS).map(k => [k, MATKEYS[k]]), 'mat', { after: () => { st.B = 1; st.bFor = ''; } }), sl(pg, 'tk-t', 'Thickness', 0, 60, 't', 'cm', { opts: { step: 0.1, decimals: 1 }, after: () => { st.B = 1; st.bFor = ''; } }),
-      BL.ui.button({ id: 'hpf-tk-b', label: 'Find the buildup by Monte Carlo', icon: 'play', onClick: () => findB() })]));
+      bBtn]));
     wb.rail.appendChild(BL.ui.group('Dose measure', [sl(pg, 'tk-cf', 'Dose per unit air kerma', 0.5, 2, 'cf', 'Sv/Gy', { opts: { step: 0.05, decimals: 2 } })], { collapsible: true, open: false }));
-    const ch = pg.k.chart(SURFACE_CHART); wb.stage.appendChild(ch.el);
-    const tiles = { r0: tile('tk-r0', 'Rate at the position, unshielded', 'µGy/h'), r1: tile('tk-r1', 'Rate with the shield', 'µGy/h'), dose: tile('tk-dose', 'Dose for the task', 'µGy'), v: tile('tk-v', 'Against your constraint', '') };
-    for (const t of Object.values(tiles)) wb.tiles.appendChild(t);
+    const ch = pg.k.plot(); picture(pg, 'strategy', 'Dose by strategy', ch.el);
+    const tiles = { r0: tile('tk-r0', 'Rate without a shield', 'µGy/h'), r1: tile('tk-r1', 'Rate with the shield', 'µGy/h', { help: 'With your shield. T is its narrow-beam transmission and B its buildup factor.' }), dose: tile('tk-dose', 'Dose for the task', 'µGy'), v: tile('tk-v', 'Against your constraint', '') };
+    wb.strip.set([tiles.dose, tiles.v, tiles.r0, tiles.r1], { lead: 0 });
     const tbl = table('tk-table', [{ key: 'name', label: 'Strategy' }, { key: 'rate', label: 'Rate (µGy/h)', num: true }, { key: 'dose', label: 'Dose (µGy)', num: true }, { key: 'rel', label: 'Share of baseline', num: true }], []);
     const req = h('div', { class: 'stack', id: 'hpf-tk-req' });
     wb.panels.appendChild(BL.ui.panel('Strategies', tbl, { id: 'hpf-p-tk' })); wb.panels.appendChild(BL.ui.panel('What would be needed to meet the constraint', req, { id: 'hpf-p-tkreq' }));
-    const prog = h('span', { class: 'small', id: 'hpf-tk-prog', role: 'status', text: '' }); wb.toolbar.appendChild(prog);
-    const jr = jobRunner(pg);
+    const prog = runNote(pg, 'hpf-tk-prog'), jr = jobRunner(pg, () => bBtn, prog), mem = pg.mem;       // mem.said: the last buildup in words
+    const caseNow = () => [st.nuc, st.mat, st.t].join('|'), CHANGED = 'The source or the shield has changed: find the buildup again.';
     function findB() {
+      if (jr.busy()) return;
       if (!(st.t > 0)) { BL.toast('Set a shield thickness first.'); return; }
-      const lines = NUC[st.nuc].lines, seed = 12345; let open = null, rr = null;
-      const n = clamp(Math.round(3000 / Math.max(narrowT(st.nuc, st.mat, st.t), 1e-4)), 15000, 120000);
-      jr.run([{ job: slabStart({ mat: st.mat, t: 1, open: true, lines: lines, n: n, seed: seed, h: 0.1 }), done: r => { open = r; } }, { job: slabStart({ mat: st.mat, t: st.t, lines: lines, n: n, seed: seed + 1 }), done: r => { rr = r; } }],
-        f => { prog.textContent = 'Running: ' + Math.round(f * 100) + '%'; }, () => {
-          const o = slabNumbers(st.nuc, st.mat, st.t, lines, rr, open, n); st.B = Math.max(1, isFinite(o.B) ? o.B : 1); st.bFor = [st.nuc, st.mat, st.t].join('|');
-          prog.textContent = 'Buildup ' + sig(o.B, 3) + ' ± ' + sig(o.Berr, 2) + ' (' + n + ' histories)' + (o.Berr > 0.25 * o.B ? '. Poor statistics at this thickness: treat the buildup as rough.' : ''); pg.upd(); });
+      const nuc = st.nuc, mt = st.mat, t = st.t, lines = NUC[nuc].lines, seed = 12345; let open = null, rr = null;      // the case as it was when the run began
+      const n = clamp(Math.round(3000 / Math.max(narrowT(nuc, mt, t), 1e-4)), 15000, 120000);
+      jr.run([{ job: slabStart({ mat: mt, t: 1, open: true, lines: lines, n: n, seed: seed, h: 0.1 }), done: r => { open = r; } }, { job: slabStart({ mat: mt, t: t, lines: lines, n: n, seed: seed + 1 }), done: r => { rr = r; } }],
+        () => {
+          const o = slabNumbers(nuc, mt, t, lines, rr, open, n);
+          st.B = Math.max(1, isFinite(o.B) ? o.B : 1); st.bFor = [nuc, mt, t].join('|');
+          mem.said = 'Buildup ' + sig(o.B, 3) + ' ± ' + sig(o.Berr, 2) + ' (' + n + ' histories)' + (o.Berr > 0.25 * o.B ? '. Poor statistics at this thickness: treat the buildup as rough.' : '.');
+          pg.upd();
+          return st.bFor === caseNow() ? mem.said + ' Dose for the task ' + sig(pg.result.rows[3].dose, 3) + ' µGy, ' + (pg.result.rows[3].dose <= st.cons ? 'within' : 'over') + ' your constraint.' : CHANGED; });
     }
     pg.upd = () => {
-      const hrs = st.min / 60, B = st.bFor === [st.nuc, st.mat, st.t].join('|') ? st.B : 1, cf = st.cf;
+      const hrs = st.min / 60, B = st.bFor === caseNow() ? st.B : 1, cf = st.cf;
       const base = taskDose({ nuc: st.nuc, A: st.A, d: st.d, hours: hrs }), sh = taskDose({ nuc: st.nuc, A: st.A, d: st.d, hours: hrs, key: st.mat, t: st.t, B: B });
       const rows = [
         { name: 'Baseline: no shield', rate: base.rate, dose: base.rate * hrs },
@@ -1774,10 +1942,10 @@
       for (const r of rows) { r.dose *= cf; r.rel = r.dose / (base.rate * hrs * cf); }
       tbl.setRows(rows.map(r => ({ name: r.name, rate: r.rate, dose: r.dose, rel: r.rel })));
       ch.set(chartSpec({ label: 'Strategy: 1 baseline, 2 half time, 3 twice the distance, 4 your shield, 5 all three', min: 0.5, max: 5.5 }, { label: 'Dose for the task', unit: 'µGy', min: 0 },
-        [{ name: 'Dose', color: '--s1', type: 'bars', pts: rows.map((r, i) => [i + 1, r.dose]) }, { name: 'Your constraint', color: '--s2', dash: [5, 4], pts: [[0.5, st.cons], [5.5, st.cons]] }], { label: 'Dose for the task by strategy', legendAlways: true }));
+        [{ name: 'Dose', color: '--s1', type: 'bars', pts: rows.map((r, i) => [i + 1, r.dose]) }, { name: 'Your constraint', color: '--s4', dash: [5, 4], pts: [[0.5, st.cons], [5.5, st.cons]] }], { label: 'Dose for the task by strategy', legendAlways: true }));
       const dose = rows[0].dose, d4 = rows[3].dose;
-      tiles.r0.update({ value: base.rate, sub: 'Γ = ' + sig(gammaK(st.nuc), 3) + ' µGy m² per MBq h' });
-      tiles.r1.update({ value: sh.rate, sub: st.t > 0 ? 'transmission ' + sig(sh.T, 3) + (B > 1 ? ', buildup ' + sig(B, 3) : ' (narrow beam)') : 'no shield' });
+      tiles.r0.update({ value: base.rate, sub: 'Γ = ' + sig(gammaK(st.nuc), 3) + ' µGy m²/(MBq h)' });
+      tiles.r1.update({ value: sh.rate, sub: st.t > 0 ? 'T = ' + sig(sh.T, 3) + (B > 1 ? ', B = ' + sig(B, 3) : ' (narrow beam)') : 'no shield' });
       tiles.dose.update({ value: d4, sub: 'baseline ' + sig(dose, 3) + ' µGy' });
       tiles.v.update({ value: d4 <= st.cons ? 'Within' : 'Over', sub: sig(d4 / st.cons * 100, 3) + '% of the constraint', state: d4 <= st.cons ? 'good' : 'bad', stateLabel: d4 <= st.cons ? 'Within' : 'Over' });
       // requirements
@@ -1789,6 +1957,7 @@
       req.appendChild(PH('<b>Distance</b> with the same time and shield: at least ' + sig(dreq, 3) + ' m (you plan ' + st.d + ' m).'));
       req.appendChild(PH('<b>Shield</b> of ' + MATKEYS[st.mat].toLowerCase() + ' at this distance and time: ' + (treq === 0 ? 'none needed' : sig(treq, 3) + ' cm using ' + (B > 1 ? 'your Monte Carlo buildup' : 'the narrow-beam estimate, which is too thin: run the buildup and look again')) + '.'));
       pg.result = { rows: rows, tmax: tmax, dreq: dreq, treq: treq, B: B };
+      if (!jr.busy()) prog.set(st.bFor === caseNow() ? mem.said || '' : !(st.t > 0) ? 'No shield set.' : st.bFor ? CHANGED : 'Your shield is a narrow-beam figure until its buildup is found.');
       if (d4 <= st.cons && (st.t === 0 || B > 1)) W3.done('hpfield-task', { stars: 1 + (st.d <= 5 && st.min >= 10 ? 1 : 0) + (st.d <= 5 && st.min >= 10 && st.t <= 3 ? 1 : 0), value: d4, unit: 'µGy' });
     };
     pg.upd(); pg.findB = findB;
@@ -1802,7 +1971,6 @@
     const pg = shell(ctx, {
       title: 'Air sampling and derived air concentration',
       purpose: 'Draw air through a filter, count the filter later, and work back to the concentration in the air, with the decay and ingrowth that happen on the way.',
-      stage: 'surface', stageTitle: 'Activity on the filter',
       limits: 'A constant air concentration, a filter that collects a fixed share of the activity, and a counter of fixed efficiency. For radon progeny, Po-214 is taken as in step with Bi-214. The derived air concentration uses an annual limit on intake that you enter; none is built in.',
       about: [P('The volume sampled is the flow times the time. The activity on the filter obeys dA/dt = C Q ε_f − λ A, so it rises towards C Q ε_f / λ with the half-life as the time scale and is already decaying while it collects. After the pump stops it decays by exp(−λ t_delay). The counts in a counting window t_c follow from the decays in the window times the counting efficiency; the air concentration is recovered by the inverse, with all three decay factors.'),
         P('Radon progeny (Po-218, Pb-214, Bi-214) have half-lives of minutes: the filter activity is a chain where each member feeds the next, so the alpha count depends strongly on the delay. The potential alpha energy per atom of each member is the energy of all alphas emitted in its decay down to Pb-210; the equilibrium-equivalent concentration weights the three by that energy times their mean life. A derived air concentration is the annual limit on intake divided by the air a reference worker breathes in a working year (2 400 m³ is the figure used in the usual definition: 2 000 h at 1.2 m³ per h; check the one in your regulations). Use the ALI from your own legislation: the default here is an exercise value.')].concat(ABOUT_COMMON()),
@@ -1815,24 +1983,21 @@
     wb.rail.appendChild(BL.ui.group('Contaminant', [dyn]));
     wb.rail.appendChild(BL.ui.group('Counting', [sl(pg, 'air-td', 'Delay before counting', 0, 1440, 'td', 'min', { opts: { step: 1 } }), sl(pg, 'air-tc', 'Counting time', 1, 1440, 'tc', 'min', { opts: { log: true } }), sl(pg, 'air-ec', 'Counting efficiency', 0.01, 1, 'ec', 'counts per decay', { opts: { log: true, decimals: 3 } })]));
     wb.rail.appendChild(BL.ui.group('Derived air concentration', [sl(pg, 'air-ali', 'ALI (exercise value)', 1e3, 1e9, 'ali', 'Bq', { opts: { log: true, help: 'The annual limit on intake of your nuclide and form, from your legislation or ICRP. The default is an exercise value, not a limit.' } }), sl(pg, 'air-occ', 'Time in this air', 0.5, 2000, 'occ', 'h', { opts: { log: true } })], { collapsible: true, open: false }));
-    const ch = pg.k.chart(SURFACE_CHART); wb.stage.appendChild(ch.el);
-    const tilesBox = h('div', { class: 'ui-tiles wb-tiles-inner', id: 'hpf-air-tiles' });
-    wb.tiles.appendChild(tilesBox);
-    const ctls = {};
+    const ch = pg.k.plot(); picture(pg, 'filter', 'Activity on the filter', ch.el); wb.trace({ chart: ch.chart });
     function build() {
-      BL.clear(dyn); BL.clear(tilesBox);
+      BL.clear(dyn);
       if (st.kind === 'single') {
         dyn.appendChild(sel(pg, 'air-nuc', 'Radionuclide', Object.keys(AIRN).map(k => [k, AIRN[k].name || AIRN[k].short]), 'nuc'));
         dyn.appendChild(sl(pg, 'air-c', 'Air concentration', 0.01, 1e5, 'C', 'Bq/m³', { opts: { log: true } }));
-        T = { vol: tile('air-vol', 'Air sampled', 'm³'), a: tile('air-a', 'Activity on the filter at the end', 'Bq'), n: tile('air-n', 'Counts in the window', 'counts'), inv: tile('air-inv', 'Concentration worked back from the counts', 'Bq/m³'), dac: tile('air-dac', 'Fraction of the DAC', ''), dach: tile('air-dach', 'DAC-hours', 'DAC h') };
+        T = { vol: tile('air-vol', 'Air sampled', 'm³'), a: tile('air-a', 'Activity on the filter at the end', 'Bq'), n: tile('air-n', 'Counts in the window', 'counts'), inv: tile('air-inv', 'Concentration worked back from the counts', 'Bq/m³'), dac: tile('air-dac', 'Fraction of the DAC', '', { help: 'DAC = ALI / 2400 m³.' }), dach: tile('air-dach', 'DAC-hours', 'DAC h') };
       } else {
         dyn.appendChild(sl(pg, 'air-rn', 'Radon concentration', 10, 1e5, 'CRn', 'Bq/m³', { opts: { log: true } }));
         dyn.appendChild(sl(pg, 'air-ra', 'Po-218 share of the radon concentration', 0.05, 1, 'ra', '', { opts: { step: 0.01, decimals: 2 } }));
         dyn.appendChild(sl(pg, 'air-rb', 'Pb-214 share', 0.05, 1, 'rb', '', { opts: { step: 0.01, decimals: 2 } }));
         dyn.appendChild(sl(pg, 'air-rc', 'Bi-214 share', 0.05, 1, 'rc', '', { opts: { step: 0.01, decimals: 2 } }));
-        T = { vol: tile('air-vol', 'Air sampled', 'm³'), n: tile('air-n', 'Alpha counts in the window', 'counts'), eec: tile('air-eec', 'Equilibrium-equivalent concentration', 'Bq/m³'), f: tile('air-f', 'Equilibrium factor F', ''), wl: tile('air-wl', 'Working level', 'WL'), paec: tile('air-paec', 'Potential alpha energy concentration', 'µJ/m³') };
+        T = { vol: tile('air-vol', 'Air sampled', 'm³'), n: tile('air-n', 'Alpha counts in the window', 'counts'), eec: tile('air-eec', 'Equilibrium-equivalent concentration', 'Bq/m³'), f: tile('air-f', 'Equilibrium factor F', ''), wl: tile('air-wl', 'Working level', 'WL', { help: '1 WL is 1.3e5 MeV of alpha energy per litre of air.' }), paec: tile('air-paec', 'Potential alpha energy', 'µJ/m³') };
       }
-      for (const t of Object.values(T)) tilesBox.appendChild(t);
+      wb.strip.set(st.kind === 'single' ? [T.inv, T.dac, T.dach, T.n, T.a, T.vol] : [T.eec, T.f, T.wl, T.paec, T.n, T.vol], { lead: 0 });
       pg.upd();
     }
     let T = {};
@@ -1845,18 +2010,18 @@
         const tEnd = ts + td + tc, ser = [], tt = linSpace(0, tEnd, 120), l = lam(nuc.T);
         for (const t of tt) { const tc2 = Math.min(t, ts); let A = st.C * Q * st.ef / l * (1 - Math.exp(-l * tc2)); if (t > ts) A *= Math.exp(-l * (t - ts)); ser.push([t / 60, A]); }
         ch.set(chartSpec({ label: 'Time since the pump started', unit: 'min', min: 0, max: tEnd / 60 }, { label: 'Activity on the filter', unit: 'Bq', min: 0 },
-          [{ name: nuc.short + ' on the filter', color: '--s1', pts: ser }, { name: 'Saturation (collected = decayed)', color: '--s2', dash: [5, 4], pts: [[0, r.sat], [tEnd / 60, r.sat]] }], { marks: [{ x: st.ts, label: 'Pump off' }, { x: st.ts + st.td, label: 'Count starts' }], label: 'Activity on the filter against time', legendAlways: true }));
-        T.a.update({ value: r.Aend }); T.n.update({ value: r.counts, sub: 'decays in the window ' + sig(r.decays, 3) });
+          [{ name: nuc.short + ' on the filter', color: '--s1', pts: ser }, { name: 'Saturation (collected = decayed)', color: '--s4', dash: [5, 4], pts: [[0, r.sat], [tEnd / 60, r.sat]] }], { marks: [{ x: st.ts, label: 'Pump off' }, { x: st.ts + st.td, label: 'Count starts' }], label: 'Activity on the filter against time', legendAlways: true }));
+        T.a.update({ value: r.Aend }); T.n.update({ value: r.counts, sub: 'from ' + sig(r.decays, 3) + ' decays' });
         const back = r.invert(r.counts); T.inv.update({ value: back, sub: 'true ' + st.C + ' Bq/m³ (check the decay corrections)' });
-        const dac = st.ali / 2400, frac = st.C / dac; T.dac.update({ value: frac, sub: 'DAC = ALI / 2400 m³ = ' + sig(dac, 3) + ' Bq/m³' }); T.dach.update({ value: frac * st.occ, sub: '2000 DAC h is one ALI by definition' });
+        const dac = st.ali / 2400, frac = st.C / dac; T.dac.update({ value: frac, sub: 'DAC = ' + sig(dac, 3) + ' Bq/m³' }); T.dach.update({ value: frac * st.occ, sub: '2000 DAC h = one ALI' });
         pg.result = { r: r, back: back, dac: dac };
       } else {
         const o = { CA: st.CRn * st.ra, CB: st.CRn * st.rb, CC: st.CRn * st.rc, Q: Q, ef: st.ef, ts: ts, td: td, tc: tc, ec: st.ec, dt: 1 }, r = airRadon(o), q = radonQuant(o.CA, o.CB, o.CC, st.CRn);
         ch.set(chartSpec({ label: 'Time since the pump started', unit: 'min', min: 0, max: (ts + td + tc) / 60 }, { label: 'Activity on the filter', unit: 'Bq', min: 0 },
-          [{ name: 'Po-218', color: '--s1', pts: r.series.map(p => [p[0], p[1]]) }, { name: 'Pb-214', color: '--s2', pts: r.series.map(p => [p[0], p[2]]) }, { name: 'Bi-214 (Po-214 in step)', color: '--s3', pts: r.series.map(p => [p[0], p[3]]) }, { name: 'Alpha emission (Po-218 + Po-214)', color: '--s4', dash: [5, 4], pts: r.series.map(p => [p[0], p[4]]) }],
+          [{ name: 'Po-218', color: '--s1', pts: r.series.map(p => [p[0], p[1]]) }, { name: 'Pb-214', color: '--s3', pts: r.series.map(p => [p[0], p[2]]) }, { name: 'Bi-214 (Po-214 in step)', color: '--s4', pts: r.series.map(p => [p[0], p[3]]) }, { name: 'Alpha emission (Po-218 + Po-214)', color: '--s2', dash: [5, 4], pts: r.series.map(p => [p[0], p[4]]) }],
           { marks: [{ x: st.ts, label: 'Pump off' }, { x: st.ts + st.td, label: 'Count starts' }], label: 'Radon progeny on the filter against time', legendAlways: true }));
         T.n.update({ value: r.alphaCounts }); T.eec.update({ value: q.eec, sub: 'weights ' + q.k.map(v => sig(v, 3)).join(', ') });
-        T.f.update({ value: q.F, sub: 'EEC / radon concentration' }); T.wl.update({ value: q.wl, sub: '1 WL = 1.3e5 MeV of alpha energy per litre' }); T.paec.update({ value: q.paec * 1e6 });
+        T.f.update({ value: q.F, sub: 'EEC / radon concentration' }); T.wl.update({ value: q.wl, sub: '1 WL = 1.3e5 MeV/L' }); T.paec.update({ value: q.paec * 1e6 });
         pg.result = { r: r, q: q };
       }
     };
@@ -1872,34 +2037,53 @@
   let VIEW = null;
   BL.views.hpfield = {
     enter(root, arg) {
-      const wrap = h('div', { class: 'wrap hpf', id: 'hpf' });
-      root.appendChild(wrap);
-      const saved = BL.store.get('hpfield', {}) || {};
-      const pre = arg && PRE[arg] ? PRE[arg] : null;
-      const V = VIEW = { wrap: wrap, tab: pre ? pre.tab : (BUILD[saved.tab] ? saved.tab : 'survey'), mode: null, set: pre ? pre.set : {}, arg: arg || '', page: null, host: h('div', { id: 'hpf-host' }) };
-      V.mode = pre ? pre.mode : (BUILD[V.tab][saved.mode] ? saved.mode : DEFAULT_MODE[V.tab]);
-      const tabs = BL.ui.tabs({ id: 'hpf-tabs', label: 'Survey and field lab', items: TABS, value: V.tab, onChange: v => { V.set = {}; V.arg = ''; mount(v, DEFAULT_MODE[v]); } });
-      tabs.panel.appendChild(V.host); wrap.appendChild(tabs.panel);   // the tabs themselves move into each page, under its head
-      V.tabs = tabs; W3.add(MISSIONS);
-      function mount(tab, mode) {
+      const wrap = h('div', { class: 'hpf', id: 'hpf' }); root.appendChild(wrap);
+      const saved = BL.store.get('hpfield', {}) || {}, asked = arg && PRE[arg] ? arg : null, at = asked || (entryNo() && LAST.get(entryNo())) || null, pre = at ? PRE[at] : null;
+      const V = VIEW = { wrap: wrap, tab: null, mode: null, arg: arg || '', page: null };
+      W3.add(MISSIONS);
+      // id: the set-up shown in the switcher; arg: the one in the address ('' for the plain address, which opens the page last used)
+      // inside: chosen in the head, not opened by its address
+      function mount(tab, mode, id, a, inside) {
         if (V.page) { try { V.page.k.destroy(); } catch (e) { /* gone */ } V.page = null; }
-        BL.clear(V.host);
-        V.tab = tab; V.mode = mode;
+        BL.clear(wrap);
+        V.tab = tab; V.mode = mode; V.arg = a;
         BL.store.set('hpfield', { tab: tab, mode: mode });
-        const ctx = { tab: tab, mode: mode, arg: V.arg, set: V.set, setMode: m => { V.set = {}; V.arg = ''; mount(tab, m); } };
-        const pg = BUILD[tab][mode](ctx);
-        V.page = pg; BL.calmL2.setup(pg.wb, { fold: { open: ['Field'] }, announce: true }); V.host.appendChild(pg.wb.root);
-        if (V.tabs && V.tabs.value !== tab) V.tabs.value = tab;
-        const body = pg.wb.root.querySelector('.wb-body');   // page head first, then the page tabs, then the one-line start
-        pg.wb.root.insertBefore(V.tabs, body); BL.calmL2.hintIn(pg.wb.root, 'hpf-try', TRY[tab + '-' + mode]);
+        const e = entryNo(); if (e) { lastSet(e, id); lastSet(e + '|' + tab + '-' + mode, id); }
+        const pg = V.page = BUILD[tab][mode]({ tab: tab, mode: mode, id: id, inside: !!inside, set: PRE[id].set, go: go });
+        BL.calmL2.setup(pg.wb, { fold: { open: ['Field'] } });
+        // A changed control has its read-outs said once they settle. Not while a run goes on (it says its own end), and not on the
+        // walk-around, which says each step and each reading itself.
+        if (mode !== 'walk') BL.calmL2.watchResults({ tiles: pg.wb.tiles, words: (t, o) => { if (pg.wb.stageEl.getAttribute('aria-busy') !== 'true') pg.wb.words(t, Date.now() < pg.hush ? null : o); } });
+        wrap.appendChild(pg.wb.root);
+        BL.calmL2.hint(pg.wb, 'hpf-try', TRY[tab + '-' + mode]);
       }
-      V.mount = mount;
-      mount(V.tab, V.mode);
+      // a page or a part chosen in the head: the address follows in place (no new history entry), and the focus stays on the choice
+      function go(tab, mode) {
+        const f = document.activeElement, at = f && /^hpf-(tabs|mode)-/.test(f.id || '') ? f.id : '', id = LAST.get(entryNo() + '|' + tab + '-' + mode) || HOME[tab + '-' + mode];
+        BL.link('hpfield-' + id);
+        mount(tab, mode, id, id, true);
+        const b = at && document.getElementById(at); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { /* the focus is a convenience */ } }
+      }
+      V.mount = (tab, mode) => go(tab, mode);
+      const tab = pre ? pre.tab : (BUILD[saved.tab] ? saved.tab : 'survey'), mode = pre ? pre.mode : (BUILD[tab][saved.mode] ? saved.mode : DEFAULT_MODE[tab]);
+      mount(tab, mode, at || HOME[tab + '-' + mode], asked || '');
+      if (arg && !asked) BL.unknownArg('hpfield', arg);
     },
     leave() { if (VIEW && VIEW.page) { try { VIEW.page.k.destroy(); } catch (e) { /* gone */ } } VIEW = null; }
   };
-  BL.addSection('protect', 'hpfield', 'Survey and field lab', 10, ['hp', 'dimp', 'romp']);
-  BL.addStyle('hpfield', '.hpf-databar{flex-wrap:wrap;gap:var(--sp-2)}.hpf .hpf-chart{width:100%}.hpf .bar{height:8px;background:var(--well);border-radius:4px;min-width:60px}.hpf .bar>i{display:block;height:100%;background:var(--accent);border-radius:4px}#hpf-tabs{margin-bottom:var(--sp-4)}.hpf .wb-tiles-inner{display:contents}');
+  BL.addSection('protect', 'hpfield', SECTION, 10, ['hp', 'dimp', 'romp']);
+  BL.addStyle('hpfield', '.hpf-databar{flex-wrap:wrap;gap:var(--sp-2)}.hpf-chart{width:100%}.hpf-sym{text-transform:none;letter-spacing:0}'
+    + '.hpf-topics{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-5);min-width:0;margin-top:var(--sp-2)}.hpf-topics>.wb-topics{flex:0 1 auto;min-width:0;max-width:100%;margin-top:0}.hpf-topics>.tabs.sub{flex-wrap:wrap;max-width:100%;margin:0}'
+    // the first view: a low head row and a low strip give the picture its half of the window; four read-outs a row
+    + '#hpf-wb .wb-tiles .ui-tile-label{min-height:0}'
+    + '#hpf-wb .wb-tiles .ui-tile-label .ui-helpwrap{margin-block:-6px}#hpf-wb .wb-tiles .ui-tile-label{flex-wrap:nowrap}'
+    + '#hpf-wb .wb-toolbar-label{max-width:60%}'
+    + '#hpf-wb .wb-tiles .ui-tile-value{align-items:center}#hpf-wb .wb-tiles .ui-tile-state .chip{min-height:18px}'
+    + '@media (min-width:1024px){.hpf-topics{margin-top:0;margin-bottom:calc(-1*var(--sp-2))}#hpf-wb .wb-tiles>.ui-tile{min-height:0;flex-basis:190px;padding-block:var(--sp-1) var(--sp-2)}#hpf-wb .wb-tiles>.ui-tile.lead{flex-basis:312px}}'
+    // one picture on view is named by the stage's title, or by the pane switch: its own title is for speech, and the picture has the room
+    + '#hpf-wb .has-panes[data-layout="single"] .wb-pane-title{position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%)}'
+    + '#view[data-tier="compact"] #hpf-mode button{padding-inline:var(--sp-2)}'
+    + '.hpf-predict{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--sp-3)}.hpf-predict>.ui-predict{flex:1 1 20rem;min-width:0}');
 
   BL.hpfield = {
     NUC: NUC, BETA: BETA, ALPHA: ALPHA, INST: INST, DETS: DETS, PRE: PRE, rng: rng, gammaK: gammaK, pointRate: pointRate, narrowT: narrowT, layer: layer, slabMC: slabMC, slabStart: slabStart, slabNumbers: slabNumbers, betaLines: betaLines, betaMean: betaMean, betaMC: betaMC, betaStart: betaStart,
