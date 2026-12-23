@@ -110,6 +110,7 @@
   function draw(ctx, w, view) {
     const list = glyphs(w, view);
     if (!list.length) return list.length;
+    const px = BL.ui && BL.ui.px ? BL.ui.px : n => n;        // the text size, read once for the draw
     const ink = token('--screen-ink', '#e3eaf4'), halo = token('--screen', '#0b1018');
     ctx.save();
     try {
@@ -125,12 +126,12 @@
         for (const g of plain) if (g.bz < 0) { const x = view.x(g.x), y = view.y(g.y); ctx.moveTo(x + 1.7, y); ctx.arc(x, y, 1.7, 0, 2 * Math.PI); }
         ctx.fillStyle = ink; ctx.fill();
       }
-      for (const g of list) if (g.cover) drawCover(ctx, g, w.h, view, ink, halo);
+      for (const g of list) if (g.cover) drawCover(ctx, g, w.h, view, ink, halo, px);
     } finally { ctx.restore(); }
     return list.length;
   }
   // A cell that fills the screen: a larger symbol at the middle of its visible part, with the stored value written out.
-  function drawCover(ctx, g, h, view, ink, halo) {
+  function drawCover(ctx, g, h, view, ink, halo, px) {
     const r = visibleRect(Math.round(g.x / h - 0.5), Math.round(g.y / h - 0.5), h, view);
     if (!r || r.r - r.l < 2 * R_COVER + 6 || r.b - r.t < 2 * R_COVER + 6) return;
     const x = (r.l + r.r) / 2, y = (r.t + r.b) / 2;
@@ -138,9 +139,9 @@
     ctx.strokeStyle = halo; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = ink; ctx.lineWidth = 1.6; ctx.stroke();
     if (g.bz < 0) { ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 2 * Math.PI); ctx.fillStyle = ink; ctx.fill(); }
     const text = 'B ' + Math.abs(g.bz).toPrecision(3) + ' T ' + (g.bz > 0 ? 'into' : 'out of') + ' the bench';
-    ctx.font = '600 12px ' + token('--font-m', 'ui-monospace, monospace');
+    ctx.font = '600 ' + px(12) + 'px ' + token('--font-m', 'ui-monospace, monospace');
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    if (r.b - y > R_COVER + 22) {
+    if (r.b - y > R_COVER + 10 + px(12)) {
       ctx.lineWidth = 3.5; ctx.strokeStyle = halo; ctx.strokeText(text, x, y + R_COVER + 6);
       ctx.fillStyle = ink; ctx.fillText(text, x, y + R_COVER + 6);
     }

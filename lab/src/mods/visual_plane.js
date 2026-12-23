@@ -51,33 +51,34 @@
   function field(c, w, v) {
     if (BL.visualField && BL.visualField.version === 1) BL.visualField.draw(c, w, v);
   }
-  function axes(c, w, v, step) {
-    const xMax = w.nx * w.h, yMax = w.ny * w.h;
-    c.save(); c.font = '12px ' + BL.css('--font-m'); c.fillStyle = BL.css('--screen-dim');
+  // k: the text size (BL.ui.px(1)), read once for the frame; the lettering and the room it needs scale with it
+  function axes(c, w, v, step, k) {
+    const xMax = w.nx * w.h, yMax = w.ny * w.h, fs = 12 * k;
+    c.save(); c.font = fs + 'px ' + BL.css('--font-m'); c.fillStyle = BL.css('--screen-dim');
     c.textAlign = 'center';
     for (let i = 0; i * step <= xMax; i++) {
       const x = v.x(i * step);
-      if (x > 42 && x < v.width - 56) c.fillText(BL.fmt.sig(i * step, 4), x, v.height - 9);
+      if (x > 42 * k && x < v.width - 56 * k) c.fillText(BL.fmt.sig(i * step, 4), x, v.height - 9);
     }
     c.textAlign = 'right'; c.fillText('x (cm)', v.width - 9, v.height - 9);
     for (let j = 0; j * step <= yMax; j++) {
       const y = v.y(j * step);
-      if (y > 30 && y < v.height - 30) c.fillText(BL.fmt.sig(j * step, 4), 34, y + 4);
+      if (y > 30 * k && y < v.height - 30 * k) c.fillText(BL.fmt.sig(j * step, 4), 34 * k, y + fs / 3);
     }
-    c.textAlign = 'left'; c.fillText('y (cm)', 9, 17);
+    c.textAlign = 'left'; c.fillText('y (cm)', 9, 5 + fs);
     c.restore();
   }
   // Locate material labels from runs of equal cells along one visible row.
-  function materialLabels(c, w, v) {
-    const y = Math.max(34, v.oy + 22), j = Math.floor((y - v.oy) / (v.scale * w.h));
+  function materialLabels(c, w, v, k) {
+    const y = Math.max(34 * k, v.oy + 22 * k), j = Math.floor((y - v.oy) / (v.scale * w.h));
     if (j < 0 || j >= w.ny) return;
-    c.save(); c.font = '600 13px '+BL.css('--font-d'); c.textAlign = 'center';
+    c.save(); c.font = '600 ' + 13 * k + 'px '+BL.css('--font-d'); c.textAlign = 'center';
     for (let i = 0; i < w.nx;) {
       const start = i, m = w.mat[j * w.nx + i++];
       while (i < w.nx && w.mat[j * w.nx + i] === m) i++;
-      const a = Math.max(44, v.x(start * w.h)), b = Math.min(v.width - 12, v.x(i * w.h));
+      const a = Math.max(44 * k, v.x(start * w.h)), b = Math.min(v.width - 12, v.x(i * w.h));
       const label = BL.B.MATS[m].name.toUpperCase();
-      if (b - a > c.measureText(label).width + 28) {
+      if (b - a > c.measureText(label).width + 28 * k) {
         c.fillStyle = BL.css('--screen-ink'); c.globalAlpha = 0.78;
         c.fillText(label, (a + b) / 2, y);
       }
@@ -88,6 +89,7 @@
     const V = BL.visual, base = raster(w);
     return (v, ratio, mode, context) => {
       V.size(canvas, v, ratio);
+      const k = BL.ui && BL.ui.px ? BL.ui.px(1) : 1;
       const c = canvas.getContext('2d'), sci = mode === 'Scientific', cinema = mode === 'Cinematic';
       const width = w.nx * w.h * v.scale, height = w.ny * w.h * v.scale, step = spacing(v.scale);
       c.setTransform(canvas.width / v.width, 0, 0, canvas.height / v.height, 0, 0);
@@ -113,8 +115,8 @@
       for (const s of context) V.stroke(c, v, s, s.length / 5, colours, 1, false);
       c.restore();
       c.strokeStyle = BL.css('--screen-line'); c.lineWidth = 1; c.strokeRect(v.ox, v.oy, width, height);
-      if (!cinema) axes(c, w, v, step);
-      if (mode === 'Educational') materialLabels(c, w, v);
+      if (!cinema) axes(c, w, v, step, k);
+      if (mode === 'Educational') materialLabels(c, w, v, k);
     };
   }
   BL.visualPlane = { colours, cell, analyse, plane };

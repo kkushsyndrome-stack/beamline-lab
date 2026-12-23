@@ -21,7 +21,7 @@
     .ve-top { background:var(--screen-2); padding:18px 22px; gap:22px; flex-wrap:wrap; border-bottom:1px solid var(--screen-line) }
     .ve-heading {flex:1}
     .ve-heading h2 { color:var(--screen-ink); font:600 calc(27px * var(--ts, 1))/1.12 var(--font-d); margin:3px 0 0 }
-    .ve-overline { font:600 calc(12px * var(--ts, 1)) var(--font-d); letter-spacing:.14em; text-transform:uppercase; color:var(--ve-accent) }
+    .ve-overline { font:600 calc(12px * var(--ts, 1)) var(--font-d); letter-spacing:.14em; text-transform:uppercase; color:var(--screen-dim) }
     .ve-actions {gap:20px; flex-wrap:wrap}
     .ve-actions label {color:var(--screen-dim); font-size:calc(13px * var(--ts, 1))}
     #ve-quality {margin-left:5px}
@@ -66,7 +66,9 @@
     #ve-ribbon {width:calc(100% - 14px); height:4px; position:absolute; left:7px; bottom:0; pointer-events:none}
     #ve-count {color:var(--screen-ink); font:calc(13px * var(--ts, 1)) var(--font-m); min-width:110px; text-align:right}
     .ve-note {font-size:calc(12px * var(--ts, 1)); margin-top:10px; color:var(--screen-dim); flex-wrap:wrap}
-    #ve-reduced {color:var(--screen-warn, var(--lamp))}
+    #ve-reduced {display:inline-flex; align-items:center; gap:6px; color:var(--screen-ink); background:var(--screen-2); border:1px solid var(--screen-ctl); border-radius:6px; padding:2px 8px}
+    #ve-reduced[hidden] {display:none}
+    #ve-reduced svg {flex:none}
     .ve-table-wrap {margin-top:10px; max-height:260px; overflow:auto; border:1px solid var(--screen-line)}
     .ve-table-wrap[hidden] {display:none}
     .ve-table {border-collapse:collapse; width:100%; font:calc(12px * var(--ts, 1)) var(--font-m); color:var(--screen-ink)}
@@ -190,7 +192,7 @@
     const tableButton = ui.button({ id:'ve-table', label:'Show as table', kind:'quiet', size:'small', onClick:() => showTable(tableBox.hidden) });
     tableButton.setAttribute('aria-expanded','false'); tableButton.setAttribute('aria-controls','ve-table-box');
     const sceneTitle = h('h2',{text:b.scene.title});
-    const reduced = h('span',{id:'ve-reduced',text:'Motion paused. Use the arrows or scrubber.'});
+    const reduced = h('span',{id:'ve-reduced'},ui.icon('warning',{size:13}),'Motion paused. Use the arrows or scrubber.');
     const actions = row('actions',row('switch',settings),h('label',{for:quality.id},'Quality ',quality));
     const panel = row('panel',
       row('field',h('label',{for:selector.id},'History'),h('span',{text:int(records.length)+' recorded'})),

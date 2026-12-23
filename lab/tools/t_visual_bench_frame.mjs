@@ -30,6 +30,7 @@ const SPY = `(() => { const st = BL.bench.sk; if (!st.__real) { st.__real = st.t
     const x0 = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x, y0 = bl === 'middle' ? y - size / 2 : bl === 'top' ? y : bl === 'bottom' ? y - size : y - size * 0.8;
     window.__texts.push({ s: String(str), x: x0, y: y0, w: w, h: size * (bl === 'alphabetic' ? 1.0 : 1.0) }); return w; };
   if (!BL.bench.__db) { BL.bench.__db = BL.bench.drawBar; BL.bench.drawBar = function () { window.__k0 = window.__texts.length; const r = BL.bench.__db.apply(this, arguments); window.__k1 = window.__texts.length; return r; }; }
+  if (!st.__dn) { st.__dn = st.drawNow; st.drawNow = function () { window.__texts.length = 0; window.__k0 = window.__k1 = 0; return st.__dn.apply(this, arguments); }; }   // the list is that of one draw
   window.__k0 = window.__k1 = 0; BL.bench.sk.drawNow(); return window.__texts.length; })()`;
 const OVERLAP = `(() => { const T = window.__texts, bad = [], W = BL.bench.sk.w, H = BL.bench.sk.h;
   for (let i = 0; i < T.length; i++) { const a = T[i];
@@ -138,6 +139,19 @@ try {
   const gone = await J(S, `BL.ui.keys.list().filter(k => /^bench-(cursor|paint|replay-keys)$/.test(k.id)).length`);
   ok(gone === 0, 'the keys are gone after leaving the page', gone);
   for (const r of ['bench-pdd', 'bench-ere', 'challenge-' + lvl]) await lettering(S, r, '1440:');
+  // ---- part 4: the replay's notice and overline, with motion paused
+  await go(S, 'bench-orbits');
+  await S.eval(`(() => { BL.bench.show.tracks = true; BL.bench.run(3000); return true; })()`); await S.waitFor('!BL.bench.running', 60000);
+  await S.eval(`BL.ui.setMotionPaused(true)`);
+  await S.eval(`document.getElementById('bench-replay').click()`); await S.waitFor('!!document.querySelector("#ve-replay[open]")', 15000); await sleep(600);
+  const rp = await J(S, `(() => { const tok = (n, prop) => { const d = document.createElement('div'); d.style[prop] = 'var(' + n + ')'; document.getElementById('ve-replay').appendChild(d); const v = getComputedStyle(d)[prop]; d.remove(); return v; };
+    const r = document.getElementById('ve-reduced'), cs = getComputedStyle(r), o = getComputedStyle(document.querySelector('.ve-overline'));
+    return { shown: !r.hidden && r.getClientRects().length > 0, color: cs.color, ink: tok('--screen-ink', 'color'), border: cs.borderTopColor, ctl: tok('--screen-ctl', 'color'), bg: cs.backgroundColor, bg2: tok('--screen-2', 'backgroundColor'),
+      lamp: tok('--lamp', 'color'), warn: tok('--screen-warn', 'color'), icon: !!r.querySelector('svg'), text: r.textContent.trim(), over: o.color, dim: tok('--screen-dim', 'color'), bw: cs.borderTopWidth }; })()`);
+  ok(rp.shown && /Motion paused/.test(rp.text) && rp.icon, 'replay, motion paused: the notice shows its words and a warning triangle', JSON.stringify(rp));
+  ok(rp.color === rp.ink && rp.border === rp.ctl && rp.bg === rp.bg2 && rp.bw === '1px' && rp.color !== rp.lamp, 'the replay notice is stage ink on the stage panel with a 1 px control ring, not amber', JSON.stringify(rp));
+  ok(rp.over === rp.dim, 'the replay overline takes the dim stage ink', rp.over + ' vs ' + rp.dim);
+  await S.eval(`document.getElementById('ve-replay-close').click()`); await sleep(300); await S.eval(`BL.ui.setMotionPaused(false)`);
   const errs = S.errors();
   ok(errs.length === 0, 'no page errors at 1440', errs.slice(0, 3).join(' | '));
 } finally { await S.close(); }

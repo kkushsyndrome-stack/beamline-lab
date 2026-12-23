@@ -41,7 +41,7 @@
   }
   function projection(width, height, bounds) {
     const [left, top, right, bottom] = bounds;
-    const pad = width < 500 ? 25 : 38;
+    const pad = (width < 500 ? 25 : 38) * (BL.ui && BL.ui.px ? BL.ui.px(1) : 1);
     const scale = Math.max(0.01, Math.min((width - 2 * pad) / (right - left), (height - 2 * pad) / (bottom - top)));
     const ox = (width - scale * (left + right)) / 2, oy = (height - scale * (top + bottom)) / 2;
     return { width, height, scale, ox, oy, x: x => ox + x * scale, y: y => oy + y * scale };
