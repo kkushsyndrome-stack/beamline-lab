@@ -437,6 +437,14 @@
     for (const s of settingsList()) if (st.over[s.key] !== undefined && !same(st.over[s.key], c[s.key])) out.push({ s: s, from: c[s.key], to: st.over[s.key] });
     return out;
   }
+  // all that a set-up fixes, for the kit's "changed" mark: the job, the prescription and the linked isocentre. An option that is off and a
+  // structure that stands where it stood are as good as not there; of the CT calibration only a curve edited in the plan counts, as the
+  // CT section may store another one
+  function planSig() {
+    const e = st.edits || {}, moved = k => e[k] && (e[k].dx || e[k].dy || (e[k].s !== undefined && e[k].s !== 1));
+    return JSON.stringify([st.phantom, Object.entries(st.opts || {}).filter(x => x[1] !== false && x[1] !== null).sort(), Object.keys(e).filter(moved).sort().map(k => [k, e[k].dx || 0, e[k].dy || 0, e[k].s === undefined ? 1 : e[k].s]),
+      st.red, st.grid, cleanCurve(st.ct), st.beams, st.algo, st.over, st.rx, st.linkIso]);
+  }
   function jobSig() { return JSON.stringify([st.phantom, st.opts, st.edits, st.red, st.grid, curveNow(), st.beams, st.algo, st.over, isStandIn()]); }
   function jobs(G) {
     const groups = {};
@@ -1693,7 +1701,7 @@
       const ph0 = phOf();
       const wb = BL.ui.workbench({ id: 'tpsw', eyebrow: 'Planning', title: 'Planning system', railTitle: 'Plan and patient', stageTitle: 'Dose on one slice',
         purpose: 'A pseudo treatment planning system in which the physics settings that are normally locked behind administrator rights can be changed, so you can see how fundamental settings change a dose distribution.',
-        presets: { view: 'tps', current: st.preset || arg || null, restores: true, state: () => jobSig() + JSON.stringify([st.rx, st.linkIso]) }, actions: [h('span', { class: 'tps-mark', id: 'tps-mark', text: MARK })],
+        presets: { view: 'tps', current: st.preset || arg || null, restores: true, state: planSig }, actions: [h('span', { class: 'tps-mark', id: 'tps-mark', text: MARK })],
         limits: 'One transverse slice of a drawn phantom, not a patient, with no patient data. Every field is a long strip, so it has the output and depth dose of a square field about twice as wide. The dose engines are simplified teaching versions fitted to this program\'s own Monte Carlo and beam models, not a vendor\'s commissioned algorithms. The commissioning check compares them with the beam model, not with a measurement, unless you bring your own measurements. ' + MARK,
         about: [h('p', { text: 'The slice is seen from the feet of a supine patient, anterior at the top. Gantry angles follow IEC 61217. The colour wash uses one colour scale from 0 to 110% of the reference (the prescription, or the maximum when nothing is normalised); labelled lines mark the isodose levels you choose. Monte Carlo results show their statistical noise. Settings you change in the administrator panel apply to your calculations only and are flagged until you reset them.' })] });
       BL.calmL2.setup(wb, { fold: { open: ['Beams', 'Prescription and normalisation'] }, announce: true });   // the beams and the prescription are set before the first run

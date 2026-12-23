@@ -292,8 +292,15 @@
       ui.announce(text);
       return true;
     }
+    // what is typed counts as it is shown: a share kept as 0 to 1 and shown as 0 to 100 takes 45 for 0.45. Only for a power of
+    // ten, seen at both ends and in the middle
+    const times = () => {
+      const x = [lo, (lo + hi) / 2, hi], y = x.map(v => num(show(v))), p = Math.round(Math.log10((y[2] - y[0]) / (hi - lo))), k = Math.pow(10, p);
+      return p && isFinite(p) && x.every((v, i) => Math.abs(y[i] - k * v) <= 0.02 * Math.abs(y[2] - y[0])) ? k : 1;
+    };
+    const typed = () => num(inp.value) / times();
     inp.addEventListener('change', () => {
-      const v = num(inp.value);
+      const v = typed();
       if (isFinite(v)) { inp.rangeAt = null; const out = outOfRange(v); if (!out) inp.rangeOk(); commit(v); if (out) inp.rangeAt = get(); }
       else if (o.empty && String(inp.value).trim() === '') { inp.rangeOk(); commit(null); } else inp.value = show(get());
     });
@@ -304,7 +311,7 @@
       else if (k === 'Escape') { inp.value = show(get()); return; }
       if (!d) return;
       ev.preventDefault(); inp.rangeOk();
-      const cur = isFinite(num(inp.value)) ? num(inp.value) : get();
+      const cur = isFinite(typed()) ? typed() : get();
       commit(nudge(isFinite(cur) ? cur : 0, ev.shiftKey ? d * 10 : d));
     });
     return inp;
@@ -1209,6 +1216,7 @@
 
   // ================================================================ the workbench layout
   // workbench({ id, section, eyebrow, title, purpose, presets: { view, current, items, restores, state }, actions, railTitle, stageTitle,
+  // (restores and state: see "Reset set-up" further down)
   //   stage: 'screen' | 'surface', limits, about, aboutTitle, aboutMore, aboutOpen, missions, railSide, mark })
   // returns { root, head, rail, railEl, stage, stageEl, toolbar, tiles, panels, about, aboutEl, chips, setRail, dock, hint, under }
   // (the sixteen keys of 3.0.2) and, not enumerable, the frame of version 4: primary, busy, setup, trace, strip, words, notice,
@@ -1542,20 +1550,33 @@
     // seen counts) and the dock reads as it did before the change.
     // A page whose dock shows only a part of its set-up (one beam of a plan, the boxes of one tab) gives the kit its whole state
     // instead: presets.state() returns all that a set-up fixes as one string, without what is only looked at or calculated. The
-    // mark then follows that string alone, and a change on the picture counts too. Elsewhere a change that the dock does not
-    // show, or one made on the picture with the pointer, is not seen.
+    // mark then follows that string alone, and a change on the picture counts too. state() is asked at every key and press, so it
+    // has to be quick; the same set-up has to give the same string (a number typed is a number, an option that is off is as good
+    // as not there), and nothing that another page can change belongs in it. What such a page changes later than the next frame
+    // is seen when its dock is built again, or at the next press. Elsewhere a change that the dock does not show, or one made on
+    // the picture with the pointer, is not seen.
     // Reset opens the route again; once the page has mounted, each kit control in the dock whose value still differs, whoever
     // moved it, is set back through its own set(v, true), so the page hears the change. A control that another view hides then
     // is the page's to put back.
     // Both show only while Reset can be done: the record holds a control and nothing but kit controls was changed; a page's own
     // box changed in the dock, or a value still off after a Reset, keeps both away from that set-up for this visit's entry. A
-    // page that puts everything back by itself whenever a set-up opens says so (presets.restores): there Reset always shows.
+    // page that puts everything back by itself whenever a set-up opens says so (presets.restores): there Reset always shows, also
+    // after a reload and Back.
     const ek = () => entryNo() + '|' + sec;
     const snapKey = () => ek() + '|' + (current() || '');
     const kitCtls = () => Array.from(W.railEl.querySelectorAll('[id]')).filter(e => VALUED.has(e));
     const valOf = e => { try { return JSON.stringify(e.value === undefined ? null : e.value); } catch (er) { return String(e.value); } };
+    // two values are the same if they read the same; in a choice of several, whatever the order they were taken in
+    const flat = s => { if (s && s[0] === '[') { try { return JSON.stringify(JSON.parse(s).sort()); } catch (er) { /* as it reads */ } } return s; };
+    const same2 = (a, b) => a === b || flat(a) === flat(b);
+    // what the dock reads, without an open help text, a guess in a prediction box and the sheet's own buttons
+    const ASIDE = ['ui-pop', 'ui-predict', 'sheet-acts'];
+    const dockText = () => {
+      const out = [], walk = n => { for (const c of Array.from(n.childNodes || [])) { if (c.nodeType === 3) out.push(c.textContent); else if (c.nodeType === 1 && !(c.classList && ASIDE.some(k => c.classList.contains(k)))) walk(c); } };
+      walk(W.railEl); return out.join('');
+    };
     const takeSnap = () => { const m = new Map(); for (const e of kitCtls()) m.set(e.id, valOf(e)); return m; };
-    const differs = m => kitCtls().some(x => m.has(x.id) && valOf(x) !== m.get(x.id));
+    const differs = m => kitCtls().some(x => m.has(x.id) && !same2(valOf(x), m.get(x.id)));
     const isChanged = () => !!WBK.changed.get(ek());
     const kitOwner = t => { for (let n = t; n && n !== W.railEl; n = n.parentElement) if (VALUED.has(n)) return n; return null; };
     // only for the set-up the record was taken for (a page that moves its switcher to another set-up, as machines does when
@@ -1564,7 +1585,7 @@
     const shownSetup = () => { const c = K.chips && typeof K.chips.current === 'function' ? K.chips.current() : current(); return c === undefined || c === null ? null : String(c); };
     const restores = !!(o.presets && o.presets.restores);
     const ownState = () => { const g = o.presets && o.presets.state; if (typeof g !== 'function') return null; try { return String(g()); } catch (er) { console.error(er); return null; } };
-    const newRec = () => ({ set: takeSnap(), last: new Map(), text: W.railEl.textContent, own: ownState() });
+    const newRec = () => ({ set: takeSnap(), last: new Map(), text: dockText(), own: ownState() });
     const resettable = () => { const r = WBK.snaps.get(snapKey()); return !!(current() && shownSetup() === current() && W.railEl.isConnected && r && (r.set.size || restores) && !WBK.noReset.has(snapKey())); };
     function paintChanged() {
       if (!K.chips || !K.chips.setChanged) return;
@@ -1579,7 +1600,7 @@
     I.snapKey = snapKey; I.setupNow = current;
     I.snapNow = () => {
       const k = snapKey();
-      if (current() && !(typeof BL.navKind === 'function' && BL.navKind() === 'back') && !WBK.snaps.has(k) && !isChanged()) WBK.snaps.set(k, newRec());
+      if (current() && (restores || !(typeof BL.navKind === 'function' && BL.navKind() === 'back')) && !WBK.snaps.has(k) && !isChanged()) WBK.snaps.set(k, newRec());
       if (restores) WBK.changed.delete(ek());
       settle(); paintChanged();
     };
@@ -1593,11 +1614,17 @@
         if (isChanged()) { WBK.changed.delete(ek()); paintChanged(); } else mark();
         return;
       }
-      if (!isChanged()) { r.text = W.railEl.textContent; return; }
-      if (WBK.changed.get(ek()) === 'page' || !r.set.size || W.railEl.textContent !== r.text) return;
-      for (const [id, v] of r.set) if (r.last.get(id) !== v) return;
+      if (!isChanged()) { r.text = dockText(); return; }
+      if (WBK.changed.get(ek()) === 'page' || !r.set.size || dockText() !== r.text) return;
+      for (const [id, v] of r.set) if (!same2(r.last.get(id), v)) return;
       WBK.changed.delete(ek()); paintChanged();
     };
+    // a page with a state of its own may change it a while after the press that asked for it (a beam model that is fitted first):
+    // its dock is looked at whenever it is built again, once the trainee has pressed something
+    if (o.presets && typeof o.presets.state === 'function' && window.MutationObserver) {
+      let due = 0; const soon = () => { if (!due && WBK.pressed.has(snapKey())) due = frame(() => { due = 0; settle(); }); };
+      try { new MutationObserver(soon).observe(W.railEl, { childList: true, subtree: true }); } catch (e) { /* the next press looks */ }
+    }
     // set back what differs, the first control first (a page may build its dock again after a change, so the controls are
     // looked up afresh each time); then look again over a few frames, as a page may redraw its dock a frame later. null is the
     // value of an empty box, and the page can take it; a group of choices shows null when the choice is made in another group,
@@ -1607,7 +1634,7 @@
       const tries = new Map();
       const pass = () => {
         for (let n = 0; n < 60; n++) {
-          const e = kitCtls().find(x => snap.has(x.id) && valOf(x) !== snap.get(x.id) && takes(x, snap.get(x.id)) && (tries.get(x.id) || 0) < 3);
+          const e = kitCtls().find(x => snap.has(x.id) && !same2(valOf(x), snap.get(x.id)) && takes(x, snap.get(x.id)) && (tries.get(x.id) || 0) < 3);
           if (!e) return;
           tries.set(e.id, (tries.get(e.id) || 0) + 1);
           WBK.applying = true;
@@ -1621,11 +1648,16 @@
     };
     let userAt = 0, within = false, before = null;      // the last press in the dock; a press or an entry is being handled; the dock as it found it
     // the first press or entry anywhere in the workbench: until then all is the set-up's, so the record is taken once more
-    const firstPress = () => {
-      const k = snapKey();
-      if (WBK.applying || WBK.pressed.has(k) || !WBK.snaps.has(k)) return;
+    const firstPress = ev => {
+      const k = snapKey(), r = WBK.snaps.get(k);
+      if (WBK.applying || WBK.pressed.has(k) || !r) return;
       WBK.pressed.add(k);
-      if (!isChanged()) { WBK.snaps.set(k, newRec()); paintChanged(); }
+      if (isChanged()) return;
+      const rec = newRec(), e = ev.type === 'keydown' || ev.type === 'pointerdown' ? null : kitOwner(ev.target);
+      // a screen reader or an access key presses a tick box with no key or pointer before it: when its click is heard the box has
+      // flipped already, so for that one control the value it opened with stands
+      if (e && r.set.has(e.id)) rec.set.set(e.id, r.set.get(e.id));
+      WBK.snaps.set(k, rec); paintChanged();
     };
     // a press or an entry on its way in, before any handler of the page, and on its way out: a value that has changed meanwhile
     // and is not the set-up's is the trainee's change. No frame passes between the two, so what plays does not count
@@ -1633,22 +1665,24 @@
       if (ev.isTrusted === false) return;
       if (ev.currentTarget === W.railEl) userAt = Date.now();
       within = true; setTimeout(() => { within = false; }, 0);
-      firstPress(); if (ev.type === 'keydown' || ev.type === 'pointerdown') settle();
+      firstPress(ev); if (ev.type === 'keydown' || ev.type === 'pointerdown') settle();
       before = isChanged() ? null : takeSnap();
     };
     const goes = ev => {
       const was = before, r = WBK.snaps.get(snapKey());
       if (ev.isTrusted === false || !was || !r || r.own !== null || WBK.applying || isChanged() || SIM.info !== I || !W.railEl.isConnected) return;
       if (ev.target && ev.target.closest && ev.target.closest('.wb-toolbar .btn.primary')) return;
-      for (const [id, v] of takeSnap()) if (was.has(id) && was.get(id) !== v && r.set.get(id) !== v) { mark(); return; }
+      for (const [id, v] of takeSnap()) if (was.has(id) && was.get(id) !== v && !same2(r.set.get(id), v)) { mark(); return; }
     };
     // a trusted input or change in the dock, or a kit control's new value (bl:control): within 1.5 s of the trainee's own key or
     // pointer in the dock, or while a press elsewhere is handled and the value is not the set-up's (so a value code sets while
-    // the page builds, or while a set-up is applied, does not count). A guess in the kit's prediction box changes nothing
+    // the page builds, or while a set-up is applied, does not count). A kit control counts once it has its new value: a number
+    // half typed is none. A guess in the kit's prediction box changes nothing
     const markChanged = ev => {
       if (WBK.applying || (ev.target && ev.target.closest && ev.target.closest('.ui-predict'))) return;
       const el = kitOwner(ev.target), r = WBK.snaps.get(snapKey());
       if (r && r.own !== null) { frame(settle); return; }
+      if (el && ev.type !== 'bl:control') return;
       if (ev.type === 'bl:control') { if (!(userAt && Date.now() - userAt <= 1500) && !(within && el && r && r.set.get(el.id) !== valOf(el))) return; }
       else if (!ev.isTrusted && ev.isTrusted !== undefined) return;
       if (!el && !restores) WBK.noReset.add(snapKey());      // a control the kit cannot set back
@@ -1756,7 +1790,7 @@
     // a page that empties its toolbar (BL.clear) takes the Missions button with it: the dock lends it to the toolbar again
     const dockSync = () => { const d = W.dock; if (d && d.button && d.render && d.isConnected && d._orphan !== undefined && !d.button.isConnected) d.render(); };
     try { if (window.MutationObserver) { new MutationObserver(tbSoon).observe(toolbar, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'tabindex', 'aria-pressed'] }); new MutationObserver(statusLast).observe(stage, { childList: true }); } } catch (e) { /* the order is a nicety */ }
-    frame(() => { endLast(); statusLast(); roveSync(); frame(() => { endLast(); statusLast(); roveSync(); fold(); if (SIM.info === I && !I.built) { I.built = true; fireWb(I); restorePending(); I.snapNow(); } }); });     // after the page has mounted its tools
+    frame(() => { if (SIM.info === I && csFollow(W, false)) placeKeep(); endLast(); statusLast(); roveSync(); frame(() => { if (SIM.info === I) { csFollow(W, true); placeKeep(); } endLast(); statusLast(); roveSync(); fold(); if (SIM.info === I && !I.built) { I.built = true; fireWb(I); restorePending(); I.snapNow(); } }); });     // after the page has mounted its tools
     // its one Tab stop, its arrow keys and its fold (barKit, further down)
     const BAR = barKit(toolbar, { end: end, id: id, primary: () => I.primary() });
     const roveSync = BAR.roveSync, fold = BAR.fold;
@@ -4333,6 +4367,31 @@
     if (o && o.focus) { const k = back && back.isConnected !== false && back.getClientRects && back.getClientRects().length ? back : document.getElementById('tab-controls'); if (k) { try { k.focus(); } catch (e) { /* ignore */ } } }
   }
   ui.controlsSheet = { open: csOpen, close: csClose, fold: fold, unfold: unfold, taller: taller, isOpen: () => CS.open, isFolded: () => CS.folded, side: () => (CS.open ? CS.side : ''), can: csCan };
+  // a page may build its workbench again in place (a choice that changes what the dock holds). The sheet then goes over to the new
+  // dock as it stood, before anything is painted; a dock with nothing in it closes it (last: the second and last look)
+  function csFollow(W, last) {
+    if (!CS.open || CS.W === W || (CS.W && CS.W.root.isConnected)) return true;
+    const key = CS.opener, was = CS.folded, tall = CS.tall;
+    if (!W.rail || !W.rail.firstElementChild) { if (last) csClose({ focus: false }); return last; }
+    if (!csOpen(key)) { csClose({ focus: false }); return true; }
+    W.railEl.removeAttribute('data-state'); if (tall) taller(true); if (was) fold();
+    PLACE.sheet = true;
+    return true;
+  }
+  // The keyboard keeps its place. A page may build its dock, or itself, again when a control changes or a calculation ends; the
+  // control that had the focus is then gone and the browser drops the focus. As soon as the page has a control with the same id
+  // again, it gets the focus and is brought into view. Not after a press beside the control, nor when another page has opened.
+  // While the sheet has not gone over to the new dock yet, csFollow comes first.
+  const PLACE = { el: null, seq: 0, sheet: false };
+  function placeSeen(ev) { const t = ev.target; if (PLACE.el && !PLACE.el.isConnected && CS.head && t === CS.head.title) return; PLACE.el = t && t.id ? t : null; PLACE.seq = BL.navSeq; }
+  function placeLeft(ev) { if (PLACE.el && !PLACE.el.contains(ev.target)) PLACE.el = null; }
+  function placeKeep() {
+    if (CS.open && CS.W && !CS.W.root.isConnected) return;
+    const p = PLACE.el, a = document.activeElement, title = PLACE.sheet && CS.head && a === CS.head.title; PLACE.sheet = false;
+    if (!p || p.isConnected || PLACE.seq !== BL.navSeq || (a && a !== document.body && !title)) return;
+    const e = document.getElementById(p.id); if (!e || e.disabled || !e.getClientRects || !e.getClientRects().length) return;
+    try { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (er) { /* it stays where the browser put it */ }
+  }
   // the bottom bar's Controls key: the sheet takes it where it can; elsewhere (false) the bar opens the dock in the page
   function controlsKey(key) {
     if (CS.open && !CS.folded) { csClose({ focus: true }); return true; }
@@ -4619,6 +4678,8 @@
     // the fold when the focus leaves, and the room for the pinned stage when the window changes
     csWire(); requestAnimationFrame(csWire); setTimeout(csWire, 0);
     document.addEventListener('focusin', csFocus, true);
+    document.addEventListener('focusin', placeSeen, true); document.addEventListener('pointerdown', placeLeft, true);
+    try { new MutationObserver(() => { if (PLACE.el && !PLACE.el.isConnected) placeKeep(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { /* no observer: the focus stays where the browser puts it */ }
     window.addEventListener('resize', () => { if (CS.open) csSize(); });
     ui.keys.add({ id: 'kit-search', keys: 'Ctrl+K', global: true, inDialog: true, label: 'Open or close search', run: () => { if (ui.palette.isOpen()) ui.palette.close(); else ui.palette.open(); } });
     ui.keys.add({ id: 'kit-escape', keys: 'Escape', global: true, inDialog: true, typing: true, label: 'Close the open menu, pop-over or sheet',
