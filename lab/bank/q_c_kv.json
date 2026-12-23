@@ -153,7 +153,7 @@
    "Heavier filtration (Cu, or Thoraeus Sn/Cu/Al) is used for orthovoltage to give HVLs in mm Cu and deeper treatments; thin Al filtration is used for superficial treatments, where steep fall-off is wanted.",
    "Composite filters must be ordered high Z first, so each layer absorbs the characteristic x-rays of the previous one; the HVL and output must be measured for every kV and filter combination used, and the filter identity interlocked."
   ],
-  "x": "The tube produces a continuous bremsstrahlung spectrum up to the peak kV plus characteristic lines of the target (tungsten K lines appear above 69.5 kV). Filtration removes low-energy photons, so output falls while mean energy and HVL rise; the maximum energy does not change. Thin aluminium filters suit superficial treatment, where a rapid fall in dose with depth is desirable. Heavier copper or Sn/Cu/Al filters suit orthovoltage, where a penetrating beam with a lower relative skin dose is needed. In a composite filter the high-Z layer faces the tube so the next layer absorbs its characteristic x-rays. Each kV and filter combination has its own measured HVL, output and depth dose, and the unit must read the filter identity before the beam can be started."
+  "x": "The tube produces a continuous bremsstrahlung spectrum up to the peak kV plus characteristic lines of the target (tungsten K lines appear above 69.5 kV). Inherent filtration (the target itself, the tube window and any oil) removes the softest photons and added filters remove more, because attenuation falls steeply with energy. These photons would otherwise be absorbed in the first millimetres of skin and add nothing at depth. With filtration the output falls while mean energy and HVL rise; the maximum energy does not change. Thin aluminium filters suit superficial treatment, where a rapid fall in dose with depth is desirable. Heavier copper or Sn/Cu/Al filters suit orthovoltage, where a penetrating beam with a lower relative skin dose is needed. In a composite filter the high-Z layer faces the tube so the next layer absorbs its characteristic x-rays. Each kV and filter combination has its own measured HVL, output and depth dose, and the unit must read the filter identity before the beam can be started."
  },
  {
   "id": "kvt-w02",
@@ -367,15 +367,15 @@
   "q": "Describe the steps you would take to commission a new superficial x-ray unit for clinical use, and say which data you would measure.",
   "points": [
    "Acceptance first: check mechanical function, the safety interlocks, warning lights, timers, applicators and filters against the specification, and the room survey.",
-   "Verify tube potential accuracy with a non-invasive kV meter and check the output linearity with mA and time.",
+   "Verify tube potential accuracy with a non-invasive kV meter and check that the output is proportional to the mA.",
    "Measure the beam quality (HVL, and second HVL for the homogeneity coefficient) for every kV and filter combination in narrow-beam geometry.",
-   "Calibrate the unit with a chamber that has an air-kerma calibration traceable to the standards laboratory, to the chosen protocol (TG-61 in-air or in-phantom, TRS-398, or the IPEM code), for each clinical quality at the reference applicator and distance.",
+   "Calibrate the unit with a chamber whose calibration is traceable to the standards laboratory, in the quantity that the chosen protocol uses (air kerma for TG-61, in-air or in-phantom, and for the IPEM code; absorbed dose to water for TRS-398), for each clinical quality at the reference applicator and distance.",
    "Measure the timer linearity and end error from exposures at several set times.",
    "Measure or justify relative data: applicator (field size) factors, the inverse-square behaviour or effective source position at several distances, and the depth dose (PDD) and profiles for each quality.",
    "Determine backscatter factors (measured, or taken from published tables for the measured HVL, field size and SSD), and the transmission of the filters, cut-out material and lead sheets used clinically.",
    "Record baselines, write the QA programme and procedures, build the time calculation tables and check them independently, and release the unit only after review and sign-off."
   ],
-  "x": "A systematic commissioning begins with acceptance (interlocks, timers, applicators, survey) and then fixes the physical description of each beam: tube potential accuracy, HVL and homogeneity for each kV and filter, output calibration to a protocol, timer linearity and end error. Relative data follow: applicator factors, distance dependence, depth doses and profiles, backscatter factors and the transmission of filters and shielding materials. Published data (for instance BJR Supplement 25 or the protocol tables) may be used where justified by a check measurement at a few points. Baselines are stored for QA, calculation tables are independently verified, and clinical use is authorised after review."
+  "x": "A systematic commissioning begins with acceptance (interlocks, timers, applicators, survey) and then fixes the physical description of each beam: tube potential accuracy, output against mA, HVL and homogeneity for each kV and filter, output calibration to a protocol with a traceably calibrated chamber, timer linearity and end error. Relative data follow: applicator factors, distance dependence, depth doses and profiles, backscatter factors and the transmission of filters and shielding materials. Published data (for instance BJR Supplement 25 or the protocol tables) may be used where justified by a check measurement at a few points. Baselines are stored for QA, calculation tables are independently verified, and clinical use is authorised after review."
  },
  {
   "id": "kvt-w04",
@@ -385,13 +385,13 @@
   "q": "Compare the in-air and in-phantom methods of kilovoltage reference dosimetry in the TG-61 protocol.",
   "points": [
    "In-air: the chamber is free in air at the treatment distance; the reading gives air kerma through N<sub>K</sub>, then water kerma through the water-to-air mass energy-absorption ratio, then dose to water at the surface with the backscatter factor B<sub>w</sub>.",
-   "In-phantom: the chamber is at 2 cm depth in a water phantom (the tables are for a 100 cm² field); dose to water is found from N<sub>K</sub> with the sheath correction and the chamber factor P<sub>Q,cham</sub>, which carries the effect of the chamber in the phantom.",
+   "In-phantom: the chamber is at 2 cm depth in a water phantom (the tables are for a 100 cm² field); dose to water at that depth is found from N<sub>K</sub> with the water-to-air mass energy-absorption ratio for the spectrum in the water (not the in-air ratio), the sheath correction and the chamber factor P<sub>Q,cham</sub>, which carries the effect of the chamber in the phantom.",
    "Range: in-air is recommended for 40 to 300 kV where the point of interest is the surface; in-phantom for about 100 to 300 kV where the point of interest is at depth.",
    "Equipment: in-air needs a stand and low-scatter geometry; in-phantom needs a waterproof sleeve or chamber and a phantom, which adds a positioning and sheath uncertainty.",
    "Corrections: in-air needs P<sub>stem,air</sub> and B<sub>w</sub> (which depends on HVL, field and SSD); in-phantom needs P<sub>sheath</sub> and P<sub>Q,cham</sub>; both use k<sub>TP</sub>, recombination, polarity and electrometer corrections.",
-   "Good practice uses one method for calibration and the other as an independent cross-check; agreement within a few per cent is expected, and a larger difference is investigated before clinical use."
+   "Where both methods apply (about 100 to 300 kV), good practice uses one for calibration and the other as a cross-check; agreement within a few per cent is expected, and a larger difference is investigated before clinical use."
   ],
-  "x": "The in-air method measures free-in-air air kerma, converts it to water kerma and uses a backscatter factor to give surface dose; it is suited to 40 to 300 kV when the point of interest is at the surface. The in-phantom method places the chamber at 2 cm depth in water and applies a sheath correction and a chamber factor to give dose to water at that depth; it is for the medium-energy range. The in-air method depends on the tabulated backscatter factor and stem correction; the in-phantom method depends on the chamber factor and phantom set-up. Both rely on an N<sub>K</sub> traceable to a standards laboratory and the usual influence-quantity corrections. Using both in commissioning is a strong independent check."
+  "x": "The in-air method measures free-in-air air kerma, converts it to water kerma and uses a backscatter factor to give surface dose; it is suited to 40 to 300 kV when the point of interest is at the surface. The in-phantom method places the chamber at 2 cm depth in water and applies the water-to-air mass energy-absorption ratio for the spectrum at that depth, a sheath correction and a chamber factor to give dose to water there; it is for about 100 to 300 kV when the point of interest is at depth. In-air needs a stand and low-scatter geometry; in-phantom needs a phantom and a waterproof chamber or sleeve, which adds a positioning uncertainty. The in-air method depends on the tabulated backscatter factor and stem correction; the in-phantom method depends on the chamber factor and phantom set-up. Both rely on an N<sub>K</sub> traceable to a standards laboratory and the usual influence-quantity corrections. Where both apply, one is a good cross-check of the other, apart from the shared N<sub>K</sub>: agreement within a few per cent is expected, and a larger difference is investigated before clinical use."
  },
  {
   "id": "kvt-p03",
@@ -441,8 +441,8 @@
    "Ignoring e gives an overdose of 0.35/47.06 = 0.74 % for this treatment.",
    "For a 10 s treatment the error is 0.35/10 = 3.5 %, which is why the end error matters most for short exposures at high dose rate."
   ],
-  "ans": "(a) +0.35 s; (b) 46.7 s; (c) 0.74 % (about 3.5 % for 10 s).",
-  "num": [{ "label": "(a)", "v": "+0.35", "unit": "s" }, { "label": "(b)", "v": "46.7", "unit": "s" }, { "label": "(c)", "v": "0.74", "unit": "%" }],
+  "ans": "(a) +0.35 s; (b) 46.7 s; (c) 0.74 % for this treatment and 3.5 % for the 10 s treatment.",
+  "num": [{ "label": "(a)", "v": "+0.35", "unit": "s" }, { "label": "(b)", "v": "46.7", "unit": "s" }, { "label": "(c)", "v": "0.74", "unit": "%" }, { "label": "(c)", "v": "3.5", "unit": "%" }],
   "x": "Check the sign: a positive end effect means the set time must be reduced."
  },
  {
@@ -454,14 +454,14 @@
   "steps": [
    "Output change = (5.21 − 5.00)/5.00 = +4.2 %, which is outside ±2 %.",
    "HVL change = (2.15 − 2.08)/2.08 = +3.4 %.",
-   "If output ∝ V²: V = 100 × 1.042^(1/2) = 102.1 kV. If output ∝ V³: V = 100 × 1.042^(1/3) = 101.4 kV.",
+   "If output ∝ V²: V = 100 × 1.042^(1/2) = 102.1 kV, an increase of 2.1 kV. If output ∝ V³: V = 100 × 1.042^(1/3) = 101.4 kV, an increase of 1.4 kV.",
    "With HVL ∝ V<sup>1.8</sup>, those potentials predict an HVL rise of 1.014<sup>1.8</sup> − 1 = +2.5 % to 1.021<sup>1.8</sup> − 1 = +3.8 %, which brackets the measured +3.4 %, so a rise of about 1.5 to 2 kV accounts for both changes.",
    "More output with a harder beam does not fit added filtration (which raises the HVL but reduces the output); it fits a higher actual kV, so the kV is suspect before the chamber or the filter.",
    "Check with a non-invasive kV meter and the unit's kV read-out, confirm the filter and applicator, repeat the output with a second chamber at the reference conditions, and repeat the HVL.",
    "Take the unit out of clinical use until the output is back within tolerance or it has been recalibrated, record the event, and review treatments given since the last good check."
   ],
-  "ans": "+4.2 % in output and +3.4 % in HVL; kV about 101.4 kV (V³) to 102.1 kV (V²), which also predicts the HVL rise (+2.5 to +3.8 %), so suspect a kV drift; stop clinical use and investigate.",
-  "num": [{ "label": "", "v": "+4.2", "unit": "%" }, { "label": "", "v": "+3.4", "unit": "%" }, { "label": "", "v": "101.4", "unit": "kV" }, { "label": "", "v": "102.1", "unit": "kV" }],
+  "ans": "(a) +4.2 % in output and +3.4 % in HVL; (b) +2.1 kV (V²) or +1.4 kV (V³), which also accounts for the HVL rise (predicted +3.8 % or +2.5 %); (c) suspect a kV drift; stop clinical use and investigate.",
+  "num": [{ "label": "(a)", "v": "+4.2", "unit": "%" }, { "label": "(a)", "v": "+3.4", "unit": "%" }, { "label": "(b)", "v": "+2.1", "unit": "kV" }, { "label": "(b)", "v": "+1.4", "unit": "kV" }],
   "x": "Adding filtration cannot raise output; a tolerance failure is a reason to stop and investigate, not to rescale. A much larger HVL rise than the kV estimate predicts would point to a second cause (extra filtration, or an HVL measured in broad-beam geometry)."
  },
  {
@@ -612,13 +612,13 @@
   "q": "Discuss the factors that determine the choice of beam energy, applicator and SSD for a 6 mm deep basal cell carcinoma on a flat cheek, and the strategies that make the plan compliant with a departmental protocol.",
   "points": [
    "Depth of the deepest tumour extent plus a margin sets the required depth dose: choose the HVL so the prescribed isodose (for instance 90 % or the department's specified level) reaches that depth.",
-   "A harder beam raises the depth dose but also the dose to bone and cartilage, so use the softest beam that covers the target.",
+   "A harder beam raises the depth dose but also the dose to the tissue behind the target (normal tissue, cartilage and, in the superficial range, bone), so use the softest beam that covers the target.",
    "Applicator size is chosen to cover the visible lesion plus the protocol margin; a lead cut-out shapes the field, and the applicator factor and backscatter change must be accounted for.",
    "SSD: a longer SSD raises the depth dose and gives a flatter field but a lower dose rate and longer time; check the beam is perpendicular to the surface.",
-   "Bolus or packing fills air gaps and irregular surfaces, flattens the contour and standardises the surface; lead shielding protects the eye, lip or nasal structures, with a low-Z coating where it lies inside the tissue.",
+   "A flat cheek needs no bolus, because a kilovoltage beam has its maximum at the surface; bolus or packing is for air gaps and irregular surfaces; lead shielding protects the eye, lip or nasal structures, with a low-Z coating where it lies inside the tissue.",
    "Compliance: dose, fractionation, kV, filtration/HVL, applicator, SSD, dose point and time are recorded to the department's protocol, independently checked and verified at set-up, with the regulator's code for medical exposures requiring justification and optimisation."
   ],
-  "x": "The depth of the deepest tumour edge, plus a margin, is the starting point: the HVL (kV and filter) is chosen so that the prescribed isodose covers it with the least penetration, because deeper dose adds bone and normal-tissue dose. The applicator covers the lesion plus the protocol margin, with a lead cut-out to sharpen the edge; SSD is chosen for depth dose, dose rate and set-up, with the beam normal to the surface. Bolus or packing evens out the contour, and shielding protects nearby structures. The plan is compliant when the prescription records every beam parameter, the time is independently calculated and checked, and the set-up is verified, in line with the protocol and the regulator's code for medical exposure."
+  "x": "The depth of the deepest tumour edge, plus a margin, is the starting point: the HVL (kV and filter) is chosen so that the prescribed isodose covers it with the least penetration, because in the superficial range a harder beam adds dose to the bone, cartilage and normal tissue behind the target. The applicator covers the lesion plus the protocol margin, with a lead cut-out to shape the field; the applicator factor and the change in backscatter enter the time calculation. A longer SSD raises the depth dose and flattens the field but lowers the dose rate; the beam is set normal to the surface. A flat cheek needs no bolus, since the maximum dose is at the surface; bolus or packing is kept for air gaps and irregular surfaces. Lead shields protect the eye, lip and nose, with a low-Z coating where they lie inside the tissue. The plan is compliant when the prescription records every beam parameter, the time is independently calculated and checked, and the set-up is verified, in line with the protocol and the regulator's code for medical exposure."
  },
  {
   "id": "kvt-w06",
@@ -627,13 +627,13 @@
   "marks": 5,
   "q": "Describe how you would plan and verify shielding for a basal cell carcinoma of the lower eyelid treated with a 100 kV beam.",
   "points": [
-   "Protect the globe and lens with an internal lead shield inserted under the lid, coated with a low-Z material to absorb electrons and characteristic x-rays that would raise the dose to adjacent tissue.",
-   "Use a lead cut-out on the skin of a thickness chosen from the HVL of lead for the beam so that the transmission is well below 1 %, with the aperture matched to the lesion plus margin.",
-   "Calculate the transmission from the narrow-beam HVL of lead (and, if necessary, measure it in the clinical beam), and allow for scatter by checking the dose behind the shield with film or a diode.",
+   "Protect the globe and lens with an internal lead or tungsten shield inserted under the lid, coated with a low-Z material to absorb electrons and characteristic x-rays that would raise the dose to adjacent tissue.",
+   "Use a lead cut-out on the skin of a thickness chosen for the beam so that the transmission is well below 1 %, with the aperture matched to the lesion plus margin.",
+   "Find the transmission from a lead transmission curve for the beam or measure it in the clinical beam (the first HVL alone gives too low a value, because the beam hardens in the lead), and allow for scatter by checking the dose behind the shield with film or a diode.",
    "Check the fit, position and reproducibility at each fraction (eye position, shield orientation, cut-out alignment, applicator contact), and check that the cut-out does not change the output beyond the measured cut-out factor.",
    "Record the thicknesses and materials, estimate the lens dose and the cumulative dose to the shielded structures, and document the shielding in the prescription and the treatment record."
   ],
-  "x": "The globe is protected by an internal lead shield under the lid, coated with a low-Z layer to absorb secondary electrons and characteristic x-rays from the lead; the skin side is protected by a lead cut-out whose thickness (several HVLs of lead for the beam in use, typically 1 to 3 mm) brings transmission well below 1 %. Transmission is calculated from the narrow-beam HVL and checked by measurement behind the shield with film or a diode. At each fraction the position, shield orientation and applicator contact are checked, and the shield materials and calculated shielded dose are recorded."
+  "x": "The globe is protected by an internal lead or tungsten shield under the lid, coated with a low-Z layer to absorb secondary electrons and characteristic x-rays from the metal; the skin side is protected by a lead cut-out whose thickness (about 1 to 2 mm at 100 kV, more for orthovoltage beams) brings transmission well below 1 %. The aperture matches the lesion plus margin, and its effect on the output is measured as the cut-out factor. Transmission is taken from a lead transmission curve for the beam, not from the first HVL alone, because the beam hardens in the lead; it is checked by measurement behind the shield with film or a diode. At each fraction the eye position, shield orientation, cut-out alignment and applicator contact are checked. The shield materials and thicknesses, the estimated lens dose and the cumulative dose to the shielded structures are recorded."
  },
  {
   "id": "kvt-p07",
@@ -675,16 +675,16 @@
   "t": "kvplanning",
   "kind": "wp",
   "marks": 8,
-  "q": "The HVL of lead for a kilovoltage beam is 0.12 mm in narrow-beam geometry. A cut-out must reduce the transmitted air kerma to at most 1 % of the incident value. (a) Find the minimum lead thickness. (b) Sheets are supplied in 1.0 mm. What is the transmission for 1.0 mm, and what is the dose under the shield when the unshielded surface dose is 4.00 Gy in one fraction? (c) Give the cumulative dose under the shield for 10 such fractions and say what the calculation leaves out.",
+  "q": "The first HVL of lead for a kilovoltage beam is 0.12 mm in narrow-beam geometry. As a first estimate, take the HVL as constant. A cut-out must reduce the transmitted air kerma to at most 1 % of the incident value. (a) Find the minimum lead thickness. (b) Sheets are supplied in 1.0 mm. What is the transmission for 1.0 mm, and what is the dose under the shield when the unshielded surface dose is 4.00 Gy in one fraction? (c) Give the cumulative dose under the shield for 10 such fractions and say what the calculation leaves out.",
   "steps": [
    "Number of HVLs for 1 % = log₂(100) = 6.644.",
    "Minimum thickness = 6.644 × 0.12 mm = 0.797 mm.",
    "For 1.0 mm: number of HVLs = 1.0/0.12 = 8.33, so transmission = 2^(−8.33) = 0.00310 = 0.31 %.",
    "Dose under the shield = 0.00310 × 4.00 Gy = 12.4 mGy per fraction.",
    "Ten fractions: 124 mGy = 0.124 Gy.",
-   "The narrow-beam HVL does not include scatter from the field edge and the patient, nor the electrons and fluorescent x-rays from the lead, and the shield may not cover the whole structure at every fraction; measure the dose behind the shield (film or diode) to confirm."
+   "The calculation takes the HVL as constant, but the beam hardens in the lead, so the later HVLs are larger and the true transmission can be several times higher; a real beam may need more than 0.80 mm. The calculation also leaves out scatter from the field edge and the patient, and the electrons and fluorescent x-rays from the lead, and the shield may not cover the whole structure at every fraction; measure the transmission in the clinical beam and the dose behind the shield (film or diode) to confirm."
   ],
-  "ans": "(a) 0.80 mm; (b) 0.31 % and 12.4 mGy; (c) 124 mGy, excluding scatter and positioning effects.",
+  "ans": "(a) 0.80 mm; (b) 0.31 % and 12.4 mGy; (c) 124 mGy, excluding beam hardening, scatter and positioning effects.",
   "num": [{ "label": "(a)", "v": "0.80", "unit": "mm" }, { "label": "(b)", "v": "0.31", "unit": "%" }, { "label": "(b)", "v": "12.4", "unit": "mGy" }, { "label": "(c)", "v": "124", "unit": "mGy" }],
   "x": "Dividing the thickness by the HVL and then using the reciprocal (1/8.3 = 12 %) instead of a power of two is a common error."
  },
@@ -693,16 +693,16 @@
   "t": "kvplanning",
   "kind": "wp",
   "marks": 6,
-  "q": "A 4 cm field on a curved forehead is set with its central axis surface at SSD 30.0 cm. The surface at one field edge is 28.0 cm from the source and at the opposite edge is 33.0 cm. The department tolerance for dose variation across the target is ±5 %. (a) Find the relative dose rate at each edge compared with the centre, from the inverse-square law only. (b) Does the plan meet the tolerance? (c) Describe two ways to improve it.",
+  "q": "A 10 cm field on a sloping, curved forehead is set with its central axis surface at SSD 30.0 cm. The surface at one field edge is 28.0 cm from the source and at the opposite edge is 33.0 cm. The department tolerance for dose variation across the target is ±5 %. (a) Find by how many per cent the dose rate at each edge differs from that at the centre, from the inverse-square law only. (b) Does the plan meet the tolerance? (c) Describe two ways to improve it.",
   "steps": [
    "Edge closer to the source: (30.0/28.0)² = 1.148, so +14.8 %.",
-   "Edge farther from the source: (30.0/33.0)² = 0.826, so -17.4 %.",
+   "Edge farther from the source: (30.0/33.0)² = 0.826, so −17.4 %.",
    "The spread across the field is 32.2 % of the central dose rate, outside ±5 %, so the plan does not meet the tolerance.",
-   "Option 1: tissue-equivalent bolus to flatten the surface, which restores a flat entry surface at the cost of lower dose at depth; the depth dose under the bolus is then applied.",
-   "Option 2: increase the SSD (the relative variation falls as the distance rises), or treat with two or more fields angled so that each is nearly perpendicular to its part of the surface; the time calculation for each is then done separately and the field junctions are planned."
+   "Option 1: turn the beam so that its axis is square to the sloping surface, which brings both edges to nearly the same distance from the source. Bolus is not the remedy here: it does not change the distance from the source to the skin, and up to 5 cm of it would lower the skin dose at the far edge much further.",
+   "Option 2: increase the SSD (the relative variation falls as the distance rises, but at SSD 50 cm it is still +8.5 % and −11.0 %), or treat with two or more fields angled so that each is nearly perpendicular to its part of the surface; the time calculation for each is then done separately and the field junctions are planned."
   ],
-  "ans": "(a) +14.8 % and -17.4 %; (b) no; (c) bolus, or a larger SSD with angled multiple fields.",
-  "num": [{ "label": "(a)", "v": "+14.8", "unit": "%" }, { "label": "(a)", "v": "-17.4", "unit": "%" }],
+  "ans": "(a) +14.8 % and −17.4 %; (b) no; (c) turn the beam square to the surface, or use a larger SSD or two or more angled fields.",
+  "num": [{ "label": "(a)", "v": "+14.8", "unit": "%" }, { "label": "(a)", "v": "−17.4", "unit": "%" }],
   "x": "Obliquity also changes the backscatter and the depth dose, which the inverse-square calculation does not include."
  }
 ]

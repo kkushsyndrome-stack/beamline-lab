@@ -133,14 +133,14 @@
   "marks": 6,
   "q": "Explain transient and secular equilibrium between a radioactive parent and its radioactive daughter. State the condition for each and give one example used in a department.",
   "points": [
-   "The daughter activity grows as A<sub>2</sub> = A<sub>1</sub>(0) λ<sub>2</sub>/(λ<sub>2</sub> − λ<sub>1</sub>) × (e<sup>−λ1t</sup> − e<sup>−λ2t</sup>) and then follows the parent.",
+   "The daughter activity grows as A<sub>2</sub> = A<sub>1</sub>(0) λ<sub>2</sub>/(λ<sub>2</sub> − λ<sub>1</sub>) × (e<sup>−λ<sub>1</sub>t</sup> − e<sup>−λ<sub>2</sub>t</sup>) and then follows the parent.",
    "Transient equilibrium needs a parent that is longer-lived than the daughter by a modest factor (T<sub>1</sub> greater than T<sub>2</sub>).",
    "In transient equilibrium A<sub>2</sub>/A<sub>1</sub> tends to λ<sub>2</sub>/(λ<sub>2</sub> − λ<sub>1</sub>), which exceeds 1, and both then decay with the parent's half-life.",
-   "Mo-99 (66 h) and Tc-99m (6.0 h) are an example: the ratio is 1.10, the maximum daughter activity (equal to the parent's) occurs at about 23 h, so the generator is eluted daily.",
+   "Mo-99 (66 h) and Tc-99m (6.0 h) are an example: ignoring branching, the ratio is 1.10 and the maximum daughter activity (equal to the parent's) occurs at about 23 h, so the generator is eluted daily. With about 88% of decays leading to Tc-99m, the real ratio is about 0.96.",
    "Secular equilibrium needs T<sub>1</sub> much greater than T<sub>2</sub>; then A<sub>2</sub> equals A<sub>1</sub>.",
    "Example: Sr-90 and Y-90, or Ra-226 and Rn-222 (the radon gas is why radium sources must be sealed and leak-tested); a Cs-137 source emits its 662 keV photon from the equilibrium daughter Ba-137m."
   ],
-  "x": "After the parent is separated, the daughter activity rises from zero as A<sub>2</sub>(t) = A<sub>1</sub>(0) λ<sub>2</sub>/(λ<sub>2</sub> − λ<sub>1</sub>)(e<sup>−λ1t</sup> − e<sup>−λ2t</sup>). If T<sub>1</sub> exceeds T<sub>2</sub>, the ratio A<sub>2</sub>/A<sub>1</sub> settles at λ<sub>2</sub>/(λ<sub>2</sub> − λ<sub>1</sub>), above 1, and both decay with the parent's half-life (transient equilibrium, as for Mo-99 and Tc-99m, ratio 1.10, maximum at 22.8 h). If T<sub>1</sub> is far larger than T<sub>2</sub>, the ratio tends to 1 (secular equilibrium, as for Sr-90 and Y-90, or Ra-226 and Rn-222). The consequence is that the activity of such a source includes the daughter, and the daughter may be a gas."
+  "x": "After the parent is separated, the daughter activity rises from zero as A<sub>2</sub>(t) = A<sub>1</sub>(0) λ<sub>2</sub>/(λ<sub>2</sub> − λ<sub>1</sub>)(e<sup>−λ<sub>1</sub>t</sup> − e<sup>−λ<sub>2</sub>t</sup>). If T<sub>1</sub> exceeds T<sub>2</sub>, the ratio A<sub>2</sub>/A<sub>1</sub> settles at λ<sub>2</sub>/(λ<sub>2</sub> − λ<sub>1</sub>), above 1, and both decay with the parent's half-life (transient equilibrium, as for Mo-99 and Tc-99m: ignoring branching, ratio 1.10 and a maximum equal to the parent's activity at 22.8 h, so a generator is eluted daily; with about 88% of decays leading to Tc-99m the ratio is about 0.96). If T<sub>1</sub> is far larger than T<sub>2</sub>, the ratio tends to 1 (secular equilibrium, as for Sr-90 and Y-90, or Ra-226 and Rn-222). Such a source is rated by the activity of the parent, but its radiation includes that of the daughter (the 662 keV photon of a Cs-137 source comes from Ba-137m), and the daughter may be a gas (Rn-222)."
  },
  {
   "id": "phy-p01",
@@ -168,7 +168,7 @@
   "steps": [
    "Decay constant: λ = ln 2/73.8 d = 0.009392 d<sup>−1</sup>.",
    "(a) A = 380 × exp(−0.009392 × 85) = 380 × 0.4501 = 171 GBq.",
-   "(b) t = ln(380/150)/λ = 0.9293/0.009392 = 99.0 d (1.34 half-lives).",
+   "(b) t = ln(380/150)/λ = 0.9295/0.009392 = 99.0 d (1.34 half-lives).",
    "(c) Mean life τ = 1/λ = 106.5 d = 9.20 × 10<sup>6</sup> s.",
    "Number of atoms at calibration N = A τ = 380 × 10<sup>9</sup> s<sup>−1</sup> × 9.20 × 10<sup>6</sup> s = 3.50 × 10<sup>18</sup>.",
    "Mass = N × 192/(6.022 × 10<sup>23</sup>) = 1.11 × 10<sup>−3</sup> g = 1.1 mg."
@@ -190,7 +190,7 @@
    "At that time the Mo-99 activity is 10.0 × exp(−0.010502 × 22.83) = 7.87 GBq, and the Tc-99m activity equals it (the daughter's activity peaks where it crosses the parent's): 7.87 GBq.",
    "(c) At 24 h: A<sub>1</sub> = 10.0 × exp(−0.010502 × 24) = 7.77 GBq.",
    "A<sub>2</sub>(24 h) = 10.0 × 1.10 × (e<sup>−0.2520</sup> − e<sup>−2.7726</sup>) = 11.0 × (0.7772 − 0.0625) = 7.86 GBq.",
-   "At 6 h the Tc-99m activity is only 4.83 GBq, so most of the growth takes 20 h or more."
+   "At 6 h the Tc-99m activity is already 4.83 GBq, 61% of the maximum, and at 12 h it is 6.95 GBq (88%): the growth is fast at first and slow near the maximum."
   ],
   "ans": "(a) 1.10; (b) 22.8 h, 7.87 GBq; (c) Tc-99m 7.86 GBq, Mo-99 7.77 GBq",
   "num": [{ "label": "(a)", "v": "1.10", "unit": "" }, { "label": "(b)", "v": "22.8", "unit": "h" }, { "label": "(b)", "v": "7.87", "unit": "GBq" }, { "label": "(c)", "v": "7.86", "unit": "GBq" }, { "label": "(c)", "v": "7.77", "unit": "GBq" }],
@@ -212,7 +212,7 @@
   ],
   "ans": "(a) 37.8 TBq; (b) 4.66 TBq (12.3% of saturation); (c) 5.27 y",
   "num": [{ "label": "(a)", "v": "37.8", "unit": "TBq" }, { "label": "(b)", "v": "4.66", "unit": "TBq" }, { "label": "(b)", "v": "12.3", "unit": "%" }, { "label": "(c)", "v": "5.27", "unit": "y" }],
-  "x": "Taking the activity after one year to be R × t × λ or equating R with the activity per second of irradiation overstates the result; the (1 − e<sup>−λt</sup>) factor is essential."
+  "x": "Taking the activity after one year to be R × t × λ, or to be R itself, overstates the result; the (1 − e<sup>−λt</sup>) factor is essential."
  },
  {
   "id": "phy-009",
@@ -334,13 +334,13 @@
   "q": "Explain what is meant by charged-particle equilibrium, state the conditions under which it exists, and describe two situations in radiotherapy where it does not exist.",
   "points": [
    "CPE exists when, for each charged particle of a given type and energy leaving a volume, an identical particle enters it.",
-   "Then the energy imparted to the volume equals the energy transferred, so absorbed dose equals collision kerma (D = K<sub>col</sub>, not K, because radiative losses leave).",
+   "Then the energy imparted to the volume equals the net energy transferred (the energy transferred less the part radiated away), so absorbed dose equals collision kerma (D = K<sub>col</sub>, not K, because radiative losses leave).",
    "It needs the medium and the photon field to be uniform over a distance at least equal to the maximum range of the secondary charged particles.",
    "Photon attenuation over that distance must be negligible; in megavoltage beams it is not, so the equilibrium is only transient and D = β K<sub>col</sub> with β slightly above 1 beyond d<sub>max</sub>.",
    "It fails in the build-up region just below the surface, where dose is less than collision kerma.",
    "It fails near interfaces (lung, bone, air cavities) and in small fields narrower than the secondary electron range, where lateral disequilibrium reduces the central axis dose."
   ],
-  "x": "Charged-particle equilibrium is a balance of charged particles at a point: whatever leaves a small volume is replaced by identical particles entering, so the energy deposited equals the energy transferred, and D = K<sub>col</sub>. For a photon beam this requires the field and the medium to be uniform over the secondary range and attenuation to be negligible over it. In a megavoltage beam, attenuation makes the equilibrium transient with D = βK<sub>col</sub> beyond d<sub>max</sub>. CPE is absent near the surface during build-up, near tissue interfaces, and in small fields."
+  "x": "Charged-particle equilibrium is a balance of charged particles at a point: whatever leaves a small volume is replaced by identical particles entering, so the energy deposited equals the energy transferred less the part radiated away, and D = K<sub>col</sub>. For a photon beam this requires the field and the medium to be uniform over the secondary range and attenuation to be negligible over it. In a megavoltage beam, attenuation makes the equilibrium transient with D = βK<sub>col</sub> (β slightly above 1) beyond d<sub>max</sub>. CPE is absent in the build-up region below the surface, where the dose is less than the collision kerma, and near interfaces with lung, bone or air. It is also absent in fields narrower than the range of the secondary electrons, where lateral disequilibrium lowers the dose on the central axis."
  },
  {
   "id": "phy-w04",
@@ -349,14 +349,14 @@
   "marks": 6,
   "q": "Compare the Bragg-Gray and Spencer-Attix cavity theories, and give two reasons why a real ionisation chamber departs from their assumptions.",
   "points": [
-   "Bragg-Gray relates the dose in the medium to that in the gas cavity as D<sub>med</sub> = D<sub>gas</sub> × (S/ρ)<sub>med,gas</sub>, with the stopping power ratio averaged over the electron fluence spectrum.",
+   "Bragg-Gray relates the dose in the medium to that in the gas cavity as D<sub>med</sub> = D<sub>gas</sub> × (S/ρ)<sub>med,gas</sub>, with the ratio of the unrestricted mass collision stopping powers averaged over the electron fluence spectrum.",
    "Its two conditions: the cavity is small compared with the electron range, so the electron fluence is not perturbed; and the cavity dose arises only from charged particles crossing it, with no photon interactions in the cavity.",
    "Spencer-Attix introduces delta rays: electrons above a cut-off Δ (about 10 keV) slow down according to the restricted stopping power L<sub>Δ</sub>/ρ.",
    "A track-end term accounts for the energy deposited by electrons that fall below Δ, which are assumed to deposit their energy locally.",
    "First departure: the wall and central electrode differ in composition from the medium (and from air), so the electron fluence in the cavity is partly generated in them; wall and central-electrode corrections address this.",
    "Second departure: the cavity has a finite size and is not small for the low-energy electrons, so it perturbs the fluence (in-scatter, displacement of medium); fluence-perturbation and displacement (gradient) corrections address this."
   ],
-  "x": "Both theories convert the dose measured in a gas cavity into the dose in the surrounding medium with a stopping power ratio. Bragg-Gray assumes an unperturbing cavity and a dose from crossing electrons only, and uses the unrestricted stopping power ratio. Spencer-Attix refines this by including delta rays above a cut-off Δ with restricted stopping powers, adding a track-end term for electrons below it. The ratio s<sub>w,air</sub> is then about 1.13 for Co-60, falling slowly with energy. Chambers have walls and electrodes of different composition and a finite size, which perturb the electron fluence, so corrections are applied."
+  "x": "Both theories convert the dose measured in a gas cavity into the dose in the surrounding medium with a stopping power ratio. Bragg-Gray assumes an unperturbing cavity and a dose from crossing electrons only, and uses the ratio of the unrestricted collision stopping powers. Spencer-Attix refines this by including delta rays above a cut-off Δ with restricted stopping powers, adding a track-end term for electrons below it. The ratio s<sub>w,air</sub> is then about 1.13 for Co-60, falling slowly with energy. Chambers have walls and electrodes of different composition and a finite size, which perturb the electron fluence, so corrections for the wall, the central electrode, the fluence perturbation and the displacement of the medium are applied."
  },
  {
   "id": "phy-p05",
@@ -373,7 +373,7 @@
    "Check: the ratio D<sub>w</sub>/K<sub>air</sub> = 2.97/2.67 = 1.112, the ratio of the mass energy absorption coefficients."
   ],
   "ans": "(a) 2.50 × 10<sup>13</sup> m<sup>−2</sup>; (b) 13.35 mGy; (c) 3.93 × 10<sup>−4</sup> C kg<sup>−1</sup> = 1.52 R; (d) 14.85 mGy",
-  "num": [{ "label": "(a)", "v": "2.50 × 10<sup>13</sup>", "unit": "m<sup>−2</sup>" }, { "label": "(b)", "v": "13.35", "unit": "mGy" }, { "label": "(c)", "v": "3.93 × 10<sup>−4</sup>", "unit": "C kg<sup>−1</sup>" }, { "label": "(d)", "v": "14.85", "unit": "mGy" }],
+  "num": [{ "label": "(a)", "v": "2.50 × 10<sup>13</sup>", "unit": "m<sup>−2</sup>" }, { "label": "(b)", "v": "13.35", "unit": "mGy" }, { "label": "(c)", "v": "3.93 × 10<sup>−4</sup>", "unit": "C kg<sup>−1</sup>" }, { "label": "(c)", "v": "1.52", "unit": "R" }, { "label": "(d)", "v": "14.85", "unit": "mGy" }],
   "x": "Using the attenuation coefficient μ/ρ in place of μ<sub>en</sub>/ρ overstates all the dose quantities by a factor of about two at this energy."
  },
  {
@@ -407,9 +407,9 @@
    "y<sub>D</sub> = Σy<sup>2</sup>/Σy = (1 + 1 + 4 + 16 + 144)/20 = 166/20 = 8.3 keV µm<sup>−1</sup>.",
    "(c) 1 Gy/0.765 Gy per event = 1.31 events per site on average (a Poisson distributed number: a fraction e<sup>−1.31</sup> = 27% of sites receive none, and many receive several)."
   ],
-  "ans": "(a) <i>l̄</i> = 0.667 µm, y = 3.75 keV µm<sup>−1</sup>, z = 0.765 Gy; (b) y<sub>F</sub> = 4.0, y<sub>D</sub> = 8.3 keV µm<sup>−1</sup>; (c) 1.31",
-  "num": [{ "label": "(a)", "v": "0.667", "unit": "µm" }, { "label": "(a)", "v": "3.75", "unit": "keV µm<sup>−1</sup>" }, { "label": "(a)", "v": "0.765", "unit": "Gy" }, { "label": "(b)", "v": "4.0", "unit": "" }, { "label": "(b)", "v": "8.3", "unit": "keV µm<sup>−1</sup>" }, { "label": "(c)", "v": "1.31", "unit": "" }],
-  "x": "y<sub>D</sub> is always greater than or equal to y<sub>F</sub>; computing y<sub>D</sub> as a simple mean of the squares divided by the count is a frequent slip."
+  "ans": "(a) <i>l̄</i> = 0.667 µm, y = 3.75 keV µm<sup>−1</sup>, z = 0.765 Gy; (b) y<sub>F</sub> = 4.0 keV µm<sup>−1</sup>, y<sub>D</sub> = 8.3 keV µm<sup>−1</sup>; (c) 1.31",
+  "num": [{ "label": "(a)", "v": "0.667", "unit": "µm" }, { "label": "(a)", "v": "3.75", "unit": "keV µm<sup>−1</sup>" }, { "label": "(a)", "v": "0.765", "unit": "Gy" }, { "label": "(b)", "v": "4.0", "unit": "keV µm<sup>−1</sup>" }, { "label": "(b)", "v": "8.3", "unit": "keV µm<sup>−1</sup>" }, { "label": "(c)", "v": "1.31", "unit": "" }],
+  "x": "y<sub>D</sub> is always greater than or equal to y<sub>F</sub>; dividing Σy<sup>2</sup> by the number of events instead of by Σy is a frequent slip."
  },
  {
   "id": "phy-p08",
@@ -555,7 +555,7 @@
    "In pair production the photon converts to an electron and a positron in the field of a nucleus, above the threshold of 1.022 MeV.",
    "Pair production per gram rises approximately as Z and increases with energy above the threshold, so it dominates in tissue above about 25 MeV and in lead above about 5 MeV."
   ],
-  "x": "The photoelectric effect is absorption by a bound electron; it is strong at low energy and in high-Z materials (about Z<sup>3</sup>/E<sup>3</sup> per gram) and changes sharply at absorption edges. Compton scattering is a collision with a loosely bound electron; per gram it depends on the electron density, almost the same in all light materials, and decreases slowly with energy. Pair production needs more than 1.022 MeV; it rises with energy and with Z. In water Compton scattering dominates between about 30 keV and 25 MeV, and in lead the Compton region is a narrow window from about 0.5 to 5 MeV."
+  "x": "In the photoelectric effect an inner-shell electron absorbs the photon and is ejected with energy hν − E<sub>b</sub>. It is strong at low energy and in high-Z materials (about Z<sup>3</sup>/E<sup>3</sup> per gram) and changes sharply at absorption edges. In Compton scattering a loosely bound electron scatters the photon and takes part of its energy, more for a larger scattering angle. Per gram it follows the number of electrons per gram, almost the same in all light materials except hydrogen, and decreases slowly with energy. In pair production the photon converts to an electron and a positron in the field of a nucleus. This needs more than 1.022 MeV; per gram it rises with energy and about as Z. In water Compton scattering dominates between about 30 keV and 25 MeV, and in lead the Compton region is a narrow window from about 0.5 to 5 MeV."
  },
  {
   "id": "phy-w06",
@@ -564,25 +564,25 @@
   "marks": 5,
   "q": "Explain the shape of the X-ray spectrum from a thick tungsten target at 100 kV, and describe the effect of adding filtration.",
   "points": [
-   "The bremsstrahlung continuum extends from low energy to a maximum equal to the tube potential in keV (100 keV), with intensity decreasing roughly linearly toward the maximum.",
+   "The bremsstrahlung continuum extends from low energy to a maximum equal to the tube potential in keV (100 keV), with intensity decreasing roughly linearly toward the maximum, because the electrons slow down through successive thin layers of the target.",
    "Characteristic K lines of tungsten (about 59 and 67 keV) appear on the continuum because the 100 kV exceeds the 69.5 keV K edge.",
    "Low-energy photons are removed by self-absorption in the target and by the tube window (inherent filtration), so the spectrum falls at the low end.",
-   "Added filtration of aluminium or copper preferentially removes low-energy photons (attenuation varies as 1/E<sup>3</sup>), raising the mean energy and the HVL.",
-   "The maximum energy is unchanged, and the output (air kerma rate) falls, so the filter is chosen to match the treatment depth."
+   "Added filtration of aluminium or copper preferentially removes low-energy photons (photoelectric attenuation varies as about 1/E<sup>3</sup>), raising the mean energy and the HVL.",
+   "The maximum energy is unchanged, and the output (air kerma rate) falls."
   ],
-  "x": "The electrons slow down in a stack of thin layers in the target, so the number of photons falls with energy, from many at low energies to none at the maximum, which equals the tube potential. Characteristic X-rays are emitted when electrons ionise the K shell of tungsten and appear above 69.5 kV. The spectrum is reduced at low energy by absorption in the target and window. Filtration hardens the beam, increasing mean energy and HVL while lowering the output; the maximum energy depends only on the kV."
+  "x": "The electrons slow down in a stack of thin layers in the target, so the number of photons falls with energy, from many at low energies to none at the maximum, which equals the tube potential. Characteristic X-rays are emitted when electrons ionise the K shell of tungsten and appear above 69.5 kV. The spectrum is reduced at low energy by absorption in the target and window. Added filtration removes mainly low-energy photons, so it hardens the beam, increasing mean energy and HVL while lowering the output; the maximum energy depends only on the kV."
  },
  {
   "id": "phy-p09",
   "t": "photon",
   "kind": "wp",
   "marks": 7,
-  "q": "A 1.25 MeV photon is Compton scattered through 60°. Take m<sub>e</sub>c<sup>2</sup> = 0.511 MeV. Find (a) the energy of the scattered photon, (b) the kinetic energy of the recoil electron, (c) the electron's direction relative to the incident photon, and (d) the scattered photon energy and electron energy for backscatter (180°) as a fraction of the incident energy.",
+  "q": "A 1.25 MeV photon is Compton scattered through 60°. Take m<sub>e</sub>c<sup>2</sup> = 0.511 MeV. Find (a) the energy of the scattered photon, (b) the kinetic energy of the recoil electron, (c) the electron's direction relative to the incident photon, and (d) the scattered photon energy and the electron energy for backscatter (180°), and the electron energy as a percentage of the incident energy.",
   "steps": [
    "α = 1.25/0.511 = 2.446.",
    "(a) E′ = 1.25/[1 + 2.446 × (1 − cos 60°)] = 1.25/(1 + 1.223) = 0.562 MeV.",
    "(b) T = 1.25 − 0.562 = 0.688 MeV.",
-   "(c) cot φ = (1 + α) tan(θ/2) = 3.446 × tan 30° = 3.446 × 0.5774 = 1.990, so φ = arctan(1/1.990) = 26.7° on the opposite side of the photon's line of flight.",
+   "(c) cot φ = (1 + α) tan(θ/2) = 3.446 × tan 30° = 3.446 × 0.5774 = 1.990, so φ = arctan(1/1.990) = 26.7° to the incident direction, on the opposite side from the scattered photon.",
    "(d) For θ = 180°: E′ = 1.25/(1 + 2 × 2.446) = 1.25/5.892 = 0.212 MeV.",
    "T<sub>max</sub> = 1.25 − 0.212 = 1.038 MeV, which is 83.0% of the incident energy.",
    "The backscattered photon (0.212 MeV) is less than the limit of m<sub>e</sub>c<sup>2</sup>/2 = 0.256 MeV, as it must be."
@@ -614,7 +614,7 @@
   "t": "photon",
   "kind": "wp",
   "marks": 8,
-  "q": "A beam contains equal fluences of two photon components. Component A has an attenuation coefficient of 0.50 cm<sup>−1</sup> in a filter and component B has 0.10 cm<sup>−1</sup>. The transmitted fraction after thickness x is T(x) = 0.5 e<sup>−0.50x</sup> + 0.5 e<sup>−0.10x</sup>. Find (a) the first HVL (T = 0.5), (b) the second HVL (the further thickness for T to fall from 0.5 to 0.25), (c) their ratio, and (d) the proportion of the transmitted photons that belong to component B after 10 cm.",
+  "q": "A beam contains equal fluences of two photon components. Component A has an attenuation coefficient of 0.50 cm<sup>−1</sup> in a filter and component B has 0.10 cm<sup>−1</sup>. The transmitted fraction after thickness x is T(x) = 0.5 e<sup>−0.50x</sup> + 0.5 e<sup>−0.10x</sup>. Find (a) the first HVL (T = 0.5), (b) the second HVL (the further thickness for T to fall from 0.5 to 0.25), (c) the ratio of the second HVL to the first, and (d) the proportion of the transmitted photons that belong to component B after 10 cm.",
   "steps": [
    "(a) Solve 0.5 e<sup>−0.50x</sup> + 0.5 e<sup>−0.10x</sup> = 0.5 numerically. At x = 2.812 cm: 0.5 × 0.2451 + 0.5 × 0.7548 = 0.1226 + 0.3774 = 0.5000, so the first HVL = 2.81 cm.",
    "(b) T = 0.25 at x = 7.431 cm (0.5 × 0.0243 + 0.5 × 0.4757 = 0.0122 + 0.2378 = 0.2500). The second HVL = 7.431 − 2.812 = 4.62 cm.",
@@ -632,17 +632,17 @@
   "t": "photon",
   "kind": "wp",
   "marks": 7,
-  "q": "A ray in a narrow beam passes through 10.0 cm of soft tissue (μ/ρ values assumed equal to those of water). A second ray passes through 8.0 cm of tissue and 2.0 cm of cortical bone of density 1.85 g cm<sup>−3</sup>. Use approximate mass attenuation coefficients: at 60 keV, tissue 0.206 and bone 0.315 cm<sup>2</sup> g<sup>−1</sup>; at 2 MeV (effective energy of a 6 MV beam), tissue 0.0494 and bone 0.0445 cm<sup>2</sup> g<sup>−1</sup>. Tissue density is 1.00 g cm<sup>−3</sup>. Compare the transmission through the two rays at each energy.",
+  "q": "A ray in a narrow beam passes through 10.0 cm of soft tissue (μ/ρ values assumed equal to those of water). A second ray passes through 8.0 cm of tissue and 2.0 cm of cortical bone of density 1.85 g cm<sup>−3</sup>. Use approximate mass attenuation coefficients: at 60 keV, tissue 0.206 and bone 0.315 cm<sup>2</sup> g<sup>−1</sup>; at 2 MeV (effective energy of a 6 MV beam), tissue 0.0494 and bone 0.0461 cm<sup>2</sup> g<sup>−1</sup>. Tissue density is 1.00 g cm<sup>−3</sup>. Find the ratio of the transmission of the second ray (with bone) to that of the first (tissue only) at each energy, and compare the contrast.",
   "steps": [
    "At 60 keV: μ<sub>tissue</sub> = 0.206 cm<sup>−1</sup>; μ<sub>bone</sub> = 0.315 × 1.85 = 0.5828 cm<sup>−1</sup>.",
    "Replacing 2.0 cm of tissue by bone changes the exponent by 2.0 × (0.5828 − 0.206) = 0.7536.",
    "Transmission ratio (bone ray to tissue ray) at 60 keV = exp(−0.7536) = 0.471, so the bone ray carries 53% less intensity: high contrast.",
-   "At 2 MeV: μ<sub>tissue</sub> = 0.0494 cm<sup>−1</sup>; μ<sub>bone</sub> = 0.0445 × 1.85 = 0.0823 cm<sup>−1</sup>.",
-   "Change in the exponent = 2.0 × (0.0823 − 0.0494) = 0.0658; ratio = exp(−0.0658) = 0.936, only 6.4% less: low contrast.",
+   "At 2 MeV: μ<sub>tissue</sub> = 0.0494 cm<sup>−1</sup>; μ<sub>bone</sub> = 0.0461 × 1.85 = 0.0853 cm<sup>−1</sup>.",
+   "Change in the exponent = 2.0 × (0.0853 − 0.0494) = 0.0718; ratio = exp(−0.0718) = 0.931, only 6.9% less: low contrast.",
    "For reference, the tissue ray transmits exp(−2.06) = 12.7% at 60 keV and exp(−0.494) = 61.0% at 2 MeV."
   ],
-  "ans": "Bone ray to tissue ray: 0.471 at 60 keV (53% contrast); 0.936 at 2 MeV (6.4% contrast)",
-  "num": [{ "label": "", "v": "0.471", "unit": "" }, { "label": "", "v": "0.936", "unit": "" }],
+  "ans": "Bone ray to tissue ray: 0.471 at 60 keV (53% contrast); 0.931 at 2 MeV (6.9% contrast)",
+  "num": [{ "label": "", "v": "0.471", "unit": "" }, { "label": "", "v": "0.931", "unit": "" }],
   "x": "Using mass coefficients without multiplying by density wrongly puts bone and tissue on the same footing: at 2 MeV the bone mass coefficient is lower than that of tissue, and only the density makes bone attenuate more."
  },
  {
@@ -765,20 +765,20 @@
   "q": "Explain why a proton beam produces a Bragg peak, and why an electron beam of similar penetration does not. Describe the consequences for the dose distributions.",
   "points": [
    "The proton collision stopping power rises as the particle slows, approximately as 1/β<sup>2</sup>, so energy loss per unit length is greatest at the end of the track.",
-   "Most of the dose is deposited within the last few millimetres, followed by a sharp distal fall-off with a well-defined range (R proportional to E<sup>1.77</sup>, straggling about 1%).",
+   "The dose therefore rises to a narrow peak in the last few millimetres of the range, followed by a sharp distal fall-off with a well-defined range (R proportional to E<sup>1.77</sup>, straggling about 1%).",
    "Protons are 1836 times heavier than electrons, so they scatter little and follow nearly straight paths.",
-   "An electron has a nearly constant collision stopping power of about 2 MeV cm<sup>2</sup> g<sup>−1</sup> over most of its energy range, so there is no sharp rise at the end.",
+   "An electron has a nearly constant collision stopping power of about 2 MeV cm<sup>2</sup> g<sup>−1</sup> over most of its energy range. It rises only in the last 2 mm or so of each track, and the track ends lie at many different depths, so no peak forms.",
    "Electrons scatter strongly with large path-length straggling, giving a high surface dose, a broad plateau and a gradual fall to the practical range, with a bremsstrahlung tail.",
-   "Consequently protons deliver no dose beyond the range and can spare distal tissue, whereas electrons are suited to superficial targets with a depth set by energy (R<sub>90</sub> about E/4 cm)."
+   "Consequently protons deliver almost no dose beyond the range and can spare distal tissue, whereas electrons are suited to superficial targets with a depth set by energy (R<sub>90</sub> about E/4 cm)."
   ],
-  "x": "A heavy charged particle loses energy mainly by collisions with electrons, and the loss per unit length varies as 1/β<sup>2</sup>, which increases as the particle slows. The result is a plateau followed by a sharp peak and a rapid fall to zero. Because protons scatter little, the range is well defined. Electrons lose energy at an almost constant rate (about 2 MeV per cm in water) and are scattered through large angles, so their dose curve is a broad plateau falling gradually to the practical range, followed by a small bremsstrahlung tail."
+  "x": "A heavy charged particle loses energy mainly by collisions with electrons, and the loss per unit length varies as 1/β<sup>2</sup>, which increases as the particle slows. The result is a plateau followed by a sharp peak and a rapid fall to zero. Because protons are 1836 times heavier than electrons, they scatter little, and the range is well defined (proportional to E<sup>1.77</sup>, straggling about 1%). Electrons lose energy at an almost constant rate (about 2 MeV per cm in water) until the last 2 mm or so of the track, and are scattered through large angles, so the ends of their tracks are spread over many depths. Their dose curve has a high surface dose and a broad plateau that falls gradually to the practical range, followed by a small bremsstrahlung tail. Protons therefore give almost no dose beyond their range and can spare the tissue behind the target, while electrons suit superficial targets, at a depth set by the energy (R<sub>90</sub> about E/4 cm)."
  },
  {
   "id": "phy-w08",
   "t": "charged",
   "kind": "sa",
   "marks": 5,
-  "q": "Describe the stages of the action of radiation on DNA, distinguish direct and indirect action, and explain the effect of LET on the damage.",
+  "q": "Describe the stages of the action of radiation on DNA, including the role of oxygen, distinguish direct and indirect action, and explain the effect of LET on the damage.",
   "points": [
    "In the physical stage (about 10<sup>−15</sup> s) ionisation and excitation occur and the secondary electrons slow down.",
    "In the physico-chemical and chemical stages (to about 10<sup>−12</sup> s and 10<sup>−6</sup> s) H<sub>2</sub>O<sup>+</sup> yields •OH radicals and electrons are hydrated; the radicals diffuse a few nanometres and react.",
@@ -786,7 +786,7 @@
    "Oxygen reacts with the DNA radical to form a peroxide that fixes the damage (oxygen enhancement ratio about 3 for low LET).",
    "High-LET radiation produces dense clusters of ionisation within the dimensions of the helix, causing complex, less repairable lesions, a lower oxygen dependence and a higher RBE, peaking at about 100 to 150 keV µm<sup>−1</sup>."
   ],
-  "x": "Energy is first deposited in about 10<sup>−15</sup> s as ionisation and excitation. Within 10<sup>−12</sup> s water radicals (•OH, hydrated electrons) form, and over microseconds they diffuse and react. Damage by radicals produced within a few nanometres of DNA is indirect action; direct action is ionisation of DNA itself. Oxygen fixes the damage. Low-LET tracks give isolated lesions that are repaired readily, while high-LET tracks give clustered damage, a lower OER and a higher RBE."
+  "x": "Energy is first deposited in about 10<sup>−15</sup> s as ionisation and excitation. Within 10<sup>−12</sup> s water radicals (•OH, hydrated electrons) form, and over microseconds they diffuse and react. Damage by •OH radicals produced within a few nanometres of DNA is indirect action, about two thirds of the damage at low LET; direct action is ionisation of DNA itself. Oxygen reacts with the DNA radical to form a peroxide, which fixes the damage (oxygen enhancement ratio about 3 at low LET). The biological stage, repair or cell death, follows over seconds to years. Low-LET tracks give isolated lesions that are repaired readily, while high-LET tracks give clustered damage, a lower OER and a higher RBE, which peaks at about 100 to 150 keV µm<sup>−1</sup>."
  },
  {
   "id": "phy-p13",
@@ -802,8 +802,8 @@
    "(d) In lead at 10 MeV: S<sub>rad</sub>/S<sub>col</sub> = 82 × 10/800 = 1.025, so the radiative fraction is 1.025/2.025 = 50.6%.",
    "This is a rule of thumb; tabulated critical energies are somewhat lower (about 90 MeV for water, under 10 MeV for lead), but the contrast between low-Z and high-Z materials is correctly shown."
   ],
-  "ans": "(a) S<sub>rad</sub> = 0.182 and S<sub>total</sub> = 2.15 MeV cm<sup>2</sup> g<sup>−1</sup>; (b) 8.5%; (c) about 108 MeV (water) and 9.8 MeV (lead); (d) about 51%",
-  "num": [{ "label": "(a)", "v": "0.182", "unit": "" }, { "label": "(a)", "v": "2.15", "unit": "MeV cm<sup>2</sup> g<sup>−1</sup>" }, { "label": "(b)", "v": "8.5", "unit": "%" }, { "label": "(c)", "v": "108", "unit": "MeV" }, { "label": "(c)", "v": "9.8", "unit": "MeV" }, { "label": "(d)", "v": "51", "unit": "%" }],
+  "ans": "(a) S<sub>rad</sub> = 0.182 MeV cm<sup>2</sup> g<sup>−1</sup> and S<sub>total</sub> = 2.15 MeV cm<sup>2</sup> g<sup>−1</sup>; (b) 8.5%; (c) about 108 MeV (water) and 9.8 MeV (lead); (d) about 51%",
+  "num": [{ "label": "(a)", "v": "0.182", "unit": "MeV cm<sup>2</sup> g<sup>−1</sup>" }, { "label": "(a)", "v": "2.15", "unit": "MeV cm<sup>2</sup> g<sup>−1</sup>" }, { "label": "(b)", "v": "8.5", "unit": "%" }, { "label": "(c)", "v": "108", "unit": "MeV" }, { "label": "(c)", "v": "9.8", "unit": "MeV" }, { "label": "(d)", "v": "51", "unit": "%" }],
   "x": "The fraction of the energy loss rate that is radiative (8.5%) is not the radiation yield, which is the integral over the whole slowing-down and is smaller than the rate at the initial energy."
  },
  {
@@ -835,11 +835,11 @@
    "Oxygen: ξ = 1 + (225/32) ln(15/17) = 1 + 7.0313 × (−0.12516) = 0.120.",
    "(c) Total lethargy change: ln(2 × 10<sup>6</sup> eV/0.025 eV) = ln(8 × 10<sup>7</sup>) = 18.2.",
    "Number of collisions = 18.2/ξ: hydrogen 18.2 (about 18); carbon 18.2/0.158 = 115; oxygen 18.2/0.120 = 152.",
-   "Hydrogen is the best moderator by a factor of six to eight, which is why water, polyethylene and hydrogenous concrete are used in neutron shielding."
+   "Carbon and oxygen need six to eight times as many collisions as hydrogen, which is why water, polyethylene and hydrogenous concrete are used in neutron shielding."
   ],
   "ans": "(a) 1.00, 0.284, 0.221; (b) ξ = 1, 0.158, 0.120; (c) about 18, 115 and 152 collisions",
   "num": [{ "label": "(a)", "v": "1.00", "unit": "" }, { "label": "(a)", "v": "0.284", "unit": "" }, { "label": "(a)", "v": "0.221", "unit": "" }, { "label": "(b)", "v": "1", "unit": "" }, { "label": "(b)", "v": "0.158", "unit": "" }, { "label": "(b)", "v": "0.120", "unit": "" }, { "label": "(c)", "v": "18", "unit": "" }, { "label": "(c)", "v": "115", "unit": "" }, { "label": "(c)", "v": "152", "unit": "collisions" }],
-  "x": "Using the maximum fractional transfer instead of ξ as the mean loss per collision overestimates the energy loss for heavy nuclei, because the average over scattering angle is much smaller than the maximum."
+  "x": "Using the maximum fractional transfer instead of ξ as the mean loss per collision overestimates the energy loss for heavy nuclei, because the average over scattering angle is only half the maximum (0.142 for carbon, 0.111 for oxygen)."
  },
  {
   "id": "phy-p16",

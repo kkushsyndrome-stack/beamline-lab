@@ -148,12 +148,12 @@
   "points": [
    "Energy peak and window check, daily: the photopeak of the Tc-99m (or other) source is centred in the energy window, with a background check.",
    "Uniformity, daily or weekly: intrinsic (collimator off, point source far away, at least about five times the UFOV) or extrinsic (flood source on the collimator), acquired with enough counts (about 10 000 per pixel, typical).",
-   "Uniformity is quantified as integral and differential uniformity in the UFOV and CFOV, 100 (max - min)/(max + min), and compared with the baseline and the tolerance.",
+   "Uniformity is quantified as integral and differential uniformity in the UFOV and CFOV, 100 (max − min)/(max + min), and compared with the baseline and the tolerance.",
    "Spatial resolution and linearity, weekly or monthly: bar, slit or orthogonal-hole phantom, with FWHM and straightness of the lines assessed.",
    "Sensitivity (counts per second per MBq for each collimator), multiple-window spatial registration and count-rate performance, annually, at acceptance and after service.",
    "Records and action: every result is dated, compared with the baseline and tolerance, and a result outside the action level is investigated before clinical use; collimators are inspected for damage."
   ],
-  "x": "A planar gamma camera programme has daily energy and uniformity checks, periodic resolution and linearity tests, and annual sensitivity and registration tests. Uniformity is acquired intrinsically (collimator removed, point source distant) or extrinsically (flood on the collimator) with about 10 000 counts per pixel so that pixel noise is about 1%, and is reported as integral and differential uniformity using 100 (max - min)/(max + min). Resolution and linearity use a bar or slit phantom. Sensitivity, multi-window registration and count rate are done annually and after service. Each result is compared with the baseline and tolerance, recorded, and acted on before the camera is used clinically when it is out of tolerance."
+  "x": "A planar gamma camera programme has daily energy peak, background and uniformity checks, weekly or monthly resolution and linearity tests, and annual sensitivity and registration tests. Uniformity is acquired intrinsically (collimator removed, point source at least about five times the UFOV away) or extrinsically (flood on the collimator) with about 10 000 counts per pixel so that pixel noise is about 1%, and is reported as integral and differential uniformity using 100 (max − min)/(max + min). Resolution and linearity use a bar or slit phantom; the FWHM and the straightness of the lines are assessed. Sensitivity for each collimator (counts per second per MBq), multi-window registration and count rate are done annually, at acceptance and after service, and the collimators are inspected for damage. Each result is compared with the baseline and tolerance, recorded, and acted on before the camera is used clinically when it is out of tolerance."
  },
  {
   "id": "dqb-w02",
@@ -181,13 +181,13 @@
    "Decay constant: λ = ln 2/6.0067 h = 0.11540 per hour. Expected readings are taken from the first reading: A(t) = 1000 × exp(−λt).",
    "12 h: A = 1000 × exp(−1.3848) = 250.4 MBq. Deviation = (252 − 250.4)/250.4 = +0.64%.",
    "24 h: 24 h is 3.996 half-lives, A = 1000 × 0.5^3.996 = 62.69 MBq. Deviation = (59.2 − 62.69)/62.69 = −5.57%.",
-   "48 h: A = 1000 × 0.5^7.991 = 3.930 MBq. Deviation = (3.90 − 3.930)/3.930 = −0.78%.",
+   "48 h: A = 1000 × 0.5^7.991 = 3.930 MBq. Deviation, with the unrounded 3.9305 MBq: (3.90 − 3.9305)/3.9305 = −0.78% (−0.76% with 3.93 MBq).",
    "Compare with ±5%: the 12 h and 48 h points pass, the 24 h point (−5.57%) is outside tolerance.",
    "Interpretation: a single failing point in the middle of the range, with good points on each side, is not a wrong half-life or a drifting source (both would produce a progressive error); it suggests a range-switching or electronics fault in the region of about 60 MBq.",
    "Action: repeat the series (or use the attenuator sleeves around that activity), check background and that the position and vial are unchanged; if the failure is confirmed, the calibrator is not used in that range for patients until it has been serviced and retested, and the error is reported."
   ],
   "ans": "Expected 250.4, 62.69 and 3.930 MBq; deviations +0.64%, −5.57% and −0.78%. The 24 h point fails the ±5% tolerance, so the linearity test fails in the range near 60 MBq and the calibrator needs investigation.",
-  "num": [{"label": "", "v": "250.4", "unit": ""}, {"label": "", "v": "62.69", "unit": ""}, {"label": "", "v": "3.930", "unit": "MBq"}, {"label": "", "v": "+0.64", "unit": "%"}, {"label": "", "v": "−5.57", "unit": "%"}, {"label": "", "v": "−0.78", "unit": "%"}],
+  "num": [{"label":"","v":"250.4","unit":""},{"label":"","v":"62.69","unit":""},{"label":"","v":"3.930","unit":"MBq"},{"label":"","v":"+0.64","unit":"%","tol":0.05,"tolWhy":"A small difference of two close numbers: one decimal, +0.6%, is enough."},{"label":"","v":"−5.57","unit":"%"},{"label":"","v":"−0.78","unit":"%","tol":0.05,"tolWhy":"A small difference of two close numbers: with the expected reading rounded to 3.93 MBq it is −0.76%, and one decimal, −0.8%, is enough."}],
   "x": "Common mistakes: using calendar time with a wrong half-life, comparing the reading with the previous reading instead of the first, treating the pattern as a decay error when only one point fails, and accepting the result because the first and last points are good."
  },
  {
@@ -195,18 +195,18 @@
   "t": "qanm",
   "kind": "wp",
   "marks": 8,
-  "q": "A PET cross-calibration uses a uniform cylinder of 6.00 L of water. The dose calibrator measures 62.5 MBq of F-18 (half-life 109.734 min) at the calibration time. The scan starts 45 min later and the scanner reports a mean concentration of 7.55 kBq/mL, decay-corrected to the scan start. The tolerance is plus or minus 10%. (a) Calculate the expected concentration and the SUV of the cylinder. (b) State whether the scanner passes. (c) How much would a 5 min error in the recorded calibration time change the expected value?",
+  "q": "A PET cross-calibration uses a uniform cylinder of 6.00 L of water. The net activity put into the cylinder, measured in the dose calibrator with the syringe residue subtracted, is 62.5 MBq of F-18 (half-life 109.734 min) at the calibration time. The scan starts 45 min later and the scanner reports a mean concentration of 7.55 kBq/mL, decay-corrected to the scan start. The tolerance is plus or minus 10%. (a) Calculate the expected concentration and the SUV of the cylinder. (b) State whether the scanner passes. (c) How much would a 5 min error in the recorded calibration time change the expected value?",
   "steps": [
    "Decay factor over 45 min: 0.5^(45/109.734) = 0.5^0.4101 = 0.7526.",
    "Activity at scan start: 62.5 × 0.7526 = 47.04 MBq.",
    "Expected concentration: 47.04 MBq/6000 mL = 7.84 kBq/mL (water has density 1 g/mL, so the volume of 6.00 L is a mass of 6000 g).",
    "SUV = measured concentration/(activity per gram) = 7.55/7.84 = 0.963, so the cylinder reads SUV 0.96, which is 3.7% low.",
    "(b) The deviation of −3.7% is inside ±10%, so the scanner passes. The deviation is of the order of the combined uncertainty of the dose calibrator, volume and timing, so there is no reason to change the calibration factor; record and trend it.",
-   "(c) A 5 min error changes the decay factor by 1 − 0.5^(5/109.734) = 3.1%; for example, if the true interval were 50 min, the expected value would be 7.84 × 0.9689 = 7.60 kBq/mL and the ratio would be 0.994. Clock agreement is part of the test."
+   "(c) A 5 min error changes the decay factor by 1 − 0.5^(5/109.734) = 3.1% if the true interval is longer (2^(5/109.734) − 1 = 3.2% if it is shorter); for example, if the true interval were 50 min, the expected value would be 7.84 × 0.9689 = 7.60 kBq/mL and the ratio would be 0.994. Clock agreement is part of the test."
   ],
-  "ans": "Expected 7.84 kBq/mL; SUV 0.96 (−3.7%); the scanner passes at ±10%; a 5 min timing error alters the expected value by 3.1%.",
-  "num": [{"label": "", "v": "7.84", "unit": "kBq/mL"}, {"label": "", "v": "0.96", "unit": ""}, {"label": "", "v": "−3.7", "unit": "%"}, {"label": "", "v": "3.1", "unit": "%"}],
-  "x": "Common mistakes: forgetting the decay between the dose calibrator reading and the scan start, using the injected activity as if it were all in the volume without allowing for residual activity in the syringe, and treating SUV for a phantom as a body-weight SUV with the wrong mass."
+  "ans": "Expected 7.84 kBq/mL; SUV 0.96 (−3.7%); the scanner passes at ±10%; a 5 min timing error alters the expected value by 3.1% (3.2% if the true interval is shorter).",
+  "num": [{"label":"","v":"7.84","unit":"kBq/mL"},{"label":"","v":"0.96","unit":""},{"label":"","v":"−3.7","unit":"%"},{"label":"","v":"3.1","unit":"%","tol":0.15,"tolWhy":"The direction of the error is not given: 3.1% lower for a longer interval, 3.2% higher for a shorter one."}],
+  "x": "Common mistakes: forgetting the decay between the dose calibrator reading and the scan start, using the activity drawn up as if it were all in the volume when the residue in the syringe has not been subtracted, and treating SUV for a phantom as a body-weight SUV with the wrong mass."
  },
  {
   "id": "dqb-011",
@@ -389,8 +389,8 @@
    "Mean = 25.03/10 = 2.503 mGy. Sample standard deviation s = 0.01494 mGy (n − 1 in the denominator).",
    "2s limits: 2.503 ± 0.0299 = 2.473 to 2.533 mGy. 3s limits: 2.503 ± 0.0448 = 2.458 to 2.548 mGy.",
    "Day 1, 2.52 mGy: (2.52 − 2.503)/0.01494 = +1.14 s, inside the 2s limits: in control, no action.",
-   "Day 2, 2.54 mGy: +2.48 s, outside the 2s warning limit but inside 3s: warning; repeat the measurement and look at the set-up and trend (a chance event this large occurs about 1 time in 22).",
-   "Day 3, 2.58 mGy: +5.15 s, far outside 3s (a chance event about 1 in 370 or rarer): action, so repeat the measurement and investigate the cause (tube, generator, meter, geometry) before further clinical use if confirmed.",
+   "Day 2, 2.54 mGy: +2.48 s, outside the 2s warning limit but inside 3s: warning; repeat the measurement and look at the set-up and trend (by chance about 1 reading in 22 falls outside the 2s limits).",
+   "Day 3, 2.58 mGy: +5.15 s, far outside 3s (by chance only about 1 reading in 370 falls outside the 3s limits): action, so repeat the measurement and, if it is confirmed, investigate the cause (tube, generator, meter, geometry). Whether clinical use may go on is decided by the tolerance, in the next step.",
    "Tolerance: ±5% of 2.503 is 2.378 to 2.628 mGy; 2.58 mGy is +3.1% of baseline, inside the clinical tolerance.",
    "Explanation: the control limits ask whether the process has changed (statistical question), the tolerance asks whether the result is still clinically acceptable. The chart gives early warning, and the successive readings 2.52, 2.54, 2.58 also show an upward trend that would reach the tolerance if not corrected."
   ],
@@ -408,13 +408,13 @@
    "Rank the values: 47, 48, 49, 50, 50, 51, 52, 52, 53, 54, 55, 55, 56, 57, 58, 59, 61, 63, 66, 68 (n = 20).",
    "Median: the mean of the 10th and 11th values = (54 + 55)/2 = 54.5 mGy.",
    "75th percentile: position 0.75 × (20 − 1) = 14.25 counting from 0, so the value lies a quarter of the way between the 15th value (58) and the 16th (59): 58 + 0.25 × 1 = 58.25 mGy.",
-   "Comparison with the reference value of 60 mGy: the local median is 54.5/60 = 0.91 of it, and the local 75th percentile of 58.25 mGy is also below it.",
+   "Comparison with the reference value of 60 mGy: the local median is 54.5/60 = 0.91 of it. The local 75th percentile (58.25 mGy) describes the spread among the patients and is not the quantity to compare.",
    "Proportion above 60 mGy: four patients (61, 63, 66 and 68), 4/20 = 20%.",
    "Conclusion: the facility median is below the reference value, so the practice as a whole is not flagged for investigation. A DRL is compared with the median of the sample, not with each patient.",
-   "Next steps: review the four high scans for patient size, repeated series, scan length and protocol selection; check that the images at the lower doses are adequate (a low dose is not itself a success); document the audit, set the achievable dose (the median, 54.5 mGy) as the local goal, and re-audit after any protocol change."
+   "Next steps: review the four high scans for patient size, repeated series, scan length and protocol selection; check that the images at the lower doses are adequate (a low dose is not itself a success); document the audit with the local median (54.5 mGy) as the baseline, take the achievable dose (the median of the facility medians in a survey), where one is published, as the goal, and re-audit after any protocol change."
   ],
-  "ans": "Median 54.5 mGy; 75th percentile 58.25 mGy; the median is 0.91 of the 60 mGy reference value; 4 of 20 patients (20%) exceed it. No investigation of the protocol is triggered, but the four high scans should be reviewed.",
-  "num": [{"label": "", "v": "54.5", "unit": "mGy"}, {"label": "", "v": "58.25", "unit": "mGy"}, {"label": "", "v": "0.91", "unit": ""}, {"label": "", "v": "4", "unit": ""}],
+  "ans": "Median 54.5 mGy; 75th percentile 58.25 mGy; the median is 0.91 of the 60 mGy reference value; 20% of the patients (4 of 20) exceed it. No investigation of the protocol is triggered, but the four high scans should be reviewed.",
+  "num": [{"label":"","v":"54.5","unit":"mGy"},{"label":"","v":"58.25","unit":"mGy"},{"label":"","v":"0.91","unit":""},{"label":"","v":"20","unit":"%"},{"label":"","v":"4","unit":"of 20"}],
   "x": "Common mistakes: using the mean (55.2 mGy) as if it were the median, comparing the maximum with the reference value, using the 75th percentile of one site as the quantity compared with a national DRL, and treating a result below the reference value as proof of good image quality."
  }
 ]

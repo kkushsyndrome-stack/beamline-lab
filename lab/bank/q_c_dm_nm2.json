@@ -418,9 +418,9 @@
    "Septal penetration of photons above the collimator's design energy blurs the image and adds background; use a collimator suited to the photon energy.",
    "Dead time at high count rates loses events; keep count rates within the range of the camera or correct for the measured dead time.",
    "Calibration converts counts to activity concentration; made with a phantom filled from a traceable dose calibrator measurement, with the same collimator, window and reconstruction as the patient scan and repeated after service.",
-   "Any one other source, with its control: motion (immobilisation or motion correction), mis-registration of the CT map (registration check), decay during acquisition (decay correction) or reconstruction settings (fixed, documented protocol)."
+   "Any one other source, with its control, for example: image noise (enough counts), outlining of the lesion (a fixed method), motion (immobilisation or motion correction), mis-registration of the CT map (registration check), decay during acquisition (decay correction) or reconstruction settings (fixed, documented protocol)."
   ],
-  "x": "Quantitative accuracy in SPECT depends on how well each physical degradation is corrected and on the calibration. Photons are attenuated by tissue, so counts from deep sources are reduced, and a CT map is used to correct this in the reconstruction. Scatter adds false counts and is handled with extra energy windows or modelling. The finite resolution of the system causes partial volume, so small lesions read low and are corrected with recovery coefficients that depend on size. The collimator should suit the photon energy, since penetration of the septa blurs the image, and count rates should be below the point where dead time loses events. Finally the voxel values are converted to activity concentration by a calibration factor measured in a uniform phantom with the same acquisition and reconstruction, using activity assayed in a calibrated dose calibrator. Motion, misregistration and decay during the scan are controlled by protocol and by registration checks."
+  "x": "Quantitative accuracy in SPECT depends on how well each physical degradation is corrected and on the calibration. Photons are attenuated by tissue, so counts from deep sources are reduced, and a CT map is used to correct this in the reconstruction. Scatter adds false counts and is handled with extra energy windows or modelling. The finite resolution of the system causes partial volume, so small lesions read low and are corrected with recovery coefficients that depend on size. The collimator should suit the photon energy, since penetration of the septa blurs the image, and count rates should be below the point where dead time loses events. Finally the voxel values are converted to activity concentration by a calibration factor measured in a uniform phantom with the same acquisition and reconstruction, using activity assayed in a calibrated dose calibrator. The calibration is repeated after service. Motion, misregistration and decay during the scan are controlled by protocol and by registration checks."
  },
  {
   "id": "dnb-w02",
@@ -431,12 +431,12 @@
   "points": [
    "FDG is a glucose analogue taken into cells by glucose transporters and phosphorylated by hexokinase to FDG-6-phosphate.",
    "FDG-6-phosphate is not a substrate for further glycolysis and is dephosphorylated slowly in tumours, so it is trapped in proportion to glucose use.",
-   "Fasting for several hours and a controlled blood glucose are needed, because high glucose and insulin lower tumour uptake and raise muscle and fat uptake.",
+   "Fasting for several hours and a controlled blood glucose are needed, because high glucose and insulin lower tumour uptake and raise muscle and fat uptake; rest and warmth limit uptake in muscle and brown fat.",
    "Uptake time matters: SUV rises with time after injection, so the interval must be standardised, typically about 60 minutes.",
    "Errors in the dose term: residual left in the syringe or line, extravasation, clock mismatch between injection and scanner, and failure to decay-correct the injected activity to scan time.",
-   "Errors in the image term: partial volume in small lesions, the ROI method (SUV<sub>max</sub>, peak or mean), and the body weight used."
+   "Errors in the image term (partial volume in small lesions, the ROI method: SUV<sub>max</sub>, peak or mean) and in the body weight used to normalise."
   ],
-  "x": "FDG enters cells through the glucose transporters, and hexokinase phosphorylates it to FDG-6-phosphate. This product is not metabolised further by glycolysis and is only slowly dephosphorylated in most tumours, so the signal is proportional to glucose utilisation. Preparation is therefore important: fasting and a blood glucose within the local limit, rest and warmth to limit muscle and brown fat uptake. The SUV rises with the interval between injection and scan, so a standard interval, around 60 minutes, is used for comparison. In the measurement, the injected activity must be corrected for the residual in the syringe and for decay to the scan time, extravasation must be recognised, the clocks of injection and scanner must agree, and the body weight and ROI method must be stated. Small lesions have partial volume loss."
+  "x": "FDG enters cells through the glucose transporters, and hexokinase phosphorylates it to FDG-6-phosphate. This product is not metabolised further by glycolysis and is only slowly dephosphorylated in most tumours, so the signal is proportional to glucose utilisation. Preparation is therefore important: the patient fasts for several hours and the blood glucose is within the local limit, because high glucose competes with FDG and insulin sends it to muscle and fat, so that tumour uptake falls. Rest and warmth limit muscle and brown fat uptake. The SUV rises with the interval between injection and scan, so a standard interval, around 60 minutes, is used for comparison. In the measurement, the injected activity must be corrected for the residual in the syringe and for decay to the scan time, extravasation must be recognised, the clocks of injection and scanner must agree, and the body weight and ROI method must be stated. Small lesions have partial volume loss."
  },
  {
   "id": "dnb-w03",
@@ -447,12 +447,12 @@
   "points": [
    "Iodide is concentrated by the sodium-iodide symporter and organified in the gland; the beta particles (range about a millimetre) irradiate the thyroid and destroy follicular cells, giving about 90% of the dose.",
    "Pregnancy must be excluded by testing and breast-feeding stopped; both are contraindications.",
-   "Anti-thyroid drugs and iodine-containing agents or contrast are stopped for a defined period, with an iodine-restricted diet, so that uptake is high; uptake and gland size may be measured to choose the activity.",
-   "Common effects include a transient neck tenderness, sialadenitis and later hypothyroidism, which is expected and treated with thyroxine; patients are told this beforehand.",
+   "Anti-thyroid drugs and iodine-containing agents or contrast are stopped for a defined period so that uptake is high (a strict low-iodine diet belongs to thyroid cancer treatment and is not usually needed here); uptake and gland size may be measured to choose the activity.",
+   "Effects include later hypothyroidism, which is expected and treated with thyroxine, neck tenderness for a short time in a few patients, and new or worse Graves' eye disease, especially in smokers; patients are told this beforehand.",
    "Release is decided against the regulatory dose criterion, using the measured dose rate or retained activity, the effective half-life and the contacts and circumstances at home.",
    "Written instructions cover distance from others (especially children and pregnant women), sleeping apart, hygiene and flushing the toilet, travel and work, and the date when normal contact resumes."
   ],
-  "x": "Iodide is trapped by the sodium-iodide symporter and organified, so I-131 accumulates in the overactive gland. Its beta particles, with a range of about a millimetre, deliver the dose locally, and the gamma ray is mainly relevant for protection. Before treatment, pregnancy is excluded and breast-feeding stopped, and interfering drugs and iodine are avoided so that uptake is high. The patient is warned of transient neck tenderness, salivary gland discomfort and eventual hypothyroidism. The physicist advises on release against the regulatory dose criterion, which uses the measured dose rate, the effective half-life and the contacts at home, and provides written instructions on distance from others, sleeping arrangements, hygiene, flushing the toilet, and avoiding young children and pregnant women until the time given."
+  "x": "Iodide is trapped by the sodium-iodide symporter and organified, so I-131 accumulates in the overactive gland. Its beta particles, with a range of about a millimetre, destroy follicular cells and give about 90% of the dose, and the gamma ray is mainly relevant for protection. Before treatment, pregnancy is excluded by a test and breast-feeding is stopped. Anti-thyroid drugs and iodine-containing agents are stopped for a defined period so that uptake is high, and uptake and gland size may be measured to choose the activity. The patient is warned that hypothyroidism is expected later and is treated with thyroxine, that the neck may be tender for a short time, and that Graves' eye disease can appear or worsen, especially in smokers. The physicist advises on release against the regulatory dose criterion, which uses the measured dose rate, the effective half-life and the contacts at home, and provides written instructions on distance from others, sleeping arrangements, hygiene, flushing the toilet, travel and work, and avoiding young children and pregnant women until the time given."
  },
  {
   "id": "dnb-w04",
@@ -502,7 +502,7 @@
    "Add the CT component (scatter and leakage) for the scanner room, since a hybrid room has both sources.",
    "Check the design by a survey after construction, with attention to joints, doors and penetrations, and review it when workload or activity changes."
   ],
-  "x": "The patient who has been injected is the main source in a PET facility, with 511 keV photons that need far more shielding than the 140 keV of Tc-99m. The design takes each room in turn with its workload, the number of patients per week and the activity injected, the dose-rate constant of F-18, and the time the patient spends in it, allowing for decay by using the effective time. The unshielded weekly dose at the occupied space behind the barrier is calculated at its actual distance. The transmission needed is the design constraint divided by that dose and the occupancy, and the thickness comes from the number of tenth-value layers for 511 keV in the chosen material. For a hybrid scanner the CT scatter and leakage are added. After construction a survey confirms the barriers and finds gaps at doors, joints and pipes."
+  "x": "The patient who has been injected is the main source in a PET facility, with 511 keV photons that need far more shielding than the 140 keV of Tc-99m; the hot lab and the CT unit are the others. The design takes each room in turn with its workload, the number of patients per week and the activity injected, the dose-rate constant of F-18, and the time the patient spends in it, allowing for decay by using the effective time. The unshielded weekly dose at the occupied space behind the barrier is calculated at its actual distance. The transmission needed is the design constraint divided by that dose and the occupancy, and the thickness comes from the number of tenth-value layers for 511 keV in the chosen material. For a hybrid scanner the CT scatter and leakage are added. After construction a survey confirms the barriers and finds gaps at doors, joints and pipes, and the design is reviewed when the workload or the activity changes."
  },
  {
   "id": "dnb-p01",
@@ -512,16 +512,16 @@
   "q": "A 78 kg patient has an FDG PET/CT. The syringe is assayed at 320 MBq at 08:50 and the injection is given at 09:00. The residual in the syringe is assayed at 14 MBq at 09:05. The scan starts at 10:00 and the reconstructed lesion mean concentration, decay-corrected to the scan start, is 12.4 kBq/mL. The half-life of F-18 is 1.8289 h (109.73 min). Calculate (a) the net activity injected, referenced to 09:00, (b) the activity at 10:00, (c) the SUV, and (d) the SUV found if the assay value of 320 MBq were used with no corrections.",
   "steps": [
    "Decay constant: λ = ln 2/109.73 min = 0.006317 min<sup>−1</sup>.",
-   "Syringe activity at the time of injection (decay back 10 min from the assay to 09:00): 320 × e<sup>−0.006317 × 10</sup> = 300.4 MBq.",
+   "Syringe activity at the time of injection (decay forward 10 min from the assay at 08:50 to 09:00): 320 × e<sup>−0.006317 × 10</sup> = 300.4 MBq.",
    "Residual at 09:00 (the assay at 09:05 is 5 min after injection, so decay it back by 5 min): 14 × e<sup>+0.006317 × 5</sup> = 14.45 MBq.",
    "(a) Net activity injected at 09:00 = 300.4 − 14.45 = 286.0 MBq.",
    "(b) Activity at 10:00 (60 min later) = 286.0 × e<sup>−0.006317 × 60</sup> = 286.0 × 0.6845 = 195.8 MBq.",
    "(c) SUV = C × W / A = 12.4 × 10<sup>3</sup> Bq/mL × 78 000 g / 195.8 × 10<sup>6</sup> Bq = 4.94.",
    "(d) With 320 MBq and no corrections: 12.4 × 10<sup>3</sup> × 78 000 / 320 × 10<sup>6</sup> = 3.02, an underestimate of 39%."
   ],
-  "ans": "SUV = 4.9 (net injected activity 286.0 MBq at 09:00; 195.8 MBq at 10:00); the uncorrected value of 3.0 is 39% too low",
-  "num": [{"label": "", "v": "4.9", "unit": ""}, {"label": "", "v": "3.0", "unit": ""}, {"label": "", "v": "39", "unit": "%"}],
-  "x": "Common mistakes: subtracting the residual without decaying it to the injection time, using the assay activity as the injected activity, and forgetting to decay the injected activity to the scan reference time. If only the residual correction were made (286.0 MBq, no decay to 10:00) the SUV would be 3.38."
+  "ans": "(a) 286.0 MBq at 09:00; (b) 195.8 MBq at 10:00; (c) SUV = 4.9; (d) 3.0, which is 39% too low",
+  "num": [{"label":"(a)","v":"286.0","unit":"MBq"},{"label":"(b)","v":"195.8","unit":"MBq"},{"label":"(c)","v":"4.9","unit":""},{"label":"(d)","v":"3.0","unit":""},{"label":"(d)","v":"39","unit":"%"}],
+  "x": "Common mistakes: subtracting the residual without decaying it to the injection time, using the assay activity as the injected activity, and forgetting to decay the injected activity to the scan reference time. If only the decay from 09:00 to 10:00 were left out (286.0 MBq used) the SUV would be 3.38."
  },
  {
   "id": "dnb-p02",
@@ -541,7 +541,7 @@
   ],
   "ans": "Calibration factor 39.8 cps/MBq; tumour activity 1.24 MBq (103 kBq/mL), at the scan start",
   "num": [{"label": "", "v": "39.8", "unit": "cps/MBq"}, {"label": "", "v": "1.24", "unit": "MBq"}],
-  "x": "Common mistakes: not subtracting the decayed residual, using the volume of the phantom before mixing, forgetting the voxel volume, and leaving out the recovery correction, which would give 0.99 MBq. The factor holds only for the collimator, window and reconstruction used for the calibration."
+  "x": "Common mistakes: not subtracting the decayed residual, leaving the phantom activity at 13:00 instead of decaying it to the scan start (which would give 33.5 cps/MBq), forgetting the voxel volume, and leaving out the recovery correction, which would give 0.99 MBq. The factor holds only for the collimator, window and reconstruction used for the calibration."
  },
  {
   "id": "dnb-p03",
@@ -578,7 +578,7 @@
   ],
   "ans": "About 437 MBq (0.44 GBq); about 397 MBq if gamma rays add 10%",
   "num": [{"label": "", "v": "437", "unit": "MBq"}, {"label": "", "v": "397", "unit": "MBq"}],
-  "x": "The assumptions of instant uptake and no early washout overestimate the integrated activity, so the true dose from 437 MBq is lower than the target in many patients; the gland mass uncertainty (ultrasound) is often 20% or more. A common mistake is to use the half-life in hours with decays in days, or to use T<sub>eff</sub> as T<sub>p</sub>."
+  "x": "The steps put the 55% in the gland at time zero and let it fall from there. A gland that takes up iodine over hours and holds 55% at 24 h has a larger time-integrated activity (by about 10% or more), so the dose from 437 MBq would then be higher than the target; a biological half-life shorter than assumed would lower it. The gland mass uncertainty (ultrasound) is often 20% or more. A common mistake is to use the half-life in hours with decays in days, or to use T<sub>p</sub> in place of T<sub>eff</sub>, which would give 187 MBq."
  },
  {
   "id": "dnb-p05",
@@ -643,7 +643,7 @@
   "t": "nmprotection",
   "kind": "wp",
   "marks": 8,
-  "q": "An I-131 therapy room holds a patient given 3700 MBq. In the room the effective half-life is 60 h and the stay is 72 h. The dose-rate constant is 0.06 μSv m<sup>2</sup> MBq<sup>−1</sup> h<sup>−1</sup> and the patient is treated as a point source 2.5 m from the wall, beyond which a corridor is occupied. The design constraint is 300 μSv per admission with an occupancy of 1, and the concrete tenth-value layer is taken as 12 cm (illustrative; the narrow-beam value for 364 keV from published attenuation data is about 9.6 cm). Find the unshielded dose, the transmission, and the concrete thickness.",
+  "q": "An I-131 therapy room holds a patient given 3700 MBq. In the room the effective half-life is 60 h and the stay is 72 h. The dose-rate constant is 0.06 μSv m<sup>2</sup> MBq<sup>−1</sup> h<sup>−1</sup> and the patient is treated as a point source 2.5 m from the nearest occupied point, which is in a corridor beyond the wall. The design constraint is 300 μSv per admission with an occupancy of 1, and the concrete tenth-value layer is taken as 12 cm (illustrative; the narrow-beam value for 364 keV from published attenuation data is about 9.6 cm). Find the unshielded dose, the transmission, and the concrete thickness.",
   "steps": [
    "Initial dose rate: 0.06 × 3700/2.5<sup>2</sup> = 35.5 μSv/h.",
    "Effective decay constant: λ = 0.6931/60 = 0.011552 h<sup>−1</sup>.",
@@ -655,7 +655,7 @@
   ],
   "ans": "Unshielded 1.74 mSv per admission; B = 0.173 (0.76 TVL); about 9 cm of concrete",
   "num": [{"label": "", "v": "1.74", "unit": "mSv"}, {"label": "", "v": "0.173", "unit": ""}, {"label": "", "v": "9", "unit": "cm"}],
-  "x": "The point-source geometry ignores attenuation in the patient's body and the fall in activity by excretion before the room is left; using the dose rate at the start for the whole stay would overestimate the dose by a factor of 1.5 (72 h × 35.5 μSv/h = 2556 μSv). The first tenth-value layer is usually larger than later ones."
+  "x": "The point-source geometry ignores attenuation in the patient's body and the size of the patient; the fall by decay and excretion is already in the effective half-life. Using the dose rate at the start for the whole stay would overestimate the dose by a factor of 1.5 (72 h × 35.5 μSv/h = 2556 μSv). The first tenth-value layer is usually larger than later ones."
  },
  {
   "id": "dnb-p09",

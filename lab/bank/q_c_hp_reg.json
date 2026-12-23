@@ -293,7 +293,7 @@
    "Public exposure: all exposure other than occupational and medical exposure of patients.",
    "Medical exposure: exposure of patients (and carers and volunteers in research) as part of diagnosis or treatment; limits do not apply, justification and optimisation do."
   ],
-  "x": "The three situations (planned, emergency, existing) describe how the exposure arises and decide the tool used: limits and constraints in planned situations, reference levels in emergency and existing situations. The three categories (occupational, public, medical) describe who is exposed. Medical exposure of patients has no dose limit but is subject to justification and optimisation, including diagnostic reference levels. Credit any sound example, and credit the point about limits applying only to planned occupational and public exposure."
+  "x": "The three situations describe how the exposure arises. Planned: a source is introduced or operated on purpose, such as a radiotherapy facility. Emergency: an unexpected event needs urgent action, such as a lost high-activity source. Existing: the exposure is already there when a decision on control is taken, such as indoor radon. The situation decides the tool used: limits and constraints in planned situations, reference levels in emergency and existing situations. The three categories describe who is exposed: occupational (workers, as a result of their work), medical (patients, and carers and volunteers in research) and public (all other exposure). Medical exposure of patients has no dose limit but is subject to justification and optimisation, including diagnostic reference levels. Credit any sound example, and credit the point about limits applying only to planned occupational and public exposure."
  },
  {
   "id": "hrg-w02",
@@ -307,9 +307,9 @@
    "The Requirements (GSR Part 3, the Basic Safety Standards) state what must be met, as 'shall' statements.",
    "Guides recommend ways of meeting the requirements; other ways may be acceptable.",
    "ARPANSA's RPS F-1 mirrors the ten principles and RPS C-1 was developed from the planned-exposure requirements of GSR Part 3.",
-   "A code is in a regulatory style ('must' statements) but binds only where a state or territory adopts it in legislation or licence conditions."
+   "A code is in a regulatory style ('must' statements) but binds only where a jurisdiction (the Commonwealth, a state or a territory) adopts it in legislation or licence conditions."
   ],
-  "x": "The IAEA tiers run from principles to requirements to guidance. RPS C-1 (Rev. 1) states in its foreword that it was developed from the requirements for planned exposure situations in GSR Part 3, and its Appendix 2 prints the ten principles of RPS F-1. The standards do not bind a state by themselves: Australian jurisdictions implement the codes through their own legislation, with ARPANSA regulating Commonwealth entities. Marks go to the tiers, the status of each and the link to the Australian documents."
+  "x": "The IAEA tiers run from principles to requirements to guidance. The Safety Fundamentals (SF-1) state the safety objective and ten principles; the Safety Requirements, such as GSR Part 3, state what must be met ('shall'); the Safety Guides recommend ways of meeting it, and other ways may be acceptable. RPS C-1 (Rev. 1) states in its foreword that it was developed from the requirements for planned exposure situations in GSR Part 3, and its Appendix 2 prints the ten principles of RPS F-1. The standards do not bind a state by themselves: a code is written with 'must' statements, but it binds only where a jurisdiction adopts it in its own legislation or licence conditions, with ARPANSA regulating Commonwealth entities. Marks go to the tiers, the status of each and the link to the Australian documents."
  },
  {
   "id": "hrg-w03",
@@ -325,7 +325,7 @@
    "Investigate abnormal or unplanned exposures and incidents, and notify the regulator when criteria are exceeded.",
    "Keep dose and training records and arrange induction and training for staff."
   ],
-  "x": "These functions are drawn from the duties listed by the Radiological Council of Western Australia (regulation 19(3)) and the NSW EPA Radiation Guideline 5. Any six distinct functions earn a mark each, so also credit advising on pregnant workers and medical services, keeping the source inventory, contingency plans, security of sources and notifying the fire brigade. A strong answer notes that the accountable person is the Responsible Person, who must resource the programme, and that the officer advises and supervises rather than carrying the legal responsibility."
+  "x": "The officer identifies the hazards and advises how to keep doses as low as reasonably achievable; prepares the local rules and the radiation management plan and keeps them current; inspects facilities, protocols and areas, with their classification, signs and access; checks that monitors and safety devices are tested and calibrated; investigates abnormal exposures and notifies the regulator when criteria are exceeded; and keeps dose and training records and arranges training. These functions are drawn from the duties listed by the Radiological Council of Western Australia (regulation 19(3)) and the NSW EPA Radiation Guideline 5. Any six distinct functions earn a mark each, so also credit advising on pregnant workers and medical services, keeping the source inventory, contingency plans, security of sources and notifying the fire brigade. A strong answer notes that the accountable person is the Responsible Person, who must resource the programme, and that the officer advises and supervises rather than carrying the legal responsibility."
  },
  {
   "id": "hrg-w04",
@@ -342,19 +342,19 @@
    "Details of incidents and accidents involving exposure, with the corrective measures taken.",
    "Dose records are kept during the worker's working life, for not less than 30 years after the last dose assessment, and at least until age 75 (whichever is later)."
   ],
-  "x": "Clause 3.1.20 lists the records; clause 3.1.22 sets the retention of dose records and includes the monitoring results and the calculation methods. When the two criteria differ, the longer period applies. The records must be available for inspection (3.1.21), a copy goes to the worker periodically, on request and when employment ends, and on termination of a practice the dose records pass to the regulator (3.1.23 and 3.1.24)."
+  "x": "Clause 3.1.20 lists the records: authorisations, the radiation management plan, training courses and who took part, radiation monitoring and dose assessment, inventories of sources and of radioactive waste, and incidents and accidents with the corrective measures taken. Clause 3.1.22 sets the retention of dose records, which include the monitoring results and the calculation methods: during the worker's working life, for not less than 30 years after the last dose assessment, and at least until the worker reaches, or would have reached, age 75. When the two criteria differ, the longer period applies. The records must be available for inspection (3.1.21), a copy goes to the worker periodically, on request and when employment ends, and on termination of a practice the dose records pass to the regulator (3.1.23 and 3.1.24)."
  },
  {
   "id": "hrg-p01",
   "t": "hpframework",
   "kind": "wp",
   "marks": 6,
-  "q": "A worker's effective doses (external plus committed internal) in five consecutive years were 30, 22, 18, 16 and 12 mSv, and the equivalent doses to the lens of the eye were 10, 12, 8, 9 and 11 mSv. Using Schedule A of RPS C-1 (Rev. 1), (a) show whether the effective dose and lens limits were met, and (b) find the largest effective dose the worker may receive in the sixth year. (c) A member of the public receives 0.4 mSv a year from one source and 0.3 mSv from another. Is the public limit met?",
+  "q": "A worker's effective doses (external plus committed internal) in five consecutive years were 30, 22, 18, 16 and 12 mSv, and the equivalent doses to the lens of the eye were 10, 12, 8, 9 and 11 mSv. Using Schedule A of RPS C-1 (Rev. 1), (a) show whether the effective dose and lens limits were met, and (b) taking the average over any five consecutive years (a moving window), find the largest effective dose the worker may receive in the sixth year. (c) A member of the public receives 0.4 mSv a year from one source and 0.3 mSv from another. Is the public limit met?",
   "steps": [
    "Effective dose, five-year sum = 30 + 22 + 18 + 16 + 12 = 98 mSv; mean = 98/5 = 19.6 mSv, below 20 mSv.",
    "Largest single year is 30 mSv, below the 50 mSv cap. The effective dose limit is met on both conditions.",
    "Lens: sum = 10 + 12 + 8 + 9 + 11 = 50 mSv, mean = 10 mSv, below 20 mSv, and every year is below 50 mSv. The lens limit is met.",
-   "Sixth year: the averaging window moves to years 2 to 6. The sum of years 2 to 5 is 22 + 18 + 16 + 12 = 68 mSv, so the sixth year must not exceed 100 - 68 = 32 mSv for the mean to stay at or below 20 mSv.",
+   "Sixth year: the averaging window moves to years 2 to 6. The sum of years 2 to 5 is 22 + 18 + 16 + 12 = 68 mSv, so the sixth year must not exceed 100 − 68 = 32 mSv for the mean to stay at or below 20 mSv.",
    "Check the single-year cap: 32 mSv is below 50 mSv, so the five-year condition is the binding one. Planning would target far less than 32 mSv.",
    "Public: 0.4 + 0.3 = 0.7 mSv a year, below the 1 mSv Schedule B limit. The sources are added because the limit applies to the total from all practices (and the dose is also compared with each source's own constraint)."
   ],
@@ -367,18 +367,18 @@
   "t": "hpprogramme",
   "kind": "wp",
   "marks": 8,
-  "q": "A radiographer declares a pregnancy at 14 weeks. Assume a 40-week pregnancy. Her abdominal badge has averaged 0.35 mSv per 4-week period. Schedule A of RPS C-1 (Rev. 1) says working conditions should keep the additional dose to the embryo or foetus to about 1 mSv for the remainder of the pregnancy. (a) Project the dose if nothing changes. (b) Find the average weekly dose that would meet the aim. (c) By what percentage must her dose rate fall?",
+  "q": "A radiographer declares a pregnancy at 14 weeks. Assume a 40-week pregnancy. Her abdominal badge has averaged 0.35 mSv per 4-week period; take this reading as the dose to the foetus (a cautious assumption for diagnostic X-rays). Schedule A of RPS C-1 (Rev. 1) says working conditions should keep the additional dose to the embryo or foetus to about 1 mSv for the remainder of the pregnancy. (a) Project the dose if nothing changes. (b) Find the average weekly dose that would meet the aim. (c) By what percentage must her dose rate fall?",
   "steps": [
-   "Remaining weeks = 40 - 14 = 26 weeks.",
+   "Remaining weeks = 40 − 14 = 26 weeks.",
    "Current average rate = 0.35 mSv / 4 weeks = 0.0875 mSv per week.",
    "(a) Projected dose = 0.35 × 26/4 = 2.275 mSv, which is about 2.3 mSv, more than twice the aim of about 1 mSv.",
    "(b) Allowed average = 1 mSv / 26 weeks = 0.0385 mSv per week, which is about 0.15 mSv per 4-week period.",
-   "(c) Required fraction = 0.0385/0.0875 = 0.44, so the dose rate must fall by 1 - 0.44 = 56%.",
+   "(c) Required fraction = 0.0385/0.0875 = 0.44, so the dose rate must fall by 1 − 0.44 = 56%.",
    "Suitable measures: change tasks, increase distance, use shielding or reassign duties; continue monitoring and record the dose and the decision."
   ],
   "ans": "Projected about 2.3 mSv; aim needs at most about 0.038 mSv a week (about 0.15 mSv per 4 weeks); a fall of about 56% is needed.",
   "num": [{ "label": "", "v": "2.3", "unit": "mSv" }, { "label": "", "v": "0.038", "unit": "mSv" }, { "label": "", "v": "56", "unit": "%" }],
-  "x": "The foetal dose is judged on the conceptus, not on the worker's own limit of 20 mSv a year. A badge worn at the waist under any lead apron is a practical measure of that dose. Mistakes: using 20 mSv as the target, forgetting to count only the remaining weeks, and treating the aim as an absolute limit on the worker."
+  "x": "The foetal dose is judged on the conceptus, not on the worker's own limit of 20 mSv a year. A badge worn at the waist under any lead apron is a practical and cautious measure of that dose: for diagnostic X-rays the foetus receives only about half of the dose at the surface of the abdomen. Mistakes: using 20 mSv as the target, forgetting to count only the remaining weeks, and treating the aim as an absolute limit on the worker."
  },
  {
   "id": "hrg-p03",

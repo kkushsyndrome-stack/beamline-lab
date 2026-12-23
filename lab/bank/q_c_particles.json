@@ -116,18 +116,18 @@
   "t": "proton",
   "kind": "sa",
   "marks": 8,
-  "q": "Compare proton beam therapy with photon IMRT in terms of the physical dose distribution, and discuss the evidence for clinical benefit, the selection of patients and the cost-benefit question.",
+  "q": "Compare proton beam therapy with photon IMRT in terms of the physical dose distribution, and discuss the evidence for clinical benefit, the selection of patients, the cost-benefit question and the part of the physicist in the comparison.",
   "points": [
    "Protons stop at a finite depth, so there is no exit dose and the integral dose to normal tissue is substantially lower than with photons (site-dependent, typically about half or less).",
    "A spread-out Bragg peak gives a uniform target dose with a plateau entrance dose of a large fraction of the target dose, a sharp distal fall-off of a few millimetres, and no dose beyond.",
-   "The disadvantages are range uncertainty, sensitivity to anatomical change, motion and heterogeneity, a lateral penumbra that can be larger at depth with low energies, secondary neutron dose, and an RBE that is assumed rather than known.",
+   "The disadvantages are range uncertainty, sensitivity to anatomical change, motion and heterogeneity, a lateral penumbra that widens with depth and at large depth is wider than that of photons, secondary neutron dose, and an RBE that is assumed rather than known.",
    "The evidence is strongest where the dosimetric gain is large and randomisation is impractical: paediatric tumours, base-of-skull and spinal tumours, and uveal melanoma, with benefit expected in late effects and second cancers.",
-   "For common adult sites (oesophagus, lung, breast, head and neck, prostate) randomised evidence is limited; trials against IMRT are under way with toxicity as the main endpoint, and the results must be read from current publications.",
+   "For common adult sites the randomised evidence against IMRT is recent and mixed: no difference in quality of life or tumour control for the prostate; for the oropharynx, similar tumour control with less dysphagia and tube feeding in one trial, and no gain in late quality of life in another. Results for other sites (oesophagus, lung, breast) must be read from current publications. One correct example is enough.",
    "Selection of patients may use a model-based approach: compare photon and proton plans for the same patient and use the predicted difference in normal-tissue complication probability, together with age, curative intent, proximity of critical organs and re-irradiation.",
    "Cost: capital and running costs are several times those of a photon service, so the benefit has to be judged as avoided toxicity and its costs over the patient's lifetime; access and travel are also limited.",
    "The physicist ensures that the comparison is fair (equally optimised and robustness-evaluated plans with the same constraints) and that the uncertainties are stated to the clinicians."
   ],
-  "x": "Protons deposit most of their energy at a depth set by their energy, so a proton plan has no exit dose and a lower integral dose; the plateau, SOBP and sharp distal edge conform the dose to the target. The price is sensitivity to range error, anatomy change and motion, a larger lateral penumbra for low-energy beams, neutrons, and an assumed RBE. Evidence of benefit is strongest in children, skull base and eye, where the gain is large; for common adult sites randomised trials are in progress and toxicity is the endpoint. Patients can be selected by comparative planning and predicted NTCP. Facilities are several times as costly as photon services, so benefit has to be weighed against lifetime toxicity costs."
+  "x": "Protons deposit most of their energy at a depth set by their energy, so a proton plan has no exit dose and a lower integral dose, typically about half or less; the plateau, SOBP and sharp distal edge conform the dose to the target. The price is sensitivity to range error, anatomy change and motion, a lateral penumbra wider than that of photons at large depth, neutrons, and an assumed RBE. Evidence of benefit is strongest in children, skull base and spine, and eye, where the gain is large; for common adult sites the randomised results against IMRT are recent and mixed (no difference for the prostate, less dysphagia and tube feeding in one of two oropharynx trials). Patients can be selected by comparative planning and predicted NTCP, together with age, curative intent, nearby critical organs and re-irradiation. Facilities are several times as costly as photon services and access is limited, so the cost has to be weighed against the toxicity avoided over the patient's lifetime. The physicist makes sure that the comparison is fair, with plans equally optimised under the same constraints and tested for robustness, and tells the clinicians the uncertainties."
  },
  {
   "id": "par-w02",
@@ -144,7 +144,7 @@
    "Clinical planning uses a constant generic RBE of 1.1 and reports dose in Gy(RBE); variable-RBE models and LET maps are used as research or evaluation tools, not as a basis for dose prescriptions.",
    "Practical consequence: the biological range is a little longer than the physical range at the distal edge, so beams are not ended in a serial critical organ, multiple beam directions are used, and high LET regions are examined during plan evaluation."
   ],
-  "x": "Protons lose energy mainly by electronic collisions (Bethe: stopping power proportional to 1/β²), scatter by small angles in the nuclear field, and are removed at about 1% per cm by nonelastic nuclear collisions that create secondary protons, neutrons and fragments. Range straggling of about 1% blurs the edge. LET is about 0.5 keV/µm at the entrance of a 150 MeV beam and climbs steeply at the end of range, and RBE rises with LET with additional dependence on dose per fraction and tissue. Planning uses 1.1 and Gy(RBE) as a convention; LET and variable-RBE tools help evaluate risk at the distal edge."
+  "x": "Protons lose energy mainly by electronic collisions (Bethe: stopping power proportional to 1/β²), scatter by small angles in the nuclear field, and are removed at about 1% per cm by nonelastic nuclear collisions that create secondary protons, neutrons and fragments. Range straggling of about 1% blurs the edge. LET is about 0.5 keV/µm at the entrance of a 150 MeV beam and climbs steeply at the end of range, and RBE, the ratio of reference dose to proton dose for the same effect, rises with LET and also depends on dose per fraction, tissue and endpoint. Planning uses 1.1 and Gy(RBE) as a convention; LET maps and variable-RBE models serve only to evaluate a plan. The biological range is slightly longer than the physical range, so beams are not ended in a serial critical organ, several beam directions are used, and regions of high LET are examined."
  },
  {
   "id": "par-p01",
@@ -167,7 +167,7 @@
   "t": "proton",
   "kind": "wp",
   "marks": 6,
-  "q": "A target is prescribed 60 Gy(RBE) in 30 fractions using the generic RBE of 1.1. An organ at risk has a planned maximum of 54.0 Gy(RBE) (the constraint) under the same assumption. Suppose that, for illustration, the true RBE is described by RBE = 1 + 0.04 × LETd, with LETd the dose-averaged LET in keV/µm. (a) What are the physical dose per fraction and the total physical dose to the target? (b) A target voxel at the distal edge has LETd = 5.0 keV/µm and receives the planned physical dose. What is its biological dose in Gy(RBE) under the illustrative model, and how does it compare with 60 Gy(RBE)? (c) A plateau voxel has LETd = 1.0 keV/µm: what is its biological dose? (d) The organ at risk receives its planned maximum at LETd = 5.0 keV/µm. What biological dose does the model give, and does it exceed the constraint?",
+  "q": "A target is prescribed 60 Gy(RBE) in 30 fractions using the generic RBE of 1.1. An organ at risk has a planned maximum of 54.0 Gy(RBE) (the constraint) under the same assumption. Suppose that, for illustration, the true RBE is described by RBE = 1 + 0.04 × LETd, with LETd the dose-averaged LET in keV/µm. (a) What are the physical dose per fraction and the total physical dose to the target? (b) A target voxel at the distal edge has LETd = 5.0 keV/µm and receives the planned physical dose. What is its biological dose in Gy(RBE) under the illustrative model, and how does it compare with 60 Gy(RBE)? (c) Another voxel receives the same physical dose at LETd = 1.0 keV/µm: what is its biological dose? (d) The organ at risk receives its planned maximum at LETd = 5.0 keV/µm. What biological dose does the model give, and does it exceed the constraint?",
   "steps": [
    "(a) Total physical dose = 60/1.1 = 54.55 Gy; per fraction = 54.55/30 = 1.818 Gy.",
    "(b) RBE = 1 + 0.04 × 5.0 = 1.20. Biological dose = 54.55 × 1.20 = 65.5 Gy(RBE). This is 9.1% above the nominal 60 Gy(RBE) (the ratio is 1.20/1.1 = 1.0909).",
@@ -190,8 +190,8 @@
    "(c) The entrance dose that gives 2.0 Gy at the peak is 2.0/3.4 = 0.588 Gy. The fluence is 0.588 / 0.865 × 1.0 × 10⁹ = 6.80 × 10⁸ cm⁻².",
    "(d) The primary fluence falls with depth and the secondary protons, neutrons and photons give a low dose that extends laterally and beyond the peak. The algorithm must model this nuclear halo and the fall of the primary fluence, or the dose at depth and the output factors of small fields will be wrong."
   ],
-  "ans": "(a) 0.87 Gy; (b) 0.85, so 15% lost; (c) 6.8 × 10⁸ cm⁻²; (d) the dose calculation must include the nuclear halo and the loss of primaries.",
-  "num": [{ "label": "(a)", "v": "0.87", "unit": "Gy" }, { "label": "(b)", "v": "0.85", "unit": "" }, { "label": "(b)", "v": "15", "unit": "%" }, { "label": "(c)", "v": "6.8 × 10⁸", "unit": "cm⁻²" }],
+  "ans": "(a) 0.87 Gy; (b) 0.85, so 15% lost; (c) 6.8 × 10<sup>8</sup> cm⁻²; (d) the dose calculation must include the nuclear halo and the loss of primaries.",
+  "num": [{ "label": "(a)", "v": "0.87", "unit": "Gy" }, { "label": "(b)", "v": "0.85", "unit": "" }, { "label": "(b)", "v": "15", "unit": "%" }, { "label": "(c)", "v": "6.8 × 10<sup>8</sup>", "unit": "cm⁻²" }],
   "x": "Check that the dose is in Gy, not mGy: the factor 1000 converts grams to kilograms. The 3.4 ratio is typical of a pristine 150 MeV peak and falls as the peak is widened."
  },
  {
@@ -199,15 +199,15 @@
   "t": "proton",
   "kind": "wp",
   "marks": 6,
-  "q": "A carbon-12 ion beam of 200 MeV per nucleon is used. Take the proton range-energy fit R = 0.0022 E^1.77 cm and the proton mass stopping power in water at 200 MeV of 4.49 MeV cm² g⁻¹. At equal speed the stopping power of a fully stripped ion is Z² times that of a proton and its range is A/Z² times as long (A = 12, Z = 6). (a) What proton energy has the same speed, and what is the proton range? (b) What is the approximate range of the carbon ions? (c) What is the carbon stopping power? (d) What fluence of carbon ions gives an entrance dose of 1.0 Gy, and how does it compare with the proton fluence needed for 1.0 Gy?",
+  "q": "A carbon-12 ion beam of 200 MeV per nucleon is used. Take the proton range-energy fit R = 0.0022 E^1.77 cm and the proton mass stopping power in water at 200 MeV of 4.49 MeV cm² g⁻¹. At equal speed the stopping power of a fully stripped ion is Z² times that of a proton and its range is A/Z² times as long (A = 12, Z = 6). (a) What proton energy has the same speed, and what is the proton range? (b) What is the approximate range of the carbon ions? (c) What is the carbon stopping power? (d) What fluence of carbon ions gives an entrance dose of 1.0 Gy, what fluence of protons of the same speed gives it, and how many times the carbon fluence is that?",
   "steps": [
    "(a) Equal speed means equal energy per nucleon, so the equivalent proton energy is 200 MeV, and its range is R = 0.0022 × 200<sup>1.77</sup> = 26.02 cm.",
    "(b) R<sub>C</sub> ≈ 26.02 × 12/36 = 8.67 cm, that is about 8.7 cm (approximate; the scaling ignores the slightly smaller mass per nucleon of carbon, electron pick-up near the end of range and higher-order stopping-power terms).",
    "(c) S<sub>C</sub> = 36 × 4.49 = 162 MeV cm² g⁻¹ (16.2 keV/µm).",
-   "(d) For carbon, Φ = D/[(S/ρ) × 1.602 × 10⁻¹³ × 1000] = 1.0/(161.6 × 1.602 × 10⁻¹⁰) = 3.86 × 10⁷ cm⁻². For protons, Φ = 1.0/(4.49 × 1.602 × 10⁻¹⁰) = 1.39 × 10⁹ cm⁻². The ratio is 1/36, so one carbon ion does the work of 36 protons of the same speed."
+   "(d) For carbon, Φ = D/[(S/ρ) × 1.602 × 10⁻¹³ × 1000] = 1.0/(161.6 × 1.602 × 10⁻¹⁰) = 3.86 × 10⁷ cm⁻². For protons, Φ = 1.0/(4.49 × 1.602 × 10⁻¹⁰) = 1.39 × 10⁹ cm⁻². That is 36 times the carbon fluence, so one carbon ion does the work of 36 protons of the same speed."
   ],
-  "ans": "(a) 200 MeV, 26.0 cm; (b) about 8.7 cm; (c) about 162 MeV cm² g⁻¹; (d) 3.9 × 10⁷ cm⁻² against 1.4 × 10⁹ cm⁻², a ratio of 1/36.",
-  "num": [{ "label": "(a)", "v": "200", "unit": "MeV" }, { "label": "(a)", "v": "26.0", "unit": "cm" }, { "label": "(b)", "v": "8.7", "unit": "cm" }, { "label": "(c)", "v": "162", "unit": "MeV cm² g⁻¹" }, { "label": "(d)", "v": "3.9 × 10⁷", "unit": "cm⁻²" }, { "label": "(d)", "v": "1.4 × 10⁹", "unit": "cm⁻²" }, { "label": "(d)", "v": "1/36", "unit": "" }],
+  "ans": "(a) 200 MeV, 26.0 cm; (b) about 8.7 cm; (c) about 162 MeV cm² g⁻¹; (d) 3.9 × 10<sup>7</sup> cm⁻² of carbon ions, 1.4 × 10<sup>9</sup> cm⁻² of protons, 36 times as many.",
+  "num": [{ "label": "(a)", "v": "200", "unit": "MeV" }, { "label": "(a)", "v": "26.0", "unit": "cm" }, { "label": "(b)", "v": "8.7", "unit": "cm" }, { "label": "(c)", "v": "162", "unit": "MeV cm² g⁻¹" }, { "label": "(d)", "v": "3.9 × 10<sup>7</sup>", "unit": "cm⁻²" }, { "label": "(d)", "v": "1.4 × 10<sup>9</sup>", "unit": "cm⁻²" }, { "label": "(d)", "v": "36", "unit": "" }],
   "x": "Carbon ions have a range-energy relation that is only approximately given by this scaling, and fragmentation gives a dose tail beyond the peak that protons do not have. Do not conclude that the same number of ions gives the same dose."
  },
  {
@@ -371,7 +371,7 @@
   "marks": 7,
   "q": "Compare passive scattering and pencil beam scanning as methods of proton delivery, covering the equipment, the dose conformity, secondary radiation, sensitivity to motion and the main QA tests.",
   "points": [
-   "Passive scattering spreads the beam with one or two scatterers and builds the SOBP with a rotating range modulator wheel (or ridge filter); the field is fixed in size and modulation width.",
+   "Passive scattering spreads the beam with one or two scatterers and builds the SOBP with a rotating range modulator wheel (or ridge filter); one modulation width applies to the whole field, so the dose cannot follow the proximal edge of the target.",
    "Each field needs a patient-specific aperture and range compensator, which shape the lateral edge and the distal surface of the dose.",
    "Scanning steers narrow pencil beams with two magnets, layer by layer (energy by energy), so the dose is shaped in three dimensions and the proximal edge is conformed as well as the distal one.",
    "Scanning permits intensity-modulated proton therapy (IMPT) with a different weight for every spot, and needs no patient-specific hardware except an occasional range shifter or aperture.",
@@ -379,7 +379,7 @@
    "Scanning is sensitive to motion through interplay between spot delivery and target motion, mitigated by repainting, gating or breath-hold, robust optimisation and larger spots; passive scattering delivers the whole field at once but wastes dose proximal to the target.",
    "QA: for scanning, spot position, spot size, energy (range) and monitor calibration per spot, with patient-specific dose measurements; for scattering, range, modulation width, field uniformity and flatness, and a check of each aperture and compensator."
   ],
-  "x": "Passive scattering uses scatterers and a modulator wheel to make a uniform field of fixed modulation width, with an aperture and a compensator made for each field and a proximal dose that is higher than needed. Scanning deflects a pencil beam over each energy layer, so the dose is conformed proximally as well as distally, IMPT is possible and no patient-specific hardware is needed. Neutron dose is lower with scanning. Scanning is vulnerable to interplay with motion, which repainting, gating and robust planning reduce. QA checks spot position, size, energy and monitor calibration for scanning; range, modulation, uniformity and the patient-specific devices for scattering."
+  "x": "Passive scattering uses scatterers and a modulator wheel to make a uniform field of fixed modulation width, with an aperture and a compensator made for each field and a proximal dose that is higher than needed. Scanning deflects a pencil beam over each energy layer, so the dose is conformed proximally as well as distally, IMPT is possible and no patient-specific hardware is needed except an occasional range shifter or aperture. Neutron dose is lower with scanning. Scanning is vulnerable to interplay with motion, which repainting, gating and robust planning reduce. QA checks spot position, size, energy and monitor calibration for scanning; range, modulation, uniformity and the patient-specific devices for scattering."
  },
  {
   "id": "par-w04",
@@ -403,15 +403,15 @@
   "t": "protonsystems",
   "kind": "wp",
   "marks": 6,
-  "q": "A target of mass 0.150 kg is to receive 2.0 Gy in a fraction using 150 MeV protons delivered by scanning. On average each proton deposits 120 MeV in the target (the remainder is deposited outside it or carried off by secondaries). The beam is on for 60 s in total. A cyclotron extracts 250 MeV protons and 12% of the extracted protons reach the nozzle at 150 MeV (the rest are lost in the degrader and the energy selection system). (a) How many protons are needed? (b) What charge is that and what is the mean beam current at the nozzle? (c) What mean current must the cyclotron extract? (d) Compare the beam power at extraction with that at the nozzle and say where the difference goes.",
+  "q": "A target of mass 0.150 kg is to receive 2.0 Gy in a fraction using 150 MeV protons delivered by scanning. On average each proton deposits 60 MeV in the target (the remainder is deposited outside it or carried off by secondaries). The beam is on for 60 s in total. A cyclotron extracts 250 MeV protons and 12% of the extracted protons reach the nozzle at 150 MeV (the rest are lost in the degrader and the energy selection system). (a) How many protons are needed? (b) What charge is that and what is the mean beam current at the nozzle? (c) What mean current must the cyclotron extract? (d) Compare the beam power at extraction with that at the nozzle and say where the difference goes.",
   "steps": [
-   "(a) Energy to be deposited = 2.0 Gy × 0.150 kg = 0.300 J. Energy per proton in the target = 120 × 1.602 × 10⁻¹³ = 1.922 × 10⁻¹¹ J. N = 0.300/(1.922 × 10⁻¹¹) = 1.56 × 10¹⁰ protons.",
-   "(b) Charge = N e = 1.56 × 10¹⁰ × 1.602 × 10⁻¹⁹ C = 2.50 nC. Mean current = 2.50 nC / 60 s = 41.7 pA.",
-   "(c) Extracted current = 41.7 pA / 0.12 = 347 pA.",
-   "(d) Beam power at extraction = 347.2 pA × 250 MV = 86.8 mW. At the nozzle = 41.7 pA × 150 MV = 6.25 mW. The difference of 81 mW is deposited in the degrader, collimators and magnets, where it produces heat, neutrons and induced radioactivity, which is why the degrader and the energy selection system need shielding and are the main source of activation."
+   "(a) Energy to be deposited = 2.0 Gy × 0.150 kg = 0.300 J. Energy per proton in the target = 60 × 1.602 × 10⁻¹³ = 9.612 × 10⁻¹² J. N = 0.300/(9.612 × 10⁻¹²) = 3.12 × 10¹⁰ protons.",
+   "(b) Charge = N e = 3.12 × 10¹⁰ × 1.602 × 10⁻¹⁹ C = 5.00 nC. Mean current = 5.00 nC / 60 s = 83.3 pA.",
+   "(c) Extracted current = 83.3 pA / 0.12 = 694 pA.",
+   "(d) Beam power at extraction = 694.4 pA × 250 MV = 173.6 mW. At the nozzle = 83.3 pA × 150 MV = 12.5 mW. The difference of 161 mW is deposited in the degrader, collimators and magnets, where it produces heat, neutrons and induced radioactivity, which is why the degrader and the energy selection system need shielding and are the main source of activation."
   ],
-  "ans": "(a) 1.56 × 10¹⁰ protons; (b) 2.50 nC, 42 pA; (c) 347 pA; (d) 87 mW at extraction against 6.2 mW at the nozzle; the difference is lost in the degrader and beam line.",
-  "num": [{ "label": "(a)", "v": "1.56 × 10¹⁰", "unit": "protons" }, { "label": "(b)", "v": "2.50", "unit": "nC" }, { "label": "(b)", "v": "42", "unit": "pA" }, { "label": "(c)", "v": "347", "unit": "pA" }, { "label": "(d)", "v": "87", "unit": "mW" }, { "label": "(d)", "v": "6.2", "unit": "mW" }],
+  "ans": "(a) 3.12 × 10<sup>10</sup> protons; (b) 5.00 nC, 83 pA; (c) 694 pA; (d) 174 mW at extraction against 12.5 mW at the nozzle; the difference is lost in the degrader and beam line.",
+  "num": [{ "label": "(a)", "v": "3.12 × 10<sup>10</sup>", "unit": "protons" }, { "label": "(b)", "v": "5.00", "unit": "nC" }, { "label": "(b)", "v": "83", "unit": "pA" }, { "label": "(c)", "v": "694", "unit": "pA" }, { "label": "(d)", "v": "174", "unit": "mW" }, { "label": "(d)", "v": "12.5", "unit": "mW" }],
   "x": "The beam currents are tiny (picoamperes to nanoamperes) but each proton is energetic, so the power is small and the radiation hazard comes from the neutrons made where the lost protons stop. Do not use the nominal 150 MeV for the energy per proton in the target when some of the energy leaves the target."
  },
  {
@@ -419,16 +419,16 @@
   "t": "protonsystems",
   "kind": "wp",
   "marks": 6,
-  "q": "A beam is to cover a target whose distal edge lies at a water-equivalent depth of 14.0 cm. An organ at risk (the brainstem surface) lies at a water-equivalent depth of 14.9 cm along the beam. The range uncertainty is taken as 3.5% of the range plus 1 mm. Use R = 0.0022 E^1.77 (cm, MeV). (a) What distal margin is added and what range is planned? (b) What beam energy is needed with and without the margin? (c) If the true range is the planned range plus the uncertainty applied to the planned range, how far past the target edge can the Bragg peak fall, and does it reach the organ at risk? (d) What would you do?",
+  "q": "A beam is to cover a target whose distal edge lies at a water-equivalent depth of 14.0 cm. An organ at risk (the brainstem surface) lies at a water-equivalent depth of 14.9 cm along the beam. The range uncertainty is taken as 3.5% of the range plus 1 mm; for the margin in (a), take the depth of the distal edge as the range. Use R = 0.0022 E^1.77 (cm, MeV). (a) What distal margin is added and what range is planned? (b) What beam energy is needed with and without the margin? (c) If the true range is the planned range plus the uncertainty applied to the planned range, how far past the target edge can the Bragg peak fall, and does it reach the organ at risk? (d) What would you do?",
   "steps": [
    "(a) Margin = 0.035 × 14.0 + 0.1 = 0.59 cm. Planned range = 14.0 + 0.59 = 14.59 cm.",
    "(b) Without the margin E = (14.0/0.0022)<sup>0.565</sup> = 140.9 MeV. With it E = (14.59/0.0022)<sup>0.565</sup> = 144.2 MeV, an increase of 3.3 MeV.",
    "(c) The uncertainty on the planned range is 0.035 × 14.59 + 0.1 = 0.61 cm, so the worst-case range is 14.59 + 0.61 = 15.20 cm. The peak (and the high dose region within a few millimetres proximal to the distal edge) can then reach 1.20 cm past the target edge and 0.30 cm past the surface of the organ at risk at 14.9 cm, so the organ at risk would be exposed in the worst case.",
-   "(d) Options: change the beam angle so that the beam does not end in or just short of the brainstem; reduce the margin only if the CT calibration and robust analysis justify it; use a beam arrangement in which the organ at risk lies beyond the range in none of the beams or in several beams only with small weights; check the stopping-power calibration and the quality of the planning CT; and evaluate the dose to the organ at risk in the range-error scenarios and, if needed, constrain it in a robust optimisation."
+   "(d) Options: change the beam angle so that the beam does not end in or just short of the brainstem; reduce the margin only if the CT calibration and robust analysis justify it; use several beams, so that no beam of large weight stops just in front of the organ at risk; check the stopping-power calibration and the quality of the planning CT; and evaluate the dose to the organ at risk in the range-error scenarios and, if needed, constrain it in a robust optimisation."
   ],
-  "ans": "(a) 5.9 mm, planned range 14.59 cm; (b) 140.9 MeV without, 144.2 MeV with the margin; (c) worst case 15.20 cm, 3.0 mm beyond the organ's surface, so it is reached; (d) change beam direction or use robust optimisation with a constraint on the organ at risk.",
-  "num": [{ "label": "(a)", "v": "5.9", "unit": "mm" }, { "label": "(a)", "v": "14.59", "unit": "cm" }, { "label": "(b)", "v": "140.9", "unit": "MeV" }, { "label": "(b)", "v": "144.2", "unit": "MeV" }, { "label": "(c)", "v": "15.20", "unit": "cm" }, { "label": "(c)", "v": "3.0", "unit": "mm" }],
-  "x": "The margin is added to the distal edge only; the proximal margin is smaller. The 3.5% plus 1 mm figure is a commonly quoted example and not a universal rule."
+  "ans": "(a) 5.9 mm, planned range 14.59 cm; (b) 140.9 MeV without, 144.2 MeV with the margin; (c) worst case 15.20 cm, 12.0 mm past the target edge and 3.0 mm beyond the organ's surface, so it is reached; (d) change beam direction or use robust optimisation with a constraint on the organ at risk.",
+  "num": [{ "label": "(a)", "v": "5.9", "unit": "mm" }, { "label": "(a)", "v": "14.59", "unit": "cm" }, { "label": "(b)", "v": "140.9", "unit": "MeV" }, { "label": "(b)", "v": "144.2", "unit": "MeV" }, { "label": "(c)", "v": "15.20", "unit": "cm" }, { "label": "(c)", "v": "12.0", "unit": "mm" }, { "label": "(c)", "v": "3.0", "unit": "mm" }],
+  "x": "The margin found here is for the distal edge. The same recipe gives a smaller margin at the proximal edge, because its depth is smaller. The 3.5% plus 1 mm figure is a commonly quoted example and not a universal rule."
  },
  {
   "id": "par-p07",
@@ -563,9 +563,9 @@
   "t": "mrl",
   "kind": "sa",
   "marks": 8,
-  "q": "Describe the online adaptive workflow on an MR-linac and the checks that are needed before an adapted plan is delivered.",
+  "q": "Describe the online adaptive workflow on an MR-linac, the checks that are needed before an adapted plan is delivered, and the offline quality assurance that supports the workflow.",
   "points": [
-   "A daily MR image is acquired and registered to the reference image and plan; if the anatomy matches closely the plan is delivered after a position correction (adapt to position).",
+   "A daily MR image is acquired and registered to the reference image and plan; if the anatomy matches closely, the reference plan is moved to the day's position of the target and recalculated or re-optimised on the planning CT with the original contours (adapt to position).",
    "If the anatomy has changed, the structures are propagated by deformable registration onto the daily image, and the clinician reviews and edits the target and the organs at risk near the target.",
    "The electron density for dose calculation comes from the planning CT by deformable registration or a bulk-density assignment, with the couch, coil and immobilisation devices included in the calculation.",
    "The plan is re-optimised on the daily anatomy (adapt to shape), with a dose calculation that includes the magnetic field.",
@@ -574,7 +574,7 @@
    "A verification image is acquired before delivery, and the intrafraction motion is monitored with cine MR or gating; the total time on the table is limited and so the workflow must be efficient.",
    "Offline: periodic measurements of the adapted plans on phantoms, log-file analysis, end-to-end tests of the whole workflow, a risk analysis (FMEA) and training of the team."
   ],
-  "x": "The patient is imaged, the structures propagated and edited, the density assigned, the plan re-optimised and calculated including the magnetic field, then compared with the scheduled plan and selected. Before delivery the physicist or software performs an independent dose calculation and checks of the plan data, since no measurement is possible with the patient on the table; a verification image and motion monitoring follow. Offline QA includes phantom measurements, log-file analysis, end-to-end tests, an FMEA of the workflow and staff training. Time on the table limits how much can be edited and checked."
+  "x": "The patient is imaged and the image registered to the reference. If the anatomy matches closely, the reference plan is moved to the day's position and recalculated or re-optimised (adapt to position). If it has changed (adapt to shape), the structures are propagated and edited, the density is assigned with couch and coil included, and the plan is re-optimised and calculated including the magnetic field. The physician compares it with the scheduled plan and chooses. Before delivery the physicist or software performs an independent dose calculation and checks of the plan data, since no measurement is possible with the patient on the table; a verification image and motion monitoring follow. Offline QA includes phantom measurements, log-file analysis, end-to-end tests, an FMEA of the workflow and staff training. Time on the table limits how much can be edited and checked."
  },
  {
   "id": "par-w06",
@@ -597,7 +597,7 @@
   "t": "mrl",
   "kind": "wp",
   "marks": 6,
-  "q": "For an electron of kinetic energy T moving perpendicular to a magnetic field B, the radius is r = p/(eB), with pc = √(T² + 2 T mc²) and mc² = 0.511 MeV, and B r (T m) = pc (MeV)/299.8. (a) Find r for electrons of 0.5, 1.0 and 2.0 MeV in a field of 1.5 T. (b) Find r for 1.0 MeV electrons in a field of 0.35 T. (c) Find the relativistic orbital frequency f = eB/(2π γ m) and the period for a 1.0 MeV electron at 1.5 T (γ = 1 + T/0.511). (d) An electron that leaves a skin surface at a grazing angle can return to the surface at most one diameter away. What distance is that for 1.0 MeV at 1.5 T and at 0.35 T, and what does the comparison suggest?",
+  "q": "For an electron of kinetic energy T moving perpendicular to a magnetic field B, the radius is r = p/(eB), with pc = √(T² + 2 T mc²) and mc² = 0.511 MeV, and B r (T m) = pc (MeV)/299.8. (a) Find r for electrons of 0.5, 1.0 and 2.0 MeV in a field of 1.5 T. (b) Find r for 1.0 MeV electrons in a field of 0.35 T. (c) Find the relativistic orbital frequency f = eB/(2π γ m) and the period for a 1.0 MeV electron at 1.5 T (γ = 1 + T/0.511). (d) When the field is parallel to a skin surface, an electron that leaves the surface can return to it at most one diameter away (when it leaves at right angles to the surface). What distance is that for 1.0 MeV at 1.5 T and at 0.35 T, and what does the comparison suggest?",
   "steps": [
    "(a) pc = √(T² + 1.022 T): 0.5 MeV gives 0.872 MeV, 1.0 MeV gives 1.422 MeV, 2.0 MeV gives 2.458 MeV. r = pc/(299.8 × 1.5) gives 1.94 mm, 3.16 mm and 5.47 mm respectively.",
    "(b) At 0.35 T, r = 1.422/(299.8 × 0.35) = 13.6 mm, which is 4.29 times the radius at 1.5 T (the ratio 1.5/0.35 = 4.29).",
@@ -613,23 +613,23 @@
   "t": "mrl",
   "kind": "wp",
   "marks": 8,
-  "q": "On a 1.5 T MR-linac a Farmer-type chamber (axis parallel to the field) is placed at the reference depth in water, gantry 90°, and 100 MU are delivered. The machine is calibrated so that the expected dose at the reference point is 1.000 Gy per 100 MU. Data: N_D,w = 0.05360 Gy/nC; reading at the routine (positive) polarity M+ = 18.62 nC; reading at negative polarity |M−| = 18.54 nC; temperature 21.5 °C, pressure 100.6 kPa (reference 20 °C and 101.3 kPa, as in TRS-398, 2000); k<sub>s</sub> = 1.003; electrometer correction 1.000; kQ = 0.986; kB,Q = 0.994. (a) Find k<sub>TP</sub> = [(273.2 + T)/(273.2 + 20)] × (101.3/P). (b) Find k<sub>pol</sub> = (|M+| + |M−|)/(2M), with M the reading at the routine polarity. (c) Find the corrected reading and the dose. (d) Compare with the expected 1.000 Gy and state whether the result is acceptable if the action level for the annual calibration is 1%.",
+  "q": "On a 1.5 T MR-linac a Farmer-type chamber (axis parallel to the field) is placed at the reference depth in water, gantry 90°, and 100 MU are delivered. The machine is calibrated so that the expected dose at the reference point is 1.000 Gy per 100 MU. Data: N_D,w = 0.05360 Gy/nC; reading at the routine (positive) polarity M+ = 18.62 nC; reading at negative polarity |M−| = 18.54 nC; temperature 21.5 °C, pressure 100.6 kPa (reference 20 °C and 101.3 kPa, as in TRS-398, 2000); k<sub>s</sub> = 1.003; electrometer correction 1.000; kQ = 0.986; kB,Q = 0.994. (a) Find k<sub>TP</sub> = [(273.2 + T)/(273.2 + 20)] × (101.3/P). (b) Find k<sub>pol</sub> = (|M+| + |M−|)/(2M), with M the reading at the routine polarity. (c) Find the corrected reading and the dose. (d) Give the deviation from the expected 1.000 Gy in per cent, with its sign, and state whether the result is acceptable if the action level for the annual calibration is 1%.",
   "steps": [
    "(a) k<sub>TP</sub> = (273.2 + 21.5)/(273.2 + 20) × (101.3/100.6) = 1.00512 × 1.00696 = 1.0121.",
    "(b) k<sub>pol</sub> = (18.62 + 18.54)/(2 × 18.62) = 0.99785.",
    "(c) M<sub>corr</sub> = 18.62 × 1.0121 × 0.99785 × 1.003 × 1.000 = 18.861 nC. D = 18.861 × 0.05360 × 0.986 × 0.994 = 0.9908 Gy.",
-   "(d) The deviation is (0.9908 − 1.000)/1.000 = -0.92%. This is within the 1% action level, so the output is acceptable and no adjustment is required; the result is recorded, and the output history and the monthly and annual constancy limits would be consulted before any adjustment is made."
+   "(d) The deviation is (0.9908 − 1.000)/1.000 = −0.92%. This is within the 1% action level, so the output is acceptable and no adjustment is required; the result is recorded, and the output history and the monthly and annual constancy limits would be consulted before any adjustment is made."
   ],
-  "ans": "(a) 1.0121; (b) 0.9979; (c) corrected reading 18.86 nC, dose 0.991 Gy per 100 MU; (d) -0.92%, within the 1% action level.",
-  "num": [{ "label": "(a)", "v": "1.0121", "unit": "" }, { "label": "(b)", "v": "0.9979", "unit": "" }, { "label": "(c)", "v": "18.86", "unit": "nC" }, { "label": "(c)", "v": "0.991", "unit": "Gy" }, { "label": "(d)", "v": "-0.92", "unit": "%" }],
-  "x": "A common slip is to forget kB,Q or to use it as a divisor, which changes the result by about 0.6%. The values of kQ and kB,Q are those quoted in a published commissioning for this type of chamber and are used here as data; the departmental protocol and the chamber's own factors govern. The 2000 edition of TRS-398 was read for the formulae; check the current edition."
+  "ans": "(a) 1.0121; (b) 0.9979; (c) corrected reading 18.86 nC, dose 0.991 Gy per 100 MU; (d) −0.92%, within the 1% action level.",
+  "num": [{ "label": "(a)", "v": "1.0121", "unit": "" }, { "label": "(b)", "v": "0.9979", "unit": "" }, { "label": "(c)", "v": "18.86", "unit": "nC" }, { "label": "(c)", "v": "0.991", "unit": "Gy" }, { "label": "(d)", "v": "−0.92", "unit": "%", "tol": 0.03, "tolWhy": "the dose rounded to 0.991 Gy, as in (c), gives −0.90%" }],
+  "x": "A common slip is to forget kB,Q, which raises the result by about 0.6%, or to use it as a divisor, which raises it by about 1.2%. The values of kQ and kB,Q are those quoted in a published commissioning for this type of chamber and are used here as data; the departmental protocol and the chamber's own factors govern. TRS-398 was revised in 2024 (Rev. 1): use the edition that the department has adopted."
  },
  {
   "id": "par-p10",
   "t": "mrl",
   "kind": "wp",
   "marks": 8,
-  "q": "A department uses the risk priority number RPN = O × S × D (occurrence, severity, detectability, each scored 1 to 10, a higher D meaning harder to detect) to examine an online adaptive workflow. Failure modes and scores (O, S, D): A, contour of an organ at risk next to the target accepted with an error: (5, 8, 6). B, wrong electron density or couch model in the adapted calculation: (3, 7, 7). C, patient movement after the pre-treatment MR not detected: (6, 6, 3). D, plan data sent from the wrong plan version: (2, 9, 4). (a) Calculate the RPNs and rank the modes. (b) Controls are added: a second-person contour check (A: D falls to 3); an independent calculation that includes the density model (B: D falls to 3); cine MR monitoring with gating (C: O falls to 4 and D to 2); an automatic plan-identifier check (D: D falls to 1). Recalculate. (c) What is the change in total RPN? (d) Which mode would you treat first irrespective of its RPN, and why?",
+  "q": "A department uses the risk priority number RPN = O × S × D (occurrence, severity, detectability, each scored 1 to 10, a higher D meaning harder to detect) to examine an online adaptive workflow. Failure modes and scores (O, S, D): A, contour of an organ at risk next to the target accepted with an error: (5, 8, 6). B, wrong electron density or couch model in the adapted calculation: (3, 7, 7). C, patient movement after the pre-treatment MR not detected: (6, 6, 3). D, plan data sent from the wrong plan version: (2, 9, 4). (a) Calculate the RPNs and rank the modes. (b) Controls are added: a second-person contour check (A: D falls to 3); an independent calculation that includes the density model (B: D falls to 3); cine MR monitoring with gating (C: O falls to 4 and D to 2); an automatic plan-identifier check (D: D falls to 1). Recalculate. (c) What is the total RPN before and after the controls, and by how many per cent does it fall? (d) Which mode would you treat first irrespective of its RPN, and why?",
   "steps": [
    "(a) A: 5 × 8 × 6 = 240; B: 3 × 7 × 7 = 147; C: 6 × 6 × 3 = 108; D: 2 × 9 × 4 = 72. Rank: A, B, C, D.",
    "(b) A: 5 × 8 × 3 = 120; B: 3 × 7 × 3 = 63; C: 4 × 6 × 2 = 48; D: 2 × 9 × 1 = 18. The order is still A, B, C, D, but the gaps have narrowed.",

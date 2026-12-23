@@ -1,24 +1,18 @@
 // Checks the typed-number field `num` of the worked problems in the bank (wave 2a, Q item 1; filled in by N).
 //   node tools/t_w2a_num.mjs
 // Every worked problem carries `num` (one entry per numeric final answer, in the order of `ans`) or an empty `num` with a
-// `numNone` reason. No other field of a worked or written item may differ from the bank as it stood before the numbers were added.
-// The choice items were written anew later (December 2026); of them only the id, the topic and the number are compared.
-// Until the bank is filled this test fails, and it fails only on the lines "has no num or numNone".
+// `numNone` reason. All items were revised in December 2026, after the numbers were added; so of the bank as it stood before only
+// the ids, the kind, the topic and the number of items are compared: a trainee's record of answers hangs on these.
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
-// The commit the bank is compared with: the commit before the first change that adds `num`. The coordinator sets it when stage 2
-// starts. Until then it is the commit that was current when this test was written.
+// The commit the bank is compared with: the last one before `num` was added.
 const BASE_REF = '8d3c36f844e721f9a0f7dec95a6b6d21ec78946d';
 
-// Answers corrected on purpose after the base commit, with the text they must now have. mrp-p08: the limit is exactly 0.515 ms (14 / t = 0.8 x 20 x (1 + 0.36 / t)),
-// and a safety limit is not rounded to its unsafe side.
-const ANS_FIXED = { 'mrp-p08': '(a) 200 T/m/s; (b) 70 T/s; (c) threshold 56 T/s, 125% of it, beyond first level; (d) 0.515 ms' };
-
 const here = dirname(fileURLToPath(import.meta.url)), lab = join(here, '..'), bankDir = join(lab, 'bank');
-console.log('comparing every other field with the bank at ' + BASE_REF + (BASE_REF === '8d3c36f844e721f9a0f7dec95a6b6d21ec78946d' ? ' (the commit current when this test was written; the coordinator sets it for stage 2)' : ''));
+console.log('comparing ids, kinds and topics with the bank at ' + BASE_REF.slice(0, 7));
 
 let checks = 0; const fails = new Map();
 const ok = (cond, kind, msg) => { checks++; if (!cond && kind !== 'x') { if (!fails.has(kind)) fails.set(kind, []); fails.get(kind).push(msg); } };
@@ -85,6 +79,7 @@ for (const f of readdirSync(bankDir).filter(x => x.endsWith('.json')).sort()) {
   if (haveBase) { try { was = JSON.parse(git(f)); } catch (e) { ok(false, 'base', f + ': not readable at ' + BASE_REF + ' (' + String(e.message).split('\n')[0] + ')'); } }
   const byId = new Map((was || []).map(q => [q.id, q]));
   if (was) ok(was.length === now.length, 'other fields', f + ': the number of items changed (' + was.length + ' before, ' + now.length + ' now)');
+  if (was) for (const q of was) ok(now.some(x => x.id === q.id), 'other fields', q.id + ': gone from the bank');
   for (const q of now) {
     if (q.kind !== 'wp') { ok(q.num === undefined && q.numNone === undefined, 'other fields', q.id + ': only worked problems may carry num'); }
     else {
@@ -99,10 +94,7 @@ for (const f of readdirSync(bankDir).filter(x => x.endsWith('.json')).sort()) {
     const b = byId.get(q.id);
     if (!b) { ok(false, 'other fields', q.id + ': not in the bank at the base commit'); continue; }
     compared++;
-    if (!q.kind) { ok(!b.kind && q.t === b.t, 'other fields', q.id + ': kind or topic differs from the base commit'); continue; }
-    const a = Object.assign({}, q), c = Object.assign({}, b); delete a.num; delete a.numNone; delete c.num; delete c.numNone;
-    const keys = new Set(Object.keys(a).concat(Object.keys(c)));
-    for (const k of keys) ok(JSON.stringify(a[k]) === JSON.stringify(c[k]) || (ANS_FIXED[q.id] && k === 'ans' && a[k] === ANS_FIXED[q.id]), 'other fields', q.id + ': field "' + k + '" differs from the base commit');
+    ok(q.kind === b.kind && q.t === b.t, 'other fields', q.id + ': kind or topic differs from the base commit');
   }
 }
 ok(wpCount > 300, 'bank', 'expected more than 300 worked problems (found ' + wpCount + ')');

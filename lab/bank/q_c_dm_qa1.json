@@ -304,7 +304,7 @@
    "Vary the density settings and check that each step changes the signal by a consistent fraction",
    "Check reproducibility with repeat exposures (coefficient of variation) and the back-up timer, compare with tolerance and baseline, repeat any failure before action"
   ],
-  "x": "A good answer names the phantom, what is varied (thickness, kVp, field, density step), what is read (unprocessed detector signal or exposure index, with mAs and dose) and how it is judged (specification, baseline, reproducibility)."
+  "x": "Set the clinical grid, table and source-to-image distance, and place a uniform attenuator (PMMA or aluminium) in the beam, collimated so that the sensor fields are covered. At a fixed mid density setting, expose several thicknesses over the clinical range at several kVp values, for each sensor field and the combinations in use. For each exposure record kVp, mAs, time, the entrance air kerma and the detector response from unprocessed data (detector kerma or exposure index). The detector signal should stay consistent across thickness, kVp and sensor field, judged against the specification or the baseline. Then step through the density settings: each step should change the signal by a consistent fraction. Repeat one exposure several times and calculate the coefficient of variation, and check that the back-up timer ends an exposure that the sensor does not. Compare every result with its tolerance and baseline, and repeat any failure before action is taken."
  },
  {
   "id": "dqa-w02", "t": "qaxray", "kind": "sa", "marks": 5,
@@ -316,7 +316,7 @@
    "Compare with tolerances: CT number within ±5 of baseline, noise within ±25% of baseline, uniformity within ±10, and no artefacts that compromise diagnosis",
    "On failure, check the kV and mAs, remove artefacts such as rings by an air calibration, repeat (noise varies by up to 15% between scans, so average several), then call service"
   ],
-  "x": "The IAEA text also notes that uniformity mainly reveals problems with beam-hardening correction, that large-bore scanners (common in radiotherapy) should also be tested with the phantom off-centre, and that the baselines are set at commissioning from the same phantom, protocol and ROI sizes. Marks go to the ROI sizes, the axial mode, the tolerances and the follow-up."
+  "x": "Centre a water-equivalent phantom in the scan plane and scan it in axial mode with the protocols set at commissioning. Place a central circular ROI of about 10% of the phantom image diameter for CT number and about 40% for noise, and four ROIs near the edge. The CT number is the ROI mean and the noise is its standard deviation; uniformity is the absolute difference between the central CT number and each edge value. The tolerances are: CT number within ±5 of baseline, noise within ±25% of baseline, uniformity within ±10, and no artefact that compromises diagnosis. If a test fails, check the kV and mAs, remove artefacts such as rings by an air calibration, and repeat; noise varies by up to 15% between scans, so average several. If the failure remains, call service. Uniformity mainly reveals problems with beam-hardening correction, and large-bore scanners (common in radiotherapy) should also be tested with the phantom off-centre."
  },
  {
   "id": "dqa-w03", "t": "qamrus", "kind": "sa", "marks": 6,
@@ -324,12 +324,12 @@
   "points": [
    "Transducer element check on a uniform region, for vertical dropout streaks that indicate dead elements or lens defects",
    "System sensitivity: depth at which speckle in a uniform region disappears at fixed settings, compared with baseline",
-   "Image uniformity across the field and with depth",
+   "Image quality: uniformity across the field and with depth, and the visibility of low-contrast masses and echo-free cysts (contrast resolution); either earns the mark",
    "Geometric accuracy: vertical and horizontal distances against wire spacing in the phantom (about 2% is typical), which also depends on the phantom speed of sound",
    "Spatial resolution: axial (closely spaced wires), lateral (across a row of targets) and elevational (slice thickness)",
    "Doppler velocity accuracy with a string or flow phantom, with settings and probe identity recorded to give a repeatable baseline"
   ],
-  "x": "Marks are for the test, its target and the fault it reveals. The use of fixed, recorded settings is essential to make the baseline repeatable, because sensitivity, resolution and uniformity all change with frequency, focus, gain and power. The dead zone next to the transducer is a customary extra test. A strong answer also says which results are compared with the specification at acceptance and which become the baseline for later quality control."
+  "x": "Use a tissue-mimicking phantom and record the probe, frequency, focus, gain and power, because the results change with them. On a uniform region, look for vertical dropout streaks, which show dead elements or a lens defect, and for uneven brightness across the field or with depth. System sensitivity is the depth at which the speckle disappears at fixed settings; a smaller depth than the baseline shows a loss in the probe or the electronics. Image low-contrast masses and echo-free cysts to check contrast resolution. Measure vertical and horizontal distances against the known wire spacing (about 2% is typical); an error may come from the scanner or from the speed of sound in the phantom. Measure axial resolution with closely spaced wires, lateral resolution across a row of targets and elevational resolution as the slice thickness. Check the Doppler velocity with a string or flow phantom. The dead zone next to the transducer is a customary extra test. Compare the results with the specification and keep them, with the settings and probe identity, as the baseline for later quality control."
  },
  {
   "id": "dqa-w04", "t": "qamrus", "kind": "sa", "marks": 5,
@@ -341,7 +341,7 @@
    "Measure the 18 TG18-LN levels, convert them to JND indices and compare the contrast response with the GSDF, within 10% for a primary display",
    "Measure uniformity at five points with TG18-UNL (200 (L<sub>max</sub> − L<sub>min</sub>)/(L<sub>max</sub> + L<sub>min</sub>) below 30%), compare paired monitors (L′<sub>max</sub> within 10%) and record the results as the baseline"
   ],
-  "x": "The luminance ratio includes the ambient light, which is why illuminance is measured with the luminance and why the room lighting is part of the display test. The TG18 patterns must be shown pixel for pixel at the full window, since scaling or a reduced window would invalidate the luminance, resolution and distortion findings. Secondary-class displays have looser limits (100 cd/m<sup>2</sup> and a ratio of 100)."
+  "x": "Show the TG18 patterns pixel for pixel at the full window, since scaling would spoil the findings, and inspect TG18-QC for resolution, distortion and artefacts. Measure the ambient illuminance and, with a calibrated luminance meter, L<sub>max</sub> and L<sub>min</sub>. Add the ambient luminance to both to give L′<sub>max</sub>, L′<sub>min</sub> and their ratio LR′. For a primary display TG18 asks for LR′ of at least 250, L′<sub>max</sub> above 171 cd/m<sup>2</sup> and L<sub>amb</sub> ideally below 0.25 L<sub>min</sub>. Measure the 18 TG18-LN levels, convert them to JND indices and compare the contrast response with the GSDF (within 10%). Measure five points on TG18-UNL: 200 (L<sub>max</sub> − L<sub>min</sub>)/(L<sub>max</sub> + L<sub>min</sub>) should be below 30%. L′<sub>max</sub> of paired monitors should agree within 10%. Record the results as the baseline. TG18 dates from 2005: for a modern diagnostic display AAPM Report 270 (2019) recommends L<sub>max</sub> of 350 cd/m<sup>2</sup> (at least 300) and a luminance ratio of 350 (250 to 450), so say which report the limits come from."
  },
  {
   "id": "dqa-p01", "t": "qaxray", "kind": "wp", "marks": 7,
@@ -362,7 +362,7 @@
  },
  {
   "id": "dqa-p02", "t": "qaxray", "kind": "wp", "marks": 8,
-  "q": "An annual mammography test (IAEA digital mammography programme values: HVL window kV/100 + 0.03 to kV/100 + 0.30 mm Al for W/Rh; powered compression 150 to 200 N; displayed thickness within 8 mm (acceptable) or 5 mm (achievable) of a slab; mean glandular dose for 45 mm PMMA at most 2.5 mGy (acceptable) or 2.0 mGy (achievable); repeat rate below 5% (acceptable) or 2% (achievable)) gives: 29 kV W/Rh HVL = 0.55 mm Al; maximum powered compression 185 N; a 45 mm slab is displayed as 51 mm; mean glandular dose for 45 mm PMMA 2.3 mGy; last quarter 1 040 images, 42 repeated, from 260 patients. Assess each result and give an overall decision.",
+  "q": "An annual mammography test (IAEA digital mammography programme values: HVL window kV/100 + 0.03 to kV/100 + 0.30 mm Al for W/Rh; powered compression 150 to 200 N; displayed thickness within 8 mm (acceptable) or 5 mm (achievable) of a slab; mean glandular dose for 45 mm PMMA at most 2.5 mGy (acceptable) or 2.0 mGy (achievable); repeat rate below 5% (acceptable) or 2% (achievable), from at least 250 patients) gives: 29 kV W/Rh HVL = 0.55 mm Al; maximum powered compression 185 N; a 45 mm slab is displayed as 51 mm; mean glandular dose for 45 mm PMMA 2.3 mGy; last quarter 1 040 images, 42 repeated, from 260 patients. Assess each result and give an overall decision.",
   "steps": [
    "HVL: window = 0.29 + 0.03 = 0.32 mm to 0.29 + 0.30 = 0.59 mm Al; 0.55 lies inside, so it passes.",
    "Compression: 185 N lies in 150 to 200 N, so it passes.",
@@ -374,12 +374,12 @@
    "Report with the instruments and calibration, each result against its tolerance, and the actions with dates."
   ],
   "ans": "All five results are within the acceptable tolerances; thickness (+6 mm), dose (2.3 mGy) and repeat rate (4.0%) are outside the achievable level, so continue use, monitor and recalibrate the thickness display.",
-  "num": [{"label": "", "v": "+6", "unit": "mm"}, {"label": "", "v": "2.3", "unit": "mGy"}, {"label": "", "v": "4.0", "unit": "%"}],
+  "num": [{"label":"","v":"+6","unit":"mm"},{"label":"","v":"4.0","unit":"%"}],
   "x": "Common mistakes: treating the achievable level as a pass/fail limit, quoting the repeat rate per patient and not per image, and using the HVL lower limit alone."
  },
  {
   "id": "dqa-p03", "t": "qaxray", "kind": "wp", "marks": 6,
-  "q": "At the annual CT test (IAEA tolerances: CT number within ±5 of baseline, noise within ±25% of baseline, uniformity within ±10, displayed CTDI<sub>vol</sub> within ±20% of the measured value) a water phantom image has a diameter of 200 mm. Baselines are a CT number of 0.5 and a noise of 4.0. The measurements are: central ROI mean 4.2, noise 5.3, edge ROI means of 1.9, 3.1, 6.0 and −6.6. The displayed CTDI<sub>vol</sub> is 12.0 mGy and the measured value 9.4 mGy. Decide on each test and suggest actions.",
+  "q": "At the annual CT test (IAEA tolerances: CT number within ±5 of baseline, noise within ±25% of baseline, uniformity within ±10, displayed CTDI<sub>vol</sub> within ±20% of the measured value) a water phantom image has a diameter of 200 mm. Baselines are a CT number of 0.5 and a noise of 4.0. The measurements are: central ROI mean 4.2, noise 5.3, edge ROI means of 1.9, 3.1, 6.0 and −6.6. The displayed CTDI<sub>vol</sub> is 12.0 mGy and the measured value 9.4 mGy. State the ROI diameters to use for CT number and for noise, decide on each test and suggest actions.",
   "steps": [
    "ROI sizes: about 10% of 200 mm = 20 mm for CT number and about 40% = 80 mm for noise.",
    "CT number: 4.2 − 0.5 = +3.7, within ±5 (and within the achievable ±4): pass.",
@@ -388,8 +388,8 @@
    "Displayed CTDI<sub>vol</sub>: (12.0 − 9.4)/9.4 = +27.7%, outside ±20%: fail.",
    "Actions: repeat the noise and uniformity measurements (averaging several scans, since noise varies by up to 15% between scans), look for ring or cupping artefacts, run the air and water calibrations, then service for any remaining failure; check the dose measurement set-up, then report the display error to the manufacturer."
   ],
-  "ans": "CT number passes (+3.7); noise (+32.5%), uniformity (10.8 at one edge) and the displayed CTDI (+27.7%) fail; repeat, calibrate, then call service.",
-  "num": [{"label": "", "v": "+3.7", "unit": ""}, {"label": "", "v": "+32.5", "unit": "%"}, {"label": "", "v": "10.8", "unit": ""}, {"label": "", "v": "+27.7", "unit": "%"}],
+  "ans": "ROI diameters about 20 mm (CT number) and 80 mm (noise); CT number passes (+3.7); noise (+32.5%), uniformity (10.8 at one edge) and the displayed CTDI (+27.7%) fail; repeat, calibrate, then call service.",
+  "num": [{"label":"ROI diameter for CT number","v":"20","unit":"mm"},{"label":"ROI diameter for noise","v":"80","unit":"mm"},{"label":"CT number, difference from baseline","v":"+3.7","unit":""},{"label":"noise, difference from baseline","v":"+32.5","unit":"%"},{"label":"largest centre-to-edge difference, without sign","v":"10.8","unit":""},{"label":"displayed CTDIvol, difference from measured","v":"+27.7","unit":"%"}],
   "x": "Errors seen: using a noise ROI that is too small (a larger ROI averages better), measuring in helical mode, taking the CTDI difference as a percentage of the displayed value (21.7%) when the criterion is against the measured value, and treating an achievable-level miss as a failure."
  },
  {
@@ -406,7 +406,7 @@
    "Record all values as baselines for the QC programme, with coil, sequence and phantom position."
   ],
   "ans": "Slice thickness 4.96 mm (pass); SNR 194.8 (baseline); PIU 92.2% (pass); ghosting 0.35% (pass); distortion 1.33% passes 2%; the 2.5 mm error passes the 2022 ACR limit of 3.0 mm but exceeds the 2 mm figure quoted in 2010, so state the edition applied, repeat and watch the trend.",
-  "num": [{"label": "", "v": "4.96", "unit": "mm"}, {"label": "", "v": "194.8", "unit": ""}, {"label": "", "v": "92.2", "unit": "%"}, {"label": "", "v": "0.35", "unit": "%"}, {"label": "", "v": "1.33", "unit": "%"}, {"label": "", "v": "2.5", "unit": "mm"}],
+  "num": [{"label":"slice thickness","v":"4.96","unit":"mm"},{"label":"SNR","v":"194.8","unit":""},{"label":"PIU","v":"92.2","unit":"%"},{"label":"ghosting ratio","v":"0.35","unit":"%"},{"label":"distortion","v":"1.33","unit":"%"},{"label":"geometric error","v":"2.5","unit":"mm"}],
   "x": "Common mistakes: using the ramp widths directly as the thickness, forgetting √2 in the NEMA SNR, dividing by S<sub>max</sub> only in PIU, judging geometry by percentage alone when the accreditation limit is in millimetres, and quoting an ACR limit without saying which edition it comes from."
  },
  {
@@ -422,7 +422,7 @@
    "Per 8-bit step: 587/255 = 2.3 JNDs, so adjacent pixel values are separated by a little over two just-noticeable differences."
   ],
   "ans": "L′max = 380.35, L′min = 1.17, LR′ = 325 (pass); ambient light misses the ideal (0.35 against 0.205) but is under the limit of 0.55; non-uniformity 17.5% (pass); 587 JNDs, or 2.3 per 8-bit step.",
-  "num": [{"label": "", "v": "380.35", "unit": ""}, {"label": "", "v": "1.17", "unit": ""}, {"label": "", "v": "325", "unit": ""}, {"label": "", "v": "0.35", "unit": ""}, {"label": "", "v": "17.5", "unit": "%"}, {"label": "", "v": "587", "unit": "JNDs"}, {"label": "", "v": "2.3", "unit": ""}],
-  "x": "Common errors: forgetting to add the ambient light before the ratio, using the ambient limit against L′<sub>min</sub> instead of L<sub>min</sub>, and using 100 (max − min)/(max + min) in place of 200 (max − min)/(max + min), which halves the result."
+  "num": [{"label":"L′max, in cd/m²","v":"380.35","unit":""},{"label":"L′min, in cd/m²","v":"1.17","unit":""},{"label":"LR′","v":"325","unit":""},{"label":"non-uniformity","v":"17.5","unit":"%"},{"label":"JND span","v":"587","unit":"JNDs"},{"label":"JNDs per 8-bit step","v":"2.3","unit":""}],
+  "x": "Common errors: forgetting to add the ambient light before the ratio, using the ambient limit against L′<sub>min</sub> instead of L<sub>min</sub>, and using 100 (max − min)/(max + min) in place of 200 (max − min)/(max + min), which halves the result. TG18 dates from 2005: for a diagnostic display AAPM Report 270 (2019) recommends L<sub>max</sub> of 350 cd/m<sup>2</sup> (at least 300) and a luminance ratio of 350 (250 to 450), with L<sub>amb</sub>/L<sub>min</sub> of 1/4 or less. This display meets the first two but not the third (0.43)."
  }
 ]

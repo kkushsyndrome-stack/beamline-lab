@@ -122,10 +122,10 @@
    "Apply the formalism for the technique: MU = dose / (calibration dose per MU × Scp × PDD or TMR × inverse-square factor × wedge, tray and off-axis factors).",
    "Obtain the field sizes correctly: collimator scatter from the jaw opening, phantom scatter from the equivalent square of the shaped field (for example 4A/P, or a Clarkson integration).",
    "Check that the calculation point, depth, normalisation and any density overrides are the ones used in the plan.",
-   "Express the difference as a percentage of the planning-system value and compare it with a pre-agreed tolerance (typically a few percent for simple geometry, wider for large heterogeneities or off-axis points, as set by local policy).",
+   "Express the difference as a percentage of a stated reference (for example the planning-system value) and compare it with a pre-agreed tolerance (typically a few percent for simple geometry, wider for large heterogeneities or off-axis points, as set by local policy).",
    "Investigate any result outside tolerance systematically (data, geometry, heterogeneity, algorithm, accessory factors), document the cause and resolve it before treatment; never adjust one calculation just to agree with the other."
   ],
-  "x": "An independent MU check is a second, separate calculation that does not share the planning system code or its beam data transcription. The checker reads the plan parameters, applies the SSD or SAD formalism with factors from the departmental data set, and expresses the difference in percent. The tolerance depends on the complexity of the case: a few percent is typical for open or wedged fields in homogeneous tissue, and larger differences are expected where the planning algorithm models lung, off-axis points or small fields better than a hand calculation. A difference outside tolerance is a prompt to investigate: wrong depth or field size, a missing wedge or tray factor, a density override, or a data error. The independent result is never forced to agree. The check, its result and the decision are recorded."
+  "x": "An independent MU check is a second, separate calculation that does not share the planning system code or its beam data transcription. The checker reads the plan parameters and applies the SSD or SAD formalism with factors from the departmental data set: collimator scatter for the jaw opening, phantom scatter for the equivalent square of the shaped field. The calculation point, depth, normalisation and any density override must be those of the plan. The difference is given in percent of a stated reference. The tolerance depends on the complexity of the case: a few percent is typical for open or wedged fields in homogeneous tissue, and larger differences are expected where the planning algorithm models lung, off-axis points or small fields better than a hand calculation. A difference outside tolerance is a prompt to investigate: wrong depth or field size, a missing wedge or tray factor, a density override, or a data error. The independent result is never forced to agree. The check, its result and the decision are recorded."
  },
  {
   "id": "bem-w02",
@@ -137,13 +137,13 @@
    "Begin from the baseline: the commissioning or last accepted reference measurements, with the tolerances and action levels set by the department.",
    "Measure output in reference conditions with a calibrated chamber and electrometer, applying temperature and pressure, polarity and recombination corrections, and adjust or recalibrate the monitor chamber only through the controlled procedure.",
    "Check beam energy from depth dose, for example PDD at 10 cm or TPR20,10 (or PDD20,10), compared with baseline.",
-   "Measure profiles (flatness, symmetry and shape) at a reference depth for small, reference and large fields, because the filter controls the off-axis shape and the energy distribution across the beam.",
+   "Measure profiles (flatness, symmetry, penumbra and shape) at a reference depth for small, reference and large fields, and the agreement of the radiation field with the light field, because the filter controls the off-axis shape and the energy distribution across the beam, and a new target can move or change the focal spot.",
    "Check output factors for field sizes spanning the clinical range, because head scatter depends on the filter.",
    "Use the same phantom, chamber and set-up as at baseline and state the uncertainty (repeatability, positioning, correction factors) so that a difference can be judged against it.",
    "Compare every result with its tolerance: inside means release; outside means correct the machine or, if the beam is genuinely changed, re-measure the beam data and have the planning-system model checked.",
    "Have an independent check (second physicist, end-to-end test or external audit device), complete the documentation and obtain sign-off before clinical use."
   ],
-  "x": "After a repair that changes the target or flattening filter the beam can differ in energy, in off-axis shape and in head scatter, so the return-to-service tests go beyond output. The physicist starts from baseline values and tolerances, measures output in reference conditions with the usual corrections and recalibrates the monitor chamber by the controlled route, and checks energy with a depth-dose ratio. Profiles at several field sizes and a spread of output factors show whether the filter and head scatter are as before. The same equipment and set-up as at baseline are used, and the measurement uncertainty is stated. Results within tolerance allow release after an independent check and sign-off. Results outside tolerance mean correcting the machine or treating the change as a new beam, with new data and a model check in the planning system."
+  "x": "After a repair that changes the target or flattening filter the beam can differ in energy, in off-axis shape and in head scatter, so the return-to-service tests go beyond output. The physicist starts from baseline values and tolerances, measures output in reference conditions with the usual corrections and recalibrates the monitor chamber by the controlled route, and checks energy with a depth-dose ratio. Profiles at several field sizes and a spread of output factors show whether the filter and head scatter are as before; the penumbra and the agreement of the radiation field with the light field show whether the focal spot is. The same equipment and set-up as at baseline are used, and the measurement uncertainty is stated. Results within tolerance allow release after an independent check and sign-off. Results outside tolerance mean correcting the machine or treating the change as a new beam, with new data and a model check in the planning system."
  },
  {
   "id": "bem-p01",
@@ -170,7 +170,7 @@
   "t": "xbeam",
   "kind": "wp",
   "marks": 8,
-  "q": "A 6 MV beam is calibrated to give 1.000 cGy/MU at dmax (1.5 cm) at SSD 100 cm for a 10 × 10 cm field. A wedged field is set up at SSD 105 cm with a 14 × 14 cm field at the surface, and 180 cGy is to be delivered at 8 cm depth. Data: Scp(14 × 14) = 1.028; percentage depth dose at 8 cm depth, SSD 105 cm, 14 × 14 cm (wedged field) = 76.4%; wedge factor = 0.70; tray factor = 0.97. Calculate the MU.",
+  "q": "A 6 MV beam is calibrated to give 1.000 cGy/MU at dmax (1.5 cm) at SSD 100 cm for a 10 × 10 cm field. A wedged field is set up at SSD 105 cm with a 14 × 14 cm field at the surface, and 180 cGy is to be delivered at 8 cm depth. Data: Scp(14 × 14) = 1.028; percentage depth dose at 8 cm depth, SSD 105 cm, 14 × 14 cm (wedged field) = 76.4%; wedge factor = 0.70 (measured at dmax); tray factor = 0.97. Calculate the MU.",
   "steps": [
    "Technique: SSD set-up, so MU = D / (D_cal × Scp × PDD/100 × inverse-square factor × WF × TF).",
    "Inverse-square factor from the calibration SSD of 100 cm to 105 cm, referred to dmax: [(100 + 1.5)/(105 + 1.5)]² = (101.5/106.5)² = 0.9083.",
@@ -180,14 +180,14 @@
   ],
   "ans": "372 MU",
   "num": [{"label": "", "v": "372", "unit": "MU"}],
-  "x": "Common mistakes: using the inverse-square factor from the surface (100/105) instead of from the points of dmax; applying the wedge factor but not the tray factor when the tray is in the beam for the wedge; and using the open-field depth dose for a wedged field. The wedge factor must be the one measured for this field size and depth convention."
+  "x": "Common mistakes: using the inverse-square factor from the surface (100/105) instead of from the points of dmax; leaving out the tray factor; and using the open-field depth dose with a wedge factor measured at dmax. The wedge factor must be the one for this field size, and its depth must match the depth dose: a factor measured at dmax goes with the depth dose of the wedged field, a factor measured at the depth of calculation with that of the open field."
  },
  {
   "id": "bem-p03",
   "t": "xbeam",
   "kind": "wp",
   "marks": 8,
-  "q": "An isocentric 6 MV field (SAD 100 cm) with a rectangular opening of 8 × 15 cm at the isocentre and a blocking tray (tray factor 0.98) is to deliver 200 cGy to the isocentre at 9 cm depth. The machine gives 1.000 cGy/MU at dmax for 10 × 10 cm at SAD 100 cm. Data for square fields: Sc = 1.000 and 1.011, Sp = 1.000 and 1.008, TMR(9 cm) = 0.805 and 0.812 for 10 × 10 and 12 × 12 cm respectively. Use the 4A/P equivalent square and linear interpolation to calculate the MU.",
+  "q": "An isocentric 6 MV field (SAD 100 cm) with the jaws set to 8 × 15 cm at the isocentre and an empty blocking tray in the beam (tray factor 0.98) is to deliver 200 cGy to the isocentre at 9 cm depth. The machine gives 1.000 cGy/MU at dmax for 10 × 10 cm at SAD 100 cm. Data for square fields: Sc = 1.000 and 1.011, Sp = 1.000 and 1.008, TMR(9 cm) = 0.805 and 0.812 for 10 × 10 and 12 × 12 cm respectively. Use the 4A/P equivalent square and linear interpolation to calculate the MU.",
   "steps": [
    "Equivalent square: 4A/P = 4 × (8 × 15) / (2 × (8 + 15)) = 4 × 120 / 46 = 10.43 cm.",
    "Interpolation fraction between 10 and 12 cm: (10.43 − 10)/2 = 0.217.",
@@ -199,7 +199,7 @@
   ],
   "ans": "252 MU",
   "num": [{"label": "", "v": "252", "unit": "MU"}],
-  "x": "Common mistakes: interpolating the collimator and phantom scatter factors with the same field for the jaw opening and for the block; using a PDD instead of a TMR for an isocentric set-up; adding an inverse-square factor when the calibration is already referred to the isocentre. If the jaws were set larger than 8 × 15, Sc would follow the jaws, not the equivalent square."
+  "x": "Common mistakes: using one field size for the collimator and phantom scatter factors when blocks make the field smaller than the jaw opening (here there are none, so the two are the same); using a PDD instead of a TMR for an isocentric set-up; adding an inverse-square factor when the calibration is already referred to the isocentre. If the jaws were set larger than 8 × 15 cm and blocks shaped the field, Sc would be read at the equivalent square of the jaw opening, and Sp and TMR at that of the blocked field."
  },
  {
   "id": "bem-p04",
@@ -223,18 +223,18 @@
   "t": "xbeam",
   "kind": "wp",
   "marks": 8,
-  "q": "A single 6 MV anterior field, SAD 100 cm, 10 × 10 cm (Scp = 1.000; 1.000 cGy/MU at dmax for a point at the isocentre), prescribes 200 cGy at the isocentre, which lies 12.0 cm below the skin. The ray passes 3.0 cm of soft tissue, 6.0 cm of lung of relative electron density 0.25, then 3.0 cm of soft tissue. The planning system (model-based algorithm) gives 236 MU. A hand check uses TMR(12.0 cm) = 0.714 and TMR(7.5 cm) = 0.857 (illustrative 6 MV values). (a) Calculate the MU for a water-equivalent path and for the radiological depth. (b) Compare each with the planning system and state what you would conclude.",
+  "q": "A single 6 MV anterior field, SAD 100 cm, 10 × 10 cm (Scp = 1.000; 1.000 cGy/MU at dmax for a point at the isocentre), prescribes 200 cGy at the isocentre, which lies 12.0 cm below the skin. The ray passes 3.0 cm of soft tissue, 6.0 cm of lung of relative electron density 0.25, then 3.0 cm of soft tissue. The planning system (model-based algorithm) gives 236 MU. A hand check uses TMR(12.0 cm) = 0.714 and TMR(7.5 cm) = 0.857 (illustrative 6 MV values). (a) Calculate the MU with the physical depth taken as if it were all water, and with the radiological depth. (b) Give the difference of the planning system from each hand check, as a percentage of the hand check, and state what you would conclude.",
   "steps": [
-   "(a) Water-equivalent (geometric) check: MU = 200 / (1.000 × 0.714) = 280.1 MU.",
+   "(a) Physical depth taken as water (geometric check): MU = 200 / (1.000 × 0.714) = 280.1 MU.",
    "Radiological depth: 3.0 + 6.0 × 0.25 + 3.0 = 7.5 cm of water.",
    "Radiological-depth check: MU = 200 / (1.000 × 0.857) = 233.4 MU.",
-   "(b) Planning system against the geometric check: (236 − 280.1) / 280.1 = -15.7%.",
+   "(b) Planning system against the geometric check: (236 − 280.1) / 280.1 = −15.7%.",
    "Planning system against the radiological check: (236 − 233.4) / 233.4 = +1.1%.",
    "Conclusion: the 16% disagreement with the water calculation is not an error; it is the lung, which attenuates less. Agreement of about 1% with the radiological-depth calculation is well inside a heterogeneity tolerance of a few percent. Document the correction used.",
    "Caution: an effective-path-length correction ignores the changes in lateral scatter in and beyond the lung, so for small fields, high energies or tissue next to lung the model-based calculation is the better estimate, and a larger disagreement would not itself prove the plan wrong."
   ],
-  "ans": "Water-equivalent 280 MU; radiological depth 233 MU; planning system -15.7% from the first and +1.1% from the second: accepted",
-  "num": [{"label": "", "v": "280", "unit": "MU"}, {"label": "", "v": "233", "unit": "MU"}, {"label": "", "v": "-15.7", "unit": "%"}, {"label": "", "v": "+1.1", "unit": "%"}],
+  "ans": "Physical depth taken as water 280 MU; radiological depth 233 MU; planning system −15.7% from the first and +1.1% from the second: accepted",
+  "num": [{"label":"","v":"280","unit":"MU"},{"label":"","v":"233","unit":"MU"},{"label":"","v":"−15.7","unit":"%"},{"label":"","v":"+1.1","unit":"%","tol":0.3,"tolWhy":"Rounding the hand check to 233 MU gives 1.3%."}],
   "x": "Common mistake: accepting or rejecting the plan from the water calculation alone. A check that does not model the heterogeneity must be told about it, or its tolerance must be widened by a stated amount."
  },
  {
@@ -253,7 +253,7 @@
   ],
   "ans": "128 MU per field; dose near dmax about 213 cGy, i.e. 7% above the mid-plane dose",
   "num": [{"label": "", "v": "128", "unit": "MU"}, {"label": "", "v": "213", "unit": "cGy"}, {"label": "", "v": "7", "unit": "%"}],
-  "x": "The entrance-side hot spot of a parallel opposed pair comes from the inverse-square gain close to the source plus the transmitted dose of the opposite field. The excess grows with the separation, which is why a higher energy or a weighted pair is often chosen for a large separation. Tissue inhomogeneity is not included here."
+  "x": "The entrance-side hot spot of a parallel opposed pair comes from the inverse-square gain close to the source plus the transmitted dose of the opposite field. The excess grows with the separation, which is why a higher energy or more than two fields are often chosen for a large separation. Unequal weights do not help a target at the mid-plane: they raise the dose under the heavier field (here to about 22% above the mid-plane dose for weights of 2:1). Tissue inhomogeneity is not included here."
  },
  {
   "id": "bem-009",
@@ -375,13 +375,13 @@
   "q": "Compare the depth-dose characteristics of megavoltage photon, MeV electron and proton beams, and state one clinical consequence of each.",
   "points": [
    "Photons: dose builds up to a maximum at a depth that rises with energy (about 1.5 cm at 6 MV), then falls roughly exponentially, with significant exit dose; skin sparing.",
-   "Photons: clinical consequence, multiple fields are needed to build a dose distribution that is high in the target and low in normal tissue; depth is chosen by energy.",
+   "Photons: clinical consequence, multiple fields are needed to build a dose distribution that is high in the target and low in normal tissue; a higher energy helps for a deep target but does not set a depth.",
    "Electrons: high surface dose (about 75% to 95%), a plateau, then a rapid fall to a finite practical range of about E/2 cm; essentially no exit dose beyond the range.",
    "Electrons: a low bremsstrahlung tail (below about 4% at 20 MeV) remains beyond the range; clinical consequence, a single field suits superficial targets to a depth of a few centimetres, with the energy chosen to put the target within R90.",
-   "Protons: a low entrance dose, a rise to a sharp Bragg peak at the end of the range and a very sharp distal fall-off; no dose beyond the range except nuclear secondaries.",
+   "Protons: for a single energy a low entrance dose, a rise to a sharp Bragg peak at the end of the range and a very sharp distal fall-off (the spread-out peak that covers a target has a much higher entrance dose); no dose beyond the range except nuclear secondaries.",
    "Protons: the range is controlled by energy, and the clinical consequence is lower integral dose, with range uncertainty (CT numbers, setup, density) dominating the planning margins."
   ],
-  "x": "Photons are attenuated rather than stopped, so the depth dose rises through a build-up region to a maximum (at about 1.5 cm for 6 MV and 3.5 cm for 18 MV) and then falls roughly exponentially, with a substantial exit dose; skin sparing is a real advantage, and several fields are normally needed. Electrons have a finite range: the surface dose is high (about 75% to 95%), the dose then falls quickly beyond the therapeutic range, which is about E/4 cm and the practical range about E/2 cm, with a small bremsstrahlung tail; one field suits a superficial target. Protons show a low entrance dose and a Bragg peak at a depth set by energy, with a sharp distal edge and no exit dose, which lowers the integral dose but makes the plan sensitive to range uncertainty."
+  "x": "Photons are attenuated rather than stopped, so the depth dose rises through a build-up region to a maximum (at about 1.5 cm for 6 MV and 3.5 cm for 18 MV) and then falls roughly exponentially, with a substantial exit dose; skin sparing is a real advantage, and several fields are normally needed. Electrons have a finite range: the surface dose is high (about 75% to 95%), the dose then falls quickly from the therapeutic range R90 (about E/4 to E/3.2 cm) to the practical range (about E/2 cm), with a small bremsstrahlung tail; one field suits a superficial target, with the energy chosen so that the target lies within R90. Protons of a single energy show a low entrance dose (much higher for the spread-out peak that covers a target) and a Bragg peak at a depth set by energy, with a sharp distal edge and no exit dose, which lowers the integral dose but makes the plan sensitive to range uncertainty."
  },
  {
   "id": "bem-w04",
@@ -390,14 +390,14 @@
   "marks": 6,
   "q": "Explain how the depth-dose curve and isodose shape of a clinical electron beam depend on energy and on field size, and what this means for the clinical choice of energy and field.",
   "points": [
-   "Energy sets the range: R90 is about E/4 cm and the practical range about E/2 cm, and the surface dose rises with energy, from about 81% at 6 MeV to about 96% at 18 MeV (typical).",
-   "The depth of dose maximum and the width of the high-dose plateau rise with energy, and the bremsstrahlung tail is higher at high energy.",
-   "Penumbra and isodose shape: scatter makes the beam spread with depth, the 90% isodose contracts inside the field edge while the low isodoses bulge outward, so the field must be larger than the target.",
+   "Energy sets the range: R90 is about E/4 to E/3.2 cm (E/4 is the cautious rule) and the practical range about E/2 cm, and the surface dose rises with energy, from about 81% at 6 MeV to about 96% at 18 MeV (typical).",
+   "The high-dose plateau becomes wider as energy rises (the depth of the maximum itself also depends on the design of the machine), the distal fall-off becomes less steep, and the bremsstrahlung tail is higher at high energy.",
+   "Penumbra and isodose shape: scatter makes the beam spread with depth. At low energy nearly all isodoses bulge outward; at higher energy the low isodoses still bulge but the high ones (such as 90%) contract inside the field edge, so the field must be larger than the target.",
    "Field size: when the field is narrower than about the practical range, lateral scatter equilibrium is lost, so the central-axis dose falls, R90 and dmax become shallower and the output falls.",
    "The clinical choice of energy: choose it so that the distal target depth lies within R90 (or the chosen reference isodose), allowing for tissue heterogeneity and the surface contour, and not more than needed so that normal tissue beyond is spared.",
    "The clinical choice of field: add margin for the contracting 90% isodose and the penumbra, measure the output of the actual cutout, and avoid very small cutouts or confirm them by measurement."
   ],
-  "x": "Range is set by energy: about E/4 cm is the depth of the 90% dose, about E/3 cm the 80% depth, and about E/2 cm the practical range. A higher energy gives a higher surface dose and a broader plateau, with a larger bremsstrahlung tail. Scatter makes the field spread with depth, so the 90% isodose contracts and the low isodoses bulge, and the field must be larger than the target at depth. If the field is smaller than about the practical range, lateral equilibrium is lost, the output falls and the maximum moves towards the surface. The clinician or physicist therefore chooses the lowest energy that puts the distal target within the reference isodose, allows for a contracting 90% isodose, and measures the output for the real cutout."
+  "x": "Range is set by energy: about E/4 to E/3.2 cm is the depth of the 90% dose, about E/3 cm the 80% depth, and about E/2 cm the practical range. A higher energy gives a higher surface dose and a broader plateau, with a less steep distal fall-off and a larger bremsstrahlung tail. Scatter makes the field spread with depth. At low energy nearly all isodoses bulge outward; at higher energy the low ones bulge and the 90% isodose contracts, so the field must be larger than the target at depth. If the field is smaller than about the practical range, lateral equilibrium is lost, the output falls and the maximum moves towards the surface. The clinician or physicist therefore chooses the lowest energy that puts the distal target within the reference isodose, allows for a contracting 90% isodose, and measures the output for the real cutout."
  },
  {
   "id": "bem-p07",
@@ -409,11 +409,11 @@
    "(a) R50 = 1.029 × 4.62 − 0.06 = 4.7540 − 0.06 = 4.694 cm.",
    "(b) E0 = 2.33 × 4.694 = 10.94 MeV.",
    "(c) d_ref = 0.6 × 4.694 − 0.1 = 2.716 cm, which is about 2.72 cm.",
-   "(d) The typical R50 for 12 MeV is 4.8 cm, so this beam is 1.1 mm shallower, and the mean energy is 10.9 MeV against 2.33 × 4.8 = 11.2 MeV for the typical R50 (a typical table lists 11.3 MeV). A difference of about 1 mm is within a typical energy-constancy tolerance of the order of 1 mm to 2 mm, so the beam is consistent with its nominal energy."
+   "(d) The typical R50 for 12 MeV is 4.8 cm, so this beam is 1.1 mm shallower, and the mean energy is 10.9 MeV against 2.33 × 4.8 = 11.2 MeV for the typical R50 (a typical table lists 11.3 MeV). The nominal energy is only a label, and beams with the same label differ between machines, so a difference of about 1 mm from a typical value is consistent with a nominal 12 MeV beam. A constancy test is a different comparison: R50 against the baseline of this beam (typical tolerance 1 mm to 2 mm)."
   ],
   "ans": "R50 = 4.69 cm; E0 = 10.9 MeV; d_ref = 2.72 cm; consistent with 12 MeV",
   "num": [{"label": "", "v": "4.69", "unit": "cm"}, {"label": "", "v": "10.9", "unit": "MeV"}, {"label": "", "v": "2.72", "unit": "cm"}],
-  "x": "I50 is a measured depth of ionisation; R50 is a depth in water, and the conversion should not be skipped. The reference depth is not the depth of dose maximum."
+  "x": "Both are depths in water: at I50 the ionisation has fallen to half its maximum, at R50 the dose has. They differ because the water-to-air stopping-power ratio changes with depth, so the conversion should not be skipped. The reference depth is calculated from R50; it may lie close to the depth of dose maximum, but it is not defined by it."
  },
  {
   "id": "bem-p08",
@@ -455,13 +455,13 @@
   "t": "ebeam",
   "kind": "wp",
   "marks": 6,
-  "q": "A 12 MeV electron beam (R90 = 3.7 cm and R80 = 4.1 cm in water, typical) is incident on a chest wall: 1.0 cm of soft tissue, then 3.0 cm of lung of relative electron density (coefficient of equivalent thickness) 0.26, then soft tissue. A water-based calculation treats the point at 4.0 cm physical depth as if it were at 4.0 cm of water. (a) Find the water-equivalent depth of the point. (b) Estimate the dose the water calculation assumes at that point, by linear interpolation between R90 and R80. (c) State the direction and approximate size of the error in the water-based calculation.",
+  "q": "A 12 MeV electron beam (R90 = 3.7 cm and R80 = 4.1 cm in water, typical) is incident at SSD 100 cm on a chest wall: 1.0 cm of soft tissue, then 3.0 cm of lung of relative electron density (coefficient of equivalent thickness) 0.26, then soft tissue. A water-based calculation treats the point at 4.0 cm physical depth as if it were at 4.0 cm of water. (a) Find the water-equivalent depth of the point. (b) Estimate the dose the water calculation assumes at that point, by linear interpolation between R90 and R80. (c) State the direction and approximate size of the error in the water-based calculation.",
   "steps": [
    "(a) Water-equivalent depth = 1.0 + 3.0 × 0.26 = 1.78 cm.",
    "(b) A depth of 4.0 cm in water lies between R90 (3.7 cm) and R80 (4.1 cm): dose = 90 − 10 × (4.0 − 3.7)/(4.1 − 3.7) = 82.5%.",
-   "(c) At a water-equivalent depth of 1.78 cm the dose is in the plateau, typically 95% to 100% of the maximum, so the actual dose is higher than assumed by roughly 12 to 18 percentage points of the maximum. The water-based calculation therefore under-estimates the dose behind the lung."
+   "(c) At a water-equivalent depth of 1.78 cm the dose is in the plateau, typically 95% to 100% of the maximum. The point is still 4.0 cm below the surface, so the inverse-square correction for the true distance applies: (101.78/104)² = 0.958, which gives about 91% to 96%. The actual dose is then higher than assumed by roughly 9 to 13 percentage points of the maximum. The water-based calculation therefore under-estimates the dose behind the lung."
   ],
-  "ans": "Water-equivalent depth 1.78 cm; assumed dose about 82%; the actual dose is higher, near the plateau (95% to 100%)",
+  "ans": "Water-equivalent depth 1.78 cm; assumed dose about 82%; the actual dose is higher, about 91% to 96%, so the water calculation is roughly 9 to 13 points too low",
   "num": [{"label": "", "v": "1.78", "unit": "cm"}, {"label": "", "v": "82", "unit": "%"}],
   "x": "This is the coefficient-of-equivalent-thickness (CET) approximation; it does not model the scatter changes at interfaces, so it is only a first estimate for planning and a model-based or Monte Carlo calculation is preferred next to lung, bone or air cavities."
  },
@@ -613,15 +613,15 @@
   "q": "Describe the process of commissioning the beam data for a photon beam in a treatment planning system, from measurement to clinical release.",
   "points": [
    "Plan the work: obtain the vendor data requirements, choose detectors and phantoms for each data type, check the equipment (tank levelling and centring, electrometer, chambers) and agree who does and who checks each step.",
-   "Measure the required data: depth doses, profiles in several field sizes and depths, output factors, wedge and accessory data and MLC parameters, with detector choice and shifts appropriate to field size and gradient.",
+   "Measure the required data: absolute dose per MU in the reference geometry, depth doses, profiles in several field sizes and depths, output factors, wedge and accessory data and MLC parameters, with detector choice and shifts appropriate to field size and gradient.",
    "Process the data: centre, smooth, normalise and merge scans without distorting them, and keep the raw files unchanged.",
-   "Check the data: apply sanity checks (monotonic depth doses, plausible energy index, comparison with the machine baseline or with published data for the beam type) before they enter the model.",
+   "Check the data: apply sanity checks (depth doses that fall smoothly beyond dmax, plausible energy index, comparison with the machine baseline or with published data for the beam type) before they enter the model.",
    "Enter the data and fit the model, recording the parameters and the quality of the fit, and check that the parameters are physically plausible.",
    "Validate against independent tests: simple fields, wedges, blocked and MLC fields, oblique and heterogeneous geometries, and clinical-style plans, with criteria set in advance and results recorded.",
    "Manage the data and changes: archive raw and processed data and the model under version control, and test again after any change to the machine, the data or the software.",
    "Review independently (a second physicist or external audit) and sign off with a documented release before the beam is used clinically."
   ],
-  "x": "Commissioning begins with a plan that names the data needed, the detectors and phantoms and the people responsible, and a check of the equipment. The data are measured with detectors and shifts that suit the field size and gradient, processed without changing the raw files, and checked against the machine baseline and published data for sanity before they go into the model. The model is fitted and its parameters are reviewed for plausibility. It is then validated against independent tests that resemble clinical use, with criteria written beforehand, and the results are recorded. The archive and change control keep the validated state, and any change to machine, data or software triggers a retest. An independent review and a documented release complete the process."
+  "x": "Commissioning begins with a plan that names the data needed, the detectors and phantoms and the people responsible, and a check of the equipment. The data (absolute dose per MU in the reference geometry, depth doses, profiles, output factors, wedge and MLC data) are measured with detectors and shifts that suit the field size and gradient, processed without changing the raw files, and checked against the machine baseline and published data for sanity before they go into the model. The model is fitted and its parameters are reviewed for plausibility. It is then validated against independent tests that resemble clinical use, with criteria written beforehand, and the results are recorded. The archive and change control keep the validated state, and any change to machine, data or software triggers a retest. An independent review and a documented release complete the process."
  },
  {
   "id": "bem-w06",
@@ -635,9 +635,9 @@
    "The validation set should cover the clinical range: field sizes, depths, off-axis positions, SSDs, wedges, blocked and MLC fields, oblique incidence and heterogeneities.",
    "It should include points of different kinds: high-dose low-gradient, high-gradient and low-dose regions, with different criteria for each (dose difference in the first, distance to agreement in the second).",
    "Acceptance criteria are set before the measurements, with a tolerance for the dose difference and distance to agreement, reflecting the uncertainty of the measurement and the clinical need, and a stated action when it is not met.",
-   "The results, the criteria and the decision are recorded and kept under change control, and the tests are repeated after any change in the data, the model or the software."
+   "The validation measurements are made independently of the fitting data: a new set-up and, where possible, another detector, another person or an external audit, so that an error common to the fitting data is not repeated."
   ],
-  "x": "A model with free parameters can match the data it was fitted to and still be wrong in the geometries that matter clinically, so agreement on the training data proves little. A validation set therefore uses new measurements: simple and complex fields, off-axis and oblique incidence, wedges and MLC shapes, and heterogeneities. Different regions need different tests: dose difference in the plateau, distance to agreement in the penumbra, and an absolute tolerance in the low-dose tail. The criteria are written down before measuring and reflect measurement uncertainty and clinical need; failing them leads to a stated action. All results are recorded and the tests repeated after any change."
+  "x": "A model with free parameters can match the data it was fitted to and still be wrong in the geometries that matter clinically, so agreement on the fitting data proves little. Parameters that compensate for one another, and errors in the measured data themselves, show up only against independent data. A validation set therefore uses new measurements, made with a new set-up and, where possible, another detector, another person or an external audit. It covers simple and complex fields, off-axis and oblique incidence, wedges and MLC shapes, and heterogeneities. Different regions need different tests: dose difference in the plateau, distance to agreement in the penumbra, and an absolute tolerance in the low-dose tail. The criteria are written down before measuring and reflect measurement uncertainty and clinical need; failing them leads to a stated action. All results are recorded and the tests repeated after any change."
  },
  {
   "id": "bem-p11",
@@ -647,15 +647,15 @@
   "q": "During commissioning of a 6 MV beam the depth-dose curve for a 10 × 10 cm field at SSD 100 cm gives PDD(10 cm) = 65.0% and PDD(20 cm) = 37.0%. Published data for 6 MV beams from the same type of machine give PDD(10 cm) of about 66.1% and TPR20,10 of about 0.666 (three machines, mean values from published commissioning measurements). (a) Calculate TPR20,10 from the PDDs using TPR20,10 = 1.2661 PDD20,10 − 0.0595. (b) Compare both quantities with the published values. (c) Estimate the depth error that would account for the PDD(10 cm) difference, treating the fall between 10 and 20 cm as exponential, and say what you would check first.",
   "steps": [
    "(a) PDD20,10 = 37.0/65.0 = 0.5692; TPR20,10 = 1.2661 × 0.5692 − 0.0595 = 0.6612, so 0.661.",
-   "(b) PDD(10 cm): 65.0 against 66.1 is 1.1 percentage points lower (1.7%). TPR20,10: 0.661 against 0.666 is -0.7%, a difference of 0.005.",
+   "(b) PDD(10 cm): 65.0 against 66.1 is 1.1 percentage points lower (1.7%). TPR20,10: 0.661 against 0.666 is −0.7%, a difference of 0.005.",
    "(c) Attenuation rate from 10 to 20 cm = ln(1/0.5692)/10 = 0.05635 per cm = 0.563% per mm of the PDD at 10 cm.",
    "Depth error: the deficit is 1.66% of the expected value and the curve falls by 0.563% per mm, so the depth error is 3.0 mm.",
-   "An error of about 3 mm (a surface-setting error of the tank, or an effective-point shift applied the wrong way for a cylindrical chamber) would account for the whole of the deficit.",
-   "First check: the water-surface setting and the effective-point shift of the chamber, then the SSD and field size at the surface, then the temperature of the tank and the equipment, before suspecting that the beam energy is not as intended. Only if the deficit persists after the set-up has been confirmed would you investigate the beam itself."
+   "An error of about 3 mm that puts the chamber deeper than its reading (for example a depth zero set 3 mm below the water surface) would account for the whole of the deficit. An effective-point shift that is left out or applied the wrong way does not explain it: the true depth is then shallower than the reading and the PDD is too high. A shift applied twice lowers the PDD, but only by about 1% for a chamber of 3 mm radius.",
+   "First check: the water-surface setting and the effective-point shift of the chamber, then the SSD and field size at the surface, then drift of the signal during the scan, before suspecting that the beam energy is not as intended. Only if the deficit persists after the set-up has been confirmed would you investigate the beam itself."
   ],
-  "ans": "TPR20,10 = 0.661 (-0.7% from 0.666); PDD(10) 1.1 points low; equivalent to a depth error of about 3 mm: check the set-up first",
+  "ans": "TPR20,10 = 0.661 (−0.7% from 0.666); PDD(10) 1.1 points low; equivalent to a depth error of about 3 mm: check the set-up first",
   "num": [{"label": "", "v": "0.661", "unit": ""}, {"label": "", "v": "1.1", "unit": "points"}, {"label": "", "v": "3", "unit": "mm"}],
-  "x": "A depth error (water surface or effective-point shift) displaces the whole curve, so PDD(10) and PDD(20) fall by nearly the same fraction and PDD20,10 and TPR20,10 hardly change; a real change of energy changes the ratio, because it alters PDD(20) more than PDD(10). Here PDD(10) is 1.7% low while TPR20,10 is within 0.005 of the published value: the pattern of a set-up error, not of a different beam."
+  "x": "A depth error (water surface or effective-point shift) displaces the whole curve, so PDD(10) and PDD(20) change by nearly the same fraction and PDD20,10 and TPR20,10 hardly change; a real change of energy changes the ratio, because it alters PDD(20) more than PDD(10). Here PDD(10) is 1.7% low while TPR20,10 is only 0.7% low. That points to the set-up first, but it does not exclude a small difference of the beam, so correct the set-up and repeat the scan."
  },
  {
   "id": "bem-p12",
@@ -666,7 +666,7 @@
   "steps": [
    "(a) Mean = 0.80153; standard deviation of one measurement = 0.00182 (0.23%); standard uncertainty of the mean = 0.00182/sqrt(8) = 0.00064 (0.080%).",
    "(b) Difference = 0.812 − 0.80153 = 0.01048, which is 1.31% of the mean, or 16.3 standard uncertainties of the mean.",
-   "(c) The difference is statistically distinguishable from the scatter of the measurement, because it is many times the uncertainty of the mean, so it is not just noise. But the type A (random) uncertainty is not the whole story: the diode response correction, the positioning and the detector size, together with the model uncertainty, are systematic contributions that are typically larger for a 2 × 2 cm field than the repeatability.",
+   "(c) The difference is statistically distinguishable from the scatter of the measurement, because it is many times the uncertainty of the mean, so it is not just noise. But the type A (random) uncertainty is not the whole story: the diode response correction (which includes the effect of the detector size) and any set-up error common to all eight readings, together with the model uncertainty, are systematic contributions that are typically larger for a 2 × 2 cm field than the repeatability.",
    "Against a 2% criterion the difference of 1.31% passes. The result should be recorded with its uncertainty, and the diode correction factor and the positioning checked, because a systematic error of the size of the difference would not be seen in the repeatability."
   ],
   "ans": "Mean 0.8015, SD 0.0018, uncertainty of the mean 0.0006; model 1.3% higher (16 standard uncertainties); passes a 2% criterion, record with uncertainty",

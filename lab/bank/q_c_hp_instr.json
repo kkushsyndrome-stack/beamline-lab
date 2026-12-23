@@ -152,7 +152,7 @@
    "For α = β = 0.05 and a blank counted for the same time as the sample: L_C = 1.645√(2B) and L_D = 2.71 + 3.29√(2B) counts, where B is the background count in that time.",
    "The minimum detectable activity is L_D divided by the efficiency, the counting time and any volume, mass or area factor; it is compared with the limit of interest before the work, and a result below L_C is still reported as a number with its uncertainty, not as zero."
   ],
-  "x": "L_C answers the question: is anything there? It is applied to the measured net count and fixes the false-positive rate α. L_D answers a different question: what true signal can this procedure reliably see? It is the net count at which the chance of failing to exceed L_C falls to β. With α = β = 0.05 and an equal-time blank, L_C = 1.645σ0 and L_D = 2.71 + 3.29σ0 with σ0 = √(2B). Dividing L_D by the counting efficiency and time (and sample size) gives the minimum detectable activity, which must be below the level of concern for the method to be fit for purpose. A net count between L_C and L_D means that activity is probably present but poorly quantified."
+  "x": "L_C answers the question: is anything there? It is applied to the measured net count and fixes the false-positive rate α. L_D answers a different question: what true signal can this procedure reliably see? It is the net count at which the chance of failing to exceed L_C falls to β. With α = β = 0.05 and an equal-time blank, L_C = 1.645σ0 and L_D = 2.71 + 3.29σ0 with σ0 = √(2B). Dividing L_D by the counting efficiency and time (and sample size) gives the minimum detectable activity, which must be below the level of concern for the method to be fit for purpose. A net count between L_C and L_D means that activity is probably present but poorly quantified. A result below L_C is still reported as a number with its uncertainty, not as zero."
  },
  {
   "id": "hin-w02",
@@ -166,9 +166,9 @@
    "Set warning limits at the mean ± 2σ and action limits at ± 3σ.",
    "Plot each daily reading with date, operator and instrument, and record the background and the battery or high-voltage check.",
    "Apply rules: one point beyond 3σ, two of three beyond 2σ on the same side, or a run of about seven points on one side of the mean (drift), all trigger action.",
-   "On an action signal: repeat the check, inspect the geometry, window, cable and battery, take the instrument out of service if the result is confirmed, and recalibrate; update the baseline after repairs and correct for source decay if the half-life is short."
+   "On an action signal: repeat the check, inspect the geometry, window, cable and battery, take the instrument out of service if the result is confirmed, and recalibrate; update the baseline after repairs and correct for source decay whenever it is not small against σ (Cs-137 loses 2.3% in a year, more than 2σ at 10,000 counts)."
   ],
-  "x": "A control chart tests whether the system still behaves as it did when it was known to be good. The baseline measurements fix the centre line and the scatter; with a source of about 10,000 counts the Poisson scatter is 100 counts, giving warning limits at 9,800 and 10,200 and action limits at 9,700 and 10,300. About 4.6% of readings fall outside the warning limits by chance, and 0.27% outside the action limits, so a single warning is expected about once in 22 days, whereas an action-limit breach or a run of seven on one side points to a real change. The chart is only meaningful if the geometry is reproducible, so source holders and fixed distances are used and the same procedure is followed every day."
+  "x": "A control chart tests whether the system still behaves as it did when it was known to be good. At least 20 baseline readings fix the centre line and the scatter, which is compared with the Poisson value √mean; with a source of about 10,000 counts the Poisson scatter is 100 counts, giving warning limits at 9,800 and 10,200 and action limits at 9,700 and 10,300. About 4.6% of readings fall outside the warning limits by chance, and 0.27% outside the action limits, so a single warning is expected about once in 22 days, whereas an action-limit breach, two of three beyond 2σ on one side or a run of seven on one side points to a real change. The chart is only meaningful if the geometry is reproducible, so source holders and fixed distances are used and the same procedure is followed every day. Each reading is plotted with date, operator and instrument, and the background and battery check are recorded. On an action signal the check is repeated and the geometry, window, cable and battery are inspected; if the result is confirmed, the instrument is taken out of service and recalibrated. The baseline is set again after a repair and corrected for source decay."
  },
  {
   "id": "hin-p01",
@@ -183,8 +183,8 @@
    "σ(A) = 7.86/0.25/60 = 0.524 Bq (counting only).",
    "The 95% interval is ±1.96σ = ±1.03 Bq, that is 16.8 ± 1.0 Bq (16.8 Bq, 95% interval about 15.8 to 17.8 Bq)."
   ],
-  "ans": "(a) 252 ± 7.9 cpm. (b) 16.8 ± 0.52 Bq (1σ, counting only). (c) 16.8 ± 1.0 Bq at about 95%.",
-  "num": [{ "label": "(a)", "v": "252", "unit": "" }, { "label": "(a)", "v": "7.9", "unit": "cpm" }, { "label": "(b)", "v": "16.8", "unit": "" }, { "label": "(b)", "v": "0.52", "unit": "Bq" }, { "label": "(c)", "v": "16.8", "unit": "" }, { "label": "(c)", "v": "1.0", "unit": "Bq" }],
+  "ans": "(a) 252 cpm ± 7.9 cpm. (b) 16.8 Bq ± 0.52 Bq (1σ, counting only). (c) 16.8 Bq ± 1.0 Bq at about 95%.",
+  "num": [{ "label": "(a)", "v": "252", "unit": "cpm" }, { "label": "(a)", "v": "7.9", "unit": "cpm" }, { "label": "(b)", "v": "16.8", "unit": "Bq" }, { "label": "(b)", "v": "0.52", "unit": "Bq" }, { "label": "(c)", "v": "16.8", "unit": "Bq" }, { "label": "(c)", "v": "1.0", "unit": "Bq" }],
   "x": "Do not use √(net counts) or subtract standard deviations. This result excludes the uncertainty of the efficiency, which must be combined in quadrature before the result is reported as a complete uncertainty."
  },
  {
@@ -202,8 +202,8 @@
    "The net count is below L_D = 38.8, so it is close to the limit of the method. Activity = 22/(0.30 × 600) = 0.122 Bq.",
    "σ(net) = √(82 + 60) = 11.9 counts, so the uncertainty is 11.9/(0.30 × 600) = 0.066 Bq, a relative uncertainty of 54%."
   ],
-  "ans": "σ0 = 10.95; L_C = 18.0 counts; L_D = 38.8 counts; MDA = 0.215 Bq. A net of 22 counts is detected, but the result, 0.12 ± 0.07 Bq, is poorly quantified.",
-  "num": [{ "label": "", "v": "10.95", "unit": "" }, { "label": "", "v": "18.0", "unit": "counts" }, { "label": "", "v": "38.8", "unit": "counts" }, { "label": "", "v": "0.215", "unit": "Bq" }, { "label": "", "v": "22", "unit": "counts" }, { "label": "", "v": "0.12", "unit": "" }, { "label": "", "v": "0.07", "unit": "Bq" }],
+  "ans": "σ0 = 10.95 counts; L_C = 18.0 counts; L_D = 38.8 counts; MDA = 0.215 Bq. A net of 22 counts is detected, but the result, 0.12 Bq ± 0.07 Bq, is poorly quantified.",
+  "num": [{ "label": "σ0", "v": "10.95", "unit": "counts" }, { "label": "L_C", "v": "18.0", "unit": "counts" }, { "label": "L_D", "v": "38.8", "unit": "counts" }, { "label": "MDA", "v": "0.215", "unit": "Bq" }, { "label": "net count of the sample", "v": "22", "unit": "counts" }, { "label": "activity of the sample", "v": "0.12", "unit": "Bq" }, { "label": "uncertainty of the activity", "v": "0.07", "unit": "Bq" }],
   "x": "A common error is using σ0 = √B and so understating the limits. Another is reporting a below-L_C result as zero rather than as a number with its uncertainty compared with the MDA."
  },
  {
@@ -220,15 +220,15 @@
    "Equal split (22.5 min each): σ = √(320/22.5 + 20/22.5) = √(14.22 + 0.889) = 3.89 cpm (1.30%)."
   ],
   "ans": "Count the sample for 36 min and the background for 9 min. σ = 3.33 cpm (1.1%), compared with 3.89 cpm (1.3%) for an equal split.",
-  "num": [{ "label": "", "v": "36", "unit": "min" }, { "label": "", "v": "9", "unit": "min" }, { "label": "", "v": "3.33", "unit": "cpm" }, { "label": "", "v": "3.89", "unit": "cpm" }],
-  "x": "The gain over an equal split is real but small, which is why the ratio matters most when the source is much stronger than the background."
+  "num": [{ "label": "time for the gross count", "v": "36", "unit": "min" }, { "label": "time for the background count", "v": "9", "unit": "min" }, { "label": "σ for the best split", "v": "3.33", "unit": "cpm" }, { "label": "σ for an equal split", "v": "3.89", "unit": "cpm" }],
+  "x": "A common error is to divide the time in the ratio of the rates (16 to 1) instead of the ratio of their square roots (4 to 1); this gives 3.89 cpm, no better than an equal split. The best split lowers the uncertainty by 14% here. The gain is close to zero when the gross rate is close to the background rate, and it approaches 29% when the source is much stronger than the background."
  },
  {
   "id": "hin-p04",
   "t": "hpcounting",
   "kind": "wp",
   "marks": 8,
-  "q": "A technician counts a check source eight times for 1 min each: 4,012; 3,965; 4,047; 3,960; 4,070; 3,990; 3,935; 4,021. (a) Calculate the mean, the standard deviation and the Poisson expectation. (b) Calculate χ² and test it against the acceptance band 0.05 to 0.95 (for 7 degrees of freedom the 5% and 95% points are 2.17 and 14.07). (c) State the warning and action limits to be used on the control chart.",
+  "q": "A technician counts a check source eight times for 1 min each: 4,012; 3,965; 4,047; 3,960; 4,070; 3,990; 3,935; 4,021. (a) Calculate the mean, the standard deviation and the Poisson expectation. (b) Calculate χ² and test it against the acceptance band 0.05 to 0.95 (for 7 degrees of freedom the 5% and 95% points are 2.17 and 14.07). (c) State the warning and action limits to be used on the control chart, with the Poisson standard deviation as σ.",
   "steps": [
    "Mean = 32,000/8 = 4,000 counts. The sum of squared deviations is 144 + 1,225 + 2,209 + 1,600 + 4,900 + 100 + 4,225 + 441 = 14,844.",
    "Sample standard deviation = √(14,844/7) = 46.0 counts. Poisson expectation √4,000 = 63.2 counts.",
@@ -237,7 +237,7 @@
    "Control limits use the Poisson σ = 63.2 counts: warning at 4,000 ± 126 (3,874 to 4,126) and action at 4,000 ± 190 (3,810 to 4,190)."
   ],
   "ans": "Mean 4,000; observed σ 46.0 against Poisson 63.2; χ² = 3.71 (7 degrees of freedom), inside the band; warning limits 3,874 to 4,126 and action limits 3,810 to 4,190.",
-  "num": [{ "label": "", "v": "4,000", "unit": "" }, { "label": "", "v": "46.0", "unit": "" }, { "label": "", "v": "63.2", "unit": "" }, { "label": "", "v": "3.71", "unit": "" }, { "label": "", "v": "3,874", "unit": "" }, { "label": "", "v": "4,126", "unit": "" }, { "label": "", "v": "3,810", "unit": "" }, { "label": "", "v": "4,190", "unit": "" }],
+  "num": [{ "label": "mean", "v": "4,000", "unit": "" }, { "label": "observed standard deviation", "v": "46.0", "unit": "" }, { "label": "Poisson expectation", "v": "63.2", "unit": "" }, { "label": "χ²", "v": "3.71", "unit": "" }, { "label": "lower warning limit", "v": "3,874", "unit": "" }, { "label": "upper warning limit", "v": "4,126", "unit": "" }, { "label": "lower action limit", "v": "3,810", "unit": "" }, { "label": "upper action limit", "v": "4,190", "unit": "" }],
   "x": "The observed scatter is a little below the Poisson value, which is normal for only eight readings and lies inside the band. A χ² near zero or very much higher would each need explanation."
  },
  {
@@ -393,7 +393,7 @@
    "An ionisation chamber survey meter has a wide dose-rate range and a flat energy response and does not paralyse, so it is used for high fields, with a scintillation probe for search and identification.",
    "Before entry check the calibration label, battery and range, measure the background and a check source, and use two different instruments so that a failure of one can be seen."
   ],
-  "x": "The risk with a GM instrument is that the worst situation, a very high field, is exactly where it can read falsely low or zero because the tube paralyses, so a worker could walk into a high dose rate believing it is safe. A chamber does not suffer this problem and has a flatter energy response, while a scintillation probe provides sensitivity and some spectral information for identification. Instruments should be chosen for the quantity, the radiation and the expected level, checked before entry on a check source, and at least two independent types used when the field is unknown."
+  "x": "The risk with a GM instrument is that the worst situation, a very high field, is exactly where it can read falsely low or zero because the tube paralyses, so a worker could walk into a high dose rate believing it is safe. A chamber does not suffer this problem and has a flatter energy response (an uncompensated GM tube over-reads at low photon energies and cannot say what the source is), while a scintillation probe provides sensitivity and some spectral information for identification. Instruments should be chosen for the quantity, the radiation and the expected level, checked before entry (calibration label, battery, range, background and a check source), and at least two independent types used when the field is unknown."
  },
  {
   "id": "hin-w04",
@@ -403,13 +403,13 @@
   "q": "Describe how you would locate and characterise an unknown hidden source in a store room using hand-held monitors, including how you would decide on a safe distance.",
   "points": [
    "Check the instrument on a check source and read the background in a clean area before starting.",
-   "Search with the most sensitive gamma detector (a NaI(Tl) scintillation probe or GM on its most sensitive range) at walking pace and note where the reading rises.",
+   "Search with the most sensitive gamma detector (a NaI(Tl) scintillation probe or GM on its most sensitive range) at walking pace, note where the reading rises, and change to an ionisation chamber if the field becomes high, because a sensitive probe can saturate and read low.",
    "Move toward the peak and take readings at two distances; a fall as 1/d² shows a point-like source, and a smaller exponent suggests an extended source, scatter or shielding.",
-   "Use absorbers to identify the type: paper or a few centimetres of air removes alpha, a few millimetres of aluminium removes beta but barely changes gamma, and the fall in reading through lead gives the half-value layer and an estimate of the photon energy.",
+   "Identify the radiation: a hand-held gamma spectrometer names a gamma-emitting nuclide, or absorbers show the type: paper or a few centimetres of air removes alpha, a few millimetres of aluminium removes beta but barely changes gamma, and the fall in reading through lead gives the half-value layer and an estimate of the photon energy.",
    "Use the inverse-square law to find the distance at which the dose rate falls to the criterion, mark and cordon the area, and limit the time near the source.",
    "Do not touch or move the source; secure the area, record readings, positions and instruments, and report to the radiation safety officer."
   ],
-  "x": "The search is systematic: the instrument is confirmed, the background is taken, a sensitive detector finds the area, and the position is refined by moving toward higher readings. The inverse-square test confirms a point source. Absorbers identify the radiation type (alpha, beta or gamma), a spectrometer gives the nuclide, and the dose rate at one distance gives the safe distance for any criterion: a source giving 20 µSv/h at 1 m falls to 1 µSv/h at 4.5 m. The source is not handled, and the finding is recorded and reported."
+  "x": "The search is systematic: the instrument is confirmed, the background is taken, a sensitive detector finds the area, and the position is refined by moving toward higher readings, with an ionisation chamber once the field is high. The inverse-square test confirms a point source. Absorbers identify the radiation type (alpha, beta or gamma), a spectrometer gives the nuclide, and the dose rate at one distance gives the safe distance for any criterion: a source giving 20 µSv/h at 1 m falls to 1 µSv/h at 4.5 m. The area is cordoned at that distance and the time near the source is limited. The source is not handled, and the finding is recorded and reported."
  },
  {
   "id": "hin-p05",
@@ -603,7 +603,7 @@
    "Losses must be controlled: short straight sampling lines, filter efficiency and loading, and a measured and recorded flow, with the volume calculated from the mean flow.",
    "The counting method and its detection limit must be good enough to compare with the limit (for example the derived air concentration), with decay, radon progeny and efficiency corrections applied."
   ],
-  "x": "The aim is that the result describes what is inhaled. Concentrations fall rapidly with distance from a source, so a fixed monitor in the corner can differ from the breathing-zone value by a large factor. Therefore the sampler is placed on the worker, or at the work position, for the duration of the task. The design also fixes the medium, the flow, the filter loading and the counting method, and checks that the detection limit is a small fraction of the limit that applies. Without this a precise number can be answering the wrong question."
+  "x": "The aim is that the result describes what is inhaled. Concentrations fall rapidly with distance from a source, so a fixed monitor in the corner can differ from the breathing-zone value by a large factor. Therefore the sampler is placed on the worker, or at the work position, for the duration of the task. The design also fixes the medium (a filter for particles, impregnated charcoal for radioiodine, silica gel or a bubbler for tritiated water), short sampling lines, a measured flow with allowance for filter loading, and the counting method with its corrections for decay, radon progeny and efficiency. It checks that the detection limit is a small fraction of the limit that applies. Without this a precise number can be answering the wrong question."
  },
  {
   "id": "hin-w06",
@@ -619,14 +619,14 @@
    "Make static counts at defined points and at the worst spots, and take swipes of 100 cm² at representative points to measure removable contamination.",
    "Compare results and detection limits with the criterion, release only if below it, and record the nuclides, instruments, calibration, results and the person who authorised release, then remove radiation labels."
   ],
-  "x": "A defensible release survey is planned from the criterion backwards. The method is chosen so that its detection limit is a small fraction of the criterion, otherwise a result of 'not detected' says little. Direct measurements find fixed and removable activity together, while swipes isolate the removable fraction and allow counting by methods that suit low-energy emitters. Inaccessible places such as the inside of equipment must be opened or the item treated as contaminated. A record allows the decision to be defended later."
+  "x": "A defensible release survey is planned from the criterion backwards, with the nuclides known from the history of use. The method is chosen so that its detection limit is a small fraction of the criterion, otherwise a result of 'not detected' says little. The instrument is checked on a check source and the background is taken on a similar clean item. All accessible surfaces, joints and undersides are scanned slowly with the probe close, then static counts and 100 cm² swipes are taken at defined points and at the worst spots. Direct measurements find fixed and removable activity together, while swipes isolate the removable fraction and allow counting by methods that suit low-energy emitters. Inaccessible places such as the inside of equipment must be opened or the item treated as contaminated. The item is released only if the results are below the criterion. A record of the nuclides, instruments, results and the person who authorised release allows the decision to be defended later."
  },
  {
   "id": "hin-p08",
   "t": "hpsampling",
   "kind": "wp",
   "marks": 8,
-  "q": "A lapel sampler draws air at 100 L/min for 60 min through an impregnated charcoal cartridge with a collection efficiency of 95%. The nuclide is I-123 (half-life 13.2 h). The cartridge is counted for 10 min, starting 5.0 h after the end of sampling, and gives a net 1,500 counts. The counting efficiency is 0.12 counts per decay. (a) Find the air volume. (b) Find the activity on the cartridge at the end of sampling. (c) Find the concentration in air. (d) Estimate the intake of a worker breathing 1.2 m³/h for 8 h at that concentration. (e) State the relative counting uncertainty.",
+  "q": "An air sampler at the work position draws air at 100 L/min for 60 min through an impregnated charcoal cartridge with a collection efficiency of 95%. The nuclide is I-123 (half-life 13.2 h). The cartridge is counted for 10 min, starting 5.0 h after the end of sampling, and gives a net 1,500 counts. The counting efficiency is 0.12 counts per decay. The background is negligible; neglect decay during the sampling and during the count. (a) Find the air volume. (b) Find the activity on the cartridge at the end of sampling. (c) Find the concentration in air. (d) Estimate the intake of a worker breathing 1.2 m³/h for 8 h at that concentration. (e) State the relative counting uncertainty.",
   "steps": [
    "Volume = 100 L/min × 60 min = 6,000 L = 6.0 m³.",
    "Count rate = 1,500/600 s = 2.5 cps. Activity at the time of counting = 2.5/0.12 = 20.8 Bq.",
@@ -654,8 +654,8 @@
    "Detection limit = 47.8/(5.0 × 60 s)/0.28/(0.1 × 100) = 0.057 Bq/cm².",
    "The result of 0.095 Bq/cm² is below the exercise criterion of 0.4 Bq/cm² by a factor of 4, and the detection limit (0.057 Bq/cm²) is about a seventh of the criterion. The uncertainty of the removal fraction (a factor of two or more) is larger than the counting uncertainty, so a margin of 4 is reasonable but not large."
   ],
-  "ans": "(a) 16.0 ± 3.3 cpm. (b) 0.95 Bq on the swab; 0.095 Bq/cm². (c) L_C = 22.5 counts, L_D = 47.8 counts, detection limit 0.057 Bq/cm². (d) Below the exercise criterion with an adequate detection limit; the removal fraction dominates the uncertainty.",
-  "num": [{ "label": "(a)", "v": "16.0", "unit": "" }, { "label": "(a)", "v": "3.3", "unit": "cpm" }, { "label": "(b)", "v": "0.95", "unit": "Bq" }, { "label": "(b)", "v": "0.095", "unit": "Bq/cm²" }, { "label": "(c)", "v": "22.5", "unit": "counts" }, { "label": "(c)", "v": "47.8", "unit": "counts" }, { "label": "(c)", "v": "0.057", "unit": "Bq/cm²" }],
+  "ans": "(a) 16.0 cpm ± 3.3 cpm. (b) 0.95 Bq on the swab; 0.095 Bq/cm². (c) L_C = 22.5 counts, L_D = 47.8 counts, detection limit 0.057 Bq/cm². (d) Below the exercise criterion with an adequate detection limit; the removal fraction dominates the uncertainty.",
+  "num": [{ "label": "(a)", "v": "16.0", "unit": "cpm" }, { "label": "(a)", "v": "3.3", "unit": "cpm" }, { "label": "(b)", "v": "0.95", "unit": "Bq" }, { "label": "(b)", "v": "0.095", "unit": "Bq/cm²" }, { "label": "(c)", "v": "22.5", "unit": "counts" }, { "label": "(c)", "v": "47.8", "unit": "counts" }, { "label": "(c)", "v": "0.057", "unit": "Bq/cm²" }],
   "x": "The 0.1 removal fraction is an assumption; a smooth surface may give a larger fraction, and a rough one smaller. Quote the assumption. Using σ0 = √(2B) here would treat the background as counted for only 5 min and overstate the limits (L_D 54.7 counts)."
  }
 ]

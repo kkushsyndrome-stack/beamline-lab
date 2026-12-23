@@ -592,16 +592,16 @@
   "t": "brachysources",
   "kind": "sa",
   "marks": 6,
-  "q": "Describe how you would measure the air-kerma strength of a newly delivered HDR Ir-192 source with a well-type chamber, and how you would decide whether to accept the vendor's value.",
+  "q": "Describe how you would measure the air-kerma strength of a newly delivered HDR Ir-192 source with a well-type chamber, and how you would decide whether to accept the vendor's value and what you would then do with the result.",
   "points": [
    "Use a well chamber and electrometer with a calibration factor N<sub>SK</sub> traceable to a standards laboratory for this type of source, in the calibrated geometry and holder.",
    "Locate the sweet spot by stepping the source through the well, and measure there, so position errors have least effect.",
    "Allow the chamber to equilibrate with room temperature and pressure; record background or leakage, and repeat the reading several times to check reproducibility.",
    "Calculate S<sub>K</sub> = M N<sub>SK</sub> P<sub>TP</sub> P<sub>ion</sub> P<sub>elec</sub>, correcting for temperature and pressure, ion recombination and electrometer calibration as required.",
-   "Decay the vendor's certificate to the time of the measurement and compare; investigate (set-up, second chamber, vendor) if the difference exceeds the department's action level, typically 5%.",
+   "Decay the vendor's certificate to the time of the measurement and compare; investigate (set-up, second chamber, vendor) if the difference exceeds the department's action level, typically 3% to 5%; a source that differs by more than 5% is not used until the cause is found.",
    "Record the result, enter the strength and reference date and time into the afterloader and planning system with a second-person check, and verify chamber constancy with a long-lived check source."
   ],
-  "x": "A well chamber is a secondary-standard-calibrated instrument whose response applies to the source type it was calibrated for. The source is placed at the maximum of the response curve, the reading is corrected for air density (P<sub>TP</sub>), recombination and electrometer scale, and multiplied by N<sub>SK</sub> to give the air-kerma strength in U. The result is compared with the certificate after decaying it to the measurement time, because a comparison made at different times is meaningless. Agreement within the action level (often 5%) lets the department use the strength, with the choice of value written into the protocol; a larger difference is investigated before treatment. The strength and its reference time are then entered into both the afterloader and the planning system and independently checked, and the chamber is itself verified periodically with a stable reference."
+  "x": "Use a well chamber and electrometer whose N<sub>SK</sub> is traceable to a standards laboratory for this type of source, with the same holder. Let the chamber reach room temperature and pressure, and record the leakage. Step the source through the well to find the sweet spot, where the response is highest and position errors matter least, and repeat the reading there several times. The strength is S<sub>K</sub> = M N<sub>SK</sub> P<sub>TP</sub> P<sub>ion</sub> P<sub>elec</sub>, in U. Decay the vendor's certificate to the time of the measurement, because a comparison of values at different times is meaningless. A difference beyond the action level (typically 3% to 5%) is investigated: set-up, second chamber, vendor. A source that differs by more than 5% is not used until the cause is found. Record the result, enter the strength with its reference date and time into the afterloader and the planning system, and have a second person check both entries. A long-lived check source verifies the constancy of the chamber."
  },
  {
   "id": "bra-w02",
@@ -612,14 +612,14 @@
   "points": [
    "Source positional accuracy: image the source or a dummy marker against a scale in every channel type; tolerance about ±1 mm.",
    "Dwell-time accuracy and linearity: compare programmed and measured times, including the transit effect for short dwells; typically within about 1% or a small absolute time.",
-   "Source strength: well-chamber assay compared with the decayed certificate, action level typically 5%, repeated at each source exchange.",
+   "Source strength: well-chamber assay compared with the decayed certificate, action level typically 3% to 5%, repeated at each source exchange.",
    "Safety interlocks: door interlock stops the treatment and retracts the source; emergency stop; console key; each tested in operation (for example, opening the door during a test run must retract the source, confirmed on the room monitor).",
    "Emergency retraction: battery backup retracts the source on power failure, and the manual hand-crank retraction is rehearsed and its location known.",
    "Transfer tubes and applicators: length of each transfer tube and applicator (within about ±1 mm), connection integrity and indexer function checked against the stated values.",
    "Daily checks before first use: indicator lights, intercom and viewing, area monitor response, timer, computer date and time and decayed activity.",
-   "End-to-end test and records: a plan is made, transferred and delivered to a test applicator to confirm positions and times; results are documented and reviewed, with leak tests at source exchange."
+   "End-to-end test and records: a plan is made, transferred and delivered to a test applicator to confirm positions and times; results are documented and reviewed, with a radiation survey of the loaded safe and a leak test at source exchange."
   ],
-  "x": "Acceptance establishes that the unit meets the vendor's specification and the user's requirements, and commissioning sets the baseline for routine QA. The geometric tests (source position, tube and applicator lengths) are most likely to cause a gross error if they fail, because an offset of a few millimetres changes dose to nearby tissue by tens of percent. The timer and strength tests govern the absolute dose, and the safety tests protect staff and the patient. Tolerances are typical: ±1 mm position and ±5% strength match the values in the US NRC list for full calibration, and about 1% for timing is a common departmental limit. Daily checks catch failures of safety systems and of the data entered into the unit, and an end-to-end test confirms that the planning system and afterloader agree."
+  "x": "Acceptance shows that the unit meets its specification, and routine tests repeat the same measurements against that baseline. Source position is imaged against a scale in every channel type (±1 mm). The length of each transfer tube and applicator (±1 mm), the connections and the indexer are checked, because an offset of a few millimetres changes the dose to nearby tissue by tens of percent. Programmed and measured dwell times are compared, with the transit effect for short dwells (about 1%). At each source exchange the strength is measured in a well chamber and compared with the decayed certificate (action level typically 3% to 5%), the loaded safe is surveyed and a leak test is made. During a test run, opening the door and pressing the emergency stop must each retract the source; the console key is tested too. The battery must retract the source when the mains power fails, and staff rehearse the hand crank and know where it is. Before the first patient each day: indicator lights, intercom and viewing, area monitor, timer, date and time, decayed activity. In an end-to-end test a plan is made, transferred and delivered to a test applicator to confirm positions and times. All results are recorded and reviewed."
  },
  {
   "id": "bra-w03",
@@ -635,7 +635,7 @@
    "Calculate the required transmission B = P d² / (S W T) and the number of tenth-value layers n = log<sub>10</sub>(1/B), choosing broad-beam TVLs for the nuclide and material.",
    "Treat doors, mazes, ducts, floor and ceiling, add interlocks, signs, a viewing system and an area monitor, and verify by a survey with a calibrated meter before use."
   ],
-  "x": "The method follows the same logic as an external-beam bunker with the difference that the source is nearly isotropic and the workload is measured as time with the source exposed. The weekly dose without shielding at distance d is the product of the air-kerma rate at 1 m, the workload and 1/d²; the barrier must reduce it to the constraint divided by the occupancy factor. Concrete or lead thickness follows from the number of TVLs. Because HDR sources have a modest output compared with a linac, existing walls are often adequate, but only a calculation shows it. Verification is by survey with a source in place, and the design is reviewed by the regulator."
+  "x": "Start with the source: the nuclide (Ir-192, or Co-60 if it may come later), the highest strength to be installed and the nearest source position to each barrier. For each adjacent area set the dose constraint P and the occupancy factor T, with controlled and uncontrolled areas treated separately. The workload W is the source-out time per week: patients per week × time per patient. The source is nearly isotropic, so there is no use factor and every barrier is treated as a primary one. The inverse-square law gives the unshielded dose at a point 0.3 m or more beyond the barrier. The required transmission is B = P d²/(S W T), and log<sub>10</sub>(1/B) is the number of tenth-value layers, taken for a broad beam in the chosen material. An existing linac bunker is often adequate, but an ordinary room usually is not: Ir-192 can need tens of centimetres of concrete beside an occupied area. Only a calculation shows what is enough. Then treat the doors, maze, ducts, floor and ceiling, and add interlocks, signs, a viewing system and an area monitor. A survey with a calibrated meter confirms the design before the room is used."
  },
  {
   "id": "bra-w04",
@@ -648,10 +648,10 @@
    "Staff are trained, and drills are held at least annually; the vendor's operational and safety training is given before first use.",
    "First action: emergency stop and retract at the console; check the area monitor and indicator lights to learn whether the source is safe.",
    "If the source is still out: enter with a portable survey meter and use the hand-crank retraction, limiting time and using distance.",
-   "If that fails: disconnect the applicator or remove it from the patient with forceps into an emergency shielded container, remove the patient and secure the room.",
+   "If that fails: remove the applicator, with the source in it, from the patient with forceps into an emergency shielded container, take the patient out, survey the patient to confirm that no source remains, and secure the room.",
    "Afterwards: restrict and post the area, notify the RSO and the physicist, estimate doses, report as the regulator requires and investigate before the unit is used again."
   ],
-  "x": "An HDR emergency is a low-probability, high-consequence event and the response has to be rehearsed. The written procedure gives the order of actions and the contacts, because under stress people forget the order. The first steps use the controls that do not require entry; the entry steps are planned so that each person's time near the source is a few tens of seconds, with a survey meter to confirm the source's position. The emergency container and long forceps are kept in the room or next to it. After the event the doses are estimated, the regulator's reporting criteria (for example a medical event) are applied, and the cause is found before the afterloader returns to service."
+  "x": "Written, approved emergency procedures are kept at the console with the names and telephone numbers of the contacts. Staff have the vendor's operational and safety training before first use, and drills are held at least once a year, because under stress people forget the order. If the source does not retract, first use the controls that need no entry: press the emergency stop and retract at the console, and read the area monitor and the indicator lights. If the source is still out, enter with a portable survey meter and turn the hand crank, keeping the time near the source short and the distance large. If that fails, take the applicator, with the source in it, out of the patient and put it with long forceps into the emergency shielded container. Take the patient out, survey the patient to confirm that no source remains, and secure the room. Then restrict and post the area, notify the RSO and the physicist, estimate the doses to the patient and staff and report as the regulator requires. The cause is found before the unit is used again."
  },
  {
   "id": "bra-w05",
@@ -660,14 +660,14 @@
   "marks": 6,
   "q": "Describe how you would commission, and then perform routine quality assurance of, an HDR brachytherapy treatment planning system.",
   "points": [
-   "Check the source data entered (Λ, g(r), F(r,θ), active length, strength, half-life) against published consensus data for the source model, and make an independent check of the entry.",
+   "Check the source data entered (Λ, g(r), F(r,θ), active length, half-life) against published consensus data for the source model, and the source strength against the department's own assay, with an independent check of the entry.",
    "Compare TPS dose in simple geometry (single dwell, line of dwells) with an independent TG-43 calculation at distances from 0.5 to 10 cm, with a tolerance such as 2% to 3%.",
    "Test image and geometry handling: DICOM import, orientation, scale and slice order, with a phantom of known dimensions, and test the reconstruction of each applicator type.",
    "Test applicator libraries, channel lengths and offsets, dwell-position spacing and the dose points, with checks against manufacturer's drawings.",
    "Test the export of the plan to the afterloader (end-to-end): times, positions and channels delivered agree with the plan, and the decay and date are correct.",
    "Perform recurring QA (after software changes and at intervals) with reference plans and a record of results, and document the limitations of the dose calculation algorithm for the users."
   ],
-  "x": "Commissioning demonstrates that the planning system computes what it should in the geometries where the answer is known, and that the chain from image to delivered source position is intact. Source data are checked against published consensus data, and the dose calculation against independent calculations. The geometry tests are as important as the dose tests: an error in orientation or in the offset of a channel produces a good-looking plan for the wrong geometry. The end-to-end test includes the afterloader. The recurring programme repeats a reference set after software upgrades, and the limits of the algorithm (water, no heterogeneity, no applicator shielding) are documented. Typical tolerances are 2% to 3% in dose and 1 mm in position."
+  "x": "Check the source data entered (Λ, g(r), F(r,θ), active length, half-life) against the published consensus data for the source model, and the source strength against the department's own assay; a second person checks the entry. Compare the calculated dose for one dwell and for a line of dwells with an independent TG-43 calculation from 0.5 to 10 cm (tolerance 2% to 3%). With a phantom of known dimensions test DICOM import, orientation, scale and slice order, and the reconstruction of each applicator type (about 1 mm). Check applicator libraries, channel lengths, offsets, dwell spacing and dose points against the manufacturer's drawings: a wrong offset gives a good-looking plan for the wrong geometry. In an end-to-end test export a plan to the afterloader and confirm channels, positions, times, date and decay. Repeat a set of reference plans at intervals and after each software change, and keep the results. Tell the users the limits of the algorithm: TG-43 assumes water everywhere, with no heterogeneity and no applicator shielding."
  },
  {
   "id": "bra-w06",
@@ -683,9 +683,9 @@
    "Plan development: dwell positions and times, with normalisation to the prescription and optimisation to meet target coverage (such as D90) and organ constraints (such as D2cc).",
    "Independent plan check: strength and decay, channel lengths and offsets, dose at a point by hand calculation and the dwell times against the plan printout.",
    "Treatment: time-out with patient ID and applicator check, connection of each transfer tube to the correct channel, and the dummy check before delivery.",
-   "Documentation and review: the delivered dose is recorded and compared with the plan, with any variation between the fractions reviewed."
+   "Completion and review: the patient is surveyed to confirm that the source is back in the safe, and the delivered dose is recorded and compared with the plan, with any variation between the fractions reviewed."
   ],
-  "x": "Image-guided cervix brachytherapy replaces point-based prescription by volumetric prescription, so the quality of the images and of the applicator reconstruction governs the quality of the plan. The tolerances differ by step: contours are a clinical judgement, reconstruction is a geometric error of about a millimetre, the optimiser has no knowledge of the strength entered, and the transfer-tube connections are a classic place for gross errors. Hence the combination of an independent plan check and a time-out at the treatment. Organs at risk are constrained with D2cc values in EQD2 terms, and the treatment is delivered in a few fractions, so any single error is a large fraction of the total."
+  "x": "The clinician chooses and inserts the applicator (tandem with ovoids or ring, with needles if required); its type, lengths and connections are checked and recorded. CT, MRI or both follow with the applicator in place, in slices of about 3 mm or less, and patient ID and orientation are checked. The clinician contours the target, bladder, rectum, sigmoid and bowel, and the physicist checks that the set is complete. The applicator is reconstructed from the library or markers and compared with the image and its known dimensions (about 1 mm). The plan is normalised to the prescription, and dwell positions and times are optimised for target D90 and organ D2cc. An independent check covers strength and decay, channel lengths and offsets, dwell times and the dose at a point by hand calculation, because the planning system cannot tell that a wrong strength was entered. At treatment there is a time-out with patient ID and applicator check, each transfer tube is connected to its own channel, and a dummy run comes first. Afterwards the patient is surveyed to confirm that the source is back in the safe. The delivered dose is recorded and compared with the plan, and variation between fractions is reviewed."
  },
  {
   "id": "bra-w07",
@@ -698,10 +698,10 @@
    "Pre-plan: choose the number, strength and positions of seeds (often with peripheral loading) to meet the prescription and the urethral and rectal constraints, with the total strength tabulated.",
    "Seed assay and order check: the strength of a sample of seeds is measured in a well chamber against the vendor value, and the number of seeds is counted.",
    "Implant: needles are placed under ultrasound using the template, the seeds are loaded as planned, and the seeds that are used and returned are counted and reconciled.",
-   "Post-implant CT (about day 30) with contouring: the seed positions give the dose, reported as D90, V100 and V150 for the prostate and as doses to urethra and rectum.",
+   "Post-implant CT (about day 30 for I-125, earlier for Pd-103 and Cs-131) with contouring: the seed positions give the dose, reported as D90, V100 and V150 for the prostate and as doses to urethra and rectum.",
    "Radiation protection: survey of the patient and the room, release instructions, and records of the sources used, and a review of the post-implant results."
   ],
-  "x": "Planning starts from ultrasound geometry: the volume determines the number of seeds, and the pattern (peripheral loading to spare the urethra) determines the dose distribution. The physicist checks the strength of the seeds, the match between the plan and the seeds delivered, and the count at the end, because lost seeds are an accountability issue as well as a dosimetric one. The dose is computed in TG-43 formalism from the seed positions found on CT, with metrics such as D90 (the dose covering 90% of the volume) and V100 (the fraction of the volume receiving the prescription dose). The result is compared with the plan; the lessons feed back into the technique."
+  "x": "A transrectal ultrasound volume study at 5 mm steps, with a calibrated grid, defines the gland and the margins; the physicist checks the scale and the grid. In the pre-plan the physicist chooses the number, strength and positions of the seeds, often loaded peripherally to spare the urethra, to meet the prescription and the limits for urethra and rectum, and tabulates the total strength. When the seeds arrive the physicist counts them and measures a sample in a well chamber against the vendor's value. At the implant the needles are placed through the template under ultrasound and the seeds are loaded as planned; the physicist reconciles the seeds used and returned. About day 30 for I-125 (earlier for Pd-103 and Cs-131) a CT is contoured and the seed positions found on it give the dose by the TG-43 formalism, reported as D90, V100 and V150 for the prostate and as doses to urethra and rectum. The physicist surveys the patient and the room, prepares the release instructions and keeps the source records. The results are compared with the plan and reviewed, to improve the technique."
  },
  {
   "id": "bra-w08",
@@ -712,12 +712,12 @@
   "points": [
    "On receipt, survey the package and wipe for contamination, check the contents against the order and certificate, and log the seeds in the inventory.",
    "Store in a locked, labelled lead container; handle seeds only with forceps and behind a lead-glass or L-block shield, minimising time and maximising distance.",
-   "Assay a sample in the well chamber and compare with the vendor's strength (action level typically 5%); leak-test as required by the licence.",
+   "Assay a sample in the well chamber and compare with the vendor's strength (investigate if the mean differs by more than 3%); leak-test as required by the licence.",
    "During implant, use shielded devices, keep a count of seeds loaded, implanted and returned, and survey the operating room, drapes and waste at the end.",
-   "Before release, measure the dose rate at the patient's surface and at 1 m, and estimate the dose to others; the US NRC criterion is 5 mSv to any other individual, with written instructions when the dose may exceed 1 mSv.",
+   "Before release, measure the dose rate at the patient's surface and at 1 m, estimate the dose to others and compare it with the local criterion: for example 1 mSv in a year to the public and a 5 mSv constraint for an informed adult carer (ARPANSA RPS 4), or in the US 5 mSv to any other individual, with written instructions when the dose may exceed 1 mSv.",
    "Give the patient instructions (keeping distance from children and pregnant women, collecting any lost seed with forceps, procedures for death or surgery), and keep the records."
   ],
-  "x": "The half-value layer of I-125 photons in lead is only a few hundredths of a millimetre (typical), so a fraction of a millimetre of lead absorbs nearly all of them and shielding is easy but the seeds are very small and can be lost, so accounting is the main safety measure. The dose to others is estimated from the dose rate at 1 m and the integrated decay, using the mean life and an occupancy assumption; the figures of 5 mSv and 1 mSv are from 10 CFR 35.75, and other jurisdictions have their own criteria which govern locally. Lost seeds are found with a survey meter sensitive to low energies, and are never handled with bare fingers."
+  "x": "On receipt survey the package, wipe it for contamination, compare the contents with the order and certificate and enter the seeds in the inventory. Store them in a locked, labelled lead container. The half-value layer in lead is only a few hundredths of a millimetre, so thin shielding is enough; handle the seeds with forceps behind an L-block, quickly and at a distance. Assay a sample in a well chamber against the vendor's strength (investigate if the mean differs by more than 3%) and leak-test as the licence requires. Seeds are small and easily lost, so count those loaded, implanted and returned, use shielded devices, and survey the operating room, drapes and waste at the end with a meter that detects low energies. Before release measure the dose rate at the patient's surface and at 1 m, estimate the dose to others from the mean life and occupancy, and compare it with the local criterion: in Australian guidance 1 mSv in a year to the public and 5 mSv for an informed adult carer, in the US 5 mSv, with written instructions above 1 mSv. The patient is told to keep a distance from children and pregnant women, to pick up a lost seed with forceps, and what applies at surgery or death. Records are kept."
  },
  {
   "id": "bra-p01",
@@ -756,7 +756,7 @@
   "t": "brachysources",
   "kind": "wp",
   "marks": 5,
-  "q": "An HDR Ir-192 source has an air-kerma strength of 40,800 U (1 U = 1 µGy m² h⁻¹). For this exercise take the air-kerma rate constant of Ir-192 as 0.111 µGy m² MBq⁻¹ h⁻¹ (a typical value for an encapsulated source). (a) What is the reference air-kerma rate at 1 m? (b) Estimate the apparent activity in GBq and in curie (1 Ci = 37 GBq). (c) What is the air-kerma rate in air at 3 m, ignoring attenuation and scatter?",
+  "q": "An HDR Ir-192 source has an air-kerma strength of 40,800 U (1 U = 1 µGy m² h⁻¹). For this exercise take the air-kerma rate constant of Ir-192 as 0.111 µGy m² MBq⁻¹ h⁻¹ (a typical value for an unfiltered point source, to which an apparent activity refers). (a) What is the reference air-kerma rate at 1 m? (b) Estimate the apparent activity in GBq and in curie (1 Ci = 37 GBq). (c) What is the air-kerma rate in air at 3 m, ignoring attenuation and scatter?",
   "steps": [
    "(a) By definition the air-kerma rate at 1 m is S<sub>K</sub>/(1 m)² = 40,800 µGy/h = 40.8 mGy/h.",
    "(b) Activity = S<sub>K</sub> / Γ = 40,800 / 0.111 = 367,568 MBq = 368 GBq.",
@@ -764,8 +764,8 @@
    "(c) Inverse square: 40.8 mGy/h / 3² = 4.53 mGy/h at 3 m."
   ],
   "ans": "(a) 40.8 mGy/h; (b) about 368 GBq (about 9.9 Ci); (c) 4.53 mGy/h.",
-  "num": [{"label": "(a)", "v": "40.8", "unit": "mGy/h"}, {"label": "(b)", "v": "368", "unit": "GBq"}, {"label": "(c)", "v": "4.53", "unit": "mGy/h"}],
-  "x": "The derived activity is an apparent activity: it depends on the capsule and the constant used, which is why strength is specified as S<sub>K</sub> and not in curie."
+  "num": [{"label":"(a)","v":"40.8","unit":"mGy/h"},{"label":"(b)","v":"368","unit":"GBq"},{"label":"(b)","v":"9.9","unit":"Ci"},{"label":"(c)","v":"4.53","unit":"mGy/h"}],
+  "x": "The derived activity is an apparent activity: it depends on the constant used and is less than the activity inside the capsule, which is why strength is specified as S<sub>K</sub> and not in curie."
  },
  {
   "id": "bra-p04",
@@ -798,7 +798,7 @@
    "The extra thickness required is 31.4 − 20 = 11.4 cm of concrete, so at least 12 cm more."
   ],
   "ans": "(a) 2.50 h/week; (b) B = 0.00803, 31.4 cm of concrete (say 32 cm); (c) 0.116 mSv/week (5.8 mSv/year), so at least 12 cm more concrete.",
-  "num": [{"label": "(a)", "v": "2.50", "unit": "h/week"}, {"label": "(b)", "v": "0.00803", "unit": ""}, {"label": "(b)", "v": "31.4", "unit": "cm"}, {"label": "(c)", "v": "0.116", "unit": "mSv/week"}, {"label": "(c)", "v": "12", "unit": "cm"}],
+  "num": [{"label":"(a)","v":"2.50","unit":"h/week"},{"label":"(b)","v":"0.00803","unit":""},{"label":"(b)","v":"31.4","unit":"cm"},{"label":"(c)","v":"0.116","unit":"mSv/week"},{"label":"(c)","v":"5.8","unit":"mSv/year"},{"label":"(c)","v":"12","unit":"cm"}],
   "x": "The occupancy factor multiplies the unshielded dose in the calculation of the dose received and divides the constraint when finding B; applying it in the wrong place is the usual error."
  },
  {
@@ -806,7 +806,7 @@
   "t": "brachysafety",
   "kind": "wp",
   "marks": 6,
-  "q": "An HDR source of strength 36,500 U is stuck out of its safe, and the console emergency retraction has failed. A physicist enters with a survey meter and works in three phases at the following distances from the source: 20 s walking in at 1.5 m, 45 s at 0.4 m detaching the applicator from the transfer tube, and 20 s leaving at 1.5 m. Take 1 mGy of air kerma as 1 mSv and ignore attenuation. (a) Calculate the dose in each phase and the total. (b) Express the total as a percentage of the ICRP occupational limit of 20 mSv per year (averaged over five years). (c) Name two ways to reduce the dose.",
+  "q": "An HDR source of strength 36,500 U is stuck out of its safe, and the console emergency retraction has failed. A physicist enters with a survey meter and works in three phases at the following distances from the source: 20 s walking in at 1.5 m, 45 s at 0.4 m taking the applicator, with the source in it, out of the patient, and 20 s leaving at 1.5 m. Take 1 mGy of air kerma as 1 mSv and ignore attenuation. (a) Calculate the dose in each phase and the total. (b) Express the total as a percentage of the ICRP occupational limit of 20 mSv per year (averaged over five years). (c) Name two ways to reduce the dose.",
   "steps": [
    "At 1 m the rate is 36,500 µGy/h = 36.5 mGy/h; dose = 36.5 × t(h) / r².",
    "(a) Phase 1: 36.5 × (20/3600) / 1.5² = 0.090 mSv; phase 2: 36.5 × (45/3600) / 0.4² = 2.852 mSv; phase 3: 0.090 mSv.",
@@ -839,7 +839,7 @@
   "t": "brachyplanning",
   "kind": "wp",
   "marks": 8,
-  "q": "A patient is treated for cervical cancer with external beam therapy of 45 Gy in 25 fractions of 1.8 Gy, followed by four HDR fractions. The target D90 is 7.0 Gy per HDR fraction (assume α/β = 10 Gy) and the rectum D2cc is 4.2 Gy per HDR fraction (α/β = 3 Gy); the rectum is assumed to receive the full external-beam prescription. Ignore repair between fractions and repopulation. (a) Find the EQD2 of the external-beam and HDR parts to the target, and the total. (b) Find the same for the rectum. (c) The department's aim for the rectum is 70 Gy EQD2 or less. Is it met?",
+  "q": "A patient is treated for cervical cancer with external beam therapy of 45 Gy in 25 fractions of 1.8 Gy, followed by four HDR fractions. The target D90 is 7.0 Gy per HDR fraction (assume α/β = 10 Gy) and the rectum D2cc is 4.2 Gy per HDR fraction (α/β = 3 Gy); the rectum is assumed to receive the full external-beam prescription. Assume complete repair between fractions and no repopulation. (a) Find the EQD2 of the external-beam and HDR parts to the target, and the total. (b) Find the same for the rectum. (c) The department's aim for the rectum is 70 Gy EQD2 or less. Is it met?",
   "steps": [
    "EQD2 = n d (d + α/β)/(2 + α/β).",
    "(a) External beam, target: 25 × 1.8 × (1.8 + 10)/(2 + 10) = 44.25 Gy. HDR, target: 4 × 7.0 × (7.0 + 10)/12 = 39.67 Gy.",
@@ -857,30 +857,30 @@
   "t": "brachyplanning",
   "kind": "wp",
   "marks": 7,
-  "q": "As an independent check of a plan you model three dwell positions on a straight line at z = −1.0, 0 and +1.0 cm as point sources, with dwell times of 12 s, 18 s and 12 s. The source strength is 36,200 U, Λ = 1.109 cGy h⁻¹ U⁻¹, and F = 1. The dose point is at 2.0 cm perpendicular distance from the centre dwell (z = 0). Use g(2.000 cm) = 1.0058 and g(2.236 cm) = 1.0069. The planning system reports 1.062 Gy at the point. (a) Calculate the distance from each dwell to the point. (b) Calculate the dose from each dwell and the total. (c) Compare with the planning system, given a check tolerance of 3%.",
+  "q": "As an independent check of a plan you model three dwell positions on a straight line at z = −1.0, 0 and +1.0 cm as point sources, with dwell times of 12 s, 18 s and 12 s. The source strength is 36,200 U, Λ = 1.109 cGy h⁻¹ U⁻¹, and F = 1. The dose point is at 2.0 cm perpendicular distance from the centre dwell (z = 0). Use g(2.000 cm) = 1.0058 and g(2.236 cm) = 1.0069. The planning system reports 1.062 Gy at the point. (a) Calculate the distance from each dwell to the point. (b) Calculate the dose from each dwell and the total. (c) By what percentage does the planning system's value differ from your total, and is this within the check tolerance of 3%?",
   "steps": [
    "(a) The distances are √(1.0² + 2.0²) = 2.236 cm for the outer dwells and 2.000 cm for the centre dwell.",
    "Dose from a dwell = S<sub>K</sub> Λ g(r) t / r² (cGy, with t in hours).",
    "(b) Outer dwell: 36,200 × 1.109 × 1.0069 × (12/3600) / 5.00 = 26.9 cGy = 0.269 Gy, and the same again for the other outer dwell.",
    "Centre dwell: 36,200 × 1.109 × 1.0058 × (18/3600) / 4.00 = 50.5 cGy = 0.505 Gy.",
    "Total = 2 × 0.269 + 0.505 = 1.044 Gy.",
-   "(c) The difference from the planning system is (1.062 − 1.044)/1.044 = +1.8%, which is within the 3% tolerance."
+   "(c) The difference from the planning system is (1.062 − 1.0437)/1.0437 = +1.8% (with the total before rounding), which is within the 3% tolerance."
   ],
   "ans": "(a) 2.236 cm and 2.000 cm; (b) 0.269 Gy from each outer dwell, 0.505 Gy from the centre, 1.044 Gy total; (c) the TPS value differs by +1.8%, which is within 3%.",
   "num": [{"label": "(a)", "v": "2.236", "unit": "cm"}, {"label": "(a)", "v": "2.000", "unit": "cm"}, {"label": "(b)", "v": "0.269", "unit": "Gy"}, {"label": "(b)", "v": "0.505", "unit": "Gy"}, {"label": "(b)", "v": "1.044", "unit": "Gy"}, {"label": "(c)", "v": "+1.8", "unit": "%"}],
-  "x": "A point-source model ignores the anisotropy and the line-source geometry, which matter close to the source, so the check is valid for points at 1 cm or more from the dwells and for a tolerance of a few percent."
+  "x": "A point-source model ignores the line-source geometry, which matters close to the source, and the anisotropy, which matters near the long axis of the source at any distance (F is about 0.6 to 0.8 within 10° of the axis). The check is good to a few percent for points 1 cm or more from the dwells and well to the side of the line of dwells, but not for points near that line."
  },
  {
   "id": "bra-p10",
   "t": "brachyplanning",
   "kind": "wp",
   "marks": 6,
-  "q": "Estimate the dose uncertainty at a point 2.0 cm from the applicator in an HDR plan. Take the standard uncertainties (k = 1) as: source strength 2.0%; applicator reconstruction 1.0 mm in the distance to the point; dwell-position accuracy 0.5 mm; dose calculation (TG-43 in water) 2.0%. Use δD/D = 2 δr/r for the geometric terms. (a) Convert each geometric uncertainty to a percentage of dose. (b) Combine all four in quadrature. (c) State the expanded uncertainty at k = 2 and name the dominant component.",
+  "q": "Estimate the dose uncertainty at a point 2.0 cm from the source (one dwell position) in an HDR plan. Take the standard uncertainties (k = 1) as: source strength 2.0%; applicator reconstruction 1.0 mm in the distance to the point; dwell-position accuracy 0.5 mm; dose calculation (TG-43 in water) 2.0%. Use δD/D = 2 δr/r for the geometric terms. (a) Convert each geometric uncertainty to a percentage of dose. (b) Combine all four in quadrature. (c) State the expanded uncertainty at k = 2 and name the dominant component.",
   "steps": [
    "(a) Reconstruction: 2 × 1.0 mm / 20 mm = 10.0%. Dwell position: 2 × 0.5 mm / 20 mm = 5.0%.",
    "(b) Combined = √(2.0² + 10.0² + 5.0² + 2.0²) = √(4.0 + 100.0 + 25.00 + 4.0) = √133.00 = 11.5% (k = 1).",
-   "(c) Expanded uncertainty at k = 2 = 2 × 11.5 = 23.1%.",
-   "The dominant component is the reconstruction (geometric) uncertainty, 10.0% against 2.0% for each of the others: its square is 75% of the total variance."
+   "(c) Expanded uncertainty at k = 2 = 2 × 11.53 = 23.1%.",
+   "The dominant component is the reconstruction (geometric) uncertainty, 10.0% against 5.0% for the dwell position and 2.0% for each of the other two: its square is 75% of the total variance."
   ],
   "ans": "(a) 10.0% and 5.0%; (b) 11.5% (k = 1); (c) 23.1% at k = 2, dominated by applicator reconstruction.",
   "num": [{"label": "(a)", "v": "10.0", "unit": "%"}, {"label": "(a)", "v": "5.0", "unit": "%"}, {"label": "(b)", "v": "11.5", "unit": "%"}, {"label": "(c)", "v": "23.1", "unit": "%"}],
@@ -907,14 +907,14 @@
   "t": "ldrbrachy",
   "kind": "wp",
   "marks": 6,
-  "q": "A permanent implant uses 88 I-125 seeds. The vendor certificate gives an air-kerma strength of 0.527 U per seed 6 days before the implant (half-life 59.4 days). You assay a sample of 9 seeds in a calibrated well chamber and find a mean of 0.497 U per seed, corrected to the implant time. (a) What is the certificate strength per seed at the implant time? (b) What is the difference between the measured mean and the certificate (action level 5%)? (c) What is the total implanted strength using the certificate value?",
+  "q": "A permanent implant uses 88 I-125 seeds. The vendor certificate gives an air-kerma strength of 0.527 U per seed 6 days before the implant (half-life 59.4 days). You assay a sample of 10 seeds in a calibrated well chamber and find a mean of 0.497 U per seed, corrected to the implant time. (a) What is the certificate strength per seed at the implant time? (b) What is the difference between the measured mean and the certificate (action level 3% for the mean)? (c) What is the total implanted strength using the certificate value?",
   "steps": [
    "(a) 0.527 × 0.5<sup>6/59.4</sup> = 0.527 × 0.9324 = 0.4914 U per seed.",
-   "(b) Difference = (0.497 − 0.4914)/0.4914 = +1.1%, which is within the 5% action level, so the seeds are accepted.",
+   "(b) Difference = (0.497 − 0.4914)/0.4914 = +1.1%, which is within the 3% action level, so the seeds are accepted.",
    "(c) Total = 88 × 0.4914 = 43.2 U (using the measured mean it would be 43.7 U, +1.1%)."
   ],
-  "ans": "(a) 0.491 U per seed; (b) +1.1%, within 5%; (c) 43.2 U in total.",
-  "num": [{"label": "(a)", "v": "0.491", "unit": "U"}, {"label": "(b)", "v": "+1.1", "unit": "%"}, {"label": "(c)", "v": "43.2", "unit": "U"}],
+  "ans": "(a) 0.491 U per seed; (b) +1.1%, within 3%; (c) 43.2 U in total.",
+  "num": [{"label":"(a)","v":"0.491","unit":"U"},{"label":"(b)","v":"+1.1","unit":"%","tol":0.15,"tolWhy":"The difference of two close numbers: with the certificate strength rounded to 0.491 U it is +1.2%."},{"label":"(c)","v":"43.2","unit":"U"}],
   "x": "The comparison is made at one time: the certificate value must be decayed to the date of the measurement, or the measurement to the date of the certificate."
  },
  {
