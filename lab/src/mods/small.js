@@ -44,7 +44,7 @@
     stars(n) { return Math.max(1, Math.min(3, n)); },
     // one short line above the picture: what to do now
     // one quiet line (the workbench's own hint line; a page of tabs has none, so the line goes under its tabs)
-    hint(wb, id, text) { try { if (wb && typeof wb.hint === 'function') { const q = wb.hint('Try this: ' + text); if (q) { if (id) q.id = id; return q; } } } catch (e) { /* fall back to the plain line */ } return W3.hintLine(wb, id, text); },
+    hint(wb, id, text) { try { if (wb && typeof wb.hint === 'function') { const q = wb.hint(text ? 'Try this: ' + text : null); if (q) { if (id) q.id = id; return q; } } } catch (e) { /* fall back to the plain line */ } return text ? W3.hintLine(wb, id, text) : null; },
     hintLine(wb, id, text) { try { const p = BL.ui.hint('Try this: ' + text, { id: id }); wb.stageEl.parentNode.insertBefore(p, wb.stageEl.nextSibling); return p; } catch (e) { return null; } },
   };
   const R2 = Math.SQRT2, FW = 2 * Math.sqrt(2 * Math.log(2)), Z80 = 0.8416212335729143, Z90 = 1.2815515655446004, SPI = Math.sqrt(Math.PI);
@@ -263,6 +263,9 @@
 
   // ---------- the page ----------
   const TABS = [['lcpe', 'Equilibrium'], ['occlusion', 'Occlusion'], ['averaging', 'Averaging'], ['fwhm', 'Field size'], ['detectors', 'Detectors'], ['output', 'Output factor'], ['centring', 'Centring'], ['msr', 'Reference'], ['own', 'My readings']];
+  // what to try first, by topic; a topic without a line of its own shows none
+  const TRY = { lcpe: 'set the strip width to 0.4 cm, then to 4 cm, and watch the dose to collision kerma on the axis.', averaging: 'set the field to 0.6 cm and watch the volume averaging of this detector grow.',
+    own: 'press Load my readings, then Load a sample, and compare the output factors with the model.' };
   const DEF = { tab: 'lcpe', beam: 'x6', w: 1, src: 0.15, scd: 40, field: 1, shape: 'square', det: 'ic125', group: 'solid', cav: 'aluminium', cavw: 0.6, dsize: 0.6, a: 1.1, b: 0.9, circ: 0.75, tprs: 0.65, S: 6, points: [], cavs: [], ex: null, cen: null, plane: 'cross', probe: 0 };
   const PRESET = { lcpe: { tab: 'lcpe', beam: 'x6', w: 1 }, occlusion: { tab: 'occlusion', src: 0.2, scd: 40, field: 0.5, shape: 'square' }, averaging: { tab: 'averaging', beam: 'x6', field: 1, det: 'ic125' },
     fwhm: { tab: 'fwhm', beam: 'x6', src: 0.15, scd: 40, field: 0.5 }, detectors: { tab: 'detectors', beam: 'x6', field: 1, group: 'solid', cav: 'aluminium', cavw: 0.6 }, output: { tab: 'output' }, centring: { tab: 'centring', beam: 'x6', field: 0.5, det: 'diodeu' }, msr: { tab: 'msr', S: 6, tprs: 0.65 }, own: { tab: 'own', beam: 'x6' } };
@@ -507,7 +510,6 @@
       wb.root.classList.add('topic-lab'); root.appendChild(wb.root);
       if (arg && !known && BL.unknownArg) BL.unknownArg('small', arg);
       wb.notice(U.notice({ id: 'small-mach' }));
-      W3.hint(wb, 'small-try', 'make the field 1 cm and watch what a detector as wide as the field does to the profile.');
 
       const body = wb.panels, charts = [], dockSync = [];
       let alive = true, built = '', off = null, live = null, pic = null, sceneKey = '';
@@ -654,7 +656,7 @@
         pic: 'Bench',
         dock() {
           const w = U.seg({ id: 'small-w', label: 'Strip width (cm)', items: WIDTHS.filter(x => x !== 0.8).map(x => [x, String(x)]), value: st.w, onChange: x => { st.w = +x; changed(); } }); w.classList.add('seg-fours');
-          return [U.group('Strip field', [synced(w, () => st.w), rows([num('dsize', 'Detector outer size d', 'cm', 'dsize', 0, 3, 0.05)])], { id: 'small-g-field' })];
+          return [U.group('Strip field', [synced(w, () => st.w)], { id: 'small-g-field' })];
         },
         open() {
           const end = mountBench('bench', 'Strip beam in water', () => { const m = measured(); return m.ok ? 'Beam run finished: dose per unit fluence ' + fmt.fix(m.v, 2) + ' pGy cm², uncertainty ' + fmt.fix(100 * m.rel, 1) + ' per cent, ' + fmt.count(m.n) + ' histories.' : ''; });
@@ -685,12 +687,15 @@
           live = { bench: benchTile, sweep: drawPoints };
           loadScene('lcpe|' + b.spec + '|' + st.w, () => stripScene(b.spec, st.w));
           benchTile(); drawPoints();
+          const rangeRows = () => beamList().map(x => { const r = lcpeRange(x.tpr); return [x.name, isFinite(x.tpr) ? fmt.fix(x.tpr, 3) : '–', cm(r), cm(lcpeEngine(x.spec, 0.01, 'circle')), cm(lcpeEngine(x.spec, 0.01, 'strip')), isFinite(r) ? cm(smallLimit(x.tpr, st.dsize)) : '–']; });
+          const rangeTable = table('small-rtable', 'Lateral equilibrium range of each beam', [['Beam', 0], ['TPR20,10(10), model', 1], ['r LCPE, TRS-483, cm', 1], ['This engine: circle radius, cm', 1], ['This engine: strip half-width, cm', 1], ['Small below FWHM, cm', 1]], rangeRows());
+          // d changes the last column of this table and nothing else on the page, so it stands over the table and only the table is written again
+          const outer = U.number({ id: 'small-dsize', label: h('span', null, 'Detector outer size ', h('i', { text: 'd' })), unit: 'cm', value: st.dsize, min: 0, max: 3, step: 0.05, hint: 'Changes the last column of the table.', onChange: v => { st.dsize = v; save(); rangeTable.setRows(rangeRows()); } });
           panel('range', 'The lateral equilibrium range', [
             eq('r<sub>LCPE</sub> (cm) = 8.369 × TPR<sub>20,10</sub>(10) − 4.382 &nbsp;&nbsp; (TRS-483)'),
             para('TRS-483 defines <i>r</i><sub>LCPE</sub> as the smallest radius of a field for which, at its centre, the dose to water still equals the collision kerma, and gives it from the beam quality. A field is small for a detector when its edge comes closer than <i>r</i><sub>LCPE</sub> to the outside of the detector, that is when FWHM &lt; 2 <i>r</i><sub>LCPE</sub> + <i>d</i>, with <i>d</i> the largest outer size of the detector.'),
-            table('small-rtable', 'Lateral equilibrium range of each beam', [['Beam', 0], ['TPR20,10(10), model', 1], ['r LCPE, TRS-483, cm', 1], ['This engine: circle radius, cm', 1], ['This engine: strip half-width, cm', 1], ['Small below FWHM, cm', 1]],
-              beamList().map(x => { const r = lcpeRange(x.tpr); return [x.name, isFinite(x.tpr) ? fmt.fix(x.tpr, 3) : '–', cm(r), cm(lcpeEngine(x.spec, 0.01, 'circle')), cm(lcpeEngine(x.spec, 0.01, 'strip')), isFinite(r) ? cm(smallLimit(x.tpr, st.dsize)) : '–']; })),
-            note('The engine columns are the radius of a circular field, and the half-width of a strip, at which dose ÷ collision kerma comes within 1% of its wide-field value, from the spread functions fitted at 10 cm depth. They depend on the 1% threshold and on a fit good to about 1%, so read them as approximate. A strip loses electrons through two edges only, so it reaches equilibrium at a smaller half-width than a circle or a square. The last column uses the detector outer size d of the set-up. Current beam: ' + b.name + '.')], true);
+            h('div', { class: 'grid tight' }, outer), rangeTable,
+            note('The engine columns are the radius of a circular field, and the half-width of a strip, at which dose ÷ collision kerma comes within 1% of its wide-field value, from the spread functions fitted at 10 cm depth. They depend on the 1% threshold and on a fit good to about 1%, so read them as approximate. A strip loses electrons through two edges only, so it reaches equilibrium at a smaller half-width than a circle or a square. The last column uses the detector outer size d entered above the table. Current beam: ' + b.name + '.')], true);
           story('What you are looking at', [
             para('A megavoltage photon gives its energy to electrons where it interacts, and those electrons deposit it up to a centimetre or two away. In a wide field as many electrons scatter in towards the axis as scatter away from it, so the dose on the axis follows the collision kerma: lateral charged-particle equilibrium. When the half-width of the field is less than the sideways reach of the electrons, the ones that leave are not replaced. The photon fluence on the axis has not changed, but the dose there falls.'),
             para('The bench shows a strip beam entering water from the left, with the electron tracks drawn. The reading is taken on the axis between 9 and 11 cm depth and multiplied by the strip width, which makes it a dose per unit fluence: the same number for every width if nothing were lost. Narrow the strip and watch it drop. Collision kerma does not drop, so the ratio of the two isolates the electron effect from photon scatter.'),
@@ -1023,7 +1028,7 @@
           for (const g of o.dock()) wb.rail.appendChild(g);
           for (const g of shared(t)) wb.rail.appendChild(g);
           for (const b of o.tools ? o.tools() : []) wb.own(b);
-          off = o.open() || null; paneSwitch(o.pic);
+          off = o.open() || null; paneSwitch(o.pic); W3.hint(wb, 'small-try', TRY[t]);
         }
         update();
       }

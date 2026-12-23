@@ -333,6 +333,16 @@ const showAnswer = (a, id) => { const b = a.document.getElementById(id + '-skip'
   ok('budget: every input of the table has a name', inp.length > 50 && inp.every(e => e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.closest('label') || F('label').some(l => l.getAttribute('for') === e.id)), inp.length + ' inputs');
   ok('budget: the meaning of an input stands in a box that wraps', F('#un-wide .un-what').length === 9 && F('#un-wide .un-what').every(e => e.localName === 'textarea'));
 
+  // on a phone each input is one closed row: its button says symbol, meaning, estimate and share, and opens one input at a time
+  { const B = F('#un-wide .un-open'), rows = F('#un-wide .un-in tbody tr'), shut = () => rows.map(r => (r.classList.contains('un-shut') ? '-' : 'o')).join(''), told = i => B[i].textContent.replace(/\s+/g, ' ').trim();
+    const share = Array.from(byId('un-bud-table').querySelectorAll('tbody tr')).map(r => r.children[5].textContent.trim());
+    ok('budget: every input has a real button that opens it, all closed at first', B.length === 9 && B.every(b => b.localName === 'button' && b.getAttribute('aria-expanded') === 'false') && shut() === '---------');
+    ok('budget: the closed row says symbol, meaning, estimate and the share of the results table', B.every((b, i) => { const q = byId('un-bud-sym-' + i).value, w = byId('un-bud-what-' + i).value; return told(i).startsWith(q + ', ' + w) && /Estimate [\d.−]+/.test(told(i)) && told(i).endsWith(share[i]); }), told(0));
+    fresh.click('#un-bud-open-2'); const one = shut(); fresh.click('#un-bud-open-4'); const two = shut(); ok('budget: one input is open at a time, and a second press closes it', one === '--o------' && two === '----o----' && B[2].getAttribute('aria-expanded') === 'false' && B[4].getAttribute('aria-expanded') === 'true' && (fresh.click('#un-bud-open-4'), shut() === '---------'));
+    const s0 = told(0), x0 = byId('un-bud-a-0').value; fresh.input('#un-bud-a-0', String(+x0 * 3 + 1)); ok('budget: the share in the row follows what is typed', told(0) !== s0 && told(0).endsWith(byId('un-bud-table').querySelector('tbody tr').children[5].textContent.trim()), s0 + ' | ' + told(0)); fresh.input('#un-bud-a-0', x0);
+    fresh.click('#un-bud-add'); ok('budget: a new input stands open', !byId('un-bud-sym-9').closest('tr').classList.contains('un-shut') && byId('un-bud-open-9').getAttribute('aria-expanded') === 'true'); fresh.click('#un-bud-del-9');
+    ok('budget: and all are closed after one is removed', F('#un-wide .un-in tbody tr').length === 9 && F('#un-wide .un-in tbody tr').every(r => r.classList.contains('un-shut'))); }
+
   // the points of the difference plot: they were never drawn before, because the pairs were written into a number array
   const C = fresh.BL.uncert.UPlot, set0 = C.prototype.set; let ba = null;
   C.prototype.set = function (s) { if (/Bland-Altman/.test(s.label || '')) ba = s; return set0.call(this, s); };
