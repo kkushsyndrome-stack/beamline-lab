@@ -153,8 +153,11 @@
       const box = h('div', { class: 'bench-box' }, this.canvas);
       this.tbOwn = !opts.toolbar;
       const toolbar = this.toolbar = opts.toolbar || h('div', { class: 'wb-toolbar', role: 'toolbar', 'aria-label': 'Bench tools' });
-      this.sk = ux.stage(this.canvas, { world: { x0: 0, x1: 16, y0: 0, y1: 10 }, pad: { l: 40, r: 14, t: 12, b: 36 }, minH: 180, maxH: opts.toolbar ? 4000 : 760, zoom: true, pan: false, maxZoom: 10,
-        height: cw => { const W = self.W, pd = { l: 40, r: 14, t: 12, b: 36 }; if (!W) return cw * 0.6; return (cw - pd.l - pd.r) * (W.ny / W.nx) + pd.t + pd.b; },
+      // the margins follow the text size (the stage reads them at every measure): the tick numbers on the left, the axis name above the top
+      // end of the y axis, the tick row and the axis name under the bottom edge
+      const PAD = { get l() { return 12 + ux.px(28); }, r: 14, get t() { return ux.px(12) + 12; }, get b() { return ux.px(24) + 33; } };
+      this.sk = ux.stage(this.canvas, { world: { x0: 0, x1: 16, y0: 0, y1: 10 }, pad: PAD, minH: 180, maxH: opts.toolbar ? 4000 : 760, zoom: true, pan: false, maxZoom: 10,
+        height: cw => { const W = self.W; if (!W) return cw * 0.6; return (cw - PAD.l - PAD.r) * (W.ny / W.nx) + PAD.t + PAD.b; },
         describe: () => self._desc, onPointer: (kind, wp, ev) => self.pointer(kind, wp, ev), onKey: ev => self.key(ev), draw: (c, st) => self.paint(c, st) });
       const tools = this.sk.tools('bench');
       const png = ux.button({ id: 'bench-png', icon: 'download', kind: 'quiet', size: 'small', ariaLabel: 'Save the picture as a PNG file', title: 'Save the picture as a PNG file', onClick: () => this.savePng() });
@@ -592,15 +595,39 @@
       }
       c.restore();
     }
-    // the colour bar: dose as a share of the maximum, with the value of 100% in pGy per source particle
-    drawBar(c, st, p0, rw) {
+    // The colour key: a solid box in the top right corner of the visible picture, sized from the text it holds. A narrow picture gets
+    // one row (low end, the bar, high end with %); the note on what 100% is then goes, the Peak dose read-out has it.
+    drawBar(c, st, p0, p1) {
+      this._keyBox = null;
       if (!this.show.dose || !(this.doseMax > 0) || !(this.W.nPrim > 0)) return;
-      const w = Math.min(190, rw - 24), x = p0[0] + rw - w - 12, y = p0[1] + 30, lin = this.show.lin, mono = { size: 11, mono: true, halo: false, color: BL.css('--screen-dim') };
-      c.save(); c.fillStyle = 'rgba(8,12,19,0.74)'; c.fillRect(x - 8, y - 22, w + 16, 58); c.restore();
-      st.colorBar(BL.ui.colormap('dose'), { x: x, y: y, w: w, h: 9, vertical: false, min: 0, max: 1, ticks: [], label: 'Dose, % of maximum' + (lin ? ', linear' : ', log') });
-      const ticks = lin ? [0, 0.25, 0.5, 0.75, 1] : [0.001, 0.01, 0.1, 1];
-      for (const v of ticks) { const f = lin ? v : 1 + Math.log10(v) / LOGSPAN; if (f < 0 || f > 1) continue; st.text(fmt.sig(v * 100, 3), x + f * w, y + 22, Object.assign({ align: 'center' }, mono)); }
-      st.text('100% = ' + fmt.sig(this.peakDose(), 3) + ' pGy per particle', x, y + 36, mono);
+      const ux = BL.ui, px = ux.px, lin = this.show.lin, mono = { size: 12, mono: true, halo: false, color: BL.css('--screen-dim') }, tw = t => st.textWidth(t, mono);
+      const fs = px(12), pad = px(8), cmap = ux.colormap('dose'), narrow = p1[0] - p0[0] < px(420);
+      const right = Math.min(p1[0], st.w) - 6, top = Math.max(p0[1], 0) + 6;
+      const ticks = lin ? [0, 0.25, 0.5, 0.75, 1] : [0.001, 0.01, 0.1, 1], labs = ticks.map(v => fmt.sig(v * 100, 3));
+      let bw, bh, bar, draw;
+      if (narrow) {
+        const lo = lin ? '0' : labs[0], hi = '100%', gap = px(6), room = Math.min(p1[0], st.w) - Math.max(p0[0], 0) - 12 - (2 * pad + tw(lo) + tw(hi) + 2 * gap), w = Math.max(px(30), Math.min(px(90), room));   // px(90) when it fits in the picture
+        bw = pad + tw(lo) + gap + w + gap + tw(hi) + pad; bh = 2 * pad + fs;
+        bar = { x: right - bw + pad + tw(lo) + gap, y: top + (bh - 9) / 2, w: w };
+        draw = (bx, by) => { st.text(lo, bx + pad, by + bh / 2, Object.assign({ baseline: 'middle' }, mono)); st.text(hi, bx + bw - pad, by + bh / 2, Object.assign({ baseline: 'middle', align: 'right' }, mono)); };
+      } else {
+        const title = 'Dose, % of maximum' + (lin ? ', linear' : ', log'), note = '100% = ' + fmt.sig(this.peakDose(), 3) + ' pGy per particle';
+        const edge = tw(labs[0]) / 2 + tw(labs[labs.length - 1]) / 2, w = Math.min(px(190), Math.max(px(120), p1[0] - p0[0] - 24 - 2 * pad - edge));
+        const cw = Math.max(tw(title), tw(note), w + edge);
+        bw = cw + 2 * pad; bh = 2 * pad + 3 * fs + 9 + 12;
+        bar = { x: right - bw + pad + tw(labs[0]) / 2, y: top + pad + fs + 6, w: w };
+        draw = (bx, by) => {
+          st.text(title, bx + pad, by + pad, Object.assign({ baseline: 'top' }, mono));
+          const ty = bar.y + 9 + 3;
+          ticks.forEach((v, i) => { const f = lin ? v : 1 + Math.log10(v) / LOGSPAN; if (f < 0 || f > 1) return; st.text(labs[i], bar.x + f * w, ty, Object.assign({ align: 'center', baseline: 'top' }, mono)); });
+          st.text(note, bx + pad, ty + fs + 3, Object.assign({ baseline: 'top' }, mono));
+        };
+      }
+      const bx = right - bw;
+      c.save(); c.fillStyle = BL.css('--screen-2'); c.fillRect(bx, top, bw, bh); c.strokeStyle = BL.css('--screen-line'); c.lineWidth = 1; c.strokeRect(bx + 0.5, top + 0.5, bw - 1, bh - 1); c.restore();
+      st.colorBar(cmap, { x: bar.x, y: bar.y, w: bar.w, h: 9, vertical: false, min: 0, max: 1, ticks: [] });
+      draw(bx, top);
+      this._keyBox = { x: bx, y: top, w: bw, h: bh };
     }
     paint(c, st) {
       const W = this.W;
@@ -670,38 +697,57 @@
       c.restore();
       c.strokeStyle = T('--screen-line') || '#243046'; c.lineWidth = 1; c.strokeRect(p0[0] + 0.5, p0[1] + 0.5, rw - 1, rh - 1);
       // Place labels away from one another and keep their leaders attached to a scored cell.
-      const occupied = [];
+      const occupied = [], kb = this._keyBox;                     // the colour key of the last picture: labels keep clear of it
+      const clear = (x, y, w, hh) => !(kb && x < kb.x + kb.w + 3 && x + w + 3 > kb.x && y < kb.y + kb.h + 3 && y + hh + 3 > kb.y);
       const small = st.w < 500;
-      c.save(); c.font = '12px ' + T('--font-m');
+      const ux = BL.ui, bh = ux.px(12) + 6, gap = 3;
+      c.save();
       for (const R of this.outlines) {
         if (!R.name) continue;
         const ax = p0[0] + (R.at.x0 + 0.5) * cell, ay = p0[1] + (R.at.y0 + 0.5) * cell;
         if (ax < 0 || ax > st.w || ay < 0 || ay > st.h) continue;
         const name = small ? 'R' + R.id : R.name;
-        const width = Math.ceil(c.measureText(name).width) + 10;
-        const left = Math.max(2, Math.min(st.w - width - 2, ax + 9));
-        let top = Math.max(3, ay - 22);
+        const tpad = ux.px(5), width = Math.ceil(st.textWidth(name, { mono: true })) + 2 * tpad;
+        const left = Math.max(2, Math.min(st.w - width - 2, ax + ux.px(9)));
+        let top = Math.max(3, ay - bh - 4);
         for (const box of occupied.slice().sort((a,b)=>a.y-b.y)) {
-          if (left < box.x + box.w + 3 && left + width + 3 > box.x && top < box.y + 21 && top + 20 > box.y) top = box.y + 21;
+          if (left < box.x + box.w + gap && left + width + gap > box.x && top < box.y + bh + gap && top + bh + gap > box.y) top = box.y + bh + gap;
         }
-        if (top + 18 > st.h) continue;
+        if (top + bh > st.h || !clear(left, top, width, bh)) continue;
         occupied.push({x:left,y:top,w:width});
         c.strokeStyle = R.color; c.lineWidth = 1; c.beginPath();
-        c.moveTo(ax,ay); c.lineTo(left,top+9); c.stroke();
-        c.fillStyle = T('--screen'); c.fillRect(left,top,width,18);
-        c.fillStyle = R.color; c.fillRect(left,top,2,18);
-        st.text(name,left+5,top+9,{color:R.color,size:12,mono:true,baseline:'middle',halo:false});
+        c.moveTo(ax,ay); c.lineTo(left,top+bh/2); c.stroke();
+        c.fillStyle = T('--screen'); c.fillRect(left,top,width,bh);
+        c.fillStyle = R.color; c.fillRect(left,top,2,bh);
+        st.text(name,left+tpad,top+bh/2,{color:R.color,size:12,mono:true,baseline:'middle',halo:false});
       }
       c.restore();
-      if (Array.isArray(sc.edit)) { const z = sc.edit[0], a = st.toScreen(z[0], z[2]); st.text('build here', a[0] + 6, a[1] + 15, { color: 'rgba(223,231,243,0.7)', mono: true }); }
-      if (this.isoSegs && this.show.iso) for (const L of this.isoSegs) if (L.lab) { const x = p0[0] + L.lab[0] * cell, y = Math.max(p0[1] + 12, p0[1] + L.lab[1] * cell - 5); st.text(Math.round(L.level * 100) + '%', x, y, { color: BL.ui.isoColor(L.level * 100), mono: true, size: 11, align: 'center' }); }
+      if (Array.isArray(sc.edit)) {
+        const z = sc.edit[0], a = st.toScreen(z[0], z[2]), b = st.toScreen(z[1], z[3]), bw = st.textWidth('build here', { mono: true }), bx = a[0] + BL.ui.px(6);
+        let by = a[1] + BL.ui.px(15);
+        if (!clear(bx, by - BL.ui.px(12), bw, BL.ui.px(12))) by = b[1] - BL.ui.px(6);       // under the colour key: the foot of the zone
+        st.text('build here', bx, by, { color: 'rgba(223,231,243,0.7)', mono: true }); }
+      if (this.isoSegs && this.show.iso) {
+        const isoFs = BL.ui.px(12), placed = [];
+        for (const L of this.isoSegs) if (L.lab) {
+          const txt = Math.round(L.level * 100) + '%', tw = st.textWidth(txt, { mono: true }), x = p0[0] + L.lab[0] * cell, y = Math.max(p0[1] + 12, p0[1] + L.lab[1] * cell - 5);
+          const rx = x - tw / 2, ry = y - isoFs;                                           // the box of the label (centred, on its baseline)
+          if (placed.some(q => rx < q[0] + q[2] + 2 && rx + tw + 2 > q[0] && ry < q[1] + q[3] + 2 && ry + isoFs + 2 > q[1]) || !clear(rx, ry, tw, isoFs)) continue;
+          placed.push([rx, ry, tw, isoFs]);
+          st.text(txt, x, y, { color: BL.ui.isoColor(L.level * 100), mono: true, size: 12, align: 'center' });
+        }
+      }
       this.beams.forEach(b => this.drawSource(c, st, b));
       // axes (the visible part), a scale bar and the colour bar
       const wa = st.toWorld(0, 0), wb = st.toWorld(st.w, st.h), X1 = W.nx * hh, Y1 = W.ny * hh;
-      st.axis({ edge: 'bottom', from: Math.max(0, wa[0]), to: Math.min(X1, wb[0]), at: Y1, label: 'x', unit: 'cm' });
-      st.axis({ edge: 'left', from: Math.max(0, wa[1]), to: Math.min(Y1, wb[1]), at: 0, label: 'y', unit: 'cm' });
+      // x: the name is centred under its tick row (the stage does that for an axis given its own mapping). y: the name stands above the
+      // top end of the axis, in the top margin, and its ticks start under it
+      const padTop = BL.ui.px(12) + 12;
+      st.axis({ edge: 'bottom', from: Math.max(0, wa[0]), to: Math.min(X1, wb[0]), at: Y1, label: 'x', unit: 'cm', world: v => st.toScreen(v, Y1) });
+      st.axis({ edge: 'left', from: Math.max(0, wa[1], st.toWorld(0, padTop - 0.5)[1]), to: Math.min(Y1, wb[1]), at: 0 });
+      st.text('y (cm)', Math.max(4, p0[0] - 8 - st.textWidth('y (cm)')), 10 + BL.ui.px(6), { align: 'left', baseline: 'bottom', halo: false, color: T('--screen-dim') });
       st.scaleBar({ x: p0[0] + 14, y: p1[1] - 14, maxPx: 90 });
-      this.drawBar(c, st, p0, rw);
+      this.drawBar(c, st, p0, p1);
       // what the pointer would do
       const d = this.drag;
       if (d && d.shape !== 'brush' && d.end) {

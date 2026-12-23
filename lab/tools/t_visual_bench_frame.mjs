@@ -29,14 +29,36 @@ const SPY = `(() => { const st = BL.bench.sk; if (!st.__real) { st.__real = st.t
     t = t || {}; const w = st.__real.call(this, str, x, y, t), size = BL.ui.px(Math.max(12, t.size || 12)), al = t.align || 'left', bl = t.baseline || 'alphabetic';
     const x0 = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x, y0 = bl === 'middle' ? y - size / 2 : bl === 'top' ? y : bl === 'bottom' ? y - size : y - size * 0.8;
     window.__texts.push({ s: String(str), x: x0, y: y0, w: w, h: size * (bl === 'alphabetic' ? 1.0 : 1.0) }); return w; };
-  BL.bench.sk.drawNow(); return window.__texts.length; })()`;
+  if (!BL.bench.__db) { BL.bench.__db = BL.bench.drawBar; BL.bench.drawBar = function () { window.__k0 = window.__texts.length; const r = BL.bench.__db.apply(this, arguments); window.__k1 = window.__texts.length; return r; }; }
+  window.__k0 = window.__k1 = 0; BL.bench.sk.drawNow(); return window.__texts.length; })()`;
 const OVERLAP = `(() => { const T = window.__texts, bad = [], W = BL.bench.sk.w, H = BL.bench.sk.h;
   for (let i = 0; i < T.length; i++) { const a = T[i];
     if (a.x < -0.5 || a.y < -0.5 || a.x + a.w > W + 0.5 || a.y + a.h > H + 0.5) bad.push('cut:' + a.s);
-    for (let j = i + 1; j < T.length; j++) { const b = T[j]; if (a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 2 && b.y < a.y + a.h - 2) bad.push(a.s + ' x ' + b.s); } }
+    for (let j = i + 1; j < T.length; j++) { const b = T[j]; if (a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 2 && b.y < a.y + a.h - 2) bad.push(a.s + '@' + Math.round(a.x) + ',' + Math.round(a.y) + ' x ' + b.s + '@' + Math.round(b.x) + ',' + Math.round(b.y)); } }
   const kb = BL.bench._keyBox, key = [];
-  if (kb) for (const a of T) { const hit = a.x < kb.x + kb.w && kb.x < a.x + a.w && a.y < kb.y + kb.h && kb.y < a.y + a.h; if (hit && (a.x < kb.x - 0.5 || a.y < kb.y - 0.5 || a.x + a.w > kb.x + kb.w + 0.5 || a.y + a.h > kb.y + kb.h + 0.5)) key.push(a.s); }
-  return { n: T.length, bad: bad, key: key, box: !!kb, strings: T.map(t => t.s).slice(0, 40) }; })()`;
+  if (kb) for (const a of T.slice(window.__k0, window.__k1)) { const hit = true; if (hit && (a.x < kb.x - 0.5 || a.y < kb.y - 0.5 || a.x + a.w > kb.x + kb.w + 0.5 || a.y + a.h > kb.y + kb.h + 0.5)) key.push(a.s); }
+  return { n: T.length, keyN: window.__k1 - window.__k0, bad: bad, key: key, box: !!kb, strings: T.map(t => t.s).slice(0, 40) }; })()`;
+
+
+// part 3: for each text size, the lettering of the picture drawn once with the stage's text calls recorded
+async function lettering(S, route, tag) {
+  await go(S, route);
+  await S.eval(`(() => { BL.bench.show.dose = true; BL.bench.show.tracks = true; BL.bench.show.iso = true; BL.bench.run(30000); return true; })()`);
+  await S.waitFor('!BL.bench.running', 60000); await sleep(600);
+  for (const [size, label] of [[null, '100 %'], ['150', '150 %']]) {
+    await S.eval(size ? `document.documentElement.setAttribute('data-text', '${size}')` : `document.documentElement.removeAttribute('data-text')`);
+    await sleep(500);
+    const count = await S.eval(SPY);
+    const r = await J(S, OVERLAP);
+    ok(count > 8 && r.box && r.keyN >= 2, tag + ' ' + route + ' at ' + label + ': the picture draws its texts and a colour key', count + ' texts, key ' + r.box);
+    ok(r.bad.length === 0, tag + ' ' + route + ' at ' + label + ': no two texts of the picture overlap and none is cut', r.bad.slice(0, 4).join('; '));
+    ok(r.key.length === 0, tag + ' ' + route + ' at ' + label + ': every text of the colour key is inside its box', r.key.join(', '));
+    const w = await J(S, `({ w: BL.bench.sk.w, narrow: BL.bench.sk.w < BL.ui.px(420), note: BL.bench.sk.__real && window.__texts.some(t => /^100% = /.test(t.s)) })`);
+    ok(w.narrow ? !w.note : true, tag + ' ' + route + ' at ' + label + ': the narrow key leaves the note out', JSON.stringify(w));
+    await S.eval(`(() => { BL.bench.sk.text = BL.bench.sk.__real; return true; })()`);
+  }
+  await S.eval(`document.documentElement.removeAttribute('data-text')`);
+}
 
 // ------------------------------------------------------------------------------------------------------ 1440 x 900
 const S = await B.launch({ width: 1440, height: 900, dpr: 1 });
@@ -115,6 +137,7 @@ try {
   await S.eval(`location.hash = 'home'`); await sleep(1200);
   const gone = await J(S, `BL.ui.keys.list().filter(k => /^bench-(cursor|paint|replay-keys)$/.test(k.id)).length`);
   ok(gone === 0, 'the keys are gone after leaving the page', gone);
+  for (const r of ['bench-pdd', 'bench-ere', 'challenge-' + lvl]) await lettering(S, r, '1440:');
   const errs = S.errors();
   ok(errs.length === 0, 'no page errors at 1440', errs.slice(0, 3).join(' | '));
 } finally { await S.close(); }
@@ -130,6 +153,7 @@ try {
   await P.eval(`BL.bench.stop()`); await sleep(400);
   const tab2 = await J(P, `(() => { const t = document.getElementById('tab-run'); return t ? t.textContent.trim() : null; })()`);
   ok(tab2 && /Run/.test(tab2) && !/Stop/.test(tab2), 'at 375: and Run again after the stop', tab2);
+  for (const r of ['bench-pdd', 'bench-ere']) await lettering(P, r, '375:');
 } finally { await P.close(); }
 
 console.log('browser checks: ' + (n - fails) + ' of ' + n + ' passed');
