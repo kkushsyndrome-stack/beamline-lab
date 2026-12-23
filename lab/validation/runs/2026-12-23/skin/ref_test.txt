@@ -1,0 +1,5 @@
+ok   ray scoring in the bench cells against a step sum  largest difference 1.5e-4 cm
+ok   ray scoring in the rings against a step sum  largest difference 8.2e-6 cm
+ok   Klein-Nishina sampling at 0.06 MeV: mean energy share of the electron against quadrature  0.09371 +- 0.00009 against 0.09363
+ok   Klein-Nishina sampling at 0.3165 MeV: mean energy share of the electron against quadrature  0.27701 +- 0.00027 against 0.27699
+all checks passed

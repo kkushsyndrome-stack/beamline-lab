@@ -59,7 +59,7 @@ Run everything from the `lab` folder:
   only if you touched the engine or the bench).
 - `node tools/run_tests.mjs` runs every `tools/t_*.mjs`, the question-bank check and the smoke test, two at a time, one
   line per test. Cross-links are strict by default (a broken link fails the smoke test); `--strict` is accepted and
-  changes nothing; `--loose` turns broken links into notes; `--full` adds the three physics suites; `--list` prints
+  changes nothing; `--loose` turns broken links into notes; `--full` adds the three physics suites and the skin check (`tools/skin_paired.mjs`, BM-SKIN-001); `--list` prints
   what would run; `--no-build` skips the `node build.mjs` the runner otherwise runs first (CI builds before it); a word without dashes filters by file name (`node tools/run_tests.mjs beams`). The runner keeps only
   the last three lines of each test: run a failing test on its own to see all of it.
 - `node tools/t_release.mjs` checks that the version is the same everywhere (it is set only in `lab/VERSION`), that

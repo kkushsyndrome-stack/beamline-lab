@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const BL = window.BL, h = BL.h, fmt = BL.fmt;
-  const TIER = { regression: ['Internal consistency', ''], analytic: ['Analytic expectation', 'accent'], published: ['Published reference', 'accent'], independent: ['Independent validation', 'good'] };
+  const TIER = { regression: ['Internal consistency', ''], analytic: ['Analytic expectation', 'accent'], secondcode: ['Own second code', 'accent'], published: ['Published reference', 'accent'], independent: ['Independent validation', 'good'] };
   const VERDICT = { pass: ['Agrees', 'good'], bias: ['Known bias', 'warn'], unresolved: ['Unresolved', 'warn'], fail: ['Fails', 'bad'], reported: ['Reported only', ''], pending: ['Needs reference data', 'warn'] };
   const CSS = '.valc-desc p{margin:0 0 8px}.valc-kv{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 14px;margin:0}.valc-kv dt{color:var(--ink-3)}.valc-kv dd{margin:0}' +
     '.valc-code{font-family:var(--mono,monospace);font-size:var(--t-xs);background:var(--bg-2);padding:6px 8px;border-radius:6px;overflow-x:auto;white-space:pre}.valc-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}';
@@ -58,7 +58,7 @@
       const wb = ux.workbench({ id: 'valc', eyebrow: 'About and validation', title: 'Validation centre', stage: 'surface', stageTitle: 'Reference and calculation',
         purpose: 'Every benchmark the engine is checked against, with its reference, its configuration, the result of the last recorded run and its limits. Internal consistency checks are kept apart from comparisons with published or independent data.',
         limits: 'The results shown are those recorded in the registry from named runs of the Node test suites; this page does not run them. No benchmark here has yet been compared with independently generated EGSnrc or Geant4 data: the ones that need it say so. Some published reference values are recalled rather than read from the source, and are marked.',
-        about: [h('p', { text: 'Four kinds of benchmark are kept apart. Internal consistency checks (energy balance, tallies that add up) show the code does what it says, not that the physics is right. Analytic expectations (exp(−μx), a Fano ratio of 1, the inverse square law) test the transport against an exact answer. Published references compare with a table or measurement from the literature. Independent validation would compare with a separate, trusted code or measurement made for the purpose; there is none yet.' }),
+        about: [h('p', { text: 'Five kinds of benchmark are kept apart. Internal consistency checks (energy balance, tallies that add up) show the code does what it says, not that the physics is right. Analytic expectations (exp(−μx), a Fano ratio of 1, the inverse square law) test the transport against an exact answer. Own second code: the reference is calculated with a second program of our own that uses the same cross-sections and the same model of the interactions; it tests the transport, the geometry and the scoring, not the data. Published references compare with a table or measurement from the literature. Independent validation would compare with a separate, trusted code or measurement made for the purpose; there is none yet.' }),
           h('p', { text: 'Each benchmark records its seed and number of histories, so the run can be repeated exactly with the command shown. A result older than the engine it describes is a regression risk: run the suite again before quoting it.' }),
           ux.callout('warn', h('p', null, h('b', { text: 'Not a certification. ' }), 'This is the developers’ record of what the engine reproduces, for teaching. It is not an independent external review.'))] });
       root.appendChild(wb.root);
@@ -109,7 +109,7 @@
         conf.appendChild(kv([['Suite', sim.suite], ['Check', sim.test], ['Grid', sim.grid], ['Source', sim.source], ['Histories', sim.histories ? fmt.int(sim.histories) : null], ['Seed', sim.seed !== undefined ? String(sim.seed) : null], ['Cut-offs', sim.cutoffs], ['Calculated uncertainty', b.result && b.result.uncertainty]]));
         if (sim.command) conf.appendChild(h('div', { class: 'valc-code', id: 'valc-cmd', text: sim.command }));
         const r = b.reference || {};
-        refs.appendChild(kv([['Reference kind', r.kind], ['Provenance', r.provenance], ['Reference uncertainty', r.uncertainty]]));
+        refs.appendChild(kv([['Reference kind', r.kind], ['Provenance', r.provenance], ['Reference uncertainty', r.uncertainty], ['Note', r.provenance_note]]));
         if ((r.citations || []).length) refs.appendChild(list(r.citations));
         if ((r.datasets || []).length) refs.appendChild(h('div', null, h('div', { class: 'legend', text: 'Datasets' }), list(r.datasets)));
         if (b.needs_independent_reference) refs.appendChild(ux.callout('warn', h('p', { class: 'small' }, h('b', { text: 'Needs independent reference data (' + b.needs_independent_reference.code + '). ' }), b.needs_independent_reference.what)));
