@@ -751,9 +751,10 @@
         if (!clear(bx, by - BL.ui.px(12), bw, BL.ui.px(12))) by = b[1] - BL.ui.px(6);       // under the colour key: the foot of the zone
         st.text('build here', bx, by, { color: 'rgba(223,231,243,0.7)', mono: true }); }
       if (this.isoSegs && this.show.iso) {
-        const isoFs = BL.ui.px(12), placed = [];
+        const isoFs = BL.ui.px(12), placed = [], xl = Math.max(p0[0], 0) + 2, xr = Math.min(p1[0], st.w) - 2;      // a label stays on the visible picture, clear of the axis numbers
         for (const L of this.isoSegs) if (L.lab) {
-          const txt = Math.round(L.level * 100) + '%', tw = st.textWidth(txt, { mono: true }), x = p0[0] + L.lab[0] * cell, y = Math.max(p0[1] + 12, p0[1] + L.lab[1] * cell - 5);
+          const txt = Math.round(L.level * 100) + '%', tw = st.textWidth(txt, { mono: true }), ax = p0[0] + L.lab[0] * cell, x = Math.max(xl + tw / 2, Math.min(xr - tw / 2, ax)), y = Math.max(p0[1] + isoFs, p0[1] + L.lab[1] * cell - 5);
+          if (ax < xl - 3 || ax > xr + 3) continue;                                          // its line is out of view
           const rx = x - tw / 2, ry = y - isoFs;                                           // the box of the label (centred, on its baseline)
           if (placed.some(q => rx < q[0] + q[2] + 2 && rx + tw + 2 > q[0] && ry < q[1] + q[3] + 2 && ry + isoFs + 2 > q[1]) || !clear(rx, ry, tw, isoFs)) continue;
           placed.push([rx, ry, tw, isoFs]);

@@ -56,6 +56,11 @@ async function lettering(S, route, tag) {
     ok(count > 8 && r.box && r.keyN >= 2, tag + ' ' + route + ' at ' + label + ': the picture draws its texts and a colour key', count + ' texts, key ' + r.box);
     ok(r.bad.length === 0, tag + ' ' + route + ' at ' + label + ': no two texts of the picture overlap and none is cut', r.bad.slice(0, 4).join('; '));
     ok(r.key.length === 0, tag + ' ' + route + ' at ' + label + ': every text of the colour key is inside its box', r.key.join(', '));
+    // dose lines that end at the picture's edges, left and right in turn: their labels stay on the picture, clear of the axis numbers (a challenge may draw none)
+    const iso = await J(S, `(() => { const b = BL.bench, W = b.W, q = (b.isoSegs || []).filter(L => L.lab), was = q.map(L => L.lab); q.forEach((L, i) => { L.lab = [i % 2 ? W.nx : 0, W.ny * (i + 1) / (q.length + 1)]; }); const n = ${SPY};
+      const st = b.sk, a0 = st.toScreen(0, 0), a1 = st.toScreen(W.nx * W.h, W.ny * W.h), t = window.__texts.filter((t, i) => /^\\d+%$/.test(t.s) && !(i >= window.__k0 && i < window.__k1)), kept = q.every(L => (b.isoSegs || []).includes(L)); q.forEach((L, i) => { L.lab = was[i]; });
+      return { lines: q.length, kept: kept, drawn: t.length, out: t.filter(t => t.x < a0[0] - 0.5 || t.x + t.w > a1[0] + 0.5 || t.y < a0[1] - 2).map(t => t.s + '@' + Math.round(t.x) + ',' + Math.round(t.y)), left: Math.round(a0[0]), right: Math.round(a1[0]) }; })()`);
+    if (iso.lines || /^bench-/.test(route)) ok(iso.lines > 0 && iso.kept && iso.drawn > 0 && iso.out.length === 0, tag + ' ' + route + ' at ' + label + ': the labels of dose lines at the edges stay on the picture', JSON.stringify(iso));
     ok(!r.zoomed && !r.over && /^(beside|above)$/.test(r.place) && r.strings.some(t => /^Dose/.test(t)), tag + ' ' + route + ' at ' + label + ': the colour key covers none of the picture and says what it shows', JSON.stringify({ place: r.place, over: r.over }));
     // a region under the colour key keeps its name: it stands below the key, whole and clear of it
     const lab = await J(S, `(() => { const b = BL.bench, k = window.__key, st = b.sk, was = b.outlines; if (!k) return { none: true };
@@ -215,31 +220,66 @@ try {
   const errs = S.errors();
   ok(errs.length === 0, 'no page errors at 1440', errs.slice(0, 3).join(' | '));
   // a finished run is announced once, in the page's own words: the frame speaks, and the page only gives it the sentence
-  const HEAR = `(() => { const a = document.getElementById('announcer') || document.querySelector('.announcer'); window.__said = []; new MutationObserver(() => { const t = a.textContent.trim(); if (t && t !== window.__said[window.__said.length - 1]) window.__said.push(t); }).observe(a, { childList: true, characterData: true, subtree: true }); return true; })()`;
+  const HEAR = `(() => { const a = document.getElementById('announcer') || document.querySelector('.announcer'); window.__said = []; if (window.__hear) window.__hear.disconnect(); (window.__hear = new MutationObserver(ms => { for (const m of ms) for (const n of m.type === 'characterData' ? [m.target] : Array.from(m.addedNodes)) { const t = n.textContent.trim(); if (t) window.__said.push(t); } })).observe(a, { childList: true, characterData: true, subtree: true }); return true; })()`;
   for (const [route, start, want] of [['bench-pdd', 'BL.bench.run(20000)', /^Run finished: [\d,]+ histories; peak dose/], ['chamber', 'BL.bench.run(20000)', /^Run finished: .+ histories, statistical uncertainty of the cavity dose/],
-    ['challenge', 'BL.bench.run(20000)', /^Run finished: [\d,]+ histories\.$/], ['challenge', 'BL.challenge.test()', /^(Challenge passed|Not passed yet)/]]) {
+    ['challenge', 'BL.bench.run(20000)', /^Run finished: [\d,]+ histories\.$/], ['challenge', 'BL.challenge.test()', /^(Challenge passed with|The design works|Not passed yet: \d+ of \d+ goals? met)/]]) {
     await go(S, route); await S.eval(HEAR); await S.eval(start);
     await S.waitFor('!!BL.bench.running || !!(BL.challenge && BL.challenge.busy)', 8000).catch(() => {}); await S.waitFor('!BL.bench.running && !(BL.challenge && BL.challenge.busy)', 90000); await sleep(1800);
     const said = (await J(S, 'window.__said')).filter(t => !/started$/.test(t));
     ok(said.length === 1 && want.test(said[0]), route + ', ' + start + ': one finish is announced once, in the words of the page', JSON.stringify(said));
   }
-  // a challenge's test that is called off: Stop half-way, or Run while its reference is worked out. Reset counts keeps it going
-  const btn = () => J(S, "(() => { const b = document.getElementById('btn-test'); return { busy: BL.challenge.busy, off: b.disabled, label: b.textContent.trim(), running: !!BL.bench.running }; })()");
-  const free = b => !b.busy && !b.off && b.label === 'Test the design';
-  await go(S, 'challenge'); await S.eval('BL.challenge.test()'); await S.waitFor('BL.bench.running', 30000); await S.eval('BL.bench.clearTallies()'); await sleep(200);
+  // a challenge's test that is called off: Stop or an edit half-way, Run while its reference is worked out, a stroke held through it.
+  // No verdict, no stars and one sentence. Reset counts keeps a test going, from its first round. Leaving the page ends its reference run
+  {
+  const OFF = 'Test called off: press Test the design to test again.';
+  const btn = () => J(S, "(() => { const b = document.getElementById('btn-test'); return { busy: BL.challenge.busy, off: b.disabled, label: b.textContent.trim(), running: !!BL.bench.running, result: BL.challenge.result, levels: JSON.stringify(BL.store.get('levels') || {}) }; })()");
+  const free = b => !b.busy && !b.off && b.label === 'Test the design' && b.result === null;
+  const heard = async () => (await J(S, 'window.__said')).filter(t => !/started$/.test(t));
+  await go(S, 'challenge'); const lv = (await btn()).levels;
+  await S.eval('BL.challenge.test()'); await S.waitFor('BL.bench.running', 30000); await S.eval('BL.bench.clearTallies()'); await sleep(200);
   const on = await btn(); ok(on.busy && on.running && on.off, 'challenge: Reset counts during a test keeps the test going', JSON.stringify(on));
-  await S.eval('BL.bench.stop()'); await sleep(200);
-  const half = await btn(); ok(free(half), 'challenge: Stop during a test gives the test button back', JSON.stringify(half));
+  await S.eval(HEAR); await S.eval('BL.bench.stop()'); await sleep(900);
+  const half = await btn(), h1 = await heard(); ok(free(half), 'challenge: Stop during a test gives the test button back', JSON.stringify(half));
+  ok(h1.length === 1 && h1[0] === OFF, 'challenge: a stopped test says so, once', JSON.stringify(h1));
   await S.eval(HEAR); await S.eval('BL.bench.run(20000)'); await S.waitFor('!BL.bench.running', 60000); await sleep(1800);
-  const next = await J(S, '({ said: window.__said, result: BL.challenge.result })'); next.said = next.said.filter(t => !/started$/.test(t));
-  ok(next.said.length === 1 && /^Run finished/.test(next.said[0]) && next.result === null, 'challenge: the run after a stopped test is not judged as the test', JSON.stringify(next));
+  const h2 = await heard(), r2 = await J(S, 'BL.challenge.result');
+  ok(h2.length === 1 && /^Run finished/.test(h2[0]) && r2 === null, 'challenge: the run after a stopped test is not judged as the test', JSON.stringify([h2, r2]));
+  await S.eval('BL.challenge.test()'); await S.waitFor('BL.bench.running', 30000); await S.eval('BL.bench.resetScene()'); await sleep(300);
+  const ed = await btn(); ok(free(ed) && ed.levels === lv, 'challenge: an edit during a test calls it off', JSON.stringify(ed));
+  await S.eval(HEAR); await S.eval('BL.challenge.test()'); await S.waitFor('BL.bench.running', 30000);
+  await S.eval("BL.bench.drag = { tool: BL.bench.tool, start: [0, 0], end: [0, 0], last: null, changed: true, shape: 'rect' }; true");
+  await S.waitFor('!BL.challenge.busy', 90000).catch(() => {}); await sleep(1800); const mid = await btn(), h3 = await heard(); await S.eval('BL.bench.drag = null; true');
+  ok(free(mid) && mid.levels === lv && h3.length === 1 && h3[0] === OFF, 'challenge: a design still being changed when its run ends is not judged, and that is said once', JSON.stringify([mid, h3]));
+  await S.eval('(() => { const G = BL.G; G.__real = G.evaluate; G.evaluate = function () { const r = G.__real.apply(G, arguments); r.close = true; return r; }; return true; })()');
+  await S.eval('BL.challenge.test()'); await S.waitFor('BL.challenge.rounds === 2 && BL.bench.running', 60000).catch(() => {}); await S.eval('BL.bench.clearTallies()');
+  const rd = await S.eval('BL.challenge.rounds'); await S.eval('BL.bench.stop(); BL.G.evaluate = BL.G.__real; true'); await sleep(200);
+  ok(rd === 1, 'challenge: Reset counts in an extra round starts again at the first round', rd);
   const withRef = await S.eval('(G => (G.LEVELS.find(G.needsReference) || {}).id || "")(BL.G)');
   ok(!!withRef, 'there is a challenge with a reference to work out');
   if (withRef) {
-    await go(S, 'challenge-' + withRef); await S.eval('BL.challenge.test()'); const r0 = await btn(); await S.eval('BL.bench.run(20000)'); await sleep(200); const r1 = await btn();
+    const R = 'challenge-' + withRef;
+    await go(S, R); await S.eval('BL.challenge.test()'); const r0 = await btn(); await S.eval('BL.bench.run(20000)'); await sleep(200); const r1 = await btn();
     ok(r0.busy && !r0.running && free(r1), 'challenge with a reference: Run while the reference is worked out calls the test off', JSON.stringify([r0, r1]));
     await S.waitFor('!BL.bench.running', 60000); await sleep(300); ok((await J(S, 'BL.challenge.result')) === null, 'challenge with a reference: that run is not judged as the test');
+    // a real mouse button, held down on the bench from the reference run to the end of the test
+    await go(S, R); const box = await J(S, '(() => { const r = BL.bench.canvas.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })()');
+    const mouse = (type, x, y, held) => S.send('Input.dispatchMouseEvent', { type: type, x: x, y: y, button: type === 'mouseMoved' && !held ? 'none' : 'left', buttons: held ? 1 : 0, clickCount: type === 'mouseMoved' ? 0 : 1 });
+    let at = null;
+    for (let i = 1; i < 14 && !at; i++) for (let j = 1; j < 10 && !at; j++) {
+      const x = Math.round(box.x + box.w * i / 14), y = Math.round(box.y + box.h * j / 10); await mouse('mouseMoved', x, y);
+      if (await S.eval('(() => { const b = BL.bench, c = b.hover; return !!(c && b.canEdit(c[0], c[1])); })()')) at = [x, y];
+    }
+    ok(!!at, 'challenge with a reference: there is a cell to draw on');
+    if (at) {
+      await S.eval('BL.challenge.test()'); await mouse('mousePressed', at[0], at[1], true); await mouse('mouseMoved', at[0] + 4, at[1] + 4, true);
+      const held = await J(S, '({ drag: !!BL.bench.drag, running: !!BL.bench.running, busy: BL.challenge.busy })');
+      await S.waitFor('!BL.challenge.busy', 90000).catch(() => {}); const d = await btn(); await mouse('mouseReleased', at[0] + 4, at[1] + 4); await sleep(300);
+      ok(held.drag && held.busy && !held.running && free(d) && d.levels === lv, 'challenge with a reference: a stroke held down through the test is not judged', JSON.stringify([held, d]));
+    }
     await S.eval('BL.challenge.test()'); await S.waitFor('!BL.challenge.busy', 120000).catch(() => {}); ok(!!(await J(S, 'BL.challenge.result')), 'challenge with a reference: the test can be started again and gives its verdict');
+    await go(S, R); await S.eval('BL.challenge.test()'); const w0 = await J(S, '({ job: !!BL.sim.cur, running: !!BL.bench.running })'); await S.eval("BL.go('about')"); await sleep(600);
+    ok(w0.job && !w0.running && !(await S.eval('!!BL.sim.cur')), 'challenge with a reference: leaving the page ends the reference run', JSON.stringify(w0));
+  }
   }
 } finally { await S.close(); }
 

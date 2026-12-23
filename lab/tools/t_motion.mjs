@@ -69,7 +69,7 @@ app.visit('motion-population'); app.input('#mo-pSigma', '0'); app.input('#mo-pSp
 check('UI: inputs redraw', app.text('.dense').length > 0 && errs().length === 0);
 for (const t of ['recipe', 'combine', 'igrt', 'breath', 'inter', 'fourd', 'rot', 'adapt', 'pop']) { app.click('#mo-tab-' + t); }
 app.visit('motion-combine'); app.input('#mo-cmb-0-0', '5'); check('UI: combine edit', errs().length === 0);
-app.visit('motion-gating'); check('gating preset selects the gate option', BL.store.get('motion', {}).bSel === 'gate');
+app.visit('motion-gating'); check('gating preset selects the gate option', BL.store.get('motionLab', {}).bSel === 'gate');
 // 9. the few-fraction wording must match the sign the page computes (page ranges: Σ, σ, σp 0 to 10 mm, 600 patients, seed 11)
 { const fs = await import('node:fs'), src = fs.readFileSync(new URL('../src/mods/motion.js', import.meta.url), 'utf8');
   const ext = {};
