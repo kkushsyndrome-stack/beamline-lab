@@ -65,8 +65,9 @@ b.stop(); b.clearTallies(); app.pump(2,16); b.run(100000000); reset(); app.pump(
 hide(true); app.pump(3,16); reset(); app.pump(10,16); assert.equal(sims,0,'a run rests while the tab is hidden'); hide(false); app.pump(3,16); assert(sims>=2,'and goes on when it is shown');
 b.stop(); app.pump(2,16);
 // the kit's own cleanup: everything the loop added is removed when the bench unmounts
-const w=watchers.filter(x=>!x.gone).length;
-b.unmount(); assert.equal(watchers.filter(x=>!x.gone).length,w-1,'the observer is disconnected');
+// (the kit shares one observer between its loops, so the canvas must no longer be watched by any)
+const cv=b.canvas; assert(watchers.some(x=>x.els.has(cv)),'the canvas is watched while mounted');
+b.unmount(); assert(!watchers.some(x=>x.els.has(cv)),'the observer lets go of the canvas');
 reset(); app.pump(5,16); assert.equal(frames,0,'an unmounted bench asks for no frames');
 assert.deepEqual(app.errors,[]); assert.deepEqual(app.consoleErrors,[]);
 console.log('PASS the bench loop rests when idle and unwatched, keeps a run going, wakes on the end of each cause, and cleans up');

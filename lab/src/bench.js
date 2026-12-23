@@ -101,57 +101,6 @@
   };
 
 
-  // restLoop(fn, { host, busy }): the frame loop of the bench, shaped like the stage kit's loop call that replaces it at the merge.
-  // It calls fn(ts, { draw, still, fresh }) and returns { wake(force), off(), id(), quiet() }.
-  //   Quiet means the canvas is out of view, the tab is hidden, motion is paused (or reduced), or a modal dialog that does not
-  //   hold the canvas is open. While busy() is true fn is called every frame, with draw false when quiet (and no frame at all
-  //   while the tab is hidden). While busy() is false fn is called every frame when not quiet; when quiet it is called once
-  //   with draw true (still: the one still frame) and the loop rests, asking for no frames, until a cause ends (back in view,
-  //   the tab shown, motion on, the dialog closed) or wake() is called. wake(true) makes the next call draw even when quiet,
-  //   for a person's own action. fresh is true when the picture may be out of date (frames were skipped, or this is the still frame).
-  function restLoop(fn, o) {
-    const host = o.host, busy = o.busy, ui = BL.ui;
-    let id = 0, inView = true, dead = false, inFn = false, again = false, skipped = false, force = false, io = null;
-    const covered = () => { const ds = document.querySelectorAll('dialog'); for (let i = 0; i < ds.length; i++) if (ds[i].open && !ds[i].contains(host)) return true; return false; };
-    const quiet = () => !inView || !!document.hidden || !!(ui.motionPaused && ui.motionPaused()) || covered();
-    const frame = ts => {
-      id = 0;
-      if (dead) return;
-      const run = !!busy();
-      if (run && document.hidden) return;               // a run rests while the tab is hidden; visibilitychange wakes it
-      const q = quiet(), still = !run && q, draw = still || !q || force, fresh = draw && (skipped || still);
-      force = false; skipped = !draw;
-      inFn = true; again = false;
-      try { fn(ts, { draw: draw, still: still, fresh: fresh }); } catch (e) { console.error(e); }
-      inFn = false;
-      if (dead) return;
-      if (run || !q || again) id = requestAnimationFrame(frame);
-    };
-    const wake = f => {
-      if (dead) return;
-      if (f) force = true;
-      if (inFn) { again = true; return; }
-      if (!id) id = requestAnimationFrame(frame);
-    };
-    const onVis = () => wake(), onClose = () => wake(), onSize = () => wake(true);
-    const offMotion = ui.onMotion ? ui.onMotion(() => wake()) : null;
-    document.addEventListener('visibilitychange', onVis);
-    document.addEventListener('close', onClose, true);   // close does not bubble
-    window.addEventListener('resize', onSize);
-    if (typeof IntersectionObserver === 'function') {
-      try { io = new IntersectionObserver(es => { const e = es[es.length - 1]; if (!e) return; const was = inView; inView = !!e.isIntersecting; if (inView && !was) wake(true); }); io.observe(host); } catch (e) { io = null; }
-    }
-    id = requestAnimationFrame(frame);
-    return {
-      wake: wake, quiet: quiet, id: () => id,
-      off: () => {
-        dead = true; if (id) cancelAnimationFrame(id); id = 0;
-        document.removeEventListener('visibilitychange', onVis); document.removeEventListener('close', onClose, true); window.removeEventListener('resize', onSize);
-        if (offMotion) offMotion(); if (io) io.disconnect();
-      }
-    };
-  }
-
   class Bench {
     // A change that needs a draw (needDraw) or an edit to apply (changed) wakes the resting loop; a person's own action draws even when it rests.
     get needDraw() { return this._nd; } set needDraw(v) { this._nd = v; if (v && this.rest) this.rest.wake(true); }
@@ -160,7 +109,7 @@
     constructor() {
       this.W = null; this.scene = null; this.subs = {};
       this.tool = { kind: 'mat', key: 'water' }; this.shape = 'brush'; this.brush = 3; this.mirror = false; this.fieldB = 1; this.fieldSign = 1;
-      this.show = { tracks: true, dose: true, field: true, iso: false, lin: false, live: !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) };
+      this.show = { tracks: true, dose: true, field: true, iso: false, lin: false, live: true };
       this.running = false; this.beams = []; this.src = null; this.undo = []; this.redo = []; this.drag = null; this.hover = null;
       this.dirty = true; this.lastDose = 0; this.lastEmit = 0; this.k = 1; this.mounted = false; this.rest = null; this._nd = true; this._ch = false;
       this.trAlive = 0; this.stat = null;
@@ -221,8 +170,7 @@
       this.syncToggles();
       if (this.W) { this.makeLayers(); this.fitWorld(); }
       this.syncTouch(); this.needDraw = true;
-      this.rest = restLoop((ts, o) => this.frame(ts, o), { host: this.canvas, busy: () => this.running });
-      if (BL.ui.animates) BL.ui.animates();
+      this.rest = ux.loop((ts, o) => this.frame(ts, o), { host: this.canvas, busy: () => this.running });
       if (this.offMotion) this.offMotion();
       this.offMotion = BL.ui.onMotion ? BL.ui.onMotion(() => { this.needDraw = true; }) : null;
     }
