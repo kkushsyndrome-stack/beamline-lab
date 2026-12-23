@@ -211,7 +211,7 @@
   let stageRo = null, stageEl = null;
   function pinStage() {
     const wb = document.querySelector('#view .wb');
-    for (const w of document.querySelectorAll('#view .wb[data-dsp-cap]')) if (w !== wb || !D.open || !pinned()) { w.style.removeProperty('--stage-h'); w.removeAttribute('data-dsp-cap'); w.removeAttribute('data-dsp-pin'); }
+    for (const w of document.querySelectorAll('#view .wb[data-dsp-cap]')) if (w !== wb || !D.open || !pinned()) { if (w.__dspStageH) w.style.setProperty('--stage-h', w.__dspStageH); else w.style.removeProperty('--stage-h'); w.__dspStageH = ''; w.removeAttribute('data-dsp-cap'); w.removeAttribute('data-dsp-pin'); }
     const st = wb && D.open && pinned() ? wb.querySelector('.wb-stage') : null;
     if (st !== stageEl) {
       if (stageRo) { try { stageRo.disconnect(); } catch (e) { /* gone */ } stageRo = null; }
@@ -219,7 +219,9 @@
       if (st && window.ResizeObserver) { try { stageRo = new ResizeObserver(() => fitStage()); stageRo.observe(st); } catch (e) { stageRo = null; } }
     }
     if (wb && D.open && pinned()) {
-      wb.style.setProperty('--stage-h', 'max(160px, calc(100dvh - var(--sheet-h) - var(--top-h) - var(--tb-h) - var(--status-h) - var(--wb-extra, 0px)))');
+      // the workbench's own budget (inline on its root) is kept and put back when the sheet closes
+      if (!wb.hasAttribute('data-dsp-cap')) wb.__dspStageH = wb.style.getPropertyValue('--stage-h');
+      wb.style.setProperty('--stage-h', 'max(160px, calc(100dvh - var(--sheet-h) - var(--tab-h) - var(--top-h) - var(--tb-h) - var(--status-h) - var(--wb-extra, 0px)))');
       wb.setAttribute('data-dsp-cap', '');
     }
     fitStage();
