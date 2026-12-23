@@ -1205,7 +1205,7 @@
 .mach-refs { margin: 0; padding-left: 20px; font-size: var(--t-s); color: var(--ink-2); } .mach-refs li { margin-bottom: 4px; }
 .mach-link { color: var(--accent); }
 .mach-room { position: relative; }
-.mach-inset .gl-inset-cap { z-index: 2; left: 6px; top: 6px; padding: 2px 7px; border-radius: 4px; background: var(--screen-2); color: var(--screen-ink); font-size: calc(12px * var(--ts, 1)); }
+.mach-inset .gl-inset-cap { z-index: 2; left: 6px; top: 6px; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: 0; padding: 2px 7px; border-radius: 4px; background: var(--screen-2); color: var(--screen-ink); font-size: calc(12px * var(--ts, 1)); }
 .mach-inset-out { position: absolute; z-index: 1; overflow: hidden; border-radius: 6px; pointer-events: none; }
 .mach-inset-out .mach-film { fill: var(--screen); fill-opacity: 0.55; }
 .mach-inset-out polygon { fill: none; stroke: var(--screen-accent); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }

@@ -31,9 +31,10 @@
   const LOGSPAN = 3.2;                                 // decades of dose shown on the logarithmic scale
 
   BL.addStyle('bench', '.bench-cv{display:block;width:100%;touch-action:none;cursor:crosshair}.bench-cv:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}' +
-    '.bench-screen .wb-toolbar{border-radius:var(--r) var(--r) 0 0}.bench-foot{align-items:flex-start;gap:6px 18px}.bench-foot .probe{flex:1 1 220px;min-width:180px;min-height:18px}' +
+    '.bench-screen .wb-toolbar{border-radius:var(--r) var(--r) 0 0;flex-wrap:wrap;overflow:visible;padding-block:6px}.bench-foot{align-items:flex-start;gap:6px 18px}.bench-foot .probe{flex:1 1 220px;min-width:180px;min-height:18px}' +
     '.bench-legend{display:flex;flex-wrap:wrap;gap:4px 14px;flex:2 1 260px;align-items:center}.bench-legend span{display:inline-flex;align-items:center;gap:6px;font-size:var(--t-xs);color:var(--screen-dim)}' +
     '.bench-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid rgba(160,175,195,.45)}.bench-legend i.ln{height:3px;border:0;border-radius:2px;width:16px}' +
+    '.lab-run-strip progress{-webkit-appearance:none;appearance:none;border:0;border-radius:2px;overflow:hidden;background:var(--screen-3)}.lab-run-strip progress::-webkit-progress-bar{background:var(--screen-3)}.lab-run-strip progress::-webkit-progress-value{background:var(--screen-accent)}.lab-run-strip progress::-moz-progress-bar{background:var(--screen-accent)}' +
     '.bench-legend .gap{width:1px;height:14px;background:var(--screen-line)}.bench-tb-group{display:inline-flex;gap:2px;flex-wrap:wrap;align-items:center}' +
     '.bench-h4{font-family:var(--font-d);font-size:var(--t-s);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin:14px 0 4px}.bench-variants{display:flex;flex-wrap:wrap;align-items:flex-end}.wb-head-actions{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}.bench-nums{display:inline-flex;gap:4px 14px;flex-wrap:wrap;font-family:var(--font-m);font-size:calc(12.5px * var(--ts));color:var(--screen-dim)}.bench-nums b{color:var(--screen-ink);font-weight:500}');
 
@@ -144,7 +145,7 @@
       this.nums = h('span', { class: 'bench-nums' }, h('span', null, 'Histories ', this.nOut), h('span', null, 'Rate ', this.rateOut), this.extra);
       const group = h('span', { class: 'bench-tb-group', role: 'group', 'aria-label': 'What the picture shows' }, mk('live', 'Live trickle', 'beam', 'Score preview histories between requested runs. These contribute to the cumulative dose.'), mk('tracks', 'Tracks', 'scan', 'Particle tracks'), mk('dose', 'Dose', 'layers', 'Dose wash'), mk('iso', 'Isodose', 'target', 'Isodose lines at 90, 70, 50, 30 and 10% of the maximum'));
       const items = wbm ? [this.btnRun, this.btnClear, h('span', { class: 'vr' }), group, this.scaleSeg, h('span', { class: 'sep' })]
-        : [this.btnRun, this.btnClear, h('span', { class: 'wb-status' }, this.lamp), this.nums, h('span', { class: 'vr' }), group, this.scaleSeg, h('span', { class: 'sep' })];
+        : [this.btnRun, this.btnClear, h('span', { class: 'wb-status' }, this.lamp), this.nums, h('span', { class: 'sep' })];
       this.sk = null;
       this.canvas = this.stage = h('canvas', { class: 'bench-cv', id: 'bench-canvas', 'aria-label': 'The bench, a slice through the experiment' });
       this.probe = h('span', { class: 'probe', id: 'bench-probe', text: 'Move over the bench to read the material and dose.' });
@@ -153,15 +154,17 @@
       const box = h('div', { class: 'bench-box' }, this.canvas);
       this.tbOwn = !opts.toolbar;
       const toolbar = this.toolbar = opts.toolbar || h('div', { class: 'wb-toolbar', role: 'toolbar', 'aria-label': 'Bench tools' });
-      // the margins follow the text size (the stage reads them at every measure): the tick numbers on the left, the axis name above the top
-      // end of the y axis, the tick row and the axis name under the bottom edge
-      const PAD = { get l() { return 12 + ux.px(28); }, r: 14, get t() { return ux.px(12) + 12; }, get b() { return ux.px(24) + 33; } };
+      // the margins follow the text size (the stage reads them at every measure, once it knows its size): the tick numbers on the left, the
+      // names of the axes above and below, and on the right the colour key, where the height is what limits the picture and leaves room there
+      const PAD = { get l() { return 12 + ux.px(28); }, get t() { return ux.px(12) + 12; }, get b() { return ux.px(24) + 21; },
+        get r() { const st = self.sk, W = self.W, key = ux.px(228) + 24; return st && W && st.w - PAD.l - (st.h - PAD.t - PAD.b) * W.nx / W.ny >= key ? key : 14; } };
       this.sk = ux.stage(this.canvas, { world: { x0: 0, x1: 16, y0: 0, y1: 10 }, pad: PAD, minH: 180, maxH: opts.toolbar ? 4000 : 760, zoom: true, pan: false, maxZoom: 10,
-        height: cw => { const W = self.W; if (!W) return cw * 0.6; return (cw - PAD.l - PAD.r) * (W.ny / W.nx) + PAD.t + PAD.b; },
+        height: cw => { const W = self.W; if (!W) return cw * 0.6; return (cw - PAD.l - 14) * (W.ny / W.nx) + PAD.t + PAD.b; },
         describe: () => self._desc, onPointer: (kind, wp, ev) => self.pointer(kind, wp, ev), onKey: ev => self.key(ev), draw: (c, st) => self.paint(c, st) });
       const tools = this.sk.tools('bench');
       const png = ux.button({ id: 'bench-png', icon: 'download', kind: 'quiet', size: 'small', ariaLabel: 'Save the picture as a PNG file', title: 'Save the picture as a PNG file', onClick: () => this.savePng() });
-      const all = items.concat(wbm ? [tools[0], tools[1], tools[2], png] : [h('span', { class: 'vr' }), tools[0], tools[1], tools[2], png]);
+      // its own toolbar has no frame to fold it, so it wraps: the run and the counts, the zoom tools as one group, then what the picture shows
+      const all = items.concat(wbm ? [tools[0], tools[1], tools[2], png] : [h('span', { class: 'bench-tb-group' }, tools[0], tools[1], tools[2], png), group, this.scaleSeg]);
       this.parts = [];
       for (const n of all) toolbar.appendChild(n);
       this.tbItems = all;
@@ -404,7 +407,7 @@
         this.renderDose(); this.lastDose = ts; this.dirty = false; moved = true;
         this.nOut.textContent = fmt.int(W.nPrim);
         const r = this.running ? BL.sim.rate() : 0;
-        this.rateOut.textContent = r > 0 ? fmt.count(r) + '/s' + (BL.sim.cur && BL.sim.cur.threaded ? ' on ' + (BL.sim.threads + 1) + ' threads' : '') : '–';
+        this.rateOut.textContent = r > 0 ? fmt.count(r) + '/s' + (this.wb && BL.sim.cur && BL.sim.cur.threaded ? ' on ' + (BL.sim.threads + 1) + ' threads' : '') : '–';
         this.refreshDesc();
         if (this.wb && this.running) this.wb.busy(true, { value: W.nPrim - this.runFrom, max: this.runAsk });
         this.statTick();
@@ -595,39 +598,58 @@
       }
       c.restore();
     }
-    // The colour key: a solid box in the top right corner of the visible picture, sized from the text it holds. A narrow picture gets
-    // one row (low end, the bar, high end with %); the note on what 100% is then goes, the Peak dose read-out has it.
-    drawBar(c, st, p0, p1) {
-      this._keyBox = null;
-      if (!this.show.dose || !(this.doseMax > 0) || !(this.W.nPrim > 0)) return;
-      const ux = BL.ui, px = ux.px, lin = this.show.lin, mono = { size: 12, mono: true, halo: false, color: BL.css('--screen-dim') }, tw = t => st.textWidth(t, mono);
-      const fs = px(12), pad = px(8), cmap = ux.colormap('dose'), narrow = p1[0] - p0[0] < px(420);
-      const right = Math.min(p1[0], st.w) - 6, top = Math.max(p0[1], 0) + 6;
-      const ticks = lin ? [0, 0.25, 0.5, 0.75, 1] : [0.001, 0.01, 0.1, 1], labs = ticks.map(v => fmt.sig(v * 100, 3));
-      let bw, bh, bar, draw;
-      if (narrow) {
-        const lo = lin ? '0' : labs[0], hi = '100%', gap = px(6), room = Math.min(p1[0], st.w) - Math.max(p0[0], 0) - 12 - (2 * pad + tw(lo) + tw(hi) + 2 * gap), w = Math.max(px(30), Math.min(px(90), room));   // px(90) when it fits in the picture
-        bw = pad + tw(lo) + gap + w + gap + tw(hi) + pad; bh = 2 * pad + fs;
-        bar = { x: right - bw + pad + tw(lo) + gap, y: top + (bh - 9) / 2, w: w };
-        draw = (bx, by) => { st.text(lo, bx + pad, by + bh / 2, Object.assign({ baseline: 'middle' }, mono)); st.text(hi, bx + bw - pad, by + bh / 2, Object.assign({ baseline: 'middle', align: 'right' }, mono)); };
-      } else {
-        const title = 'Dose, % of maximum' + (lin ? ', linear' : ', log'), note = '100% = ' + fmt.sig(this.peakDose(), 3) + ' pGy per particle';
-        const edge = tw(labs[0]) / 2 + tw(labs[labs.length - 1]) / 2, w = Math.min(px(190), Math.max(px(120), p1[0] - p0[0] - 24 - 2 * pad - edge));
-        const cw = Math.max(tw(title), tw(note), w + edge);
-        bw = cw + 2 * pad; bh = 2 * pad + 3 * fs + 9 + 12;
-        bar = { x: right - bw + pad + tw(labs[0]) / 2, y: top + pad + fs + 6, w: w };
-        draw = (bx, by) => {
-          st.text(title, bx + pad, by + pad, Object.assign({ baseline: 'top' }, mono));
-          const ty = bar.y + 9 + 3;
-          ticks.forEach((v, i) => { const f = lin ? v : 1 + Math.log10(v) / LOGSPAN; if (f < 0 || f > 1) return; st.text(labs[i], bar.x + f * w, ty, Object.assign({ align: 'center', baseline: 'top' }, mono)); });
-          st.text(note, bx + pad, ty + fs + 3, Object.assign({ baseline: 'top' }, mono));
-        };
+    // The colour key stands clear of the picture: beside it where there is room (its title, the bar with its ticks and what 100% is), else in
+    // one row above it with as much of that as fits. Zoomed in, the picture fills the margins as well, and the key takes a solid box in its
+    // top right corner. It is planned before the picture's labels, which keep clear of it, and drawn after them. left and base: where the row
+    // may start and the line it stands on. Returns { x, y, w, h, place, draw() }, or null when no dose is shown.
+    keyPlan(c, st, p0, p1, left, base) {
+      if (!this.show.dose || !(this.doseMax > 0) || !(this.W.nPrim > 0)) return null;
+      const px = BL.ui.px, lin = this.show.lin, mono = { size: 12, mono: true, halo: false, color: BL.css('--screen-dim') }, fs = px(12), BAR = 9;
+      const tw = t => st.textWidth(t, mono), say = (t, x, y, o) => st.text(t, x, y, Object.assign({}, mono, o));
+      const ticks = (lin ? [0, 0.25, 0.5, 0.75, 1] : [0.001, 0.01, 0.1, 1]).map(v => ({ f: lin ? v : 1 + Math.log10(v) / LOGSPAN, t: fmt.sig(v * 100, 3) })).filter(k => k.f > -1e-9 && k.f < 1 + 1e-9);
+      const title = 'Dose, % of maximum' + (lin ? ', linear' : ', log'), note = '100% = ' + fmt.sig(this.peakDose(), 3) + ' pGy per particle';
+      // the bar runs from the first tick to the last, so its ends are the numbers beside them (the map itself starts a little below 0.1%)
+      const f0 = ticks[0].f, pos = k => (k.f - f0) / (1 - f0);
+      const bar = (x, y, w) => {
+        c.save(); c.beginPath(); c.rect(x, y, w, BAR); c.clip();
+        st.colorBar(BL.ui.colormap('dose'), { x: x - w * f0 / (1 - f0), y: y, w: w / (1 - f0), h: BAR, vertical: false, min: 0, max: 1, ticks: [] });
+        c.strokeStyle = BL.css('--screen'); c.lineWidth = 1; c.beginPath();
+        for (const k of ticks.slice(1, -1)) { const X = Math.round(x + pos(k) * w) + 0.5; c.moveTo(X, y); c.lineTo(X, y + BAR); }
+        c.stroke(); c.restore();
+      };
+      // the two forms: { w, h, draw(x, y) }
+      const e0 = tw(ticks[0].t) / 2, e1 = tw(ticks[ticks.length - 1].t) / 2, fw = Math.max(tw(title), tw(note), px(150) + e0 + e1);
+      const full = { w: fw, h: 3 * fs + BAR + 12, draw: (x, y) => {
+        const bw = fw - e0 - e1, by = y + fs + 6;
+        say(title, x, y, { baseline: 'top' }); bar(x + e0, by, bw);
+        for (const k of ticks) say(k.t, x + e0 + pos(k) * bw, by + BAR + 3, { align: 'center', baseline: 'top' });
+        say(note, x, by + BAR + 6 + fs, { baseline: 'top' });
+      } };
+      const row = room => {
+        const gap = px(6), lo = ticks[0].t;
+        for (const v of [[title, note, 110], [title, '100%', 90], ['Dose', '100%', 30]]) {
+          const rest = tw(v[0]) + 2 * gap + tw(lo) + 2 * gap + tw(v[1]), bw = Math.min(px(190), room - rest);
+          if (bw < px(v[2])) continue;
+          return { w: rest + bw, h: fs, draw: (x, y) => {
+            const m = y + fs / 2, x1 = x + tw(v[0]) + 2 * gap, x2 = x1 + tw(lo) + gap;
+            say(v[0], x, m, { baseline: 'middle' }); say(lo, x1, m, { baseline: 'middle' }); bar(x2, m - BAR / 2, bw); say(v[1], x2 + bw + gap, m, { baseline: 'middle' });
+          } };
+        }
+        return null;
+      };
+      const right = Math.min(p1[0], st.w);
+      if (st.zoomed()) {
+        const pad = px(8), room = right - Math.max(p0[0], 0) - 12 - 2 * pad, k = room >= px(420) ? full : row(room);
+        if (!k) return null;
+        const w = k.w + 2 * pad, hh = k.h + 2 * pad, x = right - 6 - w, y = Math.max(p0[1], 0) + 6;
+        return { x: x, y: y, w: w, h: hh, place: 'over', draw: () => {
+          c.save(); c.fillStyle = BL.css('--screen-2'); c.fillRect(x, y, w, hh); c.strokeStyle = BL.css('--screen-line'); c.lineWidth = 1; c.strokeRect(x + 0.5, y + 0.5, w - 1, hh - 1); c.restore();
+          k.draw(x + pad, y + pad);
+        } };
       }
-      const bx = right - bw;
-      c.save(); c.fillStyle = BL.css('--screen-2'); c.fillRect(bx, top, bw, bh); c.strokeStyle = BL.css('--screen-line'); c.lineWidth = 1; c.strokeRect(bx + 0.5, top + 0.5, bw - 1, bh - 1); c.restore();
-      st.colorBar(cmap, { x: bar.x, y: bar.y, w: bar.w, h: 9, vertical: false, min: 0, max: 1, ticks: [] });
-      draw(bx, top);
-      this._keyBox = { x: bx, y: top, w: bw, h: bh };
+      if (st.w - p1[0] >= full.w + 18) return { x: p1[0] + 12, y: Math.max(p0[1], 0), w: full.w, h: full.h, place: 'beside', draw: () => full.draw(p1[0] + 12, Math.max(p0[1], 0)) };
+      const k = row(right - Math.max(p0[0], left));
+      return k ? { x: right - k.w, y: base - fs, w: k.w, h: k.h, place: 'above', draw: () => k.draw(right - k.w, base - fs) } : null;
     }
     paint(c, st) {
       const W = this.W;
@@ -697,7 +719,8 @@
       c.restore();
       c.strokeStyle = T('--screen-line') || '#243046'; c.lineWidth = 1; c.strokeRect(p0[0] + 0.5, p0[1] + 0.5, rw - 1, rh - 1);
       // Place labels away from one another and keep their leaders attached to a scored cell.
-      const occupied = [], kb = this._keyBox;                     // the colour key of the last picture: labels keep clear of it
+      const nameW = st.textWidth('y (cm)'), nameX = Math.max(4, p0[0] - 8 - nameW), nameY = Math.max(10 + BL.ui.px(6), p0[1] - 2 - BL.ui.px(6));      // the y name, above its axis
+      const kb = this.keyPlan(c, st, p0, p1, nameX + nameW + 8, nameY), occupied = kb ? [{ x: kb.x, y: kb.y, w: kb.w, h: kb.h }] : [];      // the colour key's place is taken
       const clear = (x, y, w, hh) => !(kb && x < kb.x + kb.w + 3 && x + w + 3 > kb.x && y < kb.y + kb.h + 3 && y + hh + 3 > kb.y);
       const small = st.w < 500;
       const ux = BL.ui, bh = ux.px(12) + 6, gap = 3;
@@ -711,10 +734,10 @@
         const left = Math.max(2, Math.min(st.w - width - 2, ax + ux.px(9)));
         let top = Math.max(3, ay - bh - 4);
         for (const box of occupied.slice().sort((a,b)=>a.y-b.y)) {
-          if (left < box.x + box.w + gap && left + width + gap > box.x && top < box.y + bh + gap && top + bh + gap > box.y) top = box.y + bh + gap;
+          if (left < box.x + box.w + gap && left + width + gap > box.x && top < box.y + box.h + gap && top + bh + gap > box.y) top = box.y + box.h + gap;
         }
-        if (top + bh > st.h || !clear(left, top, width, bh)) continue;
-        occupied.push({x:left,y:top,w:width});
+        if (top + bh > st.h) continue;
+        occupied.push({x:left,y:top,w:width,h:bh});
         c.strokeStyle = R.color; c.lineWidth = 1; c.beginPath();
         c.moveTo(ax,ay); c.lineTo(left,top+bh/2); c.stroke();
         c.fillStyle = T('--screen'); c.fillRect(left,top,width,bh);
@@ -745,9 +768,9 @@
       const padTop = BL.ui.px(12) + 12;
       st.axis({ edge: 'bottom', from: Math.max(0, wa[0]), to: Math.min(X1, wb[0]), at: Y1, label: 'x', unit: 'cm', world: v => st.toScreen(v, Y1) });
       st.axis({ edge: 'left', from: Math.max(0, wa[1], st.toWorld(0, padTop - 0.5)[1]), to: Math.min(Y1, wb[1]), at: 0 });
-      st.text('y (cm)', Math.max(4, p0[0] - 8 - st.textWidth('y (cm)')), 10 + BL.ui.px(6), { align: 'left', baseline: 'bottom', halo: false, color: T('--screen-dim') });
-      st.scaleBar({ x: p0[0] + 14, y: p1[1] - 14, maxPx: 90 });
-      this.drawBar(c, st, p0, p1);
+      if (p0[0] > 8) st.text('y (cm)', nameX, nameY, { align: 'left', baseline: 'bottom', halo: false, color: T('--screen-dim') });      // zoomed in, the axis is out of view and so is its name
+      st.scaleBar({ x: Math.max(p0[0], 0) + 14, y: Math.min(p1[1], st.h) - 14, maxPx: 90 });      // in view when zoomed in, too: the axes are not
+      if (kb) kb.draw();
       // what the pointer would do
       const d = this.drag;
       if (d && d.shape !== 'brush' && d.end) {

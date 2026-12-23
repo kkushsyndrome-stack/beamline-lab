@@ -29,16 +29,18 @@ const SPY = `(() => { const st = BL.bench.sk; if (!st.__real) { st.__real = st.t
     t = t || {}; const w = st.__real.call(this, str, x, y, t), size = BL.ui.px(Math.max(12, t.size || 12)), al = t.align || 'left', bl = t.baseline || 'alphabetic';
     const x0 = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x, y0 = bl === 'middle' ? y - size / 2 : bl === 'top' ? y : bl === 'bottom' ? y - size : y - size * 0.8;
     window.__texts.push({ s: String(str), x: x0, y: y0, w: w, h: size * (bl === 'alphabetic' ? 1.0 : 1.0) }); return w; };
-  if (!BL.bench.__db) { BL.bench.__db = BL.bench.drawBar; BL.bench.drawBar = function () { window.__k0 = window.__texts.length; const r = BL.bench.__db.apply(this, arguments); window.__k1 = window.__texts.length; return r; }; }
+  if (!BL.bench.__kp) { BL.bench.__kp = BL.bench.keyPlan; BL.bench.keyPlan = function () { const k = BL.bench.__kp.apply(this, arguments); window.__key = k;
+    if (k) { const d = k.draw; k.draw = function () { window.__k0 = window.__texts.length; d(); window.__k1 = window.__texts.length; }; } return k; }; }
   if (!st.__dn) { st.__dn = st.drawNow; st.drawNow = function () { window.__texts.length = 0; window.__k0 = window.__k1 = 0; return st.__dn.apply(this, arguments); }; }   // the list is that of one draw
   window.__k0 = window.__k1 = 0; BL.bench.sk.drawNow(); return window.__texts.length; })()`;
 const OVERLAP = `(() => { const T = window.__texts, bad = [], W = BL.bench.sk.w, H = BL.bench.sk.h;
   for (let i = 0; i < T.length; i++) { const a = T[i];
     if (a.x < -0.5 || a.y < -0.5 || a.x + a.w > W + 0.5 || a.y + a.h > H + 0.5) bad.push('cut:' + a.s);
     for (let j = i + 1; j < T.length; j++) { const b = T[j]; if (a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 2 && b.y < a.y + a.h - 2) bad.push(a.s + '@' + Math.round(a.x) + ',' + Math.round(a.y) + ' x ' + b.s + '@' + Math.round(b.x) + ',' + Math.round(b.y)); } }
-  const kb = BL.bench._keyBox, key = [];
-  if (kb) for (const a of T.slice(window.__k0, window.__k1)) { const hit = true; if (hit && (a.x < kb.x - 0.5 || a.y < kb.y - 0.5 || a.x + a.w > kb.x + kb.w + 0.5 || a.y + a.h > kb.y + kb.h + 0.5)) key.push(a.s); }
-  return { n: T.length, keyN: window.__k1 - window.__k0, bad: bad, key: key, box: !!kb, strings: T.map(t => t.s).slice(0, 40) }; })()`;
+  const kb = window.__key, key = [];
+  if (kb) for (const a of T.slice(window.__k0, window.__k1)) if (a.x < kb.x - 0.5 || a.y < kb.y - 0.5 || a.x + a.w > kb.x + kb.w + 0.5 || a.y + a.h > kb.y + kb.h + 0.5) key.push(a.s);
+  const st = BL.bench.sk, w = BL.bench.W, a0 = st.toScreen(0, 0), a1 = st.toScreen(w.nx * w.h, w.ny * w.h), over = !!kb && kb.x < a1[0] - 0.5 && kb.x + kb.w > a0[0] + 0.5 && kb.y < a1[1] - 0.5 && kb.y + kb.h > a0[1] + 0.5;
+  return { n: T.length, keyN: window.__k1 - window.__k0, bad: bad, key: key, box: !!kb, over: over, place: kb && kb.place, zoomed: st.zoomed(), strings: T.map(t => t.s).slice(0, 40) }; })()`;
 
 
 // part 3: for each text size, the lettering of the picture drawn once with the stage's text calls recorded
@@ -54,9 +56,19 @@ async function lettering(S, route, tag) {
     ok(count > 8 && r.box && r.keyN >= 2, tag + ' ' + route + ' at ' + label + ': the picture draws its texts and a colour key', count + ' texts, key ' + r.box);
     ok(r.bad.length === 0, tag + ' ' + route + ' at ' + label + ': no two texts of the picture overlap and none is cut', r.bad.slice(0, 4).join('; '));
     ok(r.key.length === 0, tag + ' ' + route + ' at ' + label + ': every text of the colour key is inside its box', r.key.join(', '));
-    const w = await J(S, `({ w: BL.bench.sk.w, narrow: BL.bench.sk.w < BL.ui.px(420), note: BL.bench.sk.__real && window.__texts.some(t => /^100% = /.test(t.s)) })`);
-    ok(w.narrow ? !w.note : true, tag + ' ' + route + ' at ' + label + ': the narrow key leaves the note out', JSON.stringify(w));
-    await S.eval(`(() => { BL.bench.sk.text = BL.bench.sk.__real; return true; })()`);
+    ok(!r.zoomed && !r.over && /^(beside|above)$/.test(r.place) && r.strings.some(t => /^Dose/.test(t)), tag + ' ' + route + ' at ' + label + ': the colour key covers none of the picture and says what it shows', JSON.stringify({ place: r.place, over: r.over }));
+    // a region under the colour key keeps its name: it stands below the key, whole and clear of it
+    const lab = await J(S, `(() => { const b = BL.bench, k = window.__key, st = b.sk, was = b.outlines; if (!k) return { none: true };
+      const cell = st.len(b.W.h), o = st.toScreen(0, 0), at = { x0: Math.floor((k.x + k.w * 0.4 - o[0]) / cell), y0: Math.floor((k.y + k.h * 0.6 - o[1]) / cell) };
+      b.outlines = was.concat([{ id: 7, name: 'Under the key', color: '#ffffff', at: at, path: new Path2D() }]); try { st.drawNow(); } finally { b.outlines = was; }
+      const t = window.__texts.find(x => x.s === 'Under the key' || x.s === 'R7'), q = window.__key; st.drawNow();
+      return { drawn: !!t, clear: !!t && (t.y >= q.y + q.h || t.x + t.w <= q.x || t.x >= q.x + q.w), t: t, key: { x: q.x, y: q.y, w: q.w, h: q.h } }; })()`);
+    ok(lab.drawn && lab.clear, tag + ' ' + route + ' at ' + label + ': the name of a region under the colour key is drawn clear of the key', JSON.stringify(lab));
+    // zoomed in: the key stands in a box on the picture, and the scale bar is still in view
+    await S.eval(`(() => { const s = BL.bench.sk; s.zoomAt(2.5, s.w * 0.5, s.h * 0.5); s.drawNow(); return true; })()`);
+    const z = await J(S, OVERLAP), sb = await J(S, `(() => { const s = BL.bench.sk, t = window.__texts.find(x => / (cm|mm)$/.test(x.s)); return t ? { s: t.s, x: t.x, y: t.y, ok: t.x >= 0 && t.x + t.w <= s.w && t.y >= 0 && t.y + t.h <= s.h } : null; })()`);
+    ok(z.zoomed && z.place === 'over' && z.key.length === 0 && !!sb && sb.ok, tag + ' ' + route + ' at ' + label + ', zoomed in: the key is whole in its box and the scale bar is in view', JSON.stringify({ place: z.place, key: z.key, bar: sb }));
+    await S.eval(`(() => { BL.bench.sk.text = BL.bench.sk.__real; BL.bench.sk.fit(); BL.bench.sk.drawNow(); return true; })()`);
   }
   await S.eval(`document.documentElement.removeAttribute('data-text')`);
 }
@@ -139,6 +151,17 @@ try {
   const gone = await J(S, `BL.ui.keys.list().filter(k => /^bench-(cursor|paint|replay-keys)$/.test(k.id)).length`);
   ok(gone === 0, 'the keys are gone after leaving the page', gone);
   for (const r of ['bench-pdd', 'bench-ere', 'challenge-' + lvl]) await lettering(S, r, '1440:');
+  // the bench with its own toolbar (no frame): the lamp and the counters stay, every tool is in view, and the run strip shows how far a run is
+  await S.open(page, 'small-lcpe'); await S.waitFor('!!(BL.bench && BL.bench.mounted && BL.bench.sk)', 30000); await sleep(1200);
+  const own = await J(S, `(() => { const tb = BL.bench.toolbar, R = tb.getBoundingClientRect(), vis = c => c.getClientRects().length > 0; return { own: BL.bench.tbOwn, lamp: !!tb.querySelector('#bench-lamp'), n: !!tb.querySelector('#bench-n'), over: tb.scrollWidth - tb.clientWidth, h: Math.round(R.height),
+    out: Array.from(tb.querySelectorAll('button')).filter(b => { const r = b.getBoundingClientRect(); return !vis(b) || r.right > R.right + 0.5 || r.left < R.left - 0.5 || r.bottom > R.bottom + 0.5; }).map(b => b.id || b.textContent), ids: Array.from(tb.querySelectorAll('button')).map(b => b.id).filter(Boolean) }; })()`);
+  ok(own.own && own.lamp && own.n && own.over <= 1 && own.out.length === 0 && ['bench-run', 'bench-clear', 'bench-show-dose', 'bench-zoom-in', 'bench-png'].every(i => own.ids.indexOf(i) >= 0), 'the bench with its own toolbar: lamp and counters kept, every tool in view', JSON.stringify(own));
+  const tall = `(() => { const r = BL.bench.toolbar.getBoundingClientRect(), z = ['bench-zoom-in', 'bench-zoom-out', 'bench-fit', 'bench-png'].map(i => Math.round(document.getElementById(i).getBoundingClientRect().top)); return { h: Math.round(r.height), zoom: new Set(z).size }; })()`;
+  const h0 = await J(S, tall); await S.eval(`BL.bench.run(3000000)`); await sleep(1200); const h1 = await J(S, tall); await S.eval(`BL.bench.stop()`);
+  ok(h0.h === h1.h && h0.zoom === 1 && h1.zoom === 1, 'its toolbar keeps its height when a run starts, with the zoom tools on one line', JSON.stringify([h0, h1]));
+  await S.eval(`BL.bench.run(3000)`); await S.waitFor('!BL.bench.running', 60000); await sleep(400);
+  const bar = await J(S, `(() => { const p = document.querySelector('.lab-run-strip progress'), cs = getComputedStyle(p); return { value: p.value, hidden: p.hidden, ap: cs.appearance || cs.webkitAppearance }; })()`);
+  ok(bar.value === 1 && !bar.hidden && bar.ap === 'none', 'the run strip draws its own progress line (the browser\'s shows no fill at this height)', JSON.stringify(bar));
   // ---- part 4: the replay's notice and overline, with motion paused
   await go(S, 'bench-orbits');
   await S.eval(`(() => { BL.bench.show.tracks = true; BL.bench.run(3000); return true; })()`); await S.waitFor('!BL.bench.running', 60000);
@@ -205,6 +228,11 @@ try {
   const tab2 = await J(P, `(() => { const t = document.getElementById('tab-run'); return t ? t.textContent.trim() : null; })()`);
   ok(tab2 && /Run/.test(tab2) && !/Stop/.test(tab2), 'at 375: and Run again after the stop', tab2);
   for (const r of ['bench-pdd', 'bench-ere']) await lettering(P, r, '375:');
+  await P.open(page, 'machines-room'); await P.waitFor('!!(BL.machlab && BL.machlab.roomState && BL.machlab.roomState())', 30000); await sleep(2000);
+  if (await P.eval('BL.machlab.roomState().gl')) {
+    const cap = await J(P, `(() => { const c = document.querySelector('.mach-inset .gl-inset-cap'), g = document.querySelector('.mach-inset-out polygon').getBoundingClientRect(), r = c.getBoundingClientRect(), f = c.parentNode.getBoundingClientRect(); return { h: r.height, line: parseFloat(getComputedStyle(c).fontSize) * 2, cut: c.scrollWidth > c.clientWidth + 1, inside: r.right <= f.right && r.left >= f.left, clear: r.bottom <= g.top + 1 }; })()`);
+    ok(cap.h <= cap.line && !cap.cut && cap.inside && cap.clear, 'at 375: the caption of the beam\'s-eye view is one whole line above the field', JSON.stringify(cap));
+  }
 } finally { await P.close(); }
 
 console.log('browser checks: ' + (n - fails) + ' of ' + n + ' passed');
