@@ -72,7 +72,6 @@
   }
   let openMenu = null;
   document.addEventListener('click', ev => { if (openMenu && openMenu.close && !(openMenu.contains && openMenu.contains(ev.target))) openMenu.close(); });
-  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && openMenu && openMenu.close) openMenu.close(); });
   // The sidebar footer: help (its first row in the drawer, below 640 px, where the top bar has no help button), which pathway
   // the sections follow, the switch that shows every section, and the way to Display and access (which holds Reduce motion,
   // #side-motion, since version 4). Built once, then updated in place, so the switch keeps the focus when it is used.

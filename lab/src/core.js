@@ -203,13 +203,16 @@
     if (!at_once) { try { if (BL.ui && BL.ui.layerOut && t.isConnected) { BL.ui.layerOut(t, done); return; } } catch (e) { /* removed at once below */ } }
     done();
   }
+  // a message that works on its page is over when that page is left, also while it waits
+  function toastStale() { for (let i = TOAST_QUEUE.length - 1; i >= 0; i--) { const q = TOAST_QUEUE[i]; if (q.seq !== null && q.seq !== BL.navSeq) TOAST_QUEUE.splice(i, 1); } }
   // a place is free: the queue's next toast (a problem before a note; a note that waited past its own time is dropped)
   function toastPump(box) {
     box = box || BL.$('toasts'); if (!box) return;
     for (const x of Array.from(box.children)) if (x.dataset && x.dataset.gone && x.classList.contains('toast')) x.remove();
+    toastStale();
     while (TOAST_QUEUE.length && toastLive(box).length < TOAST_MAX) {
       const now = Date.now();
-      for (let i = TOAST_QUEUE.length - 1; i >= 0; i--) { const q = TOAST_QUEUE[i]; if ((!q.stays && q.until < now) || (q.seq !== null && q.seq !== BL.navSeq)) TOAST_QUEUE.splice(i, 1); }
+      for (let i = TOAST_QUEUE.length - 1; i >= 0; i--) { const q = TOAST_QUEUE[i]; if (!q.stays && q.until < now) TOAST_QUEUE.splice(i, 1); }
       const i = TOAST_QUEUE.findIndex(q => q.stays), q = TOAST_QUEUE.splice(i >= 0 ? i : 0, 1)[0];
       if (q) toastShow(box, q.msg, q.opt, q.kind, true);
     }
@@ -241,6 +244,7 @@
   }
   BL.toast = function (msg, o) {
     const box = BL.$('toasts'); if (!box) return null;
+    toastStale();
     const isErr = msg instanceof Error;
     msg = String(msg === undefined || msg === null ? '' : isErr ? (msg.message || 'That could not be done.') : msg);
     const opt = o && typeof o === 'object' ? o : { ms: o };
@@ -272,7 +276,7 @@
     }
     return toastShow(box, msg, opt, kind, false);
   };
-  BL.toastQueued = () => TOAST_QUEUE.length;
+  BL.toastQueued = () => { toastStale(); return TOAST_QUEUE.length; };
   // where the focus was before it came into a toast (so Dismiss can give it back), and Escape for a problem
   (function toastKeys() {
     const wire = () => {
@@ -1130,8 +1134,9 @@
   // transform, filter or containment once the change is over. BL.swapStats = { last, max, count } is the time fn took (ms)
   // for the last change, the longest, and the number of changes.
   // While the new page fades in the browser shows a picture of it, which takes no presses: a press then ends the fade at once (the
-  // press that does so may not reach the control under it, the next one does). The sidebar and the bars take presses all the time
-  // (94-motion.css: ::view-transition).
+  // press that does so may not reach the control under it, the next one does). The sidebar and the bars take presses all the time, and
+  // the picture is cut to the room between the bars (94-motion.css: ::view-transition). It would lie over the first tour's card, so
+  // under the tour a page changes at once.
   const swap = { shown: false, busy: null, cancel: null, built: false };
   try { document.addEventListener('pointerdown', () => { if (swap.busy && swap.built) { try { swap.busy.skipTransition(); } catch (e) { /* it is over already */ } } }, true); } catch (e) { /* no page to press on */ }
   BL.swapStats = { last: 0, max: 0, count: 0 };
@@ -1155,7 +1160,7 @@
     let animate = false;
     try {
       const still = BL.ui ? (BL.ui.motionPaused ? BL.ui.motionPaused() : BL.ui.reduced ? BL.ui.reduced() : false) : false;
-      animate = !first && typeof document.startViewTransition === 'function' && document.visibilityState !== 'hidden' && !still;
+      animate = !first && typeof document.startViewTransition === 'function' && document.visibilityState !== 'hidden' && !still && !document.documentElement.classList.contains('tour-on');
     } catch (e) { animate = false; }
     if (!animate) { run(); return; }
     const root = document.documentElement;
@@ -1460,6 +1465,8 @@
   // a dash is read by its look, as a greyscale photo shows it: solid, dashed (long), dotted (short) or dash-dot; [6,4] and [7,4]
   // are the same dash
   const dashKey = d => (!d || !d.length ? 'solid' : d.length >= 4 ? 'dashdot' : d[0] >= 4 ? 'dashed' : 'dotted');
+  // what a series says of its line: a pattern, null or false for solid, or true for "dashed" (as a stored run says it)
+  const dashOf = s => (s.dash === true ? [6, 4] : Array.isArray(s.dash) ? s.dash : []);
   const isLine = s => !!(s && s.type !== 'bars' && s.pts && s.pts.length > 1);
   const NBSP = '\u00a0';
   const unitOf = A => (A && A.unit ? NBSP + A.unit : '');
@@ -1467,8 +1474,7 @@
   function lineForms(list, always) {
     const out = new Map(), lines = list.filter(isLine), used = new Map();
     const add = k => used.set(k, (used.get(k) || 0) + 1);
-    // dash: a pattern, null or false for solid, or true for "dashed" (as a stored run says it)
-    for (const s of lines) if (s.dash !== undefined) { const d = s.dash === true ? [6, 4] : s.dash || []; out.set(s, { dash: d, kit: false }); add(dashKey(d)); }
+    for (const s of lines) if (s.dash !== undefined) { const d = dashOf(s); out.set(s, { dash: d, kit: false }); add(dashKey(d)); }
     const free = lines.filter(s => s.dash === undefined).map((s, i) => [s, i]).sort((a, b) => (b[0].width || 2) - (a[0].width || 2) || a[1] - b[1]).map(a => a[0]);
     for (const s of free) {
       let pick = KIT_DASH.find(d => !used.has(dashKey(d)));
@@ -1523,7 +1529,7 @@
       // a series drawn as points only (a hair-thin line, or one point) shows its marker alone, so the legend promises no line
       const dotsOnly = (s.width !== undefined && s.width < 0.5) || !(s.pts && s.pts.length > 1);
       if (s.band && s.bandStyle !== 'bars') el('rect', { x: '1', y: '2', width: '24', height: '8', fill: 'currentColor', 'fill-opacity': '0.22' });
-      const d = form ? form.dash : s.dash || [];
+      const d = form ? form.dash : dashOf(s);
       if (!dotsOnly) el('line', { x1: '1', y1: '6', x2: '25', y2: '6', stroke: 'currentColor', 'stroke-width': '2', 'stroke-dasharray': d && d.length ? d.join(' ') : 'none' });
       const mk = (form && form.marker) || (s.markers ? (s.markers === true ? 'circle' : s.markers) : null) || (dotsOnly ? 'circle' : null);
       if (mk) el('path', { d: markerD(mk, 13, 6, dotsOnly ? 3.8 : 3.4), fill: 'currentColor' });
@@ -1909,7 +1915,7 @@
         if (s.band && s.bandStyle !== 'bars') { c.globalAlpha = 0.18; c.fillStyle = colour; c.fillRect(16, mid - 5, 30, 10); c.globalAlpha = 1; }
         c.strokeStyle = colour; c.fillStyle = colour; c.lineWidth = s.width || 2;
         const dotsOnly = s.type !== 'bars' && ((s.width !== undefined && s.width < 0.5) || !(s.pts && s.pts.length > 1));
-        if (!dotsOnly) { c.setLineDash(f ? f.dash : s.dash || []); c.beginPath(); c.moveTo(16, mid); c.lineTo(46, mid); c.stroke(); c.setLineDash([]); }
+        if (!dotsOnly) { c.setLineDash(f ? f.dash : dashOf(s)); c.beginPath(); c.moveTo(16, mid); c.lineTo(46, mid); c.stroke(); c.setLineDash([]); }
         if (s.band && s.bandStyle === 'bars') { c.lineWidth = 1.2; c.beginPath(); c.moveTo(31, mid - 6); c.lineTo(31, mid + 6); c.moveTo(27, mid - 6); c.lineTo(35, mid - 6); c.moveTo(27, mid + 6); c.lineTo(35, mid + 6); c.stroke(); }
         const mk = (f && f.marker) || (s.markers ? (s.markers === true ? 'circle' : s.markers) : null) || (dotsOnly ? 'circle' : null);
         if (mk) { markerPath(c, mk, 31, mid, 3.4); c.fill(); }
@@ -2133,7 +2139,7 @@
         }
         for (const s of list) {
           const colr = colOf(s), f = forms.get(s);
-          c.strokeStyle = colr; c.fillStyle = colr; c.lineWidth = s.width || 2; c.lineJoin = 'round'; c.lineCap = f && f.dash.length ? 'butt' : 'round'; c.setLineDash(f ? f.dash : s.dash || []);
+          c.strokeStyle = colr; c.fillStyle = colr; c.lineWidth = s.width || 2; c.lineJoin = 'round'; c.lineCap = f && f.dash.length ? 'butt' : 'round'; c.setLineDash(f ? f.dash : dashOf(s));
           if (s.type === 'bars') {
             const bw = Math.max(1, pw / Math.max(1, s.pts.length) - 2);
             for (const p of s.pts) { if (yLogS && !(p[1] > 0)) continue; const y = sY(p[1]); c.fillRect(Math.round(sx(p[0]) - bw / 2), y, Math.max(1, Math.round(bw)), top + height - y); }
@@ -2227,7 +2233,7 @@
           const f = forms.get(s), mk = f && f.marker ? f.marker : s.markers ? (s.markers === true ? 'circle' : s.markers) : null;
           const yText = fmt.sig(v, 4).replace(/^-/, '−') + e + (A.unit ? (A.unit === '%' ? '%' : ' ' + A.unit) : '');
           rows.push({ s: s, f: f, colr: colOf(s), name: (s.name || A.name || 'y') + ' ', val: yText });
-          out.push({ name: s.name || A.name || 'y', y: v, yText: yText, marker: mk, dash: f ? f.dash.slice() : (s.dash || []).slice(), color: s.color || null });
+          out.push({ name: s.name || A.name || 'y', y: v, yText: yText, marker: mk, dash: (f ? f.dash : dashOf(s)).slice(), color: s.color || null });
           if (!(yLogS && !(v > 0))) dot(sx(xv), sY(v), colOf(s), mk);
         };
         for (const s of vis) one(s, Y, sy, ly);

@@ -1,18 +1,23 @@
 // What must still hold when something changes under the trainee, in a real browser:
 //   drawing   a drawing (ui.stage.svg) changed while it was hidden shows the new state when it comes back
 //   panes     a pane given again in a new list lives on (drawn at its new size, its window still acts), one left out ends; a pane's new
-//             name is on the image, its tools and the stage's switch; show(i) moves the switch with the pane
+//             name is on the image, its tools and the stage's switch; show(i) moves the switch with the pane; a workbench built again in
+//             place with the same panes shows them all
 //   image     values written in place show after redraw(), also where the image is averaged; taking the window away takes its read-outs;
 //             the colour bar's unit stands inside the pane; drag: false leaves the page's scroll to a finger
 //   tools     a row short of room: a tool whose word changes keeps it in sight, or its picture changes with it (and its tooltip);
-//             "Words beside icons" gives every word back; a tool that holds the focus is not put away; a read-out folds nothing
+//             "Words beside icons" gives every word back; a tool that holds the focus is not put away; a read-out folds nothing; a
+//             switch turned on in More, the last one there, comes back into the row with the focus
 //   topics    a row of topics given again has its arrows again
-//   keys      a part hidden under ui.roving passes the Tab stop on; the step of a reading outline and "Predict again" keep the focus
-//   reset     Reset set-up puts back a control that the set-up does not name, also when the page came by its plain address
+//   keys      a part hidden under ui.roving passes the Tab stop on; the step of a reading outline and "Predict again" keep the focus; a
+//             number box that writes 20,000 reads 30,500
+//   reset     Reset set-up puts back a control that the set-up does not name, also when the page came by its plain address, and on a
+//             page that opens its set-ups in place
 //   messages  a message is said though the page changes at once; the same problem later is said again; one whose action works on the
-//             page goes with it; Escape on a slider dismisses a problem; Escape in the Pathway menu closes the menu and no more; the way
-//             out of a message is seen
-//   pages     a press on the sidebar while a page fades in is heard, and ends the fade
+//             page goes with it; Escape on a slider dismisses a problem; Escape in the Pathway menu closes the menu and no more, and
+//             Escape in Display leaves the menu under it; the way out of a message is seen
+//   pages     a press on the sidebar while a page fades in is heard, and ends the fade; the picture of the page stays between the bars;
+//             under the first tour a page changes at once
 //   node tools/t_v4_state.mjs [--page <file or URL>] [--only drawing,panes,...]   (about 2 min; skipped with a note without Edge or Chrome)
 // Expected output: one line per failed check, then "ok: all N checks" (exit 0) or "FAILED: k of N checks" (exit 1).
 import { existsSync } from 'node:fs';
@@ -78,6 +83,11 @@ if (want('panes')) {
     await s.eval('PA.setWindow(20, 10)'); await s.wait(300); const d = await J(s, LOOK('st-a'));
     ok(d && b && d.sum !== b.sum, 'panes: and a new window still changes it', { before: b, after: d });
     await s.eval('BL.ui.workbenchNow().wb.panes([PC])'); await s.wait(500); ok(await s.eval('PA.image.dead === true && PC.image.dead === false'), 'panes: one that is left out of the new list ends, the other lives');
+    // the page builds its workbench again in place and gives it the same two images
+    await s.eval('BL.ui.workbenchNow().wb.panes(null)'); await s.eval(MAKE); await s.eval('BL.ui.workbenchNow().wb.panes([PA, PC])'); await s.wait(700);
+    await s.eval("(() => { const old = BL.ui.workbenchNow().wb.root, W = BL.ui.workbench({ id: 'st-again', section: 'linac', title: 'Again' }); old.replaceWith(W.root); W.panes([PA, PC]); return true; })()"); await s.wait(900);
+    const e = await J(s, LOOK('st-a')), f = await J(s, LOOK('st-c')); await s.eval('BL.ui.stageBudget()'); await s.wait(400);
+    ok(e && f && (await J(s, LOOK('st-c'))), 'panes: a workbench built again in place with the same two images shows both', { e, f });
   });
   await at('375x812', async s => {
     await go(s, 'linac'); await s.eval(CLEAR); await s.eval(MAKE); await s.eval('window.H = BL.ui.workbenchNow().wb.panes([PA, PC])'); await s.wait(900);
@@ -156,6 +166,13 @@ if (want('tools')) await at('1440x900', async s => {
   await s.eval("BAR.querySelector('[aria-haspopup=menu]').focus()"); await width(900);
   const f = await J(s, "({ id: document.activeElement.id, inBar: BAR.contains(document.activeElement), more: !!BAR.querySelector('[aria-haspopup=menu]') })");
   ok(!f.more && f.inBar, 'More had the focus when it was no longer needed: a tool of the row has it now', f);
+  // the only tool in More is a switch: turned on there, it comes back into the row and has the focus (not Run)
+  await s.eval(`(() => { ${TOP} const h = BL.h, U = BL.ui, bar = window.BAR2 = h('div', { id: 'st-bar2', role: 'toolbar', 'aria-label': 'Second row', style: 'display:flex;gap:4px;width:600px' }); bar.appendChild(U.button({ id: 'st-run', label: 'Run', kind: 'primary', size: 'small' }));
+    window.GRID = U.button({ id: 'st-grid', label: 'Show the whole grid', kind: 'quiet', size: 'small', pressed: false, onClick: () => GRID.setPressed(true) }); bar.appendChild(GRID); put(bar); U.foldBar(bar, { id: 'st-bar2' }); return true; })()`); await s.wait(400);
+  await s.eval("(() => { const L = BAR2.getBoundingClientRect().left; BAR2.style.width = Math.ceil(GRID.getBoundingClientRect().right - L) - 30 + 'px'; return true; })()"); await s.wait(500);
+  const put = await s.eval("GRID.hasAttribute('data-folded') && !!BAR2.querySelector('[aria-haspopup=menu]')"); await s.eval("BAR2.querySelector('[aria-haspopup=menu]').focus()"); await press(s, 'Enter'); await s.wait(300);
+  await press(s, 'Enter'); await s.wait(700); const g = await J(s, "({ id: document.activeElement.id, on: GRID.getAttribute('aria-pressed'), more: !!BAR2.querySelector('[aria-haspopup=menu]') })");
+  ok(put && g.on === 'true' && !g.more && g.id === 'st-grid', 'a switch turned on in More, the last one there: it is back in the row and has the focus', { put, g });
 });
 
 // ------------------------------------------------------------------ the same topics again
@@ -179,6 +196,10 @@ if (want('keys')) await at('1440x900', async s => {
   await s.eval(`(() => { ${TOP} window.PR = BL.ui.predict({ id: 'st-pred', prompt: 'How deep?', unit: 'cm' }); put(PR.el); PR.lock(4); PR.reveal(5); return true; })()`); await s.wait(300);
   await s.eval("document.getElementById('st-pred-again').focus()"); await press(s, 'Enter'); await s.wait(200);
   ok(await s.eval("document.activeElement.tagName === 'INPUT' && PR.el.contains(document.activeElement)"), 'a prediction: "Predict again" puts the focus in the box', await s.eval("document.activeElement.tagName + ' ' + document.activeElement.id"));
+  await s.eval(`(() => { ${TOP} const f = v => String(v).replace(/(\\d)(?=(\\d{3})+$)/g, '$1,'); window.NB = BL.ui.number({ id: 'st-num', label: 'Photons', min: 0, max: 50000, step: 100, value: 20000, format: f }); put(NB); return true; })()`); await s.wait(200);
+  const was = await s.eval("document.getElementById('st-num').value"); await s.eval("(() => { const e = document.getElementById('st-num'); e.focus(); e.select(); return true; })()"); await s.send('Input.insertText', { text: '30,500' }); await press(s, 'Enter'); await s.eval("document.getElementById('st-num').blur()"); await s.wait(200);
+  const typed = await s.eval('NB.value'); await s.eval("document.getElementById('st-num').focus()"); await press(s, 'ArrowDown'); await s.wait(100);
+  ok(was === '20,000' && typed === 30500 && (await s.eval('NB.value')) === 30400, 'a number box that writes 20,000 reads 30,500 as it stands, and an arrow key steps from it', { was, typed, now: await s.eval('NB.value') });
 });
 
 // ------------------------------------------------------------------ Reset set-up
@@ -191,6 +212,15 @@ if (want('reset')) await at('1440x900', async s => {
   const b = await J(s, READ); await s.eval("document.querySelector('[id$=\"-setup-reset\"]').click()"); await s.wait(2200); const c = await J(s, READ);
   ok(a.v !== null && b.v !== a.v && b.mark, 'the X-ray lab by its plain address: moving a control marks the set-up as changed', { a, b });
   ok(c.v === a.v && !c.mark, 'and Reset set-up puts the control back', { a, b, c });
+  // a page that opens its set-ups in place, with no page change
+  await go(s, 'linac', 1800);
+  await s.eval(`(() => { const U = BL.ui, v = document.getElementById('view'); window.APPLIED = []; const apply = id => APPLIED.push(id); BL.clear(v);
+    window.WB = U.workbench({ id: 'st-place', section: 'linac', title: 'In place', presets: { view: 'linac', current: 'one', items: [{ id: 'one', title: 'First' }, { id: 'two', title: 'Second' }], onPick: id => WB.setup(id, apply) } });
+    WB.rail.appendChild(U.slider({ id: 'st-depth', label: 'Depth', min: 0, max: 30, step: 1, value: 10, unit: 'cm' })); v.appendChild(WB.root); WB.setup('one', apply); return true; })()`); await s.wait(900);
+  await s.eval("document.getElementById('st-depth-range').focus()"); for (let k = 0; k < 3; k++) await press(s, 'ArrowRight'); await s.wait(500);
+  const HERE = "({ v: document.getElementById('st-depth-range').value, applied: APPLIED.join(), mark: Array.from(document.querySelectorAll('.setup-changed')).some(x => x.getClientRects().length) })";
+  const d = await J(s, HERE); await s.eval("document.querySelector('#view [id$=\"-setup-reset\"]').click()"); await s.wait(900); const e = await J(s, HERE);
+  ok(d.v === '13' && d.mark && e.v === '10' && e.applied === 'one,one' && !e.mark, 'Reset set-up on a page that opens its set-ups in place: applied again, and the control is back', { d, e });
 });
 
 // ------------------------------------------------------------------ messages
@@ -221,6 +251,18 @@ if (want('messages')) await at('1440x900', async s => {
   await s.eval("document.getElementById('role-chip').click()"); await s.wait(200); await s.eval("(() => { const h = document.querySelector('#view h1'); h.tabIndex = -1; h.focus(); return true; })()"); await press(s, 'Escape'); await s.wait(300);
   q = await J(s, "({ menu: !document.getElementById('role-menu').hidden, problem: document.querySelectorAll('#toasts .toast[data-kind=problem]').length })"); ok(!q.menu && q.problem === 1, 'also with the focus outside the menu', q);
   await press(s, 'Escape'); await s.wait(600); ok((await s.eval("document.querySelectorAll('#toasts .toast[data-kind=problem]').length")) === 0, 'the next Escape dismisses the problem');
+  // Display opened over the Pathway menu: one Escape, one layer
+  await s.eval("document.getElementById('role-chip').click(); BL.ui.display(document.getElementById('top-display'))"); await s.wait(500);
+  const LAY = "({ display: !document.getElementById('display').hidden && document.getElementById('display').getAttribute('data-state') !== 'exit', menu: !document.getElementById('role-menu').hidden })";
+  const l0 = await J(s, LAY); await press(s, 'Escape'); await s.wait(500); const l1 = await J(s, LAY); await press(s, 'Escape'); await s.wait(300); const l2 = await J(s, LAY);
+  ok(l0.display && l0.menu && !l1.display && l1.menu && !l2.menu, 'Display over the Pathway menu: the first Escape closes Display, the next the menu', { l0, l1, l2 });
+  // two problems on screen, and one with an action that waits: its page is left, so it neither counts nor swallows the new page's own
+  const WAITING = "BL.toast('Could not save the plan', { kind: 'problem', action: { label: 'Try again', onClick: () => {} } })";
+  await s.eval("BL.toast('Could not read that file'); BL.toast('Could not save the layout'); " + WAITING); const w1 = await s.eval('BL.toastQueued()'); await go(s, 'home', 1500); const w2 = await s.eval('BL.toastQueued()');
+  await s.eval(WAITING); const w3 = await s.eval('BL.toastQueued()'); await s.eval("document.querySelector('#toasts .toast-x').click()"); await s.wait(600);
+  const w4 = await J(s, "Array.from(document.querySelectorAll('#toasts .toast .toast-msg')).map(e => e.textContent)");
+  ok(w1 === 1 && w2 === 0 && w3 === 1 && w4.some(x => /Could not save the plan/.test(x)), 'a problem that waits goes with its page, and the same problem of the next page is shown', { w1, w2, w3, w4 });
+  await s.eval("for (const b of Array.from(document.querySelectorAll('#toasts .toast-x'))) b.click()"); await s.wait(600);
   // the way out is seen: slowed down, a toast is half gone in the middle of its exit
   await s.eval("document.documentElement.style.setProperty('--t-exit', '1.2s'); BL.toast('Copied to the clipboard', 200)"); await s.wait(900);
   q = await J(s, "(() => { const t = document.querySelector('#toasts .toast'); return t ? { st: t.getAttribute('data-state'), op: +getComputedStyle(t).opacity, press: getComputedStyle(t).pointerEvents } : null; })()");
@@ -243,6 +285,13 @@ if (want('pages')) await at('1440x900', async s => {
   // (the fade takes 7 s here, so a second and a half is early)
   const t0 = Date.now(), over = await s.waitFor("!document.documentElement.classList.contains('vt-page')", 1500).then(() => true, () => false);
   ok(on && over, 'and a press on the page ends its fade', { on, over, ms: Date.now() - t0, at: await s.eval("(() => { const e = document.elementFromPoint(700, 500); return e ? e.tagName + '#' + e.id : ''; })()") });
+  // the browser lays the picture of the page over everything: it is cut to the room under the top bar
+  await s.eval("BL.go('home')"); await s.waitFor("BL.route().name === 'home' && !!document.querySelector('#view h1')", 15000); await s.wait(200);
+  const cut = await J(s, "({ on: document.documentElement.classList.contains('vt-page'), clip: getComputedStyle(document.documentElement, '::view-transition').clipPath, bar: Math.round(document.querySelector('.top').getBoundingClientRect().bottom) })");
+  ok(cut.on && Math.abs((/inset\(([\d.]+)px/.exec(cut.clip) || [])[1] - cut.bar) <= 1, 'the fading page is cut at the top bar', cut);
+  await s.eval("document.documentElement.style.removeProperty('--t-press'); document.documentElement.style.removeProperty('--t-mid')"); await s.waitFor("!document.documentElement.classList.contains('vt-page')", 12000);
+  await s.eval("document.documentElement.classList.add('tour-on'); BL.go('linac')"); const under = await s.eval("document.documentElement.classList.contains('vt-page')"); await s.wait(1500);
+  ok(!under && (await s.eval("BL.route().name === 'linac'")), 'under the first tour a page changes at once', under); await s.eval("document.documentElement.classList.remove('tour-on')");
 });
 console.log(bad ? 'FAILED: ' + bad + ' of ' + n + ' checks' : 'ok: all ' + n + ' checks');
 process.exit(bad ? 1 : 0);

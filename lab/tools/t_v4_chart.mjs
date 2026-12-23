@@ -70,6 +70,12 @@ else {
     ok(sh.lg[0] && sh.lg[1] && !sh.lg[2], 'the legend shows the same markers', JSON.stringify(sh.lg));
     ok(sh.all.every(Boolean) && sh.lg2.every(Boolean), 'data-marks="always" puts a marker on every series, in the plot and the legend', JSON.stringify(sh.all));
     ok(sh.dashes.join('|') === '||6,3', 'the markers leave the dashes as they were', sh.dashes.join('|'));
+    // ---- dash: true, as a stored run says it: a line, one point, points only, bars; drawn on screen, read by the cursor and saved
+    const dt = J(await s.eval(`(async () => { const host = document.createElement('div'); host.style.width = '720px'; document.getElementById('view').prepend(host); let err = '', r = null, form = null;
+      try { const ch = new BL.Chart(host, {}); ch.set({ label: 'Stored', x: { name: 'x', unit: 'cm' }, y: { name: 'y', unit: '%' }, series: [{ name: 'A', dash: false, pts: [[0, 1], [1, 2], [2, 3]] }, { name: 'B', dash: true, pts: [[0, 2], [1, 3], [2, 1]] }, { name: 'C', dash: true, pts: [[1, 2]] }, { name: 'D', dash: true, type: 'bars', pts: [[0, 1], [1, 2]] }] });
+        form = ch.formsNow().get(ch.spec.series[1]).dash.join(','); ch.draw(); ch.cursorTo(1); r = ch.lastCursor ? ch.lastCursor.rows.length : 0; ch.destroy(); } catch (e) { err = String(e); }
+      host.remove(); return JSON.stringify({ err: err, rows: r, form: form }); })()`));
+    ok(!dt.err && dt.rows >= 3 && dt.form === '6,4', 'a series with dash: true is dashed, and one point or bars with it do no harm', JSON.stringify(dt));
 
     // ---- onCursor and cursorTo: the table's values at that x
     const cu = J(await s.eval(`(async () => { const ch = document.querySelector('#tank-chart').blChart, got = []; const off = ch.onCursor(r => got.push(r));

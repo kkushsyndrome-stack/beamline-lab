@@ -293,12 +293,14 @@
       return true;
     }
     // what is typed counts as it is shown: a share kept as 0 to 1 and shown as 0 to 100 takes 45 for 0.45. Only for a power of
-    // ten, seen at both ends and in the middle
+    // ten, seen at both ends and in the middle. A format that groups its digits (20,000) is read without the marks between them
+    const grouped = /\d[,\s]\d{3}(?!\d)/.test(String(show(isFinite(hi) ? hi : 1234567)));
+    const read = s => num(grouped ? String(s).replace(/(\d)[,\s](?=\d{3}(?!\d))/g, '$1') : s);
     const times = () => {
-      const x = [lo, (lo + hi) / 2, hi], y = x.map(v => num(show(v))), p = Math.round(Math.log10((y[2] - y[0]) / (hi - lo))), k = Math.pow(10, p);
+      const x = [lo, (lo + hi) / 2, hi], y = x.map(v => read(show(v))), p = Math.round(Math.log10((y[2] - y[0]) / (hi - lo))), k = Math.pow(10, p);
       return p && isFinite(p) && x.every((v, i) => Math.abs(y[i] - k * v) <= 0.02 * Math.abs(y[2] - y[0])) ? k : 1;
     };
-    const typed = () => num(inp.value) / times();
+    const typed = () => read(inp.value) / times();
     inp.addEventListener('change', () => {
       const v = typed();
       if (isFinite(v)) { inp.rangeAt = null; const out = outOfRange(v); if (!out) inp.rangeOk(); commit(v); if (out) inp.rangeAt = get(); }
@@ -1526,13 +1528,15 @@
     def('setup', function (arg, apply) {
       const back = typeof BL.navKind === 'function' && BL.navKind() === 'back';
       const key = entryNo() + '|' + sec + '|' + (arg === undefined || arg === null ? '' : String(arg));
-      const F = WBK.force, forced = !!F && F.sec === sec && BL.navSeq === F.seq + 1;      // a Reset that no wb.setup took up is over with its page
+      // a Reset that no wb.setup took up is over with its page; a page that opens its set-ups in place (presets.onPick) answers at once
+      const F = WBK.force, here = !!F && F.here && BL.navSeq === F.seq, forced = !!F && F.sec === sec && (here || BL.navSeq === F.seq + 1);
       WBK.force = null;
       const again = !forced && entryNo() !== '' && WBK.applied.has(key);
       const go = forced || (!back && !again);
       I.setups.push({ arg: arg, applied: go });
       if (go) { WBK.applied.add(key); WBK.applying = true; try { if (typeof apply === 'function') apply(arg); } finally { WBK.applying = false; } WBK.changed.delete(entryNo() + '|' + sec); }
       I.lastApply = { arg: arg, apply: apply };
+      if (forced && here && WBK.restore && WBK.restore.sec === sec) { const r = WBK.restore; WBK.restore = null; if (I.restoreTo) I.restoreTo(snapKey(), r.rec.set); }
       paintChanged();
       return go;
     });
@@ -1698,7 +1702,8 @@
     if (K.chips) K.chips.onCurrent = () => paintChanged();
     if (K.chips) K.chips.onReset = () => {
       const r = WBK.snaps.get(snapKey());
-      WBK.force = { sec: sec, seq: BL.navSeq };      // wb.setup of the page that opens next applies the set-up, whatever it did before
+      // wb.setup of the page that opens next applies the set-up, whatever it did before; here: this page itself does (presets.onPick)
+      WBK.force = { sec: sec, seq: BL.navSeq, here: !!(o.presets && typeof o.presets.onPick === 'function') };
       WBK.changed.delete(ek()); if (r) r.last.clear();
       WBK.restore = resettable() ? { sec: sec, cur: current(), rec: r, seq: BL.navSeq, t: Date.now() } : null;
     };
@@ -2046,11 +2051,11 @@
       if (!toolbar.isConnected || typeof window.ResizeObserver !== 'function') return;
       foldW = toolbar.clientWidth;
       const at = toolbar.contains(document.activeElement) ? document.activeElement : null, atMore = !!at && at === kitMore;
-      let returned = null;      // the last tool that came back into the row
+      let returned = null, chosen = null;      // the last tool that came back into the row; the switch just turned on in More
       if (labelsOn()) for (const b of Array.from(toolbar.querySelectorAll('.is-wordless'))) setWord(b, false);
       const order = foldOrder();
       const tk = ticks();
-      for (const b of Array.from(toolbar.querySelectorAll('[data-folded]'))) if (order.indexOf(b) < 0 && tk.indexOf(b) < 0) setFold(b, false);     // no longer a plain tool
+      for (const b of Array.from(toolbar.querySelectorAll('[data-folded]'))) if (order.indexOf(b) < 0 && tk.indexOf(b) < 0) { setFold(b, false); if (b.getClientRects().length) chosen = b; }     // no longer a plain tool
       for (const b of order) if (!b.hasAttribute('data-folded') && b.getClientRects().length) b._kitW = widthOf(b);
       const gap = (() => { try { return parseFloat(getComputedStyle(toolbar).columnGap) || 0; } catch (e) { return 0; } })();
       const lab = toolbar.querySelector('.wb-toolbar-label');
@@ -2098,8 +2103,8 @@
         }
       }
       if (kitMore && !toolbar.querySelector('[data-folded]') && kitMore.parentNode) kitMore.remove();
-      // More goes when nothing is left in it: the focus it held goes to the tool that came back out of it last
-      if (atMore && !kitMore.isConnected) { const to = returned ? returned.input || returned : primary() || stopsOf()[0]; if (to) { try { to.focus({ preventScroll: true }); } catch (e) { /* the browser puts it on the page */ } } }
+      // More goes when nothing is left in it: the focus it held goes to the switch turned on in it, else to the tool that came back out of it last
+      if (atMore && !kitMore.isConnected) { const back = chosen || returned, to = back ? back.input || back : primary() || stopsOf()[0]; if (to) { try { to.focus({ preventScroll: true }); } catch (e) { /* the browser puts it on the page */ } } }
       const host = moreBtn() || kitMore;
       if (host) host.foldItems = () => Array.from(toolbar.querySelectorAll('[data-folded]')).map(b => b.classList.contains('ui-togglef') ? { id: b.input.id + '-folded', label: textOf(b.querySelector('.ui-toggle-text')), check: b.input.checked, onSelect: () => b.input.click() } : ({ id: b.id ? b.id + '-folded' : null, label: nameOfBtn(b).replace(/\s*\(.*\)\s*$/, ''), onSelect: () => b.click() }));
       edgesOf();
@@ -2265,8 +2270,9 @@
         if (moved) ui.stageBudget();
       });
     }
-    const ro = sizeWatch(body, () => frame(apply));
-    const onBudget = () => frame(apply);
+    // only while this list is the current one and its panes stand in this stage: they may be in the stage of a workbench built since
+    const mine = () => I.panes === S && body.isConnected && els.every(e => e.parentNode === body), onBudget = () => frame(() => { if (mine()) apply(); });
+    const ro = sizeWatch(body, onBudget);
     document.addEventListener('bl:stagebudget', onBudget);
     S.off = () => { offLeave(); for (const p of named) p.onTitle = null; if (ro) ro.disconnect(); if (measureT) { try { cancelAnimationFrame(measureT); } catch (e) { /* gone */ } measureT = 0; } document.removeEventListener('bl:stagebudget', onBudget); };
     const offLeave = ui.onLeave(() => S.off());
