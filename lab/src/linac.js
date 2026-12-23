@@ -102,30 +102,34 @@
 
   // ---------- figure 1: the whole machine ----------
   function part(id, kids) { const g = S('g', { class: 'part', 'data-part': id, tabindex: '0', role: 'button', 'aria-label': PARTS[id].name }, kids); return g; }
+  // a piece that lights up with its part and takes a click, but is no button of its own (too small, or in the way of others)
+  const quiet = (id, kids) => S('g', { class: 'part', 'data-part': id, 'aria-hidden': 'true' }, kids);
+  const HEAD = ['target', 'primary', 'filter', 'chamber', 'mirror', 'jaws', 'mlc', 'applicator'];
   let FS = 12.5;                          // label size, in the units of the figure being drawn
   function label(x, y, text, anchor) { return S('text', { x: x, y: y, style: 'font-size:' + FS + 'px', 'text-anchor': anchor || 'start', text: text }); }
   function lead(x1, y1, x2, y2) { return S('line', { x1: x1, y1: y1, x2: x2, y2: y2, style: THIN }); }
   function machine(st) {
-    FS = 13.5; GP = 'lx1-';
-    const svg = S('svg', { viewBox: '0 66 960 434', class: 'wide', role: 'img', 'aria-label': 'Cutaway of a generic medical linear accelerator: stand with modulator and RF source, gantry arm with gun, accelerating guide and bending magnet, treatment head, couch and isocentre' });
+    FS = 16; GP = 'lx1-';
+    const svg = S('svg', { viewBox: '34 64 880 436', class: 'wide', role: 'group', 'aria-label': 'Cutaway of a generic medical linear accelerator: stand with modulator and RF source, gantry arm with gun, accelerating guide and bending magnet, treatment head, couch and isocentre' });
     const el = st.mode === 'e';
     svg.appendChild(defs(el ? EL : PH));
     svg.appendChild(S('line', { x1: 20, y1: 486, x2: 940, y2: 486, style: 'stroke:var(--line-2);stroke-width:2' }));
     // casework
     svg.appendChild(S('rect', { x: 40, y: 96, width: 170, height: 390, rx: 6, style: BODY }));
     svg.appendChild(S('path', { d: 'M210 96 H760 a14 14 0 0 1 14 14 V300 a8 8 0 0 1 -8 8 H602 a8 8 0 0 1 -8 -8 V206 H210 Z', style: BODY }));
-    svg.appendChild(label(48, 88, 'STAND')); svg.appendChild(label(400, 88, 'GANTRY ARM')); svg.appendChild(label(782, 250, 'TREATMENT HEAD'));
+    svg.appendChild(label(48, 88, 'STAND')); svg.appendChild(label(400, 88, 'GANTRY ARM'));
     // modulator
     svg.appendChild(part('modulator', [S('rect', { class: 'hit', x: 60, y: 372, width: 130, height: 88, rx: 4, style: mt() }),
       S('path', { d: 'M74 440 h14 v-34 h18 v34 h14 v-34 h18 v34 h14 v-34 h18 v34 h8', style: 'fill:none;stroke:var(--ink);stroke-width:1.6' }), label(125, 392, 'Modulator', 'middle')]));
     // RF source
     svg.appendChild(part('rfsource', [S('rect', { class: 'hit', x: 86, y: 236, width: 78, height: 112, rx: 8, style: mt() }), S('circle', { cx: 125, cy: 262, r: 12, style: 'fill:none;stroke:var(--ink);stroke-width:1.4' }), S('circle', { cx: 125, cy: 322, r: 12, style: 'fill:none;stroke:var(--ink);stroke-width:1.4' }),
-      S('line', { x1: 125, y1: 274, x2: 125, y2: 310, style: 'stroke:var(--ink);stroke-width:1.4' }), label(112, 228, 'RF source', 'end')]));
+      S('line', { x1: 125, y1: 274, x2: 125, y2: 310, style: 'stroke:var(--ink);stroke-width:1.4' }), label(133, 365, 'RF source')]));
     svg.appendChild(S('line', { x1: 125, y1: 372, x2: 125, y2: 348, style: 'stroke:var(--ink-2);stroke-width:2' }));
     // transmission waveguide with circulator
-    const rfPath = 'M125 236 V150 H232 V124 H300';
-    svg.appendChild(part('rfguide', [S('path', { class: 'hit', d: rfPath, style: 'fill:none;stroke:var(--ink-2);stroke-width:9;stroke-linejoin:round' }), S('path', { d: rfPath, style: 'fill:none;stroke:var(--surface);stroke-width:5;stroke-linejoin:round' }),
-      S('circle', { class: 'hit', cx: 178, cy: 150, r: 15, style: mt() }), S('path', { d: 'M170 150 a8 8 0 1 1 8 8', style: 'fill:none;stroke:var(--ink);stroke-width:1.4' }), S('path', { d: 'M178 162 l-5 -5 M178 162 l5 -4', style: 'fill:none;stroke:var(--ink);stroke-width:1.4' }),
+    // (the run is drawn apart from its button, the circulator: a button around the whole run would lie over the gun)
+    const rfPath = 'M125 236 V150 H232 V124 H290';
+    svg.appendChild(quiet('rfguide', [S('path', { class: 'hit', d: rfPath, style: 'fill:none;stroke:var(--ink-2);stroke-width:9;stroke-linejoin:round' }), S('path', { d: rfPath, style: 'fill:none;stroke:var(--surface);stroke-width:5;stroke-linejoin:round' })]));
+    svg.appendChild(part('rfguide', [S('circle', { class: 'hit', cx: 178, cy: 150, r: 15, style: mt() }), S('path', { d: 'M170 150 a8 8 0 1 1 8 8', style: 'fill:none;stroke:var(--ink);stroke-width:1.4' }), S('path', { d: 'M178 162 l-5 -5 M178 162 l5 -4', style: 'fill:none;stroke:var(--ink);stroke-width:1.4' }),
       label(178, 190, 'Circulator', 'middle')]));
     const wave = S('path', { d: rfPath, style: 'fill:none;stroke:' + RF + ';stroke-width:2.4;stroke-dasharray:7 9;stroke-linejoin:round', class: 'rfwave' });
     svg.appendChild(wave);
@@ -137,22 +141,24 @@
     for (let i = 0; i < 11; i++) cells.push(S('rect', { x: 309 + i * 25, y: 122, width: 12, height: 9, rx: 2, style: cu() }));
     svg.appendChild(part('guide', [S('rect', { class: 'hit', x: 288, y: 118, width: 310, height: 54, rx: 6, style: 'fill:var(--surface);stroke:var(--ink-2);stroke-width:1.2' }), cells, label(443, 188, 'Accelerating waveguide', 'middle')]));
     // bending magnet
-    svg.appendChild(part('bend', [S('path', { class: 'hit', d: 'M612 108 h120 a26 26 0 0 1 26 26 v40 a26 26 0 0 1 -26 26 h-120 z', style: mt() }), label(790, 132, 'Bending'), label(790, 147, 'magnet')]));
+    svg.appendChild(part('bend', [S('path', { class: 'hit', d: 'M612 108 h120 a26 26 0 0 1 26 26 v40 a26 26 0 0 1 -26 26 h-120 z', style: mt() }), label(790, 130, 'Bending'), label(790, 148, 'magnet')]));
     svg.appendChild(lead(760, 140, 786, 136));
     // treatment head components (schematic; the close-up has the detail)
     const hx = 684;
     const head = [];
-    head.push(part(el ? 'filter' : 'target', [S('rect', { class: 'hit', x: el ? hx + 22 : hx - 11, y: 212, width: 22, height: 6, style: hv() })]));
-    head.push(part('primary', [S('path', { class: 'hit', d: `M${hx - 40} 222 h36 l-6 20 h-30 z M${hx + 40} 222 h-36 l6 20 h30 z`, style: hv() })]));
-    head.push(part('filter', [el ? S('rect', { class: 'hit', x: hx - 14, y: 246, width: 28, height: 3, style: mt() }) : (st.fff ? S('rect', { class: 'hit', x: hx - 14, y: 250, width: 28, height: 2, style: mt() }) : S('path', { class: 'hit', d: `M${hx - 16} 254 h32 l-16 -12 z`, style: mt() }))]));
-    head.push(part('chamber', [S('rect', { class: 'hit', x: hx - 22, y: 258, width: 44, height: 5, style: 'fill:var(--surface);stroke:var(--ink-2);stroke-width:1.2' })]));
-    head.push(part('jaws', [S('path', { class: 'hit', d: `M${hx - 46} 270 h34 v14 h-34 z M${hx + 46} 270 h-34 v14 h34 z`, style: hv() })]));
-    head.push(part('mlc', [S('path', { class: 'hit', d: `M${hx - 46} 288 h31 v10 h-31 z M${hx + 46} 288 h-31 v10 h31 z`, style: hv() })]));
-    if (el) head.push(part('applicator', [S('path', { class: 'hit', d: `M${hx - 30} 308 h8 v64 h10 v5 h-18 z M${hx + 30} 308 h-8 v64 h-10 v5 h18 z`, style: mt() })]));
+    head.push(quiet(el ? 'filter' : 'target', [S('rect', { class: 'hit', x: el ? hx + 22 : hx - 11, y: 212, width: 22, height: 6, style: hv() })]));
+    head.push(quiet('primary', [S('path', { class: 'hit', d: `M${hx - 40} 222 h36 l-6 20 h-30 z M${hx + 40} 222 h-36 l6 20 h30 z`, style: hv() })]));
+    head.push(quiet('filter', [el ? S('rect', { class: 'hit', x: hx - 14, y: 246, width: 28, height: 3, style: mt() }) : (st.fff ? S('rect', { class: 'hit', x: hx - 14, y: 250, width: 28, height: 2, style: mt() }) : S('path', { class: 'hit', d: `M${hx - 16} 254 h32 l-16 -12 z`, style: mt() }))]));
+    head.push(quiet('chamber', [S('rect', { class: 'hit', x: hx - 22, y: 258, width: 44, height: 5, style: 'fill:var(--surface);stroke:var(--ink-2);stroke-width:1.2' })]));
+    head.push(quiet('jaws', [S('path', { class: 'hit', d: `M${hx - 46} 270 h34 v14 h-34 z M${hx + 46} 270 h-34 v14 h34 z`, style: hv() })]));
+    head.push(quiet('mlc', [S('path', { class: 'hit', d: `M${hx - 46} 288 h31 v10 h-31 z M${hx + 46} 288 h-31 v10 h31 z`, style: hv() })]));
+    if (el) head.push(quiet('applicator', [S('path', { class: 'hit', d: `M${hx - 30} 308 h8 v64 h10 v5 h-18 z M${hx + 30} 308 h-8 v64 h-10 v5 h18 z`, style: mt() })]));
+    // the pieces of the head are too small here to press one by one: together they are one button, which leads to the larger drawing
+    svg.appendChild(S('g', { class: 'headall', tabindex: '0', role: 'button', 'aria-label': 'Treatment head: go to the larger drawing below' }, S('rect', { class: 'zone', x: 600, y: 212, width: 308, height: 94, rx: 8 }), label(782, 250, 'TREATMENT HEAD'), label(782, 270, 'larger below')));
     svg.appendChild(S('g', null, head));
     // beam to the patient
     const iy = 404;
-    svg.appendChild(S('path', { d: `M${hx} 215 L${hx - 26} ${iy + 30} H${hx + 26} Z`, style: 'fill:url(#' + GP + 'beam)' }));
+    svg.appendChild(S('path', { d: `M${hx} 215 L${hx - 26} ${iy + 30} H${hx + 26} Z`, style: 'pointer-events:none;fill:url(#' + GP + 'beam)' }));
     svg.appendChild(S('line', { x1: hx, y1: 200, x2: hx, y2: iy + 40, style: 'stroke:var(--ink-3);stroke-width:1;stroke-dasharray:3 4' }));
     // couch and patient
     svg.appendChild(S('rect', { x: 560, y: iy + 22, width: 330, height: 9, rx: 3, style: mt() }));
@@ -175,8 +181,9 @@
 
   // ---------- figure 2: the treatment head, distances from the target ----------
   function headFigure(st) {
-    FS = 15; GP = 'lx2-';
-    const svg = S('svg', { viewBox: '0 0 610 640', role: 'img', 'aria-label': 'The treatment head in order from the target: primary collimator, flattening filter or scattering foils, monitor chambers, mirror, jaws, multileaf collimator' });
+    const small = !!(BL.ui && BL.ui.tier && BL.ui.tier() === 'compact');      // a phone: larger words, in two lines
+    FS = small ? 20 : 15; GP = 'lx2-';
+    const svg = S('svg', { viewBox: small ? '-6 -4 546 648' : '0 0 610 640', role: 'group', 'aria-label': 'The treatment head in order from the target: primary collimator, flattening filter or scattering foils, monitor chambers, mirror, jaws, multileaf collimator' });
     const el = st.mode === 'e', cx = 262, y0 = 44, k = 8.6, Y = d => y0 + d * k, half = d => d * 0.105 * k;       // a 21 cm wide field at 100 cm
     const col = el ? EL : PH;
     svg.appendChild(defs(col));
@@ -190,33 +197,37 @@
     svg.appendChild(S('path', { d: `M${cx} ${y0} L${cx - half(58)} ${Y(58)} L${cx - 62} 610 H${cx + 62} L${cx + half(58)} ${Y(58)} Z`, style: 'fill:url(#' + GP + 'beam)' }));
     svg.appendChild(S('line', { x1: cx, y1: y0 - 26, x2: cx, y2: 626, style: 'stroke:var(--ink-3);stroke-width:1;stroke-dasharray:3 4' }));
     svg.appendChild(S('path', { d: `M${cx} ${y0 - 30} v22`, style: 'stroke:' + EL + ';stroke-width:3' })); svg.appendChild(S('path', { d: `M${cx - 5} ${y0 - 12} l5 8 l5 -8`, style: 'fill:' + EL }));
-    svg.appendChild(label(cx + 12, y0 - 18, 'electrons from the bending magnet'));
-    const row = (id, y, text, shapes) => { const g = part(id, shapes); g.appendChild(lead(cx + 132, y, cx + 150, y)); g.appendChild(label(cx + 154, y + 4, text)); if (st.headView === 'exploded') g.setAttribute('transform', 'translate(' + (PARTS[id].stage % 2 ? -28 : 0) + ',0)'); svg.appendChild(g); };
+    if (small) { svg.appendChild(label(cx + 12, 12, 'electrons from the')); svg.appendChild(label(cx + 12, 33, 'bending magnet')); } else svg.appendChild(label(cx + 12, y0 - 18, 'electrons from the bending magnet'));
+    // a thin piece takes the pointer over a band 42 units high, which is 24 px on a phone; "|" is where its name breaks in two there
+    const row = (id, y, text, shapes, band) => { const t = small ? text.split('|') : [text.replace('|', ' ')];
+      const g = part(id, [band ? S('rect', { class: 'zone', x: cx - 124, y: band[0], width: (small ? 536 : 606) - cx + 124, height: band[1] - band[0] }) : null, shapes]); g.appendChild(lead(cx + 132, y, cx + 150, y));
+      t.forEach((s, i) => g.appendChild(label(cx + 154, y + (t.length > 1 ? (i ? 13 : -5) : FS / 3 - 1), s)));
+      if (st.headView === 'exploded') g.setAttribute('transform', 'translate(' + (PARTS[id].stage % 2 ? -28 : 0) + ',0)'); svg.appendChild(g); };
     // target
-    row('target', Y(0) + 3, el ? 'Target (moved aside)' : 'Target', [S('rect', { class: 'hit', x: el ? cx + 60 : cx - 20, y: Y(0), width: 40, height: 7, style: hv() })]);
+    row('target', Y(0) + (small && el ? -8 : 3), el ? 'Target|(moved aside)' : 'Target', [S('rect', { class: 'hit', x: el ? cx + 60 : cx - 20, y: Y(0), width: 40, height: 7, style: hv() })], [15, 57]);
     // primary collimator
-    row('primary', Y(5), 'Primary collimator', [S('path', { class: 'hit', d: `M${cx - 120} ${Y(1.6)} H${cx - half(1.6) - 5} L${cx - half(8) - 9} ${Y(8)} H${cx - 120} Z M${cx + 120} ${Y(1.6)} H${cx + half(1.6) + 5} L${cx + half(8) + 9} ${Y(8)} H${cx + 120} Z`, style: hv() })]);
+    row('primary', Y(5), 'Primary|collimator', [S('path', { class: 'hit', d: `M${cx - 120} ${Y(1.6)} H${cx - half(1.6) - 5} L${cx - half(8) - 9} ${Y(8)} H${cx - 120} Z M${cx + 120} ${Y(1.6)} H${cx + half(1.6) + 5} L${cx + half(8) + 9} ${Y(8)} H${cx + 120} Z`, style: hv() })]);
     // filter or foils
-    if (el) row('filter', Y(10.5), 'Scattering foils', [S('rect', { class: 'hit', x: cx - 26, y: Y(9.6), width: 52, height: 3, style: mt() }), S('path', { class: 'hit', d: `M${cx - 30} ${Y(12)} h60 l-22 -5 h-16 z`, style: mt() })]);
-    else if (st.fff) row('filter', Y(11), 'No filter (thin plate)', [S('rect', { class: 'hit', x: cx - 34, y: Y(11), width: 68, height: 3, style: mt() })]);
-    else row('filter', Y(11), 'Flattening filter', [S('path', { class: 'hit', d: `M${cx - 36} ${Y(12.6)} h72 v-4 l-36 -${st.beam === 'mv6' ? 20 : st.beam === 'mv10' ? 27 : 34} l-36 ${st.beam === 'mv6' ? 20 : st.beam === 'mv10' ? 27 : 34} z`, style: mt() })]);
+    if (el) row('filter', Y(small ? 11 : 10.5), 'Scattering|foils', [S('rect', { class: 'hit', x: cx - 26, y: Y(9.6), width: 52, height: 3, style: mt() }), S('path', { class: 'hit', d: `M${cx - 30} ${Y(12)} h60 l-22 -5 h-16 z`, style: mt() })], [115, 157]);
+    else if (st.fff) row('filter', Y(11), 'No filter|(thin plate)', [S('rect', { class: 'hit', x: cx - 34, y: Y(11), width: 68, height: 3, style: mt() })], [115, 157]);
+    else row('filter', Y(11), 'Flattening|filter', [S('path', { class: 'hit', d: `M${cx - 36} ${Y(12.6)} h72 v-4 l-36 -${st.beam === 'mv6' ? 20 : st.beam === 'mv10' ? 27 : 34} l-36 ${st.beam === 'mv6' ? 20 : st.beam === 'mv10' ? 27 : 34} z`, style: mt() })], [115, 157]);
     // monitor chambers
-    row('chamber', Y(15.4), 'Monitor chambers', [S('rect', { class: 'hit', x: cx - 56, y: Y(14.6), width: 112, height: 5, style: 'fill:var(--surface);stroke:var(--ink-2);stroke-width:1.2' }), S('rect', { class: 'hit', x: cx - 56, y: Y(15.6), width: 112, height: 5, style: 'fill:var(--surface);stroke:var(--ink-2);stroke-width:1.2' })]);
+    row('chamber', Y(15.4) + (small ? 4 : 0), 'Monitor|chambers', [S('rect', { class: 'hit', x: cx - 56, y: Y(14.6), width: 112, height: 5, style: 'fill:var(--surface);stroke:var(--ink-2);stroke-width:1.2' }), S('rect', { class: 'hit', x: cx - 56, y: Y(15.6), width: 112, height: 5, style: 'fill:var(--surface);stroke:var(--ink-2);stroke-width:1.2' })], [158, 199]);
     // mirror
-    row('mirror', Y(20.5), 'Mirror and lamp', [S('line', { class: 'hit', x1: cx - 44, y1: Y(23), x2: cx + 44, y2: Y(18), style: 'stroke:var(--ink-2);stroke-width:2.5' }), S('circle', { class: 'hit', cx: cx - 96, cy: Y(20.5), r: 7, style: 'fill:var(--warn-bg);stroke:var(--ink-2);stroke-width:1.2' })]);
+    row('mirror', Y(20.5) + (small ? 3 : 0), 'Mirror|and lamp', [S('line', { class: 'hit', x1: cx - 44, y1: Y(23), x2: cx + 44, y2: Y(18), style: 'stroke:var(--ink-2);stroke-width:2.5' }), S('circle', { class: 'hit', cx: cx - 96, cy: Y(20.5), r: 7, style: 'fill:var(--warn-bg);stroke:var(--ink-2);stroke-width:1.2' })], [200, 242]);
     // jaws
-    row('jaws', Y(32), 'Jaws, two pairs', [S('path', { class: 'hit', d: `M${cx - 124} ${Y(28)} H${cx - half(28) - 3} L${cx - half(36) - 3} ${Y(36)} H${cx - 124} Z M${cx + 124} ${Y(28)} H${cx + half(28) + 3} L${cx + half(36) + 3} ${Y(36)} H${cx + 124} Z`, style: hv() }),
+    row('jaws', Y(32), 'Jaws,|two pairs', [S('path', { class: 'hit', d: `M${cx - 124} ${Y(28)} H${cx - half(28) - 3} L${cx - half(36) - 3} ${Y(36)} H${cx - 124} Z M${cx + 124} ${Y(28)} H${cx + half(28) + 3} L${cx + half(36) + 3} ${Y(36)} H${cx + 124} Z`, style: hv() }),
       S('rect', { class: 'hit', x: cx - 76, y: Y(37.4), width: 152, height: 7.6 * k, style: 'fill:var(--ink-3);stroke:var(--ink);stroke-width:1.2;opacity:.45' })]);
     svg.appendChild(label(cx, Y(41.9), 'second pair, end on', 'middle'));
     // MLC
     const leaves = [];
     for (let i = 0; i < 9; i++) { const w = 10, x = cx - half(47) - 12 - (i % 3) * 5; leaves.push(S('rect', { class: 'hit', x: x - 70, y: Y(47) + i * 6.6, width: 70, height: 5.4, style: hv() })); leaves.push(S('rect', { class: 'hit', x: 2 * cx - x, y: Y(47) + i * 6.6, width: 70, height: 5.4, style: hv() })); }
-    row('mlc', Y(50.5), 'Multileaf collimator', leaves);
-    if (el) row('applicator', Y(57.2), 'Electron applicator', [S('path', { class: 'hit', d: `M${cx - 96} ${Y(56)} h30 v16 h-30 z M${cx + 96} ${Y(56)} h-30 v16 h30 z`, style: mt() }), S('path', { class: 'hit', d: `M${cx - 84} 586 h26 v7 h-26 z M${cx + 84} 586 h-26 v7 h26 z`, style: mt() })]);
+    row('mlc', Y(50.5), 'Multileaf|collimator', leaves);
+    if (el) row('applicator', Y(57.2), 'Electron|applicator', [S('path', { class: 'hit', d: `M${cx - 96} ${Y(56)} h30 v16 h-30 z M${cx + 96} ${Y(56)} h-30 v16 h30 z`, style: mt() }), S('path', { class: 'hit', d: `M${cx - 84} 586 h26 v7 h-26 z M${cx + 84} 586 h-26 v7 h26 z`, style: mt() })]);
     // isocentre plane
     svg.appendChild(S('line', { x1: 70, y1: 610, x2: 410, y2: 610, style: 'stroke:var(--ink-2);stroke-width:1.5' }));
-    svg.appendChild(part('patient', [S('circle', { class: 'hit', cx: cx, cy: 610, r: 6, style: 'fill:var(--accent);stroke:var(--surface);stroke-width:2' })]));
-    svg.appendChild(label(cx + 154, 606, 'Isocentre plane'));
+    svg.appendChild(part('patient', [S('rect', { class: 'zone', x: cx - 40, y: 596, width: 80, height: 42 }), S('circle', { class: 'hit', cx: cx, cy: 610, r: 6, style: 'fill:var(--accent);stroke:var(--surface);stroke-width:2' })]));
+    if (small) { svg.appendChild(label(cx + 154, 598, 'Isocentre')); svg.appendChild(label(cx + 154, 619, 'plane')); } else svg.appendChild(label(cx + 154, 606, 'Isocentre plane'));
     return svg;
   }
 
@@ -298,10 +309,11 @@
     if (isFinite(a) && isFinite(b)) S2.done('linac-filter', { stars: S2.stars([true, a < b, b >= 1.5 * a]), value: b / a, unit: 'times less flat without the filter', note: 'flatness ' + (100 * a).toFixed(1) + '% with it, ' + (100 * b).toFixed(1) + '% without' });
   };
   // numbered markers that tie each part of the drawing to its stage in the flow bar
-  function badge(x, y, n) { return S('g', { class: 'badge', 'aria-hidden': 'true' }, S('circle', { cx: x, cy: y, r: 9, style: 'fill:var(--surface);stroke:var(--accent);stroke-width:1.5' }), S('text', { x: x, y: y + 4, 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--ink);font-weight:700', text: String(n) })); }
+  function badge(x, y, n) { return S('g', { class: 'badge', 'aria-hidden': 'true' }, S('circle', { cx: x, cy: y, r: 11, style: 'fill:var(--surface);stroke:var(--accent);stroke-width:1.5' }), S('text', { x: x, y: y + 5, 'text-anchor': 'middle', style: 'font-size:16px;fill:var(--ink);font-weight:700', text: String(n) })); }
   function addBadges(svg, st) {
-    const hx = 684, el = st.mode === 'e', at = { modulator: [190, 372], rfsource: [164, 236], rfguide: [300, 106], gun: [296, 128], guide: [598, 118], bend: [758, 108], target: [hx + 24, 212], primary: [hx + 46, 232], filter: [hx + 34, 254], chamber: [hx + 30, 262], jaws: [hx + 56, 277], mlc: [hx + 56, 293], patient: [hx + 10, 428] };
-    if (el) { at.target = [hx + 56, 212]; at.applicator = [hx + 40, 340]; }
+    const hx = 684, el = st.mode === 'e', at = { modulator: [60, 372], rfsource: [164, 236], rfguide: [178, 122], gun: [230, 172], guide: [598, 118], bend: [758, 108], target: [hx + 72, 216], primary: [hx + 72, 240], chamber: [hx + 72, 264], jaws: [hx + 72, 288], patient: [hx + 10, 428] };
+    if (el) at.applicator = [hx + 44, 340];
+    for (const [y, x2, y2] of [[216, 26, 215], [240, 42, 234], [264, 24, 261], [288, 48, 286]]) svg.appendChild(lead(hx + 61, y, hx + x2, y2));
     for (const k of Object.keys(at)) svg.appendChild(badge(at[k][0], at[k][1], PARTS[k].stage + 1));
   }
   let stop = null;
@@ -311,7 +323,7 @@
       const st = Object.assign({ mode: 'x', beam: 'mv6', ebeam: '9', fff: false, part: 'guide', field: 40, low: 'head' }, saved, pre ? pre.set : {});
       if (['head', 'pulses', 'bench'].indexOf(st.low) < 0) st.low = 'head';
       const visited = new Set(), seen = { seq: 0, modes: new Set([st.mode]) };
-      BL.addStyle('linac', '.linac-low{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0}.linac-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-4);padding:var(--sp-3)}@media (min-width:1180px){.linac-stage{grid-template-columns:minmax(0,2fr) minmax(300px,1fr)}}.linac-info{background:transparent;color:var(--ink);border:0;border-top:1px solid var(--line);border-radius:0;padding:var(--sp-3) 0 0;min-width:0;align-self:start}@media (min-width:1180px){.linac-info{border-top:0;border-left:1px solid var(--line);padding:var(--sp-1) 0 var(--sp-1) var(--sp-4)}}.linac-fig{background:transparent;border:0;padding:0}.linac-fig svg text{stroke:var(--bg)}.linac-info h3{margin:0 0 var(--sp-2);font-size:var(--t-xl)}.linac-info .linac-stg{font:600 var(--t-xs) var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-bottom:var(--sp-1)}.linac-flow{display:flex;flex-wrap:wrap;gap:var(--sp-2);padding:0 var(--sp-3) var(--sp-3)}.linac-flow button{min-height:34px}.linac-stage .linac-fig svg.wide{min-width:0}.linac-fig .badge{pointer-events:none}.linac-fig svg.has-sel .part:not(.sel){opacity:.55}.linac-fig .part:focus-visible .hit{stroke:var(--focus);stroke-width:3}.linac-fig .part.sel .hit{fill:var(--tint)}.linac-fig svg text{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}.linac-note{margin:0;color:var(--ink-2);font-size:var(--t-s)}');
+      BL.addStyle('linac', '.linac-low{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0}.linac-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-4);padding:var(--sp-3)}@media (min-width:1180px){.linac-stage{grid-template-columns:minmax(0,2fr) minmax(300px,1fr)}}.linac-info{background:transparent;color:var(--ink);border:0;border-top:1px solid var(--line);border-radius:0;padding:var(--sp-3) 0 0;min-width:0;align-self:start}@media (min-width:1180px){.linac-info{border-top:0;border-left:1px solid var(--line);padding:var(--sp-1) 0 var(--sp-1) var(--sp-4)}}.linac-fig{background:transparent;border:0;padding:0}.linac-fig svg text{stroke:var(--bg)}.linac-info h3{margin:0 0 var(--sp-2);font-size:var(--t-xl)}.linac-info .linac-stg{font:600 var(--t-xs) var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-bottom:var(--sp-1)}.linac-flow{display:flex;flex-wrap:wrap;gap:var(--sp-2);padding:0 var(--sp-3) var(--sp-3)}.linac-flow button{min-height:34px}.linac-fig .badge{pointer-events:none}.linac-fig svg.has-sel .part:not(.sel)>:not(text){opacity:.55}.linac-fig .zone{fill:transparent}.linac-fig .headall{cursor:pointer}.linac-fig .headall .zone{stroke:transparent;stroke-width:2}.linac-fig .headall:hover .zone{stroke:var(--line-ctl)}.linac-fig .headall:focus-visible{outline:none}.linac-fig .headall:focus-visible .zone{stroke:var(--focus);stroke-width:3}.linac-fig .part:focus-visible .hit{stroke:var(--focus);stroke-width:3}.linac-fig .part.sel .hit{fill:var(--tint)}.linac-fig svg text{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}.linac-note{margin:0;color:var(--ink-2);font-size:var(--t-s)}');
       const wb = ux.workbench({ id: 'linac', eyebrow: 'Physics lab', title: 'The linear accelerator', stage: 'surface', stageTitle: 'Linear accelerator',
         purpose: 'From mains power to a beam at the isocentre: a generic isocentric linac, part by part. Choose a part in the drawing or step through the ten stages, then run the treatment head on the bench.',
         presets: { view: 'linac', current: arg },
@@ -356,9 +368,28 @@
       function mark() {
         const stg = PARTS[st.part].stage;
         for (const f of [fig1, fig2]) { for (const g of f.querySelectorAll('.part')) g.classList.toggle('sel', g.dataset.part === st.part); const sv = f.querySelector('svg'); if (sv) sv.classList.add('has-sel'); }
+        inView();
         for (const b of flow.children) b.setAttribute('aria-pressed', String(+b.dataset.s === stg));
       }
-      function wire(fig) { for (const g of fig.querySelectorAll('.part')) { g.addEventListener('click', () => select(g.dataset.part)); g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(g.dataset.part); } }); } }
+      // a drawing wider than its box (a phone) is scrolled so that the chosen part shows
+      function inView() {
+        const box = fig1.querySelector('.linac-scroll'), g = box && (box.querySelector('.part.sel[tabindex]') || (HEAD.indexOf(st.part) >= 0 ? box.querySelector('.headall') : null));
+        if (!g || !(box.scrollWidth > box.clientWidth + 2)) return;
+        const a = g.getBoundingClientRect(), b = box.getBoundingClientRect();
+        if (a.left < b.left || a.right > b.right) box.scrollLeft += (a.left + a.right - b.left - b.right) / 2;
+      }
+      // from the treatment head of the overview to its larger drawing: the chosen piece, or the target
+      function toHead() {
+        if (st.low !== 'head') { st.low = 'head'; save(); showLow(); drawLab(); }
+        if (HEAD.indexOf(st.part) < 0) select('target');
+        const g = fig2.querySelector('.part[data-part="' + st.part + '"]') || fig2.querySelector('.part');
+        if (g && g.focus) { g.focus({ preventScroll: true }); if (g.scrollIntoView) g.scrollIntoView({ block: 'center', behavior: ux.reduced && ux.reduced() ? 'auto' : 'smooth' }); }
+      }
+      function drawHead() {
+        BL.clear(fig2); fig2.appendChild(headFigure(st)); fig2.appendChild(h('figcaption', { class: 'linac-note', text: 'The treatment head in beam order, with distances from the source that are typical of the order of the parts, not of any one design. The field is drawn 21 cm wide at 100 cm.' })); wire(fig2);
+      }
+      function wire(fig) { const all = fig.querySelector('.headall'); if (all) { all.addEventListener('click', toHead); all.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toHead(); } }); }
+        for (const g of fig.querySelectorAll('.part')) { g.addEventListener('click', () => select(g.dataset.part)); g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(g.dataset.part); } }); } }
       function drawInfo() {
         const p = PARTS[st.part];
         BL.clear(info);
@@ -418,9 +449,9 @@
         controls();
         STAGES.forEach((s, i) => flow.appendChild(h('button', { type: 'button', class: 'ui-chip', 'data-s': String(i), id: 'linac-stage-' + i, text: (i + 1) + ' ' + s, on: { click: () => { const id = Object.keys(PARTS).find(k => PARTS[k].stage === i && (k !== 'applicator' || st.mode === 'e')); select(id); } } })));
         const m = machine(st); addBadges(m, st);
-        fig1.appendChild(m); fig1.appendChild(h('figcaption', { class: 'linac-note', text: 'Energy flows left to right: the modulator pulses the RF source; microwaves travel to the guide, where electrons from the gun are accelerated; the magnet turns them onto the ' + (st.mode === 'x' ? 'target, and the X-rays are filtered, monitored and collimated on their way to the isocentre.' : 'scattering foils, which spread them into a field that the applicator shapes.') }));
+        fig1.appendChild(h('div', { class: 'linac-scroll' }, m)); fig1.appendChild(h('figcaption', { class: 'linac-note', text: 'Energy flows left to right: the modulator pulses the RF source; microwaves travel to the guide, where electrons from the gun are accelerated; the magnet turns them onto the ' + (st.mode === 'x' ? 'target, and the X-rays are filtered, monitored and collimated on their way to the isocentre.' : 'scattering foils, which spread them into a field that the applicator shapes.') }));
         anim = m._anim; wire(fig1);
-        BL.clear(fig2); fig2.appendChild(headFigure(st)); fig2.appendChild(h('figcaption', { class: 'linac-note', text: 'The treatment head in beam order, with distances from the source that are typical of the order of the parts, not of any one design. The field is drawn 21 cm wide at 100 cm.' })); wire(fig2);
+        drawHead();
         BL.clear(headSlot); headSlot.appendChild(ux.panel('The treatment head, part by part', [fig2], { id: 'linac-head-panel', help: 'Click a part to see it described beside the machine drawing.' }));
         if (anim) { const L = anim.path.getTotalLength(); anim.dots.forEach((d, i) => { const p = anim.path.getPointAtLength(i / anim.dots.length * L); d.setAttribute('cx', p.x); d.setAttribute('cy', p.y); }); }
         drawInfo(); drawOutput(); drawFacts(); mark(); showLow(); drawLab();
@@ -454,7 +485,8 @@
       raf = requestAnimationFrame(loop);
       if (ux.animates) ux.animates();
       const offMotion = ux.onMotion ? ux.onMotion(() => { if (anim && ux.motionPaused && ux.motionPaused()) anim.wave.setAttribute('stroke-dashoffset', '0'); }) : () => {};
-      stop = () => { outputChart.destroy(); cancelAnimationFrame(raf); offMotion(); if (benchOff) benchOff(); BL.bench.unmount(); };
+      const offTier = ux.onTier ? ux.onTier(() => { drawHead(); mark(); }) : () => {};      // the larger drawing has a form for phones
+      stop = () => { offTier(); outputChart.destroy(); cancelAnimationFrame(raf); offMotion(); if (benchOff) benchOff(); BL.bench.unmount(); };
     },
     leave() { if (stop) { stop(); stop = null; } },
   };
