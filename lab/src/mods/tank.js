@@ -798,7 +798,7 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] #tank-s
     halt();
     cfg = Object.assign({}, cfg, { hidden: S.cfg.hidden });
     let res;
-    try { res = scan(cfg); } catch (err) { BL.toast('That set-up cannot be scanned: ' + err.message); S.running = false; runBtn(); return; }
+    try { res = scan(cfg); } catch (err) { BL.toast('That set-up cannot be scanned: ' + err.message, { kind: 'problem' }); S.running = false; runBtn(); return; }
     res.mission = missionRun();
     S.done = false; S.stale = false; S.running = true; ui.selected = null; ui.met = null; if (ui.sampleBox) BL.clear(ui.sampleBox); ui.res = res; ui.sim = 0; ui.last = 0; ui.shown = -1;
     ui.predGiven = null; ui.predOK = false; if (ui.pred) { try { ui.predGiven = W3.num(ui.pred.value()); } catch (e) { ui.predGiven = null; } if (ui.predGiven === null) ui.predGiven = guessNow(); }
@@ -1436,7 +1436,7 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] #tank-s
       help: 'A depth-dose curve or a profile from your scanning system, as a table: a column of depth or position and a column of dose or reading. Say whether positions are in mm or cm. A profile is recognised by negative positions. The curve is compared with the beam model for the beam, field size and SSD set in the controls.' });
   }
   function addOwn(res) {
-    try { S.own = own.fromTable(res, S.ownOpts); } catch (e) { BL.toast(e.message); return; }
+    try { S.own = own.fromTable(res, S.ownOpts); } catch (e) { BL.toast(e); return; }
     if (BL.importer && BL.importer.remember) BL.importer.remember('tank', res, !!res.keep);
     S.ownRaw = res;
     renderOwn(); curveNow();
@@ -1481,7 +1481,7 @@ html:is([data-text="125"], [data-text="150"]) #view[data-tier="compact"] #tank-s
   }
   function refreshOwn() {
     if (!S.ownRaw && BL.importer && BL.importer.recall) S.ownRaw = BL.importer.recall('tank');
-    if (S.ownRaw) { try { S.own = own.fromTable(S.ownRaw, S.ownOpts); } catch (e) { BL.toast(e.message); } }
+    if (S.ownRaw) { try { S.own = own.fromTable(S.ownRaw, S.ownOpts); } catch (e) { BL.toast(e); } }
     renderOwn(); curveNow();
   }
 
