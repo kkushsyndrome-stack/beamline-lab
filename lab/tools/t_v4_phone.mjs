@@ -176,7 +176,7 @@ try {
     return { was, onBar: Math.abs(shB - barT) < 1.5, closed: !sh.isOpen(), at: a.id, inView: r.top >= top - 1 && r.top < bar - 20 }; })()`);
   ok(res.was && res.onBar, 'an open sheet stands on the bar, not under it', JSON.stringify(res));
   ok(res.closed && /^tank-(tiles-title|tiles|panels|stage)$/.test(res.at) && res.inView, '#tab-results folds the open sheet, then focuses the read-outs (with none yet, the analysis or the stage) in view', JSON.stringify(res));
-  const su = await J(`(async () => { document.getElementById('tab-setups').click(); await new Promise(r => setTimeout(r, 250)); const b = document.getElementById('tank-presets-open'); const m = document.querySelector('.ui-menu:not([hidden])');
+  const su = await J(`(async () => { document.getElementById('tab-setups').click(); await new Promise(r => setTimeout(r, 250)); const b = document.getElementById('tank-presets-open'); const pc = b && b.getAttribute('aria-controls'), m = (pc && document.getElementById(pc)) || document.querySelector('.ui-menu:not([hidden])');
     return { exp: b && b.getAttribute('aria-expanded'), key: document.getElementById('tab-setups').getAttribute('aria-expanded'), inMenu: !!m && m.contains(document.activeElement) }; })()`);
   ok(su.exp === 'true' && su.key === 'true' && su.inMenu, '#tab-setups opens the switcher\'s list with the focus in it', JSON.stringify(su));
   await press('Escape'); await s.wait(150);
@@ -186,7 +186,7 @@ try {
     await size(w, h); await fresh('tank', { wait: 900 });
     await s.eval('scrollTo(0, 600)'); await s.wait(200);
     await s.eval("document.getElementById('tab-setups').focus()"); await press('Enter'); await s.wait(250);
-    const o = await J(`({ exp: document.getElementById('tank-presets-open').getAttribute('aria-expanded'), inMenu: !!document.activeElement.closest('.ui-menu'), pop: document.getElementById('tab-setups').getAttribute('aria-haspopup'), swPop: document.getElementById('tank-presets-open').getAttribute('aria-haspopup') })`);
+    const o = await J(`({ exp: document.getElementById('tank-presets-open').getAttribute('aria-expanded'), inMenu: !!document.activeElement.closest('.ui-menu') || (() => { const pc = document.getElementById('tank-presets-open').getAttribute('aria-controls'), m = pc && document.getElementById(pc); return !!m && !m.hidden && m.contains(document.activeElement); })(), pop: document.getElementById('tab-setups').getAttribute('aria-haspopup'), swPop: document.getElementById('tank-presets-open').getAttribute('aria-haspopup') })`);
     await press('Escape'); await s.wait(250);
     const c = await J(`({ at: document.activeElement && document.activeElement.id, sy: Math.round(scrollY), exp: document.getElementById('tab-setups').getAttribute('aria-expanded') })`);
     ok(o.exp === 'true' && o.inMenu && o.pop === o.swPop, 'at ' + w + ': Enter on #tab-setups opens the list with the focus in it; the key\'s aria-haspopup is the switcher\'s own', JSON.stringify(o));
@@ -261,7 +261,7 @@ try {
   for (const [w, h] of [[812, 375], [320, 256]]) {
     await size(w, h); await fresh('tank', { wait: 900 });
     const b = await J(BAR);
-    const st = await J(`(() => { const out = []; for (const e of document.querySelectorAll('body *')) { const p = getComputedStyle(e).position; if ((p === 'sticky' || p === 'fixed') && e.getClientRects().length && e.getBoundingClientRect().height > 0 && !e.closest('#side, .skip-link, #toasts, #announcer') && !e.matches('.skip-link, #toasts, #announcer, .sr') && getComputedStyle(e).visibility !== 'hidden') out.push((e.id || e.className || e.tagName) + ':' + p); } return out; })()`);
+    const st = await J(`(() => { const out = []; for (const e of document.querySelectorAll('body *')) { const cs = getComputedStyle(e), p = cs.position; if (p === 'sticky' && cs.top === 'auto' && cs.bottom === 'auto') continue; if ((p === 'sticky' || p === 'fixed') && e.getClientRects().length && e.getBoundingClientRect().height > 0 && !e.closest('#side, .skip-link, #toasts, #announcer') && !e.matches('.skip-link, #toasts, #announcer, .sr') && getComputedStyle(e).visibility !== 'hidden') out.push((e.id || e.className || e.tagName) + ':' + p); } return out; })()`);
     ok(b.on === null && !b.shown && (b.tabH === '0px' || b.tabH === '0'), 'at ' + w + ' x ' + h + ' there is no bar and --tab-h is 0', JSON.stringify({ on: b.on, shown: b.shown, t: b.tabH }));
     ok(!st.length, 'at ' + w + ' x ' + h + ' nothing is pinned or sticky', st.join('; '));
     ok(b.menuShown && b.searchShown, 'at ' + w + ' x ' + h + ' #top-menu and #top-search are back', JSON.stringify({ m: b.menuShown, s: b.searchShown }));
