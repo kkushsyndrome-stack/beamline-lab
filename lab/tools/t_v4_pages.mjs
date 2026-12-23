@@ -88,7 +88,6 @@ const ALLOW_CLIPPED = [
   ['.skip-link', 'the skip link is moved out of the window until it takes focus'],
   ['canvas, svg, img, video', 'a picture crops its own contents; it holds no HTML text'],
   ['[data-v4-allow-clip]', 'a marker a page may carry for a deliberate clip, with the reason in its source'],
-  ['.is-wordless > .btn-label, .is-wordless > .seg-word', 'a tool whose icon carries it drops its word when the toolbar is short of room; the word stays as its own text, visually hidden like .sr'],
   ['html[data-tabbar="on"] .wb-toolbar > .btn.primary > .btn-label', 'while the bottom bar shows its Run, the toolbar\'s primary shows only its icon; its words stay as its own text, visually hidden like .sr (b1-phone)'],
 ];
 

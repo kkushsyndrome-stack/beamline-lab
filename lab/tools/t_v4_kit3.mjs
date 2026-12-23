@@ -252,6 +252,8 @@ if (want('stage')) {
       ok(q.sw <= q.cw + 1 && !q.cut.length, r + ' at 1024 x 768: no tool is cut', q); ok(q.label <= 1, r + ' at 1024 x 768: the stage title is whole or gone', q.label);
       if (r === 'bench-pdd') ok(q.seg.every(x => x && x[0] > 24 && x[1]), 'bench at 1024 x 768: Log and Linear whole', q.seg);
       ok(!q.unnamed, r + ' at 1024 x 768: every tool keeps its name', q.unnamed);
+      const w = await J(s, "Array.from(BL.ui.workbenchNow().wb.toolbar.querySelectorAll('.is-wordless')).map(b => { const t = b.querySelector('.btn-label, .seg-word'), c = t.getBoundingClientRect(); return [t.textContent, t.classList.contains('sr'), c.width <= 1, !!b.title]; })");
+      ok(w.every(x => x[0] && x[1] && x[2] && x[3]) && (r !== 'bench-pdd' || w.length > 0), r + ' at 1024 x 768: a word that went is kept for speech and in the title', w);
     }
   });
   await at('1024x768', 0, async s => {

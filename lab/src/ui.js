@@ -1902,7 +1902,7 @@
     const wordOf = b => { const w = b.querySelector('.btn-label, .seg-word'); return w ? w.textContent.replace(/\s+/g, ' ').trim() : ''; };
     function setWord(b, gone) {
       if (b.classList.contains('is-wordless') === gone) return;
-      b.classList.toggle('is-wordless', gone);
+      b.classList.toggle('is-wordless', gone); const s = b.querySelector('.btn-label, .seg-word'); if (s) s.classList.toggle('sr', gone);
       if (gone) { const t = b.getAttribute('title') || '', w = wordOf(b); b._kitTitle = b.getAttribute('title'); if (t.toLowerCase().indexOf(w.toLowerCase()) < 0) b.setAttribute('title', t ? w + ': ' + t : w); }
       else if (b._kitTitle === null) b.removeAttribute('title'); else if (b._kitTitle !== undefined) b.setAttribute('title', b._kitTitle);
     }
