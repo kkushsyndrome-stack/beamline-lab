@@ -72,8 +72,15 @@ else {
     const b14 = JSON.parse(await S.eval(`JSON.stringify((() => { const tb = BL.ui.workbenchNow().wb.toolbar, R = tb.getBoundingClientRect(), m = document.getElementById('bench-missions-btn'), r = m && m.getBoundingClientRect(); return { cut: tb.classList.contains('is-cut'), over: tb.scrollWidth - tb.clientWidth, missions: !!r && r.width > 0 && r.left >= R.left - 1 && r.right <= R.right + 1 }; })())`));
     ok(!b14.cut && b14.over <= 1 && b14.missions, 'bench at 1440 x 900: the toolbar fits with nothing cut and Missions in view', JSON.stringify(b14));
     const wideMore = JSON.parse(await S.eval(`(async () => { const b = document.getElementById('bench-more'); b.click(); await new Promise(q => setTimeout(q, 300)); const r = { open: b.getAttribute('aria-expanded'), docW: document.scrollingElement.scrollWidth, winW: innerWidth, folded: Array.from(document.querySelectorAll('#bench-more-menu .ui-menu-item')).slice(0, 3).map(e => e.textContent.trim()) }; b.click(); return JSON.stringify(r); })()`));
-    ok(wideMore.open === 'true' && wideMore.docW <= wideMore.winW && wideMore.folded[0] === 'Zoom in', 'bench at 1440 x 900: More open keeps the page within the window and lists the folded tools first, in their order', JSON.stringify(wideMore));
+    ok(wideMore.open === 'true' && wideMore.docW <= wideMore.winW && wideMore.folded.length === 2 && wideMore.folded[0] === 'Reset counts', 'bench at 1440 x 900: the whole row fits, so More holds only the two tools the bench puts there, and open it keeps the page within the window', JSON.stringify(wideMore));
   } finally { await S.close(); }
+  // in a narrower window the row folds: More lists the folded tools first, in their order
+  const N = await B.launch({ width: 1100, height: 800, dpr: 1 });
+  try {
+    await N.open(page, 'bench'); await N.wait(2200);
+    const m = JSON.parse(await N.eval(`(async () => { const b = document.getElementById('bench-more'); b.click(); await new Promise(q => setTimeout(q, 300)); const tb = BL.ui.workbenchNow().wb.toolbar; const r = { open: b.getAttribute('aria-expanded'), docW: document.scrollingElement.scrollWidth, winW: innerWidth, cut: tb.classList.contains('is-cut'), folded: Array.from(document.querySelectorAll('#bench-more-menu .ui-menu-item')).slice(0, 3).map(e => e.textContent.trim()) }; b.click(); return JSON.stringify(r); })()`));
+    ok(m.open === 'true' && m.docW <= m.winW && !m.cut && m.folded.join() === 'Zoom in,Zoom out,Fit to the picture', 'bench at 1100 x 800: More open keeps the page within the window and lists the folded tools first, in their order', JSON.stringify(m));
+  } finally { await N.close(); }
   // at 375 x 812: the primary, More and Controls inside the toolbar on the five toolbar labs; More open widens nothing; an idle
   // second writes no data-folded; the kit's own ids are each in the page once
   const P = await B.launch({ width: 375, height: 812, dpr: 1 });
