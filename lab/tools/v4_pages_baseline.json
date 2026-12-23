@@ -228,24 +228,6 @@
    "what": "\"z\" is 22 x 26 px (want 24 x 24)"
   },
   {
-   "key": "target|mu|1440x900|dark|input#mu-mine",
-   "check": "target",
-   "route": "mu",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#mu-mine",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|mu-databook|1440x900|dark|input#mu-mine",
-   "check": "target",
-   "route": "mu-databook",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#mu-mine",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
    "key": "target|qa|1440x900|dark|#qa-wl-faults > summary",
    "check": "target",
    "route": "qa",
@@ -316,24 +298,6 @@
    "theme": "dark",
    "sel": "input#mr-te",
    "what": "\"15\" is 220 x 16 px (want 24 x 24)"
-  },
-  {
-   "key": "target|hpdose|1440x900|dark|input#hpdose-d-stable",
-   "check": "target",
-   "route": "hpdose",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#hpdose-d-stable",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|hpdose-motc|1440x900|dark|input#hpdose-d-stable",
-   "check": "target",
-   "route": "hpdose-motc",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "input#hpdose-d-stable",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
   },
   {
    "key": "target|questions|1440x900|dark|input#quiz-auto",
@@ -532,15 +496,6 @@
    "theme": "dark",
    "sel": "input#ct-stepmode",
    "what": "\"on\" is 16 x 16 px (want 24 x 24)"
-  },
-  {
-   "key": "target|hpdose|1024x768|dark|input#hpdose-d-stable",
-   "check": "target",
-   "route": "hpdose",
-   "size": "1024x768",
-   "theme": "dark",
-   "sel": "input#hpdose-d-stable",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
   },
   {
    "key": "target|questions|1024x768|dark|input#quiz-auto",
@@ -804,15 +759,6 @@
    "what": "text is cut: by 293 px sideways (\"ACPSEM TEAP ABR AAPM DIMP TEAP ABR DMP A\")"
   },
   {
-   "key": "clipped|linac|375x812|dark|div#linac-low",
-   "check": "clipped",
-   "route": "linac",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#linac-low",
-   "what": "text is cut: by 126 px sideways (\"The treatment head Pulses and typical va\")"
-  },
-  {
    "key": "overlap|linac|375x812|dark|svg.wide > g.part x svg.wide > g.part",
    "check": "overlap",
    "route": "linac",
@@ -856,15 +802,6 @@
    "theme": "dark",
    "sel": "g.part",
    "what": "\"X-ray target\" is 7 x 2 px (want 24 x 24)"
-  },
-  {
-   "key": "clipped|linac-x6|375x812|dark|div#linac-low",
-   "check": "clipped",
-   "route": "linac-x6",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#linac-low",
-   "what": "text is cut: by 126 px sideways (\"The treatment head Pulses and typical va\")"
   },
   {
    "key": "overlap|linac-x6|375x812|dark|svg.wide > g.part x svg.wide > g.part",
@@ -964,114 +901,6 @@
    "theme": "dark",
    "sel": "button#geom-cut-axis-z",
    "what": "\"z\" is 22 x 26 px (want 24 x 24)"
-  },
-  {
-   "key": "clipped|chamber|375x812|dark|div#chamber-tab",
-   "check": "clipped",
-   "route": "chamber",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#chamber-tab",
-   "what": "text is cut: by 12 px sideways (\"Cavities on the bench A reference-dosime\")"
-  },
-  {
-   "key": "clipped|chamber-fano|375x812|dark|div#chamber-tab",
-   "check": "clipped",
-   "route": "chamber-fano",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#chamber-tab",
-   "what": "text is cut: by 12 px sideways (\"Cavities on the bench A reference-dosime\")"
-  },
-  {
-   "key": "clipped|detectors|375x812|dark|div#det-tab",
-   "check": "clipped",
-   "route": "detectors",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#det-tab",
-   "what": "text is cut: by 299 px sideways (\"Chambers Diodes TLD, OSL Film Solid stat\")"
-  },
-  {
-   "key": "clipped|detectors-ownfilm|375x812|dark|div#det-tab",
-   "check": "clipped",
-   "route": "detectors-ownfilm",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#det-tab",
-   "what": "text is cut: by 299 px sideways (\"Chambers Diodes TLD, OSL Film Solid stat\")"
-  },
-  {
-   "key": "clipped|mu|375x812|dark|div#mu-tab",
-   "check": "clipped",
-   "route": "mu",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#mu-tab",
-   "what": "text is cut: by 270 px sideways (\"Data book Calculator Fields Electrons Co\")"
-  },
-  {
-   "key": "clipped|mu-databook|375x812|dark|div#mu-tab",
-   "check": "clipped",
-   "route": "mu-databook",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#mu-tab",
-   "what": "text is cut: by 270 px sideways (\"Data book Calculator Fields Electrons Co\")"
-  },
-  {
-   "key": "clipped|small|375x812|dark|div#small-tab",
-   "check": "clipped",
-   "route": "small",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#small-tab",
-   "what": "text is cut: by 430 px sideways (\"Equilibrium Occlusion Averaging Field si\")"
-  },
-  {
-   "key": "clipped|small-own|375x812|dark|div#small-tab",
-   "check": "clipped",
-   "route": "small-own",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#small-tab",
-   "what": "text is cut: by 430 px sideways (\"Equilibrium Occlusion Averaging Field si\")"
-  },
-  {
-   "key": "clipped|kv|375x812|dark|div#kv-tab",
-   "check": "clipped",
-   "route": "kv",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#kv-tab",
-   "what": "text is cut: by 190 px sideways (\"Beam HVL Dose in water Tissue, lead Dosi\")"
-  },
-  {
-   "key": "clipped|kv-own|375x812|dark|div#kv-tab",
-   "check": "clipped",
-   "route": "kv-own",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#kv-tab",
-   "what": "text is cut: by 190 px sideways (\"Beam HVL Dose in water Tissue, lead Dosi\")"
-  },
-  {
-   "key": "clipped|qa|375x812|dark|div#qa-tab",
-   "check": "clipped",
-   "route": "qa",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#qa-tab",
-   "what": "text is cut: by 415 px sideways (\"Isocentre MLC Beam Mechanical Imaging Ga\")"
-  },
-  {
-   "key": "clipped|qa-wl|375x812|dark|div#qa-tab",
-   "check": "clipped",
-   "route": "qa-wl",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#qa-tab",
-   "what": "text is cut: by 415 px sideways (\"Isocentre MLC Beam Mechanical Imaging Ga\")"
   },
   {
    "key": "clipped|mlc|375x812|dark|div#mlc-tab",
@@ -1182,42 +1011,6 @@
    "what": "text is cut: by 68 px sideways (\"Scanner Image quality Calibration Dose M\")"
   },
   {
-   "key": "clipped|nm|375x812|dark|div#nm-tabs",
-   "check": "clipped",
-   "route": "nm",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#nm-tabs",
-   "what": "text is cut: by 173 px sideways (\"Activity measurement Gamma camera SPECT \")"
-  },
-  {
-   "key": "clipped|nm-cal-const|375x812|dark|div#nm-tabs",
-   "check": "clipped",
-   "route": "nm-cal-const",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#nm-tabs",
-   "what": "text is cut: by 173 px sideways (\"Activity measurement Gamma camera SPECT \")"
-  },
-  {
-   "key": "clipped|mrphys|375x812|dark|div#mrphys-tab",
-   "check": "clipped",
-   "route": "mrphys",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#mrphys-tab",
-   "what": "text is cut: by 465 px sideways (\"Overview Contrast Spins Encoding k-space\")"
-  },
-  {
-   "key": "clipped|mrphys-contrast-t1w|375x812|dark|div#mrphys-tab",
-   "check": "clipped",
-   "route": "mrphys-contrast-t1w",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#mrphys-tab",
-   "what": "text is cut: by 465 px sideways (\"Overview Contrast Spins Encoding k-space\")"
-  },
-  {
    "key": "clipped|imaging|375x812|dark|div#imaging-tab",
    "check": "clipped",
    "route": "imaging",
@@ -1234,24 +1027,6 @@
    "theme": "dark",
    "sel": "div#imaging-tab",
    "what": "text is cut: by 421 px sideways (\"MR contrast k-space Geometry MR safety P\")"
-  },
-  {
-   "key": "clipped|brachy|375x812|dark|div#brachy-tab",
-   "check": "clipped",
-   "route": "brachy",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#brachy-tab",
-   "what": "text is cut: by 375 px sideways (\"Sources TG-43 Dose Planning Seed implant\")"
-  },
-  {
-   "key": "clipped|brachy-sources|375x812|dark|div#brachy-tab",
-   "check": "clipped",
-   "route": "brachy-sources",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#brachy-tab",
-   "what": "text is cut: by 375 px sideways (\"Sources TG-43 Dose Planning Seed implant\")"
   },
   {
    "key": "clipped|hpfield|375x812|dark|div#hpf-tabs",
@@ -1272,42 +1047,6 @@
    "what": "text is cut: by 246 px sideways (\"Survey instruments Contamination Countin\")"
   },
   {
-   "key": "clipped|hpdose|375x812|dark|div#hpdose-tabs",
-   "check": "clipped",
-   "route": "hpdose",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#hpdose-tabs",
-   "what": "text is cut: by 111 px sideways (\"Decay and ingrowth Internal dosimetry Tr\")"
-  },
-  {
-   "key": "clipped|hpdose-motc|375x812|dark|div#hpdose-tabs",
-   "check": "clipped",
-   "route": "hpdose-motc",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#hpdose-tabs",
-   "what": "text is cut: by 111 px sideways (\"Decay and ingrowth Internal dosimetry Tr\")"
-  },
-  {
-   "key": "clipped|shielding|375x812|dark|div#shield-tab",
-   "check": "clipped",
-   "route": "shielding",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#shield-tab",
-   "what": "text is cut: by 459 px sideways (\"Plan Primary Secondary Maze and door Dos\")"
-  },
-  {
-   "key": "clipped|shielding-primary|375x812|dark|div#shield-tab",
-   "check": "clipped",
-   "route": "shielding-primary",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#shield-tab",
-   "what": "text is cut: by 459 px sideways (\"Plan Primary Secondary Maze and door Dos\")"
-  },
-  {
    "key": "target|missions|375x812|dark|a",
    "check": "target",
    "route": "missions",
@@ -1315,33 +1054,6 @@
    "theme": "dark",
    "sel": "a",
    "what": "\"Bench\" is 40 x 19 px (want 24 x 24)"
-  },
-  {
-   "key": "clipped|uncert|375x812|dark|div#un-tab",
-   "check": "clipped",
-   "route": "uncert",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#un-tab",
-   "what": "text is cut: by 425 px sideways (\"Budget Propagation Readings Counting Com\")"
-  },
-  {
-   "key": "clipped|uncert-budget|375x812|dark|div#un-tab",
-   "check": "clipped",
-   "route": "uncert-budget",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#un-tab",
-   "what": "text is cut: by 425 px sideways (\"Budget Propagation Readings Counting Com\")"
-  },
-  {
-   "key": "clipped|about|375x812|dark|div#about-tab",
-   "check": "clipped",
-   "route": "about",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#about-tab",
-   "what": "text is cut: by 259 px sideways (\"About Validation report Limits Sources a\")"
   },
   {
    "key": "fold|module-photonbeams|375x812|dark|div.scroll-x > table.tbl",
@@ -1407,15 +1119,6 @@
    "what": "text is cut: by 348 px sideways (\"ACPSEM TEAP ABR AAPM DIMP TEAP ABR DMP A\")"
   },
   {
-   "key": "clipped|linac|320x640|dark|div#linac-low",
-   "check": "clipped",
-   "route": "linac",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#linac-low",
-   "what": "text is cut: by 181 px sideways (\"The treatment head Pulses and typical va\")"
-  },
-  {
    "key": "overlap|linac|320x640|dark|svg.wide > g.part x svg.wide > g.part",
    "check": "overlap",
    "route": "linac",
@@ -1459,15 +1162,6 @@
    "theme": "dark",
    "sel": "g.part",
    "what": "\"X-ray target\" is 6 x 2 px (want 24 x 24)"
-  },
-  {
-   "key": "clipped|linac-x6|320x640|dark|div#linac-low",
-   "check": "clipped",
-   "route": "linac-x6",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#linac-low",
-   "what": "text is cut: by 181 px sideways (\"The treatment head Pulses and typical va\")"
   },
   {
    "key": "overlap|linac-x6|320x640|dark|svg.wide > g.part x svg.wide > g.part",
@@ -1576,114 +1270,6 @@
    "theme": "dark",
    "sel": "button#geom-cut-axis-z",
    "what": "\"z\" is 22 x 26 px (want 24 x 24)"
-  },
-  {
-   "key": "clipped|chamber|320x640|dark|div#chamber-tab",
-   "check": "clipped",
-   "route": "chamber",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#chamber-tab",
-   "what": "text is cut: by 67 px sideways (\"Cavities on the bench A reference-dosime\")"
-  },
-  {
-   "key": "clipped|chamber-fano|320x640|dark|div#chamber-tab",
-   "check": "clipped",
-   "route": "chamber-fano",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#chamber-tab",
-   "what": "text is cut: by 67 px sideways (\"Cavities on the bench A reference-dosime\")"
-  },
-  {
-   "key": "clipped|detectors|320x640|dark|div#det-tab",
-   "check": "clipped",
-   "route": "detectors",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#det-tab",
-   "what": "text is cut: by 354 px sideways (\"Chambers Diodes TLD, OSL Film Solid stat\")"
-  },
-  {
-   "key": "clipped|detectors-ownfilm|320x640|dark|div#det-tab",
-   "check": "clipped",
-   "route": "detectors-ownfilm",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#det-tab",
-   "what": "text is cut: by 354 px sideways (\"Chambers Diodes TLD, OSL Film Solid stat\")"
-  },
-  {
-   "key": "clipped|mu|320x640|dark|div#mu-tab",
-   "check": "clipped",
-   "route": "mu",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#mu-tab",
-   "what": "text is cut: by 325 px sideways (\"Data book Calculator Fields Electrons Co\")"
-  },
-  {
-   "key": "clipped|mu-databook|320x640|dark|div#mu-tab",
-   "check": "clipped",
-   "route": "mu-databook",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#mu-tab",
-   "what": "text is cut: by 325 px sideways (\"Data book Calculator Fields Electrons Co\")"
-  },
-  {
-   "key": "clipped|small|320x640|dark|div#small-tab",
-   "check": "clipped",
-   "route": "small",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#small-tab",
-   "what": "text is cut: by 485 px sideways (\"Equilibrium Occlusion Averaging Field si\")"
-  },
-  {
-   "key": "clipped|small-own|320x640|dark|div#small-tab",
-   "check": "clipped",
-   "route": "small-own",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#small-tab",
-   "what": "text is cut: by 485 px sideways (\"Equilibrium Occlusion Averaging Field si\")"
-  },
-  {
-   "key": "clipped|kv|320x640|dark|div#kv-tab",
-   "check": "clipped",
-   "route": "kv",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#kv-tab",
-   "what": "text is cut: by 245 px sideways (\"Beam HVL Dose in water Tissue, lead Dosi\")"
-  },
-  {
-   "key": "clipped|kv-own|320x640|dark|div#kv-tab",
-   "check": "clipped",
-   "route": "kv-own",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#kv-tab",
-   "what": "text is cut: by 245 px sideways (\"Beam HVL Dose in water Tissue, lead Dosi\")"
-  },
-  {
-   "key": "clipped|qa|320x640|dark|div#qa-tab",
-   "check": "clipped",
-   "route": "qa",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#qa-tab",
-   "what": "text is cut: by 470 px sideways (\"Isocentre MLC Beam Mechanical Imaging Ga\")"
-  },
-  {
-   "key": "clipped|qa-wl|320x640|dark|div#qa-tab",
-   "check": "clipped",
-   "route": "qa-wl",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#qa-tab",
-   "what": "text is cut: by 470 px sideways (\"Isocentre MLC Beam Mechanical Imaging Ga\")"
   },
   {
    "key": "fold|tps-lung|320x640|dark|select#tps-f-s-hetero",
@@ -1803,42 +1389,6 @@
    "what": "text is cut: by 123 px sideways (\"Scanner Image quality Calibration Dose M\")"
   },
   {
-   "key": "clipped|nm|320x640|dark|div#nm-tabs",
-   "check": "clipped",
-   "route": "nm",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#nm-tabs",
-   "what": "text is cut: by 228 px sideways (\"Activity measurement Gamma camera SPECT \")"
-  },
-  {
-   "key": "clipped|nm-cal-const|320x640|dark|div#nm-tabs",
-   "check": "clipped",
-   "route": "nm-cal-const",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#nm-tabs",
-   "what": "text is cut: by 228 px sideways (\"Activity measurement Gamma camera SPECT \")"
-  },
-  {
-   "key": "clipped|mrphys|320x640|dark|div#mrphys-tab",
-   "check": "clipped",
-   "route": "mrphys",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#mrphys-tab",
-   "what": "text is cut: by 520 px sideways (\"Overview Contrast Spins Encoding k-space\")"
-  },
-  {
-   "key": "clipped|mrphys-contrast-t1w|320x640|dark|div#mrphys-tab",
-   "check": "clipped",
-   "route": "mrphys-contrast-t1w",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#mrphys-tab",
-   "what": "text is cut: by 520 px sideways (\"Overview Contrast Spins Encoding k-space\")"
-  },
-  {
    "key": "clipped|imaging|320x640|dark|div#imaging-tab",
    "check": "clipped",
    "route": "imaging",
@@ -1855,24 +1405,6 @@
    "theme": "dark",
    "sel": "div#imaging-tab",
    "what": "text is cut: by 476 px sideways (\"MR contrast k-space Geometry MR safety P\")"
-  },
-  {
-   "key": "clipped|brachy|320x640|dark|div#brachy-tab",
-   "check": "clipped",
-   "route": "brachy",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#brachy-tab",
-   "what": "text is cut: by 430 px sideways (\"Sources TG-43 Dose Planning Seed implant\")"
-  },
-  {
-   "key": "clipped|brachy-sources|320x640|dark|div#brachy-tab",
-   "check": "clipped",
-   "route": "brachy-sources",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#brachy-tab",
-   "what": "text is cut: by 430 px sideways (\"Sources TG-43 Dose Planning Seed implant\")"
   },
   {
    "key": "clipped|hpfield|320x640|dark|div#hpf-tabs",
@@ -1893,42 +1425,6 @@
    "what": "text is cut: by 301 px sideways (\"Survey instruments Contamination Countin\")"
   },
   {
-   "key": "clipped|hpdose|320x640|dark|div#hpdose-tabs",
-   "check": "clipped",
-   "route": "hpdose",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#hpdose-tabs",
-   "what": "text is cut: by 166 px sideways (\"Decay and ingrowth Internal dosimetry Tr\")"
-  },
-  {
-   "key": "clipped|hpdose-motc|320x640|dark|div#hpdose-tabs",
-   "check": "clipped",
-   "route": "hpdose-motc",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#hpdose-tabs",
-   "what": "text is cut: by 166 px sideways (\"Decay and ingrowth Internal dosimetry Tr\")"
-  },
-  {
-   "key": "clipped|shielding|320x640|dark|div#shield-tab",
-   "check": "clipped",
-   "route": "shielding",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#shield-tab",
-   "what": "text is cut: by 514 px sideways (\"Plan Primary Secondary Maze and door Dos\")"
-  },
-  {
-   "key": "clipped|shielding-primary|320x640|dark|div#shield-tab",
-   "check": "clipped",
-   "route": "shielding-primary",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#shield-tab",
-   "what": "text is cut: by 514 px sideways (\"Plan Primary Secondary Maze and door Dos\")"
-  },
-  {
    "key": "fold|questions|320x640|dark|input#quiz-auto",
    "check": "fold",
    "route": "questions",
@@ -1936,33 +1432,6 @@
    "theme": "dark",
    "sel": "input#quiz-auto",
    "what": "the first picture or control starts at 621 px, below the first view (640 px)"
-  },
-  {
-   "key": "clipped|uncert|320x640|dark|div#un-tab",
-   "check": "clipped",
-   "route": "uncert",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#un-tab",
-   "what": "text is cut: by 480 px sideways (\"Budget Propagation Readings Counting Com\")"
-  },
-  {
-   "key": "clipped|uncert-budget|320x640|dark|div#un-tab",
-   "check": "clipped",
-   "route": "uncert-budget",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#un-tab",
-   "what": "text is cut: by 480 px sideways (\"Budget Propagation Readings Counting Com\")"
-  },
-  {
-   "key": "clipped|about|320x640|dark|div#about-tab",
-   "check": "clipped",
-   "route": "about",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#about-tab",
-   "what": "text is cut: by 314 px sideways (\"About Validation report Limits Sources a\")"
   },
   {
    "key": "fold|module-photonbeams|320x640|dark|div.scroll-x > table.tbl",
@@ -2127,24 +1596,6 @@
    "what": "\"z\" is 22 x 26 px (want 24 x 24)"
   },
   {
-   "key": "target|mu|1440x900|light|input#mu-mine",
-   "check": "target",
-   "route": "mu",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#mu-mine",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|mu-databook|1440x900|light|input#mu-mine",
-   "check": "target",
-   "route": "mu-databook",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#mu-mine",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
    "key": "target|qa|1440x900|light|#qa-wl-faults > summary",
    "check": "target",
    "route": "qa",
@@ -2215,24 +1666,6 @@
    "theme": "light",
    "sel": "input#mr-te",
    "what": "\"15\" is 220 x 16 px (want 24 x 24)"
-  },
-  {
-   "key": "target|hpdose|1440x900|light|input#hpdose-d-stable",
-   "check": "target",
-   "route": "hpdose",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#hpdose-d-stable",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
-  },
-  {
-   "key": "target|hpdose-motc|1440x900|light|input#hpdose-d-stable",
-   "check": "target",
-   "route": "hpdose-motc",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "input#hpdose-d-stable",
-   "what": "\"on\" is 34 x 20 px (want 24 x 24)"
   },
   {
    "key": "target|questions|1440x900|light|input#quiz-auto",
@@ -2307,15 +1740,6 @@
    "what": "text is cut: by 293 px sideways (\"ACPSEM TEAP ABR AAPM DIMP TEAP ABR DMP A\")"
   },
   {
-   "key": "clipped|linac|375x812|light|div#linac-low",
-   "check": "clipped",
-   "route": "linac",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#linac-low",
-   "what": "text is cut: by 126 px sideways (\"The treatment head Pulses and typical va\")"
-  },
-  {
    "key": "overlap|linac|375x812|light|svg.wide > g.part x svg.wide > g.part",
    "check": "overlap",
    "route": "linac",
@@ -2359,15 +1783,6 @@
    "theme": "light",
    "sel": "g.part",
    "what": "\"X-ray target\" is 7 x 2 px (want 24 x 24)"
-  },
-  {
-   "key": "clipped|linac-x6|375x812|light|div#linac-low",
-   "check": "clipped",
-   "route": "linac-x6",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#linac-low",
-   "what": "text is cut: by 126 px sideways (\"The treatment head Pulses and typical va\")"
   },
   {
    "key": "overlap|linac-x6|375x812|light|svg.wide > g.part x svg.wide > g.part",
@@ -2467,114 +1882,6 @@
    "theme": "light",
    "sel": "button#geom-cut-axis-z",
    "what": "\"z\" is 22 x 26 px (want 24 x 24)"
-  },
-  {
-   "key": "clipped|chamber|375x812|light|div#chamber-tab",
-   "check": "clipped",
-   "route": "chamber",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#chamber-tab",
-   "what": "text is cut: by 12 px sideways (\"Cavities on the bench A reference-dosime\")"
-  },
-  {
-   "key": "clipped|chamber-fano|375x812|light|div#chamber-tab",
-   "check": "clipped",
-   "route": "chamber-fano",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#chamber-tab",
-   "what": "text is cut: by 12 px sideways (\"Cavities on the bench A reference-dosime\")"
-  },
-  {
-   "key": "clipped|detectors|375x812|light|div#det-tab",
-   "check": "clipped",
-   "route": "detectors",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#det-tab",
-   "what": "text is cut: by 299 px sideways (\"Chambers Diodes TLD, OSL Film Solid stat\")"
-  },
-  {
-   "key": "clipped|detectors-ownfilm|375x812|light|div#det-tab",
-   "check": "clipped",
-   "route": "detectors-ownfilm",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#det-tab",
-   "what": "text is cut: by 299 px sideways (\"Chambers Diodes TLD, OSL Film Solid stat\")"
-  },
-  {
-   "key": "clipped|mu|375x812|light|div#mu-tab",
-   "check": "clipped",
-   "route": "mu",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#mu-tab",
-   "what": "text is cut: by 270 px sideways (\"Data book Calculator Fields Electrons Co\")"
-  },
-  {
-   "key": "clipped|mu-databook|375x812|light|div#mu-tab",
-   "check": "clipped",
-   "route": "mu-databook",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#mu-tab",
-   "what": "text is cut: by 270 px sideways (\"Data book Calculator Fields Electrons Co\")"
-  },
-  {
-   "key": "clipped|small|375x812|light|div#small-tab",
-   "check": "clipped",
-   "route": "small",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#small-tab",
-   "what": "text is cut: by 430 px sideways (\"Equilibrium Occlusion Averaging Field si\")"
-  },
-  {
-   "key": "clipped|small-own|375x812|light|div#small-tab",
-   "check": "clipped",
-   "route": "small-own",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#small-tab",
-   "what": "text is cut: by 430 px sideways (\"Equilibrium Occlusion Averaging Field si\")"
-  },
-  {
-   "key": "clipped|kv|375x812|light|div#kv-tab",
-   "check": "clipped",
-   "route": "kv",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#kv-tab",
-   "what": "text is cut: by 190 px sideways (\"Beam HVL Dose in water Tissue, lead Dosi\")"
-  },
-  {
-   "key": "clipped|kv-own|375x812|light|div#kv-tab",
-   "check": "clipped",
-   "route": "kv-own",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#kv-tab",
-   "what": "text is cut: by 190 px sideways (\"Beam HVL Dose in water Tissue, lead Dosi\")"
-  },
-  {
-   "key": "clipped|qa|375x812|light|div#qa-tab",
-   "check": "clipped",
-   "route": "qa",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#qa-tab",
-   "what": "text is cut: by 415 px sideways (\"Isocentre MLC Beam Mechanical Imaging Ga\")"
-  },
-  {
-   "key": "clipped|qa-wl|375x812|light|div#qa-tab",
-   "check": "clipped",
-   "route": "qa-wl",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#qa-tab",
-   "what": "text is cut: by 415 px sideways (\"Isocentre MLC Beam Mechanical Imaging Ga\")"
   },
   {
    "key": "clipped|mlc|375x812|light|div#mlc-tab",
@@ -2685,42 +1992,6 @@
    "what": "text is cut: by 68 px sideways (\"Scanner Image quality Calibration Dose M\")"
   },
   {
-   "key": "clipped|nm|375x812|light|div#nm-tabs",
-   "check": "clipped",
-   "route": "nm",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#nm-tabs",
-   "what": "text is cut: by 173 px sideways (\"Activity measurement Gamma camera SPECT \")"
-  },
-  {
-   "key": "clipped|nm-cal-const|375x812|light|div#nm-tabs",
-   "check": "clipped",
-   "route": "nm-cal-const",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#nm-tabs",
-   "what": "text is cut: by 173 px sideways (\"Activity measurement Gamma camera SPECT \")"
-  },
-  {
-   "key": "clipped|mrphys|375x812|light|div#mrphys-tab",
-   "check": "clipped",
-   "route": "mrphys",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#mrphys-tab",
-   "what": "text is cut: by 465 px sideways (\"Overview Contrast Spins Encoding k-space\")"
-  },
-  {
-   "key": "clipped|mrphys-contrast-t1w|375x812|light|div#mrphys-tab",
-   "check": "clipped",
-   "route": "mrphys-contrast-t1w",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#mrphys-tab",
-   "what": "text is cut: by 465 px sideways (\"Overview Contrast Spins Encoding k-space\")"
-  },
-  {
    "key": "clipped|imaging|375x812|light|div#imaging-tab",
    "check": "clipped",
    "route": "imaging",
@@ -2737,24 +2008,6 @@
    "theme": "light",
    "sel": "div#imaging-tab",
    "what": "text is cut: by 421 px sideways (\"MR contrast k-space Geometry MR safety P\")"
-  },
-  {
-   "key": "clipped|brachy|375x812|light|div#brachy-tab",
-   "check": "clipped",
-   "route": "brachy",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#brachy-tab",
-   "what": "text is cut: by 375 px sideways (\"Sources TG-43 Dose Planning Seed implant\")"
-  },
-  {
-   "key": "clipped|brachy-sources|375x812|light|div#brachy-tab",
-   "check": "clipped",
-   "route": "brachy-sources",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#brachy-tab",
-   "what": "text is cut: by 375 px sideways (\"Sources TG-43 Dose Planning Seed implant\")"
   },
   {
    "key": "clipped|hpfield|375x812|light|div#hpf-tabs",
@@ -2775,42 +2028,6 @@
    "what": "text is cut: by 246 px sideways (\"Survey instruments Contamination Countin\")"
   },
   {
-   "key": "clipped|hpdose|375x812|light|div#hpdose-tabs",
-   "check": "clipped",
-   "route": "hpdose",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#hpdose-tabs",
-   "what": "text is cut: by 111 px sideways (\"Decay and ingrowth Internal dosimetry Tr\")"
-  },
-  {
-   "key": "clipped|hpdose-motc|375x812|light|div#hpdose-tabs",
-   "check": "clipped",
-   "route": "hpdose-motc",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#hpdose-tabs",
-   "what": "text is cut: by 111 px sideways (\"Decay and ingrowth Internal dosimetry Tr\")"
-  },
-  {
-   "key": "clipped|shielding|375x812|light|div#shield-tab",
-   "check": "clipped",
-   "route": "shielding",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#shield-tab",
-   "what": "text is cut: by 459 px sideways (\"Plan Primary Secondary Maze and door Dos\")"
-  },
-  {
-   "key": "clipped|shielding-primary|375x812|light|div#shield-tab",
-   "check": "clipped",
-   "route": "shielding-primary",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#shield-tab",
-   "what": "text is cut: by 459 px sideways (\"Plan Primary Secondary Maze and door Dos\")"
-  },
-  {
    "key": "target|missions|375x812|light|a",
    "check": "target",
    "route": "missions",
@@ -2818,33 +2035,6 @@
    "theme": "light",
    "sel": "a",
    "what": "\"Bench\" is 40 x 19 px (want 24 x 24)"
-  },
-  {
-   "key": "clipped|uncert|375x812|light|div#un-tab",
-   "check": "clipped",
-   "route": "uncert",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#un-tab",
-   "what": "text is cut: by 425 px sideways (\"Budget Propagation Readings Counting Com\")"
-  },
-  {
-   "key": "clipped|uncert-budget|375x812|light|div#un-tab",
-   "check": "clipped",
-   "route": "uncert-budget",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#un-tab",
-   "what": "text is cut: by 425 px sideways (\"Budget Propagation Readings Counting Com\")"
-  },
-  {
-   "key": "clipped|about|375x812|light|div#about-tab",
-   "check": "clipped",
-   "route": "about",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#about-tab",
-   "what": "text is cut: by 259 px sideways (\"About Validation report Limits Sources a\")"
   },
   {
    "key": "fold|module-photonbeams|375x812|light|div.scroll-x > table.tbl",

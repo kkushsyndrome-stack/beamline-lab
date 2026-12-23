@@ -3,11 +3,6 @@
   "known": [
     {
       "route": "tank",
-      "size": "1440x900",
-      "reason": "after the scan the measured curve (BL.Chart, its own maxH) grows past --stage-h; it passes once the chart stage cap of package b1-chart is joined, and this entry is then removed"
-    },
-    {
-      "route": "tank",
       "size": "375x812",
       "reason": "the tank picture and the measured curve are stacked in one stage body at 375 px, so the lead read-out is at 1123 px, below the window; the tank sweep puts them in wb.panes"
     }

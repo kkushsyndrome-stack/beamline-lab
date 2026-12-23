@@ -250,7 +250,7 @@ const WANT = {
   setters: '<button aria-pressed=true,class=btn,id=kb4,type=button><span class=btn-label>"B"</span></button>',
   modal: 'dialog,true,true,function,function,true',
   wbKeys: 'root,head,rail,railEl,stage,stageEl,toolbar,tiles,panels,about,aboutEl,chips,setRail,dock,hint,under',
-  toolbar: '<div aria-label=Pic tools,class=wb-toolbar,id=kwb-toolbar,role=toolbar><span class=wb-toolbar-label,id=kwb-toolbar-label>"Pic"</span><div class=wb-toolbar-end,id=kwb-toolbar-end><button aria-label=Focus the experiment,aria-pressed=false,class=btn quiet small icon-only,title=Focus the experiment,type=button><svg aria-hidden=true,class=ui-icon,data-icon=eye,fill=none,focusable=false,height=16,stroke=currentColor,stroke-linecap=round,stroke-linejoin=round,stroke-width=1.8,viewBox=0 0 24 24,width=16><path d=M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z></path><circle cx=12,cy=12,r=2.8></circle></svg></button></div></div>',
+  toolbar: '<div aria-label=Pic tools,class=wb-toolbar,id=kwb-toolbar,role=toolbar><span class=wb-toolbar-label,id=kwb-toolbar-label>"Pic"</span><div class=wb-toolbar-end,id=kwb-toolbar-end><button aria-keyshortcuts=f,aria-label=Full window,aria-pressed=false,class=btn quiet small icon-only,id=kwb-expand,title=Full window (f),type=button><svg aria-hidden=true,class=ui-icon,data-icon=expand,fill=none,focusable=false,height=16,stroke=currentColor,stroke-linecap=round,stroke-linejoin=round,stroke-width=1.8,viewBox=0 0 24 24,width=16><path d=M14 4h6v6M10 20H4v-6></path><path d=M20 4l-6.5 6.5M4 20l6.5-6.5></path></svg></button></div></div>',
   api: 'function,function,function,function,--screen--lamp',
 };
 for (const k of Object.keys(WANT)) ok(snap[k] === WANT[k], 'protected markup as in 3.0.2: ' + k, snap[k]);

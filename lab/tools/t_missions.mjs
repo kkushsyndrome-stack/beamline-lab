@@ -271,7 +271,7 @@ app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has
 // ---- home: today, continue, progress (streak, milestones, a ring per area)
 {
   app.visit('home');
-  ok(!!$('#home-today') && $$('#home-plan .home-plan-i').length >= 1 && /About \d+ minutes/.test(app.text('#home-today-title')), 'home: today is a short plan with its minutes', app.text('#home-today-title'));
+  ok(!!$('#home-today') && $$('#home-plan .home-plan-i').length >= 1 && /About \d+ minutes/.test(app.text('#home-today-min')) && !!app.text('#home-today-title'), 'home: today is a short plan with its minutes (since b1-home the minutes are in the line above the next step, #home-today-min)', app.text('#home-today-min') + ' | ' + app.text('#home-today-title'));
   ok(!!$('#home-progress') && !!$('#home-streak') && !!$('#home-milestones') && $$('#home-rings .home-ring').length === BL.syllabus.byArea(BL.syllabus.visible(), 'teap').length, 'home: a streak, milestones and a ring per area');
   ok(/First question right/.test(app.text('#home-milestones')) && !!$('#home-ms-next'), 'home: milestones reached, and the next one with how far to go');
   ok(!$('#home-first') && !$('#home-first-hour'), 'home: the first-hour list is for trainees who have not begun');

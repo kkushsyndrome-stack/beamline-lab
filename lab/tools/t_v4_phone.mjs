@@ -168,7 +168,10 @@ try {
   await fresh('tank', { wait: 900 });
   const ctl = await J(`(async () => { const k = document.getElementById('tab-controls'), t = document.getElementById('tank-rail-toggle'); const before = t.getAttribute('aria-expanded'); k.click(); await new Promise(r => setTimeout(r, 200));
     const top = document.querySelector('header.top').getBoundingClientRect().bottom, bar = document.getElementById('tabbar').getBoundingClientRect().top, r = t.getBoundingClientRect();
-    return { before, after: t.getAttribute('aria-expanded'), key: k.getAttribute('aria-expanded'), ctrl: k.getAttribute('aria-controls'), focus: document.activeElement === t, inView: r.top >= top - 1 && r.bottom <= bar + 1 }; })()`);
+    // b2-kit: on a phone the controls open as a bottom sheet (ui.controlsSheet) whose in-page toggle is hidden: the focus goes to
+    // the sheet's title, inside the rail, and that is what must be in view between the bars
+    const f = document.activeElement, rail = document.getElementById('tank-rail'), inSheet = rail.classList.contains('is-sheet') && rail.contains(f), fr = inSheet ? f.getBoundingClientRect() : r;
+    return { before, after: t.getAttribute('aria-expanded'), key: k.getAttribute('aria-expanded'), ctrl: k.getAttribute('aria-controls'), focus: document.activeElement === t || inSheet, inView: fr.top >= top - 1 && fr.bottom <= bar + 1 }; })()`);
   ok(ctl.after === 'true' && ctl.key === 'true' && ctl.focus && ctl.inView && ctl.ctrl === 'tank-rail-body', '#tab-controls opens the controls, focuses them in view and shows aria-expanded', JSON.stringify(ctl));
   const res = await J(`(async () => { const sh = BL.ui.sheet({ id: 't-phone-sheet', title: 'A sheet' }); sh.open(document.getElementById('tank-run')); await new Promise(r => setTimeout(r, 100)); const was = sh.isOpen(), shB = sh.el.getBoundingClientRect().bottom, barT = document.getElementById('tabbar').getBoundingClientRect().top;
     document.getElementById('tab-results').click(); await new Promise(r => setTimeout(r, 250)); const a = document.activeElement, r = a.getBoundingClientRect();

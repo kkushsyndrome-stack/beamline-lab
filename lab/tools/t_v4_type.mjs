@@ -125,7 +125,10 @@ const ALLOW = [
   const off = ALLOW.map((a, i) => used[i] !== a.n ? a.file + ' ' + a.why + ': ' + used[i] + ' (list says ' + a.n + ')' : null).filter(Boolean);
   ok('the allow-list is exact (' + ALLOW.length + ' entries, ' + ALLOW.reduce((s, a) => s + a.n, 0) + ' places: SVG pictures and gl.js only)', !off.length, off.join(' | '));
   const scaledCount = srcFiles.reduce((s, f) => s + (read(f).match(/calc\(\d*\.?\d+px \* var\(--ts\)\)/g) || []).length, 0);
-  ok('the scaled sizes are in place (calc(Npx * var(--ts)) at least 75 times)', scaledCount >= 75, scaledCount + ' found');
+  // the floor was 75; b1-home (v4) set the home page's two (the 34 px title and the 16.5 px lead) as type tokens, which the
+  // rule allows as well (a type token or calc(Npx * var(--ts))), so it is 74 (all the others, none fewer) plus the tokens of 45-home.css, at least 2
+  const homeTokens = (read('src/styles/45-home.css').match(/font(?:-size)?:[^;}]*var\(--t-(?:2xs|xs|s|m|l|xl|2xl|3xl)\)/g) || []).length;
+  ok('the scaled sizes are in place (calc(Npx * var(--ts)) at least 74 times, and the home page\'s sizes are type tokens)', scaledCount >= 74 && homeTokens >= 2, scaledCount + ' found, ' + homeTokens + ' type tokens on home');
 }
 
 // ------------------------------------------------------------------ 5. line heights and text sizes of the style files come from the tokens
