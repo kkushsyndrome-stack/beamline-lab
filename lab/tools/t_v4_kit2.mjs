@@ -206,12 +206,15 @@ try {
   ok(/ms-card/.test(mc.cls) && mc.item && mc.id === mc.want && mc.t && mc.dm, 'ui.missionCard is built on ui.item and keeps .ms-card, #<pre>-card-<id>, .ms-card-t and data-mission', JSON.stringify(mc));
 
   // ------------------------------------------------------------------ 7. the guide strip: no idle line; 40 px and more; grows at 150 %
+  // (s-kit: these pages empty their stage toolbar or have none, so the dock lends its button: to the toolbar end, made again, or
+  // with no toolbar in the page (the mrphys overview) to the page head's eyebrow, else #<section>-missions-lent before the dock;
+  // the missions stay in reach)
   for (const route of ['mrl', 'mrphys', 'shielding']) {
     await fresh(route, { wait: 900 });
-    const idle = await J(`(() => { const docks = [...document.querySelectorAll('.ms-dock, .wb-guide')].filter(d => d.getClientRects().length && !d.hidden); const end = document.querySelector('[id$="-toolbar-end"]'), btn = document.querySelector('.ms-tool');
-      return { shown: docks.map(d => d.id || d.className), btn: !!btn && !btn.hidden ? btn.textContent.trim() : null, direct: !!btn && !!end && btn.parentNode === end }; })()`);
+    const idle = await J(`(() => { const docks = [...document.querySelectorAll('.ms-dock, .wb-guide')].filter(d => d.getClientRects().length && !d.hidden); const end = document.querySelector('[id$="-toolbar-end"]'), btn = document.querySelector('.ms-tool'), tb = document.querySelector('#view .wb-toolbar');
+      return { shown: docks.map(d => d.id || d.className), btn: !!btn && !btn.hidden && btn.getClientRects().length ? btn.textContent.trim() : null, direct: !!btn && (tb ? !!end && btn.parentNode === end : (/-missions-lent$/.test(btn.parentNode.id) || !!btn.parentNode.closest('header .wb-eyebrow'))) }; })()`);
     ok(idle.shown.length === 0, route + ': no idle mission bar', JSON.stringify(idle));
-    if (idle.btn) ok(/Missions\s*\d+\/\d+/.test(idle.btn) && idle.direct, route + ': "Missions n/m" is a direct child of the toolbar end', JSON.stringify(idle));
+    ok(idle.btn && /Missions\s*\d+\/\d+/.test(idle.btn) && idle.direct, route + ': "Missions n/m" is shown, a direct child of the toolbar end (with no toolbar in the page, of the page head\'s eyebrow or the holder before the dock)', JSON.stringify(idle));
   }
   await fresh('tank');
   const g1 = await J(`(async () => { ${R} const m = BL.missions.list().find(x => x.section === 'tank' && !x.auto); BL.missions.start(m.id, { go: false }); await new Promise(r => setTimeout(r, 400));

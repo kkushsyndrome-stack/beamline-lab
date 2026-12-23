@@ -178,7 +178,7 @@ try {
     const top = document.querySelector('header.top').getBoundingClientRect().bottom, bar = document.getElementById('tabbar').getBoundingClientRect().top;
     return { was, onBar: Math.abs(shB - barT) < 1.5, closed: !sh.isOpen(), at: a.id, inView: r.top >= top - 1 && r.top < bar - 20 }; })()`);
   ok(res.was && res.onBar, 'an open sheet stands on the bar, not under it', JSON.stringify(res));
-  ok(res.closed && /^tank-(tiles-title|tiles|panels|stage)$/.test(res.at) && res.inView, '#tab-results folds the open sheet, then focuses the read-outs (with none yet, the analysis or the stage) in view', JSON.stringify(res));
+  ok(res.closed && /^tank-(tiles-title|tiles|panels-title|stage)$/.test(res.at) && res.inView, '#tab-results folds the open sheet, then focuses the read-outs (with none yet, the analysis by its heading, or the stage) in view', JSON.stringify(res));
   const su = await J(`(async () => { document.getElementById('tab-setups').click(); await new Promise(r => setTimeout(r, 250)); const b = document.getElementById('tank-presets-open'); const pc = b && b.getAttribute('aria-controls'), m = (pc && document.getElementById(pc)) || document.querySelector('.ui-menu:not([hidden])');
     return { exp: b && b.getAttribute('aria-expanded'), key: document.getElementById('tab-setups').getAttribute('aria-expanded'), inMenu: !!m && m.contains(document.activeElement) }; })()`);
   ok(su.exp === 'true' && su.key === 'true' && su.inMenu, '#tab-setups opens the switcher\'s list with the focus in it', JSON.stringify(su));

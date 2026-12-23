@@ -430,10 +430,12 @@ else {
   BL.store.set('motion', { sigma: 3 });
   ok(U.display.get('motion') === 'system', 'an object under "motion" reads as "Follow the system"');
   U.display.set('motion', 'system');
-  ok(typeof BL.store.get('motion') === 'object', 'choosing "Follow the system" leaves an object of the Motion and margins lab in place');
+  // the Motion and margins lab keeps its numbers under 'motionLab' since cf0de46 and motion.js puts an old store right on loading, so
+  // the sheet has no branch for the lab's object any more: its choice is written as it is made
+  ok(BL.store.get('motion') === 'system', 'choosing "Follow the system" writes "system" (the sheet has no branch for the lab any more)');
   U.display.set('motion', 'reduce');
   const ml = BL.store.get('motionLab');
-  ok(BL.store.get('motion') === 'reduce' && ml && ml.sigma === 3, 'choosing Reduce over the lab\'s object keeps that object under "motionLab" first (for b3-planning)', { motion: BL.store.get('motion'), motionLab: ml });
+  ok(BL.store.get('motion') === 'reduce' && ml === undefined, 'choosing Reduce writes "reduce" and copies nothing to "motionLab" (motion.js owns that key)', { motion: BL.store.get('motion'), motionLab: ml });
   BL.store.set('motion', 'reduce');
   ok(U.display.get('motion') === 'reduce', '"reduce" under "motion" reads as Reduce');
   BL.store.set('text', '175'); ok(U.display.get('text') === '100', 'a text size the sheet does not offer reads as 100 %');
