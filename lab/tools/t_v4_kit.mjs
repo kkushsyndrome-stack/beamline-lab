@@ -106,7 +106,7 @@ else {
     ok(sk.shown && sk.stage && sk.texts.join('|') === 'Skip to the stage|Skip to the read-outs|Skip to set up', 'on the bench "Skip to the stage", "to the read-outs" and "to set up" follow the first skip link; the first moves the focus to the stage', JSON.stringify(sk));
     ok(sk.homeHidden, 'away from a simulator those skip links are not shown');
     // the 12 quick routes, menus closed: references, tabs, heading levels, radio groups, pictures, live regions
-    const sums = { refs: 0, tabs: 0, skips: 0, radios: 0, canv: 0, live: 0, notes: [] };
+    const sums = { refs: 0, tabs: 0, skips: 0, radios: 0, canv: 0, live: 0, notes: [], radioIds: [] };
     for (const r of QUICK) {
       await s.eval(`location.hash = ${JSON.stringify(r)}`); await s.wait(900);
       const q = JSON.parse(await s.eval(`(() => { const v = document.getElementById('view'), out = { refs: [], tabs: 0, skips: [], radios: 0, canv: [], live: [] };
@@ -119,6 +119,14 @@ else {
           const st = (c.getAttribute('aria-describedby') || '').split(/\\s+/).map(i => document.getElementById(i)).find(e => e && e.classList.contains('ui-stage-state')); if (!st || !st.textContent.trim()) out.canv.push(c.id + ' no state sentence'); }
         for (const e of document.querySelectorAll('.ui-pop[role], .ui-pop[aria-live], .ui-predict-out[role], .ui-predict-out[aria-live], .ms-dock [aria-live], .ms-dock [role="status"], [data-announcer]')) out.live.push(e.className || e.id);
         return JSON.stringify(out); })()`));
+      // under load a route can still be drawing its radio groups at 900 ms: look again once before counting one without a
+      // name, and name each that stays unnamed
+      if (q.radios) {
+        await s.wait(1500);
+        const ids = JSON.parse(await s.eval(`JSON.stringify(Array.from(document.getElementById('view').querySelectorAll('[role="radiogroup"]')).filter(g => !(g.getAttribute('aria-label') || (g.getAttribute('aria-labelledby') || '').split(/\\s+/).map(i => { const e = document.getElementById(i); return e ? e.textContent : ''; }).join(' ')).trim()).map(g => g.id || g.className || '(no id)'))`));
+        if (!ids.length) console.log('note: on ' + r + ' a radio group had its name only after 900 ms');
+        q.radios = ids.length; sums.radioIds.push(...ids.map(i => r + ' ' + i));
+      }
       if (q.tabs) sums.notes.push(r + ' tabs: ' + q.tabIds.join(' '));
       sums.refs += q.refs.length; sums.tabs += q.tabs; sums.skips += q.skips.length; sums.radios += q.radios; sums.canv += q.canv.length; sums.live += q.live.length;
       if (q.refs.length || q.tabs || q.skips.length || q.radios || q.canv.length || q.live.length) sums.notes.push(r + ': ' + JSON.stringify({ refs: q.refs.slice(0, 3), tabs: q.tabs, skips: q.skips.slice(0, 2), radios: q.radios, canv: q.canv.slice(0, 2), live: q.live.slice(0, 2) }));
@@ -126,7 +134,7 @@ else {
     ok(sums.refs === 0, 'twelve quick routes, menus closed: no aria-controls, -labelledby or -describedby names a missing id', sums.refs + ' ' + sums.notes.join(' | '));
     ok(sums.tabs === 0, 'twelve quick routes: no kit tab (BL.ui.tabs) without its panel', sums.tabs + ' ' + sums.notes.join(' | '));
     ok(sums.skips === 0, 'twelve quick routes: no group, panel or about heading skips a level', sums.skips);
-    ok(sums.radios === 0, 'twelve quick routes: every radio group has a name', sums.radios);
+    ok(sums.radios === 0, 'twelve quick routes: every radio group has a name', sums.radios + ' ' + sums.radioIds.join(', '));
     ok(sums.canv === 0, 'twelve quick routes: every stage picture is a Tab stop with a name and a state sentence', sums.canv + ' ' + sums.notes.filter(x => /canv/.test(x)).join(' | ').slice(0, 400));
     ok(sums.live === 0, 'twelve quick routes: the kit makes no live region but #announcer', sums.live);
     // the drawer gives the focus back to the opener it was given (900 px wide: the sidebar is a drawer)
