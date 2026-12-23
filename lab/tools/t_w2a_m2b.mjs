@@ -25,7 +25,7 @@ const arm = () => app.fire('#view', 'keydown', { key: 'Shift', code: 'ShiftLeft'
   app.visit('mlc-sliding'); app.click('#mlc-pattern-custom'); app.pump(3);
   let can = app.document.getElementById('mlc-img-target');
   ok(can && can.getAttribute('tabindex') === '0', 'mlc: the drawn target image can take focus (tabindex 0)');
-  ok(can && /arrow/i.test(can.getAttribute('aria-label') || '') && can.getAttribute('aria-describedby') === 'mlc-paint-help' && !!app.document.getElementById('mlc-paint-help'), 'mlc: the image says how to use the keys (name and a visible help line)');
+  ok(can && /arrow/i.test(can.getAttribute('aria-label') || '') && (can.getAttribute('aria-describedby') || '').split(' ')[0] === 'mlc-paint-help' && !!app.document.getElementById('mlc-paint-help'), 'mlc: the image says how to use the keys (name and a visible help line)');
   const NC = 20, cust = () => BL.mlc.ui.state.seq.custom;
   app.click('#mlc-brush-0'); app.pump(3);
   can = app.document.getElementById('mlc-img-target');

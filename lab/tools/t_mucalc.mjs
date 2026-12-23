@@ -185,5 +185,58 @@ app.visit('mu-databook'); app.click('#mu-copy');
   app.click('#mu-mineclear'); ok(C.mine.book === null && !C.state.mine, 'Clear my data removes them');
 }
 
+
+// 13. the page on the workbench: one frame, named pictures and controls, the strip, the set-ups
+{
+  const $ = q => app.document.querySelector(q), $$ = q => Array.from(app.document.querySelectorAll(q)), txt = q => ($(q) ? $(q).textContent.replace(/\s+/g, ' ').trim() : '');
+  const sent = []; app.window.history.replaceState = (st, t, u) => { sent.push(String(u)); };     // the addresses the page writes
+  const routes = ['mu'].concat(BL.PRESETS.mu.map(p => 'mu-' + p.id)); let dup = [], refs = [], bare = [], pics = [], lead = [], subs = [];
+  BL.store.reset();
+  const look = r => {
+    const ids = $$('#view [id]').map(e => e.id); dup = dup.concat(ids.filter((x, i) => ids.indexOf(x) !== i).map(x => r + ' ' + x));
+    for (const e of $$('#view [aria-controls], #view [aria-labelledby], #view [aria-describedby]')) for (const a of ['aria-controls', 'aria-labelledby', 'aria-describedby']) for (const id of String(e.getAttribute(a) || '').split(' ').filter(Boolean)) if (!app.document.getElementById(id)) refs.push(r + ' ' + a + ' ' + id);
+    for (const e of $$('#view input, #view select')) if (!e.getAttribute('aria-label') && !e.getAttribute('aria-labelledby') && !e.closest('label') && !(e.id && $('#view label[for="' + e.id + '"]'))) bare.push(r + ' ' + e.id);
+    const c = $('#mu-canvas'); if (!c || c.getAttribute('tabindex') !== '0' || !/Calculation geometry/.test(c.getAttribute('aria-label') || '') || txt('#mu-canvas-state').length < 12) pics.push(r);
+    for (const t of $$('#mu-tiles .ui-tile')) if (!/\S/.test((t.querySelector('.sub, .ui-tile-sub') || { textContent: '' }).textContent)) subs.push(r + ' ' + t.textContent.slice(0, 30));
+    if (/^mu(-sad|-ssd|-blocked|-extended|-wedge|-electrons)$/.test(r) && !/^(Read-outs)?\s*Monitor units/i.test(txt('#mu-tiles'))) lead.push(r + ' ' + txt('#mu-tiles').slice(0, 30));
+  };
+  for (const r of routes) { app.visit(r); app.pump(2); look(r); }
+  app.visit('mu'); for (const t of tabs) { app.click('#mu-tab-' + t); app.pump(2); look('tab ' + t); }
+  ok(!dup.length, 'every page: no id twice', dup.slice(0, 4).join('; ')); ok(!refs.length, 'every page: no ARIA reference to a missing id', refs.slice(0, 4).join('; ')); ok(!bare.length, 'every page: every control has a name', bare.slice(0, 4).join('; '));
+  ok(!pics.length, 'every page: the picture is a Tab stop with a name and the set-up as its description', pics.join('; ')); ok(!subs.length, 'every page: every tile keeps its sub line', subs.slice(0, 4).join('; ')); ok(!lead.length, 'the lead tile is the monitor units on every page that calculates them', lead.join('; '));
+  // the data book leads with what its table holds, at the depth the dashed line marks
+  { const m = BL.beams.get('x6'), bad = []; BL.store.reset(); app.visit('home'); app.visit('mu-sad'); app.input('#mu-d', '10'); app.click('#mu-tab-databook');
+    const want = { pdd: m.pdd(10, 10, m.ssd0).toFixed(1) + '%', tmr: (m.tpr(10, 10) / m.tpr(m.cal.depth, 10)).toFixed(3), tpr: '1.000', sc: 'side of ' + C.eqSquare(C.state.fx, C.state.fy).toFixed(1), oar: '', acc: C.WEDGES[60].toFixed(3), elec: '', mine: '' };
+    for (const k of Object.keys(want)) { app.input('#mu-book', k); app.pump(2); const t = txt('#mu-tile-book'), subs = $$('#mu-tiles .ui-tile').every(e => /\S/.test((e.querySelector('.sub, .ui-tile-sub') || { textContent: '' }).textContent)); if (!t || !subs || t.replace(/\s/g, '').indexOf(want[k].replace(/\s/g, '')) < 0 || $('#mu-tile-mu')) bad.push(k + ': ' + t); }
+    ok(!bad.length, 'the data book leads with the value of its own table, not with monitor units', bad.join('; ')); app.input('#mu-book', 'pdd'); }
+  // the beam of the picture: one scale, straight edges from the top edge of the pane, the divergence true above and below the surface
+  { const side = C.sideView, off = [];
+    for (const [w, h] of [[300, 260], [343, 300], [485, 400], [700, 520], [1100, 700]]) for (const g of [{ ssd: 90, d: 10, fx: 10 }, { ssd: 100, d: 1.5, fx: 4 }, { ssd: 100, d: 30, fx: 40 }, { ssd: 93, d: 7, fx: 10, wedge: 60, tray: true }, { ssd: 110, d: 2.5, fx: 6, cone: 10, gap: 10, electron: true }, { ssd: 80, d: null, fx: 10 }]) {
+      const V = side(w, h, g, 12), up = V.half(V.top - 20) - V.half(V.top - 40), down = V.half(V.top + 40) - V.half(V.top + 20), true1 = 20 * g.fx / 2 / g.ssd, z = V.half(V.top) * 2 / V.k, foot = V.half(0) > 1 ? 0 : 1;
+      if (!(Math.abs(up - down) < 1e-9 && Math.abs(up - true1) < 1e-9 && Math.abs(z - g.fx) < 1e-9 && V.half(0) >= 1 && (V.k * (g.d || 0)) <= V.bot - V.top && V.top - V.gap * V.k >= V.jaw && (!g.tray || V.yt < V.top) && !foot)) off.push([w, h, JSON.stringify(g), up, down].join(' '));
+    }
+    ok(!off.length, 'the beam is drawn true: the same divergence above and below the surface, to one scale, from the top edge', off.slice(0, 2).join(' | ')); }
+  // the difference from the model stands for an open field without a tray
+  { BL.store.reset(); app.visit('home'); app.visit('mu-sad'); const t = txt('#mu-tile-check'); ok(/\d\.\d%/.test(t) && /^Difference from the model/.test(t), 'an open field shows its difference from the model', t);
+    app.visit('mu-wedge'); ok(!/\d\.\d%/.test(txt('#mu-tile-check')), 'and a wedged field shows none', txt('#mu-tile-check')); }
+  // Back: the values shown are the set-up's of the address; what was changed on one set-up is kept when a page is left and gone back to
+  { BL.store.reset(); app.visit('home'); app.visit('mu-wedge'); app.visit('mu-ssd'); const kind = BL.navKind; const was = [C.state.tech, C.state.wedge]; BL.navKind = () => 'back'; app.visit('mu-wedge');
+    ok(was.join() === 'SSD,0' && C.state.tech === 'SAD' && C.state.wedge === 45, 'Back from one photon set-up to another shows the values of the one gone back to', C.state.tech + ' ' + C.state.wedge);
+    BL.navKind = kind; app.input('#mu-d', '13'); app.visit('mu-databook'); BL.navKind = () => 'back'; app.visit('mu-wedge'); ok(C.state.d === 13 && C.state.wedge === 45, 'and Back from another page keeps the changed values', String(C.state.d)); BL.navKind = kind; }
+  // practice where the dock is a sheet: the question stands on paper, first under the read-outs, and nothing is offered as Run
+  { const tier = BL.ui.tier; for (const t of ['compact', 'medium', 'wide']) { BL.ui.tier = () => t; app.visit('home'); app.visit('mu-practice'); app.pump(3); const q = $('#mu-prstem'), paper = !!(q && q.closest('.wb-panels')), first = $('.wb-panels') && $('.wb-panels').querySelector('.ui-panel'), P = BL.ui.workbenchNow().primary();
+      ok(t === 'wide' ? !paper && !!q : paper && first && first.contains(q) && !P && $$('#mu-pranswer').length === 1, 'practice at ' + t + ': ' + (t === 'wide' ? 'the question stands in the dock beside the picture' : 'the question is the first panel and there is no Run'), String(P && P.id)); }
+    BL.ui.tier = tier; app.visit('home'); }
+  // a control that builds its page again still marks the set-up as changed
+  { const seen = []; BL.store.reset(); for (const [route, q] of [['mu-electrons', '#mu-emode-level'], ['mu-sad', '#mu-norm-TPR']]) { app.visit('home'); app.visit(route); app.pump(8); let on = null; const c = BL.ui.workbenchNow().wb.chips, f = c.setChanged; c.setChanged = v => { on = v; return f.call(c, v); }; BL.ui.workbenchNow().snapNow(); app.fire(q, 'pointerdown', { button: 0 }); app.click(q); app.pump(8); if (on !== true) seen.push(route); }
+    ok(!seen.length, 'a choice that builds the page again marks the set-up as changed', seen.join()); app.visit('home'); }
+  app.visit('home'); app.visit('mu-sad'); app.input('#mu-d', '13'); app.click('#mu-tab-check'); ok(sent[sent.length - 1] === '#mu-check', 'a page picked from the row writes its address', sent[sent.length - 1]);
+  app.click('#mu-tab-calc'); ok(C.state.d === 13 && sent[sent.length - 1] === '#mu-sad', 'and keeps the values');
+  ok($$('#view .notice, #view .ui-notice').filter(e => /not affiliated/.test(e.textContent)).length === 1, 'the machine notice stands once');
+  for (const cat of C.CATS.map(c => c[0])) { const P = C.problem(3, cat, 2); ok(!!P.show && !/[\d.]*undefined|NaN/.test(P.show.words) && P.show.words.indexOf(String(P.answer.toFixed(1))) < 0, 'practice picture for ' + cat + ': drawn from the problem, without the answer', P.show.words.slice(0, 70)); }
+  app.visit('mu-nonsense'); ok(/nonsense/.test(txt('#view')), 'an unknown set-up is said'); app.visit('home');
+  ok(app.errors.filter(e => /mucalc/.test(e.file)).length === 0, 'the frame checks leave no error');
+}
+
 console.log(bad ? bad + ' check(s) failed' : 'all checks passed');
 process.exit(bad ? 1 : 0);

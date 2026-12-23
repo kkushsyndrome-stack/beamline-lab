@@ -101,5 +101,16 @@ ok(BL.mlc.ui.state.geo.R === 8 && BL.mlc.ui.state.geo.tIntra === 1.2, 'the gener
     for (const t of [t1, t2]) for (const st of t.steps) if (st.go) { app.visit(st.go[0]); ok(app.errors.length === 0, t.id + ': route ' + st.go[0] + ' opens'); }
   }
 }
+
+// --- the pages with the trainee's own data on the workbench: the sample is one press away, and a control keeps what was loaded ---
+{
+  const $ = q => app.document.querySelector(q), txt = q => ($(q) ? $(q).textContent.replace(/\s+/g, ' ').trim() : '');
+  app.visit('home'); app.visit('mlc-owngamma'); if ($('#mlc-own-clear')) app.click('#mlc-own-clear');
+  ok(/Load two dose planes/.test(txt('#mlc-own-emptynote')) && !!$('#mlc-own-img-gamma') && /no data yet/.test(txt('#mlc-own-img-gamma-state')), 'own planes: without data the stage says what to load');
+  app.click('#mlc-own-sample'); app.pump(3);
+  ok(/3 % \/ 2 mm/.test(txt('#mlc-own-chip')) && /Gamma pass rate/.test(txt('#mlc-tiles')) && !$('#mlc-own-emptynote'), 'own planes: "Use both samples" fills the page', txt('#mlc-own-chip'));
+  app.visit('mlc-ownfluence'); app.click('#mlc-fl-sample'); app.pump(3); ok(/Gamma pass rate/.test(txt('#mlc-tiles')), 'own fluence: "Use the sample" fills the page');
+  app.click('#mlc-own-clear'); app.pump(2); ok(!!$('#mlc-fl-emptynote'), 'Clear my data empties it again'); app.visit('home');
+}
 console.log(bad ? bad + ' FAILED' : 'all checks passed');
 process.exit(bad ? 1 : 0);

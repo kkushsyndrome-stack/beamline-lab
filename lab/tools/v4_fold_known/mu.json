@@ -1,10 +1,4 @@
 {
   "section": "mu",
-  "known": [
-    {
-      "route": "mu",
-      "size": "1440x900",
-      "reason": "the MU picture is shorter than --stage-h (the section sizes it), so the stage covers under half the view; the section sweep sizes it by --stage-h"
-    }
-  ]
+  "known": []
 }
