@@ -128,7 +128,7 @@ for (const [w, h] of [[375, 812], [1440, 900]]) {
     ok(!(await s.J("!!(document.getElementById('shell') && document.getElementById('shell').hasAttribute('inert'))")), tag + ': the page is not inert after it');
     // the first-view rule after that first run, at 375 x 812
     if (w === 375) {
-      await s.waitFor('(() => { const I = BL.ui.workbenchNow(); const p = I && I.primary(); return !!p && !p.disabled && p.getAttribute("aria-disabled") !== "true"; })()', 60000).catch(() => { });
+      await s.waitFor('(() => { const I = BL.ui.workbenchNow(); const p = I && I.primary(); const st = I && I.wb && I.wb.stageEl; return !!p && !p.disabled && p.getAttribute("aria-disabled") !== "true" && !(st && st.getAttribute("aria-busy") === "true"); })()', 60000).catch(() => { });
       await s.wait(1500);
       await s.photo('firstrun__first-run-done__375x812__dark.png');
       const lab0 = await s.J('BL.route().name');
@@ -242,7 +242,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
       ok(await s.J(RAN), tag + ' (' + how + '): and the run started');
       const f1 = await s.J(FOCUS); await s.wait(2500); const f2 = await s.J(FOCUS);
       ok(!f1.lost && !f2.lost, tag + ' (' + how + '): the focus is not lost (0.9 s and 3.4 s after)', JSON.stringify([f1, f2]));
-      await s.waitFor('(() => { const I = BL.ui.workbenchNow(); const p = I && I.primary(); return !!p && !p.disabled && p.getAttribute("aria-disabled") !== "true"; })()', 60000).catch(() => { });
+      await s.waitFor('(() => { const I = BL.ui.workbenchNow(); const p = I && I.primary(); const st = I && I.wb && I.wb.stageEl; return !!p && !p.disabled && p.getAttribute("aria-disabled") !== "true" && !(st && st.getAttribute("aria-busy") === "true"); })()', 60000).catch(() => { });
     }
 
     // the page changes under the tour: g h on the last card, the browser's Back on card 3
