@@ -1519,8 +1519,12 @@
     const snapKey = () => ek() + '|' + (current() || '');
     const kitCtls = () => Array.from(W.railEl.querySelectorAll('[id]')).filter(e => VALUED.has(e));
     const valOf = e => { try { return JSON.stringify(e.value === undefined ? null : e.value); } catch (er) { return String(e.value); } };
+    // two values are the same if they read the same; in a choice of several, whatever the order they were taken in
+    const flat = s => { if (s && s[0] === '[') { try { return JSON.stringify(JSON.parse(s).sort()); } catch (er) { /* as it reads */ } } return s; };
+    const same2 = (a, b) => a === b || flat(a) === flat(b);
+    const dockText = () => { let t = W.railEl.textContent; for (const p of W.railEl.querySelectorAll('.ui-pop')) { const x = p.textContent; if (x) t = t.replace(x, ''); } return t; };      // without an open help text
     const takeSnap = () => { const m = new Map(); for (const e of kitCtls()) m.set(e.id, valOf(e)); return m; };
-    const differs = m => kitCtls().some(x => m.has(x.id) && valOf(x) !== m.get(x.id));
+    const differs = m => kitCtls().some(x => m.has(x.id) && !same2(valOf(x), m.get(x.id)));
     const isChanged = () => WBK.changed.get(ek()) === true;
     const kitOwner = t => { for (let n = t; n && n !== W.railEl; n = n.parentElement) if (VALUED.has(n)) return n; return null; };
     // only for the set-up the record was taken for (a page that moves its switcher to another set-up, as machines does when
@@ -1529,7 +1533,7 @@
     const shownSetup = () => { const c = K.chips && typeof K.chips.current === 'function' ? K.chips.current() : current(); return c === undefined || c === null ? null : String(c); };
     const restores = !!(o.presets && o.presets.restores);
     const ownState = () => { const g = o.presets && o.presets.state; if (typeof g !== 'function') return null; try { return String(g()); } catch (er) { console.error(er); return null; } };
-    const newRec = () => ({ set: takeSnap(), last: new Map(), text: W.railEl.textContent, own: ownState() });
+    const newRec = () => ({ set: takeSnap(), last: new Map(), text: dockText(), own: ownState() });
     const resettable = () => { const r = WBK.snaps.get(snapKey()); return !!(current() && shownSetup() === current() && W.railEl.isConnected && r && (r.set.size || restores) && !WBK.noReset.has(snapKey())); };
     function paintChanged() {
       if (!K.chips || !K.chips.setChanged) return;
@@ -1541,7 +1545,7 @@
     I.snapKey = snapKey;
     I.snapNow = () => {
       const k = snapKey();
-      if (current() && !(typeof BL.navKind === 'function' && BL.navKind() === 'back') && !WBK.snaps.has(k) && !isChanged()) WBK.snaps.set(k, newRec());
+      if (current() && (restores || !(typeof BL.navKind === 'function' && BL.navKind() === 'back')) && !WBK.snaps.has(k) && !isChanged()) WBK.snaps.set(k, newRec());
       if (restores) WBK.changed.delete(ek());
       settle(); paintChanged();
     };
@@ -1555,11 +1559,17 @@
         if (isChanged()) { WBK.changed.delete(ek()); paintChanged(); } else mark();
         return;
       }
-      if (!isChanged()) { r.text = W.railEl.textContent; return; }
-      if (!r.set.size || W.railEl.textContent !== r.text) return;
-      for (const [id, v] of r.set) if (r.last.get(id) !== v) return;
+      if (!isChanged()) { r.text = dockText(); return; }
+      if (!r.set.size || dockText() !== r.text) return;
+      for (const [id, v] of r.set) if (!same2(r.last.get(id), v)) return;
       WBK.changed.delete(ek()); paintChanged();
     };
+    // a page with a state of its own may change it a while after the press that asked for it (a beam model that is fitted first):
+    // its dock is looked at whenever it is built again, once the trainee has pressed something
+    if (o.presets && typeof o.presets.state === 'function' && window.MutationObserver) {
+      let due = 0; const soon = () => { if (!due && WBK.pressed.has(snapKey())) due = frame(() => { due = 0; settle(); }); };
+      try { new MutationObserver(soon).observe(W.railEl, { childList: true, subtree: true }); } catch (e) { /* the next press looks */ }
+    }
     // set back what differs, the first control first (a page may build its dock again after a change, so the controls are
     // looked up afresh each time); then look again over a few frames, as a page may redraw its dock a frame later. null is the
     // value of an empty box, and the page can take it; a group of choices shows null when the choice is made in another group,
@@ -1569,7 +1579,7 @@
       const tries = new Map();
       const pass = () => {
         for (let n = 0; n < 60; n++) {
-          const e = kitCtls().find(x => snap.has(x.id) && valOf(x) !== snap.get(x.id) && takes(x, snap.get(x.id)) && (tries.get(x.id) || 0) < 3);
+          const e = kitCtls().find(x => snap.has(x.id) && !same2(valOf(x), snap.get(x.id)) && takes(x, snap.get(x.id)) && (tries.get(x.id) || 0) < 3);
           if (!e) return;
           tries.set(e.id, (tries.get(e.id) || 0) + 1);
           WBK.applying = true;
@@ -1602,7 +1612,7 @@
       const was = before, r = WBK.snaps.get(snapKey());
       if (ev.isTrusted === false || !was || !r || r.own !== null || WBK.applying || isChanged() || SIM.info !== I || !W.railEl.isConnected) return;
       if (ev.target && ev.target.closest && ev.target.closest('.wb-toolbar .btn.primary')) return;
-      for (const [id, v] of takeSnap()) if (was.has(id) && was.get(id) !== v && r.set.get(id) !== v) { mark(); return; }
+      for (const [id, v] of takeSnap()) if (was.has(id) && was.get(id) !== v && !same2(r.set.get(id), v)) { mark(); return; }
     };
     // a trusted input or change in the dock, or a kit control's new value (bl:control): within 1.5 s of the trainee's own key or
     // pointer in the dock, or while a press elsewhere is handled and the value is not the set-up's (so a value code sets while

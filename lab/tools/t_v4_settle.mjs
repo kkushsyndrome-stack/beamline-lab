@@ -21,7 +21,9 @@
 //      choice in the toolbar and a button in the analysis that change the dock mark the set-up too. In planning, whose dock shows
 //      one beam at a time, the mark stays while another beam differs, a look at another beam does not mark, a beam taken away does.
 //      In shielding a change in the page's own boxes, in the dock or on a tab, is marked and put back; a guess in a prediction box
-//      changes nothing. On a page made for the test, with one choice in two groups, no group is ever set to nothing
+//      changes nothing. A tissue taken off a list and put on again is no change, whatever the order; an open help text is none; a
+//      beam model that is fitted first is marked when it is there; after a reload and Back, planning still offers Reset set-up.
+//      On a page made for the test, with one choice in two groups, no group is ever set to nothing
 //   3d. the place is kept: where a change by keys makes the page build its dock or itself again (iq, nm, linac, chamber, brachy,
 //      small, tps, the bench), the focus is on the same control afterwards, and a second key works; on a page made for the test
 //      the focus is not pulled back into a box the trainee has left by a press beside it, nor when another control took it. At 375
@@ -364,6 +366,19 @@ if (want('reset') || want('first')) {
         await opened(); await tap(s, '#' + rm.id + '-setup-reset'); await s.wait(2100); await s.eval(UNFOLD); await s.wait(300);
         const back2 = await s.eval("document.querySelectorAll('[id^=tps-beam-rm-]').length"), rn = await J(s, SEEN);
         ok(rm.mark && back2 === 2 && !rn.mark, 'tps-opposed: beam 2 taken away marks the set-up, and Reset brings it back', JSON.stringify([rm, back2, rn]));
+        {
+          // the beam model is fitted after the press: marked when it is there, with no second press
+          await ready('tps-lung'); await s.eval("(() => { const e = document.getElementById('tps-b-model'); e.scrollIntoView({ block: 'center' }); e.focus(); return true; })()"); await press(s, 'ArrowDown'); let bm = null;
+          for (let i = 0; i < 24; i++) { await s.wait(250); bm = await J(s, SEEN); if (bm.mark) break; }
+          ok(bm && bm.mark && bm.reset, 'tps-lung: another beam model marks the set-up when it is fitted, with no second press', JSON.stringify(bm));
+          // a list of several: the order they were taken in is no change; an open help text is none
+          await ready('mrphys-contrast-t1w'); await tap(s, '.wb-rail-title'); await s.wait(200); const tis = await s.eval("(() => { const l = Array.from(document.querySelectorAll('#mrphys-contrast-shown button')).filter(b => b.getAttribute('aria-pressed') === 'true'); return l.length > 1 ? l[0].id : ''; })()");
+          await tap(s, '#' + tis); await s.wait(500); const g1 = await J(s, SEEN); await tap(s, '#' + tis); await s.wait(500); const g2 = await J(s, SEEN);
+          ok(!!tis && g1.mark && !g2.mark, 'mrphys-contrast: a tissue taken off marks the set-up, put on again it does not', JSON.stringify([tis, g1, g2]));
+          await go(s, 'about', 250); await go(s, 'xray-ct-body', 1800); await s.eval("(() => { const e = Array.from(document.querySelectorAll('.wb-rail .ui-help')).find(x => x.getClientRects().length); if (e) e.setAttribute('data-hp', '1'); return !!e; })()"); await tap(s, '[data-hp]'); await s.wait(300); const pop = await s.eval("!!document.querySelector('.wb-rail .ui-pop:not([hidden])')");
+          await tap(s, '#xray-ct-kvp-80'); await s.wait(500); const g3 = await J(s, SEEN), kv = await s.eval("(() => { const v = BL.PRESETS.xray.find(p => p.id === 'ct-body'); return !!v; })()"); await tap(s, '#xray-ct-kvp-120'); await s.wait(500); const g4 = await J(s, SEEN);
+          ok(pop && kv && g3.mark && !g4.mark, 'xray-ct-body: with a help text open before, another tube potential marks the set-up and the old one takes the mark away', JSON.stringify([pop, g3, g4]));
+        }
         // the mark goes when no value differs any more
         await ready('dosimetry-photon398'); const d0 = await J(s, VALS);
         await tap(s, '#dos-rad-electron'); await s.wait(700); const d1 = await J(s, SEEN);
