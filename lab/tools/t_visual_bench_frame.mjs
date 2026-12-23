@@ -21,7 +21,7 @@ if (!existsSync(page)) { console.log('FAIL  build the page first (node build.mjs
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const J = async (S, js) => JSON.parse(await S.eval('JSON.stringify(' + js + ')'));
 const prime = S => S.eval("(()=>{BL.store.set('role','romp');BL.store.set('navAll',true);BL.store.set('tour',{done:true});BL.store.flush();return true})()");
-const go = async (S, route) => { await S.open(page, route); await S.waitFor('!!(window.BL && BL.bench && BL.bench.W && BL.bench.sk && BL.bench.wb !== undefined)', 30000); await sleep(1200); };
+const go = async (S, route) => { await S.open(page, route); await S.waitFor('!!(window.BL && BL.bench && BL.bench.W && BL.bench.sk)', 30000); await sleep(1200); };
 
 // the text the stage kit draws, as boxes: wrap st.text before a draw and read the list after it
 const SPY = `(() => { const st = BL.bench.sk; if (!st.__real) { st.__real = st.text; }
@@ -152,6 +152,43 @@ try {
   ok(rp.color === rp.ink && rp.border === rp.ctl && rp.bg === rp.bg2 && rp.bw === '1px' && rp.color !== rp.lamp, 'the replay notice is stage ink on the stage panel with a 1 px control ring, not amber', JSON.stringify(rp));
   ok(rp.over === rp.dim, 'the replay overline takes the dim stage ink', rp.over + ' vs ' + rp.dim);
   await S.eval(`document.getElementById('ve-replay-close').click()`); await sleep(300); await S.eval(`BL.ui.setMotionPaused(false)`);
+  // ---- part 5: the beam's-eye inset of the treatment room: film, caption tag, and an outline on the light field's edge
+  await S.open(page, 'machines-room');
+  await S.waitFor('!!(BL.machlab && BL.machlab.roomState && BL.machlab.roomState())', 30000); await sleep(2500);
+  if (!(await S.eval('BL.machlab.roomState().gl'))) console.log('note  no WebGL here: the treatment room inset was not checked');
+  else {
+    for (const [c, shape, g] of [[0, 'jaws', 0], [30, 'jaws', 0], [90, 'jaws', 0], [30, 'jaws', 40], [20, 'target', 0], [75, 'target', 120]]) {
+      await S.eval(`BL.machlab.roomSet({ bev: true, c: ${c}, shape: '${shape}', g: ${g}, fx: 12, fy: 8 })`); await sleep(500);
+      const r = await J(S, `(() => { const L = BL.machlab, st = L.roomState(), M = BL.gl.m4, G = BL.gl, room = st.room, v = G.views.find(x => x.insetFrame && x.insetFrame()), f = v && v.insetFrame();
+        if (!f) return { none: true };
+        const svg = f.querySelector('svg.mach-inset-out'), size = f.getBoundingClientRect().width;
+        if (!svg || !st.inset) return { marked: f.classList.contains('mach-inset'), shapes: 0, count: 0, worst: 999, leaves: 0, size: size, filmOpacity: null, filmFill: null, screen: null, stroke: null, accent: null, sw: null, capBg: null, bg2: null, capInk: null, ink: null };
+        const cam = st.inset.camera(), vw = M.lookAt(cam.eye, cam.target, cam.up), pj = M.persp(cam.fov * Math.PI / 180, 1, cam.near, cam.far), vp = M.mul(pj, vw), Bm = L.room.beamM(room.g, room.c);
+        const proj = P => { const q = G.projectVP(vp, M.apply(Bm, [P[0], P[1], 0]), size, size); return [q[0], q[1]]; };
+        const j = st.ap.jaws, want = { jaws: [[j[0], j[2]], [j[1], j[2]], [j[1], j[3]], [j[0], j[3]]].map(proj), leaves: [] }, polys = st.ap.leaves ? L.room.aperturePolys(st.ap) : [];
+        for (const P of polys) want.leaves.push(P.map(proj));
+        let worst = 0, count = 0; const seen = { jaws: 0, leaves: 0 };
+        if (svg) for (const pg of svg.querySelectorAll('polygon')) {
+          const kind = pg.getAttribute('data-kind'), exp = kind === 'jaws' ? want.jaws : want.leaves[seen.leaves++];
+          const got = pg.getAttribute('points').split(' ').map(q => q.split(',').map(Number)).map(q => [(q[0] + 1) / 2 * size, (q[1] + 1) / 2 * size]);
+          if (!exp || exp.length !== got.length) { worst = 999; continue; }
+          for (let i = 0; i < got.length; i++) { worst = Math.max(worst, Math.hypot(got[i][0] - exp[i][0], got[i][1] - exp[i][1])); count++; }
+        }
+        const film = svg && svg.querySelector('.mach-film'), cap = f.querySelector('.gl-inset-cap'), tok = (n, prop) => { const d = document.createElement('div'); d.style[prop] = 'var(' + n + ')'; f.appendChild(d); const x = getComputedStyle(d)[prop]; d.remove(); return x; };
+        const pg0 = svg && svg.querySelector('polygon'), fs = svg && getComputedStyle(svg.querySelector('.mach-film')), ccs = cap && getComputedStyle(cap);
+        return { size: size, worst: worst, count: count, leaves: polys.length, shapes: svg ? svg.querySelectorAll('polygon').length : 0, filmOpacity: fs && fs.fillOpacity, filmFill: fs && fs.fill, screen: tok('--screen', 'color'),
+          stroke: pg0 && getComputedStyle(pg0).stroke, accent: tok('--screen-accent', 'color'), sw: pg0 && getComputedStyle(pg0).strokeWidth, capBg: ccs && ccs.backgroundColor, bg2: tok('--screen-2', 'backgroundColor'), capInk: ccs && ccs.color, ink: tok('--screen-ink', 'color'), marked: f.classList.contains('mach-inset') }; })()`);
+      const tag = 'room, collimator ' + c + ' degrees, gantry ' + g + ', ' + shape + ': ';
+      ok(!r.none && r.marked && r.shapes >= 1 && r.count >= 4, tag + 'the inset frame is marked and carries the outline', JSON.stringify(r));
+      ok(r.worst < 2, tag + 'the outline lies on the light field\'s edge within 2 px', r.worst + ' px over ' + r.count + ' corners in a ' + r.size + ' px frame');
+      ok(shape !== 'target' || r.leaves >= 1, tag + 'a leaf-shaped field has its leaf edges drawn', r.leaves);
+      ok(Math.abs(+r.filmOpacity - 0.55) < 0.01 && r.filmFill === r.screen, tag + 'a film of the stage colour at about 55 % lies over the picture', r.filmOpacity + ' ' + r.filmFill + ' vs ' + r.screen);
+      ok(r.stroke === r.accent && parseFloat(r.sw) === 1.5, tag + 'the outline is the stage accent, 1.5 px', r.stroke + ' ' + r.sw);
+      ok(r.capBg === r.bg2 && r.capInk === r.ink, tag + 'the caption stands on a solid stage tag in stage ink', r.capBg + ' ' + r.capInk);
+    }
+    await S.eval(`BL.machlab.roomSet({ bev: false })`); await sleep(300);
+    ok(await S.eval(`!document.querySelector('.mach-inset-out')`), 'room: the outline goes with the inset');
+  }
   const errs = S.errors();
   ok(errs.length === 0, 'no page errors at 1440', errs.slice(0, 3).join(' | '));
 } finally { await S.close(); }

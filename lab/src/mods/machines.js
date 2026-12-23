@@ -915,8 +915,31 @@
     L('warn', 'Collision', [0, 0, 0], 'room', { class: 'warn', priority: 10, always: true }); Lb.warn.show(false);
     // the inset: looking from the source along the beam (the field turns with the collimator; the patient does not)
     RV.insetSpec = { title: 'Beam’s-eye view', rect: (w, hh) => { const sz = Math.round(Math.max(118, Math.min(250, w * 0.3, hh * 0.44))); return { x: w - sz - 10, y: 10, w: sz, h: sz }; },
-      camera: () => { const R = ST.s.room, B0 = beamM(R.g, 0), src = m.apply(B0, [0, 0, RM.sad]), up = m.dir(B0, [0, 1, 0]), ap = RV.ap, j = ap ? ap.jaws : [-5, 5, -5, 5], half = Math.max(7, Math.min(24, Math.max(-j[0], j[1], -j[2], j[3]) * 1.45 + 2));
+      camera: () => { const R = ST.s.room, B0 = beamM(R.g, 0), src = m.apply(B0, [0, 0, RM.sad]), up = m.dir(B0, [0, 1, 0]), half = insetHalf();
         return { eye: src, target: [0, 0, 0], up: up, fov: 2 * Math.atan(half / RM.sad) / D2R, near: 30, far: 420 }; } };
+  }
+  // The half width, in cm at the isocentre, of what the beam's-eye inset shows (the camera looks from the source at the isocentre plane).
+  function insetHalf() { const ap = RV && RV.ap, j = ap ? ap.jaws : [-5, 5, -5, 5]; return Math.max(7, Math.min(24, Math.max(-j[0], j[1], -j[2], j[3]) * 1.45 + 2)); }
+  // The inset is the brightest thing on the page: a dark film goes over it and the field's outline over the film, in the accent colour,
+  // as an SVG in the inset's frame (the jaws, and the leaf edges when the aperture is leaf-shaped, turned with the collimator). Its unit
+  // square is the frame: x cm at the isocentre is x / half of half the width, and the camera turns with the gantry but not the collimator.
+  function roomInsetOutline() {
+    const v = RV && RV.v, f = v && v.insetFrame && v.insetFrame();
+    if (!f) return;
+    const R = ST.s.room, ap = RV.ap, half = insetHalf(), a = R.c * D2R, ca = Math.cos(a), sa = Math.sin(a), NS = 'http://www.w3.org/2000/svg';
+    const el = (name, at) => { const e = document.createElementNS(NS, name); for (const k of Object.keys(at)) e.setAttribute(k, at[k]); return e; };
+    const pts = P => P.map(q => { const X = q[0] * ca - q[1] * sa, Y = q[0] * sa + q[1] * ca; return (+(X / half).toFixed(5)) + ',' + (+(-Y / half).toFixed(5)); }).join(' ');
+    const off = getComputedStyle(f).boxSizing === 'border-box' ? 1 : 0;           // the picture starts at the frame's outer edge
+    const svg = el('svg', { class: 'mach-inset-out', viewBox: '-1 -1 2 2', preserveAspectRatio: 'none', 'aria-hidden': 'true', focusable: 'false', 'data-half': String(half) });
+    svg.style.left = svg.style.top = (-off) + 'px'; svg.style.width = svg.style.height = 'calc(100% + ' + 2 * off + 'px)';
+    svg.appendChild(el('rect', { class: 'mach-film', x: -1, y: -1, width: 2, height: 2 }));
+    const j = ap.jaws;
+    if (j[1] > j[0] && j[3] > j[2]) {
+      svg.appendChild(el('polygon', { class: 'mach-out-jaws' + (ap.leaves ? ' dashed' : ''), 'data-kind': 'jaws', points: pts([[j[0], j[2]], [j[1], j[2]], [j[1], j[3]], [j[0], j[3]]]) }));
+      if (ap.leaves) for (const P of aperturePolys(ap)) svg.appendChild(el('polygon', { class: 'mach-out-leaves', 'data-kind': 'leaves', points: pts(P) }));
+    }
+    f.classList.add('mach-inset');
+    f.appendChild(svg);
   }
   // the light field on the surfaces (brighter while its entry in the list is hovered or focused)
   function roomField() {
@@ -1006,6 +1029,7 @@
       v.setLasers(R.lasers ? { iso: [0, 0, 0] } : null);
       roomField();
       v.setInset(R.bev ? RV.insetSpec : null);
+      roomInsetOutline();
       // collision: the parts that touch glow red
       const red = '#ff4d5e', gN = [N.head, N.coll, N.arm], cN = [N.top, N.column, N.base, N.phantom, N.phantom, N.phantom];
       for (const n of gN.concat(cN)) n.set({ emit: null });
@@ -1181,6 +1205,11 @@
 .mach-refs { margin: 0; padding-left: 20px; font-size: var(--t-s); color: var(--ink-2); } .mach-refs li { margin-bottom: 4px; }
 .mach-link { color: var(--accent); }
 .mach-room { position: relative; }
+.mach-inset .gl-inset-cap { z-index: 2; left: 6px; top: 6px; padding: 2px 7px; border-radius: 4px; background: var(--screen-2); color: var(--screen-ink); font-size: calc(12px * var(--ts, 1)); }
+.mach-inset-out { position: absolute; z-index: 1; overflow: hidden; border-radius: 6px; pointer-events: none; }
+.mach-inset-out .mach-film { fill: var(--screen); fill-opacity: 0.55; }
+.mach-inset-out polygon { fill: none; stroke: var(--screen-accent); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.mach-inset-out polygon.dashed { stroke-dasharray: 5 3; }
 .mach-room canvas#machines-room-2d { display: block; width: 100%; }
 .mach-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
 .mach-two .ui-field { min-width: 0; }
@@ -1207,7 +1236,7 @@
   // the room from a test: set angles and field (as the controls do), play the arc to its end, read the page's own state
   lab.roomSet = function (p) { if (!RV) return null; roomSet(p || {}, true); return ST.s.room; };
   lab.roomPlay = function () { if (!RV) return null; arcPlay(); return lab.roomState(); };     // without WebGL (and with reduced motion) the arc runs to its end at once
-  lab.roomState = () => (RV ? { room: ST.s.room, hit: RV.hit, ap: RV.ap, gl: !!RV.v, status: RV.status.textContent, playing: !!RV.play } : null);
+  lab.roomState = () => (RV ? { inset: RV.insetSpec, room: ST.s.room, hit: RV.hit, ap: RV.ap, gl: !!RV.v, status: RV.status.textContent, playing: !!RV.play } : null);
 
   BL.addSection('physics', 'machines', 'Treatment machines', 22, ['romp']);
   BL.addPresets('machines', PRESETS.map(p => ({ id: p.id, title: p.title })));
