@@ -14,11 +14,12 @@ const R = JSON.parse(readFileSync(file, 'utf8'));
 const date = process.argv[2] || new Date().toISOString().slice(0, 10);
 // "absolute" residual: the difference in the quantity's own unit (percentage points for a percentage), not a relative percentage
 const absDiff = (b, q) => { const d = Math.abs(q.calc - q.ref), u = b.y && typeof b.y.unit === 'string' ? b.y.unit : ''; return u === '%' ? d.toFixed(1) + ' %-points' : String(Number(d.toPrecision(2))) + (u ? ' ' + u : ''); };
-const errors = [], cache = {};
+const errors = [], cache = {}; let changed = 0;
 const lineOf = (text, idx) => { const a = text.lastIndexOf('\n', idx) + 1, b = text.indexOf('\n', idx); return text.slice(a, b < 0 ? text.length : b).replace(/\r$/, ''); };
 for (const b of R.benchmarks) {
   const r = b.result;
   if (!r || !r.run) continue;
+  const before = JSON.stringify(Object.assign({}, r, { date: '' })) + JSON.stringify(b.points || []);
   const p = join(lab, r.run);
   if (!existsSync(p)) { errors.push(b.id + ': no run file ' + r.run); continue; }
   const text = cache[p] = cache[p] || readFileSync(p, 'utf8');
@@ -39,14 +40,15 @@ for (const b of R.benchmarks) {
   }
   const nLines = ev.length;
   r.evidence = Array.from(new Set(ev));
-  r.date = date;
   if ((b.points || []).length) {
     const both = b.points.filter(q => typeof q.ref === 'number' && typeof q.calc === 'number');
     r.summary = both.map(q => (b.x && b.x.unit ? q.x + ' ' + b.x.unit : 'case ' + q.x) + ': ' + q.calc_text + (q.calc_unc !== undefined ? ' ± ' + q.calc_unc : '') + ' against ' + q.ref +
       ' (' + (q.calc >= q.ref ? '+' : '−') + (b.residual === 'absolute' ? absDiff(b, q) : Math.abs(100 * (q.calc / q.ref - 1)).toFixed(1) + ' %') + ')').join('; ');
   } else if (r.report) r.summary = r.evidence.map(l => l.replace(/\s+\([0-9]+ s\)$/, '')).join('; ');   // reported values with no pass or fail: the lines themselves
   else r.summary = nLines + ' line(s) of the run report the check as passed.';
+  // a result that is the same as before keeps the date it was recorded on
+  if (!r.date || JSON.stringify(Object.assign({}, r, { date: '' })) + JSON.stringify(b.points || []) !== before) { r.date = date; changed++; }
 }
 if (errors.length) { console.log(errors.join('\n')); console.log('registry NOT changed'); process.exit(1); }
 writeFileSync(file, JSON.stringify(R, null, 1) + '\n');
-console.log('recorded ' + R.benchmarks.filter(b => b.result && b.result.evidence).length + ' benchmark results, dated ' + date);
+console.log('recorded ' + R.benchmarks.filter(b => b.result && b.result.evidence).length + ' benchmark results; ' + changed + ' new or changed, dated ' + date);

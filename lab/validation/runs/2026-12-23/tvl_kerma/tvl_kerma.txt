@@ -1,0 +1,16 @@
+# command: node tools/tvl_kerma.mjs 3000000 5
+# date: 2026-12-23, v24.19.0, sha256(src/engine.js) 3f404ba8fc1bc58923d8f36407ed20b99652931c2fd8a418f2197d4f46541afa
+# steel 7.8 g/cm3 as iron 7.874 g/cm3 on a bench drawn 0.99060 times as large; 10 batches; engine options {"boundIncoh":false}
+steel mv6 t10: air kerma 0.1147 +- 0.14% of the open beam, energy share 0.1005 +- 0.14%  (209 s)
+steel mv6 t15: air kerma 0.03464 +- 0.33% of the open beam, energy share 0.03032 +- 0.32%  (183 s)
+steel mv6 t20: air kerma 0.01051 +- 0.43% of the open beam, energy share 0.009231 +- 0.59%  (151 s)
+steel mv6 t25: air kerma 0.003251 +- 1.03% of the open beam, energy share 0.002859 +- 0.97%  (187 s)
+derived steel mv6 (energy share, fit over 10 to 25 cm): TVL 9.65 +- 0.02 cm
+ok   derived steel mv6 (air kerma, fit over 10 to 25 cm): TVL 9.64 +- 0.01 cm, SRS-47 Table 4 9.8 cm, difference -1.6%
+steel mv18 t10: air kerma 0.1593 +- 0.15% of the open beam, energy share 0.1369 +- 0.13%  (862 s)
+steel mv18 t15: air kerma 0.05628 +- 0.34% of the open beam, energy share 0.04736 +- 0.31%  (277 s)
+steel mv18 t20: air kerma 0.01961 +- 0.52% of the open beam, energy share 0.01629 +- 0.61%  (7443 s)
+steel mv18 t25: air kerma 0.006783 +- 0.52% of the open beam, energy share 0.005544 +- 0.85%  (1283 s)
+derived steel mv18 (energy share, fit over 10 to 25 cm): TVL 10.81 +- 0.02 cm
+ok   derived steel mv18 (air kerma, fit over 10 to 25 cm): TVL 10.97 +- 0.02 cm, SRS-47 Table 4 11.1 cm, difference -1.2%
+# EXIT 0
