@@ -43,8 +43,14 @@
   function openDialog() {
     try { const all = Array.from(document.querySelectorAll('dialog')).filter(d => d.open === true || d.hasAttribute('open')); return all.length ? all[all.length - 1] : null; } catch (e) { return null; }
   }
+  // a modal that is not a native dialog (the importer: role dialog, aria-modal) hides the page the same way
+  function openModalBox() {
+    try { const all = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]:not(dialog)')).filter(d => d.isConnected && !d.closest('[hidden]') && d.getClientRects().length); return all.length ? all[all.length - 1] : null; } catch (e) { return null; }
+  }
   function annTarget() {      // the region to speak in now, and whether it was only just made (a new live region needs a moment before its text counts)
-    const dlg = openDialog();
+    // a region made inside a dialog goes with it: a closed dialog keeps no live region of its own (one region speaks)
+    for (const x of Array.from(document.querySelectorAll('[data-announcer]'))) { const d = x.parentNode; if (!d || (d.localName === 'dialog' ? !(d.open === true || d.hasAttribute('open')) : !d.isConnected || d.closest('[hidden]'))) x.remove(); }
+    const dlg = openDialog() || openModalBox();
     if (dlg) {
       let el = dlg.querySelector('[data-announcer]'), fresh = false;
       if (!el) { el = h('div', { class: 'sr', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true', 'data-announcer': '' }); dlg.appendChild(el); fresh = true; }
@@ -845,53 +851,104 @@
     return el;
   };
 
-  // table({ id, columns: [{ key, label, labelHtml, num, format, html, value, cellId }], rows, sortable, caption, empty, dense })
-  // rows are arrays (in column order) or objects (by key). Returns the scrolling wrapper; wrapper.setRows(rows).
+  // table({ id, columns, rows, caption, label, showCaption, sortable, sortBy, sortDir, empty, dense, frozen, stack, long })
+  // columns: [{ key, label, labelHtml, unit, num, format, html, value, cellId, wide, cls, sort, rowHeader, check }] or labels.
+  // rows: arrays or objects. A row object may carry key (setRows then patches that row in place: a node cell that is the same
+  // node is left where it is, so focus and the caret in a field stay), rowId (data-row), group (a title row: { group: 'Title' })
+  // and cls. A cell may be a value, a node, or { value, text, state: 'off' | 'ok' | 'warn', word }: an out-of-tolerance cell
+  // carries a word ("Out of tolerance" unless word says otherwise), never colour alone. column.check(value, row) may give that
+  // state too. The table is always named: caption (visually hidden unless showCaption), else label, else the heading just before
+  // it (tidyPage). th carry scope; a rowHeader column is th scope="row". From six columns the first column is frozen (frozen:
+  // false leaves it); from five columns (or stack: true) the table turns into label-and-value records at the compact tier
+  // (stack: false keeps the grid). Every control in a cell with no name of its own is named "<row header>, <column>" (tidyPage).
+  // Returns the wrap: .table, .setRows(rows), .rows().
+  const CELL_WORD = { off: 'Out of tolerance', warn: 'Near the limit', ok: 'Within tolerance' };
   ui.table = function (o) {
     const id = o.id || uid('tbl'), cols = (o.columns || []).map(c => (typeof c === 'string' ? { label: c } : c));
-    const t = h('table', { class: 'tbl ui-table' + (o.dense ? ' dense' : ''), id: id });
-    if (o.caption) t.appendChild(h('caption', { class: o.showCaption ? 'ui-caption' : 'sr', text: o.caption }));
+    const frozen = o.frozen === undefined ? cols.length >= 6 : !!o.frozen, stack = o.stack === undefined ? cols.length >= 5 : !!o.stack;
+    const t = h('table', { class: 'tbl ui-table' + (o.dense ? ' dense' : '') + (frozen ? ' frozen' : '') + (stack ? ' stackable' : ''), id: id, 'data-stack': stack ? 'yes' : 'no', 'data-frozen': frozen ? 'yes' : 'no' });
+    if (o.caption) t.appendChild(h('caption', { class: o.showCaption ? 'ui-caption' : 'sr', id: id + '-caption', text: o.caption }));
+    else if (o.label) t.setAttribute('aria-label', String(o.label));
     const head = h('tr'), tb = h('tbody'), ths = [];
     let rows = [], sortBy = o.sortBy === undefined ? null : o.sortBy, dir = o.sortDir || 1;
+    const colText = c => (c.label === undefined ? '' : String(c.label)) + (c.unit ? ' (' + c.unit + ')' : '');
     cols.forEach((c, i) => {
       const th = h('th', { scope: 'col', class: (c.num ? 'n' : '') + (c.wide ? ' w' : '') || null });
       const lab = c.labelHtml ? h('span', { html: c.labelHtml }) : h('span', { text: c.label === undefined ? '' : String(c.label) });
+      const unit = c.unit ? h('span', { class: 'u', text: c.unit }) : null;
       if (o.sortable && c.sort !== false) {
-        const b = h('button', { type: 'button', class: 'ui-sort', id: id + '-sort-' + (c.key || i) }, lab, ui.icon('chevron-down', { size: 14, class: 'ui-sort-ind' }));
+        const b = h('button', { type: 'button', class: 'ui-sort', id: id + '-sort-' + (c.key || i) }, lab, unit, ui.icon('chevron-down', { size: 14, class: 'ui-sort-ind' }));
         b.addEventListener('click', () => { if (sortBy === i) dir = -dir; else { sortBy = i; dir = 1; } render(); });
         th.appendChild(b);
-      } else th.appendChild(lab);
+      } else { th.appendChild(lab); if (unit) th.appendChild(unit); }
       ths.push(th); head.appendChild(th);
     });
     t.appendChild(h('thead', null, head)); t.appendChild(tb);
     const cell = (r, c, i) => (Array.isArray(r) ? r[i] : r ? r[c.key] : undefined);
+    const isBox = v => !!(v && typeof v === 'object' && !v.nodeType && !Array.isArray(v) && ('value' in v || 'text' in v || 'state' in v));
+    const raw = v => (isBox(v) ? v.value : v);
     const sortVal = (r, c, i) => {
       if (c.value) return c.value(r);
-      const v = cell(r, c, i);
+      const v = raw(cell(r, c, i));
       if (typeof v === 'number') return v;
       const s = v && v.nodeType ? v.textContent : String(v === undefined || v === null ? '' : v), n = num(s.replace(/[^0-9eE+\-.,−]/g, ''));
       return c.num && isFinite(n) ? n : s.toLowerCase();
     };
-    function render() {
-      BL.clear(tb);
-      const list = rows.slice();
-      if (sortBy !== null && cols[sortBy]) { const c = cols[sortBy]; list.sort((a, b) => { const x = sortVal(a, c, sortBy), y = sortVal(b, c, sortBy); return (x < y ? -1 : x > y ? 1 : 0) * dir; }); }
-      ths.forEach((th, i) => { if (o.sortable) th.setAttribute('aria-sort', i === sortBy ? (dir > 0 ? 'ascending' : 'descending') : 'none'); });
-      if (!list.length && o.empty) tb.appendChild(h('tr', null, h('td', { colspan: String(cols.length), class: 'ui-empty', text: o.empty })));
-      list.forEach((r, ri) => {
-        const tr = h('tr', { 'data-row': r && r.rowId !== undefined ? String(r.rowId) : null });
-        cols.forEach((c, i) => {
-          const v = cell(r, c, i), cls = (c.num ? 'n' : '') + (c.wide ? ' w' : '') + (c.cls ? ' ' + (typeof c.cls === 'function' ? c.cls(r) : c.cls) : '');
-          const attrs = { class: cls.trim() || null, id: c.cellId ? c.cellId(r, ri) : null };
-          if (v && v.nodeType) tr.appendChild(h('td', attrs, v));
-          else if (c.html && typeof v === 'string') tr.appendChild(h('td', Object.assign(attrs, { html: v })));
-          else tr.appendChild(h('td', Object.assign(attrs, { text: v === undefined || v === null || (typeof v === 'number' && !isFinite(v)) ? '–' : c.format && typeof v === 'number' ? c.format(v) : String(v) })));
-        });
-        tb.appendChild(tr);
-      });
+    const keyOf = r => (r && !Array.isArray(r) && r.key !== undefined && r.key !== null ? String(r.key) : null);
+    // what a cell shows: a node, html, or text; with its state word
+    function fill(td, r, c, i) {
+      const v0 = cell(r, c, i), box = isBox(v0), v = box ? (v0.text !== undefined ? v0.text : v0.value) : v0;
+      const state = box && v0.state ? v0.state : c.check ? c.check(raw(v0), r) : null;
+      const cls = (c.num ? 'n' : '') + (c.wide ? ' w' : '') + (c.cls ? ' ' + (typeof c.cls === 'function' ? c.cls(r) : c.cls) : '') + (state === 'off' ? ' off' : state === 'ok' ? ' ok' : state === 'warn' ? ' warn' : '');
+      if (cls.trim()) td.className = cls.trim(); else td.removeAttribute('class');
+      const word0 = td.lastElementChild && td.lastElementChild.classList.contains('cell-word') ? td.lastElementChild : null;
+      if (word0) word0.remove();
+      if (v && v.nodeType) { if (td.firstChild !== v || td.childNodes.length !== 1) { BL.clear(td); td.appendChild(v); } }
+      else if (c.html && typeof v === 'string') td.innerHTML = v;
+      else td.textContent = v === undefined || v === null || (typeof v === 'number' && !isFinite(v)) ? '–' : c.format && typeof v === 'number' ? c.format(v) : String(v);
+      if (state && state !== 'ok' || (box && v0.word)) td.appendChild(h('small', { class: 'cell-word', text: (box && v0.word) || CELL_WORD[state] || '' }));
     }
-    const wrap = h('div', { class: 'scroll-x ui-table-wrap', id: id + '-wrap' }, t);
+    function rowEl(r, ri) {
+      if (r && !Array.isArray(r) && r.group !== undefined) {
+        return h('tr', { class: 'grp', 'data-key': keyOf(r) }, h('th', { scope: 'rowgroup', colspan: String(cols.length), text: String(r.group) }));
+      }
+      const tr = h('tr', { 'data-row': r && r.rowId !== undefined ? String(r.rowId) : null, 'data-key': keyOf(r), class: r && r.cls ? r.cls : null });
+      cols.forEach((c, i) => {
+        const td = c.rowHeader ? h('th', { scope: 'row' }) : h('td');
+        if (c.cellId) td.id = c.cellId(r, ri);
+        fill(td, r, c, i); tr.appendChild(td);
+      });
+      return tr;
+    }
+    function patch(tr, r, ri) {
+      if (r && r.group !== undefined) { const th = tr.firstChild; if (th && th.textContent !== String(r.group)) th.textContent = String(r.group); return; }
+      tr.setAttribute('class', r && r.cls ? r.cls : ''); if (!tr.getAttribute('class')) tr.removeAttribute('class');
+      if (r && r.rowId !== undefined) tr.setAttribute('data-row', String(r.rowId));
+      cols.forEach((c, i) => { const td = tr.children[i]; if (td) { if (c.cellId) td.id = c.cellId(r, ri); fill(td, r, c, i); } });
+    }
+    function render() {
+      const list = rows.slice();
+      if (sortBy !== null && cols[sortBy] && !list.some(r => r && r.group !== undefined)) { const c = cols[sortBy]; list.sort((a, b) => { const x = sortVal(a, c, sortBy), y = sortVal(b, c, sortBy); return (x < y ? -1 : x > y ? 1 : 0) * dir; }); }
+      ths.forEach((th, i) => { if (o.sortable) th.setAttribute('aria-sort', i === sortBy ? (dir > 0 ? 'ascending' : 'descending') : 'none'); });
+      // keyed rows are patched where they stand; the focus and the caret of a field inside are put back if a row had to move
+      const old = new Map();
+      for (const tr of Array.from(tb.children)) { const k = tr.getAttribute('data-key'); if (k !== null && !old.has(k)) old.set(k, tr); }
+      const ae = document.activeElement, inT = ae && tb.contains(ae) ? ae : null;
+      let caret = null; try { if (inT && typeof inT.selectionStart === 'number') caret = [inT.selectionStart, inT.selectionEnd]; } catch (e) { caret = null; }
+      const want = [];
+      if (!list.length && o.empty) want.push(h('tr', null, h('td', { colspan: String(cols.length), class: 'ui-empty', text: o.empty })));
+      list.forEach((r, ri) => { const k = keyOf(r), tr = k !== null && old.get(k); if (tr) { old.delete(k); patch(tr, r, ri); want.push(tr); } else want.push(rowEl(r, ri)); });
+      for (const tr of Array.from(tb.children)) if (want.indexOf(tr) < 0) tr.remove();
+      want.forEach((tr, i) => { if (tb.children[i] !== tr) tb.insertBefore(tr, tb.children[i] || null); });
+      if (inT && inT.isConnected && document.activeElement !== inT) { try { inT.focus({ preventScroll: true }); if (caret) inT.setSelectionRange(caret[0], caret[1]); } catch (e) { /* not every field keeps a caret */ } }
+      tidySoon();
+    }
+    const long = o.long === true || (o.long !== false && (o.rows || []).length > 14);
+    const wrap = h('div', { class: 'scroll-x ui-table-wrap' + (long ? ' is-long' : ''), id: id + '-wrap' }, t);
+    // a long table scrolls inside its own box so its header stays in view: the box is a named region in the Tab order
+    if (long) { wrap.setAttribute('role', 'region'); wrap.setAttribute('tabindex', '0'); wrap.setAttribute('data-v4-allow-clip', 'scrolls with its header in view'); if (o.caption) wrap.setAttribute('aria-labelledby', id + '-caption'); else if (o.label) wrap.setAttribute('aria-label', String(o.label)); }
     wrap.table = t; wrap.setRows = r => { rows = Array.isArray(r) ? r : []; render(); return wrap; }; wrap.rows = () => rows.slice();
+    wrap.columns = cols.map(colText);
     wrap.setRows(o.rows);
     return wrap;
   };
@@ -956,7 +1013,10 @@
   // the row may scroll sideways and keeps the chosen tab in view.
   ui.tabs = function (o) {
     const id = o.id || uid('tabs');
-    const list = h('div', { class: 'tabs ui-tabs' + (o.sub ? ' sub' : ''), role: 'tablist', id: id, 'aria-label': o.label || null });
+    // A row wider than its room scrolls sideways (N2; scroll: false keeps it from it, data-scroll="no"): it fades at the edge
+    // where more tabs are hidden, keeps the chosen tab and the focused one in view, and only while it overflows carries the page
+    // test's marker for a deliberate clip (ui.edges sets data-more and the marker).
+    const list = h('div', { class: 'tabs ui-tabs' + (o.sub ? ' sub' : ''), role: 'tablist', id: id, 'aria-label': o.label || null, 'data-scroll': o.scroll === false ? 'no' : null });
     const own = o.panel && o.panel.nodeType === 1;
     const panel = own ? o.panel : h('div', { class: 'ui-tabpanel', id: id + '-panel', tabindex: '0' });
     if (!panel.id) panel.id = id + '-panel';
@@ -994,6 +1054,11 @@
         reveal(); list.emit(v);
       }
     }
+    list.addEventListener('focusin', ev => {
+      if (o.scroll === false || !(list.scrollWidth > list.clientWidth + 1)) return;
+      const t = ev.target, eb = t.getBoundingClientRect(), lb = list.getBoundingClientRect();
+      if (eb.left < lb.left + 24) list.scrollLeft -= lb.left + 24 - eb.left; else if (eb.right > lb.right - 24) list.scrollLeft += eb.right - lb.right + 24;
+    });
     list.addEventListener('keydown', ev => {
       const i = btns.findIndex(b => b[1] === document.activeElement);
       if (i < 0) return;
@@ -1012,7 +1077,7 @@
       if (!list.isConnected) { if (++checks < 120) requestAnimationFrame(settle); return; }
       if (mode === 'tabs' && !panel.isConnected) mode = 'buttons';
       paint();
-      if (o.scroll !== false) requestAnimationFrame(reveal);
+      if (o.scroll !== false) requestAnimationFrame(() => { reveal(); edges(list); });
     };
     if (mode === 'tabs') requestAnimationFrame(settle);
     paint();
@@ -1116,6 +1181,49 @@
     if (budgetFrame) return;
     budgetFrame = frame(() => { budgetFrame = 0; try { document.dispatchEvent(new CustomEvent('bl:stagebudget')); } catch (e) { /* no listener needs it */ } });
   };
+  // page({ id, section, purpose, glyph, tabs, title, eyebrow, actions }) -> { root, head, body, tabs, panel }: the reference frame
+  // (SPEC section 8, N18) for the pages that are not simulators: tutorials, map, library, plan, about, data, validation, search,
+  // Questions, Missions, Challenges, Assignments. The head is the workbench head without its switcher or stage (.wb-head.pg-frame):
+  // the eyebrow (the section's area) and the h1 from BL.meta(section), the glyph tile, the purpose line clamped to one line with
+  // "Show more", and the tabs as the head's last line. tabs: { items, value, onChange, label, hash } as ui.tabs takes them; then
+  // panel is the tab panel and the content goes in it; without tabs panel is the body. glyph: false leaves the tile out, a node
+  // replaces it. The body holds paper panels (.panel on the page surface).
+  ui.page = function (o) {
+    o = o || {};
+    const sec = o.section || o.id || '', id = o.id || (sec ? sec + '-page' : uid('page'));
+    const meta = BL.meta ? BL.meta(sec) : null, grp = meta && BL.meta.group ? BL.meta.group(meta.group) : null;
+    const title = (meta && meta.title) || o.title || '', eyebrow = o.eyebrow !== undefined ? o.eyebrow : grp ? grp.title : '';
+    const purposeText = o.purpose !== undefined ? o.purpose : meta ? meta.blurb : '';
+    let glyph = null;
+    if (o.glyph && o.glyph.nodeType) glyph = o.glyph;
+    else if (o.glyph !== false && BL.litWindow && BL.meta && BL.meta(typeof o.glyph === 'string' ? o.glyph : sec)) { try { glyph = BL.litWindow(typeof o.glyph === 'string' ? o.glyph : sec, { size: 36 }); } catch (e) { glyph = null; } }
+    if (glyph) { glyph.classList.add('wb-glyph'); glyph.setAttribute('aria-hidden', 'true'); }
+    const purpose = purposeText ? h('p', { class: 'wb-purpose is-clamped', id: id + '-purpose', text: purposeText }) : null;
+    const moreText = h('span', { text: 'Show more' });
+    const more = purpose ? h('button', { type: 'button', class: 'wb-more', id: id + '-purpose-more', 'aria-expanded': 'false', 'aria-controls': id + '-purpose', hidden: true }, moreText, ui.icon('chevron-down', { size: 14 })) : null;
+    if (more) {
+      more.addEventListener('click', () => { const on = more.getAttribute('aria-expanded') !== 'true'; more.setAttribute('aria-expanded', String(on)); purpose.classList.toggle('is-clamped', !on); moreText.textContent = on ? 'Show less' : 'Show more'; });
+      const check = () => { if (more.getAttribute('aria-expanded') !== 'true' && purpose.isConnected) more.hidden = !(purpose.scrollHeight > purpose.clientHeight + 2 || purpose.scrollWidth > purpose.clientWidth + 2); };
+      let fr = 0; sizeWatch(purpose, () => { if (!fr) fr = requestAnimationFrame(() => { fr = 0; check(); }); });
+      try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(check); } catch (e) { /* ignore */ }
+    }
+    const body = h('div', { class: 'pg-body', id: id + '-body' });
+    let tabs = null, panel = body;
+    if (o.tabs && (o.tabs.items || Array.isArray(o.tabs))) {
+      const T = Array.isArray(o.tabs) ? { items: o.tabs } : o.tabs;
+      panel = h('div', { class: 'ui-tabpanel pg-panel', id: id + '-panel', tabindex: '0' });
+      tabs = ui.tabs(Object.assign({ id: id + '-tabs', label: T.label || (title ? title + ': parts' : 'Parts of the page') }, T, { panel: panel }));
+      tabs.classList.add('pg-tabs');
+      body.appendChild(panel);
+    }
+    const head = h('header', { class: 'wb-head pg-frame', id: id + '-head' },
+      h('div', { class: 'wb-head-main' }, eyebrow ? h('div', { class: 'wb-eyebrow', id: id + '-eyebrow', text: eyebrow }) : null,
+        h('div', { class: 'wb-title-row' }, glyph, h('h1', { class: 'wb-title', id: id + '-title', text: title }), o.actions ? h('div', { class: 'wb-head-actions' }, o.actions) : null),
+        purpose ? h('div', { class: 'wb-purpose-row' }, purpose, more) : null),
+      tabs);
+    const root = h('div', { class: 'wrap pg-page', id: id, 'data-section': sec || null }, head, body);
+    return { root: root, head: head, body: body, tabs: tabs, panel: panel };
+  };
   // say a sentence once: the same words again within 3 s are not said twice (the kit and calmL2 may both have them)
   const sayOnce = text => { const t = String(text || '').trim(); if (!t) return false; const now = Date.now(); if (WBK.said.t === t && now - WBK.said.at < 3000) return false; WBK.said = { t: t, at: now }; ui.announce(t); return true; };
   ui.workbench = function (o) {
@@ -1163,7 +1271,13 @@
       const sec = typeof o.missions === 'string' ? o.missions : (o.presets && o.presets.view) || (BL.route ? BL.route().name : '');
       try { dock = sec ? ui.missionDock(sec) : null; } catch (e) { console.error(e); dock = null; }
     }
-    const guide = h('div', { class: 'wb-guide', id: id + '-guide-slot' }, dock);
+    // the tutorial step of ui.guide, when its lab is this section (hidden otherwise); the slot hides while nothing in it shows
+    let gsec = secId;
+    if (!(BL.meta && BL.meta(gsec))) { try { const r = BL.route && BL.route(); if (r && r.name) gsec = r.name; } catch (e) { /* keep the workbench's section */ } }
+    const tut = guideStrip(gsec, id);
+    csWire();
+    const guide = h('div', { class: 'wb-guide', id: id + '-guide-slot' }, dock, tut);
+    syncGuideSlot(guide);
     const end = h('div', { class: 'wb-toolbar-end', id: id + '-toolbar-end' }, dock && dock.button ? dock.button : null);
     const toolbar = h('div', { class: 'wb-toolbar', role: 'toolbar', id: id + '-toolbar', 'aria-label': (o.stageTitle || 'Picture') + ' tools' }, end);
     const runline = h('div', { class: 'wb-runline', id: id + '-runline', role: 'progressbar', 'aria-label': 'Run in progress', 'aria-valuemin': '0', 'aria-valuemax': '100', hidden: true }, h('i', { class: 'wb-runline-bar' }));
@@ -1923,20 +2037,38 @@
     hot: { kind: 'sequential', f: t => { t = clamp(t, 0, 1); return [Math.round(255 * clamp(t / 0.375, 0, 1)), Math.round(255 * clamp((t - 0.375) / 0.375, 0, 1)), Math.round(255 * clamp((t - 0.75) / 0.25, 0, 1))]; } },
   };
   const mapCache = {};
-  // colormap(name) returns f(t) -> [r, g, b] (0..255) for t in 0..1, with f.css(t), f.lut (256 x rgb), f.stops(n), f.kind
+  // The colour map setting (Display and access, html data-map; SPEC section 10): "standard" (the default: the maps above, as
+  // in 3.0.2), "even" (the same colours in ten even steps, so a band reads as a range of values) or "grey" (each colour's own
+  // OKLab lightness as a neutral grey). It changes the dose and heat maps only (dose, hot, seq): the diverging maps keep their
+  // two hues, and the grey image map is already grey. The data and every number drawn with a map are unchanged.
+  const MAP_SET = { dose: 1, hot: 1, seq: 1 };
+  const mapSetting = () => { try { const v = document.documentElement.getAttribute('data-map'); return v === 'even' || v === 'grey' ? v : 'standard'; } catch (e) { return 'standard'; } };
+  const STEPS_N = 10;
+  function mapUnder(name, how) {
+    const M = MAPS[name];
+    if (how === 'even') return t => M.f((Math.min(STEPS_N - 1, Math.floor(clamp(t, 0, 1) * STEPS_N)) + 0.5) / STEPS_N);
+    if (how === 'grey') return t => { const v = Math.round(255 * clamp(toGam(Math.pow(clamp(ui.lightness(M.f(t)), 0, 1), 3)), 0, 1)); return [v, v, v]; };
+    return M.f;
+  }
+  // colormap(name) returns f(t) -> [r, g, b] (0..255) for t in 0..1, with f.css(t), f.lut (256 x rgb), f.stops(n), f.kind;
+  // f.map names the setting it was made under. colormap.choices: the three choices of the setting, for Display and access.
   ui.colormap = function (name) {
-    if (mapCache[name]) return mapCache[name];
     const M = MAPS[name];
     if (!M) throw new Error('BL.ui.colormap: no map named "' + name + '"; use ' + Object.keys(MAPS).join(', '));
+    const how = MAP_SET[name] ? mapSetting() : 'standard', key = how === 'standard' ? name : name + '|' + how;
+    if (mapCache[key]) return mapCache[key];
+    const F = mapUnder(name, how);
     const lut = new Uint8ClampedArray(256 * 3);
-    for (let i = 0; i < 256; i++) { const c = M.f(i / 255); lut[3 * i] = c[0]; lut[3 * i + 1] = c[1]; lut[3 * i + 2] = c[2]; }
+    for (let i = 0; i < 256; i++) { const c = F(i / 255); lut[3 * i] = c[0]; lut[3 * i + 1] = c[1]; lut[3 * i + 2] = c[2]; }
     const f = t => { const i = Math.round(255 * clamp(isFinite(t) ? t : 0, 0, 1)); return [lut[3 * i], lut[3 * i + 1], lut[3 * i + 2]]; };
-    f.exact = t => M.f(clamp(t, 0, 1)); f.lut = lut; f.kind = M.kind; f.id = name;
+    f.exact = t => F(clamp(t, 0, 1)); f.lut = lut; f.kind = M.kind; f.id = name; f.map = how;
     f.css = t => { const c = f(t); return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; };
     f.stops = n => { const out = []; for (let i = 0; i < (n || 8); i++) out.push(f.css(i / ((n || 8) - 1))); return out; };
     f.gradient = (dir, n) => 'linear-gradient(' + (dir || 'to right') + ',' + f.stops(n || 12).join(',') + ')';
-    return (mapCache[name] = f);
+    return (mapCache[key] = f);
   };
+  ui.colormap.choices = () => [['standard', 'Standard'], ['even', 'Even steps'], ['grey', 'Grey']];
+  ui.colormap.setting = mapSetting;
   ui.COLORMAPS = Object.keys(MAPS);
   // Isodose line colours on the dark stage: the dose map, lifted so every line is light enough to read; above 100% a hot-spot red
   ui.isoColor = function (level, top) {
@@ -2191,7 +2323,9 @@
     S.colorBar = function (map, t) {
       const c = S.ctx, vert = t.vertical !== false, w = t.w || (vert ? 12 : 160), hh = t.h || (vert ? 150 : 12), x = t.x, y = t.y, lo = t.min === undefined ? 0 : t.min, hi = t.max === undefined ? 100 : t.max;
       const g = vert ? c.createLinearGradient(0, y + hh, 0, y) : c.createLinearGradient(x, 0, x + w, 0);
-      for (let i = 0; i <= 16; i++) g.addColorStop(i / 16, map.css(i / 16));
+      // a map in even steps (the colour map setting) shows its steps with hard edges, as the picture does
+      if (map.map === 'even') for (let k = 0; k < 10; k++) { const col = map.css((k + 0.5) / 10); g.addColorStop(k / 10, col); g.addColorStop((k + 1) / 10, col); }
+      else for (let i = 0; i <= 16; i++) g.addColorStop(i / 16, map.css(i / 16));
       c.save(); c.fillStyle = g; c.fillRect(x, y, w, hh); c.strokeStyle = BL.css('--screen-line'); c.lineWidth = 1; c.strokeRect(x + 0.5, y + 0.5, w - 1, hh - 1); c.restore();
       for (const v of t.ticks || [lo, (lo + hi) / 2, hi]) {
         const f = (v - lo) / (hi - lo || 1);
@@ -2286,6 +2420,72 @@
     };
     measure(); stateSay();
     return S;
+  };
+
+  // item({ glyph, title, meta, state, action, density, id, desc, level, href, onOpen, snippet, progress, foot, class, titleClass })
+  // One item card (SPEC section 7, N21): Questions, Missions, Challenges, Assignments, search and the tutorials list use it and
+  // nothing else. density: 'row' (48 px), 'card' (132 px, the default) or 'feature' (200 px, with the section's lit window).
+  // glyph: a section id (its glyph; its lit window on a feature), an icon name, or a node. title: the heading (h<level>, level 3
+  // by default); with href it is a link, with onOpen a button (the action happens in place, G5); either is stretched over the
+  // whole card. Nothing interactive sits inside it: action (a node, or { label, icon, kind, href, onClick, id }) is a sibling
+  // above the stretched link. state: a word and an icon, never colour alone: 'done' | 'due' | 'missed' | 'started' or
+  // { word, icon, kind }. meta: a quiet line (text, node or a list joined by " · "); desc: the description; snippet: a line of
+  // matched text (search); progress (0..1): a thin bar. Returns the article.
+  const ITEM_STATE = { done: ['check', 'Done'], due: ['bolt', 'Due'], missed: ['info', 'Missed'], started: ['play', 'Started'], locked: ['lock', 'Locked'], new: ['star', 'New'] };
+  function itemGlyph(g, size, feature) {
+    if (!g) return null;
+    if (g.nodeType) return g;
+    const s = String(g);
+    try {
+      if (BL.meta && BL.meta(s)) {
+        if (feature && BL.litWindow) { const w = BL.litWindow(s, { size: 168 }); w.classList.add('item-lit'); w.setAttribute('aria-hidden', 'true'); return w; }
+        if (BL.glyph) { const e = BL.glyph(s, { size: size }); e.classList.add('item-gl'); e.setAttribute('aria-hidden', 'true'); return e; }
+      }
+      if (ui.ICONS.indexOf(s) >= 0) return ui.icon(s, { size: size > 20 ? 20 : size, class: 'item-ic' });
+    } catch (e) { /* no glyph */ }
+    return null;
+  }
+  ui.item = function (o) {
+    o = o || {};
+    const density = o.density === 'row' || o.density === 'feature' ? o.density : 'card', id = o.id || null;
+    const lv = Math.max(2, Math.min(6, +o.level || 3));
+    const tid = id ? id + '-t' : uid('item-t');
+    let link = null;
+    if (o.href) link = h('a', { class: 'item-link', href: String(o.href) }, String(o.title || ''));
+    else if (typeof o.onOpen === 'function') { link = h('button', { type: 'button', class: 'item-link' }, String(o.title || '')); link.addEventListener('click', ev => o.onOpen(ev)); }
+    const title = h('h' + lv, { class: 'item-title' + (o.titleClass ? ' ' + o.titleClass : ''), id: tid }, link || String(o.title || ''));
+    const st = o.state ? (typeof o.state === 'string' ? Object.assign({ kind: o.state }, ITEM_STATE[o.state] ? { icon: ITEM_STATE[o.state][0], word: ITEM_STATE[o.state][1] } : { word: o.state }) : o.state) : null;
+    const state = st && (st.word || st.node) ? h('span', { class: 'item-state' + (st.kind ? ' ' + st.kind : '') }, st.icon && ui.ICONS.indexOf(st.icon) >= 0 ? ui.icon(st.icon, { size: 16 }) : null, st.node || null, st.word ? h('span', { text: st.word }) : null) : null;
+    const metaKids = o.meta === undefined || o.meta === null || o.meta === '' ? null : Array.isArray(o.meta) ? o.meta.filter(x => x !== null && x !== undefined && x !== '').reduce((a, x, i) => a.concat(i ? [' · ', x] : [x]), []) : o.meta;
+    const meta = metaKids ? h('p', { class: 'item-meta' }, metaKids) : null;
+    const desc = o.desc ? h('p', { class: 'item-text' }, o.desc.nodeType ? o.desc : String(o.desc)) : null;
+    const snip = o.snippet ? h('p', { class: 'item-snippet' }, o.snippet.nodeType ? o.snippet : String(o.snippet)) : null;
+    let action = null;
+    if (o.action && o.action.nodeType) action = o.action;
+    else if (o.action) {
+      const A = o.action;
+      action = A.href ? h('a', { class: 'btn small' + (A.kind ? ' ' + A.kind : ''), href: A.href, id: A.id || null }, A.icon ? ui.icon(A.icon, { size: 16 }) : null, h('span', { class: 'btn-label', text: A.label || '' }))
+        : ui.button({ id: A.id, label: A.label, icon: A.icon, kind: A.kind, size: A.size || 'small', ariaLabel: A.ariaLabel, onClick: A.onClick });
+    }
+    if (action) action.classList.add('item-action');
+    let bar = null;
+    if (o.progress !== undefined && o.progress !== null && isFinite(+o.progress)) { bar = h('span', { class: 'bar thin item-bar', role: 'presentation' }, h('i')); bar.firstChild.style.width = Math.round(100 * Math.max(0, Math.min(1, +o.progress))) + '%'; }
+    const gl = itemGlyph(o.glyph, density === 'row' ? 24 : 20, density === 'feature');
+    const el = h('article', { class: 'item is-' + density + (link ? ' has-link' : '') + (o.class ? ' ' + o.class : ''), id: id, 'data-density': density, 'aria-labelledby': tid });
+    if (density === 'row') {
+      el.appendChild(gl || h('span', { class: 'item-gl', 'aria-hidden': 'true' }));
+      el.appendChild(h('div', { class: 'item-body' }, title, meta, desc, snip, o.body || null));
+      el.appendChild(bar || h('span', { class: 'item-bar-none', 'aria-hidden': 'true' }));
+      el.appendChild(h('div', { class: 'item-end' }, state, action, o.foot || null));
+    } else if (density === 'feature') {
+      if (gl) el.appendChild(gl);
+      el.appendChild(h('div', { class: 'item-body' }, state, title, desc, snip, o.body || null, bar, h('div', { class: 'item-foot' }, action, meta, o.foot || null)));
+    } else {
+      el.appendChild(h('div', { class: 'item-top' }, gl, title));
+      el.appendChild(h('div', { class: 'item-mid' }, desc, snip, meta, o.body || null, bar));
+      el.appendChild(h('div', { class: 'item-foot' }, state || h('span'), action, o.foot || null));
+    }
+    return el;
   };
 
   // ================================================================ engagement: stars, celebrations, predictions, the mission dock
@@ -2406,6 +2606,22 @@
     el.predict = api;
     return api;
   };
+  // predictMark(chart, guess): a prediction with a place on a chart (SPEC 17 item 19): the one-point series "Your prediction",
+  // drawn as a diamond. guess is { x, y } or [x, y]. With a chart (BL.Chart) it replaces any earlier mark in the chart's data and
+  // draws again; a guess that is not a number takes the mark away. Returns the series (or null).
+  const PRED_NAME = 'Your prediction';
+  ui.predictMark = function (chart, guess) {
+    const g = Array.isArray(guess) ? { x: +guess[0], y: +guess[1] } : guess && typeof guess === 'object' ? { x: +guess.x, y: +guess.y } : null;
+    const ok = !!(g && isFinite(g.x) && isFinite(g.y));
+    const series = ok ? { name: PRED_NAME, pts: [[g.x, g.y]], type: 'line', width: 0, markers: 'diamond', prediction: true } : null;
+    if (chart && chart.spec && typeof chart.set === 'function') {
+      const sp = Object.assign({}, chart.spec), list = (sp.series || []).filter(x => !(x && (x.prediction || x.name === PRED_NAME)));
+      if (series) list.push(series);
+      sp.series = list; sp.keepZoom = true;
+      try { chart.set(sp); } catch (e) { console.error(e); }
+    }
+    return series;
+  };
   // every prediction scored anywhere: predict.on(fn) -> unsubscribe; predict.stats() -> { n, good }
   ui.predict.on = fn => { if (typeof fn === 'function') predictSubs.add(fn); return () => predictSubs.delete(fn); };
   ui.predict.stats = () => { const r = BL.store.get('predict', null) || {}; return { n: r.n || 0, good: r.good || 0 }; };
@@ -2426,8 +2642,9 @@
   const stepsTaken = (m, st) => st.steps.filter(Boolean).length + ' of ' + m.steps.length + ' steps taken';
   ui.missionStepsTaken = stepsTaken;
   const sectionTitle = sid => { const s = (BL.sections ? BL.sections(null, true) : []).find(x => x.id === sid); return s ? s.title : sid; };
-  // missionCard(m, { idPrefix, primary, context, onStart }): one mission as a card (level, stars, title, goal, best result and a
-  // button). A mission that runs on its own (auto) links to its page instead of starting.
+  // missionCard(m, { idPrefix, primary, context, onStart, link }): one mission as an item card (ui.item): its level and goal, the
+  // stars and a word for its state, the best result and a button. The title links to the mission's lab (link: false, inside that
+  // lab's own mission list, leaves it plain). A mission that runs on its own (auto) links to its page from its button instead.
   ui.missionCard = function (m, o) {
     o = o || {};
     const M = BL.missions, s = M.state(m.id), pre = o.idPrefix || 'mission', bid = pre + '-go-' + safeId(m.id);
@@ -2443,11 +2660,15 @@
     const taken = m.steps.length && s.result ? stepsTaken(m, s) : null;
     const stepsLine = taken ? h('div', { class: 'ms-card-prog ms-card-steps' }, h('span', { class: 'ms-card-best', text: taken }),
       h('span', { class: 'ms-dots', 'aria-hidden': 'true' }, m.steps.map((t, i) => h('i', { class: s.steps[i] ? 'on' : null })))) : null;
-    return h('article', { class: 'ms-card' + (s.done ? ' is-done' : '') + (s.active ? ' is-active' : ''), id: pre + '-card-' + safeId(m.id), 'data-mission': m.id },
-      h('div', { class: 'ms-card-top' }, h('span', { class: 'ms-level', text: (o.context ? o.context + ' · ' : '') + LEVEL[m.level] }), ui.stars(s.stars, { size: 14 })),
-      h('h4', { class: 'ms-card-t', text: m.title }), m.goal ? h('p', { class: 'ms-card-g', text: m.goal }) : null, prog, stepsLine,
-      s.best && (s.best.value !== null || s.best.note) ? h('p', { class: 'ms-card-best', text: 'Best: ' + missionResult(s.best) }) : null,
-      h('div', { class: 'ms-card-foot' }, btn));
+    const best = s.best && (s.best.value !== null || s.best.note) ? h('p', { class: 'ms-card-best', text: 'Best: ' + missionResult(s.best) }) : null;
+    const word = s.done ? { kind: 'done', icon: 'check', word: 'Done' } : running ? { kind: 'due', icon: 'play', word: 'Under way' } : s.started ? { kind: 'started', icon: 'play', word: 'Started' } : null;
+    const state = { kind: word ? word.kind : null, word: word ? word.word : null, icon: word ? word.icon : null, node: ui.stars(s.stars, { size: 14 }) };
+    const card = ui.item({ density: 'card', id: pre + '-card-' + safeId(m.id), level: o.level || 4, glyph: BL.meta && BL.meta(m.section) ? m.section : 'flag', title: m.title, titleClass: 'ms-card-t',
+      href: o.link === false || m.auto ? null : '#' + m.section, desc: m.goal ? h('span', { class: 'ms-card-g', text: m.goal }) : null,
+      meta: [(o.context ? o.context + ' · ' : '') + LEVEL[m.level]], body: [prog, stepsLine, best].filter(Boolean), state: state, action: btn,
+      class: 'ms-card' + (s.done ? ' is-done' : '') + (s.active ? ' is-active' : '') });
+    card.setAttribute('data-mission', m.id);
+    return card;
   };
   // missionStrip(section, { id }): the missions of a learning page (they count by themselves) as one quiet line of chips with
   // their stars and progress; each chip leads to the missions page
@@ -2476,20 +2697,25 @@
     el.style.width = size + 'px'; el.style.height = size + 'px';
     return el;
   };
-  // missionDock(section): the section's missions. Idle, the dock element exists but is hidden, and dock.button (a quiet
-  // "Missions 0/4" button, which the workbench puts at the right end of the stage toolbar) opens the mission cards in a sheet.
-  // While a mission is active or just done, the dock is a slim one-line bar (Details opens the checklist or the reasons
-  // below it). Ids: -start, -toggle, -body, -steps, -step-i, -complete, -stars, -next, -replay, -stop, -open, -btn.
+  // missionDock(section): the section's missions as the guide strip (SPEC section 5, look book part e). Idle, the dock element
+  // exists but is hidden, and dock.button (a quiet "Missions 0/4" button, which the workbench puts at the right end of the stage
+  // toolbar) opens the mission cards in a sheet. While a mission is active or just done, the dock is one line of at least 44 px:
+  // the kind (a badge), the mission, its place in mono ("1 of 3 steps"), the next step cut to one line, the steps as dots,
+  // "Whole step" and a close. "Whole step" opens the goal, the checklist, the stars and the hint as a casework layer under the
+  // strip (a bottom sheet on a phone), not a dialog: Escape closes it and the focus goes back to "Whole step". Done, the strip
+  // carries data-state="done": a tick and the stars (shown at once; the motion file draws them), the result, the next mission.
+  // Ids: -toggle ("Whole step"), -body (the layer), -steps, -step-i, -complete, -stars, -result, -next, -replay, -stop, -open,
+  // -btn, -live.
   ui.missionDock = function (section, o) {
     o = o || {};
     const M = BL.missions;
     if (!M || !section || !M.list(section).length) return null;
     const id = o.id || section + '-missions', seq = BL.navSeq;
     const inner = h('div', { class: 'ms-inner' }), live = h('div', { class: 'sr', 'aria-hidden': 'true', id: id + '-live' });     // a record of the last line said; the announcer speaks it
-    const dock = h('section', { class: 'ms-dock', id: id, 'data-section': section, 'aria-labelledby': id + '-title', hidden: true }, inner, live);
+    const dock = h('section', { class: 'ms-dock guide', id: id, 'data-section': section, hidden: true }, inner, live);
     const btn = ui.button({ id: id + '-btn', label: 'Missions', icon: 'flag', kind: 'quiet', size: 'small', class: 'ms-tool' });
     btn.setAttribute('aria-haspopup', 'dialog');
-    let open = null, raf = 0, sheet = null, cheer = null, off = null, twin = false;
+    let open = null, raf = 0, sheet = null, cheer = null, off = null, twin = false, offLayer = null, giveFocus = false;
     const secTitle = sectionTitle;
     const say = t => { live.textContent = t; if (t) ui.announce(t); };
     const current = () => { const a = M.active(), m = a ? M.get(a) : null; return m && m.section === section ? m : null; };
@@ -2499,9 +2725,9 @@
     // in the page the bar already has the Start button, so no card repeats it as a primary; in a sheet the first open one leads
     function cards(list, inSheet) {
       const firstOpen = inSheet ? list.find(m => !M.state(m.id).done) : null;
-      return h('div', { class: 'ms-list', id: id + '-list' }, list.map(m => ui.missionCard(m, { idPrefix: id, primary: m === firstOpen })));
+      return h('div', { class: 'ms-list items cards', id: id + '-list' }, list.map(m => ui.missionCard(m, { idPrefix: id, primary: m === firstOpen, link: false })));
     }
-    // pid: the id prefix; the sheet uses its own, so the bar and the sheet never hold the same ids twice
+    // pid: the id prefix; the sheet uses its own, so the strip and the sheet never hold the same ids twice
     function detail(m, st, pid, withStop) {
       return h('div', { class: 'ms-detail' },
         h('div', { class: 'ms-col' }, m.goal ? h('p', { class: 'ms-goal' }, h('b', { text: 'Goal. ' }), m.goal) : null,
@@ -2515,13 +2741,14 @@
     const stopButton = pid => ui.button({ id: pid + '-stop', label: 'Stop', kind: 'quiet', size: 'small', icon: 'close', title: 'Stop this mission', onClick: () => { M.stop(); } });
     const learnOf = m => m.learn ? String(m.learn).replace(/^\s*why\s*:\s*/i, '') : '';
     const doneKicker = (r, st) => r.stars === 3 ? 'Full marks' : r.stars + ' of 3 stars' + (st.stars > r.stars ? ' (your best is ' + st.stars + ')' : '');
-    function doneActions(m, st, pid) {
+    // in the strip (inStrip) Next mission is a plain button: the stage keeps the page's one primary
+    function doneActions(m, st, pid, inStrip) {
       const r = st.result, nx = M.next(m.id);
-      return [nx ? ui.button({ id: pid + '-next', label: 'Next mission: ' + nx.title + (nx.section !== section ? ' (' + secTitle(nx.section) + ')' : ''), kind: 'primary', size: 'small', icon: 'arrow-right', onClick: () => go(nx) }) : null,
+      return [nx ? ui.button({ id: pid + '-next', label: 'Next mission: ' + nx.title + (nx.section !== section ? ' (' + secTitle(nx.section) + ')' : ''), kind: inStrip ? null : 'primary', size: 'small', icon: 'arrow-right', onClick: () => go(nx) }) : null,
         r.stars < 3 && m.stars.length > r.stars ? ui.button({ id: pid + '-replay', label: 'Try for ' + (r.stars + 1) + ' stars', size: 'small', icon: 'repeat', onClick: () => go(m) }) : null,
         ui.button({ id: pid + '-close', label: nx ? 'Not now' : 'Close', kind: 'quiet', size: 'small', onClick: () => { M.stop(); } })];
     }
-    // under the bar: why the stars were given, and why it matters
+    // the reasons: which steps were taken, why the stars were given, and why it matters
     function doneBody(m, st, pid) {
       const learn = learnOf(m);
       const taken = m.steps.length ? h('div', { class: 'ms-sub' }, h('div', { class: 'ms-kicker', id: pid + '-steps-taken', text: stepsTaken(m, st) }),
@@ -2549,73 +2776,85 @@
     }
     btn.addEventListener('click', () => { if (sheet && sheet.isOpen) return; openSheet(); });
     let sheetBody = null;
+    // the whole step: open or closed; Escape (the layer) closes it and the focus goes back to "Whole step"
+    function setOpen(v, focusBack) { open = !!v; giveFocus = !!focusBack; render(); }
     function render() {
       raf = 0;
       if (!dock.isConnected && BL.navSeq !== seq && dock._seen) { if (off) off(); return; }
       if (dock.isConnected) dock._seen = true;
       const ae = document.activeElement, keepId = ae && ae !== document.body && dock.contains(ae) ? ae.id : null;   // focus inside the dock survives the re-render
       const list = M.list(section);
-      if (!list.length) { BL.clear(inner); dock.hidden = true; btn.hidden = true; return; }
+      if (offLayer) { offLayer(); offLayer = null; }
+      if (!list.length) { BL.clear(inner); dock.hidden = true; btn.hidden = true; syncGuideSlot(dock.parentNode); return; }
       btn.hidden = twin;
       const cur = current(), st = cur ? M.state(cur.id) : null, sum = M.summary(list), runDone = !!(st && st.result);
-      // a page that drops its stage (and with it the toolbar holding the button) keeps the idle line, so missions stay reachable
-      const orphan = dock.isConnected && !btn.isConnected;
-      dock.hidden = (!cur && !orphan) || twin;
+      // no idle line: idle, the missions are the toolbar's "Missions n/m" (or, on a page with no stage toolbar, its sheet)
+      dock.hidden = !cur || twin;
       // the word and the count apart: a toolbar short of room drops the word (kept as hidden text), never the count
       const msN = sum.done + '/' + sum.total;
       if (btn.textContent !== 'Missions ' + msN) { btn.setLabel(''); const lb = btn.querySelector('.btn-label'); if (lb) { lb.appendChild(h('span', { class: 'ms-word', 'data-v4-allow-clip': '', text: 'Missions' })); lb.appendChild(document.createTextNode(' ')); lb.appendChild(h('span', { class: 'ms-n', text: msN })); } }
       btn.title = sum.done + ' of ' + sum.total + ' missions done in this section';
-      const nextOpen = cur ? null : list.find(m => !M.state(m.id).done);
       if (open === null) open = false;
+      if (!cur) open = false;
       BL.clear(inner);
-      dock.className = 'ms-dock' + (cur ? (runDone ? ' is-done' : ' is-active') : '') + (open ? ' is-open' : '');
-      const kicker = cur ? (runDone ? 'Mission complete · ' + doneKicker(st.result, st) : 'Mission · ' + LEVEL[cur.level]) : 'Missions · ' + sum.done + ' of ' + sum.total + ' done';
-      const title = cur ? cur.title : nextOpen ? nextOpen.title : 'All ' + sum.total + ' done here';
-      const status = h('div', { class: 'ms-status' });
-      if (cur && !runDone) {
-        if (cur.steps.length) {
-          status.appendChild(h('span', { class: 'ms-dots', 'aria-hidden': 'true' }, cur.steps.map((s, i) => h('i', { class: st.steps[i] ? 'on' : null }))));
-          status.appendChild(h('span', { class: 'ms-count', text: st.steps.filter(Boolean).length + ' of ' + cur.steps.length + ' steps' }));
-        } else status.appendChild(h('span', { class: 'ms-count', text: st.note || (st.progress > 0 ? Math.round(100 * st.progress) + '%' : 'Under way') }));
-        const pb = h('span', { class: 'ms-prog', role: 'progressbar', 'aria-label': 'Mission progress', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(100 * st.progress)) }, h('i'));
-        pb.firstChild.style.width = Math.round(100 * st.progress) + '%';
-        status.appendChild(pb);
-      } else if (cur) status.appendChild(ui.stars(st.result.stars, { size: 18, id: id + '-stars' }));
-      else status.appendChild(h('span', { class: 'ms-total', title: 'Stars won in this section' }, ui.stars(sum.total ? Math.round(3 * sum.stars / sum.max) : 0, { size: 14 }), h('span', { text: sum.stars + ' of ' + sum.max })));
-      const tog = ui.button({ id: id + '-toggle', label: open ? 'Hide' : cur ? (runDone ? 'Why' : 'Details') : 'All missions (' + list.length + ')', kind: 'quiet', size: 'small', icon: open ? 'chevron-up' : 'chevron-down', onClick: () => { open = !open; render(); } });
-      tog.setAttribute('aria-expanded', String(!!open)); tog.setAttribute('aria-controls', id + '-body');
-      const acts = h('div', { class: 'ms-acts' });
-      if (nextOpen) acts.appendChild(ui.button({ id: id + '-start', label: 'Start', kind: 'primary', size: 'small', icon: 'play', onClick: () => go(nextOpen) }));
-      if (cur && !runDone) acts.appendChild(stopButton(id));
-      if (cur && runDone) for (const b of doneActions(cur, st, id)) if (b) acts.appendChild(b);
-      acts.appendChild(tog);
-      const icon = h('span', { class: 'ms-ic', 'aria-hidden': 'true' }, ui.icon(runDone ? 'star-fill' : cur ? 'target' : 'flag', { size: 18 }));
-      const text = h('div', { class: 'ms-text' }, h('span', { class: 'ms-kicker', text: kicker }), h('h3', { class: 'ms-title', id: id + '-title', text: title }), cur && runDone ? h('span', { class: 'ms-result', id: id + '-result', text: missionResult(st.result) }) : null);
-      inner.appendChild(h('div', { class: 'ms-bar', id: cur && runDone ? id + '-complete' : null }, icon, text, status, acts));
-      // phones: the same line as one button that opens a sheet
-      const ph = h('button', { type: 'button', class: 'ms-phone', id: id + '-open', 'aria-haspopup': 'dialog' }, icon.cloneNode(true),
-        h('span', { class: 'ms-text' }, h('span', { class: 'ms-kicker', text: kicker }), h('span', { class: 'ms-title', text: title })),
-        cur && !runDone ? h('span', { class: 'ms-count', text: cur.steps.length ? st.steps.filter(Boolean).length + '/' + cur.steps.length : Math.round(100 * st.progress) + '%' }) : cur ? ui.stars(st.result.stars, { size: 14 }) : h('span', { class: 'ms-count', text: sum.stars + '/' + sum.max }),
-        ui.icon('chevron-up', { size: 16, class: 'ms-phone-chev' }));
+      dock.className = 'ms-dock guide' + (cur ? (runDone ? ' is-done' : ' is-active') : '') + (open ? ' is-open' : '');
+      if (cur) dock.setAttribute('data-state', runDone ? 'done' : 'active'); else dock.removeAttribute('data-state');
+      const title = cur ? cur.title : '';
+      const line = h('div', { class: 'ms-bar', id: cur && runDone ? id + '-complete' : null });
+      if (cur) {
+        line.appendChild(h('span', { class: 'ms-ic', 'aria-hidden': 'true' }, ui.icon(runDone ? 'check' : 'flag', { size: 18, stroke: runDone ? 2.4 : 1.8, class: runDone ? 'ms-done-tick' : null })));
+        line.appendChild(h('span', { class: 'chip ms-badge', text: 'Mission' }));
+        line.appendChild(h('h3', { class: 'ms-title t', id: id + '-title', 'data-v4-allow-clip': 'cut to one line; Whole step has it all', title: title, text: title }));
+        if (!runDone) {
+          const nTaken = st.steps.filter(Boolean).length;
+          line.appendChild(h('span', { class: 'at ms-count', text: cur.steps.length ? nTaken + ' of ' + cur.steps.length + ' steps' : (st.note || (st.progress > 0 ? Math.round(100 * st.progress) + '%' : 'Under way')) }));
+          const nextI = cur.steps.length ? st.steps.findIndex(x => !x) : -1;
+          const sayText = nextI >= 0 ? cur.steps[nextI] : cur.goal || '';
+          line.appendChild(h('p', { class: 'say', 'data-v4-allow-clip': 'cut to one line; Whole step has it all', title: sayText || null }, nextI >= 0 ? h('b', { text: 'Next: ' }) : null, sayText));
+          if (cur.steps.length) line.appendChild(h('span', { class: 'dots', role: 'img', 'aria-label': 'Steps: ' + nTaken + ' of ' + cur.steps.length + ' done' }, cur.steps.map((s, i) => h('i', { class: st.steps[i] ? 'done' : i === nextI ? 'now' : null }))));
+          else { const pb = h('span', { class: 'ms-prog', role: 'progressbar', 'aria-label': 'Mission progress', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(100 * st.progress)) }, h('i')); pb.firstChild.style.width = Math.round(100 * st.progress) + '%'; line.appendChild(pb); }
+        } else {
+          line.appendChild(h('span', { class: 'ms-kicker at', text: doneKicker(st.result, st) }));
+          line.appendChild(ui.stars(st.result.stars, { size: 18, id: id + '-stars', class: 'ms-bigstars' + (cheer && cheer.kind === 'done' && !reduced() ? ' pop' : '') }));
+          line.appendChild(h('p', { class: 'say ms-result', 'data-v4-allow-clip': 'cut to one line; Why has it all', id: id + '-result', title: missionResult(st.result), text: missionResult(st.result) }));
+          for (const b of doneActions(cur, st, id, true)) if (b && b.id !== id + '-close') line.appendChild(b);
+        }
+        const tog = ui.button({ id: id + '-toggle', label: runDone ? 'Why' : 'Whole step', size: 'small', onClick: () => setOpen(!open, false) });
+        tog.setAttribute('aria-expanded', String(!!open)); tog.setAttribute('aria-controls', id + '-body');
+        line.appendChild(tog);
+        line.appendChild(runDone ? ui.button({ id: id + '-close', icon: 'close', kind: 'quiet', size: 'small', class: 'x', ariaLabel: 'Close the finished mission', onClick: () => { M.stop(); } })
+          : ui.button({ id: id + '-stop', icon: 'close', kind: 'quiet', size: 'small', class: 'x', ariaLabel: 'Stop this mission', onClick: () => { M.stop(); } }));
+      }
+      inner.appendChild(line);
+      // the older phone button: its id is kept (it opens the missions sheet), but the strip itself now fits a phone in two rows
+      const ph = h('button', { type: 'button', class: 'ms-phone', id: id + '-open', 'aria-haspopup': 'dialog', hidden: true }, h('span', { text: 'Missions' }));
       ph.addEventListener('click', openSheet);
       inner.appendChild(ph);
-      const body = h('div', { class: 'ms-body', id: id + '-body', hidden: !open });
+      // the whole step: a casework layer under the strip
+      const stepH = cur ? h('div', { class: 'ms-step-h' }, h('p', { class: 'eyebrow ms-kicker' }, h('span', { text: runDone ? 'Mission complete' : 'Mission' }), h('span', { 'aria-hidden': 'true', text: '·' }), h('span', { text: LEVEL[cur.level] })),
+        h('h4', { class: 'ms-step-title', id: id + '-body-title', text: title }),
+        ui.button({ id: id + '-body-close', icon: 'close', kind: 'quiet', size: 'small', ariaLabel: 'Close the whole step', onClick: () => setOpen(false, true) })) : null;
+      let prog = null;
+      if (cur && !runDone) { prog = h('span', { class: 'ms-prog', role: 'progressbar', 'aria-label': 'Mission progress', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(100 * st.progress)) }, h('i')); prog.firstChild.style.width = Math.round(100 * st.progress) + '%'; }
+      const body = h('section', { class: 'ms-body ms-step casework', 'data-v4-allow-clip': 'scrolls on its own', id: id + '-body', hidden: !open, 'aria-labelledby': cur ? id + '-body-title' : null }, stepH, prog && cur.steps.length ? prog : null);
       const inSheet = !!(sheet && sheet.isOpen && sheetBody);
       if (!inSheet) body.appendChild(content(list, cur, st));
+      if (cur && !runDone) body.appendChild(h('div', { class: 'ms-step-foot' }, h('span', { class: 'ms-count', text: cur.steps.length ? stepsTaken(cur, st).replace(' taken', ' done') : 'Under way' }),
+        h('span', { class: 'end' }, ui.button({ id: id + '-body-done', label: 'Back to the lab', size: 'small', onClick: () => setOpen(false, true) }))));
       inner.appendChild(body);
+      if (open && cur && dock.isConnected) offLayer = ui.layers.push(body, { kind: 'step', close: why => setOpen(false, why === 'escape' || why === 'button') });
       if (inSheet) {
         BL.clear(sheetBody); sheetBody.appendChild(content(list, cur, st, true));
         const tt = document.getElementById(id + '-sheet-title'); if (tt) tt.textContent = cur ? (runDone ? 'Mission complete' : cur.title) : 'Missions: ' + secTitle(section);
       }
-      if (keepId !== null && ae && !ae.isConnected) { const again = keepId ? document.getElementById(keepId) : null; const to = again && again.offsetParent !== null ? again : btn.isConnected && !btn.hidden ? btn : null; if (to && to.focus) to.focus(); }
+      syncGuideSlot(dock.parentNode);
+      if (giveFocus) { giveFocus = false; const t = document.getElementById(id + '-toggle'); if (t) { try { t.focus(); } catch (e) { /* ignore */ } } }
+      else if (keepId !== null && ae && !ae.isConnected) { const again = keepId ? document.getElementById(keepId) : null; const to = again && again.offsetParent !== null ? again : btn.isConnected && !btn.hidden ? btn : null; if (to && to.focus) to.focus(); }
       if (cheer) {
         const c = cheer; cheer = null;
-        if (c.kind === 'big') {
-          const card = document.getElementById(id + '-complete'), stars = document.getElementById(id + '-stars');
-          if (stars && !reduced()) stars.classList.add('pop');
-          ui.celebrate(card && card.offsetParent !== null ? card : dock, 'big', { origin: stars && stars.offsetParent !== null ? stars : dock });
-        }
-        else { const li = document.getElementById(id + '-step-' + c.index); ui.celebrate(li && li.offsetParent !== null ? li : status, 'small'); }
+        // SPEC section 12: a small celebration only for a first completed run or a goal met for the first time (the complete
+        // event's first or better); a replay that meets no new goal and a step show their tick and nothing more
+        if (c.kind === 'done' && c.first) ui.celebrate(line, 'small');
       }
     }
     const schedule = () => { if (!raf) raf = requestAnimationFrame(render); };
@@ -2623,16 +2862,91 @@
       if (!dock.isConnected) { if (BL.navSeq !== seq) off(); return; }
       const mine = !!(ev.mission && ev.mission.section === section);
       if (!mine && ev.type !== 'start' && ev.type !== 'stop' && ev.type !== 'reset') return;
-      if (ev.type === 'complete' && mine) { cheer = { kind: 'big' }; say('Mission complete: ' + ev.mission.title + '. ' + ev.stars + ' of 3 stars.'); }
-      if (ev.type === 'step' && mine) { if (!cheer) cheer = { kind: 'step', index: ev.index }; say('Step done: ' + (ev.mission.steps[ev.index] || '')); }
+      if (ev.type === 'complete' && mine) { cheer = { kind: 'done', first: !!(ev.first || ev.better) }; say('Mission complete: ' + ev.mission.title + '. ' + ev.stars + ' of 3 stars.'); }
+      if (ev.type === 'step' && mine) say('Step done: ' + (ev.mission.steps[ev.index] || ''));
+      if (ev.type === 'start' || ev.type === 'stop') open = false;
+      if (ev.type === 'start' && mine && sheet && sheet.isOpen) { try { sheet.close(); } catch (e) { /* the strip shows anyway */ } }
       schedule();
     });
     // one dock per section on a page: a second workbench of the same section (a page built of tabs) shows none
-    requestAnimationFrame(() => { if (!dock.isConnected) return; if (!btn.isConnected) render(); const all = Array.from(document.querySelectorAll('.ms-dock[data-section="' + section + '"]')).filter(x => x.isConnected); if (all.length > 1 && all[0] !== dock) { twin = true; dock.hidden = true; btn.hidden = true; if (off) off(); } });
-    dock.render = render; dock.openSheet = openSheet; dock.button = btn;
+    requestAnimationFrame(() => { if (!dock.isConnected) return; const all = Array.from(document.querySelectorAll('.ms-dock[data-section="' + section + '"]')).filter(x => x.isConnected); if (all.length > 1 && all[0] !== dock) { twin = true; dock.hidden = true; btn.hidden = true; if (off) off(); syncGuideSlot(dock.parentNode); } });
+    dock.render = render; dock.openSheet = openSheet; dock.button = btn; dock.setOpen = setOpen;
     render();
     return dock;
   };
+  // the guide slot of a workbench shows only while something in it shows
+  function syncGuideSlot(slot) {
+    if (!slot || !slot.children) return;
+    if (slot.classList && slot.classList.contains('wb-guide')) { const any = Array.from(slot.children).some(c => !c.hidden); if (slot.hidden === any) slot.hidden = !any; }
+    // a strip is named by its title while it has one (an idle strip holds none, and names no missing id)
+    for (const c of Array.from(slot.children)) {
+      if (!c.id || c.localName !== 'section' || !c.matches('.ms-dock, .tut-guide')) continue;
+      const t = c.querySelector('[id="' + c.id + '-title"]');
+      if (t) { if (c.getAttribute('aria-labelledby') !== t.id) c.setAttribute('aria-labelledby', t.id); } else if (c.hasAttribute('aria-labelledby')) c.removeAttribute('aria-labelledby');
+    }
+  }
+
+  // guide: a tutorial step that sends the trainee to a lab rides in that lab's guide strip (SPEC section 6, N20).
+  //   guide.set({ lab, id, title, n, of, body, action, kind, tutorial, prev, onLeave })   the step; lab is the section it shows on
+  //   (next is taken as another name for action, and onClick for run)
+  //   guide.clear()      no step;   guide.current() -> the step or null
+  // Every change is told as the event "bl:guide" on document (detail: the step or null). body is the whole step (text or a node);
+  // action { label, run } its main button (the next step); prev { label, run } the step before; onLeave() what "Leave" does
+  // (else guide.clear()). kind is the badge word ("Tutorial" unless given). The step stays across pages until it is cleared.
+  let GUIDE = null;
+  const guideFire = () => { try { document.dispatchEvent(new CustomEvent('bl:guide', { detail: GUIDE })); } catch (e) { /* an old browser: the strip renders on the next page */ } };
+  ui.guide = {
+    set(o) { o = o || {}; GUIDE = Object.assign({ kind: 'Tutorial' }, o, { lab: o.lab ? String(o.lab) : '', n: +o.n || 1, of: Math.max(+o.of || 1, +o.n || 1) }); guideFire(); return GUIDE; },
+    clear() { if (!GUIDE) return; GUIDE = null; guideFire(); },
+    current() { return GUIDE; },
+  };
+  // guideStrip(section, wbId): the strip of a tutorial step on one workbench; it renders when the step changes and lets go of the
+  // event when its page has gone. Ids: <wb>-guide, -guide-title, -guide-whole (the button), -guide-step (the layer), -guide-leave.
+  function guideStrip(section, wid) {
+    const gid = wid + '-guide', seq = BL.navSeq;
+    // the strip is a guide strip (.ms-dock.guide) only while a step for this section is under way; else an empty hidden holder
+    const el = h('section', { class: 'tut-guide', id: gid, hidden: true });
+    let open = false, offLayer = null, giveFocus = false;
+    const textOf = b => !b ? '' : b.nodeType ? (b.textContent || '') : String(b);
+    function render() {
+      if (offLayer) { offLayer(); offLayer = null; }
+      const G = GUIDE, on = !!(G && G.lab && G.lab === section);
+      const ae = document.activeElement, keepId = ae && ae !== document.body && el.contains(ae) && ae.id ? ae.id : null;   // the focus survives the re-render
+      BL.clear(el);
+      el.hidden = !on;
+      el.className = on ? 'ms-dock guide tut-guide' : 'tut-guide';
+      if (!on) { open = false; el.removeAttribute('data-state'); syncGuideSlot(el.parentNode); return; }
+      el.setAttribute('data-state', G.done ? 'done' : 'active');
+      const kind = String(G.kind || 'Tutorial'), say = textOf(G.say || G.body).replace(/\s+/g, ' ').trim();
+      const leaveLabel = 'Leave the ' + kind.toLowerCase();
+      const leave = () => { if (typeof G.onLeave === 'function') { try { G.onLeave(); } catch (e) { console.error(e); } } else ui.guide.clear(); };
+      const whole = ui.button({ id: gid + '-whole', label: 'Whole step', size: 'small', onClick: () => { open = !open; render(); } });
+      whole.setAttribute('aria-expanded', String(open)); whole.setAttribute('aria-controls', gid + '-step');
+      const dots = h('span', { class: 'dots', role: 'img', 'aria-label': 'Steps: step ' + G.n + ' of ' + G.of });
+      for (let i = 1; i <= G.of; i++) dots.appendChild(h('i', { class: i < G.n ? 'done' : i === G.n ? 'now' : null }));
+      el.appendChild(h('div', { class: 'ms-bar' }, h('span', { class: 'ms-ic', 'aria-hidden': 'true' }, ui.icon('book', { size: 18 })), h('span', { class: 'chip ms-badge', text: kind }),
+        h('h3', { class: 'sr', id: gid + '-title', text: kind + ': ' + (G.title || '') }),
+        h('span', { class: 'at', text: 'Step ' + G.n + ' of ' + G.of }), h('p', { class: 'say', 'data-v4-allow-clip': 'cut to one line; Whole step has it all', title: say || null }, G.title ? h('b', { text: String(G.title).replace(/\.?$/, '.') + ' ' }) : null, say),
+        dots, whole, ui.button({ id: gid + '-leave', icon: 'close', kind: 'quiet', size: 'small', class: 'x', ariaLabel: leaveLabel, onClick: leave })));
+      const body = G.body && G.body.nodeType ? G.body : h('div', { class: 'prose' }, String(G.body || '').split(/\n\s*\n/).filter(Boolean).map(p => h('p', { text: p })));
+      const close = ui.button({ id: gid + '-step-close', icon: 'close', kind: 'quiet', size: 'small', ariaLabel: 'Close the whole step', onClick: () => { open = false; giveFocus = true; render(); } });
+      const act = (a, primary) => a ? ui.button({ id: gid + (primary ? '-step-next' : '-step-prev'), label: a.label || (primary ? 'Next step' : 'Previous step'), kind: primary ? 'primary' : 'quiet', size: 'small', icon: primary ? 'chevron-right' : 'chevron-left', onClick: () => { const f = typeof a.run === 'function' ? a.run : a.onClick; try { if (typeof f === 'function') f(); } catch (e) { console.error(e); } } }) : null;
+      const step = h('section', { class: 'ms-step casework', 'data-v4-allow-clip': 'scrolls on its own', id: gid + '-step', hidden: !open, 'aria-labelledby': gid + '-step-title' },
+        h('div', { class: 'ms-step-h' }, h('p', { class: 'eyebrow ms-kicker' }, h('span', { text: kind }), G.tutorial ? h('span', { 'aria-hidden': 'true', text: '·' }) : null, G.tutorial ? h('span', { text: String(G.tutorial) }) : null),
+          h('h4', { class: 'ms-step-title', id: gid + '-step-title', text: G.title || ('Step ' + G.n) }), close),
+        body, h('div', { class: 'ms-step-foot' }, act(G.prev, false), h('span', { class: 'end' }, ui.button({ label: leaveLabel, kind: 'quiet', size: 'small', onClick: leave }), act(G.action || G.next, true))));
+      el.appendChild(step);
+      if (open && el.isConnected) offLayer = ui.layers.push(step, { kind: 'step', close: why => { open = false; giveFocus = why === 'escape'; render(); } });
+      syncGuideSlot(el.parentNode);
+      if (giveFocus) { giveFocus = false; const w = document.getElementById(gid + '-whole'); if (w) try { w.focus(); } catch (e) { /* ignore */ } }
+      else if (keepId && ae && !ae.isConnected) { const again = document.getElementById(keepId); const to = again && again.getClientRects().length ? again : on ? document.getElementById(gid + '-whole') : null; if (to) try { to.focus(); } catch (e) { /* ignore */ } }
+    }
+    const onGuide = () => { if (!el.isConnected && el._seen && BL.navSeq !== seq) { document.removeEventListener('bl:guide', onGuide); return; } if (el.isConnected) el._seen = true; open = false; render(); };
+    document.addEventListener('bl:guide', onGuide);
+    el.render = render;
+    render();
+    return el;
+  }
 
   // ================================================================ the command palette (Ctrl+K or Cmd+K, the "/" key, or the search button)
   // The one search. With src/mods/search.js loaded, its results fill the list, kept in kind order: sections, set-ups, tutorials,
@@ -2791,6 +3105,10 @@
     addSource(fn) { if (typeof fn !== 'function') return null; PAL_SRC.push(fn); return () => { const i = PAL_SRC.indexOf(fn); if (i >= 0) PAL_SRC.splice(i, 1); }; },
     addAction(a) { if (!a || !a.id || typeof a.run !== 'function' || PAL_ACT.some(x => x.id === a.id)) return null; const A = { id: safeId(a.id).toLowerCase().replace(/_/g, '-'), label: a.label || a.id, keys: a.keys || '', run: a.run }; PAL_ACT.push(A); return () => { const i = PAL_ACT.indexOf(A); if (i >= 0) PAL_ACT.splice(i, 1); }; },
     setPreview(fn) { palPreview = typeof fn === 'function' ? fn : null; },
+    // what was registered so far, for search.js to take over when it replaces this palette (a registration made before it
+    // loads is not lost): sources() the functions given to addSource, actions() the actions given to addAction
+    sources() { return PAL_SRC.slice(); },
+    actions() { return PAL_ACT.map(a => ({ id: a.id, label: a.label, keys: a.keys, run: a.run })); },
     state: PAL,
   };
 
@@ -2822,6 +3140,8 @@
   //   remove(el)                      takes it off the stack (by its element, or by the object pushed)
   //   top()                           the innermost live layer as { el, close, kind }, or null; list() all of them
   //   closeAll(kind)                  closes every layer of that kind, or every layer when no kind is given
+  //   push(el, { ..., stay: true })   a layer that stays across pages: closeAll() with no kind (a page change) leaves it open;
+  //                                   Escape and closeAll(its kind) still close it (the display sheet, the guide's whole step)
   // A layer whose element has left the page or is hidden no longer counts. With no close, closing hides the element.
   const LAYERS = [];
   const layerLive = L => !!(L && L.el && L.el.isConnected !== false && !L.el.hidden);
@@ -2831,8 +3151,9 @@
       const isEl = !!(a && a.nodeType === 1);
       const el = isEl ? a : a && a.el; if (!el) return () => {};
       o = isEl ? (o || {}) : a;
-      const L = isEl ? { el: el, close: typeof o.close === 'function' ? o.close : () => { el.hidden = true; }, kind: o.kind || '' } : a;
+      const L = isEl ? { el: el, close: typeof o.close === 'function' ? o.close : () => { el.hidden = true; }, kind: o.kind || '', stay: !!o.stay } : a;
       if (!isEl && !('kind' in L)) L.kind = '';
+      if (!isEl && o && o.stay && !('stay' in L)) L.stay = true;
       ui.layers.remove(el); LAYERS.push(L);
       return () => ui.layers.remove(L);
     },
@@ -2842,6 +3163,7 @@
     closeAll(kind) {
       for (const L of LAYERS.slice().reverse()) {
         if (kind && L.kind !== kind) continue;
+        if (!kind && L.stay) continue;      // a page change leaves a layer that stays across pages open
         const i = LAYERS.indexOf(L); if (i >= 0) LAYERS.splice(i, 1);
         try { L.close(kind ? 'kind' : 'all'); } catch (e) { console.error(e); }
       }
@@ -2862,8 +3184,8 @@
   // when(ev), run(ev), label, where, global }) returns its remove(), or null (with a console note) when a key already has an
   // owner or is a function key or Alt with an arrow. A registration made while a page is open belongs to that page and goes
   // when the page changes (global: true keeps it). Ctrl stands for Ctrl or Cmd. A key press already handled (defaultPrevented)
-  // or made inside an open dialog is left alone; a single key (no Ctrl or Alt) does nothing while a person types or while any
-  // dialog is open. ui.keys.list() gives { id, keys, label, where } of each; ui.keys.describe(...) adds a line that only
+  // or made inside an open dialog is left alone (inDialog: true lets it act there); a single key (no Ctrl or Alt) does nothing
+  // while a person types (typing: true lets it act) or while any dialog is open (inDialog: true lets it act). ui.keys.list() gives { id, keys, label, where } of each; ui.keys.describe(...) adds a line that only
   // describes keys handled elsewhere (the keys dialog lists them).
   const KEYS = [], KDESC = [];
   const KEYNAME = { esc: 'escape', return: 'enter', spacebar: ' ', space: ' ', del: 'delete', left: 'arrowleft', right: 'arrowright', up: 'arrowup', down: 'arrowdown' };
@@ -2896,7 +3218,7 @@
         if (other) { console.warn('BL.ui.keys.add: ' + k + ' already belongs to ' + other.id + '; ' + o.id + ' was not added'); return null; }
       }
       if (KEYS.some(r => r.id === o.id)) { console.warn('BL.ui.keys.add: the id ' + o.id + ' is taken'); return null; }
-      const R = { id: o.id, keys: keys, when: o.when, run: o.run, label: o.label || '', where: o.where || 'Everywhere', view: !o.global && kstate.viewOpen, inDialog: !!o.inDialog, show: (Array.isArray(o.keys) ? o.keys : [o.keys]).map(String) };
+      const R = { id: o.id, keys: keys, when: o.when, run: o.run, label: o.label || '', where: o.where || 'Everywhere', view: !o.global && kstate.viewOpen, inDialog: !!o.inDialog, typing: !!o.typing, show: (Array.isArray(o.keys) ? o.keys : [o.keys]).map(String) };
       KEYS.push(R);
       return () => { const i = KEYS.indexOf(R); if (i >= 0) KEYS.splice(i, 1); };
     },
@@ -2937,7 +3259,10 @@
     for (const R of KEYS.slice()) {
       if (R.keys.indexOf(k) < 0) continue;
       if (inDlg && !R.inDialog) return;
-      if (single && (dlg || typingIn(t)) && !R.inDialog) return;
+      // a dialog and typing are two checks: inDialog lets a key act while a dialog is open; typing: true lets a single key act
+      // while a text field has the focus (it then checks the field itself)
+      if (single && dlg && !R.inDialog) return;
+      if (single && typingIn(t) && !R.typing) return;
       if (R.when && !R.when(ev)) return;
       let r; try { r = R.run(ev); } catch (e) { console.error(e); }
       if (r !== false) ev.preventDefault();
@@ -3026,6 +3351,173 @@
     return S;
   };
 
+  // ================================================================ the controls sheet (SPEC section 5, look book 03-workbench)
+  // Where the dock is not beside the stage and the bottom bar shows (below 1024 px wide and 480 px high), the bar's Controls key
+  // opens the dock itself as a sheet that is not modal: at the medium tier a left sheet of 320 px beside the page; at the compact
+  // tier a bottom sheet of half the window over the bar (Taller: 85 %), with the stage pinned under the top bar in the half above,
+  // so a slider and the picture share the screen. html[data-sheet="controls"] marks it and --sheet-h on html is its height. The
+  // bottom sheet folds to its 44 px handle when the focus moves to anything but the sheet, the stage or the bars (the Results key
+  // folds it first); with nothing pinned, the page keeps clear of the folded handle. Escape or Close shuts it and gives the
+  // focus back to the key. The dock keeps its ids (<id>-rail, <id>-rail-toggle); the sheet's own controls are <id>-sheet-taller,
+  // -sheet-reset, -sheet-close and -sheet-grip. Names: ui.controlsSheet.open(opener), close(o), fold(), unfold(), taller(on),
+  // isOpen(), isFolded(), side().
+  const CS = { open: false, folded: false, tall: false, side: '', W: null, opener: null, layer: null, railWas: true, stageH: null, offTier: null, mo: null, head: null };
+  const csRoot = () => document.documentElement;
+  const csTier = () => (ui.tier ? ui.tier() : '');
+  const csBarOn = () => csRoot().getAttribute('data-tabbar') === 'on';
+  const csCan = () => csBarOn() && (csTier() === 'compact' || csTier() === 'medium');
+  const csPx = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+  function csHead(W) {
+    const id = W.railEl.id.replace(/-rail$/, ''), head = W.railEl.querySelector('.wb-rail-head');
+    if (!head) return null;
+    if (CS.head && CS.head.wb === W) return CS.head;
+    const old = head.querySelector('.sheet-acts'); if (old) old.remove();
+    // the grip is the look of a handle; the fold button beside the title folds the sheet to it and opens it again
+    const gripLook = h('span', { class: 'sheet-grip', 'aria-hidden': 'true' });
+    const grip = ui.button({ id: id + '-sheet-fold', icon: 'chevron-down', size: 'small', kind: 'quiet', class: 'sheet-fold', ariaLabel: 'Fold the controls', onClick: () => { if (CS.folded) unfold(true); else fold(); } });
+    grip.setAttribute('aria-expanded', 'true'); grip.setAttribute('aria-controls', id + '-rail-body');
+    const tallBtn = ui.button({ id: id + '-sheet-taller', label: 'Taller', size: 'small', kind: 'quiet', icon: 'expand', onClick: () => taller(!CS.tall) });
+    tallBtn.setAttribute('aria-pressed', 'false');
+    const resetSrc = () => document.getElementById(id + '-setup-reset');
+    const reset = ui.button({ id: id + '-sheet-reset', label: 'Reset', size: 'small', kind: 'quiet', icon: 'reset', onClick: () => { const r = resetSrc(); if (r) r.click(); } });
+    const close = ui.button({ id: id + '-sheet-close', icon: 'close', size: 'small', kind: 'quiet', class: 'sheet-close', ariaLabel: 'Close the controls', onClick: () => csClose({ focus: true }) });
+    const acts = h('div', { class: 'sheet-acts' }, tallBtn, reset, close);
+    const oldG = head.querySelectorAll('.sheet-grip, .sheet-fold'); for (const g of Array.from(oldG)) g.remove();
+    head.insertBefore(gripLook, head.firstChild); head.appendChild(grip); head.appendChild(acts);
+    CS.head = { wb: W, grip: grip, taller: tallBtn, reset: reset, close: close, acts: acts, resetSrc: resetSrc, title: head.querySelector('.wb-rail-title') };
+    return CS.head;
+  }
+  // the room above a bottom sheet for the stage, pinned under the top bar; nothing is pinned below 480 px of window or under a
+  // sheet that leaves less than 240 px. The budget --stage-h is the room less the stage's own chrome (toolbar, status, foot), and
+  // the stage body is capped to it (.wb[data-ctl-cap]): a stage that stacks more than one picture (the tank: the side view over
+  // the measured curve) shows the first and scrolls the rest inside its body, so the whole stage fits the room and is pinned.
+  const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  function csUncap(W) {
+    if (!W) return;
+    W.root.removeAttribute('data-ctl-cap');
+    const body = W.stage; if (body && body.hasAttribute('data-ctl-tab')) { body.removeAttribute('data-ctl-tab'); body.removeAttribute('tabindex'); body.removeAttribute('role'); body.removeAttribute('aria-label'); }
+  }
+  function csPin() {
+    const W = CS.W; if (!W) return;
+    const wb = W.root, st = W.stageEl, body = W.stage;
+    const unpin = () => { if (CS.ro) { try { CS.ro.disconnect(); } catch (e) { /* gone */ } CS.ro = null; } wb.removeAttribute('data-ctl-pin'); csUncap(W); if (CS.stageH !== null) { if (CS.stageH) wb.style.setProperty('--stage-h', CS.stageH); else wb.style.removeProperty('--stage-h'); CS.stageH = null; try { if (ui.stageBudget) ui.stageBudget(); } catch (e) { /* the pictures size on their own */ } } csRoot().style.removeProperty('scroll-padding-top'); };
+    if (!CS.open || CS.side !== 'bottom' || CS.folded || CS.tall || (window.innerHeight || 0) < 480) { unpin(); return; }
+    const cs = getComputedStyle(csRoot()), topH = csPx(cs.getPropertyValue('--top-h')) || 48;
+    const sheetTop = W.railEl.getBoundingClientRect().top, room = Math.floor(sheetTop - topH);
+    if (room < 240) { unpin(); return; }
+    if (CS.stageH === null) CS.stageH = wb.style.getPropertyValue('--stage-h') || '';
+    const chrome = Math.max(0, st.getBoundingClientRect().height - body.getBoundingClientRect().height);
+    const cap = Math.max(160, Math.floor(room - chrome));
+    wb.style.setProperty('--stage-h', cap + 'px');
+    wb.setAttribute('data-ctl-cap', '');
+    // pinned only when the stage fits the room as it now stands; the pictures measure again on bl:stagebudget, so the fit is
+    // checked again whenever the stage changes size while the sheet is open (a ResizeObserver, as display.js does)
+    const fit = () => {
+      if (!CS.open || CS.folded || CS.tall || CS.W !== W) return;
+      const hgt = st.getBoundingClientRect().height, fits = hgt > 0 && hgt <= room + 1;
+      if (fits) { wb.setAttribute('data-ctl-pin', ''); csRoot().style.setProperty('scroll-padding-top', Math.ceil(topH + hgt) + 'px'); }
+      else { wb.removeAttribute('data-ctl-pin'); csRoot().style.removeProperty('scroll-padding-top'); }
+      // a body that now scrolls and holds nothing a key can reach is itself a Tab stop with a name, so its rest can be scrolled
+      const scrolls = body.scrollHeight > body.clientHeight + 1;
+      if (scrolls && !body.querySelector(FOCUSABLE) && !body.hasAttribute('tabindex')) { body.setAttribute('tabindex', '0'); body.setAttribute('role', 'region'); body.setAttribute('aria-label', 'Stage: scroll for the rest of the pictures'); body.setAttribute('data-ctl-tab', ''); }
+      else if (!scrolls && body.hasAttribute('data-ctl-tab')) { body.removeAttribute('data-ctl-tab'); body.removeAttribute('tabindex'); body.removeAttribute('role'); body.removeAttribute('aria-label'); }
+      // the stage's top goes under the top bar, so the picture is what shows above the sheet (pinned or not)
+      if (!CS.scrolled) { CS.scrolled = true; try { const t = st.getBoundingClientRect().top; if (Math.abs(t - topH) > 2) window.scrollTo({ top: Math.max(0, window.scrollY + t - topH), behavior: 'auto' }); } catch (e) { /* the sheet still works */ } }
+    };
+    if (CS.ro && CS.roEl !== st) { try { CS.ro.disconnect(); } catch (e) { /* gone */ } CS.ro = null; }
+    if (!CS.ro && window.ResizeObserver) { try { CS.ro = new ResizeObserver(() => requestAnimationFrame(fit)); CS.ro.observe(st); CS.roEl = st; } catch (e) { CS.ro = null; } }
+    requestAnimationFrame(() => { fit(); try { if (ui.stageBudget) ui.stageBudget(); } catch (e) { /* the pictures size on their own */ } });
+  }
+  function csSize() {
+    const r = csRoot();
+    if (!CS.open) { r.style.removeProperty('--sheet-h'); return; }
+    if (CS.side === 'left') r.style.setProperty('--sheet-h', '0px');
+    else r.style.setProperty('--sheet-h', CS.folded ? '44px' : CS.tall ? 'calc(85dvh - var(--tab-h))' : 'calc(50dvh - var(--tab-h))');
+    const H = CS.head;
+    if (H) {
+      H.taller.setAttribute('aria-pressed', String(CS.tall)); H.taller.setLabel(CS.tall ? 'Shorter' : 'Taller');
+      H.grip.setAttribute('aria-expanded', String(!CS.folded)); H.grip.setAttribute('aria-label', CS.folded ? 'Show the controls' : 'Fold the controls'); H.grip.setAttribute('title', CS.folded ? 'Show the controls' : 'Fold the controls');
+      const ic = H.grip.querySelector('svg'); if (ic) ic.style.transform = CS.folded ? 'rotate(180deg)' : '';
+      H.reset.hidden = !H.resetSrc();
+      H.taller.hidden = CS.side !== 'bottom';      // the left sheet is as tall as the window already: no Taller there
+    }
+    W_rail(el => { el.classList.toggle('is-folded', CS.folded); el.classList.toggle('tall', CS.tall); });
+    csPin();
+  }
+  const W_rail = fn => { if (CS.W && CS.W.railEl) fn(CS.W.railEl); };
+  function csKey(on) { const k = document.getElementById('tab-controls'); if (k) { k.setAttribute('aria-expanded', String(!!on)); if (CS.W) { const b = CS.W.railEl.querySelector('.wb-rail-body'); k.setAttribute('aria-controls', b && b.id ? b.id : CS.W.railEl.id); } } }
+  // the focus left the sheet, the stage and the bars: the sheet folds and what took the focus is brought into view
+  function csFocus(ev) {
+    if (!CS.open || CS.folded || CS.side !== 'bottom' || !CS.W) return;
+    const t = ev.target; if (!t || !t.closest) return;
+    const bar = ui.tabbar && ui.tabbar.el;
+    if (CS.W.railEl.contains(t) || CS.W.stageEl.contains(t) || t.closest('.top, #top') || (bar && bar.contains(t))) return;
+    fold();
+    requestAnimationFrame(() => requestAnimationFrame(() => { try { if (document.activeElement === t) t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* ignore */ } }));
+  }
+  // under a phone sheet the status line shows the lamp and the limit only; its sentence is said through the announcer
+  function csStatusWatch(W) {
+    if (CS.mo) { CS.mo.disconnect(); CS.mo = null; }
+    const txt = W.root.querySelector('.wb-statusline .txt'); if (!txt || !window.MutationObserver) return;
+    CS.mo = new MutationObserver(() => { if (CS.open && CS.side === 'bottom') { const s = (txt.textContent || '').trim(); if (s) sayOnce(s); } });
+    CS.mo.observe(txt, { childList: true, characterData: true, subtree: true });
+  }
+  function csOpen(opener) {
+    const I = SIM.info, W = I && I.wb;
+    if (!W || !W.railEl || !W.root.isConnected || !csCan()) return false;
+    if (CS.open && CS.W === W) { if (CS.folded) unfold(true); else csTitle(); return true; }
+    if (CS.open) csClose({ focus: false });
+    try { if (ui.display && ui.display.isOpen && ui.display.isOpen()) ui.display.close({ focus: false }); } catch (e) { /* the display sheet closes itself */ }
+    CS.W = W; CS.open = true; CS.folded = false; CS.tall = false; CS.scrolled = false; CS.side = csTier() === 'compact' ? 'bottom' : 'left';
+    CS.opener = opener && opener.focus ? opener : document.activeElement;
+    const tog = W.railEl.querySelector('.wb-rail-toggle');
+    CS.railWas = !W.railEl.classList.contains('is-collapsed');
+    W.setRail(true);
+    csHead(W);
+    W.railEl.classList.add('is-sheet', 'bsheet'); W.railEl.classList.toggle('side-left', CS.side === 'left'); W.railEl.classList.toggle('side-bottom', CS.side === 'bottom');
+    W.railEl.setAttribute('data-state', 'enter');
+    if (tog) tog.setAttribute('aria-expanded', 'true');
+    const r = csRoot(); r.setAttribute('data-sheet', 'controls'); r.setAttribute('data-sheet-side', CS.side);
+    CS.layer = { el: W.railEl, kind: 'sheet', close: why => { if (why === 'kind') fold(); else csClose({ focus: why === 'escape' || why === 'button' }); } };
+    ui.layers.push(CS.layer);
+    csKey(true); csStatusWatch(W);
+    // another sheet (Display) takes html[data-sheet]: this one closes properly, so the next Controls opens it afresh in view
+    if (!CS.sheetMo && window.MutationObserver) { try { CS.sheetMo = new MutationObserver(() => { if (CS.open && r.getAttribute('data-sheet') !== 'controls') csClose({ focus: false }); }); CS.sheetMo.observe(r, { attributes: true, attributeFilter: ['data-sheet'] }); } catch (e) { CS.sheetMo = null; } }
+    if (!CS.offTier) CS.offTier = ui.onTier(() => { if (CS.open && (!csCan() || (csTier() === 'compact' ? 'bottom' : 'left') !== CS.side)) csClose({ focus: false }); });
+    csSize();
+    csTitle();
+    return true;
+  }
+  function csTitle() { const t = CS.head && CS.head.title; if (!t) return; if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1'); try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
+  function fold() { if (!CS.open || CS.side !== 'bottom' || CS.folded) return; CS.folded = true; csSize(); }
+  function unfold(focus) { if (!CS.open || !CS.folded) return; CS.folded = false; const r = csRoot(); if (r.getAttribute('data-sheet') !== 'controls') { r.setAttribute('data-sheet', 'controls'); r.setAttribute('data-sheet-side', CS.side); } csSize(); if (focus) csTitle(); }
+  function taller(on) { if (!CS.open || CS.side !== 'bottom') return; CS.tall = !!on; if (CS.folded) CS.folded = false; csSize(); }
+  function csClose(o) {
+    if (!CS.open) return;
+    const W = CS.W, back = CS.opener;
+    CS.open = false; CS.folded = false; CS.tall = false;
+    if (CS.layer) ui.layers.remove(CS.layer); CS.layer = null;
+    if (CS.mo) { CS.mo.disconnect(); CS.mo = null; }
+    csPin();
+    if (W && W.railEl) {
+      W.railEl.classList.remove('is-sheet', 'bsheet', 'side-left', 'side-bottom', 'is-folded', 'tall'); W.railEl.removeAttribute('data-state');
+      if (!CS.railWas) W.setRail(false);
+    }
+    const r = csRoot(); if (r.getAttribute('data-sheet') === 'controls') r.removeAttribute('data-sheet'); r.removeAttribute('data-sheet-side');
+    csSize(); csKey(false);
+    CS.W = null; CS.opener = null;
+    if (o && o.focus) { const k = back && back.isConnected !== false && back.getClientRects && back.getClientRects().length ? back : document.getElementById('tab-controls'); if (k) { try { k.focus(); } catch (e) { /* ignore */ } } }
+  }
+  ui.controlsSheet = { open: csOpen, close: csClose, fold: fold, unfold: unfold, taller: taller, isOpen: () => CS.open, isFolded: () => CS.folded, side: () => (CS.open ? CS.side : ''), can: csCan };
+  // the bottom bar's Controls key: the sheet takes it where it can; elsewhere (false) the bar opens the dock in the page
+  function controlsKey(key) {
+    if (CS.open && !CS.folded) { csClose({ focus: true }); return true; }
+    return csOpen(key) ? true : false;
+  }
+  function csWire() {
+    if (ui.tabbar && ui.tabbar.onControls !== controlsKey) ui.tabbar.onControls = controlsKey;
+  }
+
   // heading levels and group names in the page: a kit heading (group, panel, about) that would skip a level under the one
   // before it is given the level that follows, and its sibling titles of the same kind in the same block take the same level;
   // a radio group with no name takes the name of its field or block, or a heading or label right before it. An icon-only
@@ -3035,6 +3527,99 @@
   const KIT_BOX = '.wb-rail-body, .wb-panels, .ui-tabpanel, [role="tabpanel"], .wb-about, section, aside, article, main';
   // "Zoom in (Ctrl and the wheel, or +)" gives "Zoom in", "More: load my own scans" "More", "Fit to the picture" "Fit"
   const shortName = t => { const s = String(t || '').split(/\s*[(:]/)[0].replace(/[.,;\s]+$/, '').trim(), w = s.split(/\s+/); return w.length > 2 ? w[0] : s; };
+  // tables (SPEC section 8, N23): every table is named (its caption, else the heading just before it, else its columns); a
+  // header cell has a scope; from six columns the first column is frozen and from five the table can turn into label-and-value
+  // records at the compact tier (each cell carries its column's name in data-label, which the records show); a control in a cell
+  // with no name of its own is named "<row header>, <column>". A table marks data-frozen="no" or data-stack="no" to opt out.
+  const ctlName = el => {
+    if (el.getAttribute('aria-labelledby')) return true;
+    const al = el.getAttribute('aria-label'); if (al && al !== el.getAttribute('data-cell-name')) return true;
+    try { if (el.labels && Array.from(el.labels).some(l => (l.textContent || '').trim())) return true; } catch (e) { /* no labels list */ }
+    if (el.title) return true;
+    if (/^(button|a)$/i.test(el.localName) || el.getAttribute('role') === 'button') return !!(el.textContent || '').trim();
+    return false;
+  };
+  const cellText = c => { if (!c) return ''; const f = c.querySelector('input, select, textarea'); const t = (c.textContent || '').replace(/\s+/g, ' ').trim(); return t || (f && f.value ? String(f.value) : ''); };
+  function tableName(t) {
+    if (t.getAttribute('aria-label') || t.getAttribute('aria-labelledby')) return;
+    const cap = t.querySelector(':scope > caption'); if (cap && (cap.textContent || '').trim()) return;
+    let n = t.closest('.scroll-x, .ui-table-wrap, .tbl-wrap') || t, found = null;
+    for (let up = 0; up < 4 && n && !found; up++) {
+      for (let p = n.previousElementSibling; p && !found; p = p.previousElementSibling) {
+        if (/^h[2-6]$/i.test(p.localName) || p.getAttribute('role') === 'heading') found = p;
+        else if (p.matches && p.matches('table, .scroll-x, .ui-table-wrap')) break;
+        else { const hd = p.querySelector && p.querySelector('h2, h3, h4, h5, h6, .ui-panel-title, .ui-group-title'); if (hd && p.matches('header, .ui-panel-head, .ui-group-head, .panel-head')) found = hd; }
+      }
+      n = n.parentElement; if (n && n.matches && n.matches('main, #view, .wb-body')) break;
+      if (!found && n) { const own = n.matches('section, article, .panel, .ui-panel, .ui-group') && n.querySelector(':scope > header h2, :scope > header h3, :scope > header h4, :scope > .ui-panel-head .ui-panel-title, :scope > .ui-group-title, :scope > h2, :scope > h3, :scope > h4'); if (own) found = own; }
+    }
+    if (found && (found.textContent || '').trim()) { if (!found.id) found.id = uid('tname'); t.setAttribute('aria-labelledby', found.id); return; }
+    const heads = Array.from(t.querySelectorAll('thead th')).map(x => (x.textContent || '').trim()).filter(Boolean);
+    t.setAttribute('aria-label', heads.length ? 'Table of ' + heads.slice(0, 3).join(', ') + (heads.length > 3 ? ' and more' : '') : 'Table');
+  }
+  // a symbol or a unit in a header cell keeps its case inside the capitalised header (look book section 14): a word with a Greek
+  // letter, a micro sign, a superscript or subscript, a single lower-case letter, or a unit written in mixed case (cGy, MBq, keV) is
+  // wrapped in span.sym. Only a header of plain text is touched, once; its text stays the same.
+  const symWord = w => {
+    const t = String(w).replace(/^[(\[]+|[)\],.:;]+$/g, '');
+    if (/[\u0370-\u03ff\u00b5\u00b2\u00b3\u00b9\u2070-\u209f]/.test(t) || /^[a-z]$/.test(t) || /^(Gy|Sv|Bq|Hz|Pa|eV|Ci)$/.test(t)) return true;
+    return /[a-z]/.test(t) && /[A-Z]/.test(t) && !/^[A-Z][a-z'\u2019-]*$/.test(t);     // mixed case that is not a capitalised word: cGy, MBq, keV
+  };
+  function symHead(th) {
+    if (th.hasAttribute('data-sym') || !th.firstChild || Array.from(th.childNodes).some(n => n.nodeType !== 3)) return;
+    th.setAttribute('data-sym', '');
+    const txt = th.textContent || '', parts = txt.split(/(\s+)/);
+    if (!parts.some(w => w.trim() && symWord(w))) return;
+    const frag = document.createDocumentFragment();
+    for (const w of parts) { if (w.trim() && symWord(w)) frag.appendChild(h('span', { class: 'sym', text: w })); else if (w) frag.appendChild(document.createTextNode(w)); }
+    th.textContent = ''; th.appendChild(frag);
+  }
+  function tidyTables(root) {
+    for (const t of Array.from(root.querySelectorAll('table'))) {
+      if (t.closest('[data-tidy="no"]')) continue;
+      tableName(t);
+      const hr = t.tHead && t.tHead.rows.length ? t.tHead.rows[t.tHead.rows.length - 1] : null;
+      if (!hr) continue;
+      for (const th of Array.from(t.tHead.querySelectorAll('th'))) { if (!th.getAttribute('scope')) th.setAttribute('scope', th.colSpan > 1 ? 'colgroup' : 'col'); symHead(th); }
+      const labels = [];
+      for (const th of Array.from(hr.cells)) { const txt = (th.textContent || '').replace(/\s+/g, ' ').trim(); for (let k = 0; k < (th.colSpan || 1); k++) labels.push(txt); }
+      const n = labels.length;
+      if (n >= 6 && t.getAttribute('data-frozen') !== 'no') t.classList.add('frozen');
+      const stack = n >= 5 && t.getAttribute('data-stack') !== 'no';
+      t.classList.toggle('stackable', stack);
+      // at the compact tier the header row of a stackable table is visually hidden (each value carries its column's name): a
+      // deliberate clip for the page test, as .sr is
+      if (stack && t.tHead && !t.tHead.hasAttribute('data-v4-allow-clip')) t.tHead.setAttribute('data-v4-allow-clip', 'visually hidden at the compact tier, where each value shows its column name');
+      if (stack && t.getAttribute('role') !== 'table') {      // explicit roles: a table laid out as records keeps its meaning
+        t.setAttribute('role', 'table');
+        for (const g of Array.from(t.querySelectorAll(':scope > thead, :scope > tbody, :scope > tfoot'))) g.setAttribute('role', 'rowgroup');
+      }
+      let rowN = 0;
+      for (const tb of Array.from(t.tBodies)) for (const tr of Array.from(tb.rows)) {
+        if (stack) { tr.setAttribute('role', 'row'); }
+        if (!tr.querySelector(':scope > th[scope="rowgroup"]')) rowN++;
+        const rh = tr.querySelector(':scope > th[scope="row"]') || tr.cells[0], rhText = cellText(rh);
+        let col = 0;
+        for (const c of Array.from(tr.cells)) {
+          const lab = labels[col] || ''; col += c.colSpan || 1;
+          if (stack) {
+            c.setAttribute('role', c.localName === 'th' ? (c.getAttribute('scope') === 'row' ? 'rowheader' : 'columnheader') : 'cell');
+            if (c.colSpan > 1 || !lab) c.removeAttribute('data-label'); else if (c.getAttribute('data-label') !== lab) c.setAttribute('data-label', lab);
+          }
+          if (!lab) continue;
+          for (const f of Array.from(c.querySelectorAll('input:not([type="hidden"]), select, textarea, button, [role="combobox"], [role="checkbox"], [role="switch"]'))) {
+            if (ctlName(f)) continue;
+            // a control in the row's own header cell is named by its column and the row's place ("Symbol, row 2")
+            const nm = c === rh ? lab + ', row ' + rowN : (rhText ? rhText + ', ' : '') + lab;
+            if (f.getAttribute('aria-label') !== nm) { f.setAttribute('aria-label', nm); f.setAttribute('data-cell-name', nm); }
+          }
+        }
+      }
+      if (stack) for (const th of Array.from(hr.cells)) th.setAttribute('role', 'columnheader');
+      if (stack && t.tHead) for (const tr of Array.from(t.tHead.rows)) tr.setAttribute('role', 'row');
+    }
+  }
+  ui.tidyTables = tidyTables;
   function tidyPage(root) {
     root = root || BL.$('view'); if (!root || !root.querySelectorAll) return;
     let prev = 0;
@@ -3073,6 +3658,7 @@
       }
     }
     for (const b of Array.from(root.querySelectorAll('.btn.icon-only[aria-label]:not([data-short])'))) { const s = shortName(b.getAttribute('aria-label')); if (s) b.setAttribute('data-short', s); }
+    try { tidyTables(root); } catch (e) { console.error(e); }
   }
   ui.tidyPage = tidyPage;
   let tidyT = 0;
@@ -3095,6 +3681,12 @@
   function edges(el) {
     const sl = el.scrollLeft || 0, max = (el.scrollWidth || 0) - (el.clientWidth || 0), v = (sl > 2 ? 'l' : '') + (sl < max - 2 ? 'r' : '');
     if ((el.getAttribute('data-more') || '') !== v) { if (v) el.setAttribute('data-more', v); else el.removeAttribute('data-more'); }
+    // a row that scrolls on purpose (ui.tabs, N2) is a deliberate clip while it overflows, and only then
+    if (el.classList.contains('ui-tabs') && el.getAttribute('data-scroll') !== 'no') {
+      const over = max > 1;
+      if (over && !el.hasAttribute('data-v4-allow-clip')) el.setAttribute('data-v4-allow-clip', 'scrolls sideways with faded edges');
+      else if (!over && el.hasAttribute('data-v4-allow-clip')) el.removeAttribute('data-v4-allow-clip');
+    }
   }
   ui.edges = edges;
   // The current section is kept in sight in the sidebar's own scroll.
@@ -3197,8 +3789,13 @@
     // the keys of the kit: Ctrl K (search), Escape (the innermost layer), Ctrl Enter (the page's primary action), r and
     // Shift r (the regions of a simulator page)
     document.addEventListener('keydown', keyDispatch);
+    // the controls sheet: the bottom bar's Controls key (phonebar.js loads after the kit, so the hook is set once it is there),
+    // the fold when the focus leaves, and the room for the pinned stage when the window changes
+    csWire(); requestAnimationFrame(csWire); setTimeout(csWire, 0);
+    document.addEventListener('focusin', csFocus, true);
+    window.addEventListener('resize', () => { if (CS.open) csSize(); });
     ui.keys.add({ id: 'kit-search', keys: 'Ctrl+K', global: true, inDialog: true, label: 'Open or close search', run: () => { if (ui.palette.isOpen()) ui.palette.close(); else ui.palette.open(); } });
-    ui.keys.add({ id: 'kit-escape', keys: 'Escape', global: true, inDialog: true, label: 'Close the open menu, pop-over or sheet',
+    ui.keys.add({ id: 'kit-escape', keys: 'Escape', global: true, inDialog: true, typing: true, label: 'Close the open menu, pop-over or sheet',
       when: ev => { const L = ui.layers.top(), dlg = openDialog(); return !!L && (!dlg || dlg.contains(L.el)) && !(dlg && ev.target && !dlg.contains(ev.target)); },
       run: () => { const L = ui.layers.top(); if (L) L.close('escape'); } });
     ui.keys.add({ id: 'kit-primary', keys: 'Ctrl+Enter', global: true, label: 'Run the main action of the page', where: 'Simulators',

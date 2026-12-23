@@ -21,5 +21,47 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: var(--t-s); }
 .tbl th.n { font-family: var(--font-d); }
 .tbl.dense td, .tbl.dense th { padding: 4px 8px; }
 .scroll-x { overflow-x: auto; max-width: 100%; }
-.scroll-x > .tbl { border: 1px solid var(--line); border-radius: var(--r-s); border-collapse: separate; border-spacing: 0; overflow: hidden; }
+.scroll-x > .tbl { border: 1px solid var(--line); border-radius: var(--r-s); border-collapse: separate; border-spacing: 0; overflow: clip; }
 .scroll-x > .tbl tbody tr:last-child td { border-bottom: 0; }
+
+/* tables with controls (ui.table and every table the kit tidies; SPEC section 8, N23). The clip above is overflow: clip, not
+   hidden, so a frozen column can stick inside the sideways scroll of its box. */
+.tbl th .u { display: block; margin-top: var(--sp-0); font-family: var(--font-m); font-weight: var(--w-body); letter-spacing: 0; text-transform: none; color: var(--ink-3); }
+.tbl th.n .u { text-align: right; }
+.tbl th .sym { letter-spacing: 0; text-transform: none; }   /* a symbol or a unit keeps its case in a capitalised header */
+.tbl tbody th[scope="row"] { font-family: var(--font-b); font-weight: var(--w-head); font-size: var(--t-s); letter-spacing: 0; text-transform: none; color: var(--ink); background: var(--surface); border-bottom: 1px solid var(--line); white-space: normal; }
+.tbl tr.grp th { padding: var(--sp-3) var(--sp-3) var(--sp-1); background: var(--surface-2); color: var(--ink-2); text-align: left; }
+.tbl td.warn { color: var(--warn); }
+.tbl td .cell-word { display: inline-block; margin-left: var(--sp-2); font-family: var(--font-d); font-weight: var(--w-head); font-size: var(--t-xs); letter-spacing: var(--ls-cap); text-transform: uppercase; white-space: nowrap; }
+/* from six columns: the first column stays in view while the table scrolls sideways */
+.tbl.frozen :is(th, td):first-child { position: sticky; left: 0; z-index: var(--z-stage); background: var(--surface); box-shadow: inset -1px 0 0 var(--line-2); }
+.tbl.frozen thead th:first-child { background: var(--surface-2); }
+.tbl.frozen tr.grp th:first-child { position: static; box-shadow: none; }
+/* a long table scrolls in its own box, its header row kept at the top of that box */
+.ui-table-wrap.is-long { max-height: max(240px, calc(100dvh - var(--top-h) - var(--tab-h) - var(--sheet-h, 0px) - 160px)); overflow: auto; }
+.ui-table-wrap.is-long thead th { position: sticky; top: 0; z-index: var(--z-stage); }
+.ui-table-wrap.is-long.frozen thead th:first-child, .ui-table-wrap.is-long .tbl.frozen thead th:first-child { z-index: var(--z-sticky); }
+.tbl.ctl td, .tbl :is(td, th):has(> :is(.ui-numbox, .ui-select, .ui-input, select, input)) { padding-top: var(--sp-1); padding-bottom: var(--sp-1); }
+/* at the compact tier a table of five or more columns becomes records: the row header leads, each value under its column's name */
+#view[data-tier="compact"] .tbl.stackable, #view[data-tier="compact"] .tbl.stackable > tbody { display: block; width: 100%; }
+#view[data-tier="compact"] .tbl.stackable > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#view[data-tier="compact"] .tbl.stackable > tbody > tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2) var(--sp-4); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); }
+#view[data-tier="compact"] .tbl.stackable > tbody > tr:first-child { border-top: 0; }
+#view[data-tier="compact"] .tbl.stackable > tbody > tr > :is(td, th) { display: grid; align-content: start; gap: var(--sp-1); min-width: 0; height: auto; padding: 0; border: 0; background: none; box-shadow: none; position: static; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+#view[data-tier="compact"] .tbl.stackable > tbody > tr > :first-child { grid-column: 1 / -1; font-family: var(--font-m); font-weight: var(--w-num); font-size: var(--t-l); line-height: var(--lh-head); color: var(--ink); }
+#view[data-tier="compact"] .tbl.stackable > tbody > tr > :is(.w, [colspan]) { grid-column: 1 / -1; }
+/* the label stands on its own line above the value. It keeps the column's own case: a label drawn from data-label cannot hold a
+   .sym span, and capitals would change a unit or a symbol (µGy, n or ν, c), so it is set small in the display face instead */
+#view[data-tier="compact"] .tbl.stackable > tbody > tr > [data-label]:not(:first-child)::before { content: attr(data-label); display: block; font-family: var(--font-d); font-weight: var(--w-head); font-size: var(--t-xs); line-height: var(--lh-head); letter-spacing: 0; text-transform: none; color: var(--ink-3); }
+#view[data-tier="compact"] .tbl.stackable > tbody > tr > td.n { font-family: var(--font-m); font-size: var(--t-m); }
+/* controls take the width of their field; a module's own inline width (uncert's budget) gives way inside a record */
+#view[data-tier="compact"] .tbl.stackable :is(.ui-numbox, .ui-select, .ui-input, select, input:not([type="checkbox"]):not([type="radio"])) { width: 100% !important; min-width: 0 !important; max-width: 100%; box-sizing: border-box; }
+/* a cell that holds a row of controls (a value and its "% of x" check) takes the whole record width, and the row wraps */
+#view[data-tier="compact"] .tbl.stackable > tbody > tr > td:has(> .row) { grid-column: 1 / -1; }
+#view[data-tier="compact"] .tbl.stackable > tbody > tr > td > .row { flex-wrap: wrap !important; gap: var(--sp-1) var(--sp-3) !important; }
+#view[data-tier="compact"] .tbl.stackable > tbody > tr > td > .row > :is(.ui-numbox, input) { flex: 1 1 8em; width: auto !important; }
+/* the lead row: the row's first cell, and its action (a last cell with no column name, such as Remove) at the right end */
+#view[data-tier="compact"] .tbl.stackable > tbody > tr:has(> :last-child:not([data-label]):not(:first-child) :is(button, a)) > :first-child { grid-column: 1; grid-row: 1; }
+#view[data-tier="compact"] .tbl.stackable > tbody > tr > :last-child:not([data-label]):not(:first-child):has(:is(button, a)) { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; }
+#view[data-tier="compact"] .scroll-x:has(> .tbl.stackable) { overflow-x: visible; }
+#view[data-tier="compact"] .tbl.stackable tbody tr:hover td { background: none; }

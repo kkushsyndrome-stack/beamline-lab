@@ -36,10 +36,12 @@
 /* switches and tick boxes */
 .ui-toggle-row { display: flex; align-items: center; gap: 6px; }
 .ui-toggle { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; min-height: 30px; font-size: var(--t-m); color: var(--ink); }
-.ui-switch { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 34px; height: 20px; margin: 0; border-radius: 999px; background: var(--line-ctl); cursor: pointer; }
-.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); }
+/* every switch is a 40 x 24 target (WCAG 2.5.8 asks 24 x 24): the knob sits 4 px in and travels 16 px, as the sidebar's
+   foot switches do (11-nav.css) */
+.ui-switch { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 40px; height: 24px; margin: 0; border-radius: 999px; background: var(--line-ctl); cursor: pointer; }
+.ui-switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); }
 .ui-switch:checked { background: var(--accent); }
-.ui-switch:checked::after { transform: translateX(14px); }
+.ui-switch:checked::after { transform: translateX(16px); }
 .ui-switch:disabled { opacity: .45; cursor: default; }
 .ui-check { accent-color: var(--accent); width: 16px; height: 16px; flex: none; margin: 0; }
 .screen .ui-toggle { color: var(--screen-ink); } .screen .ui-switch { background: #33405a; } .screen .ui-switch:checked { background: var(--lamp); }
@@ -102,7 +104,7 @@ a.ui-chip { color: var(--ink-2); }
 .ui-tile-label .ui-helpwrap { margin-top: -2px; }
 .ui-tile-state { margin-left: auto; } .ui-tile-state:empty { display: none; } .ui-tile-state .chip { min-height: 20px; padding: 0 7px; font-size: var(--t-xs); }
 .ui-tile-value { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 4px; min-width: 0; }
-.ui-tile-num { min-width: 0; font-family: var(--font-m); font-weight: 500; font-size: calc(22px * var(--ts)); line-height: var(--lh-head); letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ui-tile-num { min-width: 0; font-family: var(--font-m); font-weight: 500; font-size: calc(22px * var(--ts)); line-height: var(--lh-head); letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; padding-block: 2px; margin-block: -2px; }
 .ui-tile.is-long .ui-tile-num { font-size: calc(18px * var(--ts)); letter-spacing: -.01em; }
 .ui-tile.is-xlong .ui-tile-num { font-size: calc(15px * var(--ts)); letter-spacing: 0; }
 .ui-tiles.dense .ui-tile-num, .wb-rail .ui-tile-num { font-size: var(--t-xl); }
@@ -145,10 +147,13 @@ th.n .ui-sort { flex-direction: row-reverse; }
 /* tabs */
 .ui-tabpanel:focus-visible { outline-offset: 4px; }
 /* modal dialogs */
-dialog.ui-modal { padding: 0; border: 1px solid var(--line-2); border-radius: var(--r-l); background: var(--surface); color: var(--ink); box-shadow: var(--e3); width: min(560px, calc(100vw - 24px)); max-height: min(86vh, 900px); }
+/* the box is border-box, so its 1 px border sits inside the max-height; an open dialog is a flex column whose inner column
+   shrinks to the room inside the border, so it follows any max-height a caller gives the dialog (a short window, a sized modal) */
+dialog.ui-modal { box-sizing: border-box; padding: 0; border: 1px solid var(--line-2); border-radius: var(--r-l); background: var(--surface); color: var(--ink); box-shadow: var(--e3); width: min(560px, calc(100vw - 24px)); max-height: min(86vh, 900px); }
 dialog.ui-modal.wide { width: min(900px, calc(100vw - 24px)); }
 dialog.ui-modal::backdrop { background: var(--overlay); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
-.ui-modal-in { display: flex; flex-direction: column; max-height: inherit; }
+dialog.ui-modal[open] { display: flex; flex-direction: column; }
+.ui-modal-in { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; max-height: 100%; }
 .ui-modal-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 10px 18px; border-bottom: 1px solid var(--line); }
 .ui-modal-title { flex: 1; font-size: var(--t-xl); }
 .ui-modal-body { padding: 16px 18px; overflow: auto; }
@@ -202,3 +207,49 @@ details.ui-group:not([open]) { gap: 0; }
 .ui-notice-more:hover { color: var(--accent-2); }
 .screen .ui-notice { background: transparent; border: 0; color: var(--screen-dim); }
 .screen .ui-notice-more { color: var(--screen-ink); }
+
+/* ================================================================ the controls sheet (ui.controlsSheet; look book 03-workbench)
+   The dock itself becomes the sheet: a left sheet of 320 px at the medium tier, a bottom sheet over the bottom bar at the compact
+   tier, --sheet-h tall (set on html by the kit: half the window, 85 % with Taller, 44 px folded). Not modal: the page stays in
+   use. The stage is pinned under the top bar in the room above a bottom sheet while .wb[data-ctl-pin] is set. */
+html[data-sheet="controls"] #view[data-tier] .wb-rail.is-sheet { position: fixed; z-index: var(--z-sheet); display: flex; flex-direction: column; max-height: none; margin: 0; overflow: hidden; background: var(--raised); border: 1px solid var(--line-2); box-shadow: var(--e3); }
+html[data-sheet="controls"] #view[data-tier] .wb-rail.is-sheet.side-bottom { left: 0; right: 0; top: auto; bottom: var(--tab-h); height: var(--sheet-h); border-bottom: 0; border-radius: var(--r-l) var(--r-l) 0 0; }
+html[data-sheet="controls"] #view[data-tier] .wb-rail.is-sheet.side-left { left: 0; top: var(--top-h); bottom: var(--tab-h); width: min(320px, calc(100vw - var(--sp-6))); border-left: 0; border-radius: 0 var(--r-l) var(--r-l) 0; }
+html[data-sheet="controls"] #view[data-tier] .wb-rail.is-sheet .wb-rail-head { position: relative; width: auto; height: auto; overflow: visible; clip-path: none; white-space: nowrap; flex: none; min-height: 43px; padding: var(--sp-1) var(--sp-1) 0 var(--sp-4); border-bottom: 1px solid var(--line); }
+html[data-sheet="controls"] #view[data-tier] .wb-rail.is-sheet.side-bottom:not(.is-folded) .wb-rail-head { min-height: 52px; padding-top: var(--sp-2); }
+html[data-sheet="controls"] #view[data-tier] .wb-rail.is-sheet .wb-rail-toggle { display: none; }
+html[data-sheet="controls"] #view[data-tier] .wb-rail.is-sheet .wb-rail-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: var(--sp-4); }
+html[data-sheet="controls"] #view[data-tier] .wb-rail.is-sheet.is-folded .wb-rail-body, html[data-sheet="controls"] #view[data-tier] .wb-rail.is-sheet.is-folded .wb-notice-slot { display: none; }
+html[data-sheet="controls"] #view[data-tier] .wb-rail.is-sheet.is-folded .wb-rail-head { border-bottom: 0; }
+html[data-sheet="controls"] #view[data-tier] .wb-rail.is-sheet.is-folded .sheet-acts > :not(.sheet-close) { display: none; }
+.wb-rail .sheet-acts, .wb-rail .sheet-fold, .wb-rail .sheet-grip { display: none; }
+.wb-rail.is-sheet .sheet-acts { display: flex; align-items: center; gap: var(--sp-1); margin-left: auto; }
+.wb-rail.is-sheet.side-left [id$="-sheet-taller"] { display: none; }   /* the left sheet is already as tall as the window */
+.wb-rail.is-sheet.side-bottom .sheet-fold { display: inline-flex; }
+.wb-rail.is-sheet.side-bottom .sheet-grip { display: block; position: absolute; left: 50%; top: var(--sp-1); width: 36px; height: 4px; margin-left: -18px; border-radius: var(--r-xs); background: var(--line-ctl); pointer-events: none; }
+.wb-rail.is-sheet.is-folded .sheet-grip { top: 2px; }
+.wb-rail.is-sheet .wb-rail-title { margin-right: 0; }
+/* the stage in the half above a bottom sheet: its body is capped to the budget (a second picture scrolls inside it), so the
+   whole stage fits the room and stays under the top bar */
+html[data-sheet="controls"] .wb[data-ctl-cap] .wb-stage-body { max-height: var(--stage-h); overflow-y: auto; overscroll-behavior: contain; }
+/* the stage's column (.wb-main, the stage first) is what sticks: it stands in the body's grid, which runs on under the sheet, so
+   the stage stays under the top bar while the page scrolls; the rest of the column (the strip, the hint) waits under the sheet */
+html[data-sheet="controls"] .wb[data-ctl-pin] :is(.wb-main:has(> .wb-stage:first-child), .wb-stage) { position: sticky; top: var(--top-h); z-index: var(--z-sticky); }
+/* a left sheet stands beside the page, which moves over to leave the stage in view */
+html[data-sheet="controls"][data-sheet-side="left"] #view[data-tier="medium"] .wb.wrap { padding-inline-start: calc(min(320px, calc(100vw - var(--sp-6))) + var(--sp-3)); }
+/* under a phone sheet the status line keeps the lamp and the limit; its sentence is said through the announcer */
+html[data-sheet="controls"] #view[data-tier="compact"] .wb-statusline :is(.txt, .wb-status-chip), html[data-sheet="display"] #view[data-tier="compact"] .wb-statusline :is(.txt, .wb-status-chip) { display: none; }
+
+/* ================================================================ the reference frame (ui.page; look book part d)
+   The workbench head without its switcher or stage; the tabs are the head's last line; the body holds paper panels. */
+.pg-page { display: flex; flex-direction: column; gap: var(--sp-4); }
+.pg-frame { margin-bottom: 0; }
+.pg-frame > .pg-tabs { margin-top: var(--sp-3); }
+.pg-body { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+.pg-body > .panel, .pg-panel > .panel { box-shadow: var(--e0); }
+#view[data-tier="compact"] .pg-frame .wb-title-row { flex-wrap: nowrap; align-items: flex-start; }
+
+/* a button that cannot act yet stays a Tab stop with its name (aria-disabled, not disabled: the importer's Use); it looks
+   unavailable without fading below the contrast a word needs, and pressing it says why */
+.btn[aria-disabled="true"] { cursor: default; }
+.btn.primary[aria-disabled="true"], .btn.primary[aria-disabled="true"]:hover { background: var(--surface-2); border-color: var(--line-ctl); color: var(--ink-2); }

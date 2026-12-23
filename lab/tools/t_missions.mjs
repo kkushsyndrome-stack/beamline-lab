@@ -112,11 +112,12 @@ ok(/Missions 0\/4/.test(app.text('#mtest-missions-btn')) && $('#mtest-missions-b
 app.click('#mtest-missions-btn'); app.pump(1);   // what a trainee sees: the first card in the opened missions sheet
 ok(!!$('#mtest-missions-sheet') && /Flatten a 20/.test(app.text('#mtest-missions-sheet .ms-card-t')) && /0\/4/.test(app.text('#mtest-missions-btn')), 'idle: the next mission is named at the top of the missions sheet, with how many are done', app.text('#mtest-missions-sheet .ms-card-t'));
 app.click('#mtest-missions-sheet-close'); app.pump(1);
-ok($('#mtest-missions-body').hidden && $('#mtest-missions-toggle').getAttribute('aria-expanded') === 'false', 'idle: the list is closed');
-app.click('#mtest-missions-toggle');
-ok(!$('#mtest-missions-body').hidden && $$('#mtest-missions-list .ms-card').length === 4 && !!$('#mtest-missions-go-mtest-one'), 'the toggle opens the missions as cards with start buttons');
+ok($('#mtest-missions-body').hidden && !$('#mtest-missions-toggle') && !$('#mtest-missions-start'), 'idle: no strip, so no toggle and no Start of its own (b2-kit: the idle line is the toolbar button and its sheet)');
+app.click('#mtest-missions-btn'); app.pump(1);     // the idle toggle and Start moved into the Missions button's sheet
+ok(!!$('#mtest-missions-sheet') && $$('#mtest-missions-list .ms-card').length === 4 && !!$('#mtest-missions-go-mtest-one') && $('#mtest-missions-go-mtest-one').classList.contains('primary'), 'the Missions button opens the missions as cards with start buttons, the next one leading');
 ok(!$('#mtest-missions-card-mtest-hp'), 'the dock follows the pathway');
-app.click('#mtest-missions-start');
+app.click('#mtest-missions-go-mtest-one'); app.pump(1);
+ok(!$('#mtest-missions-sheet') || $('#mtest-missions-sheet').open !== true, 'starting a mission from the sheet closes the sheet: the strip takes over');
 app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has acted after Start: one trusted key press stands for that
 ok(app.window.location.hash === '#mtest-p1' && entered[entered.length - 1] === 'p1' && M.active() === 'mtest-one', 'Start makes it active and loads its set-up', app.window.location.hash);
 ok(/is-active/.test(dock().className) && dock().hidden === false && $('#mtest-missions-body').hidden && $('#mtest-missions-toggle').getAttribute('aria-expanded') === 'false', 'active: a slim bar shows, with the checklist one click away');
@@ -126,7 +127,7 @@ ok(/0 of 3 steps/.test(app.text('#mtest-missions')) && $('#mtest-missions .ms-pr
 M.step('mtest-one', 1); app.pump(2);
 ok(/on/.test($('#mtest-missions-step-1').className) && !/on/.test($('#mtest-missions-step-0').className || '') && /1 of 3 steps/.test(app.text('#mtest-missions')), 'a ticked step shows at once');
 ok(/Step done/.test(app.text('#mtest-missions-live')), 'the tick is announced to screen readers');
-ok(/ui-cel/.test($('#mtest-missions-step-1').className), 'the ticked step gets a small celebration');
+ok(!/ui-cel/.test($('#mtest-missions-step-1').className) && !/ui-cel/.test(($('#mtest-missions .ms-bar') || {}).className || ''), 'a ticked step shows its tick and nothing more (SPEC section 12: a small celebration only for a first completed run)');
 M.progress('mtest-one', 0.6); app.pump(2); ok($('#mtest-missions .ms-prog').getAttribute('aria-valuenow') === '67' || $('#mtest-missions .ms-prog').getAttribute('aria-valuenow') === '60', 'progress shows on the bar', $('#mtest-missions .ms-prog').getAttribute('aria-valuenow'));
 ok(!!$('#mtest-missions-hint') && /central 80/.test(app.text('#mtest-missions-hint')) && /Flatness within 0.5/.test(app.text('#mtest-missions-body')), 'the hint and the star criteria are shown');
 M.complete('mtest-one', { stars: 2, value: 0.42, unit: '%', note: 'Flatness' }); app.pump(2);
@@ -137,6 +138,11 @@ ok(!!$('#mtest-missions-next') && /Next mission/.test(app.text('#mtest-missions-
 app.click('#mtest-missions-next');
 ok(M.active() !== 'mtest-one' && M.active() !== null && /is-active/.test(dock().className), 'Next mission starts the next one', M.active());
 app.click('#mtest-missions-stop'); ok(M.active() === null && !/is-active/.test(dock().className), 'Stop this mission returns to the list');
+M.start('mtest-one', { go: false }); app.fire('#view', 'keydown'); app.pump(2); M.complete('mtest-one', { stars: 3, value: 0.3, unit: '%', note: 'Flatness' }); app.pump(2);
+ok(dock().getAttribute('data-state') === 'done' && !!$('#mtest-missions-complete') && /ui-cel/.test($('#mtest-missions-complete').className), 'a replay that meets a better goal (3 stars after 2) shows the tick and stars and is celebrated (SPEC section 12: a met goal)', $('#mtest-missions-complete') && $('#mtest-missions-complete').className);
+app.click('#mtest-missions-close'); M.start('mtest-one', { go: false }); app.fire('#view', 'keydown'); app.pump(2); M.complete('mtest-one', { stars: 3, value: 0.3, unit: '%', note: 'Flatness' }); app.pump(2);
+ok(dock().getAttribute('data-state') === 'done' && !!$('#mtest-missions-complete') && !/ui-cel/.test($('#mtest-missions-complete').className), 'a replay completed again that meets no new goal shows the tick and stars, with no celebration (not a first completed run)', $('#mtest-missions-complete') && $('#mtest-missions-complete').className);
+M.stop(); app.pump(1);
 // phone: one button that opens a sheet
 ok(!!$('#mtest-missions-open') && $('#mtest-missions-open').getAttribute('aria-haspopup') === 'dialog', 'phones get one button for the dock');
 app.click('#mtest-missions-open'); app.pump(1);

@@ -768,11 +768,16 @@ void main() {
     // the post path owns multisampling (its own target), so its canvas asks for none and no depth buffer
     let post = G.pickPath(true, G.basic || postBroken, G.postCaps()) === 'hdr' ? G.postCaps() : null;
     const ctxOpts = () => ({ antialias: !post, depth: !post, stencil: false, alpha: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
-    let canvas = h('canvas', { class: 'gl-canvas', tabindex: '0', role: 'img', 'aria-label': o.label || '3D view' });
+    // the canvas is a group a keyboard can turn (SPEC section 11): its name carries the view's state, a description lists the
+    // keys; the state is said once, in the name, and is not spoken at each key (no live region)
+    const gid = o.id || BL.ui.uid('gl');
+    let canvas = h('canvas', { class: 'gl-canvas', tabindex: '0', role: 'group', 'aria-roledescription': '3D view', 'aria-label': o.label || '3D view' });
     const labelsEl = h('div', { class: 'gl-labels', 'aria-hidden': 'true' });
-    const hint = o.hint === false ? null : h('div', { class: 'gl-hint', id: (o.id || BL.ui.uid('gl')) + '-hint', text: o.hint || 'Drag to turn · Shift or right-drag to move · Ctrl and the wheel, or pinch, to zoom · double-click resets' });
-    const wrap = h('div', { class: 'gl-wrap', id: o.id || null }, canvas, labelsEl, hint);
-    if (hint) canvas.setAttribute('aria-describedby', hint.id);
+    const hint = o.hint === false ? null : h('div', { class: 'gl-hint', id: gid + '-hint', text: o.hint || 'Drag to turn · Shift or right-drag to move · Ctrl and the wheel, or pinch, to zoom · double-click resets' });
+    const keysEl = h('p', { class: 'sr gl-keys', id: gid + '-keys', text: 'Keys: the arrows turn and tilt the view, Shift and the arrows move it, plus and minus zoom in and out, 0 puts the view back.' });
+    const wrap = h('div', { class: 'gl-wrap', id: o.id || null }, canvas, labelsEl, hint, keysEl);
+    const describe = c => c.setAttribute('aria-describedby', [gid + '-keys'].concat(hint ? [hint.id] : []).join(' '));
+    describe(canvas);
     box.appendChild(wrap);
     let gl = canvas.getContext('webgl2', ctxOpts());
     if (!gl) { wrap.remove(); return null; }
@@ -962,8 +967,8 @@ void main() {
       // the post path did not start here: say why once, then a fresh canvas on the 8-bit path (with the canvas's own multisampling)
       console.error(e && e.message ? e.message : e); postBroken = true; post = null; PP = null; T = null;
       const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
-      const c2 = h('canvas', { class: 'gl-canvas', tabindex: '0', role: 'img', 'aria-label': o.label || '3D view' });
-      if (hint) c2.setAttribute('aria-describedby', hint.id);
+      const c2 = h('canvas', { class: 'gl-canvas', tabindex: '0', role: 'group', 'aria-roledescription': '3D view', 'aria-label': canvas.getAttribute('aria-label') || o.label || '3D view' });
+      describe(c2);
       wrap.replaceChild(c2, canvas); canvas = V.canvas = c2;
       gl = V.gl = canvas.getContext('webgl2', ctxOpts());
       if (!gl) { wrap.remove(); G.views.splice(G.views.indexOf(V), 1); return null; }
@@ -1123,6 +1128,7 @@ void main() {
       if (animate && !reduced()) { anim = { from: { target: cam.target.slice(), dist: cam.dist, yaw: cam.yaw, pitch: cam.pitch, fov: cam.fov }, to: to, t: 0 }; }
       else { Object.assign(cam, to); anim = null; }
       vel = null; V.dirty = true; schedule();
+      if (!anim && V._stateSoon) V._stateSoon();     // a preset or a tour step: the name follows the view (an animation says it at its end)
     };
     V.reset = animate => V.setCamera({ target: V.home.target.slice(), dist: V.home.dist, yaw: V.home.yaw, pitch: V.home.pitch, fov: V.home.fov }, animate !== false);
     V.setHome = function (p) { Object.assign(V.home, p); if (p.target) V.home.target = p.target.slice(); };
@@ -1133,7 +1139,7 @@ void main() {
         anim.t = Math.min(1, anim.t + dt / 0.45); const e = 1 - Math.pow(1 - anim.t, 3), A = anim.from, B = anim.to;
         let dy = B.yaw - A.yaw; dy = ((dy + 540) % 360) - 180;
         cam.yaw = A.yaw + dy * e; cam.pitch = A.pitch + (B.pitch - A.pitch) * e; cam.dist = A.dist * Math.pow(B.dist / A.dist, e); cam.fov = A.fov + (B.fov - A.fov) * e; cam.target = v3.lerp(A.target, B.target, e);
-        if (anim.t >= 1) anim = null; else more = true; V.dirty = true;
+        if (anim.t >= 1) { anim = null; if (V._stateSoon) V._stateSoon(); } else more = true; V.dirty = true;
       }
       if (vel && !drag) {
         const k = Math.exp(-dt * 5.5); cam.yaw += vel[0] * dt; cam.pitch = clamp(cam.pitch + vel[1] * dt, cam.minPitch, cam.maxPitch); vel[0] *= k; vel[1] *= k;
@@ -1147,7 +1153,14 @@ void main() {
     // V.onCamMove: functions called when a person moves the camera by hand (a drag, a pinch, the wheel, a key); a press or a
     // click that does not move it calls none (gl_scene.js leaves a viewpoint only then)
     V.onCamMove = [];
-    const handMoved = () => { for (const f of V.onCamMove) { try { f(); } catch (e) { console.error(e); } } };
+    // the state of the view in words: on the canvas's name, a moment after the view stops moving (a hand move, a preset, a tour)
+    let baseLabel = o.label || '3D view', stateT = 0;
+    const deg = v => Math.round(((v % 360) + 540) % 360 - 180);
+    V._stateSoon = () => stateSoon();
+    const stateText = () => 'Turned ' + deg(cam.yaw) + ' degrees, tilted ' + Math.round(cam.pitch) + ' degrees, ' + (cam.dist < cam0.dist * 0.95 ? 'zoomed in' : cam.dist > cam0.dist * 1.05 ? 'zoomed out' : 'at the usual distance') + '.';
+    const sayState = () => { stateT = 0; if (V.dead) return; const t = stateText(); canvas.setAttribute('aria-label', baseLabel.replace(/[.\s]+$/, '') + ': ' + t.replace(/\.$/, '')); };
+    const stateSoon = () => { if (stateT) clearTimeout(stateT); stateT = setTimeout(sayState, 250); };
+    const handMoved = () => { stateSoon(); for (const f of V.onCamMove) { try { f(); } catch (e) { console.error(e); } } };
     const local = ev => { const r = canvas.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
     const goneHint = () => { if (hint && !hintGone) { hintGone = true; hint.classList.add('is-gone'); } };
     function pan(dx, dy) {
@@ -1595,7 +1608,8 @@ void main() {
     V.setQuality = q => { V.quality = q; measure(); V.dirty = true; schedule(); };
     // the camera's matrices now (not as of the last draw): { view, proj, vp, eye, near }, for picking
     V.matrices = function () { const c = camMats(cam, canvas.width / canvas.height); return { view: c.view, proj: c.proj, vp: m4.mul(c.proj, c.view), eye: c.eye, near: c.near }; };
-    V.setLabel = t => canvas.setAttribute('aria-label', t);
+    V.setLabel = t => { baseLabel = String(t || '3D view'); sayState(); };
+    sayState();
     V.shadowsChanged = () => { shadowDirty = true; schedule(); };
 
     // ---- saving the picture: the canvas and the labels, as a PNG through BL.save

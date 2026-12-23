@@ -206,9 +206,10 @@ section('dialog');
   const d = imp.open({ accept: ['table'], title: 'Test', help: 'help text', sample: () => 'x (mm),y (cGy)\n1,2\n2,4\n3,6\n', columns: [{ id: 'x', label: 'Depth', units: [['mm', 1], ['cm', 10]], match: /^x|depth/i }, { id: 'y', label: 'Dose', units: [['cGy', 1], ['Gy', 100]], match: /^y|dose/i }], onData: r => { got = r; } });
   ok(!!app.$('#imp-dialog') && !!app.$('#imp-drop') && !!app.$('#imp-file') && !!app.$('#imp-paste') && !!app.$('#imp-sample'), 'dialog has drop zone, picker, paste box and sample');
   ok(/Nothing is uploaded/.test(app.text('#imp-dialog')) && /phantom or QA data/.test(app.text('#imp-dialog')), 'privacy note shown');
-  ok(app.$('#imp-use').disabled, 'use button disabled before data');
+  ok(app.$('#imp-use').getAttribute('aria-disabled') === 'true' && !app.$('#imp-use').disabled, 'use button marked unavailable before data (aria-disabled, still a Tab stop)');
+  { app.$('#imp-use').focus(); app.click('#imp-use'); ok(!!app.$('#imp-dialog') && app.document.activeElement === app.$('#imp-use') && !app.$('#imp-error').hidden && !app.$('#imp-error').getAttribute('role'), 'pressing it with no data keeps the dialog and the focus, and says why in the dialog (no live region of its own)', app.text('#imp-error')); }
   app.$('#imp-paste').value = 'Depth (cm);Dose (Gy)\n1,5;0,5\n2,5;0,75\n'; app.click('#imp-paste-go'); await d.state.last; app.pump(2);
-  ok(!app.$('#imp-use').disabled && !!app.$('#imp-table'), 'pasted table previewed', app.text('#imp-info'));
+  ok(app.$('#imp-use').getAttribute('aria-disabled') === 'false' && !!app.$('#imp-table'), 'pasted table previewed', app.text('#imp-info'));
   ok(app.$('#imp-map-x').value === '0' && app.$('#imp-unit-x').value === 'cm' && app.$('#imp-unit-y').value === 'Gy', 'columns and units guessed from the headers');
   app.click('#imp-use'); await wait(5);
   ok(got && got.map.x.values[0] === 15 && got.map.x.unit === 'mm' && Math.abs(got.map.y.values[1] - 75) < 1e-9, 'onData with mapped, converted columns', got && JSON.stringify(got.map));

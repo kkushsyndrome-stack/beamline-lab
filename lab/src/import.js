@@ -681,12 +681,16 @@
     opts = opts || {};
     const acc = acceptOf(opts.accept), prevFocus = document.activeElement;
     const state = { res: null, prev: null, name: null, src: null, busy: false };
-    const err = h('p', { class: 'imp-err small', id: 'imp-error', role: 'alert', hidden: true }), notice = h('div', { class: 'callout warn', id: 'imp-notice', role: 'status', hidden: true });
+    // the error and the identifier notice are said through the one announcer (BL.ui.announce), not live regions of their own
+    const err = h('p', { class: 'imp-err small', id: 'imp-error', hidden: true }), notice = h('div', { class: 'callout warn', id: 'imp-notice', hidden: true });
+    const say = t => { try { if (t && BL.ui && BL.ui.announce) BL.ui.announce(t); } catch (e) { /* the text is on the page */ } };
     const previewBox = h('div', { id: 'imp-preview' });
     const fileIn = h('input', { type: 'file', id: 'imp-file', hidden: true, tabindex: '-1', accept: (acc.indexOf('table') >= 0 ? '.csv,.tsv,.txt,.dat,.asc,.prn,text/*,' : '') + '.dcm,.tif,.tiff,.png,.jpg,.jpeg,image/*,application/dicom' });
     const drop = h('div', { class: 'imp-drop', id: 'imp-drop', role: 'button', tabindex: '0', 'aria-label': 'Choose a file, or drop one here' }, h('b', { text: 'Drop a file here, or press Enter to choose one' }), h('div', { class: 'small', text: 'Accepts ' + acceptWords(acc) + '. Up to 50 MB.' }));
     const paste = acc.indexOf('table') >= 0 || acc.indexOf('dose') >= 0 || acc.indexOf('image') >= 0 ? h('textarea', { class: 'input', id: 'imp-paste', rows: '5', placeholder: 'Or paste a table here: columns separated by commas, tabs, semicolons or spaces. Header and decimal commas are fine.', 'aria-label': 'Paste a table' }) : null;
-    const useBtn = h('button', { class: 'btn primary', type: 'button', id: 'imp-use', text: 'Use this data', disabled: true });
+    // Use stays a Tab stop with its name while there is nothing to use (aria-disabled, never disabled), so the focus is not lost
+    const useBtn = h('button', { class: 'btn primary', type: 'button', id: 'imp-use', text: 'Use this data', 'aria-disabled': 'true', 'aria-describedby': 'imp-error' });
+    const setUse = on => useBtn.setAttribute('aria-disabled', on ? 'false' : 'true');
     const keep = h('input', { type: 'checkbox', id: 'imp-keep' });
     const dlg = h('div', { class: 'imp-dlg', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'imp-title', id: 'imp-dialog' });
     const overlay = h('div', { class: 'imp-overlay' }, dlg);
@@ -700,17 +704,19 @@
         if (ev.shiftKey && document.activeElement === a) { ev.preventDefault(); z.focus(); } else if (!ev.shiftKey && document.activeElement === z) { ev.preventDefault(); a.focus(); }
       }
     }
-    const setErr = m => { err.textContent = m || ''; err.hidden = !m; };
+    const setErr = m => { err.textContent = m || ''; err.hidden = !m; if (m) say(m); };
     function show(res, popts) {
       state.res = res; BL.clear(previewBox); setErr('');
       const priv = res.privacy && res.privacy.identifiers;
       notice.hidden = !priv; notice.textContent = priv ? imp.IDENTIFIER_NOTICE : '';
+      if (priv) say(imp.IDENTIFIER_NOTICE);
       state.prev = previewFor(res, Object.assign({}, opts, popts || {}), o2 => { if (state.src) load(state.src, state.name, o2); });
       previewBox.appendChild(h('div', { class: 'card pad stack' }, h('h4', { text: 'Preview: ' + res.name }), state.prev.el));
-      useBtn.disabled = false;
+      setUse(true);
+      if (!priv) say('Preview ready: ' + res.name + '. Use this data is at the foot of the window.');
     }
     async function load(src, name, popts) {
-      setErr(''); useBtn.disabled = true; state.busy = true;
+      setErr(''); setUse(false); state.busy = true;
       try {
         const res = await imp.parse(src, acc, Object.assign({ name: name }, popts || {}));
         state.src = src; state.name = name;
@@ -735,7 +741,7 @@
       if (s && s.kind) { if (acc.indexOf(s.kind) < 0 && !(s.kind === 'dose' && acc.indexOf('image') >= 0)) { setErr('The sample is not a kind this page takes.'); return; } state.src = null; show(s, { sample: true }); } else if (typeof s === 'string') state.last = load(s, 'sample table'); else setErr('The sample could not be made.');
     } } }) : null;
     useBtn.addEventListener('click', () => {
-      if (!state.prev) return;
+      if (useBtn.getAttribute('aria-disabled') === 'true' || !state.prev) { setErr(state.busy ? 'Still reading the data. Use it once the preview shows.' : 'Choose a file, paste a table or load a sample first.'); return; }
       let out; try { out = state.prev.finish(); } catch (e) { setErr(e.message); return; }
       out.keep = keep.checked; out.fromSample = !!(state.res && state.res.fromSample);
       const cb = opts.onData; close();

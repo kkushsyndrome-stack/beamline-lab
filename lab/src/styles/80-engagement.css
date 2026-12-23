@@ -33,33 +33,66 @@
 .ui-predict-pin.at-l > em { transform: none; left: -6px; } .ui-predict-pin.at-r > em { transform: none; left: auto; right: -6px; }
 .ui-predict-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
 .ui-predict-hint { font-size: var(--t-xs); color: var(--ink-3); }
-/* the mission dock: one line under a workbench's page head; the detail opens below it (a sheet on a phone) */
-.ms-dock { position: relative; min-width: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); box-shadow: var(--e1); }
-.ms-dock::before { content: ""; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 3px; border-radius: var(--r) 0 0 var(--r); background: var(--line-2); }
-.ms-dock.is-active::before { background: var(--accent); } .ms-dock.is-done::before { background: var(--star); }
-.ms-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 58px; padding: 9px 12px 9px 16px; }
-.ms-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-s); background: var(--tint); color: var(--accent); }
-.ms-dock.is-done .ms-ic { background: color-mix(in srgb, var(--star) 16%, transparent); color: var(--star); }
-.ms-text { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.ms-kicker { font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); }
-.ms-title { margin: 0; font-family: var(--font-d); font-weight: 600; font-size: var(--t-l); letter-spacing: .01em; line-height: var(--lh-head); color: var(--ink); overflow-wrap: anywhere; }
-.ms-status { display: flex; align-items: center; gap: 10px; min-width: 0; }
+/* the guide strip (SPEC section 5, look book part e): one line of at least 44 px between the head and the body while a mission or
+   a tutorial step is under way or just done. The kind (a chip), the place in mono, the next step cut to one line (the whole
+   text is in the layer), the steps as dots told apart by shape (done: a square, now: a ring), "Whole step" and a close. The
+   line wraps when the text is large, so it grows rather than cuts. */
+.ms-dock { position: relative; min-width: 0; }
+.ms-dock[hidden] { display: none; }
+.ms-dock.guide { margin-top: var(--sp-2); border-radius: var(--r); background: var(--surface); box-shadow: var(--e0), inset 3px 0 0 var(--path); }
+.ms-dock.guide.is-done, .ms-dock.guide[data-state="done"] { box-shadow: var(--e0), inset 3px 0 0 var(--star); }
+.ms-dock .ms-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); min-height: 44px; padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3); font-size: var(--t-m); line-height: var(--lh-head); }
+.ms-dock .ms-bar:empty { display: none; }
+.ms-ic { flex: none; display: inline-grid; place-items: center; color: var(--ink-2); }
+.ms-dock[data-state="done"] .ms-ic { color: var(--good); }
+.ms-badge { flex: none; }
+.ms-dock .t { flex: 0 1 auto; min-width: 0; max-width: 32ch; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-b); font-weight: var(--w-head); font-size: var(--t-m); line-height: var(--lh-head); letter-spacing: 0; color: var(--ink); }
+.ms-dock .at { flex: none; font-family: var(--font-m); font-weight: var(--w-num); font-size: var(--t-xs); line-height: var(--lh-head); letter-spacing: 0; text-transform: none; color: var(--ink-3); white-space: nowrap; }
+.ms-dock .say { flex: 1 1 16ch; min-width: 0; max-width: none; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+.ms-dock .say b { color: var(--ink); font-weight: var(--w-head); }
+.ms-dock .ms-result { font-family: var(--font-m); font-size: var(--t-s); }
+.ms-dock .dots { flex: none; display: inline-flex; align-items: center; gap: var(--sp-1); }
+.ms-dock .dots i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--path-rest); }
+.ms-dock .dots i.done { background: var(--path); box-shadow: none; border-radius: var(--r-xs); }
+.ms-dock .dots i.now { box-shadow: inset 0 0 0 2px var(--path); }
+.ms-dock .ms-bar > .btn { flex: none; white-space: nowrap; }
+.ms-dock .ms-bar > .x { min-width: var(--hit); min-height: var(--hit); }
+/* Whole step (or Why) while its layer is open: an accent ring, not a second filled primary beside the stage's */
+.ms-dock .ms-bar > .btn[aria-expanded="true"] { border-color: var(--accent); color: var(--ink); box-shadow: inset 0 0 0 1px var(--accent); }
+.ms-dock .ms-bar .ui-stars { flex: none; }
+/* the whole step: a casework layer under the strip, not a dialog (a bottom sheet on a phone). The strip itself is in the page's
+   flow with no z-index; the layer stands over the stage but under the sticky top bar, so both scroll under the bar. */
+.ms-step { position: absolute; left: 0; top: calc(100% + var(--sp-1)); z-index: calc(var(--z-bar) - 1); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); width: min(640px, calc(100vw - 2 * var(--gutter))); max-height: min(560px, calc(100dvh - var(--top-h) - var(--tab-h) - 160px)); overflow: auto; padding: var(--sp-4) var(--sp-5); border: 1px solid var(--line-2); border-radius: var(--r); background: var(--raised); color: var(--ink); box-shadow: var(--e2); }
+.ms-step[hidden] { display: none; }
+.ms-step-h { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-3); align-items: start; }
+.ms-step-h .eyebrow { grid-column: 1; display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin: 0; }
+.ms-step-h .ms-step-title { grid-column: 1; margin: 0; font-size: var(--t-xl); line-height: var(--lh-head); }
+.ms-step-h > .btn { grid-column: 2; grid-row: 1 / span 2; }
+.ms-step .prose { display: grid; gap: var(--para); max-width: none; }
+.ms-step .prose p { max-width: 68ch; }
+.ms-step .ask-q { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); background: var(--surface-2); border-radius: var(--r); }
+.ms-step-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+.ms-step-foot .end { margin-left: auto; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.ms-step .ms-prog { width: 100%; }
+.ms-step .ms-detail, .ms-step .ms-complete { padding-top: 0; }
+#view[data-tier="compact"] .ms-dock .ms-bar { row-gap: 0; column-gap: var(--sp-2); padding-right: 0; padding-left: var(--sp-2); }
+#view[data-tier="compact"] .ms-dock .dots, #view[data-tier="compact"] .ms-dock .t { display: none; }
+#view[data-tier="compact"] .ms-dock .say { order: 9; flex: 1 1 100%; margin-bottom: var(--sp-1); white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font-size: var(--t-s); }
+#view[data-tier="compact"] .ms-dock .ms-bar > .btn:not(.x) { margin-left: auto; }
+#view[data-tier="compact"] .ms-step { position: fixed; left: 0; right: 0; top: auto; bottom: var(--tab-h); width: auto; max-height: calc(85dvh - var(--tab-h)); border-bottom: 0; border-radius: var(--r-l) var(--r-l) 0 0; z-index: var(--z-sheet); padding: var(--sp-5) var(--sp-4) var(--sp-4); }
+/* a short window (a phone on its side, 400 % zoom): nothing is pinned; the whole step opens in the page's flow under the strip */
+@media (max-height: 479.98px) {
+  #view[data-tier] .ms-step { position: static; width: auto; max-height: none; overflow: visible; margin-top: var(--sp-1); border-bottom: 1px solid var(--line-2); border-radius: var(--r); box-shadow: none; z-index: auto; }
+}
+.ms-prog { display: inline-block; flex: none; width: 96px; height: 6px; border-radius: 3px; background: var(--well); overflow: hidden; }
+.ms-prog > i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.ms-kicker { font-family: var(--font-d); font-weight: var(--w-head); font-size: var(--t-xs); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-3); }
 .ms-dots { display: inline-flex; gap: 4px; }
 .ms-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--well); box-shadow: inset 0 0 0 1px var(--line-2); }
 .ms-dots i.on { background: var(--accent); box-shadow: none; }
 .ms-count, .ms-total { font-family: var(--font-m); font-size: var(--t-xs); color: var(--ink-2); white-space: nowrap; }
-.ms-total { display: inline-flex; align-items: center; gap: 8px; }
-.ms-prog { display: inline-block; width: 120px; height: 6px; border-radius: 3px; background: var(--well); overflow: hidden; }
-.ms-prog > i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
-.ms-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
-.ms-body { padding: 0 16px 16px; border-top: 1px solid var(--line); }
-.ms-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; padding-top: 14px; }
-.ms-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface-2); }
-.ms-card.is-done { background: var(--surface); }
-.ms-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ms-level { font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
-.ms-card-t { font-size: var(--t-l); line-height: var(--lh-head); }
-.ms-card-g { font-size: var(--t-s); line-height: var(--lh); color: var(--ink-2); }
+.ms-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: var(--sp-3); }
+.ms-phone { display: none; }
 .ms-card-best { font-family: var(--font-m); font-size: var(--t-xs); color: var(--ink-3); overflow-wrap: anywhere; }
 .ms-card-foot { margin-top: auto; padding-top: 4px; }
 .ms-card.is-active { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
@@ -101,15 +134,12 @@
 .ms-complete-text { min-width: 0; }
 .ms-result { font-family: var(--font-m); font-size: var(--t-m); color: var(--ink); overflow-wrap: anywhere; }
 .ms-bigstars { gap: 4px; }
-.ms-phone { display: none; width: 100%; align-items: center; gap: 10px; min-height: 54px; padding: 8px 12px 8px 14px; border: 0; border-radius: var(--r); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-.ms-phone .ms-title { font-size: var(--t-m); }
-.ms-phone-chev { flex: none; color: var(--ink-3); }
-@media (max-width: 767.98px) { .ms-dock .ms-bar, .ms-dock .ms-body { display: none !important; } .ms-phone { display: flex; } }
 dialog.ms-sheet .ui-modal-body { padding-top: 2px; }
 dialog.ms-sheet .ms-list, dialog.ms-sheet .ms-detail, dialog.ms-sheet .ms-complete { padding-top: 10px; }
 /* a modal as a sheet along the bottom of a phone screen */
 @media (max-width: 767.98px) {
   dialog.ui-modal.is-sheet { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: var(--r-l) var(--r-l) 0 0; max-height: 86vh; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  dialog.ui-modal.is-sheet .ui-modal-in { max-height: calc(86vh - 2px - env(safe-area-inset-bottom, 0px)); }
 }
 /* the first-run tour (app.js): the page dimmed, a window round the thing being explained, a card beside it */
 .tour { position: fixed; inset: 0; z-index: 85; }
@@ -133,23 +163,4 @@ dialog.ms-sheet .ms-list, dialog.ms-sheet .ms-detail, dialog.ms-sheet .ms-comple
 .keys-t td { vertical-align: middle; } .keys-t td:first-child { width: 1%; white-space: nowrap; padding-right: 14px; }
 .keys-t tbody tr:hover td { background: transparent; }
 .keys-k { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 3px; font-size: var(--t-s); color: var(--ink-3); white-space: nowrap; }
-/* the calm interface: missions (folded from 86-calm.css) */
-/* missions: no idle dock; a slim bar while one is under way */
-.ms-dock { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
-.ms-dock[hidden] { display: none; }
-.ms-dock::before { display: none; }
-.ms-bar { flex-wrap: wrap; gap: 4px 14px; min-height: 44px; padding: 6px 0; }
-.ms-ic { width: 28px; height: 28px; }
-.ms-text { flex: 1 1 140px; flex-direction: row; flex-wrap: nowrap; align-items: baseline; gap: 0 12px; }
-.ms-kicker { flex: none; }
-.ms-title { font-size: var(--t-l); min-width: 0; white-space: normal; overflow-wrap: anywhere; }
-.ms-result { flex: 0 1 auto; min-width: 0; font-family: var(--font-m); font-size: var(--t-s); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ms-phone .ms-title { white-space: normal; }
-@media (max-width: 480px) { .ms-text { flex-direction: column; align-items: flex-start; gap: 1px; } .ms-title { white-space: normal; overflow: visible; text-overflow: clip; } }
-.ms-count, .ms-total { font-size: var(--t-xs); }
-.ms-body { padding: 0 0 var(--sp-4); border-top: 0; }
-.ms-card { padding: 12px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
-.ms-card.is-done { background: none; }
-.ms-card.is-active { padding-inline: 12px; border-top-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
-.ms-phone { min-height: 44px; padding: 4px 0; background: transparent; }
 .ms-complete-more { padding-top: var(--sp-2); }
