@@ -1,10 +1,4 @@
 {
   "section": "tank",
-  "known": [
-    {
-      "route": "tank",
-      "size": "375x812",
-      "reason": "the tank picture and the measured curve are stacked in one stage body at 375 px, so the lead read-out is at 1123 px, below the window; the tank sweep puts them in wb.panes"
-    }
-  ]
+  "known": []
 }

@@ -1,15 +1,4 @@
 {
   "section": "uncert",
-  "known": [
-    {
-      "route": "uncert",
-      "size": "1440x900",
-      "reason": "the section does not open a ui.workbench page; the section sweep moves it onto the workbench"
-    },
-    {
-      "route": "uncert",
-      "size": "375x812",
-      "reason": "the section does not open a ui.workbench page; the section sweep moves it onto the workbench"
-    }
-  ]
+  "known": []
 }

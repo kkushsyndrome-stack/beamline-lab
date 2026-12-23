@@ -1,34 +1,191 @@
 /* ================================================================ the reading layout ================================= */
-.rd-head { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; max-width: 76ch; }
-.rd-title { font-size: var(--t-3xl); }
-.rd-lead { font-size: var(--t-l); color: var(--ink-2); }
-.rd-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
+/* Two forms share the parts of BL.ui.reading. The plain one (tutorial steps, assignment sheets): a head, a column, an aside. The
+   reading frame (.rd-frame, built by readingFrame in syllabus.js, for lessons): an outline, the text and the blocks beside it.
+   Motion belongs to 94-motion.css. */
+.rd-title { font: var(--w-head) var(--t-3xl)/var(--lh-head) var(--font-b); letter-spacing: var(--ls-head); text-wrap: balance; }
+.rd-lead { font-size: var(--t-l); line-height: var(--lh); color: var(--ink-2); }
 .rd-body { font-size: var(--t-l); line-height: var(--lh-read); }
-.rd-body h3 { font-size: var(--t-xl); margin: 1.6em 0 .5em; scroll-margin-top: calc(var(--top-h, 92px) + 16px); }
+.rd-body h2, .rd-body h3 { font: var(--w-head) var(--t-xl)/var(--lh-head) var(--font-b); letter-spacing: var(--ls-head); }
+.rd-body h3 { margin: 1.6em 0 .5em; scroll-margin-top: var(--sp-1); }
 .rd-body > .callout, .rd-body > .ui-figure, .rd-body > .ui-eq { margin: 1em 0; }
-.rd-side { display: none; }
+.rd-side:empty { display: none; }
+.rd-side-title { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-3); margin-bottom: var(--sp-1); }
+
+/* ---------- the plain form ---------- */
+.rd:not(.rd-frame) > .rd-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2) var(--sp-4); align-items: center; max-width: 76ch; margin-bottom: var(--sp-5); }
+.rd:not(.rd-frame) > .rd-head > * { grid-column: 1 / -1; grid-row: auto; }
+.rd:not(.rd-frame) > .rd-head > :not(.rd-title):not(.rd-lead):not(.rd-contents) { grid-column: 1; grid-row: 1; }
+.rd:not(.rd-frame) > .rd-head > .rd-contents { grid-column: 2; grid-row: 1; justify-self: end; }
+.rd:not(.rd-frame) > .rd-head > .rd-contents[hidden] { display: none; }
+.rd:not(.rd-frame) > .rd-head > .rd-title { grid-row: 2; }
+.rd:not(.rd-frame) > .rd-head > .rd-lead { grid-row: 3; }
+.rd:not(.rd-frame) > .rd-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
+.rd:not(.rd-frame) .rd-side { display: none; }
 @media (min-width: 1100px) {
-  .rd-grid { grid-template-columns: minmax(0, 72ch) 240px; justify-content: center; }
-  .rd-side { display: flex; flex-direction: column; gap: 2px; position: sticky; top: calc(var(--top-h, 92px) + 16px); padding-left: 14px; border-left: 1px solid var(--line); }
-  .rd-side a { font-size: var(--t-s); color: var(--ink-2); text-decoration: none; padding: 4px 0; } .rd-side a:hover { color: var(--accent); }
-  .rd-side-title { font-family: var(--font-d); font-weight: 600; font-size: var(--t-xs); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 4px; }
+  .rd:not(.rd-frame) > .rd-head { grid-template-columns: minmax(0, 72ch) 240px; column-gap: var(--sp-6); justify-content: center; max-width: none; }
+  .rd:not(.rd-frame) > .rd-head > * { grid-column: 1; } .rd:not(.rd-frame) > .rd-head > .rd-title { grid-column: 1 / -1; }
+  /* a page with nothing beside the text (a tutorial): its head starts where the text does; the title may run on to the right */
+  .rd:not(.rd-frame):not(:has(> .rd-grid > .rd-side)) > .rd-head { grid-template-columns: minmax(0, 1fr) minmax(0, 72ch) minmax(0, 1fr); column-gap: 0; }
+  .rd:not(.rd-frame):not(:has(> .rd-grid > .rd-side)) > .rd-head > :not(.rd-title):not(.rd-contents) { grid-column: 2; } .rd:not(.rd-frame):not(:has(> .rd-grid > .rd-side)) > .rd-head > .rd-title { grid-column: 2 / -1; }
+  .rd:not(.rd-frame) > .rd-grid { grid-template-columns: minmax(0, 72ch) 240px; justify-content: center; }
+  .rd:not(.rd-frame) .rd-side:not(:empty) { display: flex; flex-direction: column; gap: var(--sp-0); position: sticky; top: calc(var(--top-h) + var(--sp-4)); }
+  .rd:not(.rd-frame) .rd-side a { font-size: var(--t-s); color: var(--ink-2); text-decoration: none; padding: var(--sp-1) 0; } .rd:not(.rd-frame) .rd-side a:hover { color: var(--accent); }
 }
 
-/* the calm interface: reading (folded from 86-calm.css) */
-/* reading: one meta line (eyebrow and Contents) above the title; the right column is for asides */
-.rd-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-4); align-items: center; gap: 6px var(--sp-4); max-width: 76ch; margin-bottom: var(--sp-5); }
-.rd-head > * { grid-column: 1 / -1; grid-row: auto; }
-.rd-head > :not(.rd-title):not(.rd-lead):not(.rd-contents) { grid-column: 1; grid-row: 1; }
-.rd-head > .rd-contents { grid-column: 2; grid-row: 1; justify-self: end; }
-.rd-head > .rd-contents[hidden] { display: none; }
-.rd-title { font-size: calc(34px * var(--ts)); grid-row: 2; }
-.rd-lead { font-size: var(--t-l); line-height: var(--lh); grid-row: 3; }
-.rd-body h3 { font-size: var(--t-xl); }
-.rd-side:empty { display: none; }
-.rd-side { border-left: 0; padding-left: 0; }
-/* the page title of every page below 640 px (workbench, home, lesson), kept as one rule; from 86-calm.css */
+/* ---------- the reading frame ---------- */
+/* data-cols (set against the text size): none or 1 the text alone; 2 text and blocks; 3 outline, text and blocks; 4 the same at the
+   wide sizes. The three columns stand in the middle of the page. */
+.wrap.rd-frame { font-size: var(--t-read); max-width: none; padding-top: var(--sp-5); }
+.rd-frame > .rd-grid { display: grid; grid-template-columns: minmax(0, 68ch); grid-template-rows: auto; justify-content: center; align-items: start; }
+.rd-frame > .rd-grid > * { grid-column: 1; min-width: 0; }
+.rd-frame .rd-spine { display: none; }
+.rd-frame .rd-body { font-size: var(--t-read); max-width: none; }
+.rd-frame .rd-main { font-size: var(--t-read); }
+
+/* the reading line: under the top bar, as long as what has been read */
+.rd-progress { position: sticky; top: var(--top-h); height: 0; z-index: var(--z-sticky); margin-inline: calc(-1 * var(--gutter)); pointer-events: none; }
+.rd-progress > i { position: absolute; left: 0; top: -1px; height: 2px; width: 0; background: var(--accent); }
+
+/* head */
+.rd-frame .rd-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); font-size: var(--t-m); margin-bottom: var(--sp-4); }
+.rd-frame .rd-lead { font-size: var(--t-xl); line-height: var(--lh); max-width: none; }
+.rd-meta { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin-top: var(--sp-2); font-size: var(--t-s); color: var(--ink-2); max-width: none; }
+.rd-meta > span { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.rd-meta .ui-icon { color: var(--ink-3); }
+
+/* the Contents bar, where the outline has no column of its own: it stays under the top bar while the text runs beneath */
+.rd-sub { position: sticky; top: var(--top-h); z-index: calc(var(--z-sticky) - 1); display: flex; align-items: center; gap: var(--sp-2); min-height: calc(var(--row) + var(--sp-2)); margin-bottom: var(--sp-5); padding: var(--sp-1) 0; background: var(--bg); border-bottom: 1px solid var(--line); font-size: var(--t-s); line-height: var(--lh-head); color: var(--ink-2); }
+.rd-sub .btn { flex: none; margin-left: calc(-1 * var(--sp-3)); }
+.rd-at { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
+
+.rd-try-line { display: flex; align-items: center; gap: var(--sp-2); margin: calc(-1 * var(--sp-2)) 0 var(--sp-5); font-size: var(--t-s); line-height: var(--lh); }
+.rd-try-line .ui-icon { color: var(--ink-3); } .rd-try-line a { display: inline-flex; align-items: center; min-height: var(--sp-5); text-decoration: none; } .rd-try-line a:hover { text-decoration: underline; }
+
+/* where the reader stopped */
+.rd-stop { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-5); padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4); background: var(--surface); box-shadow: var(--e0); border-radius: var(--r); font-size: var(--t-m); line-height: var(--lh); }
+.rd-stop p { flex: 1 1 240px; min-width: 0; color: var(--ink-2); }
+.rd-stop b { color: var(--ink); font-weight: var(--w-head); }
+
+/* text */
+/* html carries a scroll padding of the top bar and 12 px (05-base.css); this is what is left to add */
+.rd-frame :is(.syl-sec, .rd-body h2) { scroll-margin-top: calc(var(--row) + var(--sp-2) + var(--sp-1)); }
+.rd-frame .rd-body h2 { margin: var(--sp-7) 0 var(--sp-3); }
+.rd-frame .rd-body h2:focus:not(:focus-visible) { outline: none; }
+.rd-frame .rd-body > .syl-sec:first-child > h2 { margin-top: 0; }
+.syl-lesson .prose { max-width: none; } .syl-lesson .prose :is(p, li) { max-width: none; }
+.syl-lesson .prose :is(p, ul, ol) { margin-top: var(--para); } .syl-lesson .prose > :first-child { margin-top: 0; }
+.syl-lesson .prose :is(ul, ol) { padding-left: 1.4em; } .syl-lesson .prose code { font-family: var(--font-m); font-size: max(var(--t-xs), .92em); }
+.syl-lesson .prose b { font-weight: var(--w-head); }
+.syl-lesson .scroll-x { margin: 1em 0; max-width: 100%; }
+.syl-lesson .scroll-x > .tbl { border: 0; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); border-radius: 0; } .syl-lesson .tbl th { background: transparent; }
+/* the way into the lab, beside the heading it belongs to */
+.syl-sees { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin: calc(-1 * var(--sp-1)) 0 var(--sp-3); font-size: var(--t-s); line-height: var(--lh); }
+.syl-see { display: inline-flex; align-items: flex-start; gap: var(--sp-2); min-height: var(--sp-5); padding-block: var(--sp-0); text-decoration: none; }
+.syl-see .ui-icon { margin-top: var(--sp-0); }
+.syl-see:hover { text-decoration: underline; }
+
+/* the outline */
+.rd-spine { font-size: var(--t-s); line-height: var(--lh-head); }
+.rd-frame :is(.rd-spine, .rd-foot) .eyebrow { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-3); }
+.rd-spine > .eyebrow { padding: 0 var(--sp-3) var(--sp-2); overflow: hidden; }
+.rd-spine ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.rd-spine a { display: block; padding: var(--sp-2) var(--sp-3); border-left: 2px solid var(--line); color: var(--ink-2); text-decoration: none; overflow-wrap: break-word; }
+.rd-spine a:hover { color: var(--ink); border-left-color: var(--line-ctl); }
+.rd-spine a[aria-current] { border-left-color: var(--accent); background: var(--here); color: var(--ink); font-weight: var(--w-head); border-radius: 0 var(--r-s) var(--r-s) 0; }
+.rd-spine a:focus-visible { outline-offset: calc(-1 * var(--focus-w)); }
+.rd-mark { display: block; margin-top: var(--sp-1); font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-2); }
+.rd-spine-foot { padding: var(--sp-3) var(--sp-3) var(--sp-1); font-size: var(--t-xs); color: var(--ink-3); } .rd-spine-foot > span { display: inline-block; }
+
+/* the blocks beside the text; after it on a narrow page */
+.rd-frame .rd-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); margin-top: var(--sp-7); font-size: var(--t-s); line-height: var(--lh); }
+.rd-block > h2 { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-3); margin-bottom: var(--sp-2); }
+.rd-try { position: relative; isolation: isolate; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: var(--sp-3); align-items: center; padding: var(--sp-2); background: var(--surface); box-shadow: var(--e0); border-radius: var(--r); }
+.rd-try + .rd-try { margin-top: var(--sp-2); }
+.rd-try:hover { background: var(--surface-2); }
+.rd-try-t { display: flex; align-items: center; min-height: var(--sp-5); font-weight: var(--w-head); line-height: var(--lh-head); color: var(--ink); text-decoration: none; }
+.rd-try-t::after { content: ""; position: absolute; inset: 0; border-radius: var(--r); }
+.rd-try-t:focus-visible { outline: none; } .rd-try-t:focus-visible::after { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-off); }
+.rd-try-s { display: block; margin-top: var(--sp-0); font-size: var(--t-xs); line-height: var(--lh); color: var(--ink-2); }
+.rd-try.is-lit { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; }
+.rd-plate { display: grid; place-items: center; height: 148px; border-radius: var(--r) var(--r) 0 0; background-color: var(--screen); box-shadow: var(--bezel); color: var(--screen-ink); overflow: hidden;
+  background-image: linear-gradient(var(--screen-grid) 1px, transparent 1px), linear-gradient(90deg, var(--screen-grid) 1px, transparent 1px); background-size: var(--sp-5) var(--sp-5); background-position: center; }
+.rd-plate .gl .a { stroke: var(--screen-accent); } .rd-plate .gl .a[fill] { fill: var(--screen-accent); }
+.rd-try.is-lit .rd-try-x { padding: var(--sp-3); }
+.rd-try-go { display: inline-flex; align-items: center; gap: var(--sp-1); margin-top: var(--sp-2); font: var(--w-head) var(--t-s)/var(--lh-head) var(--font-d); color: var(--accent); }
+.rd-check { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: var(--surface); box-shadow: var(--e0); border-radius: var(--r); }
+.rd-check .btn { white-space: normal; }
+.rd-terms { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); margin: 0; }
+.rd-terms dt { font-weight: var(--w-head); color: var(--ink); } .rd-terms dd { margin: 0; color: var(--ink-2); }
+#mod-terms > h2 { display: none; } .rd-terms { margin-bottom: var(--sp-3); }
+
+/* every link of the lesson, under a disclosure */
+.mod-grp { border-top: 1px solid var(--line); }
+.mod-grp > summary, .mod-read > summary, .mod-more > summary { cursor: pointer; min-height: var(--hit); padding: var(--sp-2) 0; color: var(--ink-2); font-size: var(--t-s); line-height: var(--lh); }
+.mod-grp > summary::marker, .mod-read > summary::marker, .mod-more > summary::marker { color: var(--ink-3); }
+.mod-grp > summary:hover, .mod-read > summary:hover, .mod-more > summary:hover { color: var(--ink); }
+.mod-links { list-style: none; margin: 0 0 var(--sp-3); padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.mod-link { display: flex; align-items: flex-start; gap: var(--sp-2); min-width: 0; padding: var(--sp-1) 0; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; line-height: var(--lh); }
+.mod-link .ui-icon { margin-top: var(--sp-0); color: var(--ink-3); }
+.mod-link b { font-weight: var(--w-body); } .mod-link .small { color: var(--ink-3); font-size: var(--t-xs); }
+/* a finger's target: every link of the frame is as tall as the kit's controls (a card is one target: its link covers it) */
+@media (pointer: coarse) { .syl-see, .rd-try-line a, .mod-link { min-height: var(--hit); align-items: center; } :is(.syl-see, .mod-link) .ui-icon { margin-top: 0; } }
+#view[data-tier="compact"] :is(.syl-see, .rd-try-line a, .mod-link) { min-height: var(--hit); align-items: center; } #view[data-tier="compact"] :is(.syl-see, .mod-link) .ui-icon { margin-top: 0; }
+.mod-link:is(:hover, :focus-visible) b { color: var(--accent); text-decoration: underline; }
+
+/* after the text */
+.mod-after { display: flex; flex-direction: column; gap: var(--sp-6); margin-top: var(--sp-7); font-size: var(--t-m); min-width: 0; }
+.rd-foot { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--sp-4); }
+.rd-foot a { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--sp-1); padding: var(--sp-3) var(--sp-4); background: var(--surface); box-shadow: var(--e0); border-radius: var(--r); color: var(--ink); text-decoration: none; line-height: var(--lh); }
+.rd-foot a:hover { background: var(--surface-2); }
+.rd-foot .t { font-weight: var(--w-head); }
+.rd-foot .is-next { text-align: right; }
+.mod-nextblock { display: flex; flex-direction: column; gap: var(--sp-4); padding-top: var(--sp-5); border-top: 1px solid var(--line); }
+.mod-nextblock h2 { font: var(--w-head) var(--t-xl)/var(--lh-head) var(--font-b); letter-spacing: var(--ls-head); }
+.mod-read[open] > summary, .mod-more[open] > summary { margin-bottom: var(--sp-3); }
+.mod-read, .mod-more { border-top: 1px solid var(--line); }
+.mod-more { margin-top: calc(-1 * var(--sp-6)); }
+
+/* two columns and more: the blocks stand beside the text */
+.rd-frame:is([data-cols="2"], [data-cols="3"], [data-cols="4"]) > .rd-grid { grid-template-rows: auto auto 1fr; column-gap: var(--sp-6); }
+.rd-frame[data-cols="2"] > .rd-grid { grid-template-columns: minmax(0, 68ch) calc(256px * var(--ts)); }
+.rd-frame:is([data-cols="2"], [data-cols="3"], [data-cols="4"]) .rd-side { grid-column: -2 / -1; grid-row: 1 / 4; margin-top: 0; gap: var(--sp-5); }
+.rd-frame:is([data-cols="2"], [data-cols="3"], [data-cols="4"]) .rd-side, .rd-frame .rd-spine { position: sticky; top: calc(var(--top-h) + var(--sp-5)); max-height: calc(100dvh - var(--top-h) - var(--sp-5)); overflow-y: auto; overscroll-behavior: auto; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+/* the blocks keep their hairline, and their focus ring stands inside, within their own scroll */
+.rd-frame:is([data-cols="2"], [data-cols="3"], [data-cols="4"]) .rd-side { padding: 1px 1px var(--sp-5); }
+.rd-frame:is([data-cols="2"], [data-cols="3"], [data-cols="4"]) .rd-side :focus-visible, .rd-frame:is([data-cols="2"], [data-cols="3"], [data-cols="4"]) .rd-try-t:focus-visible::after { outline-offset: calc(-1 * var(--focus-w)); }
+.rd-frame:is([data-cols="2"], [data-cols="3"], [data-cols="4"]) :is(.rd-try-line, .rd-terms > div:not(.is-now), .rd-terms > .is-extra, #mod-terms.is-none, #mod-terms-all > summary) { display: none; }
+.rd-frame:is([data-cols="2"], [data-cols="3"], [data-cols="4"]) #mod-terms > h2 { display: block; }
+.rd-frame:is([data-cols="2"], [data-cols="3"], [data-cols="4"]) #mod-terms-all { border-top: 0; } .rd-frame:is([data-cols="2"], [data-cols="3"], [data-cols="4"]) .rd-terms { margin-bottom: 0; }
+/* three: the outline takes its column and the Contents bar goes */
+.rd-frame:is([data-cols="3"], [data-cols="4"]) > .rd-grid { grid-template-columns: calc(208px * var(--ts)) minmax(0, 68ch) calc(256px * var(--ts)); }
+.rd-frame[data-cols="4"] > .rd-grid { grid-template-columns: calc(232px * var(--ts)) minmax(0, 70ch) calc(272px * var(--ts)); column-gap: var(--sp-7); }
+.rd-frame:is([data-cols="3"], [data-cols="4"]) > .rd-grid > :is(.rd-head, .rd-main, .mod-after) { grid-column: 2; }
+.rd-frame:is([data-cols="3"], [data-cols="4"]) .rd-spine:not([hidden]) { display: block; grid-column: 1; grid-row: 1 / 4; }
+.rd-frame:is([data-cols="3"], [data-cols="4"]) .rd-sub { display: none; }
+.rd-frame:is([data-cols="3"], [data-cols="4"]) :is(.syl-sec, .rd-body h2) { scroll-margin-top: var(--sp-1); }
+.rd-frame:is([data-cols="3"], [data-cols="4"]) .rd-head { margin-bottom: var(--sp-5); }
+
+/* a window under 480 px high: nothing stays put (92-phonebar.css frees the top bar) */
+@media (max-height: 479.98px) {
+  .rd-progress, .rd-frame .rd-sub, .rd-frame .rd-spine, .rd-frame .rd-side { position: static !important; max-height: none !important; }
+  .rd-frame[data-cols] :is(.syl-sec, .rd-body h2) { scroll-margin-top: 0; }
+}
+@media print {
+  .rd-frame :is(.rd-spine, .rd-side, .rd-sub, .rd-stop, .rd-foot, .syl-sees), .rd-progress { display: none !important; }
+  .rd-frame > .rd-grid { display: block !important; }
+}
+/* forced colours: edges and the place marker are borders and system colours */
+@media (forced-colors: active) {
+  .rd-try, .rd-check, .rd-stop, .rd-foot a { border: 1px solid CanvasText; }
+  .rd-spine a[aria-current] { border-left: 4px solid Highlight; text-decoration: underline; }
+  .rd-progress > i { forced-color-adjust: none; background: Highlight; }
+  .rd-plate { background: Canvas; color: CanvasText; border-bottom: 1px solid CanvasText; }
+}
+
+/* the calm interface at 640 px and below (from 86-calm.css) */
 @media (max-width: 640px) {
-  .wb-title, .home > .pg-head h1, .rd-title { font-size: calc(28px * var(--ts)); }
+  .wb-title, .rd-title { font-size: calc(28px * var(--ts)); }
+  .rd-frame .rd-lead { font-size: var(--t-l); }
   .wb-body { gap: var(--sp-5); }
   .wb-toolbar-label { display: none; }
   .btn.syl-act { white-space: normal; }

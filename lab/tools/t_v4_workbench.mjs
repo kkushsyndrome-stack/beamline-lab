@@ -43,7 +43,7 @@ else {
         ok(!!sw.moved && sw.moved !== sw.active && sw.back && sw.closed === 'false', 'an arrow moves the active option; Escape closes and the focus goes back to the button', JSON.stringify(sw));
         // Run scan: aria-busy, aria-disabled (not disabled), the run line moved by transform, then the focus on the read-outs
         const run = JSON.parse(await S.eval(`(async () => { const I = BL.ui.workbenchNow(), W = I.wb, p = I.primary(); p.focus(); p.click(); await new Promise(r => setTimeout(r, 60));
-          const r = { busy: W.stageEl.getAttribute('aria-busy'), ad: p.getAttribute('aria-disabled'), dis: p.disabled, line: document.getElementById('tank-runline').hidden, bodyFocus: false };
+          const r = { busy: W.stageEl.getAttribute('aria-busy'), ad: p.getAttribute('aria-disabled'), dis: p.disabled, text: p.textContent.trim(), line: document.getElementById('tank-runline').hidden, bodyFocus: false };
           const t0 = performance.now(); while (performance.now() - t0 < 30000 && W.stageEl.getAttribute('aria-busy') === 'true') { if (document.activeElement === document.body) r.bodyFocus = true; await new Promise(q => setTimeout(q, 50)); }
           await new Promise(q => setTimeout(q, 400)); r.after = document.activeElement && document.activeElement.id; r.tiles = W.tiles.querySelectorAll('.ui-tile').length;
           const lr = JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => /lastRun/.test(k)) || 'null') || 'null'); r.last = lr; return JSON.stringify(r); })()`));
@@ -51,7 +51,7 @@ else {
         // sets disabled itself, and these two checks wait with a note (the frame's side is checked on the stand-in page below)
         if (run.busy === null && run.dis === true) console.log('note: the tank does not run through wb.run or wb.busy yet (b2-tank), so its run-state checks wait');
         else {
-          ok(run.busy === 'true' && run.ad === 'true' && run.dis === false && run.line === false, 'Run scan: the stage aria-busy, the button aria-disabled and not disabled, the run line shown', JSON.stringify(run));
+          ok(run.busy === 'true' && run.ad === null && run.dis === false && /^Stop$/.test(run.text) && run.line === false, 'Run scan: the stage aria-busy, the button live and reading Stop, the run line shown', JSON.stringify(run));
           ok(!run.bodyFocus && run.after === 'tank-tiles-title' && run.tiles >= 3, 'after the scan the focus is on #tank-tiles-title (never on body) and the strip holds the read-outs', JSON.stringify({ after: run.after, tiles: run.tiles, body: run.bodyFocus }));
         }
       }

@@ -68,9 +68,9 @@ else {
   const register = datum => s.eval(`(BL.ui.workbenchNow().wb.trace({ chart: document.querySelector('#tank-chart').blChart${datum ? ', datum: window.__datum' : ''} }), true)`);
   let label0 = null;
   try {
-    // ================================================================ before a scan: the tank registers no chart of its own
+    // ================================================================ before a scan: the tank registers its own chart and datum (section 7 has a lab with none)
     await openTank('dark');
-    ok(await s.eval("!document.getElementById('tank-trace')"), 'a lab that registers no chart has no Trace button');
+    ok(await s.eval("!!document.getElementById('tank-trace') && BL.ui.workbenchNow().wb.traces().length === 1"), 'the tank registers its curve and has its Trace button');
     { const b = J(await s.eval(`(() => { const b = document.getElementById('tank-expand'); return JSON.stringify({ in: b && b.parentNode.id, name: b && b.getAttribute('aria-label'), pressed: b && b.getAttribute('aria-pressed'), cls: b && b.className, last: b && b.parentNode.lastElementChild.id, title: b && b.title, keys: b && b.getAttribute('aria-keyshortcuts'), label: (document.getElementById('tank-toolbar-label') || {}).textContent }); })()`));
       ok(b.in === 'tank-toolbar-end' && b.name === 'Full window' && b.pressed === 'false' && /quiet/.test(b.cls) && /\(f\)/.test(b.title) && b.keys === 'f', '#tank-expand: a quiet button named "Full window" in the end group, not pressed, its key in its title and in aria-keyshortcuts', JSON.stringify(b));
       label0 = b.label; }
@@ -78,7 +78,8 @@ else {
       ok(k.length === 2 && k.some(r => r.id === 'stage-full' && JSON.stringify(r.keys).indexOf('"f"') >= 0) && k.some(r => r.id === 'stage-trace' && JSON.stringify(r.keys).indexOf('"t"') >= 0), 'f and t are in ui.keys.list()', JSON.stringify(k)); }
     // before the first run the strip is empty: the full window gives its share (--strip-h) to the stage, and takes it back,
     // in one bl:stagebudget, when the first result lands
-    await s.eval("document.getElementById('tank-expand').focus()"); await press('f'); await s.wait(400);
+    // (the tank's prediction stands in the strip's place before the first run, so it is taken out first)
+    await s.eval("(BL.ui.workbenchNow().wb.predictSlot(null), document.getElementById('tank-expand').focus(), true)"); await press('f'); await s.wait(400);
     { const b0 = J(await s.eval("(() => { const probe = document.createElement('div'); probe.style.height = 'var(--stage-h)'; document.getElementById('tank-stage-body').appendChild(probe); const sh = probe.getBoundingClientRect().height; probe.remove(); const ex = parseFloat(getComputedStyle(document.getElementById('tank')).getPropertyValue('--wb-extra')) || 0; return JSON.stringify({ sh: Math.round(sh), ex, bare: document.getElementById('tank').classList.contains('wb-full-bare'), stageBottom: Math.round(document.getElementById('tank-stage').getBoundingClientRect().bottom) }); })()"));
       ok(b0.bare && Math.abs(b0.sh - Math.max(240, 900 - 72 - b0.ex)) <= 1, 'full window before the first run: --stage-h leaves out the empty strip (100dvh - 72 px - what the page adds)', JSON.stringify(b0)); }
     await press('f'); await s.wait(200);
@@ -353,7 +354,8 @@ else {
     await s.eval("(document.documentElement.removeAttribute('data-text'), true)"); await s.wait(200);
 
     // ================================================================ 10. the phone: the bar wraps inside the stage, 36 px targets
-    await size(375, 812, true); await s.wait(400);
+    // (one pane at a time here: the curve is brought forward first, since t works on a chart that is shown)
+    await size(375, 812, true); await s.wait(400); await s.eval("(document.querySelectorAll('#tank-pane-switch button')[1].click(), true)"); await s.wait(300);
     await s.eval("document.getElementById('tank-expand').focus()"); await press('f'); await press('t'); await s.wait(500);
     { const r = J(await s.eval(`(() => { const bar = document.getElementById('tank-tracebar'), b = bar.getBoundingClientRect(), st = document.getElementById('tank-stage').getBoundingClientRect();
         const btns = Array.from(bar.querySelectorAll('button')).filter(e => e.getClientRects().length).map(e => { const q = e.getBoundingClientRect(); return [e.id || e.textContent.trim(), Math.round(q.width), Math.round(q.height)]; });
@@ -391,7 +393,10 @@ else {
     // column; SC finds the box: #tank-main where it is fixed, else the root)
     const SC = "(m => getComputedStyle(m).position === 'fixed' ? m : m.closest('.wb'))(document.getElementById('tank-main'))";
     await size(320, 256, false); await s.wait(400);
-    await s.eval("document.getElementById('tank-expand').focus()"); await press('f'); await s.wait(400);
+    // (the phone check brought the curve forward: back to the picture)
+    await s.eval("(document.querySelectorAll('#tank-pane-switch button')[0].click(), true)"); await s.wait(300);
+    // (the tank's prediction stands in the strip's place before the first run, so it is taken out first)
+    await s.eval("(BL.ui.workbenchNow().wb.predictSlot(null), document.getElementById('tank-expand').focus(), true)"); await press('f'); await s.wait(400);
     { const r = J(await s.eval(`(() => { const m = ${SC}, cv = document.getElementById('tank-cv'), col = document.getElementById('tank-main');
         // pinned: fixed, or sticky against the window or the stage column (sticky inside the toolbar's own sideways scroll is not)
         const scroller = e => { let p = e.parentElement; while (p && p !== m) { const c = getComputedStyle(p); if (/auto|scroll|hidden/.test(c.overflowX + c.overflowY)) return p; p = p.parentElement; } return m; };

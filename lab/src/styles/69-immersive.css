@@ -40,7 +40,7 @@ html[data-focus="stage"] #view .wb.lab-focused > .wb-body > .wb-main { scroll-pa
    so the guide strip of a mission scrolls away with the stage column under it */
 @media (max-height: 479.98px) {
   html[data-focus="stage"] .wb.lab-focused .wb-toolbar { position: relative; }
-  html[data-focus="stage"] #view .wb.lab-focused { position: fixed; inset: 0; z-index: var(--z-full); overflow: auto; overscroll-behavior: contain; margin: 0; padding: 0; max-width: none; background: var(--bg); }
+  html[data-focus="stage"] #view .wb.lab-focused { position: fixed; inset: 0; z-index: var(--z-full); overflow: auto; overscroll-behavior: contain; margin: 0; padding: 0; max-width: none; background: var(--bg); scroll-padding-block: calc(var(--focus-off) + var(--focus-w)); }
   html[data-focus="stage"] #view .wb.lab-focused > .wb-guide:not(:empty) { position: static; }
   html[data-focus="stage"] #view .wb.lab-focused > .wb-body > .wb-main { position: static; inset: auto; overflow: visible; scroll-padding-top: 0; }
 }

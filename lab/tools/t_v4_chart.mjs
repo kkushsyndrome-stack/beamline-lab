@@ -176,8 +176,8 @@ else {
     await s.eval(`(() => { const ch = document.querySelector('#tank-chart').blChart; ch.clearCursor(); ch.canvas.focus(); return true; })()`); await press('ArrowRight');
     await s.eval(AWAY); await s.eval(`(() => { window.__said = []; return true; })()`);
     await s.eval("document.getElementById('tank-run').click()"); await s.wait(600);
-    const scanning = await s.eval(`(() => /Scanning/.test(document.getElementById('tank-run').textContent))()`);
-    await s.waitFor(`!/Scanning/.test(document.getElementById('tank-run').textContent)`, 90000).catch(() => {}); await s.wait(800);
+    const scanning = await s.eval(`(() => /^Stop/.test(document.getElementById('tank-run').textContent.trim()))()`);
+    await s.waitFor(`!/^Stop/.test(document.getElementById('tank-run').textContent.trim())`, 90000).catch(() => {}); await s.wait(800);
     const sp3 = J(await s.eval(`JSON.stringify(window.__said.filter(t => /^depth /i.test(t)))`));
     await s.eval(`(() => { BL.ui.announce = window.__a0; return true; })()`);
     ok(sp1.length === 3, 'the reading is said once for each new x by keys (Home, Right, Home, Home: three)', JSON.stringify(sp1));
@@ -223,7 +223,7 @@ else {
       const lb = Array.from(c.querySelectorAll('.chart-legend > button')), rows = new Set(lb.map(b => Math.round(b.getBoundingClientRect().top))).size, names = lb.map(b => b.textContent.trim());
       const out = { inBody: !!c.closest('.wb-stage-body'), stageH: sh, chartH: c.getBoundingClientRect().height, canvasH: c.querySelector('canvas').getBoundingClientRect().height, low: low, rows: rows, names: names, width: c.getBoundingClientRect().width }; st.remove(); document.dispatchEvent(new CustomEvent('bl:stagebudget')); return JSON.stringify(out); })()`));
     ok(!tc.inBody || (tc.canvasH > 320 && tc.chartH <= tc.stageH + 0.5), 'the tank curve at 1440 x 900 is taller than 320 px and no taller than --stage-h', JSON.stringify(tc));
-    ok(tc.low.length >= 2, 'under the cap the difference panel still labels at least two ticks', JSON.stringify(tc.low));
+    ok(tc.low.length >= 2, 'under the cap the difference panel still labels at least two ticks', JSON.stringify(tc));
 
     // ---- a lit plate: two series of 64 points on stage tokens, no tools, role img with its name, not a Tab stop
     const pl = J(await s.eval(`(async () => { const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:0;top:0;width:460px;height:260px'; host.className = 'screen'; document.body.appendChild(host);
@@ -296,10 +296,14 @@ else {
           out.push({ name: x.name, dots: dots, line: !!b.querySelector('svg line'), mark: !!b.querySelector('svg path') }); } } return out; })())`));
       const d = pt.filter(q => q.dots);
       ok(d.length > 0 && d.every(q => !q.line && q.mark) && pt.filter(q => !q.dots).every(q => q.line), 'a points-only series shows its marker and no line in the legend; a line series shows its line', JSON.stringify(pt)); }
-    // ---- uncert's own plotter keeps its legend keys (the .chart-legend i rule)
+    // ---- uncert's own plotter draws its legend keys on the canvas now: each key is drawn once on a spare canvas and measured
     await open('uncert-fit', 'dark');
-    { const uk = J(await s.eval(`JSON.stringify(Array.from(document.querySelectorAll('.chart-legend i')).filter(i => i.offsetParent).map(i => { const r = i.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }))`));
-      ok(uk.length > 0 && uk.every(q => q[0] >= 16 && q[1] >= 3), 'uncert-fit: every legend key of its own plotter is at least 16 x 3 px', JSON.stringify(uk)); }
+    { const uk = J(await s.eval(`(async () => { const P = BL.uncert.UPlot.prototype, sw = P.swatch, out = [];
+        P.swatch = function (c, l, x, y) { const k = document.createElement('canvas'); k.width = 60; k.height = 40; const q = k.getContext('2d', { willReadFrequently: true }); sw.call(this, q, l, 10, 20.5); const d = q.getImageData(0, 0, 60, 40).data; let a = 60, b = -1, e = 40, f = -1;
+          for (let i = 0; i < 2400; i++) if (d[4 * i + 3] > 40) { const u = i % 60, v = (i - u) / 60; a = Math.min(a, u); b = Math.max(b, u); e = Math.min(e, v); f = Math.max(f, v); }
+          out.push([l.t === 'pts' ? 'pts' : 'key', b - a + 1, f - e + 1]); return sw.call(this, c, l, x, y); };
+        window.dispatchEvent(new Event('resize')); for (const c of document.querySelectorAll('#view canvas')) { const st = c.parentNode; st.style.width = '96%'; } await new Promise(r => setTimeout(r, 900)); P.swatch = sw; return JSON.stringify(out); })()`));
+      ok(uk.length > 0 && uk.some(q => q[0] === 'key') && uk.every(q => (q[0] === 'key' ? q[1] >= 16 && q[2] >= 3 : q[1] >= 7 && q[2] >= 7)), 'uncert-fit: every legend key of its own plotter is at least 16 x 3 px (a point key 7 x 7)', JSON.stringify(uk)); }
 
     // ---- forced colours: system colours, series told apart by dash or marker
     await s.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });

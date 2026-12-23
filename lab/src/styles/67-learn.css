@@ -1,0 +1,33 @@
+/* ================================================================ the Learn menu of a simulator (src/mods/related.js) ===== */
+/* The button stands in the head's own slot (.wb-learn, 65-workbench.css), after the title and the set-up switcher. */
+.wb-learn-btn { gap: var(--sp-2); min-height: var(--hit); padding-inline: var(--sp-2); }
+.wb-learn-btn .ui-icon { color: var(--ink-3); flex: none; }
+.wb-learn-btn:is(:hover, [aria-expanded="true"]) .ui-icon { color: inherit; }
+/* the book alone, named by aria-label: always at compact, and where the row would wrap for the word (fit() in related.js) */
+#view[data-tier="compact"] .wb-learn-btn, .learn-icon .wb-learn-btn { min-width: var(--hit); padding-inline: 0; justify-content: center; }
+#view[data-tier="compact"] .wb-learn-btn { border-color: var(--line-ctl); }
+#view[data-tier="compact"] .wb-learn-btn > .ui-icon:last-child, .learn-icon .wb-learn-btn > .ui-icon:last-child { display: none; }
+#view[data-tier="compact"] .wb-learn-btn > .btn-label, .learn-icon .wb-learn-btn > .btn-label { display: none; }
+/* at compact a tighter row, and the switcher (its count alone) with less padding */
+#view[data-tier="compact"] .wb-title-row:has(.wb-learn-btn) { column-gap: var(--sp-2); }
+#view[data-tier="compact"] .wb-title-row:has(.wb-learn-btn) .ui-chips.setup > .setup-open { padding-inline: var(--sp-2); }
+/* still too long: the title wraps in what is left; then the lit tile, which only repeats the lab's glyph, gives its place to the button */
+.wb-title-row.learn-share > .wb-title { flex: 1 1 0; }
+.wb-title-row.learn-tight > .wb-glyph { display: none; }
+/* then the switcher: on a phone its icon stands for "6 set-ups" (its name for speech, "Set-ups (6)", is there already; "2 of 6" is
+   never hidden); on a wider page it gives up its icon and some room at its ends, and the row some of its gaps */
+#view:not([data-tier="compact"]) .wb-title-row.learn-few { column-gap: var(--sp-2); }
+#view:not([data-tier="compact"]) .learn-few .setup-open .setup-ic { display: none; } #view:not([data-tier="compact"]) .learn-few .ui-chips.setup > .setup-open { padding-inline: var(--sp-2); }
+#view[data-tier="compact"] .learn-few .setup-open:has(.n.is-count:not([hidden])) .setup-ic { position: static; width: 16px; height: 16px; clip-path: none; }
+#view[data-tier="compact"] .learn-few .setup-open .n.is-count { display: none; }
+/* the row is full: the book stands above its end, on the eyebrow's line (a quiet button there, its icon level with the words) */
+.wb-title-row.learn-top { position: relative; }
+.wb-title-row.learn-top > .wb-learn { position: absolute; right: 0; bottom: 100%; }
+#view[data-tier] .wb-title-row.learn-top .wb-learn-btn { align-items: flex-end; padding-block: 0 1px; border-color: transparent; background: none; }
+#view[data-tier] .wb-title-row.learn-top .wb-learn-btn:is(:hover, [aria-expanded="true"]) { background: var(--surface-2); }
+/* with "Words beside icons" on, the word shows whatever the width */
+html[data-labels="on"] #view[data-tier] .wb-learn-btn { padding-inline: var(--sp-2); }
+html[data-labels="on"] #view[data-tier] .wb-title-row .wb-learn-btn > .btn-label { display: inline; }
+/* three lessons, three tutorials, the two "All" rows and the questions in sight at once where the window has the height */
+.ui-menu[id$="-learn-menu"]:not(.is-sheet) { max-height: min(68vh, 560px); }
+[id$="-learn-menu"] .ui-menu-item { overflow-wrap: anywhere; }
