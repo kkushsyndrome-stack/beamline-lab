@@ -241,10 +241,13 @@ if (want('reset')) {
   const foldTwice = async id => { for (let i = 0; i < 2; i++) { await s.eval(`(() => { const g = document.getElementById('${id}-sheet-fold'); if (g) g.click(); return !!g; })()`); await s.wait(400); } };
   try {
     await start(s);
-    for (const [route, id, pick] of [['accel', 'accel', false], ['machines-room', 'machines', true]]) {
+    for (const [route, id, pick] of [['accel', 'accel', ''], ['machines-room', 'machines', 'view'], ['machines-room', 'machines', 'choice']]) {
+      if (pick) await go(s, 'home', 900);
       await go(s, route, 2500);
-      await s.eval('window.scrollTo(0, 0)'); await tap(s, '#tab-controls'); await s.wait(700);
-      if (pick) {
+      await s.eval('window.scrollTo(0, 0)');
+      if (pick === 'view') { await tap(s, '#machines-view-gallery'); await s.wait(1200); }
+      await tap(s, '#tab-controls'); await s.wait(700);
+      if (pick === 'choice') {
         await s.eval("(() => { const e = document.querySelector('.wb-rail [role=radiogroup] [role=radio][aria-checked=false]'); if (e) e.setAttribute('data-pk', '1'); return !!e; })()");
         await tap(s, '[data-pk]'); await s.wait(1200);
       }
@@ -252,7 +255,8 @@ if (want('reset')) {
       await foldTwice(id);
       const b = await J(s, ST(id));
       ok(a.sheet && b.sheet && a.sheetReset === a.setupReset && b.sheetReset === b.setupReset, route + ' at 375: the sheet\'s Reset shows only with Reset set-up, also after the sheet folds and unfolds', JSON.stringify([a, b]));
-      if (pick) ok(!b.setupReset && !b.sheetReset, route + ' at 375: after a view change the kit cannot restore, so neither Reset shows', JSON.stringify(b));
+      if (pick === 'view') ok(!b.setupReset && !b.sheetReset, route + ' at 375: after a view change the kit cannot restore, so neither Reset shows', JSON.stringify(b));
+      if (pick === 'choice') ok(b.setupReset && b.sheetReset, route + ' at 375: after another choice in the dock (the arc direction) the set-up can be put back, so both Resets show', JSON.stringify(b));
       await s.eval('BL.ui.controlsSheet.close({ focus: false })'); await s.wait(300);
     }
     ok(s.errors().length === 0, 'sheet Reset at 375: no script error', s.errors().slice(0, 3));

@@ -5,7 +5,8 @@
  * BL.machlab   what the tests reach for: the state, partsOf(id), compareData(...), the MLC calculations (mlc.*), the list of
  *              citation keys put on screen (usedKeys), and show(view, opts) to open a view from a test.
  * Views: gallery (schematics by vendor), compare (two or three machines side by side), mlc (leaf design and a circular target),
- *        ring (Halcyon and Unity).  Route: #machines, #machines-<preset>.
+ *        ring (Halcyon and Unity); and room (the generic 3D treatment room).  Route: #machines, #machines-<preset>, #machines-<machine>.
+ * The page stands on the common frame: the views are its topics, the drawings and charts its panes, the arc of the room its run.
  */
 (function () {
   'use strict';
@@ -28,11 +29,12 @@
   }
 
   // ---- citations --------------------------------------------------------------------------------------------------------------------
+  // A citation is plain text, not a stop on the way through the page: every source named is written out in full in the list at the end.
   const keyLabel = k => { const s = String(k).replace(/([a-z])(\d)/, '$1 $2'); return s.charAt(0).toUpperCase() + s.slice(1); };
   const refFull = k => { const r = BL.REFS && BL.REFS[k]; return r && r.cite ? r.cite : 'This source (' + k + ') is not in this build’s reading list.'; };
   function cite(key, where) {
     if (lab.usedKeys.indexOf(key) < 0) lab.usedKeys.push(key);
-    return h('span', { class: 'mach-cite', 'data-cite': key, tabindex: '0', title: refFull(key) + (where ? ' (' + where + ')' : ''), text: keyLabel(key) + (where ? ', ' + where : '') });
+    return h('span', { class: 'mach-cite', 'data-cite': key, title: refFull(key) + (where ? ' (' + where + ')' : ''), text: keyLabel(key) + (where ? ', ' + where : '') });
   }
   const cites = (keys, where) => { const u = []; for (const k of [].concat(keys || [])) if (k && u.indexOf(k) < 0) u.push(k); return u.map(k => cite(k, where)); };
   const STATUS = { read: 'read in the source', handout: 'teaching handout', inferred: 'inferred', model: 'Monte Carlo model, not a drawing', derived: 'from a paper using manufacturer information, other machine', generic: 'generic', gap: 'not found' };
@@ -108,7 +110,7 @@
   lab.partsOf = partsOf;
 
   // ---- the schematic ------------------------------------------------------------------------------------------------------------------
-  const AX = 240, VW = 360, VH = 452, YT = 148, YISO = 402;
+  const AX = 240, VW = 360, VY = -12, VH = 460, YT = 148, YISO = 402, LX = 8;
   function waveguide(variant, len, t) {
     const out = [S('rect', { x: 0, y: -t / 2, width: len, height: t, rx: 3, class: 'mach-shape' })];
     if (variant === 'standing') for (let x = 9; x < len - 4; x += 15) out.push(S('ellipse', { cx: x + 3, cy: 0, rx: 5.5, ry: t / 2 - 4, class: 'mach-detail' }));
@@ -129,31 +131,56 @@
   }
   lab.slalomGeometry = slalomGeometry;
 
+  // The names of the parts for a letter size of fs drawing units (12 px on the screen, whatever the drawing's scale): one column down the
+  // left edge, each name beside its part with a line to it, wrapped where its room ends and moved apart where two would touch; the
+  // names of the parts above the target stand where they are given. spare: the drawing units the pane has free beside the drawing; the
+  // picture grows into them on the left, so that long names (large text, a phone) keep to one line and clear of the shapes.
+  function layLabels(svg, fs, spare) {
+    const cw = 0.54 * fs, lh = 1.18 * fs, col = svg._col || [];
+    const wide = Math.max(0, ...col.map(l => l.text.length * cw + 14 - (l.to[0] - LX))), grow = Math.round(Math.max(0, Math.min(spare || 0, wide))), X = LX - grow;
+    svg.setAttribute('viewBox', -grow + ' ' + VY + ' ' + (VW + grow) + ' ' + VH);
+    const wrap = (text, w) => { const out = []; let cur = ''; for (const q of text.split(' ')) { const n = cur ? cur + ' ' + q : q; if (cur && n.length * cw > w) { out.push(cur); cur = q; } else cur = n; } out.push(cur); return out; };
+    const put = (l, x, y) => { BL.clear(l.el); l.lines.forEach((q, i) => l.el.appendChild(S('tspan', { x: x, y: (y + i * lh).toFixed(1), text: q }))); };
+    let low = -Infinity;
+    for (const l of svg._free || []) { l.lines = wrap(l.text, l.w); const y = Math.max(l.y, VY + 0.95 * fs); put(l, l.edge ? X : l.x, y); if (l.left) low = Math.max(low, y + (l.lines.length - 1) * lh); }
+    for (const l of col) { l.lines = wrap(l.text, l.to[0] - X - 12); l.top = Math.max(l.y - (l.lines.length - 1) * lh / 2, low + lh); low = l.top + (l.lines.length - 1) * lh; }
+    let room = VY + VH - 6;
+    for (let i = col.length - 1; i >= 0; i--) { const l = col[i], h1 = (l.lines.length - 1) * lh; l.top = Math.min(l.top, room - h1); room = l.top - lh; }
+    for (const l of col) {
+      put(l, X, l.top);
+      const x1 = X + Math.max.apply(null, l.lines.map(q => q.length * cw + q.replace(/[^A-Z]/g, '').length * 0.14 * fs)) + 5, y1 = l.top + (l.lines.length - 1) * lh / 2 - 0.34 * fs, on = l.to[0] - x1 > 6;
+      l.lead.setAttribute('visibility', on ? 'visible' : 'hidden');
+      if (on) for (const [k, v] of [['x1', x1], ['y1', y1], ['x2', l.to[0]], ['y2', l.to[1]]]) l.lead.setAttribute(k, v.toFixed(1));
+    }
+  }
+
   function schematic(id, o) {
     o = o || {};
     const m = BL.machines.get(id), cfg = CFG[id];
-    const svg = S('svg', { viewBox: '0 0 ' + VW + ' ' + VH, class: 'mach-svg' + (o.small ? ' small' : '') + (o.labels === false ? ' nolabels' : ''), role: 'img', preserveAspectRatio: 'xMidYMid meet',
-      'aria-label': m ? 'Schematic of the beam-generation chain of ' + m.vendor + ' ' + m.model + ', not to scale' : 'Schematic' });
+    const svg = S('svg', { viewBox: '0 ' + VY + ' ' + VW + ' ' + VH, class: 'mach-svg' + (o.small ? ' small' : '') + (o.labels === false ? ' nolabels' : ''), role: o.small ? null : 'img', 'aria-hidden': o.small ? 'true' : null, preserveAspectRatio: 'xMidYMid meet',
+      'aria-label': o.small ? null : m ? 'Schematic of the beam-generation chain of ' + m.vendor + ' ' + m.model + ', not to scale' : 'Schematic' });
     if (!m || !cfg) return svg;
     const parts = partsOf(id), byKey = {}; parts.forEach(p => { byKey[p.key] = p; });
     const inter = !!o.onPart;
     const els = svg._parts = [];
     function P(key, shapes, label) {
       const p = byKey[key]; if (!p) return null;
-      const g = S('g', { class: 'mach-part' + (p.generic ? ' mach-gen' : ''), id: 'machines-part-' + id + '-' + key, 'data-part': key, 'data-machine': id,
-        tabindex: inter ? '0' : null, role: inter ? 'button' : null, 'aria-label': inter ? p.name + (p.generic ? ', generic element' : ', from cited sources') : null }, shapes);
+      const g = S('g', { class: 'mach-part' + (p.generic ? ' mach-gen' : ''), id: inter ? 'machines-part-' + id + '-' + key : null, 'data-part': key, 'data-machine': id,
+        tabindex: inter ? '-1' : null, role: inter ? 'button' : null, 'aria-label': inter ? p.name + (p.generic ? ', generic element' : ', from cited sources') : null }, shapes);
       g.appendChild(S('rect', { x: 0, y: 0, width: 0, height: 0, class: 'mach-hit' }));
       if (inter) {
         g.addEventListener('mouseenter', () => o.onPart(id, key, false));
         g.addEventListener('focus', () => o.onPart(id, key, false));
-        g.addEventListener('click', () => o.onPart(id, key, true));
-        g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); o.onPart(id, key, true); } });
+        g.addEventListener('click', () => o.onPart(id, key, true));      // Enter and Space: ui.roving (drawing(), below)
       }
       els.push(g);
       return g;
     }
-    const T = (text, x, y, anchor, cls) => S('text', { x: x, y: y, class: 'mach-lbl' + (cls ? ' ' + cls : ''), 'text-anchor': anchor || 'start', text: text });
-    const up = [], down = [], lbls = [];
+    const T = (text, x, y, anchor, cls) => S('text', { x: x, y: y, class: 'mach-lbl' + (cls ? ' ' + cls : ''), 'data-px': 12, 'text-anchor': anchor || 'start', text: text });
+    const up = [], down = [], free = svg._free = [], col = svg._col = [];
+    // a name at a place of its own (w: the width it may take before it wraps; left: it stands in the way of the column), and one in the column
+    const at = (text, x, y, w, anchor, left) => free.push({ text: text, x: x, y: y, w: w, left: left, el: T('', x, y, anchor) });
+    const by = (text, y, tx, ty) => col.push({ text: text, y: y, to: [tx, ty], el: T('', LX, y), lead: S('line', { class: 'mach-lead' }) });
     // ---------- the cobalt unit ----------
     if (cfg.cobalt) {
       down.push(S('polygon', { points: AX + ',130 ' + (AX - 62) + ',' + YISO + ' ' + (AX + 62) + ',' + YISO, class: 'mach-beam' }));
@@ -162,13 +189,14 @@
       down.push(P('cosource', [S('rect', { x: AX - 8, y: 86, width: 16, height: 22, rx: 3, class: 'mach-shape' })]));
       down.push(P('coshutter', [S('rect', { x: AX - 40, y: 138, width: 80, height: 10, rx: 2, class: 'mach-shape' })]));
       down.push(P('cocoll', [S('polygon', { points: (AX - 78) + ',200 ' + (AX - 20) + ',200 ' + (AX - 30) + ',250 ' + (AX - 78) + ',250', class: 'mach-shape' }), S('polygon', { points: (AX + 78) + ',200 ' + (AX + 20) + ',200 ' + (AX + 30) + ',250 ' + (AX + 78) + ',250', class: 'mach-shape' })]));
-      lbls.push(T('Source head', 8, 84), T('Source', 8, 100), T('Drawer, shutter', 8, 146), T('Collimator', 8, 228));
+      by('Source head', 64, AX - 74, 60); by('Source', 100, AX - 8, 97); by('Drawer, shutter', 146, AX - 40, 143); by('Collimator', 228, AX - 78, 224);
     } else {
       // ---------- the beam outline, the axis, the isocentre ----------
       down.push(S('polygon', { points: AX + ',' + (YT + 4) + ' ' + (AX - 62) + ',' + YISO + ' ' + (AX + 62) + ',' + YISO, class: 'mach-beam' }));
       down.push(S('line', { x1: AX, y1: YT, x2: AX, y2: YISO, class: 'mach-axis' }));
       // ---------- the chain above the target ----------
       const wv = cfg.wave, rfName = cfg.rf === 'klystron' ? 'Klystron' : cfg.rf === 'magnetron' ? 'Magnetron' : 'RF source';
+      const guide = wv === 'standing' ? 'Standing-wave guide' : wv === 'travelling' ? 'Travelling-wave guide' : 'Guide: type not published';
       const rfBox = (x, y, w) => S('rect', { x: x, y: y, width: w, height: 26, rx: 4, class: 'mach-shape' });
       const gunShape = (x, y, vertical) => {
         const w = vertical ? 26 : 22, hh = vertical ? 16 : 22;
@@ -178,28 +206,26 @@
       };
       if (cfg.bend === '270') {
         up.push(S('path', { d: 'M40 78 L266 78 A26 26 0 1 0 240 52 L240 ' + YT, class: 'mach-ebeam' }));
-        up.push(P('rf', [rfBox(24, 12, 78), S('line', { x1: 62, y1: 38, x2: 62, y2: 66, class: 'mach-axis solid' }), T(rfName, 63, 29, 'middle', 'in')]));
+        up.push(P('rf', [rfBox(24, 12, 98), S('line', { x1: 62, y1: 38, x2: 62, y2: 66, class: 'mach-axis solid' }), T(rfName, 73, 29, 'middle', 'in')]));
         up.push(P('gun', gunShape(14, 67, false)));
         up.push(P('wave', S('g', { transform: 'translate(40 78)' }, waveguide(wv, 190, 24))));
         up.push(P('bend', [S('circle', { cx: 266, cy: 52, r: 34, class: 'mach-shape' }), T('270°', 266, 57, 'middle', 'in')]));
-        lbls.push(T('Gun', 14, 62), T(wv === 'standing' ? 'Standing-wave guide' : wv === 'travelling' ? 'Travelling-wave guide' : 'Guide: type not published', 40, 108));
-        lbls.push(T('Bending magnet', 330, 11, 'end'));
+        at('Gun', 8, 62, 50); at(guide, 40, 108, AX - 52, 'start', true); at('Bending magnet', 356, 8, 200, 'end');
       } else if (cfg.bend === 'slalom') {
         const g = slalomGeometry();
         up.push(S('path', { d: 'M' + g.x0 + ' ' + g.y0 + ' L' + g.P1[0].toFixed(1) + ' ' + g.P1[1].toFixed(1) + ' L' + g.P2[0].toFixed(1) + ' ' + g.P2[1].toFixed(1) + ' L' + g.P3[0].toFixed(1) + ' ' + g.P3[1].toFixed(1) + ' L' + AX + ' ' + YT, class: 'mach-ebeam' }));
-        up.push(P('rf', [rfBox(24, 38, 78), S('line', { x1: 62, y1: 64, x2: 62, y2: 106, class: 'mach-axis solid' }), T(rfName, 63, 55, 'middle', 'in')]));
+        up.push(P('rf', [rfBox(24, 38, 98), S('line', { x1: 62, y1: 64, x2: 62, y2: 106, class: 'mach-axis solid' }), T(rfName, 73, 55, 'middle', 'in')]));
         up.push(P('gun', S('g', { transform: 'translate(' + g.x0 + ' ' + g.y0 + ') rotate(' + (-g.a0) + ')' }, S('g', { transform: 'translate(-24 -11)' }, gunShape(0, 0, false)))));
         up.push(P('wave', S('g', { transform: 'translate(' + g.x0 + ' ' + g.y0 + ') rotate(' + (-g.a0) + ')' }, waveguide(wv, g.len, 24))));
         up.push(P('bend', [g.P1, g.P2, g.P3].map(p => S('circle', { cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: 11, class: 'mach-shape' }))));
-        lbls.push(T('Gun', 14, 140), T(wv === 'standing' ? 'Standing-wave guide' : wv === 'travelling' ? 'Travelling-wave guide' : 'Guide: type not published', 70, 142));
-        lbls.push(T('Slalom magnets, 112.5° net', 330, 11, 'end'));
+        at('Gun', 8, 104, 50); at(guide, 66, 144, AX - 84, 'start', true); at('Slalom magnets, 112.5° net', 356, 8, 190, 'end');
       } else {
         up.push(S('line', { x1: AX, y1: 18, x2: AX, y2: YT, class: 'mach-ebeam' }));
-        up.push(P('rf', [rfBox(96, 52, 78), S('line', { x1: 174, y1: 65, x2: AX - 12, y2: 65, class: 'mach-axis solid' }), T(rfName, 135, 69, 'middle', 'in')]));
+        up.push(P('rf', [rfBox(88, 24, 98), S('line', { x1: 186, y1: 42, x2: AX - 12, y2: 42, class: 'mach-axis solid' }), T(rfName, 137, 41, 'middle', 'in')]));
         up.push(P('gun', gunShape(AX - 13, 6, true)));
         up.push(P('wave', S('g', { transform: 'translate(' + AX + ' 34) rotate(90)' }, waveguide(wv, 100, 24))));
-        up.push(P('bend', [S('rect', { x: AX - 134, y: 100, width: 118, height: 20, rx: 4, class: 'mach-shape tag' }), T('No bending magnet', AX - 75, 114, 'middle', 'in')]));
-        lbls.push(T('Gun', AX + 20, 22), T(wv === 'standing' ? 'Standing-wave guide' : wv === 'travelling' ? 'Travelling-wave guide' : 'Guide: type not published', AX - 134, 94));
+        up.push(P('bend', [S('rect', { x: 34, y: 103, width: 188, height: 25, rx: 4, class: 'mach-shape tag' }), T('No bending magnet', 128, 120, 'middle', 'in')]));
+        at('Gun', AX - 18, 18, 60, 'end'); at(guide, AX - 18, 72, 214, 'end');
       }
       // ---------- the head, downwards ----------
       down.push(P('target', [S('rect', { x: AX - 10, y: YT - 4, width: 20, height: 9, rx: 2, class: 'mach-shape heavy' })]));
@@ -217,20 +243,22 @@
       if (byKey.cryo) {
         down.push(P('cryo', [S('rect', { x: AX - 100, y: 322, width: 56, height: 58, rx: 10, class: 'mach-shape heavy' }), S('rect', { x: AX + 44, y: 322, width: 56, height: 58, rx: 10, class: 'mach-shape heavy' }),
           S('rect', { x: AX - 44, y: 346, width: 88, height: 6, class: 'mach-shape ghost' })]));
-        lbls.push(T('Cryostat', 8, 354), T('Thin annulus', AX, 340, 'middle', 'tiny'));
+        by('Cryostat, thin annulus', 354, AX - 100, 349);
       }
-      if (byKey.stopper) { down.push(P('stopper', [S('rect', { x: AX - 46, y: 428, width: 92, height: 14, rx: 3, class: 'mach-shape heavy' })])); lbls.push(T('Beam stopper', AX + 54, 439)); }
-      if (byKey.gantry) { down.push(P('gantry', [S('rect', { x: 344, y: 28, width: 12, height: 404, rx: 6, class: 'mach-shape' }), S('rect', { x: 8, y: 28, width: 0, height: 0, class: 'mach-hit' })])); lbls.push(T('Ring gantry', 356, 20, 'end')); }
-      lbls.push(T('Target', 8, 156), T('Primary collimator', 8, 180), T(cfg.ff === 'none' ? 'No filter (FFF)' : 'Flattening filter', 8, 214), T('Monitor chambers', 8, 242),
-        T(cfg.jaws === 'none' ? 'No jaws' : cfg.jaws === 'diaphragm' ? 'Diaphragm' : 'Jaws', 8, 274), T(cfg.mlc === 'dual' ? 'MLC, two layers' : 'MLC', 8, 308));
+      if (byKey.stopper) { down.push(P('stopper', [S('rect', { x: AX - 46, y: 428, width: 92, height: 14, rx: 3, class: 'mach-shape heavy' })])); by('Beam stopper', 439, AX - 46, 435); }
+      if (byKey.gantry) { down.push(P('gantry', [S('rect', { x: 344, y: 28, width: 12, height: 404, rx: 6, class: 'mach-shape' }), S('rect', { x: 8, y: 28, width: 0, height: 0, class: 'mach-hit' })])); at('Ring gantry', 356, 18, 200, 'end'); }
+      by('Target', 156, AX - 10, 148); by('Primary collimator', 180, AX - 46, 176); by(cfg.ff === 'none' ? 'No filter (FFF)' : 'Flattening filter', 214, AX - 20, 216); by('Monitor chambers', 242, AX - 28, 238);
+      by(cfg.jaws === 'none' ? 'No jaws' : cfg.jaws === 'diaphragm' ? 'Diaphragm' : 'Jaws', 274, AX - 74, 270); by(cfg.mlc === 'dual' ? 'MLC, two layers' : 'MLC', 308, AX - 96, 304);
     }
     // isocentre
     const iso = S('g', { class: 'mach-iso' }, S('circle', { cx: AX, cy: YISO, r: 6, class: 'mach-isoc' }), S('line', { x1: AX - 10, y1: YISO, x2: AX + 10, y2: YISO, class: 'mach-isoc' }), S('line', { x1: AX, y1: YISO - 10, x2: AX, y2: YISO + 10, class: 'mach-isoc' }));
-    const sadTxt = 'Isocentre', sadTxt2 = m.sad ? 'SAD ' + fmt.sig(m.sad, 4) + ' cm' : '';
+    by('Isocentre' + (m.sad ? ', SAD\u00a0' + fmt.sig(m.sad, 4) + '\u00a0cm' : ''), 406, AX - 12, YISO);
+    at('Not to scale', LX, 0, 220); free[free.length - 1].edge = true; free[free.length - 1].el.classList.add('tiny');
+    col.sort((a, b) => a.y - b.y);
     svg.appendChild(S('g', { class: 'mach-layer' }, down.filter(Boolean)));
     svg.appendChild(S('g', { class: 'mach-layer' }, up.filter(Boolean)));
     svg.appendChild(iso);
-    svg.appendChild(S('g', { class: 'mach-labels' }, lbls, T(sadTxt, AX + 14, YISO - 1), T(sadTxt2, AX + 14, YISO + 14), T('Not to scale', 8, VH - 8, 'start', 'tiny')));
+    if (!o.small) { svg.appendChild(S('g', { class: 'mach-labels' }, col.map(l => l.lead), col.concat(free).map(l => l.el))); layLabels(svg, 13); }
     lab.lastSvg = svg;
     return svg;
   }
@@ -241,16 +269,17 @@
   const CLASSES = [['6x', '6 MV flattened'], ['6fff', '6 MV FFF'], ['10x', '10 MV flattened'], ['10fff', '10 MV FFF'], ['hi', '15 or 18 MV flattened'], ['7fff', '7 MV FFF (MR-linac)'], ['e6', '6 MeV electrons'], ['e9', '9 MeV electrons'], ['e12', '12 MeV electrons']];
   // the 3D room opens first where the browser can draw it; without WebGL 2 (and in the Node harness) the gallery does
   const DEF = () => ({ view: BL.gl && BL.gl.supported() ? 'room' : 'gallery', machine: 'truebeam', cmp: ['truebeam', 'versahd', ''], cls: '6fff', fs: 10, pd: 10, labels: true,
-    mlcSel: ['truebeam', 'halcyon', 'versahd', 'unity'], shape: 'circle', dia: 2, fx: 4, fy: 4, off: 0, rule: 'fit', pin: null, room: RDEF(), roomPreset: '' });
+    mlcSel: ['truebeam', 'halcyon', 'versahd', 'unity'], shape: 'circle', dia: 2, fx: 4, fy: 4, off: 0, rule: 'fit', pin: null, room: RDEF(), show: {} });
+  // show: what the stage of the compare and MLC views opens with, the pictures or the curves
   const PRESETS = [
     { id: 'room', title: '3D treatment room', set: { view: 'room' }, room: {} },
     { id: 'arc', title: 'A non-coplanar arc and the couch', set: { view: 'room' }, room: { g: 100, t: 90, c: 0, a0: 100, a1: 140, dir: 1, fx: 8, fy: 8, shape: 'jaws' } },
     { id: 'bev', title: 'Collimator and the beam’s-eye view', set: { view: 'room' }, room: { g: 0, t: 0, c: 0, fx: 14, fy: 14, shape: 'jaws', bev: true } },
     { id: 'gallery', title: 'Machine gallery', set: { view: 'gallery', machine: 'truebeam' } },
-    { id: 'bending', title: 'Bending systems: 270 degrees, slalom, none', set: { view: 'compare', cmp: ['truebeam', 'versahd', 'unity'], cls: '6fff', fs: 10 } },
-    { id: 'fff6', title: '6 MV FFF beams of three machines', set: { view: 'compare', cmp: ['truebeam', 'versahd', 'halcyon'], cls: '6fff', fs: 10, pd: 10 } },
-    { id: 'mlc', title: 'Four MLCs compared', set: { view: 'mlc', mlcSel: ['truebeam', 'halcyon', 'versahd', 'unity'], shape: 'circle', dia: 3, off: 0, rule: 'fit' } },
-    { id: 'stereo', title: 'MLC choice for a 2 cm target', set: { view: 'mlc', mlcSel: ['truebeam', 'truebeam-alt', 'versahd', 'halcyon'], shape: 'circle', dia: 2, off: 0, rule: 'fit' } },
+    { id: 'bending', title: 'Bending systems: 270 degrees, slalom, none', set: { view: 'compare', cmp: ['truebeam', 'versahd', 'unity'], cls: '6fff', fs: 10 }, show: 'pictures' },
+    { id: 'fff6', title: '6 MV FFF beams of three machines', set: { view: 'compare', cmp: ['truebeam', 'versahd', 'halcyon'], cls: '6fff', fs: 10, pd: 10 }, show: 'curves' },
+    { id: 'mlc', title: 'Four MLCs compared', set: { view: 'mlc', mlcSel: ['truebeam', 'halcyon', 'versahd', 'unity'], shape: 'circle', dia: 3, off: 0, rule: 'fit' }, show: 'pictures' },
+    { id: 'stereo', title: 'MLC choice for a 2 cm target', set: { view: 'mlc', mlcSel: ['truebeam', 'truebeam-alt', 'versahd', 'halcyon'], shape: 'circle', dia: 2, off: 0, rule: 'fit' }, show: 'pictures' },
     { id: 'ring', title: 'Halcyon and Unity', set: { view: 'ring' } },
   ];
   lab.PRESETS = PRESETS; lab.CLASSES = CLASSES;
@@ -409,7 +438,6 @@
   lab.partInfo = partInfo;
 
   // ---- the page -----------------------------------------------------------------------------------------------------------------------
-  const REF_BASE = ['podgorsak'];
   const refItems = () => lab.usedKeys.map(k => h('li', { 'data-ref': k }, h('b', { text: keyLabel(k) + '. ' }), refFull(k)));
   function refsPanel() { return ui().panel('Sources cited on this page', h('ol', { class: 'mach-refs', id: 'machines-refs' }, refItems()), { id: 'machines-refs-panel', span: 'all' }); }
   function updateRefs() { const ol = BL.$('machines-refs'); if (ol) { BL.clear(ol); refItems().forEach(li => ol.appendChild(li)); } }
@@ -418,176 +446,283 @@
     return ui().select({ id: id, label: label, items: (extra || []).concat(groups), value: value, onChange: onChange });
   };
   function machName(id) { const m = BL.machines.get(id); return m ? (m.vendor === 'Generic' ? m.model : m.vendor + ' ' + m.model) : id; }
+  const modelName = id => { const m = BL.machines.get(id); return m ? m.model : id; };
 
-  const SAVEKEY = 'machines';
-  function save() { try { const s = Object.assign({}, ST.s); delete s.pin; BL.store.set(SAVEKEY, s); } catch (e) { /* storage may be off */ } }
-  function destroyCharts() { if (ST) { for (const c of ST.charts) { try { c.destroy(); } catch (e) { /* gone */ } } ST.charts = []; } }
+  const SAVEKEY = 'machines', clone = x => JSON.parse(JSON.stringify(x)), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // What a page held, by history entry, while the program is open: Back finds the page as it was left. The saved choices (SAVEKEY) are
+  // apart from this: they change when the trainee changes something here, not when a link opens a set-up.
+  const HELD = new Map(), placeNow = () => String(location.hash || '').replace(/^#/, '');
+  const entryNo = () => { try { const e = history.state; return e && e.bl !== undefined && e.bl !== null ? String(e.bl) : ''; } catch (e) { return ''; } };
+  function hold() {
+    const n = entryNo(); if (!n) return;
+    const v = clone(ST.s); delete v.pin; HELD.delete(n); HELD.set(n, { at: placeNow(), s: v });
+    if (HELD.size > 80) HELD.delete(HELD.keys().next().value);
+  }
+  function save() { try { const s = Object.assign({}, ST.s); delete s.pin; BL.store.set(SAVEKEY, s); } catch (e) { /* storage may be off */ } trueName(); hold(); }
+  // what one view put up and has to take down: its charts, drawings and watchers
+  function dropView() {
+    for (const f of ST.offs.splice(0)) { try { f(); } catch (e) { console.error(e); } }
+    for (const c of ST.charts.splice(0)) { try { c.destroy(); } catch (e) { /* gone */ } }
+    ST.parts = []; ST.draws = []; ST.info = ST.panes = null;
+  }
+  const presetOf = id => PRESETS.find(p => p.id === id) || null;
+  // the set-up whose values the page holds now for a view, or ''
+  const holds = (p, s) => !!p && Object.keys(p.set).every(k => k === 'view' || same(s[k], p.set[k])) && (!p.room || same(Object.assign(RDEF(), p.room), s.room));
+  function matching(s, view) { const p = PRESETS.find(q => q.set.view === view && holds(q, s)); return p ? p.id : ''; }
+  // The set-up a view is named after: the one the page opened with (its values may have been changed since; Reset set-up puts them
+  // back), else one whose values are all here.
+  function setupOf(v) { const p = presetOf(ST.home); return p && p.set.view === v ? p.id : matching(ST.s, v); }
+  // The address of the view on show. A set-up's address stands only over that set-up: the one the page was opened at, or one whose
+  // values are all here. Else it is the machine's, the view's own, or the plain address, which opens the saved choices.
+  function address() {
+    const s = ST.s, v = s.view, p = presetOf(ST.presets.current), named = !!p && (p.id === ST.opened || holds(p, s));
+    const arg = named ? p.id : v === 'gallery' ? s.machine.replace(/_/g, '-') : presetOf(v) ? '' : v, to = 'machines' + (arg ? '-' + arg : '');
+    if (to !== placeNow()) BL.link(to, named ? p.title : (VIEWS.find(x => x[0] === v) || [])[1]);
+  }
+  // after a change: a set-up named only because its values were all here is no longer named when they are not
+  function trueName() {
+    const s = ST.s, P = ST.presets, at = presetOf(placeNow().replace(/^machines-/, ''));
+    if (P.current && P.current !== ST.home && !holds(presetOf(P.current), s)) { P.current = matching(s, s.view); if (ST.wb.chips && ST.wb.chips.setCurrent) ST.wb.chips.setCurrent(P.current || null); }
+    if (at && at.id !== ST.opened && !(at.set.view === s.view && holds(at, s))) address();
+  }
 
   function build(root, arg) {
-    const s = Object.assign(DEF(), BL.store.get(SAVEKEY, null) || {});
-    s.room = Object.assign(RDEF(), s.room && typeof s.room === 'object' ? s.room : {});
-    const pre = PRESETS.find(p => p.id === arg);
-    if (pre) { Object.assign(s, JSON.parse(JSON.stringify(pre.set))); if (pre.room) { s.room = Object.assign(RDEF(), pre.room); s.roomPreset = pre.id; } }
-    else if (arg && BL.machines.get(arg.replace(/-/g, '_'))) { s.view = 'gallery'; s.machine = arg.replace(/-/g, '_'); }
-    else if (arg && VIEWS.some(v => v[0] === arg)) s.view = arg;
-    if (!BL.machines.get(s.machine)) s.machine = 'truebeam';
-    if (!VIEWS.some(v => v[0] === s.view)) s.view = 'gallery';
-    s.pin = null; lab.state = s;
-    ST = { s: s, charts: [], root: root, parts: [], offs: [] };
-    const U = ui();
-    const wb = U.workbench({ id: 'machines', eyebrow: 'Physics lab', title: 'Treatment machines',
+    const s = Object.assign(DEF(), BL.store.get(SAVEKEY, null) || {}), U = ui(), was = HELD.get(entryNo());
+    s.room = Object.assign(RDEF(), s.room && typeof s.room === 'object' ? s.room : {}); if (!s.show || typeof s.show !== 'object') s.show = {};
+    const pre = presetOf(arg), key = String(arg || '').replace(/-/g, '_'), mach = !pre && arg && BL.machines.get(key) ? key : '', view = !pre && !mach && VIEWS.some(v => v[0] === arg) ? arg : '';
+    // the address names the place; the values of a set-up go in when it opens, and are as this place last held them on the way back
+    s.view = pre ? pre.set.view : mach ? 'gallery' : view || s.view;
+    const apply = () => {
+      if (pre) { Object.assign(s, clone(pre.set)); s.show = Object.assign({}, s.show, { [pre.set.view]: pre.show || 'pictures' }); if (pre.room) s.room = Object.assign(RDEF(), clone(pre.room)); }
+      else if (mach) s.machine = mach;
+    };
+    lab.state = s;
+    ST = { s: s, root: root, charts: [], parts: [], draws: [], offs: [], panels: [], later: [], home: '', opened: pre ? pre.id : '', info: null, panes: null, presets: { view: 'machines', current: pre ? pre.id : '' } };
+    const wb = ST.wb = U.workbench({ id: 'machines', eyebrow: 'Physics lab', title: 'Treatment machines',
       purpose: 'Turn a generic linac, its collimator and the couch in a 3D room, then see how real machine families differ: how each makes its beam, what its collimator is, and what that does to the beam. Every fact is shown with its source.',
-      presets: { view: 'machines', current: pre ? pre.id : '' },
+      presets: ST.presets,
       limits: 'The drawings are schematics of the beam-generation chain, made from facts printed in published papers and a teaching handout, not from manufacturers’ drawings, and are not to scale. A dashed outline means this part is shown as a typical element because nothing about it was found for that machine. The beams are this program’s models matched to published values; they have no statistical uncertainty, and where a model is matched to measurements the match is within the tolerances listed on the Beam models page.',
       about: [h('p', { text: 'Machine facts come from BL.machines, which holds only what was read in a paper or a teaching handout, with the source of each fact and a list of what was looked for and not found. A fact marked “teaching handout” is a statement about a manufacturer’s linacs in general. A fact marked “inferred” is a conclusion from such a statement, flagged as one.' }),
         h('p', { text: 'The beams in the compare charts are the same models as on the Beam models page, read through the beam interface; this page copies none of their numbers. Leaf rows in the MLC view follow the pair counts and widths published for each MLC; the effect of leaf width on a circular target is a geometric calculation, not a dose calculation: it shows how closely the leaf edges can follow the target outline, and does not include leaf transmission, the rounded leaf end, or the tongue-and-groove effect.' }),
         h('p', { text: 'A part of the schematic is clickable. Hover or focus shows a part; a click or Enter keeps it selected.' })] });
-    ST.wb = wb;
     BL.calmL2.setup(wb, { fold: true });
     root.appendChild(wb.root);
-    if (pre && pre.room && BL.calmL2.reveal) setTimeout(() => BL.calmL2.reveal(Object.keys(pre.room).map(k => 'machines-room-' + k), { scroll: false }), 0);   // a set-up opens the groups holding the controls it sets
-    // the trademark and independence notice, always visible under the title
-    const note = U.notice({ id: 'machines-notice', textId: 'machines-notice-text', class: 'mach-notice' });
-    wb.root.insertBefore(note, wb.root.childNodes[1] || null);
-    // the view switch (always first in the rail)
-    wb.rail.appendChild(U.group('View', [U.seg({ id: 'machines-view', label: 'What to look at', items: VIEWS, value: s.view, size: 'small', onChange: v => { s.view = v; s.pin = null; save(); render(true); } })]));
+    const took = wb.setup(arg, apply);
+    if (!took) { if (was && was.at === placeNow()) { Object.assign(s, clone(was.s)); s.room = Object.assign(RDEF(), s.room); if (arg) s.view = pre ? pre.set.view : mach ? 'gallery' : view || s.view; } else apply(); }
+    // a mission begun again from the page it runs on finds its own start
+    if (!took && pre && BL.navKind && BL.navKind() === 'push' && BL.missions && MISSION_START[BL.missions.active()] === pre.id && !BL.missions.armed()) apply();
+    if (arg && !pre && !mach && !view && BL.unknownArg) BL.unknownArg('machines', arg);
+    if (!BL.machines.get(s.machine)) s.machine = 'truebeam';
+    if (!VIEWS.some(v => v[0] === s.view)) s.view = DEF().view;
+    s.pin = null;
+    if (!pre) { ST.presets.current = matching(s, s.view); if (wb.chips && wb.chips.setCurrent) wb.chips.setCurrent(ST.presets.current || null); }
+    ST.home = ST.presets.current;
+    if (pre && pre.room && BL.calmL2.reveal) ST.revealT = setTimeout(() => BL.calmL2.reveal(Object.keys(pre.room).map(k => 'machines-room-' + k), { scroll: false }), 0);   // a set-up opens the groups holding the controls it sets
+    wb.notice(U.notice({ id: 'machines-notice', textId: 'machines-notice-text' }));      // the trademark and independence notice
+    wb.topics(U.tabs({ id: 'machines-view', label: 'What to look at', items: VIEWS, value: s.view, panel: false, onChange: v => openView(v) }));
     ST.railBody = h('div', { class: 'stack', id: 'machines-railbody' }); wb.rail.appendChild(ST.railBody);
-    render(true);
+    render(true); hold();
     return wb;
   }
+  // another view, in place: the address, the switcher and the dock go with it; its values are the ones last set there
+  function openView(v) {
+    const s = ST.s, wb = ST.wb; if (s.view === v) return;
+    s.view = v; s.pin = null;
+    const id = ST.presets.current = setupOf(v);
+    address();
+    if (wb.chips && wb.chips.setCurrent) wb.chips.setCurrent(id || null);
+    save(); render(true);
+  }
 
+  // One pass puts up the stage, then the read-outs, then the analysis. The panels are gathered first and changed in one go, so the page
+  // never gets shorter under a reader further down.
+  const pan = n => { ST.panels.push(n); return n; }, later = f => ST.later.push(f);
   function render(full) {
-    const s = ST.s, wb = ST.wb, U = ui();
-    destroyCharts(); roomDestroy(); lab.usedKeys = []; ST.parts = [];
-    BL.clear(wb.stage); BL.clear(wb.toolbar); BL.clear(wb.tiles); BL.clear(wb.panels);
+    const s = ST.s, wb = ST.wb;
+    dropView(); roomDestroy(); lab.usedKeys = []; ST.panels = []; ST.later = [];
+    wb.clearOwn(); wb.panes(null); BL.clear(wb.stage); wb.trace(null); wb.words(null); wb.status(null);
     if (full) BL.clear(ST.railBody);
-    const v = { room: viewRoom, gallery: viewGallery, compare: viewCompare, mlc: viewMlc, ring: viewRing }[s.view];
-    v(full);
-    wb.panels.appendChild(refsPanel());
-    const cur = s.view === 'room' ? (s.roomPreset || 'room') : (PRESETS.find(p => !p.room && Object.keys(p.set).every(k => JSON.stringify(s[k]) === JSON.stringify(p.set[k]))) || {}).id || '';
-    if (wb.chips && wb.chips.setCurrent) wb.chips.setCurrent(cur);
+    ({ room: viewRoom, gallery: viewGallery, compare: viewCompare, mlc: viewMlc, ring: viewRing })[s.view](full);
+    pan(refsPanel());
+    BL.clear(wb.panels); for (const p of ST.panels) wb.panels.appendChild(p);
+    for (const f of ST.later) f();
     lab.last = lab.last || {};
   }
-  const redraw = () => { save(); render(false); };
+  const redraw = () => { save(); ui().keepFocus(() => render(false)); };
+  // the first group of a dock stays open; the later ones start closed
+  const dock = groups => groups.forEach((g, i) => { if (!i) g.setAttribute('data-fold-open', ''); ST.railBody.appendChild(g); });
 
-  // --- showing a part: hover previews, click pins
-  function partHandler(infoBox, ctx) {
-    return function (id, key, pin) {
-      const s = ST.s;
-      if (pin) s.pin = { id: id, key: key };
-      BL.clear(infoBox); infoBox.appendChild(partInfo(id, key)); updateRefs();
-      ctx.sel = { id: id, key: key };
-      for (const g of ST.parts) { const on = (s.pin && g.getAttribute('data-machine') === s.pin.id && g.getAttribute('data-part') === s.pin.key); g.setAttribute('class', (g.getAttribute('class') || '').replace(/\s*is-sel/g, '') + (on ? ' is-sel' : '')); }
-    };
+  // the pictures of the stage, side by side where they fit; the switch between them has short words, so that all of it is seen on a phone
+  // (the kit asks for the width of two before it shows three or more; here three stand in one row, so each asks for half as much again)
+  function panes(list) {
+    const P = ST.wb.panes(list.map(p => ({ id: p.id, title: p.title, el: p.el, min: ui().px(p.min || 300) * (list.length > 2 ? 1.5 : 1) })), { layouts: [list.length > 2 ? 'four' : list.length > 1 ? 'two' : 'single'] });
+    list.forEach((p, i) => { const b = p.short && BL.$('machines-pane-switch-' + i); if (b) { b.textContent = p.short; if (p.short !== p.title) b.setAttribute('aria-label', p.short + ': ' + p.title); } });
+    return P;
   }
-  function addSchem(host, id, o, handler) {
-    const svg = schematic(id, Object.assign({ onPart: handler, labels: ST.s.labels }, o || {}));
+  // which of the two things a view can show stands on the stage: the pictures or the curves
+  function showSwitch(first, second, inDock) {
+    if (!inDock && BL.$('machines-show')) return null;       // it stands in the dock
+    const sg = ui().seg({ id: 'machines-show', [inDock ? 'label' : 'ariaLabel']: 'On the stage', size: 'small', items: [['pictures', first], ['curves', second]], value: ST.s.show[ST.s.view] === 'curves' ? 'curves' : 'pictures', onChange: v => { ST.s.show[ST.s.view] = v; redraw(); } });
+    return inDock ? sg : ST.wb.own(sg);
+  }
+  // a phone has no room in its toolbar for this choice and the pane switch of three machines together, so there it stands first in the dock
+  const compact = () => !!(ui().tier && ui().tier() === 'compact');
+  // a chart on the stage (it fills its pane) or in a panel of the analysis; lab.last keeps what it was given
+  const PANEL_CHART = { aspect: 0.6, maxH: 320, minH: 210 }, STAGE_CHART = { aspect: 0.6, minH: 160, fill: true };
+  function chartIn(box, spec, o, key, main) {
+    const c = new BL.Chart(box, o); ST.charts.push(c); c.set(spec); lab.last[key] = spec;
+    if (main) ST.wb.trace({ chart: c });
+  }
+
+  // --- showing a part: the pointer or the focus previews, a click or Enter keeps
+  function partOf(ref) { const p = ref && partsOf(ref.id).find(x => x.key === ref.key); return p ? Object.assign({ id: ref.id }, p) : null; }
+  const partSentence = p => (p ? p.name + ', ' + modelName(p.id) + ': ' + (CFG[p.id].generic ? 'part of a generic machine' : p.generic ? 'typical element, not found for this machine' : 'from cited sources') : '');
+  const isPin = (id, key) => { const p = ST.s.pin; return !!p && p.id === id && p.key === key; };
+  const markPins = () => { for (const g of ST.parts) { const on = isPin(g.getAttribute('data-machine'), g.getAttribute('data-part')); g.classList.toggle('is-sel', on); g.setAttribute('aria-pressed', String(on)); } for (const d of ST.draws) d.say(); };
+  // where the text of the picked part stands: null when it is in sight beside the drawing, else a way to it (the panel under the
+  // read-outs, or on a narrow stage the other pane)
+  function partPlace() {
+    if (BL.$('machines-part-panel')) return () => ui().arrive(BL.$('machines-part-panel-title'));
+    const sw = BL.$('machines-pane-switch'); if (!sw || sw.hidden || !ST.panes) return null;
+    return () => { ST.panes.show(1); ui().arrive(BL.$('machines-pane-part-title')); };
+  }
+  function partStatus(p, pinned) {
+    const t = (pinned ? 'Selected: ' : '') + partSentence(p), go = pinned && partPlace();
+    ST.wb.status(go ? h('span', null, t + ' ', h('button', { type: 'button', class: 'mach-read', id: 'machines-part-read', text: 'Read about it', on: { click: go } })) : t);
+  }
+  function showPart(id, key, pin) {
+    if (!ST || !ST.info) return;
+    if (pin) ST.s.pin = { id: id, key: key };
+    BL.clear(ST.info); ST.info.appendChild(partInfo(id, key)); ST.info.scrollTop = 0; updateRefs();
+    const p = partOf({ id: id, key: key });
+    if (pin) { markPins(); ui().announce('Selected: ' + partSentence(p) + '. Its text is under “Selected part”.'); }
+    partStatus(p, isPin(id, key));
+  }
+  // one machine's drawing on the stage: the picture is a Tab stop with a name and a state, its parts are one more, moved in with the arrow keys
+  function drawing(id) {
+    const svg = schematic(id, { onPart: showPart, labels: ST.s.labels }), n = (svg._parts || []).length; let R = null;
     ST.parts.push.apply(ST.parts, svg._parts || []);
-    host.appendChild(svg); return svg;
+    const D = ui().stage.svg(svg, { id: 'machines-draw-' + id, label: machName(id) + ', schematic of the beam-generation chain, not to scale', keys: 'The arrow keys move between the parts and Enter keeps one', minH: 200, maxH: 760,
+      describe: () => { const k = ST && ST.s.pin && ST.s.pin.id === id ? partOf(ST.s.pin) : null; return n + ' parts. ' + (k ? 'Selected: ' + partSentence(k) + '.' : 'No part is selected.'); },
+      draw: d => layLabels(svg, d.px(12), d.scale ? d.w / d.scale - VW : 0),
+      onKey: ev => { if (ev.target !== svg || !R || !/^Arrow(Right|Down|Left|Up)$/.test(ev.key)) return false; R.to(0); return true; } });
+    R = ui().roving(svg, '.mach-part', { onActivate: g => showPart(id, g.getAttribute('data-part'), true) });
+    svg.addEventListener('mouseleave', () => { const p = ST && ST.s.pin; if (p) showPart(p.id, p.key, false); });       // without a kept part the last one pointed at stays, to be read
+    ST.draws.push(D); ST.offs.push(() => { R.off(); D.destroy(); });
+    return D.el;
   }
-  function labelsButton(wb) {
-    wb.toolbar.appendChild(ui().toggle({ id: 'machines-labels', label: 'Part names', value: ST.s.labels, onChange: v => { ST.s.labels = v; redraw(); } }));
+  // the text of the selected part; first is the part it opens with
+  function partBox(first) {
+    const p = ST.s.pin || first;
+    ST.info = h('div', { id: 'machines-info', class: 'mach-info' }, p && p.key ? partInfo(p.id, p.key) : null);
+    ST.wb.status('Pick a part of the drawing to read about it');
+    return ST.info;
   }
-  const legend = () => h('p', { class: 'mach-legend small' }, h('span', { class: 'mach-key solid' }), ' Solid outline: from a cited source for this machine.   ', h('span', { class: 'mach-key dash' }), ' Dashed outline: typical element, not found for this machine (generic).   ', h('span', { class: 'mach-key ghost' }), ' Ghost: absent in this design.');
+  const labelsToggle = () => ui().toggle({ id: 'machines-labels', label: 'Part names', value: ST.s.labels, onChange: v => { ST.s.labels = v; redraw(); } });
+  const KEYS = [['solid', 'Solid outline: from a cited source for this machine.'], ['dash', 'Dashed outline: typical element, not found for this machine (generic).'], ['ghost', 'Ghost: absent in this design.']];
+  const legend = () => h('span', { class: 'mach-legend' }, KEYS.map(k => h('span', null, h('span', { class: 'mach-key ' + k[0], 'aria-hidden': 'true' }), ' ' + k[1])));
 
   // ===== the gallery =====
   function viewGallery(full) {
     const s = ST.s, wb = ST.wb, U = ui(), m = BL.machines.get(s.machine);
-    if (full) ST.railBody.appendChild(U.group('Machine', [sel('machines-machine', 'Machine', s.machine, v => { s.machine = v; s.pin = null; redraw(); }), h('p', { class: 'ui-hint', text: 'Or pick a card in the gallery below.' })]));
-    labelsButton(wb);
-    const info = h('div', { id: 'machines-info' }), handler = partHandler(info, {});
-    const holder = h('div', { class: 'mach-stage', id: 'machines-stage-view' });
-    wb.stage.appendChild(h('div', { class: 'mach-stage-one' }, h('div', { class: 'mach-cap', id: 'machines-stage-title', text: machName(s.machine) + (m.platform ? ' (' + m.platform + ')' : '') }), holder));
-    addSchem(holder, s.machine, {}, handler);
-    const first = s.pin || { id: s.machine, key: (partsOf(s.machine)[0] || {}).key };
-    if (first.key) { info.appendChild(partInfo(first.id, first.key)); }
-    // tiles
+    if (full) dock([U.group('Machine', [sel('machines-machine', 'Machine', s.machine, v => { s.machine = v; s.pin = null; redraw(); }), h('p', { class: 'ui-hint', text: 'Or pick a card in the gallery below.' }), labelsToggle()])]);
+    const info = partBox({ id: s.machine, key: (partsOf(s.machine)[0] || {}).key });
+    info.setAttribute('tabindex', '0'); info.setAttribute('role', 'region'); info.setAttribute('aria-label', 'Selected part');
+    ST.panes = panes([{ id: 'drawing', title: machName(s.machine) + (m.platform ? ' (' + m.platform + ')' : ''), short: 'Drawing', el: h('div', { id: 'machines-stage-view' }, drawing(s.machine)) }, { id: 'part', title: 'Selected part', short: 'Part', el: info }]);
+    markPins(); if (s.pin) partStatus(partOf(s.pin), true); wb.hint(legend());
+    // read-outs
     const rates = Object.keys(m.doseRates || {}).map(k => m.doseRates[k].max);
-    wb.tiles.appendChild(U.tile({ id: 'machines-tile-sad', label: 'Source to axis distance', value: m.sad, unit: 'cm', format: x => fmt.sig(x, 4), sub: 'Model record; see the table for the source' }));
-    wb.tiles.appendChild(U.tile({ id: 'machines-tile-beams', label: 'Beam models', value: m.beams.length, unit: '', sub: 'in Beam models, matched to published data' }));
-    wb.tiles.appendChild(U.tile({ id: 'machines-tile-rate', label: 'Highest dose rate listed', value: rates.length ? Math.max.apply(null, rates) : '–', unit: rates.length ? 'MU/min' : '', sub: rates.length ? 'cited in the table below' : 'none read for this machine' }));
-    wb.tiles.appendChild(U.tile({ id: 'machines-tile-mlc', label: 'MLC leaves', value: m.mlc ? m.mlc.leaves : '–', unit: '', sub: m.mlc ? m.mlc.model : 'none' }));
-    // panels
-    wb.panels.appendChild(U.panel('Selected part', [info, legend()], { id: 'machines-part-panel', span: 'all' }));
+    wb.strip.set([U.tile({ id: 'machines-tile-sad', label: 'Source to axis distance', value: m.sad, unit: 'cm', format: x => fmt.sig(x, 4), sub: 'Model record; see the table for the source' }),
+      U.tile({ id: 'machines-tile-beams', label: 'Beam models', value: m.beams.length, unit: '', sub: 'matched to published data' }),
+      U.tile({ id: 'machines-tile-rate', label: 'Highest dose rate listed', value: rates.length ? Math.max.apply(null, rates) : '–', unit: rates.length ? 'MU/min' : '', sub: rates.length ? 'cited in the table below' : 'none read for this machine' }),
+      U.tile({ id: 'machines-tile-mlc', label: 'MLC leaves', value: m.mlc ? m.mlc.leaves : '–', unit: '', sub: m.mlc ? m.mlc.model : 'none' })], { lead: 0 });
     // design facts table
-    const rows = FACT_ROWS.map(r => [r[0], r[1](m)]);
-    wb.panels.appendChild(U.panel('Design facts and sources: ' + machName(s.machine), U.table({ id: 'machines-facts', columns: [{ key: 'item', label: 'Item' }, { key: 'v', label: 'What was found, with its source', wide: true }], rows: rows }), { id: 'machines-facts-panel', span: 'all' }));
-    if (m.notes) wb.panels.appendChild(U.panel('Notes on this machine', h('p', { text: m.notes }), { id: 'machines-notes' }));
-    if (m.gaps && m.gaps.length) wb.panels.appendChild(U.panel('Looked for and not found', h('ul', { id: 'machines-gaps' }, m.gaps.map(g => h('li', { text: g }))), { id: 'machines-gaps-panel' }));
-    // the gallery by vendor
+    const name = 'Design facts and sources: ' + machName(s.machine);
+    pan(U.panel(name, U.table({ id: 'machines-facts', caption: name, columns: [{ key: 'item', label: 'Item', rowHeader: true }, { key: 'v', label: 'What was found, with its source', wide: true }], rows: FACT_ROWS.map(r => [r[0], r[1](m)]), long: false }), { id: 'machines-facts-panel', span: 'all' }));
+    if (m.notes) pan(U.panel('Notes on this machine', h('p', { text: m.notes }), { id: 'machines-notes' }));
+    if (m.gaps && m.gaps.length) pan(U.panel('Looked for and not found', h('ul', { id: 'machines-gaps' }, m.gaps.map(g => h('li', { text: g }))), { id: 'machines-gaps-panel' }));
+    // the gallery by vendor: a card puts its machine on the stage and takes the reader there
+    const pick = id => { s.machine = id; s.pin = null; const f = BL.$('machines-machine-field'); if (f && f.set) f.set(id); save(); render(false); U.arrive(BL.$('machines-pane-drawing-title'), machName(id) + ' is on the stage'); };
     const cards = VENDORS.map(([vend, ids]) => h('section', { class: 'mach-vendor', id: 'machines-vendor-' + vend.toLowerCase(), 'aria-label': vend }, h('h4', { text: vend === 'Generic' ? 'Generic (no manufacturer)' : vend }),
       h('div', { class: 'mach-cards' }, ids.map(id => { const mm = BL.machines.get(id); if (!mm) return null;
-        const b = h('button', { type: 'button', class: 'mach-card' + (id === s.machine ? ' is-on' : ''), id: 'machines-card-' + id, 'aria-pressed': String(id === s.machine), on: { click: () => { s.machine = id; s.pin = null; const sl = BL.$('machines-machine'); if (sl && sl.set) sl.set(id); redraw(); } } });
+        const b = h('button', { type: 'button', class: 'mach-card' + (id === s.machine ? ' is-on' : ''), id: 'machines-card-' + id, 'aria-pressed': String(id === s.machine), on: { click: () => pick(id) } });
         b.appendChild(schematic(id, { small: true })); b.appendChild(h('span', { class: 'mach-card-t', text: mm.model })); b.appendChild(h('span', { class: 'mach-card-s small dim', text: mm.platform + (mm.sad ? ', SAD ' + fmt.sig(mm.sad, 4) + ' cm' : '') })); return b; }))));
-    wb.panels.appendChild(U.panel('Machine gallery by vendor', h('div', { class: 'stack' }, cards), { id: 'machines-gallery', span: 'all' }));
+    pan(U.panel('Machine gallery by vendor', h('div', { class: 'stack' }, cards), { id: 'machines-gallery-panel', span: 'all' }));
+  }
+
+  // two or three machines side by side: their drawings on the stage, the picked part in the analysis
+  function drawings(ids, first) {
+    const info = partBox(first);
+    panes(ids.map(id => ({ id: id.replace(/_/g, '-'), title: machName(id), short: modelName(id), el: drawing(id) })));
+    markPins(); ST.wb.hint(legend());
+    pan(ui().panel('Selected part', info, { id: 'machines-part-panel', span: 'all' }));
+    if (ST.s.pin) later(() => partStatus(partOf(ST.s.pin), true));
   }
 
   // ===== compare =====
   function viewCompare(full) {
-    const s = ST.s, wb = ST.wb, U = ui();
+    const s = ST.s, wb = ST.wb, U = ui(), curvesOn = s.show[s.view] === 'curves';
     if (full) {
       const none = [['', 'None']];
-      ST.railBody.appendChild(U.group('Machines to compare', [
+      dock([U.group('Machines to compare', [compact() ? showSwitch('Drawings', 'Curves', true) : null,
         sel('machines-cmp-0', 'Machine 1', s.cmp[0] || 'truebeam', v => { s.cmp[0] = v; redraw(); }), sel('machines-cmp-1', 'Machine 2', s.cmp[1] || 'versahd', v => { s.cmp[1] = v; redraw(); }),
-        sel('machines-cmp-2', 'Machine 3 (optional)', s.cmp[2] || '', v => { s.cmp[2] = v; redraw(); }, none)]));
-      ST.railBody.appendChild(U.group('Beam and field', [
+        sel('machines-cmp-2', 'Machine 3 (optional)', s.cmp[2] || '', v => { s.cmp[2] = v; redraw(); }, none), labelsToggle()]),
+      U.group('Beam and field', [
         U.select({ id: 'machines-cls', label: 'Energy and mode', items: CLASSES, value: s.cls, onChange: v => { s.cls = v; redraw(); } }),
         U.slider({ id: 'machines-fs', label: 'Field size at the isocentre', min: 3, max: 40, step: 1, value: s.fs, unit: 'cm', onChange: v => { s.fs = +v; redraw(); } }),
-        U.slider({ id: 'machines-pd', label: 'Profile depth (photons)', min: 1.5, max: 20, step: 0.5, value: s.pd, unit: 'cm', onChange: v => { s.pd = +v; redraw(); } })]));
+        U.slider({ id: 'machines-pd', label: 'Profile depth (photons)', min: 1.5, max: 20, step: 0.5, value: s.pd, unit: 'cm', onChange: v => { s.pd = +v; redraw(); } })])]);
     }
-    labelsButton(wb);
-    const ids = s.cmp.filter(Boolean).filter((x, i, a) => a.indexOf(x) === i && BL.machines.get(x));
-    const info = h('div', { id: 'machines-info' }), handler = partHandler(info, {});
-    const row = h('div', { class: 'mach-stage-row', id: 'machines-stage-row' });
-    ids.forEach(id => { const holder = h('div', { class: 'mach-stage-one' }, h('div', { class: 'mach-cap', text: machName(id) })); addSchem(holder, id, {}, handler); row.appendChild(holder); });
-    wb.stage.appendChild(row);
-    const first = s.pin || (ids[0] ? { id: ids[0], key: (partsOf(ids[0])[0] || {}).key } : null);
-    if (first && first.key) info.appendChild(partInfo(first.id, first.key));
-    const data = compareData(ids, s.cls, s.fs, s.pd);
-    // tiles: dmax and depth dose at 10 cm per machine
-    data.rows.forEach((r, i) => {
-      const el = r.beam.kind === 'electron';
-      wb.tiles.appendChild(U.tile({ id: 'machines-tile-' + r.machine, label: machName(r.machine), value: el ? BL.beams.depthAt(r.beam, 50) : r.beam.pdd(10, r.c.fsSurface, r.c.ssd), unit: el ? 'cm' : '%', sub: el ? 'R50 for a ' + s.fs + ' cm applicator' : 'dose at 10 cm depth, ' + s.fs + ' × ' + s.fs + ' cm at the isocentre' }));
-    });
-    if (data.missing.length) wb.tiles.appendChild(U.callout('warn', h('p', { id: 'machines-missing', text: data.missing.map(machName).join(', ') + (data.missing.length > 1 ? ' have' : ' has') + ' no beam model of this class (' + (CLASSES.find(c => c[0] === s.cls) || [0, s.cls])[1] + ') in this program, so nothing is drawn for ' + (data.missing.length > 1 ? 'them' : 'it') + '.' })));
-    wb.panels.appendChild(U.panel('Selected part', [info, legend()], { id: 'machines-part-panel', span: 'all' }));
-    // facts side by side
-    const cols = [{ key: 'item', label: 'Design fact' }].concat(ids.map((id, i) => ({ key: 'm' + i, label: machName(id), wide: true })));
-    const rows = FACT_ROWS.map(r => [r[0]].concat(ids.map(id => r[1](BL.machines.get(id)))));
-    wb.panels.appendChild(U.panel('Design facts side by side', U.table({ id: 'machines-cmp-table', columns: cols, rows: rows }), { id: 'machines-cmp-facts', span: 'all' }));
-    // charts
-    const mk = (id, title, key, spec) => {
-      const box = h('div', { id: id + '-chart' }); wb.panels.appendChild(U.panel(title, box, { id: id }));
-      const c = new BL.Chart(box, { aspect: 0.6, maxH: 320, minH: 210 }); ST.charts.push(c);
-      const series = data.rows.map((r, i) => ({ name: r.beam.name, color: U.SERIES[i], dash: i === 0 ? null : i === 1 ? [6, 3] : [2, 3], pts: r.c[key], width: 2 }));
-      const sp = Object.assign({ series: series, legendAlways: true, empty: 'No beam of this class for the chosen machines.' }, spec); c.set(sp);
-      lab.last[id] = sp; return c;
-    };
+    showSwitch('Drawings', 'Curves');
+    const ids = s.cmp.filter(Boolean).filter((x, i, a) => a.indexOf(x) === i && BL.machines.get(x)), data = compareData(ids, s.cls, s.fs, s.pd), clsName = (CLASSES.find(c => c[0] === s.cls) || [0, s.cls])[1];
+    if (s.pin && ids.indexOf(s.pin.id) < 0) s.pin = null;
+    // the curves: two on the stage, or all three in the analysis
     lab.last = {};
-    const el = data.rows.length && data.rows[0].beam.kind === 'electron', topD = data.rows.reduce((a, r) => Math.max(a, r.c.top), 0) || 30;
-    mk('machines-chart-pdd', 'Depth dose (' + s.fs + ' × ' + s.fs + ' cm at the isocentre)', 'pdd', { x: { label: 'Depth', unit: 'cm', min: 0, max: topD }, y: { label: 'Dose', unit: '% of maximum', min: 0, max: 105 }, label: 'Depth doses of the chosen beams from the beam models' });
-    const dTxt = el ? 'at each beam’s depth of maximum' : 'at ' + s.pd + ' cm depth';
-    mk('machines-chart-prof', 'Profile ' + dTxt, 'prof', { x: { label: 'Off-axis distance', unit: 'cm' }, y: { label: 'Dose relative to the axis', unit: '%', min: 0 }, label: 'Off-axis profiles of the chosen beams from the beam models' });
-    mk('machines-chart-out', 'Output factor against field size', 'out', { x: { label: 'Field side at the isocentre', unit: 'cm', min: 0 }, y: { label: 'Output factor, relative to 10 × 10 cm', unit: '', min: 0.6 }, label: 'Output factors of the chosen beams from the beam models' });
+    const el = data.rows.length && data.rows[0].beam.kind === 'electron', topD = data.rows.reduce((a, r) => Math.max(a, r.c.top), 0) || 30, dTxt = el ? 'at each beam’s depth of maximum' : 'at ' + s.pd + ' cm depth';
+    const spec = (key, o) => Object.assign({ series: data.rows.map((r, i) => ({ name: compact() ? r.beam.name.replace(' ' + clsName, '') : r.beam.name, color: U.SERIES[i], dash: i === 0 ? null : i === 1 ? [6, 3] : [2, 3], pts: r.c[key], width: 2 })), legendAlways: true, empty: 'No beam of this class for the chosen machines.' }, o);
+    const CH = [['machines-chart-pdd', 'Depth dose (' + s.fs + ' × ' + s.fs + ' cm at the isocentre)', 'Depth dose', spec('pdd', { x: { label: 'Depth', unit: 'cm', min: 0, max: topD }, y: { label: 'Dose', unit: '% of maximum', min: 0, max: 105 }, label: 'Depth doses of the chosen beams from the beam models' })],
+      ['machines-chart-prof', 'Profile ' + dTxt, 'Profile', spec('prof', { x: { label: 'Off-axis distance', unit: 'cm' }, y: { label: 'Dose relative to the axis', unit: '%', min: 0 }, label: 'Off-axis profiles of the chosen beams from the beam models' })],
+      ['machines-chart-out', 'Output factor against field size', 'Output', spec('out', { x: { label: 'Field side at the isocentre', unit: 'cm', min: 0 }, y: { label: 'Output factor, relative to 10 × 10 cm', unit: '', min: 0.6 }, label: 'Output factors of the chosen beams from the beam models' })]];
+    const boxOf = c => h('div', { id: c[0] + '-chart' }), on = curvesOn ? 2 : 0;
+    if (curvesOn) {
+      const bx = CH.slice(0, on).map(boxOf);
+      panes(bx.map((b, i) => ({ id: CH[i][0].replace('machines-chart-', ''), title: CH[i][1], short: CH[i][2], el: b, min: 340 })));
+      wb.status(clsName + ', ' + s.fs + ' × ' + s.fs + ' cm at the isocentre'); wb.hint('The curves are this program’s beam models, matched to published values.');
+      bx.forEach((b, i) => later(() => chartIn(b, CH[i][3], STAGE_CHART, CH[i][0], !i)));
+    } else drawings(ids, ids[0] ? { id: ids[0], key: (partsOf(ids[0])[0] || {}).key } : null);
+    // read-outs: the depth dose at 10 cm, or R50, of each machine
+    // (a machine without such a beam keeps its place, with a dash and the reason)
+    const lead = Math.max(0, ids.findIndex(id => data.missing.indexOf(id) < 0));
+    wb.strip.set(ids.map((id, i) => { const r = data.rows.find(q => q.machine === id), tile = o => U.tile(Object.assign({ id: 'machines-tile-' + id, label: machName(id) }, o));
+      if (!r) return tile({ value: null, sub: 'no ' + clsName + ' beam model' });
+      const e = r.beam.kind === 'electron';
+      return tile({ value: e ? BL.beams.depthAt(r.beam, 50) : r.beam.pdd(10, r.c.fsSurface, r.c.ssd), unit: e ? 'cm' : '%', sub: e ? 'R50 for a ' + s.fs + ' cm applicator' : 'dose at 10 cm depth' + (i === lead ? ', ' + s.fs + ' × ' + s.fs + ' cm at the isocentre' : '') }); }), { lead: lead });
+    if (data.missing.length) wb.words(h('span', { id: 'machines-missing', text: data.missing.map(machName).join(', ') + (data.missing.length > 1 ? ' have' : ' has') + ' no beam model of this class (' + clsName + ') in this program, so ' + (data.missing.length > 1 ? 'they have' : 'it has') + ' no read-out and no curve.' }));
+    CH.slice(on).forEach((c, i) => { const b = boxOf(c); pan(U.panel(c[1], b, { id: c[0] })); later(() => chartIn(b, c[3], PANEL_CHART, c[0], !curvesOn && !i)); });
     // the numbers
     const trows = data.rows.map(r => { const b = r.beam, m = BL.machines.get(r.machine), rate = rateFor(m, s.cls), el2 = b.kind === 'electron';
       return { machine: machName(r.machine), beam: h('span', null, h('a', { href: '#beams-' + b.id, class: 'mach-link', id: 'machines-link-beams-' + b.id, text: b.name })), dmax: b.dmax(r.c.fsSurface),
         d10: el2 ? NaN : b.pdd(10, r.c.fsSurface, r.c.ssd), tpr: el2 ? NaN : b.tpr(20, 10), r50: el2 ? BL.beams.depthAt(b, 50) : NaN, sc3: b.scp(3), sc30: b.scp(30),
         rate: rate ? h('span', null, rate.max + ' ' + rate.unit + ' ', cites(rate.src)) : '–' }; });
-    wb.panels.appendChild(U.panel('The beams compared', U.table({ id: 'machines-beams-table', columns: [{ key: 'machine', label: 'Machine' }, { key: 'beam', label: 'Beam' },
+    pan(U.panel('The beams compared', U.table({ id: 'machines-beams-table', caption: 'The beams compared', columns: [{ key: 'machine', label: 'Machine', rowHeader: true }, { key: 'beam', label: 'Beam' },
       { key: 'dmax', label: 'Depth of maximum (cm)', num: true, format: x => fmt.fix(x, 2) }, { key: 'd10', label: 'Dose at 10 cm (%)', num: true, format: x => fmt.fix(x, 1) }, { key: 'tpr', label: 'TPR20,10', num: true, format: x => fmt.fix(x, 3) },
       { key: 'r50', label: 'R50 (cm)', num: true, format: x => fmt.fix(x, 2) }, { key: 'sc3', label: 'Output, 3 × 3 cm', num: true, format: x => fmt.fix(x, 3) }, { key: 'sc30', label: 'Output, 30 × 30 cm', num: true, format: x => fmt.fix(x, 3) }, { key: 'rate', label: 'Highest dose rate listed' }], rows: trows }), { id: 'machines-beams-panel', span: 'all' }));
+    // facts side by side
+    const cols = [{ key: 'item', label: 'Design fact', rowHeader: true }].concat(ids.map((id, i) => ({ key: 'm' + i, label: machName(id), wide: true })));
+    pan(U.panel('Design facts side by side', U.table({ id: 'machines-cmp-table', caption: 'Design facts side by side', stack: true, columns: cols, rows: FACT_ROWS.map(r => [r[0]].concat(ids.map(id => r[1](BL.machines.get(id))))), long: false }), { id: 'machines-cmp-facts', span: 'all' }));
     const links = [h('a', { class: 'btn small', href: '#tank-pdd6', id: 'machines-link-tank-pdd', text: 'Water tank: 6 MV depth dose' }), h('a', { class: 'btn small', href: '#tank-fff', id: 'machines-link-tank-fff', text: 'Water tank: FFF profile' })];
     data.rows.forEach(r => links.push(h('a', { class: 'btn small', href: '#beams-' + r.beam.id, text: 'Beam models: ' + r.beam.name })));
-    wb.panels.appendChild(U.panel('Go further', [h('div', { class: 'row', style: 'flex-wrap:wrap;gap:8px' }, links), h('p', { class: 'small dim', text: 'The water-tank presets use this program’s generic 6 MV and 6 MV FFF beams; the Beam models page opens any of the beams above.' })], { id: 'machines-links', span: 'all' }));
+    pan(U.panel('Go further', [h('div', { class: 'mach-links' }, links), h('p', { class: 'small dim', text: 'The water-tank presets use this program’s generic 6 MV and 6 MV FFF beams; the Beam models page opens any of the beams above.' })], { id: 'machines-links', span: 'all' }));
   }
 
   // ===== MLC =====
   const RULES = [['fit', 'Best fit'], ['inside', 'Inside the target'], ['cover', 'Cover the target']];
   function shapeOf(s) { return s.shape === 'circle' ? lab.mlc.circle(s.dia / 2) : lab.mlc.rect(s.fx / 2, s.fy / 2); }
-  function bevSvg(entry, s, ap) {
-    const sh = shapeOf(s), W = Math.max(3, (sh.kind === 'circle' ? sh.r : Math.max(sh.hx, sh.hy)) + 1.5 + Math.abs(s.off)), fs = W * 0.09;
-    const svg = S('svg', { viewBox: [-W, -W, 2 * W, 2 * W].join(' '), class: 'mach-bev', role: 'img', 'aria-label': 'Beam’s-eye view of the ' + entry.label + ' leaves around the target' });
+  // half the side of a picture, in cm: the target with 1.5 cm round it
+  function bevHalf(s) { const sh = shapeOf(s); return Math.max(3, (sh.kind === 'circle' ? sh.r : Math.max(sh.hx, sh.hy)) + 1.5 + Math.abs(s.off)); }
+  // one MLC's leaves round the target in a square of side px on the screen, its upper left corner at x, y of the sheet
+  function bevSvg(entry, s, ap, x, y, side, plain) {
+    const sh = shapeOf(s), W = bevHalf(s), px = 2 * W / side, fs = ui().px(12) * px;
+    const svg = S('svg', { x: x.toFixed(1), y: y.toFixed(1), width: side.toFixed(1), height: side.toFixed(1), viewBox: [-W, -W, 2 * W, 2 * W].join(' '), class: 'mach-bev' });
     svg.appendChild(S('rect', { x: -W, y: -W, width: 2 * W, height: 2 * W, class: 'mach-bev-open' }));
     for (const r of ap.rows) {
       const y0 = Math.max(-W, -r.y1), y1 = Math.min(W, -r.y0); if (y1 <= y0) continue;
@@ -597,66 +732,110 @@
     // rows outside the target are closed: draw the leaves meeting at the axis
     const edges = edgesOf(entry.id), covered = ap.rows.length ? [ap.rows[0].y0, ap.rows[ap.rows.length - 1].y1] : [0, 0];
     for (let i = 0; i + 1 < edges.length; i++) { const y0 = edges[i], y1 = edges[i + 1]; if ((y1 <= covered[0] + 1e-9 || y0 >= covered[1] - 1e-9) && y1 > -W && y0 < W) { const a = Math.max(y0, -W), b = Math.min(y1, W); svg.appendChild(S('rect', { x: -W, y: (-b).toFixed(4), width: 2 * W, height: (b - a).toFixed(4), class: 'mach-bev-leaf' })); } }
-    svg.appendChild(sh.kind === 'circle' ? S('circle', { cx: 0, cy: -s.off, r: sh.r, class: 'mach-bev-target' }) : S('rect', { x: -sh.hx, y: -sh.hy - s.off, width: 2 * sh.hx, height: 2 * sh.hy, class: 'mach-bev-target' }));
-    svg.appendChild(S('line', { x1: -W + 0.4, y1: W - 0.5, x2: -W + 1.4, y2: W - 0.5, class: 'mach-bev-scale' }));
-    svg.appendChild(S('text', { x: -W + 0.4, y: W - 0.7, style: 'font-size:' + fs.toFixed(3) + 'px', class: 'mach-lbl', text: '1 cm' }));
+    for (const c of ['mach-bev-edge', 'mach-bev-target']) svg.appendChild(sh.kind === 'circle' ? S('circle', { cx: 0, cy: -s.off, r: sh.r, class: c }) : S('rect', { x: -sh.hx, y: -sh.hy - s.off, width: 2 * sh.hx, height: 2 * sh.hy, class: c }));
+    if (plain) return svg;
+    // the scale: a bar of 1 cm on a dark plate, so that it reads on the leaves
+    const by = W - 7 * px;
+    svg.appendChild(S('rect', { x: -W, y: by - fs - 7 * px, width: Math.max(1, 2.5 * fs) + 12 * px, height: fs + 14 * px, class: 'mach-bev-plate' }));
+    svg.appendChild(S('line', { x1: -W + 6 * px, y1: by, x2: -W + 6 * px + 1, y2: by, class: 'mach-bev-scale' }));
+    svg.appendChild(S('text', { x: -W + 6 * px, y: by - 5 * px, 'font-size': fs.toFixed(4), class: 'mach-lbl', text: '1 cm' }));
     return svg;
   }
+  // the pictures of the chosen MLCs on one sheet of w × hgt px: as many columns as give the largest pictures, each with its name under it
+  function bevSheet(aps, s, w, hgt) {
+    const n = aps.length, fs = ui().px(12), lh = 1.25 * fs, gap = 12, svg = S('svg', { viewBox: '0 0 ' + w + ' ' + hgt, id: 'machines-bev-grid', class: 'mach-svg' });
+    if (!n) { svg.appendChild(S('text', { x: w / 2, y: hgt / 2, 'text-anchor': 'middle', class: 'mach-lbl', 'data-px': 12, text: 'Choose at least one MLC.' })); return svg; }
+    const wrap = (text, room) => { const out = []; let cur = ''; for (const q of text.split(' ')) { const t = cur ? cur + ' ' + q : q; if (cur && t.length * 0.56 * fs > room) { out.push(cur); cur = q; } else cur = t; } out.push(cur); return out; };
+    let B = null;
+    for (let c = 1; c <= n; c++) {
+      const cw = (w - gap) / c - gap, rows = Math.ceil(n / c), caps = aps.map(a => wrap(a.e.label, cw)), ch = Math.max.apply(null, caps.map(q => q.length)) * lh + 6, side = Math.min(cw, (hgt - gap) / rows - gap - ch);
+      if (!B || side > B.side) B = { c: c, cw: cw, rows: rows, caps: caps, ch: ch, side: side };
+    }
+    const side = Math.max(60, B.side), dx = Math.min(B.cw, Math.max(side, 220)) + gap, y0 = Math.max(gap / 2, (hgt - B.rows * (side + B.ch + gap)) / 2);
+    // on small pictures the plate of the scale would cover the target's edge: one scale stands beside the first picture, for all of them
+    const beside = side < 10 * fs && dx - side >= 4.5 * fs, half = beside ? bevHalf(s) : 0;
+    aps.forEach((a, i) => {
+      const r = Math.floor(i / B.c), inRow = Math.min(B.c, n - r * B.c), cx = w / 2 + (i % B.c - (inRow - 1) / 2) * dx, y = y0 + r * (side + B.ch + gap);
+      svg.appendChild(S('g', { id: 'machines-bev-' + a.e.id }, bevSvg(a.e, s, a.ap, cx - side / 2, y, side, beside), S('text', { 'text-anchor': 'middle', class: 'mach-lbl', 'data-px': 12 }, B.caps[i].map((t, k) => S('tspan', { x: cx.toFixed(1), y: (y + side + (k + 1) * lh).toFixed(1), text: t })))));
+      if (beside && !i) { const x0 = cx + side / 2 + 8, y1 = y + side - 4; svg.appendChild(S('g', { id: 'machines-bev-scale' }, S('line', { x1: x0.toFixed(1), y1: y1.toFixed(1), x2: (x0 + side / (2 * half)).toFixed(1), y2: y1.toFixed(1), class: 'mach-bev-scale' }), S('text', { x: x0.toFixed(1), y: (y1 - 5).toFixed(1), class: 'mach-lbl', 'data-px': 12, text: '1 cm' }))); }
+    });
+    return svg;
+  }
+  // a sheet laid out for the room it has, and again when that room or the text size changes
+  function sheetIn(box, make) {
+    let cur = null, key = [0, 0, 0], raf = 0, ro = null;
+    const go = () => {
+      raf = 0; const w = box.clientWidth || 1000, hgt = box.clientHeight || 400, ts = ui().px(100);
+      if (cur && Math.abs(w - key[0]) < 0.03 * w && Math.abs(hgt - key[1]) < 0.03 * hgt && ts === key[2]) return;
+      const had = cur && document.activeElement === cur.svg; if (cur) { cur.destroy(); cur.el.remove(); }
+      key = [w, hgt, ts]; cur = make(w, hgt); box.appendChild(cur.el); if (had) cur.svg.focus({ preventScroll: true });
+    };
+    const soon = () => { if (!raf) raf = requestAnimationFrame(go); };
+    go(); if (window.ResizeObserver) { ro = new ResizeObserver(soon); ro.observe(box); }
+    document.addEventListener('bl:stagebudget', soon); const offTheme = BL.onTheme(soon);
+    ST.offs.push(() => { if (ro) ro.disconnect(); if (raf) cancelAnimationFrame(raf); document.removeEventListener('bl:stagebudget', soon); offTheme(); if (cur) cur.destroy(); });
+  }
   function viewMlc(full) {
-    const s = ST.s, wb = ST.wb, U = ui(), ents = mlcEntries();
+    const s = ST.s, wb = ST.wb, U = ui(), ents = mlcEntries(), curvesOn = s.show[s.view] === 'curves';
     if (full) {
-      ST.railBody.appendChild(U.group('MLCs to compare (up to four)', ents.map(e => U.toggle({ id: 'machines-mlcsel-' + e.id, label: e.label, check: true, value: s.mlcSel.indexOf(e.id) >= 0, onChange: v => {
-        const i = s.mlcSel.indexOf(e.id); if (v && i < 0) { if (s.mlcSel.length >= 4) { BL.toast('Four at a time: turn one off first.'); const t = BL.$('machines-mlcsel-' + e.id); if (t && t.set) t.set(false); return; } s.mlcSel.push(e.id); } if (!v && i >= 0) s.mlcSel.splice(i, 1); redraw(); } }))));
-      ST.railBody.appendChild(U.group('Target', [U.seg({ id: 'machines-shape', label: 'Shape', items: [['circle', 'Circle'], ['rect', 'Rectangle']], value: s.shape, size: 'small', onChange: v => { s.shape = v; render(true); save(); } }),
+      const four = (e, v) => {
+        const i = s.mlcSel.indexOf(e.id);
+        if (v && i < 0) { if (s.mlcSel.length >= 4) { BL.toast('Four at a time: turn one off first.'); const f = BL.$('machines-mlcsel-' + e.id + '-field'); if (f && f.set) f.set(false); return; } s.mlcSel.push(e.id); }
+        if (!v && i >= 0) s.mlcSel.splice(i, 1);
+        redraw();
+      };
+      dock([U.group('Target', [U.seg({ id: 'machines-shape', label: 'Shape', items: [['circle', 'Circle'], ['rect', 'Rectangle']], value: s.shape, size: 'small', onChange: v => { s.shape = v; save(); U.keepFocus(() => render(true)); } }),
         s.shape === 'circle' ? U.slider({ id: 'machines-dia', label: 'Diameter', min: 0.5, max: 10, step: 0.1, value: s.dia, unit: 'cm', onChange: v => { s.dia = +v; redraw(); } })
           : [U.slider({ id: 'machines-fx', label: 'Width, along the leaf travel', min: 0.5, max: 20, step: 0.1, value: s.fx, unit: 'cm', onChange: v => { s.fx = +v; redraw(); } }), U.slider({ id: 'machines-fy', label: 'Height, across the leaves', min: 0.5, max: 20, step: 0.1, value: s.fy, unit: 'cm', onChange: v => { s.fy = +v; redraw(); } })],
         U.slider({ id: 'machines-off', label: 'Target position across the leaves', min: -1, max: 1, step: 0.05, value: s.off, unit: 'cm', onChange: v => { s.off = +v; redraw(); } }),
-        U.seg({ id: 'machines-rule', label: 'Where the leaf edges are set', items: RULES, value: s.rule, size: 'small', onChange: v => { s.rule = v; redraw(); } })]));
+        U.seg({ id: 'machines-rule', label: 'Where the leaf edges are set', items: RULES, value: s.rule, size: 'small', onChange: v => { s.rule = v; redraw(); } })]),
+      U.group('MLCs to compare (up to four)', ents.map(e => U.toggle({ id: 'machines-mlcsel-' + e.id, label: e.label, check: true, value: s.mlcSel.indexOf(e.id) >= 0, onChange: v => four(e, v) })))]);
     }
-    const sh = shapeOf(s), sel2 = ents.filter(e => s.mlcSel.indexOf(e.id) >= 0);
-    wb.toolbar.appendChild(h('span', { class: 'mach-bev-help small', text: 'Beam’s-eye view: leaves in grey, target dashed, light field in the open aperture.' }));
-    const grid = h('div', { class: 'mach-bev-grid', id: 'machines-bev-grid' });
-    const aps = sel2.map(e => { const ap = aperture(e.id, sh, s.rule, s.off); const box = h('figure', { class: 'mach-bev-one', id: 'machines-bev-' + e.id }, bevSvg(e, s, ap), h('figcaption', null, e.label)); grid.appendChild(box); return { e: e, ap: ap }; });
-    wb.stage.appendChild(grid);
-    aps.forEach(a => wb.tiles.appendChild(U.tile({ id: 'machines-mlc-tile-' + a.e.id, label: a.e.label, value: a.ap.mismatchPct, unit: '%', format: x => fmt.sig(x, 3), state: a.ap.fits ? '' : 'warn', stateLabel: 'Outside the field',
-      sub: 'of the target area is wrong; ' + a.ap.nrows + ' leaf rows; aperture ' + fmt.sig(a.ap.ratio, 3) + ' × the target area' })));
+    showSwitch('Leaves', 'Mismatch curve');
+    const sh = shapeOf(s), sel2 = ents.filter(e => s.mlcSel.indexOf(e.id) >= 0), aps = sel2.map(e => ({ e: e, ap: aperture(e.id, sh, s.rule, s.off) })), rule = (RULES.find(r => r[0] === s.rule) || [0, ''])[1];
+    const size = s.shape === 'circle' ? 'circle of ' + fmt.sig(s.dia, 3) + ' cm' : 'rectangle of ' + fmt.sig(s.fx, 3) + ' × ' + fmt.sig(s.fy, 3) + ' cm';
+    // the chart: mismatch against diameter
+    const series = sel2.map((e, i) => { const pts = []; for (let D = 1; D <= 10.001; D += 0.5) { const r = D / 2; if (EXT[e.id] && D <= Math.min(EXT[e.id][0], EXT[e.id][1]) + 1e-9) pts.push([+D.toFixed(2), meanMismatch(e.id, lab.mlc.circle(r), s.rule)]); } return { name: compact() ? e.label.split(': ').pop() : e.label, color: U.SERIES[i], dash: i === 0 ? null : i === 1 ? [6, 3] : i === 2 ? [2, 3] : [8, 3, 2, 3], pts: pts, width: 2 }; });
+    const mm = { x: { label: 'Target diameter', unit: 'cm', min: 0, max: 10 }, y: { label: 'Edge mismatch', unit: '% of target area', min: 0 }, series: series, legendAlways: true, label: 'Edge mismatch of a circular target against diameter for the chosen MLCs', empty: 'Choose at least one MLC.' };
+    const box = h('div', { id: 'machines-chart-mm-chart' }), mmTitle = 'Edge mismatch of a circular target against its diameter';
+    lab.last = {};
+    if (curvesOn) panes([{ id: 'mm', title: mmTitle, el: box }]);
+    else {
+      const sheet = h('div', { class: 'mach-fill' }); panes([{ id: 'leaves', title: 'Leaves round the target', el: sheet }]);
+      sheetIn(sheet, (w, hgt) => U.stage.svg(bevSheet(aps, s, w, hgt), { label: 'Beam’s-eye view of the leaves round the target', minH: 160, maxH: 760,
+        describe: () => 'Target: ' + size + '. ' + (aps.length ? aps.map(a => a.e.label + ': ' + a.ap.nrows + ' leaf rows, ' + fmt.sig(a.ap.mismatchPct, 3) + ' % of the target area is wrong').join('; ') + '.' : 'No MLC is chosen.') }));
+    }
+    later(() => chartIn(box, mm, curvesOn ? STAGE_CHART : { aspect: 0.5, maxH: 320, minH: 210 }, 'mm', true));
+    wb.status('Target: ' + size + '. Leaf edges: ' + rule.charAt(0).toLowerCase() + rule.slice(1));
+    wb.hint('Beam’s-eye view: leaves in grey, target dashed, light field in the open aperture.');
+    wb.strip.set(aps.map((a, i) => U.tile({ id: 'machines-mlc-tile-' + a.e.id, label: a.e.label, value: a.ap.mismatchPct, unit: '%', format: x => fmt.sig(x, 3), state: a.ap.fits ? '' : 'warn', stateLabel: 'Outside the field',
+      sub: (i ? 'edge mismatch; ' : 'edge mismatch, of the target area; ') + a.ap.nrows + ' leaf rows' })), { lead: 0 });
+    if (aps.length) pan(U.panel('This target on each MLC', U.table({ id: 'machines-mlc-now', caption: 'This target on each MLC', columns: [{ key: 'm', label: 'MLC', rowHeader: true }, { key: 'n', label: 'Leaf rows', num: true }, { key: 'x', label: 'Edge mismatch (% of the target area)', num: true, format: x => fmt.sig(x, 3) }, { key: 'r', label: 'Aperture area / target area', num: true, format: x => fmt.sig(x, 3) }],
+      rows: aps.map(a => ({ m: a.e.label, n: a.ap.nrows, x: a.ap.mismatchPct, r: a.ap.ratio })) }), { id: 'machines-mlc-now-panel', span: 'all' }));
+    pan(U.panel(mmTitle, [curvesOn ? null : box, h('p', { class: 'small dim', text: 'For each MLC the mismatch is averaged over eight positions of the target across one centimetre of the leaf stack. It is the area where the aperture and the circle disagree, as a percentage of the circle’s area, with the leaf edges set by the rule under “Where the leaf edges are set”. The effect scales with the leaf width and with the perimeter, so the percentage falls with diameter.' })], { id: 'machines-chart-mm', span: 'all' }));
     // the specification table
-    const cols = [{ key: 'item', label: 'Property' }].concat(ents.map(e => ({ key: e.id, label: e.label, wide: true })));
+    const cols = [{ key: 'item', label: 'Property', rowHeader: true }].concat(ents.map(e => ({ key: e.id, label: e.label, wide: true })));
     const C = (e, field, fmtFn, unit) => { const c = e.mlc, val = c[field]; if (val === null || val === undefined) return NOTFOUND('Not found in the sources read.'); const k = c.cite && c.cite[field]; return h('span', null, h('span', { class: 'mach-fact-v', text: (fmtFn ? fmtFn(val) : String(val)) + (unit || '') }), ' ', k ? cite(k) : null); };
     const rowsDef = [['Leaves', 'leaves', null, ''], ['Width at the isocentre', 'widthAtIso', v => fmt.sig(v, 4), ' cm'], ['Leaf end', 'endShape', null, ''], ['Leaf end radius', 'endRadius', v => fmt.sig(v, 3), ' cm'],
       ['Transmission', 'transmission', v => fmt.sig(v, 3), ' %'], ['Dosimetric leaf gap', 'dlg', v => fmt.sig(v, 3), ' mm'], ['Tongue and groove', 'tongueGroove', null, ''], ['Maximum leaf speed', 'maxSpeed', v => fmt.sig(v, 3), ' cm/s'], ['Pairs and largest field', 'pairs', null, '']];
     const spec = rowsDef.map(r => [r[0]].concat(ents.map(e => C(e, r[1], r[2], r[3]))));
     spec.push(['Notes (transmission and gap)'].concat(ents.map(e => { const t = [e.mlc.transmissionNote, e.mlc.dlgNote].filter(Boolean).join(' ');
       return t ? h('span', { class: 'small' }, t, ' ', cites([e.mlc.cite && e.mlc.cite.transmission, e.mlc.cite && e.mlc.cite.dlg].filter(Boolean))) : NOTFOUND('No notes on transmission or the leaf gap.'); })));
-    wb.panels.appendChild(U.panel('MLC design side by side', U.table({ id: 'machines-mlc-table', columns: cols, rows: spec }), { id: 'machines-mlc-spec', span: 'all', help: 'Transmission is the average dose through the leaves as a percentage of the open field. The dosimetric leaf gap is the offset between the light-field gap and the radiation gap that a planning system needs because of the rounded leaf end; it is a planning-system setting for most machines here, not a physical constant.' }));
-    // the chart: mismatch against diameter
-    const box = h('div', { id: 'machines-chart-mm-chart' });
-    wb.panels.appendChild(U.panel('Edge mismatch of a circular target against its diameter', [box, h('p', { class: 'small dim', text: 'For each MLC the mismatch is averaged over eight positions of the target across one centimetre of the leaf stack. It is the area where the aperture and the circle disagree, as a percentage of the circle’s area, with the leaf edges set by the rule chosen on the left. The effect scales with the leaf width and with the perimeter, so the percentage falls with diameter.' })], { id: 'machines-chart-mm', span: 'all' }));
-    const c = new BL.Chart(box, { aspect: 0.5, maxH: 320, minH: 210 }); ST.charts.push(c);
-    const series = sel2.map((e, i) => { const pts = []; for (let D = 1; D <= 10.001; D += 0.5) { const r = D / 2; if (EXT[e.id] && D <= Math.min(EXT[e.id][0], EXT[e.id][1]) + 1e-9) pts.push([+D.toFixed(2), meanMismatch(e.id, lab.mlc.circle(r), s.rule)]); } return { name: e.label, color: U.SERIES[i], dash: i === 0 ? null : i === 1 ? [6, 3] : i === 2 ? [2, 3] : [8, 3, 2, 3], pts: pts, width: 2 }; });
-    const spec2 = { x: { label: 'Target diameter', unit: 'cm', min: 0, max: 10 }, y: { label: 'Edge mismatch', unit: '% of target area', min: 0 }, series: series, legendAlways: true, label: 'Edge mismatch of a circular target against diameter for the chosen MLCs', empty: 'Choose at least one MLC.' };
-    c.set(spec2); lab.last = { mm: spec2 };
-    wb.panels.appendChild(U.panel('Go further', [h('div', { class: 'row', style: 'flex-wrap:wrap;gap:8px' }, h('a', { class: 'btn small', href: '#mlc', id: 'machines-link-mlc', text: 'MLC and IMRT lab' }), h('a', { class: 'btn small', href: '#beams-x6', text: 'Beam models' })),
-      h('p', { class: 'small dim', text: 'A circle of 2 cm diameter is a typical radiosurgery target; the calculation is purely geometric, so it compares the leaf designs, not the dose they give.' })], { id: 'machines-mlc-links' }));
+    pan(U.panel('MLC design side by side', U.table({ id: 'machines-mlc-table', caption: 'MLC design side by side', columns: cols, rows: spec, long: false }), { id: 'machines-mlc-spec', span: 'all', help: 'Transmission is the average dose through the leaves as a percentage of the open field. The dosimetric leaf gap is the offset between the light-field gap and the radiation gap that a planning system needs because of the rounded leaf end; it is a planning-system setting for most machines here, not a physical constant.' }));
+    pan(U.panel('Go further', [h('div', { class: 'mach-links' }, h('a', { class: 'btn small', href: '#mlc', id: 'machines-link-mlc', text: 'MLC and IMRT lab' }), h('a', { class: 'btn small', href: '#beams-x6', text: 'Beam models' })),
+      h('p', { class: 'small dim', text: 'A circle of 2 cm diameter is a typical radiosurgery target; the calculation is purely geometric, so it compares the leaf designs, not the dose they give.' })], { id: 'machines-mlc-links', span: 'all' }));
   }
 
   // ===== ring gantry and MR-linac =====
   function viewRing(full) {
-    const s = ST.s, wb = ST.wb, U = ui();
-    if (full) ST.railBody.appendChild(U.group('Machines', [h('p', { class: 'ui-hint', text: 'This view sets the Halcyon ring gantry and the Unity MR-linac beside a C-arm machine (TrueBeam).' })]));
-    labelsButton(wb);
-    const ids = ['halcyon', 'unity', 'truebeam'], info = h('div', { id: 'machines-info' }), handler = partHandler(info, {});
-    const row = h('div', { class: 'mach-stage-row', id: 'machines-stage-row' });
-    ids.forEach(id => { const holder = h('div', { class: 'mach-stage-one' }, h('div', { class: 'mach-cap', text: machName(id) })); addSchem(holder, id, {}, handler); row.appendChild(holder); });
-    wb.stage.appendChild(row);
-    const first = s.pin || { id: 'halcyon', key: 'bend' };
-    info.appendChild(partInfo(first.id, first.key));
-    const hal = BL.machines.get('halcyon'), uni = BL.machines.get('unity');
-    wb.tiles.appendChild(U.tile({ id: 'machines-tile-hal-rate', label: 'Halcyon dose rate', value: hal.doseRates['6 MV FFF'].max, unit: 'MU/min', sub: '6 MV FFF, at 100 cm SSD' }));
-    wb.tiles.appendChild(U.tile({ id: 'machines-tile-uni-rate', label: 'Unity dose rate', value: uni.doseRates['7 MV FFF'].max, unit: 'MU/min', sub: '7 MV FFF; pulse repetition frequency ' + uni.doseRates['7 MV FFF'].pulseRepetitionHz + ' Hz' }));
-    wb.tiles.appendChild(U.tile({ id: 'machines-tile-hal-sad', label: 'Halcyon source to axis', value: hal.sad, unit: 'cm', format: x => fmt.sig(x, 4) }));
-    wb.tiles.appendChild(U.tile({ id: 'machines-tile-uni-sad', label: 'Unity source to axis', value: uni.sad, unit: 'cm', format: x => fmt.sig(x, 4), sub: 'beam model SSD ' + fmt.sig(BL.beams.get('uni7fff').ssd0, 4) + ' cm' }));
-    wb.panels.appendChild(U.panel('Selected part', [info, legend()], { id: 'machines-part-panel', span: 'all' }));
+    const wb = ST.wb, U = ui();
+    if (full) dock([U.group('Machines', [h('p', { class: 'ui-hint', text: 'This view sets the Halcyon ring gantry and the Unity MR-linac beside a C-arm machine (TrueBeam).' }), labelsToggle()])]);
+    drawings(['halcyon', 'unity', 'truebeam'], { id: 'halcyon', key: 'bend' });
+    const hal = BL.machines.get('halcyon'), uni = BL.machines.get('unity'), rec = 'source in the table below';
+    wb.strip.set([U.tile({ id: 'machines-tile-hal-rate', label: 'Halcyon dose rate', value: hal.doseRates['6 MV FFF'].max, unit: 'MU/min', sub: '6 MV FFF, at 100 cm SSD' }),
+      U.tile({ id: 'machines-tile-uni-rate', label: 'Unity dose rate', value: uni.doseRates['7 MV FFF'].max, unit: 'MU/min', sub: '7 MV FFF; pulses at ' + uni.doseRates['7 MV FFF'].pulseRepetitionHz + ' Hz' }),
+      U.tile({ id: 'machines-tile-hal-sad', label: 'Halcyon source to axis', value: hal.sad, unit: 'cm', format: x => fmt.sig(x, 4), sub: rec }),
+      U.tile({ id: 'machines-tile-uni-sad', label: 'Unity source to axis', value: uni.sad, unit: 'cm', format: x => fmt.sig(x, 4), sub: 'beam model SSD ' + fmt.sig(BL.beams.get('uni7fff').ssd0, 4) + ' cm' })], { lead: 0 });
     const tb = BL.machines.get('truebeam');
     const R = (item, fn) => [item, fn(hal), fn(uni), fn(tb)];
     const rows = [
@@ -668,15 +847,15 @@
       R('Flattening filter or FFF', m => cellFor(m, PF.ff, PGAP.ff)), R('Source to axis distance', sadCell), R('Dose rate', rateCell), R('Imaging', IMG),
       R('Monitor chamber', m => cellFor(m, PF.monitor, PGAP.monitor)), ['Couch', NOTFOUND('Not found in the sources read.'), cellFor(uni, /^Couch/, null), NOTFOUND('Not found in the sources read.')],
       ['Pulse rate', NOTFOUND('Not found in the sources read.'), cellFor(uni, /^Pulse rate/, null), NOTFOUND('Not found in the sources read.')] ];
-    wb.panels.appendChild(U.panel('What changes from a C-arm', U.table({ id: 'machines-ring-table', columns: [{ key: 'i', label: 'Item' }, { key: 'h', label: 'Halcyon (ring gantry)', wide: true }, { key: 'u', label: 'Unity (MR-linac)', wide: true }, { key: 't', label: 'TrueBeam (C-arm), for reference', wide: true }], rows: rows }), { id: 'machines-ring-facts', span: 'all' }));
+    pan(U.panel('What changes from a C-arm', U.table({ id: 'machines-ring-table', caption: 'What changes from a C-arm', stack: true, long: false, columns: [{ key: 'i', label: 'Item', rowHeader: true }, { key: 'h', label: 'Halcyon (ring gantry)', wide: true }, { key: 'u', label: 'Unity (MR-linac)', wide: true }, { key: 't', label: 'TrueBeam (C-arm), for reference', wide: true }], rows: rows }), { id: 'machines-ring-facts', span: 'all' }));
     // what the 1.5 T field does to the beam: the published values and the model, from BL.beams
     const b = BL.beams.get('uni7fff'), chk = (b.check || []).filter(r => /shift|penumbra widths|TPR10,5/.test(r.what));
     const trows = chk.map(r => ({ what: r.what, cond: r.conditions, pub: r.published, model: r.model(b), unit: r.unit, src: h('span', null, cites(r.cite)) }));
-    wb.panels.appendChild(U.panel('The 1.5 T field and the Unity beam: published values and the model', U.table({ id: 'machines-unity-table', columns: [{ key: 'what', label: 'Quantity' }, { key: 'cond', label: 'Conditions' }, { key: 'pub', label: 'Published', num: true, format: x => fmt.sig(x, 3) }, { key: 'model', label: 'Model', num: true, format: x => fmt.sig(x, 3) }, { key: 'unit', label: 'Unit' }, { key: 'src', label: 'Source' }], rows: trows }),
+    pan(U.panel('The 1.5 T field and the Unity beam: published values and the model', U.table({ id: 'machines-unity-table', caption: 'The 1.5 T field and the Unity beam: published values and the model', columns: [{ key: 'what', label: 'Quantity', rowHeader: true }, { key: 'cond', label: 'Conditions' }, { key: 'pub', label: 'Published', num: true, format: x => fmt.sig(x, 3) }, { key: 'model', label: 'Model', num: true, format: x => fmt.sig(x, 3) }, { key: 'unit', label: 'Unit' }, { key: 'src', label: 'Source' }], rows: trows }),
       { id: 'machines-unity-checks', span: 'all', help: 'The beam model is matched to these published numbers; the table shows both so that you can see how far the model is from each. The sideways shift of the profile in the magnetic field is a published effect of the field on the secondary electrons.' }));
     const g = geo(b);
-    wb.panels.appendChild(U.panel('Geometry of the Unity beam model', h('p', { id: 'machines-unity-geo', text: 'The model beam works at a source-to-surface distance of ' + fmt.sig(g.ssd, 4) + ' cm with the isocentre ' + fmt.sig(g.sad, 4) + ' cm from the source. A 10 × 10 cm field at the isocentre is therefore ' + fmt.fix(10 * g.k, 2) + ' × ' + fmt.fix(10 * g.k, 2) + ' cm on the surface, a scale of ' + fmt.fix(g.k, 3) + '. The surface distance is the one of the matched depth-dose row (Woodings 2021); the distances come from the model record.' }), { id: 'machines-unity-geo-panel' }));
-    wb.panels.appendChild(U.panel('Go further', [h('div', { class: 'row', style: 'flex-wrap:wrap;gap:8px' }, h('a', { class: 'btn small', href: '#mrl', id: 'machines-link-mrl', text: 'MR-linac lab' }), h('a', { class: 'btn small', href: '#beams-uni7fff', id: 'machines-link-uni', text: 'Beam models: Unity 7 MV FFF' }), h('a', { class: 'btn small', href: '#beams-hal6fff', text: 'Beam models: Halcyon 6 MV FFF' }), h('a', { class: 'btn small', href: '#mlc', text: 'MLC and IMRT lab' })),
+    pan(U.panel('Geometry of the Unity beam model', h('p', { id: 'machines-unity-geo', text: 'The model beam works at a source-to-surface distance of ' + fmt.sig(g.ssd, 4) + ' cm with the isocentre ' + fmt.sig(g.sad, 4) + ' cm from the source. A 10 × 10 cm field at the isocentre is therefore ' + fmt.fix(10 * g.k, 2) + ' × ' + fmt.fix(10 * g.k, 2) + ' cm on the surface, a scale of ' + fmt.fix(g.k, 3) + '. The surface distance is the one of the matched depth-dose row (Woodings 2021); the distances come from the model record.' }), { id: 'machines-unity-geo-panel' }));
+    pan(U.panel('Go further', [h('div', { class: 'mach-links' }, h('a', { class: 'btn small', href: '#mrl', id: 'machines-link-mrl', text: 'MR-linac lab' }), h('a', { class: 'btn small', href: '#beams-uni7fff', id: 'machines-link-uni', text: 'Beam models: Unity 7 MV FFF' }), h('a', { class: 'btn small', href: '#beams-hal6fff', text: 'Beam models: Halcyon 6 MV FFF' }), h('a', { class: 'btn small', href: '#mlc', text: 'MLC and IMRT lab' })),
       h('p', { class: 'small dim', text: 'Where a cell says “not found” the sources read did not give the fact; it is shown that way rather than guessed.' })], { id: 'machines-ring-links', span: 'all' }));
   }
 
@@ -808,7 +987,8 @@
     if (!RV) return;
     if (RV.v) RV.v.destroy(); if (RV.st2) RV.st2.destroy();
     clearTimeout(RV.mt); clearTimeout(RV.ct);
-    RV = null;
+    const on = !!RV.play; RV = null;
+    if (on && ST) ST.wb.busy(false, { done: false });
   }
   function viewRoom(full) {
     const s = ST.s, R = s.room, wb = ST.wb, U = ui();
@@ -831,39 +1011,46 @@
       C.fld = U.toggle({ id: 'machines-room-field', label: 'Light field', value: R.field, onChange: v => set('field', v) });
       C.bev = U.toggle({ id: 'machines-room-bev', label: 'Beam’s-eye view', value: R.bev, onChange: v => set('bev', v) });
       C.lab = U.toggle({ id: 'machines-room-labels', label: 'Labels', value: R.labels, onChange: v => set('labels', v) });
-      { const gg = U.group('Gantry and arc', [C.g, h('div', { class: 'mach-two' }, C.a0, C.a1), C.dir, C.speed]); gg.setAttribute('data-fold-open', ''); ST.railBody.appendChild(gg); }       // the first thing a person turns stays open beside the view switch
-      ST.railBody.appendChild(U.group('Collimator and field', [C.c, C.shape, C.fx, C.fy, C.margin]));
-      ST.railBody.appendChild(U.group('Couch', [C.t, U.button({ id: 'machines-room-home', label: 'Gantry, collimator and couch to 0°', size: 'small', kind: 'quiet', icon: 'reset', onClick: () => { roomSet({ g: 0, c: 0, t: 0 }, true); } })]));
-      ST.railBody.appendChild(U.group('Show', [C.las, C.fld, C.bev, C.lab]));
+      dock([U.group('Gantry and arc', [C.g, h('div', { class: 'mach-two' }, C.a0, C.a1), C.dir, C.speed]), U.group('Collimator and field', [C.c, C.shape, C.fx, C.fy, C.margin]),
+        U.group('Couch', [C.t, U.button({ id: 'machines-room-home', label: 'Gantry, collimator and couch to 0°', size: 'small', kind: 'quiet', icon: 'reset', onClick: () => { roomSet({ g: 0, c: 0, t: 0 }, true); } })]), U.group('Show', [C.las, C.fld, C.bev, C.lab])]);
     }
-    // toolbar: play the arc, its state, then the view tools
-    RV.playBtn = U.button({ id: 'machines-room-play', label: 'Play arc', icon: 'play', kind: 'primary', onClick: () => (RV.play ? arcStop('Stopped') : arcPlay()) });
-    RV.lamp = h('span', { class: 'lamp', id: 'machines-room-lamp' }, h('i'), RV.status = h('span', { id: 'machines-room-status', text: 'Beam off' }));
-    wb.toolbar.appendChild(RV.playBtn); wb.toolbar.appendChild(h('span', { class: 'wb-status' }, RV.lamp)); wb.toolbar.appendChild(h('span', { class: 'sep' }));
-    const holder = h('div', { class: 'mach-room', id: 'machines-room' });
+    // toolbar: play the arc, the beam's-eye inset, then the view tools. The arc is a run (it ends, and its end is the result): the frame's
+    // lamp and run line show it going, and the status line says what it met.
+    RV.playBtn = U.button({ id: 'machines-room-play', label: 'Play arc', icon: 'play', kind: 'primary', onClick: () => { if (!RV.play) return arcPlay(); arcStop('stopped'); U.announce(RV.status.textContent); } });      // the frame says how a run ended; that the trainee stopped it is said here
+    RV.status = h('span', { id: 'machines-room-status', text: 'Beam off' }); wb.status(RV.status);
+    wb.own(RV.playBtn);
+    const holder = h('div', { class: 'mach-room', id: 'machines-room-view' });
     wb.stage.appendChild(holder);
-    const v = BL.gl && BL.gl.view(holder, { id: 'machines-3d', aspect: 0.62, minH: 300, maxH: 640, radius: 430, dprMax: 2,
+    const v = BL.gl && BL.gl.view(holder, { id: 'machines-3d', aspect: 0.62, minH: 300, maxH: 760, fill: true, radius: 430, dprMax: 2,
       camera: { target: [0, -4, -62], dist: 660, yaw: 38, pitch: 15, fov: 36, minDist: 40, maxDist: 1500, minPitch: -12, maxPitch: 89 },
       shadows: { center: [0, -55, -40], radius: 340, dir: [0.18, 1, 0.32] }, fog: [520, 1500, 0.5], label: 'Treatment room in 3D' });
-    if (v) { RV.v = v; roomScene(v); roomAccess(v); for (const b of v.tools('machines-3d', 'treatment-room.png')) wb.toolbar.appendChild(b); }
-    else {
+    if (v) {
+      RV.v = v; roomScene(v); roomAccess(v);
+      RV.insetBtn = wb.own(U.button({ id: 'machines-room-inset', label: 'Inset', kind: 'quiet', size: 'small', title: 'Show or hide the beam’s-eye view in the corner', pressed: R.bev, onClick: () => roomSet({ bev: !ST.s.room.bev }) }));
+      // the zoom buttons stand last: where the row is narrow the frame moves the last plain buttons into More first, so View and Save stay
+      const tb = v.tools('machines-3d', 'treatment-room.png'), zoom = b => /-zoom-(in|out)$/.test(b.id);
+      for (const b of tb.filter(q => !zoom(q)).concat(tb.filter(zoom))) wb.own(b);
+      const vb = tb.find(b => /-views$/.test(b.id)); if (vb) vb.insertBefore(U.icon('eye', { size: 16 }), vb.firstChild);       // a narrow row hides the words of its tools: View keeps a picture, as Save does
+      if (v.objectsEl) pan(h('div', { class: 'screen mach-objs' }, v.objectsEl));       // the list of parts stands with the analysis, so the picture has the whole stage
+    } else {
       if (BL.gl) holder.appendChild(BL.gl.note('This browser does not offer WebGL 2, so the room is drawn in 2D: seen from the foot of the couch and from above.', { id: 'machines-room-note' }));
-      const cv = h('canvas', { id: 'machines-room-2d', role: 'img', 'aria-label': 'The room in 2D: gantry, couch and beam seen from the foot of the couch and from above' });
+      const cv = h('canvas', { id: 'machines-room-2d' });
       holder.appendChild(cv);
-      RV.st2 = U.stage(cv, { world: { x0: 0, x1: 100, y0: 0, y1: 50 }, aspect: 0.5, minH: 240, maxH: 480, zoom: false, pad: 0, draw: room2d });
+      RV.st2 = U.stage(cv, { world: { x0: 0, x1: 100, y0: 0, y1: 50 }, aspect: 0.5, minH: 240, maxH: 480, zoom: false, pad: 0, draw: room2d, label: 'The room in 2D: gantry, couch and beam seen from the foot of the couch and from above', describe: () => (RV && ST ? roomSentence() : '') });
     }
-    holder.appendChild(h('div', { class: 'wb-stage-foot', id: 'machines-room-foot' }, h('span', { text: 'Generic linac, schematic: not any manufacturer’s machine. Sizes are typical, in centimetres.' })));
+    wb.hint(h('span', { id: 'machines-room-foot', text: 'Generic linac, schematic: not any manufacturer’s machine. Sizes are typical, in centimetres.' }));
+    ST.offs.push(U.onMotion(() => { if (RV && RV.play && !RV.play.force && U.motionPaused()) RV.play.step(1e9); }));      // motion paused: the arc goes to its end at once
     // tiles
     const T = RV.tiles;
-    T.g = U.tile({ id: 'machines-room-tile-g', label: 'Gantry', unit: '°', format: x => fmt.fix(x, 0) });
+    T.g = U.tile({ id: 'machines-room-tile-g', label: 'Gantry', unit: '°', format: x => fmt.fix(x, 0), help: 'The angle of IEC 61217: at 0° the beam comes from above.' });
     T.c = U.tile({ id: 'machines-room-tile-c', label: 'Collimator', unit: '°', format: x => fmt.fix(x, 0) });
-    T.t = U.tile({ id: 'machines-room-tile-t', label: 'Couch (IEC)', unit: '°', format: x => fmt.fix(x, 0) });
+    T.t = U.tile({ id: 'machines-room-tile-t', label: 'Couch (IEC)', unit: '°', format: x => fmt.fix(x, 0), help: 'The angle of IEC 61217. Left and right are as seen facing the gantry.' });
     T.cl = U.tile({ id: 'machines-room-tile-clear', label: 'Gap between gantry and couch', unit: 'cm', help: 'The smallest gap between the treatment head (or the collimator or arm) and the couch top, column, base or phantom, from boxes drawn round each part. A real check uses the machine’s own models and a dry run.' });
-    for (const k of Object.keys(T)) wb.tiles.appendChild(T[k]);
+    wb.strip.set([T.cl, T.g, T.c, T.t], { lead: 0 });
     // panels
     RV.arcOut = h('div', { id: 'machines-room-arc' });
-    wb.panels.appendChild(U.panel('Collision check for the arc', [RV.arcOut, h('p', { class: 'small dim', text: 'The arc is checked every half degree before it plays; while it plays the gap is measured at every frame. The parts are boxes drawn round the head, the collimator, the gantry arm, the couch top, the column, the base and the phantom, so the gap shown errs on the safe side by up to a few centimetres at the corners.' })], { id: 'machines-room-arc-panel' }));
-    wb.panels.appendChild(U.panel('Reading the room', [h('ul', { class: 'mach-room-list' },
+    pan(U.panel('Collision check for the arc', [RV.arcOut, h('p', { class: 'small dim', text: 'The arc is checked every half degree before it plays; while it plays the gap is measured at every frame. The parts are boxes drawn round the head, the collimator, the gantry arm, the couch top, the column, the base and the phantom, so the gap shown errs on the safe side by up to a few centimetres at the corners.' })], { id: 'machines-room-arc-panel' }));
+    pan(U.panel('Reading the room', [h('ul', { class: 'mach-room-list' },
       h('li', null, h('b', { text: 'Gantry: ' }), 'turns the head round the patient on an axis through the isocentre. 0° is a beam from above; 90° comes in from the right as you face the gantry from the foot of the couch.'),
       h('li', null, h('b', { text: 'Collimator: ' }), 'turns the jaws and leaves about the beam axis, so a field can be lined up with an elongated target.'),
       h('li', null, h('b', { text: 'Couch: ' }), 'turns about a vertical axis through the isocentre. A turned couch with an arc gives a non-coplanar beam, which spreads the entrance dose but brings the head close to the couch.'),
@@ -909,8 +1096,11 @@
     L('phantom', 'Phantom', [-PHA, 6, 22], 'couch', { align: 'right', dx: -6, priority: 3 });
     L('iso', 'Isocentre', [0, 0, 0], 'room', { align: 'left', dx: 12, dy: 18, class: 'lamp', priority: 6 });
     L('target', 'Target', [-TGT[0], 1, 0], 'couch', { align: 'right', dx: -12, dy: 4, priority: 5 });
-    L('left', 'Patient’s left', [PHA + 1, 2, 18], 'couch', { align: 'left', dx: 6, class: 'dim', priority: 2 });
-    L('head', 'Head end', [0, PHB + 1, -PHL / 2], 'couch', { class: 'dim', priority: 1 });
+    // these two tell the trainee which way the patient lies (a mission rests on them), so they go before the names of the machine's
+    // parts; on a very small stage the head end's stands to the left, clear of the inset
+    const tiny = () => v.w > 0 && v.w < 300;
+    L('left', 'Patient’s left', [PHA + 1, -2, 26], 'couch', { align: 'left', dx: 6, get dy() { return tiny() ? 44 : 34; }, class: 'dim', priority: 5.8 });
+    L('head', 'Head end', [0, PHB + 1, -PHL / 2], 'couch', { get align() { return tiny() ? 'right' : 'left'; }, get dx() { return tiny() ? -6 : 6; }, get dy() { return tiny() ? -10 : 6; }, class: 'dim', priority: 5.7 });
     L('lasers', 'Lasers', [-439, 6, 28], 'room', { class: 'dim', priority: 1 });
     L('warn', 'Collision', [0, 0, 0], 'room', { class: 'warn', priority: 10, always: true }); Lb.warn.show(false);
     // the inset: looking from the source along the beam (the field turns with the collimator; the patient does not)
@@ -975,7 +1165,7 @@
     v.presets(['front', 'side', 'top', { id: 'bev', label: 'Beam’s-eye', sub: 'From the source, along the beam', title: 'Look along the beam from the source, for the gantry and couch angles now (the collimator’s turn shows in the inset)',
       enter: () => { bevOut = false; RV.bevOn = true; beamGlow(); for (const k of parts.head) N[k].show(false); }, leave: () => { RV.bevOn = false; beamGlow(); bevOut = true; casing(); },
       camera: () => { const Rm = R(), Bm = beamM(Rm.g, Rm.c), a = BL.gl.viewAngles(m.dir(Bm, [0, 0, 1])); return { target: m.apply(Bm, [0, 0, RM.sad - 70]), dist: 70, yaw: a.yaw, pitch: a.pitch }; } }]);
-    v.clipSource({ seconds: 40, fps: 30, file: 'treatment-room-arc', title: 'Record the arc as a video and save it', start: () => { if (RV.play) arcStop('Stopped'); arcPlay(true); }, isDone: () => !RV || !RV.play, stop: () => { if (RV && RV.play) arcStop('Stopped'); } });
+    v.clipSource({ seconds: 40, fps: 30, file: 'treatment-room-arc', title: 'Record the arc as a video and save it', start: () => { arcStop('stopped'); arcPlay(true); }, isDone: () => !RV || !RV.play, stop: () => arcStop('stopped') });
     v.enableObjects({ units: 'cm', axes: 'Positions are in centimetres from the isocentre: x to the right and y up as seen from the foot of the couch, z towards the foot of the couch.' });
   }
   // the beam's glow: brighter while the beam is on (the arc running), faint while the camera looks down it from the source
@@ -1009,15 +1199,15 @@
   // everything that follows a change: state, scene, check, tiles, missions
   function roomSet(patch, save2, first) {
     if (!RV) return;
-    const s = ST.s, R = s.room;
+    const R = ST.s.room;
     Object.assign(R, patch || {});
     R.g = norm360(R.g); R.c = norm360(R.c);
-    if (patch && Object.keys(patch).some(k => k !== 'labels' && k !== 'lasers' && k !== 'field' && k !== 'bev')) s.roomPreset = '';
     if (save2 !== false) save();
-    if (patch && RV.ctl) { for (const k of ['g', 'c', 't']) if (k in patch && RV.ctl[k] && RV.ctl[k].value !== R[k]) RV.ctl[k].value = R[k]; }
+    if (patch && RV.ctl) { for (const k of ['g', 'c', 't', 'bev']) if (k in patch && RV.ctl[k] && RV.ctl[k].value !== R[k]) RV.ctl[k].value = R[k]; }
     const ap = RV.ap = roomAperture(R), apKey = JSON.stringify([R.shape, R.fx, R.fy, R.margin, R.shape === 'target' ? [R.g, R.c, R.t] : 0]);
     if (RV.ctl) { RV.ctl.fx.setDisabled(R.shape === 'target'); RV.ctl.fy.setDisabled(R.shape === 'target'); RV.ctl.margin.hidden = R.shape !== 'target'; }
     const hit = collide(R.g, R.t, 0), gap = hit ? 0 : clearance(R.g, R.t);
+    if (RV.insetBtn) RV.insetBtn.setPressed(R.bev);
     RV.hit = hit;
     if (RV.v) {
       const v = RV.v, m = BL.gl.m4, GM = gantryM(R.g), CM = couchM(R.t), CO = m.mul(GM, m.RY(R.c * D2R)), Bm = beamM(R.g, R.c), N = RV.nodes;
@@ -1038,51 +1228,69 @@
       for (const k of Object.keys(Lb)) { const l = Lb[k]; if (k === 'warn') continue; const F = frameM(l.frame); l.move(F ? m.apply(F, l.anchor) : l.anchor); l.show(R.labels); }
       Lb.warn.move(hit ? hit.at : [0, 0, 0]); Lb.warn.set(hit ? 'Collision: ' + hit.what : 'Collision'); Lb.warn.show(!!hit);
       Lb.target.show(R.labels); Lb.left.show(R.labels);
-      v.setLabel('Treatment room in 3D: gantry ' + fmt.fix(R.g, 0) + '°, collimator ' + fmt.fix(R.c, 0) + '°, couch ' + fmt.fix(norm360(R.t), 0) + '°, field ' + fmt.fix(ap.jaws[1] - ap.jaws[0], 1) + ' by ' + fmt.fix(ap.jaws[3] - ap.jaws[2], 1) + ' cm' + (hit ? '. The ' + hit.what + ' collide.' : '.'));
+      v.setLabel('Treatment room in 3D: ' + roomSentence());
       if (first) v.setHome({});
       v.updateObjects();
     } else if (RV.st2) RV.st2.redraw();
     // tiles and the state line
     const T = RV.tiles;
-    T.g.update({ value: R.g }); T.c.update({ value: R.c }); T.t.update({ value: norm360(R.t), sub: R.t ? (R.t > 0 ? 'foot of the couch swung ' + fmt.fix(R.t, 0) + '° to the right' : 'foot of the couch swung ' + fmt.fix(-R.t, 0) + '° to the left') + ' (facing the gantry)' : 'along the gantry axis' });
+    T.g.update({ value: R.g, sub: '0° is a beam from above' }); T.c.update({ value: R.c, sub: 'field ' + fmt.fix(ap.jaws[1] - ap.jaws[0], 1) + ' × ' + fmt.fix(ap.jaws[3] - ap.jaws[2], 1) + ' cm' }); T.t.update({ value: norm360(R.t), sub: R.t ? (R.t > 0 ? 'foot swung ' + fmt.fix(R.t, 0) + '° to the right' : 'foot swung ' + fmt.fix(-R.t, 0) + '° to the left') : 'along the gantry axis' });
     T.cl.update(hit ? { value: 0, state: 'bad', stateLabel: 'Collision', sub: hit.what } : { value: isFinite(gap) ? fmt.fix(gap, 1) : '> 60', state: gap >= 10 ? 'good' : 'warn', stateLabel: gap >= 10 ? 'Clear' : 'Close', sub: gap < 10 ? 'less than 10 cm: check with care' : 'from the boxes round each part' });
-    if (!RV.play) setStatus(hit ? 'Collision: ' + hit.what : 'Beam off', !!hit, false);
+    if (!RV.play) setStatus(hit ? 'Collision: ' + hit.what : 'Beam off', hit ? ['Collision', 'bad'] : null);
     // the arc ahead: checked when its settings or the couch change (after a pause while a slider moves)
     clearTimeout(RV.ct); RV.ct = setTimeout(roomArcInfo, first ? 0 : 160);
     clearTimeout(RV.mt); RV.mt = setTimeout(() => roomMissions('set'), 450);
   }
-  function setStatus(t, bad, on) { if (!RV) return; RV.status.textContent = t; RV.lamp.classList.toggle('on', !!on); RV.lamp.classList.toggle('mach-bad', !!bad); }
+  // the room as one sentence: the name of the picture and its state
+  function roomSentence() { const R = ST.s.room, j = RV.ap.jaws; return 'gantry ' + fmt.fix(R.g, 0) + '°, collimator ' + fmt.fix(R.c, 0) + '°, couch ' + fmt.fix(norm360(R.t), 0) + '°, field ' + fmt.fix(j[1] - j[0], 1) + ' by ' + fmt.fix(j[3] - j[2], 1) + ' cm' + (RV.hit ? '. The ' + RV.hit.what + ' collide.' : '.'); }
+  // the words of the status line; chip: [text, kind] or none
+  function setStatus(t, chip) {
+    if (!RV) return; const key = chip ? chip.join('|') : '';
+    RV.status.textContent = t;
+    if (key !== RV.chip) { RV.chip = key; ST.wb.status(RV.status, chip ? { chip: { text: chip[0], kind: chip[1] } } : {}); }
+  }
   function roomArcInfo() {
     if (!RV || !RV.arcOut) return;
     const R = ST.s.room, hit = arcHit(R.a0, R.a1, R.dir, R.t), cl = arcClear(R.a0, R.a1, R.dir, R.t), sp = arcSpan(R.a0, R.a1, R.dir);
     BL.clear(RV.arcOut);
+    if (!sp) { RV.arcOut.appendChild(h('p', { id: 'machines-room-arc-verdict', text: NOARC })); return; }
     RV.arcOut.appendChild(h('p', null, h('b', { text: 'Arc ' + fmt.fix(R.a0, 0) + '° to ' + fmt.fix(R.a1, 0) + '°, ' + (R.dir > 0 ? 'clockwise' : 'anticlockwise') + ' (' + fmt.fix(sp, 0) + '°), couch at ' + fmt.fix(norm360(R.t), 0) + '°: ' }),
       hit ? h('span', { class: 'mach-bad-t', id: 'machines-room-arc-verdict', text: 'the ' + hit.what + ' would collide at gantry ' + fmt.fix(hit.at, 1) + '°.' }) : h('span', { id: 'machines-room-arc-verdict', text: 'clear all the way; the smallest gap is ' + (isFinite(cl.min) ? fmt.fix(cl.min, 1) + ' cm at gantry ' + fmt.fix(cl.at, 0) + '°' : 'over 60 cm') + '.' })));
   }
-  // ---- the arc
+  // ---- the arc: one run. It starts with the frame's run state and ends with it, and the frame says the end once.
+  const NOARC = 'Start and stop are the same angle, so there is no arc to play.';
+  const playFace = on => RV.playBtn.setLabel(on ? 'Stop' : 'Play arc', on ? 'stop' : 'play');
   function arcPlay(force) {
-    if (!RV) return;
-    const R = ST.s.room, sp = arcSpan(R.a0, R.a1, R.dir), pre = arcHit(R.a0, R.a1, R.dir, R.t);
-    RV.play = { s: 0, span: sp, hit: pre };
-    RV.playBtn.setLabel('Stop'); setStatus('Arc running: gantry ' + fmt.fix(R.a0, 0) + '°', false, true); beamGlow();
-    roomSet({ g: R.a0 }, true);
-    const end = (msg, bad) => arcStop(msg, bad);
-    const step = ds => {
+    if (!RV || RV.play) return;
+    const R = ST.s.room, wb = ST.wb, sp = arcSpan(R.a0, R.a1, R.dir), pre = arcHit(R.a0, R.a1, R.dir, R.t);
+    if (!sp) { roomSet({ g: R.a0 }, true); setStatus(NOARC, RV.hit ? ['Collision', 'bad'] : null); ui().announce(NOARC); return; }
+    const running = () => { setStatus('Arc running: gantry ' + fmt.fix(ST.s.room.g, 0) + '°'); wb.busy(true, { value: RV.play.s, max: sp || 1 }); };
+    RV.play = { s: 0, span: sp, hit: pre, force: !!force };
+    wb.busy(true, { label: 'Arc', stop: true, lamp: 'Beam on', value: 0, max: sp || 1 });
+    playFace(true); beamGlow();
+    roomSet({ g: R.a0 }, true); running();
+    const step = RV.play.step = ds => {
       const P = RV && RV.play; if (!P) return false;
       const R2 = ST.s.room, next = Math.min(P.span, P.s + ds);
-      if (P.hit && next >= P.hit.done) { roomSet({ g: norm360(R2.a0 + R2.dir * Math.max(0, P.hit.done - 0.5)) }, true); end('Stopped before a collision: ' + P.hit.what + ' at ' + fmt.fix(P.hit.at, 1) + '°', true); return false; }
+      if (P.hit && next >= P.hit.done) { roomSet({ g: norm360(R2.a0 + R2.dir * Math.max(0, P.hit.done - 0.5)) }, true); arcStop('hit', 'Stopped before a collision: ' + P.hit.what + ' at ' + fmt.fix(P.hit.at, 1) + '°'); return false; }
       P.s = next; roomSet({ g: norm360(R2.a0 + R2.dir * next) }, false);
-      setStatus('Arc running: gantry ' + fmt.fix(ST.s.room.g, 0) + '°', false, true);
-      if (next >= P.span - 1e-9) { save(); end('Arc complete: ' + fmt.fix(P.span, 0) + '° without a collision', false); roomMissions('arc'); return false; }
-      return true;
+      if (next >= P.span - 1e-9) { save(); arcStop('clear', 'Arc complete: ' + fmt.fix(P.span, 0) + '° without a collision'); roomMissions('arc'); return false; }
+      running(); return true;
     };
-    if (((BL.ui.reduced && BL.ui.reduced()) && !force) || !RV.v) { step(1e9); return; }
-    RV.v.animate(dt => step(6 * R.speed * dt));
+    if ((ui().motionPaused() && !force) || !RV.v) { step(1e9); return; }
+    RV.stopLoop = RV.v.animate(dt => step(6 * R.speed * dt));
   }
-  function arcStop(msg, bad) { if (!RV) return; RV.play = null; beamGlow(); RV.playBtn.setLabel('Play arc'); setStatus(msg || 'Beam off', !!bad, false); if (bad && BL.toast) BL.toast(msg); }
+  // how: 'clear', 'hit' (stopped before a collision) or 'stopped' (by the trainee, or by the end of a clip)
+  function arcStop(how, msg) {
+    if (!RV || !RV.play) return;
+    RV.play = null; if (RV.stopLoop) { RV.stopLoop(); RV.stopLoop = null; }       // a run started in the same frame must not find this one's loop
+    beamGlow(); playFace(false); save();
+    setStatus(msg || 'Arc stopped at gantry ' + fmt.fix(ST.s.room.g, 0) + '°', how === 'hit' ? ['Not clear', 'bad'] : how === 'clear' ? ['Arc clear', 'good'] : null);
+    ST.wb.busy(false, how === 'stopped' ? { done: false } : { say: msg + '.' });
+  }
   // ---- missions of the room
   // the starting set-ups of the two missions below, read from their presets (PRESETS 'bev' and 'arc')
-  const BEV_START_AREA = 14 * 14, ARC_START_COUCH = 90;
+  const BEV_START_AREA = 14 * 14, ARC_START_COUCH = 90, MISSION_START = { 'machines-lateral': 'room', 'machines-field': 'bev', 'machines-arc': 'arc' };
   function roomMissions(why) {
     if (!RV || !BL.missions) return;
     const M = BL.missions, act = M.active(), R = ST.s.room;
@@ -1119,11 +1327,11 @@
       const boxPoly = (M, b) => { const pts = []; for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) pts.push(P([b[0][0] + sx * b[1][0], b[0][1] + sy * b[1][1], b[0][2] + sz * b[1][2]], M)); return hull2(pts); };
       const fill = (pts, col, st) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = st; c.lineWidth = 1.2; c.stroke(); };
       const GM = gantryM(R.g), CM = couchM(R.t), Bm = beamM(R.g, R.c), src = P([0, 0, RM.sad], Bm), j = RV.ap ? RV.ap.jaws : [-5, 5, -5, 5];
-      CBOX.forEach((b, i) => fill(boxPoly(CM, b), i >= 3 ? 'rgba(47,120,196,0.45)' : '#2b3442', hit && hit.ci === i ? bad : dim));
+      CBOX.forEach((b, i) => fill(boxPoly(CM, b), i >= 3 ? BL.css('--water') : BL.css('--screen-3'), hit && hit.ci === i ? bad : dim));
       c.strokeStyle = lamp; c.globalAlpha = 0.8; c.lineWidth = 1.2;
       for (const x of [j[0], j[1]]) { const a = P([x * 1.75, 0, -75], Bm); c.beginPath(); c.moveTo(src[0], src[1]); c.lineTo(a[0], a[1]); c.stroke(); }
       c.globalAlpha = 1;
-      GBOX.forEach((b, i) => fill(boxPoly(GM, b), '#4a5568', hit && hit.gi === i ? bad : ink));
+      GBOX.forEach((b, i) => fill(boxPoly(GM, b), BL.css('--lamp-off'), hit && hit.gi === i ? bad : ink));
       const o = P([0, 0, 0]); c.strokeStyle = bad; c.lineWidth = 1; c.beginPath(); c.moveTo(o[0] - 7, o[1]); c.lineTo(o[0] + 7, o[1]); c.moveTo(o[0], o[1] - 7); c.lineTo(o[0], o[1] + 7); c.stroke();
       S.text(title, ox, 18, { size: 12, align: 'center', color: dim });
     };
@@ -1151,73 +1359,85 @@
 
   // ---- styles --------------------------------------------------------------------------------------------------------------------------
   const CSS = `
-.mach-notice { margin: 0 0 var(--sp-4); }
-.mach-stage-one { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; }
-.mach-stage-row { display: flex; gap: 8px; width: 100%; align-items: flex-start; }
-.mach-stage-one .mach-svg { width: 100%; max-height: 640px; height: auto; }
-.mach-cap { color: var(--screen-ink); font-family: var(--font-d); font-size: var(--t-m); padding: 6px 8px 0; text-align: center; }
-.mach-svg { display: block; background: var(--screen); border-radius: var(--r-s); }
+/* the frame: three drawings stand in one row */
+#machines .wb-stage-body[data-layout="four"] { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+#machines .wb-stage-body[data-layout="four"] .wb-pane { border-top: 0; } #machines .wb-stage-body[data-layout="four"] .wb-pane:nth-child(n + 2) { border-left: 1px solid var(--screen-line); }
+#machines-pane-layout { display: none; }
+#machines-pane-switch { flex-wrap: nowrap; max-width: none; }
+@media (min-width: 1024px) { #machines:not(.lab-focused) .wb-stage-body.has-panes { height: calc(var(--stage-h) + var(--sp-2)); } }
+@media (max-width: 767px) { #machines .wb-stage-body.has-panes { min-height: calc(312px * var(--ts)); } }
+@media (max-width: 359px) { #machines .wb-stage-body.has-panes { min-height: calc(352px * var(--ts)); } }
+@media (min-width: 1024px) { #machines:not(.lab-focused) .mach-room { padding-block: var(--sp-1); } }
+.mach-fill { height: 100%; }
+/* the drawings */
 .mach-svg .mach-shape { fill: var(--screen-3); stroke: var(--screen-ink); stroke-width: 1.3; }
 .mach-svg .mach-shape.heavy { fill: var(--screen-line); }
 .mach-svg .mach-shape.tag { fill: var(--screen-2); }
-.mach-svg .mach-shape.ghost, .mach-svg .mach-key.ghost { fill: none; stroke-dasharray: 2 4; stroke: var(--screen-dim); }
+.mach-svg .mach-shape.ghost { fill: none; stroke-dasharray: 2 4; stroke: var(--screen-dim); }
 .mach-svg .mach-gen .mach-shape { stroke-dasharray: 5 3; stroke: var(--screen-dim); }
 .mach-svg .mach-detail { fill: none; stroke: var(--screen-dim); stroke-width: 1; }
 .mach-svg .mach-ebeam { fill: none; stroke: var(--ss1); stroke-width: 2.2; stroke-linejoin: round; }
 .mach-svg .mach-axis { stroke: var(--screen-dim); stroke-width: 1; stroke-dasharray: 3 4; }
 .mach-svg .mach-axis.solid { stroke-dasharray: none; stroke: var(--screen-ink); }
-.mach-svg .mach-beam { fill: var(--lamp); opacity: 0.13; stroke: none; }
+.mach-svg .mach-beam { fill: var(--lightfield); opacity: 0.13; stroke: none; }
 .mach-svg .mach-isoc { fill: none; stroke: var(--laser); stroke-width: 1.4; }
-.mach-svg .mach-lbl { fill: var(--screen-ink); font: 12px var(--font-b); }
-.mach-svg .mach-lbl.in { fill: var(--screen-ink); font-size: 12px; }
-.mach-svg .mach-lbl.tiny { font-size: 11px; fill: var(--screen-dim); }
-.mach-svg.nolabels .mach-labels, .mach-svg.small .mach-labels, .mach-svg.small .mach-lbl { display: none; }
+.mach-svg .mach-lead { stroke: var(--screen-ctl); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.mach-lbl { fill: var(--screen-ink); font-family: var(--font-b); pointer-events: none; }
+.mach-lbl.tiny { fill: var(--screen-dim); }
+.mach-svg.nolabels .mach-labels, .mach-svg.small .mach-lbl { display: none; }
 .mach-svg .mach-hit { fill: transparent; }
 .mach-svg .mach-part { cursor: pointer; outline: none; }
-.mach-svg .mach-part:hover .mach-shape, .mach-svg .mach-part:focus .mach-shape, .mach-svg .mach-part.is-sel .mach-shape { stroke: var(--lamp); stroke-width: 2.4; }
-.mach-svg .mach-part:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.mach-cite { display: inline-block; font-size: var(--t-xs); padding: 0 6px; margin: 0 2px; border: 1px solid var(--line-2); border-radius: var(--r-xs); background: var(--surface-2); color: var(--ink-2); white-space: nowrap; cursor: help; }
-.mach-cite:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.mach-fact { margin: 0 0 6px; } .mach-fact:last-child { margin-bottom: 0; }
+.mach-svg .mach-part:hover .mach-shape, .mach-svg .mach-part:focus .mach-shape, .mach-svg .mach-part.is-sel .mach-shape { stroke: var(--screen-accent); stroke-width: 2.4; }
+.mach-svg .mach-part.is-sel .mach-shape:not(.ghost) { fill: var(--screen-tint); }
+.mach-svg .mach-part:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-off); }
+/* facts and their sources */
+.mach-cite { display: inline-block; font-size: var(--t-xs); padding: 0 var(--sp-1); margin: 0 var(--sp-0); border: 1px solid var(--line-2); border-radius: var(--r-xs); background: var(--surface-2); color: var(--ink-2); white-space: nowrap; cursor: help; }
+.mach-fact { margin: 0 0 var(--sp-1); } .mach-fact:last-child { margin-bottom: 0; }
 .mach-fact-v { color: var(--ink); } .mach-fact-n { color: var(--ink-2); font-size: var(--t-s); }
 .mach-gapnote { color: var(--ink-3); font-size: var(--t-s); font-style: italic; }
-.mach-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; color: var(--ink-2); }
-.mach-key { display: inline-block; width: 22px; height: 12px; border: 1.5px solid var(--ink-2); border-radius: 2px; vertical-align: middle; }
-.mach-key.dash { border-style: dashed; border-color: var(--ink-3); } .mach-key.ghost { border-style: dotted; border-color: var(--ink-3); background: none; }
 .mach-info-t { margin: 0; font-family: var(--font-d); font-size: var(--t-l); }
-.mach-vendor h4 { margin: 0 0 8px; font-family: var(--font-d); font-size: var(--t-l); }
-.mach-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.mach-card { display: flex; flex-direction: column; gap: 4px; align-items: stretch; text-align: left; padding: 8px; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r); cursor: pointer; color: var(--ink); font: inherit; }
-.mach-card:hover { border-color: var(--accent); } .mach-card.is-on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--tint); }
-.mach-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.mach-card .mach-svg { width: 100%; height: 120px; }
-.mach-card-t { font-family: var(--font-d); font-size: var(--t-m); }
-.mach-bev-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; padding: 10px; }
-.mach-bev-one { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.mach-bev-one figcaption { color: var(--screen-ink); font-size: var(--t-s); text-align: center; }
-.mach-bev { width: 100%; max-width: 280px; height: auto; background: var(--screen); border: 1px solid var(--screen-line); }
-.mach-bev .mach-bev-open { fill: var(--lightfield); opacity: 0.55; }
-.mach-bev .mach-bev-leaf { fill: var(--screen-3); stroke: var(--screen-ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.mach-bev .mach-bev-target { fill: none; stroke: var(--lamp); stroke-width: 1.6; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }
-.mach-bev .mach-bev-scale { stroke: var(--screen-ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.mach-bev .mach-lbl { fill: var(--screen-ink); font-family: var(--font-b); }
-.mach-bev-help { color: var(--screen-dim); padding: 0 8px; }
-.mach-refs { margin: 0; padding-left: 20px; font-size: var(--t-s); color: var(--ink-2); } .mach-refs li { margin-bottom: 4px; }
+.mach-read { min-height: 24px; padding: 0 var(--sp-1); border: 0; background: none; color: var(--screen-accent); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.mach-read:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 0; border-radius: var(--r-xs); }
+.wb-stage .mach-info { box-sizing: border-box; height: 100%; overflow-y: auto; padding: var(--sp-1) var(--sp-3) var(--sp-3); color: var(--screen-ink); font-size: var(--t-m); }
+.wb-stage .mach-info:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: calc(-1 * var(--focus-w)); }
+.wb-stage .mach-info p { margin: 0; }
+.wb-stage .mach-fact-v { color: var(--screen-ink); } .wb-stage .mach-fact-n, .wb-stage .mach-gapnote { color: var(--screen-dim); }
+.wb-stage .mach-cite { background: var(--screen-2); border-color: var(--screen-line); color: var(--screen-ink); }
+.mach-legend { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); align-items: center; }
+.mach-key { display: inline-block; width: var(--sp-5); height: var(--sp-3); border: 1.5px solid var(--ink-2); border-radius: var(--sp-0); vertical-align: middle; }
+.mach-key.dash { border-style: dashed; border-color: var(--ink-3); } .mach-key.ghost { border-style: dotted; border-color: var(--ink-3); background: none; }
+.mach-refs { margin: 0; padding-left: var(--sp-5); font-size: var(--t-s); color: var(--ink-2); } .mach-refs li { margin-bottom: var(--sp-1); overflow-wrap: anywhere; }
 .mach-link { color: var(--accent); }
+.mach-links { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+/* the gallery's cards */
+.mach-vendor h4 { margin: 0 0 var(--sp-2); font-family: var(--font-d); font-size: var(--t-l); }
+.mach-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: var(--sp-2); }
+.mach-card { display: flex; flex-direction: column; gap: var(--sp-1); align-items: stretch; text-align: left; padding: var(--sp-2); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r); cursor: pointer; color: var(--ink); font: inherit; }
+.mach-card:hover { border-color: var(--accent); } .mach-card.is-on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--tint); }
+.mach-card:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-off); }
+.mach-card .mach-svg { display: block; width: 100%; height: 120px; background: var(--screen); border-radius: var(--r-s); }
+.mach-card-t { font-family: var(--font-d); font-size: var(--t-m); }
+/* the leaves */
+.mach-bev .mach-bev-open { fill: var(--lightfield); opacity: 0.55; }
+.mach-bev .mach-bev-leaf { fill: var(--screen-3); stroke: var(--screen-ctl); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.mach-bev .mach-bev-edge { fill: none; stroke: var(--screen); stroke-width: 4; vector-effect: non-scaling-stroke; }
+.mach-bev .mach-bev-target { fill: none; stroke: var(--screen-datum); stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.mach-bev .mach-bev-plate { fill: var(--screen); }
+.mach-svg .mach-bev-scale { stroke: var(--screen-ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
+/* the 3D room */
 .mach-room { position: relative; }
+.mach-objs { grid-column: 1 / -1; }
 .mach-inset .gl-inset-cap { z-index: 2; left: 6px; top: 6px; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: 0; padding: 2px 7px; border-radius: 4px; background: var(--screen-2); color: var(--screen-ink); font-size: calc(12px * var(--ts, 1)); }
 .mach-inset-out { position: absolute; z-index: 1; overflow: hidden; border-radius: 6px; pointer-events: none; }
 .mach-inset-out .mach-film { fill: var(--screen); fill-opacity: 0.55; }
 .mach-inset-out polygon { fill: none; stroke: var(--screen-accent); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .mach-inset-out polygon.dashed { stroke-dasharray: 5 3; }
 .mach-room canvas#machines-room-2d { display: block; width: 100%; }
-.mach-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.mach-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2) var(--sp-3); }
 .mach-two .ui-field { min-width: 0; }
-.mach-room-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--ink-2); }
+.mach-room-list { margin: 0; padding-left: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-1); color: var(--ink-2); }
 .mach-room-list b { color: var(--ink); font-weight: 600; }
-.lamp.mach-bad { color: var(--laser); } .lamp.mach-bad i { background: var(--laser); box-shadow: 0 0 10px var(--laser); }
 .mach-bad-t { color: var(--bad); font-weight: 600; }
-@media (max-width: 700px) { .mach-stage-row { flex-direction: column; } .mach-stage-one .mach-svg { max-height: 520px; } }
 `;
 
   // ---- the view ------------------------------------------------------------------------------------------------------------------------
@@ -1227,10 +1447,11 @@
       if (!BL.machines || !BL.beams) { root.appendChild(h('div', { class: 'wrap' }, h('div', { class: 'callout warn' }, h('p', { text: 'The machine data are not part of this build, so there is nothing to show here.' })))); return; }
       build(root, arg);
     },
-    leave() { if (!ST) return; destroyCharts(); roomDestroy(); ST = null; lab.state = null; },
+    leave() { if (!ST) return; clearTimeout(ST.revealT); dropView(); roomDestroy(); ST = null; lab.state = null; },
   };
   // open a view from a test or a script, without going through the address
-  lab.show = function (view, o) { if (!ST) return null; Object.assign(ST.s, o || {}, { view: view, pin: null }); const sg = BL.$('machines-view'); if (sg && sg.set) sg.set(view); render(true); return ST.s; };
+  lab.show = function (view, o) { if (!ST) return null; Object.assign(ST.s, o || {}, { view: view, pin: null }); const tb = BL.$('machines-view'); if (tb && tb.set) tb.set(view); render(true); return ST.s; };
+  lab.presets = () => (ST ? ST.presets : null);       // the set-up on show, as the frame reads it
   lab.rerender = function (o) { if (!ST) return; Object.assign(ST.s, o || {}); render(true); };
   lab.pick = function (id, key) { const g = BL.$('machines-part-' + id + '-' + key); if (g) { g.dispatchEvent(new Event('click')); } return !!g; };
   // the room from a test: set angles and field (as the controls do), play the arc to its end, read the page's own state

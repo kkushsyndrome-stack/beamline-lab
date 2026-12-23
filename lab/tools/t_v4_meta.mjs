@@ -1,6 +1,6 @@
 // Section facts, glyphs and the lit window (v4, package b0-meta): src/mods/a_meta.js, made by tools/make_meta.mjs.
 //   1. the file is what a fresh run of the tool gives from its two tracked inputs (a changed input is seen); the tool is repeatable
-//   2. BL.meta(id) exists for exactly the ids of BL.sections(null, true), in sidebar order; the nine groups; names after the two renames;
+//   2. BL.meta(id) exists for exactly the ids of BL.sections(null, true), in sidebar order; the nine groups; names after the one rename;
 //      set-up and mission counts agree with the running program; has3d agrees with the sources that call BL.gl
 //   3. blurbs: at most 110 characters, one plain sentence, no tool names
 //   4. BL.glyph and BL.litWindow in the stand-in browser: grammar, one accent at most, no colour of its own, the neutral glyph and one note
@@ -119,9 +119,9 @@ ok('the program loads with no load error', app.errors.length === 0 && !(globalTh
   ok('BL.meta.group(g) gives the group', groups.every(g => BL.meta.group(g.id) === g));
   const sec = Object.fromEntries(BL.sections(null, true).map(s => [s.id, s]));
   ok('each section is in the group the program puts it in', BL.meta.all().every(m => sec[m.id].group === m.group));
-  const REN = { home: 'Home', bench: 'Monte Carlo bench' };
+  const REN = { bench: 'Monte Carlo bench' };
   const names = BL.meta.all().filter(m => m.title !== sec[m.id].title).map(m => m.id + ': ' + sec[m.id].title + ' -> ' + m.title);
-  ok('titles are the sidebar names, except the two renames of section 14 (home, bench)', BL.meta.all().every(m => m.title === (REN[m.id] || sec[m.id].title)) && names.length === 2, names.join('; '));
+  ok('titles are the sidebar names, except the bench, which carries its full name', BL.meta.all().every(m => m.title === (REN[m.id] || sec[m.id].title)) && names.length === 1, names.join('; '));
   ok('short names: not empty, at most 16 characters', BL.meta.all().every(m => m.short && m.short.length <= 16), BL.meta.all().filter(m => !m.short || m.short.length > 16).map(m => m.id).join());
   const setupsBad = BL.meta.all().filter(m => m.setups !== (BL.PRESETS[m.id] || []).length).map(m => m.id + ' ' + m.setups + ' vs ' + (BL.PRESETS[m.id] || []).length);
   ok('setups equals the length of BL.PRESETS[id] in the running program', !setupsBad.length, setupsBad.join('; '));

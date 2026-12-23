@@ -61,6 +61,14 @@
     .ve-playback {gap:16px}
     .ve-buttons {gap:5px}
     #ve-play {width:84px; justify-content:center; background:var(--ve-accent); color:var(--screen); font-weight:600}
+    .ve-stride {display:flex; align-items:center; gap:6px; color:var(--screen-dim); font-size:calc(12px * var(--ts, 1))}
+    /* the dialog is dark in either theme, so the switch and the quiet button take the stage's colours, not the page's */
+    .ve-stride .seg {background:var(--screen-3); border-color:var(--screen-ctl); flex-wrap:nowrap}
+    .ve-stride .seg button {min-height:30px; white-space:nowrap; color:var(--screen-dim)}
+    .ve-stride .seg button:hover:not(:disabled) {background:var(--screen-3); color:var(--screen-ink)}
+    .ve-stride .seg button[aria-checked=true] {background:var(--screen-tint); color:var(--screen-ink); box-shadow:inset 0 0 0 1px var(--ve-accent)}
+    #ve-table.btn {color:var(--screen-ink)}
+    #ve-table.btn:hover:not(:disabled) {background:var(--screen-3); color:var(--screen-ink)}
     .ve-timeline {flex:1; position:relative; min-width:60px; height:34px; display:flex; align-items:center}
     #ve-scrub {width:100%; height:26px; cursor:pointer; margin:0; accent-color:var(--ve-accent); background:transparent}
     #ve-ribbon {width:calc(100% - 14px); height:4px; position:absolute; left:7px; bottom:0; pointer-events:none}
@@ -74,6 +82,9 @@
     .ve-table {border-collapse:collapse; width:100%; font:calc(12px * var(--ts, 1)) var(--font-m); color:var(--screen-ink)}
     .ve-table th,.ve-table td {padding:3px 8px; text-align:right; border-bottom:1px solid var(--screen-line); font-variant-numeric:tabular-nums}
     .ve-table th {position:sticky; top:0; background:var(--screen-2); color:var(--screen-dim); font-weight:600}
+    .ve-table tbody tr {cursor:pointer}
+    .ve-table tbody tr[aria-current] td {background:var(--screen-tint)}
+    .ve-table tbody tr[aria-current] td:first-child {box-shadow:inset 3px 0 0 var(--ve-accent)}
     .ve-table-note {margin:0; padding:6px 8px; color:var(--screen-dim)}
     .ve-filters i {forced-color-adjust:none}
     @media (forced-colors:active) {
@@ -86,7 +97,8 @@
       .ve-actions {gap:10px}
       .ve-heading h2 {font-size:calc(22px * var(--ts, 1))}
       .ve-panel {padding:18px 12px}
-      .ve-playback {gap:8px}
+      .ve-playback {gap:8px; flex-wrap:wrap; justify-content:space-between}
+      .ve-timeline {flex-basis:100%; order:-1}
       .ve-controls {padding:12px}
     }
     @media(max-width:880px) {
@@ -114,6 +126,7 @@
       #ve-backend {padding-left:5px; margin-left:0}
       .ve-playback {flex-wrap:wrap; justify-content:space-between}
       .ve-timeline {flex-basis:100%; order:-1}
+      .ve-stride>span {display:none}
       #ve-count {min-width:0; font-size:calc(12px * var(--ts, 1))}
       #ve-play {width:67px; padding:4px; gap:3px}
       #ve-speed {padding:5px}
@@ -152,13 +165,15 @@
     const w = b.W, scene = b.scene.id, options = V.settings(BL.store.get('visual', {}));
     const records = list.map(h => T.analyse(w, scene, h));
     const best = records.reduce((a, r) => r.score > a.score ? r : a);
-    const state = { current:best, q:null, context:true, focus:'Detail', data:[], index:0, options };
+    const state = { current:best, q:null, context:true, focus:'Detail', data:[], index:0, step:'one', options };
     const full = [0, 0, w.nx * w.h, w.ny * w.h];
-    let view, ratio, track, backdrop, frames, observer, media, offTheme, offMotion, fraction = 0, readAt = 0, stale = false, markAt = '', markColour = '';
+    let view, ratio, track, backdrop, frames, observer, media, offTheme, offMotion, fraction = 0, tableFrom = 0, readAt = 0, stale = false, markAt = '', markColour = '';
     const backend = h('span', { id:'ve-backend' });
     const play = button('play', 'Play', toggle, 'play');
-    const previous = iconButton('prev', 'Previous segment', 'chevron-left', () => { if (!isOff(previous)) seek(state.index - 1); });
-    const next = iconButton('next', 'Next segment', 'chevron-right', () => { if (!isOff(next)) seek(state.index + 1); });
+    const previous = iconButton('prev', 'Step back', 'chevron-left', () => { if (!isOff(previous)) step(-1); });
+    const next = iconButton('next', 'Step on', 'chevron-right', () => { if (!isOff(next)) step(1); });
+    // how far one step goes: the trace bar's switch, with the change of species as the third choice
+    const stride = ui.seg({ id:'ve-step', ariaLabel:'Step', size:'small', value:'one', items:[['one','One','One recorded segment'],['pct','2 %','2 % of the recorded segments'],['kind','Species','To the next change of species']], onChange:v => { state.step = v; } });
     const progress = h('input', { id:'ve-scrub', type:'range', min:1, step:1, 'aria-label':'Recorded segment',
       on:{input:() => seek(+progress.value, true), change:() => say(position())} });
     const count = h('span', { id:'ve-count' });
@@ -172,7 +187,7 @@
     const image = h('canvas',{ id:'ve-grid','aria-hidden':'true' });
     const summary = h('p',{ id:'ve-summary', class:'sr' });
     const stage = h('div',{ class:'ve-stage', id:'ve-stage', tabindex:0, role:'group', 'aria-describedby':'ve-summary',
-      'aria-label':'Recorded XY tracks. Left and right step through segments. Space plays or pauses. Home and End jump to the first and last segment.' },image,marker);
+      'aria-label':'Recorded XY tracks. Left and right step through segments, with Shift five steps at a time. Space plays or pauses. Home and End jump to the first and last segment.' },image,marker);
     const selector = select('history','Recorded history',records.map(r=>[r.id,'#'+r.id+'  ·  '+int(r.samples.length/5)+' segments']),
       best.id, id => choose(records.find(r=>r.id === +id)));
     const back = iconButton('prior','Previous history','chevron-left',()=>cycle(-1));
@@ -203,6 +218,7 @@
       row('readout',row('field',h('span',{text:'Endpoint'}),name),h('dl',{},xRead,yRead,bRead),medium),
       help,overflow?h('p',{text:'The recording buffer filled. Only complete histories are listed.'}):null);
     const playback = row('playback',row('buttons',play,previous,next),
+      row('stride',h('span',{'aria-hidden':'true',text:'Step'}),stride),
       row('timeline',ribbon,progress),count,speed);
     const controls = row('controls',playback,row('note',h('span',{text:'Recorded order only · No physical time or particle ancestry'}), reduced, tableButton), tableBox);
     const content = row('workspace',
@@ -212,8 +228,8 @@
         row('readline',status,h('span',{id:'ve-source'})),controls),panel));
     const modal = ui.modal({id:'ve-replay',title:'Particle transport · '+b.scene.title,body:content,onClose:dispose});
     modal.el.addEventListener('keydown', ev => {
-      if (ev.altKey || ev.ctrlKey || ev.metaKey || /^(SELECT|INPUT)$/.test(ev.target.tagName) || tableBox.contains(ev.target)) return;
-      if (ev.key==='ArrowRight' || ev.key==='ArrowLeft') seek(state.index+(ev.key==='ArrowLeft'?-1:1));
+      if (ev.altKey || ev.ctrlKey || ev.metaKey || /^(SELECT|INPUT)$/.test(ev.target.tagName) || tableBox.contains(ev.target) || stride.contains(ev.target)) return;
+      if (ev.key==='ArrowRight' || ev.key==='ArrowLeft') step(ev.key==='ArrowLeft'?-1:1,ev.shiftKey);
       else if (ev.key==='Home' || ev.key==='End') seek(ev.key==='Home'?1:state.data.length/5);
       else if (ev.code==='Space' && ev.target === stage) toggle();
       else return;
@@ -248,21 +264,22 @@
     }
     function buildTable() {
       BL.clear(tableBox);
-      const n = state.data.length / 5, rows = Math.min(n, 1000), body = h('tbody');
-      for (let i = 0; i < rows; i++) {
+      // a long history is shown a thousand segments at a time: the thousand that holds the segment shown
+      const n = state.data.length / 5, first = tableFrom = Math.floor((state.index - 1) / 1000) * 1000, rows = Math.min(n, first + 1000), body = h('tbody');
+      for (let i = first; i < rows; i++) {
         const p = i * 5, s = state.data;
-        body.appendChild(h('tr', {}, h('td', { text:String(i + 1) }), h('td', { text:species[s[p] + 1] }),
+        body.appendChild(h('tr', { 'data-n':String(i + 1), on:{ click:() => seek(i + 1) } }, h('td', { text:String(i + 1) }), h('td', { text:species[s[p] + 1] }),
           ...[1,2,3,4].map(k => h('td', { text:s[p + k].toFixed(4) }))));
       }
       tableBox.appendChild(h('table', { class:'ve-table' },
         h('caption', { class:'sr', text:'History ' + state.current.id + ', ' + (state.q === null ? 'all species' : species[state.q + 1].toLowerCase() + ' only') + ', recorded segments in order' }),
         h('thead', {}, h('tr', {}, ['Segment','Species','Start x (cm)','Start y (cm)','End x (cm)','End y (cm)'].map(t => h('th', { scope:'col', text:t })))), body));
-      if (n > rows) tableBox.appendChild(h('p', { class:'ve-table-note', text:'The first ' + rows + ' of ' + int(n) + ' segments are shown.' }));
+      if (n > 1000) tableBox.appendChild(h('p', { class:'ve-table-note', text:'Segments ' + int(first + 1) + ' to ' + int(rows) + ' of ' + int(n) + ' are shown. The table follows the replay.' }));
     }
     function showTable(on) {
       tableBox.hidden = !on;
       tableButton.setAttribute('aria-expanded', String(on));
-      if (on) buildTable(); else BL.clear(tableBox);
+      if (on) { buildTable(); markRow(); } else BL.clear(tableBox);
       say(on ? 'The segment table is shown below the controls.' : 'The segment table is hidden.');
     }
     function halted() { motion(); say(ui.motionPaused() ? 'Playback stopped because motion is paused.' : 'Replay finished.'); }
@@ -358,6 +375,31 @@
       if(progress.value!==String(n)) progress.value=String(n);
       put(count,int(n)+' / '+int(s.length/5));
       setOff(previous,n===1); setOff(next,n===s.length/5);
+      markRow();
+    }
+    // One step: one segment, 2 % of them, or to the first segment of the next (or of this, or the one before) run of one species.
+    function step(dir, big) {
+      const s=state.data, total=s.length/5, times=big?5:1;
+      let n=state.index;
+      if (state.step!=='kind') { seek(n+dir*times*(state.step==='pct'?Math.max(1,Math.round(total*0.02)):1)); return; }
+      const q=k=>s[(k-1)*5];
+      for (let j=0;j<times;j++) {
+        if (dir>0) { const from=q(n); while (n<total && q(n)===from) n++; }
+        else { if (n>1) n--; while (n>1 && q(n-1)===q(n)) n--; }
+      }
+      seek(n);
+    }
+    // the table's row of the segment shown: marked, and kept in sight inside the table's own box
+    function markRow() {
+      if (tableBox.hidden) return;
+      if (Math.floor((state.index-1)/1000)*1000!==tableFrom) buildTable();
+      const old=tableBox.querySelector('[aria-current]'), at=tableBox.querySelector('[data-n="'+state.index+'"]');
+      if (old===at) return;
+      if (old) old.removeAttribute('aria-current');
+      if (!at) return;
+      at.setAttribute('aria-current','true');
+      const head=tableBox.querySelector('thead'), top=at.offsetTop-(head?head.offsetHeight:0), end=at.offsetTop+at.offsetHeight-tableBox.clientHeight;
+      if (tableBox.scrollTop>top) tableBox.scrollTop=top; else if (tableBox.scrollTop<end) tableBox.scrollTop=end;
     }
     function seek(i, quiet) {
       frames.stop(); fraction=0;
@@ -463,7 +505,7 @@
       b.btnRun.after(launch);
       off.push(b.on('scene',reset),b.on('edit',reset),b.on('resetCounts',reset),b.on('source',reset),b.on('update',update));
       // the replay's keys are handled in its dialog; the keys sheet lists them (display.js lists none of these)
-      if (ui.keys && ui.keys.describe) off.push(ui.keys.describe({id:'bench-replay-keys',keys:['ArrowLeft','ArrowRight','Home','End','Space'],label:'Step through a recorded history, jump to its first or last step, or play and pause',where:'History replay'}));
+      if (ui.keys && ui.keys.describe) off.push(ui.keys.describe({id:'bench-replay-keys',keys:['ArrowLeft','ArrowRight','Home','End','Space'],label:'Step through a recorded history (with Shift, five steps), jump to its first or last step, or play and pause',where:'History replay'}));
       reset();
     } catch (e) { release(); throw e; }
     return release;

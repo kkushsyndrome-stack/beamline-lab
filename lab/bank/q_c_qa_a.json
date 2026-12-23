@@ -474,7 +474,7 @@
    "The clinical physicist is responsible for commissioning, with the oncologist and radiation therapists stating the clinical techniques needed",
    "Quality assurance repeats selected tests against the commissioning baseline at set frequencies to detect change, with the physicist responsible for the programme"
   ],
-  "x": "Acceptance, commissioning and QA follow in that order and each depends on the previous one. Acceptance answers whether the machine meets its specification; commissioning describes it for clinical use and fixes the baselines; QA shows that it still matches them. The vendor's engineer cannot accept on the purchaser's behalf, and a commissioning error is carried into every later QA comparison, so an independent check precedes release."
+  "x": "Acceptance, commissioning and QA follow in that order and each depends on the previous one. Acceptance shows that the machine meets the contract and the vendor's specification. The vendor installs, tunes and demonstrates; the purchaser's clinical physicist witnesses the tests, accepts or rejects, and signs, and the vendor's engineer cannot do this on the purchaser's behalf. Commissioning describes the machine for clinical use: the beam data, the planning-system model, the procedures and the baselines. The clinical physicist is responsible for it, and the oncologist and radiation therapists state the techniques they need. QA repeats selected tests at set frequencies to show that the machine still matches the baselines, and the physicist is responsible for the programme even when others do the daily tests. A commissioning error is carried into every later QA comparison, so an independent check precedes release."
  },
  {
   "id": "qaa-w02",
@@ -490,7 +490,7 @@
    "Absolute calibration with a protocol (TG-51 or TRS-398)",
    "Data quality checks: scanning axes aligned with the beam, symmetry and repeatability of scans, comparison with the vendor's reference data and with the planning-system calculation"
   ],
-  "x": "TG-106 and the IAEA handbook list the measurements. The detector must suit each quantity, the scanning system must be aligned with the beam axes, and the scan speed and step must resolve the penumbra. Measured data are compared with vendor reference data to catch gross errors, and with the TPS calculations, with departures larger than the repeatability being investigated."
+  "x": "I would scan percentage depth doses for a range of square and rectangular fields, and profiles at several depths for the same fields, with diagonal profiles for the largest. Output factors cover the whole range of field sizes; small fields need a suitable small detector and a correction for its response. I would then measure the wedge, tray and accessory factors, the MLC transmission and the dosimetric leaf gap, and calibrate the absolute dose with TG-51 or TRS-398. TG-106 describes good practice for the scans. For the quality of the data, the scanning axes are aligned with the beam, the scan speed and step must resolve the penumbra, and symmetry and repeated scans are checked. The data are compared with the vendor's reference data to catch gross errors and with the planning-system calculation, and any departure larger than the repeatability is investigated."
  },
  {
   "id": "qaa-w03",
@@ -505,7 +505,7 @@
    "Machine warm-up, dose rate and MU: the same delivery is used each time, with pre-irradiation",
    "Confounders: a damaged cable, phantom changes or a different operator, found by comparison with an independent measurement"
   ],
-  "x": "A reading depends on the machine and on the measurement. Air density, set-up and device stability are the largest sources, and the daily check is a constancy test so the same method must be used each day. If one device alone changes, suspect the device; if every device changes at the same time, suspect the machine."
+  "x": "A reading depends on the machine and on the measurement. The daily check is a constancy test, so the same method must be used each day. Air density is corrected with temperature and pressure for an unsealed chamber. A jig or marks reproduce the position, SSD, field size and depth. The detector is compared with a reference chamber at intervals and checked for leakage and zero. The machine is warmed up, the detector is pre-irradiated, and the same dose rate and MU are used each time. A damaged cable, a changed phantom or a different operator can imitate a change of output, so an unexpected result is repeated with an independent device. If one device alone changes, suspect the device; if every device changes at the same time, suspect the machine."
  },
  {
   "id": "qaa-w04",
@@ -521,7 +521,7 @@
    "(b) MLC transmission, and an IMRT test pattern or plan QA delivery",
    "General: tests are signed by the physicist before treatment and recorded, with the baseline unchanged unless a re-commissioning decision is made"
   ],
-  "x": "The tests must match the affected function. The monitor chamber influences the dose delivered and, to a degree, the profile; the MLC repair influences leaf position and the dose through narrow gaps. The engineer's statement that the work is complete does not replace the physicist's tests."
+  "x": "The tests must match the affected function. (a) The monitor chamber influences the dose delivered and, to a degree, the profile. I would calibrate the absolute output for each energy affected, test MU linearity, dose-rate dependence and the backup monitor, and compare symmetry, flatness and beam stability with the baseline. (b) The MLC repair influences leaf position and the dose through narrow gaps. I would test leaf position and its repeatability with a picket fence, check the MLC transmission, and deliver an IMRT test pattern or a plan QA. In both cases the physicist signs and records the tests before the first treatment; the engineer's statement that the work is complete does not replace them. The baseline stays as it was unless a re-commissioning is decided."
  },
  {
   "id": "qaa-w05",
@@ -532,10 +532,10 @@
   "points": [
    "A tolerance is the deviation from baseline that triggers correction or investigation",
    "An action level is a larger deviation at which clinical use is stopped or treatments are reviewed",
-   "A within-tolerance result in a trend is plotted and the slope is fitted",
+   "A within-tolerance result in a trend is plotted, the slope is fitted, and an independent measurement confirms that the machine and not the detector is drifting",
    "The date at which the tolerance will be crossed is forecast and a correction is scheduled before then"
   ],
-  "x": "The response rule must be written before it is needed. A reading that moves steadily is likely to cross the tolerance, and a planned recalibration at a convenient time avoids a failed test and a stop of treatment."
+  "x": "A tolerance is the deviation from baseline that triggers investigation or correction. An action level is a larger deviation, at which clinical use stops or treatments are reviewed. Both responses must be written before they are needed. A result within tolerance that is part of a trend is not ignored: I would plot the results, fit the slope, and confirm with an independent measurement that the machine and not the detector is drifting. I would then forecast the date at which the tolerance will be crossed and schedule the correction before it. A planned recalibration at a convenient time avoids a failed test and a stop of treatment."
  },
  {
   "id": "qaa-w06",
@@ -546,14 +546,14 @@
   "points": [
    "Safety and mechanical tests: gantry, table, tilt and laser geometry",
    "Geometric accuracy of the scan: the position of marks in the image against the room coordinate system",
-   "CT numbers: water at 0 ± 5 HU, uniformity and noise against baseline",
+   "CT numbers and image quality: water at 0 ± 5 HU; uniformity, noise, and spatial and low-contrast resolution against specification or baseline",
    "Linearity of CT numbers with insert materials, and the CT-number-to-density calibration entered in the planning system for each kV",
    "Dose: CTDIvol for protocols compared with expected or reference values",
    "End-to-end test with a phantom through scanning, planning and delivery",
    "Routine QA repeats a selection of these at set frequencies (for example lasers, water CT number and noise daily or weekly, table and tilt monthly, dose and resolution annually) against the baselines",
    "Return-to-service tests after a tube, detector or software change: geometry, CT numbers, the calibration curve for each kV and transfer to the planning system"
   ],
-  "x": "Acceptance tests the scanner against its specification, commissioning adapts it to radiotherapy (couch top, lasers, protocols, calibration) and QA repeats a selection. The order is safety, geometry, CT numbers, image quality, dose, calibration and an end-to-end test."
+  "x": "Acceptance tests the scanner against its specification, commissioning adapts it to radiotherapy (couch top, lasers, protocols, calibration) and QA repeats a selection. Safety and mechanical tests come first: gantry, table, tilt and lasers. Marks at known positions then show that the image agrees with the room coordinates. Water must read 0 ± 5 HU; uniformity, noise, and spatial and low-contrast resolution are recorded as baselines. CTDI<sub>vol</sub> for each protocol is compared with the expected or reference value. Inserts of known density test the linearity of the CT numbers and give the density calibration entered in the planning system for each kV. A phantom taken through scanning, planning and delivery is the end-to-end test. Routine QA repeats these against the baselines, for example lasers, water CT number and noise daily or weekly, table and tilt monthly, and dose and resolution annually. After a tube, detector or software change, geometry, CT numbers, the calibration curve for each kV and the transfer to the planning system are tested again before use."
  },
  {
   "id": "qaa-w07",
@@ -566,9 +566,9 @@
    "Image it at several gantry angles and measure the offset between the ball and the imaging isocentre",
    "Check scaling by imaging objects of known separation, and the geometric distortion of the CBCT",
    "Check that a couch shift derived from the image is delivered with the correct direction, sign and size",
-   "Compare with TG-142 tolerances (for example ≤2 mm, ≤1 mm for SRS/SBRT) and repeat after repairs or upgrades"
+   "Compare with TG-142 tolerances (for example ≤2 mm, ≤1 mm for SRS/SBRT), and repeat at set frequencies (for example coincidence daily, distortion monthly) and after repairs or upgrades"
   ],
-  "x": "The test links the image coordinate system to the radiation isocentre, and the couch correction closes the loop. A sign error in the shift is a typical systematic fault that only an end-to-end test with a known displacement finds."
+  "x": "A small high-density ball is placed at the radiation isocentre, found by a Winston-Lutz test, and imaged at several gantry angles. Its offset from the imaging isocentre links the image coordinate system to the radiation isocentre. Objects of known separation test the scaling, and the geometric distortion of the CBCT is measured. The phantom is then displaced by a known amount, and the couch shift derived from the image must have the correct direction, sign and size. A sign error is a typical systematic fault that only such an end-to-end test finds. Results are compared with the TG-142 tolerances, for example 2 mm, or 1 mm for SRS/SBRT. The coincidence is checked daily and the distortion monthly, and the tests are repeated after repairs or upgrades."
  },
  {
   "id": "qaa-p01",
@@ -602,7 +602,7 @@
    "k_Q = 0.993 + (0.68 − 0.6745)/(0.68 − 0.65) × (0.995 − 0.993) = 0.993 + 0.1833 × 0.002 = 0.9934"
   ],
   "ans": "(a) PDD20,10 = 0.580, TPR20,10 = 0.6745; (b) −0.81%, within ±1.0%, accepted; (c) k_Q = 0.9934",
-  "num": [{ "label": "(a)", "v": "0.580", "unit": "" }, { "label": "(a)", "v": "0.6745", "unit": "" }, { "label": "(b)", "v": "-0.81", "unit": "%" }, { "label": "(c)", "v": "0.9934", "unit": "" }],
+  "num": [{ "label": "(a)", "v": "0.580", "unit": "" }, { "label": "(a)", "v": "0.6745", "unit": "" }, { "label": "(b)", "v": "-0.81", "unit": "%", "tol": 0.08, "tolWhy": "The deviation is a small difference of two nearly equal numbers: with PDD20,10 rounded to 0.580 it is −0.76%, with TPR20,10 rounded to 0.675 it is −0.74%." }, { "label": "(c)", "v": "0.9934", "unit": "" }],
   "x": "A revised edition of the code of practice exists (2024) and the department should use the edition it has adopted. A common error is to compare the PDD ratio with 0.680 instead of converting to TPR20,10."
  },
  {
@@ -620,7 +620,7 @@
    "The uncorrected reading appears 1.5% low; the apparent change is the air density, not the machine"
   ],
   "ans": "Corrected output is 0.9996 of baseline (−0.04%), so it passes; k_TP = 1.0148",
-  "num": [{ "label": "", "v": "0.9996", "unit": "" }, { "label": "", "v": "-0.04", "unit": "%" }, { "label": "", "v": "1.0148", "unit": "" }],
+  "num": [{ "label": "", "v": "0.9996", "unit": "" }, { "label": "", "v": "-0.04", "unit": "%", "tol": 0.04, "tolWhy": "The deviation is the small remainder of a ratio close to 1: with k_TP rounded to 1.015 it is −0.02%, with the pressure factor rounded to 1.004 it is −0.07%." }, { "label": "", "v": "1.0148", "unit": "" }],
   "x": "Common mistake: applying the correction in the wrong direction (dividing by 1.0148 gives 0.9706, an apparent 2.9% drop that nearly reaches tolerance)."
  },
  {
@@ -638,7 +638,7 @@
    "Compare: 2 MU is within ±5% (the limit for 2 to 4 MU); 5, 10 and 50 MU are within ±2%; the test passes at every setting"
   ],
   "ans": "Deviations −3.85%, +0.26%, +0.36% and +0.22%; all within TG-142 limits, so the test passes",
-  "num": [{ "label": "", "v": "-3.85", "unit": "%" }, { "label": "", "v": "+0.26", "unit": "%" }, { "label": "", "v": "+0.36", "unit": "%" }, { "label": "", "v": "+0.22", "unit": "%" }],
+  "num": [{ "label": "", "v": "-3.85", "unit": "%" }, { "label": "", "v": "+0.26", "unit": "%", "tol": 0.04, "tolWhy": "The deviation is a small difference of two nearly equal readings: with the reference rounded to 0.01045 nC/MU it is +0.29%." }, { "label": "", "v": "+0.36", "unit": "%", "tol": 0.04, "tolWhy": "The deviation is a small difference of two nearly equal readings: with the reference rounded to 0.01045 nC/MU it is +0.38%." }, { "label": "", "v": "+0.22", "unit": "%", "tol": 0.08, "tolWhy": "The deviation is a small difference of two nearly equal readings: with the reference rounded to 0.01045 nC/MU it is +0.25%, and with 0.010476 also rounded to 0.01048 it is +0.29%." }],
   "x": "The 2 MU limit is looser, but the deviation is large: the low reading per MU at 2 MU suggests a monitor end effect and should be recorded and watched."
  },
  {
@@ -664,10 +664,10 @@
   "t": "imagingqa",
   "kind": "wp",
   "marks": 6,
-  "q": "A CT simulator's water CT number is found to read +7 HU, with the calibration curve unchanged. (a) Calculate the density error for water-like tissue. (b) For a 6 MV beam with effective attenuation coefficient 0.049 cm⁻¹, find the error in primary dose for a 15 cm path, and for a 25 cm path. (c) State whether +7 HU is outside a ±5 HU tolerance.",
+  "q": "A CT simulator's water CT number is found to read +7 HU, with the calibration curve unchanged. (a) Calculate the density error for water-like tissue. (b) For a 6 MV beam with effective attenuation coefficient 0.049 cm⁻¹, find the size of the error in the calculated primary dose for a 15 cm path, and for a 25 cm path. (c) State whether +7 HU is outside a ±5 HU tolerance.",
   "steps": [
    "Density error = 7 HU/1000 HU = 0.007, i.e. 0.7% of the density of water",
-   "Dose change = μ x (δρ/ρ) for small δ",
+   "Size of the dose change = μ x (δρ/ρ) for small δ. The density is read too high, so the planning system calculates the primary dose too low and the patient receives more than planned",
    "15 cm: 0.049 × 15 × 0.007 = 0.00515, or 0.51%",
    "25 cm: 0.049 × 25 × 0.007 = 0.00858, or 0.86%",
    "7 HU exceeds ±5 HU, so the scanner fails the test and needs an air calibration and a retest before use"
@@ -687,11 +687,11 @@
    "Rotation displacement = 120 mm × sin 0.5° = 1.05 mm",
    "Combined in quadrature = √(1.288² + 1.047²) = 1.66 mm",
    "Offset alone (1.29 mm) passes ≤2 mm and fails ≤1 mm",
-   "Combined (1.66 mm) passes ≤2 mm but fails ≤1 mm, and would use most of the allowance for a conventional treatment",
+   "Combined in quadrature (1.66 mm) passes ≤2 mm but fails ≤1 mm, and uses most of the allowance for a conventional treatment",
    "The imaging system must be recalibrated for SRS/SBRT, and the rotation corrected by the couch if available"
   ],
-  "ans": "Offset 1.29 mm; rotation 1.05 mm; combined 1.66 mm: acceptable only for conventional use (2 mm), not for SRS/SBRT (1 mm)",
+  "ans": "Offset 1.29 mm; rotation 1.05 mm; combined in quadrature 1.66 mm: acceptable only for conventional use (2 mm), not for SRS/SBRT (1 mm)",
   "num": [{ "label": "", "v": "1.29", "unit": "mm" }, { "label": "", "v": "1.05", "unit": "mm" }, { "label": "", "v": "1.66", "unit": "mm" }],
-  "x": "Adding linearly (2.3 mm) would wrongly fail the conventional test."
+  "x": "Adding the two lengths gives 2.3 mm, an upper bound and not the quadrature sum asked for. Quadrature suits independent random errors; here it gives a typical size only, because the offset and the rotation are both fixed and add as vectors. In the worst direction the rotation adds to the horizontal part of the offset (0.92 mm), and the total is √((0.92 + 1.05)² + 0.9²) = 2.2 mm, more than 2 mm. So both are corrected."
  }
 ]

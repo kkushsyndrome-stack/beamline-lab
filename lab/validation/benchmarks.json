@@ -1369,11 +1369,11 @@
   },
   {
    "id": "BM-TVL-001",
-   "title": "Broad-beam tenth-value layer of an iron slab at 6 and 18 MV",
+   "title": "Broad-beam tenth-value layer of steel at 6 and 18 MV, in air kerma",
    "domain": "shielding",
    "tier": "published",
-   "verdict": "pending",
-   "description": "The tenth-value layer of the engine's iron slab (7.874 g/cm3) for the generic 6 and 18 MV beams, fitted by tools/tvl_derive.mjs to the broad-beam slab readings of tools/truth.mjs tvl, against the steel values of IAEA Safety Reports Series No. 47, Table 4 (primary beam, approximate, one TVL per energy): 98 mm at 6 MV and 111 mm at 18 MV. The comparison is not like-for-like (D-12).",
+   "verdict": "pass",
+   "description": "The tenth-value layer of steel (7.8 g/cm3) for the generic 6 and 18 MV beams, read as air kerma behind the slab of an infinitely wide beam and fitted between 10 and 25 cm (tools/tvl_kerma.mjs), against the steel values of IAEA Safety Reports Series No. 47, Table 4 (primary beam, approximate, one layer per energy): 98 mm at 6 MV and 111 mm at 18 MV. Material and quantity are those of the table (D-12, closed).",
    "quantities": [
     {
      "name": "tenth-value layer",
@@ -1389,28 +1389,29 @@
     ],
     "provenance_note": "read, 14 December 2026: IAEA Safety Reports Series No. 47 (2006), Table 4, 'TVL for 60Co and X ray energies (approximate values based on large attenuation)', steel (7800 kg/m3), primary beam, 6 MV: 98 mm; 18 MV: 111 mm. The table gives one TVL per energy, not TVL1 and TVLe. NCRP Report 151 was not opened and is not cited as the source of the value."
    },
-   "geometry": "Broad beam through steel slabs, bench geometry.",
+   "geometry": "Infinitely wide parallel beam (mirrored edges) at right angles on a steel slab 10 to 25 cm thick; the reading is taken in air behind it. The bench is drawn 7.8 / 7.874 times as large, so that the engine's iron stands for steel of 7.8 g/cm3.",
    "simulation": {
-    "suite": "tools/truth.mjs, then tools/tvl_derive.mjs",
-    "test": "tvl",
-    "histories": "300000 for the open reading and 1500000 for each slab",
+    "suite": "tools/tvl_kerma.mjs",
+    "test": "both energies",
+    "histories": "3000000 for each slab in ten batches, 600000 for the open reading",
     "seed": 5,
-    "command": "cd lab && node tools/truth.mjs tvl && node tools/tvl_derive.mjs validation/runs/<date>/truth_tvl.txt"
+    "command": "cd lab && node tools/tvl_kerma.mjs 3000000 5"
    },
    "acceptance": {
-    "rule": "Within 5 % of the tabulated value (9.8 cm at 6 MV, 11.1 cm at 18 MV), once the material and quantity are like-for-like (D-12).",
-    "as_coded": "none: no automated check"
+    "rule": "Within 5 % of the tabulated value (9.8 cm at 6 MV, 11.1 cm at 18 MV).",
+    "as_coded": "|layer / reference - 1| <= 0.05 for both energies; otherwise the tool ends with exit code 1"
    },
    "needs_independent_reference": {
     "code": "EGSnrc",
     "what": "A steel tenth-value layer at 6 MV with the generic beam's spectrum, to separate the engine's slab fit from the approximate handbook value."
    },
    "limitations": [
-    "The reference is one approximate value per energy for the primary beam; it is not split into TVL1 and TVLe. The fitted layers (after the coherent-scattering change, validation/runs/2026-12-14/after_coh/truth_tvl.txt) are 9.53 cm at 6 MV (2.8 % below 9.8 cm) and 10.73 cm at 18 MV (3.3 % below 11.1 cm); before the change they were 9.59 and 10.71 cm. See (a) and (b).",
+    "The reference is one approximate value per energy for the primary beam, stated without an uncertainty; it is not split into a first and an equilibrium layer.",
     "The fitted layer depends on the range of thicknesses used (10 to 25 cm).",
-    "(a) Material: the engine slab is iron at 7.874 g/cm3 (src/engine.js MATERIAL_DATA, key iron); SRS-47 tabulates steel at 7800 kg/m3 (7.8 g/cm3, stated in the table heading). Scaling by density, TVL_steel = TVL_iron × 7.874 / 7.8 = 9.53 × 1.0095 = 9.62 cm at 6 MV and 10.73 × 1.0095 = 10.83 cm at 18 MV. This ignores any difference in composition and is a scaling, not a result.",
-    "(b) Quantity: the engine reading is the transmitted energy share, while shielding TVLs refer to dose or air-kerma transmission, which weights the transmitted spectrum differently.",
-    "See D-12. Other SRS-47 Table 4 steel values (primary beam): 4 MV 91, 10 MV 105 and 15 MV 108 mm; they are not run."
+    "The steel is taken as pure iron: the table gives no composition.",
+    "The reading is the collision kerma. Kerma is larger by the share that goes into bremsstrahlung (about 0.7 % at 6 MV and 1.5 % at 18 MV), which changes so little behind these slabs that the layer moves by less than 0.1 %.",
+    "Read as transmitted energy instead of air kerma, the same run gives 9.65 cm at 6 MV and 10.81 cm at 18 MV. The earlier comparison (validation/runs/2026-12-14/after_coh/truth_tvl.txt) read the energy behind iron of 7.874 g/cm3: 9.53 and 10.73 cm.",
+    "Other SRS-47 Table 4 steel values (primary beam): 4 MV 91, 10 MV 105 and 15 MV 108 mm; they are not run."
    ],
    "discrepancies": [
     "D-07",
@@ -1418,15 +1419,15 @@
     "D-12"
    ],
    "result": {
-    "run": "validation/runs/2026-12-14/after_coh/truth_tvl.txt",
-    "uncertainty": "standard error of a weighted fit to the slab readings of the run",
+    "run": "validation/runs/2026-12-23/tvl_kerma/tvl_kerma.txt",
+    "uncertainty": "standard error of a weighted fit to four slab readings, each from ten batches with seeds of their own",
     "match": [],
     "evidence": [
-     "derived tvl mv6 (iron slab, fit over 10 to 25 cm): TVL 9.53 +- 0.03 cm",
-     "derived tvl mv18 (iron slab, fit over 10 to 25 cm): TVL 10.73 +- 0.03 cm"
+     "ok   derived steel mv6 (air kerma, fit over 10 to 25 cm): TVL 9.64 +- 0.01 cm, SRS-47 Table 4 9.8 cm, difference -1.6%",
+     "ok   derived steel mv18 (air kerma, fit over 10 to 25 cm): TVL 10.97 +- 0.02 cm, SRS-47 Table 4 11.1 cm, difference -1.2%"
     ],
-    "date": "2026-12-15",
-    "summary": "6 MV: 9.53 ± 0.03 against 9.8 (−2.8 %); 18 MV: 10.73 ± 0.03 against 11.1 (−3.3 %)"
+    "date": "2026-12-23",
+    "summary": "6 MV: 9.64 ± 0.01 against 9.8 (−1.6 %); 18 MV: 10.97 ± 0.02 against 11.1 (−1.2 %)"
    },
    "x": {
     "name": "beam energy",
@@ -1441,18 +1442,18 @@
     {
      "x": 6,
      "ref": 9.8,
-     "match": "derived tvl mv6 \\(iron slab, fit over 10 to 25 cm\\): TVL ([0-9.]+) \\+- ([0-9.]+) cm",
-     "calc_text": "9.53",
-     "calc": 9.53,
-     "calc_unc": 0.03
+     "match": "derived steel mv6 \\(air kerma, fit over 10 to 25 cm\\): TVL ([0-9.]+) \\+- ([0-9.]+) cm",
+     "calc_text": "9.64",
+     "calc": 9.64,
+     "calc_unc": 0.01
     },
     {
      "x": 18,
      "ref": 11.1,
-     "match": "derived tvl mv18 \\(iron slab, fit over 10 to 25 cm\\): TVL ([0-9.]+) \\+- ([0-9.]+) cm",
-     "calc_text": "10.73",
-     "calc": 10.73,
-     "calc_unc": 0.03
+     "match": "derived steel mv18 \\(air kerma, fit over 10 to 25 cm\\): TVL ([0-9.]+) \\+- ([0-9.]+) cm",
+     "calc_text": "10.97",
+     "calc": 10.97,
+     "calc_unc": 0.02
     }
    ]
   },
@@ -1577,10 +1578,10 @@
   },
   {
    "id": "D-12",
-   "title": "Steel TVL: material and quantity not like-for-like",
-   "detail": "BM-TVL-001 compares the engine's iron slab (7.874 g/cm3), read as transmitted energy share, with SRS-47 Table 4 steel (7.8 g/cm3) tenth-value layers, which refer to dose or air-kerma transmission. Density scaling alone moves the 6 MV layer from 9.53 to 9.62 cm (× 7.874 / 7.8 = 1.0095) and the 18 MV layer from 10.73 to 10.83 cm (run of 14 December 2026 after the coherent-scattering change). The quantity difference is not estimated.",
+   "title": "Steel tenth-value layer: material and quantity are now those of the table",
+   "detail": "BM-TVL-001 compared the engine's iron slab (7.874 g/cm3), read as transmitted energy, with SRS-47 Table 4, which is for steel of 7.8 g/cm3 and for dose or air kerma. The run of 23 December 2026 (tools/tvl_kerma.mjs) reads the air kerma behind steel of 7.8 g/cm3: 9.64 ± 0.01 cm at 6 MV (−1.6 %) and 10.97 ± 0.02 cm at 18 MV (−1.2 %) against 9.8 and 11.1 cm. The limit, 5 %, was set before the run.",
    "severity": "minor",
-   "status": "open: needs a steel material at the tabulated density and an air-kerma reading from the transmitted spectrum, then a rerun of tools/truth.mjs tvl"
+   "status": "closed (23 December 2026): like-for-like run within 5 % at both energies"
   },
   {
    "id": "D-13",

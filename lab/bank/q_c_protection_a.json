@@ -166,7 +166,7 @@
    "Local implementation may adopt a code by reference or set its own values; where the local rule is stricter it governs, and good practice goes beyond it.",
    "The department keeps a register that links each requirement to its legal source, its owner, the evidence of compliance and the date last reviewed."
   ],
-  "x": "Recommendations become binding only by being adopted: the IAEA standards bring them into national requirements, the Act and regulations make them law, and licence conditions apply them to a site. A department therefore identifies which document makes each requirement binding where it works, follows good practice that the law does not mention, and shows compliance with evidence such as survey reports, calibration certificates, dose records and training logs, kept in a register that is reviewed when the law changes."
+  "x": "Bodies such as the ICRP publish recommendations, which become binding only by being adopted: the IAEA standards bring them into national requirements, the Act and regulations make them law, and licence conditions apply them to a site. Where a local rule is stricter, it governs. A department therefore identifies which document makes each requirement binding where it works, follows good practice that the law does not mention, and shows compliance with evidence such as survey reports, calibration certificates, dose records and training logs, kept in a register that is reviewed when the law changes."
  },
  {
   "id": "pra-w02",
@@ -182,7 +182,7 @@
    "Evidence: shielding report and post-construction survey, source inventory and leak tests, calibrated survey meters, interlock and warning-light test records.",
    "Evidence: personal dose records, training and induction logs, incident files and the minutes of the safety committee."
   ],
-  "x": "Terms differ between jurisdictions but the structure is common. A licence is the continuing permission with its conditions, a registration is the record of what equipment exists and where, and an approval is a permission for a specified step. An inspector will test the conditions against the records: what was built against what was approved, what was measured, who was trained and monitored, and what happened in incidents and how they were closed."
+  "x": "Terms differ between jurisdictions but the structure is common. A licence is the continuing permission to possess and use sources or apparatus, with conditions that name the responsible person, the radiation safety officer and the practices allowed. A registration is the record of what equipment exists and where, and an approval is a permission for a specified step, such as a shielding plan or a disposal. The evidence is the shielding report and survey, the source inventory and leak tests, calibrated survey meters, interlock and warning-light tests, personal dose records, training and induction logs, incident files and the minutes of the safety committee. An inspector will test the conditions against these records: what was built against what was approved, what was measured, who was trained and monitored, and what happened in incidents and how they were closed."
  },
  {
   "id": "pra-w03",
@@ -196,7 +196,7 @@
    "Dose limitation: the doses to workers and to the public from regulated sources must not exceed the limits.",
    "For a patient, limits do not apply; control is by justification of the treatment and optimisation, including checking that the delivered dose is the dose prescribed."
   ],
-  "x": "Justification and optimisation apply to every category of exposure; dose limitation applies to occupational and public exposure only. For a patient the benefit is personal, so the control is that the treatment is justified by the clinician and that the planning and delivery are optimised and verified, including QA of the machine and the plan."
+  "x": "Justification: a practice must do more good than harm. Optimisation: doses and the likelihood of exposure are kept as low as reasonably achievable, using constraints. Dose limitation: the doses to workers and to the public from regulated sources must not exceed the limits. The first two apply to every category of exposure; dose limitation applies to occupational and public exposure only. For a patient the benefit is personal, so the control is that the treatment is justified by the clinician and that the planning and delivery are optimised and verified, including QA of the machine and the plan."
  },
  {
   "id": "pra-p01",
@@ -212,7 +212,7 @@
   ],
   "ans": "(a) Met: mean 17.4 mSv, maximum 27 mSv. (b) At most 27 mSv in year 6.",
   "num": [{ "label": "(a)", "v": "17.4", "unit": "mSv" }, { "label": "(a)", "v": "27", "unit": "mSv" }, { "label": "(b)", "v": "27", "unit": "mSv" }],
-  "x": "The average is taken over the defined period, so the first year drops out when the window moves. Practising departments set an investigation level well below these values; a dose near the limit would itself be an incident."
+  "x": "The average is taken over the defined period, so the first year drops out when the window moves. Practising departments set an investigation level well below these values; a dose near the limit would already call for an investigation."
  },
  {
   "id": "pra-p02",
@@ -398,7 +398,7 @@
    "Iodine-131: the patient is the source and excretes the radionuclide, so the hazards are external dose from the patient and contamination.",
    "Iodine-131: controls are isolation, contamination control, waste storage for decay, and written advice and release criteria for carers and the public."
   ],
-  "x": "External beam and HDR are switched sources: the beam or the source can be turned off, so protection relies on barriers and interlocks that act while it is on, and on emergency procedures when the switch fails. Unsealed therapy cannot be switched off: the radioactivity stays in and leaves the patient and decays at its own rate, so the controls are time, distance, contamination control, waste decay and release advice that continue after the patient leaves."
+  "x": "A linac is a switched source: with the beam off only activation at high energy remains, and shielding, interlocks and warning lights protect the staff while it is on. An HDR source cannot be switched off. It always emits and is only returned to its shielded safe, so the room, the interlocks and a practised emergency procedure are the controls, because a source that does not return can give a high dose in minutes. Unsealed therapy cannot be switched off either, and the patient is the source, giving external dose and contamination: the radioactivity stays in and leaves the patient and decays at its own rate, so the controls are isolation, time, distance, contamination control, waste decay and release advice that continue after the patient leaves."
  },
  {
   "id": "pra-w05",
@@ -407,13 +407,13 @@
   "marks": 5,
   "q": "Describe how you would assess and manage the radiation protection of a staff member who declares a pregnancy in a radiotherapy department.",
   "points": [
-   "Meet the worker confidentially and note the date of declaration, which starts the period of the fetal limit.",
+   "Meet the worker confidentially, note the date of declaration, and find the limit that applies: in ICRP-based codes about 1 mSv from the declaration to the end of the pregnancy, in 10 CFR 20.1208 5 mSv over the whole pregnancy, including the dose before the declaration.",
    "Review the tasks and find the ones with a measurable dose, such as brachytherapy loading, unsealed sources or work near activated components.",
    "Review the existing dosimeter records to show the dose before declaration and the typical dose rate.",
    "Add a dosimeter at the abdomen, read at a short interval, and compare the dose with the fetal limit for the pregnancy.",
    "Change or reassign tasks where needed, record the decision, and review it as the pregnancy goes on, without automatic exclusion from the department."
   ],
-  "x": "The fetal limit is 5 mSv over the pregnancy in 10 CFR 20.1208 and about 1 mSv in ICRP-style codes, so the aim is to show that the dose will be below it. In a linac department the dose is normally very small, so the assessment is usually a record of low doses and a review of the few tasks that carry more, with the worker informed and in agreement."
+  "x": "Meet the worker in confidence and note the date of the declaration. The fetal limit is about 1 mSv for the rest of the pregnancy in ICRP-based codes, and 5 mSv over the whole pregnancy in 10 CFR 20.1208, dose before the declaration included. The aim is to show that the dose will be below it: review the tasks and the past dosimeter records, add a dosimeter at the abdomen that is read at short intervals, change tasks only where needed, and record the decision and review it as the pregnancy goes on. In a linac department the dose is normally very small, so the assessment is usually a record of low doses and a review of the few tasks that carry more, with the worker informed and in agreement."
  },
  {
   "id": "pra-p03",
@@ -436,7 +436,7 @@
   "t": "protectionpractice",
   "kind": "wp",
   "marks": 6,
-  "q": "A patient treated with iodine-131 goes home with a dose rate of 25 µSv/h at 1 m. A carer will spend 3 hours a day at 1 m for the first 5 days (days 0 to 4). Assume the dose rate falls only by physical decay (half-life 8.02 days, no biological excretion) and assume the carer stays at 1 m. (a) Calculate the dose to the carer in these 5 days. (b) Compare it with a carer dose constraint of 5 mSv. (c) State two measures that would reduce the dose.",
+  "q": "A patient treated with iodine-131 goes home with a dose rate of 25 µSv/h at 1 m. A carer will spend 3 hours a day at 1 m for the first 5 days (days 0 to 4). Assume the dose rate falls only by physical decay (half-life 8.02 days, no biological excretion), take for each day the dose rate at its start (25 µSv/h on day 0), and assume the carer stays at 1 m. (a) Calculate the dose to the carer in these 5 days. (b) Compare it with a carer dose constraint of 5 mSv. (c) State two measures that would reduce the dose.",
   "steps": [
    "Dose rate on day n = 25 × 2^(−n/8.02) µSv/h and the carer is there 3 h each day, so the daily dose is 75 × 2^(−n/8.02) µSv.",
    "Day 0: 75.0; day 1: 68.8; day 2: 63.1; day 3: 57.9; day 4: 53.1 µSv.",
@@ -446,7 +446,7 @@
   ],
   "ans": "(a) About 318 µSv (0.32 mSv); (b) 6.4% of the constraint; (c) distance, time and written advice.",
   "num": [{ "label": "(a)", "v": "318", "unit": "µSv" }, { "label": "(b)", "v": "6.4", "unit": "%" }],
-  "x": "The assumption of physical decay only is conservative because excretion lowers the dose rate faster. The rate was measured at 1 m, so no point-source assumption is needed for the carer at 1 m; the inverse square law is only approximate for other distances, because the patient is an extended source, and it underestimates the rate at distances well below 1 m."
+  "x": "The assumption of physical decay only is conservative because excretion lowers the dose rate faster. The rate was measured at 1 m, so no point-source assumption is needed for the carer at 1 m; the inverse square law is only approximate for other distances, because the patient is an extended source, and, scaled from the rate at 1 m, it overestimates the rate at distances well below 1 m."
  },
  {
   "id": "pra-p05",
@@ -618,7 +618,7 @@
    "Independent room radiation monitors that alarm if a source is not retracted or the dose rate is high; all tested at set intervals with records.",
    "Induction before first access, role training, refreshers and drills, and supervision of trainees and visitors."
   ],
-  "x": "Prevention uses defence in depth: several independent barriers, each tested. Signs tell people what is there, interlocks and lights act whatever people do, independent monitors catch failures of the machine, and training makes the people the last barrier. A bypassed interlock is a latent incident: the tests and the records show that the barriers work."
+  "x": "Prevention uses defence in depth: several independent barriers, each tested. Signs at the entrance match the designation of the area and tell people what is there. Fail-safe door interlocks stop the beam or retract the source whatever people do. Warning lights at the door and in the room show beam on or source out, and there are emergency-off buttons inside and outside. The room is searched and cleared before the beam goes on, and the patient is seen and heard throughout. Independent room monitors catch a source that has not returned. Induction before first access, role training, drills and supervision of trainees and visitors make the people the last barrier. A bypassed interlock is a latent incident: the tests and the records show that the barriers work."
  },
  {
   "id": "pra-w07",
@@ -629,12 +629,12 @@
   "points": [
    "Stop the exposure remotely first: console retract and emergency stop, and keep everyone who is not needed out of the room.",
    "Check the room monitor and confirm the source position with a survey meter whose operation has been checked, and secure the area.",
-   "If the source is still out, follow the written emergency procedure (emergency retract on the unit, manual crank, then the emergency kit to rescue the patient), with entry only as the procedure allows, using time limits and a dose estimate for each person who enters.",
+   "If the source is still out, follow the written emergency procedure (emergency retract on the unit, manual crank, then the emergency kit to free the patient, who is taken out of the room and surveyed), with entry only as the procedure allows, using time limits and a dose estimate for each person who enters.",
    "Notify the radiation safety officer, the responsible clinician and the manufacturer, and the regulator within the time that the law requires.",
    "Estimate doses to the patient and to staff by dose rate, distance and time, and record them with their uncertainty; disclose the facts to the patient.",
    "Keep the machine out of service until the cause is found and it has passed tests, review the incident, and implement and test the corrective actions."
   ],
-  "x": "The order is make safe, assess, secure, notify, estimate, record, learn. The common failures are rushing into the room before the position of the source is known, trusting a meter that has not been checked, and closing the file before the dose estimate and the corrective actions are complete."
+  "x": "The order is make safe, assess, secure, notify, estimate, record, learn. Retract from the console, press the emergency stop and keep others out. Read the room monitor. If the source is still out, act without delay, because the patient is receiving a high dose. Enter only as the written procedure allows, with a checked survey meter, a time limit and a dose estimate for each person: first the retract on the unit, then the hand crank, then the emergency kit, with the applicator taken out and put into the shielded container. Take the patient out of the room and survey them, and secure the room. Tell the radiation safety officer, the clinician, the manufacturer and, within the legal time, the regulator. Estimate and record the doses to patient and staff with their uncertainty, and tell the patient the facts. The unit stays out of service until the cause is found, it has passed its tests and the corrective actions are in place. The common failures are entering without a plan, trusting a meter that has not been checked, and closing the file too early."
  },
  {
   "id": "pra-w08",
@@ -646,10 +646,10 @@
    "The investigation finds root causes in the system (process, conditions, equipment), not only the immediate act or person.",
    "Corrective actions are ranked by strength, with forcing functions and automation preferred to retraining and warnings.",
    "Each action has an owner, a date and a test showing that it worked.",
-   "A just culture and no-blame reporting encourage staff to report errors and near misses.",
+   "A just culture, in which honest errors are not punished, encourages staff to report errors and near misses.",
    "Lessons are shared through an incident learning system and prospective methods such as FMEA are used to find weak points before they fail."
   ],
-  "x": "An investigation prevents recurrence only if it changes the system and the change is checked. A report that blames a person and recommends retraining usually fails; one that adds a check or removes the possibility of the error, and tests it, succeeds. Learning systems and prospective risk analysis allow lessons from other departments and from near misses to be used before harm occurs."
+  "x": "An investigation prevents recurrence only if it changes the system and the change is checked. A report that blames a person and recommends retraining usually fails; one that removes the possibility of the error or adds a check, gives each action an owner and a date, and tests that it worked, usually succeeds. Staff report errors and near misses only in a just culture, where honest errors are not punished. Learning systems and prospective risk analysis allow lessons from other departments and from near misses to be used before harm occurs."
  },
  {
   "id": "pra-p06",
@@ -677,11 +677,10 @@
    "(a) Inverse square: 12 mSv/h × (0.1/1)² = 0.12 mSv/h at 1 m.",
    "(b) At 10 cm: 1 mSv / 12 mSv/h = 0.0833 h = 5 min. At 1 m: 1 / 0.12 = 8.3 h.",
    "(c) Dose in 20 min at 1 m = 0.12 × 20/60 = 0.04 mSv.",
-   "(d) r = 0.1 m × √(12 000 µSv/h ÷ 25 µSv/h) = 0.1 × √480 = 2.19 m.",
-   "The exclusion radius is a first estimate, to be refined by survey, as scatter, shielding and an unknown geometry change the real dose rate."
+   "(d) r = 0.1 m × √(12 000 µSv/h ÷ 25 µSv/h) = 0.1 × √480 = 2.19 m."
   ],
   "ans": "(a) 0.12 mSv/h; (b) 5 min at 10 cm and 8.3 h at 1 m; (c) 0.04 mSv; (d) about 2.2 m.",
   "num": [{ "label": "(a)", "v": "0.12", "unit": "mSv/h" }, { "label": "(b)", "v": "5", "unit": "min" }, { "label": "(b)", "v": "8.3", "unit": "h" }, { "label": "(c)", "v": "0.04", "unit": "mSv" }, { "label": "(d)", "v": "2.2", "unit": "m" }],
-  "x": "The most common mistake is to use the ratio of distances instead of its square. The dose rate must always be checked against a survey, and the person who finds the source should never pick it up."
+  "x": "The most common mistake is to use the ratio of distances instead of its square. The radius is a first estimate and must be checked by a survey, because scatter, shielding and an unknown geometry change the real dose rate. The person who finds the source should never pick it up."
  }
 ]

@@ -348,10 +348,10 @@
    "A low entrance plateau that rises slowly with depth, because the stopping power is low at high energy and increases as the protons slow down (roughly as the inverse square of the speed)",
    "A small build-up over the first few centimetres as secondary charged particles from nuclear interactions come into equilibrium",
    "A Bragg peak close to the end of range, at about 26 cm for 200 MeV, where the stopping power of the slow protons is highest",
-   "The peak has a finite width and a distal fall-off of several millimetres because of range straggling (about 1% of range) and the initial energy spread",
+   "The peak has a finite width and a distal fall-off of several millimetres because of range straggling (about 1% of range); in a real beam the small initial energy spread adds to it",
    "Nuclear interactions remove about 1% of primary protons per centimetre, which lowers the peak relative to the entrance dose; beyond the distal edge the dose is almost zero"
   ],
-  "x": "The curve begins with a low plateau: at 200 MeV the stopping power is small and it increases only slowly with depth as the protons lose energy, since it varies roughly as the inverse square of their speed. In the first few centimetres there is a small build-up as secondary charged particles from nuclear interactions reach equilibrium. Near the end of range, about 26 cm, the slow protons have a high stopping power and the dose rises to the Bragg peak. Range straggling of about 1% of the range, together with the initial energy spread, gives the peak a finite width and a distal fall-off of several millimetres. Nuclear interactions remove about 1% of primaries per centimetre, lowering the peak-to-entrance ratio, and almost no dose is delivered beyond the distal edge."
+  "x": "The curve begins with a low plateau: at 200 MeV the stopping power is small and it increases only slowly with depth as the protons lose energy, since it varies roughly as the inverse square of their speed. In the first few centimetres there is a small build-up as secondary charged particles from nuclear interactions reach equilibrium. Near the end of range, about 26 cm, the slow protons have a high stopping power and the dose rises to the Bragg peak. Range straggling of about 1% of the range gives the peak a finite width and a distal fall-off of several millimetres; in a real beam the small initial energy spread adds to it. Nuclear interactions remove about 1% of primaries per centimetre, lowering the peak-to-entrance ratio, and almost no dose is delivered beyond the distal edge."
  },
  {
   "id": "mf-001",
@@ -535,7 +535,7 @@
    "It depends on the size of the air cavity relative to the radius of curvature (small cavities show little effect), and on the orientation of the surface",
    "It is included in the dose calculation, typically Monte Carlo with the magnetic field modelled, and opposed or multiple beams largely cancel the effect around cavities"
   ],
-  "x": "The magnetic field exerts a Lorentz force on the secondary electrons set in motion by the photons, bending their tracks; the photons themselves are unaffected. In tissue an electron scatters often and stops within millimetres, but in air it travels almost freely on a circular arc. An electron that leaves tissue for air therefore turns round and re-enters the surface it left, raising the dose on the tissue side of tissue-to-air boundaries such as the exit surface or the upstream wall of a cavity, with a deficit at the far wall. The size of the effect depends on field strength through r = p/(qB), on the cavity size relative to that radius and on the surface orientation. Planning systems model it, typically by Monte Carlo calculation in the field, and opposed or multiple beams largely cancel it around cavities."
+  "x": "The magnetic field exerts a Lorentz force on the secondary electrons set in motion by the photons, bending their tracks; the photons themselves are unaffected. In tissue an electron scatters often and stops within millimetres, but in air it travels almost freely on a circular arc. An electron that leaves tissue for air therefore turns round and re-enters the surface it left, raising the dose on the tissue side of tissue-to-air boundaries such as the exit surface or the upstream wall of a cavity, with a deficit at the far wall. The size of the effect depends on field strength through the radius of curvature r = p/(qB), a few millimetres at 1.5 T and several times larger at 0.35 T for electrons of about 1 MeV. It also depends on the cavity size relative to that radius (small cavities show little effect) and on the surface orientation. Planning systems model it, typically by Monte Carlo calculation in the field, and opposed or multiple beams largely cancel it around cavities."
  },
  {
   "id": "mf-w02",
@@ -834,7 +834,7 @@
    "The door contains a hydrogenous material, usually borated polyethylene, to moderate the neutrons and capture them; boron capture gives a 0.48 MeV photon instead of 2.2 MeV from hydrogen",
    "The door also contains lead (or steel) to attenuate capture gamma rays and scattered photons"
   ],
-  "x": "Above about 10 MV, bremsstrahlung photons exceed the photoneutron thresholds (roughly 6 MeV to 8 MeV) of the tungsten and lead in the treatment head, which becomes a neutron source. The hydrogen in concrete attenuates neutrons well, so walls designed for photons are normally adequate; the entrance is the weak point. Neutrons scatter down the maze, losing energy, and their capture in the concrete produces capture gamma rays with an average energy of about 3.6 MeV. A long maze (roughly a tenfold reduction per 5 m), a small cross-section or inner opening and an extra bend all reduce the dose at the door. The door combines borated polyethylene, whose hydrogen moderates neutrons and whose boron captures them with only a 0.48 MeV photon, with lead to attenuate capture gamma rays and scattered photons."
+  "x": "Bremsstrahlung photons above the photoneutron thresholds (roughly 6 MeV to 8 MeV) of the tungsten and lead in the treatment head release neutrons. In beams above about 10 MV there are enough such photons to make the head an important neutron source. The hydrogen in concrete attenuates neutrons well, so walls designed for photons are normally adequate; the entrance is the weak point. Neutrons scatter down the maze, losing energy, and their capture in the concrete produces capture gamma rays with an average energy of about 3.6 MeV. A long maze (roughly a tenfold reduction per 5 m), a small cross-section or inner opening and an extra bend all reduce the dose at the door. The door combines borated polyethylene, whose hydrogen moderates neutrons and whose boron captures them with only a 0.48 MeV photon, with lead to attenuate capture gamma rays and scattered photons."
  },
  {
   "id": "sh-w03",
@@ -1080,12 +1080,12 @@
   "t": "mc",
   "kind": "sa",
   "marks": 6,
-  "q": "Define the efficiency of a Monte Carlo calculation, explain what a variance reduction technique is, and describe three techniques used in radiotherapy simulations.",
+  "q": "Define the efficiency of a Monte Carlo calculation, explain what a variance reduction technique is, and describe three techniques used in radiotherapy simulations. State also which kind of method can bias the result and what must be done about it.",
   "points": [
    "Efficiency is ε = 1/(s²T), where s² is the variance of the quantity of interest and T the computing time; it is independent of the number of histories",
    "A variance reduction technique increases efficiency without changing the expected value of the result; statistical weights are used to keep the result unbiased",
-   "Bremsstrahlung splitting: each radiative event produces N photons of weight 1/N, improving the photon statistics from the target for little extra time",
-   "Russian roulette: unimportant particles are killed with probability 1 − p and survivors have their weight multiplied by 1/p, saving the time of tracking them",
+   "A first technique correctly described, for example bremsstrahlung splitting: each radiative event produces N photons of weight 1/N, improving the photon statistics from the target for little extra time",
+   "A second technique correctly described, for example Russian roulette: unimportant particles are killed with probability 1 − p and survivors have their weight multiplied by 1/p, saving the time of tracking them",
    "A third technique correctly described, for example range rejection (ending electrons that cannot reach the region of interest) or interaction forcing (forcing photon interactions in a region with a weight correction)",
    "Recognition that some methods, such as range rejection or high cut-offs, are approximations that can bias the result and must be tested or restricted, for example by an energy threshold"
   ],
@@ -1096,7 +1096,7 @@
   "t": "mc",
   "kind": "sa",
   "marks": 5,
-  "q": "Explain how the statistical uncertainty of a Monte Carlo dose calculation is estimated, how it depends on the number of histories and on voxel size, and why it is not the total uncertainty of the calculated dose.",
+  "q": "Explain how the statistical uncertainty of a Monte Carlo dose calculation is estimated, how it depends on the number of histories and on voxel size, what must be considered when a phase-space file is the source, and why it is not the total uncertainty of the calculated dose.",
   "points": [
    "The statistical (Type A) uncertainty arises from the finite number of histories and is estimated from the spread of scored contributions, history by history or between batches",
    "It falls as the inverse square root of the number of histories: four times as many histories halve it",
@@ -1104,6 +1104,6 @@
    "With a phase-space source the latent variance of the file sets a lower limit, and reused particles from one primary history must be treated as one sample",
    "Type B (systematic) uncertainties are not reduced by more histories: cross-section data, the source and geometry model, conversion of CT number to material and density, and transport approximations"
   ],
-  "x": "Each history gives an independent contribution to the energy deposited in a voxel. The statistical (Type A) uncertainty of the mean is estimated from the spread of these contributions, preferably history by history from the sums of x and x², or less reliably from the scatter between batches. It falls as 1/√N, so halving it needs four times the histories. A smaller voxel collects fewer events: halving the side of a cubic voxel needs up to about eight times the histories for the same uncertainty (between four and eight when electrons cross the voxels). If a phase-space file is the source, its latent variance sets a floor that reuse of particles cannot lower. The total uncertainty also contains Type B components that more histories do not reduce: cross-section data, the model of the source and geometry, the conversion of CT numbers to materials and densities, and transport approximations such as cut-offs."
+  "x": "Each history gives an independent contribution to the energy deposited in a voxel. The statistical (Type A) uncertainty of the mean is estimated from the spread of these contributions, preferably history by history from the sums of x and x², or less reliably from the scatter between batches. It falls as 1/√N, so halving it needs four times the histories. A smaller voxel collects fewer events: halving the side of a cubic voxel needs up to about eight times the histories for the same uncertainty (between four and eight when electrons cross the voxels). If a phase-space file is the source, its latent variance sets a floor that reuse of particles cannot lower, and reused particles from one primary history must be treated as one sample. The total uncertainty also contains Type B components that more histories do not reduce: cross-section data, the model of the source and geometry, the conversion of CT numbers to materials and densities, and transport approximations such as cut-offs."
  }
 ]

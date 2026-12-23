@@ -1,10 +1,4 @@
 {
   "section": "machines",
-  "known": [
-    {
-      "route": "machines",
-      "size": "1440x900",
-      "reason": "the machine picture is sized by the section, not by --stage-h, so the stage runs below the window; the section sweep sizes it"
-    }
-  ]
+  "known": []
 }

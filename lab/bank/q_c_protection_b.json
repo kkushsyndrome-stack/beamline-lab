@@ -260,12 +260,12 @@
   "points": [
    "Choose a calibrated ion chamber survey meter suited to pulsed fields (not a Geiger-Müller counter, which paralyses and under-reads) and a calibrated neutron survey meter for the 15 MV mode.",
    "Before use, check the calibration date and energy response, test with a check source, and record the background.",
-   "Set worst-case conditions: highest energy and maximum dose rate, maximum field with a scattering phantom at the isocentre, gantry at the angles facing each barrier, and collimator closed and covered for the leakage survey.",
+   "Set worst-case conditions: highest energy and maximum dose rate, gantry at the angles facing each barrier, maximum field with no phantom in the beam for the primary barriers, a scattering phantom at the isocentre for the secondary barriers, and collimator closed and covered for the leakage survey.",
    "Measure on a grid 30 cm beyond walls, corners, doors, penetrations and the floors above and below, scanning first for hot spots, and average the reading over 20 to 60 s.",
    "Convert each IDR to a weekly dose using W, U and T and to an in-any-hour dose, then compare with the design goal and with the calculated value for that point.",
    "Record instruments, conditions, points and results; investigate any point at or near the goal, add shielding or restrict use or workload if needed, and test the interlocks, warning lights and signage."
   ],
-  "x": "A survey first fixes the instruments and their calibration, then the beam conditions, then the points, then the interpretation. The instrument must tolerate the pulsed beam; an ion chamber survey meter is used for photons and a moderated neutron detector at the maze door for the high-energy mode. The room is surveyed at the highest energy, dose rate and field size, with a phantom for scatter and the gantry at the angles facing each barrier. Readings are taken 30 cm beyond the surfaces, averaged, background-corrected, converted to weekly and in-any-hour doses by W, U and T, and compared with the design. The report holds all the conditions, and any result close to the goal is investigated."
+  "x": "A survey first fixes the instruments and their calibration, then the beam conditions, then the points, then the interpretation. The instrument must tolerate the pulsed beam: an ion chamber survey meter is used for photons and a moderated neutron detector at the maze door for the high-energy mode. Each is tested with a check source and the background is recorded. The room is surveyed at the highest energy, dose rate and field size, with the gantry at the angles facing each barrier: no phantom in the beam for the primary barriers, because it would attenuate the beam, a scattering phantom at the isocentre for the secondary barriers, and the collimator closed for leakage. After a quick scan for hot spots, readings are taken 30 cm beyond the surfaces, averaged and background-corrected. They are converted to a weekly dose by W, U and T and to an in-any-hour dose by the highest hourly workload and U, and compared with the design goal and the calculated value for each point. The interlocks, warning lights and signs are tested. The report holds the instruments, conditions, points and results. Any result at or near the goal is investigated, and shielding is added or the use or workload restricted if needed."
  },
  {
   "id": "prb-w02",
@@ -281,7 +281,7 @@
    "The beam energy and the barrier material: TVL₁ and TVLe for the highest energy used, and the material's density; the path is longer for oblique incidence and the barrier must be wide enough for the largest field.",
    "Construction: minimum density verified by testing, no direct paths through joints, ducts and conduits routed obliquely and shielded, documented penetrations, and an as-built inspection before the survey."
   ],
-  "x": "Transmission B = P d² / (W U T) is set by the design goal, the distance, the workload, the use factor and occupancy, and the thickness follows from n = log₁₀(1/B) and the TVLs of the material for the highest energy. A factor ten in any one input changes the thickness by one TVL. Oblique paths, the width of the primary zone and the stated density affect the real barrier, so the specification fixes density, penetration geometry and joints, and the construction is inspected and then proved by the survey."
+  "x": "Transmission B = P d² / (W U T) is set by the design goal, the distance, the workload, the use factor and the occupancy. P is 0.1 mSv per week for a controlled area and 0.02 mSv per week for an uncontrolled area. The distance d runs from the target to a point 0.3 m beyond the outer face. W includes a margin for growth, U is that of the direction concerned, and T is that of the most exposed person beyond the wall. The thickness follows from n = log₁₀(1/B) and from TVL₁ and TVLe of the material for the highest energy. A factor of ten in P, W, U or T changes the thickness by one TVL; a factor of ten in d changes it by two, because B goes with d². Oblique paths, the width needed for the largest field and the stated density affect the real barrier. The specification therefore fixes the density, joints without direct paths, and oblique, shielded and documented routes for ducts and conduits. The density is tested, the construction is inspected, and the survey then proves the barrier."
  },
  {
   "id": "prb-w03",
@@ -297,7 +297,7 @@
    "Find the thickness of lead (or other material) from the transmission curve or the Archer model for the highest kV (the scatter factors of the DLP method already allow for leakage, which is small for CT), and specify doors, windows and the operator's booth.",
    "Verify after construction with a survey during a phantom scan at the highest technique, and record the result against the design."
   ],
-  "x": "The CT beam does not reach the walls, so the barrier is for scatter and leakage. The weekly total DLP gives the scatter kerma at 1 m through a scatter factor κ; inverse square, T and P give the transmission; the thickness is read from a transmission curve for the highest kV. The design includes the booth window, the door and any penetrations, and the survey confirms the result."
+  "x": "The CT beam is intercepted by the detector and gantry and does not reach the walls, so the barrier is only for scatter and housing leakage at the maximum tube potential, 120 to 140 kV. The workload is the total DLP per week, added up from the number of head, body and 4D scans, with a margin. The scatter factors κ for head and body from the design document convert the DLP to the scatter air kerma at 1 m. The inverse square law gives the weekly kerma K at each protected point. The required transmission is B = P / (K T), with P = 0.1 mSv per week for a controlled area and 0.02 mSv per week for an uncontrolled area. The thickness of lead or other material is read from the transmission curve or the Archer model for the highest kV. Leakage needs no separate calculation, because the scatter factors already allow for it. The design includes the doors, the windows, the operator's booth and any penetrations. After construction, a survey during a phantom scan at the highest technique confirms the result, and it is recorded against the design."
  },
  {
   "id": "prb-w04",
@@ -315,14 +315,14 @@
    "Written, rehearsed emergency procedures (source stuck, applicator disconnected, urgent patient care) with the correct order of action, and notification of the regulator.",
    "Legislation: licensed or registered source, security, leak testing, exchange and disposal records, and a commissioning survey with the real source at dwell positions near the walls."
   ],
-  "x": "All walls are primary because the source is isotropic. The weekly kerma at each wall comes from the air-kerma rate constant, the maximum activity and the source-out time; the thickness follows from the transmission and the TVL for Ir-192. The room has door interlocks, a fixed monitor, emergency stops, a camera, backup retraction and an emergency container, and the staff are trained in a rehearsed emergency sequence. The source is licensed, secured and tested, and the room is surveyed with the actual source."
+  "x": "All walls, the floor and the ceiling are primary barriers with U = 1, because the source radiates almost equally in all directions. The weekly kerma at each point is K = Γ A t / d², with the maximum activity (at exchange) and the source-out time per week. The transmission B = P / (K T) gives n = log₁₀(1/B) and the thickness from the TVL for Ir-192 (about 15 cm of concrete). The design goals P are those of a linac room, 0.1 mSv per week for controlled and 0.02 mSv per week for uncontrolled areas, unless the regulator's current documents set others. The maze and door are checked. The room has a door interlock that retracts the source, beam-on lights, a fixed radiation monitor, emergency-off buttons in the room and at the console, intercom and camera, key control and backup power for retraction. A manual retraction device, a shielded container with long-handled tools and a calibrated survey meter are kept ready. Written procedures for a stuck source, a disconnected applicator and urgent patient care give the correct order of action, are rehearsed and include notifying the regulator. The source is licensed, secured and leak tested, its exchange and disposal are recorded, and the room is surveyed with the actual source at dwell positions near the walls."
  },
  {
   "id": "prb-p01",
   "t": "shield",
   "kind": "wp",
   "marks": 6,
-  "q": "A 6 MV linac room has a corridor wall beyond its primary barrier. The corridor is an uncontrolled area (design goal P = 0.02 mSv/week) with occupancy T = 1/5. The distance from the target to the point 0.3 m beyond the wall is d = 6.2 m, the workload is W = 450 Gy/week at 1 m and the use factor is U = 0.25. The concrete (2.35 g/cm³) has TVL₁ = 37 cm and TVLe = 33 cm at 6 MV. (a) Find the transmission needed and the thickness of concrete. (b) What thickness would be needed if the room also ran at 10 MV with TVL₁ = 41 cm and TVLe = 37 cm?",
+  "q": "A 6 MV linac room has a corridor wall beyond its primary barrier. The corridor is an uncontrolled area (design goal P = 0.02 mSv/week) with occupancy T = 1/5. The distance from the target to the point 0.3 m beyond the wall is d = 6.2 m, the workload is W = 450 Gy/week at 1 m and the use factor is U = 0.25. The concrete (2.35 g/cm³) has TVL₁ = 37 cm and TVLe = 33 cm at 6 MV. (a) Find the transmission needed and the thickness of concrete. (b) What thickness would be needed if the whole workload were given at 10 MV, with TVL₁ = 41 cm and TVLe = 37 cm?",
   "steps": [
    "(a) B = P d² / (W U T) = 2×10⁻⁵ Sv × 6.2² / (450 × 0.25 × 0.2) = 3.42 × 10<sup>-5</sup>.",
    "n = log₁₀(1/B) = 4.47 tenth-value layers.",
@@ -338,7 +338,7 @@
   "t": "shield",
   "kind": "wp",
   "marks": 8,
-  "q": "A secondary barrier of a 6 MV room protects a corridor at 5.5 m from the isocentre (P = 0.02 mSv/week, T = 1/5, U = 1). The workload is W = 450 Gy/week and there is no IMRT factor to apply (C<sub>I</sub> = 1). Patient scatter at 90°: a = 4.3×10⁻⁴ for a 400 cm² field, field area at the patient F = 1600 cm², d<sub>sca</sub> = 1.0 m, d<sub>sec</sub> = 5.5 m, scatter TVL in concrete 171 mm. Leakage: 0.1 % of the on-axis dose rate, d<sub>L</sub> = 5.5 m, leakage TVL in concrete 279 mm. If the two thicknesses differ by less than one TVL, one half-value layer (0.301 TVL) is added to the larger. Find the barrier thickness.",
+  "q": "A secondary barrier of a 6 MV room protects a corridor at 5.5 m from the isocentre (P = 0.02 mSv/week, T = 1/5, U = 1). The workload is W = 450 Gy/week and there is no IMRT factor to apply (C<sub>I</sub> = 1). Patient scatter at 90°: a = 4.3×10⁻⁴ for a 400 cm² field, field area at the patient F = 1600 cm², d<sub>sca</sub> = 1.0 m, d<sub>sec</sub> = 5.5 m, scatter TVL in concrete 171 mm. Leakage: 0.1 % of the on-axis dose rate, d<sub>L</sub> = 5.5 m, leakage TVL in concrete 279 mm. If the two thicknesses differ by less than one TVL of the more penetrating component (leakage), one half-value layer of that component (0.301 TVL) is added to the larger. Find the barrier thickness.",
   "steps": [
    "Scatter: B<sub>ps</sub> = (P / (a W T)) d<sub>sca</sub>² d<sub>sec</sub>² (400/F) = (2×10⁻⁵ / (4.3 × 10<sup>-4</sup> × 450 × 0.2)) × 1.0² × 5.5² × 0.25 = 3.91 × 10<sup>-3</sup>.",
    "n = log₁₀(1/B<sub>ps</sub>) = 2.41; t<sub>ps</sub> = 2.41 × 171 = 412 mm.",
@@ -372,10 +372,10 @@
   "t": "shield",
   "kind": "wp",
   "marks": 8,
-  "q": "An existing 10 MV room has a primary wall of 1.60 m ordinary concrete (2.35 g/cm³; TVL₁ = 41 cm, TVLe = 37 cm). The point beyond it is 6.5 m from the target and is an uncontrolled area (P = 0.02 mSv/week) with T = 0.2. The workload is now W = 600 Gy/week and U = 0.25. (a) Find the transmission of the existing wall and the weekly dose beyond it. (b) Does it meet the goal? (c) What thickness is needed, and by how much must the wall be increased?",
+  "q": "An existing 10 MV room has a primary wall of 1.60 m ordinary concrete (2.35 g/cm³; TVL₁ = 41 cm, TVLe = 37 cm). The point beyond it is 6.5 m from the target and is an uncontrolled area (P = 0.02 mSv/week) with T = 0.2. The workload is now W = 600 Gy/week and U = 0.25. (a) Find the transmission of the existing wall and the weekly dose to a person beyond it (with T applied). (b) Does it meet the goal? (c) What thickness is needed, and by how much must the wall be increased?",
   "steps": [
    "(a) Number of TVLs in the wall: n = 1 + (160 − 41)/37 = 4.216. Transmission B = 10<sup>−n</sup> = 6.08 × 10<sup>-5</sup> (the wall already includes TVL₁, so the remaining layers use TVLe).",
-   "Weekly dose H = W U T B / d² = 600 × 0.25 × 0.2 × 6.08 × 10<sup>-5</sup> / 6.5² = 4.31 × 10<sup>-5</sup> Gy, i.e. 0.0431 mSv per week.",
+   "Weekly dose H = W U T B / d² = 600 × 0.25 × 0.2 × 6.08 × 10<sup>-5</sup> / 6.5² = 4.32 × 10<sup>-5</sup> Gy, i.e. 0.0432 mSv per week.",
    "(b) The goal is 0.02 mSv per week, so the wall does not meet it (it is 2.16 times the goal).",
    "(c) Required B = P d² / (W U T) = 2.82 × 10<sup>-5</sup>; n = 4.55; t = 41 + 3.55 × 37 = 172 cm.",
    "The wall must be increased by 12 cm, or the workload, use factor or occupancy restricted instead."
@@ -407,7 +407,7 @@
   "t": "shield",
   "kind": "wp",
   "marks": 8,
-  "q": "A survey beyond a primary barrier of a 6 MV room gives an instantaneous dose rate IDR = 500 µSv/h with the beam on at its maximum dose rate of 10 Gy/min at 1 m. The corridor is an uncontrolled area with T = 0.2; the design goal is 20 µSv/week and the regulator also requires no more than 20 µSv in any one hour. The workload is W = 450 Gy/week and the highest workload in any one hour is W<sub>h</sub> = 60 Gy. U = 0.25. (a) Estimate the dose in any one hour. (b) Estimate the weekly dose. (c) State whether the barrier is acceptable and what you would do.",
+  "q": "A survey beyond a primary barrier of a 6 MV room gives an instantaneous dose rate IDR = 500 µSv/h with the beam on at its maximum dose rate of 10 Gy/min at 1 m. The corridor is an uncontrolled area with T = 0.2; the design goal is 20 µSv/week and the regulator also requires no more than 20 µSv in any one hour. The workload is W = 450 Gy/week and the highest workload in any one hour is W<sub>h</sub> = 60 Gy. U = 0.25. (a) Estimate the dose in any one hour at the point (with U applied). (b) Estimate the weekly dose to a person in the corridor. (c) State whether the barrier is acceptable and what you would do.",
   "steps": [
    "Maximum dose rate Ḋ₀ = 10 Gy/min × 60 = 600 Gy/h at 1 m.",
    "(a) R<sub>h</sub> = IDR × W<sub>h</sub> U / Ḋ₀ = 500 × 60 × 0.25 / 600 = 12.5 µSv in any hour, below 20 µSv.",
@@ -430,7 +430,7 @@
    "(a) B = P / (K T) = 0.02 / (0.984 × 0.2) = 0.1016.",
    "(b) B<sup>−γ</sup> = 0.1016<sup>−0.55</sup> = 3.518; β/α = 3.591; x = ln[(3.518 + 3.591)/(1 + 3.591)]/(2.2 × 0.55) = 0.36 mm of lead.",
    "(c) Doubling the DLP doubles K and halves B to 0.0508; B<sup>−γ</sup> = 5.150; x = 0.53 mm of lead.",
-   "In practice the thickness is rounded up to the next available sheet (for example 1.0 mm or 1.5 mm lead) and leakage is checked separately."
+   "In practice the thickness is rounded up to the next available sheet (for example 1.0 mm or 1.5 mm lead). Leakage needs no separate calculation, because the scatter factor κ of the DLP method already allows for it."
   ],
   "ans": "(a) B = 0.102; (b) 0.36 mm of lead; (c) 0.53 mm of lead (the parameters are illustrative, not from a design document).",
   "num": [{ "label": "(a)", "v": "0.102", "unit": "" }, { "label": "(b)", "v": "0.36", "unit": "mm" }, { "label": "(c)", "v": "0.53", "unit": "mm" }],
@@ -463,7 +463,7 @@
    "At 3.0 m: K = 328.6 / 9 = 36.51 mGy per week.",
    "(b) B = P / (K T) = 0.02 / (36.51 × 0.2) = 2.74 × 10<sup>-3</sup>; n = 2.56.",
    "Concrete: 2.56 × 15 = 38 cm. Lead: 2.56 × 2.0 = 5.1 cm.",
-   "(c) With T = 1: B = 0.02 / 36.51 = 5.48 × 10<sup>-4</sup>; n = 3.26; concrete 49 cm, which is 10 cm more."
+   "(c) With T = 1: B = 0.02 / 36.51 = 5.48 × 10<sup>-4</sup>; n = 3.26; concrete 49 cm, which is 15 × log₁₀ 5 = 10.5 cm more."
   ],
   "ans": "(a) 41.1 mGy/h at 1 m; 36.5 mGy per week at the wall; (b) B = 2.74 × 10<sup>-3</sup>, n = 2.56, 38 cm concrete or 5.1 cm lead; (c) 49 cm of concrete.",
   "num": [{ "label": "(a)", "v": "41.1", "unit": "mGy/h" }, { "label": "(a)", "v": "36.5", "unit": "mGy per week" }, { "label": "(b)", "v": "2.74 × 10<sup>-3</sup>", "unit": "" }, { "label": "(b)", "v": "2.56", "unit": "" }, { "label": "(b)", "v": "38", "unit": "cm" }, { "label": "(b)", "v": "5.1", "unit": "cm" }, { "label": "(c)", "v": "49", "unit": "cm" }],

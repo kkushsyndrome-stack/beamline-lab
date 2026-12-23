@@ -167,7 +167,7 @@
    "Check the electrometer and chamber combination: leakage, polarity and the signal ratio field to reference chamber, and scan-speed dependence by comparing scans at two speeds in both directions.",
    "Compare a few scanned values (central-axis depth dose, profile at one depth, output at a point) with point measurements made in a stationary position and with a trusted independent set, and record the baseline for later constancy checks."
   ],
-  "x": "A scanning tank is the source of every beam data set, so a mechanical error becomes a systematic error in the planning model. The tests are mechanical (levelness, axes, zero, backlash), electronic (leakage, polarity, ratio to reference, scan speed) and radiological (comparison with a stationary point measurement). The result is a documented baseline and a short routine test that is repeated at intervals and after any move of the tank. Acceptance criteria are set locally; sub-millimetre positional accuracy is a typical aim for the drives."
+  "x": "A scanning tank is the source of every beam data set, so a mechanical error becomes a systematic error in the planning model. Mechanical tests show that the position asked for is the true one: the tank is level and its vertical axis follows the beam, so the field centre does not drift with depth; each axis agrees with a ruler over its travel and on reversal (backlash); the axes are square and the detector does not sag at full extension; and zero is at the water surface, with the offset of the effective point of measurement entered. Electrical tests look for leakage, a polarity effect, a wrong ratio of field to reference chamber, and a reading that depends on the speed or direction of the scan. The radiological test compares a depth dose, a profile and an output with stationary point measurements and with a trusted independent set. The result is a documented baseline and a short routine test that is repeated at intervals and after any move of the tank. Acceptance criteria are set locally; sub-millimetre positional accuracy is a typical aim for the drives."
  },
  {
   "id": "dsb-w02",
@@ -179,10 +179,10 @@
    "Water is the reference medium for absorbed-dose calibration and is the medium in which the beam data are defined; it is also close to soft tissue in composition.",
    "A plastic is water-equivalent only to a stated accuracy and energy range; for photons depths are scaled by the relative electron density, and for electrons by a depth-scaling factor together with a fluence-scaling factor, so extra uncertainty is introduced.",
    "Solid slabs are convenient, reproducible and easy to set up for constancy checks and daily QA, and allow insertion of film and different chambers without a tank.",
-   "Air gaps between slabs and around the chamber, slab thickness tolerance, density variation between batches and radiation damage change the result and must be checked, for example by CT.",
+   "Air gaps between slabs and around the chamber, slab thickness tolerance, density variation between batches, radiation damage, and the charge that electron beams store in an insulating plastic all change the result; gaps and density can be checked by CT.",
    "Plastic phantoms are therefore suited to routine constancy checks and patient-specific QA, while reference dosimetry and beam data collection use water; a cross-calibration against water is needed before a plastic is used for absolute dose."
   ],
-  "x": "The two are complementary. Water gives the least uncertainty and is the reference for absolute dose and beam data, but is slow to set up and awkward for film and many arrays. Solid phantoms are quick and reproducible but need depth scaling, a check of the batch density, and a check that there are no air gaps; the result in plastic carries a larger uncertainty and should be tied to water by a comparison measurement. Many departments hold both and state which is used for which task."
+  "x": "The two are complementary. Water is close to soft tissue, gives the least uncertainty and is the reference for absolute dose and beam data, but it is slow to set up and awkward for film and many arrays. Solid phantoms are quick and reproducible, which suits constancy checks and patient-specific QA, but they are not water: for photons depths are scaled by the relative electron density, and for electrons a depth-scaling and a fluence-scaling factor are needed. Batch density, slab thickness, air gaps, radiation damage and charge stored by electron beams must be watched. The result in plastic therefore carries a larger uncertainty, and it is tied to water by a comparison measurement before it is used for absolute dose. Many departments hold both and state which is used for which task."
  },
  {
   "id": "dsb-p01",
@@ -195,7 +195,7 @@
    "Evaluate each ratio: (f<sub>2</sub> + d<sub>m</sub>)/(f<sub>2</sub> + d) = 121.5/130 = 0.9346; (f<sub>1</sub> + d<sub>m</sub>)/(f<sub>1</sub> + d) = 101.5/110 = 0.9227.",
    "Square and divide: F = 0.8735 / 0.8514 = 1.0259.",
    "Apply the factor: PDD<sub>2</sub> = PDD<sub>1</sub> × F = 66.8 × 1.0259 = 68.5%.",
-   "Assumptions: only the inverse-square change matters; the primary and scatter components change identically, that is, the scatter at depth is taken as unchanged because the field size at the surface is unchanged; the depth of maximum dose and the electron contamination are unchanged.",
+   "Assumptions: only the inverse-square change matters; attenuation and the ratio of scatter to primary dose at depth are taken as unchanged, although the field size at depth differs slightly; the depth of maximum dose and the electron contamination are unchanged.",
    "Direction: with the same field at the surface, the field at 10 cm depth is smaller at the longer SSD (10 × 130/120 = 10.83 cm against 10 × 110/100 = 11.0 cm), so there is slightly less phantom scatter at depth than the factor assumes. The Mayneord factor therefore slightly overestimates the increase, and 68.5% is likely to be a small overestimate (typically within about 1% for a 6 MV beam and a change of 20 cm; larger for big fields, deep points and large SSD changes). A PDD measured at the treatment SSD is preferred."
   ],
   "ans": "F = 1.0259; PDD at 10 cm, SSD 120 cm = 68.5% (about 1.7 percentage points higher than at SSD 100 cm), likely a small overestimate because the scatter at depth falls slightly at the longer SSD.",
@@ -207,36 +207,35 @@
   "t": "reldosimetry",
   "kind": "wp",
   "marks": 8,
-  "q": "A cylindrical chamber with cavity radius 3.0 mm is scanned in a 6 MV beam (depth ionisation, with the chamber centre taken as the depth) and in a 12 MeV electron beam. In the photon beam the PDD is 86.0% at 5 cm and 67.0% at 10 cm. In the electron beam, from published typical data, the dose falls from 80% at R<sub>80</sub> = 4.1 cm to 50% at R<sub>50</sub> = 4.8 cm. (a) Give the effective-point shift for each beam (photons 0.6 r<sub>cav</sub>; electrons 0.5 r<sub>cav</sub>). (b) Estimate the error at 10 cm in the photon PDD if the shift is ignored. (c) Estimate the dose error in the electron beam between R<sub>80</sub> and R<sub>50</sub> if the shift is ignored.",
+  "q": "A cylindrical chamber with cavity radius 3.0 mm is scanned in a 6 MV beam (depth ionisation, with the chamber centre taken as the depth) and in a 12 MeV electron beam. In the photon beam the PDD is 86.0% at 5 cm and 67.0% at 10 cm. In the electron beam, from published typical data, the dose falls from 80% at R<sub>80</sub> = 4.1 cm to 50% at R<sub>50</sub> = 4.8 cm. (a) Give the effective-point shift for each beam (photons 0.6 r<sub>cav</sub>; electrons 0.5 r<sub>cav</sub>). (b) Estimate the error at 10 cm in the photon PDD if the shift is ignored, as a percentage of the PDD there; take the fall between 5 cm and 10 cm as exponential. (c) Estimate the dose error in the electron beam between R<sub>80</sub> and R<sub>50</sub> if the shift is ignored, in percentage points of the maximum dose.",
   "steps": [
-   "Shifts: photons 0.6 × 3.0 mm = 1.8 mm = 0.18 cm; electrons 0.5 × 3.0 mm = 1.5 mm = 0.15 cm. The effective point lies upstream of the chamber centre by these amounts, so the curve must be moved deeper by the same amount.",
+   "Shifts: photons 0.6 × 3.0 mm = 1.8 mm = 0.18 cm; electrons 0.5 × 3.0 mm = 1.5 mm = 0.15 cm. The effective point lies upstream of the chamber centre by these amounts, so the curve must be moved towards the surface (upstream) by the same amount.",
    "Photon attenuation: μ = ln(86.0/67.0)/(10 − 5) cm = 0.0499 cm<sup>−1</sup> (the mean fractional fall in dose per cm between 5 and 10 cm).",
    "If the shift is ignored, the reading labelled 10 cm was taken at 10 − 0.18 cm, where the dose is higher by the factor exp(0.0499 × 0.18) = 1.0090.",
    "Photon error = 0.90%, an overestimate of the PDD at 10 cm.",
    "Electron gradient between R<sub>80</sub> and R<sub>50</sub>: (80 − 50)/(4.8 − 4.1) = 42.9 % per cm of the maximum dose.",
-   "Electron error = gradient × shift = 42.9 × 0.15 = 6.4 percentage points of the maximum, an overestimate again, much larger than for photons because the gradient is more than ten times larger (about 3.3 percentage points per cm at 10 cm in the photon beam).",
-   "Conclusion: the shift matters little for the photon depth dose at 10 cm (about 1%) but is a real distortion in the steep fall-off of an electron beam, and it is also why a plane-parallel chamber, with its point of measurement at the front window, is preferred for electrons."
+   "Electron error = gradient × shift = 42.9 × 0.15 = 6.4 percentage points of the maximum, an overestimate again, much larger than for photons because the gradient is more than ten times larger (about 3.3 percentage points per cm at 10 cm in the photon beam)."
   ],
   "ans": "Shifts 0.18 cm (photons) and 0.15 cm (electrons); photon PDD at 10 cm over-read by about 0.9%; electron curve over-read by about 6.4 percentage points between R80 and R50.",
   "num": [{ "label": "", "v": "0.18", "unit": "cm" }, { "label": "", "v": "0.15", "unit": "cm" }, { "label": "", "v": "0.9", "unit": "%" }, { "label": "", "v": "6.4", "unit": "percentage points" }],
-  "x": "Common mistakes: shifting the curve the wrong way (downstream), using the diameter instead of the radius, and quoting the electron error as a per cent of the local dose instead of the maximum."
+  "x": "Common mistakes: shifting the curve the wrong way (downstream), using the diameter instead of the radius, and quoting the electron error as a per cent of the local dose instead of the maximum. The shift matters little for the photon depth dose at 10 cm but is a real distortion in the steep fall-off of an electron beam. This is one reason why a plane-parallel chamber, with its point of measurement at the front window, is preferred for electrons."
  },
  {
   "id": "dsb-p03",
   "t": "reldosimetry",
   "kind": "wp",
   "marks": 6,
-  "q": "A PDD at nominal 10 cm water-equivalent depth is to be measured in a plastic phantom whose relative electron density to water is 1.04. The 6 MV PDD is 86.0% at 5 cm and 67.0% at 10 cm. (a) What physical thickness of plastic is needed above the chamber centre? (b) A colleague uses 10.0 cm of plastic instead: estimate the error in the measured PDD. (c) State two further checks that should be made on the plastic stack.",
+  "q": "A PDD at nominal 10 cm water-equivalent depth is to be measured in a plastic phantom whose relative electron density to water is 1.04. The 6 MV PDD is 86.0% at 5 cm and 67.0% at 10 cm. (a) What physical thickness of plastic is needed above the chamber centre? (b) A colleague uses 10.0 cm of plastic instead: estimate the size of the error in the measured PDD, as a percentage of its value, and say whether the reading is too high or too low. Take the reading as the PDD in water at the water-equivalent depth, with the exponential fall found between 5 and 10 cm. (c) State two further checks that should be made on the plastic stack.",
   "steps": [
    "Water-equivalent depth = physical thickness × relative electron density. For 10 cm of water: physical thickness = 10.0/1.04 = 9.62 cm.",
    "With 10.0 cm of plastic the water-equivalent depth is 10.0 × 1.04 = 10.4 cm, which is 0.4 cm too deep.",
    "Attenuation coefficient between 5 and 10 cm: μ = ln(86.0/67.0)/5 = 0.0499 cm<sup>−1</sup>.",
    "Error factor = exp(−0.0499 × 0.4) = 0.9802, that is −2.0% (the reading is too low by about 2.0%).",
-   "Further checks: the absence of air gaps between slabs and around the chamber (a 1 mm gap changes the depth and the build-up); the batch density and uniformity of the slabs (for example by CT or weighing), and slab thickness tolerance."
+   "Further checks: the absence of air gaps between slabs and around the chamber (a gap adds distance but almost no attenuation, and it disturbs the electron fluence at the chamber); the batch density and uniformity of the slabs (for example by CT or weighing), and slab thickness tolerance."
   ],
   "ans": "(a) 9.62 cm of plastic; (b) PDD about 2.0% too low; (c) air gaps and slab density and thickness.",
   "num": [{ "label": "(a)", "v": "9.62", "unit": "cm" }, { "label": "(b)", "v": "2.0", "unit": "%" }],
-  "x": "Common mistake: multiplying 10 cm by 1.04 to get the plastic thickness (10.4 cm of plastic is 10.8 cm of water, twice the error) instead of dividing; the plastic has more electrons per cm than water, so a thinner stack is needed."
+  "x": "Common mistake: multiplying 10 cm by 1.04 to get the plastic thickness (10.4 cm of plastic is 10.8 cm of water, twice the error) instead of dividing; the plastic has more electrons per cm than water, so a thinner stack is needed. The 2.0% is a simple estimate: part of the fall of a PDD is inverse square, and 10.0 cm of plastic puts the chamber at the same distance from the source as 10.0 cm of water. At SSD 100 cm only the extra attenuation acts, and the error is nearer 1.2%."
  },
  {
   "id": "dsb-012",
@@ -406,7 +405,7 @@
    "The dose gradient makes the reading very sensitive to the position of the detector, so centring from profiles in both directions and a reproducible set-up are needed.",
    "The field size must be defined by the FWHM of measured profiles, and the output factor is obtained from readings in the clinical and the machine-specific reference fields multiplied by an output correction factor, checked with at least two detectors of different type."
   ],
-  "x": "The three conditions of a small field (disequilibrium, source occlusion, detector size) all change the dose per monitor unit rapidly with field size, so a small measurement error becomes a large dose error. The practical answer is a set of habits: define the field by its FWHM, centre the detector from profiles, choose detectors with small and well characterised corrections, apply the TRS-483 correction factors for the detector and the machine class, and compare at least two types of detector. The uncertainty is larger than for conventional fields, of the order of 1 to 3% at 1 cm, and should be stated."
+  "x": "Two of the three conditions of a small field make the dose on the axis fall rapidly as the field shrinks: lateral charged-particle equilibrium is lost once the field is narrower than about twice the lateral range of the secondary electrons, and the collimators hide part of the source. The third, a detector that is not small beside the field, changes the reading, not the dose: it averages over the peak, and its density and atomic number disturb the electron fluence. A small error in position or field size therefore becomes a large dose error. The practical answer is a set of habits: define the field by its FWHM, centre the detector from profiles in both directions, choose detectors with small and well characterised corrections, multiply the ratio of readings by the TRS-483 correction factor for the detector and the machine class, and compare at least two types of detector. The uncertainty is larger than for conventional fields, of the order of 1 to 3% at 1 cm, and should be stated."
  },
  {
   "id": "dsb-w04",
@@ -422,32 +421,31 @@
    "Calculate the corrected output factor Ω = (M<sub>clin</sub>/M<sub>msr</sub>) × k, with the k of the detector from TRS-483 for the actual field size (FWHM), interpolating where necessary.",
    "Compare the output factors from the detectors; accept if they agree within the expected uncertainty (typically 1 to 2%), otherwise find the cause (centring, the field size, the detector) before the value is used for commissioning."
   ],
-  "x": "The measurement is a ratio of readings corrected by a factor for each detector; the set-up must keep the detector at the same distance from the source and at the same depth for the clinical and reference fields. Centring and the true field size (FWHM) are the largest practical sources of error, and agreement between two types of detector is the best check on the corrections. The result goes to the planning-system commissioning with its uncertainty, and the data are kept with the measurement conditions."
+  "x": "Use at least two detectors with published correction factors, such as an unshielded diode and a microdiamond, and check their orientation and leakage. Set up in water, with the detector at the same depth and the same distance from the source for the clinical and the reference field. Centre it from profiles in both directions and take the field size from their FWHM: centring and the true field size are the largest practical sources of error. Repeat the readings in both fields with enough MU, check the linearity at the MU used, and correct a chamber for temperature and pressure. Multiply the ratio of readings by the TRS-483 factor k of the detector for the measured field size. The detectors should agree within about 1 to 2%, which is the best check on the corrections; if they do not, find the cause before the value is used. The result goes to the planning-system commissioning with its uncertainty and the measurement conditions."
  },
  {
   "id": "dsb-p04",
   "t": "smallfields",
   "kind": "wp",
   "marks": 6,
-  "q": "For a 1 × 1 cm<sup>2</sup> field the readings ratio M<sub>clin</sub>/M<sub>msr</sub> is 0.652 for an unshielded diode (output correction factor k = 0.962) and 0.589 for a microchamber (k = 1.065). (a) Calculate the output factor from each detector. (b) Find the percentage difference between them, relative to the microchamber. (c) Taking the mean as the result, say what the uncorrected diode would have overstated by.",
+  "q": "For a 1 × 1 cm<sup>2</sup> field the readings ratio M<sub>clin</sub>/M<sub>msr</sub> is 0.652 for an unshielded diode (output correction factor k = 0.962) and 0.589 for a microchamber (k = 1.065). (a) Calculate the output factor from each detector. (b) Find the percentage difference, with its sign, of the diode result from the microchamber result. (c) Taking the mean as the result, say what the uncorrected diode would have overstated by.",
   "steps": [
    "Diode: Ω<sub>d</sub> = 0.652 × 0.962 = 0.6272.",
    "Microchamber: Ω<sub>c</sub> = 0.589 × 1.065 = 0.6273.",
    "Difference: (0.6272 − 0.6273)/0.6273 × 100 = −0.01%, which is well inside the expected agreement of about 1%.",
    "Mean output factor = (0.6272 + 0.6273)/2 = 0.6273.",
-   "Uncorrected diode: 0.652 against the mean 0.6273: an overstatement of 3.9%.",
-   "The microchamber read uncorrected would understate by (0.589 against 0.6273) 6.1%; the opposite signs are why a pair of detectors is a good check."
+   "Uncorrected diode: 0.652 against the mean 0.6273: an overstatement of 3.9%."
   ],
   "ans": "Ω = 0.627 (diode) and 0.627 (microchamber); difference −0.01%; mean 0.627. The uncorrected diode would overstate by 3.9%.",
   "num": [{ "label": "", "v": "0.627", "unit": "" }, { "label": "", "v": "0.627", "unit": "" }, { "label": "", "v": "−0.01", "unit": "%" }, { "label": "", "v": "0.627", "unit": "" }, { "label": "", "v": "3.9", "unit": "%" }],
-  "x": "Common mistakes: dividing by k, applying the factor to one detector only, and using the readings of different detectors in the numerator and denominator."
+  "x": "Common mistakes: dividing by k, applying the factor to one detector only, and using the readings of different detectors in the numerator and denominator. The uncorrected microchamber would understate by 6.1% (0.589 against 0.6273); the opposite signs are why such a pair of detectors is a good check."
  },
  {
   "id": "dsb-p05",
   "t": "smallfields",
   "kind": "wp",
   "marks": 8,
-  "q": "The in-plane profile of a small field, scanned at the reference depth with a small detector, normalised to the central axis value, gives these points (position in mm: relative dose): −8: 0.02; −6: 0.22; −4: 0.62; −2: 0.93; 0: 1.00; 2: 0.95; 4: 0.58; 6: 0.20; 8: 0.03. (a) Find the left and right 50% positions by linear interpolation and the FWHM. (b) How far is the field centre from the detector scan origin? (c) A second detector 0.6 cm wide is later centred on the beam axis of a Gaussian of the same FWHM. Estimate its reading as a fraction of the true central dose (one-dimensional average).",
+  "q": "The in-plane profile of a small field, scanned at the reference depth with a small detector, normalised to the central axis value, gives these points (position in mm: relative dose): −8: 0.02; −6: 0.22; −4: 0.62; −2: 0.93; 0: 1.00; 2: 0.95; 4: 0.58; 6: 0.20; 8: 0.03. (a) Find the left and right 50% positions by linear interpolation and the FWHM. (b) At what position, with its sign, is the field centre on the scale of the scan? (c) A second detector 0.6 cm wide is later centred on the beam axis of a Gaussian of the same FWHM. Estimate its reading as a fraction of the true central dose (one-dimensional average).",
   "steps": [
    "Left half-height lies between −6 mm (0.22) and −4 mm (0.62): x<sub>L</sub> = −6 + 2 × (0.50 − 0.22)/(0.62 − 0.22) = −4.60 mm.",
    "Right half-height lies between 4 mm (0.58) and 6 mm (0.20): x<sub>R</sub> = 4 + 2 × (0.58 − 0.50)/(0.58 − 0.20) = 4.42 mm.",
@@ -469,7 +467,7 @@
   "steps": [
    "Square each component: 0.3² = 0.09; 0.3² = 0.09; 0.8² = 0.64; 0.7² = 0.49; 1.0² = 1.00; 0.2² = 0.04.",
    "Sum = 2.35, so the combined standard uncertainty is the square root: 1.53%.",
-   "Expanded uncertainty (coverage factor 2): 2 × 1.53 = 3.07%.",
+   "Expanded uncertainty (coverage factor 2): 2 × 1.533 = 3.07%.",
    "Dominant component: the correction factor (1.0%), followed by positioning (0.8%) and the field size (0.7%). The three together contribute most of the sum of squares.",
    "Reduction: use two or more detectors and average, which lowers the correction-factor uncertainty when the detectors are independent; centre the detector from profiles to reduce the positioning uncertainty; measure the FWHM of the field in both planes to reduce the field size component. Repeat readings reduce only the small random terms."
   ],
@@ -625,13 +623,13 @@
   "q": "Explain the purpose of an in-vivo dosimetry programme, what it can and cannot detect, and the main contributions to the uncertainty of a diode entrance-dose measurement.",
   "points": [
    "Purpose: an independent check of the delivered dose on the patient that can find errors in set-up, data transfer, accessories, MU, the plan or the machine that earlier checks missed, and a record of the quality of delivery.",
-   "Limits: it samples a point on the surface (entrance or exit), not the target dose; it does not detect errors that leave the surface dose unchanged (for example an error in the target definition).",
+   "Limits: a detector on the skin samples one point at the entrance or exit, not the target dose (a detector in a cavity or transit dosimetry with the portal imager sees more, but not everything); an error that leaves the measured dose unchanged is not detected (for example an error in the target definition).",
    "Diode uncertainty contributions: the calibration against an ion chamber under reference conditions and its stability (sensitivity changes with accumulated dose).",
    "Correction factors: SSD, field size, angle of incidence, temperature, dose rate and wedge or MLC effects, each with its own uncertainty.",
    "Positioning: diode position in the field (gradients in penumbra, under an MLC leaf edge or a wedge), and the calculation of the expected value at that point.",
    "Combined result: components added in quadrature give a typical standard uncertainty of 2 to 3% for a single measurement, so an action level is set at a multiple of it (often ±5%), and trends over many patients give more sensitive detection of systematic errors."
   ],
-  "x": "In-vivo dosimetry is a safety net and a source of data. A deviation outside the action level is a prompt to investigate; a deviation within it does not prove the treatment is correct, since the measurement is at one point and has an uncertainty of a few per cent. The reliability of the programme depends on a good calibration, regular checks of the diodes, a method of recording the correction factors, and a procedure that says what to do for each result."
+  "x": "In-vivo dosimetry is an independent check of the delivered dose on the patient. It can find errors in set-up, data transfer, accessories, MU or machine output that earlier checks missed. A detector on the skin samples one point, not the target dose, and it misses a wrongly drawn target or any other error that leaves the dose at the detector unchanged, so a reading within the action level does not prove that the treatment is correct. The uncertainty of a diode entrance dose comes from the calibration against an ionisation chamber and its drift with accumulated dose; from the correction factors for SSD, field size, angle, temperature, dose rate and wedge or MLC; and from the position of the diode in a dose gradient and the calculation of the expected value. In quadrature these give typically 2 to 3% (one standard deviation), so ±5% is a common action level. A deviation outside it is a prompt to investigate, and the mean of many patients shows a systematic error that single readings hide."
  },
  {
   "id": "dsb-w06",
@@ -642,11 +640,11 @@
   "points": [
    "Check the measurement first: diode position, orientation and build-up cap, field size and SSD at the time, correction factors applied, reading and units.",
    "Check the expected value: the calculation point, the MU, the use of wedges or other accessories and the transfer of data to the treatment system.",
-   "Check the delivery: the plan parameters on the record-and-verify system against the approved plan, the machine's logged MU and the accessory in use, and repeat the measurement on the next fraction if no cause is found.",
-   "Decide whether to continue: if an error is confirmed, stop treatment, correct the cause, and consider whether previous fractions are affected and what dose was delivered.",
+   "Check the delivery: the plan parameters on the record-and-verify system against the approved plan, the machine's logged MU, its output that day and the accessory in use, and repeat the measurement on the next fraction if no cause is found.",
+   "Decide whether to continue: if an error is confirmed, stop treatment, correct the cause, work out what dose this fraction delivered, and consider whether other patients are affected.",
    "Report and record: inform the oncologist, enter the event in the incident system, and review for a systematic cause (for example a faulty calibration factor), keeping a record of the investigation."
   ],
-  "x": "The sequence goes from the most likely and cheapest cause to the most serious: a measurement or calculation fault is far more common than a treatment error, but a deviation of 9% is well outside the usual uncertainty and cannot be ignored. The decision to proceed with treatment is made by the physicist together with the radiation oncologist, on the basis of what is found; the recommendation, the dose consequence and the actions are documented, and the learning is fed back into the process."
+  "x": "A measurement or calculation fault is more common than a treatment error, but 9% is well outside the usual uncertainty and cannot be ignored. Check the measurement first: diode position, orientation and build-up cap, SSD, field size and correction factors. Then check the expected value: calculation point, MU, wedge and data transfer. Then check the delivery: the plan parameters in the record-and-verify system against the approved plan, the logged MU, the accessory in use and the machine output that day. If no cause is found, repeat the measurement at the next fraction. If an error is confirmed, treatment stops until it is corrected, the dose already given is worked out, and other patients who may be affected are looked for. The decision to proceed is made by the physicist together with the radiation oncologist, on the basis of what is found. The event goes into the incident system, the investigation is documented, and a systematic cause, such as a faulty calibration factor, is looked for."
  },
  {
   "id": "dsb-p07",
@@ -659,13 +657,11 @@
    "Multiply the corrections: 1.012 × 0.985 × 0.996 × 0.9794 = 0.9724.",
    "Entrance dose = 2.043 × 98.4 × 0.9724 = 195.5 cGy.",
    "Deviation = (195.5 − 200)/200 × 100 = −2.26%.",
-   "Compare with the action level: the magnitude of the deviation is smaller than 5%, so no immediate action is needed under the stated level.",
-   "Size of the temperature correction: without it the deviation would be −0.2% instead of −2.3%, so omitting it would hide a deviation of about 2 percentage points (here still within the measurement uncertainty, but it adds to any systematic offset of the technique).",
-   "Record the value for the trend of this technique."
+   "Compare with the action level: the magnitude of the deviation is smaller than 5%, so no immediate action is needed under the stated level; the value is recorded for the trend of this technique."
   ],
   "ans": "F<sub>T</sub> = 0.9794; entrance dose 195.5 cGy; deviation −2.3%, within ±5%: no action, record the value.",
   "num": [{ "label": "", "v": "0.9794", "unit": "" }, { "label": "", "v": "195.5", "unit": "cGy" }, { "label": "", "v": "−2.3", "unit": "%" }],
-  "x": "Common mistakes: multiplying instead of dividing by the temperature change, and comparing the dose at the surface with the plan dose at dmax without conversion."
+  "x": "Common mistakes: multiplying instead of dividing by the temperature change, and comparing the dose at the surface with the plan dose at dmax without conversion. Leaving out the temperature factor would give −0.2% instead of −2.3% and hide a deviation of about 2 percentage points."
  },
  {
   "id": "dsb-p08",
@@ -678,7 +674,7 @@
    "t = mean/SE = −1.8/0.531 = −3.39; |t| is greater than 2, so the mean is significantly different from zero.",
    "95% interval (±1.96 SE): −1.8 ± 1.04 = −2.84% to −0.76%; zero is not in the interval.",
    "Fraction outside ±5%: z<sub>low</sub> = (−5 − (−1.8))/2.6 = −1.231 and z<sub>high</sub> = (5 − (−1.8))/2.6 = 2.615; the tails are 10.92% and 0.45%, together 11.37%.",
-   "Conclusion: the technique has a systematic under-reading of about 1.8%. About 11% of single measurements fall outside ±5% (against about 5% if the mean were zero with the same SD), but each alarm on its own looks like noise and would be investigated and dismissed one at a time; the offset is shown clearly only by the mean of the group.",
+   "Conclusion: the technique has a systematic deviation of about −1.8% between measured and expected dose. About 11% of single measurements fall outside ±5% (against about 5% if the mean were zero with the same SD), but each alarm on its own looks like noise and would be investigated and dismissed one at a time; the offset is shown clearly only by the mean of the group.",
    "Recommendation: look for a systematic cause (diode calibration or correction factors for this technique, the calculation point, the dose model in the planning system), correct it, and repeat the analysis after a further group of patients; report to the quality committee."
   ],
   "ans": "SE 0.53%; t = −3.39 (significant); 95% interval −2.8% to −0.8%; 11.4% of measurements beyond ±5% (about twice the rate with no offset); a systematic offset, to be investigated.",

@@ -502,7 +502,7 @@
    "Travelling wave: the power left at the far end is absorbed in a load or fed back to the input, not reflected",
    "Standing wave: the wave is reflected at each end, so forward and backward waves combine into a standing pattern, and power can be fed in at any point",
    "Standing wave: in the π/2 mode alternate cavities carry no field and only couple power, so they can be moved off the axis (side coupling)",
-   "Consequence: a side-coupled standing-wave guide is shorter for the same energy, so a low-energy guide can be mounted in line with the target without a bending magnet; it needs a circulator or isolator because of the reflected power"
+   "One consequence, for example: a side-coupled standing-wave guide is shorter for the same energy, so a low-energy guide can be mounted in line with the target without a bending magnet; or: a standing-wave guide needs a circulator or isolator because of the reflected power"
   ],
   "x": "In a travelling-wave guide the microwaves enter at the gun end and move along the disc-loaded structure in step with the electron bunches, which ride near the crest of the wave. Power not given to the beam or lost in the walls is absorbed in a load at the far end, or returned to the input. In a standing-wave guide each end reflects the wave, so forward and backward waves form a standing pattern whose amplitude oscillates in time, and power can be fed in anywhere. In the π/2 mode every second cavity is field-free and merely couples its neighbours, so these cavities can be placed off the axis. The side-coupled guide is therefore shorter for a given energy, short enough at low energy to be mounted straight through the head, but it needs a circulator to handle the reflected power."
  },
@@ -527,7 +527,7 @@
   "t": "linac",
   "kind": "sa",
   "marks": 5,
-  "q": "A dual-modality linac is switched from X-ray mode to electron mode. Describe the changes made in the machine and explain why each is needed.",
+  "q": "A dual-modality linac is switched from X-ray mode to electron mode. Describe the changes made in the machine and explain why each is needed. State also how a wrong combination is prevented.",
   "points": [
    "The X-ray target is withdrawn from the beam so that the electrons pass on into the head",
    "The flattening filter is replaced by scattering foils (usually a dual-foil system) that spread and flatten the narrow electron beam",
@@ -923,14 +923,14 @@
   "marks": 6,
   "q": "Describe and explain the shape of the central-axis percentage depth-dose curve of a megavoltage photon beam in water, from the surface to large depths. State how the curve changes with beam energy, field size and SSD.",
   "points": [
-   "Surface dose is low (skin sparing) and comes mainly from contaminant electrons and backscatter; the dose then rises through the build-up region",
+   "Surface dose is low (skin sparing) because the photons have set few electrons in motion in the first layer; contaminant electrons from the head and the air, and backscatter, add to it; the dose then rises through the build-up region",
    "Build-up is explained by forward-moving secondary electrons: the electron fluence increases until a depth of about the electron range, where the dose is maximum",
    "Beyond the maximum the dose falls roughly exponentially, through attenuation of the primary beam combined with the inverse-square law and modified by scatter",
    "Higher energy: deeper maximum (about 1.5 cm at 6 MV, 3 to 3.5 cm at 18 MV), lower surface dose and higher percentage depth dose at depth",
    "Larger field: more scatter, so higher percentage depth dose at depth; the surface dose also rises because of electron contamination",
    "Longer SSD: higher percentage depth dose, because the inverse-square fall-off between the maximum and the depth is relatively smaller (Mayneord F factor)"
   ],
-  "x": "The curve starts at a low surface dose, typically 10 to 30% of the maximum for a 10 cm × 10 cm field, due mostly to contaminant electrons. It then rises steeply because secondary electrons are projected forward and the electron fluence builds up until a depth of about their range, the depth of maximum dose. Beyond this, transient electronic equilibrium holds and the dose falls almost exponentially, governed by attenuation of the primary photons, the inverse-square law and the contribution of scatter. With higher energy the maximum is deeper (about 1.5 cm at 6 MV and 3 cm or more at 18 MV), the surface dose lower and the fall-off slower. A larger field adds scatter and so raises the dose at depth, and it raises the surface dose. A longer SSD raises the percentage depth dose because the inverse-square change between the two depths is smaller."
+  "x": "The curve starts at a low surface dose, typically 10 to 30% of the maximum for a 10 cm × 10 cm field. This surface dose comes from the few electrons that the photons have set in motion in the first layer, with a contribution from backscatter and from contaminant electrons from the head and the air. The dose then rises steeply because secondary electrons are projected forward and the electron fluence builds up until a depth of about their range, the depth of maximum dose. Beyond this, transient electronic equilibrium holds and the dose falls almost exponentially, governed by attenuation of the primary photons, the inverse-square law and the contribution of scatter. With higher energy the maximum is deeper (about 1.5 cm at 6 MV and 3 cm or more at 18 MV), the surface dose lower and the fall-off slower. A larger field adds scatter and so raises the dose at depth, and it raises the surface dose. A longer SSD raises the percentage depth dose because the inverse-square change between the two depths is smaller."
  },
  {
   "id": "xb-w02",
@@ -952,7 +952,7 @@
   "t": "xbeam",
   "kind": "sa",
   "marks": 6,
-  "q": "A linac is calibrated to give 1.000 cGy per monitor unit at the depth of maximum dose for a 10 cm × 10 cm field, with the calibration point at the isocentre (100 cm from the source). A patient is to receive 150 cGy at the isocentre, at 8 cm depth, from a wedged field with an equivalent square of 12 cm × 12 cm. Data: TMR(8 cm, 12 cm × 12 cm) = 0.850; S<sub>c</sub> = 1.010; S<sub>p</sub> = 1.008; wedge factor = 0.600. Write down the equation, calculate the monitor units, and state what the answer would be without the wedge.",
+  "q": "A linac is calibrated to give 1.000 cGy per monitor unit at the depth of maximum dose for a 10 cm × 10 cm field, with the calibration point at the isocentre (100 cm from the source). A patient is to receive 150 cGy at the isocentre, at 8 cm depth, from a wedged field with an equivalent square of 12 cm × 12 cm. Data: TMR(8 cm, 12 cm × 12 cm) = 0.850; S<sub>c</sub> = 1.010; S<sub>p</sub> = 1.008; wedge factor = 0.600. Write down the equation, say whether it needs an inverse-square factor and why, calculate the monitor units, and state what the answer would be without the wedge.",
   "points": [
    "Monitor units = prescribed dose divided by the dose per monitor unit at the point",
    "Dose per monitor unit = calibration output × S<sub>c</sub> × S<sub>p</sub> × TMR × wedge factor",
@@ -1236,7 +1236,7 @@
   "t": "ebeam",
   "kind": "sa",
   "marks": 6,
-  "q": "Describe the central-axis depth-dose curve of a 12 MeV electron beam in water. Define R<sub>100</sub>, R<sub>90</sub>, R<sub>50</sub> and R<sub>p</sub>, give approximate values from the rules of thumb, and explain the origin of the tail beyond R<sub>p</sub>.",
+  "q": "Describe the central-axis depth-dose curve of a 12 MeV electron beam in water. Define R<sub>100</sub>, R<sub>90</sub>, R<sub>50</sub> and R<sub>p</sub>, give approximate values from the rules of thumb, and explain the origin of the steep fall-off and of the tail beyond R<sub>p</sub>.",
   "points": [
    "Surface dose is high, about 85 to 90% for 12 MeV, rising to a broad maximum (R<sub>100</sub>) at about 2 to 3 cm",
    "R<sub>90</sub> (the therapeutic range) is the depth of the 90% dose beyond the maximum: about E/4 to E/3.2, roughly 3 to 3.8 cm (R<sub>80</sub> is about E/3, 4 cm)",
@@ -1272,9 +1272,9 @@
    "The lead must stop the electrons that reach it: a thickness in mm of about half the electron energy in MeV at the shield, plus about 1 mm for safety",
    "The energy at the shield is lower than at the surface (E<sub>z</sub> = E<sub>0</sub> (1 − z/R<sub>p</sub>)), so a thinner shield is enough at depth than for a surface cut-out",
    "Electrons are backscattered from the high-Z lead, raising the dose in the tissue in contact with its beam side by roughly 30 to 70%",
-   "The enhancement is greater for lower electron energy at the interface and falls off within a few millimetres upstream, because the backscattered electrons have low energy",
-   "The lead is coated on the beam side with a few millimetres of low-Z material (wax, acrylic or similar) to absorb the backscatter, and the extra thickness is allowed for in the fit and the dose"
+   "The enhancement is greater for lower electron energy at the interface and falls off over about a centimetre upstream, because the backscattered electrons have low energy",
+   "The lead is coated on the beam side with low-Z material (wax, acrylic or similar), several millimetres to about 1 cm where space allows, to absorb most of the backscatter, and the extra thickness is allowed for in the fit and the dose"
   ],
-  "x": "The shield has to stop the electrons that arrive at it. Their mean energy there is less than at the surface, approximately E<sub>0</sub> (1 − z/R<sub>p</sub>), and the lead needed is about 0.5 mm per MeV, with about 1 mm added as a margin; what passes the shield is then mainly bremsstrahlung. Lead, being of high atomic number, scatters many electrons backwards, so the dose in the tissue touching its beam-entry face is raised by roughly 30 to 70%, more at lower electron energies. The backscattered electrons are of low energy and penetrate only a few millimetres. The shield is therefore coated on the beam side with a few millimetres of low-Z material such as wax or acrylic, which absorbs them, and the total thickness and its effect on the dose are taken into account in planning."
+  "x": "The shield has to stop the electrons that arrive at it. Their mean energy there is less than at the surface, approximately E<sub>0</sub> (1 − z/R<sub>p</sub>), and the lead needed is about 0.5 mm per MeV, with about 1 mm added as a margin; what passes the shield is then mainly bremsstrahlung. Lead, being of high atomic number, scatters many electrons backwards, so the dose in the tissue touching its beam-entry face is raised by roughly 30 to 70%, more at lower electron energies. The backscattered electrons are of low energy, so the enhancement falls off over about a centimetre upstream. The shield is therefore coated on the beam side with low-Z material such as wax or acrylic, several millimetres to about 1 cm where space allows, which absorbs most of them, and the total thickness and its effect on the dose are taken into account in planning."
  }
 ]

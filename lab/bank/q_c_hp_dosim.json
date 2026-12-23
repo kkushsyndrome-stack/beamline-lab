@@ -321,7 +321,7 @@
    "Set a recording level, an investigation level and the action when a result is high or a badge is lost (reconstruction from colleagues, area monitors or previous results)",
    "Keep records for the periods required, report results to workers, and review the programme to confirm that it demonstrates compliance and supports optimisation"
   ],
-  "x": "The programme starts from the hazard assessment, not from a list of staff. The Responsible Person must establish a monitoring programme that identifies sources and pathways, assesses dose for all pathways, detects changes in circumstances, gives enough information for optimisation, and uses appropriate methods. For this hospital, interventional radiology staff are exposed to scattered radiation with the head and neck unshielded, so they need two badges and lens monitoring, while nuclear medicine staff handling radiopharmaceuticals need ring dosimeters for the fingers. A control badge allows natural background and transit dose to be subtracted. A recording level avoids filling the record with zeros and an investigation level triggers a review of work practices. A lost badge is dealt with by assigning an estimated dose from reliable evidence and flagging it as an estimate. Records are kept for the working life, then at least 30 years, and at least to age 75, and results are reviewed regularly to check that the programme is still appropriate."
+  "x": "The programme starts from the hazard assessment, not from a list of staff. The Responsible Person must establish a monitoring programme that identifies sources and pathways, assesses dose for all pathways, detects changes in circumstances, gives enough information for optimisation, and uses appropriate methods. For this hospital, interventional radiology staff are exposed to scattered radiation with the head and neck unshielded, so they wear one badge under the lead apron and one at the collar outside it, combined by an accepted algorithm into effective dose, and need lens monitoring. Nuclear medicine staff wear a whole-body badge for H<sub>p</sub>(10) and ring dosimeters for H<sub>p</sub>(0.07) at the fingers. Badges are changed and read at a fixed interval, for example monthly. A control badge allows natural background and transit dose to be subtracted. A recording level avoids filling the record with zeros and an investigation level triggers a review of work practices. A lost badge is dealt with by assigning an estimated dose from reliable evidence and flagging it as an estimate. Records are kept for the working life, then at least 30 years, and at least to age 75, and results are reported to workers and reviewed regularly to check that the programme is still appropriate."
  },
  {
   "id": "hdo-w02",
@@ -330,13 +330,13 @@
   "marks": 5,
   "q": "Compare thermoluminescent (TLD), optically stimulated luminescence (OSL) and electronic personal dosimeters for routine occupational monitoring, and say when each is the better choice.",
   "points": [
-   "TLD: a phosphor such as LiF:Mg,Ti stores trapped charge and gives light on heating; tissue-equivalent, inexpensive, wide dose range, but read once by heating (the signal is erased) and cannot show the dose in real time",
+   "TLD: a phosphor such as LiF:Mg,Ti stores trapped charge and gives light on heating; nearly tissue-equivalent, inexpensive, wide dose range, but read once by heating (the signal is erased) and cannot show the dose in real time",
    "OSL: a phosphor such as Al<sub>2</sub>O<sub>3</sub>:C is read with light, so it can be re-read to confirm a result and retains the record; very sensitive, but the effective atomic number is higher than tissue so filters are needed for energy compensation",
    "Electronic dosimeters: a silicon diode with a display and alarms gives immediate readings and a dose-rate alarm, suiting high-dose-rate work and visitors, but can under-read in pulsed fields and needs battery and function checks",
    "Passive dosimeters (TLD, OSL) are the better choice for the legal dose of record over a wear period, being robust, small and independent of power, with results from an approved service",
    "Electronic dosimeters are better where dose must be controlled in real time (for example work in a high dose-rate area), with a passive dosimeter worn alongside to provide the dose of record where required"
   ],
-  "x": "All three are calibrated in the operational quantity H<sub>p</sub>(10), with filters and several detector elements used to estimate energy and type of radiation. A TLD loses its signal on read-out, whereas OSL can be re-read after the first result, which helps when a result is queried. Reader drift is controlled with calibration dosimeters given known doses and read with each batch, transit and background dose with control badges, and fading by the choice of phosphor and read-out schedule. Electronic dosimeters answer different questions: they give the worker and RSO immediate feedback, with alarms at preset dose or dose rate, but they have limits in pulsed fields and at very low energies, and they depend on a battery. The usual arrangement uses a passive dosimeter for the record and an electronic dosimeter as a working aid."
+  "x": "All three are calibrated in the operational quantity H<sub>p</sub>(10), with filters and several detector elements used to estimate energy and type of radiation. LiF TLDs are nearly tissue-equivalent, inexpensive and cover a wide dose range. Al<sub>2</sub>O<sub>3</sub>:C (OSL) is very sensitive, but its effective atomic number is higher than that of tissue, so its reading needs energy compensation. A TLD loses its signal on read-out, whereas OSL can be re-read after the first result, which helps when a result is queried. Reader drift is controlled with calibration dosimeters given known doses and read with each batch, transit and background dose with control badges, and fading by the choice of phosphor and read-out schedule. Electronic dosimeters answer different questions: they give the worker and RSO immediate feedback, with alarms at preset dose or dose rate, but they have limits in pulsed fields and at very low energies, and they depend on a battery. The usual arrangement uses a passive dosimeter for the record and an electronic dosimeter as a working aid."
  },
  {
   "id": "hdo-w03",
@@ -367,7 +367,7 @@
    "Intake = concentration × breathing rate × time, adjusted by the protection factor if a respirator is worn, and recorded against the worker",
    "Trigger levels (for example a fraction of a DAC) lead to investigation, the use of engineering controls and respirators, and a check by bioassay if an intake may have occurred"
   ],
-  "x": "Air sampling measures what is in the air, whereas bioassay measures what is in the body, and the two complement each other. Using DAC-hours allows exposure to be summed over tasks and weeks: a worker who spends 40 hours at 0.5 DAC has 20 DAC-hours, which is 1% of an ALI. Sampler position matters because airborne activity near a work surface can be much higher or lower than at the breathing zone, so personal samplers or samplers at the breathing height are preferred. Respirators reduce the intake by the protection factor, but they are the last line of defence behind containment and ventilation, and their use must be recorded so that the dose assessment is not overestimated or underestimated."
+  "x": "Air sampling measures what is in the air, whereas bioassay measures what is in the body, and the two complement each other. The DAC is the ALI divided by the air breathed in a working year (2000 h × 1.2 m<sup>3</sup>/h = 2400 m<sup>3</sup>). A DAC-hour is one hour of exposure at a concentration of 1 DAC, so 2000 DAC-hours equal one ALI. The intake is concentration × breathing rate × time. Using DAC-hours allows exposure to be summed over tasks and weeks: a worker who spends 40 hours at 0.5 DAC has 20 DAC-hours, which is 1% of an ALI. Sampler position matters because airborne activity near a work surface can be much higher or lower than at the breathing zone, so personal samplers or samplers at the breathing height are preferred, and the filter is counted after short-lived radon progeny have decayed. Respirators reduce the intake by the protection factor, but they are the last line of defence behind containment and ventilation, and their use must be recorded so that the dose assessment is right. A result above a trigger level, for example a fraction of a DAC, leads to investigation, better controls and a bioassay if an intake may have occurred."
  },
  {
   "id": "hdo-p01",
@@ -409,13 +409,13 @@
   "t": "hpextdose",
   "kind": "wp",
   "marks": 8,
-  "q": "An unshielded <sup>60</sup>Co source of 370 GBq was exposed for a time during a handling error. A worker stood at about 4.5 m for 12 min and their badge shows H<sub>p</sub>(10) = 1.2 mSv for the period. Take the dose-equivalent rate constant as 0.31 mSv m<sup>2</sup> GBq<sup>−1</sup> h<sup>−1</sup> (typical for the two gamma rays, with scatter and air attenuation ignored). (a) Calculate the dose rate at 1 m and at 4.5 m. (b) Calculate the expected dose in 12 min and compare it with the badge. (c) Estimate the effect of an error of 0.5 m in the distance. (d) At what distance would 12 min give 0.1 mSv?",
+  "q": "An unshielded <sup>60</sup>Co source of 370 GBq was exposed for a time during a handling error. A worker stood at about 4.5 m for 12 min and their badge shows H<sub>p</sub>(10) = 1.2 mSv for the period. Take the air-kerma rate constant as 0.31 mGy m<sup>2</sup> GBq<sup>−1</sup> h<sup>−1</sup> (typical for the two gamma rays), count 1 mGy of air kerma as 1 mSv, and ignore scatter and air attenuation. (a) Calculate the dose rate at 1 m and at 4.5 m. (b) Calculate the expected dose in 12 min and compare it with the badge. (c) Estimate the effect of an error of 0.5 m in the distance. (d) At what distance would 12 min give 0.1 mSv?",
   "steps": [
-   "Dose rate at 1 m: 0.31 × 370 = 114.7 mSv/h.",
+   "Dose rate at 1 m: 0.31 × 370 = 114.7 mGy/h, counted as 114.7 mSv/h.",
    "Dose rate at 4.5 m by the inverse square law: 114.7 / 4.5<sup>2</sup> = 114.7 / 20.25 = 5.66 mSv/h.",
    "Dose in 12 min (0.20 h): 5.66 × 0.20 = 1.13 mSv.",
    "Comparison: the badge reading is 1.2 mSv, 6% above the calculation, so the reconstruction supports the account of the event.",
-   "A distance error of 0.5 m: at 4.0 m the dose is 1.13 × (4.5/4.0)<sup>2</sup> = 1.43 mSv (+27%); at 5.0 m it is 1.13 × (4.5/5.0)<sup>2</sup> = 0.92 mSv (−19%). The badge agrees within this range.",
+   "A distance error of 0.5 m: at 4.0 m the dose is 1.13 × (4.5/4.0)<sup>2</sup> = 1.43 mSv (+27%); at 5.0 m it is 1.13 × (4.5/5.0)<sup>2</sup> = 0.92 mSv (−19%). The badge agrees within this range. It still does if the expected dose is raised by up to about 20%, because H<sub>p</sub>(10) is larger than the air kerma for these gamma rays.",
    "Distance for 0.1 mSv in 12 min: d = 4.5 × √(1.13 / 0.1) = 4.5 × 3.36 = 15.1 m."
   ],
   "ans": "Calculated dose 1.13 mSv against a recorded 1.2 mSv; 0.1 mSv would be received at about 15 m.",
@@ -438,7 +438,7 @@
   ],
   "ans": "DAC = 417 Bq/m<sup>3</sup>; 9.5 DAC-h; intake 4.8 kBq; committed effective dose 0.095 mSv (0.48% of 20 mSv).",
   "num": [{ "label": "", "v": "417", "unit": "Bq/m<sup>3</sup>" }, { "label": "", "v": "9.5", "unit": "DAC-h" }, { "label": "", "v": "4.8", "unit": "kBq" }, { "label": "", "v": "0.095", "unit": "mSv" }],
-  "x": "Common mistakes: applying the protection factor to the whole week instead of the 15 h the respirator was worn; using 40 h instead of 2000 h when deriving the DAC; and dividing the sampler concentration by the protection factor as if the room air had become cleaner. The DAC-hour route and the intake route must give the same dose, which is a useful check."
+  "x": "Common mistakes: applying the protection factor to the whole week instead of the 15 h the respirator was worn; using 40 h instead of 2000 h when deriving the DAC; and reporting 15 Bq/m<sup>3</sup> as the concentration in the room: the respirator lowers what is breathed, not what is in the room air. The DAC-hour route and the intake route must give the same dose, which is a useful check."
  },
  {
   "id": "hdo-p05",
@@ -491,6 +491,6 @@
   ],
   "ans": "Intake 14.6 kBq per year; 0.19 mSv (19% of the limit); 105 Bq/L would alone give 1 mSv per year.",
   "num": [{ "label": "", "v": "14.6", "unit": "kBq" }, { "label": "", "v": "0.19", "unit": "mSv" }, { "label": "", "v": "105", "unit": "Bq/L" }],
-  "x": "Do not compare the concentration directly with the limit in Bq/L without the dose coefficient and the intake rate. Another error is to compare the annual dose with the occupational limit (20 mSv): the public limit is 1 mSv, so the same dose is a much larger fraction of it."
+  "x": "Do not compare the concentration in Bq/L directly with the limit in mSv per year: the yearly intake and the dose coefficient link the two. Another error is to compare the annual dose with the occupational limit (20 mSv): the public limit is 1 mSv, so the same dose is a much larger fraction of it."
  }
 ]

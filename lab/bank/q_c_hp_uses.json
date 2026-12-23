@@ -405,7 +405,7 @@
    "Optimisation: the dose is as low as reasonably achievable for the clinical purpose, using suitable equipment, protocols, quality assurance and diagnostic reference levels (and in therapy, the lowest dose to normal tissue for the prescribed target dose).",
    "Constraints, not limits, apply to carers, comforters and research volunteers, so that their doses are kept low."
   ],
-  "x": "Medical exposure is a separate category of exposure. The patient receives a direct benefit, so the control is a decision about whether the procedure is worthwhile (justification, at three levels from the general use of radiation to the individual patient) and about how it is done (optimisation, supported by DRLs in imaging and by planning and verification in therapy). Limits are for workers and the public; carers, comforters and research volunteers are protected by constraints."
+  "x": "Medical exposure covers patients in their own diagnosis or treatment, carers and comforters who help knowingly and voluntarily, and volunteers in biomedical research. Dose limits are not applied to patients, because the exposure is for their own benefit and a limit could deny them an examination or treatment they need. Justification works at three levels: radiation in medicine does more good than harm; a defined procedure for a defined objective is justified; and the procedure is justified for this individual patient. The last is decided by the referrer and the radiological medical practitioner, who consider alternatives without ionising radiation. Optimisation keeps the dose as low as reasonably achievable for the clinical purpose, with suitable equipment and protocols, quality assurance and, in imaging, diagnostic reference levels. In therapy the target gets the prescribed dose and normal tissue as little as possible. Constraints, not limits, apply to carers, comforters and research volunteers. Limits remain for workers and the public."
  },
  {
   "id": "hus-w02",
@@ -419,9 +419,9 @@
    "A fixed room monitor with an indicator visible before entry, and a portable survey meter used at every patient exit to confirm that the source has retracted.",
    "A written emergency procedure, rehearsed: stop, retract, manual retraction crank, emergency container and long tongs, with limited stay time.",
    "Source control: inventory, security, leak tests, source exchange and calibration by trained people.",
-   "Training and drills, dose records, and notification and investigation of any event."
+   "Camera and intercom to watch and speak with the patient throughout treatment; trained staff, dose records, and notification and investigation of any event."
   ],
-  "x": "The hazard of an HDR source is high: about 370 GBq of Ir-192 gives about 40 mGy per hour at 1 m. The measures work in layers: the room and interlocks prevent routine exposure, the monitors show the true state of the source, and rehearsed emergency steps with equipment at hand limit the dose when automatic retraction fails. Control of the source itself (inventory, security, exchange) and the reporting culture complete the programme."
+  "x": "About 370 GBq of Ir-192 gives about 40 mGy per hour at 1 m, so the measures work in layers. The room is shielded, with a warning light and a door interlock that retracts the source when the door opens. Emergency stops are in the room, at the door and at the console, and a battery retracts the source if the power fails. A fixed monitor can be read before entry, and a portable survey meter is used at every patient exit to confirm that the source is back in its safe. The patient is watched by camera and can speak to staff by intercom throughout. The written emergency procedure is rehearsed: press stop, retract, enter with a meter, turn the manual crank, and if that fails remove the applicator with long tongs into the emergency container, with the time in the room kept short. The source is inventoried, secured and leak tested, and is exchanged and calibrated by trained people. Staff are trained and wear dosimeters, doses are recorded, and any event is notified and investigated."
  },
  {
   "id": "hus-w03",
@@ -434,10 +434,10 @@
    "Two trained people work together, with a calibrated survey meter checked before the job and direct-reading alarm dosimeters as well as legal dosimeters.",
    "Set up the controlled area at the boundary with barriers, signs and lights, and confirm that no one is inside it.",
    "Crank the source out remotely from a distance, with the collimator and the beam directed away from occupied areas.",
-   "After every exposure, survey the exposure device and the guide tube and confirm the source is retracted before approaching, then lock the device.",
+   "After every exposure, approach with the survey meter on, survey the exposure device and the guide tube, and confirm that the source is back in its shield before touching the equipment, then lock the device.",
    "Carry emergency equipment (long tongs, a spare container, a monitor) and a written procedure, and report any incident."
   ],
-  "x": "The procedure is built on the fact that an unshielded Ir-192 source of about 2 TBq gives about 200 mGy per hour at 1 m, so errors give high doses in seconds. The survey after each exposure is the key check that the source has returned to its shield; two people, alarms and a tested monitor guard against single errors; the controlled area protects bystanders. Secure storage and transport of the source, and keeping records, complete the procedure."
+  "x": "The job is planned first: about 2 TBq of Ir-192 gives about 200 mGy per hour at 1 m, and the inverse-square law gives the distance of the working boundary. A collimator or shield is chosen to bring it closer. Two trained people work together, with a calibrated survey meter checked before the job, alarm dosimeters and legal dosimeters. The controlled area is set up at the boundary with barriers, signs and lights, and is searched to confirm that no one is inside. The source is cranked out from a distance, with the beam collimated and directed away from occupied areas. After every exposure the operator approaches with the meter on, surveys the exposure device and the guide tube to confirm that the source is back in its shield, and then locks the device. This is the key check, because at 1 cm the source gives about 0.6 Gy per second. Long tongs, a spare shielded container, a monitor and a written emergency procedure are on site, and any incident is reported."
  },
  {
   "id": "hus-w04",
@@ -446,13 +446,13 @@
   "marks": 5,
   "q": "Explain how a panoramic Co-60 irradiator is protected against accidental entry, and why bypassing the interlocks has caused fatal accidents.",
   "points": [
-   "When people enter, the source is lowered into the pool, where the water shields it.",
+   "Before anyone can enter, the source is lowered into its shielded store, usually a deep pool where the water shields it.",
    "The entry is interlocked with the source position and with a personal key, so that the source cannot be raised while someone is in the cell.",
    "A search and secure procedure, with warnings and emergency stops inside the cell, comes before the source is raised.",
    "Independent redundant systems (an entrance dose-rate monitor, position switches) mean that no single failure removes protection.",
    "A source of a PBq or more gives hundreds of Gy per hour at 1 m, a lethal dose in under a minute, so a bypassed interlock can be fatal; training and a culture that forbids bypass are needed."
   ],
-  "x": "The irradiator relies on engineered defence in depth, not on procedure alone. The accidents recorded have commonly involved a defeated or bypassed interlock, a person entering a cell with the source up, and no entrance monitor reading. With 1 PBq of Co-60 the dose rate at 1 m is about 310 Gy per hour, so 4 Gy takes under a minute and the person may not realise the danger until symptoms appear."
+  "x": "Before anyone can enter, the source rack is lowered into its store, usually a deep pool where the water shields it. The entry door is interlocked with the source position and with a personal key that the operator carries, so the source cannot be raised while someone is in the cell. Before the source is raised the cell is searched and secured, a warning sounds, and emergency stops inside the cell let anyone left behind prevent the exposure. Independent systems, such as a dose-rate monitor at the entrance and position switches on the rack, mean that no single failure removes the protection. With 1 PBq of Co-60 the dose rate at 1 m is about 310 Gy per hour, so 4 Gy takes under a minute, and the person may not realise the danger until symptoms appear. The accidents recorded have commonly involved a defeated interlock and a person entering with the source up. Training and a culture that forbids bypass are therefore part of the protection."
  },
  {
   "id": "hus-w05",
@@ -469,7 +469,7 @@
    "Both collective dose and the highest individual doses are tracked against targets and constraints.",
    "Experience is reviewed after each outage and planning improved."
   ],
-  "x": "Outage dose is mostly a collective dose from a large number of jobs in fields set by Co-60 crud, so the most effective measures act on the field (shielding, decontamination, chemistry) and on the time and number of people (planning, mock-ups, remote tools). Individual constraints protect the most exposed workers and the review keeps the programme improving."
+  "x": "The dose rates come mainly from activated corrosion products, Co-60 and Co-58, that settle as crud on piping and steam generators. Fission products matter only if fuel has failed. Tritium, noble gases and iodine are airborne concerns, and N-16 (about 7 s) has gone soon after shutdown. Work is planned with radiation work permits that give a dose estimate, hold points and alarm settings, and with briefings and mock-ups that shorten the time in the field. The field itself is reduced by temporary shielding, decontamination and control of the water chemistry, and remote tools and cameras keep people away from it. Contamination is controlled by zoning, protective clothing, step-off pads and exit monitors, with air monitoring and respiratory protection where needed. Collective dose and the highest individual doses are followed during the outage against targets and constraints. Afterwards the experience is reviewed and the planning of the next outage is improved."
  },
  {
   "id": "hus-w06",
@@ -485,7 +485,7 @@
    "Controls for induced activity: cooling time, a survey before work, remote handling, ALARA job planning, and control of activated items and contamination.",
    "Long-lived products such as Co-60 in steel set the dose rates in maintenance and decommissioning, and waste is segregated and measured against clearance levels."
   ],
-  "x": "The distinction is in time: prompt fields vanish when the beam stops and are controlled by shielding and interlocks that keep people away from the beam; induced activity persists and is controlled by the choice of materials, cooling, surveys and the way work is planned and done. A good answer also notes that the dominant nuclide changes with cooling time."
+  "x": "Prompt radiation exists only while the beam is on. It is bremsstrahlung and neutrons from targets and beam losses: photoneutrons at electron machines, neutrons from nuclear reactions at proton machines. It is controlled by thick concrete, designed from a source term, the inverse-square law and attenuation lengths, by mazes, and by hydrogenous or borated material for neutrons. A personnel protection system keeps people out: search and secure, interlocked doors, a beam permit, area monitors and emergency-off switches. Induced radiation remains after the beam stops, because components, water, air and soil are activated, for example to Na-24, Mn-56, Co-60, H-3, Be-7 and Ar-41. It is controlled by cooling time, a survey before work, remote handling, ALARA planning, and control of activated items and contamination. The dominant nuclide changes with cooling time. Long-lived products such as Co-60 in steel set the dose rates in later maintenance and decommissioning, and waste is segregated and measured against clearance levels."
  },
  {
   "id": "hus-p01",
@@ -502,7 +502,7 @@
    "The apron protects the trunk but not the eyes, which is why the eyes need separate protection and a dosimeter near them."
   ],
   "ans": "(a) 92 h; (b) 138 mSv per year; (c) reduction factor 6.9 (transmission 0.145); (d) 5.5 mSv per year",
-  "num": [{ "label": "(a)", "v": "92", "unit": "h" }, { "label": "(b)", "v": "138", "unit": "mSv" }, { "label": "(c)", "v": "6.9", "unit": "" }, { "label": "(d)", "v": "5.5", "unit": "mSv" }],
+  "num": [{ "label": "(a)", "v": "92", "unit": "h" }, { "label": "(b)", "v": "138", "unit": "mSv" }, { "label": "(c)", "v": "6.9", "unit": "" }, { "label": "(c)", "v": "0.145", "unit": "" }, { "label": "(d)", "v": "5.5", "unit": "mSv" }],
   "x": "Common mistakes: treating the apron as protecting the eyes; using minutes for hours; applying the limit of 20 mSv as a single-year limit without the five-year average and the 50 mSv single-year provision."
  },
  {
@@ -510,14 +510,14 @@
   "t": "hpmedicaluse",
   "kind": "wp",
   "marks": 8,
-  "q": "A patient treated with I-131 is to be released with a dose rate of 20 µSv per hour at 1 m. The effective half-life is 5.0 d. Assume the dose rate falls exponentially with this half-life. (a) Find the total time over which the dose is delivered, expressed as a time at the initial dose rate. (b) Find the dose to the partner at an occupancy factor of 0.25 at 1 m. (c) Find the dose if the occupancy factor is 0.5. (d) With a constraint of 1 mSv, after how many days can the partner resume close contact at occupancy 0.5?",
+  "q": "A patient treated with I-131 is to be released with a dose rate of 20 µSv per hour at 1 m. The effective half-life is 5.0 d. Assume the dose rate falls exponentially with this half-life. (a) Find the total time over which the dose is delivered, expressed as a time at the initial dose rate. (b) Find the dose to the partner at an occupancy factor of 0.25 at 1 m. (c) Find the dose if the occupancy factor is 0.5. (d) With a constraint of 1 mSv, after how many days can the partner resume close contact (occupancy 0.5 at 1 m), if there is no contact before then?",
   "steps": [
    "(a) The integral of an exponential is the starting rate times τ = T<sub>eff</sub>/ln 2 = 5.0 × 24/0.693 = 173 h.",
    "(b) Dose = 20 µSv/h × 0.25 × 173 h = 866 µSv = 0.87 mSv, below the 1 mSv constraint.",
    "(c) Dose = 20 × 0.5 × 173 = 1731 µSv = 1.73 mSv, above the constraint.",
    "(d) For 1 mSv at occupancy 0.5 the rate at the start of close contact must be 1000/(0.5 × 173.1) = 11.55 µSv/h.",
    "The time taken for the rate to fall from 20 to 11.55 µSv/h is 5.0 d × log<sub>2</sub>(20/11.55) = 5.0 × 0.79 = 3.96 d.",
-   "Advice: restrict close contact for about 4 days; after that, occupancy 0.5 keeps the dose to 1 mSv or less. At occupancy 0.25 no restriction on this basis is needed."
+   "Advice: avoid contact for about 4 days; from then on, occupancy 0.5 gives about 1 mSv. Any dose received in the first 4 days comes on top. At occupancy 0.25 from the start, no restriction on this basis is needed."
   ],
   "ans": "(a) 173 h; (b) 0.87 mSv; (c) 1.73 mSv; (d) about 4 days",
   "num": [{ "label": "(a)", "v": "173", "unit": "h" }, { "label": "(b)", "v": "0.87", "unit": "mSv" }, { "label": "(c)", "v": "1.73", "unit": "mSv" }, { "label": "(d)", "v": "4", "unit": "days" }],
@@ -528,7 +528,7 @@
   "t": "hpindustrial",
   "kind": "wp",
   "marks": 8,
-  "q": "A site radiography team uses a 1.85 TBq Ir-192 source (air-kerma rate constant 0.11 mGy m<sup>2</sup> GBq<sup>−1</sup> h<sup>−1</sup>, half-value layer in lead 5 mm). Take 1 Sv per Gy and neglect scatter. (a) Find the air kerma rate at 1 m. (b) Find the distance at which the rate falls to 7.5 µSv per hour in air. (c) Find the distance if a 25 mm thick lead shield is placed round the source (narrow beam). (d) Find the time at 1 m to receive 1 mSv.",
+  "q": "A site radiography team uses a 1.85 TBq Ir-192 source (air-kerma rate constant 0.11 mGy m<sup>2</sup> GBq<sup>−1</sup> h<sup>−1</sup>, half-value layer in lead 5 mm). Take 1 Sv per Gy and neglect scatter and attenuation in air. (a) Find the air kerma rate at 1 m. (b) Find the distance at which the rate falls to 7.5 µSv per hour in air. (c) Find the distance if a 25 mm thick lead shield is placed round the source (narrow beam). (d) Find the time at 1 m to receive 1 mSv.",
   "steps": [
    "(a) Rate at 1 m = 0.11 × 1850 GBq = 203.5 mGy/h.",
    "(b) In µGy/h the rate is 203 500 at 1 m; the distance is r = √(203 500/7.5) = √27 133 = 165 m.",
@@ -545,7 +545,7 @@
   "t": "hpindustrial",
   "kind": "wp",
   "marks": 8,
-  "q": "A tracer test measures the flow in a river channel. Tc-99m solution (half-life 6.01 h) at 200 kBq mL<sup>−1</sup> on its calibration time is injected at a constant 60 mL per minute 6.0 h later, for 40 min. Downstream, after full mixing, the background-corrected concentration is 0.50 Bq mL<sup>−1</sup>. (a) Find the injected concentration. (b) Find the flow rate in m<sup>3</sup> per minute and m<sup>3</sup> per second. (c) Find the activity injected. (d) How does the flow estimate change if the downstream concentration is read 10% too low?",
+  "q": "A tracer test measures the flow in a river channel. Tc-99m solution (half-life 6.01 h) at 200 kBq mL<sup>−1</sup> on its calibration time is injected at a constant 60 mL per minute 6.0 h later, for 40 min. Downstream, after full mixing, the plateau concentration, corrected for background and for decay to the start of the injection, is 0.50 Bq mL<sup>−1</sup>. (a) Find the injected concentration. (b) Find the flow rate in m<sup>3</sup> per minute and m<sup>3</sup> per second. (c) Find the activity injected, referred to the start of the injection. (d) How does the flow estimate change if the downstream concentration is read 10% too low?",
   "steps": [
    "(a) C<sub>0</sub> = 200 × 2<sup>−6.0/6.01</sup> = 200 × 0.5006 = 100.1 kBq/mL.",
    "(b) With <i>q</i> much smaller than Q, Q = <i>q</i> C<sub>0</sub>/C = 60 mL/min × 100 100 Bq/mL / 0.50 Bq/mL = 1.2 × 10<sup>7</sup> mL/min.",

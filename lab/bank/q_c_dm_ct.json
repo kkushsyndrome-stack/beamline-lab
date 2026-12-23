@@ -320,9 +320,9 @@
    "The user sets an image-quality target (noise index, reference mAs or target standard deviation) rather than a current, so larger patients receive more mAs and smaller patients less; about 3 to 4 cm of extra soft tissue doubles the mAs for equal noise.",
    "Situation one: vertical off-centring. On the localiser a patient nearer the tube is magnified, so the system overestimates size and raises the current and dose (nearer the detector, the reverse); the bowtie is also mismatched, raising surface dose and noise.",
    "Situation two: in a large patient the maximum tube current or power is reached, so the noise rises above the target.",
-   "Situation three: metal, arms by the side or a localiser in one direction only gives a wrong attenuation estimate; protocols are therefore checked by patient size, not by a single mA."
+   "Situation three: arms by the side or metal attenuate strongly, so the current and the dose rise while streaks remain; or a localiser in one direction only gives a wrong estimate of size. Any other true situation (for example a noise target not matched to the slice thickness, or a scan beyond the localiser) earns one of these three marks."
   ],
-  "x": "Automatic exposure control sets tube current from the patient's attenuation, using the localiser radiograph and sometimes live feedback. In-plane modulation raises the current when the beam passes through the widest part, and longitudinal modulation follows the attenuation along z, so the noise is about constant along the patient. The operator sets a target rather than a current: a noise index, reference mAs or standard deviation. A larger patient therefore gets more mAs, roughly doubling for every 3 to 4 cm of soft tissue. Problems arise when the estimate is wrong. A patient set off-centre vertically is magnified on the localiser if nearer the tube (and shrunk if nearer the detector), so the current and dose are set too high (or too low), and the bowtie no longer matches. A current or power limit in a large patient lets the noise rise. Metal, arms at the sides and a localiser in one direction only distort the estimate. The physicist checks dose and noise by patient size across the protocol."
+  "x": "Automatic exposure control sets tube current from the patient's attenuation, using the localiser radiograph and sometimes live feedback. In-plane modulation raises the current when the beam passes through the widest part, and longitudinal modulation follows the attenuation along z, so the noise is about constant along the patient. The operator sets a target rather than a current: a noise index, reference mAs or standard deviation. A larger patient therefore gets more mAs, roughly doubling for every 3 to 4 cm of soft tissue. Problems arise in several situations. A patient set off-centre vertically is magnified on the localiser if nearer the tube (and shrunk if nearer the detector), so the current and dose are set too high (or too low), and the bowtie no longer matches. A current or power limit in a large patient lets the noise rise. Metal and arms at the sides attenuate strongly, so the current and dose rise while streaks remain, and a localiser in one direction only can misjudge the size. The physicist checks dose and noise by patient size across the protocol."
  },
  {
   "id": "dct-w02",
@@ -335,7 +335,7 @@
    "Iterative reconstruction repeatedly forward projects an estimate, compares it with the measured data weighted by photon statistics, and updates the image with a regularisation term (model-based versions also model the optics).",
    "Advantage: lower noise and fewer low-dose streaks at the same dose, so a lower dose can be used for equal noise (to be confirmed for each task).",
    "Limitation one: the noise texture changes, with the noise power spectrum moving to lower frequencies and a smooth or waxy look at high strength.",
-   "Limitation two: the method is non-linear, so resolution depends on contrast and dose, MTF and standard deviation alone are not enough, and task-based validation is needed (as for deep-learning reconstruction)."
+   "Limitation two: the method is non-linear, so resolution depends on contrast and dose, MTF and standard deviation alone are not enough, and task-based validation is needed (as for deep-learning reconstruction). Another true limitation, such as the longer computing time of model-based methods, earns one of these two marks."
   ],
   "x": "Filtered back projection applies a ramp filter multiplied by a window to every projection and then back projects. It is fast, close to linear, and its noise and resolution follow from the kernel, but it contains no model of photon statistics. Iterative reconstruction starts with an estimate, forward projects it, compares the result with the measured data weighted by the photon statistics, and updates the image repeatedly with a penalty term that suppresses noise. The advantage is lower noise and fewer streaks at the same dose, so the dose can be reduced for equal noise, if tested for the clinical task. The limitations are a different noise texture (the noise power spectrum moves to lower frequencies, giving a smooth look) and non-linear behaviour: the resolution depends on contrast and dose, so the MTF and the standard deviation cannot describe low-contrast detectability, and task-based testing is required."
  },
@@ -353,7 +353,7 @@
    "Using the water-equivalent diameter includes attenuation, which matters in the thorax where the geometric size underestimates SSDE.",
    "SSDE is an estimate of the average dose at the centre of the scan with an uncertainty of about 20%; it is not an organ dose or effective dose and must not be used to alter DLP or k-factor calculations."
   ],
-  "x": "CTDI<sub>vol</sub> is the average dose in a standard 16 or 32 cm PMMA phantom for a given protocol, so it describes scanner output and is the same for a neonate and a large adult. For the same output a small patient absorbs more per unit mass, and AAPM Report 204 states that dose in small children can be underestimated by a factor of 2 to 3 if the 32 cm phantom is the reference. The SSDE multiplies CTDI<sub>vol</sub> by a factor that depends on the patient size, measured as lateral width, AP width, their sum, effective diameter or, better, water-equivalent diameter, with the factor chosen for the right phantom. It remains an estimate of the average dose at the centre of the scan, with an uncertainty of about 20%. It is not an organ or effective dose, and must not be used to modify DLP or to calculate effective dose."
+  "x": "CTDI<sub>vol</sub> is the average dose in a standard 16 or 32 cm PMMA phantom for a given protocol, so it describes scanner output: at the same settings and for the same phantom it is the same for a small child and a large adult, and with AEC it changes only because the current changes. For the same output a small patient absorbs more per unit mass, and AAPM Report 204 states that dose in small children can be underestimated by a factor of 2 to 3 if the 32 cm phantom is the reference. The SSDE multiplies CTDI<sub>vol</sub> by a factor that depends on the patient size, measured as lateral width, AP width, their sum, effective diameter or, better, water-equivalent diameter, which includes attenuation (in the thorax the geometric size gives too low an SSDE), with the factor chosen for the right phantom. It remains an estimate of the average dose at the centre of the scan, with an uncertainty of about 20%. It is not an organ or effective dose, and must not be used to modify DLP or to calculate effective dose."
  },
  {
   "id": "dct-w04",
@@ -369,7 +369,7 @@
    "Compare with the long-standing guidance (ICRP Publication 84) that deterministic effects are not expected below about 100 mGy, so the remaining concern is a small increase in cancer risk.",
    "Communicate to the referrer and the patient in plain terms, document the estimate, and review why the pregnancy was not identified, as an incident under the pregnancy-enquiry procedure."
   ],
-  "x": "The physicist first collects the scan details: gestational age, protocol, phases, scan range, kV, CTDI<sub>vol</sub>, DLP and phantom. Since the abdomen and pelvis were scanned, the fetus was in the primary beam. The fetal dose per phase is estimated as a factor of order 1 times the CTDI<sub>vol</sub>, using Monte Carlo conversion data or a program with pregnant phantoms, and the phases are added. The estimate is given as a range because the uncertainty is at least 30%. A result in the tens of milligray is well below about 100 mGy, the level under which long-standing ICRP advice (Publication 84) does not expect deterministic effects, so the main concern is a small increase in cancer risk. The result is explained in plain terms to the referrer and the patient and documented, and the lapse in pregnancy enquiry is reviewed."
+  "x": "The physicist first collects the scan details: gestational age, protocol, phases, scan range, kV, CTDI<sub>vol</sub>, DLP and phantom. Since the abdomen and pelvis were scanned, the fetus was in the primary beam; the patient size is noted because the conversion factor depends on it. The fetal dose per phase is estimated as a factor of order 1 times the CTDI<sub>vol</sub>, using Monte Carlo conversion data or a program with pregnant phantoms, and the phases are added. The estimate is given as a range because the uncertainty is at least 30%. A result in the tens of milligray is well below about 100 mGy, the level under which long-standing ICRP advice (Publication 84) does not expect deterministic effects, so the main concern is a small increase in cancer risk. The result is explained in plain terms to the referrer and the patient and documented, and the lapse in pregnancy enquiry is reviewed."
  },
  {
   "id": "dct-p01",
@@ -385,7 +385,7 @@
    "Comment: thin images are normally reconstructed from the same raw data. Averaging four adjacent 1.25 mm images (independent noise) gives a 5 mm image with σ = 16/2 = 8 HU at no extra dose, which is why thick and thin series are often both made from one acquisition."
   ],
   "ans": "(a) 16 HU; (b) 800 mAs (4 times the dose); (c) about 356 mAs (1.78 times the dose)",
-  "num": [{"label": "(a)", "v": "16", "unit": "HU"}, {"label": "(b)", "v": "800", "unit": "mAs"}, {"label": "(c)", "v": "356", "unit": "mAs"}],
+  "num": [{"label":"(a)","v":"16","unit":"HU"},{"label":"(b)","v":"800","unit":"mAs"},{"label":"(c)","v":"356","unit":"mAs"},{"label":"(c)","v":"1.78","unit":""}],
   "x": "A common mistake is to treat noise as proportional to 1/mAs, which gives a factor of 2 instead of 4 in part (b). The square-root law means each halving of noise costs four times the dose."
  },
  {
@@ -402,7 +402,7 @@
    "(d) CTDI<sub>vol</sub> = CTDI<sub>w</sub>/pitch = 25/0.2 = 125 mGy; at pitch 1.0 it would be 25 mGy, so the low pitch gives five times the dose unless ECG-based current modulation or prospective triggering is used."
   ],
   "ans": "(a) 800 ms; (b) 140 ms (17.5% of RR) and 70 ms (8.75%); (c) 7.0 mm and 3.5 mm; (d) CTDI<sub>vol</sub> = 125 mGy, five times that at pitch 1.0",
-  "num": [{"label": "(a)", "v": "800", "unit": "ms"}, {"label": "(b)", "v": "140", "unit": "ms"}, {"label": "(b)", "v": "70", "unit": "ms"}, {"label": "(c)", "v": "7.0", "unit": "mm"}, {"label": "(c)", "v": "3.5", "unit": "mm"}, {"label": "(d)", "v": "125", "unit": "mGy"}],
+  "num": [{"label":"(a)","v":"800","unit":"ms"},{"label":"(b)","v":"140","unit":"ms"},{"label":"(b)","v":"17.5","unit":"%"},{"label":"(b)","v":"70","unit":"ms"},{"label":"(b)","v":"8.75","unit":"%"},{"label":"(c)","v":"7.0","unit":"mm"},{"label":"(c)","v":"3.5","unit":"mm"},{"label":"(d)","v":"125","unit":"mGy"}],
   "x": "The nominal T/2 and T/4 values ignore the fan angle, which adds a little, and the real temporal resolution also depends on the reconstruction method. The 50 mm/s speed is an assumed figure for the exercise."
  },
  {
@@ -447,16 +447,16 @@
   "t": "ctdosimetry",
   "kind": "wp",
   "marks": 6,
-  "q": "A thorax CT slice has a patient region of interest of area 760 cm<sup>2</sup> with a mean CT number of −310 HU. The scanner reports CTDI<sub>vol</sub> = 8.0 mGy for the 32 cm phantom. Using the AAPM Report 204 fit f = 3.704369 exp(−0.03671937 D) and the water-equivalent diameter of AAPM Report 220, D<sub>w</sub> = 2 √[(mean HU/1000 + 1) × area/π], find the SSDE. Compare it with the value obtained using the geometric effective diameter 2 √(area/π).",
+  "q": "A thorax CT slice has a patient region of interest of area 760 cm<sup>2</sup> with a mean CT number of −310 HU. The scanner reports CTDI<sub>vol</sub> = 8.0 mGy for the 32 cm phantom. Using the AAPM Report 204 fit f = 3.704369 exp(−0.03671937 D) and the water-equivalent diameter of AAPM Report 220, D<sub>w</sub> = 2 √[(mean HU/1000 + 1) × area/π], find the SSDE. Find also the value obtained using the geometric effective diameter 2 √(area/π), and state by what percentage it is lower than the SSDE from D<sub>w</sub>.",
   "steps": [
    "Water-equivalent diameter: D<sub>w</sub> = 2 √[(−310/1000 + 1) × 760/π] = 2 √(0.69 × 241.9) = 2 √166.9 = 25.8 cm.",
    "Geometric effective diameter: D<sub>eff</sub> = 2 √(760/π) = 2 √241.9 = 31.1 cm.",
    "Factor with D<sub>w</sub>: f = 3.704369 × exp(−0.03671937 × 25.84) = 3.704369 × 0.3872 = 1.43 (Table 1D gives 1.43 at 26 cm).",
-   "SSDE with D<sub>w</sub> = 1.434 × 8.0 = 11.5 mGy, quoted as 11 mGy.",
+   "SSDE with D<sub>w</sub> = 1.434 × 8.0 = 11.47 mGy, quoted as 11 mGy.",
    "Factor with D<sub>eff</sub>: f = 3.704369 × exp(−0.03671937 × 31.11) = 1.18 (Table 1D gives 1.19 at 31 cm), so SSDE = 9.5 mGy.",
    "The geometric size underestimates the SSDE by (11.47 − 9.46)/11.47 = 18%, because the lungs make the thorax attenuate like a thinner cylinder. This is within the roughly 20% uncertainty of SSDE, but it is systematic."
   ],
-  "ans": "D<sub>w</sub> = 25.8 cm, f = 1.43, SSDE ≈ 11 mGy; the geometric diameter (31.1 cm) gives 9.5 mGy, about 18% lower",
+  "ans": "D<sub>w</sub> = 25.8 cm, f = 1.43, SSDE ≈ 11 mGy (11.47 mGy before rounding); the geometric diameter (31.1 cm) gives 9.5 mGy, about 18% lower",
   "num": [{"label": "", "v": "25.8", "unit": "cm"}, {"label": "", "v": "1.43", "unit": ""}, {"label": "", "v": "11", "unit": "mGy"}, {"label": "", "v": "9.5", "unit": "mGy"}, {"label": "", "v": "18", "unit": "%"}],
   "x": "Do not include the patient table in the region of interest, and do not use the factor for 16 cm phantom CTDI<sub>vol</sub> with 32 cm phantom values. Report the SSDE with its uncertainty of about 20%."
  },
@@ -491,8 +491,8 @@
    "(d) ±30% of 22.4 mGy gives 22.4 × 0.7 = 15.7 mGy to 22.4 × 1.3 = 29.1 mGy, so the range is 16 to 29 mGy.",
    "Interpretation: the whole range is well below about 100 mGy, the level under which long-standing ICRP advice (Publication 84) does not expect deterministic effects and under which the dose alone is not a reason for termination. The remaining concern is a small increase in lifetime cancer risk, which is explained to the patient in plain terms, together with the fact that the chest scan added almost nothing to the dose."
   ],
-  "ans": "(a) 11.2 mGy per phase, 22.4 mGy for two phases; (b) 22.4%; (c) 0.09 mGy, cumulative 22.5 mGy; (d) about 16 to 29 mGy",
-  "num": [{"label": "(a)", "v": "11.2", "unit": "mGy"}, {"label": "(a)", "v": "22.4", "unit": "mGy"}, {"label": "(b)", "v": "22.4", "unit": "%"}, {"label": "(c)", "v": "0.09", "unit": "mGy"}, {"label": "(c)", "v": "22.5", "unit": "mGy"}, {"label": "(d)", "v": "16", "unit": ""}, {"label": "(d)", "v": "29", "unit": "mGy"}],
+  "ans": "(a) 11.2 mGy per phase, 22.4 mGy for two phases; (b) 22.4%; (c) 0.09 mGy, cumulative 22.5 mGy; (d) about 16 mGy to 29 mGy",
+  "num": [{"label":"(a)","v":"11.2","unit":"mGy"},{"label":"(a)","v":"22.4","unit":"mGy"},{"label":"(b)","v":"22.4","unit":"%"},{"label":"(c)","v":"0.09","unit":"mGy"},{"label":"(c)","v":"22.5","unit":"mGy"},{"label":"(d)","v":"16","unit":"mGy"},{"label":"(d)","v":"29","unit":"mGy"}],
   "x": "The ratio of 0.8 is a stated assumption for the exercise; real values depend on the scanner, patient size, gestational age and the position of the uterus relative to the scan range. The second phase doubles the dose, which is why multiphase abdominal scans are avoided in pregnancy."
  }
 ]

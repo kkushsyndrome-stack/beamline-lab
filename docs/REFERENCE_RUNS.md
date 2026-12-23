@@ -6,7 +6,7 @@ The benchmark registry (`lab/validation/benchmarks.json`) marks nine benchmarks 
 
 Return for each run the input files (geometry, source, transport parameters, scoring) and the run file described at the end. A result without its input files will not be recorded. Send no patient or vendor data.
 
-Priority: **P1** BM-GEOM-001 and BM-MV-001 (D-05, D-08, D-09), BM-CO60-001 (D-07, D-08). **P2** BM-R50-001 (D-07), BM-CAV-001 (its 1.5 % noise cannot show sub-percent agreement). **P3** BM-BRAGG-001 (D-04), BM-MAG-001 (electron return, no open discrepancy). BM-PSTAR-001 is described in its own entry below (P3). BM-TVL-001 is not covered here: it first needs a steel material and an air-kerma reading in the engine (D-12).
+Priority: **P1** BM-GEOM-001 and BM-MV-001 (D-05, D-08, D-09), BM-CO60-001 (D-07, D-08). **P2** BM-R50-001 (D-07), BM-CAV-001 (its 1.5 % noise cannot show sub-percent agreement). **P3** BM-BRAGG-001 (D-04), BM-MAG-001 (electron return, no open discrepancy). BM-PSTAR-001 is described in its own entry below (P3). BM-TVL-001 is not covered here: its comparison is like for like since 23 December 2026 (D-12, closed).
 
 ## What the engine does
 

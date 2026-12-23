@@ -433,7 +433,7 @@
    "Added filtration removes low-energy photons preferentially, so the mean energy and the HVL rise while the maximum photon energy stays at the kVp.",
    "Filtration lowers the output and the entrance surface dose, the latter by a larger fraction than the receptor dose, so the mAs may need to rise and the tube loading increases."
   ],
-  "x": "kVp changes the shape and the size of the spectrum: the end-point moves, the mean energy rises, and the output grows roughly as kVp<sup>2</sup> (K lines appear once the K-shell binding energy of 69.5 keV is exceeded). The mAs only scales the number of photons, leaving the spectral shape and HVL as they were. Filtration reshapes the spectrum by taking out the soft photons, raising the mean energy and HVL, lowering the output, and so lowering the patient entrance dose more than the receptor dose. Candidates are expected to keep the three changes separate and to give the direction of change of each of output, mean energy, maximum energy and HVL."
+  "x": "(a) Raising the kVp raises the maximum photon energy (in keV, equal to the kVp), the mean energy and the HVL, and increases the output roughly as kVp<sup>2</sup>. Tungsten K lines appear only above 69.5 kV. (b) Raising the mAs multiplies the number of photons at every energy by the same factor. The output is proportional to the mAs, so doubling the mAs doubles the air kerma, while the shape of the spectrum, the maximum and mean energy and the HVL stay the same. (c) Added filtration removes mainly low-energy photons, so the mean energy and the HVL rise while the maximum energy stays at the kVp. The output falls, and the entrance surface dose falls by a larger fraction than the receptor dose. The mAs may have to rise to restore the receptor dose, which increases the tube loading."
  },
  {
   "id": "dxa-w02",
@@ -444,12 +444,12 @@
   "points": [
    "The actual focal spot is a rectangle on a target inclined at the anode angle θ to the central ray (the beam direction perpendicular to the tube axis).",
    "Viewed from the receptor, the effective focal length is the actual length multiplied by sin θ, so a large target area is heated while the apparent source stays small.",
-   "A worked example, such as 10 mm at 12 degrees giving about 2.1 mm, or the statement that the width is unchanged.",
+   "The small effective focal spot keeps the geometric unsharpness low while the tube takes a high load (for example, 10 mm at 12 degrees looks about 2.1 mm long; the width is unchanged).",
    "A smaller angle gives a smaller spot but limits the field coverage at a given SID because of cut-off at the anode end.",
-   "The heel effect: photons made deeper in the target are attenuated more on the way to the anode side, so the intensity falls towards the anode.",
+   "The heel effect: photons made deeper in the target are attenuated more on the way to the anode side, so the intensity falls towards the anode and the image is uneven, with more noise on that side.",
    "The effect is larger for small angles and short SIDs; it is used by placing the cathode end over the thicker part of the patient, and it limits the field size on large receptors."
   ],
-  "x": "The line-focus principle trades heat capacity against sharpness: a long track takes the heat, while the foreshortened projection acts as a small source, effective length = actual length × sin θ. The cost is a narrower useful field at a given distance. The heel effect is the intensity gradient along the anode-cathode axis caused by self-absorption in the target. Both are fixed by the design of the tube; the user chooses the focal spot size, the orientation and the SID."
+  "x": "The focal spot is a rectangle on a target inclined at the anode angle θ to the central ray. Seen from the receptor its length is foreshortened: effective length = actual length × sin θ, for example 10 mm × sin 12° = 2.1 mm, while its width is unchanged. A large area therefore takes the heat, while the small apparent source keeps the geometric unsharpness low. A smaller angle gives a smaller effective spot, but cut-off at the anode end narrows the field covered at a given SID. The heel effect arises because photons made deeper in the target cross more target material on the way out towards the anode side. The intensity falls towards the anode, so the image is uneven, with more noise on that side. The effect is larger for small angles and short SIDs, and it limits the field size on large receptors. In practice the cathode end is placed over the thicker part of the patient, and a longer SID or a smaller field reduces the effect."
  },
  {
   "id": "dxa-w03",
@@ -465,7 +465,7 @@
    "The air gap magnifies the image and raises geometric unsharpness, so a small focal spot and a long SID are needed.",
    "Slot-scan uses a narrow fan with moving slits to detect almost no scatter, at the price of longer exposures, motion artefacts and higher tube loading."
   ],
-  "x": "A good answer states how each technique works, what it costs in dose or sharpness, and where it is used. The grid is the default for thick body parts; the air gap suits chest and cases where a grid would require too much dose; slot-scan gives very low scatter but needs special hardware. None of them is needed for thin body parts."
+  "x": "A grid is an array of lead strips with radiolucent interspaces, described by its ratio (strip height over interspace width) and its line frequency. It absorbs scatter that arrives obliquely. A higher ratio removes more scatter and improves the contrast more, but it raises the Bucky factor and so the patient dose. A focused grid used off-distance, off-centre, tilted or upside down cuts off primary radiation, and the grid lines can give moiré with digital sampling. An air gap lets the diverging scatter miss the receptor. It needs no grid and has a smaller dose penalty, but it magnifies the image and raises the geometric unsharpness, so a small focal spot and a long SID are needed. Slot-scan imaging moves a narrow fan beam and slits across the patient and detects almost no scatter, at the price of a longer exposure, motion artefacts and higher tube loading. The grid is the usual choice for thick body parts, the air gap suits the chest, and slot-scan needs special equipment. Thin parts usually need none of them."
  },
  {
   "id": "dxa-w04",
@@ -480,7 +480,7 @@
    "Uses: monitoring consistency of technique, detecting dose creep, finding underexposed noisy images, and auditing repeat rates.",
    "Limitations: it is not a patient dose, and it depends on the segmentation and histogram analysis, which collimation, implants or a wrong body-part selection can upset; vendors' older indicators differ in scale."
   ],
-  "x": "The EI describes the receptor, and only indirectly the patient. The wide latitude of digital receptors hides over- and underexposure on screen, so the indicator is the main tool for controlling the exposure. A strong answer gives the formula, one numerical example and at least one limitation."
+  "x": "The exposure index (EI), defined in IEC 62494-1, is a measure of the air kerma at the detector in the region of interest. A target EI is set for each examination and protocol, and the deviation index compares an image with it: DI = 10 log<sub>10</sub>(EI/target). DI = 0 is on target, +3 is about double the target kerma and −3 about half. For example, an EI of 500 with a target of 400 gives DI = +1.0. Digital processing hides over- and underexposure on the screen, so the indices are used to monitor the consistency of technique, to detect dose creep, to find underexposed, noisy images and to audit repeat rates. Limitations: the EI is not a patient dose. It depends on the segmentation and histogram analysis, which collimation, implants or a wrong body-part selection can upset. Older vendor indicators use different scales."
  },
  {
   "id": "dxa-w05",
@@ -491,34 +491,34 @@
   "points": [
    "CR: a photostimulable phosphor traps electrons in proportion to the air kerma and a scanning laser releases them as light that is read out.",
    "CR resolution is limited by the laser spot and light scatter in the plate, and DQE is typically lower than for flat panels.",
-   "Indirect: a CsI needle or Gd2O2S scintillator converts x-rays to light, which an a-Si photodiode and TFT at each pixel convert to charge.",
+   "Indirect: a CsI needle or Gd2O2S scintillator converts x-rays to light, which an a-Si photodiode at each pixel converts to charge, read out through a TFT.",
    "CsI needles guide light and give a good compromise of absorption and resolution; powder screens blur more.",
    "Direct: a-Se converts photons to charge directly in a strong field, with no lateral spread, so the MTF is set by the pixel aperture.",
-   "a-Se (Z = 34) absorbs less than CsI above about 50 keV, so its DQE is lower in general radiography, but it is well suited to the low energies of mammography."
+   "a-Se (Z = 34) absorbs less than CsI above the K edge of iodine (33 keV), so its DQE is lower in general radiography, but it is well suited to the low energies of mammography."
   ],
-  "x": "The comparison should follow the chain: absorption, conversion, collection, readout. The weak points are: laser readout in CR (resolution, DQE), the light stage in indirect panels (spreading, fill factor), and the poor absorption of selenium at high kV. All digital receptors are limited at low dose by electronic noise."
+  "x": "In CR a photostimulable phosphor traps electrons in proportion to the air kerma, and a scanning laser releases them as light, which is read out. The laser spot and light scatter in the plate limit the resolution, and the DQE is typically lower than for flat panels. In an indirect panel a scintillator of CsI needles or Gd<sub>2</sub>O<sub>2</sub>S turns x-rays into light, an a-Si photodiode at each pixel turns the light into charge, and a TFT reads it out. The needles guide the light, so CsI combines good absorption with good resolution; powder screens blur more. In a direct panel a-Se turns photons straight into charge, which a strong field draws to the pixel with almost no lateral spread, so the MTF is set mainly by the pixel aperture. Selenium (Z = 34) absorbs less than CsI above the K edge of iodine (33 keV), so its DQE is lower in general radiography, but it suits the low energies of mammography. In all three, electronic noise lowers the DQE at low dose."
  },
  {
   "id": "dxa-w06",
   "t": "dxdetectors",
   "kind": "sa",
   "marks": 5,
-  "q": "Define the detective quantum efficiency (DQE), and explain why it falls with spatial frequency and at low exposure.",
+  "q": "Define the detective quantum efficiency (DQE), state what limits it at zero frequency, explain why it falls with spatial frequency and at low exposure, and say how it relates to the noise-equivalent quanta and the receptor dose.",
   "points": [
    "DQE(f) is the ratio of the squared output SNR to the squared input SNR at spatial frequency f, and equals MTF squared divided by the product of photon fluence and normalised noise power spectrum.",
    "DQE(0) cannot exceed the quantum absorption efficiency, and is reduced further by the variability of the gain (the Swank factor).",
-   "DQE falls with frequency because blur reduces the MTF faster than it reduces the noise power, and aliasing adds noise.",
+   "DQE falls with frequency because blur reduces MTF<sup>2</sup> more than it reduces the noise power (part of the noise is not blurred), and aliasing adds noise.",
    "At low exposure additive electronic noise, which does not scale with the exposure, becomes a larger share of the noise, so DQE falls.",
    "Noise-equivalent quanta NEQ = fluence × DQE sets the detectability of a feature, so a higher DQE allows the same image quality for a lower receptor dose."
   ],
-  "x": "DQE is the standard measure of how well a receptor uses the photons it is given. A good answer gives the definition and the MTF-NPS formula, ties the low-frequency limit to absorption efficiency and Swank factor, and explains the two decline mechanisms."
+  "x": "DQE(f) is the ratio of the squared output SNR to the squared input SNR at spatial frequency f. It equals MTF<sup>2</sup>(f)/(q × NNPS(f)), where q is the incident photon fluence and NNPS the normalised noise power spectrum. At zero frequency it cannot exceed the quantum absorption efficiency, and the variation of the signal from one absorbed photon to the next (the Swank factor) lowers it further. It falls with frequency because blur reduces MTF<sup>2</sup> more than it reduces the noise power, part of which is not blurred, and because aliasing adds noise. At low exposure the additive electronic noise, which does not scale with the exposure, becomes a larger share of the noise, so the DQE falls. The noise-equivalent quanta, NEQ = q × DQE, set the detectability of a feature, so a higher DQE gives the same image quality at a lower receptor dose."
  },
  {
   "id": "dxa-p01",
   "t": "xraygen",
   "kind": "wp",
   "marks": 6,
-  "q": "A three-phase generator (heat-unit factor 1.35) makes a series of 10 identical exposures of 90 kV, 320 mA and 0.20 s. The anode holds 120 000 HU before the series and its capacity is 300 000 HU. (a) Find the heat units for one exposure. (b) Find the stored heat after the series, as a percentage of the capacity. (c) After a further 90 s, the anode has cooled at an average of 700 HU/s; find the stored heat. (d) A rating limit allows 40 000 HU in a single exposure at 90 kV and 320 mA: find the longest time.",
+  "q": "A three-phase generator (heat-unit factor 1.35) makes a series of 10 identical exposures of 90 kV, 320 mA and 0.20 s. The anode holds 120 000 HU before the series and its capacity is 300 000 HU. (a) Find the heat units for one exposure. (b) Find the stored heat after the series, as a percentage of the capacity, ignoring cooling during the series. (c) After a further 90 s, the anode has cooled at an average of 700 HU/s; find the stored heat. (d) A rating limit allows 40 000 HU in a single exposure at 90 kV and 320 mA: find the longest time.",
   "steps": [
    "(a) HU = kV × mA × s × 1.35 = 90 × 320 × 0.20 × 1.35 = 7776 HU.",
    "(b) Added heat = 10 × 7776 = 77 760 HU, so the stored heat is 120 000 + 77 760 = 197 760 HU, which is 197 760/300 000 = 65.9% of the capacity.",
@@ -611,7 +611,7 @@
    "(d) Quantum SNR varies as the square root of the kerma: √(500/800) = 0.79, so image 2 has about 21% lower SNR than the target."
   ],
   "ans": "(a) +1.94 and -2.04; (b) review technique for image 1, review noise for image 2; (c) 8.0 mAs and 10.1 mAs; (d) 0.79.",
-  "num": [{"label": "(a)", "v": "+1.94", "unit": ""}, {"label": "(a)", "v": "-2.04", "unit": ""}, {"label": "(c)", "v": "8.0", "unit": "mAs"}, {"label": "(c)", "v": "10.1", "unit": "mAs"}, {"label": "(d)", "v": "0.79", "unit": ""}],
+  "num": [{"label":"(a)","v":"+1.94","unit":"","tol":0.05,"tolWhy":"A deviation index is reported to one decimal."},{"label":"(a)","v":"-2.04","unit":""},{"label":"(c)","v":"8.0","unit":"mAs"},{"label":"(c)","v":"10.1","unit":"mAs"},{"label":"(d)","v":"0.79","unit":""}],
   "x": "The DI says nothing about the patient dose: the mAs scaling assumes that the kVp, geometry, filtration and grid are unchanged."
  },
  {
@@ -636,7 +636,7 @@
   "t": "dxdetectors",
   "kind": "wp",
   "marks": 6,
-  "q": "One pixel of a flat-panel detector reads 1450 in a clinical image. The dark image reads 100 and the flat-field image reads 2000 at that pixel. The mean of (flat − dark) over the panel is 1800. (a) Find the corrected value using S = (raw − dark)/(flat − dark) × mean(flat − dark). (b) Find the percentage error if only the offset were corrected. (c) A neighbouring pixel is defective. Its four neighbours read 1270, 1285, 1262 and 1291. Find the value to substitute. (d) Name one artefact of a gain map that is out of date.",
+  "q": "One pixel of a flat-panel detector reads 1450 in a clinical image. The dark image reads 100 and the flat-field image reads 2000 at that pixel. The mean of (flat − dark) over the panel is 1800. (a) Find the corrected value using S = (raw − dark)/(flat − dark) × mean(flat − dark). (b) Find the percentage error if only the offset were corrected. (c) A neighbouring pixel is defective. After correction its four neighbours read 1270, 1285, 1262 and 1291. Find the value to substitute. (d) Name one artefact of a gain map that is out of date.",
   "steps": [
    "(a) raw − dark = 1450 − 100 = 1350. flat − dark = 1900. S = 1350/1900 × 1800 = 1279.",
    "(b) Offset-only value = 1350. The difference is 1350 − 1279 = 71, so the error is 71/1279 = 5.6% high.",

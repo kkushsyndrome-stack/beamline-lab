@@ -431,9 +431,9 @@
    "The parent half-life exceeds the daughter half-life, so Tc-99m regrows by ingrowth towards transient equilibrium.",
    "The Tc-99m activity peaks when its growth equals its decay, at t = ln(λd/λp)/(λd − λp), about 23 h, when it equals the parent activity before branching.",
    "After the maximum the Tc-99m activity follows the parent half-life, with a ratio of about 1.1 before branching, so a daily elution is sensible.",
-   "Quality checks on the eluate: Mo-99 breakthrough (in a shielded dose calibrator), aluminium breakthrough, radiochemical purity and sterility (three of these for the mark)."
+   "Quality checks on the eluate: Mo-99 breakthrough (in a shielded dose calibrator), aluminium breakthrough, radiochemical purity, pH and sterility (three of these for the mark)."
   ],
-  "x": "Mo-99 is held on alumina as molybdate. It decays (about 88% of decays) to Tc-99m, which as pertechnetate is not held and can be washed off with saline. Because the half-life of the parent (66 h) exceeds that of the daughter (6.0 h), the daughter grows in until its production equals its decay at t = 22.8 h, then follows the parent in transient equilibrium, with a ratio of 1.10 before branching. A generator is therefore eluted about daily. The eluate is tested for Mo-99 breakthrough, aluminium and radiochemical purity, and it must be sterile."
+  "x": "Mo-99 is held on alumina as molybdate. It decays (about 88% of decays) to Tc-99m, which as pertechnetate is not held and can be washed off with sterile saline into a shielded vial. Because the half-life of the parent (66 h) exceeds that of the daughter (6.0 h), the daughter grows in until its production equals its decay at t = ln(λd/λp)/(λd − λp) = 22.8 h, then follows the parent in transient equilibrium, with a ratio of 1.10 before branching. A generator is therefore eluted about daily. The eluate is tested for Mo-99 breakthrough, aluminium, radiochemical purity and pH, and it must be sterile."
  },
  {
   "id": "dna-w02",
@@ -448,7 +448,7 @@
    "Geometry: readings are compared for different volumes, containers and heights in the well, to give correction factors for syringes and vials.",
    "Records, action levels and repetition after repair or relocation, with the correct calibration factor (dial setting) selected for each nuclide."
   ],
-  "x": "A satisfactory answer names the four standard tests and links each to a failure mode. Constancy is a daily check that the response has not changed. Accuracy ties the instrument to a traceable standard. Linearity covers the range from the smallest dispensed activity to several GBq. Geometry covers the dependence on container and volume. Tolerances and frequencies come from the local protocol and the standards in use; 5% is typical for accuracy and linearity. Results are recorded and out-of-tolerance results trigger action before further patient doses are measured."
+  "x": "Constancy: a long-lived source such as Cs-137 is read daily and compared with its decay-corrected baseline, which detects drift. Accuracy: traceable sources of several energies are read and compared with their certified activity, which ties the instrument to the standard. Linearity: the decay method or calibrated sleeves cover the range from the smallest dispensed activity to several GBq, and show saturation at the top and offset at the bottom. Geometry: readings for different volumes, containers and heights in the well give correction factors for syringes and vials. Tolerances and frequencies come from the local protocol and the standards in use; 5% is typical for accuracy and linearity. Results are recorded, and out-of-tolerance results trigger action before further patient doses are measured. The tests are repeated after repair or relocation, and the correct calibration factor is selected for each nuclide."
  },
  {
   "id": "dna-w03",
@@ -464,14 +464,14 @@
    "A higher photon energy needs thicker septa to limit penetration (t of at least about 6d/(μ(L − 3/μ)) for 5%), which lowers sensitivity unless the holes are made wider, and wider holes degrade resolution.",
    "The collimator must match the nuclide (low-energy high-resolution, general purpose, medium or high energy); a low-energy collimator at 364 keV gives septal penetration and star artefacts."
   ],
-  "x": "The design is a compromise. For hole diameter d, effective length Leff = L − 2/μ and distance z, resolution R ≈ d(Leff + z)/Leff and efficiency g ≈ K²(d/Leff)²(d/(d + t))². Improving one worsens the other. The sensitivity of a parallel-hole collimator does not change with distance, but the resolution degrades linearly. Septal thickness is set by the photon energy through the requirement of low penetration, so a medium- or high-energy collimator has thicker septa and lower efficiency than a low-energy one."
+  "x": "A parallel-hole collimator passes only photons travelling nearly parallel to its holes, so it sets the direction of each detected photon. The design is a compromise. For hole diameter d, effective length Leff = L − 2/μ and distance z, resolution R ≈ d(Leff + z)/Leff and efficiency g ≈ K²(d/Leff)²(d/(d + t))². Narrower or longer holes improve the resolution but lower the efficiency, so there are fewer counts and more noise, or a longer scan. The sensitivity of a parallel-hole collimator does not change with distance, but the resolution degrades linearly, so the collimator is placed as close to the patient as possible. Septal thickness is set by the photon energy through the requirement of low penetration, so a medium- or high-energy collimator has thicker septa. For the same holes this lowers the efficiency; wider holes win it back at the cost of resolution. The collimator must match the nuclide: a low-energy collimator used at 364 keV gives septal penetration and star artefacts."
  },
  {
   "id": "dna-w04",
   "t": "gammaspect",
   "kind": "sa",
   "marks": 5,
-  "q": "Describe the artefacts that can arise in SPECT/CT with CT-based attenuation correction, and how you would detect them.",
+  "q": "Explain how the CT image becomes an attenuation map in SPECT/CT, describe the artefacts that CT-based attenuation correction can cause, and say how you would detect them.",
   "points": [
    "The CT number is converted to μ at the emission energy by a bilinear scaling, because the CT photons (about 70 keV effective) differ from the emission photons.",
    "Misregistration from patient or breathing motion gives false cold or hot regions, typically at the diaphragm or heart, and is checked on the fused images.",
@@ -479,7 +479,7 @@
    "A truncated CT field of view leaves part of the body unattenuated in the map, which causes under-correction near the edges.",
    "Detection: compare with the uncorrected image, inspect the registration and the attenuation map, and perform a regular registration QC test with a phantom."
   ],
-  "x": "The attenuation map is only as good as its alignment with the emission data and its conversion to μ. Examples are the cold band at the liver dome when the CT catches the diaphragm in a different position, false hot spots near metal or dense contrast, and edge errors when the CT field of view is smaller than the patient. The uncorrected image is always reviewed beside the corrected one, and the registration is checked routinely."
+  "x": "The CT numbers, measured with photons of about 70 keV effective, are converted to μ at the emission energy by a bilinear scaling. The attenuation map is only as good as this conversion and its alignment with the emission data. Examples are the cold band at the liver dome when the CT catches the diaphragm in a different position, false hot spots near metal or dense contrast, and under-correction near the edges when the CT field of view is smaller than the patient. The uncorrected image is always reviewed beside the corrected one, the fused images and the attenuation map are inspected, and the registration is tested regularly with a phantom."
  },
  {
   "id": "dna-w05",
@@ -491,26 +491,26 @@
    "True coincidences: both photons from one annihilation, unscattered; these are the signal.",
    "Scattered coincidences: one or both photons scattered, so the line of response is wrong, giving a smooth background and loss of contrast.",
    "Scatter is corrected by model-based estimation (single-scatter simulation) scaled to the tails outside the body, and limited by the energy window.",
-   "Random coincidences: photons from different annihilations in the same window, at a rate 2τS1S2, rising with the square of the activity.",
+   "Random coincidences: photons from different annihilations in the same window of full width 2τ, at a rate 2τS1S2 for singles rates S1 and S2, rising with the square of the activity.",
    "Randoms are measured with a delayed coincidence window or estimated from the singles rates, and subtracted; they are reduced by a shorter window or less activity.",
    "Multiple coincidences (three or more detections) are discarded or handled by a fixed policy."
   ],
-  "x": "Trues carry the signal. Scattered events misplace the line of response and are estimated from the emission and attenuation data. Randoms are chance pairs; since they follow the product of the singles rates they rise as the square of the activity. They are estimated from a delayed window (whose noise adds to the image, k = 2 in the NEC formula) or from singles rates, then subtracted. Fast detectors allow a narrower window and so fewer randoms."
+  "x": "Trues, both photons of one annihilation without scatter, carry the signal. Scattered events misplace the line of response and give a smooth background that lowers contrast. The energy window limits them, and the rest is estimated from the emission and attenuation data (single-scatter simulation), scaled to the tails outside the body, and subtracted or modelled. Randoms are chance pairs; since they follow the product of the singles rates they rise as the square of the activity. They are estimated from a delayed window (whose noise adds to the image, k = 2 in the NEC formula) or from singles rates, then subtracted. Fast detectors allow a narrower window and so fewer randoms. Multiple coincidences, with three or more detections in one window, are discarded or handled by a fixed policy."
  },
  {
   "id": "dna-w06",
   "t": "petphysics",
   "kind": "sa",
   "marks": 5,
-  "q": "Explain the principle of time-of-flight PET and what it does, and does not, improve.",
+  "q": "Explain the principle of time-of-flight PET, what it needs from the detectors, and what it does, and does not, improve.",
   "points": [
    "The difference in arrival times Δt of the two photons gives the position of the annihilation along the line of response, Δx = cΔt/2.",
    "A timing resolution of 400 ps localises the event to about 6 cm, far coarser than the 4 to 5 mm spatial resolution.",
    "It therefore does not sharpen the image directly, but weights each event into the likely segment of the line, reducing noise.",
    "For a uniform object of diameter D the variance falls by about D/Δx and the signal-to-noise ratio improves by √(D/Δx), so the gain is greatest in large patients.",
-   "It needs fast scintillators and photodetectors (LYSO with SiPM), accurate timing calibration of every channel and a narrow coincidence window."
+   "It needs fast scintillators and photodetectors (LYSO with SiPM) and accurate timing calibration of every channel; the coincidence window must still be wide enough for the whole field of view."
   ],
-  "x": "The localisation is Δx = cΔt/2, because the time difference is twice the offset divided by c. With 400 ps this is 6.0 cm; it does not improve the 4 to 5 mm spatial resolution, which is set by the detectors, the positron range and the non-collinearity. The gain is statistical: for D = 35 cm and Δx = 6.0 cm the variance is reduced about 5.8-fold in an ideal uniform object, an SNR gain of 2.4; real gains are smaller."
+  "x": "The localisation is Δx = cΔt/2, because the time difference is twice the offset divided by c. With 400 ps this is 6.0 cm; it does not improve the 4 to 5 mm spatial resolution, which is set by the detectors, the positron range and the non-collinearity. The gain is statistical, because each event is weighted into the likely segment of its line of response and adds less noise elsewhere: for D = 35 cm and Δx = 6.0 cm the variance is reduced about 5.8-fold in an ideal uniform object, an SNR gain of 2.4; real gains are smaller, and largest in large patients. It needs fast scintillators and photodetectors (LYSO with SiPM) and accurate timing calibration of every channel, and the coincidence window must still be wide enough for the whole field of view."
  },
  {
   "id": "dna-p01",
@@ -519,8 +519,8 @@
   "marks": 8,
   "q": "A Mo-99/Tc-99m generator holds 20.0 GBq of Mo-99 immediately after a complete elution at 08:00 on Monday. Use half-lives of 66.0 h (Mo-99) and 6.0 h (Tc-99m) and a branching fraction of 0.88 from Mo-99 to Tc-99m. (a) How much Tc-99m is on the column at 08:00 on Tuesday? (b) The generator is then eluted with 85% efficiency. How much Tc-99m is collected? (c) How much of that remains at 11:00? (d) A shielded measurement shows 0.90 MBq of Mo-99 in the eluate at the time of elution. Compare the breakthrough at 11:00 with a limit of 0.15 kBq per MBq of Tc-99m.",
   "steps": [
-   "Decay constants: λp = ln 2/66.0 = 0.010500 h<sup>−1</sup> and λd = ln 2/6.0 = 0.115525 h<sup>−1</sup>. The Mo-99 left at 24 h is 20.0 × e<sup>−0.2520</sup> = 15.5 GBq.",
-   "Ingrowth: A<sub>d</sub>(24 h) = 0.88 × 20.0 × λd/(λd − λp) × (e<sup>−λp t</sup> − e<sup>−λd t</sup>) = 0.88 × 20.0 × 1.0999 × (0.7773 − 0.0625) = 13.84 GBq of Tc-99m.",
+   "Decay constants: λp = ln 2/66.0 = 0.010502 h<sup>−1</sup> and λd = ln 2/6.0 = 0.115525 h<sup>−1</sup>. The Mo-99 left at 24 h is 20.0 × e<sup>−0.2521</sup> = 15.5 GBq.",
+   "Ingrowth: A<sub>d</sub>(24 h) = 0.88 × 20.0 × λd/(λd − λp) × (e<sup>−λp t</sup> − e<sup>−λd t</sup>) = 0.88 × 20.0 × 1.1000 × (0.7772 − 0.0625) = 13.84 GBq of Tc-99m.",
    "Elution at 85% collects 0.85 × 13.84 = 11.76 GBq.",
    "Three hours later (11:00) the Tc-99m has decayed by 2<sup>−3/6.0</sup> = 0.7071, so 11.76 × 0.7071 = 8.32 GBq remain.",
    "Breakthrough at elution: 0.90 MBq = 900 kBq in 11 760 MBq of Tc-99m, a ratio of 900/11 760 = 0.0765 kBq per MBq.",
@@ -588,12 +588,12 @@
   "t": "gammaspect",
   "kind": "wp",
   "marks": 7,
-  "q": "A 60 s anterior and posterior planar acquisition of an organ uses a 28 keV photopeak window and two 3 keV scatter windows. Anterior counts: main 15 000, lower 900, upper 120. Posterior counts: main 4 800, lower 330, upper 60. The patient thickness is 22 cm, the effective attenuation coefficient is 0.12 cm<sup>−1</sup> and the calibration factor is 90 cps per MBq. Estimate the organ activity by the conjugate-view method after triple-energy-window scatter correction (ignore source thickness).",
+  "q": "A 60 s anterior and posterior planar acquisition of an organ uses a 28 keV photopeak window and two 3 keV scatter windows. Anterior counts: main 15 000, lower 900, upper 120. Posterior counts: main 4 800, lower 330, upper 60. The patient thickness is 22 cm, the mean narrow-beam attenuation coefficient along the path, which includes some lung, is 0.12 cm<sup>−1</sup> and the calibration factor is 90 cps per MBq. Estimate the organ activity by the conjugate-view method after triple-energy-window scatter correction (ignore source thickness).",
   "steps": [
    "Scatter, anterior: (900/3 + 120/3) × 28/2 = (300 + 40) × 14 = 4 760 counts, so primary = 15 000 − 4 760 = 10 240 counts, or 170.7 cps.",
    "Scatter, posterior: (330/3 + 60/3) × 28/2 = (110 + 20) × 14 = 1 820 counts, so primary = 4 800 − 1 820 = 2 980 counts, or 49.67 cps.",
    "Geometric mean: √(170.7 × 49.67) = 92.07 cps.",
-   "Transmission through the whole thickness, in the geometric-mean form: e<sup>−μT/2</sup> = e<sup>−0.12 × 22/2</sup> = e<sup>−1.32</sup> = 0.267.",
+   "Geometric mean of the anterior and posterior transmissions, in which the depth of the organ cancels: e<sup>−μT/2</sup> = e<sup>−0.12 × 22/2</sup> = e<sup>−1.32</sup> = 0.267.",
    "Attenuation-corrected rate: 92.07/0.267 = 344.6 cps.",
    "Activity: 344.6/90 cps per MBq = 3.83 MBq."
   ],
@@ -609,20 +609,20 @@
   "q": "A SPECT study uses a 40 cm field of view with a 128 × 128 matrix. The system resolution at the orbit radius is 16 mm FWHM and the patient is 30 cm wide. (a) Find the pixel size and test it against the rule that the pixel should be no larger than one third of the FWHM; would a 64 × 64 matrix satisfy it? (b) Find the number of pixels across the patient and the number of projections for 360° from the rule of (π/2) × the pixel number. (c) With two opposed heads and 25 s per stop, how long is the acquisition (round the stops up)? (d) Find the Nyquist frequency and a filter cut-off of 0.6 of Nyquist.",
   "steps": [
    "(a) The pixel is 400/128 = 3.125 mm. The limit is 16/3 = 5.33 mm, so 3.125 mm satisfies it. A 64 × 64 matrix has 6.25 mm pixels, which exceeds the limit.",
-   "(b) The patient spans 300/3.125 = 96 pixels, so about (π/2) × 96 = 151 projections are needed for 360°.",
+   "(b) The patient spans 300/3.125 = 96 pixels, so the rule gives about (π/2) × 96 = 151 projections for 360°.",
    "(c) Two opposed heads record two views per stop, so 151/2 = 75.5, rounded up to 76 stops; the time is 76 × 25 s = 1 900 s = 31.7 min.",
    "(d) The Nyquist frequency is 1/(2 × 3.125) = 0.160 mm<sup>−1</sup> and 0.6 of it is 0.096 mm<sup>−1</sup>."
   ],
   "ans": "(a) 3.125 mm (acceptable; 64 × 64 would not be); (b) 96 pixels and 151 projections; (c) 31.7 min; (d) Nyquist 0.160 mm<sup>−1</sup>, cut-off 0.096 mm<sup>−1</sup>.",
   "num": [{"label": "(a)", "v": "3.125", "unit": "mm"}, {"label": "(b)", "v": "96", "unit": "pixels"}, {"label": "(b)", "v": "151", "unit": "projections"}, {"label": "(c)", "v": "31.7", "unit": "min"}, {"label": "(d)", "v": "0.160", "unit": "mm<sup>−1</sup>"}, {"label": "(d)", "v": "0.096", "unit": "mm<sup>−1</sup>"}],
-  "x": "Clinical protocols often use fewer projections than the sampling rule and accept some streaking; the rule gives the number for full sampling."
+  "x": "The rule used here is a working rule, not full angular sampling at this pixel size: strictly, (π/2) × the pixel number counts different directions over 180°, and opposed views over 360° repeat the same directions. Clinical protocols often use still fewer projections and accept some streaking."
  },
  {
   "id": "dna-p07",
   "t": "petphysics",
   "kind": "wp",
   "marks": 8,
-  "q": "A PET/CT line of response crosses 14 cm of soft tissue (40 HU), 12 cm of lung (−750 HU) and 6 cm of soft tissue (40 HU). Use μ<sub>511</sub> = 0.0958(1 + HU/1 000) cm<sup>−1</sup>. (a) Calculate μ for the soft tissue and for the lung. (b) Calculate the line integral and the attenuation correction factor, and the fraction of coincidences that survive. (c) Find the factor if the whole 32 cm were water. (d) Because of breathing, 3 cm of liver (40 HU) on this line is mapped as lung: by what factor is the correction wrong?",
+  "q": "A PET/CT line of response crosses 14 cm of soft tissue (40 HU), 12 cm of lung (−750 HU) and 6 cm of soft tissue (40 HU). Use μ<sub>511</sub> = 0.0958(1 + HU/1 000) cm<sup>−1</sup>. (a) Calculate μ for the soft tissue and for the lung. (b) Calculate the line integral and the attenuation correction factor, and the fraction of coincidences that survive. (c) Find the factor if the whole 32 cm were water. (d) Because of breathing, 3 cm of liver (40 HU) on this line is mapped as lung: what is the applied correction factor as a fraction of the correct one?",
   "steps": [
    "(a) μ<sub>soft</sub> = 0.0958 × 1.04 = 0.0996 cm<sup>−1</sup>; μ<sub>lung</sub> = 0.0958 × 0.25 = 0.02395 cm<sup>−1</sup>.",
    "(b) The line integral is 0.0996 × (14 + 6) + 0.02395 × 12 = 1.992 + 0.287 = 2.280.",
@@ -632,7 +632,7 @@
    "The applied factor is e<sup>−0.227</sup> = 0.797 times the correct one, so the correction is about 20% too low and the region looks cold."
   ],
   "ans": "(a) 0.0996 and 0.02395 cm<sup>−1</sup>; (b) ACF 9.78 (10.2% survive); (c) 21.4; (d) the correction is 0.80 times the correct value (about 20% too low).",
-  "num": [{"label": "(a)", "v": "0.0996", "unit": ""}, {"label": "(a)", "v": "0.02395", "unit": "cm<sup>−1</sup>"}, {"label": "(b)", "v": "9.78", "unit": ""}, {"label": "(c)", "v": "21.4", "unit": ""}, {"label": "(d)", "v": "0.80", "unit": "times"}],
+  "num": [{"label":"(a)","v":"0.0996","unit":""},{"label":"(a)","v":"0.02395","unit":"cm<sup>−1</sup>"},{"label":"(b)","v":"9.78","unit":""},{"label":"(b)","v":"10.2","unit":"%"},{"label":"(c)","v":"21.4","unit":""},{"label":"(d)","v":"0.80","unit":"times"}],
   "x": "In PET the total path matters, so the position of the lung region along the line does not change the factor. Errors in the map pass directly into the image."
  },
  {
@@ -650,7 +650,7 @@
   ],
   "ans": "(a) Scatter fraction 25% at both; NEC 65.5 kcps and 102.9 kcps; (b) 63.2% and 54.5%; (c) NEC rises 1.57-fold and the noise falls to 0.80 of its value.",
   "num": [{"label": "(a)", "v": "25", "unit": "%"}, {"label": "(a)", "v": "65.5", "unit": "kcps"}, {"label": "(a)", "v": "102.9", "unit": "kcps"}, {"label": "(b)", "v": "63.2", "unit": "%"}, {"label": "(b)", "v": "54.5", "unit": "%"}, {"label": "(c)", "v": "1.57", "unit": "-fold"}, {"label": "(c)", "v": "0.80", "unit": ""}],
-  "x": "NEC gains less than the trues because randoms grow with the square of the activity; beyond a peak the NEC falls, so more activity can make the image worse."
+  "x": "NEC gains less than the trues because randoms grow with the square of the activity; in this simple model it only levels off, at 240 kcps. In a real scanner dead time also reduces the trues at high rates, so the NEC passes through a peak and then falls, and more activity can make the image worse."
  },
  {
   "id": "dna-p09",

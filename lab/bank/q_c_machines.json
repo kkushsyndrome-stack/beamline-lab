@@ -134,13 +134,13 @@
   "marks": 5,
   "q": "Compare the mechanical and optical systems that define the isocentre and the field position on a linac, and describe how you would test them in a department.",
   "points": [
-   "Mechanical isocentre: the gantry, collimator and couch axes intersect within a small sphere (of the order of 1 mm radius), tested by star-shot films or a pointer and a ball-bearing method",
+   "Mechanical isocentre: the gantry, collimator and couch axes intersect within a small sphere (of the order of 1 mm radius), tested with a mechanical pointer while each axis turns; star-shot films or a ball bearing imaged with the beam (Winston-Lutz) give the radiation isocentre, which must agree with it",
    "Field light: a lamp at the virtual source and a mirror project the field edge, tested for coincidence with the radiation field using film or an electronic portal imager",
    "Optical distance indicator: calibrated against a measured distance and checked over the range of clinical SSD, because an error of 2 cm is a 4% dose error",
    "Room lasers: mark the isocentre and the patient axes, checked against the mechanical isocentre and a phantom because they drift",
    "Principle and tolerance: optical devices are tested against the radiation or the mechanical isocentre, not each other, with tolerances of the order of 1 to 2 mm (typical) and a frequency set by the local programme"
   ],
-  "x": "The mechanical isocentre is where the three rotation axes meet; it is tested with a star-shot or a pointer and film. The optical systems (field light, ODI and lasers) show the same geometry in visible light and fail by drift, so they are checked against the radiation and the mechanical isocentre. The field light is verified against a film or portal image of the radiation field, the ODI against a ruler at several distances, and the lasers against a phantom aligned to the isocentre. Typical tolerances are 1 to 2 mm, checked frequently for the lasers and ODI and less often for the star-shot, all recorded against baselines."
+  "x": "The mechanical isocentre is where the three rotation axes meet; it is tested with a mechanical pointer, and a star-shot or a Winston-Lutz test shows whether the radiation isocentre agrees with it. The optical systems (field light, ODI and lasers) show the same geometry in visible light and fail by drift, so they are checked against the radiation and the mechanical isocentre. The field light is verified against a film or portal image of the radiation field, the ODI against a ruler at several distances, and the lasers against a phantom aligned to the isocentre. Typical tolerances are 1 to 2 mm, checked frequently for the lasers and ODI and less often for the star-shot, all recorded against baselines."
  },
  {
   "id": "mac-p01",
@@ -339,7 +339,7 @@
   "marks": 6,
   "q": "Explain the design of a multileaf collimator and discuss the design features that determine its dosimetric performance.",
   "points": [
-   "Leaves are tungsten alloy (density about 17 to 18.5 g/cm³) of height about 6 to 9 cm, giving leaf transmission of the order of 1 to 2%",
+   "Leaves are tungsten alloy (density about 17 to 18.5 g/cm³) of height about 6 to 9 cm, giving a leaf transmission of the order of 1 to 2%, or about 0.5% for the tallest leaves",
    "Leaf width at the isocentre sets the resolution of the field edge, with narrower leaves (micro-MLC) following an oblique edge better but costing more leaves",
    "Leaf end shape: rounded ends keep the penumbra constant over the travel but give transmission through the tip and a dosimetric leaf gap; focused (flat) ends follow the beam divergence",
    "Leaf sides: the tongue-and-groove design reduces interleaf leakage but causes under-dosage where leaf steps differ, which matters in IMRT",
@@ -355,27 +355,27 @@
   "marks": 5,
   "q": "Describe how electron beams are shaped on a linac, and the practices used to modify the dose distribution in an individual patient treatment.",
   "points": [
-   "The pencil beam is spread by scattering foils or magnetic scanning, and the primary collimator and jaws are set to an opening that matches the chosen applicator",
+   "The pencil beam is spread by scattering foils or magnetic scanning, and the jaws are set to an opening that matches the chosen applicator",
    "An applicator (cone) extending to within a few centimetres of the skin, with trimmer layers, limits the scatter and the penumbra",
    "A cutout insert at the end of the applicator, of low-melting-point alloy or lead, shapes the field; about E/2 mm of lead for E in MeV (typical), with the alloy about 20% thicker",
-   "The air gap or extended SSD widens the penumbra and reduces the output, which follows an inverse-square law from a virtual source and must be measured for the gap used",
+   "The air gap or extended SSD widens the penumbra and reduces the output, which follows an inverse-square law from an effective source (the effective SSD), not from the target, and must be measured for the gap used",
    "Internal shields need a low-Z coating to absorb backscattered electrons, and bolus or oblique incidence changes the depth dose and the surface dose"
   ],
-  "x": "The electron beam is scattered by a foil or scanned, and the head collimators are set to match the applicator. The applicator limits scatter close to the skin, and a cutout of lead or low-melting-point alloy at its end shapes the field, with a thickness of about E/2 mm of lead. A larger air gap widens the penumbra and lowers the output, so the output is measured at the gap used. Internal lead shields are coated with a low-atomic-number layer to absorb backscatter, and bolus or oblique incidence is used to shape the dose at depth."
+  "x": "The electron beam is scattered by a foil or scanned, and the jaws are set to match the applicator. The applicator limits scatter close to the skin, and a cutout of lead or low-melting-point alloy at its end shapes the field, with a thickness of about E/2 mm of lead. A larger air gap widens the penumbra and lowers the output, so the output is measured at the gap used. Internal lead shields are coated with a low-atomic-number layer to absorb backscatter, and bolus or oblique incidence is used to shape the dose at depth."
  },
  {
   "id": "mac-p03",
   "t": "beamshaping",
   "kind": "wp",
   "marks": 8,
-  "q": "In a sliding-window IMRT delivery, a leaf pair makes a gap of 1.0 cm that moves at a constant 2.0 cm/s across a field 15.0 cm wide, at a constant 400 MU/min. The dosimetric leaf gap is 0.15 cm, the leaf transmission is 1.6%, and 1 MU gives 1 cGy at the point in an open field. For a point on the axis find: (a) the time it is exposed by the gap; (b) the MU delivered while the gap passes; (c) the total sweep time and the total MU of the delivery; (d) the MU transmitted through the leaves while the point is covered; (e) the transmitted dose as a percentage of the dose from the gap; (f) the dose error if one leaf is 1 mm out of position.",
+  "q": "In a sliding-window IMRT delivery, a leaf pair makes a gap of 1.0 cm that moves at a constant 2.0 cm/s across a field 15.0 cm wide, from just outside one edge of the field to just outside the other, at a constant 400 MU/min. The dosimetric leaf gap is 0.15 cm, the leaf transmission is 1.6%, and 1 MU gives 1 cGy at the point in an open field. For a point on the axis find: (a) the time it is exposed by the gap; (b) the MU delivered while the gap passes; (c) the total sweep time and the total MU of the delivery; (d) the MU transmitted through the leaves while the point is covered; (e) the transmitted dose as a percentage of the dose from the gap; (f) the error in the dose from the gap, as a percentage of that dose, if one leaf is 1 mm out of position.",
   "steps": [
    "The effective gap is 1.0 + 0.15 = 1.15 cm, so the time to pass is 1.15 / 2.0 = 0.575 s.",
    "The rate is 400/60 = 6.67 MU/s, so the gap delivers 3.83 MU to the point.",
    "The gap must travel the field width plus its own width, 15.0 + 1.0 = 16.0 cm, taking 16.0 / 2.0 = 8.0 s. The beam delivers 8.0 × 6.67 = 53.3 MU in total.",
    "The point is covered by a leaf for 8.0 − 0.575 = 7.425 s, in which the beam delivers 49.50 MU. At 1.6% transmission the point receives 0.79 MU.",
    "Transmitted / gap dose = 0.792 / 3.83 = 20.7%. Leaf transmission is a large part of the dose in a narrow-gap IMRT field.",
-   "A 1 mm (0.10 cm) error in one leaf changes the effective gap from 1.15 cm by 0.10 cm, so the exposure time and the dose change by 0.10 / 1.15 = 8.7%. Narrow gaps make IMRT sensitive to leaf position."
+   "A 1 mm (0.10 cm) error in one leaf changes the effective gap from 1.15 cm by 0.10 cm, so the exposure time and the dose from the gap change by 0.10 / 1.15 = 8.7%. Narrow gaps make IMRT sensitive to leaf position."
   ],
   "ans": "(a) 0.575 s; (b) 3.83 MU; (c) 8.0 s and 53.3 MU; (d) 0.79 MU; (e) 21%; (f) 8.7%",
   "num": [{ "label": "(a)", "v": "0.575", "unit": "s" }, { "label": "(b)", "v": "3.83", "unit": "MU" }, { "label": "(c)", "v": "8.0", "unit": "s" }, { "label": "(c)", "v": "53.3", "unit": "MU" }, { "label": "(d)", "v": "0.79", "unit": "MU" }, { "label": "(e)", "v": "21", "unit": "%" }, { "label": "(f)", "v": "8.7", "unit": "%" }],
@@ -560,7 +560,7 @@
   "marks": 6,
   "q": "Compare a cobalt-60 teletherapy unit with a modern linac for external beam photon treatment, and discuss why cobalt units are still used.",
   "points": [
-   "Beam: cobalt-60 gives photons of mean energy 1.25 MeV, with a depth of maximum dose of about 0.5 cm and a PDD at 10 cm of about 59%, against 1.5 cm and 67% at 6 MV",
+   "Beam: cobalt-60 gives photons of mean energy 1.25 MeV, with a depth of maximum dose of about 0.5 cm and a PDD at 10 cm of about 59%, against 1.5 cm and 67% at 6 MV (10 × 10 cm² field, SSD 100 cm; about 56% for cobalt at SSD 80 cm)",
    "Penumbra: the source is 1 to 2 cm across, so the geometric penumbra is larger, and penumbra trimmers are used to reduce it",
    "Output: it decays by about 1.1% a month, so times are recalculated, the source is replaced every 5 to 7 years, and the shutter transit time must be corrected",
    "Dose rate and techniques: about 1 to 2 Gy/min, with no MLC or IMRT on most units, so limited to simple techniques",
@@ -578,12 +578,12 @@
   "points": [
    "Beam and applicators: energies of about 4 to 12 MeV and cylindrical applicators of several diameters, with the energy chosen from the target thickness using R90 of about E/4",
    "Single large fraction (of the order of 10 to 21 Gy), so an error cannot be corrected later, and the output and energy are checked with a phantom before each patient",
-   "High dose per pulse: ion recombination in an ionisation chamber is large and needs a method valid for pulsed beams, or other dosimeters such as film or alanine",
+   "High dose per pulse: ion recombination in an ionisation chamber can be large, and the usual two-voltage method for pulsed beams then overestimates the correction, so it needs a method valid at that dose per pulse, or other dosimeters such as film or alanine",
    "Radiation protection: a theatre is not a shielded bunker, so mobile shields, remote control from outside, estimates of leakage and scatter and regulator approval are needed",
    "Clinical set-up: sterile applicator, docking accuracy between the applicator and the head, an anaesthetised patient, time-out checks and an emergency stop",
    "Planning and records: a single-point or table-based dose from applicator data, a post-operative CT for the record, and quality assurance following published guidance such as TG-72"
   ],
-  "x": "Mobile electron linacs give energies of about 4 to 12 MeV through applicators placed on the tumour bed, with the energy chosen from the thickness to be covered (R90 of about E/4). Because the dose of 10 to 21 Gy is given in one fraction, the output and energy are checked before every patient. The high dose per pulse makes ion recombination large, so a correction valid for pulsed beams or a different dosimeter is needed. The theatre has no fixed shielding, so mobile shields, remote control and an assessment of leakage and scatter are used, and the regulator must be satisfied. Docking, sterility and an emergency stop are part of the safety case, and the dose is recorded from applicator data and a post-operative scan."
+  "x": "Mobile electron linacs give energies of about 4 to 12 MeV through applicators placed on the tumour bed, with the energy chosen from the thickness to be covered (R90 of about E/4). Because the dose of 10 to 21 Gy is given in one fraction, the output and energy are checked before every patient. The high dose per pulse can make ion recombination large, and the usual two-voltage method then overestimates the correction, so a method valid at that dose per pulse or a different dosimeter is needed. The theatre has no fixed shielding, so mobile shields, remote control and an assessment of leakage and scatter are used, and the regulator must be satisfied. Docking, sterility and an emergency stop are part of the safety case, and the dose is recorded from applicator data and a post-operative scan."
  },
  {
   "id": "mac-p05",
@@ -608,16 +608,16 @@
   "t": "othermachines",
   "kind": "wp",
   "marks": 8,
-  "q": "A helical tomotherapy plan is to cover a target 12.0 cm long. The slice width is 2.5 cm, the pitch is 0.287 and the gantry makes one rotation in 16.0 s. The couch must carry the target through the whole slice, from the first to the last edge. (a) How far must the couch travel? (b) How far does it move in one rotation? (c) How many rotations are needed? (d) What is the minimum treatment time and the couch speed? (e) If the pitch were raised to 0.430, what would the time be? (f) State one reason why a pitch above 1 is avoided.",
+  "q": "A helical tomotherapy plan is to cover a target 12.0 cm long. The slice width is 2.5 cm, the pitch is 0.287 and the gantry makes one rotation in 16.0 s. The couch must carry the target through the whole slice, from the first to the last edge. (a) How far must the couch travel? (b) How far does it move in one rotation? (c) How many rotations are needed, to one decimal place and not rounded up? (d) What is the minimum treatment time and the couch speed? (e) If the pitch were raised to 0.430, what would the time be? (f) State one reason why a pitch above 1 is avoided.",
   "steps": [
    "The couch travel is the target length plus the slice width, so that the leading and trailing edges both pass through the slice: 12.0 + 2.5 = 14.5 cm.",
    "Pitch = couch travel per rotation / slice width, so travel per rotation = 0.287 × 2.5 = 0.7175 cm.",
    "Rotations = 14.5 / 0.7175 = 20.21.",
    "Time = 20.21 × 16.0 s = 323 s = 5.39 min. Couch speed = 0.7175 cm / 16.0 s = 0.0448 cm/s = 0.45 mm/s.",
    "The time is inversely proportional to the pitch: time = 14.5 / (0.430 × 2.5) × 16.0 = 216 s, which is 3.60 min.",
-   "A pitch above 1 leaves gaps between the helical turns that the divergence and scatter cannot fill, so there is a ripple in dose along the axis (the thread effect)."
+   "Above a pitch of 1 the helical turns no longer overlap. Away from the rotation axis the dose then ripples strongly along the direction of couch travel, because the slice width and the dose rate change with the distance from the source (the thread effect). The ripple is also present below a pitch of 1, but it is small at chosen pitches such as 0.287 and 0.430."
   ],
-  "ans": "travel 14.5 cm; 0.717 cm per rotation; 20.2 rotations; 323 s (5.4 min) at 0.45 mm/s; 216 s at pitch 0.430; above 1 the dose ripples along the axis",
+  "ans": "travel 14.5 cm; 0.717 cm per rotation; 20.2 rotations; 323 s (5.4 min) at 0.45 mm/s; 216 s at pitch 0.430; above 1 the turns do not overlap and the dose away from the axis ripples along the couch travel",
   "num": [{ "label": "", "v": "14.5", "unit": "cm" }, { "label": "", "v": "0.717", "unit": "cm" }, { "label": "", "v": "20.2", "unit": "rotations" }, { "label": "", "v": "323", "unit": "s" }, { "label": "", "v": "216", "unit": "s" }],
   "x": "This time is the geometric minimum. The delivered dose also needs enough beam-on time per projection, and a plan with high modulation may require a slower rotation or a smaller pitch."
  }

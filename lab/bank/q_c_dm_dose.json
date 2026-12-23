@@ -419,7 +419,7 @@
    "They are measured in standard 16 cm or 32 cm PMMA phantoms, not the patient, so a smaller patient receives a higher dose than the index and a larger one a lower dose (SSDE corrects for size)",
    "They give no organ doses or distribution, ignore the actual anatomy, and are not effective dose; conversion needs size correction, k-factors or Monte Carlo methods"
   ],
-  "x": "CTDI<sub>100</sub> is measured by integrating the dose profile of a single rotation over 100 mm with a pencil chamber and dividing by the nominal beam width. The weighted index CTDI<sub>w</sub> takes one third of the centre value and two thirds of the periphery value. Dividing by the pitch gives CTDI<sub>vol</sub>, the average over the scanned volume, and multiplying by the scan length gives the DLP. All are measured in a standard PMMA cylinder, so they describe the scanner output; the dose to a patient depends on the patient's size and composition and on which organs are in the beam. They are therefore surrogates, and to estimate organ or effective dose one uses a size-specific conversion such as SSDE, a k-factor for the body region, or software based on Monte Carlo calculations."
+  "x": "CTDI<sub>100</sub> is measured by integrating the dose profile of a single rotation over 100 mm with a pencil chamber and dividing by the nominal beam width. The weighted index CTDI<sub>w</sub> takes one third of the centre value and two thirds of the periphery value. Dividing by the pitch gives CTDI<sub>vol</sub>, the average over the scanned volume, and multiplying by the scan length gives the DLP. All are measured in a standard PMMA cylinder, so they describe the scanner output; the dose to a patient depends on size (a smaller patient receives more than the index, a larger one less), on composition and on which organs are in the beam. They are therefore surrogates, and to estimate organ or effective dose one uses a size-specific conversion such as SSDE, a k-factor for the body region, or software based on Monte Carlo calculations."
  },
  {
   "id": "dds-w02",
@@ -433,9 +433,9 @@
    "Convert the reading to air kerma using the calibration coefficient and the corrections for temperature and pressure and beam quality, and repeat to check reproducibility",
    "This is the incident air kerma, free in air without backscatter; multiply by the backscatter factor B (typically 1.2 to 1.5, from the HVL and field size) to obtain the entrance surface air kerma, or measure on the surface of a phantom",
    "Sources of error: energy dependence and beam-quality correction, positioning and the inverse-square law, the heel effect, interference with the automatic exposure control, exposure reproducibility, and the choice of B",
-   "Report the technique and the result with an uncertainty (typically 5 to 10%), and compare the incident air kerma like-for-like with a reference level"
+   "Report the technique and the result with an uncertainty (typically 5 to 10%), and compare it with a reference level given in the same quantity (incident or entrance surface air kerma)"
   ],
-  "x": "I would use a calibrated ionisation chamber and place it free in air at the skin plane (the focus-to-skin distance for the technique), centred in the field, away from the table and walls. I would expose with the clinical factors, record kV, mAs and filtration, correct the reading for the calibration coefficient, temperature and pressure and beam quality to obtain the incident air kerma, and then multiply by the backscatter factor, which depends on the half-value layer and field size, to obtain the entrance surface air kerma. Alternatively I could place the chamber on a phantom surface, which includes backscatter but may disturb the exposure control. Errors arise from energy dependence, positioning (the inverse-square law), the heel effect, output reproducibility and the backscatter factor; the combined uncertainty is typically 5 to 10%."
+  "x": "I would use a calibrated ionisation chamber and place it free in air at the skin plane (the focus-to-skin distance for the technique), centred in the field, away from the table and walls. I would expose with the clinical factors, record kV, mAs and filtration, repeat the exposure to check reproducibility, correct the reading for the calibration coefficient, temperature and pressure and beam quality to obtain the incident air kerma, and then multiply by the backscatter factor, which depends on the half-value layer and field size, to obtain the entrance surface air kerma. Alternatively I could place the chamber on a phantom surface, which includes backscatter but may disturb the exposure control. Errors arise from energy dependence, positioning (the inverse-square law), the heel effect, output reproducibility and the backscatter factor; the combined uncertainty is typically 5 to 10%. I would report the result with the technique and its uncertainty, and compare it with a reference level given in the same quantity."
  },
  {
   "id": "dds-w03",
@@ -444,13 +444,13 @@
   "marks": 5,
   "q": "Explain why effective dose should not be used to estimate the risk to an individual patient, and describe how you would answer a clinician who asks for the risk from a CT scan.",
   "points": [
-   "Effective dose is defined for a Reference Person, using phantoms and tissue weighting factors averaged over sex and age",
-   "Risk per unit dose depends on age and sex (higher for children and for women, lower for the elderly), which the averaged factors do not represent",
+   "Effective dose is defined for a Reference Person, with tissue weighting factors averaged over sex and age, but the risk per unit dose is higher for children and for women and lower for the elderly",
    "Organ doses depend on the patient's size, the position of the organs relative to the scan range and the scanner, so E has an uncertainty of tens of per cent",
-   "ICRP intends effective dose for prospective protection, optimisation and compliance, not for retrospective assessment of individual risk",
-   "For an answer: use organ doses and age- and sex-specific risk coefficients, give a risk of the right order of magnitude with its uncertainty in natural frequencies, and relate it to the baseline risk and the clinical benefit"
+   "ICRP intends effective dose for prospective protection, optimisation and compliance; ICRP 147 also accepts it as an approximate indicator of possible risk, but not as the best estimate for an individual",
+   "For the answer: use organ doses with age- and sex-specific risk coefficients, and give a risk of the right order of magnitude with its uncertainty",
+   "State the risk in natural frequencies, and set it against the baseline risk of cancer and the clinical benefit of the scan"
   ],
-  "x": "Effective dose is a protection quantity: it uses reference phantoms and tissue weighting factors that are averaged over both sexes and all ages, so it describes a Reference Person and not the patient. The risk per unit dose differs by a factor of several with age and sex, the organ doses depend on the patient's size and on where the organs lie in the scan range, and the underlying model is uncertain. ICRP therefore recommends it for planning, optimisation and compliance, not for individual risk. When a clinician asks, I would use the organ doses with age- and sex-specific risk factors, quote a number of the right order with its uncertainty (\"of the order of 1 in 3000, give or take a factor of a few\") in natural frequencies, and set it against the baseline risk of cancer and the benefit of the scan."
+  "x": "Effective dose is a protection quantity: it uses reference phantoms and tissue weighting factors that are averaged over both sexes and all ages, so it describes a Reference Person and not the patient. The risk per unit dose is higher for children and for women and lower for the elderly. The organ doses depend on the patient's size, on the scanner and on where the organs lie in the scan range, so effective dose has an uncertainty of tens of per cent. ICRP therefore recommends it for planning, optimisation and compliance. ICRP 147 also accepts it as an approximate indicator of possible risk, but not as the best estimate for an individual. When a clinician asks, I would use the organ doses with age- and sex-specific risk factors, quote a number of the right order with its uncertainty (\"of the order of 1 in 3000, give or take a factor of a few\") in natural frequencies, and set it against the baseline risk of cancer and the benefit of the scan."
  },
  {
   "id": "dds-w04",
@@ -461,12 +461,12 @@
   "points": [
    "Collect the data: cumulative air kerma K<sub>a,r</sub>, kerma-area product, kV and filtration, beam angulations and field positions, the geometry (distances), fluoroscopy time and whether the table was in the beam",
    "Identify the skin areas irradiated by each beam angle and which fields overlap on the same area",
-   "Correct K<sub>a,r</sub> for the inverse square law between the reference point and the skin, backscatter (about 1.3 to 1.5), the tissue-to-air ratio (about 1.06) and table and mattress transmission (about 0.7 to 0.8 for a posterior beam)",
-   "Sum the contributions on the most irradiated skin area to obtain the peak skin dose; where possible check with film or skin-dose-mapping software",
+   "Correct K<sub>a,r</sub> for the inverse square law between the reference point and the skin, backscatter (about 1.3 to 1.5), the ratio of the mass energy-absorption coefficients of tissue and air (about 1.06) and table and mattress transmission (about 0.7 to 0.8 for a posterior beam)",
+   "Sum the contributions on the most irradiated skin area to obtain the peak skin dose; where possible check with skin-dose-mapping software, or with film if it was in place during the procedure",
    "State the uncertainty (typically 25 to 50% for a calculation) and compare the estimate with the thresholds for tissue reactions (about 2 Gy for transient erythema, about 3 Gy for epilation)",
    "At 4 Gy tell the clinician and the patient, advise a skin check (the reaction may appear days to weeks later), record the dose in the notes, and review the technique to reduce future doses"
   ],
-  "x": "I would gather K<sub>a,r</sub>, kerma-area product, kV, filtration, the angulations and field positions, the distances and whether the table was in the beam. For each field I would correct K<sub>a,r</sub> for distance from the reference point to the skin, backscatter, the tissue-to-air ratio and table transmission, then add the fields that overlap on the same skin area to get the peak. I would quote the uncertainty (typically 25 to 50%) and, if available, confirm with film or mapping software. A peak skin dose of 4 Gy is above the thresholds for transient erythema and temporary epilation (about 2 and 3 Gy), so I would notify the interventionist, give the patient information and advise a skin check, put the dose in the record, and review the technique."
+  "x": "I would gather K<sub>a,r</sub>, kerma-area product, kV, filtration, the angulations and field positions, the distances and whether the table was in the beam. For each field I would correct K<sub>a,r</sub> for distance from the reference point to the skin, backscatter, the ratio of the mass energy-absorption coefficients of tissue and air, and table transmission, then add the fields that overlap on the same skin area to get the peak. I would quote the uncertainty (typically 25 to 50%) and, if available, confirm with mapping software, or with film if it was in place during the procedure. A peak skin dose of 4 Gy is above the thresholds for transient erythema and temporary epilation (about 2 and 3 Gy), so I would notify the interventionist, give the patient information and advise a skin check, put the dose in the record, and review the technique."
  },
  {
   "id": "dds-w05",
@@ -494,11 +494,11 @@
    "Establish that the uterus was within the scan range, so the fetus was in the primary beam, and estimate the fetal dose from the CTDI<sub>vol</sub> with a conversion factor of about 0.8 to 1.0 (about 11 mGy here) or with software",
    "State the uncertainty and give an upper bound if the position is uncertain",
    "Compare with thresholds for deterministic effects (malformations and severe intellectual disability, thresholds of the order of 100 mGy and above): none is expected",
-   "Estimate the stochastic risk: with 10 to 15% per Sv, about 1 in 900 to 1 in 600 added childhood cancer risk, to be compared with baseline risks of pregnancy",
+   "Estimate the stochastic risk: published coefficients of about 5 to 15% per Gy give about 1 in 1800 to 1 in 600 added childhood cancer risk (accept any stated value in this range), to be compared with baseline risks of pregnancy",
    "Explain that a dose below about 100 mGy is not a reason to terminate a pregnancy, in plain language, to the referrer and patient",
    "Document the method, assumptions, estimate and advice, and review the pregnancy-screening procedure"
   ],
-  "x": "I would first confirm the gestational age and the scan parameters. The uterus was in the scan range, so the fetus was in the primary beam and the fetal dose is of the order of the CTDI<sub>vol</sub>: with a factor of about 0.9, about 11 mGy, with an uncertainty of at least 30%. That is far below the thresholds of the order of 100 mGy and above for malformations and for severe intellectual disability, so no deterministic effect is expected. The stochastic risk from 10 to 15% per Sv is about 1 in 900 to 1 in 600 of an added childhood cancer, on a baseline of about 1 in 500. I would explain that doses below about 100 mGy do not justify termination, write the advice for the referrer and the patient in plain language with the numbers and the uncertainty, record it, and review why the pregnancy status was not known before the scan."
+  "x": "I would first confirm the gestational age and the scan parameters. The uterus was in the scan range, so the fetus was in the primary beam and the fetal dose is of the order of the CTDI<sub>vol</sub>: with a factor of about 0.9, about 11 mGy, with an uncertainty of at least 30%. If the position of the uterus were in doubt, I would also give an upper bound. The estimate is far below the thresholds of the order of 100 mGy and above for malformations and for severe intellectual disability, so no deterministic effect is expected. With published coefficients of about 5 to 15% per Gy, the added risk of childhood cancer is about 1 in 1800 to 1 in 600, on a baseline of about 1 in 500. I would explain that doses below about 100 mGy do not justify termination, write the advice for the referrer and the patient in plain language with the numbers and the uncertainty, record it, and review why the pregnancy status was not known before the scan."
  },
  {
   "id": "dds-p01",
@@ -507,7 +507,7 @@
   "marks": 8,
   "q": "An ionisation chamber is placed free in air 100 cm from the focus of a general radiography tube at 81 kV, and 20 mAs is delivered. The raw reading is 0.962 mGy, the chamber calibration coefficient is 1.012, the temperature is 24 °C and the pressure 100.8 kPa (reference 20 °C and 101.325 kPa). The clinical technique for a lumbar spine AP is 81 kV with 63 mAs and a focus-to-skin distance of 90 cm; take B = 1.33. Find the output per mAs at 100 cm, the incident air kerma and the entrance surface air kerma for the clinical technique.",
   "steps": [
-   "Temperature-pressure factor: k<sub>TP</sub> = [(273.15 + 24)/(273.15 + 20)] × (101.325/100.8) = 1.0137 × 1.0052 = 1.019.",
+   "Temperature-pressure factor: k<sub>TP</sub> = [(273.15 + 24)/(273.15 + 20)] × (101.325/100.8) = 1.0136 × 1.0052 = 1.019.",
    "Air kerma at 100 cm for 20 mAs: K = M N<sub>K</sub> k<sub>TP</sub> = 0.962 × 1.012 × 1.019 = 0.992 mGy.",
    "Output per mAs: Y = 0.992 mGy/20 mAs = 49.6 μGy mAs<sup>−1</sup> at 100 cm.",
    "Scale to the clinical technique: K<sub>i</sub> = Y × mAs × (100/FSD)<sup>2</sup> = 49.6 × 63 × (100/90)<sup>2</sup> = 3858 μGy = 3.86 mGy.",
@@ -515,7 +515,7 @@
    "Report both with the technique; compare the incident air kerma (3.86 mGy), not the entrance surface value, with a reference level quoted for incident air kerma."
   ],
   "ans": "K<sub>i</sub> = 3.86 mGy; entrance surface air kerma = 5.13 mGy; output 49.6 μGy mAs<sup>−1</sup> at 100 cm.",
-  "num": [{"label": "", "v": "3.86", "unit": "mGy"}, {"label": "", "v": "5.13", "unit": "mGy"}, {"label": "", "v": "49.6", "unit": "μGy mAs<sup>−1</sup>"}],
+  "num": [{"label":"incident air kerma","v":"3.86","unit":"mGy"},{"label":"entrance surface air kerma","v":"5.13","unit":"mGy"},{"label":"output per mAs","v":"49.6","unit":"μGy mAs<sup>−1</sup>"}],
   "x": "Common mistakes: omitting k<sub>TP</sub> (an error of about 2%), applying the inverse-square law the wrong way (the skin is nearer than 100 cm, so the kerma is higher), and comparing the entrance surface value with a reference level defined for incident air kerma."
  },
  {
@@ -533,7 +533,7 @@
    "DLP = CTDI<sub>vol</sub> × length = 44.9 × 19.2 = 861 mGy cm."
   ],
   "ans": "CTDI<sub>100,c</sub> = 50.5 mGy; CTDI<sub>100,p</sub> = 55.5 mGy; CTDI<sub>w</sub> = 53.8 mGy; CTDI<sub>vol</sub> = 44.9 mGy; DLP = 861 mGy cm.",
-  "num": [{"label": "", "v": "50.5", "unit": "mGy"}, {"label": "", "v": "55.5", "unit": "mGy"}, {"label": "", "v": "53.8", "unit": "mGy"}, {"label": "", "v": "44.9", "unit": "mGy"}, {"label": "", "v": "861", "unit": "mGy cm"}],
+  "num": [{"label":"CTDI100, centre","v":"50.5","unit":"mGy"},{"label":"CTDI100, periphery","v":"55.5","unit":"mGy"},{"label":"CTDIw","v":"53.8","unit":"mGy"},{"label":"CTDIvol","v":"44.9","unit":"mGy"},{"label":"DLP","v":"861","unit":"mGy cm"}],
   "x": "Common mistakes: weighting the centre by two thirds (reversing the weights), using the 100 mm integral without dividing by N T, and forgetting that a table increment larger than the beam width lowers CTDI<sub>vol</sub>."
  },
  {
@@ -547,10 +547,10 @@
    "Field area at the entrance surface: 30 × 35 = 1050 cm<sup>2</sup>.",
    "Incident air kerma: K<sub>i</sub> = 7344/1050 = 6.99 mGy.",
    "Entrance surface air kerma: K<sub>e</sub> = 6.99 × 1.35 = 9.44 mGy.",
-   "Compare like with like: the reference level is for incident air kerma, so the examination (6.99 mGy) is below the 10 mGy level; the entrance surface value of 9.44 mGy must not be compared with it."
+   "Compare like with like: the reference level is for incident air kerma, so the examination (6.99 mGy) is below the 10 mGy level; the entrance surface value of 9.44 mGy must not be compared with it. The comparison is only a rough guide: a reference level is meant for the median of a group of patients, not for one patient."
   ],
   "ans": "K<sub>i</sub> = 6.99 mGy (below the 10 mGy level); entrance surface air kerma = 9.44 mGy.",
-  "num": [{"label": "", "v": "6.99", "unit": "mGy"}, {"label": "", "v": "9.44", "unit": "mGy"}],
+  "num": [{"label":"incident air kerma","v":"6.99","unit":"mGy"},{"label":"entrance surface air kerma","v":"9.44","unit":"mGy"}],
   "x": "Common mistakes: forgetting the calibration factor, mixing Gy cm<sup>2</sup> with mGy cm<sup>2</sup> (a factor of 1000), assuming a constant field area when the operator has collimated, and comparing the quantity with the wrong reference value."
  },
  {
@@ -565,10 +565,10 @@
    "Interpolate the conversion factor between 29 cm (1.28) and 30 cm (1.23): f = 1.28 − 0.39 × 0.05 = 1.26.",
    "SSDE = f × CTDI<sub>vol</sub> = 1.26 × 14.0 = 17.6 mGy.",
    "Effective dose: E = k × DLP = 0.015 × 490 = 7.35 mSv, about 7.4 mSv.",
-   "Comment: the patient is smaller than the 32 cm phantom, so the dose at the centre (17.6 mGy) is about 26% higher than the CTDI<sub>vol</sub>; the k-factor result takes no account of patient size and is a standard-model estimate with an uncertainty of tens of per cent; SSDE is a dose at the scan centre, not an organ dose or an effective dose."
+   "Comment: the patient's effective diameter (29.4 cm) is below about 36 cm, the size at which the factor for the 32 cm phantom is 1, so the mean dose over the patient's cross-section at the middle of the scan range (17.6 mGy) is about 26% higher than the CTDI<sub>vol</sub>; the k-factor result takes no account of patient size and is a standard-model estimate with an uncertainty of tens of per cent; SSDE is this mean dose, not an organ dose or an effective dose."
   ],
   "ans": "DLP = 490 mGy cm; SSDE = 17.6 mGy; effective dose about 7.4 mSv.",
-  "num": [{"label": "", "v": "490", "unit": "mGy cm"}, {"label": "", "v": "17.6", "unit": "mGy"}, {"label": "", "v": "7.4", "unit": "mSv"}],
+  "num": [{"label":"DLP","v":"490","unit":"mGy cm"},{"label":"SSDE","v":"17.6","unit":"mGy"},{"label":"effective dose","v":"7.4","unit":"mSv"}],
   "x": "Common mistakes: using the SSDE factor with a CTDI<sub>vol</sub> from the 16 cm phantom (invalid), using the lateral dimension alone as the effective diameter, and presenting SSDE as effective dose."
  },
  {
@@ -576,7 +576,7 @@
   "t": "organdose",
   "kind": "wp",
   "marks": 8,
-  "q": "During a fluoroscopically guided embolisation the machine displays a cumulative air kerma K<sub>a,r</sub> of 2.4 Gy at the interventional reference point, which is 65 cm from the focus. For the dominant projection the skin entry surface is 60 cm from the focus, the beam passes through the table and mattress (transmission 0.80), B = 1.35, and the tissue-to-air ratio is 1.06. Assume the whole K<sub>a,r</sub> was delivered to this one skin area. Estimate the peak skin dose and say what action is needed, given a temporary-epilation threshold of about 3 Gy.",
+  "q": "During a fluoroscopically guided embolisation the machine displays a cumulative air kerma K<sub>a,r</sub> of 2.4 Gy at the interventional reference point, which is 65 cm from the focus. For the dominant projection the skin entry surface is 60 cm from the focus, the beam passes through the table and mattress (transmission 0.80), B = 1.35, and the ratio of the mass energy-absorption coefficients of tissue and air is 1.06. Assume the whole K<sub>a,r</sub> was delivered to this one skin area. Estimate the peak skin dose and say what action is needed, given a temporary-epilation threshold of about 3 Gy.",
   "steps": [
    "The skin is nearer to the focus than the reference point, so correct with the inverse-square law: (65/60)<sup>2</sup> = 1.174.",
    "Kerma at the skin without backscatter and without the table: 2.4 × 1.174 = 2.82 Gy.",
@@ -637,7 +637,7 @@
    "Stochastic risk, lower value: 10.8 × 10<sup>−3</sup> Gy × 0.10 per Sv = 1.08 × 10<sup>−3</sup>, about 1 in 930.",
    "Stochastic risk, upper value: 10.8 × 10<sup>−3</sup> × 0.15 = 1.62 × 10<sup>−3</sup>, about 1 in 620.",
    "Place the risk in context: it is added to the baseline risk of childhood cancer (about 1 in 500, typical) and of malformation (about 3%, typical).",
-   "Advice: the dose is below the level at which termination would be justified on radiation grounds (about 100 mGy); report the estimate with its range and uncertainty, state the method, and document the discussion."
+   "Advice: a dose below about 100 mGy is not a reason to end a pregnancy on radiation grounds (above it the decision is individual, not automatic); report the estimate with its range and uncertainty, state the method, and document the discussion."
   ],
   "ans": "Fetal dose about 11 mGy; added childhood cancer risk about 1 in 930 to 1 in 620; far below the deterministic threshold; no radiation justification for termination.",
   "num": [{"label": "", "v": "11", "unit": "mGy"}],

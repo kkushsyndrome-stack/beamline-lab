@@ -46,12 +46,11 @@ Priority: P1 (scientific credibility or a correctness risk), P2 (product quality
   - D-06 and D-08: run files of 14 December for the physics results; the About > Validation table is generated from the
     registry.
   - D-07: references read from their sources (`sources/SOURCES.md`); BM-TVL-001 now records 6 and 18 MV against
-    SRS-47 Table 4, and the like-for-like gap is registered as D-12.
+    SRS-47 Table 4, and the like-for-like gap is registered as D-12 (closed on 23 December 2026).
   - `docs/REFERENCE_RUNS.md`: the requirements sheet for independent EGSnrc or Geant4 runs.
 - Remaining (each needs the stated input; none may be invented):
   - The two proposed engine changes (D-01, D-03) and the thin-gap excess in D-01; each needs the owner's approval and
     then the checks named in the reports.
-  - D-12: a steel material at the tabulated density and an air-kerma reading, then `truth.mjs tvl` again.
   - D-05, D-09, D-10, D-11 stay open (see the roadmap).
   - EGSnrc or Geant4 reference runs for the benchmarks marked `needs_independent_reference`. No cluster is available and the
     home PC must not run heavy simulations: someone with a cluster has to generate them, or published data must be used.
@@ -223,8 +222,8 @@ Prioritised roadmap (each item its own session; P1 first). Status of items 1 to 
    doses and a high-Z backscatter check, plus the step-length, thin-layer and Highland-width risks in the report.
 8. P1, owner's decision. D-03 engine change: carry a coherent cross-section per material and sample it with no
    energy transfer; consider annihilation in flight only if the budget still fails to close.
-9. P1. D-12: a steel material at the tabulated density (7.8 g/cm3) and an air-kerma reading from the transmitted
-   spectrum, then `node tools/truth.mjs tvl` again (about 15 minutes) and `bench_record.mjs`.
+9. P1. D-12: **closed** on 23 December 2026 (`tools/tvl_kerma.mjs`: steel of 7.8 g/cm3, read in air kerma; within 5 % of
+   SRS-47 Table 4 at 6 and 18 MV).
 10. P2. The calm interface (approved 8 to 10 December 2026), then wave 2a, then the rest of WP5 to WP12.
 11. P2. WP13: Playwright tests once approved; a convergence-study panel and per-version history in the Validation
     centre; an exportable validation report.
@@ -265,7 +264,7 @@ Open, and exactly what is needed:
   budget needs more histories and a better tabulated g.
 - D-05: a 3D reference. D-09: a rerun of the 18 MV beam against typical clinical values. D-10: a 10 x 10 cm2
   reference or a three-dimensional run. D-11: TRS-398 Revision 1 opened and read.
-- D-12: a steel material at the tabulated density and an air-kerma reading, then `truth.mjs tvl` again.
+- D-12: closed on 23 December 2026 (`tools/tvl_kerma.mjs`).
 - Independent EGSnrc or Geant4 runs (docs/REFERENCE_RUNS.md); no cluster is available to the project.
 
 Waiting on the owner:

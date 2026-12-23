@@ -318,9 +318,9 @@
    "Flat panel: scintillator (usually CsI) on an amorphous-silicon photodiode and transistor array, read out electronically pixel by pixel.",
    "The image intensifier has geometric distortion (pincushion, S distortion), vignetting and veiling glare; the flat panel has none of these.",
    "The flat panel has a wider linear dynamic range and uniform response, but electronic noise limits it at the lowest doses and it has lag or ghosting; the intensifier has limited dynamic range.",
-   "Magnification: in an intensifier electron focusing selects a smaller field and raises the entrance rate roughly by the ratio of areas; in a flat panel a smaller area is read out or binned, and dose behaviour follows the manufacturer rule and is measured."
+   "Magnification: in an intensifier electron focusing selects a smaller field and raises the entrance rate roughly by the ratio of areas; in a flat panel a smaller area is read out and shown larger (often with less pixel binning than a large field), and dose behaviour follows the manufacturer rule and is measured."
   ],
-  "x": "An image intensifier converts x-rays in a CsI input screen to light, then photoelectrons that are accelerated and focused onto a small output phosphor; brightness gain comes from acceleration and minification, and the image is read by a camera. A flat panel uses a scintillator over an amorphous-silicon photodiode and thin-film-transistor array that is read out electronically. The intensifier suffers pincushion and S distortion, vignetting and veiling glare, and has a limited dynamic range; the flat panel has none of the geometric defects and a wide linear range, but electronic noise limits it at very low dose and charge trapping causes lag. For magnification the intensifier uses electron optics and needs a higher entrance rate roughly in proportion to the ratio of input areas; the flat panel uses a smaller readout region or binning, and the dose effect depends on the manufacturer curves and should be measured."
+  "x": "An image intensifier converts x-rays in a CsI input screen to light, then photoelectrons that are accelerated and focused onto a small output phosphor; brightness gain comes from acceleration and minification, and the image is read by a camera. A flat panel uses a scintillator over an amorphous-silicon photodiode and thin-film-transistor array that is read out electronically. The intensifier suffers pincushion and S distortion, vignetting and veiling glare, and has a limited dynamic range; the flat panel has none of the geometric defects and a wide linear range, but electronic noise limits it at very low dose and charge trapping causes lag. For magnification the intensifier uses electron optics and needs a higher entrance rate roughly in proportion to the ratio of input areas; the flat panel reads out a smaller region and shows it larger, often with less pixel binning than for a large field, and the dose effect depends on the manufacturer curves and should be measured."
  },
  {
   "id": "dfm-w02",
@@ -336,7 +336,7 @@
    "Inform the operator and the referring doctor, advise the patient about skin effects, record the dose and arrange clinical follow-up of the skin (for example at two to four weeks).",
    "Review the procedure for optimisation (pulse rate, magnification, field overlap, angle changes, collimation) and feed the lessons back to the operators."
   ],
-  "x": "The estimate starts from the reported Ka,r. It is corrected for the calibration of the display, for the distance from the reference point to the skin by the inverse-square law, for the table and pad (typically 0.7 to 0.9 transmission) and for backscatter (typically 1.2 to 1.5), and then multiplied by the fraction of the dose delivered to the most exposed skin, found from the field and angle data, dose mapping or film. The result is compared with approximate thresholds (about 2 Gy for transient erythema, 3 Gy for epilation) and the local alert level, with an uncertainty of the order of 30% or more. The referring doctor and patient are told, the result is recorded, follow-up arranged, and the procedure reviewed so that dose can be reduced next time."
+  "x": "The estimate starts from the reported Ka,r, with the KAP and the gantry angle and field size of each run taken from the dose report or the DICOM structured report. Ka,r is corrected for the calibration of the display, for the distance from the reference point to the skin by the inverse-square law, for the table and pad (typically 0.7 to 0.9 transmission) and for backscatter (typically 1.2 to 1.5), and then multiplied by the fraction of the dose delivered to the most exposed skin, found from the field and angle data, dose mapping or film. The result is compared with approximate thresholds (about 2 Gy for transient erythema, 3 Gy for epilation) and the local alert level, with an uncertainty of the order of 30% or more. The referring doctor and patient are told, the result is recorded, follow-up arranged, and the procedure reviewed so that dose can be reduced next time."
  },
  {
   "id": "dfm-w03",
@@ -349,9 +349,9 @@
    "A Mo target with a Mo filter passes the K lines at 17.5 and 19.6 keV and absorbs photons above the K edge at 20 keV, giving a nearly monochromatic beam.",
    "Rh or Ag filters (K edges 23.2 and 25.5 keV), or a W target with a Rh or Ag filter, give a harder spectrum with more photons from 20 to 25 keV.",
    "Thicker or denser breasts need more penetration, so kV rises and a harder target-filter is chosen, which limits mean glandular dose and exposure time.",
-   "Thin breasts use the lowest kV and Mo/Mo, which gives the best contrast at the lowest dose."
+   "Thin breasts use the lowest kV and the softest beam of the unit (Mo/Mo, or W/Rh with a tungsten target): contrast is highest, and the dose stays acceptable because little penetration is needed."
   ],
-  "x": "General radiography uses tens of kV above this range with aluminium or copper filtration because the contrast between bone and soft tissue is large. In the breast the attenuation differences are small, so the beam must have a low mean energy (about 17 to 25 keV) where photoelectric absorption gives contrast. A molybdenum target with a molybdenum filter transmits the characteristic K lines at 17.5 and 19.6 keV and absorbs the bremsstrahlung above the filter K edge at 20 keV. Rhodium and silver filters have higher K edges and pass more of the 20 to 25 keV region, and a tungsten target relies on a filtered continuum. As the breast gets thicker or denser, the AEC raises the kV and uses a harder combination to limit dose; thin breasts are imaged at the lowest kV with Mo/Mo. A beryllium tube window, rather than glass, lets these low-energy photons out of the tube."
+  "x": "General radiography uses tens of kV above this range with aluminium or copper filtration because the contrast between bone and soft tissue is large. In the breast the attenuation differences are small, so the beam must have a low mean energy (about 17 to 25 keV) where photoelectric absorption gives contrast. A molybdenum target with a molybdenum filter transmits the characteristic K lines at 17.5 and 19.6 keV and absorbs the bremsstrahlung above the filter K edge at 20 keV. Rhodium and silver filters have higher K edges and pass more of the 20 to 25 keV region, and a tungsten target relies on a filtered continuum. As the breast gets thicker or denser, the AEC raises the kV and uses a harder combination to limit dose; thin breasts need little penetration and are imaged at the lowest kV with the softest beam of the unit (Mo/Mo, or W/Rh with a tungsten target), for the highest contrast. A beryllium tube window, rather than glass, lets these low-energy photons out of the tube."
  },
  {
   "id": "dfm-w04",
@@ -363,18 +363,18 @@
    "Principle: DBT takes a small number (about 9 to 25) of low-dose projections over a limited arc of the tube, and 2D takes a single projection.",
    "Reconstruction (shift-and-add, filtered backprojection or iterative) forms slices about 1 mm apart, which reduces the masking of lesions by overlapping tissue.",
    "Benefit: improved visibility of masses and distortions and fewer recalls caused by overlap.",
-   "Limitation: depth resolution is poor because of the limited angle (out-of-plane blur of about 2 delta-z tan theta), with artefacts such as ripple and streaks from dense objects.",
+   "Limitation: depth resolution is poor because of the limited angle: a structure delta-z from the plane is smeared over only about 2 delta-z tan theta (theta is half the sweep angle), so nearby planes stay partly visible. Dense objects give artefacts such as ripple and streaks.",
    "Dose: a DBT view has a mean glandular dose similar to a 2D view (typically 1 to 2 mGy), so DBT plus 2D roughly doubles it; synthetic 2D images avoid the extra exposure.",
    "Practical points: longer acquisition with some risk of motion blur, larger data volume and longer reading time, and a need for slice-based quality assurance."
   ],
-  "x": "Tomosynthesis acquires many low-dose projections as the tube moves in an arc of about 15 to 50 degrees, and reconstructs slices parallel to the detector. By separating tissue in depth it reduces overlap and improves detection of masses and distortions, with fewer recalls. The in-plane resolution is close to 2D, but depth resolution is poor, since a structure at distance dz from the plane is blurred by about 2 dz tan theta, and dense objects produce ripple and streaks. The dose per view is similar to 2D (typically 1 to 2 mGy), so a combined study roughly doubles it unless a synthetic 2D image is used. The acquisition is longer, the data volumes large, and the quality assurance uses slice-based tests."
+  "x": "Tomosynthesis acquires many low-dose projections as the tube moves in an arc of about 15 to 50 degrees, and reconstructs slices parallel to the detector. By separating tissue in depth it reduces overlap and improves detection of masses and distortions, with fewer recalls caused by overlap. The in-plane resolution is close to 2D, but depth resolution is poor, since a structure at distance dz from the plane is smeared over only about 2 dz tan theta (theta is half the sweep angle) and stays partly visible, and dense objects produce ripple and streaks. The dose per view is similar to 2D (typically 1 to 2 mGy), so a combined study roughly doubles it unless a synthetic 2D image is used. The acquisition is longer, with some risk of motion blur, the data volumes are larger, reading takes longer, and the quality assurance uses slice-based tests."
  },
  {
   "id": "dfm-p01",
   "t": "fluoroscopy",
   "kind": "wp",
   "marks": 8,
-  "q": "A cardiac procedure reports a cumulative air kerma at the interventional reference point of Ka,r = 3.20 Gy. A check of the display shows that the true value is 8% higher than displayed. The focus is 63 cm from the reference point and 58 cm from the patient skin at the entrance site. The beam passes through a table and pad that transmit 85%. The backscatter factor is 1.35. From the recorded fields, 65% of the air kerma was delivered to the most irradiated skin site. Estimate the peak skin dose.",
+  "q": "A cardiac procedure reports a cumulative air kerma at the interventional reference point of Ka,r = 3.20 Gy. A check of the display shows that the true value is 8% higher than displayed. The focus is 63 cm from the reference point and 58 cm from the patient skin at the entrance site. The beam passes through a table and pad that transmit 85%. The backscatter factor is 1.35. From the recorded fields, 65% of the air kerma was delivered to the most irradiated skin site. Estimate the peak skin dose, taking the ratio of dose in skin to air kerma (about 1.06) as 1.",
   "steps": [
    "Correct the display: 3.20 Gy x 1.08 = 3.456 Gy.",
    "Inverse square from the reference point (63 cm) to the skin (58 cm): (63/58) squared = 1.180, so the free-in-air value at the skin is 3.456 x 1.180 = 4.08 Gy.",
@@ -393,7 +393,7 @@
   "t": "fluoroscopy",
   "kind": "wp",
   "marks": 6,
-  "q": "Two patients each have a recorded KAP of 100 Gy cm squared. In patient A the beam was held at the same site throughout, with a field of 12 cm x 12 cm at the reference point. In patient B the beam was held at one site with a field of 24 cm x 24 cm at the reference point. Calculate the mean air kerma at the reference point for each, estimate the skin dose at the entrance site using a backscatter factor of 1.3 and neglecting table and distance corrections, and say which patient is at greater risk of a deterministic skin effect. For patient A, also find the field size at a receptor 100 cm from the focus if the reference point is 60 cm from the focus.",
+  "q": "Two patients each have a recorded KAP of 100 Gy cm squared. In patient A the beam was held at the same site throughout, with a field of 12 cm x 12 cm at the reference point. In patient B the beam was held at one site with a field of 24 cm x 24 cm at the reference point. Calculate the mean air kerma at the reference point for each, estimate the skin dose at the entrance site using a backscatter factor of 1.3 and neglecting the table and distance corrections and the ratio of dose in skin to air kerma (about 1.06), and say which patient is at greater risk of a deterministic skin effect. For patient A, also find the field size at a receptor 100 cm from the focus if the reference point is 60 cm from the focus.",
   "steps": [
    "Field areas at the reference point: A 12 x 12 = 144 cm squared; B 24 x 24 = 576 cm squared.",
    "Mean air kerma Ka = KAP / area: A = 100/144 = 0.694 Gy; B = 100/576 = 0.174 Gy.",
@@ -403,7 +403,7 @@
    "Conclusion: KAP indicates total energy imparted (stochastic risk), not skin dose; use Ka,r with corrections, or a dose map, for the skin."
   ],
   "ans": "Ka = 0.694 Gy (A) and 0.174 Gy (B); skin doses about 0.90 Gy and 0.23 Gy; patient A is at greater skin risk; receptor field for A is 20 cm x 20 cm.",
-  "num": [{"label": "", "v": "0.694", "unit": "Gy"}, {"label": "", "v": "0.174", "unit": "Gy"}, {"label": "", "v": "0.90", "unit": "Gy"}, {"label": "", "v": "0.23", "unit": "Gy"}],
+  "num": [{"label":"","v":"0.694","unit":"Gy"},{"label":"","v":"0.174","unit":"Gy","tol":0.005,"tolWhy":"two-figure rounding, 0.17 Gy, is accepted"},{"label":"","v":"0.90","unit":"Gy"},{"label":"","v":"0.23","unit":"Gy"},{"label":"","v":"20","unit":"cm"}],
   "x": "Common mistake: assuming equal KAP means equal skin dose. If the beam is moved over several skin sites, the peak skin dose is lower than the single-site value, which is the upper limit used here."
  },
  {
@@ -448,18 +448,18 @@
   "t": "mammography",
   "kind": "wp",
   "marks": 8,
-  "q": "A tomosynthesis system sweeps the tube through a total angle of 15 degrees (half-angle 7.5 degrees). A second system uses 50 degrees (half-angle 25 degrees). A structure lies 4.0 mm from the focal plane. (a) Estimate the in-plane blur width of that structure in each system, using blur = 2 x (distance) x tan(half-angle). (b) For each system, find the distance from the plane within which a 1.0 mm detail stays sharp. (c) A 2D view has an MGD of 1.45 mGy. A tomosynthesis acquisition has 15 projections, each delivering 0.095 mGy; find the MGD of the tomosynthesis view and of a combined 2D plus tomosynthesis examination, and compare it with the 2D view alone.",
+  "q": "A tomosynthesis system sweeps the tube through a total angle of 15 degrees (half-angle 7.5 degrees). A second system uses 50 degrees (half-angle 25 degrees). A structure lies 4.0 mm from the focal plane. (a) Estimate the in-plane blur width of that structure in each system, using blur = 2 x (distance) x tan(half-angle). (b) For each system, find the distance from the plane within which a 1.0 mm detail stays sharp (take it as sharp while the blur is no wider than the detail). (c) A 2D view has an MGD of 1.45 mGy. A tomosynthesis acquisition has 15 projections, each delivering 0.095 mGy; find the MGD of the tomosynthesis view and of a combined 2D plus tomosynthesis examination, and compare it with the 2D view alone.",
   "steps": [
    "Tan values: tan 7.5 degrees = 0.1317, so 2 tan = 0.2633; tan 25 degrees = 0.4663, so 2 tan = 0.9326.",
    "(a) Blur at 4.0 mm: system 1 = 4.0 x 0.2633 = 1.05 mm; system 2 = 4.0 x 0.9326 = 3.73 mm.",
-   "(b) For blur = 1.0 mm: distance = 1.0 / (2 tan), so system 1 = 3.8 mm and system 2 = 1.07 mm.",
+   "(b) For blur = 1.0 mm: distance = 1.0 / (2 tan), so system 1 = 3.8 mm and system 2 = 1.07 mm, or 1.1 mm.",
    "Interpretation: the wider sweep removes structures only a millimetre or so from the plane, so its depth resolution is much better; the narrow sweep leaves structures several millimetres away partly in focus.",
    "(c) Tomosynthesis MGD = 15 x 0.095 = 1.425 mGy, which is 98% of the 2D view (1.45 mGy).",
    "Combined examination = 1.425 + 1.45 = 2.875 mGy, or 1.98 times the 2D dose.",
    "A synthetic 2D image computed from the tomosynthesis data would avoid the second exposure."
   ],
-  "ans": "(a) 1.05 mm and 3.73 mm; (b) 3.8 mm and 1.07 mm; (c) 1.43 mGy for tomosynthesis alone and 2.9 mGy (1.98 times the 2D dose) for the combination.",
-  "num": [{"label": "(a)", "v": "1.05", "unit": "mm"}, {"label": "(a)", "v": "3.73", "unit": "mm"}, {"label": "(b)", "v": "3.8", "unit": "mm"}, {"label": "(b)", "v": "1.07", "unit": "mm"}, {"label": "(c)", "v": "1.43", "unit": "mGy"}, {"label": "(c)", "v": "2.9", "unit": "mGy"}],
+  "ans": "(a) 1.05 mm and 3.73 mm; (b) 3.8 mm and 1.1 mm; (c) 1.43 mGy for tomosynthesis alone and 2.9 mGy (1.98 times the 2D dose) for the combination.",
+  "num": [{"label":"(a)","v":"1.05","unit":"mm","tol":0.05,"tolWhy":"two-figure rounding, 1.1 mm, is accepted"},{"label":"(a)","v":"3.73","unit":"mm"},{"label":"(b)","v":"3.8","unit":"mm"},{"label":"(b)","v":"1.1","unit":"mm"},{"label":"(c)","v":"1.43","unit":"mGy","tol":0.03,"tolWhy":"two-figure rounding, 1.4 mGy, is accepted"},{"label":"(c)","v":"2.9","unit":"mGy"}],
   "x": "The blur formula is a geometric estimate; real depth resolution also depends on the reconstruction algorithm and detail contrast. Do not confuse the half-angle with the total angle."
  },
  {
@@ -467,9 +467,9 @@
   "t": "mammography",
   "kind": "wp",
   "marks": 6,
-  "q": "In stereotactic breast biopsy two images are taken with the tube at +15 and -15 degrees from the vertical. The images of a lesion are 9.6 mm apart in the image plane. The breast is compressed to 45 mm. (a) Find the height of the lesion above the image receptor. (b) Find the needle depth from the compression paddle. (c) A reading error of 0.3 mm on each lesion position independently is possible; estimate the resulting uncertainty in the height.",
+  "q": "In stereotactic breast biopsy two images are taken with the tube at +15 and -15 degrees from the vertical. The images of a lesion are 9.6 mm apart in the image plane. The breast rests on the image receptor and is compressed to 45 mm. Treat the rays as parallel (ignore magnification). (a) Find the height of the lesion above the image receptor. (b) Find the needle depth from the compression paddle. (c) A reading error of 0.3 mm on each lesion position independently is possible; estimate the resulting uncertainty in the height.",
   "steps": [
-   "The shift between the two images of a point at height z above the receptor is 2 z tan(15 degrees), so z = 9.6 / (2 tan 15 degrees).",
+   "With parallel rays the shift between the two images of a point at height z above the receptor is 2 z tan(15 degrees), so z = 9.6 / (2 tan 15 degrees).",
    "tan 15 degrees = 0.2679, so 2 tan = 0.5359 and z = 9.6 / 0.5359 = 17.9 mm.",
    "(b) The needle enters from the paddle side, at a total thickness of 45 mm: depth = 45 - 17.9 = 27.1 mm from the paddle.",
    "(c) The shift is the difference of two positions, each with error 0.3 mm; combined in quadrature: sqrt(0.3 squared + 0.3 squared) = 0.42 mm.",

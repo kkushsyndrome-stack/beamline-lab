@@ -169,7 +169,7 @@
    "Physicist contribution at planning (one of three marks, any three steps): validation of the algorithm and knowledge of its limits, and the independent plan and monitor-unit check and patient-specific QA",
    "Physicist contribution at delivery (one of three marks, any three steps): machine calibration, QA and image-guidance accuracy, and investigation of incidents (a correct contribution at another step is also credited)"
   ],
-  "x": "The pathway runs: diagnosis and staging, multidisciplinary decision, consultation and consent, simulation, contouring and prescription, planning and approval, pre-treatment checks, delivery with image guidance, then review and follow-up. The physicist contributes throughout: simulator geometry and CT-number calibration at simulation, algorithm validation and independent checks at planning, calibration, machine and image-guidance quality assurance and incident investigation at delivery. Every hand-over between staff groups is a place where information can be lost, so each has a defined check."
+  "x": "The pathway runs: diagnosis and staging, multidisciplinary decision, consultation and consent (intent, benefits, risks and alternatives), simulation, contouring and prescription, planning and approval, pre-treatment checks, delivery with image guidance, then review and follow-up for response and toxicity. The physicist contributes throughout: simulator geometry and CT-number calibration at simulation; algorithm validation, independent checks and patient-specific QA at planning; calibration, machine and image-guidance quality assurance and incident investigation at delivery. Every hand-over between staff groups is a place where information can be lost, so each has a defined check."
  },
  {
   "id": "pfa-w02",
@@ -182,10 +182,10 @@
    "Duty of care and working within competence, with supervision and asking for help when unsure",
    "Honesty and candour: accurate records, reporting one's own errors, and open disclosure to patients when something has gone wrong, through the correct route",
    "Compliance with radiation protection law, the facility licence and the regulator's requirements for reporting incidents and medical events (local regulator's current documents govern)",
-   "Confidentiality and information privacy law (for example the Privacy Act in Australia and New Zealand, HIPAA in the United States)",
+   "Confidentiality and information privacy law (for example the Privacy Act 1988 and the state or territory health records laws in Australia, the Privacy Act 2020 in New Zealand, HIPAA in the United States)",
    "The professional bodies' codes of ethics (ACPSEM, AAPM), including declaring conflicts of interest and continuing professional development"
   ],
-  "x": "A good answer names the four principles and shows how they apply: consent for autonomy, safety checks for non-maleficence, access and fairness for justice. It adds the legal duties: duty of care, licence and radiation protection law, incident reporting, and privacy law. It stresses candour and conflicts of interest as part of professionalism. The local regulator's current documents determine what must be reported and by when, and professional codes (ACPSEM, AAPM) set the expectation of honesty, competence and continuing development."
+  "x": "A good answer names the four principles and shows how they apply: consent for autonomy, effective treatment for beneficence, safety checks for non-maleficence, access and fairness for justice. They are weighed against each other when they conflict. It adds the legal duties: duty of care (working within competence, and asking for help when unsure), licence and radiation protection law, incident reporting, and privacy law. It stresses candour (accurate records, reporting one's own errors, open disclosure through the correct route) and declaring conflicts of interest as part of professionalism. The local regulator's current documents determine what must be reported and by when, and professional codes (ACPSEM, AAPM) set the expectation of honesty, competence and continuing development."
  },
  {
   "id": "pfa-w03",
@@ -216,8 +216,8 @@
    "Reduction = (162 − 54) / 162 = 66.7%. Failure mode 1 now ranks lowest (54, against 150 and 128).",
    "Limitations: the product treats the three scales as equal and multiplicative although the scores are ordinal, so different combinations give the same RPN (a severity of 10 with low occurrence can equal a trivial event that is frequent); the scores are subjective estimates; and the RPN is not a probability or a dose consequence. A failure mode with very high severity needs attention whatever its RPN."
   ],
-  "ans": "RPNs 162, 150 and 128, ranked 1, 3, 2; new RPN for failure mode 1 is 54, a 66.7% reduction; the RPN is an ordinal ranking tool, not a probability, and it hides severity.",
-  "num": [{ "label": "", "v": "162", "unit": "" }, { "label": "", "v": "150", "unit": "" }, { "label": "", "v": "128", "unit": "" }, { "label": "", "v": "1", "unit": "" }, { "label": "", "v": "3", "unit": "" }, { "label": "", "v": "2", "unit": "" }, { "label": "", "v": "54", "unit": "" }, { "label": "", "v": "66.7", "unit": "%" }],
+  "ans": "(a) RPN 162 (mode 1), 128 (mode 2) and 150 (mode 3), so failure mode 1 ranks first, failure mode 3 second and failure mode 2 third. (b) New RPN of failure mode 1: 54, a 66.7% reduction. (c) The RPN is an ordinal ranking tool, not a probability, and it hides severity.",
+  "num": [{ "label": "(a)", "v": "162", "unit": "(mode 1)" }, { "label": "(a)", "v": "128", "unit": "(mode 2)" }, { "label": "(a)", "v": "150", "unit": "(mode 3)" }, { "label": "(b)", "v": "54", "unit": "" }, { "label": "(b)", "v": "66.7", "unit": "%" }],
   "x": "Common mistakes: adding the three scores; treating a lower RPN as a lower probability; failing to re-rank the three failure modes after the change."
  },
  {
@@ -225,14 +225,14 @@
   "t": "clinicalinduction",
   "kind": "wp",
   "marks": 8,
-  "q": "A patient is prescribed 60 Gy in 30 fractions of 2.00 Gy. A review finds that an error in the monitor unit calculation (an output factor entered too low) meant that each of the first 6 fractions delivered 5% more than intended (2.10 Gy per fraction). The error was then corrected. (a) What total physical dose will have been delivered at the end of 30 fractions if nothing further is changed, and by what percentage does it exceed the prescription? (b) What fraction dose over the remaining 24 fractions would give a total of exactly 60 Gy, and what is that as a percentage change from 2.00 Gy? (c) Using the linear-quadratic model with α/β = 3 Gy for late-responding tissue, find the equivalent dose in 2 Gy fractions (EQD2) of the 6 high fractions and of the whole course if nothing is changed. (d) State what you would do and who decides.",
+  "q": "A patient is prescribed 60 Gy in 30 fractions of 2.00 Gy. A review finds that an error in the monitor unit calculation (an output factor entered too low) meant that each of the first 6 fractions delivered 5% more than intended (2.10 Gy per fraction). The error was then corrected. (a) What total physical dose will have been delivered at the end of 30 fractions if nothing further is changed, and by what percentage does it exceed the prescription? (b) What fraction dose over the remaining 24 fractions would give a total of exactly 60 Gy, and by what percentage is that below 2.00 Gy? (c) Using the linear-quadratic model with α/β = 3 Gy for late-responding tissue, find the equivalent dose in 2 Gy fractions (EQD2) of the 6 high fractions and of the whole course if nothing is changed. (d) State what you would do and who decides.",
   "steps": [
    "Delivered dose per high fraction: 2.00 × 1.05 = 2.10 Gy. Excess over 6 fractions: 6 × (2.10 − 2.00) = 0.60 Gy.",
    "Uncorrected total: 24 × 2.00 + 6 × 2.10 = 48.0 + 12.6 = 60.6 Gy, which is 0.60/60 = 1.0% above the prescription.",
    "To reach 60 Gy: remaining dose = 60 − 12.6 = 47.4 Gy over 24 fractions = 1.975 Gy per fraction, a change of −0.025/2.00 = −1.25%.",
    "EQD2 = n d (d + α/β) / (2 + α/β). For the six high fractions: 6 × 2.10 × (2.10 + 3) / (2 + 3) = 6 × 2.10 × 1.02 = 12.852 Gy (against 12.0 Gy planned).",
    "EQD2 of the whole course if unchanged: 12.852 + 24 × 2.00 = 60.852 Gy, 1.42% above 60 Gy. The biological excess is larger than the physical one because larger fractions are more effective in late-responding tissue.",
-   "Actions: stop and make the department's incident record; inform the radiation oncologist and the patient (open disclosure). The oncologist, not the physicist, decides whether to adjust the remaining fractions (for example to 1.975 Gy) or to leave the course unchanged; the physicist supplies the dose calculations, finds the cause, checks the other plans that used the same factor, and reports to the regulator if the event meets its criteria (local regulator's current documents govern)."
+   "Actions: stop and make the department's incident record; inform the radiation oncologist, who tells the patient (open disclosure) with the physicist's support. The oncologist, not the physicist, decides whether to adjust the remaining fractions (for example to 1.975 Gy) or to leave the course unchanged; the physicist supplies the dose calculations, finds the cause, checks the other plans that used the same factor, and helps the licence holder (in Australia the Responsible Person) to report to the regulator if the event meets its criteria (local regulator's current documents govern)."
   ],
   "ans": "(a) 60.6 Gy, 1.0% above prescription. (b) 1.975 Gy per fraction, 1.25% below 2.00 Gy. (c) EQD2 of the six fractions 12.85 Gy; whole course 60.85 Gy, 1.4% above 60 Gy. (d) Report, disclose and let the oncologist decide on any correction.",
   "num": [{ "label": "(a)", "v": "60.6", "unit": "Gy" }, { "label": "(a)", "v": "1.0", "unit": "%" }, { "label": "(b)", "v": "1.975", "unit": "Gy" }, { "label": "(b)", "v": "1.25", "unit": "%" }, { "label": "(c)", "v": "12.85", "unit": "Gy" }, { "label": "(c)", "v": "60.85", "unit": "Gy" }, { "label": "(c)", "v": "1.4", "unit": "%" }],
@@ -443,7 +443,7 @@
   "points": [
    "The breast drains mainly to the axillary nodes, which are described in levels I, II and III by their relation to the pectoralis minor muscle (lateral, behind and medial to it)",
    "A second route of drainage is to the internal mammary nodes along the internal thoracic vessels, in the intercostal spaces beside the sternum",
-   "Lymph from the axillary and internal mammary groups continues to the supraclavicular (and infraclavicular) nodes and then into the venous system at the root of the neck",
+   "Lymph from the axillary and internal mammary groups continues to the supraclavicular nodes and then into the venous system at the root of the neck",
    "These are the regional nodes that determine the N stage, so the groups at risk are named in the prescription and treated electively when involvement is likely",
    "The nodal fields lie close to the heart, lung, brachial plexus and humeral head, so the technique has to balance coverage of the nodes against dose to these organs at risk",
    "Surgery (axillary dissection) or radiotherapy to the axilla can obstruct drainage and cause lymphoedema of the arm, which is a reason for limiting the extent of nodal treatment when possible"
@@ -461,16 +461,16 @@
    "Malignant tumours can metastasise through blood, lymphatics or direct seeding; benign tumours do not",
    "Malignant cells are less differentiated (higher grade) and often show more mitoses and abnormal nuclei, while benign cells resemble the parent tissue",
    "Examples: benign, meningioma and vestibular schwannoma (or lipoma, fibroid); malignant, carcinoma of the lung and lymphoma (or sarcoma, glioblastoma)",
-   "A benign tumour can still cause harm by pressure on a vital structure or by hormone secretion, so radiotherapy or radiosurgery is used when it cannot be fully resected or has recurred, with attention to late effects because survival is long"
+   "One reason for radiotherapy: a benign tumour can still cause harm by pressure on a vital structure or by hormone secretion, and radiotherapy or radiosurgery can control it when surgery is incomplete, too risky or followed by recurrence (any one valid reason earns the mark)"
   ],
-  "x": "Malignant tumours invade, can metastasise and are less differentiated, while benign tumours remain local, with cells that resemble the tissue of origin. The distinction is not one of danger alone, because a benign tumour at the skull base or in the spine can threaten function and is treated by radiosurgery or radiotherapy when surgery is not possible. Because the patients have long survival and the doses are modest, late complications, including second cancers, weigh heavily in the choice."
+  "x": "Malignant tumours, such as carcinoma of the lung and lymphoma, invade, can metastasise and are less differentiated. Benign tumours, such as meningioma and vestibular schwannoma, usually grow slowly and remain local, with cells that resemble the tissue of origin. The distinction is not one of danger alone, because a benign tumour at the skull base or in the spine can threaten function and is treated by radiosurgery or radiotherapy when surgery is incomplete or too risky, or when the tumour has recurred. Because the patients have long survival, late complications, including second cancers, weigh heavily in the choice."
  },
  {
   "id": "pfa-p03",
   "t": "anatomy",
   "kind": "wp",
   "marks": 8,
-  "q": "A patient's spirometry gives: tidal volume (TV) 0.5 L, inspiratory reserve volume (IRV) 3.0 L, expiratory reserve volume (ERV) 1.1 L and residual volume (RV) 1.2 L. (a) Calculate the inspiratory capacity, functional residual capacity, vital capacity and total lung capacity. (b) At rest the patient breathes 12 times per minute with a tidal volume of 0.6 L and an anatomical dead space of 0.15 L. Calculate the minute ventilation and the alveolar ventilation. (c) For lung treatment, free-breathing lung volume is taken as FRC plus half the tidal volume (with TV = 0.6 L), and a deep-inspiration breath hold (DIBH) holds the lung 2.5 L above FRC. If 420 mL of lung lies inside the treated volume in both cases, calculate the irradiated fraction of the lung in each case. State the assumption.",
+  "q": "A patient's lung function tests (spirometry, with the residual volume from body plethysmography) give: tidal volume (TV) 0.5 L, inspiratory reserve volume (IRV) 3.0 L, expiratory reserve volume (ERV) 1.1 L and residual volume (RV) 1.2 L. (a) Calculate the inspiratory capacity, functional residual capacity, vital capacity and total lung capacity. (b) At rest the patient breathes 12 times per minute with a tidal volume of 0.6 L and an anatomical dead space of 0.15 L. Calculate the minute ventilation and the alveolar ventilation. (c) For lung treatment, free-breathing lung volume is taken as FRC plus half the tidal volume (with TV = 0.6 L), and a deep-inspiration breath hold (DIBH) holds the lung 2.5 L above FRC. If 420 mL of lung lies inside the treated volume in both cases, calculate the irradiated fraction of the lung in each case. State the assumption.",
   "steps": [
    "Inspiratory capacity = TV + IRV = 0.5 + 3.0 = 3.5 L. Functional residual capacity = ERV + RV = 1.1 + 1.2 = 2.3 L.",
    "Vital capacity = IRV + TV + ERV = 3.0 + 0.5 + 1.1 = 4.6 L. Total lung capacity = VC + RV = 4.6 + 1.2 = 5.8 L.",

@@ -153,7 +153,7 @@
    "Measure with a survey meter that has a thin window for betas and one suited to the X-ray component, and check the dose rate at the surface of the shield and at the work position.",
    "Wear an extremity (ring) dosimeter in addition to the body badge, and record the monitoring results."
   ],
-  "x": "A good answer puts the low-Z material next to the source, explains the Z dependence of bremsstrahlung with an order of magnitude, and adds the practical handling controls. The range follows from R ≈ 0.5 E<sub>max</sub> g/cm² or the empirical fit (0.79 g/cm², 0.66 cm of perspex). A common error is to put lead next to the vial because lead is the usual shielding material."
+  "x": "Put a low-Z layer, perspex, next to the vial, thick enough to stop all the betas. Their range at the maximum energy of 1.71 MeV is about 0.8 g/cm², or 0.7 cm of perspex, so 1 cm is used in practice. The reason is that the bremsstrahlung yield rises with atomic number and energy: it is about 5% of the beta energy in lead but 0.4% in plastic, so lead next to the vial would produce penetrating X-rays. Thin lead goes outside the perspex only if the bremsstrahlung dose rate at the work position justifies it. The skin dose from betas is high close to the bare vial, so use tongs or forceps and keep the fingers and hands away from it. To confirm that the arrangement works, measure at the surface of the shield and at the work position, with a thin-window survey meter for betas that escape and with an instrument suited to the X-rays. Wear a ring dosimeter as well as the body badge, and record the monitoring results."
  },
  {
   "id": "hsh-w02",
@@ -168,7 +168,7 @@
    "After construction, survey with a calibrated instrument of suitable energy response, with the source or beam at its worst-case position and direction, and compare the results with the design goals.",
    "Keep the calculation, the approved plans, the survey report and any corrective action as records, and repeat the assessment after any change in use, workload or construction."
   ],
-  "x": "The model answer follows design, approval, inspection during construction, verification survey and records, which matches the Western Australian radiation safety officer duty under regulation 19(3) to ensure shielding and approved plans for the premises (Radiological Council fact sheet). Marks go for the reason for each step: approval before building avoids costly rework; a survey of the finished room finds gaps that calculation cannot."
+  "x": "Start from the dose goal for each occupied area and design the barriers from workload, use, occupancy and distance, with the materials and thicknesses stated. Submit the plans to the regulator for approval before construction and build only to the approved plans, because changes after building are costly. Inspect the work before it is concealed: joints, penetrations, ducts, door overlaps, and the density of the concrete or the thickness of the lead. When the room is complete, survey it with a calibrated instrument of suitable energy response, with the source or beam at its worst-case position and direction, and compare the results with the design goals. The survey finds gaps that a calculation cannot. Correct any fault and survey again. Keep the calculation, the approved plans, the survey report and any corrective action as records, and repeat the assessment after any change in use, workload or construction."
  },
  {
   "id": "hsh-p01",
@@ -200,10 +200,10 @@
    "Line source: K̇ = 0.31 × 2000 × 0.927 / 1 = 575 µGy/h. Point source: 0.31 × 2000 / 1² = 620 µGy/h. The line value is 0.93 of the point value.",
    "(b) d = 0.25 m: θ = 2 arctan(0.5/0.25) = 2 arctan 2 = 2.214 rad.",
    "Line source: K̇ = 0.31 × 2000 × 2.214 / 0.25 = 5490 µGy/h. Point source: 0.31 × 2000 / 0.25² = 9920 µGy/h. The point value is 1.8 times too high.",
-   "The point-source model overestimates at every distance, so it is safe for a conservative estimate, with little error beyond about one source length and a large error near the pipe."
+   "On the perpendicular from the middle of the pipe, the point-source model overestimates at every distance, so it is safe for a conservative estimate there, with an error of about 8% at one source length, less beyond it, and a large error near the pipe. Beyond the ends of the pipe, in line with it, the point-source model underestimates."
   ],
-  "ans": "(a) 575 µGy/h (point model 620); (b) 5490 µGy/h (point model 9920, 1.8 times high); the point model is conservative",
-  "num": [{ "label": "(a)", "v": "575", "unit": "µGy/h" }, { "label": "(b)", "v": "5490", "unit": "µGy/h" }],
+  "ans": "At 1 m 575 µGy/h (point model 620 µGy/h); at 0.25 m 5490 µGy/h (point model 9920 µGy/h, 1.8 times high); the point model is conservative",
+  "num": [{ "label": "(a) line source", "v": "575", "unit": "µGy/h" }, { "label": "(a) point source", "v": "620", "unit": "µGy/h" }, { "label": "(b) line source", "v": "5490", "unit": "µGy/h" }, { "label": "(b) point source", "v": "9920", "unit": "µGy/h" }],
   "x": "Common mistakes: using degrees for θ in the formula, using L instead of A/L, and applying the inverse-square law to distances that are not large compared with the source length."
  },
  {
@@ -382,7 +382,7 @@
    "Moderation, reflection and interaction controls: exclude or limit hydrogenous material (water), take into account reflection by people or water nearby, and keep units apart.",
    "Further parameters and measures: enrichment and concentration limits, fixed neutron absorbers, and administrative controls such as labelling, procedures, and a criticality alarm with evacuation plans."
   ],
-  "x": "The model answer states the principle first and uses it to organise the controls. Marks are for independence (not common-cause), for naming at least four parameters (mass, geometry, moderation, reflection, interaction, enrichment, concentration, absorbers) and for giving engineered and administrative measures. Writing that criticality is controlled only by keeping the mass low earns fewer marks, because geometry and moderation matter as much."
+  "x": "The double contingency principle says that a process must be designed so that at least two unlikely, independent and concurrent changes in process conditions are needed before a criticality accident is possible. Independent means that no single failure, equipment fault or operator error is enough, and that the two changes do not share a cause. The aim is an effective multiplication factor below 1, with a margin, in normal and in credible abnormal conditions. The mass or volume of fissile material in one place is limited, and vessels have a safe shape, such as slabs or cylinders of small diameter, from which many neutrons escape. Water and other hydrogenous material is excluded or limited, reflection by people or water nearby is allowed for, and units are kept apart so that they do not interact. Enrichment and concentration are limited, and fixed neutron absorbers may be added. Labelling, procedures and a criticality alarm with evacuation plans complete the controls. Limiting the mass alone is not enough, because geometry and moderation matter as much."
  },
  {
   "id": "hsh-w04",
@@ -396,16 +396,16 @@
    "Movement and use are logged, with a return-check so that a source is not left in a bag, bin or container.",
    "Leak tests are made at the interval required by the licence, with a defined removable-activity criterion, and sources that fail are withdrawn.",
    "Controlled and supervised areas are identified, and warning signs with the radiation symbol are posted at the entrances.",
-   "A high radiation area (above 1 mSv in an hour at 30 cm) has at each entrance an entry-reducing device, a conspicuous alarm, or locked entry with positive control (10 CFR 20.1601), none of which may trap a person inside."
+   "A high radiation area (above 1 mSv in an hour at 30 cm) has at each entrance a device that reduces the radiation level on entry, a conspicuous alarm, or locked entry with positive control (10 CFR 20.1601), none of which may trap a person inside."
   ],
-  "x": "The model answer joins register, storage, movement control, leak testing, areas and signs, and the access controls of a high radiation area. The regulations of 10 CFR 20.1601 and 20.1801 were read on the eCFR on 1 December 2026; the local regulation and licence conditions govern the intervals and criteria. A lost source and an overexposure must be reported as the rules require."
+  "x": "A register records the identity, nuclide, activity and date, location and custodian of every source, and is reconciled with a physical check at fixed intervals and whenever a source moves. Sources are kept in a locked, shielded, fire-resistant store that only authorised people can open. Movement and use are logged, and a check on return makes sure that no source is left in a bag, bin or container. Leak tests are made at the interval required by the licence, against a stated limit of removable activity, and a source that fails is withdrawn. Controlled and supervised areas are identified, and warning signs with the radiation symbol are posted at the entrances. A high radiation area (above 1 mSv in an hour at 30 cm in the US rules, 10 CFR 20.1601) has at each entrance a device that reduces the radiation level on entry, a conspicuous alarm, or a locked entry with positive control, and none of these may trap a person inside. Local regulations and licence conditions set the intervals and criteria, and a lost source is reported as they require."
  },
  {
   "id": "hsh-p05",
   "t": "hpsourcecontrol",
   "kind": "wp",
   "marks": 8,
-  "q": "A laboratory of 90 m³ has 8 air changes per hour of fresh air and the air is well mixed. A process releases a volatile radionuclide at a steady 0.60 MBq/min. For this nuclide take 1 DAC = 20 kBq/m³ and 1 ALI = 2000 DAC-h. (a) Find the steady-state concentration. (b) Express it in DAC. (c) A worker stays 4 hours: find the DAC-hours and the fraction of an ALI. (d) Repeat (c) for a correctly fitted respirator with an assigned protection factor of 10. (e) After the release stops, how long does the concentration take to fall to 1 DAC?",
+  "q": "A laboratory of 90 m³ has 8 air changes per hour of fresh air and the air is well mixed. A process releases a volatile radionuclide at a steady 0.60 MBq/min. For this nuclide take 1 DAC = 20 kBq/m³ and 1 ALI = 2000 DAC-h. (a) Find the steady-state concentration. (b) Express it in DAC. (c) A worker stays 4 hours at this steady concentration: find the DAC-hours and the fraction of an ALI. (d) Repeat (c) for a correctly fitted respirator with an assigned protection factor of 10. (e) After the release stops, how long does the concentration take to fall to 1 DAC?",
   "steps": [
    "Ventilation flow: Q = V × N = 90 m³ × 8 h⁻¹ = 720 m³/h = 12 m³/min.",
    "Steady concentration: C = S / Q = 0.60 MBq/min / 12 m³/min = 0.050 MBq/m³ = 50 kBq/m³.",
@@ -415,9 +415,9 @@
    "Clearance: C(t) = 50 kBq/m³ × exp(−8t). To reach 20 kBq/m³ (1 DAC): t = ln(2.5) / 8 = 0.916 / 8 = 0.1145 h = 6.9 minutes.",
    "Caution: the well-mixed assumption underestimates the concentration near the release, so measure the air with a sampler at the breathing zone and prefer capture at the source (a hood) to a respirator."
   ],
-  "ans": "(a) 0.050 MBq/m³ (50 kBq/m³); (b) 2.5 DAC; (c) 10 DAC-h, 0.5% of an ALI; (d) 1.0 DAC-h; (e) about 6.9 minutes",
-  "num": [{ "label": "(a)", "v": "0.050", "unit": "MBq/m³" }, { "label": "(b)", "v": "2.5", "unit": "DAC" }, { "label": "(c)", "v": "10", "unit": "DAC-h" }, { "label": "(c)", "v": "0.5", "unit": "%" }, { "label": "(d)", "v": "1.0", "unit": "DAC-h" }, { "label": "(e)", "v": "6.9", "unit": "min" }],
-  "x": "Common mistakes: using the room volume instead of the flow (V × N), mixing minutes and hours, and applying the protection factor to the time rather than to the concentration."
+  "ans": "(a) 0.050 MBq/m³ (50 kBq/m³); (b) 2.5 DAC; (c) 10 DAC-h, 0.5% of an ALI; (d) 1.0 DAC-h, 0.05% of an ALI; (e) about 6.9 minutes",
+  "num": [{ "label": "(a)", "v": "0.050", "unit": "MBq/m³" }, { "label": "(b)", "v": "2.5", "unit": "DAC" }, { "label": "(c)", "v": "10", "unit": "DAC-h" }, { "label": "(c)", "v": "0.5", "unit": "%" }, { "label": "(d)", "v": "1.0", "unit": "DAC-h" }, { "label": "(d)", "v": "0.05", "unit": "%" }, { "label": "(e)", "v": "6.9", "unit": "min" }],
+  "x": "Common mistakes: using the room volume instead of the flow (V × N), mixing minutes and hours, and multiplying by the protection factor instead of dividing by it."
  },
  {
   "id": "hsh-p06",
@@ -577,7 +577,7 @@
    "Administrative controls: a laser safety officer, a controlled and signed area, written procedures including low-power alignment, training and authorisation of users.",
    "Personal protection and hazard evaluation: eyewear with an optical density chosen for the wavelength and the maximum permissible exposure, and a hazard evaluation giving the nominal ocular hazard distance for open beams."
   ],
-  "x": "A good answer separates beam hazards from non-beam hazards, follows the hierarchy of controls (engineering, administrative, then protective equipment), and states how eyewear is selected. Marks are not given for listing signs alone. The classification and requirements are those of IEC 60825-1 (AS/NZS IEC 60825.1 in Australia and New Zealand), which the answer should name."
+  "x": "The first hazard is to the eye: a direct or specular beam is focused on the retina (visible and near infrared) or absorbed by the cornea and lens (ultraviolet and far infrared), and with Class 4 even a diffuse reflection can injure. The beam can also burn skin and ignite materials, so its path is kept clear of anything flammable. Non-beam hazards are high-voltage supplies, fume and plume from the target, cryogens and compressed gases. Engineering controls come first: an enclosed beam path, interlocks on doors and enclosures, a key switch, shutters and beam stops, and any open beam above or below eye level. Administrative controls follow: a laser safety officer, a controlled area with signs, written procedures that include alignment at low power, and trained, authorised users. Protective eyewear comes last, with an optical density chosen for the wavelength and the maximum permissible exposure. A hazard evaluation gives the nominal ocular hazard distance for any open beam. The laser classes are defined in IEC 60825-1 (AS/NZS IEC 60825.1)."
  },
  {
   "id": "hsh-w06",
@@ -586,13 +586,13 @@
   "marks": 5,
   "q": "Explain how the ICNIRP (2020) guidelines limit exposure to radiofrequency fields, distinguishing basic restrictions from reference levels.",
   "points": [
-   "The established effect at radiofrequencies is heating of tissue, so the limits are set to prevent heating effects such as a rise in body core temperature.",
-   "Basic restrictions are limits on the quantity that relates directly to the effect: for 100 kHz to 6 GHz, whole-body average SAR of 0.4 W/kg for occupational and 0.08 W/kg for general public exposure, with local SAR limits as well.",
+   "The main established effect at radiofrequencies is heating of tissue (below 10 MHz also nerve stimulation), so the limits are set to prevent effects such as a harmful rise in body core temperature.",
+   "Basic restrictions are limits on the quantity that relates directly to the effect: for 100 kHz to 300 GHz, whole-body average SAR of 0.4 W/kg for occupational and 0.08 W/kg for general public exposure, with local SAR limits as well up to 6 GHz.",
    "Reference levels are limits on measurable external quantities (electric and magnetic field strength, incident power density) derived from the basic restrictions, for example 10 W/m² occupational and 2 W/m² public for more than 30 to 400 MHz.",
    "Either the basic restriction or the corresponding reference level must be met, not both, but near a source the reference levels are restricted: in the reactive near field power density cannot be used (from 30 MHz to 2 GHz both E and H must comply instead), and above 2 GHz the basic restriction itself must be assessed.",
    "Averaging times apply (30 minutes for whole-body reference levels and 6 minutes for local exposure), occupational limits are higher than public ones by a factor of five, and pregnant women are treated as members of the public."
   ],
-  "x": "The model answer uses the values of ICNIRP (2020), read from Tables 2, 5 and 6 on 1 December 2026. Full marks need the distinction in kind: the basic restriction is the dose-like limit on absorbed power in tissue, the reference level is a conservative field value that can be measured outside the body. Quoting field strengths without saying how they relate to SAR earns fewer marks."
+  "x": "The main established effect of radiofrequency fields is heating of tissue, so the limits prevent a harmful rise in core or local temperature; below 10 MHz they also prevent nerve stimulation. Basic restrictions limit the quantity inside the body that relates directly to the effect: from 100 kHz to 300 GHz the whole-body average SAR is limited to 0.4 W/kg for occupational and 0.08 W/kg for public exposure, with local SAR limits up to 6 GHz. SAR in a person cannot be measured directly, so reference levels are derived from the basic restrictions for quantities outside the body: electric and magnetic field strength and incident power density, for example 10 W/m² occupational and 2 W/m² public for more than 30 to 400 MHz. It is enough to meet either one. In the reactive near field, however, power density cannot be used: from 30 MHz to 2 GHz both E and H must comply, and above 2 GHz the basic restriction itself must be assessed. Whole-body values are averaged over 30 minutes and local values over 6 minutes. Occupational limits on SAR and power density are five times the public ones, and a pregnant woman is treated as a member of the public."
  },
  {
   "id": "hsh-p07",
@@ -623,11 +623,11 @@
    "Occupational: r = √(300 / (4π × 10)) = √2.387 = 1.55 m. The ratio of the distances is √5 = 2.24.",
    "With a duty factor of 0.5 the average EIRP is 150 W, and r = √(150 / (4π × 2)) = √5.968 = 2.44 m for the public.",
    "Field strength at 3.45 m: E = √(S × 377) = √(2 × 377) = √754 = 27.5 V/m.",
-   "This agrees with the tabulated 27.7 V/m within about 1% (the small difference arises from rounding of the free-space impedance and of the power density).",
+   "This agrees with the tabulated 27.7 V/m within about 1% (27.7 V/m corresponds to 2.04 W/m², which the table gives as 2).",
    "Check on validity: the far-field model applies only at distances of several wavelengths and beyond the near-field zone of the antenna. For a frequency of 100 MHz the wavelength is 3 m, so 1.5 m and even 3.45 m are within about one wavelength and not clearly in the far field, where S = EIRP/(4πr²) holds. ICNIRP (2020) Table 5 notes: from 30 MHz to 2 GHz, power density may not be used in the reactive near field; both E and H must be measured and compared with their reference levels, or the basic restriction (SAR) assessed."
   ],
   "ans": "(a) 300 W; (b) 3.45 m; (c) 1.55 m; (d) 2.44 m; (e) 27.5 V/m, in agreement with 27.7 V/m; the far-field model must be checked at close range",
   "num": [{ "label": "(a)", "v": "300", "unit": "W" }, { "label": "(b)", "v": "3.45", "unit": "m" }, { "label": "(c)", "v": "1.55", "unit": "m" }, { "label": "(d)", "v": "2.44", "unit": "m" }, { "label": "(e)", "v": "27.5", "unit": "V/m" }, { "label": "(e)", "v": "27.7", "unit": "V/m" }],
-  "x": "Common mistakes: using the transmitter power instead of the EIRP, forgetting the 4π, applying the duty factor to the distance and not to the power, using the far-field model within about one wavelength of the antenna, and judging near-field compliance on power density alone."
+  "x": "Common mistakes: using the transmitter power instead of the EIRP, forgetting the 4π, applying the duty factor to the distance and not to the power, using the far-field model within about one wavelength of the antenna, and judging compliance in the reactive near field on power density alone."
  }
 ]
