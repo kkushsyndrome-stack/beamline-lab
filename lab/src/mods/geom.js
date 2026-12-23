@@ -619,7 +619,7 @@
 .geom-layer-h:first-child { padding-top: 0; }
 .geom-part { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 2px 6px; min-height: 34px; border-radius: var(--r-s); border: 1px solid transparent; }
 .geom-part[aria-current="true"] { border-color: var(--accent); background: var(--tint); }
-.geom-part input { accent-color: var(--accent); width: 16px; height: 16px; } .geom-vis { display: grid; place-items: center; width: 28px; height: 28px; margin: -1px -4px; cursor: pointer; }
+.geom-part input { accent-color: var(--accent); width: 16px; height: 16px; } .geom-vis { display: grid; place-items: center; width: 28px; height: 28px; margin: -1px -4px; cursor: pointer; } .geom-vis:has(:disabled) { cursor: default; }
 .geom-part button { border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; padding: 6px 0; font: inherit; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .geom-part button:hover { color: var(--accent); }
 .geom-part small { color: var(--ink-3); font-family: var(--font-m); font-size: var(--t-xs); white-space: nowrap; }

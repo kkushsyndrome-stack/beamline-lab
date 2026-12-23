@@ -107,6 +107,8 @@
   const HEAD = ['target', 'primary', 'filter', 'chamber', 'mirror', 'jaws', 'mlc', 'applicator'];
   let FS = 12.5;                          // label size, in the units of the figure being drawn
   function label(x, y, text, anchor) { return S('text', { x: x, y: y, style: 'font-size:' + FS + 'px', 'text-anchor': anchor || 'start', text: text }); }
+  // words of the drawing that say nothing on their own when read out one by one (the parts are buttons with names)
+  const unread = el => { el.setAttribute('aria-hidden', 'true'); return el; };
   function lead(x1, y1, x2, y2) { return S('line', { x1: x1, y1: y1, x2: x2, y2: y2, style: THIN }); }
   function machine(st) {
     FS = 16; GP = 'lx1-';
@@ -117,7 +119,7 @@
     // casework
     svg.appendChild(S('rect', { x: 40, y: 96, width: 170, height: 390, rx: 6, style: BODY }));
     svg.appendChild(S('path', { d: 'M210 96 H760 a14 14 0 0 1 14 14 V300 a8 8 0 0 1 -8 8 H602 a8 8 0 0 1 -8 -8 V206 H210 Z', style: BODY }));
-    svg.appendChild(label(48, 88, 'STAND')); svg.appendChild(label(400, 88, 'GANTRY ARM'));
+    svg.appendChild(unread(label(48, 88, 'STAND'))); svg.appendChild(unread(label(400, 88, 'GANTRY ARM')));
     // modulator
     svg.appendChild(part('modulator', [S('rect', { class: 'hit', x: 60, y: 372, width: 130, height: 88, rx: 4, style: mt() }),
       S('path', { d: 'M74 440 h14 v-34 h18 v34 h14 v-34 h18 v34 h14 v-34 h18 v34 h8', style: 'fill:none;stroke:var(--ink);stroke-width:1.6' }), label(125, 392, 'Modulator', 'middle')]));
@@ -154,8 +156,8 @@
     head.push(quiet('mlc', [S('path', { class: 'hit', d: `M${hx - 46} 288 h31 v10 h-31 z M${hx + 46} 288 h-31 v10 h31 z`, style: hv() })]));
     if (el) head.push(quiet('applicator', [S('path', { class: 'hit', d: `M${hx - 30} 308 h8 v64 h10 v5 h-18 z M${hx + 30} 308 h-8 v64 h-10 v5 h18 z`, style: mt() })]));
     // the pieces of the head are too small here to press one by one: together they are one button, which leads to the larger drawing
-    svg.appendChild(S('g', { class: 'headall', tabindex: '0', role: 'button', 'aria-label': 'Treatment head: go to the larger drawing below' }, S('rect', { class: 'zone', x: 600, y: 212, width: 308, height: 94, rx: 8 }), label(782, 250, 'TREATMENT HEAD'), label(782, 270, 'larger below')));
-    svg.appendChild(S('g', null, head));
+    svg.appendChild(S('g', { class: 'headall', tabindex: '0', role: 'button', 'aria-label': 'Treatment head, larger below' }, S('rect', { class: 'zone', x: 600, y: 212, width: 308, height: 94, rx: 8 }), label(782, 250, 'TREATMENT HEAD'), label(782, 270, 'larger below')));
+    svg.appendChild(S('g', { class: 'headbits' }, head));
     // beam to the patient
     const iy = 404;
     svg.appendChild(S('path', { d: `M${hx} 215 L${hx - 26} ${iy + 30} H${hx + 26} Z`, style: 'pointer-events:none;fill:url(#' + GP + 'beam)' }));
@@ -165,11 +167,11 @@
     svg.appendChild(S('rect', { x: 800, y: iy + 31, width: 46, height: 51, style: BODY }));
     svg.appendChild(S('ellipse', { cx: hx + 10, cy: iy - 2, rx: 96, ry: 24, style: 'fill:var(--surface);stroke:var(--ink-2);stroke-width:1.2' }));
     svg.appendChild(S('line', { x1: 210, y1: iy, x2: 900, y2: iy, style: 'stroke:var(--ink-3);stroke-width:1;stroke-dasharray:8 4 2 4' }));
-    svg.appendChild(label(214, iy - 7, 'gantry rotation axis'));
+    svg.appendChild(unread(label(214, iy - 7, 'gantry rotation axis')));
     svg.appendChild(part('patient', [S('circle', { class: 'hit', cx: hx, cy: iy, r: 7, style: 'fill:var(--accent);stroke:var(--surface);stroke-width:2' }), label(hx + 110, iy - 30, 'Isocentre')]));
     svg.appendChild(lead(hx + 6, iy - 5, hx + 106, iy - 33));
     svg.appendChild(S('path', { d: `M${hx - 62} 215 v${iy - 215}`, style: THIN })); svg.appendChild(S('path', { d: `M${hx - 67} 215 h10 M${hx - 67} ${iy} h10`, style: THIN }));
-    svg.appendChild(label(hx - 70, 330, '100 cm', 'end'));
+    svg.appendChild(unread(label(hx - 70, 330, '100 cm', 'end')));
     // the electrons: gun, guide, loop, target
     const ePath = S('path', { d: `M282 150 H640 a30 30 0 0 1 30 30 a22 22 0 0 1 -22 22 a26 26 0 0 1 -26 -26 a34 34 0 0 1 34 -34 a28 28 0 0 1 28 28 V212`, style: 'fill:none;stroke:' + EL + ';stroke-width:1.6;opacity:.55' });
     svg.appendChild(ePath);
@@ -189,22 +191,23 @@
     svg.appendChild(defs(col));
     // ruler
     svg.appendChild(S('line', { x1: 64, y1: y0, x2: 64, y2: Y(58), style: THIN }));
-    for (const d of [0, 10, 20, 30, 40, 50]) { svg.appendChild(S('line', { x1: 58, y1: Y(d), x2: 64, y2: Y(d), style: THIN })); svg.appendChild(label(52, Y(d) + 4, d + ' cm', 'end')); }
+    for (const d of [0, 10, 20, 30, 40, 50]) { svg.appendChild(S('line', { x1: 58, y1: Y(d), x2: 64, y2: Y(d), style: THIN })); svg.appendChild(unread(label(52, Y(d) + 4, d + ' cm', 'end'))); }
     svg.appendChild(S('path', { d: `M56 ${Y(60)} l16 -6 M56 ${Y(62)} l16 -6`, style: THIN }));
-    svg.appendChild(label(52, 614, '100 cm', 'end'));
-    svg.appendChild(label(8, 18, 'DISTANCE FROM THE SOURCE'));
+    svg.appendChild(unread(label(52, 614, '100 cm', 'end')));
+    svg.appendChild(unread(label(8, 18, 'DISTANCE FROM THE SOURCE')));
     // beam
     svg.appendChild(S('path', { d: `M${cx} ${y0} L${cx - half(58)} ${Y(58)} L${cx - 62} 610 H${cx + 62} L${cx + half(58)} ${Y(58)} Z`, style: 'fill:url(#' + GP + 'beam)' }));
     svg.appendChild(S('line', { x1: cx, y1: y0 - 26, x2: cx, y2: 626, style: 'stroke:var(--ink-3);stroke-width:1;stroke-dasharray:3 4' }));
     svg.appendChild(S('path', { d: `M${cx} ${y0 - 30} v22`, style: 'stroke:' + EL + ';stroke-width:3' })); svg.appendChild(S('path', { d: `M${cx - 5} ${y0 - 12} l5 8 l5 -8`, style: 'fill:' + EL }));
-    if (small) { svg.appendChild(label(cx + 12, 12, 'electrons from the')); svg.appendChild(label(cx + 12, 33, 'bending magnet')); } else svg.appendChild(label(cx + 12, y0 - 18, 'electrons from the bending magnet'));
+    if (small) { svg.appendChild(unread(label(cx + 12, 12, 'electrons from the'))); svg.appendChild(unread(label(cx + 12, 33, 'bending magnet'))); } else svg.appendChild(unread(label(cx + 12, y0 - 18, 'electrons from the bending magnet')));
     // a thin piece takes the pointer over a band 42 units high, which is 24 px on a phone; "|" is where its name breaks in two there
     const row = (id, y, text, shapes, band) => { const t = small ? text.split('|') : [text.replace('|', ' ')];
       const g = part(id, [band ? S('rect', { class: 'zone', x: cx - 124, y: band[0], width: (small ? 536 : 606) - cx + 124, height: band[1] - band[0] }) : null, shapes]); g.appendChild(lead(cx + 132, y, cx + 150, y));
       t.forEach((s, i) => g.appendChild(label(cx + 154, y + (t.length > 1 ? (i ? 13 : -5) : FS / 3 - 1), s)));
       if (st.headView === 'exploded') g.setAttribute('transform', 'translate(' + (PARTS[id].stage % 2 ? -28 : 0) + ',0)'); svg.appendChild(g); };
     // target
-    row('target', Y(0) + (small && el ? -8 : 3), el ? 'Target|(moved aside)' : 'Target', [S('rect', { class: 'hit', x: el ? cx + 60 : cx - 20, y: Y(0), width: 40, height: 7, style: hv() })], [15, 57]);
+    // (a phone: one line, set between the words over it and the primary collimator's, in both head views)
+    row('target', Y(0) + (small ? 8 : 3), el ? (small ? 'Target (aside)' : 'Target (moved aside)') : 'Target', [S('rect', { class: 'hit', x: el ? cx + 60 : cx - 20, y: Y(0), width: 40, height: 7, style: hv() })], [15, 57]);
     // primary collimator
     row('primary', Y(5), 'Primary|collimator', [S('path', { class: 'hit', d: `M${cx - 120} ${Y(1.6)} H${cx - half(1.6) - 5} L${cx - half(8) - 9} ${Y(8)} H${cx - 120} Z M${cx + 120} ${Y(1.6)} H${cx + half(1.6) + 5} L${cx + half(8) + 9} ${Y(8)} H${cx + 120} Z`, style: hv() })]);
     // filter or foils
@@ -323,7 +326,7 @@
       const st = Object.assign({ mode: 'x', beam: 'mv6', ebeam: '9', fff: false, part: 'guide', field: 40, low: 'head' }, saved, pre ? pre.set : {});
       if (['head', 'pulses', 'bench'].indexOf(st.low) < 0) st.low = 'head';
       const visited = new Set(), seen = { seq: 0, modes: new Set([st.mode]) };
-      BL.addStyle('linac', '.linac-low{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0}.linac-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-4);padding:var(--sp-3)}@media (min-width:1180px){.linac-stage{grid-template-columns:minmax(0,2fr) minmax(300px,1fr)}}.linac-info{background:transparent;color:var(--ink);border:0;border-top:1px solid var(--line);border-radius:0;padding:var(--sp-3) 0 0;min-width:0;align-self:start}@media (min-width:1180px){.linac-info{border-top:0;border-left:1px solid var(--line);padding:var(--sp-1) 0 var(--sp-1) var(--sp-4)}}.linac-fig{background:transparent;border:0;padding:0}.linac-fig svg text{stroke:var(--bg)}.linac-info h3{margin:0 0 var(--sp-2);font-size:var(--t-xl)}.linac-info .linac-stg{font:600 var(--t-xs) var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-bottom:var(--sp-1)}.linac-flow{display:flex;flex-wrap:wrap;gap:var(--sp-2);padding:0 var(--sp-3) var(--sp-3)}.linac-flow button{min-height:34px}.linac-fig .badge{pointer-events:none}.linac-fig svg.has-sel .part:not(.sel)>:not(text){opacity:.55}.linac-fig .zone{fill:transparent}.linac-fig .headall{cursor:pointer}.linac-fig .headall .zone{stroke:transparent;stroke-width:2}.linac-fig .headall:hover .zone{stroke:var(--line-ctl)}.linac-fig .headall:focus-visible{outline:none}.linac-fig .headall:focus-visible .zone{stroke:var(--focus);stroke-width:3}.linac-fig .part:focus-visible .hit{stroke:var(--focus);stroke-width:3}.linac-fig .part.sel .hit{fill:var(--tint)}.linac-fig svg text{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}.linac-note{margin:0;color:var(--ink-2);font-size:var(--t-s)}');
+      BL.addStyle('linac', '.linac-room{container:linacroom / inline-size;min-width:0}.linac-low{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0}.linac-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-4);padding:var(--sp-3)}@container linacroom (min-width:985px){.linac-stage{grid-template-columns:minmax(0,2fr) minmax(300px,1fr)}}.linac-info{background:transparent;color:var(--ink);border:0;border-top:1px solid var(--line);border-radius:0;padding:var(--sp-3) 0 0;min-width:0;align-self:start}@container linacroom (min-width:985px){.linac-info{border-top:0;border-left:1px solid var(--line);padding:var(--sp-1) 0 var(--sp-1) var(--sp-4)}}.linac-fig{background:transparent;border:0;padding:0}.linac-fig svg text{stroke:var(--bg)}.linac-info h3{margin:0 0 var(--sp-2);font-size:var(--t-xl)}.linac-info .linac-stg{font:600 var(--t-xs) var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-bottom:var(--sp-1)}.linac-flow{display:flex;flex-wrap:wrap;gap:var(--sp-2);padding:0 var(--sp-3) var(--sp-3)}.linac-flow button{min-height:34px}.linac-fig .badge{pointer-events:none}.linac-fig svg.has-sel .part:not(.sel)>:not(text){opacity:.55}.linac-fig .zone{fill:transparent}.linac-fig .headall{cursor:pointer}.linac-fig .headall .zone{stroke:transparent;stroke-width:2}.linac-fig .headall .zone{vector-effect:non-scaling-stroke}.linac-fig .headall:hover .zone{stroke:var(--line-ctl)}.linac-fig .headall:focus-visible{outline:none}.linac-fig .headall:focus-visible .zone{stroke:var(--focus);stroke-width:var(--focus-w)}.linac-fig .part:focus-visible .hit{stroke:var(--focus);stroke-width:3}.linac-fig .part.sel .hit{fill:var(--tint)}.linac-fig svg text{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}.linac-note{margin:0;color:var(--ink-2);font-size:var(--t-s)}');
       const wb = ux.workbench({ id: 'linac', eyebrow: 'Physics lab', title: 'The linear accelerator', stage: 'surface', stageTitle: 'Linear accelerator',
         purpose: 'From mains power to a beam at the isocentre: a generic isocentric linac, part by part. Choose a part in the drawing or step through the ten stages, then run the treatment head on the bench.',
         presets: { view: 'linac', current: arg },
@@ -333,7 +336,8 @@
       BL.calmL2.setup(wb);
       root.appendChild(wb.root);
       const fig1 = h('figure', { class: 'linac-fig', id: 'linac-fig1' }), fig2 = h('figure', { class: 'linac-fig', id: 'linac-fig2' }), info = h('div', { class: 'linac-info', id: 'linac-info', 'aria-live': 'polite' }), flow = h('div', { class: 'linac-flow', id: 'linac-flow', role: 'group', 'aria-label': 'Stages of the machine' });
-      wb.stage.appendChild(h('div', { class: 'linac-stage' }, fig1, info));
+      // (side by side only where the drawing keeps the width its words need)
+      wb.stage.appendChild(h('div', { class: 'linac-room' }, h('div', { class: 'linac-stage' }, fig1, info)));
       wb.stage.appendChild(flow);
       BL.calmL2.hint(wb, 'linac-try', 'click a part of the drawing, or step along the numbered bar, to see what it does.');
       const factsBox = h('div', { class: 'wb-slot', id: 'linac-facts' }), notes = h('div', { class: 'wb-slot', id: 'linac-notes' }), labSlot = h('div', { class: 'wb-slot', id: 'linac-lab' }), headSlot = h('div', { class: 'wb-slot', id: 'linac-head' });
@@ -385,8 +389,13 @@
         const g = fig2.querySelector('.part[data-part="' + st.part + '"]') || fig2.querySelector('.part');
         if (g && g.focus) { g.focus({ preventScroll: true }); if (g.scrollIntoView) g.scrollIntoView({ block: 'center', behavior: ux.reduced && ux.reduced() ? 'auto' : 'smooth' }); }
       }
+      let headForm = null;                    // the form drawn: true for a phone's
       function drawHead() {
-        BL.clear(fig2); fig2.appendChild(headFigure(st)); fig2.appendChild(h('figcaption', { class: 'linac-note', text: 'The treatment head in beam order, with distances from the source that are typical of the order of the parts, not of any one design. The field is drawn 21 cm wide at 100 cm.' })); wire(fig2);
+        // redrawn while a part of it has the focus: the same part of the new drawing takes it
+        const at = document.activeElement, had = at && fig2.contains(at) && at.getAttribute('data-part');
+        headForm = ux.tier && ux.tier() === 'compact';
+        BL.clear(fig2); fig2.appendChild(h('div', { class: 'linac-scroll' }, headFigure(st))); fig2.appendChild(h('figcaption', { class: 'linac-note', text: 'The treatment head in beam order, with distances from the source that are typical of the order of the parts, not of any one design. The field is drawn 21 cm wide at 100 cm.' })); wire(fig2);
+        const g = had && fig2.querySelector('.part[data-part="' + had + '"]'); if (g && g.focus) g.focus({ preventScroll: true });
       }
       function wire(fig) { const all = fig.querySelector('.headall'); if (all) { all.addEventListener('click', toHead); all.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toHead(); } }); }
         for (const g of fig.querySelectorAll('.part')) { g.addEventListener('click', () => select(g.dataset.part)); g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(g.dataset.part); } }); } }
@@ -485,7 +494,7 @@
       raf = requestAnimationFrame(loop);
       if (ux.animates) ux.animates();
       const offMotion = ux.onMotion ? ux.onMotion(() => { if (anim && ux.motionPaused && ux.motionPaused()) anim.wave.setAttribute('stroke-dashoffset', '0'); }) : () => {};
-      const offTier = ux.onTier ? ux.onTier(() => { drawHead(); mark(); }) : () => {};      // the larger drawing has a form for phones
+      const offTier = ux.onTier ? ux.onTier(() => { if ((ux.tier() === 'compact') !== headForm) { drawHead(); mark(); } }) : () => {};      // the larger drawing has a form for phones
       stop = () => { offTier(); outputChart.destroy(); cancelAnimationFrame(raf); offMotion(); if (benchOff) benchOff(); BL.bench.unmount(); };
     },
     leave() { if (stop) { stop(); stop = null; } },
