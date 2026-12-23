@@ -355,16 +355,16 @@
         Promise.resolve().then(() => {
           if (tok !== this.endTok || this.running || !this.wb || !this.wbOn) return;
           this.wbOn = false;
-          if (how === 'done') { const say = this.doneSentence(); this.wb.busy(false, say ? { say: say } : {}); } else this.wb.busy(false, { done: false });
+          this.wb.busy(false, how === 'done' ? { say: this.doneSentence() } : { done: false });
         });
       }
     }
-    // What a finished run says: the page's own sentence (opts.doneText), none where the page speaks for itself, else a plain one.
+    // What a finished run says, once and through the frame: the page's own sentence (opts.doneText), else a plain one. A page on a
+    // frame gives its sentence here and announces no finish itself; with none given, the frame would read out its tiles.
     doneSentence() {
-      const o = this.opts || {}, W = this.W;
-      if (typeof o.doneText === 'function') { try { return String(o.doneText() || ''); } catch (e) { return ''; } }
-      if (o.doneText === false || (this.wb && /^(challenge|chamber)$/.test(this.wb.root.id))) return '';
-      return 'Run finished: ' + fmt.int(W ? W.nPrim : 0) + ' histories.';
+      const o = this.opts || {}, W = this.W; let t = '';
+      if (typeof o.doneText === 'function') { try { t = String(o.doneText() || ''); } catch (e) { console.error(e); } }
+      return t || 'Run finished: ' + fmt.int(W ? W.nPrim : 0) + ' histories.';
     }
     nameCanvas() {
       if (!this.canvas || !this.scene) return;

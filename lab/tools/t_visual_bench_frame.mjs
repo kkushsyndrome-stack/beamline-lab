@@ -214,6 +214,15 @@ try {
   }
   const errs = S.errors();
   ok(errs.length === 0, 'no page errors at 1440', errs.slice(0, 3).join(' | '));
+  // a finished run is announced once, in the page's own words: the frame speaks, and the page only gives it the sentence
+  const HEAR = `(() => { const a = document.getElementById('announcer') || document.querySelector('.announcer'); window.__said = []; new MutationObserver(() => { const t = a.textContent.trim(); if (t && t !== window.__said[window.__said.length - 1]) window.__said.push(t); }).observe(a, { childList: true, characterData: true, subtree: true }); return true; })()`;
+  for (const [route, start, want] of [['bench-pdd', 'BL.bench.run(20000)', /^Run finished: [\d,]+ histories; peak dose/], ['chamber', 'BL.bench.run(20000)', /^Run finished: .+ histories, statistical uncertainty of the cavity dose/],
+    ['challenge', 'BL.bench.run(20000)', /^Run finished: [\d,]+ histories\.$/], ['challenge', 'BL.challenge.test()', /^(Challenge passed|Not passed yet)/]]) {
+    await go(S, route); await S.eval(HEAR); await S.eval(start);
+    await S.waitFor('!!BL.bench.running || !!(BL.challenge && BL.challenge.busy)', 8000).catch(() => {}); await S.waitFor('!BL.bench.running && !(BL.challenge && BL.challenge.busy)', 90000); await sleep(1800);
+    const said = (await J(S, 'window.__said')).filter(t => !/started$/.test(t));
+    ok(said.length === 1 && want.test(said[0]), route + ', ' + start + ': one finish is announced once, in the words of the page', JSON.stringify(said));
+  }
 } finally { await S.close(); }
 
 // ------------------------------------------------------------------------------------------------------ 375 x 812

@@ -59,7 +59,7 @@
       const build = U.group('Build', [], { id: 'chl-g-build' }), costs = U.group('What it costs', [], { id: 'chl-g-cost' });
       wb.rail.appendChild(build); wb.rail.appendChild(costs);
       costs.body.appendChild(h('p', { class: 'small', id: 'chl-costs', text: 'Per cell: ' + L.allowed.map(k => B.MATS[BL.ID[k]].name.toLowerCase() + ' ' + G.COST[k]).join(', ') + (L.magnets ? '; a magnet costs 4 B² per cell' : '') + '.' }));
-      bench.mount(wb.stage, { toolbar: wb.toolbar, footHost: wb.stageEl });
+      bench.mount(wb.stage, { toolbar: wb.toolbar, footHost: wb.stageEl, doneText: () => { const t = verdict; verdict = ''; return t; } });      // a test ends with its verdict, any other run with the plain sentence
       const scene = { id: 'lvl-' + L.id, title: L.title, level: L, grid: [G.NX, G.NY, G.H], fill: L.fill || 'air', edit: L.zones, tools: L.allowed, magnets: L.magnets || null, beams: L.beams, lockSource: true,
         regions: L.regions.map((R, k) => ({ id: k + 1, name: R.label || '' })), source: { q: L.beams[0].q, E: L.beams[0].E || (L.beams[0].lines ? Math.max.apply(null, L.beams[0].lines.map(l => l[0])) : 1), geom: 'parallel', y: L.beams[0].y, width: L.beams[0].width || 0 }, target: L.n, show: { tracks: true, dose: true, live: true, iso: false, lin: false } };
       bench.load(scene);
@@ -69,7 +69,7 @@
       for (const t of [tCost, tStars, tGoals]) wb.tiles.appendChild(t);
       const brief = h('div', { class: 'stack', id: 'chl-brief' });
       wb.panels.appendChild(U.panel('Goals, cost and test', [brief], { id: 'chl-panel', span: 'all' }));
-      let result = null, fails = 0, ref = null, busy = false, rounds = 0, pump = 0;
+      let result = null, fails = 0, ref = null, busy = false, verdict = '', rounds = 0, pump = 0;
       const needRef = G.needsReference(L), nGoals = L.goals.filter(g => !g.info).length;
       function cost() { return G.cost(bench.W, bench.edit); }
       function draw() {
@@ -108,11 +108,11 @@
         if (st && BL.missions) { try { BL.missions.complete('challenges-first', { stars: st, note: L.title, value: c, unit: 'cost units' }); } catch (e) { /* missions are optional */ } }
         try { if (BL.activity) BL.activity.mark('challenge'); } catch (e) { /* the streak is a convenience */ }
         busy = false; draw();
-        try { if (BL.ui && BL.ui.announceResults) BL.ui.announceResults(r.pass ? 'Challenge passed' + (st ? ' with ' + st + (st === 1 ? ' star' : ' stars') : '') : 'Not passed yet: change the set-up and test again'); } catch (e) { /* the page still shows the result */ }
+        verdict = r.pass ? 'Challenge passed' + (st ? ' with ' + st + (st === 1 ? ' star' : ' stars') : '') + '.' : 'Not passed yet: change the set-up and test again.';      // the frame says it
       }
       function test() {
         if (busy) return;
-        busy = true; result = null; rounds = 1; draw();
+        busy = true; result = null; verdict = ''; rounds = 1; draw();
         const go = () => { bench.stop(); if (bench.changed) bench.worldChanged(); B.resetTallies(bench.W); bench.clearTracks(); bench.run(L.n); };
         if (needRef && !ref) {
           const W = B.createWorld(G.NX, G.NY, G.H), ed = G.setup(W, L); G.prepare(W, L, ed);

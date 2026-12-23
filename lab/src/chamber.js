@@ -199,7 +199,8 @@
     wb.panels.appendChild(U.panel('What cavity theory predicts', [theory], { id: 'cav-theory', span: 'all' }));
     wb.toolbar.appendChild(display); wb.toolbar.appendChild(apparatusTools);
     wb.stage.appendChild(section); wb.stage.appendChild(transport);
-    bench.mount(transport, { toolbar: wb.toolbar, footHost: transport });
+    bench.mount(transport, { toolbar: wb.toolbar, footHost: transport,
+      doneText: () => { const W = bench.W, g = W ? bench.regionReading(1) : null; return W ? 'Run finished: ' + fmt.count(W.nPrim) + ' histories' + (g && isFinite(g.rel) ? ', statistical uncertainty of the cavity dose ' + fmt.fix(100 * g.rel, 2) + '%.' : '.') : ''; } });
     BL.calmL2.tidy(wb, 'cav', { ids: ['bench-clear', 'bench-png'], names: /^Save apparatus/ });       // Run stays first; the rest is in More
     const beams = [['co60', 'Cobalt-60'], ['mv6', '6 MV'], ['mv10', '10 MV'], ['mv18', '18 MV']].filter(b => BL.SPECTRA[b[0]]);
     const sg = (id, label, items, key, num) => segR({ id: id, label: label, items: items, value: st[key], size: 'small', onChange: v => { st[key] = num ? +v : v; load(); } }, () => load());
@@ -279,8 +280,7 @@
       }
     }
     const off0 = bench.on('update', update);
-    const offD = bench.on('done', () => { const W = bench.W, g = W ? bench.regionReading(1) : null; if (W) BL.calmL2.say('Run finished: ' + fmt.count(W.nPrim) + ' histories' + (g && isFinite(g.rel) ? ', statistical uncertainty of the cavity dose ' + fmt.fix(100 * g.rel, 2) + '%.' : '.')); });
-    const off = () => { off0(); offD(); };
+    const off = () => { off0(); };
     const offState=bench.on('state',()=>{if(bench.running)showPicture('transport');});
     const offSource = bench.on('source', () => { if (pred) pred.reset(); auditedWorld = null; audit(); update(); });
     load();
