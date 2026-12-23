@@ -148,9 +148,11 @@ html.vt-page #view { view-transition-name: page; }
 .ms-dock.guide[data-state="done"] .ui-stars .on:nth-child(2) { animation-delay: calc(var(--t-draw) + var(--t-press)); }
 .ms-dock.guide[data-state="done"] .ui-stars .on:nth-child(3) { animation-delay: calc(var(--t-draw) + 2 * var(--t-press)); }
 
-/* home: the stored last run draws across its plate once, in --t-draw (syllabus.js sets data-draw="start", then "done") */
-.lw-plot[data-draw] .lw-chart canvas { transition: clip-path var(--t-draw) var(--ease); }
-.lw-plot[data-draw="start"] .lw-chart canvas { clip-path: inset(0 100% 0 0); }
+/* home: the stored last run draws across its plate once, in --t-draw (syllabus.js sets data-draw="start", then "done"); a lesson's
+   figure does the same when the reader comes to it (figures.js) */
+:is(.lw-plot[data-draw] .lw-chart, .lf-plate[data-draw] .lf-chart) canvas { transition: clip-path var(--t-draw) var(--ease); }
+:is(.lw-plot[data-draw="start"] .lw-chart, .lf-plate[data-draw="start"] .lf-chart) canvas { clip-path: inset(0 100% 0 0); }
+@media print { .lf-plate[data-draw] .lf-chart canvas { clip-path: none; } }
 
 /* the first-run tour: the dimmed page, the window round the thing explained and the card that moves to it are in app.js's own
    style; they take their times from the tokens in the rules above (tour-hole, tour-card) */

@@ -16,7 +16,7 @@
 //   - every lesson: no "Try it" link or card leads to a page that is not a lab, no card repeats its title, no two terms share a sentence,
 //     and the headings that once carried a wrong link carry none; a symbol (k with its subscript) keeps its case;
 //   - at 375 px every link of the frame is 36 px high; a tutorial's title stands over its text;
-//   - every table in a named box that takes the focus; ten lessons: the words on the page are the words of the lesson;
+//   - every table in a named box that takes the focus; ten lessons: the words on the page, without its figures, are the words of the lesson;
 //   - BL.pg.bars: { tone: 'neutral', thin: true } draws --ink-3 on an 8 px --line track, a full bar fills it, and the numbers' column is
 //     as wide as the longest number.
 // Expected output: one line per failure, then "ok: all N checks" (exit 0) or "FAILED: k of N checks" (exit 1). Without Edge or
@@ -182,7 +182,7 @@ try {
   // ---- 8. tables, and the words of ten lessons ----
   await size(1440, 900); await S.open(PAGE, L); await sleep(300);
   const ten = await J(`(async () => { const live = BL.syllabus.visible(true), pick = live.filter((m, i) => i % Math.floor(live.length / 10) === 0).slice(0, 10), out = [], norm = s => s.replace(/\\s+/g, ' ').trim(); let tables = 0, bare = 0, unnamed = 0;
-    for (const m of pick) { BL.go('module-' + m.id); await new Promise(r => setTimeout(r, 120)); m.lesson.forEach((s, i) => { const d = document.createElement('div'); d.innerHTML = s[1]; const p = document.querySelector('#syl-sec-' + i + ' > .prose'); if (!p || norm(p.textContent).replace(/ /g, '') !== norm(d.textContent).replace(/ /g, '') || document.querySelector('#syl-sec-' + i + ' > h2').innerText.trim() === '') out.push(m.id + ' ' + i); });
+    for (const m of pick) { BL.go('module-' + m.id); await new Promise(r => setTimeout(r, 120)); m.lesson.forEach((s, i) => { const d = document.createElement('div'); d.innerHTML = s[1]; const p0 = document.querySelector('#syl-sec-' + i + ' > .prose'), p = p0 && p0.cloneNode(true); if (p) p.querySelectorAll('.lf').forEach(e => e.remove()); if (!p || norm(p.textContent).replace(/ /g, '') !== norm(d.textContent).replace(/ /g, '') || document.querySelector('#syl-sec-' + i + ' > h2').innerText.trim() === '') out.push(m.id + ' ' + i); });
       for (const t of document.querySelectorAll('#mod-lesson table')) { tables++; const b = t.closest('.scroll-x'); if (!b || b.tabIndex !== 0) bare++; else if (!b.getAttribute('aria-label')) unnamed++; } }
     return { n: pick.length, out, tables, bare, unnamed }; })()`);
   ok(ten.n === 10 && !ten.out.length, 'ten lessons: the words on the page are the words of the lesson', ten.out);

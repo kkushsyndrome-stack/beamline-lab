@@ -1,10 +1,4 @@
 {
   "section": "kv",
-  "known": [
-    {
-      "route": "kv",
-      "size": "1440x900",
-      "reason": "the spectrum picture is shorter than --stage-h, so the stage covers under half the view; the chart stage cap of b1-chart or the kv sweep sizes it"
-    }
-  ]
+  "known": []
 }

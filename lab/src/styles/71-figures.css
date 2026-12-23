@@ -1,0 +1,52 @@
+/* ================================================================ the figures of the lessons ======================== */
+/* src/mods/figures.js. A figure is lit like the stage it comes from: the plate, under it the caption with the way into the lab, and
+   what there is to see in words. Tokens only; the curve that draws itself is in 94-motion.css. */
+.lf { margin: var(--sp-5) 0; background: var(--surface); box-shadow: var(--e0); border-radius: var(--r); }
+.syl-lesson .prose > .lf:last-child { margin-bottom: 0; }
+.lf-plate { border-radius: var(--r) var(--r) 0 0; background-color: var(--screen); box-shadow: var(--bezel); color: var(--screen-ink); overflow: hidden; padding: var(--sp-3) var(--sp-3) var(--sp-2);
+  background-image: linear-gradient(var(--screen-grid) 1px, transparent 1px), linear-gradient(90deg, var(--screen-grid) 1px, transparent 1px); background-size: var(--sp-5) var(--sp-5); background-position: -1px -1px; }
+/* a chart brings its own grid */
+.lf-plate:has(.lf-chart) { background-image: none; }
+.lf-plate.is-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--sp-3); }
+.lf-chart { min-width: 0; }
+.lf-chart.is-tagged .chart-legend { display: none; }
+
+.lf-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4); }
+.lf-foot figcaption { flex: 1 1 280px; min-width: 0; margin: 0; font-size: var(--t-s); line-height: var(--lh); color: var(--ink-2); max-width: none; }
+.lf-foot figcaption b { color: var(--ink); font-weight: var(--w-head); }
+.lf-foot .btn { flex: none; }
+.lf-words { padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); font-size: var(--t-s); line-height: var(--lh); color: var(--ink-2); }
+.lf-words-t { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-3); margin-bottom: var(--sp-1); }
+.syl-lesson .prose .lf-words p { margin: 0; max-width: none; }
+.lf-words .num { color: var(--ink); font-weight: var(--w-num); }
+
+/* pictures side by side: one to four, two in a row on a phone */
+.lf-pics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(46%, 150px), 1fr)); gap: var(--sp-3); }
+.lf-pics[data-n="1"] { grid-template-columns: minmax(0, 340px); justify-content: center; }
+.lf-pic { min-width: 0; }
+.lf-pic canvas { display: block; width: 100%; border-radius: var(--r-xs); background: var(--screen); }
+.lf-pic-t { font: var(--w-head) var(--t-s)/var(--lh-head) var(--font-d); color: var(--screen-ink); margin-bottom: var(--sp-1); }
+.lf-pic-n { font-size: var(--t-xs); line-height: var(--lh); color: var(--screen-dim); margin-top: var(--sp-1); }
+
+/* a drawing: strokes k (ink), kd (dim), ka (accent), k1 to k4 (the series colours), with "dash" for a dashed line; fills body, steel,
+   water, beam, dark, f1 to f4 and fa; text plain, dim, b (heading face) and num (figures) */
+.lf-svg svg { display: block; width: 100%; height: auto; }
+.lf-svg :is(line, path, polygon, rect, circle) { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.lf-svg .k { stroke: var(--screen-ink); } .lf-svg .kd { stroke: var(--screen-dim); stroke-width: 1; } .lf-svg .ka { stroke: var(--screen-accent); stroke-width: 2; }
+.lf-svg .k1 { stroke: var(--ss1); stroke-width: 2; } .lf-svg .k2 { stroke: var(--ss2); stroke-width: 2; } .lf-svg .k3 { stroke: var(--ss3); stroke-width: 2; } .lf-svg .k4 { stroke: var(--ss4); stroke-width: 2; }
+.lf-svg .dash { stroke-dasharray: 5 4; }
+.lf-svg .head { stroke: none; } .lf-svg .head.k { fill: var(--screen-ink); } .lf-svg .head.kd { fill: var(--screen-dim); } .lf-svg .head.ka { fill: var(--screen-accent); }
+.lf-svg .head.k1 { fill: var(--ss1); } .lf-svg .head.k2 { fill: var(--ss2); } .lf-svg .head.k3 { fill: var(--ss3); } .lf-svg .head.k4 { fill: var(--ss4); }
+.lf-svg .body { fill: var(--screen-3); stroke: var(--screen-ctl); } .lf-svg .steel { fill: var(--screen-ctl); stroke: var(--screen-dim); } .lf-svg .dark { fill: var(--screen-2); stroke: var(--screen-line); }
+.lf-svg .water { fill: var(--water); fill-opacity: .24; stroke: var(--water); } .lf-svg .beam { fill: var(--lightfield); fill-opacity: .16; stroke: none; }
+.lf-svg .f1 { fill: var(--ss1); fill-opacity: .3; stroke: var(--ss1); } .lf-svg .f2 { fill: var(--ss2); fill-opacity: .3; stroke: var(--ss2); } .lf-svg .f3 { fill: var(--ss3); fill-opacity: .3; stroke: var(--ss3); } .lf-svg .f4 { fill: var(--ss4); fill-opacity: .3; stroke: var(--ss4); }
+.lf-svg .fa { fill: var(--screen-accent); stroke: none; }
+.lf-svg text { font: var(--t-s)/var(--lh-head) var(--font-b); fill: var(--screen-ink); stroke: none; }
+.lf-svg text.dim { fill: var(--screen-dim); font-size: var(--t-xs); } .lf-svg text.b { font: var(--w-head) var(--t-s)/var(--lh-head) var(--font-d); } .lf-svg text.num { font: var(--w-num) var(--t-s)/var(--lh-head) var(--font-m); }
+
+@media screen and (forced-colors: active) {
+  .lf, .lf-plate { border: 1px solid CanvasText; } .lf-plate { background: Canvas; color: CanvasText; border-width: 0 0 1px; }
+  .lf-svg :is(.k, .kd, .ka, .k1, .k2, .k3, .k4) { stroke: CanvasText; } .lf-svg .head { fill: CanvasText; }
+  .lf-svg :is(.body, .steel, .dark, .water, .f1, .f2, .f3, .f4) { fill: Canvas; stroke: CanvasText; } .lf-svg .fa { fill: Highlight; } .lf-svg text, .lf-svg text.dim { fill: CanvasText; }
+}
+@media print { .lf { break-inside: avoid; } }

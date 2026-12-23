@@ -157,7 +157,7 @@ try {
   ok(gone === 0, 'the keys are gone after leaving the page', gone);
   for (const r of ['bench-pdd', 'bench-ere', 'challenge-' + lvl]) await lettering(S, r, '1440:');
   // the bench with its own toolbar (no frame): the lamp and the counters stay, every tool is in view, and the run strip shows how far a run is
-  await S.open(page, 'small-lcpe'); await S.waitFor('!!(BL.bench && BL.bench.mounted && BL.bench.sk)', 30000); await sleep(1200);
+  await S.open(page, 'mrl-ere'); await S.waitFor('!!(BL.bench && BL.bench.mounted && BL.bench.sk)', 30000); await sleep(1200);
   const own = await J(S, `(() => { const tb = BL.bench.toolbar, R = tb.getBoundingClientRect(), vis = c => c.getClientRects().length > 0; return { own: BL.bench.tbOwn, lamp: !!tb.querySelector('#bench-lamp'), n: !!tb.querySelector('#bench-n'), over: tb.scrollWidth - tb.clientWidth, h: Math.round(R.height),
     out: Array.from(tb.querySelectorAll('button')).filter(b => { const r = b.getBoundingClientRect(); return !vis(b) || r.right > R.right + 0.5 || r.left < R.left - 0.5 || r.bottom > R.bottom + 0.5; }).map(b => b.id || b.textContent), ids: Array.from(tb.querySelectorAll('button')).map(b => b.id).filter(Boolean) }; })()`);
   ok(own.own && own.lamp && own.n && own.over <= 1 && own.out.length === 0 && ['bench-run', 'bench-clear', 'bench-show-dose', 'bench-zoom-in', 'bench-png'].every(i => own.ids.indexOf(i) >= 0), 'the bench with its own toolbar: lamp and counters kept, every tool in view', JSON.stringify(own));
@@ -296,7 +296,7 @@ try {
   ok(tab2 && /Run/.test(tab2) && !/Stop/.test(tab2), 'at 375: and Run again after the stop', tab2);
   for (const r of ['bench-pdd', 'bench-ere']) await lettering(P, r, '375:');
   // the bench with its own toolbar on a phone: the switches wrap inside the row, nothing passes its edge
-  await P.open(page, 'small-lcpe'); await P.waitFor('!!(BL.bench && BL.bench.mounted && BL.bench.sk)', 30000); await sleep(1200);
+  await P.open(page, 'mrl-ere'); await P.waitFor('!!(BL.bench && BL.bench.mounted && BL.bench.sk)', 30000); await sleep(1200);
   const po = await J(P, `(() => { const tb = BL.bench.toolbar, R = tb.getBoundingClientRect(), root = BL.bench.root; return { over: tb.scrollWidth - tb.clientWidth, root: root.scrollWidth - root.clientWidth, out: Array.from(tb.querySelectorAll('button')).filter(b => { const r = b.getBoundingClientRect(); return !b.getClientRects().length || r.right > R.right + 0.5 || r.left < R.left - 0.5; }).map(b => b.id || b.textContent) }; })()`);
   ok(po.over <= 1 && po.root <= 1 && po.out.length === 0, 'at 375: the bench with its own toolbar keeps every tool inside the row', JSON.stringify(po));
   await P.open(page, 'machines-room'); await P.waitFor('!!(BL.machlab && BL.machlab.roomState && BL.machlab.roomState())', 30000); await sleep(2000);

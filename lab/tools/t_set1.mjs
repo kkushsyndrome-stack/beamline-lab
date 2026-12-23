@@ -2,7 +2,7 @@
 // reproduced through the simulators' own functions or pages.   node tools/t_set1.mjs
 import { boot } from './dom.mjs';
 import fs from 'node:fs';
-const app = boot({ mods: ['mods/a_beams.js', 'mods/small.js', 'mods/qa.js', 'mods/qa_tests.js', 'mods/beamview.js'], content: ['content/00_refs.js', 'content/t_set1.js'], quiet: true });
+const app = boot({ mods: ['mods/a_beams.js', 'mods/small.js', 'mods/qa.js', 'mods/qa_tests.js', 'mods/beamview.js'], content: ['content/00_refs.js', 'content/c_qa_b.js', 'content/t_set1.js'], quiet: true });
 if (app.errors.length) { console.log(app.errors); process.exit(1); }
 const BL = app.BL, S = BL.small, qa = BL.qa, C = BL.curves, V = BL.beamview;
 let fails = 0, n = 0;
