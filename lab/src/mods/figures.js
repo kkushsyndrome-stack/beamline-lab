@@ -177,10 +177,10 @@
   }
 
   // ---------------------------------------------------------------- the three kinds of picture
-  function chartPlate(spec, label, aspect, title) {
+  function chartPlate(spec, label, aspect, title, fill) {
     const el = h('div', { class: 'lf-chart' }), box = title ? h('div', { class: 'lf-pic' }, h('div', { class: 'lf-pic-t', html: title }), el) : el, tagged = spec.tags !== false && spec.series.every(s => !s.name || (s.type !== 'bars' && s.pts && s.pts.length > 1));
     if (tagged) el.classList.add('is-tagged');
-    return { el: box, mount: () => { el.blFigure = new BL.Chart(el, { plate: true, titles: true, letter: lettering(tagged ? spec : Object.assign({}, spec, { tags: false })), label: label, aspect: aspect || 0.42, minH: 210, maxH: 320 }); el.blFigure.set(Object.assign({}, spec, { x: Object.assign({ ticks: 7 }, spec.x) })); } };
+    return { el: box, mount: () => { el.blFigure = new BL.Chart(el, { plate: true, titles: true, letter: lettering(tagged ? spec : Object.assign({}, spec, { tags: false })), label: label, fill: !!fill, aspect: aspect || 0.42, minH: 210, maxH: 320 }); el.blFigure.set(Object.assign({}, spec, { x: Object.assign({ ticks: 7 }, spec.x) })); } };
   }
   // a picture is painted at the size it is shown, with its marks over it: { ring: [x, y, r] }, { box: [x, y, w, h] } or
   // { line: [x1, y1, x2, y2] } in picture elements, each with a text if it needs one
@@ -264,6 +264,24 @@
     return n;
   }
 
+  // cover(id) -> null, or { el, title, mount }: a lesson's first figure without its caption and words, for a window elsewhere (Home).
+  // It fills the box it is put into. mount() computes it, so a page can stand before its figure does; it throws when it cannot be made.
+  function cover(id) {
+    const m = (BL.MODULES || []).find(x => x && String(x.id) === String(id)), heads = (m && Array.isArray(m.lesson) ? m.lesson : []).map(s => plain(Array.isArray(s) ? s[0] : s && s.title));
+    const place = f => { const i = heads.indexOf(plain(f.section)); return (i < 0 ? 999 : i) * 1000 + (f.after === undefined ? 1 : f.after); };
+    const f = ALL.filter(x => x.lesson === String(id)).sort((a, b) => place(a) - place(b))[0]; if (!f) return null;
+    const el = h('div', { class: 'lf-cover' });
+    return { el: el, title: plain(f.section), mount: () => {
+      const d = f.draw(F), label = d.label || plain(f.section);
+      if (d.chart) { const p = chartPlate(Array.isArray(d.chart) ? d.chart[0] : d.chart, label, 0, '', true); p.el.classList.add('lw-chart'); el.appendChild(p.el); p.mount(); return; }
+      if (!d.pictures) { const p = drawing(d.svg, label); el.appendChild(p.el); p.mount(); return; }
+      // pictures: one row, as wide as the height of the box allows
+      const n = d.pictures.length, tall = Math.max.apply(null, d.pictures.map(p => p.h * (p.tall || 1) / p.w)), parts = d.pictures.map(p => picture(Object.assign({}, p, { note: '' }))), row = h('div', { class: 'lf-pics', 'data-n': n }, parts.map(p => p.el));
+      const fit = () => { const W = el.clientWidth, H = el.clientHeight, gap = 12, head = 24 * BL.ui.px(1); if (W && H) row.style.width = Math.round(Math.min(W, Math.max(80, (H - head) / tall) * n + gap * (n - 1))) + 'px'; };
+      el.appendChild(row); fit(); parts.forEach(p => p.mount()); BL.ui.onSize(el, fit);
+    } };
+  }
+
   BL.figure = f => { ALL.push(f); };
-  BL.figures = { all: () => ALL.slice(), of: id => ALL.filter(f => f.lesson === String(id)), put: put, tools: F, plain: plain };
+  BL.figures = { all: () => ALL.slice(), of: id => ALL.filter(f => f.lesson === String(id)), put: put, cover: cover, tools: F, plain: plain };
 })();

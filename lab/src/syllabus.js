@@ -931,8 +931,9 @@
     }));
   }
 
-  // the lit window: the stored last run on a plate chart, or the next step's glyph at 148 px
-  let drawnRun = -1;
+  // the lit window: the stored last run on a plate chart; else, before a lesson, that lesson's first figure; else the next step's glyph
+  // at 148 px
+  let drawnRun = -1, drawnFig = '';
   function litWindow(o) {
     const fig = h('figure', { class: 'lw', id: 'home-continue-card', 'aria-labelledby': 'home-lw-cap' });
     const cap = h('figcaption', { class: 'lw-cap' }, h('span', { class: 'cap', id: 'home-lw-cap' }, h('b', { text: o.cap }), o.sub ? h('span', { class: 'sub', id: 'home-lw-sub', text: o.sub }) : null),
@@ -941,9 +942,22 @@
     fig.appendChild(cap); fig.appendChild(plot);
     if (o.run && o.run.lead.length) fig.appendChild(h('dl', { class: 'lw-read', id: 'home-lw-read' }, o.run.lead.map(r => h('div', null, h('dt', { text: r.label }),
       h('dd', null, h('span', { class: 'num', text: r.value }), r.unit ? h('span', { class: 'unit', text: r.unit }) : null)))));
-    if (!o.run) { const g = glyph(o.glyph, 148); if (g) plot.appendChild(g); }
-    fig.blRun = o.run || null;
+    if (o.cover) { plot.classList.add('has-fig'); plot.appendChild(o.cover.el); }
+    else if (!o.run) { const g = glyph(o.glyph, 148); if (g) plot.appendChild(g); }
+    fig.blRun = o.run || null; fig.blCover = o.cover || null; fig.blGlyph = o.glyph || 'library';
     return fig;
+  }
+  // the lesson's figure, computed a moment after the page stands (it may take some tens of milliseconds); -> a function that calls it off
+  function drawCover(fig) {
+    const c = fig && fig.blCover, plot = fig && fig.querySelector('.lw-plot'); if (!c || !plot) return null;
+    const t = setTimeout(() => {
+      if (!fig.isConnected) return;
+      const first = drawnFig !== c.title; drawnFig = c.title;
+      if (first) plot.setAttribute('data-draw', 'start');
+      try { c.mount(); } catch (e) { console.error(e); BL.clear(plot); plot.classList.remove('has-fig'); plot.removeAttribute('data-draw'); const g = glyph(fig.blGlyph, 148); if (g) plot.appendChild(g); return; }
+      if (first) requestAnimationFrame(() => requestAnimationFrame(() => plot.setAttribute('data-draw', 'done')));
+    }, 30);
+    return () => clearTimeout(t);
   }
   // draws the run into the plate once the window is in the page (BL.Chart measures its box); the curve draws in once a session.
   // The chart fills the plot cell: the box is laid over the cell (it adds no height of its own), and the chart's height is the cell's
@@ -1161,7 +1175,11 @@
         if (done) stops.push({ kind: 'done', item: done, sub: done.sub });
         plan.slice(0, done ? 2 : 3).forEach((x, i) => stops.push({ kind: i ? 'then' : 'now', item: x, sub: [i ? x.short || x.sub : x.sub, x.min ? 'about ' + x.min + ' min' : ''].filter(Boolean).join(' · '), say: i && x.short && x.sub ? [x.sub, x.min ? 'about ' + x.min + ' min' : ''].filter(Boolean).join(' · ') : '' }));
         const run = lastRun();
+        // before a lesson: a figure of it; a lesson without one shows the lab that comes after it
+        const read = !run && now && now.id === 'read' && now.module ? now.module : null, cov = read && BL.figures && BL.figures.cover ? BL.figures.cover(read.id) : null, lab = read && plan[1] && plan[1].mission && BL.meta ? BL.meta(plan[1].mission.section) : null;
         fig = run ? litWindow({ run: run, cap: 'Your last run', sub: [run.title, dayWord(run.when)].filter(Boolean).join(' · '), href: '#' + run.id + (run.setup ? '-' + run.setup : ''), hrefText: 'Open this set-up' })
+          : cov ? litWindow({ cover: cov, cap: 'From this lesson', sub: cov.title })
+          : lab ? litWindow({ cap: 'Then: ' + lab.title, sub: plan[1].title, glyph: plan[1].mission.section, href: '#' + plan[1].mission.section, hrefText: 'Open the lab' })
           : litWindow({ cap: now ? 'Next: ' + (BL.meta && now.mission && BL.meta(now.mission.section) ? BL.meta(now.mission.section).title : now.id === 'read' ? 'a lesson' : now.id === 'plan' ? 'your study plan' : 'questions') : 'Nothing is waiting', sub: now ? now.title : '', glyph: stepGlyph(now) });
         // Continue never names the hero's own step in other words: when the trail already holds that lesson it goes where the shell's
         // Continue row goes (BL.resume), unless the hero links there too; then to the study plan
@@ -1258,7 +1276,7 @@
       const drawPath = () => { BL.clear(pathBox); pathBox.appendChild(BL.seg('home-pathway', [['teap', 'ACPSEM TEAP'], ['abr', 'ABR and AAPM']], ss().pathway, v => { ssSave({ pathway: v }); drawPath(); drawAreas(); })); };
       if (!other) drawPath();
       wrap.appendChild(h('section', { class: 'pg-sec', id: 'home-syllabus', 'aria-labelledby': 'home-syllabus-title' },
-        h('div', { class: 'pg-sec-h' }, h('h2', { id: 'home-syllabus-title', text: 'Syllabus' }), h('span', { class: 'small dim grow', text: plural(vis.length, 'module') + ' in ' + byArea(vis, st.pathway).length + ' areas. Take them in any order.' })),
+        h('div', { class: 'pg-sec-h' }, h('h2', { id: 'home-syllabus-title', text: 'Syllabus' }), h('span', { class: 'small dim grow', text: plural(vis.length, 'lesson') + (role && !every ? ' in the ' + PATHWAYS[role].name + ' pathway' : '') + ', in ' + plural(byArea(vis, st.pathway).length, 'area') + '. Take them in any order.' })),
         h('div', { class: 'syl-tools' }, other ? null : h('span', { class: 'legend', text: 'Outcome codes' }), other ? null : pathBox, h('span', { class: 'grow' }),
           BL.ui.button({ id: 'home-expand', label: 'Expand all', kind: 'quiet', size: 'small', onClick: () => setAll(true) }), BL.ui.button({ id: 'home-collapse', label: 'Collapse all', kind: 'quiet', size: 'small', onClick: () => setAll(false) })),
         areasBox));
@@ -1270,6 +1288,7 @@
       // the last run is drawn once the window is in the page (the chart measures its box)
       const dr = drawRun(fig);
       if (dr) homeOffs.push(() => { try { dr.off(); dr.ch.destroy(); } catch (e) { /* ignore */ } });
+      const dc = drawCover(fig); if (dc) homeOffs.push(dc);
     }
   }
 

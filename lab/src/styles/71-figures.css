@@ -28,6 +28,12 @@
 .lf-pic-t { font: var(--w-head) var(--t-s)/var(--lh-head) var(--font-d); color: var(--screen-ink); margin-bottom: var(--sp-1); }
 .lf-pic-n { font-size: var(--t-xs); line-height: var(--lh); color: var(--screen-dim); margin-top: var(--sp-1); }
 
+/* the cover of a lesson: its first figure in a window elsewhere (.lw-plot of Home); it fills the box and adds no height of its own */
+.lf-cover { position: absolute; inset: var(--sp-2) var(--sp-3); display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); align-items: center; justify-items: center; }
+.lf-cover > .lf-chart { width: 100%; align-self: start; }
+.lf-cover > .lf-pics { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); justify-content: center; max-width: 100%; }
+.lf-cover > .lf-svg, .lf-cover > .lf-svg svg { width: 100%; height: 100%; min-height: 0; }
+
 /* a drawing: strokes k (ink), kd (dim), ka (accent), k1 to k4 (the series colours), with "dash" for a dashed line; fills body, steel,
    water, beam, dark, f1 to f4 and fa; text plain, dim, b (heading face) and num (figures) */
 .lf-svg svg { display: block; width: 100%; height: auto; }
