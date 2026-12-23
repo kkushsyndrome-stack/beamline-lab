@@ -180,6 +180,9 @@
     }
     try { const ic = BL.ui.icon(kind === 'done' ? 'check' : 'info', { size: 18 }); ic.classList.add('toast-ic'); return ic; } catch (e) { return null; }
   }
+  // a message whose action works on the page it came from (onClick) goes with that page; opt.keep: the action works anywhere (an Undo
+  // that opens another page, say)
+  const ofPage = opt => !!(opt.action && opt.action.label && opt.action.onClick && !opt.keep);
   const toastLive = box => Array.from(box.children).filter(x => x.classList && x.classList.contains('toast') && !x.dataset.gone);
   // where the focus goes when a toast that holds it goes: where it was before it came into the toast, else the page's heading
   function toastGiveFocus(t) {
@@ -191,7 +194,7 @@
   }
   function toastGone(t, at_once) {
     if (!t || t.dataset.gone) return; t.dataset.gone = '1';
-    clearTimeout(t._timer);
+    clearTimeout(t._timer); if (t._off) { t._off(); t._off = null; }
     toastGiveFocus(t);
     const box = t.parentNode;
     const done = () => { if (t.parentNode) t.parentNode.removeChild(t); toastPump(box); };
@@ -206,7 +209,7 @@
     for (const x of Array.from(box.children)) if (x.dataset && x.dataset.gone && x.classList.contains('toast')) x.remove();
     while (TOAST_QUEUE.length && toastLive(box).length < TOAST_MAX) {
       const now = Date.now();
-      for (let i = TOAST_QUEUE.length - 1; i >= 0; i--) if (!TOAST_QUEUE[i].stays && TOAST_QUEUE[i].until < now) TOAST_QUEUE.splice(i, 1);
+      for (let i = TOAST_QUEUE.length - 1; i >= 0; i--) { const q = TOAST_QUEUE[i]; if ((!q.stays && q.until < now) || (q.seq !== null && q.seq !== BL.navSeq)) TOAST_QUEUE.splice(i, 1); }
       const i = TOAST_QUEUE.findIndex(q => q.stays), q = TOAST_QUEUE.splice(i >= 0 ? i : 0, 1)[0];
       if (q) toastShow(box, q.msg, q.opt, q.kind, true);
     }
@@ -214,6 +217,8 @@
   function toastShow(box, msg, opt, kind, fromQueue) {
     const act = opt.action && opt.action.label ? opt.action : null;
     const t = h('div', { class: 'toast', 'data-kind': kind, 'data-msg': msg, 'data-state': 'enter' });
+    t._at = Date.now();
+    if (ofPage(opt) && BL.ui && BL.ui.onLeave) t._off = BL.ui.onLeave(() => toastGone(t, true));
     const ic = toastIcon(kind); if (ic) t.appendChild(ic);
     t.appendChild(h('span', { class: 'toast-msg' }, kind === 'problem' ? h('b', { class: 'toast-kind', text: TOAST_KINDS.problem + '. ' }) : null, msg));
     if (act) {
@@ -240,15 +245,20 @@
     msg = String(msg === undefined || msg === null ? '' : isErr ? (msg.message || 'That could not be done.') : msg);
     const opt = o && typeof o === 'object' ? o : { ms: o };
     const kind = TOAST_KINDS[opt.kind] ? opt.kind : isErr ? 'problem' : kindOf(msg);
-    // the same problem is shown (or waiting), and said, once
+    // the one announcement (a queued toast is said here and not again when it comes up). It is kept, in order, behind what is being
+    // said and through a page change that follows at once; only a note that goes by itself gives way to newer words
+    const say = () => { try { if (BL.ui && BL.ui.announce) BL.ui.announce(kind === 'problem' ? 'Problem. ' + msg : msg, kind === 'note' && !toastStays(kind, opt) ? undefined : { keep: true }); } catch (e) { /* the toast is still on screen */ } };
+    // the same problem again, shown (or waiting) already: one toast. When more than a second has passed since the last time it is a new
+    // failure, so it is said again and comes to the end of the row; an error that a loop raises over and over stays quiet
     if (kind === 'problem') {
+      const now = Date.now(), again = x => { const y = now - (x._at || 0) > 1000; x._at = now; if (y) say(); return y; };
       const same = Array.from(box.querySelectorAll('.toast[data-kind="problem"]')).find(x => !x.dataset.gone && x.getAttribute('data-msg') === msg);
-      if (same) return same;
-      if (TOAST_QUEUE.some(q => q.kind === 'problem' && q.msg === msg)) return null;
+      if (same) { if (again(same) && !same.contains(document.activeElement)) box.appendChild(same); return same; }
+      const waits = TOAST_QUEUE.find(q => q.kind === 'problem' && q.msg === msg);
+      if (waits) { again(waits); return null; }
     }
     for (const x of Array.from(box.children)) if (x.dataset && x.dataset.gone && x.classList.contains('toast')) x.remove();      // one still leaving makes way for the new one
-    // the one announcement (a queued toast has been said here and is not said again when it comes up)
-    try { if (BL.ui && BL.ui.announce) BL.ui.announce(kind === 'problem' ? 'Problem. ' + msg : msg); } catch (e) { /* the toast is still on screen */ }
+    say();
     // a place: a free one, else the oldest toast that does not stay (a problem, or a toast with an action, is never taken off unread)
     if (toastLive(box).length >= TOAST_MAX) {
       const old = toastLive(box).find(x => x.getAttribute('data-stays') !== '1');
@@ -257,7 +267,7 @@
     if (toastLive(box).length >= TOAST_MAX) {      // both places hold a toast that stays: wait for one to be dismissed
       const stays = toastStays(kind, opt);
       if (TOAST_QUEUE.length >= TOAST_QUEUE_MAX) { const j = TOAST_QUEUE.findIndex(q => !q.stays); if (j >= 0) TOAST_QUEUE.splice(j, 1); else if (!stays) return null; }
-      TOAST_QUEUE.push({ msg: msg, opt: opt, kind: kind, stays: stays, until: Date.now() + (opt.ms > 0 ? opt.ms : 2600) });
+      TOAST_QUEUE.push({ msg: msg, opt: opt, kind: kind, stays: stays, until: Date.now() + (opt.ms > 0 ? opt.ms : 2600), _at: Date.now(), seq: ofPage(opt) ? BL.navSeq : null });
       return null;
     }
     return toastShow(box, msg, opt, kind, false);
@@ -276,7 +286,7 @@
       const box = BL.$('toasts'); if (!box) return;
       const prob = toastLive(box).filter(x => x.getAttribute('data-kind') === 'problem'); if (!prob.length) return;
       const t = ev.target;
-      if (t && t.closest && t.closest('input, textarea, select, [contenteditable="true"], [role="textbox"], [role="combobox"], [role="searchbox"], [role="spinbutton"], dialog[open], [aria-modal="true"]')) return;
+      if (t && t.closest && t.closest('input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]), textarea, select, [contenteditable="true"], [role="textbox"], [role="combobox"], [role="searchbox"], [role="spinbutton"], dialog[open], [aria-modal="true"]')) return;
       try { if (BL.ui && BL.ui.layers && BL.ui.layers.top()) return; if (BL.ui && BL.ui.tour && BL.ui.tour.isOpen && BL.ui.tour.isOpen()) return; } catch (e) { /* no layers yet */ }
       ev.preventDefault(); toastGone(prob[prob.length - 1]);
     });
@@ -1119,7 +1129,11 @@
   // named (view-transition-name on #view, while a change runs): the stage and its canvas are not, and #view carries no
   // transform, filter or containment once the change is over. BL.swapStats = { last, max, count } is the time fn took (ms)
   // for the last change, the longest, and the number of changes.
-  const swap = { shown: false, busy: null, cancel: null };
+  // While the new page fades in the browser shows a picture of it, which takes no presses: a press then ends the fade at once (the
+  // press that does so may not reach the control under it, the next one does). The sidebar and the bars take presses all the time
+  // (94-motion.css: ::view-transition).
+  const swap = { shown: false, busy: null, cancel: null, built: false };
+  try { document.addEventListener('pointerdown', () => { if (swap.busy && swap.built) { try { swap.busy.skipTransition(); } catch (e) { /* it is over already */ } } }, true); } catch (e) { /* no page to press on */ }
   BL.swapStats = { last: 0, max: 0, count: 0 };
   BL.swapView = function (fn) {
     let called = false;
@@ -1129,6 +1143,7 @@
       try { fn(); } finally {
         const dt = performance.now() - t0, st = BL.swapStats;
         st.last = dt; st.count++; if (dt > st.max) st.max = dt;
+        swap.built = true;
       }
     };
     const first = !swap.shown; swap.shown = true;
@@ -1147,7 +1162,7 @@
     let vt = null;
     const over = () => { if (swap.busy === vt) { swap.busy = null; swap.cancel = null; } try { root.classList.remove('vt-page'); } catch (e) { /* the class only names the view */ } };
     try {
-      root.classList.add('vt-page');
+      root.classList.add('vt-page'); swap.built = false;
       vt = document.startViewTransition(run);
       swap.busy = vt; swap.cancel = () => { called = true; };
       if (vt && vt.finished && vt.finished.then) vt.finished.then(over, over); else over();
@@ -1178,10 +1193,16 @@
   }
   function pageArrived(r, prev, keep, root, kind, placed) {
     const say = text => { try { if (BL.ui && BL.ui.announce) BL.ui.announce(text); } catch (e) { /* the announcement is a convenience */ } };
-    // a view that placed its own focus (view.place) keeps it: the same words are said, the focus is not moved
-    const focusView = placed ? () => {} : focusViewAt;
     // the unknown-argument line is a sentence of its own after the page's words
-    const note = argNote ? '. ' + argNote : '';
+    const note = argNote ? '. ' + argNote : '', focusView = focusViewAt;
+    // a view that placed its own focus (view.place) keeps it, on every way in: the same words are said, the focus is not moved
+    if (placed) {
+      if (!prev) { if (argNote) say(argNote); return; }
+      const said = pageParts(r, root), same = prev.name === r.name && kind !== 'back', sets = BL.PRESETS && BL.PRESETS[r.name];
+      if (same && prev.arg === r.arg) return;
+      say(same ? (sets && (!r.arg || sets.some(x => x && x.id === r.arg)) ? 'Set-up: ' : '') + said[said.length - 1] + note : said.join(', ') + ', page loaded' + note);
+      return;
+    }
     if (!prev) { if (!(kind === 'load' && HIST.target && focusFrom(HIST.target.f))) focusView(root, true); if (argNote) say(argNote); return; }
     const parts = pageParts(r, root);
     if (kind === 'back' && HIST.target && focusFrom(HIST.target.f)) { say(parts.join(', ') + ', page loaded' + note); return; }
@@ -1571,6 +1592,7 @@
       // reports as a "ResizeObserver loop" error
       this.soon = () => { if (this.roFrame || this.dead) return; this.roFrame = requestAnimationFrame(() => { this.roFrame = 0; if (!this.dead) { this.dirty = true; this.draw(); } }); };
       if (window.ResizeObserver) { this.ro = new ResizeObserver(() => { const w = this.el.clientWidth || 0; if (Math.abs(w - (this.lastW || 0)) > 0.5) this.soon(); }); this.ro.observe(el); }
+      this.offLeave = BL.ui && BL.ui.onLeave ? BL.ui.onLeave(() => this.destroy()) : null;      // a chart its page forgets goes with the page
       // the stage budget: a chart on the stage measures again whenever what --stage-h is made of changes (one event, at most once a frame)
       this.onBudget = () => { if (this.el.closest && this.el.closest('.wb-stage-body')) this.soon(); };
       document.addEventListener('bl:stagebudget', this.onBudget); window.addEventListener('resize', this.onBudget);
@@ -1629,7 +1651,7 @@
       });
     }
     destroy() {
-      this.dead = true; clearTimeout(this.tableT); this.tableT = 0; this.off(); if (this.ro) this.ro.disconnect(); if (this.roFrame) { cancelAnimationFrame(this.roFrame); this.roFrame = 0; }
+      this.dead = true; if (this.offLeave) { this.offLeave(); this.offLeave = null; } clearTimeout(this.tableT); this.tableT = 0; this.off(); if (this.ro) this.ro.disconnect(); if (this.roFrame) { cancelAnimationFrame(this.roFrame); this.roFrame = 0; }
       document.removeEventListener('bl:stagebudget', this.onBudget); window.removeEventListener('resize', this.onBudget);
       if (this.M && this.M.isOpen()) this.M.close(false);
       this.dropLayer(); this.cursorFns = [];

@@ -87,9 +87,9 @@ a.ui-notice-more, .ui-notice-more { display: inline-flex; align-items: center; m
 html[data-labels="on"] .btn.icon-only, html[data-labels="on"] .top-btn, html[data-labels="on"] button.ui-help { display: inline-flex; align-items: center; width: auto; min-width: 0; padding-inline: 8px; gap: 6px; }
 html[data-labels="on"] .btn.icon-only::after, html[data-labels="on"] .top-btn::after { content: attr(aria-label); font-size: var(--t-xs); line-height: var(--lh-head); white-space: nowrap; }
 html[data-labels="on"] .btn.icon-only[data-short]::after, html[data-labels="on"] .top-btn[data-short]::after { content: attr(data-short); }
-/* with the names shown the stage toolbar stays one row: it scrolls sideways inside itself rather than wrap */
-html[data-labels="on"] .wb-toolbar { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
-html[data-labels="on"] .wb-toolbar > :not(.wb-toolbar-label) { flex-shrink: 0; }
+/* with the names shown the stage toolbar (and every folding bar) stays one row: it scrolls sideways inside itself rather than wrap */
+html[data-labels="on"] :is(.wb-toolbar, [data-bar="fold"]) { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+html[data-labels="on"] :is(.wb-toolbar, [data-bar="fold"]) > :not(.wb-toolbar-label) { flex-shrink: 0; }
 
 /* a tab row without a panel in the page is a row of pressed buttons (ui.tabs): it keeps the look of the chosen tab */
 .tabs button[aria-pressed="true"] { color: var(--ink); }

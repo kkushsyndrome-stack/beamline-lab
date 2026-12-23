@@ -231,7 +231,7 @@
     if (S.bar) { S.bar.remove(); S.bar = null; }
     tableOff(S);
     datumOff(S);
-    S.x = null; S.reading = null;
+    S.x = null; S.markX = null; S.reading = null;
     if (c) { try { c.clearCursor(); } catch (e) { /* the chart has gone */ } }
     if (inside && c && c.canvas && c.canvas.isConnected) focusTo(c.canvas);
     if (why !== 'all' && why !== 'clear' && why !== 'kind' && S.root.isConnected) ui.announce('Trace closed.');
@@ -383,6 +383,7 @@
     if (ui.stageBudget) ui.stageBudget();
   }
   function tableOff(S, by) {
+    if (by) S.markX = null;      // closed by the trainee: it opens at the cursor again
     if (!S.tableEl) return;
     const a = document.activeElement, inside = a && S.tableEl.contains(a);
     const sb = S.tableEl.parentNode; S.tableEl.remove(); S.tableEl = null;
@@ -391,8 +392,11 @@
     if (inside && by && S.tableBtn) focusTo(S.tableBtn);
     if (ui.stageBudget) ui.stageBudget();
   }
+  // the row at the cursor is brought into view when the cursor has moved (S.markX: where it was the last time); a table that is only
+  // drawn again leaves the trainee where they had scrolled to
   function markRow(S, want) {
     if (!S.tableEl || S.x === null) return;
+    const moved = !!want || S.x !== S.markX; S.markX = S.x;
     const rows = Array.from(S.tableEl.querySelectorAll('tbody tr[data-x]')); if (!rows.length) return;
     let best = want || null;
     if (!best) { let bd = Infinity; for (const tr of rows) { const d = Math.abs(parseFloat(tr.getAttribute('data-x')) - S.x); if (d < bd) { bd = d; best = tr; } } }
@@ -402,7 +406,7 @@
       if (on) tr.setAttribute('aria-current', 'true'); else tr.removeAttribute('aria-current');
       tr.tabIndex = on ? 0 : -1;
     }
-    if (best) {
+    if (best && moved) {
       const sc = S.tableEl.querySelector('.trace-table-scroll') || S.tableEl;
       const rb = best.getBoundingClientRect(), cb = sc.getBoundingClientRect(), hd = S.tableEl.querySelector('thead'), hh = hd ? hd.getBoundingClientRect().height : 0;
       if (rb.top < cb.top + hh || rb.bottom > cb.bottom) sc.scrollTop += rb.top - cb.top - hh - (cb.height - hh - rb.height) / 2;

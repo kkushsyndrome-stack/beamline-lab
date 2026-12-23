@@ -727,7 +727,7 @@
       more.addEventListener('click', () => { const on = more.getAttribute('aria-expanded') !== 'true'; more.setAttribute('aria-expanded', String(on)); p.classList.toggle('is-clamped', !on); label.textContent = on ? 'Show less' : 'Show more'; });
       const check = () => { if (more.getAttribute('aria-expanded') !== 'true' && p.isConnected) more.hidden = !(p.scrollHeight > p.clientHeight + 2); };
       let frame = 0;
-      try { if (window.ResizeObserver) new ResizeObserver(() => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; check(); }); }).observe(p); } catch (e) { /* the text is still there */ }
+      ui.onSize(p, () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; check(); }); });      // without it the text is still there
       try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(check); } catch (e) { /* ignore */ }
       return h('div', { class: 'wb-purpose-row' }, p, more);
     },

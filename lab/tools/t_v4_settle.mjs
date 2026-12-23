@@ -20,14 +20,22 @@
 //      value differs any more, and stays while another view hides a changed control, which is never recorded as the set-up's. A
 //      choice in the toolbar and a button in the analysis that change the dock mark the set-up too. In planning, whose dock shows
 //      one beam at a time, the mark stays while another beam differs, a look at another beam does not mark, a beam taken away does.
-//      In shielding a change in the page's own boxes, in the dock or on a tab, is marked and put back; a guess in a prediction box changes nothing. On a page made for the test, with one choice in two
-//      groups, no group is ever set to nothing
+//      In shielding a change in the page's own boxes, in the dock or on a tab, is marked and put back; a guess in a prediction box
+//      changes nothing. A tissue taken off a list and put on again is no change, whatever the order; an open help text is none; a
+//      beam model that is fitted first is marked when it is there; so is a tick box that an access key presses first, and a number once
+//      it is entered, not while it is typed; a number typed back in shielding, an option ticked and unticked
+//      in planning and a guess locked in between are none; after a reload and Back, planning still offers Reset set-up.
+//      On a page made for the test, with one choice in two groups, no group is ever set to nothing
+//   3d. the place is kept: where a change by keys makes the page build its dock or itself again (iq, nm, linac, chamber, brachy,
+//      small, tps, the bench), the focus is on the same control afterwards, and a second key works; on a page made for the test
+//      the focus is not pulled back into a box the trainee has left by a press beside it, nor when another control took it. At 375
+//      the open controls sheet goes over to the new dock with the focus, folds as before, and Controls closes it with one press
 //   4. the phone bar's Controls at 375 x 812: on detectors and qa it brings the page's own controls into view with the focus;
 //      on imaging (an empty dock, its controls in the analysis) it brings a control of the analysis into view with the focus
 //      and no empty sheet opens; on tank it still opens the sheet;
 //      Results with the sheet open lands on a heading, never on the analysis box
 //   5. listeners: ten simulator visits leave as many bl:guide listeners on the document as one visit does
-//   node tools/t_v4_settle.mjs [--page <file or URL>] [--only reach|keys|edge|reset|first|controls|listen]   (about 7 min; reset is 6 of them)
+//   node tools/t_v4_settle.mjs [--page <file or URL>] [--only reach|keys|edge|reset|first|place|controls|listen]   (about 7 min; reset is 6 of them)
 // Expected output: one line per failed check and a few notes, then "ok: all N checks" (exit 0) or "FAILED: k of N checks" (exit 1).
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -360,6 +368,48 @@ if (want('reset') || want('first')) {
         await opened(); await tap(s, '#' + rm.id + '-setup-reset'); await s.wait(2100); await s.eval(UNFOLD); await s.wait(300);
         const back2 = await s.eval("document.querySelectorAll('[id^=tps-beam-rm-]').length"), rn = await J(s, SEEN);
         ok(rm.mark && back2 === 2 && !rn.mark, 'tps-opposed: beam 2 taken away marks the set-up, and Reset brings it back', JSON.stringify([rm, back2, rn]));
+        {
+          // the beam model is fitted after the press: marked when it is there, with no second press
+          await ready('tps-lung'); await s.eval("(() => { const e = document.getElementById('tps-b-model'); e.scrollIntoView({ block: 'center' }); e.focus(); return true; })()"); await press(s, 'ArrowDown'); let bm = null;
+          for (let i = 0; i < 24; i++) { await s.wait(250); bm = await J(s, SEEN); if (bm.mark) break; }
+          ok(bm && bm.mark && bm.reset, 'tps-lung: another beam model marks the set-up when it is fitted, with no second press', JSON.stringify(bm));
+          // typed back, ticked back, guessed in between: nothing differs, so the mark goes
+          const type = async (id, t) => { await s.eval("(() => { const e = document.getElementById('" + id + "'); e.scrollIntoView({ block: 'center' }); e.focus(); if (e.select) e.select(); return true; })()"); await s.send('Input.insertText', { text: t }); await press(s, 'Tab'); await s.wait(500); return (await J(s, SEEN)).mark; };
+          await ready('shielding-example'); const p1 = await type('shield-pts', '60'), p2 = await type('shield-pts', '40'); ok(p1 && !p2, 'shielding-example: a number typed back takes the mark away', JSON.stringify([p1, p2]));
+          await ready('tps-opposed'); await tap(s, '#tps-tab-patient'); await s.wait(600); const opt = await s.eval("(document.querySelector('.wb-rail [id^=tps-opt-]') || {}).id || ''"); await tap(s, '#' + opt); await s.wait(600); const h1 = await J(s, SEEN); await tap(s, '#' + opt); await s.wait(600); const h2 = await J(s, SEEN);
+          ok(!!opt && h1.mark && !h2.mark, 'tps-opposed: an option of the patient ticked and unticked takes the mark away', JSON.stringify([opt, h1, h2]));
+          await ready('linac-x6'); await tap(s, '#linac-beam-mv10'); await s.wait(700); const k1 = await J(s, SEEN), g0 = await s.eval("(() => { const e = document.querySelector('.wb-rail .ui-predict input'); return e ? e.id : ''; })()"); await type(g0, '15');
+          const lk = await s.eval("(() => { const b = Array.from(document.querySelectorAll('.wb-rail .ui-predict button')).find(x => /lock/i.test(x.textContent)); if (b) b.setAttribute('data-lk', '1'); return !!b; })()"); await tap(s, '[data-lk]'); await s.wait(400); await tap(s, '#linac-beam-mv6'); await s.wait(700); const k2 = await J(s, SEEN);
+          ok(!!g0 && lk && k1.mark && !k2.mark, 'linac-x6: a guess locked in between does not keep the mark once the energy is back', JSON.stringify([g0, lk, k1, k2]));
+          // a tick box pressed by an access key, with no other key or press in the workbench before (as a screen reader does it)
+          await go(s, 'about', 250); await go(s, 'tank-pdd6', 1800); await s.eval("(() => { document.getElementById('tank-shift').setAttribute('accesskey', 'j'); document.activeElement && document.activeElement.blur(); return true; })()");
+          const sh = () => s.eval("document.getElementById('tank-shift').checked"), a0 = await sh(); const kj = { key: 'j', code: 'KeyJ', windowsVirtualKeyCode: 74, nativeVirtualKeyCode: 74, modifiers: 1, unmodifiedText: 'j' };
+          await s.send('Input.dispatchKeyEvent', Object.assign({ type: 'rawKeyDown' }, kj)); await s.send('Input.dispatchKeyEvent', Object.assign({ type: 'char', text: 'j' }, kj)); await s.send('Input.dispatchKeyEvent', Object.assign({ type: 'keyUp' }, kj)); await s.wait(500);
+          const a1 = await sh(), b1 = await J(s, SEEN); await tap(s, '.setup-open'); await s.wait(300); await tap(s, '#' + b1.id + '-setup-reset'); await s.wait(2100); const a2 = await sh(), b2 = await J(s, SEEN);
+          ok(a1 !== a0 && b1.mark && a2 === a0 && !b2.mark, 'tank-pdd6: a tick box pressed by an access key as the very first thing marks the set-up, and Reset puts it back', JSON.stringify([a0, a1, a2, b1, b2]));
+          // a number half typed is no change yet
+          await ready('tank-pdd6'); await s.eval("(() => { const e = document.getElementById('tank-fx'); e.scrollIntoView({ block: 'center' }); e.focus(); e.select(); return true; })()"); const half = [];
+          for (const c of '12') { await s.send('Input.dispatchKeyEvent', { type: 'keyDown', key: c, code: 'Digit' + c, text: c, windowsVirtualKeyCode: c.charCodeAt(0) }); half.push((await J(s, SEEN)).mark); await s.send('Input.dispatchKeyEvent', { type: 'keyUp', key: c, code: 'Digit' + c, windowsVirtualKeyCode: c.charCodeAt(0) }); await s.wait(120); half.push((await J(s, SEEN)).mark); }
+          await press(s, 'Tab'); await s.wait(500); const full = (await J(s, SEEN)).mark; ok(!half.includes(true) && full, 'tank-pdd6: a number marks the set-up when it is entered, not while it is typed', JSON.stringify([half, full]));
+          // the controls are back, but the dock reads otherwise: the filter goes with the beam quality and does not come back by itself
+          await ready('kv-own'); const kq = await s.eval("(() => { const e = Array.from(document.querySelectorAll('.wb-rail select')).find(x => Array.from(x.options).some(o => /150 kV/.test(o.text))); return e ? e.id : ''; })()"), step = async up => { await s.eval("(() => { const e = document.getElementById('" + kq + "'); e.scrollIntoView({ block: 'center' }); e.focus(); return true; })()"); await press(s, up ? 'ArrowUp' : 'ArrowDown'); await s.wait(600); };
+          const kv0 = await s.eval("document.getElementById('" + kq + "').value"), t0 = await s.eval("document.querySelector('.wb-rail').textContent"); await step(false); const kv1 = await s.eval("document.getElementById('" + kq + "').value"), m1 = (await J(s, SEEN)).mark; await step(true); const kv2 = await s.eval("document.getElementById('" + kq + "').value"), t2 = await s.eval("document.querySelector('.wb-rail').textContent"), m2 = (await J(s, SEEN)).mark;
+          ok(!!kq && kv1 !== kv0 && kv2 === kv0 && m1 && m2 === (t2 !== t0), 'kv-own: the quality is put back, and the mark goes only if the dock reads as before', JSON.stringify([kq, kv0, kv1, kv2, m1, m2, t2 !== t0]));
+          // a calibration that the CT section stores is no change of the plan
+          await ready('tps-opposed'); await tap(s, '.wb-rail-title'); await s.wait(200); const had = await s.eval("JSON.stringify(BL.store.get('ctcal', null))"); await s.eval("BL.store.set('ctcal', { points: [[-1000, 0], [0, 1], [1200, 1.6]], kvp: 120, when: '2026-01-01' })"); await tap(s, '.wb-rail-title'); await s.wait(400);
+          const c1 = await J(s, SEEN); await s.eval("BL.store.set('ctcal', null)"); ok(!c1.mark && c1.reset, 'tps-opposed: a calibration stored by the CT section does not mark the plan', JSON.stringify([had, c1]));
+          // after a reload and Back there is no record of the set-up: planning puts it back by itself, so Reset is offered
+          await go(s, 'about', 250); await go(s, 'tps-opposed', 1500); await go(s, 'tps-lung', 1500); await s.eval('BL.store.flush()'); await s.send('Page.reload'); await s.wait(2600);
+          await s.eval('history.back()'); await s.wait(2400); const r1 = await J(s, SEEN); await tap(s, '#tps-beam-add'); await s.wait(700); const r2 = await J(s, SEEN);
+          ok(r1.hash === '#tps-opposed' && r1.reset && !r1.mark && r2.mark && r2.reset, 'tps-opposed after a reload and Back: Reset set-up is offered, and a change is marked', JSON.stringify([r1, r2]));
+          // a list of several: the order they were taken in is no change; an open help text is none
+          await ready('mrphys-contrast-t1w'); await tap(s, '.wb-rail-title'); await s.wait(200); const tis = await s.eval("(() => { const l = Array.from(document.querySelectorAll('#mrphys-contrast-shown button')).filter(b => b.getAttribute('aria-pressed') === 'true'); return l.length > 1 ? l[0].id : ''; })()");
+          await tap(s, '#' + tis); await s.wait(500); const g1 = await J(s, SEEN); await tap(s, '#' + tis); await s.wait(500); const g2 = await J(s, SEEN);
+          ok(!!tis && g1.mark && !g2.mark, 'mrphys-contrast: a tissue taken off marks the set-up, put on again it does not', JSON.stringify([tis, g1, g2]));
+          await go(s, 'about', 250); await go(s, 'xray-ct-body', 1800); await s.eval("(() => { const e = Array.from(document.querySelectorAll('.wb-rail .ui-help')).find(x => x.getClientRects().length); if (e) e.setAttribute('data-hp', '1'); return !!e; })()"); await tap(s, '[data-hp]'); await s.wait(300); const pop = await s.eval("!!document.querySelector('.wb-rail .ui-pop:not([hidden])')");
+          await tap(s, '#xray-ct-kvp-80'); await s.wait(500); const g3 = await J(s, SEEN), kv = await s.eval("(() => { const v = BL.PRESETS.xray.find(p => p.id === 'ct-body'); return !!v; })()"); await tap(s, '#xray-ct-kvp-120'); await s.wait(500); const g4 = await J(s, SEEN);
+          ok(pop && kv && g3.mark && !g4.mark, 'xray-ct-body: with a help text open before, another tube potential marks the set-up and the old one takes the mark away', JSON.stringify([pop, g3, g4]));
+        }
         // the mark goes when no value differs any more
         await ready('dosimetry-photon398'); const d0 = await J(s, VALS);
         await tap(s, '#dos-rad-electron'); await s.wait(700); const d1 = await J(s, SEEN);
@@ -413,6 +463,57 @@ if (want('reset') || want('first')) {
         ok(f1 && f1.mark && f2.length === 2 && !f3.length && f4.indexOf(null) < 0, 'a choice in two groups: Reset set-up sets the group that has the choice, and never sets a group to nothing', JSON.stringify([f1, f2, f3, f4]));
       }
       ok(s.errors().length === 0, 'the first change at ' + w + ': no script error', s.errors().slice(0, 3));
+    } finally { await s.close(); }
+  }
+}
+
+// ------------------------------------------------------------------ 3d. the place is kept when a page builds itself again
+if (want('place')) {
+  const AT = "(() => { const a = document.activeElement; return a && a !== document.body ? a.id || a.tagName : 'body'; })()";
+  {
+    const s = await B.launch({ width: 1440, height: 900, dpr: 1 });
+    try {
+      await start(s);
+      for (const [r, id, key] of [['iq-edge', 'iq-mtf-kind-edge', 'ArrowRight'], ['nm-cal-const', 'nm-cal-sub-const', 'ArrowRight'], ['linac-x6', 'linac-mode-x', 'ArrowRight'], ['chamber-fano', 'cav-gap-0_2', 'ArrowRight'],
+        ['brachy-sources', 'br-nuc-ir192', 'ArrowRight'], ['small-own', 'small-mbeam', 'ArrowDown'], ['tps-lung', 'tps-b-wedge', 'ArrowDown'], ['bench-atten', 'src-energy', 'ArrowDown']]) {
+        await go(s, 'about', 250); await go(s, r, 1600); const WAS = "(() => { window.__was = document.activeElement; return window.__was.id; })()", NEW = "!!window.__was && !window.__was.isConnected";
+        if (!(await s.eval("(() => { const e = document.getElementById('" + id + "'); if (!e) return false; for (let d = e.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true; e.focus(); return document.activeElement === e; })()"))) { ok(false, r + ': ' + id + ' takes the focus'); continue; }
+        const at = []; let built = false;
+        for (let i = 0; i < 2; i++) { await s.eval(WAS); await press(s, key); await s.wait(600); built = built || await s.eval(NEW); at.push(await s.eval(AT)); }
+        const good = key === 'ArrowDown' ? at.every(x => x === id) : at.every(x => x.startsWith(id.replace(/-[^-]*$/, '-'))) && at[0] !== id && await s.eval("document.activeElement.getAttribute('aria-checked') === 'true'");
+        ok(built && good, r + ': after ' + key + ' twice on ' + id + ' the page has built it again and it has the focus', JSON.stringify([built, at]));
+      }
+      // a beam model that is fitted first: planning builds its dock again when the fit ends, with no key pressed
+      await go(s, 'about', 250); await go(s, 'tps-lung', 1600); await s.eval("(() => { const e = document.getElementById('tps-b-model'); e.value = 'x6fff'; e.focus(); return true; })()");
+      await press(s, 'ArrowDown'); const m = []; for (let i = 0; i < 8; i++) { await s.wait(250); m.push(await s.eval(AT)); }
+      ok(m.every(x => x === 'tps-b-model'), 'tps-lung: a beam model that has to be fitted keeps the focus on the list while the page builds itself twice', JSON.stringify(m));
+      await s.eval(`(() => { let wb = null, kind = 'a'; window.BL.addPresets('zzplace', [{ id: 'one', title: 'One' }]); BL.addSection('physics', 'zzplace', 'Built again', 99);
+        BL.views.zzplace = { enter(r, arg) { const make = () => { BL.clear(r); wb = BL.ui.workbench({ id: 'zzplace', eyebrow: 'Test', title: 'Built again', stageTitle: 'Nothing', purpose: 'A page made for a test.', presets: { view: 'zzplace', current: arg } }); r.appendChild(wb.root);
+          const box = document.createElement('input'); box.type = 'text'; box.id = 'zzplace-box'; box.setAttribute('aria-label', 'A box'); box.value = kind; box.addEventListener('change', () => { kind = box.value; make(); });
+          const late = document.createElement('button'); late.type = 'button'; late.id = 'zzplace-late'; late.textContent = 'Build later'; late.addEventListener('click', () => setTimeout(make, 700)); wb.rail.appendChild(late);
+          const go = document.createElement('button'); go.type = 'button'; go.id = 'zzplace-go'; go.textContent = 'Build, then the other'; go.addEventListener('click', () => { make(); document.getElementById('zzplace-other').focus(); });
+          const other = document.createElement('button'); other.type = 'button'; other.id = 'zzplace-other'; other.textContent = 'Other'; for (const e of [box, go, other]) wb.rail.appendChild(e); }; make(); }, leave() { wb = null; } }; return true; })()`);
+      await go(s, 'zzplace-one', 1500); await tap(s, '#zzplace-box'); await s.send('Input.insertText', { text: 'b' }); await press(s, 'Enter'); await s.wait(500); const z1 = await s.eval(AT);
+      await s.send('Input.insertText', { text: 'c' }); await tap(s, '.wb-rail-title'); await s.wait(500); const z2 = await s.eval(AT), z3 = await s.eval("document.getElementById('zzplace-box').value.length");
+      await tap(s, '#zzplace-go'); await s.wait(500); const z4 = await s.eval(AT);
+      await tap(s, '#zzplace-late'); await s.wait(1200); const z5 = await s.eval(AT); await tap(s, '#zzplace-late'); await s.wait(150); await tap(s, '.wb-rail-title'); await s.wait(1100); const z6 = await s.eval(AT);
+      ok(z5 === 'zzplace-late' && z6 !== 'zzplace-late', 'a page that builds itself again some time after the press: the button has the focus again, but not once the trainee has pressed elsewhere', JSON.stringify([z5, z6]));
+      ok(z1 === 'zzplace-box' && z2 !== 'zzplace-box' && z3 >= 2 && z4 === 'zzplace-other', 'a box entered with Enter keeps the focus, one left by a press beside it does not get it back, and a page that sets the focus itself is left alone', JSON.stringify([z1, z2, z3, z4]));
+      ok(s.errors().length === 0, 'the place at 1440: no script error', s.errors().slice(0, 3));
+    } finally { await s.close(); }
+  }
+  {
+    const s = await B.launch({ width: 375, height: 812, dpr: 1 });
+    try {
+      await start(s);
+      const ST = "(() => { const k = document.getElementById('tab-controls'), r = document.querySelector('.wb-rail'); return { key: k && k.getAttribute('aria-expanded'), sheet: r.classList.contains('is-sheet'), folded: r.classList.contains('is-folded'), mark: document.documentElement.getAttribute('data-sheet'), acts: r.querySelectorAll('.sheet-acts').length, at: " + AT + " }; })()";
+      for (const [r, id] of [['iq-edge', 'iq-mtf-kind-slit'], ['nm-cal-const', 'nm-cal-sub-lin']]) {
+        await go(s, 'about', 250); await go(s, r, 1600); await tap(s, '#tab-controls'); await s.wait(700); const a0 = await J(s, ST);
+        await tap(s, '#' + id); await s.wait(700); const a1 = await J(s, ST); await tap(s, '#tab-controls'); await s.wait(600); const a2 = await J(s, ST); await tap(s, '#tab-controls'); await s.wait(600); const a3 = await J(s, ST);
+        ok(a0.sheet && a1.sheet && !a1.folded && a1.key === 'true' && a1.mark === 'controls' && a1.acts === 1 && a1.at === id, r + ' at 375: a choice in the sheet that builds the page again leaves the sheet open, with the focus on the choice', JSON.stringify([a0, a1]));
+        ok(!a2.sheet && a2.key === 'false' && a3.sheet && a3.key === 'true', r + ' at 375: then Controls closes the sheet with one press and opens it with the next', JSON.stringify([a2, a3]));
+      }
+      ok(s.errors().length === 0, 'the place at 375: no script error', s.errors().slice(0, 3));
     } finally { await s.close(); }
   }
 }

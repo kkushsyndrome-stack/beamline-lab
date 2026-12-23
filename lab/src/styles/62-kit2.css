@@ -36,10 +36,11 @@
 .wb-pane-tools .btn.icon-only { width: var(--hit); min-width: var(--hit); padding: 0; }
 .wl { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-3); font-size: var(--t-xs); line-height: var(--lh-head); color: var(--screen-dim); white-space: nowrap; }
 .wl b { font: var(--w-num) var(--t-s)/var(--lh-head) var(--font-m); color: var(--screen-ink); }
-/* one image on a phone or a tablet: as wide as the stage and as tall as it is wide; the toolbar's switch or the page names it, so
-   the band keeps the window, the level and the tools (its name stays for speech) */
-#view:is([data-tier="compact"], [data-tier="medium"]) .wb-stage-body.has-panes[data-layout="single"]:has(> .wb-pane.img:not([hidden])) { height: auto; }
-#view:is([data-tier="compact"], [data-tier="medium"]) .wb-stage-body > .wb-pane.img { height: auto; aspect-ratio: 1 / 1; max-height: 640px; }
+/* one image on a phone: as wide as the stage and as tall as it is wide, but never taller than the window has room for (240 px on a
+   phone on its side); the toolbar's switch or the page names it, so the band keeps the window, the level and the tools (its name
+   stays for speech). Panes side by side, and an image on a wider page, keep to the stage's own height */
+#view[data-tier="compact"] .wb-stage-body.has-panes[data-layout="single"]:has(> .wb-pane.img:not([hidden])) { height: auto; }
+#view[data-tier="compact"] .wb-stage-body:is(:not(.has-panes), [data-layout="single"]) > .wb-pane.img { height: auto; aspect-ratio: 1 / 1; max-height: min(640px, max(240px, calc(100dvh - var(--top-h) - var(--tab-h) - var(--tb-h) - var(--status-h)))); }
 #view[data-tier="compact"] .wb-pane.img:not(.show-name) .wb-pane-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* ---------- the chain of factors: a set-up with nothing to draw, lit on the stage's grid; as tall as itself */
@@ -114,6 +115,8 @@
 
 /* ---------- a toolbar short of room: a tool whose icon carries it drops its word (ui.js, barKit); the word stays for speech (.sr) */
 .wb-toolbar .btn.is-wordless, [data-bar="fold"] .btn.is-wordless { position: relative; gap: 0; padding-inline: 0; min-width: var(--sp-6); justify-content: center; }
+html[data-size="large"] :is(.wb-toolbar, [data-bar="fold"]) .btn.is-wordless { min-width: var(--hit); }
+@media (max-width: 767.98px), (pointer: coarse) { :is(.wb-toolbar, [data-bar="fold"]) .btn.is-wordless { min-width: var(--hit); } }
 .seg button.is-wordless { position: relative; gap: 0; }
 /* the tools of a folding bar keep their width: a tool that shrank or wrapped its words would hide that the row is too narrow */
 [data-bar="fold"] { flex-wrap: nowrap; }

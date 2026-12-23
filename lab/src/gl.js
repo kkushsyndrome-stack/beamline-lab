@@ -1655,9 +1655,10 @@ void main() {
         U.button({ id: prefix + '-zoom-out', icon: 'zoom-out', kind: 'quiet', size: 'small', ariaLabel: 'Zoom out (or -)', onClick: () => V.zoom(1.25) }),
         U.button({ id: prefix + '-png', icon: 'download', kind: 'quiet', size: 'small', ariaLabel: 'Save the 3D view as a PNG', onClick: () => V.png(file || prefix + '.png') })];
     };
+    const offLeave = BL.ui && BL.ui.onLeave ? BL.ui.onLeave(() => V.destroy()) : () => {};      // a view its page forgets goes with the page
     V.destroy = function () {
       if (V.dead) return;
-      V.dead = true; if (raf) cancelAnimationFrame(raf); raf = 0; V.anims.clear();
+      V.dead = true; offLeave(); if (raf) cancelAnimationFrame(raf); raf = 0; V.anims.clear();
       canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onUp);
       canvas.removeEventListener('wheel', onWheel); canvas.removeEventListener('keydown', onKey); canvas.removeEventListener('dblclick', onDbl); canvas.removeEventListener('contextmenu', noMenu);
       canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onRestored);
