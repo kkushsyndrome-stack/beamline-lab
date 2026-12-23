@@ -110,7 +110,20 @@
     else { BL.store.set(s.key, v); paintAttr(s, v); }
     if (s.key === 'theme') paintTopTheme();
     if (s.key === 'side') { if (BL.sideNow) BL.sideNow(); paintToggle(); }
-    if (!(o && o.quiet)) paint();
+    if (!(o && o.quiet)) { paint(); keepChosen(); }
+  }
+  // A larger text or button size moves the sheet's rows under the control just used. Its focus does not move, so the scroll
+  // padding alone does not bring it back: on the next frame, with the new padding, it is scrolled clear of the head and the foot,
+  // and again when the sheet itself changes height just after (the phone bar under it grows with the text, one frame later).
+  let keepUntil = 0;
+  function keepChosen() {
+    if (!D.open || !window.requestAnimationFrame) return;
+    keepUntil = Date.now() + 500; requestAnimationFrame(seeChosen);
+  }
+  function seeChosen() {
+    const a = document.activeElement;
+    if (!D.open || !D.el || !a || a === D.el || !D.el.contains(a) || !a.scrollIntoView) return;
+    padScroll(); a.scrollIntoView({ block: 'nearest' });
   }
   // the page's attributes from the store, as the pre-paint script set them (and as they stay after any other code wrote one)
   function applyAll() { for (const s of S) paintAttr(s, read(s)); paintTopTheme(); }
@@ -196,6 +209,7 @@
     if (D.open && D.el && pinned()) { try { v = Math.round(D.el.getBoundingClientRect().height) + 'px'; } catch (e) { v = '0px'; } }
     if (root.style.getPropertyValue('--sheet-h') !== v) root.style.setProperty('--sheet-h', v);
     padScroll();
+    if (Date.now() < keepUntil) seeChosen();
     pinStage();
   }
   // The sheet scrolls as one under its sticky head and above its sticky foot, so a control focused by Tab must stop clear of both:

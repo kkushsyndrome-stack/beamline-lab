@@ -99,6 +99,16 @@ else {
       const hiddenB = back.filter(p => p.inBody && (p.bottom > p.footTop + 0.5 || p.top < p.headBottom - 0.5));
       ok(hiddenB.length === 0, 'at ' + tag + ' every control reached by Shift+Tab stands between the sheet\'s head and its foot', hiddenB);
     }
+    // ---------------------------------------------------------------- 1b. a larger text size moves the rows: the chosen button stays in sight
+    for (const [w, h] of [[375, 812], [360, 640], [320, 640]]) {
+      await size(w, h);
+      await fresh('home');
+      await openSheet();
+      await S.eval("(() => { const b = [...document.querySelectorAll('#display [role=\"radio\"]')].find(x => /150/.test(x.textContent)); b.focus(); b.click(); return true; })()");
+      await sleep(400);
+      const p = await J("(() => { const a = document.activeElement, d = document.getElementById('display'), q = s => d.querySelector(s).getBoundingClientRect(); if (!a || !d.contains(a)) return null; const r = a.getBoundingClientRect(), dr = d.getBoundingClientRect(), stuck = getComputedStyle(d.querySelector('.dsp-foot')).position === 'sticky'; return { text: a.textContent, size: BL.ui.display.get('text'), top: r.top, bottom: r.bottom, over: Math.max(dr.top, q('.dsp-head').bottom), under: Math.min(innerHeight, dr.bottom, stuck ? q('.dsp-foot').top : Infinity) }; })()");
+      ok(p && p.size === '150' && /150/.test(p.text) && p.top >= p.over - 0.5 && p.bottom <= p.under + 0.5, 'at ' + w + ' x ' + h + ' choosing 150 % text leaves the chosen button in sight, clear of the sheet\'s head and foot', p);
+    }
     await size(1440, 900);
 
     // ---------------------------------------------------------------- 7. the layer stays across a page change
