@@ -538,32 +538,54 @@
   }
   // A question by its id (questions-<id>) and the practice modes that have no route of their own (questions-ten and the rest).
   // quiz.js builds the menu and keeps its sessions private, so the menu is built and the button of the mode, or the "Try" button
-  // of the question found by its own words, is pressed. Where the question's topic is hidden by the pathway, the menu stays with
-  // the words typed in its search box.
+  // of the question found by its own words, is pressed. The quiz box searches only the topics that are ticked and that the chosen
+  // pathway serves, and the palette lists a question from any topic: so for the one search the question's own topic counts as ticked
+  // and the pathway as lifted (the quiz reads its two choices, quizOff and quizAllRoles, through BL.store.get; nothing is saved, and
+  // the menu the trainee comes back to has the trainee's own choices). Where the question still cannot be found (the trainer cannot
+  // show it), the question's own topic is entered, as #questions-<topic> does.
   const QMODE = { ten: 'go-ten', worked: 'go-wp', written: 'go-written', calc: 'go-calc', wrong: 'go-wrong', flagged: 'go-flagged', level: 'go-level' };
   const bankById = id => { for (const q of arr(BL.BANK)) if (q && str(q.id) === id) return q; return null; };
+  // runs fn with the quiz's own two choices read as "this topic is ticked, every pathway served"; the store is put back in any case
+  function withTopicTicked(topic, fn) {
+    const store = BL.store, get = store.get;
+    store.get = function (k, def) {
+      const v = get.apply(store, arguments);
+      if (k === 'quizAllRoles') return true;
+      if (k === 'quizOff' && Array.isArray(v)) return v.filter(t => t !== topic);
+      if (k === 'quizTopics' && Array.isArray(v)) return v.indexOf(topic) < 0 ? v.concat(topic) : v;   // an older save lists the topics that are ticked
+      return v;
+    };
+    try { return fn(); } finally { store.get = get; }
+  }
   if (BL.views.questions && !BL.views.questions.__byRow) {
     const QV = BL.views.questions, orig = QV.enter;
     QV.__byRow = true;
+    // the whole stem is typed (the quiz search wants every word), and the hit is the one whose line is the stem itself: two stems can
+    // share their first 60 characters, so a prefix of the line is not enough. The stem is typed as the quiz reads it (tags to spaces,
+    // entities as written), so that a stem with "&amp;" or "&lt;" in it still finds itself. Gives true when the question was opened.
+    const tryQuestion = (root, q) => {
+      const stem = String(q.q).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(), want = plain(stem), box = root.querySelector('#quiz-search');
+      if (!box) return false;
+      box.value = stem;
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      const lines = Array.from(root.querySelectorAll('.quiz-hit')).map(el => ({ el: el, t: plain((el.querySelector('.small') || el).textContent).replace(/\s+/g, ' ').replace(/…$/, '').trim() })).filter(x => x.t && want.indexOf(x.t) === 0);
+      const exact = lines.filter(x => x.t === want), pick = exact.length ? exact[0] : lines.sort((a, b) => b.t.length - a.t.length)[0];
+      const go = pick && pick.el.querySelector('button');
+      if (go) go.click();
+      return !!go;
+    };
     QV.enter = function (root, arg) {
       const mode = arg && QMODE[arg] ? QMODE[arg] : '', q = !mode && arg ? bankById(arg) : null;
-      const r = orig.call(this, root, mode || q ? '' : arg);
-      try {
-        if (mode) { const b = root.querySelector('#' + mode); if (b) b.click(); }
-        else if (q) {
-          // the whole stem is typed (the quiz search wants every word), and the hit is the one whose line is the stem itself: two
-          // stems can share their first 60 characters, so a prefix of the line is not enough
-          const stem = plain(q.q).replace(/\s+/g, ' ').trim(), box = root.querySelector('#quiz-search');
-          if (box) {
-            box.value = stem;
-            box.dispatchEvent(new Event('input', { bubbles: true }));
-            const lines = Array.from(root.querySelectorAll('.quiz-hit')).map(el => ({ el: el, t: plain((el.querySelector('.small') || el).textContent).replace(/\s+/g, ' ').replace(/…$/, '').trim() })).filter(x => x.t && stem.indexOf(x.t) === 0);
-            const exact = lines.filter(x => x.t === stem), pick = exact.length ? exact[0] : lines.sort((a, b) => b.t.length - a.t.length)[0];
-            const go = pick && pick.el.querySelector('button');
-            if (go) go.click();
-          }
-        }
-      } catch (e) { console.error(e); }
+      if (q) {
+        let opened = false, r0;
+        try { opened = withTopicTicked(str(q.t), () => { r0 = orig.call(this, root, ''); return tryQuestion(root, q); }); } catch (e) { console.error(e); }
+        if (opened) return r0;
+        // not shown by the trainer (a stem it does not take, or a copy of an id it already has): the question's own topic
+        try { if (this.leave) this.leave(); BL.clear(root); } catch (e) { console.error(e); }
+        return orig.call(this, root, str(q.t));
+      }
+      const r = orig.call(this, root, mode ? '' : arg);
+      try { if (mode) { const b = root.querySelector('#' + mode); if (b) b.click(); } } catch (e) { console.error(e); }
       return r;
     };
   }

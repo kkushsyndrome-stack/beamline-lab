@@ -29,11 +29,13 @@
   // announceResults(text) is for a result a person is waiting for (it waits 500 ms so a burst of updates is said once). It is
   // the only region that speaks: the visible #toasts box and the chart's own text are not live. Two queues of one message each:
   // a plain message (the last one said within 60 ms wins) and a result (the last one within 500 ms wins). A plain message never
-  // cancels a waiting result, nor the other way round: both are said, the earlier due first, at least 150 ms apart (a message alone is never held back). Text said
+  // cancels a waiting result, nor the other way round: both are said, the earlier due first, at least 150 ms apart (a message alone is never held back).
+  // announce(text, { keep: true }) is for something that happens once (a prediction scored, a run done, a mission complete): it
+  // is said after what is before it and no later message takes its place; tag: a later kept message with the same tag does. Text said
   // again later is announced again (the region is emptied first). While a modal dialog is open the rest of the page is hidden
   // from assistive technology, so the text goes into a status region inside the open dialog (data-announcer) and not into
   // #announcer.
-  const ann = { q: { p: null, r: null }, t: 0, clear: 0, gap: 0 };
+  const ann = { q: { p: null, r: null }, kept: [], t: 0, clear: 0, gap: 0, keptAt: 0 };
   function announcer() {
     let el = BL.$('announcer'); if (el) return el;
     el = h('div', { id: 'announcer', class: 'sr', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
@@ -61,25 +63,28 @@
   function annWipe() { for (const el of Array.from(document.querySelectorAll('#announcer, [data-announcer]'))) el.textContent = ''; }
   function annPump() {
     clearTimeout(ann.t); ann.t = 0;
-    const items = [ann.q.p, ann.q.r].filter(Boolean).sort((a, b) => a.due - b.due);
+    const items = [ann.q.p, ann.q.r].concat(ann.kept).filter(Boolean).sort((a, b) => a.due - b.due);
     if (!items.length) return;
     const it = items[0], now = Date.now(), at = Math.max(it.due, ann.gap);
     ann.t = setTimeout(() => {
       ann.t = 0;
       const tg = annTarget();
       if (tg.fresh) { it.due = Date.now() + 60; ann.t = setTimeout(annPump, 60); return; }
-      ann.q[it.kind] = null; ann.gap = ann.q.p || ann.q.r ? Date.now() + 150 : 0;
+      if (it.kind === 'k') { const i = ann.kept.indexOf(it); if (i >= 0) ann.kept.splice(i, 1); ann.keptAt = Date.now(); } else ann.q[it.kind] = null;
+      ann.gap = it.kind === 'k' || ann.q.p || ann.q.r || ann.kept.length ? Date.now() + 150 : 0;
       annWipe(); tg.el.textContent = it.msg;
       clearTimeout(ann.clear); ann.clear = setTimeout(annWipe, 10000);
       annPump();
     }, Math.max(0, at - now));
   }
   ui.announce = function (text, o) {
-    const msg = String(text === undefined || text === null ? '' : text).replace(/\s+/g, ' ').trim(), kind = o && o.delay > 60 ? 'r' : 'p';
+    const msg = String(text === undefined || text === null ? '' : text).replace(/\s+/g, ' ').trim(), kind = o && o.keep ? 'k' : o && o.delay > 60 ? 'r' : 'p';
     announcer(); annTarget();                  // the regions exist before text goes into them
-    if (!msg) { ann.q.p = ann.q.r = null; clearTimeout(ann.t); clearTimeout(ann.clear); ann.t = 0; annWipe(); return; }
-    clearTimeout(ann.clear); annWipe();
-    ann.q[kind] = { kind: kind, msg: msg, due: Date.now() + (o && o.delay >= 0 ? o.delay : 60) };
+    if (!msg) { ann.q.p = ann.q.r = null; ann.kept = []; ann.gap = 0; clearTimeout(ann.t); clearTimeout(ann.clear); ann.t = 0; annWipe(); return; }
+    // a kept message said a moment ago stays its 150 ms, so it is heard; anything else is emptied at once (the same text again is then new)
+    if (Date.now() - ann.keptAt >= 150) { clearTimeout(ann.clear); annWipe(); }
+    const it = { kind: kind, msg: msg, tag: (o && o.tag) || '', due: Date.now() + (o && o.delay >= 0 ? o.delay : 60) };
+    if (kind === 'k') { ann.kept = ann.kept.filter(x => x.msg !== msg && !(it.tag && x.tag === it.tag)); ann.kept.push(it); } else ann.q[kind] = it;
     annPump();
   };
   ui.announceResults = function (text) { ui.announce(text, { delay: 500 }); };
@@ -105,9 +110,16 @@
     ui.announce(on ? 'Motion paused' : 'Motion running');
   };
   ui.animates = function () { motion.seq = BL.navSeq; paintMotion(); };
-  // before a page opens: the old page's keys, layers, palette and simulator marks go
+  // before a page opens: the old page's keys, layers, palette and simulator marks go, and the document listeners its parts
+  // left (PAGE_OFF: a guide strip's bl:guide listener) are let go
+  const PAGE_OFF = new Set();
+  const ARRIVED = { said: '' };      // what ui.arrive said last on this page
+  // onLeave(fn) -> off: fn once, when the page is left (a document or window listener of a part goes with its page)
+  ui.onLeave = fn => { PAGE_OFF.add(fn); return () => PAGE_OFF.delete(fn); };
   ui.pageChanged = function () {
     paintMotion();
+    for (const f of Array.from(PAGE_OFF)) { PAGE_OFF.delete(f); try { f(); } catch (e) { console.error(e); } }
+    ARRIVED.said = '';
     try {
       kstate.viewOpen = true;
       for (let i = KEYS.length - 1; i >= 0; i--) if (KEYS[i].view) KEYS.splice(i, 1);
@@ -121,15 +133,25 @@
   };
   ui.toast = (t) => BL.toast(t);
 
-  // value, set, onChange on any element
+  // value, set, onChange on any element. Every such kit control is known to the kit (VALUED), so a workbench can put a set-up's
+  // values back through each control's own set() when "Reset set-up" is pressed
+  const VALUED = new WeakSet();
+  // a workbench toolbar's own end group (toolbar -> .wb-toolbar-end): a page that empties the toolbar takes it out, and the
+  // mission dock puts this same group back (never a second one), so the toolbar's fold, scroll padding and Missions word see it
+  const KIT_END = new WeakMap();
   function valued(el, get, put) {
     const subs = [];
+    VALUED.add(el);
     Object.defineProperty(el, 'value', { configurable: true, enumerable: true, get: get, set: v => put(v, false) });
     el.set = (v, fire) => put(v, !!fire);
     el.onChange = fn => { if (typeof fn === 'function') subs.push(fn); return () => { const i = subs.indexOf(fn); if (i >= 0) subs.splice(i, 1); }; };
     // each new value also goes up the page as bl:control (the workbench marks a set-up "changed" from it: a slider moved by its
-    // arrow keys sends no input event of its own)
-    el.emit = (v, info) => { for (const f of subs.slice()) { try { f(v, el, info); } catch (e) { console.error(e); } } try { el.dispatchEvent(new CustomEvent('bl:control', { bubbles: true, detail: { value: v } })); } catch (e) { /* no listener needs it */ } };
+    // arrow keys sends no input event of its own). It goes before the page's own handlers run: a handler may build the dock
+    // again, and a control that has left the page is heard by nobody
+    el.emit = (v, info) => {
+      try { el.dispatchEvent(new CustomEvent('bl:control', { bubbles: true, detail: { value: v } })); } catch (e) { /* no listener needs it */ }
+      for (const f of subs.slice()) { try { f(v, el, info); } catch (e) { console.error(e); } }
+    };
     return el;
   }
   ui.valued = valued;
@@ -336,7 +358,7 @@
       if (fire && val !== last) { last = val; el.emit(val); } else if (!fire) last = val;
     }
     const ctl = o.unit ? h('span', { class: 'ui-numbox wide' }, box, h('span', { class: 'ui-unit', text: o.unit })) : box;
-    const el = valued(o.label ? fieldBox('number', o, id, ctl, null, id) : h('span', { class: 'ui-field ui-number bare', id: id + '-field' }, ctl), () => val, put);
+    const el = valued(o.label ? fieldBox('number', o, id, ctl, null, id) : h('span', { class: 'ui-field ui-number bare', id: o.wrapId === false ? null : id + '-field' }, ctl), () => val, put);
     el.appendChild(box.msg);
     el.input = box; el.setDisabled = d => { box.disabled = !!d; };
     box.value = show(val);
@@ -346,7 +368,7 @@
 
   // stepper({ id, label, value, min, max, step, unit, format, decimals, onChange }): a number between minus and plus buttons
   ui.stepper = function (o) {
-    const id = o.id || uid('step'), inner = ui.number(Object.assign({}, o, { label: null, help: null, hint: null, id: id, onChange: null }));
+    const id = o.id || uid('step'), inner = ui.number(Object.assign({}, o, { label: null, help: null, hint: null, id: id, onChange: null, wrapId: false }));      // the field round the whole stepper carries id-field, and it alone
     const step = +o.step > 0 ? +o.step : 1;
     const dec = ui.button({ id: id + '-dec', icon: 'minus', ariaLabel: 'Decrease ' + (textOf(o.label) || 'value'), class: 'ui-step-btn', onClick: () => inner.set(inner.value - step, true) });
     const inc = ui.button({ id: id + '-inc', icon: 'plus', ariaLabel: 'Increase ' + (textOf(o.label) || 'value'), class: 'ui-step-btn', onClick: () => inner.set(inner.value + step, true) });
@@ -390,7 +412,7 @@
     const isOn = v => (multi ? val.some(x => same(x, v)) : same(val, v));
     for (const it of o.items || []) {
       const arr = Array.isArray(it), v = arr ? it[0] : it.value, t = arr ? it[1] : it.label, title = arr ? it[2] : it.title;
-      const b = h('button', { type: 'button', id: o.buttonId ? o.buttonId(v) : id + '-' + idOf(v), 'data-v': String(v), title: title || null, disabled: !arr && it.disabled ? true : null, role: multi ? null : 'radio' }, !arr && it.icon ? ui.icon(it.icon, { size: 16 }) : null, t === undefined || t === null ? String(v) : t);
+      const b = h('button', { type: 'button', id: o.buttonId ? o.buttonId(v) : id + '-' + idOf(v), 'data-v': String(v), title: title || null, disabled: !arr && it.disabled ? true : null, role: multi ? null : 'radio' }, !arr && it.icon ? ui.icon(it.icon, { size: 16 }) : null, !arr && it.icon ? h('span', { class: 'seg-word' }, t === undefined || t === null ? String(v) : t) : t === undefined || t === null ? String(v) : t);
       b.addEventListener('click', () => pick(v, true));
       btns.push([v, b]); box.appendChild(b);
     }
@@ -441,7 +463,8 @@
   };
 
   // menu(button, { id, label, title, items: [...] or () => [...], onOpen }): a menu of links or actions that opens under its
-  // button (a sheet along the bottom of a phone screen). Items: { label, sub, href, current, preset, onSelect(ev) }.
+  // button (a sheet along the bottom of a phone screen). Items: { label, sub, href, current, preset, check, onSelect(ev) }
+  // (check: true or false makes it a tick box in the menu: its state is said and drawn at the item's end).
   // The menu sits in the page right after its button (so it follows it in reading and Tab order) and is placed on screen
   // with fixed coordinates. The button gets aria-haspopup and aria-expanded, and aria-controls while the menu is open. Focus
   // moves to the current (or first) item; the arrow keys, Home and End move; Escape closes and returns focus to the button,
@@ -464,8 +487,8 @@
       // a toolbar that folds puts its folded tools first (btn.foldItems, set by the workbench), in their order
       const folded = typeof btn.foldItems === 'function' ? (btn.foldItems() || []) : [];
       for (const it of folded.concat((typeof o.items === 'function' ? o.items() : o.items) || [])) {
-        const b = h(it.href ? 'a' : 'button', { id: it.id || null, class: 'ui-menu-item', role: 'menuitem', tabindex: '-1', href: it.href || null, type: it.href ? null : 'button', 'aria-current': it.current ? 'true' : null, 'data-preset': it.preset !== undefined && it.preset !== null ? String(it.preset) : null },
-          h('span', null, h('span', { class: 'ui-menu-label', text: it.label }), it.sub ? h('span', { class: 'ui-menu-sub', text: it.sub }) : null));
+        const b = h(it.href ? 'a' : 'button', { id: it.id || null, class: 'ui-menu-item', role: it.check === undefined ? 'menuitem' : 'menuitemcheckbox', 'aria-checked': it.check === undefined ? null : String(!!it.check), tabindex: '-1', href: it.href || null, type: it.href ? null : 'button', 'aria-current': it.current ? 'true' : null, 'data-preset': it.preset !== undefined && it.preset !== null ? String(it.preset) : null },
+          h('span', null, h('span', { class: 'ui-menu-label', text: it.label }), it.sub ? h('span', { class: 'ui-menu-sub', text: it.sub }) : null), it.check === undefined ? null : h('span', { class: 'ui-menu-check', 'aria-hidden': 'true' }, it.check ? ui.icon('check', { size: 16, stroke: 2.6 }) : null));
         b.addEventListener('click', ev => { close(!it.href); if (it.onSelect) it.onSelect(ev); });
         el.appendChild(b);
       }
@@ -615,15 +638,16 @@
   // .setup-cols above eight, one at compact) and "Reset set-up". Arrows move, Enter picks, Escape closes; focus goes back to the
   // button. A set-up with hidden: true is left out of the list, its count, the steps and the palette (still known to
   // wb.setup); short: a shorter name for the button below the expanded tier. The chip links #<view>-preset-<p> stay in the
-  // page, hidden. nav.setCurrent(id), nav.setChanged(bool), nav.step(+1 | -1), nav.open(), nav.close(), nav.fit() (nothing to
-  // measure), nav.onReset (set by the workbench before "Reset set-up" goes to the set-up again).
+  // page, hidden. nav.setCurrent(id), nav.setChanged(bool), nav.setResettable(bool) (Reset set-up shows only while true),
+  // nav.current() (the id shown, or null; nav.onCurrent() hears a change), nav.step(+1 | -1), nav.open(), nav.close(), nav.fit()
+  // (nothing to measure), nav.onReset (set by the workbench before "Reset set-up" goes to the set-up again).
   function setupSwitcher(o, nav, list, row, nid, countText, getCur, setCur, go) {
     const wbId = o.switcher, view = o.view;
     nav.classList.add('is-menu', 'setup');
     nav.setAttribute('aria-label', o.ariaLabel || 'Set-ups');
     const shown = () => list.filter(p => !p.hidden);
     const cur = () => { const c = getCur(); return c === null ? null : list.find(p => String(p.id) === c) || null; };
-    let changed = false, isOpen = false, active = -1, filterText = '';
+    let changed = false, canReset = false, isOpen = false, active = -1, filterText = '';
     // at compact the words are hidden text (the count shows): data-v4-allow-clip marks that clip as meant
     const nameEl = h('span', { class: 'nm ui-chips-open-text', 'data-v4-allow-clip': '' }), shortEl = h('span', { class: 'nm-short', 'aria-hidden': 'true', 'data-v4-allow-clip': '' });
     const nEl = h('span', { class: 'n' }), chEl = h('span', { class: 'chip accent setup-changed', text: 'changed', hidden: true });
@@ -653,7 +677,9 @@
       const stepOk = all.length > 1 || (all.length === 1 && i < 0);
       prev.setAttribute('aria-disabled', String(!stepOk)); next.setAttribute('aria-disabled', String(!stepOk));
       prev.hidden = next.hidden = all.length < 2 && i >= 0;
-      reset.hidden = !c;
+      // Reset set-up shows only where the workbench can put the set-up's values back (nav.setResettable); the sheet's Reset follows
+      reset.hidden = !c || !canReset;
+      const sheetReset = document.getElementById(wbId + '-sheet-reset'); if (sheetReset && sheetReset.hidden !== reset.hidden) sheetReset.hidden = reset.hidden;
       nav.hidden = !list.length;
     }
     function build() {
@@ -746,8 +772,10 @@
       else if ((k === 'Home' || k === 'End') && ev.currentTarget === listEl) { ev.preventDefault(); setActive(k === 'Home' ? 0 : opts.length - 1, true); }
       else if (k === 'Enter') { ev.preventDefault(); const e = opts[active]; if (e) { const p = list.find(x => String(x.id) === e.getAttribute('data-preset')); if (p) pick(p); } }
       else if (k === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(true); }
-      else if (k === 'Tab') { close(false); }
+      // Tab goes on to Reset set-up while it shows (the panel stays open until the focus leaves it); else out, and the panel closes
+      else if (k === 'Tab') { if (!ev.shiftKey && !reset.hidden) { ev.preventDefault(); reset.focus(); } else close(false); }
     };
+    reset.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(true); } });
     listEl.addEventListener('keydown', keys); filter.addEventListener('keydown', keys);
     filter.addEventListener('input', () => { filterText = filter.value; build(); });
     panel.addEventListener('focusout', ev => { const t = ev.relatedTarget; if (t && !nav.contains(t)) close(false); });
@@ -756,8 +784,11 @@
       setCur(c === undefined || c === null ? null : String(c));
       for (const a of Array.from(row.children)) { if (a.getAttribute('data-preset') === getCur()) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }
       label(); if (isOpen) build();
+      if (typeof nav.onCurrent === 'function') nav.onCurrent();
     };
+    nav.current = () => getCur();
     nav.setChanged = on => { on = !!on; if (on === changed) return; changed = on; label(); if (isOpen) build(); };
+    nav.setResettable = on => { on = !!on; if (on === canReset) return; canReset = on; label(); };
     nav.step = step; nav.open = open; nav.close = close; nav.button = openBtn; nav.panel = panel;
     label();
     return nav;
@@ -1158,7 +1189,7 @@
   };
 
   // ================================================================ the workbench layout
-  // workbench({ id, section, eyebrow, title, purpose, presets: { view, current, items }, actions, railTitle, stageTitle,
+  // workbench({ id, section, eyebrow, title, purpose, presets: { view, current, items, restores, state }, actions, railTitle, stageTitle,
   //   stage: 'screen' | 'surface', limits, about, aboutTitle, aboutMore, aboutOpen, missions, railSide, mark })
   // returns { root, head, rail, railEl, stage, stageEl, toolbar, tiles, panels, about, aboutEl, chips, setRail, dock, hint, under }
   // (the sixteen keys of 3.0.2) and, not enumerable, the frame of version 4: primary, busy, setup, trace, strip, words, notice,
@@ -1168,7 +1199,16 @@
   // --wb-head-h. Then the guide strip's slot, then the body: the stage column first in the page (toolbar, run line, stage body,
   // status line; the read-out strip; the result in words; the line under the stage; the prediction slot), the dock (shown at
   // its left from the expanded tier) and the analysis. --stage-h caps every picture in the stage body (65-workbench.css).
-  const WBK = { applied: new Set(), changed: new Map(), force: false, keysOff: null, said: { t: '', at: 0 } };
+  const WBK = { applied: new Set(), changed: new Map(), force: false, keysOff: null, said: { t: '', at: 0 }, snaps: new Map(), pressed: new Set(), noReset: new Set(), restore: null };
+  // a Reset set-up waiting for its page to open again (Reset opens the route anew): the workbench that mounts with the same entry,
+  // section and set-up sets its kit controls back (I.restoreTo); a Reset that no page answers within 4 s is dropped
+  function restorePending() {
+    const R = WBK.restore; if (!R) return;
+    if (Date.now() - R.t > 4000) { WBK.restore = null; return; }
+    const I = SIM.info;
+    if (!I || !I.built || !I.restoreTo || BL.navSeq === R.seq || !I.wb.root.isConnected || I.snapKey() !== R.key) return;
+    WBK.restore = null; I.restoreTo(R.key, R.snap);
+  }
   const entryNo = () => { try { const s = history.state; return s && typeof s === 'object' && s.bl !== undefined && s.bl !== null ? String(s.bl) : ''; } catch (e) { return ''; } };
   const storeGet = (k, d) => { try { const v = BL.store.get(k, d); return v === undefined || v === null ? d : v; } catch (e) { return d; } };
   const storeSet = (k, v) => { try { BL.store.set(k, v); } catch (e) { /* kept for this visit only */ } };
@@ -1225,7 +1265,7 @@
     return { root: root, head: head, body: body, tabs: tabs, panel: panel };
   };
   // say a sentence once: the same words again within 3 s are not said twice (the kit and calmL2 may both have them)
-  const sayOnce = text => { const t = String(text || '').trim(); if (!t) return false; const now = Date.now(); if (WBK.said.t === t && now - WBK.said.at < 3000) return false; WBK.said = { t: t, at: now }; ui.announce(t); return true; };
+  const sayOnce = (text, so) => { const t = String(text || '').trim(); if (!t) return false; const now = Date.now(); if (WBK.said.t === t && now - WBK.said.at < 3000) return false; WBK.said = { t: t, at: now }; ui.announce(t, so); return true; };
   ui.workbench = function (o) {
     o = o || {};
     const id = o.id || uid('wb');
@@ -1280,6 +1320,7 @@
     syncGuideSlot(guide);
     const end = h('div', { class: 'wb-toolbar-end', id: id + '-toolbar-end' }, dock && dock.button ? dock.button : null);
     const toolbar = h('div', { class: 'wb-toolbar', role: 'toolbar', id: id + '-toolbar', 'aria-label': (o.stageTitle || 'Picture') + ' tools' }, end);
+    KIT_END.set(toolbar, end);
     const runline = h('div', { class: 'wb-runline', id: id + '-runline', role: 'progressbar', 'aria-label': 'Run in progress', 'aria-valuemin': '0', 'aria-valuemax': '100', hidden: true }, h('i', { class: 'wb-runline-bar' }));
     const stageBody = h('div', { class: 'wb-stage-body', id: id + '-stage-body' });
     const lampWord = h('span', { class: 'wb-lamp-word', text: 'Ready' });
@@ -1322,10 +1363,11 @@
     const body = h('div', { class: 'wb-body' + (o.railSide === 'right' ? ' rail-right' : '') }, main, rail, read);
     const root = h('div', { class: 'wrap wb', id: id }, head, guide, body, wide, about);
     // the stage budget of SPEC section 5, on the root: the window less the top bar, the tab bar, the head, the guide strip and
-    // the stage chrome (--wb-chrome: toolbar, status line, strip, gaps), less --wb-extra; 240 to 760 px. --wb-head-h and
+    // the stage chrome (--wb-chrome: toolbar, status line, strip, gaps), less --wb-extra; 240 px (times the
+    // text size, so a picture keeps its share of a page whose words have grown) to 760 px. --wb-head-h and
     // --wb-extra start at the head's usual 84 px and 0, and are measured once the page is in place
     root.style.setProperty('--wb-head-h', '84px'); root.style.setProperty('--wb-extra', '0px');
-    root.style.setProperty('--stage-h', 'clamp(240px, calc(100dvh - var(--top-h) - var(--tab-h) - var(--wb-head-h) - var(--wb-guide-h, 0px) - var(--wb-chrome) - var(--wb-extra)), 760px)');
+    root.style.setProperty('--stage-h', 'clamp(calc(240px * var(--ts, 1)), calc(100dvh - var(--top-h) - var(--tab-h) - var(--wb-head-h) - var(--wb-guide-h, 0px) - var(--wb-chrome) - var(--wb-extra)), 760px)');
     if (ui.instrumentLayout) ui.instrumentLayout(body, rail, main, root, stage, read, about, o, { id: id, toolbar: toolbar, end: end, links: links, under: under, sync: syncUnder });
     const W = { root: root, head: head, rail: railBody, railEl: rail, stage: stageBody, stageEl: stage, toolbar: toolbar, tiles: tiles, panels: panels, about: aboutBody, aboutEl: about, chips: chips, setRail: setRail, dock: dock, hint: hint, under: under };
     simulator(W, id, toolbar, end, o.section, { o: o, h1Text: h1Text, head: head, guide: guide, body: body, main: main, read: read, runline: runline, lamp: lamp, lampWord: lampWord,
@@ -1345,6 +1387,8 @@
   //                         12 ms slices a frame; then busy(false)
   //   wb.setup(arg, apply)  apply a set-up when it is picked or first opened: never on going back, never twice for one history
   //                         entry (a rebuild in the same visit keeps the trainee's values), again after "Reset set-up"
+  //   wb.changed()          the trainee changed the set-up where no control of the dock shows it, on a page that gives no
+  //                         presets.state: the changed mark then stays until the set-up is applied again
   //   wb.trace(o)           record the main chart (handed on to BL.trace when it exists); wb.trace(null) clears
   //   wb.strip              { el, tiles, title, set(list, { lead }), clear() }; wb.words(text, { say }); wb.notice(el);
   //                         wb.predictSlot(el | null); wb.status(text | node, { chip: { text, kind } }); wb.topics(tabs | null);
@@ -1353,7 +1397,8 @@
   // has mounted its tools (two frames after the build), when the primary button changes, at each change of busy and when the
   // page is left (leaving: true, with the last primary seen). id is the section (o.section, else the workbench id when it is
   // a section, else the route); wb is the workbench id. Toolbar rule: nothing the kit makes wraps a toolbar child, the end
-  // group is kept last, the toolbar is one Tab stop (a roving tabindex) and the arrow keys move between the tools.
+  // group is kept last, the toolbar is one Tab stop (a roving tabindex; not where it holds a choice group, tabs, a select or a
+  // box, which keep the arrow keys: there each tool is a Tab stop) and the arrow keys move between the tools.
   function simulator(W, id, toolbar, end, section, K) {
     let sec = section || id;
     if (!section && !(BL.meta && BL.meta(id))) { try { const r = BL.route && BL.route(); if (r && r.name && BL.meta && BL.meta(r.name)) sec = r.name; } catch (e) { /* keep the workbench id */ } }
@@ -1424,7 +1469,7 @@
           const filled = !!W.tiles.querySelector('.ui-tile');
           if (lost && filled) { try { K.tilesTitle.focus({ preventScroll: false }); } catch (e) { /* ignore */ } }
           const said = b.say || resultSentence();
-          if (said) setTimeout(() => sayOnce(said), lost && filled ? 300 : 0);
+          if (said) setTimeout(() => sayOnce(said, { keep: true }), lost && filled ? 300 : 0);      // kept: a page's own message in the same moment does not take its place
           if (filled && !inView(K.strip)) K.ready.hidden = false;
         }
       }
@@ -1458,28 +1503,147 @@
       I.setups.push({ arg: arg, applied: go });
       if (go) { WBK.applied.add(key); WBK.applying = true; try { if (typeof apply === 'function') apply(arg); } finally { WBK.applying = false; } WBK.changed.delete(entryNo() + '|' + sec); }
       I.lastApply = { arg: arg, apply: apply };
-      if (K.chips && K.chips.setChanged) K.chips.setChanged(WBK.changed.get(entryNo() + '|' + sec) === true);
+      paintChanged();
       return go;
     });
     def('setups', () => I.setups.slice());
-    // "changed": a dock control changed by the trainee since the set-up was applied
-    // a trusted input or change in the dock, or a kit control's new value (bl:control) within 1.5 s of the trainee's own key or
-    // pointer in the dock (so a value code sets while the page builds, or while a set-up is applied, does not count)
-    let userAt = 0;
-    const touched = ev => { if (ev.isTrusted !== false) userAt = Date.now(); };
-    for (const t of ['keydown', 'pointerdown', 'input']) W.railEl.addEventListener(t, touched, true);
-    const markChanged = ev => {
-      if (WBK.applying) return;
-      if (ev.type === 'bl:control') { if (!userAt || Date.now() - userAt > 1500) return; }
-      else if (!ev.isTrusted && ev.isTrusted !== undefined) return;
-      WBK.changed.set(entryNo() + '|' + sec, true); if (K.chips && K.chips.setChanged) K.chips.setChanged(true);
+    // "Reset set-up" puts the set-up back.
+    // The record: when a set-up opens (once the page has mounted, not on Back), the value of every kit control in the dock is
+    // kept by its id (VALUED). The page itself may still set a value after that, so the record is taken once more at the
+    // trainee's first key or pointer press in the workbench, before that press does anything. From then on it only grows: a
+    // control that comes into the dock later (another view, another choice) joins it with the first value it shows.
+    // The mark "changed": set when the trainee changes a control in the dock, and when a press or an entry anywhere in the
+    // workbench changes a value in the dock while its handlers run (an energy chosen in the toolbar, a button that adds a
+    // filter). The primary action in the toolbar uses the set-up: what it moves without a word (an arc sent to its start) does
+    // not mark it, nor does what the page moves by itself (an arc that plays, an automatic window). The mark goes only when
+    // nothing can differ: every recorded control has the set-up's value again (for one that another view hides, the last value
+    // seen counts) and the dock reads as it did before the change.
+    // A page whose dock shows only a part of its set-up (one beam of a plan, the boxes of one tab) gives the kit its whole state
+    // instead: presets.state() returns all that a set-up fixes as one string, without what is only looked at or calculated. The
+    // mark then follows that string alone, and a change on the picture counts too. Elsewhere a change that the dock does not
+    // show, or one made on the picture with the pointer, is not seen.
+    // Reset opens the route again; once the page has mounted, each kit control in the dock whose value still differs, whoever
+    // moved it, is set back through its own set(v, true), so the page hears the change. A control that another view hides then
+    // is the page's to put back.
+    // Both show only while Reset can be done: the record holds a control and nothing but kit controls was changed; a page's own
+    // box changed in the dock, or a value still off after a Reset, keeps both away from that set-up for this visit's entry. A
+    // page that puts everything back by itself whenever a set-up opens says so (presets.restores): there Reset always shows.
+    const ek = () => entryNo() + '|' + sec;
+    const snapKey = () => ek() + '|' + (current() || '');
+    const kitCtls = () => Array.from(W.railEl.querySelectorAll('[id]')).filter(e => VALUED.has(e));
+    const valOf = e => { try { return JSON.stringify(e.value === undefined ? null : e.value); } catch (er) { return String(e.value); } };
+    const takeSnap = () => { const m = new Map(); for (const e of kitCtls()) m.set(e.id, valOf(e)); return m; };
+    const differs = m => kitCtls().some(x => m.has(x.id) && valOf(x) !== m.get(x.id));
+    const isChanged = () => !!WBK.changed.get(ek());
+    const kitOwner = t => { for (let n = t; n && n !== W.railEl; n = n.parentElement) if (VALUED.has(n)) return n; return null; };
+    // only for the set-up the record was taken for (a page that moves its switcher to another set-up, as machines does when
+    // its view changes, leaves that record behind), and only for a dock that is in the page (detectors and qa take only the
+    // head: their own controls are not the kit's to set back)
+    const shownSetup = () => { const c = K.chips && typeof K.chips.current === 'function' ? K.chips.current() : current(); return c === undefined || c === null ? null : String(c); };
+    const restores = !!(o.presets && o.presets.restores);
+    const ownState = () => { const g = o.presets && o.presets.state; if (typeof g !== 'function') return null; try { return String(g()); } catch (er) { console.error(er); return null; } };
+    const newRec = () => ({ set: takeSnap(), last: new Map(), text: W.railEl.textContent, own: ownState() });
+    const resettable = () => { const r = WBK.snaps.get(snapKey()); return !!(current() && shownSetup() === current() && W.railEl.isConnected && r && (r.set.size || restores) && !WBK.noReset.has(snapKey())); };
+    function paintChanged() {
+      if (!K.chips || !K.chips.setChanged) return;
+      const ok = resettable();
+      if (K.chips.setResettable) K.chips.setResettable(ok);
+      K.chips.setChanged(ok && isChanged());
+    }
+    const mark = by => { WBK.changed.set(ek(), by || WBK.changed.get(ek()) || true); paintChanged(); };
+    // wb.changed(): a page without a state of its own (presets.state) says that the trainee changed the set-up where no control of
+    // the dock shows it. The mark then stays until the set-up is applied again
+    def('changed', () => { if (!WBK.applying && current()) mark('page'); });
+    I.snapKey = snapKey;
+    I.snapNow = () => {
+      const k = snapKey();
+      if (current() && !(typeof BL.navKind === 'function' && BL.navKind() === 'back') && !WBK.snaps.has(k) && !isChanged()) WBK.snaps.set(k, newRec());
+      if (restores) WBK.changed.delete(ek());
+      settle(); paintChanged();
     };
+    // look at the dock: a control new to it joins the record, the last value of each is kept; a mark goes if nothing differs
+    const settle = () => {
+      const r = WBK.snaps.get(snapKey());
+      if (!r || WBK.applying || SIM.info !== I || !W.railEl.isConnected) return;
+      for (const [id, v] of takeSnap()) { if (!r.set.has(id)) r.set.set(id, v); r.last.set(id, v); }
+      if (r.own !== null) {
+        if ((ownState() !== r.own) === isChanged()) return;
+        if (isChanged()) { WBK.changed.delete(ek()); paintChanged(); } else mark();
+        return;
+      }
+      if (!isChanged()) { r.text = W.railEl.textContent; return; }
+      if (WBK.changed.get(ek()) === 'page' || !r.set.size || W.railEl.textContent !== r.text) return;
+      for (const [id, v] of r.set) if (r.last.get(id) !== v) return;
+      WBK.changed.delete(ek()); paintChanged();
+    };
+    // set back what differs, the first control first (a page may build its dock again after a change, so the controls are
+    // looked up afresh each time); then look again over a few frames, as a page may redraw its dock a frame later. null is the
+    // value of an empty box, and the page can take it; a group of choices shows null when the choice is made in another group,
+    // and its page has no answer to it: that other group is the one to set
+    const takes = (x, v) => v !== 'null' || !!x.querySelector('input:not([type=radio]):not([type=checkbox]), textarea') || /^(input|textarea)$/i.test(x.tagName);
+    I.restoreTo = (k, snap) => {
+      const tries = new Map();
+      const pass = () => {
+        for (let n = 0; n < 60; n++) {
+          const e = kitCtls().find(x => snap.has(x.id) && valOf(x) !== snap.get(x.id) && takes(x, snap.get(x.id)) && (tries.get(x.id) || 0) < 3);
+          if (!e) return;
+          tries.set(e.id, (tries.get(e.id) || 0) + 1);
+          WBK.applying = true;
+          try { e.set(JSON.parse(snap.get(e.id)), true); } catch (er) { console.error(er); } finally { WBK.applying = false; }
+        }
+      };
+      const off = () => differs(snap);
+      pass(); WBK.changed.delete(ek()); paintChanged();
+      frame(() => frame(() => { if (!root.isConnected) return; if (off()) { tries.clear(); pass(); }
+        frame(() => frame(() => { if (!root.isConnected) return; WBK.changed.delete(ek()); if (off()) WBK.noReset.add(k); paintChanged(); })); }));
+    };
+    let userAt = 0, within = false, before = null;      // the last press in the dock; a press or an entry is being handled; the dock as it found it
+    // the first press or entry anywhere in the workbench: until then all is the set-up's, so the record is taken once more
+    const firstPress = () => {
+      const k = snapKey();
+      if (WBK.applying || WBK.pressed.has(k) || !WBK.snaps.has(k)) return;
+      WBK.pressed.add(k);
+      if (!isChanged()) { WBK.snaps.set(k, newRec()); paintChanged(); }
+    };
+    // a press or an entry on its way in, before any handler of the page, and on its way out: a value that has changed meanwhile
+    // and is not the set-up's is the trainee's change. No frame passes between the two, so what plays does not count
+    const comes = ev => {
+      if (ev.isTrusted === false) return;
+      if (ev.currentTarget === W.railEl) userAt = Date.now();
+      within = true; setTimeout(() => { within = false; }, 0);
+      firstPress(); if (ev.type === 'keydown' || ev.type === 'pointerdown') settle();
+      before = isChanged() ? null : takeSnap();
+    };
+    const goes = ev => {
+      const was = before, r = WBK.snaps.get(snapKey());
+      if (ev.isTrusted === false || !was || !r || r.own !== null || WBK.applying || isChanged() || SIM.info !== I || !W.railEl.isConnected) return;
+      if (ev.target && ev.target.closest && ev.target.closest('.wb-toolbar .btn.primary')) return;
+      for (const [id, v] of takeSnap()) if (was.has(id) && was.get(id) !== v && r.set.get(id) !== v) { mark(); return; }
+    };
+    // a trusted input or change in the dock, or a kit control's new value (bl:control): within 1.5 s of the trainee's own key or
+    // pointer in the dock, or while a press elsewhere is handled and the value is not the set-up's (so a value code sets while
+    // the page builds, or while a set-up is applied, does not count). A guess in the kit's prediction box changes nothing
+    const markChanged = ev => {
+      if (WBK.applying || (ev.target && ev.target.closest && ev.target.closest('.ui-predict'))) return;
+      const el = kitOwner(ev.target), r = WBK.snaps.get(snapKey());
+      if (r && r.own !== null) { frame(settle); return; }
+      if (ev.type === 'bl:control') { if (!(userAt && Date.now() - userAt <= 1500) && !(within && el && r && r.set.get(el.id) !== valOf(el))) return; }
+      else if (!ev.isTrusted && ev.isTrusted !== undefined) return;
+      if (!el && !restores) WBK.noReset.add(snapKey());      // a control the kit cannot set back
+      mark();
+    };
+    for (const at of [root, W.railEl]) {      // on a phone the dock lies in a sheet outside the page
+      for (const t of ['keydown', 'pointerdown', 'click', 'input', 'change']) at.addEventListener(t, comes, true);
+      for (const t of ['keydown', 'click', 'input', 'change']) at.addEventListener(t, goes);
+      for (const t of ['keyup', 'click', 'change', 'pointerup']) at.addEventListener(t, () => frame(settle));
+    }
     W.railEl.addEventListener('input', markChanged); W.railEl.addEventListener('change', markChanged); W.railEl.addEventListener('bl:control', markChanged);
-    if (K.chips && K.chips.setChanged) K.chips.setChanged(WBK.changed.get(entryNo() + '|' + sec) === true);
-    if (K.chips) K.chips.onReset = () => { WBK.force = true; WBK.changed.delete(entryNo() + '|' + sec); };
+    paintChanged();
+    if (K.chips) K.chips.onCurrent = () => paintChanged();
+    if (K.chips) K.chips.onReset = () => { WBK.force = true; const k = snapKey(); WBK.changed.delete(ek()); const r = WBK.snaps.get(k); if (r) r.last.clear(); WBK.restore = resettable() ? { key: k, snap: r.set, seq: BL.navSeq, t: Date.now() } : null; };
     // ---- trace and lastRun
     def('trace', function (t) {
-      if (t === null) { I.traces = []; return null; }
+      if (t === null) { I.traces = []; if (BL.trace && typeof BL.trace.clear === 'function') { try { BL.trace.clear(root); } catch (e) { console.error(e); } } return null; }
       I.traces.push(t); if (typeof BL.trace === 'function') { try { BL.trace(t); } catch (e) { console.error(e); } } return t;
     });
     def('traces', () => I.traces.slice());
@@ -1561,169 +1725,14 @@
     const shapeChanged = muts => muts.some(m => (m.type === 'attributes' && m.attributeName !== 'tabindex' && m.target !== toolbar) || Array.from(m.addedNodes).concat(Array.from(m.removedNodes)).some(n => n.nodeType === 1));
     // what the toolbar's changes need is done once a frame, not at each change (a lab builds its toolbar in many steps)
     let tbFrame = 0, tbShape = false;
-    const tbSoon = muts => { if (shapeChanged(muts)) tbShape = true; if (tbFrame) return; tbFrame = frame(() => { tbFrame = 0; endLast(); primaryNow(); roveSync(); if (tbShape) { tbShape = false; fold(); } }); };
-    try { if (window.MutationObserver) { new MutationObserver(tbSoon).observe(toolbar, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'tabindex'] }); new MutationObserver(statusLast).observe(stage, { childList: true }); } } catch (e) { /* the order is a nicety */ }
-    frame(() => { endLast(); statusLast(); roveSync(); frame(() => { endLast(); statusLast(); roveSync(); fold(); if (SIM.info === I && !I.built) { I.built = true; fireWb(I); } }); });     // after the page has mounted its tools
-    const stopsOf = () => {
-      const seen = e => !e.disabled && !(e.closest && e.closest('[hidden], .calm2-moved, .ui-menu, [data-folded]')) && !(e.getClientRects && document.body.contains(e) && e.getClientRects().length === 0 && typeof window.ResizeObserver === 'function');
-      const stops = [], groups = new Set();
-      for (const e of Array.from(toolbar.querySelectorAll('button, a[href], select, input, textarea, [tabindex]'))) {
-        if (e.getAttribute('tabindex') === '-1' && !e.hasAttribute('data-rove')) continue;
-        const rg = e.closest('[role="radiogroup"], [role="tablist"]');
-        if (rg && toolbar.contains(rg)) { if (groups.has(rg)) continue; const pick = rg.querySelector('[aria-checked="true"], [aria-selected="true"]') || rg.querySelector('[role="radio"], [role="tab"]'); if (pick && seen(pick)) { groups.add(rg); stops.push(pick); } continue; }
-        if (seen(e)) stops.push(e);
-      }
-      return stops;
-    };
-    // one Tab stop: every tool but one carries tabindex -1 (marked data-rove, so the kit can give it back); a radio group or a
-    // tab row counts as one stop, its checked item standing for it
-    let roveAt = null;
-    function roveSync() {
-      if (!toolbar.isConnected && toolbar.isConnected !== undefined) return;
-      const stops = stopsOf(); if (!stops.length) return;
-      if (!roveAt || stops.indexOf(roveAt) < 0) { const p = I.primary(); roveAt = p && stops.indexOf(p) >= 0 ? p : stops[0]; }
-      for (const e of stops) {
-        if (e === roveAt) { if (e.hasAttribute('data-rove')) { e.removeAttribute('data-rove'); e.setAttribute('tabindex', '0'); } else if (e.getAttribute('tabindex') === '-1') e.setAttribute('tabindex', '0'); }
-        else if (e.getAttribute('tabindex') !== '-1') { e.setAttribute('data-rove', e.getAttribute('tabindex') === null ? '' : e.getAttribute('tabindex')); e.setAttribute('tabindex', '-1'); }
-      }
-      // a radio group or tab row stands for itself: the kit leaves its inner stops as the group set them
-    }
-    toolbar.addEventListener('focusin', ev => {
-      const t = ev.target, stops = stopsOf();
-      let s = stops.indexOf(t) >= 0 ? t : null;
-      if (!s) { const g = t.closest && t.closest('[role="radiogroup"], [role="tablist"]'); if (g) s = stops.find(x => g.contains(x)) || null; if (!s && g) s = t; }
-      if (s && s !== roveAt) { roveAt = s; roveSync(); }
-    });
-    // the arrow keys move between the tools (a radio group counts as one stop; arrows inside a box, a list or a radio group stay
-    // there); the children are read afresh at each key press
-    toolbar.addEventListener('keydown', ev => {
-      const k = ev.key; if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(k) < 0 || ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey) return;
-      const t = ev.target; if (!t || !t.closest || t.closest('input, select, textarea, [role="radiogroup"], [role="menu"], [role="tablist"], [role="slider"]')) return;
-      const stops = stopsOf();
-      const i = stops.indexOf(t); if (i < 0 || !stops.length) return;
-      const j = k === 'Home' ? 0 : k === 'End' ? stops.length - 1 : (i + (k === 'ArrowRight' ? 1 : -1) + stops.length) % stops.length;
-      ev.preventDefault(); roveAt = stops[j]; roveSync(); try { stops[j].focus(); stops[j].scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* ignore */ }
-    });
-    // fold before scroll: when the row is too narrow, (1) its label goes as soon as it no longer shows whole (never cut short),
-    // (2) the plain buttons at its end (zoom, fit, full window, copy: those of the end group, then those a lab put last in the
-    // row) go into More one at a time, the last first, and stand in that menu as its first items in their order, (3) the
-    // Missions button keeps its count and drops its word; only a row that still overflows scrolls (is-cut), with the primary
-    // and the end group (More, Controls, Missions) held in sight. The fold set is worked out from widths measured while each
-    // tool was shown, and only what changes is written, so a fold settles in one pass and an idle page writes nothing.
-    let foldT = 0, kitMore = null, foldW = -1;
-    function foldSoon() { if (!foldT) foldT = frame(() => { foldT = 0; fold(); }); }
-    const nameOfBtn = b => (b.getAttribute('aria-label') || b.title || b.textContent || '').trim();
-    const moreBtn = () => Array.from(end.querySelectorAll('button')).find(b => b.getAttribute('aria-haspopup') === 'menu' && /^more\b/i.test(nameOfBtn(b)) && !b.hasAttribute('data-folded') && !b.closest('[hidden], .calm2-moved')) || null;
-    const plainBtn = b => b.tagName === 'BUTTON' && b !== kitMore && !b.getAttribute('aria-haspopup') && !b.classList.contains('primary') && !b.classList.contains('ms-tool') && !b.classList.contains('wb-controls') && b.getAttribute('aria-pressed') !== 'true' && !b.hidden && !b.classList.contains('calm2-moved') && b.getAttribute('role') !== 'radio' && b.getAttribute('role') !== 'tab';
-    const skipKid = c => c === end || c.hidden || c.classList.contains('calm2-moved') || c.classList.contains('ui-menu') || c.classList.contains('ui-menu-scrim') || c.classList.contains('vr') || c.classList.contains('sep');
-    // in folding order: the end group's plain buttons from the last, then the plain buttons a lab put at the end of the row, from
-    // the last back to the first tool that is not one (a lamp, a counter, a switch or a choice stops it)
-    function foldOrder() {
-      const out = Array.from(end.children).filter(plainBtn).reverse();
-      const kids = Array.from(toolbar.children);
-      for (let i = kids.length - 1; i >= 0; i--) {
-        const c = kids[i];
-        if (skipKid(c)) continue;
-        if (!plainBtn(c)) break;
-        out.push(c);
-      }
-      return out;
-    }
-    const setFold = (b, on) => { if (on === b.hasAttribute('data-folded')) return; if (on) b.setAttribute('data-folded', 'more'); else b.removeAttribute('data-folded'); };
-    const setClass = (el, cls, on) => { if (el && el.classList.contains(cls) !== on) el.classList.toggle(cls, on); };
-    const widthOf = el => { try { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width + (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0); } catch (e) { return 0; } };
-    // the room left in a row that fits: the client width less what its shown tools need (a spacer at its least, the end group
-    // without its automatic margin)
-    function slack() {
-      let cs; try { cs = getComputedStyle(toolbar); } catch (e) { return 0; }
-      const gap = parseFloat(cs.columnGap) || 0;
-      let used = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0), n = 0;
-      for (const c of Array.from(toolbar.children)) {
-        if (!c.getClientRects().length) continue;
-        let ccs; try { ccs = getComputedStyle(c); } catch (e) { continue; }
-        if (ccs.position === 'absolute' || ccs.position === 'fixed') continue;
-        n++;
-        if (c === end) { used += c.getBoundingClientRect().width + (parseFloat(ccs.marginRight) || 0); continue; }
-        if (c.classList.contains('sep') || c.classList.contains('grow')) { used += parseFloat(ccs.minWidth) || 0; continue; }
-        used += widthOf(c);
-      }
-      used += gap * Math.max(0, n - 1);
-      return toolbar.clientWidth - used;
-    }
-    function ensureMore() {
-      if (moreBtn()) return;
-      if (!kitMore) { kitMore = ui.button({ id: id + '-tb-more', icon: 'more', kind: 'quiet', size: 'small', title: 'More', ariaLabel: 'More tools' }); ui.menu(kitMore, { id: id + '-tb-more-menu', label: 'More tools', items: () => [] }); }
-      if (kitMore.parentNode !== end) end.appendChild(kitMore);
-    }
-    function fold() {
-      if (!toolbar.isConnected || typeof window.ResizeObserver !== 'function') return;
-      foldW = toolbar.clientWidth;
-      const order = foldOrder();
-      for (const b of Array.from(toolbar.querySelectorAll('[data-folded]'))) if (order.indexOf(b) < 0) setFold(b, false);     // no longer a plain tool
-      for (const b of order) if (!b.hasAttribute('data-folded') && b.getClientRects().length) b._kitW = widthOf(b);
-      const gap = (() => { try { return parseFloat(getComputedStyle(toolbar).columnGap) || 0; } catch (e) { return 0; } })();
-      const lab = toolbar.querySelector('.wb-toolbar-label');
-      const ms = Array.from(end.querySelectorAll('.ms-tool')).find(b => b.getClientRects().length) || null;
-      const over = () => toolbar.scrollWidth - toolbar.clientWidth > 1;
-      // (1) the label: it goes once it no longer shows whole; its whole width is kept for its return
-      if (lab && !lab.classList.contains('is-squeezed') && lab.getClientRects().length) {
-        lab._kitW = lab.scrollWidth;
-        if (lab.scrollWidth - lab.clientWidth > 1) setClass(lab, 'is-squeezed', true);
-      }
-      if (over()) {
-        // (2) fold, the last first, then (3) the Missions word
-        for (const b of order) { if (!over()) break; if (b.hasAttribute('data-folded') || !b.getClientRects().length) continue; setFold(b, true); ensureMore(); }
-        if (ms && over() && !ms.classList.contains('is-squeezed')) { const w0 = ms.getBoundingClientRect().width; setClass(ms, 'is-squeezed', true); ms._kitGain = Math.max(0, w0 - ms.getBoundingClientRect().width); }
-      } else {
-        // room again: the Missions word back first, then the folded tools in the reverse order, then the label; each only when
-        // the room left holds it, so a row never folds and unfolds by turns
-        let s = slack();
-        if (ms && ms.classList.contains('is-squeezed') && s - (ms._kitGain || 72) >= 1) { setClass(ms, 'is-squeezed', false); s = slack(); }
-        if (!(ms && ms.classList.contains('is-squeezed'))) {
-          const folded = order.filter(b => b.hasAttribute('data-folded')).reverse();
-          folded.forEach((b, i) => {
-            if (s === null) return;
-            const back = i === folded.length - 1 && kitMore && kitMore.parentNode === end ? widthOf(kitMore) + gap : 0;
-            const need = (b._kitW || 36) + gap - back;
-            if (s - need < 1) { s = null; return; }
-            setFold(b, false); s -= need;
-          });
-          if (s !== null && lab && lab.classList.contains('is-squeezed') && !toolbar.querySelector('[data-folded]') && s - (lab._kitW || 40) - gap >= 1 && (lab._kitW || 40) <= 0.4 * toolbar.clientWidth) setClass(lab, 'is-squeezed', false);
-        }
-      }
-      if (kitMore && !toolbar.querySelector('[data-folded]') && kitMore.parentNode) kitMore.remove();
-      const host = moreBtn() || kitMore;
-      if (host) host.foldItems = () => Array.from(toolbar.querySelectorAll('[data-folded]')).map(b => ({ id: b.id ? b.id + '-folded' : null, label: nameOfBtn(b).replace(/\s*\(.*\)\s*$/, ''), onSelect: () => b.click() }));
-      edgesOf();
-      // a row that scrolls and opens with its primary beyond the end group (tabs or switches before it) is scrolled once so the
-      // primary stands at its left edge: what goes out of sight on the left is behind the faded edge, never under the primary
-      const p = I.primary();
-      if (!primaryShown && p && p.parentNode === toolbar && toolbar.classList.contains('is-scroll') && p.getClientRects().length) {
-        primaryShown = true;
-        const room = toolbar.clientWidth - (end.parentNode === toolbar ? end.getBoundingClientRect().width : 0);
-        if (p.offsetLeft + p.offsetWidth > toolbar.scrollLeft + room) { toolbar.scrollLeft = Math.max(0, p.offsetLeft - (parseFloat(getComputedStyle(toolbar).paddingLeft) || 0)); edgesOf(); }
-      }
-      roveSync();
-    }
-    let primaryShown = false;
-    // a row that still scrolls holds its primary and its end group in sight: the end group sticks at the right edge, and the
-    // primary at the left; their widths (--tb-pri-w, --tb-end-w) are the row's scroll padding, so a tool the arrow keys reach is
-    // scrolled clear of both
-    function edgesOf() {
-      const max = toolbar.scrollWidth - toolbar.clientWidth;
-      setClass(toolbar, 'is-cut', max > 1 && toolbar.scrollLeft < max - 1);
-      setClass(toolbar, 'is-cut-start', max > 1 && toolbar.scrollLeft > 1);
-      setClass(toolbar, 'is-scroll', max > 1);
-      const ew = max > 1 && end.parentNode === toolbar && end.getClientRects().length ? Math.round(end.getBoundingClientRect().width) + 'px' : '';
-      if (toolbar.style.getPropertyValue('--tb-end-w') !== ew) { if (ew) toolbar.style.setProperty('--tb-end-w', ew); else toolbar.style.removeProperty('--tb-end-w'); }
-      const p = max > 1 ? I.primary() : null, pw = p && p.parentNode === toolbar && p.getClientRects().length ? Math.round(p.getBoundingClientRect().width + 8) + 'px' : '';
-      if (toolbar.style.getPropertyValue('--tb-pri-w') !== pw) { if (pw) toolbar.style.setProperty('--tb-pri-w', pw); else toolbar.style.removeProperty('--tb-pri-w'); }
-    }
-    toolbar.addEventListener('scroll', edgesOf, { passive: true });
-    // the observer folds again only when the row's width has changed since the last fold (a fold changes what is inside the
-    // row, never its width)
-    try { if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(toolbar.clientWidth - foldW) >= 1) foldSoon(); }).observe(toolbar); } catch (e) { /* measured on a change of the tools */ }
-    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(foldSoon); } catch (e) { /* ignore */ }
+    const tbSoon = muts => { if (shapeChanged(muts)) tbShape = true; if (tbFrame) return; tbFrame = frame(() => { tbFrame = 0; endLast(); primaryNow(); roveSync(); dockSync(); if (tbShape) { tbShape = false; fold(); } }); };
+    // a page that empties its toolbar (BL.clear) takes the Missions button with it: the dock lends it to the toolbar again
+    const dockSync = () => { const d = W.dock; if (d && d.button && d.render && d.isConnected && d._orphan !== undefined && !d.button.isConnected) d.render(); };
+    try { if (window.MutationObserver) { new MutationObserver(tbSoon).observe(toolbar, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'tabindex', 'aria-pressed'] }); new MutationObserver(statusLast).observe(stage, { childList: true }); } } catch (e) { /* the order is a nicety */ }
+    frame(() => { endLast(); statusLast(); roveSync(); frame(() => { endLast(); statusLast(); roveSync(); fold(); if (SIM.info === I && !I.built) { I.built = true; fireWb(I); restorePending(); I.snapNow(); } }); });     // after the page has mounted its tools
+    // its one Tab stop, its arrow keys and its fold (barKit, further down)
+    const BAR = barKit(toolbar, { end: end, id: id, primary: () => I.primary() });
+    const roveSync = BAR.roveSync, fold = BAR.fold;
     // ---- the measures of the stage budget: --wb-head-h (the head as it wrapped) and --wb-extra (the status line beyond
     // --status-h, the strip or the prediction slot beyond --strip-h from a 1024 px window, the guide strip), whole pixels, written
     // only when they change; then one bl:stagebudget
@@ -1783,6 +1792,7 @@
     }
     frame(() => frame(foldGroups));
     SIM.info = I;
+    fullFocus();
     document.documentElement.setAttribute('data-page', 'simulator');
     try { if (BL.sideNow) BL.sideNow(); } catch (e) { /* the sidebar then folds once the page is built */ }
     // the tier as the view is now that the sidebar has folded: the frame takes its columns from it before the section draws,
@@ -1803,6 +1813,276 @@
       WBK.keysOff = () => { if (off1) off1(); if (off2) off2(); };
     }
   }
+  // The full window keeps the head for speech only (1 x 1 px, clipped). When it opens while the focus is in the head (a mission's Start
+  // puts it on the h1), the focus goes to the stage, so it can be seen and the next Tab starts from the picture's tools.
+  let fullWatch = null;
+  function fullFocus() {
+    if (fullWatch || !window.MutationObserver) return;
+    try {
+      fullWatch = new MutationObserver(() => {
+        const I = SIM.info, a = document.activeElement;
+        if (!I || !a || document.documentElement.getAttribute('data-focus') !== 'stage' || !I.wb.head.contains(a)) return;
+        const st = I.wb.stageEl; if (!st.hasAttribute('tabindex')) st.setAttribute('tabindex', '-1');
+        try { st.focus({ preventScroll: true }); } catch (e) { /* the focus stays */ }
+      });
+      fullWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-focus'] });
+    } catch (e) { fullWatch = null; }
+  }
+  // barKit(toolbar, { end, id, primary }): what makes a row of tools a toolbar: one Tab stop with the arrow keys between the tools,
+  // the fold (tools into More, then words, then scroll) and the faded edges. The workbench's toolbar has it from the start; a bar
+  // outside a workbench asks for it with ui.foldBar(el)
+  function barKit(toolbar, K) {
+    const end = K.end, id = K.id, primary = K.primary;
+    const stopsOf = () => {
+      const seen = e => !e.disabled && !(e.closest && e.closest('[hidden], .calm2-moved, .ui-menu, [data-folded]')) && !(e.getClientRects && document.body.contains(e) && e.getClientRects().length === 0 && typeof window.ResizeObserver === 'function');
+      const stops = [], groups = new Set();
+      for (const e of Array.from(toolbar.querySelectorAll('button, a[href], select, input, textarea, [tabindex]'))) {
+        if (e.getAttribute('tabindex') === '-1' && !e.hasAttribute('data-rove')) continue;
+        const rg = e.closest('[role="radiogroup"], [role="tablist"]');
+        if (rg && toolbar.contains(rg)) { if (groups.has(rg)) continue; const pick = rg.querySelector('[aria-checked="true"], [aria-selected="true"]') || rg.querySelector('[role="radio"], [role="tab"]'); if (pick && seen(pick)) { groups.add(rg); stops.push(pick); } continue; }
+        if (seen(e)) stops.push(e);
+      }
+      return stops;
+    };
+    // one Tab stop: every tool but one carries tabindex -1 (marked data-rove, so the kit can give it back); a radio group or a
+    // tab row counts as one stop, its checked item standing for it
+    // A bar that holds a radio group, tabs, a select or a box is not one stop: such a part keeps the arrow keys for itself, so
+    // the arrows could never leave it for the tools after it. There every tool keeps its own Tab stop (the kit gives back any
+    // tabindex it took), the arrow keys still move between the plain tools, and a group stays one stop of its own.
+    const BLOCKS = '[role="radiogroup"], [role="tablist"], .ui-tabs, select, input:not([type="hidden"]), textarea, [role="slider"], [role="listbox"]';
+    const holdsBlock = () => Array.from(toolbar.querySelectorAll(BLOCKS)).some(e => !(e.closest && e.closest('[hidden], .calm2-moved, .ui-menu, [data-folded]')));
+    let roveAt = null;
+    function roveSync() {
+      if (!toolbar.isConnected && toolbar.isConnected !== undefined) return;
+      if (holdsBlock()) {
+        for (const e of Array.from(toolbar.querySelectorAll('[data-rove]'))) { const v = e.getAttribute('data-rove'); e.removeAttribute('data-rove'); if (v === '') e.removeAttribute('tabindex'); else e.setAttribute('tabindex', v); }
+        roveAt = null; return;
+      }
+      const stops = stopsOf(); if (!stops.length) return;
+      if (!roveAt || stops.indexOf(roveAt) < 0) { const p = primary(); roveAt = p && stops.indexOf(p) >= 0 ? p : stops[0]; }
+      for (const e of stops) {
+        if (e === roveAt) { if (e.hasAttribute('data-rove')) { e.removeAttribute('data-rove'); e.setAttribute('tabindex', '0'); } else if (e.getAttribute('tabindex') === '-1') e.setAttribute('tabindex', '0'); }
+        else if (e.getAttribute('tabindex') !== '-1') { e.setAttribute('data-rove', e.getAttribute('tabindex') === null ? '' : e.getAttribute('tabindex')); e.setAttribute('tabindex', '-1'); }
+      }
+      // a radio group or tab row stands for itself: the kit leaves its inner stops as the group set them
+    }
+    toolbar.addEventListener('focusin', ev => {
+      const t = ev.target, stops = stopsOf();
+      let s = stops.indexOf(t) >= 0 ? t : null;
+      if (!s) { const g = t.closest && t.closest('[role="radiogroup"], [role="tablist"]'); if (g) s = stops.find(x => g.contains(x)) || null; if (!s && g) s = t; }
+      if (s && s !== roveAt) { roveAt = s; roveSync(); }
+    });
+    // the arrow keys move between the tools (a radio group counts as one stop; arrows inside a box, a list or a radio group stay
+    // there); the children are read afresh at each key press
+    toolbar.addEventListener('keydown', ev => {
+      const k = ev.key; if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(k) < 0 || ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      const t = ev.target; if (!t || !t.closest || t.closest('input, select, textarea, [role="radiogroup"], [role="menu"], [role="tablist"], [role="slider"]')) return;
+      const stops = stopsOf();
+      const i = stops.indexOf(t); if (i < 0 || !stops.length) return;
+      const j = k === 'Home' ? 0 : k === 'End' ? stops.length - 1 : (i + (k === 'ArrowRight' ? 1 : -1) + stops.length) % stops.length;
+      ev.preventDefault(); roveAt = stops[j]; roveSync(); try { stops[j].focus(); stops[j].scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* ignore */ }
+    });
+    // fold before scroll: when the row is too narrow, (1) its label goes as soon as it no longer shows whole (never cut short),
+    // (2) the plain buttons at its end (zoom, fit, full window, copy: those of the end group, then those a lab put last in the
+    // row) go into More one at a time, the last first, and stand in that menu as its first items in their order, (3) the
+    // Missions button keeps its count and drops its word, (4) the tools whose icon carries them drop their words, the last first
+    // (.is-wordless: the word stays for speech and on hover), (5) while a tool or an option is still cut, the tick boxes and switches go
+    // into More one at a time, the last first, as items that say and show their state (a box without its words would say
+    // nothing, so its word never goes alone); only a row that still overflows scrolls (is-cut), with the primary
+    // and the end group (More, Controls, Missions) held in sight. The fold set is worked out from widths measured while each
+    // tool was shown, and only what changes is written, so a fold settles in one pass and an idle page writes nothing.
+    let foldT = 0, kitMore = null, foldW = -1;
+    function foldSoon() { if (!foldT) foldT = frame(() => { foldT = 0; fold(); }); }
+    const nameOfBtn = b => (b.getAttribute('aria-label') || b.title || b.textContent || '').trim();
+    const moreBtn = () => Array.from(end.querySelectorAll('button')).find(b => b.getAttribute('aria-haspopup') === 'menu' && /^more\b/i.test(nameOfBtn(b)) && !b.hasAttribute('data-folded') && !b.closest('[hidden], .calm2-moved')) || null;
+    // a tool whose word can go and leave its picture: a button or an option with an icon (the word stays for speech and shows on
+    // hover); the primary, the Missions button and Controls keep theirs
+    const WORDS = '.btn > .btn-label, .seg button > .seg-word';
+    const wordy = () => Array.from(toolbar.querySelectorAll(WORDS)).map(w => w.parentElement).filter(b => b.querySelector(':scope > svg') && !b.classList.contains('primary') && !b.classList.contains('ms-tool') && !b.classList.contains('wb-controls') && b.getClientRects().length > 0);
+    const wordOf = b => { const w = b.querySelector('.btn-label, .seg-word'); return w ? w.textContent.replace(/\s+/g, ' ').trim() : ''; };
+    function setWord(b, gone) {
+      if (b.classList.contains('is-wordless') === gone) return;
+      b.classList.toggle('is-wordless', gone); const s = b.querySelector('.btn-label, .seg-word'); if (s) s.classList.toggle('sr', gone);
+      if (gone) { const t = b.getAttribute('title') || '', w = wordOf(b); b._kitTitle = b.getAttribute('title'); if (t.toLowerCase().indexOf(w.toLowerCase()) < 0) b.setAttribute('title', t ? w + ': ' + t : w); }
+      else if (b._kitTitle === null) b.removeAttribute('title'); else if (b._kitTitle !== undefined) b.setAttribute('title', b._kitTitle);
+    }
+    const plainBtn = b => b.tagName === 'BUTTON' && b !== kitMore && !b.getAttribute('aria-haspopup') && !b.classList.contains('primary') && !b.classList.contains('ms-tool') && !b.classList.contains('wb-controls') && b.getAttribute('aria-pressed') !== 'true' && !b.hidden && !b.classList.contains('calm2-moved') && b.getAttribute('role') !== 'radio' && b.getAttribute('role') !== 'tab';
+    const skipKid = c => c === end || c.hidden || c.classList.contains('calm2-moved') || c.classList.contains('ui-menu') || c.classList.contains('ui-menu-scrim') || c.classList.contains('vr') || c.classList.contains('sep');
+    // in folding order: the end group's plain buttons from the last, then the plain buttons a lab put at the end of the row, from
+    // the last back to the first tool that is not one (a lamp, a counter, a switch or a choice stops it)
+    function foldOrder() {
+      const out = Array.from(end.children).filter(plainBtn).reverse();
+      const kids = Array.from(toolbar.children);
+      for (let i = kids.length - 1; i >= 0; i--) {
+        const c = kids[i];
+        if (skipKid(c)) continue;
+        if (!plainBtn(c)) break;
+        out.push(c);
+      }
+      return out;
+    }
+    // the tick boxes and switches of the row (ui.toggle), and how far its last tool or option reaches under the end group (px): the
+    // read-outs of the row do not count, since a line of text cut at the end is no reason to put a control away
+    const ticks = () => Array.from(toolbar.querySelectorAll('.ui-togglef')).filter(t => !t.closest('.ui-menu, .calm2-moved') && !(t.parentElement && t.parentElement.closest('[hidden]')) && !t.hidden);
+    function cutBy() {
+      const B = toolbar.getBoundingClientRect(), E = end.getClientRects().length ? end.getBoundingClientRect().left : B.right;
+      let far = -Infinity;
+      for (const e of Array.from(toolbar.querySelectorAll('button, a[href], select, input'))) if (!end.contains(e) && !e.closest('.ui-menu') && e !== primary() && e.getClientRects().length) { const r = (e.closest('.ui-toggle') || e).getBoundingClientRect(); far = Math.max(far, r.right + toolbar.scrollLeft); }
+      return far - Math.min(E, B.right);
+    }
+    const setFold = (b, on) => { if (on === b.hasAttribute('data-folded')) return; if (on) b.setAttribute('data-folded', 'more'); else b.removeAttribute('data-folded'); };
+    const setClass = (el, cls, on) => { if (el && el.classList.contains(cls) !== on) el.classList.toggle(cls, on); };
+    const widthOf = el => { try { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width + (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0); } catch (e) { return 0; } };
+    // the room left in a row that fits: the client width less what its shown tools need (a spacer at its least, the end group
+    // without its automatic margin)
+    function slack() {
+      let cs; try { cs = getComputedStyle(toolbar); } catch (e) { return 0; }
+      const gap = parseFloat(cs.columnGap) || 0;
+      let used = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0), n = 0;
+      for (const c of Array.from(toolbar.children)) {
+        if (!c.getClientRects().length) continue;
+        let ccs; try { ccs = getComputedStyle(c); } catch (e) { continue; }
+        if (ccs.position === 'absolute' || ccs.position === 'fixed') continue;
+        n++;
+        if (c === end) { used += c.getBoundingClientRect().width + (parseFloat(ccs.marginRight) || 0); continue; }
+        // a spacer counts at its least; one that holds tools (a tab row in a growing box) needs what they take
+        if (c.classList.contains('sep') || c.classList.contains('grow')) {
+          const kids = Array.from(c.children).filter(k => k.getClientRects().length).map(k => k.getBoundingClientRect());
+          used += Math.max(parseFloat(ccs.minWidth) || 0, kids.length ? Math.max.apply(null, kids.map(r => r.right)) - Math.min.apply(null, kids.map(r => r.left)) : 0); continue;
+        }
+        used += widthOf(c);
+      }
+      used += gap * Math.max(0, n - 1);
+      return toolbar.clientWidth - used;
+    }
+    function ensureMore() {
+      if (moreBtn()) return;
+      if (!kitMore) { kitMore = ui.button({ id: id + '-tb-more', icon: 'more', kind: 'quiet', size: 'small', title: 'More', ariaLabel: 'More tools' }); ui.menu(kitMore, { id: id + '-tb-more-menu', label: 'More tools', items: () => [] }); }
+      if (kitMore.parentNode !== end) end.appendChild(kitMore);
+    }
+    function fold() {
+      if (!toolbar.isConnected || typeof window.ResizeObserver !== 'function') return;
+      foldW = toolbar.clientWidth;
+      const order = foldOrder();
+      const tk = ticks();
+      for (const b of Array.from(toolbar.querySelectorAll('[data-folded]'))) if (order.indexOf(b) < 0 && tk.indexOf(b) < 0) setFold(b, false);     // no longer a plain tool
+      for (const b of order) if (!b.hasAttribute('data-folded') && b.getClientRects().length) b._kitW = widthOf(b);
+      const gap = (() => { try { return parseFloat(getComputedStyle(toolbar).columnGap) || 0; } catch (e) { return 0; } })();
+      const lab = toolbar.querySelector('.wb-toolbar-label');
+      const ms = Array.from(end.querySelectorAll('.ms-tool')).find(b => b.getClientRects().length) || null;
+      const over = () => toolbar.scrollWidth - toolbar.clientWidth > 1;
+      // (1) the label: it goes once it no longer shows whole; its whole width is kept for its return
+      if (lab && !lab.classList.contains('is-squeezed') && lab.getClientRects().length) {
+        lab._kitW = lab.scrollWidth;
+        if (lab.scrollWidth - lab.clientWidth > 1) setClass(lab, 'is-squeezed', true);
+      }
+      if (over()) {
+        // (2) fold, the last first, then (3) the Missions word
+        for (const b of order) { if (!over()) break; if (b.hasAttribute('data-folded') || !b.getClientRects().length) continue; setFold(b, true); ensureMore(); }
+        const all = wordy();
+        if (ms && over() && !ms.classList.contains('is-squeezed')) { const w0 = ms.getBoundingClientRect().width; setClass(ms, 'is-squeezed', true); ms._kitGain = Math.max(0, w0 - ms.getBoundingClientRect().width); }
+        // (4) the words of the tools whose icon carries them, from the last: a picture less is worse than a word less
+        for (let i = all.length - 1; i >= 0 && over(); i--) { const b = all[i]; if (b.classList.contains('is-wordless') || !b.getClientRects().length) continue; const w0 = widthOf(b); setWord(b, true); b._kitWord = Math.max(0, w0 - widthOf(b)); }
+        // (5) the ticks: measured with the end group where it sticks in a row that scrolls; they come back as soon as nothing is cut by it
+        if (tk.length) {
+          setClass(toolbar, 'is-scroll', over());
+          for (let i = tk.length - 1; i >= 0 && over() && cutBy() > 0.5; i--) { const t = tk[i]; if (t.hasAttribute('data-folded') || !t.getClientRects().length) continue; t._kitW = widthOf(t); setFold(t, true); ensureMore(); }
+          for (const t of tk) if (t.hasAttribute('data-folded')) { if (over() && cutBy() + (t._kitW || 140) + gap > 0.5) break; if (over()) setFold(t, false); }
+        }
+      } else {
+        // room again: the ticks back first, then the tools' words, in their order, then the Missions word, then the folded tools in the
+        // reverse order, then the label; each only when the room left holds it, so a row never folds and unfolds by turns
+        let s = slack();
+        for (const t of tk) if (t.hasAttribute('data-folded')) {
+          const last = toolbar.querySelectorAll('[data-folded]').length === 1 && kitMore && kitMore.parentNode === end ? widthOf(kitMore) + gap : 0;
+          if (s + last - (t._kitW || 140) - gap < 1) { s = -1; break; }
+          setFold(t, false); if (last) kitMore.remove(); s = slack();
+        }
+        for (const b of Array.from(toolbar.querySelectorAll('.is-wordless'))) { if (s - (b._kitWord || 60) < 1) { s = -1; break; } setWord(b, false); s = slack(); }
+        if (ms && ms.classList.contains('is-squeezed') && s - (ms._kitGain || 72) >= 1) { setClass(ms, 'is-squeezed', false); s = slack(); }
+        if (!(ms && ms.classList.contains('is-squeezed')) && !toolbar.querySelector('.is-wordless') && !tk.some(t => t.hasAttribute('data-folded'))) {
+          const folded = order.filter(b => b.hasAttribute('data-folded')).reverse();
+          folded.forEach((b, i) => {
+            if (s === null) return;
+            const back = i === folded.length - 1 && kitMore && kitMore.parentNode === end ? widthOf(kitMore) + gap : 0;
+            const need = (b._kitW || 36) + gap - back;
+            if (s - need < 1) { s = null; return; }
+            setFold(b, false); s -= need;
+          });
+          if (s !== null && lab && lab.classList.contains('is-squeezed') && !toolbar.querySelector('[data-folded]') && s - (lab._kitW || 40) - gap >= 1 && (lab._kitW || 40) <= 0.4 * toolbar.clientWidth) setClass(lab, 'is-squeezed', false);
+        }
+      }
+      if (kitMore && !toolbar.querySelector('[data-folded]') && kitMore.parentNode) kitMore.remove();
+      const host = moreBtn() || kitMore;
+      if (host) host.foldItems = () => Array.from(toolbar.querySelectorAll('[data-folded]')).map(b => b.classList.contains('ui-togglef') ? { id: b.input.id + '-folded', label: textOf(b.querySelector('.ui-toggle-text')), check: b.input.checked, onSelect: () => b.input.click() } : ({ id: b.id ? b.id + '-folded' : null, label: nameOfBtn(b).replace(/\s*\(.*\)\s*$/, ''), onSelect: () => b.click() }));
+      edgesOf();
+      // a row that scrolls and opens with its primary beyond the end group (tabs or switches before it) is scrolled once so the
+      // primary stands at its left edge: what goes out of sight on the left is behind the faded edge, never under the primary
+      const p = primary();
+      if (!primaryShown && p && p.parentNode === toolbar && toolbar.classList.contains('is-scroll') && p.getClientRects().length) {
+        primaryShown = true;
+        const room = toolbar.clientWidth - (end.parentNode === toolbar ? end.getBoundingClientRect().width : 0);
+        if (p.offsetLeft + p.offsetWidth > toolbar.scrollLeft + room) { toolbar.scrollLeft = Math.max(0, p.offsetLeft - (parseFloat(getComputedStyle(toolbar).paddingLeft) || 0)); edgesOf(); }
+      }
+      roveSync();
+      watchKids();
+    }
+    // a tool that changes its own width after the fold (its font has loaded, a count has grown, the frame has settled) makes the
+    // row fold again; the widths a fold leaves are kept, so a fold never answers itself
+    let kidRO = null, kidSig = '', kidN = new Set();
+    const sigOf = () => Array.from(toolbar.children).map(c => Math.round(c.getBoundingClientRect().width)).join() + '|' + toolbar.scrollWidth;
+    function watchKids() {
+      kidSig = sigOf();
+      if (typeof window.ResizeObserver !== 'function') return;
+      if (!kidRO) kidRO = new ResizeObserver(() => { if (toolbar.isConnected && sigOf() !== kidSig) foldSoon(); });
+      for (const c of Array.from(toolbar.children)) if (!kidN.has(c)) { kidN.add(c); kidRO.observe(c); }
+      for (const c of Array.from(kidN)) if (c.parentNode !== toolbar) { kidN.delete(c); kidRO.unobserve(c); }
+    }
+    let primaryShown = false;
+    // a row that still scrolls holds its primary and its end group in sight: the end group sticks at the right edge, and the
+    // primary at the left; their widths (--tb-pri-w, --tb-end-w) are the row's scroll padding, so a tool the arrow keys reach is
+    // scrolled clear of both
+    function edgesOf() {
+      const max = toolbar.scrollWidth - toolbar.clientWidth;
+      setClass(toolbar, 'is-cut', max > 1 && toolbar.scrollLeft < max - 1);
+      const cutStart = toolbar.classList.contains('is-cut-start');
+      setClass(toolbar, 'is-cut-start', max > 1 && toolbar.scrollLeft > 1);
+      // the sticky primary takes a little more room once the row has scrolled: the focused tool is brought clear of the edges again
+      if (cutStart !== toolbar.classList.contains('is-cut-start') && toolbar.contains(document.activeElement)) { const a = document.activeElement; frame(() => { try { if (document.activeElement === a) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* ignore */ } }); }
+      setClass(toolbar, 'is-scroll', max > 1);
+      const ew = max > 1 && end.parentNode === toolbar && end.getClientRects().length ? Math.round(end.getBoundingClientRect().width) + 'px' : '';
+      if (toolbar.style.getPropertyValue('--tb-end-w') !== ew) { if (ew) toolbar.style.setProperty('--tb-end-w', ew); else toolbar.style.removeProperty('--tb-end-w'); }
+      const p = max > 1 ? primary() : null, pw = p && p.parentNode === toolbar && p.getClientRects().length ? Math.round(p.getBoundingClientRect().width + 8) + 'px' : '';
+      if (toolbar.style.getPropertyValue('--tb-pri-w') !== pw) { if (pw) toolbar.style.setProperty('--tb-pri-w', pw); else toolbar.style.removeProperty('--tb-pri-w'); }
+    }
+    toolbar.addEventListener('scroll', edgesOf, { passive: true });
+    // the observer folds again only when the row's width has changed since the last fold (a fold changes what is inside the
+    // row, never its width)
+    try { if (window.ResizeObserver) new ResizeObserver(() => { if (Math.abs(toolbar.clientWidth - foldW) >= 1) foldSoon(); }).observe(toolbar); } catch (e) { /* measured on a change of the tools */ }
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(foldSoon); } catch (e) { /* ignore */ }
+    return { fold: fold, foldSoon: foldSoon, roveSync: roveSync, off() { if (kidRO) kidRO.disconnect(); } };
+  }
+  // foldBar(el, { id }) -> { fold(), off() }: the same for any element with role="toolbar" (the bar of a 3D view, a room, a panel):
+  // one call, once the bar is made. It adds an end group (.wb-toolbar-end, empty until a tool folds) when the bar has none, folds
+  // again when the bar or one of its tools changes, and lets go with its page. A second call gives the first one's handle back.
+  const BARS = new WeakMap();
+  ui.foldBar = function (el, o) {
+    if (!el || el.nodeType !== 1) return null;
+    if (BARS.has(el)) return BARS.get(el);
+    o = o || {};
+    if (!el.getAttribute('role')) el.setAttribute('role', 'toolbar');
+    el.setAttribute('data-bar', 'fold');
+    let end = Array.from(el.children).find(c => c.classList.contains('wb-toolbar-end')) || null;
+    if (!end) { end = h('div', { class: 'wb-toolbar-end' }); el.appendChild(end); }
+    const B = barKit(el, { end: end, id: o.id || el.id || uid('bar'), primary: () => el.querySelector('.btn.primary') });
+    let t = 0, mo = null;
+    const soon = () => { if (t) return; t = frame(() => { t = 0; if (end.parentNode !== el || el.lastElementChild !== end) el.appendChild(end); B.fold(); }); };
+    try { if (window.MutationObserver) { mo = new MutationObserver(m => { if (m.some(x => x.type !== 'attributes' || x.target !== el)) soon(); }); mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'aria-pressed'] }); } } catch (e) { /* fold() by hand */ }
+    const H = { el: el, fold: B.fold, off() { if (mo) mo.disconnect(); B.off(); BARS.delete(el); } };
+    BARS.set(el, H); ui.onLeave(H.off);
+    soon();
+    return H;
+  };
   // the topic row: real tabs in the head's last line; wider than its box it scrolls and fades at the edge with more beyond
   function topicEdges(box) {
     const sc = box.querySelector('.tabs, [role="tablist"], .ui-tabs') || box.firstElementChild; if (!sc) return;
@@ -1831,6 +2111,7 @@
     const S = { list: list.map(p => Object.assign({ min: 400 }, p)), shown: 0, seen: new Set(), on: new Set(), layout: null };
     const els = S.list.map((p, i) => {
       const pid = p.id || 'p' + (i + 1);
+      if (p.el && p.el.classList && p.el.classList.contains('wb-pane')) return p.el;      // a pane made whole (ui.imagePane)
       const title = h('div', { class: 'wb-pane-title' }, h('h3', { class: 'eyebrow wb-pane-name', id: id + '-pane-' + pid + '-title', text: p.title || '' }));
       const box = h('div', { class: 'wb-pane-box' }, p.el || null);
       const cap = p.caption ? h('p', { class: 'wb-pane-caption cap', id: id + '-pane-' + pid + '-caption' }, p.caption) : null;
@@ -1875,7 +2156,8 @@
         let moved = false;
         els.forEach((e, i) => {
           if (e.hidden) { S.on.delete(i); return; }
-          const bx = e.querySelector('.wb-pane-box'), hgt = Math.max(160, Math.round(bx.getBoundingClientRect().height)) + 'px';
+          // never more than the stage's own budget: one pane on a phone is as tall as its content, and would feed itself
+          const bx = e.querySelector('.wb-pane-box'), hgt = Math.max(160, Math.round(Math.min(ui.stage.cap(body), bx.getBoundingClientRect().height))) + 'px';
           if (e.style.getPropertyValue('--stage-h') !== hgt) { e.style.setProperty('--stage-h', hgt); moved = true; }
           if (!S.on.has(i)) {
             S.on.add(i);
@@ -1968,7 +2250,8 @@
   };
   ui.loop.wakeAll = loopsWake;      // wake every loop now (ui.modal calls it when it closes)
 
-  // reading({ id, eyebrow, title, lead, toc: true }) for lessons: returns { root, head, body, spine, aside, progress } and,
+  // reading({ id, eyebrow, title, lead, toc: true, spine: { items, label }, progress: { value, max, text }, meta }) for lessons:
+  // returns { root, head, body, spine, aside, progress, setSpine, setProgress, setMeta } and,
   // for older callers, side (= aside), buildContents and contents (the Contents button).
   // The head holds the eyebrow (a consumer may insert its own first in .rd-head), the h1 and then, once buildContents() has
   // run, a "Contents" menu button built from the h3 headings of the body (a popover; a sheet on a phone), at every width.
@@ -1986,13 +2269,47 @@
     const head = h('header', { class: 'rd-head' }, o.eyebrow ? h('div', { class: 'wb-eyebrow', text: o.eyebrow }) : null, h('h1', { class: 'rd-title', text: o.title || '' }), cbtn, o.lead ? h('p', { class: 'rd-lead', text: o.lead }) : null);
     const spine = h('nav', { class: 'rd-spine', id: id + '-spine', 'aria-label': 'Contents', hidden: true });
     const progress = h('div', { class: 'rd-progress', id: id + '-readline', 'aria-hidden': 'true', hidden: true });
+    const metaEl = h('p', { class: 'rd-meta', id: id + '-meta', hidden: true }); head.appendChild(metaEl);
+    let spineName = 'Contents';
+    // setSpine([{ id, label, note, state: 'done' | 'due' | '', current, href, onSelect(ev) }], { label }): the outline beside the text; the
+    // current item carries aria-current="step", a done one a tick and a word for speech, note a word of its own ('You stopped here'). setProgress({ value, max, text }):
+    // the reading line; only its value and its text change. setMeta(text | node | [parts]): the quiet line under the title.
+    const setSpine = (items, so) => {
+      items = items || []; BL.clear(spine); spine.hidden = !items.length;
+      if (so && so.label) spineName = String(so.label);
+      spine.setAttribute('aria-label', spineName);
+      if (!items.length) return;
+      spine.appendChild(h('p', { class: 'eyebrow', 'aria-hidden': 'true', text: spineName }));
+      spine.appendChild(h('ol', { class: 'rd-steps' }, items.map((it, i) => {
+        const word = it.state === 'done' ? 'done' : it.state === 'due' ? 'due' : '', href = it.href || null;
+        const a = h(href ? 'a' : 'button', { class: 'rd-step' + (it.state ? ' is-' + it.state : ''), id: it.id || id + '-step-' + (i + 1), href: href, type: href ? null : 'button', 'aria-current': it.current ? 'step' : null },
+          h('span', { class: 'rd-step-n' }, it.label && it.label.nodeType ? it.label : String(it.label || '')), it.note ? h('span', { class: 'mark' }, String(it.note)) : null,
+          word === 'done' ? h('span', { class: 'rd-step-ic', 'aria-hidden': 'true' }, ui.icon('check', { size: 16, stroke: 2.2 })) : null, word ? h('span', { class: 'sr', text: ', ' + word }) : null);
+        if (typeof it.onSelect === 'function') a.addEventListener('click', ev => it.onSelect(ev, it));
+        return h('li', null, a);
+      })));
+    };
+    let pBar = null, pText = null;
+    const setProgress = p => {
+      if (!p) { progress.hidden = true; return; }
+      if (!pBar) { BL.clear(progress); pBar = h('i', { class: 'rd-progress-bar', 'aria-hidden': 'true' }); pText = h('span', { class: 'rd-progress-text' }); progress.appendChild(h('span', { class: 'rd-progress-track', 'aria-hidden': 'true' }, pBar)); progress.appendChild(pText); progress.removeAttribute('aria-hidden'); progress.setAttribute('role', 'progressbar'); progress.setAttribute('aria-label', 'Progress'); progress.setAttribute('aria-valuemin', '0'); }
+      const max = +p.max > 0 ? +p.max : 100, v = clamp(+p.value || 0, 0, max), t = p.text !== undefined && p.text !== null ? String(p.text) : v + ' of ' + max;
+      progress.setAttribute('aria-valuemax', String(max)); progress.setAttribute('aria-valuenow', String(v)); progress.setAttribute('aria-valuetext', t);
+      pBar.style.transform = 'scaleX(' + (v / max).toFixed(4) + ')';
+      if (pText.firstChild) { if (pText.firstChild.data !== t) pText.firstChild.data = t; } else pText.appendChild(document.createTextNode(t));
+      progress.hidden = false;
+    };
+    const setMeta = m => { const parts = m === undefined || m === null || m === '' ? [] : [].concat(m); BL.clear(metaEl); for (const p of parts) metaEl.appendChild(h('span', null, p)); metaEl.hidden = !parts.length; };
+    if (o.spine) setSpine(o.spine.items || o.spine, o.spine);
+    if (o.progress) setProgress(o.progress);
+    if (o.meta) setMeta(o.meta);
     const root = h('div', { class: 'wrap rd', id: id }, progress, head, h('div', { class: 'rd-grid' }, spine, body, o.toc === false ? null : side));
     const build = () => {
       heads = Array.from(body.querySelectorAll('h3'));
       heads.forEach((x, i) => { if (!x.id) x.id = id + '-s' + (i + 1); });
       cbtn.hidden = !heads.length;
     };
-    return { root: root, head: head, body: body, spine: spine, aside: side, progress: progress, side: side, buildContents: build, contents: cbtn };
+    return { root: root, head: head, body: body, spine: spine, aside: side, progress: progress, side: side, buildContents: build, contents: cbtn, meta: metaEl, setSpine: setSpine, setProgress: setProgress, setMeta: setMeta };
   };
   // figure(content, caption, { id, n }): a numbered figure with a caption; equation(html, { n }): a displayed equation
   ui.figure = (content, caption, o) => h('figure', { class: 'ui-figure', id: (o && o.id) || null }, content, caption ? h('figcaption', null, o && o.n ? h('b', { text: 'Figure ' + o.n + '. ' }) : null, caption) : null);
@@ -2107,6 +2424,26 @@
   ui.nice = function (max) { if (!(max > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(max))); for (const m of [5, 2, 1]) if (m * p <= max + 1e-12) return m * p; return p; };
 
   // ================================================================ the canvas kit
+  // the height a picture may have. stageCap(el): --stage-h on el or above it (any CSS length) in pixels, read with a probe element;
+  // Infinity where there is none. stageFit(el, want, { minH, maxH }): in a workbench's stage body that budget wins over the
+  // caller's own minimum, and at compact the picture keeps 240 px (N11), its uniform scale letterboxing it; elsewhere the cap stays
+  // a cap and minH a floor. Every picture of the kit goes through it: ui.stage, ui.stage.svg and the 3D views (gl.js).
+  const capProbe = h('div', { 'aria-hidden': 'true', style: 'position:absolute;visibility:hidden;width:0;height:var(--stage-h)' });
+  function stageCap(el) {
+    let v = '';
+    try { v = String(getComputedStyle(el).getPropertyValue('--stage-h') || '').trim(); } catch (e) { v = ''; }
+    if (!v || !/^(calc|min|max|clamp)\(|^[\d.]+(px|vh|svh|dvh|lvh|rem|em|%)$/.test(v) || !el.parentNode) return Infinity;
+    el.parentNode.appendChild(capProbe);
+    const hh = capProbe.offsetHeight; capProbe.remove();
+    return hh > 0 ? hh : Infinity;
+  }
+  function stageFit(el, want, o) {
+    const lo = (o && o.minH) || 160, hi = (o && o.maxH) || 720, cap = stageCap(el);
+    if (!(el.closest && el.closest('.wb-stage-body'))) return Math.round(clamp(Math.min(want, cap), lo, hi));
+    let ch = Math.min(clamp(want, lo, hi), cap);
+    if (ui.tier && ui.tier() === 'compact') ch = Math.max(ch, Math.min(240, cap));
+    return Math.round(Math.max(ch, 120));
+  }
   // stage(canvas, { world: { x0, x1, y0, y1 }, yUp, pad, aspect, height, minH, maxH, pan, zoom, minZoom, maxZoom, background, draw(ctx, s),
   //   onPointer(kind 'down' | 'move' | 'up' | 'hover' | 'leave', [wx, wy], ev, [px, py]) -> true to take the gesture, onKey(ev, s) })
   // The canvas fills its container's width; the backing store is width x devicePixelRatio, and drawing is in CSS pixels.
@@ -2154,30 +2491,12 @@
       if (d.indexOf(stateEl.id) < 0) { d.push(stateEl.id); canvas.setAttribute('aria-describedby', d.join(' ')); }
     }
     S.say = stateSay;
-    // a height cap from the page: --stage-h on the canvas or above it (any CSS length), measured with a probe element
-    let capProbe = null;
-    function heightCap() {
-      let v = '';
-      try { v = String(getComputedStyle(canvas).getPropertyValue('--stage-h') || '').trim(); } catch (e) { v = ''; }
-      if (!v || !/^(calc|min|max|clamp)\(|^[\d.]+(px|vh|svh|dvh|lvh|rem|em|%)$/.test(v) || !canvas.parentNode) return Infinity;
-      if (!capProbe) capProbe = h('div', { 'aria-hidden': 'true', style: 'position:absolute;visibility:hidden;width:0;height:var(--stage-h)' });
-      canvas.parentNode.appendChild(capProbe);
-      const hh = capProbe.offsetHeight; capProbe.remove();
-      return hh > 0 ? hh : Infinity;
-    }
     canvas.style.touchAction = o.pan ? 'none' : o.zoom !== false ? 'pan-x pan-y' : 'auto';
     const padOf = () => { const p = o.pad === undefined ? 12 : o.pad; return typeof p === 'number' ? { l: p, r: p, t: p, b: p } : Object.assign({ l: 0, r: 0, t: 0, b: 0 }, p); };
     function measure() {
       const parent = canvas.parentNode, cw = Math.max(160, Math.round(canvas.clientWidth || (parent && parent.clientWidth) || 640));
       let ch = o.height ? (typeof o.height === 'function' ? o.height(cw) : o.height) : cw * (o.aspect || 0.6);
-      // in a workbench's stage body the budget (--stage-h) wins over the caller's own minimum; at compact the picture keeps
-      // 240 px (N11) and the uniform scale letterboxes it. Elsewhere the cap stays a cap and minH a floor, as before.
-      const inBody = !!(canvas.closest && canvas.closest('.wb-stage-body')), cap = heightCap();
-      if (inBody) {
-        ch = Math.min(clamp(ch, o.minH || 160, o.maxH || 720), cap);
-        if (ui.tier && ui.tier() === 'compact') ch = Math.max(ch, Math.min(240, cap));
-        ch = Math.round(Math.max(ch, 120));
-      } else ch = Math.round(clamp(Math.min(ch, cap), o.minH || 160, o.maxH || 720));
+      ch = stageFit(canvas, ch, o);
       const dpr = clamp(window.devicePixelRatio || 1, 1, 3), bw = Math.round(cw * dpr), bh = Math.round(ch * dpr);
       if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
       canvas.style.height = ch + 'px';
@@ -2421,6 +2740,389 @@
     measure(); stateSay();
     return S;
   };
+  ui.stage.cap = stageCap; ui.stage.fit = stageFit;
+
+  // ---- the kit's third pass: a drawing in SVG, a chain of factors, an image, all on the stage
+  // stage.svg(svg, { label, describe, keys, onKey, draw }) -> { el, svg, w, h, scale, redraw(), px(n), say(), destroy() }
+  // Brings a drawing made in SVG under the rules of a canvas picture: as high as its width asks (by the viewBox), never above
+  // --stage-h, at least 240 px at compact, its viewBox kept whole and centred (letterboxed); a Tab stop with a role, a name
+  // (label, then keys, one sentence that says which keys work) and a state sentence (describe(S)). el is the box to put in the
+  // page; an svg that already stands in the page is wrapped where it is. The geometry of the drawing is not touched. px(n) is the
+  // size in viewBox units that shows at BL.ui.px(n) on the screen, so lettering keeps its size at any scale: use it in
+  // draw(S), which runs after each measure, or give a text element data-px="12" and the kit sets its size.
+  ui.stage.svg = function (svg, o) {
+    o = o || {};
+    const vb = String(svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number), good = vb.length === 4 && vb[2] > 0 && vb[3] > 0;
+    const vw = good ? vb[2] : parseFloat(svg.getAttribute('width')) || 400, vh = good ? vb[3] : parseFloat(svg.getAttribute('height')) || 240;
+    if (!good) svg.setAttribute('viewBox', '0 0 ' + vw + ' ' + vh);
+    svg.removeAttribute('width'); svg.removeAttribute('height');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    svg.classList.add('ui-stage-drawing');
+    if (!svg.id && o.id) svg.id = o.id;
+    const live = !!(o.keys || o.onKey), name = String(o.label || svg.getAttribute('aria-label') || (BL.pageName ? BL.pageName() : 'This page') + ' picture').replace(/[.\s]+$/, '');
+    svg.setAttribute('role', live ? 'group' : 'img');
+    svg.setAttribute('aria-label', name + (o.keys ? '. ' + String(o.keys) : ''));
+    svg.setAttribute('tabindex', '0'); svg.setAttribute('focusable', 'true');
+    const state = h('span', { class: 'sr ui-stage-state', id: (svg.id || uid('drawing')) + '-state' });
+    const says = (svg.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean); if (says.indexOf(state.id) < 0) says.push(state.id);      // what already describes the drawing stays
+    svg.setAttribute('aria-describedby', says.join(' '));
+    const el = h('div', { class: 'ui-stage-svg screen' });
+    if (svg.parentNode) svg.parentNode.replaceChild(el, svg);
+    el.appendChild(svg); el.appendChild(state);
+    const S = { el: el, svg: svg, w: 0, h: 0, scale: 0, dead: false };
+    let raf = 0;
+    S.say = () => { let t = ''; try { t = o.describe ? String(o.describe(S) || '') : ''; } catch (e) { t = ''; } t = t || name + '. Still picture.'; if (state.textContent !== t) state.textContent = t; };
+    function measure() {
+      const w = el.clientWidth || (el.parentNode && el.parentNode.clientWidth) || 0; if (!w) return false;
+      S.w = w; S.h = stageFit(svg, w * vh / vw, o); S.scale = Math.min(S.w / vw, S.h / vh);
+      if (svg.style.height !== S.h + 'px') svg.style.height = S.h + 'px';
+      return true;
+    }
+    S.px = n => { if (!S.scale) measure(); return ui.px(n) / (S.scale || 1); };
+    function now() {
+      raf = 0; if (S.dead || !measure()) return;
+      if (typeof o.draw === 'function') { try { o.draw(S); } catch (e) { console.error(e); } }
+      for (const t of Array.from(svg.querySelectorAll('[data-px]'))) { const v = S.px(Math.max(12, +t.getAttribute('data-px') || 12)).toFixed(3) + 'px'; if (t.style.fontSize !== v) t.style.fontSize = v; }
+      S.say();
+    }
+    S.redraw = () => { if (!S.dead && !raf) raf = frame(now); };
+    const key = ev => { if (o.onKey && o.onKey(ev, S) === true) ev.preventDefault(); };
+    svg.addEventListener('keydown', key);
+    const ro = sizeWatch(el, () => { if (Math.abs((el.clientWidth || 0) - S.w) > 0.5) S.redraw(); });
+    document.addEventListener('bl:stagebudget', S.redraw);
+    const offTheme = BL.onTheme(() => S.redraw());
+    S.destroy = () => { S.dead = true; if (ro) ro.disconnect(); document.removeEventListener('bl:stagebudget', S.redraw); svg.removeEventListener('keydown', key); offTheme(); offLeave(); };
+    const offLeave = ui.onLeave(S.destroy);
+    now(); S.redraw();
+    return S;
+  };
+
+  const svgEl = (tag, a, kid) => { const e = document.createElementNS(SVGNS, tag); for (const k in a || {}) if (a[k] !== null && a[k] !== undefined) e.setAttribute(k, a[k]); if (kid !== undefined && kid !== null) e.textContent = String(kid); return e; };
+  // values on a grid averaged by area onto another size, one direction after the other (each pixel is the mean of what it covers)
+  function areaTo(v, w, hh, W, H) {
+    const pass = (src, sw, sh, dn, across) => {
+      const out = new Float32Array(across ? dn * sh : sw * dn), f = (across ? sw : sh) / dn, lines = across ? sh : sw, last = (across ? sw : sh) - 1;
+      for (let i = 0; i < dn; i++) {
+        const a = i * f, b = a + f, p0 = Math.floor(a), p1 = Math.min(last, Math.ceil(b - 1e-9) - 1);
+        for (let j = 0; j < lines; j++) { let s = 0; for (let p = p0; p <= p1; p++) s += (Math.min(b, p + 1) - Math.max(a, p)) * (across ? src[j * sw + p] : src[p * sw + j]); if (across) out[j * dn + i] = s / f; else out[i * sw + j] = s / f; }
+      }
+      return out;
+    };
+    return pass(pass(v, w, hh, W, true), W, hh, H, false);
+  }
+  const minus = t => String(t).replace(/^-/, '\u2212');
+  // stage.image(host, o) -> S: an image of values in a box that has a height of its own (a pane's box). Pixels are square and
+  // crisp at the largest whole number of screen pixels each that fits (areas are averaged only where the image is larger than its
+  // room), centred on the stage's own black with a 1 px edge. Under its lower left corner the scale bar, at its right edge the
+  // colour bar, neither on the image. o:
+  //   image     { v, nx, ny, dx, dy, x0, y0, yUp }: v[j * nx + i]; dx, dy the pixel pitch in unit; x0, y0 the centre of the first
+  //             pixel (default: the middle of the image is 0, 0); row 0 is the top row unless yUp
+  //   unit, map ('gray'), W and L (window width and level) or min and max, valueUnit ('HU'), format(v)
+  //   roi       [{ x, y, r } | { x, y, w, h }] in the image's unit (x, y the centre): --screen-accent on a dark under-stroke
+  //   scaleBar, colourBar: false leaves them out;  label, keys, describe(S): as ui.stage.svg;  onKey(ev, S);
+  //   onPointer(kind, [x, y], ev): 'down' | 'move' | 'up' | 'hover' | 'leave', true at 'down' takes the gesture
+  //   plot      { x: { label, ticks: [[f, text]] }, y: { ... } } (f from 0 to 1 along the axis, y downwards): a plot of data such as a
+  //             sinogram; it fills its axes and is resampled by area, and has no scale bar
+  // S: { canvas, over (the SVG on it), set(patch), setWindow(W, L), setRoi(list), at(x, y), toScreen(x, y), toWorld(px, py), geom(),
+  //      redraw(), destroy() }; geom() gives { scale (screen pixels an image pixel, CSS px), image, bar, colour } as boxes in the host.
+  ui.stage.image = function (host, o) {
+    o = Object.assign({ map: 'gray', unit: 'cm' }, o);
+    const id = o.id || uid('image'), live = !!(o.keys || o.onKey || o.onPointer), name = String(o.label || (BL.pageName ? BL.pageName() : 'This page') + ' image').replace(/[.\s]+$/, '');
+    const cv = h('canvas', { class: 'img-px', id: id + '-canvas', role: live ? 'group' : 'img', tabindex: '0', 'aria-label': name + (o.keys ? '. ' + o.keys : ''), 'aria-describedby': id + '-state' });
+    const bar = h('canvas', { class: 'img-map', 'aria-hidden': 'true', width: '1', height: '256' }), over = svgEl('svg', { class: 'img-over', 'aria-hidden': 'true', focusable: 'false' });
+    const state = h('span', { class: 'sr ui-stage-state', id: id + '-state' });
+    host.classList.add('img-host');
+    for (const e of [cv, bar, over, state]) host.appendChild(e);
+    const S = { host: host, canvas: cv, over: over, colour: bar, dead: false, G: null };
+    let raf = 0, small = null;
+    const range = () => { if (isFinite(+o.W) && o.W !== null && isFinite(+o.L)) return [o.L - o.W / 2, o.L + o.W / 2]; return [o.min === undefined ? 0 : +o.min, o.max === undefined ? 1 : +o.max]; };
+    const show = v => minus(o.format ? o.format(v) : fmt.sig(v, 4));
+    const grid = () => { const g = o.image || {}, nx = g.nx || 1, ny = g.ny || nx, dx = g.dx || 1, dy = g.dy || dx; return { v: g.v || g.data || [], nx: nx, ny: ny, dx: dx, dy: dy, x0: g.x0 === undefined ? -(nx - 1) / 2 * dx : g.x0, y0: g.y0 === undefined ? -(ny - 1) / 2 * dy : g.y0, up: !!g.yUp }; };
+    function text(x, y, t, a) { const e = svgEl('text', Object.assign({ x: x.toFixed(1), y: y.toFixed(1) }, a), t); over.appendChild(e); return e; }
+    function draw() {
+      raf = 0; if (S.dead) return;
+      const w = host.clientWidth, hh = host.clientHeight; if (!w || !hh || !o.image) return;
+      const g = grid(), r = range(), dpr = clamp(window.devicePixelRatio || 1, 1, 3), ts = ui.px(1), P = o.plot || null, cmap = ui.colormap(o.map), snap = v => Math.round(v * dpr) / dpr;
+      const fs = 12 * ts, chars = ts * 7.4, ticks = o.colourBar === false ? [] : [[r[1], 0]].concat(isFinite(+o.L) && isFinite(+o.W) && !P ? [[+o.L, 0.5]] : [], [[r[0], 1]]);
+      const tickW = ticks.reduce((m, t) => Math.max(m, show(t[0]).length), o.valueUnit ? String(o.valueUnit).length : 0) * chars, cw = ticks.length ? 10 + 10 + 9 + tickW : 0;
+      const pad = Math.round(Math.min(12, w * 0.03));
+      const yT = P && P.y && P.y.ticks || [], xT = P && P.x && P.x.ticks || [], left = P ? pad + (P.y && P.y.label ? 18 * ts : 0) + yT.reduce((m, t) => Math.max(m, String(t[1]).length), 0) * chars + 10 : pad;
+      const foot = P ? (xT.length ? 20 * ts : 0) + (P.x && P.x.label ? 18 * ts : 0) + 6 : o.scaleBar === false ? pad : 28 * ts, top = 8;
+      const aw = Math.max(16, w - left - pad - cw), ah = Math.max(16, hh - top - foot);
+      let iw, ih, k = 0, vals = g.v, nx = g.nx, ny = g.ny;
+      if (P) { iw = Math.floor(aw * dpr) / dpr; ih = Math.floor(ah * dpr) / dpr; }
+      else {
+        const sq = Math.abs(g.dy / g.dx - 1) < 1e-6; k = sq ? Math.floor(Math.min(aw / g.nx, ah / g.ny) * dpr + 1e-6) : 0;
+        if (k >= 1) { iw = g.nx * k / dpr; ih = g.ny * k / dpr; }
+        else { const s = Math.min(aw / (g.nx * g.dx), ah / (g.ny * g.dy)); iw = Math.max(1, Math.floor(g.nx * g.dx * s * dpr)) / dpr; ih = Math.max(1, Math.floor(g.ny * g.dy * s * dpr)) / dpr; }
+      }
+      if (!k) {
+        nx = Math.max(1, Math.round(iw * dpr)); ny = Math.max(1, Math.round(ih * dpr));
+        if (!small || small.of !== g.v || small.n !== o.image.stamp || small.w !== nx || small.h !== ny) small = { of: g.v, n: o.image.stamp, w: nx, h: ny, v: areaTo(g.v, g.nx, g.ny, nx, ny) };
+        vals = small.v;
+      }
+      const ix = P ? snap(left) : snap(left + (aw - iw) / 2), iy = P ? top : snap(top + (ah - ih) / 2);
+      // the pixels: one canvas pixel an image pixel (the browser repeats it whole), or one a screen pixel after averaging
+      if (cv.width !== nx || cv.height !== ny) { cv.width = nx; cv.height = ny; }
+      const c = cv.getContext('2d'), im = c.createImageData(nx, ny), lut = cmap.lut, f = 255 / (r[1] - r[0] || 1);
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const v = vals[(g.up ? ny - 1 - j : j) * nx + i], q = 3 * Math.round(clamp((v - r[0]) * f, 0, 255) || 0), p = 4 * (j * nx + i); im.data[p] = lut[q]; im.data[p + 1] = lut[q + 1]; im.data[p + 2] = lut[q + 2]; im.data[p + 3] = 255; }
+      c.putImageData(im, 0, 0);
+      cv.classList.toggle('is-smooth', !k);
+      const at = (e, x, y, ww, h2) => { e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.width = ww + 'px'; e.style.height = h2 + 'px'; };
+      at(cv, ix, iy, iw, ih);
+      // what stands round it
+      BL.clear(over); over.setAttribute('width', w); over.setAttribute('height', hh); over.setAttribute('viewBox', '0 0 ' + w + ' ' + hh);
+      const G = S.G = { scale: iw / g.nx, image: { x: ix, y: iy, w: iw, h: ih }, bar: null, colour: null, crisp: k > 0 };
+      S.map = { g: g, sx: iw / (g.nx * g.dx), sy: ih / (g.ny * g.dy) };
+      if (ticks.length) {
+        const bx = snap(ix + iw + 10), b = bar.getContext('2d'), bi = b.createImageData(1, 256);
+        for (let i = 0; i < 256; i++) { const q = 3 * (255 - i); bi.data[4 * i] = lut[q]; bi.data[4 * i + 1] = lut[q + 1]; bi.data[4 * i + 2] = lut[q + 2]; bi.data[4 * i + 3] = 255; }
+        b.putImageData(bi, 0, 0); bar.hidden = false; at(bar, bx, iy, 10, ih); G.colour = { x: bx, y: iy, w: 10, h: ih };
+        over.appendChild(svgEl('rect', { class: 'img-edge', x: bx - 0.5, y: iy - 0.5, width: 11, height: ih + 1 }));
+        for (const t of ticks) { const yy = Math.round(iy + t[1] * ih) + (t[1] === 1 ? -0.5 : 0.5); over.appendChild(svgEl('path', { class: 'img-tick', d: 'M' + (bx + 11) + ' ' + yy + 'h4' })); text(bx + 19, yy + (t[1] === 0 ? 9 : t[1] === 1 ? 0 : 4) * ts, show(t[0]), { 'data-of': 'colour' }); }
+        if (o.valueUnit) text(bx + 19, iy + ih + 15 * ts, o.valueUnit, { class: 'w', 'data-of': 'colour' });
+      } else bar.hidden = true;
+      if (!P && o.scaleBar !== false) {
+        const per = iw / (g.nx * g.dx), len = ui.nice(Math.min(iw * 0.4, 110 * ts) / per), px = len * per, y = Math.round(iy + ih + 15 * ts) + 0.5, x = Math.round(ix);
+        over.appendChild(svgEl('path', { class: 'img-scale', d: 'M' + (x + 1) + ' ' + (y - 5) + 'v10M' + x + ' ' + y + 'h' + px.toFixed(1) + 'm-1 -5v10' }));
+        text(x + px + 8, y + 4 * ts, o.unit === 'cm' && len < 1 ? fmt.sig(len * 10, 2) + ' mm' : fmt.sig(len, 3) + ' ' + o.unit, { 'data-of': 'scale' });
+        G.bar = { x: x, y: y - 5, w: px, h: 10, length: len };
+      }
+      if (P) {
+        for (const t of yT) { const yy = Math.round(iy + t[0] * ih) + 0.5; over.appendChild(svgEl('path', { class: 'img-axis', d: 'M' + (ix - 5) + ' ' + yy + 'h5' })); text(ix - 9, yy + (t[0] === 0 ? 9 : t[0] === 1 ? 0 : 4) * ts, t[1], { 'text-anchor': 'end' }); }
+        for (const t of xT) { const xx = Math.round(ix + t[0] * iw) + 0.5; over.appendChild(svgEl('path', { class: 'img-axis', d: 'M' + xx + ' ' + (iy + ih) + 'v5' })); text(xx, iy + ih + 17 * ts, t[1], { 'text-anchor': t[0] === 0 ? 'start' : t[0] === 1 ? 'end' : 'middle' }); }
+        if (P.x && P.x.label) text(ix + iw / 2, iy + ih + (xT.length ? 34 : 17) * ts, P.x.label, { class: 'w', 'text-anchor': 'middle' });
+        if (P.y && P.y.label) text(0, 0, P.y.label, { class: 'w', 'text-anchor': 'middle', transform: 'translate(' + (pad + 11 * ts).toFixed(1) + ' ' + (iy + ih / 2).toFixed(1) + ') rotate(-90)' });
+      }
+      for (const q of (o.roi ? [].concat(o.roi) : [])) {
+        if (!q) continue;
+        const a = S.toScreen(q.x, q.y), round = q.r !== undefined;
+        for (const cls of ['img-roi-under', 'img-roi']) over.appendChild(round ? svgEl('ellipse', { class: cls, cx: a[0].toFixed(1), cy: a[1].toFixed(1), rx: (q.r * S.map.sx).toFixed(1), ry: (q.r * S.map.sy).toFixed(1) })
+          : svgEl('rect', { class: cls, x: (a[0] - q.w / 2 * S.map.sx).toFixed(1), y: (a[1] - q.h / 2 * S.map.sy).toFixed(1), width: (q.w * S.map.sx).toFixed(1), height: (q.h * S.map.sy).toFixed(1) }));
+      }
+      let t = ''; try { t = o.describe ? String(o.describe(S) || '') : ''; } catch (e) { t = ''; }
+      t = t || name + (P ? '.' : '. Shown from ' + show(r[0]) + ' to ' + show(r[1]) + (o.valueUnit ? ' ' + o.valueUnit : '') + '.');
+      if (state.textContent !== t) state.textContent = t;
+    }
+    // world (the image's unit) and screen (pixels of the host)
+    S.toScreen = (x, y) => { const M = S.map, b = S.G.image, g = M.g; return [b.x + (x - g.x0 + g.dx / 2) * M.sx, g.up ? b.y + b.h - (y - g.y0 + g.dy / 2) * M.sy : b.y + (y - g.y0 + g.dy / 2) * M.sy]; };
+    S.toWorld = (px, py) => { const M = S.map, b = S.G.image, g = M.g; return [g.x0 - g.dx / 2 + (px - b.x) / M.sx, g.y0 - g.dy / 2 + (g.up ? b.y + b.h - py : py - b.y) / M.sy]; };
+    S.at = (x, y) => { const g = grid(), i = Math.round((x - g.x0) / g.dx), j = Math.round((y - g.y0) / g.dy); return i < 0 || j < 0 || i >= g.nx || j >= g.ny ? NaN : g.v[j * g.nx + i]; };
+    S.redraw = () => { if (!S.dead && !raf) raf = frame(draw); };
+    S.drawNow = draw;
+    S.set = patch => { Object.assign(o, patch || {}); S.redraw(); return S; };
+    S.setWindow = (W, L) => S.set({ W: +W, L: +L });
+    S.setRoi = list => S.set({ roi: list });
+    S.geom = () => { if (!S.G || raf) { if (raf) { try { cancelAnimationFrame(raf); } catch (e) { /* gone */ } } draw(); } return S.G; };
+    S.opts = o;
+    const key = ev => { if (o.onKey && o.onKey(ev, S) === true) ev.preventDefault(); };
+    let held = false;
+    const call = (kind, ev) => { if (!o.onPointer || !S.G) return false; const b = host.getBoundingClientRect(); return o.onPointer(kind, S.toWorld(ev.clientX - b.left - host.clientLeft, ev.clientY - b.top - host.clientTop), ev); };
+    cv.addEventListener('keydown', key);
+    if (o.onPointer) {
+      cv.addEventListener('pointerdown', ev => { if (call('down', ev) === true) { held = true; try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* not essential */ } } });
+      cv.addEventListener('pointermove', ev => call(held ? 'move' : 'hover', ev));
+      for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, ev => { if (held) call('up', ev); held = false; });
+      cv.addEventListener('pointerleave', ev => { if (!held) call('leave', ev); });
+      cv.style.touchAction = 'none';
+    }
+    const ro = sizeWatch(host, S.redraw), offTheme = BL.onTheme(() => S.redraw());
+    document.addEventListener('bl:stagebudget', S.redraw);
+    S.destroy = () => { S.dead = true; if (ro) ro.disconnect(); document.removeEventListener('bl:stagebudget', S.redraw); offTheme(); offLeave(); };
+    const offLeave = ui.onLeave(S.destroy);
+    draw(); S.redraw();
+    return S;
+  };
+  // imagePane(o) -> { el, id, title, image (the ui.stage.image), tools, setWindow(W, L), setTitle(t), set(patch), geom(), redraw(), destroy() }
+  // One image as a pane of the stage: the title band carries its name and, in the mono face, the window and level (W 400  L 40);
+  // its tools stand at the band's right end and drop to a row of their own where they would meet the band. o is ui.stage.image's,
+  // with id, title, level (a heading level, 3), minW (the least width in px two panes stand side by side at, 320; min and max are the
+  // image's lowest and highest value), tools (nodes), wl: false (no read-outs) or a node of the page's own. Put el in a stage
+  // body, or give the object to wb.panes([pane, ...]) as it is.
+  ui.imagePane = function (o) {
+    o = o || {};
+    const id = o.id || uid('pane'), title = h('h' + (o.level || 3), { class: 'eyebrow wb-pane-name', id: id + '-title', text: o.title || 'Image' });
+    const wl = o.wl === false || o.plot && !o.wl ? null : h('span', { class: 'wl', id: id + '-wl' }, o.wl && o.wl.nodeType ? o.wl : null);
+    const tools = h('div', { class: 'wb-pane-tools', id: id + '-tools', role: 'group', 'aria-label': (o.title || 'Image') + ' tools', hidden: !(o.tools && o.tools.length) }, o.tools || null);
+    const box = h('div', { class: 'wb-pane-box', id: id + '-box' });
+    const el = h('section', { class: 'wb-pane img', id: id, 'aria-labelledby': id + '-title' }, h('div', { class: 'wb-pane-title' }, title, wl, tools), box);
+    const S = ui.stage.image(box, Object.assign({}, o, { id: id, label: o.label || o.title }));
+    const P = { el: el, id: id, title: o.title || 'Image', image: S, tools: tools, min: o.minW || 320, caption: null };
+    const paint = () => {
+      if (!wl || (o.wl && o.wl.nodeType)) return;
+      const q = S.opts, u = q.valueUnit ? ' ' + q.valueUnit : ''; BL.clear(wl);
+      if (!isFinite(+q.W) || !isFinite(+q.L)) return;
+      wl.appendChild(h('span', { 'aria-hidden': 'true' }, 'W ', h('b', { text: fmt.sig(q.W, 4) }))); wl.appendChild(h('span', { 'aria-hidden': 'true' }, 'L ', h('b', { text: minus(fmt.sig(q.L, 4)) })));
+      wl.appendChild(h('span', { class: 'sr', text: 'Window ' + fmt.sig(q.W, 4) + u + ', level ' + minus(fmt.sig(q.L, 4)) + u }));
+    };
+    P.set = patch => { S.set(patch); paint(); return P; };
+    P.setWindow = (W, L) => P.set({ W: +W, L: +L });
+    P.setTitle = t => { P.title = t; title.textContent = t; };
+    P.geom = S.geom; P.redraw = S.redraw; P.onShow = () => S.redraw(); P.destroy = () => S.destroy();
+    paint();
+    return P;
+  };
+
+  // chain({ id, label, title, factors, result, unknown, rows, onCheck }) -> { el, set(id, term), check(answers), reset(), checked() }
+  // A set-up with nothing to draw: its formula, lit, on the stage. Each factor is a read-out, its value first, then its name and
+  // where it comes from, the operators between them, the result after "=". A term: { id, name, value, unit, source, op } with op the
+  // sign before it ('×' by default; '÷', '+', '−'). unknown names the term, or the terms, the trainee is asked for ('result', or a factor's
+  // id): a dashed open slot until check(). check(answer) (one unknown) or check({ id: answer }) puts the trainee's own answer in its
+  // slot, in the accent, and calls onCheck(answers, chain), which may give { id: { source: 'Worked: 90.6 s' } } to say more in a term;
+  // an answer is a text, or a term's { value, unit, source }, and yours: false marks a worked value that is not the trainee's.
+  // rows: [{ title, factors, result, unknown }, ...] writes several lines, one after the other. A term without an id is f1, f2, ... or
+  // result; with several rows r1-f1, r1-result, r2-f1, ... A row's result also answers to those names when it has an id of its own
+  // ('result' alone, outside a row's unknown, is then the last row's). An unknown that check() gives no answer for stays an open slot. The stage body is as tall as the
+  // chain (never --stage-h). Below 600 px (times the text size) a line becomes a column sum, one factor a row; below 304 px of
+  // its own width each value stands over its name.
+  const OP_WORD = { '\u00d7': 'times', '\u00b7': 'times', '\u00f7': 'divided by', '/': 'divided by', '+': 'plus', '\u2212': 'minus', '-': 'minus', '=': 'equals' };
+  ui.chain = function (o) {
+    o = o || {};
+    const id = o.id || uid('chain'), rows = o.rows || [{ title: o.title, factors: o.factors, result: o.result, unknown: o.unknown }], T = new Map(), ALSO = new Map();
+    const find = k => T.get(String(k)) || ALSO.get(String(k)) || null;
+    let done = false;
+    const el = h('div', { class: 'chain', id: id, role: 'group', 'aria-label': o.label || 'The chain of factors', 'data-cols': 'line', 'data-state': 'open' });
+    const op = (s, cls) => h('span', { class: 'chain-op' + (cls ? ' ' + cls : '') }, h('span', { 'aria-hidden': 'true', text: s }), h('span', { class: 'sr', text: ' ' + (OP_WORD[s] || s) + ' ' }));
+    function paint(t) {
+      const slot = t.open && !t.fill, v = t.fill ? Object.assign({}, t.term, t.fill) : t.term, own = !!(t.fill && t.open && t.fill.yours !== false);
+      t.el.className = 'chain-f' + (slot ? ' slot' : own ? ' yours' : '');
+      BL.clear(t.el);
+      t.el.appendChild(h('span', { class: 'chain-k' }, v.name && v.name.nodeType ? v.name.cloneNode(true) : String(v.name || '')));
+      t.el.appendChild(h('span', { class: 'chain-v' }, slot ? [h('span', { 'aria-hidden': 'true', text: '?' }), h('span', { class: 'sr', text: ' to find' })] : minus(v.value === undefined || v.value === null ? '' : v.value), v.unit ? h('span', { class: 'chain-u' }, '\u00a0' + v.unit) : null));
+      if (v.source) t.el.appendChild(h('span', { class: 'chain-s' }, v.source && v.source.nodeType ? v.source : String(v.source)));
+    }
+    rows.forEach((r, ri) => {
+      const asked = [].concat(r.unknown === undefined || r.unknown === null ? [] : r.unknown).map(String), fs = h('div', { class: 'chain-fs' }), pre = rows.length > 1 ? 'r' + (ri + 1) + '-' : '';
+      const term = (f, dflt) => {
+        const fid = String(f.id || pre + dflt), names = dflt === 'result' ? [fid, pre + 'result', 'result'] : [fid], t = { id: fid, term: f, open: names.some(k => asked.indexOf(k) >= 0), fill: null, el: h('div', { id: id + '-' + safeId(fid) }) };
+        T.set(fid, t); for (const k of names) ALSO.set(k, t); paint(t); return t.el;
+      };
+      if (r.title) el.appendChild(h('div', { class: 'chain-h' }, h('span', { class: 'eyebrow', text: r.title })));
+      (r.factors || []).forEach((f, i) => { if (i) fs.appendChild(op(f.op || '\u00d7')); fs.appendChild(term(f, 'f' + (i + 1))); });
+      el.appendChild(h('div', { class: 'chain-row' }, fs, r.result ? [op('=', 'eq'), term(r.result, 'result')] : null));
+    });
+    const api = { el: el, term: k => { const t = find(k); return t ? t.el : null; }, checked: () => done };
+    // set(id, { value, unit, source, name }): a new value in a term (a control changed); an open slot stays open
+    api.set = (k, term) => { const t = find(k); if (!t) return api; t.term = Object.assign({}, t.term, typeof term === 'object' && term ? term : { value: term }); paint(t); return api; };
+    api.check = answers => {
+      const open = Array.from(T.values()).filter(t => t.open), one = open.length === 1 && (answers === null || typeof answers !== 'object' || (answers.value !== undefined && !T.has('value')));
+      const A = one ? { [open[0].id]: answers } : answers || {};
+      done = true; el.setAttribute('data-state', 'checked');
+      for (const k of Object.keys(A)) { const t = find(k), v = typeof A[k] === 'object' && A[k] ? A[k] : { value: A[k] }; if (t && v.value !== undefined && v.value !== null && v.value !== '') t.fill = Object.assign({ yours: true }, v); }
+      let more = null; if (typeof o.onCheck === 'function') { try { more = o.onCheck(one ? answers : A, api); } catch (e) { console.error(e); } }
+      if (more && typeof more === 'object') for (const k of Object.keys(more)) { const t = find(k); if (t && more[k]) { if (t.fill) Object.assign(t.fill, more[k]); else if (t.open) t.fill = Object.assign({ yours: false }, more[k]); else t.term = Object.assign({}, t.term, more[k]); } }
+      T.forEach(paint);
+      return api;
+    };
+    api.reset = () => { done = false; el.setAttribute('data-state', 'open'); T.forEach(t => { t.fill = null; paint(t); }); return api; };
+    const fit = () => { const w = el.clientWidth; if (!w) return; const k = ui.px(1), c = w < 304 * k ? 'stack' : w < 600 * k ? 'sum' : 'line'; if (el.getAttribute('data-cols') !== c) el.setAttribute('data-cols', c); };
+    sizeWatch(el, fit); document.addEventListener('bl:stagebudget', fit); ui.onLeave(() => document.removeEventListener('bl:stagebudget', fit));
+    frame(fit);
+    return api;
+  };
+
+  // choice({ id, label, labelledBy, options: [{ id, body, key }], onPick, value, check }) -> { el, value, pick(id), mark(correct, picked, explainId),
+  // reset() }: one answer out of several, as a radio group of rows at least 48 px high that wrap their words. The chosen row has a
+  // filled key and the word "Chosen"; the arrow keys, Home and End move the choice. check is the page's Check button: Enter on the
+  // chosen row moves the focus to it, so the ring stands on what comes next and never doubles as the mark of the choice.
+  // mark(correct, picked, explainId) (correct: an id or a list) says "Your answer" and "Correct answer" in words and an icon,
+  // sets aria-disabled (never disabled) on every row, and names the explanation (aria-describedby). body is a text or a node.
+  ui.choice = function (o) {
+    o = o || {};
+    const id = o.id || uid('choice'), byId = typeof o.label === 'object' && o.label && o.label.id ? o.label.id : o.labelledBy || null;
+    let val = o.value === undefined ? null : o.value, marked = false, last = null;
+    const same = (a, b) => a !== null && b !== null && String(a) === String(b);
+    const el = h('div', { class: 'opts ui-opts', id: id, role: 'radiogroup', 'aria-labelledby': byId, 'aria-label': byId ? null : String(o.label || 'Answers') });
+    const R = (o.options || []).map((p, i) => {
+      const say = h('span', { class: 'opt-say' }), body = h('span', { class: 'opt-body' }, p.body && p.body.nodeType ? p.body : String(p.body === undefined || p.body === null ? '' : p.body));
+      const row = h('div', { class: 'opt', id: id + '-' + safeId(p.id), role: 'radio', 'aria-checked': 'false', tabindex: '-1', 'data-v': String(p.id) }, h('span', { class: 'key', text: p.key || 'ABCDEFGHIJ'.charAt(i) }), body, say);
+      row.addEventListener('click', () => { if (!marked) { pick(p.id, true); row.focus({ preventScroll: true }); } });
+      el.appendChild(row);
+      return { id: p.id, row: row, say: say };
+    });
+    const put = (r, icon, word) => { BL.clear(r.say); if (!word) return; if (icon) r.say.appendChild(ui.icon(icon, { size: 16, stroke: 2.2 })); r.say.appendChild(h('span', { text: word })); };
+    const stop = r => { for (const x of R) x.row.tabIndex = x === r ? 0 : -1; };
+    function paint() {
+      const cur = R.find(r => same(r.id, val)) || null;
+      for (const r of R) { const on = r === cur; r.row.setAttribute('aria-checked', String(on)); if (!marked) { r.row.className = 'opt'; r.row.removeAttribute('aria-disabled'); put(r, null, on ? 'Chosen' : ''); } }
+      stop(cur || R[0]);
+    }
+    function pick(v, fire) { if (marked || !R.some(r => same(r.id, v)) && v !== null) return; const moved = !same(v, val); val = v; paint(); if (fire && moved && typeof o.onPick === 'function') o.onPick(val, api); }
+    el.addEventListener('keydown', ev => {
+      const i = R.findIndex(r => r.row === (ev.target.closest && ev.target.closest('.opt'))); if (i < 0 || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      const k = ev.key, n = R.length; let j = -1;
+      if (k === 'ArrowDown' || k === 'ArrowRight') j = (i + 1) % n; else if (k === 'ArrowUp' || k === 'ArrowLeft') j = (i - 1 + n) % n; else if (k === 'Home') j = 0; else if (k === 'End') j = n - 1;
+      if (j >= 0) { ev.preventDefault(); pick(R[j].id, true); if (marked) stop(R[j]); R[j].row.focus(); return; }
+      if (k === ' ') { ev.preventDefault(); pick(R[i].id, true); return; }
+      if (k === 'Enter') { ev.preventDefault(); if (marked) return; if (!same(val, R[i].id)) pick(R[i].id, true); const b = typeof o.check === 'function' ? o.check() : o.check; if (b && b.focus) b.focus(); }
+    });
+    const api = { el: el, pick: v => pick(v, true), marked: () => last };
+    api.mark = (correct, picked, explainId) => {
+      const right = [].concat(correct === undefined ? [] : correct); if (picked !== undefined) val = picked;
+      marked = true; last = { correct: right, picked: val };
+      el.setAttribute('aria-disabled', 'true'); if (explainId) el.setAttribute('aria-describedby', explainId); else el.removeAttribute('aria-describedby');
+      paint();
+      for (const r of R) {
+        const ok = right.some(x => same(x, r.id)), mine = same(r.id, val);
+        r.row.className = 'opt ' + (ok ? 'right' : mine ? 'wrong' : 'rest'); r.row.setAttribute('aria-disabled', 'true');
+        put(r, ok ? 'check' : mine ? 'close' : null, ok && mine ? 'Your answer, correct' : ok ? 'Correct answer' : mine ? 'Your answer' : '');
+      }
+      return api;
+    };
+    api.reset = () => { marked = false; last = null; val = null; el.removeAttribute('aria-disabled'); el.removeAttribute('aria-describedby'); paint(); return api; };
+    Object.defineProperty(api, 'value', { enumerable: true, get: () => val, set: v => pick(v, false) });
+    paint();
+    return api;
+  };
+
+  // arrive(heading, said) -> heading: a part of the page has changed in place (the next question, a finished paper): the focus goes
+  // to its heading and the sentence is said once; the same sentence again on the same page says nothing
+  ui.arrive = function (head, said) {
+    if (!head) return null;
+    if (!head.hasAttribute('tabindex')) head.setAttribute('tabindex', '-1');
+    try { head.focus(); } catch (e) { /* the sentence is still said */ }
+    const t = String(said === undefined || said === null ? '' : said).trim();
+    if (t && t !== ARRIVED.said) { ARRIVED.said = t; ui.announce(t); }
+    return head;
+  };
+  // keepFocus(fn) -> what fn returns: runs fn, which builds a part of the page again, and puts the focus back on the element with the
+  // same id (an input keeps its caret or its selection). With nothing of that id left the focus is left where it is.
+  ui.keepFocus = function (fn) {
+    const a = document.activeElement, id = a && a !== document.body ? a.id : ''; let from = null, to = null, dir = 'none';
+    if (id) { try { from = a.selectionStart; to = a.selectionEnd; dir = a.selectionDirection || 'none'; } catch (e) { from = null; } }
+    const back = () => {
+      if (!id) return;
+      const b = document.getElementById(id); if (!b || document.activeElement === b) return;
+      try { b.focus({ preventScroll: true }); if (from !== null && from !== undefined && b.setSelectionRange) { const n = String(b.value || '').length; b.setSelectionRange(Math.min(from, n), Math.min(to, n), dir); } } catch (e) { /* a kind of input without a caret */ }
+    };
+    const r = typeof fn === 'function' ? fn() : undefined;
+    if (r && typeof r.then === 'function') return r.then(v => { back(); return v; });
+    back();
+    return r;
+  };
+  // roving(host, selector, { onActivate, onMove }) -> { items(), current(), to(i), sync(), off() }: many parts, one Tab stop. The arrow keys move
+  // (left and up back, right and down on, no wrap), Home and End go to the ends; Enter (and Space) calls onActivate(el, ev). Parts
+  // added or taken away later are taken in by themselves.
+  ui.roving = function (host, selector, o) {
+    o = o || {};
+    const items = () => Array.from(host.querySelectorAll(selector)).filter(e => !e.disabled && !(e.closest && e.closest('[hidden]')));
+    let cur = null;
+    const sync = () => { const L = items(); if (L.indexOf(cur) < 0) cur = L.find(e => e.getAttribute('tabindex') === '0') || L[0] || null; for (const e of L) { const t = e === cur ? '0' : '-1'; if (e.getAttribute('tabindex') !== t) e.setAttribute('tabindex', t); } return cur; };
+    const to = i => { const L = items(); if (!L.length) return null; cur = L[clamp(i, 0, L.length - 1)]; sync(); try { cur.focus(); } catch (e) { /* not in the page */ } if (o.onMove) o.onMove(cur); return cur; };
+    const own = t => items().find(e => e === t || e.contains(t)) || null;
+    const onKey = ev => {
+      const e = own(ev.target); if (!e || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      const i = items().indexOf(e), k = ev.key;
+      const j = k === 'ArrowRight' || k === 'ArrowDown' ? i + 1 : k === 'ArrowLeft' || k === 'ArrowUp' ? i - 1 : k === 'Home' ? 0 : k === 'End' ? 1e9 : null;
+      if (j !== null) { ev.preventDefault(); to(j); return; }
+      if ((k === 'Enter' || k === ' ') && o.onActivate) { ev.preventDefault(); o.onActivate(e, ev); }
+    };
+    const onIn = ev => { const e = own(ev.target); if (e && e !== cur) { cur = e; sync(); } };
+    host.addEventListener('keydown', onKey); host.addEventListener('focusin', onIn);
+    let mo = null; try { if (window.MutationObserver) { mo = new MutationObserver(sync); mo.observe(host, { childList: true, subtree: true }); } } catch (e) { mo = null; }
+    sync();
+    return { items: items, current: () => cur, to: to, sync: sync, off() { host.removeEventListener('keydown', onKey); host.removeEventListener('focusin', onIn); if (mo) mo.disconnect(); } };
+  };
 
   // item({ glyph, title, meta, state, action, density, id, desc, level, href, onOpen, snippet, progress, foot, class, titleClass })
   // One item card (SPEC section 7, N21): Questions, Missions, Challenges, Assignments, search and the tutorials list use it and
@@ -2538,15 +3240,24 @@
     const t0 = +o.tolerance, rel = !!o.relative || !(t0 > 0), relTol = o.relative && t0 > 0 ? (t0 > 1 ? t0 / 100 : t0) : 0.1;
     const tolOf = a => (rel ? Math.abs(a) * relTol : t0);
     const input = h('input', { class: 'input num ui-num', id: id + '-input', type: 'text', inputmode: 'decimal', autocomplete: 'off', spellcheck: 'false', 'aria-labelledby': id + '-prompt', 'aria-describedby': id + '-result', placeholder: 'Your guess' });
-    const lockBtn = ui.button({ id: id + '-lock', label: 'Lock in', size: 'small', kind: 'primary', onClick: () => { if (state === 'open') lock(); else unlock(); } });
+    // the check button is quiet and aria-disabled (never disabled) until the box holds a number; a press then does nothing
+    const lockBtn = ui.button({ id: id + '-lock', label: 'Lock in', size: 'small', onClick: () => { if (state !== 'open') unlock(); else if (isFinite(num(input.value))) lock(); else readySync(); } });
     const out = h('div', { class: 'ui-predict-out', id: id + '-result' });     // said through the announcer, not a live region
     const prompt = h('p', { class: 'ui-predict-q', id: id + '-prompt' }, o.prompt && o.prompt.nodeType ? o.prompt : String(o.prompt || 'What do you expect to see?'));
     const el = h('div', { class: 'ui-predict', id: id, 'data-state': 'open', role: 'group', 'aria-labelledby': id + '-kicker' },
       h('div', { class: 'ui-predict-head' }, ui.icon('target', { size: 16 }), h('span', { class: 'ui-predict-kicker', id: id + '-kicker', text: o.label || 'Predict first' })),
       prompt, h('div', { class: 'ui-predict-row' }, h('span', { class: 'ui-numbox wide' }, input, unit ? h('span', { class: 'ui-unit', text: unit }) : null), lockBtn), out);
     let pred = null, state = 'open', counted = false, last = null;
-    const setState = s => { state = s; el.setAttribute('data-state', s); };
-    const note = (cls, kids) => { BL.clear(out); out.appendChild(h('p', { class: cls || null }, kids)); ui.announce(out.textContent); };
+    const setState = s => { state = s; el.setAttribute('data-state', s); readySync(); };
+    function readySync() {
+      const off = state === 'open' && !isFinite(num(input.value));
+      if (off === (lockBtn.getAttribute('aria-disabled') === 'true')) return;
+      if (off) lockBtn.setAttribute('aria-disabled', 'true'); else lockBtn.removeAttribute('aria-disabled');
+      lockBtn.classList.toggle('quiet', off);
+    }
+    input.addEventListener('input', readySync); input.addEventListener('change', readySync);
+    readySync();
+    const note = (cls, kids, so) => { BL.clear(out); out.appendChild(h('p', { class: cls || null }, kids)); ui.announce(out.textContent, so); };
     function lock(v) {
       const x = v !== undefined ? +v : num(input.value);
       if (!isFinite(x)) { note('ui-predict-hint', 'Type a number first, then lock it in.'); try { input.focus(); } catch (e) { /* ignore */ } return false; }
@@ -2569,7 +3280,7 @@
       if (!isFinite(a)) return null;
       if (pred === null && state === 'open') { const typed = num(input.value); if (isFinite(typed)) lock(typed); }
       if (pred === null) {
-        note(null, [h('b', { text: 'Measured: ' + withUnit(a) + '. ' }), 'Lock in a prediction before the next run and see how close you get.']);
+        note(null, [h('b', { text: 'Measured: ' + withUnit(a) + '. ' }), 'Lock in a prediction before the next run and see how close you get.'], { keep: true, tag: 'predict-' + id });
         return (last = { predicted: null, actual: a, error: null, rel: null, ok: null, level: null });
       }
       const T = tolOf(a), err = pred - a, ae = Math.abs(err), relE = a !== 0 ? ae / Math.abs(a) : (ae === 0 ? 0 : Infinity);
@@ -2580,7 +3291,7 @@
       out.appendChild(h('div', { class: 'ui-predict-verdict is-' + level }, ui.badge(verdict[1], verdict[2] === 'accent' ? 'accent' : verdict[2]),
         h('span', { class: 'ui-predict-nums' }, 'You said ', h('b', { text: withUnit(pred) }), '; measured ', h('b', { text: withUnit(a) }),
           ae === 0 ? '.' : ': ' + withUnit(ae) + (err > 0 ? ' high' : ' low') + (isFinite(relE) && a !== 0 ? ' (' + fmt.sig(100 * relE, 2) + ' %)' : '') + '.')));
-      ui.announce(out.textContent);
+      ui.announce(out.textContent, { keep: true, tag: 'predict-' + id });
       out.appendChild(scale(pred, a, T));
       out.appendChild(h('div', { class: 'ui-predict-foot' }, h('span', { class: 'ui-predict-hint', text: 'Counted as close within ± ' + withUnit(T) + '.' }),
         ui.button({ id: id + '-again', label: 'Predict again', kind: 'quiet', size: 'small', icon: 'repeat', onClick: () => api.reset() })));
@@ -2717,7 +3428,7 @@
     btn.setAttribute('aria-haspopup', 'dialog');
     let open = null, raf = 0, sheet = null, cheer = null, off = null, twin = false, offLayer = null, giveFocus = false;
     const secTitle = sectionTitle;
-    const say = t => { live.textContent = t; if (t) ui.announce(t); };
+    const say = (t, so) => { live.textContent = t; if (t) ui.announce(t, so); };
     const current = () => { const a = M.active(), m = a ? M.get(a) : null; return m && m.section === section ? m : null; };
     const go = m => { M.start(m.id); };
     const starsWhy = (m, got) => h('ul', { class: 'ms-crit' }, m.stars.map((t, i) => h('li', { class: got > i ? 'on' : null },
@@ -2778,6 +3489,29 @@
     let sheetBody = null;
     // the whole step: open or closed; Escape (the layer) closes it and the focus goes back to "Whole step"
     function setOpen(v, focusBack) { open = !!v; giveFocus = !!focusBack; render(); }
+    // lend the button (see render): to the toolbar's end group; when the page emptied it, the workbench's own end group is put
+    // back (what the page had put in it went with the page's tools), so the toolbar's fold, scroll padding and Missions word see
+    // it. With no toolbar in the dock's page, to the page head's eyebrow (as calmL2.missionsToHead), else to a holder (#<id>-lent,
+    // no strip) just before the dock. The button keeps its id, its class and its sheet.
+    function lend() {
+      const page = dock.closest('.wrap') || dock.parentNode, tb = page && page.querySelector('.wb-toolbar');
+      let to = tb ? tb.querySelector('.wb-toolbar-end') : null;
+      if (tb && !to) {
+        to = KIT_END.get(tb) || null;
+        if (to) { for (const c of Array.from(to.children)) if (c !== btn) c.remove(); }
+        else to = h('div', { class: 'wb-toolbar-end', id: tb.id ? tb.id + '-end' : id + '-toolbar-end' });
+        tb.appendChild(to);
+      }
+      const eb = !tb && page ? page.querySelector('header .wb-eyebrow') : null;
+      if (!to && eb) { eb.classList.add('has-tool'); to = eb; }
+      btn.setAttribute('data-lent', '');
+      if (to) { if (btn.parentNode !== to) to.appendChild(btn); if (lent && lent.isConnected) lent.remove(); return; }
+      if (!lent) lent = h('div', { class: 'ms-lent', id: id + '-lent' });
+      const at = dock.parentNode && dock.parentNode.classList && dock.parentNode.classList.contains('wb-guide') ? dock.parentNode : dock;
+      if (at.parentNode && lent.nextSibling !== at) at.parentNode.insertBefore(lent, at);
+      if (btn.parentNode !== lent) lent.appendChild(btn);
+    }
+    let lent = null;
     function render() {
       raf = 0;
       if (!dock.isConnected && BL.navSeq !== seq && dock._seen) { if (off) off(); return; }
@@ -2788,7 +3522,12 @@
       if (!list.length) { BL.clear(inner); dock.hidden = true; btn.hidden = true; syncGuideSlot(dock.parentNode); return; }
       btn.hidden = twin;
       const cur = current(), st = cur ? M.state(cur.id) : null, sum = M.summary(list), runDone = !!(st && st.result);
-      // no idle line: idle, the missions are the toolbar's "Missions n/m" (or, on a page with no stage toolbar, its sheet)
+      // no idle line: idle, the missions are the toolbar's "Missions n/m". A page that empties its stage toolbar (and with it
+      // the end group that held the button) or mounts the dock with no toolbar loses that way in, so the same button is lent:
+      // to the end of the toolbar of the dock's own page when it has one, else to a holder just before the dock
+      const orphan = dock.isConnected && (!btn.isConnected || btn.hasAttribute('data-lent'));
+      if (orphan && !twin) lend();
+      dock._orphan = orphan;
       dock.hidden = !cur || twin;
       // the word and the count apart: a toolbar short of room drops the word (kept as hidden text), never the count
       const msN = sum.done + '/' + sum.total;
@@ -2862,14 +3601,14 @@
       if (!dock.isConnected) { if (BL.navSeq !== seq) off(); return; }
       const mine = !!(ev.mission && ev.mission.section === section);
       if (!mine && ev.type !== 'start' && ev.type !== 'stop' && ev.type !== 'reset') return;
-      if (ev.type === 'complete' && mine) { cheer = { kind: 'done', first: !!(ev.first || ev.better) }; say('Mission complete: ' + ev.mission.title + '. ' + ev.stars + ' of 3 stars.'); }
+      if (ev.type === 'complete' && mine) { cheer = { kind: 'done', first: !!(ev.first || ev.better) }; say('Mission complete: ' + ev.mission.title + '. ' + ev.stars + ' of 3 stars.', { keep: true, tag: 'mission' }); }
       if (ev.type === 'step' && mine) say('Step done: ' + (ev.mission.steps[ev.index] || ''));
       if (ev.type === 'start' || ev.type === 'stop') open = false;
       if (ev.type === 'start' && mine && sheet && sheet.isOpen) { try { sheet.close(); } catch (e) { /* the strip shows anyway */ } }
       schedule();
     });
     // one dock per section on a page: a second workbench of the same section (a page built of tabs) shows none
-    requestAnimationFrame(() => { if (!dock.isConnected) return; const all = Array.from(document.querySelectorAll('.ms-dock[data-section="' + section + '"]')).filter(x => x.isConnected); if (all.length > 1 && all[0] !== dock) { twin = true; dock.hidden = true; btn.hidden = true; if (off) off(); syncGuideSlot(dock.parentNode); } });
+    requestAnimationFrame(() => { if (!dock.isConnected) return; if (!btn.isConnected) render(); const all = Array.from(document.querySelectorAll('.ms-dock[data-section="' + section + '"]')).filter(x => x.isConnected); if (all.length > 1 && all[0] !== dock) { twin = true; dock.hidden = true; btn.hidden = true; if (off) off(); syncGuideSlot(dock.parentNode); } });
     dock.render = render; dock.openSheet = openSheet; dock.button = btn; dock.setOpen = setOpen;
     render();
     return dock;
@@ -2941,8 +3680,10 @@
       if (giveFocus) { giveFocus = false; const w = document.getElementById(gid + '-whole'); if (w) try { w.focus(); } catch (e) { /* ignore */ } }
       else if (keepId && ae && !ae.isConnected) { const again = document.getElementById(keepId); const to = again && again.getClientRects().length ? again : on ? document.getElementById(gid + '-whole') : null; if (to) try { to.focus(); } catch (e) { /* ignore */ } }
     }
-    const onGuide = () => { if (!el.isConnected && el._seen && BL.navSeq !== seq) { document.removeEventListener('bl:guide', onGuide); return; } if (el.isConnected) el._seen = true; open = false; render(); };
+    const offGuide = () => { document.removeEventListener('bl:guide', onGuide); PAGE_OFF.delete(offGuide); };
+    const onGuide = () => { if (!el.isConnected && el._seen && BL.navSeq !== seq) { offGuide(); return; } if (el.isConnected) el._seen = true; open = false; render(); };
     document.addEventListener('bl:guide', onGuide);
+    PAGE_OFF.add(offGuide);      // the page's change lets it go, whether or not a step was told while the strip was in the page
     el.render = render;
     render();
     return el;
@@ -3438,7 +4179,7 @@
       H.taller.setAttribute('aria-pressed', String(CS.tall)); H.taller.setLabel(CS.tall ? 'Shorter' : 'Taller');
       H.grip.setAttribute('aria-expanded', String(!CS.folded)); H.grip.setAttribute('aria-label', CS.folded ? 'Show the controls' : 'Fold the controls'); H.grip.setAttribute('title', CS.folded ? 'Show the controls' : 'Fold the controls');
       const ic = H.grip.querySelector('svg'); if (ic) ic.style.transform = CS.folded ? 'rotate(180deg)' : '';
-      H.reset.hidden = !H.resetSrc();
+      const rs = H.resetSrc(); H.reset.hidden = !rs || rs.hidden;   // follows Reset set-up, shown only where it restores
       H.taller.hidden = CS.side !== 'bottom';      // the left sheet is as tall as the window already: no Taller there
     }
     W_rail(el => { el.classList.toggle('is-folded', CS.folded); el.classList.toggle('tall', CS.tall); });
@@ -3465,6 +4206,7 @@
   function csOpen(opener) {
     const I = SIM.info, W = I && I.wb;
     if (!W || !W.railEl || !W.root.isConnected || !csCan()) return false;
+    if (!W.rail || !W.rail.firstElementChild) return false;      // a dock with nothing in it is never opened as an empty sheet
     if (CS.open && CS.W === W) { if (CS.folded) unfold(true); else csTitle(); return true; }
     if (CS.open) csClose({ focus: false });
     try { if (ui.display && ui.display.isOpen && ui.display.isOpen()) ui.display.close({ focus: false }); } catch (e) { /* the display sheet closes itself */ }
@@ -3582,7 +4324,9 @@
       if (!hr) continue;
       for (const th of Array.from(t.tHead.querySelectorAll('th'))) { if (!th.getAttribute('scope')) th.setAttribute('scope', th.colSpan > 1 ? 'colgroup' : 'col'); symHead(th); }
       const labels = [];
-      for (const th of Array.from(hr.cells)) { const txt = (th.textContent || '').replace(/\s+/g, ' ').trim(); for (let k = 0; k < (th.colSpan || 1); k++) labels.push(txt); }
+      // a unit stands in an element of its own (span.u): in one line of text it follows in brackets
+      const headText = th => { const u = th.querySelector('.u'); if (!u || !/\S/.test(u.textContent)) return th.textContent || ''; const c = th.cloneNode(true), v = c.querySelector('.u'), t = v.textContent.trim(); v.textContent = ' ' + (/^\(.*\)$/.test(t) ? t : '(' + t + ')') + ' '; return c.textContent; };
+      for (const th of Array.from(hr.cells)) { const txt = headText(th).replace(/\s+/g, ' ').trim(); for (let k = 0; k < (th.colSpan || 1); k++) labels.push(txt); }
       const n = labels.length;
       if (n >= 6 && t.getAttribute('data-frozen') !== 'no') t.classList.add('frozen');
       const stack = n >= 5 && t.getAttribute('data-stack') !== 'no';
@@ -3864,7 +4608,7 @@
     const t = h('div', { class: 'toast ms-toast' }, ui.stars(ev.stars, { size: 15 }), h('span', null, h('b', { text: ev.first === false ? 'Mission improved. ' : 'Mission complete. ' }), ev.mission.title),
       BL.views.missions ? h('a', { href: '#missions', text: 'Missions' }) : null);
     box.appendChild(t); setTimeout(() => t.remove(), 5200);
-    ui.announce((ev.first === false ? 'Mission improved. ' : 'Mission complete. ') + ev.mission.title);
+    ui.announce((ev.first === false ? 'Mission improved. ' : 'Mission complete. ') + ev.mission.title, { keep: true, tag: 'mission' });
     return t;
   };
   // the palette and the top-bar buttons are put in place when the program starts (app.js calls BL.start)

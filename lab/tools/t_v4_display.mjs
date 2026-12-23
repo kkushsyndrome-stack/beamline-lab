@@ -118,10 +118,10 @@ else {
     // e. Reduce: BL.ui.reduced() and onMotion
     const red = await J("(() => { let heard = 0; const off = BL.ui.onMotion(() => heard++); document.getElementById('side-motion-system').click(); const r0 = BL.ui.reduced(); document.getElementById('side-motion-reduce').click(); return new Promise(res => setTimeout(() => { off(); res({ r0, r1: BL.ui.reduced(), heard, attr: document.documentElement.getAttribute('data-motion') }); }, 60)); })()");
     ok(red.r1 === true && red.attr === 'reduce' && red.heard >= 1, 'Reduce sets data-motion, BL.ui.reduced() turns true and onMotion fires', red);
-    // f. a reload restores every setting before the first frame
+    // f. a reload restores every setting before the first frame that holds the program (while its style sheets are read, frames without it pass)
     await closeSheet();
     const want = await J("(() => { const h = document.documentElement, o = {}; for (const a of ['data-theme', 'data-text', 'data-space', 'data-size', 'data-contrast', 'data-motion', 'data-motion-paused', 'data-labels', 'data-marks', 'data-side', 'data-keys1']) o[a] = h.getAttribute(a); return o; })()");
-    await S.send('Page.addScriptToEvaluateOnNewDocument', { source: "window.__first = null; requestAnimationFrame(() => { const h = document.documentElement, o = {}; for (const a of ['data-theme', 'data-text', 'data-space', 'data-size', 'data-contrast', 'data-motion', 'data-motion-paused', 'data-labels', 'data-marks', 'data-side', 'data-keys1']) o[a] = h.getAttribute(a); const app = document.querySelector('.app'); o.cols = app ? getComputedStyle(app).gridTemplateColumns : ''; window.__first = o; });" });
+    await S.send('Page.addScriptToEvaluateOnNewDocument', { source: "window.__first = null; requestAnimationFrame(function f() { const app = document.querySelector('.app'); if (!app) { requestAnimationFrame(f); return; } const h = document.documentElement, o = {}; for (const a of ['data-theme', 'data-text', 'data-space', 'data-size', 'data-contrast', 'data-motion', 'data-motion-paused', 'data-labels', 'data-marks', 'data-side', 'data-keys1']) o[a] = h.getAttribute(a); o.cols = getComputedStyle(app).gridTemplateColumns; window.__first = o; });" });
     await S.open(PAGE, 'tank'); await sleep(500);
     const first = await J('window.__first');
     const diff = Object.keys(want).filter(k => (first || {})[k] !== want[k]);
@@ -242,14 +242,15 @@ else {
     // l. Large and Compact on the page behind the sheet: a census of the controls of tank (every control, or the row that holds it:
     //    a segmented group, a number box, a switch's label); with Large none is under 44 px, with Standard some are; Compact on a
     //    fine pointer makes a button and a list box 32 px
-    const CENSUS = "(() => { const v = document.getElementById('view'), low = [], all = []; for (const e of v.querySelectorAll('button, select, input, [role=radio], [role=tab], a.btn')) { if (!e.getClientRects().length || e.type === 'hidden' || e.closest('[hidden]') || getComputedStyle(e).visibility === 'hidden') continue; const g = e.closest('.seg, [role=radiogroup], .tabs.sub, .ui-numbox, .ui-toggle, .check, label'); const box = g && v.contains(g) ? g : e, hh = Math.round(box.getBoundingClientRect().height); all.push(hh); if (hh < 44) low.push((e.id || e.className || e.tagName) + ' ' + hh); } return { n: all.length, low: low }; })()";
+    const CENSUS = "(() => { const v = document.getElementById('view'), low = [], all = []; for (const e of v.querySelectorAll('button, select, input, [role=radio], [role=tab], a.btn')) { if (!e.getClientRects().length || e.type === 'hidden' || e.closest('[hidden]') || getComputedStyle(e).visibility === 'hidden') continue; const g = e.closest('.seg, [role=radiogroup], .tabs.sub, .ui-numbox, .ui-toggle, .check, label'); const box = g && v.contains(g) ? g : e, hh = Math.round(box.getBoundingClientRect().height); all.push(hh); if (hh < 44) low.push((e.id || e.className || e.tagName) + ' ' + hh); } return { n: all.length, low: low, more: v.querySelectorAll('[data-folded]').length }; })()";
     await fresh('tank');
     // both counts with the column open, so the page has one width (the narrower page shows the purpose line's Show more)
     await openSheet();
     const cs0 = await J(CENSUS);
     await S.eval("document.getElementById('disp-size-large').click(); true"); await sleep(250);
     const cs1 = await J(CENSUS);
-    ok(cs0.low.length > 10 && cs1.n === cs0.n && cs1.low.length === 0, 'with Large every control row of the open page (tank) is 44 px at once; with Standard they keep their sizes', { standardUnder44: cs0.low.length, large: cs1.low });
+    ok(cs0.low.length > 10 && cs1.low.length === 0, 'with Large every control row of the open page (tank) is 44 px at once; with Standard they keep their sizes', { standardUnder44: cs0.low.length, large: cs1.low });
+    ok(cs1.n + cs1.more >= cs0.n + cs0.more, 'and none is lost: a tool that no longer fits the toolbar stands in its More', { standard: [cs0.n, cs0.more], large: [cs1.n, cs1.more] });
     const lg = await J("(() => { const d = document.getElementById('display'); return { segs: Array.from(d.querySelectorAll('.dsp-seg')).filter(g => !g.closest('[hidden]')).map(g => Array.from(g.querySelectorAll('button')).map(b => Math.round(g.getBoundingClientRect().height / Math.max(1, Math.round(g.getBoundingClientRect().height / b.getBoundingClientRect().height))))).flat(), sw: Array.from(d.querySelectorAll('[role=switch]')).map(b => Math.round(b.getBoundingClientRect().height)), btns: Array.from(d.querySelectorAll('.dsp-head .btn, .dsp-foot .btn')).filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().height)) }; })()");
     ok(lg.segs.every(h => h >= 44) && lg.sw.every(h => h >= 44) && lg.btns.every(h => h >= 44), 'with Large every control row of the sheet is 44 px', lg);
     await S.eval("document.getElementById('disp-size-compact').click(); true"); await sleep(250);
@@ -430,10 +431,12 @@ else {
   BL.store.set('motion', { sigma: 3 });
   ok(U.display.get('motion') === 'system', 'an object under "motion" reads as "Follow the system"');
   U.display.set('motion', 'system');
-  ok(typeof BL.store.get('motion') === 'object', 'choosing "Follow the system" leaves an object of the Motion and margins lab in place');
+  // the Motion and margins lab keeps its numbers under 'motionLab' since cf0de46 and motion.js puts an old store right on loading, so
+  // the sheet has no branch for the lab's object any more: its choice is written as it is made
+  ok(BL.store.get('motion') === 'system', 'choosing "Follow the system" writes "system" (the sheet has no branch for the lab any more)');
   U.display.set('motion', 'reduce');
   const ml = BL.store.get('motionLab');
-  ok(BL.store.get('motion') === 'reduce' && ml && ml.sigma === 3, 'choosing Reduce over the lab\'s object keeps that object under "motionLab" first (for b3-planning)', { motion: BL.store.get('motion'), motionLab: ml });
+  ok(BL.store.get('motion') === 'reduce' && ml === undefined, 'choosing Reduce writes "reduce" and copies nothing to "motionLab" (motion.js owns that key)', { motion: BL.store.get('motion'), motionLab: ml });
   BL.store.set('motion', 'reduce');
   ok(U.display.get('motion') === 'reduce', '"reduce" under "motion" reads as Reduce');
   BL.store.set('text', '175'); ok(U.display.get('text') === '100', 'a text size the sheet does not offer reads as 100 %');

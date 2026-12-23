@@ -191,111 +191,233 @@
       const d = Array.from(document.querySelectorAll('dialog')).filter(x => x.open || x.hasAttribute('open')); return !d.length || (keysModal && keysModal.isOpen && d.every(x => x === keysModal.el)); },
     run: () => { if (keysModal && keysModal.isOpen) keysModal.close(); else openKeys(); } });
 
-  // The tour: after the pathway is chosen (and from the help menu), five short steps that point at the navigation, the search,
-  // a simulator's set-ups, its mission dock and its results, then the first mission. The rest of the page is dimmed and inert
-  // while it is open; the card traps the focus; arrow keys move, Escape leaves. It never runs a simulation itself.
-  const T = { el: null, hole: null, card: null, i: 0, steps: [], open: false, raf: 0, wait: 0, prev: null };
+  // The tour: after the pathway is chosen (and from the help menu), four short cards, each with its window on the thing it names
+  // and at most 25 words: the menu (the sidebar or rail, else the bottom bar's Menu, else the top bar's), the Display button, the
+  // first lab's set-up switcher, and last that lab's Run. The last card does not ask for Next: the page under it is live, the focus
+  // is on Run, and pressing Run (by click, tap, Enter or Space, or Ctrl+Enter, the key for Run) ends the tour, so the first real
+  // action comes inside the first minute. Every other card dims the page, which is inert, and traps the focus in the card. Arrow
+  // keys move; Escape leaves from any card, and the focus goes back to where the tour was started, else to the page's heading. The
+  // tour ends by itself when the page changes under it (a link, a key, the browser's Back). The last card is said once (the status
+  // region) and described to Run; in a window too small for the card beside its hole the card takes a short form (one line, no
+  // step count) and, failing that, scrolls inside the larger side. The tour never runs a simulation itself.
+  const T = { el: null, hole: null, scrim: null, card: null, i: 0, steps: [], open: false, raf: 0, wait: 0, prev: null, onRun: null, watch: [], going: false, settle: 0, ro: null, pressed: false };
   const drawerMode = () => { try { return !!(window.matchMedia && window.matchMedia('(max-width: 1023.98px)').matches); } catch (e) { return false; } };
   const visibleEl = sel => { const e = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!e || e.closest('[hidden]')) return null; try { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? e : null; } catch (er) { return e; } };
-  // the simulator the tour opens: one built on the standard page head (set-ups bar, mission dock, results strip) for the pathway
-  const TOUR_SIMS = { romp: ['tank', 'beams', 'tps', 'mlc', 'small', 'mu'], dimp: ['xray', 'ct', 'iq', 'imaging', 'nm'], hp: ['shielding', 'hpfield', 'hpdose', 'detectors'] };
+  const barOn = () => { try { return !!(BL.ui.tabbar && BL.ui.tabbar.shown()); } catch (e) { return false; } };
+  // the simulator the tour opens: one built on the standard page head (set-ups bar, mission dock, results strip) for the pathway.
+  // A lab with a Run (a workbench primary button) comes first on every pathway, so the last card can end on the trainee's own
+  // first run; the health physics labs open on set-ups with no Run, so the tour names the set-up that has one (TOUR_SETUP).
+  const TOUR_SIMS = { romp: ['tank', 'beams', 'tps', 'mlc', 'small', 'mu'], dimp: ['xray', 'ct', 'iq', 'imaging', 'nm'], hp: ['hpfield', 'shielding', 'hpdose', 'detectors'] };
+  const TOUR_SETUP = { hpfield: 'slab' };
   function tourSim() {
     const role = BL.role(), secs = BL.sections(null, true), feat = BL.syllabus && BL.syllabus.featured ? BL.syllabus.featured(role || 'romp', 12) : [];
     const ok = s => s && BL.views[s.id] && BL.sections(null).some(x => x.id === s.id), good = s => ok(s) && BL.missions && BL.missions.list(s.id).length && (BL.PRESETS[s.id] || []).length;
     const pref = (TOUR_SIMS[role] || TOUR_SIMS.romp).map(id => secs.find(s => s.id === id)).filter(Boolean);
     return pref.find(good) || feat.find(good) || pref.find(ok) || feat.find(ok) || null;
   }
+  // the page the tour opens in that lab: the lab's own address, or the named set-up when its first one has no Run
+  const tourGoOf = id => { const p = TOUR_SETUP[id]; return p && (BL.PRESETS[id] || []).some(x => x && x.id === p) ? id + '-' + p : id; };
+  // the three places the tour points at that depend on the window: where Menu is, the set-up switcher, and Run
+  const menuTarget = () => barOn() && visibleEl('#tab-menu') ? '#tab-menu' : drawerMode() ? '#top-menu' : '#nav';
+  const switchTarget = () => ['#view [id$="-presets-open"]', '#view nav.ui-chips', '#view .wb-head'].find(s => visibleEl(s)) || '#view .wb-head';
+  const runTarget = () => (barOn() && visibleEl('#tab-run') && document.querySelector('#tab-run').getAttribute('aria-disabled') !== 'true' ? '#tab-run' : (document.querySelector('#view .wb-toolbar .btn.primary') && visibleEl('#view .wb-toolbar .btn.primary') ? '#view .wb-toolbar .btn.primary' : null));
   function tourSteps() {
-    const sim = tourSim(), at = sim ? sim.id : null, onSim = () => at && BL.route().name === at;
+    const sim = tourSim(), at = sim ? sim.id : null, onSim = () => at && BL.route().name === at, go = at ? tourGoOf(at) : null;
+    const sidebar = () => menuTarget() === '#nav';
     const steps = [
-      { route: 'home', target: () => (drawerMode() ? '#top-menu' : '#nav'), title: 'Every section, by area', text: drawerMode() ? 'The menu holds every section of your pathway, grouped by area: lessons and tutorials, the physics and beam labs, planning, imaging, protection and the assessment pages.' : 'Every section of your pathway, grouped by area: lessons and tutorials, the physics and beam labs, planning, imaging, protection and the assessment pages. Open a group to see its sections.' },
-      { route: 'home', target: () => visibleEl('#home-search') ? '#home-search' : '#top-search', title: 'Find anything', text: 'Search sections, set-ups, tutorials, lessons and questions. On any page, press / or ' + (isMac ? '⌘' : 'Ctrl') + ' K to open the search.' }];
+      { route: 'home', target: menuTarget, title: 'Every section, by area',
+        text: () => sidebar() ? 'The sidebar lists every lab, lesson and question set, grouped by area. Inside a lab it folds to a rail.' : 'Open Menu to reach every lab, lesson and question set, grouped by area.',
+        short: () => sidebar() ? 'The sidebar lists every lab and lesson.' : 'Menu opens every lab and lesson.' },
+      { route: 'home', target: () => visibleEl('#top-display') ? '#top-display' : menuTarget(), title: 'Display and access',
+        text: 'Set text size, theme, contrast and motion here. Changes apply to every lab and are kept on this device.', short: 'Text size, theme, contrast and motion.' }];
     if (at) steps.push(
-      { route: at, target: () => (visibleEl('#view nav.ui-chips') ? '#view nav.ui-chips' : '#view .wb-head'), title: 'Set-ups load an exact scenario', text: 'This is ' + sim.title + '. Each simulator comes with ready-made set-ups: pick one and the controls, the beam and the picture change together. Tutorials link straight to them.' },
-      { route: at, target: '#view .ms-tool', when: () => onSim() && !!visibleEl('#view .ms-tool'), title: 'Missions: short goals, with stars', text: 'The Missions button, at the right of the picture’s toolbar, lists the short goals for this simulator. A mission is a five to fifteen minute goal: start one and it loads its set-up, ticks its checklist as you work, and gives up to three stars.' },
-      { route: at, target: () => visibleEl('#view .wb-tiles') ? '#view .wb-tiles' : '#view .wb-stage', title: 'The numbers that matter', text: 'Results appear here as the simulation produces them, with units and, for Monte Carlo, their uncertainty. Change one control at a time and watch what moves.' });
-    const m = BL.missions ? (BL.missions.list(at || '').find(x => !x.auto && !BL.missions.state(x.id).done) || (BL.missions.next ? BL.missions.next(null) : null)) : null;
-    steps.push({ final: true, mission: m, title: m ? 'Your first mission' : 'You are ready', text: m ? m.title + '. ' + (m.goal || '') : 'Open any simulator from the navigation, or read on in the syllabus. The help button at the top brings this tour back.' });
+      { route: at, go: go, target: switchTarget, title: 'Set-ups', text: 'Each lab opens on a ready-made set-up. Pick another and the controls and the picture change together.', short: 'Pick another ready-made set-up.' },
+      { route: at, go: go, target: runTarget, when: () => onSim() && !!runTarget(), final: true, title: 'Take your first run', text: 'Press Run. The picture draws and the numbers appear below it. Change one control, then run again.', short: 'Press Run. The numbers appear below.' });
     return steps;
   }
+  const tourText = (s, tight) => { const t = tight && s.short ? s.short : s.text; return typeof t === 'function' ? t() : t; };
   function tourBuild() {
     const card = T.card = h('div', { class: 'tour-card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tour-title', 'aria-describedby': 'tour-text', id: 'tour-card', tabindex: '-1' });
     T.hole = h('div', { class: 'tour-hole', 'aria-hidden': 'true' });
-    T.el = h('div', { class: 'tour', id: 'tour' }, h('div', { class: 'tour-scrim', 'aria-hidden': 'true' }), T.hole, card);
+    T.scrim = h('div', { class: 'tour-scrim', 'aria-hidden': 'true' });
+    T.el = h('div', { class: 'tour', id: 'tour' }, T.scrim, T.hole, card);
     card.addEventListener('keydown', ev => {
-      if (ev.key === 'Escape') { ev.preventDefault(); tourEnd(); }
-      else if ((ev.key === 'ArrowRight' || (ev.key === 'Enter' && ev.target === card)) && !T.steps[T.i].final) { ev.preventDefault(); tourGo(T.i + 1); }
+      if (ev.key === 'Escape') return;       // the document listener (tourKey) leaves the tour from any card, with the focus anywhere
+      if ((ev.key === 'ArrowRight' || (ev.key === 'Enter' && ev.target === card)) && !T.steps[T.i].final && T.i < T.steps.length - 1) { ev.preventDefault(); tourGo(T.i + 1); }
       else if (ev.key === 'ArrowLeft' && T.i > 0) { ev.preventDefault(); tourGo(T.i - 1); }
-      else if (ev.key === 'Tab') { const f = Array.from(card.querySelectorAll('button, a[href]')); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (ev.shiftKey && document.activeElement === a) { ev.preventDefault(); z.focus(); } else if (!ev.shiftKey && document.activeElement === z) { ev.preventDefault(); a.focus(); } }
+      else if (ev.key === 'Tab') { const f = Array.from(card.querySelectorAll('button, a[href]')); if (!f.length || T.steps[T.i].final) return; const a = f[0], z = f[f.length - 1]; if (ev.shiftKey && document.activeElement === a) { ev.preventDefault(); z.focus(); } else if (!ev.shiftKey && document.activeElement === z) { ev.preventDefault(); a.focus(); } }
     });
+  }
+  // The keys that act from anywhere while the tour is open. Escape leaves from any card. On the last card the focus is on Run, outside
+  // the card, so the card's own keys are carried here: Tab goes round Run, Back and Skip (never out to the dimmed page behind the
+  // scrim) and the left arrow on Run is Back.
+  function tourKey(ev) {
+    if (!T.open) return;
+    if (ev.key === 'Escape' && !ev.defaultPrevented) { ev.preventDefault(); ev.stopPropagation(); tourEnd(); return; }
+    const s = T.steps[T.i]; if (!s || !s.final || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const run = T.watch.length ? T.watch[0].e : null, a = document.activeElement;
+    if (ev.key === 'ArrowLeft' && T.i > 0 && run && a === run) { ev.preventDefault(); tourGo(T.i - 1); return; }
+    if (ev.key === 'Tab') {
+      const ring = [run].concat(Array.from(T.card.querySelectorAll('button, a[href]'))).filter(Boolean), at = ring.indexOf(a);
+      if (!ring.length) return;
+      ev.preventDefault();
+      const to = at < 0 ? ring[0] : ring[(at + (ev.shiftKey ? ring.length - 1 : 1)) % ring.length];
+      try { to.focus({ preventScroll: true }); } catch (e) { to.focus(); }
+    }
   }
   function tourPlace() {
     T.raf = 0;
     if (!T.open) return;
-    const s = T.steps[T.i], vw = window.innerWidth || 1280, vh = window.innerHeight || 800, card = T.card;
+    const s = T.steps[T.i], vw = window.innerWidth || 1280, vh = window.innerHeight || 800, card = T.card, tx = card.querySelector('#tour-text');
     const sel = s && s.target ? (typeof s.target === 'function' ? s.target() : s.target) : null, el = sel ? visibleEl(sel) : null;
     let r = null; if (el) { try { r = el.getBoundingClientRect(); } catch (e) { r = null; } }
-    const pad = 6, cw = Math.min(360, vw - 24);
-    card.style.width = cw + 'px';
+    const pad = 6, M = 12, g = 14, cw = Math.min(360, vw - 2 * M);
+    const tight = on => { card.classList.toggle('is-tight', !!on); if (tx && s) { const t = tourText(s, !!on); if (tx.textContent !== t) tx.textContent = t; } };
+    card.style.width = cw + 'px'; card.style.maxHeight = ''; tight(false);
     if (r && r.width > 0) {
-      const L = Math.max(4, r.left - pad), Tt = Math.max(4, r.top - pad), R = Math.min(vw - 4, r.right + pad), B = Math.min(vh - 4, r.bottom + pad);
+      const L = Math.max(0, r.left - pad), Tt = Math.max(0, r.top - pad), R = Math.min(vw, r.right + pad), B = Math.min(vh, r.bottom + pad);
       T.hole.hidden = false; T.el.classList.add('has-hole');
       T.hole.style.left = L + 'px'; T.hole.style.top = Tt + 'px'; T.hole.style.width = Math.max(0, R - L) + 'px'; T.hole.style.height = Math.max(0, B - Tt) + 'px';
-      const ch = card.offsetHeight || 220, g = 14, clampX = x => Math.max(12, Math.min(vw - cw - 12, x)), clampY = y => Math.max(12, Math.min(vh - ch - 12, y));
+      // the dimmed layer has the hole cut out of it (one even dim from edge to edge, no huge shadow to be clipped), and on the last
+      // card the page under it is live, so a press on Run goes through the hole to the button
+      T.scrim.style.clipPath = 'polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ' + L + 'px ' + Tt + 'px, ' + L + 'px ' + B + 'px, ' + R + 'px ' + B + 'px, ' + R + 'px ' + Tt + 'px, ' + L + 'px ' + Tt + 'px)';
+      const sB = vh - B - g - M, sT = Tt - g - M, sR = vw - R - g - M, sL = L - g - M, clampX = x => Math.max(M, Math.min(vw - cw - M, x));
+      const side = ch => ch <= sB ? 'b' : ch <= sT ? 't' : (sR >= cw && ch <= vh - 2 * M) ? 'r' : (sL >= cw && ch <= vh - 2 * M) ? 'l' : '';
+      let ch = card.offsetHeight || 220, at = side(ch);
+      if (!at) {      // no room beside the hole: the short form, and failing that the larger side, the card scrolling inside it
+        tight(true); ch = card.offsetHeight || 120; at = side(ch);
+        if (!at) { at = sB >= sT ? 'b' : 't'; const room = Math.max(72, at === 'b' ? sB : sT); if (ch > room) { card.style.maxHeight = room + 'px'; ch = room; } }
+      }
+      const clampY = y => Math.max(M, Math.min(vh - ch - M, y));
       let left, top;
-      if (vh - B - g >= ch) { top = B + g; left = clampX(L); } else if (Tt - g >= ch) { top = Tt - g - ch; left = clampX(L); }
-      else if (vw - R - g >= cw) { left = R + g; top = clampY(Tt); } else if (L - g >= cw) { left = L - g - cw; top = clampY(Tt); }
-      else { left = (vw - cw) / 2; top = vh - ch - 12; }
+      if (at === 'b') { top = B + g; left = clampX(L); } else if (at === 't') { top = Math.max(M, Tt - g - ch); left = clampX(L); }
+      else if (at === 'r') { left = R + g; top = clampY(Tt); } else { left = L - g - cw; top = clampY(Tt); }
       card.style.left = Math.round(left) + 'px'; card.style.top = Math.round(top) + 'px';
     } else {
-      T.hole.hidden = true; T.el.classList.remove('has-hole');
-      card.style.left = Math.round((vw - cw) / 2) + 'px'; card.style.top = Math.round(Math.max(12, (vh - (card.offsetHeight || 240)) / 2)) + 'px';
+      T.hole.hidden = true; T.el.classList.remove('has-hole'); T.scrim.style.clipPath = '';
+      if (card.offsetHeight > vh - 2 * M) tight(true);
+      card.style.left = Math.round((vw - cw) / 2) + 'px'; card.style.top = Math.round(Math.max(M, (vh - (card.offsetHeight || 240)) / 2)) + 'px';
     }
   }
   const tourSoon = () => { if (T.open && !T.raf) T.raf = requestAnimationFrame(tourPlace); };
+  // the window or the layout changed (a phone turned, a window resized, the page's tier changed): place again, then once more when
+  // the layout has settled; on the last card the Run may now be another button (the toolbar's, the bottom bar's), so it is looked for again
+  function tourLayout() {
+    T.settle = 0;
+    if (!T.open || T.going) return;
+    const s = T.steps[T.i]; if (!s) return;
+    if (s.final) {
+      const sel = typeof s.target === 'function' ? s.target() : s.target, run = sel ? visibleEl(sel) : null, cur = T.watch.length ? T.watch[0].e : null;
+      if (run !== cur) {
+        const a = document.activeElement, mine = !a || a === document.body || a === document.documentElement || (cur && cur.contains(a)) || !a.getClientRects().length || a.disabled;
+        tourWatchRun(run);
+        if (run && mine) { try { run.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+      }
+    }
+    tourPlace();
+  }
+  function tourResized() {
+    if (!T.open) return;
+    tourSoon(); clearTimeout(T.settle);
+    T.settle = setTimeout(() => { tourLayout(); T.settle = setTimeout(tourLayout, 450); }, 200);
+  }
+  // the page changed under the tour (a link, a key such as g h, the browser's Back) and the tour did not ask for it: it ends, and the
+  // new page's own heading takes the focus
+  function tourHash() {
+    if (!T.open || T.going) return;
+    const s = T.steps[T.i];
+    if (!s || BL.route().name !== s.route) tourEnd({ keepFocus: true });
+  }
+  // the page is inert behind every card but the last; on the last it is live and the card is not modal
+  function tourInert(on) {
+    const shell = BL.$('shell'), side = BL.$('side');
+    if (on) { if (shell) shell.setAttribute('inert', ''); if (side) side.setAttribute('inert', ''); }
+    else { if (shell) shell.removeAttribute('inert'); if (side && !(BL.ui.drawer && drawerMode() && !BL.ui.drawer.isOpen())) side.removeAttribute('inert'); }
+  }
+  // the last card watches Run, and the page's own primary button too (Ctrl+Enter presses that one, which at a phone's width is not
+  // the bottom bar's Run), and describes Run by the card's words so a screen reader hears them with the button
+  function tourWatchRun(el) {
+    tourUnwatch();
+    if (!el) return;
+    const els = [el];
+    try { const I = BL.ui.workbenchNow(), p = I && I.primary && I.primary(); if (p && p !== el && p.isConnected) els.push(p); } catch (e) { /* the target alone */ }
+    T.onRun = () => { T.pressed = true; setTimeout(tourEnd, 0); };       // the button's own handler runs first (capture on the element, then bubble), then the tour ends
+    T.watch = els.map((e, k) => ({ e: e, d: k === 0 ? e.getAttribute('aria-describedby') : null }));
+    els.forEach(e => e.addEventListener('click', T.onRun));
+    const d = T.watch[0].d; el.setAttribute('aria-describedby', (d ? d + ' ' : '') + 'tour-text');
+  }
+  function tourUnwatch() {
+    for (const w of T.watch) {
+      if (T.onRun) w.e.removeEventListener('click', T.onRun);
+      if (w.d === undefined || w.d === null) { if (w === T.watch[0]) w.e.removeAttribute('aria-describedby'); } else w.e.setAttribute('aria-describedby', w.d);
+    }
+    T.watch = []; T.onRun = null;
+  }
   function tourDraw() {
     const s = T.steps[T.i], n = T.steps.length, card = T.card;
     BL.clear(card); card.style.visibility = '';
     const dots = h('div', { class: 'tour-dots', 'aria-hidden': 'true' }, T.steps.map((x, k) => h('i', { class: k === T.i ? 'on' : k < T.i ? 'past' : null })));
-    card.appendChild(h('div', { class: 'tour-top' }, h('span', { class: 'tour-step', text: s.final ? 'Last step' : 'Step ' + (T.i + 1) + ' of ' + (n - 1) }), dots));
+    card.appendChild(h('div', { class: 'tour-top' }, h('span', { class: 'tour-step', text: 'Step ' + (T.i + 1) + ' of ' + n }), dots));
     card.appendChild(h('h2', { class: 'tour-title', id: 'tour-title', text: s.title }));
-    card.appendChild(h('p', { class: 'tour-text', id: 'tour-text', text: s.text }));
+    card.appendChild(h('p', { class: 'tour-text', id: 'tour-text', text: tourText(s, false) }));
     const row = h('div', { class: 'tour-row' });
     if (s.final) {
-      if (s.mission) row.appendChild(BL.ui.button({ id: 'tour-start', label: 'Start this mission', kind: 'primary', icon: 'play', onClick: () => { const m = s.mission; tourEnd(); BL.missions.start(m.id); } }));
-      row.appendChild(BL.ui.button({ id: 'tour-done', label: s.mission ? 'Explore on my own' : 'Close', kind: s.mission ? 'quiet' : 'primary', onClick: () => tourEnd() }));
+      if (T.i > 0) row.appendChild(BL.ui.button({ id: 'tour-back', label: 'Back', kind: 'quiet', onClick: () => tourGo(T.i - 1) }));
+      row.appendChild(h('span', { class: 'grow' }));
+      row.appendChild(BL.ui.button({ id: 'tour-skip', label: 'Skip the tour', kind: 'quiet', size: 'small', onClick: () => tourEnd() }));
+    } else if (T.i === n - 1) {       // the last card when no Run closes the tour
+      row.appendChild(BL.ui.button({ id: 'tour-done', label: 'Done', kind: 'primary', onClick: () => tourEnd() }));
       if (T.i > 0) row.appendChild(BL.ui.button({ id: 'tour-back', label: 'Back', kind: 'quiet', onClick: () => tourGo(T.i - 1) }));
     } else {
-      row.appendChild(BL.ui.button({ id: 'tour-next', label: T.i === n - 2 ? 'Finish' : 'Next', kind: 'primary', icon: 'arrow-right', onClick: () => tourGo(T.i + 1) }));
+      row.appendChild(BL.ui.button({ id: 'tour-next', label: 'Next', kind: 'primary', icon: 'arrow-right', onClick: () => tourGo(T.i + 1) }));
       if (T.i > 0) row.appendChild(BL.ui.button({ id: 'tour-back', label: 'Back', kind: 'quiet', onClick: () => tourGo(T.i - 1) }));
       row.appendChild(h('span', { class: 'grow' }));
       row.appendChild(BL.ui.button({ id: 'tour-skip', label: 'Skip the tour', kind: 'quiet', size: 'small', onClick: () => tourEnd() }));
     }
     card.appendChild(row);
+    card.setAttribute('aria-modal', s.final ? 'false' : 'true');
+    tourInert(!s.final);
+    T.el.classList.toggle('is-live', !!s.final);
     tourPlace();
-    const f = card.querySelector('.btn.primary') || card; try { f.focus({ preventScroll: true }); } catch (e) { try { f.focus(); } catch (e2) { /* ignore */ } }
+    let f = card.querySelector('.btn.primary') || card;
+    if (s.final) {
+      const sel = typeof s.target === 'function' ? s.target() : s.target, run = sel ? visibleEl(sel) : null;
+      if (run) { f = run; tourWatchRun(run); }
+      // the focus leaves the card for Run, so the card is said here, once: where the step is, what to do, and how to leave
+      try { BL.ui.announce('Step ' + (T.i + 1) + ' of ' + n + '. ' + s.title + '. ' + tourText(s, false) + ' Press Escape to leave the tour.'); } catch (e) { /* the card is on screen */ }
+    } else tourUnwatch();
+    try { f.focus({ preventScroll: true }); } catch (e) { try { f.focus(); } catch (e2) { /* ignore */ } }
   }
+  // a last card with no Run to press (a lab with nothing to run) is left out: the tour then ends on the card before it, with Done
+  function dropFinal() { if (T.steps.length > 1 && T.steps[T.steps.length - 1].final) T.steps.pop(); }
   function tourGo(k) {
     if (!T.open) return;
-    while (k > 0 && k < T.steps.length - 1 && T.steps[k].when && BL.route().name === T.steps[k].route && !T.steps[k].when()) k += k >= T.i ? 1 : -1;
-    T.i = Math.max(0, Math.min(T.steps.length - 1, k));
-    const s = T.steps[T.i];
-    clearInterval(T.wait);
-    if (s.route && BL.route().name !== s.route) {
-      T.card.style.visibility = 'hidden'; T.hole.hidden = true; T.el.classList.remove('has-hole');     // nothing stale while the page opens
-      BL.go(s.route);
+    k = Math.max(0, Math.min(T.steps.length - 1, k));
+    let s = T.steps[k];
+    if (s.final && s.when && BL.route().name === s.route && !s.when()) { dropFinal(); k = Math.min(k, T.steps.length - 1); s = T.steps[k]; }
+    T.i = k;
+    clearInterval(T.wait); tourUnwatch();
+    if (s.route && (BL.route().name !== s.route || (s.go && s.go !== s.route && location.hash.replace(/^#/, '') !== s.go))) {
+      T.card.style.visibility = 'hidden'; T.hole.hidden = true; T.el.classList.remove('has-hole'); T.scrim.style.clipPath = '';     // nothing stale while the page opens
+      tourInert(true);
+      T.going = true;      // the page change is the tour's own
+      BL.go(s.go || s.route);
       let tries = 0;
       T.wait = setInterval(() => {
         tries++;
-        const sel = s.target ? (typeof s.target === 'function' ? s.target() : s.target) : null;
-        if ((sel && visibleEl(sel)) || tries > 40) { clearInterval(T.wait); if (s.when && !s.when()) { tourGo(T.i + 1); return; } tourShow(); }
+        const cur = T.steps[T.i], sel = cur && cur.target ? (typeof cur.target === 'function' ? cur.target() : cur.target) : null;
+        if ((sel && visibleEl(sel)) || tries > 40) {
+          clearInterval(T.wait);
+          if (cur.final && cur.when && !cur.when()) { dropFinal(); T.i = T.steps.length - 1; }
+          tourShow();
+        }
       }, 50);
       return;
     }
-    if (s.when && !s.when()) { tourGo(T.i + (T.i < T.steps.length - 1 ? 1 : -1)); return; }
     tourShow();
   }
   function tourShow() {
+    T.going = false;
     const s = T.steps[T.i], sel = s.target ? (typeof s.target === 'function' ? s.target() : s.target) : null, el = sel ? visibleEl(sel) : null;
     if (el && el.scrollIntoView) { try { const r = el.getBoundingClientRect(), vh = window.innerHeight || 800; if (r.top < 60 || r.bottom > vh - 40) el.scrollIntoView({ block: r.height > vh * 0.6 ? 'start' : 'center', behavior: 'auto' }); } catch (e) { /* ignore */ } }
     tourDraw();
@@ -304,31 +426,53 @@
     if (T.open) return BL.ui.tour;
     if (BL.ui.drawer && BL.ui.drawer.isOpen()) BL.ui.drawer.close();
     if (!T.el) tourBuild();
-    T.steps = tourSteps(); T.i = 0; T.open = true; T.prev = document.activeElement;
+    T.steps = tourSteps(); T.i = 0; T.open = true; T.pressed = false; T.going = false; T.prev = document.activeElement;
     document.body.appendChild(T.el);
-    const shell = BL.$('shell'), side = BL.$('side');
-    if (shell) shell.setAttribute('inert', ''); if (side) side.setAttribute('inert', '');
+    tourInert(true);
     document.documentElement.classList.add('tour-on');
-    window.addEventListener('resize', tourSoon); window.addEventListener('scroll', tourSoon, true);
+    window.addEventListener('resize', tourResized); window.addEventListener('scroll', tourSoon, true);
+    window.addEventListener('hashchange', tourHash); window.addEventListener('popstate', tourHash);
+    document.addEventListener('keydown', tourKey, true);
+    try { const v = BL.$('view'); if (window.ResizeObserver && v) { T.ro = new ResizeObserver(tourResized); T.ro.observe(v); } } catch (e) { T.ro = null; }
     tourGo(0);
     return BL.ui.tour;
   }
-  function tourEnd() {
+  // where the focus ends up when the tour ends: after a press on Run it stays on Run, unless that button is now held (a scan that has
+  // started disables it, and the browser then drops the focus to the page); then, and on any other way out, it goes to where the tour was
+  // started from if that is still there, else to the page's heading. Looked at again a moment later, as the browser drops it late.
+  function tourFocusLost(a) { return !a || a === document.body || a === document.documentElement || !a.isConnected || a.disabled || !!a.closest('[hidden], [inert]') || !a.getClientRects().length; }
+  function tourToHeading() {
+    const h1 = document.querySelector('#view h1');
+    if (h1) { try { if (!h1.hasAttribute('tabindex')) h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+  }
+  function tourEnd(opt) {
     if (!T.open) return;
-    T.open = false; clearInterval(T.wait); if (T.raf) cancelAnimationFrame(T.raf); T.raf = 0;
-    T.el.remove();
-    const shell = BL.$('shell'), side = BL.$('side');
-    if (shell) shell.removeAttribute('inert');
-    if (side && !(BL.ui.drawer && drawerMode() && !BL.ui.drawer.isOpen())) side.removeAttribute('inert');
+    const keepFocus = !!(opt && opt.keepFocus);
+    T.open = false; T.going = false; clearInterval(T.wait); clearTimeout(T.settle); T.settle = 0; if (T.raf) cancelAnimationFrame(T.raf); T.raf = 0; tourUnwatch();
+    if (T.ro) { try { T.ro.disconnect(); } catch (e) { /* ignore */ } T.ro = null; }
+    T.el.remove(); T.el.classList.remove('is-live'); T.scrim.style.clipPath = '';
+    tourInert(false);
     document.documentElement.classList.remove('tour-on');
-    window.removeEventListener('resize', tourSoon); window.removeEventListener('scroll', tourSoon, true);
+    window.removeEventListener('resize', tourResized); window.removeEventListener('scroll', tourSoon, true);
+    window.removeEventListener('hashchange', tourHash); window.removeEventListener('popstate', tourHash);
+    document.removeEventListener('keydown', tourKey, true);
     BL.store.set('tourDone', true);
-    if (T.prev && T.prev.isConnected && T.prev.focus) { try { T.prev.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+    if (keepFocus) return;      // the page that opened has its own focus
+    const a = document.activeElement, pressed = !!T.pressed; T.pressed = false;
+    if (!(pressed && !tourFocusLost(a) && !T.el.contains(a))) {
+      const back = !pressed && T.prev && T.prev.isConnected && T.prev !== document.body && !T.prev.closest('[hidden], [inert]') && !T.prev.disabled ? T.prev : null;
+      if (back && back.focus) { try { back.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+      if (tourFocusLost(document.activeElement)) tourToHeading();
+    }
+    const again = () => { if (!T.open && tourFocusLost(document.activeElement)) tourToHeading(); };
+    requestAnimationFrame(() => requestAnimationFrame(again)); setTimeout(again, 400); setTimeout(again, 1500);
   }
   BL.ui.tour = { start: tourStart, end: tourEnd, isOpen: () => T.open, next: () => tourGo(T.i + 1), back: () => tourGo(T.i - 1), step: () => T.i, steps: () => T.steps.slice() };
+  // Escape also dismisses the newest problem message when no menu, sheet or dialog is open (core.js listens; this is the line of the keys sheet)
+  if (BL.ui.keys && BL.ui.keys.describe) BL.ui.keys.describe({ id: 'toast-escape', keys: ['Escape'], label: 'Dismiss a problem message when nothing else is open', where: 'Everywhere', global: true });
   BL.ui.keys = { open: openKeys, close: () => { if (keysModal) keysModal.close(); }, isOpen: () => !!(keysModal && keysModal.isOpen) };
   // the help menu: in the top bar (and in the navigation footer on a phone)
-  const helpItems = () => [{ label: 'Take the tour', sub: 'Five steps: the navigation, search, set-ups, missions and results', onSelect: () => setTimeout(tourStart, 0) },
+  const helpItems = () => [{ label: 'Take the tour', sub: 'Four steps: the menu, display settings, set-ups and your first run', onSelect: () => setTimeout(tourStart, 0) },
     { label: 'Keyboard shortcuts', sub: 'Or press ? on any page', onSelect: () => setTimeout(openKeys, 0) },
     BL.views.missions ? { label: 'Missions', sub: 'Every mission, with your stars', href: '#missions' } : null,
     BL.views.about ? { label: 'About this program and its limits', href: '#about' } : null,
@@ -341,6 +485,21 @@
       tools.insertBefore(b, BL.$('top-display') || BL.$('top-theme') || null); BL.ui.menu(b, { id: 'help-menu', label: 'Help', title: 'Help', items: helpItems });
     }
   }
+  // the tour's dim is one layer with the hole cut out of it; on the last card the page is live, so the tour's own box lets a press
+  // through and only the dimmed part and the card take one.
+  BL.addStyle('tour-live', `
+    #tour .tour-scrim { background: var(--overlay); }
+    #tour .tour-hole { box-shadow: 0 0 0 2px var(--accent), 0 0 0 calc(2px + var(--sp-1)) color-mix(in srgb, var(--accent) 25%, transparent); }
+    #tour.is-live { pointer-events: none; }
+    #tour.is-live .tour-scrim, #tour.is-live .tour-card { pointer-events: auto; }
+    /* a window too small for the card beside its hole: the short form (no step count, one line, smaller room), which scrolls inside the
+       larger side when even that does not fit */
+    .tour-card.is-tight { gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); }
+    .tour-card.is-tight .tour-top { display: none; }
+    .tour-card.is-tight .tour-title { font-size: var(--t-m); }
+    .tour-card.is-tight .tour-text { font-size: var(--t-s); line-height: 1.35; }
+    @media (forced-colors: active) { #tour .tour-hole { outline: 3px solid Highlight; outline-offset: 0; } }
+  `);
   BL.addStyle('help', `
     @media (max-width: 639.98px) { #top-help { display: none; } }
     .side-foot .side-help { display: none; } @media (max-width: 639.98px) { .side-foot .side-help { display: inline-flex; align-self: flex-start; } }

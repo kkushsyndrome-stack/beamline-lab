@@ -20,7 +20,6 @@
   if (!ui) return;
   const SVGNS = 'http://www.w3.org/2000/svg';
   const STATE = new WeakMap();                 // workbench root -> its trace
-  const WRAPPED = new WeakSet();               // workbench objects whose trace(null) also takes the kit's trace away
   // Numbers are instruments: each column (x, and each series) keeps one number of decimals, so its points line up and a value
   // does not jump between '90' and '90.56'. x takes the fewest decimals that write every grid point exactly (at most 3), else 4
   // significant figures of its largest value; a series takes 4 significant figures of its largest value. Only the display
@@ -28,6 +27,17 @@
   const MINUS = '\u2212', NB = '\u00a0';
   const fixed = (v, d) => { if (!isFinite(v)) return '\u2013'; let t = v.toFixed(d); if (/^-0(\.0+)?$/.test(t)) t = t.slice(1); return t.replace(/^-/, MINUS); };
   const sigDec = m => (isFinite(m) && m > 0 ? Math.max(0, Math.min(6, 3 - Math.floor(Math.log10(m)))) : 2);
+  // A column that spans decades (a log axis) or is small throughout (its largest value under 0.0001) cannot be written with one
+  // number of decimals: there a value that would keep fewer than two figures is written with 3 significant figures, in powers of
+  // ten below 0.001, so it never reads as 0.
+  const SUP = { '-': '\u207b', 0: '\u2070', 1: '\u00b9', 2: '\u00b2', 3: '\u00b3', 4: '\u2074', 5: '\u2075', 6: '\u2076', 7: '\u2077', 8: '\u2078', 9: '\u2079' };
+  function numText(v, d, wide) {
+    if (!wide || !isFinite(v) || v === 0 || Math.abs(v) >= 9.5 * Math.pow(10, -d)) return fixed(v, d);
+    const a = Math.abs(v);
+    if (a >= 0.001) return fixed(v, 2 - Math.floor(Math.log10(a)));
+    const m = v.toExponential(2).split('e');
+    return m[0].replace(/^-/, MINUS) + NB + '\u00d7' + NB + '10' + String(parseInt(m[1], 10)).split('').map(c => SUP[c]).join('');
+  }
   const withUnit = (t, u) => (u ? t + NB + u : t);
   const cap1 = t => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
   const DEC = new WeakMap();                   // a series' points -> its decimals
@@ -35,8 +45,10 @@
     if (!s || !s.pts) return 2;
     const had = DEC.get(s.pts); if (had && had.n === s.pts.length) return had.d;
     let m = 0; for (const p of s.pts) { const v = Array.isArray(p) ? p[1] : p && p.y; if (isFinite(v)) m = Math.max(m, Math.abs(v)); }
-    const d = sigDec(m); DEC.set(s.pts, { n: s.pts.length, d: d }); return d;
+    const d = sigDec(m); DEC.set(s.pts, { n: s.pts.length, d: d, tiny: m > 0 && m < 1e-4 }); return d;
   }
+  const textY = (S, s, A, v) => { const d = decY(s), Y = chartOf(S).spec.y || {}; return numText(v, d, (A === Y && !!Y.log) || !!(DEC.get(s.pts) || {}).tiny); };
+  const textX = (S, x) => numText(x, decX(S), !!(chartOf(S).spec.x || {}).log);
   function decX(S) {
     const c = chartOf(S); if (!c || !c.spec) return 2;
     const all = c.cursorGrid();
@@ -49,21 +61,6 @@
   }
   const rootOf = el => (el && el.closest ? el.closest('.wrap.wb, .wb') : null);
   const focusTo = el => { try { el.focus({ preventScroll: true }); return document.activeElement === el; } catch (e) { return false; } };
-
-  // ---- the open workbench object for a root (for wb.trace(null)); null until the frame has finished building
-  function wbOf(root) { const I = ui.workbenchNow && ui.workbenchNow(); return I && I.wb && I.wb.root === root ? I.wb : null; }
-  function wrap(S) {
-    const W = wbOf(S.root); if (!W || WRAPPED.has(W) || typeof W.trace !== 'function') return;
-    WRAPPED.add(W);
-    const orig = W.trace;
-    try {
-      Object.defineProperty(W, 'trace', { configurable: true, enumerable: false, writable: true, value: function (t) {
-        const r = orig.apply(this, arguments);
-        if (t === null) BL.trace.clear(S.root);
-        return r;
-      } });
-    } catch (e) { /* the button then stays until the page changes */ }
-  }
 
   BL.trace = function (t) {
     if (t === null || t === undefined) { const I = ui.workbenchNow && ui.workbenchNow(); if (I && I.wb) BL.trace.clear(I.wb.root); return null; }
@@ -86,7 +83,17 @@
     if (S.offCursor) { S.offCursor(); S.offCursor = null; }
     if (S.chartEl) S.chartEl.removeEventListener('keydown', S.onKey, true);
     S.chartEl = null;
+    unhear(S); unlisten(S);
   };
+  // what a trace hears from the document and the window: taken when a curve is registered, given back when it is cleared and when
+  // the page is left (ui.onLeave), so a visit leaves nothing behind
+  function listen(S) {
+    if (S.heard) return;
+    document.addEventListener('bl:stagebudget', S.onBudget); window.addEventListener('resize', S.onBudget);
+    S.heard = ui.onLeave(() => { S.heard = null; drop(S); BL.trace.clear(S.root); });
+  }
+  function drop(S) { document.removeEventListener('bl:stagebudget', S.onBudget); window.removeEventListener('resize', S.onBudget); }
+  function unlisten(S) { if (!S.heard) return; const off = S.heard; S.heard = null; off(); drop(S); }
   // the trace of the open simulator (for tests and other kit parts): open, close, state
   BL.trace.now = function () {
     const I = ui.workbenchNow && ui.workbenchNow(), S = I && I.wb && STATE.get(I.wb.root);
@@ -103,13 +110,11 @@
       root.appendChild(S.mark);
       S.onKey = ev => onKey(S, ev);
       S.onBudget = () => { if (S.open) place(S); };
-      document.addEventListener('bl:stagebudget', S.onBudget);
-      window.addEventListener('resize', S.onBudget);
       STATE.set(root, S);
     }
     if (S.t && S.t.chart !== t.chart) BL.trace.clear(root);
     S.t = t;
-    wrap(S);
+    listen(S); hear(S, t.chart);
     if (S.chartEl !== t.chart.el) {
       if (S.chartEl) S.chartEl.removeEventListener('keydown', S.onKey, true);
       S.chartEl = t.chart.el; S.chartEl.addEventListener('keydown', S.onKey, true);
@@ -117,7 +122,36 @@
       S.offCursor = t.chart.onCursor(r => onCursor(S, r));
     }
     button(S);
-    if (S.open) { paint(S); place(S); }
+    if (S.open) refresh(S);
+  }
+  // New data in the chart (another run, another set-up, a series shown or hidden): the reading is taken again at the cursor's place
+  // and the open table is built again, so neither keeps the numbers of the curve before.
+  function refresh(S) {
+    const c = chartOf(S); if (!S.open || !c || !c.spec) return;
+    for (const s of (c.spec.series || []).concat((c.spec.diff && c.spec.diff.series) || [])) if (s && s.pts) DEC.delete(s.pts);      // the points may be the same array with new values
+    S.dx = null;
+    const xs = grid(S);
+    if (S.x === null && xs.length) S.x = xs[Math.floor(xs.length / 2)];
+    if (S.x !== null && xs.length) S.x = Math.max(xs[0], Math.min(xs[xs.length - 1], S.x));      // still on the new curve
+    if (S.x !== null) { try { const r = c.cursorTo(S.x); ui.layers.remove(c.el); if (r && isFinite(r.x)) S.x = r.x; } catch (e) { /* the reading is still taken */ } }
+    S.reading = S.x === null ? null : readingAt(S, S.x);
+    if (S.table && !S.tableEl) tableOn(S);
+    else if (S.table) { const sc = S.tableEl.querySelector('.trace-table-scroll'), y = sc ? sc.scrollTop : 0, held = S.tableEl.contains(document.activeElement); tableOn(S); if (held) { const row = S.tableEl.querySelector('tr.is-on'); if (row) focusTo(row); } else { const s2 = S.tableEl.querySelector('.trace-table-scroll'); if (s2) s2.scrollTop = y; markRow(S); } }
+    paint(S); place(S);
+  }
+  // the chart's own set() is heard while a trace is registered (its cursor tells only when the value under it has changed); many sets
+  // in a run are one refresh a frame, or one in 300 ms while the table is open
+  function hear(S, c) {
+    if (S.heardChart === c) return;
+    unhear(S); S.heardChart = c;
+    const own = Object.prototype.hasOwnProperty.call(c, 'set') ? c.set : null, base = c.set;
+    c.set = function () { const r = base.apply(this, arguments); soon(S); return r; };
+    S.unhear = () => { if (own) c.set = own; else delete c.set; };
+  }
+  function unhear(S) { if (S.unhear) S.unhear(); S.unhear = null; S.heardChart = null; clearTimeout(S.freshT); S.freshT = 0; }
+  function soon(S) {
+    if (!S.open || S.freshT) return;
+    S.freshT = setTimeout(() => { S.freshT = 0; S.freshAt = Date.now(); if (S.open && S.root.isConnected) refresh(S); }, S.table ? Math.max(16, 300 - (Date.now() - (S.freshAt || 0))) : 16);
   }
 
   // ---- the Trace button: in the toolbar's end group, before the full window button
@@ -142,11 +176,11 @@
     const one = (s, A) => {
       if (!s.pts || !s.pts.length) return;
       const v = va(s.pts, x, s.type); if (!isFinite(v)) return;
-      rows.push({ name: s.name || A.name || 'y', y: v, yText: withUnit(fixed(v, decY(s)), A.unit), color: s.color || null });
+      rows.push({ name: s.name || A.name || 'y', y: v, yText: withUnit(textY(S, s, A, v), A.unit), color: s.color || null });
     };
     for (const s of c.visible(c.spec.series || [])) one(s, Y);
     if (D) for (const s of c.visible(D.series || [])) one(s, { name: D.name || 'difference', unit: D.unit });
-    const xText = withUnit(fixed(x, decX(S)), X.unit);
+    const xText = withUnit(textX(S, x), X.unit);
     return { x: x, xText: xText, xName: cap1(X.name || X.label || 'x'), xHead: cap1(X.name || X.label || 'x') + ' ' + xText, rows: rows };
   }
   function sentence(S) {
@@ -248,8 +282,9 @@
     if (!S.open) return;
     if (r) {
       // the pointer moves the cursor too (said nothing: a pointer reads the chip); the trace follows it
-      if (S.x === null || Math.abs(r.x - S.x) > 1e-12) { S.x = r.x; S.reading = readingAt(S, S.x); place(S); }
-      paint(S, r);
+      if (S.x === null || Math.abs(r.x - S.x) > 1e-12) { S.x = r.x; S.reading = readingAt(S, S.x); place(S); paint(S, r); return; }
+      // the same place told again: the values under it have changed (new data, a series shown or hidden)
+      S.reading = readingAt(S, S.x); paint(S, r); soon(S);
       return;
     }
     // the pointer left the chart: the trace's place comes back, silently
@@ -314,13 +349,12 @@
       short && short !== name ? [h('span', { class: 'trace-th-n', 'aria-hidden': 'true', text: short }), h('span', { class: 'sr', text: name })] : h('span', { class: 'trace-th-n', text: name }),
       u ? h('span', { class: 'trace-th-u' }, h('span', { class: 'sr', text: ', ' }), u) : null);
     const shortOf = (s, nm) => String(s.short || nm.replace(/\s*\([^()]*\)\s*$/, '') || nm);
-    const dx = decX(S);
     const head = h('tr', null, th(cap1(X.name || X.label || 'x'), X.unit), ser.map(q => { const nm = q[0].name || q[1].name || 'y'; return th(nm, q[1].unit, shortOf(q[0], nm)); }));
     const body = h('tbody');
     const N = Math.min(xs.length, 600);
     for (let i = 0; i < N; i++) {
       const x = xs[Math.round(i * (xs.length - 1) / Math.max(1, N - 1))];
-      const tr = h('tr', { tabindex: '-1', 'data-x': String(x) }, h('th', { scope: 'row', class: 'n', text: fixed(x, dx) }), ser.map(q => { const v = va ? va(q[0].pts, x, q[0].type) : NaN; return h('td', { class: 'n', text: fixed(v, decY(q[0])) }); }));
+      const tr = h('tr', { tabindex: '-1', 'data-x': String(x) }, h('th', { scope: 'row', class: 'n', text: textX(S, x) }), ser.map(q => { const v = va ? va(q[0].pts, x, q[0].type) : NaN; return h('td', { class: 'n', text: textY(S, q[0], q[1], v) }); }));
       body.appendChild(tr);
     }
     const cap = h('caption', { class: 'sr', text: 'Readings near the cursor' });

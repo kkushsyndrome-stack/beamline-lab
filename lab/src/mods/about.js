@@ -164,9 +164,11 @@
   // The navigation's visit log (key `visits`: up to 200 pages, when each was opened and how long it stayed open) is never put into
   // the file: a progress file is handed in, and the log is a browsing record, not progress. A file made before this rule may carry
   // it; such a file is still read and imported as it is.
+  // Nor is `lastRun` (the last run of a lab, which the Home page lights): it is a place to come back to, not progress, and it holds the
+  // numbers of a run. A file made before this rule may carry it; it is imported as it is, and the Home page lights that run again.
   function buildExport(state, when, opts) {
     const full = state || readAll() || {}, incl = !!(opts && opts.ownData), st = Object.assign({}, incl ? full : withoutOwnData(full));
-    delete st.visits;
+    delete st.visits; delete st.lastRun;
     if (has(st, 'learner')) { const nm = nameOf(st); if (opts && opts.name === true && nm) st.learner = { name: nm }; else delete st.learner; }
     return { app: 'beamline-lab', format: FORMAT, exported: (when || new Date()).toISOString(), version: BL.VERSION || 'development', build: BL.BUILD || null, ownData: incl && ownDataIn(full).length > 0, check: hash32(JSON.stringify(st)), state: st };
   }
@@ -197,10 +199,26 @@
     return { ok: true, env: env, state: env.state, empty: keys.length === 0 };
   }
   // After an import or an erase the shell is drawn again from the new state: the sidebar (Continue, Pinned, Recent, the
-  // pathway) and the top bar's chips. BL.setRole() with no arguments changes nothing and redraws both.
-  function shellAgain() { try { BL.setRole(); } catch (e) { /* the next page change draws them */ } }
+  // pathway) and the top bar's chips. BL.setRole() with no arguments changes nothing and redraws both. The display settings come in
+  // with the state too (theme, text size, contrast, motion ...): the page takes them now, not at the next load.
+  function shellAgain() {
+    try { BL.setRole(); } catch (e) { /* the next page change draws them */ }
+    try { if (BL.ui && BL.ui.display && BL.ui.display.refresh) BL.ui.display.refresh(); } catch (e) { /* the next load applies them */ }
+  }
   // Replaces everything saved on this device with the given state.
   function applyState(state) {
+    // A 3.0.2 file keeps the Motion lab's numbers under 'motion', the key of the Motion setting, with the setting spread as letters
+    // among them. mods/motion.js puts such a store right on loading; the same rule is applied here, on a copy, so the page shows
+    // the right setting at once and no later choice in the sheet writes over the lab's numbers.
+    state = Object.assign({}, state);
+    const mo = state.motion;
+    if (mo && typeof mo === 'object' && !Array.isArray(mo)) {
+      const o = Object.assign({}, mo); let word = '';
+      for (let i = 0; typeof o[i] === 'string'; i++) { word += o[i]; delete o[i]; }
+      const ml = state.motionLab;
+      if (!(ml && typeof ml === 'object' && !Array.isArray(ml))) state.motionLab = o;
+      state.motion = word === 'reduce' ? 'reduce' : 'system';
+    }
     BL.store.reset();
     for (const k of Object.keys(state)) BL.store.set(k, state[k]);
     BL.store.flush();
@@ -528,7 +546,9 @@
 
   function pageProgress(wrap) {
     const status = h('div', { class: 'callout', id: 'about-progress-status', role: 'status', hidden: true });
-    const say = (text, bad) => { status.hidden = false; status.className = 'callout' + (bad ? ' warn' : ''); status.textContent = text; };
+    // land: the button that was pressed is gone with the box it stood in, so the focus goes to this line (it is not a place to Tab to).
+    // It takes the focus before its text changes, so the live region says the result once and focusing it does not read it again.
+    const say = (text, bad, land) => { status.hidden = false; status.className = 'callout' + (bad ? ' warn' : ''); if (land) { status.setAttribute('tabindex', '-1'); try { status.focus(); } catch (e) { /* the text is still said */ } } status.textContent = text; };
     const sheetBox = h('div'), exportBox = h('div'), previewBox = h('div'), eraseBox = h('div');
     let ownOn = false, nameOn = true;          // the two boxes of the export: own measured data, and the name
 
@@ -582,7 +602,7 @@
       const file = h('input', { type: 'file', accept: '.json,application/json', id: 'about-import-file', class: 'input' });
       const paste = h('textarea', { class: 'input about-text', id: 'about-import-text', rows: '4', spellcheck: 'false', placeholder: 'Or paste the text of a progress file here' });
       const out = h('div', { class: 'stack', id: 'about-import-out' });
-      function handle(text, mode) {
+      function handle(text, mode, from) {
         BL.clear(out);
         const r = parseProgress(text);
         if (!r.ok) { out.appendChild(h('div', { class: 'callout warn', id: 'about-import-error', role: 'alert' }, h('b', { text: 'This file was not accepted. ' }), r.msg, h('p', { class: 'small', text: 'Nothing on this device was changed.' }))); return; }
@@ -596,16 +616,16 @@
         if (mode === 'import') {
           const go = h('button', { class: 'btn danger', type: 'button', id: 'about-import-confirm', text: 'Replace progress on this device with this file' }), cancel = h('button', { class: 'btn quiet', type: 'button', id: 'about-import-cancel', text: 'Cancel' });
           const ask = h('div', { class: 'callout warn stack', id: 'about-import-ask' }, h('p', { class: 'small', text: 'Importing replaces everything saved on this device with the contents of this file, including any measured data you chose to keep here if the file does not carry it. Export first if you want to keep the present record.' }), h('div', { class: 'row' }, go, cancel));
-          go.addEventListener('click', () => { applyState(r.state); shellAgain(); nameIn.value = nameOf(readAll()); nameOn = true; BL.clear(out); drawSheet(); drawExport(); say('Progress imported: ' + Object.keys(r.state).filter(k => k !== '_v').length + ' records now saved on this device.', false); BL.toast('Progress imported'); });
-          cancel.addEventListener('click', () => { BL.clear(out); say('Import cancelled. Nothing was changed.', false); });
+          go.addEventListener('click', () => { applyState(r.state); shellAgain(); nameIn.value = nameOf(readAll()); nameOn = true; BL.clear(out); drawSheet(); drawExport(); say('Progress imported: ' + Object.keys(r.state).filter(k => k !== '_v').length + ' records now saved on this device.', false, true); BL.toast('Progress imported'); });
+          cancel.addEventListener('click', () => { BL.clear(out); say('Import cancelled. Nothing was changed.', false); const back = from && BL.$(from); if (back) try { back.focus(); } catch (e) { /* the text is still said */ } });
           out.appendChild(ask);
         }
       }
-      const pick = (mode) => () => { const f = file.files && file.files[0]; if (!f) { say('Choose a file first.', true); return; } readText(f, t => handle(t, mode)); };
+      const pick = (mode) => () => { const f = file.files && file.files[0]; if (!f) { say('Choose a file first.', true); return; } readText(f, t => handle(t, mode, mode === 'import' ? 'about-import-file-go' : 'about-look-file')); };
       previewBox.appendChild(h('div', { class: 'stack' },
         BL.field('Progress file', file, 'about-import-file'), paste,
         h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', id: 'about-look-file', text: 'Look at a file', on: { click: pick('view') } }), h('button', { class: 'btn', type: 'button', id: 'about-import-file-go', text: 'Import the file…', on: { click: pick('import') } }),
-          h('button', { class: 'btn quiet', type: 'button', id: 'about-look-text', text: 'Look at the pasted text', on: { click: () => handle(paste.value, 'view') } }), h('button', { class: 'btn quiet', type: 'button', id: 'about-import-text-go', text: 'Import the pasted text…', on: { click: () => handle(paste.value, 'import') } })),
+          h('button', { class: 'btn quiet', type: 'button', id: 'about-look-text', text: 'Look at the pasted text', on: { click: () => handle(paste.value, 'view') } }), h('button', { class: 'btn quiet', type: 'button', id: 'about-import-text-go', text: 'Import the pasted text…', on: { click: () => handle(paste.value, 'import', 'about-import-text-go') } })),
         h('p', { class: 'small dim', text: '“Look at” shows what a file holds and changes nothing. “Import” shows the same and then asks you to confirm before it replaces anything.' }), out));
     }
     function drawErase() {
@@ -614,9 +634,10 @@
       b.addEventListener('click', () => {
         BL.clear(eraseBox);
         const yes = h('button', { class: 'btn danger', type: 'button', id: 'about-erase-confirm', text: 'Yes, erase everything on this device' }), no = h('button', { class: 'btn quiet', type: 'button', id: 'about-erase-cancel', text: 'Keep it' });
-        yes.addEventListener('click', () => { BL.store.reset(); /* writes an empty state; the key is not removed, so another open window finds an empty state, not a missing one */ shellAgain(); nameIn.value = ''; nameOn = true; drawSheet(); drawExport(); drawErase(); say('Progress erased from this device.', false); BL.toast('Progress erased'); });
-        no.addEventListener('click', () => { drawErase(); say('Nothing was erased.', false); });
+        yes.addEventListener('click', () => { BL.store.reset(); /* writes an empty state; the key is not removed, so another open window finds an empty state, not a missing one */ shellAgain(); nameIn.value = ''; nameOn = true; drawSheet(); drawExport(); drawErase(); say('Progress erased from this device.', false, true); BL.toast('Progress erased'); });
+        no.addEventListener('click', () => { drawErase(); say('Nothing was erased.', false); const back = BL.$('about-erase'); if (back) try { back.focus(); } catch (e) { /* the text is still said */ } });
         eraseBox.appendChild(h('div', { class: 'callout warn stack', id: 'about-erase-ask' }, h('p', { class: 'small', text: 'This deletes every answer, assignment entry, setting and bit of progress saved in this browser. It cannot be undone. Export a progress file first if you may want it back.' }), h('div', { class: 'row' }, yes, no)));
+        no.focus();   // the pressed button is gone: the focus goes to the safe choice, not to the body and not to the danger button
       });
       eraseBox.appendChild(h('div', { class: 'stack' }, h('p', { class: 'small muted', text: 'Answers, assignment entries and settings are kept in this browser only. Erase them, for example, on a shared computer.' }), h('div', { class: 'row' }, b)));
     }

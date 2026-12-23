@@ -126,6 +126,11 @@ try {
     const cut = await J(`(() => { const e = document.querySelector('.crumbs li.is-last > *'); return e ? { cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1, t: e.textContent.trim(), top: Math.round(document.querySelector('header.top').getBoundingClientRect().height) } : null; })()`);
     ok(cut && !cut.cut && cut.top <= 56, 'at 320 the page name in the top bar is whole on ' + r + ' (two lines at most) and the top bar keeps its height', JSON.stringify(cut));
   }
+  // a name too long for two lines ends in an ellipsis, and nothing of its third line shows under them
+  await size(375, 812); await fresh('small-own');
+  const third = await J(`(() => { const e = document.querySelector('.crumbs li.is-last > *'), g = document.createRange(); g.selectNodeContents(e); const b = e.getBoundingClientRect(), L = [...g.getClientRects()];
+    return { lines: L.length, seen: L.filter(r => r.top < b.bottom - 2 && r.bottom > b.bottom + 2).map(r => Math.round(10 * (b.bottom - r.top)) / 10), h: Math.round(b.height) }; })()`);
+  ok(third.lines >= 3 && !third.seen.length, 'at 375 a page name of three lines shows two whole lines and no edge of the third', JSON.stringify(third));
 
   // ------------------------------------------------------------------ 3. labs: Run on tank, tps and bench
   await size(375, 812);
@@ -178,7 +183,7 @@ try {
     const top = document.querySelector('header.top').getBoundingClientRect().bottom, bar = document.getElementById('tabbar').getBoundingClientRect().top;
     return { was, onBar: Math.abs(shB - barT) < 1.5, closed: !sh.isOpen(), at: a.id, inView: r.top >= top - 1 && r.top < bar - 20 }; })()`);
   ok(res.was && res.onBar, 'an open sheet stands on the bar, not under it', JSON.stringify(res));
-  ok(res.closed && /^tank-(tiles-title|tiles|panels|stage)$/.test(res.at) && res.inView, '#tab-results folds the open sheet, then focuses the read-outs (with none yet, the analysis or the stage) in view', JSON.stringify(res));
+  ok(res.closed && /^tank-(tiles-title|tiles|panels-title|stage)$/.test(res.at) && res.inView, '#tab-results folds the open sheet, then focuses the read-outs (with none yet, the analysis by its heading, or the stage) in view', JSON.stringify(res));
   const su = await J(`(async () => { document.getElementById('tab-setups').click(); await new Promise(r => setTimeout(r, 250)); const b = document.getElementById('tank-presets-open'); const pc = b && b.getAttribute('aria-controls'), m = (pc && document.getElementById(pc)) || document.querySelector('.ui-menu:not([hidden])');
     return { exp: b && b.getAttribute('aria-expanded'), key: document.getElementById('tab-setups').getAttribute('aria-expanded'), inMenu: !!m && m.contains(document.activeElement) }; })()`);
   ok(su.exp === 'true' && su.key === 'true' && su.inMenu, '#tab-setups opens the switcher\'s list with the focus in it', JSON.stringify(su));

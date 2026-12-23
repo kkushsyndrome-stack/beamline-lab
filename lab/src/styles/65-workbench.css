@@ -46,9 +46,12 @@ html[data-page="simulator"] { scrollbar-gutter: stable; }
 .wb-topics.is-cut-start .tabs { -webkit-mask-image: linear-gradient(90deg, transparent var(--sp-5), var(--ink) var(--sp-7)); mask-image: linear-gradient(90deg, transparent var(--sp-5), var(--ink) var(--sp-7)); }
 .wb-topics.is-cut.is-cut-start .tabs { -webkit-mask-image: linear-gradient(90deg, transparent var(--sp-5), var(--ink) var(--sp-7), var(--ink) calc(100% - var(--sp-7)), transparent calc(100% - var(--sp-5))); mask-image: linear-gradient(90deg, transparent var(--sp-5), var(--ink) var(--sp-7), var(--ink) calc(100% - var(--sp-7)), transparent calc(100% - var(--sp-5))); }
 .wb-topics .tabs-more, .wb-topics .tabs-back { position: absolute; bottom: var(--sp-0); z-index: var(--z-stage); display: none; min-width: var(--hit); min-height: var(--hit); background: var(--bg); }
-.wb-topics .tabs-more { right: 0; } .wb-topics .tabs-back { left: 0; }
+/* the two arrows stand together at the right end, beside the row: over it they hid a topic and stood in its way */
+.wb-topics:is(.is-cut, .is-cut-start) .tabs { margin-right: calc(2 * var(--hit)); }
+.wb-topics .tabs-more { right: 0; } .wb-topics .tabs-back { right: var(--hit); }
 .wb-topics .tabs-back .ui-icon { transform: rotate(90deg); } .wb-topics .tabs-more .ui-icon { transform: rotate(-90deg); }
-.wb-topics.is-cut .tabs-more, .wb-topics.is-cut-start .tabs-back { display: inline-flex; }
+.wb-topics:is(.is-cut, .is-cut-start) :is(.tabs-more, .tabs-back) { display: inline-flex; }
+.wb-topics.is-cut:not(.is-cut-start) .tabs-back, .wb-topics.is-cut-start:not(.is-cut) .tabs-more { opacity: .45; }
 
 /* ---------- the set-up switcher: a disclosure with previous and next ---------- */
 .ui-chips.setup { position: relative; isolation: isolate; display: inline-flex; align-items: stretch; gap: 0; min-width: 0; flex: 0 1 auto; }

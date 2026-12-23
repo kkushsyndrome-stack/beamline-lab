@@ -100,6 +100,11 @@ try {
   await S.eval("document.getElementById('home-lw-open').click(); true"); await sleep(600);
   ok(await J('location.hash') === '#tank-pdd6', '"Open this set-up" opens the tank at its 6 MV depth dose', await J('location.hash'));
 
+  // a run stored with a dashed second curve (the true dose beside the measured one) is drawn as well
+  await fresh(ROMP + UNDERWAY + " BL.store.set('lastRun', (() => { const r = " + LASTRUN_OBJ + "; r.series.push({ name: 'True dose', dash: true, pts: r.series[0].pts.map(p => [p[0], p[1] * 0.9]) }); return r; })());");
+  const dl = await J("(() => { const f = document.getElementById('home-continue-card'); return { canvas: !!(f && f.querySelector('.lw-chart canvas')), names: BL.store.get('lastRun').series.map(s => s.name + ' ' + s.dash) }; })()");
+  ok(dl.canvas, 'the lit window draws a stored run whose second curve is dashed', dl);
+
   // ---- 1. the kept ids, in the returning state ----
   await fresh(ROMP + UNDERWAY + LASTRUN);
   const KEPT = ['today', 'plan', 'start', 'continue', 'continue-card', 'recent', 'featured', 'streak', 'tiles', 'milestones', 'rings', 'syllabus', 'areas', 'note', 'lead', 'search', 'expand', 'progress', 'progress-rule'];

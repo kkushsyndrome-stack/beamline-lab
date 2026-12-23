@@ -1,7 +1,26 @@
-/* ---------- toasts (BL.toast): a short note at the foot of the window; a mission's toast carries its stars and a link.
-   #toasts is not a live region (one #announcer speaks for the page). The entrance is in 94-motion.css. */
-#toasts { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 80; pointer-events: none; }
-.toast { background: var(--ink); color: var(--bg); padding: 9px 15px; border-radius: var(--r-s); font-size: var(--t-m); box-shadow: var(--e2); max-width: min(560px, 90vw); }
-.toast.ms-toast { display: flex; align-items: center; gap: 10px; pointer-events: auto; }
-.ms-toast .ui-stars, .ms-toast .ui-stars .on { color: var(--bg); } .ms-toast .ui-stars :not(.on) { opacity: .45; }
-.ms-toast a { color: var(--bg); font-weight: 600; text-decoration: underline; white-space: nowrap; }
+/* ---------- toasts (BL.toast): a short note at the foot of the window, bottom right, on the content (look book 10-kit).
+   Three kinds, each with an icon of its own shape (so none is told by colour alone): done (a tick), note (an "i") and problem
+   (a triangle, the word "Problem" and a Dismiss button; it stays until dismissed). Two at most. A toast that has an action stays too and has Dismiss. A mission's toast (ui.js) is a
+   .toast.ms-toast: its stars and a link. #toasts is not a live region (one #announcer speaks for the page). The entrance and
+   the exit are in 94-motion.css (data-state="enter" and "exit"). */
+#toasts { position: fixed; right: var(--gutter); bottom: calc(var(--tab-h) + var(--sheet-h) + var(--gutter)); z-index: var(--z-toast); display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-2); max-width: calc(100vw - 2 * var(--gutter)); pointer-events: none; }
+.toast { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--hit); max-width: min(420px, calc(100vw - 2 * var(--gutter))); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line-2); border-radius: var(--r); background: var(--raised); color: var(--ink); box-shadow: var(--e2); font-size: var(--t-m); line-height: var(--lh); pointer-events: auto; }
+.toast-ic { flex: none; color: var(--ink-2); }
+.toast[data-kind="done"] .toast-ic { color: var(--good); }
+.toast[data-kind="problem"] { border-color: var(--bad); padding-right: var(--sp-1); }
+.toast[data-kind="problem"] .toast-ic { color: var(--bad); }
+.toast-msg { min-width: 0; overflow-wrap: anywhere; }
+.toast-kind { font-family: var(--font-d); font-weight: var(--w-head); color: var(--bad); }
+.toast-act { flex: none; margin-left: auto; }
+.toast-x { flex: none; margin-left: auto; }
+.toast .toast-x.btn { min-width: var(--hit); min-height: var(--hit); }      /* the 36 px floor: .btn.small is 30 px high and .btn.small.icon-only 30 px wide */
+.toast-act + .toast-x { margin-left: 0; }
+.toast.ms-toast { gap: var(--sp-3); }
+.ms-toast .ui-stars { color: var(--ink-3); } .ms-toast .ui-stars .on { color: var(--star); }
+.ms-toast a { color: var(--accent); font-weight: var(--w-head); text-decoration: underline; white-space: nowrap; }
+/* the Display column (SPEC 10) takes its place beside the page: the toasts keep to the page, clear of it (the same width as the
+   shell grid gives the column, 360 px, and 400 px from 1280); body in the selector so that it wins over the column's own old
+   "left" rule in 90-display.css */
+@media (min-width: 768px) { html[data-sheet="display"] body #toasts { left: auto; right: calc(360px + var(--gutter)); } }
+@media (min-width: 1280px) { html[data-sheet="display"] body #toasts { right: calc(400px + var(--gutter)); } }
+@media (forced-colors: active) { .toast { border-color: CanvasText; } .toast[data-kind="problem"] { border-width: 2px; } .toast-ic, .toast-kind { color: CanvasText; } }

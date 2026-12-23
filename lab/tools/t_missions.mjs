@@ -170,7 +170,8 @@ ok($('#toasts').childNodes.length === nt + 1 && /Mission complete/.test($('#toas
   const host = h('div'); doc.body.appendChild(host);
   const P = U.predict({ id: 'pr1', prompt: 'Where is the maximum?', unit: 'cm', tolerance: 0.3 }); host.appendChild(P.el);
   ok(!!$('#pr1') && !!$('#pr1-input') && $('#pr1-input').getAttribute('aria-labelledby') === 'pr1-prompt' && app.text('#pr1-prompt') === 'Where is the maximum?' && $('#pr1').getAttribute('data-state') === 'open', 'predict: a labelled number box with a prompt');
-  app.click('#pr1-lock'); ok(P.value() === null && /Type a number/.test(app.text('#pr1-result')), 'predict: locking an empty box asks for a number');
+  app.click('#pr1-lock'); ok(P.value() === null && $('#pr1-lock').getAttribute('aria-disabled') === 'true' && !$('#pr1-lock').disabled && $('#pr1').getAttribute('data-state') === 'open' && app.text('#pr1-result') === '', 'predict: with an empty box the lock is aria-disabled and a press does nothing');
+  app.fire('#pr1-input', 'keydown', { key: 'Enter' }); ok(P.value() === null && /Type a number/.test(app.text('#pr1-result')), 'predict: Enter in an empty box asks for a number');
   app.input('#pr1-input', '1,5'); app.click('#pr1-lock');
   ok(P.value() === 1.5 && $('#pr1-input').disabled && $('#pr1').getAttribute('data-state') === 'locked' && /Locked in/.test(app.text('#pr1-result')), 'predict: a decimal comma is read and the guess is locked');
   let r = P.reveal(1.42);
@@ -286,9 +287,9 @@ app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has
   BL.store.set('tourDone', false); app.visit('home');
   const T = BL.ui.tour; T.start();
   ok(T.isOpen() && !!$('#tour-card') && $('#tour-card').getAttribute('role') === 'dialog' && $('#shell').hasAttribute('inert') && /Every section/.test(app.text('#tour-title')), 'the tour opens on the navigation; the page behind is inert');
-  app.fire('#tour-card', 'keydown', { key: 'ArrowRight' }); ok(T.step() === 1 && /Find anything/.test(app.text('#tour-title')), 'the arrow key moves on');
+  app.fire('#tour-card', 'keydown', { key: 'ArrowRight' }); ok(T.step() === 1 && /Display and access/.test(app.text('#tour-title')), 'the arrow key moves on');
   app.fire('#tour-card', 'keydown', { key: 'ArrowLeft' }); ok(T.step() === 0, 'and back');
-  ok(T.steps().length >= 3 && T.steps()[T.steps().length - 1].final, 'the tour ends on a first mission (or a last word)');
+  ok(T.steps().length >= 3 && T.steps()[T.steps().length - 1].final, 'the tour ends on Run (four cards: menu, display, set-ups, Run)');
   app.click('#tour-skip'); ok(!T.isOpen() && !$('#tour') && !$('#shell').hasAttribute('inert') && BL.store.get('tourDone') === true, 'Skip leaves it, the page is usable, and it is not shown again by itself');
   const keyDown = k => { const ev = { type: 'keydown', key: k, bubbles: true, cancelable: true, defaultPrevented: false, target: app.document.body, ctrlKey: false, metaKey: false, altKey: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {} }; app.document.dispatchEvent(ev); };
   keyDown('?');

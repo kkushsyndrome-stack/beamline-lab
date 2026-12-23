@@ -64,6 +64,7 @@ html[data-tabbar="on"] #top-menu, html[data-tabbar="on"] #top-search { display: 
 @media (max-width: 599.98px) {
   html[data-tabbar="on"] .crumbs li.is-last > span, html[data-tabbar="on"] .crumbs li.is-last > a {
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: break-word; line-height: var(--lh-head);
+    padding-block: 0;      /* the clamp hides what is under the box, not what stands in its padding: a third line showed its upper edge there */
   }
 }
 /* the theme moves into Display and access below 768 px, once that panel is there */

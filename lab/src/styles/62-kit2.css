@@ -1,0 +1,173 @@
+/* ================================================================ the kit's third pass ================================
+   The parts of ui.js that this file dresses: a drawing in SVG on the stage (ui.stage.svg), an image and its pane
+   (ui.stage.image, ui.imagePane), the chain of factors (ui.chain), the answer rows (ui.choice), the reading frame's spine and
+   reading line (ui.reading), the quiet check button of a prediction, tick boxes, and a toolbar's words that go before it scrolls.
+   Tokens only; no custom property is declared here (only 00-tokens.css does that). */
+
+/* ---------- a drawing in SVG on the stage: its box is the stage's own black, the drawing is centred in it */
+.ui-stage-svg.screen { display: block; border: 0; border-radius: 0; box-shadow: none; }
+.ui-stage-drawing { display: block; width: 100%; font-family: var(--font-b); }
+.ui-stage-drawing:focus { outline: none; }
+.ui-stage-drawing:focus-visible, .img-px:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: calc(-1 * var(--focus-w)); }
+
+/* ---------- an image on the stage: square, crisp pixels at a whole-number scale, centred on black */
+.wb-pane.img { background: var(--screen); }
+.wb-stage-body:not(.has-panes) > .wb-pane.img { height: var(--stage-h); }
+.img-host { position: relative; overflow: hidden; background: var(--screen); }
+.img-px, .img-map { position: absolute; display: block; box-shadow: 0 0 0 1px var(--screen-line); }
+.img-px { image-rendering: pixelated; }
+.img-px.is-smooth, .img-map { image-rendering: auto; }
+.img-map { box-shadow: none; }
+.img-map[hidden] { display: none; }
+.img-over { position: absolute; inset: 0; pointer-events: none; }
+.img-over text { font: var(--w-body) var(--t-xs)/var(--lh-head) var(--font-m); fill: var(--screen-ink); }
+.img-over text.w { font-family: var(--font-b); fill: var(--screen-dim); }
+.img-scale { stroke: var(--screen-ink); stroke-width: 2; fill: none; }
+.img-edge, .img-axis { stroke: var(--screen-ctl); stroke-width: 1; fill: none; }
+.img-tick { stroke: var(--screen-ink); stroke-width: 1; fill: none; }
+/* a region of interest: a ring in the accent on a dark under-stroke, so it shows on black and on white */
+.img-roi { fill: none; stroke: var(--screen-accent); stroke-width: 1.5; }
+.img-roi-under { fill: none; stroke: var(--screen); stroke-width: 3.5; }
+/* the title band: the name, the window and level in the mono face, the tools at the right end; tools that would meet the
+   band's words drop to a row of their own */
+.wb-pane.img .wb-pane-title { flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); padding: var(--sp-1) var(--sp-2) 0 var(--sp-3); }
+.wb-pane.img .wb-pane-tools { flex-wrap: wrap; justify-content: flex-end; }
+.wb-pane.img .wb-pane-tools[hidden] { display: none; }
+.wb-pane-tools .btn.icon-only { width: var(--hit); min-width: var(--hit); padding: 0; }
+.wl { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-3); font-size: var(--t-xs); line-height: var(--lh-head); color: var(--screen-dim); white-space: nowrap; }
+.wl b { font: var(--w-num) var(--t-s)/var(--lh-head) var(--font-m); color: var(--screen-ink); }
+/* one image on a phone or a tablet: as wide as the stage and as tall as it is wide; the toolbar's switch or the page names it, so
+   the band keeps the window, the level and the tools (its name stays for speech) */
+#view:is([data-tier="compact"], [data-tier="medium"]) .wb-stage-body.has-panes[data-layout="single"]:has(> .wb-pane.img:not([hidden])) { height: auto; }
+#view:is([data-tier="compact"], [data-tier="medium"]) .wb-stage-body > .wb-pane.img { height: auto; aspect-ratio: 1 / 1; max-height: 640px; }
+#view[data-tier="compact"] .wb-pane.img:not(.show-name) .wb-pane-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---------- the chain of factors: a set-up with nothing to draw, lit on the stage's grid; as tall as itself */
+.wb-stage-body:has(> .chain) { height: auto; }
+.chain { padding: var(--sp-4) var(--sp-4) var(--sp-5); background-image: linear-gradient(var(--screen-grid) 1px, transparent 1px), linear-gradient(90deg, var(--screen-grid) 1px, transparent 1px); background-size: var(--sp-6) var(--sp-6); background-position: -1px -1px; }
+.chain-h { margin-bottom: var(--sp-2); }
+.chain-h .eyebrow, .wb-pane.img .wb-pane-name { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--screen-dim); }
+.chain-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(144px, 200px); align-items: center; gap: var(--sp-2) var(--sp-1); }
+.chain-row + .chain-h, .chain-row + .chain-row { margin-top: var(--sp-5); }
+.chain-row > .chain-fs:only-child { grid-column: 1 / -1; }
+.chain-fs { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--sp-2) var(--sp-1); min-width: 0; }
+.chain-f { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--sp-0); min-width: 120px; flex: 1 1 128px; max-width: 172px; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-s); background: var(--screen-2); box-shadow: inset 0 0 0 1px var(--screen-line); }
+.chain-row > .chain-f { max-width: none; }
+.chain-k { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-b); color: var(--screen-ink); overflow-wrap: break-word; }
+.chain-v { order: -1; margin-bottom: var(--sp-1); font: var(--w-num) var(--t-xl)/var(--lh-head) var(--font-m); font-variant-numeric: var(--num); color: var(--screen-ink); white-space: nowrap; }
+.chain-u { font-size: var(--t-s); word-spacing: calc(-1 * var(--sp-1)); color: var(--screen-dim); }
+.chain-s { font-size: var(--t-xs); line-height: var(--lh-head); color: var(--screen-dim); }
+.chain-f.slot { background: none; box-shadow: inset 0 0 0 1px var(--screen-ctl); outline: 1px dashed var(--screen-ctl); outline-offset: -4px; }
+.chain-f.slot .chain-v { color: var(--screen-dim); }
+.chain-f.yours { background: var(--screen-tint); box-shadow: inset 0 0 0 2px var(--screen-accent); }
+.chain-f.yours .chain-v { color: var(--screen-accent-2); }
+.chain-op { display: grid; place-items: center; min-width: 20px; font: var(--w-num) var(--t-xl)/var(--lh-head) var(--font-m); color: var(--screen-dim); }
+.chain-op.eq { min-width: 28px; color: var(--screen-ink); }
+/* narrower: a column sum, one factor a row, its operator in the margin, the value and then its name; narrower still, the value
+   stands over its name (data-cols, set by ui.chain from its own width and the text size) */
+.chain:not([data-cols="line"]) { padding: var(--sp-3) var(--sp-3) var(--sp-4); }
+.chain:not([data-cols="line"]) :is(.chain-row, .chain-fs) { display: grid; grid-template-columns: minmax(20px, auto) minmax(0, 1fr); gap: var(--sp-1); }
+.chain:not([data-cols="line"]) .chain-row > .chain-fs { display: contents; }
+.chain:not([data-cols="line"]) .chain-fs > .chain-f:first-child { grid-column: 2; }
+.chain:not([data-cols="line"]) .chain-f { max-width: none; min-width: 0; align-items: baseline; }
+.chain:not([data-cols="line"]) .chain-op { min-width: 20px; font-size: var(--t-l); }
+.chain:not([data-cols="line"]) .chain-v { font-size: var(--t-l); }
+.chain[data-cols="sum"] .chain-f { grid-template-columns: calc(6.6 * var(--t-l)) minmax(0, 1fr); column-gap: var(--sp-3); }
+.chain[data-cols="sum"] .chain-v { grid-row: 1 / span 2; margin: 0; }
+
+/* ---------- answer rows: a radio group of rows at least 48 px high; the choice and the marks are words as well as a colour */
+.opts.ui-opts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); container: opts / inline-size; }
+.ui-opts > .opt { grid-template-columns: 28px minmax(0, 1fr) auto; column-gap: var(--sp-3); row-gap: 0; align-items: center; min-height: 48px; padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2); border: 1px solid var(--line-ctl); border-radius: var(--r); background: var(--surface); color: var(--ink); font-size: var(--t-m); line-height: var(--lh); cursor: pointer; }
+.ui-opts > .opt:hover:not([aria-disabled="true"], [aria-checked="true"]) { border-color: var(--accent); background: var(--surface-2); }
+.ui-opts > .opt[aria-disabled="true"] { cursor: default; }
+.ui-opts > .opt .key { width: 28px; height: 28px; border: 0; border-radius: var(--r-s); box-shadow: inset 0 0 0 1px var(--line-ctl); background: none; color: var(--ink-2); font: var(--w-num) var(--t-s)/var(--lh-head) var(--font-m); }
+.opt-body { min-width: 0; overflow-wrap: break-word; }
+.opt-say { display: inline-flex; align-items: center; gap: var(--sp-1); font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; white-space: nowrap; color: var(--ink-2); }
+.opt-say:empty { display: none; }
+.ui-opts > .opt[aria-checked="true"]:not([aria-disabled="true"]) { border-color: var(--accent); background: var(--tint); box-shadow: inset 0 0 0 1px var(--accent); }
+.ui-opts > .opt[aria-checked="true"]:not([aria-disabled="true"]) .key { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+.ui-opts > .opt[aria-checked="true"]:not([aria-disabled="true"]) .opt-say { color: var(--accent); }
+.ui-opts > .opt.right { border-color: var(--good); background: var(--good-bg); box-shadow: inset 0 0 0 1px var(--good); }
+.ui-opts > .opt.wrong { border-color: var(--bad); background: var(--bad-bg); box-shadow: inset 0 0 0 1px var(--bad); }
+.ui-opts > .opt.right .key { background: none; color: var(--ink); box-shadow: inset 0 0 0 2px var(--good); }
+.ui-opts > .opt.wrong .key { background: none; color: var(--ink); box-shadow: inset 0 0 0 2px var(--bad); }
+.ui-opts > .opt.right .opt-say { color: var(--good); }
+.ui-opts > .opt.wrong .opt-say { color: var(--bad); }
+.ui-opts > .opt.rest { border-color: var(--line-2); background: none; color: var(--ink-2); }
+/* chosen is not focused: the ring shows only where the keyboard is, a gap clear of the choice's own edge */
+.ui-opts > .opt:focus { outline: none; }
+.ui-opts > .opt:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-off); }
+@container opts (max-width: 419.98px) {
+  .ui-opts > .opt { grid-template-columns: 28px minmax(0, 1fr); column-gap: var(--sp-2); padding-right: var(--sp-2); }
+  .ui-opts > .opt .opt-say { grid-column: 2; margin-top: var(--sp-1); }
+}
+
+/* ---------- a prediction's check button while the box is empty: quiet, never gone */
+.ui-predict .btn.quiet[aria-disabled="true"] { border-color: var(--line-2); color: var(--ink-3); background: none; cursor: default; }
+.screen .ui-predict .btn.quiet[aria-disabled="true"] { border-color: var(--screen-line); color: var(--screen-dim); }
+
+/* ---------- tick boxes: a 20 px box, the whole row its target (at least 24 px, --hit on a phone or a touch screen) */
+.ui-toggle.tick { min-height: max(30px, calc(24px * var(--ts))); }
+.ui-toggle-row > .ui-toggle.tick:last-child { flex: 1 1 auto; }
+.ui-toggle.tick > input[type="checkbox"].ui-check { width: 20px; height: 20px; }
+@media (max-width: 767.98px), (pointer: coarse) { .ui-toggle.tick { min-height: var(--hit); } }
+
+/* ---------- a toolbar short of room: a tool whose icon carries it drops its word (ui.js, barKit); the word stays for speech (.sr) */
+.wb-toolbar .btn.is-wordless, [data-bar="fold"] .btn.is-wordless { position: relative; gap: 0; padding-inline: 0; min-width: var(--sp-6); justify-content: center; }
+.seg button.is-wordless { position: relative; gap: 0; }
+/* the tools of a folding bar keep their width: a tool that shrank or wrapped its words would hide that the row is too narrow */
+[data-bar="fold"] { flex-wrap: nowrap; }
+[data-bar="fold"] > :is(.btn, .seg, .ui-field) { flex: none; }
+[data-bar="fold"] [data-folded] { display: none !important; }
+/* the sheet of a menu on a phone stands on the bottom bar: a toolbar's menu lies under that bar, which would cover its last items */
+.ui-menu.is-sheet { bottom: calc(var(--tab-h) + var(--sp-2)); max-height: calc(72vh - var(--tab-h)); }
+/* a tick box that stands in More: its box, drawn at the end of the item's row, so the labels of the menu keep one left edge */
+.ui-menu-check { display: grid; place-items: center; flex: none; align-self: center; width: 20px; height: 20px; margin-left: auto; border-radius: var(--r-xs); box-shadow: inset 0 0 0 1px var(--line-ctl); color: var(--on-accent); }
+[aria-checked="true"] > .ui-menu-check { background: var(--accent); box-shadow: none; }
+[data-bar="fold"] > .wb-toolbar-end:empty { display: none; }
+/* the full window: the stage that takes the focus shows its ring inside the window's edge */
+html[data-focus="stage"] .wb-stage:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: calc(-1 * var(--focus-w)); }
+
+/* ---------- the reading frame: the spine beside the text, the reading line, the quiet line under the title */
+.rd-steps { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+.rd-steps > li { margin: 0; }
+.rd-spine > .eyebrow { margin: 0 0 var(--sp-2); padding: 0 var(--sp-3); font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-3); }
+.rd-step { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: center; gap: var(--sp-1) var(--sp-2); width: 100%; padding: var(--sp-2) var(--sp-3); border: 0; border-left: 2px solid var(--line); background: none; color: var(--ink-2); font: var(--w-body) var(--t-s)/var(--lh-head) var(--font-b); text-align: left; text-decoration: none; cursor: pointer; }
+.rd-step:hover { color: var(--ink); }
+.rd-step .mark { grid-column: 1; font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; }
+.rd-step-ic { grid-column: 2; grid-row: 1; display: grid; color: var(--good); }
+@media (max-width: 767.98px), (pointer: coarse) { .rd-step { min-height: var(--hit); } }
+/* the spine stands left of the text where there is room, above it otherwise; the head takes the same columns, so the title, the quiet
+   line and the spine share one left edge. A page in .rd-frame (70-reading.css) sets its own columns. */
+@media (min-width: 1100px) {
+  .rd:not(.rd-frame) > .rd-grid:has(> .rd-spine:not([hidden])), .rd:not(.rd-frame):has(> .rd-grid > .rd-spine:not([hidden])) > .rd-head { grid-template-columns: 208px minmax(0, 72ch); column-gap: var(--sp-6); justify-content: center; max-width: none; }
+  .rd:not(.rd-frame) > .rd-grid:has(> .rd-spine:not([hidden])):has(> .rd-side:not(:empty)), .rd:not(.rd-frame):has(> .rd-grid > .rd-spine:not([hidden])):has(> .rd-grid > .rd-side:not(:empty)) > .rd-head { grid-template-columns: 208px minmax(0, 72ch) 240px; }
+  .rd:not(.rd-frame):has(> .rd-grid > .rd-spine:not([hidden])) > .rd-head > :not(.rd-contents) { grid-column: 1 / -1; }
+  .rd:not(.rd-frame):has(> .rd-grid > .rd-spine:not([hidden])) > .rd-head > .rd-lead { max-width: 72ch; }
+  .rd:not(.rd-frame) > .rd-grid > .rd-spine { position: sticky; top: calc(var(--top-h) + var(--sp-5)); }
+}
+.rd-step[aria-current] { border-left-color: var(--accent); background: var(--here); color: var(--ink); font-weight: var(--w-head); border-radius: 0 var(--r-s) var(--r-s) 0; }
+.rd-progress { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-3); color: var(--ink-2); font-size: var(--t-xs); }
+.rd-progress-track { flex: 1 1 auto; height: 4px; border-radius: var(--r-xs); background: var(--line-2); overflow: hidden; }
+.rd-progress-bar { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; }
+.rd-progress-text { flex: none; font: var(--w-num) var(--t-xs)/var(--lh-head) var(--font-m); }
+.rd-meta { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin: var(--sp-2) 0 0; color: var(--ink-2); font-size: var(--t-s); }
+/* 70-reading.css puts every line of the head that is not the title or the lead in its first row: this one stands under the lead */
+.rd .rd-head > .rd-meta.rd-meta:not(.rd-title):not(.rd-lead):not(.rd-contents) { grid-column: 1 / -1; grid-row: 4; }
+.rd-meta[hidden] { display: none; }
+
+/* ---------- forced colours: what is only a colour gets an edge or a system colour */
+@media (forced-colors: active) {
+  .chain-f { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .chain-f.slot { outline-style: dashed; }
+  .chain-f.yours { outline: 2px solid Highlight; outline-offset: -2px; }
+  .ui-opts > .opt[aria-checked="true"]:not([aria-disabled="true"]) { border-color: Highlight; outline: 1px solid Highlight; outline-offset: -3px; }
+  .ui-opts > .opt[aria-checked="true"]:not([aria-disabled="true"]) .key { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .ui-opts > .opt:is(.right, .wrong) { outline: 1px solid CanvasText; outline-offset: -3px; }
+  .ui-opts > .opt.wrong { outline-style: dashed; }
+  .ui-opts > .opt:focus-visible { outline: var(--focus-w) solid Highlight; outline-offset: var(--focus-off); }
+  .rd-progress-bar { forced-color-adjust: none; background: Highlight; }
+  .ui-menu-check { outline: 1px solid CanvasText; outline-offset: -1px; color: CanvasText; }
+  .rd-step[aria-current] { border-left-color: Highlight; }
+  .img-px, .img-map { forced-color-adjust: none; }
+}
