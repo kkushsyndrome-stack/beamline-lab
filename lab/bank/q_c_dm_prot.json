@@ -3,141 +3,141 @@
   "id": "dpr-001",
   "t": "dxshielding",
   "lv": 1,
-  "q": "In NCRP Report 147, what is the weekly shielding design goal, expressed as air kerma, for an uncontrolled area?",
+  "q": "In NCRP Report 147, what is the shielding design goal <i>P</i> for an uncontrolled area, as air kerma?",
   "o": [
    "0.1 mGy per week",
    "0.02 mGy per week",
-   "0.5 mGy per week",
+   "0.4 mGy per week",
    "1 mGy per week"
   ],
   "a": 1,
-  "x": "NCRP 147 sets 0.1 mGy per week for controlled areas (about 5 mGy per year) and 0.02 mGy per week for uncontrolled areas (about 1 mGy per year). The 0.1 value is tempting because it is the better-known number, but it belongs to controlled areas, where the people are radiation workers. 0.5 and 1 mGy per week are not design goals; 1 mGy is the approximate annual figure for uncontrolled areas."
+  "x": "NCRP 147 sets 0.02 mGy per week for uncontrolled areas, which keeps the yearly total near 1 mGy (50 × 0.02 mGy). The value 0.1 mGy per week is the goal for controlled areas, where the people are radiation workers. A goal of 0.4 mGy per week comes from spreading the 20 mSv annual worker limit over 50 weeks (20 / 50 = 0.4); it is not a design goal. Taking 1 mGy per week mistakes the approximate annual figure for a weekly one."
  },
  {
   "id": "dpr-002",
   "t": "dxshielding",
   "lv": 1,
-  "q": "Which occupancy factor does NCRP Report 147 (Table 4.1) suggest for an x-ray control room, where the radiographer stays during exposures?",
+  "q": "Which occupancy factor <i>T</i> does NCRP Report 147 (Table 4.1) suggest for an unattended waiting room next to an x-ray room?",
   "o": [
    "1/5",
    "1/2",
    "1",
    "1/20"
   ],
-  "a": 2,
-  "x": "Control rooms, offices, nurses' stations and other work areas fully occupied by one person take T = 1. 1/5 is for corridors, patient rooms and staff lounges; 1/2 is for rooms used for patient examination and treatment; 1/20 is for public toilets, storage rooms and unattended waiting rooms. The occupancy factor is the fraction of time the single most exposed person is there, so a place where a worker sits all day is fully occupied."
+  "a": 3,
+  "x": "The occupancy factor is the fraction of the time that the single most exposed person is in the area, not the fraction of the time that somebody is there. One visitor spends little of the year in a waiting room, so Table 4.1 gives 1/20, as for public toilets and storage rooms. The value 1/5 is for corridors, patient rooms and staff lounges, 1/2 is for rooms used to examine and treat patients, and 1 is for offices, control rooms and other areas where one person works all day."
  },
  {
   "id": "dpr-003",
   "t": "dxshielding",
   "lv": 1,
-  "q": "In the NCRP 147 method, what is the weekly total workload of an x-ray room?",
+  "q": "In the NCRP 147 method, how is the weekly total workload <i>W</i><sub>tot</sub> of an x-ray room found?",
   "o": [
-   "The number of examinations in the week multiplied by the dose per examination",
-   "The maximum tube current of the generator multiplied by the hours the room is open",
-   "The highest kV used in the week multiplied by the total mAs",
-   "The normalised workload per patient in mA·min multiplied by the number of patients examined per week"
+   "Examinations per week × mean air kerma per examination",
+   "Hours open per week × maximum tube current of the generator",
+   "Patients per week × mean mA·min used per patient",
+   "Total mAs per week × highest tube potential used"
   ],
-  "a": 3,
-  "x": "W_tot = N W_norm, where W_norm (mA·min per patient) comes from a survey of clinical use and N is the number of patients. It is a time integral of tube current, not a dose, and it is not set by the generator rating or by a single peak kV. The kV distribution is carried separately because barrier transmission depends strongly on it."
+  "a": 2,
+  "x": "Workload is a time integral of tube current: <i>W</i><sub>tot</sub> = <i>N</i> <i>W</i><sub>norm</sub>, with <i>N</i> the patients per week and <i>W</i><sub>norm</sub> the mean mA·min per patient from a survey of clinical use. A product with the air kerma per examination is a dose, not a workload. Opening hours with the maximum tube current describe what the generator could do, not what it does. The product of mAs and kV follows the energy put into the tube; the method keeps the kV apart, as a distribution of the workload over tube potential."
  },
  {
   "id": "dpr-004",
   "t": "dxshielding",
   "lv": 2,
-  "q": "A manager says a radiographic room performs 400 examinations a week, with some patients having a chest film and an abdomen film. Which number should be used as N in the NCRP 147 calculation?",
+  "q": "In one week a radiographic room images 240 patients. They have 400 examinations with 800 exposures in all. Which number is <i>N</i> in the NCRP 147 calculation with the report's normalised workload <i>W</i><sub>norm</sub>?",
   "o": [
-   "The number of patients per week, because the workload per patient already includes the average number of exposures",
-   "The number of examinations, since each is a separate set of exposures",
-   "The larger of the number of examinations and the number of patients",
-   "The number of patients multiplied by the number of images per patient"
+   "120",
+   "240",
+   "400",
+   "800"
   ],
-  "a": 0,
-  "x": "NCRP 147 builds W_norm per patient from a survey of patients, so N must be patients. Examinations may be several times the number of patients. Using examinations would count the same patient's workload twice, giving a design that is thicker than needed; multiplying patients by images does the same. The two answers that use examinations or images double count, and the larger-of-two rule has no basis in the method."
+  "a": 1,
+  "x": "<i>N</i> is the number of patients, 240, because <i>W</i><sub>norm</sub> is the mean mA·min per patient and already contains all the examinations and exposures that an average patient has. Using the 400 examinations counts part of that workload again and makes it 400 / 240 = 1.7 times too large; the 800 exposures make it 3.3 times too large. The number 120 is the typical average that the report lists for a general radiographic room; it is for a room without data of its own and would be half of the real load here."
  },
  {
   "id": "dpr-005",
   "t": "dxshielding",
   "lv": 2,
-  "q": "Why does NCRP Report 147 describe workload by a distribution over tube potential for each type of room, rather than a single worst-case kV?",
+  "q": "Why does NCRP Report 147 use a distribution of workload over tube potential, rather than give the whole workload to the highest kV of the room?",
   "o": [
-   "Because the tube current is higher at low kV, so the workload is dominated by low-kV exposures",
-   "Because a lead barrier transmits a fixed fraction of the beam whatever the kV",
-   "Transmission through a barrier depends steeply on kV, and most of the clinical workload is at much lower kV than the maximum",
-   "Because the regulator requires each kV to be shielded separately"
+   "Transmission rises steeply with kV, and most of the mA·min is used at much lower settings",
+   "Low-kV exposures take the most mA·min, and they decide the thickness that the barrier needs",
+   "Tube leakage is greatest at low kV, and a single high kV would leave most of it out of the sum",
+   "Each band of kV needs a layer of its own, and the barrier is the sum of these separate layers"
   ],
-  "a": 2,
-  "x": "The transmission of a 1 mm lead barrier changes by about three orders of magnitude between 60 and 100 kV, so assuming every exposure at 100 kV overstates the penetration of most of the workload by a large and room-dependent factor. A measured distribution gives a more realistic, still conservative, barrier. Tube current is not the reason, transmission is certainly not kV-independent, and there is no requirement for separate barriers per kV."
+  "a": 0,
+  "x": "The transmission of 1 mm of lead changes by about three orders of magnitude between 60 and 100 kV. Giving all the mA·min to the highest kV would overstate the kerma behind the barrier by a large factor, because most exposures are made at lower kV. Low-kV exposures do take much of the mA·min, but little of them gets through; the smaller high-kV part decides the thickness. Leakage falls at low kV, since the housing then stops nearly everything. One barrier serves all the exposures together; no layers are added up for each band of kV."
  },
  {
   "id": "dpr-006",
   "t": "dxshielding",
   "lv": 2,
-  "q": "Why can a fluoroscopy or cardiac angiography room usually be designed with secondary barriers only (use factor U = 0)?",
+  "q": "Why is the use factor <i>U</i> set to 0 for every wall when NCRP 147 is applied to a fluoroscopy room?",
   "o": [
-   "Fluoroscopy beams are always too weak to penetrate a wall",
-   "Leakage and scatter are larger than the primary beam, so the primary can be neglected",
-   "The C-arm is never rotated towards a wall",
-   "The image receptor is required to intercept the primary beam, so the beam does not reach the walls"
+   "The patient weakens the useful beam to below the scatter level",
+   "The low tube current makes the useful beam too weak to matter",
+   "The image receptor assembly is required to stop the useful beam",
+   "The C-arm turns, so no wall is struck for long enough to matter"
   ],
-  "a": 3,
-  "x": "The image intensifier or flat-panel assembly acts as a primary beam stop (as does the breast support in mammography), so only radiation scattered from the patient and leaked from the tube reaches the room. The primary beam is not weak: it is stopped by design. Scatter is a small fraction of the primary, not larger, and C-arms can be rotated toward walls without changing the fact that the receptor intercepts the beam."
+  "a": 2,
+  "x": "By regulation the image intensifier acts as a primary beam stop (for a flat panel, confirm that the assembly does so), so the walls receive scatter and leakage only and need secondary barriers. The patient reduces the beam by a factor of about 10 to 100, but what leaves the patient is still far stronger than the scatter at 1 m. The tube current is low, yet the beam runs for minutes, so the kerma is not negligible. Turning the C-arm would share the beam between the walls; it would make <i>U</i> smaller, not zero. The same reasoning holds for the breast support in mammography."
  },
  {
   "id": "dpr-007",
   "t": "dxshielding",
   "lv": 3,
-  "q": "A radiographic room produces an unshielded secondary air kerma of 4.5 mGy per week at 1 m from the patient. What is the unshielded weekly air kerma at a protected point 2.5 m away, using the inverse square law?",
+  "q": "The unshielded secondary air kerma in a radiographic room is 4.5 mGy per week at 1 m from the patient. An office lies behind a wall whose far face is 2.2 m from the patient. What unshielded weekly air kerma applies at the point of interest that NCRP 147 uses for a person behind a wall?",
   "o": [
    "0.72 mGy",
-   "1.8 mGy",
-   "0.29 mGy",
-   "1.1 mGy"
+   "0.93 mGy",
+   "1.2 mGy",
+   "1.8 mGy"
   ],
   "a": 0,
-  "x": "4.5 / 2.5^2 = 4.5 / 6.25 = 0.72 mGy. 1.8 mGy divides by the distance, not its square; 0.29 mGy divides by the cube; 1.1 mGy divides by 4 (using 2 m or doubling). Distance enters as the square."
+  "x": "NCRP 147 places the person 0.3 m beyond the wall, so <i>d</i> = 2.2 + 0.3 = 2.5 m and the kerma is 4.5 / 2.5<sup>2</sup> = 4.5 / 6.25 = 0.72 mGy per week. Stopping at the face of the wall gives 4.5 / 2.2<sup>2</sup> = 0.93 mGy. Taking 0.3 m away in place of adding it gives 4.5 / 1.9<sup>2</sup> = 1.2 mGy. Dividing by the distance and not by its square gives 4.5 / 2.5 = 1.8 mGy."
  },
  {
   "id": "dpr-008",
   "t": "dxshielding",
   "lv": 3,
-  "q": "A wall bounds a corridor with T = 1/5 and design goal P = 0.02 mGy per week. The point of interest is 4 m from the source, and the unshielded weekly air kerma at 1 m (K1 N) is 20 mGy. What transmission B is required?",
+  "q": "A wall bounds a corridor with <i>T</i> = 1/5 and design goal <i>P</i> = 0.02 mGy per week. The point of interest is 4 m from the source, and the unshielded weekly air kerma at 1 m (<i>K</i><sub>1</sub><i>N</i>) is 20 mGy. What transmission <i>B</i> is required?",
   "o": [
    "0.0032",
    "0.016",
-   "0.08",
-   "0.02"
+   "0.080",
+   "0.020"
   ],
   "a": 2,
-  "x": "B = (P/T) d^2 / (K1 N) = (0.02/0.2) × 16 / 20 = 0.08. 0.016 forgets T; 0.0032 multiplies by T instead of dividing; 0.02 keeps T correctly but uses the distance d instead of d squared (0.1 × 4 / 20). A larger T means a higher occupancy and a smaller allowed transmission, so dividing P by T is the right direction."
+  "x": "<i>B</i> = (<i>P</i>/<i>T</i>) <i>d</i><sup>2</sup> / (<i>K</i><sub>1</sub><i>N</i>) = (0.02 / 0.2) × 16 / 20 = 0.080. Leaving out <i>T</i> gives 0.02 × 16 / 20 = 0.016. Multiplying by <i>T</i> gives 0.0032; that is the wrong direction, because a place that is less occupied may have a higher kerma, so <i>P</i> is divided by <i>T</i>. Using <i>d</i> = 4 in place of <i>d</i><sup>2</sup> = 16 gives 0.1 × 4 / 20 = 0.020."
  },
  {
   "id": "dpr-009",
   "t": "dxshielding",
   "lv": 3,
-  "q": "The default body DLP for a CT procedure in NCRP 147 is 550 mGy·cm. A site cannot say how many procedures are repeated with contrast. Which DLP should the designer use per body procedure?",
+  "q": "The default DLP for a body CT procedure in NCRP 147 is 550 mGy·cm. A site cannot say how many of its procedures are done both with and without contrast. Which mean DLP per body procedure does the report's advice lead to?",
   "o": [
+   "220 mGy·cm",
    "550 mGy·cm",
-   "770 mGy·cm",
-   "880 mGy·cm",
-   "1100 mGy·cm"
+   "1100 mGy·cm",
+   "770 mGy·cm"
   ],
-  "a": 1,
-  "x": "The report says a procedure done with and without contrast has double the DLP, and, in the absence of information, to assume 40% are repeated: 0.6 × 550 + 0.4 × 1100 = 770, a factor of 1.4. 550 ignores repeats; 880 assumes 60% are repeated; 1100 assumes all are."
+  "a": 3,
+  "x": "A procedure done with and without contrast has twice the DLP. If the proportion is not known, NCRP 147 says to assume 40%: 0.6 × 550 + 0.4 × 1100 = 770 mGy·cm, a factor of 1.4. Multiplying by 0.4 in place of 1.4 gives 220 mGy·cm, which is only the extra part. Keeping 550 mGy·cm ignores the second scan. Using 1100 mGy·cm assumes that every patient is scanned twice."
  },
  {
   "id": "dpr-010",
   "t": "dxshielding",
   "lv": 2,
-  "q": "A survey with a scatter phantom shows an unexpectedly high reading at one point on a wall, next to an electrical outlet box. What is the most likely cause and the remedy?",
+  "q": "In a survey of a new x-ray room, a GM probe reads high at one spot beside a power outlet while the beam is on. It reads background there with the beam off, and close to background on the rest of the wall. What is the most likely cause and remedy?",
   "o": [
-   "A gap in the lead behind the box; back the gap with compensating lead",
-   "The wall lead is too thick there; no action is needed",
-   "Tube leakage varies with position; repeat the survey at a lower kV",
-   "The detector has drifted; recalibrate it and ignore the reading"
+   "Electrical interference; repeat with the outlet switched off",
+   "A void in the lead at the outlet; back it with extra lead",
+   "Scatter from the metal box; replace it with a plastic one",
+   "Lead sheet too thin; add a second sheet to the whole wall"
   ],
-  "a": 0,
-  "x": "Boxes, outlets, ducts and pipes commonly interrupt wall lead and leave a void. Voids are found with a sensitive, fast detector, and backed with compensating shielding. A locally high reading is not caused by too much shielding, leakage does not depend on wall position in that way, and a reading that is high only at a penetration should not be dismissed as instrument drift without a check."
+  "a": 1,
+  "x": "Outlets, junction boxes, ducts and pipes interrupt the wall lead and leave voids. A void gives a small spot with a high reading while the beam is on, and it is closed with compensating lead behind the box. Interference from the outlet would not follow the x-ray beam: it would show with the beam off as well. A small metal box behind the wallboard scatters too little to stand out, and a plastic one would leave the hole. Lead that is too thin would raise the reading along the wall, not at one spot."
  },
  {
   "id": "dpr-w01",
@@ -229,125 +229,125 @@
   "lv": 1,
   "q": "Under ARPANSA RPS C-1 (Rev. 1), what is the occupational limit on effective dose for an adult?",
   "o": [
-   "20 mSv per year averaged over five consecutive years, with no more than 50 mSv in any single year",
-   "50 mSv per year, averaged over five years",
-   "20 mSv in each calendar year with no averaging",
-   "100 mSv over five years with no limit on a single year"
+   "20 mSv per year averaged over 5 years, and no more than 100 mSv in any one year",
+   "50 mSv per year averaged over 5 years, and no more than 100 mSv in any one year",
+   "6 mSv per year averaged over 5 years, and no more than 20 mSv in any one year",
+   "20 mSv per year averaged over 5 years, and no more than 50 mSv in any one year"
   ],
-  "a": 0,
-  "x": "Schedule A of RPS C-1 (Rev. 1) gives 20 mSv per year averaged over five consecutive years and a cap of 50 mSv in any single year. 50 mSv per year is the single-year cap, not the average; 20 mSv in every year removes the averaging the Code allows; 100 mSv over five years has the same average as 20 mSv per year but lacks the 50 mSv cap that the Code adds."
+  "a": 3,
+  "x": "Schedule A of RPS C-1 (Rev. 1) gives 20 mSv per year averaged over five consecutive years, with no more than 50 mSv in any single year. A cap of 100 mSv mistakes the five-year total (5 × 20 mSv) for the limit of one year. An average of 50 mSv takes the single-year cap for the average; 50 mSv (5 rem) per year is the US annual limit in 10 CFR 20. The 6 mSv per year is the Code's limit for a person of 16 to 18 years who is exposed for training, and 20 mSv is the adult average, not the cap."
  },
  {
   "id": "dpr-022",
   "t": "staffdose",
   "lv": 1,
-  "q": "Which operational quantity is used to estimate the dose to the lens of the eye?",
+  "q": "Which operational quantity is defined at the depth in tissue that represents the lens of the eye?",
   "o": [
-   "Hp(10)",
-   "Hp(0.07)",
-   "Hp(3)",
-   "H*(10)"
+   "<i>H</i><sub>p</sub>(10)",
+   "<i>H</i><sub>p</sub>(0.07)",
+   "<i>H</i><sub>p</sub>(3)",
+   "<i>H</i>*(10)"
   ],
   "a": 2,
-  "x": "Hp(3), the personal dose equivalent at 3 mm depth, is the quantity chosen to represent the lens. Hp(10) represents effective dose, Hp(0.07) represents the skin and extremities, and H*(10) is an area quantity measured by survey meters, not a personal one."
+  "x": "<i>H</i><sub>p</sub>(3) is the personal dose equivalent at 3 mm depth, close to the depth of the sensitive cells of the lens. <i>H</i><sub>p</sub>(10), at 10 mm, estimates effective dose. <i>H</i><sub>p</sub>(0.07), at 0.07 mm, estimates the dose to the skin and the extremities; in photon fields it is sometimes read as a stand-in for the lens, but its depth is that of the skin. <i>H</i>*(10) is an area quantity at 10 mm depth in the ICRU sphere, measured by survey meters and not by a badge."
  },
  {
   "id": "dpr-023",
   "t": "staffdose",
   "lv": 1,
-  "q": "RPS C-1 requires dose records for an occupationally exposed person to be kept for at least how long?",
+  "q": "How long does RPS C-1 (Rev. 1) require dose records of an occupationally exposed person to be kept after the working life?",
   "o": [
-   "For 5 years after the last dose assessment only",
-   "Until the person reaches (or would have reached) age 75, and not less than 30 years after the last dose assessment",
-   "Until the person leaves the employer",
-   "For 10 years after the last dose assessment, with no age condition"
+   "Until age 75, and at least 30 years after the last dose assessment",
+   "Until age 75, and at least 5 years after the last dose assessment",
+   "Until age 100, and at least 30 years after the last dose assessment",
+   "Until age 100, and at least 5 years after the last dose assessment"
   ],
-  "a": 1,
-  "x": "The Code requires records to be kept during the working life and afterwards for not less than 30 years after the last dose assessment and at least until age 75. A shorter period would lose the record that a later claim or epidemiological study needs. The record must also be passed to the regulator or its record agency when a practice ends."
+  "a": 0,
+  "x": "The Code asks for both: at least until the person reaches, or would have reached, age 75, and not less than 30 years after the last dose assessment. The later of the two dates counts, so that the record is still there when a late effect or a claim is studied. Five years is the period over which the dose limit is averaged, not the time a record is kept. Age 100 would cover the whole life of nearly every worker, but the Code sets 75. When a practice ends, the records pass to the regulator."
  },
  {
   "id": "dpr-024",
   "t": "staffdose",
   "lv": 2,
-  "q": "Why does a Geiger-Müller survey meter read unreliably when used to measure scatter near a pulsed fluoroscopy beam?",
+  "q": "Near a pulsed fluoroscopy beam, a Geiger-Müller survey meter reads far less than an integrating ion chamber at the same point. What is the reason?",
   "o": [
-   "Its response is much greater to low-energy photons, so it overestimates the dose",
-   "Dead time after each discharge means that in intense, brief pulses many events are missed, so it reads low and can saturate",
-   "Its gas multiplication is too small to detect scattered x-rays",
-   "Pulsed beams change the calibration factor by a fixed amount that can be corrected"
+   "Its gas gain is small, so the signals of scattered photons stay below the counting level",
+   "Its dead time is long, so most of the events in each short, intense pulse are not counted",
+   "Its display averages over seconds, so the gaps between the pulses pull the reading down",
+   "Its tube wall stops diagnostic photons, so just the leakage from the housing is counted"
   ],
   "a": 1,
-  "x": "A GM tube is blocked for a dead time (of the order of 100 µs) after every discharge, and a single discharge is the same however many photons arrived. In a pulsed beam the instantaneous rate is far above the average, so the counter misses most events and reads low or reads zero. An integrating ion chamber is preferred. Energy dependence is a real GM weakness but is not the main failure here; the multiplication is large; there is no fixed correction."
+  "x": "After each discharge a GM tube is blind for a time of the order of 100 µs. The dose arrives in short pulses at a rate far above the average, so most events fall into the dead time, and the meter reads low or even zero. The gas gain is very large: every discharge gives a big signal of the same size. Averaging over the gaps gives the correct mean rate if every event is counted, so it does not explain a low reading. GM tubes do detect scattered diagnostic photons, and many without a filter over-respond to them."
  },
  {
   "id": "dpr-025",
   "t": "staffdose",
   "lv": 2,
-  "q": "An interventional cardiologist wears one dosimeter at the collar, outside the lead apron, and its Hp(10) is used as the effective dose. What is the main effect?",
+  "q": "An interventional cardiologist wears one badge at the collar, outside the lead apron, and its <i>H</i><sub>p</sub>(10) is recorded as the effective dose. How good is this estimate?",
   "o": [
-   "It underestimates effective dose, because the apron adds scatter",
-   "It gives the correct effective dose, because the collar is representative of the whole body",
-   "It gives the lens dose exactly, but no information about the body",
-   "It overestimates effective dose, because the apron removes most of the radiation that reaches the trunk"
+   "Too low: the apron scatters radiation back into the trunk below the badge",
+   "About right: the collar receives the average dose of the organs of the body",
+   "Too low: the badge misses the soft photons that give the trunk its dose",
+   "Too high: the apron shields the trunk, where most radiosensitive organs lie"
   ],
   "a": 3,
-  "x": "A badge outside the apron measures the unshielded dose rate at the collar, which is far above the dose rate reaching the organs under the apron. Using it as effective dose overestimates it, often by an order of magnitude. The usual remedy is two badges and an algorithm. The apron does not add significant scatter, and the collar badge is only a rough surrogate for the lens (it does not give it exactly)."
+  "x": "The badge measures the unshielded field at the collar, but the apron stops most of the radiation before it reaches the trunk, where most of the organs with a weight in effective dose are. The estimate is therefore too high by a large factor. The usual remedy is a second badge under the apron and an algorithm that combines the two. Backscatter from the apron is small beside what the apron stops. The collar is not an average of the body when the trunk is shielded. Soft photons give a skin dose, but they hardly reach the organs, and least of all behind lead."
  },
  {
   "id": "dpr-026",
   "t": "staffdose",
   "lv": 2,
-  "q": "Which limitation of some electronic personal dosimeters is of most concern in fluoroscopy?",
+  "q": "Which limitation of some electronic personal dosimeters has to be checked before they are relied on in fluoroscopy?",
   "o": [
-   "Under-response to short pulses of radiation at high instantaneous dose rate",
-   "They cannot measure photons below 1 MeV",
-   "They have no energy dependence, so cannot be calibrated",
-   "They record only the highest single exposure, not the total"
+   "Too high a reading when the dose arrives in many small, separate exposures",
+   "Loss of part of the stored dose by fading between the exposure and readout",
+   "Too low a reading when the dose arrives in short pulses at a high dose rate",
+   "A lower energy threshold near 1 MeV, above the energy of scattered photons"
   ],
-  "a": 0,
-  "x": "Fluoroscopy and cine beams are pulsed; some electronic dosimeters need a time to process each pulse and under-read when it is short. Their pulsed-beam performance should be known. They respond to photons of diagnostic energy, they do have an energy dependence that must be characterised, and they accumulate total dose."
+  "a": 2,
+  "x": "In a pulse the dose rate is far above its mean. If the pulse is shorter than the time the electronics need, some models under-respond, so their performance in pulsed fields must be known. Many small exposures are no problem in themselves: the dosimeter adds them up. Fading belongs to passive dosimeters such as TLDs, which keep the dose in crystal traps until they are read. The threshold of electronic dosimeters lies in the range of tens of keV, not near 1 MeV; their response does change with energy and is stated in the type test."
  },
  {
   "id": "dpr-027",
   "t": "staffdose",
-  "lv": 3,
-  "q": "A Geiger-Müller counter with a dead time of 200 µs (non-paralysable) reads 3000 counts per second. What is the true count rate?",
+  "lv": 2,
+  "q": "A Geiger-Müller counter with a non-paralysable dead time of 200 µs reads 3500 counts per second. What is the true count rate?",
   "o": [
-   "3600 counts per second",
-   "4800 counts per second",
-   "7500 counts per second",
-   "5000 counts per second"
+   "6000 counts per second",
+   "5000 counts per second",
+   "1100 counts per second",
+   "12 000 counts per second"
   ],
-  "a": 2,
-  "x": "n = m / (1 − m τ) = 3000 / (1 − 3000 × 200 × 10^-6) = 3000 / 0.4 = 7500 per second. 4800 uses m (1 + m τ); 5000 divides by m τ = 0.6; 3600 adds 20% for no reason. The counter is missing 60% of events, so the true rate is 2.5 times the observed rate."
+  "a": 3,
+  "x": "The counter is dead for the fraction <i>m</i>τ = 3500 × 200 × 10<sup>−6</sup> = 0.70 of the time, so <i>n</i> = <i>m</i> / (1 − <i>m</i>τ) = 3500 / 0.30 = 11 700, or 12 000 counts per second. Using <i>m</i> (1 + <i>m</i>τ) gives 6000; this approximation holds only for small losses. The value 5000 is 1/τ, the highest rate that this counter can show, not the true rate. Multiplying by (1 − <i>m</i>τ) gives 1100, below the observed rate, although dead time can only lose counts."
  },
  {
   "id": "dpr-028",
   "t": "staffdose",
   "lv": 3,
-  "q": "A scatter dose rate of 0.5 mGy per hour is measured 0.8 m from the point of scatter in a fluoroscopy room. If the radiation behaves as from a point source, what dose rate is expected 1.6 m away?",
+  "q": "The scatter air kerma rate in a fluoroscopy room is 0.50 mGy per hour at 0.8 m from the point of scatter. A nurse stands 1.6 m from that point during 12 minutes of beam-on time. What air kerma does the inverse square law give at her position?",
   "o": [
-   "0.25 mGy per hour",
-   "0.125 mGy per hour",
-   "0.0625 mGy per hour",
-   "0.35 mGy per hour"
+   "25 µGy",
+   "15 µGy",
+   "50 µGy",
+   "100 µGy"
   ],
-  "a": 1,
-  "x": "Doubling the distance cuts the dose rate to one quarter: 0.5 × (0.8/1.6)^2 = 0.125 mGy per hour. 0.25 uses a 1/d law; 0.0625 applies the square twice; 0.35 is 1/sqrt 2. The scattering volume is extended and the room contributes, so the real fall is a little slower close to the patient, but the inverse square approximation is the expected answer."
+  "a": 0,
+  "x": "At twice the distance the rate is one quarter: 0.50 × (0.8 / 1.6)<sup>2</sup> = 0.125 mGy per hour. Twelve minutes are 0.20 h, so the air kerma is 0.125 × 0.20 = 0.025 mGy = 25 µGy. Reading 12 minutes as 0.12 h gives 15 µGy. Halving the rate for twice the distance, a 1/<i>d</i> law, gives 50 µGy. Leaving out the distance gives 0.50 × 0.20 = 0.10 mGy = 100 µGy."
  },
  {
   "id": "dpr-029",
   "t": "staffdose",
   "lv": 3,
-  "q": "A radiographer has declared a pregnancy. Her dosimeter at the abdomen under the apron reads 0.15 mSv per month. Five months of the pregnancy remain. How does the projected dose compare with the guide in RPS C-1 of about 1 mSv for the remainder of the pregnancy?",
+  "q": "A radiographer has declared her pregnancy, and five months of it remain. Her badge at the abdomen, under the apron, reads 0.15 mSv per month. How does the projected dose compare with the criterion of RPS C-1 (Rev. 1), and what follows?",
   "o": [
-   "The projected 0.75 mSv is below the guide, so work can continue with continuing review of the monthly readings",
-   "The projected 0.75 mSv is above the guide, so she must stop working with radiation",
-   "The projected 7.5 mSv is far above the guide",
-   "The guide does not apply because the 20 mSv limit applies to her"
+   "0.75 mSv, above the criterion of about 0.5 mSv: change her duties now",
+   "0.75 mSv, below the criterion of about 1 mSv: continue with monthly review",
+   "1.35 mSv, above the criterion of about 1 mSv: change her duties now",
+   "1.35 mSv, below the criterion of about 20 mSv: continue with monthly review"
   ],
-  "a": 0,
-  "x": "5 × 0.15 = 0.75 mSv, below about 1 mSv; the plan is to keep monitoring. 7.5 mSv results from a decimal slip; stopping work is not required when the projection is under the guide; the occupational limit of 20 mSv per year is not the criterion after a declaration, the provision is that the additional dose to the embryo or fetus does not exceed about 1 mSv for the remainder of the pregnancy."
+  "a": 1,
+  "x": "The Code asks that the additional dose to the embryo or fetus does not exceed about 1 mSv for the remainder of the pregnancy. The projection is 5 × 0.15 = 0.75 mSv, so she can go on working while the monthly readings are followed. The figure 0.5 mSv is the limit for one month in NCRP Report No. 116 (US), not a total in the Australian Code. A sum of 1.35 mSv takes nine months (9 × 0.15) in place of the five that remain. The 20 mSv per year is the averaged limit for the worker herself, not the criterion for the fetus."
  },
  {
   "id": "dpr-w11",
@@ -420,127 +420,127 @@
   "id": "dpr-031",
   "t": "imagingclinical",
   "lv": 1,
-  "q": "What is the primary clinical purpose of CT pulmonary angiography (CTPA)?",
+  "q": "What is CT pulmonary angiography (CTPA) most often requested to find, and how does a positive finding appear?",
   "o": [
-   "To measure bone mineral density in the thoracic spine",
-   "To detect pulmonary embolism as filling defects in contrast-enhanced pulmonary arteries",
-   "To assess myocardial perfusion at rest and stress",
-   "To measure lung ventilation using an inhaled gas"
+   "Bleeding points, seen as contrast leaking from the vessels",
+   "Emboli, seen as dark filling defects in the bright vessels",
+   "Stenoses, seen as narrow segments of the bright vessels",
+   "Malformations, seen as tangles of wide bright vessels"
   ],
   "a": 1,
-  "x": "CTPA is a contrast-enhanced CT timed to opacify the pulmonary arteries, and pulmonary embolism appears as a filling defect. Bone density is measured by DXA or quantitative CT, myocardial perfusion by nuclear imaging or CT perfusion, and ventilation by a ventilation/perfusion study."
+  "x": "In CTPA the scan is timed so that iodinated contrast fills the pulmonary arteries. An embolus does not take up contrast, so it stands out as a dark filling defect in the bright vessel. Contrast leaking from a vessel is a sign of active bleeding, which is looked for with CT timed for the systemic arteries. Stenoses are the usual target of coronary angiography; in the pulmonary arteries they are rare. Arteriovenous malformations of the lung are rare too, and chest CT without contrast can show them."
  },
  {
   "id": "dpr-032",
   "t": "imagingclinical",
   "lv": 1,
-  "q": "Why does 99mTc-MDP localise in a bone scan?",
+  "q": "By which process is <sup>99m</sup>Tc-MDP held in bone in a bone scan?",
   "o": [
-   "It is taken up by osteoclasts as a glucose analogue",
-   "It is retained only in tumour cells with high metabolism",
-   "It is excreted through the kidneys and does not enter bone",
-   "It is adsorbed onto hydroxyapatite, most where osteoblastic activity and blood flow are high"
+   "Phosphorylation inside bone cells, most where glucose use is high",
+   "Uptake by phagocytes, most where the red marrow is dense",
+   "Trapping of particles in capillaries, most where blood flow is high",
+   "Adsorption onto hydroxyapatite, most where new bone is formed"
   ],
   "a": 3,
-  "x": "Diphosphonates chemisorb onto the hydroxyapatite surface, and more where bone is remodelling and the blood supply is high. Glucose analogue uptake is the FDG mechanism. The tracer is also excreted by the kidneys, but that is not why bone is visible, and it is not tumour specific, since any area of increased turnover takes it up."
+  "x": "MDP is a diphosphonate. It binds to the surface of the mineral, hydroxyapatite, most where osteoblasts form new bone and the blood supply brings much tracer. Phosphorylation that follows glucose use traps FDG. Uptake by phagocytes in marrow, liver and spleen is how <sup>99m</sup>Tc sulfur colloid localises. Trapping in capillaries is the mechanism of <sup>99m</sup>Tc macroaggregated albumin in a lung perfusion scan; MDP is a small molecule in solution, not a particle. A bone scan shows any raised turnover (fracture, arthritis, metastasis), so it is not specific for tumour."
  },
  {
   "id": "dpr-033",
   "t": "imagingclinical",
   "lv": 1,
-  "q": "Who has the responsibility for deciding that a radiological examination is justified for an individual patient?",
+  "q": "Under the IAEA safety standard GSR Part 3, who carries out the justification of an x-ray examination for an individual patient?",
   "o": [
-   "The responsible clinician or radiologist (practitioner), with the medical physicist advising on risk and alternatives",
-   "The medical physicist, who owns the dose",
-   "The radiographer or technologist operating the unit",
-   "The equipment manufacturer's application specialist"
+   "Medical physicist, in consultation with the radiation safety officer",
+   "Medical radiation technologist, in consultation with the physicist",
+   "Radiological medical practitioner, in consultation with the referrer",
+   "Licence holder of the facility, in consultation with the regulator"
   ],
-  "a": 0,
-  "x": "Justification is a clinical judgement of net benefit, made by a medical practitioner in the framework of the codes. The physicist's role is to advise and to lead optimisation. The operator may apply local protocols but does not decide justification, and the manufacturer has no role."
+  "a": 2,
+  "x": "Justification for one patient weighs the expected benefit against the harm for that person, so it is a medical decision. GSR Part 3 gives it to the radiological medical practitioner (for example the radiologist) in consultation with the referring practitioner, as appropriate. The medical physicist advises on dose and risk and leads optimisation, but does not decide on the need for the examination. The technologist carries out the examination and checks the request and the patient. The licence holder must see that a system for justification exists; neither the licence holder nor the regulator decides for each patient."
  },
  {
   "id": "dpr-034",
   "t": "imagingclinical",
   "lv": 2,
-  "q": "A patient's blood glucose is high (15 mmol/L) before an FDG PET scan. What is the likely effect and the usual response?",
+  "q": "A patient with cancer has a blood glucose of 15 mmol/L just before the FDG injection for a PET scan. What is the likely effect, and what is the usual response?",
   "o": [
-   "FDG uptake rises in tumours, so the dose can be reduced",
-   "There is no effect because FDG is not a glucose analogue",
-   "Glucose competes with FDG, lowering tumour uptake; the nuclear medicine physician decides whether to correct glucose or reschedule",
-   "The brain no longer takes up FDG, so a brain scan can proceed with a double dose"
+   "Lower tumour uptake; the FDG is held back until the level falls",
+   "Lower tumour uptake; insulin is injected together with the FDG",
+   "Higher tumour uptake; the FDG activity is reduced in proportion",
+   "Lower tumour uptake; the FDG activity is doubled to restore contrast"
   ],
-  "a": 2,
-  "x": "FDG is a glucose analogue transported by the same carriers, and high plasma glucose competes with it, reducing uptake in tumours and increasing background. The decision to proceed is clinical. The suggestion of a lower or double dose misreads the mechanism, and FDG does follow glucose pathways."
+  "a": 0,
+  "x": "Glucose and FDG use the same transporters and the same enzyme, so a high plasma glucose competes with FDG and lowers the uptake in the tumour. The EANM guideline for tumour imaging (2015) sets the upper value at 11 mmol/L, and the Australian ADS/ANZSNM guideline (2024) at 12 mmol/L; above it the injection waits, and the nuclear medicine physician decides how to correct the glucose or rebooks the scan. Insulin given with the FDG drives the tracer into muscle and makes the image worse; after subcutaneous insulin the FDG waits at least 4 h. Uptake in the tumour does not rise, because glucose is a competitor. Twice the activity gives twice the counts everywhere: less noise, but the same poor contrast."
  },
  {
   "id": "dpr-035",
   "t": "imagingclinical",
   "lv": 2,
-  "q": "A woman is found to be 10 weeks pregnant before a justified CT of the head. What is the correct physical assessment of the fetal dose?",
+  "q": "A woman who is 10 weeks pregnant has a justified CT of the head with a CTDI<sub>vol</sub> of 50 mGy. Which estimate of the fetal dose is realistic?",
   "o": [
-   "It is the same as the dose to the head, because radiation scatters through the whole body",
-   "It is very small, from scatter and leakage only, because the fetus is outside the primary beam; this can be estimated and explained to the patient",
-   "It is zero, because no radiation passes beyond the gantry",
-   "It is large enough to require termination of the pregnancy"
+   "About 1 mGy, from scatter that reaches the pelvis at 2% of the CTDI<sub>vol</sub>",
+   "About 10 mGy, from scatter that reaches the pelvis at 20% of the CTDI<sub>vol</sub>",
+   "About 0.005 mGy, from scatter and leakage far outside the scan range",
+   "About 50 mGy, from scatter that spreads evenly through the whole body"
   ],
-  "a": 1,
-  "x": "In head CT the fetus is far outside the scan range, so the dose arises only from scatter and leakage and is a very small fraction of the head dose. It is not zero, and it is nowhere near the thresholds for deterministic effects. The physicist can estimate it with phantom data and explain it. The first answer confuses the dose in the beam with that distant from it."
+  "a": 2,
+  "x": "The fetus is more than half a metre from the scan range. Scatter inside the body is absorbed on the way, and leakage adds little, so the dose is of the order of 0.001 to 0.01 mGy (the range in ACOG Committee Opinion 723 for CT of the head or neck), about one ten-thousandth of the CTDI<sub>vol</sub>. Values of 2% and 20% of the CTDI<sub>vol</sub> belong to points close to the scanned volume, not to the pelvis. A dose of 50 mGy would need the fetus to be in the beam. The result is far below the thresholds for tissue effects, near 100 mGy, and this can be explained to the patient."
  },
  {
   "id": "dpr-036",
   "t": "imagingclinical",
-  "lv": 2,
-  "q": "What is the main purpose of a repeat and reject analysis in a radiography department?",
+  "lv": 1,
+  "q": "In a reject analysis of a radiography department, how are the discarded images grouped, and what is the result mainly used for?",
   "o": [
-   "To rank technologists by their number of repeats for disciplinary action",
-   "To prove that the system has no faults",
-   "To lower the dose by discarding more images",
-   "To identify the commonest causes of rejected images (positioning, exposure errors, equipment) so that training or equipment can be corrected"
+   "By detector, to set its calibration dates",
+   "By radiographer, to rank staff performance",
+   "By patient, to correct the dose records",
+   "By reason, to correct the commonest faults"
   ],
   "a": 3,
-  "x": "A reject analysis counts discarded images by reason, finds the largest categories and sets targets for improvement. It is a quality and dose tool, not a disciplinary tool. It cannot prove there are no faults, and rejecting more images would increase dose; the aim is to reduce repeats by fixing causes."
+  "x": "A reject analysis counts the discarded images by reason (positioning, exposure error, motion, equipment), finds the largest group and leads to training or repair. Fewer repeats mean less dose and less lost time. Ranking the radiographers is not the purpose: it invites people to hide their rejects, and the cause stays unknown. Calibration dates of a detector follow from quality control with a fixed exposure, not from the number of rejects. The dose record of one patient is corrected case by case; a reject analysis looks for patterns over many images."
  },
  {
   "id": "dpr-037",
   "t": "imagingclinical",
   "lv": 2,
-  "q": "You find that a protocol error gave about 30 patients roughly twice the intended CT dose over two weeks. Which action is appropriate?",
+  "q": "You are the imaging physicist, and you find that an error in a CT protocol gave about 30 patients twice the intended dose over two weeks. What should you do?",
   "o": [
-   "Correct the protocol, report promptly to the responsible officer and manager, document the incident, and support open disclosure by the responsible clinician",
-   "Correct the protocol quietly and say nothing, since no patient was harmed",
-   "Wait until the next QA cycle to see if the error recurs",
-   "Tell the patients yourself without informing the clinician or management"
+   "Correct the protocol, report the incident now, and write to the patients yourself about their dose",
+   "Correct the protocol, report the incident now, and help the clinicians to inform the patients",
+   "Correct the protocol, report the incident now, and advise that small risks need not be disclosed",
+   "Correct the protocol, estimate the doses, and report the incident if a tissue threshold is passed"
   ],
-  "a": 0,
-  "x": "Honesty and candour require prompt reporting through the proper channel, documentation, correction of the cause, and disclosure led by the responsible clinician. Hiding the error or waiting delays corrective action, and informing patients independently without the clinical team bypasses the process and may harm trust."
+  "a": 1,
+  "x": "The cause is removed first, so that no more patients are affected. The incident is reported promptly to the responsible persons and documented with a dose estimate, and the responsible clinician leads the open disclosure, with the physicist's support. Whether the regulator must be told depends on the local rules. Writing to the patients yourself goes past the clinicians who know them and can answer their questions. A small risk is a reason to explain it well, not to keep silent: the patients received a dose that nobody intended. Waiting to see whether a threshold for tissue effects is passed uses the wrong test, because the error itself has to be reported, and the delay holds up the search for other faults."
  },
  {
   "id": "dpr-038",
   "t": "imagingclinical",
-  "lv": 3,
-  "q": "A 740 MBq dose of 99mTc (half-life 6.01 h) is assayed at 08:00 and injected at 11:00. What is the activity at injection?",
+  "lv": 2,
+  "q": "A syringe of <sup>99m</sup>Tc (half-life 6.01 h) is assayed at 740 MBq at 08:00 and injected at 11:00. What is the activity at injection?",
   "o": [
-   "370 MBq",
-   "449 MBq",
    "524 MBq",
-   "216 MBq"
+   "216 MBq",
+   "449 MBq",
+   "1050 MBq"
   ],
-  "a": 2,
-  "x": "A = 740 × 2^(−3/6.01) = 740 × 0.708 = 524 MBq. 370 MBq would be after one full half-life, but 3 h is only half of one; 449 MBq uses e^(−t/T) instead of e^(−0.693 t/T); 216 MBq is the activity lost to decay, not the remainder."
+  "a": 0,
+  "x": "<i>A</i> = 740 × 2<sup>−3/6.01</sup> = 740 × 0.708 = 524 MBq. The value 216 MBq is the activity that has decayed (740 − 524), not what is left. Leaving out ln 2, that is using e<sup>−<i>t</i>/<i>T</i></sup> in place of e<sup>−0.693<i>t</i>/<i>T</i></sup>, gives 449 MBq. Turning the sign of the exponent gives 1050 MBq; that would be the activity needed at 08:00 to have 740 MBq at 11:00."
  },
  {
   "id": "dpr-039",
   "t": "imagingclinical",
   "lv": 3,
-  "q": "A CTPA injection is 70 mL of 370 mgI/mL contrast at 5 mL/s. What is the total iodine and the iodine delivery rate?",
+  "q": "For a CTPA, 70 mL of contrast with 370 mg of iodine per mL is injected at 5.0 mL/s. What are the total iodine mass and the iodine delivery rate?",
   "o": [
-   "25.9 g of iodine at 1.85 g of iodine per second",
-   "259 g of iodine at 18.5 g per second",
-   "5.3 g of iodine at 0.37 g per second",
-   "25.9 g of iodine at 5.3 g per second"
+   "25.9 g in total, at 5.18 g/s",
+   "5.18 g in total, at 0.37 g/s",
+   "25.9 g in total, at 1.85 g/s",
+   "259 g in total, at 18.5 g/s"
   ],
-  "a": 0,
-  "x": "Total iodine = 70 mL × 370 mg/mL = 25 900 mg = 25.9 g; delivery rate = 5 mL/s × 370 mg/mL = 1850 mg/s = 1.85 g/s. 259 g and 18.5 g per second are both a factor of ten too large; 5.3 g comes from inverting the ratio of concentration to volume (370 / 70), and 5.3 g per second does not follow from the data. The injection lasts 70 / 5 = 14 s."
+  "a": 2,
+  "x": "Total iodine = 70 mL × 370 mg/mL = 25 900 mg = 25.9 g. Delivery rate = 5.0 mL/s × 370 mg/mL = 1850 mg/s = 1.85 g/s. As a check, the injection lasts 70 / 5.0 = 14 s, and 14 × 1.85 = 25.9 g. A rate of 5.18 g/s comes from dividing the mass by the flow rate (25.9 / 5.0) and not by the time. A total of 5.18 g at 0.37 g/s forgets the flow rate: 0.37 g in each second for 14 s. The values 259 g and 18.5 g/s come from a slip of a factor of ten between milligrams and grams."
  },
  {
   "id": "dpr-w21",

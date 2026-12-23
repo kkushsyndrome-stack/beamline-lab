@@ -5,251 +5,251 @@
   "lv": 1,
   "q": "In NCRP Report 151, which pair gives the recommended weekly shielding design goals P for controlled and uncontrolled areas?",
   "o": [
-   "Controlled areas 0.02 mSv per week; uncontrolled areas 0.1 mSv per week",
-   "Controlled areas 0.1 mSv per week; uncontrolled areas 0.02 mSv per week",
-   "Controlled areas 0.4 mSv per week; uncontrolled areas 0.02 mSv per week",
-   "Controlled areas 1 mSv per week; uncontrolled areas 0.1 mSv per week"
+   "Controlled 1 mSv per week; uncontrolled 0.1 mSv per week",
+   "Controlled 0.1 mSv per week; uncontrolled 0.02 mSv per week",
+   "Controlled 0.4 mSv per week; uncontrolled 0.02 mSv per week",
+   "Controlled 0.2 mSv per week; uncontrolled 0.01 mSv per week"
   ],
   "a": 1,
-  "x": "The design goals are 0.1 mSv per week (5 mSv per year) for controlled areas and 0.02 mSv per week (1 mSv per year) for uncontrolled areas. The swapped pair is the commonest slip: the public, not staff, gets the smaller goal. 0.4 mSv per week is the 20 mSv annual occupational limit spread over 50 weeks; it is a limit, not a design goal, and the goal is set lower so that all sources together stay below the limit. 1 mSv per week is 50 mSv per year, the US occupational limit itself and the international single-year maximum, so it cannot be a design goal; and 0.1 mSv per week is the controlled-area goal, not the uncontrolled one."
+  "x": "NCRP Report 151 recommends 0.1 mSv per week (5 mSv per year) for controlled areas and 0.02 mSv per week (1 mSv per year) for uncontrolled areas. A goal of 1 mSv per week would be 50 mSv per year, the US occupational limit itself, and 0.1 mSv per week is the controlled goal, not the uncontrolled one. 0.4 mSv per week spreads the international occupational limit of 20 mSv per year over 50 weeks; a design goal is set below the limit. The pair 0.2 and 0.01 mSv per week is listed as typical in the IAEA handbook (Podgorsak 2005) and starts from other annual figures (10 and 0.5 mSv). Your own regulator may set different constraints."
  },
  {
   "id": "prb-002",
   "t": "shield",
   "lv": 1,
-  "q": "How is head leakage from a medical linac treated in a barrier calculation?",
+  "q": "In a barrier calculation by NCRP Report 151, what leakage dose rate at 1 m from the target of a linac is assumed, and with which use factor U?",
   "o": [
-   "As 1 % of the on-axis dose rate at the isocentre, directed along the beam axis only",
-   "As 0.1 % of the on-axis dose rate, but only at gantry angles where the primary beam points at the barrier",
-   "As equal in size to patient scatter at 90°, so leakage and scatter are never both calculated",
-   "As 0.1 % of the on-axis dose rate at 1 m from the target, emitted in all directions, so the use factor is 1"
+   "0.1 % of the on-axis dose rate at 1 m, with U = 0.25",
+   "1 % of the on-axis dose rate at 1 m, with U = 0.25",
+   "1 % of the on-axis dose rate at 1 m, with U = 1",
+   "0.1 % of the on-axis dose rate at 1 m, with U = 1"
   ],
   "a": 3,
-  "x": "Leakage is taken as 0.1 % of the on-axis dose rate at 1 m and it leaves the head in every direction at every gantry angle, so U = 1 and the leakage workload W<sub>L</sub> is used. It is not confined to the beam axis and does not follow the use factor of the primary beam. Leakage and scatter are separate components with different spectra and different TVLs, and both are calculated for each secondary barrier."
+  "x": "Head leakage is taken as 0.1 % of the on-axis dose rate at 1 m from the target, which is the factor 10<sup>−3</sup> in the leakage formula. It leaves the head in all directions at every gantry angle, so U = 1 for every barrier. U = 0.25 belongs to the primary beam, which points at one wall for about a quarter of the workload; using it for leakage makes the calculated leakage dose four times too small. A leakage of 1 % is ten times the design figure and would add one tenth-value layer to each secondary barrier that leakage governs."
  },
  {
   "id": "prb-003",
   "t": "shield",
   "lv": 1,
-  "q": "Above roughly what photon beam energy must photoneutrons be considered in the design of a linac treatment room?",
+  "q": "From about which nominal photon beam energy upwards are photoneutrons from the treatment head taken into account in the design of a linac room?",
   "o": [
-   "About 10 MV, where the yield from the high-Z head materials becomes appreciable and rises steeply with energy",
-   "About 4 MV, because the beam can then split deuterium in the concrete",
-   "Only above 25 MV, where pair production starts to dominate in the target",
-   "At all energies from 6 MV, because the leakage photons are always above the threshold"
+   "About 10 MV",
+   "About 4 MV",
+   "About 25 MV",
+   "About 6 MV"
   ],
   "a": 0,
-  "x": "Photonuclear thresholds in the high-Z target and collimator materials (tungsten, lead) are about 6 to 8 MeV (higher, about 10 to 16 MeV, for iron, copper and the light elements of concrete), and the neutron yield rises steeply between 10 and 18 MV; designs for 10 MV and above are checked, and those with 15 or 18 MV need a neutron-capable door. The deuteron threshold is 2.2 MeV, but deuterium is rare in concrete and the yield is negligible. 25 MV is far above the point where neutrons already matter. At 6 MV the beam and its leakage are largely below the threshold, so neutrons are ignored."
+  "x": "The photonuclear thresholds of tungsten and lead in the head are about 6 to 8 MeV. At about 10 MV enough photons lie above them for the neutrons to need a check, and the yield rises steeply between 10 and 18 MV. A 4 MV beam does exceed the 2.2 MeV threshold of deuterium, but deuterium is so rare that the yield is negligible. The spectrum of a 6 MV beam ends at 6 MeV, at or below the thresholds of the head materials, so neutrons are ignored. A value of 25 MV would suit light nuclei such as oxygen, whose photonuclear cross-section peaks above 20 MeV, but not the heavy nuclei of the head: rooms for 15 and 18 MV already need neutron shielding at the door."
  },
  {
   "id": "prb-004",
   "t": "shield",
   "lv": 2,
-  "q": "In the primary barrier thickness t = TVL<sub>1</sub> + (n − 1) TVL<sub>e</sub>, what is the role of TVL<sub>e</sub>?",
+  "q": "In the primary barrier thickness t = TVL<sub>1</sub> + (n − 1) TVL<sub>e</sub>, what is TVL<sub>e</sub>, and how does it compare with TVL<sub>1</sub> for a 6 MV beam in concrete?",
   "o": [
-   "It is the leakage TVL, used for the part of the thickness that attenuates leakage radiation",
-   "It is the effective TVL for the oblique path, used when the beam strikes the barrier at an angle",
-   "It is the equilibrium tenth-value layer that applies to every layer after the first, and it is shorter than TVL<sub>1</sub> at megavoltage energies",
-   "It is the TVL for the lead layer, added to the concrete thickness TVL<sub>1</sub> in laminated barriers"
+   "The tenth-value layer for the leakage radiation; smaller than TVL<sub>1</sub>",
+   "The tenth-value layer along an oblique path; larger than TVL<sub>1</sub>",
+   "The equilibrium tenth-value layer; smaller than TVL<sub>1</sub>",
+   "The equilibrium tenth-value layer; larger than TVL<sub>1</sub>"
   ],
   "a": 2,
-  "x": "TVL<sub>1</sub> applies to the first tenth-value layer of the incident beam and TVL<sub>e</sub> to each of the remaining layers; for ordinary concrete at 6 MV they are typically about 37 and 33 cm (NCRP Report No. 151 values, quoted in Biggs 2014, AAPM Physics Review course slides). Using TVL<sub>1</sub> for every layer overestimates the thickness slightly. Leakage has its own TVL, oblique incidence is handled by lengthening the path, and a laminated barrier is treated layer by layer; none of these is what TVL<sub>e</sub> means."
+  "x": "The e stands for equilibrium: after the first tenth-value layer the spectrum and the scattered part settle, and TVL<sub>e</sub> applies to each further layer. In concrete at 6 MV it is about 33 cm, against 37 cm for TVL<sub>1</sub> (NCRP Report 151 values). A larger TVL<sub>e</sub> would follow from beam hardening, which governs kilovoltage beams in lead but not this case. Leakage has its own pair of values, about 34 and 29 cm at 6 MV, and they are used for secondary barriers. An oblique ray is handled by its longer path through the wall, not by another tenth-value layer in this formula."
  },
  {
   "id": "prb-005",
   "t": "shield",
   "lv": 2,
-  "q": "A linac room for 18 MV has a maze and a door. Which door construction best addresses the radiation at the door?",
+  "q": "The maze door of an 18 MV linac room is laminated. Which material is there for the fast neutrons, and which for the capture gamma rays?",
   "o": [
-   "Lead alone, since the lead absorbs neutrons by inelastic scattering at all energies",
-   "Borated polyethylene alone, since it removes both neutrons and the capture photons completely",
-   "Borated polyethylene to slow and absorb neutrons, with lead to attenuate scattered photons and capture gamma rays",
-   "Steel alone, since neutrons are stopped at the first atomic layer of any dense metal"
+   "Lead for the fast neutrons, borated polyethylene for the gamma rays",
+   "Steel for the fast neutrons, borated polyethylene for the gamma rays",
+   "Borated polyethylene for the fast neutrons, lead for the gamma rays",
+   "Cadmium for the fast neutrons, lead for the gamma rays"
   ],
   "a": 2,
-  "x": "Hydrogenous material (polyethylene, with boron to capture thermal neutrons) moderates and absorbs neutrons; the capture reactions and the scattered photons in the maze then require a high-Z layer such as lead. Lead alone moderates neutrons poorly and is therefore inefficient. The boron capture releases a 0.48 MeV photon, and hydrogen capture a 2.2 MeV photon, so polyethylene alone does not remove the photon component. Dense metals do not stop neutrons at the first layer."
+  "x": "Hydrogen in the polyethylene slows the neutrons, because a neutron can lose all its energy to a proton in one collision, and boron captures the slowed ones. Capture gives gamma rays (0.48 MeV from boron, 2.2 MeV from hydrogen, up to about 10 MeV from other nuclei), and these and the scattered photons need a material of high atomic number such as lead. Lead for the neutrons and polyethylene for the gamma rays turns the roles round: heavy nuclei take little energy from a neutron in an elastic collision, and polyethylene attenuates photons poorly. Steel is also a poor moderator, above all below about 1 MeV. Cadmium captures thermal neutrons strongly but not fast ones, so it does not work without a moderator."
  },
  {
   "id": "prb-006",
   "t": "shield",
   "lv": 3,
-  "q": "A primary barrier has P = 0.02 mSv/week, d = 6 m, W = 500 Gy/week, U = 0.25 and T = 1. About how many tenth-value layers does it need?",
+  "q": "A primary barrier protects a point 6 m from the target. The design goal is P = 0.02 mSv/week, the workload W = 500 Gy/week at 1 m, the use factor U = 0.25 and the occupancy factor T = 1. How many tenth-value layers does it need?",
   "o": [
    "5.2",
    "6.8",
-   "4.5",
+   "6.0",
    "5.8"
   ],
   "a": 0,
-  "x": "B = P d² / (W U T) = 2×10⁻⁵ Sv × 36 / (500 × 0.25 × 1) = 5.76×10⁻⁶, so n = log₁₀(1/B) = 5.24. The value 6.8 comes from forgetting d²; 4.5 comes from using P = 0.1 mSv/week (the controlled-area goal) instead of 0.02; 5.8 comes from leaving out the use factor U."
+  "x": "B = P d² / (W U T) = 2 × 10<sup>−5</sup> × 36 / (500 × 0.25 × 1) = 5.76 × 10<sup>−6</sup>, so n = log<sub>10</sub>(1/B) = 5.24, about 5.2. Leaving out the use factor gives B = 1.44 × 10<sup>−6</sup> and 5.8. Dividing the dose by the distance and not by its square gives B = 9.6 × 10<sup>−7</sup> and 6.0. Leaving out the distance altogether gives B = 1.6 × 10<sup>−7</sup> and 6.8. All three slips make the barrier thicker than it needs to be."
  },
  {
   "id": "prb-007",
   "t": "shield",
   "lv": 2,
-  "q": "A linac room is surveyed with a Geiger-Müller counter and the reading beyond a barrier is very low, while an ion chamber survey meter gives a much higher reading at the same point. What is the most likely explanation?",
+  "q": "Behind a barrier, with the linac beam on at 200 pulses per second, a Geiger-Müller counter reads 40 µSv/h and an ion chamber survey meter reads 800 µSv/h at the same point. Both read correctly in a steady Cs-137 field. What is the most likely explanation?",
   "o": [
-   "The ion chamber over-reads because it measures scattered photons that do not contribute to dose",
-   "The counter correctly shows the average rate, and the ion chamber reads the peak rate within a pulse",
-   "The barrier transmits only soft photons, which the counter is designed to count and the chamber is not",
-   "The counter is paralysed by the high instantaneous rate within each linac pulse and under-reads"
+   "The counter reads the mean dose rate, and the chamber reads the peak rate inside each pulse",
+   "Recombination in the chamber adds charge, so the chamber over-reads in a pulsed field",
+   "The photons behind the barrier are too hard for the counter, which detects those below 100 keV",
+   "The counter is dead for most of each pulse after one event, so it misses the other events"
   ],
   "a": 3,
-  "x": "A linac delivers its dose in microsecond pulses, with a duty cycle of about 0.1 % (for example 4 µs pulses at 360 per second), so the instantaneous rate within a pulse is of the order of 10³ times the mean. A pulse-counting detector cannot resolve the events within a pulse, becomes paralysed and under-reads, sometimes to zero. An ion chamber integrates charge and reports a mean dose equivalent rate, although very high instantaneous rates can cause some recombination loss. Scattered photons contribute to dose and are correctly measured, and neither detector is designed to reject hard photons."
+  "x": "A linac pulse lasts a few microseconds, and the rate inside it is of the order of 10<sup>3</sup> times the mean. The dead time of a Geiger-Müller tube is longer than the pulse, so it counts at most about one event in each pulse and under-reads; in stronger fields it can be paralysed and fall to zero. The ion chamber collects the charge and shows the mean rate, not the peak rate inside a pulse. Recombination loses charge, so it would make the chamber read too low, not too high. Geiger-Müller tubes detect photons well above 100 keV; Cs-137 at 662 keV is commonly used to calibrate them."
  },
  {
   "id": "prb-008",
   "t": "shield",
   "lv": 3,
-  "q": "During a survey the maximum dose rate at 1 m is 6 Gy/min. A corridor reading 30 cm beyond the wall is 10 µSv/h with the beam on. The design workload is 600 Gy/week, U = 0.25 and T = 0.2. What is the estimated weekly dose, and is the 20 µSv/week goal met?",
+  "q": "With the beam aimed at a primary barrier, at 6 Gy/min at 1 m, a survey meter reads 10 µSv/h in the corridor behind it. The workload is 600 Gy/week at 1 m, U = 0.25 and T = 0.2. What weekly dose does this give for a person in the corridor?",
   "o": [
-   "About 4.2 µSv per week without the occupancy factor, so the goal is met but T must not be used",
-   "About 0.83 µSv per week, so the goal is met comfortably",
-   "About 10 µSv per week, since the IDR is also the weekly dose when the beam is on",
-   "About 83 µSv per week, so the goal is exceeded"
+   "4.2 µSv",
+   "0.83 µSv",
+   "50 µSv",
+   "3.3 µSv"
   ],
   "a": 1,
-  "x": "Maximum dose rate 6 Gy/min = 360 Gy/h, so the beam is on for W U / Ḋ₀ = 600 × 0.25 / 360 = 0.417 h per week at that position; the dose is 10 µSv/h × 0.417 h = 4.17 µSv, and with T = 0.2 it is 0.83 µSv per week, well below 20 µSv. The 4.2 µSv value leaves out T; the occupancy factor is part of the design method and properly applies to the person's exposure, so the claim that T must not be used is wrong. 10 µSv confuses a rate with a dose, and 83 µSv is a factor 100 slip in the conversion."
+  "x": "The dose rate at 1 m is 6 × 60 = 360 Gy/h, so the beam points at this barrier for W U / 360 = 600 × 0.25 / 360 = 0.417 h per week. The weekly dose is 10 × 0.417 × 0.2 = 0.83 µSv, well below the NCRP Report 151 goal of 20 µSv per week for an uncontrolled area. Leaving out the occupancy factor gives 4.2 µSv. Leaving out the use factor gives 3.3 µSv. Dividing by 6 Gy/min and reading the 25 minutes of beam time as 25 hours gives 50 µSv."
  },
  {
   "id": "prb-009",
   "t": "roomshielding",
   "lv": 1,
-  "q": "Which radiation reaching the walls usually governs the shielding design of a CT simulator room?",
+  "q": "Which radiation sets the wall shielding of a CT simulator room when it is designed by the dose-length product method of NCRP Report 147?",
   "o": [
-   "Scatter from the patient, couch and gantry, with tube leakage, because the primary beam is intercepted by the detector array and gantry",
-   "The primary beam, with a use factor of 0.25 like a linac",
-   "Photoneutrons from the x-ray tube, which are added to the scatter at all kV values",
-   "Bremsstrahlung from electrons striking the couch top, which is more penetrating than the beam"
+   "Patient scatter and tube-housing leakage",
+   "Primary beam and patient scatter",
+   "Primary beam and tube-housing leakage",
+   "Primary beam, patient scatter and leakage"
   ],
   "a": 0,
-  "x": "A CT beam is collimated to the detector ring and absorbed in it and the gantry, so only scattered radiation and housing leakage reach the walls, and the design uses a scatter kerma proportional to the dose-length product. Use factors for a primary barrier are not needed. CT tubes at 80 to 140 kV do not produce neutrons, and there are no electrons striking the couch."
+  "x": "The fan beam of a CT scanner is collimated to the detector array and is absorbed there and in the gantry. The walls therefore see radiation scattered from the patient, the couch and the gantry, with leakage through the tube housing, and the kerma at 1 m is taken as proportional to the dose-length product. Primary beam with scatter, or primary beam with leakage, counts a beam that does not reach the walls and leaves out a component that does. All three components together are the design sources of a kilovoltage therapy room, where the beam can be aimed at a wall or the floor."
  },
  {
   "id": "prb-010",
   "t": "roomshielding",
   "lv": 1,
-  "q": "What use factor is applied to the walls of an HDR brachytherapy room?",
+  "q": "An Ir-192 HDR source is unshielded for 5 h of a 40 h working week. Which use factor is applied to each wall of the treatment room, and why?",
   "o": [
-   "0.25, as for the walls of a linac room",
-   "0, because the source is retracted into its safe between treatments",
-   "1, because the source radiates in all directions so any wall may be directly exposed",
-   "1/8, the factor used for a treatment room door"
+   "1/4, because the four walls share the emitted radiation",
+   "1/8, because the source is out for 5 h of the 40 h",
+   "1, because the source emits in all directions at once",
+   "1/6, because the walls, floor and ceiling share it"
   ],
   "a": 2,
-  "x": "An Ir-192 source is effectively an isotropic radiator, so there is no beam direction: every wall is treated as a primary barrier with U = 1. The 0.25 value is for a megavoltage beam directed in four directions; 1/8 is an occupancy factor, not a use factor; the retracted source is shielded in the unit and the workload is the time the source is out, not a use factor."
+  "x": "The use factor is the fraction of the workload for which the radiation is directed at the barrier. An unshielded Ir-192 source irradiates every wall for all of the time it is out, so U = 1 and each wall is treated as a primary barrier. A value of 1/4 is right for a linac beam that is turned to four directions in succession, but this source has no beam to turn. Sharing among six surfaces (1/6) is the same mistake: the spread of the radiation is already in the inverse-square law. The 5 h out of 40 h (1/8) belongs to the workload, Γ A t; as a use factor it would count the time twice."
  },
  {
   "id": "prb-011",
   "t": "roomshielding",
-  "lv": 1,
-  "q": "Compared with a 6 MV linac bunker, what is expected of the concrete needed for an Ir-192 HDR room with the same distances and design goals?",
+  "lv": 2,
+  "q": "A concrete wall must transmit 10<sup>−4</sup> of the radiation. How does the thickness needed for an Ir-192 HDR source compare with that for a 6 MV primary beam?",
   "o": [
-   "A thicker barrier, because the source is in the room all the time and the workload is therefore higher",
-   "The same barrier, because both are limited by the same design goal and distance only",
-   "A thinner barrier, because there are no photons above 10 keV in the Ir-192 spectrum",
-   "A thinner barrier, because the mean Ir-192 photon energy (about 0.36 to 0.38 MeV) is much lower and the TVL in concrete is much smaller"
+   "About 0.1 times, because Ir-192 photons are absorbed by the photoelectric effect",
+   "About 2 times, because an Ir-192 source emits in all directions and not in a beam",
+   "About the same, because the attenuation in concrete depends on its density alone",
+   "About 0.4 times, because the mean photon energy of Ir-192 is below 0.5 MeV"
   ],
   "a": 3,
-  "x": "The TVL of concrete is about 15 cm for Ir-192 (typical), less than half the 6 MV value of 37 cm for the first TVL in the NCRP table, so the same transmission needs fewer centimetres. The unshielded dose is typically lower than in a linac room because the workload is only the source-out time. The barrier depends on the photon energy as well as the distance and design goal, and Ir-192 emits many photons above 100 keV."
+  "x": "The mean photon energy of Ir-192 is about 0.36 to 0.38 MeV, and its tenth-value layer in concrete is about 15 cm (typical), so four layers are 60 cm. At 6 MV the NCRP Report 151 values give 37 + 3 × 33 = 136 cm, and 60/136 = 0.44. A factor of 0.1 would need photoelectric absorption to dominate, but in concrete at these energies Compton scattering does. Emission in all directions sets the use factor to 1 for every wall; it does not change how far the photons penetrate, so it does not double the thickness. Density is not enough: the attenuation per gram also falls as the photon energy rises, so the two walls are not the same."
  },
  {
   "id": "prb-012",
   "t": "roomshielding",
   "lv": 2,
-  "q": "Why is the thickness of lead for a 100 kV therapy beam not found from one fixed tenth-value layer?",
+  "q": "How does the tenth-value layer of lead change with depth in the barrier for a 100 kV therapy beam, and what is the main reason?",
   "o": [
-   "Lead only attenuates by pair production at low kV, which varies with thickness",
-   "The transmission of a broad low-kV spectrum is not a simple exponential: the beam hardens and the effective attenuation coefficient falls with thickness",
-   "A low-kV beam is monoenergetic, so each thickness gives a different value",
-   "Scattered photons dominate the transmitted beam at low kV and have no defined attenuation"
+   "It decreases, because the photons lose energy in each layer",
+   "It increases, because the soft photons are removed first",
+   "It increases, because scattered photons build up in the lead",
+   "It decreases, because the beam approaches equilibrium"
   ],
   "a": 1,
-  "x": "Low-energy photons are removed far more readily than harder photons, so the transmitted spectrum hardens and the next layer attenuates less per millimetre. This is why transmission is taken from a curve, or from the Archer model, for the tube potential used. Pair production does not occur below 1.02 MeV, and the beam is a broad bremsstrahlung spectrum, not monoenergetic. Scatter in the barrier is a smaller effect."
+  "x": "A 100 kV beam has a broad spectrum. Lead removes the soft photons far more readily than the hard ones, so the beam that remains is harder and each further tenth-value layer is thicker. One fixed layer therefore cannot describe the barrier: a transmission curve or the Archer model is used for the tube potential and material. Photons that are transmitted without interaction keep their energy, so there is no loss of energy that would make the layers thinner. A decrease towards an equilibrium value is the behaviour of megavoltage beams in concrete. Scatter does not build up much in lead at these energies, where photoelectric absorption dominates."
  },
  {
   "id": "prb-013",
   "t": "roomshielding",
   "lv": 2,
-  "q": "A CT simulator department sums the dose-length product (DLP) of all scans in a week as its shielding workload. Why is DLP used and not the number of scans?",
+  "q": "The shielding workload of a CT room is the weekly dose-length product (DLP), not the number of scans. The number of scans, the tube potential and the irradiated length stay the same. Which protocol change raises the workload?",
   "o": [
-   "The DLP is the dose to the barrier, and so the barrier does not need a distance correction",
-   "The scattered energy is proportional to the total energy deposited in the patient, which scales with DLP and so depends on scan length and technique",
-   "The DLP counts only the primary beam, and scatter is added as a fixed fraction of the number of scans",
-   "The number of scans is limited by regulation, so DLP is the only quantity that varies"
+   "Pitch and tube current both doubled, at the same rotation time",
+   "Pitch halved, at the same tube current and rotation time",
+   "Tube current doubled and rotation time halved, at the same pitch",
+   "Reconstructed slice thickness halved, at the same exposure settings"
   ],
   "a": 1,
-  "x": "The scatter kerma at 1 m is a factor κ times the DLP, so a 4D lung scan with a long scan range and high mAs contributes many times more than a short head scan. DLP is not a dose to the barrier and the inverse-square law still applies to the scatter. It is a measure of the output of the tube along the scan, not of the primary beam beyond the patient, and the number of scans is not limited by regulation."
+  "x": "The scatter kerma at 1 m is taken as a factor κ times the DLP, because scatter follows the energy given to the patient, and DLP = CTDI<sub>vol</sub> × length. CTDI<sub>vol</sub> is proportional to mAs/pitch. Halving the pitch at the same mAs doubles CTDI<sub>vol</sub>, the DLP and the scatter, although the number of scans has not changed. Doubling both pitch and tube current leaves mAs/pitch as it was. Doubling the current and halving the rotation time leaves the mAs as it was. The reconstructed slice thickness is chosen after the exposure: thinner slices are noisier, but the dose changes only if the exposure settings are changed as well."
  },
  {
   "id": "prb-014",
   "t": "roomshielding",
   "lv": 2,
-  "q": "During an HDR treatment the afterloader reports an error and the source does not return, as shown on the control panel. What is the correct order of the first actions?",
+  "q": "At the end of an HDR treatment the source does not return to its safe. The patient is in the room and the door is closed. In which order are the first four actions taken?",
   "o": [
-   "Enter the room at once and pull the applicator from the patient, then check the survey meter",
-   "Wait for the unit to clear the error by itself for ten minutes, to let the source decay",
-   "Switch off the mains supply at the room, since the source will then retract safely under gravity",
-   "Press the emergency stop and retract button, read the in-room monitor or camera, then enter with a survey meter switched on and use the manual retraction device"
+   "Console emergency stop, room monitor, entry with a survey meter, removal of the applicator",
+   "Entry with a survey meter, manual retraction, room monitor, console emergency stop",
+   "Room monitor, entry with a survey meter, removal of the applicator, manual retraction",
+   "Console emergency stop, room monitor, entry with a survey meter, manual retraction"
   ],
   "a": 3,
-  "x": "The emergency procedure is time, distance and shielding in a fixed order: use the controls to retract the source, confirm its position by the fixed monitor and camera, then enter with a survey meter on and use the manual retraction; if that fails, remove the applicator to the shielded container. Entering unmonitored risks a large dose. Waiting does not help, as Ir-192 decays with a half-life of 73.8 days, and switching off power will not retract the source unless the unit's backup does so, and should not be assumed."
+  "x": "Start with what can be done from outside: the emergency stop and retraction at the console, then the room monitor and the display to see whether the source is still out. If it is, enter with a survey meter switched on and retract the source by hand with the crank. Removing the applicator into the emergency container is the next step only if the crank fails, because it brings hands close to the source and takes longer. Entering before the console stop exposes staff although the console might have ended the event. Starting with the monitor and removing the applicator before trying the crank leaves out the console stop and does the last resort too early. The written local procedure governs."
  },
  {
   "id": "prb-015",
   "t": "roomshielding",
   "lv": 3,
-  "q": "An HDR room has an Ir-192 source of 296 GBq (air-kerma rate constant 0.111 µGy m² MBq⁻¹ h⁻¹), a source-out time of 5 h/week, a wall 2.5 m from the source, T = 1 and P = 0.02 mSv/week (kerma and dose equivalent taken as numerically equal). About how many TVLs does the wall need?",
+  "q": "An HDR room has an Ir-192 source of 370 GBq (air-kerma rate constant 0.111 µGy m² MBq<sup>−1</sup> h<sup>−1</sup>) that is out for 4 h/week. A wall protects a point 3.5 m from the source, with T = 1 and P = 0.02 mSv/week. Take 1 mGy of air kerma as 1 mSv. How many tenth-value layers does the wall need?",
   "o": [
    "3.9",
-   "3.5",
-   "3.1",
-   "2.4"
+   "3.4",
+   "2.8",
+   "2.1"
   ],
   "a": 2,
-  "x": "Air-kerma rate at 1 m = 296 000 MBq × 0.111 µGy m²/MBq/h = 32.9 mGy/h; over 5 h this is 164 mGy per week at 1 m and 26.3 mGy per week at 2.5 m. B = 0.02/26.3 = 7.61 × 10<sup>-4</sup>, so n = 3.12. The value 3.9 omits the distance correction; 3.5 divides by d instead of d²; 2.4 uses the controlled-area goal of 0.1 mSv/week."
+  "x": "The air-kerma rate at 1 m is 370 000 MBq × 0.111 = 41.1 mGy/h. In 4 h this gives 164 mGy per week at 1 m, and 164/3.5² = 13.4 mGy per week at the protected point. B = 0.02/13.4 = 1.49 × 10<sup>−3</sup>, so n = log<sub>10</sub>(1/B) = 2.83, about 2.8. Leaving out the distance gives 3.9. Dividing by the distance and not by its square gives 3.4. Using the goal for a controlled area, 0.1 mSv/week, gives 2.1, too thin a wall for a goal of 0.02 mSv/week."
  },
  {
   "id": "prb-016",
   "t": "roomshielding",
   "lv": 3,
-  "q": "A CT simulator performs 90 scans per week with an average DLP of 650 mGy·cm. Take the scatter kerma at 1 m as 1.2×10⁻⁴ mGy per mGy·cm of DLP. What is the unshielded scatter kerma per week at a point 3 m from the scanner isocentre?",
+  "q": "A CT simulator performs 120 scans per week with an average DLP of 600 mGy·cm. Take the scatter kerma at 1 m from the isocentre as 1.2 × 10<sup>−4</sup> mGy per mGy·cm. What is the unshielded scatter kerma per week at a point 4.0 m from the isocentre?",
   "o": [
-   "0.78 mGy",
-   "7.0 mGy",
-   "2.3 mGy",
-   "0.087 mGy"
+   "0.54 mGy",
+   "0.14 mGy",
+   "0.35 mGy",
+   "0.034 mGy"
   ],
   "a": 0,
-  "x": "Total DLP = 90 × 650 = 58500 mGy·cm; kerma at 1 m = 58500 × 1.2×10⁻⁴ = 7.02 mGy; at 3 m the inverse-square factor is 1/9, giving 0.78 mGy. The value 7.0 is the kerma at 1 m; 2.3 divides by the distance instead of its square, and 0.087 divides by 3⁴."
+  "x": "The weekly DLP is 120 × 600 = 72 000 mGy·cm, and the scatter kerma at 1 m is 72 000 × 1.2 × 10<sup>−4</sup> = 8.64 mGy. At 4.0 m the inverse-square factor is 1/16, which gives 0.54 mGy. Counting the 4.0 m from the 1 m point, so that the distance becomes 5.0 m, gives 0.35 mGy. Applying a use factor of 0.25, as for a linac primary beam, gives 0.14 mGy; scatter reaches every wall in every scan, so U = 1. Applying the inverse-square factor twice gives 0.034 mGy."
  },
  {
   "id": "prb-017",
   "t": "roomshielding",
   "lv": 3,
-  "q": "A superficial therapy room was shielded for a maximum of 150 kV. The department installs a 250 kV unit with the same workload and beam direction. Which statement is correct?",
+  "q": "A kilovoltage therapy room has 3.0 mm of lead, designed for 150 kV. A 250 kV unit is installed with the same weekly kerma at 1 m and the same beam directions. For large attenuation take the tenth-value layer of lead as 1.0 mm at 150 kV and 2.9 mm at 250 kV. How much lead must be added to keep the same transmission?",
   "o": [
-   "The barrier is unchanged, because shielding depends only on the tube current and the workload",
-   "Only the primary barrier need be checked, because scattered radiation is always softer than 150 kV",
-   "The barrier is more than adequate, because a higher tube potential gives fewer photons per mA",
-   "The barrier must be recalculated, because the transmission through a given lead thickness rises steeply with tube potential and the old barrier may be inadequate"
+   "2.0 mm",
+   "2.9 mm",
+   "8.7 mm",
+   "5.7 mm"
   ],
   "a": 3,
-  "x": "For the same lead thickness of a few millimetres, transmission rises by one to two orders of magnitude or more between 150 and 250 kV (typical), because the hardest part of the spectrum is far more penetrating, and the output per mA is higher too. Shielding must be based on the highest tube potential. Scatter from a patient at 250 kV is not much softer than the primary beam at those energies, and housing leakage also rises. A higher potential gives more, not fewer, photons per mA."
+  "x": "At 150 kV the 3.0 mm are 3.0 tenth-value layers, a transmission of 10<sup>−3</sup>. At 250 kV three layers need 3.0 × 2.9 = 8.7 mm, so 5.7 mm must be added. Without it the old lead is only 1.03 layers and transmits about 9 %, some 90 times more than before. Scaling the lead with the tube potential, 3.0 × 250/150 = 5.0 mm, adds only 2.0 mm; penetration rises much faster than the potential. Adding one layer for the new beam gives 2.9 mm. The 8.7 mm is the total, not the part to be added. This is an estimate: the final design uses the transmission curve for the highest tube potential, for the primary beam, scatter and leakage."
  },
  {
   "id": "prb-018",
   "t": "roomshielding",
   "lv": 3,
-  "q": "At commissioning of an HDR room the survey is made with a 150 GBq source at a point beyond the wall: 0.6 µSv/h with the source out. The design source strength is 370 GBq and the source-out time is 40 treatments of 10 min per week; T = 1. What is the scaled weekly dose, and does it meet 20 µSv/week?",
+  "q": "At commissioning of an HDR room a survey meter reads 0.60 µSv/h beyond a wall with a 150 GBq source out. The design source is 370 GBq, used for 40 treatments of 10 min each per week, and T = 1. What weekly dose does the survey predict for the design source?",
   "o": [
-   "9.9 µSv per week, so it meets the goal",
-   "4.0 µSv per week, so it meets the goal",
-   "59 µSv per week, so it does not meet the goal",
-   "1.48 µSv per week, so it meets the goal"
+   "9.9 µSv",
+   "4.0 µSv",
+   "1.6 µSv",
+   "0.25 µSv"
   ],
   "a": 0,
-  "x": "The dose rate scales with source strength: 0.6 × 370/150 = 1.48 µSv/h. The weekly source-out time is 40 × 10 min = 6.67 h, so the weekly dose is 1.48 × 6.67 = 9.9 µSv, below 20 µSv. 4.0 forgets to scale to the design source; 59 treats each treatment as an hour; 1.48 is a rate, not a dose."
+  "x": "The dose rate scales with the source strength: 0.60 × 370/150 = 1.48 µSv/h. The source is out for 40 × 10 min = 6.67 h per week, so the weekly dose is 1.48 × 6.67 = 9.9 µSv, below the NCRP Report 151 goal of 20 µSv per week for an uncontrolled area. Leaving out the change to the design source gives 4.0 µSv. Turning the source ratio over (150/370) gives 1.6 µSv. Counting one treatment of 10 min and not all 40 gives 0.25 µSv."
  },
  {
   "id": "prb-w01",

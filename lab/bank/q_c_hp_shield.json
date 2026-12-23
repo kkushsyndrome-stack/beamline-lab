@@ -2,100 +2,100 @@
  {
   "id": "hsh-001",
   "t": "hpshieldcalc",
-  "lv": 1,
-  "q": "In the point-source equation K̇ = Γ A / d², where K̇ is in µGy/h, A in MBq and d in m, which units are consistent for the air-kerma-rate constant Γ?",
+  "lv": 2,
+  "q": "The air-kerma rate from a point source is K̇ = Γ A / d<sup>2</sup>, with K̇ in µGy/h, A in MBq and d in m. What are the units of the air-kerma-rate constant Γ?",
   "o": [
-   "µGy·MBq<sup>−1</sup>·h<sup>−1</sup>",
-   "µGy·m<sup>−2</sup>·MBq·h<sup>−1</sup>",
+   "µGy·m<sup>−2</sup>·MBq<sup>−1</sup>·h<sup>−1</sup>",
+   "µGy·m<sup>2</sup>·MBq·h<sup>−1</sup>",
    "µGy·m<sup>2</sup>·MBq<sup>−1</sup>·h<sup>−1</sup>",
-   "µSv·m·MBq<sup>−1</sup>"
+   "µGy·m<sup>−2</sup>·MBq·h<sup>−1</sup>"
   ],
   "a": 2,
-  "x": "Rearranging gives Γ = K̇ d² / A, so the units are (µGy/h) × m² / MBq = µGy m² MBq⁻¹ h⁻¹. Leaving out the m² treats the constant as if it already contained the distance. The option with m⁻² and MBq in the numerator inverts the roles of area and activity. A unit that mixes a dose equivalent with a single power of distance cannot come from an inverse-square law."
+  "x": "Rearranging gives Γ = K̇ d² / A, so the units are (µGy/h) × m² / MBq = µGy·m²·MBq⁻¹·h⁻¹. With m⁻² and MBq⁻¹ the distance has been divided out again instead of multiplied back in. With m² and MBq the rate has been multiplied by the activity, although Γ is the rate for each MBq. With m⁻² and MBq both are turned over: these are the units of K̇ A / d², not of K̇ d² / A."
  },
  {
   "id": "hsh-002",
   "t": "hpshieldcalc",
   "lv": 1,
-  "q": "How many half-value layers are there in one tenth-value layer of a shielding material?",
+  "q": "How many half-value layers make up one tenth-value layer of a shielding material, for a narrow monoenergetic photon beam?",
   "o": [
-   "About 3.3",
-   "About 2.3",
-   "Exactly 10",
-   "About 1.4"
+   "3.3",
+   "2.3",
+   "5.0",
+   "10"
   ],
   "a": 0,
-  "x": "TVL = ln 10 / μ and HVL = ln 2 / μ, so TVL/HVL = ln 10 / ln 2 = 3.32. The value 2.3 is ln 10 itself, which is TVL × μ and not a ratio of layers. Ten is the transmission factor that defines a TVL, not the number of HVLs. The value 1.4 is 1/ln 2, the ratio of the mean free path to the HVL."
+  "x": "TVL = ln 10 / μ and HVL = ln 2 / μ, so TVL/HVL = ln 10 / ln 2 = 2.303/0.693 = 3.32. As a check, 2<sup>3.32</sup> = 10. The value 2.3 is ln 10 itself, which is the number of mean free paths in a TVL. The value 5.0 divides 10 by 2, as if the attenuation of the layers were added and not multiplied. The value 10 is the attenuation factor that defines a TVL, not a number of layers."
  },
  {
   "id": "hsh-003",
   "t": "hpshieldcalc",
   "lv": 2,
-  "q": "A 1 GBq P-32 vial is to be stored in a lead pot to reduce the dose from its beta radiation. What is the main objection to using lead alone?",
+  "q": "A 1 GBq P-32 vial is to be kept in a pot that reduces the dose from its beta radiation. What is the main objection to a pot made of lead alone?",
   "o": [
-   "Lead cannot stop beta particles of this energy at any thickness",
-   "Lead becomes activated by beta particles and emits neutrons",
-   "Lead reflects beta particles and so doubles the dose to the hand",
-   "Beta particles stopping in a high-Z material like lead produce far more bremsstrahlung than in plastic, so a low-Z layer should be next to the source"
+   "It has to be several centimetres thick before it stops the beta particles",
+   "It becomes activated by the beta particles and stays radioactive for days",
+   "It attenuates the gamma rays of P-32 poorly unless it is very thick",
+   "It turns more of the beta energy into penetrating X-rays than plastic does"
   ],
   "a": 3,
-  "x": "The fraction of beta energy radiated as bremsstrahlung rises roughly with the atomic number and the maximum beta energy (about 5% in lead for P-32 against 0.4% in plastic), and those X-rays are far more penetrating than the betas. A few millimetres of lead do stop the betas, which are not penetrating. Beta energies of 1.7 MeV cannot activate lead into neutron emitters. Backscatter of betas is larger from lead than from plastic, but it does not double the dose outside the pot and is not the main objection."
+  "x": "The fraction of beta energy radiated as bremsstrahlung is roughly 3.5 × 10⁻⁴ Z E<sub>max</sub>: about 4.9% in lead and 0.36% in plastic for P-32 (E<sub>max</sub> = 1.71 MeV). These X-rays penetrate far better than the betas, so a low-Z layer goes next to the source, with lead outside it if needed. Thickness is no problem: the range of about 0.8 g/cm² is less than 1 mm of lead. Beta particles of this energy do not make lead radioactive. P-32 is a pure beta emitter, so there are no gamma rays of its own to attenuate."
  },
  {
   "id": "hsh-004",
   "t": "hpshieldcalc",
   "lv": 2,
-  "q": "A long, thin pipe contains a uniformly distributed gamma emitter. At distances from the pipe that are small compared with its length, how does the dose rate vary with the perpendicular distance d?",
+  "q": "A thin straight pipe of length L contains a uniformly distributed gamma emitter. How does the dose rate vary with the perpendicular distance d from its middle, where d is much smaller than L?",
   "o": [
-   "Approximately as 1/d<sup>2</sup>",
-   "Approximately as 1/d",
-   "Approximately as 1/d<sup>3</sup>",
-   "It does not change with d"
+   "As 1/d<sup>2</sup>",
+   "As 1/d",
+   "As 1/d<sup>3</sup>",
+   "As ln(L/d)"
   ],
   "a": 1,
-  "x": "Each element of the line gives an inverse-square contribution, and integrating along the line gives K̇ = Γ (A/L) θ / d, where θ is the angle subtended. Close to a long line θ approaches π, so the rate falls as 1/d. The 1/d² law applies only far from the line, where it behaves as a point. A 1/d³ law belongs to no simple photon source geometry, and no real source gives a rate independent of distance: even a large uniform plane gives a rate that falls slowly (logarithmically) with height."
+  "x": "Each element of the line gives an inverse-square contribution. Adding them along the line gives K̇ = Γ (A/L) θ / d, where θ is the angle the pipe subtends. Close to a long pipe θ is nearly π, a constant, so the rate falls as 1/d: twice the distance gives half the rate. The 1/d² law returns only far away, where the pipe looks like a point. A 1/d³ law comes from adding a power of d for the length of the source, when the integration takes one away. A logarithmic fall belongs to positions close to a wide, uniformly contaminated area."
  },
  {
   "id": "hsh-005",
   "t": "hpshieldcalc",
   "lv": 2,
-  "q": "A broad-beam measurement behind a thick lead shield reads more than the value predicted from exp(−μx) with the narrow-beam coefficient μ. What is the usual explanation?",
+  "q": "A detector behind a thick lead shield in a broad, monoenergetic gamma beam reads more than I<sub>0</sub> e<sup>−μx</sup>, where μ is the narrow-beam attenuation coefficient. What explains the higher reading?",
   "o": [
-   "The linear attenuation coefficient μ of lead, a property of the material, becomes smaller when the beam is broad",
-   "The inverse-square law does not apply to broad beams",
-   "Photons scattered within the shield still reach the detector, which is expressed by a build-up factor greater than 1",
-   "Lead emits additional photons in proportion to its thickness"
+   "The beam hardens in the lead, so more of it reaches the detector",
+   "The lead saturates in a broad beam and absorbs a smaller part",
+   "Photons that scatter in the lead still reach the detector",
+   "The inverse-square law reduces a broad beam less than a narrow one"
   ],
   "a": 2,
-  "x": "In a broad beam, photons that have scattered in the shield and been degraded in energy can still reach the point of interest. The dose is I₀ B exp(−μx) with a build-up factor B of 1 or more. The coefficient μ is a property of the material and photon energy and does not change with the beam geometry; an apparent smaller \"broad-beam coefficient\" is only a way of describing build-up, not its cause. The inverse-square law applies to the geometry of a point source whichever beam is used. Fluorescence from lead exists but is a small, low-energy part of the effect."
+  "x": "In a broad beam, photons scattered in the shield can still arrive at the detector, together with the unscattered ones that e<sup>−μx</sup> counts. The dose is I<sub>0</sub> B e<sup>−μx</sup>, with a build-up factor B of 1 or more that grows with the thickness. Hardening needs a spectrum of energies, and this beam has only one. Attenuation is a probability for each photon, so a material does not saturate and the fraction removed does not depend on the size of the beam. The inverse-square law describes the distance from the source; it is the same for both beams and is not part of the comparison."
  },
  {
   "id": "hsh-006",
   "t": "hpshieldcalc",
   "lv": 1,
-  "q": "Which arrangement is the best basic shield for fast neutrons from an Am-Be source?",
+  "q": "A shield for an Am-Be source must deal with the fast neutrons and with the capture gamma rays made in the shield. Which order of materials, from the source outwards, is best?",
   "o": [
-   "Thick polyethylene or water with a boron or cadmium absorber, and a thin high-Z layer for capture gamma rays",
-   "Several half-value layers of lead",
-   "A thin sheet of cadmium alone",
-   "Steel plate, because it is dense"
+   "Polyethylene, then boron, then lead",
+   "Lead, then boron, then polyethylene",
+   "Boron, then lead, then polyethylene",
+   "Cadmium, then steel, then lead"
   ],
   "a": 0,
-  "x": "Fast neutrons lose most energy in collisions with hydrogen, so a hydrogenous moderator comes first. Boron or cadmium then absorbs the slowed neutrons, and the capture gamma rays (2.2 MeV from hydrogen) need a layer of high-Z material. Lead is poor at slowing neutrons because heavy nuclei take little energy per collision. Cadmium is a good absorber of thermal neutrons but does little to fast ones. Steel slows fast neutrons only by inelastic scattering and cannot thermalise them; its density is what helps against photons, so on its own it is not the best basic shield."
+  "x": "Fast neutrons lose most energy in collisions with hydrogen, so the polyethylene comes first. Boron then absorbs the slowed neutrons, and lead on the outside stops the capture gamma rays (2.2 MeV from hydrogen, 0.48 MeV from boron). With the order lead, boron, polyethylene the gamma rays made in the polyethylene leave with no lead in their way, and the boron meets neutrons that are still fast. Boron, lead, polyethylene has both faults as well. Cadmium, steel and lead contain no hydrogen: cadmium captures thermal neutrons and does little to fast ones, and heavy nuclei take little energy in each elastic collision."
  },
  {
   "id": "hsh-007",
   "t": "hpshieldcalc",
-  "lv": 3,
-  "q": "A 5 GBq Co-60 source, treated as a point in air, has Γ = 0.31 µGy m² MBq⁻¹ h⁻¹. What is the air-kerma rate at 2 m?",
+  "lv": 2,
+  "q": "A 5 GBq Co-60 source is treated as a point in air, with Γ = 0.31 µGy·m<sup>2</sup>·MBq<sup>−1</sup>·h<sup>−1</sup>. What is the air-kerma rate at 2 m?",
   "o": [
    "775 µGy/h",
    "388 µGy/h",
    "1550 µGy/h",
-   "194 µGy/h"
+   "6200 µGy/h"
   ],
   "a": 1,
-  "x": "K̇ = Γ A / d² = 0.31 × 5000 / 2² = 1550 / 4 = 387.5 µGy/h. The value 775 divides by d instead of d². The value 1550 forgets the distance altogether. The value 194 divides by d³ (8). Activity must be converted to MBq (5 GBq is 5000 MBq) before using this constant."
+  "x": "The activity must be in MBq: 5 GBq = 5000 MBq. Then K̇ = Γ A / d² = 0.31 × 5000 / 2² = 1550 / 4 = 387.5 µGy/h. The value 775 µGy/h divides by d and forgets the square. The value 1550 µGy/h is the rate at 1 m, with the distance left out. The value 6200 µGy/h multiplies by d² instead of dividing."
  },
  {
   "id": "hsh-008",
@@ -117,27 +117,27 @@
   "lv": 3,
   "q": "The range of beta particles in low-Z material is R = 0.412 E<sup>(1.265 − 0.0954 ln E)</sup> g/cm², with E in MeV. What thickness of perspex (density 1.19 g/cm³) just stops the betas of P-32 (E<sub>max</sub> = 1.71 MeV)?",
   "o": [
-   "0.66 cm",
    "0.79 cm",
    "0.94 cm",
-   "1.7 cm"
+   "1.6 cm",
+   "0.66 cm"
   ],
-  "a": 0,
-  "x": "For E = 1.71 MeV the exponent is 1.265 − 0.0954 × 0.537 = 1.214, E raised to that is 1.918 and R = 0.412 × 1.918 = 0.790 g/cm². The thickness is R/ρ = 0.790/1.19 = 0.66 cm. The value 0.79 forgets the density, and 0.94 multiplies by the density instead of dividing. The value 1.7 confuses the energy in MeV with a thickness in cm."
+  "a": 3,
+  "x": "The exponent is 1.265 − 0.0954 × ln 1.71 = 1.265 − 0.0954 × 0.537 = 1.214. Then 1.71<sup>1.214</sup> = 1.918 and R = 0.412 × 1.918 = 0.790 g/cm². The thickness is R/ρ = 0.790/1.19 = 0.66 cm. The value 0.79 cm is the range in g/cm² read as centimetres, without the density. The value 0.94 cm multiplies by the density instead of dividing. The value 1.6 cm leaves out the factor 0.412 (1.918/1.19)."
  },
  {
   "id": "hsh-010",
   "t": "hpshieldcalc",
   "lv": 2,
-  "q": "A target is irradiated at a constant neutron fluence rate for exactly one half-life of its activation product. What fraction of the saturation activity has been reached?",
+  "q": "A thin target is irradiated at a constant neutron fluence rate for exactly two half-lives of its activation product. What fraction of the saturation activity has been reached?",
   "o": [
-   "63%",
-   "100%",
-   "50%",
-   "25%"
+   "25%",
+   "86%",
+   "75%",
+   "100%"
   ],
   "a": 2,
-  "x": "The activity grows as 1 − exp(−λt). At t = T½ this is 1 − 0.5 = 0.5. The value 63% would be reached after one mean life (1/λ = 1.44 T½), a common confusion. Saturation is approached but never reached exactly, and after one half-life it is far from saturation. The value 25% is the fraction of the initial value after two half-lives of decay, which is a different process."
+  "x": "The activity grows as 1 − e<sup>−λt</sup>. After two half-lives e<sup>−λt</sup> = 0.5² = 0.25, so 1 − 0.25 = 0.75 of saturation is reached. The value 25% is the part still missing, or the part left after two half-lives of decay. The value 86% is reached after two mean lives (1 − e⁻²), which is 2.9 half-lives. The value 100% assumes linear growth, with 50% added in each half-life; in fact each half-life adds half of what is still missing."
  },
  {
   "id": "hsh-w01",
@@ -246,127 +246,127 @@
   "id": "hsh-011",
   "t": "hpsourcecontrol",
   "lv": 1,
-  "q": "In the usual hierarchy of controls, which measure for reducing a worker’s exposure ranks highest?",
+  "q": "In the usual hierarchy of controls, which of these measures for reducing a worker’s exposure ranks highest?",
   "o": [
-   "Personal protective equipment",
-   "Training of the workers",
-   "Warning signs at the entrance",
-   "Substituting or eliminating the hazard, for example by using a smaller or shorter-lived source"
+   "Choosing a nuclide with a shorter half-life",
+   "Fitting an interlock to the irradiator door",
+   "Setting a time limit for each stage of work",
+   "Wearing gloves, an apron and lead glasses"
   ],
-  "a": 3,
-  "x": "The hierarchy ranks controls by how reliably they work: eliminate or substitute, engineer, administer, then protect the person. Removing or reducing the hazard depends on no one remembering to do anything. Training and signs are administrative controls and rely on behaviour. Personal protective equipment is the last line because it depends on correct use and fails without warning."
+  "a": 0,
+  "x": "The hierarchy ranks controls by how reliably they work: eliminate or substitute, then engineer, then administer, then protect the person. A shorter-lived nuclide is a substitution, which makes the hazard itself smaller. The interlock is an engineered control: it works without anybody remembering it, but the hazard is still there and the device can fail or be bypassed. A time limit is an administrative control and relies on behaviour. Gloves, apron and glasses are personal protective equipment, the last line, because it depends on correct use and fails without warning."
  },
  {
   "id": "hsh-012",
   "t": "hpsourcecontrol",
   "lv": 1,
-  "q": "What does the double contingency principle require in criticality safety?",
+  "q": "What does the double contingency principle require of a process with fissile material?",
   "o": [
-   "Two independent detectors must confirm the neutron count rate before work is allowed",
-   "At least two unlikely, independent, concurrent changes in process conditions must occur before a criticality accident is possible",
-   "Every fissile unit must be stored in two separate rooms",
-   "The effective multiplication factor must be below 0.5"
+   "Two independent detectors have to agree before the criticality alarm sounds",
+   "Two qualified persons have to check every transfer of fissile material",
+   "The fissile mass stays below half of the smallest critical mass",
+   "Two unlikely, independent changes are needed before criticality is possible"
   ],
-  "a": 1,
-  "x": "The principle is about the process design: no single failure, error or change should be able to cause a criticality accident, so two unlikely and independent changes are needed. Two detectors may form part of the monitoring, but that is not the principle. Splitting storage between rooms is one possible control, not a requirement. Subcriticality with a margin is required under normal and credible abnormal conditions, and the margin is set by the criticality analysis (an upper limit of k near 0.95 is typical); a limit of 0.5 is not a requirement and has no special status."
+  "a": 3,
+  "x": "The principle concerns the design of the process: at least two unlikely, independent and concurrent changes in the process conditions must be needed before a criticality accident can occur, so that no single error or failure can cause one. Agreement between two detectors is a way to avoid false alarms, and it acts only after the event. A check by two persons is an administrative control that may support the principle, but it is not the principle. Keeping below half a critical mass protects against one mistake, a batch loaded twice; it is a limit on a single parameter."
  },
  {
   "id": "hsh-013",
   "t": "hpsourcecontrol",
-  "lv": 1,
-  "q": "A HEPA filter is rated by its efficiency for 0.3 µm particles. Why is that size used?",
+  "lv": 2,
+  "q": "Many HEPA filters are rated by their efficiency for particles of 0.3 µm. Why was a size near this value chosen?",
   "o": [
-   "It lies near the most penetrating particle size, so efficiency for larger and smaller particles is higher",
-   "Particles of this size are the only ones that carry radioactivity",
-   "It is the mean diameter of dust in a typical laboratory",
-   "Smaller particles are stopped by a filter more poorly than larger ones, so the rating is a best case"
+   "The pores of the filter have this width and stop all larger particles",
+   "Both smaller and larger particles are captured better than this size",
+   "Smaller particles are breathed out again and need no capture",
+   "Most of the activity in laboratory air is carried by this size"
   ],
-  "a": 0,
-  "x": "Filter capture depends on diffusion for small particles and on interception and impaction for large ones, leaving a minimum of capture (a maximum of penetration) at roughly 0.1 to 0.3 µm. A rating at that size is therefore the worst case, and both smaller and larger particles are captured better. Radioactive aerosols span a wide range of sizes. The size is chosen by the physics of filtration and not by the distribution of dust in a room."
+  "a": 1,
+  "x": "Small particles are captured by diffusion and large ones by interception and impaction. Between them, at roughly 0.1 to 0.3 µm, neither works well and penetration is highest. A rating near that size is therefore close to the worst case. A HEPA filter is not a sieve: the spaces between its fibres are wider than most of the particles it catches. Particles smaller than 0.3 µm do matter: many of them deposit in the lungs, the finest ones very efficiently, and the filter captures them well by diffusion. Radioactive aerosols cover a wide range of sizes, and the rating is not based on them."
  },
  {
   "id": "hsh-014",
   "t": "hpsourcecontrol",
   "lv": 2,
-  "q": "A manager proposes full-face respirators with HEPA and charcoal cartridges for staff working in a room containing Xe-133 gas after a leak. What is the main objection?",
+  "q": "After a leak of Xe-133 gas, a manager proposes full-face air-purifying respirators with HEPA and charcoal cartridges for staff in the room. What is the main objection?",
   "o": [
-   "Charcoal cartridges release xenon when they warm up",
-   "HEPA filters make breathing too difficult for staff to work",
-   "The dose from immersion in a noble gas is mainly external and the gas is not removed by the filters, so the respirator gives no useful protection",
-   "Xenon is toxic and requires supplied air only"
+   "The gas enters mainly through the skin, as tritiated water vapour does",
+   "The charcoal has to be impregnated, as for iodine, before it holds the gas",
+   "The gas passes the filters, and its dose comes mainly from outside the body",
+   "The protection factor is too low, and only supplied air removes the dose"
   ],
   "a": 2,
-  "x": "Xe-133 emits beta particles and low-energy photons, and an inert gas is little retained in the body, so the dose to a person in the cloud is mainly external (skin and whole body), from the gas around the body. Air-purifying respirators remove particles and some vapours, not noble gases (the protection factors of 10 CFR 20 Appendix A for them are for particulates only), and do nothing against external exposure. The correct actions are to leave the room, ventilate and stop the leak. Breathing resistance and toxicity are not the main issues."
+  "x": "Xe-133 emits beta particles and low-energy photons, and an inert gas is little retained in the body. The dose is therefore mainly external, from the cloud around the person, and no respirator changes that. Air-purifying cartridges also do not remove noble gases. Leave the room, ventilate and stop the leak. Uptake through the skin matters for tritiated water, not for xenon. Impregnated charcoal binds radioiodine chemically; xenon does not react. Supplied air would keep the gas out of the lungs, but the external dose would stay."
  },
  {
   "id": "hsh-015",
   "t": "hpsourcecontrol",
   "lv": 2,
-  "q": "A worker’s hands are contaminated with a liquid radionuclide solution. What is the best first decontamination step?",
+  "q": "A worker’s hands are contaminated with a radionuclide solution, and the skin is intact. What is the best first step of decontamination?",
   "o": [
-   "Scrub vigorously with a stiff brush and an abrasive cleaner",
-   "Wash gently with lukewarm water and mild soap, then monitor and repeat if needed",
-   "Rinse with hot water as hot as can be tolerated",
-   "Wipe the skin with an organic solvent"
+   "Washing with hot water and soap",
+   "Washing with lukewarm water and soap",
+   "Scrubbing with a stiff brush and soap",
+   "Wiping with swabs soaked in alcohol"
   ],
   "a": 1,
-  "x": "Gentle washing removes loose contamination without damaging the skin, which would make absorption easier. Scrubbing and abrasives abrade the skin. Hot water opens the pores and increases blood flow, which may increase absorption. Solvents remove the skin’s natural oils and can carry activity into the skin. Monitor after each wash and keep the wash water as waste."
+  "x": "The mildest method that works comes first. Lukewarm water and mild soap remove loose activity and leave the skin whole; monitor after each wash, repeat if needed, and keep the wash water as waste. Hot water increases the blood flow in the skin and opens the pores, so more activity can be absorbed. A stiff brush scratches the skin and gives the activity a way in. Alcohol is a solvent: it removes the natural oils of the skin and can carry activity into it."
  },
  {
   "id": "hsh-016",
   "t": "hpsourcecontrol",
   "lv": 2,
-  "q": "Which arrangement is most appropriate for handling a volatile sodium iodide I-131 solution?",
+  "q": "Which arrangement is most suitable for handling a volatile sodium iodide I-131 solution?",
   "o": [
-   "An open bench with a HEPA-filtered extract in the room",
-   "An open bench with a lead apron worn by the worker",
-   "A sealed bench with a particulate dust mask",
-   "A fume hood with a charcoal-filtered exhaust, with thyroid monitoring of the workers"
+   "A fume hood with a HEPA exhaust filter and thyroid monitoring",
+   "A clean-air bench with a HEPA supply filter and finger dosimeters",
+   "An open bench with a charcoal mask and finger dosimeters",
+   "A fume hood with a charcoal exhaust filter and thyroid monitoring"
   ],
   "a": 3,
-  "x": "Radioiodine is volatile and the main hazard is inhalation or ingestion with uptake in the thyroid. A hood captures the vapour at the source and charcoal traps the iodine in the exhaust; thyroid monitoring shows whether an intake has occurred. A HEPA filter stops particles, not the vapour. A lead apron does little against the 364 keV gamma rays and nothing against intake. A dust mask does not filter the vapour."
+  "x": "The main hazard is inhaled iodine vapour, which collects in the thyroid. A fume hood draws the vapour away from the worker, charcoal traps it in the exhaust, and thyroid monitoring shows whether an intake has occurred. A HEPA filter stops particles but lets iodine vapour through to the outside. A clean-air bench protects the product: it blows filtered air over the work and towards the worker. A mask on an open bench is the last line of defence and leaves the vapour in the room, and finger dosimeters measure the external dose to the hands, not an intake."
  },
  {
   "id": "hsh-017",
   "t": "hpsourcecontrol",
   "lv": 3,
-  "q": "A room of 60 m³ is well mixed and has 6 air changes per hour. A one-off release of 120 MBq of a gas occurs. What is the concentration 30 minutes later?",
+  "q": "A well-mixed room of 60 m<sup>3</sup> has 6 air changes per hour. A single release of 120 MBq of a long-lived gas occurs. What is the concentration 30 minutes later?",
   "o": [
-   "0.10 MBq/m³",
-   "0.74 MBq/m³",
-   "1.0 MBq/m³",
-   "0.33 MBq/m³"
+   "0.10 MBq/m<sup>3</sup>",
+   "0.0050 MBq/m<sup>3</sup>",
+   "0.25 MBq/m<sup>3</sup>",
+   "0.67 MBq/m<sup>3</sup>"
   ],
   "a": 0,
-  "x": "The initial concentration is 120/60 = 2.0 MBq/m³, and it decays as exp(−N t) = exp(−6 × 0.5) = exp(−3) = 0.050, giving 0.10 MBq/m³. The value 0.74 uses a single air change (exp(−1)). The value 1.0 halves the concentration, which is not the ventilation law. The value 0.33 divides by the air-change rate instead of using the exponential."
+  "x": "The starting concentration is 120/60 = 2.0 MBq/m³. In 30 minutes there are 6 × 0.5 = 3 air changes, so C = 2.0 × e⁻³ = 2.0 × 0.050 = 0.10 MBq/m³. The value 0.0050 uses the 6 air changes of a full hour (e⁻⁶). The value 0.25 halves the concentration for each air change (2.0/2³), but one air change in a mixed room leaves e⁻¹ = 37%, not 50%. The value 0.67 divides the starting concentration by the 3 air changes."
  },
  {
   "id": "hsh-018",
   "t": "hpsourcecontrol",
   "lv": 3,
-  "q": "Two HEPA filters, each with an efficiency of 99.97%, are used in series. Assuming independent penetration, what is the overall decontamination factor?",
+  "q": "Two HEPA filters in series each have an efficiency of 99.97%. What is the overall decontamination factor (concentration in divided by concentration out), if their penetrations are independent?",
   "o": [
-   "About 3.3 × 10<sup>3</sup>",
-   "About 6.7 × 10<sup>3</sup>",
-   "About 1.1 × 10<sup>7</sup>",
-   "About 1.0 × 10<sup>4</sup>"
+   "1.1 × 10<sup>3</sup>",
+   "6.7 × 10<sup>3</sup>",
+   "1.1 × 10<sup>7</sup>",
+   "1.1 × 10<sup>9</sup>"
   ],
   "a": 2,
-  "x": "Each filter passes 0.0003 of the particles, so two in series pass 0.0003² = 9 × 10⁻⁸ and the factor is 1/(9 × 10⁻⁸) = 1.1 × 10⁷. The value 3.3 × 10³ is for one filter. The value 6.7 × 10³ adds the two single-filter factors (3.3 × 10³ + 3.3 × 10³) instead of multiplying them. The value 1.0 × 10⁴ would follow from a single filter of 99.99%, not from two of 99.97%. In practice the second stage is a backup against a leak or failure of the first, and in-place testing checks that the seals and not only the media are intact."
+  "x": "Each filter passes 100% − 99.97% = 0.03%, a fraction of 0.0003. Two in series pass 0.0003² = 9 × 10⁻⁸, so the factor is 1/(9 × 10⁻⁸) = 1.1 × 10⁷. The value 1.1 × 10³ takes 0.03% as the fraction 0.03. The value 6.7 × 10³ adds the two single factors of 3.3 × 10³ instead of multiplying them. The value 1.1 × 10⁹ writes one zero too many, 0.00003. In practice a leak at a seal limits the result, so installed filters are tested in place."
  },
  {
   "id": "hsh-019",
   "t": "hpsourcecontrol",
   "lv": 3,
-  "q": "A worker is in air at 6 DAC for 5 hours wearing a correctly fitted respirator with an assigned protection factor of 10. How many DAC-hours is charged?",
+  "q": "A worker spends 5 hours in air at 6 DAC with a respirator of assigned protection factor 10, then 1 more hour in the same air without it. What exposure in DAC-hours is recorded?",
   "o": [
-   "30 DAC-h",
-   "3 DAC-h",
-   "0.3 DAC-h",
-   "11 DAC-h"
+   "3.0 DAC-h",
+   "9.0 DAC-h",
+   "3.6 DAC-h",
+   "6.0 DAC-h"
   ],
   "a": 1,
-  "x": "Without the respirator the exposure would be 6 × 5 = 30 DAC-h. The respirator reduces the intake by the protection factor, giving 30/10 = 3 DAC-h. The value 30 ignores the respirator. The value 0.3 divides by the protection factor twice. The value 11 adds the concentration and the time (6 + 5) instead of multiplying them."
+  "x": "With the respirator the inhaled concentration is 6/10 = 0.6 DAC, which gives 0.6 × 5 = 3.0 DAC-h. Without it the last hour gives 6 × 1 = 6.0 DAC-h. The total is 9.0 DAC-h: the one unprotected hour counts twice as much as the five protected ones. The value 3.0 DAC-h leaves out the last hour. The value 3.6 DAC-h applies the protection factor to all six hours (36/10). The value 6.0 DAC-h counts only the unprotected hour, as if the respirator let nothing through."
  },
  {
   "id": "hsh-w03",
@@ -443,13 +443,13 @@
   "lv": 1,
   "q": "At about what photon energy is the boundary between non-ionising and ionising electromagnetic radiation usually placed?",
   "o": [
-   "About 1 eV (wavelength about 1.2 µm)",
-   "10 to 12 eV (wavelength about 100 to 120 nm)",
-   "About 1 keV (wavelength about 1.2 nm)",
-   "About 100 keV (wavelength about 0.012 nm)"
+   "1.8 eV (wavelength 700 nm)",
+   "3.1 eV (wavelength 400 nm)",
+   "4.4 eV (wavelength 280 nm)",
+   "12 eV (wavelength 100 nm)"
   ],
-  "a": 1,
-  "x": "Ionisation of atoms and common molecules in tissue begins at about 10 to 12 eV, which corresponds to a wavelength of about 100 to 120 nm, from E = 1239.84 eV nm / λ. Photons of 1 eV are in the near infrared and cannot ionise. The values 1 keV and 100 keV are well inside the ionising range, and the boundary is not placed where ionisation is already routine."
+  "a": 3,
+  "x": "Ionisation of atoms and common molecules in tissue begins at about 10 to 12 eV. With E = 1239.84 eV nm / λ this is a wavelength of about 100 to 120 nm, at the short end of the ultraviolet. The energy 1.8 eV (700 nm) is the border between infrared and visible light. The energy 3.1 eV (400 nm) is the border between visible light and ultraviolet. The energy 4.4 eV (280 nm) is the border between UV-B and UV-C: such photons cause photochemical damage, but they do not ionise."
  },
  {
   "id": "hsh-021",
@@ -457,13 +457,13 @@
   "lv": 1,
   "q": "In what unit is the specific absorption rate (SAR) of radiofrequency radiation expressed?",
   "o": [
-   "W/m²",
-   "J/m²",
-   "V/m",
-   "W/kg"
+   "J/kg",
+   "W/m<sup>2</sup>",
+   "W/kg",
+   "J/m<sup>2</sup>"
   ],
-  "a": 3,
-  "x": "SAR is the power absorbed per unit mass of tissue, in watts per kilogram. Watts per square metre is the unit of power density (an external field quantity), joules per square metre is radiant exposure, and volts per metre is electric field strength. Mixing SAR with power density is a common error: the first is what the body absorbs, the second is the incident field."
+  "a": 2,
+  "x": "SAR is the power absorbed per unit mass of tissue, in watts per kilogram. Joules per kilogram is the energy absorbed per unit mass, that is the SAR multiplied by the exposure time. Watts per square metre is the unit of power density, which describes the field that arrives and not what the body absorbs. Joules per square metre is the unit of radiant exposure, the energy that arrives on each unit of area during the exposure."
  },
  {
   "id": "hsh-022",
@@ -483,85 +483,85 @@
   "id": "hsh-023",
   "t": "hpnonionizing",
   "lv": 2,
-  "q": "Why can a 5 mW visible laser pointer damage the retina whereas a lamp of the same total radiated power usually cannot?",
+  "q": "What makes a 5 mW visible laser beam a hazard to the retina, when a lamp that radiates 5 mW of visible light in all directions is safe to look at?",
   "o": [
-   "Laser photons have much more energy than lamp photons and can ionise",
-   "The coherence of laser light heats the whole body",
-   "The collimated beam is focused to a spot of about 10 µm on the retina, giving a very high retinal irradiance",
-   "The lamp’s radiation is all absorbed in the cornea"
+   "The eye focuses the parallel rays to a very small spot",
+   "Each laser photon carries more energy than a lamp photon",
+   "The coherent waves add up in tissue and deposit more heat",
+   "The light of the lamp is absorbed before it reaches the retina"
   ],
-  "a": 2,
-  "x": "A collimated, nearly parallel beam entering the eye is focused by the cornea and lens to a spot of the order of 10 µm, so the irradiance on the retina is of the order of 10⁵ times that at the cornea (about 5 × 10⁵ for a 7 mm pupil and a 10 µm spot). A lamp is an extended, diverging source whose image on the retina is larger and the power is spread widely. Visible photons of both sources have about 2 eV and do not ionise. Coherence does not heat the body. Visible light is not absorbed in the cornea but reaches the retina."
+  "a": 0,
+  "x": "The whole parallel beam enters the pupil, and the cornea and lens focus it to a spot of about 10 µm on the retina. For a 7 mm pupil the irradiance rises by (7 mm / 10 µm)² = 5 × 10⁵. From the lamp only a small part of the light enters the pupil, and its image on the retina is larger. The energy of a photon depends on the wavelength alone, about 2 to 3 eV for all visible light. Coherence does not add energy: the heat deposited is set by the power absorbed. Visible light from a lamp does reach the retina, or we could not see it."
  },
  {
   "id": "hsh-024",
   "t": "hpnonionizing",
   "lv": 2,
-  "q": "A welder reports pain and a gritty feeling in both eyes, beginning 8 hours after an arc was struck nearby without eye protection. What is the likely condition and cause?",
+  "q": "A worker has pain and a gritty feeling in both eyes, 8 hours after watching arc welding from nearby without eye protection. What is the likely condition and its cause?",
   "o": [
    "Retinal burn, from visible light focused on the retina",
-   "Photokeratitis, from ultraviolet radiation absorbed in the cornea",
-   "Cataract, from infrared absorbed in the lens",
-   "Radiation keratosis, from X-rays produced by the arc"
+   "Photokeratitis, from ultraviolet absorbed in the cornea",
+   "Cataract, from infrared radiation absorbed in the lens",
+   "Corneal burn, from infrared heating of the front of the eye"
   ],
   "a": 1,
-  "x": "Ultraviolet radiation (UV-B and UV-C) is absorbed in the cornea and conjunctiva and produces photokeratitis, whose symptoms appear after a latent period of about 6 to 12 hours and usually settle in a day or two. A retinal burn would cause an immediate, local blind spot (scotoma) rather than delayed pain in both eyes, and cataract takes years of exposure. An arc does not produce a significant X-ray dose to the eyes."
+  "x": "UV-B and UV-C from the arc are absorbed in the cornea and conjunctiva and cause photokeratitis (welder’s flash). Its pain and gritty feeling appear about 6 to 12 hours after the exposure and usually settle within 48 hours. A retinal burn gives a blind spot at once and does not hurt, because the retina has no pain nerves. Cataract from infrared is a painless clouding that develops over years. A burn from infrared heating hurts during the exposure, not 8 hours later."
  },
  {
   "id": "hsh-025",
   "t": "hpnonionizing",
-  "lv": 2,
-  "q": "According to ICNIRP (2020), what are the whole-body average SAR basic restrictions for 100 kHz to 6 GHz?",
+  "lv": 1,
+  "q": "According to ICNIRP (2020), what are the basic restrictions on the whole-body average SAR, for 100 kHz to 300 GHz and averaged over 30 minutes?",
   "o": [
-   "4 W/kg for occupational exposure and 0.8 W/kg for the general public",
-   "0.08 W/kg for occupational exposure and 0.4 W/kg for the general public",
-   "0.4 W/kg for both occupational exposure and the general public",
-   "0.4 W/kg for occupational exposure and 0.08 W/kg for the general public"
+   "4 W/kg occupational, 0.8 W/kg public",
+   "10 W/kg occupational, 2 W/kg public",
+   "20 W/kg occupational, 4 W/kg public",
+   "0.4 W/kg occupational, 0.08 W/kg public"
   ],
   "a": 3,
-  "x": "Table 2 of the guidelines (read on 1 December 2026) gives 0.4 W/kg for occupational and 0.08 W/kg for general public exposure, averaged over 30 minutes, a factor of five. Four watts per kilogram is the whole-body SAR level that the guidelines build the restrictions down from, not the limit. Reversing the two groups would make the public limit looser, which is wrong. Both groups do not share one limit."
+  "x": "Table 2 of the ICNIRP (2020) guidelines gives 0.4 W/kg for occupational exposure and 0.08 W/kg for the general public, a factor of five lower. The guidelines start from a whole-body SAR of 4 W/kg and divide it by 10 for workers; the pair 4 and 0.8 W/kg leaves out that reduction. The pair 10 and 2 W/kg is the limit on the local SAR in the head and torso (100 kHz to 6 GHz, over 10 g and 6 minutes). The pair 20 and 4 W/kg is the limit on the local SAR in the limbs."
  },
  {
   "id": "hsh-026",
   "t": "hpnonionizing",
-  "lv": 3,
-  "q": "What is the photon energy of ultraviolet radiation of wavelength 308 nm? (hc = 1239.84 eV nm)",
+  "lv": 2,
+  "q": "What is the photon energy of ultraviolet radiation with a wavelength of 308 nm? (hc = 1239.84 eV nm)",
   "o": [
    "4.0 eV",
-   "0.40 eV",
-   "40 eV",
+   "0.25 eV",
+   "0.64 eV",
    "2.0 eV"
   ],
   "a": 0,
-  "x": "E = 1239.84 / 308 = 4.03 eV. The value 0.40 eV and the value 40 eV are errors of a factor ten in the decimal point. The value 2.0 eV divides the constant by twice the wavelength. At 4 eV the photon is well below the 10 to 12 eV needed to ionise atoms, so it is non-ionising, but it can still cause photochemical changes in skin and eye."
+  "x": "E = hc/λ = 1239.84 / 308 = 4.03 eV. The value 0.25 eV turns the fraction over (308/1239.84). The value 0.64 eV divides by 2π as well, which mixes up h and ħ. The value 2.0 eV halves the result, as if the ½ of the kinetic energy formula belonged here. At 4 eV the photon is well below the 10 to 12 eV needed to ionise atoms, but it can cause photochemical damage in the skin and the eye."
  },
  {
   "id": "hsh-027",
   "t": "hpnonionizing",
   "lv": 3,
-  "q": "In the far field of an antenna, the rms electric field strength is 40 V/m. What is the power density? (Take the impedance of free space as 377 Ω.)",
+  "q": "The electric field of a continuous radio wave in the far field of an antenna has a peak value (amplitude) of 40 V/m. What is the mean power density? (Impedance of free space 377 Ω.)",
   "o": [
-   "0.11 W/m²",
-   "8.5 W/m²",
-   "4.2 W/m²",
-   "15 000 W/m²"
+   "3.0 W/m<sup>2</sup>",
+   "4.2 W/m<sup>2</sup>",
+   "2.1 W/m<sup>2</sup>",
+   "8.5 W/m<sup>2</sup>"
   ],
   "a": 2,
-  "x": "In a plane wave S = E²/377 = 1600/377 = 4.24 W/m². The value 0.11 comes from E/377, which is a current-like quantity and not a power density. The value 8.5 converts the rms field to a peak field (× √2) and then uses the rms formula, which doubles the result. The value 15 000 multiplies E by 377 instead of squaring and dividing."
+  "x": "The rms field is 40/√2 = 28.3 V/m. In a plane wave S = E<sub>rms</sub>²/377 = 800/377 = 2.1 W/m². The value 4.2 W/m² puts the peak field into the formula as if it were the rms field (1600/377). The value 3.0 W/m² divides that by √2, but the field is squared, so the factor is 2. The value 8.5 W/m² multiplies the field by √2 instead of dividing."
  },
  {
   "id": "hsh-028",
   "t": "hpnonionizing",
   "lv": 3,
-  "q": "A laser worker could be exposed to a beam irradiance of 6400 W/m² while the maximum permissible exposure for the exposure time is 25 W/m². What is the minimum optical density of the eyewear?",
+  "q": "The eye could be exposed to a 250 mW continuous-wave laser beam that is narrower than the pupil. The maximum permissible exposure is 25 W/m<sup>2</sup>, averaged over an aperture of 7 mm diameter. What is the least optical density the eyewear needs?",
   "o": [
-   "5.5",
-   "2.4",
-   "256",
-   "1.2"
+   "1.4",
+   "1.8",
+   "5.6",
+   "2.4"
   ],
-  "a": 1,
-  "x": "The optical density is log₁₀(6400/25) = log₁₀ 256 = 2.41, and eyewear with the next marked value above this (OD 3) would be chosen. The value 5.5 is the natural logarithm of 256. The value 256 is the ratio itself, which is the attenuation factor and not its logarithm. The value 1.2 is half of the correct answer. Eyewear is valid only for the wavelength stated on it."
+  "a": 3,
+  "x": "The aperture area is π × (3.5 mm)² = 3.85 × 10⁻⁵ m², so the averaged irradiance is 0.25 / (3.85 × 10⁻⁵) = 6500 W/m². The optical density is log<sub>10</sub>(6500/25) = log<sub>10</sub> 260 = 2.4; eyewear with a marked value above this, such as 3, is chosen for the wavelength of the laser. The value 1.4 is log<sub>10</sub> 25, the exposure limit alone. The value 1.8 uses 7 mm as the radius, which makes the area four times too large. The value 5.6 is the natural logarithm of 260."
  },
  {
   "id": "hsh-w05",

@@ -3,15 +3,15 @@
   "id": "dct-001",
   "t": "ctphysics",
   "lv": 1,
-  "q": "In the IEC definition used on current multi-detector CT scanners, the helical pitch is:",
+  "q": "A CT scanner has N active detector rows, each of width T at the isocentre. How does the IEC standard for CT scanners (IEC 60601-2-44) define the helical pitch?",
   "o": [
-   "the table feed per gantry rotation divided by the width of one detector row (T)",
-   "the table feed per gantry rotation divided by the total nominal beam width (N × T)",
-   "the total nominal beam width divided by the table feed per gantry rotation",
-   "the number of gantry rotations needed to cover 100 mm of table travel"
+   "Table feed per rotation divided by the row width T",
+   "Table feed per rotation divided by the beam width N × T",
+   "Table feed per rotation divided by the image slice thickness",
+   "Table feed per second divided by the beam width N × T"
   ],
   "a": 1,
-  "x": "The IEC definition normalises the feed to the whole collimated width nT, so a pitch of 1 means contiguous beams, a pitch below 1 means overlap and a pitch above 1 means gaps; CTDI<sub>vol</sub> is then CTDI<sub>w</sub> divided by pitch. Dividing by the width of a single row (an older multi-detector convention described in AAPM Report 96) gives a number N times larger and hides the beam overlap. The reciprocal and the rotation count are not definitions of pitch."
+  "x": "The IEC definition divides the table feed in one rotation by the whole nominal beam width N × T. A pitch of 1 then means contiguous beams, below 1 overlap and above 1 gaps, and CTDI<sub>vol</sub> is CTDI<sub>w</sub> divided by the pitch. Dividing by the width T of one row was an older multi-detector convention (AAPM Report 96); it gives a number N times larger. The image slice thickness is chosen in the reconstruction and does not describe the irradiation. The feed per second divided by the beam width has the unit s<sup>−1</sup>; it is a pitch only after multiplication by the rotation time."
  },
  {
   "id": "dct-002",
@@ -19,55 +19,55 @@
   "lv": 1,
   "q": "What is the main purpose of the bowtie filter in a CT scanner?",
   "o": [
-   "To set the slice thickness along the z-axis",
-   "To absorb scattered radiation produced in the patient before it reaches the detector",
-   "To raise the mean photon energy equally across the whole field of view",
-   "To reduce the fluence towards the edges of the fan, where the patient is thinner, so that dose at the periphery is lower and the detector signal is more uniform"
+   "To remove low-energy photons by the same amount in every ray of the fan",
+   "To stop photons scattered in the patient before they reach the detector",
+   "To narrow the beam along the table axis to the width of the active rows",
+   "To reduce the fluence at the edges of the fan, where the patient is thinner"
   ],
   "a": 3,
-  "x": "The filter is thin at the centre and thick at the edges, so it compensates for the shorter path through the patient at the edges, equalises the signal across the detector and lowers surface dose. It does harden the edge rays more than the central rays, so it does not raise the energy equally. Slice thickness is set by collimation along z, and scatter is reduced by anti-scatter collimation at the detector, not by the bowtie."
+  "x": "The bowtie filter is thin at the centre and thick at the edges. It makes up for the shorter path through the edge of the patient, so the dose at the periphery is lower and the signal is more uniform across the detector. Low-energy photons are removed equally from all rays by the flat filter; the bowtie hardens the edge rays more than the central rays. Scattered photons are stopped by the anti-scatter grid or septa at the detector. The beam width along the table axis is set by the collimator."
  },
  {
   "id": "dct-003",
   "t": "ctphysics",
   "lv": 1,
-  "q": "A ring artefact centred on the rotation axis appears in a uniform phantom scanned on a third-generation scanner. What is the most likely cause?",
+  "q": "On a third-generation CT scanner, one detector element away from the middle of the detector arc reads too low in every projection. What appears in the image of a uniform phantom?",
   "o": [
-   "A miscalibrated or faulty detector element",
-   "Movement of the phantom during the rotation",
-   "Beam hardening in the phantom",
-   "Too few projections acquired per rotation"
+   "A thin ring centred on the isocentre",
+   "A straight streak across the whole phantom",
+   "A smooth dark area at the phantom centre",
+   "A double contour along the phantom edge"
   ],
   "a": 0,
-  "x": "In third-generation geometry the detector arc rotates with the tube, so one channel samples a fixed distance from the axis at every angle; a consistent error in that channel is back projected as a ring. Motion produces streaks or double edges, beam hardening produces cupping or dark bands, and too few views produce fine aliasing streaks near sharp edges."
+  "x": "In third-generation geometry the detector arc rotates with the tube, so one element samples a fixed distance from the isocentre at every angle. A constant error in it is therefore back projected as a ring. A straight streak comes from an error in a single ray of one projection, not from one that repeats at every angle. A smooth dark area at the centre is cupping, from beam hardening or scatter. A double contour comes from movement of the phantom during the rotation."
  },
  {
   "id": "dct-004",
   "t": "ctphysics",
   "lv": 1,
-  "q": "Which statement about CT numbers is correct?",
+  "q": "On the Hounsfield scale used in clinical CT, what are the CT numbers of water and of air?",
   "o": [
-   "They are independent of tube voltage for every material, so bone has the same CT number at 80 and 140 kV",
-   "They are proportional to physical density whatever the atomic number",
-   "They are scaled to the attenuation coefficient of water, so water is 0 HU and air is about −1000 HU",
-   "A voxel of −100 HU is most likely cortical bone"
+   "Water 1000 HU, air 0 HU",
+   "Water 0 HU, air −500 HU",
+   "Water 0 HU, air −1000 HU",
+   "Water −1000 HU, air 0 HU"
   ],
   "a": 2,
-  "x": "HU = 1000 (μ − μ<sub>w</sub>)/μ<sub>w</sub>, so water is 0 and air (μ near zero) is about −1000. Because μ depends on energy, the CT number of high-Z materials such as iodine, calcium and bone changes markedly with kV, while water-like tissue changes little. CT number follows attenuation, which depends on atomic number as well as density. A value of −100 HU is typical of fat; cortical bone is above +1000."
+  "x": "HU = 1000 (μ − μ<sub>w</sub>)/μ<sub>w</sub>. For water μ = μ<sub>w</sub>, which gives 0 HU; for air μ is near zero, which gives about −1000 HU. Water 1000 HU with air 0 HU would follow from 1000 μ/μ<sub>w</sub>, without subtracting water. An air value of −500 HU belongs to a scale factor of 500, as on the first EMI scanners. Water −1000 HU with air 0 HU exchanges the two materials. Between the fixed points a CT number follows the attenuation: fat is near −100 HU and cortical bone is above +1000 HU."
  },
  {
   "id": "dct-005",
   "t": "ctphysics",
   "lv": 2,
-  "q": "Why is each projection filtered with a ramp filter before back projection in filtered back projection?",
+  "q": "In filtered back projection, what does the ramp filter correct when it is applied to each projection?",
   "o": [
-   "To suppress high-frequency noise by smoothing the projection",
-   "To compensate for the 1/r blurring of simple back projection, which arises because low spatial frequencies are sampled more densely than high ones",
-   "To correct for beam hardening along each ray",
-   "To convert the transmitted intensities into line integrals"
+   "The noise that comes from the limited number of photons detected in each ray",
+   "The 1/r blurring that comes from the dense sampling of low spatial frequencies",
+   "The cupping that comes from the higher mean energy of rays through the centre",
+   "The blurring that comes from the finite size of focal spot and detector element"
   ],
   "a": 1,
-  "x": "By the central slice theorem the projections fill Fourier space on radial lines, so low frequencies are oversampled in proportion to 1/|k|. Multiplying by |k| (the ramp) restores a uniform weighting. The ramp itself amplifies noise; smoothing comes from the window that is multiplied with it, and ramp × window is the kernel. Converting intensity to a line integral is the logarithm step, and beam hardening is handled by a separate correction."
+  "x": "By the central slice theorem each projection fills one radial line in Fourier space, so low spatial frequencies are sampled more densely, in proportion to 1/|k|. Plain back projection therefore blurs each point as 1/r, and multiplying by |k|, the ramp, restores an even weighting. Noise is not corrected: the ramp amplifies it, and a window is multiplied with the ramp to limit this. Cupping comes from beam hardening and needs its own correction of the projections. Blurring by the focal spot and the detector element is part of the measured data, and the ideal ramp does not remove it."
  },
  {
   "id": "dct-006",
@@ -75,237 +75,237 @@
   "lv": 2,
   "q": "An iodine-enhanced aorta has a higher CT number at 80 kV than at 120 kV for the same iodine concentration. What is the main reason?",
   "o": [
-   "The mean photon energy at 80 kV is closer to the 33.2 keV K edge of iodine, where photoelectric absorption is strong",
-   "Compton scattering by iodine increases as the photon energy falls",
-   "Beam hardening is greater at 80 kV and raises all CT numbers",
-   "The detector is more efficient at lower tube voltage"
+   "The photons are on average closer to the K edge of iodine, where absorption is stronger",
+   "The photons are scattered more by iodine, as its Compton cross-section rises steeply",
+   "The beam is hardened more in the patient, which raises the CT number of dense vessels",
+   "The detector absorbs a larger share of the photons, which raises the vessel signal"
   ],
   "a": 0,
-  "x": "Photoelectric absorption in a high-Z element rises steeply as the photon energy falls towards its K edge, so iodine attenuates much more, relative to water, at low kV. The Compton cross-section depends little on Z and varies slowly with energy. Beam hardening is not the cause of the larger scaled CT number, and detector efficiency affects noise, not the HU scale. This is the basis of low-kV contrast protocols and of dual-energy iodine maps."
+  "x": "The K edge of iodine is at 33.2 keV. The mean photon energy at 80 kV is closer to it than at 120 kV, and the photoelectric absorption varies roughly as Z<sup>3</sup>/E<sup>3</sup>, so iodine (Z = 53) gains much more attenuation than water. The Compton cross-section changes slowly with energy and hardly depends on Z per electron, so it does not separate iodine from water. Hardening raises the mean energy and so lowers the CT number of iodine. The detector efficiency affects the noise; it cancels when the signal is compared with the unattenuated beam. Low-kV angiography rests on this effect."
  },
  {
   "id": "dct-007",
   "t": "ctphysics",
   "lv": 2,
-  "q": "A uniform water phantom reconstructs with CT numbers about 15 HU lower at the centre than at the edge. This cupping appearance is mainly due to:",
+  "q": "A uniform water phantom reads about 15 HU lower at the centre than near the edge, with a smooth change between them. Which effect explains this?",
   "o": [
-   "a detector element with the wrong gain",
-   "photon starvation at the edge of the phantom",
-   "partial volume averaging along z",
-   "beam hardening, because rays through the centre pass through more water and so have a higher mean energy and a lower μ"
+   "Photon starvation: the longest paths give the noisiest detector signals",
+   "Partial volume: a thick slice averages the water with the phantom wall",
+   "Detector drift: one channel reads too low at every angle of the rotation",
+   "Beam hardening: the longest paths have the highest mean photon energy"
   ],
   "a": 3,
-  "x": "Low-energy photons are absorbed first, so the effective energy of the beam rises with path length. Central rays have the longest path and the highest mean energy, so their measured attenuation is lower than a monoenergetic assumption predicts, and the centre reads low. A faulty element gives a ring, starvation affects the longest paths with streaks and noise, and partial volume depends on slice thickness and structure edges, not a smooth radial profile. Water-based corrections and filtration reduce cupping."
+  "x": "Low-energy photons are absorbed first, so the mean energy rises with the path length. Rays through the centre have the longest path, their measured attenuation is lower than that of a monoenergetic beam, and the centre reads low: cupping. Scatter can add to it. Photon starvation gives noise and streaks along the longest paths, not a smooth fall. Partial volume acts where materials meet within the slice, such as at the wall, not across uniform water. A drifting channel gives a ring at one radius. Filtration and a water-based correction reduce cupping."
  },
  {
   "id": "dct-008",
   "t": "ctphysics",
   "lv": 2,
-  "q": "Compared with filtered back projection at the same dose, a strongly weighted statistical iterative reconstruction typically:",
+  "q": "A uniform phantom is reconstructed with filtered back projection and then, from the same data, with a strong statistical iterative reconstruction. How does the image noise change?",
   "o": [
-   "raises the noise but improves spatial resolution uniformly for all objects",
-   "leaves the noise texture unchanged, so the standard deviation alone describes image quality",
-   "lowers the noise and shifts the noise power spectrum to lower spatial frequencies, while resolution can depend on object contrast and dose",
-   "removes beam hardening and metal artefacts completely"
+   "It keeps its size, and its power spectrum moves to lower spatial frequencies",
+   "It keeps its size, and its power spectrum keeps the same relative shape",
+   "It becomes smaller, and its power spectrum moves to lower spatial frequencies",
+   "It becomes smaller, and its power spectrum keeps the same relative shape"
   ],
   "a": 2,
-  "x": "Iterative methods model photon statistics and regularise, which lowers noise magnitude and moves the noise power spectrum peak to lower frequencies (a smoother, sometimes waxy look). They are non-linear, so a high-contrast MTF does not predict low-contrast detectability, and the standard deviation is not a sufficient quality measure; task-based assessment is expected. They do not remove hardening or metal artefacts unless those are also modelled."
+  "x": "The iterative method weights the data by their photon statistics and penalises noisy images. This lowers the standard deviation and removes mostly fine-grained noise, so the peak of the noise power spectrum moves to lower frequencies and the image looks smooth or waxy. Noise of unchanged size contradicts the purpose of the penalty term. Using the same data does not fix the size or the shape of the noise, because the reconstruction decides how much of it reaches the image. Smaller noise with a spectrum of the same shape is what more mAs gives with filtered back projection. Because the texture changes, the standard deviation alone does not describe image quality; a task-based test is needed."
  },
  {
   "id": "dct-009",
   "t": "ctphysics",
   "lv": 3,
-  "q": "A protocol gives a noise standard deviation of 10 HU. The radiologist asks for 8 HU, with the same kV, slice thickness, kernel and reconstruction settings. By what factor must the mAs increase (quantum-limited noise)?",
+  "q": "A protocol with 5 mm slices has a noise standard deviation of 10 HU. A new version needs 2.5 mm slices and 8 HU, with the same kV, kernel and filtered back projection. By what factor must the mAs change, if the noise is quantum limited?",
   "o": [
-   "1.25",
-   "2.00",
-   "1.56",
-   "0.64"
+   "0.78",
+   "1.6",
+   "2.5",
+   "3.1"
   ],
-  "a": 2,
-  "x": "Quantum noise varies as σ ∝ 1/√mAs, so the required mAs ratio is (10/8)<sup>2</sup> = 1.56, and the dose rises by 56%. The factor 1.25 treats noise as inversely proportional to mAs. A factor of 2.00 would reduce σ by only 29%, to 7.1 HU. The value 0.64 is the inverse, which would lower the mAs and raise the noise."
+  "a": 3,
+  "x": "For quantum-limited noise σ<sup>2</sup> ∝ 1/(mAs × slice thickness). The lower noise needs (10/8)<sup>2</sup> = 1.56 times the mAs and the half slice thickness needs another factor of 2, so the mAs rises by 1.56 × 2 = 3.1. The factor 1.6 leaves out the slice thickness. The factor 2.5 is (10/8) × 2, with the noise ratio not squared. The factor 0.78 is 1.56/2: it treats a thinner slice as if it lowered the noise. CTDI<sub>vol</sub> rises by the same factor of 3.1 at constant pitch, which is why thin slices are often averaged for viewing."
  },
  {
   "id": "dct-010",
   "t": "ctphysics",
-  "lv": 3,
-  "q": "A single-source scanner with a rotation time of 0.35 s uses half-scan reconstruction for a cardiac study. The temporal resolution is approximately:",
+  "lv": 2,
+  "q": "A single-source scanner with a rotation time of 0.35 s uses half-scan reconstruction for a cardiac study. What is the temporal resolution, if the fan angle is neglected?",
   "o": [
-   "350 ms",
-   "117 ms",
    "87.5 ms",
+   "700 ms",
+   "350 ms",
    "175 ms"
   ],
   "a": 3,
-  "x": "Half-scan reconstruction needs about 180 degrees of data (plus the fan angle, ignored here), which is half a rotation: 0.35/2 = 0.175 s. A full rotation (350 ms) would be the resolution with 360 degree reconstruction. The value 87.5 ms is T/4, the nominal figure for a dual-source scanner with two tubes 90 degrees apart, and 117 ms (T/3) has no basis here."
+  "x": "Half-scan reconstruction needs projections over 180 degrees when the fan angle is neglected. One tube turns through this in half a rotation: 0.35 s/2 = 0.175 s = 175 ms. The value 87.5 ms is a quarter of the rotation time, the figure for a dual-source scanner whose two tubes each cover 90 degrees. The value 350 ms belongs to a reconstruction from a full rotation. The value 700 ms multiplies the rotation time by two instead of dividing it."
  },
  {
   "id": "dct-011",
   "t": "ctphysics",
-  "lv": 3,
-  "q": "With kV, mA, rotation time and collimation fixed, the pitch is raised from 0.8 to 1.2. The CTDI<sub>vol</sub> was 20 mGy at pitch 0.8. The new CTDI<sub>vol</sub> is nearest to:",
+  "lv": 2,
+  "q": "A helical body scan has CTDI<sub>vol</sub> = 20.0 mGy at pitch 0.8. The pitch is raised to 1.2, with the kV, mA, rotation time and collimation unchanged. What is the new CTDI<sub>vol</sub>?",
   "o": [
    "13.3 mGy",
-   "20 mGy",
+   "20.0 mGy",
    "16.7 mGy",
-   "30 mGy"
+   "30.0 mGy"
   ],
   "a": 0,
-  "x": "CTDI<sub>w</sub> is fixed by the technique, so CTDI<sub>w</sub> = 20 × 0.8 = 16 mGy, and CTDI<sub>vol</sub> = 16/1.2 = 13.3 mGy: it falls in proportion to 1/pitch. The answer 20 mGy ignores the pitch change. The value 16.7 comes from dividing 20 by the new pitch only, forgetting that 20 already includes the division by 0.8. The value 30 mGy inverts the relation. Note that many scanners hold the effective mAs constant, which raises the current and cancels the change."
+  "x": "CTDI<sub>vol</sub> = CTDI<sub>w</sub>/pitch, and CTDI<sub>w</sub> is fixed by the unchanged technique. CTDI<sub>w</sub> = 20.0 × 0.8 = 16.0 mGy, so the new CTDI<sub>vol</sub> = 16.0/1.2 = 13.3 mGy. The value 16.7 mGy is 20.0/1.2: it forgets that 20.0 mGy already contains the division by 0.8. The value 20.0 mGy takes no account of the pitch. The value 30.0 mGy is 20.0 × 1.2/0.8, with the ratio turned over. Many scanners hold mAs/pitch (the effective mAs) constant; they would raise the mA here, and CTDI<sub>vol</sub> would stay the same."
  },
  {
   "id": "dct-012",
   "t": "ctdosimetry",
   "lv": 1,
-  "q": "How is the weighted CT dose index calculated from CTDI<sub>100</sub> values measured in a body phantom?",
+  "q": "How is the weighted CT dose index CTDI<sub>w</sub> calculated from the CTDI<sub>100</sub> values measured in a phantom?",
   "o": [
    "Two thirds of the central value plus one third of the mean peripheral value",
-   "The arithmetic mean of the central value and the mean peripheral value",
+   "One half of the central value plus one half of the mean peripheral value",
    "One third of the central value plus two thirds of the mean peripheral value",
-   "The central value divided by the pitch"
+   "One fifth of the central value plus four fifths of the mean peripheral value"
   ],
   "a": 2,
-  "x": "CTDI<sub>w</sub> = (1/3) CTDI<sub>100,c</sub> + (2/3) CTDI<sub>100,p</sub>; the weights approximate the relative areas represented by the centre and the periphery, where the dose is usually higher. Reversing the weights would let the lower central dose dominate, and a simple mean ignores the areas. Dividing by pitch is the next step, giving CTDI<sub>vol</sub>, and it is not applied to the central value alone."
+  "x": "CTDI<sub>w</sub> = (1/3) CTDI<sub>100</sub> at the centre + (2/3) CTDI<sub>100</sub> at the periphery. The weights approximate the areas that the central and the peripheral values represent, so that CTDI<sub>w</sub> is close to the mean dose in the slice. Two thirds for the centre turns the weights over and lets the smaller area dominate. One half for each ignores the areas. One fifth and four fifths is the simple mean of the five chamber positions, one central and four peripheral. Division by the pitch is the next step and gives CTDI<sub>vol</sub>."
  },
  {
   "id": "dct-013",
   "t": "ctdosimetry",
   "lv": 1,
-  "q": "Which statement about the dose-length product (DLP) is correct?",
+  "q": "Which dose quantity is multiplied by the scan length to give the dose-length product (DLP) of a helical CT scan, whatever its pitch?",
   "o": [
-   "DLP = CTDI<sub>w</sub> × pitch, in mGy",
-   "DLP = CTDI<sub>vol</sub> × scan length, in mGy cm, so it increases with scan length when CTDI<sub>vol</sub> is unchanged",
-   "DLP is the effective dose in mSv for the examination",
-   "DLP depends on the patient size through the SSDE"
+   "The weighted index CTDI<sub>w</sub>",
+   "The volume index CTDI<sub>vol</sub>",
+   "The size-specific estimate SSDE",
+   "The central phantom value CTDI<sub>100</sub>"
   ],
   "a": 1,
-  "x": "DLP integrates the output along the scanned length and is quoted in mGy cm. An abdomen-only scan and an abdomen-and-pelvis scan with the same settings have the same CTDI<sub>vol</sub> but different DLP. It is not an effective dose, although effective dose is estimated by multiplying it by a k-factor. DLP is computed from CTDI<sub>vol</sub>, and AAPM Report 204 states that SSDE should not be used to alter it."
+  "x": "DLP = CTDI<sub>vol</sub> × scan length, in mGy cm. An abdomen scan and an abdomen-and-pelvis scan with the same settings have the same CTDI<sub>vol</sub>, but the longer scan has the larger DLP. The weighted index CTDI<sub>w</sub> does not contain the pitch, so its product with the length is wrong for any helical scan with a pitch other than 1. AAPM Report 204 states that SSDE must not be used to alter the DLP. The CTDI<sub>100</sub> at the centre leaves out the higher dose at the periphery as well as the pitch."
  },
  {
   "id": "dct-014",
   "t": "ctdosimetry",
   "lv": 1,
-  "q": "The standard CTDI measurement uses a pencil ionisation chamber and a phantom. Which pair is correct?",
+  "q": "Which chamber and phantom are used for the standard measurement of CTDI<sub>100</sub> on a CT scanner?",
   "o": [
-   "A small Farmer-type chamber in a water tank 30 cm deep",
-   "A 100 mm chamber in an anthropomorphic phantom matched to the patient",
-   "A thermoluminescent dosimeter taped to the skin of the patient",
-   "A 100 mm chamber in a PMMA cylinder of 16 cm (head) or 32 cm (body) diameter"
+   "A 0.6 cm<sup>3</sup> Farmer chamber in a PMMA cylinder of 16 cm or 32 cm diameter",
+   "A 0.6 cm<sup>3</sup> Farmer chamber in a water tank at a depth of 5 cm or 10 cm",
+   "A 100 mm pencil chamber in a water cylinder of 20 cm or 30 cm diameter",
+   "A 100 mm pencil chamber in a PMMA cylinder of 16 cm or 32 cm diameter"
   ],
   "a": 3,
-  "x": "CTDI<sub>100</sub> integrates the single-rotation dose profile over ±50 mm, which is what a 100 mm pencil chamber does physically, with the chamber placed in holes in the 16 cm or 32 cm PMMA phantoms. It is a standardised output measurement, not a patient measurement, which is why patient size does not enter. A Farmer chamber and tank are used for radiotherapy dosimetry, and skin TLDs would measure a different quantity altogether."
+  "x": "CTDI<sub>100</sub> is the dose profile of one axial rotation, integrated over ±50 mm and divided by the nominal beam width. A 100 mm pencil chamber does this integration, in holes at the centre and the periphery of a PMMA cylinder of 16 cm (head) or 32 cm (body) diameter. A Farmer chamber in the cylinder samples a short length only; AAPM Report 111 uses such a small chamber for the equilibrium dose, which is another quantity. A Farmer chamber in a water tank belongs to the calibration of radiotherapy beams. Water cylinders serve to test CT number, noise and uniformity."
  },
  {
   "id": "dct-015",
   "t": "ctdosimetry",
   "lv": 1,
-  "q": "A diagnostic reference level (DRL) for CT is best described as:",
+  "q": "What is a diagnostic reference level (DRL) for CT used for?",
   "o": [
-   "an optimisation tool: a level for a typical examination in standard-sized patients, used to identify unusually high doses",
-   "a dose limit above which an individual patient must not be scanned",
-   "the average effective dose to the population from CT",
-   "the maximum CTDI<sub>vol</sub> the scanner can produce"
+   "To find facilities whose typical dose for an examination is unusually high",
+   "To set the highest dose that one patient may receive in an examination",
+   "To set the dose at which the scanner stops and asks for a stated reason",
+   "To estimate the mean effective dose of the population from CT each year"
   ],
   "a": 0,
-  "x": "ICRP Publication 135 presents DRLs as a tool to flag where protocols may need review, applied to groups of standard-sized patients, not to an individual and not as a limit. A patient who needs a higher dose because of size or pathology is scanned appropriately. A DRL is not a population dose and not a hardware specification. DRLs are commonly set at the 75th percentile of facility medians from a survey."
+  "x": "ICRP Publication 135 describes the DRL as a tool for optimisation. A facility compares the median dose of a group of standard-sized patients with the DRL, which is commonly the 75th percentile of the facility medians in a survey, and reviews its protocol if its own median is higher. A DRL is not a dose limit and does not apply to one patient, who may need more dose because of size or the clinical question. The value at which the scanner asks for a reason is the alert value of the NEMA XR 25 scheme. The population dose comes from surveys of how often each examination is done and of its effective dose."
  },
  {
   "id": "dct-016",
   "t": "ctdosimetry",
   "lv": 2,
-  "q": "A neonatal abdominal CT displays CTDI<sub>vol</sub> = 3.0 mGy, referenced to the 32 cm phantom. Compared with this number, the dose to the neonate's tissues is most likely:",
+  "q": "A CT of a newborn's abdomen (effective diameter 12 cm) displays CTDI<sub>vol</sub> = 3.0 mGy for the 32 cm phantom. How large is the mean dose in the scanned tissue, compared with 3.0 mGy?",
   "o": [
-   "about the same, because CTDI<sub>vol</sub> is the dose to the patient",
-   "about two to three times higher",
-   "much lower, because a small patient absorbs less energy overall",
-   "impossible to relate to the display, because CTDI<sub>vol</sub> is defined only in air"
+   "About 7 times as large, as dose varies inversely with the body cross-section",
+   "About 2.4 times as large, as a thin body attenuates the beam less",
+   "About equal, as the index states the dose for the actual scan settings",
+   "About 0.4 times as large, as a small body absorbs less energy in total"
   ],
   "a": 1,
-  "x": "CTDI<sub>vol</sub> is a scanner output in a standard phantom. A small child attenuates less, so tissue dose per unit output is higher: AAPM Report 204 notes that reading it as patient dose can underestimate dose by a factor of 2 to 3 in small children when the 32 cm phantom is the reference. For an effective diameter of 12 cm, Table 1D gives a factor of 2.38, so SSDE is about 7 mGy. The total energy absorbed is small, but dose is energy per unit mass. The index is defined in a phantom, not air, and it can be related to patient dose through size factors."
+  "x": "CTDI<sub>vol</sub> is the output of the scanner in a standard phantom. A thin body attenuates less than the 32 cm phantom, so the dose for the same output is higher: AAPM Report 204 gives a factor of 2.38 at 12 cm, and the size-specific dose estimate is about 7 mGy. A factor of 7 is (32/12)<sup>2</sup>, which assumes that the same energy is absorbed in the smaller cross-section; much of the beam passes through instead. Equal doses would need a patient who attenuates like the phantom. The factor 0.4 is 12/32: the total energy absorbed is indeed smaller, but dose is energy per unit mass."
  },
  {
   "id": "dct-017",
   "t": "ctdosimetry",
   "lv": 2,
-  "q": "Which statement about estimating effective dose from DLP is correct?",
+  "q": "The effective dose of a CT examination is estimated as k × DLP, with a k-factor from a published table. For which purpose is this estimate suitable?",
   "o": [
-   "It gives the risk to the individual patient, because k-factors are patient-specific",
-   "It should use SSDE in place of CTDI<sub>vol</sub> to account for patient size",
-   "It uses a region-specific k-factor and refers to a reference person, so it suits comparing protocols and examinations, not the risk to an individual patient",
-   "It is independent of which phantom the DLP was referenced to"
+   "Stating the cancer risk of the patient who was scanned",
+   "Finding the dose to the organ that received the most",
+   "Comparing the dose of different protocols or scanners",
+   "Correcting the displayed dose for the size of the patient"
   ],
   "a": 2,
-  "x": "E = k × DLP with k in mSv per mGy cm for the body region (AAPM Report 96, Table 3). Effective dose is a protection quantity defined for a reference person and is not a measure of individual risk. AAPM Report 204 states that SSDE must not be used to estimate effective dose with k-factors. The k-factors assume a particular phantom basis (16 cm for head, neck and paediatric values; 32 cm for adult body regions), so the basis matters."
+  "x": "Effective dose is a protection quantity for a reference person. The k-factor (mSv per mGy cm) belongs to a body region and an age group, so the result suits the comparison of protocols, scanners and types of examination. It does not state the cancer risk of one patient, because it contains nothing about that patient's size, sex, health or exact age. It is a weighted sum over the organs, so the highest organ dose cannot be read from it; that needs organ dose software. The correction for size is the size-specific dose estimate (SSDE), and AAPM Report 204 states that SSDE must not be combined with k-factors."
  },
  {
   "id": "dct-018",
   "t": "ctdosimetry",
   "lv": 2,
-  "q": "In a thorax CT, the water-equivalent diameter is usually smaller than the geometric effective diameter. Why?",
+  "q": "In a chest CT, the water-equivalent diameter of the patient is usually smaller than the effective diameter √(AP × LAT). Why?",
   "o": [
-   "Lung attenuates less than soft tissue, so the thorax attenuates the beam like a thinner water cylinder than its geometry suggests",
-   "The table is included in the region of interest",
-   "The localiser radiograph is magnified",
-   "Bone is excluded from the calculation"
+   "Lung attenuates less than water, so the slice acts like a thinner water cylinder",
+   "Ribs attenuate more than water, so they are left out of the averaged region",
+   "The table adds to the effective diameter, but is left out of the averaged region",
+   "The localiser magnifies the chest, so the effective diameter comes out too large"
   ],
   "a": 0,
-  "x": "D<sub>w</sub> is derived from the mean CT number in the region of interest, so a large air-filled lung volume lowers the mean and reduces D<sub>w</sub> compared with the area-based diameter. AAPM Report 220 found that the effective diameter was 4.3% to 21.5% larger than D<sub>w</sub> in thorax phantoms. Using the geometric size therefore underestimates SSDE in the thorax. The table is excluded from the region and bone is included."
+  "x": "The water-equivalent diameter D<sub>w</sub> is that of a water cylinder with the same total attenuation: D<sub>w</sub> = 2 √[(mean HU/1000 + 1) × A/π]. Lung at −700 to −900 HU lowers the mean, so D<sub>w</sub> is smaller than the geometric size. In the thorax phantoms of AAPM Report 220 the effective diameter was 4.3% to 21.5% larger, so it gives an SSDE that is too low. The ribs are inside the averaged region, and they raise D<sub>w</sub> a little. The effective diameter uses the dimensions of the patient without the table. Magnification in the localiser depends on the patient's height in the gantry and can go either way; axial images show the same difference."
  },
  {
   "id": "dct-019",
   "t": "ctdosimetry",
   "lv": 2,
-  "q": "A patient who is 20 weeks pregnant has a CT pulmonary angiogram with the uterus well outside the scanned range. The fetal dose is best described as:",
+  "q": "A patient who is 20 weeks pregnant has a CT pulmonary angiogram with CTDI<sub>vol</sub> = 10 mGy and DLP = 350 mGy cm. The uterus is well outside the scan range. What is the best estimate of the fetal dose?",
   "o": [
-   "of the order of the displayed CTDI<sub>vol</sub>, because the beam is divergent",
-   "about 100 mGy, the threshold for deterministic effects",
-   "zero, because the fetus is outside the primary beam",
-   "typically well below 1 mGy, from internal scatter and leakage"
+   "About 10 mGy, as the fetal dose is of the order of the displayed CTDI<sub>vol</sub>",
+   "About 5 mGy, as the fetus receives the effective dose of the mother",
+   "Zero, as the collimated primary beam does not reach the uterus",
+   "Below 1 mGy, as scattered and leakage radiation reaches the uterus"
   ],
   "a": 3,
-  "x": "With the fetus outside the scanned volume the dose is from radiation scattered within the patient and from leakage, and is typically a small fraction of a milligray for chest CT. When the uterus is in the primary beam, as in abdomen and pelvis scans, the fetal dose is of the order of the CTDI<sub>vol</sub>. It is not zero, because scatter and leakage deliver a small dose. A level near 100 mGy is the figure below which ICRP advice does not expect deterministic effects, not the dose from a chest scan."
+  "x": "With the uterus outside the scan range the fetus receives mainly radiation scattered inside the mother, with a little leakage. For chest CT and CT pulmonary angiography this is typically well below 1 mGy. A dose of the order of CTDI<sub>vol</sub>, 10 mGy here, applies when the uterus is in the primary beam, as in a scan of the abdomen and pelvis. The value 5 mGy is 0.014 × 350 = 4.9 mSv, the effective dose of the mother; it is dominated by the organs in her chest and says nothing about the uterus. The dose is not zero, because collimation does not stop scatter inside the body."
  },
  {
   "id": "dct-020",
   "t": "ctdosimetry",
   "lv": 3,
-  "q": "A CT of the abdomen shows CTDI<sub>vol</sub> = 12 mGy (32 cm phantom). The patient's water-equivalent diameter is 28 cm, for which the AAPM Report 204 conversion factor is 1.32. The SSDE is nearest to:",
+  "q": "A chest CT has CTDI<sub>vol</sub> = 12 mGy (32 cm phantom). The central slice has an area of 700 cm<sup>2</sup> and a mean CT number of −300 HU. The factors of AAPM Report 204 for the 32 cm phantom are 1.48 at 25 cm and 1.23 at 30 cm. With D<sub>w</sub> = 2 √[(mean HU/1000 + 1) × A/π], what is the size-specific dose estimate?",
   "o": [
-   "9.1 mGy",
+   "8.1 mGy",
    "12 mGy",
-   "16 mGy",
-   "20 mGy"
+   "15 mGy",
+   "18 mGy"
   ],
-  "a": 2,
-  "x": "SSDE = f × CTDI<sub>vol</sub> = 1.32 × 12 = 15.8 mGy, quoted as about 16 mGy (two significant figures suit an uncertainty of about 20%). The value 9.1 mGy comes from dividing by the factor. The value 12 mGy treats CTDI<sub>vol</sub> as the patient dose. The value 20 mGy uses the factor for a 21 cm patient (about 1.7), taken from the wrong row of the table. The uncertainty on SSDE is about 20%."
+  "a": 3,
+  "x": "The water-equivalent diameter is D<sub>w</sub> = 2 √(0.70 × 700/π) = 25 cm, so the factor is 1.48 and SSDE = 1.48 × 12 = 18 mGy. The value 15 mGy uses the geometric diameter 2 √(700/π) = 30 cm with the factor 1.23; it ignores that lung attenuates less than water. The value 12 mGy takes CTDI<sub>vol</sub> as the dose to the patient. The value 8.1 mGy divides by 1.48 instead of multiplying. An SSDE has an uncertainty of about 20%, so two figures are enough."
  },
  {
   "id": "dct-021",
   "t": "ctdosimetry",
-  "lv": 3,
-  "q": "A chest CT has DLP = 650 mGy cm. Using the adult chest k-factor of 0.014 mSv per mGy cm, the effective dose is nearest to:",
+  "lv": 2,
+  "q": "An adult chest CT has CTDI<sub>vol</sub> = 16 mGy (32 cm phantom), SSDE = 21 mGy and DLP = 650 mGy cm. The table of k-factors in AAPM Report 96 lists for the chest 0.014 mSv per mGy cm (adult) and 0.039 mSv per mGy cm (newborn). What is the effective dose?",
   "o": [
-   "1.4 mSv",
+   "12 mSv",
    "9.1 mSv",
-   "9.8 mSv",
-   "25 mSv"
+   "25 mSv",
+   "46 mSv"
   ],
   "a": 1,
-  "x": "E = k × DLP = 0.014 × 650 = 9.1 mSv. The value 1.4 mSv results from using the adult head k-factor (0.0021), 9.8 mSv from the abdomen and pelvis factor (0.015), and 25 mSv from the neonatal chest factor (0.039). The region and age must match the examination, and the answer carries an uncertainty of tens of per cent."
+  "x": "E = k × DLP = 0.014 × 650 = 9.1 mSv. The value 12 mSv first scales the DLP by SSDE/CTDI<sub>vol</sub> = 21/16; AAPM Report 204 states that SSDE must not be used for the effective dose, because the k-factors were derived for CTDI<sub>vol</sub> in a standard phantom. The value 25 mSv uses the factor for a newborn, 0.039 × 650. The value 46 mSv is 650/14: it writes k as 14 µSv per mGy cm and then divides the DLP by it instead of multiplying. The result has an uncertainty of tens of per cent and applies to a reference person."
  },
  {
   "id": "dct-022",
   "t": "ctdosimetry",
   "lv": 3,
-  "q": "A 5-year-old child has a chest CT with CTDI<sub>vol</sub> = 4.0 mGy (16 cm phantom basis) over a scan length of 30 cm. Using k = 0.018 mSv per mGy cm for this age, the effective dose is nearest to:",
+  "q": "A 5-year-old child has a chest CT with CTDI<sub>vol</sub> = 4.0 mGy, referenced to the 16 cm phantom, over a scan length of 30 cm. AAPM Report 96 gives these k-factors for the chest, in mSv per mGy cm: 0.039 at birth and 0.018 at 5 years (16 cm phantom), and 0.014 for adults (32 cm phantom). What is the effective dose?",
   "o": [
    "2.2 mSv",
-   "0.22 mSv",
+   "1.1 mSv",
    "1.7 mSv",
    "4.7 mSv"
   ],
   "a": 0,
-  "x": "DLP = 4.0 × 30 = 120 mGy cm and E = 0.018 × 120 = 2.16 mSv, about 2.2 mSv. The value 0.22 mSv is a decimal slip. The value 1.7 mSv uses the adult chest factor (0.014), 22% lower; that factor is for an adult and also assumes the 32 cm phantom, so it does not match this DLP. The value 4.7 mSv uses the neonatal factor (0.039). The age-specific k-factors in AAPM Report 96, Table 3, are for the matching phantom basis."
+  "x": "DLP = 4.0 × 30 = 120 mGy cm. The factor for 5 years refers to the 16 cm phantom, as the displayed CTDI<sub>vol</sub> does, so E = 0.018 × 120 = 2.2 mSv. The value 1.7 mSv uses the adult factor of 0.014, which has the wrong age and the wrong phantom. The value 1.1 mSv halves CTDI<sub>vol</sub> first, to convert it to the 32 cm phantom; this is needed only if the k-factor refers to that phantom. The value 4.7 mSv uses the factor for a newborn. The phantom of the display and that of the k-factor must be the same, otherwise the result is wrong by about a factor of 2."
  },
  {
   "id": "dct-w01",

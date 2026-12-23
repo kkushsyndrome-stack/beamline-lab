@@ -3,589 +3,589 @@
   "id": "bra-001",
   "t": "brachysources",
   "lv": 1,
-  "q": "Which statement defines the air-kerma strength S<sub>K</sub> of a brachytherapy source, and in which unit is it expressed?",
+  "q": "How is the air-kerma strength S<sub>K</sub> of a brachytherapy source defined?",
   "o": [
-   "The absorbed dose rate to water at 1 cm on the transverse axis of the source; the unit is cGy h⁻¹",
-   "The air-kerma rate in vacuum at a calibration distance d on the transverse axis, multiplied by d²; the unit U = µGy m² h⁻¹",
-   "The activity of the radionuclide in the source core, corrected for self-absorption in the capsule; the unit is Bq",
-   "The exposure rate at 1 m from the source in a treatment room, including room scatter; the unit is R h⁻¹"
+   "The air-kerma rate of the bare core at 1 m, before any absorption in the capsule",
+   "The air-kerma rate measured in room air at 1 cm from the source, without corrections",
+   "The air-kerma rate in vacuum at distance d on the transverse axis, multiplied by d²",
+   "The dose rate to water at 1 cm on the transverse axis, per unit of contained activity"
   ],
-  "a": 1,
-  "x": "S<sub>K</sub> is the product of the air-kerma rate (with scatter and attenuation in air removed, as if in vacuum) at a distance d along the transverse axis and d², so it does not depend on the distance chosen. It describes the photon output that leaves the capsule, which is what the dose calculation needs. Dose rate to water at 1 cm is the product of S<sub>K</sub> and the dose-rate constant, not the strength itself. Activity says nothing about the filtration of the capsule, and exposure in a room includes scatter and is not a source property. 1 U = 1 µGy m² h⁻¹ = 1 cGy cm² h⁻¹."
+  "a": 2,
+  "x": "S<sub>K</sub> is the air-kerma rate in vacuum on the transverse axis, multiplied by d², so it does not depend on the distance chosen. The unit is U: 1 U = 1 µGy m² h⁻¹ = 1 cGy cm² h⁻¹. It describes the photons that leave the capsule, so a value for the bare core misses the filtration of the capsule. A reading in room air still contains attenuation and scatter in the air and scatter from the room, which must be removed. Dose rate to water at 1 cm follows from S<sub>K</sub> through the dose-rate constant; it is not the strength, and the contained activity does not fix the output."
  },
  {
   "id": "bra-002",
   "t": "brachysources",
   "lv": 1,
-  "q": "An Ir-192 HDR source has a half-life of about 74 days. What is the main practical consequence for a department?",
+  "q": "How often is the Ir-192 source of an HDR afterloader typically exchanged, and how much of its strength does it lose per day?",
   "o": [
-   "A strength entered at commissioning stays valid for the life of the source, because decay over a treatment course is small",
-   "The source needs to be exchanged only every few years, so the decay correction can be ignored",
-   "The source must be exchanged monthly, because the strength falls to a quarter within a month",
-   "The source is exchanged about every three months, and the strength used for planning must be decayed to the treatment date"
+   "Every 3 to 4 months, with a loss of about 0.9% a day",
+   "Every 5 to 6 years, with a loss of about 0.04% a day",
+   "Every 1 to 2 years, with a loss of about 0.1% a day",
+   "Every 3 to 4 weeks, with a loss of about 4% a day"
   ],
-  "a": 3,
-  "x": "With T½ of about 74 days the strength falls by about 1% every day (1 − 0.5<sup>1/73.83</sup> = 0.93%), so a source is normally exchanged after three to four months, when it has fallen to about 43% to 32% of its initial value, and the treatment-planning system or afterloader must decay the strength to the day of treatment. The 'few years' option describes Co-60 (about 5.3 years), and 'monthly' describes a nuclide such as Pd-103 (about 17 days). A decay of 0.9% per day is not negligible over a course of fractions given weeks apart."
+  "a": 0,
+  "x": "Ir-192 has a half-life of 73.8 days, so it loses 1 − 0.5<sup>1/73.8</sup> = 0.93% a day. After 90 to 120 days 43% to 32% of the strength is left, treatments take two to three times as long, and the source is exchanged. A loss of 4% a day belongs to a half-life of 17 days, as for Pd-103. A loss of 0.04% a day belongs to Co-60 (5.27 years). A loss of 0.1% a day is too small by a factor of about ten and would need a half-life near 700 days."
  },
  {
   "id": "bra-003",
   "t": "brachysources",
   "lv": 2,
-  "q": "A well-type chamber is used to assay an HDR source. Why is the reading taken with the source at the position of maximum response (the 'sweet spot') in the well?",
+  "q": "A well-type chamber is used to assay an HDR source. Why is the source measured at the “sweet spot”, where the response is highest?",
   "o": [
-   "At that position the chamber collects every photon the source emits, so no calibration factor is needed",
-   "At that position the chamber wall reaches charged-particle equilibrium for Ir-192, which does not happen elsewhere",
-   "Near the maximum the reading changes least with small errors in source position, so the measurement is the most reproducible",
-   "At that position the recombination correction becomes zero because the air volume is at its largest"
+   "The larger signal there makes a correction for ion recombination unnecessary",
+   "The energy response is flat there, so one calibration factor serves for all nuclides",
+   "The gas surrounds the source on all sides there, so a calibration factor is not needed",
+   "The reading there changes very little if the source is a millimetre out of position"
   ],
-  "a": 2,
-  "x": "The response of a well chamber along the axis of the well rises to a flat maximum. At the maximum the slope is nearly zero, so a position error of a millimetre or so changes the reading by a negligible amount. The chamber still needs a calibration factor, because it collects only a fraction of the photons and its response depends on photon energy. Equilibrium conditions and recombination are not what defines the sweet spot, and recombination does not vanish there."
+  "a": 3,
+  "x": "Along the axis of the well the response rises to a flat maximum. The slope is nearly zero there, so a position error of about a millimetre changes the reading by a negligible amount and the assay is reproducible. Recombination depends on the ionisation rate in the gas and does not vanish where the signal is largest. The response still depends on photon energy, so a factor for Ir-192 does not serve for other nuclides. Many photons cross the gas without interacting, so a calibration factor from a standards laboratory is needed at every position."
  },
  {
   "id": "bra-004",
   "t": "brachysources",
   "lv": 2,
-  "q": "A well chamber has a calibration factor, traceable to a standards laboratory, for HDR Ir-192 sources of one model. A colleague proposes to use it to assay I-125 seeds. What is the correct view?",
+  "q": "A well chamber has a calibration factor from a standards laboratory for one model of HDR Ir-192 source. What is needed before it is used to assay I-125 seeds?",
   "o": [
-   "It is valid if the reading is corrected for decay to the date of the calibration",
-   "It is valid because all brachytherapy sources emit photons and the chamber measures charge per unit air kerma",
-   "It is not valid: the response depends on photon energy and source construction, so each radionuclide and model needs its own traceable factor",
-   "It is valid if the Ir-192 factor is scaled by the ratio of the mean photon energies"
+   "A reading of the Ir-192 source on the same day, as the reference for the seeds",
+   "A new factor, measured with a seed of the same type and known air-kerma strength",
+   "The Ir-192 factor multiplied by the ratio of the two mean photon energies",
+   "The Ir-192 factor decayed from its calibration date with the I-125 half-life"
   ],
-  "a": 2,
-  "x": "A well chamber is not a free-air device: its response varies strongly with photon energy (and with the capsule and internal structure that filter the spectrum), and by a large factor between 28 keV and 360 keV photons. A calibration factor is therefore specific to the source type, and in practice to the source model. Decay correction concerns the time of the measurement, not the energy dependence, and a scaling by mean energy is not a measured calibration and is not traceable."
+  "a": 1,
+  "x": "The response of a well chamber depends strongly on photon energy and on the construction of the source, and I-125 (about 28 keV) lies far below Ir-192 (about 360 keV). The factor must therefore be measured anew, with a seed of the same model whose air-kerma strength is traceable to a standards laboratory. A reading of the Ir-192 source shows that the chamber is constant, but says nothing about its response at 28 keV. The response is not proportional to energy, so the ratio of the mean energies gives no valid factor. A calibration factor belongs to the chamber and does not decay; only the source does."
  },
  {
   "id": "bra-005",
   "t": "brachysources",
-  "lv": 3,
-  "q": "An HDR source has a certified air-kerma strength of 40,800 U on 1 March. Taking the Ir-192 half-life as 73.83 days, what is the strength 29 days later?",
+  "lv": 2,
+  "q": "An HDR Ir-192 source has an air-kerma strength of 40,800 U on 1 March. What is its strength 29 days later (half-life 73.83 days)?",
   "o": [
+   "9,725 U",
    "31,075 U",
-   "27,547 U",
-   "32,787 U",
-   "39,244 U"
+   "24,774 U",
+   "27,547 U"
   ],
-  "a": 0,
-  "x": "S = 40,800 × 0.5<sup>29/73.83</sup> = 40,800 × 0.7617 = 31,075 U. Using the half-life as if it were the mean life (e<sup>−29/73.83</sup>) gives 27,547 U, which is too low; a linear fall of half the strength per half-life gives 32,787 U, which ignores that decay is exponential; and taking the half-life as 73.83 weeks instead of days (a unit slip) gives 39,244 U, which is barely decayed."
+  "a": 1,
+  "x": "S = 40,800 × 0.5<sup>29/73.83</sup> = 40,800 × 0.7617 = 31,075 U. Using the half-life as if it were the mean life, e<sup>−29/73.83</sup>, gives 27,547 U. A linear fall to zero within one half-life, 40,800 × (1 − 29/73.83), gives 24,774 U; decay is exponential, and half is still there after one half-life. Taking the fraction lost (0.2383) for the fraction left gives 9,725 U."
  },
  {
   "id": "bra-006",
   "t": "brachysources",
   "lv": 2,
-  "q": "Which test checks that an HDR afterloader places the source at the commanded dwell positions, and what is a typical tolerance?",
+  "q": "US NRC rules (10 CFR 35.633) require a test of source positioning accuracy for an HDR afterloader. Which test and tolerance fit this requirement?",
   "o": [
-   "Imaging the source (autoradiograph, camera or radiograph) against a ruler or markers in a test applicator; about ±1 mm",
-   "A well-chamber reading at three dwell positions compared with the vendor certificate; about ±1 cm",
-   "A stopwatch measurement of the dwell time at the console; about ±1 mm",
-   "A comparison of the decayed source strength in the planning system with the hand calculation; about ±5%"
+   "Autoradiograph of the source beside a ruler in a test applicator; ±5 mm",
+   "Well-chamber reading of the source at the point of highest response; ±1 mm",
+   "Well-chamber reading of the source at the point of highest response; ±5 mm",
+   "Autoradiograph of the source beside a ruler in a test applicator; ±1 mm"
   ],
-  "a": 0,
-  "x": "Source positioning accuracy is tested geometrically: the source (or a dummy marker at the same position) is imaged against a scale, usually on film, with a camera system or with a radiograph, and the position error is compared with a tolerance of ±1 mm, the value also named in the US NRC list of full-calibration measurements. A well-chamber reading tests strength and not position (and only weakly), a stopwatch tests timers, and the decay comparison tests the strength entry."
+  "a": 3,
+  "x": "Position is tested by geometry: the source is imaged on film, by a camera or by a radiograph against a scale, and compared with the programmed dwell position. The rule asks for ±1 mm. A tolerance of 5 mm confuses it with the 5% allowed for the output; at a point 2 cm away a shift of 5 mm towards it would raise the dose by 78%. A well-chamber reading at the point of highest response measures strength. That point is chosen because the reading hardly reacts to position there, so it cannot show an error of a millimetre."
  },
  {
   "id": "bra-007",
   "t": "brachysources",
   "lv": 2,
-  "q": "The US NRC rules require full calibration of an HDR afterloader at each source replacement, with a quarterly interval only for sources whose half-life exceeds 75 days. How does this apply to Ir-192?",
+  "q": "Under US NRC rules (10 CFR 35.633) a quarterly full calibration applies to HDR units with a source half-life above 75 days. When is it required for an Ir-192 unit after its first use?",
   "o": [
-   "A full calibration is required every quarter, because Ir-192 has a half-life longer than 75 days",
-   "A full calibration is not required if the vendor certificate is available and the source has not been moved",
-   "A full calibration is required once a year, as for low dose-rate units, whatever the nuclide",
-   "Ir-192 (half-life about 74 days) is below the threshold, so full calibration follows each source exchange or repair, with decay corrected at intervals consistent with 1% decay"
+   "After each source replacement, and after relocation or a major repair",
+   "Every quarter, and also after each source replacement or major repair",
+   "Once a year, and also after relocation or a major repair of the unit",
+   "On each treatment day before the first patient, and after a major repair"
   ],
-  "a": 3,
-  "x": "The quarterly full calibration in 10 CFR 35.633 applies to HDR, medium and pulsed dose-rate units whose sources have a half-life greater than 75 days (Co-60 and Cs-137 qualify, Ir-192 at 73.8 days does not), so for Ir-192 the calibration is tied to first use, source replacement, relocation and major repair. Decay must be calculated at intervals consistent with 1% physical decay. A certificate does not replace the user's calibration, and the annual interval is for low dose-rate units. Local regulators' current documents govern in other jurisdictions."
+  "a": 0,
+  "x": "Ir-192 has a half-life of 73.8 days, just below the threshold, so the quarterly interval does not apply. Full calibration follows each source replacement (every three to four months in practice), relocation of the unit, and repairs that remove the source or affect its exposure assembly. The quarterly rule holds for Co-60 HDR units (5.27 years). The yearly interval is for low dose-rate units. The checks on each treatment day are the shorter spot-checks of 10 CFR 35.643. Other countries have their own rules."
  },
  {
   "id": "bra-008",
   "t": "brachysources",
-  "lv": 2,
-  "q": "Which set of checks must be made before the first use of an HDR afterloader on each treatment day under US NRC rules?",
+  "lv": 1,
+  "q": "Which set of checks do US NRC rules (10 CFR 35.643) require before the first use of an HDR afterloader on each treatment day?",
   "o": [
-   "A full source-strength measurement in a well chamber and a comparison with the certificate within ±5%",
-   "Door interlocks, source-exposure indicators, viewing and intercom, emergency equipment, position monitor, timer, computer clock and the decayed activity held in the unit",
-   "Source positional accuracy at all dwell positions of every channel and the length of every applicator",
-   "A leak test of the source with a wipe of the transfer tube and a dose-calculation test of the planning system"
+   "Leak test of the source, inventory of sources, radiation levels around the safe",
+   "Applicator lengths, retraction on battery power, function of the transfer tubes",
+   "Door interlocks, source-position monitor, timer accuracy, decayed activity in the unit",
+   "Source output, positioning accuracy, timer linearity, length of the transfer tubes"
   ],
-  "a": 1,
-  "x": "10 CFR 35.643 lists the periodic spot-checks (before first use each day for HDR, medium and pulsed units): interlocks at each room entrance, source-exposure indicator lights, viewing and intercom systems, emergency response equipment, radiation monitors that indicate source position, timer accuracy, the date and time on the unit's computer clock, and the decayed source activity recorded in the computer. Strength measurement, positioning accuracy and applicator lengths belong to full calibration, and leak tests and planning-system tests are separate programmes."
+  "a": 2,
+  "x": "The spot-checks before first use on a day cover the door interlocks, source-exposure lights, viewing and intercom, emergency equipment, the monitors that show source position, timer accuracy, the date and time in the computer, and the decayed activity in the unit. Output, positioning accuracy, timer linearity, tube and applicator lengths, battery retraction and the function of the tubes belong to the full calibration (10 CFR 35.633), done at source replacement. Leak tests and the inventory of sources follow their own longer intervals."
  },
  {
   "id": "bra-009",
   "t": "brachysources",
   "lv": 3,
-  "q": "A well-chamber assay of a new HDR source gives a strength 7.6% lower than the vendor's certificate decayed to the same time. The chamber agreed with its long-lived reference source last month. What is the best next step?",
+  "q": "A well-chamber assay of a new HDR source is 7.6% below the certificate decayed to the same time. The chamber passed its constancy check; the action level is 5%. What is the right decision, and why?",
   "o": [
-   "Enter the lower measured value, because it is the safer choice for the patient",
-   "Investigate before clinical use: repeat the measurement and check source position, temperature and pressure, electrometer settings and the certificate time; use a second chamber or person; contact the vendor",
-   "Enter the mean of the two values, which halves the possible error",
-   "Enter the vendor value, because the certificate is traceable and the chamber is only a check"
+   "Hold the source and find the cause: entering the lower value could underdose patients by 8%",
+   "Enter the certificate value: entering the lower value could overdose patients by 8%",
+   "Hold the source and find the cause: entering the lower value could overdose patients by 8%",
+   "Enter the measured value: entering the certificate value could overdose patients by 8%"
   ],
-  "a": 1,
-  "x": "A disagreement beyond the action level (typically 5%) is not resolved by choosing a number. Entering a strength that is too low makes the planning system lengthen dwell times, so if the true value is higher the patient is overdosed by the same percentage: 'safer' is wrong. Averaging gives a value neither source supports, and trusting the certificate alone removes the independent check that the assay exists to provide. Find the cause first (set-up, chamber, time, units), then decide."
+  "a": 2,
+  "x": "The difference is beyond the action level, so neither value is used until the cause is found: source position, temperature and pressure, electrometer, certificate time, a second chamber, the vendor. If the certificate is right and the lower value is entered, the planning system lengthens the dwell times by 1/0.924 = 1.082, an overdose of 8%, not an underdose. Entering the certificate value names that risk correctly but ignores what the assay found. If the measured value is right, the certificate value makes the dwell times too short and underdoses by 7.6%."
  },
  {
   "id": "bra-010",
   "t": "brachysources",
   "lv": 1,
-  "q": "What is the purpose of the dummy (check) cable that an HDR afterloader sends along each channel before the active source?",
+  "q": "An HDR afterloader sends a dummy (check) cable along each path before the active source. What does this run show?",
   "o": [
-   "To measure the air-kerma strength of the source before each fraction",
-   "To keep the active source cool while the applicator is positioned",
-   "To act as a second source that contributes a small dose to the first dwell position",
-   "To verify that the path through the transfer tube and applicator is clear and has the expected length before the radioactive source is driven out"
+   "That the transfer tube and applicator are clear and of the expected length",
+   "That each transfer tube is joined to the channel that the plan assigns to it",
+   "That the source strength agrees with the decayed value stored in the unit",
+   "That the dwell times in the plan agree with the timer of the afterloader"
   ],
-  "a": 3,
-  "x": "The dummy cable (inactive source) travels the programmed path first. If it meets a kinked tube, a wrong connection or an obstruction, or reaches a different length from that planned, the unit stops and the active source is never sent into a blocked channel, where it could become stuck. It carries no activity, so it does not measure strength, does not need cooling and gives no dose."
+  "a": 0,
+  "x": "The dummy cable carries no activity and travels the path first. If it meets a kink, an obstruction or a wrong connection, or finds another length than expected, the unit stops before the active source leaves the safe, where it could otherwise become stuck in the patient. It cannot tell two exchanged tubes of the same length apart, so the channel connections are checked by two persons. It measures no radiation, so it gives no source strength; that needs a well chamber. The timer has its own check against a clock."
  },
  {
   "id": "bra-011",
   "t": "brachysources",
-  "lv": 3,
-  "q": "Compared with Ir-192, which statement about an HDR Co-60 source is correct?",
+  "lv": 2,
+  "q": "An HDR unit uses Co-60 in place of Ir-192. How do the interval between source exchanges and the concrete thickness for equal attenuation change?",
   "o": [
-   "The longer half-life (about 5.3 years) means less frequent exchange, but the higher photon energy (about 1.25 MeV) needs thicker room shielding",
-   "The shorter half-life gives a lower dose rate, but the photons are easier to shield",
-   "The lower photon energy gives a steeper dose fall-off and thinner room shielding, but the source must be changed every few months",
-   "The photon energy is the same, so only the half-life differs and room shielding is unchanged"
+   "Exchange about every 2 months; concrete of about the same thickness",
+   "Exchange about every 2 months; concrete about 1.4 times as thick",
+   "Exchange about every 5 years; concrete of about the same thickness",
+   "Exchange about every 5 years; concrete about 1.4 times as thick"
   ],
-  "a": 0,
-  "x": "Co-60 emits photons of 1.17 and 1.33 MeV, against an average of roughly 0.36 MeV leaving an Ir-192 source. The benefits are a half-life of about 5.3 years (exchange perhaps every five years, little decay correction) and a stable output; the costs are a larger shielding requirement (TVLs in concrete are much larger), source and applicator size constraints and a different dose distribution at depth. The other options reverse the energy or half-life."
+  "a": 3,
+  "x": "Co-60 has a half-life of 5.27 years against 74 days for Ir-192, so one source serves for about five years. Its photons of 1.17 and 1.33 MeV are more penetrating than the 0.36 MeV average of Ir-192, and the tenth-value layer in concrete is about 1.4 times as large. The same thickness would hold only if the photon energies were the same. An exchange every 2 months would suit a half-life shorter than that of Ir-192, which is itself exchanged every three to four months."
  },
  {
   "id": "bra-012",
   "t": "brachysafety",
   "lv": 1,
-  "q": "Under US NRC regulations, in addition to the 1 mSv annual limit, what limit applies to the external dose to an individual in an unrestricted area from a licensed operation?",
+  "q": "US NRC rules (10 CFR 20.1301) limit the external dose in an unrestricted area from a licensed operation in any one hour, besides the yearly limit for the public. What is the hourly limit?",
   "o": [
-   "0.02 mSv in any one week",
-   "0.2 mSv in any one hour",
-   "0.02 mSv in any one hour",
-   "0.1 mSv in any one day"
+   "0.002 mSv",
+   "0.02 mSv",
+   "0.05 mSv",
+   "0.1 mSv"
   ],
-  "a": 2,
-  "x": "10 CFR 20.1301(a)(2) requires that the external dose in an unrestricted area from the licensed operation not exceed 0.02 mSv (0.002 rem) in any one hour, in addition to the 1 mSv (0.1 rem) a year in 20.1301(a)(1). The weekly figure of 0.02 mSv is the design goal commonly used for uncontrolled areas in shielding reports (1 mSv per year spread over 50 weeks), which is why it is the tempting wrong answer. The other values are not NRC limits. Regulators in other countries set their own limits, and their current documents govern."
+  "a": 1,
+  "x": "10 CFR 20.1301(a)(2) limits the external dose in an unrestricted area to 0.02 mSv (0.002 rem) in any one hour, besides 1 mSv (0.1 rem) a year to a member of the public. Reading the figure in rem as if it were in mSv gives 0.002 mSv. A dose above 0.05 mSv in one hour at 30 cm defines a “radiation area” in the same rules (20.1003). The value 0.1 mSv is a common design goal per week, not per hour, for controlled areas. Other countries have their own limits."
  },
  {
   "id": "bra-013",
   "t": "brachysafety",
   "lv": 1,
-  "q": "For a package of radioactive material, what is the transport index?",
+  "q": "How is the transport index of a package of radioactive material found from a survey?",
   "o": [
-   "The maximum dose rate at the surface of the package in mSv/h",
-   "The activity in the package divided by the A<sub>2</sub> value for the nuclide",
-   "The maximum dose rate in mSv/h at 1 m from the external surface of the package, multiplied by 100 (a dimensionless number)",
-   "The dose rate at 1 m from the package in µSv/h, divided by 100"
+   "The highest dose rate on contact with its surface, in mSv/h, multiplied by 100",
+   "The highest dose rate at 1 m from its surface, in µSv/h, divided by 100",
+   "The highest dose rate on contact with its surface, in µSv/h, divided by 100",
+   "The highest dose rate at 1 m from its surface, in mSv/h, multiplied by 100"
   ],
-  "a": 2,
-  "x": "The transport index (TI) is a dimensionless number: the maximum dose rate at 1 m from the external surface, in mSv/h, multiplied by 100 (so 0.005 mSv/h gives 0.5). With the surface dose rate, it determines the category of the package label (White-I, Yellow-II or Yellow-III) and the limits for storage and transport together. It is not a surface dose rate and it is not a ratio of activities."
+  "a": 3,
+  "x": "The transport index is the highest dose rate at 1 m from the external surface, in mSv/h, multiplied by 100; it is written without a unit. For 5 µSv/h = 0.005 mSv/h at 1 m it is 0.5. In µSv/h the same rule means dividing by 10; dividing by 100 gives 0.05, ten times too small. The dose rate on contact is a separate quantity: together with the transport index it decides the label (White-I, Yellow-II or Yellow-III), but it does not enter the index."
  },
  {
   "id": "bra-014",
   "t": "brachysafety",
-  "lv": 1,
-  "q": "A staff member stands 1 m from an unshielded HDR source and then steps back to 2 m. Ignoring attenuation and scatter in air, by what factor does the dose rate fall?",
+  "lv": 2,
+  "q": "A staff member stands 1 m from an unshielded HDR source and steps back to 3 m. By what factor does the dose rate fall, if attenuation and scatter in air are ignored?",
   "o": [
+   "9",
+   "6",
    "4",
-   "2",
-   "8",
-   "16"
+   "3"
   ],
   "a": 0,
-  "x": "Dose rate from a small source follows the inverse-square law: doubling the distance reduces the rate by 2² = 4. A factor of 2 would apply to a line source of infinite length, and factors of 8 or 16 are not given by any simple law at these distances. Distance is the cheapest protection in an emergency, but at 1 m an unshielded 40,000 U source still gives about 40 mGy/h in air."
+  "x": "The source is small compared with the distance, so the inverse-square law holds: the rate falls by (3/1)² = 9. For a source of 40,000 U it falls from 40 mGy/h to 4.4 mGy/h. A factor of 3 forgets the square and would hold near a long line source. A factor of 4 squares the 2 m stepped back instead of the ratio of the distances. A factor of 6 doubles the ratio instead of squaring it."
  },
  {
   "id": "bra-015",
   "t": "brachysafety",
   "lv": 2,
-  "q": "During a treatment the afterloader console shows that the source has not returned to its safe after the programmed time. What is the correct first action?",
+  "q": "The programmed time of an HDR treatment has ended, but the indicator shows that the source is still in the patient. What should the operator do first?",
   "o": [
-   "Enter the room at once and pull the applicator from the patient before checking anything",
-   "Wait until the programmed second treatment finishes, since the timer will retract the source",
-   "Telephone the vendor and keep everyone outside the room until the vendor engineer arrives",
-   "Use the emergency stop and retract at the console, check the area monitor, and follow the written sequence (door, hand retraction, removal of the applicator into a shielded container)"
+   "Go in with a survey meter, and turn the hand crank to retract the source",
+   "Go in with long forceps, and move the applicator to a shielded container",
+   "Press the emergency stop, retract from outside and read the room monitor",
+   "Call the physicist and the safety officer, and wait for them before acting"
   ],
-  "a": 3,
-  "x": "The written emergency procedure (required by 10 CFR 35.610 and the equivalent rules elsewhere) starts with the controls available at the console and the monitor reading, because they may solve the problem without any exposure. If the source stays out, the sequence escalates under the direction of the physicist or RSO: hand retraction with a survey meter, then removal of the applicator from the patient into an emergency container. Entering unmonitored risks a large dose, waiting prolongs the patient's exposure, and waiting for the vendor leaves the patient with a source in place."
+  "a": 2,
+  "x": "The written emergency procedure (in the US required by 10 CFR 35.610) starts with the controls outside the room and the reading of the room monitor, because they can solve the problem at once and without dose to staff. The hand crank comes later, if the monitor still shows the source. Moving the applicator to a shielded container follows only if the crank fails. The physicist and the safety officer are called, but while the operator waits for them the source goes on irradiating the patient at the same place."
  },
  {
   "id": "bra-016",
   "t": "brachysafety",
   "lv": 2,
-  "q": "What should happen when the HDR treatment-room door is opened during a treatment?",
+  "q": "What happens when the door of an HDR treatment room is opened during a treatment?",
   "o": [
-   "An alarm sounds, but the source stays out so the treatment is not interrupted",
-   "The interlock interrupts treatment and the source retracts to the safe; treatment resumes only by a deliberate restart at the console after the door is closed",
-   "The source pauses at the current dwell position and restarts by itself when the door closes",
-   "The door cannot be opened while the source is out, so no interlock action is needed"
+   "The source returns to the safe, and comes out again when the door is closed",
+   "The source returns to the safe, and stays there until a restart at the console",
+   "The source stays at its dwell position, and an alarm sounds at the console",
+   "The source stays at its dwell position, and the timer stops until the door is closed"
   ],
   "a": 1,
-  "x": "The door interlock is a safety system independent of the treatment program: opening the door retracts the source immediately, and the unit does not restart by itself, so a person cannot be exposed through an accidental restart. The interlock is tested daily. An alarm alone does not protect, an automatic restart defeats the purpose of the interlock, and doors are designed to be openable from inside the room."
+  "x": "The door interlock retracts the source at once. Treatment goes on only after a deliberate restart at the console with the door closed, so that nobody can be in the room unnoticed. A source that comes out again when the door closes could expose a person who has just gone in. An alarm alone gives no protection to the person at the door. Stopping the timer with the source in place would irradiate the patient without counting the time. The interlock is tested on each treatment day."
  },
  {
   "id": "bra-017",
   "t": "brachysafety",
   "lv": 2,
-  "q": "A package containing a new HDR source arrives at the department. What must be done before it is accepted into storage?",
+  "q": "A package with a new HDR source arrives in the department. What is done before the source goes into the store?",
   "o": [
-   "Open it in the treatment room and assay the source immediately, then survey the package",
-   "Survey the package surface and take wipes for removable contamination, check the contents and certificate against the order, and record the receipt",
-   "Check the paperwork only, because surveys are the carrier's responsibility",
-   "Store it unopened for 24 hours to let the radiation level decay before any survey"
+   "Store it closed for one day so that the radiation level falls, then survey and wipe it",
+   "Survey and wipe the package, then check its contents against the order and certificate",
+   "Check the certificate against the order, then store it on the survey made by the carrier",
+   "Assay the source in the well chamber, then survey and wipe the empty package"
   ],
   "a": 1,
-  "x": "On receipt, the package is surveyed (surface dose rate and, as required, at 1 m) and wiped for removable contamination, and the contents, source model, serial number and certificate are checked against the order, because a damaged package or a wrong source is only discovered this way. The receipt is recorded in the source inventory. Opening it first or storing it unchecked removes the point of the check, and the decay of an Ir-192 package in 24 hours is only about 1%."
+  "x": "The package is surveyed at the surface and at 1 m and wiped for removable contamination while it is still closed, because this shows damage before anybody opens it. Then model, serial number and certificate are compared with the order, and the receipt goes into the inventory. An assay before the survey opens a package that may be damaged. The survey by the carrier says nothing about damage on the way. A day of waiting changes the radiation level of Ir-192 by less than 1%."
  },
  {
   "id": "bra-018",
   "t": "brachysafety",
   "lv": 2,
-  "q": "Why is an HDR Ir-192 treatment room usually shielded without separating 'primary' and 'secondary' barriers?",
+  "q": "Why does the shielding design of an HDR Ir-192 room not separate primary and secondary barriers?",
   "o": [
-   "Ir-192 photons are too low in energy to produce scattered radiation in the patient",
-   "The source is collimated in the applicator, so the beam direction is known and fixed",
-   "Scatter from the patient is the only radiation that reaches the walls, and it is always small",
-   "The source is effectively isotropic and can be at many positions, so each barrier is designed for the shortest source-to-point distance with no use factor"
+   "The patient absorbs nearly all the primary photons, so each wall gets mainly scatter",
+   "The photons are too low in energy to scatter, so each wall gets primary photons alone",
+   "The dose rate is far below that of a linac, so each wall can have the same thickness",
+   "The source emits in all directions from many positions, so each wall gets the full output"
   ],
   "a": 3,
-  "x": "In a linac room, a collimated beam points at known walls, giving a use factor and a primary barrier. A brachytherapy source radiates almost equally in all directions and its position changes between patients, so the design assumes the full output from the nearest possible position to every wall, floor and ceiling. Scatter does exist for Ir-192 and is included in the broad-beam transmission data used, but is not the only radiation reaching the walls."
+  "x": "A linac beam points at known walls, which gives primary barriers with a use factor. A brachytherapy source emits nearly equally in all directions and its position changes between patients, so every wall, floor and ceiling is designed for the full output from the nearest source position, without a use factor. The patient absorbs only part of the 360 keV photons. These photons do scatter, and the broad-beam transmission data include it. The dose rate is lower than for a linac, but each thickness still follows from distance, occupancy and the design goal."
  },
  {
   "id": "bra-019",
   "t": "brachysafety",
   "lv": 3,
-  "q": "A barrier must reduce the weekly dose at a point from 0.90 mSv to 0.02 mSv. The tenth-value layer for the source in concrete is 15 cm. What thickness is needed?",
+  "q": "A concrete barrier must reduce the weekly dose at a point from 0.90 mSv to 0.02 mSv. The tenth-value layer of concrete for the source is 15 cm. What thickness is needed?",
   "o": [
    "25 cm",
-   "82 cm",
-   "3 cm",
-   "57 cm"
+   "57 cm",
+   "68 cm",
+   "82 cm"
   ],
   "a": 0,
-  "x": "The required transmission is B = 0.02/0.90 = 0.0222. The number of tenth-value layers is n = log<sub>10</sub>(1/B) = log<sub>10</sub>(45.0) = 1.653, so the thickness is 1.653 × 15 cm = 24.8 cm. Treating 15 cm as a half-value layer gives 82 cm, dividing the ratio 45 by 15 gives a meaningless 3 cm, and using the natural logarithm gives 57 cm."
+  "x": "The transmission needed is B = 0.02/0.90 = 0.0222. The number of tenth-value layers is log<sub>10</sub>(1/B) = log<sub>10</sub>(45) = 1.65, so the thickness is 1.65 × 15 cm = 25 cm. The natural logarithm (3.81) gives 57 cm. Dividing 45 by 10 to get 4.5 layers gives 68 cm; but layers multiply, so two of them already reduce the dose 100 times. Using 15 cm as a half-value layer (5.49 layers) gives 82 cm."
  },
  {
   "id": "bra-020",
   "t": "brachysafety",
   "lv": 3,
-  "q": "During an emergency a physicist must stay 0.5 m from an unshielded HDR source of strength 38,000 U for 90 s. Taking 1 mGy of air kerma as 1 mSv and ignoring attenuation, what dose is received?",
+  "q": "In an emergency a physicist stays 0.5 m from an unshielded HDR source of 38,000 U for 90 s. What dose is received, if 1 mGy of air kerma counts as 1 mSv and attenuation is ignored?",
   "o": [
+   "0.24 mSv",
    "0.95 mSv",
-   "1.9 mSv",
    "3.8 mSv",
-   "7.6 mSv"
+   "1.9 mSv"
   ],
   "a": 2,
-  "x": "At 1 m the rate is 38,000 µGy/h = 38 mGy/h. At 0.5 m it is 38 × (1/0.5)² = 152 mGy/h. In 90 s (0.025 h) the dose is 152 × 0.025 = 3.8 mSv. Omitting the distance factor gives 0.95 mSv, using a factor 2 instead of 4 gives 1.9 mSv, and using 180 s gives 7.6 mSv. The dose is a useful fraction of the annual limit and shows why every second near the source counts."
+  "x": "At 1 m the rate is 38,000 µGy/h = 38 mGy/h. At 0.5 m it is 38 × (1/0.5)² = 152 mGy/h. In 90 s = 0.025 h the dose is 152 × 0.025 = 3.8 mSv. Forgetting the square (a factor of 2) gives 1.9 mSv. Leaving out the distance gives 0.95 mSv. Turning the distance ratio over (a factor of ¼) gives 0.24 mSv. The result is almost a fifth of the 20 mSv a year that the ICRP recommends as an average limit for workers, from a stay of 90 seconds."
  },
  {
   "id": "bra-021",
   "t": "brachysafety",
   "lv": 2,
-  "q": "Which is part of the secure management of sealed brachytherapy sources in storage?",
+  "q": "Which records let a department find out soonest that a sealed brachytherapy source is missing from its store?",
   "o": [
-   "Keeping the storage key on the console at all times so that staff can respond to an emergency",
-   "Reconciling the inventory only when a source is disposed of or returned",
-   "Locked, access-controlled storage, an inventory reconciled at defined intervals, and a record of every removal and return",
-   "No special storage for sealed sources, because the capsule cannot release activity"
+   "A log of each removal and return, with an inventory count at set intervals",
+   "A log of the leak tests, with an inventory count when a source is disposed of",
+   "A list of the sources received, with the certificate and activity of each one",
+   "A record of dose rates outside the store, with the personal dosimeter results"
   ],
-  "a": 2,
-  "x": "Source security means preventing unauthorised access and loss: the sources are kept in a locked, shielded store; the inventory is checked against the records at defined intervals; and every removal and return is logged by name and time. Leak tests of sealed sources at intervals set by the licence (commonly about six months) check that the capsule has not failed, which is why the claim that sealed sources need no special storage is wrong. A key that is permanently on the console defeats access control, and an inventory reconciled only at disposal would let a loss go unnoticed for months."
+  "a": 0,
+  "x": "If each removal and return is logged with name and time, a source that has not come back is an open entry, and a count at set intervals finds any gap between the records and the store. Leak tests show whether a capsule is intact; a count made only at disposal lets a loss go unnoticed for months. A list of the sources received shows what should be there, not what is there. Dose rates outside a shielded store are low with or without one source, and dosimeters show the exposure of persons."
  },
  {
   "id": "bra-022",
   "t": "brachyplanning",
   "lv": 1,
-  "q": "In the AAPM TG-43 formalism the dose-rate constant Λ is defined as:",
+  "q": "What is the dose-rate constant Λ in the AAPM TG-43 formalism?",
   "o": [
-   "The dose rate to water at 1 cm on the transverse axis per unit air-kerma strength, in cGy h⁻¹ U⁻¹",
-   "The dose rate to water at 1 cm on the transverse axis per unit of apparent activity, in cGy h⁻¹ mCi⁻¹",
-   "The ratio of the dose rate at 1 cm to that at 2 cm on the transverse axis, which is dimensionless",
-   "The air-kerma rate at 1 m per unit of activity, in µGy m² MBq⁻¹ h⁻¹"
+   "Dose rate to water at 1 cm on the transverse axis, per unit apparent activity",
+   "Air-kerma rate in air at 1 m on the transverse axis, per unit apparent activity",
+   "Air-kerma rate in air at 1 m on the transverse axis, per unit air-kerma strength",
+   "Dose rate to water at 1 cm on the transverse axis, per unit air-kerma strength"
   ],
-  "a": 0,
-  "x": "Λ = Ḋ(r<sub>0</sub>, θ<sub>0</sub>)/S<sub>K</sub> with r<sub>0</sub> = 1 cm and θ<sub>0</sub> = 90°, so it converts air-kerma strength into dose rate to water at the reference point. For HDR Ir-192 sources the value is about 1.11 cGy h⁻¹ U⁻¹ (consensus value 1.109 for one common source model). A constant per unit apparent activity is the older approach that TG-43 replaced, the ratio of doses at two distances is the radial dose function, and the air-kerma rate constant per unit activity belongs to the nuclide and capsule, not to the water dose."
+  "a": 3,
+  "x": "Λ = Ḋ(r<sub>0</sub>, θ<sub>0</sub>)/S<sub>K</sub> with r<sub>0</sub> = 1 cm and θ<sub>0</sub> = 90°, in cGy h⁻¹ U⁻¹. It turns the strength of the source into dose rate to water at the reference point; for a common HDR Ir-192 model it is 1.109. A constant per unit apparent activity belongs to the older method that TG-43 replaced. The air-kerma rate at 1 m per unit activity is the air-kerma rate constant, used to convert between strength and activity. The air-kerma rate at 1 m per unit air-kerma strength is 1 µGy/h per U by definition and carries no information."
  },
  {
   "id": "bra-023",
   "t": "brachyplanning",
   "lv": 1,
-  "q": "After the applicator has been reconstructed in an HDR plan, what is the main way in which the dose distribution is shaped?",
+  "q": "The applicator has been reconstructed in an HDR plan. Which quantities are then varied to shape the dose distribution?",
   "o": [
-   "By entering a different source strength for each channel",
-   "By changing the speed at which the source cable is driven between dwell positions",
-   "By choosing a wedge or compensator for each channel",
-   "By choosing the dwell positions and the dwell time at each position"
+   "The speed of the drive cable and the time spent at each dwell position",
+   "The dwell positions that are used and the time spent at each one",
+   "The source strength in each channel and the speed of the drive cable",
+   "The dwell positions that are used and the source strength at each one"
   ],
-  "a": 3,
-  "x": "The stepping source is a single source whose strength is fixed (and the same for every channel), so the distribution is built by choosing where it stops (the active dwell positions) and for how long. Longer dwell times at a position raise the dose around it. The transit speed is not a planning variable, although the transit dose is a small effect, and wedges belong to external-beam therapy."
+  "a": 1,
+  "x": "One stepping source treats the whole plan, so its strength on the day is the same at every position. The planner or the optimiser chooses where it stops and for how long; a longer time at a position raises the dose around it. The source strength cannot be changed from position to position or from channel to channel; that is possible only in implants with separate seeds. The speed of the cable is fixed by the machine. It causes a small transit dose, but it is not a planning variable."
  },
  {
   "id": "bra-024",
   "t": "brachyplanning",
   "lv": 2,
-  "q": "Which effect does a TG-43 calculation not account for?",
+  "q": "Which effect on the dose is left out of a standard TG-43 calculation?",
   "o": [
-   "The attenuation and scatter of photons in water around the source",
-   "Tissue heterogeneity and finite patient boundaries, and the shielding in applicators, because the patient is taken as unbounded water",
-   "The anisotropy of the dose distribution close to the source ends",
+   "The scatter of photons in water around the source",
+   "The filtration of photons along the source axis",
+   "The missing scatter near the skin of the patient",
    "The finite length of the active core of the source"
   ],
-  "a": 1,
-  "x": "TG-43 gives the dose rate to water in an unbounded water medium using measured or Monte Carlo data for the source: the radial dose function includes attenuation and scatter in water, the anisotropy function includes the ends of the source and its capsule, and the geometry function includes the active length. It does not include bone, air or lung, missing scatter near the skin, or shielded applicators and the shielding of one source by another. Model-based methods (TG-186) address those."
+  "a": 2,
+  "x": "TG-43 uses data for the source in a large volume of water, so the dose near the skin, where scatter is missing, comes out too high. For the same reason it leaves out bone, air, lung and shielded applicators; the model-based methods of AAPM TG-186 include them. Attenuation and scatter in water are contained in the radial dose function g(r). The filtration along the axis, in the core and the ends of the capsule, is contained in the anisotropy function F(r, θ). The length of the core is contained in the geometry function."
  },
  {
   "id": "bra-025",
   "t": "brachyplanning",
   "lv": 2,
-  "q": "Between 1 and 5 cm in water the radial dose function g(r) of an Ir-192 HDR source stays close to 1. What does this tell you?",
+  "q": "For an HDR Ir-192 source the radial dose function g(r) stays within about 1% of 1 from 1 to 5 cm in water. What does this show?",
   "o": [
-   "Ir-192 photons are not attenuated by water at these distances",
-   "The dose falls almost exactly as the geometry function (about inverse square) over this range, because attenuation and build-up of scatter in water nearly cancel",
-   "The dose falls as 1/r over this range, so the source behaves like a long line",
-   "The function is normalised to 1 at every distance, so it contains no information"
+   "Scatter build-up nearly cancels attenuation, so the dose falls nearly as 1/r²",
+   "Water hardly attenuates these photons, so the dose falls nearly as 1/r²",
+   "Scatter build-up nearly cancels the inverse-square law, so the dose stays flat",
+   "The source acts as a long line at these distances, so the dose falls as 1/r"
   ],
-  "a": 1,
-  "x": "g(r) describes the extra change with distance beyond the geometry function. For Ir-192 the photons are attenuated in water (the primary beam falls by roughly 10% per cm), but the scattered photons that build up compensate until beyond about 5 cm, so g stays within about 1% of unity to 5 cm and falls to about 0.94 at 10 cm. Hence a good hand estimate of dose at distance is inverse-square scaling from 1 cm. It is normalised to 1 only at 1 cm."
+  "a": 0,
+  "x": "g(r) holds the change of dose with distance that is left after the geometry function, which is close to 1/r² for this short source. Water does attenuate the primary photons, by about 10% per cm, but scattered photons build up and nearly make up for it, so g stays near 1 up to 5 cm and falls to about 0.94 at 10 cm. The inverse-square fall is not in g and is not cancelled: the dose rate at 5 cm is about 1/25 of that at 1 cm. A core of 3.6 mm is short, not a long line, at 1 cm and more."
  },
  {
   "id": "bra-026",
   "t": "brachyplanning",
-  "lv": 3,
-  "q": "The dose rate at 1 cm on the transverse axis of an HDR source is set to 1.000 (relative). Using the point-source geometry function and g(10 cm) = 0.943, what is the relative dose rate at 10 cm?",
+  "lv": 2,
+  "q": "The dose rate of an HDR source at 1 cm on the transverse axis is set to 1. What is the relative dose rate at 10 cm in water, with the point-source model and g(10 cm) = 0.943?",
   "o": [
-   "0.0100",
    "0.0943",
-   "0.943",
-   "0.0094"
+   "0.0106",
+   "0.00943",
+   "0.0100"
   ],
-  "a": 3,
-  "x": "The point-source form gives Ḋ(r)/Ḋ(1 cm) = g(r) × (1/r)² / (1/1)² = 0.943 × 0.01 = 0.00943, about 0.0094. Omitting g gives 0.0100, using 1/r instead of 1/r² gives 0.0943, and quoting g itself gives 0.943. At 10 cm the dose rate is about 1% of its value at 1 cm, which is why the dose is so heterogeneous in the treated volume."
+  "a": 2,
+  "x": "The point-source model gives Ḋ(10 cm)/Ḋ(1 cm) = g(10 cm) × (1/10)² = 0.943 × 0.0100 = 0.00943, since g(1 cm) = 1. Leaving out g gives 0.0100, the inverse-square law alone. Dividing by g instead of multiplying gives 0.0106; attenuation wins at this distance, so the dose must lie below the inverse-square value. Using 1/r instead of 1/r² gives 0.0943."
  },
  {
   "id": "bra-027",
   "t": "brachyplanning",
   "lv": 2,
-  "q": "Compared with 2 Gy fractions, what is the radiobiological consequence of raising the dose per fraction in HDR brachytherapy?",
+  "q": "A course in 2 Gy fractions is replaced by a few large HDR fractions with equal effect on the tumour (α/β = 10 Gy). Late tissue (α/β = 3 Gy) gets the same dose per fraction. How does the effect on it change?",
   "o": [
-   "Late-responding tissue (low α/β) is spared less than tumour, so for equal tumour effect the risk of late effects rises",
-   "Tumour and late-responding tissue change equally, because the effect depends only on total dose",
-   "Late effects fall, because more repair takes place between large fractions",
-   "The effect depends on the dose rate only; fraction size does not matter"
+   "It falls, because tissue with a low α/β repairs more between large fractions",
+   "It falls, because the matched schedule needs a smaller total dose",
+   "It stays the same, because schedules matched for tumour match for all tissues",
+   "It rises, because tissue with a low α/β is more sensitive to fraction size"
   ],
-  "a": 0,
-  "x": "In the linear-quadratic model the biologically effective dose is BED = nd(1 + d/(α/β)). A low α/β (about 3 Gy for late tissue, about 10 Gy for many tumours) makes the BED rise faster with dose per fraction for late tissue. HDR plans therefore compensate by using smaller totals and by constraining the dose to nearby organs, and they rely on the steep dose gradient to keep organs at risk at a much lower dose per fraction than the target."
+  "a": 3,
+  "x": "BED = n d [1 + d/(α/β)]. For 30 × 2 Gy the tumour BED is 72 Gy; 5 fractions of 8 Gy (40 Gy in total) give the same. The BED of late tissue then rises from 100 Gy to 147 Gy, because the term d/(α/β) weighs more when α/β is low. Large fractions reduce the sparing of late tissue by repair; they do not increase it. The total dose is smaller, but the higher effect per gray more than makes up for it. A match holds for one α/β only. HDR therefore relies on the dose gradient to give late tissue less dose."
  },
  {
   "id": "bra-028",
   "t": "brachyplanning",
   "lv": 3,
-  "q": "A tumour (α/β = 10 Gy) receives 5 fractions of 6 Gy from HDR brachytherapy. Ignoring repair between fractions and repopulation, what is the EQD2?",
+  "q": "A tumour (α/β = 10 Gy) receives 5 HDR fractions of 6 Gy. What is the equivalent dose in 2 Gy fractions (EQD2), if repair between fractions is complete and there is no repopulation?",
   "o": [
-   "30.0 Gy",
-   "48.0 Gy",
-   "40.0 Gy",
-   "54.0 Gy"
+   "25 Gy",
+   "40 Gy",
+   "30 Gy",
+   "48 Gy"
   ],
-  "a": 2,
-  "x": "BED = n d (1 + d/(α/β)) = 5 × 6 × (1 + 6/10) = 48.0 Gy. EQD2 = BED/(1 + 2/(α/β)) = 48.0/1.2 = 40.0 Gy. The physical dose of 30.0 Gy underestimates the effect of large fractions; 48.0 Gy is the BED and not the 2 Gy-equivalent; and 54.0 Gy is the EQD2 of the same schedule for late tissue with α/β = 3 Gy (BED 90 Gy divided by 1.667), not for the tumour."
+  "a": 1,
+  "x": "BED = n d [1 + d/(α/β)] = 30 × (1 + 6/10) = 48 Gy. EQD2 = BED/[1 + 2/(α/β)] = 48/1.2 = 40 Gy. Taking the physical dose as the answer gives 30 Gy and ignores that 6 Gy fractions act more strongly per gray. Dividing the physical dose by 1.2 without the factor 1.6 gives 25 Gy. Stopping at the BED gives 48 Gy; a BED is not a dose in 2 Gy fractions and cannot be added to one."
  },
  {
   "id": "bra-029",
   "t": "brachyplanning",
   "lv": 2,
-  "q": "Why is MRI often preferred to CT for target definition in image-guided brachytherapy of the cervix, and what is the accompanying limitation?",
+  "q": "What does MRI offer over CT for planning brachytherapy of the cervix, and at what cost?",
   "o": [
-   "Its higher electron-density accuracy gives better dose calculation, but it takes longer and has a lower resolution",
-   "Its higher photon energy shows applicators better, but the images cannot be used for contouring organs",
-   "Its soft-tissue contrast shows the tumour and uterine anatomy better, but applicators are harder to see, geometric distortion is possible and MR-compatible applicators are needed",
-   "Its lack of ionising radiation means no applicator reconstruction is needed, but it cannot be used with applicators in place"
+   "Electron densities for dose calculation; applicators are harder to reconstruct",
+   "Lower geometric distortion; the tumour boundary is harder to contour",
+   "Better contrast of tumour and uterus; applicators are harder to reconstruct",
+   "Better contrast of tumour and uterus; bladder and rectum are harder to contour"
   ],
   "a": 2,
-  "x": "MRI separates tumour and cervix from surrounding tissue far better than CT, which is why it is the reference for target volumes. The applicators have to be MR-compatible, appear as signal voids (or with markers) and need reconstruction with care, and distortion and slice thickness add to the reconstruction uncertainty. CT is faster, gives clear applicator geometry and is simple to use for reconstruction, but its soft-tissue contrast is poorer. MRI does not provide electron density, and applicators are used in place."
+  "x": "MRI separates tumour, cervix and uterus far better than CT, which makes it the reference for the target. The applicator must be MR-compatible and appears as a signal void or by markers, so its reconstruction is less certain than on CT. Bladder and rectum are seen on MRI at least as well as on CT, so they are not harder to contour. Geometric distortion is a weakness of MRI, not a strength, and the tumour boundary is what it shows best. The MR signal does not give electron density; CT numbers do, and TG-43 does not use it."
  },
  {
   "id": "bra-030",
   "t": "brachyplanning",
   "lv": 2,
-  "q": "Which plan check is best able to find an error in the source strength or decay entered into the planning system?",
+  "q": "In a planning system the strength of an HDR source was decayed to the wrong date. Which check is most likely to find this?",
   "o": [
-   "An independent hand or spreadsheet calculation of dose at a point from the dwell times, using the decayed strength from a separate record",
-   "Visual comparison of the isodose lines with those of the previous fraction's plan",
-   "Checking that the applicator image is displayed with the correct orientation",
-   "Confirming that the dose-volume histogram of the target meets the prescription"
+   "A point-dose calculation from the dwell times and a separate source record",
+   "A comparison of the isodose lines with the plan of the previous fraction",
+   "A review of the target dose-volume histogram against the prescription",
+   "A comparison of source positions at the console with the approved plan"
   ],
   "a": 0,
-  "x": "A TPS used with the wrong strength will still give plans that look right and meet the prescription, because the optimiser adjusts the times to the strength it was given. Only a calculation that uses an independent record of the strength (and decay to the treatment date) reveals the error. Isodose shape, orientation and DVH checks test other things (the geometry, the contours, the optimisation), not the absolute calibration of the source."
+  "x": "With a wrong strength the planning system adapts the dwell times to it, so the plan looks right and meets the prescription on paper. A calculation of the dose at a point from the dwell times, with the strength taken from a separate record and decayed independently, shows the difference. Isodose lines depend on the relative dwell times and look the same as before. The dose-volume histogram is calculated with the same wrong strength. Source positions test the transfer of the geometry and do not depend on the strength."
  },
  {
   "id": "bra-031",
   "t": "brachyplanning",
   "lv": 1,
-  "q": "By the ICRU 38 classification of dose rate, brachytherapy is classed as high dose rate when the dose rate at the reference point exceeds about:",
+  "q": "In the dose-rate classes of ICRU Report 38, above which dose rate at the prescription point is brachytherapy called high dose rate?",
   "o": [
    "0.4 Gy/h",
+   "12 Gy/h",
    "2 Gy/h",
-   "100 Gy/h",
-   "12 Gy/h"
+   "100 Gy/h"
   ],
-  "a": 3,
-  "x": "The classification usually quoted from ICRU Report 38 is low dose rate 0.4 to 2 Gy/h, medium dose rate 2 to 12 Gy/h, and high dose rate above 12 Gy/h. A new HDR Ir-192 source of about 40,000 U gives about 7 Gy per minute at 1 cm and still about 12 Gy/h at 6 cm, so treatments last minutes. 0.4 and 2 Gy/h are lower class boundaries, and 100 Gy/h is not a class boundary."
+  "a": 1,
+  "x": "ICRU Report 38 calls 0.4 to 2 Gy/h low dose rate, 2 to 12 Gy/h medium dose rate, and more than 12 Gy/h (0.2 Gy/min) high dose rate. The value 0.4 Gy/h is the lower limit of low dose rate, and 2 Gy/h is the limit between low and medium dose rate. The value 100 Gy/h is not a limit of a class; it is near the dose rate that a new Ir-192 HDR source of 40,000 U gives at 2 cm (111 Gy/h)."
  },
  {
   "id": "bra-032",
   "t": "brachyplanning",
-  "lv": 3,
-  "q": "In an HDR plan the dose point lies 2.0 cm from a dwell position. The source is actually 1 mm closer than planned. What is the approximate dose error at the point?",
+  "lv": 2,
+  "q": "In an HDR plan a dose point lies 2.0 cm from a single dwell position. In treatment the source sits 1 mm closer to the point. By how much does the dose rate there differ from the plan (inverse-square law)?",
   "o": [
-   "About +2%",
-   "About +10%",
-   "About +5%",
-   "About +50%"
+   "+17%",
+   "+5%",
+   "−9%",
+   "+11%"
   ],
-  "a": 1,
-  "x": "For an inverse-square falloff, δD/D ≈ 2 δr/r = 2 × 1 mm / 20 mm = 10%; exactly (2.0/1.9)² − 1 = 10.8%. At 1 cm the same shift gives about 20%, and at 5 cm only about 4%. A 2% or 5% answer takes the error in distance as 1% or half the gradient, and 50% is far too large. This is why reconstruction accuracy matters more near the applicator, where the organs at risk are."
+  "a": 3,
+  "x": "The distance is 1.9 cm instead of 2.0 cm, so the dose rate changes by (2.0/1.9)² − 1 = +10.8%. The rule 2 δr/r = 2 × 1/20 gives 10%. Forgetting the square gives +5%. The third power of the ratio gives +17%. Moving the source 1 mm away instead of closer gives (2.0/2.1)² − 1 = −9%. At 1 cm the same shift changes the dose rate by more than 20%, which is why reconstruction matters most for organs next to the applicator."
  },
  {
   "id": "bra-033",
   "t": "ldrbrachy",
   "lv": 1,
-  "q": "Which combination of properties makes I-125 suitable for permanent interstitial implants?",
+  "q": "Which mean photon energy and half-life make I-125 seeds suitable for permanent implants?",
   "o": [
-   "High mean photon energy (about 355 keV), so the dose reaches the whole target from few seeds, and a half-life of about 74 days",
-   "Low mean photon energy (about 28 keV), so the dose is local and little reaches others, and a half-life of about 59 days",
-   "Emission of beta particles only, so the dose is delivered locally with no photon exposure to others",
-   "A half-life of about 5 years, so the dose is delivered over a few years and no source is lost"
+   "About 28 keV and about 59 days",
+   "About 28 keV and about 8 days",
+   "About 360 keV and about 59 days",
+   "About 360 keV and about 8 days"
   ],
-  "a": 1,
-  "x": "I-125 emits photons averaging about 28 keV, which are strongly attenuated in tissue (the dose falls rapidly beyond a centimetre or two) and shielded by thin lead, so staff and family exposure is small. The half-life of 59.4 days means that most of the dose is delivered within a few months. The 355 keV and 74 days belong to Ir-192, which is used as a temporary implant; beta-only emitters are used in plaques and not in seeds; and a half-life of 5 years describes Co-60."
+  "a": 0,
+  "x": "I-125 emits photons with a mean energy of about 28 keV and has a half-life of 59.4 days. The low energy keeps the dose close to the seeds and the exposure of other people small, and after a year less than 2% of the activity is left. A half-life of 8 days belongs to I-131, whose main gamma ray of 364 keV explains the pair of 360 keV and 8 days. About 360 keV is also the mean energy of Ir-192 (74 days). Photons of that energy leave the patient in large numbers and would expose family and staff for weeks."
  },
  {
   "id": "bra-034",
   "t": "ldrbrachy",
   "lv": 2,
-  "q": "For a permanent implant, what does the prescribed dose usually represent?",
+  "q": "What does the prescribed dose of a permanent seed implant represent, and how does it follow from the initial dose rate?",
   "o": [
-   "The dose delivered in the first half-life, equal to the initial dose rate multiplied by the half-life",
-   "The initial dose rate multiplied by the planned time the patient stays in hospital",
-   "The dose at the day of the post-implant CT, normally about 30 days after the implant",
-   "The total dose delivered until all the activity has decayed, equal to the initial dose rate multiplied by the mean life"
+   "The dose until full decay: initial dose rate times half-life",
+   "The dose until half has decayed: initial dose rate times mean life",
+   "The dose until full decay: initial dose rate times mean life",
+   "The dose until the CT at one month: initial dose rate times 30 days"
   ],
-  "a": 3,
-  "x": "A decaying source delivers Ḋ(t) = Ḋ<sub>0</sub> e<sup>−t/τ</sup>, whose integral to infinity is Ḋ<sub>0</sub> τ, with τ = T½/ln 2 = 1.443 T½. The prescription is this total dose, so it is quoted as a dose to infinity. The product of dose rate and half-life underestimates by a factor of 1.44, and neither the hospital stay nor the post-implant imaging date defines the prescription (though the dose at day 30 is a useful check)."
+  "a": 2,
+  "x": "The dose rate falls as Ḋ<sub>0</sub> e<sup>−t/τ</sup>, and its integral to infinity is Ḋ<sub>0</sub> τ, with the mean life τ = T½/ln 2 = 1.443 T½. This total is what is prescribed, for example 145 Gy for I-125. The product with the half-life is too small by a factor of 1.44. By the time half the activity has decayed, half of the total dose has been given, not all of it. By day 30 an I-125 implant has given 30% of the total, and Ḋ<sub>0</sub> × 30 days would also ignore the decay in that month."
  },
  {
   "id": "bra-035",
   "t": "ldrbrachy",
   "lv": 3,
-  "q": "An I-125 implant (half-life 59.4 days) is to deliver 145 Gy to infinity at a reference point. What initial dose rate is needed there?",
+  "q": "An I-125 implant (half-life 59.4 days) is to give 145 Gy to a reference point until full decay. What initial dose rate is needed there?",
   "o": [
-   "7.05 cGy/h",
+   "14.7 cGy/h",
    "10.2 cGy/h",
-   "14.1 cGy/h",
-   "3.53 cGy/h"
+   "5.09 cGy/h",
+   "7.05 cGy/h"
   ],
-  "a": 0,
-  "x": "τ = 59.4 × 24 / ln 2 = 2056.7 h. Ḋ<sub>0</sub> = D/τ = 145 Gy / 2056.7 h = 0.0705 Gy/h = 7.05 cGy/h. Using the half-life instead of the mean life gives 10.2 cGy/h, dividing by half the mean life gives 14.1 cGy/h, and dividing by twice the mean life gives 3.53 cGy/h."
+  "a": 3,
+  "x": "The mean life is τ = 59.4 × 24 h/ln 2 = 2,057 h. The dose until full decay is Ḋ<sub>0</sub> τ, so Ḋ<sub>0</sub> = 14,500 cGy/2,057 h = 7.05 cGy/h. Using the half-life (1,426 h) in place of the mean life gives 10.2 cGy/h. Multiplying the half-life by ln 2 instead of dividing gives 14.7 cGy/h. Dividing half the dose, 72.5 Gy, by the first half-life gives 5.09 cGy/h; this is the mean dose rate in that period, and the initial rate must be higher."
  },
  {
   "id": "bra-036",
   "t": "ldrbrachy",
   "lv": 2,
-  "q": "What is the main role of transrectal ultrasound in a permanent prostate implant, and what is its main limitation?",
+  "q": "What does transrectal ultrasound do in a permanent prostate implant, and where does it fall short?",
   "o": [
-   "It gives the electron density of the gland for the dose calculation, but its field of view is too small to show the bladder",
-   "It shows every seed clearly so the dose can be calculated at the end of the implant, but it cannot guide needles",
-   "It images the gland and guides the needles in real time against a template grid, but it cannot show the seeds reliably, so post-implant dosimetry needs CT",
-   "It replaces the need for a pre-plan, but it cannot be used with a template"
+   "It guides the needles in real time, but measures the prostate volume too poorly for a plan",
+   "It guides the needles in real time, but shows seeds too poorly for final dosimetry",
+   "It locates the seeds for final dosimetry, but is too slow for guiding the needles",
+   "It gives tissue densities for the plan, but shows seeds too poorly for final dosimetry"
   ],
-  "a": 2,
-  "x": "A biplane transrectal probe (typically 5 to 10 MHz) shows the prostate in axial and sagittal planes, and with the needle template whose holes are aligned to the on-screen grid, needles are placed at planned positions. Volume studies in 5 mm steps give the pre-plan. Seeds appear as small echoes with poor and variable visibility and shadowing, so the seed count and positions are established by CT (or MRI fusion) afterwards. Ultrasound gives no electron density."
+  "a": 1,
+  "x": "The probe shows the prostate in axial and sagittal planes in real time, and the grid on the screen matches the needle template, so the needles go to their planned positions. Seeds are echoes of variable brightness with shadows, so not all are found, and the final dosimetry uses CT. The prostate volume is measured with ultrasound: the volume study in 5 mm steps is the basis of the plan. The images form many times per second, fast enough for guidance. Echoes come from changes in acoustic impedance and do not give tissue densities for the plan."
  },
  {
   "id": "bra-037",
   "t": "ldrbrachy",
   "lv": 2,
-  "q": "Why is post-implant dosimetry for permanent prostate implants usually done about 30 days after the implant rather than on the day of implant?",
+  "q": "Why is dosimetry after a permanent I-125 prostate implant commonly based on a CT at about 30 days, and not on the day of the implant?",
   "o": [
-   "Most of the activity has decayed by day 30, so the dose measured on the CT is the final dose",
-   "The seeds are not visible on CT until a month after implant, when they have migrated to the periphery",
-   "Oedema from needle trauma has largely resolved, so the gland volume and the seed positions represent the long-term geometry that determines the dose",
-   "Regulations forbid imaging the patient earlier, because of the dose rate from the seeds"
+   "The swelling from the needles has mostly gone, so the gland is near its lasting size",
+   "The tumour has begun to shrink, so the gland is near its size after the treatment",
+   "Most of the I-125 has decayed, so the dose at this time is near the final dose",
+   "The dose rate outside the patient has fallen, so the CT staff need no protection"
   ],
-  "a": 2,
-  "x": "Needle trauma swells the gland by tens of percent in the first days, and the swelling resolves over some weeks, with a half-time of the order of ten days. The dose on day 0 is therefore computed for an inflated volume and underestimates the dose to the final gland. Imaging at about day 30 for I-125 (typical practice; AAPM TG-137 discusses the timing, which is shorter for the shorter-lived Pd-103 and Cs-131) gives a more representative result. At day 30 only about 30% of the I-125 dose is delivered. Seeds are visible on CT the same day, and there is no regulation against early imaging."
+  "a": 0,
+  "x": "Needles make the prostate swell by up to tens of percent, and the swelling goes down over some weeks, with a half-time of the order of ten days. On day 0 the seeds lie further apart than they will for most of the treatment, so the dose comes out too low. After about a month gland and seeds are close to their lasting geometry. The change in size is oedema, not a response of the tumour. With a half-life of 59.4 days only 30% of the I-125 dose has been given by day 30. The dose rate outside the patient is low from the first day and does not decide the date."
  },
  {
   "id": "bra-038",
   "t": "ldrbrachy",
   "lv": 2,
-  "q": "Why is the strength of the seeds checked with a well chamber calibrated for the seed model being used?",
+  "q": "Two models of I-125 seed have the same air-kerma strength. Why can a well chamber give different readings for them, so that each model needs its own calibration factor?",
   "o": [
-   "The response of the chamber depends on the spectrum and construction of the source, so the calibration factor is valid only for the same model and nuclide",
-   "Seeds from different manufacturers have the same air-kerma strength by definition, so any well chamber works",
-   "The chamber measures the activity in becquerel directly, which is needed for the dose calculation",
-   "A calibration for the model is needed only to correct for the decay of the seeds since the order"
+   "Their half-lives differ, and the chamber factor contains the decay correction",
+   "Their dose-rate constants differ, and the chamber reading follows dose to water",
+   "Their photon spectra differ, and the chamber response depends on photon energy",
+   "Their contained activities differ, and the chamber reading follows the activity"
   ],
-  "a": 0,
-  "x": "Low-energy seeds differ in the internal marker, the capsule and the characteristic X-rays from the titanium wall, so the spectrum entering the chamber differs from model to model. The chamber's response varies strongly with energy at about 30 keV, so the calibration factor is specific to the model and is traceable to a standards laboratory. Typically a sample (commonly 10%) of the seeds is assayed and compared with the vendor's strength, with an action level of about 5% as for HDR. The measurement is of air-kerma strength in U, not activity, and decay is a separate correction."
+  "a": 2,
+  "x": "Marker, carrier and capsule differ between models, so the spectrum and the direction of the photons that leave them differ too. Near 30 keV the response of a well chamber changes strongly with energy, so equal air-kerma strength does not mean equal reading. Contained activities may differ because of self-absorption, but the chamber responds to the photons that leave the seed. The dose-rate constant is used after the assay, to go from strength to dose in water. Both models hold the same nuclide and have the same half-life; decay is a separate correction."
  },
  {
   "id": "bra-039",
   "t": "ldrbrachy",
   "lv": 1,
-  "q": "What is the main purpose of the gold backing and collimating lip of an I-125 eye plaque?",
+  "q": "What is the main purpose of the gold shell with its lip in an I-125 eye plaque?",
   "o": [
-   "To increase the dose at the tumour apex by reflecting high-energy photons forward",
-   "To keep the seeds in a water-equivalent geometry as assumed by the dose calculation",
-   "To filter out the characteristic X-rays so that the strength can be measured in the well chamber",
-   "To shield tissue behind and beside the plaque (sclera, orbit, lens side) from the low-energy photons, and to shape the dose to the tumour"
+   "To scatter photons back, so that the dose at the tumour apex is raised",
+   "To absorb photons that go towards the tissue behind and beside the plaque",
+   "To filter out the softer photons, so that the plaque treats deeper tumours",
+   "To give full scatter, so that the dose agrees with TG-43 data for water"
   ],
-  "a": 3,
-  "x": "I-125 photons (about 28 keV) are strongly absorbed by a thin layer of gold, so a gold shell shields the tissue behind the plaque and a lip collimates the radiation, lowering the dose to the optic nerve, macula and lens. Gold does not provide a large increase in apex dose and does not make the geometry water-equivalent (it does the reverse, which is why TG-43 water-based calculations misestimate eye plaque doses and corrections are needed, see AAPM TG-129)."
+  "a": 1,
+  "x": "Photons of about 28 keV are absorbed by a thin layer of gold. The shell therefore protects the tissue behind the plaque, and the lip limits the radiation at the sides, which lowers the dose to parts of the eye outside the tumour. Gold absorbs these photons far more than it scatters them, so the apex dose is not raised. The photons that reach the tumour do not pass through the gold, so it does not harden them. Gold replaces scattering tissue, so the dose departs from TG-43 data for water; AAPM TG-129 deals with this."
  },
  {
   "id": "bra-040",
   "t": "ldrbrachy",
   "lv": 2,
-  "q": "Which assumption of the standard TG-43 calculation fails most clearly for an eye plaque?",
+  "q": "Which assumption of the TG-43 calculation is broken most clearly by a gold-backed I-125 eye plaque?",
   "o": [
-   "That the dose rate falls with distance, since this applies only to point sources",
-   "That the source is in an unbounded homogeneous water medium: the gold backing, the silicone seed carrier and the small size of the eye compared with full scatter conditions change the dose",
-   "That the half-life of the seed is constant, which is untrue for I-125 over a few days",
-   "That the source strength is known, which cannot be established for a seed"
+   "That the dose rate is proportional to the air-kerma strength",
+   "That the seed strength falls exponentially during treatment",
+   "That the radial dose function of the seed is 1 at 1 cm depth",
+   "That the seed is surrounded by water out to a large distance"
   ],
-  "a": 1,
-  "x": "TG-43 uses data for the source alone in water. For an eye plaque, the gold alloy backing absorbs the low-energy photons in one direction, the silicone insert changes the scatter and the eye is small compared with the range of the photons, so the dose can differ by tens of percent from the TG-43 estimate near the plaque and behind it. The half-life, the inverse-square law and the strength measurements are all valid."
+  "a": 3,
+  "x": "TG-43 data are for one source in a large volume of water. In a plaque the gold absorbs the photons on one side, the silicone carrier attenuates more than water, and air lies close to the front of the eye, so scatter is missing. The dose to the tumour can differ by several percent to more than 10% from the TG-43 value, and behind the gold by far more. The dose rate stays proportional to the strength of the seed, the decay stays exponential, and the radial dose function is 1 at 1 cm by definition; the plaque changes none of these."
  },
  {
   "id": "bra-041",
   "t": "ldrbrachy",
   "lv": 2,
-  "q": "Why does the TG-43 formalism for radionuclide sources need modification for an electronic (kilovoltage X-ray tube) brachytherapy source?",
+  "q": "The TG-43 formalism was written for radionuclide sources. Which property of a 50 kV electronic brachytherapy source makes an adaptation necessary?",
   "o": [
-   "Tube sources emit electrons that must be corrected for, whereas radionuclide sources do not",
-   "The output and spectrum come from a tube and vary with voltage and current, so the source is calibrated as an output at a reference condition, and the formalism's use of a fixed air-kerma strength has to be adapted",
-   "Tube sources decay with the half-life of tungsten, so the strength must be re-entered daily",
-   "Tube sources have no dose gradient, so the radial dose function is not needed"
+   "Its output and spectrum are set by the tube current and voltage",
+   "Its dose falls in water by the inverse-square law, with no attenuation",
+   "Its dose comes mainly from electrons that pass the tube window",
+   "Its output falls with the half-life of the activated tungsten target"
   ],
-  "a": 1,
-  "x": "An electronic source is a miniature X-ray tube (typically 50 kV) whose spectrum depends on the voltage and filtration and whose output depends on the current, so the unit is calibrated for output at a reference point (in air or in water), traceable to an air-kerma standard at similar quality, and the dose rate in tissue is derived from measured depth-dose data. There is no decay, no radioactive-source security burden, but the dose falls even more steeply than for Ir-192 because of the low energy, and the dose depends on tissue composition more strongly."
+  "a": 0,
+  "x": "The source is a miniature X-ray tube. Its output depends on the current and the voltage, and its spectrum on the voltage and the filtration, so there is no fixed strength that decays in a known way. The output is measured at a reference point against a standard of similar beam quality. Photons and electrons of 50 keV do not activate the target, so there is no half-life. The electrons stop in the target and the wall; the dose comes from X-rays. These X-rays are strongly attenuated in water, so the dose falls much faster than by the inverse-square law."
  },
  {
   "id": "bra-042",
   "t": "ldrbrachy",
-  "lv": 3,
-  "q": "An I-125 implant was planned with seeds of a given strength, but is delayed by 14 days after the seeds were calibrated (half-life 59.4 days). By what factor must the seed strength at calibration be raised to give the same initial dose rate at implant?",
+  "lv": 2,
+  "q": "I-125 seeds (half-life 59.4 days) are ordered for an implant 30 days after their calibration date. By what factor must their strength at calibration exceed the planned strength at implant?",
   "o": [
-   "1.266",
-   "1.118",
-   "1.236",
-   "1.177"
+   "1.51",
+   "1.66",
+   "1.42",
+   "2.02"
   ],
-  "a": 3,
-  "x": "The strength falls by 0.5<sup>14/59.4</sup>, so to have the planned strength at implant the calibrated strength must be 2<sup>14/59.4</sup> = 1.177 times the planned. The factor e<sup>14/59.4</sup> = 1.266 treats the half-life as a mean life; 1.236 is the linear guess 1 + t/T½; and 1.118 is 1 + t/(2T½), a linear guess that assumes half the strength is lost per half-life. Decay is exponential, so neither linear form is right."
+  "a": 2,
+  "x": "The strength falls to 0.5<sup>30/59.4</sup> = 0.705 in 30 days, so the strength at calibration must be 2<sup>30/59.4</sup> = 1.42 times the planned one. The linear guess 1 + t/T½ gives 1.51. Using the half-life as the mean life, e<sup>30/59.4</sup>, gives 1.66. A linear fall to zero within one half-life, 1/(1 − 30/59.4), gives 2.02; this would mean that more than half the strength is lost in half a half-life."
  },
  {
   "id": "bra-w01",

@@ -3,15 +3,15 @@
   "id": "dq-001",
   "t": "quantities",
   "lv": 1,
-  "q": "The ICRU defines particle fluence at a point as Φ = dN/da. Which description of dN and da is correct?",
+  "q": "How does the ICRU define the particle fluence at a point?",
   "o": [
-   "dN is the number of particles crossing a small fixed plane through the point; da is the area of that plane",
-   "dN is the number of particles incident on a small sphere centred on the point; da is the cross-sectional area of that sphere",
-   "dN is the number of particles interacting inside a small sphere centred on the point; da is the total surface area of that sphere",
-   "dN is the number of particles emitted by the source towards the point; da is the cross-sectional area of the beam there"
+   "The number of particles crossing a small fixed plane there, divided by the area of the plane",
+   "The number of particles entering a small sphere there, divided by its cross-sectional area",
+   "The number of particles entering a small sphere there, divided by its total surface area",
+   "The number of particles interacting in a small sphere there, divided by its volume"
   ],
   "a": 1,
-  "x": "Fluence counts every particle entering a small sphere and divides by the sphere's cross-sectional area, so each particle is counted against an area perpendicular to its own direction; the unit is m⁻². A fixed plane gives the planar fluence instead, which falls as cos θ for oblique incidence and is not the quantity that determines kerma or dose. Fluence counts incident particles, whether or not they interact."
+  "x": "Fluence is Φ = dN/da: the particles incident on a small sphere centred on the point, divided by the cross-sectional area of the sphere. Each particle is then counted against an area perpendicular to its own direction, and the unit is m⁻². Counting on a fixed plane gives the planar fluence, which falls as cos θ for oblique incidence. Dividing by the total surface area, 4πr² instead of πr², gives a value four times too small. The number interacting per unit volume is an interaction density: it depends on the medium, whereas fluence counts particles whether or not they interact."
  },
  {
   "id": "dq-002",
@@ -19,55 +19,55 @@
   "lv": 2,
   "q": "A monoenergetic beam of 2.0 MeV photons gives a particle fluence of 5.0 × 10⁹ cm⁻² at a point. What is the energy fluence at that point? (1 MeV = 1.602 × 10⁻¹³ J)",
   "o": [
-   "1.6 × 10⁻³ J m⁻²",
+   "0.16 J m⁻²",
    "8.0 J m⁻²",
    "4.0 J m⁻²",
    "16 J m⁻²"
   ],
   "a": 3,
-  "x": "For a monoenergetic beam Ψ = Φ × E = 5.0 × 10⁹ cm⁻² × 2.0 MeV = 1.0 × 10¹⁰ MeV cm⁻² = 1.602 × 10⁻³ J cm⁻². Since 1 m² = 10⁴ cm², this is 16 J m⁻². Quoting 1.6 × 10⁻³ J m⁻² forgets the conversion from cm⁻² to m⁻²; 8.0 J m⁻² leaves out the photon energy, and 4.0 J m⁻² divides by it instead of multiplying."
+  "x": "For a monoenergetic beam Ψ = Φ × E = 5.0 × 10⁹ cm⁻² × 2.0 MeV = 1.0 × 10¹⁰ MeV cm⁻² = 1.602 × 10⁻³ J cm⁻². Since 1 m² = 10⁴ cm², this is 16 J m⁻². Converting with a factor of 100, the factor for lengths, gives 0.16 J m⁻². Leaving out the photon energy gives 8.0 J m⁻², the value for 1 MeV photons, and dividing by the energy instead of multiplying gives 4.0 J m⁻²."
  },
  {
   "id": "dq-003",
   "t": "quantities",
   "lv": 1,
-  "q": "Which statement is the definition of kerma?",
+  "q": "Which of these, taken per unit mass at a point in a medium, is the kerma?",
   "o": [
-   "The mean sum of the initial kinetic energies of all charged particles liberated by uncharged particles in a small mass of material, divided by that mass",
-   "The mean energy imparted by ionising radiation of any type to the matter contained in a small mass of material, divided by that mass",
-   "The mean energy lost in electronic collisions by the charged particles, other than secondary electrons, incident on a small mass of material, divided by that mass",
-   "The total charge of one sign produced in air when all the electrons liberated by photons in a small mass of air are completely stopped, divided by that mass"
+   "The initial kinetic energy of all charged particles liberated by uncharged particles",
+   "The mean energy imparted to the matter by ionising radiation, charged or uncharged",
+   "The energy lost in electronic collisions by the charged particles incident there",
+   "The charge of one sign produced in air by the electrons that photons liberate"
   ],
   "a": 0,
-  "x": "Kerma (kinetic energy released per unit mass) describes the first step of energy deposition by indirectly ionising radiation: the transfer of energy from photons or neutrons to charged particles at the point of interaction, wherever that energy is later spent. The other statements define absorbed dose, cema and exposure respectively. Kerma and absorbed dose share the unit J kg⁻¹ (gray) but are in general equal only under charged-particle equilibrium with negligible radiative loss."
+  "x": "Kerma describes the first step of energy deposition by photons or neutrons: the transfer of energy to charged particles where the interaction takes place, wherever that energy is later spent. The mean energy imparted per unit mass is the absorbed dose. The energy that incident charged particles lose in electronic collisions gives the cema, the analogue of kerma for charged-particle beams. The charge of one sign produced in air is the exposure, in C kg⁻¹. Kerma and absorbed dose share the unit gray but are equal only under charged-particle equilibrium with negligible radiative loss."
  },
  {
   "id": "dq-004",
   "t": "quantities",
   "lv": 3,
-  "q": "At a point beyond the depth of maximum dose in a megavoltage photon beam the kerma in the medium is 2.00 Gy. The radiative fraction is g = 0.03, and transient charged-particle equilibrium exists with β = 1.01. What is the absorbed dose at the point?",
+  "q": "Lead is irradiated by 10 MeV photons. At a point beyond the depth of maximum dose the kerma in the lead is 2.00 Gy, the radiative fraction is g = 0.24, and transient charged-particle equilibrium exists with β = 1.10. What is the absorbed dose at the point?",
   "o": [
-   "1.94 Gy",
-   "2.02 Gy",
-   "1.96 Gy",
-   "1.92 Gy"
+   "1.52 Gy",
+   "2.20 Gy",
+   "1.67 Gy",
+   "2.00 Gy"
   ],
   "a": 2,
-  "x": "Only the collision part of the kerma is spent locally by the secondary electrons: K<sub>col</sub> = K(1 − g) = 2.00 × 0.97 = 1.94 Gy. Under transient equilibrium D = β K<sub>col</sub> = 1.01 × 1.94 = 1.96 Gy. Choosing 1.94 Gy assumes full equilibrium (β = 1); 2.02 Gy applies β to the total kerma and so counts energy that is carried away as bremsstrahlung; 1.92 Gy divides by β instead of multiplying."
+  "x": "Only the collision part of the kerma is spent locally by the secondary electrons: K<sub>col</sub> = K(1 − g) = 2.00 × 0.76 = 1.52 Gy. Under transient equilibrium D = β K<sub>col</sub> = 1.10 × 1.52 = 1.67 Gy. Stopping at 1.52 Gy assumes full equilibrium (β = 1). Applying β to the total kerma gives 2.20 Gy and so counts energy that is carried away as bremsstrahlung. Taking the dose as equal to the total kerma gives 2.00 Gy, which leaves out both effects. In water at therapy energies g is a few per cent at most and β is closer to 1, so the corrections are smaller there."
  },
  {
   "id": "dq-005",
   "t": "quantities",
   "lv": 1,
-  "q": "Which statement about the quantity exposure, X, is correct?",
+  "q": "What does the quantity exposure, X, measure?",
   "o": [
-   "It is defined for any ionising radiation in any medium, as the energy absorbed per unit mass of the medium; its SI unit is J kg⁻¹",
-   "It is defined for photons in any medium, as the charge of one sign produced per unit area of the beam; its SI unit is C m⁻²",
-   "It is defined only for photons in air, as the charge of one sign produced per unit mass of air; its SI unit is C kg⁻¹",
-   "It is defined for charged particles in air, as the energy lost in collisions per unit mass of air; its SI unit is the gray"
+   "The energy imparted to a medium by all types of radiation, per unit mass of the medium",
+   "The charge of one sign produced in air by all types of radiation, per unit volume of air",
+   "The charge of one sign produced in air by photons, per unit mass of air",
+   "The energy transferred to electrons in air by photons, per unit mass of air"
   ],
   "a": 2,
-  "x": "Exposure is the ionisation counterpart of collision air kerma: the absolute value of the charge of the ions of one sign produced in air when all the electrons and positrons liberated by photons in a mass dm of air are completely stopped in air, divided by dm. It applies only to photons and only to air, and its SI unit is C kg⁻¹ (the older unit, the roentgen, is 2.58 × 10⁻⁴ C kg⁻¹). Energy absorbed per unit mass in any medium is absorbed dose."
+  "x": "Exposure is the charge of the ions of one sign produced in air when all the electrons and positrons liberated by photons in a mass dm of air are completely stopped in air, divided by dm. It is defined for photons in air alone, and its SI unit is C kg⁻¹ (1 roentgen = 2.58 × 10⁻⁴ C kg⁻¹). The energy imparted to a medium by all types of radiation, per unit mass, is absorbed dose. The energy transferred to electrons in air per unit mass is air kerma. Charge per unit volume would change with the density of the air, and electron or neutron beams are outside the definition of exposure."
  },
  {
   "id": "dq-006",
@@ -77,11 +77,11 @@
   "o": [
    "0.876 Gy",
    "0.975 Gy",
-   "0.788 Gy",
-   "7.59 × 10⁻⁴ Gy"
+   "0.438 Gy",
+   "0.000759 Gy"
   ],
   "a": 0,
-  "x": "Each coulomb of charge released in air corresponds to 33.97 J spent in ionisation and excitation, so K<sub>col,air</sub> = X × (W/e) = 2.58 × 10⁻² × 33.97 = 0.876 Gy. Dividing by W/e instead gives 7.59 × 10⁻⁴ Gy. The value 0.975 Gy is the dose to water under equilibrium, obtained with a further factor of 1.112 for the ratio of mass energy-absorption coefficients, which was not asked for; 0.788 Gy applies that factor the wrong way round."
+  "x": "Each coulomb of charge of one sign released in air corresponds to 33.97 J spent in ionisation and excitation, so K<sub>col,air</sub> = X × (W/e) = 2.58 × 10⁻² × 33.97 = 0.876 Gy. Dividing by W/e instead gives 0.000759 Gy. Halving the charge because ions of two signs are formed gives 0.438 Gy, but X and W/e both refer to the charge of one sign. The value 0.975 Gy contains a further factor of 1.112, the water-to-air ratio of mass energy-absorption coefficients: it is the dose to water under equilibrium, not the air kerma."
  },
  {
   "id": "dq-007",
@@ -89,27 +89,27 @@
   "lv": 1,
   "q": "For dry air, W/e = 33.97 J C⁻¹. What does this quantity represent?",
   "o": [
-   "The minimum energy needed to ionise a nitrogen or oxygen molecule in air, equivalent to about 34 eV per molecule ionised",
-   "The mean kinetic energy given to each secondary electron set in motion in air, equivalent to about 34 eV per electron",
-   "The mean energy radiated as bremsstrahlung in air per unit charge collected, equivalent to about 34 eV per ion pair",
-   "The mean energy expended in air per unit charge of one sign released, equivalent to about 34 eV per ion pair formed"
+   "The minimum energy that frees a unit of charge from the molecules of the air",
+   "The mean kinetic energy of the secondary electrons in air per unit of charge they carry",
+   "The mean energy radiated as bremsstrahlung in air per unit of charge collected",
+   "The mean energy spent in air per unit of charge of one sign that is released"
   ],
   "a": 3,
-  "x": "W is the mean energy an electron expends in air for each ion pair it forms, about 34 eV; dividing by the elementary charge gives 33.97 J C⁻¹. It is well above the ionisation energies of nitrogen and oxygen (roughly 12 to 16 eV) because part of the energy goes into excitation and into electrons too slow to ionise. W/e converts the charge measured in an air cavity into the energy absorbed in the air."
+  "x": "W is the mean energy an electron spends in air for each ion pair it forms, about 34 eV; divided by the elementary charge it is 33.97 J C⁻¹. It converts the charge measured in an air cavity into the energy absorbed in the air. It is not the minimum energy for ionisation: the ionisation energies of oxygen and nitrogen are about 12 and 16 eV, and W is larger because part of the energy goes into excitation and into electrons too slow to ionise. The kinetic energy of a secondary electron is usually far above 34 eV, and one electron forms many ion pairs. Bremsstrahlung is energy carried away, not energy spent on ionisation."
  },
  {
   "id": "dq-008",
   "t": "quantities",
   "lv": 1,
-  "q": "Which pairing of a stochastic quantity with its non-stochastic counterpart is correct?",
+  "q": "Absorbed dose is a non-stochastic quantity. Which stochastic quantity has the absorbed dose as its mean, in the limit of a small mass?",
   "o": [
-   "Absorbed dose D (stochastic) and kerma K (non-stochastic)",
-   "Specific energy z = ε/m (stochastic) and absorbed dose D (non-stochastic)",
-   "Particle fluence Φ (stochastic) and energy fluence Ψ (non-stochastic)",
-   "Exposure X (stochastic) and collision air kerma (non-stochastic)"
+   "Energy imparted, ε",
+   "Specific energy, z",
+   "Lineal energy, y",
+   "Linear energy transfer, L"
   ],
   "a": 1,
-  "x": "The energy imparted ε to a given mass, and hence the specific energy z = ε/m, varies randomly from one irradiation to the next because energy is deposited in discrete events. Absorbed dose is defined from the mean energy imparted to matter in a mass dm, divided by dm, so it is a non-stochastic point quantity, equal to the mean of z in the limit of small mass. Fluence, kerma and exposure are also defined as expectation values and are non-stochastic."
+  "x": "The specific energy z = ε/m varies at random from one irradiation to the next, because energy is deposited in discrete events; in the limit of a small mass its mean is the absorbed dose. The energy imparted ε is stochastic too, but it is an energy in joules and has to be divided by the mass first. The lineal energy y is the energy imparted in one event divided by the mean chord length of the site, so its unit is keV µm⁻¹. The linear energy transfer is a mean energy loss per unit path length and is itself non-stochastic."
  },
  {
   "id": "dq-009",
@@ -137,7 +137,7 @@
    "0.0932 cm² g⁻¹"
   ],
   "a": 1,
-  "x": "μ<sub>tr</sub>/ρ = (μ/ρ) × (mean energy transferred ÷ photon energy) = 0.0494 × (1.06/2.0) = 0.0262 cm² g⁻¹: the attenuation coefficient gives the probability of an interaction, and the energy ratio gives the fraction of the photon energy that becomes charged-particle kinetic energy. The other 0.94 MeV per interaction leaves as scattered photons; using that fraction gives 0.0232 cm² g⁻¹, the scattered part rather than the transferred part."
+  "x": "μ<sub>tr</sub>/ρ = (μ/ρ) × (mean energy transferred ÷ photon energy) = 0.0494 × (1.06/2.0) = 0.0262 cm² g⁻¹: the attenuation coefficient gives the probability of an interaction, and the energy ratio gives the fraction of the photon energy that becomes kinetic energy of charged particles. The other 0.94 MeV leaves as scattered photons, and using that fraction gives 0.0232 cm² g⁻¹. Multiplying by 1.06 without dividing by the photon energy gives 0.0524 cm² g⁻¹, and turning the energy ratio over gives 0.0932 cm² g⁻¹. Both exceed μ/ρ, which is impossible."
  },
  {
   "id": "dq-011",
@@ -146,12 +146,12 @@
   "q": "A point in water receives a fluence of 2.0 × 10¹⁰ cm⁻² of 2.0 MeV photons. For these photons in water μ/ρ = 0.0494 cm² g⁻¹ and μ<sub>en</sub>/ρ = 0.0260 cm² g⁻¹. What is the collision kerma at the point? (1 MeV = 1.602 × 10⁻¹³ J)",
   "o": [
    "0.317 Gy",
-   "0.083 Gy",
-   "1.67 × 10⁻⁴ Gy",
+   "0.0833 Gy",
+   "0.000167 Gy",
    "0.167 Gy"
   ],
   "a": 3,
-  "x": "Energy fluence Ψ = 2.0 × 10¹⁰ cm⁻² × 2.0 MeV = 4.0 × 10¹⁰ MeV cm⁻². Collision kerma K<sub>col</sub> = Ψ × μ<sub>en</sub>/ρ = 4.0 × 10¹⁰ × 0.0260 = 1.04 × 10⁹ MeV g⁻¹. Since 1 MeV g⁻¹ = 1.602 × 10⁻¹⁰ J kg⁻¹, K<sub>col</sub> = 0.167 Gy. Using μ/ρ gives 0.317 Gy, which wrongly counts the energy of scattered photons as absorbed; 0.083 Gy omits the photon energy, and 1.67 × 10⁻⁴ Gy omits the conversion from grams to kilograms."
+  "x": "Energy fluence Ψ = 2.0 × 10¹⁰ cm⁻² × 2.0 MeV = 4.0 × 10¹⁰ MeV cm⁻². Collision kerma K<sub>col</sub> = Ψ × μ<sub>en</sub>/ρ = 4.0 × 10¹⁰ × 0.0260 = 1.04 × 10⁹ MeV g⁻¹. Since 1 MeV g⁻¹ = 1.602 × 10⁻¹⁰ J kg⁻¹, K<sub>col</sub> = 0.167 Gy. Using μ/ρ gives 0.317 Gy, which wrongly counts the energy of the scattered photons. Leaving out the photon energy of 2.0 MeV gives 0.0833 Gy, and leaving out the conversion from grams to kilograms gives 0.000167 Gy."
  },
  {
   "id": "dq-012",
@@ -159,83 +159,83 @@
   "lv": 2,
   "q": "In which of these situations is charged-particle equilibrium most nearly achieved?",
   "o": [
-   "At 5 cm depth on the central axis of a 10 cm × 10 cm ⁶⁰Co beam in water",
-   "At 2 mm depth on the central axis of a 10 cm × 10 cm 10 MV beam in water",
-   "At 10 cm depth on the central axis of a 5 mm × 5 mm 6 MV beam in water",
-   "At 10 cm depth in water in a 10 cm × 10 cm 6 MV beam, 1 mm in front of a steel plate"
+   "At 5 cm depth on the axis of a 10 cm × 10 cm ⁶⁰Co beam in water",
+   "At 1 cm depth on the axis of a 10 cm × 10 cm 10 MV beam in water",
+   "At 10 cm depth on the axis of a 1 cm × 1 cm 6 MV beam in water",
+   "At 10 cm depth in a 10 cm × 10 cm 6 MV beam in water, 0.1 cm from a steel plate"
   ],
   "a": 0,
-  "x": "Equilibrium needs a uniform medium and a uniform photon field over distances comparable with the range of the secondary electrons. At 5 cm depth in a broad ⁶⁰Co beam that range (a few millimetres) is small compared with the depth, the field size and the photon attenuation length, so equilibrium holds to within about half a per cent (strictly it is transient equilibrium). The other cases fail: the build-up region, a field narrower than the lateral electron range, and a point close to an interface with a different material."
+  "x": "Equilibrium needs a uniform medium and a uniform photon field over distances comparable with the range of the secondary electrons. In a broad ⁶⁰Co beam that range, a few millimetres, is small compared with the depth of 5 cm, the field size and the photon attenuation length, so equilibrium holds to within about half a per cent (strictly it is transient equilibrium). At 1 cm depth in a 10 MV beam the dose is still building up; its maximum lies at about 2.5 cm. In a 1 cm × 1 cm 6 MV field the half-width is less than the sideways range of the electrons, so lateral equilibrium is lost. At 0.1 cm from a steel plate the electrons arriving from the steel differ in number and energy from those that water would send."
  },
  {
   "id": "dq-013",
   "t": "quantities",
   "lv": 2,
-  "q": "Beyond the depth of maximum dose in a megavoltage photon beam, absorbed dose and collision kerma are related by D = β K<sub>col</sub> with β slightly greater than 1. What is the reason?",
+  "q": "Beyond the depth of maximum dose in a megavoltage photon beam, absorbed dose and collision kerma are related by D = β K<sub>col</sub>, with β slightly greater than 1. Why is the dose the larger of the two?",
   "o": [
-   "The bremsstrahlung photons produced by the secondary electrons are reabsorbed at the same point and so add to the local absorbed dose",
-   "The electrons backscattered from greater depths outnumber the forward-moving electrons that arrive from upstream of the point",
-   "The collision kerma leaves out the energy carried by delta rays, although that energy is in fact deposited close to the point",
-   "The electrons depositing dose at a point were set in motion upstream of it, where the photon fluence and the collision kerma were higher"
+   "The bremsstrahlung from the secondary electrons is reabsorbed locally and adds to the dose",
+   "The electrons scattered back from greater depths outnumber those arriving from upstream",
+   "The delta rays carry energy that the dose includes but the collision kerma leaves out",
+   "The electrons depositing dose there were released upstream, where the fluence was higher"
   ],
   "a": 3,
-  "x": "Secondary electrons travel mainly forwards and deposit their energy over a finite range, so the dose at a point reflects the collision kerma at a slightly shallower depth. Because the photon beam is attenuated and diverges, collision kerma falls with depth, and the dose curve lies just above it: β is about 1.005 for ⁶⁰Co and increases with beam energy. Bremsstrahlung is excluded from collision kerma precisely because it is carried away, and delta-ray energy is already included in collision kerma."
+  "x": "Secondary electrons travel mainly forwards and deposit their energy over a finite range, so the dose at a point reflects the collision kerma at a slightly shallower depth. The photon beam is attenuated and diverges, so collision kerma falls with depth and the dose curve lies just above it. β is about 1.005 for ⁶⁰Co in water and increases with beam energy. Bremsstrahlung is left out of collision kerma because it is carried away from the point, not reabsorbed there. Electrons scattered back from greater depths are few compared with those arriving from upstream. The energy of delta rays is part of the collision losses, so collision kerma already includes it."
  },
  {
   "id": "dq-014",
   "t": "quantities",
   "lv": 2,
-  "q": "Which statement best describes how collision kerma and absorbed dose vary with depth on the central axis of a megavoltage photon beam in water?",
+  "q": "How do collision kerma and absorbed dose vary with depth on the central axis of a megavoltage photon beam in water?",
   "o": [
-   "Collision kerma and dose rise together from the surface to a maximum at the same depth, then fall together, remaining equal to each other at every depth",
-   "Collision kerma is highest at the surface and falls steadily; dose rises from a lower surface value to a maximum, then falls, staying just above collision kerma",
-   "Dose is highest at the surface and falls steadily; collision kerma rises from a lower surface value to a maximum, then falls, staying slightly above the dose curve",
-   "Collision kerma is the same at all depths; dose rises from a lower surface value to meet it at the depth of maximum dose, then stays equal to it"
+   "Kerma falls from the surface on; dose builds up to a maximum, then runs just below kerma",
+   "Kerma falls from the surface on; dose builds up to a maximum, then runs just above kerma",
+   "Kerma and dose both build up to a maximum; beyond it dose runs just below kerma",
+   "Kerma and dose both build up to a maximum; beyond it dose runs just above kerma"
   ],
   "a": 1,
-  "x": "Collision kerma follows the photon energy fluence, which is greatest at the surface and decreases with depth through attenuation and inverse-square divergence. Dose starts low because few secondary electrons arrive from upstream, builds up over roughly the electron range to a maximum, and then falls in step with collision kerma under transient equilibrium, lying just above it (β greater than 1). Constant kerma is the idealised case of no attenuation, in which dose would equal collision kerma beyond the build-up depth."
+  "x": "Collision kerma follows the photon energy fluence, which is greatest at the surface and falls with depth through attenuation and inverse-square divergence. It does not build up, because the transfer of energy to electrons happens at the point of interaction. Dose does build up: few electrons arrive from upstream near the surface, and their number grows over roughly the electron range. Beyond the maximum the dose falls together with collision kerma but lies just above it (β slightly greater than 1), because the electrons that deposit it were released at shallower depths. A dose curve just below the kerma curve would need electrons that travel backwards on average."
  },
  {
   "id": "dq-015",
   "t": "quantities",
   "lv": 2,
-  "q": "On the central axis of a 6 MV field only 5 mm wide, at 10 cm depth in water, the absorbed dose is noticeably lower than the collision kerma at the same point. What is the main reason?",
+  "q": "On the central axis of a 6 MV field only 5 mm wide, at 10 cm depth in water, the absorbed dose is noticeably lower than the collision kerma at the same point. Why?",
   "o": [
-   "Primary photons are attenuated more strongly in a narrow beam than in a broad one, so fewer of them reach the point of interest at depth",
-   "Secondary electrons radiate a larger fraction of their energy in a narrow beam than in a broad one, so the radiative fraction g is increased",
-   "Electrons scattered sideways out of the narrow beam are not replaced by electrons from outside it, so lateral charged-particle equilibrium is lost",
-   "Fewer scattered photons reach the axis of a narrow beam than of a broad one, which lowers the dose but leaves the collision kerma unchanged"
+   "Primary photons are attenuated more strongly in a narrow field than in a broad field",
+   "Electrons radiate more of their energy when the field is small, so the fraction g is larger",
+   "Electrons scattered sideways out of the field are not replaced by others from outside it",
+   "Scattered photons reach the axis in smaller numbers, because less water is irradiated"
   ],
   "a": 2,
-  "x": "Secondary electrons from 6 MV photons can travel of the order of a centimetre sideways. In a broad field, electrons leaving the axis are balanced by electrons arriving from neighbouring regions; when the field half-width is smaller than this lateral range, the surroundings are not irradiated and nothing replaces them, so dose falls below collision kerma. Reduced photon scatter and source occlusion also lower the output of small fields, but they lower kerma and dose alike and cannot explain a difference between them."
+  "x": "Secondary electrons from 6 MV photons can travel of the order of a centimetre sideways. In a broad field the electrons leaving the axis are balanced by electrons arriving from neighbouring regions. When the half-width of the field is smaller than this range the surroundings are not irradiated, nothing replaces the electrons that leave, and dose falls below collision kerma: lateral charged-particle equilibrium is lost. The scattered photons are indeed fewer in a narrow field, but that lowers kerma and dose alike and cannot explain a difference between them. The attenuation coefficient of primary photons and the radiative fraction g do not depend on the width of the field."
  },
  {
   "id": "dq-016",
   "t": "quantities",
-  "lv": 3,
+  "lv": 2,
   "q": "A megavoltage photon beam crosses a plane interface between two different media. At points immediately on either side of the interface, much closer to it than the range of the secondary electrons, the ratio of the absorbed doses is given by the ratio of which quantity for the two media?",
   "o": [
-   "The mass collision stopping power for the electrons crossing the interface",
-   "The mass energy-absorption coefficient for the photons crossing the interface",
-   "The mass attenuation coefficient for the photons crossing the interface",
-   "The physical density of the material on each side of the interface"
+   "Mass collision stopping power",
+   "Mass energy-absorption coefficient",
+   "Mass attenuation coefficient",
+   "Mass radiative stopping power"
   ],
   "a": 0,
-  "x": "The electrons crossing the boundary are the same on its two sides, so the electron fluence is continuous there, and dose is fluence × mass collision stopping power. The doses just either side therefore differ by the ratio of mass collision stopping powers. Collision kerma, by contrast, changes abruptly by the ratio of mass energy-absorption coefficients, and the dose takes on that ratio only well away from the interface, once equilibrium is re-established in each medium. The same reasoning underlies Bragg–Gray cavity theory."
+  "x": "The electrons crossing the boundary are the same on its two sides, so the electron fluence is continuous there, and dose is fluence × mass collision stopping power. The doses just either side therefore differ by the ratio of these stopping powers. Collision kerma, by contrast, changes abruptly by the ratio of mass energy-absorption coefficients, and the dose takes on that ratio only well away from the interface, once equilibrium is re-established. The mass attenuation coefficient also counts the energy that scattered photons carry away. The radiative stopping power gives the energy lost as bremsstrahlung, which is not deposited locally. The same reasoning underlies Bragg–Gray cavity theory."
  },
  {
   "id": "dq-017",
   "t": "quantities",
-  "lv": 2,
-  "q": "Which statement about cema is correct?",
+  "lv": 1,
+  "q": "Cema is the analogue of kerma for a beam of charged particles. Which energy does it count, per unit mass of the medium?",
   "o": [
-   "It is the energy transferred from photons to charged particles per unit mass, less the energy they later radiate; it is simply another name for collision kerma",
-   "It is the energy lost in electronic collisions by charged particles, excluding secondary electrons, per unit mass; it is the charged-particle analogue of kerma",
-   "It is the charge of one sign released by charged particles per unit mass of air; it is the charged-particle analogue of the quantity exposure",
-   "It is the energy imparted to matter by charged particles per unit mass; it is equal to the absorbed dose at every point in an electron beam"
+   "The energy imparted to the medium by the beam particles and their delta rays",
+   "The energy lost by the beam particles in electronic collisions in the medium",
+   "The energy lost by the beam particles in all their interactions in the medium",
+   "The initial kinetic energy of the delta rays that the beam particles release"
   ],
   "a": 1,
-  "x": "Cema (converted energy per unit mass) is defined for charged particles such as electrons and protons: the mean energy they lose in electronic collisions in a mass dm, not counting the losses of the secondary electrons (delta rays) they release, divided by dm. It equals the fluence multiplied by the mass electronic stopping power, integrated over energy, and has the unit gray. It equals absorbed dose only where delta-ray equilibrium exists, just as collision kerma equals dose only under charged-particle equilibrium."
+  "x": "Cema (converted energy per unit mass) is the mean energy that the incident charged particles lose in electronic collisions in a mass dm, divided by dm; the losses of the delta rays themselves are not counted. It equals the fluence × the mass electronic stopping power and has the unit gray. Energy imparted to the medium per unit mass is absorbed dose, which equals cema only where delta-ray equilibrium exists. Counting the losses in all interactions would add bremsstrahlung and nuclear losses, which cema leaves out. The kinetic energy given to delta rays is one part of the collision losses; excitation and small energy transfers belong to cema as well."
  },
  {
   "id": "dq-018",
@@ -243,27 +243,27 @@
   "lv": 1,
   "q": "Which group contains only quantities whose SI unit is J kg⁻¹?",
   "o": [
-   "Kerma, exposure and absorbed dose",
-   "Kerma, energy fluence and absorbed dose",
-   "Kerma, mass stopping power and absorbed dose",
-   "Kerma, cema and absorbed dose"
+   "Kerma, cema and exposure",
+   "Kerma, cema and energy fluence",
+   "Kerma, cema and specific energy",
+   "Kerma, cema and mass stopping power"
   ],
-  "a": 3,
-  "x": "Kerma, cema and absorbed dose are all energies per unit mass, J kg⁻¹, with the special name gray. Exposure is charge per unit mass of air (C kg⁻¹), energy fluence is energy per unit area (J m⁻²), and mass stopping power is energy loss per unit path length divided by density (J m² kg⁻¹, commonly MeV cm² g⁻¹). Sharing a unit does not make quantities interchangeable: kerma, cema and dose describe different stages of energy transfer."
+  "a": 2,
+  "x": "Kerma, cema and specific energy are all energies per unit mass, J kg⁻¹, with the special name gray, as is absorbed dose. Exposure is charge per unit mass of air (C kg⁻¹). Energy fluence is energy per unit area (J m⁻²). Mass stopping power is energy loss per unit path length divided by density (J m² kg⁻¹, commonly MeV cm² g⁻¹). Sharing a unit does not make quantities interchangeable: kerma describes the transfer of energy from photons or neutrons, cema the collision losses of charged particles, and specific energy the energy imparted to a small mass."
  },
  {
   "id": "dq-019",
   "t": "quantities",
   "lv": 2,
-  "q": "At a point in a ⁶⁰Co beam the absorbed dose to a small mass of air under charged-particle equilibrium is 0.500 Gy. The air is replaced by a small mass of water, also in equilibrium, in the same photon fluence. The ratio of mass energy-absorption coefficients, water to air, is 1.112. What is the dose to the water?",
+  "q": "In a beam of 60 keV photons a small mass of water, in charged-particle equilibrium, receives 10.0 mGy. It is replaced by cortical bone, also in equilibrium, in the same photon fluence. μ<sub>en</sub>/ρ is 0.0319 cm² g⁻¹ for water and 0.140 cm² g⁻¹ for bone; the collision stopping-power ratio, bone to water, is 0.870. What is the dose to the bone?",
   "o": [
-   "0.450 Gy",
-   "0.500 Gy",
-   "0.556 Gy",
-   "0.567 Gy"
+   "8.70 mGy",
+   "2.28 mGy",
+   "43.9 mGy",
+   "10.0 mGy"
   ],
   "a": 2,
-  "x": "Under charged-particle equilibrium D = K<sub>col</sub> = Ψ × μ<sub>en</sub>/ρ, so for the same photon energy fluence the doses are in the ratio of the mass energy-absorption coefficients: D<sub>water</sub> = 0.500 × 1.112 = 0.556 Gy. Dividing gives 0.450 Gy. The value 0.567 Gy would follow from the water-to-air stopping-power ratio for ⁶⁰Co (about 1.134), which applies when a small air cavity samples the electron fluence of the water, not when each material is in its own equilibrium."
+  "x": "Under charged-particle equilibrium D = K<sub>col</sub> = Ψ × μ<sub>en</sub>/ρ, so for the same photon energy fluence the doses are in the ratio of the mass energy-absorption coefficients: 10.0 × 0.140/0.0319 = 43.9 mGy. The photoelectric effect in calcium and phosphorus makes this ratio large at low energies. Turning the ratio over gives 2.28 mGy. Using the stopping-power ratio gives 8.70 mGy; that ratio applies when a small cavity samples the electron fluence of its surroundings, not when each material is in its own equilibrium. A dose of 10.0 mGy assumes that equal photon fluence means equal dose in all materials."
  },
  {
   "id": "dq-020",
@@ -272,26 +272,26 @@
   "q": "A water calorimeter is given an absorbed dose of 2.00 Gy. Taking the specific heat capacity of water as 4186 J kg⁻¹ K⁻¹ and neglecting any heat defect, what is the temperature rise?",
   "o": [
    "0.478 mK",
-   "0.239 mK",
-   "4.78 mK",
+   "2.00 mK",
+   "8.37 mK",
    "47.8 mK"
   ],
   "a": 0,
-  "x": "All the absorbed energy appears as heat, so ΔT = D/c = 2.00 J kg⁻¹ ÷ 4186 J kg⁻¹ K⁻¹ = 4.78 × 10⁻⁴ K = 0.478 mK. The rise is only about 0.24 mK per gray, which is why calorimetry needs thermistors that resolve microkelvin changes and careful thermal isolation, and why it is a standards-laboratory technique. The value 0.239 mK is the rise for 1 Gy; the larger values come from power-of-ten slips, such as treating 2 Gy as 200 J kg⁻¹."
+  "x": "All the absorbed energy appears as heat, so ΔT = D/c = 2.00 J kg⁻¹ ÷ 4186 J kg⁻¹ K⁻¹ = 4.78 × 10⁻⁴ K = 0.478 mK. Taking the specific heat capacity as 1 J g⁻¹ K⁻¹, when it is 1 cal g⁻¹ K⁻¹, gives 2.00 mK. Multiplying the dose by 4.186 instead of dividing gives 8.37 mK. Entering the dose as 200, its value in rad, gives 47.8 mK. The true rise is only about 0.24 mK per gray, which is why calorimetry needs thermistors that resolve microkelvin changes and careful thermal isolation, and why it is a technique for standards laboratories."
  },
  {
   "id": "dq-021",
   "t": "quantities",
-  "lv": 3,
-  "q": "A water film much thinner than the range of the secondary electrons is suspended in vacuum and irradiated by a 6 MV photon beam. How do the kerma and the absorbed dose in the film compare?",
+  "lv": 2,
+  "q": "A small mass of water is in charged-particle equilibrium in a 6 MV photon beam. It is replaced by a water film much thinner than the range of the secondary electrons, held in vacuum in the same photon fluence. How do the kerma and the absorbed dose in the film compare with those in the original mass?",
   "o": [
-   "Kerma and dose are equal and have their normal values for that photon fluence, because every electron set in motion originates within the film itself",
-   "Kerma has its normal value for that photon fluence, but dose is far smaller, because most of the electron energy leaves the film and none enters from outside",
-   "Dose has its normal value for that photon fluence, but kerma is far smaller, because the transfer of energy to electrons needs a build-up thickness of material",
-   "Kerma and dose are each close to zero, because photons cannot transfer energy to electrons where charged-particle equilibrium has not been established"
+   "Kerma is the same; dose is the same",
+   "Kerma is the same; dose is far lower",
+   "Kerma is far lower; dose is the same",
+   "Kerma is far lower; dose is far lower"
   ],
   "a": 1,
-  "x": "Kerma depends only on the photon energy fluence and the interaction coefficients of the material at the point (K = Ψ × μ<sub>tr</sub>/ρ); it takes no account of where the liberated electrons go. Absorbed dose is the energy actually imparted locally. In a film much thinner than the electron range nearly all the kinetic energy is carried out, and in vacuum no electrons arrive from upstream to compensate, so dose is much less than kerma. This is the extreme case of the build-up region at the surface of a phantom."
+  "x": "Kerma depends on the photon energy fluence and the interaction coefficients at the point (K = Ψ × μ<sub>tr</sub>/ρ) and takes no account of where the liberated electrons go, so it is the same. Absorbed dose is the energy imparted locally. In a film much thinner than the electron range nearly all the kinetic energy is carried out, and in vacuum no electrons arrive from upstream to compensate, so the dose is far lower. An unchanged dose would need equilibrium, which the vacuum removes. A far lower kerma would mean that the transfer of energy to electrons needs a build-up thickness, but it is the deposition that builds up. This is the extreme case of the surface of a phantom."
  },
  {
   "id": "dq-022",
@@ -356,15 +356,15 @@
   "id": "cv-001",
   "t": "cavity",
   "lv": 1,
-  "q": "Which pair of conditions must hold for a cavity in a medium to be treated as a Bragg–Gray cavity?",
+  "q": "Which two conditions make a cavity in a medium a Bragg–Gray cavity?",
   "o": [
-   "The cavity is large compared with the ranges of the charged particles in the medium, and the dose in it is deposited mainly by particles released by photons inside it",
-   "The cavity gas has the same atomic composition as the surrounding wall, and the photon field is uniform throughout the wall and the gas",
-   "The cavity is small enough not to disturb the charged-particle fluence in the medium, and the dose in it is deposited entirely by charged particles crossing it",
-   "The cavity is in charged-particle equilibrium with the medium, and the dose in it is equal to the collision kerma in the cavity material"
+   "It is wide compared with electron ranges, and its dose comes from electrons released in it",
+   "It is filled with gas of the same composition as the wall, and the photon field is uniform",
+   "It does not disturb the electron fluence, and its dose comes from electrons crossing it",
+   "It is in charged-particle equilibrium, and its dose equals the collision kerma in the gas"
   ],
   "a": 2,
-  "x": "Bragg–Gray theory treats the cavity as a probe of the charged-particle fluence that exists in the undisturbed medium: it must be small compared with the electron ranges so that the fluence is unchanged, and photon interactions inside it must contribute negligibly, so that all the dose comes from electrons crossing it. Then D<sub>med</sub> = D<sub>cav</sub> × (stopping-power ratio, medium to cavity). A cavity large compared with electron ranges is the opposite (photon-detector) limit, and matched wall and gas is the Fano condition. Charged-particle equilibrium is not required."
+  "x": "Bragg–Gray theory treats the cavity as a probe of the charged-particle fluence in the undisturbed medium. The cavity must be small compared with the electron ranges, so that the fluence is unchanged, and photon interactions inside it must contribute negligibly, so that all its dose comes from electrons crossing it. Then D<sub>med</sub> = D<sub>cav</sub> × (stopping-power ratio, medium to cavity). A cavity that is wide compared with the electron ranges is the opposite limit, the photon detector. Gas and wall of the same composition in a uniform field are the conditions of Fano. Charged-particle equilibrium is not required, and where dose equals the collision kerma in the gas the ratio of energy-absorption coefficients applies instead."
  },
  {
   "id": "cv-002",
@@ -384,127 +384,127 @@
   "id": "cv-003",
   "t": "cavity",
   "lv": 2,
-  "q": "What does Spencer–Attix cavity theory add to the original Bragg–Gray treatment?",
+  "q": "Which electrons does Spencer–Attix cavity theory treat explicitly that the original Bragg–Gray theory does not?",
   "o": [
-   "It adds a second term for electrons generated by photon interactions inside the cavity, weighted according to the size of the cavity",
-   "It replaces the stopping-power ratio by the ratio of mass energy-absorption coefficients when the wall is thicker than the electron range",
-   "It corrects the electron fluence in the cavity for the excess of electrons scattered into the low-density gas from the denser medium",
-   "It counts delta rays with energies above a cut-off Δ as part of the electron fluence, and uses stopping powers restricted to energy losses below Δ"
+   "Electrons released by photons in the cavity, weighted by a factor that depends on cavity size",
+   "Electrons released above a cut-off energy by other electrons, counted in the fluence",
+   "Electrons scattered into the gas from the denser medium, counted as an excess in the fluence",
+   "Electrons released by photons in the chamber wall, counted as a separate part of the dose"
   ],
-  "a": 3,
-  "x": "Bragg–Gray theory assumes that the energy lost by an electron is deposited where it is lost. In reality energetic delta rays carry energy away and can themselves cross a small cavity. Spencer and Attix therefore include all electrons above a cut-off Δ, delta rays among them, in the fluence crossing the cavity, and treat only losses smaller than Δ as local, using restricted collision stopping powers. A weighted photon-interaction term belongs to Burlin's general cavity theory, and in-scattering is handled by a perturbation factor."
+  "a": 1,
+  "x": "Bragg–Gray theory assumes that the energy lost by an electron is deposited where it is lost. In reality energetic delta rays, the electrons released by other electrons, carry energy away and can themselves cross a small cavity. Spencer and Attix therefore count all electrons above a cut-off Δ, delta rays among them, in the fluence that crosses the cavity, and treat only losses smaller than Δ as local, using restricted collision stopping powers. A weighted term for electrons released by photons in the cavity belongs to Burlin's general cavity theory. In-scattering from the denser medium is handled by a fluence perturbation factor, and electrons from the chamber wall by a wall correction."
  },
  {
   "id": "cv-004",
   "t": "cavity",
   "lv": 1,
-  "q": "In Spencer–Attix cavity theory, how is the cut-off energy Δ related to the cavity?",
+  "q": "In Spencer–Attix cavity theory, what is the cut-off energy Δ?",
   "o": [
-   "It is the mean energy needed to produce an ion pair in the gas that fills the cavity, about 34 eV for an air-filled ionisation chamber",
-   "It is the energy of an electron whose range is just enough to cross the cavity, about 10 keV for typical ionisation chambers",
-   "It is the maximum energy of the secondary electrons that the beam sets in motion, several MeV for megavoltage photon beams",
-   "It is the energy at which the collision and radiative stopping powers of the cavity gas are equal, tens of MeV for air"
+   "The mean energy that forms one ion pair in the cavity gas, about 34 eV for air",
+   "The highest energy of the electrons entering the cavity, several MeV in megavoltage beams",
+   "The energy at which collision and radiative losses in the gas are equal, about 90 MeV for air",
+   "The energy of an electron that just crosses the cavity, about 10 keV for common chambers"
   ],
-  "a": 1,
-  "x": "Electrons with energy below Δ are assumed to deposit their energy on the spot, while those above Δ can cross the cavity and are counted in the fluence. Δ is therefore set by the cavity size: the energy of an electron whose range in the gas is about the mean chord length of the cavity. For the few-millimetre air cavities of practical chambers this is 10 to 20 keV, and 10 keV is the conventional choice; the resulting stopping-power ratio depends only weakly on Δ. The energy per ion pair, about 34 eV, plays a different role."
+  "a": 3,
+  "x": "Electrons with energy below Δ are assumed to deposit their energy on the spot, while those above Δ can cross the cavity and are counted in the fluence. Δ is therefore set by the size of the cavity: the energy of an electron whose range in the gas is about the mean chord length. For air cavities a few millimetres across this is 10 to 20 keV, and 10 keV is the conventional choice; the stopping-power ratio depends only weakly on it. The energy per ion pair, 34 eV, converts charge to energy. The highest electron energy belongs to the beam and not to the cavity. The energy at which collision and radiative losses are equal is the critical energy, a property of the gas."
  },
  {
   "id": "cv-005",
   "t": "cavity",
   "lv": 2,
-  "q": "Burlin's general cavity theory writes D<sub>cav</sub>/D<sub>med</sub> = d × (stopping-power ratio, cavity to medium) + (1 − d) × (ratio of mass energy-absorption coefficients, cavity to medium). In a photon beam, how does d behave as the cavity is made larger?",
+  "q": "Burlin's general cavity theory covers cavities of all sizes. In a photon beam, as a cavity is made much larger than the ranges of the electrons, D<sub>cav</sub>/D<sub>med</sub> approaches the ratio, cavity to medium, of which quantity?",
   "o": [
-   "d falls from 1 towards 0, so the dose ratio moves from the stopping-power ratio to the ratio of energy-absorption coefficients",
-   "d rises from 0 towards 1, so the dose ratio moves from the ratio of energy-absorption coefficients to the stopping-power ratio",
-   "d rises from 0 towards 1, so the dose ratio moves from the stopping-power ratio to the ratio of energy-absorption coefficients",
-   "d stays near 0.5, so the dose ratio remains midway between the stopping-power ratio and the ratio of energy-absorption coefficients"
+   "Mass collision stopping power",
+   "Mass radiative stopping power",
+   "Mass attenuation coefficient",
+   "Mass energy-absorption coefficient"
   ],
-  "a": 0,
-  "x": "d is the average fraction of the electron fluence generated in the medium that survives inside the cavity: 1 for a small (Bragg–Gray) cavity, which electrons from the medium cross almost unattenuated, and tending to 0 for a cavity much larger than the electron ranges, where the dose comes from electrons released by photon interactions in the cavity itself. The large-cavity limit is therefore the ratio of mass energy-absorption coefficients, as for two media each in charged-particle equilibrium."
+  "a": 3,
+  "x": "Burlin's theory writes D<sub>cav</sub>/D<sub>med</sub> = d × (stopping-power ratio) + (1 − d) × (ratio of μ<sub>en</sub>/ρ). The factor d is the average fraction of the electron fluence from the medium that survives inside the cavity. It falls from 1 for a small cavity towards 0 for a large one, where the dose comes from electrons released by photons in the cavity itself, so the ratio of mass energy-absorption coefficients remains. The mass collision stopping power gives the opposite, small-cavity limit of Bragg and Gray. The radiative stopping power describes energy lost as bremsstrahlung, which is not deposited locally, and the mass attenuation coefficient also counts the energy carried away by scattered photons."
  },
  {
   "id": "cv-006",
   "t": "cavity",
   "lv": 1,
-  "q": "Which statement expresses the Fano theorem?",
+  "q": "A medium lies in a uniform field of primary photons. According to Fano's theorem, what must be the same throughout the medium for the fluence of secondary electrons to be uniform too?",
   "o": [
-   "In a medium of uniform density in a uniform field of primary radiation, the secondary charged-particle fluence is uniform and independent of local atomic composition",
-   "In a medium containing a small gas-filled cavity, the ratio of the dose in the medium to the dose in the gas equals the ratio of their mass collision stopping powers",
-   "In a medium in which charged-particle equilibrium exists, the absorbed dose equals the collision kerma whatever the atomic composition and density of the medium",
-   "In a medium of uniform atomic composition in a uniform field of primary radiation, the secondary charged-particle fluence is uniform and independent of local density"
+   "The atomic composition, but not the density",
+   "The density, but not the atomic composition",
+   "Both the atomic composition and the density",
+   "Neither the atomic composition nor the density"
   ],
-  "a": 3,
-  "x": "Fano showed that when the atomic composition is the same everywhere and the field of primary (uncharged) radiation is uniform, the fluence of secondary charged particles does not depend on the density or on how density varies from place to place. A gas cavity whose wall has the same composition as the gas therefore does not disturb the electron fluence, however large it is. The theorem neglects the density (polarisation) effect, which makes the stopping power slightly density dependent. The stopping-power-ratio statement is the Bragg–Gray relation."
+  "a": 0,
+  "x": "Fano showed that when the atomic composition is the same everywhere and the field of primary radiation is uniform, the fluence of secondary charged particles is uniform and does not depend on the density or on how it varies: a denser region releases more electrons per unit volume but stops them in proportion. A gas cavity whose wall has the same composition as the gas therefore does not disturb the electron fluence, however large it is. Requiring a uniform density as well would exclude exactly this case. The composition does matter, because it changes the number of electrons released per unit mass and their stopping power. The theorem neglects the small density effect in the stopping power."
  },
  {
   "id": "cv-007",
   "t": "cavity",
   "lv": 2,
-  "q": "Which of these is a practical application of the Fano theorem?",
+  "q": "Which of these tasks is a practical application of the Fano theorem?",
   "o": [
-   "Converting a depth-ionisation curve measured in an electron beam into a depth-dose curve, for which the stopping-power ratio at each depth is needed",
-   "Correcting a chamber reading for incomplete charge collection by measuring at two polarising voltages, for which the type of beam must be known",
-   "Validating electron transport in a Monte Carlo code by simulating a cavity whose wall and gas differ only in density, for which the correct dose is known",
-   "Shifting the depth assigned to a cylindrical chamber in a photon beam to its effective point of measurement, for which the cavity radius is needed"
+   "Converting a depth-ionisation curve of an electron beam into a depth-dose curve",
+   "Correcting a chamber reading for ion recombination from readings at two voltages",
+   "Testing the electron transport of a Monte Carlo code in a cavity whose dose is known",
+   "Assigning the reading of a cylindrical chamber to its effective point of measurement"
   ],
   "a": 2,
-  "x": "Under Fano conditions (uniform composition, a uniform source of secondary electrons per unit mass, and density as the only difference) the electron fluence is uniform, so the dose to the gas equals the dose to the wall and is known exactly. A Monte Carlo code must reproduce this within its statistical uncertainty for any cavity size or density; a discrepancy exposes step-size or boundary-crossing artefacts in the condensed-history electron transport. The same theorem explains why a chamber with a gas-equivalent wall need not be small. The other options rest on stopping-power ratios, recombination theory and displacement corrections."
+  "x": "When the wall and the gas have the same composition, differ only in density, and are given a uniform source of secondary electrons per unit mass, the electron fluence is uniform. The dose to the gas then equals the dose to the wall and is known exactly. A Monte Carlo code must reproduce this for any cavity size or density; a discrepancy exposes step-size or boundary-crossing artefacts in the electron transport. Converting depth-ionisation into depth dose rests on the change of the stopping-power ratio with depth, the two-voltage correction on recombination theory, and the effective point of measurement on the water that the cavity displaces."
  },
  {
   "id": "cv-008",
   "t": "cavity",
   "lv": 2,
-  "q": "How does the water-to-air stopping-power ratio at the reference depth change as the photon beam energy rises from ⁶⁰Co to about 18 MV, and what is the main cause?",
+  "q": "The water-to-air stopping-power ratio at the reference depth is about 1.13 in a ⁶⁰Co beam. How does it change as the photon energy rises to 18 MV, and why?",
   "o": [
-   "It rises by a few per cent (roughly 1.09 to 1.13), because the relativistic rise of the collision stopping power with electron energy is stronger in water than it is in air",
-   "It falls by a few per cent (roughly 1.13 to 1.09), because the density effect limits the stopping power of water at relativistic electron energies but hardly affects air",
-   "It falls by about 20% (roughly 1.13 to 0.90), because radiative energy losses in water become comparable with the collision losses at megavoltage electron energies",
-   "It stays constant to within 0.1% (close to 1.13), because water and air have nearly the same effective atomic number and the same number of electrons per gram"
+   "It rises to about 1.17, because the relativistic rise of the stopping power is larger in water",
+   "It falls to about 1.09, because the density effect holds back the stopping power of water",
+   "It falls to about 0.90, because radiative losses in water take over from collision losses",
+   "It stays at about 1.13, because water and air have similar effective atomic numbers"
   ],
   "a": 1,
-  "x": "The ratio is about 1.13 for ⁶⁰Co and decreases slowly with energy to about 1.09–1.10 at 15–18 MV (approximate values). Above roughly 1 MeV the collision stopping power rises again with electron energy, but in a condensed medium polarisation of the atoms screens distant collisions (the density effect) and suppresses that rise; in a gas the effect is negligible. Water therefore loses ground to air as the electron spectrum hardens, which is the main reason k<sub>Q</sub> falls below 1 at high energies. Radiative losses do not enter the collision stopping-power ratio."
+  "x": "Above roughly 1 MeV the collision stopping power rises again with electron energy, but in a condensed medium polarisation of the atoms screens distant collisions (the density effect) and limits that rise. In a gas the effect is negligible at these energies. Water therefore loses ground to air as the electron spectrum hardens, and the ratio falls slowly to about 1.09 at 18 MV, the main reason that k<sub>Q</sub> falls below 1. A rise to 1.17 has the sign wrong: the relativistic rise is stronger in air. Radiative losses do not enter the collision stopping-power ratio, so they cannot bring it to 0.90. Similar atomic numbers do not keep it at 1.13, because the density effect depends on the state of the medium."
  },
  {
   "id": "cv-009",
   "t": "cavity",
-  "lv": 3,
+  "lv": 2,
   "q": "In a clinical electron beam the depth of 50% dose, R<sub>50</sub>, is slightly greater than the depth of 50% ionisation, I<sub>50</sub> (for example about 4.2 cm against 4.1 cm). What is the reason?",
   "o": [
-   "The loss of charge by ion recombination increases with depth as the electrons slow down, so the ionisation measured near the end of the range is too low",
-   "The effective point of measurement of the chamber lies upstream of its centre, so the whole ionisation curve is displaced towards the phantom surface",
-   "The bremsstrahlung tail of the beam adds dose but very little ionisation at depth, so the dose curve is raised relative to the ionisation curve",
-   "The water-to-air stopping-power ratio increases with depth as the mean electron energy falls, so the dose curve lies deeper than the ionisation curve"
+   "The loss of charge by ion recombination rises with depth as the electrons slow down",
+   "The effective point of measurement of the chamber lies upstream of its geometric centre",
+   "The bremsstrahlung tail adds dose at depth but hardly any ionisation in the chamber air",
+   "The water-to-air stopping-power ratio rises with depth as the electrons slow down"
   ],
   "a": 3,
-  "x": "Dose is ionisation × stopping-power ratio (× perturbation factors). In an electron beam the mean energy falls steadily with depth, and at lower energies the density effect in water is weaker, so the water-to-air ratio rises with depth: for a beam of about 10 MeV from roughly 1.00 near the surface to about 1.10 near R<sub>50</sub> (approximate values). Multiplying the depth-ionisation curve by this rising ratio lifts its deep part relative to the maximum and moves the 50% level deeper, hence R<sub>50</sub> = 1.029 I<sub>50</sub> − 0.06 cm. In megavoltage photon beams the ratio hardly changes with depth, so no such conversion is needed."
+  "x": "Dose is ionisation × stopping-power ratio (× perturbation factors). The mean electron energy falls steadily with depth, and at lower energies the density effect in water is weaker, so the water-to-air ratio rises: for a beam of about 10 MeV from roughly 1.00 near the surface to about 1.10 near R<sub>50</sub>. This lifts the deep part of the curve and moves the 50% level deeper: R<sub>50</sub> = 1.029 I<sub>50</sub> − 0.06 cm = 4.16 cm for 4.1 cm. Recombination follows the dose per pulse, which falls near the end of the range, so the lost fraction does not rise. The effective point of measurement is allowed for before I<sub>50</sub> is read, and it shifts both curves alike. The bremsstrahlung tail ionises the chamber air as it adds dose, and it is only a few per cent."
  },
  {
   "id": "cv-010",
   "t": "cavity",
-  "lv": 3,
-  "q": "A cylindrical chamber is placed with its axis at 10 cm depth in water in a megavoltage photon beam. Which statement about the two components of the replacement correction, P<sub>repl</sub> = P<sub>gr</sub> × P<sub>fl</sub>, is correct?",
+  "lv": 2,
+  "q": "In TG-51 the replacement correction of a cylindrical chamber is P<sub>repl</sub> = P<sub>gr</sub> × P<sub>fl</sub>, a gradient factor and a fluence factor. The chamber axis is at 10 cm depth in water in a megavoltage photon beam. Which of the factors differ from 1?",
   "o": [
-   "The gradient factor is unity because the dose gradient at this depth is small, but a fluence correction is still needed because electrons are scattered into the air cavity",
-   "The gradient and fluence factors are each unity, because beyond the depth of maximum dose the cavity cannot change the electron fluence or the depth that is sampled",
-   "The fluence factor is unity because transient charged-particle equilibrium exists, but a gradient correction (or an equivalent shift of the measurement point) is needed",
-   "The gradient and fluence factors each differ from unity by several per cent, because replacing water by air removes attenuation and electron scattering alike"
+   "P<sub>gr</sub> differs from 1, but P<sub>fl</sub> does not",
+   "P<sub>fl</sub> differs from 1, but P<sub>gr</sub> does not",
+   "P<sub>gr</sub> and P<sub>fl</sub> both differ from 1",
+   "Neither P<sub>gr</sub> nor P<sub>fl</sub> differs from 1"
   ],
-  "a": 2,
-  "x": "A fluence correction is needed when the electron fluence in the cavity differs from that in the water it replaces; where transient charged-particle equilibrium exists the fluence is insensitive to the cavity and P<sub>fl</sub> = 1. The cavity still displaces water, so the beam is attenuated less on its way to the chamber centre and the reading corresponds to a point upstream of the axis. This is handled by a gradient factor (contained in k<sub>Q</sub> in TG-51) or by an upstream shift of 0.6 r<sub>cav</sub>. In-scattering, with P<sub>fl</sub> below 1, matters for cylindrical chambers in electron beams and in photon build-up regions."
+  "a": 0,
+  "x": "Beyond the depth of maximum dose transient charged-particle equilibrium exists, and there the electron fluence is insensitive to the cavity, so P<sub>fl</sub> = 1. The cavity still displaces water: the beam is attenuated less on its way to the chamber centre, and the reading corresponds to a point upstream of the axis. The gradient factor P<sub>gr</sub> corrects for this; in TG-51 it is contained in k<sub>Q</sub> for photons, and for a depth curve an upstream shift of 0.6 r<sub>cav</sub> does the same work. It is close to 1, but not equal to 1, where the dose falls slowly with depth. A fluence factor below 1, caused by in-scattering of electrons, is needed for cylindrical chambers in electron beams and in photon build-up regions."
  },
  {
   "id": "cv-011",
   "t": "cavity",
   "lv": 2,
-  "q": "For a cylindrical air cavity in a low-energy electron beam the fluence perturbation factor is less than 1. What is the main physical cause?",
+  "q": "For a cylindrical air cavity in a low-energy electron beam in water the fluence perturbation factor is less than 1. What is the main physical cause?",
   "o": [
-   "Electrons are scattered into the low-density cavity from the surrounding water more often than they are scattered out of it, so the fluence in the cavity is raised",
-   "Electrons lose less energy in crossing the air than in the water it replaces, so the chamber samples the fluence of a shallower depth than that of its centre",
-   "Electrons that stop in the central electrode are collected along with the ionisation charge, so the reading is higher than the ionisation alone would give",
-   "Electrons crossing the chamber wall produce more delta rays than they would in water, so additional ionisation is generated in the air of the cavity"
+   "More electrons are scattered from the water into the cavity than from the cavity into the water",
+   "Less energy is lost by electrons that cross the cavity than by electrons that cross the water",
+   "More charge reaches the central electrode, where electrons stop, than the ionisation releases",
+   "More delta rays are released in the chamber wall than in the water that the wall replaces"
   ],
   "a": 0,
-  "x": "Air scatters electrons far less than water. Electrons travelling in the water beside the cavity are readily scattered into it, but electrons inside the cavity are seldom scattered out, so the fluence in the cavity exceeds that at the same depth in undisturbed water (the in-scattering effect). The reading is then too high and the correction is below 1, by up to a few per cent for a Farmer-size cavity at low electron energies, which is why well-guarded plane-parallel chambers are preferred there. Sampling a shallower depth is the separate gradient (displacement) effect."
+  "x": "Air scatters electrons far less than water. Electrons travelling in the water beside the cavity are readily scattered into it, but those inside are seldom scattered out, so the fluence in the cavity exceeds that at the same depth in undisturbed water. The reading is too high and the correction is below 1, by up to a few per cent for a Farmer-size cavity at low energies; well-guarded plane-parallel chambers are preferred there. The smaller energy loss in the air means that the chamber samples a shallower depth, which is the separate gradient effect. Charge from electrons that stop in the central electrode belongs to the polarity correction, and delta rays from the wall to the wall correction."
  },
  {
   "id": "cv-012",
@@ -512,13 +512,13 @@
   "lv": 1,
   "q": "Where is the effective point of measurement of a plane-parallel ionisation chamber taken to be?",
   "o": [
-   "At the geometric centre of the air cavity between the plates",
-   "At the centre of the inner surface of the rear wall of the cavity",
-   "At the centre of the inner surface of the entrance window",
-   "At 0.6 times the cavity radius upstream of the cavity centre"
+   "On the outer face of the entrance window",
+   "On the inner face of the entrance window",
+   "Midway between the two electrodes",
+   "On the front face of the collecting electrode"
   ],
-  "a": 2,
-  "x": "In a well-guarded plane-parallel chamber the electrons enter almost entirely through the front window and the plate separation is small, so the chamber samples the fluence at the inner face of the entrance window; that point is placed at the depth of interest and no further shift is applied. A cylindrical chamber is different: its effective point lies upstream of the cavity centre (by 0.6 r<sub>cav</sub> for photons and 0.5 r<sub>cav</sub> for electrons in TG-51), because particles enter through a curved front surface."
+  "a": 1,
+  "x": "In a well-guarded plane-parallel chamber the electrons enter almost entirely through the front window and the gap is small, so the chamber samples the fluence at the inner face of the entrance window. The centre of that face is placed at the depth of interest and no further shift is applied. The outer face is wrong because the window itself adds to the depth. Taking the point midway between the electrodes, or on the face of the collecting electrode, would treat the air gap as if it were water. A cylindrical chamber is different: its effective point lies upstream of the cavity centre, by 0.6 r<sub>cav</sub> for photons and 0.5 r<sub>cav</sub> for electrons in TG-51."
  },
  {
   "id": "cv-013",
@@ -529,38 +529,38 @@
    "101.8 mm",
    "98.2 mm",
    "98.5 mm",
-   "97.0 mm"
+   "100.0 mm"
   ],
   "a": 1,
-  "x": "For photon beams TG-51 takes the effective point of measurement to be 0.6 r<sub>cav</sub> upstream of the chamber axis: 0.6 × 3.0 mm = 1.8 mm, so the reading belongs to a depth of 100.0 − 1.8 = 98.2 mm. A shift of 0.5 r<sub>cav</sub> (98.5 mm) is the value for electron beams, and 101.8 mm shifts in the wrong direction. For the reference dose measurement itself the chamber axis is placed at the reference depth with no shift, the gradient effect being included in k<sub>Q</sub>."
+  "x": "For photon beams TG-51 takes the effective point of measurement to be 0.6 r<sub>cav</sub> upstream of the chamber axis: 0.6 × 3.0 mm = 1.8 mm, so the reading belongs to a depth of 100.0 − 1.8 = 98.2 mm. A shift of 0.5 r<sub>cav</sub>, the value for electron beams, gives 98.5 mm. Shifting away from the source gives 101.8 mm. Leaving the reading at 100.0 mm is right for the reference dose measurement, where the chamber axis is placed at the reference depth and the gradient effect is included in k<sub>Q</sub>, but not for a depth-ionisation curve."
  },
  {
   "id": "cv-014",
   "t": "cavity",
   "lv": 2,
-  "q": "Depth-ionisation curves are to be measured for a 6 MeV electron beam. Which ionisation chamber is the most appropriate, and why?",
+  "q": "Depth-ionisation curves of a 6 MeV electron beam are to be measured in water. Which of these ionisation chambers suits the task best?",
   "o": [
-   "A 0.6 cm³ Farmer-type cylindrical chamber, because its large volume gives a high signal, a small polarity effect and a negligible perturbation of the fluence",
-   "A well-type chamber, because its large enclosed volume gives a high signal, a response independent of position and no need for a water phantom",
-   "A thimble chamber fitted with a build-up cap, because the cap gives charged-particle equilibrium, a higher signal and a response independent of depth",
-   "A well-guarded plane-parallel chamber, because its thin cavity gives good depth resolution, a well-defined point of measurement and little in-scattering"
+   "A Farmer-type chamber with a 0.6 cm³ cavity and a waterproof sleeve",
+   "A thimble chamber with a build-up cap for equilibrium in ⁶⁰Co beams",
+   "A plane-parallel chamber with a 10 mm gap and a narrow guard ring",
+   "A plane-parallel chamber with a 2 mm gap and a wide guard ring"
   ],
   "a": 3,
-  "x": "Low-energy electron beams have steep dose gradients and a short range, and a cylindrical cavity several millimetres across both averages over depth and suffers a sizeable in-scattering perturbation. A well-guarded plane-parallel chamber has a plate separation of about 2 mm or less, an effective point at the inner face of its thin window, and a guard ring that keeps in-scattered electrons out of the collecting volume; TG-51 and TRS-398 (2000 edition) require this type for reference dosimetry at the lowest electron energies. Farmer-type chambers are the standard for megavoltage photons and higher-energy electrons, and well-type chambers are for brachytherapy sources. Small-volume chambers trade signal for spatial resolution in small fields and steep gradients."
+  "x": "Low-energy electron beams have a short range and steep dose gradients. A gap of about 2 mm gives good depth resolution, the effective point is well defined at the inner face of the thin window, and a wide guard ring keeps in-scattered electrons out of the collecting volume. The original TG-51 (1999) and TRS-398 (2000) protocols required a plane-parallel chamber for reference dosimetry at the lowest electron energies. A Farmer-type cavity, about 6 mm across, averages over depth and suffers a sizeable in-scattering perturbation. A build-up cap serves for measurements in air in ⁶⁰Co beams; in water it only adds bulk around the cavity. A 10 mm gap with a narrow guard gives more signal, but it loses the depth resolution and lets in-scattered electrons reach the collector."
  },
  {
   "id": "cv-015",
   "t": "cavity",
   "lv": 2,
-  "q": "Why is the response of an air-filled ionisation chamber, expressed as dose to water per unit charge, nearly independent of beam quality across megavoltage photon beams?",
+  "q": "The dose to water per unit charge of an air-filled ionisation chamber changes by only a few per cent across megavoltage photon beams. What explains this?",
   "o": [
-   "Air and water are similar in atomic number, so the water-to-air stopping-power ratio changes by only a few per cent, and W/e is constant",
-   "Ion recombination and the polarity effect change with beam energy in opposite directions, so their combined effect on the charge is constant",
-   "The chamber wall is thick enough to stop all secondary electrons from the water, so the charge depends only on the photon fluence at the wall",
-   "The mass of air in the cavity follows the temperature and pressure of the room, so the charge is compensated for changes in beam energy"
+   "W/e in air rises with beam energy by nearly the amount that the stopping-power ratio falls",
+   "The cavity is wide compared with the electron ranges in water, so the air is in equilibrium",
+   "W/e is constant, and the water-to-air stopping-power ratio depends weakly on beam energy",
+   "The recombination and polarity effects change with energy in opposite directions and cancel"
   ],
-  "a": 0,
-  "x": "By cavity theory the dose to water per unit charge is (W/e) × (water-to-air stopping-power ratio) × perturbation factors ÷ mass of air. W/e is constant for electrons above about 10 keV, and because water (effective Z about 7.4) and air (about 7.6) are so alike, the stopping-power ratio falls by only about 4% between ⁶⁰Co and the highest linac energies, with the perturbation factors changing by less. That is why k<sub>Q</sub> stays within a few per cent of 1. A silicon diode has no such match to water and shows a much stronger energy dependence."
+  "a": 2,
+  "x": "By cavity theory the dose to water per unit charge is (W/e) × (water-to-air stopping-power ratio) × perturbation factors ÷ mass of air. Water and air have nearly the same effective atomic number (about 7.4 and 7.6), so the stopping-power ratio falls only from about 1.13 in ⁶⁰Co to about 1.10 at the highest linac energies. W/e is taken as constant for these electrons; it does not rise to compensate. The cavity is not wide: a few millimetres of air is far thinner than the electron ranges, which is why stopping powers apply. Recombination and polarity are small, are corrected in the reading, and have no reason to cancel."
  },
  {
   "id": "cv-016",
@@ -568,97 +568,97 @@
   "lv": 2,
   "q": "Why does an unshielded silicon diode over-respond, relative to water, to low-energy scattered photons?",
   "o": [
-   "Silicon has a higher density (2.33 g cm⁻³) than water, so low-energy photons are attenuated more strongly within the sensitive volume and deposit a larger share of their energy in that volume",
-   "Silicon needs a mean energy of only about 3.6 eV to create an electron–hole pair, and this energy falls further as the photon energy decreases towards the kilovoltage range",
-   "Silicon shows less recombination of charge carriers at the low instantaneous dose rates produced by scattered photons, so a larger fraction of the charge released is collected",
-   "Silicon has a higher atomic number (Z = 14) than water, so its photoelectric absorption, and with it the mass energy-absorption coefficient relative to water, rises steeply at low energies"
+   "The density of silicon is 2.3 times that of water, which raises the energy absorbed per gram",
+   "The energy needed to create an electron–hole pair in silicon falls with the photon energy",
+   "The recombination of charge carriers in silicon is weaker at the low dose rate of scatter",
+   "The photoelectric absorption per unit mass is several times higher in silicon than in water"
   ],
   "a": 3,
-  "x": "Photoelectric absorption per unit mass varies roughly as Z³. Below about 150 keV it becomes important in silicon while water still interacts mainly by Compton scattering, so the ratio of mass energy-absorption coefficients, silicon to water, climbs to several times unity at tens of keV. The diode therefore over-reads wherever low-energy scatter is abundant: in large fields, at depth and outside the beam edge; energy-compensated ('shielded') diodes add a high-Z filter to reduce this. Density explains the diode's high sensitivity per unit volume, not its energy dependence, and the energy per electron–hole pair is constant."
+  "x": "Photoelectric absorption per unit mass varies roughly as Z<sup>3</sup>. Below about 150 keV it becomes important in silicon (Z = 14), while water still interacts mainly by Compton scattering, so the ratio of the mass energy-absorption coefficients, silicon to water, climbs to several times unity at tens of keV. The higher density explains the large signal per unit volume; it does not change the energy absorbed per gram. The energy per electron–hole pair, about 3.6 eV, does not depend on the photon energy. Dose-rate dependence is a separate and smaller effect, and it would not single out low-energy photons."
  },
  {
   "id": "cv-017",
   "t": "cavity",
   "lv": 3,
-  "q": "The percentage depth dose of a 40 cm × 40 cm 6 MV field is measured with an unshielded silicon diode and with an ionisation chamber, each normalised at the depth of maximum dose. Assuming dose-rate effects in the diode are negligible, how will the diode curve compare at large depths?",
+  "q": "The percentage depth dose of a 40 cm × 40 cm 6 MV field is measured with an unshielded silicon diode and with an ionisation chamber, each normalised at the depth of maximum dose. Dose-rate effects in the diode are negligible. Where does the diode curve lie at 25 cm depth?",
   "o": [
-   "It will lie below the chamber curve, because the silicon and its encapsulation attenuate the low-energy scattered photons before they reach the sensitive volume",
-   "It will lie above the chamber curve, because the proportion of low-energy scattered photons grows with depth in a large field and the diode over-responds to them",
-   "It will coincide with the chamber curve, because normalising each curve at the depth of maximum dose removes any difference in the energy response of the detectors",
-   "It will lie above the chamber curve, because the chamber loses progressively more charge to ion recombination as the dose per pulse falls with increasing depth"
+   "Above the chamber curve, because the chamber loses more charge to recombination at depth",
+   "Above the chamber curve, because the proportion of low-energy scatter increases with depth",
+   "Below the chamber curve, because the diode housing absorbs the low-energy scatter at depth",
+   "On the chamber curve, because the normalisation removes the difference in energy response"
   ],
   "a": 1,
-  "x": "Normalisation removes only a constant difference in sensitivity. In a large field the fraction of the dose delivered by low-energy scattered photons increases steadily with depth, and silicon (Z = 14) absorbs these photons far more strongly than water, so the diode's response per unit dose rises with depth and its curve lies above the chamber's by an amount that grows with depth and field size. This is why unshielded diodes are kept for small fields, and energy-compensated diodes or chambers are used for large-field photon scans. Recombination in the chamber decreases, not increases, as the dose per pulse falls."
+  "x": "In a large field the fraction of the dose given by low-energy scattered photons increases with depth, and silicon (Z = 14) absorbs these photons far more strongly than water. The response of the diode per unit dose therefore rises with depth, and its curve lies above that of the chamber. Recombination in the chamber decreases at depth, because the dose per pulse falls. The housing of an unshielded diode does not absorb enough scatter to reverse the effect; a shielded diode has a high-Z filter for that purpose. Normalisation removes a constant difference in sensitivity, not one that changes with depth."
  },
  {
   "id": "cv-018",
   "t": "cavity",
   "lv": 1,
-  "q": "Why is calorimetry regarded as the most direct way of realising the unit of absorbed dose at a primary standards laboratory?",
+  "q": "Which method of realising the unit of absorbed dose needs no value of W/e, no stopping-power ratio and no radiation chemical yield?",
   "o": [
-   "It measures the temperature rise produced by the absorbed energy, so dose follows from the specific heat capacity without W/e, stopping-power ratios or chemical yields",
-   "It measures the charge released in a known mass of air, so dose follows from W/e without the need for stopping-power ratios, wall corrections or chemical yields",
-   "It measures the ferric ions produced in a ferrous sulphate solution, so dose follows from the chemical yield without W/e, stopping-power ratios or wall corrections",
-   "It measures a temperature rise of about one kelvin per gray in water, so dose follows with high sensitivity and without any need for thermal isolation or corrections"
+   "Calorimetry with a water or graphite absorber",
+   "Ionometry with a graphite-walled cavity chamber",
+   "Ionometry with a parallel-plate free-air chamber",
+   "Fricke dosimetry with a ferrous sulphate solution"
   ],
   "a": 0,
-  "x": "Absorbed dose is energy per unit mass, and in a calorimeter essentially all of that energy appears as heat, so D = c ΔT, with a small heat-defect correction for energy that goes into chemical or structural change. The dose to the calorimeter medium needs no radiation interaction coefficients, which is why water and graphite calorimeters are the usual primary standards (a graphite standard needs a further conversion to dose to water). The method is far from sensitive: 1 Gy warms water by only about 0.24 mK. Ionometric standards need W/e and stopping-power ratios, and Fricke dosimetry needs a radiation chemical yield."
+  "x": "A calorimeter measures the temperature rise ΔT of an absorber. Nearly all the absorbed energy appears as heat, so D = c ΔT, with c the specific heat capacity and a small correction for the heat defect. This is why calorimeters are the usual primary standards of absorbed dose, although the signal is small: 1 Gy warms water by about 0.24 mK. A cavity chamber measures charge and needs W/e and a stopping-power ratio. A free-air chamber also needs W/e, and it realises air kerma for kilovoltage x-rays, not absorbed dose. Fricke dosimetry needs the radiation chemical yield of ferric ions."
  },
  {
   "id": "cv-019",
   "t": "cavity",
   "lv": 1,
-  "q": "Which dosimeter is correctly paired with the signal that is read out?",
+  "q": "What is measured when an irradiated alanine dosimeter is read out?",
   "o": [
-   "Fricke solution: intensity of the light emitted while the irradiated solution is heated",
-   "Lithium fluoride TLD: change in optical density, measured after chemical development",
-   "Alanine: concentration of stable free radicals, measured by electron paramagnetic resonance",
-   "Radiochromic film: electric charge collected while a bias voltage is applied to the film"
+   "Ferric ions, by the absorption of ultraviolet light",
+   "Light emitted during heating, by a photomultiplier",
+   "Stable free radicals, by electron paramagnetic resonance",
+   "Darkening of a polymer layer, by a flatbed scanner"
   ],
   "a": 2,
-  "x": "Irradiation of crystalline alanine produces stable free radicals whose concentration is read non-destructively by electron paramagnetic (spin) resonance; alanine is nearly water-equivalent but needs doses of several gray for good precision, so it is used mainly for audits and transfer dosimetry. A Fricke solution is read through the optical absorbance of the ferric ions formed from ferrous ions, a TLD through the light emitted on heating, and radiochromic film through its change in optical density, which develops without chemical processing. Collected charge is the signal of ionisation chambers, diodes and diamond detectors."
+  "x": "Irradiation of crystalline alanine produces stable free radicals, and their concentration is read by electron paramagnetic (spin) resonance. The read-out does not destroy the signal. Alanine is nearly water-equivalent but needs doses of several gray for good precision, so it is used mainly for audits and transfer dosimetry. Ferric ions, measured by light absorption, are the signal of the Fricke solution. Light emitted during heating is the signal of a thermoluminescent dosimeter. The darkening of a polymer layer is the signal of radiochromic film."
  },
  {
   "id": "cv-020",
   "t": "cavity",
   "lv": 2,
-  "q": "What is a practical difference between an optically stimulated luminescence dosimeter (Al<sub>2</sub>O<sub>3</sub>:C) and a lithium fluoride thermoluminescent dosimeter?",
+  "q": "An Al<sub>2</sub>O<sub>3</sub>:C optically stimulated dosimeter (OSLD) can be read several times, but a LiF thermoluminescent dosimeter (TLD) gives its signal once. What is the reason?",
   "o": [
-   "The OSLD is read by heating to a lower temperature than a TLD, and so can be read more quickly; in neither type of detector can a reading be repeated afterwards",
-   "The OSLD is read with light, which removes only a small part of the stored signal, so it can be re-read; a TLD is read by heating, which erases the signal",
-   "The OSLD is closer to water in effective atomic number than lithium fluoride, and so over-responds less at kilovoltage energies; each is read with light",
-   "The OSLD gives absorbed dose directly from the light emitted, and so needs no calibration; a TLD must be calibrated in a beam of known dose before use"
+   "Light refills the traps of the OSLD after each reading; heating leaves the TLD traps empty",
+   "Light frees a small part of the trapped charge in the OSLD; heating empties the TLD traps",
+   "Light shows a permanent colour change in the OSLD; heating bleaches the colour of the TLD",
+   "Light excites fluorescence of the carbon in the OSLD; heating frees trapped charge in the TLD"
   ],
   "a": 1,
-  "x": "In both detectors radiation traps charge carriers at defect sites in the crystal. A TLD releases them by heating, and the read-out empties the traps; an OSLD releases them by illumination, and a brief read-out depletes only a small fraction of the trapped charge, so the dosimeter can be read again. Both are relative dosimeters that need calibration. Aluminium oxide has a higher effective atomic number (about 11) than lithium fluoride (about 8), so it over-responds more, not less, to kilovoltage photons."
+  "x": "In both crystals radiation traps charge at defects. A brief light pulse releases only a small fraction of the trapped charge of the OSLD, so the reading can be repeated with little loss of signal. The heating cycle of a TLD reader empties the dosimetric traps, so the signal is gone. Light does not refill the traps: each reading removes a little more charge, and strong light resets the dosimeter. No colour change is read in either crystal; that is the principle of film. The OSLD signal is not simple fluorescence of carbon: the light comes from charge that is released from traps and recombines."
  },
  {
   "id": "cv-021",
   "t": "cavity",
   "lv": 2,
-  "q": "Which of these is a recognised physical cause of the polarity effect in an ionisation chamber?",
+  "q": "The readings of a plane-parallel chamber in an electron beam differ in magnitude between the two polarities. What is a recognised cause?",
   "o": [
-   "A loss of charge through recombination of positive and negative ions before they reach the electrodes, which grows with the dose per pulse and falls as the polarising voltage is raised",
-   "A change in the mass of air in the cavity with the ambient temperature and pressure, which alters the charge produced per unit dose by the same factor at each polarity",
-   "A change in the mean energy needed to form an ion pair in air when the collecting field is reversed, which alters the charge produced per unit dose at one polarity only",
-   "A net current of secondary electrons stopping in, or knocked out of, the collecting electrode and its cable, which adds to the signal at one polarity and subtracts at the other"
+   "Ions that recombine in the cavity before they reach the collecting electrode",
+   "A change of W/e in air when the direction of the collecting field is reversed",
+   "Unequal numbers of positive and negative ions produced in the air of the cavity",
+   "Charge that stops in the collecting electrode or is knocked out of it by the beam"
   ],
   "a": 3,
-  "x": "Some secondary electrons stop in the collecting electrode, its connection in the stem or the cable, and others are knocked out of them; the resulting net (Compton) current has a fixed sign, so it adds to the ionisation current at one polarity and subtracts at the other. Signal generated outside the cavity, in the cable or stem, acts similarly. The effect is largest for plane-parallel chambers in electron beams and in build-up regions, and is corrected by averaging the magnitudes of the readings taken at the two polarities. Recombination and air density are separate influences with their own corrections, and W does not depend on the field direction."
+  "x": "Electrons that stop in the collecting electrode or its cable, or are knocked out of them, form a net current of fixed sign. It adds to the ionisation current at one polarity and subtracts at the other. The effect is largest for plane-parallel chambers in electron beams and in build-up regions, and the mean of the two magnitudes corrects for it. Recombination lowers the reading at both polarities and has its own correction. W/e is a property of the gas and does not depend on the direction of the field. Ionisation always produces equal positive and negative charge in the air."
  },
  {
   "id": "cv-022",
   "t": "cavity",
-  "lv": 3,
-  "q": "In a pulsed linac beam a chamber's collection efficiency at its normal voltage is 0.995, the loss being due to general (volume) recombination. The dose per pulse at the chamber is then tripled, for example by changing to a flattening-filter-free beam, with the voltage unchanged. What collection efficiency is expected?",
+  "lv": 2,
+  "q": "In a pulsed linac beam a chamber has a collection efficiency of 0.995 at its normal voltage. The loss is due to general (volume) recombination. The dose per pulse at the chamber is then tripled by changing to a flattening-filter-free beam, with the voltage unchanged. What collection efficiency is expected?",
   "o": [
-   "About 0.995, because the fractional loss depends only on the voltage and the electrode spacing of the chamber",
-   "About 0.955, because the fractional loss from general recombination is proportional to the square of the dose per pulse",
-   "About 0.985, because the fractional loss from general recombination is proportional to the dose per pulse",
-   "About 0.998, because the larger charge per pulse strengthens the collecting field and removes the ions sooner"
+   "0.985",
+   "0.991",
+   "0.995",
+   "0.998"
   ],
-  "a": 2,
-  "x": "General recombination occurs between ions from different tracks as the positive and negative charge clouds drift through each other, so it grows with the ion density created in each pulse. In Boag's theory for pulsed beams the loss near saturation is proportional to the charge density per pulse and inversely proportional to the voltage: 1 − f = 0.005 becomes about 0.015, giving f ≈ 0.985. Initial recombination, between ions of the same track, is the part that does not depend on dose per pulse. This is why P<sub>ion</sub> must be measured for each beam and is larger for flattening-filter-free beams."
+  "a": 0,
+  "x": "General recombination takes place between ions of different tracks, so it grows with the ion density made in each pulse. Near saturation the fractional loss in a pulsed beam is proportional to the dose per pulse: 1 − 0.995 = 0.005 becomes 3 × 0.005 = 0.015, and the efficiency is 0.985. Letting the loss grow with the square root of the dose per pulse gives 0.991. An unchanged 0.995 would hold for initial recombination, which happens within one track. Dividing the loss by three, as if a higher dose per pulse helped the collection, gives 0.998. This is why P<sub>ion</sub> is measured for every beam."
  },
  {
   "id": "cv-w01",
@@ -709,15 +709,15 @@
   "id": "rd-001",
   "t": "refdos",
   "lv": 1,
-  "q": "What does the calibration coefficient N<sub>D,w</sub> supplied by a standards laboratory for an ionisation chamber represent?",
+  "q": "What does the calibration coefficient N<sub>D,w</sub> of an ionisation chamber state, per unit of corrected reading in the calibration beam (normally ⁶⁰Co)?",
   "o": [
-   "The air kerma free in air at the chamber's reference point with the chamber absent, per unit corrected chamber reading, in the calibration beam (normally ⁶⁰Co)",
-   "The absorbed dose to water at the chamber's reference point with the chamber absent, per unit corrected chamber reading, in the calibration beam (normally ⁶⁰Co)",
-   "The mean absorbed dose to the air inside the chamber cavity with the chamber in water, per unit corrected chamber reading, in the calibration beam (normally ⁶⁰Co)",
-   "The absorbed dose to water at the depth of maximum dose, per monitor unit delivered, in the user's own beam under reference conditions"
+   "The air kerma free in air at the reference point of the chamber, in the absence of the chamber",
+   "The absorbed dose to water at the reference point of the chamber, in the absence of the chamber",
+   "The mean absorbed dose to the air inside the cavity, with the chamber at the reference depth",
+   "The absorbed dose to water at the depth of maximum dose, with the chamber at the reference depth"
   ],
   "a": 1,
-  "x": "N<sub>D,w</sub> = D<sub>w</sub>/M, where D<sub>w</sub> is the dose to water at the position of the chamber's reference point when the chamber is replaced by water, and M is the reading corrected to reference conditions. TG-51 and TRS-398 both start from this quantity, usually determined in ⁶⁰Co, and transfer it to the user's beam with k<sub>Q</sub>. An air-kerma coefficient was the basis of earlier protocols, in which the dose to the cavity air per unit reading was an intermediate step."
+  "x": "N<sub>D,w</sub> = D<sub>w</sub>/M. D<sub>w</sub> is the dose to water at the position of the reference point when the chamber is replaced by water, and M is the reading corrected to reference conditions. TG-51 and TRS-398 both start from this quantity and transfer it to the user's beam with k<sub>Q</sub>. Air kerma free in air belongs to the air-kerma coefficient N<sub>K</sub>, the basis of earlier protocols. The mean dose to the cavity air was an intermediate step in those protocols. The dose at the depth of maximum dose is derived afterwards from depth-dose data; it is not part of the coefficient."
  },
  {
   "id": "rd-002",
@@ -731,119 +731,119 @@
    "TG-51: 22 °C and 101.33 kPa; TRS-398: 22 °C and 101.3 kPa"
   ],
   "a": 0,
-  "x": "TG-51 normalises readings to 22 °C and 101.33 kPa, the conditions used by North American calibration laboratories. TRS-398 gives 20 °C and 101.3 kPa as its general reference values, noting that some countries use 22 °C. What matters in practice is that the user applies the reference conditions stated on the chamber's calibration certificate: using 22 °C with a coefficient that refers to 20 °C changes the result by 295.2/293.2, about 0.7%."
+  "x": "TG-51 normalises readings to 22 °C and 101.33 kPa, the conditions used by North American calibration laboratories. TRS-398 gives 20 °C and 101.3 kPa as its general reference values and notes that some countries use 22 °C. The other three pairs exchange the two temperatures, or give both protocols 20 °C or both 22 °C. In practice the user applies the reference conditions stated on the calibration certificate of the chamber: using 22 °C with a coefficient that refers to 20 °C changes the result by the factor 295.2/293.2, about 0.7%."
  },
  {
   "id": "rd-003",
   "t": "refdos",
   "lv": 2,
-  "q": "During a TG-51 calibration the water temperature near the chamber is 24.0 °C and the air pressure is 99.50 kPa. What is the temperature–pressure correction P<sub>TP</sub>?",
+  "q": "A TG-51 calibration is made at a hospital about 1600 m above sea level. The water temperature near the vented chamber is 25.0 °C and the barometer in the room shows a true (station) pressure of 84.00 kPa. What is the temperature–pressure correction P<sub>TP</sub>?",
   "o": [
-   "1.032",
-   "0.975",
-   "1.025",
-   "0.989"
+   "0.821",
+   "1.010",
+   "1.219",
+   "1.371"
   ],
   "a": 2,
-  "x": "P<sub>TP</sub> = [(273.2 + T)/(273.2 + 22.0)] × [101.33/P] = (297.2/295.2) × (101.33/99.50) = 1.0068 × 1.0184 = 1.025. Warmer air at lower pressure is less dense, so the reading is low and the factor exceeds 1. Using 20 °C, the general reference temperature of TRS-398, gives 1.032, an error of 0.7%; inverting the pressure ratio gives 0.989, and inverting the whole expression gives 0.975."
+  "x": "P<sub>TP</sub> = [(273.2 + T)/(273.2 + 22.0)] × [101.33/P] = (298.2/295.2) × (101.33/84.00) = 1.0102 × 1.2063 = 1.219. The air is warm and at low pressure, so the cavity holds less air, the reading is low and the factor exceeds 1. Inverting the whole expression gives 0.821. Taking the pressure at sea level, as a weather service reports it, leaves only the temperature term, 1.010. Forgetting to convert to kelvin, (25.0/22.0) × 1.2063, gives 1.371."
  },
  {
   "id": "rd-004",
   "t": "refdos",
   "lv": 2,
-  "q": "A chamber whose calibration certificate states reference conditions of 20 °C and 101.3 kPa is used following TRS-398, with the cavity air at 23.5 °C and 100.2 kPa. What is k<sub>TP</sub>?",
+  "q": "A vented chamber is used following TRS-398. Its certificate states reference conditions of 20 °C and 101.3 kPa. The cavity air is at 17.0 °C and 104.5 kPa. What is the correction factor k<sub>TP</sub>?",
   "o": [
-   "1.016",
-   "0.977",
-   "1.001",
-   "1.023"
+   "0.959",
+   "0.979",
+   "1.021",
+   "1.042"
   ],
-  "a": 3,
-  "x": "k<sub>TP</sub> = [(273.2 + T)/(273.2 + T<sub>0</sub>)] × [P<sub>0</sub>/P] = (296.7/293.2) × (101.3/100.2) = 1.0119 × 1.0110 = 1.023. The reference values T<sub>0</sub> and P<sub>0</sub> must be those of the calibration certificate, here 20 °C and 101.3 kPa. Using the TG-51 reference temperature of 22 °C gives 1.016, inverting the pressure ratio gives 1.001, and inverting the whole expression gives 0.977."
+  "a": 0,
+  "x": "k<sub>TP</sub> = [(273.2 + T)/(273.2 + T<sub>0</sub>)] × [P<sub>0</sub>/P] = (290.2/293.2) × (101.3/104.5) = 0.98977 × 0.96938 = 0.959. Cool air at high pressure is denser than at the reference conditions, so the chamber reads high and the factor is below 1. Inverting the temperature ratio gives 0.979, inverting the pressure ratio gives 1.021, and inverting the whole expression gives 1.042. The reference values are always those of the certificate."
  },
  {
   "id": "rd-005",
   "t": "refdos",
   "lv": 2,
-  "q": "With a plane-parallel chamber in an electron beam, readings of +20.30 nC and −20.06 nC are obtained at the two polarities for the same number of monitor units. The chamber was calibrated, and is used routinely, at the polarity that gives the positive reading. What is the polarity correction factor?",
+  "q": "A plane-parallel chamber in an electron beam gives readings of +19.80 nC and −20.20 nC at the two polarities, for the same number of monitor units. The chamber was calibrated, and is used routinely, at the polarity that gives the positive reading. What is the polarity correction factor?",
   "o": [
-   "1.006",
-   "0.994",
-   "1.012",
-   "0.988"
+   "0.990",
+   "0.980",
+   "1.010",
+   "1.020"
   ],
-  "a": 1,
-  "x": "Both protocols take the mean of the magnitudes of the two readings divided by the reading at the routine polarity: TG-51 writes P<sub>pol</sub> = |(M<sup>+</sup> − M<sup>−</sup>)/(2M)| with signed readings, and TRS-398 (2000 edition) writes k<sub>pol</sub> = (|M<sup>+</sup>| + |M<sup>−</sup>|)/(2M). Here (20.30 + 20.06)/(2 × 20.30) = 40.36/40.60 = 0.994. Dividing by the other reading gives 1.006, the factor that would apply if the chamber were used at the opposite polarity; the simple ratio of the readings (1.012 or 0.988) doubles the size of the correction."
+  "a": 2,
+  "x": "The factor is the mean of the magnitudes of the two readings divided by the reading at the routine polarity: (|M<sub>+</sub>| + |M<sub>−</sub>|)/(2|M|) = (19.80 + 20.20)/(2 × 19.80) = 20.00/19.80 = 1.010. TG-51 (P<sub>pol</sub>) and TRS-398, 2000 edition (k<sub>pol</sub>), use the same relation. Dividing by the other reading gives 0.990, the factor for a chamber used at the opposite polarity. The simple ratio of the two readings is 0.980 or, the other way up, 1.020; the second doubles the correction, and the first also has the wrong direction."
  },
  {
   "id": "rd-006",
   "t": "refdos",
   "lv": 2,
-  "q": "In a pulsed linac photon beam a Farmer-type chamber gives 20.00 nC at 300 V and 19.80 nC at 100 V for the same number of monitor units. Using the TG-51 two-voltage formula for pulsed beams, what is P<sub>ion</sub> at 300 V?",
+  "q": "In a pulsed 10 MV flattening-filter-free beam a Farmer-type chamber gives 20.00 nC at 300 V and 19.60 nC at 100 V for the same number of monitor units. By the TG-51 two-voltage formula for pulsed beams, what is P<sub>ion</sub> at 300 V?",
   "o": [
-   "1.005",
-   "1.001",
+   "1.003",
    "1.010",
-   "0.995"
+   "1.020",
+   "1.031"
   ],
-  "a": 0,
-  "x": "For pulsed beams TG-51 gives P<sub>ion</sub> = (1 − V<sub>H</sub>/V<sub>L</sub>)/(M<sub>H</sub>/M<sub>L</sub> − V<sub>H</sub>/V<sub>L</sub>). With a voltage ratio of 3 and a reading ratio of 20.00/19.80 = 1.0101, P<sub>ion</sub> = (1 − 3)/(1.0101 − 3) = 1.005. The continuous-beam formula, in which the voltage ratio is squared, gives 1.001 and would underestimate the correction; the ratio of the readings itself (1.010) overestimates it, and a value below 1 is impossible for a recombination correction."
+  "a": 1,
+  "x": "For pulsed beams P<sub>ion</sub> = (1 − V<sub>H</sub>/V<sub>L</sub>)/(M<sub>H</sub>/M<sub>L</sub> − V<sub>H</sub>/V<sub>L</sub>). The voltage ratio is 3 and the ratio of the readings is 20.00/19.60 = 1.0204, so P<sub>ion</sub> = (1 − 3)/(1.0204 − 3) = 1.010. Squaring the voltage ratio, as for a continuous beam, gives 1.003 and underestimates the correction. The ratio of the readings itself, 1.020, compares the two voltages with each other and not with full collection. The value 1.031 = 1.010 × 1.0204 is the correction for the reading at 100 V."
  },
  {
   "id": "rd-007",
   "t": "refdos",
   "lv": 3,
-  "q": "A Farmer-type chamber in a ⁶⁰Co beam, which is a continuous beam, reads 15.000 nC at 300 V and 14.960 nC at 150 V for equal irradiation times. Which recombination correction at 300 V follows from the appropriate two-voltage formula?",
+  "q": "A Farmer-type chamber in a ⁶⁰Co beam reads 15.000 nC at 300 V and 14.880 nC at 100 V for equal irradiation times. By the two-voltage formula that TG-51 gives for this type of beam, what is P<sub>ion</sub> at 300 V?",
   "o": [
-   "1.0027",
-   "0.9991",
-   "1.0054",
-   "1.0009"
+   "1.0010",
+   "1.0040",
+   "1.0081",
+   "1.0091"
   ],
-  "a": 3,
-  "x": "In a continuous beam general recombination makes 1/M linear in 1/V², so the voltage ratio enters squared: P<sub>ion</sub> = [1 − (V<sub>H</sub>/V<sub>L</sub>)²]/[M<sub>H</sub>/M<sub>L</sub> − (V<sub>H</sub>/V<sub>L</sub>)²] = (1 − 4)/(1.00267 − 4) = 1.0009; TRS-398 (2000 edition) gives an algebraically identical expression. The pulsed-beam formula, linear in the voltage ratio, gives 1.0027 and overstates the correction threefold. Recombination in ⁶⁰Co beams is small because the instantaneous dose rate is low."
+  "a": 0,
+  "x": "A ⁶⁰Co beam is continuous, so general recombination makes 1/M linear in 1/V<sup>2</sup> and the voltage ratio enters squared: P<sub>ion</sub> = [1 − (V<sub>H</sub>/V<sub>L</sub>)<sup>2</sup>]/[M<sub>H</sub>/M<sub>L</sub> − (V<sub>H</sub>/V<sub>L</sub>)<sup>2</sup>] = (1 − 9)/(1.00806 − 9) = 1.0010. TRS-398 (2000 edition) gives an identical expression. The formula for pulsed beams, linear in the voltage ratio, gives (1 − 3)/(1.00806 − 3) = 1.0040 and overstates the correction four times. The ratio of the two readings is 1.0081. The correction for the reading at 100 V is 1.0010 × 1.0081 = 1.0091."
  },
  {
   "id": "rd-008",
   "t": "refdos",
   "lv": 2,
-  "q": "Following TRS-398 (2000 edition), a chamber in a pulsed beam gives M<sub>1</sub> = 25.30 nC at V<sub>1</sub> = 300 V and M<sub>2</sub> = 25.00 nC at V<sub>2</sub> = 100 V. For V<sub>1</sub>/V<sub>2</sub> = 3 the pulsed-beam coefficients are a<sub>0</sub> = 1.198, a<sub>1</sub> = −0.875 and a<sub>2</sub> = 0.677. What is the recombination correction k<sub>s</sub>?",
+  "q": "Following TRS-398 (2000 edition), a chamber in a pulsed beam gives M<sub>1</sub> = 25.30 nC at V<sub>1</sub> = 300 V and M<sub>2</sub> = 24.70 nC at V<sub>2</sub> = 100 V. The quadratic fit for V<sub>1</sub>/V<sub>2</sub> = 3 has the coefficients a<sub>0</sub> = 1.198, a<sub>1</sub> = −0.875 and a<sub>2</sub> = 0.677. What is the recombination correction k<sub>s</sub> at 300 V?",
   "o": [
+   "0.989",
+   "0.995",
    "1.012",
-   "0.994",
-   "1.006",
-   "0.998"
+   "1.024"
   ],
   "a": 2,
-  "x": "With r = M<sub>1</sub>/M<sub>2</sub> = 25.30/25.00 = 1.012, k<sub>s</sub> = a<sub>0</sub> + a<sub>1</sub> r + a<sub>2</sub> r² = 1.198 − 0.875 × 1.012 + 0.677 × 1.012² = 1.198 − 0.8855 + 0.6933 = 1.006. A quick check is the approximation k<sub>s</sub> − 1 ≈ (r − 1)/(V<sub>1</sub>/V<sub>2</sub> − 1) = 0.012/2 = 0.006. The ratio of the readings itself (1.012) doubles the correction; inverting the ratio gives 0.994 and omitting the square gives 0.998, but a recombination correction cannot be less than 1."
+  "x": "With r = M<sub>1</sub>/M<sub>2</sub> = 25.30/24.70 = 1.0243, k<sub>s</sub> = a<sub>0</sub> + a<sub>1</sub>r + a<sub>2</sub>r<sup>2</sup> = 1.198 − 0.8963 + 0.7103 = 1.012. A quick check is k<sub>s</sub> − 1 ≈ (r − 1)/(V<sub>1</sub>/V<sub>2</sub> − 1) = 0.0243/2 = 0.012. Inverting the ratio of the readings gives 0.989, and leaving out the square in the last term gives 0.995; a recombination correction cannot be below 1, because ions are only lost. The ratio of the readings itself, 1.024, doubles the correction."
  },
  {
   "id": "rd-009",
   "t": "refdos",
   "lv": 1,
-  "q": "In TG-51, what is the photon beam quality specifier %dd(10)<sub>x</sub>?",
+  "q": "TG-51 specifies the quality of a photon beam by %dd(10)<sub>x</sub>, for a 10 cm × 10 cm field at 100 cm SSD. What is this quantity?",
   "o": [
-   "The percentage depth dose at 10 cm depth in water for a 10 cm × 10 cm field at 100 cm SSD, due to photons together with the contaminant electrons",
-   "The ratio of the doses at 20 cm and 10 cm depth in water for a 10 cm × 10 cm field, measured at a fixed source-to-chamber distance of 100 cm",
-   "The percentage depth dose at 10 cm depth in water for a 10 cm × 10 cm field at 100 cm SSD, due to photons only, with electron contamination excluded",
-   "The percentage depth ionisation at 10 cm depth in water for a 10 cm × 10 cm field, measured through a 1 mm lead foil and used without correction"
+   "The percentage depth dose at 10 cm in the open beam, as measured and with no correction",
+   "The percentage depth dose at 10 cm with a 1 mm lead foil in the beam, as measured",
+   "The percentage ratio of the dose at 20 cm depth to the dose at 10 cm depth, for photons",
+   "The percentage depth dose at 10 cm due to the photons, without contaminant electrons"
   ],
-  "a": 2,
-  "x": "%dd(10)<sub>x</sub> is the photon component of the percentage depth dose at 10 cm depth for a 10 cm × 10 cm field at the surface with SSD = 100 cm. The subscript x signals that the dose from contaminant electrons, which raises the dose near the maximum and so lowers the measured percentage at 10 cm, has been excluded. Below 10 MV %dd(10)<sub>x</sub> is simply the measured %dd(10); at higher energies a lead-foil measurement and a correction formula are used. The ratio of doses at 20 cm and 10 cm is TPR<sub>20,10</sub>, the specifier of TRS-398."
+  "a": 3,
+  "x": "The subscript x marks the photon component. Contaminant electrons raise the dose near the maximum and so lower the measured percentage at 10 cm; %dd(10)<sub>x</sub> excludes them. The value measured in the open beam, %dd(10), equals %dd(10)<sub>x</sub> only below 10 MV. The value measured with the lead foil is %dd(10)<sub>Pb</sub>, from which %dd(10)<sub>x</sub> is calculated for high-energy beams. A ratio of the doses at 20 cm and 10 cm is the basis of the TRS-398 specifier TPR<sub>20,10</sub>, which is measured at a fixed distance from source to chamber."
  },
  {
   "id": "rd-010",
   "t": "refdos",
   "lv": 2,
-  "q": "For photon beams of 10 MV and above, the original TG-51 protocol measures the percentage depth dose at 10 cm with a 1 mm lead foil placed below the treatment head. What is the purpose of the foil?",
+  "q": "For photon beams of 10 MV and above, the original TG-51 protocol measures the percentage depth dose at 10 cm with a 1 mm lead foil below the treatment head. What is the purpose of the foil?",
   "o": [
-   "To remove the electron contamination from the treatment head, which varies between machines, and replace it by a known amount generated in the foil",
-   "To harden the photon spectrum by removing low-energy photons, which vary between machines, so that the beam quality is closer to that of the calibration beam",
-   "To give full electron build-up at the phantom surface, which varies between machines, so that the depth of maximum dose is moved to a known position",
-   "To reduce the dose per pulse reaching the chamber, which varies between machines, so that ion recombination is negligible during the depth-dose measurement"
+   "To replace the variable electron contamination of the head by a known amount",
+   "To absorb the variable low-energy photons of the head and harden the spectrum",
+   "To give full build-up at the phantom surface and fix the depth of maximum dose",
+   "To lower the dose per pulse at the chamber and make recombination negligible"
   ],
   "a": 0,
-  "x": "Contaminant electrons from the flattening filter, collimators and air reach the region of the dose maximum in high-energy beams and distort %dd(10) by an amount that differs from machine to machine. A 1 mm lead foil placed 50 cm (or 30 cm) from the phantom surface removes these electrons from the beam and generates its own, reproducible contamination, for which TG-51 gives a correction formula leading to %dd(10)<sub>x</sub>. The foil is used only for the beam-quality measurement and is removed for the dose measurement. It is not there to filter the photon spectrum."
+  "x": "Contaminant electrons from the head and the air reach the dose maximum of high-energy beams and distort %dd(10) by an amount that differs between machines. The foil, about 50 cm (or 30 cm) from the phantom surface, stops these electrons and produces its own, reproducible contamination, for which TG-51 gives a correction formula leading to %dd(10)<sub>x</sub>. It is not a filter for the photon spectrum: 1 mm of lead changes that little. It does not give build-up at the surface, since it is far from the phantom. Recombination is measured and corrected, not avoided. The foil is removed for the dose measurement."
  },
  {
   "id": "rd-011",
@@ -851,83 +851,83 @@
   "lv": 2,
   "q": "For an 18 MV beam, %dd(10)<sub>Pb</sub> = 80.0% is measured with a 1 mm lead foil 50 cm from the phantom surface. For this geometry TG-51 gives %dd(10)<sub>x</sub> = [0.8905 + 0.00150 %dd(10)<sub>Pb</sub>] %dd(10)<sub>Pb</sub> when %dd(10)<sub>Pb</sub> is at least 73%. What is %dd(10)<sub>x</sub>?",
   "o": [
-   "79.2%",
    "71.2%",
+   "79.2%",
    "80.0%",
    "80.8%"
   ],
   "a": 3,
-  "x": "%dd(10)<sub>x</sub> = [0.8905 + 0.00150 × 80.0] × 80.0 = 1.0105 × 80.0 = 80.8%. Removing the electron contamination lowers the dose near the maximum, so the photon-only percentage at 10 cm is slightly higher than the foil value. Dividing by the bracket instead of multiplying gives 79.2%, and leaving out the second term in the bracket gives 71.2%; taking the foil value unchanged (80.0%) is correct only below the 73% threshold."
+  "x": "%dd(10)<sub>x</sub> = [0.8905 + 0.00150 × 80.0] × 80.0 = 1.0105 × 80.0 = 80.8%. The electrons from the foil raise the dose near the maximum, so the photon-only percentage at 10 cm is slightly higher than the value with the foil. Leaving out the second term in the bracket gives 0.8905 × 80.0 = 71.2%. Dividing by the bracket instead of multiplying gives 79.2%, a change in the wrong direction. Taking the foil value unchanged, 80.0%, is correct only below the threshold of 73%."
  },
  {
   "id": "rd-012",
   "t": "refdos",
   "lv": 1,
-  "q": "How is the photon beam quality index TPR<sub>20,10</sub> of TRS-398 defined?",
+  "q": "How is the photon beam quality index TPR<sub>20,10</sub> of TRS-398 defined, for a 10 cm × 10 cm field in water?",
   "o": [
-   "As the ratio of doses at 20 cm and 10 cm depth in water, with the source-to-surface distance fixed at 100 cm and a 10 cm × 10 cm field at the surface",
-   "As the ratio of doses at 20 cm and 10 cm depth in water, with the source-to-chamber distance fixed at 100 cm and a 10 cm × 10 cm field at the chamber",
-   "As the ratio of doses at 10 cm and 20 cm depth in water, with the source-to-chamber distance fixed at 100 cm and a 10 cm × 10 cm field at the chamber",
-   "As the ratio of doses at 10 cm depth and at the depth of maximum dose, with the source-to-surface distance fixed at 100 cm and a 10 cm × 10 cm field"
+   "Dose at 20 cm depth over dose at 10 cm, at a constant source-to-surface distance",
+   "Dose at 20 cm depth over dose at 10 cm, at a constant source-to-chamber distance",
+   "Dose at 10 cm depth over dose at the maximum, at a constant source-to-chamber distance",
+   "Dose at 10 cm depth over dose at the maximum, at a constant source-to-surface distance"
   ],
   "a": 1,
-  "x": "TPR<sub>20,10</sub> is a tissue–phantom ratio: the chamber stays 100 cm from the source and the amount of water above it is changed to give depths of 20 cm and 10 cm, with a 10 cm × 10 cm field at the plane of the chamber. Both depths are beyond the reach of contaminant electrons, so the index is insensitive to them, and the ratio of chamber readings can be used directly. The ratio at fixed SSD is PDD<sub>20,10</sub>, which TRS-398 (2000 edition) allows to be converted using TPR<sub>20,10</sub> = 1.2661 PDD<sub>20,10</sub> − 0.0595."
+  "x": "TPR<sub>20,10</sub> is measured with a fixed chamber: it stays 100 cm from the source, and the water above it is changed to give depths of 20 cm and 10 cm. Both depths are beyond the reach of contaminant electrons. The same ratio at a constant source-to-surface distance is PDD<sub>20,10</sub>; it is lower, because it includes the inverse-square fall-off, and TRS-398 (2000 edition) converts it with TPR<sub>20,10</sub> = 1.2661 PDD<sub>20,10</sub> − 0.0595. The dose at 10 cm over the maximum is a tissue–maximum ratio at a constant chamber distance, and the percentage depth dose at a constant surface distance."
  },
  {
   "id": "rd-013",
   "t": "refdos",
   "lv": 2,
-  "q": "For a 10 cm × 10 cm field at 100 cm SSD, the percentage depth doses of a photon beam are 67.0% at 10 cm and 38.5% at 20 cm depth. Using the TRS-398 (2000 edition) relation TPR<sub>20,10</sub> = 1.2661 PDD<sub>20,10</sub> − 0.0595, what is TPR<sub>20,10</sub>?",
+  "q": "For a 10 cm × 10 cm field at 100 cm SSD, the percentage depth doses of a photon beam are 67.0% at 10 cm and 38.5% at 20 cm depth. By the TRS-398 (2000 edition) relation TPR<sub>20,10</sub> = 1.2661 PDD<sub>20,10</sub> − 0.0595, what is TPR<sub>20,10</sub>?",
   "o": [
    "0.575",
-   "0.728",
    "0.668",
-   "0.652"
+   "0.728",
+   "0.787"
   ],
-  "a": 2,
-  "x": "PDD<sub>20,10</sub> = 38.5/67.0 = 0.5746, so TPR<sub>20,10</sub> = 1.2661 × 0.5746 − 0.0595 = 0.7275 − 0.0595 = 0.668, typical of a 6 MV beam. The value 0.575 is the depth-dose ratio itself, which is lower than the tissue–phantom ratio because it includes the inverse-square fall-off between the two depths. Forgetting to subtract 0.0595 gives 0.728, and subtracting it before multiplying gives 0.652."
+  "a": 1,
+  "x": "PDD<sub>20,10</sub> = 38.5/67.0 = 0.5746, so TPR<sub>20,10</sub> = 1.2661 × 0.5746 − 0.0595 = 0.7275 − 0.0595 = 0.668, typical of a 6 MV beam. The value 0.575 is the ratio of the depth doses itself. It is lower than TPR<sub>20,10</sub> because it includes the inverse-square fall-off between the two depths. Forgetting to subtract 0.0595 gives 0.728, and adding it gives 0.787, values that would belong to beams of clearly higher energy."
  },
  {
   "id": "rd-014",
   "t": "refdos",
-  "lv": 2,
-  "q": "Which statement correctly describes the set-up that TG-51 specifies for the reference dose measurement in a megavoltage photon beam?",
+  "lv": 1,
+  "q": "TG-51 gives reference conditions for measuring the dose of a megavoltage photon beam in water, with a 10 cm × 10 cm field. Which depth and which set-up does it specify?",
   "o": [
-   "Chamber at 10 cm depth in water in a 10 cm × 10 cm field, with an SSD set-up only and the phantom surface at exactly 100 cm",
-   "Chamber at the depth of maximum dose in water in a 10 cm × 10 cm field, with either an SSD or an SAD set-up at the normal clinical distance",
-   "Chamber at 5 cm depth in water in a 10 cm × 10 cm field, with an SAD set-up only and the chamber at the isocentre of the machine",
-   "Chamber at 10 cm depth in water in a 10 cm × 10 cm field, with either an SSD or an SAD set-up at the normal clinical distance"
+   "At 10 cm depth, in an SSD set-up of exactly 100 cm",
+   "At the dose maximum, in either an SSD or an SAD set-up",
+   "At 10 cm depth, in either an SSD or an SAD set-up",
+   "At the dose maximum, in an SSD set-up of exactly 100 cm"
   ],
-  "a": 3,
-  "x": "TG-51 specifies a water-equivalent depth of 10 cm and a 10 cm × 10 cm field, defined at the surface for an SSD set-up or at the detector for an SAD set-up, and allows either geometry at the normal clinical distance (typically about 100 cm). Only the beam-quality measurements, %dd(10)<sub>x</sub> for photons and R<sub>50</sub> for electrons, must be made at SSD = 100 cm. The dose at the depth of maximum dose is not measured directly; it is derived afterwards from clinical depth-dose data."
+  "a": 2,
+  "x": "TG-51 specifies a depth of 10 cm and a 10 cm × 10 cm field, defined at the surface for an SSD set-up or at the chamber for an SAD set-up. Either geometry is allowed at the normal clinical distance, about 100 cm. An SSD of exactly 100 cm is required for the measurement of the beam quality, %dd(10)<sub>x</sub>, not for the dose. The depth of maximum dose is not used for the measurement, because contaminant electrons reach it; the dose there is calculated afterwards from the clinical depth-dose data, whichever set-up is used."
  },
  {
   "id": "rd-015",
   "t": "refdos",
   "lv": 2,
-  "q": "For a Farmer-type chamber, k<sub>Q</sub> is 1.000 for ⁶⁰Co and falls to about 0.97 at 18 MV and about 0.96 for the highest-energy linac photon beams. What is the main reason?",
+  "q": "For a Farmer-type chamber, k<sub>Q</sub> is 1.000 in ⁶⁰Co and falls to about 0.97 at 18 MV. What is the main reason?",
   "o": [
-   "It corrects for the greater ion recombination at the higher dose per pulse of linac beams compared with ⁶⁰Co, and this loss of charge increases slowly with energy",
-   "It is essentially the water-to-air stopping-power ratio (with perturbation factors) in the user's beam divided by that in ⁶⁰Co, and this quantity falls slowly with energy",
-   "It corrects for the change in percentage depth dose at the reference depth between ⁶⁰Co and the user's beam, and this change increases slowly with energy",
-   "It is essentially the water-to-air ratio of mass energy-absorption coefficients (with perturbation factors) in the user's beam divided by that in ⁶⁰Co, and this quantity falls slowly with energy"
+   "The collection efficiency of the chamber falls slowly as the dose per pulse rises",
+   "The mean energy to form an ion pair in air falls slowly as the beam energy rises",
+   "The water-to-air ratio of energy-absorption coefficients falls slowly as the energy rises",
+   "The water-to-air stopping-power ratio falls slowly as the mean electron energy rises"
   ],
-  "a": 1,
-  "x": "The chamber is calibrated in ⁶⁰Co, so k<sub>Q</sub> is the ratio of its calibration coefficient at beam quality Q to that at ⁶⁰Co. The dose to water per unit charge is (W/e) × (water-to-air stopping-power ratio) × perturbation factors, and W/e is taken as constant, so k<sub>Q</sub> reduces to the ratio of stopping-power ratio × perturbation factors at the two qualities. The stopping-power ratio falls from about 1.13 at ⁶⁰Co to about 1.09–1.10 at 15–18 MV, so k<sub>Q</sub> drops by a few per cent. Recombination is corrected separately in the reading, not through k<sub>Q</sub>."
+  "a": 3,
+  "x": "k<sub>Q</sub> is the ratio of the calibration coefficient in the user's beam to that in ⁶⁰Co. The dose to water per unit charge is (W/e) × (water-to-air stopping-power ratio) × perturbation factors ÷ mass of air. The stopping-power ratio falls from about 1.13 in ⁶⁰Co to about 1.10 in high-energy linac beams, and k<sub>Q</sub> follows it, with small changes of the perturbation factors. The loss of collection efficiency is corrected in the reading by P<sub>ion</sub>, not by k<sub>Q</sub>. W/e is taken as constant. The energy-absorption coefficients do not apply, because the cavity is thin compared with the electron ranges."
  },
  {
   "id": "rd-016",
   "t": "refdos",
   "lv": 3,
-  "q": "A 6 MV beam is calibrated following TG-51 with a Farmer-type chamber at 10 cm depth. Data: M<sub>raw</sub> = 12.45 nC for 100 MU; P<sub>TP</sub> = 1.012; P<sub>ion</sub> = 1.004; P<sub>pol</sub> = 0.999; P<sub>elec</sub> = 1.000; k<sub>Q</sub> = 0.992; N<sub>D,w</sub> (⁶⁰Co) = 5.350 × 10⁷ Gy C⁻¹. What is the absorbed dose to water per monitor unit at 10 cm depth?",
+  "q": "An 18 MV beam is calibrated following TG-51 with a Farmer-type chamber at 10 cm depth. Data: M<sub>raw</sub> = 14.20 nC for 100 MU; P<sub>TP</sub> = 1.082; P<sub>ion</sub> = 1.010; P<sub>pol</sub> = 0.999; P<sub>elec</sub> = 1.000; k<sub>Q</sub> = 0.966; N<sub>D,w</sub> (⁶⁰Co) = 5.350 × 10<sup>7</sup> Gy C<sup>−1</sup>. What is the absorbed dose to water per monitor unit at 10 cm depth?",
   "o": [
-   "0.671 cGy per MU",
-   "0.661 cGy per MU",
-   "0.676 cGy per MU",
-   "0.682 cGy per MU"
+   "0.684 cGy per MU",
+   "0.734 cGy per MU",
+   "0.801 cGy per MU",
+   "0.859 cGy per MU"
   ],
-  "a": 0,
-  "x": "The fully corrected reading is M = M<sub>raw</sub> × P<sub>TP</sub> × P<sub>ion</sub> × P<sub>pol</sub> × P<sub>elec</sub> = 12.45 × 1.012 × 1.004 × 0.999 × 1.000 = 12.637 nC. Then D<sub>w</sub> = M × k<sub>Q</sub> × N<sub>D,w</sub> = 12.637 × 10⁻⁹ C × 0.992 × 5.350 × 10⁷ Gy C⁻¹ = 0.671 Gy for 100 MU, or 0.671 cGy per MU. Leaving out the reading corrections gives 0.661, leaving out k<sub>Q</sub> gives 0.676, and dividing by k<sub>Q</sub> instead of multiplying gives 0.682 cGy per MU."
+  "a": 2,
+  "x": "The corrected reading is M = 14.20 × 1.082 × 1.010 × 0.999 × 1.000 = 15.503 nC. Then D<sub>w</sub> = M k<sub>Q</sub> N<sub>D,w</sub> = 15.503 × 10<sup>−9</sup> C × 0.966 × 5.350 × 10<sup>7</sup> Gy C<sup>−1</sup> = 0.801 Gy for 100 MU, or 0.801 cGy per MU. Dividing by P<sub>TP</sub> instead of multiplying gives 0.684. Using the raw reading without any of its corrections gives 0.734. Dividing by k<sub>Q</sub> instead of multiplying gives 0.859 cGy per MU."
  },
  {
   "id": "rd-017",
@@ -935,167 +935,167 @@
   "lv": 2,
   "q": "An 18 MV beam is calibrated with an SSD set-up and delivers 0.800 cGy per MU at the reference depth of 10 cm. For this beam the clinical percentage depth dose at 10 cm is 79.0%, and the beam quality specifier is %dd(10)<sub>x</sub> = 80.1%. What is the dose per MU at the depth of maximum dose?",
   "o": [
-   "0.999 cGy per MU",
    "0.632 cGy per MU",
-   "1.013 cGy per MU",
-   "0.641 cGy per MU"
+   "0.641 cGy per MU",
+   "0.999 cGy per MU",
+   "1.013 cGy per MU"
   ],
-  "a": 2,
-  "x": "TG-51 converts the dose at the reference depth to the dose at the depth of maximum dose with the clinical depth-dose data used for treatment: for an SSD set-up, D(d<sub>max</sub>) = D(10 cm) ÷ [%dd(10)/100] = 0.800/0.790 = 1.013 cGy per MU (for an SAD set-up the clinical TMR is used). %dd(10)<sub>x</sub> excludes electron contamination and serves only to select k<sub>Q</sub>; using it here gives 0.999 cGy per MU, an error of more than 1%. Multiplying instead of dividing gives 0.632 cGy per MU."
+  "a": 3,
+  "x": "The dose at the maximum follows from the clinical depth-dose data used for treatment: 0.800/0.790 = 1.013 cGy per MU. (For an SAD set-up the clinical tissue–maximum ratio is used.) %dd(10)<sub>x</sub> excludes the contaminant electrons that are present in the clinical beam and serves only to select k<sub>Q</sub>; dividing by 0.801 gives 0.999 cGy per MU, an error of 1.4%. Multiplying instead of dividing gives 0.632 with the clinical value and 0.641 with %dd(10)<sub>x</sub>, a dose at the maximum below that at 10 cm, which is impossible."
  },
  {
   "id": "rd-018",
   "t": "refdos",
   "lv": 1,
-  "q": "Which of these changes did the 2014 addendum to TG-51 make for megavoltage photon beams?",
+  "q": "Which change did the 2014 addendum to TG-51 make for megavoltage photon beams?",
   "o": [
-   "It replaced %dd(10)<sub>x</sub> by TPR<sub>20,10</sub> as the specifier for beams with flattening filters, and gave new k<sub>Q</sub> data with a cubic fit in TPR<sub>20,10</sub>",
-   "It moved the reference depth from 10 cm to 5 cm for beams with flattening filters below 10 MV, and gave new k<sub>Q</sub> data for the shallower depth",
-   "It changed the reference temperature from 22 °C to 20 °C for consistency with TRS-398, and gave new k<sub>Q</sub> data for the changed air density",
-   "It made the no-foil relation for %dd(10)<sub>x</sub> the default for beams with flattening filters, and gave new k<sub>Q</sub> data with a quadratic fit in %dd(10)<sub>x</sub>"
+   "A formula with no lead foil became the default for %dd(10)<sub>x</sub> of flattened beams",
+   "The ratio TPR<sub>20,10</sub> replaced %dd(10)<sub>x</sub> as the specifier of beam quality",
+   "The reference depth moved from 10 cm to 5 cm for flattened beams below 10 MV",
+   "The reference temperature moved from 22 °C to 20 °C, the general value of TRS-398"
   ],
-  "a": 3,
-  "x": "The addendum kept the TG-51 formalism and the specifier %dd(10)<sub>x</sub> but updated the data. It gives new k<sub>Q</sub> values, to be used in place of the original ones for chambers listed in both documents, with the fit k<sub>Q</sub> = A + B × 10⁻³ × %dd(10)<sub>x</sub> + C × 10⁻⁵ × (%dd(10)<sub>x</sub>)², valid for %dd(10)<sub>x</sub> between 63 and 86. It also recommends the no-foil equation %dd(10)<sub>x</sub> = 1.267 %dd(10) − 20.0 as the default for high-energy beams from linacs with flattening filters, with an added uncertainty component. The reference depth and temperature were not changed."
+  "a": 0,
+  "x": "For high-energy beams with a flattening filter the addendum recommends %dd(10)<sub>x</sub> = 1.267 %dd(10) − 20.0, from a measurement in the open beam, with an added component of uncertainty. For flattening-filter-free beams the foil is still used. The addendum also gives new k<sub>Q</sub> values as a function of %dd(10)<sub>x</sub>, so this specifier was kept; TPR<sub>20,10</sub> belongs to TRS-398. The reference depth stayed at 10 cm; 5 cm is allowed by TRS-398 (2000 edition) for lower energies. The reference temperature stayed at 22 °C."
  },
  {
   "id": "rd-019",
   "t": "refdos",
   "lv": 1,
-  "q": "Which sequence describes the usual traceability chain for a hospital's reference dosimetry?",
+  "q": "A national institute realises the unit of absorbed dose to water with a calorimeter. Through which link does the unit usually reach the ionisation chamber of a hospital?",
   "o": [
-   "Primary standard (such as a calorimeter) at a primary laboratory → secondary standard at a calibration laboratory → hospital reference chamber → hospital field chambers",
-   "Hospital reference chamber → secondary standard at a calibration laboratory → primary standard (such as a calorimeter) at a primary laboratory → hospital field chambers",
-   "Chamber manufacturer's factory test value → hospital reference chamber → hospital field chambers → primary standard (such as a calorimeter) at a primary laboratory",
-   "Primary standard (such as a calorimeter) at a primary laboratory → linac monitor chamber as set by the vendor → hospital reference chamber → hospital field chambers"
+   "A factory-calibrated chamber, held by the chamber manufacturer",
+   "A secondary standard chamber, held at a calibration laboratory",
+   "The calibrated monitor chamber of the linac, set at acceptance",
+   "A calibrated mailed dosimeter, read by an external audit service"
   ],
-  "a": 0,
-  "x": "The unit of absorbed dose to water is realised by a primary standard, usually a water or graphite calorimeter, at a primary standards dosimetry laboratory. Secondary standards laboratories (accredited dosimetry calibration laboratories in the USA) hold chambers calibrated against it and calibrate the hospital's reference chamber in turn, giving N<sub>D,w</sub>, normally in ⁶⁰Co; some primary laboratories calibrate user chambers directly. The hospital then calibrates its beams and may cross-calibrate field chambers against the reference chamber. Each link must be a documented calibration with a stated uncertainty."
+  "a": 1,
+  "x": "The chain is: primary standard at a national institute, secondary standard at a calibration laboratory (an SSDL, or an ADCL in North America), reference chamber of the hospital, field chambers. The calibration laboratory issues N<sub>D,w</sub> for the hospital's chamber, normally in ⁶⁰Co; some national institutes also calibrate users' chambers directly. A comparison at the factory shows that a chamber works, but it is not the usual traceable calibration for the clinic. The monitor chamber of the linac is itself adjusted with the hospital's calibrated chamber. An audit checks the end of the chain independently; it does not supply the coefficient."
  },
  {
   "id": "rd-020",
   "t": "refdos",
   "lv": 3,
-  "q": "A depth-ionisation curve of an electron beam, measured at 100 cm SSD, gives I<sub>50</sub> = 4.10 cm. Using R<sub>50</sub> = 1.029 I<sub>50</sub> − 0.06 cm and the reference-depth relation common to TG-51 and the 2000 edition of TRS-398, what is the reference depth?",
+  "q": "A depth-ionisation curve of an electron beam, measured at 100 cm SSD, gives I<sub>50</sub> = 2.80 cm. TG-51 and the 2000 edition of TRS-398 use R<sub>50</sub> = 1.029 I<sub>50</sub> − 0.06 cm and the same relation between the reference depth and R<sub>50</sub>. What is the reference depth?",
   "o": [
-   "2.36 cm",
-   "2.40 cm",
-   "2.50 cm",
-   "4.16 cm"
+   "1.59 cm",
+   "1.69 cm",
+   "1.79 cm",
+   "2.82 cm"
   ],
-  "a": 1,
-  "x": "First convert to the dose-based specifier: R<sub>50</sub> = 1.029 × 4.10 − 0.06 = 4.16 cm. The reference depth is then d<sub>ref</sub> = 0.6 R<sub>50</sub> − 0.1 cm = 0.6 × 4.16 − 0.1 = 2.40 cm. Putting I<sub>50</sub> straight into the reference-depth relation gives 2.36 cm, omitting the −0.1 cm gives 2.50 cm, and 4.16 cm is R<sub>50</sub> itself. The dose measured at d<sub>ref</sub> is then converted to the dose at d<sub>max</sub> with the clinical percentage depth dose at d<sub>ref</sub>; for higher-energy beams d<sub>ref</sub> lies deeper than d<sub>max</sub>."
+  "a": 0,
+  "x": "First convert the ionisation depth to the dose depth: R<sub>50</sub> = 1.029 × 2.80 − 0.06 = 2.82 cm. The reference depth is then d<sub>ref</sub> = 0.6 R<sub>50</sub> − 0.1 cm = 0.6 × 2.82 − 0.1 = 1.59 cm. Leaving out the −0.1 cm gives 1.69 cm, and adding 0.1 cm instead of subtracting it gives 1.79 cm. The value 2.82 cm is R<sub>50</sub> itself, where the dose has already fallen to half of the maximum and the gradient is steep."
  },
  {
   "id": "rd-021",
   "t": "refdos",
   "lv": 2,
-  "q": "TG-51 and the 2000 edition of TRS-398 each require a plane-parallel chamber, rather than a Farmer-type cylindrical chamber, for reference dosimetry of the lowest-energy electron beams. What is the main reason?",
+  "q": "The original TG-51 protocol (1999) and the 2000 edition of TRS-398 require a plane-parallel chamber for the reference dosimetry of the lowest-energy electron beams. What was the main objection to a Farmer-type cylindrical chamber there?",
   "o": [
-   "A cylindrical cavity several millimetres across has a much larger recombination loss at low electron energies, and the two-voltage method is then unable to correct for it reliably",
-   "A plane-parallel cavity a few millimetres thick has no polarity effect at low electron energies, and so the polarity correction and its uncertainty are avoided altogether",
-   "A cylindrical cavity several millimetres across has a large and uncertain in-scattering perturbation at low electron energies, and its depth of measurement is poorly defined",
-   "A cylindrical chamber cannot be given a ⁶⁰Co calibration coefficient that remains valid at low electron energies, and so it would have to be cross-calibrated in every beam"
+   "Its wide cavity has a recombination loss that rises steeply as the beam energy falls",
+   "Its wide cavity has a much larger polarity effect than a thin plane-parallel cavity",
+   "Its wide cavity collects too small a charge per gray for a precise reading",
+   "Its wide cavity disturbs the fluence of the beam by a large and uncertain amount"
   ],
-  "a": 2,
-  "x": "At low electron energies the reference depth is only about 1 cm, the mean energy there is a few MeV and scattering is strong. A Farmer-size cavity then spans a significant part of the depth-dose curve and collects extra in-scattered electrons, giving a fluence correction of a few per cent with a sizeable uncertainty. A well-guarded plane-parallel chamber has a thin cavity, an effective point at the inner face of its window and negligible in-scattering into the collecting volume. Plane-parallel chambers in fact show larger polarity effects than cylindrical ones, so that correction is always measured."
+  "a": 3,
+  "x": "At the lowest energies the reference depth is only about 1 cm and scattering is strong. A cavity 6 mm across then spans a large part of the depth-dose curve and gains extra in-scattered electrons, so the fluence correction is several per cent with a sizeable uncertainty. A well-guarded plane-parallel chamber has a thin cavity with little in-scattering, and its effective point is at the inner face of the window. Recombination depends on the dose per pulse, not on the beam energy. The polarity effect is usually smaller in cylindrical than in plane-parallel chambers, not larger. A Farmer-type chamber collects about 20 nC per gray, which is easy to measure."
  },
  {
   "id": "rd-022",
   "t": "refdos",
   "lv": 2,
-  "q": "For TG-51 electron dosimetry with a cylindrical chamber of cavity radius 3.0 mm, readings are taken with the chamber axis at three depths: 18.66 nC at d<sub>ref</sub> − 0.15 cm, 18.50 nC at d<sub>ref</sub>, and 18.32 nC at d<sub>ref</sub> + 0.15 cm. What is the gradient correction P<sub>gr</sub>?",
+  "q": "For electron dosimetry by the original TG-51 protocol (1999) with a cylindrical chamber of cavity radius 3.0 mm, readings are taken with the chamber axis at three depths: 18.72 nC at d<sub>ref</sub> − 0.15 cm, 18.50 nC at d<sub>ref</sub>, and 18.14 nC at d<sub>ref</sub> + 0.15 cm. What is the gradient correction P<sub>gr</sub>?",
   "o": [
-   "0.990",
-   "1.009",
-   "1.010",
-   "0.982"
+   "0.969",
+   "0.981",
+   "1.012",
+   "1.020"
   ],
-  "a": 0,
-  "x": "TG-51 defines P<sub>gr</sub> = M<sub>raw</sub>(d<sub>ref</sub> + 0.5 r<sub>cav</sub>)/M<sub>raw</sub>(d<sub>ref</sub>). With r<sub>cav</sub> = 0.30 cm the shifted depth is d<sub>ref</sub> + 0.15 cm, so P<sub>gr</sub> = 18.32/18.50 = 0.990. Moving the chamber deeper by 0.5 r<sub>cav</sub> brings its effective point of measurement, which lies upstream of the axis, to d<sub>ref</sub>. Using the shallower reading gives 1.009 (a shift in the wrong direction), and inverting the ratio gives 1.010. The factor is needed only for cylindrical chambers."
+  "a": 1,
+  "x": "The original TG-51 defines P<sub>gr</sub> = M<sub>raw</sub>(d<sub>ref</sub> + 0.5 r<sub>cav</sub>)/M<sub>raw</sub>(d<sub>ref</sub>). With r<sub>cav</sub> = 0.30 cm the deeper position is d<sub>ref</sub> + 0.15 cm, so P<sub>gr</sub> = 18.14/18.50 = 0.981. The effective point of measurement lies 0.5 r<sub>cav</sub> upstream of the axis, and this shift brings it to d<sub>ref</sub>. Dividing the deeper by the shallower reading gives 0.969, twice the shift. Using the shallower reading over the one at d<sub>ref</sub> gives 1.012, a shift in the wrong direction. Inverting the correct ratio gives 1.020."
  },
  {
   "id": "rd-023",
   "t": "refdos",
   "lv": 3,
-  "q": "A 6 MeV electron beam (R<sub>50</sub> = 2.50 cm) is calibrated following TG-51 with a well-guarded plane-parallel chamber. Data: fully corrected reading M = 12.80 nC for 100 MU at d<sub>ref</sub>; k<sub>ecal</sub> = 0.901; N<sub>D,w</sub> (⁶⁰Co) = 8.20 × 10⁷ Gy C⁻¹; k′<sub>R50</sub> = 1.2239 − 0.145 (R<sub>50</sub>)<sup>0.214</sup> with R<sub>50</sub> in cm. What is the dose to water per MU at d<sub>ref</sub>?",
+  "q": "A 6 MeV electron beam (R<sub>50</sub> = 2.30 cm) is calibrated following TG-51 with a well-guarded plane-parallel chamber. Data: fully corrected reading M = 12.80 nC for 100 MU at d<sub>ref</sub>; k<sub>ecal</sub> = 0.901; N<sub>D,w</sub> (⁶⁰Co) = 8.20 × 10<sup>7</sup> Gy C<sup>−1</sup>; k′<sub>R50</sub> = 1.2239 − 0.145 (R<sub>50</sub>)<sup>0.214</sup> with R<sub>50</sub> in cm. What is the dose to water per MU at d<sub>ref</sub>?",
   "o": [
-   "1.099 cGy per MU",
    "0.946 cGy per MU",
-   "0.991 cGy per MU",
-   "1.084 cGy per MU"
+   "0.994 cGy per MU",
+   "1.090 cGy per MU",
+   "1.103 cGy per MU"
   ],
-  "a": 2,
-  "x": "k′<sub>R50</sub> = 1.2239 − 0.145 × 2.50<sup>0.214</sup> = 1.2239 − 0.145 × 1.2166 = 1.0475. A plane-parallel chamber needs no gradient correction, so D<sub>w</sub> = M × k′<sub>R50</sub> × k<sub>ecal</sub> × N<sub>D,w</sub> = 12.80 × 10⁻⁹ × 1.0475 × 0.901 × 8.20 × 10⁷ = 0.991 Gy for 100 MU, or 0.991 cGy per MU. Omitting k<sub>ecal</sub> gives 1.099, omitting k′<sub>R50</sub> gives 0.946, and multiplying R<sub>50</sub> by 0.214 instead of raising it to that power gives 1.084 cGy per MU."
+  "a": 1,
+  "x": "k′<sub>R50</sub> = 1.2239 − 0.145 × 2.30<sup>0.214</sup> = 1.2239 − 0.145 × 1.1951 = 1.0506. A plane-parallel chamber needs no gradient correction, so D<sub>w</sub> = M k′<sub>R50</sub> k<sub>ecal</sub> N<sub>D,w</sub> = 12.80 × 10<sup>−9</sup> × 1.0506 × 0.901 × 8.20 × 10<sup>7</sup> = 0.994 Gy for 100 MU, or 0.994 cGy per MU. Leaving out k′<sub>R50</sub> gives 0.946. Multiplying R<sub>50</sub> by 0.214 instead of raising it to that power gives 1.090. Leaving out k<sub>ecal</sub> gives 1.103 cGy per MU."
  },
  {
   "id": "rd-024",
   "t": "refdos",
-  "lv": 2,
-  "q": "In the TG-51 electron-beam formalism, what is the role of the factor k<sub>ecal</sub>?",
+  "lv": 1,
+  "q": "In the TG-51 electron-beam formalism, what does the factor k<sub>ecal</sub> do?",
   "o": [
-   "It converts the coefficient for the reference electron beam quality to one for the user's electron beam; it is a function of R<sub>50</sub> for each type of chamber",
-   "It corrects the reading for the dose gradient across a cylindrical cavity at the reference depth; it is measured by the user for each electron beam",
-   "It converts the dose at the reference depth to the dose at the depth of maximum dose; it is taken from the clinical depth-dose data for each beam",
-   "It converts the ⁶⁰Co calibration coefficient to one for a reference electron beam quality (R<sub>50</sub> = 7.5 cm); it is a fixed number for each chamber model"
+   "Converts the coefficient for a reference electron beam quality to one for the user's beam",
+   "Corrects the reading for the dose gradient across a cylindrical cavity at d<sub>ref</sub>",
+   "Converts the ⁶⁰Co calibration coefficient to one for a reference electron beam quality",
+   "Converts the dose at d<sub>ref</sub> to the dose at the depth of maximum dose in the user's beam"
   ],
-  "a": 3,
-  "x": "TG-51 splits the electron quality conversion into two parts, k<sub>R50</sub> = k′<sub>R50</sub> × k<sub>ecal</sub>. The photon–electron conversion factor k<sub>ecal</sub> takes N<sub>D,w</sub> from ⁶⁰Co to an arbitrary reference electron quality Q<sub>ecal</sub> (R<sub>50</sub> = 7.5 cm) and is tabulated once for each chamber model, about 0.90 for Farmer-type chambers. The electron quality conversion factor k′<sub>R50</sub> then goes from Q<sub>ecal</sub> to the user's beam as a function of R<sub>50</sub>. The gradient correction for cylindrical chambers is a separate, measured factor."
+  "a": 2,
+  "x": "TG-51 splits the electron conversion into two parts, k<sub>R50</sub> = k′<sub>R50</sub> × k<sub>ecal</sub>. The photon–electron conversion factor k<sub>ecal</sub> takes N<sub>D,w</sub> from ⁶⁰Co to a reference electron quality (R<sub>50</sub> = 7.5 cm). It is one fixed number for each chamber model, about 0.90 for Farmer-type chambers. The step from the reference electron quality to the user's beam is k′<sub>R50</sub>, a function of R<sub>50</sub>. The dose gradient across a cylindrical cavity is corrected by P<sub>gr</sub>, which the user measures. The dose at the maximum follows from the clinical percentage depth dose at d<sub>ref</sub>."
  },
  {
   "id": "rd-025",
   "t": "refdos",
   "lv": 3,
-  "q": "A plane-parallel chamber is cross-calibrated in a high-energy electron beam (R<sub>50</sub> = 8.0 cm) in which a calibrated Farmer-type chamber gives 0.985 Gy per 100 MU at d<sub>ref</sub>. At the same point the plane-parallel chamber's fully corrected reading is 12.50 nC per 100 MU, with k′<sub>R50</sub> = 0.998. It is then used in a 6 MeV beam (R<sub>50</sub> = 2.5 cm), where its corrected reading at d<sub>ref</sub> is 12.80 nC per 100 MU and k′<sub>R50</sub> = 1.047. Following TG-51, what is the dose to water per 100 MU at d<sub>ref</sub> in the 6 MeV beam?",
+  "q": "A plane-parallel chamber is cross-calibrated in a high-energy electron beam (R<sub>50</sub> = 8.0 cm), where a calibrated Farmer-type chamber gives 0.985 Gy per 100 MU at d<sub>ref</sub>. At the same point the plane-parallel chamber's fully corrected reading is 12.50 nC per 100 MU, with k′<sub>R50</sub> = 0.998. In a 6 MeV beam (R<sub>50</sub> = 2.5 cm) its corrected reading at d<sub>ref</sub> is 12.80 nC per 100 MU, with k′<sub>R50</sub> = 1.047. By TG-51, what is the dose to water per 100 MU at d<sub>ref</sub> in the 6 MeV beam?",
   "o": [
-   "1.009 Gy",
-   "1.058 Gy",
    "0.961 Gy",
-   "0.953 Gy"
+   "0.985 Gy",
+   "1.009 Gy",
+   "1.058 Gy"
   ],
-  "a": 1,
-  "x": "Cross-calibration gives the product (k<sub>ecal</sub> N<sub>D,w</sub>) for the plane-parallel chamber: the dose from the cylindrical chamber ÷ (M × k′<sub>R50</sub>) = 0.985/(12.50 × 0.998) = 0.07896 Gy nC⁻¹. In the 6 MeV beam D<sub>w</sub> = M × k′<sub>R50</sub> × (k<sub>ecal</sub> N<sub>D,w</sub>) = 12.80 × 1.047 × 0.07896 = 1.058 Gy. Ignoring the change in k′<sub>R50</sub> between the beams gives 1.009 Gy, inverting the ratio of the two k′<sub>R50</sub> values gives 0.961 Gy, and applying a tabulated k<sub>ecal</sub> of about 0.90 a second time gives 0.953 Gy."
+  "a": 3,
+  "x": "The cross-calibration gives the product k<sub>ecal</sub> N<sub>D,w</sub> of the plane-parallel chamber: 0.985/(12.50 × 0.998) = 0.07896 Gy nC<sup>−1</sup>. In the 6 MeV beam D<sub>w</sub> = M k′<sub>R50</sub> (k<sub>ecal</sub> N<sub>D,w</sub>) = 12.80 × 1.047 × 0.07896 = 1.058 Gy. No separate k<sub>ecal</sub> is needed, because the product contains it. Inverting the ratio of the two k′<sub>R50</sub> values gives 0.961 Gy. Taking the dose of the high-energy beam for this beam as well gives 0.985 Gy. Scaling by the readings alone, without the change in k′<sub>R50</sub>, gives 1.009 Gy."
  },
  {
   "id": "rd-026",
   "t": "refdos",
   "lv": 2,
-  "q": "Which pair of effects makes the output of a megavoltage photon field fall steeply once the field becomes very small?",
+  "q": "Which pair of effects makes the output of a megavoltage photon field fall steeply when the field becomes very small?",
   "o": [
-   "Loss of lateral charged-particle equilibrium on the axis, and partial occlusion of the finite radiation source by the collimators",
-   "Stronger attenuation of the primary photons in the narrow beam, and a shift of the depth of maximum dose towards greater depths",
-   "Greater head scatter from the nearly closed collimators, and greater electron contamination reaching the axis from the jaws",
-   "Hardening of the photon spectrum on the axis, and a rise of several per cent in the water-to-air stopping-power ratio"
+   "Stronger attenuation of the primary photons, and a deeper dose maximum",
+   "Less head scatter from the closed jaws, and fewer contaminant electrons",
+   "Loss of lateral electron equilibrium, and partial occlusion of the source",
+   "Hardening of the photon spectrum, and a lower stopping-power ratio"
   ],
-  "a": 0,
-  "x": "Two conditions define a small field physically. When the field half-width is less than the lateral range of the secondary electrons, electrons leaving the axis are no longer replaced from the surrounding medium and the dose on the axis falls. When the collimator opening is small enough to hide part of the extended focal spot from the point of measurement, the primary fluence itself is reduced and the penumbrae overlap. A third, detector-related condition is that the detector is large compared with the field, which causes volume averaging. Loss of phantom and head scatter lowers the output only gradually."
+  "a": 2,
+  "x": "When the half-width of the field is less than the lateral range of the secondary electrons, electrons that leave the axis are no longer replaced from the sides, and the dose on the axis falls. When the opening is small enough to hide part of the focal spot from the point of measurement, the primary fluence falls as well. The attenuation of primary photons per centimetre does not grow in a narrow beam. Head scatter and electron contamination do decrease with a smaller opening, but this lowers the output gradually, not steeply. The spectrum on the axis hardens slightly, but the stopping-power ratio hardly changes."
  },
  {
   "id": "rd-027",
   "t": "refdos",
-  "lv": 3,
-  "q": "The output of a very small photon field relative to the reference field is estimated from the ratio of the readings of a small air-filled ionisation chamber in the two fields. Without further correction, how does this ratio compare with the true ratio of doses to water on the axis, and what should be done?",
+  "lv": 2,
+  "q": "The readings of a small air-filled ionisation chamber in a 1 cm × 1 cm field and in the reference field are divided, with no further correction. How does this ratio compare with the true ratio of the doses to water on the axis?",
   "o": [
-   "It is too high, because the chamber over-responds to the harder spectrum of the small field; the ratio is then multiplied by the ratio of the stopping-power ratios for the two fields",
-   "It is too low, because the chamber averages over the peaked profile and its air cavity perturbs the fluence; a field output correction factor for that detector and field is applied",
-   "It is correct, because the same chamber is used in the two fields and its response per unit dose cancels in the ratio; no correction factor of any kind needs to be applied",
-   "It is too low, because ion recombination is greater in the small field than in the reference field; the two-voltage correction is applied and nothing further is needed"
+   "It is too low, as the chamber loses more charge to recombination in the small field",
+   "It is too low, as the cavity averages over the peaked profile and lowers the fluence",
+   "It is too high, as the chamber over-responds to the hard spectrum of the small field",
+   "It is correct, as the response of the chamber per unit dose cancels in the division"
   ],
   "a": 1,
-  "x": "In a small field the dose profile is sharply peaked and lateral charged-particle equilibrium is absent. A detector of finite size averages over the profile and reads low, and one whose density differs from water disturbs the electron fluence: an air cavity under-responds, whereas a silicon diode tends to over-respond. The response per unit dose is therefore different in the small field and the reference field and does not cancel. The small-field formalism (IAEA TRS-483) multiplies the ratio of readings by a field output correction factor that depends on the detector, the field size and the machine."
+  "x": "In a small field the profile is sharply peaked and lateral electron equilibrium is lost. A chamber averages over the profile and reads low, and its low-density air cavity lowers the electron fluence further. The ratio of the readings is multiplied by a field output correction factor above 1 for that detector and field (IAEA TRS-483). Recombination depends on the dose per pulse, which is lower in the small field, not higher. The spectrum is slightly harder, but an air chamber hardly depends on energy at megavoltage, so there is no over-response. The response does not cancel, because it differs between the two fields."
  },
  {
   "id": "rd-028",
   "t": "refdos",
   "lv": 1,
-  "q": "What is a typical combined standard uncertainty (k = 1) of the absorbed dose to water determined under reference conditions in a megavoltage photon beam, using a ⁶⁰Co-calibrated chamber with TG-51 or TRS-398?",
+  "q": "What is a typical combined standard uncertainty (k = 1) of the absorbed dose to water under reference conditions in a megavoltage photon beam, for a ⁶⁰Co-calibrated chamber used with TG-51 or TRS-398?",
   "o": [
-   "About 1 to 1.5%",
-   "About 0.1 to 0.2%",
-   "About 2.5 to 3%",
-   "About 5%"
+   "0.1 to 0.2%",
+   "1.0 to 1.5%",
+   "2.0 to 3.0%",
+   "4.0 to 5.0%"
   ],
-  "a": 0,
-  "x": "The uncertainty budget combines the calibration coefficient from the standards laboratory, the calculated beam quality conversion factor k<sub>Q</sub> and the user's own measurements (set-up, influence corrections, stability of the chamber and the beam). The total is typically of the order of 1 to 1.5% at k = 1. A few tenths of a per cent is the repeatability of a good set of readings, not the uncertainty of the dose; 2.5 to 3% is roughly the expanded (k = 2) value, and 5% is nearer the accuracy usually sought for the dose finally delivered to a patient."
+  "a": 1,
+  "x": "The budget combines the calibration coefficient (typically 0.6%), the beam quality factor k<sub>Q</sub> (0.7%), and the set-up, the influence corrections and the repeatability (0.2 to 0.3% each). In quadrature this gives about 1.0%, and the total is typically 1.0 to 1.5% at k = 1. A value of 0.1 to 0.2% is the repeatability of a good set of readings, not the uncertainty of the dose. The range 2.0 to 3.0% is the expanded uncertainty, with k = 2. The range 4.0 to 5.0% is nearer the accuracy usually sought for the dose finally delivered to a patient."
  },
  {
   "id": "rd-w01",

@@ -3,21 +3,21 @@
   "id": "hfa-001",
   "t": "hpnuclides",
   "lv": 1,
-  "q": "What do the becquerel and the curie measure, and how are they related?",
+  "q": "The becquerel and the curie are units of activity. What does one becquerel stand for, and how many becquerels make one curie?",
   "o": [
-   "Activity; 1 Bq is one decay per minute and 1 Ci is 3.7 × 10<sup>10</sup> Bq",
-   "Activity; 1 Bq is one decay per second and 1 Ci is 3.7 × 10<sup>10</sup> Bq",
-   "Activity; 1 Bq is one decay per second and 1 Ci is 3.7 × 10<sup>7</sup> Bq",
-   "Absorbed dose; 1 Bq is one joule per kilogram and 1 Ci is 100 Bq"
+   "One decay per minute; 1 Ci = 3.7 × 10<sup>10</sup> Bq",
+   "One decay per second; 1 Ci = 3.7 × 10<sup>10</sup> Bq",
+   "One decay per second; 1 Ci = 3.7 × 10<sup>7</sup> Bq",
+   "One decay per minute; 1 Ci = 3.7 × 10<sup>7</sup> Bq"
   ],
   "a": 1,
-  "x": "The becquerel is one nuclear transformation per second, and the curie, originally the activity of 1 g of radium-226, is defined as exactly 3.7 × 10<sup>10</sup> Bq. A per-minute definition would make the becquerel 60 times too small, 3.7 × 10<sup>7</sup> Bq is the conversion for the millicurie to the becquerel (1 mCi), and the joule per kilogram is the unit of absorbed dose (the gray), not of activity."
+  "x": "The becquerel is one nuclear transformation per second. The curie, originally the activity of 1 g of radium-226, is now defined as exactly 3.7 × 10<sup>10</sup> Bq. The minute belongs to counting practice, where rates are often given in decays per minute: 1 Ci is 2.22 × 10<sup>12</sup> decays per minute, 60 times the number of becquerels. The value 3.7 × 10<sup>7</sup> Bq is one millicurie, not one curie. An option with both the minute and 3.7 × 10<sup>7</sup> Bq makes both mistakes."
  },
  {
   "id": "hfa-002",
   "t": "hpnuclides",
   "lv": 1,
-  "q": "Which of these radionuclides is a beta emitter with no gamma ray of any significance?",
+  "q": "Which of these beta-minus emitters, with any short-lived daughter in equilibrium, gives no gamma ray of significance?",
   "o": [
    "Iodine-131",
    "Cobalt-60",
@@ -25,119 +25,119 @@
    "Phosphorus-32"
   ],
   "a": 3,
-  "x": "<sup>32</sup>P decays by β<sup>−</sup> (maximum energy 1.71 MeV) directly to stable <sup>32</sup>S. <sup>131</sup>I emits a 364 keV gamma ray, <sup>60</sup>Co emits 1.17 and 1.33 MeV gamma rays, and <sup>137</sup>Cs is accompanied by the 662 keV gamma ray of its daughter <sup>137m</sup>Ba, which is why caesium sources are gamma hazards even though the parent is a beta emitter."
+  "x": "<sup>32</sup>P decays by β<sup>−</sup> (maximum energy 1.71 MeV) directly to the ground state of stable <sup>32</sup>S, so no gamma ray follows. <sup>131</sup>I emits a 364 keV gamma ray and <sup>60</sup>Co emits gamma rays of 1.17 and 1.33 MeV. <sup>137</sup>Cs comes with the 662 keV gamma ray of its daughter <sup>137m</sup>Ba, which is why a caesium source is a gamma hazard even though the parent is a beta emitter."
  },
  {
   "id": "hfa-003",
   "t": "hpnuclides",
   "lv": 2,
-  "q": "Why is a source of <sup>90</sup>Sr/<sup>90</sup>Y shielded with acrylic before any lead is added?",
+  "q": "A source of <sup>90</sup>Sr/<sup>90</sup>Y (maximum beta energy 2.28 MeV) is shielded with acrylic first, and lead is added outside it. Why is the acrylic placed next to the source?",
   "o": [
-   "Low-Z material stops the betas while producing little bremsstrahlung, which lead would produce in larger amounts",
-   "Lead cannot stop beta particles of this energy at any thickness",
-   "Acrylic absorbs the gamma rays that this source emits",
-   "Lead becomes radioactive when betas of this energy are absorbed in it"
+   "Less bremsstrahlung is produced in acrylic than in lead",
+   "A smaller thickness of acrylic than of lead stops the betas",
+   "Less annihilation radiation is produced in acrylic than in lead",
+   "Acrylic absorbs the gamma rays of the source better than lead"
   ],
   "a": 0,
-  "x": "The fraction of beta energy converted to bremsstrahlung rises with atomic number and energy (about 3.5 × 10<sup>−4</sup> Z E<sub>max</sub>, typical). The 2.28 MeV betas of <sup>90</sup>Y are stopped by about 1 cm of acrylic with a small bremsstrahlung yield, while the same betas absorbed in lead produce far more penetrating photons. Lead does stop betas, it is the photons it produces that are the problem; the source has no significant gamma ray, and lead is not activated by betas."
+  "x": "The fraction of beta energy turned into bremsstrahlung is roughly 3.5 × 10<sup>−4</sup> <i>Z E</i><sub>max</sub>. For 2.28 MeV it is about 0.5% in acrylic (<i>Z</i> near 6) and about 6.5% in lead (<i>Z</i> = 82). About 1 cm of acrylic stops the betas, and the lead outside then absorbs the few photons. The thickness is no advantage: 1 mm of lead would also stop these betas. Annihilation radiation follows positrons, and this source emits β<sup>−</sup> particles. The source has no significant gamma ray, and lead absorbs gamma rays better than acrylic does."
  },
  {
   "id": "hfa-004",
   "t": "hpnuclides",
-  "lv": 2,
-  "q": "Which description fits iodine-125?",
+  "lv": 1,
+  "q": "What are the decay mode, the typical photon energy and the half-life of iodine-125?",
   "o": [
-   "Beta-minus decay with a 364 keV gamma ray and a half-life of about 8 days",
-   "Isomeric transition with a 140 keV gamma ray and a half-life of about 6 hours",
-   "Electron capture, with a 35 keV gamma ray and tellurium X-rays of about 27 to 32 keV, and a half-life of about 59 days",
-   "Alpha decay with a half-life of several hundred years"
+   "Beta-minus decay; 364 keV; 8.0 days",
+   "Isomeric transition; 140 keV; 6.0 hours",
+   "Electron capture; 28 keV; 59 days",
+   "Electron capture; 159 keV; 13 hours"
   ],
   "a": 2,
-  "x": "<sup>125</sup>I decays by electron capture to an excited state of <sup>125</sup>Te, which emits a 35 keV gamma ray (largely internally converted) and characteristic X-rays near 27 to 32 keV. The 364 keV gamma ray and 8-day half-life belong to <sup>131</sup>I, the 140 keV gamma ray and 6-hour half-life belong to <sup>99m</sup>Tc, and the long-lived alpha emitters in the list are <sup>226</sup>Ra and <sup>241</sup>Am. Because the photons are low in energy, thin lead is an effective shield."
+  "x": "<sup>125</sup>I decays by electron capture to an excited state of <sup>125</sup>Te. This emits a 35 keV gamma ray (largely internally converted) and tellurium X-rays of about 27 to 32 keV, on average about 28 keV; the half-life is 59.4 days. Because the photons are low in energy, thin lead is an effective shield. Beta-minus decay with 364 keV and 8.0 days is <sup>131</sup>I. The isomeric transition with 140 keV and 6.0 hours is <sup>99m</sup>Tc. Electron capture with 159 keV and 13 hours is <sup>123</sup>I, used for imaging."
  },
  {
   "id": "hfa-005",
   "t": "hpnuclides",
-  "lv": 3,
+  "lv": 2,
   "q": "An <sup>18</sup>F dose (half-life 109.8 min) has an activity of 740 MBq at the calibration time. What activity remains 5 h 30 min later?",
   "o": [
-   "About 185 MBq",
-   "About 92 MBq",
-   "About 46 MBq",
-   "About 714 MBq"
+   "120 MBq",
+   "92 MBq",
+   "250 MBq",
+   "710 MBq"
   ],
   "a": 1,
-  "x": "330 min is 330/109.8 = 3.006 half-lives, so the activity is 740 × 2<sup>−3.006</sup> = 92 MBq. Using 185 MBq stops at two half-lives (a time of 220 min), 46 MBq goes on to four half-lives, and 714 MBq results from reading the half-life as 109.8 hours instead of minutes. Always put time and half-life in the same unit before using the decay law."
+  "x": "330 min is 330/109.8 = 3.01 half-lives, so the activity is 740 × 2<sup>−3.01</sup> = 92 MBq. Dividing 740 MBq by 2 × 3 = 6 in place of 2<sup>3</sup> = 8 gives 120 MBq. Dividing by the number of half-lives (3) gives 250 MBq. Reading the half-life as 109.8 hours, with the time in hours, gives 710 MBq. Put the time and the half-life in the same unit before using the decay law."
  },
  {
   "id": "hfa-006",
   "t": "hpnuclides",
   "lv": 3,
-  "q": "A generator has a parent of half-life 66 h and a daughter of half-life 6.0 h. At transient equilibrium, and ignoring branching, the daughter activity compared with the parent activity is about:",
+  "q": "A radionuclide of half-life 66 h decays only to a daughter of half-life 6.0 h. The daughter is removed completely, and the sample is then left undisturbed for one week. What is now the ratio of daughter activity to parent activity?",
   "o": [
-   "1.10 times",
-   "1.00 times, as in secular equilibrium",
-   "0.50 times",
-   "11 times"
+   "1.10",
+   "1.00",
+   "0.91",
+   "0.10"
   ],
   "a": 0,
-  "x": "At transient equilibrium A<sub>2</sub>/A<sub>1</sub> = λ<sub>2</sub>/(λ<sub>2</sub> − λ<sub>1</sub>) = (0.1155)/(0.1155 − 0.0105) = 1.10. A ratio of 1.00 would need a parent very much longer lived than the daughter. The ratio of the half-lives (11) is the ratio of the decay constants, which is not the ratio of the activities, and 0.50 has no basis in the equations."
+  "x": "The parent lives longer than the daughter, but not very much longer, and a week is many daughter half-lives: this is transient equilibrium. Then <i>A</i><sub>2</sub>/<i>A</i><sub>1</sub> = λ<sub>2</sub>/(λ<sub>2</sub> − λ<sub>1</sub>), with λ<sub>1</sub> = 0.0105 h<sup>−1</sup> and λ<sub>2</sub> = 0.1155 h<sup>−1</sup>: 0.1155/0.1050 = 1.10. The ratio 1.00 is secular equilibrium, which needs a parent that lives very much longer than its daughter. Turning the fraction over gives 0.91. Putting λ<sub>1</sub> in place of λ<sub>2</sub> in the numerator gives 0.10."
  },
  {
   "id": "hfa-007",
   "t": "hpnuclides",
   "lv": 1,
-  "q": "In most countries, which is the largest single contribution to the average annual dose from natural sources of radiation (typical)?",
+  "q": "Which natural source gives the largest part of the worldwide average annual effective dose, according to the UNSCEAR 2008 report?",
   "o": [
-   "Cosmic radiation",
-   "Terrestrial gamma radiation from soil and rock",
-   "Inhalation of radon and its short-lived progeny",
+   "Cosmic rays from space",
+   "Gamma rays from the ground",
+   "Radon progeny in the lungs",
    "Potassium-40 in the body"
   ],
   "a": 2,
-  "x": "The typical worldwide pattern is that radon and its progeny, delivered to the lung, give roughly half of the natural dose, with terrestrial gamma radiation, ingested radionuclides (mainly <sup>40</sup>K) and cosmic rays making up the rest. The exact shares vary widely with geology, housing and altitude, so treat the shares as a typical pattern and not a fixed value."
+  "x": "UNSCEAR 2008 gives a worldwide average of about 2.4 mSv a year from natural sources. Inhaled radon and its short-lived progeny, which irradiate the lung, account for about 1.3 mSv, roughly half. Terrestrial gamma rays from soil, rock and buildings give about 0.5 mSv and cosmic rays about 0.4 mSv. All radionuclides taken in with food and water, potassium-40 among them, give about 0.3 mSv. The shares vary widely with geology, housing and altitude."
  },
  {
   "id": "hfa-008",
   "t": "hpnuclides",
   "lv": 2,
-  "q": "A sealed radium-226 source made decades ago is found in a store. Why must it be tested for leakage of radon as well as surveyed for gamma radiation?",
+  "q": "A sealed radium-226 source made decades ago is found in a store, and its gamma dose rate is measured. What hazard makes a leak test necessary as well?",
   "o": [
-   "Radium emits only alpha particles, so a gamma survey would show nothing",
-   "Radon is produced only if the source is heated above its melting point",
-   "The gamma output of an old source falls to zero after a few years",
-   "Radium decays to the gas radon-222; if the capsule leaks, the radon and its alpha-emitting progeny can be inhaled"
+   "Its gamma rays can make the nitrogen in the room air radioactive",
+   "Radium salt can evaporate and leave alpha emitters in the room air",
+   "Its alpha particles can pass through the capsule into the room air",
+   "Radon gas can escape and leave alpha emitters in the room air"
   ],
   "a": 3,
-  "x": "<sup>226</sup>Ra (1600 y) is in secular equilibrium with its progeny: <sup>222</sup>Rn is a gas, and its short-lived progeny (<sup>214</sup>Pb, <sup>214</sup>Bi) emit the gamma rays that give the external dose rate, which therefore does not fall with age. A leak lets the radon out. Radon production does not need heating, and the gamma output does not decay on a timescale of years because the parent half-life is 1600 years."
+  "x": "<sup>226</sup>Ra (1600 y) decays to <sup>222</sup>Rn, a noble gas with a half-life of 3.8 d. It passes through a fine crack, and its alpha-emitting progeny can then be inhaled. The gamma survey does not show this hazard. Gamma rays of radium and its progeny (609 keV, for example) do not activate nitrogen, which needs photons above about 10 MeV. Radium salts are solids that do not evaporate at room temperature. Alpha particles of 4.8 to 7.7 MeV are stopped by a few hundredths of a millimetre of metal, so they do not leave an intact capsule."
  },
  {
   "id": "hfa-009",
   "t": "hpnuclides",
   "lv": 2,
-  "q": "A target is irradiated in a constant neutron fluence rate for exactly two half-lives of the product radionuclide. The product activity is what fraction of the saturation activity?",
+  "q": "A target is irradiated in a constant neutron fluence rate for exactly two half-lives of the product radionuclide. What percentage of the saturation activity has the product reached?",
   "o": [
    "50%",
    "75%",
-   "87.5%",
-   "100%"
+   "63%",
+   "25%"
   ],
   "a": 1,
-  "x": "Activity grows as A = A<sub>sat</sub>(1 − e<sup>−λt</sup>) = A<sub>sat</sub>(1 − 2<sup>−n</sup>), so after n = 2 half-lives it is 1 − 1/4 = 75%. After one half-life it is 50%, after three it is 87.5%, and saturation is approached but never fully reached; 99% needs about seven half-lives."
+  "x": "The activity grows as <i>A</i> = <i>A</i><sub>sat</sub>(1 − 2<sup>−<i>n</i></sup>), so after <i>n</i> = 2 half-lives it is 1 − 1/4 = 75% of saturation. The value 25% is the part still missing: it uses the decay factor in place of the growth factor. The value 50% is reached after one half-life, and 63% (1 − 1/e) after one mean life. Saturation is approached but never quite reached; 99% needs about seven half-lives."
  },
  {
   "id": "hfa-010",
   "t": "hpnuclides",
   "lv": 3,
-  "q": "Natural potassium contains 0.0117% <sup>40</sup>K (half-life 1.248 × 10<sup>9</sup> y), giving about 31.7 Bq per gram of potassium. A 70 kg adult contains about 140 g of potassium. The <sup>40</sup>K activity in the body is about:",
+  "q": "An adult body contains 140 g of potassium (molar mass 39.1 g mol<sup>−1</sup>). The isotope <sup>40</sup>K makes up 0.0117% of the atoms, and its half-life is 1.248 × 10<sup>9</sup> y. What is the <sup>40</sup>K activity in the body? (<i>N</i><sub>A</sub> = 6.022 × 10<sup>23</sup> mol<sup>−1</sup>; 1 y = 3.156 × 10<sup>7</sup> s)",
   "o": [
-   "4.4 kBq",
-   "32 Bq",
-   "44 kBq",
-   "4.4 MBq"
+   "4.4 × 10<sup>3</sup> Bq",
+   "6.4 × 10<sup>3</sup> Bq",
+   "1.7 × 10<sup>5</sup> Bq",
+   "3.8 × 10<sup>7</sup> Bq"
   ],
   "a": 0,
-  "x": "140 g × 31.7 Bq g<sup>−1</sup> = 4.4 × 10<sup>3</sup> Bq. The value 32 Bq is the figure per gram of potassium, not for the body, and 44 kBq and 4.4 MBq come from slipping by one or three powers of ten. About 4 kBq of <sup>40</sup>K is also why a whole-body counter sees a 1461 keV peak from every person."
+  "x": "The number of <sup>40</sup>K atoms is (140/39.1) × 6.022 × 10<sup>23</sup> × 1.17 × 10<sup>−4</sup> = 2.52 × 10<sup>20</sup>. The decay constant is 0.693/(1.248 × 10<sup>9</sup> × 3.156 × 10<sup>7</sup> s) = 1.76 × 10<sup>−17</sup> s<sup>−1</sup>, so <i>A</i> = λ<i>N</i> = 4.4 × 10<sup>3</sup> Bq, or 31.7 Bq per gram of potassium. Taking λ as 1/<i>T</i><sub>½</sub>, without ln 2, gives 6.4 × 10<sup>3</sup> Bq. Leaving out the molar mass, as if 140 g were 140 mol, gives 1.7 × 10<sup>5</sup> Bq. Leaving out the isotopic abundance gives 3.8 × 10<sup>7</sup> Bq. This activity is why a whole-body counter shows a 1461 keV peak in every person."
  },
  {
   "id": "hfa-w01",
@@ -227,63 +227,63 @@
   "id": "hfa-011",
   "t": "hpquantities",
   "lv": 1,
-  "q": "Which quantity is defined as the number of particles dN entering a small sphere of cross-sectional area da, divided by da?",
+  "q": "How is the particle fluence at a point defined?",
   "o": [
-   "Energy fluence",
-   "Kerma",
-   "Particle fluence",
-   "Absorbed dose"
+   "Number of particles entering a small sphere, divided by its surface area",
+   "Energy of the particles crossing a fixed plane, divided by the area of the plane",
+   "Number of particles entering a small sphere, divided by its cross-sectional area",
+   "Number of particles crossing a fixed plane, divided by the area of the plane"
   ],
   "a": 2,
-  "x": "Fluence Φ = dN/da is a count per unit area, measured with a sphere so that it does not depend on the direction of the particles. Energy fluence weights each particle by its energy (J m<sup>−2</sup>); kerma and absorbed dose are energy per unit mass (Gy)."
+  "x": "Fluence is Φ = d<i>N</i>/d<i>a</i>, where d<i>N</i> particles enter a small sphere of cross-sectional area d<i>a</i>. A sphere shows the same cross-section to every direction, so the fluence does not depend on the direction of the particles. Its surface area is four times as large and would give a quarter of the fluence. Counting through a fixed plane gives the planar fluence, which falls when the particles arrive at an angle. The energy crossing a fixed plane, divided by its area, gives the planar energy fluence (J m<sup>−2</sup>): it has the same dependence on angle, and it is not a number of particles."
  },
  {
   "id": "hfa-012",
   "t": "hpquantities",
   "lv": 1,
-  "q": "According to ICRP Publication 103, effective dose is calculated for:",
+  "q": "For whom is effective dose calculated, according to ICRP Publication 103?",
   "o": [
-   "A Reference Person, and not for an individual",
-   "Each individual worker, using that worker's own organ masses",
-   "A single critical organ only",
-   "The embryo and foetus only"
+   "The Reference Person, averaged over both sexes",
+   "The exposed worker, with their own organ masses",
+   "The most sensitive person in the exposed group",
+   "The standard adult male, used for both sexes"
   ],
   "a": 0,
-  "x": "The Publication 103 summary states that effective dose is calculated for a Reference Person and is intended for planning, optimisation and demonstration of compliance with dose limits. It is not recommended for epidemiological evaluations or for detailed retrospective assessment of an individual's risk. It sums over many tissues, so it is not a single-organ quantity."
+  "x": "ICRP 103 calculates effective dose for the Reference Person: the equivalent doses to the organs of a reference male and a reference female are averaged, then weighted with the tissue factors. It serves planning, optimisation and the demonstration of compliance with limits, not the risk of one individual. The organ masses of the exposed worker do not enter. Nor is it calculated for the most sensitive person: the tissue factors are averages over sex and age. A single standard male would leave out the female organs, such as the breast and ovaries."
  },
  {
   "id": "hfa-013",
   "t": "hpquantities",
   "lv": 2,
-  "q": "Under which condition does the absorbed dose in a small volume equal the collision kerma?",
+  "q": "In a photon beam, which condition makes the absorbed dose at a point in a medium equal to the collision kerma there?",
   "o": [
-   "The photon energy is below 10 keV",
-   "Bremsstrahlung losses by the secondary electrons are large",
-   "The medium is air only",
-   "Charged-particle equilibrium exists at that point"
+   "Negligible bremsstrahlung in the medium",
+   "A photon energy below the pair threshold",
+   "Photon scatter equilibrium at the point",
+   "Charged-particle equilibrium at the point"
   ],
   "a": 3,
-  "x": "When the charged particles leaving a small volume are balanced by the same kind entering with the same energy (CPE), all the energy transferred as kinetic energy that is not radiated away is deposited locally, so D = K<sub>col</sub>. The relationship is not restricted to air, and photon energy alone does not decide it; large radiative losses are not what makes the equality hold: D equals the collision kerma only under charged-particle equilibrium, and collision kerma, unlike kerma, already excludes the radiated part."
+  "x": "In charged-particle equilibrium the electrons that carry energy out of a small volume are replaced by others that bring the same energy in. The energy deposited then equals the energy transferred, less the part radiated away, so <i>D</i> = <i>K</i><sub>col</sub>. Negligible bremsstrahlung makes the total kerma equal to the collision kerma, but says nothing about the dose. A photon energy below 1.022 MeV excludes pair production, yet the dose still builds up near a surface. Scatter equilibrium only settles the photon fluence, which changes dose and kerma together."
  },
  {
   "id": "hfa-014",
   "t": "hpquantities",
-  "lv": 2,
-  "q": "What is the main purpose of the ambient dose equivalent, <i>H</i>*(10)?",
+  "lv": 1,
+  "q": "Which measurement is made in terms of the ambient dose equivalent, <i>H</i>*(10)?",
   "o": [
-   "To estimate the dose to the lens of the eye of a worker",
-   "To calibrate and read survey meters in a way that gives a conservative estimate of effective dose in a field",
-   "To record the dose to the skin of the fingers",
-   "To be measured with a badge worn on the body"
+   "A trunk badge reading, as an estimate of the effective dose to its wearer",
+   "A survey meter reading, as an estimate of the effective dose at a place",
+   "A ring dosimeter reading, as an estimate of the dose to the finger skin",
+   "A contamination monitor reading, as an estimate of the activity on a surface"
   ],
   "a": 1,
-  "x": "H*(10) is an operational quantity for area monitoring: the dose equivalent at 10 mm depth in the ICRU sphere in the aligned and expanded field. It is intended not to underestimate effective dose to a person in that field. Individual monitoring uses personal dose equivalent H<sub>p</sub>(d): H<sub>p</sub>(3) for the lens, H<sub>p</sub>(0.07) for the skin and extremities, and H<sub>p</sub>(10) for the body."
+  "x": "<i>H</i>*(10) is the operational quantity for area monitoring: the dose equivalent at 10 mm depth in the ICRU sphere, in the aligned and expanded field. Survey meters are calibrated in it, and it is intended not to underestimate the effective dose to a person at that place. The two dosimeters worn on the body use the personal dose equivalent <i>H</i><sub>p</sub>(<i>d</i>) in place of it: <i>H</i><sub>p</sub>(10) for the trunk badge and <i>H</i><sub>p</sub>(0.07) for the ring. A contamination monitor does not measure a dose quantity: its count rate is converted to activity per unit area (Bq cm<sup>−2</sup>)."
  },
  {
   "id": "hfa-015",
   "t": "hpquantities",
-  "lv": 3,
-  "q": "An organ receives 1.5 mGy from alpha particles and 8 mGy from gamma rays. Using w<sub>R</sub> = 20 for alpha particles and 1 for photons, the equivalent dose to the organ is:",
+  "lv": 2,
+  "q": "An organ receives 1.5 mGy from alpha particles and 8 mGy from gamma rays. Using w<sub>R</sub> = 20 for alpha particles and 1 for photons, what is the equivalent dose to the organ?",
   "o": [
    "9.5 mSv",
    "30 mSv",
@@ -291,21 +291,21 @@
    "190 mSv"
   ],
   "a": 2,
-  "x": "H<sub>T</sub> = Σ w<sub>R</sub> D<sub>T,R</sub> = 20 × 1.5 + 1 × 8 = 30 + 8 = 38 mSv. Adding the absorbed doses without weighting gives 9.5; weighting only the alpha term and leaving out the gamma term gives 30; and weighting the total by 20 gives 190."
+  "x": "<i>H</i><sub>T</sub> = Σ <i>w</i><sub>R</sub> <i>D</i><sub>T,R</sub> = 20 × 1.5 + 1 × 8 = 30 + 8 = 38 mSv. Adding the absorbed doses without weighting gives 9.5 mSv. Counting the alpha particles alone, without the gamma rays, gives 30 mSv. Applying the factor 20 to the whole absorbed dose of 9.5 mGy gives 190 mSv."
  },
  {
   "id": "hfa-016",
   "t": "hpquantities",
   "lv": 3,
-  "q": "The mean equivalent doses to three tissues are thyroid 40 mSv (w<sub>T</sub> = 0.04), lung 15 mSv (w<sub>T</sub> = 0.12) and stomach 10 mSv (w<sub>T</sub> = 0.12); the other tissues received nothing. The effective dose is:",
+  "q": "The lungs receive a mean absorbed dose of 0.50 mGy from alpha particles (<i>w</i><sub>R</sub> = 20) and 5.0 mGy from gamma rays (<i>w</i><sub>R</sub> = 1). The thyroid receives 40 mGy from gamma rays, and other tissues receive nothing. With <i>w</i><sub>T</sub> = 0.12 for lung and 0.04 for thyroid, what is the effective dose?",
   "o": [
-   "4.6 mSv",
-   "65 mSv",
-   "21.7 mSv",
-   "0.46 mSv"
+   "3.4 mSv",
+   "2.3 mSv",
+   "5.4 mSv",
+   "55 mSv"
   ],
   "a": 0,
-  "x": "E = Σ w<sub>T</sub> H<sub>T</sub> = 0.04 × 40 + 0.12 × 15 + 0.12 × 10 = 1.6 + 1.8 + 1.2 = 4.6 mSv. The sum of the equivalent doses (65 mSv) ignores the tissue weights, the average of the three doses (21.7 mSv) ignores both the weights and the unirradiated tissues, and 0.46 mSv is a slip of a power of ten."
+  "x": "First the equivalent doses: lung 20 × 0.50 + 1 × 5.0 = 15 mSv, thyroid 40 mSv. Then <i>E</i> = Σ <i>w</i><sub>T</sub> <i>H</i><sub>T</sub> = 0.12 × 15 + 0.04 × 40 = 1.8 + 1.6 = 3.4 mSv. Leaving out the factor 20 for the alpha particles (lung 5.5 mSv) gives 2.3 mSv. Exchanging the two tissue factors gives 0.6 + 4.8 = 5.4 mSv. Adding the equivalent doses without tissue factors gives 55 mSv."
  },
  {
   "id": "hfa-017",
@@ -319,49 +319,49 @@
    "Coherent (Rayleigh) scattering"
   ],
   "a": 1,
-  "x": "In low-Z materials the Compton effect dominates from roughly 30 keV to about 20 MeV, because its probability per electron is nearly independent of Z. The photoelectric effect (rapidly falling as E<sup>−3</sup>) matters at low energy and high Z, pair production has a 1.022 MeV threshold and only becomes important at several MeV in tissue, and Rayleigh scattering transfers no energy."
+  "x": "In soft tissue the Compton effect gives most of the energy transfer from roughly 60 keV to about 20 MeV, so it dominates clearly at 1.25 MeV; its probability per electron is nearly independent of <i>Z</i>. The photoelectric effect (rapidly falling as <i>E</i><sup>−3</sup>) matters at low energy and high <i>Z</i>, pair production has a 1.022 MeV threshold and only becomes important at several MeV in tissue, and Rayleigh scattering transfers no energy."
  },
  {
   "id": "hfa-018",
   "t": "hpquantities",
   "lv": 2,
-  "q": "A shield has a narrow-beam half-value layer of 0.65 cm for a gamma ray. What fraction of the narrow beam does 2.6 cm of the shield transmit?",
+  "q": "A shield material has a narrow-beam half-value layer of 0.65 cm for a gamma ray. What percentage of the narrow beam does a thickness of 2.6 cm transmit?",
   "o": [
    "25%",
-   "12.5%",
-   "1.6%",
+   "13%",
+   "1.8%",
    "6.3%"
   ],
   "a": 3,
-  "x": "2.6 cm is 2.6/0.65 = 4 half-value layers, so the transmission is 2<sup>−4</sup> = 1/16 = 6.25%. Twenty-five per cent corresponds to two HVL, 12.5% to three, and 1.6% to six. For a thick barrier in broad-beam conditions the build-up factor would increase the transmitted dose above this narrow-beam value."
+  "x": "2.6 cm is 2.6/0.65 = 4 half-value layers, so the transmission is 2<sup>−4</sup> = 1/16 = 6.3%. Dividing by the number of layers (1/4) gives 25%, and dividing by 2 × 4 = 8 in place of 2<sup>4</sup> gives 13%. Taking the half-value layer for the mean free path gives e<sup>−4</sup> = 1.8%. In broad-beam conditions, scattered photons (the build-up factor) would raise the transmitted dose above this narrow-beam value."
  },
  {
   "id": "hfa-019",
   "t": "hpquantities",
   "lv": 1,
-  "q": "Which pair gives the SI units of absorbed dose and of equivalent dose?",
+  "q": "What are the SI units of absorbed dose and of equivalent dose?",
   "o": [
-   "Rad for absorbed dose and rem for equivalent dose",
-   "Sievert for absorbed dose and gray for equivalent dose",
-   "Gray for absorbed dose and sievert for equivalent dose",
-   "Becquerel for absorbed dose and sievert for equivalent dose"
+   "Rad for absorbed dose, rem for equivalent dose",
+   "Sievert for absorbed dose, gray for equivalent dose",
+   "Gray for absorbed dose, sievert for equivalent dose",
+   "Rem for absorbed dose, rad for equivalent dose"
   ],
   "a": 2,
-  "x": "The gray (1 Gy = 1 J kg<sup>−1</sup>) is the unit of absorbed dose, kerma and air kerma. The sievert, also 1 J kg<sup>−1</sup>, is reserved for the weighted quantities (equivalent, effective and operational dose). The rad and rem are the older non-SI units (100 rad = 1 Gy and 100 rem = 1 Sv), and the becquerel is the unit of activity."
+  "x": "The gray (1 Gy = 1 J kg<sup>−1</sup>) is the unit of absorbed dose and kerma. The sievert, also 1 J kg<sup>−1</sup>, is reserved for the weighted quantities: equivalent, effective and operational dose. Sievert for absorbed dose and gray for equivalent dose turns the two round. Rad for absorbed dose and rem for equivalent dose is the older, non-SI pair (100 rad = 1 Gy, 100 rem = 1 Sv), and rem for absorbed dose with rad for equivalent dose is that old pair turned round."
  },
  {
   "id": "hfa-020",
   "t": "hpquantities",
   "lv": 3,
-  "q": "Using the US rule that 25 million neutrons per cm<sup>2</sup> of unknown energy correspond to 1 rem (0.01 Sv), a worker is exposed to a fluence of 1.0 × 10<sup>8</sup> cm<sup>−2</sup>. The dose equivalent is:",
+  "q": "The US rule in 10 CFR 20.1004(c) takes 25 million neutrons per cm<sup>2</sup> of unknown energy as 1 rem (0.01 Sv). A worker stands for 20 min in such a field with a fluence rate of 5.0 × 10<sup>3</sup> cm<sup>−2</sup> s<sup>−1</sup>. What dose equivalent is received?",
   "o": [
-   "4 mSv",
-   "40 mSv",
-   "400 mSv",
-   "2.5 mSv"
+   "0.24 mSv",
+   "2.4 mSv",
+   "42 mSv",
+   "0.040 mSv"
   ],
   "a": 1,
-  "x": "1.0 × 10<sup>8</sup>/(25 × 10<sup>6</sup>) = 4 rem = 0.04 Sv = 40 mSv. Reading the 4 as 4 mSv forgets that 1 rem is 10 mSv, 400 mSv converts rem to mSv twice, and 2.5 mSv divides the wrong way round. The fixed conversion is only for neutrons of unknown energy; if the energy is known the energy-dependent table gives a more accurate answer."
+  "x": "The fluence is 5.0 × 10<sup>3</sup> × 1200 s = 6.0 × 10<sup>6</sup> cm<sup>−2</sup>. Dividing by 25 × 10<sup>6</sup> cm<sup>−2</sup> per rem gives 0.24 rem, which is 2.4 mSv because 1 rem is 10 mSv. Reading the 0.24 rem as millisieverts gives 0.24 mSv. Turning the fraction over (25/6.0 = 4.2 rem) gives 42 mSv. Leaving the time in minutes gives a fluence of 1.0 × 10<sup>5</sup> cm<sup>−2</sup> and 0.040 mSv. If the neutron energy is known, the energy-dependent table in the same rule gives a better value."
  },
  {
   "id": "hfa-w03",
@@ -451,141 +451,141 @@
   "id": "hfa-021",
   "t": "hpbioeffects",
   "lv": 1,
-  "q": "Which of these is a stochastic effect of ionising radiation?",
+  "q": "Which of these effects of ionising radiation is stochastic?",
   "o": [
-   "Radiation-induced leukaemia",
-   "Cataract",
+   "Leukaemia",
+   "Lens cataract",
    "Skin erythema",
-   "Temporary sterility in men"
+   "Temporary sterility"
   ],
   "a": 0,
-  "x": "A stochastic effect has a probability that rises with dose and no threshold is assumed; cancer, including leukaemia, and heritable effects are the examples. Cataract, erythema and temporary sterility are tissue reactions (deterministic effects), which have a threshold dose below which they are not seen and whose severity increases with dose."
+  "x": "For a stochastic effect the probability rises with dose, the severity does not, and no threshold is assumed. Cancer, including leukaemia, and heritable effects belong to this group. Cataract of the lens, skin erythema and temporary sterility are tissue reactions (deterministic effects): each has a threshold dose, and its severity increases with dose. Approximate acute thresholds in ICRP Publication 118 are 0.5 Gy for cataract, 2 Gy for early erythema and 0.1 Gy for temporary sterility in men."
  },
  {
   "id": "hfa-022",
   "t": "hpbioeffects",
   "lv": 1,
-  "q": "ICRP Publication 103 defines the threshold dose for a tissue reaction as the dose estimated to result in an incidence of:",
+  "q": "ICRP Publication 103 defines the threshold dose for a tissue reaction as the dose estimated to produce the effect in what percentage of exposed people?",
   "o": [
    "50%",
    "1%",
    "5%",
-   "0% (no cases at all)"
+   "0%"
   ],
   "a": 1,
-  "x": "Because a population shows a smooth rise in incidence with dose, an exact zero cannot be measured; the Commission therefore defines the threshold as the dose that causes the effect in 1% of exposed people. A 50% incidence defines a median effective dose, not a threshold, and 5% is a different convention."
+  "x": "ICRP 103 takes the dose that produces the effect in 1% of exposed people. The incidence rises smoothly with dose in a population, so a dose with exactly 0% incidence cannot be found by observation: a small group with no cases does not show that a larger one would have none. An incidence of 50% defines a median dose, such as the LD<sub>50</sub> or ED<sub>50</sub>. An incidence of 5% is the TD<sub>5/5</sub> convention for normal-tissue tolerance in radiotherapy."
  },
  {
   "id": "hfa-023",
   "t": "hpbioeffects",
   "lv": 2,
-  "q": "Which statement about the mechanism of DNA damage by low-LET radiation is correct?",
+  "q": "How do X-rays cause most of the DNA damage in a cell, and what does oxygen do to that damage?",
   "o": [
-   "Nearly all the damage is direct ionisation of the DNA",
-   "Indirect action occurs only with high-LET radiation",
-   "About two thirds of the damage is indirect, through hydroxyl radicals, and oxygen makes it permanent",
-   "Oxygen reduces the damage by scavenging free radicals"
+   "By ionising the DNA directly; oxygen makes the damage permanent",
+   "By ionising the DNA directly; oxygen helps to repair the damage",
+   "By hydroxyl radicals from water; oxygen makes the damage permanent",
+   "By hydroxyl radicals from water; oxygen helps to repair the damage"
   ],
   "a": 2,
-  "x": "For X-rays and gamma rays, most of the energy is deposited in water, the hydroxyl radicals diffuse a few nanometres to the DNA, and oxygen reacts with the radical on the DNA to fix the damage, which is the basis of the oxygen effect. Direct action becomes dominant as LET increases. Oxygen sensitises, it does not protect."
+  "x": "For low-LET radiation about two thirds of the damage is indirect: water is ionised, and the hydroxyl radicals diffuse a few nanometres to the DNA. Oxygen reacts with the radical left on the DNA and fixes the damage, which is why cells with oxygen are more sensitive. Direct ionisation of the DNA accounts for the smaller part here, and predominates only at high LET. Oxygen does not help the repair: chemical restoration comes from hydrogen donors such as thiols, and oxygen competes with them."
  },
  {
   "id": "hfa-024",
   "t": "hpbioeffects",
   "lv": 2,
-  "q": "ICRP 103 uses a dose and dose-rate effectiveness factor (DDREF) of 2 for solid cancers. What does this mean?",
+  "q": "Assume that a study at high acute doses gives a solid cancer risk of 10% per sievert. With the dose and dose-rate effectiveness factor (DDREF) of 2 from ICRP 103, what risk follows for 50 mSv received at a low dose rate?",
   "o": [
-   "The risk per unit dose at low doses or low dose rates is taken as half the value derived from high acute doses",
-   "The risk per unit dose at low dose rates is twice that at high dose rates",
-   "The dose limit for the public is half that of workers",
-   "Effects appear only above a threshold of 2 Gy"
+   "0.25%",
+   "0.50%",
+   "1.0%",
+   "5.0%"
   ],
   "a": 0,
-  "x": "Epidemiological risk coefficients come mainly from people exposed to high doses at a high dose rate, such as the atomic bomb survivors. Cell and animal data suggest that the same dose delivered at a low dose or low rate is less effective, so ICRP divides the high-dose coefficient by 2. The factor has nothing to do with regulatory limits and does not introduce a threshold."
+  "x": "The DDREF divides the risk per unit dose found at high acute doses, because the same dose is taken to be less effective at a low dose or dose rate. The coefficient becomes 10%/2 = 5% per sievert, and 0.050 Sv × 5% per sievert = 0.25%. Leaving the factor out gives 0.50%. Multiplying by 2 in place of dividing gives 1.0%. The value 5.0% is the reduced risk for a full sievert, without the step to 50 mSv. The factor does not introduce a threshold and has nothing to do with dose limits."
  },
  {
   "id": "hfa-025",
   "t": "hpbioeffects",
-  "lv": 3,
-  "q": "Using a nominal risk coefficient of 5% per sievert, the notional lifetime risk of harm from an effective dose of 20 mSv is about:",
+  "lv": 2,
+  "q": "With the nominal ICRP 103 risk coefficient of 5% per sievert, what is the notional lifetime risk of harm from an effective dose of 20 mSv?",
   "o": [
-   "1 in 100",
-   "1 in 10 000",
+   "1 in 2000",
+   "1 in 50",
    "1 in 20",
    "1 in 1000"
   ],
   "a": 3,
-  "x": "Risk = 0.05 Sv<sup>−1</sup> × 0.020 Sv = 1 × 10<sup>−3</sup>, which is 1 in 1000. One in 100 is the result of a decimal slip (using 200 mSv), one in 10 000 of using 2 mSv, and one in 20 is the risk from a full sievert. The number is a notional, population-averaged risk used for protection decisions, not a prediction for an individual."
+  "x": "Risk = 0.05 Sv<sup>−1</sup> × 0.020 Sv = 1 × 10<sup>−3</sup>, which is 1 in 1000. Dividing once more by a dose-rate factor of 2 gives 1 in 2000, but the 5% per sievert already includes that factor. Taking the dose in sievert (0.020) as the risk gives 1 in 50. The risk from a full sievert is 1 in 20. The result is an average over a population, for decisions in protection, and not a prediction for one person."
  },
  {
   "id": "hfa-026",
   "t": "hpbioeffects",
   "lv": 2,
-  "q": "A high dose is delivered to a woman 10 days after conception, before she knows that she is pregnant. What is the expected outcome?",
+  "q": "An embryo receives an acute dose of about 1 Gy five days after conception. What outcome is expected?",
   "o": [
-   "A high rate of limb malformations in the surviving child",
-   "All or nothing: the conceptus either does not survive or develops normally",
-   "Severe mental retardation in most cases",
-   "Childhood leukaemia in all cases"
+   "Birth of a child with severe mental retardation",
+   "Loss of the embryo, or birth of a normal child",
+   "Loss of the embryo, or birth of a malformed child",
+   "Birth of a normal child in nearly every case"
   ],
   "a": 1,
-  "x": "In the pre-implantation period, up to about two weeks after conception, cells are unspecialised and each can substitute for others, so radiation either kills the embryo or leaves it able to develop normally. Malformations arise from exposure during organogenesis (about the third to eighth week) and severe mental retardation after exposure at about 8 to 15 weeks; childhood cancer is a stochastic risk, not a certainty."
+  "x": "In the pre-implantation period, up to about two weeks after conception, the cells are not yet specialised and can replace each other. The effect is all or nothing: the embryo dies, or it develops normally. Malformations arise from exposure during organogenesis, about the third to eighth week. Severe mental retardation follows exposure at about 8 to 15 weeks. A normal birth in nearly every case is too hopeful: a dose of this size kills a substantial part of the embryos at this stage, often before the pregnancy is noticed."
  },
  {
   "id": "hfa-027",
   "t": "hpbioeffects",
   "lv": 3,
-  "q": "To detect an excess lifetime cancer risk of 5 × 10<sup>−4</sup> over a baseline of 0.2, by comparing two groups at about two standard errors, the number of people needed in each group is N ≈ 8p(1 − p)/Δp<sup>2</sup>. About how many is that?",
+  "q": "A study compares two groups: one received 10 mSv, the other nothing. The risk is 5% per sievert and the baseline lifetime cancer risk is <i>p</i> = 0.20. To see an excess Δ<i>p</i> at about two standard errors, each group needs <i>N</i> ≈ 8<i>p</i>(1 − <i>p</i>)/Δ<i>p</i><sup>2</sup> people. How large is <i>N</i>?",
   "o": [
-   "5 million",
-   "50 000",
-   "500 000",
-   "500 million"
+   "5.1 × 10<sup>6</sup>",
+   "2.6 × 10<sup>3</sup>",
+   "6.4 × 10<sup>5</sup>",
+   "2.0 × 10<sup>5</sup>"
   ],
   "a": 0,
-  "x": "N = 8 × 0.2 × 0.8/(5 × 10<sup>−4</sup>)<sup>2</sup> = 1.28/(2.5 × 10<sup>−7</sup>) = 5.1 × 10<sup>6</sup>. This is why epidemiology cannot confirm or exclude risks at the doses typical of protection, even before confounders such as smoking are considered. The estimate scales inversely with the square of the excess risk, so doubling the excess cuts the numbers by four."
+  "x": "The excess risk is Δ<i>p</i> = 0.05 × 0.010 = 5 × 10<sup>−4</sup>. Then <i>N</i> = 8 × 0.20 × 0.80/(5 × 10<sup>−4</sup>)<sup>2</sup> = 1.28/(2.5 × 10<sup>−7</sup>) = 5.1 × 10<sup>6</sup> people in each group. Without the square on Δ<i>p</i> the result is 2.6 × 10<sup>3</sup>. Without the factor 8 it is 6.4 × 10<sup>5</sup>. Using the relative excess Δ<i>p</i>/<i>p</i> = 2.5 × 10<sup>−3</sup> in place of the absolute one gives 2.0 × 10<sup>5</sup>. This is why epidemiology can neither confirm nor exclude the risk at doses typical of protection, even before confounders such as smoking are considered."
  },
  {
   "id": "hfa-028",
   "t": "hpbioeffects",
-  "lv": 3,
-  "q": "With the linear-quadratic model S = exp(−αD − βD<sup>2</sup>), α = 0.3 Gy<sup>−1</sup> and β = 0.03 Gy<sup>−2</sup>, the surviving fraction after a single acute dose of 3 Gy is:",
+  "lv": 2,
+  "q": "In the linear-quadratic model <i>S</i> = exp(−α<i>D</i> − β<i>D</i><sup>2</sup>), take α = 0.30 Gy<sup>−1</sup> and β = 0.030 Gy<sup>−2</sup>. What is the surviving fraction after a single acute dose of 3.0 Gy?",
   "o": [
    "0.41",
-   "0.74",
-   "0.027",
+   "0.53",
+   "0.37",
    "0.31"
   ],
   "a": 3,
-  "x": "αD = 0.9 and βD<sup>2</sup> = 0.03 × 9 = 0.27, so S = exp(−1.17) = 0.31. The value 0.41 leaves out the quadratic term, 0.74 is exp(−0.3), which uses one gray, and 0.027 is exp(−3.6), which results from a decimal slip in β (using 0.3 instead of 0.03, so that βD<sup>2</sup> = 2.7)."
+  "x": "α<i>D</i> = 0.90 and β<i>D</i><sup>2</sup> = 0.030 × 9.0 = 0.27, so <i>S</i> = exp(−1.17) = 0.31. Leaving out the quadratic term gives exp(−0.90) = 0.41. Forgetting to square the dose (β<i>D</i> = 0.09) gives exp(−0.99) = 0.37. Adding the quadratic term with the wrong sign gives exp(−0.63) = 0.53."
  },
  {
   "id": "hfa-029",
   "t": "hpbioeffects",
   "lv": 1,
-  "q": "Which of the following is NOT one of the components of radiation detriment as ICRP describes it?",
+  "q": "ICRP 103 builds the stochastic part of radiation detriment from fatal cancer, non-fatal cancer, the length of life lost and one further component. Which one is it?",
   "o": [
-   "The weighted probability of non-fatal cancer",
-   "The weighted probability of severe heritable effects",
-   "The probability of cataract",
-   "The length of life lost if the harm occurs"
+   "Cataract of the lens",
+   "Permanent sterility",
+   "Severe heritable effects",
+   "Malformations of the embryo"
   ],
   "a": 2,
-  "x": "ICRP 103 gives the stochastic components of detriment as the probability of attributable fatal cancer, the weighted probability of attributable non-fatal cancer, the weighted probability of severe heritable effects and the length of life lost if harm occurs. Cataract is a tissue reaction, which is controlled by limits that keep doses below the threshold and is not a component of the stochastic detriment."
+  "x": "ICRP 103 names four stochastic components: the probability of attributable fatal cancer, the weighted probability of attributable non-fatal cancer, the weighted probability of severe heritable effects and the length of life lost if the harm occurs. Cataract, permanent sterility and malformations after exposure in the womb are tissue reactions with a threshold. Protection keeps doses below these thresholds, and the effects are not summed in the stochastic detriment."
  },
  {
   "id": "hfa-030",
   "t": "hpbioeffects",
   "lv": 2,
-  "q": "A person receives an acute, uniform whole-body dose of about 5 Gy with no medical treatment. Which syndrome dominates the outcome?",
+  "q": "A person receives an acute, uniform whole-body dose of about 4 Gy of gamma rays and no medical treatment. Which syndrome decides the outcome?",
   "o": [
-   "The gastrointestinal syndrome, from loss of the gut lining",
-   "The haematopoietic syndrome, from failure of the bone marrow",
-   "The neurovascular syndrome, from damage to the brain",
-   "Cataract and skin burns only"
+   "Gastrointestinal syndrome, from loss of the gut lining",
+   "Haematopoietic syndrome, from bone marrow failure",
+   "Neurovascular syndrome, from swelling of the brain",
+   "Cutaneous syndrome, from burns over the whole skin"
   ],
   "a": 1,
-  "x": "Marrow stem cells are very radiosensitive, and doses of about 2 to 6 Gy produce marrow failure, with infection and haemorrhage after one to three weeks. The gastrointestinal syndrome becomes dominant from about 6 to 10 Gy, and the neurovascular syndrome above about 20 Gy. The dose ranges are typical, and survival depends on medical care."
+  "x": "The stem cells of the marrow are very radiosensitive. Doses of about 2 to 6 Gy cause marrow failure, with infection and bleeding after one to three weeks; without treatment about half of those exposed to 3.5 to 4.5 Gy die. The gastrointestinal syndrome needs about 6 to 10 Gy, and the neurovascular syndrome more than about 20 Gy. A uniform 4 Gy of penetrating radiation can redden the skin, but deep burns need far higher skin doses, as from beta contamination or a source held in the hand."
  },
  {
   "id": "hfa-w05",
