@@ -531,8 +531,11 @@
     .pg-meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
     .pg-meter .bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; } .pg-meter .bar > i { border-radius: 4px; }
     .pg-meter b { font-family: var(--font-m); font-weight: 500; font-variant-numeric: tabular-nums; }
-    .hb { display: flex; flex-direction: column; gap: 10px; }
-    .hb-row { display: grid; grid-template-columns: minmax(96px, 220px) minmax(0, 1fr) 5.4em; gap: 4px 12px; align-items: center; font-size: var(--t-s); }
+    /* the rows share one set of columns, so the numbers' column is as wide as the longest number and no wider */
+    .hb { display: grid; grid-template-columns: minmax(96px, 220px) minmax(0, 1fr) max-content; gap: 10px 12px; }
+    .hb > .hb-row { grid-column: 1 / -1; }
+    .hb-row { display: grid; grid-template-columns: minmax(96px, 220px) minmax(0, 1fr) max-content; gap: 4px 12px; align-items: center; font-size: var(--t-s); }
+    @supports (grid-template-columns: subgrid) { .hb > .hb-row { grid-template-columns: subgrid; } }
     .hb-row .hb-n { white-space: nowrap; font-family: var(--font-m); font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); }
     .hb-row .hb-sub { grid-column: 2 / 4; color: var(--ink-3); font-size: var(--t-xs); margin-top: -2px; }
     .hb-track { position: relative; height: 12px; border-radius: 6px; background: var(--well); overflow: hidden; }
@@ -540,8 +543,9 @@
     .hb-track > u { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink-2); text-decoration: none; }
     .hb-track.light > i { background: var(--ink-3); opacity: .6; }
     .pg-empty { color: var(--ink-3); font-size: var(--t-s); padding: var(--sp-3) 0; }
-    @media (min-width: 1100px) { .rd > .rd-head { display: grid; grid-template-columns: minmax(0, 72ch) 240px; column-gap: 32px; justify-content: center; max-width: none; } .rd > .rd-head > * { grid-column: 1; } }
-    @media (max-width: 560px) { .hb-row { grid-template-columns: minmax(0, 1fr) 4.2em; } .hb-row .hb-track { grid-column: 1 / -1; grid-row: 2; } .hb-row .hb-sub { grid-column: 1 / -1; } h1.pg-title.pg-h1 { font-size: calc(28px * var(--ts)); } .pg-title { font-size: calc(26px * var(--ts)); } }
+    .hb.is-thin .hb-track { height: 8px; } .hb.is-thin .hb-track, .hb.is-thin .hb-track > i { border-radius: var(--r-xs); }
+    .hb.is-neutral .hb-track { background: var(--line); } .hb.is-neutral .hb-track > i { background: var(--ink-3); opacity: 1; }
+    @media (max-width: 560px) { .hb, .hb-row { grid-template-columns: minmax(0, 1fr) max-content; } .hb-row .hb-track { grid-column: 1 / -1; grid-row: 2; } .hb-row .hb-sub { grid-column: 1 / -1; } h1.pg-title.pg-h1 { font-size: calc(28px * var(--ts)); } .pg-title { font-size: calc(26px * var(--ts)); } }
   `);
   // The calm page (DESIGN.md 3b/3c, R1 to R10): hairlines and space instead of boxes, one 34 px title (28 on a phone), one accent,
   // tiles as one strip. It applies to every page built on .pg (questions, missions, tutorials, data, assignments, plan, map,
@@ -577,10 +581,12 @@
       o.side ? h('div', { class: 'pg-head-side' }, o.side) : null);
   }
   const pgMeter = (label, f, text, id) => h('div', { class: 'pg-meter' }, h('span', { class: 'small', text: label }), h('b', { text: text, id: id || null }), pgBar(f));
-  // hbars([{ label, value (0..1), text, sub, light, mark (0..1), title }]): horizontal bars with the number beside each
+  // hbars([{ label, value (0..1), text, sub, light, mark (0..1), title }], { id, label, tone, thin }): horizontal bars with the number
+  // beside each. The numbers' column is as wide as the longest number (every row shares it). tone: 'neutral' draws the bar in quiet
+  // ink on a hairline track (coverage, not achievement); thin: true makes the track 8 px. A full bar fills its whole track.
   function hbars(rows, o) {
     o = o || {};
-    return h('div', { class: 'hb', id: o.id || null, role: 'list', 'aria-label': o.label || null }, rows.map(r => h('div', { class: 'hb-row', role: 'listitem' },
+    return h('div', { class: 'hb' + (o.tone === 'neutral' ? ' is-neutral' : '') + (o.thin ? ' is-thin' : ''), id: o.id || null, role: 'list', 'aria-label': o.label || null }, rows.map(r => h('div', { class: 'hb-row', role: 'listitem' },
       h('span', { text: r.label }), h('div', { class: 'hb-track' + (r.light ? ' light' : ''), title: r.title || null }, (() => { const i = h('i'); i.style.width = Math.round(100 * Math.max(0, Math.min(1, r.value || 0))) + '%'; return i; })(),
         r.mark !== undefined && r.mark !== null ? (() => { const u = h('u'); u.style.left = 'calc(' + Math.round(100 * Math.max(0, Math.min(1, r.mark))) + '% - 1px)'; return u; })() : null),
       h('span', { class: 'hb-n', text: r.text }), r.sub ? h('span', { class: 'hb-sub', text: r.sub }) : null)));
@@ -623,12 +629,6 @@
       .syl-area-h .bar { display: none; } .syl-area-n { display: none; }
       .syl-body { padding: 2px 4px 14px; }
     }
-    .syl-sec { scroll-margin-top: calc(var(--top-h, 92px) + 16px); }
-    .syl-lesson .prose { max-width: none; } .syl-lesson .prose p, .syl-lesson .prose ul, .syl-lesson .prose ol { margin-top: .7em; } .syl-lesson .prose > :first-child { margin-top: 0; }
-    .syl-lesson .prose ul, .syl-lesson .prose ol { padding-left: 1.4em; } .syl-lesson .prose code { font-family: var(--font-m); font-size: .92em; }
-    .syl-lesson .scroll-x { margin: .8em 0; max-width: 100%; }
-    .syl-lesson .scroll-x > .tbl { border: 0; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); border-radius: 0; } .syl-lesson .tbl th { background: transparent; }
-    .rd-body.syl-lesson > .syl-sec:first-child h3 { margin-top: 0; }
     .syl-lo { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; } .syl-lo li { display: flex; gap: 10px; align-items: baseline; } .syl-lo b { font-family: var(--font-m); font-weight: 500; flex: none; min-width: 3.4em; color: var(--ink-2); font-size: var(--t-s); }
     .syl-item { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); } .syl-item:first-child { border-top: 0; }
     .syl-item .grow { min-width: 0; }
@@ -638,18 +638,6 @@
     .syl-hit { display: block; padding: 8px 10px; border-radius: 6px; text-decoration: none; color: var(--ink); border: 1px solid transparent; } .syl-hit:hover, .syl-hit:focus-visible { background: var(--well); border-color: var(--line); }
     .syl-hit mark { background: var(--tint); color: inherit; border-radius: 2px; padding: 0 1px; }
     .btn.syl-act { display: flex; gap: 12px; align-items: flex-start; justify-content: flex-start; white-space: normal; text-align: left; height: auto; padding: 10px 14px; max-width: 100%; }
-    .mod-after { display: flex; flex-direction: column; gap: var(--sp-6); margin-top: var(--sp-7, 48px); max-width: 72ch; margin-inline: auto; width: 100%; min-width: 0; }
-    .mod-nextblock { display: flex; flex-direction: column; gap: var(--sp-4); padding-top: var(--sp-5); border-top: 1px solid var(--line); }
-    .mod-nextblock h2 { font-size: var(--t-xl); }
-    .mod-grp { display: flex; flex-direction: column; gap: 4px; }
-    .mod-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-    .mod-link { display: inline-flex; gap: 10px; align-items: baseline; max-width: 100%; min-width: 0; padding: 6px 0; white-space: normal; overflow-wrap: anywhere; text-decoration: none; color: var(--ink); }
-    .mod-link .ui-icon { flex: none; color: var(--accent); align-self: flex-start; margin-top: 3px; }
-    .mod-link:hover b, .mod-link:focus-visible b { color: var(--accent); text-decoration: underline; } a.mod-link:hover, a.mod-link:focus-visible { color: var(--accent); }
-    .mod-link b { font-family: var(--font-d); font-weight: 600; letter-spacing: .015em; } .mod-link .small { color: var(--ink-2); }
-    .mod-read > summary, .mod-more > summary { cursor: pointer; color: var(--ink-2); padding: 6px 0; }
-    .mod-read[open] > summary, .mod-more[open] > summary { margin-bottom: var(--sp-3); }
-    .mod-more { border-top: 1px solid var(--line); padding-top: var(--sp-3); }
     .syl-act b { font-family: var(--font-d); letter-spacing: .02em; } .syl-act .small { display: block; font-family: var(--font-b); font-weight: 400; letter-spacing: 0; color: var(--ink-2); margin-top: 2px; }
     .syl-act .ui-icon { margin-top: 2px; color: var(--accent); }
     .syl-welcome p + p { margin-top: 8px; }
@@ -1301,16 +1289,6 @@
         ref && (ref.kind || ref.free) ? h('div', { class: 'small dim', text: [ref.kind, ref.free ? 'free to read' : ''].filter(Boolean).join(' · ') }) : null);
     }));
   }
-  function questionRows(m) {
-    const rows = [];
-    for (const t of topicsOf(m)) {
-      const c = qCounts(t), n = c.mc.length + c.sa.length + c.wp.length, nm = (BL.TOPICS || []).find(x => x && x[0] === t);
-      rows.push(h('div', { class: 'syl-item', 'data-topic': t },
-        h('div', { class: 'grow' }, h('b', { text: nm ? nm[1] : t }), h('div', { class: 'small muted', text: n ? plural(c.mc.length, 'multiple choice question') + ', ' + plural(c.sa.length, 'written question') + ', ' + plural(c.wp.length, 'worked problem') : 'No questions are in the bank for this topic yet.' })),
-        n && /^[a-z0-9-]+$/.test(t) ? h('a', { class: 'mod-link', href: '#questions-' + t, text: 'Practise ten' }) : null));
-    }
-    return rows;
-  }
   function moduleNotFound(wrap, arg) {
     wrap.appendChild(BL.ui.callout('warn', h('p', null, h('b', { text: arg ? 'No module called “' + arg + '”. ' : 'No module chosen. ' }), h('a', { href: '#home', text: 'Back to the syllabus' }))));
   }
@@ -1355,11 +1333,228 @@
     }
     return stop;
   }
-  let stopEnd = null;
+  // ---------- the reading frame ----------
+  // readingFrame(rd, { sections, spineTitle, mark, onSection, onAt }) turns what BL.ui.reading gives into the page of the look book:
+  // the head, then an outline beside the text (the spine), the text, and the blocks beside it. In order in the page: head (eyebrow,
+  // h1, lead), outline, Contents bar, text, blocks. How many columns stand side by side is data-cols on the root, measured
+  // against the text size, so a larger text gives up its side columns before its measure: 1 the text alone (Contents bar, blocks
+  // after it), 2 text and blocks (Contents bar), 3 and 4 all three (4: the wide sizes).
+  //   sections: [{ el, title, words }]   el: the section or heading to go to; words: its length, for the minutes left
+  //   spineTitle: the outline's title ('In this lesson'); mark: { i, text } a word under one entry ("You stopped here")
+  //   onSection(i): section i has become the one being read; onAt(i): it has been that for 0.8 s
+  //   onCols(c): how many columns stand side by side has changed (c is data-cols, '1' to '4')
+  // Gives { main, sub, contents, at(), go(i, { still }), refresh(), off() }. Call off() when the page is left.
+  function readingFrame(rd, o) {
+    o = o || {};
+    const root = rd.root, grid = root.querySelector('.rd-grid'), secs = arr(o.sections), id = root.id || 'read', n = secs.length;
+    const total = secs.map((s, i) => secs.slice(i).reduce((a, x) => a + (x.words || 0), 0));       // words from the start of section i to the end
+    const minutes = w => Math.max(1, Math.round(w / 200));
+    root.classList.add('rd-frame');
+    if (rd.contents) rd.contents.remove();                 // the Contents button of this page stands in its bar, after the h1
+    grid.insertBefore(rd.head, grid.firstChild);
+    const cbtn = h('button', { type: 'button', class: 'btn quiet rd-contents', id: id + '-contents', hidden: n ? null : true }, icon('menu'), h('span', { class: 'btn-label', text: 'Contents' }), BL.ui.icon('chevron-down', { size: 14 }));
+    const where = h('span', { class: 'rd-at', id: id + '-at' });
+    const sub = h('div', { class: 'rd-sub', id: id + '-sub', hidden: n ? null : true }, cbtn, where);
+    const main = h('div', { class: 'rd-main' }, sub);
+    grid.insertBefore(main, rd.body); main.appendChild(rd.body);
+    let at = -1, held = -1, heldY = null, settling = 0, timer = 0, frame = 0, dead = false;
+
+    // go to a section: its heading clear of the top bar (scroll-margin-top in 70-reading.css), the focus on it
+    function go(i, how) {
+      const s = secs[i]; if (!s || !s.el) return false;
+      held = i; heldY = null;
+      const head = (s.el.querySelector && s.el.querySelector('h2, h3')) || s.el;
+      const still = (how && how.still) || (BL.ui.reduced && BL.ui.reduced());
+      try { head.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); } catch (e) { /* no layout */ }
+      try { if (!head.hasAttribute('tabindex')) head.setAttribute('tabindex', '-1'); head.focus({ preventScroll: true }); } catch (e) { /* the page has moved anyway */ }
+      settle(400); show(i); return true;
+    }
+    BL.ui.menu(cbtn, { id: id + '-contents-menu', label: 'Contents', title: o.spineTitle || 'On this page', items: () => secs.map((s, i) => ({ label: s.title, sub: o.mark && o.mark.i === i ? o.mark.text : '', current: i === at, onSelect: () => go(i) })) });
+
+    // the outline
+    const foot = h('p', { class: 'rd-spine-foot' }), links = [];
+    if (n && rd.spine) {
+      const r = BL.route ? BL.route() : null, here = r ? '#' + r.name + (r.arg ? '-' + r.arg : '') : '#home';
+      rd.spine.appendChild(h('p', { class: 'eyebrow', text: o.spineTitle || 'On this page' }));
+      rd.spine.appendChild(h('ol', null, secs.map((s, i) => {
+        const a = h('a', { href: here, 'data-i': String(i), on: { click: ev => { if (ev && (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button > 0)) return; if (ev && ev.preventDefault) ev.preventDefault(); go(i); } } },
+          h('span', { text: s.title }), o.mark && o.mark.i === i ? h('span', { class: 'rd-mark' }, h('span', { class: 'sr', text: ', ' }), o.mark.text) : null);
+        links.push(a); return h('li', null, a);
+      })));
+      rd.spine.appendChild(foot); rd.spine.hidden = false; rd.spine.setAttribute('aria-label', o.spineTitle || 'Contents');
+    }
+    const line = h('i'); if (rd.progress && n) { rd.progress.appendChild(line); rd.progress.hidden = false; }
+
+    function show(i) {
+      if (i === at || i < 0 || i >= n) return;
+      at = i;
+      links.forEach((a, k) => { if (k === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
+      where.textContent = 'Section ' + (i + 1) + ' of ' + n + ': ' + secs[i].title;
+      BL.clear(foot).append(h('span', { text: 'Section ' + (i + 1) + ' of ' + n + (total[i] ? ' ·' : '') }), ' ', total[i] ? h('span', { text: 'about ' + minutes(total[i]) + (minutes(total[i]) === 1 ? ' minute left' : ' minutes left') }) : '');
+      if (o.onSection) o.onSection(i);
+      // the outline keeps the current entry in sight when it has a scroll of its own
+      const a = links[i], sp = rd.spine;
+      try { if (a && sp.scrollHeight > sp.clientHeight + 1) { const t = a.offsetTop, b = t + a.offsetHeight; if (t < sp.scrollTop) sp.scrollTop = t - 8; else if (b > sp.scrollTop + sp.clientHeight) sp.scrollTop = b - sp.clientHeight + 8; } } catch (e) { /* no layout */ }
+      clearTimeout(timer);
+      if (o.onAt) timer = setTimeout(() => { if (!dead) o.onAt(i); }, 800);
+    }
+    // the section being read: the last one whose start has passed a line a little below the bars
+    // A jump holds its section (a short last section cannot reach that line) until the page moves again: by hand, or in any other way
+    // once the jump has come to rest (find in page, a screen reader, the scrollbar).
+    const topBar = () => { try { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-h')) || 48; } catch (e) { return 48; } };
+    function measure() {
+      frame = 0; if (dead || !n) return;
+      let vh = 0, box = null;
+      try { vh = window.innerHeight || 0; box = rd.body.getBoundingClientRect(); } catch (e) { return; }
+      if (!vh || !box || !box.height) return;              // no layout (the tests' stand-in page)
+      const bars = topBar() + (sub.offsetHeight || 0), mark = bars + Math.min(120, 0.15 * vh);
+      let i = 0;
+      for (let k = 1; k < n; k++) if (secs[k].el.getBoundingClientRect().top <= mark) i = k; else break;
+      if (held >= 0 && heldY !== null && Math.abs(window.scrollY - heldY) > 2) held = -1;
+      show(held >= 0 ? held : i);
+      const f = (bars - box.top) / Math.max(1, box.height - (vh - bars));
+      line.style.width = (100 * Math.max(0, Math.min(1, f))).toFixed(1) + '%';
+    }
+    const soon = () => { if (!frame && !dead) frame = requestAnimationFrame(measure); };
+    const settle = ms => { clearTimeout(settling); settling = setTimeout(() => { if (held >= 0 && heldY === null) heldY = window.scrollY || 0; }, ms); };
+    const free = () => { held = -1; }, moved = () => { if (held >= 0 && heldY === null) settle(200); soon(); };
+    const LET = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
+    window.addEventListener('scroll', moved, { passive: true });
+    LET.forEach(k => window.addEventListener(k, free, { passive: true, capture: true }));
+    // the columns, against the text size (1 em is the type of the text)
+    let ro = null, cols = '';
+    function columns() {
+      let w = 0, em = 17;
+      try { const cs = getComputedStyle(root); w = root.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0); em = parseFloat(getComputedStyle(rd.body).fontSize) || 17; } catch (e) { return; }
+      if (!(w > 0)) return;
+      const r = w / em, c = r >= 78 ? '4' : r >= 63 ? '3' : r >= 50 ? '2' : '1';
+      if (c !== cols) { cols = c; root.setAttribute('data-cols', c); if (o.onCols) o.onCols(c); }
+    }
+    columns();
+    try { ro = new ResizeObserver(() => { columns(); soon(); }); ro.observe(root); ro.observe(rd.head); } catch (e) { ro = null; }
+    return {
+      main: main, sub: sub, contents: cbtn, at: () => at, go: go, refresh: () => { columns(); if (at < 0) show(0); soon(); },
+      off() { dead = true; clearTimeout(timer); clearTimeout(settling); window.removeEventListener('scroll', moved, { passive: true }); LET.forEach(k => window.removeEventListener(k, free, { capture: true })); if (ro) ro.disconnect(); },
+    };
+  }
+  BL.syllabus.readingFrame = readingFrame;
+
+  // ---------- what stands beside a lesson ----------
+  // Words that say nothing about where a link belongs. SMALL: never counted. PLAIN: words of nearly every lab and lesson; they count
+  // only inside a phrase ("depth dose"). HALF: the same, but one of them in a heading bears out a telling word that is there too.
+  const wordsOf = t => new Set(t.split(' '));
+  const SMALL = wordsOf('a an and are as at be by for from how in into is it its of on or that the their this to what when why with your you own open lab labs see one two three use using used compare practise read take part about over under between against each not no does do first good bad up off more than through set get six new some same all both which where can');
+  const PLAIN = wordsOf('cone beam map read question lesson page view viewer worksheet list practice table data image imag dose dosimetry physic physical measure measurement measur test quality clinical system calculation calculate calculat field radiation teach time material number rate level procedure type case value linear ma');
+  const HALF = wordsOf('control effect energy point task work patient protocol design method detector chamber ct mr pet machine kv qa plan factor phantom');
+  const stem = w => w.replace(/ies$/, 'y').replace(/([^s])s$/, '$1').replace(/(ing|ed)$/, '');
+  // the words of a text as stems, short words and small words left out
+  function stems(t) { return Array.from(new Set(stripTags(str(t)).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 1 && !SMALL.has(w)).map(stem))); }
+  const wordy = t => stems(t).filter(w => !PLAIN.has(w) && !/^\d+$/.test(w));
+  // two words side by side, one of them at least not plain: "depth dose", "half value", "magnetic field"
+  function pairs(t) {
+    const q = stripTags(str(t)).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(w => (w.length > 1 && !SMALL.has(w) ? stem(w) : '')), out = [];
+    for (let i = 1; i < q.length; i++) if (q[i - 1] && q[i] && !(PLAIN.has(q[i - 1]) && PLAIN.has(q[i]))) out.push(q[i - 1] + ' ' + q[i]);
+    return out;
+  }
+  // How telling a word is: rare among the titles of the program's sections and tutorials, it says much.
+  // Counted once, from titles alone (about 1200 short lines), when the first lesson opens.
+  let RARE = null;
+  function telling(w) {
+    if (!RARE) {
+      RARE = new Map(); let n = 0;
+      const add = t => { n++; for (const x of stems(t)) RARE.set(x, (RARE.get(x) || 0) + 1); };
+      for (const m of allModules()) for (const s of arr(m.lesson)) if (Array.isArray(s)) add(s[0]);
+      for (const t of arr(BL.TUTORIALS)) if (t) add(t.title);
+      RARE.n = n || 1;
+    }
+    return Math.log(RARE.n / (RARE.get(w) || 1));
+  }
+  // Which section of a lesson a lab or a tutorial goes with, from its title alone. A section qualifies only when a telling word of
+  // the title is in its heading and a second one is in the heading or the text, or when a phrase of the title is in the heading.
+  // Most links qualify nowhere, and then they stand beside the text only: a wrong link under a heading is worse than none.
+  // Gives i: the section or -1; v: how well it fits there; all: how much of the whole lesson it goes with (for the cards).
+  const FITS = 2.7;
+  function placeIn(lesson) {
+    const S = lesson.map(s => ({ h: new Set(wordy(s[0])), b: new Set(wordy(s[1])), p: new Set(pairs(s[0])) })), n = S.length || 1;
+    const share = (k, w) => 1 - (S.filter(s => s[k].has(w)).length - 1) / n;
+    return title => {
+      const W = wordy(title), P = pairs(title), size = Math.sqrt(4 + W.length), v = S.map(() => 0), head = S.map(() => 0), more = S.map(() => 0);
+      for (const w of W) {
+        const g = telling(w), half = HALF.has(w);
+        S.forEach((s, i) => {
+          if (s.h.has(w)) { v[i] += (half ? 0.8 : 1.6) * g * share('h', w); if (half) more[i]++; else head[i]++; }
+          else if (!half && s.b.has(w)) { v[i] += 0.4 * g * share('b', w); if (g > 2.5) more[i]++; }
+        });
+      }
+      let best = -1, top = FITS * size;
+      S.forEach((s, i) => { const said = P.some(x => s.p.has(x)); if (said) v[i] += 2; if ((head[i] && head[i] + more[i] > 1 || said) && v[i] >= top) { if (best < 0 || v[i] > top) best = i; top = v[i]; } });
+      return { i: best, v: (best < 0 ? 0 : top) / size, all: v.reduce((a, x, i) => a + (head[i] ? x : 0), 0) / size };
+    };
+  }
+  // A section with something to run or to work out: the simulators, the beam models and the uncertainty lab. The map, the library,
+  // the data tables, the questions and other lessons are places to look things up.
+  const isLab = sec => { const M = BL.meta ? BL.meta(sec) : null; return !!M && (M.kind === 'simulator' || sec === 'beams' || sec === 'uncert'); };
+  BL.syllabus.isLab = isLab;
+  const plainName = t => str(t).toLowerCase().replace(/^(open|view|see|practise)\s+/, '').replace(/^the\s+/, '').replace(/\s+lab$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  // what a lesson links to, in its own order. labs: { href, sec, title (the lab's), sub (what opens; nothing when it would only repeat
+  // the title), label (the lesson's words), name (for matching) }; look: { href, label } for the places to look things up
+  function linksOf(m) {
+    const labs = [], look = [], split = r => { const a = /^([a-z]+)(?:-(.+))?$/.exec(r); return a ? { sec: a[1], arg: a[2] || '' } : { sec: r, arg: '' }; };
+    for (const l of arr(m.links)) {
+      if (!Array.isArray(l) || !l[0]) continue;
+      const r = split(str(l[0])), label = str(l[1] || l[0]); if (!isLab(r.sec)) { look.push({ href: '#' + l[0], label: label }); continue; }
+      const M = BL.meta(r.sec), ps = arr(BL.PRESETS && BL.PRESETS[r.sec]).find(x => x && x.id === r.arg), sub = ps ? str(ps.title) : label;
+      labs.push({ href: '#' + l[0], sec: r.sec, deep: !!ps, title: M.title, sub: plainName(sub) === plainName(M.title) ? '' : sub, label: label, name: (ps ? str(ps.title) + ' ' : '') + str(l[1]) });
+    }
+    for (const s of arr(m.scenes)) {
+      const sc = arr(BL.SCENES).find(x => x && x.id === s), M = BL.meta ? BL.meta('bench') : null, t = sc ? str(sc.title || s) : '';
+      if (sc) labs.push({ href: '#bench-' + s, sec: 'bench', deep: true, title: M ? M.title : 'Bench', sub: t, label: 'Experiment: ' + t, name: t });
+    }
+    return { labs: labs, look: look };
+  }
+  // The terms of a section: the words in bold that the lesson itself defines, each with the sentence that does it. A bold word counts
+  // only as the subject of its sentence: at its start (or after an article) and followed by "is a", "is the" or "means"; or by a colon
+  // when it carries its abbreviation ("Tissue-air ratio (TAR): dose ..."), for a bold word and a colon alone are mostly a small heading
+  // ("Storage: ..."); or named just before a colon ("the rise is the build-up region: ...").
+  // One term a sentence. Nothing is written here: every word is the lesson's; a sentence over 200 characters ends at a semicolon.
+  const TERM_IS = /^(?: \([^)]{1,40}\))? (?:(?:is|are) (?:an? (?!(?:task|special|different|quantification|large|short)\b)|the (?!(?:same|rest|other|main|simplest|critical|largest correction|usual|commonest)\b)|how |what |one |dose |defined |measured |given by |called |that )|means )/;
+  const TERM_NAMED = /\b(?:is|are) (?:called )?(?:the|an?) $|\b(?:called|causes?) (?:the |an? )?$/i;
+  const TERM_LONG = 200;
+  function termsOf(html) {
+    const out = [], had = new Set(), size = x => stripTags(x).length;
+    for (const p of String(html).match(/<(p|li)\b[^>]*>[\s\S]*?<\/\1>/gi) || []) {
+      const cuts = [0], re = /[.!?][)”"']?\s+(?=(?:<[^>]*>)*[A-Z(“"'])/g; let k; while ((k = re.exec(p))) cuts.push(k.index + k[0].length); cuts.push(p.length);
+      for (let i = 0; i < cuts.length - 1; i++) {
+        let s = p.slice(cuts[i], cuts[i + 1]).replace(/<\/?(?:p|li|i|em|strong|a|span|ul|ol|br)\b[^>]*>/gi, '').replace(/\s+/g, ' ').trim();
+        const x = /^([^<:;]*)<b>([\s\S]*?)<\/b>/i.exec(s); if (!x) continue;
+        const t = stripTags(x[2]).trim(), rest = s.slice(x[0].length).replace(/<[^>]*>/g, ''), key = t.toLowerCase();
+        if (t.length < 2 || t.split(/\s+/).length > 6 || /[:.=;,]|^\d|^an? /i.test(t) || had.has(key)) continue;
+        const alone = /^(?:an?|the)? ?$/i.test(x[1]), colon = /^( \([^)]{1,40}\))?: /.exec(rest);
+        const noun = colon && /^(?:the|an?|dose) /.test(rest.slice(colon[0].length)) && (colon[1] || / [A-Z]{2,}$/.test(t) || (/^the /i.test(x[1]) && t.split(' ').length > 2));
+        if (!(alone && (TERM_IS.test(rest) || noun)) && !(colon && TERM_NAMED.test(x[1]))) continue;
+        s = s.replace(/<\/?b>/gi, '');
+        if (size(s) > TERM_LONG) { let c = -1; for (let q = s.indexOf('; '); q > 0; q = s.indexOf('; ', q + 1)) if (!/&[a-z]+$/i.test(s.slice(0, q)) && size(s.slice(0, q)) < TERM_LONG) c = q; if (c < 60) continue; s = s.slice(0, c) + '.'; }
+        if (!/[.)]$/.test(s) || stripTags(s).split(/\s+/).length < 6 || s.split('(').length !== s.split(')').length || /\b(module|lesson|section|above|below)\b/i.test(stripTags(s))) continue;
+        had.add(key); out.push({ t: t, html: /^[a-z]{2}[a-z-]*(?=\s|$)(?!\s*[=(])/.test(x[2]) ? x[2].charAt(0).toUpperCase() + x[2].slice(1) : x[2], s: s });      // a symbol (k with its subscript, n) keeps its case
+      }
+    }
+    return out;
+  }
+  BL.syllabus.termsOf = termsOf;
+
+  // the "You stopped at" card a lesson last showed, so that Back rebuilds the page as it was left and its scroll place still fits
+  const CARD = 'bl-mod-card';
+  const cards0 = () => { try { return JSON.parse(window.sessionStorage.getItem(CARD) || '{}') || {}; } catch (e) { return {}; } };
+  const cardWas = id => { const c = cards0(); return Object.prototype.hasOwnProperty.call(c, id) ? c[id] : undefined; };
+  const cardKeep = (id, v) => { try { const c = cards0(); c[id] = v; window.sessionStorage.setItem(CARD, JSON.stringify(c)); } catch (e) { /* no session storage: the card is a convenience */ } };
+  const stoppedWhen = t => { const w = dayWord(t); return !w ? '' : w === 'today' ? ', earlier today' : w === 'yesterday' ? ', yesterday' : ', on ' + w; };
+
+  let stopEnd = null, leaveRead = null;
 
   BL.views.module = {
-    leave() { if (stopEnd) { stopEnd(); stopEnd = null; } },
+    leave() { if (leaveRead) { leaveRead(); leaveRead = null; } if (stopEnd) { stopEnd(); stopEnd = null; } },
     enter(root, arg) {
+      if (leaveRead) { leaveRead(); leaveRead = null; }
       const all = allModules();
       let m = all.find(x => String(x.id) === arg);
       for (let i = 0; m && m.supersededBy && i < 4; i++) { const s = all.find(x => String(x.id) === String(m.supersededBy)); if (!s) break; m = s; }
@@ -1370,28 +1565,119 @@
       const group = byArea(vis, st.pathway).find(g => g.mods.indexOf(m) >= 0), mods = group ? group.mods : [m], idx = mods.indexOf(m), plan = planOf(m);
       const p = BL.moduleProgress(m), fl = flags(m);
       const lesson = arr(m.lesson).map(s => (Array.isArray(s) ? [str(s[0]), str(s[1])] : ['', str(s)]));
+      const touchLab = () => BL.touchModule(m.id, 'lab');
 
-      // the reading layout: the lesson in a comfortable column with its contents beside it on wide screens
-      // one meta line (area, place in the area, an estimate of the reading time at 200 words a minute), the title and a one-sentence lead
-      const words = lesson.reduce((a, x) => a + stripTags(x[1]).split(/\s+/).filter(Boolean).length, 0), readMin = words ? Math.max(1, Math.round(words / 200)) : 0;
+      // the head: the area and the place in it, the title, a one-sentence lead, and what the lesson holds (the time at 200 words a minute)
+      const secWords = lesson.map(x => stripTags(x[1]).split(/\s+/).filter(Boolean).length), words = secWords.reduce((a, x) => a + x, 0), readMin = words ? Math.max(1, Math.round(words / 200)) : 0;
       const lead1 = (/^[\s\S]*?[.!?](?=\s+[A-Z]|\s*$)/.exec(str(m.blurb)) || [str(m.blurb)])[0];
-      const rd = BL.ui.reading({ id: 'mod', eyebrow: areaName(m.area || 'other') + ' · module ' + (idx + 1) + ' of ' + mods.length + (readMin ? ' · about ' + readMin + ' min read' : ''), title: str(m.title) || str(m.id), lead: lead1, toc: lesson.length >= 3 });
+      const rd = BL.ui.reading({ id: 'mod', eyebrow: areaName(m.area || 'other') + ' · Lesson ' + (idx + 1) + ' of ' + mods.length, title: str(m.title) || str(m.id), lead: lead1, toc: true });
       const ttl = rd.root.querySelector('.rd-title'); if (ttl) ttl.id = 'mod-title';
+      const L = linksOf(m), labs = L.labs, tuts = tutorialsFor(m), place = placeIn(lesson);
+      labs.forEach((l, i) => { l.p = place(l.name); l.n = i; });
+      // the cards: the labs that go with most of the lesson, a little ahead if they open at a set-up; two cards, each of another lab. The rest are in the list.
+      // The bench has a scene for nearly every lesson, so another lab that fits as well goes before it;
+      // the labs of the early sections go before those of the late ones; and a lab named like the lesson (Reference dosimetry) goes first.
+      const own = new Set(stems(m.title)), fit = l => (stems(l.title).some(w => own.has(w)) ? 3 : 0) + (l.sec === 'bench' ? 0.5 : 1) * (l.p.all + (l.deep ? 0.5 : 0)) / (1 + 0.1 * Math.max(0, l.p.i)), cards = [];
+      for (const l of labs.slice().sort((a, b) => fit(b) - fit(a) || a.n - b.n)) if (cards.length < 2 && !cards.some(c => c.sec === l.sec)) cards.push(l);
+      const part = (ic, text) => h('span', null, ic.nodeType ? ic : icon(ic), h('span', { text: text }));
+      const listIcon = () => { const s = icon('menu'), d = s.querySelector('path'); if (d) d.setAttribute('d', 'M9 7h11M9 12h11M9 17h11M4.6 7h.01M4.6 12h.01M4.6 17h.01'); return s; };      // the kit has no list icon: its menu icon, with points before the lines
+      rd.head.appendChild(h('p', { class: 'rd-meta', id: 'mod-meta' },
+        readMin ? part('clock', 'About ' + readMin + NB + (readMin === 1 ? 'minute' : 'minutes')) : null, lesson.length ? part(listIcon(), lesson.length + NB + (lesson.length === 1 ? 'section' : 'sections')) : null,
+        p.total ? part('help', p.total + NB + (p.total === 1 ? 'question' : 'questions')) : null));
       root.appendChild(rd.root);
-      const dash = h('div', { class: 'pg' });
-      const after = h('div', { class: 'mod-after' });
-      rd.root.appendChild(after);
 
+      // where the trainee stopped last time. Back and a reload show the card only if the page had it when it was left.
+      const stored = readAtOf(m), rec = (() => { try { const R = BL.store.get('readAt', null); return isObj(R) ? R[m.id] : null; } catch (e) { return null; } })(), was = cardWas(String(m.id)), kind = BL.navKind ? BL.navKind() : 'push';
+      let stop = stored && stored.i > 0 ? { i: stored.i, title: stored.title, t: isObj(rec) ? +rec.t || 0 : 0 } : null;
+      if (kind !== 'push' && was !== undefined) stop = isObj(was) && was.i > 0 && was.i < lesson.length ? was : null;
+      cardKeep(String(m.id), stop);
+
+      // the text: each section an h2 with, under it, the lab and the tutorial that go with it, where one does
       rd.body.id = 'mod-lesson'; rd.body.classList.add('syl-lesson');
-      lesson.forEach((s, i) => {
-        const el = h('section', { class: 'syl-sec', id: SKEY + i }, s[0] ? h('h3', { text: s[0] }) : null, h('div', { class: 'prose', html: splitLongHtml(s[1]) }));
-        try { for (const t of el.querySelectorAll('table')) { const w = h('div', { class: 'scroll-x' }); t.parentNode.insertBefore(w, t); w.appendChild(t); } } catch (e) { /* not fatal */ }
-        rd.body.appendChild(el);
+      const bySec = lesson.map(() => ({ labs: [], tuts: [] }));
+      labs.forEach(l => { if (l.p.i >= 0) bySec[l.p.i].labs.push(l); });
+      tuts.forEach((t, k) => { const q = place(str(t.title)); if (q.i >= 0) bySec[q.i].tuts.push({ t: t, v: q.v, n: k }); });
+      const els = lesson.map((s, i) => {
+        const B = bySec[i], see = [];
+        B.labs.sort((a, b) => (b.sec === 'bench' ? 0.5 : 1) * b.p.v - (a.sec === 'bench' ? 0.5 : 1) * a.p.v || a.n - b.n).slice(0, 1).forEach(l => see.push(h('a', { class: 'syl-see', href: l.href, on: { click: touchLab } }, icon('flask'), h('span', null, h('span', { class: 'sr', text: 'Try it: ' }), l.deep ? l.title + ': ' + l.sub : l.label.replace(/^Experiment: /, '')))));
+        B.tuts.sort((a, b) => b.v - a.v || a.n - b.n).slice(0, 1).forEach(x => see.push(h('a', { class: 'syl-see', href: '#tutorial-' + x.t.id }, icon('book'), h('span', { text: 'Tutorial: ' + (str(x.t.title) || x.t.id) }))));
+        const el = h('section', { class: 'syl-sec', id: SKEY + i }, s[0] ? h('h2', { text: s[0] }) : null, see.length ? h('div', { class: 'syl-sees' }, see) : null, h('div', { class: 'prose', html: splitLongHtml(s[1]) }));
+        try { let k = 0; for (const t of el.querySelectorAll('table')) { k++; const cap = t.querySelector('caption'), w = h('div', { class: 'scroll-x', tabindex: '0', role: 'group', 'aria-label': cap && cap.textContent.trim() ? cap.textContent.trim() : 'Table' + (k > 1 ? ' ' + k : '') + (s[0] ? ': ' + s[0] : '') }); t.parentNode.insertBefore(w, t); w.appendChild(t); } } catch (e) { /* not fatal */ }
+        rd.body.appendChild(el); return el;
       });
       if (!lesson.length) rd.body.appendChild(h('p', { class: 'muted', text: 'This module has no lesson text yet.' }));
       if (arr(m.facts).length) rd.body.appendChild(BL.ui.callout('note', h('ul', { class: 'prose', id: 'mod-facts' }, arr(m.facts).map(f => h('li', { html: str(f) }))), { title: 'Worth remembering', id: 'mod-facts-callout' }));
       const endMark = h('div', { id: 'mod-end', 'aria-hidden': 'true', style: 'height:1px' }); rd.body.appendChild(endMark);
-      rd.buildContents();
+
+      // readAt (module id -> { id, i, title, t }): the heading being read, kept once it has been the current one for a moment, and when
+      // the page is left. The first section is never written (a look at the top does not lose the place); the end of the lesson clears it.
+      // While the end stands in the window nothing is stored; a reader who goes back up from there is reading again, and the place is
+      // kept again.
+      let ended = false, reached = 0, wasRead = false;
+      const upAgain = () => { try { const b = endMark.getBoundingClientRect(); return b.width > 0 && b.top > (window.innerHeight || 0); } catch (e) { return false; } };
+      const keepAt = i => { if (ended && upAgain()) { ended = false; watch(); } if (i > 0 && !ended) { reached = i; readAtSet(i); } };
+      const readAtSet = i => {
+        try {
+          if (i > 0 && !(BL.store.get('modules', null) || {})[m.id]) BL.touchModule(m.id, 'opened');      // another window's save took it out: Home offers the place of an opened lesson only
+          const R0 = BL.store.get('readAt', null), R = Object.assign({}, isObj(R0) ? R0 : {});
+          if (i > 0) R[m.id] = { id: SKEY + i, i: i, title: stripTags(lesson[i][0]), t: Date.now() }; else if (R[m.id] === undefined) return; else delete R[m.id];
+          BL.store.set('readAt', R);
+        } catch (e) { /* the place is a convenience */ }
+      };
+      const terms = h('section', { class: 'rd-block', id: 'mod-terms' }); let termsBox = null;
+      const termsOpen = c => { if (termsBox) termsBox.open = !!c && c !== '1'; };
+      const fr = readingFrame(rd, {
+        sections: lesson.map((s, i) => ({ el: els[i], title: stripTags(s[0]) || 'Section ' + (i + 1), words: secWords[i] })), spineTitle: 'In this lesson', mark: stop ? { i: stop.i, text: 'You stopped here' } : null,
+        onAt: keepAt, onCols: termsOpen,
+        onSection: i => { let some = false; terms.querySelectorAll('[data-sec]').forEach(d => { const on = d.getAttribute('data-sec') === String(i); d.classList.toggle('is-now', on); some = some || on; }); terms.classList.toggle('is-none', !some); },
+      });
+      leaveRead = () => { const i = fr.at(); fr.off(); if (i !== reached) keepAt(i); };
+      // with the blocks after the text (a narrow page), the first lab is named here too: after the Contents bar, so Contents stays one Tab from the h1
+      if (cards.length) fr.main.insertBefore(h('p', { class: 'rd-try-line' }, icon('flask'), h('a', { href: cards[0].href, text: 'Try it: ' + cards[0].title, on: { click: touchLab } })), rd.body);
+      if (stop) fr.main.insertBefore(h('div', { class: 'rd-stop', id: 'mod-stopped' }, h('p', null, 'You stopped at ', h('b', { text: stop.title }), stoppedWhen(stop.t) + '.'),
+        h('button', { type: 'button', class: 'btn primary', id: 'mod-stopped-go', on: { click: () => fr.go(stop.i) } }, h('span', { class: 'btn-label', text: 'Carry on from there' }), icon('next'))), rd.body);
+
+      // beside the text, in this order: the lab to try, the terms of the section, the questions, and every other link of the lesson
+      const block = (id, title) => h('section', { class: 'rd-block', id: id, 'aria-labelledby': id + '-t' }, h('h2', { id: id + '-t', text: title }));
+      const act = (href, title, sub, id, onclick, ic) => h('li', null, h('a', { class: 'mod-link', href: '#' + href, id: id || null, on: onclick ? { click: onclick } : {} }, icon(ic || 'arrow-right', 16), h('span', null, h('b', { text: title }), sub ? h('span', { class: 'small', text: ' ' + sub }) : null)));
+      const grp = (id, label, items) => h('details', { class: 'mod-grp', id: id }, h('summary', { text: label }), h('ul', { class: 'mod-links' }, items));
+      const tryBlock = block('mod-try', 'Try it'), more = block('mod-links', 'More on this lesson');
+      cards.forEach((l, i) => {
+        const pic = i ? (BL.litWindow ? BL.litWindow(l.sec, { size: 56 }) : null) : h('span', { class: 'rd-plate', 'aria-hidden': 'true' }, BL.glyph ? BL.glyph(l.sec, { size: 96 }) : null);
+        tryBlock.appendChild(h('div', { class: 'rd-try' + (i ? '' : ' is-lit') }, pic,
+          h('span', { class: 'rd-try-x' }, h('a', { class: 'rd-try-t', href: l.href, text: l.title, on: { click: touchLab } }), l.sub ? h('span', { class: 'rd-try-s', text: l.sub }) : null, i ? null : h('span', { class: 'rd-try-go', 'aria-hidden': 'true' }, 'Open the lab', icon('next')))));
+      });
+      // a lesson with no lab of its own: its first tutorials take the place of the cards
+      if (!cards.length) tuts.slice(0, 2).forEach(t => tryBlock.appendChild(h('div', { class: 'rd-try' }, BL.litWindow ? BL.litWindow('tutorials', { size: 56 }) : null,
+        h('span', { class: 'rd-try-x' }, h('a', { class: 'rd-try-t', href: '#tutorial-' + t.id, text: str(t.title) || t.id }), h('span', { class: 'rd-try-s', text: 'Tutorial' + (t.minutes ? ', ' + t.minutes + NB + 'minutes' : '') })))));
+      if (tryBlock.querySelector('.rd-try')) rd.aside.appendChild(tryBlock);
+      const done = tuts.filter(t => tutorialDone(t.id, fl)).length;
+      if (labs.length > cards.length) more.appendChild(grp('mod-sims', 'All ' + labs.length + ' labs and experiments', labs.map(l => act(l.href.slice(1), l.label, '', null, touchLab, 'flask'))));
+      if (tuts.length) more.appendChild(grp('mod-tutorials', plural(tuts.length, 'guided tutorial') + (done ? ', ' + done + ' done' : ''), tuts.map(t => act('tutorial-' + t.id, str(t.title) || t.id, [t.minutes ? t.minutes + NB + 'minutes' : '', tutorialDone(t.id, fl) ? 'done' : ''].filter(Boolean).join(' · '), 'mod-tut-' + t.id, null, 'book'))));
+      const asg = [];
+      for (const a of arr(m.assign)) { const A = arr(BL.ASSIGNMENTS).find(x => x && x.id === a); if (A) asg.push(act('assignment-' + a, A.title || a, A.time, null, null, 'target')); }
+      if (asg.length) more.appendChild(grp('mod-assign', plural(asg.length, 'assignment'), asg));
+      if (L.look.length) more.appendChild(grp('mod-look', 'Look it up', L.look.map(l => act(l.href.slice(1), l.label))));
+      const qn = topicsOf(m).map(t => { const c = qCounts(t); return { t: t, n: c.mc.length + c.sa.length + c.wp.length }; }).filter(x => x.n && /^[a-z0-9-]+$/.test(x.t));
+      const topicName = t => { const z = (BL.TOPICS || []).find(x => x && x[0] === t); return z ? z[1] : t; };
+      const ask = block('mod-questions', 'Check yourself');
+      ask.appendChild(h('div', { class: 'rd-check' }, h('p', { text: p.total ? plural(p.total, 'question') + ' on this lesson, ' + (p.tried ? p.tried + ' answered.' : 'none answered yet.') : 'No questions are in the bank for this topic yet.' }),
+          qn.map(x => h('a', { class: 'btn', href: '#questions-' + x.t, 'data-topic': x.t, text: (x.n < 10 ? 'Practise the questions' : 'Ten questions on this') + (qn.length > 1 ? ': ' + topicName(x.t) : '') }))));
+      const T = [], had = new Set();
+      lesson.forEach((s, i) => { let k = 0; for (const t of termsOf(s[1])) { const key = t.t.toLowerCase(); if (had.has(key)) continue; k++; had.add(key); T.push(h('div', { 'data-sec': String(i), class: k > 2 ? 'is-extra' : null }, h('dt', { html: t.html }), h('dd', { html: t.s }))); } });
+      // the terms: beside the text those of the section being read, two at most; after it (a narrow page) a list of all, closed
+      if (T.length) {
+        terms.setAttribute('aria-label', 'Terms');
+        terms.appendChild(h('h2', { id: 'mod-terms-t', text: 'Terms in this section' }));
+        termsBox = h('details', { class: 'mod-grp', id: 'mod-terms-all' }, h('summary', { text: 'Terms in this lesson (' + T.length + ')' }), h('dl', { class: 'rd-terms' }, T));
+        terms.appendChild(termsBox); termsOpen(rd.root.getAttribute('data-cols')); rd.aside.appendChild(terms);
+      }
+      rd.aside.appendChild(ask);
+      if (more.querySelector('details')) rd.aside.appendChild(more);
+
+      const dash = h('div', { class: 'pg' });
+      const after = h('div', { class: 'mod-after' });
+      rd.aside.parentNode.appendChild(after);        // last in the page: on a narrow one the labs and the questions come before the next lesson
 
       // progress, where it sits, outcomes
       const loIds = arr(m.lo).length ? arr(m.lo) : arr(plan && plan.lo), txt = loMap();
@@ -1417,33 +1703,25 @@
         fold(arr(plan && plan.abr), 'ABR content guide items', 'mod-lo-abr'), fold(arr(plan && plan.aapm), 'AAPM report items', 'mod-lo-aapm'));
       let prog = makeProg(p);
       dash.appendChild(h('div', { class: 'ui-dash' }, prog, sits));
-      // reading counts at the end of the lesson, not at its start
-      if (stopEnd) stopEnd();
-      stopEnd = watchEnd(endMark, () => {
-        BL.touchModule(m.id, 'read');
-        try { const fresh = makeProg(BL.moduleProgress(m)); if (prog.parentNode) { prog.parentNode.insertBefore(fresh, prog); prog.parentNode.removeChild(prog); prog = fresh; } } catch (e) { /* the figures are right on the next visit */ }
-      });
+      // reading counts at the end of the lesson, not at its start; the end is watched for again after the reader has gone back up
+      function watch() {
+        if (stopEnd) stopEnd();
+        stopEnd = watchEnd(endMark, () => {
+          ended = true; reached = 0; readAtSet(0);
+          if (wasRead) return; wasRead = true;
+          BL.touchModule(m.id, 'read');
+          try { const fresh = makeProg(BL.moduleProgress(m)); if (prog.parentNode) { prog.parentNode.insertBefore(fresh, prog); prog.parentNode.removeChild(prog); prog = fresh; } } catch (e) { /* the figures are right on the next visit */ }
+        });
+      }
+      watch();
 
-      // next: the practise actions as a short list of links, the reading list under a disclosure
-      const touchLab = () => BL.touchModule(m.id, 'lab');
-      const act = (href, title, sub, id, onclick, ic) => h('li', null, h('a', { class: 'mod-link', href: '#' + href, id: id || null, on: onclick ? { click: onclick } : {} }, icon(ic || 'arrow-right', 16), h('span', null, h('b', { text: title }), sub ? h('span', { class: 'small', text: ' ' + sub }) : null)));
-      const grp = (id, label, items) => h('div', { class: 'mod-grp', id: id }, h('div', { class: 'legend', text: label }), h('ul', { class: 'mod-links' }, items));
-      const practise = h('div', { class: 'stack', style: 'gap:16px' });
-      const tuts = tutorialsFor(m);
-      if (tuts.length) practise.appendChild(grp('mod-tutorials', 'Guided tutorials', tuts.map(t => act('tutorial-' + t.id, str(t.title) || t.id, [t.minutes ? t.minutes + ' minutes' : '', tutorialDone(t.id, fl) ? 'done' : '', str(t.summary)].filter(Boolean).join(' · '), 'mod-tut-' + t.id, null, 'book'))));
-      const sims = [];
-      for (const s of arr(m.scenes)) { const sc = arr(BL.SCENES).find(x => x && x.id === s); if (sc) sims.push(act('bench-' + s, 'Experiment: ' + (sc.title || s), sc.blurb, null, touchLab, 'flask')); }
-      for (const l of arr(m.links)) if (Array.isArray(l) && l[0]) sims.push(act(str(l[0]), 'Open: ' + str(l[1] || l[0]), '', null, touchLab, 'atom'));
-      if (sims.length) practise.appendChild(grp('mod-sims', 'Simulators and experiments', sims));
-      const asg = [];
-      for (const a of arr(m.assign)) { const A = arr(BL.ASSIGNMENTS).find(x => x && x.id === a); if (A) asg.push(act('assignment-' + a, 'Assignment: ' + (A.title || a), A.time, null, null, 'target')); }
-      if (asg.length) practise.appendChild(grp('mod-assign', 'Assignments', asg));
-      practise.appendChild(h('div', { id: 'mod-questions' }, h('div', { class: 'legend', text: 'Questions' }), questionRows(m)));
-      after.appendChild(h('section', { class: 'mod-nextblock', id: 'mod-practise', 'aria-labelledby': 'mod-nextblock-title' }, h('h2', { id: 'mod-nextblock-title', text: 'Next' }), outs, practise,
+      // after the text: the lessons before and after, what this one covers, and what to read
+      const foot = (m2, id, cls, k) => h('a', { class: cls, id: id, href: '#module-' + m2.id }, h('span', { class: 'eyebrow', text: k }), h('span', { class: 't', text: str(m2.title) || m2.id }));
+      if (mods.length > 1) after.appendChild(h('nav', { class: 'rd-foot', 'aria-label': 'Lessons before and after' }, idx > 0 ? foot(mods[idx - 1], 'mod-prev', 'is-prev', 'Previous lesson') : null, idx >= 0 && idx < mods.length - 1 ? foot(mods[idx + 1], 'mod-next', 'is-next', 'Next lesson') : null));
+      after.appendChild(h('section', { class: 'mod-nextblock', id: 'mod-practise', 'aria-labelledby': 'mod-nextblock-title' }, h('h2', { id: 'mod-nextblock-title', text: 'What this lesson covers' }), outs,
         h('details', { class: 'mod-read', id: 'mod-read' }, h('summary', { text: 'Reading list' }), refList(m))));
-      after.appendChild(h('div', { class: 'row' }, idx > 0 ? h('a', { class: 'btn', id: 'mod-prev', href: '#module-' + mods[idx - 1].id, text: '← ' + (mods[idx - 1].title || mods[idx - 1].id) }) : null, h('span', { class: 'grow' }),
-        idx >= 0 && idx < mods.length - 1 ? h('a', { class: 'btn', id: 'mod-next', href: '#module-' + mods[idx + 1].id, text: 'Next: ' + (mods[idx + 1].title || mods[idx + 1].id) + ' →' }) : null));
       after.appendChild(h('details', { class: 'mod-more', id: 'mod-more' }, h('summary', { text: 'Your progress and where this sits' }), dash));
+      fr.refresh();
     },
   };
 })();
