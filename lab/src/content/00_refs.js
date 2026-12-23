@@ -69,6 +69,7 @@
     icru78: { kind: 'report', cite: 'ICRU (2007). Prescribing, Recording, and Reporting Proton-Beam Therapy. ICRU Report 78. Journal of the ICRU 7(2).', checked: true },
     icru89: { kind: 'report', cite: 'ICRU (2016). Prescribing, Recording, and Reporting Brachytherapy for Cancer of the Cervix. ICRU Report 89. Journal of the ICRU 13(1-2).', checked: true },
     tg179: { kind: 'report', cite: 'Bissonnette J-P et al. (2012). Quality assurance for image-guided radiation therapy utilizing CT-based technologies: a report of the AAPM TG-179. Medical Physics 39, 1946-1963.', checked: true },
+    unscear2024: { kind: 'report', free: true, cite: 'United Nations Scientific Committee on the Effects of Atomic Radiation (2024). Report on its seventy-first session. General Assembly Official Records, Seventy-ninth Session, Supplement No. 46 (A/79/46). United Nations, New York.', checked: true },
     arpansac5: { kind: 'protocol', cite: 'ARPANSA (2019). Code for Radiation Protection in Medical Exposure. Radiation Protection Series C-5. Australian Radiation Protection and Nuclear Safety Agency.', checked: false },
     arpansa14: { kind: 'protocol', cite: 'ARPANSA (2008). Code of Practice for Radiation Protection in the Medical Applications of Ionizing Radiation. Radiation Protection Series No. 14. Australian Radiation Protection and Nuclear Safety Agency.', checked: false },
   });

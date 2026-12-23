@@ -17,7 +17,7 @@
     warso: { kind: 'protocol', free: true, cite: 'Radiological Council of Western Australia (2019). Responsibilities of the Radiation Safety Officer. Fact sheet, Revision 2.2, 1 March 2019. Radiological Council, Perth.', checked: false },
     arpabkit: { kind: 'curriculum', free: true, cite: 'Australasian Radiation Protection Accreditation Board (2025). Candidate\'s Kit, Version 4.2, June 2025: Certification in Ionising Radiation Safety within Australia and New Zealand. ARPAB.', checked: true },
     hsel121: { kind: 'protocol', free: true, cite: 'Health and Safety Executive (2018). Work with Ionising Radiation: Ionising Radiations Regulations 2017, Approved Code of Practice and Guidance. L121, 2nd edition. HSE Books, Norwich.', checked: true },
-    hrcember: { kind: 'text', cite: 'Cember H, Johnson T E (2009). Introduction to Health Physics, 4th edition. McGraw-Hill, New York.', checked: false },
+    hrcember: { kind: 'text', cite: 'Johnson T E (2017). Introduction to Health Physics, 5th edition. McGraw-Hill Education, New York. (Earlier editions: Cember H, Johnson T E.)', checked: false },
     nzrt: { kind: 'protocol', free: true, cite: 'Ministry of Health (2019). Code of Practice for Radiation Therapy: ORS C3. Ministry of Health, Wellington. Issued by the Director for Radiation Safety under section 86 of the Radiation Safety Act 2016; in force 9 August 2019 (the current edition should be confirmed).', checked: true },
     rps11: { kind: 'protocol', free: true, cite: 'ARPANSA (2019). Code of Practice for the Security of Radioactive Sources. Radiation Protection Series No. 11. Australian Radiation Protection and Nuclear Safety Agency, Yallambie. (Year as listed in the reference list of RPS C-1 Rev. 1.)', checked: false },
     tcs85: { kind: 'curriculum', free: true, cite: 'IAEA. Syllabus for the Training of Radiation Protection Officers: Industrial Radiography. IAEA Training Course Series No. 85. IAEA, Vienna. (Year not confirmed.)', checked: false },
@@ -79,7 +79,7 @@
         'NSW:3.1.9', 'NSW:3.1.12', 'NSW:3.1.14', 'NSW:3.1.17', 'NSW:3.1.23', 'NSW:3.1.26', 'NSW:3.1.28', 'NSW:3.1.30', 'WA:a', 'WA:d', 'WA:e', 'WA:f', 'WA:g', 'WA:h', 'WA:i', 'ARPAB:3', 'ARPAB:4', 'ARPAB:5.18', 'ARPAB:5.19',
         'IAEA2:1', 'IAEA2:6', 'IAEA2:7', 'IAEA2:8', 'IAEA2:9', 'IAEA2:10']
     },
-    pathway: 'IAEA postgraduate syllabus Part VI.2 (requirements for occupational exposure), ABHP Domain 4 (operations and procedures) and Domain 2.1 (licences and permits), the radiation safety officer lists of NSW and WA, the ARPAB radiation protection advisor syllabus and the IAEA radiation protection officer topics.',
+    pathway: 'IAEA postgraduate syllabus Part VI.2 (requirements for occupational exposure), ABHP Domain 4 (operations and procedures) and Domain 2.1 (licences and permits), the radiation safety officer lists of NSW and WA, the ARPAB syllabus for the Certified Radiation Safety Advisor and the IAEA radiation protection officer topics.',
     teap: 'Supports ACPSEM TEAP Key Area 2 (radiation safety and protection) where a medical physicist acts as radiation safety officer or qualified expert; the module is written for the health physics pathway.',
     abr: 'ABHP Domain 4 (operations and procedures: basis for monitoring frequency, programme types such as ALARA and access control, records) and Domain 2.1 (maintenance of licences, permits and regulations).',
     lesson: [
