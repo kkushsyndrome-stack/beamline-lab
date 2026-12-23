@@ -1446,7 +1446,8 @@
   function lineForms(list, always) {
     const out = new Map(), lines = list.filter(isLine), used = new Map();
     const add = k => used.set(k, (used.get(k) || 0) + 1);
-    for (const s of lines) if (s.dash !== undefined) { out.set(s, { dash: s.dash || [], kit: false }); add(dashKey(s.dash)); }
+    // dash: a pattern, null or false for solid, or true for "dashed" (as a stored run says it)
+    for (const s of lines) if (s.dash !== undefined) { const d = s.dash === true ? [6, 4] : s.dash || []; out.set(s, { dash: d, kit: false }); add(dashKey(d)); }
     const free = lines.filter(s => s.dash === undefined).map((s, i) => [s, i]).sort((a, b) => (b[0].width || 2) - (a[0].width || 2) || a[1] - b[1]).map(a => a[0]);
     for (const s of free) {
       let pick = KIT_DASH.find(d => !used.has(dashKey(d)));
