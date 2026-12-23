@@ -859,7 +859,7 @@
       else if (xs && s && Array.isArray(s.y)) pts = s.y.map((y, i) => [xs[i], y]);
       else if (xs && Array.isArray(s)) pts = s.map((y, i) => [xs[i], y]);
       pts = pts.filter(p => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1])).map(p => [+p[0], +p[1]]);
-      if (pts.length > 1) series.push({ name: str(s && s.name), dash: !!(s && s.dash), pts: pts });
+      if (pts.length > 1) series.push({ name: str(s && s.name), dash: s && (Array.isArray(s.dash) || s.dash === true) ? s.dash : undefined, pts: pts });      // a list or true (dashed) is the lab's own form; else the kit gives the forms (solid, then dashed)
     }
     if (!series.length) return null;
     const axis = (a, b) => { const o = isObj(a) ? a : isObj(b) ? b : {}; return { label: str(o.label || o.name), unit: str(o.unit) }; };

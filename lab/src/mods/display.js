@@ -240,7 +240,7 @@
     if (wb && D.open && pinned()) {
       // the workbench's own budget (inline on its root) is kept and put back when the sheet closes
       if (!wb.hasAttribute('data-dsp-cap')) wb.__dspStageH = wb.style.getPropertyValue('--stage-h');
-      wb.style.setProperty('--stage-h', 'max(160px, calc(100dvh - var(--sheet-h) - var(--tab-h) - var(--top-h) - var(--tb-h) - var(--status-h) - var(--wb-extra, 0px)))');
+      wb.style.setProperty('--stage-h', 'max(160px, calc(100dvh - var(--sheet-h) - var(--tab-h) - var(--top-h) - var(--tb-h) - var(--status-h) - var(--wb-extra, 0px) - 96px))');   // 96 px: a row of the page stays seen under a pinned stage
       wb.setAttribute('data-dsp-cap', '');
     }
     fitStage();
