@@ -176,7 +176,17 @@ else {
       const cs = getComputedStyle(a), ms = getComputedStyle(m); return JSON.stringify({ bg: ms.backgroundColor, fg: cs.color, ibg: cs.backgroundColor, ring: cs.outlineStyle + ' ' + cs.outlineColor, rc: cs.outlineColor, raised: pr('--raised', 'backgroundColor'), ink: pr('--ink', 'color') }); })()`));
     ok(!cm.none && cm.bg === cm.raised && cm.fg === cm.ink && ratio(cm.fg, cm.ibg) >= 4.5, 'light: the chart menu on the tank stage is casework (--raised, --ink), text at least 4.5:1', JSON.stringify(cm));
     ok(!cm.none && /solid/.test(cm.ring) && ratio(cm.rc, cm.ibg) >= 3, 'light: its focused item has an outline ring at least 3:1', JSON.stringify(cm) + ' ' + ratio(cm.rc, cm.ibg).toFixed(2));
-    await press('Escape'); await s.setTheme('dark');
+    await press('Escape');
+    // a field on the dark stage reads in both themes: a select of views in the toolbar, a number box with its unit
+    for (const theme of ['light', 'dark']) {
+      await s.setTheme(theme); await s.wait(250);
+      const fd = JSON.parse(await s.eval(`(() => { const ui = BL.ui, bar = document.querySelector('#tank .wb-toolbar'), hold = document.createElement('div'); bar.appendChild(hold);
+        const a = ui.select({ id: 'zz-view', ariaLabel: 'View', items: [['a', 'Side view'], ['b', 'Curve']], value: 'a', onChange: () => {} }), b = ui.number({ id: 'zz-num', ariaLabel: 'Depth', value: 10, min: 0, max: 30, unit: 'cm', onChange: () => {} });
+        hold.appendChild(a.el || a); hold.appendChild(b.el || b); const g = e => getComputedStyle(e), sel = hold.querySelector('select'), num = hold.querySelector('.ui-num'), box = hold.querySelector('.ui-numbox') || num, unit = hold.querySelector('.ui-unit');
+        const r = { sel: [g(sel).color, g(sel).backgroundColor, g(sel).borderTopColor], num: [g(num).color, g(box).backgroundColor, g(box).borderTopColor], unit: unit ? g(unit).color : '', bar: g(bar).backgroundColor, stage: g(bar.closest('.screen')).backgroundColor }; hold.remove(); return JSON.stringify(r); })()`));
+      const on = lum(fd.bar) === null || /, 0\)$/.test(fd.bar) ? fd.stage : fd.bar;
+      ok(ratio(fd.sel[0], fd.sel[1]) >= 4.5 && ratio(fd.num[0], fd.num[1]) >= 4.5 && (!fd.unit || ratio(fd.unit, fd.num[1]) >= 4.5) && ratio(fd.sel[2], on) >= 3 && ratio(fd.num[2], on) >= 3, theme + ': a select and a number box on the stage read at 4.5:1 or better, their edge at 3:1', JSON.stringify(fd));
+    }
     // a character key inside an open menu does nothing; the menu closes when the focus leaves it; keys1 off silences r
     await s.eval(`location.hash = 'tank'`); await s.wait(900);
     await s.eval(`document.getElementById('tank-more').focus()`); await press('Enter'); await s.wait(200);

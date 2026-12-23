@@ -143,6 +143,7 @@ else {
     // i. Escape closes and gives the focus back to the opener; the page widens again
     await S.eval("document.getElementById('disp-text-125').focus(); true");
     await key('Escape');
+    try { await S.waitFor("document.getElementById('display').hidden", 3000); } catch (e) { /* the check below says so */ }      // it leaves by a short movement
     const es = await J("({ open: BL.ui.display.isOpen(), focus: document.activeElement.id, hidden: document.getElementById('display').hidden, sheet: document.documentElement.getAttribute('data-sheet') })");
     ok(!es.open && es.hidden && es.focus === 'top-display' && es.sheet === null, 'Escape inside the sheet closes it and gives the focus back to #top-display', es);
     // j. the sheet stays open across a change of page (it is beside the page, not of it)

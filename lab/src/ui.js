@@ -4266,7 +4266,9 @@
     const unpin = () => { if (CS.ro) { try { CS.ro.disconnect(); } catch (e) { /* gone */ } CS.ro = null; } wb.removeAttribute('data-ctl-pin'); csUncap(W); if (CS.stageH !== null) { if (CS.stageH) wb.style.setProperty('--stage-h', CS.stageH); else wb.style.removeProperty('--stage-h'); CS.stageH = null; try { if (ui.stageBudget) ui.stageBudget(); } catch (e) { /* the pictures size on their own */ } } csRoot().style.removeProperty('scroll-padding-top'); };
     if (!CS.open || CS.side !== 'bottom' || CS.folded || CS.tall || (window.innerHeight || 0) < 480) { unpin(); return; }
     const cs = getComputedStyle(csRoot()), topH = csPx(cs.getPropertyValue('--top-h')) || 48;
-    const sheetTop = W.railEl.getBoundingClientRect().top, room = Math.floor(sheetTop - topH);
+    // the top the sheet will have: it comes in by a short rise, and the rectangle of a moving element is where it is now
+    let rise = 0; try { rise = new DOMMatrixReadOnly(getComputedStyle(W.railEl).transform).m42 || 0; } catch (e) { rise = 0; }
+    const sheetTop = W.railEl.getBoundingClientRect().top - rise, room = Math.floor(sheetTop - topH);
     if (room < 240) { unpin(); return; }
     if (CS.stageH === null) CS.stageH = wb.style.getPropertyValue('--stage-h') || '';
     const chrome = Math.max(0, st.getBoundingClientRect().height - body.getBoundingClientRect().height);
