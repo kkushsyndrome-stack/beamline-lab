@@ -197,6 +197,36 @@ ok(!!$('#top-due') && app.text('#top-due') === '2 due', 'the top bar shows a cou
 delete BL.plan; app.visit('home');
 ok(!$('#home-due'), 'without BL.plan nothing is shown');
 
+// ---- the tour of every pathway ends on a lab whose main button runs something
+for (const [role, lab, label] of [['romp', 'tank', 'Run scan'], ['dimp', 'ct-water', 'Scan'], ['hp', 'hpfield-slab', 'Run Monte Carlo'], [null, 'tank', 'Run scan']]) {
+  BL.setRole(role, !role); app.visit('home'); BL.ui.tour.start();
+  const last = BL.ui.tour.steps().slice(-1)[0], say = x => (typeof x === 'function' ? x() : x), words = say(last.title) + ' ' + say(last.text), short = say(last.short); BL.ui.tour.end();
+  ok(last.final && last.go === lab, (role || 'no pathway') + ': the tour ends on ' + lab + ' (' + last.go + ')');
+  ok(words.split(/\s+/).length <= 25 && (role !== 'dimp' || (/Press Scan/.test(words) && /water cylinder/.test(words) && /mean CT number/.test(words) && /Press Scan/.test(short))), (role || 'no pathway') + ': its last card, in at most 25 words: ' + words);
+  app.visit(last.go);
+  if (lab === 'ct-water') await app.until(() => /^Done/.test(app.text('#ct-status')), 60000);
+  const btn = $('#view .wb-toolbar .btn.primary'), state = () => app.text(lab === 'ct-water' ? '#ct-status' : lab === 'tank' ? '#tank-run' : '#hpf-sh-prog'), was = state(), name = btn.textContent.trim();
+  btn.click(); app.pump(2); await app.sleep(20); const now = state();
+  ok(name === label, (role || 'no pathway') + ': the main button is ' + label + ' (' + name + ')');
+  ok(now !== was, (role || 'no pathway') + ': and pressing it starts a run ("' + was.slice(0, 50) + '" to "' + now.slice(0, 50) + '")');
+  if (lab === 'ct-water') { const done = await app.until(() => /^Done/.test(app.text('#ct-status')), 60000), hu = app.text('#ct-tile-mean-value'); ok(done && Math.abs(parseFloat(hu.replace('\u2212', '-'))) < 5, 'dimp: the scan ends with the mean CT number of water near 0 HU (' + hu + ')'); }
+}
+
+// ---- Home: a lesson stands once in the trail, under Done when it is read to its end, else under Now
+{
+  BL.setRole('romp', false); BL.store.set('modules', {}); BL.store.set('visits', []); BL.store.set('lastRun', undefined);
+  const stops = () => $$('#home-plan > li').map(li => [li.className, li.querySelector('.home-plan-i').getAttribute('href')]), times = id => $$('#home-today a').filter(a => a.getAttribute('href') === '#module-' + id).length;
+  app.visit('home'); const first = stops().find(x => x[0] === 'now')[1].replace('#module-', '');
+  app.visit('module-' + first); app.visit('home');
+  ok(stops().some(x => x[0] === 'now' && x[1] === '#module-' + first) && times(first) === 1, 'home: a lesson opened and not finished stands only under Now  ' + JSON.stringify(stops()));
+  BL.touchModule(first, 'read'); app.visit('home'); const after = stops(), now = after.find(x => x[0] === 'now');
+  ok(after.some(x => x[0] === 'done' && x[1] === '#module-' + first) && times(first) === 1 && now && /^#module-/.test(now[1]) && now[1] !== '#module-' + first, 'home: once read it stands only under Done, and Now is the next lesson  ' + JSON.stringify(after));
+  const all = {}; for (const m of S.visible()) all[m.id] = { opened: true, read: true, end: true, t: 1000 };
+  all[first].t = 2000; BL.store.set('modules', all); app.visit('home');
+  ok(times(first) === 1 && !stops().some(x => x[0] !== 'done' && /^#module-/.test(x[1] || '')), 'home: with every lesson read no lesson is offered again  ' + JSON.stringify(stops()));
+  BL.store.set('modules', {});
+}
+
 ok(app.errors.length === e0 && app.consoleErrors.length === 0, 'no error was logged' + (app.consoleErrors.length ? ': ' + app.consoleErrors[0].slice(0, 200) : ''));
 console.log('\n' + (fails ? fails + ' of ' + checks + ' checks FAILED' : 'all ' + checks + ' checks passed'));
 process.exit(fails ? 1 : 0);

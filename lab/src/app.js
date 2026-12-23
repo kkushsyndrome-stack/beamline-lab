@@ -215,9 +215,12 @@
   const barOn = () => { try { return !!(BL.ui.tabbar && BL.ui.tabbar.shown()); } catch (e) { return false; } };
   // the simulator the tour opens: one built on the standard page head (set-ups bar, mission dock, results strip) for the pathway.
   // A lab with a Run (a workbench primary button) comes first on every pathway, so the last card can end on the trainee's own
-  // first run; the health physics labs open on set-ups with no Run, so the tour names the set-up that has one (TOUR_SETUP).
-  const TOUR_SIMS = { romp: ['tank', 'beams', 'tps', 'mlc', 'small', 'mu'], dimp: ['xray', 'ct', 'iq', 'imaging', 'nm'], hp: ['hpfield', 'shielding', 'hpdose', 'detectors'] };
-  const TOUR_SETUP = { hpfield: 'slab' };
+  // first run; the health physics labs open on set-ups with no Run, so the tour names the set-up that has one (TOUR_SETUP). The CT
+  // lab is named with its water cylinder, because the last card says what is scanned there and what is measured (TOUR_RUN: a lab's own
+  // words for that card; key: the word on the button, Run on the phone's bar). The x-ray tube lab comes last: its button runs nothing.
+  const TOUR_SIMS = { romp: ['tank', 'beams', 'tps', 'mlc', 'small', 'mu'], dimp: ['ct', 'iq', 'imaging', 'nm', 'xray'], hp: ['hpfield', 'shielding', 'hpdose', 'detectors'] };
+  const TOUR_SETUP = { hpfield: 'slab', ct: 'water' };
+  const TOUR_RUN = { ct: { title: 'Take your first scan', text: key => 'Press ' + (key || 'Scan') + ' to image a water cylinder. Region mean, below, is its mean CT number. Water should read about 0 HU.', short: key => 'Press ' + (key || 'Scan') + '. Region mean, below, is the mean CT number.' } };
   function tourSim() {
     const role = BL.role(), secs = BL.sections(null, true), feat = BL.syllabus && BL.syllabus.featured ? BL.syllabus.featured(role || 'romp', 12) : [];
     const ok = s => s && BL.views[s.id] && BL.sections(null).some(x => x.id === s.id), good = s => ok(s) && BL.missions && BL.missions.list(s.id).length && (BL.PRESETS[s.id] || []).length;
@@ -232,7 +235,7 @@
   const runTarget = () => (barOn() && visibleEl('#tab-run') && document.querySelector('#tab-run').getAttribute('aria-disabled') !== 'true' ? '#tab-run' : (document.querySelector('#view .wb-toolbar .btn.primary') && visibleEl('#view .wb-toolbar .btn.primary') ? '#view .wb-toolbar .btn.primary' : null));
   function tourSteps() {
     const sim = tourSim(), at = sim ? sim.id : null, onSim = () => at && BL.route().name === at, go = at ? tourGoOf(at) : null;
-    const sidebar = () => menuTarget() === '#nav';
+    const sidebar = () => menuTarget() === '#nav', own = TOUR_RUN[at] || null, key = () => (runTarget() === '#tab-run' ? 'Run' : '');
     const steps = [
       { route: 'home', target: menuTarget, title: 'Every section, by area',
         text: () => sidebar() ? 'The sidebar lists every lab, lesson and question set, grouped by area. Inside a lab it folds to a rail.' : 'Open Menu to reach every lab, lesson and question set, grouped by area.',
@@ -241,7 +244,7 @@
         text: 'Set text size, theme, contrast and motion here. Changes apply to every lab and are kept on this device.', short: 'Text size, theme, contrast and motion.' }];
     if (at) steps.push(
       { route: at, go: go, target: switchTarget, title: 'Set-ups', text: 'Each lab opens on a ready-made set-up. Pick another and the controls and the picture change together.', short: 'Pick another ready-made set-up.' },
-      { route: at, go: go, target: runTarget, when: () => onSim() && !!runTarget(), final: true, title: 'Take your first run', text: 'Press Run. The picture draws and the numbers appear below it. Change one control, then run again.', short: 'Press Run. The numbers appear below.' });
+      { route: at, go: go, target: runTarget, when: () => onSim() && !!runTarget(), final: true, title: own ? own.title : 'Take your first run', text: own ? () => own.text(key()) : 'Press Run. The picture draws and the numbers appear below it. Change one control, then run again.', short: own ? () => own.short(key()) : 'Press Run. The numbers appear below.' });
     return steps;
   }
   const tourText = (s, tight) => { const t = tight && s.short ? s.short : s.text; return typeof t === 'function' ? t() : t; };

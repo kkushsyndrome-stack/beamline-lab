@@ -216,6 +216,20 @@ const SCENARIOS = {
     globalThis.dispatchEvent(makeEvent('storage', { key: KEY, bubbles: false }));
     BL.store.flush(); s = JSON.parse(ls.getItem(KEY));
     check('a change not yet saved here survives a save in the other window', s.pending === 7 && s.theirs === 8 && BL.store.get('pending') === 7);
+    // the lessons and the visit log: what both windows added is kept, by a save and by the storage event
+    BL.store.set('modules', { a: { opened: true, t: 100 } }); BL.store.set('visits', [{ r: 'module-a', t: 100, d: 9000 }]); BL.store.flush();
+    BL.store.set('modules', { a: { opened: true, lab: true, tut: { x: true }, t: 300 }, mine: { opened: true, t: 310 } });      // not saved yet when the other window saves
+    BL.store.set('visits', [{ r: 'tank', t: 310, d: 0 }, { r: 'module-a', t: 100, d: 12000 }]);
+    other(o => { o.modules = { a: { opened: true, read: true, end: true, tut: { y: true }, t: 200 }, theirs: { opened: true, t: 210 } }; o.visits = [{ r: 'ct', t: 320, d: 50 }, { r: 'module-a', t: 100, d: 9000 }]; });
+    const joined = o => { const m = o.modules, v = o.visits; return !!(m.a.read && m.a.end && m.a.lab && m.a.tut.x && m.a.tut.y) && m.a.t === 300 && !!m.mine && !!m.theirs && J(v.map(x => [x.r, x.t, x.d])) === J([['ct', 320, 50], ['tank', 310, 0], ['module-a', 100, 12000]]); };
+    globalThis.dispatchEvent(makeEvent('storage', { key: KEY, bubbles: false }));
+    const got = { modules: BL.store.get('modules'), visits: BL.store.get('visits') };
+    check('the storage event joins the lessons and the visits of both windows (every flag, the later time, the longer stay, newest first)', joined(got), J(got));
+    BL.store.flush(); s = JSON.parse(ls.getItem(KEY)); check('...and the save keeps them', joined(s), J({ m: s.modules, v: s.visits }));
+    other(o => { o.modules.theirs2 = { opened: true, t: 400 }; o.visits.unshift({ r: 'mu', t: 400, d: 0 }); });      // unseen by this window
+    BL.store.set('modules', Object.assign({}, BL.store.get('modules'), { mine2: { opened: true, t: 410 } })); BL.store.set('visits', [{ r: 'iq', t: 410, d: 0 }].concat(BL.store.get('visits'))); BL.store.flush();
+    s = JSON.parse(ls.getItem(KEY));
+    check('a save after an unseen save of the other window keeps the lessons and visits of both', !!s.modules.theirs2 && !!s.modules.mine2 && s.visits.map(v => v.r).join() === 'iq,mu,ct,tank,module-a', J({ m: Object.keys(s.modules), v: s.visits }));
     BL.store.reset();
     check('erasing writes an empty state (no format number on nothing)', ls.getItem(KEY) === '{}');
   },
