@@ -176,7 +176,7 @@
     .mh-sec { display: flex; flex-direction: column; gap: 8px; }
     .mh-sec + .mh-sec { margin-top: var(--sp-4); }
     .mh-sec-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-    .mh-sec-h h3 { font-size: var(--t-l); } .mh-sec-h h3 a { color: var(--ink); text-decoration: none; } .mh-sec-h h3 a:hover { color: var(--accent); text-decoration: underline; }
+    .mh-sec-h h3 { font-size: var(--t-l); } .mh-sec-h h3 a { display: inline-flex; align-items: center; min-height: 24px; color: var(--ink); text-decoration: none; } .mh-sec-h h3 a:hover { color: var(--accent); text-decoration: underline; }
     .mh-sec .ms-list { padding-top: 0; }
     .mh-sec .ms-card { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; padding-inline: 0; }
     .mh-suggest { display: flex; flex-direction: column; gap: 6px; padding: var(--sp-4) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }

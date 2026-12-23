@@ -481,7 +481,7 @@
     '.qa-shot{max-width:520px}.qa-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.qa-tools .field{min-width:92px;max-width:150px}' +
     '.qa-row-pick{cursor:pointer}.qa-three{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}' +
     '.qa-fig{margin:0}.qa-fig figcaption{color:var(--screen-dim);font-size:var(--t-xs);padding:6px 10px;margin:0;max-width:none}' +
-    '.qa-faults{border:1px dashed var(--line-2);border-radius:var(--r-s);padding:8px 12px}.qa-faults summary{cursor:pointer;font-family:var(--font-d);font-weight:600;color:var(--ink-2)}' +
+    '.qa-faults{border:1px dashed var(--line-2);border-radius:var(--r-s);padding:8px 12px}.qa-faults summary{cursor:pointer;padding:3px 0;font-family:var(--font-d);font-weight:600;color:var(--ink-2)}' +
     '.qa-verdict{display:flex;flex-wrap:wrap;gap:8px;align-items:center}');
   const ui = qa.ui = {};
   ui.btn = (id, text, fn, cls) => h('button', { class: 'btn' + (cls ? ' ' + cls : ''), type: 'button', id: id, text: text, on: { click: fn } });
