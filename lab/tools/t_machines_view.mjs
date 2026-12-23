@@ -76,7 +76,7 @@ const checkCites = (where) => {
 };
 const tableCellsCited = (tid, where) => {
   const rows = app.$$('#' + tid + ' tbody tr'); let bad = 0;
-  for (const r of rows) { const tds = r.childNodes.filter(x => x.nodeName === 'TD'); tds.slice(1).forEach(td => { if (!(td.querySelectorAll('.mach-cite').length || td.querySelectorAll('.mach-gapnote').length)) bad++; }); }
+  for (const r of rows) { const tds = r.childNodes.filter(x => x.nodeName === 'TD'); if (!r.querySelectorAll('th').length || !tds.length) bad++; tds.forEach(td => { if (!(td.querySelectorAll('.mach-cite').length || td.querySelectorAll('.mach-gapnote').length)) bad++; }); }
   ok(rows.length > 4 && bad === 0, where + ': every cell of the table has a citation or says it was not found (' + rows.length + ' rows, ' + bad + ' bare)');
 };
 for (const m of machines) {
@@ -101,7 +101,7 @@ for (const m of machines) {
 }
 // the click on a card
 app.visit('machines'); app.click('#machines-card-halcyon');
-ok(L.state.machine === 'halcyon' && app.text('#machines-stage-title').indexOf('Halcyon') >= 0, 'a click on a card selects that machine');
+ok(L.state.machine === 'halcyon' && app.text('#machines-pane-drawing-title').indexOf('Halcyon') >= 0, 'a click on a card selects that machine');
 // hover and click on a part
 L.pick('halcyon', 'bend'); ok(app.text('#machines-info').indexOf('no bending magnet') >= 0, 'Halcyon bending part shows the fact "no bending magnet"');
 ok(app.$$('#machines-part-halcyon-bend.is-sel').length === 1, 'the clicked part is marked selected');
@@ -109,12 +109,12 @@ ok(app.$$('#machines-part-halcyon-bend.is-sel').length === 1, 'the clicked part 
 // compare: every machine as machine 1, with every class
 for (const m of machines) for (const cls of ['6x', '6fff', '10x', '10fff', 'hi', '7fff', 'e6', 'e9', 'e12']) {
   L.show('compare', { cmp: [m.id, 'versahd', 'unity'], cls: cls });
-  ok(app.$$('#machines-stage-row svg').length >= 2, m.id + '/' + cls + ': compare draws schematics');
+  ok(app.$$('.wb-stage-body .mach-svg').length >= 2, m.id + '/' + cls + ': compare draws schematics');
 }
 for (const cls of ['6x', '6fff', '10x', '10fff', '7fff', 'e9']) {
   L.show('compare', { cmp: ['truebeam', 'versahd', 'halcyon'], cls: cls, fs: 10, pd: 10 });
   checkCites('compare ' + cls); tableCellsCited('machines-cmp-table', 'compare ' + cls);
-  ok(app.$$('#machines-stage-row svg').length === 3, 'compare ' + cls + ': three aligned schematics');
+  ok(app.$$('.wb-stage-body .mach-svg').length === 3, 'compare ' + cls + ': three aligned schematics');
   const pre = L.compareData(['truebeam', 'versahd', 'halcyon'], cls, 10, 10);
   ok(pre.rows.length + pre.missing.length === 3, 'compare ' + cls + ': each machine has a beam or is reported as having none');
 }
@@ -220,6 +220,127 @@ for (const p of L.PRESETS) { app.visit('machines-' + p.id); ok(L.state && L.stat
 app.visit('bench'); ok(L.state === null && BL.$('machines') === null, 'leave clears the page and the state');
 app.visit('machines-stereo'); ok(L.state.view === 'mlc' && L.state.dia === 2, 'reopening works');
 ok(netCalls === 0, 'no network call was made (' + netCalls + ')');
+
+// ---- the page on the common frame: the citations are text, no id is a route, the views are topics, the set-ups keep their values
+// A history as a browser keeps it: entries with a state and an address, replaceState changes both, back() goes to the one before.
+const E9 = [{ hash: globalThis.location.hash, state: null }]; let at9 = 0;
+{
+  const loc = globalThis.location, D = Object.getOwnPropertyDescriptor(loc, 'hash') || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(loc), 'hash');
+  let stepping = false;
+  const copy = x => (x === null || x === undefined ? null : JSON.parse(JSON.stringify(x)));
+  Object.defineProperty(globalThis, 'history', { configurable: true, value: { get state() { return E9[at9].state; }, get length() { return E9.length; }, pushState() {}, forward() {},
+    replaceState(st, t, u) { const e = E9[at9]; e.state = copy(st); const i = u ? String(u).indexOf('#') : -1; if (i >= 0) loc._hash = e.hash = String(u).slice(i); },
+    back() { if (!at9) return; at9--; stepping = true; try { loc._hash = '\u0000'; D.set.call(loc, E9[at9].hash); } finally { stepping = false; } } } });
+  Object.defineProperty(loc, 'hash', { configurable: true, get() { return D.get.call(loc); }, set(v) {
+    const to = '#' + String(v).replace(/^#/, ''); if (!stepping) { if (to === D.get.call(loc)) return; E9.splice(at9 + 1); E9.push({ hash: to, state: null }); at9++; } D.set.call(loc, to); } });
+}
+const open9 = route => { globalThis.location.hash = route; app.pump(4); }, back9 = () => { globalThis.history.back(); app.pump(4); }, forget = () => { open9('bench'); BL.store.set('machines', undefined); };
+{
+  const place = () => String(globalThis.location.hash || '').replace(/^#/, ''), now = () => { const w = L.presets && L.presets(); return w ? w.current : null; };
+  for (const p of L.PRESETS) {
+    app.visit('machines-' + p.id);
+    ok(all().every(c => c.getAttribute('tabindex') === null), p.id + ': no citation is a Tab stop (' + all().length + ')');
+    ok(BL.$('machines-' + p.id) === null, p.id + ': no element carries the id of its route');
+    ok(app.$$('#machines-topics #machines-view button').length === 5 && !app.$$('.wb-rail #machines-view').length, p.id + ': the five views stand in the topic row, not in the dock');
+    ok(app.$$('.wb-tiles .ui-tile.lead').length === 1 && app.$$('.wb-tiles .ui-tile').every(e => app.text(e.querySelector('.ui-tile-sub')).length > 0), p.id + ': one leading read-out, and every read-out says what it is of');
+    ok(app.$$('.wb-toolbar .ui-tile, .wb-toolbar .mach-bev-help, .wb-toolbar .lamp').length === 0, p.id + ': the toolbar holds tools only');
+    ok(app.$$('.wb-panels table').every(e => e.querySelector('caption') || e.getAttribute('aria-label')), p.id + ': every table has a name');
+    ok(app.$$('[style]').filter(e => /mach-/.test(e.getAttribute('class') || '')).every(e => !/#[0-9a-f]{3}|rgb/.test(e.getAttribute('style'))), p.id + ': no colour in a style attribute');
+  }
+  app.visit('machines-gallery');
+  for (const m of machines) { L.show('gallery', { machine: m.id }); const ids = app.$$('[id]').map(e => e.id), twice = ids.filter((x, i) => ids.indexOf(x) !== i); ok(!twice.length, m.id + ': no id twice in the gallery ' + twice.slice(0, 3).join(' ')); }
+  // a set-up stays the set-up on show while its values change, and a change of view opens the set-up of that view
+  app.visit('machines-fff6'); ok(now() === 'fff6' && !!BL.$('machines-chart-pdd-chart').closest('.wb-stage-body'), 'fff6 opens with its curves on the stage');
+  app.input('#machines-fs', '12'); ok(now() === 'fff6', 'a changed value leaves the set-up where it is, so Reset can put it back');
+  app.click('#machines-view-mlc'); ok(L.state.view === 'mlc' && place() === (L.state.dia === 3 ? 'machines-mlc' : L.state.mlcSel.join() === 'truebeam,truebeam-alt,versahd,halcyon' ? 'machines-stereo' : 'machines') && app.$$('#machines-bev-grid').length === 1, 'the topic row opens the MLC view and its address (' + place() + ')');
+  app.click('#machines-view-compare'); ok(now() === 'fff6' && L.state.fs === 12 && place() === 'machines-fff6', 'back on the compare view: its set-up and its values');
+  app.click('#machines-show-pictures'); ok(app.$$('.wb-stage-body .mach-svg').length === 3 && !!BL.$('machines-part-panel'), 'the switch in the toolbar puts the drawings on the stage');
+  // four MLCs at most: the fifth is refused and its box goes back
+  L.show('mlc', { mlcSel: ['truebeam', 'halcyon', 'versahd', 'unity'] }); app.click('#machines-mlcsel-clinac21ex'); ok(BL.$('machines-mlcsel-clinac21ex').checked === false, 'the refused fifth MLC is not left ticked');
+  // the parts: one Tab stop a drawing, Enter keeps one
+  app.visit('machines-gallery'); const parts = app.$$('#machines-draw-truebeam .mach-part');
+  ok(parts.filter(g => g.getAttribute('tabindex') === '0').length === 1 && parts.length > 8, 'the parts of a drawing are one Tab stop (' + parts.length + ' parts)');
+  ok(BL.$('machines-draw-truebeam').getAttribute('tabindex') === '0' && /schematic/.test(BL.$('machines-draw-truebeam').getAttribute('aria-label')), 'the drawing is a Tab stop with a name');
+  ok(app.$$('.mach-card .mach-part').every(g => !g.id && g.getAttribute('tabindex') === null), 'the small drawings on the cards hold no ids and no Tab stops');
+}
+
+// ---- addresses, Back and the saved choices: a set-up is named only over its own values
+{
+  const place = () => String(globalThis.location.hash || '').replace(/^#/, ''), now = () => L.presets().current, S = () => L.state;
+  const set = { fff6: s => s.cmp[2] === 'halcyon' && s.show.compare === 'curves', bending: s => s.cmp[2] === 'unity' && s.show.compare === 'pictures', mlc: s => s.dia === 3 && s.mlcSel[1] === 'halcyon', stereo: s => s.dia === 2 && s.mlcSel[1] === 'truebeam-alt',
+    room: s => s.room.t === 0 && s.room.fx === 10, arc: s => s.room.t === 90 && s.room.fx === 8, bev: s => s.room.fx === 14 };
+  for (const [a, b] of [['bending', 'fff6'], ['mlc', 'stereo'], ['room', 'arc'], ['room', 'bev'], ['arc', 'bev']]) {
+    forget(); open9('machines-' + a); open9('machines-' + b); ok(now() === b && set[b](S()), b + ' opens after ' + a);
+    back9(); ok(BL.navKind() === 'back' && place() === 'machines-' + a && now() === a && set[a](S()), 'Back from ' + b + ': the page named ' + a + ' holds the values of ' + a);
+  }
+  forget(); open9('machines-mlc'); app.input('#machines-dia', '7'); open9('machines-stereo'); back9(); ok(now() === 'mlc' && S().dia === 7, 'Back finds the values the trainee left there');
+  // each topic: the exact address, and picking a set-up always brings its values
+  forget(); open9('machines-bending');
+  for (const [v, to, cur] of [['mlc', 'machines', ''], ['ring', 'machines-ring', 'ring'], ['gallery', 'machines-gallery', 'gallery'], ['room', 'machines-room', 'room'], ['compare', 'machines-bending', 'bending']]) {
+    app.click('#machines-view-' + v); ok(place() === to && now() === cur, 'topic ' + v + ': address ' + to + ' (' + place() + '), set-up "' + cur + '" (' + now() + ')');
+  }
+  app.click('#machines-view-mlc'); ok(S().dia === 2, 'the MLC topic opens on the default target of 2 cm'); BL.go('machines-mlc'); app.pump(4); ok(S().dia === 3 && now() === 'mlc', 'picking Four MLCs compared after the topic brings its 3 cm target');
+  open9('machines-bending'); app.click('#machines-view-gallery'); app.click('#machines-card-halcyon'); ok(place() === 'machines-halcyon' && now() === '', 'another machine on the stage: the address of the gallery set-up goes (' + place() + ')');
+  app.click('#machines-view-ring'); app.click('#machines-view-gallery'); ok(place() === 'machines-halcyon', 'and stays away after other topics'); BL.go('machines-gallery'); app.pump(4); ok(S().machine === 'truebeam', 'picking Machine gallery brings TrueBeam');
+  // the saved choices
+  forget(); open9('machines-bending'); app.input('#machines-cmp-1', 'unity'); app.input('#machines-fs', '24'); open9('bench'); open9('machines-fff6'); open9('bench');
+  { const k = BL.store.get('machines', null); ok(k.fs === 24 && k.cmp[1] === 'unity', 'opening a set-up leaves the saved choices alone (' + k.fs + ' cm)'); }
+  const sup = BL.gl.supported; BL.gl.supported = () => true; forget(); open9('machines-halcyon'); open9('bench'); const view0 = (BL.store.get('machines', null) || {}).view; BL.gl.supported = sup; ok(view0 === undefined && !('view' in (BL.store.get('machines', null) || {})), 'a machine address stores no view, so the plain address opens the default one');
+}
+// ---- parts: the kept part has a state and is said once; the last part pointed at stays to be read; the way to its text
+{
+  const said = [], an = BL.ui.announce; BL.ui.announce = (t, o) => { said.push(String(t)); return an(t, o); };
+  open9('machines-bending'); const jaws = BL.$('machines-part-truebeam-jaws'), svg = BL.$('machines-draw-truebeam');
+  ok(jaws.getAttribute('aria-pressed') === 'false', 'a part that is not kept says so');
+  jaws.dispatchEvent(new Event('mouseenter')); svg.dispatchEvent(new Event('mouseleave')); ok(/Jaws/.test(app.text('#machines-info')), 'the part last pointed at stays when the pointer leaves the drawing');
+  said.length = 0; app.fire(jaws, 'keydown', { key: 'Enter', bubbles: true });
+  ok(jaws.getAttribute('aria-pressed') === 'true' && app.$$('.mach-part[aria-pressed="true"]').length === 1, 'Enter keeps the part: pressed, and no other');
+  ok(said.length === 1 && /^Selected: Jaws, TrueBeam.*Selected part/.test(said[0]), 'and it is said once, with the place of its text: ' + said.join(' | '));
+  ok(!!BL.$('machines-part-read'), 'the status line offers the way to the text below'); app.click('#machines-part-read'); ok(document.activeElement === BL.$('machines-part-panel-title'), 'which takes the reader to the panel');
+  // a machine without a beam of the class keeps its place among the read-outs
+  ok(app.text('#machines-tile-unity-value') === '–' && /no 6 MV FFF beam model/.test(app.text('#machines-tile-unity-sub')) && /no read-out and no curve/.test(app.text('#machines-missing')), 'Unity has a dash and the reason');
+  open9('machines-fff6'); for (const [m, b] of [['truebeam', 'tb6fff'], ['versahd', 'vhd6fff'], ['halcyon', 'hal6fff']]) near(+app.text('#machines-tile-' + m + '-value'), BL.beams.get(b).pdd(10, 10, 100), 0.06, m + ': the read-out is the dose at 10 cm depth');
+  L.show('compare', { cmp: ['versahd', '', ''], cls: 'e9' }); near(+app.text('#machines-tile-versahd-value'), BL.beams.depthAt(BL.beams.get('vhd9e'), 50), 0.006, 'the read-out of an electron beam is its R50');
+  open9('machines-mlc'); ok(app.$$('.wb-tiles .ui-tile-sub').every(e => /edge mismatch/.test(e.textContent)), 'every MLC read-out says what its percentage is'); ok(app.$$('#machines-mlc-now tbody tr').length === 4, 'the leaf rows and the aperture of this target stand in a table');
+  // the names of the parts: number and unit stay together, and the drawing takes spare room on its left
+  ok(BL.$('machines-part-panel') === null, 'no panel of parts in the MLC view'); open9('machines-gallery'); const sv = BL.$('machines-draw-truebeam');
+  ok(sv.querySelectorAll('.mach-labels tspan').some(e => /SAD\u00a0100\u00a0cm/.test(e.textContent)), 'SAD, its number and its unit are one piece');
+  // listeners of the page itself: as many after twenty more visits to the leaves as before
+  let docN = 0; const add = document.addEventListener, rem = document.removeEventListener;
+  open9('machines-ring'); app.click('#machines-view-mlc'); app.click('#machines-view-ring');
+  document.addEventListener = function (...x) { if (x[0] === 'bl:stagebudget') docN++; return add.apply(this, x); }; document.removeEventListener = function (...x) { if (x[0] === 'bl:stagebudget') docN--; return rem.apply(this, x); };
+  for (let i = 0; i < 20; i++) { app.click('#machines-view-mlc'); app.click('#machines-view-ring'); } document.addEventListener = add; document.removeEventListener = rem;
+  ok(docN === 0, 'the leaves leave no listener behind (' + docN + ')');
+  BL.ui.announce = an;
+}
+// ---- the arc: a run of the frame, in the 2D room (at its end at once) and with a stand-in for the 3D view (frame by frame)
+{
+  const said = [], an = BL.ui.announce; BL.ui.announce = (t, o) => { said.push(String(t)); return an(t, o); };
+  const wait = ms => new Promise(r => setTimeout(r, ms)), busy = () => app.$('#machines .wb-stage').getAttribute('aria-busy') === 'true' || app.$$('#machines [aria-busy="true"]').length > 0, count = re => said.filter(t => re.test(t)).length;
+  open9('machines-room'); L.roomSet({ t: 0, a0: 100, a1: 140, dir: 1 }); said.length = 0; app.click('#machines-room-play'); app.pump(3); await wait(400);
+  ok(L.state.room.g === 140 && /Arc complete: 40° without a collision/.test(L.roomState().status) && !busy() && !L.roomState().playing, 'a clear arc ends at its stop angle, with its sentence, and the run is over');
+  ok(count(/Arc started/) === 1 && count(/Arc complete/) === 1, 'its start and its end are said once: ' + said.join(' | '));
+  open9('machines-arc'); L.roomSet({ a0: 0 }); said.length = 0; const hit = L.room.arcHit(0, 140, 1, 90); app.click('#machines-room-play'); app.pump(3); await wait(400);
+  near(L.state.room.g, hit.at - 0.5, 1e-9, 'an arc into the couch stops half a degree before the collision'); ok(L.roomState().hit === null && hit.at > 1, 'and the machine stands clear');
+  ok(/Stopped before a collision/.test(L.roomState().status) && !busy() && count(/Stopped before/) === 1, 'the end is on the status line and said once: ' + said.join(' | '));
+  L.roomSet({ t: 0, a0: 50, a1: 50 }); said.length = 0; app.click('#machines-room-play'); ok(/same angle, so there is no arc/.test(L.roomState().status) && !busy() && count(/no arc to play/) === 1 && count(/Arc started/) === 0, 'an arc of no length is named, not played');
+  await wait(220); ok(/same angle/.test(app.text('#machines-room-arc')), 'the collision panel says so too');
+  // a mission begun again from its own page finds its start again
+  BL.missions.start('machines-arc'); app.pump(4); L.roomSet({ t: 20 }); BL.missions.start('machines-arc'); app.pump(4); ok(L.state.room.t === 90 && L.presets().current === 'arc', 'the arc mission begun again starts with the couch at 90° (' + L.state.room.t + ')'); BL.missions.stop && BL.missions.stop();
+  // the 3D view stood in for: every unknown call answers with itself
+  const anims = new Set(); let clip = null, sup = BL.gl.supported, view = BL.gl.view;
+  const mk = () => { const p = new Proxy(function () {}, { get(t, k) { if (k === Symbol.toPrimitive) return () => 0; if (k === Symbol.iterator || k === 'then') return undefined; if (k === 'animate') return fn => { anims.add(fn); return () => anims.delete(fn); }; if (k === 'clipSource') return o => { clip = o; }; if (k === 'tools') return () => []; if (k === 'objectsEl' || k === 'insetFrame') return null; return k in t && k !== 'length' && k !== 'name' ? t[k] : p; }, set(t, k, v) { t[k] = v; return true; }, apply: () => p, construct: () => p }); return p; };
+  const tick = dt => { for (const f of Array.from(anims)) if (f(dt) !== true) anims.delete(f); };
+  BL.gl.supported = () => true; BL.gl.view = mk;
+  try {
+    open9('bench'); open9('machines-room'); L.roomSet({ t: 0, a0: 0, a1: 60, dir: 1, speed: 3 }); const play = () => app.click('#machines-room-play');
+    play(); tick(0.1); const one = L.state.room.g; ok(one > 0 && busy() && anims.size === 1, 'the arc runs frame by frame (' + one + '° after the first)');
+    said.length = 0; play(); ok(!busy() && count(/Arc stopped at gantry/) === 1, 'Stop is said once: ' + said.join(' | '));
+    play(); tick(0.1); play(); play(); ok(anims.size === 1, 'Stop and Play in one frame leave one loop (' + anims.size + ')'); tick(0.1); near(L.state.room.g, one, 1e-9, 'at the speed that was set');
+    clip.start(); ok(anims.size === 1, 'a clip begun during a run records one loop'); tick(0.1); near(L.state.room.g, one, 1e-9, 'at the same speed'); clip.stop();
+    said.length = 0; play(); tick(0.1); open9('bench'); ok(count(/Arc stopped/) === 0 && !app.errors.some(e => /machines/.test(JSON.stringify(e))), 'leaving during a run says nothing and fails nowhere');
+  } finally { BL.gl.supported = sup; BL.gl.view = view; BL.ui.announce = an; }
+}
 
 // ---- tutorials
 const T = ['machbend', 'machmlc', 'machfff'].map(id => BL.TUTORIALS.find(t => t.id === id));

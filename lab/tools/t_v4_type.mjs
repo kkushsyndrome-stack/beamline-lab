@@ -106,8 +106,6 @@ const ALLOW = [
   { file: 'src/linac.js', re: /S\('text', \{ x: x, y: y, style: 'font-size:' \+ FS \+ 'px'/, n: 1, why: 'linac diagram: SVG label size' },
   { file: 'src/linac.js', re: /S\('text', \{[^}]*'font-size:16px/, n: 1, why: 'linac diagram: the number in an SVG badge' },
   { file: 'src/linac.js', re: /LBL = 'font-size:12\.5px'/, n: 1, why: 'linac diagram: an SVG label style constant' },
-  { file: 'src/mods/machines.js', re: /\.mach-svg \.mach-lbl/, n: 3, why: 'machine diagram: style rules for its SVG text' },
-  { file: 'src/mods/machines.js', re: /S\('text', \{[^}]*style: 'font-size:' \+ fs\.toFixed\(3\) \+ 'px'/, n: 1, why: 'machine diagram: the 1 cm scale label (SVG)' },
   // the 3D view (gl.js): its HTML labels over the canvas were outside this change (brief, 22 Dec 2026); kept for the text-size sweep
   { file: 'src/gl.js', re: /^\.gl-(label|inset-cap|hint|meter) \{/, n: 4, why: '3D view labels (gl.js)' },
 ];
