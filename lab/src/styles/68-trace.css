@@ -1,0 +1,74 @@
+/* ================================================================ trace: the bar, the table and the datum (trace.js) ===== */
+/* The bar sits in the stage section under the stage body (the stage budget counts it, --wb-extra). It wraps: step buttons, the
+   Step switch, the reading (x, then each series' marker, name and value), Table and Close. Nothing in it is live: the one
+   sentence goes through #announcer. Solid colours of the stage only; no motion of its own. */
+.wb-tracebar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); min-height: var(--tb-h); padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-2); background: var(--screen-2); border-top: 1px solid var(--screen-line); color: var(--screen-ink); min-width: 0; }
+.wb-tracebar .btn { min-height: var(--hit); white-space: nowrap; }
+.wb-tracebar .btn.icon-only { min-width: var(--hit); }
+.wb-tracebar .seg button { min-height: var(--hit); }
+.trace-steps, .trace-end, .trace-mode { display: inline-flex; align-items: center; gap: var(--sp-1); flex: none; }
+.trace-end { margin-left: auto; }
+.trace-label { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--screen-dim); padding-left: var(--sp-1); }
+.trace-read { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--sp-0) var(--sp-4); margin: 0 var(--sp-2); min-width: 0; flex: 1 1 calc(240px * var(--ts)); }
+.trace-x, .trace-s { display: inline-flex; align-items: baseline; gap: var(--sp-2); min-width: 0; }
+.trace-n { font-size: var(--t-xs); line-height: var(--lh-head); color: var(--screen-dim); }
+.trace-v { font: var(--w-num) var(--t-l)/var(--lh-head) var(--font-m); font-variant-numeric: tabular-nums; color: var(--screen-ink); white-space: nowrap; }
+.trace-s svg { width: calc(26px * var(--ts)); height: calc(12px * var(--ts)); flex: none; align-self: center; }
+.trace-empty { font-size: var(--t-s); line-height: var(--lh-head); color: var(--screen-dim); }
+
+/* the table: beside the picture at expanded and wider (the readings pane keeps min(272 px x text scale, 36 %)), under it below */
+.wb-stage-body.has-trace-table { --trace-w: min(calc(272px * var(--ts, 1)), 36%); padding-right: var(--trace-w); }
+.wb-tracetable { position: absolute; top: 0; right: 0; bottom: 0; width: var(--trace-w, 272px); display: flex; flex-direction: column; min-height: 0; background: var(--screen-2); border-left: 1px solid var(--screen-line); color: var(--screen-ink); z-index: var(--z-stage); }
+#view[data-tier="compact"] .wb-stage-body.has-trace-table, #view[data-tier="medium"] .wb-stage-body.has-trace-table { padding-right: 0; }
+#view[data-tier="compact"] .wb-tracetable, #view[data-tier="medium"] .wb-tracetable { position: static; width: auto; max-height: max(calc(200px * var(--ts)), 32dvh); border-left: 0; border-top: 1px solid var(--screen-line); }
+.trace-table-title { flex: none; margin: 0; padding: var(--sp-3) var(--sp-3) var(--sp-2); font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--screen-dim); }
+.trace-table-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.wb-tracetable table.tbl { font-size: var(--t-s); }
+.wb-tracetable .tbl th, .wb-tracetable .tbl td { padding: var(--sp-1) var(--sp-2); white-space: nowrap; border-bottom: 1px solid var(--screen-line); background: var(--screen-2); color: var(--screen-ink); text-align: right; }
+.wb-tracetable .tbl thead th { position: sticky; top: 0; z-index: 1; vertical-align: bottom; white-space: normal; min-width: calc(56px * var(--ts)); max-width: calc(112px * var(--ts)); hyphens: auto; overflow-wrap: break-word; color: var(--screen-dim); }
+/* a series name is a name ("#1 Farmer-type chamber"): written as it is, not in capitals, so a long one takes two lines, not five */
+.wb-tracetable .tbl thead .trace-th-n { text-transform: none; letter-spacing: 0; font-size: var(--t-xs); line-height: var(--lh-head); }
+.wb-tracetable .tbl thead th:first-child, .wb-tracetable .tbl tbody th { text-align: left; }
+.trace-th-n, .trace-th-u { display: block; }
+.trace-th-u { font: var(--w-body, 400) var(--t-xs)/var(--lh-head) var(--font-m); text-transform: none; letter-spacing: 0; }
+.wb-tracetable .tbl tbody th, .wb-tracetable .tbl tbody td { font-family: var(--font-m); font-variant-numeric: tabular-nums; }
+.wb-tracetable .tbl tbody th { font-weight: var(--w-num); font-size: var(--t-s); letter-spacing: 0; text-transform: none; color: var(--screen-ink); }
+.wb-tracetable .tbl tbody tr:hover td, .wb-tracetable .tbl tbody tr:hover th { background: var(--screen-3); }
+.wb-tracetable .tbl tbody tr { cursor: pointer; }
+.wb-tracetable .tbl tbody tr.is-on td, .wb-tracetable .tbl tbody tr.is-on th { background: var(--screen-tint); }
+.wb-tracetable .tbl tbody tr.is-on > :first-child { box-shadow: inset 3px 0 0 var(--screen-accent); }
+.wb-tracetable .tbl tbody tr:focus { outline: none; }
+.wb-tracetable .tbl tbody tr:focus-visible > * { box-shadow: inset 0 var(--focus-w) 0 var(--screen-focus), inset 0 calc(-1 * var(--focus-w)) 0 var(--screen-focus); }
+.wb-tracetable .tbl tbody tr:focus-visible > :first-child { box-shadow: inset var(--focus-w) 0 0 var(--screen-focus), inset 0 var(--focus-w) 0 var(--screen-focus), inset 0 calc(-1 * var(--focus-w)) 0 var(--screen-focus); }
+.wb-tracetable .tbl tbody tr:focus-visible > :last-child { box-shadow: inset calc(-1 * var(--focus-w)) 0 0 var(--screen-focus), inset 0 var(--focus-w) 0 var(--screen-focus), inset 0 calc(-1 * var(--focus-w)) 0 var(--screen-focus); }
+
+/* the datum: a 1 px dashed --screen-datum line on a 3 px --screen under-line, over the lab's own picture (its pixels untouched);
+   its tag on a solid plate */
+.wb-datum { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: var(--z-stage); }
+.wb-datum[hidden] { display: none; }
+.wb-datum-under { stroke: var(--screen); stroke-width: 3; fill: none; }
+.wb-datum-line { stroke: var(--screen-datum); stroke-width: 1; stroke-dasharray: 5 4; fill: none; }
+.wb-datum-ring-under { stroke: var(--screen); stroke-width: 4; fill: none; }
+.wb-datum-ring { stroke: var(--screen-datum); stroke-width: 2; fill: none; }
+.wb-datum-tag { position: absolute; z-index: calc(var(--z-stage) + 1); pointer-events: none; padding: var(--sp-0) var(--sp-2); background: var(--screen-2); border: 1px solid var(--screen-line); border-radius: var(--r-xs); font: var(--w-num) var(--t-xs)/var(--lh-head) var(--font-m); font-variant-numeric: tabular-nums; color: var(--screen-ink); white-space: nowrap; }
+.wb-datum-tag[hidden] { display: none; }
+
+/* a pressed Trace in the toolbar never folds (aria-pressed); the marks the layers hold are never shown */
+.wb-layer-mark { display: none; }
+
+/* phone: the bar wraps inside the stage; the reading takes a line of its own */
+@media (max-width: 599.98px) {
+  .wb-tracebar { padding: var(--sp-1); gap: var(--sp-1); }
+  .trace-read { order: 9; flex: 1 1 100%; margin: 0 var(--sp-1); gap: var(--sp-0) var(--sp-3); }
+  .trace-mode .trace-label { display: none; }
+}
+
+@media (forced-colors: active) {
+  .wb-tracebar, .wb-tracetable { border-color: CanvasText; }
+  .wb-datum { forced-color-adjust: none; }
+  .wb-datum-under, .wb-datum-ring-under { stroke: Canvas; }
+  .wb-datum-line, .wb-datum-ring { stroke: CanvasText; }
+  .wb-datum-tag { forced-color-adjust: none; background: Canvas; color: CanvasText; border-color: CanvasText; }
+  .wb-tracetable .tbl tbody tr.is-on > td, .wb-tracetable .tbl tbody tr.is-on > th { forced-color-adjust: none; background: Highlight; color: HighlightText; box-shadow: none; }
+  .wb-tracetable .tbl tbody tr:focus-visible > * { outline: 2px solid Highlight; outline-offset: -2px; }
+}

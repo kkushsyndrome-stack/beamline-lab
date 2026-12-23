@@ -1,0 +1,87 @@
+/* ================================================================ the full window (workspace.js: #<id>-expand, the key f) ===== */
+/* html[data-focus="stage"] with .lab-focused on the workbench root: the stage column (#<id>-main: toolbar, run line, stage body,
+   status line, then the strip, the words and the prediction) is fixed to the window and scrolls itself. Everything else is not
+   displayed, so none of it takes the focus. The stage budget there is the window less the toolbar, the status line and the
+   strip (44 + 28 + 96 = 168 px) and what the page adds beyond them (--wb-extra), never under 240 px. Nothing here moves:
+   the change is immediate in every motion setting. No ancestor of #view carries a transform, filter or containment, so the
+   fixed box is the window's. */
+html[data-focus="stage"] .skip-link, html[data-focus="stage"] #side, html[data-focus="stage"] .side-scrim, html[data-focus="stage"] #shell > .top,
+html[data-focus="stage"] #tabbar, html[data-focus="stage"] #display, html[data-focus="stage"] .phonebar { display: none !important; }
+html[data-focus="stage"] .wb.lab-focused > :not(.wb-body):not(.wb-layer-mark):not(.wb-head):not(.wb-guide) { display: none !important; }
+/* the head is kept for speech only (the h1 names the page; nothing in it takes the focus); the toolbar's label names the lab and
+   its set-up instead (workspace.js) */
+html[data-focus="stage"] #view .wb.lab-focused > .wb-head { position: absolute !important; top: 0; left: 0; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-focus="stage"] #view .wb.lab-focused > .wb-head :is(a[href], button, input, select, textarea, nav, [role="tablist"], [tabindex]:not(h1)) { display: none !important; }
+/* the guide strip (a mission or a tutorial step, with its Stop) stays: fixed above the stage column, which starts under it
+   (--wb-full-top, measured by workspace.js); the stage budget already counts it (--wb-extra) */
+html[data-focus="stage"] #view .wb.lab-focused > .wb-guide:not(:empty) { display: block !important; position: fixed; top: 0; left: 0; right: 0; z-index: calc(var(--z-full) + 1); margin: 0; background: var(--bg); }
+html[data-focus="stage"] #view .wb.lab-focused > .wb-guide > .ms-dock { border-radius: 0; border-width: 0 0 1px; box-shadow: none; }
+html[data-focus="stage"] .wb.lab-focused > .wb-body > :not(.wb-main):not(.wb-rail) { display: none !important; }
+html[data-focus="stage"] .wb.lab-focused .wb-main > .wb-under { display: none !important; }
+/* the page behind does not scroll and keeps no gutter; the app's grid gives #view the whole width, so the width tier of the full
+   window is the window's */
+html[data-focus="stage"] { overflow: hidden; scrollbar-gutter: auto; }
+html[data-focus="stage"] body { overflow: hidden; }
+html[data-focus="stage"] .app { display: block; }
+html[data-focus="stage"] #view .wb.lab-focused > .wb-body > .wb-main {
+  position: fixed; inset: var(--wb-full-top, 0px) 0 0 0; z-index: var(--z-full); overflow: auto; overscroll-behavior: contain; gap: 0; margin: 0; max-width: none;
+  background: var(--bg); scrollbar-gutter: stable;
+  --stage-h: max(240px, calc(100dvh - var(--tb-h) - var(--status-h) - var(--strip-h) - var(--wb-extra, 0px))); }
+/* before the first run (no strip, no prediction) the strip's share stays with the stage; it is taken back, in one
+   bl:stagebudget, when the first result lands */
+html[data-focus="stage"] #view .wb.lab-focused.wb-full-bare > .wb-body > .wb-main { --stage-h: max(240px, calc(100dvh - var(--tb-h) - var(--status-h) - var(--wb-extra, 0px))); }
+html[data-focus="stage"] .wb.lab-focused .wb-stage, html[data-focus="stage"] .wb.lab-focused .wb-toolbar,
+html[data-focus="stage"] .wb.lab-focused .wb-statusline, html[data-focus="stage"] .wb.lab-focused .wb-tiles { border-radius: 0; }
+html[data-focus="stage"] .wb.lab-focused .wb-tiles { box-shadow: none; }
+html[data-focus="stage"] .wb.lab-focused .wb-stage { box-shadow: none; }
+/* the toolbar stays at the top of the window while the stage scrolls under it (at 400 % zoom nothing is pinned: see below) */
+html[data-focus="stage"] .wb.lab-focused .wb-toolbar { position: sticky; top: 0; }
+html[data-focus="stage"] #view .wb.lab-focused > .wb-body > .wb-main { scroll-padding-top: calc(var(--tb-h) + var(--sp-2)); }
+/* under 480 px of height (a phone on its side, 400 % zoom) nothing is pinned: the workbench root is the fixed box that scrolls,
+   so the guide strip of a mission scrolls away with the stage column under it */
+@media (max-height: 479.98px) {
+  html[data-focus="stage"] .wb.lab-focused .wb-toolbar { position: relative; }
+  html[data-focus="stage"] #view .wb.lab-focused { position: fixed; inset: 0; z-index: var(--z-full); overflow: auto; overscroll-behavior: contain; margin: 0; padding: 0; max-width: none; background: var(--bg); }
+  html[data-focus="stage"] #view .wb.lab-focused > .wb-guide:not(:empty) { position: static; }
+  html[data-focus="stage"] #view .wb.lab-focused > .wb-body > .wb-main { position: static; inset: auto; overflow: visible; scroll-padding-top: 0; }
+}
+/* a phone: the toolbar's primary shows its icon alone, its name kept as its own hidden text (as where the bottom bar shows), so
+   the row fits: nothing cut, the lamp word readable */
+@media (max-width: 599.98px) {
+  html[data-focus="stage"]:not([data-labels="on"]) #view .wb.lab-focused .wb-toolbar .btn.primary:has(> svg) { min-width: max(36px, var(--hit)); padding-inline: 0; justify-content: center; gap: 0; }
+  html[data-focus="stage"]:not([data-labels="on"]) #view .wb.lab-focused .wb-toolbar .btn.primary:has(> svg) > .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* while the trace is open its bar carries Close (and the key t), so the pressed Trace tool gives its room to the row */
+  html[data-focus="stage"] #view .wb.lab-focused .wb-toolbar .wb-trace.is-on { display: none; }
+}
+
+/* the button: in the full window it shows its word and the key that leaves (Esc); its name stays "Full window" */
+.wb-toolbar .btn.wb-expand-on { padding: 0 var(--sp-2); gap: var(--sp-2); }
+.wb-key { font-family: var(--font-m); font-size: var(--t-xs); line-height: var(--lh-head); padding: 0 var(--sp-1); border: 1px solid var(--screen-ctl); border-bottom-width: 2px; border-radius: var(--r-xs); background: var(--screen-3); color: var(--screen-ink); }
+@media (max-width: 599.98px) { .wb-toolbar .btn.wb-expand-on .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+/* very narrow (a phone, or 400 % zoom): the icon alone, as before the full window opened; the key stays in its title */
+@media (max-width: 479.98px) { .wb-toolbar .btn.wb-expand-on { padding: 0; min-width: var(--hit); justify-content: center; } .wb-toolbar .btn.wb-expand-on .wb-key { display: none; } }
+
+/* Controls in the full window: at every width the toolbar's Controls button opens the dock as a solid 320 px panel at the left
+   (casework: the page's own surface and ink, so its text keeps 4.5:1 and its focus ring 3:1 in both themes); no blur, no
+   translucency, no motion */
+html[data-focus="stage"] .wb.lab-focused .wb-controls { display: inline-flex !important; }
+html[data-focus="stage"] .wb.lab-focused .wb-controls .btn-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+@media (max-width: 599.98px) { html[data-focus="stage"] .wb.lab-focused .wb-controls .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+.wb-dock-close { display: none !important; }
+html[data-focus="stage"] #view .wb.lab-focused > .wb-body > .wb-rail:not(.is-full-dock) { display: none !important; }
+html[data-focus="stage"] #view .wb.lab-focused > .wb-body > .wb-rail.is-full-dock {
+  display: flex !important; position: fixed; top: var(--wb-full-top, 0px); bottom: 0; left: 0; width: min(320px, 100vw); height: auto; margin: 0; max-height: none; z-index: var(--z-sheet);
+  flex-direction: column; overflow: hidden; border-radius: 0; background: var(--raised); color: var(--ink); box-shadow: var(--e3); border-right: 1px solid var(--line-2);
+  backdrop-filter: none; opacity: 1; }
+html[data-focus="stage"] #view .wb.lab-focused > .wb-body > .wb-rail.is-full-dock .wb-rail-head { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; min-height: var(--tb-h); padding: 0 var(--sp-2) 0 var(--sp-4); border-bottom: 1px solid var(--line); display: flex; }
+html[data-focus="stage"] #view .wb.lab-focused > .wb-body > .wb-rail.is-full-dock .wb-rail-toggle { display: none !important; }
+html[data-focus="stage"] #view .wb.lab-focused > .wb-body > .wb-rail.is-full-dock .wb-rail-body, html[data-focus="stage"] #view .wb.lab-focused > .wb-body > .wb-rail.is-full-dock .wb-notice-slot { display: block !important; }
+html[data-focus="stage"] #view .wb.lab-focused > .wb-body > .wb-rail.is-full-dock .wb-rail-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-bottom: var(--sp-4); }
+html[data-focus="stage"] #view .wb.lab-focused > .wb-body > .wb-rail.is-full-dock .wb-dock-close { display: inline-flex !important; min-width: var(--hit); min-height: var(--hit); }
+
+@media (forced-colors: active) {
+  html[data-focus="stage"] #view .wb.lab-focused > .wb-body > .wb-rail.is-full-dock { border-right: 2px solid CanvasText; }
+  .wb-key { border-color: CanvasText; }
+}
+@media print { html[data-focus="stage"] .wb.lab-focused > .wb-body > .wb-main { position: static; overflow: visible; } }
+@media (max-height: 479.98px) { html[data-focus="stage"] #view .wb.lab-focused > .wb-body > .wb-rail.is-full-dock { top: 0; } }

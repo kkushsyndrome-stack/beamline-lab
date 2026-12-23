@@ -89,24 +89,27 @@
       const sizes = { ArrowLeft: w - step, ArrowRight: w + step, Home: 220, End: 410 };
       if (e.key in sizes) { e.preventDefault(); width(sizes[e.key], true); }
     });
-    const focus = ui.button({icon:'eye',size:'small',kind:'quiet',pressed:false,ariaLabel:'Focus the experiment',onClick:() => {
-      const on = root.classList.toggle('lab-focused'); focus.setPressed(on); focus.title = on ? 'Restore workspace' : 'Focus the experiment';
-      if (ui.stageBudget) ui.stageBudget();
-    }});
+    // Full window (SPEC section 9, L06): #<id>-expand and the key f. The class lab-focused on the workbench root is kept (the stage
+    // team's code may read it); html[data-focus="stage"] is what the style sheet (69-immersive.css) keys on.
+    const expand = ui.button({ id: id + '-expand', icon: 'expand', size: 'small', kind: 'quiet', pressed: false, ariaLabel: 'Full window', title: 'Full window (f)',
+      onClick: () => full(!isFull()) });
+    expand.setAttribute('aria-keyshortcuts', 'f');
     const jump = (text, target) => h('button',{type:'button',class:'lab-jump',text,on:{click:() => {
       target.setAttribute('tabindex','-1'); target.focus({preventScroll:true}); target.scrollIntoView({block:'start',behavior:ui.reduced()?'auto':'smooth'});
     }}});
-    if (ctx.toolbar && o.stageTitle) ctx.toolbar.insertBefore(h('span', { class: 'wb-toolbar-label', id: id + '-toolbar-label', text: o.stageTitle }), ctx.toolbar.firstChild);
-    if (ctx.end) ctx.end.appendChild(focus);
+    const tbLabel = ctx.toolbar && o.stageTitle ? h('span', { class: 'wb-toolbar-label', id: id + '-toolbar-label', text: o.stageTitle }) : null;
+    if (tbLabel) ctx.toolbar.insertBefore(tbLabel, ctx.toolbar.firstChild);
+    if (ctx.end) ctx.end.appendChild(expand);
     if (ctx.links) { ctx.links.appendChild(jump('Results', result)); ctx.links.appendChild(jump('Model limits', about)); if (ctx.sync) ctx.sync(); }
     // "Controls" (amendment 12.8): where the dock is not beside the stage and there is no bottom bar, the toolbar carries a button
-    // that brings the dock to the trainee (opens it, moves the focus to its heading). Made only when the tier first needs it;
-    // CSS shows it only there.
+    // that brings the dock to the trainee (opens it, moves the focus to its heading). Made only when the tier first needs it, or
+    // when the full window first opens (there it opens the dock as a panel at the left); CSS shows it only there.
     let ctl = null;
     const needCtl = t => t === 'compact' || t === 'medium';
     function makeCtl() {
       if (ctl || !ctx.end) return;
       ctl = ui.button({ id: id + '-dock-open', icon: 'controls', label: 'Controls', size: 'small', kind: 'quiet', class: 'wb-controls', onClick: () => {
+        if (isFull()) { dockPanel(!dockOpen, true); return; }
         const tog = rail.querySelector('.wb-rail-toggle'); if (tog && tog.getAttribute('aria-expanded') !== 'true') tog.click();
         const t = rail.querySelector('.wb-rail-title') || rail;
         if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
@@ -119,6 +122,158 @@
     if (ui.tier && needCtl(ui.tier()) && ui.onTier) makeCtl();
     let seen = false;
     if (ui.onTier) { const off = ui.onTier(t => { if (root.isConnected) seen = true; else if (seen) { off(); return; } if (needCtl(t)) makeCtl(); }); }
+
+    // ---- the full window. The stage column (#<id>-main: toolbar, run line, stage body, status line, then the strip, the words and
+    // the prediction) is fixed to the window and scrolls itself; the shell, the head, the dock, the analysis and about are not
+    // displayed, so nothing there takes the focus. --stage-h there is 100dvh less the toolbar, the status line and the strip
+    // (168 px) and what the page adds beyond them (--wb-extra), at least 240 px (69-immersive.css); the change is one
+    // bl:stagebudget. It is a layer (ui.layers, kind "full"): Escape closes what is inside it first, one thing a press. The
+    // layer's element is a mark that never holds the focus, so f still acts while the focus is in the full window.
+    const docEl = document.documentElement;
+    const mark = h('span', { class: 'wb-layer-mark', id: id + '-full-mark', 'aria-hidden': 'true' });
+    const dockMark = h('span', { class: 'wb-layer-mark', id: id + '-dock-mark', 'aria-hidden': 'true' });
+    root.appendChild(mark); root.appendChild(dockMark);
+    let fullOff = null, dockOff = null, dockOpen = false, scrollY0 = 0;
+    const isFull = () => root.classList.contains('lab-focused') && docEl.getAttribute('data-focus') === 'stage';
+    const shown = el => !!(el && el.isConnected && el.getClientRects().length);
+    const focusTo = el => { try { el.focus({ preventScroll: true }); return document.activeElement === el; } catch (e) { return false; } };
+    // the button's face: an icon alone, or (in the full window) the icon, the words and the key that leaves; its name stays
+    // "Full window" and its state is aria-pressed (a pressed tool never folds into More, so the way out stays in the row)
+    function paintExpand(on) {
+      expand.setPressed(on);
+      expand.title = on ? 'Leave the full window (Escape or f)' : 'Full window (f)';
+      expand.classList.toggle('icon-only', !on); expand.classList.toggle('wb-expand-on', on);
+      BL.clear(expand);
+      expand.appendChild(ui.icon(on ? 'collapse' : 'expand', { size: 16 }));
+      if (on) { expand.appendChild(h('span', { class: 'btn-label', 'data-v4-allow-clip': '', text: 'Full window' })); expand.appendChild(h('kbd', { class: 'wb-key', 'aria-hidden': 'true', text: 'Esc' })); }
+    }
+    // the Controls panel of the full window: the dock as a solid 320 px panel at the left (casework), a layer of its own
+    const dockClose = ui.button({ id: id + '-dock-close', icon: 'close', size: 'small', kind: 'quiet', ariaLabel: 'Close the controls', class: 'wb-dock-close', onClick: () => dockPanel(false, true) });
+    { const head = rail.querySelector('.wb-rail-head'); if (head) head.appendChild(dockClose); }
+    // The panel is not modal, so the focus may leave it; where it would land on the stage column (or on anything the panel covers)
+    // the panel folds first, as the compact sheet does, so no focused control is ever hidden under it (WCAG 2.4.11). The Controls
+    // button itself, when the panel does not cover it, keeps the panel: pressing it closes the panel.
+    const covered = el => { const a = el.getBoundingClientRect(), b = rail.getBoundingClientRect(); return a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5; };
+    function onDocFocus(ev) {
+      const t = ev.target;
+      if (!dockOpen || !t || t === document || t === document.body || !t.getBoundingClientRect || rail.contains(t)) return;
+      if (t === ctl && !covered(t)) return;
+      if (main.contains(t) || covered(t)) dockPanel(false, false);
+    }
+    function dockPanel(on, by) {
+      on = !!on && isFull();
+      if (on === dockOpen) return;
+      dockOpen = on;
+      rail.classList.toggle('is-full-dock', on); rail.classList.toggle('casework', on);
+      if (ctl) { ctl.setAttribute('aria-expanded', String(on)); if (on) ctl.setAttribute('aria-controls', rail.id); else ctl.removeAttribute('aria-controls'); }
+      if (on) document.addEventListener('focusin', onDocFocus, true); else document.removeEventListener('focusin', onDocFocus, true);
+      if (on) {
+        dockOff = ui.layers.push({ el: dockMark, kind: 'dock', close: () => dockPanel(false, true) });
+        const t = rail.querySelector('.wb-rail-title') || rail;
+        if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+        focusTo(t);
+      } else {
+        if (dockOff) { const f = dockOff; dockOff = null; f(); }
+        const a = document.activeElement;
+        if (by && (!a || a === document.body || rail.contains(a)) && ctl && shown(ctl)) focusTo(ctl);
+      }
+    }
+    // While the full window is open: the guide strip (a mission or a tutorial step) stands fixed above the stage column, which
+    // starts under it (--wb-full-top, whole pixels); while the strip and the prediction slot are both empty (before the first run)
+    // the stage budget leaves out --strip-h (class wb-full-bare); each change is one bl:stagebudget. The toolbar's label names the
+    // lab and its set-up, since the head is kept for speech only.
+    let fullRO = null, syncT = 0, label0 = null;
+    const byId = s => document.getElementById(id + s);
+    const tall = el => !!(el && el.isConnected && !el.hidden && el.getBoundingClientRect().height >= 1);
+    function fullSync() {
+      syncT = 0;
+      if (!isFull()) return;
+      let changed = false;
+      const g = byId('-guide-slot'), top = (g && g.getClientRects().length ? Math.round(g.getBoundingClientRect().height) : 0) + 'px';
+      if (root.style.getPropertyValue('--wb-full-top') !== top) { root.style.setProperty('--wb-full-top', top); changed = true; }
+      const bare = !tall(byId('-strip')) && !tall(byId('-predict-slot'));
+      if (root.classList.contains('wb-full-bare') !== bare) { root.classList.toggle('wb-full-bare', bare); changed = true; }
+      if (changed && ui.stageBudget) ui.stageBudget();
+    }
+    const syncSoon = () => { if (!syncT) syncT = requestAnimationFrame(fullSync); };
+    function setupName() {
+      const c = root.querySelector('.wb-head .ui-chips-row [aria-current]:not([aria-current="false"]), .wb-head .ui-chips-row .is-on, .wb-head .ui-chips-row .on');
+      return c ? c.textContent.trim() : '';
+    }
+    function watchFull(on) {
+      if (fullRO) { fullRO.disconnect(); fullRO = null; }
+      if (syncT) { cancelAnimationFrame(syncT); syncT = 0; }
+      if (on) {
+        if (typeof window.ResizeObserver === 'function') { fullRO = new ResizeObserver(syncSoon); for (const s of ['-guide-slot', '-strip', '-predict-slot']) { const el = byId(s); if (el) fullRO.observe(el); } }
+        fullSync();
+        if (tbLabel) {
+          const t1 = root.querySelector('.wb-head h1'), nm = setupName(), lab = t1 ? t1.textContent.trim() : '';
+          if (lab) { label0 = tbLabel.textContent; tbLabel.textContent = lab + (nm ? ' · ' + nm : ''); }
+        }
+      } else {
+        root.style.removeProperty('--wb-full-top'); root.classList.remove('wb-full-bare');
+        if (tbLabel && label0 !== null) { tbLabel.textContent = label0; label0 = null; }
+      }
+    }
+    function full(on, why) {
+      on = !!on;
+      if (on === isFull()) return;
+      const a = document.activeElement;
+      if (on) {
+        if (FULL.exit && FULL.root !== root) FULL.exit();
+        scrollY0 = window.scrollY || 0;
+        makeCtl();
+        root.classList.add('lab-focused'); docEl.setAttribute('data-focus', 'stage');
+        watchFull(true);
+        FULL.root = root; FULL.exit = () => full(false);
+        paintExpand(true);
+        fullOff = ui.layers.push({ el: mark, kind: 'full', close: w => full(false, w) });
+        // the focus stays where it was when that is still shown (the button itself, the stage); from a part now hidden it goes to
+        // the button
+        // (a button folded into More comes back once the toolbar refolds: a pressed tool never folds, so it is tried again then)
+        if (!a || a === document.body || !shown(a)) {
+          if (!focusTo(expand)) requestAnimationFrame(() => requestAnimationFrame(() => { const b = document.activeElement; if (isFull() && (!b || b === document.body || !shown(b))) focusTo(expand); }));
+        }
+        ui.announce('Full window. Escape leaves.');
+      } else {
+        dockPanel(false, false);
+        watchFull(false);
+        root.classList.remove('lab-focused');
+        if (FULL.root === root || !FULL.root || !FULL.root.isConnected) { docEl.removeAttribute('data-focus'); FULL.root = null; FULL.exit = null; }
+        paintExpand(false);
+        if (fullOff) { const f = fullOff; fullOff = null; f(); }
+        if (root.isConnected) {
+          const y = scrollY0; try { window.scrollTo(0, y); } catch (e) { /* the page keeps its place as best it can */ }
+          if (!a || a === document.body || !shown(a)) focusTo(expand);
+          if (why !== 'all' && why !== 'kind') ui.announce('Full window closed.');
+        }
+      }
+      if (ui.stageBudget) ui.stageBudget();
+      // the toolbar folds again once the window's layout has settled (Controls shows, the row's width changes): a class on the
+      // end group is a change of its tools, which the kit's fold watches
+      if (ctx.end) { const e = ctx.end; requestAnimationFrame(() => requestAnimationFrame(() => e.classList.toggle('is-full', isFull()))); }
+    }
+    // a lab whose stage section is not shown (it lays out its own pictures) has no full window: f does nothing there
+    CTRL.set(root, { full: full, isFull: isFull, expand: expand, can: () => isFull() || shown(stage), dock: on => dockPanel(on, true), dockOpen: () => dockOpen });
     return ctx.toolbar;
   };
+  // the full window of the open simulator: ui.fullWindow() tells whether it is open; ui.fullWindow(on) opens or leaves it
+  const CTRL = new WeakMap(), FULL = { root: null, exit: null };
+  const ctrlNow = () => { const I = ui.workbenchNow && ui.workbenchNow(); const r = I && I.wb && I.wb.root; return r && r.isConnected ? CTRL.get(r) || null : null; };
+  ui.fullWindow = function (on) {
+    const C = ctrlNow();
+    if (!arguments.length) return !!(C && C.isFull());
+    if (!C || (on && !C.can())) return false;
+    C.full(!!on); return C.isFull();
+  };
+  ui.fullWindow.dock = on => { const C = ctrlNow(); if (!C) return false; if (on !== undefined) C.dock(!!on); return C.dockOpen(); };
+  // a full window left behind by a page that has gone (the layer stack closes it on a page change; this is the safety net)
+  document.addEventListener('bl:workbench', ev => {
+    const d = ev.detail || {};
+    if (FULL.root && !FULL.root.isConnected) { FULL.root = null; FULL.exit = null; document.documentElement.removeAttribute('data-focus'); }
+    if (d.leaving && FULL.exit && FULL.root && !FULL.root.isConnected) FULL.exit();
+  });
+  // f: the full window of the open simulator, or back (a single key: off with the single-key switch, never while typing)
+  if (ui.keys && ui.keys.add) ui.keys.add({ id: 'stage-full', keys: 'f', global: true, label: 'Full window: the stage alone, or back to the page', where: 'Simulators',
+    when: () => { const C = ctrlNow(); return !!(C && C.can()); }, run: () => { const C = ctrlNow(); if (!C) return false; C.full(!C.isFull()); } });
 })();
