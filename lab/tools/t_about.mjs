@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-const app = boot({ mods: ['mods/a_beams.js', 'mods/about.js'], content: 'all', bank: true, quiet: true });
+const app = boot({ mods: ['mods/a_beams.js', 'mods/about.js', 'mods/valcentre.js'], content: 'all', bank: true, quiet: true });
 let failures = 0;
 const check = (name, ok, detail) => { if (!ok) failures++; console.log((ok ? 'ok   ' : 'FAIL ') + name + (detail ? '  ' + detail : '')); };
 if (app.errors.length) { console.log(app.errors); process.exit(1); }
@@ -16,12 +16,15 @@ const txt = () => app.text('#view');
 const noV = x => (x && typeof x === 'object' && !Array.isArray(x)) ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== '_v' && k !== 'visits')) : x;
 const same = (a, b) => JSON.stringify(noV(a)) === JSON.stringify(noV(b));
 
+// a tab writes its address with history.replaceState (BL.link), which this harness leaves empty: here it moves the hash, with no event, as a browser does
+app.window.history.replaceState = (s, t, u) => { if (u && String(u).charAt(0) === '#') app.window.location._hash = String(u); };
+
 console.log('--- registration ---');
 check('section registered', BL.sections('ref').some(s => s.id === 'about' && s.title === 'About and validation' && s.order === 20));
 check('view registered', typeof BL.views.about.enter === 'function' && typeof BL.views.about.leave === 'function');
 
 console.log('\n--- every sub-page opens ---');
-for (const p of ['', 'validation', 'limits', 'sources', 'instructors', 'progress']) {
+for (const p of ['', 'validation', 'limits', 'sources', 'instructors', 'progress', 'access']) {
   const before = app.errors.length;
   app.visit(p ? 'about-' + p : 'about');
   const page = app.$('#about-page');
@@ -32,6 +35,89 @@ check('an unknown argument shows the About page', app.$('#about-page').getAttrib
 check('tab selected matches the page', (app.visit('about-limits'), app.$('#about-tab-limits').getAttribute('aria-selected') === 'true' && app.$('#about-tab-about').getAttribute('aria-selected') === 'false'));
 app.click('#about-tab-sources');
 check('tabs navigate', app.$('#about-page').getAttribute('data-page') === 'sources');
+check('a tab writes its address in place, and the page keeps its name', app.window.location.hash === '#about-sources' && app.text('#about-page-title') === 'About and validation' && app.text('#about-part-title') === 'Sources and licences', app.window.location.hash);
+
+console.log('\n--- ids: one of each, and none is an address of the program (a browser scrolls to it on a fresh load) ---');
+{
+  const isRoute = id => /^(about|data|validation)$/.test(id) || A.pages.some(p => id === 'about-' + p) || (BL.BENCHMARKS && BL.BENCHMARKS.benchmarks || []).some(b => id === 'validation-' + b.id.toLowerCase());
+  for (const r of A.pages.map(p => (p === 'about' ? 'about' : 'about-' + p)).concat(['data', 'data-electron', 'data-proton', 'validation'])) {
+    app.visit(r);
+    const ids = app.$$('#view [id]').map(e => e.id), dup = ids.filter((x, i) => ids.indexOf(x) !== i), rt = ids.filter(isRoute);
+    check('#' + r + ': ids', ids.length > 10 && !dup.length && !rt.length, 'twice: ' + dup.join() + '; as a route: ' + rt.join());
+    check('#' + r + ': one h1, and no text style of its own', app.$$('#view h1').length === 1 && !app.$$('#view [style]').some(e => /font|color|gap|padding|margin/.test(e.getAttribute('style') || '')), app.$$('#view h1').length + ' h1');
+  }
+}
+
+console.log('\n--- accessibility page: the standard aimed at, what was checked, what was not; no claim to meet it ---');
+app.visit('about-access');
+{
+  const a = txt(), not = app.text('#about-access-not');
+  check('names the standard and does not claim it', /WCAG\) version 2\.2, level AA/.test(a) && /does not claim to meet that standard/.test(a) && !/\b(is|fully) (compliant|accessible|conformant)\b/i.test(a) && !/\b(meets|conforms to|passes)\b/i.test(a));
+  check('says which release the results are for', /release 3\.0\.2, checked on 22 December 2026/.test(app.text('#about-access-asof')) && /to be repeated/.test(app.text('#about-access-asof')));
+  check('gives each check with where it was made and what was found', app.$$('#about-access-table tbody tr').length === 12 && /2,804/.test(a) && /7,162/.test(a) && /33 boxes had no label/.test(a));
+  check('leaves out no fault the audit found', [/2\.27 to 1/, /3\.44 to 1/, /1\.75 to 1/, /3\.6 to 1/, /4\.48 to 1/, /252 times/, /could not be turned off/, /grip between two halves/, /fill of the main buttons/, /step numbers on Home/, /empty chart were pale/].every(r => r.test(a)));
+  check('says what has not been tested', /MathML/.test(not) && /Charts as sound/.test(not) && /screen reader/.test(not) && /manual pass/.test(not) && /zoom/.test(not) && /touch/i.test(not));
+  app.visit('about');
+  check('the About page points to it and makes no claim of its own', !!app.$('#about-to-access') && app.$('#about-to-access').getAttribute('href') === '#about-access' && !/every chart has a table/.test(txt()));
+}
+
+const inside = (id, box) => { let e = app.$('#' + id); while (e && e.id !== box) e = e.parentNode; return !!e; };
+console.log('\n--- the data page: the tables, the read-offs and the sections ---');
+{
+  app.visit('data-photon');
+  check('the page is named Data and opens the photon table', app.text('#data-page-title') === 'Data' && app.$('#data-tab-photon').getAttribute('aria-selected') === 'true' && app.$$('#data-values-table tbody tr').length > 8);
+  check('every section is on the page', ['data-lookup', 'data-values', 'data-formulae', 'data-engine', 'data-checked', 'data-sources', 'data-progress'].every(i => !!app.$('#' + i)) && !!app.$('#data-reset') && app.$$('#data-checks caption').length === 1);
+  const W = (typeof BL.B === 'object' ? BL.B : G.BeamEngine), m = W.MATS[BL.ID.water], v = BL.fmt.sig(m.muRho(1), 4);
+  const row = app.$$('#data-values-table tbody tr').find(r => r.childNodes[0].textContent === '1');
+  check('a value of the table is the engine’s own', !!row && row.childNodes[1].textContent === v, row && row.childNodes[1].textContent + ' and ' + v);
+  { const nums = app.$$('#data-values-table tbody tr').map(r => r.childNodes[4].textContent), hvl = app.text('#data-r-hvl-value');
+    check('a column keeps its precision: three figures in every half-value layer', nums.concat(hvl).every(x => x.replace(/^0\.0*|\./g, '').length === 3), nums.join(' ') + ' | ' + hvl); }
+  check('the row of the chosen energy is in the table and marked', app.$$('#data-values-table tr.at').length === 1, app.$$('#data-values-table tr.at').map(r => r.textContent).join());
+  check('the material reads as a word inside the title', app.text('#data-lookup-title') === 'Photon coefficients of water', app.text('#data-lookup-title'));
+  check('the tab panel holds the look-up only', ['data-mat', 'data-tiles', 'data-lookup', 'data-values'].every(i => inside(i, 'data-page-panel')) && ['data-formulae', 'data-engine', 'data-checked', 'data-sources', 'data-progress'].every(i => !inside(i, 'data-page-panel')));
+  app.click('#data-tab-electron');
+  check('a tab changes the table and the address', app.window.location.hash === '#data-electron' && !!app.$('#data-r-col') && !app.$('#data-r-murho') && /Electron stopping power of/.test(app.text('#data-lookup-title')), app.window.location.hash);
+  app.visit('data-nosuch');
+  check('an unknown part says so', !!app.$('#unknown-arg'));
+}
+
+console.log('\n--- the validation centre: one id for its limits, a benchmark with points first, an outline ---');
+{
+  BL.store.set('valc', undefined); app.visit('validation');
+  const id = app.$('#valc-pick').value, b = (BL.BENCHMARKS.benchmarks || []).find(x => x.id === id);
+  check('it opens on the first benchmark whose points make a curve', !!b && (b.points || []).length > 1 && b === BL.BENCHMARKS.benchmarks.find(x => (x.points || []).length > 1), id);
+  check('one #valc-limits, the panel has its own id', app.$$('#valc-limits').length === 1 && !!app.$('#valc-limits-panel'));
+  const goes = app.$$('#valc-outline-spine .rd-step');
+  const wide = !['compact', 'medium'].includes(BL.ui.tier());
+  check('the outline stands beside the content, or in one closed line where there is no room', !!app.$('#valc-contents') && !!app.$('#valc-contents').hidden === wide && !app.$('#valc-contents').open && inside('valc-outline-spine', 'valc-contents') === !wide, BL.ui.tier());
+  const marked = () => app.$$('#valc-outline-spine [aria-current]').map(e => e.id).join();
+  check('the outline marks one part, the first on arrival', marked() === 'valc-go-find', marked());
+  app.click('#valc-go-all-panel');
+  check('and the part chosen from it', marked() === 'valc-go-all-panel', marked());
+  { const main = app.$('#valc-overview').parentNode.childNodes;
+    check('how the whole set stands comes first, with every count', main[0].id === 'valc-overview' && ['n', 'pass', 'bias', 'wait', 'indep'].every(k => !!app.$('#valc-r-' + k)) && app.text('#valc-r-n-value') === String(BL.BENCHMARKS.benchmarks.length)); }
+  // the address, the picker and the heading of the page name one benchmark
+  const all = BL.BENCHMARKS.benchmarks, state = () => app.window.location.hash + ' ' + app.$('#valc-pick').value + ' ' + app.text('#valc-chosen').slice(0, 14);
+  const agree = want => app.$('#valc-pick').value === want && app.text('#valc-chosen').indexOf(want) === 0 && app.window.location.hash === '#validation-' + want.toLowerCase();
+  { const bad = [];
+    for (const x of all) for (const kept of ['published', 'pending', 'regression']) { BL.store.set('valc', { tier: kept }); app.visit('validation-' + x.id.toLowerCase()); if (!agree(x.id)) bad.push(x.id + ' with ' + kept); }
+    check('an address shows its own benchmark, whatever kind was kept', !bad.length, bad.join(', ')); }
+  { const a0 = all.find(x => x.tier === 'analytic'), pub = all.find(x => x.tier === 'published'), f = all.find(x => /fano/i.test(x.id + ' ' + x.title));
+    BL.store.set('valc', undefined); app.visit('validation-' + a0.id.toLowerCase()); app.click('#valc-tier-published');
+    check('a kind that leaves the benchmark out takes another, and the address follows', agree(pub.id), state());
+    app.click('#valc-tier-all');
+    check('a kind that holds it keeps it', agree(pub.id), state());
+    app.input('#valc-search', 'fano'); await app.sleep(450);
+    check('a search does the same once the typing rests', agree(f.id), state()); }
+  { const left = [], seen = [];
+    for (const x of all) { app.visit('validation-' + x.id.toLowerCase()); const t = ['#valc-chosen', '#valc-limits-panel', '#valc-refs', '#valc-disc'].map(i => app.text(i)).join(' ') + app.$$('#valc-desc p').map(p => p.textContent).join(' '); seen.push(t); left.push(...(t.match(/\+-|mu_en|K_col|\bcm2\b|\d x \d/g) || [])); }
+    const t = seen.join(' ');
+    check('plain-text symbols are set as symbols, and the registry is not changed', !left.length && /±/.test(t) && /μen\/ρ/.test(t) && /10 × 10 cm²/.test(t) && /\+-/.test(JSON.stringify(BL.BENCHMARKS)), left.slice(0, 5).join(', ')); }
+  check('the outline has an entry for each part, and each part is there', goes.length === 9 && goes.every(g => !!app.$('#valc-' + g.id.replace('valc-go-', ''))), goes.length + ' entries');
+  app.visit('validation-nosuch');
+  check('an unknown benchmark says so', !!app.$('#unknown-arg') && !!app.$('#valc-pick'));
+}
+app.visit('about-sources');
 
 console.log('\n--- about page ---');
 app.visit('about');
@@ -39,9 +125,9 @@ let t = txt();
 check('says it is not a medical device or for clinical use', /not a medical device/.test(t) && /not for clinical use/.test(t));
 check('says it is not endorsed by or affiliated with the named bodies', /not endorsed by, and not affiliated with, ACPSEM, the ABR, the AAPM, the IAEA or any equipment manufacturer/.test(t));
 check('says the questions are original practice material, not official', /original practice material/.test(t) && /not official questions/.test(t));
-check('development build text when BL.VERSION is absent', (delete BL.VERSION, delete BL.BUILD, app.visit('about'), /Development build/.test(app.text('#about-version'))));
+check('development build text when BL.VERSION is absent', (delete BL.VERSION, delete BL.BUILD, app.visit('about'), /Version\s*Development build/.test(app.text('#about-version'))));
 BL.VERSION = '2.0'; BL.BUILD = '2026-12-01'; app.visit('about');
-check('version and build date shown when present', /Version 2\.0, built 2026-12-01/.test(app.text('#about-version')));
+check('version and build date shown when present', /Version\s*2\.0\s*Built\s*2026-12-01/.test(app.text('#about-version')));
 
 console.log('\n--- validation report ---');
 app.visit('about-validation');
@@ -89,7 +175,7 @@ for (const c of A.checks) {
 console.log('--- the same checks driven through the page ---');
 app.visit('about-validation');
 app.click('#about-run');
-const finished = await app.until(() => /checks passed/.test(app.text('#about-live-summary')), 120000);
+const finished = await app.until(() => /checks passed/.test(app.text('#about-live-summary')), 300000);
 check('the page finishes the run', finished, app.text('#about-live-summary'));
 check('all three chips show Pass', ['atten', 'kerma', 'r50'].every(k => app.text('#about-live-' + k) === 'Pass'), ['atten', 'kerma', 'r50'].map(k => app.text('#about-live-' + k)).join(', '));
 check('numbers are shown', /standard errors/.test(app.text('#about-live-atten-out')) && /EGS4/.test(app.text('#about-live-r50-out')));

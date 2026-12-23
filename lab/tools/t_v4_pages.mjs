@@ -4,7 +4,8 @@
 //                             [--json <file>] [--baseline <file>] [--against <file>] [--spacing wcag]
 //   --page      the built page: a file (default ../beamline-lab.html) or a URL such as http://127.0.0.1:8791/preview.html
 //   --all       every section (BL.GROUPS, BL.sections(group, true): all pathways), one set-up route per section that has presets,
-//               a lesson and a tutorial, All labs (labs), one area of it (labs-beamlab) and a wrong address (nosuchpage, the lost
+//               a lesson and a tutorial, All labs (labs), one area of it (labs-beamlab), role, a search with a query, parts of the plan,
+//               About and Questions, one benchmark, one assignment, one challenge, and a wrong address (nosuchpage, the lost
 //               page); sizes 1440x900 1024x768 768x1024 375x812 320x640 in dark, and 1440x900 and 375x812 in light.
 //               Without --all: a quick set of 12 routes (home tank bench machines-room tps mrphys detectors questions
 //               module-photonbeams plan about uncert) at 1440x900 and 375x812, dark.
@@ -279,6 +280,11 @@ try {
       if (BL.MODULES.length) add('module-' + (BL.MODULES.find(m => m.id === 'photonbeams') || BL.MODULES[0]).id);
       if (BL.TUTORIALS.length) add('tutorial-' + BL.TUTORIALS[0].id);
       if (BL.views.labs) { add('labs'); add('labs-beamlab'); }
+      // the views no section owns (the pathway chooser, the search page with a query) and the parts of the pages that have parts
+      for (const r of ['role', 'search-gamma-index', 'plan-month', 'about-limits', 'about-access', 'questions-ten', 'questions-dash']) if (BL.views[r.split('-')[0]]) add(r);
+      const bm = ((BL.BENCHMARKS || {}).benchmarks || [])[1]; if (bm && BL.views.validation) add('validation-' + String(bm.id).toLowerCase());
+      if (BL.views.assignment && (BL.ASSIGNMENTS || []).length) add('assignment-' + BL.ASSIGNMENTS[0].id);
+      if (BL.views.challenge && BL.G && (BL.G.LEVELS || []).length) add('challenge-' + BL.G.LEVELS[0].id);
       add('nosuchpage');
       return out; })())`));
     for (const q of QUICK_ROUTES) if (!routes.includes(q)) routes.push(q);
@@ -317,7 +323,8 @@ try {
             if (!ar.inView) rec('fresh', 'scroll', 'a fresh load of an area leaves its heading out of view (scrollY ' + fr.y + ')');
           } else {
             if (fr.y !== 0) rec('fresh', 'scroll', 'a fresh load is scrolled to ' + fr.y + ' px (want 0)');
-            if (!fr.h1) rec('fresh', 'focus', 'a fresh load leaves the focus on ' + fr.at + ' (want the h1)');
+            // the pathway chooser is Home opened at its question: the question takes the focus
+            if (!fr.h1 && !(route === 'role' && fr.at === 'h2#role-title')) rec('fresh', 'focus', 'a fresh load leaves the focus on ' + fr.at + ' (want the h1)');
           }
         }
         if (await S.eval("document.documentElement.getAttribute('data-theme')") !== c.theme) { try { await S.setTheme(c.theme); await sleep(150); } catch (e) { /* reported by the colour checks */ } }

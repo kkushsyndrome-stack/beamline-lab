@@ -237,8 +237,9 @@ BL.store.reset(); ok(P.dueSoon(7).length === 0, 'dueSoon works with nothing save
 for (const role of ['romp', 'dimp', 'hp']) {
   BL.store.reset(); BL.store.set('role', role); P.clock = () => NOW;
   app.visit('plan');
-  ok(!!app.$('#plan') && !!app.$('#plan-honest') && /cannot send email/.test(app.text('#plan-honest')), role + ': the page opens and says plainly that the calendar sends the reminders');
+  ok(!!app.$('#plan-page') && !!app.$('#plan-honest') && /cannot send email/.test(app.text('#plan-honest')), role + ': the page opens and says plainly that the calendar sends the reminders');
   ok(!!app.$('#plan-tile-due') && !!app.$('#plan-tabs') && !!app.$('#plan-soon'), role + ': tiles, tabs and the due-soon panel are there');
+  ok(!!app.$('#plan-strip').hidden && !!app.$('#plan-soon').hidden && !!app.$('#plan-start-setup'), role + ': an empty plan shows its one button, no zeros and no empty list');
   app.visit('plan-setup');
   ok(!!app.$('#plan-pathway') && app.$('#plan-pathway').value === role, role + ': the pathway defaults to the chosen role');
   app.input('#plan-start', '2026-12-07'); app.input('#plan-hours', '5');
@@ -248,6 +249,8 @@ for (const role of ['romp', 'dimp', 'hp']) {
   ok(!!app.$('#plan-build-result') && P.get().items.length > 5 && P.get().hours === 5, role + ': Build my plan makes the plan (' + P.get().items.length + ' items)');
   app.click('#plan-days-' + 6);
   app.visit('plan');
+  { const near = app.$$('.plan-week').length, all = app.$('#plan-weeks'); ok(near >= 1 && near <= 5 && !!all, role + ': the weeks near today show first (' + near + '), with a button for the rest'); if (all) app.click('#plan-weeks');
+    ok(!!app.$('#plan-weeks') && /near today/.test(app.$('#plan-weeks').textContent), role + ': and a press shows every week'); }
   ok(!!app.$('#plan-timeline') && app.$$('.plan-week').length > 5, role + ': the timeline shows weeks (' + app.$$('.plan-week').length + ')');
   const first = P.get().items.find(x => x.link);
   ok(!!app.$('#plan-item-' + first.id) && app.$('#plan-link-' + first.id).getAttribute('href') === '#' + first.link, role + ': an item shows with its link');
@@ -255,6 +258,17 @@ for (const role of ['romp', 'dimp', 'hp']) {
 BL.store.reset(); BL.store.set('role', 'romp'); P.clock = () => NOW;
 P.build({ start: '2026-12-01', hours: 6, targets: [{ id: 'g1', title: 'Exam', date: '2027-02-15', kind: 'exam' }] });
 app.visit('plan');
+{ const order = () => app.$$('#plan-page section').map(s => s.id).filter(i => i === 'plan-list' || i === 'plan-soon' || i === 'plan-addbox').join();
+  ok(order() === 'plan-list,plan-soon,plan-addbox' && !app.$('#plan-strip').hidden, 'a built plan comes before what is due and the form (' + order() + ')');
+  const n = P.dueSoon(7).length, more = app.$('#plan-soon-more');
+  ok(n > 5 && app.$$('#plan-soon-list li').length === 5 && !!more, 'the first five of ' + n + ' due items show');
+  ok(!app.$$('#plan-soon-list .chip.good').length, 'nothing that is still to do carries a tick');
+  if (more) app.click('#plan-soon-more');
+  ok(app.$$('#plan-soon-list li').length === n && !app.$('#plan-soon-more'), 'a press shows the rest');
+  ok(/Mon 15 Feb 2027/.test(app.text('#plan-tile-next')), 'a target of another year shows its year (' + app.text('#plan-tile-next') + ')');
+  app.visit('plan-month');
+  ok(order() === 'plan-list,plan-soon,plan-addbox' && !!app.$('#plan-month-grid'), 'the month comes first at its own address');
+  app.visit('plan'); }
 const it0 = P.get().items.find(x => x.kind === 'review');
 app.click('#plan-done-' + it0.id);
 ok(P.get().items.find(x => x.id === it0.id).done === true, 'ticking the box marks the item done');
@@ -263,7 +277,7 @@ ok(P.get().items.find(x => x.id === it0.id).due === '2026-12-30', 'editing the d
 app.input('#plan-add-title', 'Ask supervisor about the audit'); app.input('#plan-add-due', '2026-12-18'); app.click('#plan-add');
 ok(P.get().items.some(x => x.title === 'Ask supervisor about the audit' && x.by === 'me'), 'the add form adds an item of the trainee\'s own');
 app.click('#plan-view-month');
-ok(!!app.$('#plan-month') && !!app.$('#plan-day-' + P.today()) && app.$$('.plan-cell').length >= 28, 'the month view draws the days');
+ok(!!app.$('#plan-month-grid') && !!app.$('#plan-day-' + P.today()) && app.$$('.plan-cell').length >= 28, 'the month view draws the days');
 app.click('#plan-month-next');
 ok(/January 2027/.test(app.text('#plan-month-name')), 'the month view moves on');
 app.click('#plan-replan');
@@ -297,6 +311,17 @@ ok(app.$$('.chip.accent').some(c => /Set by supervisor/.test(c.textContent)), 'i
 app.click('#plan-set-remove-' + exported.id);
 ok(P.get().items.length === 0 && P.get().sets.length === 0, 'removing the set takes its items away');
 ok(app.errors.filter(e => e.file === 'view:plan' || String(e.error && e.error.stack).indexOf('mods/plan.js') >= 0 || /^$/.test(String(e.error && e.error.stack))).length === 0, 'no errors raised by the plan pages');
+
+// the tabs write their address in place; a fresh view of each part has one of each id and none that is an address
+// a tab writes its address with history.replaceState (BL.link), which this harness leaves empty: here it moves the hash, with no event, as a browser does
+app.window.history.replaceState = (s, t, u) => { if (u && String(u).charAt(0) === '#') app.window.location._hash = String(u); };
+app.visit('plan'); app.click('#plan-tabs-setup');
+ok(app.window.location.hash === '#plan-setup' && !!app.$('#plan-start'), 'a tab writes its address (' + app.window.location.hash + ')');
+for (const r of ['plan', 'plan-month', 'plan-setup', 'plan-remind', 'plan-supervisor']) {
+  app.visit(r);
+  const ids = app.$$('#view [id]').map(e => e.id), dup = ids.filter((x, i) => ids.indexOf(x) !== i), rt = ids.filter(x => /^plan(-(plan|month|setup|remind|supervisor))?$/.test(x));
+  ok(!dup.length && !rt.length && app.$$('#view h1').length === 1 && app.text('#plan-page-title') === 'Study plan', '#' + r + ': one of each id, none equal to an address, one h1 (' + dup.concat(rt).join() + ')');
+}
 
 console.log('\n' + (checks - fails) + ' of ' + checks + ' checks passed' + (fails ? ', ' + fails + ' FAILED' : ''));
 process.exit(fails ? 1 : 0);

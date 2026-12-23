@@ -403,89 +403,134 @@
 
   BL.addSection('learn', 'plan', 'Study plan', 15);
 
-  // ================================================================= the page
+  // ================================================================= the page (the reference frame, BL.ui.page)
+  // The paper look of the panels (.pp), the strip of read-outs (.pp-strip) and the two columns (.pp-two) are in src/data.js.
   BL.addStyle('plan', `
-    .plan-head p { margin: 4px 0 0; max-width: 68ch; color: var(--ink-2); }
-    .plan-week { border: 1px solid var(--line); border-radius: var(--r-s, 6px); background: var(--surface); min-width: 0; }
-    .plan-week > header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; padding: 8px 12px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
-    .plan-week > header b { font-family: var(--font-d); font-size: var(--t-l, 16px); }
-    .plan-week.drop { outline: 2px dashed var(--accent); }
-    .plan-row { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); }
-    .plan-row:first-of-type { border-top: 0; }
-    .plan-row.done .plan-title { text-decoration: line-through; color: var(--ink-3); }
-    .plan-row.late .plan-due { color: var(--bad); font-weight: 600; }
-    .plan-title { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; min-width: 0; }
-    .plan-meta { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: var(--t-s, 13px); color: var(--ink-2); }
-    .plan-meta input.input { width: 11.5em; min-height: 32px; }
-    .plan-target { padding: 8px 12px; border-top: 1px solid var(--line); background: var(--tint); font-weight: 600; }
-    .plan-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-width: 640px; border: 1px solid var(--line); border-radius: var(--r-s, 6px); overflow: hidden; }
-    .plan-mh { padding: 6px; background: var(--surface-2); font-size: var(--t-s, 13px); font-weight: 600; text-align: center; border-bottom: 1px solid var(--line); }
-    .plan-cell { min-height: 92px; padding: 4px 6px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface); font-size: var(--t-xs, 12px); min-width: 0; }
-    .plan-cell:nth-child(7n) { border-right: 0; }
+    .plan-week { min-width: 0; }
+    .plan-week + .plan-week { border-top: 1px solid var(--line-2); }
+    .plan-week > header { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); align-items: baseline; padding: var(--sp-2) var(--sp-4); background: var(--surface-2); }
+    .plan-week > header h3 { margin: 0; font-size: var(--t-m); }
+    .plan-week.drop { box-shadow: inset 0 0 0 2px var(--accent); }
+    .plan-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: var(--sp-1) var(--sp-3); align-items: center; min-width: 0; padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--line); }
+    .plan-row[draggable] { cursor: grab; }
+    .plan-row.done .plan-name { text-decoration: line-through; color: var(--ink-3); }
+    .plan-due { font-family: var(--font-m); font-size: var(--t-s); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+    .plan-row.late .plan-due { color: var(--bad); font-weight: var(--w-head); }
+    .plan-tick { inline-size: var(--sp-5); block-size: var(--sp-5); margin: 0; accent-color: var(--accent); }
+    .plan-title { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); align-items: baseline; min-width: 0; }
+    .plan-name { display: inline-block; min-height: var(--sp-5); min-width: 0; overflow-wrap: anywhere; }
+    .plan-kind { flex: 1 0 100%; font-size: var(--t-xs); color: var(--ink-3); }
+    .plan-title .chip { white-space: normal; }
+    .plan-row input.input { width: 11em; }
+    .plan-target { padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--line); background: var(--tint); font-weight: var(--w-head); }
+    .plan-month { width: 100%; table-layout: fixed; border-collapse: collapse; }
+    .plan-month th { padding: var(--sp-2); font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-2); text-align: left; border-bottom: 1px solid var(--line); }
+    .plan-cell { height: var(--strip-h); padding: var(--sp-1); vertical-align: top; border: 1px solid var(--line); font-size: var(--t-xs); min-width: 0; }
+    .plan-month tr > :first-child { border-left: 0; } .plan-month tr > :last-child { border-right: 0; } .plan-month tr:last-child > td { border-bottom: 0; }
     .plan-cell.off { background: var(--surface-2); color: var(--ink-3); }
-    .plan-cell.today { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .plan-cell.today { box-shadow: inset 0 0 0 2px var(--accent); }
     .plan-cell.drop { background: var(--tint); }
-    .plan-cell b { font-family: var(--font-m); font-size: var(--t-xs, 12px); }
-    .plan-cell a, .plan-cell span.plan-chipt { display: block; overflow-wrap: anywhere; white-space: normal; line-height: 1.3; margin-top: 2px; padding: 1px 4px; border-radius: var(--r-xs, 3px); background: var(--well); color: var(--ink); text-decoration: none; }
+    .plan-cell > b { display: block; padding-inline: var(--sp-1); font-family: var(--font-m); font-weight: var(--w-num); }
+    .plan-cell > b .plan-dow { display: none; }
+    .plan-cell > a, .plan-chipt { display: block; min-height: var(--sp-5); margin-top: var(--sp-0); padding: var(--sp-1); border-radius: var(--r-xs); background: var(--well); color: var(--ink); line-height: var(--lh-head); overflow-wrap: anywhere; text-decoration: none; }
+    .plan-cell > a:hover { background: var(--tint); }
     .plan-cell .plan-sv { border-left: 3px solid var(--accent); }
-    .plan-cell .plan-tg { background: var(--tint); font-weight: 600; }
+    .plan-cell .plan-tg { background: var(--tint); font-weight: var(--w-head); }
     .plan-cell .plan-dn { text-decoration: line-through; color: var(--ink-3); }
-    .plan-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
-    .plan-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
-    .plan-form .grow { flex: 1 1 220px; }
-    .plan-targets .row { align-items: flex-end; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-    .plan-pre { white-space: pre-wrap; font-family: var(--font-m); font-size: var(--t-s, 13px); max-height: 18em; overflow: auto; background: var(--well); padding: 10px; border-radius: var(--r-s, 6px); }
-    .plan-howto { min-width: 0; overflow-wrap: anywhere; font-size: var(--t-m); }
-    @media (max-width: 560px) { .plan-row { grid-template-columns: auto minmax(0, 1fr); } .plan-row .plan-due { grid-column: 2; } .plan-meta { grid-column: 1 / -1; } .plan-meta input.input { width: min(100%, 11.5em); } }
-    .plan-row, .plan-week > header { min-width: 0; } .plan-row .chip { white-space: normal; }
-    .plan-howto h4 { margin: 0 0 6px; font-family: var(--font-d); }
-    .plan-howto ol { margin: 6px 0 0 18px; padding: 0; }
+    .plan-monthbar { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--line); }
+    .plan-monthbar h3 { flex: 1; min-width: 0; margin: 0; font-size: var(--t-l); }
+    .plan-foot { margin: 0; padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); }
+    .plan-form { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: flex-end; }
+    .plan-form > * { min-width: 0; max-width: 100%; }
+    .plan-form > .grow { flex: 1 1 18em; }
+    .plan-form + .plan-form { padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+    .plan-list { list-style: none; margin: 0; padding: 0; }
+    .plan-list > li { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); align-items: baseline; padding-block: var(--sp-2); border-top: 1px solid var(--line); }
+    .plan-list > li:first-child { border-top: 0; padding-top: 0; }
+    .plan-list > li > a, .plan-list > li > .plan-what { flex: 1 1 14em; min-width: 0; min-height: var(--sp-5); overflow-wrap: anywhere; }
+    .plan-empty { padding: var(--sp-4); }
+    .plan-more { padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); }
+    .plan-howto { min-width: 0; overflow-wrap: anywhere; }
+    .plan-howto h3 { margin: 0 0 var(--sp-2); font-size: var(--t-m); }
+    .plan-howto ol { margin: 0; padding-left: 1.3em; } .plan-howto li + li { margin-top: var(--sp-2); }
+    .plan-howtos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--sp-5); }
+    .plan-file { min-height: var(--hit); max-width: 100%; }
+    /* a narrow page: a record for each item; the month becomes a list of the days that hold something */
+    @media (max-width: 767.98px) {
+      .plan-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+      .plan-row > .plan-title, .plan-row > .plan-due { grid-column: 2 / 4; }
+      .plan-row > input.input { grid-column: 2; width: min(100%, 11em); }
+      .plan-month, .plan-month tbody, .plan-month tr { display: block; }
+      .plan-month thead, .plan-month .plan-cell { display: none; }
+      .plan-month .plan-cell:is(.has, .today) { display: block; height: auto; border: 0; border-bottom: 1px solid var(--line); padding: var(--sp-2) var(--sp-4); }
+      .plan-cell > b .plan-dow { display: inline; }
+    }
   `);
 
   const KIND_ITEMS = { module: () => arr(S().visible && S().visible(true)).map(m => [m.id, m.title]), tutorial: () => arr(BL.TUTORIALS).map(t => [t.id, t.title]),
     assignment: () => arr(BL.ASSIGNMENTS).map(a => [a.id, a.title]), questions: () => arr(S().all && S().all()).filter(m => arr(m.topics).length).map(m => [m.topics[0], m.title]).filter(x => topicTotal(x[0]) > 0) };
+  const TABS = [['plan', 'Plan'], ['setup', 'Set up'], ['remind', 'Reminders'], ['supervisor', 'Supervisor']];
+  const HONEST = 'This program runs in your browser with no server and makes no network calls, so it cannot send email or text messages itself. Reminders come from your own calendar, using a calendar file (.ics) that you export. ';
+  const TICKS = 'The program ticks an item for you only when a lesson has been scrolled to its end, a tutorial worked through, an assignment finished, or ten questions of a topic were right at your latest answer, so opening a page or answering wrongly ticks nothing, and you can tick any other item yourself.';
+  // boxes that keep what was typed in them while the page is built again (a tick, a removal, another tab)
+  const DRAFTS = ['plan-add-title', 'plan-add-due', 'plan-import-text', 'plan-target-new-title', 'plan-target-new-date', 'plan-sv-text', 'plan-sv-due'];
 
   BL.views.plan = {
     enter(root, arg) {
-      const ui = BL.ui, st = { tab: ['plan', 'setup', 'remind', 'supervisor'].indexOf(arg) >= 0 ? arg : 'plan', view: arg === 'month' ? 'month' : 'timeline', month: today().slice(0, 7), msg: '' };
-      let body = null, tiles = null, alive = true;
-      const wrap = h('div', { class: 'wrap stack pg', id: 'plan' });
-      root.appendChild(wrap);
-      const tabs = ui.tabs({ id: 'plan-tabs', label: 'Study plan sections', items: [['plan', 'Plan'], ['setup', 'Set up'], ['remind', 'Reminders'], ['supervisor', 'Supervisor']], value: st.tab, onChange: v => { st.tab = v; render(); } });
-      const tile = (id, label, unit) => ui.tile({ id: id, label: label, unit: unit || '' });
-      const T = { due: tile('plan-tile-due', 'Due in 7 days'), done: tile('plan-tile-done', 'Items done'), week: tile('plan-tile-week', 'Planned this week', 'h'), next: tile('plan-tile-next', 'Next target', 'days') };
-      tiles = ui.tiles([T.due, T.done, T.week, T.next], { dense: true });
-      wrap.appendChild(BL.pg.head({ eyebrow: 'Learn', title: 'Study plan', lead: 'Plan your reading, practicals and questions up to your examination dates, tick items off as you finish them, and send the dates to your calendar so that your phone reminds you.' }));
-      wrap.appendChild(ui.callout('note', h('p', null, 'This program runs in your browser with no server and makes no network calls, so it cannot send email or text messages itself. Reminders come from your own calendar, using a calendar file (.ics) that you export. ',
-        h('a', { href: '#plan-remind', text: 'How to do it' }), '.'), { title: 'How reminders work', id: 'plan-honest' }));
-      wrap.appendChild(h('p', { class: 'small dim', id: 'plan-tick-rule', text: 'The program ticks an item for you only when a lesson has been scrolled to its end, a tutorial worked through, an assignment finished, or ten questions of a topic were right at your latest answer, so opening a page or answering wrongly ticks nothing, and you can tick any other item yourself.' }));
-      wrap.appendChild(tiles); wrap.appendChild(tabs);
-      body = h('div', { class: 'stack', id: 'plan-body' }); wrap.appendChild(body);
+      const ui = BL.ui, known = !arg || arg === 'month' || TABS.some(t => t[0] === arg);
+      // a day in a sentence of the page: with its year when that is not the present one
+      const day = s => (String(s).slice(0, 4) === today().slice(0, 4) ? nice(s) : niceY(s));
+      const st = { tab: known && arg && arg !== 'month' ? arg : 'plan', view: arg === 'month' ? 'month' : 'timeline', month: today().slice(0, 7), msg: '', draft: {}, min: 60, svMin: 60 };
+      let alive = true, T = null;
+      const route = v => (v === 'plan' ? (st.view === 'month' ? 'plan-month' : 'plan') : 'plan-' + v);
+      const page = ui.page({ id: 'plan-page', section: 'plan', title: 'Study plan',
+        purpose: 'Plan your reading, practicals and questions up to your examination dates, tick items off as you finish them, and send the dates to your calendar so that your phone reminds you.',
+        tabs: { id: 'plan-tabs', label: 'Study plan sections', items: TABS, value: st.tab, hash: route, onChange: v => { st.tab = v; render(); } } });
+      root.appendChild(page.root);
+      const body = h('div', { class: 'pp-flow' });
+      page.panel.appendChild(body);
+      if (!known) BL.unknownArg('plan', arg, 'part');
 
-      const refresh = () => {
-        const p = get(), t = today(), open = p.items.filter(x => !isDone(x)), wk = mondayOf(t);
-        T.due.update({ value: dueSoon(7).length, sub: dueSoon(7).filter(x => x.overdue).length + ' overdue' });
-        T.done.update({ value: p.items.length ? p.items.filter(isDone).length + ' of ' + p.items.length : '0', sub: open.length + ' to do' });
-        T.week.update({ value: Math.round(p.items.filter(x => validDay(x.due) && mondayOf(x.due) === wk).reduce((s, x) => s + x.minutes, 0) / 6) / 10 });
-        const nx = p.targets.filter(x => validDay(x.date) && x.date >= t).sort((a, b) => (a.date < b.date ? -1 : 1))[0];
-        T.next.update({ value: nx ? diffDays(t, nx.date) : '–', sub: nx ? clean(nx.title, 40) + ', ' + nice(nx.date) : 'none set' });
+      const tile = (id, label, unit) => ui.tile({ id: id, label: label, unit: unit || '' });
+      const strip = () => {
+        T = { due: tile('plan-tile-due', 'Due in 7 days', 'items'), done: tile('plan-tile-done', 'Items done'), week: tile('plan-tile-week', 'Planned this week', 'h'), next: tile('plan-tile-next', 'Next target', 'days') };
+        return h('div', { class: 'pp-strip', id: 'plan-strip' }, ui.tiles([T.due, T.done, T.week, T.next], { id: 'plan-tiles' }));
       };
+      const refresh = () => {
+        if (!T) return;
+        const p = get(), box = BL.$('plan-strip'); if (box) box.hidden = isEmpty(p);      // four zeros say nothing
+        const t = today(), wk = mondayOf(t), open = p.items.filter(x => !isDone(x)).length, nd = p.items.length - open, soon = dueSoon(7), over = soon.filter(x => x.overdue).length;
+        T.due.update({ value: soon.length, unit: soon.length === 1 ? 'item' : 'items', sub: over ? over + ' overdue' : 'none overdue' });
+        T.done.update({ value: p.items.length ? nd + ' of ' + p.items.length : '0', sub: open ? open + ' to do' : p.items.length ? 'nothing left to do' : 'nothing planned yet' });
+        const hrs = Math.round(p.items.filter(x => validDay(x.due) && mondayOf(x.due) === wk).reduce((s, x) => s + x.minutes, 0) / 6) / 10;
+        T.week.update({ value: hrs });
+        const nx = p.targets.filter(x => validDay(x.date) && x.date >= t).sort((a, b) => (a.date < b.date ? -1 : 1))[0], dd = nx ? diffDays(t, nx.date) : null;
+        T.next.update({ value: nx ? dd : '–', unit: nx ? (dd === 1 ? 'day' : 'days') : '', sub: nx ? clean(nx.title, 40) + ', ' + day(nx.date) : 'none set' });
+        for (const [el, zero] of [[T.due, !soon.length], [T.done, !nd], [T.week, !hrs], [T.next, !nx]]) el.classList.toggle('pp-zero', zero);      // a zero is quiet
+      };
+      const isEmpty = p => !p.items.length && !p.targets.length;
+      const panel = (title, kids, o) => ui.panel(title, kids, Object.assign({}, o, { class: 'pp' }));
       const dateInput = (id, value, on, label) => { const i = h('input', { type: 'date', class: 'input', id: id, 'aria-label': label || 'Date', value: value || '' }); i.value = value || ''; i.addEventListener('change', () => on(i.value)); return i; };
       const field = (label, control, id) => ui.field(label, control, { id: id });
-      const textIn = (id, value, on, ph, cls) => { const i = h('input', { type: 'text', class: 'input' + (cls ? ' ' + cls : ''), id: id, placeholder: ph || '', autocomplete: 'off' }); i.value = value || ''; i.addEventListener('change', () => on(i.value)); return i; };
+      const textIn = (id, value, on, ph) => { const i = h('input', { type: 'text', class: 'input', id: id, placeholder: ph || '', autocomplete: 'off' }); i.value = value || ''; i.addEventListener('change', () => on(i.value)); return i; };
+      const remove = (id, name, go) => { const b = ui.button({ id: id, label: 'Remove', kind: 'quiet', size: 'small', onClick: go }); b.setAttribute('aria-label', 'Remove ' + name); return b; };
+      // after a row is removed the focus goes to the same button of the row that follows (or the last one), else to the heading
+      const nextOf = (sel, id, home) => { const all = Array.from(body.querySelectorAll(sel)), i = all.findIndex(x => x.id === id), n = all[i + 1] || all[i - 1]; return n ? n.id : home; };
 
       // ---- one item row (used by the timeline) ----
       function row(x) {
         const done = isDone(x), t = today(), late = !done && x.due < t, auto = autoDone(x) && !x.done;
-        const cb = h('input', { type: 'checkbox', id: 'plan-done-' + x.id, 'aria-label': 'Done: ' + x.title, disabled: auto ? true : null, title: auto ? 'Ticked by the program from your progress' : null });
-        cb.checked = done; cb.addEventListener('change', () => { setDone(x.id, cb.checked); render(); });
-        const title = x.link ? h('a', { href: '#' + x.link, id: 'plan-link-' + x.id, text: x.title }) : h('span', { text: x.title });
+        const cb = h('input', { type: 'checkbox', class: 'plan-tick', id: 'plan-done-' + x.id, 'aria-label': 'Done: ' + x.title, 'aria-disabled': auto ? 'true' : null, title: auto ? 'Ticked by the program from your progress' : null });
+        cb.checked = done;
+        if (auto) cb.addEventListener('click', ev => { ev.preventDefault(); BL.toast('Ticked by the program from your progress'); });
+        else cb.addEventListener('change', () => { setDone(x.id, cb.checked); render(); });
         const r = h('div', { class: 'plan-row' + (done ? ' done' : '') + (late ? ' late' : ''), id: 'plan-item-' + x.id, draggable: 'true', 'data-id': x.id },
-          cb, h('div', { class: 'plan-title' }, title, x.by === 'supervisor' ? h('span', { class: 'chip accent', text: 'Set by supervisor' }) : null, x.by === 'me' ? h('span', { class: 'chip', text: 'Yours' }) : null, x.big ? h('span', { class: 'chip warn', text: 'Big item' }) : null),
-          h('span', { class: 'plan-due', id: 'plan-when-' + x.id, text: (late ? 'Overdue: ' : '') + nice(x.due) }),
-          h('div', { class: 'plan-meta' }, h('span', { text: KINDS[x.kind] + ', ' + x.minutes + ' min' }), done ? h('span', { class: 'chip good', text: auto ? 'Done in the program' : 'Done' }) : null,
-            dateInput('plan-due-' + x.id, x.due, v => { if (setDue(x.id, v)) render(); }, 'Due date for ' + x.title),
-            h('button', { type: 'button', class: 'btn small quiet', id: 'plan-remove-' + x.id, text: 'Remove', on: { click: () => { removeItem(x.id); render(); } } })));
+          cb, h('div', { class: 'plan-title' }, x.link ? h('a', { class: 'plan-name', href: '#' + x.link, id: 'plan-link-' + x.id, text: x.title }) : h('span', { class: 'plan-name', text: x.title }),
+            x.by === 'supervisor' ? h('span', { class: 'chip accent', text: 'Set by supervisor' }) : null, x.by === 'me' ? h('span', { class: 'chip', text: 'Yours' }) : null, x.big ? h('span', { class: 'chip warn', text: 'Big item' }) : null, done ? h('span', { class: 'chip good', text: auto ? 'Done in the program' : 'Done' }) : null,
+            h('span', { class: 'plan-kind', text: KINDS[x.kind] + ', ' + x.minutes + ' min' })),
+          h('span', { class: 'plan-due', id: 'plan-when-' + x.id, text: (late ? 'Overdue: ' : '') + day(x.due) }),
+          dateInput('plan-due-' + x.id, x.due, v => { if (setDue(x.id, v)) render(); }, 'Due date for ' + x.title),
+          remove('plan-remove-' + x.id, x.title, () => { const to = nextOf('.plan-row [id^="plan-remove-"]', 'plan-remove-' + x.id, 'plan-list-title'); removeItem(x.id); render(to); }));
         r.addEventListener('dragstart', ev => { try { ev.dataTransfer.setData('text/plain', x.id); ev.dataTransfer.effectAllowed = 'move'; } catch (e) { /* no drag data */ } });
         return r;
       }
@@ -493,134 +538,152 @@
 
       // ---- timeline ----
       function timeline(p) {
-        const out = h('div', { class: 'stack', id: 'plan-timeline' }), its = p.items.filter(x => validDay(x.due)).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : a.id < b.id ? -1 : 1));
+        const out = h('div', { id: 'plan-timeline' }), its = p.items.filter(x => validDay(x.due)).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : a.id < b.id ? -1 : 1));
         const tg = p.targets.filter(x => validDay(x.date)), weeks = new Set(its.map(x => mondayOf(x.due)).concat(tg.map(x => mondayOf(x.date))));
         const list = Array.from(weeks).sort(), t = today();
-        if (!list.length) return h('p', { class: 'muted', id: 'plan-empty', text: 'Nothing is planned yet. Open “Set up”, choose your dates and press “Build my plan”, or add your own items above.' });
-        for (const w of list) {
+        if (!list.length) return h('div', { class: 'plan-empty stack' }, h('p', { class: 'muted', id: 'plan-empty', text: 'Nothing is planned yet. Choose your examination dates and the program lays out the reading, practicals and questions.' }),
+          h('div', { class: 'row' }, h('a', { class: 'btn primary', id: 'plan-start-setup', href: '#plan-setup', text: 'Set up my plan' })));
+        // a plan of a year is long: the weeks near today show (every week with something overdue, and the four that come next), the rest on request
+        const now = mondayOf(t), ahead = list.filter(w => w >= now).slice(0, 4), held = list.filter(w => !ahead.includes(w) && !its.some(x => mondayOf(x.due) === w && w < now && !isDone(x)));
+        const shown = st.weeks || !held.length ? list : list.filter(w => !held.includes(w));
+        for (const w of shown) {
           const inW = its.filter(x => mondayOf(x.due) === w), min = inW.reduce((s, x) => s + x.minutes, 0), open = inW.filter(x => !isDone(x)).length;
-          const box = h('section', { class: 'plan-week', id: 'plan-week-' + w, 'aria-label': 'Week of ' + nice(w) },
-            h('header', null, h('b', { text: 'Week of ' + nice(w) }), h('span', { class: 'small muted', text: inW.length + ' item' + (inW.length === 1 ? '' : 's') + ', ' + hoursText(min) + (open ? ', ' + open + ' to do' : '') }), w === mondayOf(t) ? h('span', { class: 'chip accent', text: 'This week' }) : null));
+          const box = h('section', { class: 'plan-week', id: 'plan-week-' + w, 'aria-label': 'Week of ' + day(w) },
+            h('header', null, h('h3', { id: 'plan-week-name-' + w, text: 'Week of ' + day(w) }), h('span', { class: 'small muted', text: inW.length + ' item' + (inW.length === 1 ? '' : 's') + ', ' + hoursText(min) + (open ? ', ' + open + ' to do' : '') }), w === mondayOf(t) ? h('span', { class: 'chip accent', text: 'This week' }) : null));
           box.addEventListener('dragover', ev => { ev.preventDefault(); box.classList.add('drop'); });
           box.addEventListener('dragleave', () => box.classList.remove('drop'));
           box.addEventListener('drop', ev => { ev.preventDefault(); box.classList.remove('drop'); const id = dropId(ev), it = p.items.find(x => x.id === id); if (it) { setDue(id, addDays(w, (dowOf(it.due) + 6) % 7)); render(); } });
-          const stuff = inW.map(x => ({ d: x.due, el: row(x) })).concat(tg.filter(x => mondayOf(x.date) === w).map(x => ({ d: x.date, el: h('div', { class: 'plan-target', id: 'plan-target-' + x.id, text: nice(x.date) + ': ' + clean(x.title, 100) + (x.kind === 'exam' ? ' (examination)' : x.kind === 'oral' ? ' (oral)' : '') }) })));
+          const stuff = inW.map(x => ({ d: x.due, el: row(x) })).concat(tg.filter(x => mondayOf(x.date) === w).map(x => ({ d: x.date, el: h('div', { class: 'plan-target', id: 'plan-target-' + x.id, text: day(x.date) + ': ' + clean(x.title, 100) + (x.kind === 'exam' ? ' (examination)' : x.kind === 'oral' ? ' (oral)' : '') }) })));
           stuff.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
           for (const s of stuff) box.appendChild(s.el);
           out.appendChild(box);
         }
+        if (held.length) out.appendChild(h('div', { class: 'plan-more' }, ui.button({ id: 'plan-weeks', label: st.weeks ? 'Show only the weeks near today' : 'Show all ' + list.length + ' weeks', kind: 'quiet', onClick: () => {
+          st.weeks = !st.weeks; render('plan-week-name-' + (st.weeks ? held.find(w => w > now) || held[0] : shown[0] && list.filter(w => !held.includes(w))[0] || list[0]));
+          ui.announce(st.weeks ? 'All ' + list.length + ' weeks are shown' : 'The weeks near today are shown');
+        } })));
         return out;
       }
 
-      // ---- month ----
+      // ---- month: a table of days (a list of the days that hold something on a narrow page) ----
       function month(p) {
-        const [Y, M] = st.month.split('-').map(Number), first = ymd(new Date(Y, M - 1, 1, 12)), t = today();
-        const nav = h('div', { class: 'row', style: 'gap:8px;align-items:center' },
-          ui.button({ id: 'plan-month-prev', icon: 'chevron-left', ariaLabel: 'Previous month', kind: 'quiet', onClick: () => { st.month = ymd(new Date(Y, M - 2, 1, 12)).slice(0, 7); render(); } }),
-          h('b', { id: 'plan-month-name', text: MONTHS[M - 1] + ' ' + Y }),
-          ui.button({ id: 'plan-month-next', icon: 'chevron-right', ariaLabel: 'Next month', kind: 'quiet', onClick: () => { st.month = ymd(new Date(Y, M, 1, 12)).slice(0, 7); render(); } }),
-          ui.button({ id: 'plan-month-today', label: 'This month', kind: 'quiet', onClick: () => { st.month = today().slice(0, 7); render(); } }));
-        const grid = h('div', { class: 'plan-month', id: 'plan-month', role: 'grid', 'aria-label': 'Calendar for ' + MONTHS[M - 1] + ' ' + Y });
-        for (const d of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) grid.appendChild(h('div', { class: 'plan-mh', text: d }));
-        let d = mondayOf(first);
+        const [Y, M] = st.month.split('-').map(Number), first = ymd(new Date(Y, M - 1, 1, 12)), t = today(), name = MONTHS[M - 1] + ' ' + Y;
+        const to = m => { st.month = m; render(); ui.announce(MONTHS[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4)); };
+        const nav = h('div', { class: 'plan-monthbar' }, h('h3', { id: 'plan-month-name', text: name }),
+          ui.button({ id: 'plan-month-prev', icon: 'chevron-left', ariaLabel: 'Previous month', kind: 'quiet', onClick: () => to(ymd(new Date(Y, M - 2, 1, 12)).slice(0, 7)) }),
+          ui.button({ id: 'plan-month-next', icon: 'chevron-right', ariaLabel: 'Next month', kind: 'quiet', onClick: () => to(ymd(new Date(Y, M, 1, 12)).slice(0, 7)) }),
+          ui.button({ id: 'plan-month-today', label: 'This month', kind: 'quiet', onClick: () => to(today().slice(0, 7)) }));
+        const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], tb = h('tbody');
+        const grid = h('table', { class: 'plan-month', id: 'plan-month-grid', 'aria-label': 'Calendar for ' + name, 'data-stack': 'no', 'data-frozen': 'no' }, h('thead', null, h('tr', null, DAYS.map(d => h('th', { scope: 'col', text: d })))), tb);
+        let d = mondayOf(first), tr = null, held = 0;
         for (let i = 0; i < 42; i++, d = addDays(d, 1)) {
-          if (i >= 35 && d.slice(0, 7) !== st.month) break;
-          const date = d, cell = h('div', { class: 'plan-cell' + (date.slice(0, 7) !== st.month ? ' off' : '') + (date === t ? ' today' : ''), id: 'plan-day-' + date, role: 'gridcell', 'data-date': date }, h('b', { text: String(parseDay(date).getDate()) }));
-          const its = p.items.filter(x => x.due === date), tgs = p.targets.filter(x => x.date === date);
+          if (i % 7 === 0) { if (i >= 28 && d.slice(0, 7) !== st.month) break; tr = h('tr'); tb.appendChild(tr); }
+          const date = d, its = p.items.filter(x => x.due === date), tgs = p.targets.filter(x => x.date === date), off = date.slice(0, 7) !== st.month, has = !off && (its.length || tgs.length);
+          if (has) held++;
+          const cell = h('td', { class: 'plan-cell' + (off ? ' off' : '') + (date === t ? ' today' : '') + (has ? ' has' : ''), id: 'plan-day-' + date, 'data-date': date }, h('b', null, h('span', { class: 'plan-dow', text: DAYS[i % 7] + ' ' }), String(parseDay(date).getDate()), date === t ? h('span', { class: 'sr', text: ', today' }) : null));
           for (const g of tgs) cell.appendChild(h('span', { class: 'plan-chipt plan-tg', text: clean(g.title, 40), title: clean(g.title, 100) }));
           its.slice(0, 3).forEach(x => {
             const cls = (isDone(x) ? 'plan-dn ' : '') + (x.by === 'supervisor' ? 'plan-sv' : '');
-            cell.appendChild(x.link ? h('a', { href: '#' + x.link, class: cls, title: x.title, text: x.title, draggable: 'true', 'data-id': x.id }) : h('span', { class: 'plan-chipt ' + cls, title: x.title, text: x.title, draggable: 'true', 'data-id': x.id }));
+            cell.appendChild(x.link ? h('a', { href: '#' + x.link, class: cls || null, title: x.title, text: x.title, draggable: 'true', 'data-id': x.id }) : h('span', { class: 'plan-chipt ' + cls, title: x.title, text: x.title, draggable: 'true', 'data-id': x.id }));
           });
           if (its.length > 3) cell.appendChild(h('span', { class: 'plan-chipt', text: '+' + (its.length - 3) + ' more' }));
           cell.addEventListener('dragstart', ev => { const id = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-id'); try { ev.dataTransfer.setData('text/plain', id || ''); } catch (e) { /* none */ } });
           cell.addEventListener('dragover', ev => { ev.preventDefault(); cell.classList.add('drop'); });
           cell.addEventListener('dragleave', () => cell.classList.remove('drop'));
           cell.addEventListener('drop', ev => { ev.preventDefault(); cell.classList.remove('drop'); const id = dropId(ev); if (id && setDue(id, date)) render(); });
-          grid.appendChild(cell);
+          tr.appendChild(cell);
         }
-        return h('div', { class: 'stack' }, nav, h('div', { class: 'scroll-x' }, grid), h('p', { class: 'small muted', text: 'Drag an item to another day to change its due date, or edit the date in the timeline.' }));
+        return h('div', null, nav, grid, held ? null : h('p', { class: 'plan-foot small muted', id: 'plan-month-none', text: 'Nothing is planned in ' + name + '.' }), h('p', { class: 'plan-foot small muted', text: 'Drag an item to another day to change its due date, or edit the date in the timeline.' }));
       }
 
       // ---- the Plan tab ----
       function tabPlan(p) {
-        const soon = dueSoon(7), box = h('div', { class: 'stack' });
-        const list = soon.length ? h('ul', { id: 'plan-soon-list', class: 'stack', style: 'list-style:none;margin:0;padding:0;gap:6px' }, soon.map(x => h('li', { id: 'plan-soon-' + x.id },
-          x.overdue ? ui.badge('Overdue', 'bad') : ui.badge(x.daysLeft === 0 ? 'Today' : x.daysLeft === 1 ? 'Tomorrow' : 'In ' + x.daysLeft + ' days', x.daysLeft <= 1 ? 'warn' : 'good'), ' ',
-          x.link ? h('a', { href: x.link, text: x.title }) : h('span', { text: x.title }), h('span', { class: 'small muted', text: ' ' + nice(x.due) + (x.by === 'supervisor' ? ', set by supervisor' : '') })))) : h('p', { class: 'muted', id: 'plan-soon-none', text: p.items.length ? 'Nothing is due in the next seven days.' : 'Nothing is due yet.' });
-        box.appendChild(ui.panel('Due soon', list, { id: 'plan-soon' }));
+        const soon = dueSoon(7), empty = isEmpty(p), blank = empty && st.view !== 'month', FIRST = 5;
+        const soonRow = x => h('li', { id: 'plan-soon-' + x.id },
+          x.overdue ? ui.badge('Overdue', 'bad') : ui.badge(x.daysLeft === 0 ? 'Today' : x.daysLeft === 1 ? 'Tomorrow' : 'In ' + x.daysLeft + ' days', x.daysLeft <= 1 ? 'warn' : ''),
+          x.link ? h('a', { href: x.link, text: x.title }) : h('span', { class: 'plan-what', text: x.title }), h('span', { class: 'small muted', text: day(x.due) + (x.by === 'supervisor' ? ', set by supervisor' : '') }));
+        // the first five; the rest on request, and the focus goes on to the first of them
+        const rows = h('ul', { id: 'plan-soon-list', class: 'plan-list' }, (st.soon ? soon : soon.slice(0, FIRST)).map(soonRow));
+        const list = !soon.length ? h('p', { class: 'muted', id: 'plan-soon-none', text: 'Nothing is due in the next seven days.' })
+          : [rows, soon.length > FIRST && !st.soon ? h('div', { class: 'row' }, ui.button({ id: 'plan-soon-more', label: 'Show all ' + soon.length, kind: 'quiet', size: 'small', icon: 'chevron-down', onClick: (ev, b) => {
+            st.soon = true; const more = soon.slice(FIRST).map(soonRow); for (const e of more) rows.appendChild(e);
+            b.remove(); const a = more[0].querySelector('a'); if (a) a.focus(); else { more[0].setAttribute('tabindex', '-1'); more[0].focus(); }
+          } })) : null];
         const addTitle = textIn('plan-add-title', '', () => {}, 'For example: Commissioning report draft to supervisor'), addDue = dateInput('plan-add-due', addDays(today(), 7), () => {}, 'Due date of your own item');
-        const addMin = ui.number({ id: 'plan-add-min', label: 'Minutes', value: 60, min: 5, max: 1200, step: 15, decimals: 0 });
-        box.appendChild(ui.panel('Add your own item', h('div', { class: 'plan-form' }, h('div', { class: 'grow' }, field('What', addTitle, 'plan-add-title-field')), field('Due', addDue, 'plan-add-due-field'), addMin,
-          ui.button({ id: 'plan-add', label: 'Add to my plan', icon: 'plus', onClick: () => { const it = addItem(addTitle.value, addDue.value, addMin.value); if (!it) { BL.toast('Give the item a name and a due date.'); return; } BL.toast('Added'); render(); } })), { id: 'plan-addbox' }));
-        const seg = ui.seg({ id: 'plan-view', label: 'View', items: [['timeline', 'Week by week'], ['month', 'Month']], value: st.view, onChange: v => { st.view = v; render(); } });
-        const acts = h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, seg,
-          ui.button({ id: 'plan-replan', label: 'Re-plan from today', icon: 'reset', onClick: () => { const g = replan(); BL.toast(g.items.length + ' items laid out from today'); render(); } }),
-          ui.button({ id: 'plan-copy', label: 'Copy the plan as text', icon: 'copy', onClick: () => BL.copy(planText(), 'Plan copied') }));
-        box.appendChild(h('div', { class: 'stack' }, acts, st.view === 'month' ? month(p) : timeline(p)));
-        if (p.unplaced && p.unplaced.length) box.appendChild(ui.callout('warn', h('p', null, p.unplaced.length + ' item' + (p.unplaced.length === 1 ? ' does' : 's do') + ' not fit before your last target at ' + p.hours + ' hours a week. ' + (p.suggest ? 'About ' + p.suggest + ' hours a week would fit them all. ' : ''), 'They are left out, not hidden: change the hours or the dates under “Set up”.'), { id: 'plan-unplaced', title: 'Not everything fits' }));
-        box.appendChild(ui.panel('From your supervisor', importBox(), { id: 'plan-importbox' }));
-        return box;
+        const addMin = ui.number({ id: 'plan-add-min', label: 'Time needed', unit: 'min', value: st.min, min: 5, max: 1200, step: 15, decimals: 0, onChange: v => { st.min = v; } });
+        const add = panel('Add your own item', h('div', { class: 'plan-form' }, h('div', { class: 'grow' }, field('What', addTitle, 'plan-add-title-field')), field('Due', addDue, 'plan-add-due-field'), addMin,
+          ui.button({ id: 'plan-add', label: 'Add to my plan', icon: 'plus', onClick: () => { const it = addItem(addTitle.value, addDue.value, addMin.value); if (!it) { BL.toast('Give the item a name and a due date.'); addTitle.focus(); return; } BL.toast('Added'); st.min = 60; render(null, ['plan-add-title', 'plan-add-due']); } })), { id: 'plan-addbox' });
+        const seg = ui.seg({ id: 'plan-view', ariaLabel: 'View', items: [['timeline', 'Week by week'], ['month', 'Month']], value: st.view, onChange: v => { st.view = v; BL.link(route('plan')); render(); } });
+        const acts = blank ? null : [seg, ui.button({ id: 'plan-add-go', label: 'Add an item', icon: 'plus', size: 'small', onClick: () => { const b = BL.$('plan-addbox'); if (b) b.scrollIntoView({ behavior: ui.reduced() ? 'auto' : 'smooth', block: 'center' }); addTitle.focus({ preventScroll: true }); } }), ui.button({ id: 'plan-replan', label: 'Re-plan from today', icon: 'reset', size: 'small', onClick: () => { const g = replan(); BL.toast(g.items.length + ' items laid out from today'); render(); } }),
+          ui.button({ id: 'plan-copy', label: 'Copy the plan as text', icon: 'copy', size: 'small', onClick: () => BL.copy(planText(), 'Plan copied') })];
+        const main = panel('Your plan', [p.unplaced && p.unplaced.length ? ui.callout('warn', h('p', null, p.unplaced.length + ' item' + (p.unplaced.length === 1 ? ' does' : 's do') + ' not fit before your last target at ' + p.hours + ' hours a week. ' + (p.suggest ? 'About ' + p.suggest + ' hours a week would fit them all. ' : ''), 'They are left out, not hidden: change the hours or the dates under “Set up”.'), { id: 'plan-unplaced', title: 'Not everything fits' }) : null,
+          st.view === 'month' ? month(p) : timeline(p)], { id: 'plan-list', actions: acts, flush: true });
+        // the plan itself comes first, then what is due and the form; an empty plan has nothing due
+        const due = panel('Due soon', list, { id: 'plan-soon' }); due.hidden = empty;
+        return [strip(), main, h('div', { class: 'pp-two' }, due, add)].concat([panel('From your supervisor', importBox(), { id: 'plan-importbox' }),
+          h('div', { class: 'pp-notes' }, ui.callout('note', h('p', null, HONEST, h('a', { href: '#plan-remind', text: 'How to do it' }), '.'), { title: 'How reminders work', id: 'plan-honest' }),
+            h('p', { class: 'small muted pp-prose', id: 'plan-tick-rule', text: TICKS }))]);
       }
 
       // ---- importing a supervisor's file ----
       function importBox() {
-        const p = get(), res = h('p', { class: 'small', id: 'plan-import-result', role: 'status', text: st.msg || '' });
-        const done = r => { st.msg = r.ok ? 'Imported “' + r.set.title + '”: ' + r.added + ' new, ' + r.updated + ' updated' + (r.dropped ? ', ' + r.dropped + ' skipped as unreadable' : '') + '.' : r.error; render(); };
-        const file = h('input', { type: 'file', id: 'plan-import-file', accept: '.json,application/json', 'aria-label': 'Choose a plan file from your supervisor' });
+        const p = get(), res = h('p', { class: 'small', id: 'plan-import-result', text: st.msg || '', hidden: st.msg ? null : true });
+        const done = r => { st.msg = r.ok ? 'Imported “' + r.set.title + '”: ' + r.added + ' new, ' + r.updated + ' updated' + (r.dropped ? ', ' + r.dropped + ' skipped as unreadable' : '') + '.' : r.error; render(null, r.ok ? ['plan-import-text'] : null); ui.announce(st.msg); };
+        const file = h('input', { type: 'file', class: 'plan-file', id: 'plan-import-file', accept: '.json,application/json', 'aria-label': 'Choose a plan file from your supervisor' });
         file.addEventListener('change', () => { const f = file.files && file.files[0]; if (!f) return; const fr = new FileReader(); fr.onload = () => done(importSet(String(fr.result || ''))); fr.onerror = () => done({ ok: false, error: 'The file could not be read.' }); fr.readAsText(f); });
         const paste = h('textarea', { class: 'input', id: 'plan-import-text', rows: '3', placeholder: 'Or paste the plan file’s text here', 'aria-label': 'Plan file text' });
-        const sets = p.sets.length ? h('ul', { id: 'plan-sets', style: 'margin:8px 0 0;padding-left:18px' }, p.sets.map(s => h('li', null, h('b', { text: s.title }), ' (' + s.n + ' items, imported ' + nice(s.at) + ') ', s.note ? h('div', { class: 'small muted', text: s.note }) : null,
-          h('button', { type: 'button', class: 'btn small quiet', id: 'plan-set-remove-' + s.id, text: 'Remove this set', on: { click: () => { removeSet(s.id); st.msg = 'Removed “' + s.title + '”.'; render(); } } })))) : null;
-        return h('div', { class: 'stack' }, h('p', { class: 'muted', text: 'A supervisor can send you a plan file (.json). It adds their items and due dates to your plan, marked as set by your supervisor. Importing the same file again updates those items without duplicating them. The file contains no personal data, and nothing about you goes back to them.' }),
-          h('div', { class: 'plan-form' }, file, paste, ui.button({ id: 'plan-import-go', label: 'Import the pasted text', onClick: () => done(importSet(paste.value)) })), res, sets);
+        const sets = p.sets.length ? h('ul', { id: 'plan-sets', class: 'plan-list' }, p.sets.map(s => h('li', null, h('span', { class: 'plan-what' }, h('b', { text: s.title }), ' (' + s.n + ' items, imported ' + nice(s.at) + ')', s.note ? h('span', { class: 'small muted', text: ' ' + s.note }) : null),
+          ui.button({ id: 'plan-set-remove-' + s.id, label: 'Remove this set', kind: 'quiet', size: 'small', onClick: () => { removeSet(s.id); st.msg = 'Removed “' + s.title + '”.'; render('plan-importbox-title'); ui.announce(st.msg); } })))) : null;
+        return h('div', { class: 'stack' }, h('p', { class: 'muted pp-prose', text: 'A supervisor can send you a plan file (.json). It adds their items and due dates to your plan, marked as set by your supervisor. Importing the same file again updates those items without duplicating them. The file contains no personal data, and nothing about you goes back to them.' }),
+          h('div', { class: 'plan-form' }, file, h('div', { class: 'grow' }, paste), ui.button({ id: 'plan-import-go', label: 'Import the pasted text', onClick: () => done(importSet(paste.value)) })), res, sets);
       }
 
       // ---- the Set up tab ----
       function tabSetup(p) {
-        const box = h('div', { class: 'stack' }), save = patch => { const q = get(); Object.assign(q, patch); put(q); };
+        const save = patch => { const q = get(); Object.assign(q, patch); put(q); };
+        const KIND = [['exam', 'Written examination'], ['oral', 'Oral'], ['review', 'Progress review'], ['other', 'Other']];
         const path = ui.select({ id: 'plan-pathway', label: 'Pathway', items: BL.ROLES.map(r => [r[0], r[1]]), value: pathwayOf(p), onChange: v => { save({ pathway: v }); } });
         const start = dateInput('plan-start', startOf(p), v => { if (validDay(v)) save({ start: v }); }, 'Start date');
         const hours = ui.number({ id: 'plan-hours', label: 'Hours a week', value: p.hours, min: 1, max: 60, step: 0.5, unit: 'h', onChange: v => save({ hours: v }) });
         const days = ui.seg({ id: 'plan-days', label: 'Days you study', items: [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']], value: p.days, multi: true, min: 1, onChange: v => save({ days: v.map(Number) }) });
-        box.appendChild(ui.panel('Your study time', h('div', { class: 'plan-form' }, path, field('Start date', start, 'plan-start-field'), hours, days), { id: 'plan-p1' }));
         // targets
-        const tbox = h('div', { class: 'plan-targets', id: 'plan-targets' });
+        const tbox = h('div', { class: 'stack', id: 'plan-targets' });
         for (const g of p.targets) {
-          tbox.appendChild(h('div', { class: 'row', id: 'plan-target-row-' + g.id },
-            field('Target', textIn('plan-target-title-' + g.id, g.title, v => { const q = get(), x = q.targets.find(y => y.id === g.id); if (x) { x.title = clean(v, 100); put(q); } }, 'Written examination'), 'plan-target-title-' + g.id + '-field'),
-            field('Date', dateInput('plan-target-date-' + g.id, g.date, v => { const q = get(), x = q.targets.find(y => y.id === g.id); if (x && validDay(v)) { x.date = v; put(q); } }, 'Target date'), 'plan-target-date-' + g.id + '-field'),
-            ui.select({ id: 'plan-target-kind-' + g.id, label: 'Kind', items: [['exam', 'Written examination'], ['oral', 'Oral'], ['review', 'Progress review'], ['other', 'Other']], value: g.kind || 'exam', onChange: v => { const q = get(), x = q.targets.find(y => y.id === g.id); if (x) { x.kind = v; put(q); } } }),
-            ui.button({ id: 'plan-target-remove-' + g.id, label: 'Remove', kind: 'quiet', size: 'small', onClick: () => { const q = get(); q.targets = q.targets.filter(y => y.id !== g.id); put(q); render(); } })));
+          const set = fn => { const q = get(), x = q.targets.find(y => y.id === g.id); if (x) { fn(x); put(q); } };
+          tbox.appendChild(h('div', { class: 'plan-form', id: 'plan-target-row-' + g.id },
+            h('div', { class: 'grow' }, field('Target', textIn('plan-target-title-' + g.id, g.title, v => set(x => { x.title = clean(v, 100); }), 'Written examination'), 'plan-target-title-' + g.id + '-field')),
+            field('Date', dateInput('plan-target-date-' + g.id, g.date, v => { if (validDay(v)) set(x => { x.date = v; }); }, 'Target date'), 'plan-target-date-' + g.id + '-field'),
+            ui.select({ id: 'plan-target-kind-' + g.id, label: 'Kind', items: KIND, value: g.kind || 'exam', onChange: v => set(x => { x.kind = v; }) }),
+            remove('plan-target-remove-' + g.id, clean(g.title, 60) || 'this target', () => { const to = nextOf('[id^="plan-target-remove-"]', 'plan-target-remove-' + g.id, 'plan-p2-title'), q = get(); q.targets = q.targets.filter(y => y.id !== g.id); put(q); render(to); })));
         }
         const nt = textIn('plan-target-new-title', '', () => {}, 'For example: Written examination'), nd = dateInput('plan-target-new-date', '', () => {}, 'New target date');
-        const nk = ui.select({ id: 'plan-target-new-kind', label: 'Kind', items: [['exam', 'Written examination'], ['oral', 'Oral'], ['review', 'Progress review'], ['other', 'Other']], value: 'exam' });
-        tbox.appendChild(h('div', { class: 'row' }, field('New target', nt, 'plan-target-new-title-field'), field('Date', nd, 'plan-target-new-date-field'), nk,
-          ui.button({ id: 'plan-target-add', label: 'Add target', icon: 'plus', onClick: () => { if (!validDay(nd.value)) { BL.toast('Choose a date for the target.'); return; } const q = get(); q.targets.push({ id: 'g' + rid(), title: clean(nt.value, 100) || 'Target', date: nd.value, kind: nk.value }); put(q); render(); } })));
-        box.appendChild(ui.panel('Target dates', h('div', { class: 'stack' }, h('p', { class: 'muted small', text: 'Add as many as you have. Content is planned to finish about two weeks before each examination or oral, and the last two weeks are kept for revision and mock papers.' }), tbox), { id: 'plan-p2' }));
+        const nk = ui.select({ id: 'plan-target-new-kind', label: 'Kind', items: KIND, value: 'exam' });
+        tbox.appendChild(h('div', { class: 'plan-form' }, h('div', { class: 'grow' }, field('New target', nt, 'plan-target-new-title-field')), field('Date', nd, 'plan-target-new-date-field'), nk,
+          ui.button({ id: 'plan-target-add', label: 'Add target', icon: 'plus', onClick: () => { if (!validDay(nd.value)) { BL.toast('Choose a date for the target.'); nd.focus(); return; } const q = get(); q.targets.push({ id: 'g' + rid(), title: clean(nt.value, 100) || 'Target', date: nd.value, kind: nk.value }); put(q); render(null, ['plan-target-new-title', 'plan-target-new-date']); } })));
         // content
         const inc = p.include, chk = (k, label) => ui.toggle({ id: 'plan-inc-' + k, label: label, value: inc[k], check: true, onChange: v => { const q = get(); q.include[k] = v; put(q); } });
-        box.appendChild(ui.panel('What to include', h('div', { class: 'stack' }, chk('modules', 'Modules to read'), chk('tutorials', 'Tutorials'), chk('assignments', 'Assignments'), chk('questions', 'Question sets'), chk('review', 'Spaced review of questions you got wrong (20 minutes a week)'), chk('mock', 'Mock papers before an examination')), { id: 'plan-p3' }));
-        const out = h('div', { id: 'plan-build-out' });
+        const out = h('div', { class: 'stack', id: 'plan-build-out', hidden: true });
         const go = () => {
-          const g = build(), q = get();
-          BL.clear(out);
-          out.appendChild(ui.callout(g.unplaced.length ? 'warn' : 'good', h('p', null, g.items.length + ' items planned, ' + hoursText(g.placedMin) + ' of study content' + (g.notes.length ? '. ' + g.notes.join(' ') : '.') + (g.suggestHours ? ' About ' + g.suggestHours + ' hours a week would fit everything.' : '') + ' Your own items and your supervisor’s were left as they were.'), { id: 'plan-build-result', title: g.unplaced.length ? 'Built, with some items left out' : 'Plan built' }));
+          const g = build(), title = g.unplaced.length ? 'Built, with some items left out' : 'Plan built';
+          const say = g.items.length + ' items planned, ' + hoursText(g.placedMin) + ' of study content' + (g.notes.length ? '. ' + g.notes.join(' ') : '.') + (g.suggestHours ? ' About ' + g.suggestHours + ' hours a week would fit everything.' : '') + ' Your own items and your supervisor’s were left as they were.';
+          BL.clear(out); out.hidden = false;
+          out.appendChild(ui.callout(g.unplaced.length ? 'warn' : 'good', say, { id: 'plan-build-result', title: title }));
           out.appendChild(h('div', { class: 'row' }, h('a', { class: 'btn', id: 'plan-see', href: '#plan', text: 'See my plan' })));
-          refresh(); void q;
+          ui.announce(title + '. ' + say);
         };
-        box.appendChild(h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, ui.button({ id: 'plan-build', label: p.built ? 'Rebuild my plan' : 'Build my plan', kind: 'primary', icon: 'check', onClick: go }),
-          h('span', { class: 'small muted', text: 'Rebuilding replaces the dates of the items the planner made. Items you ticked, added or were sent stay.' })));
-        box.appendChild(out);
-        return box;
+        return [panel('Your study time', h('div', { class: 'plan-form' }, path, field('Start date', start, 'plan-start-field'), hours, days), { id: 'plan-p1' }),
+          panel('Target dates', h('div', { class: 'stack' }, h('p', { class: 'muted small pp-prose', text: 'Add as many as you have. Content is planned to finish about two weeks before each examination or oral, and the last two weeks are kept for revision and mock papers.' }), tbox), { id: 'plan-p2' }),
+          panel('What to include', h('div', { class: 'stack' }, chk('modules', 'Modules to read'), chk('tutorials', 'Tutorials'), chk('assignments', 'Assignments'), chk('questions', 'Question sets'), chk('review', 'Spaced review of questions you got wrong (20 minutes a week)'), chk('mock', 'Mock papers before an examination')), { id: 'plan-p3' }),
+          h('div', { class: 'row' }, ui.button({ id: 'plan-build', label: p.built ? 'Rebuild my plan' : 'Build my plan', kind: 'primary', icon: 'check', onClick: go }),
+            h('span', { class: 'small muted', text: 'Rebuilding replaces the dates of the items the planner made. Items you ticked, added or were sent stay.' })), out];
       }
 
       // ---- the Reminders tab ----
       function tabRemind(p) {
-        const box = h('div', { class: 'stack' }), rem = p.rem, upd = patch => { const q = get(); Object.assign(q.rem, patch); put(q); };
+        const rem = p.rem, upd = patch => { const q = get(); Object.assign(q.rem, patch); put(q); };
+        const timeIn = (id, value, label, on) => { const i = h('input', { type: 'time', class: 'input', id: id, value: value, 'aria-label': label }); i.value = value; i.addEventListener('change', () => { if (hm(i.value) !== null) on(i.value); }); return i; };
         const mode = ui.seg({ id: 'plan-rem-mode', label: 'Calendar entries', items: [['allday', 'All-day items'], ['timed', 'Timed study blocks']], value: rem.mode, onChange: v => { upd({ mode: v }); render(); } });
-        const time = h('input', { type: 'time', class: 'input', id: 'plan-rem-time', value: rem.time, 'aria-label': 'Start time of study blocks' }); time.value = rem.time; time.addEventListener('change', () => { if (hm(time.value) !== null) upd({ time: time.value }); });
-        const atime = h('input', { type: 'time', class: 'input', id: 'plan-rem-alarmtime', value: rem.alarmTime, 'aria-label': 'Reminder time' }); atime.value = rem.alarmTime; atime.addEventListener('change', () => { if (hm(atime.value) !== null) upd({ alarmTime: atime.value }); });
+        const time = timeIn('plan-rem-time', rem.time, 'Start time of study blocks', v => upd({ time: v })), atime = timeIn('plan-rem-alarmtime', rem.alarmTime, 'Reminder time', v => upd({ alarmTime: v }));
         const alarms = ui.seg({ id: 'plan-rem-alarms', label: 'Remind me', items: [['day', 'On the day'], ['eve', 'The day before'], ['week', 'A week before (big items)']], value: rem.alarms, multi: true, min: 0, onChange: v => upd({ alarms: v }) });
         const scope = ui.select({ id: 'plan-rem-scope', label: 'What to put in the file', items: [['all', 'Everything still to do'], ['next4', 'Only the next four weeks'], ['supervisor', 'Only my supervisor’s items']], value: rem.scope, onChange: v => upd({ scope: v }) });
         const dl = () => {
@@ -628,66 +691,77 @@
           if (!n) { BL.toast('There is nothing to export for that choice.'); return; }
           BL.save('beamline-lab-study-plan.ics', text, 'text/calendar').then(ok => { if (ok) BL.toast(n + ' calendar entries saved (version ' + rev + ')'); });
         };
-        box.appendChild(ui.panel('Make a calendar file', h('div', { class: 'stack' }, h('div', { class: 'plan-form' }, mode, field('Study block starts at', time, 'plan-rem-time-field'), field('Reminder time', atime, 'plan-rem-alarmtime-field'), alarms, scope),
-          h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, ui.button({ id: 'plan-ics', label: 'Save calendar file (.ics)', icon: 'download', kind: 'primary', onClick: dl }),
-            ui.button({ id: 'plan-copy2', label: 'Copy the plan as text', icon: 'copy', onClick: () => BL.copy(planText(), 'Plan copied') })),
-          h('p', { class: 'small muted', text: 'The file is made in this browser and saved only when you press the button. Items you have finished are left out. Save it again after you change the plan: each entry keeps the same identity, so a calendar that recognises it updates the entry instead of adding another. Calendars differ on this, and some add duplicates; if that happens, delete the calendar you imported into and import the new file again. Importing into a calendar of its own (for example one called “Beamline Lab”) makes that easy.' }),
-          h('p', { class: 'small muted', id: 'plan-tz', text: 'Times: all-day items are dates, and timed blocks have no time zone attached, so a block at 19:00 stays at 19:00 on your calendar’s clock wherever you travel. The reminders are set relative to each entry, so they move with it.' })), { id: 'plan-r1' }));
-        const how = (id, title, steps) => h('div', { class: 'plan-howto', id: 'plan-howto-' + id }, h('h4', { text: title }), h('ol', null, steps.map(s => h('li', { text: s }))));
-        box.appendChild(h('div', { class: 'plan-two' },
-          how('google', 'Google Calendar (phone and web)', ['On a computer, open calendar.google.com and sign in.', 'Open Settings (the cog), then Import and export, choose the .ics file, pick the calendar to add it to (a new calendar of its own is easiest to remove later) and press Import.', 'The entries then sync to the Google Calendar app on your phone.', 'Google may ignore the reminders inside an imported file and use the calendar’s own default notifications instead. Set them under Settings, “Settings for my calendars”, your calendar, “Event notifications” and “All-day event notifications”. A notification can be set to “Email” as well as “Notification”.']),
-          how('apple', 'Apple Calendar (iPhone, iPad, Mac)', ['On the iPhone, open the .ics file from Mail, Messages or Files and tap “Add All”, then choose the calendar. On a Mac, double-click the file and choose the calendar.', 'The reminders in the file are kept, and the device notifies you at those times.', 'If the calendar syncs with iCloud, the entries appear on your other Apple devices too.']),
-          how('outlook', 'Outlook', ['Outlook on Windows: File, Open and Export, Import/Export, “Import an iCalendar (.ics) or vCalendar file”. Outlook on the web: Add calendar, “Upload from file”.', 'Outlook keeps the reminders, and the Outlook phone app shows them once the calendar syncs.', 'Menu names differ between versions; if you cannot find the import, search the help for “import an .ics file”.'])));
-        box.appendChild(ui.callout('note', 'After you import the file, the reminders come from the calendar, not from this program, so they reach your phone even when this page is closed. Once the dates are in a calendar service such as Google or Microsoft, that service holds them under its own terms.', { id: 'plan-rem-note' }));
+        const how = (id, title, steps) => h('div', { class: 'plan-howto', id: 'plan-howto-' + id }, h('h3', { text: title }), h('ol', null, steps.map(s => h('li', { text: s }))));
         // browser notifications
-        const have = typeof Notification !== 'undefined', perm = have ? Notification.permission : 'unsupported';
-        const nbox = h('div', { class: 'stack' }, h('p', { class: 'muted', text: 'This program can also show a notice on your computer or phone when something is due today or tomorrow, but only while this page is open in the browser. It cannot wake your phone when the page is closed: use the calendar file for that.' }),
-          h('p', { class: 'small', id: 'plan-notify-state', text: !have ? 'This browser does not offer notifications.' : p.notify && perm === 'granted' ? 'Notices are on while this page is open.' : perm === 'denied' ? 'Notifications are blocked for this page in your browser settings.' : 'Notices are off.' }),
-          h('div', { class: 'row', style: 'gap:8px' }, ui.button({ id: 'plan-notify', label: p.notify && perm === 'granted' ? 'Turn notices off' : 'Turn on notices while the page is open', onClick: () => {
-            const q = get();
-            if (q.notify) { q.notify = false; put(q); notifyStop(); render(); return; }
+        const have = typeof Notification !== 'undefined', perm = have ? Notification.permission : 'unsupported', on = p.notify && perm === 'granted';
+        const nbox = h('div', { class: 'stack' }, h('p', { class: 'muted pp-prose', text: 'This program can also show a notice on your computer or phone when something is due today or tomorrow, but only while this page is open in the browser. It cannot wake your phone when the page is closed: use the calendar file for that.' }),
+          h('p', { class: 'small', id: 'plan-notify-state', text: !have ? 'This browser does not offer notifications.' : on ? 'Notices are on while this page is open.' : perm === 'denied' ? 'Notifications are blocked for this page in your browser settings.' : 'Notices are off.' }),
+          h('div', { class: 'row' }, ui.button({ id: 'plan-notify', label: on ? 'Turn notices off' : 'Turn on notices while the page is open', onClick: () => {
+            const q = get(), said = () => { render(); const s = document.getElementById('plan-notify-state'); if (s) ui.announce(s.textContent); };
+            if (q.notify) { q.notify = false; put(q); notifyStop(); said(); return; }
             if (!have) { BL.toast('This browser does not offer notifications.'); return; }
-            const fin = r => { const z = get(); z.notify = r === 'granted'; put(z); if (z.notify) notifyStart(); render(); };
+            const fin = r => { const z = get(); z.notify = r === 'granted'; put(z); if (z.notify) notifyStart(); said(); };
             try { const r = Notification.requestPermission(fin); if (r && r.then) r.then(fin); } catch (e) { BL.toast('Notifications could not be turned on.'); }
           } })));
-        box.appendChild(ui.panel('Notices while the page is open', nbox, { id: 'plan-r2' }));
-        return box;
+        return [panel('Make a calendar file', h('div', { class: 'stack' }, h('div', { class: 'plan-form' }, mode, field('Study block starts at', time, 'plan-rem-time-field'), field('Reminder time', atime, 'plan-rem-alarmtime-field'), alarms, scope),
+          h('div', { class: 'row' }, ui.button({ id: 'plan-ics', label: 'Save calendar file (.ics)', icon: 'download', kind: 'primary', onClick: dl }),
+            ui.button({ id: 'plan-copy2', label: 'Copy the plan as text', icon: 'copy', onClick: () => BL.copy(planText(), 'Plan copied') })),
+          h('p', { class: 'small muted pp-prose', text: 'The file is made in this browser and saved only when you press the button. Items you have finished are left out. Save it again after you change the plan: each entry keeps the same identity, so a calendar that recognises it updates the entry instead of adding another. Calendars differ on this, and some add duplicates; if that happens, delete the calendar you imported into and import the new file again. Importing into a calendar of its own (for example one called “Beamline Lab”) makes that easy.' }),
+          h('p', { class: 'small muted pp-prose', id: 'plan-tz', text: 'Times: all-day items are dates, and timed blocks have no time zone attached, so a block at 19:00 stays at 19:00 on your calendar’s clock wherever you travel. The reminders are set relative to each entry, so they move with it.' })), { id: 'plan-r1' }),
+        panel('Import the file into your calendar', [h('div', { class: 'plan-howtos' },
+          how('google', 'Google Calendar (phone and web)', ['On a computer, open calendar.google.com and sign in.', 'Open Settings (the cog), then Import and export, choose the .ics file, pick the calendar to add it to (a new calendar of its own is easiest to remove later) and press Import.', 'The entries then sync to the Google Calendar app on your phone.', 'Google may ignore the reminders inside an imported file and use the calendar’s own default notifications instead. Set them under Settings, “Settings for my calendars”, your calendar, “Event notifications” and “All-day event notifications”. A notification can be set to “Email” as well as “Notification”.']),
+          how('apple', 'Apple Calendar (iPhone, iPad, Mac)', ['On the iPhone, open the .ics file from Mail, Messages or Files and tap “Add All”, then choose the calendar. On a Mac, double-click the file and choose the calendar.', 'The reminders in the file are kept, and the device notifies you at those times.', 'If the calendar syncs with iCloud, the entries appear on your other Apple devices too.']),
+          how('outlook', 'Outlook', ['Outlook on Windows: File, Open and Export, Import/Export, “Import an iCalendar (.ics) or vCalendar file”. Outlook on the web: Add calendar, “Upload from file”.', 'Outlook keeps the reminders, and the Outlook phone app shows them once the calendar syncs.', 'Menu names differ between versions; if you cannot find the import, search the help for “import an .ics file”.'])),
+        ui.callout('note', 'After you import the file, the reminders come from the calendar, not from this program, so they reach your phone even when this page is closed. Once the dates are in a calendar service such as Google or Microsoft, that service holds them under its own terms.', { id: 'plan-rem-note' })], { id: 'plan-howtos' }),
+        panel('Notices while the page is open', nbox, { id: 'plan-r2' })];
       }
 
       // ---- the Supervisor tab ----
       function tabSupervisor(p) {
-        const box = h('div', { class: 'stack' }), sv = p.sv, upd = patch => { const q = get(); Object.assign(q.sv, patch); put(q); };
-        box.appendChild(ui.callout('note', 'Supervisors: build a set of items with due dates and save it as a plan file to give to your trainees (by email or a shared folder). They import it on the Plan tab and it joins their own plan, marked as set by you. Do not put names or other personal details in it. Saving the file again with the same title updates what trainees already imported.', { id: 'plan-sv-help', title: 'For supervisors' }));
+        const sv = p.sv, upd = patch => { const q = get(); Object.assign(q.sv, patch); put(q); };
         const name = textIn('plan-sv-name', sv.title, v => upd({ title: clean(v, 120) }), 'For example: First-year commissioning tasks'), note = h('textarea', { class: 'input', id: 'plan-sv-note', rows: '3', placeholder: 'A note for your trainees', 'aria-label': 'Note for trainees' }); note.value = sv.note || ''; note.addEventListener('change', () => upd({ note: clean(note.value, 1000) }));
-        box.appendChild(ui.panel('The set', h('div', { class: 'stack' }, field('Title', name, 'plan-sv-name-field'), field('Note to trainees', note, 'plan-sv-note-field')), { id: 'plan-s1' }));
         const kind = ui.select({ id: 'plan-sv-kind', label: 'Item', items: [['module', 'A module to read'], ['tutorial', 'A tutorial'], ['assignment', 'An assignment'], ['questions', 'A question set'], ['custom', 'Free text']], value: st.svKind || 'module', onChange: v => { st.svKind = v; render(); } });
         const k = st.svKind || 'module', opts = k === 'custom' ? [] : KIND_ITEMS[k]();
         const ref = k === 'custom' ? null : ui.select({ id: 'plan-sv-ref', label: 'Which', items: opts.length ? opts : [['', 'None available']], value: opts.length ? opts[0][0] : '' });
         const free = k === 'custom' ? textIn('plan-sv-text', '', () => {}, 'For example: Commissioning report draft to supervisor') : null;
         const due = dateInput('plan-sv-due', addDays(today(), 14), () => {}, 'Due date');
-        const min = ui.number({ id: 'plan-sv-min', label: 'Minutes', value: 60, min: 5, max: 1200, step: 15, decimals: 0 }), big = ui.toggle({ id: 'plan-sv-big', label: 'Big item (a week’s warning)', value: false, check: true });
+        const min = ui.number({ id: 'plan-sv-min', label: 'Time needed', unit: 'min', value: st.svMin, min: 5, max: 1200, step: 15, decimals: 0, onChange: v => { st.svMin = v; } }), big = ui.toggle({ id: 'plan-sv-big', label: 'Big item (a week’s warning)', value: false, check: true });
         const addBtn = ui.button({ id: 'plan-sv-add', label: 'Add to the set', icon: 'plus', onClick: () => {
           const title = k === 'custom' ? clean(free.value, 160) : (opts.find(o => String(o[0]) === String(ref.value)) || [0, ''])[1];
           const item = svValid({ kind: k, ref: ref ? ref.value : '', title: (k === 'module' ? 'Read: ' : k === 'tutorial' ? 'Tutorial: ' : k === 'assignment' ? 'Assignment: ' : k === 'questions' ? 'Practise questions: ' : '') + title, due: due.value, minutes: min.value, big: big.value });
           if (!item) { BL.toast('Choose an item and a due date.'); return; }
-          const q = get(); q.sv.items.push(item); put(q); render();
+          const q = get(); q.sv.items.push(item); put(q); st.svMin = 60; BL.toast('Added'); render(null, ['plan-sv-text']);
         } });
-        box.appendChild(ui.panel('Add an item', h('div', { class: 'plan-form' }, kind, ref, free ? h('div', { class: 'grow' }, field('Text', free, 'plan-sv-text-field')) : null, field('Due', due, 'plan-sv-due-field'), min, big, addBtn), { id: 'plan-s2' }));
         const items = sv.items.map(svValid).filter(Boolean);
-        const lst = items.length ? h('ul', { id: 'plan-sv-list', style: 'margin:0;padding-left:18px' }, sv.items.map((x, i) => h('li', null, nice(x.due) + ': ' + x.title + ' (' + x.minutes + ' min)' + (x.big ? ', big item' : '') + ' ',
-          h('button', { type: 'button', class: 'btn small quiet', id: 'plan-sv-del-' + i, text: 'Remove', on: { click: () => { const q = get(); q.sv.items.splice(i, 1); put(q); render(); } } })))) : h('p', { class: 'muted', id: 'plan-sv-none', text: 'No items yet.' });
-        box.appendChild(ui.panel('Items in the set', h('div', { class: 'stack' }, lst, h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' },
-          ui.button({ id: 'plan-sv-export', label: 'Save the plan file (.json)', icon: 'download', kind: 'primary', disabled: !items.length, onClick: () => { const f = exportSet(); BL.save('beamline-lab-plan-' + f.id + '.json', JSON.stringify(f, null, 2), 'application/json').then(ok => { if (ok) BL.toast('Plan file saved'); }); } }),
-          ui.button({ id: 'plan-sv-clear', label: 'Start a new set', kind: 'quiet', onClick: () => { upd({ id: rid(), title: '', note: '', items: [] }); render(); } }))), { id: 'plan-s3' }));
-        return box;
+        const lst = items.length ? h('ul', { id: 'plan-sv-list', class: 'plan-list' }, sv.items.map((x, i) => h('li', null, h('span', { class: 'plan-what', text: nice(x.due) + ': ' + x.title + ' (' + x.minutes + ' min)' + (x.big ? ', big item' : '') }),
+          remove('plan-sv-del-' + i, x.title, () => { const q = get(); q.sv.items.splice(i, 1); put(q); render(q.sv.items.length ? 'plan-sv-del-' + Math.min(i, q.sv.items.length - 1) : 'plan-s3-title'); })))) : h('p', { class: 'muted', id: 'plan-sv-none', text: 'No items yet.' });
+        const out = ui.button({ id: 'plan-sv-export', label: 'Save the plan file (.json)', icon: 'download', kind: items.length ? 'primary' : '', onClick: () => {
+          if (!items.length) { BL.toast('Add an item to the set first.'); return; }
+          const f = exportSet(); BL.save('beamline-lab-plan-' + f.id + '.json', JSON.stringify(f, null, 2), 'application/json').then(ok => { if (ok) BL.toast('Plan file saved'); });
+        } });
+        if (!items.length) out.setAttribute('aria-disabled', 'true');
+        return [ui.callout('note', 'Supervisors: build a set of items with due dates and save it as a plan file to give to your trainees (by email or a shared folder). They import it on the Plan tab and it joins their own plan, marked as set by you. Do not put names or other personal details in it. Saving the file again with the same title updates what trainees already imported.', { id: 'plan-sv-help', title: 'For supervisors' }),
+          panel('The set', h('div', { class: 'stack' }, field('Title', name, 'plan-sv-name-field'), field('Note to trainees', note, 'plan-sv-note-field')), { id: 'plan-s1' }),
+          panel('Add an item', h('div', { class: 'plan-form' }, kind, ref, free ? h('div', { class: 'grow' }, field('Text', free, 'plan-sv-text-field')) : null, field('Due', due, 'plan-sv-due-field'), min, big, addBtn), { id: 'plan-s2' }),
+          panel('Items in the set', h('div', { class: 'stack' }, lst, h('div', { class: 'row' }, out,
+            ui.button({ id: 'plan-sv-clear', label: 'Start a new set', kind: 'quiet', onClick: () => { upd({ id: rid(), title: '', note: '', items: [] }); render(); } }))), { id: 'plan-s3' })];
       }
 
-      function render() {
+      // render(focusId, done): the tab is built again. What was typed in a box of DRAFTS is kept, except in the boxes named in done;
+      // the focus stays on the same control, or goes to focusId (after a removal).
+      function render(focusId, done) {
         if (!alive) return;
-        BL.clear(body);
-        const p = get();
-        body.appendChild(st.tab === 'setup' ? tabSetup(p) : st.tab === 'remind' ? tabRemind(p) : st.tab === 'supervisor' ? tabSupervisor(p) : tabPlan(p));
-        refresh();
+        for (const id of DRAFTS) { const e = document.getElementById(id); if (e) st.draft[id] = e.value; }
+        for (const id of done || []) delete st.draft[id];
+        ui.keepFocus(() => {
+          T = null; BL.clear(body);
+          const p = get(), kids = st.tab === 'setup' ? tabSetup(p) : st.tab === 'remind' ? tabRemind(p) : st.tab === 'supervisor' ? tabSupervisor(p) : tabPlan(p);
+          for (const k of kids) if (k) body.appendChild(k);
+          for (const id of DRAFTS) { const e = st.draft[id] !== undefined && document.getElementById(id); if (e) e.value = st.draft[id]; }
+          refresh();
+        });
+        const e = focusId && document.getElementById(focusId);
+        if (e) { if (!/^(A|BUTTON|INPUT)$/.test(e.tagName)) e.setAttribute('tabindex', '-1'); try { e.focus(); } catch (x) { /* ignore */ } }
       }
       render();
       this._off = () => { alive = false; };
