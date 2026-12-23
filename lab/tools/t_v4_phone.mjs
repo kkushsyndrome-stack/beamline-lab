@@ -265,6 +265,14 @@ try {
     ok(b.keys.length >= 4 && b.keys.every(k => !k.cut), 'at ' + w + ' x ' + h + ' and 150 % text no word of the bar is cut', JSON.stringify(b.keys.map(k => [k.word, k.cut, k.w])));
   }
 
+  // ------------------------------------------------------------------ 5b. a choice in the toolbar keeps one row, however long its words
+  await size(375, 812);
+  for (const r of ['motion', 'ct', 'tps', 'mlc']) {
+    await fresh(r, { wait: 900 });
+    const q = await J(`Array.from(document.querySelectorAll('.wb-toolbar .seg')).filter(e => e.getClientRects().length).map(e => ({ n: e.querySelectorAll('button').length, tops: new Set(Array.from(e.querySelectorAll('button')).filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().top))).size }))`);
+    ok(q.every(x => x.tops <= 1), 'at 375 x 812 a choice in the toolbar of ' + r + ' stands in one row', JSON.stringify(q));
+  }
+
   // ------------------------------------------------------------------ 6. a short window: no bar, nothing sticky
   for (const [w, h] of [[812, 375], [320, 256]]) {
     await size(w, h); await fresh('tank', { wait: 900 });

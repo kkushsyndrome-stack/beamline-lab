@@ -190,7 +190,8 @@ html[data-page="simulator"] { scrollbar-gutter: stable; }
 .wb-toolbar .btn.icon-only { min-width: var(--sp-6); }
 .wb-toolbar .btn.primary { margin-right: var(--sp-1); padding: 0 var(--sp-3); }
 .wb-toolbar [data-folded] { display: none !important; }
-.wb-toolbar .seg { flex: none; }
+/* a choice keeps one row: where it is wider than the room for tools it slides with them */
+.wb-toolbar .seg { flex: none; flex-wrap: nowrap; max-width: none; }
 .wb-toolbar .seg button { white-space: nowrap; }
 .wb-toolbar .sep { flex: 1 1 auto; min-width: var(--sp-2); }
 .wb-toolbar .vr { width: 1px; align-self: stretch; margin: var(--sp-1); background: var(--screen-line); }
