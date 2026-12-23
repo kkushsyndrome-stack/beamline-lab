@@ -138,7 +138,9 @@
     soon();
     // again when the row, the name or the switcher takes another size (a set-up opened, another text size)
     const parts = [row, row.querySelector('.wb-title'), row.querySelector('.ui-chips'), row.querySelector('.wb-head-actions')].filter(Boolean);
-    try { const ro = new ResizeObserver(() => { const w = parts.map(x => x.offsetWidth).join(' ') + ' ' + row.offsetHeight; if (w !== was) { was = w; soon(); } }); parts.forEach(x => ro.observe(x)); } catch (e) { /* the first fit stands */ }
+    // (each watcher ends with the page; without one the first fit stands)
+    const sized = () => { const w = parts.map(x => x.offsetWidth).join(' ') + ' ' + row.offsetHeight; if (w !== was) { was = w; soon(); } };
+    for (const x of parts) BL.ui.onSize(x, sized);
     try { if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(soon); } catch (e) { /* the same */ }
   }
   // The slot is filled as the workbench is built, so the head has its final height before its first paint.
