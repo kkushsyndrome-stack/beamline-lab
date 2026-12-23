@@ -1049,9 +1049,14 @@
       function railBeam() {
         const elec = S.tab === 'electrons' || (S.tab === 'databook' && S.book === 'elec'), key = elec ? 'eBeam' : 'beam', list = elec ? electronBeams() : photonBeams();
         if (!list.some(m => m.id === S[key])) S[key] = (list[0] || {}).id;
-        const bm = BL.beams.get(S[key]), mc = bm && BL.machines && BL.machines.forBeam ? BL.machines.forBeam(bm.id) : null;
-        return BL.ui.group('Machine and beam', [BL.ui.select({ id: 'mu-mbeam', label: elec ? 'Electron beam' : 'Photon beam', items: machItems(list), value: S[key], onChange: v => { S[key] = v; save(); rebuildTab(); } }),
-          bm ? h('p', { class: 'ui-hint', id: 'mu-beaminfo', text: (mc ? (mc.vendor === 'Generic' ? mc.model : mc.vendor + ' ' + mc.model) + ', ' : '') + 'SAD ' + (bm.sad || 100) + ' cm, ' + (bm.kind === 'photon' ? 'TPR20,10 ' + fmt.fix(bm.quality.tpr2010, 3) : 'R50 ' + fmt.fix(bm.quality.R50, 1) + ' cm') + '. ' + (bm.matched || '') }) : null,
+        // the line under the list says the data of the beam that is chosen now
+        const about = () => {
+          const bm = BL.beams.get(S[key]), mc = bm && BL.machines && BL.machines.forBeam ? BL.machines.forBeam(bm.id) : null;
+          return bm ? (mc ? (mc.vendor === 'Generic' ? mc.model : mc.vendor + ' ' + mc.model) + ', ' : '') + 'SAD ' + (bm.sad || 100) + ' cm, ' + (bm.kind === 'photon' ? 'TPR20,10 ' + fmt.fix(bm.quality.tpr2010, 3) : 'R50 ' + fmt.fix(bm.quality.R50, 1) + ' cm') + '. ' + (bm.matched || '') : '';
+        };
+        const info = h('p', { class: 'ui-hint', id: 'mu-beaminfo', text: about() });
+        return BL.ui.group('Machine and beam', [BL.ui.select({ id: 'mu-mbeam', label: elec ? 'Electron beam' : 'Photon beam', items: machItems(list), value: S[key], onChange: v => { S[key] = v; save(); info.textContent = about(); rebuildTab(); } }),
+          info,
           BL.machines && BL.machines.notice ? BL.ui.notice({ id: 'mu-mach' }) : null], { id: 'mu-g-beam' });
       }
       function railMine() {

@@ -175,6 +175,9 @@ app.visit('mu-databook'); app.click('#mu-copy');
   const s1 = C.muSAD(Object.assign({ mine: C.mine.book }, o)); ok(Math.abs(s1.mu / base.mu - 1) < 0.01, 'the synthetic sample is within 1% of the model (' + (100 * (s1.mu / base.mu - 1)).toFixed(2) + '%)');
   ok(C.machItems(BL.beams.list().filter(x => x.kind === 'photon')).map(g => g.group).join('|').indexOf('Varian TrueBeam') > 0, 'the beam picker items are grouped by vendor and machine');
   app.visit('mu-sad'); ok(/TrueBeam 6 MV/.test(app.text('#mu-mbeam')) && /not affiliated/.test(app.text('#mu-machnote')), 'the rail has the grouped beam picker and the notice');
+  // the line under the list is the chosen beam's, also right after another choice
+  { const tpr = id => 'TPR20,10 ' + BL.beams.get(id).quality.tpr2010.toFixed(3), l0 = app.text('#mu-beaminfo'), l1 = (app.input('#mu-mbeam', 'x6fff'), app.text('#mu-beaminfo')), l2 = (app.input('#mu-mbeam', 'x6'), app.text('#mu-beaminfo'));
+    ok(tpr('x6') !== tpr('x6fff') && l0.includes(tpr('x6')) && l1.includes(tpr('x6fff')) && l2.includes(tpr('x6')), 'the line under the beam list gives the data of the beam that is chosen now', [l0, l1, l2].join(' | ')); }
   C.state.mine = true; app.click('#mu-tab-databook'); app.click('#mu-tab-calc');
   ok(!!app.document.getElementById('mu-minecmp') && /\d/.test(app.text('#mu-mine-diff')), 'with the trainee data on, the calculator shows them against the model');
   ok(/Monitor units\s*[\d.]+/.test(app.text('#mu-tiles')), 'the headline MU is a tile above the tabs');
