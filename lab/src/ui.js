@@ -1713,7 +1713,7 @@
     // a page that empties its toolbar (BL.clear) takes the Missions button with it: the dock lends it to the toolbar again
     const dockSync = () => { const d = W.dock; if (d && d.button && d.render && d.isConnected && d._orphan !== undefined && !d.button.isConnected) d.render(); };
     try { if (window.MutationObserver) { new MutationObserver(tbSoon).observe(toolbar, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'tabindex'] }); new MutationObserver(statusLast).observe(stage, { childList: true }); } } catch (e) { /* the order is a nicety */ }
-    frame(() => { endLast(); statusLast(); roveSync(); frame(() => { endLast(); statusLast(); roveSync(); fold(); if (SIM.info === I && !I.built) { I.built = true; fireWb(I); restorePending(); I.snapNow(); } }); });     // after the page has mounted its tools
+    frame(() => { if (SIM.info === I && csFollow(W, false)) placeKeep(); endLast(); statusLast(); roveSync(); frame(() => { if (SIM.info === I) { csFollow(W, true); placeKeep(); } endLast(); statusLast(); roveSync(); fold(); if (SIM.info === I && !I.built) { I.built = true; fireWb(I); restorePending(); I.snapNow(); } }); });     // after the page has mounted its tools
     const stopsOf = () => {
       const seen = e => !e.disabled && !(e.closest && e.closest('[hidden], .calm2-moved, .ui-menu, [data-folded]')) && !(e.getClientRects && document.body.contains(e) && e.getClientRects().length === 0 && typeof window.ResizeObserver === 'function');
       const stops = [], groups = new Set();
@@ -3702,6 +3702,31 @@
     if (o && o.focus) { const k = back && back.isConnected !== false && back.getClientRects && back.getClientRects().length ? back : document.getElementById('tab-controls'); if (k) { try { k.focus(); } catch (e) { /* ignore */ } } }
   }
   ui.controlsSheet = { open: csOpen, close: csClose, fold: fold, unfold: unfold, taller: taller, isOpen: () => CS.open, isFolded: () => CS.folded, side: () => (CS.open ? CS.side : ''), can: csCan };
+  // a page may build its workbench again in place (a choice that changes what the dock holds). The sheet then goes over to the new
+  // dock as it stood, before anything is painted; a dock with nothing in it closes it (last: the second and last look)
+  function csFollow(W, last) {
+    if (!CS.open || CS.W === W || (CS.W && CS.W.root.isConnected)) return true;
+    const key = CS.opener, was = CS.folded, tall = CS.tall;
+    if (!W.rail || !W.rail.firstElementChild) { if (last) csClose({ focus: false }); return last; }
+    if (!csOpen(key)) { csClose({ focus: false }); return true; }
+    W.railEl.removeAttribute('data-state'); if (tall) taller(true); if (was) fold();
+    PLACE.sheet = true;
+    return true;
+  }
+  // The keyboard keeps its place. A page may build its dock, or itself, again when a control changes or a calculation ends; the
+  // control that had the focus is then gone and the browser drops the focus. As soon as the page has a control with the same id
+  // again, it gets the focus and is brought into view. Not after a press beside the control, nor when another page has opened.
+  // While the sheet has not gone over to the new dock yet, csFollow comes first.
+  const PLACE = { el: null, seq: 0, sheet: false };
+  function placeSeen(ev) { const t = ev.target; if (PLACE.el && !PLACE.el.isConnected && CS.head && t === CS.head.title) return; PLACE.el = t && t.id ? t : null; PLACE.seq = BL.navSeq; }
+  function placeLeft(ev) { if (PLACE.el && !PLACE.el.contains(ev.target)) PLACE.el = null; }
+  function placeKeep() {
+    if (CS.open && CS.W && !CS.W.root.isConnected) return;
+    const p = PLACE.el, a = document.activeElement, title = PLACE.sheet && CS.head && a === CS.head.title; PLACE.sheet = false;
+    if (!p || p.isConnected || PLACE.seq !== BL.navSeq || (a && a !== document.body && !title)) return;
+    const e = document.getElementById(p.id); if (!e || e.disabled || !e.getClientRects || !e.getClientRects().length) return;
+    try { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (er) { /* it stays where the browser put it */ }
+  }
   // the bottom bar's Controls key: the sheet takes it where it can; elsewhere (false) the bar opens the dock in the page
   function controlsKey(key) {
     if (CS.open && !CS.folded) { csClose({ focus: true }); return true; }
@@ -3986,6 +4011,8 @@
     // the fold when the focus leaves, and the room for the pinned stage when the window changes
     csWire(); requestAnimationFrame(csWire); setTimeout(csWire, 0);
     document.addEventListener('focusin', csFocus, true);
+    document.addEventListener('focusin', placeSeen, true); document.addEventListener('pointerdown', placeLeft, true);
+    try { new MutationObserver(() => { if (PLACE.el && !PLACE.el.isConnected) placeKeep(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { /* no observer: the focus stays where the browser puts it */ }
     window.addEventListener('resize', () => { if (CS.open) csSize(); });
     ui.keys.add({ id: 'kit-search', keys: 'Ctrl+K', global: true, inDialog: true, label: 'Open or close search', run: () => { if (ui.palette.isOpen()) ui.palette.close(); else ui.palette.open(); } });
     ui.keys.add({ id: 'kit-escape', keys: 'Escape', global: true, inDialog: true, typing: true, label: 'Close the open menu, pop-over or sheet',
