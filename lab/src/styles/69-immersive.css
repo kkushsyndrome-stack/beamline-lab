@@ -25,11 +25,10 @@ html[data-focus="stage"] body { overflow: hidden; }
 html[data-focus="stage"] .app { display: block; }
 html[data-focus="stage"] #view .wb.lab-focused > .wb-body > .wb-main {
   position: fixed; inset: var(--wb-full-top, 0px) 0 0 0; z-index: var(--z-full); overflow: auto; overscroll-behavior: contain; gap: 0; margin: 0; max-width: none;
-  background: var(--bg); scrollbar-gutter: stable;
-  --stage-h: max(240px, calc(100dvh - var(--tb-h) - var(--status-h) - var(--strip-h) - var(--wb-extra, 0px))); }
-/* before the first run (no strip, no prediction) the strip's share stays with the stage; it is taken back, in one
-   bl:stagebudget, when the first result lands */
-html[data-focus="stage"] #view .wb.lab-focused.wb-full-bare > .wb-body > .wb-main { --stage-h: max(240px, calc(100dvh - var(--tb-h) - var(--status-h) - var(--wb-extra, 0px))); }
+  background: var(--bg); scrollbar-gutter: stable; }
+/* the stage budget of the full window, --stage-h on this column, is written by workspace.js (fullSync): no style file but
+   00-tokens.css declares a custom property. Before the first run (no strip, no prediction) the strip's share stays with
+   the stage; it is taken back, in one bl:stagebudget, when the first result lands */
 html[data-focus="stage"] .wb.lab-focused .wb-stage, html[data-focus="stage"] .wb.lab-focused .wb-toolbar,
 html[data-focus="stage"] .wb.lab-focused .wb-statusline, html[data-focus="stage"] .wb.lab-focused .wb-tiles { border-radius: 0; }
 html[data-focus="stage"] .wb.lab-focused .wb-tiles { box-shadow: none; }

@@ -17,8 +17,9 @@
 .trace-empty { font-size: var(--t-s); line-height: var(--lh-head); color: var(--screen-dim); }
 
 /* the table: beside the picture at expanded and wider (the readings pane keeps min(272 px x text scale, 36 %)), under it below */
-.wb-stage-body.has-trace-table { --trace-w: min(calc(272px * var(--ts, 1)), 36%); padding-right: var(--trace-w); }
-.wb-tracetable { position: absolute; top: 0; right: 0; bottom: 0; width: var(--trace-w, 272px); display: flex; flex-direction: column; min-height: 0; background: var(--screen-2); border-left: 1px solid var(--screen-line); color: var(--screen-ink); z-index: var(--z-stage); }
+.wb-stage-body.has-trace-table { padding-right: min(calc(272px * var(--ts, 1)), 36%); }
+.wb-tracetable { position: absolute; top: 0; right: 0; bottom: 0; width: 272px; display: flex; flex-direction: column; min-height: 0; background: var(--screen-2); border-left: 1px solid var(--screen-line); color: var(--screen-ink); z-index: var(--z-stage); }
+.wb-stage-body.has-trace-table .wb-tracetable { width: min(calc(272px * var(--ts, 1)), 36%); }
 #view[data-tier="compact"] .wb-stage-body.has-trace-table, #view[data-tier="medium"] .wb-stage-body.has-trace-table { padding-right: 0; }
 #view[data-tier="compact"] .wb-tracetable, #view[data-tier="medium"] .wb-tracetable { position: static; width: auto; max-height: max(calc(200px * var(--ts)), 32dvh); border-left: 0; border-top: 1px solid var(--screen-line); }
 .trace-table-title { flex: none; margin: 0; padding: var(--sp-3) var(--sp-3) var(--sp-2); font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--screen-dim); }

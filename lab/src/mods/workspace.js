@@ -182,7 +182,7 @@
     // starts under it (--wb-full-top, whole pixels); while the strip and the prediction slot are both empty (before the first run)
     // the stage budget leaves out --strip-h (class wb-full-bare); each change is one bl:stagebudget. The toolbar's label names the
     // lab and its set-up, since the head is kept for speech only.
-    let fullRO = null, syncT = 0, label0 = null;
+    let fullRO = null, syncT = 0, label0 = null, fullH = '';
     const byId = s => document.getElementById(id + s);
     const tall = el => !!(el && el.isConnected && !el.hidden && el.getBoundingClientRect().height >= 1);
     function fullSync() {
@@ -193,6 +193,9 @@
       if (root.style.getPropertyValue('--wb-full-top') !== top) { root.style.setProperty('--wb-full-top', top); changed = true; }
       const bare = !tall(byId('-strip')) && !tall(byId('-predict-slot'));
       if (root.classList.contains('wb-full-bare') !== bare) { root.classList.toggle('wb-full-bare', bare); changed = true; }
+      // the full window's stage budget on the stage column (inline: only 00-tokens.css declares custom properties in a style file)
+      const main = byId('-main'), sh = 'max(240px, calc(100dvh - var(--tb-h) - var(--status-h)' + (bare ? '' : ' - var(--strip-h)') + ' - var(--wb-extra, 0px)))';
+      if (main && fullH !== sh) { main.style.setProperty('--stage-h', sh); fullH = sh; changed = true; }
       if (changed && ui.stageBudget) ui.stageBudget();
     }
     const syncSoon = () => { if (!syncT) syncT = requestAnimationFrame(fullSync); };
@@ -212,6 +215,7 @@
         }
       } else {
         root.style.removeProperty('--wb-full-top'); root.classList.remove('wb-full-bare');
+        { const main = byId('-main'); if (main) main.style.removeProperty('--stage-h'); fullH = ''; }
         if (tbLabel && label0 !== null) { tbLabel.textContent = label0; label0 = null; }
       }
     }
