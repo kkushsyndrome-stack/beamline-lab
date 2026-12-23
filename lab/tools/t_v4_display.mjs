@@ -464,7 +464,7 @@ else {
   const src = readFileSync(join(HERE, '..', 'src', 'app.js'), 'utf8');
   ok(!/addEventListener\('keydown'[^\n]*'\?'/.test(src) && !/ev\.key === '\?'/.test(src), 'app.js has no "?" listener of its own (it is a registered key)');
   const searchJs = readFileSync(join(HERE, '..', 'src', 'mods', 'search.js'), 'utf8');
-  ok(BL.__searchKey === true && /if \(!BL\.__searchKey\)/.test(searchJs), 'search.js leaves "/" to the registry (BL.__searchKey is set before it loads)');
+  ok(!/document\.addEventListener\('keydown'/.test(searchJs) && !/ev\.key !== '\/'/.test(searchJs), 'search.js has no "/" listener of its own (it is a registered key)');
   app.fire('body', 'keydown', { key: '?', shiftKey: true });
   const kl = app.document.getElementById('keys-list');
   ok(!!kl && /Search sections, set-ups, tutorials, lessons and questions/.test(kl.textContent) && kl.querySelectorAll('tr[data-key-id]').length >= ids.length, 'Shift ? opens the keys sheet built from the registry', kl && kl.querySelectorAll('tr[data-key-id]').length);

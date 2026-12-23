@@ -1,12 +1,13 @@
 // The figures of the lessons (src/mods/figures.js, src/content/f_*.js, src/styles/71-figures.css):
-//   node tools/t_v4_figures.mjs [--page <built page or URL>] [--only <regex on the lesson's id>] [--data] [--shots <folder>] [--with <file>]
+//   node tools/t_v4_figures.mjs [--page <built page or URL>] [--only <regex on the lesson's id>] [--data] [--shots <folder>] [--with <file>] [--places]
 // Part 1, in the stand-in page of tools/dom.mjs, every figure:
 //   - its lesson is there and is not replaced by another, and exactly one section has the title it names;
 //   - it can be made: every value of its curves and pictures is a finite number, the points picked out lie inside the plot, it takes less
 //     than 400 ms (twenty times the time wanted, since a test may run beside others);
 //   - the caption is one to three sentences and ends with a full stop; the words hold numbers of the program and nothing undefined;
 //   - the way into the lab leads to a page, and to a set-up that is there;
-//   - a drawing for a plate 300 px and 690 px wide keeps its lettering inside.
+//   - a drawing for a plate 300 px and 690 px wide keeps its lettering inside;
+//   - the paragraph it stands after begins as tools/v4_figure_places.json says and does not end with a colon (--places writes that file anew).
 // Part 2, in a real browser (Edge or Chrome; left out with --data), at 1440 x 900 and 375 x 812: each lesson shows its figures in order,
 //   numbered from 1; each plate is filled and as wide as the text; no lettering is cut by the plate or lies on other lettering; nothing is
 //   wider than the window; leaving the lesson ends its charts. --shots writes a picture of each figure (<lesson>-<n>__<W>x<H>.png).
@@ -39,12 +40,31 @@ const goodRoute = r => {
   if (m[1] === 'tutorial') return (BL.TUTORIALS || []).some(t => t.id === m[2]);
   return (BL.PRESETS[m[1]] || []).some(p => String(p.id) === m[2]) || (BL.mrphys && m[1] === 'mrphys' && BL.mrphys.parts().some(p => m[2] === p.id || m[2].indexOf(p.id + '-') === 0));
 };
+// the paragraphs of a section as the page makes them; a figure stands after number `after`. tools/v4_figure_places.json keeps how that paragraph
+// begins, so a figure that has moved because a lesson was rewritten is found here and not by a reader
+const PLACES = join(HERE, 'v4_figure_places.json'), places = {}, known = !WITH && existsSync(PLACES) ? JSON.parse(readFileSync(PLACES, 'utf8')) : null;
+const blocks = html => {
+  const L = [], re = /<(\/?)([a-z][a-z0-9]*)\b[^>]*?(\/?)>/gi, src = BL.syllabus.splitLongHtml(html); let depth = 0, from = 0, m;
+  while ((m = re.exec(src))) {
+    if (/^(br|sub|sup|b|i|em|strong|span|a|code|img|hr)$/i.test(m[2])) continue;
+    if (m[1]) { if (--depth === 0) L.push(FIG.plain(src.slice(from, re.lastIndex))); } else if (!m[3]) { if (!depth) from = m.index; depth++; }
+  }
+  return L;
+};
 let slow = [], charted = null;
 for (const f of all) {
   const who = f.lesson + ' / ' + FIG.plain(f.section), mod = M.find(m => m.id === f.lesson);
   if (!ok(mod && !mod.supersededBy, who + ': its lesson is there and is the one in use', mod ? 'replaced by ' + mod.supersededBy : 'no such lesson')) continue;
   const secs = (mod.lesson || []).filter(s => FIG.plain(s[0]) === FIG.plain(f.section));
   ok(secs.length === 1, who + ': one section has this title', secs.length + ' found; the titles are: ' + (mod.lesson || []).map(s => FIG.plain(s[0])).join(' | '));
+  if (secs.length === 1) {
+    const n1 = f.after === undefined ? 1 : f.after, B = blocks(secs[0][1]), at = B[n1 - 1], next = B[n1], key = f.lesson + ' / ' + FIG.plain(f.section) + ' / ' + (f.n || all.filter(q => q.lesson === f.lesson && q.section === f.section).indexOf(f) + 1);
+    if (ok(at !== undefined, who + ': its paragraph is there', 'after ' + n1 + ' of ' + B.length)) {
+      places[key] = at.slice(0, 48);
+      ok(!/:$/.test(at) || n1 === B.length, who + ': it does not part a sentence from what it announces', at.slice(-60) + ' | ' + String(next).slice(0, 40));
+      if (known && !flag('places', null)) ok(known[key] === places[key], who + ': the paragraph before it still begins as it did (look at the page; if the place is right: --places)', { was: known[key], is: places[key] });
+    }
+  }
   const cap = FIG.plain(f.caption), sents = cap.split(/[.](?:\s|$)/).filter(Boolean).length;
   ok(/\.$/.test(cap) && sents <= 3 && cap.length <= 340, who + ': the caption is one to three sentences', cap);
   ok(!f.lab || goodRoute(f.lab), who + ': the way into the lab is there', f.lab);
@@ -72,6 +92,8 @@ for (const f of all) {
 }
 slow = slow.sort((a, b) => b[0] - a[0]).slice(0, 3);
 console.log('note: ' + all.length + ' figures in ' + new Set(all.map(f => f.lesson)).size + ' lessons' + (slow.length ? '; the slowest: ' + slow.map(s => s[1] + ' ' + Math.round(s[0]) + ' ms').join(', ') : ''));
+
+if (flag('places', null) && !WITH && !ONLY) { writeFileSync(PLACES, JSON.stringify(places, null, 1) + '\n'); console.log('note: ' + Object.keys(places).length + ' places written'); }
 
 // ---------------------------------------------------------------- part 2: on the page
 for (const k of Reflect.ownKeys(globalThis)) { const d = Object.getOwnPropertyDescriptor(globalThis, k); if (d.configurable && own[k] && (d.value !== own[k].value || d.get !== own[k].get)) Object.defineProperty(globalThis, k, own[k]); }

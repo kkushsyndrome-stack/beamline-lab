@@ -308,6 +308,8 @@ BL.views.focusp = { title: 'Focus P', enter(el, arg) { el.appendChild(h('h1', { 
 // ---- tabs in one section: the focus stays on the tab and only the sub-page title is said (a real key flow on mrphys and about)
 {
   const app2 = app;      // the same program: a second boot in one process would leave the first one's hash handler running
+  // a tab writes its address with history.replaceState (BL.link), which this harness leaves empty: here it moves the hash, with no event, as a browser does
+  app2.window.history.replaceState = (s, t, u) => { if (u && String(u).charAt(0) === '#') app2.window.location._hash = String(u); };
   const d2 = app2.document, say2 = () => (d2.getElementById('announcer') || { textContent: '' }).textContent;
   for (const [label, start, tabPrefix, section] of [['mrphys', 'mrphys', 'mrphys-tab-', 'mrphys'], ['about', 'about', 'about-tab-', 'about']]) {
     app2.visit(start); await sleep(150);

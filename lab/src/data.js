@@ -44,94 +44,176 @@
     ['NIST X-ray mass attenuation coefficients', 'https://physics.nist.gov/PhysRefData/XrayMassCoef/tab4.html'],
     ['IAEA, Radiation Oncology Physics: A Handbook for Teachers and Students (Podgorsak, 2005)', 'https://www.iaea.org/publications/7086/radiation-oncology-physics']];
 
+  // The look of the reference pages (study plan, data, about, search; look book 09 and 14), on BL.ui.page: .pp is the class a page
+  // gives BL.ui.panel for a paper panel (title row, hairline, content), .pp-strip holds one row of read-outs (BL.ui.tiles) with the
+  // first one leading, .pp-two two panels side by side, .pp-col one of two columns of panels, .pp-fit a panel as wide as its text,
+  // .pp-notes quiet notes at the foot, .pp-prose text at reading width, .pp-zero a read-out whose value is nothing yet, .pp-word one
+  // whose value is a word. The rules that name parts of the kit (header, body, .ui-tile...) all stand in this block; they go when the
+  // kit has a paper panel and a strip of its own.
+  BL.addStyle('pages', `
+    .panel.pp { background: var(--surface); border: 0; border-radius: var(--r); box-shadow: var(--e0); }
+    .panel.pp > header { flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); min-height: var(--sp-7); padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--line); }
+    .panel.pp > header > :first-child { flex: 1 1 auto; }
+    .panel.pp > .body { padding: var(--sp-4); }
+    .panel.pp.flush > .body { padding: 0; gap: 0; }
+    .panel.pp.flush > .body > :is(p, .callout, .row, .ui-tiles) { margin: var(--sp-3) var(--sp-4); }
+    .panel.pp > header h3 { margin: 0; }
+    .pp-flow { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+    .pp-strip { min-width: 0; overflow: hidden; background: var(--surface); border-radius: var(--r); box-shadow: var(--e0); }
+    .pp-strip > .ui-tiles { grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(136px * var(--ts))), 1fr)); margin-bottom: -1px; border-top: 0; }
+    .pp-strip .ui-tile-label { color: var(--ink-2); font-size: var(--t-xs); }
+    .pp-strip .ui-tile-num { font-size: var(--t-xl); }
+    .pp-strip .ui-tile:first-child .ui-tile-num { font-size: var(--t-num); }
+    .pp-strip .ui-tile:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+    @media (min-width: 768px) { .pp-strip .ui-tile:first-child:nth-last-child(n) { grid-column: span 2; } }
+    .pp-word .ui-tile-num { font-family: var(--font-b); }
+    .pp-zero .ui-tile-num, .pp-zero .ui-tile-unit { color: var(--ink-3); }
+    .pp-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: var(--sp-4); align-items: start; min-width: 0; }
+    .pp-col { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+    .pp-fit { width: fit-content; max-width: 100%; }
+    .pp-notes { display: flex; flex-direction: column; gap: var(--sp-3); }
+    .pp-notes > .callout { max-width: 80ch; }
+    .pp-prose { max-width: 72ch; }
+  `);
   BL.addStyle('datapg', `
-    .dt-ctl { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-end; margin-bottom: var(--sp-3); min-width: 0; }
+    .dt-ctl { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-4); align-items: flex-end; min-width: 0; }
     .dt-ctl > * { min-width: 0; max-width: 100%; }
-    .dt-ctl .ui-field { min-width: min(100%, 150px); }
+    .dt-ctl .ui-field { min-width: min(100%, 10em); }
+    .dt-look { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
+    .dt-look > .panel, .dt-cols > * { min-width: 0; }
+    #data-values .scroll-x > .tbl { border: 0; border-radius: 0; }
+    #data-values .scroll-x { border-radius: 0 0 var(--r) var(--r); }
+    #data-values td, #data-values tbody th { font-family: var(--font-m); font-weight: var(--w-num); font-variant-numeric: tabular-nums; }
+    #data-values tr.at > * { background: var(--here); }
     .dt-formulae { display: grid; gap: var(--sp-5) var(--sp-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
     .dt-formulae section { min-width: 0; }
-    .dt-formulae h3 { font-size: var(--t-l); margin: 0 0 var(--sp-2); padding-bottom: var(--sp-2); border-bottom: 1px solid var(--line); }
-    .dt-formulae ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
-    .dt-formulae li { padding: 8px 0; border-top: 1px solid var(--line); font-size: calc(15px * var(--ts)); line-height: 1.6; overflow-wrap: anywhere; } .dt-formulae li:first-child { border-top: 0; padding-top: 0; }
-    .dt-formulae sub, .dt-formulae sup, .dt-model sub, .dt-model sup, .dt-sec sub, .dt-sec sup, .dt-lookup sub, .dt-lookup sup { font-size: max(var(--t-xs), .8em); line-height: 0; }
-    .dt-model dt { font-family: var(--font-d); font-weight: 600; letter-spacing: .03em; color: var(--ink); font-size: var(--t-m); }
-    .dt-model dd { margin: 2px 0 12px; color: var(--ink-2); font-size: var(--t-m); line-height: 1.55; max-width: 80ch; }
-    .dt-src { list-style: none; padding: 0; margin: 0; }
-    .dt-src li { padding: 8px 0; border-top: 1px solid var(--line); font-size: var(--t-m); overflow-wrap: anywhere; } .dt-src li:first-child { border-top: 0; }
-    .dt-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
-    @media (max-width: 1040px) { .dt-cols { grid-template-columns: minmax(0, 1fr); } }
-    .dt-sec { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
-    .dt-sec > h2 { font-size: var(--t-xl); }
-    .dt-sec .small, .dt-sec .dim { font-size: var(--t-s); }
-    .dt-checks .tbl td, .dt-checks .tbl th { font-size: var(--t-s); }
+    .dt-formulae h3 { font-size: var(--t-m); margin: 0; padding-bottom: var(--sp-2); border-bottom: 1px solid var(--line); }
+    .dt-formulae ul, .dt-src { list-style: none; padding: 0; margin: 0; }
+    .dt-formulae li { padding: var(--sp-2) 0; border-top: 1px solid var(--line); font-size: var(--t-m); line-height: var(--lh-read); overflow-wrap: anywhere; }
+    .dt-formulae li:first-child, .dt-src li:first-child { border-top: 0; }
+    .dt-page sub, .dt-page sup { font-size: max(var(--t-xs), .8em); line-height: 0; }
+    .dt-model { margin: 0; }
+    .dt-model dt { font-weight: var(--w-head); color: var(--ink); font-size: var(--t-m); }
+    .dt-model dd { margin: var(--sp-0) 0 var(--sp-3); color: var(--ink-2); font-size: var(--t-m); line-height: var(--lh); max-width: 72ch; }
+    .dt-src li { padding: var(--sp-2) 0; border-top: 1px solid var(--line); font-size: var(--t-m); overflow-wrap: anywhere; }
+    .dt-src a { display: inline-block; min-height: var(--sp-5); }
+    .dt-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
+    .dt-side { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+    .dt-checks .scroll-x > .tbl { border: 0; }
+    @media (max-width: 1099.98px) { .dt-look, .dt-cols { grid-template-columns: minmax(0, 1fr); } }
   `);
-  let charts = [];
-  BL.views.data = {
-    enter(root) {
-      const st = Object.assign({ mat: 'water', E: 1.25, tab: 'photon' }, BL.store.get('data', {}));
-      const wrap = h('div', { class: 'wrap pg' });
-      root.appendChild(wrap);
-      wrap.appendChild(BL.pg.head({ eyebrow: 'Data', title: 'The numbers behind the bench', lead: 'Coefficients and stopping powers exactly as the engine uses them, a formula sheet, what the engine models and what it leaves out, and the documents behind the syllabus.' }));
 
-      // the look-up: controls, one chart, the read-offs as tiles
-      const tabSeg = BL.ui.seg({ id: 'data-tab', label: 'Show', items: [['photon', 'Photon coefficients'], ['electron', 'Electron stopping power'], ['proton', 'Proton stopping power']], value: st.tab, onChange: t => { st.tab = t; if (t === 'proton' && st.E < 5) st.E = 150; if (t !== 'proton' && st.E > 20) st.E = 6; eIn.set(st.E, false); draw(); } });
-      const sel = BL.ui.select({ id: 'data-mat', label: 'Material', items: MATS.map(k => [k, B.MATS[BL.ID[k]].name + (B.MATS[BL.ID[k]].note ? ' (' + B.MATS[BL.ID[k]].note + ')' : '')]), value: st.mat, onChange: v => { st.mat = v; draw(); } });
-      const eIn = BL.ui.number({ id: 'data-e', label: 'Read off at', value: st.E, min: 0.01, max: 1000, step: 0.1, unit: 'MeV', decimals: 3, onChange: v => { if (v > 0) { st.E = v; draw(); } } });
-      const box = h('div'), tiles = BL.ui.tiles([], { id: 'data-tiles', dense: true });
-      wrap.appendChild(BL.ui.panel('Look-up', [h('div', { class: 'dt-ctl' }, tabSeg, sel, eIn), box, tiles], { id: 'data-lookup', class: 'dt-lookup', help: 'The curves are the tables the engine reads, not fits. Change the energy to read a value off; the vertical mark follows it.' }));
-      const chart = new BL.Chart(box, { aspect: 0.42, maxH: 380, minH: 240 });
+  // The three look-ups. For each: the range of energies, what is read off at an energy (id, label, value, unit; the first leads), the
+  // columns of the table beside the chart (ids of the read-offs) and its energies. Every value comes from the engine's own tables.
+  const html = t => h('span', { html: t }), clampE = (e, a) => Math.max(a[0], Math.min(a[1], e));
+  // n significant figures with the zeros at the end kept (7.30, 0.1370), so a column shows one precision; fmt.sig where a power of ten is needed
+  const figs = (x, n) => { const s = Number(x).toPrecision(n); return !x || !isFinite(x) || s.indexOf('e') >= 0 ? fmt.sig(x, n) : s; };
+  // a material's name inside a sentence: water, but PMMA
+  const inText = m => (/^[A-Z][a-z]/.test(m.name) ? m.name.charAt(0).toLowerCase() + m.name.slice(1) : m.name);
+  const LOOK = {
+    photon: { name: 'Photon coefficients', range: [0.01, 20], title: m => 'Photon coefficients of ' + inText(m), cols: ['murho', 'muen', 'mfp', 'hvl'], at: [0.01, 0.02, 0.03, 0.05, 0.08, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20],
+      read(m, e) {
+        const mr = m.muRho(e), mu = mr * m.rho;
+        return [['murho', html('μ/ρ'), figs(mr, 4), 'cm²/g'], ['mu', html('μ'), figs(mu, 4), 'cm⁻¹'], ['hvl', 'Half-value layer', figs(Math.LN2 / mu, 3), 'cm'], ['mfp', 'Mean free path', figs(1 / mu, 3), 'cm'],
+          m.muEn ? ['muen', html('μ<sub>en</sub>/ρ'), figs(m.muEn(e), 4), 'cm²/g'] : null,
+          ['compton', 'Compton share', fmt.fix(100 * m.pCx(e), 1), '%'], ['pair', 'Pair share', fmt.fix(100 * m.pPx(e), 1), '%']].filter(Boolean);
+      } },
+    electron: { name: 'Electron stopping power', range: [0.02, 25], title: m => 'Electron stopping power of ' + inText(m), cols: ['col', 'rad', 'csda', 'csdacm'], at: [0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 6, 10, 15, 20, 25],
+      read(m, e) {
+        const sc = B.tab(m.sColE, e), sr = B.tab(m.sRad, e), r = B.tab(m.range, e);
+        return [['col', 'Collision', figs(sc, 4), 'MeV cm²/g'], ['rad', 'Radiative', figs(sr, 3), 'MeV cm²/g'], ['ratio', 'Radiative ÷ collision', figs(sr / sc, 3), ''], ['restricted', 'Restricted ÷ unrestricted', fmt.fix(B.tab(m.lColE, e) / sc, 3), ''],
+          ['csda', 'CSDA range', figs(r * m.rho, 4), 'g/cm²'], ['csdacm', 'CSDA range in this material', figs(r, 3), 'cm'], ['x0', 'Radiation length', figs(m.x0, 4), 'g/cm²']];
+      } },
+    proton: { name: 'Proton stopping power', range: [2, 300], title: m => 'Proton stopping power of ' + inText(m), cols: ['sp', 'range', 'rangecm', 'rsp'], at: [2, 5, 10, 20, 50, 70, 100, 150, 200, 250, 300],
+      read(m, e) {
+        const w = B.MATS[BL.ID.water], sp = B.ptab(m.pS, e), r = B.ptab(m.pRange, e);
+        return [['sp', 'Stopping power', figs(sp / m.rho, 4), 'MeV cm²/g'], ['range', 'Range', figs(r * m.rho, 4), 'g/cm²'], ['rangecm', 'Range in this material', figs(r, 3), 'cm'],
+          ['rsp', 'Stopping power relative to water', fmt.fix(sp / B.ptab(w.pS, e), 3), ''], ['nuc', 'Nuclear interaction length', figs(m.lamNucG, 3), 'g/cm²']];
+      } },
+  };
+  function chartOf(tab, m, E) {
+    const Es = [], fill = (a, b, k) => { for (let e = a; e <= b; e *= k) Es.push(e); }, marks = [{ x: E, label: fmt.sig(E, 3) + ' MeV' }];
+    if (tab === 'photon') {
+      fill(0.01, 20.001, 1.08);
+      const tot = e => m.muRho(e), c = e => m.pCx(e) * tot(e), p = e => m.pPx(e) * tot(e);          // exact, so the jumps at absorption edges show
+      return { x: { label: 'photon energy, MeV', name: 'energy', unit: 'MeV', log: true, min: 0.01, max: 20 }, y: { label: 'cm²/g', unit: 'cm²/g', log: true, min: 1e-3 },
+        series: [{ name: 'Total attenuation, μ/ρ', color: '--s1', width: 2.6, pts: Es.map(e => [e, tot(e)]) }, { name: 'Energy absorption, μen/ρ', color: '--s1', dash: [6, 4], pts: m.muEn ? Es.map(e => [e, m.muEn(e)]) : [] },
+          { name: 'Compton', color: '--s2', pts: Es.map(e => [e, c(e)]) }, { name: 'Photoelectric and coherent', color: '--s3', pts: Es.map(e => [e, Math.max(0, tot(e) - c(e) - p(e))]) }, { name: 'Pair', color: '--s4', dash: [2, 3], pts: Es.filter(e => e > 1.1).map(e => [e, p(e)]) }],
+        marks: marks, legendAlways: true, label: 'Photon mass attenuation coefficients of ' + inText(m) };
+    }
+    if (tab === 'electron') {
+      fill(0.02, 25, 1.08);
+      return { x: { label: 'electron kinetic energy, MeV', name: 'energy', unit: 'MeV', log: true, min: 0.02, max: 25 }, y: { label: 'MeV cm²/g', unit: 'MeV cm²/g', log: true, min: 1e-2 },
+        series: [{ name: 'Total', color: '--s1', width: 2.6, pts: Es.map(e => [e, B.tab(m.sColE, e) + B.tab(m.sRad, e)]) }, { name: 'Collision', color: '--s2', pts: Es.map(e => [e, B.tab(m.sColE, e)]) }, { name: 'Collision, restricted to ' + B.DCUT * 1000 + ' keV', color: '--s2', dash: [6, 4], pts: Es.map(e => [e, B.tab(m.lColE, e)]) },
+          { name: 'Radiative', color: '--s3', pts: Es.map(e => [e, B.tab(m.sRad, e)]) }], marks: marks, legendAlways: true, label: 'Electron stopping powers of ' + inText(m) };
+    }
+    fill(2, 300, 1.06);
+    return { x: { label: 'proton kinetic energy, MeV', name: 'energy', unit: 'MeV', log: true, min: 2, max: 300 }, y: { label: 'MeV cm²/g', unit: 'MeV cm²/g', log: true },
+      series: [{ name: 'Stopping power', color: '--s1', width: 2.6, pts: Es.map(e => [e, B.ptab(m.pS, e) / m.rho]) }], marks: marks, label: 'Proton stopping power of ' + inText(m) };
+  }
+
+  let charts = [];
+  // route: data (the look-up last used), data-photon, data-electron, data-proton
+  BL.views.data = {
+    enter(root, arg) {
+      const ui = BL.ui, st = Object.assign({ mat: 'water', E: 1.25, tab: 'photon' }, BL.store.get('data', {})), known = !arg || !!LOOK[arg];
+      const fit = t => { if (t === 'proton' && st.E < 5) st.E = 150; if (t !== 'proton' && st.E > 20) st.E = 6; };
+      if (arg && known) { st.tab = arg; fit(arg); }
+      if (!LOOK[st.tab]) st.tab = 'photon';
+      const page = ui.page({ id: 'data-page', section: 'data', title: 'Data',
+        purpose: 'Coefficients and stopping powers as the engine uses them, with the formula sheet and the sources.',
+        tabs: { id: 'data-tab', label: 'Look up', items: Object.keys(LOOK).map(k => [k, LOOK[k].name]), value: st.tab, hash: v => 'data-' + v, onChange: t => { st.tab = t; fit(t); eIn.set(st.E, false); draw(); } } });
+      page.root.classList.add('dt-page');
+      root.appendChild(page.root);
+      if (!known) BL.unknownArg('data', arg, 'part');
+      // the look-up is the tab's panel; what follows it is the same whatever the tab, so it stands after the panel, not in it
+      const wrap = h('div', { class: 'pp-flow' }), rest = h('div', { class: 'pp-flow' }), panel = (title, kids, o) => ui.panel(title, kids, Object.assign({}, o, { class: 'pp' + (o.class ? ' ' + o.class : '') }));
+
+      page.panel.appendChild(wrap); page.body.appendChild(rest);
+
+      // the look-up: the material and the energy, the read-offs, the chart with the table beside it
+      const sel = ui.select({ id: 'data-mat', label: 'Material', items: MATS.map(k => [k, B.MATS[BL.ID[k]].name + (B.MATS[BL.ID[k]].note ? ' (' + B.MATS[BL.ID[k]].note + ')' : '')]), value: st.mat, onChange: v => { st.mat = v; draw(); } });
+      const eIn = ui.number({ id: 'data-e', label: 'Read off at', value: st.E, min: 0.01, max: 1000, step: 0.1, unit: 'MeV', decimals: 3, onChange: v => { if (v > 0) { st.E = v; draw(); } } });
+      const box = h('div', { id: 'data-chart' }), tiles = ui.tiles([], { id: 'data-tiles' }), valuesBox = h('div');
+      wrap.appendChild(h('div', { class: 'dt-ctl' }, sel, eIn));
+      wrap.appendChild(h('div', { class: 'pp-strip' }, tiles));
+      const values = panel('Values', valuesBox, { id: 'data-values', flush: true }), look = panel('Chart', box, { id: 'data-lookup', help: 'The curves are the tables the engine reads, not fits. Change the energy to read a value off; the vertical mark follows it.' });
+      wrap.appendChild(h('div', { class: 'dt-look' }, look, values));
+      const chart = new BL.Chart(box, { aspect: 0.62, maxH: 460, minH: 260 });
       charts = [chart];
       function draw() {
         BL.store.set('data', st);
-        const m = B.MATS[BL.ID[st.mat]], E = st.E;
+        const m = B.MATS[BL.ID[st.mat]], L = LOOK[st.tab], Ec = clampE(st.E, L.range), read = L.read(m, Ec);
         BL.clear(tiles);
-        const R = (id, l, v, u) => tiles.appendChild(BL.ui.tile({ id: 'data-r-' + id, label: l, value: v, unit: u || '' }));
-        if (st.tab === 'photon') {
-          const Es = []; for (let e = 0.01; e <= 20.001; e *= 1.08) Es.push(e);
-          const tot = e => m.muRho(e), c = e => m.pCx(e) * tot(e), p = e => m.pPx(e) * tot(e);          // exact, so the jumps at absorption edges show
-          chart.set({ x: { label: 'photon energy, MeV', name: 'energy', unit: 'MeV', log: true, min: 0.01, max: 20 }, y: { label: 'cm²/g', unit: 'cm²/g', log: true, min: 1e-3 },
-            series: [{ name: 'Total attenuation, μ/ρ', color: '--s1', width: 2.6, pts: Es.map(e => [e, tot(e)]) }, { name: 'Energy absorption, μen/ρ', color: '--s1', dash: [6, 4], pts: m.muEn ? Es.map(e => [e, m.muEn(e)]) : [] },
-              { name: 'Compton', color: '--s2', pts: Es.map(e => [e, c(e)]) }, { name: 'Photoelectric and coherent', color: '--s3', pts: Es.map(e => [e, Math.max(0, tot(e) - c(e) - p(e))]) }, { name: 'Pair', color: '--s4', dash: [2, 3], pts: Es.filter(e => e > 1.1).map(e => [e, p(e)]) }],
-            marks: [{ x: E, label: fmt.sig(E, 3) + ' MeV' }], legendAlways: true, label: 'Photon mass attenuation coefficients of ' + m.name });
-          const Ec = Math.max(0.01, Math.min(20, E)), mu = tot(Ec) * m.rho;
-          R('murho', 'μ/ρ', fmt.sig(tot(Ec), 4), 'cm²/g'); R('mu', 'μ', fmt.sig(mu, 4), 'cm⁻¹'); R('hvl', 'Half-value layer', fmt.sig(Math.LN2 / mu, 3), 'cm'); R('mfp', 'Mean free path', fmt.sig(1 / mu, 3), 'cm');
-          if (m.muEn) R('muen', 'μen/ρ', fmt.sig(m.muEn(Ec), 4), 'cm²/g');
-          R('compton', 'Compton share', fmt.fix(100 * m.pCx(Ec), 1), '%'); R('pair', 'Pair share', fmt.fix(100 * m.pPx(Ec), 1), '%');
-        } else if (st.tab === 'electron') {
-          const Es = []; for (let e = 0.02; e <= 25; e *= 1.08) Es.push(e);
-          chart.set({ x: { label: 'electron kinetic energy, MeV', name: 'energy', unit: 'MeV', log: true, min: 0.02, max: 25 }, y: { label: 'MeV cm²/g', unit: 'MeV cm²/g', log: true, min: 1e-2 },
-            series: [{ name: 'Total', color: '--s1', width: 2.6, pts: Es.map(e => [e, B.tab(m.sColE, e) + B.tab(m.sRad, e)]) }, { name: 'Collision', color: '--s2', pts: Es.map(e => [e, B.tab(m.sColE, e)]) }, { name: 'Collision, restricted to ' + B.DCUT * 1000 + ' keV', color: '--s2', dash: [6, 4], pts: Es.map(e => [e, B.tab(m.lColE, e)]) },
-              { name: 'Radiative', color: '--s3', pts: Es.map(e => [e, B.tab(m.sRad, e)]) }], marks: [{ x: E, label: fmt.sig(E, 3) + ' MeV' }], legendAlways: true, label: 'Electron stopping powers of ' + m.name });
-          const Ec = Math.max(0.02, Math.min(25, E)), sc = B.tab(m.sColE, Ec), sr = B.tab(m.sRad, Ec);
-          R('col', 'Collision', fmt.sig(sc, 4), 'MeV cm²/g'); R('rad', 'Radiative', fmt.sig(sr, 3), 'MeV cm²/g'); R('ratio', 'Radiative ÷ collision', fmt.sig(sr / sc, 3)); R('restricted', 'Restricted ÷ unrestricted', fmt.fix(B.tab(m.lColE, Ec) / sc, 3));
-          R('csda', 'CSDA range', fmt.sig(B.tab(m.range, Ec) * m.rho, 4), 'g/cm²'); R('csdacm', 'CSDA range in this material', fmt.sig(B.tab(m.range, Ec), 3), 'cm'); R('x0', 'Radiation length', fmt.sig(m.x0, 4), 'g/cm²');
-        } else {
-          const Es = []; for (let e = 2; e <= 300; e *= 1.06) Es.push(e);
-          chart.set({ x: { label: 'proton kinetic energy, MeV', name: 'energy', unit: 'MeV', log: true, min: 2, max: 300 }, y: { label: 'MeV cm²/g', unit: 'MeV cm²/g', log: true },
-            series: [{ name: 'Stopping power', color: '--s1', width: 2.6, pts: Es.map(e => [e, B.ptab(m.pS, e) / m.rho]) }], marks: [{ x: E, label: fmt.sig(E, 3) + ' MeV' }], label: 'Proton stopping power of ' + m.name });
-          const Ec = Math.max(2, Math.min(300, E)), w = B.MATS[BL.ID.water];
-          R('sp', 'Stopping power', fmt.sig(B.ptab(m.pS, Ec) / m.rho, 4), 'MeV cm²/g'); R('range', 'Range', fmt.sig(B.ptab(m.pRange, Ec) * m.rho, 4), 'g/cm²'); R('rangecm', 'Range in this material', fmt.sig(B.ptab(m.pRange, Ec), 3), 'cm');
-          R('rsp', 'Stopping power relative to water', fmt.fix(B.ptab(m.pS, Ec) / B.ptab(w.pS, Ec), 3)); R('nuc', 'Nuclear interaction length', fmt.sig(m.lamNucG, 3), 'g/cm²');
-        }
+        read.forEach((r, i) => tiles.appendChild(ui.tile({ id: 'data-r-' + r[0], label: r[1], value: r[2], unit: r[3], sub: i ? '' : 'at ' + fmt.sig(Ec, 3) + ' MeV' + (Ec !== st.E ? ', the end of the tables' : '') })));
+        chart.set(chartOf(st.tab, m, st.E));
+        const cols = L.cols.map(id => read.find(r => r[0] === id)).filter(Boolean);
+        BL.clear(valuesBox);
+        valuesBox.appendChild(ui.table({ id: 'data-values-table', caption: L.title(m), stack: false, frozen: true, columns: [{ key: 'e', label: 'Energy', unit: 'MeV', num: true, rowHeader: true }].concat(cols.map(c => ({ key: c[0], label: typeof c[1] === 'string' ? c[1] : c[1].textContent, labelHtml: typeof c[1] === 'string' ? null : '<span class="sym">' + c[1].innerHTML + '</span>', unit: c[3], num: true }))),
+          rows: (L.at.includes(Ec) ? L.at : L.at.concat(Ec).sort((a, b) => a - b)).map(e => { const v = L.read(m, e), row = { key: String(e), e: String(e), cls: Math.abs(e - Ec) < 1e-9 ? 'at' : null }; for (const c of cols) row[c[0]] = (v.find(x => x[0] === c[0]) || [])[2]; return row; }) }));
+        const t = document.getElementById('data-lookup-title'), t2 = document.getElementById('data-values-title');
+        if (t) t.textContent = L.title(m); if (t2) t2.textContent = 'The same values as a table';
       }
       draw();
 
       // formula sheet
-      wrap.appendChild(h('section', { class: 'pg-sec', id: 'data-formulae' }, h('div', { class: 'pg-sec-h' }, h('h2', { text: 'Formula sheet' })),
-        h('div', { class: 'dt-formulae' }, FORMULAE.map(g => h('section', { id: 'data-f-' + g[0].toLowerCase().replace(/[^a-z]+/g, '-') }, h('h3', { text: g[0] }), h('ul', null, g[1].map(x => h('li', { html: x })))))),
-        h('p', { class: 'small dim', text: 'Protocol formulae were checked against TG-51, its 2014 addendum and TRS-398 (2000 edition) on 1 December 2026; the 2024 revision of TRS-398 could not be read. Tenth-value layers as reproduced from NCRP 151 in the open literature.' })));
+      rest.appendChild(panel('Formula sheet', [h('div', { class: 'dt-formulae' }, FORMULAE.map(g => h('section', { id: 'data-f-' + g[0].toLowerCase().replace(/[^a-z]+/g, '-') }, h('h3', { text: g[0] }), h('ul', null, g[1].map(x => h('li', { html: x })))))),
+        h('p', { class: 'small dim pp-prose', text: 'Protocol formulae were checked against TG-51, its 2014 addendum and TRS-398 (2000 edition) on 1 December 2026; the 2024 revision of TRS-398 could not be read. Tenth-value layers as reproduced from NCRP 151 in the open literature.' })], { id: 'data-formulae' }));
 
       // the engine
-      const checks = BL.ui.table({ id: 'data-checks', columns: [{ key: 'a', label: 'Test', html: true, wide: true }, { key: 'b', label: 'Residual, its uncertainty and what the check can tell', html: true, wide: true }], rows: CHECKS.map(c => [c[0], c[1]]) });
-      const secOf = (title, id, kids) => h('section', { class: 'dt-sec', id: id }, h('h2', { id: id + '-title', text: title }), kids);
-      wrap.appendChild(h('div', { class: 'dt-cols' },
-        secOf('How this engine works, and what it leaves out', 'data-engine', [h('dl', { class: 'dt-model', style: 'margin:0' }, MODEL.map(r => [h('dt', { text: r[0] }), h('dd', { text: r[1] })])), BL.ui.callout('warn', 'It teaches mechanisms and orders of magnitude. It is not a treatment planning system, and nothing here is for clinical use.')]),
-        h('div', { class: 'stack', style: 'gap:var(--sp-6)' },
-          secOf('What it has been compared with', 'data-checked', [h('div', { class: 'dt-checks' }, checks), h('p', { class: 'small dim' }, 'The full report, with the live checks, is on the ', h('a', { href: '#about-validation', text: 'Validation' }), ' page.')]),
-          secOf('Documents behind the syllabus', 'data-sources', [h('ul', { class: 'dt-src' }, SOURCES.map(s => h('li', null, s[0] + ' ', h('a', { href: s[1], target: '_blank', rel: 'noopener', text: 'open' })))),
-            h('p', { class: 'small dim', text: 'The exam documents are heading-level: they name topics, not detail. The ABR guides and the ACPSEM framework do not name cavity theory, the protocols or Monte Carlo; AAPM Report 365 does. Check the current versions.' })]),
-          secOf('Your saved progress', 'data-progress', [h('p', { class: 'muted', text: 'Answers, assignment entries and settings are kept in this browser only. They do not follow you to another device. To keep a copy or move it, use the progress file on the About page.' }),
-            h('div', { class: 'row' }, h('a', { class: 'btn', href: '#about-progress', text: 'Progress file' }), h('button', { class: 'btn danger', type: 'button', id: 'data-reset', text: 'Erase my progress', on: { click: ev => { const b = ev.currentTarget; if (b.dataset.sure) { BL.store.reset(); BL.toast('Progress erased'); BL.go('home'); } else { b.dataset.sure = '1'; b.textContent = 'Press again to erase everything'; } } } }))]))));
+      const checks = ui.table({ id: 'data-checks', caption: 'What the engine has been compared with', columns: [{ key: 'a', label: 'Test', html: true, wide: true }, { key: 'b', label: 'Residual, its uncertainty and what the check can tell', html: true, wide: true }], rows: CHECKS.map(c => [c[0], c[1]]) });
+      const erase = ui.button({ id: 'data-reset', label: 'Erase my progress', kind: 'danger', onClick: (ev, b) => {
+        if (b.dataset.sure) { BL.store.reset(); BL.toast('Progress erased'); BL.go('home'); return; }
+        b.dataset.sure = '1'; b.setLabel('Press again to erase everything'); ui.announce('Press again to erase everything');
+      } });
+      rest.appendChild(h('div', { class: 'dt-cols' },
+        panel('How this engine works, and what it leaves out', [h('dl', { class: 'dt-model' }, MODEL.map(r => [h('dt', { text: r[0] }), h('dd', { text: r[1] })])), ui.callout('warn', 'It teaches mechanisms and orders of magnitude. It is not a treatment planning system, and nothing here is for clinical use.')], { id: 'data-engine' }),
+        h('div', { class: 'dt-side' },
+          panel('What it has been compared with', [checks, h('p', { class: 'small dim' }, 'The full report, with the live checks, is in the ', h('a', { href: '#about-validation', text: 'Validation report' }), ' on About and validation.')], { id: 'data-checked', flush: true, class: 'dt-checks' }),
+          panel('Documents behind the syllabus', [h('ul', { class: 'dt-src' }, SOURCES.map(s => h('li', null, s[0] + ' ', h('a', { href: s[1], target: '_blank', rel: 'noopener', 'aria-label': 'Open: ' + s[0], text: 'open' })))),
+            h('p', { class: 'small dim pp-prose', text: 'The exam documents are heading-level: they name topics, not detail. The ABR guides and the ACPSEM framework do not name cavity theory, the protocols or Monte Carlo; AAPM Report 365 does. Check the current versions.' })], { id: 'data-sources' }),
+          panel('Your saved progress', [h('p', { class: 'muted pp-prose', text: 'Answers, assignment entries and settings are kept in this browser only. They do not follow you to another device. To keep a copy or move it, use the progress file on the About page.' }),
+            h('div', { class: 'row' }, h('a', { class: 'btn', href: '#about-progress', text: 'Progress file' }), erase)], { id: 'data-progress' }))));
     },
     leave() { for (const c of charts) c.destroy(); charts = []; },
   };

@@ -174,10 +174,27 @@ const PAL = () => A.BL.ui.palette;
 A.visit('search-wibblewobble');
 ok(!!A.$('#search-results') && !PAL().isOpen(), 'the results page opens for an address like #search-wibblewobble, with the palette closed');
 ok(!!A.$('#search-g-text') && A.$$('#search-g-text a').length === 1, 'the page lists the hit as a link');
+// an address holds any query: Greek and accented letters go in and come back, words with a u and digits stay as they are
+for (const [q, back] of [['μ/ρ', 'μ ρ'], ['π', 'π'], ['Ångström', 'ångström'], ['gamma index', 'gamma index'], ['cu1234', 'cu1234']]) {
+  const was = A.window.history.replaceState; A.window.history.replaceState = (s, t, u) => { if (u && String(u).charAt(0) === '#') A.window.location._hash = String(u); };
+  A.input('#search-q', q); A.fire('#search-form', 'submit'); const at = A.window.location.hash.slice(1); A.window.history.replaceState = was;
+  A.visit(at); ok(/^search-[a-z0-9-]+$/.test(at) && A.$('#search-q').value === back, 'the address of a search for “' + q + '” brings it back (' + at + ', “' + A.$('#search-q').value + '”)');
+}
 A.visit('search-qqzzxxvv');
 ok(!!A.$('#search-none'), 'the page says nothing was found');
 A.visit('search-quokka');
 ok(!!A.$('#search-g-tutorial') && !PAL().isOpen(), 'an address like #search-quokka runs the search');
+{ // the page's own box and rows
+  const box = A.$('#search-q'), lab = A.$$('label').find(l => l.getAttribute('for') === 'search-q');
+  ok(!!box && box.value === 'quokka' && !!lab && /Words to find/.test(lab.textContent), 'the page has a labelled box that holds the words');
+  ok(A.$$('#search-g-tutorial article.item').length === 1 && A.$$('#view h1').length === 1 && A.$$('#search-results h2').length >= 1 && A.$$('#search-results article h3').length >= 1, 'results are item rows, under a heading for each kind');
+  ok(A.$('#search-results').getAttribute('aria-live') === null, 'the results are not a live region');
+  // a tab writes its address with history.replaceState (BL.link), which this harness leaves empty: here it moves the hash, with no event, as a browser does
+  A.window.history.replaceState = (s, t, u) => { if (u && String(u).charAt(0) === '#') A.window.location._hash = String(u); };
+  A.input('#search-q', 'wibblewobble'); A.fire('#search-form', 'submit');
+  ok(A.window.location.hash === '#search-wibblewobble' && !!A.$('#search-g-text') && !A.$('#search-g-tutorial') && /wibblewobble/.test(A.text('#search-page-title')), 'a new search is made in place and the address follows (' + A.window.location.hash + ')');
+}
+ok(R.search('wibblewobble').lessons === 1, 'the engine says how many lessons match, each counted once');
 A.visit('search');
 ok(PAL().isOpen() && PAL().state.input.value === '' && !!A.$('#search-hint'), 'a bare #search opens the palette, empty');
 PAL().close();
@@ -185,9 +202,11 @@ A.visit('home'); A.input('#home-search', 'quokka'); A.fire('#home-search', 'keyd
 ok(A.window.location.hash === '#home' && PAL().isOpen() && PAL().state.input.value === 'quokka' && Array.from(PAL().state.list.querySelectorAll('[role="option"]')).some(o => o.getAttribute('data-route') === 'tutorial-quokka'),
   'the home search box opens the palette with the typed words, which lists the tutorial (' + A.window.location.hash + ')');
 PAL().close();
-// the / key
+// the / key (a registered key of app.js; search.js has no key listener of its own). The program booted first in this process is still
+// listening on the same document, so its single-key shortcuts are put off: the key then reaches the program under test.
+BL1.store.set('keys1', false);
 A.visit('home');
-A.document.dispatchEvent(makeEvent('keydown', { key: '/' }));
+A.fire('body', 'keydown', { key: '/' });
 ok(PAL().isOpen() && A.window.location.hash === '#home', 'the / key opens the palette (' + A.window.location.hash + ')');
 PAL().state.input.value = 'ab';
 A.document.dispatchEvent(makeEvent('keydown', { key: '/', target: PAL().state.input }));

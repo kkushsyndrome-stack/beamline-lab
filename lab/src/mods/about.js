@@ -2,7 +2,7 @@
  * (a report, three checks that run live in the browser, and the validation rows of the beam models), the limits, the
  * sources and licences, notes for instructors, and the progress file (export, import, print, erase).
  *
- * Routes: #about, #about-validation, #about-limits, #about-sources, #about-instructors, #about-progress.
+ * Routes: #about, #about-validation, #about-limits, #about-sources, #about-instructors, #about-progress, #about-access.
  * BL.about exposes the pure parts for tests: checks, runSync, summarise, parseProgress, buildExport, applyState, readAll.
  * Nothing here is sent anywhere: files are made and read inside this page. */
 (function () {
@@ -14,7 +14,7 @@
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const reg = () => (typeof BL.B === 'object' ? BL.B : window.BeamEngine);
 
-  const PAGES = [['about', 'About'], ['validation', 'Validation report'], ['limits', 'Limits'], ['sources', 'Sources and licences'], ['instructors', 'For instructors'], ['progress', 'Progress file']];
+  const PAGES = [['about', 'About'], ['validation', 'Validation report'], ['limits', 'Limits'], ['sources', 'Sources and licences'], ['instructors', 'For instructors'], ['progress', 'Progress file'], ['access', 'Accessibility']];
 
   // ---------------------------------------------------------------------------------------------------------------
   // The validation report. The table is built, when the page is opened, from the benchmark registry that the build
@@ -255,49 +255,88 @@
   // ---------------------------------------------------------------------------------------------------------------
   // Small view helpers.
   const table = (head, rows, id, o) => {
+    o = o || {};
     const txt = c => (c && c.nodeType ? String(c.textContent || '') : String(c === undefined || c === null ? '' : c).replace(/<[^>]*>/g, ''));
     const wide = head.map((t, i) => rows.some(r => txt(r[i]).length > 28));
-    return BL.ui.table({ id: id || null, dense: !!(o && o.dense), columns: head.map((t, i) => ({ label: t, html: true, wide: wide[i], num: !!(o && o.num && o.num.indexOf(i) >= 0) })), rows: rows.map(r => r.map(c => (c === undefined || c === null ? '' : (c && c.nodeType ? c : String(c))))) });
+    return BL.ui.table({ id: id || null, dense: !!o.dense, stack: o.stack, caption: o.caption || null, columns: head.map((t, i) => ({ label: t, html: true, wide: wide[i], num: !!(o.num && o.num.indexOf(i) >= 0), rowHeader: i === 0 && o.rowHeader !== false })), rows: rows.map(r => r.map(c => (c === undefined || c === null ? '' : (c && c.nodeType ? c : String(c))))) });
   };
   const para = (t, cls) => h('p', { class: cls || null, html: t });
   const route = (r, text, cls) => (BL.views && BL.views[String(r).split('-')[0]] ? h('a', { href: '#' + r, class: cls || null, text: text }) : h('span', { text: text }));
   const versionText = () => (BL.VERSION ? 'Version ' + BL.VERSION + (BL.BUILD ? ', built ' + BL.BUILD : '') : 'Development build');
-  const head = (legend, title, lede) => BL.pg.head({ eyebrow: legend, title: title, lead: lede });
-  const card = (title, kids, id, cls) => BL.ui.panel(title, (cls || '').indexOf('prose') >= 0 ? h('div', { class: 'prose stack' }, kids) : kids, { id: id || null, class: (cls || '').replace('prose', '').trim() || null });
+  // a paper panel of the reference pages (.pp, src/data.js); cls: 'prose' sets the text at reading width, 'flush' runs a table to the edges
+  const card = (title, kids, id, cls) => { const c = cls || '', flush = /\bflush\b/.test(c); return BL.ui.panel(title, /\bprose\b/.test(c) ? h('div', { class: 'prose stack' }, kids) : kids, { id: id || null, flush: flush, class: ('pp ' + c.replace(/\b(prose|flush)\b/g, '')).trim() }); };
+  const strip = tiles => h('div', { class: 'pp-strip' }, BL.ui.tiles(tiles));
+  const tile = (id, label, value, o) => BL.ui.tile(Object.assign({ id: id, label: label, value: String(value), class: String(value) === '0' || /^0 \//.test(String(value)) ? 'pp-zero' : null }, o));
+  const bullets = (items, o) => h('ul', { class: 'about-list' + (o && o.plain ? ' plain' : ''), id: o && o.id || null }, items);
 
-  const CSS = '#about-page [hidden] { display: none !important; } #about-page #about-not { background: none; border: 0; border-top: 1px solid var(--line-2); border-radius: 0; padding: 14px 0 0; } #about-page #about-build.card, #about-page #about-build { border: 0; box-shadow: none; background: none; padding-left: 0; padding-right: 0; } #about-page table.tbl { border: 0; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); border-radius: 0; } #about-page .tbl th { background: transparent; } #about-build .ui-tile { border: 0; background: none; box-shadow: none; padding-left: 0; } .about-tabs { margin-bottom: 4px; } #about-page { min-width: 0; } #about-page .panel .panel, #about-page .panel .card:not(.ui-tile) { border: 0; box-shadow: none; background: transparent; } #about-page .panel .panel > header { padding-left: 0; padding-right: 0; } #about-page .panel .panel > .body { padding-left: 0; padding-right: 0; } #about-page sub, #about-page sup { font-size: max(var(--t-xs), .8em); line-height: 0; } #about-page .chip, #about-page .about-links a { white-space: normal; } #about-page .panel > .body { overflow-wrap: anywhere; } #about-page .small { font-size: var(--t-s); } .about-live-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); } '
-    + '.about-live-row:first-child { border-top: 0; } .about-live-out { grid-column: 1 / -1; } .about-kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 16px; font-size: var(--t-s); max-width: 520px; } .about-kv span:nth-child(even) { font-family: var(--font-m); text-align: right; } '
-    + '.about-text { width: 100%; font-family: var(--font-m); font-size: var(--t-xs); } .about-sheet h3 { margin-top: 2px; } .about-sheet .about-sign { display: none; } '
-    + '.about-stage { border-left: 3px solid var(--accent); } .about-stage ul { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; padding: 0; margin: 4px 0 0; } .about-notice { font-size: var(--t-m); line-height: 1.6; max-width: 90ch; } '
-    + '.about-kv span { padding: 2px 0; } .about-links { display: flex; flex-wrap: wrap; gap: 8px; } .about-lim dt { font-family: var(--font-d); font-weight: 600; letter-spacing: .03em; } .about-lim dd { margin: 2px 0 14px; max-width: 80ch; line-height: 1.6; } '
-    + '@media print { header.top, #toasts, .about-noprint, .about-tabs { display: none !important; } body, #app, main { background: #fff !important; color: #000 !important; } '
-    + '.about-sheet { border: 0 !important; box-shadow: none !important; padding: 0 !important; } .about-sheet .about-sign { display: block; margin-top: 10px; } .card { break-inside: avoid; } a { color: inherit !important; text-decoration: none !important; } }';
+  const CSS = `
+    #about-page [hidden] { display: none !important; }
+    #about-page sub, #about-page sup { font-size: max(var(--t-xs), .8em); line-height: 0; }
+    #about-page .chip, .about-links a { white-space: normal; }
+    #about-page td .chip { white-space: nowrap; }
+    #about-access-table tbody th { vertical-align: top; }
+    #about-page .panel > .body { overflow-wrap: anywhere; }
+    .about-lede { display: flex; flex-direction: column; gap: var(--sp-1); max-width: 72ch; }
+    .about-lede h2 { margin: 0; }
+    #about-page .about-wide { grid-column: span 2; }
+    .about-lede p { margin: 0; color: var(--ink-2); }
+    .about-list { margin: 0; padding-left: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-2); max-width: 72ch; font-size: var(--t-m); line-height: var(--lh); }
+    .about-list.plain { list-style: none; padding-left: 0; }
+    .about-live-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2) var(--sp-3); align-items: start; padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+    .about-live-row:first-child { border-top: 0; padding-top: 0; }
+    .about-live-row p { max-width: 72ch; }
+    .about-live-out { grid-column: 1 / -1; }
+    .about-kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-4); font-size: var(--t-s); max-width: 520px; }
+    .about-kv span:nth-child(even) { font-family: var(--font-m); text-align: right; }
+    .about-text { width: 100%; font-family: var(--font-m); font-size: var(--t-xs); }
+    .about-sheet .about-sign { display: none; }
+    .about-stage ul { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); list-style: none; padding: 0; margin: var(--sp-1) 0 0; }
+    .about-stage li a { display: inline-block; min-height: var(--sp-5); }
+    .about-notice { font-size: var(--t-m); line-height: var(--lh-read); max-width: 72ch; }
+    .about-links { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+    .about-lim { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: var(--sp-4) var(--sp-6); align-items: start; }
+    .about-lim dt { font-weight: var(--w-head); color: var(--ink); }
+    .about-lim dd { margin: var(--sp-0) 0 0; max-width: 72ch; line-height: var(--lh-read); color: var(--ink-2); }
+    .about-refs { margin: 0; }
+    .about-refs h4 { margin: 0; }
+    #about-intro h2 { margin: 0; }
+    .about-refs > .about-list, #about-licences .about-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: var(--sp-3) var(--sp-6); max-width: none; align-items: start; }
+    #about-licences .about-list > li { max-width: 72ch; }
+    @media print {
+      header.top, #toasts, .about-noprint, .about-tabs, #about-page-head, .about-lede { display: none !important; }
+      body, #app, main { background: #fff !important; color: #000 !important; }
+      .about-sheet { border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+      .about-sheet .about-sign { display: block; margin-top: 10px; }
+      .panel { break-inside: avoid; }
+      a { color: inherit !important; text-decoration: none !important; }
+    }`;
 
   // ---------------------------------------------------------------------------------------------------------------
   // Pages.
   // The trademark and independence notice for the named machines, from the machine registry (BL.machines.notice).
   function notice() {
     const t = BL.machines && BL.machines.notice ? String(BL.machines.notice) : 'Machine names, where a beam model uses one, are used only to say which published data it is matched to. This program is not affiliated with or endorsed by any manufacturer, and the numbers are not the manufacturers’ data.';
-    return BL.ui.panel('Trademarks and independence', h('p', { class: 'about-notice', id: 'about-machines-text', text: t }), { id: 'about-machines', help: 'Next to every machine picker there is one line that links here.' });
+    return BL.ui.panel('Trademarks and independence', h('p', { class: 'about-notice', id: 'about-machines-text', text: t }), { id: 'about-machines', class: 'pp pp-fit', help: 'Next to every machine picker there is one line that links here.' });
   }
   function pageAbout(wrap) {
     const nTut = (BL.TUTORIALS || []).length, nAsg = (BL.ASSIGNMENTS || []).length, nMod = (BL.MODULES || []).length, nQ = (BL.BANK || []).length, nBeam = BL.beams ? BL.beams.list().length : 0;
-    wrap.appendChild(BL.ui.panel('What Beamline Lab is', h('div', { class: 'prose stack' },
+    // what it is beside what it is not, so the claim and its limits are in the first view and follow each other in one column
+    const intro = h('section', { class: 'panel ui-panel pp', id: 'about-intro', 'aria-labelledby': 'about-part-title' }, h('div', { class: 'body stack' }, h('h2', { id: 'about-part-title', text: TITLES.about[1] }), h('div', { class: 'prose' },
       para('Beamline Lab is a teaching simulator for radiation oncology medical physics trainees. It lets a trainee run radiation transport, build a beam, measure it with simulated instruments and work through guided practicals, assignments and examination-style questions, so that the physics behind a number is something they have seen happen. The simulations are real Monte Carlo calculations running in the page, with their statistical uncertainty shown.'),
       para('It is organised around the content of the ACPSEM TEAP framework and the ABR and AAPM pathway documents, listed under Sources. It is meant to sit beside supervised clinical training and the reading a training programme sets, not to replace either.'),
-      para('It is written by Marchant Van der Walt and Ariadne Brodmann, and is copyright © 2026 both authors. It is open source and not for profit: the program is licensed under the MIT licence and the teaching content (lessons, tutorials, practicals and questions) under CC BY 4.0. It is not a medical device.'),
-      para('Accessibility: the target is WCAG 2.2 AA. Every page change moves focus to the page heading with one announcement; every chart has a table and a one-sentence summary; motion that starts by itself can be paused; forced colours and higher contrast are supported; pages reflow down to 320 px wide; and the pointing tools (MLC pattern, Winston-Lutz ball, bench, contrast map, imaging window and image-quality regions) have keyboard ways. It has not yet been checked by hand with a screen reader or on a phone.')), { id: 'about-intro' }));
-    wrap.appendChild(h('div', { class: 'split even' },      BL.ui.callout('warn', h('ul', { class: 'small', style: 'display:flex;flex-direction:column;gap:6px;padding-left:18px;margin:0' },
-          h('li', { text: 'It is not a medical device and it is not for clinical use. Do not use any number from it to plan, check, calibrate or deliver a treatment.' }),
-          h('li', { text: 'It is not endorsed by, and not affiliated with, ACPSEM, the ABR, the AAPM, the IAEA or any equipment manufacturer. Those names appear only to say which published documents the content follows.' }),
-          h('li', { text: 'The examination-style questions are original practice material written for this program. They are not official questions, they are not taken from any examination, and they do not predict what an examiner will ask.' }),
-          h('li', { text: 'It is not a substitute for commissioning a real machine, for the measurements a department makes, or for the judgement of a qualified medical physicist.' })), { title: 'What it is not', id: 'about-not' }),
-      card('This build', [BL.ui.tiles([BL.ui.tile({ id: 'about-t-build', label: 'Build', value: BL.VERSION ? String(BL.VERSION) : 'development' }), BL.ui.tile({ id: 'about-t-built', label: 'Built', value: BL.BUILD ? String(BL.BUILD) : 'not stamped' })], { dense: true }),
-        h('p', { class: 'small muted', id: 'about-version', text: versionText() + '.' }),
-        table(['In this build', 'Count'], [['Syllabus modules', String(nMod)], ['Guided tutorials', String(nTut)], ['Assignments', String(nAsg)], ['Questions in the bank', fmt.int(nQ)], ['Beam models', String(nBeam)]], 'about-counts'),
-        h('p', { class: 'small dim', text: 'Counts are read from this build when the page opens.' })], 'about-build')));
-    wrap.appendChild(notice());
-    wrap.appendChild(BL.ui.panel('Where to go next', h('div', { class: 'about-links' }, h('a', { class: 'btn primary', href: '#about-validation', text: 'Validation report' }), h('a', { class: 'btn', href: '#about-limits', text: 'Limits' }), h('a', { class: 'btn', href: '#about-instructors', text: 'For instructors' }), h('a', { class: 'btn', href: '#about-progress', text: 'Progress file' })), { id: 'about-next' }));
+      para('It is written by Marchant Van der Walt and Ariadne Brodmann, and is copyright © 2026 both authors. It is open source and not for profit: the program is licensed under the MIT licence and the teaching content (lessons, tutorials, practicals and questions) under CC BY 4.0.'),
+      h('p', null, 'The standard aimed at for access, what has been checked and what has not are on the ', h('a', { href: '#about-access', id: 'about-to-access', text: 'Accessibility' }), ' page.'))));
+    const not = BL.ui.callout('warn', bullets([
+      h('li', { text: 'It is not a medical device and it is not for clinical use. Do not use any number from it to plan, check, calibrate or deliver a treatment.' }),
+      h('li', { text: 'It is not endorsed by, and not affiliated with, ACPSEM, the ABR, the AAPM, the IAEA or any equipment manufacturer. Those names appear only to say which published documents the content follows.' }),
+      h('li', { text: 'The examination-style questions are original practice material written for this program. They are not official questions, they are not taken from any examination, and they do not predict what an examiner will ask.' }),
+      h('li', { text: 'It is not a substitute for commissioning a real machine, for the measurements a department makes, or for the judgement of a qualified medical physicist.' })]), { title: 'What it is not', id: 'about-not' });
+    const build = card('This build', [BL.ui.tiles([BL.ui.tile({ id: 'about-t-build', label: 'Version', value: BL.VERSION ? String(BL.VERSION) : 'Development build' }), BL.ui.tile({ id: 'about-t-built', label: 'Built', value: BL.BUILD ? String(BL.BUILD) : 'not stamped', class: 'about-wide' })], { dense: true, id: 'about-version' }),
+      table(['In this build', 'Count'], [['Lessons, all pathways', String(nMod)], ['Guided tutorials', String(nTut)], ['Assignments', String(nAsg)], ['Questions in the bank', fmt.int(nQ)], ['Beam models', String(nBeam)]], 'about-counts', { caption: 'What this build holds' }),
+      h('p', { class: 'small dim', text: 'The program counts these when the page opens.' })], 'about-build');
+    const next = card('Where to go next', h('div', { class: 'about-links' }, h('a', { class: 'btn primary', href: '#about-validation', text: 'Validation report' }), h('a', { class: 'btn', href: '#about-limits', text: 'Limits' }), h('a', { class: 'btn', href: '#about-instructors', text: 'For instructors' }), h('a', { class: 'btn', href: '#about-progress', text: 'Progress file' })), 'about-next');
+    wrap.appendChild(h('div', { class: 'pp-two' }, intro, h('div', { class: 'pp-col' }, not, next)));
+    wrap.appendChild(h('div', { class: 'pp-two' }, build, notice()));
   }
 
   let live = { raf: 0, tasks: null, stop: true };
@@ -305,15 +344,15 @@
 
   function liveCard() {
     const rows = {}, state = { seed: 0 };
-    const btn = h('button', { class: 'btn primary', type: 'button', id: 'about-run', text: 'Run the checks now' });
-    const again = h('button', { class: 'btn', type: 'button', id: 'about-run-again', text: 'Run again with a different seed', hidden: true });
+    const btn = BL.ui.button({ id: 'about-run', label: 'Run the checks now', kind: 'primary', onClick: () => start() });
+    const again = BL.ui.button({ id: 'about-run-again', label: 'Run again with a different seed', onClick: () => start() }); again.hidden = true;
     const list = h('div', { id: 'about-live-list' });
     CHECKS.forEach(c => {
-      const chip = h('span', { class: 'chip', id: 'about-live-' + c.id, text: 'Not run' }), out = h('div', { class: 'about-live-out', id: 'about-live-' + c.id + '-out' }), bar = h('div', { class: 'bar', hidden: true }, h('i'));
+      const chip = h('span', { class: 'chip', id: 'about-live-' + c.id, text: 'Not run' }), out = h('div', { class: 'about-live-out', id: 'about-live-' + c.id + '-out' }), bar = h('div', { class: 'bar', 'aria-hidden': 'true', hidden: true }, h('i'));
       rows[c.id] = { chip: chip, out: out, bar: bar };
       list.appendChild(h('div', { class: 'about-live-row' }, h('div', null, h('b', { text: c.title }), h('p', { class: 'small muted', text: c.what })), chip, h('div', { class: 'about-live-out' }, bar, out)));
     });
-    const summary = h('p', { class: 'small', id: 'about-live-summary', 'aria-live': 'polite', text: '' });
+    const summary = h('p', { class: 'small', id: 'about-live-summary', text: '' });
     function setChip(id, cls, text) { rows[id].chip.className = 'chip' + (cls ? ' ' + cls : ''); rows[id].chip.textContent = text; }
     function show(id, res) {
       const o = rows[id].out; BL.clear(o);
@@ -322,8 +361,10 @@
       setChip(id, res.pass ? 'good' : 'bad', res.pass ? 'Pass' : 'Fail');
     }
     function start() {
+      if (btn.getAttribute('aria-disabled') === 'true') return;            // running: the button keeps its place and the focus
       stopLive(); live.stop = false; state.seed++;
-      btn.disabled = true; again.hidden = true; summary.textContent = 'Running. The checks run one after another and the page stays usable.';
+      if (document.activeElement === again) btn.focus();                  // the pressed button is about to go
+      btn.setAttribute('aria-disabled', 'true'); again.hidden = true; BL.ui.announce('The checks are running'); summary.textContent = 'Running. The checks run one after another and the page stays usable.';
       for (const c of CHECKS) { setChip(c.id, 'accent', 'Waiting'); BL.clear(rows[c.id].out); rows[c.id].bar.hidden = true; }
       const queue = CHECKS.slice(), results = [];
       let cur = null, curId = null;
@@ -343,18 +384,18 @@
       };
       function finish() {
         const n = results.filter(r => r.pass).length;
-        summary.textContent = n + ' of ' + CHECKS.length + ' checks passed. The seed is fixed for each run, so a run repeats; the button below uses a different seed.';
-        btn.disabled = false; again.hidden = false; live.stop = true;
+        summary.textContent = n + ' of ' + CHECKS.length + ' checks passed. The seed is fixed for each run, so a run repeats; the other button uses a different seed.';
+        btn.removeAttribute('aria-disabled'); again.hidden = false; live.stop = true;
+        BL.ui.announce(n + ' of ' + CHECKS.length + ' checks passed');                       // once, when the run is over
       }
       live.raf = window.requestAnimationFrame(frame);
     }
-    btn.addEventListener('click', start); again.addEventListener('click', start);
     return card('Run the checks now', [h('p', { class: 'small muted', text: 'Three of the checks above, repeated here in your browser with this program’s own engine. They take a few seconds to about half a minute, depending on the device. Each run uses a fixed random seed so that it repeats; a different seed gives a slightly different number.' }),
       list, h('div', { class: 'row' }, btn, again), summary], 'about-live');
   }
 
   function beamRowsCard() {
-    const box = card('The beam models’ own validation rows', [], 'about-beamrows'), models = BL.beams ? BL.beams.list() : [];
+    const box = card('The beam models’ own validation rows', [], 'about-beamrows', 'flush'), models = BL.beams ? BL.beams.list() : [];
     const bx = box.lastChild;
     const body = [];
     let withRows = 0, nInfo = 0, nWithin = 0, nOutside = 0, without = [];
@@ -377,11 +418,11 @@
     bx.appendChild(h('p', { class: 'small muted', text: 'For every beam model that carries a list of checks: the published value, what the model gives now, and the source. These rows are read from the beam models when the page opens, so they follow the models as they are updated. The Beam models page shows them model by model.' }));
     if (body.length) bx.appendChild(BL.ui.tiles([BL.ui.tile({ id: 'about-b-rows', label: 'Rows', value: String(body.length) }), BL.ui.tile({ id: 'about-b-ok', label: 'Within tolerance', value: String(nWithin), state: nWithin ? 'good' : '', stateLabel: 'Pass' }),
       BL.ui.tile({ id: 'about-b-bad', label: 'Outside tolerance', value: String(nOutside), state: nOutside ? 'bad' : 'good', stateLabel: nOutside ? 'Fail' : 'None' }), BL.ui.tile({ id: 'about-b-info', label: 'Information only', value: String(nInfo) })], { dense: true }));
-    if (body.length) bx.appendChild(table(['Model', 'Quantity', 'Published', 'Model', 'Relative difference', 'Tolerance', 'Status', 'Source'], body, 'about-beamrows-table', { num: [2, 3, 4, 5] }));
+    if (body.length) bx.appendChild(table(['Model', 'Quantity', 'Published', 'Model', 'Relative difference', 'Tolerance', 'Status', 'Source'], body, 'about-beamrows-table', { num: [2, 3, 4, 5], caption: 'Validation rows of the beam models' }));
     else bx.appendChild(BL.ui.callout('note', h('p', { class: 'small', text: models.length ? 'No beam model carries validation rows in this build yet. Their curves are smooth, typical-value stand-ins until rows from published data are added.' : 'No beam models are loaded in this build.' }), { id: 'about-beamrows-none' }));
     if (nInfo) bx.appendChild(h('p', { class: 'small dim', id: 'about-beamrows-info', text: nInfo + ' of the ' + body.length + ' rows are marked information only: they are published values from a different machine or of doubtful definition, shown for comparison, and are not part of the pass test. The tolerance is an absolute difference in the unit of the row.' }));
     if (body.length && without.length) bx.appendChild(h('p', { class: 'small dim', text: withRows + ' of ' + models.length + ' models carry rows. Without rows: ' + without.join(', ') + '.' }));
-    bx.appendChild(route('beams', 'Open the Beam models page', 'btn small'));
+    bx.appendChild(h('p', { class: 'row' }, route('beams', 'Open the Beam models page', 'btn small')));
     return box;
   }
 
@@ -389,11 +430,10 @@
     const rows = reportRows(), n = kind => rows.filter(r => r[4] === kind).length;
     const intro = h('p', { class: 'small muted', text: 'Read from the benchmark registry, which records each result from a kept run of the engine. A green verdict means the result agrees with the reference within the tolerance named in the registry; amber is a difference worth knowing about, or a comparison that is not yet settled; blue is a value reported without a published comparison.' });
     const body = !rows.length ? [intro, BL.ui.callout('note', h('p', { class: 'small', id: 'about-report-empty', text: 'The benchmark registry is not part of this build, so there are no recorded results to show here.' }))]
-      : [intro,
-        BL.ui.tiles([BL.ui.tile({ id: 'about-v-rows', label: 'Benchmarks recorded', value: String(rows.length) }), BL.ui.tile({ id: 'about-v-good', label: 'Agree', value: String(n('good')), state: 'good', stateLabel: 'Agrees' }),
-          BL.ui.tile({ id: 'about-v-warn', label: 'Bias or not settled', value: String(n('warn')), state: n('warn') ? 'warn' : '', stateLabel: 'Note' }), BL.ui.tile({ id: 'about-v-info', label: 'Reported only', value: String(n('accent')) })]),
-        table(['Check', 'Reference', 'Result as recorded', 'Verdict'], rows.map(r => [r[0], r[1], r[2], h('span', null, BL.ui.badge(r[3], r[4]), ' ', h('a', { class: 'small', href: '#' + r[5], 'data-bench': r[6], text: 'Details' }))]), 'about-report')];
-    wrap.appendChild(card('Physics checks of the Monte Carlo engine', body, 'about-report-card'));
+      : [intro, table(['Check', 'Reference', 'Result as recorded', 'Verdict'], rows.map(r => [r[0], r[1], r[2], h('span', null, BL.ui.badge(r[3], r[4]), ' ', h('a', { class: 'small', href: '#' + r[5], 'data-bench': r[6], text: 'Details' }))]), 'about-report', { caption: 'Benchmarks of the Monte Carlo engine' })];
+    if (rows.length) wrap.appendChild(strip([BL.ui.tile({ id: 'about-v-rows', label: 'Benchmarks recorded', value: String(rows.length) }), BL.ui.tile({ id: 'about-v-good', label: 'Agree', value: String(n('good')), state: 'good', stateLabel: 'Agrees' }),
+          BL.ui.tile({ id: 'about-v-warn', label: 'Bias or not settled', value: String(n('warn')), state: n('warn') ? 'warn' : '', stateLabel: 'Note' }), BL.ui.tile({ id: 'about-v-info', label: 'Reported only', value: String(n('accent')) })]));
+    wrap.appendChild(card('Physics checks of the Monte Carlo engine', body, 'about-report-card', rows.length ? 'flush' : ''));
     wrap.appendChild(card('Method', METHOD.map(t => para(t)), 'about-method', 'prose'));
     if (BL.views.validation) wrap.appendChild(BL.ui.callout('info', h('p', { class: 'small' }, 'The Validation centre holds the full benchmark registry: each benchmark’s configuration, seed and histories, the run its result came from, the reference and how it was obtained, and the open discrepancies. ', h('a', { href: '#validation', id: 'about-to-valc', text: 'Open the Validation centre' }))));
     wrap.appendChild(notice());
@@ -412,7 +452,7 @@
     ['Statistics and speed', 'Every Monte Carlo reading carries a statistical uncertainty, or says how many histories it used; a difference smaller than that is no difference. Speed depends on the device, and the live checks use fixed histories, not a fixed time.'],
     ['Clinical use', 'No number here is clinical data. The program has no patient anatomy, no treatment planning commissioning and no uncertainty budget for any treatment.']];
   function pageLimits(wrap) {
-    wrap.appendChild(card('What the simulator leaves out', [h('dl', { class: 'about-lim', style: 'margin:0' }, LIMITS.map((r, i) => h('div', { id: 'about-limit-' + i }, h('dt', { text: r[0] }), h('dd', { text: r[1] }))))], 'about-limits'));
+    wrap.appendChild(card('What the simulator leaves out', [h('dl', { class: 'about-lim' }, LIMITS.map((r, i) => h('div', { id: 'about-limit-' + i }, h('dt', { text: r[0] }), h('dd', { text: r[1] }))))], 'about-limits-card'));
     wrap.appendChild(BL.ui.callout('warn', h('p', { class: 'small', text: 'The program teaches mechanisms and orders of magnitude. It is not a treatment planning system, and nothing in it is for clinical use.' })));
     wrap.appendChild(notice());
   }
@@ -431,26 +471,63 @@
     'Fano U (1954). Note on the Bragg-Gray cavity principle for measuring energy dissipation. Radiation Research 1, 237-239.'];
   const KIND = { text: 'Textbooks', protocol: 'Protocols', report: 'Reports', paper: 'Papers', curriculum: 'Curriculum documents' };
   function pageSources(wrap) {
-    wrap.appendChild(card('Documents behind the syllabus and the physical data', [
-      h('ul', { class: 'small', style: 'display:flex;flex-direction:column;gap:6px', id: 'about-sources-list' }, SOURCES.map(s => h('li', null, s[0] + ' ', h('a', { href: s[1], target: '_blank', rel: 'noopener', text: 'open' })))),
-      h('p', { class: 'small dim', text: 'The examination documents name topics, not detail. The ABR guides and the ACPSEM framework do not name cavity theory, the protocols or Monte Carlo; AAPM Report 365 does. Check the current versions.' })], 'about-sources'));
-    wrap.appendChild(card('Papers and reports used in the validation report', [h('ul', { class: 'small', style: 'display:flex;flex-direction:column;gap:6px' }, VALREFS.map(t => h('li', { text: t }))),
-      h('p', { class: 'small dim', text: 'Also the NIST and IAEA documents above. Protocol formulae on the Data page were checked against TG-51, its 2014 addendum and TRS-398 (2000 edition); the 2024 revision of TRS-398 could not be read.' })], 'about-valrefs'));
+    wrap.appendChild(h('div', { class: 'pp-two' }, card('Documents behind the syllabus and the physical data', [
+      bullets(SOURCES.map(s => h('li', null, s[0] + ' ', h('a', { href: s[1], target: '_blank', rel: 'noopener', 'aria-label': 'Open: ' + s[0], text: 'open' }))), { plain: true, id: 'about-sources-list' }),
+      h('p', { class: 'small dim', text: 'The examination documents name topics, not detail. The ABR guides and the ACPSEM framework do not name cavity theory, the protocols or Monte Carlo; AAPM Report 365 does. Check the current versions.' })], 'about-sources-card'), card('Papers and reports used in the validation report', [bullets(VALREFS.map(t => h('li', { text: t })), { plain: true }),
+      h('p', { class: 'small dim', text: 'Also the NIST and IAEA documents above. Protocol formulae on the Data page were checked against TG-51, its 2014 addendum and TRS-398 (2000 edition); the 2024 revision of TRS-398 could not be read.' })], 'about-valrefs')));
     // the reading list, read when the page opens
     const refs = Object.keys(BL.REFS || {}).map(k => BL.REFS[k]).filter(r => r && r.cite), by = {};
     for (const r of refs) (by[r.kind || 'other'] = by[r.kind || 'other'] || []).push(r);
     const kinds = Object.keys(by).sort((a, b) => (Object.keys(KIND).indexOf(a) + 99 * (a in KIND ? 0 : 1)) - (Object.keys(KIND).indexOf(b) + 99 * (b in KIND ? 0 : 1)));
-    wrap.appendChild(card('Reading list used by the lessons and tutorials', refs.length ? [h('p', { class: 'small muted', text: refs.length + ' documents are registered in this build. Lessons name the document and, where it is known, the chapter.' })].concat(kinds.map(k => h('div', { class: 'stack', style: 'gap:6px' }, h('div', { class: 'legend', text: KIND[k] || 'Other' }),
-      h('ul', { class: 'small', style: 'display:flex;flex-direction:column;gap:5px' }, by[k].map(r => h('li', null, r.cite, r.free ? h('span', { class: 'chip good', style: 'margin-left:8px', text: 'Free to read' }) : null)))))) : [h('p', { class: 'small muted', text: 'No reading list is registered in this build.' })], 'about-reflist'));
+    wrap.appendChild(card('Reading list used by the lessons and tutorials', refs.length ? [h('p', { class: 'small muted', text: refs.length + ' documents are registered in this build. Lessons name the document and, where it is known, the chapter.' })].concat(kinds.map(k => h('div', { class: 'stack about-refs' }, h('h4', { class: 'legend', text: KIND[k] || 'Other' }),
+      bullets(by[k].map(r => h('li', null, r.cite, r.free ? [' ', h('span', { class: 'chip good', text: 'Free to read' })] : null)), { plain: true })))) : [h('p', { class: 'small muted', text: 'No reading list is registered in this build.' })], 'about-reflist'));
     wrap.appendChild(card('Data and licences', [
-      h('ul', { class: 'small prose', style: 'display:flex;flex-direction:column;gap:7px;padding-left:18px' },
+      bullets([
         h('li', { text: 'No hospital, patient or vendor-confidential data is included anywhere in this program. Every number comes from this program’s own engine, from published documents cited here, or from physics that can be worked out and checked.' }),
         h('li', { text: 'No manufacturer’s data is used. Machines are generic, and the beam models are matched to published data, not to any one machine.' }),
         h('li', { text: 'Attenuation and energy-absorption tables are the NIST tables (Hubbell and Seltzer, NIST Standard Reference Database 126); the engine’s copies are checked against the NIST pages by hash. NIST asserts copyright in its Standard Reference Data and reserves the right to charge for it, and permission to redistribute them has not been sought.' }),
         h('li', { text: 'The coherent (Rayleigh) and incoherent cross-sections per element in the engine are the NIST XCOM element tables (physics.nist.gov/cgi-bin/Xcom/xcom3_1), read on 14 December 2026 (the result page printed no version). The same NIST terms apply, and permission to redistribute them has not been sought.' }),
         h('li', { text: 'Questions, lessons, tutorials and the code are original to this program. Documents are cited, not reproduced. The code is licensed under the MIT licence, and the teaching content under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Neither licence covers the fonts or third-party data.' }),
         h('li', { text: 'Fonts: Barlow Semi Condensed (Copyright 2017 The Barlow Project Authors), IBM Plex Sans (Copyright 2019 IBM Corp.) and IBM Plex Mono (Copyright 2017 IBM Corp.), all licensed under the SIL Open Font License 1.1. They are built into the page, so it looks the same offline and needs no network at all.' }),
-        h('li', { text: 'Everything a trainee saves, including answers and progress, stays in the browser on the device. The program has no accounts and sends nothing anywhere.' }))], 'about-licences'));
+        h('li', { text: 'Everything a trainee saves, including answers and progress, stays in the browser on the device. The program has no accounts and sends nothing anywhere.' })])], 'about-licences'));
+  }
+
+  // The Accessibility page. Every figure here is from the access audit of release 3.0.2 (22 December 2026); nothing is stated that was
+  // not measured. When a release is measured again, AUDIT and ACCESS change together.
+  const AUDIT = { release: '3.0.2', date: '22 December 2026' };
+  const ACCESS = [
+    ['Keyboard: moving through a page', '46 pages at 1440 px wide', 'Of 2,804 places the Tab key stops, one showed no sign of the focus (the search box) and 15 lay under another part of the page. None held the focus and would not let it go. The link that skips the menu worked on 45 of the 46.'],
+    ['Keyboard: six tasks from start to end', 'Choosing a pathway, a water tank scan, a quiz, the contents of a lesson, the search and a 3D room', 'All six could be finished without a mouse. In the quiz, after a tank scan and in the chart menu the focus was lost on the way and had to be found again. Other tools that are dragged with a pointer were not walked through.'],
+    ['Text contrast', '7,162 pieces of text, dark theme, 1440 px wide', '2 were below the limit of 4.5 to 1, both in the search. 137 could not be read by the check. Text drawn inside a picture or a chart was not measured.'],
+    ['Contrast: light theme and hint text', '7,167 pieces of text, light theme, 1440 px wide, and the grey hint text in empty boxes', 'On the planning system page a status word stood at 2.27 to 1 and the quiet text of a legend at 3.44 to 1, under the limit of 4.5. On the chamber page the ring round a tab stood at 1.75 to 1, under the limit of 3. Hint text stood at 3.6 to 1 in the dark theme and 4.48 to 1 in the light one.'],
+    ['Page structure and names', '46 pages', 'Every page had one main heading and one main region, and every picture and chart had a name. 33 boxes had no label, and on 39 pages a heading level was skipped. 252 times a control named another part of the page that was not there, most often a tab whose panel was missing. Seven ids were used twice.'],
+    ['Single-key shortcuts', 'The keys that act without Ctrl or Alt', '/, ?, A to D and 1 to 4 acted on the whole page and could not be turned off. This is a failure of level A.'],
+    ['Page changes', '46 pages', 'On 45, opening a page moved the focus to its heading and gave its name to a screen reader as an announcement.'],
+    ['Narrow windows', '46 pages at 320 px wide', 'One page was 11 px too wide, and one toolbar was cut off at its edge.'],
+    ['Wider text spacing', '46 pages at 1440 and 375 px wide', 'With the spacing the standard asks for, 14 pieces of text ran out of their box at 1440 px. At 375 px 17 did, and one was cut off.'],
+    ['Size of targets', '46 pages at 1440 px wide', '25 buttons or handles were smaller than 24 px with no space around them to make up for it.'],
+    ['Motion', '46 pages with the reduced motion setting of the system on', 'Nothing moved by itself. Without the setting, six pages moved by themselves; each has a Pause motion button.'],
+    ['Forced colours (Windows contrast themes)', 'Four pages', 'Text, borders, chosen states and the focus stayed visible. These did not: the status lamp, the grip between two halves of a page, one progress line, and the fill of the main buttons and of the step numbers on Home. In the light theme the text and the axes of an empty chart were pale.']];
+  const UNTESTED = ['A screen reader. No page has been listened to with one, and there has been no manual pass with NVDA, JAWS, VoiceOver, Narrator or TalkBack. The checks read what the browser hands to a screen reader, not what it says.',
+    'Equations as MathML. Equations are written as text with raised and lowered characters, not as MathML, so how a screen reader speaks them is not known.',
+    'Charts as sound. No chart can be played as sound, and none has been tested that way.',
+    'Phones, tablets and touch. The narrow layouts were checked in a desktop browser window only.',
+    'Browsers other than Microsoft Edge.',
+    'The browser’s own zoom at 200% and 400%.',
+    'Contrast inside pictures and charts, flashing content, instructions that depend on shape or position alone, and text that appears when a pointer rests on something.',
+    'Timed papers, written answers, assignments and tutorials from start to end by keyboard.'];
+  function pageAccess(wrap) {
+    wrap.appendChild(card('The standard aimed at', [
+      h('p', { id: 'about-access-aim', text: 'Beamline Lab aims at the Web Content Accessibility Guidelines (WCAG) version 2.2, level AA. It does not claim to meet that standard. The last full check found that it did not yet.' }),
+      h('p', { id: 'about-access-asof', text: 'The results on this page are for release ' + AUDIT.release + ', checked on ' + AUDIT.date + '. The pages have been rebuilt since then, and the checks are to be repeated on the rebuilt pages. Until that is done, no result here describes the version you are using.' })], 'about-access-standard', 'prose pp-fit'));
+    wrap.appendChild(card('What has been checked', [h('p', { class: 'small muted', text: 'A script opened each page in one browser (Microsoft Edge 159, with no window) and measured it; the six keyboard tasks were done with real key presses.' }),
+      table(['Check', 'What was looked at', 'What was found'], ACCESS, 'about-access-table', { caption: 'Access checks of release ' + AUDIT.release, stack: true })], 'about-access-checked', 'flush'));
+    wrap.appendChild(h('div', { class: 'pp-two' },
+      card('What has not been tested', bullets(UNTESTED.map(t => h('li', { text: t })), { id: 'about-access-not' }), 'about-access-untested'),
+      card('What you can change', [
+        h('p', { class: 'pp-prose', text: 'The Display and access settings hold the theme, the size and spacing of text, contrast, motion and the single-key shortcuts. They are kept on this device.' }),
+        h('div', { class: 'row' }, typeof BL.ui.display === 'function' ? BL.ui.button({ id: 'about-access-display', label: 'Open display and access', icon: 'display', onClick: (ev, b) => BL.ui.display(b) }) : null),
+        h('p', { class: 'pp-prose' }, 'Press ', h('kbd', { text: '?' }), ' on any page for the keys that work there.')], 'about-access-settings')));
   }
 
   const STAGES = [['Stage 1: foundations', 'Radiation physics, dosimetry and radiation protection come first. They are the language of everything after.', ['physics', 'dosimetry', 'protection']],
@@ -461,25 +538,25 @@
     const areas = BL.AREAS || [], mods = BL.MODULES || [], name = k => { const a = areas.find(x => x[0] === k); return a ? a[1] : k; };
     wrap.appendChild(card('How to use the program in a training programme', [
       para('Beamline Lab works best as practice between supervised sessions: a trainee reads a module, runs the experiment it points to, answers questions on it, and brings what surprised them to the next supervision. It does not assess competence and it does not replace workplace-based assessment.'),
-      para('<b>Suggested sequence.</b> The order below is one reasonable plan, not a requirement of any body. A programme should reorder it to match its rotations. The modules are read from this build.')], 'about-howto', 'prose'));
+      para('<b>Suggested sequence.</b> The order below is one reasonable plan, not a requirement of any body. A programme should reorder it to match its rotations. The modules are read from this build.')], 'about-howto', 'prose pp-fit'));
     const placed = new Set();
     STAGES.forEach((s, i) => {
       const list = s[2].filter(k => areas.some(a => a[0] === k));
       list.forEach(k => placed.add(k));
-      wrap.appendChild(h('div', { class: 'card pad stack about-stage', id: 'about-stage-' + (i + 1) }, h('div', { class: 'wb-eyebrow legend', text: 'Stage ' + (i + 1) }), h('h3', { text: s[0].replace(/^Stage \d+: /, '') }), h('p', { class: 'small muted', text: s[1] }),
-        list.map(k => { const ms = mods.filter(m => m.area === k); return h('div', null, h('div', { class: 'legend', text: name(k) + ' (' + ms.length + (ms.length === 1 ? ' module)' : ' modules)') }), ms.length ? h('ul', { class: 'small' }, ms.map(m => h('li', null, h('a', { href: '#module-' + m.id, text: m.title })))) : h('p', { class: 'small dim', text: 'No modules in this area in this build.' })); })));
+      wrap.appendChild(card(s[0], [h('p', { class: 'small muted', text: s[1] }),
+        list.map(k => { const ms = mods.filter(m => m.area === k); return h('div', null, h('div', { class: 'legend', text: name(k) + ' (' + ms.length + (ms.length === 1 ? ' module)' : ' modules)') }), ms.length ? h('ul', { class: 'small' }, ms.map(m => h('li', null, h('a', { href: '#module-' + m.id, text: m.title })))) : h('p', { class: 'small dim', text: 'No modules in this area in this build.' })); })], 'about-stage-' + (i + 1), 'about-stage'));
     });
     const rest = areas.filter(a => !placed.has(a[0]));
-    if (rest.length) wrap.appendChild(h('div', { class: 'card pad stack about-stage', id: 'about-stage-other' }, h('h3', { text: 'Other areas' }), rest.map(a => h('div', null, h('div', { class: 'legend', text: a[1] }), h('ul', { class: 'small' }, mods.filter(m => m.area === a[0]).map(m => h('li', null, h('a', { href: '#module-' + m.id, text: m.title }))))))));
-    wrap.appendChild(h('div', { class: 'split even' },
+    if (rest.length) wrap.appendChild(card('Other areas', rest.map(a => h('div', null, h('div', { class: 'legend', text: a[1] }), h('ul', { class: 'small' }, mods.filter(m => m.area === a[0]).map(m => h('li', null, h('a', { href: '#module-' + m.id, text: m.title })))))), 'about-stage-other', 'about-stage'));
+    wrap.appendChild(h('div', { class: 'pp-two' },
       card('Tutorials, assignments and examination practice', [
-        h('ul', { class: 'small prose', style: 'display:flex;flex-direction:column;gap:8px;padding-left:18px' },
+        bullets([
           h('li', null, h('b', { text: 'Tutorials ' }), 'are guided practicals on one simulator, 15 to 40 minutes each, with a numeric check or a model answer at each step. Use them as the first session on a new simulator. ', route('tutorials', 'Open the tutorials')),
           h('li', null, h('b', { text: 'Assignments ' }), 'send the trainee to a simulator, ask for readings, and end with a short written answer to compare with a model. Set one per module as the practical part of the week. ', route('assignments', 'Open the assignments')),
           h('li', null, h('b', { text: 'Examination practice ' }), 'is the question bank (multiple choice, short written and worked calculations), the drills and the challenges. Use it in the last months, and as spaced revision before. ', route('questions', 'Open the questions')),
-          h('li', null, h('b', { text: 'Pathways. ' }), 'Each module page names the ACPSEM learning outcomes it covers and where it sits in the ABR and AAPM lists. The ', route('map', 'Curriculum map'), ' shows them side by side, so a programme can see which outcomes the program supports and which it does not.'))], 'about-map'),
+          h('li', null, h('b', { text: 'Pathways. ' }), 'Each module page names the ACPSEM learning outcomes it covers and where it sits in the ABR and AAPM lists. The ', route('map', 'Curriculum map'), ' shows them side by side, so a programme can see which outcomes the program supports and which it does not.')])], 'about-map'),
       card('Setting work and collecting evidence', [
-        h('ol', { class: 'small prose', style: 'display:flex;flex-direction:column;gap:8px;padding-left:18px' },
+        h('ol', { class: 'about-list' },
           h('li', { text: 'Name the work: a module, a tutorial, an assignment or a set of questions, and the date.' }),
           h('li', { text: 'The trainee does it. The program keeps their record in the browser on that device.' }),
           h('li', null, 'On the date they open ', h('a', { href: '#about-progress', text: 'Progress file' }), ' and export the file, or print the summary, and hand it in by whatever route the programme uses.'),
@@ -520,27 +597,29 @@
     const draw = () => {
       BL.clear(box);
       const rows = SY.byOutcome(state, key);
-      box.appendChild(BL.ui.table({ id: pre + '-table', dense: true, caption: 'Progress by learning outcome, ' + curLabel(key), columns: [{ label: 'Outcome' }, { label: 'What it asks', wide: true }, { label: 'Modules', wide: true }, { label: 'Lessons read' }, { label: 'Questions attempted' }, { label: 'Secure' }, { label: 'Practical questions secure' }, { label: 'Latest activity' }],
+      box.appendChild(BL.ui.table({ id: pre + '-table', dense: true, caption: 'Progress by learning outcome, ' + curLabel(key), columns: [{ label: 'Outcome', rowHeader: true }, { label: 'What it asks', wide: true }, { label: 'Modules', wide: true }, { label: 'Lessons read' }, { label: 'Questions attempted' }, { label: 'Secure' }, { label: 'Practical questions secure' }, { label: 'Latest activity' }],
         rows: rows.map(r => [r.id, r.text, r.modules.length ? r.modules.map(modTitle).join(', ') : 'No module yet', r.moduleCount ? r.read + ' / ' + r.moduleCount : '–', r.total ? r.attempted + ' / ' + r.total : '–', r.total ? r.secure + ' / ' + r.total : '–', r.practicalTotal ? half(r.practicalSecure) + ' / ' + r.practicalTotal : '–', r.last || '–']) }));
     };
     sel.onChange(v => { key = v; draw(); });
-    const csv = h('button', { class: 'btn', type: 'button', id: pre + '-csv', text: 'Save as CSV', on: { click: () => {
+    const csv = BL.ui.button({ id: pre + '-csv', label: 'Save as CSV', onClick: () => {
       const name = 'beamline-lab-outcomes-' + key + '-' + stamp(new Date()) + '.csv';
       BL.save(name, outcomeCsv(state, key), 'text/csv;charset=utf-8').then(ok => { if (ok) BL.toast('CSV saved'); });
-    } } });
+    } });
     draw();
     return BL.ui.disclosure('By learning outcome', h('div', { class: 'stack' }, h('p', { class: 'small', id: pre + '-note', text: OUTCOME_NOTE }),
-      h('div', { class: 'row about-noprint', style: 'align-items:flex-end' }, sel, csv), box), { id: pre });
+      h('div', { class: 'row about-noprint' }, sel, csv), box), { id: pre });
   }
 
   // The progress page.
   function summaryNodes(sum, opts) {
     const o = opts || {}, q = sum.q;
-    const out = [h('div', { class: 'readouts' }, BL.readout('Modules read to the end', sum.read + ' / ' + sum.nMod), BL.readout('Experiments opened', sum.lab + ' / ' + sum.nMod), q.pathway ? BL.readout('Questions attempted, your pathway', q.pathway.attempted + ' / ' + q.pathway.total) : null, q.pathway ? BL.readout('Questions secure, your pathway', q.pathway.secure + ' / ' + q.pathway.total) : null,
-      BL.readout('Questions attempted' + (q.pathway ? ', whole bank' : ''), q.attempted + ' / ' + q.total), BL.readout('Questions secure' + (q.pathway ? ', whole bank' : ''), q.secure + ' / ' + q.total), BL.readout('Assignments done', sum.assignments.done + ' / ' + sum.assignments.total), BL.readout('Written answers', String(q.written)), BL.readout('Challenge stars', String(sum.levels.stars)),
-      sum.missions ? BL.readout('Missions done', String(sum.missions.done)) : null, sum.missions ? BL.readout('Mission stars', String(sum.missions.stars)) : null)];
+    const pre = (o.id || 'about-sum') + '-t-', w = q.pathway ? ', whole bank' : '';
+    const out = [BL.ui.tiles([['read', 'Modules read to the end', sum.read + ' / ' + sum.nMod], ['lab', 'Experiments opened', sum.lab + ' / ' + sum.nMod],
+      q.pathway ? ['qpa', 'Questions attempted, your pathway', q.pathway.attempted + ' / ' + q.pathway.total] : null, q.pathway ? ['qps', 'Questions secure, your pathway', q.pathway.secure + ' / ' + q.pathway.total] : null,
+      ['qa', 'Questions attempted' + w, q.attempted + ' / ' + q.total], ['qs', 'Questions secure' + w, q.secure + ' / ' + q.total], ['as', 'Assignments done', sum.assignments.done + ' / ' + sum.assignments.total], ['wr', 'Written answers', q.written], ['st', 'Challenge stars', sum.levels.stars],
+      sum.missions ? ['ms', 'Missions done', sum.missions.done] : null, sum.missions ? ['mt', 'Mission stars', sum.missions.stars] : null].filter(Boolean).map(t => tile(pre + t[0], t[1], t[2])), { dense: true })];
     const rows = sum.rows.filter(r => o.all || r.read || r.opened || r.lab || r.attempted || r.assigned);
-    out.push(rows.length ? table(['Module', 'Read to the end', 'Experiment', 'Questions attempted', 'Secure', 'Assignments'], rows.map(r => [r.title, r.read ? 'Yes' : r.opened ? 'Opened' : '–', r.lab ? 'Yes' : '–', r.total ? r.attempted + ' / ' + r.total : '–', r.total ? r.secure + ' / ' + r.total : '–', r.nAssign ? r.assigned + ' / ' + r.nAssign : '–']), o.id || null) : h('p', { class: 'small muted', text: 'No module activity is recorded yet.' }));
+    out.push(rows.length ? table(['Module', 'Read to the end', 'Experiment', 'Questions attempted', 'Secure', 'Assignments'], rows.map(r => [r.title, r.read ? 'Yes' : r.opened ? 'Opened' : '–', r.lab ? 'Yes' : '–', r.total ? r.attempted + ' / ' + r.total : '–', r.total ? r.secure + ' / ' + r.total : '–', r.nAssign ? r.assigned + ' / ' + r.nAssign : '–']), o.id || null, { caption: 'Progress by module' }) : h('p', { class: 'small muted', text: 'No module activity is recorded yet.' }));
     return out;
   }
 
@@ -555,11 +634,11 @@
     function drawSheet() {
       BL.clear(sheetBox);
       const st = readAll(), sum = summarise(st || {});
-      sheetBox.appendChild(h('div', { class: 'card pad stack about-sheet', id: 'about-sheet' }, h('div', { class: 'legend', text: 'Beamline Lab progress summary' }), h('h3', { text: 'Progress on this device' }),
-        h('p', { class: 'small muted', id: 'about-sheet-meta', text: stamp(new Date()) + ' · ' + versionText() + '' }),
+      sheetBox.appendChild(card('Progress on this device', [
+        h('p', { class: 'small muted', id: 'about-sheet-meta', text: stamp(new Date()) + ' · Beamline Lab progress summary · ' + versionText() }),
         summaryNodes(sum, { id: 'about-sheet-table' }), outcomeBlock(st || {}, 'about-lo'),
         h('div', { class: 'about-sign small' }, h('p', { id: 'about-sign', text: 'Name: ' + (nameOf(st) || '______________________________') + '    Date: ______________' }), h('p', { class: 'dim', text: 'A self-kept record of practice on a teaching simulator, not an assessment result.' })),
-        h('div', { class: 'row about-noprint' }, h('button', { class: 'btn', type: 'button', id: 'about-print', text: 'Print this summary', on: { click: () => { try { window.print(); } catch (e) { say('Printing is not available here. Use the browser’s print command.', true); } } } }))));
+        h('div', { class: 'row about-noprint' }, BL.ui.button({ id: 'about-print', label: 'Print this summary', onClick: () => { try { window.print(); } catch (e) { say('Printing is not available here. Use the browser’s print command.', true); } } }))], 'about-sheet', 'about-sheet'));
     }
     function drawExport(includeOwn) {
       BL.clear(exportBox);
@@ -600,14 +679,14 @@
     function drawImport() {
       BL.clear(previewBox);
       const file = h('input', { type: 'file', accept: '.json,application/json', id: 'about-import-file', class: 'input' });
-      const paste = h('textarea', { class: 'input about-text', id: 'about-import-text', rows: '4', spellcheck: 'false', placeholder: 'Or paste the text of a progress file here' });
+      const paste = h('textarea', { class: 'input about-text', id: 'about-import-text', rows: '4', spellcheck: 'false', placeholder: 'Or paste the text of a progress file here', 'aria-label': 'Text of a progress file' });
       const out = h('div', { class: 'stack', id: 'about-import-out' });
       function handle(text, mode, from) {
         BL.clear(out);
         const r = parseProgress(text);
         if (!r.ok) { out.appendChild(h('div', { class: 'callout warn', id: 'about-import-error', role: 'alert' }, h('b', { text: 'This file was not accepted. ' }), r.msg, h('p', { class: 'small', text: 'Nothing on this device was changed.' }))); return; }
         const sum = summarise(r.state), env = r.env;
-        out.appendChild(h('div', { class: 'card pad stack', id: 'about-import-preview' }, h('div', { class: 'legend', text: mode === 'view' ? 'Contents of the file' : 'File accepted' }),
+        out.appendChild(h('div', { class: 'stack', id: 'about-import-preview' }, h('h4', { text: mode === 'view' ? 'Contents of the file' : 'File accepted' }),
           h('p', { class: 'small muted', text: 'Exported ' + (typeof env.exported === 'string' ? exportedDay(env.exported) : 'on an unknown date') + ' by version ' + (env.version || 'unknown') + (env.build ? ', build ' + env.build : '') + '. ' + (r.empty ? 'The file holds no saved work.' : Object.keys(r.state).filter(k => k !== '_v').length + ' records.') }),
           h('p', { class: 'small', id: 'about-import-name', text: nameOf(r.state) ? 'Name in the file: ' + nameOf(r.state) : 'The file holds no name.' }),
           summaryNodes(sum, { id: 'about-import-table' }), outcomeBlock(r.state, 'about-import-lo')));
@@ -652,37 +731,44 @@
       drawExport(ownOn);
     });
     drawSheet(); drawExport(); drawImport(); drawErase();
-    wrap.appendChild(h('p', { class: 'muted prose small', text: 'Your progress lives in this browser on this device. A progress file lets you hand it in, keep a copy, or move to another computer.' }));
-    wrap.appendChild(h('div', { class: 'about-noprint stack', id: 'about-progress-name' }, BL.field('Your name or trainee ID (optional)', nameIn, 'about-name'),
-      h('p', { class: 'small dim', text: 'Kept on this device. It shows on the printed summary, and goes into a progress file while the box under Export is ticked; untick it to hand in a file with no name.' })));
+        wrap.appendChild(card('Your name', [BL.field('Your name or trainee ID (optional)', nameIn, 'about-name'),
+      h('p', { class: 'small dim', text: 'Kept on this device. It shows on the printed summary, and goes into a progress file while the box under Export is ticked; untick it to hand in a file with no name.' })], 'about-progress-name', 'about-noprint'));
     wrap.appendChild(status);
     wrap.appendChild(sheetBox);
-    wrap.appendChild(h('div', { class: 'split even about-noprint' }, card('Export', [exportBox], 'about-export'), card('Import, or look at a file', [previewBox], 'about-import')));
-    wrap.appendChild(h('div', { class: 'card pad about-noprint', id: 'about-erase-card' }, h('h3', { text: 'Erase progress on this device' }), eraseBox));
+    wrap.appendChild(h('div', { class: 'pp-two about-noprint' }, card('Export', [exportBox], 'about-export'), card('Import, or look at a file', [previewBox], 'about-import')));
+    wrap.appendChild(card('Erase progress on this device', eraseBox, 'about-erase-card', 'about-noprint'));
   }
 
   // ---------------------------------------------------------------------------------------------------------------
-  const BUILDERS = { about: pageAbout, validation: pageValidation, limits: pageLimits, sources: pageSources, instructors: pageInstructors, progress: pageProgress };
-  const TITLES = { about: ['About', 'What Beamline Lab is, and what it is not', 'A teaching simulator for radiation oncology medical physics, with the checks that show what its numbers are worth.'],
+  const BUILDERS = { about: pageAbout, validation: pageValidation, limits: pageLimits, sources: pageSources, instructors: pageInstructors, progress: pageProgress, access: pageAccess };
+  const TITLES = { about: ['About', 'What Beamline Lab is, and what it is not', ''],
     validation: ['Validation', 'Validation report', 'What the Monte Carlo engine has been checked against, with the result and the verdict for each check, and three of the checks you can run here.'],
     limits: ['Limits', 'What the simulator does not do', 'The approximations behind the numbers, so that you know when to trust them and when not to.'],
     sources: ['Sources', 'Sources and licences', 'The documents the syllabus follows, the data the engine uses, and what may and may not be in the program.'],
     instructors: ['For instructors', 'Using Beamline Lab in a training programme', 'A suggested sequence, how the parts map to the pathways, and how to set work and collect evidence.'],
-    progress: ['Progress file', 'Your progress file', 'Export what is saved on this device, import a file, print a summary, or erase it.'] };
+    progress: ['Progress file', 'Your progress file', 'Your progress lives in this browser on this device. A progress file lets you hand it in, keep a copy, or move to another computer. You can also print a summary, or erase it.'],
+    access: ['Accessibility', 'Accessibility', 'The standard this program aims at, what has been checked so far, what was found, and what has not been tested.'] };
 
   BL.views.about = {
     enter(root, arg) {
       BL.addStyle('about', CSS);
       const key = BUILDERS[arg] ? arg : 'about';
-      const wrap = h('div', { class: 'wrap stack pg', style: 'gap:18px', id: 'about-page', 'data-page': key });
-      root.appendChild(wrap);
-      const t = TITLES[key];
-      wrap.appendChild(head(t[0], t[1], t[2]));
-      const tabs = BL.ui.tabs({ id: 'about-tab', label: 'About and validation', items: PAGES.map(p => [p[0], p[1]]), value: key, onChange: v => BL.go(v === 'about' ? 'about' : 'about-' + v) });
-      tabs.classList.add('about-tabs');
-      wrap.appendChild(tabs);
-      const page = tabs.panel; page.classList.add('stack'); wrap.appendChild(page);
-      BUILDERS[key](page);
+      const page = BL.ui.page({ id: 'about-page', section: 'about', title: 'About and validation', purpose: 'What the program is for, what its numbers have been checked against, where they stop being right, and the file that holds your progress.',
+        tabs: { id: 'about-tab', label: 'About and validation', items: PAGES.map(p => [p[0], p[1]]), value: key, hash: v => (v === 'about' ? 'about' : 'about-' + v), onChange: v => { draw(v); BL.ui.announce(TITLES[v][1]); } } });
+      page.tabs.classList.add('about-tabs');
+      root.appendChild(page.root);
+      function draw(k) {
+        stopLive();
+        page.root.setAttribute('data-page', k);
+        BL.clear(page.panel);
+        const flow = h('div', { class: 'pp-flow' });
+        page.panel.appendChild(flow);
+        // each part opens with its own title and one or two sentences, a level below the section's name; the title of the first part heads its first card
+        if (TITLES[k][2]) flow.appendChild(h('div', { class: 'about-lede' }, h('h2', { id: 'about-part-title', text: TITLES[k][1] }), h('p', { text: TITLES[k][2] })));
+        BUILDERS[k](flow);
+      }
+      draw(key);
+      if (arg && !BUILDERS[arg]) BL.unknownArg('about', arg, 'part');
     },
     leave() { stopLive(); },
   };

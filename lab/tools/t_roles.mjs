@@ -39,6 +39,7 @@ for (const r of ['romp', 'dimp', 'hp']) {
   app.visit('role'); app.click('#role-pick-' + r);
   ok(BL.role() === r, r + ': the choice is applied');
   ok(BL.store.get('role') === r, r + ': the choice is kept in BL.store');
+  ok(app.text('#role-chip') === (BL.ROLES.find(x => x[0] === r)[2]) && /^Home · /.test(app.document.title) && app.window.location.hash !== '#role', r + ': at once after the choice the chip names the pathway and the title names the page that shows (' + app.document.title + ', ' + app.window.location.hash + ')');
   app.visit('home');
   ok(!$('#role-chooser'), r + ': the chooser is gone once a role is chosen');
   ok(app.text('#role-chip') === (BL.ROLES.find(x => x[0] === r)[2]), r + ': the chip shows the pathway');

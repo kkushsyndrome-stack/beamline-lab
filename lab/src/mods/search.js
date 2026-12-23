@@ -307,7 +307,7 @@
     return [(a0 > 0 ? '…' : '') + text.slice(a0, at), text.slice(at, at + len), text.slice(at + len, b0) + (b0 < text.length ? '…' : '')];
   }
 
-  // search(query, opts) -> { query, total, corrected, groups: [{ kind, label, one, total, items: [...] }] }
+  // search(query, opts) -> { query, total, lessons (how many lessons match, each counted once), corrected, groups: [{ kind, label, one, total, items: [...] }] }
   //   opts.per: how many items a kind lists (a number, or { section: 6, ... }); opts.all lists up to 100 a kind
   function search(query, opts) {
     const o = opts || {}, res = { query: str(query), total: 0, corrected: [], groups: [] };
@@ -328,6 +328,7 @@
       res.groups.push({ kind: k[0], label: k[1], one: k[2], total: g.total, items: g.items });
       res.total += g.total;
     }
+    res.lessons = out.lessons;
     // The kinds keep their order, with one exception: if the whole phrase is in a title or keyword of the best item of a later kind
     // and not of the first kind's best item, that later kind leads ("inverse square" lists the lesson on the inverse square law
     // before a tutorial that only has "inverse" in its title). A section that holds the phrase stays first: then a tutorial
@@ -376,6 +377,7 @@
       ix.cache.set(ord, t); return t;
     };
     let nText = 0, nQ = 0;
+    const lessons = new Set(found.lesson.map(x => x.d.route));       // the lessons that match, however many of their passages do
     const roleOfTopic = t => (ix.topicRoles && ix.topicRoles[t]) || null;
     const S = BL.syllabus || {}, rolesOf = m => (S.rolesOf ? S.rolesOf(m) : m.roles) || null;
     const modTitle = id => { const m = ix.mods.find(x => x.id === id); return m ? str(m.title) || id : id; };
@@ -383,6 +385,7 @@
     for (const c of cands) {
       if (c.ord < nL) {
         const la = ix.lessonAt[c.ord];
+        lessons.add('module-' + la[0].id);
         if (nText >= topN) { nText++; continue; }
         const t = textOf(c.ord);
         if (t.head && headSeen.has('module-' + t.mod.id + '|' + t.head)) continue;
@@ -415,7 +418,7 @@
       });
       kinds[k] = { total: total, items: items };
     }
-    return { hit: hit, kinds: kinds };
+    return { hit: hit, kinds: kinds, lessons: lessons.size };
   }
 
   BL.search = {
@@ -429,58 +432,77 @@
   };
 
   BL.addStyle('search', `
-    .search-group { scroll-margin-top: calc(var(--top-h, 92px) + 12px); }
-    .search-sub { font-size: var(--t-s); color: var(--ink-3); }
-    .search-snip { font-size: var(--t-s); color: var(--ink-2); margin-top: 2px; line-height: 1.5; }
-    .search-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
-    .syl-hit { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 2px 10px; align-items: start; }
-    .syl-hit .si { grid-row: 1 / 3; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-s); background: var(--well); color: var(--ink-2); }
-    .syl-hit > div { min-width: 0; } .syl-hit > div:last-child { grid-column: 2; }
+    .search-group { display: flex; flex-direction: column; gap: var(--sp-2); scroll-margin-top: calc(var(--top-h) + var(--sp-3)); }
+    .search-group h2 { margin: var(--sp-2) 0 0; font-size: var(--t-l); display: flex; align-items: baseline; gap: var(--sp-2); }
+    .search-group h2 .num { color: var(--ink-3); font-size: var(--t-s); }
+    .search-group > .btn { align-self: flex-start; }
+    .search-bar { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: flex-end; margin: 0; }
+    .search-bar > .ui-field { flex: 1 1 240px; max-width: 480px; }
+    .search-bar .input { width: 100%; }
+    #search-page .item-title { font-size: var(--t-m); overflow-wrap: anywhere; }
+    #search-count { margin: 0; }
   `);
   const ICON = {}; KINDS.forEach(k => { ICON[k[0]] = k[3]; });
+  const ROWS_FIRST = 10;      // rows of a kind shown before "Show all"
+  // The words of a search in the address, and back. An address holds a to z, 0 to 9 and the hyphen only, so a letter of another script
+  // is written as u and its four-digit code ("μ/ρ" is search-u03bc-u03c1) and read back as that letter.
+  const slug = q => {
+    const s = q.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/[^a-z0-9-]/gu, c => (c.length === 1 ? 'u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4) : '-')).replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '');
+    return s.length <= 80 ? s : s.slice(0, 81).replace(/-[^-]*$/, '').slice(0, 80);
+  };
+  const unslug = a => a.replace(/u(0[0-9a-f]{3})/g, (m, x) => { const c = String.fromCharCode(parseInt(x, 16)); return parseInt(x, 16) > 127 && /\p{L}/u.test(c) ? c : m; }).replace(/-/g, ' ');
 
-  // The #search address is kept, so links and bookmarks still work. It is a plain results page from the same engine (no box
-  // of its own); the palette is the box. Reached from the home page's box, or bare, it opens the palette.
+  // One result as an item row: the section's glyph where the row has a section, else the kind's icon.
+  function resultRow(it, kind) {
+    const sec = kind === 'section' || kind === 'setup' ? it.route.split('-')[0] : '', snip = it.snippet;
+    return BL.ui.item({ density: 'row', level: 3, glyph: sec && BL.meta && BL.meta(sec) ? sec : ICON[kind] || 'search', title: it.title.length > 160 ? it.title.slice(0, 160) + '…' : it.title,
+      href: it.qroute ? '#' + it.qroute : it.href, meta: [it.sub, it.other ? 'other pathway' : ''], snippet: snip ? h('span', null, snip[0], snip[1] ? h('mark', { text: snip[1] }) : null, snip[2]) : null });
+  }
+
+  // The #search address is kept, so links and bookmarks still work: a results page from the same engine, with a box of its own.
+  // Reached from the home page's box, or bare, it opens the palette (the one search over everything, Ctrl+K) as well.
   BL.views.search = {
     enter(root, arg) {
-      const wrap = h('div', { class: 'wrap pg' });
-      root.appendChild(wrap);
       const fromBox = !!BL.search.pending;
-      const q = (BL.search.pending || (arg ? arg.replace(/-/g, ' ') : '')).trim(); BL.search.pending = '';
-      const out = h('div', { class: 'stack', id: 'search-results', 'aria-live': 'polite' });
+      let q = (BL.search.pending || (arg ? unslug(arg) : '')).trim(); BL.search.pending = '';
+      const titleOf = t => (t ? 'Results for “' + t + '”' : 'Find anything in the syllabus');
+      const page = BL.ui.page({ id: 'search-page', title: titleOf(q), eyebrow: 'Search', glyph: false, purpose: 'Sections, set-ups, tutorials, lessons and their text, and questions. Press Ctrl+K or / on any page to search from there.' });
+      root.appendChild(page.root);
+      const out = h('div', { class: 'stack', id: 'search-results' });
       const open = () => { if (BL.ui.palette) BL.ui.palette.open(q); };
-      wrap.appendChild(BL.pg.head({ eyebrow: 'Search', title: q ? 'Results for “' + q + '”' : 'Find anything in the syllabus' }));
-      wrap.appendChild(h('div', { class: 'search-bar' }, BL.ui.button({ id: 'search-open', label: q ? 'Change the search' : 'Open the search', icon: 'search', onClick: open }), h('span', { class: 'small dim', text: 'Press Ctrl+K or / on any page to search.' })));
-      wrap.appendChild(out);
-      if (!q) { out.appendChild(BL.ui.callout('note', h('p', { id: 'search-hint', text: 'The search covers sections, set-ups, tutorials, lessons and their text, and question stems.' }))); open(); return; }
-      const r = search(q, { all: true });
-      if (!r.total) { out.appendChild(BL.ui.callout('note', 'Nothing found for “' + q + '”. Try a shorter or different word.', { id: 'search-none' })); }
-      else {
-        out.appendChild(h('p', { class: 'small dim', id: 'search-count', text: r.total + (r.total === 1 ? ' result' : ' results') + (r.corrected.length ? ', allowing for “' + r.corrected.map(c => c[0] + '” as “' + c[1]).join('”, “') + '”' : '') }));
+      const box = h('input', { class: 'input', type: 'search', id: 'search-q', autocomplete: 'off', spellcheck: 'false' }); box.value = q;
+      const form = h('form', { class: 'search-bar', role: 'search', id: 'search-form' }, BL.ui.field('Words to find', box, { id: 'search-q' }), h('button', { type: 'submit', class: 'btn primary', id: 'search-run', text: 'Search' }),
+        BL.ui.button({ id: 'search-open', label: 'Search as you type', kind: 'quiet', icon: 'search', onClick: open }));
+      form.addEventListener('submit', ev => {
+        ev.preventDefault();
+        q = box.value.trim();
+        const t = BL.$('search-page-title'); if (t) t.textContent = titleOf(q);
+        BL.link(slug(q) ? 'search-' + slug(q) : 'search', titleOf(q));
+        BL.ui.announce(draw());
+      });
+      page.body.appendChild(form); page.body.appendChild(out);
+      // the results for q; returns the sentence that says how many
+      function draw() {
+        BL.clear(out);
+        if (!q) { out.appendChild(BL.ui.callout('note', h('p', { id: 'search-hint', text: 'The search covers sections, set-ups, tutorials, lessons and their text, and question stems.' }))); return 'Type the words to find.'; }
+        const r = search(q, { all: true });
+        if (!r.total) { const t = 'Nothing found for “' + q + '”. Try a shorter or different word.'; out.appendChild(BL.ui.callout('note', t, { id: 'search-none' })); return t; }
+        const say = r.total + (r.total === 1 ? ' result' : ' results') + (r.corrected.length ? ', allowing for “' + r.corrected.map(c => c[0] + '” as “' + c[1]).join('”, “') + '”' : '');
+        out.appendChild(h('p', { class: 'small muted', id: 'search-count', text: say }));
         for (const g of r.groups) {
-          const list = h('div', { class: 'stack', style: 'gap:2px' }, g.items.map(it => h('a', { class: 'syl-hit', href: it.qroute ? '#' + it.qroute : it.href },
-            h('span', { class: 'si' }, BL.ui.icon(ICON[g.kind] || 'search', { size: 16 })),
-            h('div', null, h('b', { text: it.title.length > 160 ? it.title.slice(0, 160) + '…' : it.title }), it.sub || it.other ? h('span', { class: 'search-sub', text: '  ' + [it.sub, it.other ? 'other pathway' : ''].filter(Boolean).join(', ') }) : null),
-            it.snippet ? h('div', { class: 'search-snip' }, it.snippet[0], it.snippet[1] ? h('mark', { text: it.snippet[1] }) : null, it.snippet[2]) : null)));
-          out.appendChild(BL.ui.panel(g.label + ' (' + g.total + ')', list, { id: 'search-g-' + g.kind, class: 'search-group' }));
+          const list = h('div', { class: 'items rows' }, g.items.slice(0, ROWS_FIRST).map(it => resultRow(it, g.kind))), rest = g.items.slice(ROWS_FIRST);
+          const more = rest.length ? BL.ui.button({ id: 'search-more-' + g.kind, label: g.items.length < g.total ? 'Show the best ' + g.items.length : 'Show all ' + g.total, kind: 'quiet', size: 'small', icon: 'chevron-down', onClick: (ev, b) => {
+            const els = rest.map(it => resultRow(it, g.kind)); for (const e of els) list.appendChild(e);
+            b.remove(); const a = els[0].querySelector('a'); if (a) a.focus();        // the button is gone: on to the first new row
+          } }) : null;
+          out.appendChild(h('section', { class: 'search-group', id: 'search-g-' + g.kind, 'aria-labelledby': 'search-g-' + g.kind + '-title' }, h('h2', { id: 'search-g-' + g.kind + '-title' }, g.label, ' ', h('span', { class: 'num', text: String(g.total) })), list, more));
         }
+        return say;
       }
-      if (fromBox) open();
+      draw();
+      if (!q || fromBox) open();
     },
   };
-
-  // "/" opens the palette from anywhere, unless the person is typing.
-  if (!BL.__searchKey) {
-    BL.__searchKey = true;
-    document.addEventListener('keydown', ev => {
-      if (ev.key !== '/' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-      const t = ev.target, tag = t && t.tagName ? String(t.tagName).toUpperCase() : '';
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && (t.isContentEditable || (t.getAttribute && t.getAttribute('contenteditable') === 'true')))) return;
-      if (!BL.ui || !BL.ui.palette || BL.ui.palette.isOpen()) return;
-      ev.preventDefault();
-      BL.ui.palette.open();
-    });
-  }
 
   // ================================================================ exact targets: the passage of a lesson, a question, a practice mode
   // A row that opens a lesson at a passage hands the place over here: BL.search.target = { route, sec, words }. When the page has
@@ -693,7 +715,7 @@
       if (g.kind === 'lesson' || g.kind === 'text') {
         for (const it of g.items) lessonItems.push(it);
         if (lessonAt < 0) { lessonAt = res.groups.length; res.groups.push({ key: 'lesson', kind: 'Lesson', rows: null, total: 0 }); }
-        res.groups[lessonAt].total += g.total; continue;
+        res.groups[lessonAt].total = r.lessons; continue;      // the group shows one row a lesson, so it counts lessons, not passages
       }
       const rows = g.items.map(it => {
         if (g.kind === 'section') return rowOf({ kind: 'Section', title: it.title, sub: it.sub, route: it.route, glyph: it.route, icon: 'labs', score: it.score, other: it.other });
