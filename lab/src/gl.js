@@ -1104,11 +1104,16 @@ void main() {
     };
     V.clear = function () { for (const n of V.nodes.slice()) n.remove(); for (const l of V.labels.slice()) l.remove(); };
 
-    // ---- size
+    // ---- size: the kit's own measure (ui.stage.fit), so a 3D view stands inside the same cap as every picture: --stage-h where it
+    // is set, at least 240 px at compact in a stage body. fill: true takes the height of the pane or stage body it stands in
+    // (--stage-h there) whatever its width. A view elsewhere keeps minH and maxH as before.
     function measure() {
-      const cw = Math.max(160, Math.round(wrap.clientWidth || box.clientWidth || 640));
+      const cw = Math.max(160, Math.round(wrap.clientWidth || box.clientWidth || 640)), K = BL.ui && BL.ui.stage;
       let ch = o.height ? o.height(cw) : cw * (o.aspect || 0.6);
-      ch = Math.round(clamp(ch, o.minH || 220, o.maxH || 720));
+      const cap = o.fill && K && K.cap ? K.cap(wrap) : Infinity;
+      if (isFinite(cap)) ch = Math.round(cap);
+      else if (K && K.fit) ch = K.fit(wrap, ch, { minH: o.minH || 220, maxH: o.maxH || 720 });
+      else ch = Math.round(clamp(ch, o.minH || 220, o.maxH || 720));
       const dpr = clamp((window.devicePixelRatio || 1) * V.quality, 1, o.dprMax || 2), bw = Math.round(cw * dpr), bh = Math.round(ch * dpr);
       if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; V.dirty = true; }
       if (canvas.style.height !== ch + 'px') canvas.style.height = ch + 'px';
@@ -1227,6 +1232,8 @@ void main() {
     const onVis = () => { if (!document.hidden && pendingVis) { pendingVis = false; schedule(); } };
     document.addEventListener('visibilitychange', onVis);
     try { ro = new ResizeObserver(() => { measure(); V.dirty = true; schedule(); }); ro.observe(wrap); } catch (e) { ro = null; }
+    const onBudget = () => { if (!wrap.isConnected) return; const was = V.h; measure(); if (V.h !== was) { V.dirty = true; schedule(); } };      // the stage budget has changed
+    document.addEventListener('bl:stagebudget', onBudget);
     const offTheme = BL.onTheme ? BL.onTheme(() => { readTheme(); schedule(); }) : () => {};
     const onLost = ev => { ev.preventDefault(); V.lost = true; if (raf) { cancelAnimationFrame(raf); raf = 0; } };
     // everything on the GPU is made again: programs, nodes (from their CPU copies), the post path's targets, the timer queries
@@ -1654,7 +1661,7 @@ void main() {
       canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onUp);
       canvas.removeEventListener('wheel', onWheel); canvas.removeEventListener('keydown', onKey); canvas.removeEventListener('dblclick', onDbl); canvas.removeEventListener('contextmenu', noMenu);
       canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onRestored);
-      document.removeEventListener('visibilitychange', onVis);
+      document.removeEventListener('visibilitychange', onVis); document.removeEventListener('bl:stagebudget', onBudget);
       if (io) io.disconnect(); if (ro) ro.disconnect(); offTheme();
       if (!V.lost) { for (const n of V.nodes) freeGpu(n); if (post) postFree(); b8Free(); for (const q of ST.q) gl.deleteQuery(q); const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
       if (ST.el) ST.el.remove();

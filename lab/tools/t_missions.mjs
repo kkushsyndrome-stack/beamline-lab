@@ -170,7 +170,8 @@ ok($('#toasts').childNodes.length === nt + 1 && /Mission complete/.test($('#toas
   const host = h('div'); doc.body.appendChild(host);
   const P = U.predict({ id: 'pr1', prompt: 'Where is the maximum?', unit: 'cm', tolerance: 0.3 }); host.appendChild(P.el);
   ok(!!$('#pr1') && !!$('#pr1-input') && $('#pr1-input').getAttribute('aria-labelledby') === 'pr1-prompt' && app.text('#pr1-prompt') === 'Where is the maximum?' && $('#pr1').getAttribute('data-state') === 'open', 'predict: a labelled number box with a prompt');
-  app.click('#pr1-lock'); ok(P.value() === null && /Type a number/.test(app.text('#pr1-result')), 'predict: locking an empty box asks for a number');
+  app.click('#pr1-lock'); ok(P.value() === null && $('#pr1-lock').getAttribute('aria-disabled') === 'true' && !$('#pr1-lock').disabled && $('#pr1').getAttribute('data-state') === 'open' && app.text('#pr1-result') === '', 'predict: with an empty box the lock is aria-disabled and a press does nothing');
+  app.fire('#pr1-input', 'keydown', { key: 'Enter' }); ok(P.value() === null && /Type a number/.test(app.text('#pr1-result')), 'predict: Enter in an empty box asks for a number');
   app.input('#pr1-input', '1,5'); app.click('#pr1-lock');
   ok(P.value() === 1.5 && $('#pr1-input').disabled && $('#pr1').getAttribute('data-state') === 'locked' && /Locked in/.test(app.text('#pr1-result')), 'predict: a decimal comma is read and the guess is locked');
   let r = P.reveal(1.42);
