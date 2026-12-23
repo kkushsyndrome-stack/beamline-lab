@@ -72,11 +72,12 @@ dialog.ui-modal[open] { animation: ui-pop-in var(--t-enter) var(--ease-out); }
 
 /* 2. Page change (core.js BL.swapView): the old page fades out in --t-press, then the new one fades in over --t-mid with a 6 px
    rise. Never both at once: the new one waits for the old one to go (its delay is the old one's time). The group itself keeps
-   the new page's box at once, so nothing stretches. Only #view is named (view-transition-name, while a change runs); the shell
-   around it changes at once; #view ends with no transform, filter or containment. */
+   the new page's box at once, so nothing stretches. Only #view is named (view-transition-name, while a change runs), not the
+   document itself: the shell around it stays live, changes at once and takes presses all the time; #view ends with no transform,
+   filter or containment. */
+html.vt-page { view-transition-name: none; }
 html.vt-page #view { view-transition-name: page; }
-::view-transition-old(root) { display: none; }
-::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition { pointer-events: none; }
 ::view-transition-group(page) { animation: none; }
 ::view-transition-old(page) { animation-name: vt-page-out; animation-duration: var(--t-press); animation-timing-function: var(--ease); animation-fill-mode: both; mix-blend-mode: normal; }
 ::view-transition-new(page) { animation-name: vt-page-in; animation-duration: var(--t-mid); animation-delay: var(--t-press); animation-timing-function: var(--ease-out); animation-fill-mode: both; mix-blend-mode: normal; }
@@ -107,6 +108,9 @@ html.vt-page #view { view-transition-name: page; }
 .toast[data-state="enter"] { animation: layer-from-bottom var(--t-enter) var(--ease-out); }
 .toast[data-state="exit"] { animation: layer-from-bottom var(--t-exit) var(--ease) reverse both; }
 
+/* a layer on its way out takes no presses: they go to what is under it */
+.toast[data-state="exit"], .ui-menu[data-state="exit"], .ui-sheet[data-state="exit"], .display[data-state="exit"] { pointer-events: none; }
+
 /* 4. Run in progress: the run line fills (its width follows the run, in --t-mid); with no value a 96 px amber segment travels
    along it in --t-loop; the lamp pulses. All three are on only while the stage is busy (wb.busy: the run line is shown, the lamp
    says "on", the stage has data-run="on"), nothing else in the chrome loops. Still form: a full-width amber rule at rest
@@ -117,6 +121,7 @@ html.vt-page #view { view-transition-name: page; }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="reduce"]):not([data-motion-paused="true"]) .wb-runline.is-open .wb-runline-bar { opacity: 1; background: linear-gradient(var(--lamp), var(--lamp)) no-repeat; background-size: calc(var(--sp-8) + var(--sp-6)) 100%; animation: runline-sweep var(--t-loop) linear infinite; }
 }
+@media (forced-colors: active) { :root:not([data-motion="reduce"]):not([data-motion-paused="true"]) .wb-runline.is-open .wb-runline-bar { background-image: linear-gradient(Highlight, Highlight); } }
 .wb-lamp[data-lamp="on"] i, .wb-stage[data-run="on"] .lamp.on i { animation: lamp-pulse var(--t-loop) ease-in-out infinite; }
 .wb-stage[data-run="on"] .lab-run-status::before, .lab-run-strip[data-state="active"] .lab-run-status::before { animation: lamp-pulse var(--t-loop) ease-in-out infinite; }
 

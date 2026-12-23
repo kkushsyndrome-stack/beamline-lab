@@ -120,8 +120,7 @@
       ctx.end.insertBefore(ctl, ctx.end.firstChild);
     }
     if (ui.tier && needCtl(ui.tier()) && ui.onTier) makeCtl();
-    let seen = false;
-    if (ui.onTier) { const off = ui.onTier(t => { if (root.isConnected) seen = true; else if (seen) { off(); return; } if (needCtl(t)) makeCtl(); }); }
+    if (ui.onTier) ui.onLeave(ui.onTier(t => { if (needCtl(t)) makeCtl(); }));
 
     // ---- the full window. The stage column (#<id>-main: toolbar, run line, stage body, status line, then the strip, the words and
     // the prediction) is fixed to the window and scrolls itself; the shell, the head, the dock, the analysis and about are not
@@ -140,6 +139,7 @@
     // the button's face: an icon alone, or (in the full window) the icon, the words and the key that leaves; its name stays
     // "Full window" and its state is aria-pressed (a pressed tool never folds into More, so the way out stays in the row)
     function paintExpand(on) {
+      expand.classList.remove('is-wordless'); expand._kitRetitle = null; expand._kitWrote = undefined;      // a new face: the toolbar works its word out again
       expand.setPressed(on);
       expand.title = on ? 'Leave the full window (Escape or f)' : 'Full window (f)';
       expand.classList.toggle('icon-only', !on); expand.classList.toggle('wb-expand-on', on);

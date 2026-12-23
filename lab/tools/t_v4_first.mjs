@@ -102,10 +102,13 @@ for (const [w, h] of [[375, 812], [1440, 900]]) {
         ok(c.final && c.live && !c.inert, tag + ': the last card leaves the page live (not inert), so Run can be pressed through its hole', JSON.stringify({ live: c.live, inert: c.inert }));
         ok(/^(tab-run|.*-run)$/.test(c.active) || /run/i.test(await s.J('(document.activeElement && (document.activeElement.id + " " + document.activeElement.textContent)) || ""')), tag + ': and the focus is on Run', c.active);
         const said = await s.J('window.__said');
-        ok(said.some(x => /Step 4 of 4/.test(x) && /Take your first run/.test(x) && /Press Run/.test(x) && /Escape/.test(x)), tag + ': the last card is said once, in full, because the focus leaves it for Run', JSON.stringify(said.slice(-3)));
+        ok(said.some(x => /Step 4 of 4/.test(x) && /Take your first run/.test(x) && /Escape/.test(x)), tag + ': the last card is said, because the focus leaves it for Run', JSON.stringify(said.slice(-3)));
+        ok(!said.some(x => /Step 4 of 4/.test(x) && /Press Run/.test(x)), tag + ': its text is left to Run\'s description, so it is not heard twice', JSON.stringify(said.slice(-3)));
         ok(said.filter(x => /Step 4 of 4/.test(x)).length === 1, tag + ': and said once only');
         ok(await s.J("(document.activeElement.getAttribute('aria-describedby') || '').split(' ').includes('tour-text')"), tag + ': and Run is described by the card text while the card is up');
       }
+      // from card to card the focus stays in the one dialog: its new title and text are said
+      if (i === 1) { const said = await s.J('window.__said'), t2 = steps[1].title; ok(said.filter(x => /^Step 2 of 4/.test(x) && x.indexOf(t2) > 0).length === 1, tag + ': card 2 is said with its title and text', JSON.stringify(said.slice(-3))); }
       await s.photo('firstrun__tour-' + (i + 1) + '__' + tag + '__dark.png');
       if (i < 3) { await s.eval("document.getElementById('tour-next').click()"); await s.wait(700); }
     }
@@ -161,6 +164,12 @@ for (const [w, h] of [[375, 812], [1440, 900]]) {
       ok(!e.open && !e.el && !e.inert, tag + ': Escape on card ' + (i + 1) + ' leaves the tour and frees the page', JSON.stringify(e));
       ok(e.id === 'top-display' || e.tag === 'H1', tag + ': and the focus returns (to where it was, or the page heading)', JSON.stringify(e));
     }
+    // a dialog opened over the tour has its own keys: Escape closes the dialog, the next one leaves the tour
+    await s.eval("BL.store.set('tourDone', false); location.hash = '#home'"); await s.wait(700); await s.eval('BL.ui.tour.start()'); await s.wait(700);
+    await s.eval("BL.ui.modal({ title: 'Over the tour', body: BL.h('p', { text: 'Words.' }) }).open(); true"); await s.wait(500);
+    const over = await s.J("!!document.querySelector('dialog[open]')"); await s.press('Escape'); await s.wait(500);
+    ok(over && (await s.J("BL.ui.tour.isOpen() && !document.querySelector('dialog[open]:not([data-state=exit])')")), tag + ': Escape in a dialog over the tour closes the dialog and leaves the tour open');
+    await s.press('Escape'); await s.wait(300); ok(!(await s.J('BL.ui.tour.isOpen()')), tag + ': and the next Escape leaves the tour');
   } finally { await s.close(); }
 }
 

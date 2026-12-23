@@ -84,7 +84,7 @@ install('ok');
 // ---- the page is built once when one change supersedes another (the same function for both, as the router does)
 {
   install('chrome'); await sleep(30);
-  go('#swapa'); await sleep(30);
+  go('#swapa'); await sleep(30); await settle();      // that change is over, also on a busy PC
   const a0 = built.a, b0 = built.b, k0 = BL.swapStats.count;
   go('#swapb');                          // starts a transition; the callback has not run yet
   ok(built.b === b0, 'the first change has not built yet');
@@ -155,8 +155,9 @@ install('ok');
 // ---- the CSS: only the content area is named; out in --t-press, then in over --t-mid; off under reduced motion
 {
   const css = (await import('./files.mjs')).pageSource().replace(/\/\*[\s\S]*?\*\//g, '');
-  const names = [...css.matchAll(/([^{}]+)\{[^{}]*view-transition-name:\s*([\w-]+)/g)].map(m => m[1].trim() + ' => ' + m[2]);
+  const all = [...css.matchAll(/([^{}]+)\{[^{}]*view-transition-name:\s*([\w-]+)/g)].map(m => m[1].trim() + ' => ' + m[2]), names = all.filter(x => !/ => none$/.test(x));
   ok(names.length === 1 && /#view/.test(names[0]), 'one element is named: #view (the stage and its canvas are not)', names.join(' | '));
+  ok(all.some(x => /^html\.vt-page => none$/.test(x)) && /::view-transition\s*\{[^}]*pointer-events:\s*none/.test(css), 'the document itself is not: the sidebar and the bars stay live, and the change covers no press', all.join(' | '));
   // v4: every duration is a motion token (00-tokens.css), read from the base :root block
   const root = (/\n:root \{([^{}]*)\}/.exec('\n' + css) || [])[1] || '';
   const ms = v => { const t = /^var\((--[\w-]+)\)$/.exec(String(v).trim()); if (t) { const d = new RegExp('(^|[;\\s])' + t[1] + ':\\s*([^;]+);').exec(root); return d ? ms(d[2].trim()) : NaN; } const m = /^(\d+)ms$/.exec(String(v).trim()); return m ? +m[1] : NaN; };

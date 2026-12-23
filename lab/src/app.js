@@ -48,12 +48,22 @@
     const menu = h('div', { class: 'role-menu', id: 'role-menu', role: 'menu', 'aria-label': 'Pathway', hidden: true }, h('div', { class: 'role-menu-h', text: 'Your pathway' }), opts,
       h('div', { class: 'role-menu-foot' }, h('label', { class: 'check' }, all, 'Show every section'), h('span', { class: 'small', text: role ? 'Turn this on to see the sections of the other pathways as well.' : 'Every section is shown until you choose a pathway.' }),
         h('a', { class: 'small', href: '#role', id: 'role-open-chooser', text: 'Open the pathway chooser' })));
-    const set = (on, focusFirst) => { menu.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on && focusFirst) { const f = menu.querySelector('[aria-checked="true"]') || menu.querySelector('.role-opt'); if (f && f.focus) f.focus(); } };
+    // open, it is a layer (BL.ui.layers): Escape closes it wherever the focus is, and does nothing else with that press
+    let offLayer = null;
+    const set = (on, focusFirst) => {
+      menu.hidden = !on; btn.setAttribute('aria-expanded', String(on));
+      if (!on && offLayer) { const f = offLayer; offLayer = null; f(); }
+      if (on && !offLayer && BL.ui.layers) offLayer = BL.ui.layers.push(menu, { kind: 'menu', close: why => { set(false); if (why === 'escape') btn.focus(); } });
+      if (on && focusFirst) { const f = menu.querySelector('[aria-checked="true"]') || menu.querySelector('.role-opt'); if (f && f.focus) f.focus(); }
+    };
     btn.addEventListener('click', ev => { ev.stopPropagation(); set(menu.hidden, ev.detail === 0); });
-    btn.addEventListener('keydown', ev => { if (ev.key === 'ArrowDown') { ev.preventDefault(); set(true, true); } });
+    btn.addEventListener('keydown', ev => {
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); set(true, true); }
+      else if (ev.key === 'Escape' && !menu.hidden) { ev.preventDefault(); ev.stopPropagation(); set(false); }
+    });
     menu.addEventListener('keydown', ev => {
       const items = Array.from(menu.querySelectorAll('.role-opt')), i = items.indexOf(document.activeElement);
-      if (ev.key === 'Escape') { set(false); btn.focus(); } else if (i >= 0 && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) { ev.preventDefault(); items[(i + (ev.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); set(false); btn.focus(); } else if (i >= 0 && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) { ev.preventDefault(); items[(i + (ev.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
     });
     menu.addEventListener('click', ev => { if (ev.target && ev.target.id === 'role-open-chooser') set(false); });
     wrapEl.appendChild(btn); wrapEl.appendChild(menu);
@@ -252,7 +262,7 @@
   // the card, so the card's own keys are carried here: Tab goes round Run, Back and Skip (never out to the dimmed page behind the
   // scrim) and the left arrow on Run is Back.
   function tourKey(ev) {
-    if (!T.open) return;
+    if (!T.open || document.querySelector('dialog[open]')) return;      // a dialog opened over the tour (search, the keys) has its own keys
     if (ev.key === 'Escape' && !ev.defaultPrevented) { ev.preventDefault(); ev.stopPropagation(); tourEnd(); return; }
     const s = T.steps[T.i]; if (!s || !s.final || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const run = T.watch.length ? T.watch[0].e : null, a = document.activeElement;
@@ -354,7 +364,7 @@
     T.watch = []; T.onRun = null;
   }
   function tourDraw() {
-    const s = T.steps[T.i], n = T.steps.length, card = T.card;
+    const s = T.steps[T.i], n = T.steps.length, card = T.card, inCard = card.contains(document.activeElement);
     BL.clear(card); card.style.visibility = '';
     const dots = h('div', { class: 'tour-dots', 'aria-hidden': 'true' }, T.steps.map((x, k) => h('i', { class: k === T.i ? 'on' : k < T.i ? 'past' : null })));
     card.appendChild(h('div', { class: 'tour-top' }, h('span', { class: 'tour-step', text: 'Step ' + (T.i + 1) + ' of ' + n }), dots));
@@ -383,9 +393,14 @@
     if (s.final) {
       const sel = typeof s.target === 'function' ? s.target() : s.target, run = sel ? visibleEl(sel) : null;
       if (run) { f = run; tourWatchRun(run); }
-      // the focus leaves the card for Run, so the card is said here, once: where the step is, what to do, and how to leave
-      try { BL.ui.announce('Step ' + (T.i + 1) + ' of ' + n + '. ' + s.title + '. ' + tourText(s, false) + ' Press Escape to leave the tour.'); } catch (e) { /* the card is on screen */ }
-    } else tourUnwatch();
+      // the focus leaves the card for Run, so the step is said here, with how to leave; the card's text is Run's description, so it is
+      // heard with the button (and said here when there is no Run in sight)
+      try { BL.ui.announce('Step ' + (T.i + 1) + ' of ' + n + '. ' + s.title + '. ' + (run ? '' : tourText(s, false) + ' ') + 'Press Escape to leave the tour.'); } catch (e) { /* the card is on screen */ }
+    } else {
+      tourUnwatch();
+      // from card to card the focus stays inside the one dialog, whose new name and text a screen reader does not read by itself
+      if (inCard) { try { BL.ui.announce('Step ' + (T.i + 1) + ' of ' + n + '. ' + s.title + '. ' + tourText(s, false)); } catch (e) { /* the card is on screen */ } }
+    }
     try { f.focus({ preventScroll: true }); } catch (e) { try { f.focus(); } catch (e2) { /* ignore */ } }
   }
   // a last card with no Run to press (a lab with nothing to run) is left out: the tour then ends on the card before it, with Done

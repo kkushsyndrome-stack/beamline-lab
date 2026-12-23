@@ -237,6 +237,8 @@ html[data-tabbar="on"] .wb-toolbar .btn.primary .btn-label { position: absolute;
 .wb-runline-bar { position: absolute; left: 0; right: 0; top: -1px; height: var(--sp-0); background: var(--lamp); transform-origin: 0 50%; transform: scaleX(0); }
 /* a run of unknown length: the whole line, quieter (a sweep, if any, is 94-motion.css's) */
 .wb-runline.is-open .wb-runline-bar { transform: none; opacity: .6; }
+/* forced colours: the bar keeps a colour of its own (the browser would paint it in the page's background; the sweep: 94-motion.css) */
+@media (forced-colors: active) { .wb-runline-bar { forced-color-adjust: none; background: Highlight; } }
 /* the stage body is as tall as its content: every picture in it is capped by --stage-h (ui.stage, BL.Chart); panes fill it */
 .wb-stage-body { position: relative; min-width: 0; }
 .wb-stage.surface .wb-stage-body { padding: var(--sp-3); }
