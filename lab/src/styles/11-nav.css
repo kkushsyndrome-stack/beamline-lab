@@ -184,8 +184,7 @@ html[data-side-now="rail"] .side-nav.is-more-below::after { content: ""; positio
   background: transparent; color: var(--ink-3); cursor: pointer; }
 .labs-pin:hover { background: var(--well); color: var(--ink); }
 .labs-pin[aria-pressed="true"] { color: var(--accent); }
-.labs-more { margin: var(--sp-5) 0 0; font-size: var(--t-m); line-height: var(--lh); }
-.labs-more a, .lost-more a { display: inline-flex; align-items: center; min-height: var(--sp-5); }
+.lost-more a { display: inline-flex; align-items: center; min-height: var(--sp-5); }
 
 @media (forced-colors: active) {
   .nav-row[aria-current="page"]::before, .side-link[aria-current="page"]::before, html[data-side-now="rail"] .side-gh.is-current::before { background: Highlight; }

@@ -302,7 +302,7 @@ const DAY = 86400000, NOW = Date.now();
       'the open sidebar: the current area\'s button carries aria-current="true" only while its list is closed (also when drawn closed), and no other button does', { was, closed, opened, redrawn, kept }); }
   // names, crumb, title
   ok($('#nav-home').textContent.trim() === 'Home' && $('#nav a[data-s="bench"]').textContent.trim() === 'Monte Carlo bench', 'the sidebar names come from the section facts: "Home", "Monte Carlo bench"');
-  ok(BL.sections(null, true).length === 43 && BL.sections(null, true).find(s => s.id === 'home').title === 'Syllabus', 'BL.sections keeps its 43 entries and its titles (the facts carry the new names)');
+  ok(BL.sections(null, true).length === 43 && BL.sections(null, true).find(s => s.id === 'home').title === 'Home', 'BL.sections keeps its 43 entries; home is registered as Home (SPEC 14, b2-motion), the other titles are the facts\' business');
   app.visit('tank-pdd6');
   const pre = BL.PRESETS.tank.find(p => p.id === 'pdd6');
   const parts = [$('#crumb-area') && $('#crumb-area').textContent.trim(), ($('#crumbs .crumb-sec a') || {}).textContent, ($('#crumb-here') || {}).textContent];

@@ -4,7 +4,6 @@
 // 900 px of view width. A detail panel (from 1100 px of view width) shows the tile that has the focus or was pressed last:
 // its lit window, facts, Open, the pin and every set-up as a link; below 1100 px the set-up count of a tile (#labs-su-<id>)
 // opens the same in a sheet. Each rack is one Tab stop: the arrows move by what is seen on screen, Enter opens, "." pins.
-// This view replaces the plain list that core.js registers first (it loads after core.js, so its BL.views.labs wins).
 // Published: BL.views.labs (enter, leave, title), BL.launcher.shown() (the id the panel shows), BL.launcher.next() (the
 // Continue target's section, or null), BL.launcher.sectionOf(route) (the section a route belongs to, or ''), the key "."
 // (ui.keys id labs-pin: pin the section in focus or open).

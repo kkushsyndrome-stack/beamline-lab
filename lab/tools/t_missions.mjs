@@ -287,9 +287,9 @@ app.fire('#view', 'keydown'); // a mission credits nothing until the trainee has
   BL.store.set('tourDone', false); app.visit('home');
   const T = BL.ui.tour; T.start();
   ok(T.isOpen() && !!$('#tour-card') && $('#tour-card').getAttribute('role') === 'dialog' && $('#shell').hasAttribute('inert') && /Every section/.test(app.text('#tour-title')), 'the tour opens on the navigation; the page behind is inert');
-  app.fire('#tour-card', 'keydown', { key: 'ArrowRight' }); ok(T.step() === 1 && /Find anything/.test(app.text('#tour-title')), 'the arrow key moves on');
+  app.fire('#tour-card', 'keydown', { key: 'ArrowRight' }); ok(T.step() === 1 && /Display and access/.test(app.text('#tour-title')), 'the arrow key moves on');
   app.fire('#tour-card', 'keydown', { key: 'ArrowLeft' }); ok(T.step() === 0, 'and back');
-  ok(T.steps().length >= 3 && T.steps()[T.steps().length - 1].final, 'the tour ends on a first mission (or a last word)');
+  ok(T.steps().length >= 3 && T.steps()[T.steps().length - 1].final, 'the tour ends on Run (four cards: menu, display, set-ups, Run)');
   app.click('#tour-skip'); ok(!T.isOpen() && !$('#tour') && !$('#shell').hasAttribute('inert') && BL.store.get('tourDone') === true, 'Skip leaves it, the page is usable, and it is not shown again by itself');
   const keyDown = k => { const ev = { type: 'keydown', key: k, bubbles: true, cancelable: true, defaultPrevented: false, target: app.document.body, ctrlKey: false, metaKey: false, altKey: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {} }; app.document.dispatchEvent(ev); };
   keyDown('?');

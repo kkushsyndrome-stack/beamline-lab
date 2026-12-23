@@ -1,23 +1,26 @@
 /* Motion: every keyframe and every timed transition of the style sheet, and only here (tools/t_v4_cascade.mjs checks it).
-   Each duration is a motion token of 00-tokens.css (--t-press to --t-loop), so "reduce motion" (the setting or the system) makes
-   them all instant. Rules are in the order of the files they came from, so a later one still wins at equal weight. */
+   SPEC section 12: six transitions and no others (press, page change, panel/sheet/menu/fly-out, run in progress, results
+   landing, mission done), each with a still form. Components time nothing in script: they set a state (:active; data-state="enter"
+   and "exit" on layers; data-run on the stage; data-state="land" on the tiles; data-state="done" on the guide strip; the page
+   change on #view, in core.js) and this file animates it. Every duration is a motion token of 00-tokens.css (--t-press to
+   --t-loop), so "reduce motion" (the setting or the system) makes them instant; the last block of the file takes every animation
+   and transition away for reduced motion and for "Pause motion", so document.getAnimations() is empty and every still form shows.
+   Rules are in the order of the files they came from, so a later one still wins at equal weight. */
 /* shell (each heading names the file the rules came from) */
 .side-gh { transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
 .side-chev { transition: transform var(--t-mid) var(--ease); }
 .side-link { transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
 @media (max-width: 1023.98px) { .drawer-anim .side { transition: transform var(--t-mid) var(--ease), visibility 0s linear var(--t-mid); } }
 @media (max-width: 1023.98px) { .drawer-anim .side.is-open { transition: transform var(--t-mid) var(--ease); } }
-.top-btn { transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.top-btn { transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-press) var(--ease); }
 .top-search { transition: border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
 /* controls */
-.btn { transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
-.seg button { transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.btn { transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), transform var(--t-press) var(--ease); }
+.seg button { transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-press) var(--ease); }
 .input, select.input { transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
 .tabs button, .tabs a { transition: color var(--t-fast) var(--ease); }
 .tabs button::after, .tabs a::after { transition: background-color var(--t-fast) var(--ease); }
 /* pieces */
-.toast { animation: ui-rise var(--t-mid) var(--ease); }
-@keyframes ui-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 /* home */
 .module { transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
 /* questions */
@@ -27,11 +30,11 @@
 .ui-range::-webkit-slider-thumb { transition: transform var(--t-fast) var(--ease); }
 .ui-switch { transition: background-color var(--t-fast) var(--ease); }
 .ui-switch::after { transition: transform var(--t-fast) var(--ease); }
-.ui-chip { transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.ui-chip { transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-press) var(--ease); }
 .ui-sort .ui-sort-ind { transition: transform var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease); }
 .ui-disc-chev { transition: transform var(--t-mid) var(--ease); }
-dialog.ui-modal[open] { animation: ui-pop-in var(--t-mid) var(--ease); }
-@keyframes ui-pop-in { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+dialog.ui-modal[open] { animation: ui-pop-in var(--t-enter) var(--ease-out); }
+@keyframes ui-pop-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .ui-group-chev { transition: transform var(--t-mid) var(--ease); }
 /* workbench */
 .wb-more .ui-icon { transition: transform var(--t-mid) var(--ease); }
@@ -54,22 +57,102 @@ dialog.ui-modal[open] { animation: ui-pop-in var(--t-mid) var(--ease); }
 .ms-bigstars.pop .on:nth-child(2) { animation-delay: var(--t-fast); }
 .ms-bigstars.pop .on:nth-child(3) { animation-delay: calc(2 * var(--t-fast)); }
 @keyframes ms-star-pop { 0% { transform: scale(.3) rotate(-24deg); opacity: 0; } 70% { transform: scale(1.16); opacity: 1; } 100% { transform: none; } }
-@media (max-width: 767.98px) { dialog.ui-modal.is-sheet[open] { animation: ui-sheet-in var(--t-mid) var(--ease); } }
-@keyframes ui-sheet-in { from { opacity: .4; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+@media (max-width: 767.98px) { dialog.ui-modal.is-sheet[open] { animation: ui-sheet-in var(--t-enter) var(--ease-out); } }
+@keyframes ui-sheet-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.tour-scrim { transition: clip-path var(--t-mid) var(--ease); }
 .tour-hole { transition: left var(--t-mid) var(--ease), top var(--t-mid) var(--ease), width var(--t-mid) var(--ease), height var(--t-mid) var(--ease); }
-.tour-card { transition: left var(--t-mid) var(--ease), top var(--t-mid) var(--ease); animation: ui-pop-in var(--t-mid) var(--ease); }
+.tour-card { transition: left var(--t-mid) var(--ease), top var(--t-mid) var(--ease); animation: ui-pop-in var(--t-enter) var(--ease-out); }
 .tour-dots i { transition: width var(--t-mid) var(--ease), background-color var(--t-mid) var(--ease); }
-/* reduced motion asked for by the system: nothing moves (82-touch.css held this) */
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
-/* the program's own "reduce motion" setting (folded from 84-instrument.css) */
-:root[data-motion=reduce] *, :root[data-motion=reduce] *::before, :root[data-motion=reduce] *::after { animation-duration:var(--t-press)!important; transition-duration:var(--t-press)!important; scroll-behavior:auto!important; }
-/* an animated page change (BL.swapView): only the content area is named, while a change runs; the stage and its canvas are not */
+
+/* ================================================================ the six transitions of SPEC section 12 */
+
+/* 1. Press: 1 px down in --t-press; the still form is the pressed look (a wash of the text colour), which shows with no movement */
+.btn:active:not(:disabled):not([aria-disabled="true"]), .seg button:active:not(:disabled), .top-btn:active:not(:disabled), .ui-chip:active:not(:disabled) { transform: translateY(1px); }
+.btn:active:not(:disabled):not([aria-disabled="true"]), .seg button:active:not(:disabled), .top-btn:active:not(:disabled), .ui-chip:active:not(:disabled), .top-pill:active, .tab:active .tab-key { box-shadow: inset 0 0 0 999px color-mix(in srgb, currentColor 12%, transparent); }
+
+/* 2. Page change (core.js BL.swapView): the old page fades out in --t-press, then the new one fades in over --t-mid with a 6 px
+   rise. Never both at once: the new one waits for the old one to go (its delay is the old one's time). The group itself keeps
+   the new page's box at once, so nothing stretches. Only #view is named (view-transition-name, while a change runs); the shell
+   around it changes at once; #view ends with no transform, filter or containment. */
 html.vt-page #view { view-transition-name: page; }
 ::view-transition-old(root) { display: none; }
 ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-::view-transition-group(page) { animation-duration: var(--t-mid); animation-timing-function: ease-out; }
-::view-transition-old(page) { animation: vt-page-out var(--t-press) ease-in both; mix-blend-mode: normal; }
-::view-transition-new(page) { animation: vt-page-in var(--t-mid) ease-out both; mix-blend-mode: normal; }
-@keyframes vt-page-out { to { opacity: 0; } }
-@keyframes vt-page-in { from { opacity: 0; transform: translateY(6px); } }
-@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+::view-transition-group(page) { animation: none; }
+::view-transition-old(page) { animation-name: vt-page-out; animation-duration: var(--t-press); animation-timing-function: var(--ease); animation-fill-mode: both; mix-blend-mode: normal; }
+::view-transition-new(page) { animation-name: vt-page-in; animation-duration: var(--t-mid); animation-delay: var(--t-press); animation-timing-function: var(--ease-out); animation-fill-mode: both; mix-blend-mode: normal; }
+@keyframes vt-page-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes vt-page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* 3. Panel, sheet, menu, fly-out: in from its own edge by 8 px with opacity in --t-enter; out the same way back in --t-exit
+   (core and the kit set data-state="enter" and "exit"; ui.layerOut reads the exit time from here). A dialog opens by the same rise. */
+@keyframes layer-from-top { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes layer-from-bottom { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes layer-from-left { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+@keyframes layer-from-right { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
+.ui-menu[data-state="enter"] { animation: layer-from-top var(--t-enter) var(--ease-out); }
+.ui-menu.is-sheet[data-state="enter"] { animation-name: layer-from-bottom; }
+.ui-menu[data-state="exit"] { animation: layer-from-top var(--t-exit) var(--ease) reverse both; }
+.ui-menu.is-sheet[data-state="exit"] { animation-name: layer-from-bottom; }
+.flyout[data-state="enter"] { animation: layer-from-left var(--t-enter) var(--ease-out); }
+.flyout[data-state="exit"] { animation: layer-from-left var(--t-exit) var(--ease) reverse both; }
+.ui-sheet[data-state="enter"] { animation: layer-from-bottom var(--t-enter) var(--ease-out); }
+.ui-sheet[data-state="exit"] { animation: layer-from-bottom var(--t-exit) var(--ease) reverse both; }
+.ui-sheet.side-right[data-state="enter"] { animation-name: layer-from-right; }
+.ui-sheet.side-right[data-state="exit"] { animation-name: layer-from-right; }
+.wb-rail.is-sheet[data-state="enter"] { animation: layer-from-bottom var(--t-enter) var(--ease-out); }
+.wb-rail.is-sheet.side-left[data-state="enter"] { animation-name: layer-from-left; }
+.display[data-state="enter"] { animation: layer-from-bottom var(--t-enter) var(--ease-out); }
+.display[data-state="exit"] { animation: layer-from-bottom var(--t-exit) var(--ease) reverse both; }
+@media (min-width: 768px) { .display[data-state="enter"] { animation-name: layer-from-right; } .display[data-state="exit"] { animation-name: layer-from-right; } }
+.toast[data-state="enter"] { animation: layer-from-bottom var(--t-enter) var(--ease-out); }
+.toast[data-state="exit"] { animation: layer-from-bottom var(--t-exit) var(--ease) reverse both; }
+
+/* 4. Run in progress: the run line fills (its width follows the run, in --t-mid); with no value a 96 px amber segment travels
+   along it in --t-loop; the lamp pulses. All three are on only while the stage is busy (wb.busy: the run line is shown, the lamp
+   says "on", the stage has data-run="on"), nothing else in the chrome loops. Still form: a full-width amber rule at rest
+   (65-workbench.css), the lamp steady, the word. */
+.wb-runline-bar { transition: transform var(--t-mid) var(--ease); }
+@keyframes runline-sweep { from { background-position: calc(-1 * var(--sp-8) - var(--sp-6)) 0; } to { background-position: calc(100% + var(--sp-8) + var(--sp-6)) 0; } }
+@keyframes lamp-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]):not([data-motion-paused="true"]) .wb-runline.is-open .wb-runline-bar { opacity: 1; background: linear-gradient(var(--lamp), var(--lamp)) no-repeat; background-size: calc(var(--sp-8) + var(--sp-6)) 100%; animation: runline-sweep var(--t-loop) linear infinite; }
+}
+.wb-lamp[data-lamp="on"] i, .wb-stage[data-run="on"] .lamp.on i { animation: lamp-pulse var(--t-loop) ease-in-out infinite; }
+.wb-stage[data-run="on"] .lab-run-status::before, .lab-run-strip[data-state="active"] .lab-run-status::before { animation: lamp-pulse var(--t-loop) ease-in-out infinite; }
+
+/* 5. Results landing: the strip's values fade in and rise 6 px in --t-slow, 40 ms apart (half of --t-press), the first six only,
+   so it is over inside 500 ms and nothing moves sideways (the figures are tabular). Still form: the values change at once, and the
+   lamp says Done for 2 s (ui.js). */
+@keyframes tile-land { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.wb-tiles[data-state="land"] > .ui-tile:nth-child(-n+6) .ui-tile-num { animation: tile-land var(--t-slow) var(--ease-out) both; }
+.wb-tiles[data-state="land"] > .ui-tile:nth-child(2) .ui-tile-num { animation-delay: calc(var(--t-press) / 2); }
+.wb-tiles[data-state="land"] > .ui-tile:nth-child(3) .ui-tile-num { animation-delay: var(--t-press); }
+.wb-tiles[data-state="land"] > .ui-tile:nth-child(4) .ui-tile-num { animation-delay: calc(var(--t-press) * 1.5); }
+.wb-tiles[data-state="land"] > .ui-tile:nth-child(5) .ui-tile-num { animation-delay: calc(var(--t-press) * 2); }
+.wb-tiles[data-state="land"] > .ui-tile:nth-child(6) .ui-tile-num { animation-delay: calc(var(--t-press) * 2.5); }
+.wb-tiles .ui-tile-num { font-variant-numeric: var(--num); }
+
+/* 6. Mission done: in the guide strip the tick draws in --t-draw and the stars fill 80 ms apart (--t-press). Still form: tick and
+   stars shown at once. (celebrate('small') is ui.js's, for a first completed run or a met goal.) */
+@keyframes tick-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+@keyframes star-fill { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+.ms-dock.guide[data-state="done"] .ms-done-tick path { stroke-dasharray: 24; animation: tick-draw var(--t-draw) var(--ease-out) both; }
+.ms-dock.guide[data-state="done"] .ui-stars .on { animation: star-fill var(--t-mid) var(--ease-out) both; animation-delay: var(--t-draw); }
+.ms-dock.guide[data-state="done"] .ui-stars .on:nth-child(2) { animation-delay: calc(var(--t-draw) + var(--t-press)); }
+.ms-dock.guide[data-state="done"] .ui-stars .on:nth-child(3) { animation-delay: calc(var(--t-draw) + 2 * var(--t-press)); }
+
+/* home: the stored last run draws across its plate once, in --t-draw (syllabus.js sets data-draw="start", then "done") */
+.lw-plot[data-draw] .lw-chart canvas { transition: clip-path var(--t-draw) var(--ease); }
+.lw-plot[data-draw="start"] .lw-chart canvas { clip-path: inset(0 100% 0 0); }
+
+/* the first-run tour: the dimmed page, the window round the thing explained and the card that moves to it are in app.js's own
+   style; they take their times from the tokens in the rules above (tour-hole, tour-card) */
+
+/* ================================================================ the still forms: reduced motion and "Pause motion"
+   The system setting, the program's "Reduce motion" (data-motion="reduce") and the "Pause motion" button
+   (data-motion-paused="true", set by ui.js) all take every animation and transition away: document.getAnimations() is empty, a
+   layer appears and goes at once, and each state of the six transitions above is shown as its still form. (A fill-mode of
+   "both" with a zero duration would keep an animation alive, so the animations are taken away, not shortened.) */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+:root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after,
+:root[data-motion-paused="true"] *, :root[data-motion-paused="true"] *::before, :root[data-motion-paused="true"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

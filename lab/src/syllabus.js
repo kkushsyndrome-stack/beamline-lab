@@ -653,9 +653,6 @@
     .syl-act b { font-family: var(--font-d); letter-spacing: .02em; } .syl-act .small { display: block; font-family: var(--font-b); font-weight: 400; letter-spacing: 0; color: var(--ink-2); margin-top: 2px; }
     .syl-act .ui-icon { margin-top: 2px; color: var(--accent); }
     .syl-welcome p + p { margin-top: 8px; }
-    /* home: the stored last run draws in once a session, across the plate in --t-draw (at once under reduced motion, where the token is 0) */
-    .lw-plot[data-draw] .lw-chart canvas { transition: clip-path var(--t-draw) var(--ease); }
-    .lw-plot[data-draw="start"] .lw-chart canvas { clip-path: inset(0 100% 0 0); }
   `);
 
   const bar = pgBar;
