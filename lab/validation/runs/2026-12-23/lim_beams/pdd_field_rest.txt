@@ -1,0 +1,18 @@
+# reviewer's run, 24 December 2026: pdd_field.py rest 400000 (the unit's spectrum without the two line bins), first form of the script
+rest: 400000 photons, CPU 4 s; mean mu 0.0856 per cm; free air 0.01762 MeV/g
+ 5 x  5 cm, SSD 100: depth dose at 10 cm 46.4360 +- 0.1670 %, at 20 cm 18.1242 +- 0.1501 %
+10 x 10 cm, SSD 100: depth dose at 10 cm 52.8729 +- 0.1994 %, at 20 cm 22.4717 +- 0.1736 %
+15 x 15 cm, SSD 100: depth dose at 10 cm 56.9121 +- 0.2205 %, at 20 cm 25.8366 +- 0.2145 %
+20 x 20 cm, SSD 100: depth dose at 10 cm 59.4649 +- 0.2300 %, at 20 cm 28.2852 +- 0.2191 %
+share of the free-air dose of the unit: rest 0.1121; lines 0.8879
+tissue-air ratio at 0.5 cm, side 10.05 cm: 1.0652 +- 0.0015
+tissue-air ratio at 10.0 cm, side 11.00 cm: 0.6746 +- 0.0022
+tissue-air ratio at 10.0 cm, side 10.00 cm: 0.6592 +- 0.0022
+tissue-air ratio at 20.0 cm, side 10.00 cm: 0.3179 +- 0.0023
+tissue-air ratio at 20.0 cm, side 12.00 cm: 0.3412 +- 0.0025
+0 x 0: depth dose at 10 cm 37.00 %
+TPR20,10, 10 x 10 cm at the point: 0.4823 +- 0.0035
+depth 0.625 cm: tissue-air ratio (kerma) 10 x 10 1.0632 +- 0.0017; 122 x 122 1.1771 +- 0.0018; endless 1.1773 +- 0.0018; endless over 122 x 122: +0.02 %
+depth 5.000 cm: tissue-air ratio (kerma) 10 x 10 0.8996 +- 0.0018; 122 x 122 1.1017 +- 0.0023; endless 1.1022 +- 0.0023; endless over 122 x 122: +0.04 %
+depth 10.000 cm: tissue-air ratio (kerma) 10 x 10 0.6592 +- 0.0022; 122 x 122 0.9264 +- 0.0028; endless 0.9271 +- 0.0028; endless over 122 x 122: +0.07 %
+depth 15.000 cm: tissue-air ratio (kerma) 10 x 10 0.4633 +- 0.0023; 122 x 122 0.7460 +- 0.0027; endless 0.7469 +- 0.0027; endless over 122 x 122: +0.11 %

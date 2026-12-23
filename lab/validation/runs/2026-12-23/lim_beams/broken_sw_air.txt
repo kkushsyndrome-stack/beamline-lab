@@ -1,0 +1,40 @@
+# node broken_engine.mjs stop10; nodensity; airI95 | 2026-12-24 | v24.19.0 | engine sha256 (LF line ends) 8c2a977fafd08768, changed in memory
+case stop10
+sw_air engine definition: I(water) 75 eV, cut-off 30 keV, no track ends: 1.1299
+sw_air published definition: I(water) 75 eV, cut-off 10 keV, with track ends: 1.1324
+sw_air published cut-off: I(water) 75 eV, cut-off 10 keV, no track ends: 1.1317
+sw_air engine definition: I(water) 78 eV, cut-off 30 keV, no track ends: 1.1244
+sw_air published definition: I(water) 78 eV, cut-off 10 keV, with track ends: 1.1262
+sw_air published definition, spectrum of a real unit: I(water) 75 eV, cut-off 10 keV, with track ends: 1.1327
+check, class II form: engine definition 1.1298, published definition 1.1323
+half the grid: published definition 1.1324
+definition alone, (ii) over (i) at 75 eV: +0.22 %; 78 against 75 eV: -0.55 %
+track ends alone, at 10 keV and 75 eV: +0.06 %
+published definition at 75 eV against 1.133: -0.06 %; tolerance 0.5 %: inside
+exit 0
+case nodensity
+sw_air engine definition: I(water) 75 eV, cut-off 30 keV, no track ends: 1.1320
+sw_air published definition: I(water) 75 eV, cut-off 10 keV, with track ends: 1.1345
+sw_air published cut-off: I(water) 75 eV, cut-off 10 keV, no track ends: 1.1339
+sw_air engine definition: I(water) 78 eV, cut-off 30 keV, no track ends: 1.1261
+sw_air published definition: I(water) 78 eV, cut-off 10 keV, with track ends: 1.1279
+sw_air published definition, spectrum of a real unit: I(water) 75 eV, cut-off 10 keV, with track ends: 1.1346
+check, class II form: engine definition 1.1320, published definition 1.1345
+half the grid: published definition 1.1345
+definition alone, (ii) over (i) at 75 eV: +0.22 %; 78 against 75 eV: -0.58 %
+track ends alone, at 10 keV and 75 eV: +0.05 %
+published definition at 75 eV against 1.133: +0.13 %; tolerance 0.5 %: inside
+exit 0
+case airI95
+sw_air engine definition: I(water) 75 eV, cut-off 30 keV, no track ends: 1.1460
+sw_air published definition: I(water) 75 eV, cut-off 10 keV, with track ends: 1.1507
+sw_air published cut-off: I(water) 75 eV, cut-off 10 keV, no track ends: 1.1496
+sw_air engine definition: I(water) 78 eV, cut-off 30 keV, no track ends: 1.1404
+sw_air published definition: I(water) 78 eV, cut-off 10 keV, with track ends: 1.1443
+sw_air published definition, spectrum of a real unit: I(water) 75 eV, cut-off 10 keV, with track ends: 1.1511
+check, class II form: engine definition 1.1459, published definition 1.1506
+half the grid: published definition 1.1507
+definition alone, (ii) over (i) at 75 eV: +0.41 %; 78 against 75 eV: -0.56 %
+track ends alone, at 10 keV and 75 eV: +0.10 %
+published definition at 75 eV against 1.133: +1.57 %; tolerance 0.5 %: OUTSIDE
+exit 1

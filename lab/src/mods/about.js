@@ -435,7 +435,7 @@
       h('ul', { class: 'small', style: 'display:flex;flex-direction:column;gap:6px', id: 'about-sources-list' }, SOURCES.map(s => h('li', null, s[0] + ' ', h('a', { href: s[1], target: '_blank', rel: 'noopener', text: 'open' })))),
       h('p', { class: 'small dim', text: 'The examination documents name topics, not detail. The ABR guides and the ACPSEM framework do not name cavity theory, the protocols or Monte Carlo; AAPM Report 365 does. Check the current versions.' })], 'about-sources'));
     wrap.appendChild(card('Papers and reports used in the validation report', [h('ul', { class: 'small', style: 'display:flex;flex-direction:column;gap:6px' }, VALREFS.map(t => h('li', { text: t }))),
-      h('p', { class: 'small dim', text: 'Also the NIST and IAEA documents above. Protocol formulae on the Data page were checked against TG-51, its 2014 addendum and TRS-398 (2000 edition); the 2024 revision of TRS-398 could not be read.' })], 'about-valrefs'));
+      h('p', { class: 'small dim', text: 'Also the NIST and IAEA documents above. Protocol formulae on the Data page were checked against TG-51, its 2014 addendum and TRS-398 (2000 edition); they have not been checked against its 2024 revision.' })], 'about-valrefs'));
     // the reading list, read when the page opens
     const refs = Object.keys(BL.REFS || {}).map(k => BL.REFS[k]).filter(r => r && r.cite), by = {};
     for (const r of refs) (by[r.kind || 'other'] = by[r.kind || 'other'] || []).push(r);

@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "program_version": "3.0.2",
- "updated": "2026-12-14",
+ "updated": "2026-12-24",
  "note": "Machine-readable benchmark registry of the Beamline Lab Monte Carlo engine. Results and plotted calculated values are written only by tools/bench_record.mjs from the run files in validation/runs; the patterns in 'match' say which line each value comes from. tools/t_benchmarks.mjs checks every quoted line is in its run file. No benchmark has yet been compared with independently generated EGSnrc or Geant4 data.",
  "tiers": {
   "regression": "Internal consistency: the code does what it says (conservation, tallies). Says nothing about whether the physics is right.",
@@ -829,7 +829,7 @@
    "reference": {
     "kind": "analytic (Spencer-Attix cavity theory with the engine's own stopping powers)",
     "provenance": "exact",
-    "uncertainty": "none for the engine's own ratio. The Spencer-Attix water/air ratio for cobalt-60 quoted in the suite's output (about 1.133) is read: IAEA TRS-398 (2000) Appendix II, section II.2.1, 1.133 with a standard uncertainty of 0.5 % (plus 0.1 % beam assignment). TRS-398 Revision 1 (2024) was not opened; a research paper (Burigo 2019, Table 1) lists 1.127 for ICRU Report 90 data.",
+    "uncertainty": "none for the engine's own ratio. The published water/air ratio for cobalt-60 quoted in the suite's output, 1.133 (standard uncertainty 0.5 %, IAEA TRS-398, 2000, section II.2.1), has another cut-off (10 keV, p. 13) and is compared in BM-CAV-002. For ICRU 90 data 1.127 is printed (Burigo and Greilich 2019, Table 1).",
     "citations": [
      "Spencer L V, Attix F H (1955). A theory of cavity ionization. Radiation Research 3, 239-254.",
      "IAEA (2000). Absorbed Dose Determination in External Beam Radiotherapy, Technical Reports Series No. 398, Appendix II, section II.2.1. https://www-pub.iaea.org/MTCD/Publications/PDF/TRS398_scr.pdf"
@@ -885,7 +885,7 @@
    },
    "limitations": [
     "The statistical uncertainty (about 1.5 %) is too large to confirm sub-percent agreement; the check cannot tell a 1.5 % error from none.",
-    "The engine's restricted ratio, 1.130, lies between 1.133 (TRS-398) and 1.127 (ICRU 90 data, Burigo 2019 Table 1); this check cannot separate them (0.5 %) (D-11)."
+    "The engine's ratio here, 1.130, is for a 30 keV cut-off without track ends. With the 10 keV cut-off of the published value and track ends it is 1.1327 (BM-CAV-002), so the 0.26 % gap to 1.133 is a matter of definition and not of data (D-11)."
    ],
    "discrepancies": [
     "D-07",
@@ -1233,7 +1233,7 @@
    "domain": "dosimetric beam data",
    "tier": "published",
    "verdict": "pending",
-   "description": "The 10 cm depth dose for a 5 cm strip at SSD 100 cm, from the run kept in the run file, against 58.7 % for a 10 x 10 cm2 field at SSD 100 cm in the IAEA handbook (Table 6.2; Table 6.4 rounds it to 59). The strip is not a 10 x 10 cm2 square, so this is a loose comparison. The run is from the current engine.",
+   "description": "The 10 cm depth dose for a 5 cm strip at SSD 100 cm against 58.7 % for a 10 x 10 cm2 field at SSD 100 cm in the IAEA handbook (Table 6.2). The two numbers are equal, but this is not evidence of agreement: a strip of 5 cm reads 1.6 points lower than that field. The engine's own 10 x 10 cm2 field reads 60.4 +- 0.3 %, 1.7 points high and inside the 2-point rule (see the limitations). The like-for-like test of the cobalt-60 beam is BM-CO60-002.",
    "quantities": [
     {
      "name": "percentage depth dose at 10 cm",
@@ -1245,11 +1245,13 @@
     "provenance": "read",
     "uncertainty": "not stated by the source (Table 6.4 is rounded to 1 %; Table 6.2 is a calculated table)",
     "citations": [
-     "Podgorsak E B (ed.) (2005). Radiation Oncology Physics: A Handbook for Teachers and Students. IAEA, Vienna. Chapter 6, Table 6.2 (p. 182) and Table 6.4 (p. 183). https://www-pub.iaea.org/MTCD/Publications/PDF/Pub1196_web.pdf"
+     "Podgorsak E B (ed.) (2005). Radiation Oncology Physics: A Handbook for Teachers and Students. IAEA, Vienna. Chapter 6, Table 6.2 (p. 182), Table 6.4 (p. 183) and Table 6.5 (p. 186). https://www-pub.iaea.org/MTCD/Publications/PDF/Pub1196_web.pdf",
+     "IAEA (2024). Absorbed Dose Determination in External Beam Radiotherapy, Technical Reports Series No. 398 (Rev. 1). https://www-pub.iaea.org/MTCD/Publications/PDF/p15048-DOC-010-398-Rev1_web.pdf Page 89, footnote 37 (TPR20,10 of cobalt-60 beams: 0.568 to 0.579).",
+     "Mora G M, Maio A, Rogers D W O (1999). Monte Carlo simulation of a typical 60Co therapy source. Medical Physics 26, Table I (spectrum of a real unit; used in the separate calculation only)."
     ],
     "provenance_note": "read, 14 December 2026: Table 6.4 (printed p. 183) gives 59 (rounded) and Table 6.2 (printed p. 182, SSD 100 cm) gives 58.7 for 10 x 10 cm2; for comparison it gives 53.3 for 5 x 5 and 61.6 for 15 x 15 cm2."
    },
-   "geometry": "Water, SSD 100 cm, 5 cm strip (the 2D slice; scatters like a square of about 10 cm).",
+   "geometry": "Water, SSD 100 cm, 5 cm strip (the 2D slice; at 10 cm depth it scatters like a square of about 8.5 cm, BM-GEOM-001).",
    "simulation": {
     "suite": "tools/truth.mjs pdd",
     "test": "pdd co60 SSD 100",
@@ -1263,11 +1265,13 @@
    },
    "needs_independent_reference": {
     "code": "EGSnrc",
-    "what": "A cobalt-60 depth dose in water for a 10 x 10 cm2 field at SSD 80 and 100 cm, or a published table read from the source (BJR Supplement 25), and a rerun of tools/truth.mjs pdd with the current engine."
+    "what": "The 10 x 10 cm2 field at SSD 100 cm in three dimensions with the spectrum of a real unit instead of the two gamma lines, against Table 6.2; and the same in EGSnrc."
    },
    "limitations": [
-    "Geometry mismatch (D-10): the reference is a 10 x 10 cm2 square at SSD 100 cm; the engine runs a 5 cm strip in the two-dimensional slice. A strip is not a 5 x 5 cm2 square (53.3) either, so the agreement of 58.7 with 59 is not a close test.",
-    "A 5 cm strip in the two-dimensional slice scatters like a square of about 10 cm; it is not a 10 x 10 cm2 field."
+    "The strip is not the field (D-10). In the engine a 5 cm strip reads 1.6 points BELOW a 10 x 10 cm2 field (BM-GEOM-001; integrating Table 6.2 over an endless strip gives 1.9). The engine's own 10 x 10 cm2 field, followed in three dimensions, was run twice: 60.8 +- 0.5 % (validation/runs/2026-12-23/strip/co60.txt, seed 51001) and 60.2 +- 0.4 % (validation/runs/2026-12-23/strip2/co60.txt, seed 52001). Together 60.4 +- 0.3 %: 1.7 points above 58.7 %, inside the 2-point rule.",
+    "TPR20,10 of the same two runs, 10 x 10 cm2 at the depth of the point: 0.586 +- 0.002 and 0.590 +- 0.004, together 0.587 +- 0.002, against 0.572 (handbook, Table 6.5) and 0.568 to 0.579 for cobalt-60 units (TRS-398 Rev. 1, p. 89). The strip gives 0.590, from D20/D10.",
+    "The transport is not the cause. A separate photon calculation of the same two gamma lines (validation/runs/2026-12-23/lim_beams/pdd_field_lines_2.txt; it shares no code with the engine, but both use the NIST coefficients) gives \"10 x 10 cm, SSD 100: depth dose at 10 cm 59.8751 +- 0.0572 %\" as collision kerma, about 60.1 % as dose (0.4 % more dose than kerma at depth, an estimate), and TPR20,10 0.587 to 0.588.",
+    "The spectrum is a part of the cause. With the published spectrum of a real unit (Mora et al. 1999) the separate calculation reads 0.7 points lower, 59.15 +- 0.07 %, and TPR20,10 is 0.578, inside the published range (pdd_field_unit_2.txt). About 1 point of the excess is left. The engine itself has not been run for this field with that spectrum."
    ],
    "discrepancies": [
     "D-07",
@@ -1309,7 +1313,7 @@
    "domain": "dosimetric beam data",
    "tier": "published",
    "verdict": "pending",
-   "description": "The generic 6 and 18 MV photon beams: depth of maximum, depth doses at 5, 10 and 20 cm, the 20 to 10 cm ratio and TPR20,10, from the run kept in the run file. The comparison is with typical clinical values, not a dataset, so the result is shown as reported.",
+   "description": "The generic 6 and 18 MV photon beams: depth of maximum, depth doses at 5, 10 and 20 cm, the 20 to 10 cm ratio and TPR20,10, from the run kept in the run file. The scene starts photons at the water surface, so every value is for photons alone, without the electrons a real machine adds. At 18 MV the clinical values are converted to photons alone before they are compared (see the reference). The result is shown as reported.",
    "quantities": [
     {
      "name": "percentage depth dose at 10 cm",
@@ -1321,9 +1325,17 @@
     }
    ],
    "reference": {
-    "kind": "typical clinical values",
-    "provenance": "typical",
-    "uncertainty": "not stated"
+    "kind": "published clinical values, 18 MV, converted to photons alone; typical values at 6 MV",
+    "provenance": "read",
+    "uncertainty": "The conversion can be wrong by up to 2 % in extreme cases (TG-51, p. 1855). Spread of the Varian data: 0.3 points in the depth dose at 10 cm, which gives 0.005 in TPR20,10.",
+    "citations": [
+     "Almond P R et al. (1999). AAPM's TG-51 protocol for clinical reference dosimetry of high-energy photon and electron beams. Medical Physics 26(9), 1847-1870, Eq. 15 (p. 1855).",
+     "Kerns J R et al. (2016). Technical Report: Reference photon dosimetry data for Varian accelerators based on IROC-Houston site visit data. Medical Physics 43(5), 2374-2386, Table IV. https://pmc.ncbi.nlm.nih.gov/articles/PMC4833752/",
+     "Narayanasamy G et al. (2016). Commissioning an Elekta Versa HD linear accelerator. Journal of Applied Clinical Medical Physics 17(1), 179-191, Table 1. https://pmc.ncbi.nlm.nih.gov/articles/PMC5690217/",
+     "Sharma S D (2008). Quality of high-energy X-ray radiotherapy beams: issues of adequacy of routine experimental verification. Journal of Medical Physics 33(1), 1-2, Table 1. https://pmc.ncbi.nlm.nih.gov/articles/PMC2786091/",
+     "Podgorsak E B (ed.) (2005). Radiation Oncology Physics: A Handbook for Teachers and Students. IAEA, Vienna. Chapter 6, Table 6.4 (p. 183). https://www-pub.iaea.org/MTCD/Publications/PDF/Pub1196_web.pdf"
+    ],
+    "provenance_note": "read, 23 December 2026. 18 MV, depth dose at 10 cm: 78.3 % (Elekta, 10 x 10 cm2), 79.0 % (Sharma, 10 x 10 cm2), 79.3 % (Varian, median, N = 243; the table does not state the field), 80 % (handbook, 10 x 10 cm2, whole numbers), all at SSD 100 cm. With TG-51 Eq. 15, %dd(10)x = 1.267 %dd(10) - 20.0: 79.2, 80.1, 80.5 and 81.4 %. TPR20,10: 0.771 (Sharma), 0.776 (Elekta) and 0.782 (Varian), the last two from D20/D10 with the formula the program uses."
    },
    "geometry": "Water, SSD 100 and 80 cm, bench strip field.",
    "simulation": {
@@ -1342,7 +1354,11 @@
     "what": "BEAMnrc/DOSXYZnrc or egs++ depth doses for the same idealised spectra in water (a 3D square field and the equivalent strip), to separate spectrum error from 2D-slice error."
    },
    "limitations": [
-    "Typical values are not a reference."
+    "18 MV: the depth dose at 10 cm (81.0 %) is a photon-only value for a 5 cm strip. For a 10 x 10 cm2 field there are two estimates: 81.7 % (this strip plus the strip effect, 0.7 +- 0.1 points, BM-GEOM-001) and 82.8 +- 0.4 % (the field itself in three dimensions, two runs: 83.0 +- 0.6 %, validation/runs/2026-12-23/strip/mv18.txt, seed 51003, and 82.6 +- 0.6 %, strip2/mv18.txt, seed 52003). That is 81.7 to 82.8 %, 0.3 to 3.6 points above four published values converted to photons alone (79.2 to 81.4 %) and 1.2 to 2.3 above the Varian median. It is high at 10 cm in every run, but the conversion can err by up to 2 %, so a beam that is too hard is not proven (D-09). TPR20,10 is typical: 0.772 to 0.778 by the formula and 0.769 +- 0.005 directly, against 0.771 to 0.782. The spectrum was not changed.",
+    "The electron-contamination correction is an average fit for machines with at least 45 cm between the jaws and the water; it can be wrong by up to 2 % in extreme cases, about as large as the range of the four values (2.2 points).",
+    "The run of this entry is a 5 cm strip and not a 10 x 10 cm2 square, and its own error was never evaluated. At 10 cm the strips of the two runs in three dimensions read higher (82.3 +- 0.6 and 81.8 +- 0.6 %); at 5 and 20 cm all three agree within 0.3 points. The cause is not known. Against the Varian median both estimates miss the pass rule (1.2 and 2.3 points against 1), but the conversion is less certain than that rule, so the verdict stays open.",
+    "TPR20,10 is worked out from D20/D10 with an empirical formula, not calculated in its own geometry.",
+    "6 MV: typical values are not a reference."
    ],
    "discrepancies": [
     "D-05",
@@ -1496,6 +1512,216 @@
    "discrepancies": [
     "D-05"
    ]
+  },
+  {
+   "id": "BM-CAV-002",
+   "title": "Water-to-air stopping-power ratio for cobalt-60, in the definition of the published value",
+   "domain": "cavity theory",
+   "tier": "published",
+   "verdict": "pass",
+   "description": "The Spencer-Attix ratio of water to air for the electrons that cobalt-60 photons set moving in water, delta rays included, worked out without random numbers from the engine's own stopping powers: once as the engine defines it (30 keV cut-off, no track ends) and once with the 10 keV cut-off of the published value and track ends (assumed: the source does not mention them).",
+   "quantities": [
+    {
+     "name": "stopping-power ratio water / air",
+     "unit": ""
+    }
+   ],
+   "reference": {
+    "kind": "published calculation (code of practice)",
+    "provenance": "read",
+    "uncertainty": "0.5 % (one standard uncertainty; mean excitation energies and density effect), stated by the source",
+    "citations": [
+     "IAEA (2000). Absorbed Dose Determination in External Beam Radiotherapy, Technical Reports Series No. 398, Appendix II, section II.2.1 (p. 175), and p. 13 (cut-off 10 keV). https://www-pub.iaea.org/MTCD/Publications/PDF/TRS398_scr.pdf",
+     "IAEA (2024). Absorbed Dose Determination in External Beam Radiotherapy, Technical Reports Series No. 398 (Rev. 1). https://www-pub.iaea.org/MTCD/Publications/PDF/p15048-DOC-010-398-Rev1_web.pdf Page 203 (1.127).",
+     "Burigo L, Greilich S (2019). Impact of new ICRU90 key data on stopping-power ratios and beam quality correction factors for carbon ion beams. arXiv:1812.07877v2, Table 1 (1.127 for ICRU 90 data). doi:10.1088/1361-6560/ab376e",
+     "Mora G M, Maio A, Rogers D W O (1999). Monte Carlo simulation of a typical 60Co therapy source. Medical Physics 26, Table I (spectrum of a real unit, sensitivity only)."
+    ],
+    "provenance_note": "read, 23 and 24 December 2026: TRS-398 (2000), p. 175: 1.133, calculated with the density effect of Sternheimer; p. 13: such ratios have a cut-off of 10 keV. Neither page mentions track ends. TRS-398 Rev. 1 (2024), p. 203, prints 1.127 for cobalt-60 in the light-ion chapter, citing Goma et al. 2016; the sentence does not name the data. That 1.127 belongs to ICRU 90 data is from Burigo and Greilich 2019, Table 1 (read 14 December 2026). For its own photon factors Rev. 1 uses calculated chamber factors (Table 44) and not this ratio."
+   },
+   "geometry": "None: an electron spectrum in equilibrium in water. Recoil electrons of 1.173 and 1.332 MeV photons (Klein-Nishina), slowing down, with Moller delta rays.",
+   "simulation": {
+    "suite": "tools/sw_air.mjs",
+    "test": "published definition at 75 eV",
+    "histories": "none: a numerical integration on 1500 energies",
+    "seed": "none",
+    "cutoffs": "10 keV with track ends (published definition); 30 keV without (engine definition)",
+    "command": "cd lab && node tools/sw_air.mjs"
+   },
+   "acceptance": {
+    "rule": "Fixed before the run: within 0.5 % of 1.133, the standard uncertainty TRS-398 states, at I(water) = 75 eV with a 10 keV cut-off and track ends.",
+    "as_coded": "|ratio/1.133 - 1| <= 0.5 %, else exit 1"
+   },
+   "x": {
+    "name": "case",
+    "unit": ""
+   },
+   "y": {
+    "name": "stopping-power ratio water / air",
+    "unit": ""
+   },
+   "residual": "relative",
+   "points": [
+    {
+     "x": 1,
+     "match": "sw_air published definition: I\\(water\\) 75 eV, cut-off 10 keV, with track ends: ([0-9.]+)",
+     "ref": 1.133,
+     "calc_text": "1.1327",
+     "calc": 1.1327,
+     "ref_unc": 0.0057
+    }
+   ],
+   "result": {
+    "run": "validation/runs/2026-12-23/lim_beams/sw_air.txt",
+    "uncertainty": "numerical, below 0.0002 (half the grid and a second form of the equation)",
+    "match": [
+     "sw_air engine definition: .*",
+     "sw_air published cut-off: .*",
+     "sw_air published definition: I\\(water\\) 78 .*",
+     "sw_air published definition, spectrum .*",
+     "check, class II form: .*",
+     "definition alone, .*",
+     "published definition at 75 eV against 1\\.133: .*",
+     "track ends alone, .*"
+    ],
+    "evidence": [
+     "sw_air engine definition: I(water) 75 eV, cut-off 30 keV, no track ends: 1.1301",
+     "sw_air engine definition: I(water) 78 eV, cut-off 30 keV, no track ends: 1.1245",
+     "sw_air published cut-off: I(water) 75 eV, cut-off 10 keV, no track ends: 1.1321",
+     "sw_air published definition: I(water) 78 eV, cut-off 10 keV, with track ends: 1.1264",
+     "sw_air published definition, spectrum of a real unit: I(water) 75 eV, cut-off 10 keV, with track ends: 1.1330",
+     "check, class II form: engine definition 1.1300, published definition 1.1326",
+     "definition alone, (ii) over (i) at 75 eV: +0.23 %; 78 against 75 eV: -0.56 %",
+     "published definition at 75 eV against 1.133: -0.02 %; tolerance 0.5 %: inside",
+     "track ends alone, at 10 keV and 75 eV: +0.06 %",
+     "sw_air published definition: I(water) 75 eV, cut-off 10 keV, with track ends: 1.1327"
+    ],
+    "date": "2026-12-24",
+    "summary": "case 1: 1.1327 against 1.133 (−0.0 %)"
+   },
+   "limitations": [
+    "It tests only the water-to-air ratio, mainly the mean excitation energies: an error common to both materials cancels. With all collision stopping powers 10 % too high the result is 1.1324, and without the density effect 1.1345: both would pass. With 95 eV for air it is 1.1507 and fails (\"published definition at 75 eV against 1.133: +1.57 %; tolerance 0.5 %: OUTSIDE\"; all three in validation/runs/2026-12-23/lim_beams/broken_sw_air.txt). The transport of the engine is not tested.",
+    "Track ends are assumed; leaving them out lowers the ratio by 0.06 % (1.1321) and does not change the outcome.",
+    "Left out: photons scattered in the water, pair production and photoelectrons. The spectrum of a real unit, with its scattered photons, changes the ratio by 0.03 %.",
+    "With I(water) = 78 eV (ICRU 90) the same calculation gives 1.1264, close to the 1.127 printed for ICRU 90 data (Burigo and Greilich 2019). Only that one number was changed and the density effect kept its general form, so this is a sensitivity and not a test. The program stays at 75 eV."
+   ],
+   "discrepancies": [
+    "D-11"
+   ]
+  },
+  {
+   "id": "BM-CO60-002",
+   "title": "Cobalt-60 broad beam: tissue-air ratio at 5, 10 and 15 cm",
+   "domain": "dosimetric beam data",
+   "tier": "published",
+   "verdict": "pass",
+   "description": "An infinitely wide parallel cobalt-60 beam on deep water, against a published table for very large fields: dose to water at depth divided by the dose to a small mass of water in free air in the same beam (a tissue-air ratio), and the dose at depth relative to that at 0.6 cm, which needs no dose in air.",
+   "quantities": [
+    {
+     "name": "tissue-air ratio",
+     "unit": ""
+    }
+   ],
+   "reference": {
+    "kind": "published measurements (AAPM report)",
+    "provenance": "read",
+    "uncertainty": "not stated per value. 0.01 is entered here as one standard uncertainty (our estimate): the two data sets of the table differ by about 1 % on average and 4 % at most (p. 23)",
+    "citations": [
+     "AAPM (1986). The Physical Aspects of Total and Half Body Photon Irradiation. AAPM Report No. 17, Table 4, p. 23. https://www.aapm.org/pubs/reports/RPT_17.pdf",
+     "Podgorsak E B (ed.) (2005). Radiation Oncology Physics: A Handbook for Teachers and Students. IAEA, Vienna. Section 6.2, pp. 165-166 (dose to a small mass of medium in free air; k = 0.985 for cobalt-60). https://www-pub.iaea.org/MTCD/Publications/PDF/Pub1196_web.pdf"
+    ],
+    "provenance_note": "read, 23 and 24 December 2026: Table 4, column 122 x 122 cm: 1.07 (1.09), 1.02 (1.02), 0.89 (0.89) and 0.77 (0.75) at 0.6, 5, 10 and 15 cm. First value: a phantom of that cross-section in a larger field (Faw and Glenn). In brackets: a field of that size on a large phantom (Van Dyk et al., extrapolated). The mean of the two is the reference: 1.08, 1.02, 0.89, 0.76; relative to 0.6 cm: 0.944, 0.824, 0.704."
+   },
+   "geometry": "Water 50 cm deep, parallel beam at normal incidence, top and bottom edges of the bench mirrored (infinitely wide). Dose averaged over 1 cm on each side of the depth.",
+   "simulation": {
+    "suite": "tools/co60_broad.mjs",
+    "test": "cobalt-60 broad beam",
+    "grid": "400 x 8 cells of 0.125 cm",
+    "source": "photons, 1.173 and 1.332 MeV, equal numbers, parallel, mirrored",
+    "histories": 3000000,
+    "seed": 61001,
+    "cutoffs": "30 keV electrons",
+    "command": "cd lab && node tools/co60_broad.mjs --n 3000000 --seed 61001"
+   },
+   "acceptance": {
+    "rule": "Written before the confirming run (24 December 2026), all three parts: (1) the engine's free-air dose within 1 % of the one from the NIST table; (2) the tissue-air ratio within 2 % at 5 and 10 cm and 3 % at 15 cm, both without and with the 1.5 % attenuation of a small mass just thick enough for charged-particle equilibrium (unchanged); (3) the dose at 5, 10 and 15 cm over that at 0.6 cm within the same 2, 2 and 3 %. At least 3 million histories.",
+    "as_coded": "|engine/NIST - 1| <= 1 %; |TAR/ref - 1| <= 2, 2, 3 % for both forms; |ratio to 0.6 cm / ref - 1| <= 2, 2, 3 %; else exit 1"
+   },
+   "x": {
+    "name": "depth",
+    "unit": "cm"
+   },
+   "y": {
+    "name": "tissue-air ratio",
+    "unit": ""
+   },
+   "residual": "relative",
+   "points": [
+    {
+     "x": 5,
+     "match": "TAR lines 5 cm: ([0-9.]+) \\+- ([0-9.]+);",
+     "ref": 1.02,
+     "calc_text": "1.014",
+     "calc": 1.014,
+     "calc_unc": 0.002,
+     "ref_unc": 0.01
+    },
+    {
+     "x": 10,
+     "match": "TAR lines 10 cm: ([0-9.]+) \\+- ([0-9.]+);",
+     "ref": 0.89,
+     "calc_text": "0.891",
+     "calc": 0.891,
+     "calc_unc": 0.001,
+     "ref_unc": 0.01
+    },
+    {
+     "x": 15,
+     "match": "TAR lines 15 cm: ([0-9.]+) \\+- ([0-9.]+);",
+     "ref": 0.76,
+     "calc_text": "0.763",
+     "calc": 0.763,
+     "calc_unc": 0.001,
+     "ref_unc": 0.01
+    }
+   ],
+   "result": {
+    "run": "validation/runs/2026-12-23/lim_beams/co60_broad_2.txt",
+    "uncertainty": "one standard error, from ten batches",
+    "match": [
+     "free air \\(lines\\): .*",
+     "free air, engine against NIST: .*",
+     "TAR lines 0\\.6 cm: .*",
+     "dose lines [0-9]+ cm over 0\\.6 cm: .*",
+     "all seven comparisons inside the tolerance"
+    ],
+    "evidence": [
+     "free air (lines): engine's own 0.037122 MeV/g per photon/cm2, NIST mu_en/rho 0.037053, engine/NIST 1.0019",
+     "free air, engine against NIST: tolerance 1 %: inside",
+     "TAR lines 0.6 cm: 1.083 +- 0.005; with k = 0.985: 1.100; reference 1.080 (+0.3 %, with k +1.8 %); not judged",
+     "dose lines 5 cm over 0.6 cm: 0.936 +- 0.004; reference 0.944 (-0.9 %); tolerance 2 %: inside",
+     "dose lines 10 cm over 0.6 cm: 0.823 +- 0.004; reference 0.824 (-0.2 %); tolerance 2 %: inside",
+     "dose lines 15 cm over 0.6 cm: 0.705 +- 0.003; reference 0.704 (+0.2 %); tolerance 3 %: inside",
+     "all seven comparisons inside the tolerance",
+     "TAR lines 5 cm: 1.014 +- 0.002; with k = 0.985: 1.029; with NIST mu_en/rho: 1.015; reference 1.020 (-0.6 %, with k +0.9 %); tolerance 2 %: inside",
+     "TAR lines 10 cm: 0.891 +- 0.001; with k = 0.985: 0.905; with NIST mu_en/rho: 0.893; reference 0.890 (+0.1 %, with k +1.6 %); tolerance 2 %: inside",
+     "TAR lines 15 cm: 0.763 +- 0.001; with k = 0.985: 0.775; with NIST mu_en/rho: 0.765; reference 0.760 (+0.5 %, with k +2.0 %); tolerance 3 %: inside"
+    ],
+    "date": "2026-12-24",
+    "summary": "5 cm: 1.014 ± 0.002 against 1.02 (−0.6 %); 10 cm: 0.891 ± 0.001 against 0.89 (+0.1 %); 15 cm: 0.763 ± 0.001 against 0.76 (+0.4 %)"
+   },
+   "limitations": [
+    "The result has depended on the seed. With 700,000 histories and seed 7101 the value at 10 cm with k = 0.985 was 2.1 % high, outside the rule (co60_broad_7101.txt: \"TAR lines 10 cm: 0.895 +- 0.003; with k = 0.985: 0.909 [...] OUTSIDE\"). 600,000 histories with seed 6017 and 3 million with seeds 7102 and 61001 (the confirming run) passed. With k the true excess at 10 cm is near 1.6 to 1.7 %, close to the limit of 2 %, so at least 3 million histories are needed.",
+    "Page 17 of the report advises against tissue-air ratios for such fields: scatter from the walls and the floor raises the reading in air, which lowers the measured ratio. A separate photon calculation (validation/runs/2026-12-23/lim_beams/tar_kerma.txt; it shares no code with the engine, but both use the NIST coefficients) is high at every depth when k is included: \"depth 10.0  collision-kerma ratio 0.8895 +- 0.0003   x beta 1.004: 0.893   and / 0.985: 0.907\", or +1.0, +1.9 and +2.0 % at 5, 10 and 15 cm. An excess that hardly depends on depth points to the dose in air and not to the depth dose. The ratio to 0.6 cm avoids this.",
+    "What it cannot see: with every photon cross-section 5 % too high only part 1 of the rule fails (\"free air (lines): [...] engine/NIST 1.0520\"). Part 2 passes (1.008, 0.877 and 0.747), and so does part 3 (-1.5, -1.8 and -2.0 %: \"dose lines 10 cm over 0.6 cm: 0.810 +- 0.003; reference 0.824 (-1.8 %); tolerance 2 %: inside\"; broken_mu105_2.txt, 3 million histories, seed 61004). So the dose relative to 0.6 cm (part 3) does not see an error of 5 % in the attenuation. In the photon table such an error is caught by part 1 only, in the photon path by part 2 only: with every photon path 5 % too short part 1 passes and part 2 fails at all three depths (+4.2, +3.8 and +2.4 %; broken_tau.txt, 1 million histories, seed 63001). An error in the electron transport goes unseen too: with every electron stopped where it starts, \"all seven comparisons inside the tolerance\" (broken_noelectrons.txt, 600,000 histories, seed 61003).",
+    "The table is for 122 x 122 cm, not for an infinite field. In a separate photon calculation the scatter from farther out adds 0.06, 0.09 and 0.12 % at 5, 10 and 15 cm (pdd_field_lines_2.txt).",
+    "The report does not give the phantom material, the treatment distance or its definition of the tissue-air ratio; the usual definition (IAEA handbook) is used here. It says that such ratios can change at extreme distances (p. 17). The run has a parallel beam.",
+    "The bracketed column is extrapolated from smaller fields. The table has no value at 20 cm, so greater depths are not tested.",
+    "The program's beam is two gamma lines; a real unit also sends scattered photons. With the published spectrum of a unit (10 x 10 cm2 field; not judged) the 5 cm value is 1.030 +- 0.004 (co60_broad_unit.txt, seed 6018) and 1.024 +- 0.003 (co60_broad_unit_2.txt, 1 million, seed 61002): 1.0 and 0.4 % high, or 2.5 and 1.9 % with k = 0.985, so for that spectrum the strict form at 5 cm is on the limit. At 10 and 15 cm it stays within 0.6 %, or 1.9 % with k.",
+    "It tests a very wide field. It does not test the 10 x 10 cm2 depth dose or the scatter of a narrow field."
+   ],
+   "discrepancies": [
+    "D-10"
+   ]
   }
  ],
  "discrepancies": [
@@ -1544,7 +1770,7 @@
   {
    "id": "D-07",
    "title": "Reference values recalled rather than read",
-   "detail": "Read on 14 December 2026 (validation/runs/2026-12-14/sources/SOURCES.md). R50: Rogers and Bielajew 1986 Table III, SSD infinity, values confirmed; row labels inferred and checked with Eq. 2. Spencer-Attix 1.133: TRS-398 Appendix II.2.1, confirmed (0.5 % uncertainty; ICRU 90 data give 1.127 in Burigo 2019). Cobalt-60: IAEA handbook Tables 6.4 (59) and 6.2 (58.7), confirmed, but for a 10 x 10 cm2 field. Steel TVL: corrected from 10 cm (NCRP 151, not opened) to 9.8 cm (IAEA SRS-47 Table 4). PSTAR: values confirmed in a mirror copy only; NIST's own table not opened; TRS-398 Revision 1 not opened.",
+   "detail": "Read on 14 December 2026 (validation/runs/2026-12-14/sources/SOURCES.md). R50: Rogers and Bielajew 1986 Table III, SSD infinity, values confirmed; row labels inferred and checked with Eq. 2. Spencer-Attix 1.133: TRS-398 Appendix II.2.1, confirmed (0.5 % uncertainty; ICRU 90 data give 1.127 in Burigo 2019). Cobalt-60: IAEA handbook Tables 6.4 (59) and 6.2 (58.7), confirmed, but for a 10 x 10 cm2 field. Steel TVL: corrected from 10 cm (NCRP 151, not opened) to 9.8 cm (IAEA SRS-47 Table 4). PSTAR: values confirmed in a mirror copy only; NIST's own table not opened; TRS-398 Revision 1 opened on 23 December 2026 (D-11).",
    "severity": "major",
    "status": "closed for R50, 1.133, cobalt-60 and the steel TVL (the TVL reference corrected); PSTAR read from a mirror copy only, NIST's table not opened"
   },
@@ -1557,24 +1783,24 @@
   },
   {
    "id": "D-09",
-   "title": "Generic 18 MV beam harder than typical",
-   "detail": "TPR20,10 0.773 and 81.8 % at 10 cm (About page) are above typical clinical 18 MV values; the page says so. Not rerun for the current engine.",
+   "title": "Generic 18 MV beam: harder than typical, or not",
+   "detail": "The scene starts photons at the water surface, so its 81.0 % at 10 cm (run of 14 December 2026) is for photons alone, and for a 5 cm strip. For a 10 x 10 cm2 field it is 81.7 % (with the strip effect, 0.7 +- 0.1 points, BM-GEOM-001) to 82.8 +- 0.4 % (the field itself in three dimensions, two runs: 83.0 +- 0.6 and 82.6 +- 0.6 %). That is 0.3 to 3.6 points above four published values converted to photons alone (TG-51 Eq. 15: 79.2 to 81.4 %). It is high at 10 cm in every run, but the conversion can err by up to 2 %, so a beam harder than typical is not proven. TPR20,10 is typical: 0.772 to 0.778 by the formula and 0.769 +- 0.005 directly, against 0.771 to 0.782. The spectrum was not changed.",
    "severity": "minor",
-   "status": "open"
+   "status": "open, minor (24 December 2026): the depth dose at 10 cm is 1.2 to 2.3 points above the Varian median, high in every run but not proven to be too high; needs a reference for photons alone, or a scene with the electrons of a real machine"
   },
   {
    "id": "D-10",
    "title": "Cobalt-60 depth dose compared across different field geometry",
-   "detail": "The reference (IAEA handbook, Tables 6.4 and 6.2) is a 10 x 10 cm2 field at SSD 100 cm; the engine runs a 5 cm strip in the two-dimensional slice (BM-CO60-001). The handbook gives 53.3 for 5 x 5 cm2 and 61.6 for 15 x 15, so the strip's 58.7 against 59 is not a like-for-like agreement.",
+   "detail": "The 5 cm strip and the handbook's 10 x 10 cm2 field both give 58.7 % at 10 cm (BM-CO60-001). That equality is worth little: the strip reads 1.6 points below the square (BM-GEOM-001). The engine's own 10 x 10 cm2 field in three dimensions, two runs (seeds 51001, 52001): 60.4 +- 0.3 %, 1.7 points high, inside the 2-point rule; TPR20,10 0.587 +- 0.002 against 0.572. A separate photon calculation of the same two gamma lines gives about 60.1 % and 0.588, so the transport is not the cause. With the spectrum of a real unit that calculation gives 0.7 points less and 0.578. For a very wide field a like-for-like test exists (BM-CO60-002): tissue-air ratios within 1 % of AAPM Report 17 at 5, 10 and 15 cm, or within about 2 % when the attenuation of the small mass in air is included; one short run failed at 10 cm (2.1 %).",
    "severity": "minor",
-   "status": "open: needs a 10 x 10 cm2 reference or a three-dimensional run"
+   "status": "open, minor (24 December 2026): the spectrum of a real unit explains 0.7 of the 1.7 points; about 1 point is left, in the dose at the maximum; its cause (for example electrons from a real unit) is not tested"
   },
   {
    "id": "D-11",
-   "title": "Spencer-Attix reference 1.133 is not separable from the ICRU 90 value",
-   "detail": "TRS-398 (2000) gives 1.133 (0.5 % uncertainty); a research paper lists 1.127 for ICRU Report 90 data (Burigo 2019, Table 1). The engine's restricted ratio, 1.130, lies between them and the cavity check cannot tell them apart (BM-CAV-001). TRS-398 Revision 1 (2024) was not opened.",
+   "title": "Spencer-Attix reference for cobalt-60: 1.133 or 1.127",
+   "detail": "The engine's water has I = 75 eV (ICRU 37 data), so 1.133 (TRS-398, 2000) is the value to compare with. For ICRU 90 data (water 78 eV) 1.127 is printed (Burigo and Greilich 2019, Table 1); TRS-398 Rev. 1 (2024) prints the same number on p. 203 without naming the data. The engine's 1.130 has another definition: a 30 keV cut-off without track ends. Worked out from the same stopping powers with the 10 keV cut-off of TRS-398 (p. 13), and track ends, which the source does not mention, it is 1.1327 at 75 eV and 1.1264 at 78 eV (BM-CAV-002), so the calculation separates the two. The cavity run (BM-CAV-001, 1.5 % noise) still cannot.",
    "severity": "minor",
-   "status": "open"
+   "status": "closed (24 December 2026): the reference is 1.133 while I(water) is 75 eV"
   },
   {
    "id": "D-12",
