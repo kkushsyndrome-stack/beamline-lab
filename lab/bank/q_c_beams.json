@@ -3,113 +3,113 @@
   "id": "bem-001",
   "t": "xbeam",
   "lv": 1,
-  "q": "Which definition of the tissue-maximum ratio, TMR(d, s), is correct?",
+  "q": "Which ratio of two doses in a photon beam is the tissue-maximum ratio TMR(d, s), where s is the field size at the point of measurement?",
   "o": [
-   "The dose at depth d divided by the dose at the depth of maximum dose on the central axis, with the phantom surface kept at the same distance from the source",
-   "The dose at a point in the phantom divided by the dose at the same point in free air, with just enough build-up material around the detector",
-   "The dose at a point at depth d in a phantom divided by the dose at the same point when it lies at the depth of maximum dose, with the same field size at the point and the same distance from the source",
-   "The ratio of the doses at 20 cm and 10 cm depth for a 10 × 10 cm field at a constant source-to-detector distance, used as a beam-quality index"
+   "Dose at depth d to dose at depth d<sub>max</sub>, both with the same source-to-surface distance",
+   "Dose at depth d in water to dose at the same point in free air, with a build-up cap",
+   "Dose at depth d to dose at depth d<sub>max</sub>, both at the same distance from the source",
+   "Dose at 20 cm depth to dose at 10 cm depth, both with the same source-to-surface distance"
   ],
   "a": 2,
-  "x": "TMR is a ratio at one point: the numerator is the dose at depth d and the denominator the dose at the same point with the phantom thickness reduced to the depth of maximum dose, so the distance from the source and the field size at the point do not change. The first wrong option is the percentage depth dose, which compares two points at different distances. The second is the tissue-air ratio. The last is TPR20,10, which is a specific beam-quality index, not the general definition of TMR."
+  "x": "TMR is a ratio at one point in space. The detector stays at the same distance from the source with the same field size s, and only the thickness of phantom above it changes, from d to d<sub>max</sub>. The inverse-square law therefore does not enter. With the source-to-surface distance fixed, the two points lie at different distances from the source: that ratio is the percentage depth dose (as a fraction). The ratio to the dose in free air is the tissue-air ratio. The ratio of the doses at 20 cm and 10 cm depth with a fixed surface distance is PDD<sub>20,10</sub>, one number for a beam, from which the quality index TPR<sub>20,10</sub> can be derived."
  },
  {
   "id": "bem-002",
   "t": "xbeam",
   "lv": 1,
-  "q": "A photon beam profile is measured in water. How is the 80%-20% penumbra defined?",
+  "q": "A photon beam profile is measured in water, with the dose in percent of the central-axis dose at the same depth. What is the 80%–20% penumbra?",
   "o": [
-   "The lateral distance between the points where the dose falls to 80% and 20% of the central-axis dose at the same depth",
-   "The difference between the field size at the 50% level and the geometric field size defined by the light field",
-   "The lateral distance over which the dose is within 5% of the central-axis dose",
-   "The difference in dose, in percent of the central-axis value, between the 80% and 20% depths on the central axis"
+   "The lateral distance between the 80% and 20% dose points at one field edge",
+   "The lateral distance between the two 50% dose points at opposite field edges",
+   "The difference between the widths of the profile at the 20% and 80% dose levels",
+   "The difference between the depths of 80% and 20% dose on the central axis"
   ],
   "a": 0,
-  "x": "Penumbra is a distance, measured across the edge of the field at a stated depth, between two stated dose levels (80% to 20% here; 90% to 10% is also used, so the levels must be quoted). It grows with depth because of scatter and with source size and the distance from the collimator to the point. The option comparing the 50% width with the light field describes a field-size (light and radiation field coincidence) test, the option of a region within 5% describes the flat part of the field, and the option giving a dose difference between two depths is a depth-dose quantity, not a lateral distance."
+  "x": "The penumbra describes how sharply one edge of the field falls off, so it is the lateral distance at that edge from the 80% point to the 20% point. The levels must be quoted, because some reports use 90% and 10%. The distance between the 50% points at opposite edges is the field size. The difference between the full widths at 20% and at 80% counts both edges, so it is twice the penumbra. Depths on the central axis belong to the depth-dose curve, which is a different scan."
  },
  {
   "id": "bem-003",
   "t": "xbeam",
   "lv": 1,
-  "q": "Which pair gives typical depths of dose maximum on the central axis for a 6 MV and an 18 MV photon beam?",
+  "q": "Which pair gives typical depths of dose maximum in water for a 6 MV and an 18 MV photon beam (10 × 10 cm field)?",
   "o": [
    "6 MV about 3.5 cm; 18 MV about 1.5 cm",
    "6 MV about 0.5 cm; 18 MV about 1.5 cm",
-   "6 MV about 1.5 cm; 18 MV about 1.5 cm",
+   "6 MV about 2.5 cm; 18 MV about 5.0 cm",
    "6 MV about 1.5 cm; 18 MV about 3.5 cm"
   ],
   "a": 3,
-  "x": "The depth of maximum dose is set by the range of the forward-directed secondary electrons, which rises with photon energy: typical values are about 0.5 cm for Co-60, 1.5 cm for 6 MV, 2.5 cm for 10 MV and 3.5 cm for 18 MV. Reversing the energies confuses the trend, 0.5 cm is the Co-60 value, and equal depths ignore the energy dependence completely. Field size and contamination electrons shift dmax by a few millimetres only."
+  "x": "The depth of maximum dose follows the range of the forward-directed secondary electrons, which rises with photon energy. Typical values are 0.5 cm for cobalt-60, 1.5 cm for 6 MV, 2.5 cm for 10 MV, 3.5 cm for 18 MV and 5 cm for 25 MV. The pair 3.5 cm and 1.5 cm has the right numbers but the trend reversed. The pair 0.5 cm and 1.5 cm belongs to cobalt-60 and 6 MV, and the pair 2.5 cm and 5.0 cm to 10 MV and 25 MV. Field size and contamination electrons move the maximum by some millimetres."
  },
  {
   "id": "bem-004",
   "t": "xbeam",
   "lv": 2,
-  "q": "For a fixed field size at the surface, why does the percentage depth dose at 10 cm increase when the SSD is increased from 100 cm to 120 cm?",
+  "q": "The field size at the surface is kept the same and the SSD is increased from 100 cm to 120 cm. Why does the percentage depth dose at 10 cm depth of a 6 MV beam increase?",
   "o": [
-   "The beam is hardened by the extra air path, so the effective attenuation coefficient in the phantom falls",
-   "The fall of dose due to the inverse-square law between dmax and 10 cm is smaller at the longer distance, while attenuation and scatter change very little",
-   "The extra distance increases the scatter reaching the point because the beam is more divergent",
-   "The monitor chamber compensates for the longer distance so the dose at depth is raised relative to dmax"
+   "The attenuation from d<sub>max</sub> to 10 cm is smaller, because the longer air path hardens the beam",
+   "The inverse-square fall of dose from d<sub>max</sub> to 10 cm is smaller at the longer SSD",
+   "The scatter reaching 10 cm is greater, because the field widens more below the surface",
+   "The dose at d<sub>max</sub> is lower at the longer SSD, so each deeper dose is a larger share of it"
   ],
   "a": 1,
-  "x": "Percentage depth dose is a ratio of doses at two points on the same ray. The ratio of their distances from the source, (SSD + dmax)/(SSD + d), is closer to 1 at a larger SSD, so the inverse-square loss between the points is smaller. This is the basis of the Mayneord F factor. Air does not harden the beam measurably, scatter changes only slightly (the field at depth is relatively less divergent, if anything), and the monitor chamber does not know the depth of the point."
+  "x": "Percentage depth dose compares two points on one ray. With d<sub>max</sub> = 1.5 cm the inverse-square factor between them is (101.5/110)<sup>2</sup> = 0.8514 at SSD 100 cm and (121.5/130)<sup>2</sup> = 0.8735 at 120 cm, so the depth dose rises by a factor of 1.026 (the Mayneord F factor). Twenty centimetres of air does not harden a 6 MV beam measurably. The field widens less, not more, below the surface at the longer SSD, so scatter does not rise. The dose at d<sub>max</sub> is lower, but so is the dose at 10 cm; a common reduction would leave the ratio unchanged."
  },
  {
   "id": "bem-005",
   "t": "xbeam",
   "lv": 2,
-  "q": "The jaws are set to 15 × 15 cm at the isocentre and a block tray shapes the field to an irregular area with an equivalent square of 8 × 8 cm. For the output factor in water, which field sizes are used?",
+  "q": "The jaws are set to 15 × 15 cm at the isocentre, and a block on a tray below them leaves an irregular field with an equivalent square of 8 × 8 cm. Which field sizes are used for the collimator scatter factor S<sub>c</sub> and the phantom scatter factor S<sub>p</sub>?",
   "o": [
-   "Collimator scatter factor for 8 × 8 cm; phantom scatter factor for 15 × 15 cm",
-   "Both factors for 15 × 15 cm, since the jaws define the field",
-   "Collimator scatter factor for 15 × 15 cm; phantom scatter factor for 8 × 8 cm",
-   "Both factors for 8 × 8 cm, since the block defines the dose distribution"
+   "S<sub>c</sub> for 8 × 8 cm and S<sub>p</sub> for 15 × 15 cm",
+   "S<sub>c</sub> for 15 × 15 cm and S<sub>p</sub> for 15 × 15 cm",
+   "S<sub>c</sub> for 15 × 15 cm and S<sub>p</sub> for 8 × 8 cm",
+   "S<sub>c</sub> for 8 × 8 cm and S<sub>p</sub> for 8 × 8 cm"
   ],
   "a": 2,
-  "x": "Collimator (head) scatter follows the opening of the jaws seen by the target, flattening filter and monitor chamber, which sit upstream of the block tray, so Sc uses 15 × 15 cm. Phantom scatter follows the area that actually irradiates the phantom, so Sp uses the shaped area (8 × 8 cm equivalent). Using one field size for both factors is the common error; it is correct only for open fields shaped by the collimator itself."
+  "x": "Collimator (head) scatter depends on the opening of the jaws, which lie above the block tray, so S<sub>c</sub> is read for 15 × 15 cm. Phantom scatter depends on the area that is irradiated in the phantom, so S<sub>p</sub> is read for the shaped field, 8 × 8 cm. Exchanging the two sizes gives each factor the field that governs the other. Using 15 × 15 cm for both ignores the scatter volume removed by the block and overestimates the dose per MU. Using 8 × 8 cm for both treats the block as if it were the jaws and underestimates the head scatter."
  },
  {
   "id": "bem-006",
   "t": "xbeam",
   "lv": 2,
-  "q": "Compared with the flattened beam of the same nominal energy from the same linac, which statement about a flattening-filter-free (FFF) photon beam is correct?",
+  "q": "The flattening filter is removed from a 6 MV beam and the energy of the electrons on the target is left unchanged. What is expected in fields up to 10 × 10 cm, compared with the flattened beam?",
   "o": [
-   "The dose rate on the axis is about two to four times higher, the spectrum is softer so the beam quality index is lower, and the head-scatter variation with field size is smaller",
-   "The dose rate on the axis is similar, but the beam quality index is higher because the unfiltered beam is harder",
-   "The surface dose is lower because there are fewer contaminating electrons from the filter",
-   "The profile is flat at depth because the beam is no longer attenuated by the filter"
+   "Less scatter from the head, and so a smaller change of output with field size",
+   "A harder spectrum on the axis, and so a higher beam-quality index TPR<sub>20,10</sub>",
+   "Fewer contamination electrons, and so a lower dose at the phantom surface",
+   "No variation of beam hardening, and so a flatter profile across the whole field"
   ],
   "a": 0,
-  "x": "Without the filter the central axis is not attenuated, so the dose per pulse, and with it the dose rate, rises by a factor of about 2 to 4 (typical; the dose per MU is still set by calibration), and the filter is no longer there to harden the beam, so TPR20,10 is lower (about 0.63 for 6 MV FFF against about 0.67 for 6 MV flattened, typical). With less material in the beam the head scatter varies less with field size. The filter is a source of contamination electrons only in part, and surface dose is typically higher for FFF, not lower. The profile is not flat at all; it is peaked."
+  "x": "The filter is a main source of head scatter. Without it the collimator scatter factor changes less with field size, so the output factors do too. The filter also hardens the beam; without it the spectrum is softer and TPR<sub>20,10</sub> is lower, typically about 0.63 instead of about 0.67 at 6 MV, not higher. The surface dose in these fields is typically somewhat higher, because of the extra low-energy photons, not lower. The profile is peaked on the axis at every depth, because the forward-directed photons are no longer removed. The dose rate on the axis rises by a factor of about 2 to 4."
  },
  {
   "id": "bem-007",
   "t": "xbeam",
   "lv": 3,
-  "q": "A 6 MV beam is calibrated to give 1.000 cGy per MU at the depth of maximum dose, SSD 100 cm, 10 × 10 cm field. A single field at SSD 100 cm, 6 × 6 cm, is to deliver 200 cGy at 10 cm depth. For 6 × 6 cm the total scatter factor Scp is 0.968 and the percentage depth dose at 10 cm is 65.5%. How many MU are needed?",
+  "q": "A 6 MV beam gives 1.000 cGy per MU at d<sub>max</sub> = 1.5 cm for a 10 × 10 cm field at SSD 100 cm. A field with S<sub>cp</sub> = 0.968 is to give 200 cGy at 10 cm depth at SSD 110 cm. Its percentage depth dose at 10 cm, for SSD 110 cm, is 66.4%. How many monitor units are needed?",
   "o": [
-   "305 MU",
-   "207 MU",
-   "299 MU",
-   "315 MU"
+   "258 MU",
+   "311 MU",
+   "342 MU",
+   "375 MU"
   ],
   "a": 3,
-  "x": "MU = D / (calibration × Scp × PDD/100) = 200 / (1.000 × 0.968 × 0.655) = 315.4, so 315 MU. Leaving out Scp gives 305 MU (the small field has less scatter, so more MU are needed, not fewer). Leaving out the depth dose gives 207 MU, which would deliver 200 cGy at dmax and about 131 cGy at 10 cm. Using the 10 × 10 cm depth dose of 67% and Scp = 1 gives 299 MU, which ignores the field size."
+  "x": "The output at d<sub>max</sub> falls with distance by (101.5/111.5)<sup>2</sup> = 0.829. The dose per MU at 10 cm is 1.000 × 0.968 × 0.829 × 0.664 = 0.533 cGy, so MU = 200/0.533 = 375. Leaving out the inverse-square factor gives 311 MU: the depth dose for SSD 110 cm does not contain the loss of output at d<sub>max</sub>. Using the ratio of distances without the square, 0.910, gives 342 MU. Turning the factor over, as if the output rose with distance, gives 258 MU. Each of the three would underdose the patient."
  },
  {
   "id": "bem-008",
   "t": "xbeam",
   "lv": 3,
-  "q": "In a commissioning check the percentage depth doses for a 10 × 10 cm field at SSD 100 cm give PDD20,10 = 0.574. Using the relation recommended for beam quality specification, TPR20,10 = 1.2661 PDD20,10 − 0.0595, what is TPR20,10, and what does it indicate?",
+  "q": "In a commissioning check a 10 × 10 cm field at SSD 100 cm has percentage depth doses of 66.9% at 10 cm and 38.4% at 20 cm. With TPR<sub>20,10</sub> = 1.2661 PDD<sub>20,10</sub> − 0.0595, what is TPR<sub>20,10</sub>, and which beam does it fit?",
   "o": [
-   "0.727: a beam of much higher quality, close to that of a 10 MV beam",
-   "0.667: a beam of the quality expected of a nominal 6 MV beam",
-   "0.574: the same as PDD20,10, since both are ratios of depth doses",
-   "0.567: a very soft beam, close to Co-60 quality"
+   "0.574, as expected for a cobalt-60 beam",
+   "0.667, as expected for a 6 MV beam",
+   "0.727, as expected for a 10 MV beam",
+   "0.786, as expected for an 18 MV beam"
   ],
   "a": 1,
-  "x": "TPR20,10 = 1.2661 × 0.574 − 0.0595 = 0.6672, about 0.667, which is what a nominal 6 MV beam gives (typical 0.66 to 0.67). Forgetting the offset gives 0.727, which would suggest a beam of about 10 MV (a published 15 MV beam has about 0.76). TPR and PDD ratios are different quantities (TPR removes the inverse-square effect of the changing distance), so they are not equal. Co-60 has TPR20,10 near 0.57."
+  "x": "First PDD<sub>20,10</sub> = 38.4/66.9 = 0.574. Then TPR<sub>20,10</sub> = 1.2661 × 0.574 − 0.0595 = 0.667, which fits a flattened 6 MV beam (typically 0.66 to 0.67). The value 0.574 is the ratio of the depth doses itself; it still contains the inverse-square fall between the two depths, so it must not be read as TPR<sub>20,10</sub>, although cobalt-60 does have a TPR<sub>20,10</sub> near that value. Leaving out the offset gives 0.727, and adding it instead of subtracting it gives 0.786. Both would suggest a beam of much higher energy than the one measured."
  },
  {
   "id": "bem-w01",
@@ -259,113 +259,113 @@
   "id": "bem-009",
   "t": "ebeam",
   "lv": 1,
-  "q": "Which statement about the surface dose of a clinical electron beam is correct?",
+  "q": "What is the typical surface dose of a clinical electron beam of 6 MeV to 15 MeV, in percent of the maximum dose, and how does it change with energy?",
   "o": [
-   "It is typically 20% to 40% of the maximum dose and rises with energy, as for megavoltage photon beams",
-   "It is typically 75% to 95% of the maximum dose and falls with energy",
-   "It is typically 75% to 95% of the maximum dose and rises with energy",
-   "It is close to 100% for all energies because the dose maximum is at the surface"
+   "About 15% to 25%, rising with energy",
+   "About 15% to 25%, falling with energy",
+   "About 75% to 95%, rising with energy",
+   "About 75% to 95%, falling with energy"
   ],
   "a": 2,
-  "x": "Electrons scatter in the first millimetres of tissue and the build-up is only partial, so the surface dose is high, from about 75% to 95% of the maximum, depending on energy and beam design. It rises with energy because higher-energy electrons are scattered through smaller angles, so the broad-beam fluence changes less. The low values describe photons, where skin sparing is real. The maximum is not at the surface; it lies at a depth that depends on energy and beam design."
+  "x": "Electrons deposit dose from the first layer of tissue, so there is little skin sparing: the surface dose is about 75% to 95% of the maximum. It rises with energy, for example from about 81% at 6 MeV to 92% at 15 MeV, because low-energy electrons are scattered through larger angles and their fluence builds up more between the surface and the maximum. Values of 15% to 25% describe a megavoltage photon beam of moderate field size. A fall with energy is also the photon behaviour, so it is wrong for electrons with either range of values."
  },
  {
   "id": "bem-010",
   "t": "ebeam",
   "lv": 1,
-  "q": "Which description of the bremsstrahlung (x-ray) contamination in the depth-dose curve of a clinical electron beam is typical for an accelerator with dual scattering foils?",
+  "q": "Beyond the practical range an electron depth-dose curve ends in a bremsstrahlung tail. How high can this tail typically be, in percent of the maximum dose, for a linac with dual scattering foils?",
   "o": [
-   "It forms a tail beyond the practical range, typically below about 1% at 4 MeV and below about 4% at 20 MeV",
-   "It forms a tail beyond the practical range of about 20% to 30% of the maximum dose at all energies",
-   "It is absent beyond the practical range because the electrons are all stopped there",
-   "It is highest at low energy and falls to below 1% at 20 MeV"
+   "Up to about 1% at 4 MeV and about 4% at 20 MeV",
+   "Up to about 4% at 4 MeV and about 1% at 20 MeV",
+   "Up to about 10% at 4 MeV and about 30% at 20 MeV",
+   "Up to about 30% at 4 MeV and about 10% at 20 MeV"
   ],
   "a": 0,
-  "x": "Electrons radiate in the foils, collimators, applicator and patient, and the photons travel beyond the practical range, so the curve ends in a low plateau. The level rises with energy because radiative losses rise with energy, from below about 1% at 4 MeV to below about 4% at 20 MeV. A tail of 20% to 30% would be unacceptable for clinical use. The tail is present because photons, unlike electrons, do not stop at a finite range, and it falls with the wrong energy trend in the last option."
+  "x": "Electrons produce photons in the foils, the collimators, the applicator and the patient, and these photons travel beyond the range of the electrons. The radiative loss rises with electron energy, so the tail rises too: typically from below about 1% at 4 MeV to below about 4% at 20 MeV. The pair 4% and 1% has the trend reversed. Tails of 10% to 30% are far too high for a clinical beam, because they would give the tissue behind the target a substantial dose; with 30% at the low energy the trend is wrong as well."
  },
  {
   "id": "bem-011",
   "t": "ebeam",
-  "lv": 2,
-  "q": "Using the rule of thumb that the therapeutic range R90 in water is about E/4 cm, with E the nominal energy in MeV, what is R90 for a 16 MeV electron beam?",
+  "lv": 3,
+  "q": "An electron beam has a practical range of 8.0 cm in water. By the rules of thumb R<sub>p</sub> = E/2 and R<sub>90</sub> = E/4 (depths in cm, nominal energy E in MeV), at what depth is the dose 90% of the maximum?",
   "o": [
-   "About 8 cm",
-   "About 5.3 cm",
-   "About 1.6 cm",
-   "About 4 cm"
+   "2.0 cm",
+   "4.0 cm",
+   "5.3 cm",
+   "6.9 cm"
   ],
-  "a": 3,
-  "x": "R90 is about E/4 cm = 16/4 = 4 cm. The practical range Rp is about E/2 cm (8 cm for 16 MeV, a consequence of the typical loss of about 2 MeV per cm) and R80 is about E/3 cm (5.3 cm), so those are the other two answers a candidate reaches by using the wrong rule. A value of E/10 has no basis. The handbook value for R90 at 15 MeV is 4.7 cm, so the rule is a guide to be used with measured data, not instead of them."
+  "a": 1,
+  "x": "The practical range gives the energy, E = 2 × 8.0 = 16 MeV, and then R<sub>90</sub> = 16/4 = 4.0 cm. Dividing the range itself by 4, as if it were the energy, gives 2.0 cm. The rule E/3 gives 5.3 cm, but that is the rule for the depth of the 80% dose. Dividing the energy by 2.33 gives 6.9 cm, which is about the depth of the 50% dose. The rule for R<sub>90</sub> is cautious: a typical measured value at 15 MeV is 4.7 cm, so it serves as a quick check and measured data are used for treatment."
  },
  {
   "id": "bem-012",
   "t": "ebeam",
   "lv": 2,
-  "q": "The output of an electron beam at dmax is found to fall faster with air gap than the inverse-square law applied to the nominal SSD. What is the main reason?",
+  "q": "The output of an electron beam at d<sub>max</sub> falls faster with the air gap than the inverse-square law from the nominal SSD of 100 cm predicts. What is the main reason?",
   "o": [
-   "Electrons are attenuated exponentially in air, so the beam loses intensity with the gap",
-   "The electrons appear to come from a virtual source whose distance from the surface is not the nominal SSD, and it depends on energy and applicator",
-   "The air gap reduces the energy of the electrons, which shifts dmax towards the surface",
-   "The monitor chamber reads high when the surface is further from the applicator"
+   "The electrons are attenuated exponentially in the extra centimetres of air",
+   "The electrons lose energy in the air beyond 100 cm, so d<sub>max</sub> is shallower",
+   "The electrons scattered back into the monitor chamber increase with the gap",
+   "The electrons spread as if from a virtual source closer than 100 cm"
   ],
-  "a": 1,
-  "x": "Electrons are scattered by the foils and collimation so the beam diverges as if from a point (the virtual source) whose distance depends on the energy and on the applicator and is usually different from the nominal SSD. The inverse-square law holds for the distance from the virtual source, so the effective SSD must be measured. The energy loss in a few centimetres of air is negligible, and the monitor chamber does not read differently because of the patient surface position. Applicator-wall scatter also changes with the gap, so inverse square with the effective SSD is only good for small gaps."
+  "a": 3,
+  "x": "Scatter in the foils, the air and the collimation makes the beam diverge as if from a virtual source, which is often closer to the surface than the nominal SSD. A shorter distance gives a faster fall. With 86 cm from the virtual source to d<sub>max</sub>, a 5 cm gap gives (86/91)<sup>2</sup> = 0.893, against (102.6/107.6)<sup>2</sup> = 0.909 from the nominal SSD with d<sub>max</sub> = 2.6 cm. Five centimetres of air is equivalent to only about 0.06 mm of water, so attenuation and energy loss in it are negligible and the depth of the maximum hardly moves. Moving the surface away reduces any backscatter to the monitor chamber; it does not increase it."
  },
  {
   "id": "bem-013",
   "t": "ebeam",
   "lv": 2,
-  "q": "A small electron field has a smallest dimension that is less than the practical range of the beam. What is the expected effect compared with a large field of the same energy?",
+  "q": "A 12 MeV electron beam (practical range 6.0 cm) is used with a 2 × 2 cm cut-out instead of the open 10 × 10 cm applicator. How do the dose per MU at the depth of maximum dose and the depth R<sub>90</sub> change?",
   "o": [
-   "The output at dmax rises, and R90 is deeper, because the electrons are concentrated into a smaller area",
-   "Only the penumbra changes; the central-axis depth dose and output are unchanged",
-   "The output at dmax falls, dmax moves towards the surface, and R90 becomes shallower, because lateral scatter equilibrium is lost",
-   "The bremsstrahlung tail increases to more than 20% because of the smaller field"
+   "The dose per MU is lower and R<sub>90</sub> is deeper",
+   "The dose per MU is lower and R<sub>90</sub> is shallower",
+   "The dose per MU is higher and R<sub>90</sub> is shallower",
+   "The dose per MU is higher and R<sub>90</sub> is deeper"
   ],
-  "a": 2,
-  "x": "When the field is narrower than about the range, electrons scattered out of the central region are not replaced by electrons scattered in from the sides, so the central-axis dose falls at depth and the dose maximum moves towards the surface. The curve becomes steeper and the surface dose and R90 are altered. Output factors for small cutouts therefore need measurement and cannot be taken from the open-field data. The bremsstrahlung tail depends on the beam, not on the field size, to any large extent."
+  "a": 1,
+  "x": "The field is much narrower than the practical range, so lateral scatter equilibrium is lost: electrons scattered away from the axis are not replaced from the sides. The dose per MU on the axis falls. The loss grows with depth, so the maximum moves towards the surface and R<sub>90</sub> becomes shallower. A deeper R<sub>90</sub> would need more electrons on the axis at depth, but the narrow field has fewer. A higher dose per MU would mean that the cut-out concentrates the electrons, but it only stops those outside the opening. The output of a small cut-out has to be measured."
  },
  {
   "id": "bem-014",
   "t": "ebeam",
   "lv": 2,
-  "q": "Why is a plane-parallel chamber preferred to a cylindrical chamber for electron beam reference dosimetry at low energy?",
+  "q": "IAEA TRS-398 asks for a plane-parallel chamber, not a cylindrical one, in the reference dosimetry of a 6 MeV electron beam. Which property of the plane-parallel chamber is the reason?",
   "o": [
-   "Its effective point of measurement is at the inside of the front window, so there is no gradient correction, and the thin cavity perturbs the electron fluence little",
-   "Its sensitive volume is larger, so the signal is higher and the polarity effect vanishes",
-   "Its water-to-air stopping-power ratio is independent of depth, so no depth correction is needed",
-   "It is not affected by ion recombination in the high dose per pulse of electron beams"
+   "Its shallow, guarded cavity keeps the perturbation of the fluence small",
+   "Its large collecting volume keeps the polarity effect small",
+   "Its thin front window keeps the stopping-power ratio constant with depth",
+   "Its wide collecting electrode averages out the dose gradient with depth"
   ],
   "a": 0,
-  "x": "In a steep dose gradient the position of the effective point matters. A plane-parallel chamber has it on the inner surface of the entrance window, at a reproducible depth, and a thin air cavity fits the Bragg-Gray condition well. A cylindrical chamber needs a shift of 0.5 r_cav and a gradient correction. A plane-parallel chamber has a small volume, a polarity effect that must still be measured, a stopping-power ratio that changes with depth, and a recombination correction that must still be measured in a pulsed beam of high dose per pulse."
+  "x": "At low energy the gradients are steep and electrons scatter strongly, so a cylindrical cavity disturbs the fluence much more than a shallow one with a guard ring, where few electrons that enter through the side wall reach the collecting volume. (The 2024 AAPM addendum to TG-51, Report 385, also allows calibrated cylindrical chambers at low energy, with the perturbation included in the calculated quality factors.) The collecting volume is not large, and the polarity effect is often larger than in a cylindrical chamber, so it must be measured. The stopping-power ratio belongs to the beam and the media; it changes with depth whatever the window. A wide electrode averages the dose sideways, not along the depth."
  },
  {
   "id": "bem-015",
   "t": "ebeam",
-  "lv": 3,
-  "q": "The practical range of an electron beam in water is measured as Rp = 6.0 cm. Using Ep,0 = 0.22 + 1.98 Rp + 0.0025 Rp² (E in MeV, Rp in cm), what is the most probable energy at the surface?",
+  "lv": 2,
+  "q": "The practical range of an electron beam in water is measured as R<sub>p</sub> = 6.0 cm. Using E<sub>p,0</sub> = 0.22 + 1.98 R<sub>p</sub> + 0.0025 R<sub>p</sub><sup>2</sup> (E<sub>p,0</sub> in MeV, R<sub>p</sub> in cm), what is the most probable energy at the surface?",
   "o": [
    "6.9 MeV",
    "14.0 MeV",
-   "9.0 MeV",
-   "12.2 MeV"
+   "12.2 MeV",
+   "18.0 MeV"
   ],
-  "a": 3,
-  "x": "Ep,0 = 0.22 + 1.98 × 6.0 + 0.0025 × 36 = 12.19 MeV, so about 12.2 MeV, in line with the rule that Rp is about E/2. A slip in the linear coefficient, 1.09 in place of 1.98, gives 0.22 + 1.09 × 6.0 + 0.09 = 6.9 MeV, which is about half the energy that the range implies. Multiplying by 2.33 MeV/cm gives 14.0 MeV, but that constant applies to R50 and gives the mean energy, not the most probable energy from Rp. Multiplying Rp by 1.5 has no basis."
+  "a": 2,
+  "x": "E<sub>p,0</sub> = 0.22 + 1.98 × 6.0 + 0.0025 × 36 = 0.22 + 11.88 + 0.09 = 12.19 MeV, so 12.2 MeV. This agrees with the rule of thumb that the practical range in cm is about half the energy in MeV. A slip in the linear coefficient, 1.09 in place of 1.98, gives 6.9 MeV, about half the energy that the range implies. Multiplying the range by 2.33 MeV/cm gives 14.0 MeV, but that constant belongs to R<sub>50</sub> and gives the mean energy. Multiplying by 3 gives 18.0 MeV; that is the rule of thumb for the depth of the 80% dose, not for the practical range."
  },
  {
   "id": "bem-016",
   "t": "ebeam",
   "lv": 3,
-  "q": "An electron beam has R50 = 4.8 cm and Rp = 6.0 cm in water. Using E0 = 2.33 R50 for the mean energy at the surface and E(z) = E0 (1 − z/Rp) for the mean energy at depth z, what is the mean energy at 2.0 cm depth?",
+  "q": "An electron beam has R<sub>50</sub> = 4.8 cm and R<sub>p</sub> = 6.0 cm in water. Using E<sub>0</sub> = 2.33 R<sub>50</sub> (MeV, cm) for the mean energy at the surface and E(z) = E<sub>0</sub> (1 − z/R<sub>p</sub>), what is the mean energy at 4.5 cm depth?",
   "o": [
-   "11.2 MeV",
-   "7.5 MeV",
-   "3.7 MeV",
-   "11.5 MeV"
+   "2.8 MeV",
+   "3.5 MeV",
+   "8.4 MeV",
+   "11.2 MeV"
   ],
-  "a": 1,
-  "x": "E0 = 2.33 MeV/cm × 4.8 cm = 11.18 MeV. At z = 2.0 cm, E = 11.18 × (1 − 2.0/6.0) = 7.46 MeV, which is about 7.5 MeV. The surface value 11.2 MeV ignores the loss on the way; 3.7 MeV is the energy lost, not the energy remaining; and 11.5 MeV is a surface value from a rounded constant (2.4 MeV/cm × 4.8 cm) that again ignores the loss with depth. The mean energy at depth matters because the stopping-power ratio and the correction factors depend on it."
+  "a": 0,
+  "x": "The mean energy at the surface is E<sub>0</sub> = 2.33 × 4.8 = 11.18 MeV. At 4.5 cm the fraction left is 1 − 4.5/6.0 = 0.25, so E = 11.18 × 0.25 = 2.8 MeV. The value 8.4 MeV is the energy lost on the way, not the energy that remains. The value 11.2 MeV is the energy at the surface, with no loss at all. Putting the practical range into the first formula gives E<sub>0</sub> = 2.33 × 6.0 = 13.98 MeV and then 3.5 MeV. The mean energy at depth matters because the stopping-power ratio and the chamber corrections depend on it."
  },
  {
   "id": "bem-w03",
@@ -469,141 +469,141 @@
   "id": "bem-017",
   "t": "beamdata",
   "lv": 1,
-  "q": "In commissioning a planning-system beam model, what is a validation data set?",
+  "q": "Which data are the validation data in the commissioning of a planning-system beam model?",
   "o": [
-   "The measurements used to tune the model parameters, shown to agree with the calculation afterwards",
-   "The vendor reference data supplied with the system, which are assumed to be correct",
-   "Measurements that were not used to fit or adjust the model, covering the clinical range of fields, depths and set-ups, compared with the model calculation",
-   "A repeat of the commissioning measurements to check the water tank"
+   "Measurements used to fit the model, compared again with the final calculation",
+   "Reference data from the vendor, compared with the scans of the department",
+   "Repeated scans that show how reproducible the water tank measurements are",
+   "Measurements in clinical set-ups that took no part in the fit of the model"
   ],
-  "a": 2,
-  "x": "Validation tests the model on data that played no part in its fitting; agreement on the fitting data shows only that the fit converged. The vendor reference data are a useful sanity check but do not replace measurements on the department machine. Repeating measurements checks reproducibility, not the model. A good validation set uses geometries that resemble clinical use: wedged and blocked fields, off-axis points, oblique incidence and heterogeneities."
+  "a": 3,
+  "x": "Validation tests the model on measurements that played no part in the fit, in set-ups that resemble clinical use: other depths and distances, shaped and wedged fields, oblique incidence and heterogeneities. Agreement with the data that were used in the fit shows only that the fit converged. Comparing vendor data with the department's own scans is a useful check of the measurements, but the model is not tested at all. Repeated scans show the reproducibility of the tank and the linac, which enters the uncertainty and says nothing about the model."
  },
  {
   "id": "bem-018",
   "t": "beamdata",
   "lv": 1,
-  "q": "A cylindrical ionisation chamber of cavity radius r_cav is used to scan a photon depth-dose curve in water. Where is the effective point of measurement relative to the geometric centre of the chamber?",
+  "q": "A cylindrical ionisation chamber of cavity radius <i>r</i><sub>cav</sub> scans a photon depth-dose curve in water. By AAPM TG-51, where is its effective point of measurement?",
   "o": [
-   "Upstream of the centre (towards the source) by about 0.6 r_cav",
-   "Downstream of the centre (away from the source) by about 0.6 r_cav",
-   "Upstream of the centre by about 0.5 r_cav",
-   "At the geometric centre, so no shift is applied"
+   "0.6 <i>r</i><sub>cav</sub> from the centre, away from the source",
+   "0.6 <i>r</i><sub>cav</sub> from the centre, towards the source",
+   "0.5 <i>r</i><sub>cav</sub> from the centre, towards the source",
+   "0.5 <i>r</i><sub>cav</sub> from the centre, away from the source"
   ],
-  "a": 0,
-  "x": "In a photon beam the effective point of a cylindrical chamber is shifted upstream by 0.6 r_cav (the TG-51 value; 0.5 r_cav is the shift for an electron beam). The curve measured against the position of the centre must be shifted by that distance toward the surface, or equivalently the depth values reduced by 0.6 r_cav. Shifting the wrong way doubles the error; and ignoring the shift gives a depth dose that is too high by about 1% at 10 cm for a Farmer-type chamber."
+  "a": 1,
+  "x": "Electrons enter the cavity through its front wall, upstream of the centre, and lose almost nothing in the air, so the reading belongs to a point upstream of the centre. TG-51 places it 0.6 <i>r</i><sub>cav</sub> towards the source for photon beams. A curve plotted against the position of the centre is therefore moved towards the surface by that distance, 1.9 mm for a Farmer-type chamber with a radius of 3.1 mm. The value 0.5 <i>r</i><sub>cav</sub> is the shift for electron beams. A shift away from the source, by either amount, moves the curve the wrong way and makes the depth error larger than with no shift at all."
  },
  {
   "id": "bem-019",
   "t": "beamdata",
   "lv": 1,
-  "q": "Why is a reference detector used while a profile is scanned in a water tank?",
+  "q": "While a detector scans a profile in a water tank, a second detector stays at a fixed place in the beam. What is the signal of this reference detector used for?",
   "o": [
-   "It defines the position of the effective point of the field detector",
-   "It corrects the field detector for the temperature and pressure of the water",
-   "It makes the scan independent of the energy dependence of the field detector",
-   "It monitors the beam at a fixed point so that fluctuations in the output can be divided out of the signal from the moving detector"
+   "To correct the readings for the temperature of the water",
+   "To locate the effective point of the moving detector",
+   "To divide out changes in the linac output during the scan",
+   "To remove the energy dependence of the moving detector"
   ],
-  "a": 3,
-  "x": "Linac output varies by a fraction of a percent between pulses and over minutes, and scans can last tens of minutes. The ratio of the field detector to a reference detector in the beam edge (or the monitor signal) removes this variation. It does not set positions, it does not correct for water temperature or pressure (those correct the absolute reading, not the ratio), and it cannot remove the energy dependence of the field detector, which has to be addressed by choosing the detector or correcting its response."
+  "a": 2,
+  "x": "The dose rate of a linac fluctuates and drifts while the scan is running. A detector at a fixed place sees the same changes as the moving one, so the ratio of the two signals shows only the change with position. Temperature and pressure affect an absolute chamber reading, and they are measured with a thermometer and a barometer. The effective point is known from the type and radius of the chamber. The energy dependence of the moving detector changes with its position in the beam, so a fixed detector cannot remove it; a suitable detector or a correction factor is needed."
  },
  {
   "id": "bem-020",
   "t": "beamdata",
   "lv": 2,
-  "q": "A profile in a 10 × 10 cm field is scanned with a large chamber and with a small diode. What difference in the measured penumbra is expected, and why?",
+  "q": "The same 6 MV profile is scanned with an ionisation chamber of 6 mm diameter and with a small diode of 1 mm diameter. What is found for the 80%–20% penumbra, and what is the main reason?",
   "o": [
-   "The large chamber gives a narrower penumbra because it collects more signal and has a better signal-to-noise ratio",
-   "The large chamber gives a wider 80%-20% penumbra, because the signal is averaged over the chamber length in the direction of the gradient",
-   "There is no difference, because the penumbra is determined by the beam alone",
-   "The diode gives a wider penumbra because of its energy dependence at the field edge"
+   "The chamber gives a wider penumbra, because it averages the dose over its volume",
+   "The chamber gives a wider penumbra, because its wall scatters electrons outwards",
+   "The chamber gives a narrower penumbra, because it collects a larger signal",
+   "The chamber gives a narrower penumbra, because the diode responds more to scatter"
   ],
-  "a": 1,
-  "x": "A detector reports the mean dose over its sensitive volume. In a steep gradient the mean at a point is not the dose at the point, so a large chamber blurs the edge and the measured penumbra is wider (by an amount that depends on the chamber size and orientation). A detector of small dimension along the scan direction measures the penumbra better. The signal-to-noise ratio does not narrow the profile. The diode has an energy dependence in the low-energy scatter but that mainly affects depth-dose and large fields, not the width of the penumbra."
+  "a": 0,
+  "x": "A detector reports the mean dose over its sensitive volume. Across a steep edge a 6 mm cavity mixes high and low doses, so the measured edge is blurred and the penumbra is too wide. The 1 mm diode follows the true edge much more closely. Scatter from the thin chamber wall is a small effect and does not set the measured width. A larger signal reduces the noise; it does not sharpen the edge. A diode does respond more to low-energy scatter, but this affects mainly the depth doses and the tails of large fields, and it does not make a chamber profile sharper than the real one."
  },
  {
   "id": "bem-021",
   "t": "beamdata",
   "lv": 2,
-  "q": "Which practice best supports data management for a planning-system beam model?",
+  "q": "Which record best allows a department to prove that the beam model in clinical use is still the one that was validated?",
   "o": [
-   "Keep a single working copy of the processed data on the planning-system server, since a backup could become out of date",
-   "Keep the raw data only for the first year, since the model contains all the information",
-   "Keep a version-controlled, access-restricted archive of the raw and processed data, the model files and the validation results, with a record of who changed what and when, and a checksum of each file",
-   "Allow any planning user to adjust the model parameters when they notice a small discrepancy"
+   "A signed commissioning report with the date of the validation",
+   "A list of the planning staff who may edit the model settings",
+   "A yearly repeat of the depth doses and profiles in the water tank",
+   "A version-controlled archive with a checksum of each model file"
   ],
-  "a": 2,
-  "x": "Beam data are the foundation of every dose calculation, and an unrecorded change can propagate to every patient. Version control and checksums let the department show that the model in use is the model that was validated, and let it restore a known state after a failure or upgrade. Raw data are needed to re-fit or re-validate after a software change. Informal changes to the model parameters defeat the validation and must go through a controlled change procedure."
+  "a": 3,
+  "x": "A checksum changes when a single character of a file changes. If the checksum of the file in clinical use equals the one stored at validation, the model is the same; the version history shows who changed what and when, and lets a known state be restored. A signed report proves that a validation took place, but not that the file has stayed the same since. A list of staff limits who may make a change, but it does not show whether one was made. New scans in the water tank test the beam of the linac, not the files of the planning system."
  },
  {
   "id": "bem-022",
   "t": "beamdata",
   "lv": 2,
-  "q": "A model fits the commissioning profiles and depth doses within 1%. Why is this not enough to release the model for clinical use?",
+  "q": "A beam model fits the commissioning depth doses and profiles within 1%. Why does this not show that its dose calculation is right in a clinical plan?",
   "o": [
-   "The fit tests only the data used to build the model; its performance in clinical geometries (wedges, MLC shapes, off-axis, oblique, heterogeneity) must be tested independently",
-   "A 1% agreement is outside the usual tolerance for beam models",
-   "The model must also agree with the vendor data to within 1%",
-   "The depth doses and profiles are not the dosimetric quantities the model is designed to calculate"
+   "Depth doses and profiles test the calibration of the linac and not the model",
+   "Errors in its parameters that cancel each other in simple fields stay hidden",
+   "The usual tolerance for open fields is tighter than 1%, so the fit is poor",
+   "The model has to agree within 1% with the vendor reference data as well"
   ],
-  "a": 0,
-  "x": "A fit has free parameters and can reproduce the training data without describing the physics well. Independent tests in situations the fit did not see (and that resemble clinical use) are what show the model is adequate. Tolerance depends on the region and the geometry, and 1% is a good fit, not a bad one. Agreement with vendor reference data is a sanity check and not a requirement; and depth doses and profiles are the quantities the model is designed to calculate."
+  "a": 1,
+  "x": "A model with several free parameters can reproduce its own fitting data with wrong values that compensate each other. A source size that is too large, for example, may fit the penumbra and still spoil the output of small fields. Such errors appear only when the model is tested with independent measurements in clinical set-ups. Depth doses and profiles are relative data that do test the model; the calibration of the linac is a separate measurement of dose per MU. A difference of 1% is good agreement: a dose criterion of about 2% is typical in the region of high dose and low gradient. Vendor data are a check of plausibility, and 1% is within the normal spread between machines."
  },
  {
   "id": "bem-023",
   "t": "beamdata",
   "lv": 2,
-  "q": "In comparing calculated and measured profiles across a field edge, why is a distance-to-agreement criterion used as well as a dose-difference criterion?",
+  "q": "Calculated and measured profiles are compared across a field edge. Why is a distance-to-agreement criterion used there as well as a dose-difference criterion?",
   "o": [
-   "In the penumbra the measurement is more accurate than in the flat region, so a tighter test is applied",
-   "The dose-difference criterion is not applicable to measurements made with ionisation chambers",
-   "Distance to agreement is the only criterion that is independent of normalisation",
-   "In a steep gradient a very small position error produces a large dose difference, so the dose difference alone exaggerates the discrepancy"
+   "A small position error gives a large dose difference in a steep gradient",
+   "A detector measures dose more accurately at the edge than in the plateau",
+   "A distance criterion does not depend on how the profiles are normalised",
+   "A dose-difference criterion does not apply to ionisation chamber readings"
   ],
-  "a": 3,
-  "x": "Near the field edge the dose changes by several percent per millimetre, so a position error of a fraction of a millimetre in either the measurement or the calculation shows up as a large dose difference. A distance-to-agreement test asks whether the same dose is found within a small distance, which is the relevant question in a gradient. The penumbra is not measured more accurately than the plateau; the dose-difference test applies to all detectors; and the distance-to-agreement criterion depends on normalisation just as the dose difference does (the gamma index combines the two)."
+  "a": 0,
+  "x": "At a field edge the dose changes by about 10% per mm, so a shift of half a millimetre in the set-up gives a dose difference of about 5%, although the calculation may be good. The distance criterion asks how far away the same dose is found, which is the useful question in a gradient. Detectors are less accurate at the edge, because of volume averaging and positioning. Distance to agreement does depend on normalisation: scaling one profile moves the place where the doses match. A dose criterion applies to readings from any detector, and it is the natural choice in the plateau."
  },
  {
   "id": "bem-024",
   "t": "beamdata",
   "lv": 3,
-  "q": "The 80%-20% penumbra of a field is 6.0 mm, so the edge profile drops by 60% of the central-axis dose over 6.0 mm. If the water tank is positioned 1.0 mm off, about what local dose difference (as a percentage of the central-axis dose) would be seen in the middle of the penumbra, assuming a constant gradient?",
+  "q": "The 80%–20% penumbra of a measured profile is 6.0 mm. The water tank is then shifted sideways by 1.5 mm by mistake. Taking the gradient in the penumbra as constant, how large is the dose error in the middle of it, in percent of the central-axis dose?",
   "o": [
-   "About 1%",
-   "About 10%",
-   "About 0.6%",
-   "About 60%"
+   "6.7%",
+   "10%",
+   "15%",
+   "25%"
   ],
-  "a": 1,
-  "x": "The mean gradient is 60% / 6.0 mm = 10% per mm, so a 1.0 mm error shifts the measured value by about 10% of the central-axis dose. That is why positional accuracy of a fraction of a millimetre is needed for penumbra data, and why dose-difference criteria are not meaningful in the penumbra. A 1% or 0.6% figure would be what a 0.1 mm or 0.06 mm error would give; 60% is the whole drop across the penumbra, not the effect of 1 mm."
+  "a": 2,
+  "x": "Between the 80% and the 20% points the dose falls by 60% of the central-axis dose, so the gradient is 60%/6.0 mm = 10% per mm. A shift of 1.5 mm then gives 10 × 1.5 = 15%. The value 10% is the gradient, that is, the error for 1 mm. Dividing the gradient by the shift instead of multiplying gives 6.7%. Taking the fall across the penumbra as the full 100% gives 16.7% per mm and 25%. Errors of this size are the reason why the position must be right to a fraction of a millimetre when a penumbra is measured."
  },
  {
   "id": "bem-025",
   "t": "beamdata",
   "lv": 3,
-  "q": "A calculated point differs from the measured point by 1.5% in dose and by 1.0 mm in position. Using a 2%/2 mm gamma criterion, what is the gamma value for this pair, and does it pass?",
+  "q": "At one point the calculated and measured doses differ by 2.7%, and the points compared are 1.6 mm apart. With criteria of 3% and 2 mm, what is the gamma value for this pair, and does it pass?",
   "o": [
-   "1.25: fails",
-   "1.80: fails",
-   "0.90: passes",
-   "0.75: passes, since the distance is ignored when the dose agrees"
+   "0.85, so the pair passes",
+   "0.90, so the pair passes",
+   "1.70, so the pair fails",
+   "1.20, so the pair fails"
   ],
-  "a": 2,
-  "x": "Gamma = sqrt[(1.0/2)² + (1.5/2)²] = sqrt[0.25 + 0.5625] = 0.901, which is below 1, so the point passes. Adding the two terms linearly gives 1.25, which is not the definition. Multiplying by 2 gives 1.80 and is not the definition either. Using the dose term alone gives 0.75, but the distance contributes too and the gamma combines the two as a vector length. A value of 1 or less passes."
+  "a": 3,
+  "x": "Each difference is divided by its criterion, 2.7/3 = 0.90 and 1.6/2 = 0.80, and the two are combined as the sides of a right-angled triangle: gamma = √(0.90<sup>2</sup> + 0.80<sup>2</sup>) = √1.45 = 1.20. A pair passes at 1 or below, so this one fails, although each difference alone is within its criterion. Taking the larger of the two terms gives 0.90, and taking their mean gives 0.85; both would pass the pair wrongly. Adding the terms directly gives 1.70, which overstates the disagreement. In a full gamma analysis the smallest value over all calculated points is used."
  },
  {
   "id": "bem-026",
   "t": "beamdata",
   "lv": 3,
-  "q": "A 6 MV depth-dose curve (PDD20,10 = 0.574) is measured with a Farmer-type chamber of cavity radius 3.1 mm and plotted against the position of the chamber centre, with no effective-point shift. Treating the fall between 10 cm and 20 cm as exponential, about how much too high is the percentage depth dose at 10 cm?",
+  "q": "A 6 MV depth-dose curve (PDD<sub>20,10</sub> = 0.574) is measured with a chamber of cavity radius 3.1 mm and plotted against the position of the chamber centre, with no shift for the effective point. Taking the fall from 10 cm to 20 cm as exponential, by what percentage of its value is the depth dose at 10 cm too high?",
   "o": [
-   "About 1.0%",
-   "About 0.1%",
-   "About 5.6%",
-   "About 3.1%"
+   "1.7%",
+   "1.0%",
+   "3.5%",
+   "5.7%"
   ],
-  "a": 0,
-  "x": "The effective point lies 0.6 × 3.1 = 1.86 mm upstream of the centre. The attenuation rate is ln(1/0.574)/10 cm = 5.55% per cm = 0.555% per mm, so the error is 0.555 × 1.86 = 1.03%, about 1.0%. Each reading is really the dose at the effective point, 1.86 mm shallower than the centre, but it is plotted at the depth of the centre, so the curve is displaced to greater depths: the value plotted at 10 cm is the dose at about 9.81 cm, and the PDD is too high (near dmax the gradient is small, so the normalisation hardly changes). 5.6% would be the error for a 1 cm shift, 3.1% confuses the chamber radius in mm with an error, and 0.1% underestimates the gradient tenfold."
+  "a": 1,
+  "x": "In a photon beam the effective point lies 0.6 × 3.1 = 1.86 mm upstream of the centre (TG-51). The dose falls exponentially with a coefficient of ln(1/0.574)/10 cm = 0.0555 per cm, so the error is e<sup>0.0555 × 0.186</sup> − 1 = 0.010, or 1.0%. The value plotted at 10 cm is really the dose at 9.81 cm, so it is too high; near the maximum the curve is flat, so the normalisation hardly changes. In the same formula the whole radius, 0.31 cm, gives 1.7%, and the diameter, 0.62 cm, gives 3.5%. The value 5.7% is the change for a shift of a whole centimetre."
  },
  {
   "id": "bem-w05",

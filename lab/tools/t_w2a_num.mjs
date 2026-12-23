@@ -1,7 +1,8 @@
 // Checks the typed-number field `num` of the worked problems in the bank (wave 2a, Q item 1; filled in by N).
 //   node tools/t_w2a_num.mjs
 // Every worked problem carries `num` (one entry per numeric final answer, in the order of `ans`) or an empty `num` with a
-// `numNone` reason. No other field of any item may differ from the bank as it stood before the numbers were added.
+// `numNone` reason. No other field of a worked or written item may differ from the bank as it stood before the numbers were added.
+// The choice items were written anew later (December 2026); of them only the id, the topic and the number are compared.
 // Until the bank is filled this test fails, and it fails only on the lines "has no num or numNone".
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -98,6 +99,7 @@ for (const f of readdirSync(bankDir).filter(x => x.endsWith('.json')).sort()) {
     const b = byId.get(q.id);
     if (!b) { ok(false, 'other fields', q.id + ': not in the bank at the base commit'); continue; }
     compared++;
+    if (!q.kind) { ok(!b.kind && q.t === b.t, 'other fields', q.id + ': kind or topic differs from the base commit'); continue; }
     const a = Object.assign({}, q), c = Object.assign({}, b); delete a.num; delete a.numNone; delete c.num; delete c.numNone;
     const keys = new Set(Object.keys(a).concat(Object.keys(c)));
     for (const k of keys) ok(JSON.stringify(a[k]) === JSON.stringify(c[k]) || (ANS_FIXED[q.id] && k === 'ans' && a[k] === ANS_FIXED[q.id]), 'other fields', q.id + ': field "' + k + '" differs from the base commit');

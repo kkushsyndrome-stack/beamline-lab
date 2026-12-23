@@ -3,99 +3,99 @@
   "id": "hdo-001",
   "t": "hpextdose",
   "lv": 1,
-  "q": "A worker wears a personal dosimeter on the trunk to demonstrate compliance with the annual effective dose limit for penetrating radiation. Which operational quantity is the dosimeter calibrated to estimate?",
+  "q": "A whole-body dosimeter is worn on the trunk so that its reading can stand for the effective dose from penetrating radiation. In which ICRU operational quantity is it calibrated?",
   "o": [
-   "Ambient dose equivalent H*(10), the quantity used to calibrate area survey meters",
-   "Personal dose equivalent H<sub>p</sub>(10), at 10 mm depth in soft tissue below the dosimeter",
-   "Personal dose equivalent H<sub>p</sub>(0.07), at 0.07 mm depth in soft tissue",
-   "Effective dose E, which the dosimeter measures directly"
+   "Ambient dose equivalent H*(10)",
+   "Personal dose equivalent H<sub>p</sub>(10)",
+   "Personal dose equivalent H<sub>p</sub>(0.07)",
+   "Directional dose equivalent H′(0.07)"
   ],
   "a": 1,
-  "x": "The whole-body dosimeter is calibrated in H<sub>p</sub>(10), the dose equivalent in soft tissue at 10 mm depth at the point of wearing, because that is a reasonable, usually slightly conservative, estimate of effective dose for penetrating radiation. H*(10) is the area-monitoring quantity, not an individual one. H<sub>p</sub>(0.07) is for skin and extremities. Effective dose cannot be measured: it is a protection quantity that depends on a phantom and weighting factors, so it is estimated from H<sub>p</sub>(10)."
+  "x": "The trunk dosimeter is calibrated in H<sub>p</sub>(10), the dose equivalent in soft tissue 10 mm below the point where it is worn. For penetrating radiation this is a reasonable, usually slightly high, estimate of effective dose, which itself cannot be measured. H<sub>p</sub>(0.07) is also a personal quantity, but its depth of 0.07 mm suits the skin and extremities. H*(10) has the right depth, but it is defined at a point in a radiation field and is used for area survey meters. H′(0.07) is an area quantity as well, for weakly penetrating radiation."
  },
  {
   "id": "hdo-002",
   "t": "hpextdose",
   "lv": 1,
-  "q": "Which thermoluminescent material is widely used in whole-body personal dosimeters because its effective atomic number (about 8) is close to that of soft tissue?",
+  "q": "Which phosphor is widely used in whole-body thermoluminescent dosimeters because its effective atomic number, about 8, is near that of soft tissue?",
   "o": [
-   "CaSO<sub>4</sub>:Dy, because of its very high sensitivity",
-   "CaF<sub>2</sub>:Dy, because it is the standard material for environmental monitoring",
-   "Al<sub>2</sub>O<sub>3</sub>:C, which is read by heating to 300 °C",
-   "LiF:Mg,Ti, with an effective atomic number close to tissue and a nearly flat photon energy response"
+   "CaSO<sub>4</sub>:Dy",
+   "CaF<sub>2</sub>:Dy",
+   "Al<sub>2</sub>O<sub>3</sub>:C",
+   "LiF:Mg,Ti"
   ],
   "a": 3,
-  "x": "LiF doped with magnesium and titanium has an effective atomic number of roughly 8 (typical), close to soft tissue (about 7.4), so its photon energy response is nearly tissue-like. CaSO<sub>4</sub>:Dy and CaF<sub>2</sub>:Dy are more sensitive but have effective atomic numbers of about 15 to 16 (typical) and over-respond strongly to low-energy photons unless filtered. Al<sub>2</sub>O<sub>3</sub>:C is used in personal dosimetry mainly as an OSL material read with light, and its effective atomic number, about 10 to 11 (typical), is not close to that of tissue."
+  "x": "LiF:Mg,Ti has an effective atomic number of about 8 and soft tissue about 7.4, so its photon energy response is nearly that of tissue. CaSO<sub>4</sub>:Dy (about 15) and CaF<sub>2</sub>:Dy (about 16 to 17) are more sensitive and serve in environmental monitoring, but they over-respond strongly to low-energy photons unless filtered. Al<sub>2</sub>O<sub>3</sub>:C (about 10 to 11) also over-responds at low energy, and in personal dosimetry it is used mainly as an optically stimulated material, read with light instead of heat."
  },
  {
   "id": "hdo-003",
   "t": "hpextdose",
   "lv": 2,
-  "q": "A control dosimeter is issued with each batch of badges, stored away from radiation sources in the department and returned for reading with the worn badges. What is its purpose?",
+  "q": "A control badge is issued with each batch of dosimeters, stored away from radiation sources and sent back for reading with the worn ones. What is its purpose?",
   "o": [
-   "To estimate the natural background and transit dose received by the worn badges so it can be subtracted from the reading",
-   "To calibrate the reader on each occasion, replacing the irradiated calibration set",
-   "To provide a second reading that is averaged with the worker's reading to reduce the statistical uncertainty",
-   "To check that the worker has been wearing the badge for the full period"
+   "To measure the background and transit dose, which is then subtracted from each worn badge",
+   "To supply a known dose, from which the calibration factor of the reader is worked out",
+   "To give a second reading, which is averaged with the worn one to reduce the uncertainty",
+   "To reveal badges that were not worn, which would read well below the control badge"
   ],
   "a": 0,
-  "x": "Badges accumulate dose from natural background and during transport and storage as well as at work. The control badge measures that unwanted dose, and the service subtracts it so that the recorded dose is workplace dose. It is not a calibration device (the reader is calibrated with badges given known doses), it is never averaged into a worker's result, and it cannot show whether a badge was worn: a badge left on a shelf instead of being worn would simply read like the control."
+  "x": "All badges collect dose from natural background and during storage and transport. The control badge measures that part, and the service subtracts it so that the recorded dose is the dose from work. It does not carry a known dose: the reader is calibrated with other dosimeters given a known irradiation. It is not a repeat measurement of the worker’s dose, so an average of the two would be meaningless. A badge that was left on a shelf reads about the same as the control, not well below it, and a low result may just mean a low dose."
  },
  {
   "id": "hdo-004",
   "t": "hpextdose",
   "lv": 2,
-  "q": "An electronic personal dosimeter (silicon diode) is used in a room with a pulsed radiation field of very high instantaneous dose rate. What is the main concern about its reading?",
+  "q": "An electronic personal dosimeter counts the single events in a silicon diode. It is worn near a linac that gives 4 µs pulses, with a low average dose rate but a very high dose rate within each pulse. How does its reading compare with the true dose?",
   "o": [
-   "It will over-read because diodes respond to the radiation energy of each photon more than a TLD does",
-   "It cannot record a dose below 1 mSv in any field",
-   "It may under-read, because the electronics cannot count closely spaced pulses at the instantaneous dose rate and some of the dose is lost",
-   "It will give the same reading as a TLD in any pulsed or continuous field, so no check is needed"
+   "It over-reads, because it shows the peak dose rate in the pulse and not the average",
+   "It under-reads, because the dose is averaged over the long gaps between the pulses",
+   "It under-reads, because signals that arrive close together merge into one",
+   "It reads correctly, because the average dose rate is within its rated range"
   ],
   "a": 2,
-  "x": "Many electronic dosimeters process each radiation event or short integrated pulse, and a pulse of very high instantaneous dose rate (as from a linac or pulsed X-ray set) can saturate or overload the counting circuit, so the dosimeter under-reads. A type-tested model for pulsed fields, or a passive dosimeter worn in parallel, is the answer. Silicon does over-respond to low-energy photons, but that is an energy-response property corrected by filters, not the effect of pulsing, and it would not explain a loss of counts. The statement that all dosimeters agree in all fields is exactly the assumption that fails, and the minimum detectable dose is a separate property that is usually far below 1 mSv."
+  "x": "After each event the counting circuit is dead for a short time. Within a pulse many events fall into that time, so they merge into one count and dose is lost. At 200 pulses per second of 4 µs the beam is on for 8 × 10<sup>−4</sup> of the time, so the dose rate in the pulse is 1250 times the average. For that reason an average within the rated range proves nothing. The gaps are not the cause: they add no dose, but they remove none from the total either. The circuit cannot follow the peak rate, so it does not show it. Use a model type-tested for pulsed fields, or a passive dosimeter beside it."
  },
  {
   "id": "hdo-005",
   "t": "hpextdose",
   "lv": 2,
-  "q": "An interventional cardiologist wears one dosimeter under a lead apron at the waist and one outside the apron at the collar. For a regulator-accepted way of estimating effective dose, what is the best approach?",
+  "q": "A cardiologist wears one dosimeter at the waist under a lead apron and one at the collar outside it. How are the two H<sub>p</sub>(10) readings combined to estimate the effective dose?",
   "o": [
-   "Record only the dosimeter under the apron, because the apron protects the whole body",
-   "Record only the collar dosimeter, because it is always closest to the source",
-   "Combine the two readings in a weighted algorithm that credits the shielded trunk reading and a small fraction of the collar reading for the unshielded head, neck and thyroid",
-   "Average the two readings, because each is an independent estimate of the whole-body dose"
+   "As a plain sum: the two readings are added, as they cover different parts of the body",
+   "As a plain mean: each reading has equal weight, as each covers half of the body",
+   "As a weighted sum: a large weight for the waist and a small one for the collar",
+   "As a weighted sum: a large weight for the collar and a small one for the waist"
   ],
   "a": 2,
-  "x": "The apron shields most of the trunk but not the thyroid, eyes and head, so neither badge alone gives effective dose: the under-apron badge understates the contribution from unshielded organs, and the collar badge overstates the shielded trunk. Published algorithms weight the under-apron reading heavily and add a small fraction of the collar reading (the weights differ between jurisdictions, so the one accepted locally must be used). A simple average mixes two different quantities and has no basis."
+  "x": "Most of the organs that count in effective dose lie in the trunk, under the apron, so the waist reading gets the large weight. A small fraction of the collar reading is added for the unshielded head and neck. With E = 0.5 H<sub>waist</sub> + 0.025 H<sub>collar</sub>, readings of 0.8 mSv and 12.4 mSv give 0.71 mSv. The swapped weights give 6.2 mSv, the mean 6.6 mSv and the plain sum 13.2 mSv: all three treat the shielded trunk as if it had a large part of the collar dose. NCRP Report 122 describes the use of two dosimeters. The weights differ between jurisdictions, so use those accepted locally."
  },
  {
   "id": "hdo-006",
   "t": "hpextdose",
   "lv": 3,
-  "q": "A TLD badge gives a reader value of 80 nC after the reader's dark current has been subtracted. The control badge for the same batch reads 5 nC. The calibration factor is 0.020 mSv per nC (element sensitivity correction already included). What dose should be recorded for the worker?",
+  "q": "A TLD chip gives a reader value of 90 nC. The control badge of the batch, with a chip of the same sensitivity, gives 10 nC. The sensitivity of these chips relative to the batch mean is 0.80, and the calibration factor for the batch mean is 0.020 mSv per nC. What dose is recorded?",
   "o": [
-   "1.5 mSv",
    "1.6 mSv",
-   "1.7 mSv",
-   "3750 mSv"
+   "2.0 mSv",
+   "2.3 mSv",
+   "2.5 mSv"
   ],
-  "a": 0,
-  "x": "Subtract the control reading, then calibrate: (80 − 5) nC × 0.020 mSv/nC = 1.50 mSv. 1.6 mSv comes from forgetting to subtract the control. 1.7 mSv adds the control instead of subtracting it. 3750 mSv comes from dividing by the calibration factor instead of multiplying (75 / 0.020 = 3750); a unit check (mSv per nC multiplies nC) would have caught it."
+  "a": 1,
+  "x": "Subtract the control, correct for the sensitivity, then calibrate: (90 − 10) / 0.80 = 100 nC, and 100 nC × 0.020 mSv/nC = 2.0 mSv. A chip of low sensitivity gives too little light, so its signal is divided by 0.80. Leaving the sensitivity out gives 80 × 0.020 = 1.6 mSv. Leaving the control out gives 90 / 0.80 × 0.020 = 2.3 mSv. Adding the control instead of subtracting it gives 100 / 0.80 × 0.020 = 2.5 mSv."
  },
  {
   "id": "hdo-007",
   "t": "hpextdose",
   "lv": 3,
-  "q": "Under a limit of 20 mSv per year averaged over five consecutive years, and not more than 50 mSv in any single year, a worker's effective doses in the first four years of the current five-year averaging period were 22, 18, 25 and 16 mSv. What is the largest dose the worker may receive this year without exceeding the five-year limit?",
+  "q": "The limit is 20 mSv per year averaged over five consecutive years, with not more than 50 mSv in any single year. In the first four years of the averaging period a worker received 24, 21, 28 and 15 mSv. What is the largest dose allowed by the limit in the fifth year?",
   "o": [
-   "20 mSv, the annual figure of the limit",
-   "50 mSv, the single-year ceiling",
-   "0 mSv, because 25 mSv in one year already breached the limit",
-   "19 mSv, from a five-year total of 100 mSv less the 81 mSv already received"
+   "0 mSv",
+   "12 mSv",
+   "20 mSv",
+   "50 mSv"
   ],
-  "a": 3,
-  "x": "The five-year allowance is 5 × 20 = 100 mSv. The four years total 22 + 18 + 25 + 16 = 81 mSv, leaving 19 mSv. The 50 mSv single-year ceiling is a separate upper bound that is not the limit this year. The averaging provision allows a year above 20 mSv (here 22 and 25) provided the five-year average and the 50 mSv ceiling are met, so the worker has not breached the limit. In practice an employer would also apply ALARA and not plan to use up the whole margin."
+  "a": 1,
+  "x": "The five-year total may be 5 × 20 = 100 mSv. The four years add up to 24 + 21 + 28 + 15 = 88 mSv, so 12 mSv is left. This is below 50 mSv, so the single-year ceiling does not come into play: 50 mSv would bring the total to 138 mSv. A dose of 20 mSv treats the average as a separate limit for each year and gives a total of 108 mSv. Zero would follow if the four years were held to 4 × 20 = 80 mSv, but years above 20 mSv are allowed as long as the five-year average and the ceiling are met. In practice the dose is also kept as low as reasonably achievable."
  },
  {
   "id": "hdo-008",
@@ -115,127 +115,127 @@
   "id": "hdo-009",
   "t": "hpextdose",
   "lv": 1,
-  "q": "Under RPS C-1 (Rev. 1), for how long must the Responsible Person keep the records of doses assessed to have been received by an occupationally exposed person?",
+  "q": "RPS C-1 (Rev. 1) requires the dose records of an occupationally exposed person to be kept during the working life and afterwards. What are the two minimum periods for keeping them afterwards?",
   "o": [
-   "During the working life of the person, then not less than 30 years after the last dose assessment, and at least until the person reaches (or would have reached) 75 years of age",
-   "For five years after each monitoring period, after which the records may be destroyed",
-   "Until the person leaves the employer, when the record is handed to the person and need not be kept",
-   "For two years after the end of the calendar year in which the dose was received"
+   "5 years after the last dose assessment, and at least to age 65",
+   "5 years after the last dose assessment, and at least to age 75",
+   "30 years after the last dose assessment, and at least to age 65",
+   "30 years after the last dose assessment, and at least to age 75"
   ],
-  "a": 0,
-  "x": "RPS C-1 (Rev. 1) requires dose records to be kept for the working life, for at least 30 years after the last assessment, and at least until age 75. The long period reflects the latency of stochastic effects and the need to support later compensation or health inquiries. The shorter periods, and the idea that records can be handed over and discarded, are the usual misconceptions; when a practice ends the records are passed to the regulatory authority."
+  "a": 3,
+  "x": "The Australian code RPS C-1 (Rev. 1) asks for not less than 30 years after the last dose assessment, and in any case at least until the person reaches, or would have reached, 75 years of age. The later of the two dates governs. The long times reflect the latency of radiation-induced cancer and the need to answer later health or compensation claims. Five years is the period over which the dose limit is averaged, not a time for keeping records. An age of 65 is a common retirement age, and many late effects would appear after it."
  },
  {
   "id": "hdo-010",
   "t": "hpextdose",
   "lv": 2,
-  "q": "A neutron dosimeter of the albedo type uses a pair of LiF TLD chips, one enriched in <sup>6</sup>Li and one in <sup>7</sup>Li, with a thermal neutron absorber on the side facing away from the body, so that the chips see mainly neutrons moderated and reflected by the wearer. How does the pair give a neutron reading?",
+  "q": "An albedo neutron dosimeter holds two LiF chips, one enriched in <sup>6</sup>Li and one in <sup>7</sup>Li. They see mainly neutrons that the body has slowed down and scattered back. How do the two readings give the neutron signal?",
   "o": [
-   "The <sup>7</sup>Li chip captures fast neutrons, which the <sup>6</sup>Li chip does not",
-   "Both chips respond equally to neutrons and photons, so the sum of the two gives the neutron dose",
-   "The <sup>6</sup>Li chip responds to thermal neutrons (and photons) and the <sup>7</sup>Li chip to photons only, so their difference is the thermal neutron signal from neutrons back-scattered by the body",
-   "The chips measure the recoil protons in the plastic holder, which are proportional to the neutron dose equivalent"
+   "<sup>7</sup>Li minus <sup>6</sup>Li: both record photons, and only <sup>7</sup>Li captures slow neutrons",
+   "<sup>6</sup>Li plus <sup>7</sup>Li: slow neutrons are captured in <sup>6</sup>Li and fast neutrons in <sup>7</sup>Li",
+   "<sup>6</sup>Li minus <sup>7</sup>Li: both record photons, and only <sup>6</sup>Li captures slow neutrons",
+   "<sup>6</sup>Li over <sup>7</sup>Li: both record photons, and their share cancels in the ratio"
   ],
   "a": 2,
-  "x": "<sup>6</sup>Li has a large thermal neutron capture cross-section (the <sup>6</sup>Li(n,α)<sup>3</sup>H reaction, which deposits energy in the chip), while <sup>7</sup>Li has a very small one. Both respond similarly to photons, so subtracting the <sup>7</sup>Li reading from the <sup>6</sup>Li reading isolates the neutron signal. Neutrons moderated and reflected by the body (albedo) are what reach the chip, so the calibration depends on the neutron spectrum and must be field-specific. The sum would add, not remove, the photon signal."
+  "x": "<sup>6</sup>Li has a large capture cross-section for slow neutrons. The reaction <sup>6</sup>Li(n,α)<sup>3</sup>H leaves its energy in the chip. For <sup>7</sup>Li the cross-section is very small, so this chip records almost only photons. The photon response of the two is nearly equal, so <sup>6</sup>Li minus <sup>7</sup>Li leaves the neutron signal. <sup>7</sup>Li minus <sup>6</sup>Li exchanges the two isotopes. <sup>7</sup>Li does not capture fast neutrons, and a sum counts the photon dose twice. In a ratio the photon part does not cancel: (n + γ)/γ still depends on the photon dose. The calibration depends on the neutron spectrum, so it is made in the workplace field."
  },
  {
   "id": "hdo-011",
   "t": "hpextdose",
   "lv": 3,
-  "q": "An unshielded point source gives a dose rate of 20 mSv/h at 1 m. Ignoring scatter and attenuation in air, how long can a person stand at 4 m before receiving 0.1 mSv?",
+  "q": "An unshielded point source gives a dose rate of 20 mSv/h at 1 m. Ignore scatter and attenuation in air. How long can a person stand 5 m from the source before receiving 0.10 mSv?",
   "o": [
-   "0.3 min",
-   "4.8 min",
-   "1.2 min",
-   "8 min"
+   "0.30 min",
+   "1.5 min",
+   "3.0 min",
+   "7.5 min"
   ],
-  "a": 1,
-  "x": "Inverse square: at 4 m the dose rate is 20 / 4<sup>2</sup> = 1.25 mSv/h, so 0.1 mSv takes 0.1 / 1.25 = 0.08 h = 4.8 min. Using an inverse law in distance (20 / 4 = 5 mSv/h) gives 1.2 min. 0.3 min is the time at 1 m (0.1 / 20 h = 0.3 min), ignoring distance altogether. 8 min comes from a correct 0.08 h read as if the decimal part of an hour were minutes; 0.08 h × 60 min/h = 4.8 min. Calculating the dose rate first and the time second, with units on every line, avoids all three slips."
+  "a": 3,
+  "x": "Inverse square: at 5 m the dose rate is 20 / 5<sup>2</sup> = 0.80 mSv/h. The time is 0.10 / 0.80 = 0.125 h = 7.5 min. With 1/<i>d</i> instead of 1/<i>d</i><sup>2</sup> the rate is 20 / 5 = 4.0 mSv/h and the time 1.5 min. Doubling the distance instead of squaring it gives 20 / 10 = 2.0 mSv/h and 3.0 min. With no correction for distance the time is 0.10 / 20 h = 0.30 min, which holds at 1 m."
  },
  {
   "id": "hdo-012",
   "t": "hpintdose",
   "lv": 1,
-  "q": "What is meant by the committed effective dose from an intake of a radionuclide by an adult worker?",
+  "q": "What is the committed effective dose from the intake of a radionuclide by an adult worker?",
   "o": [
-   "The effective dose received in the calendar year of the intake, from the activity in the body during that year only",
-   "The equivalent dose to the single organ that retains most of the activity",
-   "The effective dose integrated over the 50 years after the intake, assigned to the year in which the intake occurred",
-   "The effective dose rate at the time the organ content is greatest"
+   "The effective dose up to the end of the year of intake, assigned to that year",
+   "The effective dose over 50 years from the intake, spread evenly over those years",
+   "The effective dose over 50 years from the intake, assigned to the year of intake",
+   "The equivalent dose over 50 years to the organ with the highest uptake"
   ],
   "a": 2,
-  "x": "Committed effective dose E(50) is the time integral of the effective dose rate over 50 years after intake (to age 70 for a child), and it is attributed in full to the year of the intake. That is why internal and external doses can be added in one year against the annual limit even though the internal dose is delivered over many years. Counting only the dose delivered within the year of intake, or quoting a single organ dose, answers a different question, and a dose rate is not a dose."
+  "x": "The committed effective dose E(50) is the effective dose rate added up over 50 years from the intake (to age 70 for a child). All of it is assigned to the year of intake, so it can be added to the external dose of that year and compared with the limit. The dose up to the end of the year leaves out what a long-lived nuclide in the body still delivers. Spreading the dose over the 50 years would hide a large intake from the annual limit. The dose to one organ over 50 years is a committed equivalent dose; the effective dose is the weighted sum over all organs."
  },
  {
   "id": "hdo-013",
   "t": "hpintdose",
   "lv": 1,
-  "q": "How is the derived air concentration (DAC) of a radionuclide defined?",
+  "q": "What is the derived air concentration (DAC) of a radionuclide? (ALI is the annual limit on intake.)",
   "o": [
-   "The concentration in air which, breathed by a reference worker for a working year of 2000 hours at light work, results in an intake of one annual limit on intake",
-   "The concentration in air that gives a member of the public an effective dose of 1 mSv in one year",
-   "The concentration in air at which a respirator must be worn for any period of work",
-   "The concentration in air that gives an effective dose rate of 20 mSv in one hour"
+   "The concentration that gives a worker an intake of one ALI in a 2000 h working year",
+   "The concentration that gives a worker an intake of one ALI in a 40 h working week",
+   "The concentration that gives a worker an intake of one ALI in a full year of 8760 h",
+   "The concentration that gives a member of the public a dose of 1 mSv in 8760 h"
   ],
   "a": 0,
-  "x": "A DAC is a derived limit: 2000 hours at 1.2 m<sup>3</sup>/h is 2400 m<sup>3</sup> of air in a working year, and DAC = ALI / 2400 m<sup>3</sup>. It is a workplace quantity for occupational exposure and is not a public limit or an hourly dose rate. Respirator use is decided from the ratio of the measured concentration to the DAC and the ALARA programme, not by the DAC itself, so the third option confuses the definition with one way the quantity is used."
+  "x": "A worker at light work breathes 1.2 m<sup>3</sup>/h, which is 2400 m<sup>3</sup> in a working year of 2000 h, so DAC = ALI / 2400 m<sup>3</sup>. One DAC for 2000 h gives one ALI. An ALI in a 40 h week would need 50 times that concentration. A year of 8760 h counts nights and holidays too, although the exposure is at work, and the result would be 4.4 times too low. The dose of 1 mSv per year is the limit for the public. The DAC is a quantity for the workplace and rests on the limit for workers."
  },
  {
   "id": "hdo-014",
   "t": "hpintdose",
   "lv": 2,
-  "q": "A worker inhales an aerosol with an activity median aerodynamic diameter (AMAD) of 10 µm instead of 1 µm. Compared with the 1 µm aerosol, which statement is correct?",
+  "q": "A worker inhales an aerosol with an activity median aerodynamic diameter (AMAD) of 10 µm. How does the deposited fraction of the inhaled activity differ from that of a 1 µm aerosol?",
   "o": [
-   "More activity deposits in the alveolar region, because larger particles carry more activity per particle",
-   "Deposition in the airways is independent of particle size, so only the chemical form matters",
-   "Almost all the particles are exhaled, so the intake is negligible",
-   "A larger fraction deposits in the extrathoracic airways and is cleared to the throat and swallowed, so a smaller fraction reaches the alveolar region"
+   "Higher in the nose and throat, higher in the alveolar region",
+   "Higher in the nose and throat, lower in the alveolar region",
+   "Lower in the nose and throat, higher in the alveolar region",
+   "Lower in the nose and throat, lower in the alveolar region"
   ],
-  "a": 3,
-  "x": "Large particles are removed by impaction in the nose and throat, so extrathoracic deposition rises and alveolar deposition falls; much of the extrathoracic activity is swallowed, which shifts the dose towards the gut for the nuclide in question. Particle size and chemical form both matter: size controls where particles deposit and the absorption class controls how fast they leave the lung. Exhalation does not remove 'almost all' of 10 µm particles, and the intake is certainly not negligible."
+  "a": 1,
+  "x": "Large particles cannot follow the bends of the air stream. They strike the walls of the nose and throat (impaction), so more is deposited there and less is left for the alveolar region. Much of the activity in the throat is swallowed, which moves dose to the gut. A higher alveolar fraction is the behaviour of the 1 µm aerosol: small particles pass the nose and reach the deep lung. Higher in both regions confuses the activity on each particle with the fraction deposited. Lower in both would mean that most large particles are breathed out again, but they are the ones that the airways stop best."
  },
  {
   "id": "hdo-015",
   "t": "hpintdose",
   "lv": 2,
-  "q": "Why is a urine sample, rather than a whole body count, used to assess an intake of tritiated water?",
+  "q": "Why is an intake of tritiated water assessed from a urine sample and not with a whole-body counter?",
   "o": [
-   "Tritium emits a gamma ray that is absorbed by the bladder, so only urine can be counted",
-   "Tritium emits only a very low-energy beta particle that cannot be detected outside the body, and tritiated water mixes with body water so urine concentration follows it",
-   "Tritiated water is excreted entirely in the faeces, which are therefore the best sample",
-   "A whole body counter could measure it, but urine is cheaper and always gives a higher result"
+   "Its gamma rays are too weak to leave the body, and urine has the same Bq/L as body water",
+   "Its beta particles do not leave the body, and the kidneys concentrate tritium in the urine",
+   "Its gamma rays are too weak to leave the body, and the kidneys concentrate tritium in the urine",
+   "Its beta particles do not leave the body, and urine has the same Bq/L as body water"
   ],
-  "a": 1,
-  "x": "Tritium decays by beta emission with a mean energy of a few keV (typical) and no gamma ray, so nothing escapes the body to be counted. Tritiated water equilibrates with total body water within a short time, so the urine concentration (Bq/L) is close to the body water concentration, and multiplying by the body water volume gives the body content. Elimination is mainly in urine and breath moisture, not faeces. Cost is not the reason, and urine does not read higher than the body."
+  "a": 3,
+  "x": "Tritium emits only beta particles, with a mean energy of about 6 keV, and no gamma ray. They stop within micrometres of tissue, so a counter outside the body sees nothing. Tritiated water behaves like ordinary water and mixes with all body water within hours. Urine then has the same activity per litre as body water, and Bq/L times the volume of body water (about 42 L) gives the content of the body. The kidneys do not separate tritiated water from ordinary water, so the urine is not enriched. The statements about weak gamma rays fail because tritium has none."
  },
  {
   "id": "hdo-016",
   "t": "hpintdose",
   "lv": 1,
-  "q": "Intake of which radionuclide is best assessed by whole body counting?",
+  "q": "Four workers each have an intake of a different radionuclide. Which intake can be measured best with a whole-body counter (NaI or HPGe detectors around the body)?",
   "o": [
    "<sup>3</sup>H as tritiated water",
-   "<sup>90</sup>Sr deposited in bone",
-   "<sup>14</sup>C in labelled organic compounds",
-   "<sup>137</sup>Cs, which emits a penetrating 662 keV photon from its short-lived daughter"
+   "<sup>90</sup>Sr as a soluble salt",
+   "<sup>14</sup>C as labelled glucose",
+   "<sup>137</sup>Cs as a soluble salt"
   ],
   "a": 3,
-  "x": "Whole body counters (shielded NaI or HPGe detectors) detect photons that escape the body, so they suit gamma emitters such as <sup>137</sup>Cs, <sup>60</sup>Co and <sup>131</sup>I. Tritium, <sup>14</sup>C and <sup>90</sup>Sr are pure beta emitters with no useful penetrating photon, and are assessed by urine or faecal analysis, with liquid scintillation counting for the first two and radiochemistry for strontium."
+  "x": "A whole-body counter detects photons that leave the body. <sup>137</sup>Cs qualifies: its short-lived daughter <sup>137m</sup>Ba emits a 662 keV gamma ray, and soluble caesium spreads through the whole body. <sup>3</sup>H and <sup>14</sup>C are pure beta emitters of low energy, and their intake is found from urine by liquid scintillation counting. <sup>90</sup>Sr and its daughter <sup>90</sup>Y also emit beta particles with practically no gamma rays. Strontium is measured in urine or faeces after radiochemical separation."
  },
  {
   "id": "hdo-017",
   "t": "hpintdose",
   "lv": 3,
-  "q": "A radionuclide has an inhalation annual limit on intake of 2.0 × 10<sup>6</sup> Bq. Using a breathing rate of 1.2 m<sup>3</sup>/h and 2000 working hours in a year, what is its derived air concentration?",
+  "q": "A radionuclide has an inhalation dose coefficient e(50) of 1.6 × 10<sup>−8</sup> Sv/Bq. The annual limit on intake is based on 20 mSv. A worker breathes 1.2 m<sup>3</sup>/h for 2000 h in a year. What is the derived air concentration?",
   "o": [
-   "1000 Bq/m<sup>3</sup>",
-   "833 Bq/m<sup>3</sup>",
-   "1670 Bq/m<sup>3</sup>",
-   "2400 Bq/m<sup>3</sup>"
+   "521 Bq/m<sup>3</sup>",
+   "625 Bq/m<sup>3</sup>",
+   "750 Bq/m<sup>3</sup>",
+   "1300 Bq/m<sup>3</sup>"
   ],
-  "a": 1,
-  "x": "Air breathed in a working year = 2000 h × 1.2 m<sup>3</sup>/h = 2400 m<sup>3</sup>, so DAC = 2.0 × 10<sup>6</sup> / 2400 = 833 Bq/m<sup>3</sup>. 1000 Bq/m<sup>3</sup> divides by the 2000 hours and forgets the breathing rate. 1670 Bq/m<sup>3</sup> divides by 1200, using the breathing rate and not the hours. 2400 is the volume of air and not a concentration."
+  "a": 0,
+  "x": "The annual limit on intake is 0.020 Sv / 1.6 × 10<sup>−8</sup> Sv/Bq = 1.25 × 10<sup>6</sup> Bq. The air breathed in the working year is 2000 h × 1.2 m<sup>3</sup>/h = 2400 m<sup>3</sup>. The derived air concentration is 1.25 × 10<sup>6</sup> / 2400 = 521 Bq/m<sup>3</sup>. Dividing by the 2000 hours alone, without the breathing rate, gives 625. Multiplying that by 1.2 instead of dividing gives 750. Taking 50 mSv, the ceiling for a single year, in place of 20 mSv gives 1300 Bq/m<sup>3</sup>."
  },
  {
   "id": "hdo-018",
@@ -244,68 +244,68 @@
   "q": "A radionuclide in an organ has a physical half-life of 10 d and a biological half-time of 40 d. What is its effective half-life in that organ?",
   "o": [
    "8 d",
+   "10 d",
    "25 d",
-   "50 d",
-   "10 d"
+   "50 d"
   ],
   "a": 0,
-  "x": "Decay and biological removal act together: 1/T<sub>eff</sub> = 1/10 + 1/40 = 0.125 d<sup>−1</sup>, so T<sub>eff</sub> = 8 d. The effective half-life is always shorter than the shorter of the two, which rules out 25 d (the mean) and 50 d (the sum). 10 d assumes that the shorter half-life alone controls the loss; in fact the biological removal adds to the decay, so the effective half-life is shorter than 10 d."
+  "x": "Decay and biological removal act together, so their rates add: 1/T<sub>eff</sub> = 1/10 + 1/40 = 0.125 d<sup>−1</sup>, and T<sub>eff</sub> = 8 d. The effective half-life is always shorter than the shorter of the two. 10 d takes the decay alone and leaves out the biological removal, which adds to the loss. 25 d is the mean of the two times and 50 d is their sum: it is the rates that add, not the times."
  },
  {
   "id": "hdo-019",
   "t": "hpintdose",
   "lv": 2,
-  "q": "Routine bioassay is done every 30 days, and any intake is assumed to have occurred at the mid-point of the interval. If a single intake in fact occurred at the start of the interval, how is the intake estimated from the end-of-interval measurement affected?",
+  "q": "Whole-body counts are made every 30 days, and any intake is assumed to have happened at the middle of the interval. A single intake in fact happened at its start. How does the intake calculated from the next count compare with the true one?",
   "o": [
-   "It is overestimated, because the activity has had less time to be excreted than the model assumes",
-   "It is unaffected, because the measurement is of the body content and not of the intake",
-   "It is underestimated, because the real intake had longer to decay and be excreted than assumed, so more intake was needed to leave the measured content",
-   "It cannot be estimated at all, so the result must be discarded"
+   "Too high, since the fraction retained after 15 d is smaller than after 30 d",
+   "Too high, since the intake is spread over twice the time that was assumed",
+   "Too low, since the fraction retained after 15 d is larger than after 30 d",
+   "Correct, since the count measures the activity in the body directly"
   ],
   "a": 2,
-  "x": "The measured quantity is the activity remaining at the end. Early intake means more elapsed time, so the retention fraction per unit intake is smaller than the one assumed for 15 days, and dividing the measurement by the larger assumed fraction gives too small an intake. This is why the monitoring interval is chosen so that the error from an unknown intake time is acceptable, and why a short interval is used for nuclides that leave the body quickly."
+  "x": "Intake = measured activity / fraction retained. The fraction for 15 d is used, but the activity was in the body for 30 d and more of it has left. The divisor is too large, so the calculated intake is too low. With an effective half-life of 30 d the fractions are 0.71 and 0.50, and the result is 0.50 / 0.71 = 71% of the true intake. The fraction retained falls with time, so it is not smaller after 15 d. A single intake is not spread over any time; only the time since it matters. The count does give the content of the body directly, but the intake has to be calculated from it."
  },
  {
   "id": "hdo-020",
   "t": "hpintdose",
   "lv": 1,
-  "q": "Which of the following is NOT a mode of intake of a radionuclide?",
+  "q": "Which of these events leads to an intake of a radionuclide, as the term is used in internal dosimetry?",
   "o": [
-   "Inhalation of an aerosol or vapour",
-   "Irradiation of the body by a gamma-emitting source outside the body",
-   "Ingestion of contaminated food, water or hand-to-mouth transfer",
-   "Entry through a cut or puncture wound, or absorption through the skin"
+   "A <sup>60</sup>Co source is held in a gloved hand for a minute",
+   "A closed <sup>32</sup>P vial is held near the face for a minute",
+   "Tritiated water wets the intact skin of the forearm",
+   "Photoneutrons from a linac reach the trunk in the maze"
   ],
-  "a": 1,
-  "x": "Intake means radioactive material entering the body: by inhalation, ingestion, or through wounds and skin (tritiated water and some vapours pass through intact skin). Irradiation by an external source does not put any activity inside the body, so it is assessed by external dosimetry, not bioassay. The clear separation matters because external dose is recorded from badges and internal dose from bioassay or air monitoring, and then the two are summed."
+  "a": 2,
+  "x": "An intake is activity that enters the body: by inhalation, by ingestion, through a wound or through the skin. Tritiated water passes through intact skin, so wet skin leads to an intake, which is then assessed from urine. In the other three events radiation reaches the body from a source outside it, and no radioactive material enters. The <sup>60</sup>Co source gives a gamma dose, mostly to the hand, the closed <sup>32</sup>P vial a small dose to the face, and the photoneutrons a dose to the whole body. These are external doses, measured with dosimeters."
  },
  {
   "id": "hdo-021",
   "t": "hpintdose",
-  "lv": 3,
-  "q": "A worker ingests 40 kBq of a radionuclide with an ingestion dose coefficient e(50) of 1.3 × 10<sup>−8</sup> Sv/Bq. What is the committed effective dose?",
+  "lv": 2,
+  "q": "A worker swallows 40 kBq of a radionuclide. Its dose coefficients e(50) for workers are 1.3 × 10<sup>−8</sup> Sv/Bq for ingestion and 6.7 × 10<sup>−9</sup> Sv/Bq for inhalation. What is the committed effective dose?",
   "o": [
-   "5.2 mSv",
-   "0.052 mSv",
-   "52 mSv",
-   "0.52 mSv"
+   "0.010 mSv",
+   "0.27 mSv",
+   "0.52 mSv",
+   "0.79 mSv"
   ],
-  "a": 3,
-  "x": "E(50) = I × e(50) = 4.0 × 10<sup>4</sup> Bq × 1.3 × 10<sup>−8</sup> Sv/Bq = 5.2 × 10<sup>−4</sup> Sv = 0.52 mSv. The other options are the same digits with the decimal point misplaced by a power of ten, the most common slip in these calculations. A quick check: the dose coefficient is about 10<sup>−8</sup>, and 4 × 10<sup>4</sup> × 10<sup>−8</sup> is about 4 × 10<sup>−4</sup> Sv, which is 0.4 mSv."
+  "a": 2,
+  "x": "The activity was swallowed, so the ingestion coefficient applies: E(50) = 4.0 × 10<sup>4</sup> Bq × 1.3 × 10<sup>−8</sup> Sv/Bq = 5.2 × 10<sup>−4</sup> Sv = 0.52 mSv. The inhalation coefficient gives 0.27 mSv. Adding the two coefficients gives 0.79 mSv, but each one is complete for its own route, and there was only one route. Dividing by the 50 years gives 0.010 mSv, a mean dose per year; the committed dose is the whole 50-year dose, counted in the year of intake."
  },
  {
   "id": "hdo-022",
   "t": "hpintdose",
   "lv": 3,
-  "q": "In one calendar year a worker has an external dose H<sub>p</sub>(10) of 8 mSv and a single intake with a committed effective dose of 7 mSv. How is this compared with an annual effective dose limit of 20 mSv?",
+  "q": "In 2025 a worker has an external dose H<sub>p</sub>(10) of 8 mSv and one intake with a committed effective dose of 7 mSv, of which 1 mSv is delivered by the end of 2025. An intake in 2024 had a committed effective dose of 4 mSv. What dose for 2025 is compared with the annual effective dose limit?",
   "o": [
-   "The total is 15 mSv, 75% of the limit, because the committed dose is assigned to the year of intake",
-   "The total is 8 mSv (40%), because only measured dose counts in the year",
-   "The total is 7 mSv (35%), because internal dose replaces external dose in the year of an intake",
-   "The total is 15 mSv, but the 7 mSv counts only in later years as it is delivered"
+   "8 mSv",
+   "9 mSv",
+   "15 mSv",
+   "19 mSv"
   ],
-  "a": 0,
-  "x": "The limits apply to the sum of the external dose in the period and the committed dose from intakes in the same period, so 8 + 7 = 15 mSv, which is 75% of 20 mSv. Counting only the external dose ignores the intake, and deferring the committed dose to later years would allow a worker to be given a large intake without any effect on the record. The sum of the two also tells the RSO how much margin remains for the rest of the year."
+  "a": 2,
+  "x": "The limit applies to the external dose of the year plus the 50-year committed dose from the intakes of the same year: 8 + 7 = 15 mSv. The external dose alone, 8 mSv, leaves out the intake. Counting only the part delivered by the end of the year gives 8 + 1 = 9 mSv, but a committed dose is assigned in full to the year of intake. Adding the intake of 2024 gives 19 mSv and counts it twice, because its 4 mSv were already assigned to 2024. RPS C-1 (Rev. 1) states the sum in this way."
  },
  {
   "id": "hdo-w01",

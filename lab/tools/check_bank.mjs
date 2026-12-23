@@ -121,7 +121,7 @@ for (const t of TOPICS) if (counts[t]) console.log('  ' + t.padEnd(14) + counts[
 console.log('\nWorked problems with a num list: ' + wpNum + ' of ' + wpTotal + ' (' + wpNone + ' with numNone; one without either is not yet an error)');
 console.log('\n' + total + ' items, ' + bad + ' problems');
 
-// ---- Cue report (it prints only and never changes the exit code) ----
+// ---- Answer cues: printed for each file, and a gate for the whole bank ----
 // Two cues let a test-wise reader score without the physics. (1) The key is the one longest option (chance 1 in 4).
 // (2) In an item whose four options are the same quantity in the same unit, the key is one of the two middle values
 // when they are sorted (chance 2 in 4). A file well above both chance levels rewards picking by shape.
@@ -143,9 +143,13 @@ const cue = { files: [], tot: { mcq: 0, longest: 0, uniq: 0, num: 0, mid: 0 } };
 for (const f of files) {
   let arr; try { arr = JSON.parse(readFileSync(f, 'utf8')); } catch (e) { continue; }
   const r = { name: basename(f), mcq: 0, longest: 0, uniq: 0, num: 0, mid: 0 };
+  const plain = s => String(s).replace(/<[^>]*>/g, '').length;
   for (const it of arr) {
     if (!it || it.kind === 'wp' || it.kind === 'sa' || !Array.isArray(it.o) || it.o.length !== 4 || !Number.isInteger(it.a)) continue;
     r.mcq++;
+    // one item: a key much longer or much shorter than each of the others gives itself away
+    const vis = it.o.map(plain), rest = vis.filter((l, k) => k !== it.a), key = vis[it.a], hi = Math.max(...rest), lo = Math.min(...rest);
+    if ((key > 1.35 * hi && key - hi > 12) || (key < lo / 1.35 && lo - key > 12)) err(f, it.id, 'the right option stands out by its length (' + vis.join(', ') + ' characters)');
     const len = it.o.map(o => String(o).length), mx = Math.max(...len);
     const unique = len.filter(l => l === mx).length === 1;      // items whose longest option is tied cannot count, so they lower the chance level
     if (unique) r.uniq++;
@@ -158,8 +162,14 @@ for (const f of files) {
 }
 const pc = (n, d) => (d ? (100 * n / d).toFixed(1) + '%' : '-');
 const row = (name, r) => '  ' + name.padEnd(26) + String(r.mcq).padStart(5) + '  ' + (pc(r.longest, r.mcq) + ' (' + r.longest + ')').padEnd(16) + ('chance ' + pc(r.uniq / 4, r.mcq)).padEnd(15) + String(r.num).padStart(8) + '  ' + (r.num ? pc(r.mid, r.num) + ' (' + r.mid + ')' : '-');
-console.log('\nAnswer-cue report (information only; chance for the key being the unique longest option is a quarter of the items that have one, worked out per item so that ties count; chance is 50% for a numeric key in a middle slot)');
+console.log('\nAnswer-cue report (chance for the key being the unique longest option is a quarter of the items that have one, worked out per item so that ties count; chance is 50% for a numeric key in a middle slot)');
 console.log('  ' + 'file'.padEnd(26) + 'mcq'.padStart(5) + '  ' + 'key is longest'.padEnd(16) + 'by chance'.padEnd(15) + 'numeric'.padStart(8) + '  key in a middle slot');
 for (const r of cue.files) console.log(row(r.name, r));
 console.log(row('ALL FILES', cue.tot));
+// the gate: over the whole bank neither cue may help much more than chance (a single file has too few items to judge)
+const long = 100 * cue.tot.longest / cue.tot.mcq, luck = 25 * cue.tot.uniq / cue.tot.mcq, mid = 100 * cue.tot.mid / Math.max(1, cue.tot.num);
+if (cue.tot.mcq > 1000) {
+  if (long > luck + 5) { bad++; console.log('  the right option is the longest one too often: ' + long.toFixed(1) + '% against ' + luck.toFixed(1) + '% by chance'); }
+  if (mid > 57) { bad++; console.log('  the right number stands in the middle too often: ' + mid.toFixed(1) + '% against 50% by chance'); }
+}
 process.exit(bad ? 1 : 0);

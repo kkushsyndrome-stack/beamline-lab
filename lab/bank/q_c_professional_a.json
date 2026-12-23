@@ -5,153 +5,153 @@
   "lv": 1,
   "q": "In the TNM system for staging cancer, what do the letters T, N and M describe?",
   "o": [
-   "T the type of tissue, N the number of tumours, M the malignancy grade seen under the microscope",
-   "T the size or local extent of the primary tumour, N the involvement of regional lymph nodes, M the presence of distant metastasis",
-   "T the time since diagnosis, N the nodal dose, M the margin of resection at surgery",
-   "T the tumour grade, N the necrosis in the tumour, M the mitotic rate of the cells"
+   "The primary tumour, the regional lymph nodes and the microscopic grade",
+   "The primary tumour, the regional lymph nodes and distant metastasis",
+   "The primary tumour, the extent of necrosis and the mitotic rate",
+   "The tissue of origin, the number of tumours and the microscopic grade"
   ],
   "a": 1,
-  "x": "T describes the size or local extent of the primary tumour, N the regional nodes and M distant metastasis; together they are grouped into a stage. Grade (how abnormal the cells look, or how fast they divide) is a separate measure, which is the mistake in the other options. Time, dose and surgical margin are not part of TNM, although a surgical margin is reported in the pathology report."
+  "x": "T is the size or local extent of the primary tumour, N the involvement of the regional lymph nodes and M the presence of distant metastasis. Together they are grouped into a stage from I to IV. The microscopic grade says how abnormal the cells look; it is reported beside the TNM stage and is not the M. Necrosis and mitotic rate are findings of the pathologist that help to set a grade, not an extent of disease. The tissue of origin gives the tumour its name (carcinoma, sarcoma), and the number of tumours is not what N stands for."
  },
  {
   "id": "pfa-002",
   "t": "clinicalinduction",
   "lv": 1,
-  "q": "Which principle of biomedical ethics most directly underlies the requirement to obtain informed consent before a course of radiotherapy?",
+  "q": "Which principle of biomedical ethics is the direct basis of the requirement to obtain informed consent before a course of radiotherapy?",
   "o": [
-   "Beneficence, because treatment is aimed at the patient's benefit",
-   "Justice, because every patient must be offered the same treatment",
-   "Non-maleficence, because the patient must be told every possible harm",
-   "Autonomy, the patient's right to decide what is done to them"
+   "Beneficence",
+   "Non-maleficence",
+   "Justice",
+   "Autonomy"
   ],
   "a": 3,
-  "x": "Informed consent is the practical expression of autonomy: a competent person with adequate information decides about their own care. Beneficence and non-maleficence tell the clinician to benefit and not to harm, but a treatment that is beneficial and safe still cannot be given without consent. Justice concerns fair distribution of care and resources, not individual permission."
+  "x": "Autonomy is the patient's right to decide what is done to them, and informed consent puts it into practice: a competent person with adequate information accepts or declines. Beneficence asks the clinician to act for the patient's benefit, and non-maleficence to avoid harm, but a treatment that is both useful and safe still may not be given without consent. Justice concerns the fair distribution of care and resources among patients, not the permission of one patient."
  },
  {
   "id": "pfa-003",
   "t": "clinicalinduction",
   "lv": 1,
-  "q": "A patient has had a mastectomy and then receives radiotherapy to the chest wall to lower the risk of local recurrence. This radiotherapy is described as",
+  "q": "A patient has had a mastectomy with clear margins and has no known remaining disease. Radiotherapy to the chest wall is then given to lower the risk of recurrence. What is this use of radiotherapy called?",
   "o": [
-   "adjuvant, because it follows the main (surgical) treatment to reduce the risk of recurrence",
-   "neoadjuvant, because it is given as part of the first line of treatment",
-   "definitive, because it is the only treatment that reaches the tumour bed",
-   "salvage, because it treats any tumour left after surgery"
+   "Adjuvant",
+   "Neoadjuvant",
+   "Definitive",
+   "Salvage"
   ],
   "a": 0,
-  "x": "Adjuvant treatment is given after the primary treatment (here surgery) to reduce the risk of recurrence. Neoadjuvant treatment comes before the main treatment. Definitive (radical) radiotherapy is the main curative treatment in place of surgery. Salvage treatment is given for a recurrence or persistent disease after an earlier attempt at cure, not as a planned follow-on to surgery."
+  "x": "Adjuvant treatment is given after the main treatment, here surgery, to lower the risk of recurrence when no disease is known to remain. Neoadjuvant treatment comes before the main treatment, for example to shrink a tumour before surgery. Definitive (radical) radiotherapy is itself the main curative treatment. Salvage treatment is given when the disease has come back or persisted after an earlier attempt at cure, which is not the case here."
  },
  {
   "id": "pfa-004",
   "t": "clinicalinduction",
   "lv": 2,
-  "q": "A new immobilisation and imaging technique lets the same tumour dose be delivered with less dose to the surrounding normal tissue. In terms of the dose-response curves, what has happened?",
+  "q": "A new immobilisation and imaging technique delivers the same tumour dose with less dose to the surrounding normal tissue. Tumour control and normal-tissue complications are both plotted against tumour dose. What changes in the plot?",
   "o": [
-   "The tumour control curve has become less steep, so the same dose now has a more predictable effect",
-   "Both curves have moved by the same amount, so the therapeutic ratio is unchanged but the doses are lower",
-   "The curve for normal-tissue complications has moved to higher dose relative to the tumour control curve, widening the therapeutic ratio",
-   "The normal-tissue curve has moved to lower dose, because fewer cells are irradiated at once"
+   "The tumour control curve moves to lower dose, and the therapeutic ratio widens",
+   "The complication curve moves to lower dose, and the therapeutic ratio widens",
+   "The complication curve moves to higher dose, and the therapeutic ratio widens",
+   "Both curves move to higher dose, and the therapeutic ratio stays the same"
   ],
   "a": 2,
-  "x": "The therapeutic ratio is the separation of the tumour control and complication curves. Reducing normal-tissue dose for the same tumour dose moves the complication curve to the right relative to the tumour curve (the same complication probability is reached only at a higher tumour dose), which widens the ratio and allows dose escalation. A shallower tumour curve would be worse, not better, and a shift of both curves together leaves the ratio unchanged."
+  "x": "The normal tissue now receives less dose for each gray in the tumour, so a given complication probability is reached at a higher tumour dose: the complication curve moves to the right. The tumour control curve stays where it is, because the tumour still receives the dose on the axis. The gap between the curves, the therapeutic ratio, widens. A tumour control curve at lower dose would need a more sensitive tumour, for example with a sensitising drug. A complication curve at lower dose would mean that normal tissue is hit harder for the same tumour dose, and the ratio would narrow, not widen. Both curves would move together only if tumour and normal tissue were spared alike."
  },
  {
   "id": "pfa-005",
   "t": "clinicalinduction",
   "lv": 2,
-  "q": "Which change was the main reason that megavoltage radiotherapy, from cobalt-60 units and linear accelerators, gave better results than orthovoltage X-rays for deep-seated tumours?",
+  "q": "In which two ways does the dose distribution of a megavoltage photon beam (cobalt-60 or linear accelerator) differ from that of orthovoltage X-rays, to the benefit of patients with deep-seated tumours?",
   "o": [
-   "A lower dose rate, so that repair of normal tissue between fractions became complete",
-   "A sharper beam penumbra at the skin, because the radiation travels in straight lines at megavoltage energies",
-   "A higher dose at depth with a skin-sparing build-up region and less absorbed dose in bone",
-   "A higher skin dose, which allowed superficial and deep tumours to be treated with one technique"
+   "A dose maximum below the skin and a lower dose beyond the tumour",
+   "A higher dose at the skin and a higher percentage depth dose",
+   "A higher dose at the skin and a lower dose beyond the tumour",
+   "A dose maximum below the skin and a higher percentage depth dose"
   ],
-  "a": 2,
-  "x": "At megavoltage energies the Compton effect dominates, the dose maximum lies below the skin (build-up), the percentage depth dose at depth is higher, and absorption in bone is no greater per unit mass than in soft tissue. Orthovoltage gave a maximum dose at the skin, a rapid fall with depth, and a high bone dose from the photoelectric effect. Megavoltage dose rates are not low, and the skin dose is lower, not higher."
+  "a": 3,
+  "x": "The secondary electrons of megavoltage photons travel forward by millimetres to centimetres, so the dose builds up and its maximum lies below the skin. The beam is also attenuated more slowly, so the percentage depth dose at the tumour is higher. The same slow attenuation gives a higher, not a lower, dose beyond the tumour. A higher skin dose is what orthovoltage X-rays give, because their maximum lies at the surface. A lower absorbed dose in bone is a further real gain of megavoltage energies, where the photoelectric effect matters little."
  },
  {
   "id": "pfa-006",
   "t": "clinicalinduction",
   "lv": 2,
-  "q": "A patient about to start external beam radiotherapy asks you, a physicist, \"Will I be radioactive after treatment, and can I hug my grandchildren?\" Which response is best?",
+  "q": "A patient about to start external beam photon radiotherapy asks you, the physicist: \"Will I be radioactive, and can I hug my grandchildren?\" What is the best reply to this patient, judged both on correct physics and on plain language?",
   "o": [
-   "Explain simply that the beam is on only briefly, no radioactivity of consequence remains in the body, and it is safe to be close to family; leave treatment choices to the oncologist",
-   "Explain that the dose is delivered as photons with an energy of several MeV and that induced activity is negligible, so no restrictions apply",
-   "Say that this is a clinical question outside your role and ask the patient to put it to the oncologist at the next visit",
-   "Reassure the patient that treatment is completely safe and carries no risk, so there is no need to worry"
+   "No, but wait a few hours before you hug them, because the radiation in your body needs time to fade.",
+   "No, the activity from photonuclear reactions is negligible, so the exposure of others is trivial.",
+   "No, nothing harmful stays in your body, so it is safe to hug them straight after each treatment.",
+   "That is a clinical question. Please put it to your oncologist at the next review appointment."
   ],
-  "a": 0,
-  "x": "Patient-centred communication is plain, direct and honest. For external beam treatment the patient is not radioactive in any way that matters to others, and saying so at once removes a common and distressing fear (brachytherapy implants and radionuclide treatments are different and need their own advice). The technical answer is correct but not in language the patient can use. Declining to answer a simple factual question about radiation, which is the physicist's field, is unhelpful; only questions of prognosis or treatment choice go to the oncologist. Saying that there is no risk is untrue and damages trust."
+  "a": 2,
+  "x": "The question is about radiation, the physicist's own field, and it deserves a direct answer in plain words: the beam is on for a short time, nothing that matters stays in the body, and being close to family is safe. Asking the patient to wait a few hours is wrong, since photons do not linger, and it feeds the fear. The reply about photonuclear reactions is correct physics in words that the patient cannot use. Sending the patient to the oncologist leaves a simple question open; that route is for questions on prognosis or choice of treatment. Implants and radionuclide treatments are different and need their own advice."
  },
  {
   "id": "pfa-007",
   "t": "clinicalinduction",
   "lv": 2,
-  "q": "You wish to show a patient's treatment plan in a departmental teaching presentation. Which action best protects the patient's privacy?",
+  "q": "Four slides are proposed for a departmental teaching talk. Which one protects the identity of the patient?",
   "o": [
-   "Remove the patient's name from the slide; the plan itself carries no personal information",
-   "Replace the name with the medical record number, which is not a name",
-   "Show only the dose distribution, since an isodose picture cannot identify the patient",
-   "Remove all direct identifiers, including those in images and file headers, and follow local policy on the use of patient data for teaching"
+   "An axial dose slice marked \"Case 3\", with all names, numbers and dates taken off",
+   "An axial dose slice marked with the record number, with the name taken off",
+   "An axial dose slice marked with initials, date of birth and date of the scan",
+   "A rendered view of the face in its mask, with all names, numbers and dates taken off"
   ],
-  "a": 3,
-  "x": "Identifiers are more than the name: the record number, date of birth, dates, image annotations and the data fields held in DICOM files can all identify a person, and some images (face, a rare tumour) can too. De-identification should cover all of these and follow the local privacy law and department policy (and ethics approval where needed). A record number is itself an identifier, and an isodose picture on a recognisable anatomy may identify a patient."
+  "a": 0,
+  "x": "An identifier is anything that can lead back to the person. A neutral label such as \"Case 3\" on an axial slice without names, numbers or dates does not. The record number leads straight to the patient's file, so it is an identifier although it is not a name. Initials with a date of birth and a scan date single out one person in a department. A rendered face can be recognised even without any text. The same care is needed for the header fields of DICOM files and for very rare conditions, and local policy and privacy law on the use of patient data for teaching still apply."
  },
  {
   "id": "pfa-008",
   "t": "clinicalinduction",
   "lv": 3,
-  "q": "A registrar physicist checking a plan notices that the prescribed dose per fraction differs from the protocol for that site, and the prescribing oncologist is senior and busy. Treatment is due to start tomorrow. What should the registrar do?",
+  "q": "On the day before a treatment starts, a registrar physicist checking the plan finds that the prescribed dose per fraction differs from the department's protocol for that site. No reason is recorded, and the prescriber is a senior oncologist with a full clinic. What should the registrar do?",
   "o": [
-   "Assume the oncologist has chosen the dose for a reason and pass the plan, noting the difference in the file",
-   "Tell the prescriber and the supervising physicist at once, directly and in writing, and have the question settled and recorded before the first fraction; escalate if it is not",
-   "Correct the dose in the plan to match the protocol so that the first fraction is safe, and tell the oncologist afterwards",
-   "Let treatment start and raise the matter at the weekly review when the first fraction has been checked"
+   "Pass the plan with a note of the difference, because the prescription is the oncologist's decision",
+   "Ask the oncologist and the supervisor today, and hold the plan until the answer is in writing",
+   "Change the dose per fraction to the protocol value, and tell the oncologist before the first fraction",
+   "Pass the plan for the first fraction, and raise the difference at the next weekly chart review"
   ],
   "a": 1,
-  "x": "A prescription that differs from protocol may be deliberate, but only the prescriber can say so, and the check exists to find out. The concern is raised before treatment, to the prescriber and the supervisor, directly and clearly, with a written record, and escalated if unresolved. Assuming it is intended, or waiting for the review, lets a possible error reach the patient. Changing a prescription is not the physicist's decision; doing so silently is outside the role and unsafe."
+  "x": "A departure from the protocol may be intended, but only the prescriber can say so, and the check exists to find out. The question goes to the prescriber and the supervisor directly, before any dose is given, and the answer is written down; if none comes, the registrar escalates and treatment waits. A note in the file rests on the guess that the difference is intended, and nobody may read it. Changing the dose is a prescribing decision, which a physicist may not take, even when the oncologist is told before treatment. Waiting for the weekly review lets a possible error reach the patient first."
  },
  {
   "id": "pfa-009",
   "t": "clinicalinduction",
-  "lv": 3,
-  "q": "A trainee physicist under supervision performs a calibration measurement whose result, if wrong, would affect the dose to every patient on a machine. Which statement about responsibility is most accurate?",
+  "lv": 2,
+  "q": "A trainee physicist, working under supervision, measures the output calibration of a linear accelerator. How is the responsibility divided?",
   "o": [
-   "The trainee is responsible for working within their competence, recording accurately and asking for help; a qualified physicist remains responsible for checking and releasing the result",
-   "Only the supervisor is responsible, because the trainee has no clinical accountability while training",
-   "Only the trainee is responsible, because they made the measurement and signed the record",
-   "Responsibility is shared equally, so neither is accountable for a particular step"
+   "The trainee answers for the measurement and its release, the qualified physicist for the training plan",
+   "The qualified physicist answers for all of the work, the trainee for none of it until certified",
+   "Both answer for all of the work in equal parts, and either of them may release the result",
+   "The trainee answers for careful work and honest records, the qualified physicist for check and release"
   ],
-  "a": 0,
-  "x": "Training does not remove personal professional responsibility: the trainee must work honestly, within their competence, and ask when unsure. At the same time a qualified physicist is accountable for supervision and for the independent check and release of anything that affects patients. Unclear shared responsibility is the usual way in which an error passes two sets of eyes, each assuming that the other was the check."
+  "a": 3,
+  "x": "Training does not take away personal responsibility: the trainee works within their competence, records what was really found and asks when unsure. The calibration affects every patient on the machine, so a qualified physicist must check it and release it for clinical use. A trainee who releases the result alone removes that check. Placing everything on the qualified physicist ignores the trainee's duty of honest and careful work. Equal shares with release by either person leave it unclear who does the check, which is a common way for an error to pass two people."
  },
  {
   "id": "pfa-010",
   "t": "clinicalinduction",
   "lv": 3,
-  "q": "In a failure modes and effects analysis three failure modes are scored (occurrence, severity, detectability) as A: 4, 8, 5; B: 6, 5, 6; C: 3, 10, 7, each on a scale of 1 to 10 where a higher number is worse. Which statement is correct?",
+  "q": "In a failure modes and effects analysis three failure modes are scored for occurrence, severity and detectability, each from 1 to 10 with a higher number worse. P: 6, 9, 3. Q: 5, 6, 6. R: 3, 10, 7. A new check then lowers the detectability score of R to 4. What is the order by risk priority number after this change, highest first?",
   "o": [
-   "B has the highest risk priority number (180) because its occurrence is highest",
-   "A has the highest risk priority number (160) because it combines high severity with a fair chance of detection",
-   "C has the highest risk priority number (210) and should be addressed first, mainly by improving detection",
-   "All three carry about the same risk because the three products are close together, so the order in which they are addressed does not matter"
+   "R, Q, P",
+   "P, Q, R",
+   "Q, P, R",
+   "R, P, Q"
   ],
   "a": 2,
-  "x": "RPN = O × S × D: A = 4 × 8 × 5 = 160, B = 6 × 5 × 6 = 180, C = 3 × 10 × 7 = 210. C ranks first; its severity is the maximum and it is hard to detect (D = 7), so improving detection is a practical way to reduce it. The ranking is not about occurrence alone. The products are close but not equal, and the purpose of the RPN is to set an order for action, so the order does matter; in any case the severity of C (10) would call for attention whatever the product."
+  "x": "RPN = O × S × D. P = 6 × 9 × 3 = 162, Q = 5 × 6 × 6 = 180 and R = 3 × 10 × 7 = 210. With the new check R = 3 × 10 × 4 = 120, so the order is Q (180), P (162), R (120). The order R, Q, P is the one before the change. The order P, Q, R follows from the occurrence scores alone (6, 5, 3), and R, P, Q from the severity scores alone (10, 9, 6). Adding the three scores instead of multiplying them would wrongly put P first (18, against 17 and 17). The RPN sets an order for action and is not a probability; a failure mode with severity 10 still deserves attention when its product is low."
  },
  {
   "id": "pfa-011",
   "t": "clinicalinduction",
   "lv": 1,
-  "q": "In a typical radiotherapy department, who holds the responsibility for the prescription of the dose, fractionation and target volumes?",
+  "q": "In a radiotherapy department, who is responsible for the prescription: the target volumes, the dose and the fractionation?",
   "o": [
-   "The medical physicist, who calculates the dose",
+   "The medical physicist",
    "The radiation oncologist",
-   "The radiation therapist, who delivers the treatment and knows the patient best",
-   "The treatment planner, who produces the plan that meets the goals"
+   "The radiation therapist",
+   "The treatment planner"
   ],
   "a": 1,
-  "x": "The radiation oncologist is the doctor responsible for the diagnosis, intent, volumes and prescription, and for approving the plan. The physicist is responsible for the physical accuracy and safety of the equipment and the dose calculation, the therapist for accurate setup and delivery, and the planner for producing a plan to the goals set; each checks the others, but none takes over the prescription."
+  "x": "The radiation oncologist is the doctor who decides the intent, the volumes and the prescription, and who approves the plan. The medical physicist is responsible for the accuracy and safety of the equipment and of the dose calculation. The radiation therapist is responsible for simulation, setup, image guidance and delivery. The treatment planner produces a plan that meets the goals set. Each of them checks the work of the others, but none of them takes over the prescription."
  },
  {
   "id": "pfa-w01",
@@ -242,15 +242,15 @@
   "id": "pfa-012",
   "t": "anatomy",
   "lv": 1,
-  "q": "Which anatomical plane divides the body into an anterior (front) part and a posterior (back) part?",
+  "q": "Into which two parts does a coronal plane divide the body?",
   "o": [
-   "The sagittal plane",
-   "The transverse (axial) plane",
-   "The midsagittal plane",
-   "The coronal plane"
+   "A left and a right part",
+   "A superior and an inferior part",
+   "A proximal and a distal part",
+   "An anterior and a posterior part"
   ],
   "a": 3,
-  "x": "The coronal (frontal) plane runs from side to side and divides front from back. The sagittal plane divides left from right (the midsagittal plane is the one through the midline), and the transverse or axial plane divides upper from lower and is the plane of a standard CT slice."
+  "x": "The coronal (frontal) plane runs from side to side and from head to foot, so it separates the front (anterior) from the back (posterior). Left and right are separated by a sagittal plane; the midsagittal plane is the one through the midline. Superior and inferior parts are separated by a transverse (axial) plane, the plane of a standard CT slice. Proximal and distal describe the distance from the attachment of a limb and do not belong to one of the three body planes."
  },
  {
   "id": "pfa-013",
@@ -270,169 +270,169 @@
   "id": "pfa-014",
   "t": "anatomy",
   "lv": 1,
-  "q": "A surgical report states that the patient has had a \"right nephrectomy\". What was done?",
+  "q": "A surgical report states that the patient has had a \"right nephrectomy\". What was done to the right kidney?",
   "o": [
-   "The right kidney was surgically removed",
-   "The right kidney was inspected through a surgical opening",
-   "The right kidney was repaired",
-   "Inflammation of the right kidney was treated with drugs"
+   "It was removed",
+   "It was repaired",
+   "It was drained",
+   "It was anchored"
   ],
   "a": 0,
-  "x": "Nephr- is the root for kidney and -ectomy means surgical removal. A surgical opening is an -ostomy, repair is a -plasty, and inflammation is -itis (nephritis). Knowing the standard roots, prefixes and suffixes lets a physicist read a clinical report without a dictionary."
+  "x": "Nephr- is the root for kidney and -ectomy means surgical removal, so the right kidney was removed. Repair has the ending -plasty. An opening made to drain the kidney has the ending -ostomy: a nephrostomy. Anchoring an organ in its place has the ending -pexy: a nephropexy. For a planner the difference matters, because after a nephrectomy the other kidney is the only one, and its dose limits become stricter."
  },
  {
   "id": "pfa-015",
   "t": "anatomy",
-  "lv": 2,
-  "q": "Which node group is the main first route of lymph drainage from the lateral part of the breast?",
+  "lv": 1,
+  "q": "To which group of lymph nodes does most of the lymph from the lateral part of the breast drain first?",
   "o": [
-   "The inguinal nodes",
-   "The retropharyngeal nodes",
-   "The para-aortic nodes",
-   "The axillary nodes"
+   "The internal mammary nodes",
+   "The supraclavicular nodes",
+   "The axillary nodes",
+   "The mediastinal nodes"
   ],
-  "a": 3,
-  "x": "The breast drains mostly to the axillary nodes (levels I to III by their relation to the pectoralis minor), with a second route to the internal mammary nodes and onward to the supraclavicular nodes. The inguinal nodes drain the lower limb, the perineum and the lower abdominal wall, the retropharyngeal nodes drain the nasopharynx and pharynx, and the para-aortic nodes drain the abdomen and pelvic organs."
+  "a": 2,
+  "x": "The breast drains mostly to the axillary nodes, which are divided into levels I to III by their relation to the pectoralis minor. The internal mammary nodes, along the internal thoracic vessels, are the second route and take a smaller share, mainly from the medial part. The supraclavicular nodes are usually reached later, by lymph that has passed the axilla. The mediastinal nodes mainly drain the lungs and the other organs of the chest. This is why breast fields may be extended to the axilla, the supraclavicular fossa and the internal mammary chain."
  },
  {
   "id": "pfa-016",
   "t": "anatomy",
-  "lv": 2,
-  "q": "Which coronary artery lies in the groove between the ventricles on the front of the heart and is the vessel nearest to tangential fields for left-sided breast radiotherapy?",
+  "lv": 1,
+  "q": "Which coronary artery lies nearest to the tangential photon fields in radiotherapy of the left breast?",
   "o": [
-   "The right coronary artery",
-   "The left anterior descending artery",
    "The left circumflex artery",
-   "The coronary sinus"
+   "The left anterior descending artery",
+   "The posterior descending artery",
+   "The right coronary artery"
   ],
   "a": 1,
-  "x": "The left anterior descending (LAD) artery runs in the anterior interventricular groove, close to the chest wall, and is the vessel most often within the high-dose region of left breast fields. The right coronary artery runs in the right atrioventricular groove, the circumflex runs around the left side in the left atrioventricular groove, and the coronary sinus is a vein draining the heart, not an artery."
+  "x": "The left anterior descending (LAD) artery runs in the groove between the ventricles on the front of the heart, close to the chest wall, where the deep edge of left tangential fields passes. The left circumflex artery turns around the left side of the heart towards the back, in the groove between atrium and ventricle. The posterior descending artery runs in the groove between the ventricles on the lower back surface of the heart. The right coronary artery runs in the right atrioventricular groove, on the side away from the left breast."
  },
  {
   "id": "pfa-017",
   "t": "anatomy",
-  "lv": 2,
-  "q": "Which statement about the lungs is correct?",
+  "lv": 1,
+  "q": "How many lobes does each lung have, and which lung has the cardiac notch?",
   "o": [
-   "The left lung has three lobes and the right lung two, because the heart displaces the right lung",
-   "The right lung has three lobes and the left lung two, with the left having a cardiac notch and the lingula",
-   "Each lung has three lobes, and the cardiac notch is on the right because the liver lies below the right lung",
-   "The right lung has two lobes separated by a horizontal fissure and the left has three separated by an oblique fissure"
+   "Right three, left two; the notch is in the left lung",
+   "Right two, left three; the notch is in the left lung",
+   "Right three, left two; the notch is in the right lung",
+   "Right two, left three; the notch is in the right lung"
   ],
-  "a": 1,
-  "x": "The right lung has an upper, middle and lower lobe (separated by horizontal and oblique fissures); the left has an upper lobe, which includes the lingula, and a lower lobe, separated by an oblique fissure, and a cardiac notch in which the heart sits. The heart lies to the left, so the left lung is the smaller one."
+  "a": 0,
+  "x": "The right lung has an upper, a middle and a lower lobe, separated by a horizontal and an oblique fissure. The left lung has an upper lobe, which includes the lingula, and a lower lobe, separated by an oblique fissure. The heart lies more to the left, so the left lung is the smaller one and carries the cardiac notch. Three lobes on the left would give the larger number to the smaller lung. A notch in the right lung would place the heart mainly on the right; the liver below the right lung raises the diaphragm there but makes no notch."
  },
  {
   "id": "pfa-018",
   "t": "anatomy",
   "lv": 1,
-  "q": "At about which vertebral level does the adult spinal cord end (the conus medullaris)?",
+  "q": "Near which vertebral level does the spinal cord of an adult end (the conus medullaris)?",
   "o": [
-   "About S2",
-   "About T6",
-   "About L5",
-   "About L1 to L2"
+   "L4 to L5",
+   "S1 to S2",
+   "S4 to S5",
+   "L1 to L2"
   ],
   "a": 3,
-  "x": "In the adult the cord ends near the L1 to L2 level, and the nerve roots continue below as the cauda equina within the thecal sac down to about S2. The cord is shorter than the canal because the vertebral column grows more than the cord. This is why a lumbar spine target below L2 does not put the cord itself in the beam, but does put the roots."
+  "x": "The adult cord ends near L1 to L2, because the vertebral column grows more than the cord does. Below it the nerve roots of the cauda equina continue in the thecal sac. L4 to L5 is a usual level for a lumbar puncture, chosen because the cord has already ended there. S1 to S2 is near the lower end of the thecal sac, not of the cord. S4 to S5 is near the lower opening of the sacral canal. A field on the lumbar spine below L2 therefore treats nerve roots but not the cord itself."
  },
  {
   "id": "pfa-019",
   "t": "anatomy",
   "lv": 1,
-  "q": "Most carcinomas arise from which type of tissue?",
+  "q": "From which type of tissue do carcinomas arise?",
   "o": [
-   "Epithelium",
    "Connective tissue",
-   "Skeletal muscle",
+   "Muscle tissue",
+   "Epithelial tissue",
    "Nervous tissue"
   ],
-  "a": 0,
-  "x": "Carcinomas arise from epithelial cells, which line surfaces and glands and renew quickly; this is why most common cancers (lung, breast, prostate, bowel, skin) are carcinomas. Sarcomas arise from connective tissue (bone, cartilage, fat, muscle), and tumours of nervous tissue are gliomas and related types."
+  "a": 2,
+  "x": "Carcinomas arise from epithelium, which covers surfaces, lines cavities and forms glands. The common cancers of lung, breast, prostate, bowel and skin are therefore mostly carcinomas. Malignant tumours of connective tissue, such as bone, cartilage and fat, are called sarcomas, and those of muscle are counted with the sarcomas too. Tumours of the supporting cells of nervous tissue are gliomas. The name of a tumour thus tells the physicist its cell of origin."
  },
  {
   "id": "pfa-020",
   "t": "anatomy",
-  "lv": 2,
-  "q": "What distinguishes carcinoma in situ from invasive carcinoma?",
+  "lv": 1,
+  "q": "Which feature separates carcinoma in situ from invasive carcinoma?",
   "o": [
-   "In carcinoma in situ the cells look normal under the microscope",
-   "Carcinoma in situ has spread to the regional lymph nodes but not to distant organs",
-   "In carcinoma in situ the abnormal cells have not broken through the basement membrane",
-   "Carcinoma in situ is a benign tumour that grows by pressure on neighbouring tissue"
+   "The abnormal cells have not reached the regional lymph nodes",
+   "The abnormal cells have not crossed the basement membrane",
+   "The abnormal cells have not filled the full epithelial thickness",
+   "The abnormal cells have not lost their normal appearance"
   ],
-  "a": 2,
-  "x": "Carcinoma in situ shows cancer-like cells throughout the thickness of the epithelium, but they remain confined by the basement membrane, so it cannot metastasise until it invades. The cells are clearly abnormal (dysplastic), it is not nodal disease, and it is not a benign tumour, although it may behave as a precursor."
+  "a": 1,
+  "x": "In carcinoma in situ abnormal cells fill the full thickness of the epithelium but are still held by the basement membrane. The carcinoma becomes invasive when they break through it, and only then can they reach vessels and spread. Absence of cells in the regional nodes does not separate the two, because many invasive carcinomas have negative nodes (N0). Abnormal cells in only part of the epithelial thickness describe a lower grade of dysplasia, not carcinoma in situ. The cells of carcinoma in situ do look clearly abnormal under the microscope."
  },
  {
   "id": "pfa-021",
   "t": "anatomy",
   "lv": 2,
-  "q": "Which structure lies immediately above the pituitary fossa and is a key dose-limiting organ at risk in the treatment of pituitary tumours?",
+  "q": "A pituitary tumour grows straight upwards out of the sella turcica. Which organ at risk in radiotherapy does it press on first?",
   "o": [
-   "The brainstem",
-   "The cerebellum",
    "The optic chiasm",
-   "The lacrimal gland"
+   "The brainstem",
+   "The temporal lobe",
+   "The cochlea"
   ],
-  "a": 2,
-  "x": "The optic nerves meet at the optic chiasm just above the sella turcica, so pituitary tumours press on it (causing visual field loss) and radiotherapy for them is limited by its dose. The brainstem lies behind and below the pituitary, the cerebellum is further back, and the lacrimal gland lies in the orbit, away from the sella."
+  "a": 0,
+  "x": "The optic nerves join at the optic chiasm immediately above the pituitary gland. A tumour that grows upwards presses on it, which causes loss of visual field, and the dose to the chiasm often limits the treatment. The brainstem lies behind the sella, so growth backwards would be needed to reach it. The temporal lobes lie to each side, beyond the cavernous sinuses. The cochleas lie further back and to the side, in the temporal bones."
  },
  {
   "id": "pfa-022",
   "t": "anatomy",
   "lv": 3,
-  "q": "A CT planning scan for a prostate patient shows a very distended rectum. What is the most likely consequence for the radiotherapy?",
+  "q": "The planning CT of a prostate patient shows a rectum widely distended with gas. On the treatment days the rectum is empty, and the patient is set up on the pelvic bones without imaging of the prostate itself. What is the likely result?",
   "o": [
-   "The prostate is displaced and tilted, and its position on treatment days may differ from the simulation, so a preparation protocol and image guidance are needed",
-   "The prostate dose is reduced, because the gas in the rectum lowers the photon fluence in the target",
-   "The bladder will empty and the target volume becomes smaller, so margins can be reduced",
-   "Nothing changes, because the prostate is fixed to the pelvic floor and rectal filling does not move it"
+   "The prostate lies further forward than planned, and its anterior part may be underdosed",
+   "The prostate lies further back than planned, and its anterior part may be underdosed",
+   "The prostate lies where it was planned, and the bladder may move into the high-dose region",
+   "The prostate lies further back than planned, and its posterior part may be underdosed"
   ],
-  "a": 0,
-  "x": "The rectum lies directly behind the prostate, and rectal distension displaces and tilts it; because filling varies from day to day, the target on the planning scan may not represent the treatment position. Departments use bowel preparation, a bladder and rectal protocol, and image guidance for this reason. The prostate is not fixed; the gas path through the rectum is a small density effect, not the main problem; there is no reason that the bladder would empty."
+  "a": 3,
+  "x": "The rectum lies directly behind the prostate. When it is full of gas it pushes the prostate forward, and the plan is made for that position. With an empty rectum the prostate falls back, while the fields stay fixed to the bones, so the posterior part of the prostate can leave the high-dose region. A shift forward would follow if the rectum were empty at planning and full at treatment. After a shift back it is the posterior edge that leaves the high-dose region, not the anterior one. The prostate is not fixed to the bones, so it does not stay where it was planned. Bowel preparation, a repeat scan and image guidance on the prostate are the remedies."
  },
  {
   "id": "pfa-023",
   "t": "anatomy",
   "lv": 3,
-  "q": "On a cardiac study the left ventricle has an end-diastolic volume of 150 mL and an end-systolic volume of 60 mL. What are the stroke volume and the ejection fraction?",
+  "q": "A cardiac study shows a left ventricle with an end-diastolic volume of 150 mL and an end-systolic volume of 60 mL, at a heart rate of 70 beats/min. What are the ejection fraction and the cardiac output?",
   "o": [
-   "Stroke volume 90 mL, ejection fraction 40%",
-   "Stroke volume 210 mL, ejection fraction 140%",
-   "Stroke volume 60 mL, ejection fraction 67%",
-   "Stroke volume 90 mL, ejection fraction 60%"
+   "40% and 4.2 L/min",
+   "40% and 6.3 L/min",
+   "60% and 6.3 L/min",
+   "60% and 4.2 L/min"
   ],
-  "a": 3,
-  "x": "Stroke volume is the volume ejected per beat: EDV − ESV = 150 − 60 = 90 mL. The ejection fraction is the fraction of the filling volume ejected: 90/150 = 60%. The value 40% is the fraction left behind (ESV/EDV). Adding the volumes, or dividing by the wrong volume, gives values that are not possible (an ejection fraction cannot exceed 100%)."
+  "a": 2,
+  "x": "The stroke volume is the volume ejected in one beat: 150 − 60 = 90 mL. The ejection fraction is 90/150 = 60%. The cardiac output is 90 mL × 70 per minute = 6300 mL/min = 6.3 L/min. The value 40% is 60/150, the fraction of the blood that is left behind in the ventricle. The value 4.2 L/min is 60 mL × 70 per minute, which takes the end-systolic volume for the stroke volume. The pair 40% and 4.2 L/min makes this one mistake twice; each of the mixed pairs makes it once."
  },
  {
   "id": "pfa-024",
   "t": "anatomy",
-  "lv": 3,
-  "q": "In free breathing, which of these lung tumours is expected to move the most with respiration?",
+  "lv": 2,
+  "q": "Two lung tumours, one in an upper lobe and one in a lower lobe, are both free of the chest wall and the mediastinum. Which is expected to move more in free breathing, and mainly along which axis?",
   "o": [
-   "A tumour in the upper lobe apex",
-   "A tumour in the periphery of the lower lobe, close to the diaphragm",
-   "A tumour attached to the mediastinum near the carina",
-   "A tumour invading the chest wall"
+   "The lower-lobe tumour, along the anteroposterior axis",
+   "The lower-lobe tumour, along the craniocaudal axis",
+   "The upper-lobe tumour, along the craniocaudal axis",
+   "The upper-lobe tumour, along the anteroposterior axis"
   ],
   "a": 1,
-  "x": "Respiratory motion is driven by the diaphragm, which typically moves 1 to 2 cm in quiet breathing and more in deep breathing, so lower-lobe tumours free of attachments move most, often by 1 cm or more. Apical tumours and those fixed to the mediastinum or the chest wall are held and move much less. The motion of each patient is measured at simulation (for example by four-dimensional CT), since the range is wide."
+  "x": "In quiet breathing the diaphragm moves up and down by typically 1 to 2 cm, and it carries the lung next to it. A lower-lobe tumour therefore moves most, typically 5 to 20 mm along the craniocaudal axis and less along the other axes. The rise of the chest wall gives an anteroposterior motion too, but it is usually the smaller part. The upper lobe is far from the diaphragm and near the top of the rib cage, which moves little, so its tumours usually move less. The range between patients is wide, so the motion is measured for each one, for example with four-dimensional CT."
  },
  {
   "id": "pfa-025",
   "t": "anatomy",
   "lv": 3,
-  "q": "A radiation oncologist states that the oesophagus and the spinal cord are \"serial\" organs, while the lung and the kidney are \"parallel\" organs. What does this imply for the dose constraints used in planning?",
+  "q": "Two plans give a lung tumour the same dose of 60 Gy in 30 fractions. Plan P: spinal cord maximum 44 Gy, mean 22 Gy; lung maximum 61 Gy, mean 19 Gy. Plan Q: spinal cord maximum 54 Gy, mean 12 Gy; lung maximum 64 Gy, mean 13 Gy. Judged by the way each organ responds to dose, which plan is better for the cord and which for the lung?",
   "o": [
-   "For serial organs a small volume at high dose can destroy function, so the maximum dose is limited; parallel organs lose function only after a large volume is damaged, so mean dose and volume limits are used",
-   "Serial organs are tolerant of high dose because the damage is shared along the chain, so only the mean dose is limited",
-   "Parallel organs are the more sensitive, because damage to any one subunit loses the function of the whole organ",
-   "The distinction applies only to the biological effect of the fraction size and not to the dose distribution"
+   "Plan P for the cord, plan Q for the lung",
+   "Plan P for the cord, plan P for the lung",
+   "Plan Q for the cord, plan Q for the lung",
+   "Plan Q for the cord, plan P for the lung"
   ],
   "a": 0,
-  "x": "In a serial organ every subunit is needed, as in a chain, so damage at one point can stop the function downstream, and the maximum (or near-maximum) dose to the organ is what matters. In a parallel organ the subunits work side by side with a functional reserve, so function stays until a critical fraction of the volume is damaged, and the mean dose and the volumes above given doses are used. Many organs are in between, so constraints combine both kinds."
+  "x": "The spinal cord is a serial organ: its subunits work as a chain, and damage at one point can stop the function below it. Its maximum dose decides, and 44 Gy (plan P) is better than 54 Gy. The lung is a parallel organ: its subunits work side by side with a reserve, and function is lost when a large part is damaged. Its mean dose decides, and 13 Gy (plan Q) is better than 19 Gy. Choosing plan P for both compares the maximum doses in both organs. Choosing plan Q for both compares the mean doses in both. Plan Q for the cord with plan P for the lung exchanges the two rules."
  },
  {
   "id": "pfa-w04",

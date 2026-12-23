@@ -3,99 +3,99 @@
   "id": "dds-001",
   "t": "dosequantities",
   "lv": 1,
-  "q": "Which statement correctly distinguishes kerma from absorbed dose?",
+  "q": "What does the kerma at a point in an x-ray beam measure?",
   "o": [
-   "Kerma is the energy deposited in the medium; absorbed dose is the energy transferred to charged particles",
-   "Kerma is the energy transferred to charged particles per unit mass by uncharged radiation; absorbed dose is the energy actually deposited per unit mass",
-   "Kerma applies only to air and absorbed dose only to tissue, but both are in gray",
-   "Kerma includes the radiation scattered back from the patient; absorbed dose does not"
+   "Energy deposited by electrons in the medium per unit mass",
+   "Energy transferred from photons to electrons per unit mass",
+   "Energy carried by photons through a small sphere per unit area",
+   "Charge of the ions produced in air per unit mass"
   ],
   "a": 1,
-  "x": "Kerma (kinetic energy released per unit mass) counts energy handed to electrons by photons; absorbed dose counts energy that stays where the electrons stop. The two agree under charged-particle equilibrium, which is why air kerma is a usable surrogate at diagnostic energies. The first option reverses the definitions. Kerma can be stated for any material, and neither quantity is defined by backscatter."
+  "x": "Kerma is the kinetic energy released per unit mass: the energy that uncharged radiation (here photons) hands to charged particles, in Gy. The energy that the electrons deposit, where they stop, is the absorbed dose. The two are nearly equal under charged-particle equilibrium in low-Z material at diagnostic energies, but they are different quantities. The energy carried through a small sphere per unit area is the energy fluence, in J m<sup>−2</sup>. The charge of the ions produced in air per unit mass is the exposure, in C kg<sup>−1</sup>."
  },
  {
   "id": "dds-002",
   "t": "dosequantities",
   "lv": 1,
-  "q": "The backscatter factor B converts which quantity into which?",
+  "q": "In radiography, which conversion is made by multiplying by the backscatter factor B?",
   "o": [
-   "Computed tomography dose index to dose-length product",
-   "Air kerma in air to absorbed dose in soft tissue",
-   "Scattered kerma at 1 m from the patient to the primary kerma",
+   "Air kerma at the skin to absorbed dose in soft tissue",
+   "Air kerma at 1 m from the focus to air kerma at the skin",
+   "Incident air kerma to kerma-area product",
    "Incident air kerma to entrance surface air kerma"
   ],
   "a": 3,
-  "x": "K<sub>e</sub> = K<sub>i</sub> × B, where K<sub>i</sub> is the air kerma at the skin position without the patient and K<sub>e</sub> includes radiation scattered back from the patient. The conversion from air kerma to tissue dose uses a ratio of mass energy-absorption coefficients (about 1.05 for soft tissue), not B. Scatter at a distance from the patient is a separate quantity used for staff and shielding."
+  "x": "K<sub>e</sub> = K<sub>i</sub> × B. K<sub>i</sub> is the air kerma at the skin position without the patient; K<sub>e</sub> also includes the radiation scattered back from the patient. B is typically 1.2 to 1.5 in general radiography. The conversion from air kerma to dose in soft tissue uses a ratio of mass energy-absorption coefficients, about 1.05. The conversion from 1 m to the skin is the inverse-square correction. The kerma-area product needs the beam area, not B."
  },
  {
   "id": "dds-003",
   "t": "dosequantities",
   "lv": 1,
-  "q": "Which is the correct unit of kerma-area product?",
+  "q": "After a fluoroscopic examination the console shows a value of P<sub>KA</sub>. Which unit belongs to it?",
   "o": [
-   "Gy cm<sup>2</sup>",
-   "Gy cm<sup>−2</sup>",
+   "mGy cm<sup>2</sup>",
    "mGy cm",
-   "Sv cm<sup>2</sup>"
+   "mGy",
+   "mGy min<sup>−1</sup>"
   ],
   "a": 0,
-  "x": "The kerma-area product is air kerma (Gy) multiplied by area (cm<sup>2</sup>), so Gy cm<sup>2</sup>. mGy cm is the unit of the CT dose-length product, a different quantity. Sv is the unit of equivalent and effective dose, and a quantity per unit area would not be a product."
+  "x": "P<sub>KA</sub> is the kerma-area product: air kerma (mGy) integrated over the area of the beam (cm<sup>2</sup>), so mGy cm<sup>2</sup>, or Gy cm<sup>2</sup> for larger values. The unit mGy cm belongs to the CT dose-length product, dose times a length. The unit mGy belongs to an air kerma, such as the cumulative air kerma at the reference point that the same console shows. The unit mGy min<sup>−1</sup> belongs to an air kerma rate."
  },
  {
   "id": "dds-004",
   "t": "dosequantities",
   "lv": 2,
-  "q": "In a fluoroscopic exposure the tube settings and the focus-to-skin distance are held fixed. The operator closes the collimators to half the field area. What happens to the kerma-area product and to the incident air kerma on the central axis?",
+  "q": "In a fluoroscopic exposure the tube settings and the focus-to-skin distance are held fixed. The operator closes the collimators to half the field area. What happens to the kerma-area product P<sub>KA</sub> and to the incident air kerma K<sub>i</sub> on the central axis?",
   "o": [
-   "Both halve",
-   "The kerma-area product is unchanged and the air kerma doubles",
-   "The kerma-area product halves and the incident air kerma is unchanged",
-   "The kerma-area product doubles and the incident air kerma halves"
+   "P<sub>KA</sub> halves and K<sub>i</sub> halves",
+   "P<sub>KA</sub> stays the same and K<sub>i</sub> halves",
+   "P<sub>KA</sub> halves and K<sub>i</sub> stays the same",
+   "P<sub>KA</sub> stays the same and K<sub>i</sub> stays the same"
   ],
   "a": 2,
-  "x": "With the exposure factors and distance fixed, the air kerma per unit area at the skin does not change when the collimators close. The kerma-area product is that kerma integrated over the beam area, so it halves with the area. (In a real system the automatic dose-rate control may react to the changed image receptor signal, but the question fixes the exposure factors.)"
+  "x": "K<sub>i</sub> on the axis depends on the tube output and the distance. Both are fixed, so it stays the same (apart from a small change in scatter from the collimator). P<sub>KA</sub> is the air kerma integrated over the beam area, so it halves with the area. To say that both halve treats K<sub>i</sub> as if it were spread over the field. To say that only K<sub>i</sub> halves exchanges the two quantities. To say that nothing changes forgets that P<sub>KA</sub> contains the area. In a real system the automatic dose-rate control may also change the output; here it is held fixed."
  },
  {
   "id": "dds-005",
   "t": "dosequantities",
   "lv": 2,
-  "q": "Which statement about CTDI<sub>vol</sub> is correct?",
+  "q": "What does the CTDI<sub>vol</sub> displayed for an adult body scan give?",
   "o": [
-   "It is the mean dose to the patient averaged over the scanned volume",
-   "It is a weighted dose index in a standard PMMA phantom that includes the effect of pitch",
-   "It does not depend on pitch when the mAs per rotation is fixed",
-   "It equals the dose at the centre of any patient of any size"
+   "The mean dose in the scanned part of the patient, with pitch included",
+   "The mean dose in a 32 cm PMMA phantom, with pitch included",
+   "The mean dose in a 32 cm PMMA phantom, with pitch left out",
+   "The total dose along the scan in a 32 cm PMMA phantom"
   ],
   "a": 1,
-  "x": "CTDI<sub>vol</sub> = CTDI<sub>w</sub>/pitch is measured in a standard 16 cm or 32 cm phantom and describes the scanner output, averaged over the scanned volume. It is not patient dose: a smaller patient receives more dose for the same value. With fixed mAs per rotation, a higher pitch lowers CTDI<sub>vol</sub>, so it does depend on pitch."
+  "x": "CTDI<sub>vol</sub> = CTDI<sub>w</sub>/pitch. It is an average over the cross-section and the scanned volume of a standard phantom, 32 cm for the adult body, so it describes the output of the scanner. It is not the mean dose in the patient: with the same settings a smaller patient receives more dose and CTDI<sub>vol</sub> is unchanged. With the pitch left out the quantity is the weighted index CTDI<sub>w</sub>. The total along the scan is the dose-length product, CTDI<sub>vol</sub> × scan length, in mGy cm."
  },
  {
   "id": "dds-006",
   "t": "dosequantities",
   "lv": 2,
-  "q": "An unfiltered silicon diode over-responds to a soft x-ray beam compared with an air ionisation chamber. What is the main reason?",
+  "q": "An unfiltered silicon diode and an air ionisation chamber are both calibrated at 100 keV. In a 30 keV beam the diode reads four times as high as the chamber. Which property of silicon explains this?",
   "o": [
-   "Silicon has a higher density, so more photons are attenuated in the detector",
-   "Charge collection in a diode is more efficient at low photon energy",
-   "A diode is smaller than a chamber, so it suffers less volume averaging",
-   "The ratio of the mass energy-absorption coefficient of silicon to that of air rises steeply as the photon energy falls"
+   "Its density is higher than that of air, so more photons are stopped",
+   "Its energy per charge pair is lower than that of air",
+   "Its charge collection is more complete than that of air at low energy",
+   "Its energy absorption per gram, relative to air, rises at low energy"
   ],
   "a": 3,
-  "x": "Energy absorption in the high-Z silicon is dominated by the photoelectric effect, which grows steeply at low energy. From the NIST tables the ratio of (μ<sub>en</sub>/ρ) for silicon to air is 7.6 at 30 keV, 4.7 at 60 keV and 1.9 at 100 keV. Density alone does not explain it, charge collection is not energy-dependent in this way, and small size affects spatial resolution rather than energy response."
+  "x": "Silicon has a higher atomic number than air, and the photoelectric effect grows steeply with Z and at low energy. From the NIST tables the ratio of μ<sub>en</sub>/ρ for silicon to air is 1.9 at 100 keV and 7.6 at 30 keV: a rise of 7.6/1.9 = 4.0. The higher density and the lower energy per charge pair (about 3.6 eV against 34 eV) are real and give a large signal, but they are the same at both energies, so the calibration removes them. Charge collection does not become four times better at low photon energy."
  },
  {
   "id": "dds-007",
   "t": "dosequantities",
-  "lv": 2,
-  "q": "In the formula MGD = K<sub>i</sub> × g × c × s for mean glandular dose in mammography, what does the factor c correct for?",
+  "lv": 1,
+  "q": "In mammography the breast dose is calculated as MGD = K<sub>i</sub> × g × c × s. What does the factor c correct for?",
   "o": [
-   "The actual glandularity of the breast, which differs from the 50% assumed in g",
-   "The backscatter from the breast support",
-   "The heel effect across the field",
-   "The difference between the compressed thickness and the phantom thickness"
+   "The tissue composition of the breast",
+   "The anode and filter of the tube",
+   "The compressed thickness of the breast",
+   "The backscatter from the breast"
   ],
   "a": 0,
-  "x": "The factor g converts incident air kerma to MGD for a breast of 50% glandularity; c adjusts for the true glandularity, which depends on age and breast thickness; s adjusts for the anode and filter combination. K<sub>i</sub> is measured without backscatter, so no factor for the support is needed, and the thickness is already built into g."
+  "x": "MGD is the mean glandular dose. The factor g converts the incident air kerma to MGD for a breast that is 50% glandular; c corrects for the true composition (glandularity), which varies with age and breast thickness. The anode and filter combination is the task of the factor s. The compressed thickness is already an input to the table of g, together with the half-value layer. Backscatter needs no factor here: K<sub>i</sub> is defined without it, and the effect of scatter in the breast is inside g."
  },
  {
   "id": "dds-008",
@@ -106,24 +106,24 @@
    "1.56 mGy",
    "1.30 mGy",
    "2.03 mGy",
-   "2.44 mGy"
+   "0.83 mGy"
   ],
   "a": 2,
-  "x": "K<sub>i</sub> = 40 × 25 × (100/80)<sup>2</sup> = 1562 μGy = 1.56 mGy; K<sub>e</sub> = K<sub>i</sub> × B = 2.03 mGy. The value 1.56 mGy omits the backscatter factor, 1.30 mGy omits the inverse-square correction, and 2.44 mGy applies the distance correction twice and ignores B."
+  "x": "K<sub>i</sub> = 40 × 25 × (100/80)<sup>2</sup> = 1562 μGy = 1.56 mGy, and K<sub>e</sub> = K<sub>i</sub> × B = 1.56 × 1.3 = 2.03 mGy. The value 1.56 mGy is the incident air kerma: the backscatter factor is missing. The value 1.30 mGy leaves out the inverse-square correction, 1.00 × 1.3. The value 0.83 mGy has the distance ratio upside down, (80/100)<sup>2</sup> = 0.64, although the skin is nearer the focus than 1 m and must receive more."
  },
  {
   "id": "dds-009",
   "t": "dosequantities",
   "lv": 3,
-  "q": "A fluoroscopy system reports a kerma-area product of 6.0 Gy cm<sup>2</sup> for an exposure in which the field area at the skin was 15 × 20 cm. What is the incident air kerma at the skin, neglecting attenuation in air?",
+  "q": "A radiograph has a kerma-area product of 4.5 Gy cm<sup>2</sup>. The field is 20 × 20 cm at the image receptor, 100 cm from the focus. The skin is 75 cm from the focus and the backscatter factor is 1.3. What is the incident air kerma at the skin, neglecting attenuation in air?",
   "o": [
-   "2.0 mGy",
-   "200 mGy",
-   "26 mGy",
-   "20 mGy"
+   "11.3 mGy",
+   "15.0 mGy",
+   "26.0 mGy",
+   "20.0 mGy"
   ],
   "a": 3,
-  "x": "Convert first: 6.0 Gy cm<sup>2</sup> = 6000 mGy cm<sup>2</sup>. The field area is 300 cm<sup>2</sup>, so K<sub>i</sub> = 6000/300 = 20 mGy. The figure 26 mGy multiplies by a backscatter factor of 1.3, which would give the entrance surface air kerma, not the incident air kerma; 2.0 and 200 mGy are decimal-place slips in the unit conversion."
+  "x": "The kerma-area product is the same at every distance, but the area is not. At the skin it is 400 × (75/100)<sup>2</sup> = 225 cm<sup>2</sup>, so K<sub>i</sub> = 4500 mGy cm<sup>2</sup>/225 cm<sup>2</sup> = 20.0 mGy. Dividing by the area at the receptor, 400 cm<sup>2</sup>, gives 11.3 mGy. Scaling the area with the distance and not with its square (300 cm<sup>2</sup>) gives 15.0 mGy. Multiplying by the backscatter factor gives 26.0 mGy, which is the entrance surface air kerma; the incident air kerma does not include backscatter."
  },
  {
   "id": "dds-010",
@@ -134,108 +134,108 @@
    "30.8 mGy",
    "20.6 mGy",
    "46.3 mGy",
-   "17.8 mGy"
+   "38.3 mGy"
   ],
   "a": 1,
-  "x": "CTDI<sub>100,c</sub> = 450/20 = 22.5 mGy and CTDI<sub>100,p</sub> = 700/20 = 35.0 mGy. CTDI<sub>w</sub> = 22.5/3 + 2 × 35.0/3 = 30.8 mGy. The pitch is 30/20 = 1.5, so CTDI<sub>vol</sub> = 30.8/1.5 = 20.6 mGy. The value 30.8 mGy forgets the pitch, 46.3 mGy multiplies by it, and 17.8 mGy swaps the centre and periphery weights."
+  "x": "CTDI<sub>100,c</sub> = 450/20 = 22.5 mGy and CTDI<sub>100,p</sub> = 700/20 = 35.0 mGy. CTDI<sub>w</sub> = 22.5/3 + 2 × 35.0/3 = 30.8 mGy. The pitch is 30/20 = 1.5, so CTDI<sub>vol</sub> = 30.8/1.5 = 20.6 mGy. The value 30.8 mGy forgets the pitch, and 46.3 mGy multiplies by it. The value 38.3 mGy adds centre and periphery without the weights 1/3 and 2/3: (22.5 + 35.0)/1.5."
  },
  {
   "id": "dds-011",
   "t": "organdose",
   "lv": 1,
-  "q": "Which factor weights the equivalent dose to each organ to represent that organ's contribution to total detriment when effective dose is calculated?",
+  "q": "What does the factor w<sub>T</sub> of an organ represent in the calculation of effective dose?",
   "o": [
-   "The radiation weighting factor w<sub>R</sub>",
-   "The quality factor Q",
-   "The tissue weighting factor w<sub>T</sub>",
-   "The dose and dose-rate effectiveness factor"
+   "The share of the organ in the total mass of the body",
+   "The harm of the radiation type compared with photons",
+   "The share of the organ in the total radiation detriment",
+   "The fall in harm per unit dose at a low dose rate"
   ],
   "a": 2,
-  "x": "E = Σ w<sub>T</sub> H<sub>T</sub>, with the tissue weighting factors summing to 1. The radiation weighting factor w<sub>R</sub> converts absorbed dose to equivalent dose and is 1 for x rays. The quality factor belongs to the operational quantities, and the dose and dose-rate effectiveness factor scales risk for low dose rates; neither weights organs."
+  "x": "E = Σ w<sub>T</sub> H<sub>T</sub>. The tissue weighting factor w<sub>T</sub> is the relative contribution of that organ to the detriment from uniform irradiation of the whole body; all the factors add up to 1. It does not follow the mass: in ICRP Publication 103 the breast has 0.12 and the skin 0.01. The harm of the radiation type is the radiation weighting factor w<sub>R</sub>, which is 1 for photons. The fall in harm at low dose rate is the dose and dose-rate effectiveness factor."
  },
  {
   "id": "dds-012",
   "t": "organdose",
   "lv": 1,
-  "q": "For which use is effective dose intended?",
+  "q": "For which task is effective dose a suitable quantity?",
   "o": [
-   "Prospective assessment, optimisation and comparison of procedures, and compliance with limits",
-   "Calculating the exact cancer risk of a particular patient after the examination",
-   "Predicting whether a tissue reaction such as skin erythema will occur",
-   "Giving the dose to the fetus in a pregnant patient"
+   "Comparing two CT protocols for the same group of patients",
+   "Calculating the lung cancer risk of a patient after a chest CT",
+   "Predicting skin erythema after an interventional procedure",
+   "Reporting the dose to the fetus after a CT of the mother"
   ],
   "a": 0,
-  "x": "Effective dose is a protection quantity defined for a Reference Person using sex- and age-averaged factors. The free extract of ICRP Publication 103 states that it is not recommended for epidemiological evaluations or for detailed retrospective investigations of individual exposure and risk. Tissue reactions and fetal doses need the absorbed dose to the particular tissue."
+  "x": "Effective dose is a protection quantity for a Reference Person, with factors averaged over age and sex. It serves optimisation, the comparison of procedures in similar patients, and compliance with limits. ICRP Publication 103 states that it is not recommended for detailed retrospective investigations of individual exposure and risk. The risk of lung cancer needs the absorbed dose to the lung and the age and sex of the patient; effective dose adds all organs together and gives at most an approximate indication of the total risk. Skin erythema depends on the absorbed dose to the most exposed skin. The fetus is not an organ of the Reference Person: report the absorbed dose to the fetus."
  },
  {
   "id": "dds-013",
   "t": "organdose",
   "lv": 1,
-  "q": "Which is the best estimate of the typical adult effective dose from a CT of the abdomen and pelvis?",
+  "q": "What is a typical effective dose to an adult from one single-phase CT of the abdomen and pelvis?",
   "o": [
-   "About 1 mSv",
-   "About 8 to 10 mSv",
-   "About 30 mSv",
-   "About 0.05 mSv"
+   "0.05 mSv",
+   "9 mSv",
+   "0.4 mSv",
+   "2 mSv"
   ],
   "a": 1,
-  "x": "Typical values are of the order of 8 to 10 mSv, varying by a factor of two or more with scanner, protocol and patient size. About 1 mSv is nearer a lumbar spine radiograph series, 0.05 mSv is a chest radiograph, and 30 mSv is above what a standard single-phase abdominal CT should give."
+  "x": "Typical values are 8 to 10 mSv, about three to four years of natural background; they vary by a factor of two or more with scanner, protocol and patient size. The other values belong to other examinations: 0.05 mSv is typical of a chest radiograph, 0.4 mSv of a two-view mammogram, and 2 mSv of a CT of the head, where few of the sensitive organs are in the beam."
  },
  {
   "id": "dds-014",
   "t": "organdose",
   "lv": 2,
-  "q": "A slim patient has an effective diameter of 20 cm. Why is the size-specific dose estimate larger than the CTDI<sub>vol</sub> reported for the 32 cm phantom?",
+  "q": "A slim patient has an effective diameter of 20 cm. Why is the size-specific dose estimate (SSDE) larger than the CTDI<sub>vol</sub> reported for the 32 cm phantom?",
   "o": [
-   "The automatic exposure control always raises the mAs for slim patients",
-   "SSDE includes the radiation scattered back from the couch",
-   "A slim patient has more organs inside the scanned range",
-   "The slim patient attenuates less than the 32 cm phantom, so for the same scanner output the dose in the patient is higher; the factor is about 1.78 at 20 cm"
+   "The exposure control raises the tube current for a slim patient",
+   "The SSDE adds scatter that the phantom measurement leaves out",
+   "The organs fill a larger part of a slim patient than of the phantom",
+   "The patient attenuates the beam less than the phantom does"
   ],
   "a": 3,
-  "x": "CTDI<sub>vol</sub> is a scanner output measured in a phantom larger than this patient. With less material to attenuate the beam, the dose at the centre is higher for the same output; AAPM Report 204 gives the conversion factor 1.78 at an effective diameter of 20 cm. Any change in mAs would already be in the reported CTDI<sub>vol</sub>."
+  "x": "CTDI<sub>vol</sub> describes the scanner output in a phantom larger than this patient. With less material in the way, more radiation reaches the inside of the body, so the mean dose is higher for the same output: AAPM Report 204 gives a factor of 1.78 at 20 cm. The exposure control lowers the tube current for a slim patient, and any change is already in CTDI<sub>vol</sub>. The SSDE adds no missing scatter; CTDI<sub>vol</sub> is measured with scatter. How much of the body the organs fill plays no part: the SSDE is a mean dose over the cross-section, not an organ dose."
  },
  {
   "id": "dds-015",
   "t": "organdose",
   "lv": 2,
-  "q": "Which is a genuine limitation of estimating effective dose as E = k × DLP?",
+  "q": "What is a limitation of estimating the effective dose of a CT scan as E = k × DLP?",
   "o": [
-   "It does not account for patient size, because k is for a standard model, so the result is a rough estimate",
-   "It needs the measured dose to each organ as an input",
-   "The value of k depends on the table speed of the particular scan",
-   "It gives the dose to the fetus directly"
+   "k is for a body of reference size, so the actual size is not included",
+   "k is for a pitch of 1, so other values of pitch are not included",
+   "k is for a single rotation, so the scan length is not included",
+   "k is for a single organ, so the other organs are not included"
   ],
   "a": 0,
-  "x": "The conversion coefficient k (mSv per mGy cm) is for a region of the body and a reference-sized model, so it takes no account of the actual patient (although DLP does include some size effect through the exposure used). The method needs only DLP and region, and it gives no organ or fetal dose. The pitch is already inside DLP, so table speed does not alter k."
+  "x": "The coefficient k (mSv per mGy cm) is calculated for a region of the body in a reference model. A thin and a large patient with the same DLP get the same E, although their organ doses differ, so the result is a rough estimate. Pitch is not missing: it is inside CTDI<sub>vol</sub>, and so inside DLP. The scan length is not missing either: DLP = CTDI<sub>vol</sub> × length. The coefficient already combines all the organs of the region with their tissue weighting factors."
  },
  {
   "id": "dds-016",
   "t": "organdose",
   "lv": 2,
-  "q": "Why can the peak skin dose after a long fluoroscopic procedure differ greatly from the displayed cumulative air kerma K<sub>a,r</sub>?",
+  "q": "A long fluoroscopic procedure ends with a cumulative air kerma K<sub>a,r</sub> of 4.0 Gy, but the peak skin dose is estimated as only 2.0 Gy. Which circumstance can explain the lower skin dose?",
   "o": [
-   "K<sub>a,r</sub> is measured in water, whereas skin dose is measured in air",
-   "K<sub>a,r</sub> is taken at a fixed point without backscatter or table, whereas the skin dose depends on distance, backscatter, table and field overlap",
-   "K<sub>a,r</sub> is computed from the kerma-area product, which ignores the field size",
-   "Skin dose is always lower because the skin is shielded by the table"
+   "The skin was nearer the focus than the reference point",
+   "The beam entered through several separate areas of skin",
+   "The backscatter from the patient is not part of K<sub>a,r</sub>",
+   "The pulse rate was lowered during the procedure"
   ],
   "a": 1,
-  "x": "K<sub>a,r</sub> describes the beam at a fixed reference point; the skin may be nearer or farther from the focus, the beam has backscatter from the patient (a factor of about 1.3 to 1.5), the table may attenuate the beam, and the dose spreads over many fields. Only fields that overlap on one skin area add. The statements about water, the kerma-area product and a universally lower skin dose are wrong."
+  "x": "K<sub>a,r</sub> adds up all the air kerma at one fixed point of the C-arm, whatever the beam angle. If the beam enters through separate areas, each area receives only a part of it, and the peak skin dose falls. Skin nearer the focus than the reference point receives more, by the inverse square. Backscatter is indeed not part of K<sub>a,r</sub>, but including it raises the skin dose, by a factor of about 1.3 to 1.5. A lower pulse rate lowers K<sub>a,r</sub> and the skin dose in the same proportion, so it cannot explain a difference between them. Attenuation in the table can also lower the skin dose."
  },
  {
   "id": "dds-017",
   "t": "organdose",
   "lv": 2,
-  "q": "A radiopharmaceutical has a physical half-life of 6 h and a biological half-life of 6 h. What is its effective half-life?",
+  "q": "A radiopharmaceutical has a physical half-life of 6.0 h. The kidneys clear it with a biological half-life of 3.0 h. What is its effective half-life in the body?",
   "o": [
-   "12 h",
-   "3 h",
-   "6 h",
-   "1 h"
+   "9.0 h",
+   "2.0 h",
+   "3.0 h",
+   "4.5 h"
   ],
   "a": 1,
-  "x": "1/T<sub>eff</sub> = 1/T<sub>p</sub> + 1/T<sub>b</sub> = 1/6 + 1/6 = 1/3 per hour, so T<sub>eff</sub> = 3 h. Adding the half-lives gives 12 h, which would mean slower removal than either process alone; the effective half-life is always shorter than the shorter of the two."
+  "x": "The decay constants add, not the half-lives: 1/T<sub>eff</sub> = 1/T<sub>p</sub> + 1/T<sub>b</sub> = 1/6.0 + 1/3.0 = 0.50 per hour, so T<sub>eff</sub> = 2.0 h. Adding the half-lives gives 9.0 h, and their mean is 4.5 h; both would mean slower removal than by clearance alone. Taking the shorter half-life, 3.0 h, ignores the decay that goes on during the clearance. The effective half-life is always shorter than either of the two."
  },
  {
   "id": "dds-018",
@@ -255,155 +255,155 @@
   "id": "dds-019",
   "t": "organdose",
   "lv": 3,
-  "q": "A 70 kg adult is given 3.5 MBq per kg of F-18 FDG. The effective dose per unit activity is 0.019 mSv per MBq. What is the effective dose from the radiopharmaceutical alone?",
+  "q": "A 70 kg adult has a PET/CT scan with 3.5 MBq per kg of F-18 FDG. The effective dose per unit activity is 0.019 mSv per MBq. The CT has a DLP of 400 mGy cm, with k = 0.015 mSv per mGy cm. What is the effective dose of the whole examination?",
   "o": [
-   "4.7 mSv",
-   "0.47 mSv",
-   "9.3 mSv",
-   "245 mSv"
+   "10.7 mSv",
+   "12.3 mSv",
+   "7.3 mSv",
+   "6.0 mSv"
   ],
   "a": 0,
-  "x": "Activity = 3.5 × 70 = 245 MBq and E = 245 × 0.019 = 4.66 mSv. The value 0.47 mSv has a decimal slip, 245 mSv is the activity without the conversion to dose, and 9.3 mSv doubles the answer, which would be the total only if a CT of equal effective dose were added."
+  "x": "PET part: activity = 3.5 × 70 = 245 MBq, and E = 245 × 0.019 = 4.7 mSv. CT part: E = 400 × 0.015 = 6.0 mSv. Together 10.7 mSv. The value 6.0 mSv is the CT alone. The value 12.3 mSv uses the coefficient of FDG, 0.019, for the CT as well: 4.7 + 7.6. The value 7.3 mSv multiplies 0.019 by the body mass, 70, and not by the activity, which gives 1.3 mSv for the PET part. Effective doses may be added because each is already weighted for the organs irradiated."
  },
  {
   "id": "dds-020",
   "t": "organdose",
   "lv": 3,
-  "q": "An agent has an uptake of 50% of 100 MBq administered, retained with an effective half-life of 6.0 h and no further clearance. What is the time-integrated activity in the organ?",
+  "q": "An organ takes up 50% of 100 MBq administered. The uptake is immediate. The physical half-life is 6.0 h and the biological half-life in the organ is 24 h. What is the time-integrated activity in the organ?",
   "o": [
-   "300 MBq h",
-   "208 MBq h",
-   "433 MBq h",
-   "866 MBq h"
+   "240 MBq h",
+   "693 MBq h",
+   "346 MBq h",
+   "433 MBq h"
   ],
   "a": 2,
-  "x": "Ã = u A<sub>0</sub> T<sub>eff</sub>/ln 2 = 0.50 × 100 × 6.0/0.693 = 433 MBq h. The value 300 MBq h omits the factor 1/ln 2 (the mean life is 1.44 half-lives), 208 MBq h multiplies by ln 2 instead of dividing, and 866 MBq h uses the whole administered activity instead of the 50% that is taken up."
+  "x": "1/T<sub>eff</sub> = 1/6.0 + 1/24, so T<sub>eff</sub> = 4.8 h. Ã = u A<sub>0</sub> T<sub>eff</sub>/ln 2 = 0.50 × 100 × 4.8/0.693 = 346 MBq h. The value 240 MBq h leaves out the factor 1/ln 2, which turns a half-life into a mean life. The value 433 MBq h uses the physical half-life alone and ignores biological clearance. The value 693 MBq h uses all of the administered activity and not the 50% taken up."
  },
  {
   "id": "dds-021",
   "t": "imagingrisk",
   "lv": 1,
-  "q": "Which of the following is a stochastic effect of radiation?",
+  "q": "Which of these radiation effects is stochastic?",
   "o": [
-   "Skin erythema after a long interventional procedure",
-   "Lens opacity (cataract)",
-   "Temporary epilation",
-   "Radiation-induced cancer"
+   "Skin erythema",
+   "Lens opacity",
+   "Hair loss",
+   "Leukaemia"
   ],
   "a": 3,
-  "x": "Cancer arises from a change in a single cell, its probability (not severity) rises with dose, and under the linear no-threshold assumption there is no threshold. Erythema, epilation and lens opacity are tissue reactions: they need enough cell loss to impair the tissue, have a threshold and increase in severity with dose."
+  "x": "Leukaemia is a cancer. Cancer arises from a change in a single cell; its probability rises with dose, while its severity does not depend on dose, and for protection no threshold is assumed. Skin erythema, lens opacity and hair loss (epilation) are tissue reactions: enough cells must be killed or damaged to impair the tissue, so there is a threshold, and above it the severity rises with dose. Erythema and hair loss are seen after long interventional procedures."
  },
  {
   "id": "dds-022",
   "t": "imagingrisk",
-  "lv": 1,
-  "q": "In the linear no-threshold model used for radiological protection, the probability of a stochastic effect",
+  "lv": 2,
+  "q": "What does the LNT model, used for radiological protection, assume about the excess cancer risk from a dose of 1 mSv?",
   "o": [
-   "is zero below a threshold of about 100 mSv",
-   "increases in proportion to dose, with no threshold",
-   "rises more steeply than in proportion to dose",
-   "is independent of dose, and only the severity changes with dose"
+   "It is zero, because the dose is under 100 mSv",
+   "It is one hundredth of the excess risk from 100 mSv",
+   "It is one ten-thousandth of the excess risk from 100 mSv",
+   "It is the same as from 100 mSv, but the cancer is milder"
   ],
   "a": 1,
-  "x": "The model assumes the excess probability is proportional to dose down to zero dose, which is a prudent assumption for protection, not a proof of effect at low dose. Epidemiology cannot demonstrate excess risk below about 100 mSv for most cancers, but that is a limit of statistical power. A severity that changes with dose describes tissue reactions."
+  "x": "LNT means linear no-threshold: the excess risk is proportional to dose down to zero dose, so 1/100 of the dose carries 1/100 of the excess risk. It is a prudent assumption for protection, not a proof of an effect at low dose. A risk of zero would need a threshold; that epidemiology cannot show an excess below about 100 mSv for most cancers is a limit of its statistical power. One ten-thousandth would follow from a risk that rises with the square of the dose. A severity that changes with dose belongs to tissue reactions."
  },
  {
   "id": "dds-023",
   "t": "imagingrisk",
   "lv": 1,
-  "q": "The combined detriment from cancer and heritable effects for a whole population is stated by ICRP Publication 103 as about",
+  "q": "Which rounded value does ICRP Publication 103 give for the combined detriment from cancer and heritable effects, for a population of all ages exposed at low dose rate?",
   "o": [
    "5% per Sv",
-   "0.5% per Sv",
-   "50% per Sv",
-   "5% per mSv"
+   "0.2% per Sv",
+   "40% per Sv",
+   "10% per Sv"
   ],
   "a": 0,
-  "x": "ICRP gives a combined detriment of around 5% per sievert, equivalent to about 1 in 20 000 per mSv. The other values are out by factors of 10 or 1000. The coefficient applies to a population of all ages; it is higher for the young and lower for the elderly."
+  "x": "ICRP Publication 103 gives a combined detriment of about 5% per Sv (5.7% before rounding), which is about 1 in 20 000 per mSv. The value 0.2% per Sv is the part from heritable effects alone. A value near 10% per Sv would leave out the dose and dose-rate effectiveness factor of 2, which is already applied in the ICRP coefficient. The value 40% is typical of the baseline lifetime risk of cancer in developed countries; it is not a risk per unit dose."
  },
  {
   "id": "dds-024",
   "t": "imagingrisk",
   "lv": 2,
-  "q": "Why is the risk of cancer per unit effective dose higher for a child than for an adult?",
+  "q": "Why is the lifetime risk of cancer for the same effective dose higher in a child than in an adult?",
   "o": [
-   "The tissue weighting factors are larger for children",
-   "The child's organs always receive a higher dose from the same examination",
-   "Children are more radiosensitive, and their longer remaining life allows more time for a cancer to appear",
-   "Children cannot repair radiation damage to DNA"
+   "The tissue weighting factors are larger for children than for adults",
+   "The same scanner settings give a higher organ dose in a small body",
+   "Growing tissue is more sensitive to radiation than mature tissue",
+   "The repair of DNA damage does not work until growth is complete"
   ],
   "a": 2,
-  "x": "Epidemiological models give a higher excess risk for exposure at a young age (a factor of about 2 to 3, typical), and the remaining lifetime is longer. The tissue weighting factors are age-averaged and are the same for all patients. A child may also receive a higher organ dose per unit CTDI<sub>vol</sub>, but that is not the reason risk per unit effective dose differs, and repair is not absent."
+  "x": "There are two reasons: growing tissue is more sensitive, and a cancer has more years in which to appear. The excess risk is typically higher by a factor of about 2 to 3. The tissue weighting factors are averaged over age and are the same for everybody. A small body does receive a higher organ dose from the same scanner settings, but that is a higher dose; it does not explain a higher risk for the same dose. Repair of DNA works in children as in adults."
  },
  {
   "id": "dds-025",
   "t": "imagingrisk",
   "lv": 2,
-  "q": "In the radiation risk assessment of a research protocol, which exposures are counted?",
+  "q": "Which exposures make up the dose that is weighed against the benefit when a research protocol is assessed under the Australian code (ARPANSA RPS 8)?",
   "o": [
-   "Only those that are additional to what the participant would receive in routine clinical care",
-   "All exposures in the study, including those the participant would have had anyway",
-   "Only exposures that exceed natural background radiation",
-   "Only exposures that give an effective dose above 1 mSv"
+   "Those that are additional to normal clinical care",
+   "Those that the study protocol lists, clinical care included",
+   "Those that exceed one year of natural background",
+   "Those that give an effective dose of more than 1 mSv each"
   ],
   "a": 0,
-  "x": "The ethical question is the extra risk imposed by taking part, so only exposures beyond clinical care are assessed and compared with the benefit of the research. The clinical exposures are still documented but not counted as study risk. There is no exclusion for doses below background or below 1 mSv; small additional doses fall in the lower risk bands."
+  "x": "The question for the ethics committee is the extra risk of taking part. The code (ARPANSA Radiation Protection Series No. 8) applies to exposures additional to those of normal clinical management. A scan that the participant would have had anyway is described in the application, but it is not a risk of the research, even if the protocol lists it. Small doses are not exempt: an additional exposure below one year of background, or below 1 mSv, is counted and falls into a low risk band."
  },
  {
   "id": "dds-026",
   "t": "imagingrisk",
   "lv": 2,
-  "q": "A parent asks about the risk of a CT scan for the child. Which is the best response from a physicist?",
+  "q": "A parent asks how large the cancer risk from a child's CT scan is. Which sentence gives the size of the risk most clearly and honestly?",
   "o": [
-   "The risk is negligible, so there is nothing to worry about",
-   "The dose equals 400 chest radiographs, so the scan should be avoided if possible",
-   "The dose is far below 100 mSv, so there is no risk at all",
-   "The additional lifetime risk is small, of the order of 1 in a few thousand, against a baseline lifetime cancer risk of about 40%, and the scan answers a clinical question"
+   "It raises the chance of cancer by about 0.1% of its usual value",
+   "It is about the same as the risk from 100 to 200 chest radiographs",
+   "It does not exist at this dose, which is far below 100 mSv",
+   "It adds about 1 cancer to the 800 expected in 2000 lifetimes"
   ],
   "a": 3,
-  "x": "A good answer is honest, numerical, in natural frequencies, placed against the baseline risk, and links risk to benefit. Saying \"negligible\" or \"no risk at all\" gives false certainty (LNT assumes some risk at all doses), and an equivalent number of chest radiographs says nothing about risk or benefit and may alarm."
+  "x": "Natural frequencies with one denominator show the added risk and the baseline together: about 1 in 2000 beside a lifetime risk of about 40% from other causes (800 in 2000). These are typical values with an uncertainty of a factor of several. The increase of about 0.1% of the usual value is the same risk in relative form (1/800), which few people can interpret without the baseline. A number of chest radiographs only moves the question to the risk of a radiograph. To say that no risk exists is false certainty: protection assumes no threshold. The benefit of the scan belongs in the same conversation."
  },
  {
   "id": "dds-027",
   "t": "imagingrisk",
   "lv": 3,
-  "q": "An adult receives an effective dose of 12 mSv. Using a nominal coefficient of 5% per Sv, what is the lifetime risk of a radiation-induced cancer?",
+  "q": "An adult has a CT of the abdomen with a DLP of 800 mGy cm. Take k = 0.015 mSv per mGy cm and the ICRP nominal coefficient of 5% per Sv for the combined detriment. What is the nominal lifetime risk from the scan?",
   "o": [
-   "About 1 in 170",
+   "About 1 in 83",
    "About 1 in 1700",
-   "About 1 in 17 000",
-   "About 1 in 420"
+   "About 1 in 420",
+   "About 1 in 3300"
   ],
   "a": 1,
-  "x": "Risk = 0.012 Sv × 0.05 per Sv = 6.0 × 10<sup>−4</sup>, which is 1 in 1667, or about 1 in 1700. The value 1 in 170 is a factor of ten too large (a slip of a factor of ten in the unit conversion), 1 in 17 000 a factor of ten too small, and 1 in 420 results from a coefficient of 20% per Sv."
+  "x": "E = 800 × 0.015 = 12 mSv = 0.012 Sv. Risk = 0.012 × 0.05 = 6.0 × 10<sup>−4</sup>, about 1 in 1700. The value 1 in 83 is 1/0.012: the dose in Sv is read as the risk and the coefficient is missing. The value 1 in 420 takes 5% as 1 in 5, which is 20%. The value 1 in 3300 divides by a further 2 for low dose rate, but that factor is already inside the ICRP coefficient. The nominal risk covers cancer and a small heritable part; it is an average over age and sex, not a personal risk."
  },
  {
   "id": "dds-028",
   "t": "imagingrisk",
   "lv": 3,
-  "q": "A patient given 300 MBq of F-18 is a source with a dose-rate constant of 0.14 μSv m<sup>2</sup> MBq<sup>−1</sup> h<sup>−1</sup>. Treating the patient as a point source and ignoring decay and shielding, what is the dose rate at 0.5 m just after injection?",
+  "q": "A patient is given 300 MBq of F-18 (half-life 110 min, dose-rate constant 0.14 μSv m<sup>2</sup> MBq<sup>−1</sup> h<sup>−1</sup>). Treat the patient as a point source and ignore excretion and self-absorption. What is the dose rate 3.0 m away, 110 min after the injection?",
   "o": [
-   "42 μSv h<sup>−1</sup>",
-   "84 μSv h<sup>−1</sup>",
-   "10.5 μSv h<sup>−1</sup>",
-   "168 μSv h<sup>−1</sup>"
+   "4.7 μSv h<sup>−1</sup>",
+   "7.0 μSv h<sup>−1</sup>",
+   "21 μSv h<sup>−1</sup>",
+   "2.3 μSv h<sup>−1</sup>"
   ],
   "a": 3,
-  "x": "Dose rate = Γ A/d<sup>2</sup> = 0.14 × 300/0.25 = 168 μSv h<sup>−1</sup>. At 1 m it would be 42 μSv h<sup>−1</sup> (the first option ignores the distance); 84 μSv h<sup>−1</sup> divides by d instead of d<sup>2</sup>, and 10.5 μSv h<sup>−1</sup> multiplies by d<sup>2</sup>."
+  "x": "At the injection the dose rate is Γ A/d<sup>2</sup> = 0.14 × 300/3.0<sup>2</sup> = 4.7 μSv h<sup>−1</sup>. One half-life later it is half of that, 2.3 μSv h<sup>−1</sup>. The value 4.7 μSv h<sup>−1</sup> leaves out the decay. The value 7.0 μSv h<sup>−1</sup> divides by the distance and not by its square: 42/3.0/2. The value 21 μSv h<sup>−1</sup> is the dose rate at 1 m after 110 min: the distance is left out."
  },
  {
   "id": "dds-029",
   "t": "imagingrisk",
   "lv": 3,
-  "q": "A fetus has received 5 mGy. Using a coefficient for prenatal exposure of 10 to 15% per Sv, what is the added risk of childhood cancer?",
+  "q": "A fetus has received 5.0 mGy. Take a risk coefficient of 10% per Gy for childhood cancer after prenatal exposure and a baseline risk of 1 in 500. What is the total chance that this child develops a childhood cancer?",
   "o": [
-   "About 1 in 20 000 to 1 in 13 000",
-   "About 1 in 200 to 1 in 130",
-   "About 1 in 2000 to 1 in 1300",
-   "Essentially zero because the dose is below 100 mGy"
+   "About 1 in 500",
+   "About 1 in 2000",
+   "About 1 in 400",
+   "About 1 in 140"
   ],
   "a": 2,
-  "x": "Risk = 0.005 Sv × 0.10 = 5 × 10<sup>−4</sup> (1 in 2000) to 0.005 × 0.15 = 7.5 × 10<sup>−4</sup> (1 in 1300). The first two options are out by factors of ten. The 100 mGy figure is a threshold for deterministic effects such as malformations, not for the stochastic risk, which is small but not zero under LNT."
+  "x": "Added risk = 0.0050 Gy × 0.10 per Gy = 5 × 10<sup>−4</sup>, or 1 in 2000. The baseline is 1/500 = 2.0 × 10<sup>−3</sup>. The total is 2.5 × 10<sup>−3</sup>, or 1 in 400. The answer 1 in 500 adds nothing because the dose is below 100 mGy; that is the threshold region for malformations, and cancer risk is assumed to have no threshold. The answer 1 in 2000 is the added risk without the baseline. The answer 1 in 140 leaves out the risk coefficient and adds the dose in Gy to the baseline as if it were a risk: 0.0050 + 0.0020 = 0.0070."
  },
  {
   "id": "dds-w01",

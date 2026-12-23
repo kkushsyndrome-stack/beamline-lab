@@ -3,309 +3,309 @@
   "id": "dfm-001",
   "t": "fluoroscopy",
   "lv": 1,
-  "q": "An interventional fluoroscopy system displays the cumulative air kerma at a reference point. Under the usual convention, where is the interventional reference point (the point at which Ka,r is defined)?",
+  "q": "A C-arm with an isocentre displays the cumulative air kerma at the patient entrance reference point defined in IEC 60601-2-43. Where on the beam axis is this point?",
   "o": [
-   "At the entrance surface of the patient, on the central ray",
-   "At the isocentre of the C-arm",
-   "On the central ray, about 15 cm from the isocentre towards the x-ray focus",
-   "At the entrance plane of the image receptor"
+   "30 cm from the image receptor, towards the x-ray focus",
+   "15 cm from the isocentre, towards the x-ray focus",
+   "At the isocentre, about which the arm rotates",
+   "At the skin, where the beam enters the patient"
   ],
-  "a": 2,
-  "x": "The convention fixes the point geometrically, not by the patient: on the central ray about 15 cm from the isocentre towards the focal spot, free in air (no table, pad or patient backscatter). It only approximates the real skin entry point, which depends on patient size and table height. The patient surface (A) is not at a fixed distance; the isocentre (B) is the rotation centre of the arm; the receptor plane (D) is where the dose rate is controlled, far from the patient."
+  "a": 1,
+  "x": "The standard fixes the point by the geometry of the C-arm: on the beam axis, 15 cm from the isocentre towards the focus. The value is free in air, without table, pad or backscatter, so it only approximates the kerma at the skin. The point 30 cm from the image receptor is where the US federal rule has the maximum entrance air kerma rate of a C-arm measured. The isocentre lies inside the patient, further from the focus. The real skin entry point changes with patient size, table height and gantry angle, so it cannot serve as a fixed reference."
  },
  {
   "id": "dfm-002",
   "t": "fluoroscopy",
   "lv": 1,
-  "q": "Which image defect is a feature of the image intensifier but is absent from a flat-panel detector?",
+  "q": "Which image defect belongs to the image intensifier and is absent from a flat-panel detector?",
   "o": [
-   "Pincushion and S distortion",
-   "Lag from charge trapping in the photodiodes",
-   "Defective (dead) pixels",
-   "Electronic readout noise at low dose"
+   "Ghosting after an earlier, brighter exposure",
+   "Isolated dark or bright dots from dead elements",
+   "Straight stripes from faulty readout channels",
+   "S-shaped bending from stray magnetic fields"
   ],
-  "a": 0,
-  "x": "The curved input screen and electron optics of an image intensifier give pincushion distortion, and stray magnetic fields add S distortion; a flat panel has a plane, pixelated receptor and so none. Flat panels still show lag and ghosting (B), defective pixels that are mapped and corrected (C), and electronic noise that limits very low-dose images (D)."
+  "a": 3,
+  "x": "An image intensifier focuses electrons from a curved input screen onto a small output screen. Magnetic fields, even that of the Earth, deflect these electrons and give S distortion; the curved screen gives pincushion distortion. A flat panel reads each element where the x-rays arrive, so straight lines stay straight. The other three defects belong to flat panels: charge trapped in the photodiodes leaves a ghost of an earlier exposure, dead elements leave dots, and faulty readout lines leave stripes. The dots and stripes are corrected with a defect map."
  },
  {
   "id": "dfm-003",
   "t": "fluoroscopy",
   "lv": 1,
-  "q": "In automatic dose-rate control for pulsed fluoroscopy, which quantity does the system try to hold approximately constant as the patient thickness changes?",
+  "q": "Automatic dose-rate control is active in pulsed fluoroscopy, and the beam moves to a thicker part of the patient. Which quantity does the control try to keep constant?",
   "o": [
-   "The tube voltage",
-   "The tube current",
-   "The air kerma rate at the patient entrance surface",
-   "The air kerma per frame (or rate) at the image receptor"
+   "The air kerma per pulse at the image receptor",
+   "The air kerma per pulse at the patient's skin",
+   "The energy per pulse delivered to the anode",
+   "The mean photon energy of the incident beam"
   ],
-  "a": 3,
-  "x": "The control loop measures the receptor signal in a region of interest and adjusts kV, current, pulse width and sometimes filtration to hold it near a target. kV and current are what it varies, not what it holds (A, B). The patient entrance air kerma rate must rise as the patient gets thicker (C), which is exactly why large patients receive high skin dose rates."
+  "a": 0,
+  "x": "The control measures the signal of the image receptor in a region of interest and adjusts kV, tube current, pulse width and sometimes the filter to hold it near a target. The air kerma at the skin must rise with thickness, because less of the beam gets through; this is why large patients receive high skin doses. The energy per pulse at the anode rises when the current or pulse width rises. The mean photon energy rises when the control raises the kV."
  },
  {
   "id": "dfm-004",
   "t": "fluoroscopy",
   "lv": 1,
-  "q": "Why is added copper filtration (typically a few tenths of a millimetre) used in interventional fluoroscopy beams?",
+  "q": "Interventional fluoroscopy units place 0.1 to 0.9 mm of copper in the beam, in addition to the aluminium filtration. What is the purpose?",
   "o": [
-   "It increases the iodine contrast",
-   "It removes low-energy photons that add to skin dose but contribute little to the image",
-   "It reduces the heat load on the x-ray tube",
-   "It makes a collimator unnecessary"
+   "To raise the contrast of iodine in the image",
+   "To reduce the heat load on the x-ray tube",
+   "To cut the skin dose for the same receptor signal",
+   "To limit the leakage dose to the staff in the room"
   ],
-  "a": 1,
-  "x": "Low-energy photons are mostly absorbed in the patient and never reach the receptor, so removing them lowers entrance air kerma for the same receptor signal. Copper does not raise iodine contrast; the harder beam lowers it (A). It increases the tube loading, since more mA or time is needed (C). It does not replace collimation (D)."
+  "a": 2,
+  "x": "Copper removes low-energy photons. Nearly all of these would be absorbed in the patient, so they add to the skin dose and very little to the image. For the same receptor signal the entrance air kerma falls. The contrast of iodine does not rise: the harder beam lowers it. The heat load on the tube is not reduced: the control must raise the tube loading to make up for the photons lost in the filter. Leakage comes through the tube housing, not through the filter in the useful beam, so its shielding is the task of the housing."
  },
  {
   "id": "dfm-005",
   "t": "fluoroscopy",
   "lv": 2,
-  "q": "In digital subtraction angiography the mask and contrast images are subtracted after a logarithmic transformation. What is the main reason?",
+  "q": "In digital subtraction angiography the logarithm of the mask and of the later images is taken before they are subtracted. What does this achieve, compared with subtracting the raw intensities?",
   "o": [
-   "To increase the contrast of bone in the subtracted image",
-   "To halve the noise in the subtracted image",
-   "So that the iodine signal depends on the iodine thickness but not on the thickness of the overlying tissue",
-   "To correct pincushion distortion before subtraction"
+   "It makes the noise of the two images cancel out",
+   "It makes the iodine signal independent of overlying tissue",
+   "It makes the detector response linear with air kerma",
+   "It makes small movements between the images harmless"
   ],
-  "a": 2,
-  "x": "Each image is ln I = ln I0 minus the sum of mu times t along the ray. Subtracting two logarithmic images cancels the common terms (bone and soft tissue) and leaves only the iodine term, which in the ideal monoenergetic case depends on the iodine thickness alone. Subtraction does not reduce noise; it raises it by the square root of 2 (B). It is meant to remove bone, not enhance it (A), and it is unrelated to distortion (D)."
+  "a": 1,
+  "x": "Along each ray ln <i>I</i> = ln <i>I</i><sub>0</sub> − Σμ<i>t</i>. When two logarithmic images are subtracted, the bone and soft tissue terms cancel and only μ<i>t</i> of the iodine is left (exactly so for one photon energy and no scatter). With raw intensities the same vessel would give a weaker signal behind thick tissue than behind thin tissue. The noise does not cancel: it is random, and the subtraction raises it by √2. The response of a flat panel is already linear before the logarithm. Movement still leaves false edges, which need pixel shift or a new mask."
  },
  {
   "id": "dfm-006",
   "t": "fluoroscopy",
   "lv": 2,
-  "q": "A fluoroscopy unit applies recursive temporal filtering with a large weight on the previous output frames. Compared with no filtering, what is the expected result?",
+  "q": "A recursive filter in fluoroscopy forms each displayed frame from 20% of the new frame and 80% of the previous output. The exposure settings stay the same and the noise falls. What is the cost?",
   "o": [
-   "Lower noise and lower patient dose",
-   "Lower noise in static regions, with lag and blur of moving devices",
-   "Higher noise but better temporal resolution",
-   "The same noise but lower spatial resolution"
+   "The patient receives more dose for each frame",
+   "Small static details lose their sharp edges",
+   "The contrast of static vessels is reduced",
+   "Moving guide wires leave a trail and look blurred"
   ],
-  "a": 1,
-  "x": "Averaging over frames lowers the variance of noise in anything that is stationary, at the cost of lag: moving guide wires or catheters smear. The patient dose does not change, because the filter acts on the displayed image and not on the exposure (A). Noise falls rather than rises, and temporal resolution gets worse, not better (C). Spatial resolution of static detail is not affected (D)."
+  "a": 3,
+  "x": "The filter averages over time. With a weight of 0.8 on the previous output, the noise falls by √(0.2/1.8) to one third. The previous positions of a moving wire stay in the average, so it is blurred and leaves a trail (lag). The dose for each frame is unchanged, because the filter works on images already taken. Static details keep their edges, because the same pixel is averaged over time and not over its neighbours. The contrast of a static vessel is also kept: the average of equal values is that value."
  },
  {
   "id": "dfm-007",
   "t": "fluoroscopy",
   "lv": 2,
-  "q": "A pulsed fluoroscopy unit is changed from 30 to 15 pulses per second. The dose per pulse (set by the dose-rate control target) is unchanged. What happens?",
+  "q": "Pulsed fluoroscopy is changed from 30 to 15 pulses per second. The air kerma per pulse at the receptor is held at its old value. What happens to the patient entrance air kerma rate and to the quantum noise in a single frame?",
   "o": [
-   "The air kerma rate and KAP rate halve; noise in each frame is unchanged",
-   "The air kerma rate halves and the noise in each frame doubles",
-   "The air kerma rate is unchanged because the control compensates, and frame noise falls",
-   "The dose per pulse doubles to hold the image brightness"
+   "The rate halves; the noise in a frame stays the same",
+   "The rate halves; the noise in a frame rises by 41%",
+   "The rate stays the same; the noise in a frame falls by 29%",
+   "The rate stays the same; so does the noise in a frame"
   ],
   "a": 0,
-  "x": "Air kerma per pulse is fixed by the target, so the rate is proportional to the number of pulses per second and halves. Each frame has the same quantum noise because it uses the same dose. What changes is temporal sampling: the moving image is jerkier and the eye integrates fewer frames. The control targets dose per frame, not dose per second, so it does not compensate (C, D)."
+  "x": "The air kerma per pulse is fixed, so the rate is proportional to the number of pulses per second and halves. Each frame is made with as many photons as before, so its quantum noise does not change. A rise of 41% (√2) would need half the photons in each frame, but it is the number of frames that is halved. A constant rate would need twice the air kerma per pulse. Only then would the noise in a frame fall by 29% (1/√2), and it could not stay the same. The visible cost is a more jerky image of moving objects."
  },
  {
   "id": "dfm-008",
   "t": "fluoroscopy",
   "lv": 2,
-  "q": "A kerma-area product meter is mounted at the tube housing. Ignoring air attenuation and scatter, its reading for a given exposure would be the same if it were placed at another distance from the focus. Why?",
+  "q": "A transmission chamber measures the kerma-area product (KAP) of a collimated beam. It is moved to twice the distance from the focus and still covers the whole beam. Ignore attenuation and scatter in air. What happens to the air kerma and to the KAP?",
   "o": [
-   "The chamber response does not depend on energy",
-   "The table absorbs the same fraction of the beam wherever the chamber is",
-   "The chamber integrates over time, so its position does not matter",
-   "Air kerma falls as the inverse square of distance while the beam area rises as the square of distance"
+   "The air kerma falls to one half; the KAP falls to one half",
+   "The air kerma falls to one half; the KAP is unchanged",
+   "The air kerma falls to one quarter; the KAP is unchanged",
+   "The air kerma falls to one quarter; the KAP falls to one quarter"
   ],
-  "a": 3,
-  "x": "KAP is the product of air kerma and beam area. Moving away from the focus reduces the kerma by 1/d squared and enlarges the area by d squared, so the product is constant. This is why KAP is a property of the beam leaving the tube, not of where the patient is. Energy response, table absorption and time integration affect calibration but not this invariance."
+  "a": 2,
+  "x": "At twice the distance the air kerma falls to 1/2<sup>2</sup> = one quarter. The sides of the field double, so its area is four times as large. The product is ¼ × 4 = 1: the KAP is the same at every distance, and the meter can sit at the collimator. A fall of the air kerma to one half forgets the square in the inverse square law. A KAP that falls to one half or to one quarter follows the air kerma alone and forgets that the beam has become wider."
  },
  {
   "id": "dfm-009",
   "t": "fluoroscopy",
   "lv": 3,
-  "q": "An image-intensifier system under automatic dose-rate control is switched from its 23 cm field to its 15 cm field. The output brightness is held by raising the input air kerma rate in proportion to the ratio of input areas. By about what factor does the patient entrance air kerma rate rise?",
+  "q": "An image intensifier is switched from its 23 cm field to its 15 cm field. The control raises the input air kerma per pulse in proportion to the ratio of the input areas. At the same time the pulse rate is changed from 15 to 7.5 per second. By what factor is the patient entrance air kerma rate multiplied?",
   "o": [
+   "1.2",
    "1.5",
-   "2.35",
-   "3.6",
-   "5.5"
+   "2.4",
+   "4.7"
   ],
-  "a": 1,
-  "x": "The input areas scale as the squares of the field diameters, so the factor is (23/15) squared = 2.35. The simple ratio of diameters, 1.5, forgets that the area is what matters (A). 3.6 is the cube, and 5.5 is the fourth power of the diameter ratio; neither follows from the area argument. Real units may differ somewhat because the control curves are built by the manufacturer, which is why the physicist measures it."
+  "a": 0,
+  "x": "The input areas go as the square of the field diameters, so the air kerma per pulse rises by (23/15)<sup>2</sup> = 2.35. Half as many pulses per second gives a factor of 0.5. Together: 2.35 × 0.5 = 1.18, about 1.2. The lower pulse rate only just fails to pay for the smaller field. The factor 1.5 is the ratio of the diameters, without the square and without the pulse rate. The factor 2.4 leaves out the pulse rate. The factor 4.7 multiplies by 2 for the pulse rate instead of dividing by 2."
  },
  {
   "id": "dfm-010",
   "t": "fluoroscopy",
   "lv": 3,
-  "q": "A procedure reports a cumulative air kerma of 2.0 Gy at the reference point. The table and pad transmit 80% of the beam and the backscatter factor is 1.3. Ignoring distance and calibration corrections, and assuming the dose all falls on one skin site, what is the best estimate of peak skin dose?",
+  "q": "A procedure on a large patient, all with one fixed beam, shows a cumulative air kerma of 4.0 Gy at the reference point, 60 cm from the focus. The skin was 55 cm from the focus. The table and pad transmit 80% and the backscatter factor is 1.3. The display is accurate. What is the peak skin dose?",
   "o": [
-   "1.6 Gy",
-   "2.6 Gy",
-   "2.1 Gy",
-   "3.3 Gy"
+   "3.5 Gy",
+   "3.8 Gy",
+   "4.2 Gy",
+   "5.0 Gy"
   ],
-  "a": 2,
-  "x": "Peak skin dose = 2.0 Gy x 0.80 (table and pad transmit 80%) x 1.3 (backscatter) = 2.08 Gy, about 2.1 Gy. 1.6 Gy forgets the backscatter; 2.6 Gy forgets the table; 3.3 Gy divides by the transmission, wrongly treating it as an extra factor that raises the dose."
+  "a": 3,
+  "x": "The skin is closer to the focus than the reference point, so the inverse square factor is (60/55)<sup>2</sup> = 1.19. The peak skin dose is 4.0 × 1.19 × 0.80 × 1.3 = 4.95 Gy, about 5.0 Gy. It is higher than the displayed value. The value 3.5 Gy has the inverse square factor turned over, (55/60)<sup>2</sup>. The value 3.8 Gy forgets the backscatter. The value 4.2 Gy leaves out the distance and treats the skin as if it were at the reference point."
  },
  {
   "id": "dfm-011",
   "t": "fluoroscopy",
   "lv": 3,
-  "q": "With the dose-rate control holding the dose rate at the detector constant and the patient fixed, the operator moves the detector from SID 100 cm to 125 cm (focus-to-skin distance unchanged). By what factor does the patient entrance air kerma rate change?",
+  "q": "An under-couch C-arm holds the air kerma per pulse at the detector constant. The table is raised so that the focus-to-skin distance grows from 60 cm to 75 cm, and the detector is raised from 100 cm to 120 cm from the focus. The pulse rate stays the same. By what factor is the entrance air kerma rate at the skin multiplied?",
   "o": [
-   "It rises by about 1.56",
-   "It rises by 1.25",
-   "It falls to about 0.64",
-   "It is unchanged"
+   "0.44",
+   "0.64",
+   "0.92",
+   "1.4"
   ],
-  "a": 0,
-  "x": "To keep the same air kerma at a detector that is further from the focus the tube output must rise by (125/100) squared = 1.56, and the skin, at a fixed distance, receives that increase. 1.25 forgets the square (B). The value 0.64 is the factor by which the receptor signal would fall if the tube output were left unchanged, not the change in output needed to hold it (C). Keeping the detector close to the patient is a standard dose-saving habit."
+  "a": 2,
+  "x": "The detector is further away, so the tube output must rise by (120/100)<sup>2</sup> = 1.44 to keep its signal. The skin is also further from the focus, which gives (60/75)<sup>2</sup> = 0.64. Together: 1.44 × 0.64 = 0.92. Most of the gain from the raised table is lost because the detector was moved away as well. The factor 0.44 uses (100/120)<sup>2</sup>, the fall of the detector signal at a fixed output. The factor 0.64 counts only the skin distance and forgets the control. The factor 1.4 counts only the detector distance."
  },
  {
   "id": "dfm-012",
   "t": "mammography",
   "lv": 1,
-  "q": "Which pair of nominal focal spot sizes is typical for a mammography tube?",
+  "q": "A mammography tube has two focal spots, one for contact views and one for magnification views. Which pair of nominal sizes is typical?",
   "o": [
-   "0.6 mm and 1.2 mm",
-   "0.3 mm and 0.1 mm",
-   "1.0 mm and 2.0 mm",
-   "0.05 mm and 0.01 mm"
+   "0.01 mm and 0.03 mm",
+   "0.1 mm and 0.3 mm",
+   "0.3 mm and 0.6 mm",
+   "0.6 mm and 1.2 mm"
   ],
   "a": 1,
-  "x": "Mammography uses a broad focus of about 0.3 mm for contact views and a fine focus of about 0.1 mm for magnification views, because fine detail needs low geometric unsharpness. The 0.6 and 1.2 mm pair is typical of general radiography; the larger pair is far too coarse; the smallest pair would not carry the tube loading needed."
+  "x": "Contact views use a focal spot of about 0.3 mm and magnification views one of about 0.1 mm. Microcalcifications are only 0.1 to 0.3 mm in size, so the geometric unsharpness must stay small. The pair 0.01 and 0.03 mm is ten times smaller; such a spot could not carry the tube current of a mammogram without melting the target. With 0.3 and 0.6 mm the smaller spot is too large for magnification: at <i>M</i> = 1.8 it gives an unsharpness of 0.24 mm. The pair 0.6 and 1.2 mm is typical of general radiography."
  },
  {
   "id": "dfm-013",
   "t": "mammography",
   "lv": 1,
-  "q": "On a mammography unit the cathode end of the tube is positioned towards the chest wall. What is the reason?",
+  "q": "The tube of a mammography unit is mounted with its cathode end towards the chest wall. What is the reason?",
   "o": [
-   "The electrons then strike the anode at a larger angle",
-   "The cathode side is cooler, so it spares the chest wall",
-   "It reduces backscatter from the chest",
-   "The heel effect makes the beam more intense on the cathode side, matching the thicker tissue near the chest wall"
+   "The focal spot looks smaller there, where blur is greatest",
+   "The beam is harder there, where more must be penetrated",
+   "The tube housing is cooler there, next to the patient",
+   "The beam is more intense there, where the breast is thickest"
   ],
   "a": 3,
-  "x": "The anode heel effect reduces the intensity on the anode side, because photons leaving at a shallow angle pass through more of the target. Placing the cathode on the chest-wall side puts the more intense beam where the compressed breast is thickest and the beam must penetrate more tissue. Anode angle, cooling and backscatter do not determine the orientation."
+  "x": "Photons that leave the target on the anode side pass through more target material, so the beam is weaker on that side. This is the heel effect. With the cathode at the chest wall, the more intense beam meets the thickest part of the compressed breast, and the signal at the detector is more even. The focal spot does not look smaller from the cathode side: its projected size is larger there. The beam is not harder there: the extra path in the target hardens the anode side. The temperature of the housing does not decide how the tube is mounted."
  },
  {
   "id": "dfm-014",
   "t": "mammography",
   "lv": 1,
-  "q": "Which dose quantity is used in mammography to estimate the risk of radiation-induced breast cancer?",
+  "q": "To relate a mammography exposure to the risk of radiation-induced breast cancer, the absorbed dose is averaged over a tissue. Which one?",
   "o": [
-   "Mean (average) glandular dose",
-   "Kerma-area product",
-   "Dose-length product",
-   "Peak skin dose"
+   "The glandular tissue of the whole breast",
+   "The skin of the whole breast surface",
+   "The fat and glandular tissue together",
+   "The glandular tissue in the top centimetre"
   ],
   "a": 0,
-  "x": "Radiosensitive tissue in the breast is the glandular tissue, so the dose quantity is the mean glandular dose, calculated from the incident air kerma with conversion factors. KAP is used in fluoroscopy and general radiography, DLP in CT, and peak skin dose in interventional fluoroscopy for deterministic skin effects."
+  "x": "The quantity is the mean glandular dose. The glandular tissue is the part of the breast where radiation-induced cancer mostly arises, and the risk is taken to follow the mean dose to all of it. The mean glandular dose is calculated from the incident air kerma with the factors <i>g</i>, <i>c</i> and <i>s</i>. The skin receives a higher dose, but it is not the tissue behind the risk of breast cancer. An average that includes the fat mixes in tissue of low sensitivity. The top centimetre receives far more than the deeper layers, so its dose would overstate the mean."
  },
  {
   "id": "dfm-015",
   "t": "mammography",
   "lv": 1,
-  "q": "Which statement about breast compression is correct?",
+  "q": "Firm compression lowers the mean glandular dose of a mammogram taken with automatic exposure control. How?",
   "o": [
-   "It raises the glandular dose because the tissue is denser",
-   "It increases scatter by bringing tissue closer to the detector",
-   "It reduces thickness, which lowers scatter and dose and separates overlapping tissue",
-   "It makes automatic exposure control unnecessary because thickness is fixed"
+   "The tissue becomes denser, so more of the beam is absorbed",
+   "More scatter reaches the detector, so the exposure ends sooner",
+   "The beam crosses less tissue, so a smaller exposure is enough",
+   "The breast absorbs the same energy, spread over a wider area"
   ],
   "a": 2,
-  "x": "Compression reduces the thickness the beam must cross, so less dose and less scatter are needed, spreads superimposed structures, reduces motion and gives more even thickness. It does not raise the glandular dose (A) and lowers rather than raises scatter (B). The exposure still depends on tissue composition, so AEC is still needed (D)."
+  "x": "Compression spreads the breast out, so each ray crosses a smaller thickness. A larger fraction of the beam reaches the detector, and the exposure control needs a lower incident air kerma for the same signal. The density of the tissue hardly changes, and more absorption in it would mean more dose, not less. A thinner breast produces less scatter, not more, so scatter does not end the exposure sooner. The energy absorbed is not the same: it falls with the exposure. Spreading alone would not help, because the mass of the breast is unchanged. Compression also separates overlapping tissue and limits movement."
  },
  {
   "id": "dfm-016",
   "t": "mammography",
   "lv": 2,
-  "q": "A molybdenum target is used with a molybdenum filter at about 28 kV. What does the filter do to the spectrum?",
+  "q": "A molybdenum target at 28 kV is used with a 30 µm molybdenum filter. How much does the filter let through of the K lines, and of the bremsstrahlung just above 20 keV?",
   "o": [
-   "It absorbs the characteristic K lines and passes the continuum",
-   "It absorbs photons below 15 keV only",
-   "It shifts the characteristic lines to higher energy",
-   "It passes the K lines near 17.5 and 19.6 keV but strongly attenuates photons above its K edge near 20 keV"
+   "Little of the K lines and most of the bremsstrahlung",
+   "Most of the K lines and little of the bremsstrahlung",
+   "Most of the K lines and most of the bremsstrahlung",
+   "Little of the K lines and little of the bremsstrahlung"
   ],
-  "a": 3,
-  "x": "The filter has a K absorption edge at about 20.0 keV. The Mo K x-rays lie just below the edge and are transmitted; photons just above it are absorbed much more strongly, so the high-energy bremsstrahlung tail that would reduce contrast and add dose is cut. The result is a nearly monochromatic beam. A filter cannot change the energy of photons (C) and the filter does absorb soft photons, but \"only\" is wrong: its distinctive action is above the K edge (B)."
+  "a": 1,
+  "x": "The molybdenum K lines at about 17.5 and 19.6 keV lie just below the K edge of the filter at 20.0 keV, where its absorption is lowest: 30 µm lets through about 56% and 66% of them. Just above the edge the attenuation coefficient jumps up six times, and less than 10% gets through. The result is a narrow spectrum, good for thin to medium breasts. Little of the K lines and most of the bremsstrahlung turns the edge over: a filter of the same element as the target favours its K lines, because they lie below its edge. Most of both describes a thin filter without an edge in this range, such as 0.3 mm of aluminium. Little of both would need an edge below the K lines or a much thicker filter, and would waste the useful photons."
  },
  {
   "id": "dfm-017",
   "t": "mammography",
   "lv": 2,
-  "q": "Why is an anti-scatter grid normally not used in magnification mammography?",
+  "q": "Contact mammography uses an anti-scatter grid, but the grid is taken out for magnification views. What is the reason?",
   "o": [
-   "The air gap between the breast and receptor already removes much of the scatter",
-   "The grid would blur the image of the fine focal spot",
-   "The higher kV used produces no scatter",
-   "A grid cannot be focused for the shorter object distance"
+   "The air gap keeps most scatter off the detector",
+   "The fine focal spot limits the scatter produced",
+   "The raised breast is outside the focal range of the grid",
+   "The grid lines would be magnified with the breast"
   ],
   "a": 0,
-  "x": "In magnification the breast is raised well above the receptor, so most scattered photons miss the receptor. The grid would add dose without much benefit. A grid does not interact with the focal spot size (B), scatter does not disappear at higher kV (C), and the grid focus depends on the focus-to-receptor distance, which does not change in the magnification mode (D)."
+  "x": "In a magnification view the breast stands on a platform well above the detector. Scattered photons leave the breast at an angle, and over the air gap most of them miss the part of the image they would have spoiled. A grid would roughly double the exposure for little gain. The size of the focal spot changes the sharpness, not the amount of scatter. A grid is focused for the distance from the focus to the detector, which is unchanged, so the position of the breast does not matter to it. The grid lies at the detector, so its lines would not be magnified."
  },
  {
   "id": "dfm-018",
   "t": "mammography",
   "lv": 2,
-  "q": "A thick, dense breast is imaged by a system in fully automatic mode. Compared with a thin fatty breast, what will the AEC typically select?",
+  "q": "A mammography unit has a molybdenum target and a choice of a molybdenum or a rhodium filter. In fully automatic mode it sets 26 kV and the Mo filter for a fatty breast of 3 cm. What will it typically set for a dense breast of 7 cm?",
   "o": [
-   "A lower kV and a Mo/Mo combination to preserve contrast",
-   "The same kV and mAs, with the density control raised",
-   "A higher kV and/or a harder target-filter combination such as W/Rh, which penetrates better and limits dose",
-   "A smaller focal spot and a longer exposure"
+   "24 kV and the Mo filter",
+   "24 kV and the Rh filter",
+   "30 kV and the Mo filter",
+   "30 kV and the Rh filter"
   ],
-  "a": 2,
-  "x": "A thick or dense breast attenuates strongly, so the system raises the kV and moves to a harder spectrum (Rh or Ag filter, or a W target) to get enough penetration within an acceptable dose and exposure time. A softer beam would give more contrast but a prohibitive dose (A). The exposure is not left unchanged (B). The focal spot is set by the view type, not by thickness (D)."
+  "a": 3,
+  "x": "A thick, dense breast attenuates strongly, so the unit chooses a more penetrating beam: a higher kV and the filter with the higher K edge. Rhodium (23.2 keV) passes the photons between 20.0 and 23.2 keV, which the molybdenum filter (20.0 keV) removes. At 30 kV with the Mo filter, much of the useful gain from the higher kV would be absorbed in the filter. At 24 kV the contrast of thin tissue is higher, but so few photons cross 7 cm of dense breast that the dose and the exposure time become too high; the Rh filter does not make up for that."
  },
  {
   "id": "dfm-019",
   "t": "mammography",
   "lv": 2,
-  "q": "In breast tomosynthesis, widening the total angular range of the projections (other factors unchanged) mainly:",
+  "q": "In breast tomosynthesis the total sweep is widened from 15° to 50°, with the same number of projections and the same total dose. What is gained?",
   "o": [
-   "Improves in-plane resolution but worsens depth resolution",
-   "Improves depth resolution, so structures away from the focal plane are blurred out more strongly",
-   "Reduces the number of reconstructed slices",
-   "Removes the need for filtering in the reconstruction"
+   "Calcifications within the slice are seen more sharply",
+   "The sweep is completed sooner, so motion blur is less",
+   "Structures above and below the slice are blurred out more",
+   "Pixel values become true attenuation values, as in CT"
   ],
-  "a": 1,
-  "x": "Out-of-plane structures are displaced between projections in proportion to their distance from the focal plane and to tan of the angle, so a wider sweep spreads them over a larger area and removes them more completely from the slice. In-plane resolution is set mostly by the detector and focal spot (A). The slice interval is a reconstruction choice (C), and filtering is still required (D)."
+  "a": 2,
+  "x": "A structure at a height Δ<i>z</i> from the slice is smeared over about 2Δ<i>z</i> tan θ, where θ is half the sweep. For 5 mm this is 1.3 mm at 15° and 4.7 mm at 50°, so the depth resolution improves. Sharpness within the slice is set by the detector, the focal spot and movement; a wider sweep does not improve it. A longer path takes more time, so the risk of motion blur grows. True attenuation values need projections over at least half a turn; 50° still leaves most directions unmeasured."
  },
  {
   "id": "dfm-020",
   "t": "mammography",
   "lv": 3,
-  "q": "A mammography unit in magnification mode has a 0.1 mm nominal focal spot and magnification 1.8. What is the geometric unsharpness at the receptor?",
+  "q": "A magnification view uses the 0.1 mm focal spot of a mammography tube. The focus is 66 cm from the detector, and a microcalcification lies 30 cm above the detector. What is the geometric unsharpness at the detector?",
   "o": [
-   "0.056 mm",
-   "0.18 mm",
+   "0.083 mm",
    "0.10 mm",
-   "0.08 mm"
+   "0.12 mm",
+   "0.18 mm"
   ],
-  "a": 3,
-  "x": "Geometric unsharpness is U = f (M minus 1) = 0.1 x 0.8 = 0.08 mm. The value 0.056 mm is f divided by M, 0.18 mm is f times M, and 0.10 mm is the focal spot itself, which would apply only for M = 2. The unsharpness is zero for contact (M = 1), and grows with magnification."
+  "a": 0,
+  "x": "The microcalcification is 66 − 30 = 36 cm from the focus, so the magnification is <i>M</i> = 66/36 = 1.83. The unsharpness is <i>U</i> = <i>f</i>(<i>M</i> − 1) = 0.1 × 0.83 = 0.083 mm, the same as <i>f</i> × 30/36. The value 0.10 mm is the focal spot itself, which is right only at <i>M</i> = 2. The value 0.12 mm has the two distances turned over, 0.1 × 36/30. The value 0.18 mm is <i>f</i> × <i>M</i>: it forgets to subtract 1, and would leave a blur even in a contact view."
  },
  {
   "id": "dfm-021",
   "t": "mammography",
   "lv": 3,
-  "q": "The incident air kerma at the top surface of a breast is 6.0 mGy. The conversion factor g is 0.20 mGy per mGy, the glandularity correction c is 1.05 and the spectrum factor s is 1.00. What is the mean glandular dose?",
+  "q": "For one mammogram the air kerma, measured free in air at 65 cm from the focus, is 6.0 mGy. The top surface of the compressed breast is 60 cm from the focus. The conversion factors are <i>g</i> = 0.20 mGy per mGy, <i>c</i> = 1.10 and <i>s</i> = 1.04. What is the mean glandular dose?",
   "o": [
-   "1.26 mGy",
-   "1.20 mGy",
-   "6.3 mGy",
-   "7.5 mGy"
+   "1.17 mGy",
+   "1.37 mGy",
+   "1.49 mGy",
+   "1.61 mGy"
   ],
-  "a": 0,
-  "x": "MGD = K x g x c x s = 6.0 x 0.20 x 1.05 x 1.00 = 1.26 mGy. 1.20 mGy leaves out the glandularity correction, 6.3 mGy forgets g and 7.5 mGy adds c and g instead of multiplying. The result is always much smaller than the incident air kerma, since g is of the order of 0.2."
+  "a": 3,
+  "x": "The incident air kerma is needed at the top surface of the breast: <i>K</i> = 6.0 × (65/60)<sup>2</sup> = 7.04 mGy. Then MGD = <i>K</i> × <i>g</i> × <i>c</i> × <i>s</i> = 7.04 × 0.20 × 1.10 × 1.04 = 1.61 mGy. The value 1.37 mGy uses the measured 6.0 mGy without correction for the distance. The value 1.49 mGy corrects with 65/60 and forgets the square. The value 1.17 mGy has the correction turned over, (60/65)<sup>2</sup>, although the breast is closer to the focus than the point of measurement."
  },
  {
   "id": "dfm-022",
   "t": "mammography",
   "lv": 3,
-  "q": "The compressed thickness of a breast increases from 4 cm to 6 cm. Take an effective linear attenuation coefficient of 0.80 per cm at fixed kV, and ignore scatter. By about what factor must the incident exposure (mAs) rise to keep the receptor signal the same?",
+  "q": "The compressed thickness of a breast rises from 4 cm to 6 cm at fixed kV. The mAs is raised to keep the primary signal at the detector. Take μ = 0.80 cm<sup>−1</sup>, ignore scatter and the change in distance, and let the factor <i>g</i> fall from 0.24 to 0.16 (<i>c</i> and <i>s</i> stay the same). By what factor is the mean glandular dose multiplied?",
   "o": [
-   "1.5",
-   "2.2",
+   "1.0",
+   "3.3",
    "5.0",
-   "11"
+   "7.4"
   ],
-  "a": 2,
-  "x": "The primary transmission falls by exp(minus 0.80 x 2) over the extra 2 cm, so the exposure must rise by exp(1.6) = 4.95, about 5.0. The thickness ratio, 1.5, ignores the exponential (A); 2.2 is the factor for one extra centimetre, exp(0.8); 11 is the factor for three centimetres. In practice the AEC also raises kV, which limits the growth of dose."
+  "a": 1,
+  "x": "The extra 2 cm lowers the transmission by e<sup>−0.80 × 2</sup>, so the mAs and the incident air kerma must rise by e<sup>1.6</sup> = 4.95. The factor <i>g</i> changes by 0.16/0.24 = 0.67. The dose is multiplied by 4.95 × 0.67 = 3.3: the air kerma grows much faster than <i>g</i> falls. The factor 1.0 lets the air kerma rise with the thickness ratio, 1.5 × 0.67, and ignores the exponential. The factor 5.0 is the rise of the mAs alone, without <i>g</i>. The factor 7.4 has the ratio of the <i>g</i> values turned over, 4.95 × 1.5."
  },
  {
   "id": "dfm-w01",

@@ -3,43 +3,43 @@
   "id": "kvt-001",
   "t": "kvunits",
   "lv": 1,
-  "q": "Which is the lowest of these tube potentials at which the characteristic K lines of a tungsten target appear in the beam?",
+  "q": "What is the lowest tube potential, to the nearest kilovolt, at which the characteristic K lines of a tungsten target appear in the beam?",
   "o": [
-   "50 kV",
-   "65 kV",
-   "75 kV",
-   "90 kV"
+   "12 kV",
+   "70 kV",
+   "20 kV",
+   "59 kV"
   ],
-  "a": 2,
-  "x": "The K-shell binding energy of tungsten is 69.5 keV, so the incident electrons must carry more than that energy to ionise the K shell. Of the options only 75 kV and 90 kV exceed it, and 75 kV is the lowest. Below the edge the spectrum is bremsstrahlung (plus L lines at about 8 to 12 keV, mostly absorbed by filtration)."
+  "a": 1,
+  "x": "An electron must bring at least the K-shell binding energy of tungsten, 69.5 keV, to eject a K electron, so the tube needs about 70 kV. 59 kV confuses the energy of the strongest K line (Kα, 59 keV) with the binding energy: a line is the difference between two shells, so it lies below the edge. 12 kV belongs to the L shell of tungsten (binding energies 10.2 to 12.1 keV), whose soft lines are mostly absorbed by the filtration. 20 kV is the K edge of molybdenum, a mammography target."
  },
  {
   "id": "kvt-002",
   "t": "kvunits",
   "lv": 1,
-  "q": "In the heel effect of a kilovoltage tube, the x-ray intensity is lowest on which side of the field, and why?",
+  "q": "On which side of a kilovoltage field does the heel effect make the x-ray intensity lowest, and why?",
   "o": [
-   "The anode side, because photons leaving at small angles to the target face have a longer path through the target",
-   "The cathode side, because the electron beam is weaker there",
-   "The anode side, because the anode is at positive potential and attracts photons",
-   "The cathode side, because the filament shadows the beam"
+   "Anode side: the electron beam is weakest at that end of the focal spot",
+   "Cathode side: the photons are emitted mainly along the electron direction",
+   "Anode side: the photons cross more target material on their way out",
+   "Cathode side: the filament and its focusing cup shadow that edge of the field"
   ],
-  "a": 0,
-  "x": "Photons are produced at depth in the target; those emitted at a shallow angle to the target surface (towards the anode side) cross more target material and are attenuated more. The effect lies in the photon path, not in electron current or electric potential. It also hardens the beam slightly on the anode side, and it matters most for large fields at short distance."
+  "a": 2,
+  "x": "Photons are produced at a small depth in the target. Those that leave towards the anode side make a small angle with the target face, so they cross more tungsten and are attenuated more; the beam there is also slightly harder. The effect does not come from the electron current along the focal spot. In a thick target the electrons are scattered in all directions before they radiate, so forward emission does not leave the cathode side weakest. The filament and its cup are outside the useful beam and cast no shadow in it. The effect matters most for large fields at short distance."
  },
  {
   "id": "kvt-003",
   "t": "kvunits",
   "lv": 2,
-  "q": "At 100 kV, 1.0 mm of aluminium is added to the filtration of a superficial unit, with kV and mA unchanged. Which description of the change is correct?",
+  "q": "At 100 kV, 1.0 mm of aluminium is added to the filtration of a superficial unit, with kV and mA unchanged. How do the air-kerma rate, the mean photon energy and the HVL change?",
   "o": [
-   "Output falls, the mean energy falls and the HVL increases",
-   "Output is unchanged because mA is unchanged, but the HVL increases",
-   "Output rises because fewer low-energy photons contribute scatter, and the HVL increases",
-   "Output falls, the mean energy rises and the HVL increases"
+   "The rate falls; the mean energy and the HVL rise",
+   "The rate falls; the mean energy and the HVL stay the same",
+   "The rate stays the same; the mean energy and the HVL rise",
+   "The rate stays the same; the mean energy and the HVL fall"
   ],
-  "a": 3,
-  "x": "Filtration removes low-energy photons preferentially. That lowers the air-kerma rate and raises both mean energy and HVL (the beam is harder). Mean energy cannot fall when the soft end is removed. Output depends on the photon fluence leaving the head, not on tube current alone, so it does change. Removing photons cannot increase the output."
+  "a": 0,
+  "x": "Aluminium attenuates the low-energy photons most. Fewer photons leave the head, so the air-kerma rate falls, and those that remain have a higher mean energy and a larger HVL: the beam is harder. The mean energy and the HVL do not stay the same at fixed kV, because the kV sets only the maximum energy. The rate does not stay the same at fixed mA, because the current sets the number of photons made in the target, not the number that pass the filter. A filter does not slow every photon a little and so lower the mean energy: it removes photons, the soft ones first."
  },
  {
   "id": "kvt-004",
@@ -48,96 +48,96 @@
   "q": "A composite (Thoraeus-type) filter contains tin, copper and aluminium. In which order should the beam meet them, from the tube towards the patient?",
   "o": [
    "Aluminium, then copper, then tin",
-   "Tin, then copper, then aluminium",
    "Copper, then tin, then aluminium",
-   "Tin, then aluminium, then copper"
+   "Aluminium, then tin, then copper",
+   "Tin, then copper, then aluminium"
   ],
-  "a": 1,
-  "x": "Each metal absorbs the characteristic x-rays emitted by the one before it: tin K x-rays (about 25 to 29 keV) are absorbed by copper, and copper K x-rays (about 8 to 9 keV) by aluminium, whose own characteristic line is very soft and is stopped in a few centimetres of air. Reversing the order would let a higher-Z metal re-emit unwanted characteristic radiation straight into the beam."
+  "a": 3,
+  "x": "The order runs from high to low atomic number, so that each metal absorbs the characteristic x-rays of the one before it: copper absorbs the tin K x-rays (about 25 to 29 keV), aluminium absorbs the copper K x-rays (about 8 to 9 keV), and the very soft aluminium line (1.5 keV) is stopped in a few centimetres of air. With tin last, its K x-rays go straight to the patient. With copper before tin, only the thin aluminium is left to stop the tin K x-rays, and most of them pass. With aluminium first and copper last, nothing removes the copper K x-rays, which would add dose to the skin."
  },
  {
   "id": "kvt-005",
   "t": "kvunits",
   "lv": 3,
-  "q": "Using the rule of thumb that the efficiency of bremsstrahlung production is about 1 × 10⁻⁹ Z V (V in volts), what fraction of the electron beam power is converted to x-rays for a tungsten target (Z = 74) at 150 kV?",
+  "q": "The efficiency of bremsstrahlung production is about 1 × 10<sup>−9</sup> Z V, with V in volts. A tube with a tungsten target (Z = 74, mass number 184) runs at a constant 150 kV and 10 mA. How much x-ray power is produced in the target?",
   "o": [
-   "0.11 %",
-   "1.1 %",
-   "11 %",
-   "0.011 %"
+   "5.6 W",
+   "8.3 W",
+   "17 W",
+   "41 W"
   ],
-  "a": 1,
-  "x": "η ≈ 1 × 10⁻⁹ × 74 × 150 000 = 0.0111, that is 1.1 %. The rest, close to 99 %, appears as heat in the anode, which is why therapy tubes need an oil or forced-air cooling circuit and a duty-cycle limit. The values 0.11 % and 11 % are slips of a factor of ten in the arithmetic, and 0.011 % a slip of a factor of one hundred; they would make the tube either far too efficient or negligible."
+  "a": 2,
+  "x": "The efficiency is 1 × 10<sup>−9</sup> × 74 × 150 000 = 0.0111, or 1.1 %. The electron beam carries 150 kV × 10 mA = 1500 W, so the x-ray power is 0.0111 × 1500 = 17 W. The other 99 % is heat in the anode, which is why therapy tubes need cooling. Putting the mean photon energy (about one third of the maximum, 50 keV) into the efficiency in place of the tube potential gives 5.6 W. Halving the electrical power, as for a sine-wave voltage and current with these peak values, gives 8.3 W, but the potential here is constant. Using the mass number 184 in place of Z gives 41 W."
  },
  {
   "id": "kvt-006",
   "t": "kvunits",
-  "lv": 3,
-  "q": "A tube has an actual focal spot 6.0 mm long measured along the target face and a target angle of 20°. What is the effective focal spot length seen from the beam axis, perpendicular to the tube axis?",
+  "lv": 2,
+  "q": "The focal spot of a tube is 6.0 mm long, measured along the target face. The target face makes an angle of 20° with the central ray, which leaves at 90° to the tube axis. How long is the effective focal spot seen along the central ray?",
   "o": [
+   "2.1 mm",
    "5.6 mm",
    "6.0 mm",
-   "17.5 mm",
-   "2.1 mm"
+   "18 mm"
   ],
-  "a": 3,
-  "x": "The projected length is the actual length multiplied by the sine of the target angle: 6.0 × sin 20° = 2.05 mm. A small angle gives a small effective spot (sharper field edge, smaller penumbra) at the cost of a stronger heel effect. 5.6 mm uses cos 20°; 17.5 mm divides by the sine; 6.0 mm ignores the geometry."
+  "a": 0,
+  "x": "The effective length is the actual length multiplied by the sine of the target angle: 6.0 × sin 20° = 2.05 mm, or 2.1 mm. A small angle gives a small effective spot and a sharper field edge, at the cost of a stronger heel effect. Using the cosine gives 5.6 mm, the length projected onto the central ray and not across it. 6.0 mm leaves out the projection. Dividing by the sine gives 18 mm, longer than the actual spot, which a projection cannot be."
  },
  {
   "id": "kvt-007",
   "t": "kvunits",
   "lv": 1,
-  "q": "During an exposure on a kilovoltage unit the treatment-room door is opened. Which response is required of the interlock system?",
+  "q": "The door of a kilovoltage treatment room is opened while the beam is on. What must the door interlock do?",
   "o": [
-   "The beam terminates at once and cannot restart until the door is closed and the exposure is deliberately restarted from the console",
-   "The beam pauses and restarts automatically when the door is closed",
-   "The beam continues until the timer ends, and an alarm sounds",
-   "The kV is reduced to a safe level while the door is open"
+   "End the exposure and resume it by itself once the door is closed",
+   "Let the exposure run to the set time while an alarm sounds outside",
+   "End the exposure and keep it off until it is restarted at the console",
+   "Let the exposure run at a lower kV until the door is closed again"
   ],
-  "a": 0,
-  "x": "A door interlock is a protective system that must fail safe: opening the door ends the exposure, and a deliberate action at the console (with the room checked) is needed before irradiation resumes. Automatic restart could expose someone who has entered, or give an unplanned beam on closing. Letting the exposure run on, or merely reducing kV, would not meet the intent of the regulations."
+  "a": 2,
+  "x": "A door interlock removes the high voltage as soon as the door opens, and irradiation may resume only after someone has checked the room, closed the door and deliberately restarted the exposure at the console. If the exposure resumed by itself, a person who had walked in and closed the door would be irradiated. An alarm does not protect a person who is already entering, so the exposure must not run on to the set time. A lower kV still gives a beam and an unplanned dose. The interlock must also fail safe: a fault in it stops the beam."
  },
  {
   "id": "kvt-008",
   "t": "kvunits",
   "lv": 1,
-  "q": "A unit operates at tube potentials up to 250 kV with added filtration of tin, copper and aluminium, giving an HVL of about 2 mm Cu. How is it best described?",
+  "q": "By the usual convention, what type of x-ray therapy unit runs at up to 250 kV with added filtration of tin, copper and aluminium and an HVL of about 2 mm Cu?",
   "o": [
-   "A Grenz-ray unit",
-   "A contact therapy unit",
-   "An orthovoltage (deep) therapy unit",
-   "A superficial therapy unit"
+   "Superficial unit",
+   "Orthovoltage unit",
+   "Contact therapy unit",
+   "Grenz-ray unit"
   ],
-  "a": 2,
-  "x": "By the usual convention, superficial units run at roughly 50 to 150 kV with HVLs in mm of Al, and orthovoltage units at roughly 150 to 300 kV with HVLs in mm of Cu. Grenz rays (below about 20 kV) and contact therapy (about 40 to 50 kV at very short distance) are lower still. The boundaries are conventions and differ between texts, so state the kV and HVL rather than rely on the name."
+  "a": 1,
+  "x": "Orthovoltage (deep) units run at about 150 to 300 kV and have their HVL quoted in mm Cu. Superficial units run at about 50 to 150 kV, mostly with aluminium filtration and an HVL in mm Al. Contact therapy units use about 40 to 50 kV at a source-to-surface distance of about 2 cm or less. Grenz rays are made below about 20 kV and are absorbed in the outer skin. The boundaries are conventions and differ a little between texts, so a good record states the tube potential and the HVL as well as the name."
  },
  {
   "id": "kvt-009",
   "t": "kvunits",
   "lv": 3,
-  "q": "A kilovoltage unit gives 3.00 Gy min⁻¹ at 100 kV and 10 mA at the calibration distance. Using the approximation that output is proportional to V² at constant mA and filtration, what is the estimated output at 120 kV and 10 mA at the same distance?",
+  "q": "A kilovoltage unit gives 3.00 Gy/min at 100 kV and 10 mA. Take the output as proportional to V<sup>2</sup> at fixed current and filtration. What is the estimated output at 120 kV and 8.0 mA, at the same distance and with the same filter?",
   "o": [
-   "3.60 Gy min⁻¹",
-   "5.18 Gy min⁻¹",
-   "6.22 Gy min⁻¹",
-   "4.32 Gy min⁻¹"
+   "4.15 Gy/min",
+   "4.32 Gy/min",
+   "5.40 Gy/min",
+   "3.46 Gy/min"
   ],
   "a": 3,
-  "x": "(120/100)² = 1.44 and 3.00 × 1.44 = 4.32 Gy min⁻¹. A linear scaling would give 3.60, a cubed scaling 5.18, and the fourth power 6.22. With heavier filtration the exponent is often higher than 2 (typical), and the HVL also changes, so this is an estimate to be replaced by measurement, never a calibration."
+  "x": "The output is proportional to V<sup>2</sup> and to the tube current: 3.00 × (120/100)<sup>2</sup> × (8.0/10) = 3.00 × 1.44 × 0.80 = 3.46 Gy/min. Using the cube of the kV ratio gives 4.15 Gy/min. Leaving out the change of current gives 4.32 Gy/min. Turning the current ratio over (10/8.0) gives 5.40 Gy/min. With heavy filtration the exponent of V is often above 2, and the HVL changes too, so this is an estimate and must be replaced by a measurement before clinical use."
  },
  {
   "id": "kvt-010",
   "t": "kvunits",
   "lv": 2,
-  "q": "The tube current of a kilovoltage unit is doubled, with kV and filtration unchanged. What happens to the beam?",
+  "q": "The tube current of a kilovoltage unit is doubled, with the kV and the filtration unchanged. What happens to the output and to the HVL?",
   "o": [
-   "The output doubles and the HVL doubles",
-   "The output doubles and the HVL is unchanged",
-   "The output is unchanged and the HVL doubles",
-   "The output rises by a factor of four and the HVL is unchanged"
+   "The output doubles and the HVL stays the same",
+   "The output doubles and the HVL increases",
+   "The output quadruples and the HVL stays the same",
+   "The output quadruples and the HVL increases"
   ],
-  "a": 1,
-  "x": "Tube current sets the number of electrons per second and so the number of photons, in direct proportion. The spectral shape depends on the tube potential, target and filtration, not on the current, so the HVL and mean energy do not change. Beam quality changes only when kV or filtration changes. (At high current there may be small second-order effects from space charge and focal-spot growth.)"
+  "a": 0,
+  "x": "The tube current sets the number of electrons that reach the target each second, and the number of photons is directly proportional to it, so twice the current gives twice the output. The shape of the spectrum depends on the tube potential, the target and the filtration, so the HVL stays the same. A factor of four comes from applying the square law for tube potential to the current. An increase in HVL needs a higher kV or more filtration: a larger current brings more photons, not photons of higher energy."
  },
  {
   "id": "kvt-w01",
@@ -209,155 +209,155 @@
   "id": "kvt-011",
   "t": "kvdosimetry",
   "lv": 1,
-  "q": "Which quantity is used to specify the beam quality of a 100 kV superficial beam for choosing chamber calibration and correction factors in the AAPM TG-61 protocol?",
+  "q": "By which two quantities does the AAPM TG-61 protocol specify the quality of a kilovoltage beam when the calibration coefficient N<sub>K</sub> of the chamber is chosen?",
   "o": [
-   "The tube potential alone",
-   "The mean photon energy in keV",
-   "The tube potential together with the HVL (in mm Al for lower kV, mm Cu for higher kV)",
-   "The depth of 50 % dose in water"
+   "Tube potential and added filtration",
+   "Mean energy and homogeneity coefficient",
+   "Mean energy and depth of 50 % dose",
+   "Tube potential and half-value layer"
   ],
-  "a": 2,
-  "x": "TG-61 uses the generating potential and the HVL together to specify the quality for chamber calibration; the HVL alone is used to select conversion and correction factors. HVL is quoted in mm Al for roughly 40 to 150 kV and in mm Cu for roughly 100 to 300 kV. The tube potential alone does not describe the filtration. The mean energy is not measured directly and the depth of 50 % dose depends on field size and distance."
+  "a": 3,
+  "x": "TG-61 uses the tube potential together with the half-value layer to match the chamber calibration to the clinical beam; the half-value layer alone then selects the conversion and correction factors. Added filtration is not enough, because the inherent filtration of the tube also shapes the spectrum. The mean energy is not measured directly in the clinic. The homogeneity coefficient describes the spread of the spectrum and is a useful extra check, but it is not the TG-61 quality index. The depth of 50 % dose changes with field size and SSD, so it is not a property of the beam quality alone."
  },
  {
   "id": "kvt-012",
   "t": "kvdosimetry",
   "lv": 1,
-  "q": "The air-kerma calibration coefficient N<sub>K</sub> of an ionisation chamber for a kilovoltage beam quality is defined as:",
+  "q": "What does the calibration coefficient N<sub>K</sub> of an ionisation chamber give for each unit of corrected reading?",
   "o": [
-   "The air kerma free in air at the reference point divided by the corrected electrometer reading, at that beam quality",
-   "The absorbed dose to water at 2 cm depth divided by the corrected reading",
-   "The absorbed dose to air in the chamber cavity divided by the charge collected",
-   "The ratio of the readings of the chamber in the user's beam and the standard beam"
+   "The air kerma, free in air, at the reference point",
+   "The water kerma, free in air, at the reference point",
+   "The absorbed dose to water at 2 cm depth in a phantom",
+   "The absorbed dose to the air in the chamber cavity"
   ],
   "a": 0,
-  "x": "N<sub>K</sub> = K<sub>air</sub>/M, with M the reading corrected for influence quantities. It is determined at a standards laboratory for several qualities, and a value is selected by interpolation for the user's beam. It is an air-kerma coefficient, so converting to dose to water needs the mass energy-absorption coefficient ratio and, in air, the backscatter factor. It is not a dose-to-water coefficient and not a relative ratio."
+  "x": "N<sub>K</sub> = K<sub>air</sub>/M: the air kerma free in air at the reference point, divided by the reading M corrected for influence quantities. It holds for one beam quality, so the user interpolates between the qualities on the certificate. The water kerma free in air needs a further factor, the ratio of the mass energy-absorption coefficients of water and air. The dose to water in a phantom needs that ratio and the chamber corrections in water; a coefficient that gives it directly is N<sub>D,w</sub>. The dose to the air in the cavity is the quantity behind the older cavity-gas coefficients for megavoltage beams."
  },
  {
   "id": "kvt-013",
   "t": "kvdosimetry",
   "lv": 2,
-  "q": "According to TG-61, which method should be used to find the dose to water at the surface of a patient in a 70 kV beam?",
+  "q": "Which method does TG-61 recommend for the dose to water at the surface of a patient in a 70 kV beam?",
   "o": [
-   "The in-phantom method, with the chamber at 2 cm depth",
-   "The in-air method without any backscatter factor, because air kerma equals surface dose",
-   "The in-air method, with a backscatter factor B<sub>w</sub>",
-   "Either method, because the choice does not change the result"
+   "An in-air reading, taken directly as the surface dose",
+   "An in-air reading, multiplied by the backscatter factor",
+   "A reading at 2 cm in water, divided by the depth dose",
+   "A reading at 2 cm in water, taken as the surface dose"
   ],
-  "a": 2,
-  "x": "TG-61 recommends the in-air (backscatter) method for 40 to 300 kV when the point of interest is at the surface, and the in-phantom method (reference depth 2 cm) for 100 to 300 kV when the point of interest is at depth. The in-air result is the water kerma free in air times B<sub>w</sub>, because radiation scattered from the patient adds to the surface dose. The in-phantom method is not intended for qualities below 100 kV."
+  "a": 1,
+  "x": "TG-61 recommends the in-air method for 40 to 300 kV when the point of interest is at the surface. The reading is made without a phantom, so the backscatter factor B<sub>w</sub> must be put in to account for radiation scattered back from the patient; an in-air reading taken directly as the surface dose is too low. The in-phantom method, with the chamber at 2 cm depth, is meant for 100 to 300 kV and a point at depth. At 70 kV it is outside its range, and dividing by the depth dose adds the uncertainty of a steep curve. A reading at 2 cm taken as the surface dose is far too low, because the dose falls quickly with depth."
  },
  {
   "id": "kvt-014",
   "t": "kvdosimetry",
   "lv": 2,
-  "q": "What does the stem correction P<sub>stem,air</sub> account for in the TG-61 in-air method?",
+  "q": "Which effect does the factor P<sub>stem,air</sub> correct for in the TG-61 in-air method?",
   "o": [
-   "The difference in the response of the chamber stem and cable between the calibration beam and the user's beam, because a different part of the stem is irradiated",
-   "The change in air density between calibration and measurement",
-   "The loss of charge by recombination in the chamber",
-   "The difference between the effective point of measurement and the chamber centre"
+   "A change in the photon spectrum between the calibration and user beams",
+   "A displacement of water by the stem when the chamber is in a phantom",
+   "A change in photon scatter from the stem between calibration and use",
+   "A leakage current from the stem and cable when the beam is off"
   ],
-  "a": 0,
-  "x": "Photons scattered from the chamber stem add to the signal, and that scatter depends on how much of the stem is in the field. The calibration field and the user's (usually smaller) field irradiate different lengths of stem, so the stem scatter differs; the factor is unity when the two field sizes are the same and otherwise is determined as the protocol describes. Density is the k<sub>TP</sub> correction and recombination is P<sub>ion</sub>; the effective point of measurement is handled by positioning."
+  "a": 2,
+  "x": "Photons scattered in the chamber stem add to the reading, and their number depends on how much of the stem is irradiated. The field at the standards laboratory and the clinical field usually differ in size, so the stem scatter differs; P<sub>stem,air</sub> corrects for this and is 1 when the two fields are the same size. A change in the photon spectrum is dealt with by interpolating N<sub>K</sub> to the quality of the user's beam. Water displaced by the chamber matters only in the in-phantom method, which has its own chamber factor. Leakage is measured with the beam off and subtracted from the reading."
  },
  {
   "id": "kvt-015",
   "t": "kvdosimetry",
   "lv": 2,
-  "q": "A half-value layer is measured with the absorber close to the chamber in a wide beam. How does this affect the result?",
+  "q": "An HVL is measured in a wide beam with the absorber close to the chamber. How does the result compare with the narrow-beam HVL?",
   "o": [
-   "The measured HVL is too small, because scatter adds low-energy photons",
-   "The HVL is unaffected because the HVL is a property of the spectrum only",
-   "The measured HVL is correct but the second HVL is too large",
-   "The measured HVL is too large, because scattered photons reach the chamber and the attenuation looks smaller"
+   "Too large, because the absorber hardens the beam that it transmits",
+   "Too small, because scatter from the absorber is softer than the beam",
+   "Unchanged, because the HVL depends on the spectrum and not on geometry",
+   "Too large, because scatter from the absorber adds to the reading"
   ],
   "a": 3,
-  "x": "HVL is defined in narrow-beam geometry, where only primary (unscattered) photons reach the detector. In a broad beam, scattered photons that would have been removed still reach the chamber, so more material is needed to halve the reading and the HVL is overstated. To measure it, use a small field, put the absorbers about midway between source and chamber, and keep the chamber well clear of the walls and floor."
+  "x": "The HVL is defined for a narrow beam, in which only unscattered photons reach the detector. In a wide beam, photons scattered in a nearby absorber also reach the chamber, so the reading falls too slowly and more absorber is needed to halve it. Hardening is not the cause: it is the same in a narrow beam and is part of the true HVL. The scatter is softer than the beam, but it adds to the reading, so it cannot make the HVL too small. The HVL is a property of the spectrum only if the geometry is right: a small field, with the absorber about midway between source and chamber."
  },
  {
   "id": "kvt-016",
   "t": "kvdosimetry",
   "lv": 3,
-  "q": "The first HVL of a beam is 2.08 mm Al and the second HVL is 2.75 mm Al. What is the homogeneity coefficient, and what does it say?",
+  "q": "In a narrow beam the air-kerma rate falls to 50 % behind 2.08 mm Al and to 25 % behind a total of 4.83 mm Al. What is the homogeneity coefficient of the beam?",
   "o": [
-   "1.32; the beam is monoenergetic",
-   "0.76; the beam is heterogeneous and hardens as it passes through material",
-   "0.43; the beam is monoenergetic",
-   "0.38; the beam is heterogeneous and softens in material"
+   "0.43",
+   "0.76",
+   "1.32",
+   "2.32"
   ],
   "a": 1,
-  "x": "The homogeneity coefficient is HVL₁/HVL₂ = 2.08/2.75 = 0.76. A monoenergetic beam gives 1.0. A value below 1 means the HVL increases with depth because the soft photons are removed first (beam hardening), as in any bremsstrahlung beam. The ratio inverted (1.32) is not the coefficient, and a coefficient above 1 would mean the beam softens; 0.43 is HVL<sub>1</sub>/(HVL<sub>1</sub> + HVL<sub>2</sub>) and 0.38 is half the coefficient, neither of which is the definition."
+  "x": "The first HVL is 2.08 mm Al. The second HVL is the extra thickness that halves the rate again: 4.83 − 2.08 = 2.75 mm Al. The homogeneity coefficient is HVL<sub>1</sub>/HVL<sub>2</sub> = 2.08/2.75 = 0.76. It is 1 for a single photon energy; a value below 1 shows a spectrum that hardens in the absorber, because the soft photons are removed first. Taking the total thickness of 4.83 mm as the second HVL gives 0.43. Turning the ratio over gives 1.32, and making both mistakes gives 2.32."
  },
  {
   "id": "kvt-017",
   "t": "kvdosimetry",
   "lv": 3,
-  "q": "In an in-air TG-61 calibration the corrected reading is 15.00 nC for a 10 s exposure. N<sub>K</sub> = 46.5 mGy nC⁻¹, P<sub>stem,air</sub> = 1.002, (μ<sub>en</sub>/ρ) water to air = 1.020 and B<sub>w</sub> = 1.150. What is the dose rate to water at the surface?",
+  "q": "In a TG-61 in-air calibration the fully corrected reading is 15.00 nC for a 10 s exposure. N<sub>K</sub> = 46.5 mGy/nC, P<sub>stem,air</sub> = 1.002, the water-to-air ratio of (μ<sub>en</sub>/ρ) is 1.020 and B<sub>w</sub> = 1.150. What is the dose rate to water at the surface?",
   "o": [
-   "4.28 Gy min⁻¹",
-   "4.92 Gy min⁻¹",
-   "4.82 Gy min⁻¹",
-   "0.82 Gy min⁻¹"
+   "4.92 Gy/min",
+   "3.72 Gy/min",
+   "4.28 Gy/min",
+   "8.20 Gy/min"
   ],
-  "a": 1,
-  "x": "D<sub>w</sub> = M N<sub>K</sub> P<sub>stem,air</sub> (μ<sub>en</sub>/ρ)<sub>air</sub><sup>w</sup> B<sub>w</sub> = 15.0 × 46.5 × 1.002 × 1.02 × 1.15 = 819.8 mGy in 10 s, which is 4.92 Gy min⁻¹. Leaving out B<sub>w</sub> gives 4.28, leaving out the water-to-air ratio gives 4.82, and forgetting to scale 10 s to a minute gives 0.82."
+  "a": 0,
+  "x": "D<sub>w</sub> = M N<sub>K</sub> P<sub>stem,air</sub> (μ<sub>en</sub>/ρ)<sub>air</sub><sup>w</sup> B<sub>w</sub> = 15.00 × 46.5 × 1.002 × 1.020 × 1.150 = 819.8 mGy in 10 s. One minute holds six such exposures, so the dose rate is 0.8198 × 6 = 4.92 Gy/min. Leaving out B<sub>w</sub> gives 4.28 Gy/min, the rate without scatter from the patient. Dividing by B<sub>w</sub>, as if the in-air reading already contained backscatter, gives 3.72 Gy/min. Taking 10 s as a tenth of a minute gives 8.20 Gy/min."
  },
  {
   "id": "kvt-018",
   "t": "kvdosimetry",
   "lv": 3,
-  "q": "For a 10 cm diameter field at SSD 10 cm the TG-61 backscatter factor B<sub>w</sub> is 1.269 at HVL 0.1 mm Cu, 1.311 at 0.5 mm Cu, 1.294 at 1.0 mm Cu, 1.227 at 2.0 mm Cu and 1.126 at 5.0 mm Cu. What does this show?",
+  "q": "For a 10 cm diameter field at SSD 10 cm, the TG-61 backscatter factor B<sub>w</sub> is 1.269 at an HVL of 0.1 mm Cu, 1.311 at 0.5 mm Cu, 1.227 at 2.0 mm Cu and 1.126 at 5.0 mm Cu. What explains the rise and then the fall, in that order?",
   "o": [
-   "B<sub>w</sub> rises steadily with HVL because harder beams penetrate further",
-   "B<sub>w</sub> is independent of HVL for fields of 10 cm",
-   "B<sub>w</sub> falls with HVL because the field size effectively shrinks",
-   "After a maximum near 0.5 mm Cu, B<sub>w</sub> falls as the beam hardens, because harder photons scatter back less"
+   "Less photoelectric absorption of scatter, then a longer electron range",
+   "More forward scattering, then more photoelectric absorption of scatter",
+   "A longer electron range, then more photoelectric absorption of scatter",
+   "Less photoelectric absorption of scatter, then more forward scattering"
   ],
   "a": 3,
-  "x": "Backscatter comes from Compton and Rayleigh scattering in the patient; at higher photon energies the scattered photons are more forward-directed and fewer return to the surface, while very soft beams are absorbed before they can scatter back. B<sub>w</sub> therefore peaks at an intermediate quality and falls for harder beams, and it increases with field size (about 1.05 for a 1 cm field up to 1.36 for 20 cm at HVL 0.5 mm Cu, SSD 10 cm). It must be taken for the actual HVL, field size and SSD."
+  "x": "In the softest beam much of the scatter is absorbed by the photoelectric effect before it gets back to the surface. This absorption falls steeply as the energy rises, so B<sub>w</sub> rises at first. In harder beams the Compton photons go more and more forward, and those that do turn back carry a smaller share of the primary energy, so B<sub>w</sub> falls. The reversed order fails because photoelectric absorption becomes weaker, not stronger, as the HVL rises. The electron range explains neither part: it stays below 1 mm in water at these energies, and backscatter is an effect of photons."
  },
  {
   "id": "kvt-019",
   "t": "kvdosimetry",
   "lv": 1,
-  "q": "Which statement best distinguishes commissioning of a kilovoltage unit from its routine QA?",
+  "q": "What does the commissioning of a kilovoltage unit supply as the baseline for its routine QA?",
   "o": [
-   "Commissioning establishes the baseline data and calibration for every clinical beam condition; QA tests later that the unit still agrees with those baselines",
-   "Commissioning is performed by the vendor and QA by the physicist, using the same tests",
-   "Commissioning checks only safety interlocks and QA checks only output",
-   "Commissioning measures the HVL and QA does not need to measure it again"
+   "The manufacturer's typical data for each clinical beam",
+   "The measured data and calibration of each clinical beam",
+   "The proof that each beam meets the purchase specification",
+   "The monthly constancy results for each clinical beam"
   ],
-  "a": 0,
-  "x": "Commissioning builds the data set used clinically (calibration for each kV and filter, HVL, applicator factors, depth doses, backscatter or field-size factors, transmission of shielding, timer error) and records baselines. QA compares constancy with those baselines at set frequencies, and repeats the full calibration and HVL measurement at an interval set by protocol. Acceptance testing against the specification and safety tests come first and are not the same as commissioning."
+  "a": 1,
+  "x": "Commissioning measures the data that will be used clinically (calibration, HVL, applicator factors, depth dose, timer end error) for each combination of kV and filter, and records them as baselines. Routine QA repeats some of the tests at set intervals and compares the results with those baselines. The manufacturer's typical data describe the model, not this unit, and can serve only as a check on the measurements. Proof that the beams meet the purchase specification comes from acceptance testing, which is done first. Monthly constancy results are a product of the QA itself: they are what is compared with the baseline."
  },
  {
   "id": "kvt-020",
   "t": "kvdosimetry",
   "lv": 3,
-  "q": "The timer end error of a superficial unit is found from two exposures: 36.42 nC for a set time of 30 s and 144.42 nC for 120 s. Using M = r (t + e), what is the end error e?",
+  "q": "The reading of a superficial unit follows M = r (t + e), where r is the constant reading rate, t the set time and e the timer end error (positive when extra time is delivered). The readings are 36.42 nC for 30 s and 144.42 nC for 120 s. What is e?",
   "o": [
-   "−0.35 s (time lost)",
-   "+0.88 s",
-   "+0.35 s (extra time delivered)",
-   "+0.10 s"
+   "−1.04 s",
+   "−0.35 s",
+   "0.35 s",
+   "1.04 s"
   ],
   "a": 2,
-  "x": "Because M<sub>a</sub> = r(30 + e) and M<sub>b</sub> = r(120 + e), e = (M<sub>a</sub>·120 − M<sub>b</sub>·30)/(M<sub>b</sub> − M<sub>a</sub>) = (36.42 × 120 − 144.42 × 30)/108.00 = 0.35 s. The positive sign means the exposure delivers the equivalent of 0.35 s more than the set time (from the rise and fall of the high voltage); the set time must be reduced by e. A negative answer comes from writing the numerator the wrong way round (M<sub>b</sub>·30 − M<sub>a</sub>·120); +0.88 s and +0.10 s do not satisfy both readings."
+  "x": "The end error cancels in the difference: r = (144.42 − 36.42)/(120 − 30) = 1.200 nC/s. Then 36.42/1.200 = 30.35 s, so e = 0.35 s, and the long exposure agrees: 144.42/1.200 = 120.35 s. The set time must be reduced by 0.35 s. The value −0.35 s has the sign turned over, as if time were lost. Taking the rate from the short exposure alone (36.42/30 = 1.214 nC/s) is wrong because that rate already contains the end error: it gives 144.42/1.214 = 118.96 s for the long one, so −1.04 s, or 1.04 s if the sign is turned over as well."
  },
  {
   "id": "kvt-021",
   "t": "kvdosimetry",
-  "lv": 3,
-  "q": "Why is the overall uncertainty of reference dosimetry for kilovoltage beams larger than for megavoltage beams calibrated with TG-51 or TRS-398?",
+  "lv": 2,
+  "q": "Why is the uncertainty of reference dosimetry larger for kilovoltage beams than for megavoltage beams?",
   "o": [
-   "Kilovoltage beams are always unstable, so repeated readings never agree",
-   "Ion chambers cannot be used in kilovoltage beams",
-   "The dose rate is so high that recombination cannot be corrected",
-   "The chamber response and the conversion factors depend strongly on photon energy, are taken from tables for the measured HVL, and calibration qualities rarely match the clinical beam exactly"
+   "The recombination at kilovoltage dose rates is too large to be corrected",
+   "The air-density correction is larger for a chamber used without a phantom",
+   "The secondary electrons do not reach equilibrium in the chamber wall",
+   "The chamber response and the dose factors vary steeply with photon energy"
   ],
   "a": 3,
-  "x": "At low photon energies the photoelectric effect makes the energy dependence of the chamber and of the (μ<sub>en</sub>/ρ) and backscatter factors strong, so an error in HVL or interpolation of N<sub>K</sub> is magnified. Well-maintained units are stable, chambers work well, and recombination is a small correction at typical rates. The uncertainty in dose to water is typically a few per cent, which is why the protocols encourage cross-checking with an independent chamber or the other method."
+  "x": "At low photon energies the photoelectric effect makes the chamber response, the ratio of (μ<sub>en</sub>/ρ) and the backscatter factor depend strongly on beam quality, so an error in the HVL or in the interpolation of N<sub>K</sub> passes into the dose. The calibration qualities also seldom match the clinical beam exactly. Recombination is a small correction at a few gray per minute in a continuous beam. The air-density correction depends on temperature and pressure and is the same with or without a phantom. Equilibrium in the wall is easily reached, because the secondary electrons travel only a fraction of a millimetre."
  },
  {
   "id": "kvt-w03",
@@ -467,142 +467,142 @@
  {
   "id": "kvt-022",
   "t": "kvplanning",
-  "lv": 1,
-  "q": "What is the effect of increasing the HVL of a superficial beam (by raising kV or filtration) on the percentage depth dose at 2 cm in water?",
+  "lv": 2,
+  "q": "The HVL of a superficial beam is increased by raising the kV, with the same applicator and SSD. How does the percentage depth dose at 2 cm in water change, and why?",
   "o": [
-   "It decreases, because harder beams are scattered more",
-   "It increases, because the beam is more penetrating",
-   "It is unchanged, because depth dose depends only on field size",
-   "It increases only if the SSD is also reduced"
+   "It rises, because the dose maximum moves to a greater depth",
+   "It falls, because harder photons interact less often at 2 cm",
+   "It rises, because the beam is attenuated less per centimetre",
+   "It is unchanged, because it depends on field size and SSD"
   ],
-  "a": 1,
-  "x": "A harder beam is attenuated less per centimetre, so the dose falls more slowly with depth and the percentage depth dose rises. For one published unit at 15 cm SSD (applicators of 1.5 to 5 cm) the dose at 2 cm depth is about 14 to 16 % at 50 kV, 26 to 29 % at 70 kV and 36 to 41 % at 100 kV. Field size and SSD also matter, but they are separate effects."
+  "a": 2,
+  "x": "A harder beam loses less of its intensity in each centimetre of water, so more of the surface dose is left at 2 cm. For one published unit at 15 cm SSD it is 14 to 16 % at 50 kV, 26 to 29 % at 70 kV and 36 to 41 % at 100 kV. The dose maximum does not move deeper: it stays at the surface at all these energies. Harder photons do interact less often, but this is also true at the surface to which the dose is normalised, and a larger share of them arrives at 2 cm. Field size and SSD also affect the depth dose, but they do not cancel the effect of beam quality."
  },
  {
   "id": "kvt-023",
   "t": "kvplanning",
-  "lv": 1,
-  "q": "Where is the maximum dose on the central axis of a 70 kV beam incident on a flat patient surface?",
+  "lv": 2,
+  "q": "At what depth in water is the dose on the central axis of a 70 kV beam greatest, and why?",
   "o": [
-   "At about 1 mm depth, where electron equilibrium is reached",
-   "At about 1.5 cm depth, as for a 6 MV beam",
-   "At the surface, because there is no build-up and backscatter adds to the surface dose",
-   "At a depth equal to the HVL"
+   "At 5 mm, because the secondary electrons need that depth to build up",
+   "At the surface, because the secondary electrons travel less than 0.1 mm",
+   "At 15 mm, because the scattered photons need that depth to build up",
+   "At one HVL in water, because half of the photons have interacted there"
   ],
-  "a": 2,
-  "x": "The secondary electrons at kilovoltage energies have ranges of micrometres to a fraction of a millimetre, so charged-particle equilibrium is reached almost at the surface and the dose falls from there. There is no skin sparing in the megavoltage sense; the surface dose includes backscatter and is 100 % on the central axis. The depth at which the dose falls to half is of the order of 0.5 to 2 cm for typical superficial beams."
+  "a": 1,
+  "x": "The electrons set in motion by 70 kV photons have energies below 70 keV and ranges in water below 0.1 mm. The build-up is complete almost at the surface, and the dose falls from there. A build-up of 5 mm belongs to cobalt-60, and one of 15 mm to a 6 MV beam: in both it follows from the longer range of the secondary electrons, not from scattered photons. Scatter in a 70 kV beam also adds dose at the surface, as backscatter. At the depth of one HVL half of the primary photons are gone, so the dose is lower there. A kilovoltage beam therefore has no skin sparing."
  },
  {
   "id": "kvt-024",
   "t": "kvplanning",
   "lv": 2,
-  "q": "For a kilovoltage beam of fixed quality and applicator, how does the percentage depth dose at 2 cm change when the SSD is increased from 15 cm to 30 cm?",
+  "q": "The SSD of a kilovoltage beam is increased from 15 cm to 30 cm, with the same beam quality and field size at the surface. How does the percentage depth dose at 2 cm change, and why?",
   "o": [
-   "It rises, because the inverse-square fall with depth is less steep at a longer distance",
-   "It falls, because the beam diverges more",
-   "It is unchanged, because PDD is normalised to the surface",
-   "It falls, because scatter is reduced at long SSD"
+   "It rises, because the inverse-square fall in tissue is less steep",
+   "It rises, because the longer path in air hardens the beam noticeably",
+   "It falls, because the dose rate is lower at the longer distance",
+   "It is unchanged, because the dose is normalised at the surface"
   ],
   "a": 0,
-  "x": "The PDD includes the inverse-square factor [SSD/(SSD + d)]². Going from 15 to 30 cm raises that factor at 2 cm from (15/17)² = 0.78 to (30/32)² = 0.88, so depth dose rises by about 13 % relative (the backscatter factor changes only slightly). This is one reason longer SSDs are chosen when more depth dose is needed and the dose rate allows."
+  "x": "The percentage depth dose contains the inverse-square factor [SSD/(SSD + d)]<sup>2</sup>. At 2 cm depth it rises from (15/17)<sup>2</sup> = 0.78 to (30/32)<sup>2</sup> = 0.88, so the percentage depth dose rises by about 13 % of its value. Another 15 cm of air removes few photons and hardens the beam very little. The dose rate does fall at the longer distance, but it falls at the surface as well, and the percentage depth dose is the ratio of the two. Normalising at the surface removes the effect of output, not the change in the ratio."
  },
  {
   "id": "kvt-025",
   "t": "kvplanning",
   "lv": 2,
-  "q": "A lesion needs a larger applicator, other conditions the same. How does the central-axis percentage depth dose in a kilovoltage beam change?",
+  "q": "At 50 kV and 15 cm SSD, a 1.5 cm applicator is replaced by a 5 cm applicator. How does the percentage depth dose at 2 cm on the central axis change, and why?",
   "o": [
-   "It decreases markedly, because the beam is less penetrating",
-   "It is unchanged, because the primary beam has not changed",
-   "It increases modestly, because more scattered radiation reaches depth",
-   "It increases markedly, as for megavoltage beams"
+   "It rises a little, because a wider beam has a larger HVL",
+   "It falls a little, because a wider beam diverges more",
+   "It rises a little, because more scatter reaches that point",
+   "It is unchanged, because the primary beam on the axis is the same"
   ],
   "a": 2,
-  "x": "The scatter contribution at depth grows with the field area. For kilovoltage beams this effect is small compared with the effect of HVL: for a published 50 kV beam at 15 cm SSD the dose at 2 cm depth rises from 14.0 % for a 1.5 cm applicator to 16.2 % for a 5 cm applicator. Surface backscatter also rises with field size, so the output (the applicator factor) rises as well."
+  "x": "A larger field irradiates more tissue around the axis, and more photons are scattered from it to the point at depth. For one published unit the dose at 2 cm rises from 14.0 % to 16.2 % between these two applicators, a small change compared with that from a higher kV. The HVL is a property of the spectrum, set by kV and filtration, and does not grow with the field. The inverse-square fall along the axis depends on the distance from the source, not on the width of the beam. The primary dose on the axis is indeed the same, but the depth dose includes scatter."
  },
  {
   "id": "kvt-026",
   "t": "kvplanning",
-  "lv": 3,
-  "q": "A nose lesion protrudes so that the skin surface at its centre is 3.0 cm closer to the source than the 30.0 cm SSD at which the surface dose rate was calibrated. By how much does the surface dose rate at the lesion centre differ from the calibrated value, ignoring changes in backscatter?",
+  "lv": 2,
+  "q": "The surface dose rate of a kilovoltage unit is 3.00 Gy/min at the calibration SSD of 30.0 cm. A nose lesion protrudes, so that its surface is 4.0 cm closer to the source. What is the dose rate there, if the change in backscatter is ignored?",
   "o": [
-   "23 % higher",
-   "11 % higher",
-   "19 % lower",
-   "10 % lower"
+   "2.25 Gy/min",
+   "2.60 Gy/min",
+   "3.46 Gy/min",
+   "3.99 Gy/min"
   ],
-  "a": 0,
-  "x": "The distance to the surface is 27.0 cm, so the inverse-square factor is (30.0/27.0)² = 1.235, that is 23.5 % higher. The linear estimate (30/27 − 1 = 11 %) is too low; 19 % lower is the factor inverted (27/30)², which would apply to a surface farther from the source; 10 % lower is a mistake in both sign and square. Such steep gradients are why the treatment distance is set on the actual surface and why bolus or a larger SSD can be better."
+  "a": 3,
+  "x": "The surface is at 30.0 − 4.0 = 26.0 cm, so the inverse-square law gives 3.00 × (30.0/26.0)<sup>2</sup> = 3.00 × 1.331 = 3.99 Gy/min, 33 % more than at the calibration distance. Leaving out the square gives 3.46 Gy/min. Turning the ratio over gives 2.25 Gy/min, or 2.60 Gy/min without the square: both say that the rate falls when the source is closer. The steep change is the reason to set the distance on the actual surface, and to consider bolus or a longer SSD for a curved one."
  },
  {
   "id": "kvt-027",
   "t": "kvplanning",
   "lv": 2,
-  "q": "Why is the dose to bone higher than to adjacent soft tissue in a superficial or orthovoltage beam?",
+  "q": "Why does bone absorb a higher dose than the soft tissue next to it in a 100 kV beam?",
   "o": [
-   "Bone has a higher electron density per gram, so Compton interactions dominate",
-   "Bone has lower density and the beam is less attenuated before reaching it",
-   "Backscatter from the air behind bone adds dose",
-   "The photoelectric interaction dominates and varies roughly as Z³, so bone absorbs more energy per unit mass than soft tissue"
+   "Its higher atomic number gives more photoelectric absorption per gram",
+   "Its higher atomic number gives more pair production per gram",
+   "Its higher mass density gives more energy absorption per gram",
+   "Its higher electron density gives more Compton scattering per gram"
   ],
-  "a": 3,
-  "x": "At low photon energies the photoelectric cross-section varies strongly with atomic number (about Z³ per unit mass, Z⁴ or more per atom), so calcium and phosphorus in bone absorb much more energy per unit mass than soft tissue. Bone has slightly fewer electrons per gram than water, so the first option is false. The effect declines as the photon energy rises and nearly disappears at megavoltage energies. It matters for bone or cartilage near the surface (ear, nose, skull) and means that the dose to bone is not the dose to water in the tissue it replaces."
+  "a": 0,
+  "x": "The photoelectric absorption per unit mass varies roughly as Z<sup>3</sup>, so the calcium and phosphorus in bone absorb much more energy per gram than soft tissue does at these photon energies. Pair production needs photons above 1.022 MeV, and a 100 kV beam has none above 0.1 MeV. A higher mass density means more energy absorbed per cubic centimetre, but dose is energy per unit mass, so density alone does not raise it. Bone has slightly fewer electrons per gram than water, so Compton scattering per gram is not higher. The excess falls as the energy rises and nearly disappears in megavoltage beams."
  },
  {
   "id": "kvt-028",
   "t": "kvplanning",
   "lv": 2,
-  "q": "A lead eye shield is placed behind the eyelid during kilovoltage treatment of a lid lesion. Why is it coated with a low-Z material such as acrylic or wax on the side facing the tissue?",
+  "q": "A lead eye shield lies behind the eyelid during kilovoltage treatment of a lid lesion. What does the layer of wax or acrylic between the lead and the eyelid do?",
   "o": [
-   "To increase the attenuation of the lead for the primary beam",
-   "To absorb the secondary electrons and low-energy characteristic x-rays from the lead, which would otherwise raise the dose to the tissue next to it",
-   "To make the shield visible on the verification image",
-   "To reduce the heat produced in the lead"
+   "It hardens the primary beam before the photons reach the lead",
+   "It absorbs the photoelectrons and soft x-rays given off by lead",
+   "It adds enough attenuation for a thinner lead shield to be used",
+   "It replaces the photon backscatter that the lead takes away"
   ],
   "a": 1,
-  "x": "A kilovoltage beam in lead produces photoelectrons and characteristic x-rays (lead L and K lines) whose energy is deposited in the first millimetre of tissue, enhancing the dose at the interface. A low-Z coating (typically a fraction of a millimetre to a millimetre) absorbs them without much attenuating the primary photons; it does not increase the shielding. Comfort, positioning and sterilisation are also reasons to coat it, but they are not the physical one."
+  "x": "Kilovoltage photons release photoelectrons and characteristic x-rays from lead. Without a cover, these deposit their energy in the first millimetre of the eyelid and raise its dose. A thin layer of low atomic number absorbs them and gives off very little of its own. Such a thin layer removes few primary photons, so it neither hardens the beam noticeably nor allows thinner lead. It is also too thin to replace the backscatter of the missing tissue, and its purpose is to lower the dose at the interface, not to raise it. A smooth cover is also more comfortable, but that does not affect the dose."
  },
  {
   "id": "kvt-029",
   "t": "kvplanning",
-  "lv": 3,
-  "q": "The HVL of lead for a given kilovoltage beam is 0.15 mm in narrow-beam geometry. What fraction of the incident air kerma is transmitted by a 0.50 mm lead sheet?",
+  "lv": 2,
+  "q": "The HVL of lead for a kilovoltage beam is 0.15 mm in narrow-beam geometry. What fraction of the incident air kerma does a 0.50 mm lead sheet transmit in this geometry, if the HVL is taken as constant?",
   "o": [
-   "12.5 %",
+   "3.6 %",
+   "15 %",
    "9.9 %",
-   "30 %",
-   "3.1 %"
+   "30 %"
   ],
-  "a": 1,
-  "x": "0.50 mm is 0.50/0.15 = 3.33 HVLs, so the transmission is 2^(−3.33) = 0.0992, about 9.9 %. Rounding to 3 HVLs gives 12.5 %; using the ratio 0.15/0.50 gives 30 %, which has no physical basis. The value of 3.1 % would be 5 HVLs. A thicker sheet, often 1 mm or more, is used for a cut-out when the transmission must be well below 1 %."
+  "a": 2,
+  "x": "The sheet is 0.50/0.15 = 3.33 HVLs thick, so it transmits 2<sup>−3.33</sup> = 0.099, or 9.9 %. Using e in place of 2, as if 0.15 mm were the thickness for a fall to 1/e, gives e<sup>−3.33</sup> = 3.6 %. Dividing 50 % by the number of HVLs gives 15 %, but each HVL halves what is left. The simple ratio 0.15/0.50 gives 30 %, which has no physical basis. A cut-out that must transmit well below 1 % needs more than 1 mm of lead in this beam, and scatter behind a real shield adds to the narrow-beam value."
  },
  {
   "id": "kvt-030",
   "t": "kvplanning",
   "lv": 2,
-  "q": "A skin lesion on the cheek 4 mm deep lies near the lower eyelid and the patient cannot keep still for long. Which feature of kilovoltage treatment most favours it over a 6 MeV electron beam?",
+  "q": "A skin lesion 4 mm deep lies on the cheek near the lower eyelid. Which property of a 100 kV beam with a lead cut-out favours it over a 6 MeV electron beam?",
   "o": [
-   "Higher dose to the bone under the lesion",
-   "A greater range, which treats deeper tissue behind the lesion",
-   "Skin sparing, which reduces the acute skin reaction",
-   "A sharp fall in dose with depth, a small penumbra with a lead cut-out, and no need for bolus to bring the dose to the surface"
+   "A dose maximum below the surface, which spares the skin",
+   "Full dose at the surface without bolus, and a narrow penumbra",
+   "A lower dose to the bone under the lesion than with electrons",
+   "A finite range, beyond which there is almost no dose"
   ],
-  "a": 3,
-  "x": "For superficial lesions near the eye, kilovoltage beams give maximum dose at the surface and a fast fall-off, and lead cut-outs and internal shields sharpen the edge, so only a thin layer is treated. A 6 MeV electron beam would need bolus to bring the dose to the surface and would irradiate deeper. Higher bone dose, greater range and skin sparing are disadvantages or untrue."
+  "a": 1,
+  "x": "A 100 kV beam has its dose maximum at the surface, so no bolus is needed, and a lead cut-out on the skin gives a narrow penumbra, which helps so close to the eye. A 6 MeV electron beam usually needs bolus for full surface dose and has a wider penumbra. Kilovoltage beams do not spare the skin. The dose to bone is higher with kilovoltage photons, because of photoelectric absorption, and must be weighed against the gain. A finite range is a property of electrons: a photon beam falls off steadily and still gives some dose at several centimetres."
  },
  {
   "id": "kvt-031",
   "t": "kvplanning",
   "lv": 1,
-  "q": "Which set of items is the minimum that a kilovoltage treatment prescription and record should state so that the treatment can be reproduced?",
+  "q": "The set time of a kilovoltage treatment is to be calculated again from the treatment record and the calibration tables of the unit, which runs each beam at a fixed mA. There is no shielding or bolus. Besides the dose per fraction, which recorded items are needed?",
   "o": [
-   "Tube potential, filtration or HVL, applicator, SSD, dose and fractions, the dose point (surface or depth), and any shielding or bolus",
-   "Dose and fractions only, because the physics is set by the unit",
-   "Tube potential and treatment time only",
-   "The site and the energy in MeV"
+   "kV, mA, applicator, field size and the set time",
+   "kV, mA, HVL, filter and the dose rate in air",
+   "MeV, field size, SSD and the monitor units",
+   "kV, HVL, applicator, SSD and the dose point"
   ],
-  "a": 0,
-  "x": "Kilovoltage doses depend on the beam quality, the applicator, the distance and the dose point, so each must be recorded for the plan to be reproducible and checkable; the treatment time is derived from them. Dose and fractions alone would leave the beam undefined. A time without the conditions cannot be checked. Energies in MeV belong to electron beams."
+  "a": 3,
+  "x": "The dose rate depends on the beam quality (kV with HVL or filtration), the applicator and the distance, and the dose has a meaning only at a stated point, the surface or a depth. With these five items and the current calibration the time can be calculated again. A record with mA, field size and set time leaves out the HVL or filtration, the SSD and the dose point, and the old time is the value to be checked, not a starting point. A record with the filter and the dose rate in air leaves out the applicator, the SSD and the dose point. MeV and monitor units belong to linac beams. When shielding or bolus is used, it is recorded too."
  },
  {
   "id": "kvt-w05",
