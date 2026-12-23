@@ -11,12 +11,16 @@
 //      control is changed by real keys and a choice clicked; then either Reset set-up puts every control back, or that set-up
 //      offers neither the changed mark nor Reset (each such set-up is named in a note); at 375 the controls sheet's Reset
 //      follows Reset set-up after the sheet repaints (fold and unfold), on machines-room after a view change and on accel
+//   3c. the first change: a choice whose page builds the dock again (linac, tank, dosimetry, beams) or a button of the page's own
+//      that sets values (mrphys, tps) marks the set-up at once, and after a second press Reset set-up puts every kit control
+//      back, at 1440 with the mouse and at 375 where the sheet's Reset is itself the next press; a press that changes nothing
+//      never marks; imaging, whose dock holds no control, offers no Reset
 //   4. the phone bar's Controls at 375 x 812: on detectors and qa it brings the page's own controls into view with the focus;
 //      on imaging (an empty dock, its controls in the analysis) it brings a control of the analysis into view with the focus
 //      and no empty sheet opens; on tank it still opens the sheet;
 //      Results with the sheet open lands on a heading, never on the analysis box
 //   5. listeners: ten simulator visits leave as many bl:guide listeners on the document as one visit does
-//   node tools/t_v4_settle.mjs [--page <file or URL>] [--only reach|keys|edge|reset|controls|listen]   (about 6 min; reset is 5 of them)
+//   node tools/t_v4_settle.mjs [--page <file or URL>] [--only reach|keys|edge|reset|first|controls|listen]   (about 7 min; reset is 6 of them)
 // Expected output: one line per failed check and a few notes, then "ok: all N checks" (exit 0) or "FAILED: k of N checks" (exit 1).
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -238,6 +242,53 @@ if (want('reset')) {
     }
     ok(s.errors().length === 0, 'sheet Reset at 375: no script error', s.errors().slice(0, 3));
   } finally { await s.close(); }
+}
+
+// ------------------------------------------------------------------ 3c. the first change in the dock
+if (want('reset') || want('first')) {
+  const VALS = `(() => { const o = {}; for (const e of document.querySelectorAll('.wb-rail [id]')) if (typeof e.set === 'function' && Object.getOwnPropertyDescriptor(e, 'value')) { try { o[e.id] = JSON.stringify(e.value); } catch (x) { o[e.id] = String(e.value); } } return o; })()`;
+  const SEEN = `(() => { const o = document.querySelector('.setup-open'), wb = o && (o.closest('.wrap.wb') || document.querySelector('.wrap.wb')); if (!wb) return null; const r = document.getElementById(wb.id + '-setup-reset'); return { id: wb.id, mark: /, changed/.test(o.getAttribute('aria-label') || ''), reset: !!r && !r.hidden, hash: location.hash }; })()`;
+  const UNFOLD = "(() => { document.querySelectorAll('.wb-rail details').forEach(d => { d.open = true; }); document.querySelectorAll('.wb-rail [aria-expanded=false]').forEach(b => { if (!b.getAttribute('aria-haspopup') && !/toggle|fold/.test(b.id)) b.click(); }); return true; })()";
+  const off = (a, b) => Object.keys(Object.assign({}, a, b)).filter(k => a[k] !== b[k]).map(k => k + ': ' + a[k] + ' -> ' + b[k]);
+  const REBUILD = [['linac-x6', '#linac-beam-mv10', '#linac-fff-out'], ['tank-pdd6', '#tank-type-cross', '#tank-mode-step'], ['dosimetry-photon398', '#dos-rad-electron', '#dos-proto-tg51']];
+  const WIDE = [['beams-x6pdd', '#beams-m-x6fff'], ['beams-x6pdd', '#beams-m-x10'], ['mrphys-contrast-t1w', '#mrphys-contrast-quick-pdw', '#mrphys-contrast-quick-t2w'], ['tps-lung', '#tps-beam-add']];
+  for (const [w, hh] of [[1440, 900], [375, 812]]) {
+    const s = await B.launch({ width: w, height: hh, dpr: 1 }), phone = w < 500;
+    const ready = async r => { await go(s, 'about', 250); await go(s, r, 1800); if (phone) { await s.eval('window.scrollTo(0, 0)'); await tap(s, '#tab-controls'); await s.wait(700); } await s.eval(UNFOLD); await s.wait(300); };
+    try {
+      await start(s);
+      for (const [r, ...presses] of phone ? REBUILD : REBUILD.concat(WIDE)) {
+        await ready(r);
+        const v0 = await J(s, VALS);
+        for (let i = 0; i < 3; i++) { await tap(s, '.wb-rail-title'); await s.wait(250); }
+        const q = await J(s, SEEN);
+        ok(q && q.reset && !q.mark, r + ' at ' + w + ': presses that change nothing do not mark the set-up, and Reset set-up is offered', JSON.stringify(q));
+        for (const p of presses) {
+          ok(await tap(s, p), r + ' at ' + w + ': ' + p + ' is there to press'); await s.wait(700);
+          const o = await J(s, SEEN), d = off(v0, await J(s, VALS));
+          ok(d.length > 0 && o.mark, r + ' at ' + w + ': ' + p + ' changes the dock and marks the set-up at once', JSON.stringify([o, d.slice(0, 3)]));
+        }
+        if (phone) await tap(s, '#' + q.id + '-sheet-reset');
+        else { await tap(s, '.setup-open'); await s.wait(300); await tap(s, '#' + q.id + '-setup-reset'); }
+        await s.wait(2100); await s.eval(UNFOLD); await s.wait(300);
+        const left = off(v0, await J(s, VALS)), z = await J(s, SEEN);
+        ok(!left.length, r + ' at ' + w + ': Reset set-up after ' + presses.join(' and ') + ' puts every control back', left.slice(0, 5).join('; '));
+        ok(z && !z.mark && z.reset && z.hash === q.hash, r + ' at ' + w + ': after Reset the same set-up, not marked, and Reset still offered', JSON.stringify(z));
+        await tap(s, '.wb-rail-title'); await s.wait(600);
+        const y = await J(s, SEEN); ok(y && !y.mark, r + ' at ' + w + ': and the next press that changes nothing leaves it unmarked', JSON.stringify(y));
+      }
+      if (!phone) {
+        await go(s, 'about', 250); await go(s, 'imaging-kspace', 1800);
+        const a = await J(s, SEEN);
+        const moved = await s.eval("(() => { const e = Array.from(document.querySelectorAll('#imaging-panels input[type=range]')).find(x => x.getClientRects().length && !x.disabled); if (!e) return ''; e.scrollIntoView({ block: 'center' }); e.focus(); return e.id || 'a slider'; })()");
+        for (let i = 0; i < 2; i++) await press(s, 'ArrowRight');
+        await s.wait(500);
+        const b = await J(s, SEEN);
+        ok(!!moved && a && b && !a.reset && !b.reset && !b.mark, 'imaging: its dock holds no control, so it offers no Reset set-up, before and after a change', JSON.stringify([a, b, moved]));
+      }
+      ok(s.errors().length === 0, 'the first change at ' + w + ': no script error', s.errors().slice(0, 3));
+    } finally { await s.close(); }
+  }
 }
 
 // ------------------------------------------------------------------ 4. the phone bar's Controls
