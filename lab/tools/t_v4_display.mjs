@@ -144,6 +144,8 @@ else {
     await S.eval("document.getElementById('disp-text-125').focus(); true");
     await key('Escape');
     const es = await J("({ open: BL.ui.display.isOpen(), focus: document.activeElement.id, hidden: document.getElementById('display').hidden, sheet: document.documentElement.getAttribute('data-sheet') })");
+    // it is closed at once; the sheet itself leaves the page when its short way out (--t-exit) is over
+    for (let i = 0; i < 10 && !es.hidden; i++) { await sleep(60); es.hidden = await J("document.getElementById('display').hidden"); }
     ok(!es.open && es.hidden && es.focus === 'top-display' && es.sheet === null, 'Escape inside the sheet closes it and gives the focus back to #top-display', es);
     // j. the sheet stays open across a change of page (it is beside the page, not of it)
     await openSheet();
