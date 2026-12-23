@@ -460,6 +460,8 @@
       launch.setAttribute('aria-haspopup','dialog');
       b.btnRun.after(launch);
       off.push(b.on('scene',reset),b.on('edit',reset),b.on('resetCounts',reset),b.on('source',reset),b.on('update',update));
+      // the replay's keys are handled in its dialog; the keys sheet lists them (display.js lists none of these)
+      if (ui.keys && ui.keys.describe) off.push(ui.keys.describe({id:'bench-replay-keys',keys:['ArrowLeft','ArrowRight','Home','End','Space'],label:'Step through a recorded history, jump to its first or last step, or play and pause',where:'History replay'}));
       reset();
     } catch (e) { release(); throw e; }
     return release;

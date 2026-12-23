@@ -40,11 +40,11 @@ function runCase(name,on,off,drawsWhile){
   b.stop(); b.clearTallies(); b.show.live=false; app.pump(2,16);
   on(); app.pump(2,16);
   b.run(100000000); assert(b.running);
-  reset(); const n0=b.W.nPrim, t0=app.text('#bench-n');
+  reset(); const n0=b.W.nPrim, t0=app.text('#bench-tile-n .ui-tile-num');
   app.pump(40,16);
   assert(sims>=39,name+': BL.sim.frame is called every frame ('+sims+')');
   assert(b.W.nPrim>n0,name+': histories are counted');
-  assert.notEqual(app.text('#bench-n'),t0,name+': the toolbar count keeps updating');
+  assert.notEqual(app.text('#bench-tile-n .ui-tile-num'),t0,name+': the read-out strip count keeps updating (the toolbar no longer carries it)');
   assert.equal(draws,drawsWhile,name+': canvas draws while running');
   assert.deepEqual(b.segs['-1'].length+b.segs['0'].length+b.segs['1'].length,0,name+': no tracks pile up unseen');
   reset(); b.stop(); app.pump(3,16);

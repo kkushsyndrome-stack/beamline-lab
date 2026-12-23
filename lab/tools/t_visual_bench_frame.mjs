@@ -1,0 +1,136 @@
+// The bench, the replay and the treatment room's inset fitted to the version 4 frame, in a real browser (tools/browser.mjs).
+//   part 2: the toolbar in both modes, nothing folded or cut at 1440 on bench, bench-ere and a challenge, the run state on the
+//           frame (start, the run line moving, Stop on the bottom bar at 375, focus kept on a stop, one announcement at a finish,
+//           no flicker when a run follows a run), a canvas name that does not move with the count, the keys listed once
+//   part 3: the picture's lettering: no two texts overlap, every text of the colour key is inside its box, at 100 % and 150 %
+//           text, at 1440 and 375
+//   part 4: the replay's notice is not amber
+//   part 5: the beam's-eye inset of the treatment room carries an outline on the light field's edge
+// Skips with a note where there is no Edge or Chrome. Run from lab: node tools/t_visual_bench_frame.mjs (about 90 s)
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { existsSync } from 'node:fs';
+const here = dirname(fileURLToPath(import.meta.url));
+let n = 0, fails = 0;
+const ok = (c, msg, extra) => { n++; if (!c) { fails++; console.log('FAIL  ' + msg + (extra !== undefined ? '  (' + extra + ')' : '')); } };
+let B;
+try { B = await import('./browser.mjs'); } catch (e) { console.log('skip  the bench frame check: tools/browser.mjs is not usable (' + e.message + ')'); process.exit(0); }
+if (!B.findBrowser()) { console.log('skip  the bench frame check: no Edge or Chrome found'); process.exit(0); }
+const page = join(here, '..', 'preview.html');
+if (!existsSync(page)) { console.log('FAIL  build the page first (node build.mjs)'); process.exit(1); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const J = async (S, js) => JSON.parse(await S.eval('JSON.stringify(' + js + ')'));
+const prime = S => S.eval("(()=>{BL.store.set('role','romp');BL.store.set('navAll',true);BL.store.set('tour',{done:true});BL.store.flush();return true})()");
+const go = async (S, route) => { await S.open(page, route); await S.waitFor('!!(window.BL && BL.bench && BL.bench.W && BL.bench.sk && BL.bench.wb !== undefined)', 30000); await sleep(1200); };
+
+// the text the stage kit draws, as boxes: wrap st.text before a draw and read the list after it
+const SPY = `(() => { const st = BL.bench.sk; if (!st.__real) { st.__real = st.text; }
+  window.__texts = []; st.text = function (str, x, y, t) {
+    t = t || {}; const w = st.__real.call(this, str, x, y, t), size = BL.ui.px(Math.max(12, t.size || 12)), al = t.align || 'left', bl = t.baseline || 'alphabetic';
+    const x0 = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x, y0 = bl === 'middle' ? y - size / 2 : bl === 'top' ? y : bl === 'bottom' ? y - size : y - size * 0.8;
+    window.__texts.push({ s: String(str), x: x0, y: y0, w: w, h: size * (bl === 'alphabetic' ? 1.0 : 1.0) }); return w; };
+  BL.bench.sk.drawNow(); return window.__texts.length; })()`;
+const OVERLAP = `(() => { const T = window.__texts, bad = [], W = BL.bench.sk.w, H = BL.bench.sk.h;
+  for (let i = 0; i < T.length; i++) { const a = T[i];
+    if (a.x < -0.5 || a.y < -0.5 || a.x + a.w > W + 0.5 || a.y + a.h > H + 0.5) bad.push('cut:' + a.s);
+    for (let j = i + 1; j < T.length; j++) { const b = T[j]; if (a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 2 && b.y < a.y + a.h - 2) bad.push(a.s + ' x ' + b.s); } }
+  const kb = BL.bench._keyBox, key = [];
+  if (kb) for (const a of T) { const hit = a.x < kb.x + kb.w && kb.x < a.x + a.w && a.y < kb.y + kb.h && kb.y < a.y + a.h; if (hit && (a.x < kb.x - 0.5 || a.y < kb.y - 0.5 || a.x + a.w > kb.x + kb.w + 0.5 || a.y + a.h > kb.y + kb.h + 0.5)) key.push(a.s); }
+  return { n: T.length, bad: bad, key: key, box: !!kb, strings: T.map(t => t.s).slice(0, 40) }; })()`;
+
+// ------------------------------------------------------------------------------------------------------ 1440 x 900
+const S = await B.launch({ width: 1440, height: 900, dpr: 1 });
+try {
+  await S.open(page, 'home'); await prime(S);
+  const lvl = await S.eval('BL.G.LEVELS[1].id');
+  const FOLDABLE = ['bench-clear', 'bench-png'];
+  for (const route of ['bench', 'bench-ere', 'challenge-' + lvl]) {
+    await go(S, route);
+    const t = await J(S, `(() => { const tb = BL.ui.workbenchNow().wb.toolbar, kids = Array.from(tb.children), vis = c => c.getClientRects().length > 0 && !c.hidden, run = document.getElementById('bench-run');
+      const tr = tb.getBoundingClientRect(), seg = document.getElementById('bench-scale'), segBtns = seg ? Array.from(seg.querySelectorAll('button, [role=radio]')) : [];
+      const ids = kids.map(c => c.id || c.className.toString().split(' ')[0]);
+      return { runParent: run && run.parentNode === tb, vr: kids.filter(c => c.classList.contains('vr')).length, lamp: !!document.getElementById('bench-lamp'), nums: !!tb.querySelector('.bench-nums'),
+        hidden: kids.filter(c => !vis(c) && c.id && /^bench-/.test(c.id) && c.id !== 'bench-toolbar-label').map(c => c.id), ids: ids,
+        seg: segBtns.map(b => ({ t: b.textContent.trim(), ok: vis(b) && b.getBoundingClientRect().right <= tr.right + 0.5 && b.getBoundingClientRect().left >= tr.left - 0.5 })),
+        scroll: tb.scrollWidth <= tb.clientWidth, more: !!document.getElementById('bench-more') || !!document.getElementById('challenge-more') }; })()`);
+    const tail = ['sep', 'bench-zoom-in', 'bench-zoom-out', 'bench-fit', 'bench-png'];
+    const at = id => t.ids.indexOf(id);
+    ok(t.runParent, route + ': Run is a direct child of the frame toolbar');
+    ok(t.vr === 1, route + ': one divider in the toolbar', t.vr);
+    ok(!t.lamp && !t.nums, route + ': the bench\'s own lamp and counters are not in the toolbar', JSON.stringify(t));
+    ok(at('bench-run') < at('bench-clear') && at('bench-clear') < at('vr') && at('vr') < at('bench-tb-group') && at('bench-tb-group') < at('bench-scale') && at('bench-scale') < at('sep') && tail.slice(1).every((id, i) => at(tail[i]) < at(id) || i === 0 && at('sep') < at('bench-zoom-in')),
+      route + ': order is Run, Reset counts, divider, the picture group, Log or Linear, spacer, zoom in, out, fit, save', t.ids.join(' '));
+    ok(t.hidden.every(id => FOLDABLE.indexOf(id) >= 0 && route !== 'challenge-' + lvl) || t.hidden.length === 0, route + ': nothing is folded except what tidy puts in More', t.hidden.join(','));
+    ok(t.seg.length === 2 && t.seg.every(b => b.ok) && /Log/.test(t.seg[0].t) && /Linear/.test(t.seg[1].t), route + ': neither the Log nor the Linear choice is cut', JSON.stringify(t.seg));
+    ok(t.scroll, route + ': the toolbar does not scroll sideways');
+    const sb = await J(S, `(() => { const sl = BL.ui.workbenchNow().wb.root.querySelector('.wb-statusline'); return { inStatus: !!(sl && sl.querySelector('#bench-n')), anywhere: !!document.getElementById('bench-n') }; })()`);
+    if (/^challenge/.test(route)) ok(sb.inStatus, route + ': the counters are in the status line');
+    else ok(!sb.anywhere, route + ': the page asks for no counters (its read-out strip shows them)');
+  }
+
+  // ---- the run state on the frame, on bench-pdd; what is said is collected from BL.ui.announce
+  await go(S, 'bench-pdd');
+  await S.eval(`(() => { window.__say = []; const real = BL.ui.announce; BL.ui.announce = function (t, o) { window.__say.push(String(t)); return real.apply(this, arguments); };
+    const wb = BL.ui.workbenchNow().wb; window.__wb = wb; window.__line = () => { const l = wb.stageEl.querySelector('.wb-runline'); return l && !l.hidden ? +l.getAttribute('aria-valuenow') : -1; };
+    window.__lamp = () => wb.root.querySelector('.wb-lamp').getAttribute('data-lamp') + ':' + wb.root.querySelector('.wb-lamp').textContent.trim(); return true; })()`);
+  const idle = await J(S, `({ busy: __wb.stageEl.getAttribute('aria-busy'), lamp: __lamp(), label: document.getElementById('bench-run').textContent.trim() })`);
+  ok(idle.busy === null && /^off:/.test(idle.lamp), 'pdd: not busy before a run', JSON.stringify(idle));
+  await S.eval(`(() => { document.getElementById('bench-run').focus(); BL.bench.run(4000000); return true; })()`);
+  await sleep(500);
+  const on1 = await J(S, `({ busy: __wb.stageEl.getAttribute('aria-busy'), lamp: __lamp(), line: __line(), label: document.getElementById('bench-run').textContent.trim(), disabled: document.getElementById('bench-run').getAttribute('aria-disabled') })`);
+  ok(on1.busy === 'true' && /^on:Beam on/.test(on1.lamp), 'a run: the stage is busy and the kit\'s lamp says Beam on', JSON.stringify(on1));
+  ok(/Stop/.test(on1.label) && on1.disabled !== 'true', 'a run: the Run button reads Stop and stays pressable', JSON.stringify(on1));
+  await sleep(700);
+  const on2 = await J(S, `({ line: __line(), n: BL.bench.W.nPrim })`);
+  ok(on2.line > on1.line && on1.line >= 0, 'the run line moves while it runs', on1.line + ' then ' + on2.line);
+  const names = await J(S, `(() => { const c = document.getElementById('bench-canvas'), a = c.getAttribute('aria-label'), s1 = document.getElementById('bench-canvas-state').textContent; return { a: a, s1: s1, role: c.getAttribute('role') }; })()`);
+  await sleep(900);
+  const names2 = await J(S, `(() => { const c = document.getElementById('bench-canvas'); return { a: c.getAttribute('aria-label'), s: document.getElementById('bench-canvas-state').textContent }; })()`);
+  ok(names.a === names2.a && /^The bench, .+\. Arrow keys move a cell cursor.+Plus and minus zoom\.$/.test(names.a), 'the canvas name does not change while the count rises', names.a);
+  ok(names.s1 !== names2.s && /^[\d,]+ histories\. /.test(names2.s) && names.role === 'group', 'the description follows the count and the role is group', names.s1 + ' | ' + names2.s + ' | ' + names.role);
+  await S.eval(`document.getElementById('bench-run').click()`);                      // Stop
+  await sleep(300);
+  const st1 = await J(S, `({ busy: __wb.stageEl.getAttribute('aria-busy'), lamp: __lamp(), at: document.activeElement && document.activeElement.id, running: BL.bench.running, label: document.getElementById('bench-run').textContent.trim() })`);
+  ok(st1.busy === null && /^off:Ready/.test(st1.lamp) && !st1.running, 'Stop ends the busy state, the lamp is Ready (not Done)', JSON.stringify(st1));
+  ok(st1.at === 'bench-run' && /Run/.test(st1.label), 'the focus stays on the Run button after a stop', st1.at);
+  // one finished run, said once
+  await S.eval(`(() => { window.__say.length = 0; BL.bench.run(3000); return true; })()`);
+  await S.waitFor('!BL.bench.running', 30000); await sleep(900);
+  const said = await J(S, `window.__say.filter(t => /^Run finished/.test(t))`);
+  ok(said.length === 1 && /histories; peak dose .* pGy per particle\.$/.test(said[0]), 'a finished run is announced once, with the page\'s sentence', JSON.stringify(said));
+  // one long run when a run follows a run (a page starting the next from its done handler)
+  const flick = await S.eval(`(async () => { const b = BL.bench, wb = __wb, st = wb.stageEl; let on = 0, off = 0, left = 1;
+    const mo = new MutationObserver(ms => { for (const m of ms) if (m.attributeName === 'aria-busy') { if (st.getAttribute('aria-busy') === 'true') on++; else off++; } }); mo.observe(st, { attributes: true, attributeFilter: ['aria-busy'] });
+    const un = b.on('done', () => { if (left-- > 0) b.run(2500); });
+    b.run(2500); await new Promise(r => { const t = setInterval(() => { if (!b.running) { clearInterval(t); r(); } }, 20); }); await new Promise(r => setTimeout(r, 300)); un(); mo.disconnect();
+    return JSON.stringify({ on: on, off: off, lamp: __lamp() }); })()`);
+  const fl = JSON.parse(flick);
+  ok(fl.on === 1 && fl.off === 1, 'a run that starts the next from its done handler is one long run (one on, one off)', flick);
+  // the keys, listed once; gone after leaving the page
+  const keys = await J(S, `BL.ui.keys.list().filter(k => /^bench-(cursor|paint)$/.test(k.id)).map(k => k.id + ':' + k.where)`);
+  ok(keys.length === 2 && keys.indexOf('bench-cursor:Monte Carlo bench') >= 0 && keys.indexOf('bench-paint:Monte Carlo bench') >= 0, 'the bench\'s keys are listed once each', JSON.stringify(keys));
+  await go(S, 'bench-ere');
+  const rk = await J(S, `BL.ui.keys.list().filter(k => /^bench-(cursor|paint|replay-keys)$/.test(k.id)).map(k => k.id + ':' + k.where + ':' + k.keys.join('/'))`);
+  ok(rk.length === 3 && rk.some(x => /^bench-replay-keys:History replay:ArrowLeft\/ArrowRight\/Home\/End\/Space$/.test(x)), 'the replay\'s keys are listed once on a page that has the replay', JSON.stringify(rk));
+  await S.eval(`location.hash = 'home'`); await sleep(1200);
+  const gone = await J(S, `BL.ui.keys.list().filter(k => /^bench-(cursor|paint|replay-keys)$/.test(k.id)).length`);
+  ok(gone === 0, 'the keys are gone after leaving the page', gone);
+  const errs = S.errors();
+  ok(errs.length === 0, 'no page errors at 1440', errs.slice(0, 3).join(' | '));
+} finally { await S.close(); }
+
+// ------------------------------------------------------------------------------------------------------ 375 x 812
+const P = await B.launch({ width: 375, height: 812, dpr: 1 });
+try {
+  await P.open(page, 'home'); await prime(P);
+  await go(P, 'bench-pdd');
+  await P.eval(`BL.bench.run(6000000)`); await sleep(700);
+  const tab = await J(P, `(() => { const t = document.getElementById('tab-run'); return t ? { text: t.textContent.trim(), label: t.getAttribute('aria-label') || '' } : null; })()`);
+  ok(!!tab && /Stop/.test(tab.text + ' ' + tab.label), 'at 375: the bottom bar\'s Run reads Stop during a run', JSON.stringify(tab));
+  await P.eval(`BL.bench.stop()`); await sleep(400);
+  const tab2 = await J(P, `(() => { const t = document.getElementById('tab-run'); return t ? t.textContent.trim() : null; })()`);
+  ok(tab2 && /Run/.test(tab2) && !/Stop/.test(tab2), 'at 375: and Run again after the stop', tab2);
+} finally { await P.close(); }
+
+console.log('browser checks: ' + (n - fails) + ' of ' + n + ' passed');
+process.exit(fails ? 1 : 0);

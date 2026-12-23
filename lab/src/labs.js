@@ -336,7 +336,8 @@
       const shapeG = U.group('Shape and undo', [], { id: 'bench-g-shape', collapsible: true, open: false });
       wb.rail.appendChild(srcG); wb.rail.appendChild(buildG); wb.rail.appendChild(shapeG);
       // the picture and its toolbar
-      bench.mount(wb.stage, { toolbar: wb.toolbar, footHost: wb.stageEl });
+      bench.mount(wb.stage, { toolbar: wb.toolbar, footHost: wb.stageEl, wb: wb, counters: false,         // the read-out strip shows both numbers
+        doneText: () => { const pk = bench.peakDose(); return 'Run finished: ' + fmt.int(bench.W.nPrim) + ' histories' + (isFinite(pk) ? '; peak dose ' + fmt.sig(pk, 3) + ' pGy per particle.' : '.'); } });
       BL.calmL2.tidy(wb, 'bench', { ids: ['bench-clear', 'bench-png'] });       // Run stays first; resetting the counts and saving the picture go to More
       // tiles: what the run has done
       const tN = U.tile({ id: 'bench-tile-n', label: 'Histories' }), tR = U.tile({ id: 'bench-tile-rate', label: 'Run rate', unit: 'per s' }), tP = U.tile({ id: 'bench-tile-peak', label: 'Peak dose', unit: 'pGy per particle', help: 'The largest dose in any cell, per source particle: 100% on the colour bar.' }), tS = U.tile({ id: 'bench-tile-src', label: 'Source' });
@@ -370,7 +371,6 @@
       const offDone = bench.on('done', () => {
         if (!bench.W || !bench.scene || bench.scene.id !== sc.id) return;
         tick(0); tick(1); tick(2);
-        { const pk = bench.peakDose(); BL.calmL2.say('Run finished: ' + fmt.int(bench.W.nPrim) + ' histories' + (isFinite(pk) ? '; peak dose ' + fmt.sig(pk, 3) + ' pGy per particle.' : '.')); }
         const rec = BL.benchSnapshot(bench);
         keep(rec);
         if (pred && pd.when(rec, SES.runs)) { let a = NaN; try { a = pd.actual(rec, SES.runs); } catch (e) { a = NaN; } pred.reveal(a); }

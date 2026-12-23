@@ -35,7 +35,6 @@
     '.bench-legend{display:flex;flex-wrap:wrap;gap:4px 14px;flex:2 1 260px;align-items:center}.bench-legend span{display:inline-flex;align-items:center;gap:6px;font-size:var(--t-xs);color:var(--screen-dim)}' +
     '.bench-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid rgba(160,175,195,.45)}.bench-legend i.ln{height:3px;border:0;border-radius:2px;width:16px}' +
     '.bench-legend .gap{width:1px;height:14px;background:var(--screen-line)}.bench-tb-group{display:inline-flex;gap:2px;flex-wrap:wrap;align-items:center}' +
-    '.wb-toolbar .btn[aria-pressed="true"].quiet{background:var(--screen-3);color:var(--lamp);box-shadow:inset 0 0 0 1px var(--lamp)}' +
     '.bench-h4{font-family:var(--font-d);font-size:var(--t-s);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin:14px 0 4px}.bench-variants{display:flex;flex-wrap:wrap;align-items:flex-end}.wb-head-actions{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}.bench-nums{display:inline-flex;gap:4px 14px;flex-wrap:wrap;font-family:var(--font-m);font-size:calc(12.5px * var(--ts));color:var(--screen-dim)}.bench-nums b{color:var(--screen-ink);font-weight:500}');
 
   // ---------- building a world from a scene ----------
@@ -113,6 +112,7 @@
       this.running = false; this.beams = []; this.src = null; this.undo = []; this.redo = []; this.drag = null; this.hover = null;
       this.dirty = true; this.lastDose = 0; this.lastEmit = 0; this.k = 1; this.mounted = false; this.rest = null; this._nd = true; this._ch = false;
       this.trAlive = 0; this.stat = null;
+      this.wb = null; this.wbOn = false; this.endTok = 0; this.runFrom = 0; this.runAsk = 1; this._desc = ''; this.nums = null; this.offKeys = [];
       this.segs = { '0': [], '-1': [], '1': [], '2': [] };
       this.addSeg = (q, x0, y0, x1, y1) => {
         this.segs[q].push(x0, y0, x1, y1);
@@ -137,24 +137,28 @@
       const mk = (key, label, icon, title) => { const b = btn('bench-show-' + key, label, icon, title, () => { this.show[key] = !this.show[key]; this.dirty = true; this.lastDose = 0; this.needDraw = true; if (key === 'tracks') this.clearTracks(); this.syncToggles(); }); this.tg[key] = b; return b; };
       this.scaleSeg = ux.seg({ id: 'bench-scale', ariaLabel: 'Dose scale', size: 'small', items: [['log', 'Log', 'Logarithmic dose scale: three decades'], ['lin', 'Linear', 'Linear dose scale']], value: this.show.lin ? 'lin' : 'log',
         onChange: v => { this.show.lin = v === 'lin'; this.dirty = true; this.lastDose = 0; this.needDraw = true; } });
-      const items = [this.btnRun, this.btnClear, h('span', { class: 'wb-status' }, this.lamp), h('span', { class: 'bench-nums' }, h('span', null, 'Histories ', this.nOut), h('span', null, 'Rate ', this.rateOut), this.extra),
-        h('span', { class: 'vr' }),
-        h('span', { class: 'bench-tb-group', role: 'group', 'aria-label': 'What the picture shows' }, mk('live', 'Live trickle', 'beam', 'Score preview histories between requested runs. These contribute to the cumulative dose.'), mk('tracks', 'Tracks', 'scan', 'Particle tracks'), mk('dose', 'Dose', 'layers', 'Dose wash'), mk('iso', 'Isodose', 'target', 'Isodose lines at 90, 70, 50, 30 and 10% of the maximum')),
-        this.scaleSeg, h('span', { class: 'sep' })];
+      // the frame ("workbench mode", when the page gives its toolbar): its lamp and status line carry the run state and the counts
+      this.wb = opts.wb || null;
+      if (!this.wb && opts.toolbar) { try { const now = ux.workbenchNow && ux.workbenchNow(); if (now && now.wb && now.wb.toolbar === opts.toolbar) this.wb = now.wb; } catch (e) { this.wb = null; } }
+      const wbm = !!this.wb;
+      this.nums = h('span', { class: 'bench-nums' }, h('span', null, 'Histories ', this.nOut), h('span', null, 'Rate ', this.rateOut), this.extra);
+      const group = h('span', { class: 'bench-tb-group', role: 'group', 'aria-label': 'What the picture shows' }, mk('live', 'Live trickle', 'beam', 'Score preview histories between requested runs. These contribute to the cumulative dose.'), mk('tracks', 'Tracks', 'scan', 'Particle tracks'), mk('dose', 'Dose', 'layers', 'Dose wash'), mk('iso', 'Isodose', 'target', 'Isodose lines at 90, 70, 50, 30 and 10% of the maximum'));
+      const items = wbm ? [this.btnRun, this.btnClear, h('span', { class: 'vr' }), group, this.scaleSeg, h('span', { class: 'sep' })]
+        : [this.btnRun, this.btnClear, h('span', { class: 'wb-status' }, this.lamp), this.nums, h('span', { class: 'vr' }), group, this.scaleSeg, h('span', { class: 'sep' })];
       this.sk = null;
-      this.canvas = this.stage = h('canvas', { class: 'bench-cv', id: 'bench-canvas', role: 'img', 'aria-label': 'The bench: a slice through the experiment. Arrow keys move a cell cursor (Shift: five cells), Enter paints with the chosen tool, Delete erases, Escape cancels a shape.' });
+      this.canvas = this.stage = h('canvas', { class: 'bench-cv', id: 'bench-canvas', 'aria-label': 'The bench, a slice through the experiment' });
       this.probe = h('span', { class: 'probe', id: 'bench-probe', text: 'Move over the bench to read the material and dose.' });
       this.legend = h('div', { class: 'bench-legend', id: 'bench-legend' });
       this.foot = h('div', { class: 'wb-stage-foot bench-foot', id: 'bench-foot' }, this.probe, this.legend);
       const box = h('div', { class: 'bench-box' }, this.canvas);
       this.tbOwn = !opts.toolbar;
       const toolbar = this.toolbar = opts.toolbar || h('div', { class: 'wb-toolbar', role: 'toolbar', 'aria-label': 'Bench tools' });
-      this.sk = ux.stage(this.canvas, { world: { x0: 0, x1: 16, y0: 0, y1: 10 }, pad: { l: 40, r: 14, t: 12, b: 36 }, minH: 180, maxH: 760, zoom: true, pan: false, maxZoom: 10,
+      this.sk = ux.stage(this.canvas, { world: { x0: 0, x1: 16, y0: 0, y1: 10 }, pad: { l: 40, r: 14, t: 12, b: 36 }, minH: 180, maxH: opts.toolbar ? 4000 : 760, zoom: true, pan: false, maxZoom: 10,
         height: cw => { const W = self.W, pd = { l: 40, r: 14, t: 12, b: 36 }; if (!W) return cw * 0.6; return (cw - pd.l - pd.r) * (W.ny / W.nx) + pd.t + pd.b; },
-        onPointer: (kind, wp, ev) => self.pointer(kind, wp, ev), onKey: ev => self.key(ev), draw: (c, st) => self.paint(c, st) });
+        describe: () => self._desc, onPointer: (kind, wp, ev) => self.pointer(kind, wp, ev), onKey: ev => self.key(ev), draw: (c, st) => self.paint(c, st) });
       const tools = this.sk.tools('bench');
       const png = ux.button({ id: 'bench-png', icon: 'download', kind: 'quiet', size: 'small', ariaLabel: 'Save the picture as a PNG file', title: 'Save the picture as a PNG file', onClick: () => this.savePng() });
-      const all = items.concat([h('span', { class: 'vr' }), tools[0], tools[1], tools[2], png]);
+      const all = items.concat(wbm ? [tools[0], tools[1], tools[2], png] : [h('span', { class: 'vr' }), tools[0], tools[1], tools[2], png]);
       this.parts = [];
       for (const n of all) toolbar.appendChild(n);
       this.tbItems = all;
@@ -163,12 +167,18 @@
       } else {
         this.root = box; el.appendChild(box); (opts.footHost || el).appendChild(this.foot); this.parts = [box, this.foot];
       }
+      if (wbm && opts.counters !== false) this.wb.status(this.nums);
+      if (ux.keys && ux.keys.describe) {
+        this.offKeys.push(ux.keys.describe({ id: 'bench-cursor', keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], label: 'Move the cell cursor on the bench (with Shift, five cells)', where: 'Monte Carlo bench' }),
+          ux.keys.describe({ id: 'bench-paint', keys: ['Enter', 'Delete', 'Escape'], label: 'Paint with the chosen tool, erase, or cancel a shape', where: 'Monte Carlo bench' }));
+      }
       if (ux.benchInspection) this.releaseInspector = ux.benchInspection(this, this.foot.parentNode);
       this.ctx = this.canvas.getContext('2d');
       this.canvas.addEventListener('contextmenu', ev => ev.preventDefault());
       this.mounted = true;
       this.syncToggles();
       if (this.W) { this.makeLayers(); this.fitWorld(); }
+      this.nameCanvas(); this.refreshDesc();
       this.syncTouch(); this.needDraw = true;
       this.rest = ux.loop((ts, o) => this.frame(ts, o), { host: this.canvas, busy: () => this.running });
       if (this.offMotion) this.offMotion();
@@ -178,6 +188,13 @@
       if (this.offMotion) { this.offMotion(); this.offMotion = null; }
       this.stop();
       this.mounted = false;
+      if (this.wb) {                                                    // a run ends quietly with the page
+        this.endTok++;
+        if (this.wbOn) { this.wbOn = false; try { this.wb.busy(false, { done: false }); } catch (e) { /* the page is going */ } }
+        if (this.nums && this.nums.parentNode) this.nums.parentNode.removeChild(this.nums);
+      }
+      this.wb = null; this.nums = null;
+      for (const f of this.offKeys.splice(0)) { try { f(); } catch (e) { /* already gone */ } }
       if (this.releaseInspector) { this.releaseInspector(); this.releaseInspector = null; }
       if (this.rest) { this.rest.off(); this.rest = null; }
       if (this.sk) { this.sk.destroy(); this.sk = null; }
@@ -260,8 +277,9 @@
       this.setSource(Object.assign({ q: 0, E: 6, geom: 'parallel', y: g[1] * g[2] / 2, width: 2 }, scene.source || {}), true);
       Object.assign(this.show, { tracks: true, dose: true, field: true, iso: false, lin: false }, scene.show || {});
       if (BL.ui.reduced()) this.show.live = false;
-      if (this.mounted) { this.makeLayers(); this.fitWorld(); this.syncToggles(); this.syncTouch(); }
+      if (this.mounted) { this.makeLayers(); this.fitWorld(); this.syncToggles(); this.syncTouch(); this.nameCanvas(); }
       this.worldChanged(true);
+      this.refreshDesc();
       this.emit('scene', scene);
     }
     setSource(src, quiet) {
@@ -310,14 +328,49 @@
       if (this.running || !this.W) return;
       if (this.changed) this.worldChanged();
       const goal = this.W.nPrim + (target || (this.scene && this.scene.target) || 500000);
-      this.running = true;
+      this.running = true; this.runFrom = this.W.nPrim; this.runAsk = Math.max(1, goal - this.W.nPrim);
       BL.sim.start({ W: this.W, beams: this.beams, target: goal, trace: this.show.tracks ? this.addSeg : null,
-        onDone: () => { this.running = false; this.syncRun(); this.dirty = true; this.lastDose = 0; this.emit('done'); } });
+        onDone: () => { this.running = false; this.syncRun('done'); this.dirty = true; this.lastDose = 0; this.emit('done'); } });
       this.syncRun(); this.emit('state');
     }
-    stop() { if (!this.running) return; BL.sim.stop(); this.running = false; this.syncRun(); this.emit('state'); }
+    stop() { if (!this.running) return; BL.sim.stop(); this.running = false; this.syncRun('stop'); this.emit('state'); }
     clearTallies() { const was = this.running; this.stop(); B.resetTallies(this.W); this.emit('resetCounts'); this.clearTracks(); this.stat = null; this.dirty = true; this.lastDose = 0; this.needDraw = true; this.emit('update'); if (was) this.run(); }
-    syncRun() {
+    // The run state on the frame: it starts at once and ends one microtask later, so a page that starts the next run from its done
+    // handler (or an edit that stops and restarts one) shows one long run and not a flicker of Done and Running.
+    syncBusy(how) {
+      const wb = this.wb;
+      if (!wb) return;
+      if (this.running) {
+        this.endTok++;
+        if (this.wbOn) wb.busy(true, { value: 0, max: this.runAsk });
+        else { this.wbOn = true; wb.busy(true, { label: 'Run', stop: true, lamp: 'Beam on', value: 0, max: this.runAsk }); }
+      } else if (this.wbOn) {
+        const tok = ++this.endTok;
+        Promise.resolve().then(() => {
+          if (tok !== this.endTok || this.running || !this.wb || !this.wbOn) return;
+          this.wbOn = false;
+          if (how === 'done') { const say = this.doneSentence(); this.wb.busy(false, say ? { say: say } : {}); } else this.wb.busy(false, { done: false });
+        });
+      }
+    }
+    // What a finished run says: the page's own sentence (opts.doneText), none where the page speaks for itself, else a plain one.
+    doneSentence() {
+      const o = this.opts || {}, W = this.W;
+      if (typeof o.doneText === 'function') { try { return String(o.doneText() || ''); } catch (e) { return ''; } }
+      if (o.doneText === false || (this.wb && /^(challenge|chamber)$/.test(this.wb.root.id))) return '';
+      return 'Run finished: ' + fmt.int(W ? W.nPrim : 0) + ' histories.';
+    }
+    nameCanvas() {
+      if (!this.canvas || !this.scene) return;
+      this.canvas.setAttribute('aria-label', 'The bench, ' + (this.scene.title || 'experiment') + '. ' + (this.scene.edit === 'none' ? '' : 'Arrow keys move a cell cursor, Enter paints with the chosen tool, Delete erases, Escape cancels a shape. ') + 'Plus and minus zoom.');
+    }
+    refreshDesc() {
+      const W = this.W;
+      this._desc = W ? fmt.int(W.nPrim) + ' histories. ' + (this.show.dose && this.doseMax > 0 ? 'Dose on a ' + (this.show.lin ? 'linear' : 'logarithmic') + ' scale' : 'Materials') + (this.show.tracks ? ', with tracks' : '') + '.' : '';
+      if (this.sk && this.sk.say) this.sk.say();
+    }
+    syncRun(how) {
+      this.syncBusy(how);
       if (!this.root) return;
       this.lamp.className = 'lamp' + (this.running ? ' on' : '');
       this.lamp.lastChild.textContent = this.running ? 'Beam on' : 'Beam off';
@@ -349,7 +402,8 @@
         this.nOut.textContent = fmt.int(W.nPrim);
         const r = this.running ? BL.sim.rate() : 0;
         this.rateOut.textContent = r > 0 ? fmt.count(r) + '/s' + (BL.sim.cur && BL.sim.cur.threaded ? ' on ' + (BL.sim.threads + 1) + ' threads' : '') : '–';
-        this.canvas.setAttribute('aria-label', 'The bench, ' + ((this.scene && this.scene.title) || 'experiment') + ': ' + fmt.int(W.nPrim) + ' histories' + (this.doseMax > 0 ? ', dose map ' + (this.show.lin ? 'linear' : 'logarithmic') : '') + '.' + (this.scene && this.scene.edit === 'none' ? '' : ' Arrow keys move a cell cursor, Enter paints with the chosen tool, Delete erases, Escape cancels a shape.'));
+        this.refreshDesc();
+        if (this.wb && this.running) this.wb.busy(true, { value: W.nPrim - this.runFrom, max: this.runAsk });
         this.statTick();
         this.emit('update');
       }
