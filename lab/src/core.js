@@ -2063,8 +2063,29 @@
         if (X.label || X.unit) { c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillText(axisText(X), L + pw, yb + Math.round(34 * tsk)); }
         if (Y.label || Y.unit) { c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(axisText(Y), Math.max(4, L - lw - 10), T - Math.round(10 * tsk)); }
       };
+      // x ticks: as many as their own labels leave room for, so that each one is labelled and the numbers run evenly
+      const xTicks = () => {
+        c.font = fz(TK) + fm;
+        const f0 = tickFormat(niceTicks(x0, x1, 5)); let w0 = 0; for (const v of niceTicks(x0, x1, 5)) w0 = Math.max(w0, c.measureText(f0(v)).width);
+        for (let n = Math.max(2, Math.min(12, Math.floor(pw / (w0 + 28 * tsk)))); ; n--) {
+          const list = niceTicks(x0, x1, n), f = tickFormat(list), seen = list.filter(v => sx(v) >= L - 0.5 && sx(v) <= L + pw + 0.5); let end = -Infinity, clear = true;
+          seen.forEach((v, i) => { const tw = c.measureText(f(v) + (lean && i === seen.length - 1 && X.unit ? unitOf(X) : '')).width, cx = Math.max(tw / 2 + 2, Math.min(w - tw / 2 - 2, sx(v))); if (cx - tw / 2 < end + 8 * tsk) clear = false; end = cx + tw / 2; });
+          if (clear || n <= 2) return list;
+        }
+      };
       if (!ok) {
-        // an empty chart: its axes, their titles and one sentence
+        // an empty chart: its axes, their titles and one sentence; its scales too, when the page gives both ranges
+        const scales = !lx && !ly && [X.min, X.max, Y.min, Y.max].every(v => isFinite(v)) && x1 > x0 && y1 > y0;
+        if (scales) {
+          const xs = xTicks().filter(v => sx(v) >= L - 0.5 && sx(v) <= L + pw + 0.5), xfE = tickFormat(xs), foot = T + ph;
+          c.lineWidth = hair; c.strokeStyle = grid; c.beginPath();
+          for (const v of yt) { const y = snap(sy(v), hair); if (y >= T - 0.5 && y <= foot + 0.5) { c.moveTo(L, y); c.lineTo(L + pw, y); } }
+          for (const v of xs) { const x = snap(sx(v), 1); c.moveTo(x, foot); c.lineTo(x, foot + 4); } c.stroke();
+          c.font = fz(TK) + fm; c.fillStyle = ink3; c.textAlign = 'right'; c.textBaseline = 'middle';
+          for (const v of yt) if (sy(v) >= T - 0.5 && sy(v) <= foot + 0.5) c.fillText(yf(v), L - Math.round(7 * tsk), sy(v));
+          c.textAlign = 'center'; c.textBaseline = 'top';
+          xs.forEach((v, i) => { const s = xfE(v) + (lean && i === xs.length - 1 && X.unit ? unitOf(X) : ''), tw = c.measureText(s).width; c.fillText(s, Math.max(tw / 2 + 2, Math.min(w - tw / 2 - 2, sx(v))), foot + Math.round(7 * tsk)); lbls.push({ axis: 'x', t: s }); });
+        }
         axisLines(T + ph, T); titles(T + ph);
         c.fillStyle = ink3; c.font = fz(13) + fb; c.textAlign = 'center'; c.textBaseline = 'middle';
         {   // the one sentence wraps inside the plot, on as many lines as it needs (a long word is the only thing ever squeezed)
@@ -2073,6 +2094,7 @@
           for (const w of words) { const t = cur ? cur + ' ' + w : w; if (cur && c.measureText(t).width > room) { lines.push(cur); cur = w; } else cur = t; }
           if (cur) lines.push(cur);
           const top = T + ph / 2 - (lines.length - 1) * lh / 2;
+          if (scales) { const bw = Math.min(pw, Math.max(...lines.map(q => c.measureText(q).width)) + 24 * tsk), bh = lines.length * lh + 16 * tsk, bx = snap(L + (pw - bw) / 2, 1), by = snap(T + ph / 2 - bh / 2, 1); c.fillStyle = plateBg; c.fillRect(bx, by, Math.round(bw), Math.round(bh)); c.strokeStyle = plateLine; c.lineWidth = 1; c.strokeRect(bx, by, Math.round(bw), Math.round(bh)); c.fillStyle = scr && !fc ? BL.css('--screen-ink') : ink3; }      // the sentence stands on a plate, clear of the grid
           lines.forEach((ln, i) => c.fillText(ln, L + pw / 2, top + i * lh, room));
         }
         if (!exporting) { this.tip.hidden = true; if (this.hover) this.tellCursor(null); }
@@ -2085,7 +2107,7 @@
       c.font = fz(TK) + fm;
       const xDraft = lx ? logTicks(x0, x1) : niceTicks(x0, x1, 5), xfD = tickFormat(xDraft);
       let xw = 0; for (const v of xDraft) xw = Math.max(xw, c.measureText(xfD(v)).width);
-      const xt = lx ? logTicks(x0, x1) : niceTicks(x0, x1, Math.max(2, Math.min(12, Math.floor(pw / (xw + 28 * tsk))))), xf0 = tickFormat(xt);
+      const xt = lx ? logTicks(x0, x1) : xTicks(), xf0 = tickFormat(xt);
       const xLast = (() => { for (let i = xt.length - 1; i >= 0; i--) { const x = sx(xt[i]); if (x >= L - 0.5 && x <= L + pw + 0.5) return xt[i]; } return null; })();
       const xf = v => xf0(v) + (lean && v === xLast && X.unit ? unitOf(X) : '');
       const xLog = lx ? decStep(x1 / x0, pw, xw + 12 * tsk) : null, yLog = ly ? decStep(y1 / y0, ph, yGap) : null;
@@ -2176,7 +2198,7 @@
       };
       // marks
       c.save(); c.beginPath(); c.rect(L, T, pw, bottom - T); c.clip();
-      for (const m of spec.marks || []) { if (!(m.x >= x0 && m.x <= x1)) continue; const x = snap(sx(m.x), 1); c.strokeStyle = fc ? sys.CanvasText : this.col(m.color || (scr ? '--screen-dim' : '--ink-3')); c.lineWidth = 1; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(x, T); c.lineTo(x, bottom); c.stroke(); c.setLineDash([]); }
+      for (const m of spec.marks || []) { if (!(m.x >= x0 && m.x <= x1)) continue; const x = snap(sx(m.x), 1); c.strokeStyle = fc ? sys.CanvasText : this.col(m.color || (scr ? '--screen-dim' : '--ink-3')); c.lineWidth = 1; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(x, T); c.lineTo(x, T + ph); if (D) { c.moveTo(x, T2); c.lineTo(x, bottom); } c.stroke(); c.setLineDash([]); }      // clear of the second panel's title
       c.restore();
       drawSeries(vis, sy, T, ph, ly);
       // the difference panel

@@ -176,8 +176,8 @@ else {
     await s.eval(`(() => { const ch = document.querySelector('#tank-chart').blChart; ch.clearCursor(); ch.canvas.focus(); return true; })()`); await press('ArrowRight');
     await s.eval(AWAY); await s.eval(`(() => { window.__said = []; return true; })()`);
     await s.eval("document.getElementById('tank-run').click()"); await s.wait(600);
-    const scanning = await s.eval(`(() => /Scanning/.test(document.getElementById('tank-run').textContent))()`);
-    await s.waitFor(`!/Scanning/.test(document.getElementById('tank-run').textContent)`, 90000).catch(() => {}); await s.wait(800);
+    const scanning = await s.eval(`(() => /^Stop/.test(document.getElementById('tank-run').textContent.trim()))()`);
+    await s.waitFor(`!/^Stop/.test(document.getElementById('tank-run').textContent.trim())`, 90000).catch(() => {}); await s.wait(800);
     const sp3 = J(await s.eval(`JSON.stringify(window.__said.filter(t => /^depth /i.test(t)))`));
     await s.eval(`(() => { BL.ui.announce = window.__a0; return true; })()`);
     ok(sp1.length === 3, 'the reading is said once for each new x by keys (Home, Right, Home, Home: three)', JSON.stringify(sp1));
@@ -223,7 +223,7 @@ else {
       const lb = Array.from(c.querySelectorAll('.chart-legend > button')), rows = new Set(lb.map(b => Math.round(b.getBoundingClientRect().top))).size, names = lb.map(b => b.textContent.trim());
       const out = { inBody: !!c.closest('.wb-stage-body'), stageH: sh, chartH: c.getBoundingClientRect().height, canvasH: c.querySelector('canvas').getBoundingClientRect().height, low: low, rows: rows, names: names, width: c.getBoundingClientRect().width }; st.remove(); document.dispatchEvent(new CustomEvent('bl:stagebudget')); return JSON.stringify(out); })()`));
     ok(!tc.inBody || (tc.canvasH > 320 && tc.chartH <= tc.stageH + 0.5), 'the tank curve at 1440 x 900 is taller than 320 px and no taller than --stage-h', JSON.stringify(tc));
-    ok(tc.low.length >= 2, 'under the cap the difference panel still labels at least two ticks', JSON.stringify(tc.low));
+    ok(tc.low.length >= 2, 'under the cap the difference panel still labels at least two ticks', JSON.stringify(tc));
 
     // ---- a lit plate: two series of 64 points on stage tokens, no tools, role img with its name, not a Tab stop
     const pl = J(await s.eval(`(async () => { const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:0;top:0;width:460px;height:260px'; host.className = 'screen'; document.body.appendChild(host);

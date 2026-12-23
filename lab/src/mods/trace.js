@@ -342,7 +342,7 @@
     const c = chartOf(S); if (!c || !c.spec) return;
     const id = S.id, X = c.spec.x || {}, Y = c.spec.y || {}, D = c.spec.diff;
     const xs = c.cursorGrid(), va = BL.chartTicks && BL.chartTicks.valueAt;
-    const ser = c.visible(c.spec.series || []).filter(s => s.pts && s.pts.length).map(s => [s, Y]).concat(D ? c.visible(D.series || []).filter(s => s.pts && s.pts.length).map(s => [s, { name: D.name, unit: D.unit }]) : []);
+    const ser = c.visible(c.spec.series || []).filter(s => s.pts && s.pts.length && !s.prediction).map(s => [s, Y]).concat(D ? c.visible(D.series || []).filter(s => s.pts && s.pts.length).map(s => [s, { name: D.name, unit: D.unit }]) : []);
     // a head cell: the name, and under it the unit in small type (read as one name: "Depth, cm"). A series shows its short name
     // (the chart's s.short, else its name without a closing bracket such as "(beam model)"); the full name stays as its text
     const th = (name, u, short) => h('th', { scope: 'col' },
