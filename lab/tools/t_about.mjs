@@ -252,6 +252,33 @@ console.log('\n--- storage that cannot be read ---');
   G.localStorage.getItem = real;
 }
 
+console.log('\n--- dates are the local calendar day ---');
+// At 2026-12-22T20:00:00Z it is already 23 December in Brisbane (UTC+10, no daylight saving): the two file names, the date on the
+// printed summary and the "Exported" line of the import page give the trainee's own day, 2026-12-23; the file keeps its full ISO time.
+{
+  const RealDate = G.Date, TZ0 = process.env.TZ, FIX = RealDate.parse('2026-12-22T20:00:00Z');
+  class FixedDate extends RealDate { constructor(...a) { if (a.length) super(...a); else super(FIX); } static now() { return FIX; } }
+  process.env.TZ = 'Australia/Brisbane'; G.Date = FixedDate;
+  const saveReal = BL.save, names = [];
+  try {
+    check('the test zone is ahead of UTC (local day 23, UTC day 22)', new Date().getDate() === 23 && new Date().getUTCDate() === 22, new Date().toString());
+    BL.save = (name, text, type) => { names.push(name); return Promise.resolve(false); };
+    app.visit('about-progress');
+    check('the progress file is named by the local day', app.$('#about-export-link').getAttribute('download') === 'beamline-lab-progress-2026-12-23.json', app.$('#about-export-link').getAttribute('download'));
+    check('the printed summary carries the local day', /^2026-12-23 · /.test(app.text('#about-sheet-meta')), app.text('#about-sheet-meta'));
+    check('the file keeps its full ISO time (UTC)', JSON.parse(app.$('#about-export-text').value).exported === '2026-12-22T20:00:00.000Z', JSON.parse(app.$('#about-export-text').value).exported);
+    if (app.$('#about-lo-csv')) { app.click('#about-lo-csv'); check('the outcomes CSV is named by the local day', names.some(n => /^beamline-lab-outcomes-[a-z0-9_-]+-2026-12-23\.csv$/.test(n)), names.join(', ')); }
+    else check('the outcomes CSV button is there', false, 'no #about-lo-csv');
+    const file = JSON.parse(exportText); file.exported = '2026-12-22T20:00:00.000Z';
+    app.input('#about-import-text', JSON.stringify(file)); app.click('#about-import-text-go');
+    check('the import page says the file was exported on the local day', /Exported 2026-12-23 by version/.test(app.text('#about-import-preview')), (app.text('#about-import-preview').match(/Exported [^.]*/) || [''])[0]);
+    if (app.$('#about-import-cancel')) app.click('#about-import-cancel');
+  } finally {
+    BL.save = saveReal; G.Date = RealDate;
+    if (TZ0 === undefined) delete process.env.TZ; else process.env.TZ = TZ0;
+  }
+}
+
 console.log('\n--- wording ---');
 {
   const here = dirname(fileURLToPath(import.meta.url)), src = readFileSync(join(here, '..', 'src', 'mods', 'about.js'), 'utf8');

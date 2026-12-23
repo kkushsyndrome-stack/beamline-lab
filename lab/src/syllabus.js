@@ -412,7 +412,10 @@
   };
   if (BL.addMission) BL.addMission({ id: 'home-firstlesson', section: 'home', title: 'Read your first lesson', level: 1, auto: true, goal: 'Open any module of the syllabus and read its lesson to the end.',
     learn: 'Each lesson ends with the facts worth remembering; the questions and simulators of the module test exactly those.' });
-  const overall = list => (list.length ? list.reduce((s, m) => s + BL.moduleProgress(m).value, 0) / list.length : 0);
+  // while the home page is built each module's progress is worked out once (mpMemo, a Map for the length of one enter); otherwise as asked
+  let mpMemo = null;
+  const mpOf = m => { if (!mpMemo) return BL.moduleProgress(m); let v = mpMemo.get(m); if (!v) { v = BL.moduleProgress(m); mpMemo.set(m, v); } return v; };
+  const overall = list => (list.length ? list.reduce((s, m) => s + mpOf(m).value, 0) / list.length : 0);
 
   // ---------- saved view state: pathway, which areas are open ----------
   const ss = () => { const s = BL.store.get('syllabus', {}); return { pathway: s && s.pathway === 'abr' ? 'abr' : 'teap', open: (s && s.open && typeof s.open === 'object') ? s.open : {} }; };
@@ -454,7 +457,8 @@
   const OUTCOME_CURRICULA = ['teap', 'abr', 'aapm', 'dimp_teap', 'dimp_abr', 'dimp_aapm', 'hp_iaea', 'hp_abhp', 'hp_anz'];
   const ROLE_CURRICULA = { romp: ['teap', 'abr', 'aapm'], dimp: ['dimp_teap', 'dimp_abr', 'dimp_aapm'], hp: ['hp_iaea', 'hp_abhp', 'hp_anz'] };
   const isObj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
-  const isoDate = ms => { const d = new Date(ms); return isFinite(d.getTime()) ? d.toISOString().slice(0, 10) : ''; };
+  // the local calendar date of a moment (the trainee's own day, as the activity record keeps it), never the UTC one
+  const isoDate = ms => { const d = new Date(ms); return isFinite(d.getTime()) ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') : ''; };
   // The curricula a saved state is read against: the three of its pathway (state.role), else all nine (only those the program holds).
   function outcomeCurricula(state) {
     const C = BL.CURRICULA || {}, role = isObj(state) ? state.role : null, have = k => !!(C[k] && isObj(C[k]) && arr(C[k].areas).length);
@@ -584,38 +588,9 @@
   BL.pg = { head: pgHead, meter: pgMeter, bars: hbars, bar: pgBar };
 
   BL.addStyle('syl', `
-    /* the home page: a short head with the one search box, a strip of progress numbers, continue and due, featured
-       simulators, then the syllabus by area (collapsed), with a quiet statement of what the program is at the end */
-    .home { gap: var(--sp-6); }
-    .home .pg-head { align-items: center; gap: 8px 32px; }
-    .home .pg-head-main { flex: 1 1 320px; gap: 2px; } .home .pg-head-side { flex: 0 1 380px; }
-    .home .pg-sub a { color: var(--ink-2); }
-    .home [hidden] { display: none !important; }
-    .home-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    .syl-search { display: flex; gap: 8px; } .syl-search .input { flex: 1; min-height: 40px; }
-    .home-strip { gap: 1px; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--line); border-radius: var(--r); background: var(--line); }
-    .home-strip .ui-tile { border: 0; border-radius: 0; background: var(--surface); padding: 11px 16px 12px; }
-    .home-strip .ui-tile-num { font-size: calc(20px * var(--ts)); }
-    @media (max-width: 767.98px) {
-      .home-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .home-strip .ui-tile { padding: 9px 12px 10px; }
-      .home-strip .ui-tile-num { font-size: calc(18px * var(--ts)); }
-      .home-strip .ui-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
-    }
-    .home-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: var(--sp-4); align-items: start; }
-    @media (max-width: 899.98px) { .home-grid { grid-template-columns: minmax(0, 1fr); } }
-    .home-aside { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
-    .syl-cont { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; }
-    .syl-cont h2 { font-size: var(--t-2xl); }
-    .syl-cont .row .btn.primary { white-space: normal; text-align: left; }
     .syl-due ul { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 4px; } .syl-due li { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
     .syl-steps { padding-left: 0; list-style: none; counter-reset: syl; display: grid; gap: 8px; font-size: var(--t-s); } .syl-steps li { counter-increment: syl; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: start; }
     .syl-steps li::before { content: counter(syl); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--tint); color: var(--accent); font-family: var(--font-m); font-size: var(--t-xs); }
-    .syl-feat { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
-    .syl-feat-i { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 10px; align-items: center; padding: 8px 0; border: 0; text-decoration: none; color: var(--ink); }
-    .syl-feat-i:hover b, .syl-feat-i:focus-visible b { color: var(--accent); text-decoration: underline; }
-    .syl-feat-i .syl-fi { grid-row: 1 / 3; display: grid; place-items: center; width: 28px; height: 28px; color: var(--accent); }
-    .syl-feat-i b { font-family: var(--font-d); font-size: calc(15px * var(--ts)); letter-spacing: .02em; line-height: 1.2; } .syl-feat-i .small { color: var(--ink-3); grid-column: 2; line-height: 1.3; }
     .syl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
     .syl-areas { border-top: 1px solid var(--line); }
     .syl-areas.is-empty { border: 0; }
@@ -647,7 +622,6 @@
       .syl-area-h { grid-template-columns: 18px minmax(0, 1fr) auto; padding: 8px 4px; gap: 10px; }
       .syl-area-h .bar { display: none; } .syl-area-n { display: none; }
       .syl-body { padding: 2px 4px 14px; }
-      .syl-search { flex-wrap: wrap; }
     }
     .syl-sec { scroll-margin-top: calc(var(--top-h, 92px) + 16px); }
     .syl-lesson .prose { max-width: none; } .syl-lesson .prose p, .syl-lesson .prose ul, .syl-lesson .prose ol { margin-top: .7em; } .syl-lesson .prose > :first-child { margin-top: 0; }
@@ -678,64 +652,10 @@
     .mod-more { border-top: 1px solid var(--line); padding-top: var(--sp-3); }
     .syl-act b { font-family: var(--font-d); letter-spacing: .02em; } .syl-act .small { display: block; font-family: var(--font-b); font-weight: 400; letter-spacing: 0; color: var(--ink-2); margin-top: 2px; }
     .syl-act .ui-icon { margin-top: 2px; color: var(--accent); }
-    .syl-roles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
-    .syl-role { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 16px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
-    .syl-role:hover, .syl-role:focus-visible { border-color: var(--accent); background: var(--tint); }
-    .syl-role[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-    .syl-role-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .syl-role-name { font-family: var(--font-d); font-weight: 700; font-size: var(--t-2xl); letter-spacing: .01em; line-height: 1.1; }
-    .syl-role-full { font-family: var(--font-d); font-size: var(--t-s); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
-    .syl-role-line { font-size: var(--t-m); line-height: 1.45; } .syl-role-line.dim { color: var(--ink-2); font-size: var(--t-s); }
-    .syl-chooser { border-color: var(--accent); }
     .syl-welcome p + p { margin-top: 8px; }
-    /* home: today (a short plan), continue where you left off, and progress (streak, milestones, a ring per area) */
-    .home-top { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); gap: var(--sp-4); align-items: start; }
-    @media (max-width: 899.98px) { .home-top { grid-template-columns: minmax(0, 1fr); } }
-    .home-today { display: flex; flex-direction: column; gap: 12px; padding-top: var(--sp-2); }
-    .home-today-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; } .home-today-h > .grow { flex-basis: auto; }
-    .home-today-h .legend { color: var(--ink-3); }
-    .home-today h2 { font-size: var(--t-xl); }
-    .home-plan { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-    .home-plan li + li { border-top: 1px solid var(--line); }
-    .home-plan-i { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 1px 12px; width: 100%; padding: 10px 0; border: 0; border-radius: 0; background: none; color: var(--ink); text-decoration: none; text-align: left; font: inherit; cursor: pointer; }
-    .home-plan-i:hover b, .home-plan-i:focus-visible b { color: var(--accent); text-decoration: underline; }
-    .home-plan-i .ic { grid-row: 1 / 3; display: grid; place-items: center; width: 28px; height: 28px; color: var(--accent); }
-    .home-plan-i b { font-family: var(--font-d); font-weight: 600; font-size: calc(15.5px * var(--ts)); letter-spacing: .015em; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
-    .home-plan-i .small { grid-column: 2; color: var(--ink-3); line-height: 1.35; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .home-plan-i .min { grid-row: 1 / 3; grid-column: 3; font-family: var(--font-m); font-size: var(--t-s); color: var(--ink-2); white-space: nowrap; }
-    .home-today-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-    .home-cont { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding-top: var(--sp-4); border-top: 1px solid var(--line); font-size: var(--t-m); }
-    .home-cont > a:first-child { font-family: var(--font-d); font-weight: 600; letter-spacing: .015em; min-width: 0; overflow-wrap: anywhere; }
-    .home-recent { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; font-size: var(--t-s); }
-    .home-recent a { color: var(--ink-2); text-decoration: none; } .home-recent a:hover, .home-recent a:focus-visible { color: var(--accent); text-decoration: underline; }
-    .home-recent .legend { color: var(--ink-3); }
-    .home-prog { display: grid; grid-template-columns: minmax(250px, .85fr) minmax(0, 1.65fr); gap: var(--sp-5); align-items: start; }
-    @media (max-width: 899.98px) { .home-prog { grid-template-columns: minmax(0, 1fr); } }
-    .home-prog-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-    .home-streak-n { display: flex; align-items: center; gap: 10px; }
-    .home-streak-n .ui-icon { color: var(--ink-3); } .home-streak.on .home-streak-n .ui-icon { color: var(--star); }
-    .home-streak-n b { font-family: var(--font-m); font-weight: 500; font-size: calc(32px * var(--ts)); line-height: 1; letter-spacing: -.03em; }
-    .home-streak-n span { font-family: var(--font-d); font-weight: 600; font-size: calc(15px * var(--ts)); letter-spacing: .02em; color: var(--ink-2); }
-    .home-days { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 3px; max-width: 300px; margin-top: 8px; }
-    .home-days i { height: 10px; border-radius: 2px; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); }
-    .home-days i.on { background: var(--accent); box-shadow: none; }
-    .home-days i.today { outline: 1.5px solid var(--ink-3); outline-offset: 1px; }
-    .home-streak p { margin-top: 6px; }
-    .home-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
-    .home-stat { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-    .home-stat span { font-size: calc(12.5px * var(--ts)); color: var(--ink-3); line-height: 1.3; }
-    .home-stat b { font-family: var(--font-m); font-weight: 500; font-size: calc(17px * var(--ts)); font-variant-numeric: tabular-nums; letter-spacing: -.01em; overflow-wrap: anywhere; }
-    .home-ms { display: flex; flex-direction: column; gap: 8px; }
-    .home-ms-list { display: flex; flex-wrap: wrap; gap: 5px; }
-    .home-ms-list .chip { text-transform: none; letter-spacing: .01em; font-size: calc(12.5px * var(--ts)); white-space: normal; }
-    .home-ms-next { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; font-size: var(--t-s); color: var(--ink-2); }
-    .home-ms-next .bar { grid-column: 1 / -1; height: 5px; }
-    .home-ms-next b { font-family: var(--font-m); font-weight: 500; font-size: calc(12.5px * var(--ts)); color: var(--ink-2); }
-    .home-rings-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-bottom: 8px; }
-    .home-rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 4px 2px; }
-    .home-ring { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 8px 2px; border: 0; border-radius: var(--r-s); background: none; color: var(--ink-2); font: inherit; font-size: var(--t-xs); line-height: 1.3; text-align: center; cursor: pointer; overflow-wrap: break-word; transition: background-color var(--t-fast) var(--ease); }
-    .home-ring:hover, .home-ring:focus-visible { background: var(--surface-2); color: var(--ink); }
-    @media (max-width: 559.98px) { .home-rings { grid-template-columns: repeat(4, minmax(0, 1fr)); } .home-ring:nth-child(n+9) { display: none; } .home-ring .ui-ring { transform: scale(.9); } }
+    /* home: the stored last run draws in once a session, across the plate in --t-draw (at once under reduced motion, where the token is 0) */
+    .lw-plot[data-draw] .lw-chart canvas { transition: clip-path var(--t-draw) var(--ease); }
+    .lw-plot[data-draw="start"] .lw-chart canvas { clip-path: inset(0 100% 0 0); }
   `);
 
   const bar = pgBar;
@@ -789,29 +709,37 @@
     const C = BL.CURRICULA || {};
     return Object.keys(C).filter(k => C[k] && serves({ roles: curRoles(k) }, role));
   }
-  function chooser(wrap, forced) {
-    const cur = chosen();
-    const pick = (r, all) => () => {
+  // The pathway chooser, step one of a newcomer's hero (SPEC section 4, item 1): a row a pathway (its glyph in a 56 px lit window, its
+  // name, its short name and one short line of what it covers, the words of PATHWAYS[k].covers), then "Show me everything". The
+  // frameworks a pathway follows (PATHWAYS[k].covers, word for word) are the row's description, read with its name, so a row on a
+  // phone stays short. Pressing a row chooses it; no row is chosen for the trainee. The rows are built into the hero by homeView.
+  const PICK_GLYPH = { romp: 'linac', dimp: 'ct', hp: 'shielding' };
+  const PICK_LINE = {
+    romp: 'Beams, dosimetry, linacs, planning, brachytherapy, QA and shielding',
+    dimp: 'X-ray, image quality, CT, MR, PET and nuclear medicine',
+    hp: 'Survey, dose assessment and shielding',
+  };
+  function choosePick(r, all) {
+    return () => {
       BL.store.set('roleSkip', true);
       BL.setRole(r, all);
       BL.go('home');
       // the first time: a short tour of the shell, a simulator and its missions (re-opened from the help menu)
       if (BL.ui && BL.ui.tour && !BL.store.get('tourDone', false)) setTimeout(() => { try { if (!BL.ui.tour.isOpen()) BL.ui.tour.start(); } catch (e) { console.error(e); } }, 450);
     };
-    const cards = Object.keys(PATHWAYS).map(k => {
-      const p = PATHWAYS[k];
-      return h('button', { class: 'syl-role', type: 'button', id: 'role-pick-' + k, 'data-role': k, 'aria-pressed': String(cur === k), on: { click: pick(k, false) } },
-        BL.ui.pathwayDrawing ? BL.ui.pathwayDrawing(k) : null,
-        h('span', { class: 'syl-role-top' }, h('span', { class: 'syl-role-name', text: p.name }), BL.ui.badge(p.status, k === 'romp' ? 'good' : '')),
-        h('span', { class: 'syl-role-full', text: arr(BL.ROLES).find(x => x[0] === k) ? BL.ROLES.find(x => x[0] === k)[1] : '' }),
-        h('span', { class: 'syl-role-line', text: p.who }), h('span', { class: 'syl-role-line dim', text: p.covers }));
+  }
+  function chooserRows() {
+    const cur = chosen(), lit = (id, size) => { try { return BL.litWindow ? BL.litWindow(id, { size: size }) : null; } catch (e) { return null; } };
+    // the short name after a space, so a screen reader says "physics ROMP", not "physicsROMP"
+    const row = (id, glyph, title, short, line, desc, onClick, pressed) => h('button', { class: 'choose-row', type: 'button', id: id, 'data-role': pressed === null ? null : id.replace('role-pick-', ''), 'aria-pressed': pressed === null ? null : String(pressed), 'aria-describedby': desc ? id + '-d' : null, on: { click: onClick } },
+      lit(glyph, 56), h('span', { class: 'choose-txt' }, h('span', { class: 't' }, title, short ? ' ' : null, short ? h('small', { text: short }) : null), h('span', { class: 's', text: line }), desc ? h('span', { class: 'sr', id: id + '-d', text: desc }) : null), BL.ui.icon('chevron-right', { size: 16 }));
+    const rows = Object.keys(PATHWAYS).map(k => {
+      const R = arr(BL.ROLES).find(x => x[0] === k), full = R ? R[1] : PATHWAYS[k].name;
+      return row('role-pick-' + k, PICK_GLYPH[k] || 'map', full, PATHWAYS[k].name !== full ? PATHWAYS[k].name : '', PICK_LINE[k] || PATHWAYS[k].covers, PICK_LINE[k] ? PATHWAYS[k].covers : '', choosePick(k, false), cur === k);
     });
-    wrap.appendChild(h('section', { class: 'card pad stack syl-chooser', id: 'role-chooser', 'aria-labelledby': 'role-title' },
-      h('div', null, h('div', { class: 'wb-eyebrow legend', text: forced || cur ? 'Your pathway' : 'Welcome. Start here' }), h('h2', { id: 'role-title', class: 'pg-title', style: 'font-size:var(--t-2xl)', text: 'Which pathway are you training in?' }),
-        h('p', { class: 'pg-lead', style: 'margin-top:6px', text: 'Choose the experiments and study material you see first. Change your pathway at any time.' })),
-      h('div', { class: 'syl-roles' }, cards),
-      h('div', { class: 'row' }, BL.ui.button({ id: 'role-all', label: 'Show me everything', onClick: pick(null, true) }),
-        h('span', { class: 'small dim', id: 'role-note', text: 'This is kept on this device only. Choosing “everything” keeps every section visible until you pick a pathway.' }))));
+    rows.push(row('role-all', 'map', 'Show me everything', '', 'No pathway: every lesson and lab in one list', '', choosePick(null, true), null));
+    return h('div', { class: 'choose', id: 'role-chooser', role: 'group', 'aria-labelledby': 'role-title' }, rows,
+      h('p', { class: 'choose-note', id: 'role-note', text: 'Kept on this device only. Change your pathway at any time from the top bar; “everything” keeps every section in view until you choose one.' }));
   }
   // Honest note for the pathways whose dedicated syllabus is not finished.
   function welcome(wrap, role) {
@@ -834,7 +762,7 @@
     wrap.appendChild(c);
   }
   function moduleCard(m, pathway) {
-    const p = BL.moduleProgress(m), nq = nQuestions(m), nt = tutorialsFor(m).length, plan = planOf(m);
+    const p = mpOf(m), nq = nQuestions(m), nt = tutorialsFor(m).length, plan = planOf(m);
     const codes = pathway === 'abr' ? arr(plan && plan.abr).slice(0, 3).join(', ') : arr(m.lo).concat(arr(m.lo).length ? [] : arr(plan && plan.lo)).slice(0, 3).join(', ');
     const role = roleNow(), other = role && role !== 'romp';
     let sentence = pathway === 'abr' ? m.abr : m.teap, tag = (pathway === 'abr' ? 'ABR ' : 'TEAP ') + (codes || 'foundation');
@@ -853,7 +781,7 @@
   }
   function continueTarget(list) {
     if (!list.length) return null;
-    const unfinished = m => BL.moduleProgress(m).value < 0.95;
+    const unfinished = m => mpOf(m).value < 0.95;
     let recent = null, rt = 0;
     for (const m of list) { const t = flags(m).t || 0; if (t > rt) { rt = t; recent = m; } }
     if (recent && unfinished(recent)) return recent;
@@ -881,10 +809,17 @@
     return { kind: 'Simulator', title: sec.title, sub: p ? str(p.title) : '' };
   }
   // the mission to suggest today: the one under way, else an open one on the pathway's featured simulators, easiest first
-  function suggestMission(role) {
+  // The water tank's "Measure dmax of a 6 MV beam" as the first mission of a pathway that has the Beam lab (SPEC section 4, item 1),
+  // until the stage merge. Switched off: the owner confirms it there; until then a newcomer's first mission is the 3.0.2 suggestion.
+  const TANK_FIRST = false;
+  function suggestMission(role, o) {
     const M = BL.missions; if (!M) return null;
     const a = M.active(); if (a) { const m = M.get(a), s = M.state(a); if (m && !m.auto && !s.result) return m; }
     const feat = (RECS[role] || RECS.romp).feat, shown = id => !!BL.views[id] && BL.sections(null).some(s => s.id === id);
+    const tankFirst = o && typeof o.tankFirst === 'boolean' ? o.tankFirst : TANK_FIRST;
+    if (tankFirst && BL.sections(null, true).some(s => s.id === 'tank' && s.group === 'beamlab' && serves(s, role || null))) {
+      const t = M.get('tank-dmax'); if (t && !t.auto && !M.state(t.id).done && shown(t.section)) return t;
+    }
     const rank = m => { const i = feat.indexOf(m.section); return (i < 0 ? 50 : i) + 10 * (m.level - 1); };
     return M.list(null).filter(m => !m.auto && !M.state(m.id).done && shown(m.section)).sort((x, y) => rank(x) - rank(y))[0] || null;
   }
@@ -894,91 +829,395 @@
     if (nDue) { const k = Math.min(nDue, 10); items.push({ id: 'review', icon: 'reset', title: 'Review ' + plural(k, 'question') + ' due today', sub: nDue > 10 ? nDue + ' are due; ten at a time keeps it short' : 'Spaced review keeps what you have learned', min: Math.max(2, Math.round(k / 2)), href: '#questions-due' }); }
     const due = dueItems(0), p = due.over[0] || due.soon[0];
     if (p) items.push({ id: 'plan', icon: 'calendar', title: str(p.title), sub: (due.over[0] ? 'Overdue (due ' + str(p.due).slice(0, 10) + ')' : 'Due today') + ' in your study plan', min: Math.max(5, Math.min(10, +p.minutes || 10)), href: str(p.href) || '#plan' });
-    else if (next) { const np = BL.moduleProgress(next); items.push({ id: 'read', icon: 'book', title: (np.value > 0.01 ? 'Read on: ' : 'Read: ') + (str(next.title) || str(next.id)), sub: areaName(next.area || 'other') + ' · ' + pctText(np).toLowerCase(), min: 8, href: '#module-' + next.id }); }
+    else if (next) { const np = mpOf(next); items.push({ id: 'read', icon: 'book', title: (np.value > 0.01 ? 'Read on: ' : 'Read: ') + (str(next.title) || str(next.id)), sub: areaName(next.area || 'other') + ' · ' + pctText(np).toLowerCase(), min: 8, href: '#module-' + next.id }); }
     const m = suggestMission(role);
-    if (m) { const sec = BL.sections(null, true).find(s => s.id === m.section), s = BL.missions.state(m.id), running = s.active && !s.result; items.push({ id: 'mission', icon: 'flag', title: (running ? 'Carry on: ' : 'Mission: ') + m.title, sub: (sec ? sec.title + ' · ' : '') + (m.goal || LEVEL_WORD[m.level]), min: 5, mission: m, running: running }); }
+    if (m) { const sec = BL.sections(null, true).find(s => s.id === m.section), s = BL.missions.state(m.id), running = s.active && !s.result, mt = BL.meta ? BL.meta(m.section) : null, nm = (mt && mt.title) || (sec && sec.title) || ''; items.push({ id: 'mission', icon: 'flag', title: (running ? 'Carry on: ' : 'Mission: ') + m.title, sub: (nm ? nm + ' · ' : '') + (m.goal || LEVEL_WORD[m.level]), short: nm || LEVEL_WORD[m.level], min: 5, mission: m, running: running }); }
     if (items.reduce((a, x) => a + x.min, 0) < 12 && BL.views.questions) items.push({ id: 'rapid', icon: 'bolt', title: 'Rapid fire: twenty quick questions', sub: 'Keep a streak going; each answer is explained at once', min: 5, href: '#questions-rapid' });
     return items.slice(0, 4);
   }
   // milestones: what the trainee has reached, and the next one with how far there is to go
-  BL.syllabus.suggestMission = suggestMission;
+  BL.syllabus.suggestMission = suggestMission; BL.syllabus.tankFirst = TANK_FIRST;
   function milestones(x) {
     const tut = BL.store.get('tutorials', {}) || {}, quiz = quizRec(), p = prog();
     const n = { read: Object.keys(p).filter(k => p[k] && p[k].end).length, tut: Object.keys(tut).filter(k => k.charAt(0) !== '_' && tut[k] && tut[k].done).length, papers: arr(quiz.papers).length,
-      done: x.vis.filter(m => BL.moduleProgress(m).value >= 0.95).length, best: x.streak.best || 0 };
+      done: x.vis.filter(m => mpOf(m).value >= 0.95).length, best: x.streak.best || 0 };
     return [['First lesson read', n.read, 1], ['First question right', x.right, 1], ['First mission done', x.msum.done, 1], ['First tutorial finished', n.tut, 1], ['Three days in a row', n.best, 3],
       ['50 questions attempted', x.tried, 50], ['A module done', n.done, 1], ['Three stars on a mission', x.msum.three, 1], ['A timed paper sat', n.papers, 1], ['A week in a row', n.best, 7],
       ['Ten missions done', x.msum.done, 10], ['250 questions right', x.right, 250]].map(r => ({ name: r[0], have: Math.min(r[1], r[2]), need: r[2], ok: r[1] >= r[2] }));
   }
-  function progressPanel(x) {
-    const days = BL.activity ? BL.activity.days() : {}, s = x.streak;
-    const dots = h('div', { class: 'home-days', 'aria-hidden': 'true' });
-    for (let i = 13; i >= 0; i--) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); const k = BL.activity ? BL.activity.day(d.getTime()) : ''; dots.appendChild(h('i', { class: (days[k] ? 'on' : '') + (i === 0 ? ' today' : '') || null })); }
-    const streakEl = h('div', { class: 'home-streak' + (s.current ? ' on' : ''), id: 'home-streak', role: 'group', 'aria-label': 'Streak: ' + plural(s.current, 'day') + ' in a row; best ' + plural(s.best || 0, 'day') },
-      h('div', { class: 'home-streak-n' }, icon('bolt', 22), h('b', { text: String(s.current) }), h('span', { text: s.current === 1 ? 'day in a row' : 'days in a row' })), dots,
-      h('p', { class: 'small dim', text: s.today ? 'Active today. Your best is ' + plural(s.best || s.current, 'day') + '.' : s.current ? 'Do one thing today to keep it going.' : 'Answer a question, finish a tutorial step or a mission to start one.' }));
-    const stat = (label, value, id) => h('div', { class: 'home-stat', id: id }, h('span', { text: label }), h('b', { text: value }));
-    const stats = h('div', { class: 'home-stats', id: 'home-tiles' }, stat('Syllabus done', Math.round(100 * x.ov) + '%', 'home-t-syllabus'), stat('Questions attempted' + x.scope, x.tried + ' / ' + x.pool.length, 'home-t-tried'),
-      stat('Questions secure' + x.scope, x.right + ' / ' + x.pool.length, 'home-t-right'), stat('Mission stars', x.msum.stars + ' / ' + x.msum.max, 'home-t-missions'));
-    const ms = milestones(x), got = ms.filter(m => m.ok), nx = ms.find(m => !m.ok);
-    const mEl = h('div', { class: 'home-ms', id: 'home-milestones' }, h('div', { class: 'legend', text: 'Milestones · ' + got.length + ' of ' + ms.length }),
-      got.length ? h('div', { class: 'home-ms-list' }, got.map(m => h('span', { class: 'chip good' }, icon('check', 13), m.name))) : null,
-      nx ? h('div', { class: 'home-ms-next', id: 'home-ms-next' }, h('span', null, 'Next: ' + nx.name), h('b', { text: nx.have + ' of ' + nx.need }), bar(nx.have / nx.need)) : h('p', { class: 'small', text: 'Every milestone reached.' }));
-    const groups = byArea(x.vis, x.pathway);
-    const rings = groups.length ? h('div', { class: 'home-rings', id: 'home-rings' }, groups.map(g => { const v = overall(g.mods); return h('button', { type: 'button', class: 'home-ring', id: 'home-ring-' + g.key, title: g.name + ': ' + Math.round(100 * v) + '% done. Open it in the syllabus', on: { click: () => x.openArea(g.key) } },
-      BL.ui.ring(v, { size: 50, label: g.name + ': ' + Math.round(100 * v) + ' percent done' }), h('span', { text: g.name })); })) : null;
-    return BL.ui.panel('Your progress', h('div', { class: 'home-prog' }, h('div', { class: 'home-prog-col' }, streakEl, stats, h('p', { class: 'small dim', id: 'home-progress-rule', text: PROGRESS_RULE }), mEl),
-      h('div', { class: 'home-prog-col' }, h('div', null, h('div', { class: 'home-rings-h' }, h('span', { class: 'legend', text: 'Mastery by area' }), h('span', { class: 'small dim', text: 'Each ring is the share of an area done: read to the end, practised, questions secure, tutorials finished.' })), rings || h('p', { class: 'small muted', text: 'No modules are loaded.' })))), { id: 'home-progress' });
+  // ---------- home: the launch pad (SPEC section 4) ----------
+  // The parts of the page, each built by its own function from the store, in the order a trainee reads them: the head (the h1, the
+  // pathway and the one search), the hero #home-today (the next action in words, the trail of three stops, the one Start, and the lit
+  // window #home-continue-card that draws the stored last run), then a 12-column grid (Labs for your pathway, Progress, Pinned and
+  // recent), the due panel, the welcome note of a pathway still being written, a newcomer's first hour, the syllabus and the note.
+  // Nothing here computes a physics number: the last run is drawn exactly as the workbench kit stored it (store key lastRun).
+  const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const NB = '\u00a0';
+  // a stored moment as a day word: today, yesterday, a weekday within the week, else the date
+  function dayWord(ms) {
+    const t = +ms; if (!isFinite(t) || t <= 0) return '';
+    const d = new Date(t), d0 = new Date(); d.setHours(0, 0, 0, 0); d0.setHours(0, 0, 0, 0);
+    const n = Math.round((d0.getTime() - d.getTime()) / 86400000);
+    return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 7 ? DOW[d.getDay()] : d.getDate() + ' ' + MON[d.getMonth()] + (d.getFullYear() !== d0.getFullYear() ? ' ' + d.getFullYear() : '');
+  }
+  // the stored last run (lastRun, written by the workbench kit when a run ends: { id, setup, title, when, lead: [{ label, value, unit }],
+  // x: { label, unit }, y: { label, unit }, series: [{ name, dash, pts }] }; the column form x: [...], series: [{ y: [...] }] is read
+  // too), normalised for drawing as stored, or null when there is no curve. The same reading as All labs' "Your last run".
+  function lastRun() {
+    let L = null; try { L = BL.store.get('lastRun', null); } catch (e) { L = null; }
+    if (!isObj(L) || !L.id || !BL.views[L.id] || !Array.isArray(L.series) || !L.series.length) return null;
+    const xs = Array.isArray(L.x) ? L.x : null, series = [];
+    for (const s of L.series.slice(0, 2)) {
+      let pts = [];
+      if (Array.isArray(s) && Array.isArray(s[0])) pts = s;
+      else if (s && Array.isArray(s.pts)) pts = s.pts;
+      else if (xs && s && Array.isArray(s.y)) pts = s.y.map((y, i) => [xs[i], y]);
+      else if (xs && Array.isArray(s)) pts = s.map((y, i) => [xs[i], y]);
+      pts = pts.filter(p => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1])).map(p => [+p[0], +p[1]]);
+      if (pts.length > 1) series.push({ name: str(s && s.name), dash: !!(s && s.dash), pts: pts });
+    }
+    if (!series.length) return null;
+    const axis = (a, b) => { const o = isObj(a) ? a : isObj(b) ? b : {}; return { label: str(o.label || o.name), unit: str(o.unit) }; };
+    const lead = arr(L.lead).filter(r => r && r.value !== undefined && r.value !== null && String(r.value).trim()).slice(0, 3).map(r => ({ label: str(r.label), value: String(r.value), unit: str(r.unit) }));
+    const setup = L.setup && /^[a-z0-9-]+$/.test(String(L.setup)) ? String(L.setup) : '';
+    return { id: String(L.id), setup: setup, title: str(L.title) || (BL.meta && BL.meta(L.id) ? BL.meta(L.id).title : String(L.id)), when: +L.when || 0, series: series, x: axis(L.x, L.xAxis), y: axis(L.y, L.yAxis), lead: lead };
+  }
+  // the result sentence of a run: its title, then each read-out as stored ("Water tank · 6 MV depth dose: Maximum at 1.5 cm, At 10 cm 68.2 %.")
+  const runSentence = run => run.title + (run.lead.length ? ': ' + run.lead.map(r => r.label + ' ' + r.value + (r.unit ? NB + r.unit : '')).join(', ') : '') + '.';
+  // where the trainee stopped in a lesson (store key readAt, written by the lesson page: module id -> the heading's section). Read
+  // tolerantly: a section id ('syl-sec-2', its digits the 0-based section), a section index (2), or { id, i, title }.
+  // Gives { i (0-based, -1 when not known), n (sections), title } or null.
+  function readAtOf(m) {
+    let R = null; try { R = BL.store.get('readAt', null); } catch (e) { R = null; }
+    if (!isObj(R) || !m) return null;
+    const v = R[m.id]; if (v === undefined || v === null) return null;
+    const lesson = arr(m.lesson), n = lesson.length, digits = x => { const d = /(\d+)\s*$/.exec(String(x)); return d ? +d[1] : NaN; };
+    let i = NaN, title = '';
+    if (typeof v === 'number') i = v;
+    else if (typeof v === 'string') i = digits(v);
+    else if (isObj(v)) { i = typeof v.i === 'number' ? v.i : digits(v.id); title = str(v.title || v.heading); }
+    const ok = i >= 0 && i < n && Math.floor(i) === i;
+    if (!title && ok) { const s = lesson[i]; title = Array.isArray(s) ? stripTags(s[0]) : ''; }
+    return title ? { i: ok ? i : -1, n: n, title: title } : null;
+  }
+  // the glyph of a step: its simulator's, or that of the page it opens
+  const STEP_GLYPH = { review: 'questions', rapid: 'questions', plan: 'plan', read: 'library' };
+  const stepGlyph = x => (x && x.mission ? x.mission.section : x && STEP_GLYPH[x.id]) || 'library';
+  // the action of a step in words (the hero's h2) and on the button
+  function stepWords(x) {
+    if (!x) return { say: 'Nothing is waiting', go: 'Start' };
+    if (x.id === 'read' && x.module) { const f = flags(x.module), started = mpOf(x.module).value > 0.01 || !!f.read || !!f.end || !!readAtOf(x.module), t = str(x.module.title) || str(x.module.id); return { say: (started ? 'Carry on reading: ' : 'Start reading: ') + t, go: started ? 'Carry on reading' : 'Start reading' }; }
+    if (x.mission) return { say: x.title, go: x.running ? 'Carry on' : 'Start the mission' };
+    if (x.id === 'review') return { say: x.title, go: 'Start the review' };
+    return { say: x.title, go: 'Start' };
+  }
+  // a step in a few words, for the folded trail's one line ("Now: read. Then a mission in the Water tank.")
+  function briefStep(x) {
+    if (!x) return '';
+    if (x.mission) { const m = BL.meta ? BL.meta(x.mission.section) : null; return 'a mission' + (m ? ' in the ' + m.title : ''); }
+    return { read: 'read', review: 'review the questions due', plan: 'your study plan', rapid: 'quick questions' }[x.id] || str(x.title);
+  }
+  // the last thing done, for the trail's first stop: the stored run, else the newest place visited, else the pathway just chosen
+  function doneStop(role, isNew) {
+    const run = lastRun();
+    if (run) return { id: 'done', title: run.title, sub: [BL.meta && BL.meta(run.id) ? BL.meta(run.id).title : '', dayWord(run.when)].filter(Boolean).join(', '), href: '#' + run.id + (run.setup ? '-' + run.setup : '') };
+    for (const p of BL.places ? BL.places() : []) {
+      if (p.r.indexOf('module-') === 0) { const m = allModules().find(x => 'module-' + x.id === p.r); if (m) return { id: 'done', title: 'Read: ' + (str(m.title) || str(m.id)), sub: ago(p.t), href: '#' + p.r }; continue; }
+      const nm = placeName(p.r); if (nm) return { id: 'done', title: nm.title + (nm.sub ? ' · ' + nm.sub : ''), sub: nm.kind + ', ' + ago(p.t), href: '#' + p.r };
+    }
+    if (role && isNew) return { id: 'done', title: 'Pathway chosen: ' + PATHWAYS[role].name, sub: 'Change it at any time from the top bar', href: '#role' };
+    return null;
+  }
+  const lit = (id, size, label) => { try { return BL.litWindow ? BL.litWindow(id, { size: size, label: label }) : null; } catch (e) { return null; } };
+  const glyph = (id, size) => { try { return BL.glyph ? BL.glyph(id, { size: size }) : null; } catch (e) { return null; } };
+  const tierNow = () => { try { return BL.ui && BL.ui.tier ? BL.ui.tier() : 'wide'; } catch (e) { return 'wide'; } };
+  const narrow = () => { const t = tierNow(); return t === 'compact' || t === 'medium'; };
+
+  // the trail: at most three stops (done, now, then) on one line; each stop's name begins Done, Now or Then
+  function trail(stops, goItem) {
+    const K = { done: 'Done', now: 'Now', then: 'Then' };
+    return h('ol', { class: 'trail', id: 'home-plan', 'aria-label': 'Your next steps' }, stops.map(s => {
+      const inner = [h('span', { class: 'node', 'aria-hidden': 'true' }, s.kind === 'done' ? BL.ui.icon('check', { size: 12 }) : null),
+        h('span', { class: 'k', text: K[s.kind] }), h('span', { class: 't', text: s.item.title }), s.sub ? h('span', { class: 's', text: s.sub }) : null];
+      const tag = s.item.href ? 'a' : 'button';
+      // the name, in sentence case whatever the eyebrow's capitals: "Now: Read: Photon interactions. Radiation physics · about 15 min"
+      const ctl = h(tag, { class: 'home-plan-i', id: 'home-plan-' + s.item.id, href: s.item.href || null, type: s.item.href ? null : 'button', 'aria-label': K[s.kind] + ': ' + s.item.title + (s.say || s.sub ? '. ' + (s.say || s.sub) : ''), on: s.item.href ? null : { click: () => goItem(s.item) } }, inner);
+      return h('li', { class: s.kind, 'aria-current': s.kind === 'now' ? 'step' : null }, ctl);
+    }));
   }
 
+  // the lit window: the stored last run on a plate chart, or the next step's glyph at 148 px
+  let drawnRun = -1;
+  function litWindow(o) {
+    const fig = h('figure', { class: 'lw', id: 'home-continue-card', 'aria-labelledby': 'home-lw-cap' });
+    const cap = h('figcaption', { class: 'lw-cap' }, h('span', { class: 'cap', id: 'home-lw-cap' }, h('b', { text: o.cap }), o.sub ? h('span', { class: 'sub', id: 'home-lw-sub', text: o.sub }) : null),
+      o.href ? h('a', { class: 'link plain', id: 'home-lw-open', href: o.href }, o.hrefText, BL.ui.icon('arrow-right', { size: 16 })) : null);
+    const plot = h('div', { class: 'lw-plot' + (o.run ? ' has-run' : ''), id: 'home-lw-plot' });
+    fig.appendChild(cap); fig.appendChild(plot);
+    if (o.run && o.run.lead.length) fig.appendChild(h('dl', { class: 'lw-read', id: 'home-lw-read' }, o.run.lead.map(r => h('div', null, h('dt', { text: r.label }),
+      h('dd', null, h('span', { class: 'num', text: r.value }), r.unit ? h('span', { class: 'unit', text: r.unit }) : null)))));
+    if (!o.run) { const g = glyph(o.glyph, 148); if (g) plot.appendChild(g); }
+    fig.blRun = o.run || null;
+    return fig;
+  }
+  // draws the run into the plate once the window is in the page (BL.Chart measures its box); the curve draws in once a session.
+  // The chart fills the plot cell: the box is laid over the cell (it adds no height of its own), and the chart's height is the cell's
+  // height less its legend, measured again whenever the cell changes size (a two-line heading, 150 % text, a tier change), so no band
+  // of empty plate opens between the curve and the read-outs. Gives { ch, off } or null.
+  function drawRun(fig) {
+    const run = fig && fig.blRun, plot = fig && fig.querySelector('.lw-plot');
+    if (!run || !plot || !BL.Chart) { if (run && plot && !plot.firstChild) { const g = glyph(run.id, 148); if (g) plot.appendChild(g); } return null; }
+    const box = h('div', { class: 'lw-chart' }); plot.appendChild(box);
+    const first = drawnRun !== run.when;
+    if (first) plot.setAttribute('data-draw', 'start');
+    let ch = null;
+    const room = () => { const cs = getComputedStyle(plot), top = ch && ch.top && !ch.top.hidden ? ch.top.offsetHeight + 4 : 0; return Math.max(96, Math.floor(plot.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - top)); };
+    try {
+      ch = new BL.Chart(box, { plate: true, label: 'Your last run, ' + runSentence(run), aspect: 0.44, minH: 150, maxH: 216 });
+      ch.minH = ch.maxH = room();
+      ch.set({ x: { label: run.x.label, unit: run.x.unit }, y: { label: run.y.label, unit: run.y.unit }, series: run.series.map(s => ({ name: s.name, dash: s.dash, pts: s.pts })) });
+    } catch (e) { console.error(e); BL.clear(plot); const g = glyph(run.id, 148); if (g) plot.appendChild(g); plot.removeAttribute('data-draw'); return null; }
+    let lastH = -1, ro = null;
+    const fit = () => { if (!ch || ch.dead || !plot.isConnected) return; const r = room(); if (r === lastH) return; lastH = r; ch.minH = ch.maxH = r; ch.dirty = true; ch.draw(); };
+    fit();
+    if (window.ResizeObserver) { ro = new ResizeObserver(() => { if (ch && ch.soon) requestAnimationFrame(fit); }); ro.observe(plot); }
+    if (first) {
+      drawnRun = run.when;
+      const go = () => plot.setAttribute('data-draw', 'done');
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(go)); else go();
+    }
+    return { ch: ch, off: () => { if (ro) ro.disconnect(); ro = null; } };
+  }
+
+  // Labs for your pathway: the Continue target first, the water tank second, then the pathway's own (the bench never first), last
+  // "All labs" with the number of sections. Tiles as on All labs at medium: a 56 px lit window, the name (the link, stretched over
+  // the tile), the blurb (its description), the facts, and a pin beside it.
+  function featuredIds(role) {
+    const can = id => !!BL.views[id] && BL.sections(null, true).some(s => s.id === id);
+    let cont = null; try { cont = BL.launcher && BL.launcher.next ? BL.launcher.next() : null; } catch (e) { cont = null; }
+    const out = [], add = id => { if (id && can(id) && out.indexOf(id) < 0) out.push(id); };
+    const tankOk = BL.sections(null, true).some(s => s.id === 'tank' && serves(s, role || null));
+    if (cont === 'bench') { if (tankOk) add('tank'); add('bench'); } else { add(cont); if (tankOk) add('tank'); }
+    for (const s of featured(role || null, 8)) { if (out.length >= 5) break; if (!(out.length === 0 && s.id === 'bench')) add(s.id); }
+    if (out[0] === 'bench' && out.length > 1) out.push(out.shift());
+    return out.slice(0, 5);
+  }
+  function factsLine(id) {
+    const m = BL.meta ? BL.meta(id) : null, parts = [];
+    const n = m && m.setups > 0 ? m.setups : arr(BL.PRESETS && BL.PRESETS[id]).length, k = m && m.missions > 0 ? m.missions : 0;
+    const part = (v, one, many) => h('span', null, h('span', { class: 'num', text: String(v) }), NB + (v === 1 ? one : many));
+    if (n) parts.push(part(n, 'set-up', 'set-ups'));
+    if (k) parts.push(part(k, 'mission', 'missions'));
+    return parts.length ? h('p', { class: 'home-tile-facts' }, parts.reduce((a, x, i) => a.concat(i ? [' · ', x] : [x]), [])) : null;
+  }
+  function featuredSection(role, onPin) {
+    const ids = featuredIds(role), total = BL.meta ? BL.meta.all().length : BL.sections(null, true).length;
+    const pinned = id => !!(BL.pins && BL.pins.has(id));
+    const tile = id => {
+      const m = BL.meta ? BL.meta(id) : null, sec = BL.sections(null, true).find(s => s.id === id), title = (m && m.title) || (sec && sec.title) || id, blurb = m && m.blurb ? m.blurb : '';
+      const pin = h('button', { type: 'button', class: 'btn quiet home-pin', id: 'home-pin-' + id, 'data-pin': id, 'aria-pressed': String(pinned(id)), 'aria-label': 'Pin ' + title }, BL.ui.icon(pinned(id) ? 'pinned' : 'pin', { size: 16 }));
+      pin.addEventListener('click', () => { if (!BL.pins) return; BL.pins.toggle(id); const on = pinned(id); pin.setAttribute('aria-pressed', String(on)); BL.clear(pin); pin.appendChild(BL.ui.icon(on ? 'pinned' : 'pin', { size: 16 })); if (onPin) onPin(); });
+      return h('li', { class: 'home-tile', 'data-id': id }, lit(id, 56),
+        h('div', { class: 'home-tile-txt' }, h('p', { class: 'home-tile-name' }, h('a', { class: 'syl-feat-i', id: 'home-t-' + id, href: '#' + id, 'data-sec': id, 'aria-describedby': blurb ? 'home-b-' + id : null, text: title })),
+          blurb ? h('p', { class: 'home-tile-blurb', id: 'home-b-' + id, text: blurb }) : null, factsLine(id)), pin);
+    };
+    const all = h('li', { class: 'home-tile all' }, h('p', { class: 'home-tile-name' }, h('a', { id: 'home-t-all', href: '#labs' }, 'All labs', h('span', { class: 'sr', text: ', ' }), h('span', { class: 'num', text: String(total) }), h('span', { class: 'sr', text: ' sections' }))),
+      BL.ui.icon('arrow-right', { size: 20 }));
+    return h('section', { class: 'home-col home-feat', id: 'home-featured', 'aria-labelledby': 'home-featured-title' },
+      h('div', { class: 'sec-head' }, h('h2', { id: 'home-featured-title', text: role ? 'Labs for your pathway' : 'Labs to try first' }),
+        h('a', { class: 'link plain more', id: 'home-all-labs', href: '#labs' }, 'All labs', h('span', { class: 'sr', text: ', ' }), h('span', { class: 'num', text: String(total) }), BL.ui.icon('arrow-right', { size: 16 }))),
+      h('ul', { class: 'tiles', id: 'home-tiles-labs' }, ids.map(tile), all));
+  }
+
+  // Progress: the streak as seven squares, three read-outs, the next milestone and its bar, and the areas as rows (those with
+  // progress first, the rest under a disclosure). Zeros are quiet under "Your first lesson starts the count". Below 900 px of view
+  // width the column folds to one line with a disclosure.
+  function progressSection(x) {
+    const days = BL.activity ? BL.activity.days() : {}, s = x.streak, sq = [];
+    let on7 = 0;
+    for (let i = 6; i >= 0; i--) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); const k = BL.activity ? BL.activity.day(d.getTime()) : ''; const on = !!days[k]; if (on) on7++; sq.push(h('i', { class: (on ? 'on' : '') + (i === 0 ? ' today' : '') || null }, on ? BL.ui.icon('check', { size: 12 }) : null)); }
+    const d6 = new Date(); d6.setDate(d6.getDate() - 6);
+    const streakEl = h('div', { class: 'prog-row home-streak' + (s.current ? ' on' : ''), id: 'home-streak', role: 'group', 'aria-label': 'Streak: ' + plural(s.current, 'day') + ' in a row; best ' + plural(s.best || 0, 'day') },
+      h('span', { class: 'lbl', text: s.current ? 'Streak: ' + plural(s.current, 'day') + ' in a row' : 'Streak' }), h('span', { class: 'val' + (s.best ? '' : ' zero'), text: s.best ? 'best ' + plural(s.best, 'day') : 'none yet' }),
+      h('span', { class: 'squares', role: 'img', 'aria-label': 'Studied on ' + on7 + ' of the last 7 days, ' + DOW[d6.getDay()] + ' to today' }, sq),
+      h('p', { class: 'small dim home-streak-say', text: s.today ? 'Active today. Your best is ' + plural(s.best || s.current, 'day') + '.' : s.current ? 'Do one thing today to keep it going.' : 'Answer a question, finish a tutorial step or a mission to start one.' }));
+    const read = (label, scope, have, of, id) => h('div', { id: id }, h('dt', null, label, scope ? h('span', { class: 'scope', text: scope }) : null),
+      h('dd', null, h('span', { class: 'num' + (have ? '' : ' zero'), text: String(have) }), h('small', { text: ' / ' + of })));
+    const tiles = h('dl', { class: 'readouts home-reads', id: 'home-tiles' }, read('Questions attempted', x.scope, x.tried, x.pool.length, 'home-t-tried'), read('Questions secure', x.scope, x.right, x.pool.length, 'home-t-right'),
+      read('Mission stars', '', x.msum.stars, x.msum.max, 'home-t-missions'));
+    // "Not started" only while no lesson is begun at all; a begun syllabus under 1 % says so, never "Not started"
+    const begunAny = x.ov > 0 || x.vis.some(m => { const f = flags(m); return !!(f.read || f.end || f.t); });
+    const sylText = !begunAny ? 'Not started' : x.ov < 0.01 ? 'Under 1%' : Math.round(100 * x.ov) + '%';
+    const syl = h('div', { class: 'prog-row', id: 'home-t-syllabus' }, h('span', { class: 'lbl', text: 'Syllabus done' }), h('span', { class: 'val' + (begunAny ? '' : ' zero'), text: sylText }), bar(x.ov));
+    const ms = milestones(x), got = ms.filter(m => m.ok), nx = ms.find(m => !m.ok);
+    const mEl = h('div', { class: 'prog-row home-ms', id: 'home-milestones' },
+      nx ? h('span', { class: 'lbl', id: 'home-ms-next' }, 'Next milestone: ' + nx.name) : h('span', { class: 'lbl', text: 'Every milestone reached' }),
+      nx ? h('span', { class: 'val', text: nx.have + ' of ' + nx.need }) : null, nx ? bar(nx.have / nx.need) : null,
+      h('p', { class: 'small dim home-ms-got' }, 'Milestones · ' + got.length + ' of ' + ms.length + (got.length ? ' reached: ' : ' reached'), got.map((m, i) => h('span', { class: 'home-ms-i' }, i ? ', ' : '', m.name))));
+    const groups = byArea(x.vis, x.pathway), rows = groups.map(g => ({ g: g, v: overall(g.mods) }));
+    const ringRow = r => h('button', { type: 'button', class: 'home-ring area-row', id: 'home-ring-' + r.g.key, title: r.g.name + ': ' + Math.round(100 * r.v) + '% done. Open it in the syllabus', on: { click: () => x.openArea(r.g.key) } },
+      h('span', { class: 'nm', text: r.g.name }), bar(r.v, 'thin'), h('span', { class: 'val', text: Math.round(100 * r.v) + '%' }));
+    const begun = rows.filter(r => r.v > 0.005), rest = rows.filter(r => r.v <= 0.005);
+    const rings = rows.length ? h('div', { class: 'prog-row home-areas-p' }, h('span', { class: 'lbl', id: 'home-rings-l', text: 'Mastery by area' }),
+      h('div', { class: 'area-rows', id: 'home-rings', role: 'group', 'aria-labelledby': 'home-rings-l' }, begun.map(ringRow),
+        rest.length ? h('details', { class: 'prog-fold home-rings-more' }, h('summary', null, h('span', { text: begun.length ? plural(rest.length, 'area') + ' not started' : 'Every area, ' + plural(rest.length, 'area') + ', none started yet' }), BL.ui.icon('chevron-down', { size: 16 })), rest.map(ringRow)) : null),
+      h('p', { class: 'small dim', text: 'The share of each area done: read to the end, practised, questions secure, tutorials finished.' })) : h('p', { class: 'small muted', text: 'No modules are loaded.' });
+    const panel = h('div', { class: 'home-panel prog' + (x.fresh ? ' is-fresh' : '') }, x.fresh ? h('p', { class: 'home-first-count', id: 'home-first-count', text: 'Your first lesson starts the count' }) : null,
+      streakEl, tiles, syl, mEl, rings, h('p', { class: 'small dim', id: 'home-progress-rule', text: PROGRESS_RULE }));
+    const line = x.fresh ? 'Your first lesson starts the count' : plural(s.current, 'day') + ' in a row · ' + x.right + ' secure · ' + got.length + ' of ' + ms.length + ' milestones';
+    const fold = h('details', { class: 'home-prog-fold', open: narrow() ? null : '' }, h('summary', null, h('span', { class: 'home-prog-line' }, line), BL.ui.icon('chevron-down', { size: 16 })), panel);
+    return h('section', { class: 'home-col home-prog', id: 'home-progress', 'aria-labelledby': 'home-progress-title' }, h('div', { class: 'sec-head' }, h('h2', { id: 'home-progress-title', text: 'Progress' })), fold);
+  }
+
+  // Pinned and recent: glyph chips (a 36 px lit window, the name, and when it was opened), the pins first
+  function pinsSection() {
+    const pins = BL.pins ? BL.pins.list() : [], visits = {}, recent = [];
+    for (const p of BL.places ? BL.places() : []) {
+      const m = /^([a-z]+)/.exec(p.r), id = m ? m[1] : '';
+      if (id && !(id in visits)) visits[id] = p.t;
+      if (recent.length >= 5 || p.r.indexOf('module-') === 0) continue;
+      const nm = placeName(p.r); if (!nm || pins.indexOf(id) >= 0) continue;
+      recent.push({ r: p.r, id: nm.kind === 'Simulator' || nm.kind === 'Experiment' ? id : (nm.kind === 'Tutorial' ? 'tutorials' : 'challenges'), title: nm.title + (nm.sub ? ' · ' + nm.sub : ''), when: ago(p.t) });
+    }
+    const chip = (href, id, title, small) => h('li', null, h('a', { class: 'gchip', href: href }, lit(id, 36), h('span', null, title, small ? h('small', { text: small }) : null)));
+    const nameOfId = id => { const m = BL.meta ? BL.meta(id) : null; return (m && m.title) || id; };
+    if (!pins.length && !recent.length) return null;
+    return h('section', { class: 'home-col home-pr', id: 'home-pr', 'aria-labelledby': 'home-pr-title' }, h('div', { class: 'sec-head' }, h('h2', { id: 'home-pr-title', text: pins.length && recent.length ? 'Pinned and recent' : pins.length ? 'Pinned' : 'Recent' })),
+      h('div', { class: 'gchips' },
+        pins.length ? h('ul', { class: 'gchip-list', id: 'home-pins', 'aria-label': 'Pinned' }, pins.map(id => chip('#' + id, id, nameOfId(id), 'Pinned' + (visits[id] ? ' · ' + ago(visits[id]) : '')))) : null,
+        recent.length ? h('ul', { class: 'gchip-list', id: 'home-recent', 'aria-label': 'Recent' }, recent.map(r => chip('#' + r.r, r.id, r.title, r.when))) : null));
+  }
+
+  let homeOffs = [];
   BL.views.home = {
     enter(root, arg) {
+      mpMemo = new Map();
+      try { homeEnter(root, arg); } finally { mpMemo = null; }
+    },
+    leave() { for (const f of homeOffs.splice(0)) { try { f(); } catch (e) { /* ignore */ } } },
+  };
+  function homeEnter(root, arg) {
+    {
+      for (const f of homeOffs.splice(0)) { try { f(); } catch (e) { /* ignore */ } }
       const role = chosen(), other = !!role && role !== 'romp', forced = arg === 'chooser', every = showAllNow();
-      const st = ss(), vis = visible(), list = flat(st.pathway), wrap = h('div', { class: 'wrap pg home' });
+      const choosing = forced || (!role && !BL.store.get('roleSkip', false));
+      const st = ss(), vis = visible(), list = flat(st.pathway), wrap = h('div', { class: 'wrap pg home' + (choosing ? ' is-choosing' : '') });
       root.appendChild(wrap);
       const ov = overall(vis), next = continueTarget(list), rec = quizRec();
-      const qp = questionPool(), pool = qp.questions, counted = countRecord(rec, pool), tried = counted.attempted, right = counted.secure;      // the one search on this page (the top bar's search button is hidden here): lessons, tutorials, readings, questions
+      const qp = questionPool(), pool = qp.questions, counted = countRecord(rec, pool), tried = counted.attempted, right = counted.secure;
       // the palette is the one search: the box on this page opens it with the typed words (the #search address still gives a results page)
       const go = () => { const q = input.value.trim(); if (BL.ui && BL.ui.palette) BL.ui.palette.open(q); else { if (BL.search) BL.search.pending = q; BL.go('search' + (q && /^[a-z0-9]+$/.test(q) ? '-' + q : '')); } };
       const input = h('input', { class: 'input', id: 'home-search', type: 'search', placeholder: 'Search lessons and questions', 'aria-label': 'Search lessons, tutorials, simulators, readings and questions', 'aria-describedby': 'home-search-hint', on: { keydown: ev => { if (ev.key === 'Enter') { ev.preventDefault(); go(); } } } });
-
-      // title row: the pathway, the lead and the search (a lead that says the syllabus is being written drops that once it is)
       const written = role && curriculaFor(role).some(k => BL.CURRICULA[k] && arr(BL.CURRICULA[k].areas).length);
       const lead = role ? (written ? PATHWAYS[role].lead.replace(/ The dedicated [^.]+ is being written\.$/, '') : PATHWAYS[role].lead) : '';
-      // (the long lead moves to the end of the page, under "What this is and is not")
       const leadText = role ? lead : 'Explore radiation transport, operate virtual instruments and test your understanding. Your training pathway brings the relevant experiments, lessons and exam questions together.';
-      wrap.appendChild(pgHead({ h1: true, title: 'Beamline Lab',
-        after: role ? h('p', { class: 'pg-sub', id: 'home-pathway-line' }, 'Pathway: ' + PATHWAYS[role].name + (every ? ' (every section is shown). ' : '. '), h('a', { href: '#role', id: 'home-change-role', text: 'Change pathway' }))
-          : h('p', { class: 'pg-sub', text: 'Radiation physics for clinical training' }),
-        side: [h('div', { class: 'syl-search', role: 'search' }, input, BL.ui.button({ id: 'home-search-go', label: 'Search', icon: 'search', onClick: go })), h('div', { class: 'home-sr', id: 'home-search-hint', text: 'Press / anywhere to search, or Ctrl K to jump to a page.' })] }));
 
-      if (forced || (!role && !BL.store.get('roleSkip', false))) chooser(wrap, forced);
+      // the head: the h1 (quiet; for speech only at the compact tier, where the top bar names the page), the pathway and the search.
+      // The hint is the search box's description only (hidden, read through aria-describedby), so no spacing setting can cut it.
+      wrap.appendChild(h('header', { class: 'home-head' }, h('h1', { class: tierNow() === 'compact' ? 'sr' : null, id: 'home-title', text: 'Home' }),
+        role ? h('p', { class: 'home-path', id: 'home-pathway-line' }, 'Pathway: ' + PATHWAYS[role].name + (every ? ' (every section is shown). ' : '. '), h('a', { href: '#role', id: 'home-change-role', class: 'link', text: 'Change pathway' }))
+          : h('p', { class: 'home-path', text: 'Radiation physics for clinical training' }),
+        h('div', { class: 'home-search', role: 'search' }, input, BL.ui.button({ id: 'home-search-go', label: 'Search', icon: 'search', onClick: go })),
+        h('div', { id: 'home-search-hint', hidden: '', text: 'Press / anywhere to search, or Ctrl K to jump to a page.' })));
 
-      // today: about fifteen minutes as two rows and one Start; then one line to continue (and the last places visited)
       const M = BL.missions, msum = M ? M.summary(M.list(null)) : { done: 0, stars: 0, max: 0, three: 0, total: 0 };
       const streak = BL.activity ? BL.activity.streak() : { current: 0, best: 0, today: false };
       const isNew = ov < 0.02 && !tried && !msum.done;
-      const fresh = isNew && !streak.current && !streak.best;           // nothing done yet: the progress figures would all be zero
-      // two rows only: the first item, and the mission when there is one (else the second item)
-      const all4 = todayPlan(role, next), mis = all4.find(x => x.mission), plan = all4.length > 1 ? [all4[0]].concat(mis && mis !== all4[0] ? [mis] : [all4[1]]) : all4, mins = plan.reduce((a, x) => a + x.min, 0);
+      const fresh = isNew && !streak.current && !streak.best;           // nothing done yet: every progress figure is zero
       const goItem = x => { if (x.mission) { if (x.running) BL.go(x.mission.section + (x.mission.preset ? '-' + x.mission.preset : '')); else BL.missions.start(x.mission.id); } else if (x.href) BL.go(x.href.slice(1)); };
-      const d0 = new Date(), DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-      wrap.appendChild(h('section', { class: 'home-today', id: 'home-today', 'aria-labelledby': 'home-today-title' },
-        h('div', { class: 'home-today-h' }, h('span', { class: 'legend', text: 'Today' }), h('h2', { id: 'home-today-title', text: plan.length ? 'About ' + Math.max(5, Math.round(mins / 5) * 5) + ' minutes' : 'Nothing is waiting' }),
-          h('span', { class: 'small dim grow', text: DOW[d0.getDay()] + ' ' + d0.getDate() + ' ' + MON[d0.getMonth()] + (streak.current ? ' · streak ' + plural(streak.current, 'day') + (streak.today ? ', kept today' : '') : '') })),
-        plan.length ? h('ol', { class: 'home-plan', id: 'home-plan' }, plan.map(x => h('li', null, h(x.href ? 'a' : 'button', { class: 'home-plan-i', id: 'home-plan-' + x.id, href: x.href || null, type: x.href ? null : 'button', on: x.href ? null : { click: () => goItem(x) } },
-          h('span', { class: 'ic', 'aria-hidden': 'true' }, icon(x.icon, 18)), h('b', { text: x.title }), h('span', { class: 'min', text: x.min + ' min' }), x.sub ? h('span', { class: 'small', text: x.sub }) : null))))
-          : h('p', { class: 'muted', text: 'No review is due and no mission is waiting. Open any simulator, or read on in the syllabus.' }),
-        plan.length ? h('div', { class: 'home-today-foot' }, BL.ui.button({ id: 'home-start', label: 'Start', kind: 'primary', icon: 'play', onClick: () => goItem(plan[0]) })) : null));
-      if (next) {
-        const np = BL.moduleProgress(next), recent = [];
-        for (const p of BL.places ? BL.places() : []) { if (recent.length >= 2) break; if (p.r.indexOf('module-') === 0) continue; const nm = placeName(p.r); if (nm) recent.push([p, nm]); }
-        // the Continue line appears only once there is progress (a module started or a place visited); a new trainee sees the one Start
-        if (!isNew || recent.length) wrap.appendChild(h('section', { class: 'home-cont', id: 'home-continue-card', 'aria-label': 'Continue where you left off' },
-          h('a', { href: '#module-' + next.id, id: 'home-continue' }, (ov > 0.01 ? 'Continue: ' : 'Next: ') + (next.title || next.id)), h('span', { class: 'small dim', text: areaName(next.area || 'other') + ' · ' + pctText(np).toLowerCase() }),
-          recent.length ? h('span', { class: 'home-recent', id: 'home-recent' }, h('span', { class: 'legend', text: 'Recent' }), recent.map(([p, nm]) => h('a', { href: '#' + p.r }, nm.title, nm.sub ? h('span', { class: 'dim', text: ' · ' + nm.sub }) : null))) : null));
-      } else wrap.appendChild(h('section', { class: 'pad stack' }, h('span', { class: 'muted', id: 'home-empty', text: 'No modules are loaded in this build.' })));
-      if (role) welcome(wrap, role);
+      const rec0 = RECS[role] || null;
+      const pickMod = ids => { for (const id of ids) { const m = list.find(x => x.id === id); if (m) return m; } return null; };
+      const firstMod = (rec0 && pickMod(rec0.modules)) || list.find(m => m.area === 'physics') || list[0];
+      let fig = null, startBtn = null;
+      // Continue (a quiet link): once there is progress or a place visited; a new trainee sees the one action of the hero
+      const recentNow = (BL.places ? BL.places() : []).some(p => p.r.indexOf('module-') !== 0 && placeName(p.r));
+      const contOn = !!next && (!isNew || recentNow);
+      const contLink = (href, text) => h('a', { class: 'link', href: href, id: 'home-continue' }, text);
+      let cont = contOn ? contLink('#module-' + next.id, (ov > 0.01 ? 'Continue: ' : 'Next: ') + (next.title || next.id)) : null;
+
+      if (choosing) {
+        // the newcomer's hero: step one is the chooser; beside it a plate says what will be drawn there (the first scan)
+        // a newcomer is at step one of three (then a first lesson and a first scan); a trainee who has a pathway is changing it
+        const title = h('h2', { class: 'hero-next choose-h', id: 'role-title', tabindex: '-1' }, h('span', { class: 'eyebrow', text: role ? 'Your pathway' : 'Step 1 of 3' }), h('span', { text: 'Choose your pathway' }));
+        fig = litWindow({ cap: 'Your first scan', sub: 'It draws here, with its read-outs', glyph: 'tank' });
+        wrap.appendChild(h('section', { class: 'hero new', id: 'home-today', 'aria-labelledby': 'role-title' },
+          h('div', { class: 'hero-text', id: 'home-welcome' }, title, h('p', { class: 'hero-at', text: 'It decides which lessons, labs and questions come first.' + (role ? '' : ' Then a first lesson and a first scan.') })),
+          chooserRows(), fig, cont ? h('p', { class: 'choose-cont' }, 'Or carry on where you were. ', cont) : null));
+        if (forced) {
+          // route role: the focus goes to "Choose your pathway" once the page has arrived (after its h1 took it), never on Back
+          let n = 0;
+          const tick = () => {
+            if (!title.isConnected) { if (n++ < 30) requestAnimationFrame(tick); return; }
+            if (BL.navKind && BL.navKind() === 'back') return;
+            const a = document.activeElement, atH1 = a && a.tagName === 'H1';
+            if (atH1 || n > 20) { if (!a || a === document.body || atH1 || a === document.documentElement) try { title.focus({ preventScroll: true }); } catch (e) { /* ignore */ } return; }
+            n++; requestAnimationFrame(tick);
+          };
+          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(tick);
+        }
+      } else {
+        // the hero: the next action in words, where the trainee stopped, the trail of three stops, the one Start, and the lit window
+        const all4 = todayPlan(role, next), mis = all4.find(x => x.mission);
+        let plan = all4.length > 1 ? [all4[0]].concat(mis && mis !== all4[0] ? [mis] : [all4[1]]) : all4;
+        if (isNew && firstMod) {
+          // a first hour: read the first lesson of the pathway, then its first mission. The lesson is the Continue target (the first of
+          // the syllabus order), the one the shell's Continue row names, so the page shows one first lesson
+          const m0 = next || firstMod;
+          const readItem = { id: 'read', icon: 'book', title: 'Read: ' + (str(m0.title) || str(m0.id)), sub: areaName(m0.area || 'other'), min: 15, href: '#module-' + m0.id, module: m0 };
+          plan = [readItem].concat(mis ? [mis] : plan.filter(x => x.id !== 'read').slice(0, 1));
+        }
+        for (const x of plan) if (x.id === 'read' && !x.module) x.module = next;
+        const mins = plan.reduce((a, x) => a + x.min, 0), now = plan[0] || null, words = stepWords(now);
+        const at = now && now.module ? readAtOf(now.module) : null;
+        const atLine = at ? h('p', { class: 'hero-at', id: 'home-today-at' }, 'You stopped at ', h('b', { text: at.title }), at.i >= 0 ? ', section ' + (at.i + 1) + ' of ' + at.n + '.' : '.')
+          : now && now.id === 'read' && now.module && words.go === 'Start reading' ? h('p', { class: 'hero-at', id: 'home-today-at', text: [areaName(now.module.area || 'other'), arr(now.module.lesson).length ? plural(arr(now.module.lesson).length, 'section') : '', 'about ' + (now.min || 15) + ' minutes'].filter(Boolean).join(' · ') })
+          : now ? h('p', { class: 'hero-at', id: 'home-today-at', text: str(now.sub) + (now.sub ? '.' : '') }) : h('p', { class: 'hero-at', id: 'home-today-at', text: 'No review is due and no mission is waiting. Open any simulator, or read on in the syllabus.' });
+        const done = doneStop(role, isNew), stops = [];
+        if (done) stops.push({ kind: 'done', item: done, sub: done.sub });
+        plan.slice(0, done ? 2 : 3).forEach((x, i) => stops.push({ kind: i ? 'then' : 'now', item: x, sub: [i ? x.short || x.sub : x.sub, x.min ? 'about ' + x.min + ' min' : ''].filter(Boolean).join(' · '), say: i && x.short && x.sub ? [x.sub, x.min ? 'about ' + x.min + ' min' : ''].filter(Boolean).join(' · ') : '' }));
+        const run = lastRun();
+        fig = run ? litWindow({ run: run, cap: 'Your last run', sub: [run.title, dayWord(run.when)].filter(Boolean).join(' · '), href: '#' + run.id + (run.setup ? '-' + run.setup : ''), hrefText: 'Open this set-up' })
+          : litWindow({ cap: now ? 'Next: ' + (BL.meta && now.mission && BL.meta(now.mission.section) ? BL.meta(now.mission.section).title : now.id === 'read' ? 'a lesson' : now.id === 'plan' ? 'your study plan' : 'questions') : 'Nothing is waiting', sub: now ? now.title : '', glyph: stepGlyph(now) });
+        // Continue never names the hero's own step in other words: when the trail already holds that lesson it goes where the shell's
+        // Continue row goes (BL.resume), unless the hero links there too; then to the study plan
+        const contDup = contOn && plan.some(x => x.href === '#module-' + next.id);
+        if (contDup) {
+          const taken = new Set(stops.map(x => x.item.href).concat([fig && fig.querySelector('#home-lw-open') ? fig.querySelector('#home-lw-open').getAttribute('href') : '', '#module-' + next.id]));
+          let res = null; try { res = BL.resume ? BL.resume() : null; } catch (e) { res = null; }
+          cont = res && res.r && res.name && !taken.has('#' + res.r) ? contLink('#' + res.r, 'Continue: ' + res.name) : BL.views.plan ? contLink('#plan', 'See your study plan') : null;
+        }
+        startBtn = now ? BL.ui.button({ id: 'home-start', label: words.go, kind: 'primary', icon: 'play', onClick: () => goItem(now) }) : null;
+        if (startBtn) startBtn.classList.add('big');
+        const d0 = new Date();
+        wrap.appendChild(h('section', { class: 'hero', id: 'home-today', 'aria-labelledby': 'home-today-legend home-today-title' },
+          h('div', { class: 'hero-text' },
+            h('p', { class: 'hero-eye' }, h('span', { class: 'eyebrow', id: 'home-today-legend', text: 'Today' }), h('span', { class: 'hero-min', id: 'home-today-min', text: plan.length ? 'About ' + Math.max(5, Math.round(mins / 5) * 5) + ' minutes' : '' }),
+              h('span', { class: 'hero-date', text: DOW[d0.getDay()] + ' ' + d0.getDate() + ' ' + MON[d0.getMonth()] + (streak.current ? ' · streak ' + plural(streak.current, 'day') + (streak.today ? ', kept today' : '') : '') })),
+            h('h2', { class: 'hero-next', id: 'home-today-title', text: words.say }), atLine,
+            stops.length ? h('details', { class: 'trail-fold', id: 'home-plan-fold', open: tierNow() === 'compact' ? null : '' },
+              h('summary', null, h('span', { class: 'dot', 'aria-hidden': 'true' }), h('span', null, h('b', { text: 'Now: ' }), briefStep(now) + '.' + (plan[1] ? ' Then ' + briefStep(plan[1]) + '.' : '')), BL.ui.icon('chevron-down', { size: 16 })),
+              trail(stops, goItem)) : null),
+          // Continue keeps 3.0.2's line under it (the area and how far), unless the trail already shows that module with it
+          h('div', { class: 'hero-act' }, startBtn, cont, cont && !contDup ? h('span', { class: 'hero-cont-s', id: 'home-continue-s', text: areaName(next.area || 'other') + ' · ' + pctText(mpOf(next)).toLowerCase() }) : null),
+          fig));
+      }
+      if (!next) wrap.appendChild(h('p', { class: 'muted', id: 'home-empty', text: 'No modules are loaded in this build.' }));
+
+      // the grid: Labs for your pathway (7 columns), Progress (5), Pinned and recent (12)
+      const openArea = key => { const o = Object.assign({}, ss().open); o[key] = true; ssSave({ open: o }); drawAreas(); const e = BL.$('areasec-' + key); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: BL.ui.reduced() ? 'auto' : 'smooth', block: 'start' }); const b = BL.$('area-' + key); if (b) try { b.focus({ preventScroll: true }); } catch (e2) { /* ignore */ } };
+      const grid = h('div', { class: 'grid12 home-grid' });
+      let prSec = null;
+      const drawPins = () => { const n = pinsSection(); if (prSec && prSec.parentNode) { if (n) prSec.parentNode.replaceChild(n, prSec); else prSec.remove(); } else if (n) grid.appendChild(n); prSec = n; };
+      grid.appendChild(featuredSection(role, drawPins));
+      grid.appendChild(progressSection({ scope: role ? (every ? ' (whole bank)' : ' (your pathway)') : '', vis: vis, pathway: st.pathway, tried: tried, right: right, pool: pool, ov: ov, msum: msum, streak: streak, fresh: fresh, openArea: openArea }));
+      wrap.appendChild(grid);
+      drawPins();
+      // below 900 px of view width Progress is one line with a disclosure; from 900 px it is open
+      const foldEl = grid.querySelector('.home-prog-fold'), trailFold = wrap.querySelector('#home-plan-fold');
+      // at the compact tier the top bar names the page, so the h1 is for speech only (the house .sr class)
+      if (BL.ui && BL.ui.onTier) homeOffs.push(BL.ui.onTier(() => { if (foldEl) foldEl.open = !narrow(); if (trailFold) trailFold.open = tierNow() !== 'compact'; const t1 = document.getElementById('home-title'); if (t1) t1.classList.toggle('sr', tierNow() === 'compact'); }));
+
+      if (role && !choosing) welcome(wrap, role);
       const due = dueItems(7);
       if (due.over.length || due.soon.length) {
         const row = it => h('li', null, h('a', { href: str(it.href) || '#plan', text: str(it.title) }), h('span', { class: 'small dim', text: str(it.due).slice(0, 10) + (it.kind ? ' · ' + it.kind : '') + (it.bySupervisor ? ' · set by your supervisor' : '') }));
@@ -988,42 +1227,30 @@
           { id: 'home-due', class: due.over.length ? 'warn' : '', actions: [h('a', { class: 'btn small', href: '#plan', id: 'home-due-plan', text: 'Open the study plan' })] }));
       }
 
-      // your progress: the streak, milestones, the main numbers, and a ring per area of the syllabus (a ring opens its area below).
-      // For a trainee who has done nothing every figure would be zero, so the block is built but hidden until the first activity.
-      const openArea = key => { const o = Object.assign({}, ss().open); o[key] = true; ssSave({ open: o }); drawAreas(); const e = BL.$('areasec-' + key); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: BL.ui.reduced() ? 'auto' : 'smooth', block: 'start' }); const b = BL.$('area-' + key); if (b) try { b.focus({ preventScroll: true }); } catch (e2) { /* ignore */ } };
-      const progEl = progressPanel({ scope: role ? (every ? ' (whole bank)' : ' (your pathway)') : '', vis: vis, pathway: st.pathway, tried: tried, right: right, pool: pool, ov: ov, msum: msum, streak: streak, openArea: openArea });
-      progEl.hidden = fresh;
-      wrap.appendChild(progEl);
+      // a suggested first hour (for a trainee who has not begun), numbered
+      if (isNew) {
+        const mine = arr(BL.TUTORIALS).filter(t => t && t.id && (every || tutorialServes(t))).sort((a, b) => (a.level || 9) - (b.level || 9));
+        const tut = (rec0 && rec0.tutorials.map(id => mine.find(t => t.id === id)).find(Boolean)) || mine[0];
+        const topic = firstMod ? topicsOf(firstMod)[0] : '';
+        const simSec = rec0 ? featured(role, 12).find(x => rec0.sims.indexOf(x.id) >= 0) || featured(role, 1)[0] : null;
+        const steps = role ? [
+          ['Read a first lesson (about 15 minutes). ', firstMod ? h('a', { href: '#module-' + firstMod.id, text: firstMod.title || firstMod.id }) : 'Choose any module below.'],
+          ['Do one guided practical (about 25 minutes). ', tut ? h('a', { href: '#tutorial-' + tut.id, text: tut.title || tut.id }) : (simSec ? h('a', { href: '#' + simSec.id, text: 'Open ' + simSec.title + ' and change one thing at a time' }) : 'No tutorial serves your pathway yet.')],
+          ['Answer ten questions on what you read (about 10 minutes). ', h('a', { href: '#questions' + (topic && /^[a-z0-9]+$/.test(topic) ? '-' + topic : ''), text: 'Start the questions' })],
+          ['Look around a simulator (about 10 minutes). ', simSec ? h('a', { href: '#' + simSec.id, text: 'Open ' + simSec.title }) : h('a', { href: '#bench', text: 'Open the bench' })],
+          ['Then search with the / key, or change your pathway from the button at the top.', '']] : [
+          ['Read a first lesson (about 15 minutes). ', firstMod ? h('a', { href: '#module-' + firstMod.id, text: firstMod.title || firstMod.id }) : 'Choose any module below.'],
+          ['Do one guided practical (about 25 minutes). ', tut ? h('a', { href: '#tutorial-' + tut.id, text: tut.title || tut.id }) : h('a', { href: '#bench', text: 'Open the bench and change one thing at a time' })],
+          ['Answer ten questions on what you read (about 10 minutes). ', h('a', { href: '#questions' + (topic && /^[a-z0-9]+$/.test(topic) ? '-' + topic : ''), text: 'Start the questions' })],
+          ['Look around the bench (about 10 minutes). ', h('a', { href: '#bench', text: 'Open the bench' })],
+          ['Then choose your pathway above and search with the / key.', '']];
+        wrap.appendChild(h('section', { class: 'pg-sec home-first', id: 'home-first', 'aria-labelledby': 'home-first-title' }, h('div', { class: 'pg-sec-h' }, h('h2', { id: 'home-first-title', text: role ? 'A first hour, for the ' + PATHWAYS[role].name + ' pathway' : 'A first hour' })),
+          h('ol', { class: 'syl-steps', id: 'home-first-hour' }, steps.map(s => h('li', null, h('span', null, s[0], s[1]))))));
+      }
 
-      // a suggested first hour (for a trainee who has not begun)
-      const rec0 = RECS[role] || null;
-      const pickMod = ids => { for (const id of ids) { const m = list.find(x => x.id === id); if (m) return m; } return null; };
-      const mine = arr(BL.TUTORIALS).filter(t => t && t.id && (every || tutorialServes(t))).sort((a, b) => (a.level || 9) - (b.level || 9));
-      const firstMod = (rec0 && pickMod(rec0.modules)) || list.find(m => m.area === 'physics') || list[0];
-      const tut = (rec0 && rec0.tutorials.map(id => mine.find(t => t.id === id)).find(Boolean)) || mine[0];
-      const topic = firstMod ? topicsOf(firstMod)[0] : '';
-      const simSec = rec0 ? featured(role, 12).find(x => rec0.sims.indexOf(x.id) >= 0) || featured(role, 1)[0] : null;
-      const steps = role ? [
-        ['Read a first lesson (about 15 minutes). ', firstMod ? h('a', { href: '#module-' + firstMod.id, text: firstMod.title || firstMod.id }) : 'Choose any module below.'],
-        ['Do one guided practical (about 25 minutes). ', tut ? h('a', { href: '#tutorial-' + tut.id, text: tut.title || tut.id }) : (simSec ? h('a', { href: '#' + simSec.id, text: 'Open ' + simSec.title + ' and change one thing at a time' }) : 'No tutorial serves your pathway yet.')],
-        ['Answer ten questions on what you read (about 10 minutes). ', h('a', { href: '#questions' + (topic && /^[a-z0-9]+$/.test(topic) ? '-' + topic : ''), text: 'Start the questions' })],
-        ['Look around a simulator (about 10 minutes). ', simSec ? h('a', { href: '#' + simSec.id, text: 'Open ' + simSec.title }) : h('a', { href: '#bench', text: 'Open the bench' })],
-        ['Then search with the / key, or change your pathway from the button at the top.', '']] : [
-        ['Read a first lesson (about 15 minutes). ', firstMod ? h('a', { href: '#module-' + firstMod.id, text: firstMod.title || firstMod.id }) : 'Choose any module below.'],
-        ['Do one guided practical (about 25 minutes). ', tut ? h('a', { href: '#tutorial-' + tut.id, text: tut.title || tut.id }) : h('a', { href: '#bench', text: 'Open the bench and change one thing at a time' })],
-        ['Answer ten questions on what you read (about 10 minutes). ', h('a', { href: '#questions' + (topic && /^[a-z0-9]+$/.test(topic) ? '-' + topic : ''), text: 'Start the questions' })],
-        ['Look around the bench (about 10 minutes). ', h('a', { href: '#bench', text: 'Open the bench' })],
-        ['Then choose your pathway above and search with the / key.', '']];
-      const firstEl = isNew ? h('section', { class: 'pg-sec', id: 'home-first', 'aria-labelledby': 'home-first-title' }, h('div', { class: 'pg-sec-h' }, h('h2', { id: 'home-first-title', text: role ? 'A first hour, for the ' + PATHWAYS[role].name + ' pathway' : 'A first hour' })), h('ol', { class: 'syl-steps', id: 'home-first-hour' }, steps.map(s => h('li', null, h('span', null, s[0], s[1]))))) : null;
-
-      // simulators for the pathway (every section is in the sidebar)
-      const feat = role ? featured(role, 6) : [];
-      if (feat.length) wrap.appendChild(h('section', { class: 'pg-sec', id: 'home-featured', 'aria-labelledby': 'home-featured-title' }, h('div', { class: 'pg-sec-h' }, h('h2', { id: 'home-featured-title', text: 'Simulators for your pathway' }), h('span', { class: 'small dim grow', text: 'Every section is listed in the navigation; set-ups load an exact scenario.' })),
-        h('div', { class: 'syl-feat' }, feat.map(x => { const np = arr(BL.PRESETS && BL.PRESETS[x.id]).length, g = arr(BL.GROUPS).find(y => y[0] === x.group); return h('a', { class: 'syl-feat-i', href: '#' + x.id, 'data-sec': x.id }, h('span', { class: 'syl-fi' }, icon(secIcon(x.id), 18)), h('b', { text: x.title }), h('span', { class: 'small', text: (g ? g[1] : '') + (np ? ' · ' + plural(np, 'set-up') : '') })); }))));
-      if (firstEl) wrap.appendChild(firstEl);
-
-      // the syllabus: one row per area (collapsed unless the syllabus is short), each opening onto its modules
+      // the syllabus: one row per area (collapsed unless opened), each opening onto its modules; a 12 px square a module
       const areasBox = h('div', { class: 'syl-areas', id: 'home-areas' });
+      const squares = mods => h('span', { class: 'squares s12', 'aria-hidden': 'true' }, mods.map(m => { const v = mpOf(m).value; return h('i', { class: v >= 0.95 ? 'on' : v > 0.005 ? 'half' : null }, v >= 0.95 ? BL.ui.icon('check', { size: 12 }) : null); }));
       const drawAreas = () => {
         BL.clear(areasBox);
         const s = ss(), groups = byArea(visible(), s.pathway);
@@ -1031,8 +1258,9 @@
           let open = !!s.open[g.key];
           const avg = overall(g.mods), body = h('div', { class: 'grid syl-body', id: 'area-body-' + g.key });
           const fill = () => { if (!body.firstChild) for (const m of g.mods) body.appendChild(moduleCard(m, ss().pathway)); };
-          const head = h('button', { class: 'syl-area-h', type: 'button', id: 'area-' + g.key, 'aria-expanded': String(open), 'aria-controls': 'area-body-' + g.key, 'aria-label': g.name + ': ' + plural(g.mods.length, 'module') + ', ' + Math.round(100 * avg) + '% done' },
-            chev(), h('span', { class: 'syl-an', text: g.name }), h('span', { class: 'syl-area-n', text: plural(g.mods.length, 'module') }), bar(avg), h('span', { class: 'syl-area-p', text: Math.round(100 * avg) + '%' }));
+          const nDone = g.mods.filter(m => mpOf(m).value >= 0.95).length, nPart = g.mods.filter(m => { const v = mpOf(m).value; return v > 0.005 && v < 0.95; }).length;
+          const head = h('button', { class: 'syl-area-h', type: 'button', id: 'area-' + g.key, 'aria-expanded': String(open), 'aria-controls': 'area-body-' + g.key, 'aria-label': g.name + ': ' + plural(g.mods.length, 'module') + ', ' + Math.round(100 * avg) + '% done' + (nDone || nPart ? ' (' + [nDone ? nDone + ' done' : '', nPart ? nPart + ' begun' : ''].filter(Boolean).join(', ') + ')' : '') },
+            chev(), h('span', { class: 'syl-an', text: g.name }), h('span', { class: 'syl-area-n', text: plural(g.mods.length, 'module') }), squares(g.mods), h('span', { class: 'syl-area-p', text: Math.round(100 * avg) + '%' }));
           head.addEventListener('click', () => { open = !open; head.setAttribute('aria-expanded', String(open)); body.hidden = !open; if (open) fill(); const o = Object.assign({}, ss().open); o[g.key] = open; ssSave({ open: o }); });
           if (open) fill(); body.hidden = !open;
           areasBox.appendChild(h('section', { class: 'syl-area', id: 'areasec-' + g.key }, head, body));
@@ -1044,21 +1272,24 @@
       const pathBox = h('div');
       const drawPath = () => { BL.clear(pathBox); pathBox.appendChild(BL.seg('home-pathway', [['teap', 'ACPSEM TEAP'], ['abr', 'ABR and AAPM']], ss().pathway, v => { ssSave({ pathway: v }); drawPath(); drawAreas(); })); };
       if (!other) drawPath();
-      const sylEl = h('section', { class: 'pg-sec', id: 'home-syllabus', 'aria-labelledby': 'home-syllabus-title' },
+      wrap.appendChild(h('section', { class: 'pg-sec', id: 'home-syllabus', 'aria-labelledby': 'home-syllabus-title' },
         h('div', { class: 'pg-sec-h' }, h('h2', { id: 'home-syllabus-title', text: 'Syllabus' }), h('span', { class: 'small dim grow', text: plural(vis.length, 'module') + ' in ' + byArea(vis, st.pathway).length + ' areas. Take them in any order.' })),
         h('div', { class: 'syl-tools' }, other ? null : h('span', { class: 'legend', text: 'Outcome codes' }), other ? null : pathBox, h('span', { class: 'grow' }),
           BL.ui.button({ id: 'home-expand', label: 'Expand all', kind: 'quiet', size: 'small', onClick: () => setAll(true) }), BL.ui.button({ id: 'home-collapse', label: 'Collapse all', kind: 'quiet', size: 'small', onClick: () => setAll(false) })),
-        areasBox);
-      wrap.appendChild(sylEl);
+        areasBox));
       drawAreas();
       wrap.appendChild(h('section', { class: 'syl-note', id: 'home-note', 'aria-labelledby': 'home-note-title' }, h('h2', { id: 'home-note-title', text: 'What this is and is not' }),
         h('p', { id: 'home-lead', text: leadText }),
         h('p', { html: 'The transport engine is checked against NIST data, EGS4 electron ranges and the Fano test (see <a href="#data">Data</a> and <a href="#about-validation">Validation</a>), but it works on a two-dimensional slice and simplifies some physics. It teaches mechanisms and orders of magnitude; it is not a treatment planning system or a commissioning tool, and nothing here is for clinical use. The questions are original and are not past examination questions. Where the lessons name the ACPSEM, ABR or AAPM documents, check the current versions. Progress is kept only in this browser.' })));
-    },
-  };
 
-  // #role opens the pathway chooser again (the home page, with the chooser forced open).
-  BL.views.role = { enter(root) { BL.views.home.enter(root, 'chooser'); }, leave() {} };
+      // the last run is drawn once the window is in the page (the chart measures its box)
+      const dr = drawRun(fig);
+      if (dr) homeOffs.push(() => { try { dr.off(); dr.ch.destroy(); } catch (e) { /* ignore */ } });
+    }
+  }
+
+  // #role opens the pathway chooser again (the home page, with the chooser as its hero and the focus on "Choose your pathway").
+  BL.views.role = { enter(root) { BL.views.home.enter(root, 'chooser'); }, leave() { BL.views.home.leave(); } };
 
   // ---------- a module ----------
   const SKEY = 'syl-sec-';

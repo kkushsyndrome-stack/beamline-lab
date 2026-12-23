@@ -383,7 +383,10 @@ BL.addTutorial({ id: 'tw2aC', title: 'Practical C', area: 'beams', level: 1, min
   const tutsOfMod = m => BL.TUTORIALS.filter(t => (t.modules || []).indexOf(m.id) >= 0 || (m.tutorials || []).indexOf(t.id) >= 0);
   const asksOfTut = t => { const out = []; (t.steps || []).forEach((s, k) => [].concat(s.ask || []).forEach((q, i) => out.push({ key: k + '.' + i, q: q, numeric: q.ans !== undefined && q.ans !== null && isFinite(Number(q.ans)) }))); return out; };
   const loText = (k, id) => { let t = null; C[k].areas.forEach(ar => ar.topics.forEach(tp => tp.los.forEach(l => { if (l.id === id) t = l.text; }))); return t; };
-  const T1 = 1700000000000, T2 = 1700500000000, D1 = '2023-11-14', D2 = '2023-11-20';
+  // the latest date is the local calendar day (syllabus isoDate), so the expected dates are worked out in the zone the test runs in
+  // (2023-11-14 and 2023-11-20 at UTC; a day later east of about UTC+5.5 for the second)
+  const localDay = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const T1 = 1700000000000, T2 = 1700500000000, D1 = localDay(T1), D2m = localDay(T2 + 5000000);
   function qualifying(k, n) {
     const out = [], seen = new Set();
     for (const id of idsOf(k)) {
@@ -409,9 +412,9 @@ BL.addTutorial({ id: 'tw2aC', title: 'Practical C', area: 'beams', level: 1, min
     });
     const exp = picks.map((p, j) => {
       const qn = p.qs.length, all = qsOfMod(p.m).length;
-      return { id: p.id, read: j < 2 ? 1 : 0, attempted: j === 0 ? 3 : j === 1 ? 1 : 0, secure: j === 0 ? 2 : 0, total: all, practicalSecure: j === 0 ? 1.5 : 0, practicalTotal: [].concat(...p.ts.map(asksOfTut)).length, last: j === 0 ? '2023-11-20' + '' : j === 1 ? D1 : '' };
+      return { id: p.id, read: j < 2 ? 1 : 0, attempted: j === 0 ? 3 : j === 1 ? 1 : 0, secure: j === 0 ? 2 : 0, total: all, practicalSecure: j === 0 ? 1.5 : 0, practicalTotal: [].concat(...p.ts.map(asksOfTut)).length, last: j === 0 ? D2m : j === 1 ? D1 : '' };
     });
-    // the latest date of the first outcome is the written mark's time (T2 + 5,000,000 ms), 2023-11-20 as well
+    // the latest date of the first outcome is the written mark's time (T2 + 5,000,000 ms), the local day of that time
     const rows = S.byOutcome(rec, k);
     for (const e of exp) {
       const r = rows.find(x => x.id === e.id), p = picks.find(x => x.id === e.id);

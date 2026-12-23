@@ -16,7 +16,11 @@ app.visit('home');
 ok(count('.module') === 0 && app.$$('.syl-body').every(b => b.hidden), 'the syllabus starts collapsed');
 app.click('#home-expand');
 ok(count('.module') === 12, 'home shows the 12 built-in modules once expanded (' + count('.module') + ')');
+// with no pathway chosen the hero is the chooser and choosing is the one action (SPEC section 4); once a pathway is chosen the hero has the Start
+ok(!!app.$('#role-chooser') && !app.$('#home-start') && !app.$('#home-continue'), 'with no pathway chosen the hero is the chooser: no Start and no Continue line');
+BL.setRole('romp', false); BL.store.set('roleSkip', true); app.visit('home');
 ok(!!app.$('#home-start') && !app.$('#home-continue'), 'home has one Start before any progress, and no Continue line');
+BL.setRole(null, false); BL.store.set('roleSkip', false); app.visit('home');
 ok(BL.MODULES.every(m => m.area && Array.isArray(m.refs)), 'every built-in module has an area and refs');
 ok(['photons', 'electrons', 'kerma', 'cavity', 'refdos', 'linac', 'xbeams', 'ebeams', 'protons', 'fields', 'shielding', 'montecarlo'].every(id => BL.MODULES.some(m => m.id === id)), 'all twelve ids present');
 const areaOf = Object.fromEntries(BL.MODULES.map(m => [m.id, m.area]));
@@ -193,6 +197,22 @@ A.visit('home');
 A.fire('#home-search', 'keydown', { key: '/' });
 ok(A.window.location.hash === '#home' && !PAL().isOpen(), 'the / key typed in a field is left alone (' + A.window.location.hash + ')');
 ok(!B2.sections().some(s => s.id === 'search'), 'search has no tab of its own');
+
+// ---- the "last" date of an outcome row is the local calendar day ----
+// At 2026-12-22T20:00:00Z it is already 23 December in Brisbane (UTC+10): a lesson read then shows 2026-12-23 as its outcome's last date.
+{
+  const TZ0 = process.env.TZ, keepLearn = BL.learn, t = Date.parse('2026-12-22T20:00:00Z');
+  process.env.TZ = 'Australia/Brisbane';
+  try {
+    BL.CURRICULA.__tz = { title: 'Zone test', areas: [{ title: 'A', topics: [{ id: 'T1', title: 'T', los: [{ id: 'Z1', text: 'Read the photon lesson.' }] }] }] };
+    BL.learn = Object.assign({}, keepLearn || {}, { mapIndex: () => ({ idx: { __tz: { Z1: { mods: ['photons'] } } } }) });
+    const rows = S.byOutcome({ modules: { photons: { read: true, end: true, t: t } } }, '__tz');
+    ok(new Date(t).getDate() === 23 && rows.length === 1 && rows[0].last === '2026-12-23', 'the "last" date of an outcome row is the local day (2026-12-23 in Brisbane at 20:00 UTC on the 22nd), got ' + (rows[0] && rows[0].last));
+  } finally {
+    delete BL.CURRICULA.__tz; BL.learn = keepLearn;
+    if (TZ0 === undefined) delete process.env.TZ; else process.env.TZ = TZ0;
+  }
+}
 
 console.log('\n' + (fails ? fails + ' of ' + checks + ' checks FAILED' : 'all ' + checks + ' checks passed'));
 process.exit(fails ? 1 : 0);

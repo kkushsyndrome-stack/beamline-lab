@@ -472,7 +472,10 @@
       h('div', { class: 'row' }, route('beams', 'Open the Beam models page', 'btn small'))], 'about-overlay', 'prose'));
   }
 
-  const stamp = d => d.toISOString().slice(0, 10);
+  // the local calendar date (the trainee's own day, as the activity record keeps it), never the UTC one: a file saved in the evening
+  // in Brisbane carries that day's date
+  const stamp = d => (BL.activity && BL.activity.day ? BL.activity.day(d.getTime()) : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'));
+  const exportedDay = iso => { const t = Date.parse(iso); return isFinite(t) ? stamp(new Date(t)) : String(iso).slice(0, 10); };
   // By learning outcome: one row per outcome of a curriculum (BL.syllabus.byOutcome), on the page and as a CSV.
   const OUTCOME_NOTE = 'A self-kept record of practice on a teaching simulator. The mapping of modules to outcomes is this program’s own, and the record cannot show who did the work.';
   const OUTCOME_HEAD = ['Curriculum', 'Outcome', 'Outcome text', 'Modules that cover it', 'Lessons read to the end (count)', 'Lessons in those modules (count)', 'Questions attempted (count)', 'Questions secure (count)', 'Questions in those modules (count)', 'Practical questions secure (count)', 'Practical questions in those modules (count)', 'Latest activity (date, YYYY-MM-DD)'];
@@ -585,7 +588,7 @@
         if (!r.ok) { out.appendChild(h('div', { class: 'callout warn', id: 'about-import-error', role: 'alert' }, h('b', { text: 'This file was not accepted. ' }), r.msg, h('p', { class: 'small', text: 'Nothing on this device was changed.' }))); return; }
         const sum = summarise(r.state), env = r.env;
         out.appendChild(h('div', { class: 'card pad stack', id: 'about-import-preview' }, h('div', { class: 'legend', text: mode === 'view' ? 'Contents of the file' : 'File accepted' }),
-          h('p', { class: 'small muted', text: 'Exported ' + (typeof env.exported === 'string' ? env.exported.slice(0, 10) : 'on an unknown date') + ' by version ' + (env.version || 'unknown') + (env.build ? ', build ' + env.build : '') + '. ' + (r.empty ? 'The file holds no saved work.' : Object.keys(r.state).filter(k => k !== '_v').length + ' records.') }),
+          h('p', { class: 'small muted', text: 'Exported ' + (typeof env.exported === 'string' ? exportedDay(env.exported) : 'on an unknown date') + ' by version ' + (env.version || 'unknown') + (env.build ? ', build ' + env.build : '') + '. ' + (r.empty ? 'The file holds no saved work.' : Object.keys(r.state).filter(k => k !== '_v').length + ' records.') }),
           h('p', { class: 'small', id: 'about-import-name', text: nameOf(r.state) ? 'Name in the file: ' + nameOf(r.state) : 'The file holds no name.' }),
           summaryNodes(sum, { id: 'about-import-table' }), outcomeBlock(r.state, 'about-import-lo')));
         const ownIn = ownDataIn(r.state);

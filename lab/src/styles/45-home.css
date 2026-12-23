@@ -1,22 +1,266 @@
-/* ---------- home ---------- */
-.hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); gap: 22px; align-items: center; }
-@media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); } }
-.hero p.lead { font-size: calc(16.5px * var(--ts)); color: var(--ink-2); max-width: 56ch; margin-top: 10px; }
+/* ---------- home: the launch pad (SPEC section 4; the look book's page 01) ----------
+   A 1280 px page: the head, the hero #home-today (the next action, the trail, the one Start, and the lit window), then a 12-column
+   grid (Labs for your pathway 7, Progress 5, Pinned and recent 12), then the due panel, a first hour, the syllabus and the note. */
+.wrap.home { max-width: calc(1280px + 2 * var(--gutter)); gap: var(--sp-6); }
+#view[data-tier="compact"] .wrap.home { gap: var(--sp-4); }
+.home .eyebrow { display: block; font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-3); }
+.home .num { font-family: var(--font-m); font-weight: var(--w-num); font-variant-numeric: var(--num); letter-spacing: 0; }
+.home .unit { font: var(--w-body) var(--t-s)/var(--lh-head) var(--font-m); color: var(--ink-3); }
+.home .link { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; text-decoration-color: var(--line-ctl); border-radius: var(--r-xs); }
+.home .link:hover { text-decoration-color: currentColor; }
+.home .link.plain { font: var(--w-head) var(--t-s)/var(--lh) var(--font-d); display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--sp-5); }
+.home .sec-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); margin-bottom: var(--sp-3); }
+.home .sec-head h2 { font-size: var(--t-xl); }
+.home .sec-head .more { margin-left: auto; }
+.home .sec-head .more .num { color: var(--ink-3); margin-left: var(--sp-1); }
+
+/* the head: a quiet h1 (for speech only at the compact tier, where the top bar names the page), the pathway and the one search */
+.home-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); }
+.home-head h1 { font: var(--w-head) var(--t-xl)/var(--lh-head) var(--font-b); color: var(--ink-2); letter-spacing: 0; }
+.home-path { font-size: var(--t-s); color: var(--ink-2); max-width: none; }
+.home-search { display: flex; gap: var(--sp-2); flex: 0 1 380px; margin-left: auto; min-width: 0; }
+.home-search .input { flex: 1 1 auto; min-height: var(--hit); }
+#view[data-tier="compact"] .home-search { flex: 1 1 100%; margin-left: 0; }
+
+/* the hero: the next action in words on the left; the lit window is the right of the card itself, flush to its edge */
+.hero { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: 1fr auto; grid-template-areas: "text lw" "act lw"; min-height: 296px; background: var(--surface); box-shadow: var(--e0); border-radius: var(--r); }
+.hero-text { grid-area: text; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; padding: var(--sp-5) var(--sp-5) 0; min-width: 0; }
+.hero-eye { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-0) var(--sp-3); max-width: none; }
+.hero-min { font-size: var(--t-s); color: var(--ink-2); }
+.hero-date { font-size: var(--t-xs); color: var(--ink-3); }
+.hero-next { font: var(--w-head) var(--t-2xl)/var(--lh-head) var(--font-b); letter-spacing: var(--ls-head); margin-top: var(--sp-2); text-wrap: balance; overflow-wrap: anywhere; }
+.hero-at { margin-top: var(--sp-2); color: var(--ink-2); font-size: var(--t-l); }
+.hero-at b { color: var(--ink); font-weight: var(--w-head); }
+.hero-act { grid-area: act; display: flex; align-items: center; gap: var(--sp-3) var(--sp-4); flex-wrap: wrap; padding: var(--sp-4) var(--sp-5) var(--sp-5); min-width: 0; }
+/* Continue is a link on a line of its own, not inside a sentence: a target of at least 24 px (36 on touch, below) */
+#home-continue { display: inline-flex; align-items: center; min-height: var(--sp-5); }
+.hero-cont-s { flex-basis: 100%; margin-top: calc(-1 * var(--sp-2)); font-size: var(--t-xs); color: var(--ink-3); }
+.home .btn.big { min-height: 44px; padding: var(--sp-2) var(--sp-4); font-size: var(--t-l); }
+#home-start { min-height: 44px; }
+
+/* the trail: at most three stops on one 2 px line; done is a solid node with a tick, now an accent ring with a dot, then a hollow
+   ring. The shapes differ without colour, and in forced colours (borders keep their width there; the dot and the fill are drawn
+   in system colours through the tokens) */
+.trail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); margin: var(--sp-5) 0 0; padding: 0; list-style: none; }
+/* at the compact tier the trail folds to one line with a disclosure; from 600 px it is always open and the line is not needed */
+.trail-fold > summary { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--hit); margin-top: var(--sp-3); border-top: 1px solid var(--line); cursor: pointer; list-style: none; font-size: var(--t-s); line-height: var(--lh-head); color: var(--ink-2); }
+.trail-fold > summary::-webkit-details-marker { display: none; }
+.trail-fold > summary b { color: var(--ink); font-weight: var(--w-head); }
+.trail-fold > summary .ui-icon { margin-left: auto; width: 16px; height: 16px; color: var(--ink-3); flex: none; }
+.trail-fold[open] > summary .ui-icon { transform: rotate(180deg); }
+.trail-fold > summary .dot { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--path); display: grid; place-items: center; forced-color-adjust: none; }
+.trail-fold > summary .dot::after { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--path); }
+#view:not([data-tier="compact"]) .trail-fold > summary { display: none; }
+.trail li { position: relative; min-width: 0; max-width: none; }
+.trail li:not(:last-child)::before { content: ""; position: absolute; top: 9px; left: calc(20px + var(--sp-1)); right: calc(-1 * var(--sp-4) + var(--sp-1)); height: 0; border-top: 2px solid var(--path-rest); }
+.home-plan-i { display: block; width: 100%; padding: calc(20px + var(--sp-2)) 0 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; border-radius: var(--r-xs); }
+.home-plan-i:hover .t { text-decoration: underline; text-underline-offset: 3px; }
+.trail .node { position: absolute; top: 0; left: 0; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--path-rest); color: var(--ink-2); forced-color-adjust: none; }
+.trail .done .node { border: 0; background: var(--path-rest); color: var(--surface); }
+.trail .now .node { border: 2px solid var(--path); }
+.trail .now .node::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--path); }
+.trail .node .ui-icon { width: 12px; height: 12px; stroke-width: 2.4; }
+.trail .k { display: block; font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-3); }
+.trail .now .k { color: var(--ink); }
+.trail .t { display: block; margin-top: var(--sp-1); font-weight: var(--w-head); line-height: var(--lh-head); overflow-wrap: anywhere; }
+.trail .s { display: block; margin-top: var(--sp-1); font-size: var(--t-xs); color: var(--ink-3); }
+/* below 900 px of view width the trail runs down the card */
+#view[data-tier="compact"] .trail, #view[data-tier="medium"] .trail { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); margin-top: var(--sp-3); }
+#view[data-tier="compact"] .trail .home-plan-i, #view[data-tier="medium"] .trail .home-plan-i { padding: 0 0 0 calc(20px + var(--sp-3)); min-height: var(--sp-5); }
+#view[data-tier="compact"] .trail li:not(:last-child)::before, #view[data-tier="medium"] .trail li:not(:last-child)::before { top: calc(20px + var(--sp-1)); bottom: calc(-1 * var(--sp-3) + var(--sp-1)); left: 9px; right: auto; height: auto; border-top: 0; border-left: 2px solid var(--path-rest); }
+#view[data-tier="compact"] .trail .t, #view[data-tier="medium"] .trail .t { margin-top: var(--sp-0); }
+#view[data-tier="compact"] .trail .s, #view[data-tier="medium"] .trail .s { margin-top: 0; }
+
+/* the lit window: a stage plate that draws the trainee's own last run, or the next step's glyph at 148 px */
+.lw { grid-area: lw; position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; min-height: 248px; margin: 0; border-radius: 0 var(--r) var(--r) 0; background: var(--screen); color: var(--screen-ink); min-width: 0; }
+.lw :focus-visible { outline-color: var(--screen-focus); }
+.lw::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--bezel); pointer-events: none; z-index: var(--z-stage); }
+.lw-cap { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); min-height: 52px; max-width: none; padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--screen-line); font-size: var(--t-xs); color: var(--screen-dim); }
+.lw-cap .cap { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-0); flex: 1 1 12em; min-width: 0; line-height: var(--lh-head); }
+.lw-cap .cap b { color: var(--screen-ink); font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; }
+.lw-cap .link { margin-left: auto; flex: none; padding: 0 var(--sp-1); position: relative; z-index: var(--z-stage); }
+.lw .link { color: var(--screen-ink); text-decoration-color: var(--screen-ctl); }
+.lw .unit { color: var(--screen-dim); }
+.lw-plot { position: relative; min-width: 0; min-height: 160px; background-image: linear-gradient(var(--screen-grid) 1px, transparent 1px), linear-gradient(90deg, var(--screen-grid) 1px, transparent 1px); background-size: var(--sp-6) var(--sp-6); background-position: -1px -1px; }
+.lw-plot > svg.gl { position: absolute; inset: 0; margin: auto; width: 148px; height: 148px; color: var(--screen-ink); }
+.lw-plot > svg.gl .a { stroke: var(--screen-accent); }
+.lw-plot.has-run { padding: var(--sp-2) var(--sp-3) var(--sp-1); background-image: none; }
+/* the chart lies over the plot cell and adds no height of its own: the cell takes the room the hero gives it and the chart is drawn
+   to the cell's height (syllabus.js drawRun measures it again when the cell changes size) */
+.lw-plot.has-run > .lw-chart { position: absolute; inset: var(--sp-2) var(--sp-3) var(--sp-1); }
+.lw-read { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--screen-line); background: var(--screen-2); border-radius: 0 0 var(--r) 0; }
+.lw-read > div { display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; padding: var(--sp-2) var(--sp-4) var(--sp-3); min-width: 0; }
+.lw-read > div + div { border-left: 1px solid var(--screen-line); }
+.lw-read dt { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--screen-dim); overflow-wrap: anywhere; }
+.lw-read dd { margin: var(--sp-1) 0 0; font: var(--w-num) var(--t-xl)/var(--lh-head) var(--font-m); font-variant-numeric: var(--num); color: var(--screen-ink); overflow-wrap: anywhere; }
+.lw-read .unit { margin-left: var(--sp-1); }
+
+/* the newcomer's hero: the step and its sentence across the card; the chooser under them leads; beside it a plate says what will be
+   drawn there (the first scan) */
+.hero.new { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto auto; grid-template-areas: "text text" "choose lw"; gap: var(--sp-2) var(--sp-5); padding: 0 var(--sp-5) var(--sp-5); }
+.hero.new .hero-text { padding: var(--sp-5) 0 var(--sp-3); }
+.hero.new .choose { grid-area: choose; }
+.hero.new .lw { align-self: start; border-radius: var(--r); box-shadow: 0 0 0 1px var(--line-2); }
+.choose-h { justify-self: start; display: grid; gap: var(--sp-2); padding: 0 var(--sp-1); margin-left: calc(-1 * var(--sp-1)); border-radius: var(--r-xs); }
+.choose-h:focus-visible, .choose-h:focus { outline: var(--focus-w) solid var(--focus); outline-offset: 6px; }
+.choose { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); align-content: start; min-width: 0; }
+.choose-row { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: var(--sp-4); align-items: center; min-height: 72px; padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2); border: 1px solid var(--line-ctl); border-radius: var(--r); background: var(--bg); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.choose-row:hover { background: var(--surface-2); }
+.choose-row[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.choose-txt { min-width: 0; }
+.choose-row .t { display: block; font: var(--w-head) var(--t-l)/var(--lh-head) var(--font-b); }
+.choose-row .t small { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-3); margin-left: var(--sp-1); white-space: nowrap; }
+.choose-row .s { display: block; margin-top: var(--sp-1); font-size: var(--t-s); line-height: var(--lh); color: var(--ink-2); }
+.choose-row > .ui-icon { color: var(--ink-3); }
+.choose-note { font-size: var(--t-xs); color: var(--ink-3); margin-top: var(--sp-1); }
+.choose-cont { grid-column: 1 / -1; font-size: var(--t-s); color: var(--ink-2); }
+
+/* below 900 px of view width: the sentence, the button across the card, then the lit window (16:9, at least 160 px). The button comes
+   before the window, as in the page's order, so the Tab order is the order seen and Start is in the first view on a phone */
+#view[data-tier="compact"] .hero, #view[data-tier="medium"] .hero { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "text" "act" "lw"; min-height: 0; }
+#view[data-tier="compact"] .hero-text, #view[data-tier="medium"] .hero-text { padding: var(--sp-4) var(--sp-4) var(--sp-3); }
+#view[data-tier="compact"] .hero-next { font-size: var(--t-xl); margin-top: var(--sp-1); }
+#view[data-tier="compact"] .hero-at { font-size: var(--t-m); margin-top: var(--sp-1); }
+#view[data-tier="compact"] .lw, #view[data-tier="medium"] .lw { min-height: 0; border-radius: 0 0 var(--r) var(--r); }
+#view[data-tier="compact"] .lw-plot, #view[data-tier="medium"] .lw-plot { min-height: 160px; }
+#view[data-tier="compact"] .lw-plot:not(.has-run) { aspect-ratio: 16 / 9; }
+#view[data-tier="compact"] .lw-plot.has-run { min-height: 176px; }
+#view[data-tier="medium"] .lw-plot { aspect-ratio: 3 / 1; }
+#view[data-tier="compact"] .lw-cap { min-height: 40px; padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-4); }
+#view[data-tier="compact"] .lw-read > div { padding: var(--sp-1) var(--sp-2) var(--sp-2) var(--sp-4); }
+#view[data-tier="compact"] .lw-read dd { font-size: var(--t-l); margin-top: 0; }
+#view[data-tier="compact"] .lw-read, #view[data-tier="medium"] .lw-read { border-radius: 0 0 var(--r) var(--r); }
+#view[data-tier="compact"] .hero-act, #view[data-tier="medium"] .hero-act { padding: 0 var(--sp-4) var(--sp-4); }
+#view[data-tier="compact"] .hero-act .btn { flex: 1 1 100%; }
+#view[data-tier="compact"] .hero.new, #view[data-tier="medium"] .hero.new { grid-template-areas: "text" "choose" "lw"; padding: 0 var(--sp-4) var(--sp-4); }
+#view[data-tier="compact"] .hero.new .hero-text, #view[data-tier="medium"] .hero.new .hero-text { padding: var(--sp-4) 0 var(--sp-2); }
+#view[data-tier="compact"] .hero.new .lw, #view[data-tier="medium"] .hero.new .lw { margin-top: var(--sp-2); border-radius: var(--r); }
+#view[data-tier="compact"] .choose-row { grid-template-columns: 56px minmax(0, 1fr); gap: var(--sp-3); }
+#view[data-tier="compact"] .choose-row > .ui-icon { display: none; }
+
+/* the grid under the hero: 12 columns, gap 24 */
+.grid12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--sp-5); align-items: start; }
+.home-feat { grid-column: span 7; min-width: 0; }
+.home-prog { grid-column: span 5; min-width: 0; }
+.home-pr { grid-column: 1 / -1; min-width: 0; }
+#view[data-tier="compact"] .grid12 > *, #view[data-tier="medium"] .grid12 > * { grid-column: 1 / -1; }
+#view[data-tier="compact"] .grid12, #view[data-tier="medium"] .grid12 { gap: var(--sp-5) var(--sp-4); }
+
+/* tiles: the full tile of All labs at medium. The name is the link, stretched over the tile; the pin is its sibling */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.home-tile { position: relative; isolation: isolate; display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: var(--sp-3); align-content: start; min-height: 96px; max-width: none; padding: var(--sp-3); background: var(--surface); box-shadow: var(--e0); border-radius: var(--r); }
+.home-tile:hover { background: var(--surface-2); }
+.home-tile:has(.home-tile-name a:focus-visible) { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-off); }
+.home-tile-txt { min-width: 0; }
+.home-tile-name { min-height: calc(var(--hit) - var(--sp-2)); display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); max-width: none; font-weight: var(--w-head); line-height: var(--lh-head); padding-right: var(--sp-6); }
+/* the lab's name is a target of at least 24 px (--sp-5); the whole tile answers a click through ::after */
+.home-tile-name a { display: inline-flex; align-items: center; min-height: var(--sp-5); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.home-tile-name a::after { content: ""; position: absolute; inset: 0; border-radius: var(--r); }
+.home-tile-name a:focus-visible { outline: 0; }
+.home-tile-blurb { margin-top: var(--sp-1); font-size: var(--t-xs); color: var(--ink-2); max-width: none; }
+.home-tile-facts { margin-top: var(--sp-1); font: var(--w-body) var(--t-xs)/var(--lh) var(--font-b); color: var(--ink-3); max-width: none; }
+.home-pin { position: absolute; top: var(--sp-1); right: var(--sp-1); z-index: var(--z-stage); min-width: var(--hit); min-height: var(--hit); padding: 0; color: var(--ink-3); }
+.home-pin[aria-pressed="true"] { background: none; border-color: transparent; color: var(--ink); }
+.home-pin:hover { color: var(--ink); }
+.home-tile.all { grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: center; background: none; box-shadow: inset 0 0 0 1px var(--line-2); }
+.home-tile.all .home-tile-name { padding-right: 0; }
+.home-tile.all .num { font-size: var(--t-2xl); color: var(--ink-2); margin-left: var(--sp-2); }
+.home-tile.all > .ui-icon { color: var(--ink-3); }
+#view[data-tier="compact"] .home-tile { grid-template-columns: minmax(0, 1fr); row-gap: var(--sp-2); }
+#view[data-tier="compact"] .home-tile.all { grid-template-columns: minmax(0, 1fr) auto; }
+
+/* progress: the streak as seven squares, three read-outs, the next milestone, the areas as rows. Zeros are quiet */
+.home-panel { background: var(--surface); box-shadow: var(--e0); border-radius: var(--r); padding: var(--sp-4) var(--sp-5); }
+.prog { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+.prog-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2) var(--sp-4); align-items: center; padding: var(--sp-3) 0; border-top: 1px solid var(--line); max-width: none; }
+.prog > .prog-row:first-child, .prog > .home-first-count + .prog-row { border-top: 0; padding-top: 0; }
+.prog-row .lbl { font-weight: var(--w-head); min-width: 0; }
+.prog-row .val { font: var(--w-body) var(--t-s)/var(--lh-head) var(--font-b); font-variant-numeric: var(--num); color: var(--ink-2); }
+.prog-row > .bar, .prog-row > .squares, .prog-row > p, .prog-row > .area-rows { grid-column: 1 / -1; }
+.home-first-count { font-size: var(--t-m); color: var(--ink-2); margin-bottom: var(--sp-3); }
+.home .zero, .prog.is-fresh .readouts dd .num { color: var(--ink-3); font-size: var(--t-l); }
+.home-panel .bar { position: relative; height: 8px; border-radius: var(--r-xs); background: none; box-shadow: inset 0 0 0 1px var(--path-rest); overflow: hidden; }
+.home-panel .bar > i { position: absolute; inset: 0 auto 0 0; background: var(--path); border-radius: var(--r-xs) 0 0 var(--r-xs); }
+.home-panel .bar.thin { height: 4px; }
+.readouts.home-reads { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); margin: 0; padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+/* the three values stand on one line however the labels above them wrap */
+.home-reads > div { display: grid; grid-template-rows: 1fr auto; min-width: 0; }
+.home-reads dd { align-self: end; }
+.home-reads dt { font: var(--w-head) var(--t-xs)/var(--lh-head) var(--font-d); letter-spacing: var(--ls-cap); text-transform: uppercase; color: var(--ink-3); overflow-wrap: anywhere; }
+.home-reads dt .scope { display: block; letter-spacing: 0; text-transform: none; font-family: var(--font-b); font-weight: var(--w-body); }
+.home-reads dd { margin: var(--sp-1) 0 0; font: var(--w-num) var(--t-xl)/var(--lh-head) var(--font-m); font-variant-numeric: var(--num); overflow-wrap: anywhere; }
+.home-reads dd small { font: var(--w-body) var(--t-xs)/var(--lh-head) var(--font-b); color: var(--ink-3); }
+.squares { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); }
+.squares i { width: 20px; height: 20px; border-radius: var(--r-xs); border: 1px solid var(--path-rest); display: grid; place-items: center; color: var(--on-accent); forced-color-adjust: none; }
+.squares i.on { background: var(--path); border-color: var(--path); }
+.squares i.today { outline: 1px solid var(--path); outline-offset: 2px; }
+.squares.s12 i { width: 12px; height: 12px; }
+.squares i.half { background: linear-gradient(135deg, var(--path) 50%, transparent 50%); }
+.squares .ui-icon { width: 12px; height: 12px; stroke-width: 2; }
+.squares.s12 .ui-icon { width: 10px; height: 10px; }
+.home-ms-got { margin-top: var(--sp-1); }
+.area-rows { display: grid; grid-template-columns: minmax(0, 1fr); }
+.area-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px auto; gap: var(--sp-3); align-items: center; width: 100%; min-height: 28px; padding: var(--sp-0) 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--t-s); text-align: left; cursor: pointer; border-radius: var(--r-xs); max-width: none; }
+.area-row:hover .nm { text-decoration: underline; text-underline-offset: 3px; }
+.area-row .nm { min-width: 0; overflow-wrap: anywhere; }
+.area-row .val { font: var(--w-body) var(--t-xs)/var(--lh-head) var(--font-b); font-variant-numeric: var(--num); color: var(--ink-3); min-width: 5ch; text-align: right; }
+.prog-fold > summary, .home-prog-fold > summary { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--hit); cursor: pointer; list-style: none; font-size: var(--t-s); color: var(--ink-2); }
+.prog-fold > summary::-webkit-details-marker, .home-prog-fold > summary::-webkit-details-marker { display: none; }
+.prog-fold > summary .ui-icon, .home-prog-fold > summary .ui-icon { margin-left: auto; width: 16px; height: 16px; color: var(--ink-3); flex: none; }
+.prog-fold[open] > summary .ui-icon, .home-prog-fold[open] > summary .ui-icon { transform: rotate(180deg); }
+.home-prog-fold > summary { padding: 0 var(--sp-4); background: var(--surface); box-shadow: var(--e0); border-radius: var(--r); color: var(--ink); }
+.home-prog-fold[open] > summary { margin-bottom: var(--sp-2); }
+/* from 900 px of view width the column is always open and its one line is not needed */
+#view:not([data-tier="compact"]):not([data-tier="medium"]) .home-prog-fold > summary { display: none; }
+
+/* on a phone or under a coarse pointer the small targets grow to 36 px (--hit): the area rows, the plain links, Continue and the
+   trail's stops (the query names the pointer first: tools/t_w1_platform.mjs reads the first block written the other way round as
+   the house touch block of 82-touch.css) */
+@media (pointer: coarse), (max-width: 767.98px) {
+  .area-row, .home .link.plain, #home-continue, #view[data-tier] .trail .home-plan-i { min-height: var(--hit); }
+}
+
+/* pinned and recent: glyph chips, at least 44 px, that wrap */
+.gchips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.gchip-list { display: contents; list-style: none; }
+.gchip-list > li { max-width: none; }
+.gchip { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: var(--sp-1) var(--sp-3) var(--sp-1) var(--sp-1); border-radius: var(--r); box-shadow: var(--e0); background: var(--surface); color: var(--ink); text-decoration: none; font-weight: var(--w-head); line-height: var(--lh-head); }
+.gchip:hover { background: var(--surface-2); }
+.gchip small { display: block; margin-top: var(--sp-0); font: var(--w-body) var(--t-xs)/var(--lh-head) var(--font-b); color: var(--ink-3); }
+
+/* the syllabus: a 12 px square a module in each area row (outline not begun, half begun, solid with a tick done) */
+#home-areas .syl-area-h { grid-template-columns: 18px minmax(0, 1fr) auto minmax(0, max-content) 4.4em; }
+#home-areas .syl-area-h .squares { justify-content: flex-end; max-width: 240px; }
+#view[data-tier="compact"] #home-areas .syl-area-h, #view[data-tier="medium"] #home-areas .syl-area-h { grid-template-columns: 18px minmax(0, 1fr) auto; }
+#view[data-tier="compact"] #home-areas .syl-area-h .squares, #view[data-tier="medium"] #home-areas .syl-area-h .squares { grid-column: 2 / -1; grid-row: 2; justify-content: flex-start; max-width: none; }
+#view[data-tier="compact"] #home-areas .syl-area-n { display: none; }
+/* a module card (the syllabus rows here, the tutorials and other lists): kept from 3.0.2 */
 .module { display: flex; flex-direction: column; gap: 9px; padding: 15px 16px; text-align: left; cursor: pointer; text-decoration: none; color: inherit; }
 .module:hover { border-color: var(--line-2); box-shadow: var(--e2); color: inherit; }
 .module .no { font-family: var(--font-m); font-size: var(--t-xs); color: var(--ink-3); }
 .module p { color: var(--ink-2); font-size: var(--t-m); }
 .module .foot { display: flex; align-items: center; gap: 10px; margin-top: auto; }
 .module .foot .bar { flex: 1; }
-/* home in the instrument shell (folded from 84-instrument.css) */
-.home .pg-title { font-family:var(--font-b); font-weight:600; letter-spacing:-.043em; line-height:var(--lh-head); }
-.home > .pg-head { padding:12px 0 20px; border-bottom:1px solid var(--line); }
-.home > .pg-head h1 { font-size:calc(34px * var(--ts)); }
-.home .syl-chooser { padding:clamp(16px,2vw,30px); border:1px solid var(--line); box-shadow:none; }
-.syl-roles .syl-role { position:relative; overflow:hidden; background:var(--surface); border-radius:7px; }
-.lab-pathway-art { display:block; width:100%; height:76px; background:var(--screen-2); color:#97d6c7; border-radius:4px; margin:0 0 8px; }
-.syl-role[data-role=dimp] .lab-pathway-art { color:#9fc1ea; }
-.syl-role[data-role=hp] .lab-pathway-art { color:#e4c284; }
-@media(max-width:560px) { .lab-pathway-art {height:45px;} }
-/* the 72ch measure is for running text: the rows of "Today" and the steps of "A first hour" are layout rows and span their list */
-.home-plan > li, .syl-steps > li { max-width: none; }
+/* the 72ch measure is for running text: the rows of the first hour are layout rows and span their list */
+.syl-steps > li { max-width: none; }
+.syl-steps > li > span { max-width: 72ch; }
+
+/* forced colours: the shapes stay (borders, the half square's diagonal, the solid square with its tick) in system colours */
+@media (forced-colors: active) {
+  .hero, .home-tile, .home-panel, .gchip, .home-prog-fold > summary { border: 1px solid CanvasText; }
+  .lw { border: 1px solid CanvasText; }
+  .lw::after { display: none; }
+  .home-tile.all { border-style: dashed; }
+  .home-tile:has(.home-tile-name a:focus-visible) { outline-color: Highlight; }
+  .home-panel .bar { border: 1px solid CanvasText; forced-color-adjust: none; }
+  .home-panel .bar > i { background: Highlight; forced-color-adjust: none; }
+  .squares i { border-color: CanvasText; }
+  .squares i.on { background: CanvasText; border-color: CanvasText; color: Canvas; }
+  .squares i.half { background: linear-gradient(135deg, CanvasText 50%, Canvas 50%); }
+  .squares i.today { outline-color: Highlight; }
+  .trail .node { border-color: CanvasText; background: Canvas; color: CanvasText; }
+  .trail .done .node { background: CanvasText; color: Canvas; }
+  .trail .now .node { border-color: Highlight; }
+  .trail .now .node::after { background: Highlight; }
+  .choose-row[aria-pressed="true"] { border: 2px solid Highlight; }
+}
