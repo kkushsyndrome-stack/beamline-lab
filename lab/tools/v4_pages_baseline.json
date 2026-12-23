@@ -1,6 +1,6 @@
 {
  "page": "beamline-lab.html",
- "made": "2026-12-23T01:25:53.760Z",
+ "made": "2026-12-23T07:21:01.236Z",
  "sets": [
   "1440x900 dark",
   "1024x768 dark",
@@ -92,15 +92,6 @@
   "nosuchpage"
  ],
  "failures": [
-  {
-   "key": "clipped|home|1440x900|dark|div#home-search-hint",
-   "check": "clipped",
-   "route": "home",
-   "size": "1440x900",
-   "theme": "dark",
-   "sel": "div#home-search-hint",
-   "what": "text is cut: by 342 px sideways by 20 px downwards (\"Press / anywhere to search, or Ctrl K to\")"
-  },
   {
    "key": "target|library|1440x900|dark|input#lib-f-free",
    "check": "target",
@@ -345,15 +336,6 @@
    "what": "\"TUTORIALS\" is 62 x 14 px (want 24 x 24)"
   },
   {
-   "key": "clipped|home|1024x768|dark|div#home-search-hint",
-   "check": "clipped",
-   "route": "home",
-   "size": "1024x768",
-   "theme": "dark",
-   "sel": "div#home-search-hint",
-   "what": "text is cut: by 342 px sideways by 20 px downwards (\"Press / anywhere to search, or Ctrl K to\")"
-  },
-  {
    "key": "target|library|1024x768|dark|input#lib-f-free",
    "check": "target",
    "route": "library",
@@ -480,6 +462,15 @@
    "what": "\"z\" is 22 x 26 px (want 24 x 24)"
   },
   {
+   "key": "clipped|beams|1024x768|dark|span#beams-toolbar-label",
+   "check": "clipped",
+   "route": "beams",
+   "size": "1024x768",
+   "theme": "dark",
+   "sel": "span#beams-toolbar-label",
+   "what": "text is cut: by 36 px sideways (\"Curves\")"
+  },
+  {
    "key": "target|ct|1024x768|dark|input#ct-stepmode",
    "check": "target",
    "route": "ct",
@@ -532,15 +523,6 @@
    "theme": "dark",
    "sel": "div.wb-eyebrow > a",
    "what": "\"TUTORIALS\" is 62 x 14 px (want 24 x 24)"
-  },
-  {
-   "key": "clipped|home|768x1024|dark|div#home-search-hint",
-   "check": "clipped",
-   "route": "home",
-   "size": "768x1024",
-   "theme": "dark",
-   "sel": "div#home-search-hint",
-   "what": "text is cut: by 342 px sideways by 20 px downwards (\"Press / anywhere to search, or Ctrl K to\")"
   },
   {
    "key": "target|library|768x1024|dark|input#lib-f-free",
@@ -732,33 +714,6 @@
    "what": "\"TUTORIALS\" is 62 x 14 px (want 24 x 24)"
   },
   {
-   "key": "clipped|home|375x812|dark|div#home-search-hint",
-   "check": "clipped",
-   "route": "home",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#home-search-hint",
-   "what": "text is cut: by 342 px sideways by 20 px downwards (\"Press / anywhere to search, or Ctrl K to\")"
-  },
-  {
-   "key": "clipped|home|375x812|dark|#home-plan-mission > span.small",
-   "check": "clipped",
-   "route": "home",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "#home-plan-mission > span.small",
-   "what": "text is cut: by 35 px downwards (\"Bench · Build a barrier across the 662 k\")"
-  },
-  {
-   "key": "clipped|map|375x812|dark|div#map-tab",
-   "check": "clipped",
-   "route": "map",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#map-tab",
-   "what": "text is cut: by 293 px sideways (\"ACPSEM TEAP ABR AAPM DIMP TEAP ABR DMP A\")"
-  },
-  {
    "key": "overlap|linac|375x812|dark|svg.wide > g.part x svg.wide > g.part",
    "check": "overlap",
    "route": "linac",
@@ -903,150 +858,6 @@
    "what": "\"z\" is 22 x 26 px (want 24 x 24)"
   },
   {
-   "key": "clipped|mlc|375x812|dark|div#mlc-tab",
-   "check": "clipped",
-   "route": "mlc",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#mlc-tab",
-   "what": "text is cut: by 320 px sideways (\"Leaves Sequencing Dose and gaps Inverse \")"
-  },
-  {
-   "key": "clipped|mlc-leaf|375x812|dark|div#mlc-tab",
-   "check": "clipped",
-   "route": "mlc-leaf",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#mlc-tab",
-   "what": "text is cut: by 320 px sideways (\"Leaves Sequencing Dose and gaps Inverse \")"
-  },
-  {
-   "key": "clipped|motion|375x812|dark|div#mo-tab",
-   "check": "clipped",
-   "route": "motion",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#mo-tab",
-   "what": "text is cut: by 409 px sideways (\"Population Recipe Combine Guidance Breat\")"
-  },
-  {
-   "key": "clipped|motion-population|375x812|dark|div#mo-tab",
-   "check": "clipped",
-   "route": "motion-population",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#mo-tab",
-   "what": "text is cut: by 409 px sideways (\"Population Recipe Combine Guidance Breat\")"
-  },
-  {
-   "key": "clipped|radbio|375x812|dark|div#radbio-tab",
-   "check": "clipped",
-   "route": "radbio",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#radbio-tab",
-   "what": "text is cut: by 405 px sideways (\"Survival Assay BED Schedules Gaps Dose r\")"
-  },
-  {
-   "key": "clipped|radbio-survival|375x812|dark|div#radbio-tab",
-   "check": "clipped",
-   "route": "radbio-survival",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#radbio-tab",
-   "what": "text is cut: by 405 px sideways (\"Survival Assay BED Schedules Gaps Dose r\")"
-  },
-  {
-   "key": "clipped|xray|375x812|dark|div#xray-tabs",
-   "check": "clipped",
-   "route": "xray",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#xray-tabs",
-   "what": "text is cut: by 260 px sideways (\"Tube and spectrum Projection radiography\")"
-  },
-  {
-   "key": "clipped|xray-tube-80|375x812|dark|div#xray-tabs",
-   "check": "clipped",
-   "route": "xray-tube-80",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#xray-tabs",
-   "what": "text is cut: by 260 px sideways (\"Tube and spectrum Projection radiography\")"
-  },
-  {
-   "key": "clipped|iq|375x812|dark|div#iq-tabs",
-   "check": "clipped",
-   "route": "iq",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#iq-tabs",
-   "what": "text is cut: by 60 px sideways (\"Resolution Noise DQE Detectability ROC D\")"
-  },
-  {
-   "key": "clipped|iq-edge|375x812|dark|div#iq-tabs",
-   "check": "clipped",
-   "route": "iq-edge",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#iq-tabs",
-   "what": "text is cut: by 60 px sideways (\"Resolution Noise DQE Detectability ROC D\")"
-  },
-  {
-   "key": "clipped|ct|375x812|dark|div#ct-tab",
-   "check": "clipped",
-   "route": "ct",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#ct-tab",
-   "what": "text is cut: by 68 px sideways (\"Scanner Image quality Calibration Dose M\")"
-  },
-  {
-   "key": "clipped|ct-water|375x812|dark|div#ct-tab",
-   "check": "clipped",
-   "route": "ct-water",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#ct-tab",
-   "what": "text is cut: by 68 px sideways (\"Scanner Image quality Calibration Dose M\")"
-  },
-  {
-   "key": "clipped|imaging|375x812|dark|div#imaging-tab",
-   "check": "clipped",
-   "route": "imaging",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#imaging-tab",
-   "what": "text is cut: by 421 px sideways (\"MR contrast k-space Geometry MR safety P\")"
-  },
-  {
-   "key": "clipped|imaging-contrast|375x812|dark|div#imaging-tab",
-   "check": "clipped",
-   "route": "imaging-contrast",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#imaging-tab",
-   "what": "text is cut: by 421 px sideways (\"MR contrast k-space Geometry MR safety P\")"
-  },
-  {
-   "key": "clipped|hpfield|375x812|dark|div#hpf-tabs",
-   "check": "clipped",
-   "route": "hpfield",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#hpf-tabs",
-   "what": "text is cut: by 246 px sideways (\"Survey instruments Contamination Countin\")"
-  },
-  {
-   "key": "clipped|hpfield-gm-bare|375x812|dark|div#hpf-tabs",
-   "check": "clipped",
-   "route": "hpfield-gm-bare",
-   "size": "375x812",
-   "theme": "dark",
-   "sel": "div#hpf-tabs",
-   "what": "text is cut: by 246 px sideways (\"Survey instruments Contamination Countin\")"
-  },
-  {
    "key": "target|missions|375x812|dark|a",
    "check": "target",
    "route": "missions",
@@ -1083,24 +894,6 @@
    "what": "\"TUTORIALS\" is 62 x 14 px (want 24 x 24)"
   },
   {
-   "key": "clipped|home|320x640|dark|div#home-search-hint",
-   "check": "clipped",
-   "route": "home",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#home-search-hint",
-   "what": "text is cut: by 342 px sideways by 20 px downwards (\"Press / anywhere to search, or Ctrl K to\")"
-  },
-  {
-   "key": "clipped|home|320x640|dark|#home-plan-mission > span.small",
-   "check": "clipped",
-   "route": "home",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "#home-plan-mission > span.small",
-   "what": "text is cut: by 53 px downwards (\"Bench · Build a barrier across the 662 k\")"
-  },
-  {
    "key": "fold|plan|320x640|dark|div#plan-tabs",
    "check": "fold",
    "route": "plan",
@@ -1108,15 +901,6 @@
    "theme": "dark",
    "sel": "div#plan-tabs",
    "what": "the first picture or control starts at 883 px, below the first view (640 px)"
-  },
-  {
-   "key": "clipped|map|320x640|dark|div#map-tab",
-   "check": "clipped",
-   "route": "map",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#map-tab",
-   "what": "text is cut: by 348 px sideways (\"ACPSEM TEAP ABR AAPM DIMP TEAP ABR DMP A\")"
   },
   {
    "key": "overlap|linac|320x640|dark|svg.wide > g.part x svg.wide > g.part",
@@ -1281,150 +1065,6 @@
    "what": "the first picture or control starts at 608 px, below the first view (640 px)"
   },
   {
-   "key": "clipped|mlc|320x640|dark|div#mlc-tab",
-   "check": "clipped",
-   "route": "mlc",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#mlc-tab",
-   "what": "text is cut: by 375 px sideways (\"Leaves Sequencing Dose and gaps Inverse \")"
-  },
-  {
-   "key": "clipped|mlc-leaf|320x640|dark|div#mlc-tab",
-   "check": "clipped",
-   "route": "mlc-leaf",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#mlc-tab",
-   "what": "text is cut: by 375 px sideways (\"Leaves Sequencing Dose and gaps Inverse \")"
-  },
-  {
-   "key": "clipped|motion|320x640|dark|div#mo-tab",
-   "check": "clipped",
-   "route": "motion",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#mo-tab",
-   "what": "text is cut: by 464 px sideways (\"Population Recipe Combine Guidance Breat\")"
-  },
-  {
-   "key": "clipped|motion-population|320x640|dark|div#mo-tab",
-   "check": "clipped",
-   "route": "motion-population",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#mo-tab",
-   "what": "text is cut: by 464 px sideways (\"Population Recipe Combine Guidance Breat\")"
-  },
-  {
-   "key": "clipped|radbio|320x640|dark|div#radbio-tab",
-   "check": "clipped",
-   "route": "radbio",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#radbio-tab",
-   "what": "text is cut: by 460 px sideways (\"Survival Assay BED Schedules Gaps Dose r\")"
-  },
-  {
-   "key": "clipped|radbio-survival|320x640|dark|div#radbio-tab",
-   "check": "clipped",
-   "route": "radbio-survival",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#radbio-tab",
-   "what": "text is cut: by 460 px sideways (\"Survival Assay BED Schedules Gaps Dose r\")"
-  },
-  {
-   "key": "clipped|xray|320x640|dark|div#xray-tabs",
-   "check": "clipped",
-   "route": "xray",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#xray-tabs",
-   "what": "text is cut: by 315 px sideways (\"Tube and spectrum Projection radiography\")"
-  },
-  {
-   "key": "clipped|xray-tube-80|320x640|dark|div#xray-tabs",
-   "check": "clipped",
-   "route": "xray-tube-80",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#xray-tabs",
-   "what": "text is cut: by 315 px sideways (\"Tube and spectrum Projection radiography\")"
-  },
-  {
-   "key": "clipped|iq|320x640|dark|div#iq-tabs",
-   "check": "clipped",
-   "route": "iq",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#iq-tabs",
-   "what": "text is cut: by 115 px sideways (\"Resolution Noise DQE Detectability ROC D\")"
-  },
-  {
-   "key": "clipped|iq-edge|320x640|dark|div#iq-tabs",
-   "check": "clipped",
-   "route": "iq-edge",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#iq-tabs",
-   "what": "text is cut: by 115 px sideways (\"Resolution Noise DQE Detectability ROC D\")"
-  },
-  {
-   "key": "clipped|ct|320x640|dark|div#ct-tab",
-   "check": "clipped",
-   "route": "ct",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#ct-tab",
-   "what": "text is cut: by 123 px sideways (\"Scanner Image quality Calibration Dose M\")"
-  },
-  {
-   "key": "clipped|ct-water|320x640|dark|div#ct-tab",
-   "check": "clipped",
-   "route": "ct-water",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#ct-tab",
-   "what": "text is cut: by 123 px sideways (\"Scanner Image quality Calibration Dose M\")"
-  },
-  {
-   "key": "clipped|imaging|320x640|dark|div#imaging-tab",
-   "check": "clipped",
-   "route": "imaging",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#imaging-tab",
-   "what": "text is cut: by 476 px sideways (\"MR contrast k-space Geometry MR safety P\")"
-  },
-  {
-   "key": "clipped|imaging-contrast|320x640|dark|div#imaging-tab",
-   "check": "clipped",
-   "route": "imaging-contrast",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#imaging-tab",
-   "what": "text is cut: by 476 px sideways (\"MR contrast k-space Geometry MR safety P\")"
-  },
-  {
-   "key": "clipped|hpfield|320x640|dark|div#hpf-tabs",
-   "check": "clipped",
-   "route": "hpfield",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#hpf-tabs",
-   "what": "text is cut: by 301 px sideways (\"Survey instruments Contamination Countin\")"
-  },
-  {
-   "key": "clipped|hpfield-gm-bare|320x640|dark|div#hpf-tabs",
-   "check": "clipped",
-   "route": "hpfield-gm-bare",
-   "size": "320x640",
-   "theme": "dark",
-   "sel": "div#hpf-tabs",
-   "what": "text is cut: by 301 px sideways (\"Survey instruments Contamination Countin\")"
-  },
-  {
    "key": "fold|questions|320x640|dark|input#quiz-auto",
    "check": "fold",
    "route": "questions",
@@ -1459,15 +1099,6 @@
    "theme": "dark",
    "sel": "div.wb-eyebrow > a",
    "what": "\"TUTORIALS\" is 62 x 14 px (want 24 x 24)"
-  },
-  {
-   "key": "clipped|home|1440x900|light|div#home-search-hint",
-   "check": "clipped",
-   "route": "home",
-   "size": "1440x900",
-   "theme": "light",
-   "sel": "div#home-search-hint",
-   "what": "text is cut: by 342 px sideways by 20 px downwards (\"Press / anywhere to search, or Ctrl K to\")"
   },
   {
    "key": "target|library|1440x900|light|input#lib-f-free",
@@ -1713,33 +1344,6 @@
    "what": "\"TUTORIALS\" is 62 x 14 px (want 24 x 24)"
   },
   {
-   "key": "clipped|home|375x812|light|div#home-search-hint",
-   "check": "clipped",
-   "route": "home",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#home-search-hint",
-   "what": "text is cut: by 342 px sideways by 20 px downwards (\"Press / anywhere to search, or Ctrl K to\")"
-  },
-  {
-   "key": "clipped|home|375x812|light|#home-plan-mission > span.small",
-   "check": "clipped",
-   "route": "home",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "#home-plan-mission > span.small",
-   "what": "text is cut: by 35 px downwards (\"Bench · Build a barrier across the 662 k\")"
-  },
-  {
-   "key": "clipped|map|375x812|light|div#map-tab",
-   "check": "clipped",
-   "route": "map",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#map-tab",
-   "what": "text is cut: by 293 px sideways (\"ACPSEM TEAP ABR AAPM DIMP TEAP ABR DMP A\")"
-  },
-  {
    "key": "overlap|linac|375x812|light|svg.wide > g.part x svg.wide > g.part",
    "check": "overlap",
    "route": "linac",
@@ -1882,150 +1486,6 @@
    "theme": "light",
    "sel": "button#geom-cut-axis-z",
    "what": "\"z\" is 22 x 26 px (want 24 x 24)"
-  },
-  {
-   "key": "clipped|mlc|375x812|light|div#mlc-tab",
-   "check": "clipped",
-   "route": "mlc",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#mlc-tab",
-   "what": "text is cut: by 320 px sideways (\"Leaves Sequencing Dose and gaps Inverse \")"
-  },
-  {
-   "key": "clipped|mlc-leaf|375x812|light|div#mlc-tab",
-   "check": "clipped",
-   "route": "mlc-leaf",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#mlc-tab",
-   "what": "text is cut: by 320 px sideways (\"Leaves Sequencing Dose and gaps Inverse \")"
-  },
-  {
-   "key": "clipped|motion|375x812|light|div#mo-tab",
-   "check": "clipped",
-   "route": "motion",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#mo-tab",
-   "what": "text is cut: by 409 px sideways (\"Population Recipe Combine Guidance Breat\")"
-  },
-  {
-   "key": "clipped|motion-population|375x812|light|div#mo-tab",
-   "check": "clipped",
-   "route": "motion-population",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#mo-tab",
-   "what": "text is cut: by 409 px sideways (\"Population Recipe Combine Guidance Breat\")"
-  },
-  {
-   "key": "clipped|radbio|375x812|light|div#radbio-tab",
-   "check": "clipped",
-   "route": "radbio",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#radbio-tab",
-   "what": "text is cut: by 405 px sideways (\"Survival Assay BED Schedules Gaps Dose r\")"
-  },
-  {
-   "key": "clipped|radbio-survival|375x812|light|div#radbio-tab",
-   "check": "clipped",
-   "route": "radbio-survival",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#radbio-tab",
-   "what": "text is cut: by 405 px sideways (\"Survival Assay BED Schedules Gaps Dose r\")"
-  },
-  {
-   "key": "clipped|xray|375x812|light|div#xray-tabs",
-   "check": "clipped",
-   "route": "xray",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#xray-tabs",
-   "what": "text is cut: by 260 px sideways (\"Tube and spectrum Projection radiography\")"
-  },
-  {
-   "key": "clipped|xray-tube-80|375x812|light|div#xray-tabs",
-   "check": "clipped",
-   "route": "xray-tube-80",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#xray-tabs",
-   "what": "text is cut: by 260 px sideways (\"Tube and spectrum Projection radiography\")"
-  },
-  {
-   "key": "clipped|iq|375x812|light|div#iq-tabs",
-   "check": "clipped",
-   "route": "iq",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#iq-tabs",
-   "what": "text is cut: by 60 px sideways (\"Resolution Noise DQE Detectability ROC D\")"
-  },
-  {
-   "key": "clipped|iq-edge|375x812|light|div#iq-tabs",
-   "check": "clipped",
-   "route": "iq-edge",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#iq-tabs",
-   "what": "text is cut: by 60 px sideways (\"Resolution Noise DQE Detectability ROC D\")"
-  },
-  {
-   "key": "clipped|ct|375x812|light|div#ct-tab",
-   "check": "clipped",
-   "route": "ct",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#ct-tab",
-   "what": "text is cut: by 68 px sideways (\"Scanner Image quality Calibration Dose M\")"
-  },
-  {
-   "key": "clipped|ct-water|375x812|light|div#ct-tab",
-   "check": "clipped",
-   "route": "ct-water",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#ct-tab",
-   "what": "text is cut: by 68 px sideways (\"Scanner Image quality Calibration Dose M\")"
-  },
-  {
-   "key": "clipped|imaging|375x812|light|div#imaging-tab",
-   "check": "clipped",
-   "route": "imaging",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#imaging-tab",
-   "what": "text is cut: by 421 px sideways (\"MR contrast k-space Geometry MR safety P\")"
-  },
-  {
-   "key": "clipped|imaging-contrast|375x812|light|div#imaging-tab",
-   "check": "clipped",
-   "route": "imaging-contrast",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#imaging-tab",
-   "what": "text is cut: by 421 px sideways (\"MR contrast k-space Geometry MR safety P\")"
-  },
-  {
-   "key": "clipped|hpfield|375x812|light|div#hpf-tabs",
-   "check": "clipped",
-   "route": "hpfield",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#hpf-tabs",
-   "what": "text is cut: by 246 px sideways (\"Survey instruments Contamination Countin\")"
-  },
-  {
-   "key": "clipped|hpfield-gm-bare|375x812|light|div#hpf-tabs",
-   "check": "clipped",
-   "route": "hpfield-gm-bare",
-   "size": "375x812",
-   "theme": "light",
-   "sel": "div#hpf-tabs",
-   "what": "text is cut: by 246 px sideways (\"Survey instruments Contamination Countin\")"
   },
   {
    "key": "target|missions|375x812|light|a",
