@@ -50,6 +50,12 @@ let threw = false; try { U.icon('nope'); } catch (e) { threw = true; } ok(threw,
   app.input('#t-log-range', '500'); near(L.value, 31.6, 0.05, 'log slider: the middle is the geometric mean');
   key('#t-log-range', 'ArrowRight'); ok(L.value > 31.6 && L.value < 37, 'log slider: an arrow moves by one per cent of the decades', L.value);
   app.input('#t-log', '200'); ok(L.value === 200, 'log slider: typing works');
+  // a share kept as 0 to 1 and shown as 0 to 100: what is typed counts as it is shown; a box that only rounds is left alone
+  const P = put(U.slider({ id: 't-pc', label: 'Glandularity', min: 0, max: 1, step: 0.05, value: 0.5, unit: '%', format: v => Math.round(100 * v) + '' }));
+  app.input('#t-pc', '45'); ok(P.value === 0.45 && app.$('#t-pc').value === '45', 'percent slider: 45 typed is 45 per cent', P.value);
+  key('#t-pc', 'ArrowUp'); ok(P.value === 0.5, 'percent slider: an arrow in the box goes one step', P.value);
+  app.input('#t-pc', '140'); ok(P.value === 1 && /0 to 100 %\. Set to 100 %/.test(app.text('#t-pc-msg')), 'percent slider: too large goes to the end and says so in per cent', app.text('#t-pc-msg'));
+  const Q = put(U.slider({ id: 't-rd', label: 'Depth', min: 0.4, max: 3.7, step: 0.1, value: 1, format: v => v.toFixed(0) })); app.input('#t-rd', '3'); ok(Q.value === 3, 'a slider that shows whole numbers takes them as they are', Q.value);
   const lv = []; const S2 = put(U.slider({ id: 't-lv', label: 'Slow', min: 0, max: 10, step: 1, value: 2, live: false, onChange: v => lv.push(v) }));
   app.fire('#t-lv-range', 'input'); ok(lv.length === 0, 'live: false does not fire while dragging');
   app.$('#t-lv-range').value = '6'; app.fire('#t-lv-range', 'change'); ok(lv.length === 1 && S2.value === 6, 'live: false fires on release');

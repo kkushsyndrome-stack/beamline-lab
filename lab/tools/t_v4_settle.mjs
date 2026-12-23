@@ -22,7 +22,9 @@
 //      one beam at a time, the mark stays while another beam differs, a look at another beam does not mark, a beam taken away does.
 //      In shielding a change in the page's own boxes, in the dock or on a tab, is marked and put back; a guess in a prediction box
 //      changes nothing. A tissue taken off a list and put on again is no change, whatever the order; an open help text is none; a
-//      beam model that is fitted first is marked when it is there; after a reload and Back, planning still offers Reset set-up.
+//      beam model that is fitted first is marked when it is there; so is a tick box that an access key presses first, and a number once
+//      it is entered, not while it is typed; a number typed back in shielding, an option ticked and unticked
+//      in planning and a guess locked in between are none; after a reload and Back, planning still offers Reset set-up.
 //      On a page made for the test, with one choice in two groups, no group is ever set to nothing
 //   3d. the place is kept: where a change by keys makes the page build its dock or itself again (iq, nm, linac, chamber, brachy,
 //      small, tps, the bench), the focus is on the same control afterwards, and a second key works; on a page made for the test
@@ -371,6 +373,35 @@ if (want('reset') || want('first')) {
           await ready('tps-lung'); await s.eval("(() => { const e = document.getElementById('tps-b-model'); e.scrollIntoView({ block: 'center' }); e.focus(); return true; })()"); await press(s, 'ArrowDown'); let bm = null;
           for (let i = 0; i < 24; i++) { await s.wait(250); bm = await J(s, SEEN); if (bm.mark) break; }
           ok(bm && bm.mark && bm.reset, 'tps-lung: another beam model marks the set-up when it is fitted, with no second press', JSON.stringify(bm));
+          // typed back, ticked back, guessed in between: nothing differs, so the mark goes
+          const type = async (id, t) => { await s.eval("(() => { const e = document.getElementById('" + id + "'); e.scrollIntoView({ block: 'center' }); e.focus(); if (e.select) e.select(); return true; })()"); await s.send('Input.insertText', { text: t }); await press(s, 'Tab'); await s.wait(500); return (await J(s, SEEN)).mark; };
+          await ready('shielding-example'); const p1 = await type('shield-pts', '60'), p2 = await type('shield-pts', '40'); ok(p1 && !p2, 'shielding-example: a number typed back takes the mark away', JSON.stringify([p1, p2]));
+          await ready('tps-opposed'); await tap(s, '#tps-tab-patient'); await s.wait(600); const opt = await s.eval("(document.querySelector('.wb-rail [id^=tps-opt-]') || {}).id || ''"); await tap(s, '#' + opt); await s.wait(600); const h1 = await J(s, SEEN); await tap(s, '#' + opt); await s.wait(600); const h2 = await J(s, SEEN);
+          ok(!!opt && h1.mark && !h2.mark, 'tps-opposed: an option of the patient ticked and unticked takes the mark away', JSON.stringify([opt, h1, h2]));
+          await ready('linac-x6'); await tap(s, '#linac-beam-mv10'); await s.wait(700); const k1 = await J(s, SEEN), g0 = await s.eval("(() => { const e = document.querySelector('.wb-rail .ui-predict input'); return e ? e.id : ''; })()"); await type(g0, '15');
+          const lk = await s.eval("(() => { const b = Array.from(document.querySelectorAll('.wb-rail .ui-predict button')).find(x => /lock/i.test(x.textContent)); if (b) b.setAttribute('data-lk', '1'); return !!b; })()"); await tap(s, '[data-lk]'); await s.wait(400); await tap(s, '#linac-beam-mv6'); await s.wait(700); const k2 = await J(s, SEEN);
+          ok(!!g0 && lk && k1.mark && !k2.mark, 'linac-x6: a guess locked in between does not keep the mark once the energy is back', JSON.stringify([g0, lk, k1, k2]));
+          // a tick box pressed by an access key, with no other key or press in the workbench before (as a screen reader does it)
+          await go(s, 'about', 250); await go(s, 'tank-pdd6', 1800); await s.eval("(() => { document.getElementById('tank-shift').setAttribute('accesskey', 'j'); document.activeElement && document.activeElement.blur(); return true; })()");
+          const sh = () => s.eval("document.getElementById('tank-shift').checked"), a0 = await sh(); const kj = { key: 'j', code: 'KeyJ', windowsVirtualKeyCode: 74, nativeVirtualKeyCode: 74, modifiers: 1, unmodifiedText: 'j' };
+          await s.send('Input.dispatchKeyEvent', Object.assign({ type: 'rawKeyDown' }, kj)); await s.send('Input.dispatchKeyEvent', Object.assign({ type: 'char', text: 'j' }, kj)); await s.send('Input.dispatchKeyEvent', Object.assign({ type: 'keyUp' }, kj)); await s.wait(500);
+          const a1 = await sh(), b1 = await J(s, SEEN); await tap(s, '.setup-open'); await s.wait(300); await tap(s, '#' + b1.id + '-setup-reset'); await s.wait(2100); const a2 = await sh(), b2 = await J(s, SEEN);
+          ok(a1 !== a0 && b1.mark && a2 === a0 && !b2.mark, 'tank-pdd6: a tick box pressed by an access key as the very first thing marks the set-up, and Reset puts it back', JSON.stringify([a0, a1, a2, b1, b2]));
+          // a number half typed is no change yet
+          await ready('tank-pdd6'); await s.eval("(() => { const e = document.getElementById('tank-fx'); e.scrollIntoView({ block: 'center' }); e.focus(); e.select(); return true; })()"); const half = [];
+          for (const c of '12') { await s.send('Input.dispatchKeyEvent', { type: 'keyDown', key: c, code: 'Digit' + c, text: c, windowsVirtualKeyCode: c.charCodeAt(0) }); half.push((await J(s, SEEN)).mark); await s.send('Input.dispatchKeyEvent', { type: 'keyUp', key: c, code: 'Digit' + c, windowsVirtualKeyCode: c.charCodeAt(0) }); await s.wait(120); half.push((await J(s, SEEN)).mark); }
+          await press(s, 'Tab'); await s.wait(500); const full = (await J(s, SEEN)).mark; ok(!half.includes(true) && full, 'tank-pdd6: a number marks the set-up when it is entered, not while it is typed', JSON.stringify([half, full]));
+          // the controls are back, but the dock reads otherwise: the filter goes with the beam quality and does not come back by itself
+          await ready('kv-own'); const kq = await s.eval("(() => { const e = Array.from(document.querySelectorAll('.wb-rail select')).find(x => Array.from(x.options).some(o => /150 kV/.test(o.text))); return e ? e.id : ''; })()"), step = async up => { await s.eval("(() => { const e = document.getElementById('" + kq + "'); e.scrollIntoView({ block: 'center' }); e.focus(); return true; })()"); await press(s, up ? 'ArrowUp' : 'ArrowDown'); await s.wait(600); };
+          const kv0 = await s.eval("document.getElementById('" + kq + "').value"), t0 = await s.eval("document.querySelector('.wb-rail').textContent"); await step(false); const kv1 = await s.eval("document.getElementById('" + kq + "').value"), m1 = (await J(s, SEEN)).mark; await step(true); const kv2 = await s.eval("document.getElementById('" + kq + "').value"), t2 = await s.eval("document.querySelector('.wb-rail').textContent"), m2 = (await J(s, SEEN)).mark;
+          ok(!!kq && kv1 !== kv0 && kv2 === kv0 && m1 && m2 === (t2 !== t0), 'kv-own: the quality is put back, and the mark goes only if the dock reads as before', JSON.stringify([kq, kv0, kv1, kv2, m1, m2, t2 !== t0]));
+          // a calibration that the CT section stores is no change of the plan
+          await ready('tps-opposed'); await tap(s, '.wb-rail-title'); await s.wait(200); const had = await s.eval("JSON.stringify(BL.store.get('ctcal', null))"); await s.eval("BL.store.set('ctcal', { points: [[-1000, 0], [0, 1], [1200, 1.6]], kvp: 120, when: '2026-01-01' })"); await tap(s, '.wb-rail-title'); await s.wait(400);
+          const c1 = await J(s, SEEN); await s.eval("BL.store.set('ctcal', null)"); ok(!c1.mark && c1.reset, 'tps-opposed: a calibration stored by the CT section does not mark the plan', JSON.stringify([had, c1]));
+          // after a reload and Back there is no record of the set-up: planning puts it back by itself, so Reset is offered
+          await go(s, 'about', 250); await go(s, 'tps-opposed', 1500); await go(s, 'tps-lung', 1500); await s.eval('BL.store.flush()'); await s.send('Page.reload'); await s.wait(2600);
+          await s.eval('history.back()'); await s.wait(2400); const r1 = await J(s, SEEN); await tap(s, '#tps-beam-add'); await s.wait(700); const r2 = await J(s, SEEN);
+          ok(r1.hash === '#tps-opposed' && r1.reset && !r1.mark && r2.mark && r2.reset, 'tps-opposed after a reload and Back: Reset set-up is offered, and a change is marked', JSON.stringify([r1, r2]));
           // a list of several: the order they were taken in is no change; an open help text is none
           await ready('mrphys-contrast-t1w'); await tap(s, '.wb-rail-title'); await s.wait(200); const tis = await s.eval("(() => { const l = Array.from(document.querySelectorAll('#mrphys-contrast-shown button')).filter(b => b.getAttribute('aria-pressed') === 'true'); return l.length > 1 ? l[0].id : ''; })()");
           await tap(s, '#' + tis); await s.wait(500); const g1 = await J(s, SEEN); await tap(s, '#' + tis); await s.wait(500); const g2 = await J(s, SEEN);

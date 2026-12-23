@@ -264,8 +264,15 @@
       ui.announce(text);
       return true;
     }
+    // what is typed counts as it is shown: a share kept as 0 to 1 and shown as 0 to 100 takes 45 for 0.45. Only for a power of
+    // ten, seen at both ends and in the middle
+    const times = () => {
+      const x = [lo, (lo + hi) / 2, hi], y = x.map(v => num(show(v))), p = Math.round(Math.log10((y[2] - y[0]) / (hi - lo))), k = Math.pow(10, p);
+      return p && isFinite(p) && x.every((v, i) => Math.abs(y[i] - k * v) <= 0.02 * Math.abs(y[2] - y[0])) ? k : 1;
+    };
+    const typed = () => num(inp.value) / times();
     inp.addEventListener('change', () => {
-      const v = num(inp.value);
+      const v = typed();
       if (isFinite(v)) { inp.rangeAt = null; const out = outOfRange(v); if (!out) inp.rangeOk(); commit(v); if (out) inp.rangeAt = get(); }
       else if (o.empty && String(inp.value).trim() === '') { inp.rangeOk(); commit(null); } else inp.value = show(get());
     });
@@ -276,7 +283,7 @@
       else if (k === 'Escape') { inp.value = show(get()); return; }
       if (!d) return;
       ev.preventDefault(); inp.rangeOk();
-      const cur = isFinite(num(inp.value)) ? num(inp.value) : get();
+      const cur = isFinite(typed()) ? typed() : get();
       commit(nudge(isFinite(cur) ? cur : 0, ev.shiftKey ? d * 10 : d));
     });
     return inp;
@@ -1180,6 +1187,7 @@
 
   // ================================================================ the workbench layout
   // workbench({ id, section, eyebrow, title, purpose, presets: { view, current, items, restores, state }, actions, railTitle, stageTitle,
+  // (restores and state: see "Reset set-up" further down)
   //   stage: 'screen' | 'surface', limits, about, aboutTitle, aboutMore, aboutOpen, missions, railSide, mark })
   // returns { root, head, rail, railEl, stage, stageEl, toolbar, tiles, panels, about, aboutEl, chips, setRail, dock, hint, under }
   // (the sixteen keys of 3.0.2) and, not enumerable, the frame of version 4: primary, busy, setup, trace, strip, words, notice,
@@ -1507,14 +1515,18 @@
     // seen counts) and the dock reads as it did before the change.
     // A page whose dock shows only a part of its set-up (one beam of a plan, the boxes of one tab) gives the kit its whole state
     // instead: presets.state() returns all that a set-up fixes as one string, without what is only looked at or calculated. The
-    // mark then follows that string alone, and a change on the picture counts too. Elsewhere a change that the dock does not
-    // show, or one made on the picture with the pointer, is not seen.
+    // mark then follows that string alone, and a change on the picture counts too. state() is asked at every key and press, so it
+    // has to be quick; the same set-up has to give the same string (a number typed is a number, an option that is off is as good
+    // as not there), and nothing that another page can change belongs in it. What such a page changes later than the next frame
+    // is seen when its dock is built again, or at the next press. Elsewhere a change that the dock does not show, or one made on
+    // the picture with the pointer, is not seen.
     // Reset opens the route again; once the page has mounted, each kit control in the dock whose value still differs, whoever
     // moved it, is set back through its own set(v, true), so the page hears the change. A control that another view hides then
     // is the page's to put back.
     // Both show only while Reset can be done: the record holds a control and nothing but kit controls was changed; a page's own
     // box changed in the dock, or a value still off after a Reset, keeps both away from that set-up for this visit's entry. A
-    // page that puts everything back by itself whenever a set-up opens says so (presets.restores): there Reset always shows.
+    // page that puts everything back by itself whenever a set-up opens says so (presets.restores): there Reset always shows, also
+    // after a reload and Back.
     const ek = () => entryNo() + '|' + sec;
     const snapKey = () => ek() + '|' + (current() || '');
     const kitCtls = () => Array.from(W.railEl.querySelectorAll('[id]')).filter(e => VALUED.has(e));
@@ -1522,7 +1534,12 @@
     // two values are the same if they read the same; in a choice of several, whatever the order they were taken in
     const flat = s => { if (s && s[0] === '[') { try { return JSON.stringify(JSON.parse(s).sort()); } catch (er) { /* as it reads */ } } return s; };
     const same2 = (a, b) => a === b || flat(a) === flat(b);
-    const dockText = () => { let t = W.railEl.textContent; for (const p of W.railEl.querySelectorAll('.ui-pop')) { const x = p.textContent; if (x) t = t.replace(x, ''); } return t; };      // without an open help text
+    // what the dock reads, without an open help text, a guess in a prediction box and the sheet's own buttons
+    const ASIDE = ['ui-pop', 'ui-predict', 'sheet-acts'];
+    const dockText = () => {
+      const out = [], walk = n => { for (const c of Array.from(n.childNodes || [])) { if (c.nodeType === 3) out.push(c.textContent); else if (c.nodeType === 1 && !(c.classList && ASIDE.some(k => c.classList.contains(k)))) walk(c); } };
+      walk(W.railEl); return out.join('');
+    };
     const takeSnap = () => { const m = new Map(); for (const e of kitCtls()) m.set(e.id, valOf(e)); return m; };
     const differs = m => kitCtls().some(x => m.has(x.id) && !same2(valOf(x), m.get(x.id)));
     const isChanged = () => WBK.changed.get(ek()) === true;
@@ -1593,11 +1610,16 @@
     };
     let userAt = 0, within = false, before = null;      // the last press in the dock; a press or an entry is being handled; the dock as it found it
     // the first press or entry anywhere in the workbench: until then all is the set-up's, so the record is taken once more
-    const firstPress = () => {
-      const k = snapKey();
-      if (WBK.applying || WBK.pressed.has(k) || !WBK.snaps.has(k)) return;
+    const firstPress = ev => {
+      const k = snapKey(), r = WBK.snaps.get(k);
+      if (WBK.applying || WBK.pressed.has(k) || !r) return;
       WBK.pressed.add(k);
-      if (!isChanged()) { WBK.snaps.set(k, newRec()); paintChanged(); }
+      if (isChanged()) return;
+      const rec = newRec(), e = ev.type === 'keydown' || ev.type === 'pointerdown' ? null : kitOwner(ev.target);
+      // a screen reader or an access key presses a tick box with no key or pointer before it: when its click is heard the box has
+      // flipped already, so for that one control the value it opened with stands
+      if (e && r.set.has(e.id)) rec.set.set(e.id, r.set.get(e.id));
+      WBK.snaps.set(k, rec); paintChanged();
     };
     // a press or an entry on its way in, before any handler of the page, and on its way out: a value that has changed meanwhile
     // and is not the set-up's is the trainee's change. No frame passes between the two, so what plays does not count
@@ -1605,7 +1627,7 @@
       if (ev.isTrusted === false) return;
       if (ev.currentTarget === W.railEl) userAt = Date.now();
       within = true; setTimeout(() => { within = false; }, 0);
-      firstPress(); if (ev.type === 'keydown' || ev.type === 'pointerdown') settle();
+      firstPress(ev); if (ev.type === 'keydown' || ev.type === 'pointerdown') settle();
       before = isChanged() ? null : takeSnap();
     };
     const goes = ev => {
@@ -1616,11 +1638,13 @@
     };
     // a trusted input or change in the dock, or a kit control's new value (bl:control): within 1.5 s of the trainee's own key or
     // pointer in the dock, or while a press elsewhere is handled and the value is not the set-up's (so a value code sets while
-    // the page builds, or while a set-up is applied, does not count). A guess in the kit's prediction box changes nothing
+    // the page builds, or while a set-up is applied, does not count). A kit control counts once it has its new value: a number
+    // half typed is none. A guess in the kit's prediction box changes nothing
     const markChanged = ev => {
       if (WBK.applying || (ev.target && ev.target.closest && ev.target.closest('.ui-predict'))) return;
       const el = kitOwner(ev.target), r = WBK.snaps.get(snapKey());
       if (r && r.own !== null) { frame(settle); return; }
+      if (el && ev.type !== 'bl:control') return;
       if (ev.type === 'bl:control') { if (!(userAt && Date.now() - userAt <= 1500) && !(within && el && r && r.set.get(el.id) !== valOf(el))) return; }
       else if (!ev.isTrusted && ev.isTrusted !== undefined) return;
       if (!el && !restores) WBK.noReset.add(snapKey());      // a control the kit cannot set back
