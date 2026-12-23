@@ -1,0 +1,5 @@
+engine sha256 (LF) 8c2a977fafd08768, seed 51000, 40000 histories per beam
+PASS co60: 0 of 64000 cells differ between the engine as it is and the patched engine; next random number the same; 5 cm strip, MeV: at 5 cm 2653.600 and 2653.600, at 10 cm 2123.123 and 2123.123, at 20 cm 1254.351 and 1254.351; largest difference of any strip 5.8e-15
+PASS mv6: 0 of 64000 cells differ between the engine as it is and the patched engine; next random number the same; 5 cm strip, MeV: at 5 cm 3258.011 and 3258.011, at 10 cm 2791.950 and 2791.950, at 20 cm 1798.882 and 1798.882; largest difference of any strip 1.8e-15
+PASS mv18: 0 of 64000 cells differ between the engine as it is and the patched engine; next random number the same; 5 cm strip, MeV: at 5 cm 6580.276 and 6580.306, at 10 cm 5772.564 and 5772.564, at 20 cm 4298.638 and 4298.638; largest difference of any strip 5.6e-6
+PASS e12: 0 of 64000 cells differ between the engine as it is and the patched engine; next random number the same; 5 cm strip, MeV: at 5 cm 12746.342 and 12746.342, at 10 cm 68.603 and 68.603, at 20 cm 41.422 and 41.422; largest difference of any strip 1.0e-15

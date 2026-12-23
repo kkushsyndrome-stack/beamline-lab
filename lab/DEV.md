@@ -114,8 +114,8 @@ Keep one plug-in file under about 150 KB; split into `name.js`, `name_data.js` i
   To embed the full interactive bench (canvas, tools, instruments) see how `src/chamber.js` and `src/linac.js` do it:
   `BL.bench.mount(el); BL.bench.load(scene); const off = BL.instruments(BL.bench, box, ['depth', 'profile']);` and in
   `leave`: `off(); BL.bench.unmount();`. Scene fields are listed at the top of `src/labs.js`.
-  The engine is a 2D slice (uniform in z) with 3D directions: a strip beam scatters like a square of about twice its
-  width. Coherent (Rayleigh) scattering is sampled with an approximate angular distribution (atomic form factors are not carried; the engine header gives the approximation), and there is no fluorescence. Say so where it matters.
+  The engine is a 2D slice (uniform in z) with 3D directions: at 10 cm depth a photon strip scatters like a square of
+  about 1.7 times its width with cobalt-60 and 6 MV (1.9 at 2 cm, 1.4 at 20 cm) and 1.4 to 1.6 at 18 MV (`tools/strip_square.mjs`, D-05). Coherent (Rayleigh) scattering is sampled with an approximate angular distribution (atomic form factors are not carried; the engine header gives the approximation), and there is no fluorescence. Say so where it matters.
 
 ## 4. Look and feel
 
