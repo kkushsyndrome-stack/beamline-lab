@@ -10,7 +10,7 @@
     ncrp49: { kind: 'report', cite: 'NCRP (1976). Structural Shielding Design and Evaluation for Medical Use of X Rays and Gamma Rays of Energies up to 10 MeV. NCRP Report No. 49. National Council on Radiation Protection and Measurements, Washington, DC.', checked: false },
     mcginley: { kind: 'text', cite: 'McGinley P H (2002). Shielding Techniques for Radiation Oncology Facilities, 2nd edition. Medical Physics Publishing, Madison, WI.', checked: false },
     archer1983: { kind: 'paper', cite: 'Archer B R, Thornby J I, Bushong S C (1983). Diagnostic x-ray shielding design based on an empirical model of photon attenuation. Health Physics 44, 507–517.', checked: true },
-    cember: { kind: 'text', cite: 'Cember H, Johnson T E. Introduction to Health Physics. McGraw-Hill.', checked: true },
+    cember: { kind: 'text', cite: 'Johnson T E (2017). Introduction to Health Physics, 5th edition. McGraw-Hill Education, New York. (Earlier editions: Cember H, Johnson T E.)', checked: false },
     iaeagsr3: { kind: 'report', free: true, cite: 'IAEA (2014). Radiation Protection and Safety of Radiation Sources: International Basic Safety Standards. General Safety Requirements Part 3. IAEA, Vienna.', checked: true }
   });
 

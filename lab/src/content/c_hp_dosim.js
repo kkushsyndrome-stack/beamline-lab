@@ -54,7 +54,7 @@
     ],
     facts: ['Whole-body dosimeters measure H<sub>p</sub>(10), skin and extremity dosimeters H<sub>p</sub>(0.07), and lens dosimeters H<sub>p</sub>(3); effective dose is estimated from them, never measured.',
       'RPS C-1 (Rev. 1) Schedule A: effective dose 20 mSv per year averaged over five years, not more than 50 mSv in any year; lens 20 mSv per year (five-year average); skin and hands and feet 500 mSv per year.',
-      'LiF:Mg,Ti has an effective atomic number of about 8 (typical), so its photon response is nearly tissue-like; OSL phosphors can be re-read.',
+      'LiF:Mg,Ti has an effective atomic number of about 8 (typical), close to soft tissue, though it still reads about 40% high near 30 keV; Al<sub>2</sub>O<sub>3</sub>:C (about 11) over-responds three to four times near 30 to 40 keV without a filter. OSL phosphors can be re-read.',
       'A control dosimeter, stored away from sources and returned with the batch, measures the background and transit dose to be subtracted.',
       'Electronic dosimeters can under-read in pulsed fields: a 5 µSv/h average with 4 µs pulses at 200 Hz is 6.25 mSv/h within each pulse.',
       'Two-badge monitoring under a lead apron uses a weighted algorithm; the collar badge also screens the lens dose.',
@@ -93,7 +93,7 @@
 <p>A method must meet a <b>performance requirement</b>: its detection limit, divided by the retention or excretion fraction at the end of the monitoring interval, must correspond to a committed dose well below the recording level. Worked number: a whole-body counter with a detection limit of 100 Bq and a retention of 0.5 at the end of the interval detects intakes of 200 Bq of <sup>137</sup>Cs, or 200 × 1.3 × 10<sup>−8</sup> = 2.6 µSv. Quality rests on calibration with traceable sources and phantoms, documented procedures and records in a quality management system (often laboratory accreditation), and <b>intercomparisons</b>, in which laboratories analyse the same spiked samples or count the same phantom and compare their results with the reference values.</p>`]
     ],
     facts: ['E(50) = I × e(50): the committed effective dose is assigned to the year of intake, and external and committed doses are added when comparing with a limit.',
-      'ALI = limit / e(50). DAC = ALI / 2400 m<sup>3</sup>, from 2000 h at 1.2 m<sup>3</sup>/h. 2000 DAC-hours equal one ALI.',
+      'ALI = limit / e(50). DAC = ALI / 2400 m<sup>3</sup>, from 2000 h at 1.2 m<sup>3</sup>/h (10 CFR 20; ICRP Publication 103 takes 2200 m<sup>3</sup>). 2000 DAC-hours equal one ALI.',
       'One DAC-hour is 10 µSv for a 20 mSv ALI, and 25 µSv for the 50 mSv stochastic ALI of 10 CFR 20.',
       '1/T<sub>eff</sub> = 1/T<sub>phys</sub> + 1/T<sub>bio</sub>; the effective half-life is shorter than both components.',
       'Whole-body counting needs a penetrating photon: <sup>137</sup>Cs, <sup>60</sup>Co and <sup>131</sup>I. <sup>3</sup>H, <sup>14</sup>C and <sup>90</sup>Sr need urine or faecal analysis.',

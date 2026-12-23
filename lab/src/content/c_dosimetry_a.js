@@ -130,7 +130,7 @@ D<sub>w,Q</sub> = M<sub>Q</sub> N<sub>D,w,Q<sub>0</sub></sub> k<sub>Q</sub> (TRS
     ],
     facts: [
       'The chain: primary standard (calorimeter) at the PSDL, secondary standards laboratory (SSDL or ADCL), hospital reference chamber in cobalt-60 (N_D,w in Gy/C), user beam through k_Q',
-      'D_w = M × N_D,w × k_Q, with M the reading corrected for temperature and pressure, recombination, polarity and electrometer; k_Q depends on chamber model and beam quality',
+      'D_w = M × N_D,w × k_Q, with M the reading corrected for temperature and pressure, recombination, polarity and electrometer, and in a flattening-filter-free beam also for volume averaging (P_rp); k_Q depends on chamber model and beam quality',
       'TRS-398 photon quality: TPR20,10 = 1.2661 PDD20,10 − 0.0595; TG-51 photon quality: %dd(10)x (at 10 MV and above from a lead-foil measurement or, for flattened beams under the 2014 addendum, from 1.267 %dd(10) − 20.0; for flattening-filter-free beams with the foil at every energy)',
       'Electron quality: R50 = 1.029 I50 − 0.06 cm (I50 from 2 to 10 cm); reference depth d_ref = 0.6 R50 − 0.1 cm',
       'TG-51 (1999) and TRS-398 require a plane-parallel chamber at low electron energies; it is cross-calibrated against a cylindrical chamber in a high-energy electron beam (k_ecal absorbed). The 2024 electron addendum to TG-51 also allows cylindrical chambers',

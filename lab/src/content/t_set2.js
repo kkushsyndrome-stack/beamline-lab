@@ -316,7 +316,7 @@
   A({ id: 'ptbragg', title: 'Measuring a pristine Bragg peak: R80, R90 and the distal fall-off', area: 'particles', level: 2, minutes: 45,
     summary: 'Run 150 MeV protons into water with the Monte Carlo, read the range at 80% and 90%, the peak-to-entrance ratio and the distal fall-off, see what an energy spread does to them, and use the power-law rule to scale to another energy.',
     modules: ['protonphysics', 'protonsystems'],
-    needs: 'Proton stopping power rising as the proton slows, so that most of the energy is deposited at the end of the track; and range straggling as the random scatter of the stopping depth.',
+    needs: 'Proton stopping power rising as the proton slows, so that the dose per unit depth is highest at the end of the track; and range straggling as the random scatter of the stopping depth.',
     steps: [
       { h: 'The brief and the range table', go: ['particles-range', 'Open the range and energy page'],
         body: `<p><b>Purpose.</b> You have been asked to check that a nominal 150 MeV pencil beam stops where the planning system says it will. A depth-dose curve measured in water gives the depth of the Bragg peak and its shape; the range, the peak-to-entrance ratio and the sharpness of the distal fall-off are the numbers that go into the beam model and the quality assurance records. Before you measure, you need to know what the physics predicts.</p>
