@@ -24,7 +24,6 @@
   const exp3 = x => (isFinite(x) ? (x === 0 ? '0' : Number(x).toExponential(2).replace('e-', 'e-').replace('e+', 'e+')) : '–');
   const num = v => { const x = parseFloat(v); return isFinite(x) ? x : NaN; };
   const pairText = t => (t.t1 === t.te ? sig(t.t1) + ' cm' : 'first ' + sig(t.t1) + ' cm, equilibrium ' + sig(t.te) + ' cm');
-  const TILE = (label, value, unit, id) => BL.ui.tile({ id: id || undefined, label: label, value: value, unit: unit || '' });
 
   // ---------- references added here (the others are in src/content/00_refs.js) ----------
   BL.addRefs({
@@ -194,7 +193,7 @@
   // Brachytherapy: W in mGy m² per week (activity, air-kerma-rate constant, time), all walls primary, U = 1.
   S.hdr = function (o) {
     const hours = o.pts * o.days * o.minutes / 60;
-    const W = o.activity * o.gamma * hours;              // GBq x mGy m2/(GBq h) x h
+    const W = o.activity * o.gamma / 1000 * hours;       // GBq x µGy m²/(GBq h) x h, in mGy m²
     const B = (o.P * o.d * o.d) / (W * o.T);             // P in mGy per week (mSv taken as mGy), W in mGy m2
     return { hours: hours, W: W, B: B, n: B >= 1 ? 0 : S.ntvl(B), t: o.tvl > 0 && B < 1 ? S.thickness(S.ntvl(B), o.tvl, o.tvl) : NaN };
   };
@@ -272,13 +271,15 @@
     // imaging room and nuclear medicine room worksheets (teaching values, see the page)
     im_n: 100, im_Kp: 0.5, im_tr: 0.1, im_Ks: 0.01, im_dP: 3, im_dS: 2.5, im_U: 1, im_P: 0.02, im_T: 1, im_tvl: 0.1,
     nm_A: 500, nm_g: 0.018, nm_th: 6.01, nm_stay: 2, nm_pts: 20, nm_d: 2, nm_P: 0.02, nm_T: 1, nm_at: 1, nm_tvl: 0.1,
+    from: '',                          // the set-up the values came from ('' : the trainee's own design)
+    room: 'hdr',                       // the worksheet on the stage of the Other rooms page
     // comparison
     mc_mat: 'steel', mc_spec: 'mv6', mc_t: 10, mc_n: 300000,
     // survey
     sv_wall: 'E', sv_seed: 7, sv_pos: 0, sv_log: [], sv_shown: false,
   };
   const st = {};
-  let root = null, outs = {}, ui = {}, alive = false, stopMC = null;
+  let ui = {}, alive = false, stopMC = null;
   const save = () => { try { BL.store.set('shielding', st); } catch (e) { /* no storage */ } };
   const setDefaults = () => { for (const k of Object.keys(st)) delete st[k]; Object.assign(st, JSON.parse(JSON.stringify(DEF))); };
 
@@ -297,17 +298,17 @@
     secondary: { tab: 'secondary', ...WORKED },
     maze: { tab: 'maze', ...WORKED },
     neutron: { tab: 'maze', ...WORKED, energy: '18', set: 'ncrp', n_H0: 4, n_tvd: 5, n_g: 0.4 },
-    hdr: { tab: 'rooms' }, imaging: { tab: 'rooms' }, nucmed: { tab: 'rooms' },
+    hdr: { tab: 'rooms', room: 'hdr' }, imaging: { tab: 'rooms', room: 'imaging' }, nucmed: { tab: 'rooms', room: 'nucmed' },
     mysurvey: { tab: 'mysurvey', ...WORKED },
     survey: { tab: 'survey', ...WORKED, sv_seed: 11, sv_log: [], sv_shown: false },
     compare: { tab: 'compare', mc_mat: 'steel', mc_spec: 'mv6', mc_t: 10, mc_n: 300000 },
   };
   BL.addSection('protect', 'shielding', 'Shielding design', 20, ['romp', 'dimp', 'hp']);
   BL.addPresets('shielding', [
-    { id: 'primary', title: 'Primary barrier: B = P d² / (W U T)' }, { id: 'secondary', title: 'Secondary barrier: leakage and patient scatter' },
-    { id: 'maze', title: 'Maze and door: photon components' }, { id: 'neutron', title: 'Neutrons at the maze door, 18 MV' },
-    { id: 'hdr', title: 'HDR brachytherapy room worksheet' }, { id: 'imaging', title: 'Imaging room worksheet (radiography)' }, { id: 'nucmed', title: 'Nuclear medicine room worksheet' }, { id: 'mysurvey', title: 'Compare your own survey readings' }, { id: 'survey', title: 'Survey a finished bunker for a gap' },
-    { id: 'compare', title: 'Tenth-value layer against the Monte Carlo' }, { id: 'example', title: 'Worked example: a 6 MV bunker' } ]);
+    { id: 'primary', group: 'Primary', title: 'Primary barrier: B = P d² / (W U T)' }, { id: 'secondary', group: 'Secondary', title: 'Secondary barrier: leakage and patient scatter' },
+    { id: 'maze', group: 'Maze and door', title: 'Maze and door: photon components' }, { id: 'neutron', group: 'Maze and door', title: 'Neutrons at the maze door, 18 MV' },
+    { id: 'hdr', group: 'Other rooms', title: 'HDR brachytherapy room worksheet' }, { id: 'imaging', group: 'Other rooms', title: 'Imaging room worksheet (radiography)' }, { id: 'nucmed', group: 'Other rooms', title: 'Nuclear medicine room worksheet' }, { id: 'mysurvey', group: 'My survey', title: 'Compare your own survey readings' }, { id: 'survey', group: 'Survey', title: 'Survey a finished bunker for a gap' },
+    { id: 'compare', group: 'Monte Carlo', title: 'Tenth-value layer against the Monte Carlo' }, { id: 'example', group: 'Plan', title: 'Worked example: a 6 MV bunker' } ]);
 
   // ---------- derived design ----------
   function workloads() {
@@ -441,6 +442,7 @@
   };
 
   // ---------- small helpers for the page ----------
+  const U = () => BL.ui;
   const ns = 'http://www.w3.org/2000/svg';
   function sv(tag, attrs) {
     const e = document.createElementNS(ns, tag);
@@ -448,37 +450,75 @@
     for (let i = 2; i < arguments.length; i++) { const kid = arguments[i]; if (kid === null || kid === undefined) continue; if (Array.isArray(kid)) kid.forEach(k => k && e.appendChild(k)); else e.appendChild(typeof kid === 'string' ? document.createTextNode(kid) : kid); }
     return e;
   }
+  const CSS = '.shield-tick{min-width:var(--hit);justify-content:center}'
+    + '.shield-report{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:var(--t-s)/var(--lh) var(--font-m)}'
+    + '.shield-key{margin:0;padding:0;list-style:none;display:grid;gap:var(--sp-2)}.shield-key li{display:grid;grid-template-columns:var(--sp-6) minmax(0,1fr);gap:var(--sp-2);align-items:baseline}.shield-key b{font-family:var(--font-m)}'
+    // the walls stand four to a row, so a tile's line and its chip need no second line; the stage takes the free 8 px under the head's
+    // tab row (it would lie just under half the view)
+    + '@media (min-width:1024px){#shield:is([data-page="plan"],[data-page="report"],[data-page="primary"],[data-page="secondary"]) .wb-tiles>.ui-tile{flex:1 1 236px;padding-inline:var(--sp-3)}#shield[data-page="checks"] .wb-tiles>.ui-tile{flex:1 1 170px}#shield:not(.lab-focused) .wb-stage-body.has-panes{height:calc(var(--stage-h) + var(--sp-2))}#shield:not(.lab-focused) .wb-stage-body>.shield-planbox{padding-block:var(--sp-1)}}'
+    + '#shield .wb-words{max-width:72ch}#shield .wb-toolbar .input{background-color:var(--screen-2);border-color:var(--screen-ctl);color:var(--screen-ink)}'      // the room list stands on the dark stage in both themes
+    // the plan: every line keeps its width and every letter its size at any scale; colours are the stage's
+    + '.sh-plan :is(line,path,rect,circle,polygon,polyline){vector-effect:non-scaling-stroke}.sh-plan text{fill:var(--screen-ink);stroke:var(--screen);stroke-linejoin:round;paint-order:stroke;font-weight:var(--w-body)}'
+    + '.sh-plan .t-b{font-weight:var(--w-head)}.sh-plan .t-n{font-family:var(--font-m);font-variant-numeric:var(--num)}.sh-plan .t-d{fill:var(--screen-dim)}.sh-plan .t-bad{fill:var(--screen-bad)}.sh-plan .t-a{fill:var(--screen-accent)}'
+    + '.sh-plan .floor{fill:var(--screen-2)}.sh-plan .wall{stroke:var(--screen-ink);stroke-width:1.4}.sh-plan .h0{fill:var(--screen-3)}.sh-plan .h1{stroke:var(--screen-ctl)}.sh-plan .p0{fill:var(--screen-tint)}.sh-plan .p1{stroke:var(--screen-accent)}'
+    + '.sh-plan .beam{fill:var(--lamp);opacity:.22}.sh-plan .ln{fill:none;stroke:var(--screen-dim);stroke-width:1}.sh-plan .ln-d{fill:none;stroke:var(--screen-ctl);stroke-width:1;stroke-dasharray:2 4}.sh-plan .tick{stroke:var(--screen-dim);stroke-width:1.6}'
+    + '.sh-plan .door{stroke:var(--screen-ink);stroke-width:4;stroke-linecap:round}.sh-plan .iso{fill:none;stroke:var(--screen-accent);stroke-width:1.6}.sh-plan .solid{fill:var(--screen-ink);stroke:var(--screen-ink);stroke-width:1.6}'
+    + '.sh-plan .poi{fill:var(--screen);stroke:var(--screen-dim);stroke-width:2.5}.sh-plan .poi.good{stroke:var(--screen-good)}.sh-plan .poi.bad{stroke:var(--screen-bad)}.sh-plan .sel{fill:none;stroke:var(--screen-accent);stroke-width:2}.sh-plan .way{fill:none;stroke:var(--lamp);stroke-width:2;stroke-dasharray:6 4}'
+    + '.sh-plan .ring{fill:none;stroke:var(--screen-accent);stroke-width:1.6;stroke-dasharray:7 4}.sh-plan .track{stroke:var(--screen-accent);stroke-width:1.6}.sh-plan .here{fill:var(--screen-accent);stroke:var(--screen);stroke-width:1.5}.sh-plan .read{fill:var(--screen-ink)}.sh-plan .hit{fill:transparent;stroke:none}.sh-plan [data-wall]{cursor:pointer}';
+
+  // a number box in the kit's field. What is typed counts at each key, as before; on leaving the box the kit tidies the text
+  const nudgeOf = v => { const a = Math.abs(num(v)); return a > 0 ? Math.pow(10, Math.max(-6, Math.floor(Math.log10(a)) - 1)) : 1; };
   function inp(key, label, unit, o) {
     o = o || {};
-    const id = 'shield-' + key;
-    const i = h('input', { class: 'input num', id: id, type: 'text', inputmode: 'decimal', value: st[key] === undefined || st[key] === null ? '' : String(st[key]), placeholder: o.ph || null, 'aria-label': label });
-    i.addEventListener('input', () => { st[key] = i.value.trim() === '' ? '' : (isFinite(parseFloat(i.value)) ? i.value.trim() : i.value); changed(o.heavy ? 'soft' : ''); });
+    const el = U().number({ id: 'shield-' + key, label: o.bare ? null : label, ariaLabel: o.bare ? label : null, unit: unit || null, value: num(st[key]), step: nudgeOf(st[key]), empty: true, onChange: () => take() });
+    const i = el.input;
+    const take = () => { const t = i.value.trim(), was = st[key] === undefined || st[key] === null ? '' : String(st[key]); if (t === was) return; st[key] = t; changed(); };
+    i.addEventListener('input', take); i.addEventListener('change', take);
+    i.addEventListener('keydown', ev => { if (ev.key === 'Escape') take(); });      // the kit has put the last good number back without an event
+    if (o.ph) i.placeholder = o.ph;
     ui[key] = i;
-    return h('div', { class: 'field' }, h('label', { 'for': id, text: label }), h('div', { class: 'input-unit' }, i, unit ? h('span', { text: unit }) : null));
+    return el;
   }
-  function pickList(key, label, items, o) {
-    const id = 'shield-' + key;
-    const s = h('select', { class: 'input', id: id, 'aria-label': label }, items.map(it => h('option', { value: it[0], text: it[1], selected: String(st[key]) === String(it[0]) ? true : null })));
-    s.value = String(st[key]);
-    s.addEventListener('change', () => { st[key] = s.value; changed(); if (o && o.rebuild) rebuild(); });
-    return h('div', { class: 'field' }, h('label', { 'for': id, text: label }), s);
-  }
-  function chk(key, label) {
-    const id = 'shield-' + key, c = h('input', { type: 'checkbox', id: id });
+  const pickList = (key, label, items) => U().select({ id: 'shield-' + key, label: label, items: items, value: st[key], onChange: v => { st[key] = v; changed(); } });
+  const chk = (key, label) => U().toggle({ id: 'shield-' + key, label: label, value: !!num(st[key]), check: true, onChange: v => { st[key] = v ? 1 : 0; changed(); } });
+  // a check box in a table cell: its name (row and column) is there for speech, the cell is its target
+  function tick(key, name) {
+    const c = h('input', { type: 'checkbox', id: 'shield-' + key, 'aria-label': name });
     c.checked = !!num(st[key]);
     c.addEventListener('change', () => { st[key] = c.checked ? 1 : 0; changed(); });
-    return h('label', { class: 'check' }, c, label);
+    return h('label', { class: 'check shield-tick' }, c);
   }
+  // a transmission as the page shows it: a plain number while it is easy to read, else a power of ten
+  const trans = x => (x >= 0.01 && x < 1000 ? sig(x, 3) : exp3(x));
+  // a label with its symbol set as in the table of components: name, letter, index
+  const symbol = (name, a, i) => h('span', null, name + ' ' + a, h('sub', { text: i }));
   const grid = (...kids) => h('div', { class: 'grid tight' }, kids);
-  const src = (t) => h('p', { class: 'small dim', text: t });
-  function tbl(head, rows, cls) {
-    return h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, head.map((c, i) => h('th', { class: i && cls && cls[i] === 'n' ? 'n' : null, text: c })))),
-      h('tbody', null, rows.map(r => h('tr', null, r.map((c, i) => h('td', { class: i && cls && cls[i] === 'n' ? 'n' : null }, c)))))));
-  }
+  const small = (html, id) => h('p', { class: 'small', id: id || null, html: html });
+  const dim = (text, id) => h('p', { class: 'small dim', id: id || null, text: text });
+  // a table of results: cols are 'Name', '#Name' for a column of numbers, '#Name|unit'; the first column names the row
+  const tbl = (id, caption, cols, rows, o) => U().table(Object.assign({ id: id, caption: caption, rows: rows || [], columns: cols.map((c, i) => { const n = c[0] === '#', p = (n ? c.slice(1) : c).split('|'); return { label: p[0], unit: p[1] || null, num: n, rowHeader: i === 0 }; }) }, o));
   function chip(ok, a, b) { return h('span', { class: 'chip ' + (ok ? 'good' : 'bad'), text: ok ? a : b }); }
+  // tiles are kept by id and only their values change; put(elements) is called when another set of tiles is asked for
+  function tileSet(put) {
+    const all = {}; let had = null;
+    return list => {
+      const els = list.filter(Boolean).map(o => (all[o.id] || (all[o.id] = U().tile({ id: o.id, label: o.label }))).update({ value: o.value, unit: o.unit || '', sub: o.sub || '', state: o.state || '', stateLabel: o.stateLabel || '' }));
+      const k = els.map(e => e.id).join(' ');
+      if (k !== had) { had = k; put(els); }
+    };
+  }
+  const stripSet = wb => tileSet(els => wb.strip.set(els, { lead: 0 }));
+  const charts = [];
+  const freeCharts = () => { while (charts.length) { try { charts.pop().destroy(); } catch (e) { /* gone */ } } };
+  // the same for the drawings: each listens to its size and to the theme until it is ended
+  const plans = [];
+  const freePlans = () => { while (plans.length) { try { plans.pop()(); } catch (e) { /* gone */ } } };
+  function chartIn(id) { const el = h('div', { id: id || null }), c = new BL.Chart(el, { aspect: 0.6, minH: 120, fill: true }); charts.push(c); return { el: el, chart: c }; }
+  // a sentence goes into the words under the strip; say: read out as well
+  const words = (wb, t, say) => wb.words(t, { say: !!say });
 
   let refreshers = [];
-  function changed(kind) { save(); if (kind !== 'soft') update(); else update(); }
+  function changed() { save(); update(); }
   function update() { for (const f of refreshers) { try { f(); } catch (e) { console.error(e); } } wallCheck(); }
   // the build-a-wall mission: a thickness the trainee typed that meets the limit with little to spare
   function wallCheck() {
@@ -487,97 +527,202 @@
       for (const b of D.bars) if (b.des && b.builtUser && b.ok && b.built - b.tReq <= 0.15) { const ex = b.built - b.tReq; W3.done('shielding-build-wall', { stars: 1 + (ex <= 0.10 ? 1 : 0) + (ex <= 0.05 ? 1 : 0), value: b.built * 100, unit: 'cm' }); break; }
     } catch (e) { /* the page shows its own warnings */ }
   }
-  function rebuild() { build(); }
 
   // ---------- the plan drawing: an architectural plan, north up, to scale, with dimension lines ----------
-  function planSVG(D) {
+  const MATNAME = () => (st.mat === 'steel' ? 'steel' : st.mat === 'lead' ? 'lead' : 'concrete');
+  const ORDER = ['N', 'E', 'S', 'W', 'C'];         // the way round the plan with the arrow keys
+  let SEL = null;                                  // the wall picked on the plan
+  const NOTVL = 'No tenth-value layer is tabulated for this material and energy: open Tenth-value layer overrides in the set-up panel and enter your own.';
+  const whyNot = b => (!tvls().pri ? NOTVL : (b && b.missing) || 'Fill in its limit, occupancy and distance.');
+  const wallSay = b => (!b ? '' : b.name + ', ' + (b.prim ? 'primary' : 'secondary') + ': ' + (b.des ? 'needs ' + fix(b.tReq * 100, 1) + ' cm, built ' + fix(b.built * 100, 0) + ' cm of ' + MATNAME() + '. Dose at the point ' + sig(b.doseBuilt, 2) + ' of ' + sig(b.P, 2) + ' mSv a week: ' + (b.ok ? 'meets the limit.' : 'exceeds the limit.') : 'no design yet. ' + whyNot(b)));
+  // the frame of the drawing in metres and its scale: 900 units across, north up. reach: a ring of this radius has to fit in as well
+  function planGeo(D, reach) {
     const dW = num(st.dW), dE = num(st.dE), dN = num(st.dN), dS = num(st.dS);
-    const bar = id => D.bars.find(x => x.id === id);
-    const tb = id => { const b = bar(id); return b && b.built ? b.built : 1.2; };
+    const bar = id => D.bars.find(x => x.id === id), tb = id => { const b = bar(id); return b && b.built ? b.built : 1.2; };
     const tW = tb('W'), tE = tb('E'), tN = tb('N'), tS = tb('S');
     const L1 = num(st.mL1) || 4, pad = 1.6;
-    const x0 = -(dW + tW + pad), x1 = dE + tE + pad, y0 = -(dN + tN + pad), y1 = dS + tS + L1 + pad + 0.8;
+    const R = isFinite(reach) && reach > 0 ? reach + 0.6 : 0;
+    const x0 = Math.min(-(dW + tW + pad), -R), x1 = Math.max(dE + tE + pad, R), y0 = Math.min(-(dN + tN + pad), -R), y1 = Math.max(dS + tS + L1 + pad + 0.8, R);
     const wm = x1 - x0, hm = y1 - y0, k = 900 / wm, VH = Math.round(hm * k);
-    const X = x => (x - x0) * k, Y = y => (y - y0) * k;
-    const INK = 'var(--ink)', INK2 = 'var(--ink-2)', INK3 = 'var(--ink-3)';
-    const svg = sv('svg', { viewBox: '0 0 900 ' + VH, width: '100%', role: 'img', 'aria-label': 'Plan view of the linac bunker, north up, to scale: isocentre, barriers with thickness, maze, door and points of interest', style: 'max-height:640px;display:block;background:var(--surface);border-radius:var(--r)' });
-    const halo = 'paint-order:stroke;stroke:var(--surface);stroke-width:3.5px;stroke-linejoin:round';
-    const defs = sv('defs', null,
-      sv('pattern', { id: 'sh-hatch', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, sv('rect', { width: 8, height: 8, fill: 'var(--well)' }), sv('line', { x1: 0, y1: 0, x2: 0, y2: 8, stroke: INK3, 'stroke-width': 1.2 })),
-      sv('pattern', { id: 'sh-hatch-p', width: 5, height: 5, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, sv('rect', { width: 5, height: 5, fill: 'var(--tint)' }), sv('line', { x1: 0, y1: 0, x2: 0, y2: 5, stroke: 'var(--accent)', 'stroke-width': 1.4 })));
-    svg.appendChild(defs);
-    const T = (x, y, s, o) => { o = o || {}; return sv('text', { x: x, y: y, 'text-anchor': o.a || 'start', 'dominant-baseline': o.b || null, fill: o.c || INK, 'font-size': o.s || 12, 'font-weight': o.w || 400, 'font-family': o.m ? 'var(--font-m)' : 'var(--font-b)', style: halo }, s); };
-    const wall = (xa, ya, xb, yb, id) => { const pr = id && bar(id) && bar(id).prim; return sv('rect', { x: X(xa), y: Y(ya), width: Math.max(1, (xb - xa) * k), height: Math.max(1, (yb - ya) * k), fill: pr ? 'url(#sh-hatch-p)' : 'url(#sh-hatch)', stroke: INK, 'stroke-width': 1.6 }); };
+    const sx = id => num(st[id + '_x']) || 0;
+    return { ok: isFinite(k) && k > 0 && VH > 0, bar: bar, dW: dW, dE: dE, dN: dN, dS: dS, tW: tW, tE: tE, tN: tN, tS: tS, L1: L1, k: k, VH: VH, X: x => (x - x0) * k, Y: y => (y - y0) * k,
+      pts: { W: [-dW - tW - sx('W'), 0], E: [dE + tE + sx('E'), 0], N: [0, -dN - tN - sx('N')], S: [-dW / 2, dS + tS + sx('S')], C: [dE + tE + sx('E'), dS + tS + L1 * 0.5] } };
+  }
+  // where the meter stands on the plan at a share f of the way along a wall (0 is the north end, or the west end)
+  function meterAt(G, id, f) {
+    const p = G.pts[id], len = wallLen(id);
+    return id === 'W' || id === 'E' ? [p[0], -G.dN - 1 + f * len] : id === 'C' ? [-G.dW - 1 + f * len, 0] : [-G.dW - 1 + f * len, p[1]];
+  }
+  // what the ring of a wall says: the page's own result where it has one (tag), nothing on a page without a result (plain), else
+  // the weekly design: 'good', 'bad' or ''
+  const verdict = (mark, b, tag) => (mark.tag ? (tag && tag.kind) || '' : mark.plain || !b || !b.des ? '' : b.ok ? 'good' : 'bad');
+  // draws the plan into S (a ui.stage.svg). mark says what this page adds: tag(b) -> { text, kind } in place of the weekly
+  // result; plain: no result at the walls; door: words at the door; way: the maze path; rings: [{ r, text }] round the isocentre (then the bunker's own results
+  // are left out); meter: { id, f, text, reads: [f], gap }
+  function drawPlan(S, D, G, mark) {
+    const svg = S.svg, k = G.k, X = G.X, Y = G.Y, VH = G.VH, bar = G.bar, dW = G.dW, dE = G.dE, dN = G.dN, dS = G.dS, tW = G.tW, tE = G.tE, tN = G.tN, tS = G.tS;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    const u = n => S.px(n), p = n => n / (S.scale || 1);
+    // the letters keep their size, so what is written depends on the room beside the drawing: whole tags, thicknesses only, or
+    // the letters of the points with the list under the picture
+    const room = (S.w / (S.scale || 1) - 900) / 2 / u(1), mode = room >= 200 ? 'full' : room >= 46 ? 'short' : 'key', quiet = !!mark.rings;
+    S.mode = mode;
+    const add = e => { svg.appendChild(e); return e; };
+    const T = (x, y, s, o) => { o = o || {}; return add(sv('text', { x: x, y: y, 'text-anchor': o.a || 'start', class: o.c || null, 'data-px': 12, 'stroke-width': p(3.5), transform: o.t || null }, s)); };
+    const line = (x1, y1, x2, y2, c) => add(sv('line', { x1: x1, y1: y1, x2: x2, y2: y2, class: c }));
+    add(sv('defs', null, [['sh-hatch', 8, 'h0', 'h1', 1.2], ['sh-hatch-p', 5, 'p0', 'p1', 1.4]].map(q => sv('pattern', { id: q[0], width: p(q[1]), height: p(q[1]), patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' },
+      sv('rect', { width: p(q[1]), height: p(q[1]), class: q[2] }), sv('line', { x1: 0, y1: 0, x2: 0, y2: p(q[1]), class: q[3], 'stroke-width': q[4] })))));
+    const wall = (xa, ya, xb, yb, id) => { const pr = id && bar(id) && bar(id).prim; return add(sv('rect', { x: X(xa), y: Y(ya), width: Math.max(1, (xb - xa) * k), height: Math.max(1, (yb - ya) * k), fill: pr ? 'url(#sh-hatch-p)' : 'url(#sh-hatch)', class: 'wall', 'data-wall': id })); };
     // the room floor and the walls
-    svg.appendChild(sv('rect', { x: X(-dW), y: Y(-dN), width: (dW + dE) * k, height: (dN + dS) * k, fill: 'var(--surface-2)', stroke: 'none' }));
+    add(sv('rect', { x: X(-dW), y: Y(-dN), width: (dW + dE) * k, height: (dN + dS) * k, class: 'floor' }));
     const mx = num(st.mx), mw = num(st.mw), tm = Math.max(0.3, num(st.m_t4) || 1);
     const gapA = Math.max(-dW + 0.2, Math.min(dE - 0.4, isFinite(mx) ? mx : 0)), gapB = Math.min(dE, gapA + (mw || 1.2));
-    svg.appendChild(wall(-dW - tW, -dN - tN, -dW, dS + tS, 'W')); svg.appendChild(wall(dE, -dN - tN, dE + tE, dS + tS, 'E')); svg.appendChild(wall(-dW, -dN - tN, dE, -dN, 'N'));
-    svg.appendChild(wall(-dW, dS, gapA, dS + tS, 'S')); svg.appendChild(wall(gapB, dS, dE, dS + tS, 'S'));
-    svg.appendChild(wall(gapB, dS + tS, gapB + tm, dS + tS + L1, null)); svg.appendChild(wall(gapA - tm, dS + tS, gapA, dS + tS + L1, null));
+    wall(-dW - tW, -dN - tN, -dW, dS + tS, 'W'); wall(dE, -dN - tN, dE + tE, dS + tS, 'E'); wall(-dW, -dN - tN, dE, -dN, 'N');
+    wall(-dW, dS, gapA, dS + tS, 'S'); wall(gapB, dS, dE, dS + tS, 'S');
+    wall(gapB, dS + tS, gapB + tm, dS + tS + G.L1, null); wall(gapA - tm, dS + tS, gapA, dS + tS + G.L1, null);
     // the door at the end of the maze, with its swing
-    const yd = dS + tS + L1, dwid = gapB - gapA;
-    svg.appendChild(sv('line', { x1: X(gapA), y1: Y(yd), x2: X(gapB), y2: Y(yd), stroke: 'var(--bad)', 'stroke-width': 4, 'stroke-linecap': 'round' }));
-    svg.appendChild(sv('path', { d: 'M ' + X(gapB) + ' ' + Y(yd) + ' A ' + dwid * k + ' ' + dwid * k + ' 0 0 0 ' + X(gapA) + ' ' + Y(yd - dwid), fill: 'none', stroke: INK3, 'stroke-dasharray': '3 3' }));
-    svg.appendChild(T(X((gapA + gapB) / 2), Y(yd) + 18, 'Door', { a: 'middle', w: 600 }));
+    const yd = dS + tS + G.L1, dwid = gapB - gapA;
+    line(X(gapA), Y(yd), X(gapB), Y(yd), 'door');
+    add(sv('path', { d: 'M ' + X(gapB) + ' ' + Y(yd) + ' A ' + dwid * k + ' ' + dwid * k + ' 0 0 0 ' + X(gapA) + ' ' + Y(yd - dwid), class: 'ln-d' }));
+    T(X((gapA + gapB) / 2), Y(yd) + u(17), mode !== 'key' && mark.door ? mark.door : 'Door', { a: 'middle', c: 't-b' });
     // beams to primary walls
-    for (const id of ['W', 'E']) if (num(st[id + '_prim'])) {
-      const xo = id === 'W' ? -dW : dE, half = (num(st.fld) || 40) / 200 * (Math.abs(xo) + (num(st.sad) || 1)) / (num(st.sad) || 1);
-      svg.appendChild(sv('polygon', { points: [[0, 0], [xo, -half], [xo, half]].map(p => X(p[0]) + ',' + Y(p[1])).join(' '), fill: 'var(--warn)', opacity: 0.22 }));
+    const wedge = q => add(sv('polygon', { points: q.map(v => X(v[0]) + ',' + Y(v[1])).join(' '), class: 'beam' }));
+    if (!quiet) {
+      for (const id of ['W', 'E']) if (num(st[id + '_prim'])) { const xo = id === 'W' ? -dW : dE, half = (num(st.fld) || 40) / 200 * (Math.abs(xo) + (num(st.sad) || 1)) / (num(st.sad) || 1); wedge([[0, 0], [xo, -half], [xo, half]]); }
+      if (num(st.N_prim)) wedge([[0, 0], [-0.9, -dN], [0.9, -dN]]);
+      if (num(st.S_prim)) wedge([[0, 0], [-0.9, dS], [0.9, dS]]);
     }
-    if (num(st.N_prim)) svg.appendChild(sv('polygon', { points: [[0, 0], [-0.9, -dN], [0.9, -dN]].map(p => X(p[0]) + ',' + Y(p[1])).join(' '), fill: 'var(--warn)', opacity: 0.22 }));
-    if (num(st.S_prim)) svg.appendChild(sv('polygon', { points: [[0, 0], [-0.9, dS], [0.9, dS]].map(p => X(p[0]) + ',' + Y(p[1])).join(' '), fill: 'var(--warn)', opacity: 0.22 }));
-    // dimension lines: horizontal and vertical, architectural ticks
-    const dim = (xa, ya, xb, yb, label, off, o) => {
-      o = o || {}; const L = Math.hypot(xb - xa, yb - ya) || 1, nx = -(yb - ya) / L, ny = (xb - xa) / L, ax = xa + nx * off, ay = ya + ny * off, bx = xb + nx * off, by = yb + ny * off, g = sv('g', { stroke: INK2, 'stroke-width': 1, fill: 'none' });
-      g.appendChild(sv('line', { x1: X(xa), y1: Y(ya), x2: X(ax) + nx * Math.sign(off) * 4, y2: Y(ay) + ny * Math.sign(off) * 4, opacity: 0.5 }));
-      g.appendChild(sv('line', { x1: X(xb), y1: Y(yb), x2: X(bx) + nx * Math.sign(off) * 4, y2: Y(by) + ny * Math.sign(off) * 4, opacity: 0.5 }));
-      g.appendChild(sv('line', { x1: X(ax), y1: Y(ay), x2: X(bx), y2: Y(by) }));
-      for (const [px, py] of [[ax, ay], [bx, by]]) g.appendChild(sv('line', { x1: X(px) - 4, y1: Y(py) + 4, x2: X(px) + 4, y2: Y(py) - 4, 'stroke-width': 1.6 }));
-      svg.appendChild(g);
-      const mxp = X((ax + bx) / 2), myp = Y((ay + by) / 2);
-      svg.appendChild(T(o.vert ? mxp - 8 : mxp, o.vert ? myp : myp - 6, label, { a: o.vert ? 'end' : 'middle', b: o.vert ? 'middle' : null, m: true, s: 12 }));
+    if (mark.way) add(sv('polyline', { points: [[0, 0], [(gapA + gapB) / 2, dS - 0.4], [(gapA + gapB) / 2, yd]].map(v => X(v[0]) + ',' + Y(v[1])).join(' '), class: 'way' }));
+    // dimension lines: horizontal and vertical, architectural ticks; the label stands a quarter of the way along, clear of the axes
+    const dimLine = (xa, ya, xb, yb, label, off, o) => {
+      const L = Math.hypot(xb - xa, yb - ya) || 1, nx = -(yb - ya) / L, ny = (xb - xa) / L, ax = xa + nx * off, ay = ya + ny * off, bx = xb + nx * off, by = yb + ny * off;
+      line(X(ax), Y(ay), X(bx), Y(by), 'ln');
+      for (const q of [[ax, ay], [bx, by]]) line(X(q[0]) - p(4), Y(q[1]) + p(4), X(q[0]) + p(4), Y(q[1]) - p(4), 'tick');
+      const f = o && o.f ? o.f : 0.5, mxp = X(ax + (bx - ax) * f), myp = Y(ay + (by - ay) * f);
+      if (o && o.vert) T(mxp + p(7), myp + u(4), label, { c: 't-n t-d' }); else T(mxp, myp + (o && o.under ? u(15) : -p(6)), label, { a: 'middle', c: 't-n t-d' });
     };
-    dim(-dW, -dN, dE, -dN, fix(dW + dE, 2) + ' m', 0.55);
-    dim(-dW, -dN, -dW, dS, fix(dN + dS, 2) + ' m', 0.55, { vert: true });
-    dim(-dW, 0.35, 0, 0.35, fix(dW, 2) + ' m', 0, { });
-    dim(0, 0.35, dE, 0.35, fix(dE, 2) + ' m', 0, { });
-    // isocentre and points of interest
-    const sx = id => num(st[id + '_x']) || 0;
-    const pts = { W: [-dW - tW - sx('W'), 0], E: [dE + tE + sx('E'), 0], N: [0, -dN - tN - sx('N')], S: [-dW / 2, dS + tS + sx('S')] };
-    const poi = (id, p, anchorX, anchorY) => {
-      const b = bar(id), ok = b && b.ok !== false && b.des, bad = b && b.ok === false, col = bad ? 'var(--bad)' : ok ? 'var(--good)' : INK3;
-      svg.appendChild(sv('line', { x1: X(0), y1: Y(0), x2: X(p[0]), y2: Y(p[1]), stroke: INK3, 'stroke-dasharray': '2 4', 'stroke-width': 1 }));
-      svg.appendChild(sv('circle', { cx: X(p[0]), cy: Y(p[1]), r: 10, fill: 'var(--surface)', stroke: col, 'stroke-width': 3 }));
-      svg.appendChild(sv('text', { x: X(p[0]), y: Y(p[1]) + 4, 'text-anchor': 'middle', fill: INK, 'font-size': 12, 'font-weight': 700 }, id));
-      const dm = Math.hypot(p[0], p[1]);
-      const tag = NAMES[id] + (b && b.des ? ': ' + fix(b.built * 100, 0) + ' cm ' + MATNAME() : '');
-      svg.appendChild(T(X(p[0]) + anchorX, Y(p[1]) + anchorY, tag, { a: anchorX < 0 ? 'end' : anchorX > 0 ? 'start' : 'middle', w: 600 }));
-      svg.appendChild(T(X(p[0]) + anchorX, Y(p[1]) + anchorY + 15, (b && b.des ? (bad ? 'exceeds limit: ' : 'meets limit: ') + sig(b.doseBuilt, 2) + ' of ' + sig(b.P, 2) + ' mSv/wk' : 'no design yet'), { a: anchorX < 0 ? 'end' : anchorX > 0 ? 'start' : 'middle', c: bad ? 'var(--bad)' : INK2, s: 12 }));
-      svg.appendChild(T(X(p[0] / 2) + 6, Y(p[1] / 2) - 5, fix(dm, 2) + ' m', { m: true, c: INK2, s: 11 }));
+    if (!quiet) {
+      dimLine(-dW, -dN, dE, -dN, fix(dW + dE, 2) + ' m', 0.55, { f: 0.24, under: true });
+      dimLine(-dW, -dN, -dW, dS, fix(dN + dS, 2) + ' m', -0.35, { vert: true, f: 0.8 });
+      if (mode !== 'key') { dimLine(-dW, 0.35, 0, 0.35, fix(dW, 2) + ' m', 0, { under: true }); dimLine(0, 0.35, dE, 0.35, fix(dE, 2) + ' m', 0, { under: true }); }
+    }
+    // the points of interest: a ring where the limit is met, a square where it is not, so the shape says it as well as the colour
+    const poi = id => {
+      const q = G.pts[id], b = bar(id), tag = mark.tag ? mark.tag(b) : null, is = verdict(mark, b, tag), bad = is === 'bad', r = u(9), x = X(q[0]), y = Y(q[1]), cls = 'poi' + (is ? ' ' + is : '');
+      if (id !== 'C') line(X(0), Y(0), x, y, 'ln-d');
+      if (SEL === id) add(sv('circle', { cx: x, cy: y, r: r + p(6), class: 'sel' }));
+      add(bad ? sv('rect', { x: x - r, y: y - r, width: 2 * r, height: 2 * r, class: cls, 'data-wall': id }) : sv('circle', { cx: x, cy: y, r: r, class: cls, 'data-wall': id }));
+      T(x, y + u(4.3), id, { a: 'middle', c: 't-b' }).setAttribute('data-wall', id);
+      add(sv('circle', { cx: x, cy: y, r: p(20), class: 'hit', 'data-wall': id }));
+      if (mode !== 'key' && id !== 'C') { const across = id === 'W' || id === 'E'; T(across ? X(id === 'E' ? 0.68 * dE : -0.5 * dW) : X(q[0] / 2) + p(8), Y(across ? 0 : q[1] * 0.42) - p(6), fix(Math.hypot(q[0], q[1]), 2) + ' m', { a: across ? 'middle' : null, c: 't-n t-d' }); }
+      if (mode === 'key') return;
+      const left = id === 'W' || id === 'S', a = left ? 'end' : 'start', tx = x + (left ? -1 : 1) * (r + p(7));
+      if (mode === 'short') { T(tx, y + u(4.3), b && b.des ? fix(b.built * 100, 0) + ' cm' : 'none', { a: a, c: 't-b' + (bad ? ' t-bad' : '') }); return; }
+      const lift = id === 'N' ? -u(9) : id === 'S' ? u(9) : 0;      // the north tag stands above its wall, the south tag below
+      if (id === 'N' && y - u(24) < 0) {      // large letters: no room for two lines above the wall, so one line
+        T(tx, y + u(1), NAMES[id] + (b && b.des ? ': ' + fix(b.built * 100, 0) + ' cm; ' : ': ') + (tag ? tag.text : b && b.des ? sig(b.doseBuilt, 2) + ' of ' + sig(b.P, 2) + ' mSv/wk' : 'no design yet'), { a: a, c: 't-b' + (bad ? ' t-bad' : '') });
+        return;
+      }
+      T(tx, y - u(3) + lift, NAMES[id] + (b && b.des ? ': ' + fix(b.built * 100, 0) + ' cm ' + MATNAME() : ''), { a: a, c: 't-b' });
+      if (!mark.plain) T(tx, y + u(12.5) + lift, tag ? tag.text : b && b.des ? (bad ? 'exceeds limit: ' : 'meets limit: ') + sig(b.doseBuilt, 2) + ' of ' + sig(b.P, 2) + ' mSv/wk' : 'no design yet', { a: a, c: bad ? 't-bad' : 't-d' });
     };
-    poi('W', pts.W, -16, -4); poi('E', pts.E, 16, -4); poi('N', pts.N, 0, -26); poi('S', pts.S, 0, 28);
-    svg.appendChild(sv('circle', { cx: X(0), cy: Y(0), r: 7, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2 }));
-    svg.appendChild(sv('line', { x1: X(0) - 12, y1: Y(0), x2: X(0) + 12, y2: Y(0), stroke: 'var(--accent)', 'stroke-width': 1.5 })); svg.appendChild(sv('line', { x1: X(0), y1: Y(0) - 12, x2: X(0), y2: Y(0) + 12, stroke: 'var(--accent)', 'stroke-width': 1.5 }));
-    svg.appendChild(T(X(0) + 12, Y(0) - 12, 'Isocentre', { w: 600 }));
-    // wall thickness labels inside the walls where there is room
-    const thick = (id, cx, cy, vert) => { const b = bar(id); if (!(b && b.built)) return; const g = sv('text', { x: X(cx), y: Y(cy), 'text-anchor': 'middle', fill: INK, 'font-size': 11, 'font-family': 'var(--font-m)', style: halo, transform: vert ? 'rotate(-90 ' + X(cx) + ' ' + Y(cy) + ')' : null }, fix(b.built * 100, 0) + ' cm'); svg.appendChild(g); };
-    thick('W', -dW - tW / 2, -dN / 2, true); thick('E', dE + tE / 2, -dN / 2, true); thick('N', (dE - dW) / 2 + 2.3, -dN - tN / 2 + 0.2, false);
-    // north arrow, scale bar, caption, legend
-    svg.appendChild(sv('g', { stroke: INK, fill: INK, 'stroke-width': 1.5 }, sv('line', { x1: 860, y1: 62, x2: 860, y2: 22 }), sv('polygon', { points: '860,16 854,30 866,30' })));
-    svg.appendChild(T(860, 84, 'N', { a: 'middle', w: 700, s: 13 }));
-    const bar2 = 2 * k; svg.appendChild(sv('g', { stroke: INK, 'stroke-width': 2 }, sv('line', { x1: 20, y1: VH - 26, x2: 20 + bar2, y2: VH - 26 }), sv('line', { x1: 20, y1: VH - 31, x2: 20, y2: VH - 21 }), sv('line', { x1: 20 + bar2, y1: VH - 31, x2: 20 + bar2, y2: VH - 21 })));
-    svg.appendChild(T(20 + bar2 / 2, VH - 36, '2 m', { a: 'middle', m: true }));
-    svg.appendChild(T(20 + bar2 + 16, VH - 22, 'Roof, point C, above the isocentre: ' + fix(num(st.hC), 2) + ' m to the inner face' + (bar('C') && bar('C').built ? ', ' + fix(bar('C').built * 100, 0) + ' cm' : '') + '. Tinted walls are primary barriers, shaded wedges the beam.', { s: 12, c: INK2 }));
-    return svg;
+    if (!quiet) for (const id of IDS) poi(id);
+    for (const g of mark.rings || []) if (g.r > 0) {
+      const c = Math.cos(g.at), s = Math.sin(g.at), x = X(g.r * c), y = Y(g.r * s);
+      add(sv('circle', { cx: X(0), cy: Y(0), r: g.r * k, class: 'ring' })); line(X(0), Y(0), x, y, 'ln-d'); add(sv('circle', { cx: x, cy: y, r: p(5), class: 'here' }));
+      T(x + (c < 0 ? -1 : 1) * p(10), y + u(4), mode === 'key' ? fix(g.r, 1) + ' m' : g.text, { a: c < 0 ? 'end' : 'start', c: 't-b' });
+    }
+    // the isocentre
+    add(sv('circle', { cx: X(0), cy: Y(0), r: p(6), class: 'iso' })); line(X(0) - p(11), Y(0), X(0) + p(11), Y(0), 'iso'); line(X(0), Y(0) - p(11), X(0), Y(0) + p(11), 'iso');
+    // (one line higher where the distance to the east point would lie under the word)
+    const close = !quiet && X(0) + p(9) + u(60) > X(0.68 * dE) - u(24);
+    if (mode !== 'key') T(X(0) + p(9), Y(0) - p(9) - (close ? u(14) : 0), quiet ? 'Source' : 'Isocentre', { c: 't-b' });
+    // wall thickness inside the walls
+    const thick = (id, cx, cy, vert) => { const b = bar(id); if (!(b && b.built)) return; const x = X(cx) + (vert ? u(4) : 0), y = Y(cy); T(x, y, fix(b.built * 100, 0) + ' cm', { a: 'middle', c: 't-n', t: vert ? 'rotate(-90 ' + x + ' ' + y + ')' : null }); };
+    if (!quiet) { thick('W', -dW - tW / 2, -dN / 2, true); thick('E', dE + tE / 2, -dN / 2, true); thick('N', (dE - dW) / 2 + dE * 0.45, -dN - tN / 2 + 0.2, false); }
+    // the meter on its wall: the way it walks, the readings taken, where it stands
+    if (mark.meter) {
+      const m = mark.meter, a = meterAt(G, m.id, 0), z = meterAt(G, m.id, 1), q = meterAt(G, m.id, m.f);
+      line(X(a[0]), Y(a[1]), X(z[0]), Y(z[1]), 'track');
+      for (const f of m.reads || []) { const r = meterAt(G, m.id, f); add(sv('circle', { cx: X(r[0]), cy: Y(r[1]), r: p(2.5), class: 'read' })); }
+      if (m.gap !== undefined) { const g = meterAt(G, m.id, m.gap); add(sv('circle', { cx: X(g[0]), cy: Y(g[1]), r: p(13), class: 'sel' })); T(X(g[0]), Y(g[1]) - p(17), 'gap', { a: 'middle', c: 't-b t-a' }); }
+      add(sv('circle', { cx: X(q[0]), cy: Y(q[1]), r: p(6), class: 'here' }));
+    }
+    // north arrow and scale bar
+    const ax = p(14), ay = p(10);
+    add(sv('polygon', { points: ax + ',' + ay + ' ' + (ax - p(5)) + ',' + (ay + p(12)) + ' ' + (ax + p(5)) + ',' + (ay + p(12)), class: 'solid' })); line(ax, ay + p(10), ax, ay + p(28), 'solid'); T(ax, ay + p(30) + u(11), 'N', { a: 'middle', c: 't-b' });
+    const s0 = p(8), s1 = s0 + 2 * k, sy = VH - p(10); line(s0, sy, s1, sy, 'solid'); line(s0, sy - p(4), s0, sy + p(4), 'solid'); line(s1, sy - p(4), s1, sy + p(4), 'solid');
+    T((s0 + s1) / 2, sy - p(8), '2 m', { a: 'middle', c: 't-n' });
   }
-  const MATNAME = () => (st.mat === 'steel' ? 'steel' : st.mat === 'lead' ? 'lead' : 'concrete');
+  // the plan as a picture of the kit. o: { mark(D) -> mark, still (nothing to pick), keys,
+  // onKey(ev), onPick(), onPoint(x, y, G) in the drawing's units, describe(D), say(b): the sentence for a wall, spoken when it is
+  // picked, read with the picture and written under a narrow drawing (without it: the weekly design) }. Its frame changes with the room, so the
+  // drawing is made again when the height does; the focus stays on it. Under a narrow drawing the list says what its tags would
+  function planStage(wb, o) {
+    o = o || {};
+    const host = h('div', { class: 'shield-planbox' }), list = h('ul', { class: 'shield-key', id: 'shield-key-list' }), key = U().panel('Key to the plan', [list], { id: 'shield-key' });
+    let S = null, vh = 0, D = null, G = null;
+    plans.push(() => { if (S) S.destroy(); S = null; });
+    const sayOf = b => (o.say || wallSay)(b);
+    const pick = id => { SEL = SEL === id ? null : id; const t = SEL ? sayOf(D.bars.find(b => b.id === SEL)) : ''; if (t) U().announce(t); if (o.onPick) o.onPick(); if (S) S.redraw(); };
+    const onKey = ev => {
+      if (ev.altKey || ev.ctrlKey || ev.metaKey) return false;
+      if (o.onKey) return o.onKey(ev);
+      const d = ev.key === 'ArrowRight' || ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' ? -1 : 0;
+      if (!d) return false;
+      const i = ORDER.indexOf(SEL); pick(ORDER[i < 0 ? (d > 0 ? 0 : ORDER.length - 1) : (i + d + ORDER.length) % ORDER.length]); return true;
+    };
+    const describe = () => (!D ? '' : o.describe ? o.describe(D) : 'Room ' + fix(G.dW + G.dE, 2) + ' m by ' + fix(G.dN + G.dS, 2) + ' m, the maze and its door at the south. ' + (SEL ? sayOf(D.bars.find(b => b.id === SEL)) : o.say ? D.bars.map(o.say).join(' ') : D.bars.map(b => b.name + (b.des ? ' ' + fix(b.built * 100, 0) + ' cm, ' + (b.ok ? 'meets its limit' : 'exceeds its limit') : ', no design yet')).join('. ') + '.'));
+    function paintKey() {
+      const show = !!S && S.mode && S.mode !== 'full' && !(o.mark && o.mark(D).rings); key.hidden = !show; if (!show) return;
+      const m = o.mark ? o.mark(D) : {}, row = (a, t) => h('li', null, h('b', { text: a }), h('span', { text: t }));
+      const rows = D.bars.map(b => row(b.id, sayOf(b)));
+      BL.clear(list); for (const r of rows) list.appendChild(r);
+      if (m.door) list.appendChild(row('–', m.door + '.'));
+    }
+    function make() {
+      const had = S && S.svg === document.activeElement; if (S) { S.destroy(); BL.clear(host); }
+      vh = G.VH;
+      const svg = sv('svg', { viewBox: '0 0 900 ' + vh, class: 'sh-plan', id: 'shield-plan' });
+      host.appendChild(svg);
+      S = U().stage.svg(svg, { label: 'Plan view of the linac bunker, north up, to scale', keys: o.still ? '' : o.keys || 'The arrow keys go from wall to wall', describe: describe, onKey: o.still ? null : onKey, minH: 200, maxH: 1200,
+        draw: s => { drawPlan(s, D, G, (o.mark && o.mark(D)) || {}); paintKey(); } });
+      if (!o.still) svg.addEventListener('click', ev => {
+        if (o.onPoint) { const r = svg.getBoundingClientRect(), s = S.scale || 1; o.onPoint((ev.clientX - r.left - (r.width - 900 * s) / 2) / s, (ev.clientY - r.top - (r.height - vh * s) / 2) / s, G); return; }
+        const t = ev.target && ev.target.closest ? ev.target.closest('[data-wall]') : null; if (t) pick(t.getAttribute('data-wall'));
+      });
+      if (had) { try { svg.focus({ preventScroll: true }); } catch (e) { /* the focus is a nicety */ } }
+    }
+    const none = h('p', { class: 'muted', text: 'Type the four distances from the isocentre to the walls to draw the plan.' });
+    refreshers.push(() => {
+      D = design(); G = planGeo(D, o.still && o.mark ? Math.max(0, ...(o.mark(D).rings || []).map(g => g.r).filter(isFinite)) : 0);
+      if (!G.ok) { if (S) { S.destroy(); S = null; } BL.clear(host); host.appendChild(none); key.hidden = true; return; }
+      if (!S || G.VH !== vh) { if (!S) BL.clear(host); make(); } else S.redraw();
+    });
+    wb.panels.appendChild(key);
+    return host;
+  }
+  const PLANSAY = 'North up, to scale. Tinted walls are primary barriers, C is the roof.';
+  // walls without a design are said before anything is called good
+  const noDesign = D => { const n = D.bars.filter(b => !b.des).length; return n ? { text: n + (n === 1 ? ' wall has' : ' walls have') + ' no design yet', kind: 'warn' } : null; };
+  // the status line of a page that shows the whole design
+  function designStatus(wb, D) {
+    const over = D.bars.filter(b => b.des && !b.ok).length;
+    wb.status(PLANSAY, { chip: over ? { text: over + (over === 1 ? ' wall exceeds its limit' : ' walls exceed their limit'), kind: 'bad' } : noDesign(D) || { text: 'every limit is met', kind: 'good' } });
+  }
+  const wallTile = b => ({ id: 'shield-t-' + b.id, label: b.name, value: fix(b.built * 100, 0), unit: 'cm ' + MATNAME(), sub: 'needs ' + fix(b.tReq * 100, 1) + ' cm; ' + sig(b.doseBuilt, 2) + ' of ' + sig(b.P, 2) + ' mSv/wk', state: b.ok ? 'good' : 'bad', stateLabel: b.ok ? 'meets limit' : 'exceeds limit' });
+  const loadTiles = D => [['shield-t-w', 'W at the isocentre', D.wl.Wiso], ['shield-t-w1', 'W at 1 m', D.wl.W1], ['shield-t-wl', 'Leakage workload at 1 m', D.wl.WL1]].map(t => ({ id: t[0], label: t[1], value: sig(t[2], 4), unit: 'Gy/week' }));
+  const designWords = D => {
+    if (SEL) return wallSay(D.bars.find(b => b.id === SEL));
+    const w = D.bars.filter(b => b.des).sort((a, b) => b.tReq - a.tReq)[0];
+    return w ? 'With ' + sig(D.wl.Wiso, 4) + ' Gy a week at the isocentre the ' + w.name.toLowerCase() + ' needs the most: ' + fix(w.tReq * 100, 1) + ' cm of ' + MATNAME() + '.' : !D.tv.pri ? NOTVL : 'Fill in the workload and the limits to see the thickness each wall needs.';
+  };
 
   // ---------- tabs ----------
   // short names keep the ten page tabs on one row at 1280 px
   const TABS = [['plan', 'Plan'], ['primary', 'Primary'], ['secondary', 'Secondary'], ['maze', 'Maze and door'], ['checks', 'Dose rates'], ['survey', 'Survey'], ['mysurvey', 'My survey'], ['compare', 'Monte Carlo'], ['rooms', 'Other rooms'], ['report', 'Report']];
   // one line under the tabs: where to start on each page
-  const TRY = { plan: 'Load the worked example, then tick the east wall as a primary barrier and watch the plan view change.', primary: 'Predict the thickness of the first primary wall, then check it against the table.',
+  const TRY = { plan: 'Untick the east wall as a primary barrier in the table: it becomes a secondary one and asks for a scatter fraction.', primary: 'Predict the thickness of the wall that shows no number yet, then check it against the calculation.',
     secondary: 'Compare the leakage and the patient-scatter thickness: the thicker one sets the barrier unless they are close.', maze: 'Enter the reflection coefficients from your report and watch the four photon components add at the door.',
     checks: 'Change the beam-on rate and read the instantaneous dose rate behind each barrier.', survey: 'Walk the meter along a wall and press Measure: find the hidden gap without pressing Reveal.',
     mysurvey: 'Load your own survey readings, or use the sample, and see which points exceed 1.5 times the design.', compare: 'Run the Monte Carlo and compare its tenth-value layer with the table.',
@@ -591,8 +736,9 @@
     done(id, o) { try { if (BL.missions && BL.missions.complete) BL.missions.complete(id, o || {}); } catch (e) { /* ignore */ } },
     prog(id, f, note) { try { if (BL.missions && BL.missions.progress) BL.missions.progress(id, f, note); } catch (e) { /* ignore */ } },
     step(id, i) { try { if (BL.missions && BL.missions.step) BL.missions.step(id, i); } catch (e) { /* ignore */ } },
-    // a prediction card: the trainee types a number, presses the button and sees the live value; after(v, actual) records it
-    predict(o, actual, after) {
+    // a prediction card: the trainee types a number, presses the button and sees the live value; after(v, actual) records it.
+    // open(asked), if given: the page may show the value now, because it was locked in, checked or asked for (asked: by the second button)
+    predict(o, actual, after, open) {
       if (!BL.ui || !BL.ui.predict) return null;
       let p = null;
       try { p = BL.ui.predict(o); } catch (e) { return null; }
@@ -605,7 +751,13 @@
         if (!r || r.predicted === null || r.predicted === undefined) { BL.toast('Type your prediction first.'); return; }   // reveal takes a typed number as the prediction
         if (after) after(r.predicted, a);
       } });
-      return h('div', { class: 'stack', id: o.id + '-card' }, p.el, btn);
+      if (!open) return h('div', { class: 'stack', id: o.id + '-card' }, p.el, btn);
+      let shut = true;
+      const show = asked => { if (!shut) return; shut = false; if (document.activeElement === skip) { try { btn.focus({ preventScroll: true }); } catch (e) { /* the focus is a nicety */ } } skip.hidden = true; open(asked); };
+      const skip = BL.ui.button({ id: o.id + '-skip', label: 'Show it without a prediction', kind: 'quiet', size: 'small', onClick: () => show(true) });
+      const box = h('div', { class: 'stack', id: o.id + '-card' }, p.el, h('div', { class: 'row' }, btn, skip)), look = () => { if (p.el.getAttribute('data-state') !== 'open') show(false); };
+      for (const t of ['click', 'keydown']) box.addEventListener(t, look);
+      return box;
     },
     miss(v, a) { return Math.abs(v - a) / Math.max(Math.abs(a), 1e-9); },   // relative miss of a prediction: 0 is exact
   };
@@ -619,7 +771,7 @@
     { id: 'shielding-build-wall', section: 'shielding', title: 'Build a wall that just meets the limit', level: 2, preset: 'example',
       goal: 'On the Plan page of the worked example, type a built thickness for one barrier that meets its weekly limit with no more than 15 cm to spare.',
       steps: ['Read the thickness the barrier needs', 'Type a built thickness', 'Meet the limit with as little excess as you can'],
-      hint: 'The tile under the table says what the barrier needs and the dose you have built.',
+      hint: 'The tile of each wall says what the barrier needs and the dose you have built.',
       learn: 'Too thin fails the limit; too thick wastes concrete, floor space and money. The design number is the least thickness that meets the limit, then it is rounded up to what can be poured.',
       stars: ['Meets the limit within 15 cm', 'Within 10 cm', 'Within 5 cm'] },
     { id: 'shielding-survey-gap', section: 'shielding', title: 'Find the gap in the wall', level: 2, preset: 'survey', roles: ['hp', 'romp'],
@@ -646,131 +798,206 @@
   const designGoalsHtml = () => { const n = DESIGN_GOALS.ncrp, a = DESIGN_GOALS.iaea; return '<b>Who sets the limits.</b> The design limit P and the occupancy factors are set by your regulator, not by this page. In Australia the ARPANSA radiation protection codes and guides for medical uses of radiation, and your state or territory regulator, say which limits and constraints apply; in New Zealand the corresponding national requirements apply. The values typed here are examples for practice. Two published sets of typical weekly design values differ, because they start from different annual figures: <b>NCRP Report 151</b> recommends ' + n.controlled + ' mSv/week for controlled areas and ' + n.uncontrolled + ' mSv/week for uncontrolled areas (' + n.annual[0] + ' and ' + n.annual[1] + ' mSv a year; the values the lessons teach; ' + n.src + '), while the <b>IAEA handbook</b> lists ' + a.occupational + ' mSv/week for an occupational worker and ' + a.public + ' mSv/week for a member of the public (' + a.annual[0] + ' and ' + a.annual[1] + ' mSv a year; ' + a.src + '). Neither is a legal limit. Sect. 16.17.3 of the handbook gives typical occupancy factors of 1 for offices, 0.25 for corridors and 0.125 for waiting rooms. Check every one against the rules that apply to you.'; };
   S.designGoalsHtml = designGoalsHtml;
   function limitsLine() {
-    return h('div', { class: 'callout warn', id: 'shield-goals' }, h('p', { class: 'small', html: designGoalsHtml() }));
+    return U().callout('warn', small(designGoalsHtml()), { id: 'shield-goals' });
   }
 
-  BUILD.plan = function (body, wb) {
-    const tvbox = h('div'), planBox = h('div'), tblBox = h('div');
-    wb.stageEl.style.display = ''; wb.tiles.style.display = '';
-    wb.toolbar.appendChild(h('span', { class: 'ui-stage-title', text: 'Plan view, north up, to scale' }));
-    wb.stage.appendChild(planBox);
-    wb.rail.appendChild(BL.ui.group('Beam and material', [
-      grid(pickList('energy', 'Beam energy', ENERGIES, {}), pickList('mat', 'Barrier material', MATS, {}), pickList('set', 'Concrete data set', [['ncrp', 'First and equilibrium (NCRP 151 pair)'], ['iaea', 'Single values (IAEA-type)']], {})),
-      BL.ui.disclosure('Tenth-value layer overrides (cm)', grid(inp('tv1', 'Primary TVL1', 'cm', { ph: 'table' }), inp('tve', 'Primary TVLe', 'cm', { ph: 'table' }), inp('tvk', 'Leakage TVL', 'cm', { ph: 'table' }), inp('tvs', 'Scatter TVL', 'cm', { ph: 'table' }))),
-      tvbox], { id: 'shield-g-beam' }));
-    wb.rail.appendChild(BL.ui.group('Workload', [
-      grid(inp('pts', 'Patients per day', ''), inp('dpp', 'Dose per patient', 'Gy'), inp('days', 'Days per week', ''), inp('wphys', 'Physics and service dose', 'Gy/yr'), inp('sad', 'Source to axis distance', 'm')),
-      grid(inp('imf', 'Share delivered with IMRT or VMAT', '%'), inp('imc', 'Leakage factor for that share', '×'), inp('fld', 'Largest field side at the isocentre', 'cm'), inp('rate', 'Dose rate at 1 m', 'Gy/min'), inp('hrs', 'Beam-on hours for averaging', 'h/week'))], { id: 'shield-g-work', collapsible: true, open: true }));
-    wb.rail.appendChild(BL.ui.group('Room: isocentre to each inner face', [
-      grid(inp('dW', 'West wall', 'm'), inp('dE', 'East wall', 'm'), inp('dN', 'North wall', 'm'), inp('dS', 'South wall', 'm'), inp('hC', 'Roof', 'm')),
-      grid(inp('mx', 'Maze mouth, east of west wall', 'm'), inp('mw', 'Maze width', 'm'), inp('mL1', 'Maze length', 'm'), inp('bm', 'Primary margin each side', 'm'), chk('diag', 'Allow for the field diagonal'))], { id: 'shield-g-room', collapsible: true, open: true }));
-    const cells = {};
-    const trows = IDS.map(id => { cells[id] = { req: h('span'), res: h('span') }; return [NAMES[id], chk(id + '_prim', ''), inp(id + '_P', 'P ' + NAMES[id], 'mSv/wk'), inp(id + '_T', 'Occupancy ' + NAMES[id], ''), inp(id + '_x', 'Point beyond ' + NAMES[id], 'm'), inp(id + '_a', 'Scatter fraction ' + NAMES[id], ''), cells[id].req, inp(id + '_t', 'Built thickness ' + NAMES[id], 'm'), cells[id].res]; });
-    tblBox.appendChild(tbl(['Barrier', 'Primary', 'P', 'T', 'Beyond', 'a (secondary)', 'Required', 'Built', 'Result'], trows));
-    tblBox.appendChild(h('p', { class: 'small dim', text: 'Scatter fraction a: ratio of scattered to incident dose at 1 m from the patient, for the scatter angle and the field area. It depends on angle and energy and no angle table was read for this page: the example uses the value read for about 28 to 29 degrees at 6 MV (Elashmawy 2025, quoting SRS-47) for every secondary point. Enter the value for your own angle from the report. Leave the built thickness blank to build exactly the required thickness rounded up to 5 cm.' }));
-    body.appendChild(BL.ui.panel('Barriers and points of interest: the design report table', [limitsLine(), tblBox], { span: 'all', id: 'shield-barriers' }));
+  // ---------- the dock: what the design rests on, grouped by what it decides. The same groups stand on every page that shows the design ----------
+  // each page opens its first group; what the trainee opens or closes is kept for that page (the same group stands on several)
+  const FOLD = {};
+  const group = (title, kids, id, open) => {
+    const g = U().group(title, kids, { id: id, collapsible: true, open: false }), key = st.tab + '|' + title + '|' + !!open;
+    const set = on => { g.open = on; if (on) g.setAttribute('open', ''); else g.removeAttribute('open'); g.classList.toggle('is-closed', !on); };
+    g.classList.add('fold'); g._calmSet = on => { FOLD[key] = on; set(on); };      // a mission step or the keyboard opens it by this
+    set(FOLD[key] === undefined ? !!open : FOLD[key]);
+    g.addEventListener('toggle', () => { FOLD[key] = g.open; g.classList.toggle('is-closed', !g.open); });
+    return g;
+  };
+  function dockBeam(open) {
+    const tvbox = h('div', { class: 'stack' }), from = h('div', { class: 'stack' });
+    refreshers.push(() => {
+      const tv = design().tv; BL.clear(tvbox); BL.clear(from);
+      if (!tv.pri) { tvbox.appendChild(U().callout('warn', 'No tenth-value layer is tabulated for this material and energy. Enter the first and equilibrium values under Tenth-value layer overrides in this group.')); }
+      else tvbox.appendChild(h('p', { class: 'small', text: 'In use: primary ' + pairText(tv.pri) + '; leakage ' + pairText(tv.leak) + '; scatter ' + sig(tv.scat.t1) + ' cm.' }));
+      if (tv.pri) from.appendChild(h('p', { class: 'small', text: 'Primary TVL1 ' + sig(tv.pri.t1) + ' cm, TVLe ' + sig(tv.pri.te) + ' cm. Source: ' + tv.pri.src + '.' }));
+      if (tv.leak && tv.pri) from.appendChild(dim('Leakage TVL ' + pairText(tv.leak) + ': ' + tv.leak.src + '. Scatter TVL ' + sig(tv.scat.t1) + ' cm: ' + tv.scat.src + '.', 'shield-leaktvl'));
+      if (st.mat !== 'concrete') from.appendChild(dim('Steel and lead values: where a value is shown it is from this program\'s Monte Carlo or the paper named above. For lead, no tenth-value layer was read, so enter your own from the report you are working to.'));
+    });
+    return group('Beam and material', [
+      pickList('energy', 'Beam energy', ENERGIES), pickList('mat', 'Barrier material', MATS), pickList('set', 'Concrete data set', [['ncrp', 'First and equilibrium (NCRP 151 pair)'], ['iaea', 'Single values (IAEA-type)']]),
+      U().disclosure('Tenth-value layer overrides (cm)', grid(inp('tv1', 'Primary TVL1', 'cm', { ph: 'table' }), inp('tve', 'Primary TVLe', 'cm', { ph: 'table' }), inp('tvk', 'Leakage TVL', 'cm', { ph: 'table' }), inp('tvs', 'Scatter TVL', 'cm', { ph: 'table' })), { id: 'shield-over' }),
+      tvbox, U().disclosure('Where these layers come from', from, { id: 'shield-tvsrc' })], 'shield-g-beam', open);
+  }
+  // skip names the boxes that stand in another group of the same page (one box has one id)
+  function dockWork(skip) {
+    const some = list => list.filter(q => (skip || []).indexOf(q[0]) < 0).map(q => inp(q[0], q[1], q[2]));
+    return group('Workload', [
+      grid(some([['pts', 'Patients per day', ''], ['dpp', 'Dose per patient', 'Gy'], ['days', 'Days per week', ''], ['wphys', 'Physics and service dose', 'Gy/yr'], ['sad', 'Source to axis distance', 'm']])),
+      grid(some([['imf', 'Share delivered with IMRT or VMAT', '%'], ['imc', 'Leakage factor for that share', '×'], ['fld', 'Largest field side at the isocentre', 'cm'], ['rate', 'Dose rate at 1 m', 'Gy/min'], ['hrs', 'Beam-on hours for averaging', 'h/week']]))], 'shield-g-work');
+  }
+  const dockRoom = () => group('Room: isocentre to each inner face', [
+    grid(inp('dW', 'West wall', 'm'), inp('dE', 'East wall', 'm'), inp('dN', 'North wall', 'm'), inp('dS', 'South wall', 'm'), inp('hC', 'Roof', 'm')),
+    grid(inp('mx', 'Maze mouth, east of west wall', 'm'), inp('mw', 'Maze width', 'm'), inp('mL1', 'Maze length', 'm'), inp('bm', 'Primary margin each side', 'm')), chk('diag', 'Allow for the field diagonal')], 'shield-g-room');
+  const dock = (wb, ...groups) => { for (const g of groups) wb.rail.appendChild(g); };
+  const panel = (wb, title, kids, o) => { const p = U().panel(title, kids, o); wb.panels.appendChild(p); return p; };
+
+  BUILD.plan = function (wb) {
+    dock(wb, dockBeam(true), dockWork(), dockRoom());
+    wb.stage.appendChild(planStage(wb, { onPick: () => words(wb, designWords(design())) }));
+    // the design table: the boxes stand in keyed rows, so a value typed elsewhere changes the results round them and nothing else
+    const cells = {}, box = (id, k, label, unit) => inp(id + '_' + k, NAMES[id] + ', ' + label, unit, { bare: true });
+    for (const id of IDS) cells[id] = { key: id, name: NAMES[id], prim: tick(id + '_prim', NAMES[id] + ', primary barrier'), P: box(id, 'P', 'design limit P', 'mSv/wk'), T: box(id, 'T', 'occupancy T', ''), x: box(id, 'x', 'point beyond the outer face', 'm'), a: box(id, 'a', 'scatter fraction a', ''), t: box(id, 't', 'built thickness', 'm') };
+    const table = U().table({ id: 'shield-table', caption: 'Barriers and points of interest', rows: [], columns: [{ key: 'name', label: 'Barrier', rowHeader: true }, { key: 'prim', label: 'Primary' }, { key: 'P', label: 'Limit P' }, { key: 'T', label: 'Occupancy T' }, { key: 'x', label: 'Point beyond the wall' }, { key: 'a', label: 'Scatter fraction a' }, { key: 'req', label: 'Required', num: true }, { key: 't', label: 'Built' }, { key: 'res', label: 'Result' }] });
+    panel(wb, 'Barriers and points of interest: the design report table', [table, U().disclosure('The scatter fraction a, and a blank built thickness', dim('Scatter fraction a: ratio of scattered to incident dose at 1 m from the patient, for the scatter angle and the field area. It depends on angle and energy and no angle table was read for this page: the example uses the value read for about 28 to 29 degrees at 6 MV (Elashmawy 2025, quoting SRS-47) for every secondary point. Enter the value for your own angle from the report. Leave the built thickness blank to build exactly the required thickness rounded up to 5 cm.'), { id: 'shield-about-a' }), limitsLine()], { span: 'all', id: 'shield-barriers' });
+    const tiles = stripSet(wb);
     refreshers.push(() => {
       const D = design();
-      BL.clear(planBox); planBox.appendChild(planSVG(D));
-      BL.clear(wb.tiles);
-      wb.tiles.appendChild(TILE('W at the isocentre', sig(D.wl.Wiso, 4), 'Gy/week', 'shield-t-w')); wb.tiles.appendChild(TILE('W at 1 m', sig(D.wl.W1, 4), 'Gy/week', 'shield-t-w1')); wb.tiles.appendChild(TILE('Leakage workload at 1 m', sig(D.wl.WL1, 4), 'Gy/week', 'shield-t-wl'));
-      for (const b of D.bars) { if (!b.des) continue; const t = BL.ui.tile({ id: 'shield-t-' + b.id, label: b.name, value: fix(b.built * 100, 0), unit: 'cm ' + MATNAME(), sub: 'needs ' + fix(b.tReq * 100, 1) + ' cm; ' + sig(b.doseBuilt, 2) + ' of ' + sig(b.P, 2) + ' mSv/wk', state: b.ok ? 'good' : 'bad', stateLabel: b.ok ? 'meets limit' : 'exceeds limit' }); wb.tiles.appendChild(t); }
-      BL.clear(tvbox);
-      const tv = D.tv;
-      tvbox.appendChild(h('div', { class: 'stack' }, tv.pri ? h('p', { class: 'small', text: 'Primary TVL1 ' + sig(tv.pri.t1) + ' cm, TVLe ' + sig(tv.pri.te) + ' cm. Source: ' + tv.pri.src + '.' }) : h('p', { class: 'small', text: D.warn[0] || '' }),
-        tv.leak && tv.pri ? h('p', { class: 'small dim', id: 'shield-leaktvl', text: 'Leakage TVL ' + pairText(tv.leak) + ': ' + tv.leak.src + '. Scatter TVL ' + sig(tv.scat.t1) + ' cm: ' + tv.scat.src + '.' }) : null,
-        st.mat !== 'concrete' ? h('p', { class: 'small dim', text: 'Steel and lead values: where a value is shown it is from this program\'s Monte Carlo or the paper named above. For lead, no tenth-value layer was read, so enter your own from the report you are working to.' }) : null));
-      for (const b of D.bars) {
-        const c = cells[b.id];
-        c.req.textContent = b.des ? fix(b.tReq * 100, 1) + ' cm' : '–';
+      tiles(D.bars.filter(b => b.des).map(wallTile).concat(loadTiles(D)));
+      designStatus(wb, D); words(wb, designWords(D));
+      table.setRows(D.bars.map(b => {
         if (ui[b.id + '_t']) ui[b.id + '_t'].placeholder = b.des ? fix(b.built, 2) : '';
-        BL.clear(c.res); c.res.appendChild(b.des ? chip(b.ok, 'meets limit', 'exceeds limit') : h('span', { class: 'small dim', text: b.missing || (b.prim ? '' : 'enter a') }));
-      }
+        return Object.assign({}, cells[b.id], { req: b.des ? fix(b.tReq * 100, 1) + ' cm' : '–', res: b.des ? chip(b.ok, 'meets limit', 'exceeds limit') : h('span', { class: 'small dim', text: b.missing || (b.prim ? '' : 'enter a') }) });
+      }));
     });
-    // inputs inside the table are re-created on each refresh; keep the page usable by rebuilding only when structure changes
   };
-  // The table above holds inputs that are rebuilt on every update, which would drop keyboard focus while typing. Make the update
-  // for that table wait until the user leaves the field.
-  const originalInp = inp;
 
-  BUILD.primary = function (body) {
-    const box = h('div', { class: 'stack' });
-    body.appendChild(h('div', { class: 'stack' },
-      h('p', { class: 'prose', html: 'The beam arrives at full strength along its axis, so the barrier has to cut the weekly dose behind it to the design limit. With W the weekly workload at 1 m from the target, U the share of the beam-on time the beam points at this wall, T the occupancy of the point of interest and d the distance from the target to that point, the transmission needed is <b>B = P d² / (W U T)</b>. The number of tenth-value layers is n = −log<sub>10</sub> B, and because the first tenth-value layer is thicker than the rest in a real spectrum, the thickness is <b>t = TVL<sub>1</sub> + (n − 1) TVL<sub>e</sub></b>.' }),
-      box));
-    const firstPrimary = () => { const b = design().bars.find(z => z.prim && z.des); return b ? b.tReq * 100 : NaN; };
-    const pcPri = W3.predict({ id: 'shield-pred-primary', prompt: 'How thick (cm) must the first primary barrier be, for the material and beam on the plan page?', unit: 'cm', relative: true, tolerance: 0.1, format: v => fix(v, 0) },
-      firstPrimary, (v, a) => { const m = W3.miss(v, a); W3.step('shielding-predict-primary', 1); W3.done('shielding-predict-primary', { stars: 1 + (m <= 0.25 ? 1 : 0) + (m <= 0.1 ? 1 : 0), value: a, unit: 'cm' }); });
-    if (pcPri) body.appendChild(pcPri);
-    refreshers.push(() => {
-      BL.clear(box); const D = design();
-      const rows = D.bars.filter(b => b.prim && b.des).map(b => [b.name, sig(b.des.d, 3) + ' m', sig(b.o.W, 4), b.o.U, b.T, b.P, exp3(b.des.B), sig(b.des.n, 3), fix(b.tReq * 100, 1) + ' cm', fix(b.width, 2) + ' m']);
-      box.appendChild(rows.length ? tbl(['Barrier', 'd', 'W (Gy/wk)', 'U', 'T', 'P (mSv/wk)', 'B', 'n (TVLs)', 'Thickness', 'Width'], rows, ['', 'n', 'n', 'n', 'n', 'n', 'n', 'n', 'n', 'n']) : h('p', { class: 'muted', text: 'Tick a barrier as primary on the plan page.' }));
-      const a = D.bars.find(b => b.prim && b.des);
-      if (a) {
-        box.appendChild(BL.ui.panel('Laminated barrier: steel in place of part of the concrete', [h('p', { class: 'small', text: 'When space is short a slab of a denser material replaces some concrete. With ' + a.name.toLowerCase() + ' required n = ' + sig(a.des.n, 3) + ' tenth-value layers, enter how much concrete there is and the equilibrium tenth-value layer of the second material (steel at 6 MV from this program: 9.7 cm; at 10 MV from the paper: 10.5 cm).' }), lamBox(a)]));
-      }
-      box.appendChild(h('div', { class: 'callout warn' }, h('p', { class: 'small', html: '<b>Photoneutrons above 10 MV.</b> Above about 10 MV the beam also makes neutrons (the (x, n) reaction in the target, filter and collimators; IAEA handbook sect. 16.18.6). Concrete that is thick enough for the photons also stops these neutrons, but neutrons that scatter down the maze reach the door, and a laminate with a thick layer of lead or steel can itself make neutrons and capture gamma rays. A laminate is therefore not checked for neutrons here: see the maze page.' })));
-      box.appendChild(h('div', { class: 'callout' }, h('p', { class: 'small', html: '<b>Limits.</b> The patient is not allowed for, which is conservative. Barrier width uses similar triangles from the target through the field edge and a margin you type. The slant thickness for a beam that crosses the wall obliquely is not calculated. Sources are shown on the plan page.' })));
-    });
-    function lamBox(a) {
-      const wrap = h('div', { class: 'stack' }), c = h('input', { class: 'input num', id: 'shield-lam-c', type: 'text', value: String(fix(a.tReq * 100 - 40, 0)) }), te = h('input', { class: 'input num', id: 'shield-lam-te', type: 'text', value: '9.7' }), out = h('div');
-      const go = () => {
-        const D = design(), b = D.bars.find(z => z.id === a.id); if (!b || !b.des) return;
-        const first = { t1: D.tv.pri.t1, te: D.tv.pri.te, t: num(c.value) }, r = S.laminate(b.des.n, first, { te: num(te.value) });
-        BL.clear(out); out.appendChild(h('div', { class: 'ui-tiles' }, TILE('Concrete delivers', sig(r.nFirst, 3), 'TVLs'), TILE('Still needed', sig(r.left, 3), 'TVLs'), TILE('Second material', fix(r.t, 1), 'cm')));
-      };
-      c.addEventListener('input', go); te.addEventListener('input', go); go();
-      wrap.appendChild(grid(h('div', { class: 'field' }, h('label', { 'for': 'shield-lam-c', text: 'Concrete in place' }), h('div', { class: 'input-unit' }, c, h('span', { text: 'cm' }))), h('div', { class: 'field' }, h('label', { 'for': 'shield-lam-te', text: 'Second material TVLe' }), h('div', { class: 'input-unit' }, te, h('span', { text: 'cm' })))));
-      wrap.appendChild(out); return wrap;
+  // ---------- the thickness curve of one barrier, from the design functions: against the workload or the permitted dose ----------
+  // seen: the thickness of the first primary barrier may be shown (it was predicted, or asked for); until then it is left out
+  const CV = { x: 'W', primary: '', secondary: '', guess: NaN, seen: false };
+  const firstPrimary = D => D.bars.find(b => b.prim && b.des);
+  const veiled = (D, b) => { const f = !CV.seen && BL.ui && BL.ui.predict ? firstPrimary(D) : null; return !!(f && b && b.id === f.id); };
+  function thicknessCurve(b, by) {
+    const cur = by === 'P' ? b.P : b.o.W, lo = cur / 30, N = 160, out = { cur: cur, all: [], leak: [], scat: [] };
+    for (let i = 0; i <= N; i++) {
+      const x = lo * Math.pow(900, i / N), r = x / cur, d = b.prim ? S.designPrimary(Object.assign({}, b.o, by === 'P' ? { P: x } : { W: x })) : S.designSecondary(Object.assign({}, b.o, by === 'P' ? { P: x } : { W: x, WL: b.o.WL * r }));
+      out.all.push([x, d.t * 100]); if (!b.prim) { out.leak.push([x, d.tl * 100]); out.scat.push([x, d.ts * 100]); }
     }
-  };
-
-  BUILD.secondary = function (body) {
-    const box = h('div', { class: 'stack' });
-    body.appendChild(h('div', { class: 'stack' }, h('p', { class: 'prose', html: 'A wall that the beam never points at still receives <b>head leakage</b> and <b>patient scatter</b>. Leakage is taken as 0.1% of the primary dose at 1 m (IAEA handbook sect. 16.18.4) and is present for every beam-on minute, so its workload is W<sub>L</sub> with the modulation factor, and U = 1. Each component is designed to the full limit, then the <b>two-source rule</b> applies: if the two thicknesses differ by less than one tenth-value layer, add one half-value layer to the thicker (sect. 16.18.5). Leakage: B = P d² / (10<sup>−3</sup> W<sub>L</sub> T). Scatter: B = P d<sub>sca</sub>² d<sub>sec</sub>² F<sub>0</sub> / (a F W U T), with F<sub>0</sub> = 400 cm² (sect. 16.18.3).' }), box));
+    return out;
+  }
+  // the stage and the dock of the Primary and the Secondary page: which barrier, and its own values
+  function curvePage(wb, kind) {
+    const prim = kind === 'primary', mine = () => design().bars.filter(b => b.prim === prim), first = mine();
+    if (!first.some(b => b.id === CV[kind]) || veiled(design(), first.find(b => b.id === CV[kind]))) CV[kind] = (first.find(b => b.des && !(prim && veiled(design(), b))) || first.find(b => b.des) || first[0] || { id: '' }).id;      // another wall is drawn while the first waits for a prediction
+    const own = h('div', { class: 'stack' }), ownIn = () => { const id = CV[kind]; BL.clear(own); if (!id) return; own.appendChild(grid([inp(id + '_P', 'Design limit P', 'mSv/wk'), inp(id + '_T', 'Occupancy T', ''), inp(id + '_x', 'Point beyond the outer face', 'm'), prim ? null : inp(id + '_a', 'Scatter fraction a', ''), inp(id + '_t', 'Built thickness', 'm')])); };
+    const wallSel = first.length ? U().select({ id: 'shield-cv-wall', label: 'Barrier', items: first.map(b => [b.id, b.name]), value: CV[kind], onChange: v => { CV[kind] = v; ownIn(); update(); } }) : h('p', { class: 'muted', text: prim ? 'Tick a barrier as primary on the plan page.' : 'Every barrier is ticked as primary on the plan page.' });
+    ownIn();
+    dock(wb, group('The barrier shown', [wallSel, own], 'shield-g-wall', true), dockBeam(), dockWork(), dockRoom());
+    wb.own(U().seg({ id: 'shield-cv-x', ariaLabel: 'Draw the thickness against', size: 'small', items: [['W', 'Workload'], ['P', 'Permitted dose']], value: CV.x, onChange: v => { CV.x = v; update(); } }));
+    const c = chartIn('shield-curve');
+    wb.panes([{ id: 'curve', title: 'Thickness the barrier needs', el: c.el }]);
+    wb.trace({ chart: c.chart });
+    const tiles = stripSet(wb);
     refreshers.push(() => {
-      BL.clear(box); const D = design();
-      const rows = D.bars.filter(b => !b.prim).map(b => b.des ? [b.name, sig(b.des.d, 3) + ' m', exp3(b.des.BL), sig(b.des.nl, 3), fix(b.des.tl * 100, 1), exp3(b.des.BS), sig(b.des.ns, 3), fix(b.des.ts * 100, 1), b.des.added > 0 ? '+' + fix(b.des.added * 100, 1) : 'none', fix(b.tReq * 100, 1)] : [b.name, '', '', '', '', '', '', '', '', b.missing || 'incomplete']);
-      box.appendChild(tbl(['Barrier', 'd', 'B leak', 'n', 't leak (cm)', 'B scatter', 'n', 't scatter (cm)', 'HVL added (cm)', 'Required (cm)'], rows, ['', 'n', 'n', 'n', 'n', 'n', 'n', 'n', 'n', 'n']));
-      const t = D.tv; if (t.leak && t.leak.fallback) box.appendChild(h('div', { class: 'callout warn' }, h('p', { class: 'small', text: 'No leakage or scatter tenth-value layer was read for this material and energy, so the equilibrium primary value is used. That is conservative. Enter the values from your report in the override boxes.' })));
-      box.appendChild(h('div', { class: 'callout' }, h('p', { class: 'small', html: '<b>Limits.</b> For leakage the distance is taken from the isocentre, as in the handbook example; the head is really about one SAD away, so a point near the head is under-estimated by this simplification at short range. The use factor of the scatter component is 1, which is the conservative choice. Scatter fractions are not tabulated here (see the plan page).' })));
+      const D = design(), b = D.bars.find(z => z.id === CV[kind]), P = CV.x === 'P', veil = prim && veiled(D, b), dead = !b || !b.des || veil;
+      tiles(D.bars.filter(z => z.prim === prim && z.des).sort((p, q) => (q.id === CV[kind]) - (p.id === CV[kind])).map(z => (prim && veiled(D, z) ? { id: 'shield-t-' + z.id, label: z.name, value: '–', sub: 'predict it first' } : wallTile(z))));
+      if (ui[CV[kind] + '_t']) ui[CV[kind] + '_t'].placeholder = dead ? '' : fix(b.built, 2);
+      const q = dead ? null : thicknessCurve(b, CV.x), built = dead ? 0 : b.built * 100;
+      c.chart.set({ x: { label: P ? 'Permitted dose P' : 'Workload at 1 m', unit: P ? 'mSv/week' : 'Gy/week', log: true, min: q ? q.all[0][0] : 0.001, max: q ? q.all[q.all.length - 1][0] : 1 }, y: { label: 'Thickness', unit: 'cm', min: 0, max: q ? undefined : 200 },
+        series: !q ? [] : (prim ? [{ name: 'Thickness needed', pts: q.all }] : [{ name: 'Thickness needed', pts: q.all }, { name: 'Leakage alone', pts: q.leak, dash: [7, 4] }, { name: 'Patient scatter alone', pts: q.scat, dash: [2, 4] }])
+          .concat([{ name: 'Built, ' + fix(built, 0) + ' cm', pts: [[q.all[0][0], built], [q.all[q.all.length - 1][0], built]], dash: [12, 4, 2, 4] }, { name: 'This design', pts: [[q.cur, b.tReq * 100]], width: 0, markers: 'circle' }]),
+        marks: q ? [{ x: q.cur, label: 'this design' }] : [], legendAlways: true, label: b ? 'Thickness the ' + b.name.toLowerCase() + ' needs' : 'Thickness needed', empty: veil ? 'Predict the thickness first: the card stands under the results.' : first.length ? whyNot(b) : prim ? 'Tick a barrier as primary on the plan page.' : 'No secondary barrier in this design.' });
+      const lead = mine().find(z => z.des);
+      if (q && prim && isFinite(CV.guess) && lead && lead.id === b.id) U().predictMark(c.chart, { x: q.cur, y: CV.guess });
+      wb.status(veil ? 'The thickness of this barrier is shown after your prediction.' : dead ? 'No design yet for this barrier.' : (P ? 'The permitted dose' : 'The workload') + ' runs from a thirtieth to thirty times the value of this design; everything else stays as typed.', dead ? null : { chip: b.ok ? { text: 'meets its limit', kind: 'good' } : { text: 'exceeds its limit', kind: 'bad' } });
+      words(wb, veil ? 'The ' + b.name.toLowerCase() + ' waits for your prediction.' : b ? wallSay(b) : '');
+    });
+    return id => { CV[kind] = id; if (wallSel.set) wallSel.set(id, false); ownIn(); };
+  }
+
+  BUILD.primary = function (wb) {
+    const draw = curvePage(wb, 'primary'), lead = firstPrimary(design());
+    const card = W3.predict({ id: 'shield-pred-primary', prompt: 'How thick (cm) must the ' + (lead ? lead.name.toLowerCase() : 'first primary barrier') + ' be, for the material and beam in the set-up panel?', unit: 'cm', relative: true, tolerance: 0.1, format: v => fix(v, 0) },
+      () => { const b = firstPrimary(design()); return b ? b.tReq * 100 : NaN; },
+      (v, a) => { const m = W3.miss(v, a); CV.guess = v; CV.seen = true; update(); W3.step('shielding-predict-primary', 1); W3.done('shielding-predict-primary', { stars: 1 + (m <= 0.25 ? 1 : 0) + (m <= 0.1 ? 1 : 0), value: a, unit: 'cm' }); },
+      asked => { const b = firstPrimary(design()); CV.seen = true; if (b) { draw(b.id); if (asked) U().announce(wallSay(b)); } update(); });
+    if (card && CV.seen && card.querySelector('#shield-pred-primary-skip')) card.querySelector('#shield-pred-primary-skip').hidden = true;
+    if (card) wb.predictSlot(card);
+    const table = tbl('shield-prim-table', 'Primary barriers of this design', ['Barrier', '#d|m', '#W|Gy/wk', '#U', '#T', '#P|mSv/wk', '#B', '#n|TVLs', '#Thickness|cm', '#Width|m'], [], { empty: 'Tick a barrier as primary on the plan page.' });
+    panel(wb, 'Primary barriers of this design', [table], { span: 'all', id: 'shield-prim' });
+    panel(wb, 'How the thickness is found', [h('p', { class: 'prose', html: 'The beam arrives at full strength along its axis, so the barrier has to cut the weekly dose behind it to the design limit. With W the weekly workload at 1 m from the target, U the share of the beam-on time the beam points at this wall, T the occupancy of the point of interest and d the distance from the target to that point, the transmission needed is <b>B = P d² / (W U T)</b>. The number of tenth-value layers is n = −log<sub>10</sub> B, and because the first tenth-value layer is thicker than the rest in a real spectrum, the thickness is <b>t = TVL<sub>1</sub> + (n − 1) TVL<sub>e</sub></b>.' })], { id: 'shield-prim-how' });
+    // a laminate: the concrete typed stays while the design changes; until something is typed it follows the design
+    let touched = false;
+    const say = h('p', { class: 'small' }), res = h('div', { class: 'ui-tiles' }), lamT = tileSet(els => { BL.clear(res); els.forEach(e => res.appendChild(e)); });
+    const c = U().number({ id: 'shield-lam-c', label: 'Concrete in place', unit: 'cm', value: NaN, empty: true }), te = U().number({ id: 'shield-lam-te', label: 'Second material TVLe', unit: 'cm', value: 9.7, step: 0.1, empty: true });
+    const lam = panel(wb, 'Laminated barrier: steel in place of part of the concrete', [say, grid(c, te), res], { id: 'shield-lam' });
+    const lamGo = () => {
+      const D = design(), a = firstPrimary(D); lam.hidden = !a || veiled(D, a); if (lam.hidden) return;      // its first number is the design less 40 cm
+      if (!touched) c.set(num(fix(a.tReq * 100 - 40, 0)), false);
+      say.textContent = 'When space is short a slab of a denser material replaces some concrete. With ' + a.name.toLowerCase() + ' required n = ' + sig(a.des.n, 3) + ' tenth-value layers, enter how much concrete there is and the equilibrium tenth-value layer of the second material (steel at 6 MV from this program: 9.7 cm; at 10 MV from the paper: 10.5 cm).';
+      const r = S.laminate(a.des.n, { t1: D.tv.pri.t1, te: D.tv.pri.te, t: num(c.input.value) }, { te: num(te.input.value) });
+      lamT([{ id: 'shield-lam-a', label: 'Concrete delivers', value: sig(r.nFirst, 3), unit: 'TVLs' }, { id: 'shield-lam-b', label: 'Still needed', value: sig(r.left, 3), unit: 'TVLs' }, { id: 'shield-lam-t', label: 'Second material', value: fix(r.t, 1), unit: 'cm' }]);
+    };
+    for (const t of ['input', 'change']) { c.input.addEventListener(t, () => { touched = true; lamGo(); }); te.input.addEventListener(t, lamGo); }
+    panel(wb, 'What this page leaves out', [U().callout('warn', small('<b>Photoneutrons above 10 MV.</b> Above about 10 MV the beam also makes neutrons (the (x, n) reaction in the target, filter and collimators; IAEA handbook sect. 16.18.6). Concrete that is thick enough for the photons also stops these neutrons, but neutrons that scatter down the maze reach the door, and a laminate with a thick layer of lead or steel can itself make neutrons and capture gamma rays. A laminate is therefore not checked for neutrons here: see the maze page.')), U().callout('note', small('<b>Limits.</b> The patient is not allowed for, which is conservative. Barrier width uses similar triangles from the target through the field edge and a margin you type. The slant thickness for a beam that crosses the wall obliquely is not calculated. Sources are shown on the plan page.'))], { id: 'shield-prim-limits' });
+    refreshers.push(() => {
+      const D = design();
+      table.setRows(D.bars.filter(b => b.prim && b.des).map(b => [b.name, sig(b.des.d, 3), sig(b.o.W, 4), b.o.U, b.T, b.P, trans(b.des.B), sig(b.des.n, 3), veiled(D, b) ? 'predict first' : fix(b.tReq * 100, 1), fix(b.width, 2)]));
+      lamGo();
     });
   };
 
-  const mazeField = (k, label, unit) => inp(k, label, unit);
-  BUILD.maze = function (body) {
-    const res = h('div', { class: 'stack' });
-    body.appendChild(h('div', { class: 'stack' },
-      h('p', { class: 'prose', html: 'Radiation reaches the maze door only after it has scattered or leaked. This page adds four photon components at the door, each an inverse-square chain with a reflection or scatter coefficient. The coefficients <b>are not supplied</b>: enter the values from the report you are working to. The numbers shown in the example are teaching values chosen to show the size of each component, not data from a document.' }),
-      h('div', { class: 'grid' },
-        BL.ui.panel('1. Primary beam scattered from the wall', [grid(mazeField('m_U', 'Use factor U', ''), mazeField('m_dh', 'Source to wall point d_h', 'm'), mazeField('m_alpha1', 'Reflection coefficient α', ''), mazeField('m_A1', 'Wall area seen A', 'm²'), mazeField('m_dr1', 'Wall point to door d_r', 'm'))]),
-        BL.ui.panel('2. Patient scatter, one reflection', [grid(mazeField('m_dp', 'Patient to wall point d_p', 'm'), mazeField('m_alpha2', 'Reflection coefficient α', ''), mazeField('m_A2', 'Wall area seen A', 'm²'), mazeField('m_dr2', 'Wall point to door d_r', 'm'))]),
-        BL.ui.panel('3. Head leakage scattered from the wall', [grid(mazeField('m_dL', 'Head to wall point d_L', 'm'), mazeField('m_alpha3', 'Reflection coefficient α', ''), mazeField('m_A3', 'Wall area seen A', 'm²'), mazeField('m_dr3', 'Wall point to door d_r', 'm'))]),
-        BL.ui.panel('4. Leakage through the inner maze wall', [grid(mazeField('m_dL4', 'Isocentre to door, through the wall', 'm'), mazeField('m_t4', 'Wall thickness', 'm'))])),
-      BL.ui.panel('Neutrons and capture gamma rays (beams above 10 MV)', [
-        h('p', { class: 'small', text: 'Neutron fluence at the inner maze point, the fall along the maze and the capture-gamma yield depend on the beam and the room, and the methods are given in IAEA SRS-47 and NCRP 151. Those reports were not opened for this page, so no value is supplied: enter the neutron dose equivalent at the inner maze point per gray of photon dose at the isocentre, the tenth-distance of the maze, and the capture-gamma dose as a fraction of the neutron dose. The preset “neutron” fills teaching values only. Leave H0 at 0 for a beam of 10 MV or less.' }),
-        grid(inp('n_H0', 'Neutron dose equivalent at inner maze point per Gy at isocentre', 'mSv/Gy'), inp('n_L', 'Path from inner point to door', 'm'), inp('n_tvd', 'Tenth-distance along the maze', 'm'), inp('n_g', 'Capture gamma as a fraction of neutron dose', ''))]),
-      BL.ui.panel('Door', [grid(inp('m_PD', 'Design limit at the door P', 'mSv/wk'), inp('m_TD', 'Occupancy at the door', ''), inp('m_tvlPb', 'Lead TVL for the photons', 'cm'), inp('m_tvlBpe', 'Neutron tenth-thickness of borated polyethylene', 'cm')), res])));
+  BUILD.secondary = function (wb) {
+    curvePage(wb, 'secondary');
+    const table = tbl('shield-sec-table', 'Secondary barriers of this design', ['Barrier', '#d|m', '#B, leakage', '#n, leakage', '#Leakage|cm', '#B, scatter', '#n, scatter', '#Scatter|cm', '#HVL added|cm', '#Required|cm'], [], { empty: 'Every barrier is ticked as primary on the plan page.' });
+    const back = U().callout('warn', small('No leakage or scatter tenth-value layer was read for this material and energy, so the equilibrium primary value is used. That is conservative. Enter the values from your report under Tenth-value layer overrides in the set-up panel.'));
+    panel(wb, 'Secondary barriers of this design', [table, back], { span: 'all', id: 'shield-sec' });
+    panel(wb, 'How the thickness is found', [h('p', { class: 'prose', html: 'A wall that the beam never points at still receives <b>head leakage</b> and <b>patient scatter</b>. Leakage is taken as 0.1% of the primary dose at 1 m (IAEA handbook sect. 16.18.4) and is present for every beam-on minute, so its workload is W<sub>L</sub> with the modulation factor, and U = 1. Each component is designed to the full limit, then the <b>two-source rule</b> applies: if the two thicknesses differ by less than one tenth-value layer, add one half-value layer to the thicker (sect. 16.18.5). Leakage: B = P d² / (10<sup>−3</sup> W<sub>L</sub> T). Scatter: B = P d<sub>sca</sub>² d<sub>sec</sub>² F<sub>0</sub> / (a F W U T), with F<sub>0</sub> = 400 cm² (sect. 16.18.3).' })], { id: 'shield-sec-how' });
+    panel(wb, 'What this page leaves out', [U().callout('note', small('<b>Limits.</b> For leakage the distance is taken from the isocentre, as in the handbook example; the head is really about one SAD away, so a point near the head is under-estimated by this simplification at short range. The use factor of the scatter component is 1, which is the conservative choice. Scatter fractions are not tabulated here (see the plan page).'))], { id: 'shield-sec-limits' });
     refreshers.push(() => {
-      BL.clear(res); const M = mazeCalc();
-      res.appendChild(tbl(['Component', 'Form', 'Dose (mSv/week)'], M.maze.parts.map(p => [p.name, p.eq, sig(p.mSv, 3)]).concat([['Total photons at the door, before the door', '', sig(M.maze.total, 3)]]), ['', '', 'n']));
-      if (M.neu) res.appendChild(h('div', { class: 'ui-tiles' }, TILE('Neutrons at the inner point', sig(M.neu.Hin, 3), 'mSv/wk'), TILE('Neutrons at the door', sig(M.neu.Hdoor, 3), 'mSv/wk'), TILE('Capture gamma at the door', sig(M.neu.Hgamma, 3), 'mSv/wk')));
-      const d = M.door, P = num(st.m_PD) / (num(st.m_TD) || 1);
-      res.appendChild(h('div', { class: 'ui-tiles' }, TILE('Photon transmission needed', exp3(d.Bpb), ''), TILE('Lead (photons and capture gamma)', isFinite(d.tPb) ? fix(d.tPb, 2) : 'enter TVL', isFinite(d.tPb) ? 'cm' : ''), M.neu ? TILE('Borated polyethylene', isFinite(d.tBpe) ? fix(d.tBpe, 1) : 'enter value', isFinite(d.tBpe) ? 'cm' : '') : null));
-      res.appendChild(h('div', { class: 'callout' }, h('p', { class: 'small', html: '<b>Order of the layers.</b> From the room side: first <b>borated polyethylene</b>, which slows the neutrons down and captures them, then <b>lead</b>, which stops the photons and the capture gamma rays made in the polyethylene (IAEA handbook sect. 16.18.7 gives about 12 cm of borated polyethylene followed by about 2.5 cm of lead as typical). Reverse them and the lead sits where the neutrons are still fast, while the capture gamma rays made in the polyethylene meet no lead at all. A second maze leg or a longer maze can remove the need for a heavy door. P = ' + sig(P, 3) + ' mSv/week after occupancy.' })));
+      const D = design();
+      table.setRows(D.bars.filter(b => !b.prim).map(b => (b.des ? [b.name, sig(b.des.d, 3), trans(b.des.BL), sig(b.des.nl, 3), fix(b.des.tl * 100, 1), trans(b.des.BS), sig(b.des.ns, 3), fix(b.des.ts * 100, 1), b.des.added > 0 ? '+' + fix(b.des.added * 100, 1) : 'none', fix(b.tReq * 100, 1)] : [b.name, '–', '–', '–', '–', '–', '–', '–', '–', b.missing || 'incomplete'])));
+      back.hidden = !(D.tv.leak && D.tv.leak.fallback);
     });
   };
 
-  BUILD.checks = function (body) {
-    const box = h('div', { class: 'stack' });
-    body.appendChild(h('div', { class: 'stack' }, h('p', { class: 'prose', html: 'A barrier can meet a <b>weekly</b> limit and still let through a high dose rate while the beam is on. The <b>instantaneous dose rate</b> (IDR) is the rate with the beam on and the gantry pointing at the point; the <b>time-averaged dose rate</b> (TADR) is the weekly dose spread over the hours the beam is on. Some regulators and reports set a limit on the IDR as well. The one in the box below is a value you set: the paper by Elashmawy 2025 applies 7.5 microSv/h for a flattened beam, quoting IPEM Report 75, and argues that this can overdesign a room. What applies to you is for your regulator to say.' }),
-      grid(inp('idrLim', 'IDR criterion', 'µSv/h'), inp('rate', 'Dose rate at 1 m', 'Gy/min'), inp('hrs', 'Averaging time', 'h/week')), box,
-      h('div', { class: 'callout' }, h('p', { class: 'small', html: '<b>Skyshine and ground-shine.</b> Radiation that leaves through a thin or open roof and scatters back to the ground some way off (skyshine) is not calculated on this page. It matters for rooms with a thin roof and occupied buildings nearby, and needs a method from the reports named above. Treat every roof result here as a point directly above the isocentre only.' }))));
+  BUILD.maze = function (wb) {
+    dock(wb, group('1. Primary beam scattered from the wall', [grid(inp('m_U', 'Use factor U', ''), inp('m_dh', symbol('Source to wall point', 'd', 'h'), 'm'), inp('m_alpha1', 'Reflection coefficient α', ''), inp('m_A1', 'Wall area seen A', 'm²'), inp('m_dr1', symbol('Wall point to door', 'd', 'r'), 'm'))], 'shield-g-m1', true),
+      group('2. Patient scatter, one reflection', [grid(inp('m_dp', symbol('Patient to wall point', 'd', 'p'), 'm'), inp('m_alpha2', 'Reflection coefficient α', ''), inp('m_A2', 'Wall area seen A', 'm²'), inp('m_dr2', symbol('Wall point to door', 'd', 'r'), 'm'))], 'shield-g-m2'),
+      group('3. Head leakage scattered from the wall', [grid(inp('m_dL', symbol('Head to wall point', 'd', 'L'), 'm'), inp('m_alpha3', 'Reflection coefficient α', ''), inp('m_A3', 'Wall area seen A', 'm²'), inp('m_dr3', symbol('Wall point to door', 'd', 'r'), 'm'))], 'shield-g-m3'),
+      group('4. Leakage through the inner maze wall', [grid(inp('m_dL4', 'Isocentre to door, through the wall', 'm'), inp('m_t4', 'Wall thickness', 'm'))], 'shield-g-m4'),
+      group('Neutrons and capture gamma rays', [inp('n_H0', 'Neutron dose equivalent at the inner maze point per Gy at the isocentre', 'mSv/Gy'), grid(inp('n_L', 'Path from inner point to door', 'm'), inp('n_tvd', 'Tenth-distance along the maze', 'm')), inp('n_g', 'Capture gamma as a fraction of neutron dose', '')], 'shield-g-neutron'),
+      group('Door', [grid(inp('m_PD', 'Design limit at the door P', 'mSv/wk'), inp('m_TD', 'Occupancy at the door', '')), inp('m_tvlPb', 'Lead TVL for the photons', 'cm'), inp('m_tvlBpe', 'Neutron tenth-thickness of borated polyethylene', 'cm')], 'shield-g-door'),
+      dockBeam(), dockWork(), dockRoom());
+    const total = () => mazeCalc().maze.total, sumSay = M => 'Photons at the door, before it: ' + sig(M.maze.total, 3) + ' mSv a week' + (M.neu ? '; neutrons ' + sig(M.neu.Hdoor, 3) + ' and capture gamma rays ' + sig(M.neu.Hgamma, 3) + ' mSv a week' : '') + '.';
+    const mazeWords = M => (SEL ? wallSay(design().bars.find(b => b.id === SEL)) : sumSay(M) + ' The limit there is ' + sig(num(st.m_PD) / (num(st.m_TD) || 1), 3) + ' mSv a week after occupancy.');
+    wb.stage.appendChild(planStage(wb, { onPick: () => words(wb, mazeWords(mazeCalc())), mark: () => ({ way: true, door: 'Door: ' + sig(total(), 3) + ' mSv/wk before it' }), describe: () => 'The way from the isocentre through the maze to the door is dashed. ' + sumSay(mazeCalc()) + (SEL ? ' ' + wallSay(design().bars.find(b => b.id === SEL)) : '') }));
+    const table = tbl('shield-maze-table', 'Photon components at the door', ['Component', 'Form', '#Dose|mSv/week'], [], { stack: true });
+    panel(wb, 'The four photon components at the door', [table], { span: 'all', id: 'shield-maze' });
+    panel(wb, 'What the components are', [h('p', { class: 'prose', html: 'Radiation reaches the maze door only after it has scattered or leaked. This page adds four photon components at the door, each an inverse-square chain with a reflection or scatter coefficient. The coefficients <b>are not supplied</b>: enter the values from the report you are working to. The numbers shown in the example are teaching values chosen to show the size of each component, not data from a document.' })], { id: 'shield-maze-how' });
+    const order = h('p', { class: 'small' });
+    panel(wb, 'The door: the order of its layers', [order], { id: 'shield-door' });
+    panel(wb, 'Neutrons and capture gamma rays (beams above 10 MV)', [small('Neutron fluence at the inner maze point, the fall along the maze and the capture-gamma yield depend on the beam and the room, and the methods are given in IAEA SRS-47 and NCRP 151. Those reports were not opened for this page, so no value is supplied: enter the neutron dose equivalent at the inner maze point per gray of photon dose at the isocentre, the tenth-distance of the maze, and the capture-gamma dose as a fraction of the neutron dose. The set-up “Neutrons at the maze door, 18 MV” fills teaching values only. Leave H0 at 0 for a beam of 10 MV or less.')], { id: 'shield-neutron' });
+    const tiles = stripSet(wb);
     refreshers.push(() => {
-      BL.clear(box); const D = design(), lim = num(st.idrLim);
-      const rows = D.bars.filter(b => b.des).map(b => [b.name, fix(b.built * 100, 0) + ' cm', sig(b.doseBuilt, 3), sig(b.tadr, 3), sig(b.idr, 3), isFinite(lim) ? chip(b.idr <= lim, 'below criterion', 'above criterion') : '–']);
-      box.appendChild(tbl(['Point', 'Built', 'Dose (mSv/week)', 'TADR (µSv/h)', 'IDR (µSv/h)', 'Against the criterion'], rows, ['', 'n', 'n', 'n', 'n', '']));
+      const M = mazeCalc(), d = M.door, P = num(st.m_PD) / (num(st.m_TD) || 1);
+      table.setRows(M.maze.parts.map(p => [p.name, p.eq, sig(p.mSv, 3)]).concat([['Total photons at the door, before the door', '', sig(M.maze.total, 3)]]));
+      tiles([{ id: 'shield-mz-total', label: 'Photons at the door, before it', value: sig(M.maze.total, 3), unit: 'mSv/wk' },
+        { id: 'shield-mz-b', label: 'Photon transmission needed', value: trans(d.Bpb) }, { id: 'shield-mz-pb', label: 'Lead (photons and capture gamma)', value: isFinite(d.tPb) ? fix(d.tPb, 2) : 'enter TVL', unit: isFinite(d.tPb) ? 'cm' : '' },
+        M.neu ? { id: 'shield-mz-n', label: 'Neutrons at the door', value: sig(M.neu.Hdoor, 3), unit: 'mSv/wk' } : null, M.neu ? { id: 'shield-mz-g', label: 'Capture gamma at the door', value: sig(M.neu.Hgamma, 3), unit: 'mSv/wk' } : null,
+        M.neu ? { id: 'shield-mz-in', label: 'Neutrons at the inner point', value: sig(M.neu.Hin, 3), unit: 'mSv/wk' } : null, M.neu ? { id: 'shield-mz-bpe', label: 'Borated polyethylene', value: isFinite(d.tBpe) ? fix(d.tBpe, 1) : 'enter value', unit: isFinite(d.tBpe) ? 'cm' : '' } : null]);
+      wb.status('Plan view, north up, to scale. The dashed line is the way through the maze to the door.');
+      words(wb, mazeWords(M));
+      order.innerHTML = '<b>Order of the layers.</b> From the room side: first <b>borated polyethylene</b>, which slows the neutrons down and captures them, then <b>lead</b>, which stops the photons and the capture gamma rays made in the polyethylene (IAEA handbook sect. 16.18.7 gives about 12 cm of borated polyethylene followed by about 2.5 cm of lead as typical). Reverse them and the lead sits where the neutrons are still fast, while the capture gamma rays made in the polyethylene meet no lead at all. A second maze leg or a longer maze can remove the need for a heavy door. P = ' + sig(P, 3) + ' mSv/week after occupancy.';
+    });
+  };
+
+  BUILD.checks = function (wb) {
+    dock(wb, group('Dose rate and criterion', [grid(inp('idrLim', 'IDR criterion', 'µSv/h'), inp('rate', 'Dose rate at 1 m', 'Gy/min'), inp('hrs', 'Averaging time', 'h/week'))], 'shield-g-rate', true), dockBeam(), dockWork(['rate', 'hrs']), dockRoom());
+    const lim = () => num(st.idrLim), over = b => isFinite(lim()) && b.idr > lim();
+    const tag = b => (b && b.des ? { text: sig(b.idr, 3) + ' µSv/h beam on, ' + sig(b.tadr, 3) + ' averaged', kind: !isFinite(lim()) ? '' : over(b) ? 'bad' : 'good' } : null);
+    const rates = b => sig(b.idr, 3) + ' µSv/h with the beam on, ' + sig(b.tadr, 3) + ' µSv/h averaged over ' + (num(st.hrs) || 40) + ' h a week' + (isFinite(lim()) ? '; ' + (over(b) ? 'above' : 'below') + ' the criterion of ' + sig(lim(), 3) + ' µSv/h.' : '.');
+    const say = b => b.name + ': ' + (b.des ? rates(b) : 'no design yet. ' + whyNot(b));
+    wb.stage.appendChild(planStage(wb, { mark: () => ({ tag: tag }), say: say, onPick: () => update() }));
+    const table = tbl('shield-rate-table', 'Dose rates behind each barrier', ['Point', '#Built|cm', '#Dose|mSv/week', '#TADR|µSv/h', '#IDR|µSv/h', 'Against the criterion'], []);
+    panel(wb, 'Dose rates behind each barrier', [table], { span: 'all', id: 'shield-rates' });
+    panel(wb, 'Weekly dose, instantaneous and averaged rate', [h('p', { class: 'prose', html: 'A barrier can meet a <b>weekly</b> limit and still let through a high dose rate while the beam is on. The <b>instantaneous dose rate</b> (IDR) is the rate with the beam on and the gantry pointing at the point; the <b>time-averaged dose rate</b> (TADR) is the weekly dose spread over the hours the beam is on. Some regulators and reports set a limit on the IDR as well. The IDR criterion in the set-up panel is a value you set: the paper by Elashmawy 2025 applies 7.5 microSv/h for a flattened beam, quoting IPEM Report 75, and argues that this can overdesign a room. What applies to you is for your regulator to say.' })], { id: 'shield-rates-how' });
+    panel(wb, 'What this page leaves out', [U().callout('note', small('<b>Skyshine and ground-shine.</b> Radiation that leaves through a thin or open roof and scatters back to the ground some way off (skyshine) is not calculated on this page. It matters for rooms with a thin roof and occupied buildings nearby, and needs a method from the reports named above. Treat every roof result here as a point directly above the isocentre only.'))], { id: 'shield-rates-limits' });
+    const tiles = stripSet(wb);
+    refreshers.push(() => {
+      const D = design(), L = lim(), has = isFinite(L), des = D.bars.filter(b => b.des), top = des.slice().sort((a, b) => b.idr - a.idr)[0], n = des.filter(over).length;
+      table.setRows(des.map(b => [b.name, fix(b.built * 100, 0), sig(b.doseBuilt, 3), sig(b.tadr, 3), sig(b.idr, 3), has ? chip(!over(b), 'below criterion', 'above criterion') : '–']));
+      tiles(des.map(b => ({ id: 'shield-r-' + b.id, label: b.name, value: sig(b.idr, 3), unit: 'µSv/h beam on', sub: 'averaged ' + sig(b.tadr, 3) + ' µSv/h', state: has ? (over(b) ? 'bad' : 'good') : '', stateLabel: over(b) ? 'above' : 'below' })));
+      wb.status('Plan view, north up, to scale, with the dose rate at each point.', has && des.length ? { chip: n ? { text: n + (n === 1 ? ' point above the criterion' : ' points above the criterion'), kind: 'bad' } : noDesign(D) || { text: 'every point below the criterion', kind: 'good' } } : null);
+      words(wb, SEL ? say(D.bars.find(z => z.id === SEL)) : top ? 'The highest rate is at the ' + top.name.toLowerCase() + ': ' + rates(top) : 'No barrier has a design yet: fill in the plan page.');
     });
   };
 
@@ -786,38 +1013,45 @@
     const g = Math.exp(-Math.pow((pos - model.at) / model.width, 2));
     return model.base * (1 + (model.factor - 1) * g) * (1 + 0.05 * (r() - 0.5) * 2);
   };
-  BUILD.survey = function (body) {
-    const box = h('div', { class: 'stack' }), tableBox = h('div');
-    const wsel = pickList('sv_wall', 'Wall to survey', IDS.map(i => [i, NAMES[i]]), {});
-    body.appendChild(h('div', { class: 'stack' }, h('p', { class: 'prose', html: 'After a bunker is built, the physicist surveys the outside of every barrier with a calibrated meter, beam on, gantry pointing at the wall. A void in the concrete, a gap round a duct or a missing block shows as a narrow rise in the reading. Here one wall of the finished room has a hidden gap. Walk the meter along the wall, press <b>Measure</b> and look for the rise. The background level is what the design predicts behind that wall at its built thickness.' }),
-      grid(wsel, inp('sv_seed', 'Fault number (changes the hidden gap)', ''), h('div', { class: 'field' }, h('label', { 'for': 'shield-sv-pos', text: 'Meter position along the wall' }), h('input', { type: 'range', id: 'shield-sv-pos', min: 0, max: 100, value: String(st.sv_pos || 0), step: 1 })), h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', id: 'shield-sv-measure', text: 'Measure' }), h('button', { type: 'button', class: 'btn', id: 'shield-sv-clear', text: 'Clear readings' }), h('button', { type: 'button', class: 'btn quiet', id: 'shield-sv-reveal', text: 'Reveal the gap' }))),
-      box, tableBox,
-      h('p', { class: 'small dim', text: 'This is a simulation: the gap, its width and its strength come from the fault number, and the noise is a few per cent. A real survey also uses scatter-corrected readings, the meter\'s response to a pulsed beam and the neutron response above 10 MV.' })));
-    const slider = body.querySelector('#shield-sv-pos');
-    const pos = () => num(slider.value) / 100 * wallLen(st.sv_wall);
+  let restT = 0;                                   // the meter's position waits to be said
+  BUILD.survey = function (wb) {
+    const c = chartIn('shield-sv-chart'), pos = () => num(st.sv_pos || 0) / 100 * wallLen(st.sv_wall);
     const model = () => { const D = design(), b = D.bars.find(z => z.id === st.sv_wall); return S.surveyModel(num(st.sv_seed) || 1, wallLen(st.sv_wall), b && b.idr ? b.idr : 2); };
-    const draw = () => {
-      BL.clear(box); const m = model(), len = wallLen(st.sv_wall);
-      box.appendChild(h('div', { class: 'ui-tiles' }, TILE('Position', fix(pos(), 2), 'm along the wall'), TILE('Meter now', sig(S.surveyReading(m, pos(), num(st.sv_seed) || 1), 3), 'µSv/h'), TILE('Background by design', sig(m.base, 3), 'µSv/h')));
-      BL.clear(tableBox);
-      const log = st.sv_log.filter(r => r.wall === st.sv_wall);
-      const pts = log.map(r => [r.pos, r.val]).sort((a, b) => a[0] - b[0]);
-      while (charts.length) { try { charts.pop().destroy(); } catch (e) { /* gone */ } }
-      const ch = h('div'); tableBox.appendChild(ch);
-      if (pts.length) { try { const c = new BL.Chart(ch, { aspect: 0.4, maxH: 260 }); c.set({ x: { label: 'Position along the wall', unit: 'm', min: 0, max: len }, y: { label: 'Dose rate', unit: 'µSv/h', min: 0 }, series: [{ name: 'Readings', color: '--s1', pts: pts, type: 'line' }], marks: st.sv_shown ? [{ x: m.at, label: 'gap' }] : [], label: 'Survey readings along the wall' }); charts.push(c); } catch (e) { /* chart not available */ } }
+    const now = m => S.surveyReading(m, pos(), num(st.sv_seed) || 1), mine = () => st.sv_log.filter(r => r.wall === st.sv_wall);
+    const slide = U().slider({ id: 'shield-sv-pos', label: 'Meter position along the wall', min: 0, max: 100, step: 1, value: num(st.sv_pos) || 0, unit: '%', onChange: v => { st.sv_pos = v; save(); update(); } });
+    // where the meter stands and what it shows is said once it rests, not at every step of a held key
+    const rested = () => { clearTimeout(restT); restT = setTimeout(() => U().announce(sig(now(model()), 3) + ' µSv/h at ' + fix(pos(), 2) + ' m.'), 400); };
+    const to = v => { slide.set(Math.max(0, Math.min(100, Math.round(v))), true); rested(); }, step = d => to(num(st.sv_pos || 0) + d);
+    const measure = () => { clearTimeout(restT); const m = model(), v = now(m); st.sv_log.push({ wall: st.sv_wall, pos: pos(), val: v }); save(); update(); U().announce('Reading ' + mine().length + ': ' + sig(v, 3) + ' µSv/h at ' + fix(pos(), 2) + ' m.'); };
+    dock(wb, group('Wall and meter', [pickList('sv_wall', 'Wall to survey', IDS.map(i => [i, NAMES[i]])), slide, inp('sv_seed', 'Fault number (changes the hidden gap)', '')], 'shield-g-survey', true), dockBeam(), dockWork(), dockRoom());
+    wb.own(U().button({ id: 'shield-sv-measure', label: 'Measure', kind: 'primary', onClick: measure }));
+    wb.own(U().button({ id: 'shield-sv-back', label: 'Back 5 %', kind: 'quiet', size: 'small', title: 'Move the meter back 5 % of the wall', onClick: () => step(-5) }));
+    wb.own(U().button({ id: 'shield-sv-on', label: 'On 5 %', kind: 'quiet', size: 'small', title: 'Move the meter on 5 % of the wall', onClick: () => step(5) }));
+    wb.own(U().button({ id: 'shield-sv-clear', label: 'Clear readings', kind: 'quiet', size: 'small', onClick: () => { st.sv_log = []; st.sv_shown = false; save(); update(); U().announce('Readings cleared.'); } }));
+    wb.own(U().button({ id: 'shield-sv-reveal', label: 'Reveal the gap', kind: 'quiet', size: 'small', onClick: () => { st.sv_shown = true; save(); update(); U().announce(said()); } }));
+    const said = () => { const m = model(); return st.sv_shown ? 'The gap is at ' + fix(m.at, 2) + ' m on the ' + NAMES[st.sv_wall].toLowerCase() + ', about ' + fix(m.width * 2, 2) + ' m wide, and lets through about ' + fix(m.factor, 0) + ' times the designed dose rate.' : mine().length + (mine().length === 1 ? ' reading' : ' readings') + ' on this wall.'; };
+    const plan = planStage(wb, { keys: 'The arrow keys move the meter along the wall, Enter takes a reading', describe: () => 'The meter stands at ' + fix(pos(), 2) + ' m of ' + fix(wallLen(st.sv_wall), 2) + ' m along the ' + NAMES[st.sv_wall].toLowerCase() + ' and shows ' + sig(now(model()), 3) + ' µSv/h. ' + said(),
+      mark: () => ({ plain: true, meter: { id: st.sv_wall, f: num(st.sv_pos || 0) / 100, reads: mine().map(r => r.pos / wallLen(st.sv_wall)), gap: st.sv_shown ? model().at / wallLen(st.sv_wall) : undefined } }),
+      onKey: ev => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ev.key]; if (d) { step(d * (ev.shiftKey ? 10 : 1)); return true; } if (ev.key === 'Home') { to(0); return true; } if (ev.key === 'End') { to(100); return true; } if (ev.key === 'Enter' || ev.key === ' ') { measure(); return true; } return false; },
+      onPoint: (x, y, G) => { const up = st.sv_wall === 'W' || st.sv_wall === 'E', a = meterAt(G, st.sv_wall, 0), z = meterAt(G, st.sv_wall, 1), p = up ? (y - G.Y(a[1])) / (G.Y(z[1]) - G.Y(a[1])) : (x - G.X(a[0])) / (G.X(z[0]) - G.X(a[0])); to(100 * p); } });
+    wb.panes([{ id: 'readings', title: 'Readings along the wall', el: c.el }, { id: 'plan', title: 'Where the meter stands', el: plan }]);
+    wb.trace({ chart: c.chart });
+    panel(wb, 'Surveying a finished room', [h('p', { class: 'prose', html: 'After a bunker is built, the physicist surveys the outside of every barrier with a calibrated meter, beam on, gantry pointing at the wall. A void in the concrete, a gap round a duct or a missing block shows as a narrow rise in the reading. Here one wall of the finished room has a hidden gap. Walk the meter along the wall, press <b>Measure</b> and look for the rise. The background level is what the design predicts behind that wall at its built thickness.' })], { id: 'shield-sv-how' });
+    panel(wb, 'What this survey leaves out', [dim('This is a simulation: the gap, its width and its strength come from the fault number, and the noise is a few per cent. A real survey also uses scatter-corrected readings, the meter\'s response to a pulsed beam and the neutron response above 10 MV.')], { id: 'shield-sv-limits' });
+    const tiles = stripSet(wb);
+    refreshers.push(() => {
+      const m = model(), len = wallLen(st.sv_wall), log = mine(), pts = log.map(r => [r.pos, r.val]).sort((a, b) => a[0] - b[0]);
+      tiles([{ id: 'shield-sv-now', label: 'Meter now', value: sig(now(m), 3), unit: 'µSv/h' }, { id: 'shield-sv-at', label: 'Position', value: fix(pos(), 2), unit: 'm along the wall' }, { id: 'shield-sv-bg', label: 'Background by design', value: sig(m.base, 3), unit: 'µSv/h' }]);
+      c.chart.set({ x: { label: 'Position along the wall', unit: 'm', min: 0, max: isFinite(len) ? len : 10 }, y: { label: 'Dose rate', unit: 'µSv/h', min: 0, max: pts.length ? undefined : 2 * m.base }, series: pts.length ? [{ name: 'Readings', pts: pts, type: 'line', markers: 'circle' }] : [],
+        marks: [{ x: pos(), label: 'meter' }].concat(st.sv_shown ? [{ x: m.at, label: 'gap' }] : []), label: 'Survey readings along the wall', empty: 'Press Measure to take the first reading.' });
       if (!st.sv_shown) { const hits = log.filter(r => Math.abs(r.pos - m.at) <= m.width && r.val >= 3 * m.base); if (hits.length) W3.done('shielding-survey-gap', { stars: 1 + (log.length <= 8 ? 1 : 0) + (log.length <= 5 ? 1 : 0), value: log.length, unit: 'readings' }); else if (log.length) W3.prog('shielding-survey-gap', Math.min(0.8, log.length / 12)); }
-      tableBox.appendChild(h('p', { class: 'small', text: st.sv_shown ? 'The gap is at ' + fix(m.at, 2) + ' m on the ' + NAMES[st.sv_wall].toLowerCase() + ', about ' + fix(m.width * 2, 2) + ' m wide, and lets through about ' + fix(m.factor, 0) + ' times the designed dose rate.' : log.length + ' readings on this wall.' }));
-    };
-    const charts = ui.charts = [];
-    slider.addEventListener('input', () => { st.sv_pos = num(slider.value); draw(); });
-    body.querySelector('#shield-sv-measure').addEventListener('click', () => { const m = model(); st.sv_log.push({ wall: st.sv_wall, pos: pos(), val: S.surveyReading(m, pos(), num(st.sv_seed) || 1) }); save(); draw(); });
-    body.querySelector('#shield-sv-clear').addEventListener('click', () => { st.sv_log = []; st.sv_shown = false; save(); draw(); });
-    body.querySelector('#shield-sv-reveal').addEventListener('click', () => { st.sv_shown = true; save(); draw(); });
-    refreshers.push(draw);
+      wb.status('0 m is the ' + (st.sv_wall === 'W' || st.sv_wall === 'E' ? 'north' : 'west') + ' end of the ' + NAMES[st.sv_wall].toLowerCase() + '.');
+      words(wb, said());
+    });
   };
 
   // ---------- comparison with the Monte Carlo ----------
-  let mcState = null;
+  let mcState = null;                              // the last run: { mat, spec, t, n, done, res, stop, live }
   const MCMAT = { concrete: 'concrete', steel: 'iron', lead: 'lead' };
   function mcScene(mat, spec, t) {
     const hh = t > 30 ? 0.5 : 0.25, nx = Math.ceil((t + 14) / hh), ny = Math.round(25 / hh), xw = nx * hh;
@@ -829,107 +1063,146 @@
     const bench = new BL.Bench(); bench.load(mcScene(mat, spec, t)); BL.B.seed(seedv || 5); BL.B.run(bench.W, bench.beams, n);
     const r = bench.regionReading(3); return { share: r.share, rel: r.rel, n: n };
   };
-  BUILD.compare = function (body) {
-    const out = h('div', { class: 'stack' }), bar = h('div', { class: 'bar' }, h('i', { style: 'width:0%' }));
+  BUILD.compare = function (wb) {
     const specs = Object.keys(BL.SPECTRA || {}).filter(k => /^mv\d+$/.test(k) || k === 'co60').map(k => [k, (BL.SPECTRA[k].name || k)]);
     const energyOf = { mv6: '6', mv10: '10', mv15: '15', mv18: '18', co60: 'co60' };
-    const run = h('button', { type: 'button', class: 'btn primary', id: 'shield-mc-run', text: 'Run' }), stop = h('button', { type: 'button', class: 'btn', id: 'shield-mc-stop', text: 'Stop' });
-    body.appendChild(h('div', { class: 'stack' }, h('p', { class: 'prose', html: 'The tenth-value layers above are measured or calculated for real spectra in real concrete. This page lets the program\'s own Monte Carlo do the same job for its <b>generic</b> beam spectrum: an infinitely wide beam on a slab, and a collector behind it that counts everything that arrives, scattered or not (broad-beam geometry). The transmission is the share of the beam energy that gets through, which stands in for the dose ratio. The run is split into small slices so the page stays responsive, and the uncertainty is the engine\'s own statistical estimate.' }),
-      grid(pickList('mc_mat', 'Material', [['steel', 'Steel (iron in the engine)'], ['concrete', 'Concrete (2.3 g/cm³ in the engine)'], ['lead', 'Lead']], {}), pickList('mc_spec', 'Generic beam', specs, {}), inp('mc_t', 'Thickness', 'cm'), inp('mc_n', 'Histories', '')),
-      h('div', { class: 'row' }, run, stop, h('div', { class: 'grow' }, bar)), out,
-      h('div', { class: 'callout' }, h('p', { class: 'small', html: '<b>Reference run.</b> This program\'s earlier runs for 6 MV through steel gave transmissions of 9.67% at 10 cm, 0.864% at 20 cm and 0.080% at 30 cm, with tenth-value layers of 9.9 cm (first) and 9.7 cm (later). Run 6 MV, steel, 10 cm, 300 000 histories: the answer should agree within a statistical uncertainty of under 1%. <b>Limits.</b> The engine is a 2D slice with 3D directions, has no Rayleigh scattering or fluorescence, no photoneutrons, and its spectra are generic models, not any manufacturer\'s beam. Concrete is 2.3 g/cm³ here, against 2.35 in the published tables, and the published values include the spread of real compositions.' }))));
-    const render = (res, running) => {
-      BL.clear(out);
-      const mat = st.mc_mat, t = num(st.mc_t), e = energyOf[st.mc_spec], tv = tvlTable(mat, e, st.set);
-      const rows = [];
-      if (res) rows.push(['Monte Carlo, ' + fmt.count(res.n) + ' histories' + (running ? ' so far' : ''), sig(res.share * 100, 3) + ' % ± ' + sig(res.share * 100 * res.rel, 2) + ' (1 sigma)', res.share > 0 ? 'n = ' + sig(-Math.log10(res.share), 3) + ' TVLs' : '–']);
-      if (tv && isFinite(t)) { const B = S.transmission(t, tv.t1, tv.te); rows.push(['Tenth-value layer estimate (TVL1 ' + sig(tv.t1) + ', TVLe ' + sig(tv.te) + ' cm)', sig(B * 100, 3) + ' %', 'n = ' + sig(-Math.log10(B), 3) + ' TVLs']); }
+    dock(wb, group('Slab and beam', [pickList('mc_mat', 'Material', [['steel', 'Steel (iron in the engine)'], ['concrete', 'Concrete (2.3 g/cm³ in the engine)'], ['lead', 'Lead']]), pickList('mc_spec', 'Generic beam', specs), grid(inp('mc_t', 'Thickness', 'cm'), inp('mc_n', 'Histories', '')), pickList('set', 'Concrete data set', [['ncrp', 'First and equilibrium (NCRP 151 pair)'], ['iaea', 'Single values (IAEA-type)']])], 'shield-g-slab', true));
+    const c = chartIn('shield-mc-chart');
+    wb.panes([{ id: 'curve', title: 'Transmission of the slab', el: c.el }]);
+    wb.trace({ chart: c.chart });
+    const table = tbl('shield-mc-table', 'Transmission of the slab', ['Quantity', 'Transmission', 'In tenth-value layers'], []), note = h('div', { class: 'stack' });
+    panel(wb, 'The run against the tabulated layers', [table, note], { span: 'all', id: 'shield-mc' });
+    panel(wb, 'What is compared', [h('p', { class: 'prose', html: 'The tabulated tenth-value layers are measured or calculated for real spectra in real concrete. This page lets the program\'s own Monte Carlo do the same job for its <b>generic</b> beam spectrum: an infinitely wide beam on a slab, and a collector behind it that counts everything that arrives, scattered or not (broad-beam geometry). The transmission is the share of the beam energy that gets through, which stands in for the dose ratio. The run is split into small slices so the page stays responsive, and the uncertainty is the engine\'s own statistical estimate.' })], { id: 'shield-mc-how' });
+    panel(wb, 'Reference run and limits', [U().callout('note', small('<b>Reference run.</b> This program\'s earlier runs for 6 MV through steel gave transmissions of 9.67% at 10 cm, 0.864% at 20 cm and 0.080% at 30 cm, with tenth-value layers of 9.9 cm (first) and 9.7 cm (later). Run 6 MV, steel, 10 cm, 300 000 histories: the answer should agree within a statistical uncertainty of under 1%. <b>Limits.</b> The engine is a 2D slice with 3D directions, has no Rayleigh scattering or fluorescence, no photoneutrons, and its spectra are generic models, not any manufacturer\'s beam. Concrete is 2.3 g/cm³ here, against 2.35 in the published tables, and the published values include the spread of real compositions.'))], { id: 'shield-mc-ref' });
+    const tiles = stripSet(wb), tvOf = () => tvlTable(st.mc_mat, energyOf[st.mc_spec], st.set);
+    const same = J => J.mat === st.mc_mat && J.spec === st.mc_spec && J.t === num(st.mc_t), mine = () => (mcState && mcState.res && same(mcState) ? mcState : null);
+    const sentence = J => sig(J.t, 3) + ' cm of ' + J.mat + ', Monte Carlo after ' + fmt.count(J.done) + ' histories: ' + sig(J.res.share * 100, 3) + ' % gets through, ± ' + sig(J.res.share * 100 * J.res.rel, 2) + ' (1 sigma).';
+    const render = () => {
+      if (mcState && mcState.live && !same(mcState)) { halt('Stopped, because the slab was changed: press Run for this one.'); return; }      // halt draws the page again
+      const t = num(st.mc_t), tv = tvOf(), J = mine(), res = J && J.res, est = tv && isFinite(t) ? S.transmission(t, tv.t1, tv.te) : NaN, ratio = res && res.share > 0 && isFinite(est) ? res.share / est : NaN, rows = [];
+      if (res) rows.push(['Monte Carlo, ' + fmt.count(J.done) + ' histories' + (J.done < J.n ? ' so far' : ''), sig(res.share * 100, 3) + ' % ± ' + sig(res.share * 100 * res.rel, 2) + ' (1 sigma)', res.share > 0 ? 'n = ' + sig(-Math.log10(res.share), 3) + ' TVLs' : '–']);
+      if (isFinite(est)) rows.push(['Tenth-value layer estimate (TVL1 ' + sig(tv.t1) + ', TVLe ' + sig(tv.te) + ' cm)', sig(est * 100, 3) + ' %', 'n = ' + sig(-Math.log10(est), 3) + ' TVLs']);
       else rows.push(['Tenth-value layer estimate', 'no tabulated value for this material and beam', '']);
-      out.appendChild(tbl(['Quantity', 'Transmission', 'In tenth-value layers'], rows));
-      if (tv) out.appendChild(h('p', { class: 'small dim', text: 'TVL source: ' + tv.src + '.' }));
-      if (res && tv && res.share > 0) { const B = S.transmission(t, tv.t1, tv.te); out.appendChild(h('p', { class: 'small', text: 'Monte Carlo over the tabulated estimate: ' + sig(res.share / B, 3) + '. The generic spectrum, the density and the geometry all differ from the tabulated measurements, so a ratio within tens of per cent is typical, and the ratio grows with thickness because any error in the tenth-value layer is multiplied.' })); }
+      table.setRows(rows); BL.clear(note);
+      if (tv) note.appendChild(dim('TVL source: ' + tv.src + '.'));
+      if (isFinite(ratio)) note.appendChild(h('p', { class: 'small', text: 'Monte Carlo over the tabulated estimate: ' + sig(ratio, 3) + '. The generic spectrum, the density and the geometry all differ from the tabulated measurements, so a ratio within tens of per cent is typical, and the ratio grows with thickness because any error in the tenth-value layer is multiplied.' }));
+      tiles([{ id: 'shield-mc-b', label: 'Monte Carlo transmission', value: res ? sig(res.share * 100, 3) : '–', unit: res ? '%' : '', sub: res ? '± ' + sig(res.share * 100 * res.rel, 2) + ' (1 sigma)' : mcState && mcState.live ? 'running' : 'press Run' }, { id: 'shield-mc-e', label: 'Tenth-value layer estimate', value: isFinite(est) ? sig(est * 100, 3) : '–', unit: isFinite(est) ? '%' : '', sub: isFinite(est) ? '' : 'no tabulated value' }, { id: 'shield-mc-r', label: 'Monte Carlo over the estimate', value: isFinite(ratio) ? sig(ratio, 3) : '–' }]);
+      const top = Math.max(20, isFinite(t) && t > 0 ? Math.min(150, t * 1.6) : 40), line = []; if (tv) for (let i = 0; i <= 80; i++) line.push([top * i / 80, 100 * S.transmission(top * i / 80, tv.t1, tv.te)]);
+      c.chart.set({ x: { label: 'Slab thickness', unit: 'cm', min: 0, max: top }, y: { label: 'Transmission', unit: '%', log: true, max: 100, min: line.length ? undefined : 0.01 },
+        series: (tv ? [{ name: 'Tenth-value layer estimate', pts: line }] : []).concat(res && res.share > 0 ? [{ name: 'Monte Carlo', pts: [[t, res.share * 100]], width: 0, markers: 'circle' }] : []), marks: t > 0 && t <= top ? [{ x: t, label: 'this slab' }] : [], legendAlways: true, label: 'Transmission against thickness', empty: 'No tabulated layers for this material and beam. Press Run to see the Monte Carlo.' });
+      if (!(mcState && mcState.live)) wb.status(mcState && mcState.res && !J ? 'The last run was for another slab: press Run for this one.' : 'An infinitely wide beam on a slab, with a collector behind it.');
+      words(wb, res ? sentence(J) : '');
     };
-    const halt = () => { if (mcState) { mcState.stop = true; } };
-    run.addEventListener('click', () => {
-      halt();
+    const run = U().button({ id: 'shield-mc-run', label: 'Run', icon: 'play', kind: 'primary', onClick: () => { if (mcState && mcState.live) halt(true); else start(); } });
+    wb.own(run);
+    // say: true when Stop was pressed, or the reason in words
+    const halt = (say, leaving) => {
+      const J = mcState; if (!J || !J.live) return;
+      J.live = false; J.stop = true; run.setLabel('Run', 'play');
+      const end = J.done >= J.n, why = typeof say === 'string' ? say : say ? 'Stopped. ' + (J.res ? sentence(J) : '') : '';
+      wb.busy(false, { done: end, say: end ? sentence(J) : undefined });
+      if (!end && why) U().announce(why);      // the frame says the end of a run that is done, not that of one stopped early
+      if (alive && !leaving) render();
+    };
+    function start() {
       const mat = st.mc_mat, t = num(st.mc_t), n = Math.max(2000, Math.min(num(st.mc_n) || 300000, 3000000));
       if (!(t > 0) || t > 120) { BL.toast('Enter a thickness between 0 and 120 cm.'); return; }
-      const bench = new BL.Bench(); bench.load(mcScene(mat, st.mc_spec, t)); BL.B.seed(5);
-      const job = { stop: false, done: 0, bench: bench }; mcState = job;
+      const J = mcState = { stop: false, live: true, done: 0, n: n, mat: mat, spec: st.mc_spec, t: t, res: null };
+      run.setLabel('Stop', 'stop');
+      wb.busy(true, { label: 'Monte Carlo run', value: 0, max: n, text: 'Running: 0 of ' + fmt.count(n) + ' histories', stop: () => halt(true) });
+      let bench = null, shown = 0;
       const slice = () => {
-        if (job.stop || !alive) { return; }
+        if (J.stop || !alive) return;
+        if (!bench) { bench = new BL.Bench(); bench.load(mcScene(mat, J.spec, t)); BL.B.seed(5); }      // after the first frame, so the press is answered at once
         const t0 = performance.now();
-        do { BL.B.run(bench.W, bench.beams, 250); job.done += 250; } while (performance.now() - t0 < 12 && job.done < n);
-        const r = bench.regionReading(3); render({ share: r.share, rel: r.rel, n: job.done }, job.done < n);
-        bar.firstChild.style.width = Math.min(100, 100 * job.done / n) + '%';
-        if (job.done < n) job.raf = requestAnimationFrame(slice);
+        do { BL.B.run(bench.W, bench.beams, 250); J.done += 250; } while (performance.now() - t0 < 12 && J.done < n);
+        const r = bench.regionReading(3), end = J.done >= n; J.res = { share: r.share, rel: r.rel };
+        wb.busy(true, { value: Math.min(J.done, n), max: n, text: 'Running: ' + fmt.count(Math.min(J.done, n)) + ' of ' + fmt.count(n) + ' histories' });
+        if (end || t0 - shown > 150) { shown = t0; render(); }
+        if (end) halt(); else requestAnimationFrame(slice);
       };
-      slice();
-    });
-    stop.addEventListener('click', halt);
-    refreshers.push(() => { if (!mcState) render(null, false); });
-    stopMC = halt;
+      requestAnimationFrame(slice);
+    }
+    stopMC = () => halt(false, true);
+    refreshers.push(render);
   };
 
-  // ---------- other rooms ----------
-  BUILD.rooms0 = function (body) {
-    const hd = h('div', { class: 'stack' }), ct = h('div', { class: 'stack' }), kv = h('div', { class: 'stack' });
-    body.appendChild(h('div', { class: 'stack' }, limitsLine(),
-      BL.ui.panel('HDR brachytherapy room (iridium-192): every wall is a primary barrier', [
-        h('p', { class: 'small', html: 'The source can be anywhere in the room, so U = 1 for every wall and the patient\'s attenuation is ignored. The workload is the source activity times the air-kerma-rate constant times the beam-on time. The defaults are those of the IAEA handbook worked example (sect. 16.19): 370 GBq, 10 patients a day, 5 days a week, 10 minutes each, and 111 mGy m²/(GBq h) for iridium-192. Enter the tenth-value layer of your wall material for iridium-192 from your report: none was read for this page.' }),
-        grid(inp('h_act', 'Source activity', 'GBq'), inp('h_gam', 'Air-kerma-rate constant', 'mGy m²/(GBq h)'), inp('h_pts', 'Patients per day', ''), inp('h_days', 'Days per week', ''), inp('h_min', 'Source out per patient', 'min')),
-        grid(inp('h_d', 'Distance from source to point', 'm'), inp('h_P', 'Design limit P', 'mSv/wk'), inp('h_T', 'Occupancy T', ''), inp('h_tvl', 'Tenth-value layer', 'cm')), hd]),
-      BL.ui.panel('CT simulator: scatter air kerma per scan', [
-        h('p', { class: 'small', text: 'A published, cited method for the scatter and leakage from a CT scanner was not read for this page, so the worksheet only does the arithmetic: you supply the scatter air kerma at 1 m for one scan (or one patient) from the method you are following, and the number of scans per week; the page gives the unshielded dose at your distance, the transmission needed and the thickness for a tenth-value layer you enter.' }),
-        grid(inp('c_scans', 'Scans per week', ''), inp('c_k1', 'Scatter air kerma at 1 m per scan', 'mGy'), inp('c_d', 'Distance to the point', 'm'), inp('c_P', 'Design limit P', 'mSv/wk'), inp('c_T', 'Occupancy T', ''), inp('c_tvl', 'Tenth-value layer', 'cm')), ct]),
-      BL.ui.panel('Kilovoltage room', [
-        h('p', { class: 'small', text: 'For an orthovoltage or superficial unit the barrier is designed the same way from the weekly air kerma at 1 m. Enter the unshielded weekly air kerma at 1 m (from the tube output, the current-time product per week and the field you use), the use factor and the tenth-value layer of your material at your tube potential. No kilovoltage attenuation data were read for this page.' }),
-        grid(inp('k_K1', 'Weekly air kerma at 1 m', 'mGy'), inp('k_U', 'Use factor U', ''), inp('k_d', 'Distance to the point', 'm'), inp('k_P', 'Design limit P', 'mSv/wk'), inp('k_T', 'Occupancy T', ''), inp('k_tvl', 'Tenth-value layer', 'cm')), kv])));
+  // ---------- other rooms: five worksheets, one at a time on the stage; the others keep their results in their own panel ----------
+  const ROOMS = [['hdr', 'HDR brachytherapy'], ['imaging', 'Imaging room'], ['nucmed', 'Nuclear medicine'], ['ct', 'CT simulator'], ['kv', 'Kilovoltage unit']];
+  const cm = (t, d, none) => ({ value: isFinite(t) ? fix(t, d) : none || 'enter TVL', unit: isFinite(t) ? 'cm' : '' });
+  const generic = (id, o) => {
+    if (!(num(o.K1) > 0)) return { empty: 'Enter the air kerma in the set-up panel to see the result.', tiles: [{ id: 'shield-' + id + '-t', label: 'Thickness', value: '–', sub: 'enter the air kerma' }] };
+    const r = S.generic({ P: num(o.P), d: num(o.d), K1: num(o.K1), U: num(o.U), T: num(o.T), tvl: num(o.tvl) });
+    return { rings: [{ r: num(o.d), at: -0.7, text: 'point at ' + fix(num(o.d), 2) + ' m' }], say: 'The point needs a transmission of ' + trans(r.B) + ', ' + sig(r.n, 3) + ' tenth-value layers.',
+      tiles: [Object.assign({ id: 'shield-' + id + '-t', label: 'Thickness' }, cm(r.t, 1)), { id: 'shield-' + id + '-u', label: 'Unshielded at the point', value: sig(r.unshielded, 3), unit: 'mGy/wk' }, { id: 'shield-' + id + '-b', label: 'Transmission needed', value: trans(r.B) }, { id: 'shield-' + id + '-n', label: 'Tenth-value layers', value: sig(r.n, 3) }] };
+  };
+  const imagingNow = () => S.imagingRoom({ patients: num(st.im_n), Kp: num(st.im_Kp), tr: num(st.im_tr), Ks: num(st.im_Ks), dP: num(st.im_dP), dS: num(st.im_dS), U: num(st.im_U), P: num(st.im_P), T: num(st.im_T), tvl: num(st.im_tvl) });
+  // each worksheet: its boxes, its words, and calc() -> { tiles, rings, say, empty }
+  const SHEET = {
+    hdr: { title: 'HDR brachytherapy room (iridium-192): every wall is a primary barrier', text: 'The source can be anywhere in the room, so U = 1 for every wall and the patient\'s attenuation is ignored. The workload is the source activity times the air-kerma-rate constant times the beam-on time. The defaults are those of the IAEA handbook worked example (sect. 16.19): 370 GBq, 10 patients a day, 5 days a week, 10 minutes each, and 111 µGy m²/(GBq h) for iridium-192, together about 340 mGy m² a week. Enter the tenth-value layer of your wall material for iridium-192 from your report: none was read for this page.',
+      kids: () => [grid(inp('h_act', 'Source activity', 'GBq'), inp('h_gam', 'Air-kerma-rate constant', 'µGy m²/(GBq h)'), inp('h_pts', 'Patients per day', ''), inp('h_days', 'Days per week', ''), inp('h_min', 'Source out per patient', 'min')), grid(inp('h_d', 'Distance from source to point', 'm'), inp('h_P', 'Design limit P', 'mSv/wk'), inp('h_T', 'Occupancy T', ''), inp('h_tvl', 'Tenth-value layer', 'cm'))],
+      calc() {
+        const H = S.hdr({ activity: num(st.h_act), gamma: num(st.h_gam), pts: num(st.h_pts), days: num(st.h_days), minutes: num(st.h_min), d: num(st.h_d), P: num(st.h_P), T: num(st.h_T), tvl: num(st.h_tvl) });
+        return { rings: [{ r: num(st.h_d), at: -0.7, text: 'point at ' + fix(num(st.h_d), 2) + ' m: ' + sig(H.n, 3) + ' tenth-value layers' }], say: 'The point needs a transmission of ' + trans(H.B) + ', ' + sig(H.n, 3) + ' tenth-value layers.',
+          tiles: [Object.assign({ id: 'shield-hdr-t', label: 'Thickness' }, cm(H.t, 1)), { id: 'shield-hdr-n', label: 'Tenth-value layers', value: sig(H.n, 3) }, { id: 'shield-hdr-b', label: 'Transmission B = P d² / (W T)', value: trans(H.B) }, { id: 'shield-hdr-w', label: 'Workload W', value: trans(H.W), unit: 'mGy m²/wk' }, { id: 'shield-hdr-h', label: 'Source out per week', value: sig(H.hours, 3), unit: 'h' }] };
+      } },
+    imaging: { title: 'Imaging room: radiography or fluoroscopy (teaching worksheet)', text: 'The weekly air kerma at 1 m has two parts: the <b>primary</b> beam that reaches a wall (reduced by the image receptor and grid, whose transmission stands in the set-up panel) and the <b>secondary</b> radiation (scatter from the patient plus tube leakage). A wall the beam strikes gets both; any other wall only the secondary part. The barrier is B = P d² ÷ (K<sub>1</sub> U T), as for every room on this page. The pre-filled numbers are <b>teaching values</b>, not measured or published ones: replace the air kerma per patient and the tenth-value layer with the values from the method you follow (for example the report for diagnostic x-ray facilities, or your regulator\'s guide) and from your own tube output.',
+      kids: () => [inp('im_n', 'Patients per week', ''), inp('im_Kp', 'Primary air kerma at 1 m per patient', 'mGy'), inp('im_tr', 'Receptor and grid transmission', '×'), inp('im_Ks', 'Scatter and leakage air kerma at 1 m per patient', 'mGy'), inp('im_dP', 'Distance to the wall the beam strikes', 'm'), inp('im_dS', 'Distance to a wall it never strikes', 'm'), inp('im_U', 'Use factor U of the struck wall', ''), grid(inp('im_P', 'Design limit P', 'mSv/wk'), inp('im_T', 'Occupancy T', '')), inp('im_tvl', 'Tenth-value layer at your tube voltage', 'cm')],
+      calc() {
+        const I = imagingNow();
+        return { rings: [{ r: num(st.im_dP), at: Math.PI + 0.6, text: 'struck wall, ' + fix(num(st.im_dP), 2) + ' m' }, { r: num(st.im_dS), at: -0.6, text: 'other wall, ' + fix(num(st.im_dS), 2) + ' m' }], say: 'The wall the beam strikes needs a transmission of ' + trans(I.struck.B) + ', the other wall ' + trans(I.secondary.B) + '.',
+          tiles: [Object.assign({ id: 'shield-im-tp', label: 'Wall the beam strikes: barrier' }, cm(I.struck.t, 2)), { id: 'shield-im-u', label: 'Wall the beam strikes: unshielded', value: sig(I.struck.unshielded, 3), unit: 'mGy/wk' }, Object.assign({ id: 'shield-im-ts', label: 'Other wall: barrier' }, cm(I.secondary.t, 2)), { id: 'shield-im-us', label: 'Other wall: unshielded', value: sig(I.secondary.unshielded, 3), unit: 'mGy/wk' }] };
+      },
+      more() {
+        const t = tbl('shield-im-table', 'Imaging room, wall by wall', ['Wall', '#Unshielded|mGy/wk', '#Transmission B', '#Tenth-value layers', '#Barrier|cm'], []), row = (n, r) => [n, sig(r.unshielded, 3), trans(r.B), sig(r.n, 3), isFinite(r.t) ? fix(r.t, 2) : '–'];
+        return { el: [t, dim('Air kerma of 1 mGy is taken as 1 mSv, which is conservative at diagnostic energies. The tenth-value layer is taken as constant: at diagnostic energies it grows with thickness, so use the transmission curve for your voltage when you design for real.')], paint() { const I = imagingNow(); t.setRows([row('Struck wall (primary and secondary)', I.struck), row('Struck wall, primary part only', I.primary), row('Wall not struck (secondary)', I.secondary)]); } };
+      } },
+    nucmed: { title: 'Nuclear medicine room: a patient who stays for a while (teaching worksheet)', text: 'A patient who has been given activity A<sub>0</sub> is a source that decays as 2<sup>−t/T<sub>½</sub></sup> (physical decay only: no excretion, which is conservative). Over a stay of <i>s</i> hours the air kerma at 1 m is A<sub>0</sub> Γ (T<sub>½</sub> ÷ ln 2)(1 − 2<sup>−s/T<sub>½</sub></sup>), with Γ the air-kerma-rate constant in µGy m² MBq<sup>−1</sup> h<sup>−1</sup>. The values pre-filled are <b>typical teaching values for technetium-99m</b> (half-life 6.01 h; Γ about 0.018, not read from a document here): take Γ and the tenth-value layer from the reference you work to. Self-absorption in the patient is not allowed for unless you enter a factor below 1.',
+      kids: () => [inp('nm_A', 'Administered activity', 'MBq'), inp('nm_g', 'Air-kerma-rate constant Γ', 'µGy m²/(MBq h)'), inp('nm_th', 'Physical half-life', 'h'), inp('nm_stay', 'Time the patient spends in the room', 'h'), inp('nm_at', 'Self-absorption factor', '×'), grid(inp('nm_pts', 'Patients per week', ''), inp('nm_d', 'Distance to the point', 'm'), inp('nm_P', 'Design limit P', 'mSv/wk'), inp('nm_T', 'Occupancy T', ''), inp('nm_tvl', 'Tenth-value layer', 'cm'))],
+      calc() {
+        const N = S.nucmedRoom({ A0: num(st.nm_A), gamma: num(st.nm_g), Thalf: num(st.nm_th), stay: num(st.nm_stay), attn: num(st.nm_at), patients: num(st.nm_pts), d: num(st.nm_d), P: num(st.nm_P), T: num(st.nm_T), tvl: num(st.nm_tvl) });
+        return { rings: [{ r: num(st.nm_d), at: -0.7, text: 'point at ' + fix(num(st.nm_d), 2) + ' m: ' + sig(N.unshielded, 3) + ' mGy/wk unshielded' }], say: 'The point needs a transmission of ' + trans(N.B) + ' over a week.',
+          tiles: [Object.assign({ id: 'shield-nm-t', label: 'Barrier' }, cm(N.t, 2, N.B >= 1 ? 'none needed' : '')), { id: 'shield-nm-b', label: 'Transmission needed', value: trans(N.B) }, { id: 'shield-nm-u', label: 'Weekly, unshielded at the point', value: sig(N.unshielded, 3), unit: 'mGy/wk' }, { id: 'shield-nm-k', label: 'Air kerma at 1 m per patient', value: sig(N.Kpat, 3), unit: 'mGy' }, { id: 'shield-nm-int', label: 'Time-integrated factor', value: sig(N.integ, 3), unit: 'h' }] };
+      } },
+    ct: { title: 'CT simulator: scatter air kerma per scan', text: 'A published, cited method for the scatter and leakage from a CT scanner was not read for this page, so the worksheet only does the arithmetic: you supply the scatter air kerma at 1 m for one scan (or one patient) from the method you are following, and the number of scans per week; the page gives the unshielded dose at your distance, the transmission needed and the thickness for a tenth-value layer you enter.',
+      kids: () => [grid(inp('c_scans', 'Scans per week', ''), inp('c_d', 'Distance to the point', 'm')), inp('c_k1', 'Scatter air kerma at 1 m per scan', 'mGy'), grid(inp('c_P', 'Design limit P', 'mSv/wk'), inp('c_T', 'Occupancy T', '')), inp('c_tvl', 'Tenth-value layer', 'cm')],
+      calc: () => generic('ct', { K1: num(st.c_scans) * num(st.c_k1), P: st.c_P, d: st.c_d, U: 1, T: st.c_T, tvl: st.c_tvl }) },
+    kv: { title: 'Kilovoltage room', text: 'For an orthovoltage or superficial unit the barrier is designed the same way from the weekly air kerma at 1 m. Enter the unshielded weekly air kerma at 1 m (from the tube output, the current-time product per week and the field you use), the use factor and the tenth-value layer of your material at your tube potential. No kilovoltage attenuation data were read for this page.',
+      kids: () => [inp('k_K1', 'Weekly air kerma at 1 m', 'mGy'), grid(inp('k_U', 'Use factor U', ''), inp('k_d', 'Distance to the point', 'm'), inp('k_P', 'Design limit P', 'mSv/wk'), inp('k_T', 'Occupancy T', '')), inp('k_tvl', 'Tenth-value layer', 'cm')],
+      calc: () => generic('kv', { K1: st.k_K1, P: st.k_P, d: st.k_d, U: st.k_U, T: st.k_T, tvl: st.k_tvl }) },
+  };
+  // values that came with a room's set-up go with the room picked: the set-up of that room, or none (rooms) where it has none
+  const roomSet = id => id === 'rooms' || !!(PRESET[id] && PRESET[id].room);
+  BUILD.rooms = function (wb) {
+    const NAME = Object.fromEntries(ROOMS), cur = NAME[st.room] ? st.room : 'hdr', ids = [cur].concat(ROOMS.map(r => r[0]).filter(r => r !== cur));
+    wb.own(U().select({ id: 'shield-room', label: null, ariaLabel: 'Room on the stage', items: ROOMS, value: cur, onChange: v => { if (roomSet(st.from)) { keepCopy(); st.from = PRESET[v] ? v : 'rooms'; } st.room = v; U().keepFocus(() => go('rooms')); } }));
+    dock(wb, ...ids.map(id => group(NAME[id], SHEET[id].kids(), 'shield-g-' + id, id === cur)));
+    wb.stage.appendChild(planStage(wb, { mark: () => ({ rings: SHEET[cur].calc().rings || [] }), still: true, describe: () => { const r = SHEET[cur].calc(); return NAME[cur] + ' worksheet, on the outline of the shared plan. ' + (r.empty || r.say); } }));
+    const parts = ids.map(id => {
+      const s = SHEET[id], out = h('div', { class: 'ui-tiles' }), more = s.more ? s.more() : null;
+      panel(wb, s.title, [h('p', { class: 'small', html: s.text }), id === cur ? null : out, more ? more.el : null], { id: 'shield-sheet-' + id });
+      return { id: id, more: more, put: id === cur ? stripSet(wb) : tileSet(els => { BL.clear(out); els.forEach(e => out.appendChild(e)); }) };
+    });
+    wb.panels.appendChild(limitsLine());
     refreshers.push(() => {
-      BL.clear(hd); BL.clear(ct); BL.clear(kv);
-      const H = S.hdr({ activity: num(st.h_act), gamma: num(st.h_gam), pts: num(st.h_pts), days: num(st.h_days), minutes: num(st.h_min), d: num(st.h_d), P: num(st.h_P), T: num(st.h_T), tvl: num(st.h_tvl) });
-      hd.appendChild(h('div', { class: 'ui-tiles' }, TILE('Source out per week', sig(H.hours, 3), 'h'), TILE('Workload W', exp3(H.W), 'mGy m²/wk'), TILE('Transmission B = P d² / (W T)', exp3(H.B), ''), TILE('Tenth-value layers', sig(H.n, 3), ''), TILE('Thickness', isFinite(H.t) ? fix(H.t, 1) : 'enter TVL', isFinite(H.t) ? 'cm' : '')));
-      const gen = (o, box, label) => {
-        if (!(num(o.K1) > 0)) { box.appendChild(h('p', { class: 'small dim', text: 'Enter the air kerma above to see the result.' })); return; }
-        const r = S.generic({ P: num(o.P), d: num(o.d), K1: num(o.K1), U: num(o.U), T: num(o.T), tvl: num(o.tvl) });
-        box.appendChild(h('div', { class: 'ui-tiles' }, TILE('Unshielded at the point', sig(r.unshielded, 3), 'mGy/wk'), TILE('Transmission needed', exp3(r.B), ''), TILE('Tenth-value layers', sig(r.n, 3), ''), TILE('Thickness', isFinite(r.t) ? fix(r.t, 1) : 'enter TVL', isFinite(r.t) ? 'cm' : '')));
-      };
-      gen({ K1: num(st.c_scans) * num(st.c_k1), P: st.c_P, d: st.c_d, U: 1, T: st.c_T, tvl: st.c_tvl }, ct);
-      gen({ K1: st.k_K1, P: st.k_P, d: st.k_d, U: st.k_U, T: st.k_T, tvl: st.k_tvl }, kv);
+      for (const p of parts) {
+        const r = SHEET[p.id].calc(); p.put(r.tiles); if (p.more) p.more.paint();
+        if (p.id === cur) words(wb, r.empty || r.say);
+      }
+      wb.status('The outline of the shared plan, to scale: the source stands at the isocentre and a ring is drawn at the distance typed.');
     });
   };
 
-  BUILD.rooms = function (body, wb) {
-    BUILD.rooms0(body, wb);
-    const imOut = h('div', { class: 'stack' }), nmOut = h('div', { class: 'stack' });
-    body.appendChild(h('div', { class: 'stack' },
-      BL.ui.panel('Imaging room: radiography or fluoroscopy (teaching worksheet)', [
-        h('p', { class: 'small', html: 'The weekly air kerma at 1 m has two parts: the <b>primary</b> beam that reaches a wall (reduced by the image receptor and grid, factor below) and the <b>secondary</b> radiation (scatter from the patient plus tube leakage). A wall the beam strikes gets both; any other wall only the secondary part. The barrier is B = P d² ÷ (K<sub>1</sub> U T), as for every room on this page. The pre-filled numbers are <b>teaching values</b>, not measured or published ones: replace the air kerma per patient and the tenth-value layer with the values from the method you follow (for example the report for diagnostic x-ray facilities, or your regulator\'s guide) and from your own tube output.' }),
-        grid(inp('im_n', 'Patients per week', ''), inp('im_Kp', 'Primary air kerma at 1 m per patient', 'mGy'), inp('im_tr', 'Receptor and grid transmission', '×'), inp('im_Ks', 'Scatter and leakage air kerma at 1 m per patient', 'mGy')),
-        grid(inp('im_dP', 'Distance to the wall the beam strikes', 'm'), inp('im_dS', 'Distance to a wall it never strikes', 'm'), inp('im_U', 'Use factor U of the struck wall', ''), inp('im_P', 'Design limit P', 'mSv/wk'), inp('im_T', 'Occupancy T', ''), inp('im_tvl', 'Tenth-value layer at your tube voltage', 'cm')), imOut]),
-      BL.ui.panel('Nuclear medicine room: a patient who stays for a while (teaching worksheet)', [
-        h('p', { class: 'small', html: 'A patient who has been given activity A<sub>0</sub> is a source that decays as 2<sup>−t/T<sub>½</sub></sup> (physical decay only: no excretion, which is conservative). Over a stay of <i>s</i> hours the air kerma at 1 m is A<sub>0</sub> Γ (T<sub>½</sub> ÷ ln 2)(1 − 2<sup>−s/T<sub>½</sub></sup>), with Γ the air-kerma-rate constant in µGy m² MBq<sup>−1</sup> h<sup>−1</sup>. The values pre-filled are <b>typical teaching values for technetium-99m</b> (half-life 6.01 h; Γ about 0.018, not read from a document here): take Γ and the tenth-value layer from the reference you work to. Self-absorption in the patient is not allowed for unless you enter a factor below 1.' }),
-        grid(inp('nm_A', 'Administered activity', 'MBq'), inp('nm_g', 'Air-kerma-rate constant Γ', 'µGy m²/(MBq h)'), inp('nm_th', 'Physical half-life', 'h'), inp('nm_stay', 'Time the patient spends in the room', 'h'), inp('nm_at', 'Self-absorption factor', '×')),
-        grid(inp('nm_pts', 'Patients per week', ''), inp('nm_d', 'Distance to the point', 'm'), inp('nm_P', 'Design limit P', 'mSv/wk'), inp('nm_T', 'Occupancy T', ''), inp('nm_tvl', 'Tenth-value layer', 'cm')), nmOut])));
-    refreshers.push(() => {
-      BL.clear(imOut); BL.clear(nmOut);
-      const I = S.imagingRoom({ patients: num(st.im_n), Kp: num(st.im_Kp), tr: num(st.im_tr), Ks: num(st.im_Ks), dP: num(st.im_dP), dS: num(st.im_dS), U: num(st.im_U), P: num(st.im_P), T: num(st.im_T), tvl: num(st.im_tvl) });
-      imOut.appendChild(h('div', { class: 'ui-tiles' }, TILE('Wall the beam strikes: unshielded', sig(I.struck.unshielded, 3), 'mGy/wk', 'shield-im-u'), TILE('Wall the beam strikes: barrier', isFinite(I.struck.t) ? fix(I.struck.t, 2) : 'enter TVL', isFinite(I.struck.t) ? 'cm' : '', 'shield-im-tp'),
-        TILE('Other wall: unshielded', sig(I.secondary.unshielded, 3), 'mGy/wk', 'shield-im-us'), TILE('Other wall: barrier', isFinite(I.secondary.t) ? fix(I.secondary.t, 2) : 'enter TVL', isFinite(I.secondary.t) ? 'cm' : '', 'shield-im-ts')));
-      imOut.appendChild(tbl(['Wall', 'Unshielded, mGy/wk', 'Transmission B', 'Tenth-value layers', 'Barrier, cm'], [['Struck wall (primary and secondary)', sig(I.struck.unshielded, 3), exp3(I.struck.B), sig(I.struck.n, 3), isFinite(I.struck.t) ? fix(I.struck.t, 2) : '–'], ['Struck wall, primary part only', sig(I.primary.unshielded, 3), exp3(I.primary.B), sig(I.primary.n, 3), isFinite(I.primary.t) ? fix(I.primary.t, 2) : '–'], ['Wall not struck (secondary)', sig(I.secondary.unshielded, 3), exp3(I.secondary.B), sig(I.secondary.n, 3), isFinite(I.secondary.t) ? fix(I.secondary.t, 2) : '–']], ['', 'n', 'n', 'n', 'n']));
-      imOut.appendChild(h('p', { class: 'small dim', text: 'Air kerma of 1 mGy is taken as 1 mSv, which is conservative at diagnostic energies. The tenth-value layer is taken as constant: at diagnostic energies it grows with thickness, so use the transmission curve for your voltage when you design for real.' }));
-      const N = S.nucmedRoom({ A0: num(st.nm_A), gamma: num(st.nm_g), Thalf: num(st.nm_th), stay: num(st.nm_stay), attn: num(st.nm_at), patients: num(st.nm_pts), d: num(st.nm_d), P: num(st.nm_P), T: num(st.nm_T), tvl: num(st.nm_tvl) });
-      nmOut.appendChild(h('div', { class: 'ui-tiles' }, TILE('Time-integrated factor', sig(N.integ, 3), 'h', 'shield-nm-int'), TILE('Air kerma at 1 m per patient', sig(N.Kpat, 3), 'mGy', 'shield-nm-k'), TILE('Weekly, unshielded at the point', sig(N.unshielded, 3), 'mGy/wk', 'shield-nm-u'),
-        TILE('Transmission needed', exp3(N.B), '', 'shield-nm-b'), TILE('Barrier', isFinite(N.t) ? fix(N.t, 2) : (N.B >= 1 ? 'none needed' : 'enter TVL'), isFinite(N.t) ? 'cm' : '', 'shield-nm-t')));
-    });
-  };
-
-  BUILD.report = function (body) {
-    const pre = h('pre', { id: 'shield-report', class: 'well', style: 'white-space:pre-wrap;font-family:var(--font-m);font-size:calc(12.5px * var(--ts));overflow-x:auto' });
-    body.appendChild(h('div', { class: 'stack' }, h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', id: 'shield-copy', text: 'Copy the report', on: { click: () => BL.copy(S.report(), 'Report copied') } }),
-      h('button', { type: 'button', class: 'btn', id: 'shield-load', text: 'Load the worked example', on: { click: () => { load('example'); } } }),
-      h('button', { type: 'button', class: 'btn', id: 'shield-blank', text: 'Start a blank design', on: { click: () => { blank(); } } })), pre));
-    refreshers.push(() => { pre.textContent = S.report(); });
+  BUILD.report = function (wb) {
+    dock(wb, dockBeam(true), dockWork(), dockRoom());
+    wb.stage.appendChild(planStage(wb, { onPick: () => words(wb, designWords(design())) }));
+    wb.own(U().button({ id: 'shield-copy', label: 'Copy the report', icon: 'copy', onClick: () => BL.copy(S.report(), 'Report copied') }));
+    wb.own(U().button({ id: 'shield-load', label: 'Load the worked example', size: 'small', onClick: () => load('example') }));
+    wb.own(U().button({ id: 'shield-blank', label: 'Start a blank design', kind: 'quiet', size: 'small', onClick: () => blank() }));
+    const pre = h('pre', { id: 'shield-report', class: 'well shield-report' });
+    panel(wb, 'The report: every number with its equation and source', [pre], { span: 'all', id: 'shield-report-panel' });
+    const tiles = stripSet(wb);
+    refreshers.push(() => { const D = design(); pre.textContent = S.report(); tiles(D.bars.filter(b => b.des).map(wallTile).concat(loadTiles(D))); designStatus(wb, D); words(wb, designWords(D)); });
   };
 
   // ---------- my survey readings (own data) ----------
@@ -946,108 +1219,152 @@
   }
   BL.shielding.surveySample = surveySample; BL.shielding.takeSurvey = takeSurvey;
   BL.shielding.setSurvey = rows => { svRows = rows; refreshers.forEach(f => f()); };
-  BUILD.mysurvey = function (body, wb) {
-    wb.tiles.style.display = '';
+  BUILD.mysurvey = function (wb) {
     const held = BL.importer.recall(SURVEY_KEY); if (held && !svRows.length) svRows = held.rows2 || takeSurvey(held);
-    const out = h('div', { class: 'stack' }), chartBox2 = h('div');
-    const ctl = h('div', { class: 'stack' }), status = h('p', { class: 'small muted', id: 'shield-sv2-status' });
-    ctl.appendChild(h('div', { class: 'row' }, BL.ui.button({ id: 'shield-sv2-load', label: 'Load my readings', icon: 'download', kind: 'primary', onClick: () => {
-      BL.importer.open({ accept: ['table'], title: 'Your survey readings', help: 'One row per point of interest: its name (W, E, N, S, C or west, east, north, south, roof) and the meter reading. A dose-rate column (Gy/min at 1 m while you measured) and a conditions column are optional. Use room and equipment details only: no names or patient numbers.', sample: surveySample,
-        columns: [{ id: 'point', label: 'Point of interest', match: /point|loc|wall|name|pos/i, index: 0 }, { id: 'reading', label: 'Meter reading', match: /read|rate|dose|sv/i, index: 1, units: [['µSv/h', 1], ['nSv/h', 0.001], ['mSv/h', 1000]] },
-          { id: 'rate', label: 'Linac dose rate while measuring', required: false, match: /gy|rate.*min|mu|output/i, units: [['Gy/min', 1], ['cGy/min', 0.01]] }, { id: 'cond', label: 'Conditions', required: false, match: /cond|gantry|angle|note|field/i }, { id: 'hours', label: 'Beam-on hours per week at this point', required: false, match: /hour|h\/wk|time/i }],
-        onData: res => { svRows = takeSurvey(res); res.rows2 = svRows; BL.importer.remember(SURVEY_KEY, res, res.keep ? true : undefined); if (res.fromSample) { st.tab = 'mysurvey'; } refresh(); } });
-    } }), BL.importer.clearButton(SURVEY_KEY, () => { svRows = []; refresh(); })));
-    ctl.appendChild(status); ctl.appendChild(BL.importer.privacyNote());
-    ctl.appendChild(h('p', { class: 'small muted', text: 'The design above (Plan and inputs) gives the predicted dose rate behind each wall at the dose rate you set there. Your readings are scaled to that dose rate if you give the dose rate you measured at.' }));
-    wb.rail.appendChild(BL.ui.group('Your survey readings', [ctl]));
-    wb.rail.appendChild(BL.ui.group('Weekly dose conversion', [grid(inp('rate', 'Dose rate the design assumes', 'Gy/min')), h('p', { class: 'small muted', id: 'shield-sv2-hours', text: '' }), h('p', { class: 'small muted', text: 'Weekly dose at a point = reading, scaled to the design dose rate, times the beam-on hours that point sees. The beam-on time is the weekly workload divided by the dose rate (for a primary wall, times its use factor of 0.25 as in the design; for a secondary wall, the leakage workload). Occupancy then multiplies it before it meets the limit P. Give a Beam-on hours column to use your own.' })]));
-    body.appendChild(BL.ui.panel('Your readings against the design', [out], { span: 'all', id: 'shield-sv2-panel' }));
-    body.appendChild(BL.ui.panel('Measured and predicted dose rate behind each barrier', [chartBox2], { span: 'all', id: 'shield-sv2-chart' }));
-    body.appendChild(BL.ui.panel('What this comparison assumes', [h('ul', { class: 'prose small' },
+    const status = h('p', { class: 'small muted', id: 'shield-sv2-status' });
+    const loadIn = () => BL.importer.open({ accept: ['table'], title: 'Your survey readings', help: 'One row per point of interest: its name (W, E, N, S, C or west, east, north, south, roof) and the meter reading. A dose-rate column (Gy/min at 1 m while you measured) and a conditions column are optional. Use room and equipment details only: no names or patient numbers.', sample: surveySample,
+      columns: [{ id: 'point', label: 'Point of interest', match: /point|loc|wall|name|pos/i, index: 0 }, { id: 'reading', label: 'Meter reading', match: /read|rate|dose|sv/i, index: 1, units: [['µSv/h', 1], ['nSv/h', 0.001], ['mSv/h', 1000]] },
+        { id: 'rate', label: 'Linac dose rate while measuring', required: false, match: /gy|rate.*min|mu|output/i, units: [['Gy/min', 1], ['cGy/min', 0.01]] }, { id: 'cond', label: 'Conditions', required: false, match: /cond|gantry|angle|note|field/i }, { id: 'hours', label: 'Beam-on hours per week at this point', required: false, match: /hour|h\/wk|time/i }],
+      onData: res => { svRows = takeSurvey(res); res.rows2 = svRows; BL.importer.remember(SURVEY_KEY, res, res.keep ? true : undefined); if (res.fromSample) { st.tab = 'mysurvey'; } update(); } });
+    wb.own(U().button({ id: 'shield-sv2-load', label: 'Load my readings', icon: 'download', onClick: loadIn }));
+    dock(wb, group('Your survey readings', [status, h('div', { class: 'row' }, BL.importer.clearButton(SURVEY_KEY, () => { svRows = []; update(); })), BL.importer.privacyNote(), h('p', { class: 'small muted', text: 'The design on the Plan page gives the predicted dose rate behind each wall, at the dose rate under Weekly dose conversion. Your readings are scaled to that dose rate if you give the dose rate you measured at.' })], 'shield-g-own', true),
+      group('Weekly dose conversion', [inp('rate', 'Dose rate the design assumes', 'Gy/min'), h('p', { class: 'small muted', id: 'shield-sv2-hours', text: '' }), h('p', { class: 'small muted', text: 'Weekly dose at a point = reading, scaled to the design dose rate, times the beam-on hours that point sees. The beam-on time is the weekly workload divided by the dose rate (for a primary wall, times its use factor of 0.25 as in the design; for a secondary wall, the leakage workload). Occupancy then multiplies it before it meets the limit P. Give a Beam-on hours column to use your own.' })], 'shield-g-conv'), dockBeam(), dockWork(['rate']), dockRoom());
+    let ROWS = [];
+    const c = chartIn('shield-sv2-chart'), of = b => (b ? ROWS.filter(r => r.id === b.id) : []);
+    // the readings at a wall, on the plan: the largest of them against the prediction
+    const top = b => of(b).sort((p, q) => q.scaled - p.scaled)[0], result = b => { const l = of(b); return l.some(r => r.meets === false) ? 'bad' : l.some(r => r.meets === true) ? 'good' : ''; };
+    const tag = b => { const w = top(b); return w ? { text: 'read ' + sig(w.scaled, 3) + ', predicted ' + (isFinite(w.pred) ? sig(w.pred, 3) : '–') + ' µSv/h', kind: result(b) } : { text: b && b.des ? 'no reading here' : 'no design yet', kind: '' }; };
+    const say = b => b.name + ': ' + (top(b) ? tag(b).text + ', ' + ({ bad: 'the weekly dose exceeds the limit.', good: 'the weekly dose meets the limit.' }[result(b)] || 'no limit for this point.') : 'no reading here.');
+    const plan = planStage(wb, { mark: () => ({ tag: tag }), say: say, onPick: () => update() });
+    wb.panes([{ id: 'chart', title: 'Measured and predicted dose rate', el: c.el }, { id: 'plan', title: 'Where the points are', el: plan }]);
+    wb.trace({ chart: c.chart });
+    const cols = ['Point', 'Barrier', '#Reading|µSv/h', '#Scaled|µSv/h', '#Predicted|µSv/h', '#Measured ÷ predicted', '#Weekly dose|mSv', '#T × weekly|mSv', '#Limit P|mSv/wk', 'Result'];
+    const table = tbl('shield-sv2-table', 'Your readings against the design', cols, [], { empty: 'Nothing to compare yet.' });
+    panel(wb, 'Your readings against the design', [table], { span: 'all', id: 'shield-sv2-panel' });
+    panel(wb, 'What this comparison assumes', [h('ul', { class: 'prose small' },
       h('li', { text: 'The reading is a dose-equivalent rate in µSv per hour (nSv and mSv per hour are converted) taken behind the barrier with the beam on and the gantry pointing at it (for a secondary wall, any gantry angle with the maximum field).' }),
       h('li', { text: 'The prediction is the instantaneous dose rate from the Dose rates tab for the barrier as built (or the thickness you entered), at the dose rate you set. If you give the dose rate you measured at, the reading is scaled in proportion.' }),
       h('li', { text: 'A ratio above 1 means more than predicted. The flag at 1.5 is a teaching value, not a regulatory criterion: survey meters, pulsed beams, scatter and conservatism in the design all move it, so investigate and repeat rather than conclude.' }),
-      h('li', { text: 'The weekly dose uses the hours and use factor shown, and is compared with the design limit P after multiplying by the occupancy T from the design table. Your regulator sets P and T, not this page.' }))], { span: 'all' }));
-    const charts2 = [];
-    function refresh() { for (const f of refreshers) { try { f(); } catch (e) { console.error(e); } } }
+      h('li', { text: 'The weekly dose uses the hours and use factor shown, and is compared with the design limit P after multiplying by the occupancy T from the design table. Your regulator sets P and T, not this page.' }))], { span: 'all' });
+    const tiles = stripSet(wb);
     refreshers.push(() => {
-      const D = design(), rate = num(st.rate) || 0, rows = S.surveyOwn(svRows, D.bars, { rate: rate, hPrim: rate > 0 ? D.wl.Wiso * 0.25 / (rate * 60) : 0, hSec: rate > 0 ? D.wl.WL / (rate * 60) : 0 });
-      BL.shielding.last = { rows: rows, hPrim: rate > 0 ? D.wl.Wiso * 0.25 / (rate * 60) : 0, hSec: rate > 0 ? D.wl.WL / (rate * 60) : 0 };
-      { const hp = BL.$('shield-sv2-hours'); if (hp) hp.textContent = rate > 0 ? 'With these inputs: beam-on ' + fix(D.wl.Wiso / (rate * 60), 2) + ' h per week in all, so ' + fix(D.wl.Wiso * 0.25 / (rate * 60), 2) + ' h toward a primary wall and ' + fix(D.wl.WL / (rate * 60), 2) + ' h for a secondary wall.' : ''; }
+      const D = design(), rate = num(st.rate) || 0, hP = rate > 0 ? D.wl.Wiso * 0.25 / (rate * 60) : 0, hS = rate > 0 ? D.wl.WL / (rate * 60) : 0, rows = ROWS = S.surveyOwn(svRows, D.bars, { rate: rate, hPrim: hP, hSec: hS });
+      BL.shielding.last = { rows: rows, hPrim: hP, hSec: hS };
+      { const hp = BL.$('shield-sv2-hours'); if (hp) hp.textContent = rate > 0 ? 'With these inputs: beam-on ' + fix(D.wl.Wiso / (rate * 60), 2) + ' h per week in all, so ' + fix(hP, 2) + ' h toward a primary wall and ' + fix(hS, 2) + ' h for a secondary wall.' : ''; }
       status.textContent = rows.length ? 'Your survey: ' + rows.length + ' readings' + (held && held.name ? ' from ' + held.name : '') + '.' : 'No readings loaded yet. Load your own, or the sample.';
-      BL.clear(wb.tiles);
       const nm = rows.filter(r => r.meets === true).length, nb = rows.filter(r => r.meets === false).length, hi = rows.filter(r => r.high).length, worst = rows.reduce((a, r) => (isFinite(r.ratio) && r.ratio > a ? r.ratio : a), 0);
-      wb.tiles.appendChild(BL.ui.tile({ id: 'shield-sv2-n', label: 'Points surveyed', value: rows.length }));
-      wb.tiles.appendChild(BL.ui.tile({ id: 'shield-sv2-meet', label: 'Meet the weekly limit', value: nm, unit: 'of ' + rows.filter(r => r.meets !== null).length, state: nb ? 'bad' : rows.length ? 'good' : '', stateLabel: nb ? nb + ' exceed' : 'all meet' }));
-      wb.tiles.appendChild(BL.ui.tile({ id: 'shield-sv2-high', label: 'Above 1.5 × predicted', value: hi, state: hi ? 'warn' : rows.length ? 'good' : '', stateLabel: hi ? 'investigate' : 'none' }));
-      wb.tiles.appendChild(BL.ui.tile({ id: 'shield-sv2-worst', label: 'Largest measured ÷ predicted', value: worst ? fix(worst, 2) : '–' }));
-      BL.clear(out);
-      if (!rows.length) out.appendChild(h('p', { class: 'muted', text: 'Nothing to compare yet.' }));
-      else out.appendChild(tbl(['Point', 'Barrier', 'Reading, µSv/h', 'Scaled, µSv/h', 'Predicted, µSv/h', 'Measured ÷ predicted', 'Weekly dose, mSv', 'T × weekly, mSv', 'Limit P, mSv/wk', 'Result'],
-        rows.map(r => [r.point + (r.cond ? ' (' + r.cond + ')' : ''), r.id ? NAMES[r.id] : 'not recognised', sig(r.reading, 3), sig(r.scaled, 3), isFinite(r.pred) ? sig(r.pred, 3) : '–', isFinite(r.ratio) ? fix(r.ratio, 2) : '–', sig(r.weekly, 3), sig(r.weeklyT, 3), isFinite(r.P) ? sig(r.P, 3) : '–',
-          r.meets === null ? h('span', { class: 'small dim', text: 'no limit for this point' }) : BL.ui.badge(r.meets ? (r.high ? 'meets limit, above design' : 'meets limit') : 'exceeds limit', r.meets ? (r.high ? 'warn' : 'good') : 'bad')]), ['', '', 'n', 'n', 'n', 'n', 'n', 'n', 'n', '']));
-      while (charts2.length) { try { charts2.pop().destroy(); } catch (e) { /* gone */ } }
-      BL.clear(chartBox2);
-      const ids = rows.filter(r => r.id).map(r => r.id);
-      if (ids.length) {
-        const c = new BL.Chart(chartBox2, { aspect: 0.4, maxH: 280, minH: 200 }); charts2.push(c);
-        const xs = rows.filter(r => r.id).map((r, i) => i + 1);
-        c.set({ x: { label: 'point (' + rows.filter(r => r.id).map((r, i) => (i + 1) + ' = ' + r.id).join(', ') + ')', min: 0.5, max: xs.length + 0.5 }, y: { label: 'dose rate', unit: 'µSv/h', min: 0 },
-          series: [{ name: 'your readings (scaled)', color: '--s1', markers: 'circle', width: 0.001, pts: rows.filter(r => r.id).map((r, i) => [i + 1, r.scaled]) }, { name: 'predicted by the design', color: '--s2', markers: 'diamond', width: 0.001, pts: rows.filter(r => r.id && isFinite(r.pred)).map(r => [rows.filter(z => z.id).indexOf(r) + 1, r.pred]) }],
-          legendAlways: true, label: 'Measured and predicted dose rate at each point', empty: 'Load readings to see them here.' });
-      }
+      // a reading whose point is no wall of the plan, or whose wall has no limit, has not met anything
+      const lost = rows.filter(r => !r.id).length, open = rows.length - nm - nb, openSay = lost ? lost + (lost === 1 ? ' point' : ' points') + ' not recognised' : open + (open === 1 ? ' point' : ' points') + ' without a limit';
+      tiles([{ id: 'shield-sv2-meet', label: 'Meet the weekly limit', value: nm, unit: 'of ' + (nm + nb), state: nb ? 'bad' : open ? 'warn' : rows.length ? 'good' : '', stateLabel: nb ? nb + ' exceed' : open ? openSay : 'all meet' }, { id: 'shield-sv2-high', label: 'Above 1.5 × predicted', value: hi, state: hi ? 'warn' : rows.some(r => r.high === false) ? 'good' : '', stateLabel: hi ? 'investigate' : 'none' }, { id: 'shield-sv2-worst', label: 'Largest measured ÷ predicted', value: worst ? fix(worst, 2) : '–' }, { id: 'shield-sv2-n', label: 'Points surveyed', value: rows.length }]);
+      table.setRows(rows.map(r => [r.point + (r.cond ? ' (' + r.cond + ')' : ''), r.id ? NAMES[r.id] : 'not recognised', sig(r.reading, 3), sig(r.scaled, 3), isFinite(r.pred) ? sig(r.pred, 3) : '–', isFinite(r.ratio) ? fix(r.ratio, 2) : '–', sig(r.weekly, 3), sig(r.weeklyT, 3), isFinite(r.P) ? sig(r.P, 3) : '–',
+        r.meets === null ? h('span', { class: 'small dim', text: 'no limit for this point' }) : U().badge(r.meets ? (r.high ? 'meets limit, above design' : 'meets limit') : 'exceeds limit', r.meets ? (r.high ? 'warn' : 'good') : 'bad')]));
+      const known = rows.filter(r => r.id);
+      c.chart.set({ x: { label: known.length ? 'Point (' + known.map((r, i) => (i + 1) + ' = ' + r.id).join(', ') + ')' : 'Point', name: 'point', min: 0.5, max: Math.max(5, known.length) + 0.5 }, y: { label: 'Dose rate', unit: 'µSv/h', min: 0, max: known.length ? undefined : 10 },
+        series: !known.length ? [] : [{ name: 'Your readings (scaled)', markers: 'circle', width: 0, pts: known.map((r, i) => [i + 1, r.scaled]) }, { name: 'Predicted by the design', markers: 'square', width: 0, pts: known.map((r, i) => [i + 1, r.pred]).filter(p => isFinite(p[1])) }],
+        legendAlways: true, label: 'Measured and predicted dose rate at each point', empty: 'Press Load my readings to see them here: the dialog also has a sample.' });
+      wb.status(rows.length ? 'Readings scaled to the dose rate the design assumes.' : 'No readings loaded yet.', rows.length ? { chip: nb ? { text: nb + (nb === 1 ? ' point exceeds its limit' : ' points exceed their limit'), kind: 'bad' } : open ? { text: openSay, kind: 'warn' } : { text: 'every point meets its limit', kind: 'good' } } : null);
+      words(wb, SEL ? say(D.bars.find(z => z.id === SEL)) : !rows.length ? '' : (nm + nb ? nm + ' of ' + (nm + nb) + ' points meet their weekly limit' + (nb ? ' and ' + nb + ' exceed it' : '') : 'No reading could be compared with a limit') + (open ? '; ' + openSay + (lost ? ' (use W, E, N, S, C or the name of the wall)' : '') : '') + (worst ? '; the largest reading is ' + fix(worst, 2) + ' times the prediction.' : '.'));
     });
-    if (ui.charts) ui.charts.push({ destroy() { while (charts2.length) { try { charts2.pop().destroy(); } catch (e) { /* gone */ } } } });
   };
 
   // ---------- the page ----------
-  let WB = null, TABSEL = null, bodyEl = null, tryEl = null;
-  function show(t) {
-    if (!BUILD[t]) t = 'plan';
-    st.tab = t; save();
-    if (TABSEL) TABSEL.value = t;
+  let WB = null, TABSEL = null, SETUPS = null;
+  const TABNAME = Object.fromEntries(TABS);
+  const STAGE = { primary: 'Thickness curve', secondary: 'Thickness curve', survey: 'Survey', mysurvey: 'My survey', compare: 'Slab' };      // the name of the stage, else Plan view
+  // st.from says where the values on show came from: a set-up, 'rooms' (a room without a set-up of its own) or '' (the trainee's own
+  // design). The address and the switcher name that and nothing else, on every page: a page's own name could be the name of a
+  // set-up. The crumb and the window title name the page when it is not the one the address opens
+  const holder = () => (PRESET[st.from] ? st.from : null), address = () => 'shielding' + (st.from ? '-' + st.from : '');
+  const pageName = () => ((st.from ? (PRESET[st.from] || {}).tab : 'plan') === st.tab ? '' : TABNAME[st.tab]);
+  // a page is chosen: no new history entry, the values stay
+  function go(t) {
+    st.tab = BUILD[t] ? t : 'plan'; save();
+    if (TABSEL && TABSEL.value !== st.tab) TABSEL.value = st.tab;
+    const at = holder();
+    SETUPS.current = at; BL.link(address(), pageName()); BL.setTitle('');
+    if (WB.chips && WB.chips.setCurrent) WB.chips.setCurrent(at);
     build();
+    const I = U().workbenchNow && U().workbenchNow(); if (I && I.snapNow) I.snapNow();      // Reset set-up knows the controls of this page too
   }
   function build() {
-    if (stopMC) stopMC();
-    if (tryEl) tryEl.say(TRY[st.tab] || '');
-    refreshers = []; ui = { charts: ui.charts || [] };
-    for (const k of ['rail', 'stage', 'toolbar', 'tiles', 'panels']) BL.clear(WB[k]);
-    WB.stageEl.style.display = 'none'; WB.tiles.style.display = 'none';
-    BUILD[st.tab](WB.panels, WB);
+    if (stopMC) { stopMC(); stopMC = null; }
+    clearTimeout(restT); freeCharts(); freePlans(); refreshers = []; ui = {};
+    const wb = WB;
+    wb.trace(null); wb.panes(null); wb.clearOwn(); wb.primary(null); wb.strip.clear(); wb.words(null); wb.predictSlot(null); wb.status(null);
+    for (const k of ['rail', 'stage', 'panels']) BL.clear(wb[k]);
+    BL.calmL2.hint(wb, 'shield-try', TRY[st.tab] || '');
+    wb.root.setAttribute('data-page', st.tab);
+    wb.stageEl.setAttribute('aria-label', STAGE[st.tab] || 'Plan view'); wb.toolbar.setAttribute('aria-label', (STAGE[st.tab] || 'Plan view') + ' tools');
+    for (const i of ['shield-toolbar-label', 'shield-stage-heading']) { const e = BL.$(i); if (e) e.textContent = STAGE[st.tab] || 'Plan view'; }
+    BUILD[st.tab](wb);
     update();
   }
-  function load(id) {
-    setDefaults();
-    Object.assign(st, JSON.parse(JSON.stringify(PRESET[id] || {})));
-    if (!Array.isArray(st.sv_log)) st.sv_log = [];
-    save(); if (TABSEL) TABSEL.value = st.tab; build();
+  // the pages share one set of values, so what was there is kept, under the name of where it came from, before another set takes
+  // its place. The trainee's own design is kept in the store as well: it outlives a reload
+  let held = false;                                // st holds something that was on show before
+  const KEPT = {}, OWN = 'shielding-own';
+  const keepCopy = () => { if (!held) return; const t = JSON.stringify(st); if (st.from) KEPT[st.from] = t; else { try { BL.store.set(OWN, JSON.parse(t)); } catch (e) { /* no storage */ } } };
+  const copyOf = id => { try { return id ? JSON.parse(KEPT[id] || 'null') : JSON.parse(JSON.stringify(BL.store.get(OWN, null))); } catch (e) { return null; } };
+  const fresh = () => { if (!Array.isArray(st.sv_log)) st.sv_log = []; SEL = null; CV.guess = NaN; CV.seen = false; mcState = null; save(); };
+  function apply(id) {
+    keepCopy();
+    setDefaults(); Object.assign(st, JSON.parse(JSON.stringify(PRESET[id])), { from: id });
+    fresh();
   }
+  // the page is entered with no set-up applied (Back, a reload, the plain address): the values kept for that address, else the
+  // set-up as it is; an own design that never was starts from the values on show
+  function take(id) {
+    if (st.from === id) return;
+    const was = copyOf(id);
+    if (!was && PRESET[id]) { apply(id); return; }
+    keepCopy();
+    if (was) { setDefaults(); Object.assign(st, was); }
+    st.from = id;
+    if (was) fresh(); else save();
+  }
+  // both end on another page: its tab takes the focus the button had
+  const toTab = () => { const t = BL.$('shield-tab-' + st.tab); if (t) { try { t.focus({ preventScroll: true }); } catch (e) { /* the focus is a nicety */ } } };
+  function load(id) { apply(id); go(st.tab); toTab(); }
   function blank() {
-    setDefaults(); Object.assign(st, { tab: st.tab, pts: '', dpp: '', days: 5, N_a: '', S_a: '', W_P: '', E_P: '', N_P: '', S_P: '', C_P: '', W_T: '', E_T: '', N_T: '', S_T: '', C_T: '' });
-    save(); build();
+    keepCopy();
+    setDefaults(); Object.assign(st, { pts: '', dpp: '', days: 5, N_a: '', S_a: '', W_P: '', E_P: '', N_P: '', S_P: '', C_P: '', W_T: '', E_T: '', N_T: '', S_T: '', C_T: '', from: '' });
+    fresh(); go('plan'); toTab();
   }
+  // the page read again by the browser: what was typed is kept, although its address names a set-up
+  const readAgain = () => { try { return BL.navKind() === 'load' && performance.getEntriesByType('navigation')[0].type === 'reload' && !!BL.store.get('shielding', null); } catch (e) { return false; } };
   BL.views.shielding = {
     enter(r, arg) {
-      alive = true; root = r;
-      setDefaults();
-      try { Object.assign(st, BL.store.get('shielding', {})); } catch (e) { /* none saved */ }
+      alive = true;
+      // the store hands back the object it was given, which is st itself: a copy is read before the defaults go in
+      let kept = null;
+      try { kept = JSON.parse(JSON.stringify(BL.store.get('shielding', null))); } catch (e) { /* none saved */ }
+      setDefaults(); Object.assign(st, kept || {}); held = !!kept;
+      if (st.from !== 'rooms' && !PRESET[st.from]) st.from = '';
       if (!Array.isArray(st.sv_log)) st.sv_log = [];
       if (!BUILD[st.tab]) st.tab = 'plan';
-      WB = BL.ui.workbench({ id: 'shield', eyebrow: 'Radiation protection', title: 'Shielding design', stage: 'surface', stageTitle: 'Plan view',
+      const known = arg && PRESET[arg] ? arg : null, page = arg && !known && BUILD[arg] ? arg : null;
+      // Reset set-up: which tab is open, where the values came from and what was measured is no change; a typed box keeps its number as text
+      SETUPS = { view: 'shielding', current: known, restores: true, state: () => JSON.stringify(Object.assign({}, st, { tab: '', from: '', sv_log: '', sv_shown: '', sv_pos: '' }), (k, v) => (typeof v === 'string' && v.trim() && isFinite(v) ? +v : v)) };
+      BL.addStyle('shielding', CSS);
+      WB = U().workbench({ id: 'shield', eyebrow: 'Radiation protection', title: 'Shielding design', stageTitle: 'Plan view',
         purpose: 'Design the barriers, maze and door of a linac bunker the way a physicist does, work through the imaging and nuclear medicine rooms, check the result against dose rates, compare your own survey readings with the design, and test the tenth-value layers against this program\'s own Monte Carlo.',
-        presets: { view: 'shielding', current: arg, restores: true, state: () => JSON.stringify(Object.assign({}, st, { tab: '', sv_log: '', sv_shown: '', sv_pos: '' }), (k, v) => (typeof v === 'string' && v.trim() && isFinite(v) ? +v : v)) },      // which tab is open and what was measured is no change; a typed box keeps its number as text
+        presets: SETUPS,
         limits: 'A teaching calculator that follows the method in the IAEA handbook (Podgorsak 2005, chapter 16) and the structure of IAEA SRS-47 and NCRP 151. Those two reports were not opened for this page (NCRP 151 values are as reproduced in the documents named), so tenth-value layers, scatter fractions and reflection coefficients come from the sources named beside each number, or are values you enter. Limits and occupancy are set by your regulator. Not for use in a real design.',
         about: [h('p', { text: 'Barriers are designed to the weekly limit P with the workload, use and occupancy you enter, then checked as instantaneous dose rates. The plan is drawn to scale from the distances you type. The imaging and nuclear medicine worksheets do the arithmetic only: the air kerma per patient and the tenth-value layer come from the method you follow, or are clearly marked teaching values. Survey readings you load are compared with the design in the same units, and stay in this browser.' })] });
-      BL.calmL2.setup(WB, { fold: { open: ['Workload'] }, announce: true });   // the workload is set before the first run, with the beam and material
+      BL.calmL2.setup(WB, { fold: true, announce: true });
       r.appendChild(WB.root);
-      bodyEl = WB.panels;
-      TABSEL = BL.ui.tabs({ id: 'shield-tab', label: 'Shielding pages', items: TABS.map(t => [t[0], t[1]]), value: st.tab, onChange: v => show(v) });
-      tryEl = BL.calmL2.line('shield-try');
-      WB.root.insertBefore(TABSEL, WB.root.querySelector('.wb-body')); WB.root.insertBefore(tryEl, WB.root.querySelector('.wb-body'));
+      if (arg && !known && !page) BL.unknownArg('shielding', arg);
+      // a set-up is applied when it is picked or first opened; on Back the trainee's values stay and only the page follows the address
+      WB.setup(known, () => { if (known && !(readAgain() && st.from === known)) apply(known); });
+      if (known) take(known);
+      else if (page === 'rooms' && (st.from === 'rooms' || KEPT.rooms)) take('rooms');
+      else { take(''); if (page) st.tab = page; }
+      held = true; save();
+      if (pageName()) BL.setTitle(pageName());
+      WB.topics(TABSEL = U().tabs({ id: 'shield-tab', label: 'Shielding pages', items: TABS.map(t => [t[0], t[1]]), value: st.tab, panel: WB.root.querySelector('.wb-body'), onChange: v => go(v) }));
       W3.add(MISSIONS);
-      if (arg && PRESET[arg]) load(arg); else build();
+      build();
     },
-    leave() { alive = false; if (stopMC) stopMC(); if (ui.charts) for (const c of ui.charts) { try { c.destroy(); } catch (e) { /* gone */ } } refreshers = []; mcState = null; WB = null; TABSEL = null; tryEl = null; svRows = []; },
+    leave() { alive = false; if (stopMC) stopMC(); stopMC = null; clearTimeout(restT); freeCharts(); freePlans(); refreshers = []; ui = {}; mcState = null; WB = null; TABSEL = null; SETUPS = null; svRows = []; SEL = null; },
   };
 })();
