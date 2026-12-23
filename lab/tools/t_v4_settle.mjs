@@ -17,8 +17,11 @@
 //      never marks; imaging, whose dock holds no control, offers no Reset, and shielding, which puts its own controls back, does.
 //      By keys: an arrow on a choice marks at once, and Tab reaches Reset set-up in the open list. An arc the page plays is not
 //      marked, during the play or after it, but put back; the mark goes after Back and after a page's own reset button, when no
-//      value differs any more, and stays while another view hides the changed control. On a page made for the test, with one
-//      choice in two groups, no group is ever set to nothing
+//      value differs any more, and stays while another view hides a changed control, which is never recorded as the set-up's. A
+//      choice in the toolbar and a button in the analysis that change the dock mark the set-up too. In planning, whose dock shows
+//      one beam at a time, the mark stays while another beam differs, a look at another beam does not mark, a beam taken away does.
+//      In shielding a change in the page's own boxes, in the dock or on a tab, is marked and put back; a guess in a prediction box changes nothing. On a page made for the test, with one choice in two
+//      groups, no group is ever set to nothing
 //   4. the phone bar's Controls at 375 x 812: on detectors and qa it brings the page's own controls into view with the focus;
 //      on imaging (an empty dock, its controls in the analysis) it brings a control of the analysis into view with the focus
 //      and no empty sheet opens; on tank it still opens the sheet;
@@ -317,7 +320,10 @@ if (want('reset') || want('first')) {
         ok(await find('/play/i'), 'machines-room: the arc has its Play button'); await tap(s, '[data-pl]'); await s.wait(1000);
         const p0 = await J(s, VALS); await held('.wb-rail-title'); await s.wait(500);
         const p1 = off(p0, await J(s, VALS)), p2 = await J(s, SEEN);
-        ok(p1.length > 0 && !p2.mark, 'machines-room: a press in the dock while the arc plays does not mark the set-up', JSON.stringify([p1.slice(0, 2), p2])); await s.wait(900);
+        ok(p1.length > 0 && !p2.mark, 'machines-room: a press in the dock while the arc plays does not mark the set-up', JSON.stringify([p1.slice(0, 2), p2]));
+        const fold = await s.eval("(() => { const b = Array.from(document.querySelectorAll('.wb-rail button[aria-expanded], .wb-rail summary')).find(e => e.getClientRects().length); if (b) b.focus(); return !!b; })()");
+        await press(s, 'Enter'); await s.wait(300); await press(s, 'Enter'); await s.wait(400); const p3 = await J(s, SEEN);
+        ok(fold && !p3.mark, 'machines-room: a group folded by Enter while the arc plays does not mark it either', JSON.stringify([fold, p3]));
         await find('/pause|stop/i'); await tap(s, '[data-pl]'); await s.wait(600);
         await tap(s, '.wb-rail-title'); await s.wait(500);
         const m1 = off(m0, await J(s, VALS)), m2 = await J(s, SEEN);
@@ -331,16 +337,59 @@ if (want('reset') || want('first')) {
         await s.send('Input.insertText', { text: '0.5' }); await press(s, 'Tab'); await s.wait(500);
         const b1 = await J(s, box), h1 = await J(s, SEEN); await opened(); await tap(s, '#' + h1.id + '-setup-reset'); await s.wait(2300);
         const b2 = await J(s, box);
-        ok(h0.reset && h1.reset && b1 !== b0 && b2 === b0, 'shielding-maze: Reset set-up is offered and puts a typed value back', JSON.stringify([b0, b1, b2, h1]));
+        ok(h0.reset && !h0.mark && h1.reset && h1.mark && b1 !== b0 && b2 === b0, 'shielding-maze: a value typed on a tab marks the set-up, and Reset puts it back', JSON.stringify([b0, b1, b2, h1]));
+        await go(s, 'about', 250); await go(s, 'shielding-example', 1800); await s.eval(UNFOLD); await s.wait(300);
+        const pts = "(() => { const e = document.getElementById('shield-pts'); return e && e.closest('.wb-rail') ? e.value : null; })()", t0 = await J(s, pts);
+        await s.eval("(() => { const e = document.getElementById('shield-pts'); e.scrollIntoView({ block: 'center' }); e.focus(); e.select(); return true; })()");
+        await s.send('Input.insertText', { text: '60' }); await press(s, 'Tab'); await s.wait(600); const t1 = await J(s, pts), t2 = await J(s, SEEN);
+        await opened(); await tap(s, '#' + t2.id + '-setup-reset'); await s.wait(2300); const t3 = await J(s, pts), t4 = await J(s, SEEN);
+        ok(t0 && t1 === '60' && t2.mark && t2.reset && t3 === t0 && !t4.mark && t4.reset, 'shielding-example: a box in the dock marks the set-up, and Reset puts it back', JSON.stringify([t0, t1, t2, t3, t4]));
+        // a guess is no change of the set-up
+        await ready('linac-x6'); const guess = await s.eval("(() => { const e = document.querySelector('.wb-rail .ui-predict input'); if (!e) return false; e.scrollIntoView({ block: 'center' }); e.focus(); return true; })()");
+        await s.send('Input.insertText', { text: '12' }); await press(s, 'Tab'); await s.wait(500); const u1 = await J(s, SEEN);
+        await tap(s, '#linac-beam-mv10'); await s.wait(700); const u2 = await J(s, SEEN);
+        ok(guess && u1.reset && !u1.mark && u2.mark && u2.reset, 'linac-x6: a guess in the prediction box does not mark the set-up or take Reset away, a choice after it marks', JSON.stringify([guess, u1, u2]));
+        // planning: one beam at a time in the dock
+        const beam = async n => { await s.eval("(() => { document.querySelectorAll('[data-bm]').forEach(e => e.removeAttribute('data-bm')); const b = Array.from(document.querySelectorAll('.wb-rail button')).filter(e => e.getClientRects().length && /^(beam )?" + n + "\\b/i.test(e.textContent.trim()) && !/remove/i.test(e.textContent + (e.getAttribute('aria-label') || '')))[0]; if (b) b.setAttribute('data-bm', '1'); return !!b; })()"); const r = await tap(s, '[data-bm]'); await s.wait(700); return r; };
+        await ready('tps-opposed'); const q0 = await J(s, VALS); const two = await beam(2), look = await J(s, SEEN);
+        ok(two && !look.mark, 'tps-opposed: a look at beam 2 does not mark the set-up', JSON.stringify(look));
+        await s.eval("(() => { const r = document.getElementById('tps-b-gantry-range') || document.getElementById('tps-b-gantry'); r.scrollIntoView({ block: 'center' }); r.focus(); return true; })()"); for (let i = 0; i < 3; i++) await press(s, 'ArrowRight'); await s.wait(500);
+        const q1 = await J(s, SEEN), one = await beam(1), q2 = off(q0, await J(s, VALS)); await tap(s, '.wb-rail-title'); await s.wait(500); const q3 = await J(s, SEEN);
+        ok(two && one && q1.mark && !q2.length && q3.mark, 'tps-opposed: with beam 1 shown again the mark stays, as beam 2 differs', JSON.stringify([two, one, q1, q2, q3]));
+        await ready('tps-opposed'); await tap(s, '#tps-beam-rm-1'); await s.wait(700); const rm = await J(s, SEEN);
+        await opened(); await tap(s, '#' + rm.id + '-setup-reset'); await s.wait(2100); await s.eval(UNFOLD); await s.wait(300);
+        const back2 = await s.eval("document.querySelectorAll('[id^=tps-beam-rm-]').length"), rn = await J(s, SEEN);
+        ok(rm.mark && back2 === 2 && !rn.mark, 'tps-opposed: beam 2 taken away marks the set-up, and Reset brings it back', JSON.stringify([rm, back2, rn]));
         // the mark goes when no value differs any more
         await ready('dosimetry-photon398'); const d0 = await J(s, VALS);
         await tap(s, '#dos-rad-electron'); await s.wait(700); const d1 = await J(s, SEEN);
         await tap(s, '#dos-setup-next'); await s.wait(1800); await s.eval('history.back()'); await s.wait(2300); await s.eval(UNFOLD); await s.wait(300);
         const d2 = off(d0, await J(s, VALS)), d3 = await J(s, SEEN);
+        await ready('machines-room'); const y0 = await J(s, VALS); await s.eval("(() => { const r = document.getElementById('machines-room-g-range'); r.scrollIntoView({ block: 'center' }); r.focus(); return true; })()");
+        await press(s, 'ArrowRight'); await s.wait(400); const y1 = await J(s, SEEN); await press(s, 'ArrowLeft'); await s.wait(400); const y2 = off(y0, await J(s, VALS)), y3 = await J(s, SEEN);
+        ok(y1.mark && !y2.length && !y3.mark, 'machines-room: the gantry moved and moved back by keys takes the mark away at once', JSON.stringify([y1, y2, y3]));
         ok(d1.mark && d3.hash === '#dosimetry-photon398' && d3.mark === d2.length > 0, 'dosimetry: after Back the mark stands only while a value differs', JSON.stringify([d1.mark, d2.slice(0, 3), d3]));
         await ready('mrphys-contrast-t1w'); await tap(s, '#mrphys-contrast-quick-pdw'); await s.wait(600); const r1 = await J(s, SEEN);
         await tap(s, '#mrphys-contrast-reset'); await s.wait(900); const r2 = await J(s, SEEN);
         ok(r1.mark && !r2.mark, 'mrphys-contrast: the page\'s own Reset set-up takes the mark away too', JSON.stringify([r1, r2]));
+        // a choice in the toolbar, and a button in the analysis, that change values in the dock
+        await ready('geom-farmer'); await tap(s, '#geom-view-xray'); await s.wait(1800);
+        const x0 = await J(s, VALS); await tap(s, '#geom-energy-set-6'); await s.wait(700); const x1 = off(x0, await J(s, VALS)), x2 = await J(s, SEEN);
+        ok(x1.length > 0 && x2.mark, 'geom-farmer, X-ray view: an energy chosen in the toolbar marks the set-up at once', JSON.stringify([x1.slice(0, 3), x2]));
+        await ready('xray-tube-80'); const c0 = await J(s, VALS);
+        const cu = await s.eval("(() => { const b = Array.from(document.querySelectorAll('#view button')).find(e => /^Add 0\\.2 mm copper/.test(e.textContent.trim()) && e.getClientRects().length); if (b) b.setAttribute('data-cu', '1'); return !!b; })()");
+        if (cu) await tap(s, '[data-cu]'); await s.wait(600); const c1 = off(c0, await J(s, VALS)), c2 = await J(s, SEEN);
+        await opened(); await tap(s, '#' + c2.id + '-setup-reset'); await s.wait(2100); await s.eval(UNFOLD); await s.wait(300); const c3 = off(c0, await J(s, VALS)), c4 = await J(s, SEEN);
+        ok(cu && c1.length > 0 && c2.mark && !c3.length && !c4.mark, 'xray-tube-80: a button in the analysis that adds copper marks the set-up at once, and Reset takes it out', JSON.stringify([cu, c1, c2, c3, c4]));
+        // two changes, one of them in a control only the X-ray view shows; the other one is undone
+        await ready('geom-farmer'); await tap(s, '#geom-view-solid'); await s.wait(900); await tap(s, '.wb-rail-title'); await s.wait(300);      // the page keeps the view of the last visit
+        const slide = async (id, k, times) => { await s.eval("(() => { const r = document.getElementById('" + id + "-range'); r.scrollIntoView({ block: 'center' }); r.focus(); return true; })()"); for (let i = 0; i < times; i++) await press(s, k); await s.wait(500); };
+        const w1 = await J(s, VALS); await slide('geom-cut-pos', 'ArrowRight', 3); const w2 = await J(s, SEEN);
+        await tap(s, '#geom-view-xray'); await s.wait(1800); const w3 = await J(s, VALS); await slide('geom-energy', 'ArrowRight', 3); const w4 = await J(s, VALS);
+        await tap(s, '#geom-view-solid'); await s.wait(900); await slide('geom-cut-pos', 'ArrowLeft', 3); await tap(s, '.wb-rail-title'); await s.wait(500); const w5 = await J(s, SEEN), w6 = off(w1, await J(s, VALS));
+        await tap(s, '#geom-view-xray'); await s.wait(1800); await opened(); await tap(s, '#geom-setup-reset'); await s.wait(2600); if (!(await s.eval("!!document.getElementById('geom-energy-field')"))) { await tap(s, '#geom-view-xray'); await s.wait(1800); }
+        const w7 = await J(s, VALS);
+        ok(w2.mark && w3['geom-energy-field'] !== w4['geom-energy-field'] && !w6.length && w5.mark && w7['geom-energy-field'] === w3['geom-energy-field'], 'geom-farmer: a change only the X-ray view shows keeps the mark, is not taken for the set-up, and Reset there puts it back', JSON.stringify([w2, w3['geom-energy-field'], w4['geom-energy-field'], w6, w5, w7['geom-energy-field']]));
         // a changed control that another view hides
         await ready('geom-farmer'); await tap(s, '#geom-view-xray'); await s.wait(1800); await tap(s, '.wb-rail-title'); await s.wait(400);
         const g0 = await J(s, VALS);
