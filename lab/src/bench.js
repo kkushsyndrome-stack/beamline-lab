@@ -31,7 +31,7 @@
   const LOGSPAN = 3.2;                                 // decades of dose shown on the logarithmic scale
 
   BL.addStyle('bench', '.bench-cv{display:block;width:100%;touch-action:none;cursor:crosshair}.bench-cv:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}' +
-    '.bench-screen .wb-toolbar{border-radius:var(--r) var(--r) 0 0;flex-wrap:wrap;overflow:visible;padding-block:6px}.bench-foot{align-items:flex-start;gap:6px 18px}.bench-foot .probe{flex:1 1 220px;min-width:180px;min-height:18px}' +
+    '.bench-screen .wb-toolbar{border-radius:var(--r) var(--r) 0 0;flex-wrap:wrap;overflow:visible;padding-block:6px}.bench-screen .wb-toolbar>.bench-tb-group{flex:0 1 auto;min-width:0;max-width:100%}.bench-foot{align-items:flex-start;gap:6px 18px}.bench-foot .probe{flex:1 1 220px;min-width:180px;min-height:18px}' +
     '.bench-legend{display:flex;flex-wrap:wrap;gap:4px 14px;flex:2 1 260px;align-items:center}.bench-legend span{display:inline-flex;align-items:center;gap:6px;font-size:var(--t-xs);color:var(--screen-dim)}' +
     '.bench-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid rgba(160,175,195,.45)}.bench-legend i.ln{height:3px;border:0;border-radius:2px;width:16px}' +
     '.lab-run-strip progress{-webkit-appearance:none;appearance:none;border:0;border-radius:2px;overflow:hidden;background:var(--screen-3)}.lab-run-strip progress::-webkit-progress-bar{background:var(--screen-3)}.lab-run-strip progress::-webkit-progress-value{background:var(--screen-accent)}.lab-run-strip progress::-moz-progress-bar{background:var(--screen-accent)}' +

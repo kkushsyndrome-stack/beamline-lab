@@ -228,6 +228,10 @@ try {
   const tab2 = await J(P, `(() => { const t = document.getElementById('tab-run'); return t ? t.textContent.trim() : null; })()`);
   ok(tab2 && /Run/.test(tab2) && !/Stop/.test(tab2), 'at 375: and Run again after the stop', tab2);
   for (const r of ['bench-pdd', 'bench-ere']) await lettering(P, r, '375:');
+  // the bench with its own toolbar on a phone: the switches wrap inside the row, nothing passes its edge
+  await P.open(page, 'small-lcpe'); await P.waitFor('!!(BL.bench && BL.bench.mounted && BL.bench.sk)', 30000); await sleep(1200);
+  const po = await J(P, `(() => { const tb = BL.bench.toolbar, R = tb.getBoundingClientRect(), root = BL.bench.root; return { over: tb.scrollWidth - tb.clientWidth, root: root.scrollWidth - root.clientWidth, out: Array.from(tb.querySelectorAll('button')).filter(b => { const r = b.getBoundingClientRect(); return !b.getClientRects().length || r.right > R.right + 0.5 || r.left < R.left - 0.5; }).map(b => b.id || b.textContent) }; })()`);
+  ok(po.over <= 1 && po.root <= 1 && po.out.length === 0, 'at 375: the bench with its own toolbar keeps every tool inside the row', JSON.stringify(po));
   await P.open(page, 'machines-room'); await P.waitFor('!!(BL.machlab && BL.machlab.roomState && BL.machlab.roomState())', 30000); await sleep(2000);
   if (await P.eval('BL.machlab.roomState().gl')) {
     const cap = await J(P, `(() => { const c = document.querySelector('.mach-inset .gl-inset-cap'), g = document.querySelector('.mach-inset-out polygon').getBoundingClientRect(), r = c.getBoundingClientRect(), f = c.parentNode.getBoundingClientRect(); return { h: r.height, line: parseFloat(getComputedStyle(c).fontSize) * 2, cut: c.scrollWidth > c.clientWidth + 1, inside: r.right <= f.right && r.left >= f.left, clear: r.bottom <= g.top + 1 }; })()`);
