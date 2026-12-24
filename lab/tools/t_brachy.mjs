@@ -159,9 +159,9 @@ ok('half the dose in one half-life, three quarters in two', near(X.permanentDose
 // ---- neighbouring dwell times are held together
 {
   // 13 dwells 5 mm apart, points 2 cm away. The times (s) are the answer of another program (scipy, L-BFGS-B, its own line-source geometry of
-  // 3.6 mm, g = F = 1) to the same problem: mean squared deviation plus 0.004 times the sum of the squared steps in units of the equal time.
+  // 3.6 mm, g = F = 1) to the same problem: mean squared deviation plus 0.002 times the sum of the squared steps in units of the equal time.
   const dw = Array.from({ length: 13 }, (_, i) => ({ x: 0, y: i * 0.5 - 3, z: 0, ax: 0, ay: 1, az: 0 })), pts = dw.map(d => ({ x: 2, y: d.y, z: 0, dose: 700 }));
-  const flat = X.makeSource({ id: 'ir192', L: 0.36, lambda: 1.109, g: () => 1, F: () => 1 }), t = X.optimise(flat, dw, 40000, pts), half = [53.50, 48.18, 39.32, 29.51, 21.09, 15.60, 13.71], want = half.concat(half.slice(0, 6).reverse());
+  const flat = X.makeSource({ id: 'ir192', L: 0.36, lambda: 1.109, g: () => 1, F: () => 1 }), t = X.optimise(flat, dw, 40000, pts), half = [57.65, 50.64, 39.61, 28.29, 19.45, 14.18, 12.48], want = half.concat(half.slice(0, 6).reverse());
   ok('a line of 13 dwells: the times of an independent solver within 1%', t.every((v, i) => near(v, want[i], 0.01)), t.map(v => v.toFixed(1)).join(' '));
   const u = X.optimise(X.model('ir192'), dw, 40000, pts), step = Math.max(...u.slice(1).map((v, i) => Math.max(v / u[i], u[i] / v)));
   ok('a line of 13 dwells: longest at the ends, shortest in the middle, no step above a factor 1.6', step < 1.6 && u.indexOf(Math.max(...u)) % 12 === 0 && u.indexOf(Math.min(...u)) === 6, 'largest step ' + step.toFixed(2));
@@ -175,17 +175,20 @@ ok('half the dose in one half-life, three quarters in two', near(X.permanentDose
   }
 }
 
-// ---- what the smoothness term costs: all 16 cylinder settings of the page
+// ---- what the smoothness term costs: all 16 cylinder settings of the page. Areas are counted on cells of 0.5 mm: the plan's own grid has points
+// 1.35 mm apart, too coarse for a band of 5 mm whose edge lies on the 100% line (it hides 4 of the 15 points that a weight of 0.004 loses at 4 cm x 4 cm).
 {
-  const src = X.model('ir192', { gsrc: 'pub', useF: true }), bad = []; let loss = 0, gain = 100;
+  const src = X.model('ir192', { gsrc: 'pub', useF: true }), bad = []; let loss = 0, gain = 100, least = 1;
   for (const rc of [1.25, 1.5, 1.75, 2]) for (const len of [3, 4, 5, 6]) {
-    const p = { kind: 'cylinder', SK: 40000, nuc: 'ir192', Rx: 700, rc: rc, len: len, tandem: 'ovoid', shift: 0, useF: true, hand: {} }, run = q => X.planCompute(Object.assign({}, p, q)).m, T = X.template(p);
-    const t = X.optimise(src, T.dwells, p.SK, T.fit.map(f => ({ x: f.x, y: f.y, z: f.z, dose: 700 * f.dose, w: f.w })), 0), m = run({ mode: 'hand', hand: Object.fromEntries(t.map((v, i) => ['d' + i, v])) });
-    const k = t.reduce((a, v) => a + v, 0) / m.total, bare = Array.from(m.tg).filter(d => d * k >= 700).length / m.tg.length;      // a plan by hand is scaled to the Rx points: undo it
-    const c = run({ mode: 'fit' }).coverage, l = 100 * (bare - c), g = 100 * (c - Math.max(run({ mode: 'equal' }).coverage, run({ mode: 'geo' }).coverage));
+    const p = { kind: 'cylinder', SK: 40000, nuc: 'ir192', Rx: 700, rc: rc, len: len, tandem: 'ovoid', shift: 0, useF: true, hand: {} }, T = X.template(p), v = T.view, cells = [];
+    for (let x = 0.025; x < v[1]; x += 0.05) for (let y = v[2] + 0.025; y < v[3]; y += 0.05) if (T.target(x, y)) cells.push([x, y, 0]);
+    const area = t => { const d = Array.from(X.superpose(src, T.dwells.map((q, i) => Object.assign({}, q, { t: t[i] })), p.SK, cells)).sort((a, b) => a - b); return [d.filter(a => a >= 700).length / d.length, d[Math.floor(0.1 * d.length)] / 700]; };
+    const run = mode => area(X.planCompute(Object.assign({}, p, { mode: mode }), { noGrid: true }).times);
+    const bare = area(X.optimise(src, T.dwells, p.SK, T.fit.map(f => ({ x: f.x, y: f.y, z: f.z, dose: 700 * f.dose, w: f.w })), 0))[0], c = run('fit');
+    const l = 100 * (bare - c[0]), g = 100 * (c[0] - Math.max(run('equal')[0], run('geo')[0])); least = Math.min(least, c[1]);
     loss = Math.max(loss, l); gain = Math.min(gain, g); if (l > 12 || g < 20) bad.push(2 * rc + ' x ' + len);
   }
-  ok('all 16 cylinder settings: coverage at most 12 points below the bare fit and at least 20 above equal and geometric times', !bad.length, 'largest loss ' + loss.toFixed(1) + ', smallest gain ' + gain.toFixed(1) + (bad.length ? '; fails at ' + bad.join(', ') : ''));
+  ok('all 16 cylinder settings, by area: coverage at most 12 points below the bare fit and at least 20 above equal and geometric times', !bad.length, 'largest loss ' + loss.toFixed(1) + ', smallest gain ' + gain.toFixed(1) + ', least D90 ' + (100 * least).toFixed(0) + '%' + (bad.length ? '; fails at ' + bad.join(', ') : ''));
 }
 
 // ---- planning bench
